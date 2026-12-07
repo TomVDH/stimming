@@ -6,6 +6,7 @@ import { state } from './state.ts';
 import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import './scene/grill.ts';
+import './scene/heater.ts';
 import { bindPointer } from './knife.ts';
 import { resize } from './view.ts';
 import { draw, wake } from './loop.ts';

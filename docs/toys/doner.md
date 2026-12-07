@@ -30,9 +30,11 @@ The shaving carries the toy. Packing the meat into a dürüm is a short finish o
 
 - Close on the spit: a tight, dim view of the grill and the board. No shop around it (Tom, 2026-12-06).
 - Long knife strokes: drag down the face of the cone; each stroke cuts one thin sheet that curls and drops (Tom, 2026-12-06).
-- The heater browns the side that faces it. A fresh spot gives a brown crisp slice; a spot just cut gives a pale one until it comes round again (Tom, 2026-12-06). Not built yet: step 2.
+- The heater browns the side that faces it. A fresh spot gives a brown crisp slice; a spot just cut gives a pale one until it comes round again (Tom, 2026-12-06).
+- The heater: six glowing ceramic burner tiles on the back panel, and a warm light from them on the back of the meat. The heat faces the meat over 120 degrees, strongest in the middle.
+- The crust goes from pale (a fresh cut) to golden to roast brown. One pass of the heater brings a cut back golden; more passes take it to roast brown.
 - The spit turns at real speed or slower: one turn in 20 s.
-- Step 1 is grey: a grey cone, grey steel blocks, plain strips.
+- The grill is still grey blocks; the slices are plain strips in the colour of a fresh cut.
 
 ## Controls
 
@@ -46,7 +48,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | PRESS + DRAG DOWN to shave a slice; DRIFT IN to cut thicker; R for fresh meat |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Spit: seconds a turn, stop seconds. Knife: slice, drift to thick. Light: fill. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width |
+| Dev (`?dev`) | Spit: seconds a turn, stop seconds. Heat: browning, heat width, burner glow, burner light. Knife: slice, drift to thick. Light: fill. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -89,7 +91,7 @@ None copied. The boot, loop, view and bar follow Lathe's files.
 | `index.html` | | The page |
 | `src/main.ts` | | Boot |
 | `src/setup.ts`, `src/state.ts` | | Renderer, intro, shared state |
-| `src/cone.ts` | | The meat grid: radius and crust per cell round the spit, and the flat cut; pure |
+| `src/cone.ts` | | The meat grid: radius and crust per cell round the spit, the flat cut and the heat; pure |
 | `src/meat.ts` | | The meat mesh from the grid, rebuilt where a cut touched it |
 | `src/knife.ts` | | The pointer, the stroke and the long knife |
 | `src/slices.ts` | | The sheet on the knife; slices that fall and lie in the tray |
@@ -97,6 +99,7 @@ None copied. The boot, loop, view and bar follow Lathe's files.
 | `src/view.ts`, `src/loop.ts` | | Camera and frame loop |
 | `src/scene/world.ts` | | Scene, camera, lights, the turning group, sizes |
 | `src/scene/grill.ts` | | Spit, plates, back panel, tray and counter in grey blocks |
+| `src/scene/heater.ts` | | The burner tiles, drawn in code, and their warm light |
 | `src/ui/bar.ts` | | The bar spec |
 <!-- /gen:files -->
 
@@ -104,7 +107,7 @@ None copied. The boot, loop, view and bar follow Lathe's files.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Scene | Screen | `MeshStandardMaterial`; the meat uses vertex colours | The grill, the meat, the knife and the slices, ACES tone map |
+| Scene | Screen | `MeshStandardMaterial`; the meat uses vertex colours from its crust; the burners use `MeshBasicMaterial` with a drawn map, not tone mapped | The grill, the meat, the knife and the slices, ACES tone map. Two warm point lights in front of the burners |
 
 ### Uniforms
 
@@ -139,7 +142,7 @@ None yet. Each layer waits for Tom.
 
 ## Tests and QA
 
-`tests/doner-cone.test.mjs`: the fresh cone, the flat cut, a repeat cut, the core.
+`tests/doner-cone.test.mjs`: the fresh cone, the flat cut, a repeat cut, the core, the heat by side and by turn, a done crust.
 
 ## Known issues
 

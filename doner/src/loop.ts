@@ -3,7 +3,9 @@ import { reduced } from '../../shared/stim.js';
 import { state } from './state.ts';
 import { held, qs, renderer } from './setup.ts';
 import { camera, scene, spinning } from './scene/world.ts';
-import { rebuild } from './meat.ts';
+import { cone, rebuild } from './meat.ts';
+import { heat } from './cone.ts';
+import { HEAT } from './scene/heater.ts';
 import { knifeMoving, stepKnife } from './knife.ts';
 import { slicesFalling, stepSlices } from './slices.ts';
 
@@ -35,6 +37,7 @@ function loop(now: number) {
     const step = Math.min(0.1, (now - (lastDraw || now)) / 1000) || dt;
     try {
       spinning.rotation.y += state.spin * Math.PI * 2 * step;
+      heat(cone, spinning.rotation.y, HEAT.hot, HEAT.half, HEAT.rate, step);
       stepKnife(step);
       stepSlices(step);
     } finally { draw(); }

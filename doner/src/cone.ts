@@ -16,6 +16,9 @@ export interface Cone {
   // Rows changed since the last rebuild; lo above hi means none.
   lo: number;
   hi: number;
+  // Rows whose crust changed colour since the last rebuild.
+  tlo: number;
+  thi: number;
 }
 
 // The knife never cuts closer to the spit than this.
@@ -23,7 +26,7 @@ export const CORE = 0.05;
 const TAU = Math.PI * 2;
 
 export function makeCone(nh: number, na: number, y0: number, h: number): Cone {
-  return { nh, na, y0, dy: h / (nh - 1), r: new Float32Array(nh * na), b: new Float32Array(nh * na), lo: 0, hi: nh - 1 };
+  return { nh, na, y0, dy: h / (nh - 1), r: new Float32Array(nh * na), b: new Float32Array(nh * na), lo: 0, hi: nh - 1, tlo: nh, thi: -1 };
 }
 
 // A small seeded random source, so a seed gives the same cone.
@@ -94,5 +97,26 @@ export function cutRow(c: Cone, i: number, th: number, e: number): number {
   return area;
 }
 
+// Browns the cells that face the heater at world angle hot.
+// psi is the spit turn; half is the heat's half width.
+// rate is how fast a cell mid-heat browns.
+export function heat(c: Cone, psi: number, hot: number, half: number, rate: number, dt: number) {
+  const da = TAU / c.na, edge = Math.cos(half), k = rate * dt;
+  for (let j = 0; j < c.na; j++) {
+    // The heat is strongest in the middle and fades to its edge.
+    const f = (Math.cos(j * da + psi - hot) - edge) / (1 - edge);
+    if (f <= 0) continue;
+    const g = 1 - Math.exp(-k * f);
+    for (let i = 0; i < c.nh; i++) {
+      const n = i * c.na + j, b = c.b[n];
+      if (b >= 1) continue;
+      // A crust this close to done is done; it stops the work.
+      c.b[n] = b + (1 - b) * g > 0.995 ? 1 : b + (1 - b) * g;
+      if (i < c.tlo) c.tlo = i;
+      if (i > c.thi) c.thi = i;
+    }
+  }
+}
+
 // Marks every row as built.
-export function clean(c: Cone) { c.lo = c.nh; c.hi = -1; }
+export function clean(c: Cone) { c.lo = c.tlo = c.nh; c.hi = c.thi = -1; }

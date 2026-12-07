@@ -10,6 +10,8 @@ import type { CamKey } from '../view.ts';
 import { SPIN, wake } from '../loop.ts';
 import { sweep } from '../slices.ts';
 import { fill } from '../scene/world.ts';
+import { HEAT, setHeat } from '../scene/heater.ts';
+import type { HeatKey } from '../scene/heater.ts';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
 // Reset puts fresh meat on the spit and clears the tray.
@@ -17,6 +19,10 @@ const fresh = () => { freshCone(); sweep(); wake(); };
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
   onInput: (v: number) => { CAM[id] = v; aim(); wake(); },
+});
+const heatRow = (id: HeatKey, label: string, min: number, max: number, step: number, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step, value: HEAT[id], persist: true, group,
+  onInput: (v: number) => { HEAT[id] = v; setHeat(); wake(); },
 });
 const knifeRow = (id: KnifeKey, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: KNIFE[id], persist: true, group,
@@ -35,6 +41,11 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { state.rps = 1 / v; wake(); } },
     { id: 'ease', label: 'Stop, seconds', type: 'slider' as const, min: 0.2, max: 10, step: 0.1, value: SPIN.ease, persist: true,
       onInput: (v: number) => { SPIN.ease = v; wake(); } },
+    heatRow('rate', 'Browning', 0, 2, 0.01, 'Heat'),
+    { id: 'half', label: 'Heat width, degrees', type: 'slider' as const, min: 10, max: 120, step: 1, value: Math.round(HEAT.half * 180 / Math.PI), persist: true,
+      onInput: (v: number) => { HEAT.half = v * Math.PI / 180; wake(); } },
+    heatRow('glow', 'Burner glow', 0, 3, 0.01),
+    heatRow('light', 'Burner light', 0, 8, 0.05),
     knifeRow('thin', 'Slice', 0.002, 0.04, 0.001, 'Knife'),
     knifeRow('drift', 'Drift to thick', 0, 1.5, 0.01),
     { id: 'fill', label: 'Fill', type: 'slider' as const, min: 0, max: 1.5, step: 0.01, value: fill.intensity, persist: true, group: 'Light',

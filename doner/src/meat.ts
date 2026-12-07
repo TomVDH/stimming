@@ -1,5 +1,5 @@
 // The meat: a mesh from the cone grid, rebuilt where cut.
-import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshStandardMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, MeshStandardMaterial } from 'three';
 import { clean, makeCone, rowY, stack } from './cone.ts';
 import { MEAT_H, MEAT_Y0, R_BOT, R_TOP, spinning } from './scene/world.ts';
 
@@ -8,9 +8,8 @@ const NH = 96;
 const NA = 192;
 export const cone = makeCone(NH, NA, MEAT_Y0, MEAT_H);
 
-// The grey step: crust a little darker than a fresh cut.
-const SKIN = [0.42, 0.4, 0.38];
-const CUT = [0.66, 0.6, 0.57];
+// The crust by brown: pale fresh cut, golden, then roast.
+const PALE = new Color('#c9a08c'), GOLD = new Color('#c4843f'), ROAST = new Color('#8a4c24');
 
 // The seam column repeats, so the mesh closes round the spit.
 const W = NA + 1;
@@ -48,7 +47,7 @@ function fan(i: number, up: number) {
   g.setAttribute('position', new BufferAttribute(p, 3));
   g.setAttribute('normal', new BufferAttribute(n, 3));
   g.setIndex(new BufferAttribute(f, 1));
-  const m = new Mesh(g, new MeshStandardMaterial({ color: 0x6a625d, roughness: 0.8, side: DoubleSide }));
+  const m = new Mesh(g, new MeshStandardMaterial({ color: ROAST, roughness: 0.8, side: DoubleSide }));
   m.frustumCulled = false;
   spinning.add(m);
   return { i, p, a: g.getAttribute('position') as BufferAttribute };
@@ -57,11 +56,34 @@ const ends = [fan(0, -1), fan(NH - 1, 1)];
 
 const R = (i: number, j: number) => cone.r[i * NA + ((j % NA) + NA) % NA];
 
-// Writes the rows the last cuts touched, and the normals beside them.
+// Writes the crust colour of row i from its brown.
+function tone(i: number) {
+  for (let j = 0; j < W; j++) {
+    const br = cone.b[i * NA + (j % NA)], v = (i * W + j) * 3;
+    const lo = br < 0.5, x = lo ? PALE : GOLD, y = lo ? GOLD : ROAST, t = lo ? br * 2 : br * 2 - 1;
+    col[v] = x.r + (y.r - x.r) * t;
+    col[v + 1] = x.g + (y.g - x.g) * t;
+    col[v + 2] = x.b + (y.b - x.b) * t;
+  }
+}
+
+// Writes the rows the last cuts touched, and the colours that changed.
 export function rebuild() {
   const c = cone;
-  if (c.hi < c.lo) return;
-  const a = Math.max(0, c.lo - 1), b = Math.min(NH - 1, c.hi + 1);
+  const cut = c.hi >= c.lo, browned = c.thi >= c.tlo;
+  if (!cut && !browned) return;
+  // A cut also resets the crust, so its rows take new colours.
+  const t0 = Math.min(cut ? c.lo : NH, browned ? c.tlo : NH), t1 = Math.max(cut ? c.hi : -1, browned ? c.thi : -1);
+  for (let i = t0; i <= t1; i++) tone(i);
+  aCol.clearUpdateRanges(); aCol.addUpdateRange(t0 * W * 3, (t1 - t0 + 1) * W * 3); aCol.needsUpdate = true;
+  if (cut) shape(c.lo, c.hi);
+  clean(c);
+}
+
+// Writes the positions and normals of rows lo to hi.
+function shape(lo: number, hi: number) {
+  const c = cone;
+  const a = Math.max(0, lo - 1), b = Math.min(NH - 1, hi + 1);
   const da = Math.PI * 2 / NA;
   for (let i = a; i <= b; i++) {
     const y = rowY(c, i);
@@ -78,14 +100,10 @@ export function rebuild() {
       const v = (i * W + j) * 3;
       pos[v] = r * s; pos[v + 1] = y; pos[v + 2] = r * o;
       nrm[v] = nx; nrm[v + 1] = ny; nrm[v + 2] = nz;
-      const br = c.b[i * NA + (j % NA)];
-      col[v] = CUT[0] + (SKIN[0] - CUT[0]) * br;
-      col[v + 1] = CUT[1] + (SKIN[1] - CUT[1]) * br;
-      col[v + 2] = CUT[2] + (SKIN[2] - CUT[2]) * br;
     }
   }
   const from = a * W * 3, count = (b - a + 1) * W * 3;
-  for (const at of [aPos, aNrm, aCol]) { at.clearUpdateRanges(); at.addUpdateRange(from, count); at.needsUpdate = true; }
+  for (const at of [aPos, aNrm]) { at.clearUpdateRanges(); at.addUpdateRange(from, count); at.needsUpdate = true; }
   for (const e of ends) {
     if (e.i < a || e.i > b) continue;
     const y = rowY(c, e.i);
@@ -96,7 +114,6 @@ export function rebuild() {
     }
     e.a.needsUpdate = true;
   }
-  clean(c);
 }
 
 // A fresh cone on the spit.

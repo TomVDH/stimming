@@ -8,7 +8,7 @@ const G = 9.8 * 2;
 // The oldest slices go first past this count.
 const MAX = 120;
 const unit = new BoxGeometry(1, 1, 1);
-const mat = new MeshStandardMaterial({ color: 0x9c8f88, roughness: 0.7 });
+const mat = new MeshStandardMaterial({ color: '#c9a08c', roughness: 0.7 });
 
 interface Slice {
   m: Mesh;
