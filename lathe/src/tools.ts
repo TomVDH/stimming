@@ -5,10 +5,16 @@ export interface ToolKind {
   id: string;
   name: string;
   about: string;
-  // Steel: bar radius, flute depth and half width, bevel in degrees.
+  // A round fluted bar, or a flat bar ground square or skewed.
+  shape: 'gouge' | 'flat';
+  // Handle size against the spindle gouge's.
+  grip: number;
+  // Steel: bar radius (half thickness when flat), flute depth and half width, bevel in degrees.
   bar: number; flute: number; fluteW: number; bevel: number;
   // How far the wings sweep back: 0 is ground square across.
   sweep: number;
+  // Flat bars: width, and the edge's slant from square, in degrees.
+  width?: number; skew?: number;
   // Cut: nose half width, how deep the nose curves (1 round, 0 flat), feed.
   half: number; cup: number; feed: number;
   // Share of curls and chips in what flies.
@@ -17,14 +23,19 @@ export interface ToolKind {
 
 export const TOOLS: ToolKind[] = [
   {
-    id: 'spindle', name: 'Spindle gouge', about: 'A round nose for coves and beads',
+    id: 'spindle', name: 'Spindle gouge', about: 'A round nose for coves and beads', shape: 'gouge', grip: 1,
     bar: 0.034, flute: 0.022, fluteW: 0.024, bevel: 38, sweep: 28,
     half: 0.05, cup: 1, feed: 0.12, curl: 1, chip: 1,
   },
   {
-    id: 'roughing', name: 'Roughing gouge', about: 'A wide deep U: takes the square off fast',
+    id: 'roughing', name: 'Roughing gouge', about: 'A wide deep U: takes the square off fast', shape: 'gouge', grip: 1.47,
     bar: 0.05, flute: 0.04, fluteW: 0.04, bevel: 45, sweep: 0,
     half: 0.13, cup: 0.35, feed: 0.3, curl: 0.25, chip: 2.2,
+  },
+  {
+    id: 'skew', name: 'Skew chisel', about: 'A flat slanted edge: planes the wood smooth', shape: 'flat', grip: 1.15,
+    bar: 0.012, flute: 0, fluteW: 0, bevel: 22, sweep: 0, width: 0.1, skew: 30,
+    half: 0.06, cup: 0, feed: 0.1, curl: 1.8, chip: 0.3,
   },
 ];
 
@@ -56,6 +67,11 @@ export function toolSwatch(k: ToolKind) {
   // The steel bar seen end on, with its flute.
   const r = k.bar * 420, cy = 70 + depth * 0.4;
   g.fillStyle = '#9aa0a6';
+  if (k.shape === 'flat') {
+    const w = (k.width ?? 0.09) * 420;
+    g.fillRect(48 - w / 2, cy - r, w, 2 * r);
+    return c;
+  }
   g.beginPath();
   g.arc(48, cy, r, 0, Math.PI * 2);
   g.fill();

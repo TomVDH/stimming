@@ -56,7 +56,7 @@ const pickTool = (id: string) => {
   ui.setting?.('half')?.set(TOOL.half);
   wake();
 };
-const TOOL_TRAY = TOOLS.map(k => ({ value: k.id, label: k.name, group: 'Gouges', about: k.about, preview: toolSwatch(k) }));
+const TOOL_TRAY = TOOLS.map(k => ({ value: k.id, label: k.name, group: k.shape === 'flat' ? 'Chisels' : 'Gouges', about: k.about, preview: toolSwatch(k) }));
 const WOOD_TRAY = KINDS.map(k => ({ value: k.id, label: k.name, group: k.group, about: k.about, preview: swatch(k) }));
 
 // The view persists per browser; storage is optional.

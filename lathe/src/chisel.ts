@@ -2,7 +2,7 @@
 // a brass ferrule and a turned, oiled ash handle. The kind sets the steel.
 // Local frame: the cutting edge sits at the origin; the tool runs back along +z.
 import {
-  CanvasTexture, Color, CylinderGeometry, Group, LatheGeometry, Mesh, MeshPhysicalMaterial,
+  BoxGeometry, CanvasTexture, Color, CylinderGeometry, Group, LatheGeometry, Mesh, MeshPhysicalMaterial,
   SRGBColorSpace, Vector2,
 } from 'three';
 import { room } from './env.ts';
@@ -44,6 +44,25 @@ function bladeGeometry(k: ToolKind) {
     const back = (BAR - y) * cot * 0.5 + SWEEP * x * x;
     if (z < back) z = back;
     p.setXYZ(i, x, y, z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+// A flat bar: a box along +z, both faces ground to a slanted edge.
+// The edge runs through the bar's middle; the long point leads at +x.
+function flatGeometry(k: ToolKind) {
+  const W = k.width ?? 0.09, T = k.bar;
+  const tan = Math.tan((k.skew ?? 0) * Math.PI / 180);
+  const cot = 1 / Math.tan(k.bevel * Math.PI / 180);
+  const z0 = -W / 2 * tan;
+  const g = new BoxGeometry(W, 2 * T, BLADE - z0, 8, 2, 64);
+  g.translate(0, 0, (BLADE + z0) / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    const back = -x * tan + Math.abs(y) * cot;
+    if (p.getZ(i) < back) p.setZ(i, back);
   }
   g.computeVertexNormals();
   return g;
@@ -97,9 +116,8 @@ export function buildChisel(group: Group, k: ToolKind) {
     const m = o.material as MeshPhysicalMaterial;
     if (m !== steel && m !== brass) { m.map?.dispose(); m.dispose(); }
   }
-  // The handle and ferrule grow with the bar.
-  const big = k.bar / TOOLS[0].bar;
-  const bar = new Mesh(bladeGeometry(k), steel);
+  const big = k.grip;
+  const bar = new Mesh(k.shape === 'flat' ? flatGeometry(k) : bladeGeometry(k), steel);
   const ferrule = new Mesh(new CylinderGeometry(0.047 * big, 0.047 * big, 0.09, 40), brass);
   ferrule.rotation.x = Math.PI / 2;
   ferrule.position.z = BLADE + 0.035;
