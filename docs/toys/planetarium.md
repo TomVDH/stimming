@@ -41,7 +41,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | `world` (tray, W opens, W closes): the world tray, one ribbon in groups; its word names the world with its glyph; on a moon it names and marks the moon's world. `moons` (tray, M opens, M closes): the world and its moons, one ribbon; shows only on a world with moons and on its moons (Earth). Its word reads Moons with a crescent on the world, and the moon's name with its glyph on a moon (Tom, 2026-12-06, his pick: 'Moon word + ribbon'). Each other world with moons has its own ribbon, `moons_<world>` (Saturn), with no key of its own: a tray fixes its tiles when the bar is built. M opens the shown world's ribbon. `turn` (T): Real time, ×5, ×10, ×25, ×100; each press shows the turn clock for 12 s. `info` (I): the card; again, the article |
+| Actions | `world` (tray, W opens, W closes): the world tray, one ribbon in groups; its word names the world with its glyph; on a moon it names and marks the moon's world. `moons` (tray, M opens, M closes): the world and its moons, one ribbon; shows only on a world with moons and on its moons (Earth). Its word reads Moons with a crescent on the world, and the moon's name with its glyph on a moon (Tom, 2026-12-06, his pick: 'Moon word + ribbon'). Each other world with moons has its own ribbon, `moons_<world>` (Saturn), with no key of its own: a tray fixes its tiles when the bar is built. M opens the shown world's ribbon. `turn` (T): Real time, ×5, ×10, ×25, ×100; each press shows the turn clock for 12 s. Its word keeps the widest speed's width, so the bar holds still under the pointer (Tom, 2026-12-07: 'we have flashes and weirdness when toggling the rotation speed'). `info` (I): the card; again, the article |
 | Slider | None |
 | How to play | W, [ and ], M, T, L, scroll, drag, I |
 | Settings | Quality. Camera: Off or a space probe's camera over the final image (20, in time order: Explorer 6, Luna 3, TIROS-1, Ranger, Lunar Orbiter, Mariner 4, ATS-3, Zond 7, Mariner 10, Pioneer IPP, Viking Orbiter, Voyager ISS, Vega TVS, Galileo SSI, NEAR MSI, MGS MOC, Cassini ISS, New Horizons LORRI, DSCOVR EPIC, JunoCam). Filter: Off or one wavelength band, apart from the camera and in front of it, shown grey (Clear, UV 350 nm, Violet 410 nm, Blue 450 nm, Green 550 nm, Orange 615 nm, Red 650 nm, H-alpha 656 nm, Methane 619, 727 and 889 nm, Near IR 750 to 1000 nm). Camera and Filter start Off on every visit and are not stored (Tom, 2026-12-07) |
@@ -172,7 +172,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/far.ts` | 52 | The far worlds: each one's star, heat, albedo and shape; their materials and outflows |
 | `src/world/outflow.ts` | 55 | WASP-12b's outflow, in TSL: a faint stream of gas toward its star, leading the orbit |
 | `maps/` | 9.6 MB | Earth's, the Moon's, Mercury's and Mars's maps, 4096 × 2048 WebP; Earth's clouds 2048 × 1024; Jupiter's 3600 × 1800; Titan's 2048 × 1024; Venus's heights 2048 × 1024; Neptune's clouds 720 × 360 (`CREDITS.md`) |
-| `src/ui/bar.ts` | 309 | The bar, the Moons tray, the keys, the camera's, the cuts' and the card's Dev rows |
+| `src/ui/bar.ts` | 312 | The bar, the Moons tray, the keys, the camera's, the cuts' and the card's Dev rows |
 | `src/ui/glyphs.ts` | 37 | The tray icons |
 | `src/ui/info.ts` | 67 | The card, the article and the turn clock from the catalog kit |
 | `src/ui/symbols.ts` | 54 | The card's planetary symbols: ten line drawings on a 24 unit square |

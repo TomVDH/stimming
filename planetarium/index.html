@@ -39,6 +39,10 @@
 .pl-bar-glyph { flex: none; width: 18px; height: 18px; overflow: visible; filter: none !important; }
 /* The bar's line icons, Turn's arrow and the Moons crescent, in the bar's ink. */
 .pl-turn { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* The Turn word: all speeds in one cell, only the picked one shows. */
+.pl-rate { display: inline-grid; justify-items: start; }
+.pl-rate > span { grid-area: 1 / 1; }
+.pl-rate > [aria-hidden] { visibility: hidden; }
 /* The orbit mark on the card and the article: hairline orbits, this body's lit in its colour. */
 :is(.cat-card, .cat-art) .pl-orb-case { fill: none; stroke: oklch(0 0 0 / 0.5); stroke-width: 2.6; }
 :is(.cat-card, .cat-art) .pl-orb { fill: none; stroke: oklch(1 0 0 / 0.32); stroke-width: 0.8; }

@@ -25,7 +25,9 @@ const moonVerb = (w: WorldId) => w === 'earth' ? 'moons' : `moons_${w}`;
 const moonTray = (w: WorldId) => [item(w, 'World'), ...(MOONS[w] ?? []).map(id => item(id, 'Moons'))];
 
 const TURN_ICON = '<svg class="pl-turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.8v3.4h-3.4"/></svg>';
-const rateLabel = () => `${TURN_ICON}<span>${RATES.find(r => r[0] === state.rate)?.[1] ?? ''}</span>`;
+// Every speed's word stands in one cell, so the button keeps the widest's width.
+// A narrower word would re-centre the bar under the pointer.
+const rateLabel = () => `${TURN_ICON}<span class="pl-rate">${RATES.map(([id, label]) => `<span${id === state.rate ? '' : ' aria-hidden="true"'}>${label}</span>`).join('')}</span>`;
 const bodyLabel = (id: WorldId) => {
   const w = WORLDS[id];
   return glyph(w.id, 'pl-glyph pl-bar-glyph').replace('<svg ', `<svg style="color: color-mix(in oklch, ${w.colour}, white 25%)" `) + `<span>${w.name}</span>`;
