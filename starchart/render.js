@@ -1220,26 +1220,23 @@ void main() {
   }
   // WR 140: each close pass of the pair puffs out a soot shell, every 7.9 years.
   // The shells nest at even steps and drift out; JWST counts more than 17.
-  // The dust forms on a cone round the wind collision, so only two fans of each shell show.
-  // The fans follow the JWST MIRI picture: a wide one up and right, a narrow one down and left.
+  // JWST MIRI shows near-full nested rings, brightest up and right.
   if (uShell.x > 0.0 && r > R) {
     // The shells hang in space: a drag turns them with the camera.
     vec2 Pc = (uCamM * vec3(P, 0.0)).xy / R;
     float ang = atan(Pc.y, Pc.x);
-    float du = mod(ang - 1.3 + 3.14159, 6.28318) - 3.14159;
-    float dl = mod(ang - 3.72 + 3.14159, 6.28318) - 3.14159;
-    float fan = max(smoothstep(1.0, 0.4, abs(du)), smoothstep(0.62, 0.22, abs(dl)));
+    // The dust is thickest where the wind collision cone points.
+    float side = 0.5 + 0.5 * cos(ang - 1.3);
+    float fan = 0.3 + 0.7 * side;
     // A broad plume of old dust trails up and left.
     float dp = mod(ang - 2.6 + 3.14159, 6.28318) - 3.14159;
     float plume = 0.1 * smoothstep(1.1, 0.2, abs(dp));
-    if (fan + plume > 0.0) {
-      // Each fan in its own frame: x along the fan's axis.
-      float lower = step(abs(dl), abs(du));
-      float axa = mix(1.3, 3.72, lower);
-      vec2 lc = abs(vec2(dot(Pc, vec2(cos(axa), sin(axa))), dot(Pc, vec2(-sin(axa), cos(axa)))));
+    {
+      // The ring's frame: x along the bright side.
+      vec2 lc = abs(vec2(dot(Pc, vec2(cos(1.3), sin(1.3))), dot(Pc, vec2(-sin(1.3), cos(1.3)))));
       // A cone's section is flatter than a circle: a superellipse gives the boxy arcs.
-      float pw = mix(3.0, 2.3, lower);
-      float rad = pow(pow(lc.x, pw) + pow(lc.y, pw), 1.0 / pw) / (uShell.y * mix(1.0, 0.82, lower));
+      float pw = 2.6;
+      float rad = pow(pow(lc.x, pw) + pow(lc.y, pw), 1.0 / pw) / uShell.y;
       // Each shell is a thin sheet: the eye sums the dust along its line of sight.
       // The column peaks at the sheet's inner edge and fades inward, so haze fills the gaps.
       float base = fract(uShell.z), k0 = ceil(rad - base), dens = 0.0;

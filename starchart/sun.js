@@ -128,7 +128,7 @@ export const STARS = {
   // WR 124: a Wolf-Rayet star, twelve suns wide, hidden in its own dense wind.
   // The wind's clumps stream out; the nebula M1-67 shows as the view pulls back.
   wr124: {
-    ...FLARE, flare: 0.25, clumps: 1.4, rain: 0, bubble: 0.3, wind: [1, 1, 2.4, 9],
+    ...FLARE, flare: 0.25, clumps: 1.4, rain: 0, bubble: 0.3, wind: [1, 1, 2.4, 5],
     // Thin clumps of its wind glow hydrogen pink.
     veil: { dens: 0.25, light: 1, cool: 1 },
     row: 20, rsun: 11.93, expo: 1, hotW: 1, coolW: 1, loop: 0, prom: 0, dust: 0, rays: 1.2,
