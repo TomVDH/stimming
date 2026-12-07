@@ -1394,7 +1394,7 @@ async function boot() {
     if (ALL.length < SIZE)
         return fail();
     const byId = Object.fromEntries(CATALOGUE.map(t => [t.id, t]));
-    // An open series lists main-shelf toys by number, then Lab toys by name.
+    // Main-shelf toys come first by number, then Lab toys by name.
     const seriesToys = (k: string): MenuToy[] => [
         ...CATALOGUE.filter(t => t.series === k),
         ...LAB.filter(t => t.series === k).sort((a, b) => a.name.localeCompare(b.name)),

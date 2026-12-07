@@ -8,10 +8,10 @@ const P = pts => 'M' + pts.map(p => p.join(' ')).join('L') + 'Z';
 const FIELD = 'x="-70" y="-70" width="240" height="240"';
 // The silhouette ink: one dark tone for every shape against the sky.
 const SIL = 'oklch(0.2 0.045 282)';
-// Out there's night sky: a four-point star, a field of dots, a galaxy band.
+// Out there's night sky: a four-point star, dots, a galaxy band.
 const SPARK = (x, y, r) => `<path d="M${x} ${y - r}l${r * 0.24} ${r * 0.76}l${r * 0.76} ${r * 0.24}l${-r * 0.76} ${r * 0.24}l${-r * 0.24} ${r * 0.76}l${-r * 0.24} ${-r * 0.76}l${-r * 0.76} ${-r * 0.24}l${r * 0.76} ${-r * 0.24}z" fill="oklch(0.98 0.03 260)"/>`;
 const STARS = `<g fill="oklch(1 0 0 / 0.85)">${[[14, 18, 0.8], [30, 9, 0.6], [62, 8, 0.7], [88, 28, 0.6], [20, 44, 0.5], [84, 50, 0.6], [44, 16, 0.5], [92, 10, 0.5], [8, 30, 0.6], [70, 36, 0.4]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>`;
-// The band runs corner to corner at angle a, with a dark dust lane.
+// The band crosses at angle a, with a dark dust lane.
 const BAND = (k, a) => `<g transform="rotate(${a} 50 40)" filter="${k.blur}"><ellipse cx="50" cy="40" rx="120" ry="14" fill="oklch(0.7 0.1 285 / 0.32)"/><ellipse cx="50" cy="40" rx="120" ry="5" fill="oklch(0.93 0.05 270 / 0.42)"/><path d="M-70 41Q0 37 50 42T170 39" stroke="oklch(0.16 0.05 275 / 0.7)" stroke-width="2.2" fill="none"/></g>`;
 const NIGHT = k => k.lin([[0, 'oklch(0.15 0.06 275)'], [0.55, 'oklch(0.3 0.12 272)'], [0.8, 'oklch(0.48 0.14 262)'], [1, 'oklch(0.7 0.11 240)']]);
 

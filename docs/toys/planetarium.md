@@ -5,9 +5,9 @@
 |---|---|
 | Dutch | Planetarium |
 | Motto | Every world keeps its own hours. |
-| Shelf | Lab, Other, until `stimming-gy43` adds the Out there series |
+| Shelf | Lab, Slate |
 | Stage | Alpha |
-| Series | Out there (planned, `stimming-gy43`) |
+| Series | Out there (Tom, 2026-12-06); its All Toys tab shows it with no password |
 | Accent | `oklch(0.74 0.1 240)`, Earth blue |
 | Sound | No |
 | Legacy build | No (Classic builds are gone, 2026-11-30) |
