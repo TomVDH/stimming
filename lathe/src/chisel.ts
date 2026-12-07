@@ -57,13 +57,14 @@ function flatGeometry(k: ToolKind) {
   const cot = 1 / Math.tan(k.bevel * Math.PI / 180);
   const under = k.grind === 'under';
   const z0 = -W / 2 * tan;
-  const g = new BoxGeometry(W, 2 * T, BLADE - z0, 8, 2, 64);
+  const g = new BoxGeometry(W, 2 * T, BLADE - z0, 16, 2, 64);
   g.translate(0, 0, (BLADE + z0) / 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i);
     // Ground from below, the edge sits on top; else it runs through the middle.
-    const back = -x * tan + (under ? T - y : Math.abs(y)) * cot;
+    // A swept flat bar has a round nose.
+    const back = -x * tan + k.sweep * x * x + (under ? T - y : Math.abs(y)) * cot;
     if (p.getZ(i) < back) p.setZ(i, back);
   }
   g.computeVertexNormals();

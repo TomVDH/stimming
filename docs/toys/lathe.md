@@ -53,7 +53,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | View (segments, keys 1 2 3): Close, Iso, Wide; remembered in `stimming.lathe.view` |
-| Actions | `Wood` (W): opens the shared ribbon tray of woods, grouped Real, Strange, Forbidden, each tile a drawn swatch; a pick puts a fresh blank of that wood on the lathe and is remembered in `stimming.lathe.wood`. The button shows the wood's name. `Tool` (T): the same tray for tools, each tile the groove its nose cuts and its bar end on; a pick puts that tool in hand, sets its nose, feed and share of curls and chips, and is remembered in `stimming.lathe.tool`. Gouges and Chisels are the tray's groups. Built: spindle gouge, roughing gouge, skew chisel, parting tool. `Motor` (Space): switches the motor on or off; the button shows it pressed while on. The lathe starts off. `Reset` (R): a fresh blank; the shavings and the dust go |
+| Actions | `Wood` (W): opens the shared ribbon tray of woods, grouped Real, Strange, Forbidden, each tile a drawn swatch; a pick puts a fresh blank of that wood on the lathe and is remembered in `stimming.lathe.wood`. The button shows the wood's name. `Tool` (T): the same tray for tools, each tile the groove its nose cuts and its bar end on; a pick puts that tool in hand, sets its nose, feed and share of curls, chips and dust, and is remembered in `stimming.lathe.tool`. Gouges and Chisels are the tray's groups. Built: spindle gouge, roughing gouge, skew chisel, parting tool, scraper. `Motor` (Space): switches the motor on or off; the button shows it pressed while on. The lathe starts off. `Reset` (R): a fresh blank; the shavings and the dust go |
 | Slider | None |
 | How to play | W for a wood; T for a tool; Space for the motor; hold and move to cut; higher cuts deeper; 1 2 3 for the view; R for a fresh blank |
 | Settings | Quality and Reset |
@@ -106,8 +106,8 @@ None copied.
 | `src/wood.ts` | | The grain shader, drawn in code |
 | `src/env.ts` | | A room environment for reflections, built at start |
 | `src/tool.ts` | | The pointer, the cut, and the gouge seated on the rest |
-| `src/chisel.ts` | | A tool from its kind: a fluted round bar, or a flat bar with a skewed double bevel or ground from below, brass ferrule, ash handle |
-| `src/tools.ts` | | The tools: steel shape, nose width and cup, feed, curls and chips; the tray tile |
+| `src/chisel.ts` | | A tool from its kind: a fluted round bar, or a flat bar with a skewed double bevel or ground from below, square or round-nosed, brass ferrule, ash handle |
+| `src/tools.ts` | | The tools: steel shape, nose width and cup, feed, curls, chips and dust; the tray tile |
 | `src/scene/world.ts` | | Scene, camera, lights, the turning group |
 | `src/scene/rig.ts` | | The lathe: bed, headstock, tailstock, banjo, tool rest |
 | `src/woods.ts` | | The woods: name, group, colours, flecks, streaks, pores, rings; the tray swatch |

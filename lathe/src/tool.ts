@@ -7,6 +7,7 @@ import { camera, LEN, R0, REST_BAR_Z, REST_Y, REST_Z, scene } from './scene/worl
 import { canvas } from './setup.ts';
 import { state } from './state.ts';
 import { BITS } from './scene/shavings.ts';
+import { DUST_TOOL } from './scene/dust.ts';
 import { TOOLS } from './tools.ts';
 import type { ToolKind } from './tools.ts';
 
@@ -134,5 +135,6 @@ export function setTool(k: ToolKind) {
   TOOL.half = k.half;
   BITS.curl = k.curl;
   BITS.chip = k.chip;
+  DUST_TOOL.share = k.dust;
   buildChisel(chisel, k);
 }

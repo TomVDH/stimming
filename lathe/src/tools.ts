@@ -19,30 +19,35 @@ export interface ToolKind {
   grind?: 'double' | 'under';
   // Cut: nose half width, how deep the nose curves (1 round, 0 flat), feed.
   half: number; cup: number; feed: number;
-  // Share of curls and chips in what flies.
-  curl: number; chip: number;
+  // Share of curls, chips and fine dust in what flies.
+  curl: number; chip: number; dust: number;
 }
 
 export const TOOLS: ToolKind[] = [
   {
     id: 'spindle', name: 'Spindle gouge', about: 'A round nose for coves and beads', shape: 'gouge', grip: 1,
     bar: 0.034, flute: 0.022, fluteW: 0.024, bevel: 38, sweep: 28,
-    half: 0.05, cup: 1, feed: 0.12, curl: 1, chip: 1,
+    half: 0.05, cup: 1, feed: 0.12, curl: 1, chip: 1, dust: 1,
   },
   {
     id: 'roughing', name: 'Roughing gouge', about: 'A wide deep U: takes the square off fast', shape: 'gouge', grip: 1.47,
     bar: 0.05, flute: 0.04, fluteW: 0.04, bevel: 45, sweep: 0,
-    half: 0.13, cup: 0.35, feed: 0.3, curl: 0.25, chip: 2.2,
+    half: 0.13, cup: 0.35, feed: 0.3, curl: 0.25, chip: 2.2, dust: 1,
   },
   {
     id: 'skew', name: 'Skew chisel', about: 'A flat slanted edge: planes the wood smooth', shape: 'flat', grip: 1.15,
     bar: 0.012, flute: 0, fluteW: 0, bevel: 22, sweep: 0, width: 0.1, skew: 30,
-    half: 0.06, cup: 0, feed: 0.1, curl: 1.8, chip: 0.3,
+    half: 0.06, cup: 0, feed: 0.1, curl: 1.8, chip: 0.3, dust: 0.6,
   },
   {
     id: 'parting', name: 'Parting tool', about: 'A thin blade on edge: cuts deep narrow grooves', shape: 'flat', grip: 1.1,
     bar: 0.045, flute: 0, fluteW: 0, bevel: 30, sweep: 0, width: 0.022, skew: 0, grind: 'under',
-    half: 0.012, cup: 0, feed: 0.28, curl: 0.1, chip: 1.6,
+    half: 0.012, cup: 0, feed: 0.28, curl: 0.1, chip: 1.6, dust: 1.2,
+  },
+  {
+    id: 'scraper', name: 'Scraper', about: 'A heavy round nose: scrapes thin and fine, all dust', shape: 'flat', grip: 1.3,
+    bar: 0.016, flute: 0, fluteW: 0, bevel: 70, sweep: 12, width: 0.11, skew: 0, grind: 'under',
+    half: 0.08, cup: 0.3, feed: 0.045, curl: 0.1, chip: 0.5, dust: 3,
   },
 ];
 

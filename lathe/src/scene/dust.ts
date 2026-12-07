@@ -11,6 +11,8 @@ import { woodU } from '../wood.ts';
 
 // Tuning, edited by the Dev sheet: how much dust one unit of cut wood makes.
 export const DUST = { amount: 1 };
+// The tool in hand scales the dust: a scraper makes most.
+export const DUST_TOOL = { share: 1 };
 
 // Motes are single grains; haze is a soft cloud of many.
 const MOTES = 6000, HAZE = 300, N = MOTES + HAZE;
@@ -118,8 +120,8 @@ function spawn(i: number, x: number, r: number, haze: boolean) {
 // The cut removed vol at axis position x, radius r.
 export function puff(vol: number, x: number, r: number) {
   if (vol <= 0) return;
-  owed.mote += vol * DUST.amount / PER_MOTE;
-  owed.haze += vol * DUST.amount / PER_HAZE;
+  owed.mote += vol * DUST.amount * DUST_TOOL.share / PER_MOTE;
+  owed.haze += vol * DUST.amount * DUST_TOOL.share / PER_HAZE;
   // A full air takes no more: no grain is cut short.
   for (let n = 0; owed.mote >= 1 && n < 30; n++, owed.mote--) {
     const i = free(nextMote, 0, MOTES);
