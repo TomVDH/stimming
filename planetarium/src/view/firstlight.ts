@@ -131,21 +131,30 @@ export function makeFirstLight(o: {
     };
     tick();
   };
+  // Puts the probe's picture and the pose on, with no timer.
+  const prime = (id: WorldId) => {
+    const f = FIRST[id], cam = f ? o.probeOf(f.camera) : null;
+    if (!f || !cam) return null;
+    on = id;
+    cancelAnimationFrame(back);
+    posed.on = false;
+    o.lens(0);
+    // The eye and the globe stand as the photo saw them.
+    if (f.pose) { o.lens(TELE); o.aim(f.pose.yaw * DEG, f.pose.pitch * DEG, f.pose.roll * DEG); face(o.spin(id), f.pose); posed.on = true; }
+    o.post.probe(cam);
+    o.post.band(f.band ? o.bandOf(f.band) : null);
+    o.post.fade(1);
+    o.request();
+    return f;
+  };
   return {
+    // Primes at boot, so the first frame already shows the probe's picture.
+    // Tom, 2026-12-07: "preloads properly so that filter can init immediately".
+    prime: (id: WorldId) => { prime(id); },
     // Starts at the glide; glideMs is 0 under reduced motion.
     start(id: WorldId, glideMs: number) {
-      const f = FIRST[id], cam = f ? o.probeOf(f.camera) : null;
-      if (!f || !cam) return;
-      on = id;
-      cancelAnimationFrame(back);
-      posed.on = false;
-      o.lens(0);
-      // The eye and the globe stand as the photo saw them.
-      if (f.pose) { o.lens(TELE); o.aim(f.pose.yaw * DEG, f.pose.pitch * DEG, f.pose.roll * DEG); face(o.spin(id), f.pose); posed.on = true; }
-      o.post.probe(cam);
-      o.post.band(f.band ? o.bandOf(f.band) : null);
-      o.post.fade(1);
-      o.request();
+      const f = prime(id);
+      if (!f) return;
       const ms = f.pose ? POSE_FADE_MS : FADE_MS;
       timer = window.setTimeout(() => dissolve(ms), glideMs ? glideMs + HOLD_MS : HOLD_STILL_MS);
     },

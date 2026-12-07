@@ -303,6 +303,8 @@ try {
   H.earth();
   H.moon();
   H.post();
+  // First light's picture is on before the first frame.
+  first.prime(state.world);
   openLit(state.world);
   system();
   view.frameOn(state.world);
