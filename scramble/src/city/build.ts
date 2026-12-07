@@ -6,6 +6,7 @@ import { Surface, toKerbs } from './surface.ts';
 import { findMarks, WHITE } from './marks.ts';
 import { WET, WET_GLSL } from './wet.ts';
 import { heightOf, rand } from './heights.ts';
+import { FOOT, FOOT_GLSL, footMap } from './contact.ts';
 
 // The look of each city kind; colours are sRGB hex.
 export interface Palette {
@@ -178,7 +179,7 @@ const KERB = 0.18;
 // Wet ground is darker and glossy, and mirrors the sky.
 function withGround(m: MeshStandardMaterial) {
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, WET);
+    Object.assign(sh.uniforms, WET, FOOT);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', 'attribute float aKind;\nvarying float vKind;\nvarying vec3 vWp;\n#include <common>')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind = aKind;\nvWp = position;');
@@ -189,6 +190,7 @@ uniform float uWet;
 uniform vec3 uSkyZen;
 uniform vec3 uSkyHor;
 ${WET_GLSL}
+${FOOT_GLSL}
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -203,6 +205,8 @@ vec2 gp = vWp.xz;
 // Wet: asphalt most, paving less, kerbs and rails least.
 float wetK = uWet * wetAt(gp) * (vKind < 0.5 ? 1.0 : vKind < 1.5 ? 0.55 : 0.35);
 diffuseColor.rgb *= 1.0 - 0.4 * wetK;
+// Wall feet and inside corners sit in soft shade.
+diffuseColor.rgb *= 1.0 - 0.6 * footAt(gp);
 // Broad stains and wear, on every kind.
 float stain = gNoise(gp * 0.05) * 0.6 + gNoise(gp * 0.17) * 0.4;
 if (vKind < 0.5) {
@@ -297,6 +301,8 @@ export interface City {
 
 export function buildCity(site: Site, pal: Palette): City {
   const u = site.unit, R = site.r;
+  FOOT.uFoot.value?.dispose();
+  FOOT.uFoot.value = footMap(site);
   // One floor mesh: paving, kerbs, asphalt, areas and rails, lowest first.
   const roads = new Tris().colour(pal.ground).ground(PAVING);
   const S = R * 3;

@@ -1,5 +1,6 @@
 // Cars: they queue at the stop line on red, go on green, and wait while walkers are on the road.
 // Each lane follows a leader by the intelligent driver model.
+import { addBlob } from '../city/contact.ts';
 import { BoxGeometry, Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import { KINDS, kindGeometry } from './models.ts';
 import type { Lane } from './lanes.ts';
@@ -58,6 +59,7 @@ export class Cars {
       m.count = 0;
       m.frustumCulled = false;
       m.instanceColor = this.colors;
+      addBlob(m, KINDS[k].wid + 0.5, KINDS[k].len + 0.6, 0.6);
       this.mesh.add(m);
       return m;
     });
