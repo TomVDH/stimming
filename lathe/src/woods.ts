@@ -14,6 +14,8 @@ export interface Kind {
   streakFreq?: number;
   // How much smoother a fresh cut is than beech: 0 none, 1 mirror.
   gloss?: number;
+  // Ray size against beech's; oak rays are larger.
+  fleckSize?: number;
   // Rings per scene unit, and how much they wander.
   rings: number; wobble: number;
   // Burl: how much the grain swirls (0 to 1), and the colour of its eyes.
@@ -53,6 +55,11 @@ export const KINDS: Kind[] = [
     id: 'ebony', name: 'Ebony', group: 'Real', about: 'Near black, dense and fine: it cuts to a shine',
     early: '#120f0e', late: '#0b0908', fleck: '#0b0908', streak: '#2e221b',
     fleckAmt: 0, streakAmt: 0.35, poreAmt: 0.05, rings: 30, wobble: 0.03, gloss: 0.6,
+  },
+  {
+    id: 'bogoak', name: 'Bog oak', group: 'Strange', about: 'Oak that lay five thousand years in a bog: grey black, silver rays',
+    early: '#3a3430', late: '#221e1b', fleck: '#77716a', streak: '#221e1b',
+    fleckAmt: 0.5, streakAmt: 0, poreAmt: 0.35, rings: 14, wobble: 0.05, fleckSize: 2.4, gloss: 0.1,
   },
 ];
 

@@ -26,6 +26,8 @@ export const woodU = {
   uStreakFreq: { value: kind.streakFreq ?? 1 },
   // How much smoother a fresh cut is than beech: 0 none, 1 mirror.
   uGloss: { value: kind.gloss ?? 0 },
+  // Ray size against beech: oak rays are long and wide.
+  uFleckSize: { value: kind.fleckSize ?? 1 },
   uPoreAmt: { value: kind.poreAmt },
   // Burl: how much the grain swirls, and the colour of its eyes.
   uBurl: { value: kind.burl ?? 0 },
@@ -98,7 +100,8 @@ Wd wood(vec3 p, float fine) {
   // Rays: short dark flecks, the mark of beech.
   float fleck = 0.0;
 #ifdef W_FLECK
-  fleck = smoothstep(0.8, 0.92, wNoise(s * vec3(55.0, 120.0, 120.0)));
+  // Larger rays also run longer along the grain.
+  fleck = smoothstep(0.8, 0.92, wNoise(s * vec3(55.0 / (uFleckSize * uFleckSize), 120.0 / uFleckSize, 120.0 / uFleckSize)));
 #endif
   // Colour drifts slowly through the blank, as in a real board.
   float drift = wNoise(s * vec3(0.6, 3.0, 3.0));
@@ -223,7 +226,7 @@ uniform float uSeed, uRings, uWobble, uBlur, uSkin, uBump;
 uniform vec3 uEarly, uLate, uFleck, uStreak;
 uniform float uFleckAmt, uStreakAmt, uStreakFreq, uPoreAmt, uBurl;
 uniform vec3 uEye, uLine, uStain;
-uniform float uSpalt, uGloss;
+uniform float uSpalt, uGloss, uFleckSize;
 varying vec3 vPP;
 varying float vCut;
 varying float vAO;
@@ -283,6 +286,7 @@ export function setWood(k: Kind) {
   woodU.uStreakAmt.value = k.streakAmt;
   woodU.uStreakFreq.value = k.streakFreq ?? 1;
   woodU.uGloss.value = k.gloss ?? 0;
+  woodU.uFleckSize.value = k.fleckSize ?? 1;
   woodU.uPoreAmt.value = k.poreAmt;
   woodU.uBurl.value = k.burl ?? 0;
   woodU.uEye.value.set(k.eye ?? k.late);
