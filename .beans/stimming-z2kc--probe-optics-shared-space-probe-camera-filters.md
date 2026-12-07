@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T04:14:10Z
-updated_at: 2026-12-07T08:05:16Z
+updated_at: 2026-12-07T09:01:00Z
 parent: stimming-f492
 ---
 
@@ -47,5 +47,5 @@ Plan: `docs/plans/probe-optics.md`.
 - [x] Single bands and composites: Sodium D; Colour infrared, Methane composite, Hubble palette, Enhanced colour, UV false colour; a band is three rows of weights (Tom, 2026-12-07: 'lets do single band and composits pls')
 - [x] Lyman-alpha, thermal 10 µm and 5 µm hot spots, on a disc mask from Planetarium's depth (Tom, 2026-12-07: 'Yes, build them')
 - [ ] Tom judges the disc bands live
-- [ ] Radar: a Venus surface map, after Tom's yes
+- [x] Radar 12.6 cm: Venus shows Magellan's radar map; Thermal IR checked on Earth; the Dev store keeps edits only (Tom, 2026-12-07: 'Go for radar and thermal IR')
 - [ ] Star Chart: GLSL copy of the passes, then Settings rows. Paused (Tom, 2026-12-06): stimming-y7sc; a three.js port may come first

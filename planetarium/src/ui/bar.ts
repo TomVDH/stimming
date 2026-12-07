@@ -81,13 +81,19 @@ type Handle = { value: unknown; set(v: unknown, fire?: boolean): void };
 const row = (id: string) => (ui.setting as (id: string) => Handle | undefined)(id);
 // The camera the sliders show now.
 let shown = 'off';
-// Saves the sliders under the camera they show.
+// Only the rows an edit moved off the preset; a preset change reaches the rest.
+const edits = (now: Record<string, number>, preset: Record<string, number>) =>
+  Object.fromEntries(Object.entries(now).filter(([k, v]) => Math.abs(v - (preset[k] ?? NaN)) > 1e-6 || !(k in preset)));
+const save = (key: string, all: Record<string, Record<string, number>>, id: string, own: Record<string, number>) => {
+  if (Object.keys(own).length) all[id] = own; else delete all[id];
+  try { localStorage.setItem(key, JSON.stringify(all)); } catch { /* storage is optional */ }
+};
+// Saves the sliders' edits under the camera they show, on an edit only.
 function keepKnobs() {
-  if (shown === 'off') return;
+  const look = probeLook(shown);
+  if (!look) return;
   readProbe();
-  const all = knobStore();
-  all[shown] = { ...probeKnobs };
-  try { localStorage.setItem(KNOBS_KEY, JSON.stringify(all)); } catch { /* storage is optional */ }
+  save(KNOBS_KEY, knobStore(), shown, edits(probeKnobs, probeFlat(look)));
 }
 // Fills the rows with the camera's saved values, else its preset.
 function loadKnobs(cam: string) {
@@ -98,7 +104,6 @@ function loadKnobs(cam: string) {
 }
 // Picks a camera from Settings or Dev; its own values fill the rows.
 function pickProbe(cam: string) {
-  keepKnobs();
   shown = cam;
   row('probe')?.set(cam);
   row('probeCam')?.set(cam);
@@ -138,11 +143,10 @@ const bandStore = (): Record<string, Record<string, number>> => {
 let bandShown = 'off';
 export const bandId = () => bandShown;
 function keepBand() {
-  if (bandShown === 'off') return;
+  const b = probeBand(bandShown);
+  if (!b) return;
   readRows(ui, 'probeBand', bandKnobs);
-  const all = bandStore();
-  all[bandShown] = { ...bandKnobs };
-  try { localStorage.setItem(BANDS_KEY, JSON.stringify(all)); } catch { /* storage is optional */ }
+  save(BANDS_KEY, bandStore(), bandShown, edits(bandKnobs, bandFlat(b)));
 }
 function loadBand(id: string) {
   const b = probeBand(id);
@@ -151,7 +155,6 @@ function loadBand(id: string) {
   for (const [k, , , , , value] of DEV_ROWS.probeBand.rows) row(`probeBand.${k}`)?.set(own[k] ?? value);
 }
 function pickBand(id: string) {
-  keepBand();
   bandShown = id;
   row('bandPick')?.set(id);
   loadBand(id);

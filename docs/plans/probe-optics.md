@@ -267,11 +267,14 @@ Off the disc: Space, plus Halo. The halo marches 12 rays of 6 steps to twice its
 | Disc band | Weights | Gain | Curve | Glow | Space | Halo, reach | Flat | Invert | Who imaged in it |
 |---|---|---|---|---|---|---|---|---|---|
 | Lyman-alpha 121.6 nm | Luminance | 0.6 | 0.6 | 0.1 | 0.02 | 0.9, 0.18 | 0 | 0 | Apollo 16's far-UV camera: Earth's hydrogen corona; MAVEN at Mars |
-| Thermal IR 10 µm | Luminance | 1 | 1 | 0.25 | 0 | 0 | 0.85 | 0 | Weather satellites: cold cloud tops white |
+| Thermal IR 10 µm | Luminance | 1 | 3 | 0.08 | 0 | 0 | 0.85 | 0 | Weather satellites: cold cloud tops white, sea and land grey |
 | 5 µm hot spots | Luminance | 1.3 | 2 | 0.04 | 0 | 0 | 1 | 1 | Galileo NIMS, Juno JIRAM: heat through thin cloud on Jupiter |
+| Radar 12.6 cm | Luminance | 1 | 1 | 0 | 0 | 0 | 0 | 0 | Magellan's radar at Venus |
 
 The frame holds no heat, so the night side has no colour to read. While a flat band is on, Planetarium adds an ambient light at 0.15 times Flat, 5 % of the Sun's 3: the night side gets faint colour, the flat signal reads it, and no terminator shows (Tom, 2026-12-07: 'Yes, fix it').
-Not built: radar. It needs a Venus surface map, an asset that waits on Tom's yes.
+Radar (Tom, 2026-12-07: 'Go for radar and thermal IR'): a world with a radar map shows it, day and night, and drops its clouds. Venus has one: Magellan's C3-MIDR mosaic (`planetarium/maps/venus-radar.webp`). Other worlds show their plain grey on the disc.
+
+The Dev store keeps only edits: a row saves on an edit, and only the rows off the preset. A pick saves nothing, so a preset change reaches every row Tom did not move.
 
 ## 8. Next: each world's first image in its intro
 

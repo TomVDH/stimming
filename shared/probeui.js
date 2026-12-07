@@ -30,7 +30,7 @@ export function probeRows(toy, onChange) {
     get() { try { return JSON.parse(localStorage.getItem(key) ?? '{}'); } catch { return {}; } },
     put(/** @type {string} */ id, /** @type {object} */ v) {
       const all = this.get();
-      all[id] = { ...v };
+      if (Object.keys(v).length) all[id] = { ...v }; else delete all[id];
       try { localStorage.setItem(key, JSON.stringify(all)); } catch { /* storage is optional */ }
     },
   });
@@ -40,8 +40,11 @@ export function probeRows(toy, onChange) {
   // The camera and the band the Dev rows show now.
   let camShown = 'off', bandShown = 'off';
 
-  const keepCam = () => { if (camShown !== 'off') { readCam(); cams.put(camShown, camKnobs); } };
-  const keepBand = () => { if (bandShown !== 'off') { readBand(); bands.put(bandShown, bandKnobs); } };
+  // Only the rows an edit moved off the preset; a preset change reaches the rest.
+  const edits = (/** @type {Record<string, number>} */ now, /** @type {Record<string, number>} */ preset) =>
+    Object.fromEntries(Object.entries(now).filter(([k, v]) => !(k in preset) || Math.abs(v - preset[k]) > 1e-6));
+  const keepCam = () => { const l = probeLook(camShown); if (l) { readCam(); cams.put(camShown, edits(camKnobs, probeFlat(l))); } };
+  const keepBand = () => { const b = probeBand(bandShown); if (b) { readBand(); bands.put(bandShown, edits(bandKnobs, bandFlat(b))); } };
   // Fills the rows with the saved values, else the preset.
   const loadCam = (/** @type {string} */ id) => {
     const l = probeLook(id);
@@ -55,8 +58,8 @@ export function probeRows(toy, onChange) {
     const own = { ...bandFlat(b), ...bands.get()[id] };
     for (const [k, , , , , v] of DEV_ROWS.probeBand.rows) row(`probeBand.${k}`)?.set(own[k] ?? v);
   };
+  // A pick saves nothing: only an edit does.
   const pickCam = (/** @type {string} */ id) => {
-    keepCam();
     camShown = id;
     row('probe')?.set(id);
     row('probeCam')?.set(id);
@@ -64,7 +67,6 @@ export function probeRows(toy, onChange) {
     onChange();
   };
   const pickBand = (/** @type {string} */ id) => {
-    keepBand();
     bandShown = id;
     row('band')?.set(id);
     row('bandPick')?.set(id);

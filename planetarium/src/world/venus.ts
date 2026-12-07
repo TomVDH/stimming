@@ -3,7 +3,8 @@
 // The globe turns with the equator's cloud tops; streaks drift on the rest.
 // Two streak phases cross-fade, as Uranus's do.
 // In the near infrared the hot ground glows through the night side.
-import { ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, MeshStandardNodeMaterial, RGBAFormat, RepeatWrapping, TextureLoader, type Vector3 } from 'three/webgpu';
+// Under radar the clouds go and Magellan's radar map shows, day and night.
+import { ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, MeshStandardNodeMaterial, RGBAFormat, RepeatWrapping, Texture, TextureLoader, type Vector3 } from 'three/webgpu';
 import { abs, asin, atan, cameraPosition, cos, dot, exp, float, floor, fract, max, min, mix, mx_fractal_noise_float, normalWorld, normalize, positionLocal, positionWorld, pow, sin, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import { WORLDS } from './bodies.ts';
 import { PHASE_S, PROFILE_N, Y_ARM, Y_LEN, Y_STEM, Y_W, profileData } from './venusclouds.ts';
@@ -21,6 +22,8 @@ const C2L = 14246;
 const GROUND_D = 243.0226;
 // The night glow's strength at the mean radius.
 const GLOW = 0.025;
+// The radar map's light: its grey, made linear, times RADAR.
+const RADAR = 1.4;
 
 function profileTexture() {
   const data = profileData(), u = new Uint16Array(data.length);
@@ -81,7 +84,8 @@ export function makeVenus(turn: number, sun: Vector3) {
   const dark = tone.clamp(0, 1), light = tone.negate().clamp(0, 1);
   const material = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
   const deck = mix(row.rgb, row.rgb.mul(vec3(...OCHRE)).mul(1.35), dark.mul(0.55));
-  material.colorNode = mix(deck, vec3(0.86, 0.82, 0.72), light.mul(0.3));
+  const radar = uniform(0);
+  material.colorNode = mix(mix(deck, vec3(0.86, 0.82, 0.72), light.mul(0.3)), vec3(0), radar);
 
   // The ground's heights, blurred as the clouds blur its glow.
   const relief = new TextureLoader().load('./maps/venus-relief.webp');
@@ -99,7 +103,13 @@ export function makeVenus(turn: number, sun: Vector3) {
   const night = float(1).sub(smoothstep(0, 0.25, dot(normalWorld, uniform(sun))));
   // A slant path through the clouds dims the glow toward the limb.
   const mu = max(dot(normalWorld, normalize(cameraPosition.sub(positionWorld))), 0);
-  material.emissiveNode = vec3(1, 0.35, 0.1).mul(see.mul(glow).mul(heat).mul(night).mul(mu.mul(0.6).add(0.4)));
+  // The radar map loads on the first pick of the band.
+  const echo = new Texture();
+  echo.wrapS = RepeatWrapping;
+  let fetched = false;
+  const r = texture(echo, vec2(fract(uv().x.sub(shift.div(2 * Math.PI))), uv().y), 0).r;
+  material.emissiveNode = vec3(1, 0.35, 0.1).mul(see.mul(glow).mul(heat).mul(night).mul(mu.mul(0.6).add(0.4)))
+    .add(vec3(pow(r, 2.2).mul(RADAR)).mul(radar));
   // The rates of the globe and the ground, in radians a second, the way they turn.
   const globe = turn * 2 * Math.PI / (Math.abs(WORLDS.venus.dayH) * 3600);
   const ground = turn * 2 * Math.PI / (GROUND_D * 86400);
@@ -109,8 +119,14 @@ export function makeVenus(turn: number, sun: Vector3) {
     // Moves the clouds on to true time s, in seconds; the ground lags.
     update(s: number) { t.value = s; shift.value = ((ground - globe) * s) % (2 * Math.PI); },
     // The ground glows only in the near-infrared band.
-    see: (band: string) => { see.value = band === 'nir' ? 1 : 0; },
-    dispose() { profile.dispose(); relief.dispose(); material.dispose(); },
+    see: (band: string) => {
+      see.value = band === 'nir' ? 1 : 0;
+      radar.value = band === 'radar' ? 1 : 0;
+      if (band !== 'radar' || fetched) return;
+      fetched = true;
+      new TextureLoader().load('./maps/venus-radar.webp', t => { echo.image = t.image; echo.needsUpdate = true; });
+    },
+    dispose() { profile.dispose(); relief.dispose(); echo.dispose(); material.dispose(); },
   };
 }
 

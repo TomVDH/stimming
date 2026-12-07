@@ -572,11 +572,14 @@ export const PROBE_BANDS: ProbeBand[] = [
   { id: 'lya', name: 'Lyman-alpha 121.6 nm', w: LUM, gain: 0.6, curve: 0.6, hue: [0.6, 0.45, 1],
     disc: { glow: 0.1, space: 0.02, halo: 0.9, reach: 0.18, flat: 0, invert: 0 } },
   // Thermal IR, 10 µm, weather satellite style: cold cloud tops show white.
-  { id: 'thermal', name: 'Thermal IR 10 µm', w: LUM, gain: 1, curve: 1, hue: [1, 0.5, 0.2],
-    disc: { glow: 0.25, space: 0, halo: 0, reach: 0.1, flat: 0.85, invert: 0 } },
+  { id: 'thermal', name: 'Thermal IR 10 µm', w: LUM, gain: 1, curve: 3, hue: [1, 0.5, 0.2],
+    disc: { glow: 0.08, space: 0, halo: 0, reach: 0.1, flat: 0.85, invert: 0 } },
   // 5 µm: heat from deep down shines through thin cloud, as Jupiter's hot spots.
   { id: 'hot5', name: '5 µm hot spots', w: LUM, gain: 1.3, curve: 2, hue: [1, 0.35, 0.1],
     disc: { glow: 0.04, space: 0, halo: 0, reach: 0.1, flat: 1, invert: 1 } },
+  // Radar, 12.6 cm, as Magellan: a world with a radar map shows it.
+  { id: 'radar', name: 'Radar 12.6 cm', w: LUM, gain: 1, curve: 1, hue: [0.8, 0.85, 0.9],
+    disc: { glow: 0, space: 0, halo: 0, reach: 0.1, flat: 0, invert: 0 } },
 ];
 
 export type BandNumbers = { m: [Vec3, Vec3, Vec3]; gain: Vec3; curve: Vec3; sat: number; hue: Vec3; tint: number; disc: number } & BandDisc;
