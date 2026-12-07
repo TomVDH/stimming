@@ -93,6 +93,12 @@ export const CUTS: Partial<Record<WorldId, Cut[]>> = {
     // Voyager 2's last look: a thin crescent from below the south.
     { id: 'farewell', label: 'Farewell crescent', eye: [155, -30, 9], lens: 24 },
   ],
+  pluto: [
+    // New Horizons, 2015: the lit disc on the way in, from the north.
+    { id: 'approach', label: 'New Horizons', eye: [-20, 25, 5.5], lens: 28 },
+    // New Horizons looking back: a thin crescent, the Sun behind Pluto.
+    { id: 'lookback', label: 'Looking back', eye: [165, 5, 6], lens: 30 },
+  ],
   kelt9b: [
     // The hot face head on, KELT-9 behind the camera.
     { id: 'day', label: 'Day side', eye: [10, 12, 4.2], lens: 32 },

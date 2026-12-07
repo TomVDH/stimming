@@ -9,11 +9,12 @@
 // Mars: Wikipedia, December 2026; the air and surface rows are its infobox's.
 // Mercury: Wikipedia and NASA, December 2026; the surface row is Wikipedia's infobox's.
 // Neptune: NASA and Wikipedia, December 2026; the plan session's checked rows.
+// Pluto: Wikipedia and NASA, December 2026.
 // compare: the body's equatorial radius in Earth's.
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'moon' | 'titan' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
+export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -69,6 +70,13 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
       ['day', '16 h 7 min'], ['year', '164.8 yr'], ['tilt', '28.3°'], ['moons', '16 known'],
       ['found', '1846, by Johann Galle, from Le Verrier\'s prediction']],
     wiki: 'https://en.wikipedia.org/wiki/Neptune', colour: WORLDS.neptune.colour, compare: WORLDS.neptune.rKm / R_EARTH,
+  },
+  pluto: {
+    id: 'pluto', name: 'Pluto', type: 'dwarf planet', place: 'the Kuiper belt', latin: null,
+    rows: [['radius', '0.19 R⊕, 1,188 km'], ['mass', '0.0022 M⊕'], ['distance', '39.5 AU from the Sun'],
+      ['day', '6 d 9 h 18 min, backward'], ['year', '247.9 yr'], ['tilt', '122.5°'], ['moons', '5 known'],
+      ['found', '1930, by Clyde Tombaugh']],
+    wiki: 'https://en.wikipedia.org/wiki/Pluto', colour: WORLDS.pluto.colour, compare: WORLDS.pluto.rKm / R_EARTH,
   },
   moon: {
     id: 'moon', name: 'The Moon', type: 'moon of Earth', place: 'Earth I', latin: 'Luna',

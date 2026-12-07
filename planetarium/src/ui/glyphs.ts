@@ -40,6 +40,8 @@ const DRAW: Record<WorldId, () => string> = {
   uranus: () => ring(32, 32, 28, 10, 76, false) + body(32, 32, 16) + ring(32, 32, 28, 10, 76, true),
   // The dark spot, a bright cloud along its south edge.
   neptune: () => bands(32, 32, 19) + `<ellipse cx=\"26\" cy=\"36\" rx=\"5.5\" ry=\"3\" stroke=\"${I}\" stroke-width=\"2\" opacity=\"0.85\"/>` + `<path d=\"M22 41.5 H31\" stroke=\"${I}\" stroke-width=\"1.8\" opacity=\"0.9\"/>`,
+  // The pale heart on a small dark body.
+  pluto: () => body(32, 32, 16) + `<path d="M33 40 C27 36 25 32 28 29.5 C30 28 32.5 29 33 31 C33.5 29 36 28 38 29.5 C41 32 39 36 33 40 Z" fill="${I}" opacity="0.9"/>`,
   moon: () => body(32, 32, 19) + craters([[40, 38, 4.5], [30, 45, 3], [45, 27, 2.5]]),
   // A thin haze shell stands off the disc.
   titan: () => `<circle cx="32" cy="32" r="23" stroke="${I}" stroke-width="1.6" opacity="0.45"/>` + body(32, 32, 19),

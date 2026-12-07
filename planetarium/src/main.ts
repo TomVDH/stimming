@@ -16,6 +16,7 @@ import { loadMercuryMaps, mercuryMaterial } from './world/mercury.ts';
 import { makeSaturn } from './world/saturn.ts';
 import { makeUranus } from './world/uranus.ts';
 import { makeNeptune } from './world/neptune.ts';
+import { loadPlutoMap, plutoMaterial } from './world/pluto.ts';
 import { makeJupiter } from './world/jupiter.ts';
 import { makeVenus } from './world/venus.ts';
 import { angleOf, moonAngle, moonDir, placeSystem } from './world/system.ts';
@@ -62,6 +63,7 @@ try {
   const moonP = loadMoonMaps().catch(err => { console.warn('Planetarium: Moon maps', err); return null; });
   const marsP = loadMarsMaps().catch(err => { console.warn('Planetarium: Mars maps', err); return null; });
   const mercuryP = loadMercuryMaps().catch(err => { console.warn('Planetarium: Mercury maps', err); return null; });
+  const plutoP = loadPlutoMap().catch(err => { console.warn('Planetarium: Pluto map', err); return null; });
   const view = await createView(canvas, cover);
   const [maps, moonMaps] = await Promise.all([mapsP, moonP]);
   const earth = maps ? earthMaterial(maps, SUN) : null;
@@ -70,6 +72,8 @@ try {
   const mars = marsMaps ? marsMaterial(marsMaps, SUN) : null;
   const mercuryMaps = await mercuryP;
   const mercury = mercuryMaps ? mercuryMaterial(mercuryMaps, SUN) : null;
+  const plutoMap = await plutoP;
+  const pluto = plutoMap ? plutoMaterial(plutoMap, SUN) : null;
   // Saturn's clouds need no maps: a fluid paints them.
   const saturn = makeSaturn(SUN, WORLDS.saturn);
   const uranus = makeUranus(Math.sign(WORLDS.uranus.dayH));
@@ -85,7 +89,7 @@ try {
   view.scene.add(turner);
   const globes = {} as Record<WorldId, Globe>;
   for (const id of Object.keys(WORLDS) as WorldId[]) {
-    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'mars' ? mars?.material : id === 'mercury' ? mercury?.material : id === 'titan' ? titan.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'uranus' ? uranus.material : id === 'neptune' ? neptune.material : id === 'venus' ? venus.material : far.material(id));
+    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'mars' ? mars?.material : id === 'mercury' ? mercury?.material : id === 'titan' ? titan.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'uranus' ? uranus.material : id === 'neptune' ? neptune.material : id === 'pluto' ? pluto?.material : id === 'venus' ? venus.material : far.material(id));
     globes[id].group.visible = homeOf(id) === homeOf(state.world);
     turner.add(globes[id].group);
   }
@@ -305,7 +309,7 @@ try {
   stage.addEventListener('wheel', () => leaveCut(), { passive: true });
   // The space rumble, muted until the sound button turns it on.
   const rumble = bindRumble(stage);
-  exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble, saturn, uranus, neptune, venus, mars, mercury, shells, jupiter, far });
+  exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble, saturn, uranus, neptune, pluto, venus, mars, mercury, shells, jupiter, far });
   loop.wake();
   state.ready = true;
   requestAnimationFrame(() => {
