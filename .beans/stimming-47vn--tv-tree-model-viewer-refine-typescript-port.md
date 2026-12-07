@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T01:07:17Z
-updated_at: 2026-12-07T05:58:35Z
+updated_at: 2026-12-07T06:00:20Z
 ---
 
 Tom, 2026-12-06: "get a model viewer for all things in here -- and to seriously refine -- add new tv models etc etc -- and to clean up controls easter eggs and graphics and bring this into typescript and shared modules -- lets not change style yet".
@@ -51,3 +51,9 @@ Runs beside stimming-7i4b (programme overhaul). This bean never edits channels.j
 - [x] Viewer: one set at a time, ← → and Prev/Next through all 26, programmes run, Shuffle (S) (Tom, 2026-12-06)
 
 - [x] The tree deals a random kind to each place, tall trials left out (Tom, 2026-12-06)
+
+## Stopped here (2026-12-06)
+
+- Done today: five control fixes, the ground stripe, the lantern ember.
+- Next: Scene 2 (the shrubs read as rocks), then the eggs and full-screen background effects.
+- The TALL trial kinds stay off the tree until Tom picks.
