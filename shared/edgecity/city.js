@@ -93,6 +93,8 @@ export function makeEdgeCity(U, keep, { seed = 2207, land = () => true, cores = 
       into.box(M, col, kind);
     });
   };
+  // Glass carries its building's tone in the green byte, so a shader can pick out a building.
+  const tagged = (put, t) => /** @type {import('./models.js').Put} */ ((x, z, y, bw, bh, bd, kind, col) => put(x, z, y, bw, bh, bd, kind, col[0] < 3 ? [col[0], t, 0] : col));
   const onLand = (pu, pv, a, b, th = 0) => { const c = Math.cos(th), s = Math.sin(th); return [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1]].every(([x, y]) => land(pu + x * a * c - y * b * s, pv + x * a * s + y * b * c)); };
   let count = 0, ground = null;
   const kinds = Object.keys(MEGAS).sort(() => r() - 0.5), placed = [];
@@ -103,7 +105,7 @@ export function makeEdgeCity(U, keep, { seed = 2207, land = () => true, cores = 
   const mega = (pu, pv, span, put) => {
     const id = /** @type {keyof typeof MEGAS} */ (kinds[placed.length]), [lo, hi] = MEGAS[id], lod = lodAt(pu, pv), t = Math.round(225 + 25 * r());
     // A facing kind turns its long side to the camera.
-    MEGA_KINDS[id](FACING.has(id) ? turned(pu, pv, Math.atan2(pv, pu) + Math.PI / 2, out[lod]) : put(out[lod]), span, span, lo + (hi - lo) * r(), r, lod, [t, t, t]);
+    MEGA_KINDS[id](tagged(FACING.has(id) ? turned(pu, pv, Math.atan2(pv, pu) + Math.PI / 2, out[lod]) : put(out[lod]), t), span, span, lo + (hi - lo) * r(), r, lod, [t, t, t]);
     placed.push([pu, pv, span * 0.8]);
     count++;
   };
@@ -139,7 +141,7 @@ export function makeEdgeCity(U, keep, { seed = 2207, land = () => true, cores = 
         if (!ok || b < 6 || !onLand(pu, pv, a, b, th)) continue;
         // A tower stands at most seven times as tall as it is deep: no needles.
         const top = Math.min(ceiling(pu, pv), 14 * Math.min(a, b)), h = Math.max(12, top * (0.35 + 0.65 * r() ** 1.6)), lod = lodAt(pu, pv), t = Math.round(205 + 45 * r());
-        KINDS[pickKind(h, r)](turned(pu, pv, a >= b ? th : th + Math.PI / 2, out[lod]), 2 * Math.max(a, b), 2 * Math.min(a, b), h, r, lod, [t, t, t]);
+        KINDS[pickKind(h, r)](tagged(turned(pu, pv, a >= b ? th : th + Math.PI / 2, out[lod]), t), 2 * Math.max(a, b), 2 * Math.min(a, b), h, r, lod, [t, t, t]);
         count++;
       }
       pu0 += st;
@@ -176,7 +178,7 @@ export function makeEdgeCity(U, keep, { seed = 2207, land = () => true, cores = 
         // The long side runs along u or v, as the lot is.
         const alongU = su > sv || (su === sv && r() < 0.5), w = Math.max(su, sv), dd = Math.min(su, sv);
         const t = Math.round(205 + 45 * r());
-        KINDS[pickKind(h, r)](putter(pu, pv, alongU, out[lod]), w, dd, h, r, lod, [t, t, t]);
+        KINDS[pickKind(h, r)](tagged(putter(pu, pv, alongU, out[lod]), t), w, dd, h, r, lod, [t, t, t]);
         count++;
       }
     }

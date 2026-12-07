@@ -11,7 +11,7 @@ import { deck } from './sky.ts';
 
 const FS = /* glsl */`
 uniform vec3 uFogC, uSky, uCam, uKeyD, uKeyC, uBounce, uGlass;
-uniform float uHaze;
+uniform float uHaze, uAccent;
 varying vec3 vP;
 varying vec3 vN;
 varying float vUp;
@@ -29,6 +29,14 @@ void main() {
   // Every part goes white; the bench colour keeps a faint tone.
   float tone = dot(vCol.rgb, vec3(0.299, 0.587, 0.114));
   vec3 c = mix(vec3(0.76), vec3(0.9), smoothstep(0.1, 0.7, tone)) * lit;
+  // Accents: one building tone in eleven takes a strong flat colour.
+  // Red, orange, blue and yellow, as in a white city of running routes.
+  // White parts carry the tone in red, glass in green.
+  float t = floor((kind < 0.5 ? vCol.r : vCol.g) * 255.0 + 0.5);
+  bool accent = uAccent > 0.5 && kind < 1.5 && t > 200.0 && mod(t, 11.0) < 0.5;
+  float k = mod(t / 11.0, 4.0);
+  vec3 acc = k < 0.5 ? vec3(0.95, 0.5, 0.12) : k < 1.5 ? vec3(0.2, 0.5, 0.9) : k < 2.5 ? vec3(0.95, 0.8, 0.22) : vec3(0.86, 0.2, 0.14);
+  if (accent) c = acc * lit;
   if (kind > 3.5) {
     // A street: pale concrete and a white dashed line.
     float dash = step(abs(vInfo.y), 0.3) * step(fract(vInfo.z / 14.0), 0.4);
@@ -47,6 +55,8 @@ void main() {
     vec3 R = reflect(-V, N);
     float fres = 0.12 + 0.88 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
     vec3 glass = mix(uFogC, uGlass, smoothstep(0.0, 0.5, R.y)) * vec3(0.86, 0.96, 1.0) * mix(0.55, 1.0, fres);
+    // Accent glass is tinted through; the sky still shows at a low angle.
+    if (accent) glass = mix(acc * mix(0.5, 0.9, fres), glass, fres * 0.6);
     c = mix(c, glass, pane);
   }
   // Haze thins with height, so a high roof stands clear.
@@ -74,7 +84,8 @@ export function makeCity(edge: boolean, streets?: number[][]): { group: Group, f
   city.group.traverse(o => { if (o instanceof Mesh) meshes.push(o); });
   // The day material keeps the city's vertex shader and its uniform objects.
   const night = meshes[0].material as ShaderMaterial;
-  const mat = keep(new ShaderMaterial({ vertexShader: night.vertexShader, fragmentShader: FS, uniforms: { ...city.u, ...U, ...deck.shadeU }, side: DoubleSide }));
+  // Accents read Edge City's tones; the Megacity's colours mean other things.
+  const mat = keep(new ShaderMaterial({ vertexShader: night.vertexShader, fragmentShader: FS, uniforms: { ...city.u, ...U, ...deck.shadeU, uAccent: { value: edge ? 1 : 0 } }, side: DoubleSide }));
   for (const m of meshes) m.material = mat;
   // The land is one-sided: the mirror, seen from below the water, never shows its underside.
   const landMat = keep(new ShaderMaterial({ vertexShader: mat.vertexShader, fragmentShader: FS, uniforms: mat.uniforms, side: FrontSide }));
