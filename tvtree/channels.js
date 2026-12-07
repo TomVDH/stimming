@@ -2590,88 +2590,164 @@ vec3 chWave(vec2 uv, float t) {
   col = mix(col, vec3(0.8, 0.05, 0.05), bar);
   return mix(col, vec3(1.0), bar * step(0.55, fract(uv.x * 10.0 + abs(uv.y - 0.94) * 6.0 + t)) * step(abs(uv.y - 0.94), 0.025));
 }
-// The market crashes: red candles fall, the arrow dives.
+// The market crashes: red candles fall, the average slides down.
+// A big arrow dives; the edges glow red; the loss counts on.
 vec3 chCrash(vec2 uv, float t) {
-  vec3 col = vec3(0.04, 0.04, 0.06);
-  vec2 g = abs(fract(uv * vec2(12.0, 8.0)) - 0.5);
-  col += vec3(0.06) * smoothstep(0.46, 0.5, max(g.x, g.y));
-  float i = floor(uv.x * 20.0 + t * 2.0), x = fract(uv.x * 20.0 + t * 2.0);
-  float lvl = 0.85 - fract((i * 0.6) / 40.0) * 0.9 + 0.08 * (h21(vec2(i, 1.0)) - 0.5);
-  float o = lvl + 0.05 * h21(vec2(i, 2.0)), c = lvl - 0.04 - 0.05 * h21(vec2(i, 3.0));
-  bool up = h21(vec2(i, 4.0)) > 0.8;
-  float top = max(o, c), bot = min(o, c);
-  vec3 cc = up ? vec3(0.2, 0.9, 0.4) : vec3(0.95, 0.15, 0.15);
-  col = mix(col, cc, step(abs(x - 0.5), 0.3) * step(bot, uv.y) * step(uv.y, top));
-  col = mix(col, cc, step(abs(x - 0.5), 0.05) * step(bot - 0.04, uv.y) * step(uv.y, top + 0.04));
-  vec2 a = (uv - vec2(0.82, 0.62)) * ASP;
-  vec2 ar = rot(0.7) * a;
-  float arrow = min(sdBox(ar - vec2(0.0, 0.06), vec2(0.02, 0.1), 0.0), max(abs(ar.x) * 1.2 + ar.y + 0.06, -ar.y - 0.12));
-  col = mix(col, vec3(1.0, 0.2, 0.2), fill(arrow, PX) * step(0.4, fract(t * 1.3)));
-  return mix(col, vec3(0.95, 0.15, 0.15), max(seg7((uv * ASP - vec2(0.05, 0.82)) / 0.05, int(mod(floor(t * 3.0), 10.0))), seg7((uv * ASP - vec2(0.12, 0.82)) / 0.05, int(mod(floor(t * 7.0), 10.0)))));
+  vec3 col = mix(vec3(0.03, 0.03, 0.05), vec3(0.06, 0.05, 0.08), uv.y);
+  col += vec3(0.05) * step(0.46, abs(fract(uv.y * 4.0) - 0.5));
+  // The average: a smooth fall that resets to the top.
+  float sx = uv.x * 12.0 + t * 1.5, ma = 0.8 - fract(sx * 0.6 / 40.0) * 0.75 - 0.01;
+  col += vec3(0.6, 0.05, 0.05) * 0.14 * step(uv.y, ma) * smoothstep(0.0, 0.5, uv.y - ma + 0.5);
+  // Candles: each one lower than the last, with a rare green bounce.
+  float i = floor(sx), x = fract(sx);
+  float lvl = 0.8 - fract(i * 0.6 / 40.0) * 0.75 + 0.06 * (h21(vec2(i, 1.0)) - 0.5);
+  bool up = h21(vec2(i, 4.0)) > 0.82;
+  float top = lvl + 0.01 + 0.04 * h21(vec2(i, 2.0)), bot = lvl - 0.05 - 0.04 * h21(vec2(i, 3.0));
+  vec3 cc = up ? vec3(0.2, 0.9, 0.45) : vec3(0.95, 0.18, 0.15);
+  col = mix(col, cc * 0.8, step(abs(x - 0.5), 0.07) * step(bot - 0.035, uv.y) * step(uv.y, top + 0.035));
+  col = mix(col, cc * (0.8 + 0.3 * smoothstep(0.32, 0.0, abs(x - 0.4))), step(abs(x - 0.5), 0.32) * step(bot, uv.y) * step(uv.y, top));
+  col = mix(col, vec3(1.0, 0.7, 0.2), smoothstep(0.014, 0.007, abs(uv.y - ma)));
+  // The arrow dives with a soft red glow that breathes.
+  float pulse = 0.5 + 0.5 * sin(t * 4.0);
+  vec2 ar = rot(0.7) * ((uv - vec2(0.8, 0.62)) * ASP) / 1.3;
+  float arrow = min(sdBox(ar - vec2(0.0, 0.06), vec2(0.03, 0.1), 0.0), max(abs(ar.x) * 1.2 + ar.y + 0.06, -ar.y - 0.15));
+  col += vec3(1.0, 0.1, 0.1) * 0.35 * exp(-max(arrow, 0.0) * 18.0) * (0.6 + 0.4 * pulse);
+  col = mix(col, vec3(0.04, 0.02, 0.03), fill(arrow - 0.016, PX));
+  col = mix(col, mix(vec3(0.85, 0.1, 0.1), vec3(1.0, 0.45, 0.4), pulse), fill(arrow, PX));
+  col += vec3(0.5, 0.02, 0.02) * 0.3 * pulse * smoothstep(0.35, 0.8, length((uv - 0.5) * vec2(1.2, 1.0)));
+  // The loss: a minus sign and two digits that keep counting.
+  vec2 q = uv * ASP;
+  float dg = max(fill(sdBox(q - vec2(0.1, 0.86), vec2(0.035, 0.013), 0.0), PX), max(seg7((q - vec2(0.16, 0.78)) / 0.08, int(mod(floor(t * 3.0), 10.0))), seg7((q - vec2(0.26, 0.78)) / 0.08, int(mod(floor(t * 7.0), 10.0)))));
+  return mix(col, vec3(1.0, 0.2, 0.18), dg);
 }
-// Pixel shades drop onto a smiley and stay a moment.
+// Pixel shades drop onto a smiley; a glint runs across them.
+// The smile turns to a smirk, then the shades lift away.
 vec3 chShades(vec2 uv, float t) {
-  vec3 col = hue(fract(t * 0.05)) * 0.35 + 0.1;
   vec2 p = (uv - vec2(0.5, 0.45)) * ASP;
-  col = mix(col, vec3(1.0, 0.85, 0.2), fill(length(p) - 0.32, PX));
-  col = mix(col, vec3(0.2, 0.1, 0.05), fill(abs(length(p - vec2(0.0, 0.05)) - 0.2) - 0.02, PX) * step(p.y, -0.02));
-  float ph = mod(t, 6.0), y = 0.55 - min(ph / 2.5, 1.0) * 0.48;
-  vec2 g = floor((p - vec2(-0.22, y)) / 0.028);
-  float lens = step(0.0, g.y) * step(g.y, 2.0) * ((step(0.0, g.x) * step(g.x, 6.0)) + (step(9.0, g.x) * step(g.x, 15.0)));
-  lens = max(lens, step(3.0, g.y) * step(g.y, 3.0) * step(0.0, g.x) * step(g.x, 15.0));
-  float glint = step(abs(g.y - 2.0), 0.0) * (step(abs(g.x - 1.0), 0.0) + step(abs(g.x - 10.0), 0.0));
+  vec3 col = hue(fract(t * 0.05)) * 0.35 + 0.12;
+  col += 0.07 * step(0.0, sin(atan(p.y, p.x) * 10.0 + t * 0.5));
+  float ph = mod(t, 6.0), land = smoothstep(2.3, 2.5, ph) * (1.0 - smoothstep(5.4, 5.6, ph));
+  // The smiley: a lit yellow ball over a soft shadow.
+  col *= 1.0 - 0.3 * fill(length(p - vec2(0.03, -0.04)) - 0.33, 0.04);
+  float r = length(p);
+  vec3 face = mix(vec3(1.0, 0.72, 0.08), vec3(1.0, 0.93, 0.5), smoothstep(0.32, 0.0, length(p - vec2(-0.1, 0.12))));
+  face *= 0.78 + 0.22 * smoothstep(0.33, 0.22, r);
+  col = mix(col, face, fill(r - 0.32, PX));
+  vec2 m = p - vec2(0.0, 0.05);
+  col = mix(col, vec3(0.3, 0.12, 0.05), fill(abs(length(m) - 0.2) - 0.022, PX) * step(m.y, -0.08 + land * 0.12 * smoothstep(0.0, 0.2, m.x)));
+  col = mix(col, vec3(0.3, 0.12, 0.05), fill(length((vec2(abs(p.x), p.y) - vec2(0.1, 0.08)) / vec2(1.0, 1.5)) - 0.035, PX));
+  // The shades fall in pixel steps, land, and lift at the end.
+  float y = mix(0.6 - pow(min(ph / 2.4, 1.0), 2.0) * 0.56, 0.62, smoothstep(5.4, 6.0, ph));
+  vec2 g = floor((p - vec2(-0.256, y)) / 0.032);
+  float lens = step(0.0, g.y) * step(g.y, 2.0) * (step(0.0, g.x) * step(g.x, 6.0) + step(9.0, g.x) * step(g.x, 15.0));
+  lens = max(lens, step(3.0, g.y) * step(g.y, 3.0) * step(-1.0, g.x) * step(g.x, 16.0));
   col = mix(col, vec3(0.02), min(lens, 1.0));
-  return mix(col, vec3(1.0), glint);
+  // A glint sweeps the lenses once they land.
+  float sw = (ph - 2.6) * 24.0 - 3.0;
+  float glint = step(abs(g.x - g.y - sw), 0.5) * step(g.y, 2.0) + step(abs(g.y - 2.0), 0.0) * (step(abs(g.x - 1.0), 0.0) + step(abs(g.x - 10.0), 0.0));
+  return mix(col, vec3(1.0), min(glint, 1.0) * min(lens, 1.0) * step(ph, 5.4));
 }
-// Buffering forever: the bar crawls to ninety-nine and starts again.
+// Buffering forever over a frozen, dimmed picture.
+// The spinner turns; the bar crawls to ninety-nine and starts again.
 vec3 chBuffer(vec2 uv, float t) {
   vec2 p = (uv - vec2(0.5, 0.58)) * ASP;
-  vec3 col = vec3(0.07, 0.07, 0.09);
-  float a = atan(p.y, p.x), r = length(p);
+  vec3 col = mix(vec3(0.35, 0.5, 0.7), vec3(0.6, 0.7, 0.85), uv.y);
+  col = mix(col, vec3(1.0, 0.9, 0.6), smoothstep(0.14, 0.08, length((uv - vec2(0.78, 0.78)) * ASP)));
+  col = mix(col, vec3(0.3, 0.42, 0.28), smoothstep(0.03, -0.03, uv.y - 0.38 - 0.08 * sin(uv.x * 5.0 + 1.0)));
+  col = mix(col, vec3(0.2, 0.3, 0.2), smoothstep(0.03, -0.03, uv.y - 0.25 - 0.05 * sin(uv.x * 8.0 + 3.0)));
+  col *= 0.3;
+  // The spinner: eight dots, the lead one biggest, with a soft glow.
+  float lead = floor(t * 8.0);
   for (int i = 0; i < 8; i++) {
-    float fi = float(i), aa = -fi / 8.0 * 2.0 * PI + floor(t * 8.0) / 8.0 * 2.0 * PI;
-    col = mix(col, vec3(0.9) * (1.0 - fi / 9.0), fill(length(p - 0.13 * vec2(cos(aa), sin(aa))) - 0.025, PX));
+    float fi = float(i), aa = (lead - fi) / 8.0 * 2.0 * PI, k = 1.0 - fi / 8.0;
+    vec2 c = 0.13 * vec2(cos(aa), sin(aa));
+    col += vec3(0.6, 0.8, 1.0) * 0.12 * k * exp(-length(p - c) * 30.0);
+    col = mix(col, vec3(0.95) * (0.3 + 0.7 * k), fill(length(p - c) - 0.018 - 0.012 * k, PX));
   }
+  // The bar: a rounded track, a blue fill with a moving sheen.
   float prog = min(0.99, 1.0 - exp(-mod(t, 14.0) * 0.6));
-  vec2 b = uv - vec2(0.2, 0.25);
-  col = mix(col, vec3(0.25), step(0.0, b.x) * step(b.x, 0.6) * step(abs(b.y), 0.02));
-  col = mix(col, vec3(0.3, 0.6, 1.0), step(0.0, b.x) * step(b.x, 0.6 * prog) * step(abs(b.y), 0.02));
+  vec2 b = (uv - vec2(0.5, 0.3)) * ASP;
+  float track = sdBox(b, vec2(0.34, 0.022), 0.022);
+  col = mix(col, vec3(0.18, 0.18, 0.2), fill(track, PX));
+  float fx = b.x + 0.34;
+  vec3 fc = vec3(0.25, 0.55, 1.0) + vec3(0.5) * smoothstep(0.06, 0.0, abs(fract(fx * 2.0 - t * 0.8) - 0.5)) * 0.5;
+  col = mix(col, fc, fill(track, PX) * step(fx, 0.68 * prog + 0.01));
+  // The percentage, in bold digits beside the bar.
   int pc = int(prog * 100.0);
-  return mix(col, vec3(0.9), max(seg7((uv * ASP - vec2(1.12, 0.29)) / 0.04, pc / 10), seg7((uv * ASP - vec2(1.17, 0.29)) / 0.04, pc - (pc / 10) * 10)));
+  vec2 q = uv * ASP;
+  return mix(col, vec3(0.92), max(seg7((q - vec2(0.595, 0.08)) / 0.06, pc / 10), seg7((q - vec2(0.675, 0.08)) / 0.06, pc - (pc / 10) * 10)));
 }
-// Adverts for the other toys: prism, pop field, galaxy, pin art, magnets.
-vec3 chToys(vec2 uv, float t) {
-  vec2 p = (uv - 0.5) * ASP;
-  int k = int(mod(floor(t / 2.5), 5.0));
-  vec3 col = vec3(0.1, 0.09, 0.14);
+// One advert for another toy on the desk.
+vec3 toyAd(int k, vec2 p, float t) {
+  vec3 col;
   if (k == 0) {
+    // A prism splits a white beam into a fan of colour.
+    col = mix(vec3(0.05, 0.04, 0.1), vec3(0.12, 0.1, 0.2), p.y + 0.5);
+    float a = atan(p.y, p.x - 0.08);
+    float fan = step(0.1, p.x) * step(abs(a), 0.4) * step(length(p), 0.66);
+    col = mix(col, hue(floor(clamp((a + 0.4) / 0.8, 0.0, 0.99) * 6.0) / 6.0 * 0.8) * (0.8 + 0.2 * sin(t * 3.0 - length(p) * 20.0)), fan);
+    col = mix(col, vec3(1.0), fill(sdSeg(p, vec2(-0.7, 0.06), vec2(-0.08, 0.0)) - 0.012, PX));
     float tri = max(abs(p.x) * 1.73 + p.y - 0.18, -p.y - 0.17);
-    col = mix(col, vec3(0.9), smoothstep(0.012, 0.0, abs(tri)));
-    float a = atan(p.y + 0.0, p.x - 0.08);
-    col = mix(col, hue(clamp((a + 0.4) / 0.8, 0.0, 1.0) * 0.8), step(0.12, p.x) * step(abs(a), 0.4) * step(length(p), 0.62));
-    col = mix(col, vec3(1.0), smoothstep(0.01, 0.0, sdSeg(p, vec2(-0.6, 0.05), vec2(-0.08, 0.0))));
+    col = mix(col, mix(col, vec3(0.7, 0.85, 1.0), 0.35), fill(tri, PX));
+    col = mix(col, vec3(0.95), fill(abs(tri) - 0.008, PX));
   } else if (k == 1) {
-    vec2 h = p * 9.0;
-    vec2 r = vec2(1.0, 1.732), hh = r * 0.5;
+    // Bubble wrap: bubbles pop one by one; each pop leaves a flat dimple.
+    col = vec3(0.1, 0.3, 0.3);
+    vec2 h = p * 6.0, r = vec2(1.0, 1.732), hh = r * 0.5;
     vec2 a = mod(h, r) - hh, b = mod(h - hh, r) - hh, gv = dot(a, a) < dot(b, b) ? a : b, id = h - gv;
-    float popped = step(0.6, h21(floor(id * 2.0) + floor(t * 2.0)));
-    col = mix(col, mix(vec3(0.2, 0.7, 0.6), vec3(0.08, 0.2, 0.2), popped), step(length(gv), 0.4));
+    float pt = h21(id + floor(t / 2.5)), pop = step(pt, fract(t / 2.5) * 1.2);
+    float d = length(gv);
+    vec3 bub = mix(vec3(0.3, 0.8, 0.7), vec3(0.75, 1.0, 0.95), smoothstep(0.4, 0.0, length(gv - vec2(-0.12, 0.12))));
+    col = mix(col, mix(bub, vec3(0.15, 0.4, 0.38), pop), fill(d - 0.4, 0.03));
+    col = mix(col, vec3(1.0), fill(length(gv - vec2(-0.14, 0.14)) - 0.07, 0.03) * (1.0 - pop));
+    col = mix(col, vec3(1.0), fill(d - 0.4, 0.03) * pop * smoothstep(0.08, 0.0, fract(t / 2.5) * 1.2 - pt) * 0.7);
   } else if (k == 2) {
-    float r = length(p), a = atan(p.y, p.x);
-    col += vec3(1.0, 0.85, 0.6) * smoothstep(0.25, 0.0, abs(fract((a / (2.0 * PI)) * 2.0 - log(r + 0.02) * 1.2 + t * 0.1) - 0.5)) * smoothstep(0.5, 0.05, r) * step(0.7, h21(floor(uv * vec2(160.0, 120.0))));
-    col += vec3(1.0, 0.9, 0.7) * exp(-r * 18.0);
+    // A spiral galaxy turns with a bright core.
+    col = vec3(0.02, 0.02, 0.06);
+    vec2 q = rot(0.4) * p;
+    q.y *= 1.8;
+    float r = length(q), a = atan(q.y, q.x) - t * 0.4;
+    float arm = pow(0.5 + 0.5 * cos(2.0 * (a - log(r + 0.02) * 3.0)), 3.0);
+    col += mix(vec3(0.4, 0.5, 1.0), vec3(1.0, 0.8, 0.6), smoothstep(0.4, 0.0, r)) * arm * smoothstep(0.55, 0.05, r) * 0.9;
+    col += vec3(1.0, 0.9, 0.7) * exp(-r * 12.0);
   } else if (k == 3) {
-    vec2 g = fract(p * 14.0) - 0.5, id = floor(p * 14.0);
-    float lift = smoothstep(0.25, 0.1, length(id / 14.0 - vec2(0.05 * sin(t), 0.0)));
-    col = mix(col, mix(vec3(0.5), vec3(0.95), lift), step(length(g), 0.22 + 0.12 * lift));
+    // Pin art: a hand presses up through a bed of pins.
+    col = vec3(0.12, 0.12, 0.14);
+    vec2 g = fract(p * 10.0) - 0.5, id = (floor(p * 10.0) + 0.5) / 10.0;
+    vec2 hc = vec2(0.1 * sin(t * 0.9), -0.05);
+    vec2 hq = id - hc;
+    float hand = min(length(hq / vec2(1.0, 0.85)) - 0.15, sdSeg(hq, vec2(-0.16, 0.0), vec2(-0.27, 0.12)) - 0.035);
+    for (int j = 0; j < 4; j++) hand = min(hand, sdSeg(hq, vec2(-0.09 + float(j) * 0.06, 0.1), vec2(-0.09 + float(j) * 0.06, 0.28 - abs(float(j) - 1.5) * 0.03)) - 0.028);
+    float lift = smoothstep(0.03, -0.03, hand);
+    vec3 pin = mix(vec3(0.45, 0.46, 0.5), vec3(0.95, 0.95, 1.0), lift);
+    pin *= 0.7 + 0.5 * smoothstep(0.3, 0.0, length(g - vec2(-0.12, 0.12)));
+    col = mix(col, pin, fill(length(g) - 0.28 - 0.1 * lift, 0.04));
   } else {
+    // Magnet balls circle and snap in and out.
+    col = mix(vec3(0.15, 0.08, 0.12), vec3(0.25, 0.12, 0.2), p.y + 0.5);
+    float snap = 0.3 + 0.03 * pow(abs(sin(t * 2.0)), 8.0);
     for (int i = 0; i < 12; i++) {
       float a = float(i) / 12.0 * 2.0 * PI + t * 0.3;
-      vec2 c = vec2(cos(a), sin(a)) * 0.3;
-      col = mix(col, mix(vec3(0.9, 0.2, 0.2), vec3(0.2, 0.3, 0.9), step(0.5, mod(float(i), 2.0))), fill(length(p - c) - 0.075, PX));
+      vec2 c = vec2(cos(a), sin(a)) * snap;
+      vec3 bc = mix(vec3(0.9, 0.2, 0.2), vec3(0.2, 0.35, 0.95), mod(float(i), 2.0));
+      bc = bc * (0.6 + 0.5 * smoothstep(0.08, 0.0, length(p - c - vec2(-0.025, 0.025)))) + vec3(1.0) * 0.6 * fill(length(p - c - vec2(-0.025, 0.025)) - 0.015, 0.01);
+      col = mix(col, bc, fill(length(p - c) - 0.075, PX));
     }
   }
   return col;
+}
+// Adverts for the other toys: prism, bubble wrap, galaxy, pin art, magnets.
+// Each ad slides in over the last; a coloured frame marks each one.
+vec3 chToys(vec2 uv, float t) {
+  vec2 p = (uv - 0.5) * ASP;
+  float T = t / 2.5, f = fract(T);
+  int k = int(mod(floor(T), 5.0)), kn = int(mod(floor(T) + 1.0, 5.0));
+  float bx = 1.0 - smoothstep(0.88, 1.0, f) * 1.05;
+  bool next = uv.x > bx;
+  vec3 col = next ? toyAd(kn, p, t) : toyAd(k, p, t);
+  col = mix(col, vec3(1.0), step(abs(uv.x - bx), 0.012) * step(0.88, f));
+  vec3 fr = hue(float(next ? kn : k) / 5.0 + 0.05);
+  return mix(col, fr, step(0.94, max(abs(uv.x - 0.5), abs(uv.y - 0.5)) * 2.0));
 }
 // A warm spark of rays breathes on cream: hello from Claude.
 vec3 chClaude(vec2 uv, float t) {
@@ -4282,8 +4358,8 @@ export const CH_LIGHT = [
   [0.09, 0.35, 0.29], [0.16, 0.18, 0.14], [0.15, 0.24, 0.16], [0.25, 0.33, 0.52], [0.29, 0.18, 0.39], [0.56, 0.2, 0.07],
   [0.62, 0.78, 0.68], [0.13, 0.22, 0.19], [0.21, 0.6, 0.19], [0.71, 0.45, 0.32], [0.42, 0.39, 0.34], [0.17, 0.18, 0.25],
   [0.45, 0.48, 0.51], [0.64, 0.55, 0.42], [0.8, 0.45, 0.3], [0.44, 0.2, 0.49], [0.85, 0.67, 0.83], [0.27, 0.27, 0.23],
-  [0.11, 0.13, 0.18], [0.31, 0.39, 0.26], [0.66, 0.6, 0.53], [0.62, 0.7, 0.72], [0.4,  0.08,  0.08], [0.6,  0.5,  0.25],
-  [0.12,  0.15,  0.2], [0.3,  0.3,  0.4], [0.9,  0.75,  0.65], [0.05,  0.2,  0.3], [0.95,  0.7,  0.65], [0.5,  0.32,  0.28],
+  [0.11, 0.13, 0.18], [0.31, 0.39, 0.26], [0.66, 0.6, 0.53], [0.62, 0.7, 0.72], [0.6, 0.12, 0.1], [0.62, 0.51, 0.31],
+  [0.2, 0.3, 0.35], [0.4, 0.55, 0.55], [0.9,  0.75,  0.65], [0.05,  0.2,  0.3], [0.95,  0.7,  0.65], [0.5,  0.32,  0.28],
   [0.1,  0.1,  0.2], [0.4,  0.15,  0.2], [0.3,  0.12,  0.18], [0.85,  0.5,  0.32], [0.4,  0.22,  0.24], [0.4,  0.05,  0.12],
   [0.5,  0.3,  0.32], [0.8,  0.75,  0.75], [0.25,  0.14,  0.1], [0.7,  0.7,  0.7], [0.15,  0.25,  0.2], [0.2,  0.5,  0.5],
   [0.8,  0.8,  0.75], [0.2,  0.5,  0.22], [0.25,  0.5,  0.45], [0.4,  0.3,  0.25], [0.75,  0.85,  0.9], [0.5,  0.6,  0.75],
