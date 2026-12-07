@@ -2441,86 +2441,154 @@ vec3 chHall(vec2 uv, float t) {
   col *= 0.88 + 0.24 * h21(floor(uv * vec2(80.0, 60.0)) + floor(t * 24.0));
   return col * (1.0 - 0.4 * smoothstep(0.4, 0.85, length((uv - 0.5) * vec2(1.2, 1.0))));
 }
-// Dark woods; eyes open, blink and close again.
+// Dark woods under the moon: rows of trunks fade into mist.
+// Pairs of eyes open between the trees, blink, and close again.
 vec3 chWoods(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.02, 0.03, 0.04), vec3(0.06, 0.08, 0.1), uv.y);
-  col = mix(col, vec3(0.75, 0.75, 0.7), fill(length((uv - vec2(0.75, 0.8)) * ASP) - 0.07, PX) * smoothstep(0.4, 0.6, uv.x));
-  for (int i = 0; i < 9; i++) {
-    float fi = float(i), x = fi / 8.0 + 0.04 * sin(fi * 3.0);
-    col = mix(col, vec3(0.01), step(abs(uv.x - x), 0.02 + 0.015 * h21(vec2(fi, 1.0))));
+  vec2 p = uv * ASP;
+  vec3 col = mix(vec3(0.03, 0.04, 0.07), vec3(0.08, 0.1, 0.16), uv.y);
+  vec2 m = p - vec2(1.0, 0.8);
+  col += vec3(0.5, 0.55, 0.7) * 0.3 * exp(-length(m) * 5.0);
+  col = mix(col, vec3(0.85, 0.87, 0.8), fill(length(m) - 0.07, PX));
+  for (int k = 0; k < 3; k++) {
+    float fk = float(k), sc = 5.0 - fk * 1.5, cx = p.x * sc + fk * 3.7;
+    float id = floor(cx), fx = fract(cx) - 0.5 - 0.3 * (h21(vec2(id, fk + 5.0)) - 0.5), w = 0.08 + 0.08 * h21(vec2(id, fk));
+    // Eyes sit behind the nearest row of trunks.
+    if (k == 2) {
+      for (int i = 0; i < 6; i++) {
+        float fi = float(i), T = t * 0.13 + fi * 0.37, ph = fract(T), n = floor(T);
+        vec2 c = vec2(0.1 + 1.1 * h21(vec2(fi, n)), 0.2 + 0.4 * h21(vec2(fi + 4.0, n)));
+        float open = smoothstep(0.0, 0.12, ph) * smoothstep(0.6, 0.45, ph) * step(0.04, abs(fract(t * 0.6 + fi * 0.3) - 0.5));
+        vec2 q = p - c - vec2(0.01 * sin(t * 0.7 + fi), 0.0);
+        vec2 e = vec2(abs(q.x) - 0.03, q.y) / vec2(1.0, max(open, 0.01));
+        float d = length(e) - 0.018;
+        vec3 ec = mix(vec3(1.0, 0.85, 0.2), vec3(1.0, 0.2, 0.08), step(0.5, h21(vec2(fi, 9.0))));
+        col += ec * 0.35 * exp(-max(length(vec2(abs(q.x) - 0.03, q.y)) - 0.02, 0.0) * 40.0) * open;
+        col = mix(col, ec, fill(d, PX) * step(0.05, open));
+      }
+    }
+    // A trunk: misty far, black near; the near ones catch the moon.
+    vec3 tc = mix(vec3(0.12, 0.14, 0.2), vec3(0.01, 0.01, 0.02), fk / 2.0);
+    tc += vec3(0.25, 0.28, 0.35) * smoothstep(w - 0.05, w, fx) * fk * 0.5;
+    col = mix(col, tc, step(abs(fx), w));
+    col = mix(col, vec3(0.18, 0.2, 0.26), smoothstep(0.5, 0.8, fbm(vec2(p.x * 3.0 + t * 0.05 * (fk + 1.0), p.y * 8.0 + fk))) * smoothstep(0.35, 0.05, uv.y) * 0.5);
   }
-  for (int i = 0; i < 7; i++) {
-    float fi = float(i), ph = fract(t * 0.13 + fi * 0.37);
-    vec2 c = vec2(0.1 + 0.8 * h21(vec2(fi, floor(t * 0.13 + fi * 0.37))), 0.15 + 0.5 * h21(vec2(fi + 4.0, floor(t * 0.13 + fi * 0.37))));
-    float open = smoothstep(0.0, 0.15, ph) * smoothstep(0.6, 0.45, ph) * step(0.03, abs(fract(t * 0.7 + fi) - 0.5));
-    vec2 q = (uv - c) * ASP;
-    float e = min(length((q - vec2(-0.025, 0.0)) / vec2(1.0, max(open, 0.01))) - 0.012, length((q - vec2(0.025, 0.0)) / vec2(1.0, max(open, 0.01))) - 0.012);
-    col = mix(col, mix(vec3(1.0, 0.85, 0.2), vec3(0.9, 0.1, 0.05), step(0.5, h21(vec2(fi, 9.0)))), fill(e, PX * 0.5) * step(0.05, open));
-  }
-  return col;
+  return mix(col, vec3(0.02, 0.025, 0.03), step(uv.y, 0.06 + 0.02 * vn(vec2(uv.x * 20.0, 1.0))));
 }
-// A tornado walks the plains under a green sky; the warning bar flashes.
+// A tornado walks the plains under a green sky; debris circles it.
+// Lightning flickers in the wall cloud; the warning bar flashes below.
 vec3 chTornado(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.35, 0.45, 0.3), vec3(0.15, 0.2, 0.18), uv.y);
-  col = mix(col, vec3(0.08, 0.1, 0.09), smoothstep(0.45, 0.7, fbm(vec2(uv.x * 3.0 + t * 0.1, uv.y * 3.0))) * step(0.6, uv.y));
-  col += vec3(0.8, 0.85, 1.0) * step(0.97, h21(vec2(floor(t * 3.0), 1.0))) * 0.5;
-  col = mix(col, vec3(0.3, 0.32, 0.18), step(uv.y, 0.22));
+  vec3 col = mix(vec3(0.42, 0.52, 0.36), vec3(0.14, 0.19, 0.16), uv.y);
+  float fl = step(0.97, h21(vec2(floor(t * 3.0), 1.0)));
+  col = mix(col, vec3(0.08, 0.1, 0.09), smoothstep(0.4, 0.7, fbm(vec2(uv.x * 3.0 + t * 0.1, uv.y * 3.0))) * smoothstep(0.55, 0.75, uv.y));
+  col += vec3(0.7, 0.75, 0.9) * fl * 0.35 * smoothstep(0.4, 0.9, uv.y);
+  col = mix(col, vec3(0.95, 0.95, 1.0), fill(abs(uv.x - 0.82 - 0.03 * sin(uv.y * 40.0)) - 0.004, PX) * step(0.7, uv.y) * fl);
+  // Rain curtains hang from the cloud on the right.
+  col = mix(col, vec3(0.3, 0.36, 0.32), smoothstep(0.55, 0.85, uv.x) * smoothstep(0.85, 0.3, uv.y) * 0.4 * (0.7 + 0.3 * vn(vec2(uv.x * 30.0 + uv.y * 10.0, t))));
+  // The plains: a farmhouse and trees on the skyline, fence posts near.
+  const float gy = 0.22;
+  col = mix(col, vec3(0.1, 0.12, 0.08), fill(max(sdBox((uv - vec2(0.15, gy + 0.03)) * ASP, vec2(0.05, 0.035), 0.0), (uv.y - gy - 0.06) + abs(uv.x - 0.15) * 0.6 - 0.02), PX));
+  col = mix(col, vec3(0.1, 0.12, 0.08), fill(length((uv - vec2(0.27, gy + 0.04)) * ASP) - 0.04, PX));
+  col = mix(col, vec3(0.32, 0.33, 0.2) * (0.8 + 0.2 * vn(uv * vec2(40.0, 10.0))), step(uv.y, gy));
+  col = mix(col, vec3(0.12, 0.12, 0.08), step(abs(fract(uv.x * 8.0) - 0.5), 0.03) * step(abs(uv.y - 0.15), 0.035));
+  // The funnel: a turning cylinder, banded, widening into the cloud.
   float cx = 0.5 + 0.15 * sin(t * 0.3);
-  float y = (uv.y - 0.22) / 0.6, xc = cx + 0.05 * sin(y * 5.0 + t * 2.0) * y;
-  float w = 0.02 + 0.14 * y * y;
-  float funnel = step(abs(uv.x - xc), w) * step(0.0, y) * step(y, 1.0);
-  col = mix(col, mix(vec3(0.3, 0.3, 0.28), vec3(0.45, 0.45, 0.42), step(0.5, fract(y * 12.0 - t * 3.0 + (uv.x - xc) * 8.0))), funnel);
+  float y = (uv.y - gy) / 0.6, xc = cx + 0.05 * sin(y * 5.0 + t * 2.0) * y, w = 0.02 + 0.14 * y * y;
+  float u = (uv.x - xc) / w, z = sqrt(max(1.0 - u * u, 0.0));
+  vec3 fc = mix(vec3(0.2, 0.22, 0.19), vec3(0.52, 0.54, 0.46), 0.3 + 0.5 * z - 0.25 * u);
+  fc *= 0.85 + 0.15 * step(0.5, fract(y * 8.0 - t * 2.0 + asin(clamp(u, -1.0, 1.0)) * 0.6));
+  col = mix(col, fc, smoothstep(1.0, 0.85, abs(u)) * step(0.0, y) * step(y, 1.0));
+  // A dust cloud boils at the foot.
+  vec2 dq = (uv - vec2(cx, gy + 0.02)) * ASP;
+  col = mix(col, vec3(0.38, 0.34, 0.26), fill(length(dq / vec2(1.6, 0.8)) - 0.08 + 0.04 * (fbm(dq * 12.0 + vec2(t, 0.0)) - 0.5), 0.02) * 0.85);
+  // Debris circles the funnel and hides behind it.
   for (int i = 0; i < 8; i++) {
     float fi = float(i), a = t * 3.0 + fi * 0.8, h = fract(t * 0.3 + fi * 0.13);
-    vec2 d = vec2(xc + cos(a) * (0.05 + h * 0.15), 0.22 + h * 0.5);
-    col = mix(col, vec3(0.1), step(max(abs(uv.x - d.x) * 1.33, abs(uv.y - d.y)), 0.008) * step(0.0, sin(a)));
+    vec2 d = vec2(cx + 0.05 * sin(h * 5.0 + t * 2.0) * h + cos(a) * (0.05 + h * 0.15), gy + h * 0.5);
+    vec2 r = rot(a * 2.0) * ((uv - d) * ASP);
+    col = mix(col, vec3(0.1), fill(sdBox(r, vec2(0.012, 0.007), 0.0), PX) * step(0.0, sin(a)));
   }
+  // The warning bar: red and amber, chevrons running.
   float bar = step(uv.y, 0.1);
-  col = mix(col, mix(vec3(0.8, 0.0, 0.0), vec3(1.0, 0.8, 0.0), step(0.5, fract(t * 1.5))), bar);
-  return mix(col, vec3(1.0), bar * step(0.4, fract(uv.x * 22.0 - t * 2.0)) * step(abs(uv.y - 0.05), 0.02));
+  col = mix(col, mix(vec3(0.8, 0.0, 0.0), vec3(1.0, 0.75, 0.0), step(0.5, fract(t * 1.5))), bar);
+  return mix(col, vec3(1.0), bar * step(0.55, fract(uv.x * 10.0 + abs(uv.y - 0.05) * 6.0 - t * 1.2)) * step(abs(uv.y - 0.05), 0.025));
 }
-// An earthquake shakes the skyline while the seismograph scratches.
+float qkTrace(float x, float t) {
+  float amp = pow(0.5 + 0.5 * sin(t * 0.4 - (1.0 - x) * 2.0), 3.0);
+  return 0.14 + (vn(vec2(x * 25.0 + t * 8.0, 2.0)) - 0.5) * 0.24 * amp;
+}
+// An earthquake sways the towers; windows go dark and dust rises.
+// Below, the seismograph pen scratches a bold trace.
 vec3 chQuake(vec2 uv, float t) {
   float amp = pow(0.5 + 0.5 * sin(t * 0.4), 3.0);
   float sh = (vn(vec2(t * 25.0, 1.0)) - 0.5) * 0.04 * amp;
-  vec3 col = mix(vec3(0.65, 0.6, 0.55), vec3(0.45, 0.5, 0.6), uv.y);
-  for (int i = 0; i < 7; i++) {
-    float fi = float(i), x0 = 0.05 + fi * 0.135, h = 0.45 + 0.25 * h21(vec2(fi, 3.0)), tilt = sh * (1.0 + fi * 0.3);
-    vec2 q = uv - vec2(x0 + tilt * (uv.y - 0.35) * 4.0, 0.35);
-    float b = step(abs(q.x), 0.045) * step(0.0, q.y) * step(q.y, h - 0.35);
-    vec3 bc = vec3(0.35, 0.33, 0.35) - 0.05 * fi;
-    bc = mix(bc, vec3(0.9, 0.8, 0.5), step(0.5, fract(q.x * 60.0)) * step(0.5, fract(q.y * 40.0)) * 0.4);
+  vec2 s = uv + vec2(sh, sh * 0.4) * 0.3;
+  vec3 col = mix(vec3(0.75, 0.62, 0.5), vec3(0.45, 0.5, 0.62), s.y);
+  // Towers sway from their feet; the tall ones sway more.
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i), x0 = 0.08 + fi * 0.17, h = 0.42 + 0.25 * h21(vec2(fi, 3.0)), tilt = sh * (1.0 + fi * 0.3);
+    vec2 q = s - vec2(x0 + tilt * (s.y - 0.3) * 4.0, 0.3);
+    float b = step(abs(q.x), 0.055) * step(0.0, q.y) * step(q.y, h - 0.3);
+    vec3 bc = mix(vec3(0.42, 0.4, 0.42), vec3(0.28, 0.27, 0.3), step(0.0, q.x)) - 0.03 * fi;
+    vec2 wc = vec2(fract(q.x / 0.037 + 0.5), fract(q.y / 0.05));
+    float win = step(abs(wc.x - 0.5), 0.22) * step(abs(wc.y - 0.5), 0.22) * step(q.y, h - 0.34);
+    float lit = step(0.35 + 0.5 * amp, h21(floor(vec2(q.x / 0.037 + 0.5, q.y / 0.05)) + fi * 7.0 + floor(t * 4.0) * amp));
+    bc = mix(bc, mix(vec3(0.15, 0.15, 0.2), vec3(1.0, 0.85, 0.45), lit), win);
     col = mix(col, bc, b);
   }
-  col = mix(col, vec3(0.6, 0.55, 0.5), smoothstep(0.5, 0.75, fbm(uv * 6.0 + t)) * amp * step(uv.y, 0.6) * 0.6);
-  if (uv.y < 0.3) {
+  // Dust rolls up from the streets when the shaking is strong.
+  col = mix(col, vec3(0.62, 0.56, 0.48), smoothstep(0.45, 0.75, fbm(vec2(s.x * 4.0 + t * 0.3, s.y * 5.0 - t * 0.5))) * amp * smoothstep(0.65, 0.3, s.y) * 0.8);
+  // The seismograph: paper rolls left; the pen marks the shaking.
+  if (uv.y < 0.28) {
     col = vec3(0.95, 0.93, 0.88);
-    col = mix(col, vec3(0.7, 0.75, 0.9), smoothstep(0.01, 0.0, abs(fract(uv.x * 10.0 + t * 0.3) - 0.5) - 0.48));
-    float y = 0.15 + (vn(vec2(uv.x * 60.0 + t * 18.0, 2.0)) - 0.5) * 0.25 * pow(0.5 + 0.5 * sin(t * 0.4 - (1.0 - uv.x) * 2.0), 3.0);
-    col = mix(col, vec3(0.1), smoothstep(0.012, 0.0, abs(uv.y - y)) * step(uv.x, 0.85));
+    col = mix(col, vec3(0.78, 0.82, 0.92), step(abs(fract(uv.x * 6.0 + t * 0.3) - 0.5), 0.012) * 0.8);
+    float y = qkTrace(uv.x, t), sl = (qkTrace(uv.x + 0.004, t) - y) / 0.004 * 0.75;
+    float d = abs(uv.y - y) / sqrt(1.0 + sl * sl);
+    col = mix(col, vec3(0.1, 0.1, 0.15), smoothstep(0.014, 0.008, d) * step(uv.x, 0.85));
+    col = mix(col, vec3(0.85, 0.1, 0.1), fill(length((uv - vec2(0.85, qkTrace(0.85, t))) * ASP) - 0.02, PX));
+    col = mix(col, vec3(0.3, 0.3, 0.32), step(0.265, uv.y));
   }
   return col;
 }
-// A tsunami rises over a seaside town.
+// A tsunami rolls in from the sea and curls over the seaside town.
+// Its face glows teal where the sun shines through; foam tears off the lip.
 vec3 chWave(vec2 uv, float t) {
   float ph = mod(t, 10.0) / 10.0;
-  vec3 col = mix(vec3(0.7, 0.75, 0.8), vec3(0.45, 0.55, 0.7), uv.y);
-  for (int i = 0; i < 6; i++) {
+  vec3 col = mix(vec3(0.92, 0.82, 0.7), vec3(0.45, 0.6, 0.8), uv.y);
+  col += vec3(1.0, 0.9, 0.7) * 0.3 * exp(-length((uv - vec2(0.2, 0.75)) * ASP) * 4.0);
+  col = mix(col, vec3(0.2, 0.42, 0.6), step(uv.y, 0.4));
+  // The beach and the town: houses with red roofs, a palm or two.
+  col = mix(col, vec3(0.85, 0.75, 0.55), step(uv.y, 0.26 + 0.02 * sin(uv.x * 5.0)) * smoothstep(0.75, 0.7, uv.x));
+  col = mix(col, vec3(0.15, 0.35, 0.5), step(uv.y, 0.26) * smoothstep(0.7, 0.75, uv.x));
+  for (int i = 0; i < 4; i++) {
     float fi = float(i);
-    vec2 q = uv - vec2(0.15 + fi * 0.13, 0.3);
-    col = mix(col, vec3(0.85, 0.75, 0.65), step(abs(q.x), 0.04) * step(0.0, q.y) * step(q.y, 0.06));
-    col = mix(col, vec3(0.7, 0.25, 0.2), step(q.y, 0.1 - abs(q.x) * 0.9) * step(0.06, q.y));
+    vec2 q = (uv - vec2(0.08 + fi * 0.15, 0.26)) * ASP;
+    col = mix(col, vec3(0.95, 0.88, 0.75) * (0.85 + 0.2 * step(q.x, 0.0)), fill(sdBox(q - vec2(0.0, 0.04), vec2(0.05, 0.04), 0.0), PX));
+    col = mix(col, vec3(0.75, 0.22, 0.15), fill(max(q.y - 0.12 + abs(q.x) * 0.8, 0.08 - q.y), PX));
+    col = mix(col, vec3(0.2, 0.3, 0.4), fill(sdBox(q - vec2(0.015, 0.045), vec2(0.014, 0.014), 0.0), PX));
   }
-  col = mix(col, vec3(0.75, 0.68, 0.5), step(uv.y, 0.3));
-  float front = 1.3 - ph * 1.5, x = uv.x - front;
-  float h = 0.25 + 0.55 * smoothstep(0.0, -0.3, x) * smoothstep(-1.2, -0.3, x) + 0.05 * sin(uv.x * 20.0 - t * 3.0);
-  float wave = step(uv.y, h) * step(x, 0.0);
-  col = mix(col, mix(vec3(0.05, 0.25, 0.4), vec3(0.2, 0.5, 0.65), uv.y), wave);
-  col = mix(col, vec3(0.95), smoothstep(0.03, 0.0, abs(uv.y - h)) * step(x, 0.0) * step(-0.4, x));
-  col = mix(col, vec3(0.1, 0.25, 0.4), step(uv.y, 0.2) * step(0.0, x));
+  vec2 pq = (uv - vec2(0.64, 0.26)) * ASP;
+  col = mix(col, vec3(0.3, 0.2, 0.12), fill(sdSeg(pq, vec2(0.0), vec2(0.02, 0.2)) - 0.008, PX));
+  for (int j = 0; j < 4; j++) {
+    float a = float(j) * 1.0 + 0.3 + 0.1 * sin(t * 2.0 + float(j));
+    col = mix(col, vec3(0.15, 0.4, 0.2), fill(sdSeg(pq, vec2(0.02, 0.2), vec2(0.02, 0.2) + 0.08 * vec2(cos(a), sin(a) - 0.4)) - 0.01, PX));
+  }
+  // The wave: a wall that leans forward at the top.
+  float front = 1.45 - ph * 1.7, H = 0.62, base = 0.12;
+  float lip = smoothstep(base + H * 0.35, base + H, uv.y), edge = front - 0.16 * lip * lip;
+  float x = uv.x - edge, h = base + H * smoothstep(-0.02, 0.1, x) * (1.0 - 0.45 * smoothstep(0.2, 0.8, x));
+  float body = step(edge, uv.x) * step(uv.y, h);
+  vec3 face = mix(vec3(0.03, 0.18, 0.32), vec3(0.2, 0.7, 0.72), smoothstep(base, base + H, uv.y));
+  face *= 0.85 + 0.2 * fbm(vec2(uv.x * 6.0, uv.y * 3.0 - t * 0.8));
+  face *= 1.0 - 0.45 * smoothstep(0.08, 0.0, x) * smoothstep(0.4, 0.9, lip) * step(uv.y, h - 0.04);
+  col = mix(col, face, body);
+  // Foam on the crest and the lip; spray torn off above.
+  float foam = smoothstep(0.03, 0.0, abs(uv.y - h)) + smoothstep(0.025, 0.0, abs(uv.x - edge)) * smoothstep(base + H * 0.55, base + H * 0.8, uv.y);
+  col = mix(col, vec3(0.95, 0.97, 1.0), clamp(foam, 0.0, 1.0) * step(edge - 0.02, uv.x) * step(uv.y, h + 0.03));
+  col = mix(col, vec3(0.92, 0.95, 0.97), smoothstep(0.5, 0.75, fbm(vec2(uv.x * 8.0 + t, uv.y * 6.0))) * step(edge, uv.x + 0.05) * smoothstep(0.1, 0.0, uv.y - h) * step(h, uv.y) * 0.8);
+  // The warning bar runs along the top.
   float bar = step(0.88, uv.y);
   col = mix(col, vec3(0.8, 0.05, 0.05), bar);
-  return mix(col, vec3(1.0), bar * step(0.35, fract(uv.x * 16.0 + t)) * step(abs(uv.y - 0.94), 0.025));
+  return mix(col, vec3(1.0), bar * step(0.55, fract(uv.x * 10.0 + abs(uv.y - 0.94) * 6.0 + t)) * step(abs(uv.y - 0.94), 0.025));
 }
 // The market crashes: red candles fall, the arrow dives.
 vec3 chCrash(vec2 uv, float t) {
@@ -4214,7 +4282,7 @@ export const CH_LIGHT = [
   [0.09, 0.35, 0.29], [0.16, 0.18, 0.14], [0.15, 0.24, 0.16], [0.25, 0.33, 0.52], [0.29, 0.18, 0.39], [0.56, 0.2, 0.07],
   [0.62, 0.78, 0.68], [0.13, 0.22, 0.19], [0.21, 0.6, 0.19], [0.71, 0.45, 0.32], [0.42, 0.39, 0.34], [0.17, 0.18, 0.25],
   [0.45, 0.48, 0.51], [0.64, 0.55, 0.42], [0.8, 0.45, 0.3], [0.44, 0.2, 0.49], [0.85, 0.67, 0.83], [0.27, 0.27, 0.23],
-  [0.05,  0.06,  0.07], [0.3,  0.38,  0.25], [0.6,  0.58,  0.55], [0.55,  0.6,  0.65], [0.4,  0.08,  0.08], [0.6,  0.5,  0.25],
+  [0.11, 0.13, 0.18], [0.31, 0.39, 0.26], [0.66, 0.6, 0.53], [0.62, 0.7, 0.72], [0.4,  0.08,  0.08], [0.6,  0.5,  0.25],
   [0.12,  0.15,  0.2], [0.3,  0.3,  0.4], [0.9,  0.75,  0.65], [0.05,  0.2,  0.3], [0.95,  0.7,  0.65], [0.5,  0.32,  0.28],
   [0.1,  0.1,  0.2], [0.4,  0.15,  0.2], [0.3,  0.12,  0.18], [0.85,  0.5,  0.32], [0.4,  0.22,  0.24], [0.4,  0.05,  0.12],
   [0.5,  0.3,  0.32], [0.8,  0.75,  0.75], [0.25,  0.14,  0.1], [0.7,  0.7,  0.7], [0.15,  0.25,  0.2], [0.2,  0.5,  0.5],
