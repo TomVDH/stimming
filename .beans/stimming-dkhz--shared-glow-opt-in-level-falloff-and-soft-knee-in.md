@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: high
 created_at: 2026-12-06T19:53:15Z
-updated_at: 2026-12-06T19:54:43Z
+updated_at: 2026-12-07T06:47:53Z
 parent: stimming-3s8z
 ---
 
@@ -15,7 +15,7 @@ Star Chart's graphics pass (stimming-sl8z, G1 and G3) asks for two opt-in bloomC
 - [x] knee (0 to 1, a share of the threshold): soft knee; 0 is today's hard knee
 - [x] Defaults give today's frame bit for bit (old chain against new in the pane)
 - [x] FX lab Glow card gets Falloff and Knee knobs
-- [ ] Commit; tell Star Chart the hash and option names
+- [x] Commit (898ca8c3); Star Chart takes both (render.js: falloff 0.4, knee with KNEE_LIFT)
 - [ ] Tom's look, live
 
 ## Proof
