@@ -2574,6 +2574,8 @@ uniform vec4 uShip, uShip2;
 uniform vec4 uDot;
 // Two far companions as points: x, y in pixels, light, then the colour's place on the ramp.
 uniform vec4 uComp, uComp2;
+// Sagittarius A*'s nuclear star cluster at true scale: light, toy units per parsec.
+uniform vec4 uCrowd;
 // The probe at the horizon: x, y and size in pixels, weight; redshift g and the beacon's blink.
 uniform vec4 uProbe, uProbe2;
 uniform vec3 uHal, uStreak;
@@ -3631,6 +3633,40 @@ vec3 ship(vec3 c, vec2 fc) {
   float star4 = uShip2.z * (exp(-abs(e.y) * 40.0) * exp(-abs(e.x) * 1.5) + exp(-abs(e.x) * 40.0) * exp(-abs(e.y) * 1.5));
   return c * (1.0 - cov * uShip.w) + gold * (rim * 0.5 + star4 * 1.5) * uShip.w;
 }
+// The nuclear star cluster's stars per square parsec, 1 at the centre.
+// A shallow core to 0.3 pc, then a fall past 5 pc (Schödel et al. 2014).
+float crowdSigma(vec2 pc) {
+  // The cluster flattens along the galactic plane, axis ratio 0.71, at PA 31 degrees.
+  vec2 a = vec2(-0.52, 0.85);
+  vec2 e = vec2(dot(pc, a), dot(pc, vec2(a.y, -a.x)) / 0.71);
+  float r2 = dot(e, e);
+  return pow(1.0 + r2 / 0.09, -0.4) / (1.0 + r2 / 25.0);
+}
+// The cluster's stars as points, in parsec cells sized to the pixels.
+// Two cell sizes cross-fade, so stars keep a steady screen density through the zoom.
+vec3 crowd(vec2 P, vec2 fc) {
+  vec2 pc = P / uCrowd.y;
+  float pp = 2.0 * uView.w / uRes.y / uCrowd.y;
+  float lv = log2(5.0 * max(uDpr, 1.0) * pp), l0 = floor(lv), fr = lv - l0;
+  float sig = crowdSigma(pc);
+  vec3 acc = vec3(0.0);
+  for (int k = 0; k < 2; k++) {
+    float cs = exp2(l0 + float(k)), w = k == 0 ? 1.0 - fr : fr;
+    vec2 q = pc / cs, id = floor(q) + vec2(l0 + float(k)) * 31.7, f = fract(q) - 0.5;
+    // About 400 bright giants a square parsec at the centre.
+    if (hash(id) > min(1.0, 400.0 * sig * cs * cs)) continue;
+    vec2 at = (vec2(hash(id + 3.7), hash(id + 9.1)) - 0.5) * 0.8;
+    float dd = length((f - at) * cs) / pp / max(uDpr, 1.0);
+    float m = 5.0 * pow(hash(id + 21.3), 0.35);
+    float b = 0.3 + 4.0 * pow(10.0, -0.4 * m);
+    // Most are old red giants; young blue stars gather inside half a parsec.
+    float blue = step(hash(id + 5.5), length(pc) < 0.5 ? 0.3 : 0.04);
+    vec3 col = blue > 0.0 ? vec3(0.72, 0.84, 1.0) : mix(vec3(1.0, 0.66, 0.42), vec3(1.0, 0.84, 0.66), hash(id + 7.7));
+    acc += w * col * b * exp(-dd * dd / 1.1);
+  }
+  // The unresolved light of the faint majority: a warm haze that follows the crowd.
+  return acc + vec3(1.0, 0.62, 0.38) * 0.12 * sig * smoothstep(0.004, 0.02, pp);
+}
 // A far companion star: a hard point with a small glow, as a telescope sees it (Tom, 2026-12-06).
 vec3 compStar(vec3 c, vec2 fc, vec4 s) {
   if (s.z <= 0.0) return c;
@@ -3746,6 +3782,7 @@ void main() {
     float sk = uCam.w * uCam.w * uCam.w * mix(0.3, 1.0, smoothstep(1.0, 0.0, uDeep));
     c += starfield(gl_FragCoord.xy) * 0.8 * sk * smoothstep(R, R * 1.04, r) * (1.0 - 0.7 * hIn);
   }
+  if (uCrowd.x > 0.0) c += crowd(P, gl_FragCoord.xy) * uCrowd.x;
   // The Sun's heliosphere grows in deep out.
   if (uHelio > 0.0) c += helio(P) * uHelio + vec3(0.55, 0.7, 1.0) * 0.06 * hit;
   // A runaway's bow shock grows in as the view pulls back; a wake shows from the full star.
@@ -4574,6 +4611,7 @@ export async function makeRender(gl, opts = {}) {
     if (v.ship) { gl.uniform4fv(f.u.uShip, v.ship); gl.uniform4fv(f.u.uShip2, v.ship2); }
     if (v.dot) gl.uniform4fv(f.u.uDot, v.dot);
     gl.uniform4fv(f.u.uComp, v.comp ?? [0, 0, 0, 0]);
+    gl.uniform4fv(f.u.uCrowd, v.crowd ?? [0, 0, 0, 0]);
     gl.uniform4fv(f.u.uComp2, v.comp2 ?? [0, 0, 0, 0]);
     if (v.probe) { gl.uniform4fv(f.u.uProbe, v.probe); gl.uniform4fv(f.u.uProbe2, v.probe2); }
     gl.uniform1f(f.u.uLens, v.lens);

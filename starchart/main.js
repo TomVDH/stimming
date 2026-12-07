@@ -1557,6 +1557,9 @@ function makeFrame() {
     const clear = clamp((Math.hypot(p[0], p[1]) * ppm - 12 * view.H / cssH) / (24 * view.H / cssH));
     u.set([x, y, k.light * clear, k.ramp]);
   });
+  // Sagittarius A*'s star crowd at true scale: a parsec is 935,000 shadow radii.
+  f.crowd ??= new Float32Array(4);
+  if (shown === 'sgra') f.crowd.set([1, R * 9.35e5, 0, 0]); else f.crowd.fill(0);
   // The probe at the horizon: its place and size in pixels, its weight; its redshift and blink.
   if (egg?.kind === 'probe') {
     const p = probe(egg), [x, y] = px(R * p.s * Math.cos(p.a), R * p.s * Math.sin(p.a));
