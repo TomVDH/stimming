@@ -41,6 +41,8 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 
 - Tom, 2026-12-06: "one high fidelity traffic light in a small or rural or abandoned crossroads somewhere".
 - Place: a Flemish polder crossroads. It opens wide; the hand walks up to the lens.
+- Tom, 2026-12-06: "bloom is way too strong and obnoxious -- just put it in model viewer for now". The page opens as a model viewer: the signal alone on a studio stage. `?scene` shows the crossroads.
+- Bloom stays a trace: strength 0.22, threshold 2.2, no lens dirt.
 - Weather, Fog and Hour sliders; a rare car. Plan steps 2 to 7 add them.
 
 ## Controls
@@ -102,7 +104,7 @@ None copied.
 | `src/state.ts` | Shared values |
 | `src/clock.ts` | The signal clock; it stops while hidden |
 | `src/signal.ts` | The sequence and the night blink. Pure |
-| `src/world.ts` | Scene, camera, night light |
+| `src/world.ts` | Scene, camera, light; the viewer stage or the night (`?scene`) |
 | `src/place.ts` | Roads, paint, verges, ditches and water, poplars, fields, the far farm |
 | `src/head.ts` | Pole, brackets, backplate, head; per lamp: reflector, bulb, filament, ribbed glass, visor, halo, flare |
 | `src/view.ts` | The orbit camera and the canvas size |
@@ -158,7 +160,7 @@ None. Each sound layer waits for Tom to name it.
 ## Known issues
 
 - No favicon yet: Tom runs `tools/favicons.mjs`.
-- The first frame comes late in a hidden pane (the compile wait caps at 4 s).
+- The first frame comes late in a hidden pane: timers slow down there.
 
 ## Legacy build
 

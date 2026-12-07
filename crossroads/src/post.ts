@@ -14,7 +14,8 @@ import { camera, scene } from './world.ts';
 
 // Lit glass runs far past the threshold; painted metal stays under it.
 // The Dev sheet edits these.
-export const BLOOM = { strength: 1.2, radius: 0.6, threshold: 0.9, dirt: 1.6 };
+// Tom, 2026-12-06: the first bloom was far too strong; this is a trace.
+export const BLOOM = { strength: 0.22, radius: 0.3, threshold: 2.2, dirt: 0 };
 
 // Four samples keep the edges smooth through the float target.
 export const composer = new EffectComposer(renderer, new WebGLRenderTarget(2, 2, { type: HalfFloatType, samples: 4 }));

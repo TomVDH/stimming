@@ -5,7 +5,10 @@ import { state } from './state.ts';
 import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './world.ts';
 import './head.ts';
-import './place.ts';
+import { place } from './place.ts';
+import { SCENE } from './world.ts';
+
+place.visible = SCENE;
 import { resize } from './view.ts';
 import { bindInput } from './input.ts';
 import { pauseClock, resumeClock } from './clock.ts';

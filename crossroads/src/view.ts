@@ -3,17 +3,17 @@
 import { MathUtils, Vector3 } from 'three';
 import { onQuality, pixelRatio, reduced } from '../../shared/stim.js';
 import { renderer, stage } from './setup.ts';
-import { camera } from './world.ts';
+import { camera, SCENE } from './world.ts';
 import { HEAD_Y, HEAD_Z } from './head.ts';
 import { postSize } from './post.ts';
 
+// The opening view: a little off the road's axis.
+export const WIDE = SCENE ? { az: 28, el: 9, dist: 16 } : { az: 28, el: 4, dist: 4.2 };
 // Bearing and elevation in degrees, distance in metres, the narrowest lens.
 // The Dev sheet edits these.
-export const CAM = { az: 28, el: 9, dist: 16, fov: 35 };
+export const CAM = { ...WIDE, fov: 35 };
 export type CamKey = keyof typeof CAM;
-export const LIMIT = { near: 1.0, far: 45, low: -4, high: 70 };
-// The opening view: wide, a little off the road's axis.
-export const WIDE = { az: 28, el: 9, dist: 16 };
+export const LIMIT = { near: 1.0, far: SCENE ? 45 : 14, low: -4, high: 70 };
 
 // The goal the pointer sets; CAM eases toward it.
 export const goal = { az: CAM.az, el: CAM.el, dist: CAM.dist };
@@ -44,7 +44,8 @@ export function ease(dt: number) {
 export function aim() {
   // 0 far off, 1 at the lens, on a log scale of distance.
   const near = MathUtils.smoothstep(Math.log(LIMIT.far / CAM.dist) / Math.log(LIMIT.far / LIMIT.near), 0.25, 0.95);
-  look.set(0, MathUtils.lerp(1.7, HEAD_Y, near), MathUtils.lerp(0, HEAD_Z + 0.12, near));
+  // The viewer keeps the head in frame; the scene shows the pole.
+  look.set(0, MathUtils.lerp(SCENE ? 1.7 : 2.25, HEAD_Y, near), MathUtils.lerp(0, HEAD_Z + 0.12, near));
   const a = CAM.az * Math.PI / 180, e = CAM.el * Math.PI / 180;
   camera.position.set(look.x + Math.sin(a) * Math.cos(e) * CAM.dist, look.y + Math.sin(e) * CAM.dist, look.z + Math.cos(a) * Math.cos(e) * CAM.dist);
   // The eye stays above the ground.
