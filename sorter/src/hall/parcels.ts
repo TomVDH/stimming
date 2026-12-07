@@ -4,9 +4,10 @@ import { taped } from './surfaces.ts';
 import { BOX } from './parts.ts';
 import { BELT_Y } from './lanes.ts';
 import { INKS } from './inks.ts';
+import { PITS } from './pits.ts';
 import {
   BRIDGE, FALL, LANES, LOOP, PITCH, SLOTS, SPIRAL, SPIRAL_LEN, SPIRALS, SPUR, TRACK, TRACK_LEN, TRACK_STRAIGHT,
-  BUS, COLOURS, Z0, busTarget, busX, gateSide, gateZ, hash, parcelColour, stationZ, target,
+  BUS, COLOURS, SINK, SINK_RATE, Z0, busTarget, busX, gateSide, gateZ, hash, isPit, parcelColour, stationZ, target,
 } from './flow.ts';
 
 const H = 0.36;
@@ -26,7 +27,7 @@ const add = (x: number, y: number, base: number, w: number, k: number, side: num
 LANES.forEach((l, i) => {
   for (let s = 0; s < SLOTS; s++) {
     const g = targets[i][s];
-    add(l.x, l.y + BELT_Y + LIFT, s * PITCH, g < 0 ? 1e5 : gateZ(g), 0, g < 0 ? 0 : gateSide(g), parcelColour(i, s));
+    add(l.x, l.y + BELT_Y + LIFT, s * PITCH, g < 0 ? 1e5 : gateZ(g), 0, g < 0 ? 0 : gateSide(g) * (isPit(l) ? 2 : 1), parcelColour(i, s));
   }
 });
 for (let j = 0; j < BUS.lanes; j++) {
@@ -43,14 +44,20 @@ SPIRALS.forEach((c, i) => {
 BRIDGE.z.forEach((z, i) => {
   for (let s = 0; s < BRIDGE_SLOTS; s++) add(z, BRIDGE.y + LIFT, (s * BRIDGE.half * 2) / BRIDGE_SLOTS, i % 2 ? -1 : 1, 3, 0, any(s, i + 40));
 });
+// Three more boxes sink in each pit, a third of a turn apart.
+const WELL = SINK * SINK_RATE;
+PITS.forEach((p, i) => {
+  for (let k = 0; k < 3; k++) add(p.x + (k - 1) * 0.2, p.z + (k === 1 ? -0.2 : 0.18), ((hash(i, 5, 2) + k / 3) % 1) * WELL, 0, 5, 0, p.ink);
+});
 export const COUNT = ink.length;
 
-export const runs = { uLane: { value: 0 }, uTrack: { value: 0 }, uSpiral: { value: 0 }, uBridge: { value: 0 } };
+export const runs = { uLane: { value: 0 }, uTrack: { value: 0 }, uSpiral: { value: 0 }, uBridge: { value: 0 }, uSink: { value: 0 } };
 export function setRuns(run: number) {
   runs.uLane.value = run % LOOP;
   runs.uTrack.value = (run * 1.4) % TRACK_LEN;
   runs.uSpiral.value = (run * 0.8) % SPIRAL_LEN;
   runs.uBridge.value = run % (BRIDGE.half * 2);
+  runs.uSink.value = (run * SINK_RATE * 0.5) % WELL;
 }
 
 const n = (v: number) => v.toFixed(4);
@@ -59,22 +66,28 @@ attribute vec4 aPath;
 attribute vec2 aKind;
 attribute vec3 aInk;
 varying vec3 vInk;
-uniform float uLane, uTrack, uSpiral, uBridge;
+uniform float uLane, uTrack, uSpiral, uBridge, uSink;
+float pScale;
 varying float vTop;
 vec3 pAt;
 mat2 pTurn;
 mat2 turnBy(float a) { return mat2(cos(a), sin(a), -sin(a), cos(a)); }
 void parcelPath() {
+  pScale = 1.0;
   float yaw = fract(aPath.z * 0.618) * 0.3 - 0.15;
   if (aKind.x < 0.5) {
     float z = ${n(Z0)} + mod(uLane + aPath.z, ${n(LOOP)});
     pAt = vec3(aPath.x, aPath.y, z);
     if (z > aPath.w) {
       float u = z - aPath.w, f = (u - ${n(SPUR)}) / ${n(FALL)}, c = clamp(f, 0.0, 1.0);
+      float past = u - ${n(SPUR + FALL)};
       pAt.z = aPath.w;
-      pAt.x += aKind.y * (min(u, ${n(SPUR)}) + 0.5 * c);
+      pAt.x += sign(aKind.y) * (min(u, ${n(SPUR)}) + 0.5 * c);
       pAt.y -= 0.62 * c * c;
-      if (f > 1.0) pAt.y = -100.0;
+      if (f > 1.0) {
+        if (abs(aKind.y) < 1.5 || past > ${n(SINK)}) pAt.y = -100.0;
+        else pAt.y -= past * ${n(SINK_RATE)};
+      }
     }
   } else if (aKind.x < 1.5) {
     float d = mod(uTrack + aPath.z, ${n(TRACK_LEN)});
@@ -91,7 +104,7 @@ void parcelPath() {
   } else if (aKind.x < 3.5) {
     float d = mod(uBridge + aPath.z, ${n(BRIDGE.half * 2)});
     pAt = vec3(aPath.w * (d - ${n(BRIDGE.half)}), aPath.y, aPath.x);
-  } else {
+  } else if (aKind.x < 4.5) {
     float z = ${n(Z0)} + mod(uLane + aPath.z, ${n(LOOP)});
     pAt = vec3(aPath.x, aPath.y, z);
     if (z > aPath.w) {
@@ -104,9 +117,16 @@ void parcelPath() {
         pAt.z = aPath.w + ${n(BUS.diag)};
         pAt.x = aKind.y * (${n(BUS.edge)} + min(v, ${n(BUS.branch)}) + 0.5 * c);
         pAt.y -= ${n(BUS.y - BELT_Y)} * min(1.0, v / ${n(BUS.branch)}) + 0.5 * c * c;
-        if (f > 1.0) pAt.y = -100.0;
+        float past = v - ${n(BUS.branch + FALL)};
+        if (past > ${n(SINK)}) pAt.y = -100.0;
+        else if (past > 0.0) pAt.y -= past * ${n(SINK_RATE)};
       }
     }
+  } else {
+    float m = mod(uSink + aPath.z, ${n(WELL)});
+    pAt = vec3(aPath.x, 0.34 - m, aPath.y);
+    // A new box grows in as it lands.
+    pScale = smoothstep(0.0, 0.06, m);
   }
   pTurn = turnBy(yaw);
 }
@@ -124,7 +144,7 @@ export function buildParcels(scene: Scene) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${PATH_GLSL}`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nparcelPath();\nvInk = aInk;\nvTop = step(0.5, normal.y);\nobjectNormal.xz = pTurn * objectNormal.xz;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz = pTurn * transformed.xz;\ntransformed += pAt;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz = pTurn * transformed.xz;\ntransformed *= pScale;\ntransformed += pAt;');
     // The instance colour inks a label on the lid only.
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vTop;\nvarying vec3 vInk;\nfloat gLabel;')

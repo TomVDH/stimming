@@ -1,18 +1,17 @@
 // Many copies of one shape, split into blocks the camera can skip.
 import {
-  BoxGeometry, Color, InstancedMesh, Matrix4, Quaternion, Vector3,
+  BoxGeometry, Color, Euler, InstancedMesh, Matrix4, Quaternion, Vector3,
   type BufferGeometry, type Material, type Object3D,
 } from 'three';
 
 export const BOX = new BoxGeometry(1, 1, 1);
 
-export interface Copy { x: number, y: number, z: number, sx?: number, sy?: number, sz?: number, ry?: number, color?: number }
+export interface Copy { x: number, y: number, z: number, sx?: number, sy?: number, sz?: number, ry?: number, rz?: number, color?: number }
 
-const m = new Matrix4(), q = new Quaternion(), p = new Vector3(), s = new Vector3(), c = new Color();
-const UP = new Vector3(0, 1, 0);
+const m = new Matrix4(), q = new Quaternion(), p = new Vector3(), s = new Vector3(), c = new Color(), e = new Euler();
 
 export function setCopy(mesh: InstancedMesh, i: number, k: Copy) {
-  q.setFromAxisAngle(UP, k.ry ?? 0);
+  q.setFromEuler(e.set(0, k.ry ?? 0, k.rz ?? 0));
   m.compose(p.set(k.x, k.y, k.z), q, s.set(k.sx ?? 1, k.sy ?? 1, k.sz ?? 1));
   mesh.setMatrixAt(i, m);
 }

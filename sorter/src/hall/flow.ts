@@ -25,6 +25,11 @@ export const FLOOR_X = [12.5, 19.5];
 export const BLOCK_X = [32, 39, 46, 62, 69];
 
 export interface Lane { x: number, y: number }
+// Ground lanes of the atrium drop into pits.
+export const isPit = (l: Lane) => l.y === 0 && Math.abs(l.x) < 25;
+// Belt metres a box takes to sink out of sight, and its drop per metre.
+export const SINK = 12;
+export const SINK_RATE = 0.28;
 
 // Four floor lanes, then five lanes a side on four levels.
 export const LANES: Lane[] = [];
@@ -74,17 +79,17 @@ export const distance = (run: number, slot: number) => (((run + slot * PITCH) % 
 export interface Spot { dx: number, dy: number, z: number, shown: boolean }
 
 // Where a parcel is after d metres, offset from its lane.
-export function place(d: number, gate: number, out: Spot): Spot {
+export function place(d: number, gate: number, out: Spot, pit = false): Spot {
   const z = Z0 + d;
   out.dx = 0; out.dy = 0; out.z = z; out.shown = true;
   if (gate < 0 || z <= gateZ(gate)) return out;
   const u = z - gateZ(gate), side = gateSide(gate);
   out.z = gateZ(gate);
   if (u <= SPUR) { out.dx = side * u; return out; }
-  const f = (u - SPUR) / FALL;
-  if (f > 1) { out.shown = false; return out; }
-  out.dx = side * (SPUR + 0.5 * f);
-  out.dy = -0.62 * f * f;
+  const f = (u - SPUR) / FALL, c = Math.min(1, f);
+  out.dx = side * (SPUR + 0.5 * c);
+  out.dy = -0.62 * c * c;
+  if (f > 1) sink(out, u - SPUR - FALL, pit);
   return out;
 }
 // How far ahead of a gate its arm closes.
@@ -118,6 +123,11 @@ export function busTarget(j: number, slot: number): number {
   return own[Math.floor(hash(slot, 11, j) * own.length)];
 }
 // Where a bus parcel is: across the bus, down the branch, into the cage.
+// Past the drop, a box sinks into a pit or leaves the scene.
+function sink(out: Spot, past: number, pit: boolean) {
+  if (!pit || past > SINK) { out.shown = false; return; }
+  out.dy -= past * SINK_RATE;
+}
 export function busPlace(d: number, station: number, j: number, out: Spot & { x: number }) {
   const z = Z0 + d, x0 = busX(j);
   out.x = x0; out.dy = 0; out.z = z; out.shown = true;
@@ -130,8 +140,9 @@ export function busPlace(d: number, station: number, j: number, out: Spot & { x:
   out.dy = -(BUS.y - BELT) * Math.min(1, v / BUS.branch);
   const f = (v - BUS.branch) / FALL;
   if (f <= 0) return out;
-  if (f > 1) { out.shown = false; return out; }
-  out.x += side * 0.5 * f;
-  out.dy -= 0.5 * f * f;
+  const c = Math.min(1, f);
+  out.x += side * 0.5 * c;
+  out.dy -= 0.5 * c * c;
+  if (f > 1) sink(out, v - BUS.branch - FALL, true);
   return out;
 }

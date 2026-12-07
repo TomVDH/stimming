@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rnd } from '../scene/tex.ts';
 import { BOX, copies, type Copy } from './parts.ts';
 import { mats } from './surfaces.ts';
-import { BELT, GATES, LANES, LOOP, SPUR, Z0, Z1, gateColour, gateSide, gateZ } from './flow.ts';
+import { BELT, GATES, LANES, LOOP, SPUR, Z0, Z1, gateColour, gateSide, gateZ, isPit } from './flow.ts';
 
 import { INKS } from './inks.ts';
 
@@ -15,17 +15,18 @@ export const KRAFT = [0xc29463, 0xa97c4c, 0xd2a973];
 const FAR = -130;
 
 // Half an open cage, so a combined ink paints two halves.
-export function cage(half: 1 | -1, full: boolean): BufferGeometry {
+export function cage(half: 1 | -1, full: boolean, base = true): BufferGeometry {
   const bar = (w: number, h: number, d: number, x: number, y: number, z: number) => BOX.clone().scale(w, h, d).translate(x, y, z);
   const e = 0.58 * half;
-  const list = [bar(0.6, 0.08, 1.2, 0.3 * half, 0.04, 0), bar(0.62, 0.09, 0.09, 0.3 * half, 0.72, 0.58), bar(0.62, 0.09, 0.09, 0.3 * half, 0.72, -0.58), bar(0.09, 0.09, 1.23, e, 0.72, 0)];
+  const list = [bar(0.62, 0.09, 0.09, 0.3 * half, 0.72, 0.58), bar(0.62, 0.09, 0.09, 0.3 * half, 0.72, -0.58), bar(0.09, 0.09, 1.23, e, 0.72, 0)];
   if (full) for (const z of [-0.58, 0.58]) list.push(bar(0.08, 0.72, 0.08, e, 0.36, z));
+  if (base) list.push(bar(0.6, 0.08, 1.2, 0.3 * half, 0.04, 0));
   return mergeGeometries(list);
 }
 
 export function buildLanes(scene: Scene) {
   const belts: Copy[] = [], rails: Copy[] = [], legs: Copy[] = [], spurs: Copy[] = [], lips: Copy[] = [];
-  const nearA: Copy[] = [], nearB: Copy[] = [], farA: Copy[] = [], farB: Copy[] = [], stock: Copy[] = [], tags: Copy[] = [];
+  const nearA: Copy[] = [], nearB: Copy[] = [], openA: Copy[] = [], openB: Copy[] = [], farA: Copy[] = [], farB: Copy[] = [], stock: Copy[] = [], tags: Copy[] = [];
   const decks: Copy[] = [], edges: Copy[] = [], posts: Copy[] = [], heads: Copy[] = [], scans: Copy[] = [];
   const underBelt: Copy[] = [], underCage: Copy[] = [];
   const mid = Z0 + LOOP / 2;
@@ -43,6 +44,8 @@ export function buildLanes(scene: Scene) {
       lips.push({ x: sx, y: l.y + BELT_Y - 0.04, z: z + 0.44, sx: SPUR - 0.5, sy: 0.1, sz: 0.08, color: colour });
       const cx = l.x + side * (SPUR + 0.55);
       const close = inner && z > FAR;
+      // A pit cage is a bare guard rail round the opening.
+      if (isPit(l)) { openA.push({ x: cx, y: l.y, z, color: colour }); openB.push({ x: cx, y: l.y, z, color: second }); continue; }
       (close ? nearA : farA).push({ x: cx, y: l.y, z, color: colour });
       (close ? nearB : farB).push({ x: cx, y: l.y, z, color: second });
       if (!close) continue;
@@ -76,6 +79,8 @@ export function buildLanes(scene: Scene) {
   copies(scene, BOX, mats.tint, lips);
   copies(scene, cage(-1, true), mats.tint, nearA, both);
   copies(scene, cage(1, true), mats.tint, nearB, both);
+  copies(scene, cage(-1, true, false), mats.tint, openA, both);
+  copies(scene, cage(1, true, false), mats.tint, openB, both);
   copies(scene, cage(-1, false), mats.tint, farA);
   copies(scene, cage(1, false), mats.tint, farB);
   copies(scene, BOX, mats.card, stock, both);

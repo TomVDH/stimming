@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUS, COLOURS, FALL, GATES, LANES, PITCH, SLOTS, SPUR, THROUGH, Z0, Z1, armWanted, busPlace, busTarget, busX, distance, stationColour, stationZ, gateColour, gateSide, gateZ, parcelColour, place, target,
+  BUS, COLOURS, FALL, GATES, LANES, SINK, PITCH, SLOTS, SPUR, THROUGH, Z0, Z1, armWanted, busPlace, busTarget, busX, distance, stationColour, stationZ, gateColour, gateSide, gateZ, parcelColour, place, target,
 } from '../sorter/src/hall/flow.ts';
 
 const spot = () => ({ dx: 0, dy: 0, z: 0, shown: true });
@@ -65,6 +65,15 @@ test('a bus parcel crosses to the edge, drops down the chute, then hides', () =>
     assert.ok(Math.abs(busPlace(at + BUS.diag, s, j, out()).x - side * BUS.edge) < 1e-9);
     const low = busPlace(at + BUS.diag + BUS.branch, s, j, out());
     assert.ok(Math.abs(low.dy + (BUS.y - 0.9)) < 1e-9 && low.shown);
-    assert.equal(busPlace(at + BUS.diag + BUS.branch + FALL * 1.2, s, j, out()).shown, false);
+    const sinking = busPlace(at + BUS.diag + BUS.branch + FALL + 5, s, j, out());
+    assert.ok(sinking.dy < -2 && sinking.shown);
+    assert.equal(busPlace(at + BUS.diag + BUS.branch + FALL + SINK + 0.1, s, j, out()).shown, false);
   }
+});
+
+test('a pit lane box sinks after its drop', () => {
+  const g = 5, at = gateZ(g) - Z0 + SPUR + FALL;
+  const under = place(at + 6, g, spot(), true);
+  assert.ok(under.dy < -2 && under.shown);
+  assert.equal(place(at + SINK + 0.1, g, spot(), true).shown, false);
 });

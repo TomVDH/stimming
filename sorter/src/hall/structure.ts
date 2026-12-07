@@ -1,9 +1,10 @@
 // The big pieces: floor, loop sorter, spirals, bridges and racks.
-import { BufferGeometry, Float32BufferAttribute, Mesh, PlaneGeometry, type Scene } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Mesh, type Scene } from 'three';
 import { rnd } from '../scene/tex.ts';
 import { BOX, copies, type Copy } from './parts.ts';
 import { mats } from './surfaces.ts';
 import { KRAFT } from './lanes.ts';
+import { buildFloor, buildPits } from './pits.ts';
 import { BRIDGE, SPIRAL, SPIRALS, TRACK, TRACK_STRAIGHT } from './flow.ts';
 
 export const HALL = { x: 80, near: 50, far: -366, roof: 40 };
@@ -47,11 +48,8 @@ function trackAt(t: number) {
 
 export function buildStructure(scene: Scene) {
   const long = HALL.near - HALL.far;
-  const floor = new Mesh(new PlaneGeometry(HALL.x * 2, long), mats.floor);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, 0, HALL.far + long / 2);
-  floor.receiveShadow = true;
-  scene.add(floor);
+  buildFloor(scene, HALL.x, HALL.far, HALL.near);
+  buildPits(scene);
 
   // Yellow lines edge the middle aisle and the side aisles.
   copies(scene, BOX, mats.paintLine, [-54, -25.5, -10.2, 10.2, 25.5, 54].map(x => ({ x, y: 0.015, z: HALL.far + long / 2, sx: 0.22, sy: 0.02, sz: long })));

@@ -33,8 +33,8 @@ const polish = paint(256, 256, g => {
   }
 });
 polish.colorSpace = NoColorSpace;
-slab.repeat.set(20, 52);
-polish.repeat.set(9, 23);
+// The floor's own UVs count in eight metre tiles.
+polish.repeat.set(0.44, 0.44);
 
 // Belt decks share one rubber map; its offset runs every belt.
 export const beltMap = rubber();

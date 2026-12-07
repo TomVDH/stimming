@@ -1,10 +1,9 @@
 // The main bus: eight belts side by side, wheel sorters, chutes and signs.
 import { PlaneGeometry, type Scene } from 'three';
-import { rnd } from '../scene/tex.ts';
 import { BOX, copies, type Copy } from './parts.ts';
 import { mats } from './surfaces.ts';
 import { INKS } from './inks.ts';
-import { cage, KRAFT } from './lanes.ts';
+import { cage } from './lanes.ts';
 import { BELT, BUS, LOOP, Z0, busX, stationColour, stationZ } from './flow.ts';
 
 export function buildBus(scene: Scene) {
@@ -21,7 +20,7 @@ export function buildBus(scene: Scene) {
 
   const wheels: Copy[] = [], chutes: Copy[] = [], cheeks: Copy[] = [], posts: Copy[] = [], beams: Copy[] = [];
   const signsA: Copy[] = [], signsB: Copy[] = [], frames: Copy[] = [], scans: Copy[] = [];
-  const cagesA: Copy[] = [], cagesB: Copy[] = [], stock: Copy[] = [], tags: Copy[] = [];
+  const cagesA: Copy[] = [], cagesB: Copy[] = [];
   const slope = BUS.y - BELT;
   for (let s = 0; s < BUS.stations; s++) {
     const z = stationZ(s), [a, b] = INKS[stationColour(s)], out = z + BUS.diag;
@@ -39,26 +38,18 @@ export function buildBus(scene: Scene) {
     signsB.push({ x: 0.9, y: 5.15, z: z - 0.96, sx: 1.8, sy: 1.14, sz: 0.1, color: b });
     for (const side of [-1, 1]) {
       const cx = side * (BUS.edge + BUS.branch / 2);
-      // The chute steps down in short plates to the cage.
-      for (let i = 0; i < 6; i++) {
-        const t = (i + 0.5) / 6;
-        chutes.push({ x: side * (BUS.edge + t * BUS.branch), y: y - 0.07 - t * slope, z: out, sx: BUS.branch / 6 + 0.04, sy: 0.07, sz: 1 });
-        for (const e of [-0.56, 0.56]) cheeks.push({ x: side * (BUS.edge + t * BUS.branch), y: y + 0.06 - t * slope, z: out + e, sx: BUS.branch / 6 + 0.04, sy: 0.16, sz: 0.08, color: i % 2 ? b : a });
-      }
+      // A sloped chute with a cheek each side, in the station's inks.
+      const long = Math.hypot(BUS.branch, slope), rz = -side * Math.atan2(slope, BUS.branch);
+      chutes.push({ x: cx, y: y - 0.07 - slope / 2, z: out, sx: long, sy: 0.07, sz: 1, rz });
+      cheeks.push({ x: cx, y: y + 0.07 - slope / 2, z: out - 0.54, sx: long, sy: 0.18, sz: 0.08, rz, color: a });
+      cheeks.push({ x: cx, y: y + 0.07 - slope / 2, z: out + 0.54, sx: long, sy: 0.18, sz: 0.08, rz, color: b });
       legs.push({ x: cx, y: 0.55, z: out, sx: 0.16, sy: 1.1, sz: 0.8 });
       const x = side * (BUS.edge + BUS.branch + 0.62);
-      // A bank of three cages: one filling, two waiting.
+      // A bank of three guard rails, each over its own pit.
       for (const e of [0, -1.36, 1.36]) {
         const at = { x, y: 0, z: out + e };
         cagesA.push({ ...at, color: a });
         cagesB.push({ ...at, color: b });
-        if (z < -150) continue;
-        const n = e ? 6 + Math.floor(rnd() * 3) : 2 + Math.floor(rnd() * 4);
-        for (let i = 0; i < n; i++) {
-          const p = { x: x + (i % 2 ? 0.25 : -0.25), y: 0.22 + Math.floor(i / 4) * 0.33, z: out + e + (i % 4 < 2 ? -0.25 : 0.25), ry: (rnd() - 0.5) * 0.4 };
-          stock.push({ ...p, sx: 0.46, sy: 0.3, sz: 0.46, color: KRAFT[Math.floor(rnd() * 3)] });
-          tags.push({ ...p, y: p.y + 0.158, sx: 0.32, sy: 0.016, sz: 0.32, color: i % 2 ? b : a });
-        }
       }
     }
   }
@@ -78,8 +69,6 @@ export function buildBus(scene: Scene) {
   copies(scene, BOX, mats.dark, frames, both);
   copies(scene, BOX, mats.sign, signsA);
   copies(scene, BOX, mats.sign, signsB);
-  copies(scene, cage(-1, true), mats.tint, cagesA, both);
-  copies(scene, cage(1, true), mats.tint, cagesB, both);
-  copies(scene, BOX, mats.card, stock, both);
-  copies(scene, BOX, mats.tint, tags);
+  copies(scene, cage(-1, true, false), mats.tint, cagesA, both);
+  copies(scene, cage(1, true, false), mats.tint, cagesB, both);
 }

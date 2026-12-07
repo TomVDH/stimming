@@ -1,5 +1,5 @@
 // The hall's boot, camera, bar and frame loop.
-import { PerspectiveCamera, Vector3 } from 'three';
+import { PerspectiveCamera } from 'three';
 import { initPage, onQuality, onReducedChange, pixelRatio, reduced, whenVisible } from '../../../shared/stim.js';
 import { canvas, fail, held, markReady, qs, renderer, stage, TOY, wait } from '../setup.ts';
 import { scene } from './build.ts';
@@ -7,24 +7,15 @@ import { beltMap } from './surfaces.ts';
 import { setRuns } from './parcels.ts';
 import { lightRoom } from '../env.ts';
 import { swingArms } from './arms.ts';
-import { applyDay, clock, GAIN, isTime, TIMES, type TimeId } from './daylight.ts';
+import { applyDay, clock, fitShadow, GAIN, isTime, TIMES, type TimeId } from './daylight.ts';
 import { SPEEDS } from './flow.ts';
+import { frame, nextCut, NUDGE, pickCut, SHOTS } from './cuts.ts';
 
 // The hall's shadows are still, so they draw on a change only.
 renderer.shadowMap.autoUpdate = false;
 stage.setAttribute('aria-label', 'A huge automated sorting hall. Thousands of parcels ride belts and gates send them into cages by colour.');
 
-// Height, distance, look-at height and depth, and lens. fit is the half width a narrow stage keeps.
-const CAM = { h: 23, back: 34, ly: 4, lz: -48, fov: 54, fit: 26 };
-const camera = new PerspectiveCamera(CAM.fov, 16 / 9, 1, 600);
-const look = new Vector3();
-// Seconds of belt time, for the slow camera sway.
-let time = 0;
-function aim() {
-  const sway = reduced() ? 0 : Math.sin(time * 0.06) * 4;
-  camera.position.set(sway, CAM.h, CAM.back);
-  camera.lookAt(look.set(sway * 0.3, CAM.ly, CAM.lz));
-}
+const camera = new PerspectiveCamera(54, 16 / 9, 1, 600);
 
 // Frames slower than 1/38 s for 2 s drop the pixel ratio once.
 const slow = { low: false, avg: 1 / 60, over: 0, t: 0 };
@@ -34,10 +25,8 @@ function resize() {
   renderer.setPixelRatio(pixelRatio(w, h, { low: slow.low }));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  const tall = 2 * Math.atan(CAM.fit / (CAM.back - CAM.lz) / camera.aspect) * 180 / Math.PI;
-  camera.fov = Math.max(CAM.fov, Math.min(78, tall));
   camera.updateProjectionMatrix();
-  aim();
+  frame(camera, 0, reduced());
 }
 function slowStep(dt: number) {
   slow.t += dt;
@@ -51,6 +40,15 @@ const SLEEP = +(qs.get('sleep') ?? '') || 60000;
 // Milliseconds the belts take to stop.
 const EASE = 2000;
 const loopState = { raf: 0, last: 0, input: performance.now(), visible: true, ready: false };
+window.addEventListener('keydown', e => {
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || !/^[0-7]$/.test(e.key)) return;
+  const id = e.key === '0' ? 'auto' : SHOTS[+e.key - 1].id;
+  ui.setting?.('view')?.set(id, true);
+  pickCut(id);
+  show();
+});
+// QA can open one view with ?view=<id>.
+if (qs.get('view')) pickCut(qs.get('view')!);
 // Metres of belt so far; a large start fills every lane.
 let belt = 4000;
 let pace: keyof typeof SPEEDS = 'busy';
@@ -81,13 +79,12 @@ function loop(now: number) {
   // The belts wait while the intro holds.
   const sdt = held ? 0 : dt * run;
   belt += SPEEDS[pace] * sdt;
-  time += sdt;
   beltMap.offset.y = (belt / 0.5) % 1;
   setRuns(belt);
   swingArms(belt, sdt);
   // The hour eases to a new pick, with shadows following.
   if (clock.moving) { clock.step(dt); applyDay(); }
-  aim();
+  if (frame(camera, sdt, reduced())) fitShadow();
   draw();
   if (!held) slowStep(Math.min(0.25, gap));
   if (run > 0 || clock.moving) loopState.raf = requestAnimationFrame(loop);
@@ -98,28 +95,41 @@ function wake() {
 }
 const stop = () => { cancelAnimationFrame(loopState.raf); loopState.raf = 0; };
 
-const camRow = (id: keyof typeof CAM, label: string, min: number, max: number, step: number, group?: string) => ({
-  id: `hall-${id}`, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
-  onInput: (v: number) => { CAM[id] = v; resize(); wake(); },
+const camRow = (id: keyof typeof NUDGE, label: string, group?: string) => ({
+  id: `hall-cam-${id}`, label, type: 'slider' as const, min: -30, max: 30, step: 0.25, value: 0, group,
+  onInput: (v: number) => { NUDGE[id] = v; resize(); wake(); },
 });
-const reset = () => { belt = 4000; time = 0; wake(); };
+const reset = () => { belt = 4000; pickCut('auto'); ui.setting?.('view')?.set('auto', true); wake(); };
+// The still view redraws at once when nothing else will.
+function show() {
+  if (frame(camera, 0, reduced())) fitShadow();
+  if (loopState.ready) draw();
+  wake();
+}
+const VIEW_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11v9H3z"/><path d="M14 11l6-3v9l-6-3"/></svg>';
 const gain = (id: keyof typeof GAIN, label: string, max: number, group?: string) => ({
   id: `hall-${id}`, label, type: 'slider' as const, min: 0, max, step: max / 200, value: GAIN[id], group,
   onInput: (v: number) => { GAIN[id] = v; applyDay(); wake(); },
 });
-initPage({ id: TOY, silent: true, bar: {
+const ui = initPage({ id: TOY, silent: true, bar: {
   choice: {
     label: 'Time', value: time0, display: 'segments',
     options: [{ value: 'dawn', label: 'Dawn' }, { value: 'day', label: 'Day' }, { value: 'dusk', label: 'Dusk' }, { value: 'night', label: 'Night' }],
     onPick: pickTime,
   },
   settings: [{
+    id: 'view', label: 'View', type: 'choice' as const, display: 'stepper' as const, value: 'auto',
+    options: [{ value: 'auto', label: 'Cuts' }, ...SHOTS.map(s => ({ value: s.id, label: s.name }))],
+    onPick: (id: string) => { pickCut(id); show(); },
+  }, {
     id: 'pace', label: 'Pace', type: 'choice' as const, display: 'stepper' as const, value: pace, persist: true,
     options: [{ value: 'calm', label: 'Calm' }, { value: 'busy', label: 'Busy' }, { value: 'rush', label: 'Rush' }],
     onPick: (id: string) => { pace = id as keyof typeof SPEEDS; wake(); },
   }],
-  actions: [],
-  help: [['watch', 'The hall sorts by itself'], ['time', 'Pick the time of day'], ['pace', 'Set the belt speed, in Settings']],
+  actions: [
+    { verb: 'view', key: 'V', label: `Next view${VIEW_SVG}`, onPress: () => { ui.setting?.('view')?.set(nextCut(), true); show(); } },
+  ],
+  help: [['watch', 'The hall sorts by itself'], ['V', 'Hold the next view'], ['1 to 7', 'Hold one view'], ['0', 'Let the cuts run'], ['time', 'Pick the time of day'], ['pace', 'Set the belt speed, in Settings']],
   quality: true,
   reset,
   dev: [
@@ -127,12 +137,13 @@ initPage({ id: TOY, silent: true, bar: {
     gain('fill', 'Room fill', 4),
     gain('shafts', 'Sun shafts', 0.3),
     gain('glass', 'Sky glass', 3),
-    camRow('h', 'Camera height', 3, 38, 0.5, 'Camera'),
-    camRow('back', 'Camera back', -60, 48, 0.5),
-    camRow('ly', 'Look height', -5, 15, 0.5),
-    camRow('lz', 'Look depth', -200, 0, 1),
-    camRow('fov', 'Lens', 20, 75, 1),
-    camRow('fit', 'Fit width', 6, 80, 1),
+    camRow('x', 'Eye across', 'Camera'),
+    camRow('y', 'Eye height'),
+    camRow('z', 'Eye along'),
+    camRow('lx', 'Look across'),
+    camRow('ly', 'Look height'),
+    camRow('lz', 'Look along'),
+    camRow('lens', 'Lens'),
   ],
 } });
 

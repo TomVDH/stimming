@@ -4,13 +4,14 @@ import { dayClock } from '../../../shared/daytime.js';
 import { renderer } from '../setup.ts';
 import { fill, key, scene } from './build.ts';
 import { leanShafts, showShafts, skyMats } from './roof.ts';
+import { cut, SHOTS } from './cuts.ts';
 
 export const TIMES = { dawn: 7.2, day: 11.5, dusk: 16.8, night: 23 };
 export type TimeId = keyof typeof TIMES;
 export const isTime = (v: string | null): v is TimeId => !!v && v in TIMES;
 export const clock = dayClock({ hour: TIMES.dusk });
 // Gains the Dev sheet edits.
-export const GAIN = { sun: 4.2, fill: 1.5, shafts: 0.035, glass: 1 };
+export const GAIN = { sun: 3.1, fill: 1.15, shafts: 0.035, glass: 1 };
 
 const rgb = (hex: number) => new Color(hex);
 const WARM = rgb(0xff9a48), NOON = rgb(0xfff3e2), MOONLIGHT = rgb(0x7f9bd8);
@@ -19,24 +20,31 @@ const GLASS_NIGHT = rgb(0x0b1430), GLASS_DAY = rgb(0xcfe4ff), GLASS_LOW = rgb(0x
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const ramp = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
-const dir = new Vector3(), to = new Vector3(), at = new Vector3(0, 0, -90), corner = new Vector3();
+const dir = new Vector3(), to = new Vector3(), at = new Vector3(), corner = new Vector3();
 const haze = new Color();
 
-// Fits the shadow camera round the part of the hall in view.
-function fitShadow() {
+// Fits the shadow map to the view: a near cut gets fine shadows.
+export function fitShadow() {
+  const s = SHOTS[cut.at];
+  const close = Math.hypot(s.eye[0] - s.look[0], s.eye[2] - s.look[2]) < 20;
+  const [x0, x1, z0, z1] = close
+    ? [s.look[0] - 22, s.look[0] + 22, s.look[2] - 24, s.look[2] + 20]
+    : [-72, 72, -230, 46];
+  at.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
   key.target.position.copy(at);
-  key.position.copy(at).addScaledVector(dir, 240);
+  key.position.copy(at).addScaledVector(dir, 260);
   key.target.updateMatrixWorld();
   const cam = key.shadow.camera;
   cam.position.copy(key.position);
   cam.lookAt(at);
   cam.updateMatrixWorld();
   const min = new Vector3(1e9, 1e9, 1e9), max = new Vector3(-1e9, -1e9, -1e9);
-  for (const x of [-72, 72]) for (const y of [0, 41]) for (const z of [-230, 46]) {
+  for (const x of [x0, x1]) for (const y of [-1, close ? 12 : 41]) for (const z of [z0, z1]) {
     corner.set(x, y, z).applyMatrix4(cam.matrixWorldInverse);
     min.min(corner); max.max(corner);
   }
-  Object.assign(cam, { left: min.x, right: max.x, bottom: min.y, top: max.y, near: Math.max(1, -max.z), far: -min.z });
+  // A near plane at the light keeps the roof in the map.
+  Object.assign(cam, { left: min.x, right: max.x, bottom: min.y, top: max.y, near: 1, far: -min.z + 2 });
   cam.updateProjectionMatrix();
   renderer.shadowMap.needsUpdate = true;
 }
