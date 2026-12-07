@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T21:51:37Z
-updated_at: 2026-12-07T00:18:11Z
+updated_at: 2026-12-07T00:23:06Z
 ---
 
 Tom, 2026-11-30: a new epic toy, close to the Tarp wrap (Leaky condo) far-city work. A city of white in the spirit of a clean, white parkour city; a sweeping, dense megacity skyline. Little interactivity: a couple of small animations. Likely the last XXXXL toy. Name by Claude: Albedo (how much light a surface throws back). Not in toys.json yet; the Lab entry waits for Tom.
@@ -46,7 +46,7 @@ Singapore's bay is the model; Taipei is an inland basin city. Tom picked the sha
 - [x] Pane: console clean but the favicon 404; 0 frame requests in 3 s idle; quality Standard and back to High
 - [ ] Tom's verdict on the island and the water
 - [x] Water: Flare Stack's FFT sea (Tom, 2026-12-06: "water is a little shitty -- lets try and bring stack flare water in here"), calm, held still, the city in its mirror; spectrum and FFT copied to albedo/src/sea/
-- [ ] Tom's verdict on the new water\n- [x] The sea moves (Tom, 2026-12-06: "water aint animated"): 30 fps, sleeps a minute after the last input, still under reduced motion\n- [ ] Weather: shared/weather.js in Albedo; Flare Stack, Albedo and Tarp wrap are its testbeds (Tom, 2026-12-06)
+- [ ] Tom's verdict on the new water\n- [x] The sea moves (Tom, 2026-12-06: "water aint animated"): 30 fps, sleeps a minute after the last input, still under reduced motion\n- [x] Weather: shared/weather.js in Albedo; Flare Stack, Albedo and Tarp wrap are its testbeds (Tom, 2026-12-06: "weather.js slider"). The bar's Weather slider sets sea state (0.6 at most) and haze; the sea lies flat under the land\n- [ ] Weather: clouds and rain from weather(k)
 - [x] City denser and lower at the front (Tom, 2026-12-06): Edge City, stimming-g5jf
 - [ ] Edge City: a futuristic, slab, monolithic city kit on the Megacity's practices, less mega (Tom, 2026-12-06); own bean
 - Known gap: the custom shaders write linear colour with no tone map; renderer.toneMapping has no effect on them.

@@ -6,6 +6,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { WATER } from '../../shared/water.js';
 import { createFFT } from './sea/fft.ts';
 import { CASCADES, fillH0, seaAt } from './sea/spectrum.ts';
+import { SHORE } from './island.ts';
 import { U } from './setup.ts';
 
 // The calm sea stands below the quay tops.
@@ -52,12 +53,13 @@ varying vec4 vUv;
 varying vec3 vW;
 varying vec2 vP;
 ${DISP}
+${SHORE}
 void main() {
   vUv = textureMatrix * vec4(position, 1.0);
   vec4 w = modelMatrix * vec4(position, 1.0);
   // A cascade fades out of the mesh where the rings are too wide for it.
   float r = length(position.xy);
-  vec3 s = wave(w.xz, smoothstep(900.0, 300.0, r), smoothstep(150.0, 50.0, r));
+  vec3 s = wave(w.xz, smoothstep(900.0, 300.0, r), smoothstep(150.0, 50.0, r)) * shoreK(w.xz);
   vP = w.xz;
   vW = w.xyz + s;
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);

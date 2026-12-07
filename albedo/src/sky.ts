@@ -15,6 +15,8 @@ import { U } from './setup.ts';
 // White is the haze's share of grey: dust whitens the horizon.
 // Fill scales the light that white streets throw onto shaded walls.
 export const SKY = { hour: 17, expo: 0.42, haze: 7, white: 0.45, fill: 0.8 };
+// The weather thickens the haze: 1 is the calm air, 2 halves the seeing.
+export const THICK = { k: 1 };
 
 const VS = /* glsl */`
 varying vec3 vD;
@@ -76,5 +78,5 @@ export function light() {
   const fog = skyLight([AHEAD[0] * 0.995, 0.1, AHEAD[1] * 0.995], d, a.sunE, U.uEye.value);
   const grey = 0.2126 * fog[0] + 0.7152 * fog[1] + 0.0722 * fog[2];
   U.uFogC.value.set(...v3(fog.map(c => c + (grey - c) * SKY.white), e));
-  U.uHaze.value = 1 / (SKY.haze * 1000);
+  U.uHaze.value = THICK.k / (SKY.haze * 1000);
 }

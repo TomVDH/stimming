@@ -8,9 +8,24 @@ import { AHEAD, RIGHT } from '../../shared/megacity/roads.js';
 // Its west end stands 10 degrees left of the fan's axis, with open water past it.
 const ISLE = { u: 6800, v: 3000, au: 5600, av: 3800 };
 // The coast's reach at angle a: capes and bays on an ellipse.
-const reach = (a: number) => 1 + 0.07 * Math.sin(3 * a + 1.3) + 0.04 * Math.sin(7 * a + 0.4) + 0.025 * Math.sin(13 * a + 2.1);
+// Each cape term is a size, a count round the coast, and a phase.
+const CAPES = [[0.07, 3, 1.3], [0.04, 7, 0.4], [0.025, 13, 2.1]];
+const reach = (a: number) => CAPES.reduce((s, [k, n, p]) => s + k * Math.sin(n * a + p), 1);
 // Our quay runs about 170 m ahead of the camera.
-const quay = (v: number) => 170 + 25 * Math.sin(v / 300);
+const QUAY = { at: 170, amp: 25, len: 300 };
+const quay = (v: number) => QUAY.at + QUAY.amp * Math.sin(v / QUAY.len);
+
+const f = (x: number) => x.toFixed(4);
+// The land test for the sea, in GLSL: 0 on land, 1 a few tens of metres off the coast.
+// The sea lies flat under the land, so no crest pokes up through a quay.
+export const SHORE = /* glsl */`
+float shoreK(vec2 xz) {
+  float u = dot(xz, vec2(${f(AHEAD[0])}, ${f(AHEAD[1])})), v = dot(xz, vec2(${f(RIGHT[0])}, ${f(RIGHT[1])}));
+  float quay = smoothstep(-5.0, 30.0, u - ${f(QUAY.at)} - ${f(QUAY.amp)} * sin(v / ${f(QUAY.len)}));
+  vec2 e = vec2((u - ${f(ISLE.u)}) / ${f(ISLE.au)}, (v - ${f(ISLE.v)}) / ${f(ISLE.av)});
+  float a = atan(e.y, e.x), reach = 1.0${CAPES.map(([k, n, p]) => ` + ${f(k)} * sin(${f(n)} * a + ${f(p)})`).join('')};
+  return quay * smoothstep(0.0, 0.008, length(e) - reach);
+}`;
 
 // The crop of the street map: its centre in km east and north of the map's centre, and its zoom.
 // Zoom 2 spreads 5.6 km of Singapore over the island's 11.2 km (Tom, 2026-12-06: "zoom in and just take a crop").

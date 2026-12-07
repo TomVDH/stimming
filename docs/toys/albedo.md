@@ -29,17 +29,18 @@ A first look, a spike (Tom, 2026-12-06: plan approved). Scene type: three.js 0.1
 - The camera stands 60 m up on a bare quay on our shore.
 - The water is Flare Stack's FFT sea (Tom, 2026-12-06: "lets try and bring stack flare water in here"): a calm sea state, in motion (Tom, 2026-12-06: "water aint animated"). Broad and fine normals, slick and ruffled patches, a sun glint, Fresnel. Its mirror is the city: a `Reflector` render, read along the bent ray and blurred on ruffled water. The FFT runs once per drawn frame.
 - The look is Albedo's own day material in place of the Megacity's night shader.
+- The bar's Weather slider runs `weather(k)` from `shared/weather.js` (Tom, 2026-12-06: "weather.js slider"; Flare Stack, Albedo and Tarp wrap are its testbeds). 0 is calm, 1 a storm; the page opens at 0.13. It sets the sea state, 0.6 at most because the bay is sheltered, and thickens the haze by `weather(k).haze`. The sea lies flat under the land, so no crest pokes up through a quay. Clouds and rain are not drawn yet.
 - The sea moves at 30 frames a second. A minute after the last tap or key, the motion eases out over 2 s and the loop stops; a tap wakes it. Reduced motion keeps the sea still. A hidden page draws nothing. Each draw runs the FFT and renders the scene twice: once for the reflection.
 - The sky is `shared/atmosphere.js` at 17:00 on 21 June in Brussels. The sun stands behind the camera, to the left.
-- Dev rows under `?dev`: Light (hour, exposure, seeing, white haze, bounce fill), Camera (height, turn, tilt, lens; Top down, a plan view from 20 km up for Dev: Tom, 2026-12-06), Lock in (Copy view JSON), Water (sea state, the sea's clock in seconds, mirror reach), City (Edge City on, or the Megacity; Map zoom, Map east and Map north pick the crop of Singapore, and the city builds again when a slider rests).
+- Dev rows under `?dev`: Light (hour, exposure, seeing, white haze, bounce fill), Camera (height, turn, tilt, lens; Top down, a plan view from 20 km up for Dev: Tom, 2026-12-06), Lock in (Copy view JSON), Water (the sea's clock in seconds, mirror reach), City (Edge City on, or the Megacity; Map zoom, Map east and Map north pick the crop of Singapore, and the city builds again when a slider rests).
 
 | File | What |
 |---|---|
 | `albedo/src/main.ts` | Boot, the bar and Dev rows, draw on demand |
 | `albedo/src/setup.ts` | Stage, canvas, renderer, intro, the shared uniforms `U` |
-| `albedo/src/sky.ts` | The day sky in two passes (one scatter, second bounce); `light()` sets sun, sky fill, bounce, glass and haze from `atmosphereAt` |
+| `albedo/src/sky.ts` | The day sky in two passes (one scatter, second bounce); `light()` sets sun, sky fill, bounce, glass and haze from `atmosphereAt`; `THICK` scales the haze for the weather |
 | `albedo/src/city.ts` | `makeCity(edge, streets)`: Edge City on the street web, or the Megacity on the island, its meshes moved to the white day material (ribbon or full glazing), the two land slabs. The land is one-sided, so the mirror never shows its underside |
-| `albedo/src/island.ts` | `onIsland(u, v)`: an ellipse with capes and bays; `landGeometry()`: the island and our quay as flat land with a sea wall; `MAP` and `streetsOnIsland()`: the crop of the street map, placed on the island |
+| `albedo/src/island.ts` | `onIsland(u, v)`: an ellipse with capes and bays; `landGeometry()`: the island and our quay as flat land with a sea wall; `MAP` and `streetsOnIsland()`: the crop of the street map, placed on the island; `SHORE`: the same land test in GLSL, for the sea |
 | `albedo/data/singapore.json` | Central Singapore's streets, 12.2 by 8.2 km: width and points in metres, x east and y north from the box's centre. © OpenStreetMap contributors, ODbL |
 | `albedo/tools/singapore.mjs` | Bakes the street file from Overpass: `node albedo/tools/singapore.mjs` from the repo root |
 | `albedo/src/water.ts` | The water: a ring mesh round the camera, shaped by the FFT; a `Reflector` for the city mirror; `runSea()` runs the FFT when the sea's clock or state changes |

@@ -4,7 +4,8 @@ import { Scene } from 'three';
 import type { Group } from 'three';
 import { buildSteps, initPage, onQuality, onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
 import { canvas, fail, markReady, renderer, stage, TOY, wait } from './setup.ts';
-import { light, sky, SKY } from './sky.ts';
+import { light, sky, SKY, THICK } from './sky.ts';
+import { weather } from '../../shared/weather.js';
 import { makeCity } from './city.ts';
 import { MAP, streetsOnIsland } from './island.ts';
 import type { MapKey } from './island.ts';
@@ -43,6 +44,17 @@ const redraw = () => {
   raf = requestAnimationFrame(loop);
 };
 const wake = () => { lastInput = performance.now(); redraw(); };
+
+// The Weather slider: 0 is calm, 1 a storm, through the shared weather(k).
+// The page opens on a calm, clear afternoon.
+const WEATHER0 = 0.13;
+const setWeather = (k: number) => {
+  // The bay is sheltered: a storm raises the sea state to 0.6 at most.
+  SEA.state = 0.6 * k;
+  retuneSea();
+  THICK.k = weather(k).haze / weather(WEATHER0).haze;
+  light();
+};
 const build = () => {
   if (city) { scene.remove(city.group); city.free(); }
   city = makeCity(edge, roads && streetsOnIsland(roads));
@@ -67,6 +79,7 @@ const skyRow = (id: keyof typeof SKY, label: string, min: number, max: number, s
 initPage({ id: TOY, silent: true, bar: {
   help: [],
   quality: true,
+  slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: WEATHER0, onInput: (v: number) => { setWeather(v); wake(); } },
   dev: [
     skyRow('hour', 'Hour', 5, 21, 0.05, 'Light'),
     skyRow('expo', 'Exposure', 0.05, 1.5, 0.01, 'Light'),
@@ -81,8 +94,6 @@ initPage({ id: TOY, silent: true, bar: {
       onToggle: (on: boolean) => { setTop(on); redraw(); } },
     { id: 'copyView', label: 'Camera', type: 'button' as const, text: 'Copy view JSON', group: 'Lock in',
       onClick: () => { const t = viewJSON(); console.info(t); navigator.clipboard?.writeText(t).catch(() => { /* the console copy stands */ }); } },
-    { id: 'sea', label: 'Sea state', type: 'slider' as const, min: 0, max: 0.6, step: 0.01, value: SEA.state, group: 'Water',
-      onInput: (v: number) => { SEA.state = v; retuneSea(); redraw(); } },
     { id: 'seaTime', label: 'Moment, s', type: 'slider' as const, min: 0, max: 120, step: 0.5, value: SEA.time, group: 'Water',
       onInput: (v: number) => { SEA.time = v; retuneSea(); redraw(); } },
     { id: 'reach', label: 'Mirror reach, m', type: 'slider' as const, min: 200, max: 8000, step: 50, value: SEA.reach, group: 'Water',
@@ -117,7 +128,7 @@ addEventListener('pagehide', () => { city?.free(); water.dispose(); renderer.dis
   build();
   step();
   fit();
-  light();
+  setWeather(WEATHER0);
   // A hidden tab never polls the compile, so a timeout caps the wait.
   await Promise.race([renderer.compileAsync(scene, camera), wait(4000)]);
   step();
