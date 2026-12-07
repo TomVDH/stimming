@@ -1,6 +1,6 @@
 // Planetarium: boot. The bar loads first, so stored picks set the scene.
 import { Group } from 'three/webgpu';
-import { H, ui, tray, pickWorld, probeNow, bandNow, bandId, probeOf, bandOf } from './ui/bar.ts';
+import { H, ui, tray, pickWorld, probeNow, bandNow, bandId, probeOf, bandOf, filtersOff } from './ui/bar.ts';
 import { onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
 import { makeRail } from '../../shared/catalog/rail.js';
 import { canvas, fail, introDone, markReady, stage } from './setup.ts';
@@ -249,7 +249,34 @@ try {
   const loop = createLoop(view, step, () => rig.busy(), () => clockOn);
   // The glide in shows the world as its first probe saw it.
   const first = makeFirstLight({ post: view.post, probeOf, bandOf, world: () => state.world, spin: id => globes[id].spin, aim: (y, p, r) => { if (rig.turn.dragging) { rig.turn.roll = 0; return false; } Object.assign(rig.turn, { yaw: y, goalY: y, vy: 0, pitch: p, goalP: p, vp: 0, roll: r }); return true; }, lens: deg => { rig.cam.tele = deg; }, open: () => n('lens'), restore: () => H.post(), request: () => loop.request() });
+  // A world pick dips to black, swaps at the dark point, then glides in.
+  // Tom, 2026-12-07: "just like with star chart -- there is a fade to black".
+  const DIP_DOWN = 400, DIP_UP = 1100;
+  let dip: ReturnType<typeof setTimeout> | undefined;
+  const fadeTo = (on: boolean, ms: number) => {
+    canvas.style.transition = `opacity ${ms}ms ${on ? 'ease-out' : 'ease-in'}`;
+    canvas.style.opacity = on ? '' : '0';
+  };
   H.world = id => {
+    if (reduced()) { swap(id); return; }
+    first.stop();
+    fadeTo(false, DIP_DOWN);
+    clearTimeout(dip);
+    dip = setTimeout(() => {
+      swap(state.world);
+      // The world's own intro, if any, puts its camera and filter back on.
+      filtersOff();
+      // The eye starts far out and square, as at boot.
+      Object.assign(rig.cam, { z: Z_MAX, aim: Z_MAX, to: Z_MAX, v: 0, va: 0, moving: false, glide: null });
+      Object.assign(rig.turn, { yaw: 0, goalY: 0, vy: 0, pitch: 0, goalP: 0, vp: 0, roll: 0, moving: false, homing: false });
+      const ms = glideOf(state.world);
+      rig.glideIn(ms);
+      first.start(state.world, ms);
+      fadeTo(true, DIP_UP);
+      loop.wake();
+    }, DIP_DOWN);
+  };
+  const swap = (id: WorldId) => {
     leaveCut();
     first.stop();
     for (const k of Object.keys(globes) as WorldId[]) globes[k].group.visible = homeOf(k) === homeOf(id);
@@ -339,7 +366,8 @@ try {
   saturn.start(view.renderer);
   jupiter.start(view.renderer);
   earth?.flow.start(view.renderer);
-  new ResizeObserver(() => { view.resize(); loop.request(); }).observe(stage);
+  // A resize clears the canvas, so the frame draws again at once.
+  new ResizeObserver(() => { view.resize(); rig.step(0, 0); view.render(); loop.request(); }).observe(stage);
   ui.onCover?.(() => { view.resize(); loop.request(); });
   whenVisible(stage, on => loop.show(on));
   onReducedChange(() => loop.wake());

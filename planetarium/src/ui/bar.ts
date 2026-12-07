@@ -159,6 +159,13 @@ function pickBand(id: string) {
   trayOf('filter')?.sync();
   H.post();
 }
+
+// A world switch turns the camera and the filter off.
+// Tom, 2026-12-07: "always be disabled when switching objects".
+export function filtersOff() {
+  if (shown !== 'off') pickProbe('off');
+  if (bandShown !== 'off') pickBand('off');
+}
 // A camera's or a band's numbers with its saved Dev values, for First light.
 export const probeOf = (cam: string): ProbeNumbers | null => { const l = probeLook(cam); return l ? probeUniforms(l, knobStore()[cam] ?? {}) : null; };
 export const bandOf = (id: string): BandNumbers | null => { const b = probeBand(id); return b ? bandUniforms(b, bandStore()[id] ?? {}) : null; };
@@ -231,7 +238,7 @@ export const ui = initPage({ id: TOY, bar: {
   // Tom, 2026-12-06: the probe cameras are a player's setting.
   // Tom, 2026-12-07: the camera starts off and does not persist.
   settings: [
-    { type: 'choice', id: 'probe', label: 'Camera', hint: 'See the world through a space probe\u2019s camera.', value: 'off', persist: false,
+    { type: 'choice', id: 'probe', label: 'Probe Cameras', hint: 'See the world through a space probe\u2019s camera.', value: 'off', persist: false,
       options: PROBE_OPTIONS, onPick: (v: string) => pickProbe(v) },
     // Tom, 2026-12-07: a longer lens for the orbit view.
     // Each value is the vertical view in degrees on a 35 mm frame.
