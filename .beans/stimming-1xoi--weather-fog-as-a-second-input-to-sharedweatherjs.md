@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T03:34:12Z
-updated_at: 2026-12-07T03:41:52Z
+updated_at: 2026-12-07T03:52:28Z
 parent: stimming-3s8z
 ---
 
@@ -22,5 +22,5 @@ Plan:
 - [x] weather(k, { fog }): fog 0 to 1, apart from the storm axis. New values: fogD (density per metre), fogH (layer height, m), vis (metres). Fog stills the air: wind, chop and swell drop; haze rises; the sun softens (sunK). The pane mist stays 'fog' for now.
 - [x] tests/weather.test.mjs: fog 0 gives today's values exactly
 - [x] FX lab: a Fog knob on a card that draws skHaze with fogD and fogH (the Weather card: Storm, Fog, Hour, Look)
-- [ ] Albedo takes fog first (a Fog slider or Dev row: Tom picks)
+- [x] Albedo takes fog first (Tom: 'A Fog slider on the bar'; in Settings for now: the bar holds one main slider)
 - [ ] Flare stack, then Tarp wrap, move to weather.js: one toy at a time, each after Tom's yes

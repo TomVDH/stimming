@@ -20,7 +20,12 @@ import { U } from './setup.ts';
 // Fill scales the light that white streets throw onto shaded walls.
 export const SKY = { hour: 17, expo: 0.42, haze: 7, white: 0.45, fill: 0.8 };
 // The weather thickens the haze: 1 is the calm air, 2 halves the seeing.
+// The fog layer from the eye up and out: 0 clear, 1 white out.
+const SKY_FOG = /* glsl */`
+float skyFog(vec3 d) { return 1.0 - exp(-uFogD * uFogH * exp(-uEye * 1000.0 / uFogH) / max(d.y, 0.004)); }`;
 export const THICK = { k: 1 };
+// The fog layer: weather()'s fogD, fogH and sunK.
+export const FOG = { d: 0, h: 200, sunK: 1 };
 
 const VS = /* glsl */`
 varying vec3 vD;
@@ -30,21 +35,22 @@ void main() {
   gl_Position.z = gl_Position.w;
 }`;
 const HEAD = /* glsl */`
-uniform vec3 uSunD, uFogC, uNightSky;
-uniform float uSunE, uExpo, uEye;
+uniform vec3 uSunD, uFogC, uNightSky, uFogL;
+uniform float uSunE, uExpo, uEye, uFogD, uFogH;
 varying vec3 vD;
 // Low sky goes to the haze, so the ground meets the sky with no seam.
 float skyW(vec3 d) { return smoothstep(-0.03, 0.12, d.y); }
+${SKY_FOG}
 ${AIR}
 ${ATMOSPHERE}`;
 const ONE = pruneGLSL(/* glsl */`${HEAD}
 void main() {
   vec3 d = normalize(vD), T;
   vec3 c = atOne(d, uEye, uSunD, uSunE, T) + atSun(d, uSunD, 0.00465) * uSunE * T;
-  gl_FragColor = vec4(mix(uFogC, c * uExpo + uNightSky * (1.3 - 0.5 * d.y), skyW(d)), 1.0);
+  gl_FragColor = vec4(mix(mix(uFogC, c * uExpo + uNightSky * (1.3 - 0.5 * d.y), skyW(d)), uFogL, skyFog(d)), 1.0);
 }`);
 const TWO = pruneGLSL(/* glsl */`${HEAD}
-void main() { vec3 d = normalize(vD); gl_FragColor = vec4(atSecond(d, uEye, uSunD, uSunE) * uExpo * skyW(d), 1.0); }`);
+void main() { vec3 d = normalize(vD); gl_FragColor = vec4(atSecond(d, uEye, uSunD, uSunE) * uExpo * skyW(d) * (1.0 - skyFog(d)), 1.0); }`);
 
 const ball = new SphereGeometry(1, 64, 32);
 const pass = (fs: string, add: boolean, order: number) => {
@@ -71,7 +77,8 @@ export const CLOUD = {
 };
 const DECK = pruneGLSL(/* glsl */`
 uniform vec3 uSunD, uCloudLit, uCloudShade;
-uniform float uCover, uCloudT, uMirror;
+uniform float uCover, uCloudT, uMirror, uEye, uFogD, uFogH;
+${SKY_FOG}
 uniform sampler2D uCdTex;
 uniform vec2 uCdRes;
 varying vec3 vD;
@@ -82,7 +89,10 @@ void main() {
     gl_FragColor = vec4(cl.rgb * cl.a, 1.0 - cl.a);
     return;
   }
-  gl_FragColor = texture2D(uCdTex, gl_FragCoord.xy / uCdRes);
+  // The fog hides the deck as it hides the sky: the sky pass drew the fog.
+  vec4 t = texture2D(uCdTex, gl_FragCoord.xy / uCdRes);
+  float f = skyFog(normalize(vD));
+  gl_FragColor = vec4(t.rgb * (1.0 - f), mix(t.a, 1.0, f));
 }`);
 // The deck goes over the sky as its light plus the sky times what passes: dst * a + rgb.
 // The canvas keeps its alpha of 1; a low alpha lets the white page show through.
@@ -132,7 +142,8 @@ export function light() {
   U.uSunD.value.set(d[0], d[1], d[2]);
   U.uKeyD.value.set(kd[0], kd[1], kd[2]);
   // A white wall throws back the sun over pi; the sky's own light, whole.
-  U.uKeyC.value.set(...v3(moonKey ? a.moonLight : a.sunLight, e / Math.PI));
+  // Fog lets a share of the sun through.
+  U.uKeyC.value.set(...v3(moonKey ? a.moonLight : a.sunLight, FOG.sunK * e / Math.PI));
   // The navy floor lights the walls as the sky does.
   const night = U.uNightSky.value;
   U.uSky.value.set(...v3(a.ambient, e)).addScaledVector(night, 0.6);
@@ -149,6 +160,11 @@ export function light() {
   // At night the haze takes the town's sodium glow, and the navy floor as the low sky has it.
   U.uFogC.value.set(...v3(fog.map((c, i) => c + (grey - c) * SKY.white + GLOW[i] * U.uLampK.value / fogE), fogE)).addScaledVector(night, 1.3);
   U.uHaze.value = THICK.k / (SKY.haze * 1000);
+  // The fog takes the haze's light, greyer: it scatters every colour alike.
+  const fc = U.uFogC.value, fg = 0.2126 * fc.x + 0.7152 * fc.y + 0.0722 * fc.z;
+  U.uFogL.value.set(fc.x + (fg - fc.x) * 0.6, fc.y + (fg - fc.y) * 0.6, fc.z + (fg - fc.z) * 0.6);
+  U.uFogD.value = FOG.d;
+  U.uFogH.value = FOG.h;
   // Cloud scatters every colour alike: it takes sun and sky as grey.
   // The sunlit side adds a hint of the sun's warmth; the base takes half the sky.
   // A thick deck lets less light through, so a storm's clouds go slate.

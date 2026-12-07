@@ -11,7 +11,8 @@ import { deck } from './sky.ts';
 
 const FS = /* glsl */`
 uniform vec3 uFogC, uSky, uCam, uKeyD, uKeyC, uBounce, uGlass;
-uniform float uHaze, uAccent, uLampK;
+uniform float uHaze, uAccent, uLampK, uFogD, uFogH;
+uniform vec3 uFogL;
 varying vec3 vP;
 varying vec3 vN;
 varying float vUp;
@@ -90,6 +91,9 @@ void main() {
   float fog = 1.0 - exp(-uHaze * length(vP - uCam) * dense);
   // Lights shine through the haze better than lit walls do.
   vec3 col = mix(c, uFogC, fog) + em * (1.0 - fog * 0.8);
+  // The fog layer lies low: a tall tower stands out of it.
+  float Hf = uFogH, df = abs(dh) > 1.0 ? Hf * (exp(-uCam.y / Hf) - exp(-vP.y / Hf)) / dh : exp(-uCam.y / Hf);
+  col = mix(col, uFogL, 1.0 - exp(-uFogD * length(vP - uCam) * df));
   // A swollen strut fades toward the haze behind it; a lamp keeps its floor.
   gl_FragColor = vec4(mix(uFogC, col, lamp ? 1.0 : vInfo.x), 1.0);
 }`;

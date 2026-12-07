@@ -4,7 +4,7 @@ import { Scene } from 'three';
 import type { Group } from 'three';
 import { buildSteps, initPage, onQuality, onReducedChange, quality, reduced, whenVisible } from '../../shared/stim.js';
 import { canvas, fail, markReady, renderer, stage, TOY, wait } from './setup.ts';
-import { CLOUD, deck, light, sky, SKY, THICK, watchMirror } from './sky.ts';
+import { CLOUD, deck, FOG, light, sky, SKY, THICK, watchMirror } from './sky.ts';
 import { weather } from '../../shared/weather.js';
 import { makeCity } from './city.ts';
 import { MAP, streetsOnIsland } from './island.ts';
@@ -56,14 +56,20 @@ const redraw = () => {
 };
 const wake = () => { lastInput = performance.now(); redraw(); };
 
-// The Weather slider: 0 is calm, 1 a storm, through the shared weather(k).
-// The page opens on a calm, clear afternoon.
+// The Weather slider: 0 is calm, 1 a storm, through the shared weather(k, { fog }).
+// The page opens on a calm, clear afternoon, with no fog.
 const WEATHER0 = 0.13;
-const setWeather = (k: number) => {
+const AIR_NOW = { k: WEATHER0, fog: 0 };
+// The skyline stands kilometres off: the Fog slider's top is weather()'s 0.4, about 1 km.
+const FOG_MAX = 0.4;
+const setWeather = (k: number, fog = AIR_NOW.fog) => {
+  AIR_NOW.k = k; AIR_NOW.fog = fog;
+  const w = weather(k, { fog });
   // The bay is sheltered: a storm raises the sea state to 0.6 at most.
-  SEA.state = 0.6 * k;
+  // Fog stills the sea as it stills the chop.
+  SEA.state = 0.6 * k * (w.chop / weather(k).chop);
   retuneSea();
-  const w = weather(k);
+  FOG.d = w.fogD; FOG.h = w.fogH; FOG.sunK = w.sunK;
   THICK.k = w.haze / weather(WEATHER0).haze;
   CLOUD.uCover.value = w.clouds;
   deck.cover(w.clouds);
@@ -98,6 +104,8 @@ initPage({ id: TOY, silent: true, bar: {
   settings: [
     { id: 'tod', label: 'Time of day', type: 'slider' as const, min: 0, max: 24, step: 0.05, value: SKY.hour,
       onInput: (v: number) => { SKY.hour = v; light(); wake(); } },
+    { id: 'fog', label: 'Fog', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: 0,
+      onInput: (v: number) => { setWeather(AIR_NOW.k, FOG_MAX * v); wake(); } },
   ],
   dev: [
     skyRow('expo', 'Exposure', 0.05, 1.5, 0.01, 'Light'),

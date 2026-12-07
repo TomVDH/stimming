@@ -70,7 +70,8 @@ const FS = /* glsl */`
 uniform sampler2D tDiffuse;
 uniform mat4 textureMatrix;
 uniform vec3 uFogC, uCam, uSky, uKeyC, uKeyD;
-uniform float uHaze, uHs, uReach;
+uniform float uHaze, uHs, uReach, uFogD, uFogH;
+uniform vec3 uFogL;
 varying vec4 vUv;
 varying vec3 vW;
 varying vec2 vP;
@@ -134,7 +135,10 @@ void main() {
   // The same haze as the city's.
   float H = 600.0, dh = vW.y - uCam.y;
   float dense = abs(dh) > 1.0 ? H * (exp(-uCam.y / H) - exp(-vW.y / H)) / dh : exp(-uCam.y / H);
-  gl_FragColor = vec4(mix(col, uFogC, 1.0 - exp(-uHaze * dist * dense)), 1.0);
+  col = mix(col, uFogC, 1.0 - exp(-uHaze * dist * dense));
+  // The fog layer, as on the city.
+  float Hf = uFogH, df = abs(dh) > 1.0 ? Hf * (exp(-uCam.y / Hf) - exp(-vW.y / Hf)) / dh : exp(-uCam.y / Hf);
+  gl_FragColor = vec4(mix(col, uFogL, 1.0 - exp(-uFogD * dist * df)), 1.0);
 }`;
 
 export const water = new Reflector(ringMesh(), {
@@ -156,7 +160,7 @@ const seaU = {
   uSizes: { value: new Vector3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size) },
   uChopK: { value: 1 }, uHs: { value: 1 }, uReach: { value: SEA.reach },
 };
-Object.assign(mat.uniforms, seaU, { uFogC: U.uFogC, uCam: U.uCam, uSky: U.uSky, uHaze: U.uHaze, uKeyC: U.uKeyC, uKeyD: U.uKeyD }, deck.shadeU);
+Object.assign(mat.uniforms, seaU, { uFogC: U.uFogC, uCam: U.uCam, uSky: U.uSky, uHaze: U.uHaze, uFogD: U.uFogD, uFogH: U.uFogH, uFogL: U.uFogL, uKeyC: U.uKeyC, uKeyD: U.uKeyD }, deck.shadeU);
 
 let fft: ReturnType<typeof createFFT> | null = null, stale = true, ranAt = NaN, foamLife = 1;
 // A new sea state or a lost context runs the transform again before the next draw.
