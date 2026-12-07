@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T06:38:30Z
-updated_at: 2026-12-07T10:03:30Z
+updated_at: 2026-12-07T10:05:46Z
 parent: stimming-aenj
 ---
 
@@ -19,7 +19,7 @@ Rebuild First light (planetarium/src/view/firstlight.ts). Earth first: the Blue 
 - [x] Apollo Hasselblad and Ektachrome look in shared/probecam (own shared bean, Tom's yes)
 - [x] Jupiter: the photo intro, judged live by Tom
 - [x] Moon: Luna 3 far side, posed, judged live by Tom
-- [ ] Venus: Mariner 10 UV, posed, judged live by Tom
+- [x] Venus: Mariner 10 UV, posed, judged live by Tom
 - [ ] Io: its intro, judged live by Tom
 - [ ] Then one world at a time
 

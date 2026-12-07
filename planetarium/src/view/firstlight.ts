@@ -22,7 +22,8 @@ export type Pose = { yaw: number; pitch: number; roll: number; lon: number; lens
 // glide is the glide in's time in ms, where it differs.
 export const FIRST: Partial<Record<WorldId, { camera: string | null; band: string | null; pose?: Pose; glide?: number }>> = {
   // Mariner 10, 5 February 1974: Venus's cloud markings, first seen in UV.
-  venus: { camera: 'mariner10', band: 'uv' },
+  // The probe stood about 720,000 km out, the Sun to the left; a 1 degree lens puts the eye there.
+  venus: { camera: 'mariner10', band: 'uv', pose: { yaw: -25, pitch: 0, roll: 0, lon: 0, lens: 1 }, glide: 10000 },
   // Luna 3, 7 October 1959: the first picture of the far side, on film.
   // The probe stood about 65,000 km out, the Sun behind it; a 3 degree lens puts the eye there.
   // The Moon's map sits 180 degrees round: lon -60 faces 120 east.
