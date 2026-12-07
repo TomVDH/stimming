@@ -106,6 +106,8 @@ try {
   const sun = makeSun(SUN, () => view.renderer.domElement.height);
   view.scene.add(sun.mesh);
   view.post.useSun(sun);
+  // On a moon, its world behind takes the depth of field.
+  view.post.useFocus(() => { const w = WORLDS[state.world].parent; return w ? { moon: globes[state.world].group, world: globes[w].group } : null; });
   const days = () => WORLDS[state.world].dayH / 24;
   // The turn rate eases to a new pick on a log scale, as Star Chart's.
   const target = () => Math.abs(spinRate(days(), state.rate));
@@ -256,7 +258,7 @@ try {
     ui.setting(`cut_${state.world}`).set(next ? next.id : 'free', true);
   };
   H.sun = () => loop.request();
-  H.post = () => { first.cancel(); view.post.grain.value = n('grain'); view.post.setSplit(n('split')); view.post.hal.value = n('halation'); view.post.setDirt(n('dirt')); view.post.probe(probeNow()); view.post.band(bandNow()); loop.request(); };
+  H.post = () => { first.cancel(); view.post.dof.value = n('dof'); view.post.grain.value = n('grain'); view.post.setSplit(n('split')); view.post.hal.value = n('halation'); view.post.setDirt(n('dirt')); view.post.probe(probeNow()); view.post.band(bandNow()); loop.request(); };
   H.earth = () => {
     air.strength.value = 3 * n('air');
     aurora.strength.value = n('aurora');
