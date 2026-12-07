@@ -24,7 +24,7 @@ function studio(): Scene {
     m.lookAt(0, 0, 0);
     s.add(m);
   };
-  // The lamp, a dim window at the front right, and a soft ceiling.
+  // The lamp, a dim front-right window, and a soft ceiling.
   glow(new CircleGeometry(1.1, 24), new Color(1, 0.76, 0.48).multiplyScalar(14), -4.5, 5, -2.4);
   glow(new PlaneGeometry(2.2, 3.4), new Color(0.55, 0.68, 0.9).multiplyScalar(1.3), 6.5, 3, 4);
   glow(new PlaneGeometry(7, 4), new Color(0.5, 0.42, 0.34), 0.5, 8, 1);

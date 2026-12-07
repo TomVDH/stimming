@@ -20,7 +20,7 @@ export const ROLL = {
   // Speed lost each second, as a rate.
   drag: 0.35,
 };
-// A slower hit does not bounce, so the ball rests on a wall.
+// A slower hit does not bounce, so the ball rests.
 const SOFT = 0.12;
 
 export interface Ball { x: number, z: number, vx: number, vz: number }

@@ -1,4 +1,4 @@
-// A turn: the ball rolls, drops into a hole or the goal, then returns.
+// One turn: the ball rolls, drops into a trap, then returns.
 import { reduced } from '../../shared/stim.js';
 import { BOARDS, RAILS, type Board } from './boards.ts';
 import { BALL_R, capture, HOLE_R, roll, STEP, type Ball, type Box, type Spot } from './roll.ts';
@@ -16,11 +16,11 @@ let bestKey = '';
 let best: number | null = null;
 const body: Ball = { x: 0, z: 0, vx: 0, vz: 0 };
 
-// Seconds: the fall, the wait below, the goal's hold and the drop back.
+// Seconds: fall, wait below, goal hold and drop back.
 const FALL = 0.22, GONE = 0.55, WON = 1.8, LAND = 0.2;
 // The ball hops once, then waits, so the hand can find level.
 const HOP = 0.16, REST = 0.35;
-// How deep a lost ball goes, and how deep the goal cup is.
+// Depths: a lost ball, and the goal cup.
 const PIT = 0.3, CUP = 0.07;
 // The height the ball returns from, and of its hop.
 const HIGH = 0.3, BOUNCE = 0.028;
@@ -83,7 +83,7 @@ function enter(hole: Spot) {
   try { localStorage.setItem(bestKey, best.toFixed(2)); } catch { /* storage is optional */ }
 }
 
-// How far the ball sags over a hole it is too fast for.
+// A ball too fast for a hole sags over it.
 function sag() {
   let deep = 0;
   for (const h of traps) deep = Math.max(deep, 1 - Math.hypot(body.x - h.x, body.z - h.z) / HOLE_R);

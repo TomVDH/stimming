@@ -91,18 +91,32 @@ None copied.
 ## Files
 
 <!-- gen:files -->
-| File | Role |
-|---|---|
-| `index.html` | The page |
-| `src/main.ts`, `setup.ts`, `state.ts`, `loop.ts`, `view.ts`, `env.ts` | Boot, renderer, loop, camera and haze, reflections |
-| `src/roll.ts` | Ball physics: roll, wall bounce, hole rule |
-| `src/boards.ts` | Three layouts and their printed routes, as data |
-| `src/score.ts` | Clock text and best-time rules |
-| `src/tilt.ts` | Pointer and keys to board tilt |
-| `src/play.ts` | One turn: roll, drop, return, clock and best |
-| `src/scene/` | World and table, desk lamp, board, printed face, case and knobs, ball, wood grain, shared parts |
-| `src/ui/bar.ts`, `ui/hud.ts` | The bar; the time, best and word |
-| `src/qa.ts` | Test hooks |
+| File | Lines | Role |
+|---|---|---|
+| `index.html` | 75 | The page and the readout styles |
+| `src/main.ts` | 39 | Boot, resize, visibility, context loss |
+| `src/setup.ts` | 34 | Renderer and intro |
+| `src/state.ts` | 9 | Loop state |
+| `src/loop.ts` | 39 | Frame loop and sleep |
+| `src/view.ts` | 52 | Camera, haze, slow-frame step |
+| `src/env.ts` | 50 | Baked room for reflections |
+| `src/roll.ts` | 78 | Ball physics: roll, wall bounce, hole rule |
+| `src/boards.ts` | 111 | Three layouts and their printed routes |
+| `src/score.ts` | 14 | Clock text and best-time rules |
+| `src/tilt.ts` | 107 | Pointer and keys to board tilt |
+| `src/play.ts` | 131 | One turn: roll, drop, return, clock and best |
+| `src/scene/world.ts` | 39 | Lights and table |
+| `src/scene/lamp.ts` | 53 | Desk lamp |
+| `src/scene/board.ts` | 67 | Tilting slab, walls, goal collar |
+| `src/scene/face.ts` | 80 | Printed face: grain, route, numbers |
+| `src/scene/case.ts` | 61 | Case, screws, knobs |
+| `src/scene/ball.ts` | 10 | Steel ball |
+| `src/scene/wood.ts` | 77 | Wood grain drawn in code |
+| `src/scene/parts.ts` | 23 | Shared materials and the eased block |
+| `src/ui/bar.ts` | 69 | The bar |
+| `src/ui/hud.ts` | 29 | Time, best and word |
+| `src/qa.ts` | 8 | Test hooks |
+| `src/README.md` | 17 | Source map |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -118,7 +132,7 @@ None.
 
 ## Sound
 
-None.
+None. No audio context.
 
 ## Quality and performance
 
@@ -129,7 +143,9 @@ None.
 | Idle | The loop stops when board and ball rest and no clock runs, or after 60 s without input |
 | Reduced motion | The board follows twice as slowly; no hop; the goal collar and the word hold still |
 | Start-up | Shell default. The wood textures are drawn at boot; the first frame waits for the font |
-| Measured | Not yet |
+| Context loss | The loop stops; a restore bakes the room again and draws |
+| Phone | Portrait hides the desk lamp and uses the stepper bar; in landscape the bar covers only the front of the case |
+| Measured | 2026-12-06: no frame while at rest or asleep. Own files under 0.2 MB. Frame rate not measured: the check pane throttles frames |
 
 ## State and storage
 
@@ -159,7 +175,10 @@ A wall bounce keeps 0.3 of the speed. A hole takes a ball under 4 units a second
 
 - Boards 2 and 3 are not yet played through by hand (`stimming-jkga`).
 - No sound. Sound needs Tom's yes.
-- On a phone the board is small in portrait (step 4).
+- On a phone the board is small in portrait, and a finger on it can hide the ball.
+- Frame rate and a real phone are not yet checked.
+- Reduced motion is checked in code only.
+- No tab icon and no Slate tile yet (`stimming-jkga`).
 
 ## Legacy build
 

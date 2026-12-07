@@ -1,4 +1,4 @@
-// The tilting board: a slab with real holes, rails, walls and the goal.
+// The tilting board: slab with real holes, rails, walls, goal.
 // It builds again for each layout.
 // Its top is at y = 0.
 import { ExtrudeGeometry, Group, Mesh, MeshPhysicalMaterial, Path, Shape, TorusGeometry } from 'three';
@@ -35,7 +35,7 @@ export function loadBoard(layout: Board) {
   for (const o of parts.children) if (o instanceof Mesh) o.geometry.dispose();
   parts.clear();
   printFace(layout);
-  // The shape lies in x and y; the turn below maps y to -z.
+  // The shape lies in x, y; the turn maps y to -z.
   const w = HX + RAIL, d = HZ + RAIL;
   const outline = new Shape();
   outline.moveTo(-w, -d);
@@ -51,7 +51,7 @@ export function loadBoard(layout: Board) {
   const slab = new Mesh(
     new ExtrudeGeometry(outline, { depth: THICK, bevelEnabled: false, curveSegments: 32 })
       .rotateX(-Math.PI / 2).translate(0, -THICK, 0),
-    // Group 0 is the two faces, group 1 the edges and hole walls.
+    // Group 0: both faces. Group 1: edges and hole walls.
     [maple, dark]);
   slab.castShadow = slab.receiveShadow = true;
   parts.add(slab);

@@ -34,7 +34,7 @@ function offRoute(x: number, z: number) {
   }
   return best;
 }
-// A number sits on the side of its hole with the most room.
+// A number takes the roomiest side of its hole.
 function labelAt(h: Spot): Spot {
   const r = HOLE_R + 0.062;
   // Side numbers sit high, clear of the walls in front.

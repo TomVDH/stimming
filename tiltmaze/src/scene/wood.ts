@@ -62,7 +62,7 @@ export function woodTexture(wood: Wood, seed: number, w = 1024, h = 512): Canvas
   return texture(c);
 }
 
-// Lays the grain by world size, along x, so no part stretches it.
+// Lays grain by world size along x, so nothing stretches.
 // span: the scene size one texture covers.
 export function layGrain(geo: BufferGeometry, seed: number, span = 2) {
   const p = geo.getAttribute('position'), n = geo.getAttribute('normal'), uv = geo.getAttribute('uv');

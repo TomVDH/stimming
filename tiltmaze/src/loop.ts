@@ -28,7 +28,7 @@ function loop(now: number) {
     if (moving || owed > 0) { draw(); owed--; }
   }
   // The 0.25 s cap skips a compile hitch.
-  slowStep(now, Math.min(0.25, gap));
+  if (slowStep(now, Math.min(0.25, gap))) draw();
   // Sleep pauses the clock too.
   if ((moving || running()) && now - lastInput < SLEEP) state.raf = requestAnimationFrame(loop);
 }

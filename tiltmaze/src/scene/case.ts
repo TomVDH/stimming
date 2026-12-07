@@ -32,7 +32,7 @@ for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
   scene.add(head, slot);
 }
 
-// A knob: a fluted wood grip with a brass cap and a pointer.
+// A knob: fluted wood grip, brass cap and pointer.
 function knob(x: number, z: number, yaw: number) {
   const mount = new Group();
   mount.position.set(x, -0.2, z);

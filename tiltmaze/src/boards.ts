@@ -1,4 +1,4 @@
-// The hand-made layouts, as data. x runs right, z runs toward the player.
+// The layouts, as data. x runs right, z toward the player.
 import type { Box, Spot } from './roll.ts';
 
 // The half width and half depth of the play area.
