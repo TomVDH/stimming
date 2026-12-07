@@ -77,6 +77,16 @@ function pickTime(v) {
 // Wide: the long shot of the craft. Tight: the plumes against the far country.
 const lens = { tight: saved('lens') === 'tight', k: 0 };
 lens.k = lens.tight ? 1 : 0;
+// Top: the eye stands over the craft and looks straight down.
+const topView = { on: saved('top') === 'on', k: 0 };
+topView.k = topView.on ? 1 : 0;
+function toggleTop() {
+  topView.on = !topView.on;
+  save('top', topView.on ? 'on' : 'off');
+  if (frozen) topView.k = topView.on ? 1 : 0;
+  ui.action('top').pressed = topView.on;
+  touch();
+}
 function toggleLens() {
   lens.tight = !lens.tight;
   save('lens', lens.tight ? 'tight' : 'wide');
@@ -197,19 +207,21 @@ const ui = initPage({ id: ID, bar: {
     { verb: 'lens', label: 'Lens', key: 'L', onPress: () => toggleLens() },
     { verb: 'vehicle', label: CRAFT_NAME[otherCraft()], key: 'V', onPress: () => switchVeh(SCENE[otherCraft()][FLY ? 1 : 0]) },
     { verb: 'flight', label: 'Flight', key: 'F', onPress: () => switchVeh(SCENE[craftOf(veh)][FLY ? 0 : 1]) },
+    { verb: 'top', label: 'Top', key: 'T', onPress: () => toggleTop() },
     { verb: 'move', label: 'Move', key: 'M', onPress: () => { moveOn = !moveOn; save('move', moveOn ? 'on' : 'off'); ui.action('move').pressed = moveOn; touch(); } },
   ],
   slider: { label: 'Throttle', min: 0.2, max: 1, step: 0.01, value: eng.base, onInput: v => { eng.base = v; save('throttle', v); touch(); } },
   quality: true,
   dev: DEV_ROWS,
   reset: () => { eng.base = BASE0; save('throttle', BASE0); ui.slider?.set?.(BASE0); craft.tx = 0; craft.ty = HOVER_Y; touch(); },
-  keys: [['drag', 'move the craft'], ['1 2 3 4', 'change the time of day'], ['L', 'change the lens'], ['V', 'change the craft'], ['F', 'hover or flight'], ['M', 'move on or off']],
+  keys: [['drag', 'move the craft'], ['1 2 3 4', 'change the time of day'], ['L', 'change the lens'], ['T', 'side or top view'], ['V', 'change the craft'], ['F', 'hover or flight'], ['M', 'move on or off']],
   help: [
     ['drag', 'Drag to move the craft, while Move is on'],
     ['1 2 3 4', 'Change the time of day'],
     ['L', 'Change the lens: tight in the hover, far in flight'],
     ['V', 'Change the craft: jet, carryall, bomber'],
     ['F', 'Switch between the hover and level flight'],
+    ['T', 'Switch between the side view and the top view'],
     ['M', 'Turn Move on or off'],
   ],
 } });
@@ -225,6 +237,7 @@ function loadDev() {
 loadDev();
 ui.action('flight').pressed = FLY;
 ui.action('move').pressed = moveOn;
+ui.action('top').pressed = topView.on;
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set([' ']), sleepMs: 1500 });
 const snd = jetSound(kit);
@@ -463,6 +476,7 @@ function frame3() {
   base.set(AIM.x + distL * 0.05, EYE, AIM.z + distL);
 }
 const base = new THREE.Vector3(0, EYE, 150);
+const look = new THREE.Vector3(), topEye = new THREE.Vector3();
 
 let W = 0, H = 0;
 function resize(force = false) {
@@ -534,7 +548,11 @@ function step(dt) {
   const lt = lens.tight ? 1 : 0;
   const zooming = Math.abs(lt - lens.k) > 0.001;
   if (zooming) { lens.k += (lt - lens.k) * (1 - Math.exp(-live / 0.3)); if (Math.abs(lt - lens.k) <= 0.001) lens.k = lt; frame3(); }
-  const busy = dawning || zooming || eng.hand || Math.abs(tgt - eng.rpm) > 0.015 || Math.abs(craft.vx) + Math.abs(craft.vy) > 0.006;
+  // The eye swings to the top view over about a second.
+  const tt = topView.on ? 1 : 0;
+  const swinging = Math.abs(tt - topView.k) > 0.001;
+  if (swinging) { topView.k += (tt - topView.k) * (1 - Math.exp(-live / 0.35)); if (Math.abs(tt - topView.k) <= 0.001) topView.k = tt; }
+  const busy = dawning || zooming || swinging || eng.hand || Math.abs(tgt - eng.rpm) > 0.015 || Math.abs(craft.vx) + Math.abs(craft.vy) > 0.006;
   const tdt = busy ? live : amb;
   clock += tdt;
   flick = frozen && !busy ? 1 : 0.92 + 0.08 * Math.sin(clock * 37.0) * Math.sin(clock * 23.0 + 1.3) + 0.04 * Math.sin(clock * 61.0);
@@ -765,11 +783,22 @@ function render() {
   let px = 0, pz = 0;
   const k = FLY ? 0 : lens.k;
   for (const i of HOT) { px += S.U.hot[i].value.x / HOT.length; pz += S.U.hot[i].value.z / HOT.length; }
-  camera.lookAt(
+  look.set(
     AIM.x + craft.x * 0.7 - aft + (px - AIM.x - craft.x * 0.7) * k,
     AIM.y + (craft.y - HOVER_Y) * 0.5 + (2.4 - AIM.y - (craft.y - HOVER_Y) * 0.5) * k,
     AIM.z + (pz - AIM.z) * k,
   );
+  // The top view: the eye swings up over the craft, as far off as the side eye.
+  // Screen up turns to the far side, so the nose still points right.
+  const tk = topView.k * topView.k * (3 - 2 * topView.k);
+  if (tk > 0) {
+    const far = camera.position.distanceTo(look);
+    look.y += (craft.y - look.y) * tk; look.z *= 1 - tk;
+    topEye.set(look.x, look.y + far, look.z + 0.01);
+    camera.position.lerp(topEye, tk);
+  }
+  camera.up.set(0, 1 - tk, -tk).normalize();
+  camera.lookAt(look);
   post.U.time.value = clock;
   post.U.seed.value = frozen ? 0 : frameNo % 97;
   post.U.grain.value = frozen ? 0 : tune.grain;
@@ -824,9 +853,16 @@ const local = e => { const r = stage.getBoundingClientRect(); return [e.clientX 
 // The emitter follows the pointer in the plane of the nozzles.
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
 const nozPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -NOZ_Z);
+const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 function steer(x, y) {
   ndc.set((x / cssW) * 2 - 1, 1 - (y / cssH) * 2);
   ray.setFromCamera(ndc, camera);
+  // From above the drag moves the craft fore and aft only.
+  if (topView.on) {
+    floorPlane.constant = -craft.y;
+    if (ray.ray.intersectPlane(floorPlane, hit)) craft.tx = clamp(hit.x + 1.0, -5 * reachK(), 5 * reachK());
+    return;
+  }
   if (!ray.ray.intersectPlane(nozPlane, hit)) return;
   craft.tx = clamp(hit.x + 1.0, -5 * reachK(), 5 * reachK());
   // The nozzles run from 2 m to 14 m over the pad.

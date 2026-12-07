@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-12-07T06:38:20Z
+updated_at: 2026-12-07T06:45:37Z
 parent: stimming-oh7b
 ---
 
@@ -179,3 +179,5 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
 - [x] Flight: longer trails and a wider drag range, both by the craft's distance (Tom, 2026-12-06: "can we have longer msoke trails", "allow me to mvoe the aircraft a little more"): box 56 m x distK long, range x distK, big craft climb slower; carryall and bomber boxes take 1,200,000 cells. Frame time not measured; the trail's lag on a climb is slight in my check. Tom to judge live
 
 - [x] Flight: the craft answers the drag in about a second, reaches 1.5 times further, and pitches with the climb (Tom, 2026-12-06: "mae the plane far more responsive and movable"). The slow climb of big craft is gone
+
+- [x] Top view, button Top and key T (Tom, 2026-12-06: "can we get a top down view here too"): the eye looks straight down from the side eye's distance; hover and flight, both lenses. Seen on the jet in flight by day. Not checked: hover, carryall, bomber, night
