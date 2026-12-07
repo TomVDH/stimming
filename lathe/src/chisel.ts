@@ -49,19 +49,21 @@ function bladeGeometry(k: ToolKind) {
   return g;
 }
 
-// A flat bar: a box along +z, both faces ground to a slanted edge.
-// The edge runs through the bar's middle; the long point leads at +x.
+// A flat bar: a box along +z, ground to a square or slanted edge.
+// A skewed edge's long point leads at +x.
 function flatGeometry(k: ToolKind) {
   const W = k.width ?? 0.09, T = k.bar;
   const tan = Math.tan((k.skew ?? 0) * Math.PI / 180);
   const cot = 1 / Math.tan(k.bevel * Math.PI / 180);
+  const under = k.grind === 'under';
   const z0 = -W / 2 * tan;
   const g = new BoxGeometry(W, 2 * T, BLADE - z0, 8, 2, 64);
   g.translate(0, 0, (BLADE + z0) / 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i);
-    const back = -x * tan + Math.abs(y) * cot;
+    // Ground from below, the edge sits on top; else it runs through the middle.
+    const back = -x * tan + (under ? T - y : Math.abs(y)) * cot;
     if (p.getZ(i) < back) p.setZ(i, back);
   }
   g.computeVertexNormals();

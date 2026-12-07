@@ -15,6 +15,8 @@ export interface ToolKind {
   sweep: number;
   // Flat bars: width, and the edge's slant from square, in degrees.
   width?: number; skew?: number;
+  // Flat bars: ground on both faces, or from below with the edge on top.
+  grind?: 'double' | 'under';
   // Cut: nose half width, how deep the nose curves (1 round, 0 flat), feed.
   half: number; cup: number; feed: number;
   // Share of curls and chips in what flies.
@@ -36,6 +38,11 @@ export const TOOLS: ToolKind[] = [
     id: 'skew', name: 'Skew chisel', about: 'A flat slanted edge: planes the wood smooth', shape: 'flat', grip: 1.15,
     bar: 0.012, flute: 0, fluteW: 0, bevel: 22, sweep: 0, width: 0.1, skew: 30,
     half: 0.06, cup: 0, feed: 0.1, curl: 1.8, chip: 0.3,
+  },
+  {
+    id: 'parting', name: 'Parting tool', about: 'A thin blade on edge: cuts deep narrow grooves', shape: 'flat', grip: 1.1,
+    bar: 0.045, flute: 0, fluteW: 0, bevel: 30, sweep: 0, width: 0.022, skew: 0, grind: 'under',
+    half: 0.012, cup: 0, feed: 0.28, curl: 0.1, chip: 1.6,
   },
 ];
 
