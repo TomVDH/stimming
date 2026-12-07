@@ -111,22 +111,20 @@ export function gateItems(access) {
 }
 
 /**
- * Renders pre-play accessibility gate markup for a toy.
+ * Renders the lean pre-play gate: the warnings as the title, the notes as one line.
  * @param {any} access
  */
 export function gateHTML(access) {
   const items = gateItems(access);
-  const warns = items.filter(it => it.severity === 'warn');
-  // A flash-only warning keeps Section 3's headline wording.
-  const strobeOnly = access?.flash === 'strobe' && warns.length === 1;
-  const heading = strobeOnly
-    ? `<h2 class="intro-gate-title is-warn" id="intro-gate-title">${glyph('flash')}<span>Fast flashing light</span></h2>`
-    : `<h2 class="intro-gate-title" id="intro-gate-title">Accessibility check</h2>`;
-  const rows = items.length
-    ? `<div class="intro-gate-list">${items.map(it => `<div class="intro-gate-row${it.severity === 'warn' ? ' is-warn' : ''}">${glyph(it.glyph)}<span class="intro-gate-copy"><b>${it.label}</b><small>${it.detail}</small></span></div>`).join('')}</div>`
-    : '<p class="intro-gate-empty">No sensory or motor flags are set on this toy.</p>';
-  const calmNote = access?.calm ? 'Calm softens flashes, motion, and audio bursts.' : 'Calm skips the intro flash and reduces motion.';
-  return `${heading}${rows}<p class="intro-gate-calm">${calmNote}</p>`;
+  const warns = items.filter(it => it.severity === 'warn'), notes = items.filter(it => it.severity !== 'warn');
+  // A gate forced on with no warning keeps a plain title.
+  const title = warns.length
+    ? warns.map(it => `<span class="intro-gate-warn">${glyph(it.glyph)}<span>${it.label}</span></span>`).join('')
+    : '<span class="intro-gate-warn"><span>Before you play</span></span>';
+  const line = notes.length
+    ? `<p class="intro-gate-notes">${notes.map(it => `<span class="intro-gate-note">${glyph(it.glyph)}<b>${WORD[it.key]}</b></span>`).join('')}</p>`
+    : '';
+  return `<h2 class="intro-gate-title" id="intro-gate-title">${title}</h2>${line}`;
 }
 
 /* ---------- Calm state & gate memory ---------- */

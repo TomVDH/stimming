@@ -93,17 +93,19 @@ test('shouldGate, gateItems, and gateHTML gate on the warn tier only', () => {
   assert.equal(shouldGate({ gate: 'auto', motion: 'strong' }), true);
   assert.equal(shouldGate({ gate: 'auto', motor: ['drag'], colour: 'needed', sound: 'needed' }), false);
 
-  const strobeHtml = gateHTML({ flash: 'strobe', flashOn: 'input', calm: true });
+  const strobeHtml = gateHTML({ flash: 'strobe', flashOn: 'input', calm: true, motor: ['hold'] });
   assert.match(strobeHtml, /Fast flashing light/);
   assert.match(strobeHtml, /#g-flash/);
-  assert.match(strobeHtml, /Calm softens flashes/);
+  assert.match(strobeHtml, /intro-gate-notes.*>Hands</);
+  assert.doesNotMatch(strobeHtml, /Calm/);
+  assert.match(gateHTML({ gate: 'on' }), /Before you play/);
 
   const multi = gateItems({ flash: 'strobe', motion: 'strong', motor: ['drag'] });
   assert.equal(multi.filter(i => i.severity === 'warn').length, 2);
   assert.equal(multi[2].detail, 'Drag or aim with care');
   const multiHtml = gateHTML({ flash: 'strobe', motion: 'strong' });
-  assert.match(multiHtml, /Accessibility check/);
-  assert.match(multiHtml, /Strong motion/);
+  assert.match(multiHtml, /Fast flashing light.*Strong motion/);
+  assert.doesNotMatch(multiHtml, /intro-gate-notes/);
 });
 
 test('calm, setCalm, setSessionCalm, onCalm, and session gate memory behave cleanly', () => {
