@@ -105,6 +105,8 @@ try {
   saturn.rings.show(true);
   // Saturn's moons show as named points on the pull back.
   const points = makePoints(stage);
+  // At boot the eye waits far out; the names wait for the glide in.
+  let early = true;
   // Earth's air: the shell holds the limb; Earth's material, the ground.
   const air = makeAir(SUN);
   globes.earth.spin.add(air.mesh);
@@ -246,7 +248,8 @@ try {
     if (cut && rig.turn.dragging) leaveCut();
     if (cut && !('probe' in cut)) placeCut(cut);
     const hw = homeOf(state.world), { w, h } = view.frame();
-    points.update({ list: WORLDS[state.world].parent ? undefined : SATS[hw], worldKm: WORLDS[hw].rKm, group: globes[hw].group, camera: view.camera, sun: SUN, t: time[hw] + (ahead[hw] ?? 0), z: rig.cam.z, w, h, off: cut !== null });
+    // The names stay off in a cut and while a visit's intro glides in.
+    points.update({ list: WORLDS[state.world].parent ? undefined : SATS[hw], worldKm: WORLDS[hw].rKm, group: globes[hw].group, camera: view.camera, sun: SUN, t: time[hw] + (ahead[hw] ?? 0), z: rig.cam.z, w, h, off: cut !== null || early || rig.cam.glide !== null });
     sun.update(view.camera, g.spin, WORLDS[state.world].au, state.world === 'earth' ? air : null, n('sun'), starOf(state.world));
   };
   const loop = createLoop(view, step, () => rig.busy(), () => clockOn);
@@ -400,7 +403,7 @@ try {
   // Once the intro has gone, the view glides in from far out.
   // Reduced motion lands on the full view at once; the card plays.
   await introDone;
-  setTimeout(() => { const ms = glideOf(state.world); rig.glideIn(ms); first.start(state.world, reduced() ? 0 : ms); loop.wake(); }, 400);
+  setTimeout(() => { early = false; const ms = glideOf(state.world); rig.glideIn(ms); first.start(state.world, reduced() ? 0 : ms); loop.wake(); }, 400);
   // The article text loads off the cold load.
   setTimeout(() => { void info.article.load(); }, 1500);
 } catch (err) {
