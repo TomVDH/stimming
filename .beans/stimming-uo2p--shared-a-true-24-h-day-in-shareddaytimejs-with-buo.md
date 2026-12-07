@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T04:50:18Z
-updated_at: 2026-12-07T06:12:39Z
+updated_at: 2026-12-07T06:20:36Z
 parent: stimming-3s8z
 ---
 
@@ -43,7 +43,7 @@ Tom, 2026-12-06: "there is no true 24hr tod like we had in buoy business -- is t
 - [x] Current `daytime.js` users keep their frame: 0 of 7,712 values differ; 23 of 23 tests pass
 - [ ] Albedo adopts it: one visual change at a time, judged live by Tom
   - [x] A1: the clock drives the sky through atmosphereFor(); opens at 14:39 (awaits Tom's verdict)
-  - [ ] A2: skNight() and the stars replace the navy floor and the night lift
+  - [x] A2: skNight() and the stars replace the navy floor and the night lift (awaits Tom's verdict)
   - [ ] A3: the high moon is the key at night
   - [ ] A4: the night lifts
 - [ ] Docs: the plan, the `shared/AGENTS.md` row, `docs/toys/albedo.md`

@@ -35,8 +35,8 @@ void main() {
   gl_Position.z = gl_Position.w;
 }`;
 const HEAD = /* glsl */`
-uniform vec3 uSunD, uFogC, uNightSky, uFogL;
-uniform float uSunE, uExpo, uEye, uFogD, uFogH;
+uniform vec3 uSunD, uFogC, uFogL, uMoonD;
+uniform float uSunE, uExpo, uEye, uFogD, uFogH, uNight, uStars, uStarT;
 varying vec3 vD;
 // Low sky goes to the haze, so the ground meets the sky with no seam.
 float skyW(vec3 d) { return smoothstep(-0.03, 0.12, d.y); }
@@ -44,13 +44,18 @@ ${SKY_FOG}
 ${AIR}
 ${ATMOSPHERE}`;
 const ONE = pruneGLSL(/* glsl */`${HEAD}
+${SKY_GLSL}
+// Buoy Business's colours went through ACES and the display curve; Albedo writes display values.
+vec3 nightLook(vec3 c) { c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
 void main() {
   vec3 d = normalize(vD), T;
   vec3 c = atOne(d, uEye, uSunD, uSunE, T) + atSun(d, uSunD, 0.00465) * uSunE * T;
-  gl_FragColor = vec4(mix(mix(uFogC, c * uExpo + uNightSky * (1.3 - 0.5 * d.y), skyW(d)), uFogL, skyFog(d)), 1.0);
+  // The night is Buoy Business's sky: navy, the moon's disc and halo, the stars.
+  vec3 night = nightLook(skNight(d, uMoonD) + skStarField(d, uStarT) * uStars * 0.12);
+  gl_FragColor = vec4(mix(mix(uFogC, mix(c * uExpo, night, uNight), skyW(d)), uFogL, skyFog(d)), 1.0);
 }`);
 const TWO = pruneGLSL(/* glsl */`${HEAD}
-void main() { vec3 d = normalize(vD); gl_FragColor = vec4(atSecond(d, uEye, uSunD, uSunE) * uExpo * skyW(d) * (1.0 - skyFog(d)), 1.0); }`);
+void main() { vec3 d = normalize(vD); gl_FragColor = vec4(atSecond(d, uEye, uSunD, uSunE) * uExpo * skyW(d) * (1.0 - skyFog(d)) * (1.0 - uNight), 1.0); }`);
 
 const ball = new SphereGeometry(1, 64, 32);
 const pass = (fs: string, add: boolean, order: number) => {
@@ -121,51 +126,51 @@ const airAt = (hour: number) => {
 const v3 = (a: number[], k: number) => [a[0] * k, a[1] * k, a[2] * k] as const;
 const lum = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
-// Night, after Tarp wrap: past civil dusk the exposure holds, so the lamps keep their strength.
-// The night sky's own light is lifted to a dim level, up to a cap.
-// Past the cap the model's sky is near zero; a larger lift blows its rest out to white.
-const NIGHT = 0.12, NIGHT_GAIN = 1500;
+// Past civil dusk the exposure holds, so the lamps keep their strength.
 // The town's sodium glow in the night haze, in display units at full lamps.
 const GLOW = [0.075, 0.042, 0.018];
-// The night sky's deep blue at full night, in display units.
-const NAVY = [0.07, 0.11, 0.22];
+// Buoy Business's night sky, as skNight() draws it: horizon and zenith, linear.
+const NIGHT_LO = [0.010, 0.016, 0.034], NIGHT_HI = [0.020, 0.035, 0.075];
+// The same curve as nightLook() in the sky pass.
+const look = (c: number[]) => c.map(x => Math.pow(Math.min(1, x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14)), 1 / 2.2));
+// The night sky at a height: 0 at the horizon, 1 at the zenith.
+const nightAt = (y: number) => look(NIGHT_LO.map((c, i) => c + (NIGHT_HI[i] - c) * Math.sqrt(y)));
+// The zenith lights the walls; the low sky colours the haze, so sky and haze meet with no seam.
+const NIGHT_FILL = nightAt(1), NIGHT_HAZE = nightAt(0.1);
 let duskE = 0;
 
 // Sets the sun, the sky and the city's lights for SKY.
 export function light() {
-  const a = airAt(SKY.hour);
+  const t = dayAt(SKY.hour, { moon: 'high' }), a = airAt(SKY.hour), n = t.night;
   if (!duskE) duskE = airAt(DUSK).exposure;
   const E = Math.min(a.exposure, duskE);
-  const gain = Math.min(NIGHT_GAIN, Math.max(1, NIGHT / Math.max(lum(a.ambient) * E, 1e-12)));
-  const e = E * gain * SKY.expo, d = a.sun.dir;
+  const e = E * SKY.expo, d = a.sun.dir;
+  // The night sky comes in on the clock's night, with its moon and stars.
+  U.uNight.value = n;
+  U.uStars.value = t.stars;
+  U.uMoonD.value.set(...(turned(t.moon) as [number, number, number]));
   // By day the eye closes down and the lamps fade against the sky; they are full from civil dusk.
   U.uLampK.value = Math.sqrt(Math.max(0, (E / duskE - 0.02) / 0.98));
   // The moon is the key light when it outshines the sun.
   const moonKey = lum(a.moonLight) > lum(a.sunLight), kd = moonKey ? a.moon.dir : d;
   U.uExpo.value = e;
-  // The blue floor comes in as the lift does.
-  U.uNightSky.value.set(...v3(NAVY, 1 - 1 / gain));
   U.uSunE.value = a.sunE;
   U.uSunD.value.set(d[0], d[1], d[2]);
   U.uKeyD.value.set(kd[0], kd[1], kd[2]);
   // A white wall throws back the sun over pi; the sky's own light, whole.
   // Fog lets a share of the sun through.
   U.uKeyC.value.set(...v3(moonKey ? a.moonLight : a.sunLight, FOG.sunK * e / Math.PI));
-  // The navy floor lights the walls as the sky does.
-  const night = U.uNightSky.value;
-  U.uSky.value.set(...v3(a.ambient, e)).addScaledVector(night, 0.6);
-  U.uGlass.value.set(...v3(a.zenith, e));
+  // The night sky lights the walls, and the glass mirrors it.
+  U.uSky.value.set(...a.ambient.map((c, i) => c * e + NIGHT_FILL[i] * 0.6 * n) as [number, number, number]);
+  U.uGlass.value.set(...a.zenith.map((c, i) => c * e + NIGHT_FILL[i] * n) as [number, number, number]);
   // White streets and walls throw a strong bounce onto shaded faces.
   const up = Math.max(d[1], 0) / Math.PI;
   U.uBounce.value.set(...v3(a.sunLight.map((s, i) => s * up + a.ambient[i]), SKY.fill * e));
   // The haze takes the sky's colour low on the horizon, ahead.
   const fog = skyLight([AHEAD[0] * 0.995, 0.1, AHEAD[1] * 0.995], d, a.sunE, U.uEye.value);
   const grey = 0.2126 * fog[0] + 0.7152 * fog[1] + 0.0722 * fog[2];
-  // The horizon keeps a twilight glow all night, far above the zenith.
-  // It takes its own lift; the zenith's lift turns the haze light grey.
-  const fogE = E * Math.min(NIGHT_GAIN, Math.max(1, NIGHT / Math.max(grey * E, 1e-12))) * SKY.expo;
-  // At night the haze takes the town's sodium glow, and the navy floor as the low sky has it.
-  U.uFogC.value.set(...v3(fog.map((c, i) => c + (grey - c) * SKY.white + GLOW[i] * U.uLampK.value / fogE), fogE)).addScaledVector(night, 1.3);
+  // At night the haze takes the low night sky and the town's sodium glow.
+  U.uFogC.value.set(...fog.map((c, i) => (c + (grey - c) * SKY.white) * e + NIGHT_HAZE[i] * n + GLOW[i] * U.uLampK.value) as [number, number, number]);
   U.uHaze.value = THICK.k / (SKY.haze * 1000);
   // The fog takes the haze's light, greyer: it scatters every colour alike.
   const fc = U.uFogC.value, fg = 0.2126 * fc.x + 0.7152 * fc.y + 0.0722 * fc.z;
@@ -176,16 +181,17 @@ export function light() {
   // The sunlit side adds a hint of the sun's warmth; the base takes half the sky.
   // A thick deck lets less light through, so a storm's clouds go slate.
   const dim = 1 - 0.55 * CLOUD.uCover.value, amb = lum(a.ambient), sun = lum(a.sunLight) * 0.3 + amb * 0.8;
-  CLOUD.uCloudLit.value.set(...v3([sun * 1.03, sun, sun * 0.96], e * dim));
-  CLOUD.uCloudShade.value.set(...v3([amb, amb, amb * 1.04], 0.5 * e * dim * dim));
+  // At night the mirror's sheet takes the night sky's light, as the deck does.
+  CLOUD.uCloudLit.value.set(...v3([sun * 1.03, sun, sun * 0.96], e * dim)).addScaledVector(new Vector3(...NIGHT_FILL), 0.45 * n * dim);
+  CLOUD.uCloudShade.value.set(...v3([amb, amb, amb * 1.04], 0.5 * e * dim * dim)).addScaledVector(new Vector3(...NIGHT_FILL), 0.35 * n * dim * dim);
   // The volume takes the sun as it falls on a white wall, and the sky's grey light.
   // Under a heavy deck, cloud far off shades the sun: the storm goes slate.
   const cov = CLOUD.uCover.value, shade = 1 - 0.7 * cov * cov;
   deck.u.uCdSun.value.set(kd[0], kd[1], kd[2]);
   deck.u.uCdSunC.value.copy(U.uKeyC.value).multiplyScalar(shade);
   // The shaded parts take some of the sky's blue, so the cloud blends with the sky.
-  // At night the cloud takes the sky's blue floor, so it does not go brown.
-  deck.u.uCdSkyC.value.set(...v3(a.ambient.map((c, i) => amb + (c - amb) * 0.4 + U.uNightSky.value.getComponent(i) / e), e * 0.6 * (1 - 0.5 * cov * cov)));
+  // At night the cloud takes the night sky's blue, so it does not go brown.
+  deck.u.uCdSkyC.value.set(...v3(a.ambient.map((c, i) => amb + (c - amb) * 0.4 + NIGHT_FILL[i] * n / e), e * 0.6 * (1 - 0.5 * cov * cov)));
   deck.u.uCdFogC.value.copy(U.uFogC.value);
   deck.u.uCdHaze.value = U.uHaze.value;
   // The shadow map covers 26 km round the city, moved toward the sun by the deck's height.

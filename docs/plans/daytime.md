@@ -1,6 +1,6 @@
 # Time of day: the shared module and its reach
 
-Status: active · Beans: `stimming-5dol` (the module, done), `stimming-uo2p` (the 24 h revision: Tom's yes on 2026-12-06; S1 to S3 and A1 done)
+Status: active · Beans: `stimming-5dol` (the module, done), `stimming-uo2p` (the 24 h revision: Tom's yes on 2026-12-06; S1 to S3, A1 and A2 done)
 
 Tom, 2026-11-16 (decision 14 in [code-health.md](../code-health.md)): "time of day should be a module too, seeing how often it returns; lots of toys use it."
 Bean `stimming-5dol`, under epic `stimming-3s8z`.
@@ -226,7 +226,7 @@ The water needs no change in `water.js`: with the moon as the key, the glint giv
 ### Steps
 
 One step at a time. Tom said yes to this plan on 2026-12-06 ("Approve the plan").
-S1 to S3 and A1 are done; A1 waits for Tom's verdict. S1 to S3 changed no current value (0 of 7,712 values over 584 hours and 120 dates), and 23 of 23 tests pass.
+S1 to S3, A1 and A2 are done; A1 and A2 wait for Tom's verdict. S1 to S3 changed no current value (0 of 7,712 values over 584 hours and 120 dates), and 23 of 23 tests pass.
 
 | Step | File | Change | Frame |
 |---|---|---|---|
