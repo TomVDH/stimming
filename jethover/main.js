@@ -26,11 +26,11 @@ const BASE0 = 0.45;
 // ?scene=flight picks a scene for one load and stores nothing.
 const vehSaved = new URLSearchParams(location.search).get('scene') || saved('vehicle');
 // A switch swaps these in place: the page does not reload.
-let veh = vehSaved === 'carry' || vehSaved === 'flight' ? vehSaved : 'jet';
+let veh = VEHICLES[vehSaved] ? vehSaved : 'jet';
 let V = VEHICLES[veh];
 let FLY = !!V.flight;
 // The V key steps through the scenes.
-const NEXT = { jet: ['carry', 'Carryall'], carry: ['flight', 'Flight'], flight: ['jet', 'Jet'] };
+const NEXT = { jet: ['flight', 'Flight'], flight: ['carry', 'Carryall'], carry: ['carryfly', 'Carry flight'], carryfly: ['jet', 'Jet'] };
 const baseSaved = Number(saved('throttle'));
 let frozen = reduced();
 
@@ -90,15 +90,16 @@ const TUNE0 = {
 // Every vehicle starts from the jet's values (Tom, 2026-12-06).
 function defaultsFor(v) {
   const d = { ...TUNE0 };
-  // The carryall's flame fits its big thrusters.
-  if (v === 'carry') d.xR = VEHICLES.carry.r;
+  const W = VEHICLES[v];
   // Flight burns clean: a longer flame and little soot.
-  if (VEHICLES[v].flight) Object.assign(d, { xLen: 9, xSoot: 0.25 });
+  if (W.flight) Object.assign(d, { xLen: 9, xSoot: 0.25 });
+  // The carryall's engines are massive and filthy: a wide flame, heavy dark soot.
+  if (W.dirty) Object.assign(d, { xR: W.r, xLen: W.flight ? 12 : 6, xSoot: W.flight ? 3 : 5, sDark: 1.4, sLife: 3.2, xTurb: 0.8 });
   return d;
 }
 const tune = defaultsFor(veh);
 // Each vehicle keeps its own stored values, under its own key.
-const devKey = v => (v === 'carry' ? 'dev4c' : VEHICLES[v].flight ? 'dev3f' : 'dev3');
+const devKey = v => ({ jet: 'dev3', flight: 'dev3f', carry: 'dev5c', carryfly: 'dev5cf' })[v];
 const slider = (id, group, label, min, max, step) => ({
   type: 'slider', id, group, label, min, max, step, value: tune[id],
   onInput: v => { tune[id] = v; save(`${devKey(veh)}.${id}`, v); applyTune(); touch(); },
@@ -295,7 +296,7 @@ function buildExhaust() {
   // The box runs wide across the view, so the soot spreads and no wall shows.
   FBOX = [ex + 19 * V.r + 2, fh, ez + 7 * V.r + 2]; FCENTER = [0, fh / 2, 0];
   // Flight: a long box along the fuselage, centred on the jets.
-  if (FLY) { FBOX = [26, 4, 4]; FCENTER = [0, 0, 0]; }
+  if (FLY) { FBOX = [ex + 26, 4 + 2 * V.r, ez + 4 + 2 * V.r]; FCENTER = [0, 0, 0]; }
   // About 420,000 cells, whatever the box: 0.12 m for the jet.
   const cell = Math.max(0.08, Math.cbrt(FBOX[0] * FBOX[1] * FBOX[2] / 420000));
   gasF = createFire({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: FBOX.map(m => Math.round(m / cell)), size: FBOX, center: FCENTER, pressure: 8, emitMax: 1, diaJets: HOT.length });
@@ -401,7 +402,7 @@ function frame3() {
   const dist = (asp < 1 ? 15 / Math.tan(hHalf) : 150) * V.distK;
   // The tight frame is TIGHT_W metres across at the plumes, 6 m on a tall stage.
   // Flight: the second lens is far, 38 m across, for the jet and its trail.
-  const TIGHT_W = FLY ? 38 : V.tightW;
+  const TIGHT_W = FLY ? V.farW ?? 38 : V.tightW;
   const tw = asp < 1 ? TIGHT_W * 0.6 : TIGHT_W;
   const tight = (2 * Math.atan(tw / 2 / dist / asp) * 180) / Math.PI;
   const vfov = wide + (tight - wide) * lens.k;
@@ -676,7 +677,10 @@ function pose() {
   volF.mesh.position.set(tmp.x, FCENTER[1], tmp.z);
   // In flight the box lies aft of the nozzles and rides at their height.
   if (FLY) {
-    tmp.x -= FBOX[0] / 2 - 1.5;
+    // Its front wall stands 1.5 m ahead of the foremost nozzle.
+    let fx = -1e9;
+    for (const i of HOT) fx = Math.max(fx, jets[i].n.x);
+    tmp.x = fx + 1.5 - FBOX[0] / 2;
     gasF.u.origin.value.copy(tmp);
     volF.mesh.position.copy(tmp);
   }
@@ -694,7 +698,7 @@ function render() {
   const sway = frozen ? 0 : calm;
   // Flight's far lens moves the eye aft, so the jet sits right of the trail.
   // The eye moves and does not turn: the backdrop's edge stays out of view.
-  const aft = FLY ? 8 * lens.k : 0;
+  const aft = FLY ? (V.farAft ?? 8) * lens.k : 0;
   camera.position.set(
     base.x - aft + craft.x * 0.2 + Math.sin(clock * 0.21) * 0.25 * sway + (Math.random() - 0.5) * sh,
     base.y + Math.sin(clock * 0.17 + 1) * 0.04 * sway + (Math.random() - 0.5) * sh * 0.5,
@@ -768,7 +772,7 @@ function steer(x, y) {
   if (!ray.ray.intersectPlane(nozPlane, hit)) return;
   craft.tx = clamp(hit.x + 1.0, -5, 5);
   // The nozzles run from 2 m to 14 m over the pad.
-  craft.ty = FLY ? clamp(hit.y + NOZ_DY, HOVER_Y - 4, HOVER_Y + 5) : clamp(hit.y + NOZ_DY, (V.minNoz ?? 2) + NOZ_DY, FBOX[1] - 1 + NOZ_DY);
+  craft.ty = FLY ? clamp(hit.y + NOZ_DY, HOVER_Y - 4, HOVER_Y + 5) : clamp(hit.y + NOZ_DY, 2 + NOZ_DY, FBOX[1] - 1 + NOZ_DY);
 }
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !ready || (e.target !== renderer.domElement && e.target !== stage)) return;
