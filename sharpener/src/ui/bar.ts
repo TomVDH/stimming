@@ -3,7 +3,8 @@ import { initPage } from '../../../shared/stim.js';
 import { RULE } from '../curl.ts';
 import { renderer, TOY } from '../setup.ts';
 import { state } from '../state.ts';
-import { reset, draw, wake } from '../loop.ts';
+import { draw, pickPencil, reset, wake } from '../loop.ts';
+import { PENCILS, setPaint } from '../scene/pencil.ts';
 import { aim, CAM, type CamKey } from '../view.ts';
 import { fill, lamp } from '../scene/world.ts';
 
@@ -18,11 +19,28 @@ const ruleRow = (id: 'max' | 'jump' | 'perTurn' | 'turns', label: string, min: n
   onInput: (v: number) => { RULE[id] = v; wake(); },
 });
 
+// The pencil colour persists per browser; storage is optional.
+const KEY = `stimming.${TOY}.pencil`;
+const saved = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
+let colour = PENCILS.find(p => p.value === saved)?.value ?? PENCILS[0].value;
+setPaint(colour);
+const pick = (id: string) => {
+  if (id === colour) return;
+  colour = id;
+  try { localStorage.setItem(KEY, id); } catch { /* storage is optional */ }
+  pickPencil(id);
+};
+
 export const ui = initPage({ id: TOY, silent: true, bar: {
+  choice: {
+    label: 'Pencil', value: colour, display: 'segments',
+    options: PENCILS.map((p, i) => ({ value: p.value, label: p.label, key: String(i + 1) })),
+    onPick: pick,
+  },
   actions: [
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: reset },
   ],
-  help: [['drag in circles', 'Turn the pencil'], ['slow and even', 'One long curl'], ['jerk or rush', 'It breaks'], ['R', 'Clean desk, fresh pencil']],
+  help: [['drag in circles', 'Turn the pencil'], ['slow and even', 'One long curl'], ['jerk or rush', 'It breaks'], ['1 2 3', 'Yellow, red or green'], ['R', 'Clean desk, fresh pencil']],
   quality: true,
   reset,
   dev: [

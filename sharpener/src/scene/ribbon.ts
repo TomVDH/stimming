@@ -1,7 +1,7 @@
 // The shaving: a frilled ribbon that screws out of the slot, and the pieces it drops.
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { RULE } from '../curl.ts';
-import { PAINT } from './pencil.ts';
+import { lacquer } from './pencil.ts';
 import { rig, scene, SLOT, toWorld } from './world.ts';
 
 // The ring spacing, the longest curl drawn, and the coil.
@@ -35,7 +35,7 @@ const mat = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, rou
 const UP = new Vector3(0, 1, 0);
 const p = new Vector3(), tan = new Vector3(), n = new Vector3(), b = new Vector3();
 const radial = new Vector3(), wide = new Vector3(), mid = new Vector3(), v = new Vector3();
-const lead = new Color(0x4a4746), wood = new Color(0xe4b985), paint = new Color(PAINT), tint = new Color();
+const lead = new Color(0x4a4746), wood = new Color(0xe4b985), tint = new Color();
 
 function strip(rings: number) {
   const geo = new BufferGeometry();
@@ -91,7 +91,7 @@ function shape(geo: BufferGeometry, cm: number, shake: number, clock: number) {
       v.copy(mid).addScaledVector(wide, (t - 0.5) * WIDTH - notch).addScaledVector(radial, ripple * t);
       const j = i * COLS + c;
       pos.setXYZ(j, v.x, Math.max(0.03, v.y), v.z);
-      if (KIND[c] === 1) tint.copy(wood).multiplyScalar(grain); else tint.copy(KIND[c] ? paint : lead);
+      if (KIND[c] === 1) tint.copy(wood).multiplyScalar(grain); else tint.copy(KIND[c] ? lacquer.color : lead);
       col.setXYZ(j, tint.r, tint.g, tint.b);
     }
   }

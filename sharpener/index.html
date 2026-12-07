@@ -35,7 +35,27 @@
 }
 .stage--sharpener canvas.turning { cursor: grabbing; }
 .stage--sharpener canvas.on { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .stage--sharpener canvas { transition: none; } }
+.tally {
+  position: absolute; left: 0; right: 0; top: max(72px, env(safe-area-inset-top)); pointer-events: none;
+  display: grid; justify-items: center; gap: 2px; font-family: var(--slab);
+  color: oklch(0.96 0.02 80); text-shadow: 0 1px 8px oklch(0.1 0.02 60 / 0.9);
+}
+.tally-now { font-size: 40px; font-weight: 800; line-height: 1.1; min-height: 44px; font-variant-numeric: tabular-nums; }
+.tally-now.record { color: oklch(0.85 0.14 90); }
+.tally-now.near { color: oklch(0.72 0.17 45); animation: tally-jitter 0.12s linear infinite; }
+.tally-best { font-size: 14px; font-weight: 500; opacity: 0.75; min-height: 20px; }
+.tally-end { font-size: 18px; font-weight: 800; opacity: 0; min-height: 24px; }
+.tally-end.broke { color: oklch(0.74 0.16 40); }
+.tally-end.sharp { color: oklch(0.85 0.14 90); }
+.tally-end.show { animation: tally-end 2.4s ease-out forwards; }
+@keyframes tally-jitter { 25% { transform: translateX(-1.5px); } 75% { transform: translateX(1.5px); } }
+@keyframes tally-end { 0% { opacity: 1; transform: translateY(-8px); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(6px); } }
+@keyframes tally-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .stage--sharpener canvas { transition: none; }
+  .tally-now.near { animation: none; }
+  .tally-end.show { animation-name: tally-fade; }
+}
 </style>
 </head>
 <body>
