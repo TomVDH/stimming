@@ -1764,7 +1764,7 @@ function makeFrame() {
   if (vw > 0) f.veil.set([vl.dens * vw, st.time * 2 * Math.PI / 360 * fxv('fxVeilSpeed'), 1.1 * star.disk[0] * vl.light * fxv('fxVolLight') * f.off, vl.cool ?? 0]);
   else f.veil.fill(0);
   // The 3D corona shows in the full view; its light follows the star's own corona.
-  f.corona = hole ? 0 : weight('full') * fxv('fxCorona') * star.disk[3] * 6 * f.off;
+  f.corona = hole ? 0 : weight('full') * fxv('fxCorona') * star.disk[3] * 6 * f.off * star.crown;
   f.bend = fxv('fxBend');
   // A hit's flash dims the light rays, so it throws no shafts.
   const hitRays = hit && STARS[shown].hole ? 1 - 0.85 * Math.exp(-hit.age / 1.1) : 1;
