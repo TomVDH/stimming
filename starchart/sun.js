@@ -414,6 +414,8 @@ export const STARS = {
     ...FLARE, promSz: [1.6, 0.6], flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 20000, ribbon: 1, bubble: 0.12, lump: [0.08, 1.6, 0.8, 0.4], puff: 1.2,
     // Hubble shows knots and arcs of dust close round it.
     veil: { dens: 0.6, light: 1 },
+    // nebArc: the light of its arc-and-knot nebula, seen as the view pulls back.
+    nebArc: 1.2,
     row: 4, rsun: 1420, expo: 0.95, hotW: 1, coolW: 1.1, loop: 0.18, prom: 0.55, dust: 1, rays: 0.75,
     hal: [0.9, 0.25, 0.1], streak: [1, 0.45, 0.28],
     disk: [1.9, 1.5, 0, 0.16], disk2: [140, 0.45, 0.2, 0.05], tex: [5, 2.5, 0, 0.65],

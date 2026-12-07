@@ -748,6 +748,8 @@ uniform vec4 uFl[${MAX_FLARES}], uFlB[${MAX_FLARES}];
 uniform vec4 uEgg[4], uDim[2];
 // A Wolf-Rayet wind: its glow, its clumps, the nebula's light, the nebula's radius in R.
 uniform vec4 uWind;
+// VY CMa's reflection nebula: its light.
+uniform float uNebArc;
 // The camera's turn, from the view back to the frame far things hang in.
 uniform mat3 uCamM;
 // A buried neutron star shown in cutaway through the disk.
@@ -1230,6 +1232,35 @@ void main() {
     cool += neb * (0.16 + 1.0 * kn * kn);
     hot += neb * 0.15 * kn;
   }
+  // VY CMa: Hubble's nebula of dust arcs and knots, thrown off mostly to the south and west.
+  // Not to scale: the true nebula is about a thousand times the star's width.
+  if (uNebArc > 0.0 && r > R) {
+    // The nebula hangs in space: a drag turns it with the camera.
+    vec2 Pc = (uCamM * vec3(P, 0.0)).xy / R;
+    float rr = length(Pc);
+    float side = 0.3 + 0.7 * smoothstep(-0.3, 0.9, dot(Pc / rr, vec2(-0.6, -0.8)));
+    // Each arc is a loop of ejected dust, centred a little off the star.
+    float arcs = 0.0;
+    for (int k = 0; k < 5; k++) {
+      float fk = float(k), a0 = fk * 2.4 + 1.1;
+      vec2 c = vec2(cos(a0), sin(a0)) * (0.5 + 0.35 * fk);
+      vec2 dc = Pc - c;
+      // The loop wobbles and frays, so it never reads as a drawn circle.
+      float wob = 0.5 * (fbm(vec3(dc * 1.2, fk + 4.0)) - 0.5);
+      float d = abs(length(dc) - (1.9 + 0.9 * fk) - wob) / (0.14 + 0.06 * fk);
+      float span = smoothstep(-0.1, 0.7, cos(atan(dc.y, dc.x) - (fk * 1.9 + 3.8)));
+      arcs += exp(-d * d) * span * (0.6 + 0.8 * fbm(vec3(dc * 3.0, fk)));
+    }
+    vec3 nq = vec3(Pc * 0.9, 2.0 + uTime * 0.002);
+    vec3 nw = vec3(fbm(nq * 0.7 + 3.0), fbm(nq * 0.7 + 7.0), 0.0);
+    float kn = smoothstep(0.45, 0.75, fbm(nq + 0.7 * nw));
+    float env = smoothstep(1.05, 1.8, rr) * exp(-rr / 4.5);
+    // A soft reflection glow fills the nebula, brightest on its heavy side.
+    float fill = 0.3 * side * (0.5 + fbm(nq * 0.5 + 9.0));
+    float neb = uNebArc * env * side * (0.7 * arcs + 0.9 * kn * kn + fill);
+    cool += neb;
+    hot += neb * 0.4;
+  }
   // WR 140: each close pass of the pair puffs out a soot shell, every 7.9 years.
   // The shells nest at even steps and drift out; JWST counts more than 17.
   // JWST MIRI shows near-full nested rings, brightest up and right.
@@ -1484,6 +1515,7 @@ const SKY_FEATURES = [
   ['uYso', 'vec4', v => v.yso[3] > 0, B => B.yso?.[3] > 0],
   ['uLump', 'vec4', v => v.lump[0] > 0, B => B.lump?.[0] > 0],
   ['uBeat', 'vec4', v => v.beat[3] > 0, B => !!B.beat],
+  ['uNebArc', 'float', v => (v.band.nebArc ?? 0) > 0, B => B.nebArc > 0],
   ['uWind', 'vec4', v => v.band.wind[0] > 0 || v.band.wind[2] > 0, B => B.wind?.[0] > 0 || B.wind?.[2] > 0],
   ['uCore', 'float', v => v.band.core > 0, B => B.core > 0],
   ['uNs', 'vec4', v => v.ns[0] > 0, B => !!B.ns],
@@ -3235,6 +3267,8 @@ vec3 v838Echo(vec2 pR) {
     float pulse = smoothstep(-0.05, 0.06, age) * smoothstep(0.76, 0.16, age);
     float e = clamp(age / 0.72, 0.0, 1.0);
     float peaks = 0.65 + 0.55 * exp(-pow((e - 0.12) / 0.08, 2.0)) + 0.45 * exp(-pow((e - 0.36) / 0.1, 2.0));
+    // The leading rim: the flash's front lights a thin bright shell, as in Hubble's ring.
+    float rim = exp(-pow((age - 0.04) / 0.05, 2.0));
     // Hubble palette: silver-blue leading rim, warm ash-taupe folds, copper-rust interior.
     vec3 col = mix(vec3(0.76, 0.86, 0.98), vec3(0.92, 0.84, 0.74), smoothstep(0.0, 0.34, e));
     col = mix(col, vec3(0.94, 0.42, 0.18), smoothstep(0.3, 0.92, e));
@@ -3245,7 +3279,8 @@ vec3 v838Echo(vec2 pR) {
     // Warm copper glow from the central red supergiant + cool smoky outer scatter.
     vec3 starGlow = vec3(0.98, 0.44, 0.18) * (0.42 / (0.08 + r3 * r3 * 4.5));
     vec3 outerMist = mix(vec3(0.34, 0.38, 0.46), vec3(0.66, 0.56, 0.48), mot) * 0.095;
-    vec3 emit = (col * pulse * peaks * fade * 1.45 / (0.1 + r3 * r3) + starGlow + outerMist) * billowLit * phase;
+    // The echo dims gently outward, so the ring still reads as it grows.
+    vec3 emit = ((col * pulse * peaks * 0.5 + vec3(0.8, 0.9, 1.0) * rim * 5.0) * fade * 1.45 / (0.3 + r3 * r3 * 0.7) + starGlow + outerMist) * billowLit * phase;
     acc += T * emit * dens * dt * 1.35;
     T *= exp(-dens * dt * 3.1);
     if (T < 0.015) break;
@@ -4553,6 +4588,7 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform1i(s.u.uSurf, 9);
     gl.uniform1f(s.u.uSurfOn, surfOn);
     gl.uniform4fv(s.u.uWind, v.band.wind);
+    gl.uniform1f(s.u.uNebArc, v.band.nebArc ?? 0);
     gl.uniformMatrix3fv(s.u.uCamM, false, v.camM);
     gl.uniform1f(s.u.uCore, v.band.core);
     gl.uniform4fv(s.u.uNs, v.ns);
