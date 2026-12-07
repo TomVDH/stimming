@@ -3852,38 +3852,6 @@
     "tier": null,
     "sub": null
   },
-  "catapult": {
-    "name": "Night catapult",
-    "nl": null,
-    "ipa": null,
-    "tag": null,
-    "tagNl": null,
-    "helpQuip": null,
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
-    "emblem": null,
-    "accent": "oklch(0.72 0.12 55)",
-    "sound": false,
-    "access": {
-      "flash": "none",
-      "flashOn": "input",
-      "motor": [],
-      "colour": "none",
-      "sound": "none",
-      "motion": "strong",
-      "calm": false,
-      "checked": "2026-12-06 code"
-    },
-    "tech": {
-      "tier": "three",
-      "webgpu": true
-    },
-    "tier": null,
-    "sub": "Stimmings Lab",
-    "slate": true
-  },
   "viaduct": {
     "name": "Night viaduct",
     "nl": "Nachtviaduct",
