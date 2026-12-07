@@ -1,11 +1,11 @@
 ---
 # stimming-0gb2
 title: 'Shared: one catalog card and article for Star Chart, Planetarium and Deep Field'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-07T06:04:42Z
-updated_at: 2026-12-07T06:56:51Z
+updated_at: 2026-12-07T07:04:01Z
 parent: stimming-f492
 ---
 
@@ -20,7 +20,7 @@ Star Chart ports first with no visible change. Planetarium, then Deep Field, fol
 - [x] Star Chart runs on the kit; DOM and computed styles match the old build
 - [x] Docs: `shared/AGENTS.md`, `docs/toys/starchart.md`
 - [x] Planetarium ports; Tom judges (2026-12-06: "Good, commit")
-- [ ] Deep Field adopts; Tom judges
+- [x] Deep Field adopts; Tom judges (2026-12-07: 'Good, commit'; bean stimming-oz6i)
 
 ## Plan
 
@@ -49,3 +49,7 @@ Star Chart ports first with no visible change. Planetarium, then Deep Field, fol
 ## Card readouts (2026-12-06)
 
 Tom: the card's readouts read as console type. They take the article's fact table style in `shared/catalog/card.css`: label Slab 400, first letter capital, label ink; value B612 700 at 1.12 em; the article's spacing. Tom: "Good, commit".
+
+## Summary of Changes
+
+The catalog kit (`shared/catalog/`) holds Star Chart's card and article in strict TypeScript. Star Chart, Planetarium and Deep Field use it. Deep Field adopted it in bean `stimming-oz6i` (2026-12-07).

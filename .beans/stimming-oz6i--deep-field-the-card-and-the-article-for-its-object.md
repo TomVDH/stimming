@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T06:44:06Z
-updated_at: 2026-12-07T07:03:43Z
+updated_at: 2026-12-07T07:03:56Z
 parent: stimming-f492
 ---
 
@@ -19,4 +19,4 @@ Deep Field adopts the catalog kit card and article (`stimming-0gb2`, last step).
 - [x] Photos and charts: Tom's yes, licence and CREDITS.md row per file
 - [x] I opens the card; a second I opens the article; Escape shuts it
 - [x] Each object's colour tints the bar, the card and the article, as Star Chart (Tom, 2026-12-07)
-- [ ] Docs: docs/toys/deepfield.md; bean stimming-0gb2 ticked
+- [x] Docs: docs/toys/deepfield.md; bean stimming-0gb2 ticked
