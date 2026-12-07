@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T07:06:29Z
-updated_at: 2026-12-07T07:07:43Z
+updated_at: 2026-12-07T07:08:56Z
 parent: stimming-0cau
 ---
 
@@ -19,3 +19,5 @@ Tom, 2026-12-07: "the calm setting in the user settings need to get this glyph a
 
 - Settings ends with an Access group after Site: a hairline and 14 px apart, its header the access figure and the word. Rows: Access (Off / On, `setAccess()`, the footer switch) and Calm (Off / On).
 - Pane check on Pop field. Tom: "Yes, commit".
+
+Tom, 2026-12-07: "have them collapsed by default". The head is a real `sg-dev-gh` part with a caret; the rows stay hidden until a tap. Pane check on Pop field.

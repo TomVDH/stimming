@@ -509,9 +509,16 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         if (spec.quality)
             rows.append(box('sg-row', text('span', '', 'Quality'), segPart([{ value: 'standard', label: 'Standard' }, { value: 'high', label: 'High' }], quality, setQuality)));
         // Access stands apart from Site, under the access figure (Tom, 2026-12-07).
-        rows.append(h('div', 'sg-group sg-group--access', `${ACCESS_GLYPH}<span>Access</span>`));
-        rows.append(box('sg-row', text('span', '', 'Access'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], motionChosen, setAccess)));
-        rows.append(box('sg-row', text('span', '', 'Calm'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], calm, setCalm)));
+        // It starts collapsed; its head opens it (Tom, 2026-12-07).
+        const accHead = btn('sg-dev-gh sg-group--access', `${ACCESS_GLYPH}<span>Access</span>${CARET}`);
+        const accRows = [
+            box('sg-row', text('span', '', 'Access'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], motionChosen, setAccess)),
+            box('sg-row', text('span', '', 'Calm'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], calm, setCalm)),
+        ];
+        const accOpen = (on: boolean) => { accHead.setAttribute('aria-expanded', String(on)); accRows.forEach(r => { r.hidden = !on; }); };
+        accOpen(false);
+        accHead.addEventListener('click', () => accOpen(accHead.getAttribute('aria-expanded') !== 'true'));
+        rows.append(accHead, ...accRows);
         sheet.el.append(rows);
         sys.push(settingsBtn);
         // Dev rows show only with ?dev.
