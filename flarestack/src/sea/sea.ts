@@ -47,6 +47,8 @@ vec3 disp(vec2 p, float f1, float f2) {
 const ROLLERS = [[0.939, 0.343, 260, 1], [0.892, 0.453, 190, 0.6], [0.982, 0.189, 140, 0.4], [0.825, 0.565, 95, 0.25]];
 const HERO = /* glsl */`
 uniform float uTime, uHero, uFft;
+// Code red, 0 to 1: the top of the Weather slider.
+uniform float uRed;
 // One roller: xy is its direction, z its length, w its relative height.
 vec3 roller(vec2 p, vec4 w, float r) {
   float k = 6.2832 / w.z, om = sqrt(9.81 * k), run = dot(w.xy, p);
@@ -54,7 +56,8 @@ vec3 roller(vec2 p, vec4 w, float r) {
   // A group travels at half the wave speed, so big sets arrive and pass.
   float grp = 0.6 + 0.4 * sin(k * 0.125 * run - om * 0.0625 * uTime + w.z);
   // The height changes along the crest, so no crest is endless.
-  float along = 0.75 + 0.25 * sin(k * 0.21 * dot(vec2(-w.y, w.x), p) + w.z * 1.7);
+  // Code red cuts the crests short: a confused sea of peaks.
+  float along = mix(0.75, 0.55, uRed) + mix(0.25, 0.45, uRed) * sin(k * mix(0.21, 0.5, uRed) * dot(vec2(-w.y, w.x), p) + w.z * 1.7);
   // A roller fades out where the mesh is too coarse for it.
   float a = uHero * w.w * grp * along * smoothstep(14.0 * w.z, 7.0 * w.z, r);
   float side = -1.6 * a * sin(ph);
@@ -86,14 +89,16 @@ vec2 spill(vec2 p, vec4 w, float r) {
   float k = 6.2832 / w.z, om = sqrt(9.81 * k), run = dot(w.xy, p);
   float ph = k * run - om * uTime;
   float grp = 0.6 + 0.4 * sin(k * 0.125 * run - om * 0.0625 * uTime + w.z);
-  float along = 0.75 + 0.25 * sin(k * 0.21 * dot(vec2(-w.y, w.x), p) + w.z * 1.7);
-  // Only the tallest waves of a group break.
-  float big = smoothstep(0.45, 0.85, grp * along) * smoothstep(14.0 * w.z, 7.0 * w.z, r) * sqrt(w.w);
-  // A crest breaks in pieces along its length.
-  big *= smoothstep(0.3, 0.6, vn(p * 0.015 + w.z));
+  float along = mix(0.75, 0.55, uRed) + mix(0.25, 0.45, uRed) * sin(k * mix(0.21, 0.5, uRed) * dot(vec2(-w.y, w.x), p) + w.z * 1.7);
+  // Only the tallest waves of a group break; in code red nearly all of them do.
+  float big = smoothstep(mix(0.45, 0.3, uRed), mix(0.85, 0.7, uRed), grp * along) * smoothstep(14.0 * w.z, 7.0 * w.z, r) * sqrt(w.w);
+  // A crest breaks in pieces along its length; code red breaks it in more, shorter pieces.
+  big *= smoothstep(mix(0.3, 0.25, uRed), mix(0.6, 0.5, uRed), vn(p * mix(0.015, 0.035, uRed) + w.z));
   // t is 0 on the crest and grows behind it.
   float t = fract(-ph / 6.2832);
-  return big * vec2(smoothstep(0.93, 1.0, cos(ph + 0.2)), exp(-t * 5.0) * (1.0 - smoothstep(0.85, 1.0, t)));
+  // In code red the white water tumbles down the front face.
+  float cap = smoothstep(mix(0.93, 0.6, uRed), 1.0, cos(ph + 0.2 - 0.55 * uRed));
+  return big * vec2(cap, exp(-t * mix(5.0, 3.5, uRed)) * (1.0 - smoothstep(0.85, 1.0, t)));
 }
 vec2 spillAll(vec2 p, float r) {
   return ${ROLLERS.map(w => `spill(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r)`).join(' + ')};
@@ -148,10 +153,18 @@ void main() {
   float inFluid = smoothstep(0.0, 0.06, 0.5 - max(abs(fu.x - 0.5), abs(fu.y - 0.5)));
   vec2 dye = texture2D(uFluid, fu).rg * inFluid;
   float amount = clamp(uBreak * (sp.x * 0.9 + sp.y * 0.75) * (1.0 - inFluid) + caps * uFoam, 0.0, 1.05);
+  vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
+  // Code red: the wind tears the foam into long spume streaks over the whole sea.
+  if (uRed > 0.0) {
+    // The streaks meander, and they gather in patches; between the patches the water is dark.
+    vec2 sq = wq + vec2(0.0, 14.0 * (fbm(wq * 0.012) - 0.5));
+    float spume = smoothstep(0.55, 0.85, fbm(sq * vec2(0.01, 0.09) + vec2(uTime * 0.02, 0.0)));
+    spume *= smoothstep(0.35, 0.65, fbm(wq * vec2(0.004, 0.015) + 7.0));
+    amount = max(amount, uRed * spume * mix(0.9, 1.2, upper));
+  }
 
   /* ---- foam pattern ---- */
   // Long smears run along the wind; a warped fine noise breaks them softly.
-  vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
   float smear = fbm(wq * vec2(0.035, 0.2) + vec2(uTime * 0.05, 0.0));
   float bub = fbm(vP * 0.8 + smear * 2.0 - uTime * 0.04);
   float pat = mix(0.5, mix(smear, bub, 0.45), 0.25 + 0.75 * far2);
@@ -198,6 +211,14 @@ void main() {
   col = mix(col, uFoamCol * (0.55 + 0.2 * hk + 0.25 * bub), foam);
   // From below, the surface is a dim green ceiling that the flare and the key shine through.
   if (!gl_FrontFacing) col = uDeep * 2.5 + vec3(0.05, 0.22, 0.2) * (flameIn * (0.5 + thru) + uKey * 0.04) + uFoamCol * foam * 0.12;
+  // Code red: spray torn off the crests hangs low over the water and races down the wind.
+  if (uRed > 0.0) {
+    float y0 = max(cameraPosition.y, 0.5);
+    // The spray thins over 5 m of height; this is its sum along the eye ray.
+    float sum = dist * 5.0 / y0 * (1.0 - exp(-y0 / 5.0));
+    float bank = 0.35 + 1.3 * smoothstep(0.35, 0.75, fbm(wq * vec2(1.0 / 160.0, 1.0 / 45.0) - vec2(uTime * 0.3, 0.0)));
+    col = mix(col, mix(uBand, uFoamCol * 0.8, 0.45), (1.0 - exp(-sum * bank / 350.0)) * uRed * 0.9);
+  }
   // The same fog as the scene, so the sea meets the sky at the horizon.
   col = mix(col, uBand, smoothstep(uFogNear, uFogFar, dist));
   gl_FragColor = vec4(col, 1.0);
@@ -212,7 +233,7 @@ export const seaU = {
   uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(), uFluid: tex(),
   uSizes: { value: new Vector3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size) },
   uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 },
-  uFogNear: { value: 300 }, uFogFar: { value: 15000 },
+  uFogNear: { value: 300 }, uFogFar: { value: 15000 }, uRed: { value: 0 },
   ...skyU,
   uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),
 };
@@ -224,12 +245,21 @@ export const WEATHER0 = 0.35;
 let weather = WEATHER0, stale = true, foamLife = 3, lastT = 0;
 export function setWeather(k: number) { weather = k; stale = true; }
 export const seaWeather = () => weather;
+// Code red, 0 to 1: the top quarter of the Weather slider turns the sea brutal (Tom, 2026-12-06).
+export const codeRed = () => { const k = Math.min(1, Math.max(0, (weather - 0.75) / 0.25)); return k * k * (3 - 2 * k); };
+// The wind in m/s: a breeze to a gale, then a hurricane in code red.
+export const windSpeed = () => 4 + 16 * weather + 18 * codeRed();
 // A Dev row changed: the next frame works the sea state out again.
 export function retune() { stale = true; }
 // Heavy water moves slower than real waves of the same size.
 const SLOW = 0.6;
 export function stepSea(dt: number) { seaU.uTime.value += dt * SLOW; }
 
+// How tall a roller stands along its crest; it matches roller() in the shader.
+function alongK(k: number, across: number, len: number) {
+  const red = seaU.uRed.value;
+  return 0.75 - 0.2 * red + (0.25 + 0.2 * red) * Math.sin(k * (0.21 + 0.29 * red) * across + len * 1.7);
+}
 // The rollers' height at a point, for the camera; it matches roller() in the shader.
 export function rollerHeight(x: number, z: number) {
   const t = seaU.uTime.value;
@@ -239,7 +269,7 @@ export function rollerHeight(x: number, z: number) {
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z;
     const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
-    const along = 0.75 + 0.25 * Math.sin(k * 0.21 * (dx * z - dz * x) + len * 1.7);
+    const along = alongK(k, dx * z - dz * x, len);
     h += seaU.uHero.value * rel * grp * along * Math.cos(k * run - om * t);
   }
   return h;
@@ -255,7 +285,7 @@ function legSway(x: number, z: number, t: number, out: Vector4) {
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z, ph = k * run - om * t;
     const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
-    const along = 0.75 + 0.25 * Math.sin(k * 0.21 * (dx * z - dz * x) + len * 1.7);
+    const along = alongK(k, dx * z - dz * x, len);
     const a = seaU.uHero.value * rel * grp * along, side = -1.6 * a * Math.sin(ph), sv = 1.6 * a * om * Math.cos(ph);
     sx += dx * side; sz += dz * side; vx += dx * sv; vz += dz * sv; h += a * Math.cos(ph);
   }
@@ -272,7 +302,7 @@ export function runSea(renderer: WebGLRenderer) {
     seaU.uC0.value = fft.out(0);
     seaU.uC1.value = fft.out(1);
     seaU.uC2.value = fft.out(2);
-    fluid = createFoamFluid(renderer, `uniform float uTime;\n${WATER}\n${SPILL}`, seaU.uTime);
+    fluid = createFoamFluid(renderer, `uniform float uTime, uRed;\n${WATER}\n${SPILL}`, seaU.uTime, seaU.uRed);
   }
   if (stale) {
     // A new weather value changes each wave's size and keeps its phase.
@@ -281,7 +311,8 @@ export function runSea(renderer: WebGLRenderer) {
     seaU.uChopK.value = s.chop;
     // Heavy weather: the rollers grow and the FFT drops to detail.
     const sm = Math.min(1, Math.max(0, (weather - 0.3) / 0.7)), ease = sm * sm * (3 - 2 * sm);
-    seaU.uHero.value = 4.5 * weather ** 1.4 * TUNE.waves;
+    const red = seaU.uRed.value = codeRed();
+    seaU.uHero.value = 4.5 * weather ** 1.4 * TUNE.waves * (1 + 0.4 * red);
     seaU.uFft.value = 1 - 0.5 * ease;
     seaU.uHs.value = s.hs * seaU.uFft.value + seaU.uHero.value * 1.2;
     // Rollers start to break in a strong wind; the small whitecaps follow the FFT's share.
@@ -289,7 +320,7 @@ export function runSea(renderer: WebGLRenderer) {
     seaU.uBreak.value = br * br * (3 - 2 * br) * TUNE.foam;
     seaU.uFoam.value = 0.8 * seaU.uFft.value * TUNE.foam;
     foamLife = s.foamLife;
-    seaU.uChop.value = 0.03 + 0.08 * weather;
+    seaU.uChop.value = 0.03 + 0.08 * weather + 0.06 * red;
     // The sky is never clear here: broken cloud in a breeze, a full deck in a storm.
     skyU.uSCover.value = (0.55 + 0.45 * weather) * (1 - TUNE.clear);
     stale = false;
@@ -311,7 +342,7 @@ export function runSea(renderer: WebGLRenderer) {
     f.climb.setComponent(i, Math.min(1, Math.max(0, (h - 0.35) / 0.5)));
   });
   // Wind and waves drift the surface slowly down the wind.
-  f.drift.set(0.939, 0.343).multiplyScalar(0.15 + 0.5 * weather);
+  f.drift.set(0.939, 0.343).multiplyScalar(0.15 + 0.5 * weather + 0.8 * codeRed());
   f.step(dt, seaU.uBreak.value);
   seaU.uFluid.value = fluid!.texture();
 }

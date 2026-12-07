@@ -135,7 +135,7 @@ void main() {
   gl_FragColor = vec4(d.rg, 0.0, 1.0);
 }`;
 
-export function createFoamFluid(renderer: WebGLRenderer, spill: string, uTime: IUniform<number>) {
+export function createFoamFluid(renderer: WebGLRenderer, spill: string, uTime: IUniform<number>, uRed: IUniform<number>) {
   const target = () => new WebGLRenderTarget(N, N, {
     type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter,
     wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping, depthBuffer: false,
@@ -146,7 +146,7 @@ export function createFoamFluid(renderer: WebGLRenderer, spill: string, uTime: I
     uVel: { value: null as Texture | null }, uDye: { value: null as Texture | null },
     uPrs: { value: null as Texture | null }, uDiv: { value: div.texture as Texture },
     uCurl: { value: curl.texture as Texture }, uHat: { value: hat.texture as Texture },
-    uDt: { value: 0 }, uBreak: { value: 0 }, uTime,
+    uDt: { value: 0 }, uBreak: { value: 0 }, uTime, uRed,
     uLegs: { value: [0, 1, 2, 3].map(() => new Vector4(1e4, 1e4, 0, 0)) }, uLegC: { value: new Vector4() },
     uLegR: { value: 0 }, uDrift: { value: new Vector2() },
   };
