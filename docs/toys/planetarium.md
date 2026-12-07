@@ -339,7 +339,7 @@ Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-
 | NASA planetary fact sheets | Data: radii, masses, distances, tilts, days | Public domain | Not yet |
 | IAU Minor Planet Center (March 2025) | Data: Saturn's moon count | Published result | Not yet |
 | Wikipedia | Each body's source link in the article | A link only; no text is copied | The article's source line |
-| Wikimedia Commons photos | Two photos per body in the article: `photos/<id>.webp` and `-2.webp`, 480 × 300; the large copy streams from Commons (`docs/plans/planetarium-photos.md`) | Each file's own: public domain, JPL image policy (credit) or CC BY-SA 3.0 IGO | Under each photo; `CREDITS.md`; credits page |
+| Wikimedia Commons photos | Two photos per body in the article: `photos/<id>.webp` and `-2.webp`, 480 × 300; Jupiter's article opens with a third, `-3.webp`, its intro photo (Voyager 1, PIA01509); the large copy streams from Commons (`docs/plans/planetarium-photos.md`) | Each file's own: public domain, JPL image policy (credit) or CC BY-SA 3.0 IGO | Under each photo; `CREDITS.md`; credits page |
 | Mankovich and others (2019), Saturn's rotation from ring seismology | Data: Saturn's day | Published result | Not yet |
 | García-Melendo and others (2011), Saturn's winds from Cassini | Data: Saturn's wind profile | Published result | Not yet |
 | Colwell and others (2009), Saturn from Cassini-Huygens, ch. 13 | Data: the rings' edges, gaps and optical depths | Published result | Not yet |

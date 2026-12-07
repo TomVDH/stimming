@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T06:38:30Z
-updated_at: 2026-12-07T06:59:07Z
+updated_at: 2026-12-07T07:59:54Z
 parent: stimming-aenj
 ---
 
@@ -17,7 +17,9 @@ Star Chart's pattern: photos: [{src, full, alt, credit, after}] in each ARTICLES
 - [x] Tom's yes on the list, per file (2026-12-06: "Yes, all 32")
 - [ ] Far worlds: Tom picks toy shot only, light curve or marked artist's impression
 - [x] Small copies in planetarium/photos/ for every approved file
-- [ ] Toy shots from the in-app pane on Tom's dev server
+- [x] Toy shots from the in-app pane on Tom's dev server (14 built bodies, 0.04 MB)
 - [x] photos entries in articles.ts (the 32 real photos)
 - [x] CREDITS.md and the credits page rows
 - [x] docs/toys/planetarium.md line
+
+- [ ] Each world's intro photo is also in its article (Tom, 2026-12-07): Jupiter's PIA01509 added first; Venus (Mariner 10) and the Moon (Luna 3) already in; next picks from planetarium-intros

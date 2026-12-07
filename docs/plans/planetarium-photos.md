@@ -1,10 +1,10 @@
 # Planetarium: article photos and photo intros
 
-Status: the 32 article photos approved (Tom, 2026-12-06: "Yes, all 32") and in `planetarium/photos/`; toy shots, far worlds and intros wait · Beans: `stimming-ec8o` (article photos), `stimming-3jau` (photo intros) · MVP bean: `stimming-aenj` · Epic: `stimming-f492`
+Status: the 32 article photos approved (Tom, 2026-12-06: "Yes, all 32") and in `planetarium/photos/`; Jupiter's intro photo, Voyager 1 PIA01509, opens its article (Tom, 2026-12-07); the 14 toy shots in (Tom, 2026-12-07: "Yes, toy shots"); far worlds and intros wait · Beans: `stimming-ec8o` (article photos), `stimming-3jau` (photo intros) · MVP bean: `stimming-aenj` · Epic: `stimming-f492`
 
 Tom, 2026-12-06: "I'd like more photos per article card for every object in here -- much like star chart incl a screenshot from the toy -- ... the intro anim for every planet is one iconically famous photo of the object -- with the filter applied of the probe that did it -- and then a slow release of the filter mask on the image to the toy itself -- for the photo we want that blue marble one".
 
-Downloaded: the 32 recommended article photos only. Every other file still needs Tom's yes (file, source, size, licence).
+Downloaded: the 32 recommended article photos and PIA01509 (18a), Jupiter's intro photo. Every other file still needs Tom's yes (file, source, size, licence).
 
 ## 1. The pattern (Star Chart's)
 
@@ -69,7 +69,8 @@ Licences: NASA photos are public domain. "JPL image policy" means free use with 
 
 | # | Our file | Photo (Commons) | Licence | Credit line | Commons size | After |
 |---|---|---|---|---|---|---|
-| 18 | ★ `jupiter.webp` | [Cassini, 7 Dec 2000, PIA02873](https://commons.wikimedia.org/wiki/File:Jupiter_by_Cassini-Huygens.jpg) | Public domain | NASA/JPL/University of Arizona / Cassini, public domain | 1080 × 1020, 0.07 MB | 0 |
+| 18a | ★ `jupiter-3.webp` | [Voyager 1, full disc, 9 Jan 1979, PIA01509](https://commons.wikimedia.org/wiki/File:J%C3%BApiter_com_Mancha.jpg) | Public domain | NASA/JPL / Voyager 1, public domain | 400 × 400, 0.01 MB (no larger copy, so no `full`) | 0 |
+| 18 | `jupiter.webp` | [Cassini, 7 Dec 2000, PIA02873](https://commons.wikimedia.org/wiki/File:Jupiter_by_Cassini-Huygens.jpg) | Public domain | NASA/JPL/University of Arizona / Cassini, public domain | 1080 × 1020, 0.07 MB | 1 |
 | 19 | `jupiter-2.webp` | [Voyager 1, the Great Red Spot, 25 Feb 1979, PIA00014](https://commons.wikimedia.org/wiki/File:Great_Red_Spot_From_Voyager_1.jpg) | Public domain | NASA/JPL / Voyager 1, public domain | 895 × 848, 0.4 MB | 2 |
 | 20 | Alt | [Juno, the south pole cyclones, PIA21641](https://commons.wikimedia.org/wiki/File:PIA21641-Jupiter-SouthernStorms-JunoCam-20170525.jpg) | JPL image policy: free use, credit | NASA/JPL-Caltech/SwRI/MSSS, Betsy Asher Hall, Gervasio Robles / Juno | 2646 × 2915, 3.6 MB | 2 |
 | 21 | Alt | [Hubble, the Shoemaker-Levy 9 impact marks, 1994](https://commons.wikimedia.org/wiki/File:Jupiter_showing_SL9_impact_sites.jpg) | Public domain | Hubble Space Telescope Comet Team and NASA, public domain | 684 × 540, 0.03 MB | 4 |
@@ -194,7 +195,7 @@ Far worlds get no photo intro: no probe took one.
 | Mercury | MESSENGER colour (8), or Mariner 10 (10) | MESSENGER MDIS, or `mariner10` | MDIS is new; Mariner 10 is built |
 | Venus | Mariner 10 UV (11) | `mariner10`, band `uv` | Built |
 | Mars | Viking 1 Orbiter mosaic (14) | `viking` | Built |
-| Jupiter | Cassini 2000 (18) | `cassini` | Built |
+| Jupiter | Voyager 1 full disc, 1979 (18a; Tom's pick, 2026-12-07) | `voyager` | Built |
 | Saturn | Cassini 2004 (22) | `cassini` | Built |
 | Uranus | Voyager 2 (25) | `voyager` | Built |
 | Neptune | Voyager 2 (27) | `voyager` | Built |
@@ -212,14 +213,14 @@ Planetarium's own files are 9.78 MB today (`git ls-files`), near the top of the 
 
 | Part | Files | Size |
 |---|---|---|
-| Article photos | 32 at 480 × 300, in | 0.19 MB (at most 7 KB each; Aldrin 16 KB, Charon's plates 8 KB) |
-| Toy shots | 20 at 480 × 300, at most 3 KB | About 0.06 MB |
+| Article photos | 33 at 480 × 300, in | 0.20 MB (at most 7 KB each; Aldrin 16 KB, Charon's plates 8 KB) |
+| Toy shots | 14 at 480 × 300, at most 3 KB, in: one per built body (Pluto, Io, Miranda, Phobos, Triton and Charon are not built yet) | 0.04 MB |
 | Intro photos, streamed | 16 from Commons at 1920 px (the Blue Marble is 0.81 MB); Commons sends CORS, so each loads as a texture | 0 MB local |
 | Intro photos, local (not proposed) | 16 at 1280 px WebP | About 1.9 MB |
 
-The article copies take Planetarium to about 9.97 MB; the toy shots would take it to about 10.03 MB, just over the S tier top. Three ways:
+With the article copies, the toy shots and the other work since, Planetarium's own files are 10.18 MB (2026-12-07), over the S tier top. Three ways:
 
-1. Tom accepts about 10.15 MB.
+1. Tom accepts about 10.2 MB.
 2. Tighter copies: photos at most 5 KB (the dither hides the detail): about 0.22 MB, so about 10.0 MB.
 3. Local toy shots only. The article dithers the streamed `full` copy. That is a change in `shared/catalog/article.ts`: a `shared/` bean and Tom's yes.
 
@@ -228,7 +229,7 @@ The intro photo streams in when Tom picks a world, during the glide. If it is la
 ## 6. Open items
 
 - Earth's article says Artemis II's "Hello, World" was taken on 3 April 2026. NASA's file (art002e000192) gives 2 April 2026, about 19:20. Check before the credit goes in.
-- Three ★ sources are small for a full screen: Jupiter (1080 px), Titan (600 px), Miranda (571 px). The camera look hides some of it.
+- Three ★ sources are small for a full screen: Jupiter (400 px), Titan (600 px), Miranda (571 px). The camera look hides some of it.
 - Venera 9 (12) is a wide strip, 1600 × 335. Its 480 × 300 copy is a crop.
 - The article frame crops each photo to 16:10 from the centre. The Aldrin photo (6) loses his helmet that way, so its local copy is cropped from the top and it streams no large copy.
 - Titan's Huygens photo (47) is 314 px wide, under 480. Its copy is upscaled; the Sun glint (48) is the spare.
