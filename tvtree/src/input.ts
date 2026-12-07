@@ -46,18 +46,36 @@ function planeHit(e: PointLike, z: number) {
   plane.constant = -z;
   return ray.ray.intersectPlane(plane, hitV) ? hitV : null;
 }
-// A ray tests each set's box.
+// A press near a set takes it; the margin is in set units.
+const NEAR = 0.1;
+// A ray tests each set's box; a near miss tests a wider box.
 // Touch also takes the nearest set.
 // The skip set is the one in hand; a drop never lands on itself.
-function pick(e: PointLike, skip: TvSet | null = null) {
-  const r = toNdc(e), o = new Vector3(), d = new Vector3();
+function pick(e: PointLike, skip: TvSet | null = null, near = 0) {
+  const r = toNdc(e);
+  let best = hitBox(skip, 0.03);
+  if (!best && near) best = hitBox(skip, near);
+  if (!best && e.pointerType !== 'mouse') {
+    let bd = 30;
+    for (const s of sets) {
+      if (s === skip) continue;
+      const p = ndcOf(s.sx, s.sy, s.sz, s.group.matrixWorld), dx = ((p.x - ndc.x) / 2) * r.width, dy = ((p.y - ndc.y) / 2) * r.height;
+      const dd = Math.hypot(dx, dy);
+      if (dd < bd) { bd = dd; best = s; }
+    }
+  }
+  return best;
+}
+// The ray must be set first; m widens each box.
+function hitBox(skip: TvSet | null, m: number) {
+  const o = new Vector3(), d = new Vector3();
   let best: TvSet | null = null, bt = Infinity;
   for (const s of sets) {
     if (s === skip) continue;
     inv.copy(s.group.matrixWorld).invert();
     o.copy(ray.ray.origin).applyMatrix4(inv);
     d.copy(ray.ray.direction).transformDirection(inv);
-    const m = 0.03, lo = [-s.w / 2 - m, s.low - m, -s.d / 2 - m], hi = [s.w / 2 + m, s.h / 2 + 0.05, s.d / 2 + m];
+    const lo = [-s.w / 2 - m, s.low - m, -s.d / 2 - m], hi = [s.w / 2 + m, s.h / 2 + 0.02 + m, s.d / 2 + m];
     let t0 = -Infinity, t1 = Infinity;
     for (let k = 0; k < 3; k++) {
       const ok = o.getComponent(k), dk = d.getComponent(k);
@@ -68,15 +86,6 @@ function pick(e: PointLike, skip: TvSet | null = null) {
       t1 = Math.min(t1, b);
     }
     if (t0 <= t1 && t1 > 0 && t0 < bt) { bt = t0; best = s; }
-  }
-  if (!best && e.pointerType !== 'mouse') {
-    let bd = 30;
-    for (const s of sets) {
-      if (s === skip) continue;
-      const p = ndcOf(s.sx, s.sy, s.sz, s.group.matrixWorld), dx = ((p.x - ndc.x) / 2) * r.width, dy = ((p.y - ndc.y) / 2) * r.height;
-      const dd = Math.hypot(dx, dy);
-      if (dd < bd) { bd = dd; best = s; }
-    }
   }
   return best;
 }
@@ -92,7 +101,7 @@ panel.addEventListener('pointerdown', e => {
   kbd = false;
   showRing();
   try { panel.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
-  const s = pick(e);
+  const s = pick(e, null, NEAR);
   held = { id: e.pointerId, s, x0: e.clientX, y0: e.clientY, drag: false, long: false, t0: performance.now(), lantern: false, gx: 0, gy: 0, gk: 1, s0: [0, 0], ox: 0, oy: 0 };
   if (s) {
     const g = planeHit(e, s.c[2]);
@@ -124,7 +133,7 @@ panel.addEventListener('pointermove', e => {
   if (!raf && sets.some(s => s.power && (s.ch === EYE || s.ch === CAT || (s.sync > 0.5 && party.kind === 0)))) wake();
   if (!held) {
     if (e.pointerType === 'mouse') {
-      const h = pick(e);
+      const h = pick(e, null, NEAR);
       panel.classList.toggle('grab', !!h);
       panel.classList.toggle('lamp', !h && lanternHit(e));
       if (h !== hover) { hover = h; wake(); }
