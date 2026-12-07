@@ -65,6 +65,7 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-more > summary:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
 .is-more > .in > .lab { padding-top: 12px; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 .is-more > .in > .bar .w { height: var(--h-compact); font-size: var(--fs-fact); }
+.is-more > .in > .bar .sl { font-size: var(--fs-fact); }
 /* Load simulation: the shell's five stages, read out in the stage's top-right corner. */
 .is-load { position: absolute; right: 14px; top: 12px; z-index: 5; display: flex; gap: 2px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); filter: drop-shadow(0 0 2px var(--ink)); }
 .is-load span { padding: 5px 7px; }
@@ -95,6 +96,7 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-judge input:focus { outline: none; border-color: var(--focus); }
 .is-judge .w[data-j="bad"][aria-pressed="true"]::before { background: var(--warn); }
 .is-judge .w { height: var(--h-compact); font-size: var(--fs-fact); }
+.is-judge .sl { font-size: var(--fs-fact); }
 /* The access row rides the audio notice's place and beat. */
 .intro .acc { display: grid; justify-items: start; gap: 0.5em; margin-top: var(--g-m); opacity: 1; text-align: left; font: 800 calc(0.8em * var(--snd-k, 1))/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; }
 .intro .acc .g { width: 1.6em; height: 1.07em; stroke-width: 1.3; color: var(--acc-ink); }
