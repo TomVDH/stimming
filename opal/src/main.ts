@@ -1,18 +1,18 @@
 // Opal turn: a black opal on dark velvet under one soft light.
 // Drag tilts the tray; domains of silica spheres flash their colours.
-import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-import { onContextLoss } from '../shared/gl.js';
-import { detail } from '../shared/detail.js';
-import { makeRenderer } from './render.js';
-import { makeDomains, flares } from './domains.js';
-import { makeSound } from './sound.js';
+import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { onContextLoss } from '../../shared/gl.js';
+import { detail } from '../../shared/detail.js';
+import { makeRenderer, type FrameState } from './render.ts';
+import { makeDomains, flares, type Vec2, type Vec3 } from './domains.ts';
+import { makeSound } from './sound.ts';
 mark('libs');
 
 const ID = 'opal';
-const stage = document.getElementById('stage');
-const fail = stage.querySelector('.fail');
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const stage = document.getElementById('stage') as HTMLElement;
+const fail = stage.querySelector('.fail') as HTMLElement;
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 // The tray tilts 26 degrees at most.
 const MAX_TILT = 0.45;
 // Radians of tilt for each pixel of drag.
@@ -21,17 +21,17 @@ const DRAG_K = 0.0017;
 const TURN_T = 7;
 
 /* ---------- state ---------- */
-const saved = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
-const save = (k, v) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* private mode */ } };
+const saved: (k: string) => string | null = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
+const save: (k: string, v: unknown) => void = (k, v) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* private mode */ } };
 let lamp = clamp(parseFloat(saved('lamp') ?? '0.4'), 0, 1);
 if (!Number.isFinite(lamp)) lamp = 0.4;
 let lampNow = lamp;
-let gl = null, R = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
+let gl: WebGL2RenderingContext | null = null, R: Awaited<ReturnType<typeof makeRenderer>> | null = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
 let cssW = 1, cssH = 1, dpr = 1, started = false, lastInput = 0, clock = 0, drifting = 1, frozen = false;
-let qaOver = {}, yaw = 0;
+let qaOver: Partial<FrameState> = {}, yaw = 0;
 // The tilt: x turns about the screen's horizontal, y about its vertical.
 const tilt = { x: 0.1, y: -0.15, vx: 0, vy: 0, tx: 0.1, ty: -0.15 };
-let turn = null, speed = 0, livelyAt = 0, hushed = true;
+let turn: { t: number } | null = null, speed = 0, livelyAt = 0, hushed = true;
 
 const domains = makeDomains();
 
@@ -64,7 +64,7 @@ const D = detail({ maxDpr: 2, budget: 2.6e6, steps: 2, settle: 2, onChange: () =
 /* ---------- camera and light ---------- */
 // The eye looks down at the tray, 26 degrees from straight above.
 const CAM_D = 7, PITCH = 26 * Math.PI / 180;
-const cam = { pos: [0, 0, 0], r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1], tanH: 0.2 };
+const cam: FrameState['cam'] = { pos: [0, 0, 0], r: [1, 0, 0], u: [0, 1, 0], f: [0, 0, -1], tanH: 0.2 };
 function fitCam() {
   const asp = cssW / cssH;
   // The stone fills about two thirds of the short side.
@@ -79,17 +79,17 @@ function fitCam() {
   cam.r = [1, 0, 0];
 }
 // The soft box: behind the stone, 50 degrees up; the Lamp moves it left to right.
-function lightDir() {
+function lightDir(): { d: Vec3; x: Vec3; y: Vec3 } {
   const az = (-62 + 124 * lampNow) * Math.PI / 180, el = 50 * Math.PI / 180;
-  const d = [Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)];
-  const x = [Math.cos(az), -Math.sin(az), 0];
-  const y = [d[1] * x[2] - d[2] * x[1], d[2] * x[0] - d[0] * x[2], d[0] * x[1] - d[1] * x[0]];
+  const d: Vec3 = [Math.sin(az) * Math.cos(el), Math.cos(az) * Math.cos(el), Math.sin(el)];
+  const x: Vec3 = [Math.cos(az), -Math.sin(az), 0];
+  const y: Vec3 = [d[1] * x[2] - d[2] * x[1], d[2] * x[0] - d[0] * x[2], d[0] * x[1] - d[1] * x[0]];
   return { d, x, y };
 }
 
 // The tilt as a rotation, tray to world, in row-major order.
 // Passed as is, GLSL reads it as its transpose: world to tray.
-function rotation(ax, ay) {
+function rotation(ax: number, ay: number) {
   const th = Math.hypot(ax, ay);
   if (th < 1e-6) return new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
   const kx = ax / th, ky = ay / th, c = Math.cos(th), s = Math.sin(th), C = 1 - c;
@@ -100,14 +100,14 @@ function rotation(ax, ay) {
   ]);
 }
 // The product of two row-major 3 x 3 matrices.
-function mul(A, B) {
+function mul(A: Float32Array, B: Float32Array) {
   const o = new Float32Array(9);
   for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o[r * 3 + c] = A[r * 3] * B[c] + A[r * 3 + 1] * B[3 + c] + A[r * 3 + 2] * B[6 + c];
   return o;
 }
-const spin = a => new Float32Array([Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1]);
+const spin: (a: number) => Float32Array = a => new Float32Array([Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1]);
 // World to tray: the transpose times v.
-const toTray = (M, v) => [
+const toTray = (M: Float32Array, v: Vec3): Vec3 => [
   M[0] * v[0] + M[3] * v[1] + M[6] * v[2],
   M[1] * v[0] + M[4] * v[1] + M[7] * v[2],
   M[2] * v[0] + M[5] * v[1] + M[8] * v[2],
@@ -133,7 +133,7 @@ function startTurn() {
   poke();
 }
 // The Turn's offset: a slow circle that swells and fades.
-function turnOffset() {
+function turnOffset(): Vec2 {
   if (!turn) return [0, 0];
   const u = turn.t / TURN_T;
   const r = (calm ? 0.13 : 0.27) * Math.pow(Math.sin(Math.PI * u), 2);
@@ -141,7 +141,7 @@ function turnOffset() {
   return [r * Math.sin(a), r * (Math.cos(a) - 1) * 0.8 + r * 0.4];
 }
 // A soft spring with a little overshoot: the stone has weight.
-function stepTilt(dt) {
+function stepTilt(dt: number) {
   const [ox, oy] = turnOffset();
   const gx = tilt.tx + ox, gy = tilt.ty + oy;
   const w = 9, z = 0.72;
@@ -156,12 +156,12 @@ function stepTilt(dt) {
   speed = dt > 0 ? Math.hypot(tilt.x - x0, tilt.y - y0) / dt : 0;
   return Math.hypot(tilt.vx, tilt.vy) > 1e-3 || Math.hypot(gx - tilt.x, gy - tilt.y) > 1e-4;
 }
-function aimTilt(x, y) {
+function aimTilt(x: number, y: number) {
   const m = Math.hypot(x, y), k = m > MAX_TILT ? MAX_TILT / m : 1;
   tilt.tx = x * k; tilt.ty = y * k;
 }
 // A hand's tremor: about one degree, slow.
-function tremor() {
+function tremor(): Vec2 {
   if (calm) return [0, 0];
   const a = 0.017 * drifting, t = clock;
   return [a * (Math.sin(0.41 * t) + 0.5 * Math.sin(0.97 * t + 2)), a * (Math.sin(0.33 * t + 1) + 0.5 * Math.sin(0.83 * t))];
@@ -169,7 +169,7 @@ function tremor() {
 
 /* ---------- frame state ---------- */
 let M = rotation(0, 0), L = lightDir();
-function state() {
+function state(): FrameState {
   const [qx, qy] = tremor();
   M = mul(rotation(tilt.x + qx, tilt.y + qy), spin(yaw));
   L = lightDir();
@@ -192,7 +192,7 @@ function listen() {
 
 /* ---------- frame loop ---------- */
 // Lively while the stone moves; drifting at 30 fps; asleep after 60 s.
-function frame(now) {
+function frame(now: number) {
   raf = 0;
   if (!visible || !gl || !started) return;
   const t0 = performance.now();
@@ -239,11 +239,11 @@ function halt() { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer
 
 /* ---------- pointer ---------- */
 // A press turns into a drag after 8 px, or a hold after 260 ms; otherwise a tap.
-const pointer = { id: null, x0: 0, y0: 0, x: 0, y: 0, tx0: 0, ty0: 0, drag: false, at: 0 };
-const local = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-const onStage = e => e.target === canvas || e.target === stage;
+const pointer: { id: number | null; x0: number; y0: number; x: number; y: number; tx0: number; ty0: number; drag: boolean; at: number } = { id: null, x0: 0, y0: 0, x: 0, y: 0, tx0: 0, ty0: 0, drag: false, at: 0 };
+const local: (e: PointerEvent) => Vec2 = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const onStage: (e: PointerEvent) => boolean = e => e.target === canvas || e.target === stage;
 // The point on the tray under a screen point, at the stone's mid height.
-function trayPoint(x, y) {
+function trayPoint(x: number, y: number): Vec2 {
   const sx = (x / cssW) * 2 - 1, sy = 1 - (y / cssH) * 2, asp = cssW / cssH;
   const d = [0, 1, 2].map(i => cam.f[i] + sx * cam.tanH * asp * cam.r[i] + sy * cam.tanH * cam.u[i]);
   const t = (0.2 - cam.pos[2]) / d[2];
@@ -271,14 +271,14 @@ stage.addEventListener('pointermove', e => {
   if (pointer.drag) aimTilt(pointer.tx0 + (y - pointer.y0) * DRAG_K, pointer.ty0 + (x - pointer.x0) * DRAG_K);
   poke();
 });
-function endPointer(e) {
-  if (e.pointerId !== pointer.id) return;
+function endPointer(e: Event) {
+  if ((e as PointerEvent).pointerId !== pointer.id) return;
   const tap = !pointer.drag && e.type === 'pointerup' && performance.now() - pointer.at < 260;
   pointer.id = null;
   pointer.drag = false;
   // A tap rocks the stone: the tapped side dips, then the spring lifts it.
   if (tap) {
-    const [px, py] = local(e).length ? trayPoint(...local(e)) : [0, 0];
+    const [px, py] = local(e as PointerEvent).length ? trayPoint(...local(e as PointerEvent)) : [0, 0];
     tilt.vy += clamp(px, -1.2, 1.2) * (calm ? 0.5 : 1.1);
     tilt.vx += clamp(-py, -1, 1) * (calm ? 0.5 : 1.1);
   }
@@ -288,7 +288,7 @@ function endPointer(e) {
 
 /* ---------- keys ---------- */
 const STEP = 0.07;
-const ARROWS = { ArrowLeft: [0, -STEP], ArrowRight: [0, STEP], ArrowUp: [-STEP, 0], ArrowDown: [STEP, 0] };
+const ARROWS: Record<string, Vec2> = { ArrowLeft: [0, -STEP], ArrowRight: [0, STEP], ArrowUp: [-STEP, 0], ArrowDown: [STEP, 0] };
 stage.addEventListener('keydown', e => {
   const a = ARROWS[e.key];
   if (!a || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -308,6 +308,19 @@ sound.onChange(on => { if (on) poke(); else snd.quiet(true); });
 new ResizeObserver(() => resize()).observe(stage);
 
 // ?qa hands the state to a test script.
+interface OpalQA {
+  readonly busy: boolean;
+  readonly tilt: typeof tilt;
+  readonly turning: boolean;
+  setTilt(x: number, y: number): void;
+  setLamp(v: number): void;
+  turn(): void;
+  over(o: Partial<FrameState>): void;
+  freeze(on: boolean): void;
+  readonly rung: number;
+  readonly cells: number;
+}
+declare global { var __opal: OpalQA; }
 if (new URLSearchParams(location.search).has('qa')) globalThis.__opal = {
   get busy() { return !!(raf || timer); }, get tilt() { return { ...tilt }; }, get turning() { return !!turn; },
   setTilt(x, y) { aimTilt(x, y); tilt.x = tilt.tx; tilt.y = tilt.ty; tilt.vx = tilt.vy = 0; draw(); },
@@ -333,7 +346,7 @@ try {
   await setup();
   resize(true);
   draw();
-  gl.finish();
+  gl!.finish();
   canvas.classList.add('on');
   mark('first-frame');
   await introDone;

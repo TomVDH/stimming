@@ -1,11 +1,25 @@
 // Opal turn renderer: raw WebGL2, two programs, then bloom.
 // SCENE ray-casts the tray; FINAL tones it. The domains live in two data textures.
-import { TRI_VS, program, linked, target, free, bind, tri } from '../shared/gl.js';
-import { bloomChain } from '../shared/glow.js';
-import { SCENE_FS, FINAL_FS } from './shaders.js';
-import { GRID, LAYERS } from './domains.js';
+import { TRI_VS, program, linked, target, free, bind, tri } from '../../shared/gl.js';
+import { bloomChain } from '../../shared/glow.js';
+import { SCENE_FS, FINAL_FS } from './shaders.ts';
+import { GRID, LAYERS, type Domains, type Vec3 } from './domains.ts';
 
-export async function makeRenderer(gl, { domains }) {
+export interface FrameState {
+  R: Float32Array;
+  cam: { pos: Vec3; r: Vec3; u: Vec3; f: Vec3; tanH: number };
+  light: { d: Vec3; x: Vec3; y: Vec3 };
+  key: number;
+  frameNo: number;
+  expo: number;
+  bloomK: number;
+  bloomLevels: number;
+  play?: number;
+  pin?: number;
+  glint?: number;
+}
+
+export async function makeRenderer(gl: WebGL2RenderingContext, { domains }: { domains: Domains }) {
   if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets');
   const P = await linked(gl, {
     scene: program(gl, TRI_VS, SCENE_FS),
@@ -15,8 +29,8 @@ export async function makeRenderer(gl, { domains }) {
   const bloom = bloomChain(gl, { max: 6 });
 
   // The domains: nearest filter, read by texelFetch.
-  const dataTex = arr => {
-    const t = gl.createTexture();
+  const dataTex: (arr: Float32Array) => { tex: WebGLTexture } = arr => {
+    const t = gl.createTexture() as WebGLTexture;
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -25,8 +39,8 @@ export async function makeRenderer(gl, { domains }) {
   };
   const domA = dataTex(domains.a), domB = dataTex(domains.b);
 
-  let W = 0, H = 0, hdr = null;
-  function resize(w, h) {
+  let W = 0, H = 0, hdr: ReturnType<typeof target> | null = null;
+  function resize(w: number, h: number) {
     W = Math.max(2, w); H = Math.max(2, h);
     gl.canvas.width = W; gl.canvas.height = H;
     free(gl, hdr);
@@ -34,7 +48,7 @@ export async function makeRenderer(gl, { domains }) {
   }
 
   // s: the frame's state from main.js.
-  function frame(s) {
+  function frame(s: FrameState) {
     if (!hdr) return;
     const p = P.scene;
     gl.useProgram(p.p);

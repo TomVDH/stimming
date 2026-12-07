@@ -18,7 +18,28 @@ export const GRID = 16;
 // The soft box's spread, seen inside the stone, in radians.
 export const BOX_SIGMA = 0.045;
 
-function mulberry(seed) {
+export type Vec2 = [number, number];
+export type Vec3 = [number, number, number];
+export interface Cell {
+  k: number;
+  x: number;
+  y: number;
+  z: number;
+  n: Vec3;
+  l0: number;
+  sig: number;
+  g: number;
+  area: number;
+  lobe: number;
+  armed: boolean;
+}
+export interface Domains {
+  a: Float32Array;
+  b: Float32Array;
+  cells: Cell[];
+}
+
+function mulberry(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -32,12 +53,12 @@ function mulberry(seed) {
 // Builds two RGBA float textures, GRID wide and GRID * layers tall.
 // A: jitter x, jitter y, lattice normal x, normal y.
 // B: base wavelength in nm, lobe width, gain, roll phase.
-export function makeDomains(seed = 23) {
+export function makeDomains(seed = 23): Domains {
   const r = mulberry(seed);
   const gauss = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(6.2832 * r());
   const n = GRID * GRID * LAYERS.length;
   const a = new Float32Array(n * 4), b = new Float32Array(n * 4);
-  const cells = [];
+  const cells: Cell[] = [];
   LAYERS.forEach((L, k) => {
     for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
       const idx = (k * GRID + j) * GRID + i;
@@ -63,10 +84,10 @@ export function makeDomains(seed = 23) {
   return { a, b, cells };
 }
 
-const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
-const norm = p => { const l = Math.hypot(p[0], p[1], p[2]) || 1; return [p[0] / l, p[1] / l, p[2] / l]; };
+const dot = (p: Vec3, q: Vec3) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+const norm: (p: Vec3) => Vec3 = p => { const l = Math.hypot(p[0], p[1], p[2]) || 1; return [p[0] / l, p[1] / l, p[2] / l]; };
 // GLSL refract: i and n are unit vectors, eta the index ratio.
-function refract(i, n, eta) {
+function refract(i: Vec3, n: Vec3, eta: number): Vec3 {
   const c = dot(n, i), k = 1 - eta * eta * (1 - c * c);
   if (k < 0) return [0, 0, 0];
   const f = eta * c + Math.sqrt(k);
@@ -76,7 +97,7 @@ function refract(i, n, eta) {
 // The flash of each cell at its centre, as the shader sees it.
 // cam and light are in the tray's frame: the eye's place, the light's direction.
 // It returns the cells whose flash rose past the mark since the last call.
-export function flares(cells, cam, light) {
+export function flares(cells: Cell[], cam: Vec3, light: Vec3) {
   const out = [];
   for (const c of cells) {
     const zz = 1 - (c.x / AX[0]) ** 2 - (c.y / AX[1]) ** 2;

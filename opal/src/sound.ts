@@ -2,16 +2,25 @@
 // A flaring patch rings a small glass tone: red low, blue high.
 // The tone pans with the patch. Velvet whispers under a fast tilt.
 
+import type { audioKit } from '../../shared/stim.js';
+
+type Kit = ReturnType<typeof audioKit>;
+interface Brush {
+  s: AudioBufferSourceNode;
+  fl: BiquadFilterNode;
+  g: GainNode;
+}
+
 const jit = (k = 0.1) => 1 + (Math.random() * 2 - 1) * k;
 // A major pentatonic over two octaves, from C5.
 const STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 
-export function makeSound(kit) {
-  let hall = null, brush = null, lastChime = 0;
-  const live = new Set();
+export function makeSound(kit: Kit) {
+  let hall: ConvolverNode | null = null, brush: Brush | null = null, lastChime = 0;
+  const live = new Set<OscillatorNode>();
 
   // A short bright room: a noise burst that dies over 2.4 s.
-  function makeHall(ac) {
+  function makeHall(ac: AudioContext) {
     const len = Math.round(ac.sampleRate * 2.4);
     const ir = ac.createBuffer(2, len, ac.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
@@ -22,12 +31,12 @@ export function makeSound(kit) {
     cv.buffer = ir;
     const g = ac.createGain();
     g.gain.value = 0.32;
-    cv.connect(g).connect(kit.out);
+    cv.connect(g).connect(kit.out!);
     return cv;
   }
 
   // One glass tone. lam: the patch's wavelength; level 0 to 1; pan -1 to 1.
-  function chime({ lam, level, pan }) {
+  function chime({ lam, level, pan }: { lam: number; level: number; pan: number }) {
     const ac = kit.live();
     if (!ac) return;
     const now = ac.currentTime;
@@ -43,7 +52,7 @@ export function makeSound(kit) {
     const bus = ac.createGain();
     bus.gain.value = 0.11 * Math.min(1, level) * jit(0.15);
     bus.connect(p);
-    p.connect(kit.out);
+    p.connect(kit.out!);
     p.connect(hall);
     // A small glass bar: the fundamental and two inharmonic partials.
     const parts = [[1, 1, 2.4], [2.76, 0.3, 0.9], [5.4, 0.1, 0.35]];
@@ -66,7 +75,7 @@ export function makeSound(kit) {
   }
 
   // Each frame: velvet rustle follows the tilt's speed in radians a second.
-  function frame({ speed }) {
+  function frame({ speed }: { speed: number }) {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
     const t = ac.currentTime;
@@ -80,7 +89,7 @@ export function makeSound(kit) {
       fl.Q.value = 0.6;
       const g = ac.createGain();
       g.gain.value = 0;
-      s.connect(fl).connect(g).connect(kit.out);
+      s.connect(fl).connect(g).connect(kit.out!);
       s.start(0, Math.random() * 0.9);
       brush = { s, fl, g };
     }
