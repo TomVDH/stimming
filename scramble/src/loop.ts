@@ -3,7 +3,7 @@ import { reduced } from '../../shared/stim.js';
 import { state } from './state.ts';
 import { held, renderer } from './setup.ts';
 import { scene, stepWorld } from './world.ts';
-import { camera } from './view.ts';
+import { camera, zoomStep } from './view.ts';
 
 // The toy never sleeps on idle (Tom, 2026-12-06: "Yes, keep moving").
 const FRAME = 1000 / 30;
@@ -20,10 +20,11 @@ function loop(now: number) {
   // Reduced motion eases the crowd to a stop over 2 s.
   const awake = !reduced();
   pace = awake ? Math.min(1, pace + dt / 2) : Math.max(0, pace - dt / 2);
-  if (pace === 0) { draw(); return; }
+  if (pace === 0) { zoomStep(0, true); draw(); return; }
   if (now - lastDraw >= FRAME - 2) {
     const step = held ? 0 : Math.min(0.1, (now - lastDraw) / 1000);
     stepWorld(step * pace);
+    zoomStep((now - lastDraw) / 1000);
     draw();
     lastDraw = now;
   }
@@ -37,5 +38,5 @@ export function wake() {
 export function redraw() {
   if (!state.ready || !state.visible) return;
   if (state.raf) return;
-  state.raf = requestAnimationFrame(() => { state.raf = 0; draw(); });
+  state.raf = requestAnimationFrame(() => { state.raf = 0; zoomStep(0, true); draw(); });
 }

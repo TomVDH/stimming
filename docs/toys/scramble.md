@@ -46,17 +46,17 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Choice | View (segments): Top, Iso; keys 1 and 2 |
 | Actions | None |
 | Slider | None |
-| How to play | 1 2: top or iso view. Tap a corner: a bigger crowd at the next green |
-| Settings | Hour (stepper: Now, Dawn, Day, Afternoon, Golden, Dusk, Blue, Night; Dusk by default), Quality, then Reset |
+| How to play | 1 2: top or iso view. Scroll, pinch, + -: zoom. Drag: look around. 0: back to the whole view. Tap a corner: a bigger crowd at the next green |
+| Settings | Hour (stepper: Now, Dawn, Day, Afternoon, Golden, Dusk, Blue, Night; Dusk by default), Quality, then Reset (also zooms home) |
 | Dev (`?dev`) | Time: Hour. Top camera: height, lens, bearing, east, south. Iso camera: span, height, bearing, east, south. Lock in: Copy view JSON |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
 | Click or tap | Near a corner (30 m): that corner's kerb ends get 1.5 times their usual crowd, at once in a wait, else at the next wait. Taps add up |
-| Drag | Nothing yet |
-| Keys | 1 top view, 2 iso view |
-| Wheel, pinch, tilt | Nothing yet |
+| Drag | Pans the ground under the pointer. Pan reach grows with zoom, up to 260 m out at full zoom |
+| Keys | 1 top view, 2 iso view; + and - zoom about the centre; 0 eases back to the set view |
+| Wheel, pinch | Zoom about the pointer, 1 to 6 times closer, eased; zoom and pan sit on top of the set view of either camera. Tilt: nothing |
 
 ## Renderer and libraries
 
@@ -113,6 +113,7 @@ None.
 | `src/crowd/street.ts` | Street walkers: one pavement run end to end, then a new start |
 | `src/ui/bar.ts` | Bar spec |
 | `src/ui/tap.ts` | A tap on the ground to a corner boost |
+| `src/ui/zoom.ts` | Wheel, pinch and key zoom, drag pan |
 | `src/qa.ts` | QA hooks under `?qa` |
 <!-- /gen:files -->
 

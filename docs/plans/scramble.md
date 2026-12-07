@@ -96,7 +96,7 @@ Look pass (Tom, 2026-12-06: "this is not stylistically very strong sadly.."; he 
 
 Refinements Tom queued after step 1 (2026-12-06: "for refinement later -- crossing textures etc -- can also zoom in closer"):
 - Crossing texture: worn paint and asphalt, in place of flat bars.
-- Zoom in closer.
+- Zoom in closer. Done: wheel, pinch, keys and drag (Tom, 2026-12-06: "lets allow us to zoom").
 
 Later, if Tom asks: C, the GPU crowd on three.js 0.186 WebGPU with a baked fallback.
 

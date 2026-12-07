@@ -4,7 +4,7 @@ import { save, saved, TOY } from '../setup.ts';
 import { HOURS } from '../../../shared/daytime.js';
 import { clock, hour0, isHour, pickHour } from '../world.ts';
 import type { HourKey } from '../world.ts';
-import { aim, CAM, isView, setView, viewJSON, VIEWS } from '../view.ts';
+import { aim, CAM, isView, setView, viewJSON, VIEWS, zoomHome } from '../view.ts';
 import type { CamKey, ViewKey } from '../view.ts';
 import { redraw } from '../loop.ts';
 
@@ -40,14 +40,14 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     options: VIEWS.map((v, i) => ({ value: v.id, label: v.label, key: String(i + 1) })),
     onPick: pickView,
   },
-  help: [['1 2', 'Top or iso view'], ['Tap a corner', 'A bigger crowd at the next green']],
+  help: [['1 2', 'Top or iso view'], ['Scroll, pinch, + -', 'Zoom'], ['Drag', 'Look around'], ['0', 'Back to the whole view'], ['Tap a corner', 'A bigger crowd at the next green']],
   settings: [{
     id: 'hour', label: 'Hour', type: 'choice' as const, display: 'stepper' as const, value: hour0, persist: true,
     options: (['now', ...Object.keys(HOURS)] as HourKey[]).map(value => ({ value, label: HOUR_LABEL[value] })),
     onPick: hourPick,
   }],
   quality: true,
-  reset: () => { ui.choice?.set('top', true); ui.setting?.('hour')?.set('dusk', true); },
+  reset: () => { ui.choice?.set('top', true); ui.setting?.('hour')?.set('dusk', true); zoomHome(true); },
   dev: [
     // The Hour row sets any hour; the Hour setting takes over again on a pick.
     { id: 'hourAt', label: 'Hour', type: 'slider' as const, min: 0, max: 24, step: 0.05, value: clock.hour, group: 'Time',

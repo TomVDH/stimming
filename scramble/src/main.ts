@@ -8,6 +8,7 @@ import { loadSite } from './city/site.ts';
 import { resize } from './view.ts';
 import { draw, redraw, wake } from './loop.ts';
 import './ui/tap.ts';
+import './ui/zoom.ts';
 import './qa.ts';
 
 onReducedChange(() => wake());
