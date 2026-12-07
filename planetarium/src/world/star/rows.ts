@@ -15,6 +15,8 @@ export interface StarRow {
   tex: V4;
   // 1 for a convecting surface: granules and the network; 0 for a smooth face.
   cells: number;
+  // Star Chart's weight on the cool channel: the chromosphere.
+  coolW: number;
   // Sunspot size; 0 has none.
   spots: number;
   // Active regions on the face.
@@ -26,11 +28,10 @@ export interface StarRow {
 }
 
 // The Sun's row in Star Chart: a G star's face.
-const SUN = { disk: [3, 0.7, 0, 0.35] as V4, disk2: [55, 0.9, 0.5, 0.12] as V4, tex: [170, 16, 0.15, 0.55] as V4, cells: 1 };
+const SUN = { disk: [3, 0.7, 0.12, 0.35] as V4, disk2: [55, 0.9, 0.5, 0.12] as V4, tex: [170, 16, 0.15, 0.55] as V4, cells: 1, coolW: 1.15 };
 
 // One camera for all far worlds: every face takes one base light, 3.
 // It shows the face's mean near white, as Star Chart's Sun.
-// The limb mix stays 0: the rim's glow comes with the corona.
 export const ROWS: Record<StarId, StarRow> = {
   // G0, 5,850 K: the Sun's row. Old and quiet: few small spots.
   // Spin: about a month, from v sin i near 2 km/s. Aligned to the orbit (Winn 2008).
@@ -40,10 +41,11 @@ export const ROWS: Record<StarId, StarRow> = {
   ltt9779: { ...SUN, tex: [170, 16, 0.15, 0.62], spots: 0.5, regions: 3, day: 45, tilt: 0 },
   // F, 6,265 K: Procyon's row. Finer, fainter cells; few spots.
   // Spin: about 53 days, from v sin i 1.6 km/s; tilt 59 degrees (Albrecht 2012).
-  wasp12: { disk: [3, 0.6, 0, 0.38], disk2: [60, 0.7, 0.4, 0.1], tex: [150, 14, 0.12, 0.55], cells: 1, spots: 0.3, regions: 2, day: 53, tilt: 59 },
+  wasp12: { disk: [3, 0.6, 0.1, 0.38], disk2: [60, 0.7, 0.4, 0.1], tex: [150, 14, 0.12, 0.55], cells: 1, coolW: 1.05, spots: 0.3, regions: 2, day: 53, tilt: 59 },
   // A0, 9,270 K: Sirius's row. No convection: a smooth, bright face and no spots.
+  // No chromosphere; a faint corona.
   // Spin: about a day, from v sin i 111 km/s (Gaudi 2017); tilt 87 degrees (Ahlers 2020).
-  kelt9: { disk: [3, 0.1, 0, 0.4], disk2: [70, 0, 0.3, 0.06], tex: [120, 10, 0.05, 0.5], cells: 0, spots: 0, regions: 0, day: 1.1, tilt: 87 },
+  kelt9: { disk: [3, 0.1, 0.1, 0.4], disk2: [70, 0, 0.3, 0.06], tex: [120, 10, 0.05, 0.5], cells: 0, coolW: 1, spots: 0, regions: 0, day: 1.1, tilt: 87 },
 };
 
 // The shader takes this many regions.

@@ -110,13 +110,15 @@ export function makeSun(sunDir: Vector3, H: () => number) {
     const px = 2 * DIST * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, H());
     disc.position.copy(camera.position).addScaledVector(sunDir, DIST);
     disc.material = star ? face.material : dm;
+    // A far star's billboard reaches past the limb, out to its corona.
+    let reach = Math.tan(a);
     if (star) {
       // The face stands square to its own sight line, so it maps the sphere exactly.
       disc.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
       disc.lookAt(camera.position);
-      face.update(star, au, disc.quaternion, world, sunDir);
+      reach = face.update(star, au, disc.quaternion, world, sunDir);
     } else disc.quaternion.copy(camera.quaternion);
-    disc.scale.setScalar(Math.max(DIST * Math.tan(a), 1.5 * px));
+    disc.scale.setScalar(Math.max(DIST * reach, 1.5 * px));
     const top = Math.max(L[0], L[1], L[2], 1e-6);
     tint.value.set(h[0] * L[0] / top, h[1] * L[1] / top, h[2] * L[2] / top);
     limb.value = star ? LIMB : 0;

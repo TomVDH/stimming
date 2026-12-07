@@ -1,4 +1,4 @@
-// Planetarium: a far world's star face: the Planck ramp and the rows.
+// Planetarium: a far world's star face: the Planck ramp, the rows and the rim.
 // Run: node --test tests/planetarium-star.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,6 +6,8 @@ import { balanced, hue, STARS } from '../planetarium/src/world/stars.ts';
 import { brightnessTemp, rampColour, rampData, H_MAX, N } from '../planetarium/src/world/star/planck.ts';
 import { toneY } from '../planetarium/src/world/star/tone.ts';
 import { NR, ROWS, regionsOf } from '../planetarium/src/world/star/rows.ts';
+import { CAP, MM, REACH, chromoColour, heightMm, reachTan } from '../planetarium/src/world/star/rim.ts';
+import { starAngle } from '../planetarium/src/world/stars.ts';
 
 const near = (a, b, e) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
 const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -67,4 +69,28 @@ test('regions: in the belts 5 to 35 degrees, axes on the surface, no more than N
     }
   }
   assert.deepEqual(regionsOf('tres2', ROWS.tres2), regionsOf('tres2', ROWS.tres2));
+});
+
+test('the rim: the limb is height 0; the billboard reaches the corona\'s end', () => {
+  // TrES-2 from TrES-2b, 0.03568 AU out.
+  const s = STARS.tres2, sinA = Math.sin(starAngle(s, 0.03568));
+  near(heightMm(Math.asin(sinA), sinA, s.rSun), 0, 1e-6);
+  const reach = Math.atan(reachTan(sinA, s.rSun));
+  near(heightMm(reach, sinA, s.rSun), REACH, 1e-6);
+  assert.ok(reach > Math.asin(sinA));
+  // A star wider than the reach allows stops at the cap.
+  near(reachTan(0.9, 1), Math.tan(CAP), 1e-9);
+  assert.equal(MM, 696);
+});
+
+test('the chromosphere: H-alpha pink-red, its luminance 1', () => {
+  const c = chromoColour();
+  near(lum(c), 1, 1e-9);
+  assert.ok(c[0] > c[2] && c[2] > c[1] && c[1] >= 0, `${c}`);
+});
+
+test('rows: the cool weight is Star Chart\'s; KELT-9 has no chromosphere', () => {
+  assert.equal(ROWS.tres2.coolW, 1.15);
+  assert.equal(ROWS.kelt9.disk2[1], 0);
+  for (const id of Object.keys(STARS)) assert.ok(ROWS[id].disk[2] > 0, id);
 });
