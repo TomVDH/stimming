@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUS, COLOURS, FALL, GATES, LANES, SINK, PITCH, SLOTS, SPUR, THROUGH, Z0, Z1, armWanted, busPlace, busTarget, busX, distance, stationColour, stationZ, gateColour, gateSide, gateZ, parcelColour, place, target,
+  BUS, COLOURS, FALL, GATES, LANES, SINK, PITCH, SLOTS, SPUR, THROUGH, Z0, Z1, armWanted, busPlace, busTarget, busX, distance, rideAhead, stationColour, stationZ, gateColour, gateSide, gateZ, parcelColour, place, target,
 } from '../sorter/src/hall/flow.ts';
 
 const spot = () => ({ dx: 0, dy: 0, z: 0, shown: true });
@@ -76,4 +76,14 @@ test('a pit lane box sinks after its drop', () => {
   const under = place(at + 6, g, spot(), true);
   assert.ok(under.dy < -2 && under.shown);
   assert.equal(place(at + SINK + 0.1, g, spot(), true).shown, false);
+});
+
+test('a picked ride has its station a short way ahead', () => {
+  let seed = 0.13;
+  const rand = () => (seed = (seed * 7.31 + 0.17) % 1);
+  for (const run of [0, 4000, 12345.6]) {
+    const { j, slot } = rideAhead(run, rand);
+    const to = stationZ(busTarget(j, slot)) - Z0 - distance(run, slot);
+    assert.ok(to > 30 && to < 60, `${to}`);
+  }
 });

@@ -146,3 +146,19 @@ export function busPlace(d: number, station: number, j: number, out: Spot & { x:
   if (f > 1) sink(out, v - BUS.branch - FALL, true);
   return out;
 }
+
+// A bus parcel for a near station, 30 to 60 m short of it.
+export function rideAhead(run: number, rand: () => number): { j: number, slot: number } {
+  const first = Math.floor(rand() * 9), start = Math.floor(rand() * BUS.lanes * SLOTS);
+  // Stations one to nine; another one serves if this one has no box.
+  for (let k = 0; k < 9; k++) {
+    const station = 1 + ((first + k) % 9);
+    for (let n = 0; n < BUS.lanes * SLOTS; n++) {
+      const i = (start + n) % (BUS.lanes * SLOTS), j = i % BUS.lanes, slot = Math.floor(i / BUS.lanes);
+      if (busTarget(j, slot) !== station) continue;
+      const to = stationZ(station) - Z0 - distance(run, slot);
+      if (to > 30 && to < 60) return { j, slot };
+    }
+  }
+  return { j: 0, slot: 0 };
+}

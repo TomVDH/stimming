@@ -167,6 +167,7 @@ Tom, 2026-12-06: 'shenzen style pls -- automated -- massive hyper', then
 'lets pbr, use smart instancing -- and get a better layout -- better shadig -- massive -- skylights -- we can have ToD as well',
 then 'a little more of a realistic bus pleas with auto sorting -- lets have a total of 12 colours -- combiend clours too etc'.
 Then 'have the boxs i nteh receptacles slowly go into the pits below ... do a good bprpass on the architecuter ... some cuts of the different angles of the buses'.
+Then 'Ride a parcel'.
 It sits beside the small station. Tom decides whether it replaces the station.
 Claude reads "bus" as a main bus; Tom has not confirmed.
 
@@ -182,7 +183,8 @@ Claude reads "bus" as a main bus; Tom has not confirmed.
 | Pits | Under the bus and atrium receptacles: boxes sink out of sight; a lit strip shows the ink |
 | Building | Portal frames, I-beam columns, concrete and ribbed walls, ducts, sprinkler pipes, deck rails, a lit control room |
 | Views | Seven cuts that run by themselves, 11 s each: hall, bus, sorter, pit, above, loop, decks |
-| Hands | V or Next view holds a view; keys 1 to 7, and 0 lets the cuts run. Nothing in the hall answers a tap yet |
+| Ride | Tap a bus box, or press F (Ride): the camera follows it across the sorter, down the chute and over its pit. A white frame marks the box. Esc, a tap elsewhere, V or 1 to 7 gets off |
+| Hands | Tap a box; V or View holds a view; keys 1 to 7, and 0 lets the cuts run |
 
 - Parcels move in the vertex shader (`parcels.ts`). The CPU sends belt distances only.
 - `flow.ts` holds the same paths in TypeScript, and the tests use it.
@@ -191,7 +193,7 @@ Claude reads "bus" as a main bus; Tom has not confirmed.
 - Reduced motion: no cuts by themselves and no camera drift.
 - `?time=<id>` opens one hour and `?view=<id>` one view, for QA. `?sleep=<ms>` shortens the sleep.
 - Storage: `stimming.sorter.time`, and the shell keeps the Pace setting.
-- Files: `src/hall/` (`run`, `build`, `bus`, `lanes`, `structure`, `roof`, `daylight`, `parcels`, `arms`, `flow`, `inks`, `parts`, `surfaces`, `maps`, `env`, `architecture`, `pits`, `cuts`).
+- Files: `src/hall/` (`run`, `build`, `bus`, `lanes`, `structure`, `roof`, `daylight`, `parcels`, `arms`, `flow`, `inks`, `parts`, `surfaces`, `maps`, `env`, `architecture`, `pits`, `cuts`, `ride`).
 - Measured 2026-12-06 in the in-app pane: first frame 0.7 s cached, up to 7 s with fresh shaders (over the 3 s budget); about 50 ms a frame at 1215 px wide. Not measured in a normal browser window or on a phone.
 
 ## Known issues

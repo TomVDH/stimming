@@ -39,6 +39,8 @@ export function nextCut(): CutId {
 }
 
 const look = new Vector3();
+// A ride moved the camera, so the next frame counts as a new cut.
+export const recut = () => { shown = -1; };
 // Sets the camera, and says if a different cut is now up.
 let shown = -1;
 export function frame(camera: PerspectiveCamera, dt: number, calm: boolean): boolean {

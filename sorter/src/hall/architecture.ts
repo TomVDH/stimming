@@ -36,6 +36,12 @@ export function buildArchitecture(scene: Scene) {
       webs.push({ x, y: Y - deep / 2, z, sx: 0.15, sy: deep, sz: 0.15 });
     }
   }
+  // The near end wall closes the hall behind the first views.
+  for (let x = -HALL.x + 6; x < HALL.x; x += 12) {
+    panels.push({ x, y: 7, z: HALL.near + 4, sx: 11.9, sy: 14, sz: 0.6 });
+    cladding.push({ x, y: (14 + Y) / 2, z: HALL.near + 4, sx: 11.9, sy: Y - 14, sz: 0.5 });
+  }
+  for (let x = -HALL.x; x <= HALL.x; x += 12) pilasters.push({ x, y: Y / 2, z: HALL.near + 3.4, sx: 1, sy: Y, sz: 1 });
   // Long purlins tie the frames together.
   for (let x = -75; x <= 75; x += 15) chords.push({ x, y: Y - 0.1, z: mid, sx: 0.18, sy: 0.24, sz: long });
 
