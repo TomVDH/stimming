@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T00:49:22Z
-updated_at: 2026-12-07T02:26:00Z
+updated_at: 2026-12-07T02:27:28Z
 ---
 
 Tom (2026-12-06): "give all of them an opus 5.5 upgrade or make over -- keep the current as classic -- work 4 by 4".
@@ -39,7 +39,7 @@ Picks: a Settings switch (Programmes: New / Classic); same idea, richer; a compa
 - [x] Batch 22: 84-87 Cooking, Football, Tennis, Bowling
 - [x] Batch 23: 88-91 Rubber duck, Whale, Lift-off, Aurora
 - [x] Batch 24: 92-95 Disco, Slots, Terminal, Aerobics
-- [ ] Batch 25: 96-99 Octopus, Caravan, Ski jump, Candle
+- [x] Batch 25: 96-99 Octopus, Caravan, Ski jump, Candle
 - [ ] Batch 26: 100-103 Hot tub, Call now, Waterbed, Strawberry
 - [ ] Batch 27: 104-107 Motel, Hourglass, Statue, Lipstick
 - [ ] Batch 28: 108-111 Snow face, Doll, Rocking chair, Graveyard
