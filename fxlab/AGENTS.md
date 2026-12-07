@@ -12,7 +12,7 @@ Workbench for the shared shader bundles (`docs/plans/shared-shaders.md`). `noind
 - Compare (Tune): a toy's values on the left of a split, the knobs on the right; drag the line. The toy list is the card's pickable toys.
 - Precip, Glass rain and Gobo share one Play clock.
 - A WebGPU card loads on first open. Its loop runs only on Play, while its module is open.
-- Each module has three tabs. Tune: its own test scene and knobs, with a tick per toy value. Toys: each toy that loads it and the values it passes (a wired toy shows its numbers per setting, as levels 5 · Low: 3; a run-time value reads "varies", with its code in the tooltip); a click on a row picks the toy on the card and opens Tune, the ↗ opens the toy. Copies: side-by-side checks (Compare) and own copies found in toys.
+- Each module has two tabs, three with `?dev`. Tune: its own test scene and knobs, with a tick per toy value. Toys: each toy that loads it and the values it passes (a wired toy shows its numbers per setting, as levels 5 · Low: 3; a run-time value reads "varies", with its code in the tooltip); a click on a row picks the toy on the card and opens Tune, the ↗ opens the toy. Copies, with `?dev` only (Tom, 2026-12-06): side-by-side checks (Compare) and own copies found in toys.
 - More holds All together (every bundle on one window scene, each on a switch) and All checks (every check, Sky included).
 - A check runs a toy's own copy (left) beside the shared module (right), raw WebGL2 or a three.js `ShaderMaterial`, with a difference readout.
 - A new bundle in `shared/` gets a card in All together. `node tools/stackaudit.mjs --write` writes `data.json`. A card's module file must be in the `FX` list in `tools/stackaudit.mjs`, or its Toys tab stays empty.

@@ -1509,7 +1509,10 @@ const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3']]
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
-let tab = ['tune', 'toys', 'copies'].includes(kept.t) ? kept.t : 'tune';
+// Copies is a dev tab: ?dev shows it (Tom, 2026-12-06).
+const DEV = new URLSearchParams(location.search).has('dev');
+document.querySelector('#mode [data-t="copies"]').hidden = !DEV;
+let tab = ['tune', 'toys', ...(DEV ? ['copies'] : [])].includes(kept.t) ? kept.t : 'tune';
 // A check opened from Copies keeps the Copies tab lit and offers a way back.
 let compareFrom = null;
 function compare(id) {
@@ -1531,7 +1534,8 @@ function setMode(v, t = tab) {
   }
   $('pStack').hidden = v !== 'stack'; $('pCheck').hidden = v !== 'check'; $('pBench').hidden = v !== 'bench';
   localStorage.setItem(KEEP, JSON.stringify({ mode, m: benchId, t: tab }));
-  history.replaceState(null, '', v === 'bench' ? `?m=${benchId}` : location.pathname);
+  // The address keeps ?dev, so a reload keeps the Copies tab.
+  history.replaceState(null, '', (v === 'bench' ? `?m=${benchId}` : location.pathname) + (DEV ? (v === 'bench' ? '&dev' : '?dev') : ''));
   if (v === 'bench') benchPanel(); else bar();
   fireShow();
   postShow();
@@ -1557,7 +1561,8 @@ function bar() {
   } else {
     const f = DATA.files?.[BENCH[benchId].file];
     facts = [`shared/${BENCH[benchId].file}`];
-    if (f) facts.push(plural(f.users.length, 'toy'), `<b>${f.users.filter(u => u.shelf === 'main').length}</b> main shelf`, plural(f.hand?.length ?? 0, 'own copy').replace('copys', 'copies'));
+    if (f) facts.push(plural(f.users.length, 'toy'), `<b>${f.users.filter(u => u.shelf === 'main').length}</b> main shelf`);
+    if (f && DEV) facts.push(plural(f.hand?.length ?? 0, 'own copy').replace('copys', 'copies'));
   }
   $('head').innerHTML = facts.map(f => `<span>${f}</span>`).join('');
   const plain = benchId === 'plain', file = plain ? null : TOYS[BENCH[benchId].file];
