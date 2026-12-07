@@ -105,6 +105,12 @@ export const CUTS: Partial<Record<WorldId, Cut[]>> = {
     // Near its star's line: a bright crescent beside the star's wide disc.
     { id: 'crescent', label: 'Crescent by its star', eye: [150, 8, 5], lens: 36 },
   ],
+  wasp12b: [
+    // The hot day side head on, WASP-12 behind the camera.
+    { id: 'day', label: 'Day side', eye: [10, 12, 4.2], lens: 32 },
+    // Side on: the egg's long axis across the frame, WASP-12 off to the left.
+    { id: 'side', label: 'Side on to its star', eye: [95, 6, 4.6], lens: 36 },
+  ],
 };
 
 const DEG = Math.PI / 180;

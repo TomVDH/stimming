@@ -6,9 +6,9 @@ import { WORLDS, axisOf, type WorldId } from './bodies.ts';
 import { STARS, type Star, type StarId } from './stars.ts';
 import { makeLocked, type Locked } from './locked.ts';
 
-export type FarId = 'kelt9b' | 'tres2b' | 'ltt9779b';
+export type FarId = 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
-type Far = { star: StarId; day: number; night: number; albedo: number; jet: number };
+type Far = { star: StarId; day: number; night: number; albedo: number; jet: number; egg?: [number, number, number] };
 
 // day, night: the day side's mean and the night side's temperature, in kelvin.
 // jet: the equator's wind in km/s; none is measured, so a hot Jupiter's usual.
@@ -21,6 +21,11 @@ export const FAR: Record<FarId, Far> = {
   tres2b: { star: 'tres2', day: 1873, night: 1000, albedo: 0.0004, jet: 4 },
   // Day side 2,260 K; night side under 1,330 K. Albedo 0.73: silicate clouds (CHEOPS, 2025).
   ltt9779b: { star: 'ltt9779', day: 2260, night: 1000, albedo: 0.73, jet: 4 },
+  // Day side 3,128 K (TESS, Owens 2021); night side under 2,529 K, so a hot Jupiter's usual.
+  // Albedo: 0.086 and 0.01 in two bands; no clouds (CHEOPS, Akinsanmi 2024).
+  // Egg: Love number h2 1.55 (Akinsanmi 2024); axes 1 + 3q/2, 1 - q/2, 1 - q (Correia 2014).
+  // q = h2/2 (M star / M planet)(R/a)³ = 0.0473.
+  wasp12b: { star: 'wasp12', day: 3128, night: 1500, albedo: 0.05, jet: 4, egg: [1.071, 0.976, 0.953] },
 };
 
 export const isFar = (id: WorldId): id is FarId & WorldId => id in FAR;
@@ -31,7 +36,7 @@ export function makeFar(sunDir: Vector3) {
   const looks = {} as Record<FarId, Locked>;
   for (const id of Object.keys(FAR) as FarId[]) {
     const w = WORLDS[id], f = FAR[id];
-    looks[id] = makeLocked({ star: STARS[f.star], au: w.au, day: f.day, night: f.night, albedo: f.albedo, rKm: w.rKm, jet: f.jet }, sunDir, axisOf(w));
+    looks[id] = makeLocked({ star: STARS[f.star], au: w.au, day: f.day, night: f.night, albedo: f.albedo, rKm: w.rKm, jet: f.jet, egg: f.egg }, sunDir, axisOf(w));
   }
   return {
     looks,

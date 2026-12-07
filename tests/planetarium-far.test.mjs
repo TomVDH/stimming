@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STARS, balanced, blackbody, hue, starAngle } from '../planetarium/src/world/stars.ts';
 import { hotTemp, penumbra, tempAt, thermalData } from '../planetarium/src/world/farmath.ts';
+import { readFileSync } from 'node:fs';
 
 const near = (a, b, e) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
 const DEG = Math.PI / 180;
@@ -31,6 +32,19 @@ test('starAngle: TrES-2 spans about 17 degrees from TrES-2b', () => {
 
 test('starAngle: LTT 9779 spans about 30 degrees from LTT 9779b', () => {
   near(2 * starAngle(STARS.ltt9779, 0.01679) / DEG, 30.5, 0.2);
+});
+
+test('starAngle: WASP-12 spans about 39 degrees from WASP-12b', () => {
+  near(2 * starAngle(STARS.wasp12, 0.0234) / DEG, 39.3, 0.2);
+});
+
+test("WASP-12b: the egg's axes follow from its Love number 1.55", () => {
+  const q = 1.55 / 2 * (1.325 * 1047.57 / 1.47) * (1.965 * 71492 / (0.0234 * 149597870.7)) ** 3;
+  // far.ts and bodies.ts load three, so the test reads their rows as text.
+  const src = f => readFileSync(new URL(`../planetarium/src/world/${f}`, import.meta.url), 'utf8');
+  const [a, b, c] = src('far.ts').match(/wasp12b: \{[^\n]*egg: \[([^\]]+)\]/)[1].split(',').map(Number);
+  near(a, 1 + 1.5 * q, 0.001); near(b, 1 - q / 2, 0.001); near(c, 1 - q, 0.001);
+  near(Number(src('bodies.ts').match(/wasp12b: \{[^\n]*rKm: ([\d.]+)/)[1]), 1.965 * 71492, 1);
 });
 
 test("exposure: a white card's unit keeps KELT-9b's approved look within 0.3%", () => {

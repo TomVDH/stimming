@@ -5,7 +5,7 @@
 // Jupiter's radii are Wikipedia's: 71,488 km by 66,842 km.
 // Distances are the semi-major axes Wikipedia gives.
 
-export type WorldId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b' | 'ltt9779b';
+export type WorldId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 export interface World {
   id: WorldId;
@@ -52,10 +52,11 @@ export const WORLDS: Record<WorldId, World> = {
   kelt9b: { id: 'kelt9b', name: 'KELT-9b', group: 'Far worlds', colour: 'oklch(0.8 0.13 55)', rKm: 138409, flat: 1, tilt: 0, dayH: 35.547, au: 0.03368 },
   tres2b: { id: 'tres2b', name: 'TrES-2b', group: 'Far worlds', colour: 'oklch(0.45 0.08 35)', rKm: 97229, flat: 1, tilt: 0, dayH: 59.295, au: 0.03568 },
   ltt9779b: { id: 'ltt9779b', name: 'LTT 9779b', group: 'Far worlds', colour: 'oklch(0.93 0.02 250)', rKm: 30105, flat: 1, tilt: 0, dayH: 19.0092, au: 0.01679 },
+  wasp12b: { id: 'wasp12b', name: 'WASP-12b', group: 'Far worlds', colour: 'oklch(0.62 0.14 42)', rKm: 140482, flat: 1, tilt: 0, dayH: 26.19405, au: 0.0234 },
 };
 
 // The tray order; [ and ] step through it.
-export const ORDER: WorldId[] = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'kelt9b', 'tres2b', 'ltt9779b'];
+export const ORDER: WorldId[] = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'kelt9b', 'tres2b', 'ltt9779b', 'wasp12b'];
 
 export const isWorld = (v: string | null): v is WorldId => v !== null && v in WORLDS;
 

@@ -3,7 +3,7 @@
 // The heat map stays fixed toward the star, so the globe's turn does not move it.
 // Winds carry the heat's grain east; two phases cross-fade, as Uranus's streaks.
 import { ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, MeshStandardNodeMaterial, RGBAFormat, Vector3 } from 'three/webgpu';
-import { Fn, abs, asin, cameraPosition, clamp, cos, cross, dot, float, floor, fract, max, mix, modelWorldMatrix, mx_fractal_noise_float, normalize, positionWorld, pow, sin, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, asin, cameraPosition, clamp, cos, cross, dot, float, floor, fract, max, mix, modelWorldMatrix, modelWorldMatrixInverse, mx_fractal_noise_float, normalize, positionGeometry, positionWorld, pow, sin, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { hotTemp, thermalData } from './farmath.ts';
 import { balanced, starAngle, type Star } from './stars.ts';
 
@@ -25,6 +25,8 @@ export interface LockedLook {
   rKm: number;
   // The jet's speed at the equator, in km/s.
   jet: number;
+  // A tidal egg's axes over the mean radius: toward the star, along the orbit, along the axis.
+  egg?: [number, number, number];
 }
 
 function thermalTexture() {
@@ -61,7 +63,14 @@ export function makeLocked(look: LockedLook, sunDir: Vector3, axis: [number, num
   const W = (0.2126 * sc[0] + 0.7152 * sc[1] + 0.0722 * sc[2]) * sA * sA;
   // The world's centre; the point's direction from it, in the scene.
   const centre = modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz;
-  const p = normalize(positionWorld.sub(centre));
+  // An egg's frame in the globe's own space: the star's line, the orbit's line, the axis.
+  const e3 = vec3(0, 1, 0), s3 = modelWorldMatrixInverse.mul(vec4(sun, 0)).xyz;
+  const e1 = normalize(s3.sub(e3.mul(dot(s3, e3)))), e2 = cross(e3, e1);
+  const g = normalize(positionGeometry), k = look.egg;
+  // An egg's surface normal, in the scene.
+  const eggNormal = () => normalize(modelWorldMatrix.mul(vec4(
+    e1.mul(dot(g, e1).div(k[0])).add(e2.mul(dot(g, e2).div(k[1]))).add(e3.mul(dot(g, e3).div(k[2]))), 0)).xyz);
+  const p = k ? eggNormal() : normalize(positionWorld.sub(centre));
   const v = normalize(cameraPosition.sub(positionWorld));
 
   // The star's light on the ground, over its light at the zenith: the wide disc sets over a band.
@@ -93,6 +102,8 @@ export function makeLocked(look: LockedLook, sunDir: Vector3, axis: [number, num
   const material = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
   material.colorNode = vec3(0);
   material.outputNode = shade();
+  // The egg stretches the globe along its frame; the egg stays toward the star as the globe turns.
+  if (k) material.positionNode = e1.mul(dot(g, e1).mul(k[0])).add(e2.mul(dot(g, e2).mul(k[1]))).add(e3.mul(dot(g, e3).mul(k[2])));
 
   return {
     material, u,

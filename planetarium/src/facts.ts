@@ -12,7 +12,7 @@
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b' | 'ltt9779b';
+export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -98,6 +98,14 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
       ['star', 'LTT 9779: Sun-like, about 5,440 K, a little smaller than the Sun'], ['from Earth', '264 light years, in Sculptor'],
       ['found', '2020, by NASA\'s TESS satellite']],
     wiki: 'https://en.wikipedia.org/wiki/LTT_9779_b', colour: WORLDS.ltt9779b.colour, compare: WORLDS.ltt9779b.rKm / R_EARTH,
+  },
+  wasp12b: {
+    id: 'wasp12b', name: 'WASP-12b', type: 'hot Jupiter', place: 'round WASP-12', latin: null,
+    rows: [['radius', '22.0 R⊕, 140,500 km on average'], ['mass', '467 M⊕'], ['distance', '0.0234 AU from WASP-12, 3.50 million km'],
+      ['year', '1.09 d'], ['day', '1.09 d, one face to its star'], ['heat', 'day side 3,130 K, night side under 2,530 K'],
+      ['star', 'WASP-12: yellow, about 6,300 K, 1.7 times the Sun across'], ['from Earth', '1,350 light years, in Auriga'],
+      ['found', '2008, by the SuperWASP survey']],
+    wiki: 'https://en.wikipedia.org/wiki/WASP-12b', colour: WORLDS.wasp12b.colour, compare: WORLDS.wasp12b.rKm / R_EARTH,
   },
 };
 

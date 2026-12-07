@@ -164,10 +164,10 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/uranus.ts` | 10 | Uranus's clouds: the ice giant shader with Uranus's profile |
 | `src/world/uranusbands.ts` | 75 | Uranus's bands as numbers: winds and colours by latitude, the profile |
 | `src/world/venusclouds.ts` | 73 | Venus's cloud tops as numbers: winds, drift and colours by latitude; the Y's shape |
-| `src/world/stars.ts` | 83 | The far worlds' stars; a black body's colour from Planck's law and the CIE 1931 observer, with the Sun's light as white |
+| `src/world/stars.ts` | 84 | The far worlds' stars; a black body's colour from Planck's law and the CIE 1931 observer, with the Sun's light as white |
 | `src/world/farmath.ts` | 29 | A locked world's heat as numbers: the hottest point, the heat at a point, the wide star's penumbra, the heat colour table |
-| `src/world/locked.ts` | 105 | A hot world locked face to its star, in TSL: its own heat's glow, its star's light, the winds' grain |
-| `src/world/far.ts` | 42 | The far worlds: each one's star, heat and albedo; their materials |
+| `src/world/locked.ts` | 116 | A hot world locked face to its star, in TSL: its own heat's glow, its star's light, the winds' grain, a tidal egg |
+| `src/world/far.ts` | 47 | The far worlds: each one's star, heat, albedo and shape; their materials |
 | `maps/` | 9.5 MB | Earth's, the Moon's, Mercury's and Mars's maps, 4096 × 2048 WebP; Earth's clouds 2048 × 1024; Jupiter's 3600 × 1800; Titan's 2048 × 1024 (`CREDITS.md`) |
 | `src/ui/bar.ts` | 309 | The bar, the Moons tray, the keys, the camera's, the cuts' and the card's Dev rows |
 | `src/ui/glyphs.ts` | 37 | The tray icons |
@@ -256,6 +256,8 @@ KELT-9b (Tom, 2026-12-06: 'The extremes first') is the first far world, in the t
 TrES-2b (Tom, 2026-12-06: 'Yes, TrES-2b') is the darkest planet known. It reflects under 1% of its starlight; the best fit is 0.04% (Kipping and Spiegel, 2011). So its look is its own heat on a black ball. The day side's mean is 1,873 K: its 1,466 K equilibrium with no heat carried round. The night side is not measured; it takes a hot Jupiter's usual 1,000 K. Under the far worlds' one camera the day side glows a dim ember brown, and the night side is black. TrES-2, a G0 star at 5,850 K, lights it near white and spans 16.8° of its sky. Cuts: Day side; Grazing its star, from behind the world 6.4° off the star's line, as its orbit tilts to Earth, so the world sits on the star's edge.
 
 LTT 9779b (Tom, 2026-12-06: 'Yes, LTT 9779b') is the shiniest planet known: its silicate clouds reflect 73% of its light (CHEOPS, 2025). Under the far worlds' one camera it shows near white, warmed a little by LTT 9779, a G7 star at 5,443 K that spans 30.5° of its sky. Its own heat (day side 2,260 K, night side under 1,330 K) adds little. Sizes are the NASA Exoplanet Archive's: 4.72 Earth radii, 0.01679 AU. Cuts: Day side; Crescent by its star, a bright crescent beside the star's wide disc.
+
+WASP-12b (Tom, 2026-12-07: 'Yes, WASP-12b') is the planet its star eats. Its day side glows at 3,128 K (TESS); its night side is under 2,529 K, so it takes a hot Jupiter's usual 1,500 K. It has no clouds and reflects almost nothing (albedo 0.05). WASP-12, a 6,265 K star, spans 39.3° of its sky. Its star's tide stretches it into an egg: Love number 1.55 (CHEOPS, Akinsanmi 2024) gives axes 1.071, 0.976 and 0.953 times its mean radius, toward the star, along the orbit and along the axis (Correia 2014; Tom: 'Yes, now the egg'). The egg stays on its star as the globe turns. Sizes are the NASA Exoplanet Archive's: 1.965 Jupiter radii, 0.0234 AU. Cuts: Day side; Side on to its star, the egg's long axis across the frame.
 
 Uranus (Tom, 2026-12-06: 'yes uranus good for now') lies on its side. Its IAU north pole leans 82.23°, and the day runs backward about it: 17 h 14 min 52 s (Lamy and others, 2025). It needs no map and no render targets. A profile holds the albedo and the wind by latitude, in the 2020s season: a pale cyan disc, faint bands, a paler and greener summer cap in the north, a dimmer winter south (colours after Irwin and others, 2024). The winds follow Sromovsky and others (2015): 0.08 km/s against the turn at the equator, a jet of 0.25 km/s near 58°. Faint streaks drift on them in the shader: two noise phases of 3 true days, cross-faded, each from a new seed. Cuts: Pole on, and Voyager 2's Departing crescent.
 
@@ -359,7 +361,7 @@ Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-
 - `tests/planetarium-venus.test.mjs`: Venus's cloud-top lap, winds and drift, colours, the profile, the Y.
 - `tests/planetarium-airshell.test.mjs`: the Sun's airmass, the phases' mean, every air look thin and its Rayleigh bluest.
 - `tests/planetarium-uranus.test.mjs`: Uranus's winds, colours and profile; its pole, backward day, tray group and cuts.
-- `tests/planetarium-far.test.mjs`: star colours with the Sun as white, a black body's rise with heat, KELT-9's size from KELT-9b, the day side's mean heat, the penumbra, the heat table; TrES-2's size from TrES-2b, LTT 9779's from LTT 9779b, the exposure's unit against KELT-9b's approved look, TrES-2b's day side.
+- `tests/planetarium-far.test.mjs`: star colours with the Sun as white, a black body's rise with heat, KELT-9's size from KELT-9b, the day side's mean heat, the penumbra, the heat table; TrES-2's size from TrES-2b, LTT 9779's from LTT 9779b, WASP-12's from WASP-12b, WASP-12b's egg from its Love number, the exposure's unit against KELT-9b's approved look, TrES-2b's day side.
 - `npm run build`, `npm run check`; the pane at `/planetarium/`, `?gl`, `?gpu`; 1280 px, 375 x 812, 812 x 375.
 
 ## Known issues

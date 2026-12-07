@@ -14,7 +14,7 @@ export const SUN = new Vector3(-Math.sin(P), 0, Math.cos(P));
 
 // The box round each world that the full view holds, in its radii.
 // Saturn's box leaves room for the rings.
-const FRAME: Record<WorldId, [number, number]> = { mercury: [1, 1], venus: [1, 1], earth: [1, 1], mars: [1, 1], jupiter: [1, 1], saturn: [2.35, 1.05], uranus: [1, 1], moon: [1, 1], titan: [1, 1], kelt9b: [1, 1], tres2b: [1, 1], ltt9779b: [1, 1] };
+const FRAME: Record<WorldId, [number, number]> = { mercury: [1, 1], venus: [1, 1], earth: [1, 1], mars: [1, 1], jupiter: [1, 1], saturn: [2.35, 1.05], uranus: [1, 1], moon: [1, 1], titan: [1, 1], kelt9b: [1, 1], tres2b: [1, 1], ltt9779b: [1, 1], wasp12b: [1, 1] };
 // The box fills this share of the open stage.
 const FILL = 0.66;
 // The full view's lens, in degrees.

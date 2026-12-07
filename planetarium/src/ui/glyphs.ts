@@ -47,6 +47,8 @@ const DRAW: Record<WorldId, () => string> = {
   tres2b: () => `<circle cx="32" cy="32" r="21" fill="${I}" opacity="0.1" stroke="${I}" stroke-width="2.5" stroke-opacity="0.6"/><circle cx="25" cy="27" r="6" fill="${I}" opacity="0.4"/>`,
   // A bright disc with a glint: its clouds mirror its star.
   ltt9779b: () => body(32, 32, 20) + `<circle cx="25" cy="25" r="3.5" fill="${I}"/>`,
+  // An egg drawn long toward its star.
+  wasp12b: () => `<ellipse cx="34" cy="32" rx="23" ry="18" fill="${I}" opacity="0.85"/><circle cx="7" cy="32" r="3" fill="${I}" opacity="0.5"/>`,
 };
 
 // A world's icon as an SVG string.
