@@ -158,6 +158,7 @@ import * as i_cauldron from './cauldron.js';
 import * as i_rupert from './rupert.js';
 import * as i_calaeno from './calaeno.js';
 import * as i_planetarium from './planetarium.js';
+import * as i_deepfield from './deepfield.js';
 import * as i_doner from './doner.js';
 import * as i_ladder from './ladder.js';
 import * as i_boomerang from './boomerang.js';
@@ -337,6 +338,7 @@ export const icons = {
   "rupert": i_rupert,
   "calaeno": i_calaeno,
   "planetarium": i_planetarium,
+  "deepfield": i_deepfield,
   "doner": i_doner,
   "ladder": i_ladder,
   "boomerang": i_boomerang,

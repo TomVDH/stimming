@@ -8,12 +8,12 @@ A section marked (gen) comes from toys.json, series.json or the page source.
 <!-- gen:identity -->
 | | |
 |---|---|
-| Dutch | None yet |
-| Motto | None yet |
-| Shelf | None yet: the Lab entry is its own bean, with Tom's yes |
-| Stage | None |
+| Dutch | Heelal |
+| Motto | Every smudge is a city of suns. |
+| Shelf | Lab, Other, on Slate, until `stimming-gy43` adds the Out there series |
+| Stage | Alpha |
 | Series | None yet (Out there, `outthere`, after `stimming-gy43`) |
-| Accent | None yet |
+| Accent | `oklch(0.82 0.08 75)`, bulge gold |
 | Sound | The space rumble from Star Chart; muted by default |
 | Legacy build | No (Classic builds are gone, 2026-11-30) |
 | Signed off | No |
@@ -209,7 +209,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 - No card, rail, clock or article yet: they wait for the kit (`stimming-2gks`).
 - No taps yet; Space does nothing.
 - Turn shows on the cosmic web, which keeps no time.
-- No favicon until the Lab entry (`shared/favicons/deepfield.png` 404s).
+- The menu icon is Edge (`shared/menu/icons/deepfield.js`), from the Star Chart icon round. The spike copy stays in `icons/spike/starchart-1/edge.js` while that round runs.
 - The Sombrero has no guide image yet.
 
 ## Legacy build

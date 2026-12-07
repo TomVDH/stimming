@@ -4107,6 +4107,38 @@
     "sub": "Stimmings Lab",
     "slate": true
   },
+  "deepfield": {
+    "name": "Deep Field",
+    "nl": "Heelal",
+    "ipa": "ˈɦeːlɑl",
+    "tag": "Every smudge is a city of suns.",
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": "alpha",
+    "version": null,
+    "emblem": "shared/emblems/deepfield.svg",
+    "accent": "oklch(0.82 0.08 75)",
+    "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": false,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
+    "tier": "S",
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
   "purr": {
     "name": "Purr",
     "nl": null,
