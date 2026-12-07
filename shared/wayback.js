@@ -5,6 +5,7 @@ import { markLetters } from './mark.js';
 import { glyphSvg } from './glyphs.js';
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const FINE = matchMedia('(hover: hover) and (pointer: fine)');
 const FRAME = 1000 / 30;
 const fr = (n = 1) => new Promise(r => setTimeout(r, n * FRAME));
 // The bar's first arrival: the box lands oversize, snaps to size and holds.
@@ -99,5 +100,12 @@ export function wayBack({ parts }) {
   // Keyboard focus on a link plays the sequence; Tab between links keeps it.
   el.addEventListener('focusin', () => { if (el.dataset.phase !== 'menu' && el.querySelector(':focus-visible')) enter(); });
   el.addEventListener('focusout', e => { if (!el.contains(/** @type {Node} */ (e.relatedTarget)) && !el.matches(':hover')) leave(); });
+  // A click before the links land goes home at once.
+  // Touch is left out: its tap must open the links first.
+  el.addEventListener('click', e => {
+    if (!FINE.matches || el.dataset.phase === 'menu' || /** @type {Element} */ (e.target).closest('a')) return;
+    const home = parts.find(p => p.href);
+    if (home?.href) location.href = home.href;
+  });
   return el;
 }

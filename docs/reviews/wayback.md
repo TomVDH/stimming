@@ -15,6 +15,7 @@ Clean.
 - **Why it matters:** A person who knows where the glyph leads points and clicks at once, and nothing happens; they click again or give up.
 - **Breaks:** flexibility and efficiency of use; visibility of system status.
 - **Change:** Make the glyph itself go to the menu from the first frame, and let the reveal play over it.
+- **Done 2026-12-06:** with a mouse, a click before the links land goes to the menu.
 
 **A tap on a touch screen likely cannot open it**
 - **What happens:** On touch, the pointer leaves as the finger lifts. `pointerleave` then cancels the beat that `pointerenter` started, and the glyph has no click handler (`shared/wayback.js`). Phones see the mobile block; tablets and touch laptops get the toy.
