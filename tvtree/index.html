@@ -71,7 +71,10 @@
 <script type="module">
 import { initPage, sound, onQuality, pixelRatio, stage, idle } from '../shared/stim.js';
 stage('libs');
-import { LIB, BIG, GROUPS, groupOf, SNOW, CH_LIGHT, BIG_OF, NCH } from './channels.js';
+// The Programmes row picks the library before the tree builds.
+let PROGRAMMES = 'new';
+try { if (localStorage.getItem('stimming.tvtree.programmes') === 'classic') PROGRAMMES = 'classic'; } catch (err) { /* storage is optional */ }
+const { LIB, BIG, GROUPS, groupOf, SNOW, CH_LIGHT, BIG_OF, NCH } = await import(PROGRAMMES === 'classic' ? './channels-classic.js' : './channels.js');
 // Each action runs only once the tree is ready.
 const run = k => () => { if (ready) { ACTS[k](); wake(); } };
 const ui = initPage({ id: 'tvtree', bar: {
@@ -83,6 +86,10 @@ const ui = initPage({ id: 'tvtree', bar: {
   settings: [
     // The contact sheet shows every channel at once.
     { type: 'link', id: 'channels', label: 'Channels', text: `All ${NCH - 1}`, href: 'channels.html', title: 'Every channel on one sheet' },
+    // The atlas compiles at boot, so a new pick reloads the page.
+    { type: 'choice', id: 'programmes', label: 'Programmes', value: 'new', persist: true, display: 'segments',
+      options: [{ value: 'new', label: 'New' }, { value: 'classic', label: 'Classic' }],
+      onPick: v => { if (v !== PROGRAMMES) location.reload(); } },
   ],
   quality: true,
   keys: [['click', 'change the channel of a TV'], ['drag', 'move a TV'], ['hold', 'switch a TV on and off'], ['scroll', 'zoom the view']],
