@@ -1,6 +1,6 @@
 # Out there: eggs, interactions and weather
 
-Status: draft, for Tom's approval (2026-12-07) · Feature bean: `stimming-g1wh` · Epic: `stimming-f492`
+Status: Planetarium list accepted (Tom: "ok", 2026-12-07); Deep Field and Star Chart rows still draft; the three questions open · Feature bean: `stimming-g1wh` · Epic: `stimming-f492`
 
 Tom, 2026-12-07: "start up a bean plan with easter eggs, interactions and planetary weathers for all in the series now -- persist to repo after done -- dont write any code to build this out".
 

@@ -3,8 +3,9 @@
 title: 'Out there: eggs, interactions and weather, the plan'
 status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-07T08:34:47Z
-updated_at: 2026-12-07T08:34:47Z
+updated_at: 2026-12-07T08:37:40Z
 parent: stimming-f492
 ---
 
@@ -17,3 +18,5 @@ Plan: docs/plans/outthere-play.md (draft). Covers every body in Star Chart, Plan
 - [x] Child beans, one per toy and kind
 - [ ] Tom reads the plan and answers its three questions
 - [ ] Status line set to active on Tom's yes
+
+Tom, 2026-12-07, on the Planetarium list shown in chat: "ok". Deep Field and Star Chart rows and the three questions stay open.
