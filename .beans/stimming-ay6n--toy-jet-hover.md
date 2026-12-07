@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-12-07T05:12:14Z
+updated_at: 2026-12-07T05:15:30Z
 parent: stimming-oh7b
 ---
 
@@ -171,3 +171,5 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
 
 - [x] Bomber, a third craft (Tom, 2026-12-06: "a new plane -- type of scary strategic bomber", "multiple big engines having sooty large cone exhausts"): own design, swing wings swept back, four fixed nozzles, flight only, V cycles jet, carryall, bomber. Pass 1; Tom to judge the model and the soot cones live
 - [ ] Afterburner shock diamonds: parked for the bomber; no code changed. They exist in the fluid shader (gas.js `dia`) but do not read in flight
+
+- [x] Bomber takes the jet's exhaust; only the radius differs (Tom, 2026-12-06: "can we get the same jets as the JET")

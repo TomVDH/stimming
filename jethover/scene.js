@@ -752,13 +752,13 @@ export const VEHICLES = {
     r: CARRY_R, len: 9, hoverY: 26, nozDY: 4.3, distK: 2.7, aimY: 21, tightW: 34, lampK: 2.2, dirty: true,
     flight: true, farW: 150, farAft: 45, leanY: -1, boxDrop: 3,
   },
-  // The bomber flies only: four fixed nozzles, wide sooty cones.
+  // The bomber flies only: four fixed nozzles.
   bomber: {
     build: buildBomber, slots: BOMB_NOZ.map(n => [n, 'hot']),
     r: BOMB_R, len: 9, hoverY: 34, nozDY: 1.7, distK: 3.6, aimY: 29, tightW: 80, lampK: 2.5,
     flight: true, farW: 240, farAft: 60,
-    // Its own exhaust: a long, wide flame and heavy dark soot.
-    tune: { xR: BOMB_R, xLen: 14, xSpread: 0.1, xSoot: 3.5, sDark: 1.4, sLife: 6, xTurb: 0.8 },
+    // The jet's exhaust; only the flame is wider (Tom, 2026-12-06).
+    tune: { xR: BOMB_R },
   },
 };
 
