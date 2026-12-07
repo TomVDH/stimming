@@ -16,12 +16,13 @@ Idea 385, Lonely light (working name). One old signal at a Flemish polder crossr
 - [ ] 2. The crossroads (built, awaits Tom's look)
 - [ ] 3. Glass and glow (Belgian) (built, awaits Tom's look)
 - [ ] 4. Signal tray and the Dutch light (built, awaits Tom's look)
-- [ ] 5. British
-- [ ] 6. Vancouver
-- [ ] 7. Japanese
-- [ ] 8. Taiwanese
-- [ ] 9. Texan
-- [ ] 10. Russian
+- [ ] 5. British (built, awaits Tom's look)
+- [ ] 6. Vancouver (built, awaits Tom's look)
+- [ ] 7. Japanese (built, awaits Tom's look)
+- [ ] 8. Taiwanese (built, awaits Tom's look)
+- [ ] 9. Texan (built, awaits Tom's look)
+- [ ] 10. Russian (built, awaits Tom's look)
+- [ ] PBR and photo pass: softbox studio, shadows, surface maps, regional finishes from a Gemini search, photo pass (built, awaits Tom's look)
 - [ ] 11. Hour
 - [ ] 12. Fog
 - [ ] 13. Weather
