@@ -46,6 +46,7 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 - Place: a Flemish polder crossroads. It opens wide; the hand walks up to the lens.
 - Tom, 2026-12-06: "bloom is way too strong and obnoxious -- just put it in model viewer for now". The page opens as a model viewer: the signal alone on a studio stage. `?scene` shows the crossroads.
 - Bloom stays a trace: strength 0.22, threshold 2.2, no lens dirt.
+- Tom, 2026-12-06: "do some serious PBR and high fidelity photo passes". The studio has three softboxes for reflections and one shadow key. Paint carries dust streaks, dirt and orange peel under a thin clear coat; zinc shows spangle; border sheeting has a prism relief; lens glass has dust.
 - Tom, 2026-12-06: "go ahead with the regional variants for now -- incl their unique lens patterns". The Signal tray holds eight lights:
 
 | Light | Mount | Head | Lens | Sequence and extras |
@@ -121,9 +122,10 @@ None copied.
 | `src/state.ts` | Shared values |
 | `src/clock.ts` | The signal clock; it stops while hidden |
 | `src/signal.ts` | Each region's program: phases, blinks, the night blink, the countdown. Pure |
-| `src/world.ts` | Scene, camera, light; the viewer stage or the night (`?scene`) |
+| `src/world.ts` | Scene, camera, light; the viewer stage with a softbox environment and a shadow key, or the night (`?scene`) |
 | `src/place.ts` | Roads, paint, verges, ditches and water, poplars, fields, the far farm |
 | `src/regions.ts` | One spec per regional light: mount, heads, sections, source, lens pattern, housing, visor, backplate, pole, colours. Data only |
+| `src/surface.ts` | Tiling surface maps: paint grime and orange peel, zinc spangle, microprism sheeting, dust on glass |
 | `src/lens.ts` | Lens patterns: relief normal maps, lit-face maps, LED boards, arrow masks |
 | `src/head.ts` | Builds a region's rig from its spec: pole, mast arm or span wire, heads; per lamp: reflector, bulb and filament or LED board, glass, visor, road light; the countdown |
 | `src/flare.ts` | The flare pass: streaks, rays and glow in the air; occlusion by raycast |
@@ -138,7 +140,8 @@ None copied.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Scene | Float target, 4 samples | Standard and physical materials; the lenses use transmission | The whole picture |
+| Shadow | 2048 map, soft PCF | The studio key, its box on the head | Visors on lenses, heads on boards |
+| Scene | Float target, 4 samples | Physical paint with grime, peel and clear coat; spangled zinc; prism sheeting; transmissive lenses with dust | The whole picture |
 | Bloom | Half or full size | `bloomPass()`: soft knee, lens dirt, warm halation | Glow round lit glass and filaments |
 | Flare | Screen | `flarePass` (`src/flare.ts`) | Streak, rays and glow in the air per lamp, scaled by the share of the lens in view |
 | Output | Screen | OutputPass, ACES | Tone mapping and colour space |

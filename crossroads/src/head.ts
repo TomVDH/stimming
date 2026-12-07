@@ -13,10 +13,11 @@ import type { LampId, Lamps, Region } from './signal.ts';
 
 // Dots in the Dutch wait ring.
 const RING = 24;
-import { scene } from './world.ts';
+import { aimKey, scene } from './world.ts';
 import { seen, setFlare, clearFlares } from './flare.ts';
 import { boardMaps, faceMap, glyphMap, normalMap, visorFade } from './lens.ts';
 import { specOf } from './regions.ts';
+import { dust, grime, prism, spangle } from './surface.ts';
 import type { HeadSpec, Section, Spec } from './regions.ts';
 
 // Tuning for the lit lamps. The Dev sheet edits these.
@@ -25,7 +26,14 @@ export const LOOK = { glow: 4.5, halo: 0.35, pool: 10, visor: 0.5, bowl: 1.6, co
 const WARM = 0xffc58a;
 
 const rubber = new MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.92 });
-const zinc = new MeshStandardMaterial({ color: 0x7e8487, roughness: 0.38, metalness: 0.9 });
+// Hot-dip zinc: brackets, bolts, bare poles.
+const zincOf = (color = 0x8a9093) => new MeshStandardMaterial({ color, roughness: 0.9, metalness: 0.9, map: spangle.color, roughnessMap: spangle.rough });
+const zinc = zincOf();
+// Painted plastic or metal: dust streaks, dull dirt, orange peel, a thin clear coat.
+const paintOf = (color: number, rough: number, metal = 0.05) => new MeshPhysicalMaterial({
+  color, roughness: rough, metalness: metal, map: grime.color, roughnessMap: grime.rough,
+  normalMap: grime.peel, normalScale: new Vector2(0.12, 0.12), clearcoat: 0.25, clearcoatRoughness: 0.35,
+});
 // Inside the housing it is dark, so the bowl reflects little of the sky.
 const chrome = new MeshStandardMaterial({ color: 0xdfe3e6, metalness: 1, roughness: 0.14, side: DoubleSide, envMapIntensity: 0.1 });
 
@@ -97,7 +105,7 @@ function visorGeo(kind: Spec['visor'], r: number, len: number) {
 }
 
 // One section: housing, door, lamp source, glass, visor, road light.
-function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitch: number, paint: MeshStandardMaterial) {
+function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitch: number, paint: MeshPhysicalMaterial) {
   const { r } = s, D = spec.depth, front = D / 2;
   const w = 2 * r + 0.1;
   const light = spec.light[s.lamp] ?? 0xffffff, tint = spec.tint[s.lamp] ?? 0xffffff;
@@ -150,7 +158,7 @@ function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitc
     transmission: bulbGlass ? 0.7 : 0.9, thickness: bulbGlass ? 0.03 : 0.006, ior: bulbGlass ? 1.52 : 1.58,
     roughness: bulbGlass ? 0.12 : 0.05, metalness: 0, dispersion: bulbGlass ? 0.3 : 0.1,
     attenuationColor: spec.clear ? new Color(0xffffff) : new Color(tint), attenuationDistance: bulbGlass ? 0.035 : 0.05,
-    clearcoat: 1, clearcoatRoughness: 0.03, normalMap: normalMap(spec.pattern), normalScale: new Vector2(1.4, 1.4),
+    clearcoat: 1, clearcoatRoughness: 0.12, clearcoatRoughnessMap: dust.rough, normalMap: normalMap(spec.pattern), normalScale: new Vector2(1.4, 1.4),
     emissive: new Color(light), emissiveMap: faceMap(spec.pattern, glyph), emissiveIntensity: 0,
   });
   // An arrow lens on a filament lamp: black paint round the arrow.
@@ -192,7 +200,7 @@ function headSize(h: HeadSpec) {
 // One head with its backplate; returns its lamps.
 function buildHead(spec: Spec, h: HeadSpec, parent: Group, z: number) {
   const head = put(new Group(), parent, h.x, h.y, z);
-  const paint = new MeshStandardMaterial({ color: spec.housing, roughness: spec.rough, metalness: 0.15 });
+  const paint = paintOf(spec.housing, spec.rough);
   const { along, across, pitches } = headSize(h);
   const lamps: LampPart[] = [];
   // Sections run top to bottom, or left to right.
@@ -211,12 +219,13 @@ function buildHead(spec: Spec, h: HeadSpec, parent: Group, z: number) {
     const p = spec.plate;
     const [w, hh] = h.horizontal ? [along + 2 * p.margin[1], across + 2 * p.margin[0]] : [across + 2 * p.margin[0], along + 2 * p.margin[1]];
     const bz = spec.depth / 2 - 0.075;
-    const board = new MeshStandardMaterial({ color: p.color, roughness: 0.72 });
+    const board = paintOf(p.color, 0.72);
     put(mesh(new ExtrudeGeometry(roundedRect(w, hh, p.corner, new Shape()), { depth: 0.006, bevelEnabled: false, curveSegments: 8 }), board), head, 0, 0, bz);
     if (p.borderW > 0) {
       const ring = roundedRect(w, hh, p.corner, new Shape());
       ring.holes.push(roundedRect(w - 2 * p.borderW, hh - 2 * p.borderW, Math.max(0.005, p.corner - p.borderW * 0.4), new Path()));
-      const border = new MeshStandardMaterial({ color: p.border, roughness: 0.45 });
+      // Retroreflective sheeting: a fine prism relief, a glossy face.
+      const border = new MeshStandardMaterial({ color: p.border, roughness: 0.28, normalMap: prism.normal, normalScale: new Vector2(0.5, 0.5) });
       put(mesh(new ExtrudeGeometry(ring, { depth: 0.002, bevelEnabled: false, curveSegments: 8 }), border), head, 0, 0, bz + 0.0055);
     }
     for (const sx of [-1, 1]) for (const sy of [-1, 0, 1]) put(mesh(screw, zinc), head, sx * (w / 2 - 0.12), sy * (hh / 2 - 0.14), bz + 0.01);
@@ -227,7 +236,7 @@ function buildHead(spec: Spec, h: HeadSpec, parent: Group, z: number) {
 // A pole skin: plain paint, or bands of two colours.
 function poleSkin(spec: Spec, h: number) {
   const p = spec.pole;
-  if (!p.bands) return new MeshStandardMaterial({ color: p.color, roughness: 0.48, metalness: p.metal });
+  if (!p.bands) return p.metal > 0.6 ? zincOf(p.color) : paintOf(p.color, 0.5, p.metal);
   const c = document.createElement('canvas');
   c.width = 4; c.height = 64;
   const pen = c.getContext('2d')!;
@@ -237,7 +246,7 @@ function poleSkin(spec: Spec, h: number) {
   map.colorSpace = SRGBColorSpace;
   map.wrapS = map.wrapT = RepeatWrapping;
   map.repeat.set(1, h / (2 * (p.band ?? 0.3)));
-  return new MeshStandardMaterial({ map, roughness: 0.5, metalness: p.metal });
+  return new MeshPhysicalMaterial({ map, roughness: 0.5, metalness: p.metal, roughnessMap: grime.rough, normalMap: grime.peel, normalScale: new Vector2(0.12, 0.12), clearcoat: 0.2, clearcoatRoughness: 0.4 });
 }
 
 // A pole at x, with a base flange and a cap.
@@ -382,12 +391,20 @@ export function build(id: Region) {
     else counter(g, h0.x + s0.across / 2 + 0.28, h0.y - s0.along / 2 + 0.15, z);
   }
 
+  // Every solid part casts and takes shadow; glass and lamps do not cast.
+  g.traverse(o => {
+    const m = o as Mesh;
+    if (!m.isMesh) return;
+    m.castShadow = !m.userData.see;
+    m.receiveShadow = true;
+  });
   scene.add(g);
   g.updateMatrixWorld(true);
   for (const l of rig.lamps) l.head.localToWorld(l.at);
   const h0 = spec.heads[0];
   rig.look.set(h0.x, h0.y, spec.mount === 'side' ? z : 0);
   rig.far.set(spec.mount === 'side' ? 0 : h0.x, h0.y - 0.4, 0);
+  aimKey(rig.look);
   clearFlares();
 }
 
@@ -410,7 +427,8 @@ export function lightLamps(levels: Lamps, cd: { lamp: 'red' | 'green'; secs: num
     toEye.subVectors(eye, p.at).normalize();
     const face = Math.max(0, toEye.z);
     p.glass.emissiveIntensity = k * LOOK.glow * (0.25 + 0.75 * face * face) * (p.board ? 0.35 : 1);
-    if (p.inner) p.inner.emissiveIntensity = k * LOOK.visor;
+    // An LED beam is tight, so little of it lights the visor.
+    if (p.inner) p.inner.emissiveIntensity = k * LOOK.visor * (p.board ? 0.25 : 1);
     // The coil is far brighter than anything else; the bloom catches it.
     if (p.coil) p.coil.color.set(WARM).multiplyScalar(k * LOOK.coil);
     if (p.bulb) p.bulb.color.set(WARM).multiplyScalar(0.05 + k * LOOK.coil * 0.08);
