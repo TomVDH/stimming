@@ -100,8 +100,8 @@ const TUNE0 = {
 function defaultsFor(v) {
   const d = { ...TUNE0 };
   const W = VEHICLES[v];
-  // Flight burns clean: a longer flame and little soot.
-  if (W.flight) Object.assign(d, { xLen: 9, xSoot: 0.25 });
+  // Flight: Tom's Dev values for the jet, for every craft (2026-12-06).
+  if (W.flight) Object.assign(d, { xLen: 20, xSoot: 3.65, sDark: 0.54, sLife: 10, xSSpeed: 1.75, sGlow: 2.05, xLit: 10 });
   // The carryall burns the jet's exhaust; only the flame is wider (Tom, 2026-12-06).
   if (W.dirty) d.xR = W.r;
   if (W.tune) Object.assign(d, W.tune);

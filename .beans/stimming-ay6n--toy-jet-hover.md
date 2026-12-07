@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-12-07T05:15:30Z
+updated_at: 2026-12-07T05:18:21Z
 parent: stimming-oh7b
 ---
 
@@ -173,3 +173,5 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
 - [ ] Afterburner shock diamonds: parked for the bomber; no code changed. They exist in the fluid shader (gas.js `dia`) but do not read in flight
 
 - [x] Bomber takes the jet's exhaust; only the radius differs (Tom, 2026-12-06: "can we get the same jets as the JET")
+
+- [x] Flight defaults for every craft are Tom's Dev values for the jet in flight (2026-12-06: "the exhaust efects we have for our small jet -- brign them to the bomber and the carryall"): Length 20, Soot 3.65, Darkness 0.54, Lifetime 10, Speed 1.75, Hot glow 2.05, Lamp light 10
