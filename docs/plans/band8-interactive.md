@@ -129,6 +129,8 @@ Each section: the one action, the scene, the input, the physics, the bar, and wh
 
 ### 5. Juggler (`juggler`, idea 302)
 
+**Scrapped (Tom, 2026-12-06): archived after step 1.**
+
 - **Action:** add balls to the pattern until it breaks.
 - **Scene:** no hands (Tom, 2026-12-06: "do without hand s"). The balls juggle in front of a stage curtain. One spotlight.
 - **Input:** a tap adds a ball. A drag up or down sets the throw height.

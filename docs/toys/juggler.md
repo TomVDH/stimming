@@ -5,7 +5,7 @@
 |---|---|
 | Dutch | None |
 | Motto | None |
-| Shelf | Lab, Slate |
+| Shelf | Archive (Tom, 2026-12-06) |
 | Stage | None |
 | Series | None |
 | Accent | `oklch(0.78 0.13 95)` |
@@ -18,6 +18,7 @@
 
 Balls juggle by themselves in front of a stage curtain. Add balls to the pattern until it breaks.
 Idea 302.
+Scrapped after step 1 (Tom, 2026-12-06: "Archive it").
 
 ## Rules
 
