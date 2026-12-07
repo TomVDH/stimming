@@ -1,15 +1,16 @@
 /* Star catalog: the star card. Three styles; Dev picks one.
-   Two faces (Tom, 2026-11-24): the name is Iosevka, as in the bar; the rest is B612, the Airbus face. */
+   One type set with the article (Tom, 2026-12-06): B612 for the name and writing, slab for labels. */
 .sl-card {
   --ink: oklch(0.12 0.01 275); --fg: #fff;
-  /* The Stage Text Edge Rule (DESIGN.md): slab caps take the stroke, B612 the halo, never both. */
+  /* No text here takes a stroke; only the bars do (Tom, 2026-12-06). */
+  /* The edge ink outlines the constellation chart. */
   --edge: 3.5px; --edge-ink: oklch(0.05 0.01 275);
   --halo: 0 0 3px oklch(0.05 0.01 275), 0 1px 2px oklch(0.05 0.01 275 / 0.9);
   --hair: oklch(1 0 0 / 0.14);
-  /* The label voice: B612 caps, quiet and cool. */
+  /* The label voice: slab caps, quiet and cool. */
   --label: oklch(0.82 0.02 275);
-  /* Body trial (Tom, 2026-12-06): reading text in Iosevka Term Slab; B612 is the way back. */
-  --body: var(--slab, "Iosevka Term Slab", ui-monospace, monospace);
+  /* Values take B612, the house writing voice. */
+  --body: var(--sans, "B612", sans-serif);
   /* The name grows faster than the base; a short screen caps it. */
   --c-name: clamp(24px, min(0.75rem + 2.4vw, 7.5vh), 60px);
   position: absolute; left: 6%; top: 58%; z-index: 2; max-width: min(46ch, 88%); pointer-events: none; color: var(--fg);
@@ -29,12 +30,10 @@
 /* ---- intro: the intro's type and moves ---- */
 /* Words stand on the stage with no box. */
 .sl-card--intro, .sl-card--stamp { font-family: var(--sans, "B612", system-ui, sans-serif); line-height: 1.3; }
-/* Spike (Tom, 2026-12-06): only the large slab name wears the stroke. */
-/* Small text clogs under a 3.5 px stroke, so every other line wears the halo. */
-.sl-card .c-name { -webkit-text-stroke: var(--edge) var(--edge-ink); paint-order: stroke fill; text-shadow: none; }
-.sl-card :is(.c-type, .c-latin, .c-k, .c-v, .c-hint) { -webkit-text-stroke: 0; text-shadow: var(--halo); }
+/* Every line wears the halo. */
+.sl-card :is(.c-name, .c-type, .c-latin, .c-k, .c-v, .c-hint) { -webkit-text-stroke: 0; text-shadow: var(--halo); }
 /* The name holds the star's colour, as the article's does. */
-.sl-card .c-name { color: var(--sc-acc, var(--fg)); font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: var(--c-name); font-weight: 800; line-height: 1.05; letter-spacing: 0.01em; text-transform: uppercase; }
+.sl-card .c-name { color: var(--sc-acc, var(--fg)); font-family: var(--sans, "B612", sans-serif); font-size: var(--c-name); font-weight: 700; line-height: 1.05; letter-spacing: 0.02em; text-transform: uppercase; }
 /* The kind: B612 bold in sentence case, the spectral class after the bar's slash. */
 .sl-card .c-type { margin-top: 0.55em; font-family: var(--sans, "B612", sans-serif); font-size: 1.07em; font-weight: 700; line-height: 1.25; }
 .sl-card .c-type::first-letter { text-transform: uppercase; }
@@ -50,7 +49,7 @@
 /* The catalogue number is a reference, so it stands a step apart and quieter. */
 .sl-card .c-row[data-k="catalogue"] { margin-top: 0.55em; }
 .sl-card .c-row[data-k="catalogue"] .c-v { opacity: 0.72; }
-.sl-card :is(.c-k, .c-hint) { font-family: var(--sans, "B612", sans-serif); font-size: max(10px, 0.8em); font-weight: 700; line-height: 1.2; letter-spacing: 0.1em; text-transform: uppercase; color: var(--label); }
+.sl-card :is(.c-k, .c-hint) { font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: max(11px, 0.84em); font-weight: 700; line-height: 1.2; letter-spacing: 0.12em; text-transform: uppercase; color: var(--label); }
 .sl-card .c-v { font-family: var(--sans, "B612", sans-serif); font-size: 1em; font-weight: 400; line-height: 1.35; }
 /* The body face: the kind, the formal name and the values. */
 .sl-card :is(.c-type, .c-latin, .c-v) { font-family: var(--body); }
@@ -106,7 +105,7 @@
 /* A body too large for the box: its edge as a bright arc over a faint fill. */
 .sl-card .c-sun .c-sun-obj.is-arc { fill: oklch(1 0 0 / 0.05); stroke: oklch(1 0 0 / 0.9); stroke-width: 1.5; }
 .sl-card .c-sun-k {
-  font-family: var(--sans, "B612", sans-serif); font-size: max(10px, 0.8em); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: max(11px, 0.84em); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--label); white-space: nowrap; text-shadow: var(--halo);
 }
 

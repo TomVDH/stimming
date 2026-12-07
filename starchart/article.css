@@ -1,10 +1,9 @@
 /* Star catalog: the article, in the star card's language (Tom, 2026-11-24).
    No box and no edge: white type on the stage, a soft shade behind it, standing in the view's open sky.
-   Two voices, as the annex's (Tom, 2026-12-06): slab for names, heads and labels; B612 for writing. */
+   Two voices (Tom, 2026-12-06): B612 for the name and writing; slab for heads and labels. */
 .sl-art {
   --ink: oklch(0.12 0.01 275); --fg: #fff;
-  /* The Stage Text Edge Rule (DESIGN.md): slab caps take the stroke, B612 the halo, never both. */
-  --edge: 3.5px; --edge-ink: oklch(0.05 0.01 275);
+  /* No text here takes a stroke; only the bars do (Tom, 2026-12-06). */
   --halo: 0 0 3px oklch(0.05 0.01 275), 0 1px 2px oklch(0.05 0.01 275 / 0.9);
   --dot: color-mix(in oklch, var(--fg) 30%, transparent);
   --label: oklch(0.82 0.02 275);
@@ -16,9 +15,8 @@
   /* One fluid base, as the card's: 12 px on a phone, 14 px at 1280, 17 px on a large screen. */
   font-size: clamp(12px, 0.5rem + 0.36vw + 0.2vh, 17px);
 }
-/* Spike (Tom, 2026-12-06): only the large slab name wears the stroke; the rest wears the halo. */
-.sl-art .a-name { -webkit-text-stroke: var(--edge) var(--edge-ink); paint-order: stroke fill; text-shadow: none; }
-.sl-art :is(.a-type, .a-latin, .a-k, .a-v, .a-head, .a-egg, .a-fun li, figcaption, .a-src a, .a-hint), .sl-art .a-fun li::before { -webkit-text-stroke: 0; text-shadow: var(--halo); }
+/* Every line but the body text wears the halo. */
+.sl-art :is(.a-name, .a-type, .a-latin, .a-k, .a-v, .a-head, .a-egg, .a-fun li, figcaption, .a-src a, .a-hint), .sl-art .a-fun li::before { -webkit-text-stroke: 0; text-shadow: var(--halo); }
 /* The body text wears no edge at all (Tom, 2026-12-06); the shade carries it. */
 .sl-art .a-text { -webkit-text-stroke: 0; text-shadow: none; }
 /* The shade: a feathered dark field behind the text, with no edge. */
@@ -37,7 +35,7 @@
 .sl-art .a-photo { margin-bottom: 1em; }
 .sl-art .a-photo img { display: block; width: min(17em, 100%, 48vh); aspect-ratio: 16 / 10; object-fit: cover; }
 /* The name takes the star's colour, as the bar's accent (Tom, 2026-11-25). */
-.sl-art .a-name { color: var(--sc-acc, var(--fg)); font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: clamp(24px, min(0.75rem + 2.1vw, 7vh), 52px); font-weight: 800; line-height: 1.05; letter-spacing: 0.01em; text-transform: uppercase; }
+.sl-art .a-name { color: var(--sc-acc, var(--fg)); font-family: var(--sans, "B612", sans-serif); font-size: clamp(24px, min(0.75rem + 2.1vw, 7vh), 52px); font-weight: 700; line-height: 1.05; letter-spacing: 0.02em; text-transform: uppercase; }
 /* The kind: B612 bold in sentence case, the spectral class after the bar's slash. */
 .sl-art .a-type { margin-top: 0.55em; font-size: 1.07em; font-weight: 700; line-height: 1.25; }
 .sl-art .a-type::first-letter { text-transform: uppercase; }
