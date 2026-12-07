@@ -419,7 +419,9 @@ function applyView() {
   setRot();
 }
 // The pull-back's off-centre framing (Tom, 2026-12-06): a share of the half width and height.
-const OFF = { x: 0.18, y: 0.18 };
+// The wide view holds the star left of centre and the zoom out brings it right.
+// So the drift carries it on to the right, never back: no left-right jiggle.
+const OFF = { x: -0.18, y: 0.18 };
 // Zero at the full star, whole by 3.6, back to zero over the deep's last doublings.
 const offAt = z => ease(clamp((z - 2) / 1.6)) * (1 - ease(clamp((deepL(z) - deepEnd() + 7) / 6)));
 // The camera's sway (Tom, 2026-11-24): a slow drift of the view, as a share of its half width.
@@ -1469,6 +1471,10 @@ function makeFrame() {
       const h = camView([Math.cos(bw.heading), Math.sin(bw.heading), 0]);
       f.bow.set([1 + (bw.style ?? 0), Math.atan2(h[1], h[0]), bowSize(shown, bw.size), bw.kind]);
     }
+    // A lens scene's deep field lies far behind: it keeps most of its screen size, as the stars do.
+    // At the full view it matches the scene; 0.15 of the scene's zoom is left, for depth.
+    const screen = bw.size * view.hw / Math.exp(stops()[2][0]);
+    f.deepK = bowSize(shown, bw.size) ** 0.15 * screen ** 0.85;
     f.bowC.set(bw.col);
   } else { f.bow.fill(0); f.bowC.fill(0); }
   // WR 140's dust shells: one per orbit, counted on the star's own clock.

@@ -2587,6 +2587,8 @@ uniform vec2 uSway;
 uniform vec2 uHoleF;
 // A runaway: on, heading, size in R, kind (0 bow shock, 1 wake); and its colour.
 uniform vec4 uBow;
+// A lens scene's deep field: its cells' scale in R, held near the screen's own.
+uniform float uDeepK;
 uniform vec3 uBowC;
 // A pulsar's pulse: 1 while a beam crosses the eye, 0 between; below 0 for any other star.
 uniform float uPulse;
@@ -2903,7 +2905,7 @@ vec3 lensScene(vec2 q, vec2 Pv) {
   }
   vec3 col = uBowC * host * (gal ? 2.2 : 0.9) + (gal ? uBowC : vec3(0.7, 0.8, 1.0)) * knots * (gal ? 0.5 : 0.6);
   // Every galaxy behind the cluster is bent too: arcs and arclets ring it.
-  col += deepField(b + vec2(13.7, -5.1) * D * 0.01, D);
+  col += deepField(b + vec2(13.7, -5.1) * uDeepK * 0.01, uDeepK);
   // The cluster in front, gold: one giant elliptical, two cores or three, in their own halo.
   vec3 gold = vec3(1.0, 0.8, 0.52);
   if (sty < 2.5) {
@@ -3092,7 +3094,7 @@ vec3 einCross(vec2 p) {
   vec2 t = p - sw * 0.5;
   float tl = max(length(t), 1e-3);
   // The deep field behind, bent round the lens.
-  vec3 col = deepField(t - tE * t / tl + sw * 0.35 + vec2(7.1, 3.3) * D * 0.01, D) * 0.8;
+  vec3 col = deepField(t - tE * t / tl + sw * 0.35 + vec2(7.1, 3.3) * uDeepK * 0.01, uDeepK) * 0.8;
   // The quasar's host galaxy, drawn out into a faint ring through the four images.
   col += vec3(0.75, 0.6, 1.0) * 0.1 * exp(-pow((tl - tE) / (0.1 * tE), 2.0));
   // The lens galaxy, seen near face on: a gold bulge, a short bar, blue arms with dust.
@@ -3820,6 +3822,10 @@ void main() {
     // The stars show clearly only at the deepest zoom (Tom, 2026-12-06).
     // At x32 they hold 0.3 of their light; the deep lifts them to full.
     float sk = uCam.w * uCam.w * uCam.w * mix(0.3, 1.0, smoothstep(1.0, 0.0, uDeep));
+    // A lens scene's deep field is the far sky: the stars give way to it.
+#if BOW_KIND >= 0
+    if (uBow.x > 0.0 && uBow.w > 1.5 && uBow.w < 2.5) sk *= 1.0 - smoothstep(24.0 * uSc, 5.0 * uSc, rp);
+#endif
     c += starfield(gl_FragCoord.xy) * 0.8 * sk * smoothstep(R, R * 1.04, r) * (1.0 - 0.7 * hIn);
   }
   if (uCrowd.x > 0.0) c += crowd(P, gl_FragCoord.xy) * uCrowd.x;
@@ -4670,6 +4676,7 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform3fv(f.u.uBowC, v.bowC);
     gl.uniform1f(f.u.uPulse, v.pulse);
     gl.uniform1f(f.u.uFarK, v.farK ?? 1);
+    gl.uniform1f(f.u.uDeepK, v.deepK ?? v.bow?.[2] ?? 1);
     gl.uniform4fv(f.u.uQuake, v.quake);
     gl.uniform4fv(f.u.uCme, v.cme);
     gl.uniform4fv(f.u.uCme2, v.cme2);

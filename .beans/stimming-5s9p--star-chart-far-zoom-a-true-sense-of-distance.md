@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:51:40Z
-updated_at: 2026-12-07T03:16:15Z
+updated_at: 2026-12-07T03:27:56Z
 parent: stimming-e35i
 ---
 
@@ -52,3 +52,5 @@ Tom (2026-12-06): far out we are really far from the star. A wiggle zooms out fu
 - Pōwehi max zoom: M87 at true scale, glow, kpc jet and globular clusters (m87, uGal; cellStar shared with the Sgr A* crowd); Tom approved, 2026-12-06.
 
 - Earendel and Mothra: the lens scene stays through the zoom (grows 2^16), far glare 0.1, far flare 0.25 (uFarK); Tom approved, 2026-12-06. UHZ1, MoM-z14 and the Einstein Cross not yet checked.
+
+- 2026-12-06: Earendel and Mothra: the off-centre drift runs right only (no left-right jiggle). The deep field keeps most of its screen size (uDeepK) and is the far sky: the sky stars fade out under the lens scene. Tom: good, commit it.
