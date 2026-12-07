@@ -4093,7 +4093,7 @@
       "flashOn": "input",
       "motor": [],
       "colour": "none",
-      "sound": "none",
+      "sound": "extra",
       "motion": "calm",
       "calm": false,
       "checked": "2026-12-06 code"

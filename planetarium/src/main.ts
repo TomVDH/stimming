@@ -21,6 +21,7 @@ import { WORLDS, axisOf, homeOf, type WorldId } from './world/bodies.ts';
 import { speed, spinRate } from './turn.ts';
 import { makeInfo } from './ui/info.ts';
 import { exposeQA } from './qa.ts';
+import { bindRumble } from './sound.ts';
 
 const cover = () => ui.cover?.() ?? { top: 0, bottom: 0 };
 const info = makeInfo({ style: () => String(ui.setting('cardStyle').value), cover });
@@ -184,7 +185,9 @@ try {
   onReducedChange(() => loop.wake());
   bindInput(stage, canvas, rig, () => loop.wake(), () => !!tray()?.isOpen);
   for (const ev of ['pointerdown', 'keydown', 'wheel'] as const) stage.addEventListener(ev, () => loop.wake(), { passive: true });
-  exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora });
+  // The space rumble, muted until the sound button turns it on.
+  const rumble = bindRumble(stage);
+  exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble });
   loop.wake();
   state.ready = true;
   requestAnimationFrame(() => {

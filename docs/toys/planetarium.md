@@ -113,13 +113,14 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 69 | The page |
-| `src/main.ts` | 205 | Boot: the view, the globes, the Earth and Moon system, the rig, the rail, the loop, the bar's handlers, the card and the clock |
+| `src/main.ts` | 208 | Boot: the view, the globes, the Earth and Moon system, the rig, the rail, the loop, the bar's handlers, the card and the clock |
 | `src/setup.ts` | 23 | The stage, the canvas, storage, the intro and its end |
 | `src/state.ts` | 15 | The picked world and turn speed |
 | `src/backend.ts` | 28 | WebGPU or WebGL2, and the start deadline |
 | `src/turn.ts` | 34 | The turn rule: true rate, sped up per body |
 | `src/loop.ts` | 59 | The frame loop; a hold keeps drift frames while the clock shows |
 | `src/qa.ts` | 6 | `window.__planetarium` |
+| `src/sound.ts` | 152 | The space rumble from Star Chart: the rendered loop, the echo hall, the idle cut |
 | `src/view/view.ts` | 88 | Renderer, scene, the Sun's light; places the camera from a pose |
 | `src/view/zoom.ts` | 83 | The zoom's maths: stop weights, pull back, the orbit's scale, followers, glide, swing, lens distance |
 | `src/view/rig.ts` | 253 | The camera rig: the plain orbit and zoom, or the crest views' stops, swing and sway; glide in |
@@ -193,7 +194,7 @@ The card, the article and the clock are DOM over the stage.
 
 ## Sound
 
-None. Muted by default; no layers until Tom names them.
+Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-06: 'have the space rumble from star chart here'): Star Chart's space rumble, ported to `src/sound.ts`. Two deep noise beds, one per side, through two 140 Hz low passes, and twelve low sines round the Sun's root (A sharp, 116.54 Hz) at a quarter, three eighths and a half. It renders once into a 24 s stereo loop whose tail folds over its head. Star Chart's levels: bed 0.12, kit gain 0.385, its three-tap echo hall at 0.8. It rises over about 6 s. Left alone 90 s it fades over 4 s and stops; a pointer, a key or the wheel brings it back. A hidden tab stops it.
 
 ## Quality and performance
 
@@ -218,6 +219,7 @@ None. Muted by default; no layers until Tom names them.
 | `stimming.planetarium.moonRelief` | The Dev Moon Relief row |
 | `stimming.planetarium.sun` | The Dev Flare row |
 | `stimming.planetarium.zoomWeight`, `.long*`, `.wide*`, `.blade` | The Dev camera rows |
+| `stimming.planetarium.sound` | The shell's sound button |
 | `stimming.quality` | The shell's Quality pick, site-wide |
 
 ## Attributions
@@ -236,6 +238,7 @@ None. Muted by default; no layers until Tom names them.
 | CGI Moon Kit (Ernie Wright, NASA SVS; LRO LROC and LOLA) | Maps: the Moon's colour; its normal map from the heights | Public domain (NASA) | `CREDITS.md`, credits page |
 | IGRF-14 (IAGA, 2024) | Data: the geomagnetic pole for 2025 | Published result | Not yet |
 | Hillaire (2020), A scalable and production ready sky and atmosphere rendering technique; Bruneton (2017), precomputed atmospheric scattering | Method: the air's tables, constants and march | Published method; no code copied | Not needed |
+| Star Chart's space rumble (`starchart/choir.js` `renderBed`, `starchart/sound.js`) | Code: the rumble's loop, levels and echo hall, ported to `sound.ts` | This repo | Not needed |
 | Star Chart's lens flare; `shared/flare.js`, after Buoy Business | Code: the flare's glow, orb, streak and ghosts, ported to TSL in `sun.ts` | This repo | Not needed |
 
 ## Tests and QA
