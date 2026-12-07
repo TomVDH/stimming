@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { reduced } from '../../shared/stim.js';
 import { body, turn } from './scene/body.ts';
-import { hand, stretch } from './scene/hand.ts';
+import { hand, LOOP, stretch } from './scene/hand.ts';
 import { atRest, GRIP, kick, makeYoyo, reset, step } from './yoyo.ts';
 
 // The hand stays in this band, so a full string stays in view.
@@ -43,7 +43,7 @@ export function pose() {
   const y = rig.yoyo;
   const len = GRIP + y.s;
   hand.position.set(at.x, at.y, 0);
-  from.set(at.x, at.y + 0.03, -0.012);
+  from.set(at.x + LOOP.x, at.y + LOOP.y, LOOP.z);
   to.set(at.x + Math.sin(y.swing) * len, at.y - Math.cos(y.swing) * len, 0);
   body.position.copy(to);
   stretch(from, to);

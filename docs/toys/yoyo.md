@@ -30,7 +30,7 @@ The pointer is the hand. The timing of the tug is the skill.
 - A study at dusk: olive striped wallpaper, a window with town lights on the left, a sideboard with the one warm lamp on the right, a shelf, a print, a vase and a plant. No neon.
 - The middle of the wall stays calm, so the string reads.
 - A red lacquered yo-yo with brass pinstripes and rivets and an enamel face with three swirls. At speed the face smears into rings.
-- One smooth hand in a navy knit sleeve: jointed fingers, nails, warm knuckles and soft creases. The back of a left hand faces the viewer.
+- A cartoon hand in a navy knit sleeve (Tom, 2026-12-06: "make it cartoon hand"): three chunky fingers and a thumb, soft puffy joins, rosy tips, no nails or creases. The back faces the viewer. The loop sits on the middle finger; the other two hang loose beside it, never folded, so it never reads as a rude sign.
 
 ## Controls
 
@@ -99,7 +99,7 @@ Local copies of shared code: None.
 | `src/scene/backdrop.ts` | 56 | Bakes and blurs the room |
 | `src/scene/paint.ts` | 124 | Textures drawn in code |
 | `src/scene/body.ts` | 105 | The yo-yo |
-| `src/scene/hand.ts` | 175 | Hand, sleeve and string |
+| `src/scene/hand.ts` | 115 | Hand, sleeve and string |
 | `src/scene/skin.ts` | 64 | Pure surface nets for the hand |
 <!-- /gen:files -->
 
@@ -131,7 +131,7 @@ None.
 | Idle | The loop stops when the pointer is up and the yo-yo is at rest |
 | Reduced motion | The swing gets a softer kick and settles sooner |
 | Start-up | Shell default; the hand skin, reflections and room bake build behind the intro |
-| Measured | First frame about 0.5 s, in-app pane, local server, 2026-12-06. Frame rate: None |
+| Measured | First frame about 0.3 s, in-app pane, local server, 2026-12-06. Frame rate: None |
 
 ## State and storage
 
