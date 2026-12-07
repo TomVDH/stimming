@@ -1,17 +1,18 @@
 // Leaf shadows renderer: raw WebGL2, the gobo, three small programs, then bloom.
 // shared/gobo.js draws the leaf masks and blurs them by the sun's disc.
-// The wall pass lights the plaster through the masks and the hand.
+// The wall pass lights the plaster through the masks and the caster.
 import { TRI_VS, program, linked, target, free, bind, tri } from '../shared/gl.js';
 import { bloomChain } from '../shared/glow.js';
 import { goboRenderer, LEAF_SUN } from '../shared/gobo.js';
-import { BAKE_FS, WALL_FS, FINAL_FS } from './shaders.js';
+import { BAKE_FS, wallFS, FINAL_FS } from './shaders.js';
 
-export async function makeRenderer(gl, { tree }) {
+// caster: one entry of CASTERS.
+export async function makeRenderer(gl, { tree, caster }) {
   if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets');
   const gobo = await goboRenderer(gl, { tree });
   const P = await linked(gl, {
     bake: program(gl, TRI_VS, BAKE_FS),
-    wall: program(gl, TRI_VS, WALL_FS),
+    wall: program(gl, TRI_VS, wallFS(caster)),
     final: program(gl, TRI_VS, FINAL_FS),
   });
   const empty = gl.createVertexArray();
@@ -60,7 +61,7 @@ export async function makeRenderer(gl, { tree }) {
     gl.uniform1f(w.u.uBump, s.bump);
     gl.uniform4fv(w.u.uHand, s.hand);
     gl.uniform1f(w.u.uSplay, s.splay);
-    // The hand stands 0.6 m from the wall.
+    // The caster stands 0.6 m from the wall.
     gl.uniform1f(w.u.uHandSoft, LEAF_SUN.discAt(0.6)[0] * 1.2 + pxM);
     tri(gl, hdr, empty);
 

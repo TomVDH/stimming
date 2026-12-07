@@ -1,5 +1,5 @@
 // Leaf shadows: late sun through a tree's leaves, dappled on a plaster wall.
-// The breeze sways the branches; a tap sends a gust; the pointer casts a hand.
+// The breeze sways the branches; a tap sends a gust; the pointer casts a shadow.
 import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
@@ -7,6 +7,7 @@ import { detail } from '../shared/detail.js';
 import { makeRenderer } from './render.js';
 import { growLeaves, goboWind } from '../shared/gobo.js';
 import { makeSound } from './sound.js';
+import { CASTERS } from './casters.js';
 mark('libs');
 
 const ID = 'leafshadows';
@@ -23,6 +24,14 @@ let gl = null, R = null, raf = 0, timer = 0, visible = true, last = 0, frameNo =
 let cssW = 1, cssH = 1, dpr = 1, started = false, lastInput = 0, lastMove = 0, frozen = false;
 let view = { x: -1.2, y: -0.75, w: 2.4, h: 1.5 };
 let drifting = 1;
+
+// The caster: ?caster=<id>, else one at random, never the last one twice.
+const casterArg = new URLSearchParams(location.search).get('caster');
+const caster = CASTERS.find(c => c.id === casterArg) ?? (() => {
+  const pool = CASTERS.filter(c => c.id !== saved('caster'));
+  return pool[Math.floor(Math.random() * pool.length)];
+})();
+save('caster', caster.id);
 
 const tree = growLeaves(7);
 // The wind holds the branch springs, the gust fronts and the phases.
@@ -46,9 +55,9 @@ const ui = initPage({ id: ID, bar: {
     poke();
   } },
   quality: true,
-  keys: [['move', 'cast your hand'], ['click', 'send a gust'], ['Space', 'gust']],
+  keys: [['move', 'cast a shadow'], ['click', 'send a gust'], ['Space', 'gust']],
   help: [
-    ['move', 'Move over the wall to cast your hand\'s shadow'],
+    ['move', 'Move over the wall to cast a shadow'],
     ['click', 'Tap to send a gust through the leaves'],
     ['Space', 'Press Space for a gust'],
   ],
@@ -233,6 +242,7 @@ new ResizeObserver(() => resize()).observe(stage);
 
 // ?qa hands the state to a test script.
 if (new URLSearchParams(location.search).has('qa')) globalThis.__leaf = {
+  get caster() { return caster.id; },
   get busy() { return !!(raf || timer); }, get fronts() { return fronts.length; }, get view() { return { ...view, cssW, cssH }; },
   gust: (a, x) => gust(a, x), setBreeze(v) { breeze = v; poke(); },
   showHand(x, y) { hand.ta = hand.a = 1; hand.tx = hand.x = x; hand.ty = hand.y = y; hand.ang = armAngle(); draw(); },
@@ -244,7 +254,7 @@ if (new URLSearchParams(location.search).has('qa')) globalThis.__leaf = {
 async function setup() {
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) throw new Error('no webgl2');
-  R = await makeRenderer(gl, { tree });
+  R = await makeRenderer(gl, { tree, caster });
   sizeKey = '';
 }
 onContextLoss(canvas, {
