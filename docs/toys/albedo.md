@@ -60,4 +60,4 @@ A first look, a spike (Tom, 2026-12-06: plan approved). Scene type: three.js 0.1
 - Later (Tom, 2026-12-06): aircraft, airships or carriers in the sky; atmospheric haze, distance, time of day.
 - Strict type check: `shared/megacity/*.js` fails strict mode, so the toy has no `tsconfig.json` yet. The fix is type shims in `shared/megacity/`, which needs its own bean and Tom's yes.
 - A finished-building kind, coral accents, the small animations.
-- A favicon: `shared/favicons/albedo.png` is missing, so the page logs one 404. Tom runs `tools/favicons.mjs` for it.
+- The favicon (`shared/favicons/albedo.png`) still shows round 1's tile. Tom reruns `tools/favicons.mjs` once the menu draws its icons.
