@@ -19,6 +19,7 @@
 A slow, heavy hydraulic press crushes one thing at a time. Hold to drive the ram down; let go and it rises.
 Each thing fails its own way. A drink can folds ring by ring from the top. A wood block on end splits along the grain four times; each piece kinks outward and splinters fly.
 A rubber ball squashes flat and springs back. Near half its height it bursts: the ram drops, the skin lies flat, and scraps fly.
+A glass tumbler holds still near the press limit, then shatters. Shards and dust fall on the bed, and the ram grinds them.
 
 ## Rules
 
@@ -94,7 +95,9 @@ None.
 | `src/scene/woodmesh.ts` | | The wood staves, their kinks, and the splinters |
 | `src/ball.ts` | | Ball load curve, the burst, the squash and the burst skin shapes |
 | `src/scene/ballmesh.ts` | | The ball mesh, its burst, and the rubber scraps |
-| `src/scene/bits.ts` | | Small flying bits: splinters and scraps, with a bounce and rest |
+| `src/scene/bits.ts` | | Small flying bits: splinters, scraps, shards and dust, with a bounce and rest |
+| `src/glass.ts` | | Glass load curve: the hold, the shatter, the shard crunch |
+| `src/scene/glassmesh.ts` | | The tumbler, its shards and its dust |
 | `src/ui/swatches.ts` | | Tray swatches drawn in a canvas |
 | `src/scene/canmesh.ts` | | The can mesh |
 | `src/scene/frame.ts` | | The press: base, bed, columns, crown, cylinder, ram, gauge hose |
@@ -109,6 +112,7 @@ None.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Shadow | Lamp spot map, 2048 | Depth | Shadows of the press and the can |
+| Transmission | Three's own target | `MeshPhysicalMaterial` with transmission | The glass and its shards, only while the glass is on the bed |
 | Main | Canvas | `MeshPhysicalMaterial` with colour, ORM and bump maps from `finish.ts` | The scene, ACES tone mapping |
 
 ### Uniforms
@@ -126,7 +130,7 @@ None.
 | Pixel ratio | `pixelRatio` |
 | Slow-frame step | None |
 | Idle | The loop stops when the ram and the gauge needle are still |
-| Reduced motion | The gauge needle is critically damped: no overshoot. No splinters or scraps fly; split pieces and the burst skin take their new shape at once |
+| Reduced motion | The gauge needle is critically damped: no overshoot. No splinters or scraps fly; split pieces and the burst skin take their new shape at once. Glass shards and dust lie on the bed at once |
 | Start-up | The PBR maps draw per pixel before the first frame (about 0.64 s); first frame about 1.4 s in the pane (2026-12-06), budget 3 s |
 | Measured | Not yet |
 
@@ -145,7 +149,7 @@ None.
 
 ## Tests and QA
 
-`tests/press-ram.test.mjs`: ram travel, the give, the stall, spring-back, can fold layout, wood cracks, pieces and kink, the ball spring-back, burst and squash bounds.
+`tests/press-ram.test.mjs`: ram travel, the give, the stall, spring-back, can fold layout, wood cracks, pieces and kink, the ball spring-back, burst and squash bounds, the glass hold and shatter.
 
 ## Known issues
 

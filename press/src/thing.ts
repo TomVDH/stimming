@@ -5,10 +5,12 @@ import { makePress } from './ram.ts';
 import type { Thing } from './ram.ts';
 import { WOOD, woodLoad } from './wood.ts';
 import { BALL, ballElastic, ballLoad } from './ball.ts';
+import { GLASS, glassElastic, glassLoad } from './glass.ts';
 import { canMesh, newCan, shape } from './scene/canmesh.ts';
 import { newWood, shapeWood, stepWood, woodGroup } from './scene/woodmesh.ts';
 import { ballMesh, newBall, shapeBall, stepBall } from './scene/ballmesh.ts';
-import { ballSwatch, canSwatch, woodSwatch } from './ui/swatches.ts';
+import { glassGroup, newGlass, shapeGlass, stepGlass } from './scene/glassmesh.ts';
+import { ballSwatch, canSwatch, glassSwatch, woodSwatch } from './ui/swatches.ts';
 
 // A thing: its load model, its mesh, and how it shows a crush.
 export interface Kind extends Thing {
@@ -38,7 +40,12 @@ const ball: Kind = {
   h: 2 * BALL.r, load: ballLoad, spring: 0.004, elastic: ballElastic,
   mesh: ballMesh, preview: ballSwatch, fresh: newBall, show: shapeBall, step: stepBall,
 };
-export const KINDS: Kind[] = [can, wood, ball];
+const glass: Kind = {
+  id: 'glass', name: 'Glass tumbler', about: 'Holds still, then shatters.',
+  h: GLASS.h, load: glassLoad, spring: 0.002, elastic: glassElastic,
+  mesh: glassGroup, preview: glassSwatch, fresh: newGlass, show: shapeGlass, step: stepGlass,
+};
+export const KINDS: Kind[] = [can, wood, ball, glass];
 export const kindOf = (id: string | null) => KINDS.find(k => k.id === id) ?? KINDS[0];
 
 export const press = makePress();
@@ -55,6 +62,8 @@ export function fresh() {
 // Put another kind of thing on the bed.
 export function setKind(k: Kind) {
   thing.mesh.visible = false;
+  // A fresh reset clears its flying bits off the bed.
+  thing.fresh();
   thing = k;
   thing.mesh.visible = true;
   fresh();

@@ -65,7 +65,7 @@ export function shapeBall(d: number) {
 }
 
 // Torn scraps of rubber.
-const scraps = makeBits(new BoxGeometry(0.07, 0.006, 0.05), rubber, 24);
+const scraps = makeBits(new BoxGeometry(0.07, 0.05, 0.006), rubber, 24);
 scene.add(scraps.mesh);
 const tmp = new Vector3();
 function tear(d: number) {

@@ -14,27 +14,43 @@ export interface Spray {
   out: () => Vector3;
   speed: [number, number];
   size: [number, number];
+  // keep: under reduced motion the bits lie on the bed at once.
+  keep?: boolean;
 }
 
 export function makeBits(geo: BufferGeometry, mat: Material, max: number) {
   const mesh = new InstancedMesh(geo, mat, max);
   mesh.castShadow = true;
+  // The bits fly outside any bounds the mesh keeps.
+  mesh.frustumCulled = false;
   mesh.count = 0;
   let bits: Bit[] = [];
   const m4 = new Matrix4(), dq = new Quaternion(), ax = new Vector3(), sc = new Vector3(), tmp = new Object3D();
 
-  // Fling n bits; reduced motion flings none.
+  // Fling n bits. Reduced motion flings none, or lays kept bits down.
   function fling(n: number, s: Spray) {
-    if (reduced()) return;
+    const still = reduced();
+    if (still && !s.keep) return;
     for (let i = 0; i < n && bits.length < max; i++) {
       const sp = s.speed[0] + Math.random() * (s.speed[1] - s.speed[0]);
-      bits.push({
+      const b: Bit = {
         p: s.from(), v: s.out().multiplyScalar(sp),
         q: new Quaternion().setFromAxisAngle(new Vector3(Math.random(), Math.random(), Math.random()).normalize(), Math.random() * 6),
         w: new Vector3((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30),
         s: s.size[0] + Math.random() * (s.size[1] - s.size[0]), rest: false,
-      });
+      };
+      if (still) {
+        b.p.addScaledVector(b.v, 0.04).setY(0.006);
+        lie(b);
+      }
+      bits.push(b);
     }
+  }
+  // A bit at rest lies flat at a random heading.
+  function lie(b: Bit) {
+    b.rest = true;
+    tmp.rotation.set(Math.PI / 2, 0, Math.random() * Math.PI * 2);
+    b.q.copy(tmp.quaternion);
   }
   // One frame. face: the ram face height. Returns true while any fly.
   function step(dt: number, face: number) {
@@ -56,11 +72,7 @@ export function makeBits(geo: BufferGeometry, mat: Material, max: number) {
         b.p.y = ground;
         b.v.y *= -0.25; b.v.x *= 0.5; b.v.z *= 0.5; b.w.multiplyScalar(0.4);
         // A slow bit lies down flat at a random heading.
-        if (b.v.lengthSq() < 0.5) {
-          b.rest = true;
-          tmp.rotation.set(Math.PI / 2, 0, Math.random() * Math.PI * 2);
-          b.q.copy(tmp.quaternion);
-        }
+        if (b.v.lengthSq() < 0.5) lie(b);
       }
     }
     mesh.count = bits.length;

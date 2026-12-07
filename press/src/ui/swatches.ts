@@ -45,3 +45,16 @@ export const ballSwatch = () => pad(g => {
   g.strokeStyle = 'rgba(60,10,8,0.6)'; g.lineWidth = 1.5;
   g.beginPath(); g.ellipse(48, 50, 32, 8, 0, 0, Math.PI); g.stroke();
 });
+// A clear glass tumbler: pale edges, a heavy base, a rim ellipse.
+export const glassSwatch = () => pad(g => {
+  const side = g.createLinearGradient(26, 0, 70, 0);
+  side.addColorStop(0, 'rgba(210,235,225,0.75)'); side.addColorStop(0.18, 'rgba(160,190,180,0.18)');
+  side.addColorStop(0.7, 'rgba(160,190,180,0.12)'); side.addColorStop(0.86, 'rgba(240,250,246,0.7)'); side.addColorStop(1, 'rgba(190,215,205,0.5)');
+  g.fillStyle = side;
+  g.beginPath(); g.moveTo(26, 20); g.lineTo(70, 20); g.lineTo(66, 80); g.lineTo(30, 80); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(200,228,216,0.45)';
+  g.fillRect(30, 70, 36, 10);
+  g.strokeStyle = 'rgba(230,245,240,0.8)'; g.lineWidth = 1.5;
+  g.beginPath(); g.ellipse(48, 20, 22, 5, 0, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.ellipse(48, 80, 18, 4, 0, 0, Math.PI); g.stroke();
+});

@@ -130,3 +130,27 @@ test('ball: the squashed shape stays between the plates', () => {
   }
   assert.ok(ballLoad(burstAt() - 1e-3) > 0.85 && ballLoad(burstAt() + 1e-3) === 0);
 });
+
+import { GLASS, FINE, glassElastic, glassLoad, isShattered } from '../press/src/glass.ts';
+
+const glass = () => ({ h: GLASS.h, load: glassLoad, spring: 0.002, elastic: glassElastic });
+
+test('glass: holds near the peak, and springs back before it shatters', () => {
+  assert.ok(glassLoad(GLASS.at - 1e-4) > 0.9);
+  assert.equal(glassLoad(GLASS.at + 1e-4, GLASS.at + 1e-4), 0);
+  const s = makePress(), t = glass();
+  for (let i = 0; i < 60 * 2.2; i++) stepPress(s, t, true, 1 / 60);
+  assert.ok(s.dmax > 0 && !isShattered(s.dmax));
+  for (let i = 0; i < 60 * 5; i++) stepPress(s, t, false, 1 / 60);
+  assert.equal(shown(s, t), 0);
+});
+
+test('glass: shatters, the ram drops hard, then stalls on the shards', () => {
+  const s = makePress(), t = glass();
+  let most = 0;
+  for (let i = 0; i < 60 * 30; i++) { stepPress(s, t, true, 1 / 60); most = Math.max(most, s.give); }
+  assert.ok(isShattered(s.dmax));
+  assert.ok(most > 0.02, `give ${most}`);
+  assert.ok(s.F > 0.95, `F ${s.F}`);
+  assert.ok(s.face < FINE + 0.05 && s.face > 0, `face ${s.face}`);
+});
