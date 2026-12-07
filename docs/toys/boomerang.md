@@ -1,0 +1,159 @@
+# Boomerang (`boomerang/`)
+
+<!-- gen:identity -->
+| | |
+|---|---|
+| Dutch | See `toys.json` |
+| Shelf | Slate |
+| Stage | None |
+| Series | None |
+| Accent | See `toys.json` |
+| Sound | No |
+| Legacy build | No (Classic builds are gone, 2026-11-30) |
+| Signed off | No |
+<!-- /gen:identity -->
+
+## Idea
+
+Idea 300. Throw a boomerang across a field. It curves home. Catch it.
+
+## Rules
+
+- The flight stays simple: a turn circle, lift from speed, drag. No full aerodynamics.
+- `flight.ts` holds all flight maths and imports no three.js.
+- Drag is 0.001 v², not the plan's 0.02 v². At 0.02 the boomerang falls before the loop closes.
+- The flick curve is flat in the middle, so a normal flick comes home.
+
+## Direction
+
+- An open grass field, late afternoon, from the thrower's eyes. Long shadows.
+- Step 1 blocks the place in. The look is step 2.
+
+## Controls
+
+<!-- gen:bar -->
+Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+
+| Group | Holds |
+|---|---|
+| Choice | None (Wind comes in step 3) |
+| Actions | `Reset` (R): the boomerang is back in the hand, the head faces front |
+| Slider | None |
+| How to play | Drag down, flick up; flick sideways; tap; R |
+| Settings | Quality and Reset |
+| Dev (`?dev`) | Flight: turn radius, drag, climb. Camera: eye height, lens, rest tilt, head speed |
+<!-- /gen:bar -->
+
+| Gesture | Does |
+|---|---|
+| Click or tap | In flight: catches, if it is within 1.5 m of the eye and under 2.5 m |
+| Drag | Drag down, flick up: throws. Flick speed sets speed, flick angle sets heading |
+| Keys | R: reset |
+| Wheel, pinch, tilt | None |
+
+The head follows the boomerang. The next throw goes where the head faces.
+A missed boomerang lands, skids, and is back in the hand after 2.5 s.
+
+## Renderer and libraries
+
+<!-- gen:stack -->
+| | |
+|---|---|
+| Stack type | Scene |
+| Tier | three.js |
+| Libraries | three |
+| Importmap | Word for word |
+<!-- /gen:stack -->
+
+A camera turns through lit 3D objects, so three.js WebGL.
+
+## Shared modules
+
+<!-- gen:shared -->
+| Module | Imports |
+|---|---|
+| `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `reduced`, `pixelRatio`, `onQuality` |
+| `shared/intro.js` | `intro` |
+<!-- /gen:shared -->
+
+Local copies of shared code: none.
+
+## Files
+
+<!-- gen:files -->
+| File | Role |
+|---|---|
+| `index.html` | The page |
+| `src/main.ts` | Boot |
+| `src/setup.ts` | Stage, canvas, renderer, intro |
+| `src/state.ts` | Shared values |
+| `src/flight.ts` | Flight, catch window, flick maths |
+| `src/input.ts` | Pointer: wind-up, flick, catch tap |
+| `src/loop.ts` | Frame loop and the throw, catch and fetch |
+| `src/view.ts` | Head and canvas size |
+| `src/scene/world.ts` | Scene, sky, sun |
+| `src/scene/field.ts` | Ground, tufts, posts, trees |
+| `src/scene/boomerang.ts` | The flying and the held boomerang |
+| `src/ui/bar.ts` | The bar |
+<!-- /gen:files -->
+
+## Render pipeline
+
+| Pass | Target | Shader or material | Does |
+|---|---|---|---|
+| Shadow | Shadow map 2048 | three.js | Sun shadows, 84 m box |
+| Main | Screen | Standard materials, sky shader | The field |
+
+### Uniforms
+
+| Uniform | Type | Meaning | Range or default |
+|---|---|---|---|
+| `uSun` | vec3 | Sun direction in the sky | Fixed |
+| `uHaze`, `uTop` | colour | Sky at the horizon and overhead | Fixed |
+
+## Sound
+
+None.
+
+## Quality and performance
+
+| | |
+|---|---|
+| Pixel ratio | `pixelRatio` |
+| Slow-frame step | None (step 4) |
+| Idle | The loop stops when no wind-up, flight or head turn is in motion |
+| Reduced motion | The spin is slower |
+| Start-up | Shell default |
+| Measured | None |
+
+## State and storage
+
+| Key | Holds |
+|---|---|
+| None | Dev rows persist through the shell |
+
+## Attributions
+
+| Source | Kind | Licence | Credit shows |
+|---|---|---|---|
+| three.js 0.170.0 | Library | MIT | `CREDITS.md` |
+
+## Tests and QA
+
+`tests/boomerang-flight.test.mjs`: return, catch window, weak and wild throws, flick.
+
+## Known issues
+
+- No favicon yet: `tools/favicons.mjs` launches a browser, so Tom runs it. The page logs one 404.
+
+## Legacy build
+
+None. Classic builds are gone (Tom, 2026-11-30).
+
+## History
+
+| | |
+|---|---|
+| Epic | `stimming-p0bu` |
+| Bean | `stimming-0u78` |
+| Plans | `docs/plans/band8-interactive.md`, section 2 |
