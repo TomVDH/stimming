@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T21:51:37Z
-updated_at: 2026-12-07T04:34:34Z
+updated_at: 2026-12-07T04:50:22Z
 ---
 
 Tom, 2026-11-30: a new epic toy, close to the Tarp wrap (Leaky condo) far-city work. A city of white in the spirit of a clean, white parkour city; a sweeping, dense megacity skyline. Little interactivity: a couple of small animations. Likely the last XXXXL toy. Name by Claude: Albedo (how much light a surface throws back). Not in toys.json yet; the Lab entry waits for Tom.
@@ -54,7 +54,7 @@ Singapore's bay is the model; Taipei is an inland basin city. Tom picked the sha
 ## Later (Tom, 2026-12-06)
 
 - [ ] Airplanes, airships or carriers in the sky
-- [ ] Atmospheric haze, distance, time of day
+- [ ] Atmospheric haze, distance, time of day (a true 24 h day: stimming-uo2p)
 
 - [x] Dark blots in the near water (Tom, 2026-12-06: "Yes, fix them"): the mirror saw the quay slab's underside; the land is one-sided now
 
