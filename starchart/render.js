@@ -78,9 +78,10 @@ const LUTS = [
   // Arcturus: orange giant; rose prominences.
   [['000000', 0], ['0e0502', 0.1], ['341406', 0.26], ['7a320e', 0.44], ['c66222', 0.62], ['f49a4a', 0.78], ['ffcc94', 0.9], ['fff2e2', 1]],
   [['000000', 0], ['120406', 0.1], ['3e0e16', 0.3], ['862a34', 0.5], ['cc5e60', 0.68], ['f4a09a', 0.84], ['fff0ee', 1]],
-  // Sagittarius A*: ember to amber gold; the approaching side burns cream white.
-  [['000000', 0], ['0e0402', 0.1], ['3a1204', 0.26], ['8a3206', 0.44], ['d66a10', 0.62], ['ffa834', 0.78], ['ffd88a', 0.9], ['fff6e6', 1]],
-  [['000000', 0], ['0a0806', 0.12], ['2e2618', 0.3], ['70644a', 0.5], ['c0b08a', 0.68], ['f0e6cc', 0.84], ['ffffff', 1]],
+  // Sagittarius A*: blue-white, as gas far hotter than any star glows.
+  // The EHT orange is false colour. The approaching side burns whiter.
+  [['000000', 0], ['04050c', 0.1], ['111a36', 0.26], ['2c4282', 0.44], ['5f7cd0', 0.62], ['9bb2ff', 0.78], ['d8e2ff', 0.9], ['ffffff', 1]],
+  [['000000', 0], ['06070c', 0.12], ['1c2236', 0.3], ['4c5878', 0.5], ['98a6c8', 0.68], ['dfe6f6', 0.84], ['ffffff', 1]],
   // Cygnus X-1: X-ray hot, lilac steel; the approaching side ice blue.
   [['000000', 0], ['06050c', 0.1], ['1a1836', 0.26], ['40467e', 0.44], ['7a88c8', 0.62], ['b8c4f2', 0.78], ['e8eeff', 0.9], ['ffffff', 1]],
   [['000000', 0], ['04080e', 0.12], ['10263c', 0.3], ['2c6a96', 0.5], ['70b4e0', 0.68], ['c4e8ff', 0.84], ['ffffff', 1]],
