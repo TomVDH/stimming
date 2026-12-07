@@ -184,7 +184,6 @@ A wall bounce keeps 0.3 of the speed. A hole takes a ball under 4 units a second
 - On a phone the board is small in portrait, and a finger on it can hide the ball.
 - Frame rate and a real phone are not yet checked.
 - Reduced motion is checked in code only.
-- No tab icon yet. Tom runs `tools/favicons.mjs`.
 
 ## Legacy build
 
