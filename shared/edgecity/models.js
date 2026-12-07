@@ -195,7 +195,7 @@ function lattice(put, w, d, h, r, lod, tone) {
   const m = Math.max(4, Math.round((h - p) / (ow + p))), rh = (h - (m + 1) * p) / m;
   // A pattern of holes: the foot and the crown stay solid; two big voids cut through.
   const pattern = cols => {
-    const g = Array.from({ length: cols }, () => Array.from({ length: m }, (_, j) => (j > 0 && j < m - 1 && q() < 0.55 ? 1 : 0)));
+    const g = /** @type {number[][]} */ (Array.from({ length: cols }, () => Array.from({ length: m }, (_, j) => (j > 0 && j < m - 1 && q() < 0.55 ? 1 : 0))));
     for (let v = 0; v < 2; v++) {
       const i0 = Math.floor(q() * (cols - 1)), j0 = 1 + Math.floor(q() * (m - 4)), hj = 2 + Math.floor(q() * 2);
       for (let i = i0; i < i0 + 2; i++) for (let j = j0; j < Math.min(m - 1, j0 + hj); j++) g[i][j] = 2 + v;
