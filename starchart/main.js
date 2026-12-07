@@ -267,7 +267,9 @@ const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [12, 1.2], mira: [12, 1.2], r
 // Their light is set by their magnitudes, 9.2 and 8.7 against Polaris's 2.
 const COMPANIONS = { polaris: [{ r: 84, ang: 2.2, light: 0.6, ramp: 2.2 }, { r: 11150, ang: -0.5, light: 0.75, ramp: 2.4 }] };
 // Fomalhaut's: its main belt's radius, 140 AU.
-const TRUE_SIZE = { ring: 4.2e8, crab: 5.2e12, zetaoph: 850000, mira: 8100, fomalhaut: 16000 };
+// A lens scene is the view from the earth, with no true size: it grows 2^16 times.
+// So it ends as a small patch of arcs and cluster galaxies (Tom, 2026-12-06).
+const TRUE_SIZE = { ring: 4.2e8, crab: 5.2e12, zetaoph: 850000, mira: 8100, fomalhaut: 16000, earendel: 520 * 2 ** 16, mothra: 460 * 2 ** 16 };
 const bowSize = (id, size) => {
   const T = TRUE_SIZE[id];
   return T ? size * (T / size) ** clamp(Math.log2(pullBack(cam.z)) / deepEnd()) : size;
@@ -331,7 +333,10 @@ const canTurn = () => cam.mode !== 'long' && farAt(cam.z) < 0.5;
 const GLARE_A = 0.039, GLARE_END = 21;
 // A star faint beside its own nebula keeps a smaller glare (Tom, 2026-12-06).
 // The Ring's white dwarf is magnitude 15 in a nebula of magnitude 9; the Crab's pulsar 16 in one of 8.4.
-const GLARE_STAR = { ring: 0.3, crab: 0.3 };
+// A lensed star shows only through the lens's magnification, so its glare stays small.
+const GLARE_STAR = { ring: 0.3, crab: 0.3, earendel: 0.1, mothra: 0.1 };
+// Its far flare and lens streak dim too, so the scene reads round it.
+const FAR_LIGHT = { earendel: 0.25, mothra: 0.25 };
 const glareAt = z => GLARE_A * fxv('fxFarSize') * (GLARE_STAR[shown] ?? 1) * Math.max(0, 1 - Math.log2(pullBack(z)) / (GLARE_END + deepEnd() - L_END));
 // The deep: 1 up to x32, 0 at the farthest zoom (Tom, 2026-12-06).
 // Past x32 the flare dims and shrinks until the star is a dot among the stars.
@@ -1654,6 +1659,7 @@ function makeFrame() {
   // The pulsar bends its own light in the disk pass, so the final pass shifts nothing.
   f.cam.set([st.yaw, st.pitch, glareAt(cam.z), far]);
   f.deep = deepAt(cam.z);
+  f.farK = FAR_LIGHT[shown] ?? 1;
   // The frame's heat warble: none under reduced motion or Calm, none round a black hole.
   f.warble = calm || star.hole ? 0 : fxv('fxWarble');
   // The Sun's heliosphere: on in the deep, long before its sheath reaches the frame.

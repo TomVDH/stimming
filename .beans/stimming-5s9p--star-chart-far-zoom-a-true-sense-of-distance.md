@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:51:40Z
-updated_at: 2026-12-07T02:59:52Z
+updated_at: 2026-12-07T03:16:15Z
 parent: stimming-e35i
 ---
 
@@ -50,3 +50,5 @@ Tom (2026-12-06): far out we are really far from the star. A wiggle zooms out fu
 - Sgr A* max zoom: the nuclear star cluster at true scale in the final pass (crowd, uCrowd); Tom approved, 2026-12-06.
 
 - Pōwehi max zoom: M87 at true scale, glow, kpc jet and globular clusters (m87, uGal; cellStar shared with the Sgr A* crowd); Tom approved, 2026-12-06.
+
+- Earendel and Mothra: the lens scene stays through the zoom (grows 2^16), far glare 0.1, far flare 0.25 (uFarK); Tom approved, 2026-12-06. UHZ1, MoM-z14 and the Einstein Cross not yet checked.

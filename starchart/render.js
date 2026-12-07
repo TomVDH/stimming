@@ -2590,6 +2590,8 @@ uniform vec4 uBow;
 uniform vec3 uBowC;
 // A pulsar's pulse: 1 while a beam crosses the eye, 0 between; below 0 for any other star.
 uniform float uPulse;
+// The far flare's light: 1 for most stars, less for a star seen only through a lens.
+uniform float uFarK;
 // A magnetar's giant flare: the flash, the fireball's radius in R, its light, the pulsing tail.
 uniform vec4 uQuake;
 // CMEs: the direction in the view and the front's distance; the age in s, light and seed.
@@ -3860,6 +3862,7 @@ void main() {
     float hm = uHoleF.x > 0.0 ? mix(smoothstep(rp * 0.9, rp * 1.6, dl), 1.0, smoothstep(24.0 * uSc, 6.0 * uSc, rp)) : 1.0;
     // A pulsar strobes far out: dim between beams, a blinding burst as one crosses the eye.
     hm *= uPulse < 0.0 ? 1.0 : 0.12 + 5.0 * uPulse;
+    hm *= uFarK;
     // The glare takes its size from the star's brightness, not its disk (Tom, 2026-12-06).
     // Far out it stands larger than the disk; near in the disk outgrows it.
     float ra = max(rp, uCam.z * uRes.y);
@@ -4666,6 +4669,7 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(f.u.uBow, v.bow);
     gl.uniform3fv(f.u.uBowC, v.bowC);
     gl.uniform1f(f.u.uPulse, v.pulse);
+    gl.uniform1f(f.u.uFarK, v.farK ?? 1);
     gl.uniform4fv(f.u.uQuake, v.quake);
     gl.uniform4fv(f.u.uCme, v.cme);
     gl.uniform4fv(f.u.uCme2, v.cme2);
