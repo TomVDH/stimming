@@ -1,6 +1,6 @@
 # Pottery wheel: pull the clay tall until it folds: plan
 
-Status: active · Bean: `stimming-ouvo`
+Status: done · Bean: `stimming-ouvo`
 
 ## Context
 

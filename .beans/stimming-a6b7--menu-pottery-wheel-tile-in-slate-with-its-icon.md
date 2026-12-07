@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T01:52:20Z
-updated_at: 2026-12-07T01:55:31Z
+updated_at: 2026-12-07T01:56:06Z
 parent: stimming-ouvo
 ---
 
@@ -15,7 +15,7 @@ Tom, 2026-12-06: "Good, do step 8" (step 8 of docs/plans/pottery.md: the Slate t
 - [x] The Lab tile in index.html, as hunks
 - [x] Check the tile and the icon in the pane
 - [ ] Tom runs tools/favicons.mjs for shared/favicons/pottery.png
-- [ ] Tom's verdict on the icon
+- [x] Tom's verdict on the icon: 'Icon is good' (2026-12-06)
 
 ## Notes
 

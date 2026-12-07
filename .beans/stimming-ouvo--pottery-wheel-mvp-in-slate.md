@@ -1,11 +1,11 @@
 ---
 # stimming-ouvo
 title: 'Pottery wheel: MVP in Slate'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-07T01:07:47Z
-updated_at: 2026-12-07T01:55:31Z
+updated_at: 2026-12-07T01:56:06Z
 parent: stimming-p0bu
 ---
 
@@ -21,7 +21,7 @@ Idea 291. Stack type: Scene (three.js 0.170, TypeScript in pottery/src/). Plan: 
 - [x] 5. Wet clay
 - [x] 6. The wheel and the studio
 - [x] 7. Hardening
-- [ ] 8. Toy doc and tile
+- [x] 8. Toy doc and tile
 
 ## Notes
 
@@ -42,3 +42,13 @@ Idea 291. Stack type: Scene (three.js 0.170, TypeScript in pottery/src/). Plan: 
 - Step 7: Tom said good (2026-12-06).
 
 - Step 8 built and pushed: toy doc complete; the Slate tile and its icon on stimming-a6b7. Waits on Tom's verdict on the icon.
+
+- Step 8: Tom said the icon is good (2026-12-06).
+
+## Summary of Changes
+
+Pottery wheel is built in Slate, steps 1 to 8 of docs/plans/pottery.md, each judged by Tom.
+Three.js scene in pottery/src/: pull the clay tall with the pointer or the up arrow; drift and fast pulls bend it off-centre; past the limit it folds and slumps.
+A ruler with a pencil best mark, wet clay with throwing rings, a bright studio with an aluminium wheel head and splash pan.
+Sleep, hidden tab, reduced motion and perf are checked. Tests: tests/pottery-clay.test.mjs. Doc: docs/toys/pottery.md.
+The Slate tile and icon are on stimming-a6b7; its favicon waits on Tom (tools/favicons.mjs). Sign-off stays with Tom.
