@@ -1,11 +1,19 @@
 // The paper plane: one folded sheet shape for each fold, and its pose.
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from 'three';
+import {
+  BufferGeometry, DoubleSide, EdgesGeometry, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Mesh,
+  MeshStandardMaterial,
+} from 'three';
 import { HAND } from '../glide.ts';
 import type { FoldId } from '../glide.ts';
 import { state } from '../state.ts';
+import { paper as sheet } from './textures.ts';
 import { scene } from './world.ts';
 
-const paper = new MeshStandardMaterial({ color: 0xf2efe8, roughness: 0.92, side: DoubleSide, flatShading: true, emissive: 0x2a2824 });
+const map = sheet();
+// A little own light keeps the white paper clear against the dark.
+const paper = new MeshStandardMaterial({ map, roughness: 0.88, side: DoubleSide, flatShading: true, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.2 });
+// Pencil-thin lines mark the creases and the cut edges.
+const crease = new LineBasicMaterial({ color: 0x77716a, transparent: true, opacity: 0.55 });
 
 // Nose and tail along x, half span, wing tip chord, keel depth, in metres.
 const SHAPE: Record<FoldId, { nose: number, tail: number, span: number, chord: number, keel: number }> = {
@@ -27,9 +35,12 @@ function fold(id: FoldId) {
   faces.push(N, T, K);
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(faces.flat(), 3));
+  // The ruled lines run across the sheet.
+  g.setAttribute('uv', new Float32BufferAttribute(faces.flatMap(([x, y, z]) => [z * 0.8 + 0.5, x * 0.8 + y + 0.5]), 2));
   g.computeVertexNormals();
   const m = new Mesh(g, paper);
   m.castShadow = true;
+  m.add(new LineSegments(new EdgesGeometry(g, 1), crease));
   return m;
 }
 

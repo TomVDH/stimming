@@ -28,7 +28,11 @@ The fold changes the trim speed, so one flick flies three ways.
 ## Direction
 
 - A tall empty office atrium in the evening: practical lamps, a stone floor, the plane in white paper.
-- No neon.
+- The long side holds four floors of glazed offices with stone piers, glass guards and oak rails. Most are dark; a few stay lit.
+- The far end is one tall window onto a dusk skyline. A glass roof with steel ribs closes the top.
+- Brass pendants and pier sconces light the room, with a soft haze round each. No neon.
+- The polished floor mirrors the windows and lamps.
+- The plane is ruled writing paper with fine crease lines.
 
 ## Controls
 
@@ -91,8 +95,18 @@ None.
 | `src/view.ts` | 52 | Follow camera and size |
 | `src/ui/bar.ts` | 57 | Bar |
 | `src/scene/world.ts` | 20 | Scene and sky light |
-| `src/scene/atrium.ts` | 107 | The atrium |
-| `src/scene/plane.ts` | 73 | The plane and its pose |
+| `src/scene/atrium.ts` | 10 | Loads the room |
+| `src/scene/textures.ts` | 203 | Canvas pictures |
+| `src/scene/materials.ts` | 17 | Shared materials |
+| `src/scene/env.ts` | 22 | Reflections |
+| `src/scene/parts.ts` | 41 | Instanced boxes |
+| `src/scene/floor.ts` | 21 | Floor |
+| `src/scene/offices.ts` | 59 | Office wall |
+| `src/scene/lamps.ts` | 54 | Pendants and sconces |
+| `src/scene/hall.ts` | 52 | Ends, roof, gallery |
+| `src/scene/garden.ts` | 49 | Benches and trees |
+| `src/scene/plane.ts` | 84 | The plane and its pose |
+| `src/README.md` | 15 | Source map |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -100,7 +114,8 @@ None.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Shadow | 2048 map | three.js | One skylight shadow that travels with the camera |
-| Scene | Canvas | Standard and basic materials | The atrium and the plane |
+| Scene | Canvas | Standard and basic materials, instanced boxes | The atrium and the plane |
+| Reflection | Canvas | Basic copies under a floor of opacity 0.8 | Mirrors windows, lamps and piers |
 
 ### Uniforms
 
@@ -123,8 +138,8 @@ None.
 | Slow-frame step | None yet (step 4) |
 | Idle | The loop stops when the plane rests and the camera is still |
 | Reduced motion | None yet (step 4). There is no ambient drift |
-| Start-up | Shell default |
-| Measured | Not yet |
+| Start-up | Shell default; the canvas textures draw before the first frame |
+| Measured | 2026-12-06, in-app pane, 2528 x 1408 canvas: median frame 17 ms in flight |
 
 ## State and storage
 
