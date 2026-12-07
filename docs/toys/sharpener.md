@@ -163,7 +163,7 @@ A change here checks: 1280 x 800, 375 x 812, 812 x 375, rest with no frames, con
 - On a tall phone a fallen curl can lie partly off the left edge.
 - Not tried on a real phone.
 - No favicon yet: Tom runs `tools/favicons.mjs`.
-- The menu tile is in Slate (`shared/menu/icons/sharpener.js`); Tom has not judged the icon.
+- The menu tile is in Slate (`shared/menu/icons/sharpener.js`); Tom keeps the icon (2026-12-06).
 
 ## Legacy build
 
