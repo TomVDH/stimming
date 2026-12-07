@@ -11,7 +11,40 @@ parent: stimming-3s8z
 
 Tom (2026-12-07): 'get the kimis on porting smaller toys'.
 
-- [ ] Inline module in meshball/index.html to meshball/src/main.ts; index.html loads ./dist/main.js
-- [ ] tsconfig.json
-- [ ] Logic equal to HEAD after type stripping; npm run build; npm run check 0 errors in meshball
-- [ ] Frame check, commit and push (Claude)
+- [x] Inline module in meshball/index.html to meshball/src/main.ts; index.html loads ./dist/main.js
+- [x] tsconfig.json
+- [x] Logic equal to HEAD after type stripping; npm run build; npm run check 0 errors in meshball
+- [ ] Frame check in the in-app pane
+
+## Report
+
+- `inlinecmp.mjs meshball`: `SAME 1008 lines`.
+- `npx tsc -p meshball/tsconfig.json --noEmit`: exit 0, 0 errors.
+- `meshball/index.html` retains the importmap and replaces only the inline module with `./dist/main.js`.
+- `meshball/tsconfig.json` matches `fakecash/tsconfig.json`.
+- No `any`, `@ts-ignore`, `@ts-expect-error`, or `let x!: T` declarations.
+
+### Assertions
+
+- Line 18: `!` on the stage lookup, guaranteed by the page HTML.
+- Line 78: `!` on the WebGL2 context, with the existing failure guard retained on line 79.
+- Line 80: `!` on the failure element lookup, guaranteed by the page HTML.
+- Line 89: `as WebGLShader` at shader creation, a WebGL boundary.
+- Line 92: `as string` on the shader info log used as an error message.
+- Line 105: `as Program` for the program's uniform lookup property, a WebGL boundary.
+- Line 109: `as string` on the program info log used as an error message.
+- Line 457: `null as unknown as Hdr` preserves the initial null before `makeHdr` sets the render target.
+- Line 501: `null as Float32Array | null` preserves the initial null before `buildCells` allocates the cell buffer.
+- Lines 609, 625, 682: `as GainNode` for the audio kit output, a WebAudio boundary.
+- Line 610: `as AudioBuffer` for the noise duration after the existing sound guards.
+- Line 700: `as Vec3` for the shared colour conversion result.
+- Line 701: `{} as Col` preserves the initial object before `applyGoo` fills it.
+- Line 833: `as Float32Array` because `buildCells` runs before `placeBubbles`.
+- Lines 885 and 886: `as Vec3` for fixed three-component WebGL uniform spreads.
+- Line 1019: `as Press[]` after the existing `filter(Boolean)` removes empty palm presses.
+- Line 1044: `!` on the choice control, guaranteed by the bar spec.
+- Line 1047: `!` on the slider control, guaranteed by the bar spec.
+
+### Guards
+
+No guards added. All existing guards remain unchanged.

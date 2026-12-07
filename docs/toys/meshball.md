@@ -22,7 +22,7 @@ Drag to roll the squeeze round the ball. Let go and the bubbles suck back in wit
 ## Controls
 
 <!-- gen:bar -->
-Bar: v3 (`meshball/index.html:104`).
+Bar: v3 (`meshball/src/main.ts:47`).
 
 | Slot | Holds |
 |---|---|
@@ -78,7 +78,9 @@ Local copies: the GL helpers (`shader`, `program`) follow `stone/index.html`. Th
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 1139 | The page |
+| `index.html` | 82 | The page; loads `./dist/main.js` |
+| `src/main.ts` | 1073 | The toy's strict TypeScript module; `npm run check` type-checks it |
+| `tsconfig.json` | 12 | Strict TypeScript config |
 <!-- /gen:files -->
 
 ## Render pipeline
