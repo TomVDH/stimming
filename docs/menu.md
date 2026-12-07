@@ -138,7 +138,7 @@ Rules for drawing icons: `icons/AGENTS.md`.
 - A new icon: add its module, then add it to `all.js` in menu order. The tile in `index.html` keeps an empty `<svg class="art">` with its `viewBox`.
 - `shared/menu/icons-menu.js` draws every icon into its tile, then wires the shelf. It loads before `dial.js`. One icon that throws stops only itself.
 - Another page draws a live icon with `mountIcon(svg, id)` from `shared/menu/icons/mount.js`. The call loads GSAP and the defs when the page has none. The page wires its own pointer events.
-- Wafer hunt, Beiaard, Albedo and Koterij have no icon code; their markup stays in `index.html`.
+- Wafer hunt, Beiaard and Koterij have no icon code; their markup stays in `index.html`.
 
 ## Series
 

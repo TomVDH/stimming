@@ -78,6 +78,7 @@ import * as i_hookloop from './hookloop.js';
 import * as i_geoboard from './geoboard.js';
 import * as i_wavemachine from './wavemachine.js';
 import * as i_epicycles from './epicycles.js';
+import * as i_albedo from './albedo.js';
 import * as i_jethover from './jethover.js';
 import * as i_volcano from './volcano.js';
 import * as i_calving from './calving.js';
@@ -259,6 +260,7 @@ export const icons = {
   "geoboard": i_geoboard,
   "wavemachine": i_wavemachine,
   "epicycles": i_epicycles,
+  "albedo": i_albedo,
   "jethover": i_jethover,
   "volcano": i_volcano,
   "calving": i_calving,

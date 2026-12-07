@@ -2245,7 +2245,7 @@
     "series": null,
     "stage": null,
     "version": null,
-    "emblem": null,
+    "emblem": "shared/emblems/albedo.svg",
     "accent": "oklch(0.92 0.04 230)",
     "sound": false,
     "access": {
