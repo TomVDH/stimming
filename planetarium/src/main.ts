@@ -14,6 +14,7 @@ import { loadMoonMaps, moonMaterial } from './world/moon.ts';
 import { loadMarsMaps, marsMaterial } from './world/mars.ts';
 import { loadMercuryMaps, mercuryMaterial } from './world/mercury.ts';
 import { makeSaturn } from './world/saturn.ts';
+import { makeRingField } from './world/ringfield.ts';
 import { makeUranus } from './world/uranus.ts';
 import { makeNeptune } from './world/neptune.ts';
 import { loadPlutoMap, plutoMaterial } from './world/pluto.ts';
@@ -104,6 +105,9 @@ try {
   // Saturn's rings lie in its equator plane; they do not turn with the clouds.
   globes.saturn.group.add(saturn.rings.mesh);
   saturn.rings.show(true);
+  // Ice blocks round the eye, for the cut inside the A ring.
+  const ringField = makeRingField();
+  globes.saturn.group.add(ringField.group);
   // Saturn's moons show as named points on the pull back.
   const points = makePoints(stage);
   // At boot the eye waits far out; the names wait for the glide in.
@@ -199,6 +203,7 @@ try {
     if (!cut) return;
     cut = null;
     unhold();
+    ringField.at(null);
     for (const w of Object.keys(CUTS)) if (ui.setting(`cut_${w}`).value !== 'free') ui.setting(`cut_${w}`).set('free', false);
     loop.wake();
   };
@@ -210,6 +215,9 @@ try {
     view.place({ eye, lens: c.lens, shift: [(c.across ?? 0) * w / 2, (c.up ?? 0) * open / 2 + offset] });
     view.camera.lookAt(...at);
     view.camera.updateMatrixWorld();
+    // A cut inside the rings brings the near plane in; the rig puts it back.
+    if (c.near) { view.camera.near = c.near; view.camera.updateProjectionMatrix(); }
+    ringField.at(c.field ? view.camera.position : null);
   };
 
   // Set once the stage is up; the first frames may come before it.

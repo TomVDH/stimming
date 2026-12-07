@@ -26,6 +26,10 @@ export type Cut = {
   // On a locked moon: the spot that taking the cut turns to noon.
   // [latitude, east longitude] in degrees; the moon's clock runs ahead (main.ts).
   noon?: [number, number];
+  // The near clip plane, in world radii, for an eye among small things.
+  near?: number;
+  // Shows the ice blocks round the eye (ringfield.ts).
+  field?: true;
 };
 
 // A probe cut holds the world's intro photo: First light, held (firstlight.ts).
@@ -107,6 +111,9 @@ export const CUTS: Partial<Record<WorldId, (Cut | ProbeCut)[]>> = {
     { id: 'eclipse', label: 'Eclipse', eye: [180, 4.7, 10], lens: 30 },
     // High over the lit face: the planet's shadow across the rings.
     { id: 'shadow', label: 'Ring shadow', eye: [100, -45, 8], lens: 32 },
+    // In the A ring's middle, among its ice blocks, Saturn over them.
+    // The distance is ringfield.ts FIELD_AT.
+    { id: 'inside', label: 'Inside the A ring', eye: [-50, 0, 2.15], lens: 70, near: 1e-4, field: true },
   ],
   uranus: [
     // High over the summer pole: the bright cap in the middle of the disc.

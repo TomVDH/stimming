@@ -1,0 +1,96 @@
+// The ring's particles round the eye: ice blocks inside Saturn's A ring.
+// Sizes follow a power law, q 3, after Cuzzi and others (2009).
+// The field stands at the eye, scaled about it, so near blocks fit the clip planes.
+import { Color, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three/webgpu';
+import { ringAt } from './ringdata.ts';
+import { R_KM } from './bands.ts';
+
+// The field's radius and the layer's half thickness, in metres.
+const REACH = 120, SIGMA = 5;
+// The smallest and largest blocks, radius in metres.
+const R_MIN = 0.3, R_MAX = 6;
+// No block comes nearer the eye than this, in metres.
+const CLEAR = 3;
+const MAX_N = 16000;
+// The blocks' mean albedo, after Cuzzi and others (2009).
+const ALBEDO = 0.5;
+// The scale-up about the eye: a 1 m block at 10 m looks the same 10 km wide at 10,000 km.
+export const FIELD_S = 1e4;
+// The field's distance from Saturn's centre, in Saturn radii: the A ring's middle.
+export const FIELD_AT = 2.15;
+
+// A fixed seed, so the field is the same each time.
+function rand(seed: number) {
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// A lumpy block: an icosahedron pushed in and out a little.
+function blockGeometry(rnd: () => number) {
+  const g = new IcosahedronGeometry(1, 1), p = g.attributes.position, n = g.attributes.normal, v = new Vector3();
+  const bumps = Array.from({ length: 5 }, () => new Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize());
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    let k = 1;
+    for (const b of bumps) k += 0.12 * v.dot(b);
+    p.setXYZ(i, v.x * k, v.y * k, v.z * k);
+    // The sphere's normal keeps the block smooth.
+    n.setXYZ(i, v.x, v.y, v.z);
+  }
+  return g;
+}
+
+export type RingField = ReturnType<typeof makeRingField>;
+
+export function makeRingField() {
+  const rnd = rand(1979);
+  const ring = ringAt(FIELD_AT * R_KM);
+  const A = Math.PI * REACH * REACH;
+  // The mean face area of a block, pi r squared, over the size law.
+  const meanArea = Math.PI * Math.log(R_MAX / R_MIN) / ((R_MIN ** -2 - R_MAX ** -2) / 2);
+  const n = Math.min(MAX_N, Math.round(ring.tau * A / meanArea));
+  const material = new MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
+  const mesh = new InstancedMesh(blockGeometry(rnd), material, n);
+  const m = new Matrix4(), q = new Quaternion(), pos = new Vector3(), scale = new Vector3(), c = new Color(), axis = new Vector3();
+  const [ar, ag, ab] = ring.albedo, top = Math.max(ar, ag, ab) || 1;
+  for (let i = 0; i < n; i++) {
+    // The radius by inverse transform of N(r) ~ r^-3.
+    const r = (R_MIN ** -2 - rnd() * (R_MIN ** -2 - R_MAX ** -2)) ** -0.5;
+    let x = 0, z = 0;
+    do { x = (rnd() * 2 - 1) * REACH; z = (rnd() * 2 - 1) * REACH; } while (x * x + z * z > REACH * REACH || x * x + z * z < CLEAR * CLEAR);
+    // A normal height by Box-Muller.
+    const y = SIGMA * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+    pos.set(x, y, z);
+    q.setFromAxisAngle(axis.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), rnd() * Math.PI * 2);
+    scale.set(r * (0.75 + 0.25 * rnd()), r * (0.75 + 0.25 * rnd()), r);
+    mesh.setMatrixAt(i, m.compose(pos, q, scale));
+    // Dirty water ice: the A ring's albedo is near 0.5, tinted by the ring's colour.
+    const k = ALBEDO * (0.8 + 0.4 * rnd()) / top;
+    mesh.setColorAt(i, c.setRGB(k * ar, k * ag, k * ab));
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.frustumCulled = false;
+  // After the ring disc, so the blocks stand in front of it.
+  mesh.renderOrder = 2;
+
+  const group = new Group();
+  group.add(mesh);
+  group.visible = false;
+  // Metres to world radii, times the scale-up.
+  group.scale.setScalar(FIELD_S / (R_KM * 1000));
+  const local = new Vector3();
+
+  return {
+    group, count: n,
+    // Puts the field at the eye, in the parent's frame; null hides it.
+    at(eye: Vector3 | null) {
+      group.visible = eye !== null;
+      if (!eye || !group.parent) return;
+      group.parent.updateMatrixWorld();
+      group.position.copy(group.parent.worldToLocal(local.copy(eye)));
+      group.updateMatrixWorld();
+    },
+    dispose() { mesh.geometry.dispose(); material.dispose(); },
+  };
+}

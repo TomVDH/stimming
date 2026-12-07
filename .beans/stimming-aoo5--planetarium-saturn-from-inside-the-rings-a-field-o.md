@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-12-07T07:09:57Z
-updated_at: 2026-12-07T08:09:05Z
+updated_at: 2026-12-07T09:11:48Z
 parent: stimming-f492
 ---
 
@@ -20,3 +20,7 @@ Tom, 2026-12-07: 'we still are lacking a shot or a cut from within saturns rings
 One visual change at a time; Tom judges each live.
 
 Tom (2026-12-07): 'also the moon that wobbles on oe saturns rings -- also': Daphnis in the Keeler gap, its edge waves, as a second cut. Folds in stimming-964s.
+
+- 2026-12-07: step 1 built, not committed: world/ringfield.ts (14,824 instanced blocks, 0.3 to 6 m, q 3, 120 m round the eye, scaled 1e4 about it), cut 'Inside the A ring' (near 1e-4). WebGPU and ?gl clean; 103 tests pass. Waits for Tom's look.
+
+- 2026-12-07: Tom: 'Yes, commit' (step 1, the field and the cut). Next: Saturn's shadow on the blocks.
