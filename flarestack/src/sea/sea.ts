@@ -337,6 +337,16 @@ function rogueAt(x: number, z: number, sv = SV) {
   return a * Math.cos(ph);
 }
 
+// How hard the rogue's breaking face strikes a point now, 0 to 1.
+// The face runs just ahead of the crest, so each leg takes its hit in turn.
+export function rogueStrike(x: number, z: number) {
+  const r = seaU.uRogue.value;
+  if (r.y <= 0 || r.w <= 0) return 0;
+  const ph = r.z * (0.939 * x + 0.343 * z - r.x), across = -0.343 * x + 0.939 * z;
+  const a = r.y * Math.exp(-((ph / 3.46) ** 2) - (across / 350) ** 2);
+  return Math.max(0, 1 - Math.abs(ph - 0.3) / 0.55) * r.w * Math.min(1, a / 15);
+}
+
 // How tall a roller stands along its crest; it matches roller() in the shader.
 function alongK(k: number, across: number, len: number) {
   const red = seaU.uRed.value;
@@ -344,9 +354,13 @@ function alongK(k: number, across: number, len: number) {
 }
 // The rollers' height at a point, for the camera; it matches roller() in the shader.
 export function rollerHeight(x: number, z: number) {
-  const t = seaU.uTime.value;
   // The clouds keep their own clock, so their speed can change with no jump.
-  skyU.uST.value += Math.max(0, t - lastT) * TUNE.cloudSpeed;
+  skyU.uST.value += Math.max(0, seaU.uTime.value - lastT) * TUNE.cloudSpeed;
+  return seaHeight(x, z);
+}
+// The rollers and the rogue at a point; it touches no clock.
+export function seaHeight(x: number, z: number) {
+  const t = seaU.uTime.value;
   let h = 0;
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z;
@@ -360,6 +374,7 @@ export function rollerHeight(x: number, z: number) {
 // The near rig's legs on the sea: x and z in metres, and their radius.
 let legXZ: [number, number][] = [], legR = 0;
 export function seaLegs(xz: [number, number][], r: number) { legXZ = xz; legR = r; }
+export const legsOnSea = () => ({ xz: legXZ, r: legR });
 // Where the rollers carry the water that stands at a leg, and how fast; it matches roller() in the shader.
 // The foam lives where the water rests, so the leg sways in the foam's frame.
 function legSway(x: number, z: number, t: number, out: Vector4) {

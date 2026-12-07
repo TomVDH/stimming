@@ -23,6 +23,8 @@ const pillarGeo = new CylinderGeometry(1, 1, 1, 28);
 const LAMP_GAIN = 1.8;
 // The four legs: x and z of the corners from the rig's middle, and the radius, in metres.
 export const LEG = { x: 26, z: 20, r: 3.6 };
+// The three decks: their heights, and their half widths in x and z.
+export const DECK = { y: [20, 28, 36], x: 35, z: 30 };
 const lamp = new MeshBasicMaterial({ color: 0xffffff });
 lamp.color.setScalar(LAMP_GAIN);
 haloLevel(LAMP_GAIN);
@@ -167,7 +169,7 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
 
   /* ---------- decks ---------- */
   // Three open decks; the frame shows from below.
-  const DY = [20, 28, 36], HX = 35, HZ = 30;
+  const DY = DECK.y, HX = DECK.x, HZ = DECK.z;
   for (const [x, iz] of LX.flatMap(x => [[x, 0], [x, 1]])) ss.add([x, JT, LZ[iz]], [x, 36, LZ[iz]], 0.9);
   DY.forEach((y, d) => {
     sb.add(0, y, 0, 2 * HX, 0.25, 2 * HZ);

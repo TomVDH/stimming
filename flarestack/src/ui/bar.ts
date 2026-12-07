@@ -15,6 +15,7 @@ import { precipDev, setPrecip } from '../scene/precip.ts';
 import type { FallKey } from '../scene/precip.ts';
 import { grainU } from '../post/grain.ts';
 import { blast, blastU, resetBlast, triggerBlast } from '../scene/blast.ts';
+import { sendStrike } from '../scene/lightning.ts';
 
 const LABEL: Record<HourKey, string> = { now: 'Now', dawn: 'Dawn', day: 'Day', afternoon: 'Afternoon', golden: 'Golden', dusk: 'Dusk', blue: 'Blue', night: 'Night' };
 const pick = (v: string) => { setHour(v as HourKey); save('hour', v); wake(); };
@@ -81,9 +82,6 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     tuneRow('waves', 'Wave height', 0, 2, 'Weather'),
     tuneRow('foam', 'Foam', 0, 2),
     tuneRow('haze', 'Haze', 0.2, 3),
-    // Code red sends rogue waves on its own; this button sends one now.
-    { id: 'rogue', label: 'Rogue wave', type: 'button' as const, text: 'Send one', group: 'Weather',
-      onClick: () => { sendRogue(); wake(); } },
     ...precipDev(wake),
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; wake(); } },
@@ -103,6 +101,11 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     // The blast is a Dev tool for now: the first press blows the far rig up; the next one puts it back.
     { id: 'blow', label: 'Far rig', type: 'button' as const, text: 'Blow up / reset', group: 'Blast',
       onClick: () => { if (blast.t < 0) triggerBlast(); else resetBlast(); wake(); } },
+    // Code red sends rogue waves on its own; this button sends one now.
+    { id: 'rogue', label: 'Rogue wave', type: 'button' as const, text: 'Send one', group: 'Blast',
+      onClick: () => { sendRogue(); wake(); } },
+    { id: 'bolt', label: 'Lightning', type: 'button' as const, text: 'Strike now', group: 'Blast',
+      onClick: () => { sendStrike(); wake(); } },
     { id: 'fireK', label: 'Fire light', type: 'slider' as const, min: 0, max: 0.3, step: 0.005, value: blastU.uBFireK.value, group: 'Blast',
       onInput: (v: number) => { blastU.uBFireK.value = v; wake(); } },
     { id: 'fireBody', label: 'Fire body', type: 'slider' as const, min: 0, max: 4, step: 0.05, value: blastU.uBBody.value, group: 'Blast',

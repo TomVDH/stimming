@@ -4,6 +4,7 @@ import { state } from './state.ts';
 import { held, qs, renderer } from './setup.ts';
 import { applyDay, camera, clock, scene } from './scene/world.ts';
 import { runSea, stepSea } from './sea/sea.ts';
+import { stepImpact } from './sea/impact.ts';
 import { renderClouds } from './scene/sky.ts';
 import { bakeBlast, blast, BLAST_END, stepBlast } from './scene/blast.ts';
 import { stepLightning } from './scene/lightning.ts';
@@ -18,7 +19,7 @@ export function setFps(v: number) { frame = 1000 / v; }
 let lastDraw = 0, lastInput = performance.now(), pace = reduced() ? 0 : 1;
 
 export function draw() {
-  try { if (blast.t >= 0) bakeBlast(renderer); applyDay(); runSea(renderer); renderClouds(renderer, camera); } finally { renderer.render(scene, camera); }
+  try { if (blast.t >= 0) bakeBlast(renderer); applyDay(); runSea(renderer); stepImpact(renderer); renderClouds(renderer, camera); } finally { renderer.render(scene, camera); }
 }
 function loop(now: number) {
   state.raf = 0;
