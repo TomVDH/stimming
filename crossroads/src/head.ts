@@ -1,89 +1,29 @@
-// The signal: pole, brackets, backplate and a three-lamp head.
-// An old installation: filament lamps behind ribbed glass lenses.
-// Units are metres. The head faces +z, toward the approach road.
+// The signal rig: the pole or mount and the heads of one region.
+// A spec from regions.ts drives every part. Units are metres.
+// Every head faces +z, toward the approach road.
 import {
-  BackSide, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry,
-  Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NoColorSpace, Object3D, Path, RepeatWrapping, Shape, SphereGeometry,
-  SpotLight, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3,
+  BackSide, CanvasTexture, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry,
+  Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, Path,
+  RepeatWrapping, Shape, SphereGeometry, SpotLight, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { PerspectiveCamera } from 'three';
-import type { Lamp, Lamps } from './signal.ts';
+import type { LampId, Lamps, Region } from './signal.ts';
 import { scene } from './world.ts';
-import { seen, setFlare } from './flare.ts';
-
-// Section pitch, housing depth and lens radius.
-const P = 0.3, D = 0.26, R = 0.1;
-export const HEAD_Y = 2.65;
-export const HEAD_Z = 0.055 + 0.07 + D / 2;
-const POLE_H = 3.4;
+import { seen, setFlare, clearFlares } from './flare.ts';
+import { boardMaps, faceMap, glyphMap, normalMap, visorFade } from './lens.ts';
+import { specOf } from './regions.ts';
+import type { HeadSpec, Section, Spec } from './regions.ts';
 
 // Tuning for the lit lamps. The Dev sheet edits these.
-export const LOOK = { glow: 4.5, halo: 0.35, pool: 10, visor: 0.5, bowl: 1.6, coil: 60, flare: 1 };
-
-const ORDER: Lamp[] = ['red', 'amber', 'green'];
-// The light each lamp gives, and the glass tint when it is dark.
-const LIGHT: Record<Lamp, number> = { red: 0xff2008, amber: 0xff7a00, green: 0x14ffb4 };
-const TINT: Record<Lamp, number> = { red: 0xff1a0c, amber: 0xff9208, green: 0x18ffc4 };
+export const LOOK = { glow: 4.5, halo: 0.35, pool: 10, visor: 0.5, bowl: 1.6, coil: 60, flare: 1, led: 14 };
 // A filament at about 2700 K.
 const WARM = 0xffc58a;
 
-const paint = new MeshStandardMaterial({ color: 0x24282b, roughness: 0.62, metalness: 0.15 });
-const door = new MeshStandardMaterial({ color: 0x272b2e, roughness: 0.5, metalness: 0.2 });
 const rubber = new MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.92 });
 const zinc = new MeshStandardMaterial({ color: 0x7e8487, roughness: 0.38, metalness: 0.9 });
-const board = new MeshStandardMaterial({ color: 0x0c0d0e, roughness: 0.72 });
-// Flemish signal yellow, on the pole bands and the board border.
-const YELLOW = 0xf2b800;
-const border = new MeshStandardMaterial({ color: YELLOW, roughness: 0.45 });
-
-// A canvas texture from a per-pixel function of (u, v) in -1..1.
-function texture(size: number, px: (u: number, v: number) => [number, number, number], srgb: boolean) {
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d')!, img = g.createImageData(size, size);
-  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
-    const [r, gg, b] = px((i + 0.5) / size * 2 - 1, 1 - (j + 0.5) / size * 2);
-    const k = (j * size + i) * 4;
-    img.data[k] = r * 255; img.data[k + 1] = gg * 255; img.data[k + 2] = b * 255; img.data[k + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-  const t = new CanvasTexture(c);
-  t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
-
-// The lens relief: diamond knurls in the centre, stepped rings outside.
-const fract = (x: number) => x - Math.floor(x);
-function relief(u: number, v: number) {
-  const r = Math.hypot(u, v);
-  if (r > 0.96) return 0;
-  if (r < 0.42) {
-    // The knurl grid turns 45 degrees, so each knurl stands as a diamond.
-    const fx = fract((u + v) / Math.SQRT2 / 0.13) - 0.5, fy = fract((u - v) / Math.SQRT2 / 0.13) - 0.5;
-    return Math.cos(Math.PI * fx) * Math.cos(Math.PI * fy);
-  }
-  return fract((r - 0.42) / 0.075);
-}
-const normals = texture(256, (u, v) => {
-  const e = 2 / 256, k = 0.035;
-  const dx = (relief(u + e, v) - relief(u - e, v)) * k / e;
-  const dy = (relief(u, v + e) - relief(u, v - e)) * k / e;
-  const n = new Vector3(-dx, -dy, 1).normalize();
-  return [n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, n.z * 0.5 + 0.5];
-}, false);
-// The lit face: a hot spot from the filament, the prisms catching it.
-const face = texture(128, (u, v) => {
-  const r = Math.hypot(u, v);
-  const hot = 0.5 + 0.5 * Math.exp(-r * r / 0.18);
-  const grain = 0.82 + 0.18 * relief(u, v);
-  const edge = r > 0.93 ? 0.45 : 1;
-  const b = Math.min(1, hot * grain * edge);
-  return [b, b, b];
-}, true);
-// The inside of the visor: lit near the lens, dark at the tip.
-const fade = texture(64, (_u, v) => { const b = Math.pow((1 - v) / 2, 2.2); return [b, b, b]; }, true);
+// Inside the housing it is dark, so the bowl reflects little of the sky.
+const chrome = new MeshStandardMaterial({ color: 0xdfe3e6, metalness: 1, roughness: 0.14, side: DoubleSide, envMapIntensity: 0.1 });
 
 function roundedRect<T extends Path>(w: number, h: number, r: number, path: T): T {
   const x = -w / 2, y = -h / 2;
@@ -94,204 +34,389 @@ function roundedRect<T extends Path>(w: number, h: number, r: number, path: T): 
   path.lineTo(x, y + r); path.quadraticCurveTo(x, y, x + r, y);
   return path;
 }
-const put = (o: Object3D, parent: Object3D, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); parent.add(o); return o; };
-
-export const signal = new Group();
-const head = put(new Group(), signal, 0, HEAD_Y, HEAD_Z);
-
-// A door: a rounded square with a hole for the lens.
-const doorShape = roundedRect(0.286, 0.286, 0.03, new Shape());
-const hole = new Path(); hole.absarc(0, 0, R + 0.006, 0, Math.PI * 2, true);
-doorShape.holes.push(hole);
-const doorGeo = new ExtrudeGeometry(doorShape, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2, curveSegments: 32 });
-// The housing stops short of the front; a throat holds the reflector.
-const CAV = 0.09;
-const boxGeo = new RoundedBoxGeometry(0.3, P - 0.004, D - CAV, 3, 0.024);
-const throatShape = roundedRect(0.3, P - 0.004, 0.024, new Shape());
-const throatHole = new Path(); throatHole.absarc(0, 0, R + 0.008, 0, Math.PI * 2, true);
-throatShape.holes.push(throatHole);
-const throatGeo = new ExtrudeGeometry(throatShape, { depth: CAV - 0.008, bevelEnabled: false, curveSegments: 32 });
-
-// The reflector: a parabolic bowl; the filament sits at its focus.
-const FOCUS = 0.034;
-const bowlPts: Vector2[] = [];
-for (let k = 0; k <= 24; k++) {
-  const r = 0.014 + (R + 0.006 - 0.014) * k / 24;
-  bowlPts.push(new Vector2(r, r * r / (4 * FOCUS)));
-}
-const BOWL = bowlPts[24].y;
-const bowlGeo = new LatheGeometry(bowlPts, 48).rotateX(Math.PI / 2);
-const bulbGeo = new SphereGeometry(0.017, 20, 12);
-const coilGeo = new TorusGeometry(0.0055, 0.0013, 6, 28);
-// Inside the housing it is dark, so the bowl reflects little of the sky.
-const chrome = new MeshStandardMaterial({ color: 0xdfe3e6, metalness: 1, roughness: 0.14, side: DoubleSide, envMapIntensity: 0.1 });
-
-// The lens: a shallow dome, with planar UVs for the relief.
-const DOME = 0.42, cap = Math.asin(R / DOME);
-const lensGeo = new SphereGeometry(DOME, 48, 12, 0, Math.PI * 2, 0, cap);
-lensGeo.rotateX(Math.PI / 2);
-lensGeo.translate(0, 0, -DOME * Math.cos(cap));
-{
-  const p = lensGeo.attributes.position, uv = lensGeo.attributes.uv;
-  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (2 * R) + 0.5, p.getY(i) / (2 * R) + 0.5);
-}
-// Pressed glass is thick: its edge shows as a glass band inside the door.
-const EDGE = 0.016;
-const edgeGeo = new CylinderGeometry(R, R, EDGE, 48, 1, true).rotateX(Math.PI / 2).translate(0, 0, -EDGE / 2);
-const gasket = new TorusGeometry(R + 0.003, 0.006, 8, 48);
-
-// The visor: an open hood over the top two thirds, longer at the top.
-const VL = 0.2, VR = R + 0.026;
-const visorGeo = new CylinderGeometry(VR, VR, VL, 40, 1, true, Math.PI - 2.15, 4.3);
-visorGeo.rotateX(Math.PI / 2);
-{
-  const p = visorGeo.attributes.position;
-  for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0) p.setZ(i, p.getZ(i) + 0.05 * (p.getY(i) / VR));
-  visorGeo.computeVertexNormals();
-}
-const hinge = new CylinderGeometry(0.007, 0.007, 0.034, 10);
+const put = <T extends Object3D>(o: T, parent: Object3D, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); parent.add(o); return o; };
+const mesh = (g: ConstructorParameters<typeof Mesh>[0], m: ConstructorParameters<typeof Mesh>[1]) => new Mesh(g, m);
 const screw = new CylinderGeometry(0.009, 0.009, 0.008, 12).rotateX(Math.PI / 2);
 
-interface LampParts {
-  glass: MeshPhysicalMaterial; inner: MeshStandardMaterial; bowl: MeshStandardMaterial; bulb: MeshBasicMaterial; coil: MeshBasicMaterial;
-  pool: SpotLight; at: Vector3; tint: Color;
-}
-export const LAMPS = {} as Record<Lamp, LampParts>;
-
-ORDER.forEach((lamp, i) => {
-  const y = (1 - i) * P, front = D / 2;
-  put(new Mesh(boxGeo, paint), head, 0, y, -CAV / 2);
-  put(new Mesh(throatGeo, paint), head, 0, y, front - CAV);
-  put(new Mesh(doorGeo, door), head, 0, y, front - 0.006);
-  // Behind the glass: the bowl, the bulb and its coil.
-  const mouth = front - 0.004;
-  const bowl = chrome.clone();
-  bowl.emissive = new Color(WARM);
-  bowl.emissiveIntensity = 0;
-  put(new Mesh(bowlGeo, bowl), head, 0, y, mouth - BOWL);
-  const bulb = new MeshBasicMaterial({ color: new Color(WARM).multiplyScalar(0.05), transparent: true, opacity: 0.55, depthWrite: false });
-  put(new Mesh(bulbGeo, bulb), head, 0, y, mouth - BOWL + FOCUS).userData.see = true;
-  const coil = new MeshBasicMaterial({ color: new Color(0) });
-  put(new Mesh(coilGeo, coil), head, 0, y, mouth - BOWL + FOCUS).userData.see = true;
-  // Thick ribbed glass: deep colour, it bends and splits the view behind.
-  const glass = new MeshPhysicalMaterial({
-    color: new Color(TINT[lamp]).multiplyScalar(0.7), transmission: 0.7, thickness: 0.03, ior: 1.52,
-    roughness: 0.12, metalness: 0, dispersion: 0.3,
-    attenuationColor: new Color(TINT[lamp]), attenuationDistance: 0.035,
-    clearcoat: 1, clearcoatRoughness: 0.03, normalMap: normals, normalScale: new Vector2(1.4, 1.4),
-    emissive: new Color(LIGHT[lamp]), emissiveMap: face, emissiveIntensity: 0,
-  });
-  put(new Mesh(lensGeo, glass), head, 0, y, front + 0.008).userData.see = true;
-  put(new Mesh(edgeGeo, glass), head, 0, y, front + 0.008).userData.see = true;
-  put(new Mesh(gasket, rubber), head, 0, y, front + 0.008);
-  const z0 = front + 0.012 + VL / 2;
-  put(new Mesh(visorGeo, paint), head, 0, y, z0);
-  const inner = new MeshStandardMaterial({ color: 0x111314, roughness: 0.7, side: BackSide, emissive: new Color(LIGHT[lamp]), emissiveMap: fade, emissiveIntensity: 0 });
-  put(new Mesh(visorGeo, inner), head, 0, y, z0);
-  for (const s of [-1, 1]) put(new Mesh(hinge, zinc), head, -0.147, y + s * 0.085, front + 0.004);
-  put(new Mesh(screw, zinc), head, 0.128, y, front + 0.016);
-  // A wide cone throws the lamp's colour onto the road ahead.
-  const pool = new SpotLight(LIGHT[lamp], 0, 0, 0.55, 0.9, 2);
-  put(pool, head, 0, y, front + 0.02);
-  pool.target.position.set(0, -HEAD_Y, 9);
-  head.add(pool.target);
-  LAMPS[lamp] = { glass, inner, bowl, bulb, coil, pool, at: new Vector3(0, y, front + 0.012), tint: new Color(LIGHT[lamp]).lerp(new Color(0xffffff), 0.3) };
-});
-
-// The backplate: black, with a yellow border, its back black too.
-const BW = 0.66, BH = 1.12, BZ = D / 2 - 0.075;
-const plate = new ExtrudeGeometry(roundedRect(BW, BH, 0.05, new Shape()), { depth: 0.006, bevelEnabled: false, curveSegments: 8 });
-put(new Mesh(plate, board), head, 0, 0, BZ);
-const ring = roundedRect(BW, BH, 0.05, new Shape());
-ring.holes.push(roundedRect(BW - 0.1, BH - 0.1, 0.03, new Path()));
-put(new Mesh(new ExtrudeGeometry(ring, { depth: 0.002, bevelEnabled: false, curveSegments: 8 }), border), head, 0, 0, BZ + 0.0055);
-// Screws hold the board to the housing.
-for (const sx of [-1, 1]) for (const sy of [-1, 0, 1]) put(new Mesh(screw, zinc), head, sx * 0.21, sy * 0.42, BZ + 0.01);
-
-// The pole: Flemish black and yellow bands, a base flange with four nuts, a black cap.
-const BAND = 0.3;
-const bands = document.createElement('canvas');
-bands.width = 4; bands.height = 64;
-const pen = bands.getContext('2d')!;
-pen.fillStyle = '#' + YELLOW.toString(16).padStart(6, '0');
-pen.fillRect(0, 0, 4, 32);
-pen.fillStyle = '#121314';
-pen.fillRect(0, 32, 4, 32);
-const bandMap = new CanvasTexture(bands);
-bandMap.colorSpace = SRGBColorSpace;
-bandMap.wrapS = bandMap.wrapT = RepeatWrapping;
-bandMap.repeat.set(1, POLE_H / (2 * BAND));
-const poleSkin = new MeshStandardMaterial({ map: bandMap, roughness: 0.5, metalness: 0.15 });
-put(new Mesh(new CylinderGeometry(0.05, 0.058, POLE_H, 32), poleSkin), signal, 0, POLE_H / 2, 0);
-put(new Mesh(new SphereGeometry(0.051, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), paint), signal, 0, POLE_H, 0);
-put(new Mesh(new CylinderGeometry(0.13, 0.13, 0.018, 32), zinc), signal, 0, 0.009, 0);
-const nut = new CylinderGeometry(0.016, 0.016, 0.022, 6);
-for (let k = 0; k < 4; k++) {
-  const a = Math.PI / 4 + k * Math.PI / 2;
-  put(new Mesh(nut, zinc), signal, Math.cos(a) * 0.095, 0.029, Math.sin(a) * 0.095);
+interface LampPart {
+  lamp: LampId;
+  glass: MeshPhysicalMaterial;
+  inner: MeshStandardMaterial | null;
+  bowl: MeshStandardMaterial | null;
+  bulb: MeshBasicMaterial | null;
+  coil: MeshBasicMaterial | null;
+  board: MeshStandardMaterial | null;
+  pool: SpotLight;
+  // The lens front centre: in head space while built, then in world space.
+  at: Vector3;
+  head: Object3D;
+  r: number;
+  tint: Color;
 }
 
-// Two clamps on the pole, each with an arm to the back of the head.
-const band = new CylinderGeometry(0.064, 0.064, 0.05, 28);
-const arm = new RoundedBoxGeometry(0.05, 0.04, HEAD_Z - D / 2 - 0.03, 2, 0.006);
-const flange = new RoundedBoxGeometry(0.12, 0.09, 0.012, 2, 0.004);
-const bolt = new CylinderGeometry(0.011, 0.011, 0.02, 6);
-for (const s of [-1, 1]) {
-  const y = HEAD_Y + s * 0.33;
-  put(new Mesh(band, zinc), signal, 0, y, 0);
-  put(new Mesh(arm, zinc), signal, 0, y, (HEAD_Z - D / 2 + 0.03) / 2);
-  put(new Mesh(flange, zinc), signal, 0, y, HEAD_Z - D / 2 - 0.006);
-  for (const bx of [-1, 1]) {
-    put(new Mesh(bolt, zinc), signal, bx * 0.068, y, 0).rotation.z = Math.PI / 2;
-    for (const by of [-1, 1]) put(new Mesh(screw, zinc), signal, bx * 0.04, y + by * 0.028, HEAD_Z - D / 2 - 0.014).rotation.y = Math.PI;
+// The live rig: its group, its lamps, and where the camera looks.
+export const rig = {
+  group: new Group(),
+  spec: specOf('be'),
+  lamps: [] as LampPart[],
+  // The head centre, and the wide view's aim.
+  look: new Vector3(0, 2.65, 0.26),
+  far: new Vector3(0, 2.25, 0),
+  counter: null as null | { mat: MeshBasicMaterial; ctx: CanvasRenderingContext2D; tex: CanvasTexture; shown: string },
+};
+
+// The lens dome: shallow, with planar UVs for the relief.
+function lensGeo(r: number) {
+  const dome = r * 4.2, cap = Math.asin(r / dome);
+  const g = new SphereGeometry(dome, 48, 12, 0, Math.PI * 2, 0, cap);
+  g.rotateX(Math.PI / 2);
+  g.translate(0, 0, -dome * Math.cos(cap));
+  const p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (2 * r) + 0.5, p.getY(i) / (2 * r) + 0.5);
+  return g;
+}
+
+// A visor over one lens, open at the bottom unless it is a tunnel.
+function visorGeo(kind: Spec['visor'], r: number, len: number) {
+  const vr = r + 0.026;
+  const arc = kind === 'tunnel' ? Math.PI * 2 : kind === 'cut' ? 3.2 : 4.3;
+  const g = new CylinderGeometry(vr, vr, len, 40, 1, true, Math.PI - arc / 2, arc);
+  g.rotateX(Math.PI / 2);
+  // A hood reaches further at the top than at the sides.
+  if (kind !== 'tunnel') {
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0) p.setZ(i, p.getZ(i) + len * 0.25 * (p.getY(i) / vr));
+    g.computeVertexNormals();
   }
+  return g;
 }
 
-// The cable leaves the head's top and enters the pole above it.
-const cable = new CatmullRomCurve3([
-  new Vector3(0, HEAD_Y + 1.5 * P - 0.01, HEAD_Z - 0.06),
-  new Vector3(0, HEAD_Y + 1.5 * P + 0.09, HEAD_Z - 0.09),
-  new Vector3(0, HEAD_Y + 1.5 * P + 0.14, 0.09),
-  new Vector3(0, HEAD_Y + 1.5 * P + 0.13, 0.045),
-]);
-put(new Mesh(new TubeGeometry(cable, 24, 0.008, 8), rubber), signal);
+// One section: housing, door, lamp source, glass, visor, road light.
+function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitch: number, paint: MeshStandardMaterial) {
+  const { r } = s, D = spec.depth, front = D / 2;
+  const w = 2 * r + 0.1;
+  const light = spec.light[s.lamp] ?? 0xffffff, tint = spec.tint[s.lamp] ?? 0xffffff;
+  if (spec.body === 'box') {
+    // The housing stops short of the front; a throat holds the reflector.
+    const CAV = Math.min(0.09, D * 0.35);
+    put(mesh(new RoundedBoxGeometry(w, pitch - 0.004, D - CAV, 3, 0.024), paint), head, x, y, -CAV / 2);
+    const throat = roundedRect(w, pitch - 0.004, 0.024, new Shape());
+    const th = new Path(); th.absarc(0, 0, r + 0.008, 0, Math.PI * 2, true);
+    throat.holes.push(th);
+    put(mesh(new ExtrudeGeometry(throat, { depth: CAV - 0.008, bevelEnabled: false, curveSegments: 32 }), paint), head, x, y, front - CAV);
+    // A door: a rounded square with a hole for the lens.
+    const door = roundedRect(w - 0.014, w - 0.014, 0.03, new Shape());
+    const dh = new Path(); dh.absarc(0, 0, r + 0.006, 0, Math.PI * 2, true);
+    door.holes.push(dh);
+    const doorMat = paint.clone(); doorMat.roughness = Math.max(0.2, paint.roughness - 0.12);
+    put(mesh(new ExtrudeGeometry(door, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2, curveSegments: 32 }), doorMat), head, x, y, front - 0.006);
+    for (const sy of [-1, 1]) put(mesh(new CylinderGeometry(0.007, 0.007, 0.034, 10), zinc), head, x - w / 2 + 0.003, y + sy * 0.085 * r / 0.1, front + 0.004);
+    put(mesh(screw, zinc), head, x + w / 2 - 0.022, y, front + 0.016);
+  }
 
-scene.add(signal);
-signal.updateMatrixWorld(true);
-for (const l of ORDER) head.localToWorld(LAMPS[l].at);
+  const mouth = front - 0.004;
+  let bowl: MeshStandardMaterial | null = null, bulb: MeshBasicMaterial | null = null, coil: MeshBasicMaterial | null = null, board: MeshStandardMaterial | null = null;
+  const glyph = s.glyph ?? 'ball';
+  if (spec.source === 'bulb') {
+    // The reflector: a parabolic bowl; the filament sits at its focus.
+    const focus = r * 0.34, pts: Vector2[] = [];
+    for (let k = 0; k <= 24; k++) { const rr = 0.14 * r + (r * 0.92) * k / 24; pts.push(new Vector2(rr, rr * rr / (4 * focus))); }
+    const depthB = pts[24].y;
+    bowl = chrome.clone(); bowl.emissive = new Color(WARM); bowl.emissiveIntensity = 0;
+    put(mesh(new LatheGeometry(pts, 48).rotateX(Math.PI / 2), bowl), head, x, y, mouth - depthB);
+    bulb = new MeshBasicMaterial({ color: new Color(WARM).multiplyScalar(0.05), transparent: true, opacity: 0.55, depthWrite: false });
+    put(mesh(new SphereGeometry(r * 0.17, 20, 12), bulb), head, x, y, mouth - depthB + focus).userData.see = true;
+    coil = new MeshBasicMaterial({ color: new Color(0) });
+    put(mesh(new TorusGeometry(r * 0.055, r * 0.013, 6, 28), coil), head, x, y, mouth - depthB + focus).userData.see = true;
+  } else {
+    // The LED board sits close behind the lens, in a dark cup.
+    const maps = boardMaps(spec.pattern, glyph);
+    board = new MeshStandardMaterial({ color: new Color(tint).lerp(new Color(0xffffff), 0.5), map: maps.color, roughness: 0.35,
+      emissive: new Color(light), emissiveMap: maps.lit, emissiveIntensity: 0 });
+    put(mesh(new CircleGeometry(r * 0.97, 48), board), head, x, y, mouth - 0.02).userData.see = true;
+    put(mesh(new CylinderGeometry(r + 0.004, r + 0.004, 0.024, 40, 1, true).rotateX(Math.PI / 2), rubber), head, x, y, mouth - 0.008);
+  }
+
+  // The glass: thick prism glass on filament lamps, clear polycarbonate on LEDs.
+  const bulbGlass = spec.source === 'bulb';
+  const mask = glyph === 'ball' ? null : glyphMap(glyph);
+  const glass = new MeshPhysicalMaterial({
+    color: bulbGlass ? new Color(tint).multiplyScalar(0.7) : new Color(tint).lerp(new Color(0xffffff), 0.55),
+    transmission: bulbGlass ? 0.7 : 0.9, thickness: bulbGlass ? 0.03 : 0.006, ior: bulbGlass ? 1.52 : 1.58,
+    roughness: bulbGlass ? 0.12 : 0.05, metalness: 0, dispersion: bulbGlass ? 0.3 : 0.1,
+    attenuationColor: new Color(tint), attenuationDistance: bulbGlass ? 0.035 : 0.2,
+    clearcoat: 1, clearcoatRoughness: 0.03, normalMap: normalMap(spec.pattern), normalScale: new Vector2(1.4, 1.4),
+    emissive: new Color(light), emissiveMap: faceMap(spec.pattern, glyph), emissiveIntensity: 0,
+  });
+  // An arrow lens on a filament lamp: black paint round the arrow.
+  if (mask && bulbGlass) { glass.map = mask; glass.transmissionMap = mask; }
+  const lensZ = front + 0.008;
+  put(mesh(lensGeo(r), glass), head, x, y, lensZ).userData.see = true;
+  if (bulbGlass) {
+    // Pressed glass is thick: its edge shows as a glass band inside the door.
+    put(mesh(new CylinderGeometry(r, r, 0.016, 48, 1, true).rotateX(Math.PI / 2).translate(0, 0, -0.008), glass), head, x, y, lensZ).userData.see = true;
+  }
+  put(mesh(new TorusGeometry(r + 0.003, 0.006, 8, 48), rubber), head, x, y, lensZ);
+
+  let inner: MeshStandardMaterial | null = null;
+  if (spec.visor !== 'none') {
+    const vg = visorGeo(spec.visor, r, spec.visorLen * r / 0.1);
+    const z0 = front + 0.012 + spec.visorLen * r / 0.1 / 2;
+    put(mesh(vg, paint), head, x, y, z0);
+    inner = new MeshStandardMaterial({ color: 0x111314, roughness: 0.7, side: BackSide, emissive: new Color(light), emissiveMap: visorFade, emissiveIntensity: 0 });
+    put(mesh(vg, inner), head, x, y, z0);
+  }
+
+  // A wide cone throws the lamp's colour onto the road ahead.
+  const pool = new SpotLight(light, 0, 0, 0.55, 0.9, 2);
+  put(pool, head, x, y, front + 0.02);
+  pool.target.position.set(x, -head.position.y, 9);
+  head.add(pool.target);
+  return {
+    lamp: s.lamp, glass, inner, bowl, bulb, coil, board, pool, r, head,
+    at: new Vector3(x, y, front + 0.012), tint: new Color(light).lerp(new Color(0xffffff), 0.3),
+  } satisfies LampPart;
+}
+
+// The size of a head along and across, from its sections.
+function headSize(h: HeadSpec) {
+  const pitches = h.sections.map(s => 2 * s.r + 0.1);
+  return { along: pitches.reduce((a, b) => a + b, 0), across: Math.max(...pitches), pitches };
+}
+
+// One head with its backplate; returns its lamps.
+function buildHead(spec: Spec, h: HeadSpec, parent: Group, z: number) {
+  const head = put(new Group(), parent, h.x, h.y, z);
+  const paint = new MeshStandardMaterial({ color: spec.housing, roughness: spec.rough, metalness: 0.15 });
+  const { along, across, pitches } = headSize(h);
+  const lamps: LampPart[] = [];
+  // Sections run top to bottom, or left to right.
+  let c = along / 2;
+  h.sections.forEach((s, i) => {
+    const mid = c - pitches[i] / 2;
+    c -= pitches[i];
+    lamps.push(h.horizontal ? section(spec, head, s, -mid, 0, pitches[i], paint) : section(spec, head, s, 0, mid, pitches[i], paint));
+  });
+  if (spec.body === 'slim') {
+    // One flat case behind all the lenses.
+    const [w, hh] = h.horizontal ? [along, across] : [across, along];
+    put(mesh(new RoundedBoxGeometry(w, hh, spec.depth, 4, Math.min(0.05, spec.depth / 2.2)), paint), head, 0, 0, 0);
+  }
+  if (spec.plate) {
+    const p = spec.plate;
+    const [w, hh] = h.horizontal ? [along + 2 * p.margin[1], across + 2 * p.margin[0]] : [across + 2 * p.margin[0], along + 2 * p.margin[1]];
+    const bz = spec.depth / 2 - 0.075;
+    const board = new MeshStandardMaterial({ color: p.color, roughness: 0.72 });
+    put(mesh(new ExtrudeGeometry(roundedRect(w, hh, p.corner, new Shape()), { depth: 0.006, bevelEnabled: false, curveSegments: 8 }), board), head, 0, 0, bz);
+    if (p.borderW > 0) {
+      const ring = roundedRect(w, hh, p.corner, new Shape());
+      ring.holes.push(roundedRect(w - 2 * p.borderW, hh - 2 * p.borderW, Math.max(0.005, p.corner - p.borderW * 0.4), new Path()));
+      const border = new MeshStandardMaterial({ color: p.border, roughness: 0.45 });
+      put(mesh(new ExtrudeGeometry(ring, { depth: 0.002, bevelEnabled: false, curveSegments: 8 }), border), head, 0, 0, bz + 0.0055);
+    }
+    for (const sx of [-1, 1]) for (const sy of [-1, 0, 1]) put(mesh(screw, zinc), head, sx * (w / 2 - 0.12), sy * (hh / 2 - 0.14), bz + 0.01);
+  }
+  return { head, lamps, along, across };
+}
+
+// A pole skin: plain paint, or bands of two colours.
+function poleSkin(spec: Spec, h: number) {
+  const p = spec.pole;
+  if (!p.bands) return new MeshStandardMaterial({ color: p.color, roughness: 0.48, metalness: p.metal });
+  const c = document.createElement('canvas');
+  c.width = 4; c.height = 64;
+  const pen = c.getContext('2d')!;
+  pen.fillStyle = '#' + p.bands[0].toString(16).padStart(6, '0'); pen.fillRect(0, 0, 4, 32);
+  pen.fillStyle = '#' + p.bands[1].toString(16).padStart(6, '0'); pen.fillRect(0, 32, 4, 32);
+  const map = new CanvasTexture(c);
+  map.colorSpace = SRGBColorSpace;
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.repeat.set(1, h / (2 * (p.band ?? 0.3)));
+  return new MeshStandardMaterial({ map, roughness: 0.5, metalness: p.metal });
+}
+
+// A pole at x, with a base flange and a cap.
+function pole(spec: Spec, g: Group, x: number, h: number, rad = 0.05) {
+  const skin = poleSkin(spec, h);
+  put(mesh(new CylinderGeometry(rad, rad * 1.16, h, 32), skin), g, x, h / 2, 0);
+  put(mesh(new SphereGeometry(rad * 1.02, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), new MeshStandardMaterial({ color: 0x1a1c1e, roughness: 0.6 })), g, x, h, 0);
+  put(mesh(new CylinderGeometry(rad * 2.6, rad * 2.6, 0.018, 32), zinc), g, x, 0.009, 0);
+  for (let k = 0; k < 4; k++) {
+    const a = Math.PI / 4 + k * Math.PI / 2;
+    put(mesh(new CylinderGeometry(0.016, 0.016, 0.022, 6), zinc), g, x + Math.cos(a) * rad * 1.9, 0.029, Math.sin(a) * rad * 1.9);
+  }
+  return skin;
+}
+
+// The countdown: a dark box of two lit digits beside the head.
+function counter(g: Group, x: number, y: number, z: number) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 96;
+  const ctx = c.getContext('2d')!;
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  const mat = new MeshBasicMaterial({ map: tex, color: new Color(1, 1, 1) });
+  put(mesh(new RoundedBoxGeometry(0.36, 0.3, 0.12, 3, 0.02), new MeshStandardMaterial({ color: 0x15171a, roughness: 0.6 })), g, x, y, z);
+  put(mesh(new RoundedBoxGeometry(0.3, 0.22, 0.004, 2, 0.002).translate(0, 0, 0), mat), g, x, y, z + 0.061);
+  rig.counter = { mat, ctx, tex, shown: '' };
+}
+
+// Seven-segment digits, drawn into the counter's canvas.
+const SEGS = ['1110111', '0010010', '1011101', '1011011', '0111010', '1101011', '1101111', '1010010', '1111111', '1111011'];
+function drawCounter(text: string, colour: string) {
+  const k = rig.counter!;
+  const { ctx } = k;
+  ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, 128, 96);
+  [...text.padStart(2, ' ')].forEach((ch, i) => {
+    const ox = 14 + i * 56, oy = 12, W = 40, H = 72, t = 7;
+    const on = ch === ' ' ? '0000000' : SEGS[+ch];
+    // Segments: top, upper left, upper right, middle, lower left, lower right, bottom.
+    const bars: [number, number, number, number][] = [
+      [ox + t, oy, W - 2 * t, t], [ox, oy + t, t, H / 2 - t], [ox + W - t, oy + t, t, H / 2 - t], [ox + t, oy + H / 2 - t / 2, W - 2 * t, t],
+      [ox, oy + H / 2, t, H / 2 - t], [ox + W - t, oy + H / 2, t, H / 2 - t], [ox + t, oy + H - t, W - 2 * t, t],
+    ];
+    bars.forEach((b, j) => { ctx.fillStyle = on[j] === '1' ? colour : '#1a0d0b'; ctx.fillRect(...b); });
+  });
+  k.tex.needsUpdate = true;
+}
+
+// Builds a region's rig, in place of the last one.
+export function build(id: Region) {
+  const old = rig.group;
+  scene.remove(old);
+  old.traverse(o => {
+    const m = o as Mesh;
+    if (m.geometry) m.geometry.dispose();
+    if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => x.dispose());
+    if ((o as SpotLight).isSpotLight) (o as SpotLight).dispose();
+  });
+  rig.counter = null;
+  shown.length = 0;
+  const spec = rig.spec = specOf(id);
+  const g = rig.group = new Group();
+  rig.lamps = [];
+  const z = 0.055 + 0.07 + spec.depth / 2;
+
+  if (spec.mount === 'side') {
+    const h0 = spec.heads[0];
+    const top = h0.y + headSize(h0).along / 2;
+    pole(spec, g, 0, top + 0.3);
+    for (const h of spec.heads) {
+      const b = buildHead(spec, h, g, z);
+      rig.lamps.push(...b.lamps);
+      // Two clamps on the pole, each with an arm to the back of the head.
+      for (const s of [-1, 1]) {
+        const y = h.y + s * b.along * 0.37;
+        put(mesh(new CylinderGeometry(0.064, 0.064, 0.05, 28), zinc), g, 0, y, 0);
+        put(mesh(new RoundedBoxGeometry(0.05, 0.04, z - spec.depth / 2 - 0.03, 2, 0.006), zinc), g, 0, y, (z - spec.depth / 2 + 0.03) / 2);
+        put(mesh(new RoundedBoxGeometry(0.12, 0.09, 0.012, 2, 0.004), zinc), g, 0, y, z - spec.depth / 2 - 0.006);
+      }
+      // The cable leaves the head's top and enters the pole above it.
+      const ty = h.y + b.along / 2;
+      const cable = new CatmullRomCurve3([
+        new Vector3(0, ty - 0.01, z - 0.06), new Vector3(0, ty + 0.09, z - 0.09),
+        new Vector3(0, ty + 0.14, 0.09), new Vector3(0, ty + 0.13, 0.045),
+      ]);
+      put(mesh(new TubeGeometry(cable, 24, 0.008, 8), rubber), g);
+    }
+  } else if (spec.mount === 'arm') {
+    // A mast arm from the pole out over the lane; the heads hang below it.
+    const armY = Math.max(...spec.heads.map(h => h.y + headSize(h).across / 2)) + 0.18;
+    pole(spec, g, 0, armY + 0.7, 0.085);
+    const reach = Math.min(...spec.heads.map(h => h.x)) - 0.6;
+    const arm = poleSkin(spec, 3);
+    put(mesh(new CylinderGeometry(0.05, 0.075, -reach, 24).rotateZ(Math.PI / 2), arm), g, reach / 2, armY, 0);
+    // A tie rod from higher on the pole holds the arm.
+    const tie = new CatmullRomCurve3([new Vector3(0, armY + 0.6, 0), new Vector3(reach * 0.55, armY + 0.04, 0)]);
+    put(mesh(new TubeGeometry(tie, 2, 0.016, 8), zinc), g);
+    for (const h of spec.heads) {
+      const b = buildHead(spec, h, g, 0);
+      rig.lamps.push(...b.lamps);
+      const top = h.y + (h.horizontal ? b.across : b.along) / 2;
+      // A hanger drops from the arm to the head's top.
+      put(mesh(new CylinderGeometry(0.022, 0.022, armY - top, 12), zinc), g, h.x, (armY + top) / 2, 0);
+      put(mesh(new RoundedBoxGeometry(0.14, 0.05, 0.16, 2, 0.01), zinc), g, h.x, armY, 0);
+    }
+  } else {
+    // A span wire from pole to pole; each head hangs from a hanger.
+    const wireY = Math.max(...spec.heads.map(h => h.y + headSize(h).along / 2)) + 0.35;
+    const far = -7.5;
+    pole(spec, g, 0.4, wireY + 1.2, 0.13);
+    pole(spec, g, far, wireY + 1.2, 0.13);
+    // The wire sags 0.25 m at mid span.
+    const mid = (0.4 + far) / 2, half = (0.4 - far) / 2;
+    const sag = (x: number) => wireY - 0.25 * (1 - ((x - mid) / half) ** 2);
+    const pts: Vector3[] = [];
+    for (let k = 0; k <= 32; k++) { const x = 0.4 + (far - 0.4) * k / 32; pts.push(new Vector3(x, sag(x), 0)); }
+    put(mesh(new TubeGeometry(new CatmullRomCurve3(pts), 64, 0.007, 6), rubber), g);
+    for (const h of spec.heads) {
+      const b = buildHead(spec, h, g, 0);
+      rig.lamps.push(...b.lamps);
+      const top = h.y + b.along / 2, wy = sag(h.x);
+      put(mesh(new CylinderGeometry(0.03, 0.03, wy - top, 12), zinc), g, h.x, (wy + top) / 2, 0);
+      put(mesh(new RoundedBoxGeometry(0.1, 0.07, 0.07, 2, 0.01), zinc), g, h.x, wy, 0);
+    }
+  }
+  if (spec.extra === 'countdown') {
+    const h0 = spec.heads[0], s0 = headSize(h0);
+    if (h0.horizontal) counter(g, h0.x - s0.along / 2 - 0.25, h0.y, spec.mount === 'side' ? z : 0);
+    else counter(g, h0.x + s0.across / 2 + 0.28, h0.y - s0.along / 2 + 0.15, z);
+  }
+
+  scene.add(g);
+  g.updateMatrixWorld(true);
+  for (const l of rig.lamps) l.head.localToWorld(l.at);
+  const h0 = spec.heads[0];
+  rig.look.set(h0.x, h0.y, spec.mount === 'side' ? z : 0);
+  rig.far.set(spec.mount === 'side' ? 0 : h0.x, h0.y - 0.4, 0);
+  clearFlares();
+}
 
 const toEye = new Vector3();
 // The seen share eases over this many seconds, so a part edge does not flicker it.
 const SEEN_TAU = 0.06;
-const shown = [0, 0, 0];
-// Lamp levels in, lit glass, visor, bowl, flare and road pool out.
+const shown: number[] = [];
+
+// Lamp levels in, lit glass, visor, source, flare and road pool out.
 // An incandescent beam is brightest straight ahead.
 // Returns true while a flare still eases; dt Infinity snaps it.
-export function lightLamps(levels: Lamps, cam: PerspectiveCamera, dt = Infinity) {
+export function lightLamps(levels: Lamps, cd: { lamp: 'red' | 'green'; secs: number } | null, cam: PerspectiveCamera, dt = Infinity) {
   // The flare must use this frame's camera, not the last one.
   cam.updateMatrixWorld();
   const eye = cam.position;
   const ease = 1 - Math.exp(-dt / SEEN_TAU);
   let busy = false;
-  ORDER.forEach((l, i) => {
-    const p = LAMPS[l], k = levels[l];
+  rig.lamps.forEach((p, i) => {
+    const k = levels[p.lamp] ?? 0;
     toEye.subVectors(eye, p.at).normalize();
     const face = Math.max(0, toEye.z);
-    p.glass.emissiveIntensity = k * LOOK.glow * (0.25 + 0.75 * face * face);
-    p.inner.emissiveIntensity = k * LOOK.visor;
+    p.glass.emissiveIntensity = k * LOOK.glow * (0.25 + 0.75 * face * face) * (p.board ? 0.35 : 1);
+    if (p.inner) p.inner.emissiveIntensity = k * LOOK.visor;
     // The coil is far brighter than anything else; the bloom catches it.
-    p.coil.color.set(WARM).multiplyScalar(k * LOOK.coil);
-    p.bulb.color.set(WARM).multiplyScalar(0.05 + k * LOOK.coil * 0.08);
-    p.bowl.emissiveIntensity = k * LOOK.bowl;
-    p.pool.intensity = k * LOOK.pool;
+    if (p.coil) p.coil.color.set(WARM).multiplyScalar(k * LOOK.coil);
+    if (p.bulb) p.bulb.color.set(WARM).multiplyScalar(0.05 + k * LOOK.coil * 0.08);
+    if (p.bowl) p.bowl.emissiveIntensity = k * LOOK.bowl;
+    if (p.board) p.board.emissiveIntensity = k * LOOK.led;
+    p.pool.intensity = k * LOOK.pool * (p.r / 0.1) ** 2;
     // The streak shows only when the eye sits in the beam; the glow is wider.
     const beam = Math.pow(face, 6);
-    const goal = k * face > 0.002 ? seen(p.at, R, eye, signal) : 0;
-    const d = goal - shown[i];
-    shown[i] = Math.abs(d) < 0.003 ? goal : shown[i] + d * ease;
+    const goal = k * face > 0.002 ? seen(p.at, p.r, eye, rig.group) : 0;
+    const d = goal - (shown[i] ?? 0);
+    shown[i] = Math.abs(d) < 0.003 ? goal : (shown[i] ?? 0) + d * ease;
     if (shown[i] !== goal) busy = true;
     const open = shown[i];
-    setFlare(i, p.at, R, cam, p.tint, k * beam * open * LOOK.flare, k * face * face * open * LOOK.halo);
+    setFlare(i, p.at, p.r, cam, p.tint, k * beam * open * LOOK.flare, k * face * face * open * LOOK.halo);
   });
+  if (rig.counter) {
+    const text = cd ? String(Math.min(99, cd.secs)) : '';
+    const key = text + (cd?.lamp ?? '');
+    if (key !== rig.counter.shown) {
+      rig.counter.shown = key;
+      drawCounter(text, cd?.lamp === 'green' ? '#3dffb0' : '#ff3a1c');
+    }
+    // Lit digits sit above 1, so the bloom catches them.
+    rig.counter.mat.color.setScalar(cd ? 2.4 : 1);
+  }
   return busy;
 }
+

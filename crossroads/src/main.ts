@@ -4,7 +4,7 @@ import { onReducedChange, whenVisible } from '../../shared/stim.js';
 import { state } from './state.ts';
 import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './world.ts';
-import './head.ts';
+import { build } from './head.ts';
 import { place } from './place.ts';
 import { SCENE } from './world.ts';
 
@@ -26,6 +26,7 @@ canvas.addEventListener('webglcontextrestored', () => { draw(); wake(); });
 bindInput(wake);
 
 (async () => {
+  build(state.region);
   resize();
   settle();
   // A hidden tab never polls the compile, so a timeout caps the wait.

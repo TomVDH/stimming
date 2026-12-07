@@ -55,12 +55,12 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 
 | Group | Holds |
 |---|---|
-| Choice | None |
+| Choice | Signal: a ribbon tray of the regional lights. The pick persists. |
 | Actions | None |
 | Slider | None |
 | How to play | The controls in caps |
 | Settings | Quality and Reset (Reset returns to the wide view) |
-| Dev (`?dev`) | Lamps, Signal (phase lengths, hour), Picture, Camera |
+| Dev (`?dev`) | Lamps (with LED board), Signal (phase lengths, hour), Glow, Picture, Camera |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -106,10 +106,12 @@ None copied.
 | `src/setup.ts` | Stage, canvas, renderer, intro |
 | `src/state.ts` | Shared values |
 | `src/clock.ts` | The signal clock; it stops while hidden |
-| `src/signal.ts` | The sequence and the night blink. Pure |
+| `src/signal.ts` | Each region's program: phases, blinks, the night blink, the countdown. Pure |
 | `src/world.ts` | Scene, camera, light; the viewer stage or the night (`?scene`) |
 | `src/place.ts` | Roads, paint, verges, ditches and water, poplars, fields, the far farm |
-| `src/head.ts` | Pole, brackets, backplate, head; per lamp: reflector, bulb, filament, ribbed glass, visor, road light |
+| `src/regions.ts` | One spec per regional light: mount, heads, sections, source, lens pattern, housing, visor, backplate, pole, colours. Data only |
+| `src/lens.ts` | Lens patterns: relief normal maps, lit-face maps, LED boards, arrow masks |
+| `src/head.ts` | Builds a region's rig from its spec: pole, mast arm or span wire, heads; per lamp: reflector, bulb and filament or LED board, glass, visor, road light; the countdown |
 | `src/flare.ts` | The flare pass: streaks, rays and glow in the air; occlusion by raycast |
 | `src/view.ts` | The orbit camera and the canvas size |
 | `src/input.ts` | Drag, wheel, pinch, keys |
@@ -151,6 +153,7 @@ None. Each sound layer waits for Tom to name it.
 | Key | Holds |
 |---|---|
 | `stimming.crossroads.*` | Dev rows that persist |
+| `stimming.crossroads.region` | The picked regional light |
 
 ## Attributions
 
@@ -160,7 +163,7 @@ None. Each sound layer waits for Tom to name it.
 
 ## Tests and QA
 
-`tests/crossroads-signal.test.mjs`: the sequence, the night blink, the next lamp change.
+`tests/crossroads-signal.test.mjs`: the sequence, the night blink, the next lamp change; British red and amber, the Russian green flash, the countdown, the Texan arrows, the next change in every region.
 
 ## Known issues
 

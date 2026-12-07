@@ -1,43 +1,124 @@
 // The signal's sequence: pure maths, no three.js.
-// Belgian order: green, amber, red. Red and amber never show together.
+// Each region runs its own program of phases over the same base cycle.
 
+export type Region = 'be' | 'nl' | 'uk' | 'van' | 'jp' | 'tw' | 'tx' | 'ru';
+// Round lamps, then the arrow lamps of a turn head.
+export type LampId = 'red' | 'amber' | 'green' | 'ared' | 'aamber' | 'afya' | 'agreen';
+export type Lamps = Partial<Record<LampId, number>>;
+// Kept for the Belgian code paths and the tests.
 export type Lamp = 'red' | 'amber' | 'green';
-export type Lamps = Record<Lamp, number>;
 
 // Phase lengths in seconds. The Dev sheet edits them.
 export const CYCLE = { green: 20, amber: 3, red: 25 };
-// From 00:00 to 06:00 the amber lamp blinks with this period in seconds.
+// Regional extras in seconds.
+export const EXTRA = { redAmber: 2, flashGreen: 3, arrow: 7, arrowAmber: 3 };
+// At night the blink lamp flashes with this period in seconds.
 export const BLINK = { from: 0, to: 6, period: 1 };
 
-const wrap = (h: number) => ((h % 24) + 24) % 24;
-const total = () => CYCLE.green + CYCLE.amber + CYCLE.red;
-const mod = (t: number, p: number) => ((t % p) + p) % p;
+type Show = 'on' | 'blink';
+interface Phase { len: () => number; on: Partial<Record<LampId, Show>>; count?: 'red' | 'green' }
+interface Program { lamps: LampId[]; phases: Phase[]; night: LampId | null; countdown?: boolean }
 
-export function isNight(hour: number): boolean {
+const ph = (len: () => number, on: Phase['on'], count?: Phase['count']): Phase => ({ len, on, count });
+const G = () => CYCLE.green, A = () => CYCLE.amber, R = () => CYCLE.red;
+const RAG: LampId[] = ['red', 'amber', 'green'];
+
+export const PROGRAMS: Record<Region, Program> = {
+  // Green, amber, red. Red and amber never show together.
+  be: { lamps: RAG, night: 'amber', phases: [ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(R, { red: 'on' })] },
+  nl: { lamps: RAG, night: 'amber', phases: [ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(R, { red: 'on' }, 'red')] },
+  // Red and amber together before green.
+  uk: { lamps: RAG, night: null, phases: [
+    ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(() => CYCLE.red - EXTRA.redAmber, { red: 'on' }),
+    ph(() => EXTRA.redAmber, { red: 'on', amber: 'on' }),
+  ] },
+  // A crossing on a button: the green flashes.
+  van: { lamps: RAG, night: null, phases: [ph(G, { green: 'blink' }), ph(A, { amber: 'on' }), ph(R, { red: 'on' })] },
+  jp: { lamps: RAG, night: 'amber', phases: [ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(R, { red: 'on' })] },
+  tw: { lamps: RAG, night: 'amber', countdown: true, phases: [ph(G, { green: 'on' }, 'green'), ph(A, { amber: 'on' }), ph(R, { red: 'on' }, 'red')] },
+  // A protected green arrow, then a flashing yellow arrow beside the through green.
+  tx: { lamps: [...RAG, 'ared', 'aamber', 'afya', 'agreen'], night: 'amber', phases: [
+    ph(() => EXTRA.arrow, { red: 'on', agreen: 'on' }),
+    ph(() => EXTRA.arrowAmber, { red: 'on', aamber: 'on' }),
+    ph(G, { green: 'on', afya: 'blink' }),
+    ph(A, { amber: 'on', aamber: 'on' }),
+    ph(() => Math.max(1, CYCLE.red - EXTRA.arrow - EXTRA.arrowAmber), { red: 'on', ared: 'on' }),
+  ] },
+  // Green flashes three times, then amber; red and amber before green.
+  ru: { lamps: RAG, night: 'amber', countdown: true, phases: [
+    ph(() => Math.max(1, CYCLE.green - EXTRA.flashGreen), { green: 'on' }, 'green'),
+    ph(() => EXTRA.flashGreen, { green: 'blink' }, 'green'),
+    ph(A, { amber: 'on' }),
+    ph(() => CYCLE.red - EXTRA.redAmber, { red: 'on' }, 'red'),
+    ph(() => EXTRA.redAmber, { red: 'on', amber: 'on' }),
+  ] },
+};
+
+const wrap = (h: number) => ((h % 24) + 24) % 24;
+const mod = (t: number, p: number) => ((t % p) + p) % p;
+const total = (p: Program) => p.phases.reduce((s, f) => s + f.len(), 0);
+
+export function isNight(hour: number, region: Region = 'be'): boolean {
+  if (!PROGRAMS[region].night) return false;
   const h = wrap(hour);
   return h >= BLINK.from && h < BLINK.to;
 }
 
-// The lamps at time t: 1 for on, 0 for off.
-export function lampsAt(t: number, hour: number): Lamps {
-  if (isNight(hour)) {
-    const on = mod(t, BLINK.period) < BLINK.period / 2 ? 1 : 0;
-    return { red: 0, amber: on, green: 0 };
+// The phase at time t, with the time already spent in it.
+function phaseAt(t: number, p: Program) {
+  let c = mod(t, total(p));
+  for (let i = 0; i < p.phases.length; i++) {
+    const len = p.phases[i].len();
+    if (c < len) return { i, phase: p.phases[i], into: c, len };
+    c -= len;
   }
-  const c = mod(t, total());
-  if (c < CYCLE.green) return { red: 0, amber: 0, green: 1 };
-  if (c < CYCLE.green + CYCLE.amber) return { red: 0, amber: 1, green: 0 };
-  return { red: 1, amber: 0, green: 0 };
+  const last = p.phases.length - 1;
+  return { i: last, phase: p.phases[last], into: 0, len: p.phases[last].len() };
 }
 
-// Seconds from t to the next lamp change; always above 0.
-export function nextChange(t: number, hour: number): number {
-  if (isNight(hour)) {
-    const half = BLINK.period / 2;
-    return half - mod(t, half) || half;
+const lit = (into: number) => (mod(into, BLINK.period) < BLINK.period / 2 ? 1 : 0);
+
+// The lamps at time t: 1 for on, 0 for off.
+export function lampsAt(t: number, hour: number, region: Region = 'be'): Lamps {
+  const p = PROGRAMS[region];
+  const out: Lamps = {};
+  for (const l of p.lamps) out[l] = 0;
+  if (isNight(hour, region)) {
+    out[p.night!] = lit(t);
+    return out;
   }
-  const c = mod(t, total());
-  const edges = [CYCLE.green, CYCLE.green + CYCLE.amber, total()];
-  const next = edges.find(e => e > c) ?? total();
-  return next - c || total();
+  const { phase, into } = phaseAt(t, p);
+  for (const [l, show] of Object.entries(phase.on) as [LampId, Show][]) out[l] = show === 'on' ? 1 : lit(into);
+  return out;
+}
+
+// The countdown: whole seconds left in the red or green stretch, or null.
+export function countdown(t: number, hour: number, region: Region): { lamp: 'red' | 'green'; secs: number } | null {
+  const p = PROGRAMS[region];
+  if (!p.countdown || isNight(hour, region)) return null;
+  const lamp = phaseAt(t, p).phase.count;
+  if (!lamp) return null;
+  return { lamp, secs: Math.ceil(stretchLeft(t, p) - 1e-9) };
+}
+
+// Seconds left in the stretch of phases that share the current count colour.
+function stretchLeft(t: number, p: Program) {
+  const at = phaseAt(t, p);
+  let left = at.len - at.into;
+  for (let k = at.i + 1; k < p.phases.length && p.phases[k].count === at.phase.count; k++) left += p.phases[k].len();
+  return left;
+}
+
+// Seconds from t to the next change of any lamp or countdown digit; always above 0.
+export function nextChange(t: number, hour: number, region: Region = 'be'): number {
+  const p = PROGRAMS[region];
+  const half = BLINK.period / 2;
+  if (isNight(hour, region)) return half - mod(t, half) || half;
+  const { phase, into, len } = phaseAt(t, p);
+  let d = len - into;
+  if (Object.values(phase.on).includes('blink')) d = Math.min(d, half - mod(into, half) || half);
+  // A countdown digit changes each time the seconds left cross a whole number.
+  const cd = countdown(t, hour, region);
+  if (cd) d = Math.min(d, mod(stretchLeft(t, p), 1) || 1);
+  return d > 1e-9 ? d : total(p);
 }

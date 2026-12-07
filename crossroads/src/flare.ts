@@ -4,7 +4,8 @@ import { Color, Raycaster, Vector3 } from 'three';
 import type { Mesh, Object3D, PerspectiveCamera } from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
-const N = 3;
+// Room for the most lamps any region shows.
+const N = 8;
 export const flarePass = new ShaderPass({
   uniforms: {
     tDiffuse: { value: null },
@@ -68,6 +69,11 @@ export function seen(at: Vector3, r: number, eye: Vector3, solid: Object3D) {
     if (!hit) open++;
   }
   return open / SPOTS.length;
+}
+
+// Clears every lamp, before a new rig fills its own.
+export function clearFlares() {
+  for (const k of flarePass.uniforms.uK.value as Vector3[]) k.set(0, 0, 0);
 }
 
 // Writes one lamp into the shader; k is 0 when the lamp is dark or hidden.

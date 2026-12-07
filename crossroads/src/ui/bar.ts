@@ -6,7 +6,10 @@ import { CYCLE } from '../signal.ts';
 import { LOOK } from '../head.ts';
 import { CAM, goal, setGoal, WIDE } from '../view.ts';
 import type { CamKey } from '../view.ts';
-import { FILAMENT, wake } from '../loop.ts';
+import { FILAMENT, pickRegion, wake } from '../loop.ts';
+import { SPECS } from '../regions.ts';
+import type { Spec } from '../regions.ts';
+import type { Region } from '../signal.ts';
 import { BLOOM, setBloom } from '../post.ts';
 
 type Num = { [k: string]: number };
@@ -21,7 +24,35 @@ const camRow = (id: CamKey, label: string, min: number, max: number, step: numbe
 });
 const wide = () => { setGoal(WIDE.az, WIDE.el, WIDE.dist); wake(); };
 
+// A small head drawing for each region's tile.
+const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
+function glyph(s: Spec) {
+  const h = s.heads[0], n = h.sections.length;
+  const [w, hh] = h.horizontal ? [n * 22 + 6, 28] : [28, n * 22 + 6];
+  const dots = h.sections.map((sec, i) => {
+    const c = h.horizontal ? [17 + i * 22, 14] : [14, 17 + i * 22];
+    return `<circle cx="${c[0]}" cy="${c[1]}" r="8" fill="${hex(s.light[sec.lamp] ?? 0xffffff)}"/>`;
+  }).join('');
+  const plate = s.plate ? `<rect x="-5" y="-5" width="${w + 10}" height="${hh + 10}" rx="5" fill="${hex(s.plate.color)}" stroke="${hex(s.plate.border)}" stroke-width="3"/>` : '';
+  return `<svg viewBox="-8 -8 ${w + 16} ${hh + 16}" width="100%" height="100%">${plate}<rect width="${w}" height="${hh}" rx="5" fill="${hex(s.housing)}"/>${dots}</svg>`;
+}
+
+// The region persists per browser; storage is optional.
+const REGION_KEY = `stimming.${TOY}.region`;
+const stored = (() => { try { return localStorage.getItem(REGION_KEY); } catch { return null; } })();
+state.region = (SPECS.find(s => s.id === stored)?.id ?? 'be') as Region;
+const pick = (id: string) => {
+  if (id === state.region && state.ready) return;
+  try { localStorage.setItem(REGION_KEY, id); } catch { /* storage is optional */ }
+  if (state.ready) pickRegion(id as Region); else state.region = id as Region;
+};
+
 export const ui = initPage({ id: TOY, silent: true, bar: {
+  choice: {
+    label: 'Signal', value: state.region, ribbon: true,
+    options: SPECS.map(s => ({ value: s.id, label: s.name, about: s.about, preview: glyph(s) })),
+    onPick: pick,
+  },
   help: [['drag', 'Walk round the light'], ['wheel or pinch', 'Walk in or out'], ['arrows', 'Turn'], ['+ −', 'Walk in or out']],
   quality: true,
   reset: wide,
@@ -32,6 +63,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     row(LOOK, 'visor', 'visor', 'Visor glow', 0, 3, 0.01),
     row(LOOK, 'bowl', 'bowl', 'Reflector glow', 0, 8, 0.05),
     row(LOOK, 'coil', 'coil', 'Filament', 0, 200, 1),
+    row(LOOK, 'led', 'led', 'LED board', 0, 60, 0.5),
     row(LOOK, 'flare', 'flare', 'Flare streaks', 0, 3, 0.01),
     { id: 'tau', label: 'Filament, ms', type: 'slider' as const, min: 0, max: 300, step: 1, value: FILAMENT.tau * 1000, persist: true,
       onInput: (v: number) => { FILAMENT.tau = Math.max(0.001, v / 1000); wake(); } },

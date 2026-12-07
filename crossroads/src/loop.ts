@@ -3,32 +3,35 @@
 import { state } from './state.ts';
 import { camera } from './world.ts';
 import { composer } from './post.ts';
-import { lampsAt, nextChange } from './signal.ts';
-import type { Lamp, Lamps } from './signal.ts';
-import { lightLamps } from './head.ts';
+import { countdown, lampsAt, nextChange } from './signal.ts';
+import type { LampId, Lamps } from './signal.ts';
+import { build, lightLamps } from './head.ts';
+import type { Region } from './signal.ts';
 import { signalTime } from './clock.ts';
 import { ease } from './view.ts';
 
 // A filament heats and cools in about this many seconds.
 export const FILAMENT = { tau: 0.025 };
-const level: Lamps = { red: 0, amber: 0, green: 0 };
-const LAMPS: Lamp[] = ['red', 'amber', 'green'];
+let level: Lamps = {};
 let lastInput = 0, timer = 0;
 
 // Returns true while a flare still eases.
 export function draw(dt = Infinity) {
-  try { return lightLamps(level, camera, dt); } finally { composer.render(); }
+  try {
+    return lightLamps(level, countdown(signalTime(), state.hour, state.region), camera, dt);
+  } finally { composer.render(); }
 }
 
 // Moves each lamp toward its goal; true while one still glows up or down.
 function heat(dt: number) {
-  const goal = lampsAt(signalTime(), state.hour);
+  const goal = lampsAt(signalTime(), state.hour, state.region);
   const k = dt > 0 ? 1 - Math.exp(-dt / FILAMENT.tau) : 1;
   let busy = false;
-  for (const l of LAMPS) {
-    const d = goal[l] - level[l];
-    level[l] = Math.abs(d) < 0.002 ? goal[l] : level[l] + d * k;
-    if (level[l] !== goal[l]) busy = true;
+  for (const l of Object.keys(goal) as LampId[]) {
+    const g = goal[l]!, now = level[l] ?? 0;
+    const d = g - now;
+    level[l] = Math.abs(d) < 0.002 ? g : now + d * k;
+    if (level[l] !== g) busy = true;
   }
   return busy;
 }
@@ -47,7 +50,7 @@ function loop(now: number) {
   state.lastT = 0;
   // Asleep: one timer for the next lamp change.
   clearTimeout(timer);
-  timer = window.setTimeout(wake, nextChange(signalTime(), state.hour) * 1000 + 5);
+  timer = window.setTimeout(wake, nextChange(signalTime(), state.hour, state.region) * 1000 + 5);
 }
 
 export function wake() {
@@ -60,5 +63,13 @@ export function rest() {
   state.raf = 0;
   state.lastT = 0;
 }
+// Puts up another region's light; its lamps show lit at once.
+export function pickRegion(id: Region) {
+  state.region = id;
+  build(id);
+  settle();
+  wake();
+}
+
 // The first frame shows the lamps already lit.
-export function settle() { heat(0); }
+export function settle() { level = {}; heat(0); }

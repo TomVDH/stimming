@@ -1,7 +1,7 @@
 // Lonely light: the signal's sequence and the night blink.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CYCLE, isNight, lampsAt, nextChange } from '../crossroads/src/signal.ts';
+import { CYCLE, countdown, isNight, lampsAt, nextChange } from '../crossroads/src/signal.ts';
 
 test('the day cycle runs green, amber, red', () => {
   assert.deepEqual(lampsAt(0, 23), { red: 0, amber: 0, green: 1 });
@@ -35,5 +35,50 @@ test('nextChange lands on the next lamp change', () => {
       assert.ok(d > 0);
       assert.notDeepEqual(lampsAt(t + d - 1e-6, h), lampsAt(t + d + 1e-6, h));
     }
+  }
+});
+
+const REGIONS = ['be', 'nl', 'uk', 'van', 'jp', 'tw', 'tx', 'ru'];
+
+test('the British light shows red and amber together before green', () => {
+  const c = CYCLE.green + CYCLE.amber + CYCLE.red;
+  assert.deepEqual(lampsAt(c - 0.5, 14, 'uk'), { red: 1, amber: 1, green: 0 });
+  assert.deepEqual(lampsAt(c - 3, 14, 'uk'), { red: 1, amber: 0, green: 0 });
+});
+
+test('the Russian green flashes three times before amber', () => {
+  let ons = 0, prev = 1;
+  for (let t = CYCLE.green - 3; t < CYCLE.green; t += 0.05) {
+    const g = lampsAt(t, 14, 'ru').green;
+    if (g && !prev) ons++;
+    prev = g;
+  }
+  assert.equal(ons, 2, 'two rises after the steady green: three flashes in all');
+  assert.equal(lampsAt(CYCLE.green + 0.5, 14, 'ru').amber, 1);
+});
+
+test('the countdown counts whole seconds down to the next colour', () => {
+  assert.deepEqual(countdown(0.2, 14, 'tw'), { lamp: 'green', secs: CYCLE.green });
+  assert.deepEqual(countdown(CYCLE.green - 0.5, 14, 'tw'), { lamp: 'green', secs: 1 });
+  assert.equal(countdown(CYCLE.green + 0.5, 14, 'tw'), null);
+  assert.deepEqual(countdown(0.2, 14, 'ru'), { lamp: 'green', secs: CYCLE.green });
+  assert.equal(countdown(0.2, 14, 'be'), null);
+});
+
+test('the Texan turn head shows one arrow at a time', () => {
+  for (let t = 0; t < 120; t += 0.13) {
+    const l = lampsAt(t, 14, 'tx');
+    assert.ok(l.ared + l.aamber + l.afya + l.agreen <= 1);
+    assert.equal(l.red + l.amber + l.green, 1);
+  }
+});
+
+test('nextChange lands on a change of lamps or digits in every region', () => {
+  for (const r of REGIONS) for (let t = 0; t < 100; t += 0.71) {
+    const d = nextChange(t, 14, r);
+    assert.ok(d > 0, r);
+    const a = [lampsAt(t + d - 1e-6, 14, r), countdown(t + d - 1e-6, 14, r)];
+    const b = [lampsAt(t + d + 1e-6, 14, r), countdown(t + d + 1e-6, 14, r)];
+    assert.notDeepEqual(a, b, `${r} at ${t}`);
   }
 });

@@ -4,7 +4,7 @@ import { MathUtils, Vector3 } from 'three';
 import { onQuality, pixelRatio, reduced } from '../../shared/stim.js';
 import { renderer, stage } from './setup.ts';
 import { camera, SCENE } from './world.ts';
-import { HEAD_Y, HEAD_Z } from './head.ts';
+import { rig } from './head.ts';
 import { postSize } from './post.ts';
 
 // The opening view: a little off the road's axis.
@@ -45,7 +45,8 @@ export function aim() {
   // 0 far off, 1 at the lens, on a log scale of distance.
   const near = MathUtils.smoothstep(Math.log(LIMIT.far / CAM.dist) / Math.log(LIMIT.far / LIMIT.near), 0.25, 0.95);
   // The viewer keeps the head in frame; the scene shows the pole.
-  look.set(0, MathUtils.lerp(SCENE ? 1.7 : 2.25, HEAD_Y, near), MathUtils.lerp(0, HEAD_Z + 0.12, near));
+  const lowY = SCENE ? Math.min(1.7, rig.far.y) : rig.far.y;
+  look.set(MathUtils.lerp(rig.far.x, rig.look.x, near), MathUtils.lerp(lowY, rig.look.y, near), MathUtils.lerp(rig.far.z, rig.look.z + 0.12, near));
   const a = CAM.az * Math.PI / 180, e = CAM.el * Math.PI / 180;
   camera.position.set(look.x + Math.sin(a) * Math.cos(e) * CAM.dist, look.y + Math.sin(e) * CAM.dist, look.z + Math.cos(a) * Math.cos(e) * CAM.dist);
   // The eye stays above the ground.
