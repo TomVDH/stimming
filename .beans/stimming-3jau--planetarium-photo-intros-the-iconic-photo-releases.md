@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T06:38:30Z
-updated_at: 2026-12-07T08:13:09Z
+updated_at: 2026-12-07T09:55:13Z
 parent: stimming-aenj
 ---
 
@@ -23,3 +23,5 @@ Rebuild First light (planetarium/src/view/firstlight.ts). Earth first: the Blue 
 Tom, 2026-12-06: "spin up a separate session for the intro anis per planet -- we will need to redo these -- we will start with jupiter". Jupiter goes first, before Earth.
 
 Jupiter: posed First light on the live globe, Voyager 1 PIA01509 (Tom, 2026-12-07: 'Looks right, commit'). Earth: posed on the Blue Marble, no camera look yet (Tom, 2026-12-07: 'Looks right, commit'). Next world: Tom picks.
+
+Tom, 2026-12-07: black-and-white, grainy probe frames count as intro photos too (relayed by the article-photos session).
