@@ -2,7 +2,7 @@
 import { initPage } from '../../../shared/stim.js';
 import { renderer, TOY } from '../setup.ts';
 import { state } from '../state.ts';
-import { newLump } from '../pot.ts';
+import { newLump, potMaterial, RINGS } from '../pot.ts';
 import { FOLD, PULL, WOBBLE } from '../clay.ts';
 import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
@@ -49,6 +49,11 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     slider('heap', 'Heap height', 0.1, 0.5, 0.01, FOLD.heap, v => { FOLD.heap = v; }),
     slider('rx', 'Ruler across', -1.6, 1.6, 0.01, RULER.x, v => { RULER.x = v; placeRuler(); }, 'Ruler'),
     slider('rz', 'Ruler depth', -1.8, 1.2, 0.01, RULER.z, v => { RULER.z = v; placeRuler(); }),
+    slider('slope', 'Ring depth', 0, 1.5, 0.01, RINGS.uSlope.value, v => { RINGS.uSlope.value = v; }, 'Clay'),
+    slider('gap', 'Ring gap', 0.015, 0.15, 0.001, RINGS.uGap.value, v => { RINGS.uGap.value = v; }),
+    slider('wet', 'Wet shine', 0, 1, 0.01, potMaterial.clearcoat, v => { potMaterial.clearcoat = v; }),
+    slider('film', 'Film roughness', 0, 1, 0.01, potMaterial.clearcoatRoughness, v => { potMaterial.clearcoatRoughness = v; }),
+    slider('rough', 'Body roughness', 0, 1, 0.01, potMaterial.roughness, v => { potMaterial.roughness = v; }),
     slider('key', 'Key light', 0, 5, 0.05, key.intensity, v => { key.intensity = v; }, 'Light'),
     slider('sky', 'Soft fill', 0, 3, 0.05, sky.intensity, v => { sky.intensity = v; }),
     slider('expo', 'Exposure', 0.3, 3, 0.01, 1, v => { renderer.toneMappingExposure = v; }),

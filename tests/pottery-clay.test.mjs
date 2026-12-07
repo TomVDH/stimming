@@ -96,3 +96,13 @@ test('the folded wall sinks into a low heap, and takes no more pulls', () => {
   assert.equal(pull(c, 0.1, 0.05), 0);
   for (let i = 0; i < c.n; i++) assert.ok(c.t[i] <= 1.5 * c.r[i] + 1e-9);
 });
+
+test('the fingers mark only the wall they pass', () => {
+  const c = makeClay();
+  assert.equal(c.ring[30], 0);
+  for (let y = 0; y < 0.1; y += 0.01) pull(c, y, 0.01);
+  assert.ok(c.ring[5] > 0.2);
+  assert.ok(c.ring[c.n - 1] < c.ring[5] / 4);
+  for (let k = 0; k < 20; k++) for (let y = 0; y < height(c); y += 0.01) pull(c, y, 0.01);
+  for (let i = 0; i < c.n; i++) assert.ok(c.ring[i] <= 1);
+});

@@ -20,6 +20,7 @@ Idea 291. A lump of clay spins on a potter's wheel. Hold and drag up to pull the
 A drift off the centre line or a fast pull bends the clay off-centre, and the rim swings round with the wheel.
 A tall, thin wall feeds its own wobble. A steady pull on the centre line takes the wobble out.
 Past a limit the top flops over toward its lean and the wall sinks into a wet heap. A tap puts a fresh lump on the wheel.
+The clay is wet grey with a film of slip; the fingers leave throwing rings where they pass.
 A ruler stands beside the wheel. A pencil mark on it shows the tallest standing pot.
 
 ## Rules
@@ -45,7 +46,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | HOLD + DRAG UP: pull the clay taller. TAP: fresh lump after a fold. R: fresh lump |
 | Settings | Quality, Reset |
-| Dev (`?dev`) | Wheel: spin, run-up, run-down. Pull: strength, hand reach, thinnest wall. Wobble: safe drift, drift push, safe pull speed, yank push, growth, slenderness that starts it, centring, largest rim shift. Fold: flop and slump seconds, flop angle, heap height. Ruler: across, depth. Light: key, fill, exposure. Camera: bearing, distance, height, look across, look-at height, lens, fit width, rise and step back with the clay |
+| Dev (`?dev`) | Wheel: spin, run-up, run-down. Pull: strength, hand reach, thinnest wall. Wobble: safe drift, drift push, safe pull speed, yank push, growth, slenderness that starts it, centring, largest rim shift. Fold: flop and slump seconds, flop angle, heap height. Ruler: across, depth. Clay: ring depth, ring gap, wet shine, film roughness, body roughness. Light: key, fill, exposure. Camera: bearing, distance, height, look across, look-at height, lens, fit width, rise and step back with the clay |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -103,11 +104,16 @@ None.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Shadow | Shadow map | three.js depth | The key light's shadow of the pot and ruler |
-| Scene | Canvas | `MeshStandardMaterial` | Wheel head, pot and ruler, ACES tone map |
+| Scene | Canvas | `MeshStandardMaterial`; pot: `MeshPhysicalMaterial` with clearcoat, patched by `onBeforeCompile` | Wheel head, pot and ruler, ACES tone map |
 
 ### Uniforms
 
-None.
+Pot material patch (`src/pot.ts`). Attributes `aWall` (height up the wall) and `aRing` (finger mark depth) feed it.
+
+| Uniform | Type | Meaning | Range or default |
+|---|---|---|---|
+| `uSlope` | float | Ridge slope of the throwing rings | 0 to 1.5, 0.42 |
+| `uGap` | float | Gap between rings, scene units | 0.015 to 0.15, 0.045 |
 
 ## Sound
 
@@ -139,7 +145,7 @@ None.
 
 ## Tests and QA
 
-`tests/pottery-clay.test.mjs`: the pull raises the wall, keeps the volume and keeps a thick foot. A push shifts the rim, a centred pull takes it back, only a tall thin wall feeds its wobble, and the rim shift has a limit. A rim past the limit folds the wall toward its lean; the fold sinks to a heap that takes no more pulls.
+`tests/pottery-clay.test.mjs`: the pull raises the wall, keeps the volume and keeps a thick foot. A push shifts the rim, a centred pull takes it back, only a tall thin wall feeds its wobble, and the rim shift has a limit. The fingers mark only the wall they pass. A rim past the limit folds the wall toward its lean; the fold sinks to a heap that takes no more pulls.
 
 ## Known issues
 

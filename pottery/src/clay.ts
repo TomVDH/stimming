@@ -11,6 +11,8 @@ export interface Clay {
   // Per segment: the sideways shift of its top over its foot, in the clay's own frame.
   sx: Float64Array;
   sz: Float64Array;
+  // Per segment: how deep the fingers marked it, 0 to 1.
+  ring: Float64Array;
   // The fold: seconds since it began (below 0: none), its side, its hinge node.
   fold: number;
   dir: number;
@@ -42,7 +44,7 @@ const TAU = Math.PI * 2;
 
 export function makeClay(n = 48, lump = LUMP): Clay {
   const f = () => new Float64Array(n);
-  const c: Clay = { n, r: f(), t: f(), dl: f(), v: f(), sx: f(), sz: f(), fold: -1, dir: 0, hinge: 0, was: null };
+  const c: Clay = { n, r: f(), t: f(), dl: f(), v: f(), sx: f(), sz: f(), ring: f(), fold: -1, dir: 0, hinge: 0, was: null };
   for (let i = 0; i < n; i++) {
     // The top of the lump leans in a little, as a lump does.
     const s = i / (n - 1);
@@ -82,6 +84,8 @@ export function pull(c: Clay, at: number, lift: number, p = PULL): number {
     let w = Math.exp(-d * d);
     if (i < FOOT) w *= 0.3 + 0.7 * i / FOOT;
     if (w < 1e-4) continue;
+    // The fingers leave throwing rings where they pass.
+    c.ring[i] = Math.min(1, c.ring[i] + 6 * lift * w);
     const t = Math.max(p.min, c.t[i] * (1 - Math.min(0.5, p.rate * lift * w)));
     if (t >= c.t[i]) continue;
     c.t[i] = t;
