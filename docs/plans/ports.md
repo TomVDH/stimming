@@ -57,7 +57,7 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 13 | `glass` | Scene | | `detail()` | Bug `stimming-syu9` |
 | 15 | `chladni` | Shader | | `gl.js`, `oklchLinear`, `output.js` | |
 | 16 | `pendulum` | Scene | Map | `detail()`, `oklchLinear` | |
-| 17 | `pool` | Shader | | `output.js` | |
+| 17 | `pool` | Shader | | `output.js` | TypeScript in `src/` since 2026-12-06 (`stimming-b411`) |
 | 18 | `putty` | Shader | | `noise.js` | TypeScript in `src/` since 2026-12-01 (`stimming-raux`) |
 | 19 | `scope` | Shader | | `gl.js`, `noise.js` | |
 | 20 | `walker` | Scene | Map | | |
