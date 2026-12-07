@@ -154,15 +154,14 @@ vec4 cdMarch(vec3 o, vec3 d, float j) {
       // Beer's law in three scatter orders; each goes deeper at half the light.
       // The sum fades smoothly from the lit skin into the core, with no hard step.
       float od = cdLight(p) * CD_SIG;
-      float Tl = exp(-od) + 0.5 * exp(-od * 0.3) + 0.25 * exp(-od * 0.05);
+      float Tl = exp(-od) + 0.5 * exp(-od * 0.3) + 0.25 * exp(-od * 0.1);
       // Powder: thin edges facing away from the light look dark.
       float powder = 1.0 - exp(-CD_SIG * dn * 0.6);
       vec3 S = uCdSunC * Tl * phase * mix(1.0, powder, 0.4) * CD_SUN;
-      // Lump crowns catch more sky than creases. The base sees less sky.
-      // A narrow range keeps the creases from showing as grey streaks.
+      // Lump crowns catch the sky; creases deep in a dome do not. The base sees less sky.
       float crease = clamp(0.7 - 1.4 * dSh / max(dA, 0.05), 0.15, 1.2);
       float open = exp(-3.0 * max(dFb, 0.0)) * crease;
-      S += uCdSkyC * (0.5 + 0.5 * h01) * (0.6 + 0.5 * open);
+      S += uCdSkyC * (0.5 + 0.5 * h01) * (0.4 + 0.8 * open);
       S = mix(S, uCdFogC, cdAir(t, o.y, p.y));
       float a = 1.0 - exp(-CD_SIG * dn * st);
       col += T * S * a;
@@ -245,7 +244,7 @@ void main() {
  * and calls render() once a frame before the scene draws.
  */
 export function makeCloudDeck(three: DeckThree, opts: DeckOptions = {}) {
-  const { base = 1400, top = 3600, steps = 40, lightSteps = 4, scale = 0.5, blend = 0.25 } = opts;
+  const { base = 1400, top = 3600, steps = 40, lightSteps = 4, scale = 0.5, blend = 0.1 } = opts;
   const v3 = () => ({ value: new three.Vector3() });
   const u = {
     uVol: { value: null as Texture | null },
@@ -322,7 +321,9 @@ export function makeCloudDeck(three: DeckThree, opts: DeckOptions = {}) {
       [a, b] = [b, a];
       u.uCdLast.value = a.texture;
       u.uCdRes.value.set(w, h);
-      u.uCdBlend.value = frame === 0 ? 1 : blend;
+      // The first frames take an even share, so a new view clears fast.
+      // Then each new frame takes a tenth: the grain averages over about twenty frames.
+      u.uCdBlend.value = Math.max(blend, 1 / (frame + 1));
       // The golden ratio walks the jitter evenly over the step.
       u.uCdJit.value = (frame * 0.618034) % 1;
       frame++;

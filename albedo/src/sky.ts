@@ -132,8 +132,8 @@ export function light() {
   const cov = CLOUD.uCover.value, shade = 1 - 0.7 * cov * cov;
   deck.u.uCdSun.value.set(d[0], d[1], d[2]);
   deck.u.uCdSunC.value.copy(U.uKeyC.value).multiplyScalar(shade);
-  // The shaded parts take most of the sky's blue, so the cloud blends with the sky.
-  deck.u.uCdSkyC.value.set(...v3(a.ambient.map(c => amb + (c - amb) * 0.8), e * 0.6 * (1 - 0.5 * cov * cov)));
+  // The shaded parts take some of the sky's blue, so the cloud blends with the sky.
+  deck.u.uCdSkyC.value.set(...v3(a.ambient.map(c => amb + (c - amb) * 0.4), e * 0.6 * (1 - 0.5 * cov * cov)));
   deck.u.uCdFogC.value.copy(U.uFogC.value);
   deck.u.uCdHaze.value = U.uHaze.value;
   // The shadow map covers 26 km round the city, moved toward the sun by the deck's height.

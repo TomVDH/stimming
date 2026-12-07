@@ -43,10 +43,10 @@ flowchart LR
 ### Choices
 
 1. The march works in kilometres on a curved earth. Far cloud fades into the host's haze colour by height.
-2. The march draws at part size: half with 40 steps on High, a third with 28 on Standard. It blends a quarter of each new frame with the last frames; a moved camera starts the blend again.
+2. The march draws at part size: half with 40 steps on High, a third with 28 on Standard. It blends each new frame with the last frames: the first frames take an even share, then each new frame a tenth, so the grain averages over about twenty frames. A moved camera starts the blend again. Tom, 2026-12-06: "cloud denoising etc -- we had better before".
 3. Near cloud, the march backs up and takes short steps. Edges come out sharp, and steps do not show.
 4. The dome depth is measured round the dome, not straight down. The billows bulge the sides, so a cell seen from the ground is no flat wall.
-5. A thick cloud's lit face nearly matches a white wall in the sun (`CD_SUN`). The sun's light goes in three scatter orders, each deeper at half the light, so the lit skin fades smoothly into the core. The deepest order reaches far in, so the white fades into the base with no grey band. The shaded parts take eight tenths of the sky's blue, and creases get nearly as much sky as lump crowns, so no grey streaks show. Tom, 2026-12-06: "a lil les cackey -- bit better colour blending", then "clouds colour bledning pls".
+5. A thick cloud's lit face nearly matches a white wall in the sun (`CD_SUN`). The sun's light goes in three scatter orders, each deeper at half the light, so the lit skin fades smoothly into the core. The shaded parts take four tenths of the sky's blue. Tom, 2026-12-06: "a lil les cackey -- bit better colour blending". A flatter, bluer try made the clouds flat white blobs that popped; it went back.
 6. `cover()` maps 0 to 1 onto a cut of 0.86 to 0.34. Past 0.6 the low sky already looks overcast, but four tenths of the ground still gets sun; the last part of the curve closes the gaps overhead.
 7. The host blends the deck so the canvas keeps its alpha of 1. A low alpha lets the white page show through.
 8. The cloud shadow is a 256 texel map. Each texel marches 10 steps up the sun's ray from the deck's base. A shader reads it where its own sun ray meets the base, so a roof and a street read the same map. It redraws each fourth frame.

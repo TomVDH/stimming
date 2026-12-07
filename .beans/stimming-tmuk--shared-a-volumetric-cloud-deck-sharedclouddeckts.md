@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T00:36:41Z
-updated_at: 2026-12-07T01:39:17Z
+updated_at: 2026-12-07T01:59:53Z
 ---
 
 Tom, 2026-12-06: "weather looks kind of waful -- how do we do it in window seat and train ride and railgun and calaeno etc", then "Shared module".
@@ -21,7 +21,8 @@ Sources, from the cloud survey (2026-12-06):
 - [x] Plan: docs/plans/clouddeck.md
 - [x] Step 1: shared/clouddeck.ts, the deck march at low res with history; Albedo's 2D sheet goes
 - [x] Step 2: the city under the deck: cover dims the sun; cloud shadows on the walls
-- [x] Colour blending: bluer shade, soft creases, the white fades into the base (Tom: "clouds colour bledning pls")
+- [x] Colour blending try (bluer shade, flat creases) went back: flat white blobs that popped (Tom: "we had better before")
+- [x] Denoise: the history averages about twenty frames; the first frames take an even share (Tom: "cloud denoising etc")
 - [ ] Step 3: the storm end: a low ragged deck from below (with stimming-ficy W1)
 - [ ] Flare Stack and Tarp wrap take the module, each in its own chat
 - [ ] Tom's verdict
