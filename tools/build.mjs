@@ -118,8 +118,9 @@ if (!dev) {
   const server = createServer((req, res) => {
     const save = req.method === 'PUT' && req.url?.match(/^\/__inventory\/([a-z0-9-]+)$/);
     if (save) { saveInventory(req, res, save[1]); return; }
-    const proxy = request({ host: '127.0.0.1', port: upstream, path: req.url, method: req.method, headers: req.headers }, response => {
-      res.writeHead(response.statusCode || 502, response.headers);
+    const { 'if-none-match': _inm, 'if-modified-since': _ims, ...reqHeaders } = req.headers;
+    const proxy = request({ host: '127.0.0.1', port: upstream, path: req.url, method: req.method, headers: reqHeaders }, response => {
+      res.writeHead(response.statusCode || 502, { ...response.headers, 'cache-control': 'no-store' });
       response.pipe(res);
     });
     proxy.on('error', () => res.writeHead(502).end('Local file server unavailable'));
