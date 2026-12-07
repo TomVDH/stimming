@@ -3249,73 +3249,139 @@ vec3 chLine(vec2 uv, float t) {
   }
   return col;
 }
-// Through the keyhole: clothes sail over a dressing screen into a pile.
+// Through a keyhole in a brass plate: a warm room with a folding screen.
+// Clothes sail over the screen, one after another, into a pile.
 vec3 chPeep(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
   float key = min(length(p - vec2(0.0, 0.1)) - 0.17, max(abs(p.x) - 0.05 - 0.12 * smoothstep(0.05, -0.4, p.y), max(p.y - 0.05, -p.y - 0.42)));
-  vec3 room = mix(vec3(0.6, 0.3, 0.2), vec3(0.85, 0.55, 0.35), uv.y);
-  room = mix(room, mix(vec3(0.75, 0.6, 0.4), vec3(0.62, 0.48, 0.33), step(0.5, fract((p.x + 0.25) / 0.5 * 3.0))), step(abs(p.x), 0.25) * step(p.y, 0.05) * step(-0.42, p.y));
-  room = mix(room, vec3(0.15, 0.06, 0.05), step(length(p - vec2(0.05 + 0.02 * sin(t * 2.0), 0.11)), 0.05) * step(0.05, p.y));
+  // The room: a warm wall, a lamp's glow, the floor.
+  vec3 room = mix(vec3(0.55, 0.26, 0.18), vec3(0.88, 0.58, 0.36), uv.y);
+  room += vec3(1.0, 0.8, 0.5) * 0.3 * exp(-length(p - vec2(-0.12, 0.22)) * 5.0);
+  room = mix(room, vec3(0.38, 0.2, 0.13), step(p.y, -0.32));
+  // A head bobs behind the screen.
+  room = mix(room, vec3(0.18, 0.08, 0.06), fill(length(p - vec2(0.05 + 0.02 * sin(t * 2.0), 0.11)) - 0.05, PX));
+  // The folding screen: three panels, arched tops, gilt borders.
+  float sx = (p.x + 0.25) / 0.5 * 3.0, fx = fract(sx), top = 0.05 + 0.03 * sin(fx * PI);
+  vec2 lq = vec2((fx - 0.5) * 0.5 / 3.0, p.y + 0.18);
+  vec3 sc = mix(vec3(0.78, 0.62, 0.42), vec3(0.6, 0.45, 0.3), mod(floor(sx), 2.0));
+  sc = mix(sc, vec3(0.95, 0.8, 0.4), fill(abs(sdBox(lq, vec2(0.055, 0.17), 0.02)) - 0.005, PX));
+  room = mix(room, sc, step(abs(p.x), 0.25) * fill(max(p.y - top, -p.y - 0.42), PX));
+  // A garment flies over the screen, turning, and lands on the pile.
   float f = fract(t * 0.4), k = mod(floor(t * 0.4), 4.0);
   vec3 cloth = k < 1.0 ? vec3(0.85, 0.1, 0.2) : k < 2.0 ? vec3(0.1) : k < 3.0 ? vec3(1.0, 0.75, 0.85) : vec3(0.9, 0.9, 0.95);
-  room = mix(room, cloth, step(length((p - vec2(0.05 + f * 0.4, 0.08 + f * 0.35 - f * f * 0.55)) / vec2(1.6, 0.6)), 0.04));
-  room = mix(room, vec3(0.85, 0.1, 0.2), step(length((p - vec2(0.36, -0.38)) / vec2(2.5, 1.0)), 0.03 + 0.012 * k));
-  vec3 door = vec3(0.1, 0.06, 0.04) + vec3(0.05, 0.03, 0.02) * step(0.5, fract(uv.x * 40.0 + fbm(uv * 4.0) * 3.0));
-  return mix(door, room, step(key, 0.0));
+  vec2 gq = rot(f * 6.0) * (p - vec2(0.05 + f * 0.31, 0.08 + f * 0.35 - f * f * 0.83));
+  room = mix(room, cloth, fill(length(gq / vec2(1.6, 0.6)) - 0.05, PX) * step(f, 0.95));
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i);
+    vec3 pc = i == 0 ? vec3(0.85, 0.1, 0.2) : i == 1 ? vec3(0.1) : i == 2 ? vec3(1.0, 0.75, 0.85) : vec3(0.9, 0.9, 0.95);
+    room = mix(room, pc, fill(length((p - vec2(0.36 + 0.02 * sin(fi * 3.0), -0.39 + fi * 0.018)) / vec2(2.5, 1.0)) - 0.03, PX) * step(fi, k - 1.0 + step(0.95, f)));
+  }
+  // The hole darkens near its rim.
+  room *= 1.0 - 0.45 * smoothstep(-0.08, 0.0, key);
+  // The door: bold wood grain, a brass plate, light spilling from the hole.
+  vec3 door = mix(vec3(0.12, 0.07, 0.04), vec3(0.2, 0.11, 0.06), step(0.5, fract(uv.x * 14.0 + fbm(uv * vec2(3.0, 1.0)) * 2.0)));
+  float plate = sdBox(p - vec2(0.0, -0.06), vec2(0.24, 0.44), 0.1);
+  vec3 brass = mix(vec3(0.36, 0.25, 0.1), vec3(0.8, 0.62, 0.3), smoothstep(-0.3, 0.3, p.x * 0.4 + p.y * 0.6));
+  brass = mix(brass, vec3(1.0, 0.85, 0.5), fill(abs(plate + 0.015) - 0.008, PX) * 0.3);
+  door = mix(door, brass, fill(plate, PX));
+  door += vec3(1.0, 0.7, 0.4) * 0.3 * exp(-max(key, 0.0) * 40.0) * step(0.0, key);
+  return mix(door, room, fill(key, PX));
 }
-// Test footage: a flash, a fireball, then the mushroom climbs.
+// Old test footage: a flash, a fireball, then the mushroom climbs.
+// A dust skirt rolls out; a ring of cloud forms; the film flickers.
 vec3 chNuke(vec2 uv, float t) {
-  float ph = mod(t, 12.0), rise = 1.0 - exp(-ph * 0.35), ch = 0.05 + rise * 0.55;
+  float ph = mod(t, 12.0), rise = 1.0 - exp(-ph * 0.35), ch = 0.05 + rise * 0.55, fr = floor(t * 18.0);
+  uv.x += 0.003 * (h21(vec2(fr, 5.0)) - 0.5);
   vec2 p = (uv - vec2(0.5, 0.25)) * ASP;
-  vec3 col = mix(vec3(0.7, 0.68, 0.62), vec3(0.5, 0.52, 0.55), uv.y);
-  col = mix(col, vec3(0.55, 0.5, 0.42), step(uv.y, 0.25));
-  float stem = step(abs(p.x), 0.03 + 0.03 * rise + 0.02 * fbm(vec2(p.y * 8.0, t))) * step(0.0, p.y) * step(p.y, ch);
+  vec3 col = mix(vec3(0.75, 0.72, 0.66), vec3(0.5, 0.52, 0.56), uv.y);
+  col = mix(col, vec3(0.6, 0.58, 0.54), step(uv.y, 0.29 + 0.02 * sin(uv.x * 9.0)));
+  col = mix(col, vec3(0.55, 0.5, 0.42) * (0.85 + 0.2 * fbm(uv * vec2(8.0, 20.0))), step(uv.y, 0.25));
+  // A test tower and a hut stand on the plain.
+  col = mix(col, vec3(0.2), fill(min(sdBox(p - vec2(-0.45, 0.06), vec2(0.008, 0.06), 0.0), sdBox(p - vec2(0.48, 0.015), vec2(0.04, 0.015), 0.0)), PX));
+  // The stem: a rolling column, lit from the left.
+  float sw = 0.03 + 0.04 * rise + 0.02 * fbm(vec2(p.y * 8.0, t));
+  float stem = max(abs(p.x) - sw, max(-p.y, p.y - ch));
+  vec3 smoke = mix(vec3(1.0, 0.95, 0.85), mix(vec3(0.95, 0.9, 0.82), vec3(0.7, 0.66, 0.62), rise), smoothstep(1.0, 4.0, ph));
+  col = mix(col, smoke * (0.75 + 0.3 * smoothstep(sw, -sw, p.x)), fill(stem, PX));
+  // The cap: a rolling dome, bright on top, dark underneath.
   vec2 cq = (p - vec2(0.0, ch)) / vec2(0.12 + 0.18 * rise, 0.07 + 0.08 * rise);
-  float cap = length(cq) - 1.0 + 0.25 * fbm(cq * 2.0 + t * 0.3);
-  vec3 fire = mix(vec3(1.0, 0.95, 0.8), vec3(1.0, 0.5, 0.15), smoothstep(0.0, 0.6, ph));
-  col = mix(col, mix(fire, mix(vec3(0.95, 0.9, 0.8), vec3(0.72, 0.68, 0.64), rise), smoothstep(1.0, 4.0, ph)), max(stem, step(cap, 0.0)));
-  col = mix(col, vec3(0.9), smoothstep(0.03, 0.0, abs(length((p - vec2(0.0, ch * 0.7)) / vec2(1.0, 0.25)) - (0.15 + rise * 0.25))) * smoothstep(0.3, 1.0, rise) * 0.6);
-  col = mix(col, vec3(0.82, 0.78, 0.7), step(abs(p.y), 0.03 + 0.02 * rise) * step(abs(p.x), rise * 0.6) * step(0.3, ph));
+  float cap = length(cq) - 1.0 + 0.25 * fbm(cq * 2.0 + vec2(0.0, -t * 0.3));
+  vec3 cc = smoke * (0.6 + 0.45 * smoothstep(-0.8, 0.8, cq.y - cq.x * 0.3)) * (0.85 + 0.25 * fbm(cq * 3.0 + vec2(t * 0.2, -t * 0.4)));
+  col = mix(col, cc, fill(cap * 0.08, PX));
+  // A ring of cloud around the stem; the dust skirt rolls out.
+  col = mix(col, vec3(0.92), fill(abs(length((p - vec2(0.0, ch * 0.7)) / vec2(1.0, 0.25)) - (0.15 + rise * 0.25)) - 0.015, 0.02) * smoothstep(0.3, 1.0, rise) * 0.55);
+  float skirt = max(abs(p.x) - rise * 0.7, abs(p.y - 0.01) - 0.02 - 0.03 * rise) + 0.03 * (fbm(p * 10.0 - vec2(0.0, t)) - 0.5);
+  col = mix(col, vec3(0.8, 0.76, 0.68), fill(skirt, 0.01) * step(0.3, ph));
   col = mix(col, vec3(1.0), exp(-ph * 3.0));
-  return vec3(dot(col, vec3(0.3, 0.55, 0.15))) * grain(uv, t, 0.1) * (0.92 + 0.08 * sin(uv.y * 200.0 + t * 10.0));
+  // Black and white film: grain, flicker, a scratch, a dark edge.
+  col = vec3(dot(col, vec3(0.3, 0.55, 0.15)));
+  col *= (0.88 + 0.24 * h21(floor(uv * vec2(80.0, 60.0)) + fr)) * (0.93 + 0.1 * h21(vec2(fr, 2.0)));
+  col = mix(col, vec3(0.9), step(abs(uv.x - h21(vec2(floor(t * 3.0), 7.0))), 0.005) * step(0.6, h21(vec2(floor(t * 3.0), 8.0))) * 0.5);
+  return col * (1.0 - 0.45 * smoothstep(0.4, 0.85, length((uv - 0.5) * vec2(1.2, 1.0))));
 }
 // Under the microscope: spiked virions drift toward a cell.
+// They turn as they come; the cell wall glows; the scope rings the view.
 vec3 chVirus(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
-  vec3 col = mix(vec3(0.05, 0.12, 0.1), vec3(0.1, 0.25, 0.2), fbm(p * 3.0 + t * 0.05));
-  col = mix(col, vec3(0.6, 0.25, 0.45), step(length(p - vec2(0.35, -0.3)), 0.32 + 0.02 * sin(atan(p.y + 0.3, p.x - 0.35) * 7.0 + t)));
+  vec3 col = mix(vec3(0.04, 0.1, 0.09), vec3(0.1, 0.25, 0.2), fbm(p * 3.0 + t * 0.05));
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    vec2 c = vec2(fract(h21(vec2(fi, 7.0)) + t * 0.01) * 1.5 - 0.75, h21(vec2(fi, 8.0)) - 0.5);
+    col += vec3(0.3, 0.6, 0.4) * 0.12 * fill(length(p - c) - 0.05, 0.04);
+  }
+  // The cell: a wobbling wall that glows, a dark nucleus.
+  vec2 cq = p - vec2(0.38, -0.3);
+  float cell = length(cq) - 0.34 - 0.02 * sin(atan(cq.y, cq.x) * 7.0 + t);
+  col = mix(col, vec3(0.55, 0.22, 0.42) * (0.8 + 0.25 * fbm(cq * 6.0)), fill(cell, PX));
+  col = mix(col, vec3(0.35, 0.1, 0.28), fill(length(cq - vec2(0.03, 0.06)) - 0.12, 0.01));
+  col += vec3(1.0, 0.5, 0.8) * 0.6 * fill(abs(cell + 0.012) - 0.01, PX);
+  // The virions: shaded balls ringed with knobbed spikes.
   for (int i = 0; i < 6; i++) {
     float fi = float(i);
     vec2 c = vec2(-0.6 + fract(h21(vec2(fi, 1.0)) + t * 0.02 * (1.0 + fi * 0.2)) * 1.2, -0.35 + 0.7 * h21(vec2(fi, 2.0)) + 0.05 * sin(t * 0.7 + fi));
     vec2 q = rot(t * 0.3 + fi) * (p - c);
-    float r = length(q), a = atan(q.y, q.x);
-    vec3 vc = mix(vec3(0.7, 0.85, 0.3), vec3(0.9, 0.4, 0.2), step(0.5, h21(vec2(fi, 3.0))));
-    col = mix(col, vc * 0.8, step(r, 0.085) * step(0.92, cos(a * 12.0)));
-    col = mix(col, vc * 0.9, step(abs(r - 0.085), 0.008) * step(0.8, cos(a * 12.0)));
-    col = mix(col, vc, fill(r - 0.06, PX));
-    col = mix(col, vc * 0.6, fill(r - 0.03, PX) * 0.5);
+    float r = length(q), a = atan(q.y, q.x), ca = (floor(a / (2.0 * PI) * 10.0 + 0.5) / 10.0) * 2.0 * PI;
+    vec2 d = vec2(cos(ca), sin(ca));
+    float spike = min(sdSeg(q, d * 0.05, d * 0.09) - 0.008, length(q - d * 0.095) - 0.016);
+    vec3 vc = mix(vec3(0.7, 0.85, 0.3), vec3(0.95, 0.45, 0.2), step(0.5, h21(vec2(fi, 3.0))));
+    col = mix(col, vc * 0.75, fill(spike, PX));
+    vec2 lp = rot(-(t * 0.3 + fi)) * q;
+    float sh = 0.55 + 0.6 * smoothstep(0.08, -0.06, length(lp - vec2(-0.025, 0.025)));
+    col = mix(col, vc * sh, fill(r - 0.065, PX));
   }
-  return col;
+  return col * smoothstep(0.66, 0.6, length(p));
 }
 // A computer virus: warning windows pile up, each with a skull.
+// The cursor darts about; the screen tears, then starts again.
 vec3 chMalware(vec2 uv, float t) {
-  vec3 col = vec3(0.0, 0.5, 0.5);
-  float n = mod(floor(t * 2.0), 14.0);
-  for (int i = 0; i < 14; i++) {
+  float cyc = mod(t, 8.0), n = floor(cyc * 1.6);
+  uv.x += (h21(vec2(floor(uv.y * 15.0), floor(t * 20.0))) - 0.5) * 0.12 * step(7.4, cyc);
+  vec3 col = mix(vec3(0.0, 0.42, 0.45), vec3(0.0, 0.55, 0.55), uv.y);
+  for (int i = 0; i < 3; i++) col = mix(col, vec3(0.9), fill(sdBox((uv - vec2(0.06, 0.82 - float(i) * 0.18)) * ASP, vec2(0.03, 0.03), 0.004), PX));
+  for (int i = 0; i < 12; i++) {
     float fi = float(i);
     if (fi > n) break;
-    vec2 q = (uv - vec2(0.15 + 0.7 * h21(vec2(fi, 4.0)), 0.25 + 0.55 * h21(vec2(fi, 5.0)))) * ASP;
-    float inside = step(sdBox(q, vec2(0.17, 0.11), 0.0), 0.0);
-    col = mix(col, vec3(0.75), inside);
-    col = mix(col, vec3(0.0, 0.0, 0.5), step(abs(q.x), 0.17) * step(abs(q.y - 0.095), 0.015));
-    col = mix(col, vec3(0.75, 0.0, 0.0), step(abs(q.x - 0.15), 0.012) * step(abs(q.y - 0.095), 0.012));
-    vec2 s = q - vec2(-0.09, -0.01);
-    col = mix(col, vec3(0.1), step(min(length(s / vec2(1.0, 0.9)) - 0.045, sdBox(s - vec2(0.0, -0.04), vec2(0.025, 0.015), 0.005)), 0.0) * inside);
-    col = mix(col, vec3(0.75), step(min(length(s - vec2(-0.017, 0.005)), length(s - vec2(0.017, 0.005))), 0.012) * inside);
-    col = mix(col, vec3(0.35), step(abs(q.x - 0.06), 0.07) * step(abs(fract(q.y * 30.0) - 0.5), 0.15) * step(abs(q.y - 0.02), 0.04) * inside);
-    col = mix(col, vec3(0.6), step(abs(q.x - 0.07), 0.05) * step(abs(q.y + 0.065), 0.02));
+    vec2 q = (uv - vec2(0.22 + 0.56 * h21(vec2(fi, 4.0)), 0.25 + 0.5 * h21(vec2(fi, 5.0)))) * ASP;
+    col *= 1.0 - 0.35 * fill(sdBox(q - vec2(0.015, -0.015), vec2(0.21, 0.14), 0.0), 0.01);
+    float win = sdBox(q, vec2(0.21, 0.14), 0.0);
+    vec3 wc = vec3(0.76);
+    wc = mix(wc, mix(vec3(0.0, 0.0, 0.5), vec3(0.1, 0.4, 0.85), (q.x + 0.21) / 0.42), step(0.1, q.y));
+    wc = mix(wc, vec3(0.8, 0.05, 0.05), fill(sdBox(q - vec2(0.18, 0.12), vec2(0.016, 0.014), 0.0), PX));
+    vec2 s = q - vec2(-0.12, -0.01);
+    wc = mix(wc, vec3(0.08), fill(min(length(s / vec2(1.0, 0.9)) - 0.055, sdBox(s - vec2(0.0, -0.05), vec2(0.03, 0.018), 0.006)), PX));
+    wc = mix(wc, vec3(0.76), fill(length(vec2(abs(s.x) - 0.022, s.y - 0.005)) - 0.016, PX));
+    wc = mix(wc, vec3(0.3), fill(sdBox(q - vec2(0.06, 0.03), vec2(0.09, 0.01), 0.0), PX) + fill(sdBox(q - vec2(0.03, 0.0), vec2(0.06, 0.01), 0.0), PX));
+    wc = mix(wc, vec3(0.95), fill(sdBox(q - vec2(0.1, -0.09), vec2(0.06, 0.025), 0.0), PX));
+    wc = mix(wc, vec3(0.62), fill(sdBox(q - vec2(0.105, -0.095), vec2(0.055, 0.02), 0.0), PX));
+    col = mix(col, wc, fill(win, PX));
   }
-  return col;
+  // The cursor darts from window to window.
+  float ct = t * 1.6;
+  vec2 cp = mix(vec2(h21(vec2(floor(ct), 1.0)), h21(vec2(floor(ct), 2.0))), vec2(h21(vec2(floor(ct) + 1.0, 1.0)), h21(vec2(floor(ct) + 1.0, 2.0))), smoothstep(0.0, 0.4, fract(ct)));
+  vec2 a = (uv - (0.2 + cp * 0.6)) * ASP;
+  float arrow = max(-a.x, max((a.y + a.x) * 0.707, (-0.1 + 0.43 * a.x - a.y) * 0.92));
+  col = mix(col, vec3(0.0), fill(arrow - 0.008, PX));
+  return mix(col, vec3(1.0), fill(arrow, PX));
 }
 // A cooking show: an egg fries and sizzles.
 vec3 chEgg(vec2 uv, float t) {
@@ -4578,7 +4644,7 @@ export const CH_LIGHT = [
   [0.11, 0.13, 0.18], [0.31, 0.39, 0.26], [0.66, 0.6, 0.53], [0.62, 0.7, 0.72], [0.6, 0.12, 0.1], [0.62, 0.51, 0.31],
   [0.2, 0.3, 0.35], [0.4, 0.55, 0.55], [0.89, 0.74, 0.63], [0.06, 0.2, 0.26], [0.89, 0.6, 0.6], [0.47, 0.3, 0.25],
   [0.11, 0.11, 0.22], [0.44, 0.15, 0.21], [0.29, 0.12, 0.19], [0.65, 0.39, 0.25], [0.39, 0.22, 0.22], [0.52, 0.07, 0.16],
-  [0.42, 0.26, 0.23], [0.69, 0.7, 0.69], [0.25,  0.14,  0.1], [0.7,  0.7,  0.7], [0.15,  0.25,  0.2], [0.2,  0.5,  0.5],
+  [0.42, 0.26, 0.23], [0.69, 0.7, 0.69], [0.36, 0.21, 0.12], [0.69, 0.69, 0.69], [0.12, 0.2, 0.16], [0.23, 0.5, 0.51],
   [0.8,  0.8,  0.75], [0.2,  0.5,  0.22], [0.25,  0.5,  0.45], [0.4,  0.3,  0.25], [0.75,  0.85,  0.9], [0.5,  0.6,  0.75],
   [0.65,  0.6,  0.65], [0.1,  0.35,  0.3], [0.35,  0.2,  0.4], [0.7,  0.3,  0.3], [0.05,  0.3,  0.08], [0.75,  0.6,  0.8],
   [0.1,  0.25,  0.35], [0.75,  0.4,  0.35], [0.75,  0.82,  0.95], [0.35,  0.2,  0.1], [0.3,  0.25,  0.4], [0.75,  0.2,  0.45],

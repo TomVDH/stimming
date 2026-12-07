@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T00:49:22Z
-updated_at: 2026-12-07T02:17:26Z
+updated_at: 2026-12-07T02:19:46Z
 ---
 
 Tom (2026-12-06): "give all of them an opus 5.5 upgrade or make over -- keep the current as classic -- work 4 by 4".
@@ -35,7 +35,7 @@ Picks: a Settings switch (Programmes: New / Classic); same idea, richer; a compa
 - [x] Batch 18: 68-71 Claude, Submarine, Fruit bowl, Do not disturb
 - [x] Batch 19: 72-75 Lovers' lane, Banana, Bubbly, Burlesque
 - [x] Batch 20: 76-79 Under the covers, Lips, Art house, Washing line
-- [ ] Batch 21: 80-83 Keyhole, Test blast, Virus, Malware
+- [x] Batch 21: 80-83 Keyhole, Test blast, Virus, Malware
 - [ ] Batch 22: 84-87 Cooking, Football, Tennis, Bowling
 - [ ] Batch 23: 88-91 Rubber duck, Whale, Lift-off, Aurora
 - [ ] Batch 24: 92-95 Disco, Slots, Terminal, Aerobics
