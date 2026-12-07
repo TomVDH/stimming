@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T03:49:22Z
+updated_at: 2026-12-07T03:50:22Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
@@ -72,3 +72,5 @@ The reference toy for the catalog kit.
 - 2026-12-06: Thunderstorms (Tom: 'Yes, storms'). `src/world/storms.ts`: 3° storm cells, more over land, cloud and tropics; bursts every 1.5 to 6 s, a 0.2 s flickering glow in the cloud. Screen time, fades with the pace, off under reduced motion. Dev row Earth > Lightning. Both backends checked in a hidden tab; Tom to judge in motion.
 
 - 2026-12-06: step 6 committed (Tom: 'should we merge into main planetariium'). Saturn's bands from a stable fluid on Cassini's jets (`world/flow.ts`, `bands.ts`, `saturn.ts`): two flow maps cross-fade every 3 true days, the hexagon at 77° N stands still, spiral vortices at both poles. The real lean stays (Tom: 'saturns realitic lean pls'). The rings are built (`rings.ts`, `ringdata.ts`) and hidden until step 7.
+
+- 2026-12-06: storms only on fronts (Tom: 'can thunderstors pls ot be radom and so dense and only appear in cloud storn frotns'). `world/storms.ts`: a storm needs thick cloud brighter than its region; about a fifth as many; a slow field turns whole systems on and off over a minute; bursts every 2 to 7 s.
