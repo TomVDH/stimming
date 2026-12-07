@@ -60,6 +60,37 @@ export function probeNow(): ProbeNumbers | null {
   return look ? probeUniforms(look, probeKnobs) : null;
 }
 
+// Each camera keeps its own Dev knobs (Tom, 2026-12-06): "edit per preset".
+const KNOBS_KEY = `stimming.${TOY}.probe.cameras`;
+const knobStore = (): Record<string, Record<string, number>> => {
+  try { return JSON.parse(localStorage.getItem(KNOBS_KEY) ?? '{}'); } catch { return {}; }
+};
+type Handle = { value: unknown; set(v: unknown, fire?: boolean): void };
+const row = (id: string) => (ui.setting as (id: string) => Handle | undefined)(id);
+// The camera the sliders show now.
+let shown = 'off';
+// Saves the sliders under the camera they show.
+function keepKnobs() {
+  if (shown === 'off') return;
+  readRows(ui, 'probe', probeKnobs);
+  const all = knobStore();
+  all[shown] = { ...probeKnobs };
+  try { localStorage.setItem(KNOBS_KEY, JSON.stringify(all)); } catch { /* storage is optional */ }
+}
+// Picks a camera from Settings or Dev; its own knobs fill the sliders.
+// A camera with no saved knobs gets the defaults.
+function pickProbe(cam: string) {
+  keepKnobs();
+  shown = cam;
+  row('probe')?.set(cam);
+  row('probeCam')?.set(cam);
+  if (cam !== 'off') {
+    const own = knobStore()[cam] ?? {};
+    for (const [id, , , , , value] of DEV_ROWS.probe.rows) row(`probe.${id}`)?.set(own[id] ?? value);
+  }
+  H.post();
+}
+
 // Copies the picked camera's parameters, then saves them as a file.
 function exportProbe() {
   readRows(ui, 'probe', probeKnobs);
@@ -72,6 +103,8 @@ function exportProbe() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+
+const PROBE_OPTIONS = [{ value: 'off', label: 'Off' }, ...PROBE_LOOKS.map(l => ({ value: l.id, label: l.name }))];
 
 export const ui = initPage({ id: TOY, bar: {
   actions: [
@@ -91,7 +124,7 @@ export const ui = initPage({ id: TOY, bar: {
   // Tom, 2026-12-06: the probe cameras are a player's setting.
   settings: [
     { type: 'choice', id: 'probe', label: 'Camera', hint: 'See the world through a space probe\u2019s camera.', value: 'off', persist: true,
-      options: [{ value: 'off', label: 'Off' }, ...PROBE_LOOKS.map(l => ({ value: l.id, label: l.name }))], onPick: () => H.post() },
+      options: PROBE_OPTIONS, onPick: (v: string) => pickProbe(v) },
   ],
   dev: [
     { type: 'choice', id: 'views', group: 'Zoom', label: 'Views', hint: 'Orbit: a plain orbit and zoom. Crest: the long lens, wide and full stops.', value: 'orbit', persist: true,
@@ -117,9 +150,13 @@ export const ui = initPage({ id: TOY, bar: {
     { type: 'slider', id: 'halation', group: 'Post', label: 'Halation', hint: 'The red glow film gives round bright light.', min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
     { type: 'slider', id: 'dirt', group: 'Post', label: 'Lens dirt', hint: "Smudges on the glass that catch the Sun's light.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
     { type: 'slider', id: 'grain', group: 'Post', label: 'Grain', hint: 'Film grain, even over the whole frame, still while the toy sleeps.', min: 0, max: 5, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
+    // The same pick as Settings › Camera: step the cameras here to tune each.
+    { type: 'choice', id: 'probeCam', group: DEV_ROWS.probe.group, label: 'Camera', hint: 'The camera these rows tune; each camera keeps its own.', value: 'off',
+      options: PROBE_OPTIONS, onPick: (v: string) => pickProbe(v) },
     // The module's own rows, as moduleRows() builds them, typed for the bar.
     ...DEV_ROWS.probe.rows.map(([id, label, min, max, step, value, hint]) => ({
-      type: 'slider' as const, id: `probe.${id}`, group: DEV_ROWS.probe.group, label, hint, min, max, step, value, persist: true, onInput: () => H.post() })),
+      type: 'slider' as const, id: `probe.${id}`, group: DEV_ROWS.probe.group, label, hint, min, max, step, value, persist: true,
+      onInput: () => { keepKnobs(); H.post(); } })),
     { type: 'button', id: 'probeJson', group: DEV_ROWS.probe.group, label: 'Export', hint: 'Copies and saves the camera\u2019s parameters as JSON.', text: 'JSON', onClick: () => exportProbe() },
     // Each world's camera cuts; C steps the shown world's.
     ...(Object.keys(CUTS) as WorldId[]).map(w => ({
@@ -139,6 +176,10 @@ export const ui = initPage({ id: TOY, bar: {
     ['I', 'Card; again for the article'],
   ],
 } });
+
+// The Dev row starts on the stored pick; the sliders already hold its knobs.
+shown = String(row('probe')?.value ?? 'off');
+row('probeCam')?.set(shown);
 
 type Tray = { open(on?: boolean): void; toggle(): void; sync(): void; readonly isOpen: boolean };
 // The tray's handle comes with the Signal bar; before then there is none.

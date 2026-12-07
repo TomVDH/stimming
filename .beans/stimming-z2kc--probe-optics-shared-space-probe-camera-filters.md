@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T04:14:10Z
-updated_at: 2026-12-07T04:41:07Z
+updated_at: 2026-12-07T05:01:57Z
 parent: stimming-f492
 ---
 
@@ -30,3 +30,6 @@ Plan: `docs/plans/probe-optics.md`.
 - [x] Wire into the first toy: Settings › Camera in Planetarium (Tom, 2026-12-06)
 - [ ] Tom judges Voyager ISS live
 - [ ] One filter at a time, each judged live by Tom
+
+- [x] All ten looks built in one engine; checked in the pane (Tom, 2026-12-06: "go ehad one by one")
+- [x] Dev › Probe camera steps the cameras; each keeps its own knobs (Tom, 2026-12-06: "toggle throug hthe diff presets so that we can edit per preeset")

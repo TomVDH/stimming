@@ -1,6 +1,6 @@
 # Probe optics: space probe camera filters
 
-Status: Voyager ISS built in Planetarium (Settings › Camera; tuning in Dev › Probe camera), waiting for Tom's live look; the other nine wait · Bean: `stimming-z2kc` · Epic: `stimming-f492`
+Status: all ten built in Planetarium (Settings › Camera; Dev › Probe camera steps the cameras and keeps each one's tuning), waiting for Tom's live look per camera · Bean: `stimming-z2kc` · Epic: `stimming-f492`
 
 Tom, 2026-12-06: "we want video filtres that are baesd on the optical insturmets carried by the great probes of the last 50-60 years -- poneer 11 -voyager 1 - cassine, galileo etc -- even the very early ones".
 Then: "I am talking about the tv tube cameras -- or the ones tha tcarried fil and had it developed aboard -- soviet probes tec".
