@@ -67,7 +67,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     row(LOOK, 'bowl', 'bowl', 'Reflector glow', 0, 8, 0.05),
     row(LOOK, 'coil', 'coil', 'Filament', 0, 200, 1),
     row(LOOK, 'led', 'led', 'LED board', 0, 60, 0.5),
-    row(LOOK, 'flare', 'flare', 'Flare streaks', 0, 3, 0.01),
+    row(LOOK, 'flare', 'flare', 'Glow core', 0, 3, 0.01),
     { id: 'tau', label: 'Filament, ms', type: 'slider' as const, min: 0, max: 300, step: 1, value: FILAMENT.tau * 1000, persist: true,
       onInput: (v: number) => { FILAMENT.tau = Math.max(0.001, v / 1000); wake(); } },
     row(CYCLE, 'green', 'green', 'Green, s', 2, 60, 1, 'Signal'),

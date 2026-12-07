@@ -615,7 +615,7 @@ export function lightLamps(levels: Lamps, cd: { lamp: 'red' | 'green'; secs: num
     if (p.bowl) p.bowl.emissiveIntensity = k * LOOK.bowl;
     if (p.board) p.board.emissiveIntensity = k * LOOK.led;
     p.pool.intensity = k * LOOK.pool * (p.r / 0.1) ** 2;
-    // The streak shows only when the eye sits in the beam; the glow is wider.
+    // The core glows only when the eye sits in the beam; the halo is wider.
     const beam = Math.pow(face, 6);
     const goal = k * face > 0.002 ? seen(p.at, p.r, eye, rig.group) : 0;
     const d = goal - (shown[i] ?? 0);

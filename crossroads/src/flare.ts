@@ -1,4 +1,4 @@
-// The flare: a screen shader, not a card.
+// The glow: a screen shader, not a card.
 // Rays across each lens test what blocks it, so a visor or the housing hides it.
 import { Color, Raycaster, Vector3 } from 'three';
 import type { Mesh, Object3D, PerspectiveCamera } from 'three';
@@ -13,7 +13,7 @@ export const flarePass = new ShaderPass({
     // Per lamp: screen x, y and the lens radius, in screen heights.
     uPos: { value: Array.from({ length: N }, () => new Vector3()) },
     uCol: { value: Array.from({ length: N }, () => new Color()) },
-    // Per lamp: streak and rays, then glow.
+    // Per lamp: core glow in the beam, then wide glow.
     uK: { value: Array.from({ length: N }, () => new Vector3()) },
   },
   vertexShader: /* glsl */`
@@ -32,17 +32,13 @@ export const flarePass = new ShaderPass({
       for (int i = 0; i < ${N}; i++) {
         if (uK[i].x + uK[i].y <= 0.0) continue;
         vec2 d = (vUv - uPos[i].xy) * vec2(uAspect, 1.0);
-        // A far lamp keeps a small flare; it never shrinks to a point.
+        // A far lamp keeps a small glow; it never shrinks to a point.
         float s = max(uPos[i].z, 0.012);
         float r = length(d) / s;
-        // A long level streak, thin and soft.
-        float streak = exp(-abs(d.y) / s * 5.0) * exp(-abs(d.x) / s * 0.11);
-        // Six thin rays from the aperture blades.
-        float a = atan(d.y, d.x);
-        float rays = pow(abs(cos(a * 3.0)), 160.0) * exp(-r * 0.3);
-        // Light scattered in the air round the lamp.
-        float glow = exp(-r * r * 0.12) * 0.55 + exp(-r * 0.55) * 0.2;
-        add += uCol[i] * (uK[i].x * (streak * 0.8 + rays * 0.5) + uK[i].y * glow);
+        // A bright core hugs the lens; a wide soft halo hangs in the air.
+        float core = exp(-r * r * 0.22);
+        float halo = exp(-r * 0.45) * 0.3;
+        add += uCol[i] * (uK[i].x * core * 0.9 + uK[i].y * (core * 0.5 + halo));
       }
       gl_FragColor = vec4(c.rgb + add, c.a);
     }`,

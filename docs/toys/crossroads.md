@@ -41,7 +41,7 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 - A pole stands on a concrete footing and a square base plate: four anchor bolts with washers and nuts, a weld at the root, a handhole cover with two screws on the far side. Span poles carry clamp bands with eye bolts and a guy wire to a ground anchor, in a yellow guard sleeve.
 - A backplate is a sheet with a bevelled face; its edge folds back 22 mm into a stiffening return. Span heads carry no backplate.
 - The filament is the brightest thing in the scene. The bloom catches it.
-- The flare is a screen shader, not a card. The housing and the visor hide it: nineteen rays per lens test what is in view. The seen share eases over 60 ms. The flare uses the camera of the current frame.
+- The lamp glow is a screen shader, not a card: a bright core round the lens in the beam, a wide soft halo. No streaks or rays (Tom, 2026-12-06). The housing and the visor hide it: nineteen rays per lens test what is in view. The seen share eases over 60 ms. The glow uses the camera of the current frame.
 - Keep it apart from Green wave and Crossing button.
 
 ## Direction
@@ -134,7 +134,7 @@ None copied.
 | `src/surface.ts` | Tiling surface maps: paint grime and orange peel, zinc spangle, microprism sheeting, dust on glass |
 | `src/lens.ts` | Lens patterns: relief normal maps, lit-face maps, LED boards, arrow masks |
 | `src/head.ts` | Builds a region's rig from its spec: pole, mast arm or span wire, heads; per lamp: reflector, bulb and filament or LED board, glass, visor, road light; the countdown |
-| `src/flare.ts` | The flare pass: streaks, rays and glow in the air; occlusion by raycast |
+| `src/flare.ts` | The glow pass: a core and a halo per lamp; occlusion by raycast |
 | `src/view.ts` | The orbit camera and the canvas size |
 | `src/input.ts` | Drag, wheel, pinch, keys |
 | `src/loop.ts` | The frame loop and the lamp-change timer |
@@ -150,13 +150,13 @@ None copied.
 | Shadow | 2048 map, soft PCF | The studio key, its box on the head | Visors on lenses, heads on boards |
 | Scene | Float target, 4 samples | Physical paint with grime, peel and clear coat; spangled zinc; prism sheeting; transmissive lenses with dust | The whole picture |
 | Bloom | Half or full size | `bloomPass()`: soft knee, lens dirt, warm halation | Glow round lit glass and filaments |
-| Flare | Screen | `flarePass` (`src/flare.ts`) | Streak, rays and glow in the air per lamp, scaled by the share of the lens in view |
+| Flare | Screen | `flarePass` (`src/flare.ts`) | A core and a halo per lamp, scaled by the share of the lens in view |
 | Output | Float target | OutputPass, ACES | Tone mapping and colour space |
 | Photo | Screen | `photoPass` (`src/photo.ts`) | Grain in the mid tones, a vignette, red and blue fringes at the edges. The grain moves only when a frame draws |
 
 ### Uniforms
 
-`flarePass`: `uPos[3]` (screen x, y, lens size), `uCol[3]`, `uK[3]` (streak, glow), `uAspect`. Dev rows tune lamp glow, glow in the air, road light, visor, reflector, filament, flare streaks, bloom and lens dirt.
+`flarePass`: `uPos[3]` (screen x, y, lens size), `uCol[3]`, `uK[3]` (core, halo), `uAspect`. Dev rows tune lamp glow, glow in the air, road light, visor, reflector, filament, glow core, bloom and lens dirt.
 
 ## Sound
 
