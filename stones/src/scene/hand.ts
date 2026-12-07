@@ -1,4 +1,4 @@
-// The throwing hand, its sleeve and the stone.
+// The throwing hand and its sleeve.
 // The stone's centre is the hand's origin; +z points back at the player.
 import {
   BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group, Mesh,
@@ -6,6 +6,7 @@ import {
 } from 'three';
 import { skin } from './blob.ts';
 import type { Bone, Point } from './blob.ts';
+import { stone } from './stone.ts';
 import { scene } from './world.ts';
 
 // Where the stone rests, and where each throw starts.
@@ -92,9 +93,6 @@ for (let i = 0; i < 4; i++) {
   hand.add(rib);
 }
 scene.add(hand);
-
-export const stone = new Mesh(new SphereGeometry(0.06, 32, 20), new MeshStandardMaterial({ color: 0x5b6068, roughness: 0.5 }));
-stone.scale.set(1, 0.3, 0.84);
 
 // The stone sits in the hand until a throw.
 export function holdStone() {

@@ -29,6 +29,7 @@ The skill is a fast flick.
 
 - A calm lake at dusk, seen low from the shore, behind the throwing hand. A far tree line and one low sun.
 - The hand is one smooth skin with warm tips and a thumbnail, holding the stone for a side flick. A wool cuff covers the arm.
+- The stone is flat water-worn slate with a lopsided outline, pale flecks and a quartz vein, so its spin shows. Its grain comes from 3D noise in the shader.
 - The shore is wet gravel with a few rough rocks. The water is clear for 0.8 m out from the edge, so the stones on the bed show.
 
 ## Controls
@@ -103,7 +104,8 @@ None.
 | `src/scene/water.ts` | 88 | Lake and rings |
 | `src/scene/shore.ts` | 141 | Wet gravel, shallows bed |
 | `src/scene/blob.ts` | 89 | Smooth skin from tapered bones |
-| `src/scene/hand.ts` | 107 | Hand, sleeve and stone |
+| `src/scene/hand.ts` | 105 | Hand and sleeve |
+| `src/scene/stone.ts` | 62 | The throwing stone |
 | `src/scene/splash.ts` | 39 | Droplets |
 <!-- /gen:files -->
 
