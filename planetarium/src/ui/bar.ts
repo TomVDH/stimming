@@ -44,7 +44,7 @@ export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray
 // Each entry: id, label, min, max, step, value.
 type Cam = [string, string, number, number, number, number];
 const CAM: [string, Cam[]][] = [
-  ['Long lens', [['longPhase', 'Phase angle', 90, 178, 1, 160], ['longLens', 'Lens', 3, 30, 0.5, 9], ['longSize', 'Size', 0.4, 3, 0.05, 1.5],
+  ['Long lens', [['longPhase', 'Phase angle', 90, 178, 1, 160], ['longLens', 'Lens', 3, 30, 0.5, 9], ['longSize', 'Size', 0.4, 3, 0.05, 1.8],
     ['longAcross', 'Across', -1.5, 1.5, 0.05, 0.8], ['longUp', 'Up', -1.5, 1.5, 0.05, -0.75], ['blade', 'Blade', 0, 20, 0.5, 4]]],
   ['Wide', [['widePhase', 'Phase angle', 60, 178, 1, 115], ['wideLens', 'Lens', 4, 30, 0.5, 16], ['wideSize', 'Size', 0.3, 2.5, 0.05, 0.95],
     ['wideAcross', 'Across', -1.5, 1.5, 0.05, 0.45], ['wideUp', 'Up', -1.5, 1.5, 0.05, -0.35], ['wideSink', 'Sink', 0, 1, 0.05, 0.55]]],
