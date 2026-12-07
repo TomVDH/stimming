@@ -3383,69 +3383,151 @@ vec3 chMalware(vec2 uv, float t) {
   col = mix(col, vec3(0.0), fill(arrow - 0.008, PX));
   return mix(col, vec3(1.0), fill(arrow, PX));
 }
-// A cooking show: an egg fries and sizzles.
+// A cooking show: an egg fries in a pan and sizzles.
+// The white sets and crisps at the edge; bubbles pop; steam curls up.
 vec3 chEgg(vec2 uv, float t) {
   vec2 p = (uv - vec2(0.45, 0.45)) * ASP, e = p / vec2(1.0, 0.7);
-  vec3 col = mix(vec3(0.85, 0.85, 0.82), vec3(0.95, 0.94, 0.9), step(0.5, fract((uv.x + uv.y) * 8.0)));
+  vec2 tile = fract(uv * vec2(8.0, 6.0));
+  vec3 col = mix(vec3(0.85, 0.86, 0.84), vec3(0.95, 0.95, 0.92), step(0.5, fract((floor(uv.x * 8.0) + floor(uv.y * 6.0)) * 0.5)));
+  col = mix(col, vec3(0.7, 0.7, 0.68), step(min(tile.x, tile.y), 0.03));
+  // The pan: a dark bowl with a bright rim, a handle and a rivet.
   float pan = length(e) - 0.36;
-  col = mix(col, vec3(0.15), fill(pan, PX));
-  col = mix(col, vec3(0.2), fill(sdBox(p - vec2(0.55, -0.02), vec2(0.18, 0.025), 0.02), PX));
+  col *= 1.0 - 0.3 * fill(length((p - vec2(0.03, -0.04)) / vec2(1.0, 0.7)) - 0.38, 0.04);
+  col = mix(col, vec3(0.25, 0.25, 0.27), fill(sdBox(p - vec2(0.56, -0.02), vec2(0.18, 0.028), 0.022), PX));
+  col = mix(col, vec3(0.55), fill(length(p - vec2(0.42, -0.02)) - 0.012, PX));
+  col = mix(col, vec3(0.55, 0.56, 0.58) * (0.8 + 0.3 * smoothstep(-0.2, 0.2, p.y)), fill(pan, PX));
+  col = mix(col, vec3(0.1, 0.1, 0.11) + vec3(0.12) * smoothstep(0.3, 0.0, length(e - vec2(-0.1, 0.12))), fill(pan + 0.025, PX));
+  // Oil shimmers in the pan.
+  col += vec3(0.5, 0.45, 0.3) * 0.25 * smoothstep(0.6, 0.85, fbm(e * 5.0 + vec2(t * 0.3, 0.0))) * fill(pan + 0.03, PX);
+  // The white: it sets from clear to white, with a crisp brown lace edge.
   float cook = clamp(mod(t, 10.0) / 6.0, 0.0, 1.0), white = length(e) - 0.2 - 0.03 * sin(atan(e.y, e.x) * 5.0 + 1.0);
-  col = mix(col, mix(vec3(0.85, 0.9, 0.85), vec3(1.0), cook), fill(white, PX));
-  col = mix(col, vec3(0.8, 0.55, 0.3), smoothstep(0.02, 0.0, abs(white)) * cook);
-  col = mix(col, vec3(1.0, 0.7, 0.05), fill(length(e - vec2(0.03, 0.02)) - 0.075, PX));
-  col += vec3(0.4) * smoothstep(0.02, 0.0, length(e - vec2(0.0, 0.05)) - 0.015);
-  return mix(col, vec3(1.0), step(0.985, h21(floor(uv * vec2(160.0, 120.0)) + floor(t * 12.0))) * step(pan, 0.0));
+  col = mix(col, mix(vec3(0.75, 0.8, 0.75), vec3(1.0, 0.99, 0.96), cook), fill(white, PX));
+  col = mix(col, vec3(0.72, 0.45, 0.22), fill(abs(white) - 0.012 - 0.008 * fbm(e * 30.0), PX) * cook);
+  // Bubbles rise in the white and pop.
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i), f = fract(t * 0.6 + fi * 0.37), a = fi * 1.3 + floor(t * 0.6 + fi * 0.37);
+    vec2 bc = vec2(cos(a), sin(a)) * (0.13 + 0.03 * h21(vec2(fi, 2.0)));
+    col = mix(col, vec3(1.0), fill(length(e - bc) - 0.008 - 0.012 * f, PX) * step(f, 0.85) * cook * 0.7);
+  }
+  // The yolk: a domed gold, wobbling, with a bright highlight.
+  vec2 yq = e - vec2(0.03, 0.02) - vec2(0.004 * sin(t * 7.0), 0.0);
+  col = mix(col, mix(vec3(1.0, 0.55, 0.02), vec3(1.0, 0.8, 0.2), smoothstep(0.08, 0.0, length(yq - vec2(-0.02, 0.02)))), fill(length(yq) - 0.075, PX));
+  col = mix(col, vec3(1.0, 0.97, 0.85), fill(length(yq - vec2(-0.025, 0.025)) - 0.018, PX) * 0.85);
+  // Oil spits jump at the edge of the white.
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i), f = fract(t * 1.3 + fi * 0.29), a = fi * 1.7 + floor(t * 1.3 + fi * 0.29) * 2.1;
+    vec2 sp = vec2(cos(a), sin(a) * 0.7) * 0.24 + vec2(0.0, sin(f * PI) * 0.06);
+    col = mix(col, vec3(1.0, 0.95, 0.75), fill(length(p - sp) - 0.01, PX) * step(f, 0.9));
+  }
+  // Steam curls up off the pan.
+  float st = smoothstep(0.55, 0.8, fbm(vec2(p.x * 5.0 + sin(p.y * 6.0 - t), p.y * 3.0 - t * 0.6))) * smoothstep(0.1, 0.3, p.y) * smoothstep(0.55, 0.3, p.y);
+  return mix(col, vec3(1.0), st * 0.5 * step(abs(p.x), 0.3));
 }
 // Football from the stand roof: two teams chase the ball.
+// The stand's shadow lies across the grass; the goals sit at each end.
 vec3 chPitch(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
-  vec3 col = mix(vec3(0.15, 0.5, 0.2), vec3(0.18, 0.56, 0.24), step(0.5, fract(uv.x * 8.0)));
-  float l = smoothstep(0.006, 0.0, abs(p.x)) + smoothstep(0.006, 0.0, abs(length(p) - 0.12));
-  l += smoothstep(0.006, 0.0, abs(abs(p.x) - 0.6)) * step(abs(p.y), 0.45) + smoothstep(0.006, 0.0, abs(abs(p.y) - 0.45)) * step(abs(p.x), 0.6);
-  l += smoothstep(0.006, 0.0, abs(abs(p.x) - 0.48)) * step(abs(p.y), 0.18) + smoothstep(0.006, 0.0, abs(abs(p.y) - 0.18)) * step(0.48, abs(p.x)) * step(abs(p.x), 0.6);
+  vec3 col = mix(vec3(0.15, 0.5, 0.2), vec3(0.19, 0.57, 0.25), step(0.5, fract(uv.x * 8.0)));
+  float lw = 0.008;
+  float l = fill(abs(p.x) - lw, PX) * step(abs(p.y), 0.45) + fill(abs(length(p) - 0.12) - lw, PX);
+  l += fill(abs(abs(p.x) - 0.6) - lw, PX) * step(abs(p.y), 0.45) + fill(abs(abs(p.y) - 0.45) - lw, PX) * step(abs(p.x), 0.6);
+  l += fill(abs(abs(p.x) - 0.48) - lw, PX) * step(abs(p.y), 0.18) + fill(abs(abs(p.y) - 0.18) - lw, PX) * step(0.48, abs(p.x)) * step(abs(p.x), 0.6);
   col = mix(col, vec3(0.95), min(l, 1.0));
+  // The goals: white frames with pale nets.
+  vec2 g = vec2(abs(p.x) - 0.63, p.y);
+  col = mix(col, vec3(0.85), fill(sdBox(g, vec2(0.025, 0.08), 0.0), PX) * 0.5);
+  col = mix(col, vec3(1.0), fill(abs(sdBox(g, vec2(0.025, 0.08), 0.0)) - 0.006, PX));
   vec2 ball = vec2(0.45 * sin(t * 0.37), 0.3 * sin(t * 0.53 + 1.0));
   for (int i = 0; i < 10; i++) {
     float fi = float(i);
     vec2 home = vec2((fi < 5.0 ? -0.4 : 0.4) + 0.15 * sin(fi * 2.0), -0.3 + mod(fi, 5.0) * 0.15);
-    col = mix(col, fi < 5.0 ? vec3(0.9, 0.15, 0.15) : vec3(0.15, 0.3, 0.9), fill(length(p - mix(home, ball, 0.35 + 0.1 * sin(t + fi))) - 0.025, PX));
+    vec2 pp = mix(home, ball, 0.35 + 0.1 * sin(t + fi));
+    col *= 1.0 - 0.4 * fill(length(p - pp - vec2(0.012, -0.012)) - 0.03, PX);
+    col = mix(col, fi < 5.0 ? vec3(0.9, 0.15, 0.15) : vec3(0.15, 0.3, 0.9), fill(length(p - pp) - 0.03, PX));
+    col = mix(col, vec3(1.0, 0.85, 0.7), fill(length(p - pp - vec2(-0.006, 0.006)) - 0.012, PX));
   }
-  return mix(col, vec3(1.0), fill(length(p - ball) - 0.014, PX));
+  col *= 1.0 - 0.4 * fill(length(p - ball - vec2(0.01, -0.01)) - 0.016, PX);
+  col = mix(col, vec3(1.0), fill(length(p - ball) - 0.017, PX));
+  return col * (1.0 - 0.3 * smoothstep(0.2, 0.3, p.y + 0.05 * sin(p.x * 3.0)));
 }
-// Tennis from above: a long rally.
+// Tennis from above: a long rally in front of a full stand.
+// The ball trails as it flies; each player swings as it arrives.
 vec3 chTennis(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
   vec3 col = mix(vec3(0.2, 0.45, 0.7), vec3(0.25, 0.55, 0.35), step(abs(p.x), 0.55) * step(abs(p.y), 0.32));
-  float l = smoothstep(0.005, 0.0, abs(abs(p.x) - 0.55)) * step(abs(p.y), 0.32) + smoothstep(0.005, 0.0, abs(abs(p.y) - 0.32)) * step(abs(p.x), 0.55);
-  l += smoothstep(0.005, 0.0, abs(abs(p.y) - 0.24)) * step(abs(p.x), 0.55) + smoothstep(0.005, 0.0, abs(abs(p.x) - 0.3)) * step(abs(p.y), 0.24) + smoothstep(0.005, 0.0, abs(p.y)) * step(abs(p.x), 0.3);
+  // The crowd fills the stands above and below.
+  float stand = step(0.42, abs(p.y));
+  vec2 cg = p * vec2(16.0, 24.0), cf = fract(cg) - 0.5;
+  vec3 crowd = mix(vec3(0.18, 0.2, 0.28), hue(h21(floor(cg))) * 0.45 + 0.3, fill(length(cf * vec2(1.0, 1.5)) - 0.35, 0.1) * step(0.35, h21(floor(cg) + 3.0)));
+  col = mix(col, crowd, stand);
+  float lw = 0.008;
+  float l = fill(abs(abs(p.x) - 0.55) - lw, PX) * step(abs(p.y), 0.32) + fill(abs(abs(p.y) - 0.32) - lw, PX) * step(abs(p.x), 0.55);
+  l += fill(abs(abs(p.y) - 0.24) - lw, PX) * step(abs(p.x), 0.55) + fill(abs(abs(p.x) - 0.3) - lw, PX) * step(abs(p.y), 0.24) + fill(abs(p.y) - lw, PX) * step(abs(p.x), 0.3);
   col = mix(col, vec3(0.95), min(l, 1.0));
-  col = mix(col, vec3(0.9), step(abs(p.x), 0.006) * step(abs(p.y), 0.38));
+  // The net, with its shadow.
+  col *= 1.0 - 0.3 * fill(abs(p.x - 0.02) - 0.01, PX) * step(abs(p.y), 0.38);
+  col = mix(col, vec3(0.92), fill(abs(p.x) - 0.008, PX) * step(abs(p.y), 0.38));
   float k = floor(t * 0.4), s = fract(t * 0.4), dir = mod(k, 2.0) < 1.0 ? 1.0 : -1.0;
-  vec2 ball = vec2(mix(-0.5, 0.5, s) * dir, mix(0.2 * sin(k * 2.3), 0.2 * sin((k + 1.0) * 2.3), s));
-  col = mix(col, vec3(0.1), fill(length((p - ball) / vec2(1.0, 0.6)) - 0.012, PX) * 0.4);
-  col = mix(col, vec3(0.85, 1.0, 0.2), fill(length(p - ball - vec2(0.0, sin(s * PI) * 0.05)) - 0.013, PX));
-  col = mix(col, vec3(0.95), fill(length(p - vec2(-0.6, 0.2 * sin(k * 2.3 + (dir > 0.0 ? 0.0 : 2.3)))) - 0.03, PX));
-  return mix(col, vec3(0.95, 0.4, 0.2), fill(length(p - vec2(0.6, 0.2 * sin(k * 2.3 + (dir > 0.0 ? 2.3 : 0.0)))) - 0.03, PX));
+  // The ball: a shadow on the court, a trail, the ball up in the air.
+  for (int i = 0; i < 4; i++) {
+    float si = clamp(s - float(i) * 0.03, 0.0, 1.0);
+    vec2 b = vec2(mix(-0.5, 0.5, si) * dir, mix(0.2 * sin(k * 2.3), 0.2 * sin((k + 1.0) * 2.3), si));
+    if (i == 0) col = mix(col, vec3(0.1), fill(length((p - b) / vec2(1.0, 0.6)) - 0.014, PX) * 0.4);
+    col = mix(col, vec3(0.85, 1.0, 0.2), fill(length(p - b - vec2(0.0, sin(si * PI) * 0.05)) - 0.016 + float(i) * 0.003, PX) * (1.0 - float(i) * 0.3));
+  }
+  // The players: each swings its racket as the ball comes to it.
+  for (int i = 0; i < 2; i++) {
+    float side = i == 0 ? -1.0 : 1.0;
+    vec2 pp = vec2(0.6 * side, 0.2 * sin(k * 2.3 + ((dir > 0.0) == (i == 0) ? 0.0 : 2.3)));
+    float sw = (i == 0) == (dir < 0.0) ? smoothstep(0.8, 1.0, s) : smoothstep(0.15, 0.0, s);
+    vec2 rk = pp + rot(side * (1.0 - sw * 2.0)) * vec2(-side * 0.06, 0.03);
+    col *= 1.0 - 0.35 * fill(length(p - pp - vec2(0.015, -0.015)) - 0.035, PX);
+    col = mix(col, vec3(0.3, 0.2, 0.1), fill(sdSeg(p, pp, rk) - 0.006, PX));
+    col = mix(col, vec3(0.95, 0.85, 0.3), fill(length(p - rk) - 0.02, PX));
+    col = mix(col, i == 0 ? vec3(0.95) : vec3(0.95, 0.4, 0.2), fill(length(p - pp) - 0.035, PX));
+  }
+  return col;
 }
-// Bowling: the ball rolls down the lane and the pins scatter.
+// Bowling, down the lane: the ball hooks in and the pins scatter.
+// Lane lights glow overhead; the oiled boards shine.
 vec3 chBowl(vec2 uv, float t) {
-  float ph = mod(t, 5.0), hz = 0.75;
-  vec3 col = vec3(0.1, 0.05, 0.12);
-  if (uv.y < hz) {
-    float z = 0.25 / (hz - uv.y + 0.02), x = (uv.x - 0.5) * z;
-    col = mix(vec3(0.15, 0.08, 0.15), mix(vec3(0.85, 0.65, 0.4), vec3(0.75, 0.55, 0.32), step(0.5, fract(x * 8.0))), step(abs(x), 0.5));
+  float ph = mod(t, 5.0);
+  const float hz = 0.62;
+  vec3 col = mix(vec3(0.08, 0.04, 0.12), vec3(0.15, 0.06, 0.2), uv.y);
+  for (int i = 0; i < 3; i++) col += hue(0.75 + float(i) * 0.1) * 0.4 * fill(abs(uv.y - 0.82 - float(i) * 0.05) - 0.008, 0.01) * step(abs(uv.x - 0.5), 0.3 - float(i) * 0.05);
+  if (uv.y < hz + 0.02) {
+    float z = 0.25 / (hz + 0.02 - uv.y), x = (uv.x - 0.5) * ASP.x * z;
+    vec3 lane = mix(vec3(0.85, 0.65, 0.4), vec3(0.75, 0.55, 0.32), step(0.5, fract(x * 8.0)) * smoothstep(5.0, 1.5, z));
+    lane += vec3(0.4, 0.35, 0.5) * 0.35 * smoothstep(0.3, 0.0, abs(x)) * smoothstep(1.0, 3.0, z);
+    vec2 aq = vec2(fract(x * 3.0 + 0.5) - 0.5, z - 1.4);
+    lane = mix(lane, vec3(0.45, 0.25, 0.15), step(abs(aq.x) * 2.0 + aq.y * 0.6, 0.12) * step(-0.2, aq.y) * step(abs(x), 0.4));
+    col = mix(vec3(0.12, 0.08, 0.14), lane, step(abs(x), 0.5));
+    col = mix(col, vec3(0.05), step(abs(abs(x) - 0.58), 0.08));
+    col *= 0.5 + 0.5 * smoothstep(4.5, 1.5, z);
   }
+  // The ball: rolls in from the near end, hooking toward the pocket.
+  float bt = clamp(ph / 2.5, 0.0, 1.0), bzz = mix(0.7, 2.4, bt * bt * 0.3 + bt * 0.7) + max(ph - 2.5, 0.0) * 1.2;
+  float bx = 0.2 * sin(bt * 2.5) * (1.0 - bt) + 0.05;
   float hit = max(ph - 2.5, 0.0);
-  for (int i = 0; i < 6; i++) {
-    float fi = float(i), row = fi < 1.0 ? 0.0 : fi < 3.0 ? 1.0 : 2.0, ix = fi < 1.0 ? 0.0 : fi < 3.0 ? fi - 1.5 : fi - 4.0;
-    vec2 off = vec2((h21(vec2(fi, floor(t / 5.0))) - 0.5) * 0.3, 0.1 * h21(vec2(fi, 7.0)) - 0.15 * hit) * hit;
-    vec2 q = rot(hit * 6.0 * (h21(vec2(fi, 3.0)) - 0.5)) * ((uv - vec2(0.5 + ix * 0.035, 0.66 + row * 0.015) - off) * ASP);
-    col = mix(col, vec3(0.95), fill(sdBox(q, vec2(0.008, 0.025), 0.007), PX * 0.5));
-    col = mix(col, vec3(0.9, 0.1, 0.1), fill(sdBox(q - vec2(0.0, 0.012), vec2(0.009, 0.003), 0.0), PX * 0.5));
+  // Pins: ten in a triangle, drawn back to front; they fly once struck.
+  for (int j = 0; j < 10; j++) {
+    int i = 9 - j;
+    float fi = float(i), row = i < 1 ? 0.0 : i < 3 ? 1.0 : i < 6 ? 2.0 : 3.0;
+    float ix = fi - (row * (row + 1.0) * 0.5) - row * 0.5;
+    vec3 w = vec3(ix * 0.18, 0.0, 2.4 + row * 0.15);
+    w += vec3((h21(vec2(fi, floor(t / 5.0))) - 0.5) * 1.2, 0.5 * hit * (1.0 - hit * 0.4), 0.6) * hit;
+    vec2 base = vec2(0.5 + w.x / (ASP.x * w.z), hz + 0.02 - (0.25 - w.y) / w.z);
+    vec2 q = rot(hit * 6.0 * (h21(vec2(fi, 3.0)) - 0.5)) * ((uv - base) * ASP * w.z);
+    float pin = min(length((q - vec2(0.0, 0.12)) / vec2(0.06, 0.12)) - 1.0, min(sdBox(q - vec2(0.0, 0.25), vec2(0.028, 0.05), 0.0), length(q - vec2(0.0, 0.32)) - 0.045) / 0.06);
+    vec3 pc = vec3(0.95) * (0.75 + 0.3 * smoothstep(0.06, -0.04, q.x));
+    pc = mix(pc, vec3(0.85, 0.1, 0.1), step(abs(q.y - 0.255), 0.016));
+    col = mix(col, pc, fill(pin * 0.06 / w.z, PX));
   }
-  float bz = mix(0.3, 2.6, clamp(ph / 2.5, 0.0, 1.0)), bs = 0.1 / bz;
-  return mix(col, vec3(0.1, 0.2, 0.7), step(length((uv - vec2(0.5 + 0.03 * sin(ph * 2.0), hz + 0.02 - 0.25 / bz + bs * 0.6)) * ASP), bs));
+  vec3 bw = vec3(bx, 0.11, bzz);
+  vec2 bc = vec2(0.5 + bw.x / (ASP.x * bw.z), hz + 0.02 - (0.25 - bw.y) / bw.z);
+  float br = 0.11 / bw.z, bd = length((uv - bc) * ASP);
+  vec3 ballc = vec3(0.1, 0.2, 0.7) * (0.5 + 0.7 * smoothstep(br, 0.0, length((uv - bc) * ASP - vec2(-0.3, 0.3) * br))) + vec3(1.0) * 0.6 * fill(length((uv - bc) * ASP - vec2(-0.4, 0.4) * br) - br * 0.18, PX);
+  return mix(col, ballc, fill(bd - br, PX) * step(bzz, 3.2));
 }
 // A rubber duck bobs in a bubble bath.
 vec3 chDuck(vec2 uv, float t) {
@@ -4645,7 +4727,7 @@ export const CH_LIGHT = [
   [0.2, 0.3, 0.35], [0.4, 0.55, 0.55], [0.89, 0.74, 0.63], [0.06, 0.2, 0.26], [0.89, 0.6, 0.6], [0.47, 0.3, 0.25],
   [0.11, 0.11, 0.22], [0.44, 0.15, 0.21], [0.29, 0.12, 0.19], [0.65, 0.39, 0.25], [0.39, 0.22, 0.22], [0.52, 0.07, 0.16],
   [0.42, 0.26, 0.23], [0.69, 0.7, 0.69], [0.36, 0.21, 0.12], [0.69, 0.69, 0.69], [0.12, 0.2, 0.16], [0.23, 0.5, 0.51],
-  [0.8,  0.8,  0.75], [0.2,  0.5,  0.22], [0.25,  0.5,  0.45], [0.4,  0.3,  0.25], [0.75,  0.85,  0.9], [0.5,  0.6,  0.75],
+  [0.78, 0.78, 0.75], [0.24, 0.49, 0.25], [0.3, 0.5, 0.42], [0.33, 0.24, 0.24], [0.75,  0.85,  0.9], [0.5,  0.6,  0.75],
   [0.65,  0.6,  0.65], [0.1,  0.35,  0.3], [0.35,  0.2,  0.4], [0.7,  0.3,  0.3], [0.05,  0.3,  0.08], [0.75,  0.6,  0.8],
   [0.1,  0.25,  0.35], [0.75,  0.4,  0.35], [0.75,  0.82,  0.95], [0.35,  0.2,  0.1], [0.3,  0.25,  0.4], [0.75,  0.2,  0.45],
   [0.35,  0.15,  0.35], [0.9,  0.75,  0.75], [0.15,  0.1,  0.2], [0.3,  0.2,  0.18], [0.35,  0.25,  0.25], [0.85,  0.7,  0.7],
