@@ -114,12 +114,23 @@ export const GROUP = 25;
 export const GROUPS = [
 `const vec2 ASP = vec2(4.0 / 3.0, 1.0);
 const float PX = 1.0 / 120.0;
+// Static: grain at tile pixels, a rolling bright band, a tearing sync line.
 vec3 chSnow(vec2 uv, float t) {
   float f = mod(floor(t * 30.0), 97.0);
-  float n = h21(floor(uv * vec2(160.0, 120.0)) + f * vec2(17.0, 23.0));
-  float l = h21(vec2(floor(uv.y * 120.0), f));
+  // The sync tears: one line band slips sideways for a moment.
+  float tear = step(0.92, h21(vec2(floor(t * 2.0), 5.0))) * smoothstep(0.06, 0.0, abs(uv.y - h21(vec2(floor(t * 2.0), 6.0))));
+  vec2 px = floor((uv + vec2(tear * 0.08, 0.0)) * vec2(160.0, 120.0));
+  float n = h21(px + f * vec2(17.0, 23.0));
+  float l = h21(vec2(px.y, f));
   n = mix(n, l, 0.22);
-  return vec3(n * (0.85 + 0.15 * sin((uv.y + t * 0.4) * 6.283)));
+  // A soft bright band rolls up the screen.
+  float roll = 0.8 + 0.2 * sin((uv.y + t * 0.4) * 6.283) + 0.15 * smoothstep(0.1, 0.0, abs(fract(uv.y - t * 0.15) - 0.5));
+  // A faint colour fringe, as on an old set.
+  float c = h21(px + f * vec2(29.0, 7.0));
+  vec3 col = vec3(n) + (vec3(c, 0.5, 1.0 - c) - 0.5) * 0.08;
+  // The tube is darker at its edges.
+  vec2 e = uv - 0.5;
+  return col * roll * (1.0 - 0.6 * dot(e, e));
 }
 float sdHeart(vec2 p) {
   p.x = abs(p.x);
@@ -1180,12 +1191,23 @@ vec3 channel(int ch, vec2 uv, float t, float s, vec2 look) {
 `,
 `const vec2 ASP = vec2(4.0 / 3.0, 1.0);
 const float PX = 1.0 / 120.0;
+// Static: grain at tile pixels, a rolling bright band, a tearing sync line.
 vec3 chSnow(vec2 uv, float t) {
   float f = mod(floor(t * 30.0), 97.0);
-  float n = h21(floor(uv * vec2(160.0, 120.0)) + f * vec2(17.0, 23.0));
-  float l = h21(vec2(floor(uv.y * 120.0), f));
+  // The sync tears: one line band slips sideways for a moment.
+  float tear = step(0.92, h21(vec2(floor(t * 2.0), 5.0))) * smoothstep(0.06, 0.0, abs(uv.y - h21(vec2(floor(t * 2.0), 6.0))));
+  vec2 px = floor((uv + vec2(tear * 0.08, 0.0)) * vec2(160.0, 120.0));
+  float n = h21(px + f * vec2(17.0, 23.0));
+  float l = h21(vec2(px.y, f));
   n = mix(n, l, 0.22);
-  return vec3(n * (0.85 + 0.15 * sin((uv.y + t * 0.4) * 6.283)));
+  // A soft bright band rolls up the screen.
+  float roll = 0.8 + 0.2 * sin((uv.y + t * 0.4) * 6.283) + 0.15 * smoothstep(0.1, 0.0, abs(fract(uv.y - t * 0.15) - 0.5));
+  // A faint colour fringe, as on an old set.
+  float c = h21(px + f * vec2(29.0, 7.0));
+  vec3 col = vec3(n) + (vec3(c, 0.5, 1.0 - c) - 0.5) * 0.08;
+  // The tube is darker at its edges.
+  vec2 e = uv - 0.5;
+  return col * roll * (1.0 - 0.6 * dot(e, e));
 }
 float sdHeart(vec2 p) {
   p.x = abs(p.x);
@@ -1990,12 +2012,23 @@ vec3 channel(int ch, vec2 uv, float t, float s, vec2 look) {
 `,
 `const vec2 ASP = vec2(4.0 / 3.0, 1.0);
 const float PX = 1.0 / 120.0;
+// Static: grain at tile pixels, a rolling bright band, a tearing sync line.
 vec3 chSnow(vec2 uv, float t) {
   float f = mod(floor(t * 30.0), 97.0);
-  float n = h21(floor(uv * vec2(160.0, 120.0)) + f * vec2(17.0, 23.0));
-  float l = h21(vec2(floor(uv.y * 120.0), f));
+  // The sync tears: one line band slips sideways for a moment.
+  float tear = step(0.92, h21(vec2(floor(t * 2.0), 5.0))) * smoothstep(0.06, 0.0, abs(uv.y - h21(vec2(floor(t * 2.0), 6.0))));
+  vec2 px = floor((uv + vec2(tear * 0.08, 0.0)) * vec2(160.0, 120.0));
+  float n = h21(px + f * vec2(17.0, 23.0));
+  float l = h21(vec2(px.y, f));
   n = mix(n, l, 0.22);
-  return vec3(n * (0.85 + 0.15 * sin((uv.y + t * 0.4) * 6.283)));
+  // A soft bright band rolls up the screen.
+  float roll = 0.8 + 0.2 * sin((uv.y + t * 0.4) * 6.283) + 0.15 * smoothstep(0.1, 0.0, abs(fract(uv.y - t * 0.15) - 0.5));
+  // A faint colour fringe, as on an old set.
+  float c = h21(px + f * vec2(29.0, 7.0));
+  vec3 col = vec3(n) + (vec3(c, 0.5, 1.0 - c) - 0.5) * 0.08;
+  // The tube is darker at its edges.
+  vec2 e = uv - 0.5;
+  return col * roll * (1.0 - 0.6 * dot(e, e));
 }
 float sdHeart(vec2 p) {
   p.x = abs(p.x);
@@ -3055,12 +3088,23 @@ vec3 channel(int ch, vec2 uv, float t, float s, vec2 look) {
 `,
 `const vec2 ASP = vec2(4.0 / 3.0, 1.0);
 const float PX = 1.0 / 120.0;
+// Static: grain at tile pixels, a rolling bright band, a tearing sync line.
 vec3 chSnow(vec2 uv, float t) {
   float f = mod(floor(t * 30.0), 97.0);
-  float n = h21(floor(uv * vec2(160.0, 120.0)) + f * vec2(17.0, 23.0));
-  float l = h21(vec2(floor(uv.y * 120.0), f));
+  // The sync tears: one line band slips sideways for a moment.
+  float tear = step(0.92, h21(vec2(floor(t * 2.0), 5.0))) * smoothstep(0.06, 0.0, abs(uv.y - h21(vec2(floor(t * 2.0), 6.0))));
+  vec2 px = floor((uv + vec2(tear * 0.08, 0.0)) * vec2(160.0, 120.0));
+  float n = h21(px + f * vec2(17.0, 23.0));
+  float l = h21(vec2(px.y, f));
   n = mix(n, l, 0.22);
-  return vec3(n * (0.85 + 0.15 * sin((uv.y + t * 0.4) * 6.283)));
+  // A soft bright band rolls up the screen.
+  float roll = 0.8 + 0.2 * sin((uv.y + t * 0.4) * 6.283) + 0.15 * smoothstep(0.1, 0.0, abs(fract(uv.y - t * 0.15) - 0.5));
+  // A faint colour fringe, as on an old set.
+  float c = h21(px + f * vec2(29.0, 7.0));
+  vec3 col = vec3(n) + (vec3(c, 0.5, 1.0 - c) - 0.5) * 0.08;
+  // The tube is darker at its edges.
+  vec2 e = uv - 0.5;
+  return col * roll * (1.0 - 0.6 * dot(e, e));
 }
 float sdHeart(vec2 p) {
   p.x = abs(p.x);
@@ -4002,12 +4046,23 @@ vec3 channel(int ch, vec2 uv, float t, float s, vec2 look) {
 `,
 `const vec2 ASP = vec2(4.0 / 3.0, 1.0);
 const float PX = 1.0 / 120.0;
+// Static: grain at tile pixels, a rolling bright band, a tearing sync line.
 vec3 chSnow(vec2 uv, float t) {
   float f = mod(floor(t * 30.0), 97.0);
-  float n = h21(floor(uv * vec2(160.0, 120.0)) + f * vec2(17.0, 23.0));
-  float l = h21(vec2(floor(uv.y * 120.0), f));
+  // The sync tears: one line band slips sideways for a moment.
+  float tear = step(0.92, h21(vec2(floor(t * 2.0), 5.0))) * smoothstep(0.06, 0.0, abs(uv.y - h21(vec2(floor(t * 2.0), 6.0))));
+  vec2 px = floor((uv + vec2(tear * 0.08, 0.0)) * vec2(160.0, 120.0));
+  float n = h21(px + f * vec2(17.0, 23.0));
+  float l = h21(vec2(px.y, f));
   n = mix(n, l, 0.22);
-  return vec3(n * (0.85 + 0.15 * sin((uv.y + t * 0.4) * 6.283)));
+  // A soft bright band rolls up the screen.
+  float roll = 0.8 + 0.2 * sin((uv.y + t * 0.4) * 6.283) + 0.15 * smoothstep(0.1, 0.0, abs(fract(uv.y - t * 0.15) - 0.5));
+  // A faint colour fringe, as on an old set.
+  float c = h21(px + f * vec2(29.0, 7.0));
+  vec3 col = vec3(n) + (vec3(c, 0.5, 1.0 - c) - 0.5) * 0.08;
+  // The tube is darker at its edges.
+  vec2 e = uv - 0.5;
+  return col * roll * (1.0 - 0.6 * dot(e, e));
 }
 float sdHeart(vec2 p) {
   p.x = abs(p.x);
@@ -5361,12 +5416,23 @@ vec3 channel(int ch, vec2 uv, float t, float s, vec2 look) {
 `,
 `const vec2 ASP = vec2(4.0 / 3.0, 1.0);
 const float PX = 1.0 / 120.0;
+// Static: grain at tile pixels, a rolling bright band, a tearing sync line.
 vec3 chSnow(vec2 uv, float t) {
   float f = mod(floor(t * 30.0), 97.0);
-  float n = h21(floor(uv * vec2(160.0, 120.0)) + f * vec2(17.0, 23.0));
-  float l = h21(vec2(floor(uv.y * 120.0), f));
+  // The sync tears: one line band slips sideways for a moment.
+  float tear = step(0.92, h21(vec2(floor(t * 2.0), 5.0))) * smoothstep(0.06, 0.0, abs(uv.y - h21(vec2(floor(t * 2.0), 6.0))));
+  vec2 px = floor((uv + vec2(tear * 0.08, 0.0)) * vec2(160.0, 120.0));
+  float n = h21(px + f * vec2(17.0, 23.0));
+  float l = h21(vec2(px.y, f));
   n = mix(n, l, 0.22);
-  return vec3(n * (0.85 + 0.15 * sin((uv.y + t * 0.4) * 6.283)));
+  // A soft bright band rolls up the screen.
+  float roll = 0.8 + 0.2 * sin((uv.y + t * 0.4) * 6.283) + 0.15 * smoothstep(0.1, 0.0, abs(fract(uv.y - t * 0.15) - 0.5));
+  // A faint colour fringe, as on an old set.
+  float c = h21(px + f * vec2(29.0, 7.0));
+  vec3 col = vec3(n) + (vec3(c, 0.5, 1.0 - c) - 0.5) * 0.08;
+  // The tube is darker at its edges.
+  vec2 e = uv - 0.5;
+  return col * roll * (1.0 - 0.6 * dot(e, e));
 }
 float sdHeart(vec2 p) {
   p.x = abs(p.x);
@@ -6562,12 +6628,23 @@ vec3 channel(int ch, vec2 uv, float t, float s, vec2 look) {
 `,
 `const vec2 ASP = vec2(4.0 / 3.0, 1.0);
 const float PX = 1.0 / 120.0;
+// Static: grain at tile pixels, a rolling bright band, a tearing sync line.
 vec3 chSnow(vec2 uv, float t) {
   float f = mod(floor(t * 30.0), 97.0);
-  float n = h21(floor(uv * vec2(160.0, 120.0)) + f * vec2(17.0, 23.0));
-  float l = h21(vec2(floor(uv.y * 120.0), f));
+  // The sync tears: one line band slips sideways for a moment.
+  float tear = step(0.92, h21(vec2(floor(t * 2.0), 5.0))) * smoothstep(0.06, 0.0, abs(uv.y - h21(vec2(floor(t * 2.0), 6.0))));
+  vec2 px = floor((uv + vec2(tear * 0.08, 0.0)) * vec2(160.0, 120.0));
+  float n = h21(px + f * vec2(17.0, 23.0));
+  float l = h21(vec2(px.y, f));
   n = mix(n, l, 0.22);
-  return vec3(n * (0.85 + 0.15 * sin((uv.y + t * 0.4) * 6.283)));
+  // A soft bright band rolls up the screen.
+  float roll = 0.8 + 0.2 * sin((uv.y + t * 0.4) * 6.283) + 0.15 * smoothstep(0.1, 0.0, abs(fract(uv.y - t * 0.15) - 0.5));
+  // A faint colour fringe, as on an old set.
+  float c = h21(px + f * vec2(29.0, 7.0));
+  vec3 col = vec3(n) + (vec3(c, 0.5, 1.0 - c) - 0.5) * 0.08;
+  // The tube is darker at its edges.
+  vec2 e = uv - 0.5;
+  return col * roll * (1.0 - 0.6 * dot(e, e));
 }
 float sdHeart(vec2 p) {
   p.x = abs(p.x);
@@ -6673,63 +6750,147 @@ vec3 chWard(vec2 uv, float t) {
   return col;
 }
 // Ash: a broken skyline at dusk, distant flashes, ash falling on one figure.
+// Fires glow in the ruins; the figure stands still and watches.
 vec3 chAsh(vec2 uv, float t) {
-  float k = floor(t * 0.35), flash = step(0.55, h21(vec2(k, 1.0))) * exp(-fract(t * 0.35) * 10.0);
-  vec3 col = mix(vec3(0.35, 0.22, 0.18), vec3(0.12, 0.1, 0.12), uv.y) + vec3(0.6, 0.5, 0.42) * flash * smoothstep(1.0, 0.2, uv.y);
-  float bx = floor(uv.x * 22.0);
-  float h = 0.18 + 0.2 * h21(vec2(bx, 2.0)) * (0.4 + 0.6 * step(0.3, h21(vec2(bx, 5.0)))) - 0.06 * step(0.7, h21(vec2(bx, 9.0))) * abs(fract(uv.x * 22.0) - 0.5);
-  col = mix(col, vec3(0.06, 0.05, 0.05), step(uv.y, h));
-  col = mix(col, vec3(0.15, 0.13, 0.13), smoothstep(0.5, 0.7, fbm(vec2(uv.x * 5.0, uv.y * 2.0 - t * 0.08))) * smoothstep(0.15, 0.6, uv.y) * 0.8);
-  col += vec3(0.2, 0.06, 0.01) * step(uv.y, h + 0.02) * step(0.85, h21(vec2(bx, 11.0))) * (0.7 + 0.3 * sin(t * 7.0 + bx));
-  col = mix(col, vec3(0.04, 0.035, 0.035), step(uv.y, 0.1));
-  vec2 p = (uv - vec2(0.3, 0.1)) * ASP;
-  col = mix(col, vec3(0.02), fill(min(length(p - vec2(0.0, 0.16)) - 0.018, sdBox(p - vec2(0.0, 0.07), vec2(0.022, 0.07), 0.012)), PX * 0.5));
+  vec2 a = uv * ASP;
+  // A far flash about every three seconds, lighting the sky only.
+  float k = floor(t * 0.35), flash = step(0.55, h21(vec2(k, 1.0))) * exp(-fract(t * 0.35) * 8.0);
+  float fx = 0.2 + 0.6 * h21(vec2(k, 2.0));
+  vec3 col = mix(vec3(0.45, 0.25, 0.18), vec3(0.12, 0.1, 0.13), uv.y);
+  col += vec3(0.7, 0.55, 0.4) * flash * smoothstep(0.7, 0.0, length((uv - vec2(fx, 0.3)) * vec2(1.0, 1.6))) * 0.8;
+  // A low red sun behind the smoke.
+  col = mix(col, vec3(0.85, 0.35, 0.15), fill(length(a - vec2(1.0, 0.45)) - 0.09, 0.02) * 0.7);
+  // The far ruins: broken towers, hazy.
+  float bx = floor(a.x * 7.0);
+  float bf = fract(a.x * 7.0);
+  float h = 0.25 + 0.25 * h21(vec2(bx, 2.0));
+  h -= 0.12 * step(0.5, h21(vec2(bx, 9.0))) * smoothstep(0.2, 0.8, abs(bf - h21(vec2(bx, 4.0))));
+  h -= 0.04 * step(0.5, fract(bf * 3.0 + h21(vec2(bx, 6.0))));
+  col = mix(col, vec3(0.2, 0.14, 0.13), step(uv.y, h) * step(0.08, bf) * step(bf, 0.92));
+  // Window holes: some dark, a few lit by fires inside.
+  vec2 wg = vec2(bf * 4.0, uv.y * 14.0);
+  vec2 wf = abs(fract(wg) - 0.5);
+  float win = step(wf.x, 0.22) * step(wf.y, 0.25) * step(uv.y, h - 0.04) * step(0.14, bf) * step(bf, 0.86) * step(0.12, uv.y);
+  float fire = step(0.86, h21(floor(wg) + bx * 7.0));
+  col = mix(col, mix(vec3(0.08, 0.06, 0.06), vec3(1.0, 0.45, 0.1) * (0.7 + 0.3 * sin(t * 6.0 + bx * 3.0 + wg.y)), fire), win);
+  // A smoke column rises from one fire and leans in the wind.
+  vec2 sp = a - vec2(0.45, 0.35);
+  float smoke = smoothstep(0.5, 0.75, fbm(vec2(sp.x * 4.0 - sp.y * 1.5, sp.y * 3.0 - t * 0.25))) * smoothstep(0.25, 0.0, abs(sp.x - sp.y * 0.4)) * step(0.0, sp.y);
+  col = mix(col, vec3(0.12, 0.1, 0.1), smoke * 0.8);
+  // The near rubble ground.
+  float gr = 0.12 + 0.03 * sin(a.x * 9.0) + 0.02 * sin(a.x * 23.0);
+  col = mix(col, vec3(0.08, 0.065, 0.06), step(uv.y, gr));
+  // The figure in a long coat, lit on one edge by the fires.
+  vec2 p = (a - vec2(0.36, gr - 0.01)) / 1.6;
+  float fig = min(length(p - vec2(0.0, 0.17)) - 0.02, sdBox(p - vec2(0.0, 0.08), vec2(0.022 + (0.08 - p.y) * 0.08, 0.07), 0.012));
+  col = mix(col, vec3(0.02), fill(fig, PX));
+  col += vec3(0.6, 0.25, 0.08) * (smoothstep(0.0, -0.006, fig) - smoothstep(-0.006, -0.014, fig)) * step(0.0, p.x) * 0.8;
+  // Ash flakes: soft grey specks that drift and turn.
   for (int i = 0; i < 2; i++) {
-    vec2 q = uv * vec2(90.0, 60.0) + vec2(sin(t * 0.3 + float(i)) * 2.0, t * (3.0 + float(i) * 2.0));
-    col = mix(col, vec3(0.7, 0.68, 0.65), step(0.93, h21(floor(q) + float(i) * 17.0)) * step(length(fract(q) - 0.5), 0.2) * 0.8);
+    float fi = float(i);
+    vec2 q = a * vec2(16.0, 12.0) + vec2(sin(t * 0.3 + fi + a.y * 3.0) * 1.5, t * (1.0 + fi * 0.8));
+    vec2 c = floor(q);
+    vec2 o = fract(q) - 0.5 - (vec2(h21(c + 3.0), h21(c + 5.0)) - 0.5) * 0.4;
+    float on = step(0.8, h21(c + fi * 17.0));
+    col = mix(col, vec3(0.7, 0.68, 0.64), on * fill(length(o * vec2(1.0, 1.8 + sin(t * 2.0 + c.x))) - 0.13, 0.08) * (0.6 + 0.3 * fi));
   }
-  return col * grain(uv, t, 0.05);
+  return col * grain(uv, t, 0.04);
 }
 // Watcher: rows of people; a red eye opens and they turn grey, one by one.
+// Each grey one lifts its face to the eye.
 vec3 chWatcher(vec2 uv, float t) {
-  vec3 col = vec3(0.05, 0.05, 0.06);
-  float ph = fract(t / 30.0);
-  vec2 g = floor(uv * vec2(16.0, 7.0)), f = fract(uv * vec2(16.0, 7.0)) - vec2(0.5, 0.35);
-  float person = step(min(length(f * vec2(1.0, 1.3) - vec2(0.0, 0.35)) - 0.14, max(length((f - vec2(0.0, -0.1)) / vec2(1.6, 1.0)) - 0.25, f.y - 0.05)), 0.0) * step(g.y, 4.0);
-  col = mix(col, mix(vec3(0.75, 0.62, 0.55) * (0.7 + 0.3 * h21(g + 3.0)), vec3(0.32), step(h21(g), ph * 1.15)), person);
-  vec2 e = (uv - vec2(0.5, 0.86)) * ASP;
-  float open = smoothstep(0.0, 0.08, ph) * (1.0 - step(0.98, fract(t * 0.23)));
-  float lid = length(e / vec2(1.0, max(open, 0.02) * 0.45)) - 0.09;
-  col = mix(col, vec3(0.9), fill(lid, PX) * step(0.02, open));
-  vec2 pupil = e - vec2(0.03 * sin(t * 0.4), 0.0);
-  col = mix(col, vec3(0.85, 0.0, 0.05), fill(length(pupil) - 0.03, PX) * step(lid, 0.0));
-  return mix(col, vec3(0.0), fill(length(pupil) - 0.012, PX) * step(lid, 0.0));
+  vec2 a = uv * ASP;
+  float ph = fract(t / 30.0 + 0.2);
+  vec3 col = mix(vec3(0.03, 0.03, 0.04), vec3(0.1, 0.05, 0.06), uv.y);
+  // The eye: a lid that opens wide, a red iris that looks about.
+  vec2 e = a - vec2(0.667, 0.84);
+  float open = smoothstep(0.0, 0.08, ph) * (1.0 - step(0.97, fract(t * 0.23)));
+  col += vec3(0.4, 0.02, 0.02) * smoothstep(0.4, 0.0, length(e * vec2(0.6, 1.0))) * open;
+  float lid = length(e / vec2(1.0, max(open, 0.02) * 0.42)) - 0.14;
+  col = mix(col, vec3(0.92, 0.88, 0.85) * (0.75 + 0.25 * smoothstep(0.06, -0.06, e.y)), fill(lid, PX) * step(0.02, open));
+  vec2 pupil = e - vec2(0.05 * sin(t * 0.4), 0.0);
+  col = mix(col, vec3(0.85, 0.05, 0.08), fill(length(pupil) - 0.05, PX) * step(lid, 0.0));
+  col = mix(col, vec3(0.0), fill(length(pupil) - 0.022, PX) * step(lid, 0.0));
+  col = mix(col, vec3(1.0), fill(length(pupil - vec2(-0.015, 0.015)) - 0.009, PX) * step(lid, 0.0));
+  // Three rows of busts, the back row smaller and darker.
+  for (int r = 2; r >= 0; r--) {
+    float fr = float(r);
+    float sc = 1.0 - fr * 0.18;
+    float n = 7.0 + fr;
+    float y0 = 0.05 + fr * 0.17;
+    vec2 q = vec2(a.x / ASP.x * n, (uv.y - y0) / sc);
+    float cx = floor(q.x);
+    vec2 f = vec2((fract(q.x) - 0.5) / n * ASP.x / sc, q.y);
+    float grey = step(h21(vec2(cx, fr)), ph * 1.15);
+    float up = grey * 0.02;
+    float head = length(f - vec2(0.0, 0.17 + up)) - 0.055;
+    float body = max(length((f - vec2(0.0, 0.0)) / vec2(1.5, 1.0)) - 0.1, f.y - 0.1);
+    float d = min(head, body);
+    vec3 skin = vec3(0.75, 0.58, 0.48) * (0.75 + 0.25 * h21(vec2(cx, fr + 3.0)));
+    vec3 coat = hue(h21(vec2(cx, fr + 7.0))) * 0.4 + 0.1;
+    vec3 pc = mix(coat, skin, step(head, 0.0));
+    pc = mix(pc, vec3(0.35) * (0.8 + 0.2 * step(head, 0.0)), grey);
+    pc *= (0.6 + 0.5 * smoothstep(-0.05, 0.05, f.x + 0.02)) * (1.0 - fr * 0.2);
+    col = mix(col, pc, fill(d, PX));
+    // Grey faces turn up and show the eye's red in theirs.
+    col = mix(col, vec3(0.8, 0.05, 0.05), grey * fill(min(length(f - vec2(-0.02, 0.19 + up)), length(f - vec2(0.02, 0.19 + up))) - 0.011, PX) * step(0.02, open));
+  }
+  return col;
 }
 // Wilt: a flower in a glass by the window; the day passes, it bows, the light goes.
+// A petal falls near the end; the window turns to night.
 vec3 chWilt(vec2 uv, float t) {
-  float ph = fract(t / 40.0), dusk = smoothstep(0.3, 1.0, ph);
-  vec3 col = mix(vec3(0.75, 0.7, 0.6), vec3(0.06, 0.06, 0.08), dusk);
-  vec2 w = uv - vec2(0.7, 0.62);
-  col = mix(col, mix(vec3(0.75, 0.82, 0.9), vec3(0.08, 0.06, 0.15), dusk), step(abs(w.x), 0.16) * step(abs(w.y), 0.22));
-  col = mix(col, col * 0.4, min(step(abs(w.x), 0.006) * step(abs(w.y), 0.22) + step(abs(w.y), 0.006) * step(abs(w.x), 0.16), 1.0));
-  col = mix(col, mix(vec3(0.5, 0.42, 0.35), vec3(0.08, 0.07, 0.07), dusk), step(uv.y, 0.25));
-  vec2 p = (uv - vec2(0.35, 0.25)) * ASP;
-  col = mix(col, mix(vec3(0.8, 0.85, 0.9), vec3(0.15), dusk), fill(sdBox(p - vec2(0.0, 0.08), vec2(0.045, 0.08), 0.01), PX) * 0.5);
+  vec2 a = uv * ASP;
+  float ph = fract(t / 40.0 + 0.1), dusk = smoothstep(0.3, 1.0, ph);
+  // A plain wall; a warm patch of sun slides across it as the day goes.
+  vec3 col = mix(vec3(0.78, 0.72, 0.6), vec3(0.06, 0.06, 0.08), dusk);
+  vec2 sp = a - vec2(0.3 - ph * 0.4, 0.55);
+  col += vec3(0.22, 0.16, 0.06) * smoothstep(0.24, 0.12, abs(sp.x)) * smoothstep(0.3, 0.16, abs(sp.y)) * (1.0 - dusk);
+  // The window: sky from day to night, a moving sun, a bold frame.
+  vec2 w = a - vec2(0.95, 0.62);
+  vec3 sky = mix(mix(vec3(0.6, 0.78, 0.95), vec3(0.95, 0.55, 0.3), smoothstep(0.2, 0.6, ph)), vec3(0.06, 0.05, 0.15), smoothstep(0.55, 0.9, ph));
+  sky = mix(sky, vec3(1.0, 0.85, 0.5), fill(length(w - vec2(0.1 - ph * 0.3, 0.15 - ph * 0.4)) - 0.05, PX) * (1.0 - smoothstep(0.6, 0.8, ph)));
+  float inWin = step(abs(w.x), 0.22) * step(abs(w.y), 0.28);
+  col = mix(col, sky, inWin);
+  float bars = step(abs(w.x), 0.014) * step(abs(w.y), 0.28) + step(abs(w.y), 0.014) * step(abs(w.x), 0.22);
+  float frame = step(abs(w.x), 0.24) * step(abs(w.y), 0.3) * (1.0 - inWin);
+  col = mix(col, mix(vec3(0.9, 0.88, 0.82), vec3(0.12), dusk), min(bars * inWin + frame, 1.0));
+  // The table top and its front edge.
+  col = mix(col, mix(vec3(0.5, 0.36, 0.25), vec3(0.08, 0.06, 0.05), dusk), step(uv.y, 0.25));
+  col = mix(col, mix(vec3(0.35, 0.24, 0.16), vec3(0.05), dusk), step(uv.y, 0.2));
+  // The glass: clear, with water and a bright edge.
+  vec2 p = (a - vec2(0.4, 0.22)) / 1.5;
+  float gl = sdBox(p - vec2(0.0, 0.06), vec2(0.04, 0.06), 0.008);
+  vec3 gc = mix(vec3(0.85, 0.9, 0.95), vec3(0.15), dusk);
+  col = mix(col, mix(col, gc, 0.35), fill(gl, PX));
+  col = mix(col, mix(col, vec3(0.5, 0.7, 0.8) * (1.0 - dusk * 0.8), 0.35), fill(max(gl, p.y - 0.08), PX));
+  col = mix(col, gc, fill(abs(gl) - 0.004, PX) * 0.6);
+  // The stem bows as the hours pass.
   float bow = smoothstep(0.1, 0.8, ph) * 1.6, stem = 1e9;
-  vec2 prev = vec2(0.0);
+  vec2 prev = vec2(0.0, 0.02);
   for (int i = 1; i <= 8; i++) {
-    float u = float(i) / 8.0, a = bow * u * u;
-    vec2 q = prev + vec2(sin(a), cos(a)) * 0.05;
+    float u = float(i) / 8.0, an = bow * u * u;
+    vec2 q = prev + vec2(sin(an), cos(an)) * 0.045;
     stem = min(stem, sdSeg(p, prev, q));
     prev = q;
   }
-  col = mix(col, mix(vec3(0.25, 0.5, 0.2), vec3(0.3, 0.25, 0.1), ph), fill(stem - 0.006, PX * 0.6));
-  vec3 petal = mix(vec3(0.85, 0.15, 0.2), vec3(0.3, 0.12, 0.1), ph) * (1.0 - dusk * 0.7);
+  col = mix(col, mix(vec3(0.25, 0.55, 0.2), vec3(0.35, 0.28, 0.1), ph) * (1.0 - dusk * 0.7), fill(stem - 0.008, PX));
+  // A leaf halfway up.
+  vec2 lq = rot(-0.6 - bow * 0.3) * (p - vec2(0.012 + bow * 0.03, 0.18));
+  col = mix(col, mix(vec3(0.3, 0.6, 0.25), vec3(0.4, 0.33, 0.12), ph) * (1.0 - dusk * 0.7), fill(length(lq / vec2(1.0, 0.4) - vec2(0.03, 0.0)) - 0.03, PX));
+  // The bloom: five round petals and a gold heart, fading as it wilts.
+  vec3 petal = mix(vec3(0.9, 0.15, 0.25), vec3(0.4, 0.15, 0.12), ph) * (1.0 - dusk * 0.7);
   for (int i = 0; i < 5; i++) {
-    float a = float(i) / 5.0 * 2.0 * PI + bow;
-    col = mix(col, petal, fill(length((p - prev - vec2(cos(a), sin(a)) * 0.03) / vec2(1.0, 0.7)) - 0.022 * (1.0 - ph * 0.5), PX * 0.6));
+    float an = float(i) / 5.0 * 2.0 * PI + bow;
+    vec2 pp = p - prev - vec2(cos(an), sin(an)) * 0.032;
+    col = mix(col, petal * (0.8 + 0.3 * smoothstep(0.03, -0.03, pp.x - pp.y)), fill(length(pp / vec2(1.0, 0.75)) - 0.026 * (1.0 - ph * 0.4), PX));
   }
-  col = mix(col, petal * 0.8, fill(length((p - vec2(0.12, 0.01)) / vec2(1.0, 0.4)) - 0.02, PX * 0.6) * step(0.6, ph));
+  col = mix(col, mix(vec3(1.0, 0.8, 0.2), vec3(0.4, 0.3, 0.1), ph) * (1.0 - dusk * 0.7), fill(length(p - prev) - 0.016, PX));
+  // One petal falls and lies on the table.
+  float fall = smoothstep(0.55, 0.7, ph);
+  vec2 fp = mix(prev + vec2(0.03, 0.0), vec2(0.16, -0.01), fall);
+  fp.x += 0.02 * sin(fall * 12.0) * (1.0 - fall);
+  col = mix(col, petal * 0.85, fill(length((p - fp) / vec2(1.0, mix(0.75, 0.4, fall))) - 0.024, PX) * step(0.55, ph));
   return col * grain(uv, t, 0.03);
 }
 vec3 channel(int ch, vec2 uv, float t, float s, vec2 look) {
@@ -6804,7 +6965,7 @@ export const CH_LIGHT = [
   [0.53, 0.56, 0.52], [0.86, 0.55, 0.57], [0.56, 0.72, 0.87], [0.19, 0.11, 0.26], [0.4, 0.22, 0.36], [0.28, 0.23, 0.47],
   [0.5, 0.37, 0.51], [0.33, 0.42, 0.3], [0.25, 0.21, 0.15], [0.32, 0.26, 0.31], [0.28, 0.64, 0.86], [0.32, 0.6, 0.28],
   [0.55, 0.53, 0.56], [0.53, 0.45, 0.38], [0.57, 0.63, 0.72], [0.45, 0.29, 0.49], [0.43, 0.43, 0.29], [0.13, 0.36, 0.74],
-  [0.09, 0.11, 0.08], [0.59, 0.64, 0.61], [0.25,  0.15,  0.12], [0.25,  0.22,  0.22], [0.4,  0.35,  0.3], [0.5,  0.5,  0.5],
+  [0.09, 0.11, 0.08], [0.59, 0.64, 0.61], [0.33, 0.18, 0.14], [0.31, 0.21, 0.22], [0.4, 0.35, 0.3], [0.43, 0.43, 0.43],
 ];
 
 // Each channel calls up the big picture closest to it.
