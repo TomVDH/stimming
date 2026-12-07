@@ -4,6 +4,7 @@ import { Color, DirectionalLight, LinearSRGBColorSpace, PerspectiveCamera, Scene
 import { oklchLinear } from '../../../shared/stim.js';
 import { detail } from '../../../shared/detail.js';
 import { forceGL, visibleDeadline } from '../backend.ts';
+import { makePost, type Post } from './post.ts';
 import type { WorldId } from '../world/bodies.ts';
 
 // The Sun stands to the left: a 60 degree phase angle on the full view.
@@ -26,6 +27,8 @@ export type View = {
   renderer: WebGPURenderer;
   scene: Scene;
   camera: PerspectiveCamera;
+  // The final image: the scene, then the film grain.
+  post: Post;
   resize(): void;
   frameOn(id: WorldId): void;
   // The canvas and the open stage, in CSS pixels; offset lifts the centre into the open stage.
@@ -49,12 +52,13 @@ export async function createView(canvas: HTMLCanvasElement, cover: Cover): Promi
   sun.position.copy(SUN).multiplyScalar(10);
   scene.add(sun);
   const camera = new PerspectiveCamera(FULL_LENS, 1, 0.05, 2000);
+  const post = makePost(renderer, scene, camera);
   const D = detail({ maxDpr: 2, budget: 2.6e6, onChange: () => view.resize() });
   let box = FRAME.earth;
   const size = { w: 1, h: 1 };
 
   const view: View = {
-    renderer, scene, camera,
+    renderer, scene, camera, post,
     resize() {
       const r = canvas.getBoundingClientRect();
       size.w = Math.max(1, r.width); size.h = Math.max(1, r.height);
@@ -82,7 +86,7 @@ export async function createView(canvas: HTMLCanvasElement, cover: Cover): Promi
       camera.updateMatrixWorld();
     },
     watch(dt) { D.frame(dt); },
-    render() { renderer.render(scene, camera); },
+    render() { post.render(); },
   };
   return view;
 }

@@ -26,7 +26,7 @@ const worldLabel = () => {
 };
 
 // The scene binds these once it stands.
-export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, views() {}, zoom(_dz: number) {}, camera() {}, earth() {}, moon() {}, sun() {} };
+export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, views() {}, zoom(_dz: number) {}, camera() {}, earth() {}, moon() {}, sun() {}, post() {} };
 
 // The camera's point of view per stop, for Tom to tune under ?dev.
 // Each entry: id, label, min, max, step, value.
@@ -83,6 +83,7 @@ export const ui = initPage({ id: TOY, bar: {
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
       options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => H.card() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Card', hint: 'Plays the card now.', text: 'Show', onClick: () => H.card() },
+    { type: 'slider', id: 'grain', group: 'Post', label: 'Grain', hint: 'Film grain, even over the whole frame, still while the toy sleeps.', min: 0, max: 5, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
   ],
   help: [
     ['W', 'World'],

@@ -160,6 +160,7 @@ try {
   H.zoom = dz => { if (!tray()?.isOpen) { rig.zoomBy(dz); loop.wake(); } };
   H.camera = () => loop.request();
   H.sun = () => loop.request();
+  H.post = () => { view.post.grain.value = n('grain'); loop.request(); };
   H.earth = () => {
     air.strength.value = 3 * n('air');
     aurora.strength.value = n('aurora');
@@ -177,6 +178,7 @@ try {
   H.moon = () => { if (moon) moon.relief.value = n('moonRelief'); loop.request(); };
   H.earth();
   H.moon();
+  H.post();
   system();
   view.frameOn(state.world);
   view.resize();
