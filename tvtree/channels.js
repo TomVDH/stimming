@@ -2749,80 +2749,159 @@ vec3 chToys(vec2 uv, float t) {
   vec3 fr = hue(float(next ? kn : k) / 5.0 + 0.05);
   return mix(col, fr, step(0.94, max(abs(uv.x - 0.5), abs(uv.y - 0.5)) * 2.0));
 }
-// A warm spark of rays breathes on cream: hello from Claude.
+// A warm spark breathes on cream, each ray swelling in turn.
+// Below it, lines of text type out and a cursor blinks.
 vec3 chClaude(vec2 uv, float t) {
-  vec2 p = (uv - 0.5) * ASP;
-  vec3 col = vec3(0.95, 0.93, 0.88);
-  float r = length(p), a = atan(p.y, p.x) + t * 0.15;
+  vec2 p = (uv - vec2(0.5, 0.58)) * ASP;
+  vec3 col = mix(vec3(0.97, 0.95, 0.9), vec3(0.9, 0.87, 0.8), smoothstep(0.1, 0.9, length((uv - vec2(0.5, 0.55)) * ASP)));
+  float r = length(p), a = atan(p.y, p.x) + t * 0.1;
   float n = 12.0, k = floor(a / (2.0 * PI) * n + 0.5), ca = k / n * 2.0 * PI;
-  vec2 d = vec2(cos(ca - t * 0.15), sin(ca - t * 0.15));
-  float len = (0.22 + 0.12 * h21(vec2(k, 7.0))) * (1.0 + 0.06 * sin(t * 1.4 + k));
-  float ray = sdSeg(p, d * 0.03, d * len) - 0.032;
-  col = mix(col, vec3(0.85, 0.46, 0.33), fill(min(ray, r - 0.07), PX));
-  float blink = step(0.5, fract(t * 1.1));
-  return mix(col, vec3(0.2, 0.18, 0.16), blink * step(abs(uv.x - 0.5), 0.01) * step(abs(uv.y - 0.08), 0.03));
+  vec2 d = vec2(cos(ca - t * 0.1), sin(ca - t * 0.1));
+  float wave = 0.5 + 0.5 * sin(t * 2.0 - k * 0.5236);
+  float len = (0.19 + 0.09 * h21(vec2(k, 7.0))) * (0.9 + 0.15 * wave);
+  float spark = min(sdSeg(p, d * 0.03, d * len) - 0.024 - 0.008 * wave, r - 0.065);
+  // A warm halo, then the spark itself.
+  col = mix(col, vec3(0.98, 0.86, 0.78), fill(spark - 0.025, 0.04) * 0.4);
+  col = mix(col, mix(vec3(0.8, 0.36, 0.22), vec3(0.9, 0.5, 0.34), wave * smoothstep(0.05, 0.3, r)), fill(spark, PX));
+  // Two lines of text type out under it, then clear.
+  float typed = fract(t * 0.1) * 2.4;
+  vec2 q = uv - vec2(0.2, 0.0);
+  float w1 = min(typed, 1.0) * 0.6, w2 = clamp(typed - 1.0, 0.0, 1.0) * 0.38;
+  float gap = step(0.18, fract(q.x * 7.0 + 0.3 * step(0.12, q.y)));
+  float lines = step(0.0, q.x) * gap * (step(abs(q.y - 0.17), 0.016) * step(q.x, w1) + step(abs(q.y - 0.1), 0.016) * step(q.x, w2));
+  col = mix(col, vec3(0.45, 0.42, 0.38), lines);
+  // The cursor blinks at the end of the line being typed.
+  vec2 cp = typed < 1.0 ? vec2(0.2 + w1 + 0.015, 0.17) : vec2(0.2 + w2 + 0.015, 0.1);
+  return mix(col, vec3(0.2, 0.18, 0.16), step(0.5, fract(t * 1.1)) * step(abs(uv.x - cp.x), 0.006) * step(abs(uv.y - cp.y), 0.03));
 }
-// A submarine cruises; sonar rings spread through the water.
+// A submarine cruises through sunlit water; sonar pings spread.
+// Its portholes glow; bubbles trail off the screw; kelp sways below.
 vec3 chSub(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.0, 0.08, 0.15), vec3(0.05, 0.3, 0.45), uv.y);
-  col += vec3(0.15, 0.3, 0.35) * 0.3 * smoothstep(0.03, 0.0, abs(fract(uv.x * 4.0 + uv.y * 1.5 + t * 0.05) - 0.5) - 0.42) * uv.y;
-  vec2 c = vec2(fract(t * 0.04) * 1.8 - 0.4, 0.45 + 0.03 * sin(t * 0.5));
+  vec3 col = mix(vec3(0.0, 0.06, 0.12), vec3(0.05, 0.32, 0.45), uv.y);
+  col += vec3(0.3, 0.6, 0.6) * 0.25 * pow(0.5 + 0.5 * sin((uv.x + uv.y * 0.35) * 14.0 + sin(t * 0.4)), 4.0) * smoothstep(0.2, 1.0, uv.y);
+  // A school of fish far off.
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    vec2 fq = (uv - vec2(fract(0.3 - t * 0.03 + fi * 0.03) * 1.4 - 0.2, 0.75 + 0.05 * sin(fi * 2.0 + t))) * ASP;
+    col = mix(col, vec3(0.03, 0.15, 0.25), fill(min(length(fq / vec2(1.0, 0.45)) - 0.02, sdBox(fq - vec2(0.022, 0.0), vec2(0.008, 0.01), 0.0)), PX) * 0.8);
+  }
+  // The seabed with kelp swaying.
+  col = mix(col, vec3(0.02, 0.08, 0.1), step(uv.y, 0.12 + 0.04 * sin(uv.x * 7.0)));
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i), x0 = i < 2 ? 0.06 + fi * 0.07 : 0.8 + fi * 0.05, h = 0.35 + 0.15 * h21(vec2(fi, 2.0));
+    float off = 0.025 * sin(uv.y * 10.0 - t * 1.5 + fi) * uv.y;
+    col = mix(col, vec3(0.05, 0.2, 0.1), step(abs(uv.x - x0 - off), 0.009) * step(uv.y, h));
+  }
+  vec2 c = vec2(fract(t * 0.04 + 0.3) * 1.5 - 0.25, 0.45 + 0.03 * sin(t * 0.5));
   vec2 q = (uv - c) * ASP;
-  float r = length(q);
-  col += vec3(0.4, 1.0, 0.8) * smoothstep(0.01, 0.0, abs(r - fract(t * 0.5) * 0.8)) * (1.0 - fract(t * 0.5)) * 0.6;
-  float hull = sdBox(q, vec2(0.22, 0.04), 0.04);
-  hull = min(hull, sdBox(q - vec2(0.03, 0.06), vec2(0.04, 0.035), 0.01));
-  hull = min(hull, sdBox(q - vec2(0.04, 0.12), vec2(0.004, 0.03), 0.0));
-  hull = min(hull, sdBox(q - vec2(-0.25, 0.0), vec2(0.01, 0.04 * abs(sin(t * 6.0)) + 0.01), 0.0));
-  col = mix(col, vec3(0.2, 0.22, 0.25), fill(hull, PX));
-  for (int i = 0; i < 3; i++) col = mix(col, vec3(0.9, 0.85, 0.5), fill(length(q - vec2(0.12 - float(i) * 0.08, 0.0)) - 0.012, PX));
+  // The sonar ping: a bold ring that fades as it spreads.
+  float ping = fract(t * 0.5);
+  col += vec3(0.4, 1.0, 0.8) * fill(abs(length(q) - ping * 0.8) - 0.008, 0.006) * (1.0 - ping) * 0.6;
+  // A headlamp beam reaches forward from the nose.
+  vec2 hb = q - vec2(0.26, 0.0);
+  col += vec3(0.7, 0.9, 0.8) * 0.25 * smoothstep(0.02, -0.02, abs(hb.y) - hb.x * 0.25) * step(0.0, hb.x) * exp(-hb.x * 3.0);
+  // The hull: a lit cylinder with a tower, periscope and screw.
+  float hull = min(sdBox(q, vec2(0.22, 0.04), 0.04), sdBox(q - vec2(0.03, 0.06), vec2(0.04, 0.035), 0.01));
+  hull = min(hull, sdBox(q - vec2(0.04, 0.12), vec2(0.006, 0.03), 0.0));
+  hull = min(hull, sdBox(q - vec2(-0.26, 0.0), vec2(0.012, 0.04 * abs(sin(t * 6.0)) + 0.012), 0.0));
+  col = mix(col, mix(vec3(0.12, 0.14, 0.17), vec3(0.45, 0.5, 0.52), smoothstep(-0.07, 0.09, q.y)), fill(hull, PX));
+  for (int i = 0; i < 3; i++) {
+    vec2 w = q - vec2(0.12 - float(i) * 0.08, 0.0);
+    col += vec3(1.0, 0.8, 0.4) * 0.25 * exp(-length(w) * 30.0);
+    col = mix(col, vec3(1.0, 0.88, 0.55), fill(length(w) - 0.016, PX));
+  }
+  // Bubbles rise from the screw.
   for (int i = 0; i < 6; i++) {
     float fi = float(i), f = fract(t * 0.4 + fi / 6.0);
-    vec2 b = c + vec2(-0.2 - f * 0.1 + 0.01 * sin(f * 20.0), f * 0.25);
-    col = mix(col, vec3(0.7, 0.9, 1.0), smoothstep(0.006, 0.0, abs(length((uv - b) * ASP) - 0.008)));
+    vec2 b = (uv - c - vec2(-0.2 - f * 0.1 + 0.01 * sin(f * 20.0), f * 0.25)) * ASP;
+    float r = 0.008 + 0.008 * h21(vec2(fi, 3.0));
+    col = mix(col, vec3(0.6, 0.85, 0.95), fill(length(b) - r, PX) * 0.45 * (1.0 - f));
+    col = mix(col, vec3(1.0), fill(length(b + vec2(r * 0.35, -r * 0.35)) - r * 0.45, PX) * (1.0 - f));
   }
   return col;
 }
-// A peach bounces; an aubergine sidles up; hearts float off.
+// A peach bounces in the fruit bowl; an aubergine sidles up beside it.
+// Both shine; hearts float up once they are close.
 vec3 chFruit(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
-  vec3 col = mix(vec3(1.0, 0.85, 0.75), vec3(1.0, 0.7, 0.75), uv.y);
+  vec3 col = mix(vec3(1.0, 0.85, 0.75), vec3(1.0, 0.68, 0.75), uv.y);
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    col += vec3(1.0, 0.92, 0.9) * 0.15 * fill(length(p - vec2(-0.55 + fi * 0.28, 0.25 + 0.15 * h21(vec2(fi, 1.0)))) - 0.06 - 0.03 * h21(vec2(fi, 2.0)), 0.03);
+  }
+  col = mix(col, vec3(0.85, 0.5, 0.55), step(p.y, -0.2));
   float ph = mod(t, 8.0), near = smoothstep(0.0, 5.0, ph);
-  vec2 q = p - vec2(0.25, -0.05 + 0.03 * abs(sin(t * 4.0)));
+  // The peach: squashes as it lands, a soft shadow under it.
+  float bo = abs(sin(t * 4.0));
+  col *= 1.0 - 0.25 * fill(length((p - vec2(0.25, -0.21)) / vec2(1.0, 0.22)) - 0.2 + 0.03 * bo, 0.03);
+  vec2 q = p - vec2(0.25, -0.05 + 0.03 * bo);
+  q /= vec2(1.0 + 0.06 * (1.0 - bo), 1.0 - 0.06 * (1.0 - bo));
   float peach = min(length(q - vec2(-0.07, 0.0)) - 0.15, length(q - vec2(0.07, 0.0)) - 0.15);
-  col = mix(col, mix(vec3(1.0, 0.55, 0.4), vec3(1.0, 0.75, 0.5), smoothstep(-0.15, 0.15, q.y)), fill(peach, PX));
-  col = mix(col, vec3(0.8, 0.35, 0.3), fill(sdSeg(q, vec2(0.0, -0.1), vec2(0.0, 0.08)) - 0.006, PX) * step(peach, 0.0));
-  col = mix(col, vec3(0.3, 0.6, 0.25), fill(length((q - vec2(0.05, 0.16)) / vec2(1.0, 0.45)) - 0.05, PX));
+  vec3 pc = mix(vec3(0.95, 0.45, 0.3), vec3(1.0, 0.78, 0.5), smoothstep(-0.15, 0.15, q.y));
+  pc = mix(pc, vec3(0.9, 0.25, 0.25), smoothstep(0.15, 0.0, length(q - vec2(0.1, -0.03))) * 0.5);
+  pc *= (0.75 + 0.25 * smoothstep(0.0, -0.06, peach)) * (1.0 - 0.35 * smoothstep(0.03, 0.0, abs(q.x)));
+  pc += vec3(1.0, 0.95, 0.9) * 0.3 * smoothstep(0.1, 0.0, length(q - vec2(-0.1, 0.07)));
+  col = mix(col, pc, fill(peach, PX));
+  col = mix(col, vec3(0.3, 0.6, 0.25), fill(length(rot(0.5) * (q - vec2(0.06, 0.16)) / vec2(1.0, 0.45)) - 0.05, PX));
+  // The aubergine sidles in, swaying, with a gloss streak.
+  col *= 1.0 - 0.25 * fill(length((p - vec2(mix(-0.75, -0.12, near), -0.21)) / vec2(1.0, 0.22)) - 0.14, 0.03);
   vec2 a = rot(-0.5 + 0.15 * sin(t * 2.0)) * (p - vec2(mix(-0.75, -0.12, near), -0.02));
   float aub = min(length(a / vec2(1.0, 2.2)) - 0.09, length((a - vec2(0.0, 0.12)) / vec2(1.0, 1.8)) - 0.06);
-  col = mix(col, mix(vec3(0.35, 0.1, 0.45), vec3(0.6, 0.25, 0.7), smoothstep(-0.05, 0.08, a.x)), fill(aub, PX));
-  col = mix(col, vec3(0.3, 0.55, 0.2), fill(sdBox(a - vec2(0.0, 0.25), vec2(0.04, 0.025), 0.015), PX));
+  vec3 ac = mix(vec3(0.28, 0.07, 0.38), vec3(0.58, 0.22, 0.68), smoothstep(-0.05, 0.08, a.x));
+  ac += vec3(1.0, 0.9, 1.0) * 0.6 * smoothstep(0.016, 0.0, abs(a.x + 0.04 - a.y * 0.1)) * smoothstep(-0.12, 0.0, a.y) * smoothstep(0.18, 0.08, a.y);
+  col = mix(col, ac, fill(aub, PX));
+  col = mix(col, vec3(0.25, 0.5, 0.18), fill(min(sdBox(a - vec2(0.0, 0.25), vec2(0.045, 0.025), 0.015), length((vec2(abs(a.x), a.y) - vec2(0.04, 0.22)) / vec2(1.0, 0.5)) - 0.025), PX));
+  // Hearts rise once the two are close.
   for (int i = 0; i < 5; i++) {
     float f = fract(t * 0.5 + float(i) * 0.2);
-    vec2 hp = (p - vec2(0.05 + 0.1 * sin(f * 6.0 + float(i)), -0.1 + f * 0.6)) / 0.05;
-    col = mix(col, vec3(1.0, 0.2, 0.4), step(sdHeart(hp + vec2(0.0, 0.5)), 0.0) * step(4.5, ph) * (1.0 - f));
+    vec2 hp = (p - vec2(0.05 + 0.1 * sin(f * 6.0 + float(i)), -0.1 + f * 0.6)) / 0.06;
+    float hd = sdHeart(hp + vec2(0.0, 0.5)), on = step(4.5, ph) * (1.0 - f);
+    col += vec3(1.0, 0.3, 0.5) * 0.25 * exp(-max(hd, 0.0) * 3.0) * on;
+    col = mix(col, vec3(1.0, 0.2, 0.4), fill(hd * 0.06, PX) * on);
   }
   return col;
 }
-// A hotel door: sign and sock on the handle; the door rattles, the frame tilts.
+// A hotel door: a sign and a sock hang on the handle.
+// The door rattles, coloured light flickers under it, the picture tilts.
 vec3 chDoor(vec2 uv, float t) {
   float busy = step(0.3, fract(t * 0.2)), sh = (vn(vec2(t * 9.0, 0.0)) - 0.5) * 0.012 * busy;
   vec2 p = (uv - vec2(0.5 + sh, 0.0)) * ASP;
-  vec3 col = mix(vec3(0.55, 0.35, 0.3), vec3(0.68, 0.45, 0.38), step(0.5, fract(uv.x * 30.0)) * 0.3 + uv.y * 0.3);
-  col = mix(col, vec3(0.35, 0.18, 0.1), step(abs(p.x), 0.3) * step(p.y, 0.85));
-  col = mix(col, vec3(0.42, 0.22, 0.12), max(fill(sdBox(p - vec2(0.0, 0.62), vec2(0.2, 0.14), 0.01), PX), fill(sdBox(p - vec2(0.0, 0.25), vec2(0.2, 0.18), 0.01), PX)) * 0.6);
+  vec3 col = mix(vec3(0.5, 0.3, 0.28), vec3(0.6, 0.38, 0.33), step(0.5, fract(uv.x * 10.0))) * (0.8 + 0.25 * uv.y);
+  // Wall lamps either side throw warm light.
+  for (int i = 0; i < 2; i++) {
+    vec2 l = uv * ASP - vec2(0.12 + float(i) * 1.09, 0.62);
+    col += vec3(1.0, 0.75, 0.4) * 0.35 * exp(-length(l) * 6.0);
+    col = mix(col, vec3(1.0, 0.85, 0.6), fill(sdBox(l, vec2(0.025, 0.04), 0.015), PX));
+  }
+  // The carpet, lit from under the door in shifting colours.
+  vec3 glow = hue(fract(t * 0.3)) * (0.7 + 0.3 * h21(vec2(floor(t * 10.0), 3.0))) * busy + vec3(1.0, 0.8, 0.5) * (1.0 - busy) * 0.7;
+  col = mix(col, vec3(0.35, 0.06, 0.08) + glow * 0.3 * exp(-uv.y * 30.0) * smoothstep(0.45, 0.2, abs(p.x)), step(uv.y, 0.06));
+  // The door: frame, leaf, two bevelled panels.
+  col = mix(col, vec3(0.22, 0.12, 0.07), step(abs(p.x), 0.34) * step(p.y, 0.88) * step(0.06 * ASP.y, p.y));
+  vec3 leaf = vec3(0.38, 0.2, 0.1) * (0.85 + 0.25 * smoothstep(0.3, -0.3, p.x));
+  for (int i = 0; i < 2; i++) {
+    float pnl = sdBox(p - vec2(0.0, i == 0 ? 0.64 : 0.27), vec2(0.2, i == 0 ? 0.13 : 0.17), 0.01);
+    leaf = mix(leaf, vec3(0.55, 0.32, 0.18), fill(abs(pnl + 0.012) - 0.012, PX) * step(0.0, p.y - (i == 0 ? 0.64 : 0.27) + p.x));
+    leaf = mix(leaf, vec3(0.28, 0.14, 0.07), fill(pnl + 0.024, PX));
+  }
+  col = mix(col, leaf, step(abs(p.x), 0.3) * step(p.y, 0.85) * step(0.06, p.y));
+  col = mix(col, glow * 1.2, step(abs(p.x), 0.3) * step(abs(p.y - 0.075), 0.015));
+  // The handle with a glint; the sign swings from it.
   vec2 h = p - vec2(0.22, 0.42);
-  col = mix(col, vec3(0.85, 0.7, 0.3), fill(length(h) - 0.025, PX));
+  col = mix(col, vec3(0.85, 0.68, 0.28) + vec3(0.5) * smoothstep(0.02, 0.0, length(h - vec2(-0.008, 0.008))), fill(length(h) - 0.028, PX));
   vec2 s = rot(0.25 * sin(t * 3.0)) * h;
-  col = mix(col, vec3(0.95, 0.9, 0.8), fill(sdBox(s - vec2(0.0, -0.13), vec2(0.06, 0.08), 0.01), PX));
-  col = mix(col, vec3(0.8, 0.1, 0.15), fill(sdBox(s - vec2(0.0, -0.13), vec2(0.04, 0.012), 0.0), PX));
+  col = mix(col, vec3(0.2), fill(sdSeg(s, vec2(0.0), vec2(0.0, -0.05)) - 0.005, PX));
+  col = mix(col, vec3(0.95, 0.92, 0.84), fill(sdBox(s - vec2(0.0, -0.13), vec2(0.065, 0.085), 0.012), PX));
+  col = mix(col, vec3(0.8, 0.1, 0.15), fill(sdBox(s - vec2(0.0, -0.13), vec2(0.045, 0.016), 0.0), PX));
+  // The striped sock hangs off the handle.
   vec2 k = h - vec2(-0.06, -0.08);
-  float sock = min(sdBox(k, vec2(0.02, 0.06), 0.01), sdBox(k - vec2(-0.03, -0.06), vec2(0.035, 0.018), 0.012));
-  col = mix(col, mix(vec3(0.95), vec3(0.2, 0.4, 0.9), step(0.5, fract(k.y * 25.0))), fill(sock, PX));
-  col = mix(col, vec3(1.0, 0.8, 0.5) * (0.7 + 0.3 * h21(vec2(floor(t * 10.0), 3.0))), step(abs(p.x), 0.3) * step(p.y, 0.014));
-  vec2 fr = rot(0.06 * sin(t * 7.0) * busy) * (uv * ASP - vec2(0.18, 0.7));
-  col = mix(col, vec3(0.75, 0.6, 0.3), fill(sdBox(fr, vec2(0.08, 0.06), 0.0), PX));
-  return mix(col, vec3(0.4, 0.6, 0.7), fill(sdBox(fr, vec2(0.06, 0.045), 0.0), PX));
+  float sock = min(sdBox(k, vec2(0.022, 0.06), 0.012), sdBox(k - vec2(-0.03, -0.06), vec2(0.035, 0.02), 0.014));
+  col = mix(col, mix(vec3(0.95), vec3(0.2, 0.4, 0.9), step(0.5, fract(k.y * 20.0))), fill(sock, PX));
+  // The picture on the wall rattles with the door.
+  vec2 fr = rot(0.06 * sin(t * 7.0) * busy) * (uv * ASP - vec2(0.17, 0.42));
+  col = mix(col, vec3(0.8, 0.62, 0.25), fill(sdBox(fr, vec2(0.08, 0.06), 0.0), PX));
+  vec3 art = mix(vec3(0.45, 0.65, 0.8), vec3(0.3, 0.55, 0.3), step(fr.y, -0.01 + 0.015 * sin(fr.x * 40.0)));
+  return mix(col, art, fill(sdBox(fr, vec2(0.06, 0.042), 0.0), PX));
 }
 // Lovers' lane: a parked car rocks under the moon, windows steamed.
 vec3 chCar(vec2 uv, float t) {
@@ -4359,7 +4438,7 @@ export const CH_LIGHT = [
   [0.62, 0.78, 0.68], [0.13, 0.22, 0.19], [0.21, 0.6, 0.19], [0.71, 0.45, 0.32], [0.42, 0.39, 0.34], [0.17, 0.18, 0.25],
   [0.45, 0.48, 0.51], [0.64, 0.55, 0.42], [0.8, 0.45, 0.3], [0.44, 0.2, 0.49], [0.85, 0.67, 0.83], [0.27, 0.27, 0.23],
   [0.11, 0.13, 0.18], [0.31, 0.39, 0.26], [0.66, 0.6, 0.53], [0.62, 0.7, 0.72], [0.6, 0.12, 0.1], [0.62, 0.51, 0.31],
-  [0.2, 0.3, 0.35], [0.4, 0.55, 0.55], [0.9,  0.75,  0.65], [0.05,  0.2,  0.3], [0.95,  0.7,  0.65], [0.5,  0.32,  0.28],
+  [0.2, 0.3, 0.35], [0.4, 0.55, 0.55], [0.89, 0.74, 0.63], [0.06, 0.2, 0.26], [0.89, 0.6, 0.6], [0.47, 0.3, 0.25],
   [0.1,  0.1,  0.2], [0.4,  0.15,  0.2], [0.3,  0.12,  0.18], [0.85,  0.5,  0.32], [0.4,  0.22,  0.24], [0.4,  0.05,  0.12],
   [0.5,  0.3,  0.32], [0.8,  0.75,  0.75], [0.25,  0.14,  0.1], [0.7,  0.7,  0.7], [0.15,  0.25,  0.2], [0.2,  0.5,  0.5],
   [0.8,  0.8,  0.75], [0.2,  0.5,  0.22], [0.25,  0.5,  0.45], [0.4,  0.3,  0.25], [0.75,  0.85,  0.9], [0.5,  0.6,  0.75],
