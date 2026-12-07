@@ -10,6 +10,7 @@ import { WORLDS, isWorld } from '../world/bodies.ts';
 import { worldOrbit, moonOrbit } from './orbit.ts';
 import { orbitsOf } from '../world/moons.ts';
 import { farOrbit } from './farorbit.ts';
+import { symbolOf } from './symbols.ts';
 import { starOf } from '../world/far.ts';
 
 export { CARD_STYLES };
@@ -38,7 +39,7 @@ export function makeInfo(o: { style: () => string; cover: () => { top: number; b
     if (f.label) f.node.setAttribute('aria-label', f.label);
     return f.node;
   };
-  const card = makeCard({ stage, rows: CARD_ROWS, place: 'slash', compare: { glyph: '⊕', name: 'Earth' }, compareRow: 'radius', figure });
+  const card = makeCard({ stage, rows: CARD_ROWS, place: 'slash', compare: { glyph: '⊕', name: 'Earth' }, compareRow: 'radius', figure, symbol: symbolOf });
   const article = makeArticle({ stage, toy: 'Planetarium', place: 'slash', figure, base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
   const clock = makeClock({ frame, cover: o.cover });
   const style = (): CardStyle => { const s = o.style(); return isStyle(s) ? s : 'intro'; };

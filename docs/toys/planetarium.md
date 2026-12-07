@@ -24,7 +24,7 @@ A tap starts the world's own weather. A drag orbits the world and the wheel zoom
 - The MVP is Earth with the Moon as its sub-view, and Saturn. Plan: `docs/plans/planetarium.md`.
 - Moons are sub-views of their world, never tray entries.
 - Both backends draw the same picture: check `?gl` and `?gpu`. No compute in the MVP.
-- The card, article, zoom rail and turn clock come from `shared/catalog/` (bean `stimming-2gks`). The card and the article are Star Chart's (bean `stimming-0gb2`; Tom, 2026-12-06: "Good, commit"): the orbit mark on top (72 px on the card, 88 in the article, its distance as its label for screen readers), the name, the type and place ("Hot Jupiter / round TrES-2"), the ⊕ size chart under them with the radius row left out, the readouts; the article in Star Chart's order. The renderer, weather, tray glyphs and orbit mark stay in the toy.
+- The card, article, zoom rail and turn clock come from `shared/catalog/` (bean `stimming-2gks`). The card and the article are Star Chart's (bean `stimming-0gb2`; Tom, 2026-12-06: "Good, commit"): the orbit mark on top (72 px on the card, 88 in the article, its distance as its label for screen readers), the name with its symbol before it (the eight planets, the Moon and Pluto, drawn as SVG lines in the name's colour: `ui/symbols.ts`; Tom, 2026-12-06), the type and place ("Hot Jupiter / round TrES-2"), the ⊕ size chart under them with the radius row left out, the readouts; the article in Star Chart's order. The renderer, weather, tray glyphs and orbit mark stay in the toy.
 - Each downloaded map needs Tom's yes (file, source, size, licence) and a `CREDITS.md` row.
 - S tier: the S tier size budget applies (`AGENTS.md`, hard rule 12).
 
@@ -171,7 +171,8 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `maps/` | 9.5 MB | Earth's, the Moon's, Mercury's and Mars's maps, 4096 × 2048 WebP; Earth's clouds 2048 × 1024; Jupiter's 3600 × 1800; Titan's 2048 × 1024 (`CREDITS.md`) |
 | `src/ui/bar.ts` | 309 | The bar, the Moons tray, the keys, the camera's, the cuts' and the card's Dev rows |
 | `src/ui/glyphs.ts` | 37 | The tray icons |
-| `src/ui/info.ts` | 66 | The card, the article and the turn clock from the catalog kit |
+| `src/ui/info.ts` | 67 | The card, the article and the turn clock from the catalog kit |
+| `src/ui/symbols.ts` | 54 | The card's planetary symbols: ten line drawings on a 24 unit square |
 | `src/ui/orbit.ts` | 51 | The orbit mark on the card and the article: the planets' orbits on a log scale, this body's lit |
 | `src/ui/farorbit.ts` | 36 | A far world's orbit mark: its star at true scale, its one orbit |
 | `src/ui/points.ts` | 112 | Moons as lit dots with small names over the stage, on the pull back only |
