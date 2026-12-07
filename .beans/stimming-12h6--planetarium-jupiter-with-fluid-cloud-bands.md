@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T04:04:37Z
-updated_at: 2026-12-07T04:49:37Z
+updated_at: 2026-12-07T05:44:45Z
 parent: stimming-f492
 ---
 
@@ -25,7 +25,7 @@ Jupiter joins the tray's Giants group next to Saturn: true radius, tilt (3.13 de
 - [x] Bands move as a fluid at every zoom stop; both backends
 - [x] Tests for the wind and colour profile
 - [x] Toy doc current
-- [ ] Ask Tom about the Galilean moons' sub-views
+- [x] Galilean moons: handed to planetarium-moons (Io first)
 
 - [x] Live eddies fixed: the fluid advances in 1800 s chunks (half-float steps rounded to zero)
 - [x] Cassini 2000 map (PIA07782) as the cloud base, carried by jets and eddies; Tom picked it
