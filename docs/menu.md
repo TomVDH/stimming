@@ -11,7 +11,7 @@ Terms follow `GLOSSARY.md`. Prose: ASD-STE100, double density.
   | Address | `data-view` | Shows |
   |---|---|---|
   | `./` | `dial` | Signal Dial: twelve main-shelf toys on a dial over an unblurred WebGL2 CRT, with top-left fidget wordmark + OKLCH mesh, top-right Re-roll `[R]`, and bottom Copyleft / AI / Attributions + stacked `onnøzelaer` chip over the convex OKLab rainbow cloud. The default. |
-  | `./?all` | `all` | Opens directly into the full-viewport All Toys page (floating dark blurred transparent-gradient header, `All`, horizontal `Series coming soon`, `Lab`, and `×` close). |
+  | `./?all` | `all` | Opens directly into the full-viewport All Toys page (floating dark blurred transparent-gradient header, `All`, a tab per open series, the dashed `More series soon` chip, `Lab`, and `×` close). |
   | `./?lab` | `lab` | Opens directly into the Lab password gate (`celestible`, bare monochrome Signal flashes over crusty CRT grain). `lab/` redirects here. |
   | `./?raw` | `raw` | Leaves the fallback HTML shelf for local workbenches (`menulab/`). |
 
@@ -28,6 +28,7 @@ When nothing is selected (after load, on Re-roll, after the pointer leaves the d
 - `?godmode` restores the All Toys button and `A` shortcut, and permits unlimited Re-rolls. Direct `?all` and `?lab` addresses still work.
 
 - Readout: the name, the motto, then Play. The motto always holds two lines, so Play keeps one height (Tom, 2026-11-30). Play is a plain word: no line and no glow under it (Tom, 2026-11-30).
+- A toy in an open series shows its mark over the title: the hex and the name in the series colour, with no box (Tom, 2026-12-06).
 - The access flags (`#sm-acc`) stand over "Best with sound" (`#sm-snd`) at the foot of the dial's middle (`.sm-acc-foot`), under Play, with clear air between them so the sound note keeps its emphasis (Tom, 2026-11-30).
 - Shell gutter: `--pad` holds on all four sides. The wordmark's capitals and the top-right menu's capitals share the top line. The footer text's baseline and the chip's foot share the bottom line. The `em` offsets in `dial.css` come from the metrics of Iosevka Term Slab; a new face needs new offsets.
 
@@ -144,6 +145,7 @@ Rules for drawing icons: `icons/AGENTS.md`.
 
 - Every toy carries `series` in `toys.json`. `series.json` defines each key (`name`, `nl`, `kind`, `icon`, `badge`, `color`); its key order is the section order.
 - One series per toy. Where a place and a theme both fit, the place wins.
+- Open series (`OPEN_SERIES` in `dial.ts`) show as tabs in All Toys: the hex, the name, the count (Tom, 2026-12-06). A tab lists its main-shelf toys by number, then its Lab toys by name, with no password. Out there is the first. The Lab still files those Lab toys under Slate.
 - The Series switch (in `?all`) groups the shelf under dividers or lays it flat. The main shelf opens flat; the Lab opens in sections. The choice is kept in `stimming.series`. No JS or a failed fetch leaves the flat shelf.
 - Divider: a wavy line in the series colour, the icon and the name in its gap. No counters.
 - The Lab has two more sections, in both views: Slate first, Bench last. `"slate": true` in `toys.json` puts a toy in Slate, for promotion later. `"bench": true` puts an iteration piece in Bench. An empty section does not show.

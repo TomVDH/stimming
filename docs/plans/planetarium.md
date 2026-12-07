@@ -4,7 +4,7 @@ Status: active (Tom approved 2026-12-06) · Bean: `stimming-gp9l` (plan) · MVP 
 
 ## Context
 
-Tom (2026-12-06) wants a space band, Out there (Daarbuiten): Star Chart for stars, Planetarium for planets and moons, Deep Field for galaxies and larger things, with Galaxy alongside. The sisters share a catalog kit in strict TypeScript (`shared/catalog/`: card, article, zoom rail, turn clock), ported from Star Chart. Planetarium is the kit's reference toy: its MVP proves the kit, then Deep Field follows, and Star Chart adopts the kit last.
+Tom (2026-12-06) wants a space band, Out there (Daarbuiten): Star Chart for stars, Planetarium for planets and moons, Deep Field for galaxies and larger things. The sisters share a catalog kit in strict TypeScript (`shared/catalog/`: card, article, zoom rail, turn clock), ported from Star Chart. Planetarium is the kit's reference toy: its MVP proves the kit, then Deep Field follows, and Star Chart adopts the kit last.
 Planetarium is an S tier toy (Tom, 2026-12-06), so the S tier size budget applies.
 
 ## Decisions (Tom, 2026-12-06)

@@ -4,7 +4,7 @@ Status: active (Tom approved 2026-12-06); the MVP build runs (Tom lifted the gat
 
 ## Context
 
-Tom (2026-12-06) wants a space band, Out there (Daarbuiten): Star Chart for stars, Planetarium for planets and moons, Deep Field for galaxies and larger things, with Galaxy alongside. Band plan: `docs/plans/outthere.md`.
+Tom (2026-12-06) wants a space band, Out there (Daarbuiten): Star Chart for stars, Planetarium for planets and moons, Deep Field for galaxies and larger things. Band plan: `docs/plans/outthere.md`.
 Tom's words for Deep Field: "deep field is good for galaxies and other massive, strange and supra-galaxy scale items".
 Deep Field is the second sister. It builds on the catalog kit (`shared/catalog/`, bean `stimming-2gks`) after Planetarium's MVP proves the kit (hard rule 5: one toy at a time). It starts in the Lab, in TypeScript, muted.
 

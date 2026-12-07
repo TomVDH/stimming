@@ -494,7 +494,7 @@ Recorded as found. Nothing here is fixed.
 | 16 | The content zone and the display name are styled but hidden. The zone holds fixed short sections: idea, making-of, changes, credits. | `shared/stim.css:114` |
 | 17 | Resolved: the v1 (i) button went with the v1 bar on 2026-11-30. | none |
 | 18 | Dormant menu CSS: the series badge and Constellation rules stay while `SERIES_ON` is off. One 560 px media rule repeats the base size. | `index.html:122`, `:149-175` |
-| 19 | Proposals, not final: the toy accents (first set, 2026-11-09), eight of the eleven series shots, five Flemish series names. | `toys.json`; `shared/series/shots.js`; `series.json` |
+| 19 | Proposals, not final: the toy accents (first set, 2026-11-09), eight of the twelve series shots, five Flemish series names. | `toys.json`; `shared/series/shots.js`; `series.json` |
 | 20 | The contrast of small control text was not measured: 9 px tags and 9.5 px section labels at 0.75 opacity. Signal Stim asks for 4.5:1. Measured 2026-11-16 on the default stage: sheet section labels about 3.8:1 and action keycaps (0.6 opacity) about 2.8:1, both under the rule. Chip text is 5.9:1; the Lab tag is 5.4:1. | `shared/stim.css:392`, `:432`, `:453` |
 | 21 | The Creative North Star has no name. The playbook asks the owner for it; Tom has not set one. Colours keep the code's token names. | this file |
 | 22 | Prism and Canal at dusk still draw their own hard shadows from `--hard` and `--lift`; each moves in its own chat. The stage corner logo and name were removed with Bar v2 (`stimming-9x7u`, scrapping `stimming-jmnh`); Signal Stim's way-back (`.sg-home`) carries its own dark stroke casing. | `AGENTS.md`; `docs/plans/bar-v3.md`; `shared/signal.css` |

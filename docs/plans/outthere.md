@@ -12,7 +12,7 @@ Star Chart covers stars. Planetarium covers the Solar System's worlds, with moon
 | Question | Answer |
 |---|---|
 | Series | Out there (Dutch: Daarbuiten), a theme. The twelfth series |
-| Members | Star Chart, Planetarium, Deep Field and Galaxy. Galaxy leaves After dark. Gas giant dive, Event horizon and Orbits stay where they are |
+| Members | Star Chart, Planetarium and Deep Field. Galaxy stays in After dark (Tom, 2026-12-06). Gas giant dive, Event horizon and Orbits stay where they are |
 | Names | Star Chart keeps its name. Planetarium for planets. Deep Field for galaxies and beyond |
 | Build | A shared catalog kit in strict TypeScript. Planetarium proves it. Deep Field comes next. Star Chart adopts it last |
 
@@ -43,7 +43,7 @@ flowchart LR
 
 | Bean | What | Where |
 |---|---|---|
-| `stimming-gy43` | `series.json` key `outthere`; `starchart` and `galaxy` move in; a series shot in `shared/series/shots.js` | Worktree and PR, `/code-review` before merge |
+| `stimming-gy43` | `series.json` key `outthere`; `starchart` moves in; a series shot in `shared/series/shots.js` | Worktree and PR, `/code-review` before merge |
 | `stimming-gp9l` | `docs/plans/planetarium.md`: roster, tap, zoom stops, renderer, MVP, compare body | Its own session, plan mode |
 | `stimming-2gks` | The catalog kit. It lands with Planetarium's first commit | Main checkout, hunks only |
 | `stimming-aenj` | Planetarium MVP in the Lab, TypeScript from the first commit | Its own session |
