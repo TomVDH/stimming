@@ -26,6 +26,12 @@ The shape, the shavings and the bite of the chisel carry the toy (Tom, 2026-12-0
 - One visual change per step. Tom judges each step live (`docs/plans/lathe.md`).
 - No sound until Tom names each layer.
 
+## Menu icon
+
+- On the Slate (Tom, 2026-12-06: "put on slate -- come up with some interactive icon designs").
+- Round 1: `icons/spike-lathe-1.html`. A, shaded object: a beech spindle between the centres, half raw blank in dark old skin, half turned pale (a bead, a cove, a bead), a gouge from below. D, isometric block: square stock on the iso axis, turned round in the middle.
+- A is on the menu until Tom picks (`shared/menu/icons/lathe.js`). Hover runs the lathe up: the grain slides round, then smears into rings. The gouge follows the pointer along the work; up cuts deeper; curls fly. Leave, and it runs down to a fresh blank.
+
 ## Direction
 
 - A close 3D view of a real lathe, seen a little from above and in front (Tom, 2026-12-06).
