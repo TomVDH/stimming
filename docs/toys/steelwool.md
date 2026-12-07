@@ -22,7 +22,7 @@ A held press blows on the pad: the glow flares, the fronts run faster and catch 
 ## Controls
 
 <!-- gen:bar -->
-Bar: v2 (`steelwool/index.html:106`).
+Bar: v2 (`steelwool/src/main.ts:28`).
 
 | Slot | Holds |
 |---|---|
@@ -74,7 +74,9 @@ No local copies of shared code.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 1300 | The page: CSS, markup, vignette, one module script |
+| `index.html` | 99 | The page: CSS, markup, vignette; loads `./dist/main.js` |
+| `src/main.ts` | 1236 | The toy's strict TypeScript module; `npm run check` type-checks it |
+| `tsconfig.json` | 12 | Strict TypeScript config |
 <!-- /gen:files -->
 
 ## Render pipeline
