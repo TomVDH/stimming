@@ -411,28 +411,34 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
 // strength(k) fades the band in or out, 0 to 1.
 // Off, it passes the colour through; on, it shows one band in grey.
 export function makeBand(T, G) {
-  const { uniform, vec3, float, mix, max, pow, dot } = T;
+  const { uniform, vec3, mix, max, pow, dot } = T;
+  const v3 = (x = 1) => uniform(new G.Vector3(x, x, x));
   const U = {
-    on: uniform(0), w: uniform(new G.Vector3(1, 1, 1)), gain: uniform(1), curve: uniform(1),
-    hue: uniform(new G.Vector3(1, 1, 1)), tint: uniform(0),
+    on: uniform(0), mR: v3(), mG: v3(), mB: v3(), gain: v3(), curve: v3(),
+    sat: uniform(1), hue: v3(), tint: uniform(0),
   };
   let has = false, share = 1;
   return {
     node(c) {
-      // The band weighs linear light; 2.2 is near enough to sRGB here.
+      // The bands weigh linear light; 2.2 is near enough to sRGB here.
       const lin = pow(max(c, 1e-6), vec3(2.2));
-      const m = pow(max(dot(lin, U.w).mul(U.gain), 1e-6), U.curve);
-      const grey = vec3(pow(m, float(1 / 2.2)));
-      const own = pow(max(U.hue.mul(m), 1e-6), vec3(1 / 2.2));
-      return mix(c, mix(grey, own, U.tint), U.on);
+      const raw = vec3(dot(lin, U.mR), dot(lin, U.mG), dot(lin, U.mB)).mul(U.gain);
+      const o = pow(max(raw, 1e-6), U.curve);
+      const l = dot(o, vec3(0.2126, 0.7152, 0.0722));
+      // A single band has three equal rows, so it comes out grey.
+      const s = mix(mix(vec3(l), o, U.sat), U.hue.mul(l), U.tint);
+      return mix(c, pow(max(s, 1e-6), vec3(1 / 2.2)), U.on);
     },
     set(n: BandNumbers | null) {
       has = !!n;
       U.on.value = has ? share : 0;
       if (!n) return;
-      U.w.value.set(...n.w);
-      U.gain.value = n.gain;
-      U.curve.value = n.curve;
+      U.mR.value.set(...n.m[0]);
+      U.mG.value.set(...n.m[1]);
+      U.mB.value.set(...n.m[2]);
+      U.gain.value.set(...n.gain);
+      U.curve.value.set(...n.curve);
+      U.sat.value = n.sat;
       U.hue.value.set(...n.hue);
       U.tint.value = n.tint;
     },

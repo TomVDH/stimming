@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T04:14:10Z
-updated_at: 2026-12-07T06:57:06Z
+updated_at: 2026-12-07T07:53:19Z
 parent: stimming-f492
 ---
 
@@ -44,4 +44,7 @@ Plan: `docs/plans/probe-optics.md`.
 - [x] First light in Planetarium: Venus glides in through Mariner 10 in UV, then dissolves to live (Tom, 2026-12-06: 'Venus, Mariner 10 UV')
 
 - [x] Deep Field adopts the cameras and filters, rows from shared/probeui.js (Tom, 2026-12-06: 'yes')
+- [x] Single bands and composites: Sodium D; Colour infrared, Methane composite, Hubble palette, Enhanced colour, UV false colour; a band is three rows of weights (Tom, 2026-12-07: 'lets do single band and composits pls')
+- [ ] Lyman-alpha, thermal 10 µm and 5 µm hot spots: each needs a disc mask
+- [ ] Radar: a Venus surface map, after Tom's yes
 - [ ] Star Chart: GLSL copy of the passes, then Settings rows. Paused (Tom, 2026-12-06): stimming-y7sc; a three.js port may come first

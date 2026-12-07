@@ -499,33 +499,75 @@ export function probeExport(look: ProbeLook, o: ProbeKnobs) {
 // UV and violet take no weight below 0: it blacks out warm worlds.
 // Curve above 1 darkens mid tones: a methane band keeps only high cloud.
 // Hue is the band's own colour, for Tint only; a probe sent grey.
-export type ProbeBand = { id: string; name: string; w: Vec3; gain: number; curve: number; hue: Vec3 };
+// A composite puts three bands into red, green and blue: m, one row each.
+type V3or1 = number | Vec3;
+export type ProbeBand = {
+  id: string; name: string; hue: Vec3;
+  // One band: w. A composite: m, the weights for red, green and blue out.
+  w?: Vec3; m?: [Vec3, Vec3, Vec3];
+  gain: V3or1; curve: V3or1;
+  // Saturation after the bands; 1 keeps it.
+  sat?: number;
+};
+
+// The single bands, as weights on the frame's bins.
+const B = {
+  uv: [0, 0.15, 0.85] as Vec3, orange: [0.75, 0.25, 0] as Vec3, red: [1, 0, 0] as Vec3, green: [0.1, 0.85, 0.05] as Vec3,
+  halpha: [1.05, -0.1, 0.05] as Vec3, nir: [0.9, 0.5, -0.4] as Vec3, ch4m: [0.95, 0.05, 0] as Vec3, ch4s: [1.1, -0.1, 0] as Vec3,
+};
+const k = (v: Vec3, f: number): Vec3 => [v[0] * f, v[1] * f, v[2] * f];
+const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 
 export const PROBE_BANDS: ProbeBand[] = [
   { id: 'clear', name: 'Clear', w: [0.2126, 0.7152, 0.0722], gain: 1, curve: 1, hue: [1, 1, 1] },
-  { id: 'uv', name: 'UV 350 nm', w: [0, 0.15, 0.85], gain: 1.1, curve: 1.5, hue: [0.55, 0.35, 1] },
+  { id: 'uv', name: 'UV 350 nm', w: B.uv, gain: 1.1, curve: 1.5, hue: [0.55, 0.35, 1] },
   { id: 'violet', name: 'Violet 410 nm', w: [0, 0.05, 0.95], gain: 1, curve: 1.15, hue: [0.6, 0.4, 1] },
   { id: 'blue', name: 'Blue 450 nm', w: [0, 0.1, 0.9], gain: 1, curve: 1, hue: [0.3, 0.5, 1] },
-  { id: 'green', name: 'Green 550 nm', w: [0.1, 0.85, 0.05], gain: 1, curve: 1, hue: [0.4, 1, 0.4] },
-  { id: 'orange', name: 'Orange 615 nm', w: [0.75, 0.25, 0], gain: 1, curve: 1, hue: [1, 0.6, 0.2] },
-  { id: 'red', name: 'Red 650 nm', w: [1, 0, 0], gain: 1, curve: 1, hue: [1, 0.25, 0.2] },
-  { id: 'halpha', name: 'H-alpha 656 nm', w: [1.05, -0.1, 0.05], gain: 1, curve: 1.25, hue: [1, 0.15, 0.2] },
+  { id: 'green', name: 'Green 550 nm', w: B.green, gain: 1, curve: 1, hue: [0.4, 1, 0.4] },
+  // Sodium D, 589 nm: Io's sodium cloud, Mercury's tail.
+  { id: 'sodium', name: 'Sodium D 589 nm', w: [0.6, 0.4, 0], gain: 1.05, curve: 1, hue: [1, 0.8, 0.2] },
+  { id: 'orange', name: 'Orange 615 nm', w: B.orange, gain: 1, curve: 1, hue: [1, 0.6, 0.2] },
+  { id: 'red', name: 'Red 650 nm', w: B.red, gain: 1, curve: 1, hue: [1, 0.25, 0.2] },
+  { id: 'halpha', name: 'H-alpha 656 nm', w: B.halpha, gain: 1, curve: 1.25, hue: [1, 0.15, 0.2] },
   { id: 'ch4w', name: 'Methane 619 nm', w: [0.85, 0.15, 0], gain: 0.9, curve: 1.25, hue: [1, 0.55, 0.25] },
-  { id: 'ch4m', name: 'Methane 727 nm', w: [0.95, 0.05, 0], gain: 0.75, curve: 1.6, hue: [0.9, 0.2, 0.2] },
-  { id: 'ch4s', name: 'Methane 889 nm', w: [1.1, -0.1, 0], gain: 0.5, curve: 2.4, hue: [0.8, 0.15, 0.3] },
+  { id: 'ch4m', name: 'Methane 727 nm', w: B.ch4m, gain: 0.75, curve: 1.6, hue: [0.9, 0.2, 0.2] },
+  { id: 'ch4s', name: 'Methane 889 nm', w: B.ch4s, gain: 0.5, curve: 2.4, hue: [0.8, 0.15, 0.3] },
   // Plants shine and water goes black in the near infrared.
-  { id: 'nir', name: 'Near IR 750 to 1000 nm', w: [0.9, 0.5, -0.4], gain: 1, curve: 1, hue: [0.85, 0.2, 0.35] },
+  { id: 'nir', name: 'Near IR 750 to 1000 nm', w: B.nir, gain: 1, curve: 1, hue: [0.85, 0.2, 0.35] },
+  // Composites. Colour infrared (Landsat): near IR, red, green.
+  { id: 'cir', name: 'Colour infrared', m: [B.nir, B.red, B.green], gain: 1, curve: 1, sat: 1.1, hue: [1, 1, 1] },
+  // Cassini and JunoCam: the continuum, then the medium and strong methane bands.
+  { id: 'ch4rgb', name: 'Methane composite', m: [[1, 0.1, 0], B.ch4m, B.ch4s], gain: [1, 0.85, 0.7], curve: [1, 1.6, 2.4], sat: 1.2, hue: [1, 1, 1] },
+  // Hubble palette: sulphur in red, hydrogen in green, oxygen in blue.
+  { id: 'sho', name: 'Hubble palette', m: [[0.8, 0, 0], B.halpha, [0, 0.6, 0.5]], gain: [0.85, 1, 1.25], curve: [1.3, 1, 1], sat: 1.3, hue: [1, 1, 1] },
+  // Cassini and Juno releases: true hues, each band stretched.
+  { id: 'enhanced', name: 'Enhanced colour', m: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], gain: 1.15, curve: 1.15, sat: 1.9, hue: [1, 1, 1] },
+  // Mariner 10 and Pioneer Venus releases: orange and UV, blue-white.
+  { id: 'uvfalse', name: 'UV false colour', m: [add(k(B.orange, 0.35), k(B.uv, 0.45)), k(B.uv, 0.9), k(B.uv, 1.15)], gain: 1.1, curve: 1.5, hue: [1, 1, 1] },
 ];
 
-export type BandNumbers = { w: Vec3; gain: number; curve: number; hue: Vec3; tint: number };
+export type BandNumbers = { m: [Vec3, Vec3, Vec3]; gain: Vec3; curve: Vec3; sat: number; hue: Vec3; tint: number };
 
 export const probeBand = (id: string): ProbeBand | undefined => PROBE_BANDS.find(b => b.id === id);
 
-// A band as Dev row values.
-export const bandFlat = (b: ProbeBand): ProbeKnobs =>
-  ({ wR: b.w[0], wG: b.w[1], wB: b.w[2], gain: b.gain, curve: b.curve, tint: 0 });
+const v3 = (v: V3or1): Vec3 => (typeof v === 'number' ? [v, v, v] : v);
+// A band as Dev row values: the weights for red, green and blue out.
+export function bandFlat(b: ProbeBand): ProbeKnobs {
+  const [r, g, bl] = b.m ?? [b.w!, b.w!, b.w!];
+  const gn = v3(b.gain), cv = v3(b.curve);
+  return {
+    rR: r[0], rG: r[1], rB: r[2], gR: g[0], gG: g[1], gB: g[2], bR: bl[0], bG: bl[1], bB: bl[2],
+    gainR: gn[0], gainG: gn[1], gainB: gn[2], curveR: cv[0], curveG: cv[1], curveB: cv[2],
+    sat: b.sat ?? 1, tint: 0,
+  };
+}
 
 export function bandUniforms(b: ProbeBand, o: ProbeKnobs): BandNumbers {
   const p = { ...bandFlat(b), ...o };
-  return { w: [p.wR, p.wG, p.wB], gain: p.gain, curve: Math.max(0.05, p.curve), hue: b.hue, tint: p.tint };
+  const c = (v: number) => Math.max(0.05, v);
+  return {
+    m: [[p.rR, p.rG, p.rB], [p.gR, p.gG, p.gB], [p.bR, p.bG, p.bB]],
+    gain: [p.gainR, p.gainG, p.gainB], curve: [c(p.curveR), c(p.curveG), c(p.curveB)],
+    sat: p.sat, hue: b.hue, tint: p.tint,
+  };
 }

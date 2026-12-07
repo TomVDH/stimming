@@ -233,6 +233,7 @@ The frame shows grey, as a probe sent it. Dev › Probe filter › Tint gives th
 | Violet 410 nm | 0, 0.05, 0.95 | 1 | 1.15 | Voyager, Galileo, Viking |
 | Blue 450 nm | 0, 0.1, 0.9 | 1 | 1 | Voyager, Cassini, JunoCam |
 | Green 550 nm | 0.1, 0.85, 0.05 | 1 | 1 | Nearly every colour camera |
+| Sodium D 589 nm | 0.6, 0.4, 0 | 1.05 | 1 | Io's sodium cloud, Mercury's tail (ground and space telescopes) |
 | Orange 615 nm | 0.75, 0.25, 0 | 1 | 1 | Voyager, Mariner 10 |
 | Red 650 nm | 1, 0, 0 | 1 | 1 | Galileo, Cassini, JunoCam, Pioneer |
 | H-alpha 656 nm | 1.05, -0.1, 0.05 | 1 | 1.25 | Cassini, solar telescopes |
@@ -242,7 +243,23 @@ The frame shows grey, as a probe sent it. Dev › Probe filter › Tint gives th
 | Near IR 750 to 1000 nm | 0.9, 0.5, -0.4 | 1 | 1 | Cassini CB3 at 938 nm through Titan's haze; plants shine, water goes black |
 
 Curve above 1 darkens mid tones: a methane band keeps only high cloud. UV and violet take no weight below 0: that blacked out warm worlds (checked on Venus).
-Not built: thermal infrared. It needs heat from the scene, and the night side and space are both black in the frame.
+
+Tom, 2026-12-07: "lets do single band and composits pls".
+
+A composite puts a band in each output channel: three rows of weights, then a gain and a curve per channel, then Saturation. A single band is three equal rows, so it stays grey.
+
+| Composite | Red, green, blue out | Gain | Curve | Sat | Who made it |
+|---|---|---|---|---|---|
+| Colour infrared | Near IR, red, green | 1 | 1 | 1.1 | Landsat, aerial survey film: plants go red, water black |
+| Methane composite | Red, methane 727, methane 889 | 1, 0.85, 0.7 | 1, 1.6, 2.4 | 1.2 | Galileo, Cassini, JunoCam: Jupiter's high haze in white and pink |
+| Hubble palette | S II stand-in, H-alpha, O III stand-in | 0.85, 1, 1.25 | 1.3, 1, 1 | 1.3 | Hubble's nebula images (Pillars of Creation) |
+| Enhanced colour | Red, green, blue | 1.15 | 1.15 | 1.9 | Voyager, Cassini and JunoCam releases |
+| UV false colour | Orange and UV, UV, UV | 1.1 | 1.5 | 1 | Pioneer Venus and Akatsuki: Venus's clouds in blue and tan |
+
+The frame holds no S II or O III line, so the Hubble palette weighs the red and the blue-green bins.
+Dev › Probe filter holds the three rows (Red from R, G, B; Green from; Blue from), Gain and Curve per channel, Saturation and Tint.
+Not built yet: Lyman-alpha, thermal infrared at 10 µm and 5 µm hot spots. Each needs a disc mask: space must glow or stay black on its own, apart from the frame.
+Not built: radar. It needs a Venus surface map, an asset that waits on Tom's yes.
 
 ## 8. Next: each world's first image in its intro
 
