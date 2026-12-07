@@ -1,6 +1,6 @@
 // What the card and the article say about each body.
 // Sources: NASA planetary fact sheets (nssdc.gsfc.nasa.gov/planetary/factsheet), checked against Wikipedia.
-// Saturn's moon count: the IAU Minor Planet Center, March 2025.
+// Saturn's moon count: NASA, August 2026.
 // Uranus's day: Lamy and others (2025); its moon count: NASA, August 2025.
 // Far worlds: the NASA Exoplanet Archive's composite table, checked against Wikipedia.
 // KELT-9b's numbers are Borsa and others (2019); its temperatures are Wikipedia's.
@@ -36,7 +36,7 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
   saturn: {
     id: 'saturn', name: 'Saturn', type: 'gas giant', place: '6th from the Sun', latin: 'Saturnus',
     rows: [['radius', '9.45 R⊕, 60,268 km at the equator'], ['mass', '95.2 M⊕'], ['distance', '9.58 AU from the Sun'],
-      ['day', '10 h 34 min'], ['year', '29.4 yr'], ['tilt', '26.7°'], ['moons', '274 known']],
+      ['day', '10 h 34 min'], ['year', '29.4 yr'], ['tilt', '26.7°'], ['moons', '293 known']],
     wiki: 'https://en.wikipedia.org/wiki/Saturn', colour: WORLDS.saturn.colour, compare: WORLDS.saturn.rKm / R_EARTH,
   },
   uranus: {
