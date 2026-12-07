@@ -4721,59 +4721,205 @@ vec3 chGrave(vec2 uv, float t) {
   float fg = smoothstep(0.45, 0.8, fbm(vec2(a.x * 2.5 - t * 0.08, a.y * 7.0 + t * 0.03))) * smoothstep(0.34, 0.08, uv.y);
   return mix(col, vec3(0.5, 0.28, 0.3), fg * 0.55);
 }
-// A phone rings in an empty room; the clock reads three.
+// A phone rings in a dark bedroom; the alarm clock reads three.
+// Moonlight falls through the blinds; the red digits light the table.
 vec3 chThreeAM(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.03, 0.03, 0.05), vec3(0.08, 0.06, 0.06), step(uv.y, 0.3));
-  float ring = step(0.5, fract(t * 0.5)) * step(0.5, fract(t * 6.0));
-  vec2 p = (uv - vec2(0.35 + 0.004 * ring * sin(t * 80.0), 0.36)) * ASP;
-  col = mix(col, vec3(0.12, 0.12, 0.14), fill(sdBox(p, vec2(0.12, 0.05), 0.02), PX));
-  col = mix(col, vec3(0.15), fill(sdBox(p - vec2(0.0, 0.07 + 0.01 * ring), vec2(0.14, 0.02), 0.02), PX));
-  col += vec3(0.15, 0.15, 0.2) * ring * smoothstep(0.3, 0.0, length(p));
-  vec2 c = uv * ASP - vec2(0.85, 0.33);
-  float d = max(seg7(c / 0.05, 3), max(seg7((c - vec2(0.15, 0.0)) / 0.05, 0), seg7((c - vec2(0.21, 0.0)) / 0.05, 0)));
-  d = max(d, step(length(c - vec2(0.115, 0.03)), 0.007) + step(length(c - vec2(0.115, 0.07)), 0.007));
-  return mix(col, vec3(1.0, 0.1, 0.05), min(d, 1.0)) + vec3(0.05, 0.005, 0.0) * step(uv.y, 0.3);
+  vec2 a = uv * ASP;
+  vec3 col = vec3(0.04, 0.045, 0.07) * (0.8 + 0.4 * uv.y);
+  float bx = uv.x + (uv.y - 0.45) * 0.35;
+  float blind = step(0.08, bx) * step(bx, 0.5) * step(0.42, uv.y) * step(uv.y, 0.95) * step(0.45, fract(uv.y * 14.0));
+  col += vec3(0.2, 0.25, 0.38) * blind * (0.6 + 0.4 * smoothstep(0.42, 0.9, uv.y));
+  // The bedside table, its front edge catching the light.
+  if (uv.y < 0.3) col = mix(vec3(0.04, 0.025, 0.025), vec3(0.13, 0.08, 0.06), smoothstep(0.0, 0.3, uv.y));
+  col = mix(col, vec3(0.2, 0.12, 0.09), step(abs(uv.y - 0.3), 0.012));
+  // The clock: big red digits, a blinking colon, a red glow.
+  vec2 cc = a - vec2(1.0, 0.37);
+  col += vec3(0.8, 0.05, 0.02) * exp(-length(cc * vec2(0.7, 1.5)) * 6.0) * 0.45;
+  col = mix(col, vec3(0.06, 0.05, 0.06), fill(sdBox(cc, vec2(0.21, 0.085), 0.025), PX));
+  col = mix(col, vec3(0.12, 0.02, 0.02), fill(sdBox(cc, vec2(0.18, 0.062), 0.01), PX));
+  float dg = max(segBold((a - vec2(0.85, 0.31)) / 0.06, 3), max(segBold((a - vec2(0.98, 0.31)) / 0.06, 0), segBold((a - vec2(1.09, 0.31)) / 0.06, 0)));
+  dg = max(dg, (fill(length(a - vec2(0.945, 0.345)) - 0.01, PX) + fill(length(a - vec2(0.945, 0.395)) - 0.01, PX)) * step(0.5, fract(t)));
+  col = mix(col, vec3(1.0, 0.12, 0.05), dg);
+  // The ring comes in two bursts, then a pause.
+  float f = fract(t * 0.4);
+  float env = step(f, 0.18) + step(0.24, f) * step(f, 0.42);
+  float sh = sin(t * 50.0) * env;
+  vec2 b = a - vec2(0.45 + 0.006 * sh, 0.36);
+  for (int i = 0; i < 2; i++) {
+    float R = 0.22 + 0.06 * float(i) + 0.025 * fract(t * 3.0);
+    col = mix(col, vec3(0.6, 0.65, 0.8), fill(abs(length(b - vec2(0.0, 0.06)) - R) - 0.01, PX) * step(abs(b.y - 0.06), 0.4 * length(b - vec2(0.0, 0.06))) * env * 0.7);
+  }
+  // A black rotary phone with a moonlit rim.
+  float db = sdBox(vec2(b.x * (1.0 + b.y * 3.0), b.y), vec2(0.16, 0.055), 0.04);
+  col = mix(col, vec3(0.05, 0.05, 0.06) + vec3(0.14, 0.15, 0.2) * smoothstep(0.0, 0.06, b.y - b.x * 0.3), fill(db, PX));
+  float dd = length(b - vec2(0.0, -0.005));
+  col = mix(col, vec3(0.3, 0.3, 0.33), fill(abs(dd - 0.032) - 0.011, PX));
+  col = mix(col, vec3(0.6, 0.6, 0.62), fill(dd - 0.011, PX));
+  vec2 hb = rot(0.08 * sh) * (b - vec2(0.0, 0.08 + 0.018 * env * abs(sh)));
+  float dh = min(sdSeg(hb, vec2(-0.12, 0.0), vec2(0.12, 0.0)) - 0.024, min(sdBox(hb - vec2(-0.14, -0.028), vec2(0.04, 0.022), 0.02), sdBox(hb - vec2(0.14, -0.028), vec2(0.04, 0.022), 0.02)));
+  col = mix(col, vec3(0.04, 0.04, 0.05) + vec3(0.25, 0.28, 0.38) * smoothstep(0.0, 0.024, hb.y), fill(dh, PX));
+  return col;
 }
-// A hillside burns at night.
+// A hillside burns at night; the fire front walks along the ridge.
+// Smoke towers up lit from below; the lake doubles the glow.
 vec3 chWildfire(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.3, 0.06, 0.02), vec3(0.05, 0.02, 0.04), uv.y);
-  float hill = 0.35 + 0.12 * sin(uv.x * 4.0 + 0.5), burn = step(uv.x, fract(t * 0.04) * 1.4 - 0.2);
-  col = mix(col, vec3(0.04, 0.02, 0.02), step(uv.y, hill));
-  for (int i = 0; i < 6; i++) {
-    float x = 0.1 + float(i) * 0.16, hb = 0.35 + 0.12 * sin(x * 4.0 + 0.5);
-    col = mix(col, vec3(0.02), step(abs(uv.x - x) * 4.0, 0.1 - (uv.y - hb)) * step(hb - 0.01, uv.y));
+  vec2 a = uv * ASP;
+  float fx = mod(t * 0.03 + 0.4, 1.2) - 0.1;
+  float near = exp(-pow((uv.x - fx) / 0.25, 2.0));
+  vec3 col = mix(vec3(0.35, 0.08, 0.03), vec3(0.04, 0.02, 0.05), smoothstep(0.35, 1.0, uv.y));
+  col += vec3(0.5, 0.15, 0.03) * near * smoothstep(1.0, 0.4, uv.y) * 0.25;
+  float hill = 0.42 + 0.1 * sin(uv.x * 4.0 + 0.5) + 0.03 * sin(uv.x * 13.0);
+  float hs = uv.y - hill;
+  // Smoke leans right and widens as it climbs.
+  float plume = exp(-pow((uv.x - fx - hs * 0.5) / (0.06 + hs * 0.45), 2.0)) * step(0.0, hs);
+  float sm = smoothstep(0.35, 0.75, fbm(vec2((uv.x - fx) * 4.0 - hs * 2.0, hs * 3.0 - t * 0.4))) * plume;
+  col = mix(col, mix(vec3(0.7, 0.28, 0.08), vec3(0.12, 0.09, 0.1), smoothstep(0.0, 0.35, hs)), min(sm * 1.3, 0.9));
+  // Flames stand tallest at the front and linger behind it.
+  float H = 0.22 * exp(-pow((uv.x - fx) / 0.13, 2.0)) + 0.05 * exp(-pow((uv.x - fx + 0.15) / 0.1, 2.0));
+  float n = fbm(vec2(uv.x * 22.0, uv.y * 6.0 - t * 3.0));
+  float r = hs / max(H, 0.001);
+  vec3 fc = mix(mix(vec3(1.0, 0.95, 0.6), vec3(1.0, 0.45, 0.05), smoothstep(0.0, 0.5, r)), vec3(0.7, 0.1, 0.02), smoothstep(0.5, 1.0, r));
+  col = mix(col, fc, step(hs, H * (n * 1.5 - 0.1)) * step(-0.01, hs) * step(0.004, H));
+  // The slope: burnt with embers behind the front, a glowing line at it.
+  if (hs < 0.0) {
+    float burnt = step(uv.x, fx + (hill - uv.y) * 0.3);
+    col = vec3(0.04, 0.03, 0.03) + vec3(0.6, 0.15, 0.02) * near * smoothstep(-0.12, 0.0, hs) * 0.5;
+    col += vec3(1.0, 0.3, 0.05) * smoothstep(0.55, 0.8, fbm(a * 12.0 + t * 0.2)) * exp(-max(fx - uv.x, 0.0) * 4.0) * burnt * 0.8;
+    col += vec3(1.0, 0.55, 0.1) * exp(-pow((uv.x - fx - (hill - uv.y) * 0.3) / 0.012, 2.0)) * (0.6 + 0.4 * n);
   }
-  float fl = fbm(vec2(uv.x * 20.0, uv.y * 8.0 - t * 2.0));
-  col = mix(col, mix(vec3(1.0, 0.3, 0.0), vec3(1.0, 0.85, 0.3), fl), step(uv.y, hill + 0.08 * fl * burn + 0.02) * step(hill - 0.02, uv.y) * burn);
-  return mix(col, vec3(0.25, 0.2, 0.2), smoothstep(0.55, 0.8, fbm(vec2(uv.x * 3.0 - t * 0.1, uv.y * 3.0 - t * 0.2))) * step(hill, uv.y) * 0.7);
+  // Pines on the ridge: whole ahead of the fire, bare trunks behind it.
+  float cell = floor(uv.x / 0.08);
+  float cx = (cell + 0.5 + 0.3 * (h21(vec2(cell, 1.0)) - 0.5)) * 0.08;
+  float th = 0.07 + 0.06 * h21(vec2(cell, 7.0));
+  vec2 q = uv - vec2(cx, 0.42 + 0.1 * sin(cx * 4.0 + 0.5) + 0.03 * sin(cx * 13.0) - 0.005);
+  float pine = step(abs(q.x) * ASP.x, (th - q.y) * 0.35) * step(0.0, q.y) * step(q.y, th);
+  float trunk = step(abs(q.x) * ASP.x, 0.009) * step(0.0, q.y) * step(q.y, th * 0.8);
+  col = mix(col, vec3(0.02, 0.015, 0.02), cx > fx ? pine : trunk);
+  // Sparks rise and drift off the front.
+  for (int i = 0; i < 10; i++) {
+    float fi = float(i), ft = fract(t * 0.35 + fi / 10.0);
+    vec2 sp = vec2(fx + (h21(vec2(fi, floor(t * 0.35 + fi / 10.0))) - 0.5) * 0.2 + ft * 0.12 + 0.02 * sin(ft * 9.0 + fi), 0.45 + ft * 0.45);
+    col += vec3(1.0, 0.55, 0.15) * smoothstep(0.012, 0.004, length((uv - sp) * ASP)) * (1.0 - ft);
+  }
+  // The lake mirrors the fire in broken streaks.
+  if (uv.y < 0.2) {
+    float rip = 0.5 + 0.5 * sin(uv.y * 140.0 + sin(uv.x * 25.0 + t) * 2.0 + t * 1.5);
+    col = vec3(0.02, 0.02, 0.04) + vec3(1.0, 0.4, 0.08) * exp(-pow((uv.x - fx) / 0.12, 2.0)) * smoothstep(0.0, 0.2, uv.y) * (0.3 + 0.7 * rip) * 0.7;
+    col += vec3(0.35, 0.1, 0.03) * near * 0.3;
+  }
+  return col;
 }
-// A tanker sits in an oily rainbow sheen.
+// A listing tanker bleeds oil into a grey sea at dawn.
+// The slick shines in rainbow bands; an orange boom rings it.
 vec3 chOil(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.55, 0.6, 0.65), vec3(0.4, 0.45, 0.55), uv.y);
-  float sea = 0.5;
-  if (uv.y < sea) {
-    col = mix(vec3(0.05, 0.12, 0.2), vec3(0.15, 0.25, 0.35), uv.y / sea);
-    float slick = smoothstep(0.45, 0.6, fbm(uv * vec2(4.0, 8.0) + vec2(t * 0.02, 0.0)));
-    col = mix(col, mix(vec3(0.02), hue(fract(fbm(uv * 12.0 + t * 0.05) * 2.0)) * 0.5 + 0.05, 0.6), slick);
+  vec2 a = uv * ASP;
+  float hz = 0.56;
+  vec3 col = mix(vec3(0.74, 0.68, 0.65), vec3(0.45, 0.5, 0.58), smoothstep(hz, 1.0, uv.y));
+  col += vec3(0.25, 0.15, 0.08) * exp(-length((uv - vec2(0.2, hz)) * vec2(1.5, 4.0)) * 2.0);
+  col = mix(col, vec3(0.55, 0.55, 0.6), smoothstep(0.5, 0.75, fbm(vec2(uv.x * 3.0 + t * 0.01, uv.y * 10.0))) * 0.5 * step(hz, uv.y));
+  // A gull wheels over the ship.
+  vec2 gq = a - vec2(0.35 + 0.08 * sin(t * 0.3), 0.82 + 0.03 * sin(t * 0.5));
+  float flap = sin(t * 5.0);
+  col = mix(col, vec3(0.2, 0.2, 0.22), fill(min(sdSeg(gq, vec2(-0.03, 0.008 * flap), vec2(0.0, 0.0)), sdSeg(gq, vec2(0.0, 0.0), vec2(0.03, 0.008 * flap))) - 0.006, PX));
+  if (uv.y < hz) {
+    float dz = hz - uv.y;
+    vec2 sp = vec2((uv.x - 0.5) / dz, 1.0 / dz);
+    float wv = vn(sp * vec2(1.5, 0.15) + vec2(t * 0.2, t * 0.1));
+    vec3 sea = mix(vec3(0.34, 0.36, 0.38), vec3(0.08, 0.12, 0.15), smoothstep(0.0, 0.4, dz)) + vec3(0.08) * (wv - 0.5);
+    // The slick: black where thick, rainbow where it thins.
+    vec2 e = (uv - vec2(0.52, 0.42)) / vec2(0.45, 0.13) + 0.7 * (vec2(fbm(uv * 3.0), fbm(uv * 3.0 + 5.0)) - 0.5);
+    float fb = fbm(uv * vec2(4.0, 10.0) + vec2(t * 0.03, 0.0));
+    float th = 1.0 - length(e) + 0.9 * (fb - 0.5);
+    vec3 rb = mix(sea, hue(fract(th * 1.8 + fb * 0.5 + t * 0.02)) * 0.55 + 0.12, 0.75);
+    vec3 oil = vec3(0.015, 0.015, 0.02) + vec3(0.15) * smoothstep(0.65, 0.9, wv);
+    sea = mix(sea, mix(rb, oil, smoothstep(0.25, 0.4, th)), smoothstep(0.0, 0.02, th));
+    col = sea;
+    // The boom: orange floats on a ring round the slick.
+    vec2 e2 = (a - vec2(0.69, 0.42)) / vec2(0.66, 0.16);
+    float l2 = length(e2);
+    float gd = length(vec2(e2.x / 0.66, e2.y / 0.16)) / max(l2, 1e-4);
+    float ds = abs(l2 - 1.0) / gd;
+    col = mix(col, vec3(1.0, 0.45, 0.08) * (0.7 + 0.3 * step(0.0, e2.y)), fill(ds - 0.011, PX) * step(0.3, fract(atan(e2.y, e2.x) * 8.0)));
   }
-  vec2 p = (uv - vec2(0.6, sea)) * ASP;
-  col = mix(col, vec3(0.15, 0.15, 0.17), fill(min(sdBox(p - vec2(0.0, 0.02), vec2(0.3 - max(0.0, -p.y) * 0.5, 0.03), 0.01), sdBox(p - vec2(0.22, 0.07), vec2(0.05, 0.03), 0.005)), PX));
-  return mix(col, vec3(0.6, 0.15, 0.1), fill(sdBox(p, vec2(0.28, 0.008), 0.0), PX));
+  // The tanker, listing and rocking: dark hull, red boot-top, white bridge.
+  vec2 q = rot(0.04 + 0.012 * sin(t * 0.4)) * (a - vec2(0.75, 0.53));
+  float hull = max(sdBox(q - vec2(0.0, 0.03), vec2(0.48, 0.035), 0.01), -q.x - 0.4 - (q.y + 0.005) * 1.2);
+  hull = max(hull, -q.y - 0.005);
+  vec3 hc = mix(vec3(0.5, 0.12, 0.08), vec3(0.12, 0.13, 0.15) * (0.7 + 0.5 * smoothstep(0.0, 0.065, q.y)), step(0.014, q.y));
+  col = mix(col, hc, fill(hull, PX));
+  float br = sdBox(q - vec2(0.38, 0.11), vec2(0.06, 0.05), 0.005);
+  col = mix(col, vec3(0.88, 0.86, 0.82) * (0.7 + 0.3 * smoothstep(0.06, -0.06, q.x - 0.38)), fill(br, PX));
+  col = mix(col, vec3(0.1, 0.12, 0.15), fill(br, PX) * step(abs(q.y - 0.135), 0.009));
+  col = mix(col, vec3(0.08), fill(sdBox(q - vec2(0.43, 0.18), vec2(0.022, 0.03), 0.004), PX));
+  col = mix(col, vec3(0.7, 0.15, 0.1), fill(sdBox(q - vec2(0.43, 0.185), vec2(0.022, 0.008), 0.0), PX));
+  col = mix(col, vec3(0.15), fill(sdSeg(q, vec2(-0.36, 0.06), vec2(-0.36, 0.14)) - 0.006, PX));
+  // Oil pours from a split in the hull.
+  vec2 lk = a - vec2(0.62, 0.52);
+  return mix(col, vec3(0.02), fill(sdBox(lk - vec2(0.0, -0.01), vec2(0.012 + max(-lk.y, 0.0) * 0.6, 0.02), 0.005), PX));
 }
-// A polar bear on a shrinking floe; an iceberg calves.
+// A polar bear stands on a melting floe; a berg calves into the sea.
+// The low sun turns the ice pink and gold; ripples spread from the splash.
 vec3 chIce(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.8, 0.88, 0.95), vec3(0.5, 0.65, 0.85), uv.y);
-  float sea = 0.35, cal = fract(t * 0.1);
-  vec2 b = uv - vec2(0.82, sea);
-  col = mix(col, vec3(0.92, 0.96, 1.0), step(b.y, 0.35 - abs(b.x) * 1.2) * step(0.0, b.y));
-  col = mix(col, vec3(0.85, 0.92, 1.0), fill(sdBox(rot(cal * 1.2) * ((uv - vec2(0.68, sea + 0.05 - cal * cal * 0.3)) * ASP), vec2(0.04, 0.07), 0.01), PX) * step(sea, uv.y));
-  if (uv.y < sea) col = mix(vec3(0.05, 0.2, 0.35), vec3(0.15, 0.35, 0.5), uv.y / sea);
-  vec2 f = (uv - vec2(0.35, sea)) * ASP, q = f - vec2(0.0, 0.05);
-  col = mix(col, vec3(0.95, 0.97, 1.0), fill(sdBox(f, vec2(0.18 * (1.0 - fract(t * 0.05) * 0.6), 0.015), 0.005), PX));
-  float bear = min(length(q / vec2(1.6, 1.0)) - 0.035, length(q - vec2(0.06, 0.015)) - 0.022);
-  bear = min(bear, min(sdBox(q - vec2(-0.035, -0.03), vec2(0.008, 0.02), 0.004), sdBox(q - vec2(0.035, -0.03), vec2(0.008, 0.02), 0.004)));
-  col = mix(col, vec3(0.97, 0.95, 0.88), fill(bear, PX * 0.5));
-  return mix(col, vec3(0.05), fill(length(q - vec2(0.08, 0.02)) - 0.004, PX * 0.5));
+  vec2 a = uv * ASP;
+  float sea = 0.36;
+  vec3 col = mix(vec3(0.98, 0.78, 0.7), vec3(0.45, 0.6, 0.82), smoothstep(sea, 1.0, uv.y));
+  col += vec3(0.5, 0.3, 0.1) * exp(-length((a - vec2(0.14, sea + 0.04)) * vec2(1.0, 2.5)) * 4.0);
+  col = mix(col, vec3(1.0, 0.92, 0.75), fill(length(a - vec2(0.14, sea + 0.05)) - 0.04, PX));
+  float T = mod(t, 10.0);
+  // The berg: two peaks, faces lit pink on the left, blue on the right.
+  vec2 b = (a - vec2(1.05, sea)) / 1.25;
+  float top = max(0.34 - abs(b.x - 0.04) * 1.5, 0.2 - abs(b.x + 0.18) * 1.1);
+  float lit = step(b.x, 0.04 - (b.y - 0.1) * 0.3);
+  vec3 bc = mix(vec3(0.45, 0.62, 0.85), mix(vec3(1.0, 0.85, 0.82), vec3(0.95, 0.75, 0.75), step(b.x, -0.1 + b.y * 0.5)), lit);
+  if (b.x > -0.1 && b.y > 0.0 && b.y < top) col = bc;
+  // The left shoulder breaks off, tips over and drops into the sea.
+  float fallT = clamp((T - 6.0) / 1.5, 0.0, 1.0);
+  vec2 piv = vec2(-0.3, 0.0);
+  vec2 cq = rot(-1.3 * fallT * fallT) * (b - piv + vec2(0.0, 0.25 * fallT * fallT)) + piv;
+  float ctop = 0.2 - abs(cq.x + 0.18) * 1.1;
+  float chunk = step(cq.x, -0.1) * step(0.0, cq.y) * step(cq.y, ctop) * step(0.0, b.y) * smoothstep(0.0, 1.5, T) * step(T, 7.5);
+  col = mix(col, mix(vec3(1.0, 0.85, 0.82), vec3(0.95, 0.75, 0.75), step(cq.x, -0.2 + cq.y * 0.6)), chunk);
+  // The sea: the berg and the sun mirrored, glints on the sun path.
+  if (uv.y < sea) {
+    vec3 w = mix(vec3(0.05, 0.2, 0.3), vec3(0.2, 0.38, 0.5), uv.y / sea);
+    vec2 mb = vec2(b.x, -b.y * 1.4 + 0.01 * sin(a.x * 40.0 + t * 2.0));
+    float mtop = max(0.34 - abs(mb.x - 0.04) * 1.5, 0.2 - abs(mb.x + 0.18) * 1.1);
+    w = mix(w, vec3(0.75, 0.7, 0.8), step(-0.1, mb.x) * step(0.0, mb.y) * step(mb.y, mtop) * 0.35);
+    w += vec3(1.0, 0.85, 0.6) * step(0.78, vn(vec2(a.x * 30.0, a.y * 50.0 - t))) * exp(-pow((a.x - 0.14) / 0.07, 2.0)) * 0.8;
+    col = w;
+    // Ripples spread from the splash.
+    vec2 re = (a - vec2(0.55, sea - 0.02)) / vec2(1.0, 0.25);
+    float R = (T - 7.5) * 0.12;
+    col += vec3(0.5, 0.6, 0.7) * smoothstep(0.035, 0.0, abs(length(re) - R)) * step(7.5, T) * (1.0 - (T - 7.5) / 2.5);
+    // Small floes drift by.
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      vec2 fp = vec2(mod(0.2 + fi * 0.45 + t * 0.015, 1.6) - 0.15, 0.22 - fi * 0.07);
+      float dfp = sdBox(a - fp, vec2(0.035 + 0.01 * fi, 0.012), 0.008);
+      col = mix(col, mix(vec3(0.55, 0.72, 0.88), vec3(0.95, 0.97, 1.0), step(fp.y, a.y)), fill(dfp, PX));
+    }
+  }
+  // The splash: a white plume where the chunk hits.
+  float sT = clamp((T - 7.2) / 1.6, 0.0, 1.0);
+  float sH = 0.16 * sin(PI * sT);
+  vec2 s = a - vec2(0.55, sea - 0.01);
+  col = mix(col, vec3(0.95, 0.97, 1.0), step(s.y, sH * (1.0 - abs(s.x) / 0.08)) * step(-0.01, s.y) * step(0.4, fbm(s * 20.0 + t)) * step(0.001, sH));
+  // The floe shrinks and grows as it melts and freezes.
+  float fw = 0.17 - 0.05 * (0.5 - 0.5 * cos(t * 0.25));
+  vec2 fl = a - vec2(0.3, sea + 0.01);
+  float dfl = sdBox(fl, vec2(fw, 0.013), 0.008);
+  col = mix(col, mix(vec3(0.55, 0.72, 0.88), vec3(1.0, 0.96, 0.94), step(0.0, fl.y)), fill(dfl, PX));
+  // The bear: cream body, a head that turns to watch the berg.
+  vec2 bq = a - vec2(0.3, sea + 0.11);
+  float hd = 0.01 * sin(t * 0.8);
+  float bear = length(bq / vec2(1.8, 1.0)) - 0.05;
+  bear = min(bear, length(bq - vec2(0.1, 0.012 + hd)) - 0.032);
+  bear = min(bear, length((bq - vec2(0.135, 0.004 + hd)) / vec2(1.4, 1.0)) - 0.018);
+  bear = min(bear, length(bq - vec2(0.085, 0.042 + hd)) - 0.011);
+  for (int i = 0; i < 4; i++) bear = min(bear, sdBox(bq - vec2(-0.065 + float(i) * 0.043, -0.055), vec2(0.012, 0.03), 0.008));
+  col = mix(col, vec3(0.97, 0.93, 0.82) * (0.55 + 0.5 * smoothstep(0.05, -0.05, bq.x - bq.y)), fill(bear, PX));
+  col = mix(col, vec3(0.05), fill(length(bq - vec2(0.152, 0.008 + hd)) - 0.008, PX));
+  return mix(col, vec3(0.05), fill(length(bq - vec2(0.115, 0.022 + hd)) - 0.006, PX));
 }
 // A price tag whose numbers keep climbing.
 vec3 chInflation(vec2 uv, float t) {
@@ -5519,8 +5665,8 @@ export const CH_LIGHT = [
   [0.66, 0.59, 0.65], [0.08, 0.45, 0.3], [0.36, 0.15, 0.37], [0.7, 0.39, 0.37], [0.09, 0.35, 0.11], [0.69, 0.49, 0.78],
   [0.1, 0.27, 0.36], [0.77, 0.43, 0.35], [0.68, 0.75, 0.88], [0.35, 0.25, 0.22], [0.38, 0.25, 0.3], [0.66, 0.21, 0.43],
   [0.35, 0.19, 0.15], [0.83, 0.62, 0.63], [0.16, 0.11, 0.18], [0.32, 0.22, 0.14], [0.46, 0.35, 0.28], [0.77, 0.51, 0.53],
-  [0.37, 0.38, 0.4], [0.26, 0.2, 0.18], [0.09, 0.1, 0.12], [0.36, 0.06, 0.05], [0.06,  0.04,  0.05], [0.35,  0.1,  0.03],
-  [0.3,  0.32,  0.38], [0.7,  0.8,  0.9], [0.9,  0.8,  0.5], [0.15,  0.2,  0.4], [0.15,  0.06,  0.07], [0.15,  0.1,  0.05],
+  [0.37, 0.38, 0.4], [0.26, 0.2, 0.18], [0.09, 0.1, 0.12], [0.36, 0.06, 0.05], [0.1, 0.07, 0.09], [0.54, 0.15, 0.03],
+  [0.35, 0.36, 0.38], [0.79, 0.77, 0.81], [0.9,  0.8,  0.5], [0.15,  0.2,  0.4], [0.15,  0.06,  0.07], [0.15,  0.1,  0.05],
   [0.05,  0.05,  0.06], [0.2,  0.4,  0.2], [0.05,  0.1,  0.2], [0.75,  0.45,  0.3], [0.25,  0.3,  0.7], [0.12,  0.12,  0.2],
   [0.15,  0.45,  0.6], [0.75,  0.85,  0.95], [0.85,  0.6,  0.15], [0.15,  0.15,  0.1], [0.75,  0.55,  0.5], [0.2,  0.5,  0.25],
   [0.9,  0.7,  0.45], [0.85,  0.8,  0.75], [0.5,  0.7,  0.9], [0.3,  0.15,  0.4], [0.4,  0.2,  0.4], [0.15,  0.1,  0.35],
