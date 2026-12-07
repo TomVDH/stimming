@@ -110,7 +110,7 @@ function visorGeo(kind: Spec['visor'], r: number, len: number) {
 // One section: housing, door, lamp source, glass, visor, road light.
 function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitch: number, paint: MeshPhysicalMaterial) {
   const { r } = s, D = spec.depth, front = D / 2;
-  const w = 2 * r + 0.1;
+  const w = 2 * r + pad(r);
   const light = spec.light[s.lamp] ?? 0xffffff, tint = spec.tint[s.lamp] ?? 0xffffff;
   if (spec.body === 'box') {
     // The housing stops short of the front; a throat holds the reflector.
@@ -217,9 +217,12 @@ function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitc
   } satisfies LampPart;
 }
 
+// The housing margin round a lens; a small repeater lens takes less.
+const pad = (r: number) => 0.1 * Math.min(1, r / 0.1);
+
 // The size of a head along and across, from its sections.
 function headSize(h: HeadSpec) {
-  const pitches = h.sections.map(s => 2 * s.r + 0.1);
+  const pitches = h.sections.map(s => 2 * s.r + pad(s.r));
   return { along: pitches.reduce((a, b) => a + b, 0), across: Math.max(...pitches), pitches };
 }
 
@@ -370,6 +373,25 @@ function counter(g: Group, x: number, y: number, z: number) {
   put(mesh(new RoundedBoxGeometry(0.36, 0.3, 0.12, 3, 0.02), new MeshStandardMaterial({ color: 0x15171a, roughness: 0.6 })), g, x, y, z);
   put(mesh(new RoundedBoxGeometry(0.3, 0.22, 0.004, 2, 0.002).translate(0, 0, 0), mat), g, x, y, z + 0.061);
   rig.counter = { mat, ctx, tex, shown: '' };
+}
+
+// The green arrow plate: matte black, a green arrow pointing right.
+function arrowSign(g: Group, x: number, y: number, z: number) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const pen = c.getContext('2d')!;
+  pen.fillStyle = '#0d0e0f'; pen.fillRect(0, 0, 256, 256);
+  pen.fillStyle = '#1f9d4a';
+  pen.beginPath();
+  pen.moveTo(52, 108); pen.lineTo(140, 108); pen.lineTo(140, 66); pen.lineTo(208, 128);
+  pen.lineTo(140, 190); pen.lineTo(140, 148); pen.lineTo(52, 148); pen.closePath(); pen.fill();
+  const map = new CanvasTexture(c);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  put(mesh(new RoundedBoxGeometry(0.25, 0.25, 0.008, 2, 0.003), paintOf(0x0d0e0f, 0.6)), g, x, y, z - 0.005);
+  put(mesh(new RoundedBoxGeometry(0.244, 0.244, 0.002, 1, 0.001), new MeshStandardMaterial({ map, roughness: 0.5 })), g, x, y, z);
+  // A strap bracket ties the plate to the head.
+  put(mesh(new RoundedBoxGeometry(0.1, 0.03, 0.006, 2, 0.002), zinc), g, x - 0.15, y, z - 0.012);
 }
 
 // Seven-segment digits, drawn into the counter's canvas.
@@ -563,9 +585,20 @@ export function build(id: Region) {
     }
     rig.ring = { dots, on, off, shown: -1 };
   }
+  if (spec.sign === 'greenArrow') {
+    // A fixed green arrow on a black plate beside the red: turn right on red.
+    const h0 = spec.heads[0], red = rig.lamps.find(l => l.lamp === 'red')!;
+    arrowSign(g, h0.x + headSize(h0).across / 2 + 0.16, h0.y + red.at.y, z + spec.depth / 2 - 0.06);
+  }
   if (spec.extra === 'countdown') {
-    const h0 = spec.heads[0], s0 = headSize(h0);
-    if (h0.horizontal) counter(g, h0.x - s0.along / 2 - 0.25, h0.y, spec.mount === 'side' ? z : 0);
+    const right = spec.counter === 'right';
+    const h0 = right ? spec.heads[spec.heads.length - 1] : spec.heads[0], s0 = headSize(h0);
+    if (h0.horizontal) {
+      const sd = right ? 1 : -1, cz = spec.mount === 'side' ? z : 0;
+      counter(g, h0.x + sd * (s0.along / 2 + 0.25), h0.y, cz);
+      // Two straps tie the counter to the end of the head.
+      for (const dy of [-0.09, 0.09]) put(mesh(new RoundedBoxGeometry(0.09, 0.025, 0.06, 2, 0.004), zinc), g, h0.x + sd * (s0.along / 2 + 0.035), h0.y + dy, cz);
+    }
     else counter(g, h0.x + s0.across / 2 + 0.28, h0.y - s0.along / 2 + 0.15, z);
   }
 
@@ -579,11 +612,14 @@ export function build(id: Region) {
   scene.add(g);
   g.updateMatrixWorld(true);
   for (const l of rig.lamps) l.head.localToWorld(l.at);
-  // The camera looks at the middle of all heads.
+  // The camera looks at the middle of all heads, top to bottom.
   const cx = spec.heads.reduce((a, h) => a + h.x, 0) / spec.heads.length;
-  const cy = spec.heads.reduce((a, h) => a + h.y, 0) / spec.heads.length;
+  const tall = (h: HeadSpec) => (h.horizontal ? headSize(h).across : headSize(h).along) / 2;
+  const lo = Math.min(...spec.heads.map(h => h.y - tall(h))), hi = Math.max(...spec.heads.map(h => h.y + tall(h)));
+  const cy = (lo + hi) / 2;
   rig.look.set(cx, cy, spec.mount === 'side' ? z : 0);
-  rig.far.set(spec.mount === 'side' ? 0 : cx, cy - 0.4, 0);
+  // The wide view drops to show the pole, but keeps the top head in frame.
+  rig.far.set(spec.mount === 'side' ? 0 : cx, Math.max(cy - 0.4, hi - 1.15), 0);
   aimKey(rig.look);
   clearFlares();
 }

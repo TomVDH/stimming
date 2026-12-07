@@ -52,7 +52,7 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 - Bloom stays a trace: strength 0.22, threshold 2.2, no lens dirt.
 - Tom, 2026-12-06: "do some serious PBR and high fidelity photo passes". The studio has three softboxes for reflections and one shadow key. Paint carries dust streaks, dirt and orange peel under a thin clear coat; zinc shows spangle; border sheeting has a prism relief; lens glass has dust. Colours and finishes follow a Gemini web search of photos and specs (2026-12-06).
 - The viewer shoots like a street photographer: a 24 degree lens from 6.2 m. Grain 2.5 percent, vignette 0.2, faint fringes.
-- Tom, 2026-12-06: "go ahead with the regional variants for now -- incl their unique lens patterns". The Signal tray holds eight lights:
+- Tom, 2026-12-06: "go ahead with the regional variants for now -- incl their unique lens patterns". Tom, 2026-12-06: "can we get some more light nationalities -- china -- other". The Signal tray holds twelve lights:
 
 | Light | Mount | Head | Lens | Sequence and extras |
 |---|---|---|---|---|
@@ -64,9 +64,13 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 | Taiwanese | Galvanised mast arm | Deep green, 300 mm, across the road | Smoked lens over LEDs in a square grid | A red or green countdown left of the red lamp |
 | Texan | Span wire with a tether wire below | Yellow, 300 mm, tunnel visors; a four-section turn head beside the through head | LEDs in rings | Green arrow, yellow arrow, then a flashing yellow arrow beside the through green |
 | Russian | Side of a galvanised pole | Black, 300 mm, long visors, a white screen with a thin black edge | LEDs in a hex grid | Green flashes three times; red and yellow before green; a countdown beside the head |
+| Chinese | Light grey mast arm | Black, 300 mm, level heads: a left arrow head beside the through head; a countdown at the end | LEDs in a hex grid; the arrow is drawn in LEDs | Through green flashes three times, then amber; the left arrow runs while the through lamp is red |
+| Korean | Galvanised mast arm | Black, 300 mm, one level head of four lamps | Smoked Fresnel | Red, amber, left arrow, green, left to right; straight first, then the arrow with red; amber ends each |
+| German | Side of a galvanised pole | Black, 200 mm, no board; a green arrow plate beside the red | Smoked Fresnel | Red and amber together for one second; the plate allows a right turn on red |
+| French | Side of an anthracite pole | Black, 200 mm, hoods, no board; a 90 mm repeater at eye level | Clear Fresnel | Green, amber, red; red and amber never show together |
 
 - ID plates at eye height on the main pole: Belgian `K 214` black on yellow, Dutch `VRI 102 / 02`, British `J 1734 / P3` black on yellow, Russian a stencilled `№ 47`. The numbers are made up.
-- `?region=<id>` opens one light without changing the stored pick: `be`, `nl`, `uk`, `van`, `jp`, `tw`, `tx`, `ru`.
+- `?region=<id>` opens one light without changing the stored pick: `be`, `nl`, `uk`, `van`, `jp`, `tw`, `tx`, `ru`, `cn`, `kr`, `de`, `fr`.
 - Weather, Fog and Hour sliders; a rare car. Plan steps 2 to 7 add them.
 
 ## Controls

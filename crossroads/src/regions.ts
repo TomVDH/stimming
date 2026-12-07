@@ -44,6 +44,10 @@ export interface Spec {
   // An ID plate on the pole at eye height: lines of text, plate and ink colours.
   tag?: { lines: string[]; bg: number; fg: number; w: number; h: number };
   extra?: 'countdown' | 'waitRing';
+  // The countdown sits left of the first head, or right of the last.
+  counter?: 'left' | 'right';
+  // A fixed sign beside the head.
+  sign?: 'greenArrow';
 }
 
 const RED = { red: 0xff2008, ared: 0xff2008 };
@@ -131,6 +135,41 @@ export const SPECS: Spec[] = [
     plate: { color: 0xe6e7e2, border: 0x1a1c1e, borderW: 0.012, margin: [0.12, 0.12], corner: 0.04 },
     pole: { color: 0x9ba0a5, metal: 0.65 }, tag: { lines: ['№ 47'], bg: 0x9ba0a5, fg: 0xf2f2ee, w: 0.1, h: 0.05 },
     light: LIGHT, tint: TINT, extra: 'countdown',
+  },
+  {
+    id: 'cn', name: 'Chinese', about: 'A left arrow head beside the through head; the green flashes three times; a countdown',
+    mount: 'arm', heads: [
+      { x: -3.25, y: 5.3, horizontal: true, sections: col(0.15, ['ared', 'aamber', 'agreen'], 'left') },
+      { x: -1.95, y: 5.3, horizontal: true, sections: col(0.15, RAG) },
+    ],
+    source: 'led', pattern: 'ledHex', body: 'box', housing: 0x1c1e20, rough: 0.5, depth: 0.2,
+    visor: 'cut', visorLen: 0.14, plate: null,
+    pole: { color: 0xc4c8ca, metal: 0.1 },
+    light: LIGHT, tint: TINT, smoked: true, extra: 'countdown', counter: 'right',
+  },
+  {
+    id: 'kr', name: 'Korean', about: 'One head of four lamps across the road: red, amber, a left arrow, green',
+    mount: 'arm', heads: [{ x: -2.4, y: 5.3, horizontal: true, sections: [{ lamp: 'red', r: 0.15 }, { lamp: 'amber', r: 0.15 }, { lamp: 'agreen', r: 0.15, glyph: 'left' }, { lamp: 'green', r: 0.15 }] }],
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x1b1d1f, rough: 0.5, depth: 0.22,
+    visor: 'hood', visorLen: 0.16, plate: null,
+    pole: { color: 0xa0a5a9, metal: 0.7 },
+    light: LIGHT, tint: TINT, smoked: true,
+  },
+  {
+    id: 'de', name: 'German', about: 'Red and amber for one second; a green arrow plate lets you turn right on red',
+    mount: 'side', heads: [{ x: 0, y: 2.6, sections: col(0.1, RAG) }],
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x1e2022, rough: 0.5, depth: 0.2,
+    visor: 'cut', visorLen: 0.15, plate: null,
+    pole: { color: 0x9aa0a3, metal: 0.7 },
+    light: LIGHT, tint: TINT, smoked: true, sign: 'greenArrow',
+  },
+  {
+    id: 'fr', name: 'French', about: 'A small repeater at eye level shows the driver at the line',
+    mount: 'side', heads: [{ x: 0, y: 2.7, sections: col(0.1, RAG) }, { x: 0, y: 1.45, sections: col(0.045, RAG) }],
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x1d1f21, rough: 0.55, depth: 0.2,
+    visor: 'hood', visorLen: 0.15, plate: null,
+    pole: { color: 0x3a4044, metal: 0.1 },
+    light: LIGHT, tint: TINT,
   },
 ];
 

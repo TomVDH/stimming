@@ -1,7 +1,7 @@
 // The signal's sequence: pure maths, no three.js.
 // Each region runs its own program of phases over the same base cycle.
 
-export type Region = 'be' | 'nl' | 'uk' | 'van' | 'jp' | 'tw' | 'tx' | 'ru';
+export type Region = 'be' | 'nl' | 'uk' | 'van' | 'jp' | 'tw' | 'tx' | 'ru' | 'cn' | 'kr' | 'de' | 'fr';
 // Round lamps, then the arrow lamps of a turn head.
 export type LampId = 'red' | 'amber' | 'green' | 'ared' | 'aamber' | 'afya' | 'agreen';
 export type Lamps = Partial<Record<LampId, number>>;
@@ -11,7 +11,7 @@ export type Lamp = 'red' | 'amber' | 'green';
 // Phase lengths in seconds. The Dev sheet edits them.
 export const CYCLE = { green: 20, amber: 3, red: 25 };
 // Regional extras in seconds.
-export const EXTRA = { redAmber: 2, flashGreen: 3, arrow: 7, arrowAmber: 3 };
+export const EXTRA = { redAmber: 2, redAmberShort: 1, flashGreen: 3, arrow: 7, arrowAmber: 3 };
 // At night the blink lamp flashes with this period in seconds.
 export const BLINK = { from: 0, to: 6, period: 1 };
 
@@ -52,6 +52,27 @@ export const PROGRAMS: Record<Region, Program> = {
     ph(() => CYCLE.red - EXTRA.redAmber, { red: 'on' }, 'red'),
     ph(() => EXTRA.redAmber, { red: 'on', amber: 'on' }),
   ] },
+  // The through green flashes three times; a left arrow runs in the red.
+  cn: { lamps: [...RAG, 'ared', 'aamber', 'agreen'], night: 'amber', countdown: true, phases: [
+    ph(() => Math.max(1, CYCLE.green - EXTRA.flashGreen), { green: 'on', ared: 'on' }, 'green'),
+    ph(() => EXTRA.flashGreen, { green: 'blink', ared: 'on' }, 'green'),
+    ph(A, { amber: 'on', ared: 'on' }),
+    ph(() => Math.max(1, CYCLE.red - EXTRA.arrow - EXTRA.arrowAmber), { red: 'on', ared: 'on' }, 'red'),
+    ph(() => EXTRA.arrow, { red: 'on', agreen: 'on' }, 'red'),
+    ph(() => EXTRA.arrowAmber, { red: 'on', aamber: 'on' }, 'red'),
+  ] },
+  // Straight first, then the left arrow; the amber ball ends each.
+  kr: { lamps: ['red', 'amber', 'agreen', 'green'], night: 'amber', phases: [
+    ph(G, { green: 'on' }), ph(A, { amber: 'on' }),
+    ph(() => EXTRA.arrow, { red: 'on', agreen: 'on' }), ph(A, { amber: 'on' }),
+    ph(() => Math.max(1, CYCLE.red - EXTRA.arrow - CYCLE.amber), { red: 'on' }),
+  ] },
+  // Red and amber together for one second before green.
+  de: { lamps: RAG, night: 'amber', phases: [
+    ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(() => CYCLE.red - EXTRA.redAmberShort, { red: 'on' }),
+    ph(() => EXTRA.redAmberShort, { red: 'on', amber: 'on' }),
+  ] },
+  fr: { lamps: RAG, night: 'amber', phases: [ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(R, { red: 'on' })] },
 };
 
 const wrap = (h: number) => ((h % 24) + 24) % 24;

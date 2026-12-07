@@ -38,7 +38,7 @@ test('nextChange lands on the next lamp change', () => {
   }
 });
 
-const REGIONS = ['be', 'nl', 'uk', 'van', 'jp', 'tw', 'tx', 'ru'];
+const REGIONS = ['be', 'nl', 'uk', 'van', 'jp', 'tw', 'tx', 'ru', 'cn', 'kr', 'de', 'fr'];
 
 test('the British light shows red and amber together before green', () => {
   const c = CYCLE.green + CYCLE.amber + CYCLE.red;
@@ -71,6 +71,30 @@ test('the Texan turn head shows one arrow at a time', () => {
     assert.ok(l.ared + l.aamber + l.afya + l.agreen <= 1);
     assert.equal(l.red + l.amber + l.green, 1);
   }
+});
+
+test('the Chinese arrow runs only while the through lamp is red', () => {
+  for (let t = 0; t < 120; t += 0.13) {
+    const l = lampsAt(t, 14, 'cn');
+    assert.equal(l.ared + l.aamber + l.agreen, 1);
+    assert.equal(l.red + l.amber + l.green <= 1, true);
+    if (l.agreen || l.aamber) assert.equal(l.red, 1);
+  }
+  assert.equal(lampsAt(CYCLE.green - 1.25, 14, 'cn').green, 0, 'the green flashes before amber');
+  assert.equal(countdown(CYCLE.green + CYCLE.amber + 0.2, 14, 'cn').lamp, 'red');
+});
+
+test('the Korean left arrow shows with red, between two ambers', () => {
+  const t = CYCLE.green + CYCLE.amber + 1;
+  assert.deepEqual(lampsAt(t, 14, 'kr'), { red: 1, amber: 0, agreen: 1, green: 0 });
+  assert.deepEqual(lampsAt(t + 7, 14, 'kr'), { red: 0, amber: 1, agreen: 0, green: 0 });
+});
+
+test('the German red and amber last one second; the French never show together', () => {
+  const c = CYCLE.green + CYCLE.amber + CYCLE.red;
+  assert.deepEqual(lampsAt(c - 0.5, 14, 'de'), { red: 1, amber: 1, green: 0 });
+  assert.deepEqual(lampsAt(c - 1.5, 14, 'de'), { red: 1, amber: 0, green: 0 });
+  for (let t = 0; t < 100; t += 0.37) { const l = lampsAt(t, 14, 'fr'); assert.equal(l.red + l.amber + l.green, 1); }
 });
 
 test('nextChange lands on a change of lamps or digits in every region', () => {

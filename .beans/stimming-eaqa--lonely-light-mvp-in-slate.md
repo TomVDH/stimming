@@ -27,6 +27,7 @@ Idea 385, Lonely light (working name). One old signal at a Flemish polder crossr
 - [ ] Model pass, booms: arm flange and gussets, end cap, rise, clamp hangers, cables (built, awaits Tom's look)
 - [ ] Model pass, poles: base plate, anchor bolts, handhole; span guys and clamps (built, awaits Tom's look)
 - [ ] Model pass, boards: folded edge returns; no Texan louvred board, span heads carry none (built, awaits Tom's look)
+- [ ] More lights: Chinese, Korean, German, French (built, awaits Tom's look)
 - [ ] 11. Hour
 - [ ] 12. Fog
 - [ ] 13. Weather
