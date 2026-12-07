@@ -54,16 +54,17 @@ export function draw(svg) {
   const gal = svg.querySelector('.gal'), core = svg.querySelector('.core'), haze = svg.querySelector('.haze');
   const es = [...svg.querySelectorAll('.e')], arms = [...svg.querySelectorAll('.arm')];
   const lanes = [...svg.querySelectorAll('.lane')], knots = [...svg.querySelectorAll('.knot')];
-  // t: the disk's lean. k: how far it opens. glow: the core.
+  // t: the disk's lean. k: how far it opens. glow: the core. run: the disk's turn, in turns.
   const REST = { t: -12, k: 0.12, glow: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
     gal.setAttribute('transform', `translate(${C[0]} ${C[1]}) rotate(${f(st.t)})`);
     es.forEach(e => { const rx = +e.dataset.rx; e.setAttribute('rx', rx); e.setAttribute('ry', f(rx * st.k * +e.dataset.ry + 3)); });
     const open = clamp((st.k - 0.12) / 0.2, 0, 1);
-    arms.forEach(e => { e.setAttribute('d', spiral(+e.dataset.q, st.k)); e.setAttribute('opacity', f(+e.dataset.o * (0.25 + 0.75 * open))); });
+    // The disk turns: the arms trail, the lane's dust slides with them.
+    arms.forEach(e => { e.setAttribute('d', spiral(+e.dataset.q - 2 * Math.PI * st.run, st.k)); e.setAttribute('opacity', f(+e.dataset.o * (0.25 + 0.75 * open))); });
     // The lane fades as the disk opens and the arms take over.
-    lanes.forEach(e => { const rx = +e.dataset.rx; e.setAttribute('rx', rx); e.setAttribute('ry', f(rx * st.k)); e.setAttribute('opacity', f(+e.dataset.o * (1 - 0.7 * open))); });
+    lanes.forEach(e => { const rx = +e.dataset.rx; e.setAttribute('rx', rx); e.setAttribute('ry', f(rx * st.k)); e.setAttribute('opacity', f(+e.dataset.o * (1 - 0.7 * open))); e.setAttribute('stroke-dashoffset', f(178 * st.run)); });
     // Knots lie in the plane: near ones drop below the core, far ones rise.
     knots.forEach(e => {
       const x = +e.dataset.x, y = +e.dataset.s * Math.sqrt(Math.max(0, 56 * 56 - x * x)) * st.k * 0.7;
@@ -78,9 +79,19 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // Pointer side leans the disk; pointer height opens it.
   const aim = p => p && tw({ t: REST.t + clamp((p[0] - C[0]) * 0.18, -10, 10), k: clamp(REST.k + (C[1] - p[1]) * 0.006, 0.08, 0.34) }, 2.4);
+  let loop = null;
   return {
-    enter(p) { tw({ glow: 1 }, 2.4, 'power1.inOut'); aim(p || [64, 34]); },
+    enter(p) {
+      tw({ glow: 1 }, 2.4, 'power1.inOut');
+      loop ??= gsap.to(st, { run: '+=1', duration: 40, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p || [64, 34]);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 2.6, 'power2.inOut'); },
+    leave() {
+      loop?.kill(); loop = null;
+      tw({ ...REST }, 2.6, 'power2.inOut');
+      // The turn eases to a stop at its own speed.
+      tw({ run: st.run + 0.03 }, 2.6);
+    },
   };
 }

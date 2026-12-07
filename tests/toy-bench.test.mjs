@@ -109,7 +109,7 @@ test('access-data reads live toy.access and toy.tech before falling back to stat
     access: {
       flash: 'strobe',
       flashOn: 'input',
-      motor: ['multi', 'keys'],
+      motor: ['hold', 'keys'],
       colour: 'needed',
       sound: 'extra',
       motion: 'strong',
@@ -122,16 +122,12 @@ test('access-data reads live toy.access and toy.tech before falling back to stat
   assert.equal(hasAccess('unlisted_toy_id', {}), false);
 
   const list = flags('unlisted_toy_id', customToy);
-  assert.equal(list[0][0], 'flash');
-  assert.deepEqual(list.slice(1, 3).map(x => x[0]), ['multi', 'keys']);
-  assert.equal(list[3][0], 'colour');
+  assert.deepEqual(list.map(x => x[0]), ['light', 'motion', 'hands', 'colour']);
   assert.deepEqual(list[3][1], ['G']);
-  assert.equal(list[4][0], 'motion');
 
   const html = flagsHTML('unlisted_toy_id', customToy);
-  assert.match(html, /Multi-touch/);
-  assert.match(html, /Keys/);
-  assert.match(html, /#g-taps/);
+  assert.match(html, />Hands</);
+  assert.match(html, />Light</);
   assert.match(html, /#g-hold/);
 
   const tech = techHTML('unlisted_toy_id', false, customToy);
@@ -142,67 +138,34 @@ test('access-data reads live toy.access and toy.tech before falling back to stat
   assert.match(fallbackTech, />3D</);
 });
 
-test('shouldGate and gateHTML handle auto/on/off policies and all sensory categories', () => {
+test('shouldGate and gateHTML handle auto/on/off policies and the five categories', () => {
   assert.equal(shouldGate('safe', { access: { gate: 'auto', flash: 'none', motion: 'calm' } }), false);
   assert.equal(shouldGate('strobe', { access: { gate: 'auto', flash: 'strobe', motion: 'calm' } }), true);
   assert.equal(shouldGate('motion', { access: { gate: 'auto', flash: 'none', motion: 'strong' } }), true);
-  assert.equal(shouldGate('pattern', { access: { gate: 'auto', pattern: 'strong' } }), true);
-  assert.equal(shouldGate('audio', { access: { gate: 'auto', soundRisk: ['sudden'] } }), true);
+  assert.equal(shouldGate('notes', { access: { gate: 'auto', motor: ['drag'], colour: 'needed', sound: 'needed' } }), false);
   assert.equal(shouldGate('forced', { access: { gate: 'on', flash: 'none', motion: 'calm' } }), true);
   assert.equal(shouldGate('suppressed', { access: { gate: 'off', flash: 'strobe', motion: 'strong' } }), false);
 
   const richToy = {
     accent: 'oklch(0.75 0.16 140)',
-    access: {
-      gate: 'on',
-      flash: 'soft',
-      flashOn: 'auto',
-      pattern: 'strong',
-      motion: 'strong',
-      contrast: 'glare',
-      colour: 'needed',
-      sound: 'needed',
-      soundRisk: ['sudden', 'high'],
-      motor: ['hold', 'tilt'],
-      pace: 'fast',
-      calm: true,
-    },
+    access: { gate: 'on', flash: 'strobe', flashOn: 'auto', motion: 'strong', colour: 'needed', sound: 'needed', motor: ['hold', 'drag'], calm: true },
   };
   const items = gateItems('rich', richToy);
-  const keys = items.map(i => i.key);
-  assert.deepEqual(keys, [
-    'flash-soft',
-    'pattern',
-    'motion',
-    'contrast-glare',
-    'soundRisk-sudden',
-    'soundRisk-high',
-    'sound-needed',
-    'colour-needed',
-    'motor-hold',
-    'motor-tilt',
-    'pace-fast',
-  ]);
+  assert.deepEqual(items.map(i => i.key), ['light', 'motion', 'hands', 'colour', 'sound']);
+  assert.deepEqual(items.find(i => i.key === 'colour')?.marks, ['G']);
   const html = gateHTML('rich', richToy);
   assert.match(html, /Always gated/);
-  assert.match(html, /Intense visual patterns/);
-  assert.match(html, /Bright glare and bloom/);
-  assert.match(html, /Sudden loud sounds/);
-  assert.match(html, /High-pitched tones/);
-  assert.match(html, /Device tilt/);
-  assert.match(html, /Fast reaction pace/);
+  assert.match(html, /Flashes come on their own/);
+  assert.match(html, /Hold a button or key; Drag or aim with care/);
   assert.match(html, /Calm mode softens/);
 });
 
-test('validateAccess rejects invalid gate and sensory category values', () => {
+test('validateAccess rejects invalid gate, motion and hands values', () => {
   const errs = [];
   validateAccess('test', {
     gate: 'sometimes',
-    pattern: 'wild',
-    contrast: 'neon',
-    soundRisk: ['loud'],
-    motor: ['voice'],
-    pace: 'instant',
+    motion: 'wild',
+    motor: ['voice', 'tilt'],
   }, (id, msg) => errs.push(`${id}: ${msg}`));
-  assert.equal(errs.length, 6);
+  assert.equal(errs.length, 4);
 });

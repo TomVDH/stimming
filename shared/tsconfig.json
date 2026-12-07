@@ -12,6 +12,11 @@
     "signal-tray.ts",
     "intro.ts",
     "volnoise.ts",
+    "clouddeck.ts",
+    "three-post.ts",
+    "probecam.ts",
+    "probecam-tsl.ts",
+    "catalog/*.ts",
     "types/*.d.ts",
     "../tests/shell-types.ts"
   ]

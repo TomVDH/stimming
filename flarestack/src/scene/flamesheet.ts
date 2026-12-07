@@ -2,6 +2,7 @@
 // A warped noise field draws the flame and its soot; no gas sim runs.
 // It is the Dev sheet's second flame mode, to compare with the gas.
 import { Mesh, NormalBlending, PlaneGeometry, ShaderMaterial, Vector3 } from 'three';
+import { FOGT, skyU } from './sky.ts';
 
 // The quad's size in metres; the flame fills about half its height.
 const W = 40, H = 52;
@@ -18,6 +19,7 @@ const VS = /* glsl */`
   uniform vec3 uWind;
   varying vec2 vUv;
   varying float vLean;
+  varying vec3 vW;
   void main() {
     vUv = uv;
     vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
@@ -27,8 +29,11 @@ const VS = /* glsl */`
     vLean = dot((viewMatrix * vec4(uWind, 0.0)).xyz, side);
     c.xyz += up * (uv.y - 0.04) * ${H.toFixed(1)} + side * (uv.x - 0.5) * ${W.toFixed(1)};
     gl_Position = projectionMatrix * c;
+    vW = (inverse(viewMatrix) * c).xyz;
   }`;
 const FS = /* glsl */`
+  ${FOGT}
+  varying vec3 vW;
   uniform float uTime, uLevel;
   varying vec2 vUv;
   varying float vLean;
@@ -67,7 +72,8 @@ const FS = /* glsl */`
     smoke *= 0.6 * (1.0 - fl);
     // The flame lights the soot from below.
     vec3 soot = vec3(0.016, 0.014, 0.013) + col * 0.1 * uLevel * (1.0 - smoothstep(len, len + 14.0, Y));
-    gl_FragColor = vec4(emis + soot * smoke, smoke);
+    // Fog between the eye and the flame takes its light and its soot.
+    gl_FragColor = vec4(emis + soot * smoke, smoke) * fogT(vW);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -75,7 +81,7 @@ const FS = /* glsl */`
 
 // One sheet flame; the caller sets uTime and uLevel each frame.
 export function sheetFlame(seed: number) {
-  const U = { uTime: { value: seed * 10 }, uLevel: { value: 1 }, uWind: { value: WIND } };
+  const U = { uTime: { value: seed * 10 }, uLevel: { value: 1 }, uWind: { value: WIND }, uSFogD: skyU.uSFogD, uSFogH: skyU.uSFogH };
   // Premultiplied: the flame adds light, the soot covers the sky.
   const mat = new ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: NormalBlending, premultipliedAlpha: true });
   made.push(mat);

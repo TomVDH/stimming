@@ -58,20 +58,22 @@ export function draw(svg) {
   const sun = svg.querySelector('.sun'), halo = svg.querySelector('.halo'), cells = svg.querySelector('.cells');
   const images = [...svg.querySelectorAll('.image')], twins = [...svg.querySelectorAll('.twin')];
   const rings = [...svg.querySelectorAll('.ring')], haze = svg.querySelector('.haze'), glow = svg.querySelector('.glow');
-  // a: the star's place on its orbit round the mass. bend: how bright the lensed light is.
+  // a: the star's place on its orbit round the mass. bend: how bright the lensed light is. run: the sway, in loops.
   const REST = { a: 138, bend: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const lift = e => e.setAttribute('opacity', f(+e.dataset.o * (0.7 + 0.5 * st.bend)));
   const paint = () => {
-    const r = st.a * DEG, x = H[0] + ORB * Math.cos(r), y = H[1] + ORB * Math.sin(r);
+    // While lit, the star sways a little along its orbit; the images follow.
+    const a = st.a + 5 * st.bend * Math.sin(2 * Math.PI * st.run);
+    const r = a * DEG, x = H[0] + ORB * Math.cos(r), y = H[1] + ORB * Math.sin(r);
     sun.setAttribute('transform', `translate(${f(x)} ${f(y)})`);
     halo.setAttribute('cx', f(x)); halo.setAttribute('cy', f(y));
     cells.setAttribute('transform', `translate(${f(st.bend * 3)} ${f(-st.bend * 2)})`);
     // The main bent image shows on the far side of the mass.
-    const d = arc(st.a + 180, 46 + 30 * st.bend);
+    const d = arc(a + 180, 46 + 30 * st.bend);
     images.forEach(e => { e.setAttribute('d', d); lift(e); });
     // A faint second image hugs the void on the star's side.
-    const t = arc(st.a, 22 + 14 * st.bend, RV + 2.6);
+    const t = arc(a, 22 + 14 * st.bend, RV + 2.6);
     twins.forEach(e => { e.setAttribute('d', t); lift(e); });
     rings.forEach(lift);
     haze.setAttribute('opacity', f(0.75 + 0.25 * st.bend));
@@ -88,9 +90,17 @@ export function draw(svg) {
     if (t > 297.5) t -= 360;
     tw({ a: Math.max(80, Math.min(215, t)) }, 2.4);
   };
+  let loop = null;
   return {
-    enter(p) { tw({ bend: 1 }, 2.2, 'power1.inOut'); aim(p); },
+    enter(p) {
+      tw({ bend: 1 }, 2.2, 'power1.inOut');
+      loop ??= gsap.to(st, { run: '+=1', duration: 18, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 2.4, 'power2.inOut'); },
+    leave() {
+      loop?.kill(); loop = null;
+      tw({ ...REST }, 2.4, 'power2.inOut');
+    },
   };
 }

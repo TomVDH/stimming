@@ -19,6 +19,7 @@
 //
 // JS:
 //   const a = atmosphereAt(new Date(), 49.28, -123.12);
+//   const b = atmosphereFor(d.sun, d.moon);   // the same lights from two directions, as daytime.js gives
 //   a.sun.dir, a.moon.dir      unit vectors: x east, y up, z south
 //   a.sunE, a.moonE            light scales for atSky; the moon's follows its phase
 //   a.sunLight, a.moonLight    the key light that reaches the ground, linear RGB
@@ -182,6 +183,30 @@ export function moonBright(fraction) {
 const DOME = [[0, 1, 0], [0.87, 0.5, 0], [-0.87, 0.5, 0], [0, 0.5, 0.87], [0, 0.5, -0.87], [0.7, 0.14, 0.7], [-0.7, 0.14, 0.7], [0.7, 0.14, -0.7], [-0.7, 0.14, -0.7]]
   .map(d => { const l = Math.hypot(d[0], d[1], d[2]); return [d[0] / l, d[1] / l, d[2] / l]; });
 
+// The lights for a sun and a moon: their directions, the sun's altitude and the moon's lit share.
+function lights(/** @type {number[]} */ sunDir, /** @type {number} */ sunAlt, /** @type {number[]} */ moonDir, /** @type {number} */ fraction, /** @type {number} */ eyeKm) {
+  const moonE = SUN_E * MOON_RATIO * moonBright(fraction);
+  const eye = [0, R_EARTH + eyeKm, 0];
+  const sunL = sunLight(eye, sunDir).map(v => v * SUN_E);
+  const moonL = sunLight(eye, moonDir).map(v => v * moonE);
+  const a = [0, 0, 0], b = [0, 0, 0], ambient = [0, 0, 0];
+  let zenith = [0, 0, 0];
+  // A surface that faces up takes more light from high in the sky than from its rim.
+  const total = DOME.reduce((s, d) => s + d[1], 0);
+  DOME.forEach((d, i) => {
+    skyLight(d, sunDir, SUN_E, eyeKm, a);
+    skyLight(d, moonDir, moonE, eyeKm, b);
+    for (let c = 0; c < 3; c++) ambient[c] += (a[c] + b[c]) * d[1] / total;
+    if (i === 0) zenith = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  });
+  const down = -sunAlt * 180 / Math.PI;
+  const night = Math.min(1, Math.max(0, down / 18));
+  // The eye opens up at night, but not all the way: night stays dark.
+  const lum = 0.2126 * ambient[0] + 0.7152 * ambient[1] + 0.0722 * ambient[2];
+  const exposure = Math.min(4e5, Math.pow(0.6 / Math.max(lum, 1e-9), 0.8));
+  return { sunE: SUN_E, moonE, sunLight: sunL, moonLight: moonL, zenith, ambient, night, exposure };
+}
+
 /**
  * The sky's two lights and its own light, for a date and a place.
  * @param {Date} date
@@ -192,24 +217,28 @@ const DOME = [[0, 1, 0], [0.87, 0.5, 0], [-0.87, 0.5, 0], [0, 0.5, 0.87], [0, 0.
  */
 export function atmosphereAt(date, lat, lon, { eyeKm = 0.02 } = {}) {
   const sun = sunAt(date, lat, lon), moon = moonAt(date, lat, lon);
-  const moonE = SUN_E * MOON_RATIO * moonBright(moon.fraction);
-  const eye = [0, R_EARTH + eyeKm, 0];
-  const sunL = sunLight(eye, sun.dir).map(v => v * SUN_E);
-  const moonL = sunLight(eye, moon.dir).map(v => v * moonE);
-  const a = [0, 0, 0], b = [0, 0, 0], ambient = [0, 0, 0];
-  let zenith = [0, 0, 0];
-  // A surface that faces up takes more light from high in the sky than from its rim.
-  const total = DOME.reduce((s, d) => s + d[1], 0);
-  DOME.forEach((d, i) => {
-    skyLight(d, sun.dir, SUN_E, eyeKm, a);
-    skyLight(d, moon.dir, moonE, eyeKm, b);
-    for (let c = 0; c < 3; c++) ambient[c] += (a[c] + b[c]) * d[1] / total;
-    if (i === 0) zenith = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-  });
-  const down = -sun.altitude * 180 / Math.PI;
-  const night = Math.min(1, Math.max(0, down / 18));
-  // The eye opens up at night, but not all the way: night stays dark.
-  const lum = 0.2126 * ambient[0] + 0.7152 * ambient[1] + 0.0722 * ambient[2];
-  const exposure = Math.min(4e5, Math.pow(0.6 / Math.max(lum, 1e-9), 0.8));
-  return { sun, moon, sunE: SUN_E, moonE, sunLight: sunL, moonLight: moonL, zenith, ambient, night, exposure };
+  return { sun, moon, ...lights(sun.dir, sun.altitude, moon.dir, moon.fraction, eyeKm) };
+}
+
+/**
+ * A sun or a moon from a direction alone.
+ * @typedef {{ dir: number[], altitude: number }} SkyDir
+ */
+/**
+ * The lights for a staged sun and moon, such as daytime.js gives.
+ * @typedef {Omit<Atmosphere, 'sun' | 'moon'> & { sun: SkyDir, moon: SkyDir & { fraction: number } }} StagedAtmosphere
+ */
+
+/**
+ * The sky's two lights and its own light, from two directions, not from a date.
+ * A toy on daytime.js's clock lights a physical sky with it.
+ * @param {number[]} sunDir Unit vector to the sun: y up.
+ * @param {number[]} moonDir Unit vector to the moon: y up.
+ * @param {{ fraction?: number, eyeKm?: number }} [opts] fraction: the moon's lit share, 1 for full.
+ * @returns {StagedAtmosphere}
+ */
+export function atmosphereFor(sunDir, moonDir, { fraction = 1, eyeKm = 0.02 } = {}) {
+  const alt = (/** @type {number[]} */ d) => Math.asin(Math.min(1, Math.max(-1, d[1])));
+  const sun = { dir: sunDir.slice(), altitude: alt(sunDir) }, moon = { dir: moonDir.slice(), altitude: alt(moonDir), fraction };
+  return { sun, moon, ...lights(sun.dir, sun.altitude, moon.dir, fraction, eyeKm) };
 }

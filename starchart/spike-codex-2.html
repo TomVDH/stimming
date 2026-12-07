@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<title>Star Chart: codex mocks, round 2</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/signal.css">
+<link rel="stylesheet" href="../shared/signal-tray.css">
+<style>
+  body { background: var(--bg); }
+  ::selection { background: var(--acc-ink, oklch(0.8 0.15 80)); color: var(--bg); }
+  .mock { box-sizing: border-box; height: 100vh; height: 100dvh; padding: 12px; }
+  .scene { position: relative; height: 100%; border-radius: 18px; overflow: hidden; background: #000 url(../shared/stills/starchart.webp) 50% 50% / cover; }
+  .scene:focus-visible { outline: none; }
+  .sg-ui { --barh: var(--h); --film: 33.3ms; }
+  .mk-top { position: absolute; top: var(--pad); left: 50%; translate: -50% 0; z-index: 5; }
+  [data-view]:not([data-on]) { display: none !important; }
+
+  /* Shared words: Iosevka caps take the stroke; B612 takes the halo. */
+  .cx-term { margin: 0; font: 800 clamp(22px, 3.2vw, 40px)/1.05 var(--slab); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; color: var(--fg); -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; text-wrap: balance; }
+  .cx-body { margin: 0; max-width: 46ch; font: 400 16px/1.5 var(--sans); letter-spacing: 0.01em; text-transform: none; color: var(--fg); text-shadow: var(--halo); text-wrap: pretty; }
+  .cx-obj { display: inline-flex; align-items: center; gap: 8px; font: 700 11px/1 var(--sans); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; }
+  .cx-obj .sg-dot { border-radius: 50%; background: var(--c, var(--fg)); }
+  .cx-see { display: flex; flex-wrap: wrap; align-items: center; margin-left: -11px; }
+  .cx-see .sg-btn { height: 34px; font-size: 12px; }
+  .cx-see .sg-btn .sg-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--fg)); }
+  svg.cx-ico { display: block; overflow: visible; }
+  .cx-mark { display: grid; place-items: center; }
+  .cx-mark i { width: 34%; aspect-ratio: 1; border-radius: 50%; background: var(--c, var(--fg)); box-shadow: 0 0 0 2px var(--ink), 0 0 40px 6px color-mix(in oklch, var(--c, var(--fg)) 45%, transparent); }
+
+  /* The film wipe: a line lands in three frames, as the star card's do. */
+  .is-shut { clip-path: inset(0 100% 0 0); }
+  .is-wipe { clip-path: inset(0 0 0 0); transition: clip-path calc(3 * var(--film)) steps(3, end); }
+  .cx-flash { position: relative; isolation: isolate; display: inline-block; }
+  .cx-flash > .sg-box { inset: -4px -12px; }
+
+  /* ---------- C · Plate: one term at a time, on the stage, in the card's language ---------- */
+  .pl { position: absolute; inset: calc(var(--pad) + 64px) var(--pad) calc(var(--pad) + var(--barh) + 18px); display: grid; grid-template-columns: minmax(160px, 34%) minmax(0, 1fr); align-items: center; gap: 0 clamp(20px, 4vw, 56px); padding: 0 clamp(8px, 4vw, 56px); pointer-events: none; }
+  .pl > * { pointer-events: auto; }
+  .pl-art { justify-self: end; width: min(100%, 300px); aspect-ratio: 1; }
+  .pl-art svg { width: 100%; height: 100%; }
+  .pl-words { display: grid; gap: 14px; align-content: center; }
+  .pl-nav { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: center; gap: 4px; }
+  .pl-nav .sg-step-now { min-width: 72px; font-size: 12px; opacity: 0.8; }
+  .pl-nav { flex-wrap: wrap; row-gap: 0; }
+  .pl-nav .sg-seg { display: flex; }
+  .pl-nav .sg-seg::after { content: "/"; align-self: center; margin: 0 8px; opacity: 0.6; font-weight: 500; -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
+  .pl-nav :is(.sg-seg .sg-btn, .sg-step) span, .pl-nav .sg-btn { -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
+  .pl-nav .sg-seg .sg-btn[aria-pressed="true"] span { -webkit-text-stroke: 0; }
+  .pl-shade { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(70% 70% at 62% 52%, oklch(0.05 0.01 275 / 0.72), oklch(0.05 0.01 275 / 0.3) 60%, transparent 85%); }
+  @media (max-width: 640px) {
+    .pl { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-items: start; inset-block-start: calc(var(--pad) + 64px); inset-block-end: calc(var(--pad) + var(--barh) + 100px); }
+    .pl-nav { bottom: -88px; }
+    .pl-art { justify-self: center; width: min(46vw, 180px); }
+    .cx-body { font-size: 15px; }
+  }
+
+  /* ---------- D · Index: the terms down the left, the open one at the right ---------- */
+  .ix { width: min(880px, calc(100% - 2 * var(--pad))); display: flex; flex-direction: column; overflow: hidden; height: min(560px, calc(100% - 2 * var(--pad) - var(--barh) - var(--h) - 60px)); max-height: none; }
+  .ix .sg-seg { display: flex; padding: 0 10px 6px; }
+  .ix-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 0 28px; padding: 0 10px 10px; }
+  .ix-list { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: oklch(1 0 0 / 0.25) transparent; padding-right: 6px; }
+  .ix-list .sg-group { padding: 12px 10px 4px; }
+  .ix-list .sg-opt { height: 36px; }
+  .ix-plate { display: grid; grid-template-rows: auto auto 1fr; gap: 14px; align-content: start; overflow-y: auto; padding-top: 8px; }
+  .ix-art { width: 148px; height: 148px; margin-left: -10px; }
+  .ix-art svg { width: 100%; height: 100%; }
+  .ix .cx-term { font-size: clamp(20px, 2.4vw, 28px); }
+  .ix .cx-body { font-size: 15px; text-shadow: none; }
+  @media (max-width: 640px) {
+    .ix-body { grid-template-columns: 1fr; grid-template-rows: 132px 1fr; gap: 8px; }
+    .ix-art { width: 96px; height: 96px; }
+  }
+
+  /* ---------- E · Drawer: every term's icon at once, each one only once ---------- */
+  .dr { width: min(980px, calc(100% - 2 * var(--pad))); display: flex; flex-direction: column; overflow: hidden; height: min(620px, calc(100% - 2 * var(--pad) - var(--barh) - var(--h) - 60px)); max-height: none; }
+  .dr .sg-seg { display: flex; padding: 0 10px 6px; }
+  .dr-hd { min-height: 96px; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 6px 16px 12px; text-align: center; }
+  .dr-hd .cx-term { font-size: clamp(20px, 2.6vw, 30px); }
+  .dr-hd .cx-body { font-size: 15px; max-width: 60ch; text-shadow: none; }
+  .dr-grid { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: oklch(1 0 0 / 0.25) transparent; padding: 0 10px 12px; }
+  /* The tiles are the shared tray's tiles, laid out as a grid. */
+  .dr-ch { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 2px; }
+  .dr-ch .sg-group { padding: 14px 10px 6px; }
+  .dr-ch .sgt-tile { --well: 76px; --f: 1; width: auto; }
+  @media (max-width: 640px) { .dr-ch { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); } .dr-ch .sgt-tile { --well: 60px; } }
+
+  /* The text sections: names, facts and eggs carry no icon. */
+  .tx { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 4px 28px; }
+  .tx-row { display: grid; gap: 6px; padding: 12px 0; }
+  .tx-row .cx-term { font-size: 15px; -webkit-text-stroke: 0; }
+  .tx-row .cx-body { font-size: 14px; text-shadow: none; }
+
+  @media (prefers-reduced-motion: reduce) { .is-shut { clip-path: none; } .is-wipe { transition: none; } }
+</style>
+</head>
+<body>
+<div class="mock">
+  <div class="scene" id="scene" tabindex="-1">
+    <div class="pl-shade" id="plShade" data-view="c"></div>
+    <div class="sg-ui" id="ui">
+      <div class="sg-seg mk-top" role="group" aria-label="Mock">
+        <button class="sg-btn" type="button" data-mock="c"><span>C · Plate</span></button>
+        <button class="sg-btn" type="button" data-mock="d"><span>D · Index</span></button>
+        <button class="sg-btn" type="button" data-mock="e"><span>E · Drawer</span></button>
+      </div>
+      <div class="sg-glass" id="glass"></div>
+
+      <section class="pl" id="pl" data-view="c" aria-label="Codex">
+        <div class="pl-art" id="plArt"></div>
+        <div class="pl-words" id="plWords"></div>
+        <div class="pl-nav">
+          <div class="sg-seg" role="group" aria-label="Section"></div>
+          <div class="sg-step">
+          <button class="sg-btn sg-ico" type="button" id="plPrev" aria-label="Previous">‹</button>
+          <span class="sg-step-now" id="plCount"></span>
+          <button class="sg-btn sg-ico" type="button" id="plNext" aria-label="Next">›</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="sg-sheet ix" id="ix" data-view="d" role="dialog" aria-label="Codex">
+        <i class="sg-box sg-box--sheet"></i>
+        <div class="sg-sheet-hd">Codex</div>
+        <div class="sg-seg" role="group" aria-label="Section"></div>
+        <div class="ix-body">
+          <div class="ix-list" id="ixList"></div>
+          <div class="ix-plate" id="ixPlate"></div>
+        </div>
+      </div>
+
+      <div class="sg-sheet dr" id="dr" data-view="e" role="dialog" aria-label="Codex">
+        <i class="sg-box sg-box--sheet"></i>
+        <div class="sg-sheet-hd">Codex</div>
+        <div class="sg-seg" role="group" aria-label="Section"></div>
+        <div class="dr-hd" id="drHd" aria-live="polite"></div>
+        <div class="dr-grid sgt-tray" id="drGrid"></div>
+      </div>
+
+      <div class="sg-bar">
+        <div class="sg-grp">
+          <button class="sg-btn" type="button"><span>Vega</span></button>
+          <button class="sg-btn" type="button"><span>×10</span></button>
+          <button class="sg-btn" type="button"><span>Info</span></button>
+          <button class="sg-btn" type="button" aria-expanded="true"><span>Codex</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- The icon modules read GSAP from the window, as the menu loads it. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script type="module">
+import { setAcc } from '../shared/signal.js';
+import { ARTICLES, EGG_TEXT } from './articles.js';
+
+const NS = 'http://www.w3.org/2000/svg';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FRAME = 1000 / 30;
+const ui = document.getElementById('ui');
+setAcc(ui, 'oklch(0.8 0.15 80)');
+
+// Objects a codex entry can point at: the name and its ink.
+const OBJ = {
+  sun: ['The Sun', 'oklch(0.86 0.14 85)'], vega: ['Vega', 'oklch(0.9 0.04 250)'], polaris: ['Polaris', 'oklch(0.92 0.06 95)'],
+  sirius: ['Sirius', 'oklch(0.92 0.04 240)'], siriusb: ['Sirius B', 'oklch(0.95 0.02 240)'], proxima: ['Proxima Centauri', 'oklch(0.66 0.17 35)'],
+  betelgeuse: ['Betelgeuse', 'oklch(0.68 0.18 40)'], vycma: ['VY Canis Majoris', 'oklch(0.62 0.18 30)'], st218: ['Stephenson 2-18', 'oklch(0.6 0.17 30)'],
+  etacar: ['Eta Carinae', 'oklch(0.85 0.08 230)'], betalyr: ['Beta Lyrae', 'oklch(0.85 0.08 240)'], earendel: ['Earendel', 'oklch(0.85 0.09 230)'],
+  ring: ['Ring Nebula', 'oklch(0.78 0.12 170)'], luhman: ['Luhman 16', 'oklch(0.55 0.14 25)'], crab: ['Crab Nebula', 'oklch(0.72 0.14 25)'],
+  neutron: ['The Vela pulsar', 'oklch(0.85 0.1 250)'], magnetar: ['SGR 1806-20', 'oklch(0.8 0.12 300)'], cygx1: ['Cygnus X-1', 'oklch(0.82 0.11 245)'],
+  gaiabh1: ['Gaia BH1', 'oklch(0.88 0.08 90)'], powehi: ['Pōwehi', 'oklch(0.75 0.14 60)'], sgra: ['Sagittarius A*', 'oklch(0.75 0.14 55)'],
+  fomalhaut: ['Fomalhaut', 'oklch(0.92 0.04 230)'], ttauri: ['T Tauri', 'oklch(0.75 0.13 55)'],
+};
+
+// Every term owns one icon, and no icon stands for two terms.
+const CHAPTERS = [
+  ['Starlight', [
+    ['spikes', 'Diffraction spikes', 'The struts that hold a telescope’s mirror bend the light into spikes. The star itself is a round point.'],
+    ['twinkle', 'Twinkling', 'Moving air bends starlight one way, then another. Stars low in the sky twinkle most; planets twinkle less.'],
+    ['twin', 'Binary star', 'Two stars that circle each other. Many stars have a partner.', ['betalyr', 'sirius']],
+    ['cluster', 'Star cluster', 'Stars born together from one cloud of gas. Young clusters still glow in the gas that made them.'],
+    ['pulse', 'Cepheid', 'A star that swells and shrinks in a steady beat. The slower the beat, the brighter the star, so it measures distance.', ['polaris']],
+    ['vycma', 'Red hypergiant', 'The largest stars known. Put one where the Sun is, and it would reach past the orbit of Jupiter.', ['vycma', 'st218']],
+    ['etacar', 'Luminous blue variable', 'A huge, hot star that brightens and dims in great outbursts. Eta Carinae threw off two lobes of gas in the 1840s.', ['etacar']],
+  ]],
+  ['Birth', [
+    ['ignition', 'Protostar', 'A young star that still pulls in gas from its cloud. It does not yet burn hydrogen in its core.'],
+    ['cradle', 'Planet-forming disk', 'A flat disk of gas and dust round a young star. Planets form in it and clear gaps as they grow.'],
+    ['firstlight', 'First stars', 'The first stars formed from hydrogen and helium alone. Nobody has seen one for certain yet.'],
+  ]],
+  ['Endings', [
+    ['lastbreath', 'Planetary nebula', 'A dying sun-like star blows off its outer layers round a small hot core. Through early telescopes they looked like planets.', ['ring']],
+    ['fade', 'Brown dwarf', 'Too small to burn hydrogen as a star does, too big to be a planet. It glows dim red and slowly cools.', ['luhman']],
+    ['detonation', 'Type Ia supernova', 'A white dwarf takes gas from a partner until it blows apart. They all peak near the same brightness, so they measure distance.'],
+    ['collapse', 'Supernova', 'A heavy star’s core collapses and the star blows apart. For a few weeks it can outshine its whole galaxy.', ['crab', 'betelgeuse']],
+    ['hypernova', 'Hypernova', 'A very heavy, fast-spinning star collapses and fires two jets. Seen down a jet, it is a gamma-ray burst.'],
+    ['neutron', 'Neutron star', 'The crushed core a supernova leaves: about 20 km across, and heavier than the Sun.', ['magnetar']],
+    ['beacon', 'Pulsar', 'A spinning neutron star. Its beams sweep past the Earth as a lighthouse’s do.', ['neutron', 'crab']],
+    ['crab', 'Supernova remnant', 'The gas a supernova throws out, still spreading. The Crab’s has spread about 11 light years in under a thousand years.', ['crab']],
+    ['fall', 'Failed supernova', 'A heavy star that falls straight into a black hole, with little or no blast.'],
+    ['ember', 'Black dwarf', 'A white dwarf cooled until it gives no light. The universe is too young for any to exist yet.', ['siriusb']],
+    ['ripple', 'Gravitational waves', 'Ripples in space itself, sent out when two dead stars or black holes circle and merge. First caught in 2015.'],
+  ]],
+  ['Black holes', [
+    ['horizon', 'Event horizon', 'The edge of a black hole. Nothing, not even light, comes back out.', ['sgra']],
+    ['shadow', 'Black hole shadow', 'The dark disk a black hole casts on the glowing gas behind it, about two and a half times as wide as its horizon.', ['powehi', 'sgra']],
+    ['cygx1', 'X-ray binary', 'A star and a black hole in a close orbit. Gas falls from the star, heats up and shines in X-rays.', ['cygx1']],
+    ['gaiabh1', 'Dormant black hole', 'A black hole with nothing falling in, so it gives no light. Gaia BH1 shows only by the star that circles it.', ['gaiabh1']],
+  ]],
+  ['Near the Sun', [
+    ['arc', 'Coronal loop', 'A loop of hot gas held up by the Sun’s magnetic field. Many are wider than the Earth.', ['sun']],
+    ['corona', 'Corona', 'The Sun’s thin outer air, over a million degrees. A total eclipse shows it best.', ['sun']],
+    ['transit', 'Transit', 'A world crosses the face of its star and dims it a little. Most known planets were found this way.', ['sun']],
+    ['limb', 'Limb', 'The edge of a star’s disk. It looks darker, because there we see higher, cooler gas.', ['sun']],
+    ['orbit', 'Astronomical unit', 'The mean distance from the Earth to the Sun: about 150 million km. AU for short.'],
+    ['heliopause', 'Heliopause', 'Where the Sun’s wind stops against the gas between the stars, about 120 AU out.', ['sun']],
+  ]],
+];
+const TERMS = CHAPTERS.flatMap(([ch, list]) => list.map(([icon, title, text, see = []]) => ({ kind: 'term', ch, icon, title, text, see })));
+
+// Names and facts carry no icon; they hang off an object and wear its ink.
+const VEGA = ARTICLES.vega ?? {};
+const NAMES = [
+  ...(VEGA.names ?? []).map(([who, word, script, means]) => ({ title: word, text: `${who}${script ? ', ' + script : ''}: ${means ?? ''}.`, see: ['vega'] })),
+  { title: 'The North Star', text: 'It stands less than one degree from the sky’s north pole, so the whole sky seems to turn round it.', see: ['polaris'] },
+  { title: 'Earendel', text: 'Old English for the morning star, or rising light. It is one of the farthest single stars yet seen.', see: ['earendel'] },
+  { title: 'Pōwehi', text: 'Hawaiian for the embellished dark source of unending creation. Larry Kimura gave the name in 2019.', see: ['powehi'] },
+  { title: 'Betelgeuse', text: 'From the Arabic yad al-jawzāʾ, the hand of al-Jawzāʾ. A misread first letter turned the y into a b.', see: ['betelgeuse'] },
+].map(e => ({ kind: 'name', ...e }));
+const FACTS = [
+  ...(VEGA.fun ?? []).map(t => ({ title: 'Vega', text: t, see: ['vega'] })),
+  { title: 'Sirius', text: 'The brightest star in the night sky. It is bright because it is close: 8.6 light years away.', see: ['sirius'] },
+  { title: 'Proxima Centauri', text: 'The nearest star to the Sun, about 4.25 light years away, and too faint to see without a telescope.', see: ['proxima'] },
+  { title: 'Crab Nebula', text: 'Chinese astronomers saw its supernova in 1054. It shone in daylight for 23 days.', see: ['crab'] },
+].map(e => ({ kind: 'fact', ...e }));
+const EGG_OBJ = { sun: 'sun', betelgeuse: 'betelgeuse', vega: 'vega', cygx1: 'cygx1', neutron: 'neutron' };
+const EGGS = Object.entries(EGG_TEXT).flatMap(([id, list]) => list.map(e => ({ kind: 'egg', title: e.name, text: `${e.how} ${e.what}`, see: [EGG_OBJ[id] ?? id] })));
+const SECTIONS = [['term', 'Terms', TERMS], ['name', 'Names', NAMES], ['fact', 'Facts', FACTS], ['egg', 'Eggs', EGGS]];
+
+// ---------- icons: one module per term; each mount owns its ids ----------
+const mods = new Map();
+let n = 0;
+const own = (markup, k) => markup.replace(/id="([^"]+)"/g, `id="$1-${k}"`).replace(/url\(#([^)]+)\)/g, `url(#$1-${k})`);
+const fit = svg => {
+  const box = svg.dataset.box?.split(' ').map(Number);
+  if (!box) return;
+  const side = Math.max(box[2], box[3]), size = side * 128 / 110, cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2;
+  svg.setAttribute('viewBox', `${(cx - size / 2).toFixed(2)} ${(cy - size / 2).toFixed(2)} ${size.toFixed(2)} ${size.toFixed(2)}`);
+};
+async function icon(file) {
+  if (!mods.has(file)) mods.set(file, import(`../icons/spike/starchart-1/${file}.js`));
+  const m = await mods.get(file);
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('cx-ico');
+  for (const [k, v] of Object.entries(m.attrs)) svg.setAttribute(k, v);
+  svg.innerHTML = own(m.markup, ++n);
+  const t = m.draw(svg);
+  fit(svg);
+  return { svg, t };
+}
+const local = (svg, e) => {
+  const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
+  return [v.x + (e.clientX - r.left) / r.width * v.width, v.y + (e.clientY - r.top) / r.height * v.height];
+};
+// The pointer drives the icon; on touch a press plays one cycle.
+function live(host, ic) {
+  if (RM) return;
+  const { svg, t } = ic;
+  let rest = 0;
+  host.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') t.enter(local(svg, e)); });
+  host.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') t.move(local(svg, e)); });
+  host.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') t.leave(); });
+  host.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { clearTimeout(rest); t.enter(); rest = setTimeout(() => t.leave(), 3600); } });
+  host.addEventListener('focus', () => t.enter());
+  host.addEventListener('blur', () => t.leave());
+}
+// A host that shows one icon at a time drives only the shown one.
+function liveCurrent(host, get) {
+  if (RM) return;
+  let rest = 0;
+  const at = e => { const ic = get(); return ic && local(ic.svg, e); };
+  host.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') get()?.t.enter(at(e)); });
+  host.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') get()?.t.move(at(e)); });
+  host.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') get()?.t.leave(); });
+  host.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { clearTimeout(rest); get()?.t.enter(); rest = setTimeout(() => get()?.t.leave(), 3600); } });
+}
+// An arrival plays the icon once, then it rests.
+const timers = new WeakMap();
+function play(ic, ms = 3200) {
+  if (RM) return;
+  clearTimeout(timers.get(ic));
+  ic.t.enter();
+  timers.set(ic, setTimeout(() => ic.t.leave(), ms));
+}
+
+const h = (tag, cls, text) => {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text != null) el.textContent = text;
+  return el;
+};
+const dot = id => { const d = h('i', 'sg-dot'); d.style.setProperty('--c', OBJ[id]?.[1] ?? 'var(--fg)'); return d; };
+// Each linked object is a word button; in the toy a pick glides there.
+function seeRow(see) {
+  const row = h('div', 'cx-see');
+  for (const id of see) {
+    const b = h('button', 'sg-btn');
+    b.type = 'button';
+    b.append(dot(id), h('span', null, OBJ[id]?.[0] ?? id));
+    row.append(b);
+  }
+  return row;
+}
+// A mark for an entry with no icon: the object's ink, as a lit point.
+function mark(e) {
+  const m = h('div', 'cx-mark');
+  const i = h('i');
+  i.style.setProperty('--c', OBJ[e.see?.[0]]?.[1] ?? 'var(--fg)');
+  m.append(i);
+  return m;
+}
+// The name flashes in the white box; each line then wipes on.
+const pending = [];
+const later = (fn, ms) => pending.push(setTimeout(fn, ms));
+function reveal(name, lines) {
+  pending.splice(0).forEach(clearTimeout);
+  if (RM) return;
+  const box = name.querySelector('.sg-box');
+  lines.forEach(el => el.classList.add('is-shut'));
+  box.style.setProperty('--sg-split', '0%');
+  later(() => box.style.setProperty('--sg-split', '50%'), 5 * FRAME);
+  let at = 6 * FRAME;
+  for (const el of lines) {
+    later(() => { el.classList.remove('is-shut'); el.classList.add('is-wipe'); }, at);
+    later(() => el.classList.remove('is-wipe'), at + 3 * FRAME);
+    at += 3 * FRAME;
+  }
+}
+function words(e) {
+  const name = h('div', 'cx-flash');
+  const term = h('h2', 'cx-term', e.title);
+  name.append(term, h('i', 'sg-box'));
+  const body = h('p', 'cx-body', e.text);
+  const lines = [body];
+  const out = [name, body];
+  if (e.see?.length) { const s = seeRow(e.see); out.push(s); lines.push(s); }
+  return { out, name, lines };
+}
+function segments(host, get, set) {
+  const seg = host.querySelector('.sg-seg');
+  for (const [k, label] of SECTIONS) {
+    const b = h('button', 'sg-btn');
+    b.type = 'button';
+    b.dataset.k = k;
+    b.append(h('span', null, label));
+    b.addEventListener('click', () => set(k));
+    seg.append(b);
+  }
+  return () => { for (const b of seg.children) b.setAttribute('aria-pressed', String(b.dataset.k === get())); };
+}
+const list = k => SECTIONS.find(s => s[0] === k)[2];
+
+// Icons load once per view, so each view owns its own mounts.
+const iconsFor = async () => new Map(await Promise.all(TERMS.map(async e => [e.icon, await icon(e.icon)])));
+
+// ---------- C · Plate ----------
+const C = { k: 'term', i: 0 };
+let curC = null, curD = null;
+const plArt = document.getElementById('plArt'), plWords = document.getElementById('plWords'), plCount = document.getElementById('plCount');
+const icC = await iconsFor();
+const syncC = segments(document.getElementById('pl'), () => C.k, k => { C.k = k; C.i = 0; showC(); });
+function showC(animate = true) {
+  const L = list(C.k), e = L[C.i];
+  syncC();
+  plCount.textContent = `${C.i + 1} / ${L.length}`;
+  const ic = e.kind === 'term' ? icC.get(e.icon) : null;
+  curC?.t.leave();
+  curC = ic;
+  plArt.replaceChildren(ic ? ic.svg : mark(e));
+  const w = words(e);
+  plWords.replaceChildren(...w.out);
+  if (animate) { reveal(w.name, w.lines); if (ic) play(ic); }
+}
+liveCurrent(plArt, () => curC);
+const stepC = d => { const L = list(C.k); C.i = (C.i + d + L.length) % L.length; showC(); };
+document.getElementById('plPrev').addEventListener('click', () => stepC(-1));
+document.getElementById('plNext').addEventListener('click', () => stepC(1));
+
+// ---------- D · Index ----------
+const D = { k: 'term', i: 0 };
+const ixList = document.getElementById('ixList'), ixPlate = document.getElementById('ixPlate');
+const icD = await iconsFor();
+const syncD = segments(document.getElementById('ix'), () => D.k, k => { D.k = k; D.i = 0; buildD(); showD(); });
+function buildD() {
+  syncD();
+  ixList.replaceChildren();
+  let ch = null;
+  list(D.k).forEach((e, i) => {
+    const group = e.ch ?? null;
+    if (group && group !== ch) { ch = group; ixList.append(h('div', 'sg-group', group)); }
+    const b = h('button', 'sg-btn sg-opt');
+    b.type = 'button';
+    b.dataset.i = i;
+    b.append(h('span', null, e.title));
+    b.addEventListener('click', () => { D.i = i; showD(); });
+    ixList.append(b);
+  });
+}
+function showD() {
+  const e = list(D.k)[D.i];
+  for (const b of ixList.querySelectorAll('.sg-opt')) b.setAttribute('aria-pressed', String(+b.dataset.i === D.i));
+  const art = h('div', 'ix-art');
+  const ic = e.kind === 'term' ? icD.get(e.icon) : null;
+  curD?.t.leave();
+  curD = ic;
+  art.append(ic ? ic.svg : mark(e));
+  const w = words(e);
+  const text = h('div');
+  text.style.cssText = 'display: grid; gap: 12px; align-content: start;';
+  text.append(...w.out);
+  ixPlate.replaceChildren(art, text);
+  if (ic) play(ic);
+}
+liveCurrent(ixPlate, () => curD);
+ixList.addEventListener('keydown', ev => {
+  const d = ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowUp' ? -1 : 0;
+  if (!d) return;
+  ev.preventDefault();
+  const L = list(D.k);
+  D.i = Math.max(0, Math.min(L.length - 1, D.i + d));
+  showD();
+  ixList.querySelector(`[data-i="${D.i}"]`)?.focus();
+});
+
+// ---------- E · Drawer ----------
+const E = { k: 'term', pin: 0, hover: null };
+const drHd = document.getElementById('drHd'), drGrid = document.getElementById('drGrid');
+const icE = await iconsFor();
+const syncE = segments(document.getElementById('dr'), () => E.k, k => { E.k = k; E.pin = 0; buildE(); });
+function headE(e) {
+  if (!e) return drHd.replaceChildren();
+  const t = h('h2', 'cx-term', e.title), b = h('p', 'cx-body', e.text);
+  drHd.replaceChildren(t, b);
+}
+function buildE() {
+  syncE();
+  drGrid.replaceChildren();
+  if (E.k !== 'term') {
+    const tx = h('div', 'tx');
+    for (const e of list(E.k)) {
+      const r = h('div', 'tx-row');
+      const o = h('span', 'cx-obj');
+      o.append(dot(e.see[0]), OBJ[e.see[0]]?.[0] ?? e.see[0]);
+      r.append(o, h('h3', 'cx-term', e.title), h('p', 'cx-body', e.text));
+      tx.append(r);
+    }
+    drGrid.append(tx);
+    drHd.replaceChildren();
+    drHd.hidden = true;
+    return;
+  }
+  drHd.hidden = false;
+  for (const [ch] of CHAPTERS) {
+    const grid = h('div', 'dr-ch');
+    grid.append(h('div', 'sg-group', ch));
+    TERMS.forEach((e, i) => {
+      if (e.ch !== ch) return;
+      const b = h('button', 'sgt-tile');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(i === E.pin));
+      b.setAttribute('aria-label', e.title);
+      const ic = icE.get(e.icon);
+      const well = h('span', 'sgt-well');
+      well.append(ic.svg);
+      b.append(well, h('span', 'sgt-name', e.title));
+      live(b, ic);
+      b.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse') headE(e); });
+      b.addEventListener('focus', () => headE(e));
+      b.addEventListener('pointerleave', () => headE(TERMS[E.pin]));
+      b.addEventListener('click', () => {
+        E.pin = i;
+        for (const t of drGrid.querySelectorAll('.sgt-tile')) t.setAttribute('aria-pressed', String(t === b));
+        headE(e);
+      });
+      grid.append(b);
+    });
+    drGrid.append(grid);
+  }
+  headE(TERMS[E.pin]);
+}
+buildE();
+
+// ---------- the switch, the glass and the keys ----------
+const glass = document.getElementById('glass');
+const SHEET = { d: 'ix', e: 'dr' };
+let mock = ['c', 'd', 'e'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'c';
+function setMock(m) {
+  mock = m;
+  history.replaceState(null, '', `#${m}`);
+  for (const b of document.querySelectorAll('.mk-top .sg-btn')) b.setAttribute('aria-pressed', String(b.dataset.mock === m));
+  for (const el of document.querySelectorAll('[data-view]')) el.toggleAttribute('data-on', el.dataset.view === m);
+  const sheet = SHEET[m] && document.getElementById(SHEET[m]);
+  if (sheet) {
+    const top = sheet.getBoundingClientRect().top, foot = ui.getBoundingClientRect().bottom;
+    glass.style.height = `${Math.round(foot - top + 70)}px`;
+    glass.dataset.on = '';
+  } else delete glass.dataset.on;
+  if (m === 'c') showC();
+  if (m === 'd') { buildD(); showD(); }
+}
+for (const b of document.querySelectorAll('.mk-top .sg-btn')) b.addEventListener('click', () => setMock(b.dataset.mock));
+addEventListener('keydown', ev => {
+  if (mock !== 'c' || ev.target.closest?.('.ix-list')) return;
+  // A held key steps at once: no flash on a repeat.
+  if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+    const d = ev.key === 'ArrowRight' ? 1 : -1;
+    const L = list(C.k);
+    C.i = (C.i + d + L.length) % L.length;
+    showC(!ev.repeat);
+  }
+});
+addEventListener('resize', () => setMock(mock));
+setMock(mock);
+// The glass measures the sheet again once the fonts have set it.
+document.fonts.ready.then(() => setMock(mock));
+</script>
+</body>
+</html>

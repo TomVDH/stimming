@@ -1,0 +1,2606 @@
+import { initPage, sound, audioKit, linFit, onQuality, pixelRatio, stage, idle } from '../../shared/stim.js';
+import type * as ToneNS from 'tone';
+stage('libs');
+type Vec2 = [number, number];
+type Vec3 = [number, number, number];
+type Vec4 = [number, number, number, number];
+type ThingId = 'ball' | 'anvil' | 'bell';
+type ToolId = ThingId | 'cut';
+type PoolId = keyof typeof POOLS;
+// Each tool shows as a small solid stencil.
+const stencil = (d: string) => `<svg class="solid" viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`;
+// The three things to throw come first, then Cut.
+const TOOLS = [
+  { value: 'ball', label: 'Ball', key: '1', icon: stencil('<path fill-rule="evenodd" d="M8 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13Zm-.7 1.6C5.6 4.4 4.8 6.1 4.8 8s.8 3.6 2.5 4.9h1.4C7 11.6 6.2 9.9 6.2 8S7 4.4 8.7 3.1Z"/>') },
+  { value: 'anvil', label: 'Anvil', key: '2', icon: stencil('<path d="M.8 3.6h9.6c2.3 0 4 .5 4.8 1.4-1.3.6-2.9 1-4.6 1.2L9.6 8v1.6h2.2v2.8H3.6V9.6h2.2V8C3.6 7.4 1.8 5.9.8 3.6Z"/>') },
+  { value: 'bell', label: 'Kettlebell', key: '3', icon: stencil('<path fill-rule="evenodd" d="M5.2 1.6h5.6a2.2 2.2 0 0 1 2.2 2.2v2.6a5.6 5.6 0 0 1-1.2 7.8H4.2A5.6 5.6 0 0 1 3 6.4V3.8a2.2 2.2 0 0 1 2.2-2.2Zm.3 1.7v2a5.6 5.6 0 0 1 5 0v-2Z"/>') },
+  { value: 'cut', label: 'Cut', key: 'X', icon: stencil('<path d="M1 6.5h4.6L8 11.2l2.4-4.7H15V14H1Z"/><path d="M7.2 1.5h1.6v6.2L8 9.3l-.8-1.6Z"/>') },
+];
+const POOL_OPTS = [{ value: 'lane', label: 'Lap' }, { value: 'plunge', label: 'Round' }, { value: 'lagoon', label: 'Bean' }];
+const TIME_OPTS = [{ value: 'day', label: 'Day' }, { value: 'night', label: 'Night' }];
+const THING_KEY = 'stimming.pool.thing', MODE_KEY = 'stimming.pool.mode';
+// Storage is optional; private windows can refuse it.
+const store = {
+  get(k: string) { try { return localStorage.getItem(k); } catch (err) { return null; } },
+  set(k: string, v: string) { try { localStorage.setItem(k, v); } catch (err) { /* storage is optional */ } },
+};
+const savedThing: ThingId = (['ball', 'anvil', 'bell'] as const).includes(store.get(THING_KEY) as ThingId) ? store.get(THING_KEY) as ThingId : 'ball';
+const savedTool: ToolId = store.get(MODE_KEY) === 'cut' ? 'cut' : savedThing;
+// Handlers bind once the pool exists.
+const act: { tool(v: string): void; clear(): void; rain(): void; pool(v: string): void; time(v: string): void } = { tool() {}, clear() {}, rain() {}, pool() {}, time() {} };
+// A second finger zooms, so touch gets no right-drag row.
+const RIGHT_DRAG: [string, string][] = matchMedia('(pointer: coarse)').matches ? [] : [['right-drag', 'Look around']];
+const ui = initPage({ id: 'pool', bar: {
+  choice: { label: 'Tool', value: savedTool, options: TOOLS, onPick: v => act.tool(v) },
+  actions: [
+    { verb: 'clear', key: 'C', onPress: () => act.clear() },
+    { verb: 'rain', key: 'R', onPress: () => act.rain() },
+  ],
+  settings: [
+    { type: 'choice', id: 'pool', label: 'Pool', value: 'lane', options: POOL_OPTS, persist: true, onPick: v => act.pool(v) },
+    { type: 'choice', id: 'time', label: 'Time', value: 'day', options: TIME_OPTS, persist: true, onPick: v => act.time(v) },
+  ],
+  quality: true,
+  keys: [['click', 'add an object'], ['drag', 'throw an object'], ['drag the deck', 'look around'], ['space', 'add an object at a random place']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['click', 'Add an object'], ['hold', 'Hold an object over the water'], ['drag', 'Throw an object'], ['drag', 'Cut a trench with the Cut tool'],
+    ['drag the deck', 'Look around'], ...RIGHT_DRAG, ['scroll', 'Zoom the view'], ['space', 'Add an object at a random place'], ['← → ↑ ↓', 'Look around'],
+    ['1 2 3', 'Select an object'], ['X', 'Select the Cut tool'], ['C', 'Clear the pool'], ['R', 'Switch the rain on and off'],
+    ['N', 'Change the time of day'], ['P', 'Select the next pool']],
+} });
+// Rain is a switch: its action stays pressed while it rains.
+const rainB = ui.action('rain');
+rainB.pressed = false;
+const panel = document.getElementById('stage')!, canvas = panel.querySelector('canvas')!;
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+let reduce = RM.matches;
+RM.addEventListener?.('change', e => { reduce = e.matches; wake(); });
+const TAU = Math.PI * 2, D2R = Math.PI / 180;
+const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+const nextFrame = () => new Promise<number>(r => requestAnimationFrame(r));
+const rng = (s: number) => () => {
+  s = (s + 0x6d2b79f5) | 0;
+  let t = Math.imul(s ^ (s >>> 15), 1 | s);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const norm3 = (v: Vec3) => { const l = Math.hypot(...v); return v.map(x => x / l); };
+
+/* ---------- colour: OKLCH in, linear sRGB out, fitted by culori ---------- */
+const mul = (c: number[], k: number) => c.map(v => v * k);
+const PAL = {
+  SUN: mul(linFit(0.97, 0.045, 80), 2.6),
+  ZEN: linFit(0.7, 0.11, 238),
+  HOR: linFit(0.9, 0.075, 58),
+  HALO: linFit(0.95, 0.09, 75),
+  AMB: mul(linFit(0.84, 0.07, 215), 0.62),
+  // Pale water white for droplets and foam; each pool brings its own tiles.
+  TW: linFit(0.88, 0.045, 205),
+  SCAT: mul(linFit(0.66, 0.13, 196), 0.55),
+  // Floaters: blossom petals, green and turned leaves, twigs and grit.
+  PK: linFit(0.87, 0.085, 355),
+  PK2: linFit(0.94, 0.045, 25),
+  PKB: linFit(0.66, 0.17, 352),
+  LF: linFit(0.56, 0.15, 142),
+  LF2: linFit(0.74, 0.16, 120),
+  LFA: linFit(0.68, 0.14, 70),
+  LFB: linFit(0.48, 0.08, 55),
+  TWG: linFit(0.44, 0.05, 62),
+  SPK: linFit(0.34, 0.035, 80),
+  SPK2: linFit(0.52, 0.06, 105),
+  // Night: a cool moon, a deep sky and two warm-white pool lamps.
+  MOON: mul(linFit(0.86, 0.035, 245), 0.24),
+  AMBN: mul(linFit(0.5, 0.06, 262), 0.06),
+  NZEN: linFit(0.12, 0.035, 270),
+  NHOR: linFit(0.25, 0.05, 248),
+  MOONH: linFit(0.5, 0.04, 240),
+  STAR: mul(linFit(0.97, 0.03, 85), 9),
+  LAMPC: mul(linFit(0.9, 0.11, 192), 3.4),
+  WGLOW: mul(linFit(0.62, 0.13, 200), 0.95),
+  LENS: linFit(0.88, 0.015, 220),
+  RIMC: linFit(0.74, 0.01, 250),
+  // A beach ball: coral, white, cobalt, sun yellow and teal.
+  BAR: linFit(0.64, 0.21, 30),
+  BAW: linFit(0.96, 0.01, 95),
+  BAB: linFit(0.5, 0.19, 262),
+  BAY: linFit(0.88, 0.17, 95),
+  BAT: linFit(0.72, 0.13, 182),
+  // Cast iron, a ground steel face and an orange enamel bell.
+  IRON: linFit(0.26, 0.012, 255),
+  STEEL: linFit(0.6, 0.014, 245),
+  BELL: linFit(0.7, 0.19, 45),
+};
+const f5 = (v: number) => v.toFixed(5);
+const v3 = (c: number[]) => `vec3(${c.map(f5).join(', ')})`;
+
+/* ---------- the pool: world units, y up, z toward the viewer ---------- */
+const TILT = 20 * D2R, FOVY = 22 * D2R, PX = 1, HD = 0.045, RIM = 0.075, WAVE_C = 0.5;
+let DEPTH = 0.45;
+// Thick water: waves step slower, damp harder and lose fine detail first.
+const C2 = 1.5, NU = 0.16, DAMP_RATE = 1.1, CELL_SPEED = Math.sqrt(C2 / 4);
+let PZ = 0.62, NX = 256, NZ = 144, CELL = 2 / 256, SIMN = 256, aspect = 0, TILE = 2 / 28, SIM_HZ = 105, damp = 0.99;
+// The sun stands high over the far left corner.
+// At night the moon takes its place.
+const SUN_DIR = norm3([-0.42, 1, -0.55]);
+// Still water keeps a faint frozen relief.
+// The relief keeps caustics on the floor.
+const AMP0 = 0.6, SWELL_T = 2.7;
+// The relief drifts gently forever, so the light on the floor keeps moving.
+// Reduced motion freezes it.
+const DRIFT = 1.5;
+let swellT = SWELL_T;
+// Dispersion is several times real water's, so the fringes show.
+const DISP = 0.025;
+/* ---------- pools: a shape, a depth and a palette each ---------- */
+// Colours are OKLCH: two tiles, grout, ground, coping and coping joints.
+// The ground is concrete, sandstone or lawn.
+// Fixed pools keep their own proportions; ar is depth over width.
+const POOLS = {
+  lane: { shape: 0, depth: 0.45, ar: 0, tiles: [[0.88, 0.045, 205], [0.44, 0.17, 262]], grout: [0.3, 0.06, 255], deck: [0.7, 0.012, 85], cope: [0.9, 0.012, 90], joint: [0.6, 0.012, 85] },
+  plunge: { shape: 1, depth: 0.7, ar: 1, tiles: [[0.93, 0.015, 95], [0.3, 0.05, 265]], grout: [0.52, 0.03, 260], deck: [0.7, 0.045, 68], cope: [0.88, 0.022, 82], joint: [0.58, 0.04, 66] },
+  lagoon: { shape: 2, depth: 0.38, ar: 0.72, tiles: [[0.86, 0.09, 165], [0.56, 0.12, 178]], grout: [0.32, 0.06, 185], deck: [0.54, 0.1, 138], cope: [0.84, 0.03, 80], joint: [0.64, 0.03, 76] },
+};
+const POOL_IDS = Object.keys(POOLS) as PoolId[];
+let poolId = ui.setting('pool').value as PoolId, shape = POOLS[poolId].shape;
+DEPTH = POOLS[poolId].depth;
+const smin2 = (a: number, b: number, k: number) => { const h = clamp(0.5 + (0.5 * (b - a)) / k); return lerp(b, a, h) - k * h * (1 - h); };
+// Signed distance to the pool edge on the water plane: negative inside.
+// The shader keeps a copy of this function.
+function poolSd(x: number, z: number) {
+  if (shape === 0) {
+    const dx = Math.abs(x) - PX, dz = Math.abs(z) - PZ;
+    return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0);
+  }
+  if (shape === 1) return Math.hypot(x, z) - PX;
+  // A bean: two round lobes, joined smooth, with a bite from the near side.
+  const qx = x / PX, qz = z / PX;
+  const d = smin2(Math.hypot(qx + 0.42, qz + 0.08) - 0.58, Math.hypot(qx - 0.5, qz - 0.12) - 0.48, 0.3);
+  return -smin2(-d, Math.hypot(qx, qz - 0.85) - 0.42, 0.2) * PX;
+}
+function poolGrad(x: number, z: number): Vec2 {
+  const e = 0.002, gx = poolSd(x + e, z) - poolSd(x - e, z), gz = poolSd(x, z + e) - poolSd(x, z - e), l = Math.hypot(gx, gz) || 1;
+  return [gx / l, gz / l];
+}
+// Moves a point inside the pool by at least margin m.
+function inPool(x: number, z: number, m: number): Vec2 {
+  for (let i = 0; i < 4; i++) {
+    const d = poolSd(x, z);
+    if (d <= -m) break;
+    const [gx, gz] = poolGrad(x, z);
+    x -= gx * (d + m);
+    z -= gz * (d + m);
+  }
+  return [x, z];
+}
+// Finds where the field crosses level v along a ray from the centre.
+function edgeAlong(dx: number, dz: number, v: number) {
+  let a = 0, b = 3;
+  for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (poolSd(dx * m, dz * m) < v) a = m; else b = m; }
+  return a;
+}
+function refract(I: number[], N: Vec3, eta: number) {
+  const d = N[0] * I[0] + N[1] * I[1] + N[2] * I[2], k = 1 - eta * eta * (1 - d * d);
+  return I.map((v, i) => v * eta - N[i] * (eta * d + Math.sqrt(k)));
+}
+// Sunlight bends at a calm surface and runs down into the water.
+const RL = refract(mul(SUN_DIR, -1), [0, 1, 0], 0.75);
+// The camera orbits the pool: yaw turns it, tilt leans it from straight down.
+const TILT_MIN = 6 * D2R, TILT_MAX = 50 * D2R;
+const cam: { p: Vec3; f: Vec3; r: Vec3; u: Vec3; tx: number; ty: number; yaw: number; tilt: number; dist: number; tz: number; zoom: number } = { p: [0, 0, 0], f: [0, 0, 0], r: [1, 0, 0], u: [0, 0, 0], tx: 1, ty: 1, yaw: 0, tilt: TILT, dist: 5, tz: 0, zoom: 1 };
+const ZOOM_MIN = 0.4, ZOOM_MAX = 1.5;
+function place(A: number, dist: number, tz: number, yaw = cam.yaw) {
+  const c = Math.cos(cam.tilt), s = Math.sin(cam.tilt), cy = Math.cos(yaw), sy = Math.sin(yaw);
+  // The target sits tz toward the viewer from the pool centre.
+  cam.p = [(tz + dist * s) * sy, dist * c, (tz + dist * s) * cy];
+  cam.f = [-s * sy, -c, -s * cy];
+  cam.r = [cy, 0, -sy];
+  cam.u = [-c * sy, s, -c * cy];
+  cam.ty = Math.tan(FOVY / 2);
+  cam.tx = cam.ty * A;
+  cam.dist = dist;
+  cam.tz = tz;
+}
+const dot3 = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function project(x: number, y: number, z: number): Vec2 {
+  const d: Vec3 = [x - cam.p[0], y - cam.p[1], z - cam.p[2]], zc = dot3(d, cam.f);
+  return [dot3(d, cam.r) / (zc * cam.tx), dot3(d, cam.u) / (zc * cam.ty)];
+}
+// The bar at the foot holds this share of the stage height.
+let foot = 0, footLaid = 0;
+const footOf = (h: number) => Math.min(ui.cover().bottom / h, 0.4);
+// The camera fits the pool and its rim over the bar.
+function fitCam(A: number, pz: number, yaw = cam.yaw) {
+  let dist = 5, tz = 0, xm = 1, y0 = -1, y1 = 1;
+  const X = PX + RIM, Z = pz + RIM, room = 1 - foot;
+  const pts: Vec2[] = shape === 0 ? [[-X, -Z], [X, -Z], [X, Z], [-X, Z]] : outline;
+  for (let i = 0; i < 60; i++) {
+    place(A, dist, tz, yaw);
+    xm = 0; y0 = 1e9; y1 = -1e9;
+    for (const [x, z] of pts) {
+      const q = project(x, HD, z);
+      xm = Math.max(xm, Math.abs(q[0]));
+      y0 = Math.min(y0, q[1]);
+      y1 = Math.max(y1, q[1]);
+    }
+    dist *= Math.max(xm, (y1 - y0) / 2 / room);
+    tz -= ((y0 + y1) / 2 - foot) * pz * 0.6;
+  }
+  place(A, dist, tz, yaw);
+  return { w: xm, h: (y1 - y0) / 2 / room };
+}
+// The front view sets the distance; a turn keeps it, so the view stays close.
+// A tall stage views the bean from its side, so it fills the height.
+let baseYaw = 0;
+function frameCam(A: number) {
+  fitCam(A, PZ, baseYaw);
+  place(A, cam.dist * cam.zoom, cam.tz, cam.yaw);
+}
+interface Petal {
+  x: number; z: number; vx: number; vz: number; a: number; w: number;
+  L0: number; W0: number; L: number; Wd: number; type: number; hue: number; seed: number;
+  K?: undefined;
+}
+type ObjKind = (typeof KIND)[ThingId];
+interface PoolObj {
+  K: ObjKind; s: number; x: number; y: number; z: number; vx: number; vy: number; vz: number;
+  q: Vec4; w: Vec3; yaw: number; held: number | null; tx: number; tz: number;
+  hist: { x: number; z: number; t: number }[]; wet: boolean; f: number; vsub: number; floor: boolean;
+  grow: number; die: number; dying: boolean; bub: number; gurg: number; born: number;
+  L?: undefined;
+}
+const petals: Petal[] = [], objs: PoolObj[] = [];
+let petalScale = 1, outline: Vec2[] = [], lampZ: Vec2 = [-0.62, 0.62];
+function layoutPool(A: number) {
+  aspect = A;
+  footLaid = foot;
+  let pz = PX * POOLS[poolId].ar;
+  // The lane pool takes its shape from the front view.
+  if (shape === 0) {
+    pz = PX / (A * Math.cos(cam.tilt));
+    for (let i = 0; i < 14; i++) {
+      const r = fitCam(A, pz, 0);
+      pz *= (r.w / r.h) ** 0.8;
+    }
+  }
+  // Square cells keep ripples round.
+  const long = Math.max(PX, pz), oz = PZ;
+  NX = Math.round((SIMN * PX) / long);
+  NZ = Math.round((SIMN * pz) / long);
+  PZ = (PX * NZ) / NX;
+  CELL = (2 * PX) / NX;
+  SIM_HZ = WAVE_C / (CELL_SPEED * CELL);
+  damp = Math.exp(-DAMP_RATE / SIM_HZ);
+  TILE = (2 * PX) / Math.round((2 * PX) / 0.1);
+  petalScale = A < 0.9 ? 1.3 : 1;
+  // The rim outline frames the camera; the lamps sit on the end walls.
+  outline = Array.from({ length: 32 }, (_, i) => {
+    const a = (i / 32) * TAU, r = edgeAlong(Math.cos(a), Math.sin(a), RIM);
+    return [Math.cos(a) * r, Math.sin(a) * r];
+  });
+  lampZ = [-edgeAlong(0, -1, 0), edgeAlong(0, 1, 0)];
+  const yaw0 = shape === 2 && A < 0.8 ? Math.PI / 2 : 0;
+  cam.yaw += yaw0 - baseYaw;
+  baseYaw = yaw0;
+  frameCam(A);
+  for (const p of petals) {
+    p.z = (p.z * PZ) / oz;
+    p.L = p.L0 * petalScale;
+    p.Wd = p.W0 * petalScale;
+    [p.x, p.z] = inPool(p.x, p.z, 0.1);
+  }
+  for (const o of objs) { o.z = (o.z * PZ) / oz; [o.x, o.z] = inPool(o.x, o.z, 0.1); }
+}
+
+/* ---------- the frozen relief: a few long, shallow crossing waves ---------- */
+const WAVES = [[14, 0.15, 0.036], [79, 0.115, 0.03], [141, 0.17, 0.04], [205, 0.13, 0.033], [262, 0.1, 0.027], [326, 0.16, 0.038]]
+  .map(([deg, lam, c], i) => {
+    const k = TAU / lam;
+    return { dx: Math.cos(deg * D2R), dz: Math.sin(deg * D2R), k, w: k * c, amp: 2.1 / (k * k), ph: i * 2.399 };
+  });
+
+/* ---------- sound: Tone.js voices on the shared audio kit ---------- */
+type TimedSynth = ToneNS.Synth & { last?: number };
+type TimedNoiseSynth = ToneNS.NoiseSynth & { last?: number };
+interface Vox { p: ToneNS.Panner; f: ToneNS.Filter; a: TimedSynth; b: TimedSynth; n: TimedNoiseSynth }
+interface RingVoice { p: ToneNS.Panner; f: ToneNS.Filter; syn: TimedSynth[] }
+interface Voices {
+  vox: Vox[]; rings: RingVoice[]; at: number; ra: number;
+  lapG: ToneNS.Gain; patG: ToneNS.Gain; swishG: ToneNS.Gain; swishF: ToneNS.Filter;
+}
+const LEAD = 0.004;
+const GESTURE_KEYS = new Set([' ', 'Enter', 'r', 'R', 'n', 'N', 'c', 'C', 'x', 'X', 'p', 'P', '1', '2', '3', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+const kit = audioKit({ gain: 0.55, keys: GESTURE_KEYS });
+let V: Voices | null = null, T = null as unknown as typeof ToneNS, toneLoad: Promise<void> | null = null, plopNext = 0, tickNext = 0, slapNext = 0, gurgleNext = 0;
+const jit = (x: number) => 1 + (Math.random() * 2 - 1) * x;
+// The shared kit loads Tone on its own context, so mute and sleep still hold.
+// The first live call starts the load; voices answer once it lands.
+function voices() {
+  if (!kit.live()) return null;
+  if (V) return V;
+  toneLoad ||= kit.tone().then(m => {
+    toneLoad = null;
+    if (m && !V) { T = m; V = buildVoices(); }
+  });
+  return null;
+}
+// Each voice is two tones and a filtered noise, panned as one.
+// Voices take turns, so overlapping splashes keep their own place.
+const NVOX = 10, NRING = 2;
+function buildVoices(): Voices | null {
+  const out = kit.out;
+  if (!out) return null;
+  const env = { attack: 0.004, decay: 0.1, sustain: 0, release: 0.02 };
+  const vox: Vox[] = Array.from({ length: NVOX }, () => {
+    const p = new T.Panner(0).connect(out), f = new T.Filter({ type: 'bandpass', frequency: 1000, Q: 1 }).connect(p);
+    return {
+      p, f,
+      a: new T.Synth({ oscillator: { type: 'sine' }, envelope: env }).connect(p),
+      b: new T.Synth({ oscillator: { type: 'sine' }, envelope: env }).connect(p),
+      n: new T.NoiseSynth({ noise: { type: 'white' }, envelope: env }).connect(f),
+    };
+  });
+  // Iron rings: inharmonic triangle partials through a soft lowpass.
+  const rings: RingVoice[] = Array.from({ length: NRING }, () => {
+    const p = new T.Panner(0).connect(out), f = new T.Filter({ type: 'lowpass', frequency: 2000, Q: 0.6 }).connect(p);
+    return { p, f, syn: Array.from({ length: 4 }, () => new T.Synth({ oscillator: { type: 'triangle' }, envelope: env }).connect(f)) };
+  });
+  // Two quiet beds: slow lapping and rain hiss.
+  // Thick water laps low and slow.
+  const lapG = new T.Gain(0).connect(out), lapAm = new T.Gain(0.65).connect(lapG);
+  const lapBand = new T.Filter({ type: 'bandpass', frequency: 340, Q: 0.9 });
+  lapBand.chain(new T.Filter({ type: 'lowpass', frequency: 900, Q: 0.5 }), lapAm);
+  new T.LFO(0.17, 220, 460).connect(lapBand.frequency).start();
+  new T.LFO(0.43, 0.33, 0.97).connect(lapAm.gain).start();
+  new T.Noise({ type: 'brown', playbackRate: 0.85, volume: -6 }).connect(lapBand).start();
+  const patG = new T.Gain(0).connect(out);
+  new T.Noise({ type: 'white', volume: -8 }).chain(new T.Filter({ type: 'highpass', frequency: 3200, Q: 0.6 }), patG).start();
+  // The trench hiss: band noise that brightens and swells with speed.
+  const swishG = new T.Gain(0).connect(out), swishF = new T.Filter({ type: 'bandpass', frequency: 500, Q: 1.1 }).connect(swishG);
+  new T.Noise({ type: 'white', volume: -4 }).connect(swishF).start();
+  return { vox, rings, at: 0, ra: 0, lapG, patG, swishG, swishF };
+}
+function voice(t: number, x: number): Vox {
+  if (!V) throw new Error('Pool: voices not ready');
+  const v = V.vox[V.at++ % NVOX];
+  v.p.pan.setValueAtTime(clamp(x, -1, 1) * 0.7, t);
+  return v;
+}
+// Tone refuses two starts at one instant on one synth.
+// Each start moves just past the last; a refusal never stops the frame.
+function startAt(syn: { last?: number }, t: number) {
+  t = Math.max(t, (syn.last || 0) + 0.002);
+  syn.last = t;
+  return t;
+}
+// A tone that glides from f0 to f1, then dies with time constant tau.
+function glide(syn: TimedSynth, t: number, f0: number, f1: number, ramp: number, g: number, tau: number) {
+  t = startAt(syn, t);
+  try {
+    syn.envelope.decay = tau * 4;
+    syn.triggerAttackRelease(f0, tau * 4, t, clamp(g));
+    syn.frequency.exponentialRampToValueAtTime(f1, t + ramp);
+  } catch (err) { /* a dropped note is fine */ }
+}
+// A noise burst through the voice filter, with an optional sweep.
+function burst(v: Vox, t: number, type: BiquadFilterType, f: number, q: number, g: number, tau: number, to = 0, sweep = 0) {
+  t = startAt(v.n, t);
+  v.f.type = type;
+  v.f.Q.setValueAtTime(q, t);
+  v.f.frequency.setValueAtTime(f, t);
+  if (to) v.f.frequency.exponentialRampToValueAtTime(to, t + sweep);
+  try {
+    v.n.envelope.decay = tau * 4;
+    v.n.triggerAttackRelease(tau * 4, t, clamp(g));
+  } catch (err) { /* a dropped burst is fine */ }
+}
+// A plop: a bubble's rising ring, with spray for bigger drops.
+// Bigger drops ring lower and longer.
+function plop(x: number, s: number) {
+  if (!voices() || !kit.ac) return;
+  const t = kit.ac.currentTime + LEAD;
+  if (t < plopNext && s < 0.9) return;
+  plopNext = t + 0.035;
+  const g = lerp(0.45, 1, s) * jit(0.12), v = voice(t, x), f0 = lerp(1150, 280, s) * jit(0.07);
+  glide(v.a, t, f0, f0 * lerp(2.3, 1.7, s), lerp(0.045, 0.1, s), 0.34 * g, lerp(0.024, 0.065, s));
+  if (s > 0.3) burst(v, t, 'bandpass', lerp(2600, 1300, s) * jit(0.1), 0.8, 0.07 * g * s, 0.03 + 0.08 * s);
+}
+// A heavy thing: a wash, a deep thump and one big bubble.
+// The size of the sploosh follows the splash power.
+function sploosh(x: number, S: number) {
+  if (!voices() || !kit.ac) return;
+  const t = kit.ac.currentTime + LEAD, k = clamp(S / 1.5), g = lerp(0.6, 1.1, k), v = voice(t, x);
+  burst(v, t, 'lowpass', 2800 * jit(0.08), 0.7, 0.5 * g, 0.12 + 0.16 * k, lerp(520, 300, k), 0.3 + 0.25 * k);
+  glide(v.a, t, lerp(130, 80, k) * jit(0.05), 36, 0.3, 0.62 * g, 0.08 + 0.05 * k);
+  const f0 = lerp(380, 170, k) * jit(0.06);
+  glide(v.b, t + 0.05 + 0.04 * k, f0, f0 * 1.9, 0.16, 0.22 * g, 0.06);
+}
+// A raindrop or a falling droplet: a tiny high plink.
+function tick(x: number, s = Math.random()) {
+  if (!voices() || !kit.ac) return;
+  const t = kit.ac.currentTime + LEAD;
+  if (t < tickNext) return;
+  tickNext = t + rand(0.035, 0.09);
+  const f = lerp(2700, 1500, s) * jit(0.08);
+  glide(voice(t, x).a, t, f, f * 1.8, 0.025, 0.07 * lerp(0.3, 0.6, s) * jit(0.2), 0.012);
+}
+// A bubble lets go under water: a short low chirp.
+function gurgle(x: number, s = Math.random()) {
+  if (!voices() || !kit.ac) return;
+  const t = kit.ac.currentTime + LEAD;
+  if (t < gurgleNext) return;
+  gurgleNext = t + rand(0.045, 0.12);
+  const f = lerp(820, 300, s) * jit(0.12);
+  glide(voice(t, x).a, t, f, f * lerp(1.7, 1.4, s), lerp(0.04, 0.07, s), 0.13 * jit(0.25), lerp(0.018, 0.04, s));
+}
+// Iron meets tile under water: a muffled ring over a thud.
+// Each shape rings with its own inharmonic partials.
+const RINGS: Record<number, { f: number; p: Vec3[] }> = {
+  1: { f: 420, p: [[1, 1, 0.45], [2.41, 0.62, 0.3], [3.93, 0.42, 0.2], [5.62, 0.28, 0.13]] },
+  2: { f: 300, p: [[1, 1, 0.3], [2.72, 0.5, 0.17], [5.18, 0.3, 0.1]] },
+};
+function clank(x: number, vel: number, type: number) {
+  if (!voices() || !V || !kit.ac) return;
+  const t = kit.ac.currentTime + LEAD, e = clamp(vel / 0.5, 0.15, 1), R = RINGS[type] || RINGS[1];
+  const r = V.rings[V.ra++ % NRING];
+  r.p.pan.setValueAtTime(clamp(x, -1, 1) * 0.7, t);
+  r.f.frequency.setValueAtTime(1400 + 1000 * e, t);
+  R.p.forEach(([k, amp, tau], i) => {
+    const f = R.f * k * jit(0.012);
+    glide(r.syn[i], t, f, f * 0.995, 0.3, 0.2 * amp * e, tau);
+  });
+  glide(voice(t, x).a, t, 110, 42, 0.12, 0.45 * e, 0.05);
+}
+// Water slaps a wall: a short wash sweeping down.
+function slap(x: number, e: number) {
+  if (!voices() || !kit.ac) return;
+  const t = kit.ac.currentTime + LEAD;
+  if (t < slapNext) return;
+  slapNext = t + rand(0.3, 0.8);
+  burst(voice(t, x), t, 'bandpass', 820 * jit(0.1), 1.4, 0.08 * e * jit(0.2), 0.08, 240, 0.18);
+}
+// Bed levels change only when they move by a step.
+let bedLap = -1, bedPat = -1;
+function bedLevel(e: number) {
+  const lap = Math.round(clamp(e * 5, 0, 0.45) * 100) / 100, pat = raining ? 0.05 : 0;
+  if ((lap === bedLap && pat === bedPat) || !voices() || !V || !kit.ac) return;
+  const t = kit.ac.currentTime;
+  V.lapG.gain.setTargetAtTime(lap, t, 0.25);
+  V.patG.gain.setTargetAtTime(pat, t, 0.5);
+  bedLap = lap;
+  bedPat = pat;
+}
+
+/* ---------- shaders ---------- */
+const NPM = 11, NOB = 10;
+const CONSTS = `
+${Object.entries(PAL).map(([k, c]) => `const vec3 ${k} = ${v3(c)};`).join('\n')}
+const vec3 SIG = vec3(0.85, 0.19, 0.11), SIGS = vec3(0.45);
+// Petals and leaves let some light through; twigs and grit do not.
+const vec3 PETAL_T = vec3(0.55, 0.3, 0.36), LEAF_T = vec3(0.12, 0.2, 0.06), FLT_T = vec3(0.05);
+const float BAND = 0.1, WLH = 0.075, GW = 0.045, COPE_W = 0.07, MEN = 0.06, MEN_L = 0.02, VSW = 0.55, EXPO = 0.8, EXPON = 1.0;
+const float CAUS_K = 3.0, LAMPX = 0.0, LAMPY = -0.19, LENS_E = 2.6, BALL_R = 0.058;
+const int NPM = ${NPM}, NOB = ${NOB};`;
+const SWELL = `
+const vec4 WV[6] = vec4[6](${WAVES.map(v => `vec4(${f5(v.dx)}, ${f5(v.dz)}, ${f5(v.k)}, ${f5(v.w)})`).join(', ')});
+const vec2 WA[6] = vec2[6](${WAVES.map(v => `vec2(${f5(v.amp)}, ${f5(v.ph)})`).join(', ')});
+// Height and slope of the frozen relief.
+vec3 swell(vec2 p) {
+  vec3 s = vec3(0.0);
+  for (int i = 0; i < 6; i++) {
+    vec4 w = WV[i];
+    float ph = w.z * dot(w.xy, p) - w.w * uT + WA[i].y, a = WA[i].x * uAmp;
+    s.x += a * sin(ph);
+    s.yz += a * w.z * cos(ph) * w.xy;
+  }
+  return s;
+}`;
+// The pool edge as a distance field; the JS poolSd matches it.
+const SHAPE = `
+uniform int uShape;
+float sminP(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+float poolSd(vec2 p) {
+  if (uShape == 0) {
+    vec2 d = abs(p) - uPool.xy;
+    return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+  }
+  if (uShape == 1) return length(p) - uPool.x;
+  vec2 q = p / uPool.x;
+  float d = sminP(length(q - vec2(-0.42, -0.08)) - 0.58, length(q - vec2(0.5, 0.12)) - 0.48, 0.3);
+  return -sminP(-d, length(q - vec2(0.0, 0.85)) - 0.42, 0.2) * uPool.x;
+}
+// The outward unit normal of the edge.
+vec2 poolGrad(vec2 p) {
+  const vec2 e = vec2(0.002, 0.0);
+  return normalize(vec2(poolSd(p + e) - poolSd(p - e), poolSd(p + e.yx) - poolSd(p - e.yx)) + 1e-7);
+}`;
+const PETAL_U = `uniform vec4 uPA[${NPM}], uPB[${NPM}];
+uniform int uNP;`;
+const PETAL_FN = `
+// Returns the distance to floater i in world units.
+// q gets the local coordinates.
+float petalSd(vec2 p, int i, out vec2 q) {
+  vec4 A = uPA[i], B = uPB[i];
+  vec2 d = p - A.xy;
+  q = vec2(dot(d, A.zw), dot(d, vec2(-A.w, A.z))) / B.xy;
+  float s;
+  if (B.z < 0.5) {
+    // A blossom petal widens outward and has a notch at the tip.
+    float w = 0.56 + 0.44 * smoothstep(-1.0, 0.45, q.x);
+    s = length(vec2(q.x, q.y / w)) - 1.0;
+    s = max(s, 0.2 - length(q - vec2(1.1, 0.0)));
+  } else if (B.z < 1.5) {
+    // A leaf narrows to a point at both ends and trails a short stalk.
+    s = max(abs(q.y) - (1.0 - q.x * q.x) * (1.0 + 0.2 * q.x), abs(q.x) - 1.0);
+    s = min(s, max(abs(q.y) - 0.05, abs(q.x + 1.15) - 0.17));
+  } else if (B.z < 2.5) {
+    // A twig bows a little and forks once.
+    float y = q.y - 0.12 * q.x * q.x;
+    s = length(vec2(max(abs(q.x) - 1.0, 0.0), y)) - 0.12 * (1.0 - 0.25 * q.x);
+    vec2 a = q - vec2(0.15, 0.0), b = vec2(0.45, 0.4);
+    s = min(s, length(a - b * clamp(dot(a, b) / dot(b, b), 0.0, 1.0)) - 0.07);
+  } else {
+    // Grit: a lumpy little clump.
+    s = length(q) - (1.0 + 0.18 * sin(atan(q.y, q.x) * 3.0 + B.w * 6.28) + 0.08 * sin(atan(q.y, q.x) * 7.0));
+  }
+  return s * B.y;
+}
+float petals(vec2 p, out int k, out vec2 q) {
+  float best = 1e3;
+  vec2 lq;
+  k = -1;
+  q = vec2(0.0);
+  for (int i = 0; i < uNP; i++) {
+    float s = petalSd(p, i, lq);
+    if (s < best) { best = s; k = i; q = lq; }
+  }
+  return best;
+}
+// Water climbs a floater's edge.
+// The surface slopes up toward the floater.
+vec2 meniscus(vec2 p, int k, float s) {
+  if (k < 0 || s <= 0.0 || s > 0.12) return vec2(0.0);
+  vec2 q;
+  vec2 n = vec2(petalSd(p + vec2(0.002, 0.0), k, q) - s, petalSd(p + vec2(0.0, 0.002), k, q) - s) / 0.002;
+  // The rise starts flat at the edge, so light bends gently.
+  float x = s / MEN_L;
+  return -MEN * x * exp(1.0 - x) * n;
+}`;
+// Thrown things: a ball, an anvil and a kettlebell as distance fields.
+// A holds centre and scale; B holds shape and bound radius.
+// R turns local points into world points.
+const OBJ_U = `uniform vec4 uOA[${NOB}], uOB[${NOB}];
+uniform mat3 uOR[${NOB}];
+uniform int uNO;`;
+const OBJ_FN = `
+float sdBox(vec3 p, vec3 b, float r) {
+  vec3 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+}
+float smin(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+// An anvil: foot, waist, flat face and a horn toward +x.
+// Two holes cut the face: a square one and a round one.
+float sdAnvil(vec3 p) {
+  float foot = sdBox(p - vec3(0.0, -0.046, 0.0), vec3(0.06, 0.01, 0.042), 0.003);
+  float waist = sdBox(p - vec3(0.0, -0.012, 0.0), vec3(0.034, 0.026, 0.022), 0.004);
+  float face = sdBox(p - vec3(-0.006, 0.031, 0.0), vec3(0.068, 0.017, 0.034), 0.003);
+  vec3 h = p - vec3(0.055, 0.0, 0.0);
+  float t = clamp(h.x / 0.095, 0.0, 1.0);
+  float horn = (length(vec2(h.y - mix(0.03, 0.04, t), h.z)) - mix(0.03, 0.002, t)) * 0.92;
+  horn = max(horn, max(-h.x, h.x - 0.095));
+  horn = max(horn, p.y - 0.048);
+  float d = smin(smin(foot, waist, 0.008), face, 0.006);
+  d = smin(d, horn, 0.005);
+  d = max(d, -sdBox(p - vec3(-0.05, 0.04, 0.0), vec3(0.0065, 0.02, 0.0065), 0.0));
+  d = max(d, -max(length(p.xz - vec2(-0.03, 0.0)) - 0.0045, 0.014 - p.y));
+  return d;
+}
+// A kettlebell: a ball with a flat base and an arched handle.
+float sdBell(vec3 p) {
+  float body = max(length(p) - 0.05, -p.y - 0.04);
+  vec3 q = p - vec3(0.0, 0.05, 0.0);
+  float handle = length(vec2(length(q.xy) - 0.034, q.z)) - 0.0085;
+  return smin(body, handle, 0.01);
+}
+vec3 objLocal(int i, vec3 p) { return ((p - uOA[i].xyz) * uOR[i]) / uOA[i].w; }
+float objSd(int i, vec3 p) {
+  vec3 lp = objLocal(i, p);
+  float ty = uOB[i].x, d;
+  if (ty < 0.5) d = length(lp) - BALL_R;
+  else if (ty < 1.5) d = sdAnvil(lp);
+  else d = sdBell(lp);
+  return d * uOA[i].w;
+}
+vec3 objNormal(int i, vec3 p) {
+  const vec2 k = vec2(1.0, -1.0);
+  const float e = 0.0005;
+  return normalize(k.xyy * objSd(i, p + k.xyy * e) + k.yyx * objSd(i, p + k.yyx * e)
+    + k.yxy * objSd(i, p + k.yxy * e) + k.xxx * objSd(i, p + k.xxx * e));
+}
+// Marches each object inside its bound sphere and keeps the nearest.
+// cov is the pixel coverage, so silhouettes stay smooth.
+float traceObjs(vec3 ro, vec3 rd, float tmax, float pa, float t0, out int id, out float cov) {
+  float best = tmax;
+  id = -1;
+  cov = 0.0;
+  for (int i = 0; i < uNO; i++) {
+    vec4 A = uOA[i];
+    if (A.w < 0.01) continue;
+    float br = uOB[i].y * A.w;
+    vec3 oc = ro - A.xyz;
+    float b = dot(oc, rd), h = b * b - dot(oc, oc) + br * br;
+    if (h <= 0.0) continue;
+    h = sqrt(h);
+    float t = max(-b - h, 0.0), t1 = min(-b + h, best), c = 0.0, tc = t;
+    for (int k = 0; k < 80; k++) {
+      if (t > t1) break;
+      float d = objSd(i, ro + rd * t), px = pa * (t0 + t);
+      float e = 1.0 - d / px;
+      if (e > c) { c = e; tc = t; }
+      if (d < 0.25 * px) { c = 1.0; tc = t; break; }
+      t += max(d * 0.85, 0.2 * px);
+    }
+    c = clamp(c, 0.0, 1.0);
+    if (c > 0.0 && tc < best) { best = tc; id = i; cov = c; }
+  }
+  return best;
+}
+// Soft shadow: the ray grazes objects and darkens by its nearest pass.
+float shadowObjs(vec3 ro, vec3 rd, float tmax, float k) {
+  float res = 1.0;
+  for (int i = 0; i < uNO; i++) {
+    vec4 A = uOA[i];
+    if (A.w < 0.01) continue;
+    float br = uOB[i].y * A.w;
+    vec3 oc = ro - A.xyz;
+    float b = dot(oc, rd), h = b * b - dot(oc, oc) + br * br;
+    if (h <= 0.0) continue;
+    h = sqrt(h);
+    float t = max(-b - h, 0.002), t1 = min(-b + h, tmax);
+    for (int s = 0; s < 40; s++) {
+      if (t > t1) break;
+      float d = objSd(i, ro + rd * t);
+      res = min(res, k * d / t);
+      if (res < 0.001) return 0.0;
+      t += clamp(d, 0.002, 0.04);
+    }
+  }
+  res = clamp(res, 0.0, 1.0);
+  return res * res * (3.0 - 2.0 * res);
+}`;
+const NOISE = `
+float hash(vec2 p) {
+  vec3 q = fract(p.xyx * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}`;
+const TONE = `
+vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+vec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }`;
+const HEAD = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;`;
+const TRI = `#version 300 es
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+// One wave step: neighbours pull each cell.
+// Viscosity smooths the velocity field, so fine ripples die first.
+// Clamped edges reflect waves like walls.
+// Each cutter holds a hole open and heaps a rim ahead of its motion.
+const SIM_FS = `${HEAD}
+uniform sampler2D uSim;
+uniform float uDamp;
+uniform vec4 uPool;
+uniform vec4 uCut[4];
+uniform vec2 uCutV[4];
+uniform int uNC;
+out vec4 o;
+${SHAPE}
+vec2 cellW(ivec2 q) { return ((vec2(q) + 0.5) / vec2(textureSize(uSim, 0)) * 2.0 - 1.0) * uPool.xy; }
+// A neighbour beyond the edge mirrors this cell, so walls reflect.
+vec2 nb(ivec2 q, ivec2 m, vec2 c) {
+  q = clamp(q, ivec2(0), m);
+  return poolSd(cellW(q)) > 0.0 ? c : texelFetch(uSim, q, 0).xy;
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy), m = textureSize(uSim, 0) - 1;
+  vec4 c = texelFetch(uSim, p, 0);
+  if (poolSd(cellW(p)) > 0.0) { o = vec4(0.0); return; }
+  vec2 s = nb(p + ivec2(1, 0), m, c.xy) + nb(p - ivec2(1, 0), m, c.xy) + nb(p + ivec2(0, 1), m, c.xy) + nb(p - ivec2(0, 1), m, c.xy);
+  float v = (c.y + (s.x * 0.25 - c.x) * ${C2.toFixed(3)} + (s.y * 0.25 - c.y) * ${NU.toFixed(3)}) * uDamp;
+  float h = (c.x + v) * 0.99985;
+  vec2 w = (gl_FragCoord.xy / vec2(textureSize(uSim, 0)) * 2.0 - 1.0) * uPool.xy;
+  for (int i = 0; i < uNC; i++) {
+    vec4 C = uCut[i];
+    float r = C.z, hole = 1.0 - smoothstep(0.45 * r, r, length(w - C.xy));
+    float dr = (length(w - C.xy - uCutV[i] * 0.06) - 1.25 * r) / (0.4 * r);
+    float rim = exp(-dr * dr);
+    // The hole pulls hard; the rim only leans, so water still flows.
+    float k = hole * 0.45 + rim * 0.06;
+    h += (C.w * (0.25 * rim - hole) - h) * k;
+    v *= 1.0 - k;
+  }
+  o = vec4(h, v, c.zw);
+}`;
+// Slopes go into B and A for the light passes.
+const GRAD_FS = `${HEAD}
+uniform sampler2D uSim;
+uniform float uCell;
+uniform vec4 uPool;
+out vec4 o;
+${SHAPE}
+vec2 cellW(ivec2 q) { return ((vec2(q) + 0.5) / vec2(textureSize(uSim, 0)) * 2.0 - 1.0) * uPool.xy; }
+float hb(ivec2 q, ivec2 m, float c) {
+  q = clamp(q, ivec2(0), m);
+  return poolSd(cellW(q)) > 0.0 ? c : texelFetch(uSim, q, 0).x;
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy), m = textureSize(uSim, 0) - 1;
+  vec4 c = texelFetch(uSim, p, 0);
+  float r = hb(p + ivec2(1, 0), m, c.x), l = hb(p - ivec2(1, 0), m, c.x);
+  float u = hb(p + ivec2(0, 1), m, c.x), d = hb(p - ivec2(0, 1), m, c.x);
+  o = vec4(c.xy, (r - l) / (2.0 * uCell), (u - d) / (2.0 * uCell));
+}`;
+// Drops dent the surface.
+// A moving finger pushes water ahead of it.
+const DIST_FS = `${HEAD}
+uniform sampler2D uSim;
+uniform vec4 uPool;
+uniform vec4 uDrop[16], uSeg[16];
+uniform vec2 uSegK[16];
+uniform int uND, uNS;
+out vec4 o;
+float bump(vec2 d, float r) {
+  float x = length(d) / r;
+  return x < 1.0 ? 0.5 + 0.5 * cos(3.14159265 * x) : 0.0;
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec2 w = (gl_FragCoord.xy / vec2(textureSize(uSim, 0)) * 2.0 - 1.0) * uPool.xy;
+  vec4 c = texelFetch(uSim, p, 0);
+  for (int i = 0; i < uND; i++) c.x += uDrop[i].w * bump(w - uDrop[i].xy, uDrop[i].z);
+  for (int i = 0; i < uNS; i++) c.x += uSegK[i].y * (bump(w - uSeg[i].zw, uSegK[i].x) - bump(w - uSeg[i].xy, uSegK[i].x));
+  o = c;
+}`;
+// Each floater's pixel and each object's pixel read the water under it.
+// The last pixel sums the wave energy.
+const PROBE_FS = `${HEAD}
+uniform sampler2D uSim;
+uniform vec4 uPool;
+uniform vec4 uPA[${NPM}], uOA[${NOB}];
+uniform int uNP, uNO;
+out vec4 o;
+void main() {
+  int i = int(gl_FragCoord.x);
+  if (i < ${NPM}) { o = i < uNP ? texture(uSim, uPA[i].xy / uPool.xy * 0.5 + 0.5) : vec4(0.0); return; }
+  if (i < ${NPM + NOB}) { int j = i - ${NPM}; o = j < uNO ? texture(uSim, uOA[j].xz / uPool.xy * 0.5 + 0.5) : vec4(0.0); return; }
+  vec2 n = vec2(textureSize(uSim, 0));
+  vec3 e = vec3(0.0);
+  for (int y = 0; y < 32; y++) {
+    for (int x = 0; x < 32; x++) {
+      vec4 c = texelFetch(uSim, ivec2((vec2(x, y) + 0.5) / 32.0 * n), 0);
+      e.xy += vec2(c.y * c.y, dot(c.zw, c.zw));
+      e.z = max(e.z, abs(c.x));
+    }
+  }
+  o = vec4(e.xy / 1024.0, e.z, 0.0);
+}`;
+// White water: foam rides the slopes, spreads a little and fades.
+// Torn, fast water and cut trenches whip up new foam.
+const FOAM_FS = `${HEAD}
+uniform sampler2D uSim, uFoam;
+uniform vec4 uPool;
+uniform float uDt;
+uniform vec4 uCut[4];
+uniform vec2 uCutV[4];
+uniform int uNC;
+out vec4 o;
+${SHAPE}
+void main() {
+  vec2 n = vec2(textureSize(uFoam, 0)), uv = gl_FragCoord.xy / n, w = (uv * 2.0 - 1.0) * uPool.xy;
+  if (poolSd(w) > 0.0) { o = vec4(0.0); return; }
+  vec4 s = texture(uSim, uv);
+  // Foam slides downhill on the waves it rides.
+  float f = texture(uFoam, uv + s.zw * 0.12 * uDt / (2.0 * uPool.xy)).r;
+  vec2 px = 1.0 / n;
+  float nb = texture(uFoam, uv + vec2(px.x, 0.0)).r + texture(uFoam, uv - vec2(px.x, 0.0)).r
+           + texture(uFoam, uv + vec2(0.0, px.y)).r + texture(uFoam, uv - vec2(0.0, px.y)).r;
+  f = mix(f, nb * 0.25, 0.12);
+  float src = smoothstep(0.5, 1.3, length(s.zw)) * 8.0 + smoothstep(0.0012, 0.007, abs(s.y)) * 5.0;
+  for (int i = 0; i < uNC; i++) {
+    float d = length(w - uCut[i].xy), r = uCut[i].z;
+    src += (1.0 - smoothstep(0.8 * r, 2.0 * r, d)) * (2.0 + 25.0 * length(uCutV[i]));
+  }
+  f = (f + src * uDt) * exp(-uDt / 2.5);
+  o = vec4(min(f, 1.5), 0.0, 0.0, 1.0);
+}`;
+// Caustics: each surface vertex follows its refracted sun ray down.
+// The floor gathers light where the ray grid bunches up.
+// Each colour bends by its own index, so bright lines fringe.
+const CAUS_VS = `${HEAD}
+uniform sampler2D uSim, uFoam;
+uniform ivec2 uN;
+uniform vec4 uPool;
+uniform vec3 uSun, uRl;
+uniform float uT, uAmp, uEta;
+${PETAL_U}
+out vec2 vOld, vNew;
+out vec3 vTint;
+${CONSTS}
+${SHAPE}
+${SWELL}
+${PETAL_FN}
+void main() {
+  ivec2 c = ivec2(gl_VertexID % uN.x, gl_VertexID / uN.x);
+  vec2 uv = (vec2(c) + 0.5) / vec2(uN);
+  vec2 p = (vec2(c) / vec2(uN - 1) * 2.0 - 1.0) * uPool.xy;
+  vec4 s = textureLod(uSim, uv, 0.0);
+  vec3 sw = swell(p);
+  int k;
+  vec2 q;
+  float ps = petals(p, k, q);
+  // Live ripples bend the light harder than the still relief does.
+  vec2 g = clamp(s.zw * CAUS_K + sw.yz + meniscus(p, k, ps), -2.0, 2.0);
+  vec3 r = refract(-uSun, normalize(vec3(-g.x, 1.0, -g.y)), uEta);
+  float h = s.x + sw.x;
+  vec3 f = vec3(p.x, h, p.y) + r * ((-uPool.z - h) / r.y);
+  // A floor point maps back along calm-water light to the surface.
+  vNew = f.xz - f.y * uRl.xz / uRl.y;
+  vOld = p;
+  float cov = smoothstep(0.016, -0.012, ps);
+  // Light fades over the last cells to soften wall shadows.
+  float ty = uPB[max(k, 0)].z;
+  vTint = mix(vec3(1.0), ty < 0.5 ? PETAL_T : ty < 1.5 ? LEAF_T : FLT_T, cov) * smoothstep(0.0, 5.0 * uPool.x / float(uN.x), -poolSd(p));
+  // Foam scatters the light, so the floor under it goes dim.
+  vTint *= 1.0 - 0.7 * clamp(textureLod(uFoam, uv, 0.0).r, 0.0, 1.0);
+  gl_Position = vec4(vNew / uPool.xy, 0.0, 1.0);
+}`;
+const CAUS_FS = `${HEAD}
+in vec2 vOld, vNew;
+in vec3 vTint;
+out vec4 o;
+void main() {
+  vec2 ax = dFdx(vOld), ay = dFdy(vOld), bx = dFdx(vNew), by = dFdy(vNew);
+  float a0 = abs(ax.x * ay.y - ax.y * ay.x), a1 = abs(bx.x * by.y - bx.y * by.x);
+  o = vec4(vTint * min(a0 / max(a1, 1e-14), 18.0), 1.0);
+}`;
+// The view: one ray per pixel through deck, wall, water and tile.
+// The ray also meets the thrown things.
+const VIEW_FS = `${HEAD}
+uniform sampler2D uSim, uCaus, uFoam;
+uniform vec2 uRes, uTan;
+uniform vec3 uCam, uFwd, uRight, uUp, uSun, uRl;
+uniform vec4 uPool;
+uniform float uT, uAmp, uTile, uSeed, uNight, uHmax;
+uniform vec3 uTileA, uTileB, uGrout, uDeckC, uCopeC, uJointC;
+uniform vec2 uLampZ;
+${PETAL_U}
+${OBJ_U}
+out vec4 o;
+${CONSTS}
+${SHAPE}
+// Day and night set these once per pixel.
+vec3 gSun, gAmb;
+float gLamp;
+${NOISE}
+${SWELL}
+${PETAL_FN}
+${OBJ_FN}
+${TONE}
+float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+float joint(float x, float w) {
+  float d = abs(fract(x) - 0.5), fw = fwidth(x);
+  return smoothstep(0.5 - w - fw, 0.5 - w + fw, d);
+}
+// Day: peach at the horizon and clear blue overhead.
+// Night: deep blue, a moon halo and a few stars.
+vec3 sky(vec3 d) {
+  float up = pow(clamp(d.y, 0.0, 1.0), 0.55);
+  vec3 day = mix(HOR, ZEN, up) + HALO * pow(max(dot(d, uSun), 0.0), 7.0) * 0.5;
+  if (uNight < 0.001) return day;
+  vec3 night = mix(NHOR, NZEN, up) + MOONH * pow(max(dot(d, uSun), 0.0), 24.0);
+  vec2 sp = d.xz / max(d.y, 0.08) * 60.0, id = floor(sp), f = fract(sp) - 0.5;
+  vec2 jt = vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5;
+  float h = hash(id + 41.0);
+  night += STAR * step(0.972, h) * (0.4 + 1.6 * fract(h * 37.0)) * (1.0 - smoothstep(0.05, 0.11, length(f - jt * 0.6)));
+  return mix(day, night, uNight);
+}
+// The tile coordinate along a wall.
+// Round walls wrap a whole number of tiles.
+float wallU(vec3 P, vec3 N) {
+  if (uShape == 0) return abs(N.x) > 0.5 ? P.z + uPool.y : P.x + uPool.x;
+  float n = max(round(6.2831853 * uPool.x * (uShape == 1 ? 1.0 : 0.78) / uTile), 1.0);
+  return (atan(P.z, P.x) / 6.2831853 + 0.5) * n * uTile;
+}
+// Two-tone tiles with cut joints: face 0 is the floor, face 1 a wall.
+// Dark tiles edge the floor, mark the lanes and band the waterline.
+vec3 tiles(vec2 fq, float face) {
+  vec2 g = fq / uTile, id = floor(g), f = fract(g), fw = fwidth(g);
+  vec2 cen = (id + 0.5) * uTile;
+  float dark;
+  if (face < 0.5) {
+    vec2 cc = cen - uPool.xy;
+    dark = step(-poolSd(cc), BAND);
+    // The plunge has a ring and a dot; the lagoon is a checker.
+    if (uShape == 1) dark = max(dark, max(step(abs(length(cc) - 0.5 * uPool.x), uTile * 0.5), step(length(cc), uTile * 0.8)));
+    if (uShape == 2) dark = max(dark, mod(id.x + id.y, 2.0));
+    // Lanes run along the long side and end in a cross bar.
+    bool lx = uPool.x >= uPool.y;
+    float along = lx ? cen.x - uPool.x : cen.y - uPool.y, hl = lx ? uPool.x : uPool.y;
+    float ia = lx ? id.y : id.x, side = lx ? uPool.y : uPool.x;
+    // Two lanes, each one tile wide, sit at a quarter and three quarters.
+    float lane = min(abs(ia - floor(side * 0.5 / uTile)), abs(ia - floor(side * 1.5 / uTile)));
+    float reach = hl - abs(along);
+    float stripe = step(lane, 0.5) * step(3.0 * uTile, reach);
+    float bar = step(lane, 1.5) * step(abs(reach - 3.5 * uTile), uTile * 0.5);
+    if (uShape == 0) dark = max(dark, max(stripe, bar));
+  } else {
+    dark = max(step(cen.y, BAND), step(uPool.z - WLH, cen.y));
+  }
+  vec3 c = mix(uTileA, uTileB, dark);
+  vec2 e2 = min(f, 1.0 - f), m = smoothstep(GW - fw, GW + fw, e2);
+  vec3 res = mix(uGrout, c, m.x * m.y);
+  // Far tiles blend to their mean so the grid never shimmers.
+  vec3 avg = mix(c, uGrout, 0.25);
+  return mix(res, avg, smoothstep(0.35, 0.8, max(fw.x, fw.y)));
+}
+// One flat ground colour, a pale coping band with cut joints.
+// At night the lit water washes the coping nearest it.
+vec3 deck(vec3 Q, float e) {
+  float fe = fwidth(e);
+  float cope = 1.0 - smoothstep(COPE_W - fe, COPE_W + fe, e);
+  vec3 c = mix(uDeckC, uCopeC, cope);
+  bool sideX = abs(Q.x) - uPool.x > abs(Q.z) - uPool.y;
+  float jc = joint(wallU(Q, vec3(sideX ? 1.0 : 0.0, 0.0, 0.0)) / 0.4, 0.014) * cope;
+  float jr = 1.0 - smoothstep(0.004 - fe, 0.004 + fe, abs(e - COPE_W));
+  c = mix(c, uJointC, max(jc, jr));
+  return c * (gSun * uSun.y + gAmb * 0.8 + WGLOW * gLamp * 0.22 * exp(-max(e, 0.0) / 0.07));
+}
+vec3 caustic(vec2 cp) {
+  vec2 uv = cp / uPool.xy * 0.5 + 0.5;
+  // The wall's shadow edge has a narrow penumbra.
+  return texture(uCaus, uv).rgb * clamp(-poolSd(cp) / 0.012, 0.0, 1.0);
+}
+// Sun or moon light reaches P under water, then air above.
+// Objects on either leg cast the shadow.
+float sunShadow(vec3 P) {
+  vec3 L = -uRl;
+  float ts = max(-P.y, 0.0) / L.y;
+  float s = shadowObjs(P, L, ts, 7.0);
+  if (s < 0.01) return 0.0;
+  return s * shadowObjs(P + L * ts, uSun, 1.2, 14.0);
+}
+// Two lamps sit in the end walls and face into the pool.
+float lampFall(vec3 P, float sz, out vec3 L, out float d) {
+  vec3 v = vec3(LAMPX, LAMPY, sz < 0.0 ? uLampZ.x : uLampZ.y) - P;
+  d = length(v);
+  L = v / max(d, 1e-4);
+  float r = 0.16 + 0.24 * max(uPool.x, uPool.y);
+  // The far lamp shows; the near one is a dimmer fill.
+  return smoothstep(-0.1, 0.65, sz * L.z) / (1.0 + d * d / (r * r)) * (sz < 0.0 ? 1.0 : 0.55);
+}
+float lampGlow(vec3 P) {
+  vec3 L;
+  float d;
+  return lampFall(P, -1.0, L, d) + lampFall(P, 1.0, L, d);
+}
+// Lamp light breaks on the ripples, so caustics glow on tile.
+vec3 lampLight(vec3 P, vec3 N, float cz) {
+  if (gLamp < 0.001) return vec3(0.0);
+  vec3 L1, L2;
+  float d1, d2;
+  float a1 = lampFall(P, -1.0, L1, d1), a2 = lampFall(P, 1.0, L2, d2);
+  float l1 = a1 * (0.2 + 0.8 * max(dot(N, L1), 0.0)), l2 = a2 * (0.2 + 0.8 * max(dot(N, L2), 0.0));
+  // The nearer lamp casts the object shadows.
+  if (uNO > 0) {
+    if (a1 >= a2) l1 *= shadowObjs(P, L1, d1 - 0.06, 8.0);
+    else l2 *= shadowObjs(P, L2, d2 - 0.06, 8.0);
+  }
+  return LAMPC * gLamp * (l1 + l2) * mix(1.0, cz * 1.15, 0.8);
+}
+// Paint and finish for each thing, from its local point and normal.
+vec3 objMat(int i, vec3 lp, vec3 ln, out float gloss, out float spec) {
+  float ty = uOB[i].x;
+  if (ty < 0.5) {
+    // A beach ball: six painted gores and two white caps.
+    vec3 u = lp / BALL_R;
+    float a = (atan(u.z, u.x) / 6.2831853 + 0.5) * 6.0, id = floor(a);
+    vec3 c = id < 1.0 ? BAR : id < 2.0 ? BAW : id < 3.0 ? BAB : id < 4.0 ? BAY : id < 5.0 ? BAW : BAT;
+    float cap = smoothstep(0.885, 0.9, abs(u.y));
+    float cut = 1.0 - smoothstep(0.006, 0.014, abs(abs(u.y) - 0.872));
+    c = mix(c, BAW, cap) * (1.0 - 0.7 * cut);
+    gloss = 70.0;
+    spec = 0.45;
+    return c;
+  }
+  if (ty < 1.5) {
+    // Cast iron, with the face and horn top ground to bright steel.
+    float face = step(0.0465, lp.y) * smoothstep(0.75, 0.95, ln.y);
+    gloss = mix(22.0, 160.0, face);
+    spec = mix(0.25, 1.1, face);
+    return mix(IRON, STEEL, face);
+  }
+  // Orange enamel on the bell, bare iron on the handle and base.
+  float bare = max(step(0.0515, length(lp)) * step(0.02, lp.y), step(lp.y, -0.0392));
+  float groove = 1.0 - smoothstep(0.0012, 0.0026, abs(lp.y + 0.006));
+  gloss = mix(60.0, 26.0, bare);
+  spec = mix(0.5, 0.3, bare);
+  return mix(BELL, IRON, max(bare, groove * 0.85));
+}
+// Above the water a thing takes sun or moon and sky.
+// Below it takes caustics, lamp light and the water's tint.
+vec3 shadeObj(int i, vec3 P, vec3 rd) {
+  vec3 N = objNormal(i, P);
+  vec3 lp = objLocal(i, P), ln = N * uOR[i];
+  float gloss, spec;
+  vec3 alb = objMat(i, lp, ln, gloss, spec), h = reflect(rd, N), c;
+  float fr = 0.04 + 0.96 * pow(1.0 - clamp(dot(-rd, N), 0.0, 1.0), 5.0);
+  if (P.y >= 0.0) {
+    float sh = shadowObjs(P + N * 0.003, uSun, 2.0, 12.0);
+    vec3 below = WGLOW * gLamp * 0.7 * max(-N.y, 0.0) + LAMPC * gLamp * 0.03;
+    c = alb * (gSun * max(dot(N, uSun), 0.0) * sh + gAmb * (0.55 + 0.45 * N.y) + below);
+    c += spec * (gSun * pow(max(dot(h, uSun), 0.0), gloss) * sh * (gloss + 8.0) / 40.0 + sky(h) * fr * 0.5);
+  } else {
+    float depth = -P.y;
+    vec2 cp = P.xz - P.y * uRl.xz / uRl.y;
+    vec3 cz = caustic(cp);
+    float sh = sunShadow(P + N * 0.003), fall = exp(-SIG.g * depth / -uRl.y);
+    vec3 sunL = cz * gSun * max(dot(N, -uRl), 0.0) * exp(-SIG * depth / -uRl.y) * sh;
+    vec3 ambL = gAmb * (0.55 + 0.45 * N.y) * exp(-SIG * (depth * 1.2 + 0.1));
+    c = alb * (sunL + ambL + lampLight(P + N * 0.003, N, lum(cz)));
+    c += spec * 0.6 * gSun * pow(max(dot(h, -uRl), 0.0), gloss) * (gloss + 8.0) / 40.0 * lum(cz) * fall * sh;
+  }
+  return c;
+}
+// Paint for each floater from its local point.
+// B.w varies each one: petal blush, leaf season, grit tone.
+vec3 petalColor(int k, vec2 q, float ps, vec3 n, vec3 rd) {
+  vec4 A = uPA[k], B = uPB[k];
+  vec3 c;
+  float gloss = 0.1;
+  if (B.z < 0.5) {
+    c = mix(PKB, mix(PK, PK2, B.w), smoothstep(-0.95, 0.15, q.x));
+    float vein = smoothstep(0.55, 1.0, sin(atan(q.y, q.x + 1.3) * 30.0));
+    c *= 1.0 - 0.08 * vein * smoothstep(1.0, 0.2, length(q));
+  } else if (B.z < 1.5) {
+    // Some leaves are fresh green, others have turned yellow or brown.
+    vec3 g = mix(LF, LF2, 0.4 * smoothstep(-1.0, 1.0, q.x));
+    vec3 au = mix(LFA, LFB, smoothstep(0.75, 1.0, B.w));
+    c = mix(g, au, smoothstep(0.45, 0.6, B.w));
+    float mid = 1.0 - smoothstep(0.025, 0.07, abs(q.y));
+    float vein = smoothstep(0.82, 1.0, sin((q.x - abs(q.y) * 1.3) * 19.0)) * (1.0 - mid);
+    c = mix(c, c * 1.45 + 0.015, max(mid * 0.75, vein * 0.3));
+  } else if (B.z < 2.5) {
+    // Bark: darker toward the broken ends.
+    c = TWG * (0.75 + 0.3 * smoothstep(1.0, 0.3, abs(q.x)));
+    gloss = 0.03;
+  } else {
+    c = mix(SPK, SPK2, B.w);
+    gloss = 0.02;
+  }
+  // The floater cups slightly and tilts with the water.
+  vec2 side = vec2(-A.w, A.z) * q.y;
+  vec3 pn = normalize(mix(vec3(0.0, 1.0, 0.0), n, 0.6) + vec3(side.x, 0.0, side.y) * 0.35);
+  vec3 lit = c * (gSun * (0.75 * max(dot(pn, uSun), 0.0) + 0.16) + gAmb + WGLOW * gLamp * 0.3);
+  lit += gSun * gloss * pow(max(dot(reflect(rd, pn), uSun), 0.0), 60.0);
+  // Its wet rim sits a touch darker.
+  return lit * (1.0 - 0.18 * smoothstep(-0.006 * B.y / 0.04, 0.0, ps));
+}
+void main() {
+  gSun = mix(SUN, MOON, uNight);
+  gAmb = mix(AMB, AMBN, uNight);
+  gLamp = uNight;
+  vec2 ndc = gl_FragCoord.xy / uRes * 2.0 - 1.0, PH = uPool.xy;
+  vec3 rd = normalize(uFwd + ndc.x * uTan.x * uRight + ndc.y * uTan.y * uUp);
+  float D = uPool.z, HD = uPool.w, pa = 2.0 * uTan.y / uRes.y;
+
+  // The ray meets the deck plane at the pool's open top.
+  float tQ = (HD - uCam.y) / rd.y;
+  vec3 Q = uCam + rd * tQ;
+  float eq = poolSd(Q.xz);
+  float mDeck = clamp(eq / max(fwidth(eq), 1e-6) + 0.5, 0.0, 1.0);
+  vec3 deckC = deck(Q, eq);
+
+  // Above the water the ray can meet a dry wall.
+  float t0 = -uCam.y / rd.y;
+  vec3 W = uCam + rd * t0;
+  float ew = poolSd(W.xz);
+  float mDry = clamp(ew / max(fwidth(ew), 1e-6) + 0.5, 0.0, 1.0);
+  // The ray walks in from the deck edge until it meets the wall.
+  vec3 Pd = Q;
+  float lh = max(length(rd.xz), 1e-4);
+  for (int i = 0; i < 12; i++) {
+    float e = poolSd(Pd.xz);
+    if (e > -1e-4) break;
+    Pd += rd * (-e / lh);
+  }
+  vec2 gd = poolGrad(Pd.xz);
+  vec3 Nd = vec3(-gd.x, 0.0, -gd.y);
+  float tDry = length(Pd - uCam);
+  vec3 dry = tiles(vec2(wallU(Pd, Nd), Pd.y + D), 1.0) * (gSun * max(dot(Nd, uSun), 0.0) + gAmb + WGLOW * gLamp * 0.35);
+
+  // Tall waves and cut holes march the ray onto the true surface.
+  vec2 wp = clamp(W.xz, -PH, PH);
+  float hS = 0.0;
+  if (uHmax > 0.0015) {
+    float ta = (uHmax - uCam.y) / rd.y, tb = (-uHmax - uCam.y) / rd.y, tp = ta, dp = uHmax;
+    for (int i = 1; i <= 20; i++) {
+      float t = mix(ta, tb, float(i) / 20.0);
+      vec3 X = uCam + rd * t;
+      float dd = X.y - texture(uSim, clamp(X.xz, -PH, PH) / PH * 0.5 + 0.5).x;
+      if (dd < 0.0) {
+        t = mix(tp, t, dp / (dp - dd));
+        wp = clamp((uCam + rd * t).xz, -PH, PH);
+        break;
+      }
+      tp = t;
+      dp = dd;
+    }
+  }
+  // Ripples, the frozen relief and each floater's meniscus tilt the surface.
+  vec4 s = texture(uSim, wp / PH * 0.5 + 0.5);
+  hS = s.x;
+  int k;
+  vec2 q;
+  float ps = petals(wp, k, q);
+  vec2 g = clamp(s.zw + swell(wp).yz * VSW + meniscus(wp, k, ps), -2.0, 2.0);
+  vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
+  float F = 0.02 + 0.98 * pow(1.0 - clamp(-dot(rd, n), 0.0, 1.0), 5.0);
+  vec3 rf = reflect(rd, n);
+  rf.y = abs(rf.y);
+  float sd = max(dot(rf, uSun), 0.0);
+  vec3 refl = sky(rf) + gSun * (pow(sd, 2600.0) * 320.0 + pow(sd, 180.0) * 5.0);
+
+  // Below, the ray meets the floor or a wall.
+  vec3 tr = refract(rd, n, 0.75);
+  float tf = (-D - hS) / tr.y;
+  vec3 S0 = vec3(wp.x, hS, wp.y);
+  // Under water the ray walks the field to the wall, or stops at the floor.
+  float tw = 0.0, lt = max(length(tr.xz), 1e-4);
+  for (int i = 0; i < 24; i++) {
+    float e = poolSd(S0.xz + tr.xz * tw);
+    if (e > -1e-4 || tw > tf) break;
+    tw += -e / lt;
+  }
+  float th = min(tf, tw);
+  vec3 P = S0 + tr * th;
+  vec3 N;
+  vec2 fq;
+  float face, ao;
+  if (tf <= tw) {
+    N = vec3(0.0, 1.0, 0.0);
+    fq = P.xz + PH;
+    face = 0.0;
+    ao = mix(0.42, 1.0, smoothstep(0.0, 0.3, -poolSd(P.xz)));
+  } else {
+    vec2 gw = poolGrad(P.xz);
+    N = vec3(-gw.x, 0.0, -gw.y);
+    fq = vec2(wallU(P, N), P.y + D);
+    face = 1.0;
+    ao = mix(0.5, 1.0, smoothstep(0.0, 0.3, P.y + D));
+  }
+  vec3 alb = tiles(fq, face);
+  // A lamp lens with a steel ring sits in the far wall.
+  float onFar = face * step(0.5, N.z) * step(P.z, 0.0), lr = length(vec2(P.x - LAMPX, P.y - LAMPY));
+  float ring = onFar * (1.0 - smoothstep(0.052, 0.056, lr)), lens = onFar * (1.0 - smoothstep(0.038, 0.042, lr));
+  alb = mix(mix(alb, RIMC, ring), LENS, lens);
+  float depth = max(-P.y, 0.0);
+  vec2 cp = P.xz - P.y * uRl.xz / uRl.y;
+  vec3 cz = caustic(cp);
+  // Floater shadows blur with depth.
+  int k2;
+  vec2 q2;
+  float soft = 0.006 + 0.05 * depth;
+  float sh = 1.0 - 0.5 * smoothstep(soft, -0.3 * soft, petals(cp, k2, q2));
+  float osh = uNO > 0 ? sunShadow(P + N * 0.002) : 1.0;
+  // Bright lines sharpen and the shade between them deepens.
+  vec3 sunL = pow(cz, vec3(1.5)) * gSun * max(dot(N, -uRl), 0.0) * exp(-SIG * depth / -uRl.y) * osh;
+  vec3 ambL = gAmb * 0.6 * ao * sh * exp(-SIG * (depth * 1.2 + 0.1));
+  vec3 lampL = lampLight(P + N * 0.002, N, lum(cz)) * mix(1.0, ao, 0.6) * sh;
+  vec3 emit = LAMPC * LENS_E * gLamp * lens * (0.8 + 0.2 * cos(lr * 150.0));
+  // By day sunlit water scatters blue.
+// By night the lamps light the water from within.
+  vec3 scat = mix(SCAT, WGLOW * lampGlow(S0 + tr * th * 0.5), uNight);
+  vec3 under = (alb * (sunL + ambL + lampL) + emit) * exp(-SIG * th) + scat * (1.0 - exp(-SIGS * th));
+  // Sunk and floating things show through the bent surface.
+  if (uNO > 0) {
+    int ui;
+    float ua;
+    float tu = traceObjs(S0, tr, th, pa, t0, ui, ua);
+    if (ui >= 0) under = mix(under, shadeObj(ui, S0 + tr * tu, tr) * exp(-SIG * tu) + scat * (1.0 - exp(-SIGS * tu)), ua);
+  }
+  vec3 water = mix(under, refl, F);
+  // White water: a lace whose holes close as the foam thickens.
+  // The lace edge is hard, like a cut stencil.
+  float fo = clamp(texture(uFoam, wp / PH * 0.5 + 0.5).r, 0.0, 1.0);
+  if (fo > 0.01) {
+    vec2 fp = wp * 64.0 + vec2(uT * 0.4, -uT * 0.3);
+    float e = 0.62 * vnoise(fp) + 0.38 * vnoise(fp * 2.7 + 13.1) - (1.0 - fo);
+    float lace = clamp(e / max(fwidth(e), 1e-4) + 0.5, 0.0, 1.0);
+    vec3 foamC = TW * (gSun * (0.35 + 0.4 * max(dot(n, uSun), 0.0)) + gAmb * 1.5 + WGLOW * gLamp * 0.9);
+    water = mix(water, foamC, lace * 0.95);
+  }
+  float cov = k < 0 ? 0.0 : clamp(-ps / max(fwidth(ps), 1e-6) + 0.5, 0.0, 1.0);
+  water = mix(water, petalColor(max(k, 0), q, ps, n, rd), cov);
+
+  vec3 col = mix(mix(water, dry, mDry), deckC, mDeck);
+  // Things in the air sit in front of all of it.
+  if (uNO > 0) {
+    float tEnd = mDeck > 0.5 ? tQ : mDry > 0.5 ? tDry : t0;
+    int oi;
+    float oa;
+    float to = traceObjs(uCam, rd, tEnd, pa, 0.0, oi, oa);
+    if (oi >= 0) col = mix(col, shadeObj(oi, uCam + rd * to, rd), oa);
+  }
+  col = aces(col * mix(EXPO, EXPON, uNight));
+  o = vec4(srgb(col) + (hash(gl_FragCoord.xy + uSeed) - 0.5) / 255.0, 1.0);
+}`;
+// Spray and bubbles draw as round points over the view.
+// Under water a point looks shallower through the surface.
+const PART_VS = `${HEAD}
+in vec4 aP;
+in vec2 aK;
+uniform vec3 uCam, uFwd, uRight, uUp;
+uniform vec2 uRes, uTan;
+out float vK, vA;
+void main() {
+  vec3 p = aP.xyz;
+  if (p.y < 0.0) p.y *= 0.75;
+  vec3 d = p - uCam;
+  float zc = dot(d, uFwd);
+  gl_Position = vec4(dot(d, uRight) / (zc * uTan.x), dot(d, uUp) / (zc * uTan.y), 0.0, 1.0);
+  gl_PointSize = max(aP.w * uRes.y / (zc * uTan.y), 1.5);
+  vK = aK.x;
+  vA = aK.y;
+}`;
+const PART_FS = `${HEAD}
+in float vK, vA;
+uniform float uNight;
+out vec4 o;
+${CONSTS}
+${TONE}
+void main() {
+  vec2 q = gl_PointCoord * 2.0 - 1.0;
+  q.y = -q.y;
+  float r = length(q);
+  if (r > 1.0) discard;
+  vec3 c;
+  float a;
+  if (vK < 0.5) {
+    // A droplet: lit on its upper side, darker toward the rim.
+    vec3 nq = vec3(q, sqrt(max(1.0 - r * r, 0.0)));
+    float lit = 0.55 + 0.45 * max(dot(nq, normalize(vec3(-0.45, 0.55, 0.7))), 0.0);
+    c = TW * mix(SUN * 0.34 + AMB, MOON * 0.6 + WGLOW * 0.55 + AMBN, uNight) * lit;
+    a = 1.0 - smoothstep(0.72, 1.0, r);
+  } else {
+    // A bubble: a thin bright rim and one hard highlight.
+    vec3 w = mix(SCAT * 2.4 + AMB * 0.5, WGLOW * 1.6 + LAMPC * 0.2, uNight);
+    float rim = smoothstep(0.58, 0.84, r) * (1.0 - smoothstep(0.88, 1.0, r));
+    float hl = 1.0 - smoothstep(0.14, 0.24, length(q - vec2(-0.3, 0.32)));
+    c = w * (0.7 + 0.8 * rim) + TW * hl * mix(1.2, 0.8, uNight);
+    a = max(rim * 0.75, hl) + 0.08;
+  }
+  a *= vA;
+  o = vec4(srgb(aces(c * mix(EXPO, EXPON, uNight))) * a, a);
+}`;
+
+/* ---------- WebGL ---------- */
+interface ProgramInfo { p: WebGLProgram; v: WebGLShader; f: WebGLShader; u: Record<string, WebGLUniformLocation | null> }
+type Programs = Record<'sim' | 'grad' | 'dist' | 'probe' | 'caus' | 'view' | 'part' | 'foam', ProgramInfo>;
+interface Target { tex: WebGLTexture | null; fb: WebGLFramebuffer | null; w: number; h: number; ok: boolean }
+interface ParallelShaderCompile { COMPLETION_STATUS_KHR: number }
+interface UniformArgs {
+  '1f': [number];
+  '2f': [number, number];
+  '4f': [number, number, number, number];
+  '1i': [number];
+  '2i': [number, number];
+  '3fv': [Float32List];
+}
+let gl = null as unknown as WebGL2RenderingContext, P = null as unknown as Programs, SIMFMT = 0, vaoEmpty: WebGLVertexArrayObject | null = null, vaoCaus: WebGLVertexArrayObject | null = null, vaoPart: WebGLVertexArrayObject | null = null, partBuf: WebGLBuffer | null = null, idxBuf: WebGLBuffer | null = null, nIdx = 0, pbo: WebGLBuffer | null = null, fence: WebGLSync | null = null;
+let foam = [null, null] as unknown as Target[], fcur = 0, foamUntil = 0, foamDirty = false;
+let sim = [null, null] as unknown as Target[], cur = 0, caus = null as unknown as Target, probeT = null as unknown as Target, ready = false, simActive = false, simAcc = 0;
+const PW = NPM + NOB + 1, EI = (NPM + NOB) * 4;
+const probeData = new Float32Array(PW * 4);
+const PA = new Float32Array(NPM * 4), PB = new Float32Array(NPM * 4);
+const OA = new Float32Array(NOB * 4), OB = new Float32Array(NOB * 4), OR = new Float32Array(NOB * 9);
+const MAXP = 900, PBUF = new Float32Array(MAXP * 6);
+
+function compile(vs: string, fs: string, attrs: string[] = []): ProgramInfo {
+  const sh = (type: number, src: string) => {
+    const s = gl.createShader(type);
+    if (!s) throw new Error('shader failed');
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  };
+  const p = gl.createProgram();
+  if (!p) throw new Error('program failed');
+  const v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);
+  gl.attachShader(p, v);
+  gl.attachShader(p, f);
+  attrs.forEach((n, i) => gl.bindAttribLocation(p, i, n));
+  gl.linkProgram(p);
+  return { p, v, f, u: {} };
+}
+function target(w: number, h: number, fmt: number, filter: number): Target {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, fmt, w, h);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { tex, fb, w, h, ok };
+}
+function freeTarget(t: Target | null | undefined) {
+  if (!t) return;
+  gl.deleteTexture(t.tex);
+  gl.deleteFramebuffer(t.fb);
+}
+// Weak GPUs get a coarser wave grid.
+function pickSimSize() {
+  let name: string = gl.getParameter(gl.RENDERER) || '';
+  if (/WebKit WebGL/.test(name)) {
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    if (ext) name = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || name;
+  }
+  const weak = /Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Intel|Mesa|Basic Render/i.test(name) || matchMedia('(pointer: coarse)').matches;
+  return weak ? 176 : 256;
+}
+async function initGL() {
+  const ctx = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+  if (!ctx) throw new Error('unsupported');
+  gl = ctx;
+  if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('unsupported');
+  const par = gl.getExtension('KHR_parallel_shader_compile') as ParallelShaderCompile | null;
+  // Full floats keep small ripples clean when they filter smoothly.
+  SIMFMT = gl.getExtension('OES_texture_float_linear') ? gl.RGBA32F : gl.RGBA16F;
+  const test = target(4, 4, SIMFMT, gl.LINEAR);
+  if (!test.ok) SIMFMT = gl.RGBA16F;
+  freeTarget(test);
+  if (!SIMN || SIMN === 256) SIMN = pickSimSize();
+  const progs: Programs = {
+    sim: compile(TRI, SIM_FS), grad: compile(TRI, GRAD_FS), dist: compile(TRI, DIST_FS),
+    probe: compile(TRI, PROBE_FS), caus: compile(CAUS_VS, CAUS_FS), view: compile(TRI, VIEW_FS),
+    part: compile(PART_VS, PART_FS, ['aP', 'aK']), foam: compile(TRI, FOAM_FS),
+  };
+  // Polling lets the driver link off the main thread.
+  const all = Object.values(progs);
+  if (par) while (!gl.isContextLost() && !all.every(q => gl.getProgramParameter(q.p, par.COMPLETION_STATUS_KHR))) await nextFrame();
+  for (const q of all) {
+    if (!gl.getProgramParameter(q.p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(q.f) || gl.getShaderInfoLog(q.v) || gl.getProgramInfoLog(q.p) || 'link failed');
+    const n: number = gl.getProgramParameter(q.p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) {
+      const info = gl.getActiveUniform(q.p, i);
+      if (!info) continue;
+      const name = info.name.replace(/\[0\]$/, '');
+      q.u[name] = gl.getUniformLocation(q.p, name);
+    }
+  }
+  P = progs;
+  vaoEmpty = gl.createVertexArray();
+  vaoCaus = gl.createVertexArray();
+  idxBuf = gl.createBuffer();
+  pbo = gl.createBuffer();
+  probeT = target(PW, 1, gl.RGBA32F, gl.NEAREST);
+  // Spray and bubbles stream through one buffer: position, size, kind, alpha.
+  vaoPart = gl.createVertexArray();
+  partBuf = gl.createBuffer();
+  gl.bindVertexArray(vaoPart);
+  gl.bindBuffer(gl.ARRAY_BUFFER, partBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, PBUF.byteLength, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 24, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 16);
+  gl.bindVertexArray(null);
+  gl.bindBuffer(gl.ARRAY_BUFFER, null);
+  fence = null;
+}
+function setU<K extends keyof UniformArgs>(pr: ProgramInfo, name: string, type: K, ...v: UniformArgs[K]) {
+  const l = pr.u[name];
+  if (l != null) (gl[('uniform' + type) as `uniform${K}`] as (loc: WebGLUniformLocation, ...args: UniformArgs[K]) => void)(l, ...v);
+}
+// A new pool shape needs new grids and new uniforms.
+function allocPool() {
+  sim.forEach(freeTarget);
+  foam.forEach(freeTarget);
+  freeTarget(caus);
+  sim = [target(NX, NZ, SIMFMT, gl.LINEAR), target(NX, NZ, SIMFMT, gl.LINEAR)];
+  cur = 0;
+  const ck = SIMN >= 256 ? 4 : 3;
+  caus = target(NX * ck, NZ * ck, gl.RGBA16F, gl.LINEAR);
+  foam = [target(NX, NZ, gl.RGBA16F, gl.LINEAR), target(NX, NZ, gl.RGBA16F, gl.LINEAR)];
+  fcur = 0;
+  const idx = new Uint32Array((NX - 1) * (NZ - 1) * 6);
+  let o = 0;
+  for (let z = 0; z < NZ - 1; z++) {
+    for (let x = 0; x < NX - 1; x++) {
+      const i = z * NX + x;
+      idx[o++] = i; idx[o++] = i + 1; idx[o++] = i + NX;
+      idx[o++] = i + NX; idx[o++] = i + 1; idx[o++] = i + NX + 1;
+    }
+  }
+  nIdx = o;
+  gl.bindVertexArray(vaoCaus);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  for (const pr of Object.values(P)) {
+    gl.useProgram(pr.p);
+    setU(pr, 'uPool', '4f', PX, PZ, DEPTH, HD);
+    setU(pr, 'uSun', '3fv', SUN_DIR);
+    setU(pr, 'uRl', '3fv', RL);
+    setU(pr, 'uCell', '1f', CELL);
+    setU(pr, 'uDamp', '1f', damp);
+    setU(pr, 'uN', '2i', NX, NZ);
+    setU(pr, 'uTile', '1f', TILE);
+    setU(pr, 'uSim', '1i', 0);
+    setU(pr, 'uCaus', '1i', 1);
+    setU(pr, 'uFoam', '1i', 2);
+    setU(pr, 'uT', '1f', SWELL_T);
+    setU(pr, 'uAmp', '1f', AMP0);
+    setU(pr, 'uShape', '1i', shape);
+  }
+  // Each pool brings its own palette and lamp places.
+  const pl = POOLS[poolId], col = (c: number[]) => linFit(c);
+  gl.useProgram(P.view.p);
+  setU(P.view, 'uTileA', '3fv', col(pl.tiles[0]));
+  setU(P.view, 'uTileB', '3fv', col(pl.tiles[1]));
+  setU(P.view, 'uGrout', '3fv', col(pl.grout));
+  setU(P.view, 'uDeckC', '3fv', col(pl.deck));
+  setU(P.view, 'uCopeC', '3fv', col(pl.cope));
+  setU(P.view, 'uJointC', '3fv', col(pl.joint));
+  setU(P.view, 'uLampZ', '2f', lampZ[0], lampZ[1]);
+  camUniforms();
+  simActive = false;
+  dropQ.length = segQ.length = 0;
+  probeData.fill(0);
+}
+function camUniforms() {
+  for (const pr of [P.view, P.part]) {
+    gl.useProgram(pr.p);
+    setU(pr, 'uCam', '3fv', cam.p);
+    setU(pr, 'uFwd', '3fv', cam.f);
+    setU(pr, 'uRight', '3fv', cam.r);
+    setU(pr, 'uUp', '3fv', cam.u);
+    setU(pr, 'uTan', '2f', cam.tx, cam.ty);
+  }
+}
+function simPass(pr: ProgramInfo) {
+  const dst = sim[cur ^ 1];
+  gl.useProgram(pr.p);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb);
+  gl.viewport(0, 0, dst.w, dst.h);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sim[cur].tex);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  cur ^= 1;
+}
+// Queued drops and finger strokes, flat: four and six floats each.
+const dropQ: number[] = [], segQ: number[] = [];
+function simulate(dt: number) {
+  gl.bindVertexArray(vaoEmpty);
+  gl.disable(gl.BLEND);
+  const pr = P.dist;
+  while (dropQ.length || segQ.length) {
+    const nd = Math.min(16, dropQ.length / 4), ns = Math.min(16, segQ.length / 6);
+    gl.useProgram(pr.p);
+    if (nd) gl.uniform4fv(pr.u.uDrop, dropQ.slice(0, nd * 4));
+    if (ns) {
+      const sg: number[] = [], sk: number[] = [];
+      for (let i = 0; i < ns; i++) { sg.push(...segQ.slice(i * 6, i * 6 + 4)); sk.push(segQ[i * 6 + 4], segQ[i * 6 + 5]); }
+      gl.uniform4fv(pr.u.uSeg, sg);
+      gl.uniform2fv(pr.u.uSegK, sk);
+    }
+    gl.uniform1i(pr.u.uND, nd);
+    gl.uniform1i(pr.u.uNS, ns);
+    dropQ.splice(0, nd * 4);
+    segQ.splice(0, ns * 6);
+    simPass(pr);
+  }
+  simAcc += dt * SIM_HZ;
+  const n = Math.min(4, Math.floor(simAcc));
+  simAcc -= n;
+  if (simAcc > 1) simAcc = 0;
+  gl.useProgram(P.sim.p);
+  gl.uniform1i(P.sim.u.uNC, nCut);
+  if (nCut) {
+    gl.uniform4fv(P.sim.u.uCut, CUT);
+    gl.uniform2fv(P.sim.u.uCutV, CUTV);
+  }
+  for (let i = 0; i < n; i++) simPass(P.sim);
+  simPass(P.grad);
+}
+// Readback is asynchronous: a fence marks when the pixels are ready.
+function pollProbe() {
+  if (!fence) return false;
+  const st = gl.clientWaitSync(fence, 0, 0);
+  if (st === gl.TIMEOUT_EXPIRED) return false;
+  gl.deleteSync(fence);
+  fence = null;
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo);
+  gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, probeData);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  return true;
+}
+function probe() {
+  gl.useProgram(P.probe.p);
+  gl.uniform4fv(P.probe.u.uPA, PA);
+  gl.uniform1i(P.probe.u.uNP, petals.length);
+  gl.uniform4fv(P.probe.u.uOA, OA);
+  gl.uniform1i(P.probe.u.uNO, nObj);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, probeT.fb);
+  gl.viewport(0, 0, probeT.w, 1);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sim[cur].tex);
+  gl.bindVertexArray(vaoEmpty);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  // A fresh buffer per read keeps Chrome's readback path quiet.
+  gl.deleteBuffer(pbo);
+  pbo = gl.createBuffer();
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo);
+  gl.bufferData(gl.PIXEL_PACK_BUFFER, probeData.byteLength, gl.STREAM_READ);
+  gl.readPixels(0, 0, probeT.w, 1, gl.RGBA, gl.FLOAT, 0);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+}
+// Foam steps while the water moves and for a while after.
+// Old foam clears once, so no ghost lace stays behind.
+function stepFoam(dt: number) {
+  if (simActive || cutters.size) foamUntil = clock + 8;
+  if (clock >= foamUntil) {
+    if (foamDirty) {
+      for (const t of foam) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+      foamDirty = false;
+    }
+    return;
+  }
+  const pr = P.foam, dst = foam[fcur ^ 1];
+  gl.useProgram(pr.p);
+  gl.uniform1f(pr.u.uDt, dt);
+  gl.uniform1i(pr.u.uNC, nCut);
+  if (nCut) {
+    gl.uniform4fv(pr.u.uCut, CUT);
+    gl.uniform2fv(pr.u.uCutV, CUTV);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb);
+  gl.viewport(0, 0, dst.w, dst.h);
+  gl.disable(gl.BLEND);
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, foam[fcur].tex);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sim[cur].tex);
+  gl.bindVertexArray(vaoEmpty);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  fcur ^= 1;
+  foamDirty = true;
+}
+// A settled pool stops stepping and clears its last ripples.
+function settle() {
+  simActive = false;
+  for (const t of sim) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  }
+  probeData.fill(0);
+}
+function packPetals() {
+  petals.forEach((p, i) => {
+    PA[i * 4] = p.x; PA[i * 4 + 1] = p.z; PA[i * 4 + 2] = Math.cos(p.a); PA[i * 4 + 3] = Math.sin(p.a);
+    PB[i * 4] = p.L; PB[i * 4 + 1] = p.Wd; PB[i * 4 + 2] = p.type; PB[i * 4 + 3] = p.hue;
+  });
+}
+// Each thing packs its centre, scale, shape and rotation.
+let nObj = 0;
+const backOut = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
+function packObjs() {
+  nObj = Math.min(objs.length, NOB);
+  for (let i = 0; i < nObj; i++) {
+    const o = objs[i], K = o.K, sc = o.s * backOut(o.grow) * (o.dying ? Math.max(0, o.die) ** 1.5 : 1);
+    OA.set([o.x, o.y, o.z, Math.max(sc, 0.001)], i * 4);
+    OB.set([K.type, K.bound, 0, 0], i * 4);
+    qmat(o.q, OR, i * 9);
+  }
+}
+function packParts() {
+  const n = Math.min(parts.length, MAXP);
+  for (let i = 0; i < n; i++) {
+    const p = parts[i], j = i * 6;
+    PBUF[j] = p.x; PBUF[j + 1] = p.y; PBUF[j + 2] = p.z; PBUF[j + 3] = p.r;
+    PBUF[j + 4] = p.kind;
+    PBUF[j + 5] = Math.min(1, p.age / 0.04) * (p.kind ? 0.9 : 1);
+  }
+  return n;
+}
+const ease = (t: number) => t * t * (3 - 2 * t);
+function render(dt: number) {
+  packPetals();
+  packObjs();
+  if (simActive) simulate(dt);
+  if (simActive && !fence) probe();
+  stepFoam(dt);
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, foam[fcur].tex);
+  gl.activeTexture(gl.TEXTURE0);
+  // Caustics add light into the floor map.
+  gl.useProgram(P.caus.p);
+  gl.uniform1f(P.caus.u.uT, swellT);
+  gl.uniform4fv(P.caus.u.uPA, PA);
+  gl.uniform4fv(P.caus.u.uPB, PB);
+  gl.uniform1i(P.caus.u.uNP, petals.length);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, caus.fb);
+  gl.viewport(0, 0, caus.w, caus.h);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND);
+  gl.blendEquation(gl.FUNC_ADD);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sim[cur].tex);
+  gl.bindVertexArray(vaoCaus);
+  // One draw per channel: red bends least, blue most.
+  for (let c = 0; c < 3; c++) {
+    gl.colorMask(c === 0, c === 1, c === 2, false);
+    gl.uniform1f(P.caus.u.uEta, 0.75 + (1 - c) * DISP);
+    gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_INT, 0);
+  }
+  gl.colorMask(true, true, true, true);
+  gl.disable(gl.BLEND);
+  const nk = ease(nightK);
+  gl.useProgram(P.view.p);
+  gl.uniform2f(P.view.u.uRes, canvas.width, canvas.height);
+  gl.uniform1f(P.view.u.uSeed, (clock * 61.7) % 97);
+  gl.uniform1f(P.view.u.uNight, nk);
+  gl.uniform1f(P.view.u.uT, swellT);
+  // The march runs only while the water stands tall.
+  const hTop = simActive ? probeData[EI + 2] : 0;
+  gl.uniform1f(P.view.u.uHmax, Math.max(cutGlow, hTop > 0.004 ? hTop * 1.5 + 0.002 : 0));
+  gl.uniform4fv(P.view.u.uPA, PA);
+  gl.uniform4fv(P.view.u.uPB, PB);
+  gl.uniform1i(P.view.u.uNP, petals.length);
+  gl.uniform4fv(P.view.u.uOA, OA);
+  gl.uniform4fv(P.view.u.uOB, OB);
+  gl.uniformMatrix3fv(P.view.u.uOR, false, OR);
+  gl.uniform1i(P.view.u.uNO, nObj);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, caus.tex);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sim[cur].tex);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.bindVertexArray(vaoEmpty);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  // Spray and bubbles blend over the finished view.
+  const np = packParts();
+  if (np) {
+    gl.useProgram(P.part.p);
+    gl.uniform2f(P.part.u.uRes, canvas.width, canvas.height);
+    gl.uniform1f(P.part.u.uNight, nk);
+    gl.bindBuffer(gl.ARRAY_BUFFER, partBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, PBUF, 0, np * 6);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindVertexArray(vaoPart);
+    gl.drawArrays(gl.POINTS, 0, np);
+    gl.disable(gl.BLEND);
+  }
+  gl.bindVertexArray(null);
+}
+
+/* ---------- floaters: petals, leaves, twigs and grit ---------- */
+// Each kind gives a length and a width in world units.
+const FLOAT_KIND: ((R: () => number) => Vec2)[] = [
+  R => [0.048 + 0.01 * R(), 0.036 + 0.006 * R()],
+  R => [0.078 + 0.012 * R(), 0.03 + 0.004 * R()],
+  R => { const l = 0.07 + 0.035 * R(); return [l, l]; },
+  R => { const l = 0.007 + 0.006 * R(); return [l, l]; },
+];
+function seedPetals() {
+  petals.length = 0;
+  const R = rng(Math.floor(Math.random() * 1e9)), types = [1, 1, 1, 0, 0, 2, 2, 3, 3, 3, 3];
+  types.forEach((type, i) => {
+    let x = 0, z = 0;
+    for (let tries = 0; tries < 80; tries++) {
+      x = (R() * 2 - 1) * PX;
+      z = (R() * 2 - 1) * PZ;
+      if (poolSd(x, z) < -0.2 && !petals.some(p => Math.hypot(p.x - x, p.z - z) < 0.22)) break;
+    }
+    const [L0, W0] = FLOAT_KIND[type](R);
+    petals.push({ x, z, vx: 0, vz: 0, a: R() * TAU, w: 0, L0, W0, L: L0 * petalScale, Wd: W0 * petalScale, type, hue: R(), seed: i * 1.7 });
+  });
+}
+const SLOPE_G = 2.2;
+function stepPetals(dt: number) {
+  petals.forEach((p, i) => {
+    // Floaters slide down ripple slopes; still water holds them still.
+    let ax = -SLOPE_G * probeData[i * 4 + 2], az = -SLOPE_G * probeData[i * 4 + 3];
+    // Walls push back softly.
+    const wd = poolSd(p.x, p.z) + 0.06 + p.L;
+    if (wd > 0) { const [gx, gz] = poolGrad(p.x, p.z); ax -= 40 * wd * gx; az -= 40 * wd * gz; }
+    p.vx += ax * dt;
+    p.vz += az * dt;
+    // Thick water drags them to a stop sooner.
+    const k = Math.exp(-2.2 * dt), sp = Math.hypot(p.vx, p.vz);
+    p.vx *= k * (sp > 1 ? 1 / sp : 1);
+    p.vz *= k * (sp > 1 ? 1 / sp : 1);
+    p.x += p.vx * dt;
+    p.z += p.vz * dt;
+    p.w *= Math.exp(-2.5 * dt);
+    p.a += p.w * dt;
+  });
+  // Floaters nudge each other apart, and floating things push them aside.
+  const push = (a: Petal, bx: number, bz: number, lim: number, mb: number) => {
+    const dx = a.x - bx, dz = a.z - bz, d = Math.hypot(dx, dz) || 1e-4;
+    if (d >= lim) return;
+    const k = ((lim - d) / d) * mb * Math.min(1, dt * 20);
+    a.x += dx * k;
+    a.z += dz * k;
+  };
+  for (let i = 0; i < petals.length; i++) {
+    for (let j = i + 1; j < petals.length; j++) {
+      const a = petals[i], b = petals[j], lim = (a.L + b.L) * 0.9, ax = a.x, az = a.z;
+      push(a, b.x, b.z, lim, 0.5);
+      push(b, ax, az, lim, 0.5);
+    }
+    for (const o of objs) if (o.K.float && o.f > 0) push(petals[i], o.x, o.z, waterline(o) + petals[i].L * 0.7, 1);
+  }
+}
+const petalsMoving = () => petals.some(p => Math.hypot(p.vx, p.vz) > 0.003 || Math.abs(p.w) > 0.02);
+
+/* ---------- disturbances ---------- */
+const later: { at: number; fn: () => void }[] = [];
+let clock = 0, lastPoke = 0, raining = false, rainAcc = 0, energy = 0;
+const after = (s: number, fn: () => void) => later.push({ at: clock + s, fn });
+function runLater() {
+  for (let i = later.length - 1; i >= 0; i--) {
+    if (later[i].at > clock) continue;
+    const fn = later[i].fn;
+    later.splice(i, 1);
+    fn();
+  }
+}
+function poke() {
+  if (!simActive) { simActive = true; simAcc = 0; }
+  lastPoke = clock;
+  wake();
+}
+const STR = 3;
+const inX = (x: number) => clamp(x, -PX + 0.01, PX - 0.01), inZ = (z: number) => clamp(z, -PZ + 0.01, PZ - 0.01);
+// Thick water cannot hold a ripple finer than a few cells.
+function addDrop(x: number, z: number, r: number, s: number) {
+  dropQ.push(inX(x), inZ(z), Math.max(r, 3 * CELL), s * STR);
+  poke();
+}
+// The ring reaches each floater and floating thing and shoves it outward.
+function kick(x: number, z: number, power: number) {
+  for (const p of [...petals, ...objs.filter(o => o.K.float)]) {
+    const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1e-3;
+    if (d < 0.02) continue;
+    const m = (power * Math.exp(-d / 0.5)) / (0.12 + d) * (p.K ? 0.6 : 1);
+    after(d / WAVE_C, () => {
+      p.vx += (dx / d) * m;
+      p.vz += (dz / d) * m;
+      if (p.w != null && !p.K) p.w += (Math.random() - 0.5) * m * 8;
+    });
+  }
+}
+// Sound pans with where a thing sits on screen.
+const pan = (x: number, z = 0) => clamp(project(x, 0, z)[0], -1, 1);
+function raindrop() {
+  let x = 0, z = 0;
+  for (let i = 0; i < 6; i++) { x = rand(-1, 1) * PX; z = rand(-1, 1) * PZ; if (poolSd(x, z) < 0) break; }
+  addDrop(x, z, 0.014, -0.0042 * rand(0.6, 1.3));
+  if (Math.random() < 0.55) tick(pan(x, z));
+}
+/* ---------- cutting: a press opens a hole, a drag ploughs a trench ---------- */
+// Radius and depth are world units; the pool is 0.45 deep.
+interface Cutter { x: number; z: number; tx: number; tz: number; vx: number; vz: number; k: number; sp: number }
+const CUT_R = 0.055, CUT_D = 0.085, NCUT = 4;
+const cutters = new Map<number, Cutter>(), CUT = new Float32Array(NCUT * 4), CUTV = new Float32Array(NCUT * 2);
+let nCut = 0, cutGlow = 0, swishOn = false;
+function startCut(id: number, x: number, z: number) {
+  if (cutters.size >= NCUT) return;
+  const [cx, cz] = inPool(x, z, 0.01);
+  cutters.set(id, { x: cx, z: cz, tx: x, tz: z, vx: 0, vz: 0, k: 0, sp: 0 });
+  plop(pan(x, z), 0.75);
+  poke();
+}
+// The hole collapses: a gulp, a rebound and a few bubbles.
+function endCut(id: number) {
+  const c = cutters.get(id);
+  if (!c) return;
+  cutters.delete(id);
+  plop(pan(c.x, c.z), 0.95);
+  for (let i = 0; i < 6; i++) bubble(c.x + rand(-0.03, 0.03), -rand(0.02, 0.09), c.z + rand(-0.03, 0.03), rand(0.004, 0.009));
+  poke();
+}
+function stepCuts(dt: number) {
+  let fast = 0;
+  nCut = 0;
+  for (const c of cutters.values()) {
+    const ox = c.x, oz = c.z;
+    // The blade lags the finger a touch, so quick strokes stay smooth.
+    const f = 1 - Math.exp(-dt * 40);
+    [c.x, c.z] = inPool(lerp(c.x, c.tx, f), lerp(c.z, c.tz, f), 0.01);
+    const vx = dt > 0 ? (c.x - ox) / dt : 0, vz = dt > 0 ? (c.z - oz) / dt : 0;
+    c.vx = lerp(c.vx, vx, 0.3);
+    c.vz = lerp(c.vz, vz, 0.3);
+    c.sp = Math.hypot(c.vx, c.vz);
+    c.k = Math.min(1, c.k + dt / (reduce ? 0.05 : 0.14));
+    fast = Math.max(fast, c.sp);
+    const vs = Math.min(1, 0.6 / Math.max(c.sp, 1e-3)), r = CUT_R * petalScale;
+    CUT.set([c.x, c.z, r, CUT_D * c.k], nCut * 4);
+    CUTV.set([c.vx * vs, c.vz * vs], nCut * 2);
+    nCut++;
+    // A fast blade throws spray off both cheeks of the trench.
+    if (c.sp > 0.35 && !reduce) {
+      const n = Math.min(6, Math.floor(c.sp * dt * 90 + Math.random()));
+      const ux = c.vx / c.sp, uz = c.vz / c.sp;
+      for (let i = 0; i < n; i++) {
+        const side = Math.random() < 0.5 ? -1 : 1, out = rand(0.25, 0.55) * Math.min(c.sp, 2);
+        spray(c.x + ux * r * 0.8 - uz * side * r * 0.9, c.z + uz * r * 0.8 + ux * side * r * 0.9,
+          -uz * side * out + ux * c.sp * 0.25, rand(0.35, 0.8) * Math.min(c.sp, 1.6), ux * side * out + uz * c.sp * 0.25, rand(0.003, 0.007));
+      }
+      if (Math.random() < dt * c.sp * 6) bubble(c.x - ux * r, -rand(0.01, 0.06), c.z - uz * r, rand(0.003, 0.007));
+    }
+    // The blade shoves floaters and floating things aside.
+    for (const p of [...petals, ...objs.filter(o => o.K.float && o.f > 0)]) {
+      const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz) || 1e-3, R = r * 1.6 + (p.L || waterline(p as PoolObj));
+      if (d >= R) continue;
+      const w = (1 - d / R) ** 2;
+      p.vx += ((dx / d) * 1.2 + c.vx * 0.6 - p.vx * 0.5) * w;
+      p.vz += ((dz / d) * 1.2 + c.vz * 0.6 - p.vz * 0.5) * w;
+      if (p.w != null && !p.K) p.w += (dx * c.vz - dz * c.vx) * w * 40;
+    }
+  }
+  if (nCut) { cutGlow = CUT_D * 1.35; poke(); }
+  else cutGlow *= Math.exp(-dt / 1.2);
+  // The hiss follows the fastest blade, and falls silent once.
+  if ((nCut || swishOn) && voices() && V && kit.ac) {
+    const e = nCut ? clamp(fast / 1.6) : 0, t = kit.ac.currentTime;
+    V.swishG.gain.setTargetAtTime(0.16 * e * e + (nCut ? 0.012 : 0), t, 0.05);
+    V.swishF.frequency.setTargetAtTime(380 + 1500 * e, t, 0.06);
+    swishOn = nCut > 0;
+  }
+}
+/* ---------- orbit: the view turns around the pool ---------- */
+// A drag on the deck, or a right drag, turns and tilts the view.
+// A let-go keeps a little spin that slows to a stop.
+let turn: { id: number; x: number; y: number; t: number; v: number } | null = null, spin = 0;
+function aim() {
+  frameCam(aspect);
+  if (ready) camUniforms();
+  wake();
+}
+function stepSpin(dt: number) {
+  if (turn || !spin) return;
+  cam.yaw += spin * dt;
+  spin *= Math.exp(-3.5 * dt);
+  if (Math.abs(spin) < 0.01) spin = 0;
+  aim();
+}
+function setRain(v: boolean) {
+  raining = v;
+  rainB.pressed = v;
+  if (v) wake();
+}
+
+/* ---------- day and night ---------- */
+let nightT = ui.setting('time').value === 'night' ? 1 : 0, nightK = nightT;
+function setNight(v: boolean | number) {
+  nightT = v ? 1 : 0;
+  // Reduced motion switches at once.
+  if (reduce) nightK = nightT;
+  ui.setting('time').set(v ? 'night' : 'day');
+  document.documentElement.dataset.time = v ? 'night' : 'day';
+  wake();
+}
+
+/* ---------- thrown things ---------- */
+// Sizes are world units; density is relative to the water.
+const G = 4.5, HOV = 0.3, CAP = 8, E_REF = 0.016, KD = 0.32;
+const KIND = {
+  ball: { type: 0, size: 1, bound: 0.062, rho: 0.3, vol: (4 / 3) * Math.PI * 0.058 ** 3, lo: 0.058, hi: 0.058, foot: 0.058, float: true },
+  anvil: { type: 1, size: 1.15, bound: 0.16, rho: 7.8, vol: 1.0e-3, lo: 0.056, hi: 0.048, foot: 0.12, float: false },
+  bell: { type: 2, size: 1.15, bound: 0.1, rho: 7.2, vol: 5.4e-4, lo: 0.04, hi: 0.092, foot: 0.058, float: false },
+};
+let thing: ThingId = savedThing, mode: 'throw' | 'cut' = 'throw', objMoving = false;
+// Picks a thing to throw, or 'cut'.
+function setTool(v: string) {
+  mode = v === 'cut' ? 'cut' : 'throw';
+  if (mode === 'throw') { thing = v as ThingId; store.set(THING_KEY, v); }
+  store.set(MODE_KEY, mode);
+  document.documentElement.dataset.mode = mode;
+  if (ui.choice) ui.choice.set(v);
+}
+setTool(savedTool);
+
+/* quaternions: [w, x, y, z] */
+const qmul = (a: Vec4, b: Vec4): Vec4 => [
+  a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+  a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+  a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+  a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
+];
+const qaxis = (ax: Vec3, a: number): Vec4 => { const s = Math.sin(a / 2); return [Math.cos(a / 2), ax[0] * s, ax[1] * s, ax[2] * s]; };
+function qint(q: Vec4, w: Vec3, dt: number) {
+  const d = qmul([0, w[0], w[1], w[2]], q);
+  for (let i = 0; i < 4; i++) q[i] += 0.5 * dt * d[i];
+  const l = Math.hypot(...q);
+  for (let i = 0; i < 4; i++) q[i] /= l;
+}
+// The matrix goes out column by column for GLSL.
+function qmat(q: Vec4, out: Float32Array, o: number) {
+  const [w, x, y, z] = q;
+  out[o] = 1 - 2 * (y * y + z * z); out[o + 1] = 2 * (x * y + w * z); out[o + 2] = 2 * (x * z - w * y);
+  out[o + 3] = 2 * (x * y - w * z); out[o + 4] = 1 - 2 * (x * x + z * z); out[o + 5] = 2 * (y * z + w * x);
+  out[o + 6] = 2 * (x * z + w * y); out[o + 7] = 2 * (y * z - w * x); out[o + 8] = 1 - 2 * (x * x + y * y);
+}
+const upOf = ([w, x, y, z]: Vec4): Vec3 => [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)];
+// A ball's waterline circle; other things use their footprint.
+function waterline(o: PoolObj) {
+  const s = o.s;
+  if (!o.K.float) return o.K.foot * s * 0.8;
+  const r = 0.058 * s;
+  return Math.sqrt(Math.max(r * r - o.y * o.y, (r * 0.4) ** 2));
+}
+// Tall phone pools draw things a little larger, like the floaters.
+function makeObj(kind: ThingId, x: number, z: number): PoolObj {
+  const yaw = rand(0, TAU);
+  return {
+    K: KIND[kind], s: KIND[kind].size * petalScale, x, y: HOV, z, vx: 0, vy: 0, vz: 0, q: qaxis([0, 1, 0], yaw), w: [0, 0, 0], yaw,
+    held: null, tx: x, tz: z, hist: [], wet: false, f: 0, vsub: 0, floor: false,
+    grow: 0, die: 1, dying: false, bub: 0, gurg: 0, born: clock,
+  };
+}
+function retire(o: PoolObj) {
+  if (o.dying) return;
+  o.dying = true;
+  // A sunk thing lets go of its last air as it goes.
+  if (o.y < -0.05) {
+    for (let i = 0; i < 6; i++) bubble(o.x + rand(-0.03, 0.03), o.y + rand(0, 0.04), o.z + rand(-0.03, 0.03), rand(0.004, 0.009));
+    gurgle(pan(o.x, o.z), 0.7);
+  }
+}
+// Over the cap, the oldest thing sinks away.
+function addObj(o: PoolObj) {
+  const alive = objs.filter(p => !p.dying);
+  if (alive.length >= CAP) retire(alive.find(p => p.held == null) || alive[0]);
+  while (objs.length >= NOB) objs.splice(Math.max(0, objs.findIndex(p => p.dying)), 1);
+  objs.push(o);
+  wake();
+}
+function release(o: PoolObj, vx: number, vz: number) {
+  const K = o.K, sp = Math.hypot(vx, vz);
+  o.held = null;
+  o.vx = vx;
+  o.vz = vz;
+  // A real flick lobs the thing up a little.
+  o.vy = sp > 0.5 ? Math.min(0.9, sp * 0.3) : 0;
+  const tum = K.float ? 3 : 0.3 + sp * 1.2;
+  o.w = [rand(-1, 1) * tum, rand(-1, 1) * tum * 0.6, rand(-1, 1) * tum];
+  wake();
+}
+function holdStep(o: PoolObj, dt: number) {
+  const R = o.K.foot * o.s;
+  const [tx, tz] = inPool(o.tx, o.tz, R);
+  const k = 1 - Math.exp(-28 * dt), nx = o.x + (tx - o.x) * k, nz = o.z + (tz - o.z) * k;
+  if (dt > 0) {
+    o.vx = lerp(o.vx, (nx - o.x) / dt, 0.4);
+    o.vz = lerp(o.vz, (nz - o.z) / dt, 0.4);
+  }
+  o.x = nx;
+  o.z = nz;
+  o.y = HOV + 0.006 * Math.sin(clock * 5 + o.born);
+  o.vy = 0;
+  // The held thing leans into its motion; a ball spins slowly.
+  const sp = Math.hypot(o.vx, o.vz), lean = Math.min(0.45, sp * 0.16);
+  if (o.K.float) o.yaw += dt * 0.8;
+  o.q = qmul(sp > 1e-4 ? qaxis([o.vz / sp, 0, -o.vx / sp], lean) : [1, 0, 0, 0], qaxis([0, 1, 0], o.yaw));
+}
+// The splash scales with the energy the thing brings in.
+function impact(o: PoolObj) {
+  const K = o.K, s = o.s, m = K.rho * K.vol * s ** 3, v = Math.hypot(o.vx, o.vy, o.vz);
+  const S = clamp((0.5 * m * v * v / E_REF) ** 0.35, 0.06, 1.5);
+  splash(o.x, o.z, S, K.foot * s * (K.float ? 1 : 0.6), o);
+}
+function splash(x: number, z: number, S: number, r: number, o: PoolObj) {
+  const k = S / 1.5;
+  // A crater opens, then the water rebounds into a jet.
+  addDrop(x, z, lerp(0.045, 0.14, k), -lerp(0.003, 0.02, k));
+  after(lerp(0.1, 0.22, k), () => {
+    addDrop(x, z, lerp(0.025, 0.055, k), lerp(0.002, 0.011, k));
+    column(x, z, S);
+  });
+  // The crown throws droplets out and up.
+  const n = Math.round(6 + 80 * k);
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, TAU), rr = r * rand(0.7, 1.1), out = rand(0.2, 0.85) * (0.45 + k), up = rand(0.5, 1.5) * (0.6 + 0.9 * k);
+    spray(x + Math.cos(a) * rr, z + Math.sin(a) * rr, Math.cos(a) * out + o.vx * 0.25, up, Math.sin(a) * out + o.vz * 0.25, rand(0.003, 0.008) * (0.8 + 0.6 * k));
+  }
+  // Air dragged under comes back up as bubbles.
+  const nb = Math.round(3 + 30 * k);
+  for (let i = 0; i < nb; i++) bubble(x + rand(-r, r), -rand(0.01, 0.06 + 0.12 * k), z + rand(-r, r), rand(0.003, 0.011));
+  kick(x, z, 0.025 + 0.1 * k);
+  if (S < 0.55) plop(pan(x, z), clamp(lerp(0.3, 1, S / 0.55)));
+  else sploosh(pan(x, z), S);
+}
+// The rebound jet: a narrow column of heavier drops.
+function column(x: number, z: number, S: number) {
+  const k = S / 1.5, n = Math.round(2 + 46 * k * k);
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, TAU), out = rand(0, 0.16);
+    spray(x + rand(-0.01, 0.01), z + rand(-0.01, 0.01), Math.cos(a) * out, rand(0.7, 1.05) * (0.8 + 1.6 * k), Math.sin(a) * out, rand(0.004, 0.011) * (0.8 + 0.5 * k));
+  }
+}
+// Iron lands on tile: the floor puffs out a few bubbles.
+function landed(o: PoolObj, v: number) {
+  const n = Math.round(3 + 8 * clamp(v / 0.5));
+  for (let i = 0; i < n; i++) bubble(o.x + rand(-0.05, 0.05), -DEPTH + 0.02, o.z + rand(-0.05, 0.05), rand(0.003, 0.007));
+}
+function stepObjs(dt: number) {
+  objMoving = false;
+  for (let i = objs.length - 1; i >= 0; i--) {
+    const o = objs[i], K = o.K, s = o.s;
+    o.grow = Math.min(1, o.grow + dt / 0.22);
+    if (o.grow < 1) objMoving = true;
+    if (o.dying) {
+      o.die -= dt / 0.45;
+      objMoving = true;
+      if (o.die <= 0) { objs.splice(i, 1); continue; }
+    }
+    if (o.held != null) { holdStep(o, dt); objMoving = true; continue; }
+    // The probe lags a frame or two; the heights are tiny.
+    const pi = (NPM + i) * 4, hw = simActive && i < NOB ? probeData[pi] : 0;
+    const gx = simActive && i < NOB ? probeData[pi + 2] : 0, gz = simActive && i < NOB ? probeData[pi + 3] : 0;
+    let f;
+    // A ball floats on level water.
+// Its own dent must not sink it.
+    if (K.float) {
+      const r = 0.058 * s, h = clamp(-(o.y - r), 0, 2 * r);
+      f = (h * h * (3 * r - h)) / (4 * r * r * r);
+    } else f = clamp((hw - (o.y - K.lo * s)) / ((K.lo + K.hi) * s), 0, 1);
+    if (f > 0 && !o.wet) { o.wet = true; impact(o); }
+    else if (f === 0 && o.wet && o.y - K.lo * s > hw + 0.02) o.wet = false;
+    o.f = f;
+    // Displaced water leaves as a ring.
+    const vsub = f * K.vol * s ** 3, dV = vsub - o.vsub;
+    o.vsub = vsub;
+    if (Math.abs(dV) > 4e-7 && !o.dying) {
+      const R = Math.max(waterline(o) * 1.3, 3 * CELL);
+      dropQ.push(inX(o.x), inZ(o.z), R, (-dV / (0.934 * R * R)) * KD);
+      poke();
+    }
+    // Gravity, buoyancy and thick-water drag.
+    const sp = Math.hypot(o.vx, o.vy, o.vz);
+    const ay = -G + (G * f) / K.rho;
+    const dragV = f * (K.float ? 8 + 4 * sp : 2.5 + 13 * sp), dragH = f * (K.float ? 2 + 2 * sp : 2.5 + 13 * sp);
+    o.vy = (o.vy + ay * dt) * Math.exp(-dragV * dt);
+    const ax = K.float ? -2.2 * gx * f : 0, az = K.float ? -2.2 * gz * f : 0;
+    o.vx = (o.vx + ax * dt) * Math.exp(-dragH * dt);
+    o.vz = (o.vz + az * dt) * Math.exp(-dragH * dt);
+    if (o.floor) { const kf = Math.exp(-7 * dt); o.vx *= kf; o.vz *= kf; }
+    o.x += o.vx * dt;
+    o.y += o.vy * dt;
+    o.z += o.vz * dt;
+    // Heavy things come to rest on the floor, upright.
+    if (!K.float) {
+      const u = upOf(o.q), lo = K.lo * s * Math.abs(u[1]) + K.foot * s * 0.7 * Math.sqrt(Math.max(0, 1 - u[1] * u[1]));
+      const yf = -DEPTH + lo;
+      if (o.y <= yf) {
+        o.y = yf;
+        if (o.vy < -0.1) { clank(pan(o.x, o.z), -o.vy, K.type); landed(o, -o.vy); o.vy *= -0.12; }
+        else o.vy = Math.max(o.vy, 0);
+        o.floor = true;
+      } else if (o.y > yf + 0.004) o.floor = false;
+    }
+    // Walls keep everything inside the pool.
+    const R = K.foot * s, wd = poolSd(o.x, o.z) + R;
+    if (wd > 0) {
+      const [gx, gz] = poolGrad(o.x, o.z), vn = o.vx * gx + o.vz * gz;
+      o.x -= gx * wd;
+      o.z -= gz * wd;
+      if (vn > 0) { o.vx -= 1.35 * vn * gx; o.vz -= 1.35 * vn * gz; }
+    }
+    // Water damps spin, a ball rolls with its drift, iron stands up.
+    const w = o.w;
+    if (f > 0) {
+      const kw = Math.exp(-(K.float ? 2.5 : 5) * f * dt);
+      w[0] *= kw; w[1] *= kw; w[2] *= kw;
+      if (K.float) {
+        const r = 0.058 * s, m = 1 - Math.exp(-3 * dt);
+        w[0] += (o.vz / r - w[0]) * m;
+        w[2] += (-o.vx / r - w[2]) * m;
+      } else {
+        const u = upOf(o.q), kr = o.floor ? 90 : 30;
+        w[0] += -u[2] * kr * dt;
+        w[2] += u[0] * kr * dt;
+      }
+    }
+    if (o.floor) { const kw = Math.exp(-10 * dt); w[0] *= kw; w[1] *= kw; w[2] *= kw; }
+    qint(o.q, w, dt);
+    // A sinking thing trails bubbles and gurgles.
+    if (!K.float && o.y < -0.03 && !o.floor && !o.dying) {
+      const rate = clamp(-o.vy / 0.4, 0, 1.5);
+      o.bub += dt * 36 * rate;
+      while (o.bub >= 1) {
+        o.bub--;
+        bubble(o.x + rand(-0.03, 0.03), o.y + K.hi * s * rand(0.2, 1), o.z + rand(-0.03, 0.03), rand(0.0025, 0.008));
+      }
+      o.gurg -= dt;
+      if (rate > 0.25 && o.gurg <= 0) { o.gurg = rand(0.08, 0.22); gurgle(pan(o.x, o.z), rand(0.3, 0.9)); }
+    }
+    const still = Math.hypot(o.vx, o.vy, o.vz) < 0.004 && Math.hypot(...w) < 0.03;
+    if (!still || (!K.float && !o.floor) || (K.float && f === 0)) objMoving = true;
+  }
+  // Things push each other apart where they overlap.
+  for (let i = 0; i < objs.length; i++) {
+    for (let j = i + 1; j < objs.length; j++) {
+      const a = objs[i], b = objs[j];
+      if (a.held != null || b.held != null || a.dying || b.dying) continue;
+      const ra = a.K.foot * a.s, rb = b.K.foot * b.s;
+      const ha = (a.K.lo + a.K.hi) * a.s, hb = (b.K.lo + b.K.hi) * b.s;
+      if (Math.abs(a.y - b.y) > (ha + hb) * 0.5) continue;
+      const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1e-4, lim = (ra + rb) * 0.85;
+      if (d >= lim) continue;
+      const nx = dx / d, nz = dz / d, k = (lim - d) * 0.5;
+      a.x -= nx * k; a.z -= nz * k;
+      b.x += nx * k; b.z += nz * k;
+      const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
+      if (rv < 0) {
+        a.vx += nx * rv * 0.6; a.vz += nz * rv * 0.6;
+        b.vx -= nx * rv * 0.6; b.vz -= nz * rv * 0.6;
+      }
+      objMoving = true;
+    }
+  }
+}
+
+/* ---------- spray and bubbles ---------- */
+interface SprayPart { kind: 0; x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; age: number; seed: number }
+interface BubblePart { kind: 1; x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; r0: number; age: number; seed: number }
+type Part = SprayPart | BubblePart;
+const parts: Part[] = [];
+function spray(x: number, z: number, vx: number, vy: number, vz: number, r: number) {
+  if (parts.length >= MAXP) parts.shift();
+  parts.push({ kind: 0, x, y: 0.004, z, vx, vy, vz, r, age: 0, seed: 0 });
+}
+function bubble(x: number, y: number, z: number, r: number) {
+  if (parts.length >= MAXP) parts.shift();
+  parts.push({ kind: 1, x, y: Math.max(y, -DEPTH + r), z, vx: rand(-0.05, 0.05), vy: 0, vz: rand(-0.05, 0.05), r, r0: r, age: 0, seed: rand(0, TAU) });
+}
+function stepParts(dt: number) {
+  let drops = 0;
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.age += dt;
+    if (p.kind === 0) {
+      p.vy -= G * dt;
+      const k = Math.exp(-0.5 * dt);
+      p.vx *= k;
+      p.vz *= k;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      if (Math.abs(p.x) > PX) { p.x = Math.sign(p.x) * PX; p.vx *= -0.3; }
+      if (Math.abs(p.z) > PZ) { p.z = Math.sign(p.z) * PZ; p.vz *= -0.3; }
+      // A droplet falls back: a tiny ring and sometimes a plink.
+      if (p.y < 0 && p.vy < 0) {
+        if (drops < 10 && Math.random() < 0.5) { dropQ.push(inX(p.x), inZ(p.z), Math.max(p.r * 3, 3 * CELL), -0.0016 * STR * (p.r / 0.007)); drops++; }
+        if (Math.random() < 0.12) tick(pan(p.x, p.z), rand(0.3, 0.9));
+        parts.splice(i, 1);
+        continue;
+      }
+    } else {
+      // A bubble rises at a speed set by its size.
+// It wobbles as it goes.
+      const rise = 0.14 + p.r * 16;
+      p.vy += (rise - p.vy) * (1 - Math.exp(-5 * dt));
+      const k = Math.exp(-3 * dt);
+      p.vx *= k;
+      p.vz *= k;
+      p.x += (p.vx + Math.sin(p.age * 9 + p.seed) * 0.03) * dt;
+      p.y += p.vy * dt;
+      p.z += (p.vz + Math.cos(p.age * 7 + p.seed) * 0.03) * dt;
+      p.r = Math.min(p.r * (1 + 0.12 * dt), p.r0 * 1.35);
+      if (p.y > -p.r) {
+        if (drops < 10 && Math.random() < 0.6) { dropQ.push(inX(p.x), inZ(p.z), 3 * CELL, 0.001 * STR); drops++; }
+        if (Math.random() < 0.18) gurgle(pan(p.x, p.z), clamp(p.r / 0.011));
+        parts.splice(i, 1);
+        continue;
+      }
+    }
+    if (p.age > 7) parts.splice(i, 1);
+  }
+  if (drops) poke();
+}
+
+/* ---------- one loop: it runs only while something moves ---------- */
+let raf = 0, inFrame = false, running = false, onScreen = false, lastDraw = 0, drawn = 0, slowN = 0, busyN = 0, lowDpr = false, quiet = 0;
+let W = 0, H = 0;
+const busy = () => simActive || raining || objMoving || holds.size > 0 || parts.length > 0 || turn || spin !== 0 || cutters.size > 0 || clock < foamUntil || later.length > 0
+  || dropQ.length > 0 || segQ.length > 0 || nightK !== nightT;
+function wake() {
+  // A frame in progress schedules its own successor.
+  if (!running || !ready || raf || inFrame) return;
+  lastDraw = performance.now();
+  raf = requestAnimationFrame(frame);
+}
+let settled = true;
+const drifting = () => !reduce;
+function frame(now: number) {
+  raf = 0;
+  if (!running || !ready) return;
+  const lively = busy() || petalsMoving();
+  // A pool that only drifts draws at 30 fps.
+  if (!lively && now - lastDraw < 31) { raf = requestAnimationFrame(frame); return; }
+  const raw = Math.max(0, (now - lastDraw) / 1000), dt = Math.min(raw, 1 / 20);
+  lastDraw = now;
+  // Sustained slow frames drop the pixel ratio, then the grid.
+  if (lively && ++busyN > 30) {
+    slowN = raw > 0.024 ? slowN + 1 : Math.max(0, slowN - 1);
+    if (slowN > 45) {
+      slowN = 0;
+      busyN = 0;
+      if (!lowDpr) { lowDpr = true; fit(); }
+      else if (SIMN > 160) { SIMN = 160; layoutPool(aspect); allocPool(); }
+    }
+  }
+  // A thrown error must not leave the loop marked busy forever.
+  inFrame = true;
+  try {
+    step(dt);
+    render(dt);
+  } finally {
+    inFrame = false;
+  }
+  // The canvas fades in once its first frame is up.
+  if (++drawn === 1) { stage('first-frame'); requestAnimationFrame(() => canvas.classList.add('on')); }
+  const still = !busy() && !petalsMoving();
+  if (!still || drifting()) raf = requestAnimationFrame(frame);
+  // Once the action stops, the sound sleeps; only the drift goes on.
+  if (still && !settled) {
+    busyN = 0;
+    bedLevel(0);
+    kit.rest(() => !busy());
+  }
+  settled = still;
+}
+function step(dt: number) {
+  clock += dt;
+  if (!reduce) swellT += dt * DRIFT;
+  if (pollProbe()) energy = Math.sqrt(probeData[EI + 1]);
+  if (nightK !== nightT) nightK = reduce ? nightT : nightT > nightK ? Math.min(nightT, nightK + dt / 0.8) : Math.max(nightT, nightK - dt / 0.8);
+  runLater();
+  if (raining) {
+    rainAcc += dt * (reduce ? 6 : 10);
+    while (rainAcc >= 1) { rainAcc--; raindrop(); }
+  }
+  stepSpin(dt);
+  stepCuts(dt);
+  syncClear();
+  stepObjs(dt);
+  stepParts(dt);
+  stepPetals(dt);
+  // Lively water slaps the walls now and then.
+  if (simActive && energy > 0.03 && Math.random() < dt * clamp(energy * 10, 0, 3)) slap(rand(-0.8, 0.8), clamp(energy * 3, 0.2, 1));
+  bedLevel(simActive ? energy : 0);
+  // Quiet water for a moment means the ripples have died.
+  if (simActive && clock - lastPoke > 0.8 && !dropQ.length && !segQ.length) {
+    quiet = energy < 0.005 && probeData[EI + 2] < 0.0008 ? quiet + dt : 0;
+    if (quiet > 0.5) { settle(); quiet = 0; energy = 0; }
+  }
+}
+// Off screen or hidden, the pool pauses and goes quiet.
+function sync() {
+  const run = ready && onScreen && !document.hidden;
+  if (run === running) return;
+  running = run;
+  if (run) {
+    wake();
+    if (sound.on && kit.ac && kit.ac.state !== 'running') kit.wake();
+  } else {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    if (kit.ac && kit.ac.state === 'running') kit.ac.suspend()?.catch(() => {});
+  }
+}
+function fit() {
+  const w = panel.clientWidth, h = panel.clientHeight;
+  if (!w || !h) return;
+  rect = null;
+  W = w;
+  H = h;
+  foot = footOf(h);
+  const p = pixelRatio(w, h, { low: lowDpr });
+  const cw = Math.round(w * p), ch = Math.round(h * p);
+  if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+  if (!ready) return;
+  // A new shape rebuilds the pool.
+  // A small change only reframes it.
+  // The lap pool takes its shape from the room over the bar.
+  if (Math.abs(w / h / aspect - 1) > 0.02 || (shape === 0 && Math.abs(foot - footLaid) > 0.01)) { layoutPool(w / h); allocPool(); }
+  else { frameCam(w / h); camUniforms(); }
+  if (running) render(0);
+}
+
+/* ---------- input ---------- */
+let rect: DOMRect | null = null;
+addEventListener('scroll', () => { rect = null; }, { passive: true });
+function local(e: { clientX: number; clientY: number }): Vec2 {
+  const r = rect || (rect = panel.getBoundingClientRect());
+  return [e.clientX - r.left, e.clientY - r.top];
+}
+// A stage point lands on a level plane at height y.
+function planeAt(px: number, py: number, y: number): Vec2 {
+  const nx = (px / W) * 2 - 1, ny = 1 - (py / H) * 2;
+  const d = [0, 1, 2].map(i => cam.f[i] + nx * cam.tx * cam.r[i] + ny * cam.ty * cam.u[i]);
+  const t = (y - cam.p[1]) / d[1];
+  return [cam.p[0] + d[0] * t, cam.p[2] + d[2] * t];
+}
+// The wheel or a pinch zooms; the turn keeps the zoom.
+function zoomTo(z: number) {
+  cam.zoom = clamp(z, ZOOM_MIN, ZOOM_MAX);
+  aim();
+}
+panel.addEventListener('wheel', e => {
+  if (!ready) return;
+  e.preventDefault();
+  zoomTo(cam.zoom * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0015)));
+}, { passive: false });
+// Two fingers pinch; the first finger's drop, cut or turn is let go.
+const touches = new Map<number, Vec2>();
+let pinch: { d0: number; z0: number } | null = null;
+function dropAction(id: number) {
+  const o = holds.get(id);
+  if (o) { holds.delete(id); retire(o); }
+  if (cutters.has(id)) endCut(id);
+  if (turn && turn.id === id) turn = null;
+}
+function pinchStart() {
+  const [a, b] = [...touches.values()];
+  for (const id of touches.keys()) dropAction(id);
+  pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: cam.zoom };
+}
+function pinchMove() {
+  if (!pinch) return;
+  const [a, b] = [...touches.values()];
+  zoomTo(pinch.z0 * (pinch.d0 / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1)));
+}
+const onWater = (e: PointerEvent) => {
+  const [x, z] = planeAt(...local(e), 0);
+  return poolSd(x, z) < 0;
+};
+// Each pointer holds one thing over the water until it lets go.
+const holds = new Map<number, PoolObj>();
+panel.addEventListener('pointerdown', e => {
+  if (!ready || (e.pointerType === 'mouse' && e.button > 2)) return;
+  try { panel.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
+  if (e.pointerType === 'touch') {
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (touches.size === 2) { pinchStart(); return; }
+    if (touches.size > 2 || pinch) return;
+  }
+  if (e.button === 2 || !onWater(e)) {
+    if (!turn) turn = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0 };
+    spin = 0;
+    panel.style.cursor = 'grabbing';
+    wake();
+    return;
+  }
+  if (e.button !== 0) return;
+  if (mode === 'cut') {
+    const [x, z] = planeAt(...local(e), 0);
+    startCut(e.pointerId, x, z);
+    return;
+  }
+  const [x, z] = planeAt(...local(e), HOV), R = KIND[thing].foot * KIND[thing].size * petalScale;
+  const o = makeObj(thing, ...inPool(x, z, R));
+  o.held = e.pointerId;
+  o.tx = x;
+  o.tz = z;
+  o.hist = [{ x, z, t: e.timeStamp }];
+  holds.set(e.pointerId, o);
+  addObj(o);
+});
+panel.addEventListener('pointermove', e => {
+  if (touches.has(e.pointerId)) {
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && touches.size === 2) { pinchMove(); return; }
+  }
+  if (turn && turn.id === e.pointerId) {
+    // Half the stage width turns the view half a circle.
+    const k = (Math.PI / Math.max(W, 1)) * 1.6, dx = e.clientX - turn.x, dt = Math.max(e.timeStamp - turn.t, 1) / 1000;
+    cam.yaw -= dx * k;
+    cam.tilt = clamp(cam.tilt - (e.clientY - turn.y) * k * 0.6, TILT_MIN, TILT_MAX);
+    turn.v = lerp(turn.v, (-dx * k) / dt, 0.4);
+    turn.x = e.clientX;
+    turn.y = e.clientY;
+    turn.t = e.timeStamp;
+    aim();
+    return;
+  }
+  const ct = cutters.get(e.pointerId);
+  if (ct) {
+    [ct.tx, ct.tz] = planeAt(...local(e), 0);
+    return;
+  }
+  const o = holds.get(e.pointerId);
+  // A free mouse shows where a drag turns the view.
+  if (!o) { if (!turn && e.pointerType === 'mouse' && ready) panel.style.cursor = onWater(e) ? '' : 'grab'; return; }
+  const list = e.getCoalescedEvents?.() || [];
+  for (const c of list.length ? list : [e]) {
+    const [x, z] = planeAt(...local(c), HOV);
+    o.tx = x;
+    o.tz = z;
+    o.hist.push({ x, z, t: c.timeStamp });
+  }
+  while (o.hist.length > 2 && o.hist[o.hist.length - 1].t - o.hist[0].t > 100) o.hist.shift();
+});
+// The last tenth of a second of motion sets the throw.
+function letGo(e: PointerEvent, fling: boolean) {
+  if (touches.delete(e.pointerId) && pinch) {
+    if (!touches.size) pinch = null;
+    return;
+  }
+  if (turn && turn.id === e.pointerId) {
+    spin = fling && !reduce && e.timeStamp - turn.t < 80 ? clamp(turn.v, -4, 4) : 0;
+    turn = null;
+    panel.style.cursor = '';
+    wake();
+    return;
+  }
+  if (cutters.has(e.pointerId)) { endCut(e.pointerId); return; }
+  const o = holds.get(e.pointerId);
+  if (!o) return;
+  holds.delete(e.pointerId);
+  let vx = 0, vz = 0;
+  const h = o.hist, a = h[0], b = h[h.length - 1], dts = (b.t - a.t) / 1000;
+  if (fling && dts > 0.012 && e.timeStamp - b.t < 80) {
+    vx = (b.x - a.x) / dts;
+    vz = (b.z - a.z) / dts;
+    const sp = Math.hypot(vx, vz), cap = 3.2;
+    if (sp < 0.3) vx = vz = 0;
+    else if (sp > cap) { vx *= cap / sp; vz *= cap / sp; }
+  }
+  release(o, vx, vz);
+}
+panel.addEventListener('pointerup', e => letGo(e, true));
+(['pointercancel', 'lostpointercapture'] as const).forEach(t => panel.addEventListener(t, e => letGo(e, false)));
+panel.addEventListener('contextmenu', e => e.preventDefault());
+// Space tosses the chosen thing in at a random spot.
+function toss() {
+  const R = KIND[thing].foot * KIND[thing].size * petalScale;
+  let x = 0, z = 0;
+  for (let i = 0; i < 12; i++) { x = rand(-1, 1) * PX; z = rand(-1, 1) * PZ; if (poolSd(x, z) < -R - 0.1) break; }
+  const o = makeObj(thing, ...inPool(x, z, R + 0.05));
+  addObj(o);
+  release(o, rand(-0.5, 0.5), rand(-0.4, 0.4));
+}
+function clearPool() {
+  objs.forEach(retire);
+  syncClear();
+  wake();
+}
+// A new pool empties the water and rebuilds the grids.
+// With no id, the next pool in the list comes up.
+function nextPool(id: string = POOL_IDS[(POOL_IDS.indexOf(poolId) + 1) % POOL_IDS.length]) {
+  if (id === poolId || !POOLS[id as PoolId]) return;
+  poolId = id as PoolId;
+  shape = POOLS[poolId].shape;
+  DEPTH = POOLS[poolId].depth;
+  ui.setting('pool').set(poolId);
+  if (!ready) return;
+  objs.length = parts.length = later.length = 0;
+  holds.clear();
+  cutters.clear();
+  layoutPool(aspect);
+  seedPetals();
+  allocPool();
+  plop(0, 0.5);
+  wake();
+}
+act.tool = setTool;
+act.clear = clearPool;
+act.rain = () => setRain(!raining);
+act.pool = nextPool;
+act.time = v => setNight(v === 'night');
+// Clear lights only while something is in the pool.
+let clearOn = true;
+function syncClear() {
+  const on = objs.some(o => !o.dying);
+  if (on !== clearOn) { clearOn = on; ui.action('clear').disabled = !on; }
+}
+syncClear();
+// The shell binds C, R and the tool keys; the pool keeps the rest.
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+  if ((e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
+  const k = e.key;
+  if (k === 'n' || k === 'N') { if (!e.repeat) setNight(!nightT); }
+  else if (k === 'p' || k === 'P') { if (!e.repeat) nextPool(); }
+  else if (k === ' ') {
+    // Buttons and links keep Space for themselves.
+    if ((e.target as Element).closest?.('button, a')) return;
+    e.preventDefault();
+    if (!e.repeat && ready) { if (mode !== 'throw') setTool(thing); toss(); }
+  } else if (k.startsWith('Arrow')) {
+    // Arrows turn and tilt the view a step.
+    e.preventDefault();
+    if (!ready) return;
+    if (k === 'ArrowLeft' || k === 'ArrowRight') spin = reduce ? 0 : (k === 'ArrowLeft' ? 1 : -1) * 2.2;
+    if (reduce && (k === 'ArrowLeft' || k === 'ArrowRight')) cam.yaw += (k === 'ArrowLeft' ? 1 : -1) * 0.4;
+    if (k === 'ArrowUp' || k === 'ArrowDown') cam.tilt = clamp(cam.tilt + (k === 'ArrowUp' ? 1 : -1) * 4 * D2R, TILT_MIN, TILT_MAX);
+    aim();
+  }
+});
+
+/* ---------- start: shaders link while the page settles ---------- */
+setNight(nightT);
+function failed() {
+  ready = false;
+  sync();
+  canvas.hidden = true;
+  panel.querySelector<HTMLElement>('.fail')!.hidden = false;
+  if (ui.choice) ui.choice.disabled = true;
+  (['clear', 'rain'] as const).forEach(v => { ui.action(v).disabled = true; });
+}
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; fence = null; sync(); });
+canvas.addEventListener('webglcontextrestored', async () => {
+  try {
+    await initGL();
+    allocPool();
+    ready = true;
+    sync();
+  } catch (err) { failed(); }
+});
+async function boot() {
+  await idle();
+  stage('build');
+  fit();
+  if (!W) { W = 1160; H = 652; }
+  try { await initGL(); } catch (err) {
+    if (!(err instanceof Error) || err.message !== 'unsupported') console.error(err);
+    failed();
+    return;
+  }
+  layoutPool(W / H);
+  seedPetals();
+  allocPool();
+  ready = true;
+  new ResizeObserver(fit).observe(panel);
+  // Bar v3 mounts after the first fit; the pool then fits again.
+  ui.onCover(() => { if (footOf(H) !== foot) fit(); });
+  // A new quality setting clears the slow-frame step.
+  onQuality(() => { lowDpr = false; slowN = 0; fit(); });
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); }).observe(panel);
+  document.addEventListener('visibilitychange', sync);
+}
+if (document.readyState === 'complete') boot();
+else addEventListener('load', boot, { once: true });

@@ -12,7 +12,8 @@ const DEG = Math.PI / 180;
 const rad = (t, r0) => r0 * (1 + E) / (1 + E * Math.cos(t * DEG));
 const at = (t, r) => [S[0] + r * Math.cos(t * DEG), S[1] + r * Math.sin(t * DEG)];
 const TS = Array.from({ length: 41 }, (_, i) => -140 + i * 7);
-const shell = r0 => 'M' + TS.map(t => at(t, rad(t, r0)).map(f).join(' ')).join('L');
+// A ripple runs along the edge: q is its height, ph its phase.
+const shell = (r0, q = 0, ph = 0) => 'M' + TS.map(t => at(t, rad(t, r0) * (1 + q * Math.sin(3 * t * DEG - ph))).map(f).join(' ')).join('L');
 export const markup = `<defs>
   <radialGradient id="scy-x" gradientUnits="userSpaceOnUse" cx="64" cy="64" r="64"><stop offset="0.74" style="stop-color: #fff"/><stop offset="1" style="stop-color: #000"/></radialGradient>
   <mask id="scy-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128"><rect width="128" height="128" fill="url(#scy-x)"/></mask>
@@ -48,12 +49,14 @@ export function draw(svg) {
   const edges = [...svg.querySelectorAll('.edge')];
   const fill = svg.querySelector('.fill');
   const probe = svg.querySelector('.probe'), halo = svg.querySelector('.halo'), spark = svg.querySelector('.spark');
-  // s: the probe's reach, 1 is the edge. w: the push of the wind from outside.
+  // s: the probe's reach, 1 is the edge. w: the push of the wind from outside. run: the ripple, in loops.
   const REST = { s: 0.86, w: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
-    const r0 = 40 - 7 * st.w, d = shell(r0);
-    edges.forEach(e => e.setAttribute('d', shell(r0 * +e.dataset.k)));
+    // While the probe is out, slow waves run along the edge.
+    const q = 0.035 * clamp((st.s - REST.s) / 0.3, 0, 1), ph = 2 * Math.PI * st.run;
+    const r0 = 40 - 7 * st.w, d = shell(r0, q, ph);
+    edges.forEach(e => e.setAttribute('d', shell(r0 * +e.dataset.k, q, ph)));
     fill.setAttribute('d', `${d}Z`);
     const p = at(AIM, rad(AIM, r0) * st.s);
     [probe, halo, spark].forEach(e => { e.setAttribute('cx', f(p[0])); e.setAttribute('cy', f(p[1])); });
@@ -65,9 +68,17 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The pointer near the nose pushes the wind harder.
   const aim = p => p && tw({ w: clamp(1 - Math.hypot(p[0] - 96, p[1] - S[1]) / 60, 0, 1) }, 2.4, 'power2.inOut');
+  let loop = null;
   return {
-    enter(p) { tw({ s: 1.16 }, 4, 'power1.inOut'); aim(p); },
+    enter(p) {
+      tw({ s: 1.16 }, 4, 'power1.inOut');
+      loop ??= gsap.to(st, { run: '+=1', duration: 16, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 3, 'power2.inOut'); },
+    leave() {
+      loop?.kill(); loop = null;
+      tw({ ...REST }, 3, 'power2.inOut');
+    },
   };
 }

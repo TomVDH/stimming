@@ -466,6 +466,7 @@ Bar: v3 over v2, from one `bar` spec.
 | Key strip | drag: loaf in. pull: slice. tap: bag. space: next. |
 | Settings | Loaf arrival: Random, or one of thirty (stored). Animation: Auto, seventeen cuts, ten specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Motion blur (stored). Camera cuts (stored), Quality, Reset |
 | Dev (`?dev`) | Cuts: one row per stage of the loop, each Auto or one named cut, and a Play button. Camera: turn, height, distance, lens. |
+| Review (`?review`) | A drawer on the right with every cut, a mark and a note per cut. See "The review drawer" below. |
 
 Tom, 2026-11-30: "can we get dev mode here to test all cuts -- spawn cut, put on bread cut, cutting cut, after cut cut, before bag cut, and put in bag cut". The picks are not stored; a reload sets them to Auto.
 
@@ -482,6 +483,20 @@ Tom, 2026-11-30: "can we get dev mode here to test all cuts -- spawn cut, put on
 | Play the reel | | Plays every cut of that type in turn, each in a loop that runs as far as its own stage and no further. A small line in the stage's top left names the cut, as in "After cut cut 4/27 · Slabs". The other rows keep their picks. Reset stops it. Tom, 2026-11-30: "ensure us being able to play all cuts per cut type". |
 
 A special arrival brings its own look (the 8-bit pixels, the western sepia). If After cut names a special's finish, that special takes over once the loaf is in the cradle; if it names a regular cut, the look goes back to plain there.
+
+### The review drawer
+
+Tom, 2026-12-06: "an elegant way for me to review all the cuts and ensure they can easily be fixed and refined". He picked notes ("Note it, you fix") and a drawer in the toy ("Drawer in the toy"). Built; Tom: "Good, commit". Code: `review.js` (the drawer), `reviewPlay()` and `reviewGroups()` in `main.js` (the play). Plan: `docs/plans/broodsnijder.md`, WP11.
+
+| Part | Does |
+|---|---|
+| Open | `?review` on the toy URL. A 300 px panel on the right; the picture narrows. |
+| List | 134 cuts in seven groups that fold: Spawn 30, Put on bread 15, Cutting 19, After cut 27, Before bag 19, Put in bag 19, Wrap and clip 5. A gold star marks the 36 cuts that belong to a special (Tom: "mark special / high fi cuts with a star"). A dot shows the mark: green good, amber fix, red drop, blue fixed (look again). |
+| Play | A click plays that one cut: the loop runs with no draw to the start of its stage, then plays the stage in real time. It stops at the end of the stage, holds, and plays three times; then a fresh loaf comes to rest out of sight. A special's own cut plays with its special. The tag in the top left names the cut. The bar's bread plays every cut. |
+| Mark | Good, Fix, Drop and a note line. Keys: G, F, D, R (replay), left and right arrows. Good and Drop go to the next cut with no mark; Fix puts the cursor in the note, and Enter saves. Keys typed in the note go to the note only. |
+| Store | Browser storage, `stimming.broodsnijder.review`: per cut, the mark, the note and the time. Copy gives the Fix and Drop list as text; with no clipboard, it shows the text in a box. |
+| Fix loop | `REVIEW_FIXED` in `main.js` holds each fixed cut with the ISO time of the fix; a Fix mark older than that shows blue. |
+| No play | With reduced motion or camera cuts off, the last line says why. When the site's own Motion choice is the cause, a Full motion button undoes it and loads the page again (Tom: "Yes, add it"). |
 
 
 | Gesture | Does |
@@ -527,7 +542,8 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 146 | The page |
-| `main.js` | 3254 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
+| `main.js` | 3373 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop, the dev loop and the review play |
+| `review.js` | 233 | The review drawer (`?review`): the list of cuts, marks, notes, keys, Copy. Loaded only with `?review`. |
 | `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
 | `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
 | `arrivals.js` | 71 | Thirty ways for a new loaf to arrive, as one table |
@@ -599,10 +615,11 @@ The shell stores Quality.
 
 ## Tests and QA
 
-No test file. `?qa` sets `globalThis.__slicer` (`S`, `next`, `reset`, `run(sec)`, `skip(sec)`, `anim(v)`, `bread(id)`, `arrive(n)`, `raf`, `tweens`); `run` steps and draws by hand when the pane throttles frames, `skip` steps with no draw.
+No test file. `?qa` sets `globalThis.__slicer` (`S`, `next`, `reset`, `run(sec)`, `skip(sec)`, `anim(v)`, `bread(id)`, `arrive(n)`, `raf`, `tweens`, `review.groups()`, `review.play(kind, id, laps)`); `run` steps and draws by hand when the pane throttles frames, `skip` steps with no draw.
 The open work, a recipe per kind of change and the loop check: `docs/plans/broodsnijder.md`.
 Checked on 2026-11-30: 22 full loops (six breads by auto, anime and saucer; tin and rye also by orbit and western), all complete, no errors.
 Checked on 2026-11-29 in the in-app pane at 1008 x 752: the loop by pointer and by Space, Reset, a clean console but for the favicon, zero frame requests at rest.
+Checked on 2026-12-06 under `?review&qa`: all 134 cuts through `__slicer.review.play(kind, id, 1)`, each `'done'` at its stage end and back at rest; a second pick and a reset each stop a play and clear its picks; no errors; `raf` and `tweens` 0 after. Marks, notes and Copy checked by hand.
 Not checked: reduced motion live (the pane cannot emulate it; the code paths are read only), a real device, a visible-pane frame rate.
 
 ## Known issues

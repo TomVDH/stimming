@@ -33,6 +33,11 @@
     "shared/signal.js",
     "shared/signal-tray.js",
     "shared/intro.js",
-    "shared/volnoise.js"
+    "shared/volnoise.js",
+    "shared/clouddeck.js",
+    "shared/three-post.js",
+    "shared/probecam.js",
+    "shared/probecam-tsl.js",
+    "shared/catalog/*.js"
   ]
 }

@@ -3,12 +3,14 @@ import { initPage } from '../../../shared/stim.js';
 import { renderer, TOY } from '../setup.ts';
 import { state } from '../state.ts';
 import { newBlank } from '../piece.ts';
-import { TOOL } from '../tool.ts';
+import { setTool, TOOL } from '../tool.ts';
+import { TOOLS, toolOf, toolSwatch } from '../tools.ts';
 import type { ToolKey } from '../tool.ts';
 import { aim, CAM, setView, VIEWS } from '../view.ts';
 import type { CamKey } from '../view.ts';
-import { MOTOR, onMotor, setMotor, wake } from '../loop.ts';
-import { GRAIN, woodU } from '../wood.ts';
+import { CHATTER, LOAD, MOTOR, onMotor, setMotor, wake } from '../loop.ts';
+import { GRAIN, setWood, woodU } from '../wood.ts';
+import { KINDS, kindOf, swatch } from '../woods.ts';
 import { LAMP, setLamp } from '../scene/lamp.ts';
 import type { LampKey } from '../scene/lamp.ts';
 import { fill } from '../scene/world.ts';
@@ -21,10 +23,41 @@ const camRow = (id: CamKey, label: string, min: number, max: number, step: numbe
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
   onInput: (v: number) => { CAM[id] = v; aim(); wake(); },
 });
+// The tool sets feed and nose width, so only reach persists.
 const toolRow = (id: ToolKey, label: string, min: number, max: number, step: number, group?: string) => ({
-  id, label, type: 'slider' as const, min, max, step, value: TOOL[id], persist: true, group,
+  id, label, type: 'slider' as const, min, max, step, value: TOOL[id], persist: id === 'reach', group,
   onInput: (v: number) => { TOOL[id] = v; wake(); },
 });
+
+// The wood persists per browser; storage is optional.
+const WOOD_KEY = `stimming.${TOY}.wood`;
+let woodNow = kindOf((() => { try { return localStorage.getItem(WOOD_KEY); } catch { return null; } })());
+setWood(woodNow);
+newBlank();
+// A pick puts a fresh blank of that wood on the lathe.
+const pickWood = (id: string) => {
+  woodNow = kindOf(id);
+  try { localStorage.setItem(WOOD_KEY, woodNow.id); } catch { /* storage is optional */ }
+  setWood(woodNow);
+  blank();
+  const a = ui.action('wood');
+  a.label = woodNow.name;
+};
+// The tool persists per browser, as the wood does.
+const TOOL_KEY = `stimming.${TOY}.tool`;
+let toolNow = toolOf((() => { try { return localStorage.getItem(TOOL_KEY); } catch { return null; } })());
+setTool(toolNow);
+const pickTool = (id: string) => {
+  toolNow = toolOf(id);
+  try { localStorage.setItem(TOOL_KEY, toolNow.id); } catch { /* storage is optional */ }
+  setTool(toolNow);
+  ui.action('tool').label = toolNow.name;
+  ui.setting?.('feed')?.set(TOOL.feed);
+  ui.setting?.('half')?.set(TOOL.half);
+  wake();
+};
+const TOOL_TRAY = TOOLS.map(k => ({ value: k.id, label: k.name, group: k.shape === 'flat' ? 'Chisels' : 'Gouges', about: k.about, preview: toolSwatch(k) }));
+const WOOD_TRAY = KINDS.map(k => ({ value: k.id, label: k.name, group: k.group, about: k.about, preview: swatch(k) }));
 
 // The view persists per browser; storage is optional.
 const VIEW_KEY = `stimming.${TOY}.view`;
@@ -47,10 +80,16 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     onPick: pickView,
   },
   actions: [
+    { verb: 'wood', label: woodNow.name, key: 'W', onPress: () => { const t = ui.action('wood').tray; t?.open(!t.isOpen); }, tray: {
+      ribbon: true, title: 'Wood', closeKey: 'W', options: WOOD_TRAY, get: () => woodNow.id, onPick: pickWood,
+    } },
+    { verb: 'tool', label: toolNow.name, key: 'T', onPress: () => { const t = ui.action('tool').tray; t?.open(!t.isOpen); }, tray: {
+      ribbon: true, title: 'Tool', closeKey: 'T', options: TOOL_TRAY, get: () => toolNow.id, onPick: pickTool,
+    } },
     { verb: 'motor', label: 'Motor', key: 'Space', onPress: () => setMotor(!state.motor) },
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: blank },
   ],
-  help: [['Space', 'Motor on or off'], ['hold + move', 'Cut the wood'], ['higher', 'Cut deeper'], ['1 2 3', 'Close, iso or wide view'], ['R', 'Fresh blank']],
+  help: [['W', 'Pick a wood'], ['T', 'Pick a tool'], ['Space', 'Motor on or off'], ['hold + move', 'Cut the wood'], ['higher', 'Cut deeper'], ['1 2 3', 'Close, iso or wide view'], ['R', 'Fresh blank']],
   quality: true,
   reset: blank,
   dev: [
@@ -60,6 +99,10 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { MOTOR.up = v; wake(); } },
     { id: 'down', label: 'Run-down, seconds', type: 'slider' as const, min: 0.2, max: 15, step: 0.1, value: MOTOR.down, persist: true,
       onInput: (v: number) => { MOTOR.down = v; wake(); } },
+    { id: 'sag', label: 'Load, most speed lost', type: 'slider' as const, min: 0, max: 0.95, step: 0.01, value: LOAD.sag, persist: true,
+      onInput: (v: number) => { LOAD.sag = v; } },
+    { id: 'chatter', label: 'Chatter', type: 'slider' as const, min: 0, max: 0.03, step: 0.001, value: CHATTER.tool, persist: true,
+      onInput: (v: number) => { CHATTER.tool = v; CHATTER.view = v * 2 / 3; } },
     toolRow('feed', 'Feed', 0.05, 2, 0.01, 'Chisel'),
     toolRow('half', 'Nose half width', 0.01, 0.2, 0.005),
     toolRow('reach', 'Reach', 0.1, 1.5, 0.01),

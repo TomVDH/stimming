@@ -18,6 +18,10 @@ export interface RouteMeta {
   aer?: [number, number];
   // The building records' route-metre step; absent, 1.2 m.
   bs?: number;
+  // Cities along the line, from and to in route metres.
+  cities?: [number, number][];
+  // A city's extra blocks start at this record.
+  cityAt?: number;
 }
 
 // tunnels.json: start and end in route metres, and the name.
@@ -58,6 +62,9 @@ export interface RidePack {
   stretches: [string, number][];
   // The dense city field round the terminus, in route metres.
   city: { from: number; to: number; lights: number; reach: number };
+  // Cities along the line, in route metres: their light warms the night sky.
+  // glow scales it; 1 is a capital.
+  cities?: { from: number; to: number; glow: number }[];
   // Far-shore lights by sector: up to metre, share lit, tone, hillside share.
   // The last sector has no end (null).
   sectors: [number | null, number, 'white' | 'warm' | 'sodium', number][];
@@ -79,6 +86,8 @@ export interface RidePack {
   gantries?: boolean;
   // Stations under a train shed: an iron and glass vault over the platform.
   sheds?: string[];
+  // Underground stations: a concrete hall round the platform, lit at any hour.
+  underground?: string[];
   // Train liveries along the line: from a route metre on, 'swiss', 'ns' or 'sncb'.
   liveries?: [number, string][];
   // The railway whose mark the pane carries: 'ns', 'nmbs'; absent, the Swiss one.

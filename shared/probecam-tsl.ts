@@ -1,0 +1,316 @@
+// @ts-nocheck: the pinned TSL types are 0.170; the runtime is 0.186.1.
+// Probe cameras on WebGPURenderer, in TSL. The looks live in probecam.ts.
+// The toy passes the three/tsl and three/webgpu namespaces; this file imports none.
+//
+// Use:
+//   const cam = makeProbeCam(TSL, GPU, renderer);
+//   cam.set(probeUniforms(look, knobs));
+//   if (!cam.due(now)) cam.present(); else { draw into cam.input; cam.render(now, reduced); }
+// cam.input takes the toy's finished frame, in display colour.
+// cam.render() draws the camera's frame to the screen.
+// due() caps the frame rate at the camera's own; present() shows the held frame.
+//
+// Passes. Sense: the frame on the camera's square sensor, at its own lines.
+// Blocks, for block compression only: each 8 x 8 block's mean.
+// Show: the sensor's frame scaled to the screen.
+import type { ProbeNumbers } from './probecam.js';
+
+// Voyager's reseau on its 800-line frame: 23 rows, 26 px from each edge.
+// Even rows hold 12 marks; odd rows hold 11, set half a step over.
+// Even rows 4 to 18 keep only the two marks at each margin.
+// Mark 202 sits in row 4, column 8, and fixes the frame's orientation.
+const RS = { edge: 26, dx: (800 - 52) / 11, dy: (800 - 52) / 22 };
+// Three dust rings on the optics: centre x, y and radius, in frame units.
+const DUST = [[0.3, 0.62, 0.035], [0.72, 0.34, 0.025], [0.56, 0.8, 0.045]];
+
+export type ProbeCam = {
+  input: unknown;
+  set(n: ProbeNumbers): void;
+  setSize(w: number, h: number): void;
+  due(now: number): boolean;
+  present(): void;
+  render(now: number, reduced: boolean): void;
+};
+
+export function makeProbeCam(T, G, renderer): ProbeCam {
+  const { Fn, uniform, texture, uv, vec2, vec3, vec4, float, uint, floor, fract, mix, clamp, max, min, abs, pow, exp, dot, length, step, smoothstep, sin, cos } = T;
+  const target = (w, h, half) => new G.RenderTarget(w, h, { depthBuffer: false, ...(half ? { type: G.HalfFloatType } : {}) });
+  const input = target(1, 1, false);
+  // Two sensor frames: one draws while the other holds the last residual image.
+  const sensor = [target(1, 1, true), target(1, 1, true)];
+  const blockRT = target(1, 1, true);
+  blockRT.texture.minFilter = blockRT.texture.magFilter = G.NearestFilter;
+  let cur = 0, lines = 0, last = 0, size = [1, 1], shotAt = 0, fresh = true;
+  const v2 = () => uniform(new G.Vector2()), v3 = () => uniform(new G.Vector3()), v4 = () => uniform(new G.Vector4());
+  const U = {
+    // S fits the square to the view: cover for Fill, contain for Frame.
+    S: uniform(1), asp: uniform(1), lines: uniform(800), nb: uniform(100),
+    gain: uniform(1), colour: uniform(1), levels: uniform(255),
+    bandR: v3(), bandG: v3(), bandB: v3(), clear: v3(), reg: v4(),
+    shade: uniform(0), warp: uniform(0), noise: uniform(0), coh: uniform(0), lost: uniform(0),
+    ghost: uniform(0), decay: uniform(0), marks: uniform(0), cross: uniform(0), seed: uniform(0), mix: uniform(1),
+    // gamma, contrast, lift, ceil.
+    curve: v4(), range: v2(), sat: uniform(1), tint: v3(),
+    // grain, grainSize; lineNoise, streak, streakLen, jitter; humMask; band, bandFreq.
+    grain: v2(), scan: v4(), hum: v3(), band: v2(),
+    raster: uniform(0), square: uniform(0),
+    // stripes, stripeW, stripeDir, seam.
+    strip: v4(), slip: uniform(0),
+    // water, dust, edge; bend, wobble.
+    film: v3(), spin: v2(), blocks: uniform(0),
+    // errors, hits, hitLen, hot.
+    err: v4(),
+  };
+  let n: ProbeNumbers | null = null;
+  const tIn = texture(input.texture), tHist = texture(sensor[1].texture), tSensor = texture(sensor[0].texture), tBlock = texture(blockRT.texture);
+
+  // An integer hash: no faint stripes, as float hashes draw.
+  const hash = (x, y, s) => {
+    const h = uint(x).mul(uint(1597334677)).bitXor(uint(y).mul(uint(3812015801))).bitXor(uint(s).mul(uint(2246822519))).toVar();
+    h.assign(h.mul(uint(1597334677)));
+    h.assign(h.bitXor(h.shiftRight(uint(16))));
+    h.assign(h.mul(uint(2246822519)));
+    h.assign(h.bitXor(h.shiftRight(uint(13))));
+    return float(h).div(4294967295.0);
+  };
+  // Value noise on a lattice; p must stay positive.
+  const vnoise = (p, k) => {
+    const i = floor(p), f = fract(p);
+    const w = f.mul(f).mul(f.mul(-2).add(3));
+    const a = hash(i.x, i.y, k), b = hash(i.x.add(1), i.y, k);
+    const c = hash(i.x, i.y.add(1), k), d = hash(i.x.add(1), i.y.add(1), k);
+    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
+  };
+  const linear = c => mix(c.div(12.92), pow(c.add(0.055).div(1.055), vec3(2.4)), step(0.04045, c));
+  const luma = c => dot(c, vec3(0.2126, 0.7152, 0.0722));
+  // A dark rounded dot: the shadow of a metal square on the faceplate.
+  const dot3 = d => exp(dot(d, d).mul(-0.42));
+  const reseau = Fn(([P]) => {
+    const row = clamp(floor(P.y.sub(RS.edge).div(RS.dy).add(0.5)), 0, 22);
+    const wide = step(fract(row.mul(0.5)), 0.25);
+    const off = float(1).sub(wide).mul(0.5);
+    const col = clamp(floor(P.x.sub(RS.edge).div(RS.dx).sub(off).add(0.5)), 0, wide.add(10));
+    const at = vec2(col.add(off).mul(RS.dx).add(RS.edge), row.mul(RS.dy).add(RS.edge));
+    const partial = wide.mul(step(3.5, row)).mul(step(row, 18.5));
+    const keep = float(1).sub(partial.mul(float(1).sub(max(step(col, 1.5), step(9.5, col)))));
+    const odd = vec2(RS.edge + 8 * RS.dx, RS.edge + 4 * RS.dy);
+    return max(dot3(P.sub(at)).mul(keep), dot3(P.sub(odd)));
+  });
+  // Thin crosses on a 9 x 9 grid, as on Lunar Orbiter's film.
+  const crosses = Fn(([P]) => {
+    const g = U.lines.div(9);
+    const q = abs(P.sub(floor(P.div(g)).add(0.5).mul(g)));
+    const arm = U.lines.div(110);
+    return max(step(q.x, 0.6).mul(step(q.y, arm)), step(q.y, 0.6).mul(step(q.x, arm)));
+  });
+
+  const sense = Fn(() => {
+    const s = uv();
+    const P = s.mul(U.lines);
+    const x = floor(P.x), y = floor(P.y), sd = U.seed;
+    // Spin scan: lines bend toward the sides and wobble along the frame.
+    const wob = vnoise(vec2(y.div(14), 7), 97).sub(0.5).mul(2).mul(U.spin.y);
+    // A film scanner's line start: a small random shift per line.
+    const jit = hash(y, 29, sd).sub(0.5).mul(2).mul(U.scan.w);
+    const ds = s.sub(0.5);
+    const sb = vec2(s.x.add(wob.add(jit).div(U.lines)), s.y.add(U.spin.x.mul(ds.x).mul(ds.x).mul(4)));
+    const d = sb.sub(0.5), r2 = dot(ds, ds).mul(4);
+    // Barrel distortion: the scene bends; the marks on the faceplate do not.
+    const sw = d.mul(float(1).add(U.warp.mul(dot(d, d).mul(4)))).add(0.5);
+    const fit = vec2(U.asp, 1).div(U.S);
+    const u0 = sw.sub(0.5).div(fit).add(0.5);
+    // One sensor pixel, in the frame's uv.
+    const px = vec2(1).div(fit.mul(U.lines));
+    // Strips: rows or columns read apart, each with its own gain and colour slip.
+    const pd = mix(P.y, P.x, U.strip.z);
+    const si = floor(pd.div(max(U.strip.y, 1)));
+    const slip = hash(si, 37, 0).sub(0.5).mul(2).mul(U.slip);
+    // Nine taps over the pixel's area: no shimmer on stars.
+    const area = o => {
+      let a = vec3(0);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) a = a.add(linear(tIn.sample(u0.add(o).add(px.mul(vec2(i / 3, j / 3)))).rgb));
+      return a.div(9);
+    };
+    const mid = area(vec2(0));
+    const rOff = U.reg.xy.add(vec2(slip, 0)).mul(px), bOff = U.reg.zw.sub(vec2(slip, 0)).mul(px);
+    const rgb = vec3(dot(area(rOff), U.bandR), dot(mid, U.bandG), dot(area(bOff), U.bandB));
+    const c = mix(vec3(dot(mid, U.clear)), rgb, U.colour).mul(U.gain).toVar();
+    c.assign(pow(max(c, 0), vec3(U.curve.x)));
+    c.mulAssign(float(1).sub(U.shade.mul(r2)));
+    c.mulAssign(float(1).add(hash(si, 31, 0).sub(0.5).mul(2).mul(U.strip.x)));
+    // Water stains: dark rims where drops dried on the film.
+    const wn = vnoise(P.div(90), 101).mul(0.65).add(vnoise(P.div(31), 103).mul(0.35));
+    const rim = float(1).sub(smoothstep(0, 0.025, abs(wn.sub(0.56))));
+    c.mulAssign(float(1).sub(U.film.x.mul(rim.mul(0.3).add(step(0.56, wn).mul(0.05)))));
+    // Dust on the optics: soft dark rings, out of focus.
+    for (const [dx, dy, dr] of DUST) {
+      const q = length(s.sub(vec2(dx, dy))).div(dr);
+      const ring = smoothstep(0.7, 0.9, q).mul(smoothstep(1.05, 0.95, q));
+      c.mulAssign(float(1).sub(U.film.y.mul(step(q, 1).mul(0.04).add(ring.mul(0.05)))));
+    }
+    c.mulAssign(float(1).sub(reseau(s.mul(800)).mul(U.marks).mul(0.85)));
+    c.mulAssign(float(1).sub(crosses(P).mul(U.cross).mul(0.8)));
+    // The residual image: bright areas linger and fade.
+    const l = luma(c);
+    const res = tHist.sample(s).a.mul(U.decay);
+    c.addAssign(max(res.sub(l), 0).mul(U.ghost));
+    // Noise in counts: a random part per colour frame and the electronics' coherent hum.
+    const tri = (a, b, k) => hash(a, b, sd.mul(3).add(k)).add(hash(b, a, sd.mul(5).add(k))).sub(1).mul(2.45);
+    const hum = k => sin(P.x.mul(0.83).add(P.y.mul(0.13)).add(sd.mul(1.7)).add(k * 2.1));
+    const nz = vec3(tri(x, y, 1), tri(x, y, 2), tri(x, y, 3)).mul(U.noise).add(vec3(hum(0), hum(1), hum(2)).mul(U.hum).mul(U.coh)).toVar();
+    // Film grain: clumps of grainSize pixels, strongest in the mid-tones.
+    const gc = floor(P.div(max(U.grain.y, 1)));
+    nz.addAssign(tri(gc.x, gc.y, 7).mul(U.grain.x).mul(l.mul(float(1).sub(l)).mul(2.8).add(0.3)));
+    // An analogue scan: each line's gain, and short bright streaks along a line.
+    nz.addAssign(hash(y, 41, sd).sub(0.5).mul(2).mul(U.scan.x));
+    const st0 = hash(y, 43, sd).mul(U.lines);
+    const sx = P.x.sub(st0).div(max(U.scan.z, 1));
+    nz.addAssign(step(hash(y, 47, sd), 0.12).mul(step(0, sx)).mul(max(float(1).sub(sx), 0)).mul(U.scan.y));
+    // Horizontal bands across the frame.
+    nz.addAssign(sin(s.y.mul(U.band.y).mul(6.2832).add(hash(1, 2, sd).mul(6.2832))).mul(U.band.x));
+    c.addAssign(nz.div(255));
+    // Cosmic-ray hits: short bright streaks, at most one per 16-pixel cell.
+    const cell = floor(P.div(16));
+    const ha = cell.add(vec2(hash(cell.x, cell.y, sd.add(73)), hash(cell.x, cell.y, sd.add(79)))).mul(16);
+    const ang = hash(cell.x, cell.y, sd.add(83)).mul(6.2832);
+    const dir = vec2(cos(ang), sin(ang));
+    const ht = clamp(dot(P.sub(ha), dir), 0, U.err.z);
+    const hit = step(hash(cell.x, cell.y, sd.add(89)), U.err.y).mul(float(1).sub(smoothstep(0.4, 1, length(P.sub(ha).sub(dir.mul(ht))))));
+    c.assign(max(c, vec3(hit.mul(0.95))));
+    // Hot pixels: the same pixels, bright in every frame.
+    c.assign(max(c, vec3(step(hash(x, y, 59), U.err.w).mul(0.85))));
+    // The signal range: a dim scene uses few steps.
+    const q = clamp(c, 0, 1).mul(U.range.y.sub(U.range.x)).add(U.range.x);
+    const stepped = floor(q.mul(U.levels).add(0.5)).div(max(U.levels, 1));
+    const v = mix(q, stepped, step(0.5, U.levels)).toVar();
+    // The ground's stretch: back to the full range, then the print's curve.
+    v.assign(v.sub(U.range.x).div(max(U.range.y.sub(U.range.x), 0.001)));
+    v.assign(v.sub(0.5).mul(U.curve.y).add(0.5));
+    v.assign(mix(vec3(luma(v)), v, U.sat));
+    v.assign(clamp(v, 0, 1).mul(U.curve.w.sub(U.curve.z)).add(U.curve.z).mul(U.tint));
+    // Seam lines between strips: light above 0, dark below.
+    v.addAssign(step(fract(pd.div(max(U.strip.y, 1))).mul(U.strip.y), 1).mul(U.strip.w));
+    // The film's edge data: a grey bar and sync dashes down one side.
+    const bar = step(0.962, s.x).mul(step(s.x, 0.982));
+    const lane = step(0.988, s.x).mul(step(s.x, 0.998));
+    const val = bar.mul(0.55).add(lane.mul(mix(0.08, 0.85, step(0.5, fract(P.y.div(14))))));
+    v.assign(mix(v, vec3(val), bar.add(lane).mul(U.film.z)));
+    // Bit errors: single pixels flipped to black or white.
+    const flip = step(hash(x, y, sd.add(61)), U.err.x);
+    v.assign(mix(v, vec3(step(0.5, hash(y, x, sd.add(67)))), flip));
+    // Lost data: a zero-filled segment from a random point to one end of the line.
+    const gone = step(hash(y, 7, sd), U.lost);
+    const cut = hash(y, 13, sd).mul(U.lines);
+    const tail = mix(step(cut, P.x), step(P.x, cut), step(0.5, hash(y, 17, sd)));
+    return vec4(clamp(v, 0, 1).mul(float(1).sub(gone.mul(tail))), max(l, res));
+  })();
+  const senseMat = new G.NodeMaterial();
+  senseMat.fragmentNode = sense;
+  const senseQ = new G.QuadMesh(senseMat);
+
+  // Each 8 x 8 block's mean: 16 taps, each between four texels.
+  const blockMean = Fn(() => {
+    const o = floor(uv().mul(U.nb)).mul(8);
+    let a = vec3(0);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) a = a.add(tSensor.sample(o.add(vec2(1 + 2 * i, 1 + 2 * j)).div(U.lines)).rgb);
+    return vec4(a.div(16), 1);
+  })();
+  const blockMat = new G.NodeMaterial();
+  blockMat.fragmentNode = blockMean;
+  const blockQ = new G.QuadMesh(blockMat);
+
+  const show = Fn(() => {
+    const u = uv();
+    const s = u.sub(0.5).mul(vec2(U.asp, 1)).div(U.S).add(0.5);
+    const inside = step(0, s.x).mul(step(s.x, 1)).mul(step(0, s.y)).mul(step(s.y, 1));
+    const on = step(0.001, U.blocks);
+    // Square pixels: each sensor pixel shows as one flat square.
+    const sq = mix(s, floor(s.mul(U.lines)).add(0.5).div(U.lines), max(U.square, on));
+    const p = tSensor.sample(sq).rgb.toVar();
+    // Block compression: each block keeps its mean; its detail takes coarse steps.
+    const bm = tBlock.sample(sq).rgb;
+    const bs = max(U.blocks, 0.001).div(255);
+    p.assign(mix(p, bm.add(floor(p.sub(bm).div(bs).add(0.5)).mul(bs)), on));
+    // A TV raster: dark gaps between the lines.
+    const cl = cos(fract(s.y.mul(U.lines)).mul(3.14159));
+    p.mulAssign(float(1).sub(U.raster.mul(cl).mul(cl)).div(float(1).sub(U.raster.mul(0.5))));
+    return vec4(mix(tIn.sample(u).rgb, clamp(p, 0, 1).mul(inside), U.mix), 1);
+  })();
+  const pipe = new G.RenderPipeline(renderer, show);
+  pipe.outputColorTransform = false;
+
+  const fit = () => {
+    const asp = size[0] / size[1];
+    U.asp.value = asp;
+    U.S.value = n && n.frame >= 0.5 ? Math.min(asp, 1) : Math.max(asp, 1);
+  };
+  const pass = (rt, q) => {
+    renderer.setRenderTarget(rt);
+    q.render(renderer);
+  };
+  return {
+    input,
+    set(next) {
+      n = next;
+      if (next.lines !== lines) {
+        lines = next.lines;
+        for (const t of sensor) t.setSize(lines, lines);
+        blockRT.setSize(Math.ceil(lines / 8), Math.ceil(lines / 8));
+      }
+      const f = next.fx;
+      U.lines.value = lines; U.nb.value = Math.ceil(lines / 8);
+      U.gain.value = next.gain; U.colour.value = next.colour; U.levels.value = next.levels;
+      U.bandR.value.set(...next.bandR); U.bandG.value.set(...next.bandG); U.bandB.value.set(...next.bandB); U.clear.value.set(...next.clear);
+      U.reg.value.set(...next.register);
+      U.shade.value = next.shade; U.warp.value = next.warp; U.noise.value = next.noise; U.coh.value = next.coherent;
+      U.lost.value = next.lost; U.ghost.value = next.ghost; U.marks.value = next.marks; U.cross.value = next.cross; U.mix.value = next.mix;
+      U.curve.value.set(f.gamma, f.contrast, f.lift, f.ceil); U.range.value.set(...f.range); U.sat.value = f.sat; U.tint.value.set(...f.tint);
+      U.grain.value.set(f.grain, f.grainSize); U.scan.value.set(f.lineNoise, f.streak, f.streakLen, f.jitter);
+      U.hum.value.set(...f.humMask); U.band.value.set(f.band, f.bandFreq);
+      U.raster.value = f.raster; U.square.value = f.square;
+      U.strip.value.set(f.stripes, f.stripeW, f.stripeDir, f.seam); U.slip.value = f.slip;
+      U.film.value.set(f.water, f.dust, f.edge); U.spin.value.set(f.bend, f.wobble); U.blocks.value = f.blocks;
+      U.err.value.set(f.errors, f.hits, f.hitLen, f.hot);
+      fit();
+      fresh = true;
+    },
+    setSize(w, h) {
+      size = [Math.max(1, w), Math.max(1, h)];
+      input.setSize(size[0], size[1]);
+      fit();
+      fresh = true;
+    },
+    // A new frame is due one frame time after the last; a change shows at once.
+    // The clock steps by whole frame times, so the rate holds near the camera's own.
+    due(now) {
+      const step = 1 / Math.max(1, n ? n.fps : 60);
+      if (!fresh && now < shotAt) return false;
+      shotAt = now - shotAt > step ? now + step : shotAt + step;
+      fresh = false;
+      return true;
+    },
+    present() { pipe.render(); },
+    render(now, reduced) {
+      if (!n) return;
+      // Noise, lost lines and hits hold still; Animate gives a new draw per exposure.
+      U.seed.value = reduced || n.animate < 0.5 ? 0 : Math.floor(now / Math.max(0.05, n.expo)) % 65536;
+      const dt = last ? Math.min(0.25, Math.max(0, now - last)) : 0;
+      last = now;
+      U.decay.value = reduced ? 0 : Math.exp(-dt / Math.max(0.01, n.fade));
+      // Draw into one sensor frame; the other holds the residual image.
+      const prev = cur;
+      cur = 1 - cur;
+      tHist.value = sensor[prev].texture;
+      tSensor.value = sensor[cur].texture;
+      const tm = renderer.toneMapping, cs = renderer.outputColorSpace;
+      renderer.toneMapping = G.NoToneMapping;
+      renderer.outputColorSpace = G.LinearSRGBColorSpace;
+      pass(sensor[cur], senseQ);
+      if (n.fx.blocks > 0) pass(blockRT, blockQ);
+      renderer.setRenderTarget(null);
+      renderer.toneMapping = tm;
+      renderer.outputColorSpace = cs;
+      pipe.render();
+    },
+  };
+}

@@ -66,6 +66,7 @@ export const EGG_TEXT = {
   sun: [
     { name: "The Carrington flare", how: "Hold the Sun for 3 seconds.", what: "A sunspot group darkens. Two white points flash, and a flare rises between them.", background: "In 1859 Richard Carrington saw the first flare anyone recorded. Its storm reached the Earth the next day. Auroras lit the sky as far south as Mexico, and telegraph lines threw sparks." },
     { name: "A ship in transit", how: "While Mercury crosses the Sun, hold Mercury.", what: "A ship crosses the Sun beside the planet. With sound on, a distress beacon calls.", background: "Mercury crosses the face of the Sun about 13 times a century. The next time is 13 November 2032." },
+    { name: "The heliopause", how: "Zoom out from the Sun past x32, and keep going.", what: "Warm wisps stream past, then a pale blue sheet sweeps across. Behind you the Sun sits in a faint bubble.", background: "The Sun's wind blows a bubble in the gas between the stars. Voyager 1 left it in 2012, about 121 AU out. Voyager 2 followed in 2018." },
     { name: "The pale blue dot", how: "Zoom all the way out from the Sun, then hold for 3 seconds.", what: "A faint band of light crosses the frame. Inside it, one pale blue pixel lights up.", background: "In 1990 Voyager 1 looked back from 6 billion km away. The Earth was less than one pixel. Carl Sagan named the picture the Pale Blue Dot." },
   ],
   betelgeuse: [

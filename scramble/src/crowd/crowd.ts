@@ -1,6 +1,7 @@
 // The crowd: walkers wait at the kerbs, cross on a green and walk off.
 // Each walker steers to its next point, keeps a little room and steps left
 // round anyone who comes the other way, so lanes form by themselves.
+import { addBlob } from '../city/contact.ts';
 import { CapsuleGeometry, Color, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import type { Crossing } from './junction.ts';
 
@@ -53,6 +54,7 @@ export function bodies(max: number) {
     col.setHex(CLOTHES[Math.floor(rnd() * CLOTHES.length)]).toArray(colors, i * 3);
   }
   mesh.instanceColor = new InstancedBufferAttribute(colors, 3);
+  addBlob(mesh, 0.8, 0.8, 0.45);
   return mesh;
 }
 

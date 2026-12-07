@@ -1,4 +1,5 @@
 import { STARS, R, BCRIT, NR, MAX_FLARES, magAxis, SPIN, streamPath } from './sun.js';
+import { MAX_CME } from './render.js';
 
 const identity = () => new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 const four = () => new Float32Array(4);
@@ -17,8 +18,12 @@ export function portraitFrame(id, data) {
   f.view = four(); f.centre = new Float32Array(2); f.sway = new Float32Array(2);
   f.regs = new Float32Array(NR * 4); f.spots = new Float32Array(NR * 4);
   f.fl = new Float32Array(MAX_FLARES * 4); f.flB = new Float32Array(MAX_FLARES * 4); f.sat = new Float32Array(MAX_FLARES * 4);
-  f.egg = new Float32Array(16); f.dim = new Float32Array(8); f.path = new Float32Array(48);
+  f.egg = new Float32Array(16); f.dim = new Float32Array(8); f.path = new Float32Array(48); f.pathD = new Float32Array(48);
   f.bodyK = new Float32Array(2); f.holeSky = new Float32Array(2); f.holeF = new Float32Array(2); f.nsBend = new Float32Array(2); f.bowC = new Float32Array(3);
+  // The renderer reads these each frame; a portrait has no CME, tap, puff or clumps.
+  f.cme = new Float32Array(4 * MAX_CME); f.cme2 = new Float32Array(4 * MAX_CME); f.cmeW = new Float32Array(MAX_CME);
+  f.sup = four(); f.puff = four(); f.puffW = 0; f.clump = new Float32Array(8); f.clump2 = new Float32Array(8);
+  f.acc = four(); f.acc2 = four(); f.hit = new Float32Array([0, 0, 99, 0]); f.hitCore = 1;
   f.fx3.set([0, 1.35, 0, 1]); f.fx4.set([1, 0, 1, 1]); f.cam[3] = 1;
   f.lump.set([B.lump[0], B.lump[1], 1, B.lump[3]]);
   const axis = B.yso.slice(0, 3), length = Math.hypot(...axis) || 1;
@@ -42,7 +47,7 @@ export function portraitFrame(id, data) {
     f.bin.set([b.a, 0, 0, 1]); f.binD.set([b.rd, b.th, b.jet, b.light]);
     f.binN.set([0, Math.cos(b.tilt), Math.sin(b.tilt), 0]);
     f.gas.set([1, 2.5 * b.light, 3 * b.heat, 4.5 * b.heat]);
-    streamPath(b).forEach((p, i) => f.path.set(p, i * 4));
+    streamPath(b).forEach((p, i) => { f.path.set(p, i * 4); f.pathD.set(p, i * 4); });
     cx = b.a * R * .5; half = R * (b.a * .5 + b.rd + 1.8);
   }
   if (B.shells) f.shell.set([B.shells.light, B.shells.gap, 3, 0]);

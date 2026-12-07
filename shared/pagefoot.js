@@ -1,7 +1,7 @@
-// The menu dial's footer for any page: the chip over the licence line, Motion at the right, the dial's cloud below.
+// The menu dial's footer for any page: the chip over the licence line, Access at the right, the dial's cloud below.
 // The Attributions page (shared/pagechrome.js) and the toy pages' annex (shared/annex.js) use it, so all stay one.
 // It brings its styles: shared/menu/dial.css and shared/pagechrome.css.
-import { motionToggle } from './motion.js';
+import { accessToggle } from './motion.js';
 
 const sheet = (/** @type {string} */ file) => {
   const href = new URL(file, import.meta.url).href;
@@ -17,7 +17,7 @@ export function pageFoot({ home, cloud = true }) {
   sheet('menu/dial.css');
   sheet('pagechrome.css');
   // The menu dial's own footer, its markup and its styles (shared/menu/dial.css), so the two stay one.
-  // The chip stands over the copyleft and Attributions line; Motion sits at the right.
+  // The chip stands over the copyleft and Attributions line; Access sits at the right.
   const onnoName = [...'onnøzelaer'].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('');
   const foot = document.createElement('footer');
   foot.className = 'sm-foot pc-foot';
@@ -37,8 +37,8 @@ export function pageFoot({ home, cloud = true }) {
         <a class="w sm-attr" href="${new URL('credits/', home).href}">Attributions</a>
       </div>
     </div>
-    <div class="bar sm-foot-meta sm-foot-motion"><button class="w sm-attr" type="button" data-motion>Reduced motion</button></div>`;
-  motionToggle(/** @type {HTMLButtonElement} */ (foot.querySelector('[data-motion]')));
+    <div class="bar sm-foot-meta sm-foot-motion"><button class="w sm-attr" type="button" data-access>Access</button></div>`;
+  accessToggle(/** @type {HTMLButtonElement} */ (foot.querySelector('[data-access]')));
   // The maker's mark comes from the menu page itself, as on the dial.
   fetch(home).then(r => r.text()).then(html => {
     const mark = new DOMParser().parseFromString(html, 'text/html').querySelector('.credit .onno');

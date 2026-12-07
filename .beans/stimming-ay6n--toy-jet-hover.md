@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-12-06T21:43:26Z
+updated_at: 2026-12-07T05:18:21Z
 parent: stimming-oh7b
 ---
 
@@ -133,3 +133,45 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
 - [ ] Translucency
 - [ ] Perf pass if needed; tidy stages/, heat2d.js and the doc's QA captures
 - [ ] Sign-off items for Tom: icon, names, stage label, WebGPU-only line
+
+- [x] Fluted glass ribs in the hot jet cores of the heat haze; Smoothing floors at 0.5 so the haze never turns to grain (Tom, 2026-12-06: "remember the fluted glass ribs in the core of the jet", "a very messy pixelated grainy mess"). Dev: Ribs, Rib width. Tom to judge live
+
+- [x] Ribs only in the centre core, tapered, ending well above the pad; Dev: Rib length (Tom, 2026-12-06: "the fltues are only in the centre core of the jet -- and the taper and fan off realistically -- the pipes do not go to the bottom")
+- [x] The exhaust smoke sat in a narrow corridor with visible box edges (Tom, 2026-12-06: "also narrow smoke sim corridor.."): the box is 13 m wide and its smoke fades in a round column. Tom to judge live, frame cost too
+- [x] Bug: the pad gas box went black under a low hold (Tom, 2026-12-06: "smoke bug"). Cause: If nodes in the heat march, from the flow-haze commit; now a build-time choice
+
+- [x] The jet's defaults are Tom's Dev values (Tom, 2026-12-06: "new defautl for jet")
+
+- [x] The first plume's fade and colours stretch with Length (Tom, 2026-12-06: "not all length related things are syned")
+- [x] Flight scene, step 1 (Tom, 2026-12-06: "can we get the jet to fly horizontally with thrusters in line with fuselage", "Separate scene"): third stop on the V key; level and side-on, gear up, nozzles aft, ground sliding, exhaust box aft, little soot, hold for the afterburner. Tom to judge
+- [x] Flight scene, step 2 (Tom, 2026-12-06: "Trail and air"): an air stream of 10 to 17 m/s runs aft through the exhaust box; the box is 26 x 4 x 4 m, so the trail leaves the view. Tom to judge live
+- [x] Flight scene, a far lens (Tom, 2026-12-06: "allow me to zoom out so i an see trail and whle afterhurner"): in flight the L key gives a frame 38 m across, with the eye 8 m aft, so the jet sits right of its trail. Tom to judge live
+- [x] Dev rows moved to the bar's standard Dev popover (Tom, 2026-12-06: "clean up this toys controsl deve menu bring in standard style"); stored values kept
+- [x] Jet shape defaults: Length 3, Nozzle radius 0.53, Spread 0, Tail feather 1 (Tom, 2026-12-06: "new defaults for jet"); Dev has a Copy JSON button (Tom: "alow json export from dve menu")
+- [x] The carryall takes the jet's defaults, but for its Nozzle radius; its Dev key is now dev4c (Tom, 2026-12-06: "get the jey defaults to the carry-all")
+- [x] The V key swaps the vehicle in place, with no reload (Tom, 2026-12-06: "not require the toy to have to reload")
+- [x] Carryall redesign, step 1 (Tom, 2026-12-06: "Whole silhouette", "Flying crane"): truss spine, nose cab, gull outriggers with four pods, a container hung on cables; nozzles 20 x 19 m apart. Tom to judge live
+- [x] Carryall redrawn again (Tom, 2026-12-06: a carryall "with ducted jets", "far more soot", "dirty massive engines"): my own design, a broad hull, a belly load, four massive ducts on trunnions; heavy soot defaults; Dev keys dev5c and dev5cf. The flying crane is gone. Tom to judge live
+- [x] Carryall level flight, scene carryfly (Tom: "we weant a horizontal flight mode for tis one"); V order: jet, flight, carryall, carry flight. Its far lens was not checked
+- [ ] Carryall, next if wanted: detail pass
+- [ ] Performance pass before more flight work (Tom, 2026-12-06: "focus on performance before we continue")
+  - Baseline, hover scene, held, 1296 x 1228, rung 2: about 25 ms a frame. Marches: pad smoke 4 to 5 ms, exhaust smoke 3.5 to 5, exhaust heat 2 to 4, pad heat 0 to 2. Scene and post 3 ms. Pad fluid step 3 to 7 ms, exhaust fluid 2.5 ms
+  - [x] Cut 2 (Tom: "Cut 2 next"): pad fluid grid 96 x 48 x 96 for 112 x 56 x 112. Gain not measured (hidden pane). Tom to judge live
+  - [ ] Cut 1: heat marches at fewer steps; they are 36 and 32 now, so about 1 ms
+  - [x] Cut 3, done another way (Tom: "go to cut 3"): the marches step only inside their boxes (BoxMarch). three's march spent most steps in the 150 m of air before the box. Steps: pad 72 to 16, exhaust 64 to 14; heat half of each. Gain not measured (hidden pane). Tom to judge live
+  - [ ] One march for smoke and heat: still open, if more is needed
+- [ ] Flight scene, next: shock diamonds in the afterburner, flight sound, speed feel
+
+- [x] Controls clean-up (Tom, 2026-12-06: "pls clean up the controls here"): Throttle slider 0.2 to 1 replaces press and Reheat; V picks the craft, F the hover or flight, M Move on or off; a drag moves the craft when Move is on
+- [x] Flight, longer trail (Tom: "zoom out moor", "respond to the aircarfts changes in altitude"): box 56 m longer, 800,000 cells; far lens 75 m (jet), 150 m (carryall); the trail lags on climbs and dives. Frame time not measured; Tom to judge live
+- [x] Carryall flight: ducts 45 degrees down from aft (Tom: "angled halfway down from full left"); the jet's exhaust on the carryall, only the radius differs (Tom: "pls put the jet's there")
+
+- [x] Dev readout, group Frame: frame time in ms and the quality rung (Tom, 2026-12-06: "Yes, add readout"). Flight frame time could not be measured from the hidden pane; Tom to read it live
+- [x] Flight frame time: Tom judged it live (2026-12-06: "Flight is smooth"); the 800,000-cell box stays
+
+- [x] Bomber, a third craft (Tom, 2026-12-06: "a new plane -- type of scary strategic bomber", "multiple big engines having sooty large cone exhausts"): own design, swing wings swept back, four fixed nozzles, flight only, V cycles jet, carryall, bomber. Pass 1; Tom to judge the model and the soot cones live
+- [ ] Afterburner shock diamonds: parked for the bomber; no code changed. They exist in the fluid shader (gas.js `dia`) but do not read in flight
+
+- [x] Bomber takes the jet's exhaust; only the radius differs (Tom, 2026-12-06: "can we get the same jets as the JET")
+
+- [x] Flight defaults for every craft are Tom's Dev values for the jet in flight (2026-12-06: "the exhaust efects we have for our small jet -- brign them to the bomber and the carryall"): Length 20, Soot 3.65, Darkness 0.54, Lifetime 10, Speed 1.75, Hot glow 2.05, Lamp light 10

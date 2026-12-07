@@ -15,14 +15,15 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 // The art draws at about 106 px; this scale gives a 64 px favicon.
 const page = await browser.newPage({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: 0.6, reducedMotion: 'reduce' });
-// ?raw shows every tile, main shelf and Lab, as a plain grid; the Dial has none.
+// ?raw shows the main shelf as a plain grid; the Dial has none.
+// The style below also shows the Lab, which ?raw hides.
 const done = new Set();
 let made = 0;
 for (const view of ['index.html?raw']) {
   await page.goto(`${base}/${view}`);
   await page.waitForTimeout(3000);
   // Show every tile at rest: no reveal, no hover.
-  await page.addStyleTag({ content: '.toy, .toy * { animation: none !important; transition: none !important; } .toy { opacity: 1 !important; transform: none !important; } html, body, body *:not(svg *) { background: transparent !important; box-shadow: none !important; }' });
+  await page.addStyleTag({ content: '.toy, .toy * { animation: none !important; transition: none !important; } .toy { opacity: 1 !important; transform: none !important; } html, body, body *:not(svg *) { background: transparent !important; box-shadow: none !important; } .lab { display: grid !important; }' });
   const ids = (await page.$$eval('a.toy', as => as.filter(a => a.offsetParent).map(a => a.id))).filter(id => !done.has(id) && (!only.length || only.includes(id)));
   for (const id of ids) {
     const art = await page.$(`a.toy#${id} .obj svg`);

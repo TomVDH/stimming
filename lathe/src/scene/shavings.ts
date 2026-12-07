@@ -9,6 +9,8 @@ import { scene } from './world.ts';
 
 // Tuning, edited by the Dev sheet: how much flies per unit of wood removed.
 export const SHAVE = { amount: 1 };
+// The tool in hand sets the share of curls and chips.
+export const BITS = { curl: 1, chip: 1 };
 
 // Wood volume, in cubic scene units, for one curl and for one chip.
 const PER_CURL = 0.0025, PER_CHIP = 0.0004;
@@ -99,8 +101,8 @@ function spawn(pl: Pool, x: number, r: number, curl: boolean, side: number) {
 // The cut removed vol at axis position x, radius r; side is the way the tool moves.
 export function shave(vol: number, x: number, r: number, side: number) {
   if (vol <= 0) return;
-  owed.curl += vol * SHAVE.amount / PER_CURL;
-  owed.chip += vol * SHAVE.amount / PER_CHIP;
+  owed.curl += vol * SHAVE.amount * BITS.curl / PER_CURL;
+  owed.chip += vol * SHAVE.amount * BITS.chip / PER_CHIP;
   // A frame throws a few at most, so a big sweep does not burst.
   for (let n = 0; owed.curl >= 1 && n < 4; n++, owed.curl--) spawn(curls, x, r, true, side);
   for (let n = 0; owed.chip >= 1 && n < 12; n++, owed.chip--) spawn(chips, x, r, false, side);

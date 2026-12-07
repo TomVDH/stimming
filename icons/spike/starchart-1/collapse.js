@@ -67,11 +67,13 @@ export function draw(svg) {
   const rings = [...svg.querySelectorAll('.ring')], echoes = [...svg.querySelectorAll('.echo')];
   const shock = svg.querySelector('.shock'), flash = svg.querySelector('.flash'), lit = svg.querySelector('.lit');
   const glow = svg.querySelector('.glow'), flare = svg.querySelector('.flare'), core = svg.querySelector('.core');
-  const shade = svg.querySelector('.shade');
-  // flash: the blast of light. ring, shock: the shell's size and light. er, echo: the echo's reach and light. dead: the star is gone.
+  const shade = svg.querySelector('.shade'), dust = lit.parentNode;
+  // flash: the blast of light. ring, shock: the shell's size and light. er, echo: the echo's reach and light. dead: the star is gone. run: the dust's drift, in loops.
   const REST = { flash: 0, shock: 0, echo: 0.35, er: 36, dead: 0 };
-  const st = { ...REST, ring: 4 };
+  const st = { ...REST, ring: 4, run: 0 };
   const paint = () => {
+    // The dust drifts slowly round the dead star; the drift scales with dead.
+    dust.setAttribute('transform', `rotate(${f(4 * st.dead * Math.sin(2 * Math.PI * st.run))} ${C[0]} ${C[1]})`);
     flash.setAttribute('opacity', f(st.flash));
     shock.setAttribute('opacity', f(st.shock));
     rings.forEach(e => e.setAttribute('r', f(st.ring * +(e.dataset.k || 1))));
@@ -91,7 +93,7 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The pointer sets how far the echo has run through the dust.
   const aim = p => p && tw({ er: clamp(Math.hypot(p[0] - C[0], p[1] - C[1]), 22, 56) }, 2.4, 'power2.inOut');
-  let blast = null;
+  let blast = null, loop = null;
   return {
     enter(p) {
       blast?.kill();
@@ -103,11 +105,13 @@ export function draw(svg) {
         .to(st, { ring: 34, duration: 4.2, ease: 'power3.out' }, 0)
         .to(st, { shock: 0.4, duration: 3, ease: 'power1.in' }, 1.2)
         .to(st, { echo: 1, duration: 2.4, ease: 'power1.inOut' }, 0.6);
+      loop ??= gsap.to(st, { run: '+=1', duration: 24, ease: 'none', repeat: -1, onUpdate: paint });
       aim(p);
     },
     move: aim,
     leave() {
       blast?.kill(); blast = null;
+      loop?.kill(); loop = null;
       // The shell fades out where it is; a new star steps back in.
       tw({ ...REST }, 2.8, 'power2.inOut');
     },

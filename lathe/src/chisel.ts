@@ -1,34 +1,37 @@
-// The spindle gouge: a fluted round steel bar with a fingernail grind,
-// a brass ferrule and a turned, oiled ash handle.
+// A gouge: a fluted round steel bar with its grind,
+// a brass ferrule and a turned, oiled ash handle. The kind sets the steel.
 // Local frame: the cutting edge sits at the origin; the tool runs back along +z.
 import {
-  CanvasTexture, Color, CylinderGeometry, Group, LatheGeometry, Mesh, MeshPhysicalMaterial,
+  BoxGeometry, CanvasTexture, Color, CylinderGeometry, Group, LatheGeometry, Mesh, MeshPhysicalMaterial,
   SRGBColorSpace, Vector2,
 } from 'three';
 import { room } from './env.ts';
+import { steelMaps } from './scene/finish.ts';
+import { TOOLS } from './tools.ts';
+import type { ToolKind } from './tools.ts';
 
-// Bar radius, the steel showing past the ferrule, the flute depth and width.
-export const BAR = 0.034;
+// The steel showing past the ferrule.
 const BLADE = 0.72;
-const FLUTE = 0.022, FLUTE_W = 0.024;
-// The bevel angle from the bar axis, and how far the wings sweep back.
-const BEVEL = 38 * Math.PI / 180, SWEEP = 28;
 
+// Polished tool steel: satin, so the bright room blurs in it.
 const steel = new MeshPhysicalMaterial({
-  color: 0xc9ccd0, metalness: 1, roughness: 0.22, envMap: room, envMapIntensity: 1.1,
+  ...steelMaps(), color: 0xa2a6ab, metalness: 1, roughness: 1, bumpScale: 0.3,
+  envMap: room, envMapIntensity: 0.32,
 });
+// Old brass: a little dull and dark.
 const brass = new MeshPhysicalMaterial({
-  color: 0xd2a650, metalness: 1, roughness: 0.32, envMap: room, envMapIntensity: 1,
+  color: 0xb08a4c, metalness: 1, roughness: 0.4, envMap: room, envMapIntensity: 0.7,
 });
 
 // The bar: a cylinder along +z, then the flute pressed into the top,
 // then every point in front of the grind moved back onto it.
-function bladeGeometry() {
+function bladeGeometry(k: ToolKind) {
+  const BAR = k.bar, FLUTE = k.flute, FLUTE_W = k.fluteW, SWEEP = k.sweep;
   const g = new CylinderGeometry(BAR, BAR, BLADE, 32, 48, false);
   g.rotateX(Math.PI / 2);
   g.translate(0, 0, BLADE / 2);
   const p = g.attributes.position;
-  const cot = 1 / Math.tan(BEVEL);
+  const cot = 1 / Math.tan(k.bevel * Math.PI / 180);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i);
     let y = p.getY(i), z = p.getZ(i);
@@ -46,18 +49,48 @@ function bladeGeometry() {
   return g;
 }
 
-// Long grain streaks for the handle, drawn once into a small canvas.
+// A flat bar: a box along +z, ground to a square or slanted edge.
+// A skewed edge's long point leads at +x.
+function flatGeometry(k: ToolKind) {
+  const W = k.width ?? 0.09, T = k.bar;
+  const tan = Math.tan((k.skew ?? 0) * Math.PI / 180);
+  const cot = 1 / Math.tan(k.bevel * Math.PI / 180);
+  const under = k.grind === 'under';
+  const z0 = -W / 2 * tan;
+  const g = new BoxGeometry(W, 2 * T, BLADE - z0, 16, 2, 64);
+  g.translate(0, 0, (BLADE + z0) / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    // Ground from below, the edge sits on top; else it runs through the middle.
+    // A swept flat bar has a round nose.
+    const back = -x * tan + k.sweep * x * x + (under ? T - y : Math.abs(y)) * cot;
+    if (p.getZ(i) < back) p.setZ(i, back);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+// Oiled ash: long grain lines along the handle, drawn once.
+// The lines double as the bump map, so the dark lines sit low.
 function ashTexture() {
   const c = document.createElement('canvas');
-  c.width = 128; c.height = 512;
+  c.width = 256; c.height = 512;
   const g = c.getContext('2d');
   if (!g) return null;
-  g.fillStyle = '#8a5a33';
+  g.fillStyle = '#93673f';
   g.fillRect(0, 0, c.width, c.height);
-  for (let i = 0; i < 90; i++) {
-    const x = Math.random() * c.width, w = 0.5 + Math.random() * 2.5;
-    g.fillStyle = Math.random() < 0.6 ? `rgba(60,34,16,${0.15 + Math.random() * 0.3})` : `rgba(190,140,90,${0.1 + Math.random() * 0.2})`;
-    g.fillRect(x, 0, w, c.height);
+  for (let i = 0; i < 220; i++) {
+    const x = Math.random() * c.width, w = 0.4 + Math.random() * 1.6;
+    const dark = Math.random() < 0.65;
+    g.fillStyle = dark ? `rgba(58,34,18,${0.12 + Math.random() * 0.3})` : `rgba(196,150,100,${0.08 + Math.random() * 0.16})`;
+    // Each line wanders a little along the length.
+    g.beginPath();
+    g.moveTo(x, 0);
+    for (let y = 0; y <= c.height; y += 32) g.lineTo(x + Math.sin(y * 0.01 + i) * 2, y);
+    g.lineTo(x + w, c.height);
+    for (let y = c.height; y >= 0; y -= 32) g.lineTo(x + w + Math.sin(y * 0.01 + i) * 2, y);
+    g.fill();
   }
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
@@ -76,18 +109,30 @@ function handleGeometry() {
   return g;
 }
 
-export function makeChisel() {
-  const tool = new Group();
-  const bar = new Mesh(bladeGeometry(), steel);
-  const ferrule = new Mesh(new CylinderGeometry(0.047, 0.047, 0.09, 40), brass);
+// Fills group with the tool of kind k; the old parts go.
+export function buildChisel(group: Group, k: ToolKind) {
+  for (const o of [...group.children]) {
+    group.remove(o);
+    if (!(o instanceof Mesh)) continue;
+    o.geometry.dispose();
+    // Each handle has its own ash; steel and brass are shared.
+    const m = o.material as MeshPhysicalMaterial;
+    if (m !== steel && m !== brass) { m.map?.dispose(); m.dispose(); }
+  }
+  const big = k.grip;
+  const bar = new Mesh(k.shape === 'flat' ? flatGeometry(k) : bladeGeometry(k), steel);
+  const ferrule = new Mesh(new CylinderGeometry(0.047 * big, 0.047 * big, 0.09, 40), brass);
   ferrule.rotation.x = Math.PI / 2;
   ferrule.position.z = BLADE + 0.035;
+  const map = ashTexture();
   const ash = new MeshPhysicalMaterial({
-    color: new Color(0xffffff), map: ashTexture(), roughness: 0.5, clearcoat: 0.45,
-    clearcoatRoughness: 0.35, envMap: room, envMapIntensity: 0.6,
+    color: new Color(0xffffff), map, bumpMap: map, bumpScale: 0.6, roughness: 0.55,
+    clearcoat: 0.3, clearcoatRoughness: 0.4, envMap: room, envMapIntensity: 0.45,
   });
   const handle = new Mesh(handleGeometry(), ash);
+  handle.scale.set(big, big, 1);
   handle.position.z = BLADE + 0.075;
-  tool.add(bar, ferrule, handle);
-  return tool;
+  group.add(bar, ferrule, handle);
+  return group;
 }
+export const makeChisel = (k: ToolKind = TOOLS[0]) => buildChisel(new Group(), k);

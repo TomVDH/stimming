@@ -4,8 +4,9 @@
 import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const toys = JSON.parse(readFileSync(join(ROOT, 'toys.json'), 'utf8'));
 // Folders with an index.html that are pages, not toys.
 const PAGES = new Set(['shared', 'icons', 'docs', 'tools', 'tests', 'lab', 'credits', 'overview', 'node_modules', 'dist']);

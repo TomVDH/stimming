@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T20:04:59Z
-updated_at: 2026-12-06T20:52:13Z
+updated_at: 2026-12-06T22:53:21Z
 parent: stimming-e35i
 ---
 
@@ -33,3 +33,10 @@ Tom (2026-12-06): each article body grows to about 2,500 characters, in the same
 - [ ] Download, crop and save the approved photos; credits
 - [ ] Doc lines in docs/toys/starchart.md
 - [ ] Tom reads a few live; commit
+
+- [x] Other names move below the text; the card shows one at random (Tom, 2026-12-06)
+- [x] Look spike on card and article (Tom: carte blanche on fonts): stroke on the name only; B612 caps label voice; type line in B612 bold; inner hairlines only; deeper shade; slab section heads; 44 px end fade; 14 px text floor
+- [x] Body trial: reading text in Iosevka Term Slab (--body on .sl-card and .sl-art)
+- [x] Article body text: no halo (Tom: no drop shadow)
+- [x] Facts in a visitor's order (discovered, distance, rotation, mass, age, others, catalogue); card adds catalogue; class in brackets; top rows parted by space, each row enters on its own beat
+- [ ] Tom judges the spike live; keep, tune or revert (backups in the scratchpad)

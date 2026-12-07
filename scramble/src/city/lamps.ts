@@ -1,11 +1,14 @@
 // Street lamps: a pole at the kerb, an arm over the road, and a pool of light below.
 import { AdditiveBlending, BoxGeometry, CanvasTexture, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, Vector3 } from 'three';
+import { Glints } from './glints.ts';
 
 // Metres: pole height, arm reach, the pool's half length along the road and half width across it.
 // Pools overlap along the road, so the road glows as one band.
 const H = 7, REACH = 1.4, ALONG = 15, ACROSS = 7;
 // White LED street light, linear RGB; the pool's strength at full night.
 const LIGHT = new Color(1, 0.9, 0.74), POOL_GAIN = 0.16;
+// The lamp head's mirror streak: size in metres, strength at full night.
+const GLINT = 0.9, GLINT_GAIN = 1.2;
 
 // A soft round falloff for the pools.
 function poolTexture() {
@@ -29,6 +32,7 @@ export class Lamps {
   private pool: MeshBasicMaterial;
   private parts: InstancedMesh[] = [];
   private off = new Color(0x55585c);
+  private glints: Glints;
 
   // spots: x, z, then the unit direction to the road, per lamp.
   constructor(spots: Float32Array) {
@@ -43,7 +47,7 @@ export class Lamps {
     poolGeo.rotateX(-Math.PI / 2);
     const metal = new MeshStandardMaterial({ color: 0x5a5d62, roughness: 0.6, metalness: 0.4 });
     this.head = new MeshBasicMaterial({ color: this.off.clone(), toneMapped: false });
-    this.pool = new MeshBasicMaterial({ map: poolTexture(), color: 0x000000, transparent: true, blending: AdditiveBlending, depthWrite: false });
+    this.pool = new MeshBasicMaterial({ map: poolTexture(), color: 0x000000, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false });
     const mk = (geo: BoxGeometry | CylinderGeometry | PlaneGeometry, mat: MeshStandardMaterial | MeshBasicMaterial, cast: boolean) => {
       const m = new InstancedMesh(geo, mat, Math.max(1, n));
       m.count = n;
@@ -56,6 +60,8 @@ export class Lamps {
     const pole = mk(poleGeo, metal, true), arm = mk(armGeo, metal, true), head = mk(headGeo, this.head, false), pool = mk(poolGeo, this.pool, false);
     // The pools draw after the city, so they add onto the lit ground.
     pool.renderOrder = 2;
+    this.glints = new Glints(n);
+    this.group.add(this.glints.mesh);
     const m = new Matrix4(), q = new Quaternion(), p = new Vector3(), one = new Vector3(1, 1, 1), up = new Vector3(0, 1, 0);
     for (let i = 0; i < n; i++) {
       const x = spots[4 * i], z = spots[4 * i + 1], dx = spots[4 * i + 2], dz = spots[4 * i + 3];
@@ -65,7 +71,9 @@ export class Lamps {
       // The pool lies under the head, just above the paint.
       m.compose(p.set(x + dx * REACH, 0.07, z + dz * REACH), q, one);
       pool.setMatrixAt(i, m);
+      this.glints.put(i, x + dx * REACH, H - 0.2, z + dz * REACH, LIGHT.r, LIGHT.g, LIGHT.b, GLINT);
     }
+    this.glints.show(n);
   }
 
   // Lamps fade in with the dark: 0 by day, 1 at night.
@@ -74,11 +82,13 @@ export class Lamps {
     this.head.color.copy(this.off).lerp(LIGHT, k).multiplyScalar(1 + 2 * k);
     this.pool.color.copy(LIGHT).multiplyScalar(POOL_GAIN * k);
     this.group.children[3].visible = k > 0;
+    this.glints.gain = GLINT_GAIN * k;
   }
 
   dispose() {
     for (const m of this.parts) { m.geometry.dispose(); m.dispose(); }
     this.head.dispose();
+    this.glints.dispose();
     this.pool.map?.dispose();
     this.pool.dispose();
     (this.parts[0].material as MeshStandardMaterial).dispose();

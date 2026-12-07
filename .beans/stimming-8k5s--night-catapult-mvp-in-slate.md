@@ -1,0 +1,22 @@
+---
+# stimming-8k5s
+title: 'Night catapult: MVP in Slate'
+status: in-progress
+type: feature
+priority: normal
+created_at: 2026-12-07T01:16:18Z
+updated_at: 2026-12-07T02:01:40Z
+parent: stimming-p0bu
+---
+
+Idea 220, group C. Stack type: Compute (three.js 0.186.1 WebGPU, TSL). Id: catapult. Plan: docs/plans/catapult.md.
+
+A carrier deck at night in a swell. The jet runs up on the bow catapult with the afterburner lit, then the catapult throws it off the bow. Kept apart from Jet hover (366) and Apron at night (219).
+
+Tom, 2026-12-06: ship the carrier model, compressed ("Ship it, compressed"); gltf-transform via npx ("Yes, use it"); block out first with Jet hover's exhaust as it is now ("block ou with what we have on jet exhaust now").
+
+## Checklist
+
+- [x] Step 1: blockout (Tom, 2026-12-06: "Commit it"). Carrier model, grey jet on the bow catapult, Jet hover's exhaust, flat sea, ship motion, fixed camera, hold and launch. Tom judges the shot and the beat.
+- [ ] Tom's shape: the moment, the camera, the hand
+- [ ] Step 2 onward: from Tom's verdict on step 1

@@ -4,14 +4,20 @@ import { dayClock, HOURS } from '../../shared/daytime.js';
 import { reduced } from '../../shared/stim.js';
 import { qs } from './setup.ts';
 import { buildCity, TOKYO, WINDOWS } from './city/build.ts';
+import { WET } from './city/wet.ts';
+import { Haze } from './city/haze.ts';
 import type { City } from './city/build.ts';
+import { keepSide } from './city/site.ts';
 import type { Site } from './city/site.ts';
-import { findCrossings, layout } from './crowd/junction.ts';
+import { findCrossings, junctionCentre, layout, withArmZebras } from './crowd/junction.ts';
 import { Signals } from './city/signals.ts';
 import { Crowd } from './crowd/crowd.ts';
 import { Cycle } from './crowd/cycle.ts';
 import { findLamps, findPavements } from './city/pavement.ts';
 import { Lamps } from './city/lamps.ts';
+import { findSigns } from './city/signplace.ts';
+import { Signs } from './city/signs.ts';
+import { CAM } from './view.ts';
 import { findLanes } from './traffic/lanes.ts';
 import { Cars } from './traffic/cars.ts';
 import { Street } from './crowd/street.ts';
@@ -38,10 +44,13 @@ sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.6;
 const fill = new HemisphereLight(0xffffff, 0x50483e, 1);
 scene.add(sun, sun.target, fill);
+// The Iso eye looks down at an angle; Top looks straight down.
+const haze = new Haze(scene, c => c === iso ? Math.sin(CAM.elev * Math.PI / 180) : 1);
 
 // The street lamps follow the hour, so they come before it.
 let lamps: Lamps | null = null;
 let cars: Cars | null = null;
+let signs: Signs | null = null;
 
 // 'now' follows the device clock; every other value is a preset in HOURS.
 // The toy opens at dusk; QA can ask for a preset or a number with ?hour=.
@@ -76,7 +85,13 @@ function light() {
   const s = d.sky.mid;
   back.setRGB(s[0], s[1], s[2]);
   WINDOWS.uLamps.value = d.lamps;
+  // The wet road mirrors the zenith overhead and the horizon at a glance.
+  const z = d.sky.zen, b = d.sky.band, n = d.sky.anti;
+  WET.uSkyZen.value.setRGB(z[0], z[1], z[2]);
+  WET.uSkyHor.value.setRGB((b[0] + n[0]) / 2, (b[1] + n[1]) / 2, (b[2] + n[2]) / 2);
+  haze.set([(b[0] + n[0]) / 2, (b[1] + n[1]) / 2, (b[2] + n[2]) / 2], d.lamps);
   lamps?.set(d.lamps);
+  signs?.set(d.lamps);
   cars?.setNight(d.lamps);
 }
 pickHour(asked && !isHour(asked) && Number.isFinite(+asked) ? +asked : hour0, true);
@@ -89,24 +104,30 @@ let signals: Signals | null = null;
 // The sim runs in fixed steps of 1/30 s, so its feel never hangs on the frame rate.
 const DT = 1 / 30;
 let acc = 0, tick = 0;
-export function showSite(site: Site) {
+export function showSite(raw: Site) {
+  const site = withArmZebras(raw);
   if (city) { scene.remove(city.group); city.dispose(); }
   if (crowd) { scene.remove(crowd.mesh); crowd.dispose(); }
   if (street) { scene.remove(street.mesh); street.dispose(); }
   if (signals) { scene.remove(signals.group); signals.dispose(); }
   if (lamps) { scene.remove(lamps.group); lamps.dispose(); }
   if (cars) { scene.remove(cars.mesh); cars.dispose(); }
+  if (signs) { scene.remove(signs.group); signs.dispose(); }
   city = buildCity(site, TOKYO);
   scene.add(city.group);
   lamps = new Lamps(findLamps(site, city.surface));
   lamps.set(clock.at().lamps);
   scene.add(lamps.group);
+  const a = CAM.isoAz * Math.PI / 180;
+  signs = new Signs(findSigns(site, city.surface, TOKYO.hMin, TOKYO.hMax, [Math.sin(a), Math.cos(a)]));
+  signs.set(clock.at().lamps);
+  scene.add(signs.group);
   const crossings = findCrossings(site, city.surface);
   crowd = new Crowd(crossings);
   cycle = new Cycle(crowd);
-  const plan = layout(crossings);
-  signals = new Signals(crossings, plan);
-  cars = new Cars(findLanes(crossings, plan, city.surface));
+  const plan = layout(crossings, junctionCentre(site));
+  signals = new Signals(crossings, plan, keepSide(site));
+  cars = new Cars(findLanes(crossings, plan, city.surface, keepSide(site)));
   cars.setNight(clock.at().lamps);
   scene.add(cars.mesh);
   scene.add(signals.group);
@@ -120,16 +141,27 @@ export function showSite(site: Site) {
   street.sync();
   scene.add(street.mesh);
 }
+// A tap stirs a still crowd: 1 waits for the next walk, 2 walks it.
+let stir = 0;
+export const stirring = () => stir > 0;
 // A tap on the ground at x, z; true when it picked a corner.
-export const boostAt = (x: number, z: number) => crowd?.boost(x, z) ?? false;
-export const qaCrowd = () => ({ stages: crowd?.stages(), phase: cycle?.phase, t: cycle?.t, street: street?.n, cars: cars?.count, carsIn: cars?.inJunction(), lights: cycle?.lights });
+export function boostAt(x: number, z: number) {
+  const hit = crowd?.boost(x, z) ?? false;
+  if (hit && !stir) stir = 1;
+  return hit;
+}
+export const qaCrowd = () => ({ stir, stages: crowd?.stages(), phase: cycle?.phase, t: cycle?.t, street: street?.n, cars: cars?.count, carsIn: cars?.inJunction(), lights: cycle?.lights });
 export function stepWorld(dt: number) {
   if (!cycle || !crowd || !street || !signals || !cars) return;
   // The clock eases a picked hour; 'now' reads the device clock each second.
   if (clock.step(dt)) light();
   else if (following && (tick += dt) > 1) { tick = 0; light(); }
   acc = Math.min(acc + dt, 0.2);
-  while (acc >= DT) { cycle.step(DT); street.step(DT); cars.step(DT, cycle.lights.cars, crowd.onRoad()); acc -= DT; }
+  while (acc >= DT) {
+    const was = cycle.phase;
+    cycle.step(DT); street.step(DT); cars.step(DT, cycle.lights.cars, crowd.onRoad()); acc -= DT;
+    if (stir && was !== cycle.phase) stir = cycle.phase === 'walk' ? 2 : stir === 2 ? 0 : 1;
+  }
   crowd.sync();
   street.sync();
   cars.sync();

@@ -6,8 +6,11 @@ import { TRI_VS, program, linked, target, free, bind, tri, to, uniforms, nextFra
 import { bloomChain } from '../shared/glow.js';
 import { idle } from '../shared/stim.js';
 import { R, BCRIT, STRIDE, MAX_STRANDS, NR, MAX_FLARES, STARS } from './sun.js';
+// The most CMEs in flight at once.
+export const MAX_CME = 4;
 import { TDE_STRIDE, MAX_TDE } from './tde.js';
 import { MAX_INFALL } from './infall.js';
+import { VOL_NOISE } from '../shared/volnoise.js';
 // Each simulated swirl particle draws as this many dots.
 const SWIRL_COPIES = 6;
 import { fluidPrograms, makeFluid } from './fluid.js';
@@ -75,9 +78,10 @@ const LUTS = [
   // Arcturus: orange giant; rose prominences.
   [['000000', 0], ['0e0502', 0.1], ['341406', 0.26], ['7a320e', 0.44], ['c66222', 0.62], ['f49a4a', 0.78], ['ffcc94', 0.9], ['fff2e2', 1]],
   [['000000', 0], ['120406', 0.1], ['3e0e16', 0.3], ['862a34', 0.5], ['cc5e60', 0.68], ['f4a09a', 0.84], ['fff0ee', 1]],
-  // Sagittarius A*: ember to amber gold; the approaching side burns cream white.
-  [['000000', 0], ['0e0402', 0.1], ['3a1204', 0.26], ['8a3206', 0.44], ['d66a10', 0.62], ['ffa834', 0.78], ['ffd88a', 0.9], ['fff6e6', 1]],
-  [['000000', 0], ['0a0806', 0.12], ['2e2618', 0.3], ['70644a', 0.5], ['c0b08a', 0.68], ['f0e6cc', 0.84], ['ffffff', 1]],
+  // Sagittarius A*: blue-white, as gas far hotter than any star glows.
+  // The EHT orange is false colour. The approaching side burns whiter.
+  [['000000', 0], ['04050c', 0.1], ['111a36', 0.26], ['2c4282', 0.44], ['5f7cd0', 0.62], ['9bb2ff', 0.78], ['d8e2ff', 0.9], ['ffffff', 1]],
+  [['000000', 0], ['06070c', 0.12], ['1c2236', 0.3], ['4c5878', 0.5], ['98a6c8', 0.68], ['dfe6f6', 0.84], ['ffffff', 1]],
   // Cygnus X-1: X-ray hot, lilac steel; the approaching side ice blue.
   [['000000', 0], ['06050c', 0.1], ['1a1836', 0.26], ['40467e', 0.44], ['7a88c8', 0.62], ['b8c4f2', 0.78], ['e8eeff', 0.9], ['ffffff', 1]],
   [['000000', 0], ['04080e', 0.12], ['10263c', 0.3], ['2c6a96', 0.5], ['70b4e0', 0.68], ['c4e8ff', 0.84], ['ffffff', 1]],
@@ -167,6 +171,76 @@ float cells(vec3 p) {
 }
 `;
 
+/* ---------- a binary's stream: the tube along the path gravity traced ---------- */
+// The tube at p round 12 path points; the bake and the live march share it.
+const STREAM_TUBE = `
+float tube(vec3 p, vec4 path[12]) {
+  // A cheap bound: far from the line from the donor to the rim, nothing lies.
+  vec3 a0 = path[0].xyz, ab0 = path[11].xyz - a0;
+  vec3 d0 = p - a0 - ab0 * clamp(dot(p - a0, ab0) / dot(ab0, ab0), 0.0, 1.0);
+  if (dot(d0, d0) > 1.2) return 0.0;
+  float st = 0.0;
+  for (int i = 0; i < 11; i++) {
+    vec3 a = path[i].xyz, ab = path[i + 1].xyz - a;
+    float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+    float w = mix(path[i].w, path[i + 1].w, t);
+    vec3 dd = p - a - ab * t;
+    st = max(st, exp(-dot(dd, dd) / (w * w)));
+  }
+  return st;
+}`;
+// The bake's texel: about 0.03 R; the box reaches 1.1 R past the path.
+const SG_STEP = 0.03, SG_PAD = 1.1;
+const GBAKE = `${HEAD}
+uniform vec4 uPathD[12];
+uniform vec3 uBox0, uBoxL, uRes;
+uniform float uZ;
+out vec4 o;
+${STREAM_TUBE}
+void main() { o = vec4(tube(uBox0 + uBoxL * vec3(gl_FragCoord.xy / uRes.xy, uZ), uPathD), 0.0, 0.0, 1.0); }`;
+
+/* ---------- a pulsar's striped wind, baked in the spin frame ---------- */
+// The sheet turns with the star, so in the spin frame it holds still.
+// A 128 cube in half floats; radius r maps to r / (r + rl) along each direction.
+// uWb: the light cylinder in R, the magnetic tilt.
+const WB_N = 128;
+const WBAKE = `${HEAD}
+uniform vec2 uWb;
+uniform float uZ;
+out vec4 o;
+void main() {
+  vec3 u = vec3(gl_FragCoord.xy / ${WB_N}.0, uZ) * 2.0 - 1.0;
+  float rho = length(u);
+  if (rho >= 0.999 || rho < 1e-4) { o = vec4(0.0); return; }
+  float rl = uWb.x, r3 = rl * rho / (1.0 - rho);
+  vec3 xn = u / rho;
+  float lat = asin(clamp(xn.z, -1.0, 1.0));
+  float phi = atan(xn.y, xn.x);
+  float latS = atan(-tan(uWb.y) * cos(phi + (r3 - rl) / rl));
+  float d = (lat - latS) / (0.14 + 0.02 * r3);
+  o = vec4(exp(-d * d) * smoothstep(rl * 0.85, rl * 1.4, r3) * pow(rl / r3, 1.6), 0.0, 0.0, 1.0);
+}`;
+
+/* ---------- the star surface's still fields, baked per star ---------- */
+// Four fbm fields hang on the surface point alone: two warp axes, two filament fields.
+// A 512 cube map in half floats holds them; the sky pass reads it.
+const SB_N = 512;
+const SBAKE = `${HEAD}
+uniform int uFace;
+uniform float uTexY;
+out vec4 o;
+${NOISE}
+void main() {
+  vec2 st = gl_FragCoord.xy / ${SB_N}.0 * 2.0 - 1.0;
+  // The GL cube faces in order: +X, -X, +Y, -Y, +Z, -Z.
+  vec3 d = uFace == 0 ? vec3(1.0, -st.y, -st.x) : uFace == 1 ? vec3(-1.0, -st.y, st.x)
+         : uFace == 2 ? vec3(st.x, 1.0, st.y) : uFace == 3 ? vec3(st.x, -1.0, -st.y)
+         : uFace == 4 ? vec3(st.x, -st.y, 1.0) : vec3(-st.x, -st.y, -1.0);
+  vec3 q = normalize(d);
+  vec3 wq = q * uTexY * 1.6;
+  o = vec4(fbm(wq + 5.1), fbm(wq + 9.3), fbm(q * 5.0 + 3.1), fbm(q * 3.0 + 8.0));
+}`;
+
 /* ---------- a black hole: Event horizon's trace, seen from far away ---------- */
 // Units: one Schwarzschild radius; the shadow's edge stands at R.
 // Each pixel traces one ray backward, parallel to the others: a far observer.
@@ -174,6 +248,9 @@ float cells(vec3 p) {
 // The disc lies in y = 0 of the hole's frame, from the ISCO to ROUT.
 // The quasar bakes' domains: radius from r0 to r1, height within y, d layers.
 const QB = { r0: 23.4, r1: 39.8, y: 5.25, d: 32 }, QC = { r0: 8, r1: 28, y: 11, d: 48 };
+// T Tauri's disk bake: from 1.2 to 6 radii, heights to 1.6 scale heights each way.
+// k: the scale height at one radius, in R; it grows as x^1.25.
+const YB = { x0: 1.2, x1: 6.0, h: 1.6, k: 0.11 };
 const HOLE = `
 const float BCRIT = ${BCRIT.toFixed(3)}, RIN = 3.0, ROUT = 20.0, REXIT = 40.0, SKYD = 40.0, TAU = 6.2831853;
 // The swirl's cycle in seconds: the gas shears for one cycle, then a fresh copy fades in.
@@ -299,6 +376,10 @@ vec2 holeJet(vec2 b2) {
 // uHoleV: on, cloud density, cloud light, the quasar layer's outer bound in Schwarzschild radii.
 // uHoleQ: on, torus, clouds, winds.
 uniform vec4 uHoleV, uHoleQ;
+// 1 for a starved hole's hot flow: a thick, clear torus and no thin disc (Sagittarius A*).
+uniform float uRiaf;
+// A hot flow's flare: the hot spot's start angle, its orbit radius, its light; w unused.
+uniform vec4 uHot;
 // The march offset's frame step: 0 holds it still; the frame blend steps it.
 uniform float uHoleJ;
 uniform highp sampler3D uNoise3;
@@ -321,13 +402,15 @@ const float BAND_W = TAU * 61.0 / 9600.0, BLR_W = TAU * 131.0 / 9600.0;
 const float CB0 = 2.4, CB1 = 24.0, CREACH = 2.2;
 // The layer's height: thin inside, flaring outward, as a disc does.
 float holeH(float r) { return 0.3 + 0.06 * r; }
+// A hot flow stands half as tall as its radius (Yuan and Narayan 2014).
+float holeHt(float r) { return uRiaf > 0.5 ? 0.5 * max(r, 1.5) : holeH(r); }
 // A cloud point in the hole's frame: emission (hot, cool) per unit length, and extinction.
 // v: the ray's backward direction, for the Doppler shift.
 vec2 holeCloud(vec3 p, vec3 v, out float ext) {
   ext = 0.0;
   float r = length(p.xz), R3 = length(p);
-  if (r < CB0 || r > CB1 || R3 < 1.05) return vec2(0.0);
-  float H = holeH(r);
+  if ((r < CB0 && uRiaf < 0.5) || r > CB1 || R3 < 1.05) return vec2(0.0);
+  float H = holeHt(r);
   float phi = atan(p.z, p.x);
   // The clouds shear at the Kepler rate and reset unseen, as the disc's streaks do.
   float om = sqrt(0.5 / (r * r * r));
@@ -336,6 +419,36 @@ vec2 holeCloud(vec3 p, vec3 v, out float ext) {
   float rho = log(r / CB0) / log(CB1 / CB0);
   float zeta = clamp(p.y / (CREACH * H) * 0.5 + 0.5, 0.0, 1.0);
   vec2 n = mix(texture(uHoleBake, vec3(pb / TAU, rho, zeta)).rg, texture(uHoleBake, vec3(pa / TAU, rho, zeta)).rg, wa);
+  if (uRiaf > 0.5) {
+    // A hot flow: clear gas down to the horizon, brightest near the hole.
+    // Its light falls steeply out; the redshift dims it at the horizon.
+    float rad = 0.2 * pow(max(R3, 1.2) / RIN, -3.5) * smoothstep(1.02, 1.6, R3) * smoothstep(14.0, 6.0, R3);
+    float dr = exp(-pow(p.y / H, 2.0)) * (0.3 + 1.4 * n.x * n.x) * rad * uHoleV.y;
+    // A flare: a hot spot rides the flow at the Kepler rate (GRAVITY 2018).
+    // It stretches along its orbit and stays tight across it.
+    float hs = 0.0;
+    if (uHot.z > 0.0) {
+      float ang = uHot.x + sqrt(0.5 / (uHot.y * uHot.y * uHot.y)) * uTime;
+      vec3 tg = vec3(-sin(ang), 0.0, cos(ang));
+      vec3 d = p - vec3(cos(ang), 0.0, sin(ang)) * uHot.y;
+      float al = dot(d, tg);
+      vec3 dp = d - al * tg;
+      hs = uHot.z * exp(-dot(dp, dp) / 0.245 - al * al / 1.62);
+    }
+    if (dr + hs < 1e-4) return vec2(0.0);
+    float qr = RIN / max(r, RIN);
+    float fr = pow(qr, 0.75) * pow(max(1.0 - 0.94 * sqrt(qr), 0.0), 0.25) / 0.52;
+    float br = sqrt(0.5 / max(r - 1.0, 0.5));
+    vec3 phr = vec3(-p.z, 0.0, p.x) / max(r, 1e-3);
+    float gr = sqrt(max(1.0 - 1.0 / R3, 0.0)) * sqrt(max(1.0 - br * br, 0.0)) / (1.0 + br * dot(phr, v));
+    float bl = smoothstep(0.7, 1.6, pow(fr, 1.5) * gr * uHole.w);
+    float lr = 1.4 * gr * gr * gr * uHole.z * uHoleV.z * (1.0 + holeHit(p.xz));
+    // Thin gas: it glows through and hides little behind it.
+    ext = dr * 0.12;
+    // The hot spot burns whiter than the flow round it.
+    float hb = max(bl, 0.6);
+    return vec2(lr * (1.0 - bl), lr * bl) * dr + vec2(lr * (1.0 - hb), lr * hb) * hs;
+  }
   // A puffy top: the cloud's surface rises and falls with the noise.
   float top = H * (0.45 + 1.3 * n.x);
   // A soft edge: light diffuses through the cloud's skin.
@@ -370,9 +483,10 @@ vec2 holeCloud(vec3 p, vec3 v, out float ext) {
 // so no seam shows where the steps meet.
 void holeCloudSeg(vec3 x0, vec3 x1, vec3 v0, vec3 v1, float ta, float tb, float segL, float s0, inout float hot, inout float cool, inout float tr) {
   float ra = length(mix(x0, x1, ta).xz), rb = length(mix(x0, x1, tb).xz);
-  if (max(ra, rb) < CB0 - 1.0 || min(ra, rb) > CB1 + 1.0) return;
+  // A hot flow's light is gone past 14 radii: no samples out there.
+  if (max(ra, rb) < (uRiaf > 0.5 ? 0.0 : CB0 - 1.0) || min(ra, rb) > (uRiaf > 0.5 ? 15.0 : CB1 + 1.0)) return;
   // The layer is tallest at the step's outer end: clip to that, so no cloud is cut.
-  float hm = CREACH * holeH(max(ra, rb));
+  float hm = CREACH * holeHt(max(ra, rb));
   // The height runs straight along the step: clip the step to the layer.
   float y0 = mix(x0.y, x1.y, ta), y1 = mix(x0.y, x1.y, tb), dy = y1 - y0;
   if (min(y0, y1) > hm || max(y0, y1) < -hm) return;
@@ -384,7 +498,8 @@ void holeCloudSeg(vec3 x0, vec3 x1, vec3 v0, vec3 v1, float ta, float tb, float 
     a = mix(ta, tb, lo);
     b = mix(ta, tb, hi);
   }
-  const float HS = 0.15;
+  // A hot flow is smooth and thick: half as many samples serve it.
+  float HS = uRiaf > 0.5 ? 0.3 : 0.15;
   float sa = s0 + a * segL, sb = s0 + b * segL, ds = HS;
   float m = ceil(sa / HS - 0.5);
   for (int k = 0; k < 24; k++) {
@@ -557,7 +672,8 @@ vec4 holeTrace(vec2 P) {
         if (tr < 0.01) break;
       }
       // Each crossing of the disc adds light; many crossings make the photon ring.
-      if (x0.y * x.y < 0.0) {
+      // A hot flow has no thin disc.
+      if (uRiaf < 0.5 && x0.y * x.y < 0.0) {
         float t = x0.y / (x0.y - x.y);
         vec3 p = mix(x0, x, t);
         float rp = length(p.xz);
@@ -605,6 +721,9 @@ uniform vec4 uView;
 uniform mat3 uToSun;
 uniform float uTime;
 uniform vec4 uDisk, uDisk2, uTex, uBeam, uGrav, uCloud, uYso;
+// The surface bake, and 1 when it holds this star; 0 runs the fields live.
+uniform highp samplerCube uSurf;
+uniform float uSurfOn;
 // A cool giant's giant cells: limb heave, lobe scale, churn phase, cell light.
 uniform vec4 uLump;
 // A pulsing star's beat: radius swell, light swell, unused, on.
@@ -628,6 +747,9 @@ uniform float uCore;
 // A neutron star's true physics: on, compactness, the striped wind's light, the light cylinder in R.
 // uNsU, uNsV: the spin's in-plane axes in the view frame; uNsV.w is the magnetic tilt.
 uniform vec4 uNs, uNsU, uNsV;
+// The striped wind's sheet from its spin-frame bake, and 1 when it is on.
+uniform highp sampler3D uWindBake;
+uniform float uWindOn;
 // How hard a pulsar's flashes may flash: 1 at its true rate, near 0.2 when fast enough to flicker.
 uniform float uFlashW;
 // A giant ring system: opacity, centre in R (x, y), axis ratio; tilt, glow.
@@ -754,14 +876,18 @@ void main() {
     float gran = smoothstep(-0.05, 0.9, cells(gq)) * (0.7 + 0.3 * vn(gq * 2.3));
     // Swirls of plasma: noise bent by noise; they writhe over about a minute.
     vec3 wq = q * uTex.y * 1.6;
-    vec3 warp = vec3(fbm(wq + tb * 0.8), fbm(wq + 5.1), fbm(wq + 9.3));
+    // The still fields come from the bake; the moving ones stay live.
+    vec4 sb;
+    if (uSurfOn > 0.0) sb = texture(uSurf, q);
+    else sb = vec4(fbm(wq + 5.1), fbm(wq + 9.3), fbm(q * 5.0 + 3.1), fbm(q * 3.0 + 8.0));
+    vec3 warp = vec3(fbm(wq + tb * 0.8), sb.r, sb.g);
     float turb = fbm(q * uTex.y + warp * 1.7 + vec3(0.0, 0.0, tb * 1.2));
     // The supergranule network, warped so it never reads as tiles.
     vec3 w = q * 22.0 + 0.8 * vec3(vn(q * 9.0), vn(q * 9.0 + 5.2), vn(q * 9.0 + 9.7));
     float net = smoothstep(0.25, 0.0, cells(w + tb * 0.5));
     float mot = fbm(q * 14.0 + vec3(0.0, tb * 1.0, 0.0));
     // Filaments: dark sinuous lanes of cool plasma seen from above.
-    float fil = smoothstep(0.035, 0.0, abs(fbm(q * 5.0 + 3.1) - 0.5)) * smoothstep(0.45, 0.65, fbm(q * 3.0 + 8.0));
+    float fil = smoothstep(0.035, 0.0, abs(sb.b - 0.5)) * smoothstep(0.45, 0.65, sb.a);
     float tex = 1.0 + uDisk.y * ((gran - 0.6) * 0.35 + (turb - 0.5) * 1.6 + (mot - 0.5) * 0.5 + net * uTex.z) - 0.55 * fil * min(uDisk2.y, 1.0);
     // A rising giant cell is hot and bulges; a sinking one is cool and falls back.
     tex *= 1.0 + 2.0 * uLump.w * lumpAt(q);
@@ -979,6 +1105,13 @@ void main() {
       // The star hides the sheet behind it.
       if (r3 < 1.0 || (z < 0.0 && r < R)) continue;
       vec3 xn = x / (r3 * R);
+      // The bake holds the sheet; the grain still flows outward live.
+      if (uWindOn > 0.0) {
+        vec3 xs = vec3(dot(xn, uNsU.xyz), dot(xn, uNsV.xyz), dot(xn, s));
+        float sheet = texture(uWindBake, xs * (0.5 * r3 / (r3 + rl)) + 0.5).r;
+        sw += sheet * (0.5 + hn(vec3(r3 - uTime * 0.4, xs.x * 1.5, xs.y * 1.5)));
+        continue;
+      }
       float lat = asin(clamp(dot(xn, s), -1.0, 1.0));
       float phi = atan(dot(xn, uNsV.xyz), dot(xn, uNsU.xyz));
       float wind = (r3 - rl) / rl;
@@ -992,26 +1125,49 @@ void main() {
   if (uYso.w > 0.0) {
     // The axis's sign is free: flipping it keeps the plane and the near half in front.
     vec3 a = uYso.z < 0.0 ? -uYso.xyz : uYso.xyz;
-    // The disk plane under this pixel; the eye looks along z.
-    float z = -(P.x * a.x + P.y * a.y) / max(a.z, 0.15);
-    vec3 X = vec3(P, z);
-    float rho = length(X);
+    // A baked dust volume, marched front to back through a slab round the plane.
+    // Heights are in R; the disk flares as x^1.25.
+    vec2 pr = P / R;
+    float hz = a.z < 0.0 ? min(a.z, -0.12) : max(a.z, 0.12);
+    float h0 = dot(pr, a.xy);
+    float Hb = ${YB.k} * pow(${YB.x1.toFixed(1)}, 1.25) * ${YB.h.toFixed(1)};
+    float zA = (-Hb - h0) / hz, zB = (Hb - h0) / hz;
+    float zHi = max(zA, zB), zLo = min(zA, zB);
+    // The star hides the disk behind it.
+    if (r < R) zLo = max(zLo, sqrt(max(1.0 - dot(pr, pr), 0.0)));
     vec3 e1 = normalize(cross(a, vec3(0.0, 0.0, 1.0)) + 1e-5);
     vec3 e2 = cross(a, e1);
-    // The disk turns faster near the star, as orbits do.
-    float phi = atan(dot(X, e2), dot(X, e1)) + uTime * 0.02 * pow(R / max(rho, R), 1.5);
-    float x = rho / R;
-    // Dust from an inner rim at 1.3 radii; dark gaps where young planets clear lanes.
-    float sig = smoothstep(1.2, 1.5, x) * exp(-(x - 1.3) / 2.2);
-    sig *= 1.0 - 0.75 * exp(-pow((x - 2.05) / 0.08, 2.0)) - 0.6 * exp(-pow((x - 2.9) / 0.12, 2.0));
-    sig *= 0.65 + 0.7 * fbm(vec3(cos(phi) * x * 2.0, sin(phi) * x * 2.0, x * 0.5));
-    float tau = sig * 1.4 / max(a.z, 0.2);
-    // The near half of the disk crosses the star and dims it.
-    if (r < R && z > 0.0) hot *= exp(-tau);
-    float seen = r < R && z < 0.0 ? 0.0 : 1.0;
-    // Starlight scatters off the dust; the inner rim glows hottest.
-    cool += uYso.w * seen * sig * (1.6 * pow(1.3 / max(x, 1.3), 1.5) + 1.2 * exp(-pow((x - 1.32) / 0.08, 2.0)));
-    hot += uYso.w * seen * sig * 0.35 * pow(1.3 / max(x, 1.3), 2.0);
+    float T = 1.0, scHot = 0.0, scCool = 0.0;
+    if (zHi > zLo + 1e-3) {
+      const int NY = 32;
+      float dt = (zHi - zLo) / float(NY);
+      float jq = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+      for (int i = uZero; i < NY; i++) {
+        vec3 X = vec3(pr, zHi - (float(i) + 0.5 + jq) * dt);
+        float h = dot(X, a);
+        vec3 pl = X - h * a;
+        float x = length(pl);
+        if (x < ${YB.x0.toFixed(1)} || x > ${YB.x1.toFixed(1)}) continue;
+        float H = ${YB.k} * pow(x, 1.25);
+        float yu = h / (H * ${YB.h.toFixed(1)});
+        if (abs(yu) > 1.0) continue;
+        // The disk turns faster near the star, as orbits do.
+        float phi = atan(dot(pl, e2), dot(pl, e1)) + uTime * 0.02 * pow(1.0 / x, 1.5);
+        vec2 t = texture(uBandBake, vec3(phi / TAU, (x - ${YB.x0.toFixed(1)}) / ${(YB.x1 - YB.x0).toFixed(1)}, yu * 0.5 + 0.5)).rg;
+        if (t.x < 0.004) continue;
+        // Density per R: the column through the disk keeps with its thickness.
+        float dd = t.x / H;
+        float lit = 0.08 + exp(-1.6 * t.y);
+        // Starlight scatters off the dust; the inner rim glows hottest.
+        float sw = T * dd * dt * 0.8 * uYso.w * lit;
+        scCool += sw * (1.6 * pow(1.3 / max(x, 1.3), 1.5) + 1.8 * exp(-pow((x - 1.32) / 0.08, 2.0)));
+        scHot += sw * 0.35 * pow(1.3 / max(x, 1.3), 2.0);
+        T *= exp(-dd * dt * 1.8);
+        if (T < 0.015) break;
+      }
+    }
+    hot = hot * T + scHot;
+    cool = cool * T + scCool;
     // The jets: a thin flow with bright knots that travel outward.
     vec2 ax = length(a.xy) > 1e-3 ? normalize(a.xy) : vec2(0.0, 1.0);
     float s = dot(P, ax), c = P.x * ax.y - P.y * ax.x;
@@ -1144,7 +1300,8 @@ void main() {
       cool += uRing.x * uRing2.y * uDisk.x * tau * lit * (1.0 - plHide) * (0.45 * uOff + 0.35 + 0.25 * uFar);
     } else {
       // Clumps along the belt, as Hubble and JWST show it.
-      float clump = 0.55 + uRing3.z * fbm(vec3(cos(ang) * 3.0, sin(ang) * 3.0, rho * 1.5));
+      // The clumps scale with the belt, so they hold as it grows to its true size.
+      float clump = 0.55 + uRing3.z * fbm(vec3(cos(ang) * 3.0, sin(ang) * 3.0, rho * 9.0 / rb));
       float belt = smoothstep(rb * 0.9, rb * 0.97, rho) * exp(-max(rho - rb * 0.97, 0.0) / (rb * uRing3.y));
       float inner = uRing2.z <= 0.0 ? 0.0 : 0.22 * exp(-pow((rho - uRing2.z) / (0.08 * rb), 2.0));
       vec2 cp = vec2(-0.45, 0.72) * rb;
@@ -1279,6 +1436,8 @@ void main() {
 // Each version holds only its star's features: an unused feature uniform becomes a zero constant,
 // so its branch is dead code and D3D drops it. A plain star's version compiles in about 5 s.
 // Each entry: the uniform, its type, on in this frame's data, on for a star's data.
+// No flare: the hot spot's uniform when it is off.
+const HOT0 = new Float32Array(4);
 const SKY_FEATURES = [
   ['uHole', 'vec4', v => v.hole[0] > 0, B => !!B.hole],
   ['uBeam', 'vec4', v => v.beam[3] > 0, B => B.beam > 0],
@@ -1684,7 +1843,7 @@ const QB_W = 512, QB_H = 96;
 const QBAKE = `${HEAD}
 precision highp sampler3D;
 uniform sampler3D uNoise3;
-// 0 bakes the quasar band, 1 its broad-line clouds, 2 Epsilon Aurigae's dusty disc.
+// 0 bakes the quasar band, 1 its broad-line clouds, 2 Epsilon Aurigae's dusty disc, 3 T Tauri's disk.
 uniform int uWhich;
 // This layer's height place, 0 at the bottom, 1 at the top.
 uniform float uLayer;
@@ -1758,9 +1917,31 @@ float epsDust(float rf, float phi, float yu) {
   float billow = smoothstep(0.58 + 0.28 * fill, 0.32 + 0.28 * fill, w);
   return clamp(billow * lanes * gap * mix(1.0, fing, taper * 0.75) * smoothstep(0.08, 0.22, rf) * smoothstep(1.08, 0.72, rf) * feather, 0.0, 1.0);
 }
+// T Tauri's ringed disk, after HL Tauri's ALMA picture: x in R, yu the height over the scale height.
+// The dust takes the quasar band's billows; two gaps and two bright rings run round it.
+float ysoDust(float x, float phi, float yu) {
+  float pt = phi + 1.2 * log(x);
+  vec3 q = vec3(cos(pt) * x * 3.0, yu * 1.6, sin(pt) * x * 3.0);
+  // Worley cells with clear gaps that close in the disk's middle plane.
+  float feather = exp(-2.2 * yu * yu);
+  float w = 0.75 * wor(q * 0.9) + 0.25 * hn(q * 1.8 + 5.1);
+  float billow = smoothstep(0.6 + 0.3 * feather, 0.36 + 0.3 * feather, w);
+  // Outward the dust breaks into trailing spiral fingers.
+  float fing = smoothstep(0.35, 0.85, 0.5 + 0.5 * sin(14.0 * pt + 4.0 * hn(q * 0.3)));
+  billow *= mix(1.0, fing, smoothstep(3.6, 5.2, x));
+  // Dust from an inner rim at 1.3 radii; it thins outward.
+  float sig = smoothstep(1.2, 1.5, x) * exp(-(x - 1.3) / 2.2) * smoothstep(${YB.x1.toFixed(1)}, ${(YB.x1 - 0.8).toFixed(1)}, x);
+  sig *= 1.0 - 0.85 * exp(-pow((x - 2.05) / 0.09, 2.0)) - 0.7 * exp(-pow((x - 2.9) / 0.13, 2.0));
+  sig *= 1.0 + 0.35 * exp(-pow((x - 2.45) / 0.15, 2.0)) + 0.25 * exp(-pow((x - 3.4) / 0.2, 2.0));
+  return clamp(sig * billow * feather, 0.0, 1.0);
+}
 void main() {
   float a = gl_FragCoord.x / ${QB_W}.0 * TAU, fy = gl_FragCoord.y / ${QB_H}.0;
-  if (uWhich == 2) {
+  if (uWhich == 3) {
+    float x = ${YB.x0.toFixed(1)} + fy * ${(YB.x1 - YB.x0).toFixed(1)}, yu = uLayer * 2.0 - 1.0;
+    // The shade: dust a step toward the star.
+    o = vec4(ysoDust(x, a, yu), ysoDust(max(x - 0.25, 1.0), a, yu * 0.9), 0.0, 1.0);
+  } else if (uWhich == 2) {
     float rf = 0.06 + fy * 1.04, yu = uLayer * 2.0 - 1.0;
     float dd = epsDust(rf, a, yu);
     // One step inward toward the central B5V star bakes directional self-shading.
@@ -1873,13 +2054,41 @@ uniform float uTime, uDens, uDust, uLight, uCorona, uBend;
 // A binary's gas: the partner (centre in R, on), its disc, its axis, and the stream's path.
 // uGas: on, scattered light, own heat. uPath: 12 points in R and the stream's width.
 uniform vec4 uBin, uBinD, uBinN, uGas, uPath[12];
+// The stream's tube, baked in the donor's frame: the box's corner and size in R, and 1 when on.
+uniform highp sampler3D uStreamT;
+uniform vec4 uSBox0, uSBoxL;
 // A pulsar's beams through dust: the magnetic axis in the view frame, and the beams' light.
 uniform vec4 uLh;
 // The same flash weight: a fast spin may not strobe the forward lobe.
 uniform float uFlashW;
+// Dust puffs: density, turn angle, light, the cool ramp's share; and the billow noise.
+uniform vec4 uVeil;
+uniform sampler3D uVeilN;
+// The camera's turn: the puffs hang in space.
+uniform mat3 uCamM;
 in vec2 vUv;
 out vec4 o;
 ${VOLFN}
+// One rigid layer of puffs, turned by angle a about the upright axis.
+float veilL(vec3 w, float a, float s, vec3 o) {
+  float c = cos(a), sn = sin(a);
+  vec3 q = vec3(c * w.x + sn * w.z, w.y, c * w.z - sn * w.x);
+  vec4 n = texture(uVeilN, q / s + o);
+  // Fine Worley erodes the billows, so the edges fray.
+  return smoothstep(0.64, 0.84, n.r - 0.3 * (1.0 - n.g));
+}
+// The puffs' density at p, in a shell from 1.2 to 3.4 radii.
+// Two layers turn at their own rates, so they slide past each other.
+float veil(vec3 p) {
+  vec3 w = uCamM * p / R;
+  float r = length(w);
+  float sh = smoothstep(1.2, 1.6, r) * smoothstep(3.4, 2.6, r);
+  if (sh <= 0.0) return 0.0;
+  float k = smoothstep(2.0, 2.7, r), d = 0.0;
+  if (k < 1.0) d += (1.0 - k) * veilL(w, uVeil.y, 3.3, vec3(0.0));
+  if (k > 0.0) d += k * veilL(w, uVeil.y * 0.6, 3.7, vec3(0.37, 0.61, 0.13));
+  return uVeil.x * sh * d;
+}
 // Less haze straight in front of the disk, so the star's face stays clear.
 float face(vec3 p) { return 1.0 - 0.5 * smoothstep(0.2 * R, 1.2 * R, p.z) * smoothstep(1.1 * R, 0.6 * R, length(p.xy)); }
 // The density: a shell of haze round the star, and clouds of dust in it.
@@ -1933,19 +2142,15 @@ float arms(float s, float phi) {
 }
 // The band between the stars: a tube along the path gravity traced, broadest at the donor's neck.
 // Clumps flow down it toward the disc.
+${STREAM_TUBE}
 float stream(vec3 p) {
-  // A cheap bound: far from the line from the donor to the rim, nothing lies.
-  vec3 a0 = uPath[0].xyz, ab0 = uPath[11].xyz - a0;
-  vec3 d0 = p - a0 - ab0 * clamp(dot(p - a0, ab0) / dot(ab0, ab0), 0.0, 1.0);
-  if (dot(d0, d0) > 1.2) return 0.0;
-  float st = 0.0;
-  for (int i = 0; i < 11; i++) {
-    vec3 a = uPath[i].xyz, ab = uPath[i + 1].xyz - a;
-    float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
-    float w = mix(uPath[i].w, uPath[i + 1].w, t);
-    vec3 dd = p - a - ab * t;
-    st = max(st, exp(-dot(dd, dd) / (w * w)));
-  }
+  float st;
+  if (uSBox0.w > 0.0) {
+    // The tube holds still in the donor's frame: one lookup in the bake.
+    vec3 u = (uToSun * p - uSBox0.xyz) / uSBoxL.xyz;
+    if (any(lessThan(u, vec3(0.0))) || any(greaterThan(u, vec3(1.0)))) return 0.0;
+    st = texture(uStreamT, u).r;
+  } else st = tube(p, uPath);
   return st * (0.6 + 0.8 * gn(p * 6.0 - vec3(uTime * 0.6, 0.0, 0.0)));
 }
 float gas(vec3 p) {
@@ -1988,7 +2193,7 @@ void main() {
   // The corona reaches far, so the march does too when it shows.
   // A binary's gas reaches past its partner, so the march does too, in more steps.
   bool bin = uGas.x > 0.0, lh = uLh.w > 0.0;
-  float reach = bin ? 7.6 * R : lh ? 6.5 * R : uCorona > 0.0 ? 3.4 * R : 2.2 * R;
+  float reach = bin ? 7.6 * R : lh ? 6.5 * R : uCorona > 0.0 || uVeil.x > 0.0 ? 3.4 * R : 2.2 * R;
   float z1 = r < R ? sqrt(R * R - r * r) : -reach;
   float z0 = reach;
   // The bake carries the haze and the corona: more steps, and no dither to hide.
@@ -2002,7 +2207,7 @@ void main() {
   // The baked march on fewer steps takes a still dither, so no slices show.
   float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float j = bk ? (uVolK < 1.0 ? ign : 0.5) : fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + 0.618034 * floor(uTime * 30.0));
-  float T = 1.0;
+  float T = 1.0, Tp = 1.0;
   float acc = 0.0, accG = 0.0, accL = 0.0;
   for (int i = 0; i < 72; i++) {
     if (i >= N) break;
@@ -2058,6 +2263,24 @@ void main() {
       float cz = normalize(p).z;
       acc += T * (bk ? b.b : corona(p)) * (0.75 * (1.0 + cz * cz)) * dt * 0.0009 * uCorona;
     }
+    if (uVeil.x > 0.0) {
+      float dp = veil(p);
+      if (dp > 0.002) {
+        float rr = length(p);
+        // One tap toward the star shades the far side of each puff.
+        float tau = veil(p * (1.0 - 0.35 * R / rr)) * 0.35 * 3.0;
+        float lit = exp(-tau) + 0.3 * exp(-tau * 0.25) + 0.06;
+        float al = 1.0 - exp(-dp * 5.0 * dt / R);
+        // Dust scatters forward, so puffs near the line to the star glow at their edges.
+        float pl = T * al * uVeil.z * R * R / (rr * rr) * lit * hg(normalize(p).z, 0.45) * 12.56637;
+        // Glowing gas takes the cool ramp: hydrogen pink on WR 124.
+        acc += pl * (1.0 - uVeil.w);
+        accG += pl * uVeil.w;
+        T *= 1.0 - al;
+        Tp *= 1.0 - al;
+        if (T < 0.02) break;
+      }
+    }
     float d = bk ? (rq > R && rq < RB ? uDens * face(p) * hazeF(b.r, rq) : 0.0) : dens(p, false);
     if (d < 0.002) continue;
     float rr = length(p);
@@ -2072,8 +2295,18 @@ void main() {
     if (T < 0.02) break;
   }
   // Blue holds the lighthouse: the final pass keeps it over the disk, where its flash peaks.
-  o = vec4(acc, accG, accL, T);
+  // With puffs on, blue holds their cover instead.
+  o = vec4(acc, accG, uVeil.x > 0.0 ? 1.0 - Tp : accL, T);
 }`;
+
+// The puffs' billow noise: the shared volume noise, baked once into 64³.
+const VB_N = 64;
+const NO_VEIL = new Float32Array(4);
+const VBAKE = `${HEAD}
+uniform float uZ;
+out vec4 o;
+${VOL_NOISE}
+void main() { o = volAt(vec3(gl_FragCoord.xy / ${VB_N}.0, uZ)); }`;
 
 // The haze keeps a running blend of its frames, so the march's moving dither averages out (Tom, 2026-11-24).
 // uW is the history's weight: high while the view rests, low while it moves.
@@ -2381,6 +2614,12 @@ uniform vec2 uBodyK;
 uniform vec4 uShip, uShip2;
 // The pale blue dot: its x and y in pixels, the ray's weight, the dot's weight.
 uniform vec4 uDot;
+// Two far companions as points: x, y in pixels, light, then the colour's place on the ramp.
+uniform vec4 uComp, uComp2;
+// Sagittarius A*'s nuclear star cluster at true scale: light, toy units per parsec.
+uniform vec4 uCrowd;
+// Pōwehi's galaxy M87 at true scale: light, toy units per kpc, the near jet's screen direction.
+uniform vec4 uGal;
 // The probe at the horizon: x, y and size in pixels, weight; redshift g and the beacon's blink.
 uniform vec4 uProbe, uProbe2;
 uniform vec3 uHal, uStreak;
@@ -2390,15 +2629,40 @@ uniform vec2 uSway;
 uniform vec2 uHoleF;
 // A runaway: on, heading, size in R, kind (0 bow shock, 1 wake); and its colour.
 uniform vec4 uBow;
+// A lens scene's deep field: its cells' scale in R, held near the screen's own.
+uniform float uDeepK;
 uniform vec3 uBowC;
 // A pulsar's pulse: 1 while a beam crosses the eye, 0 between; below 0 for any other star.
 uniform float uPulse;
+// The far flare's light: 1 for most stars, less for a star seen only through a lens.
+uniform float uFarK;
 // A magnetar's giant flare: the flash, the fireball's radius in R, its light, the pulsing tail.
 uniform vec4 uQuake;
+// CMEs: the direction in the view and the front's distance; the age in s, light and seed.
+uniform vec4 uCme[${MAX_CME}], uCme2[${MAX_CME}];
+// Each CME's half angle, in radians.
+uniform float uCmeW[${MAX_CME}];
+// A flare star's superflare: the site's direction in the view, and its light.
+uniform vec4 uSuper;
+// A supergiant's dust puff: the site's direction in the view, and its age in s; its weight.
+uniform vec4 uPuff;
+uniform float uPuffW;
+// Two bursts of wind clumps: the site's direction in the view and the age in s; weight and seed.
+uniform vec4 uClump[2], uClump2[2];
+// A young star's accretion burst: the disk's axis in the view and the age in s; the funnels' azimuth and weight.
+uniform vec4 uAcc, uAcc2;
 // The camera's turn: a nebula that hangs in space turns with a drag.
 uniform mat3 uCamM;
 uniform vec2 uRes, uC;
 uniform float uFrame, uTime, uExpo, uSc, uRow, uLens, uHaze, uFull;
+// 1 while dust puffs show: the volume's blue holds their cover.
+uniform float uVeilF;
+// The deep: 1 to x32, 0 at the farthest zoom; the flare dims and shrinks to a dot.
+uniform float uDeep;
+// The Sun's heliosphere: 0 off, 1 full.
+uniform float uHelio;
+// The frame's faint heat warble, in pixels; 0 is off.
+uniform float uWarble;
 // Device pixels per CSS pixel: screen-fixed effects keep their size in CSS pixels.
 uniform float uDpr;
 // The star switch's fade: 1 is full light, 0 is black.
@@ -2429,10 +2693,12 @@ float kern(vec2 fc) {
 }
 vec2 sig(vec2 uv, float kx) {
   vec4 v = texture(uVol, uv);
-  float lb = v.b;
+  float pc = uVeilF > 0.0 ? v.b : 0.0;
+  float lb = v.b - pc;
   // No haze over the disk, save on dusty stars: it read as blobs on every star.
+  // The puffs' cover stays over the disk.
   float off = smoothstep(R * 0.97, R * 1.03, length(uView.xy + (uv * 2.0 - 1.0) * uView.zw));
-  v = mix(vec4(0.0, 0.0, 0.0, 1.0), v, max(off, min(uFilm.w, 1.0)));
+  v = mix(vec4(0.0, 0.0, 0.0, 1.0 - pc), v, max(off, min(uFilm.w, 1.0)));
   // The volume dims what lies behind it and adds the star light it scatters.
   vec3 h = (texture(uHdr, uv).rgb + texture(uRays, uv).rgb * uMix.x * uFx1.y) * v.a + texture(uBloom, uv).rgb * 0.38 * uFx1.x;
   // The volume's green holds a binary's glowing gas: it takes the cool ramp.
@@ -2525,7 +2791,7 @@ vec3 lensFlare(vec2 src, float g, float fall, float len, float reach, float ob) 
   vec3 ghost = (mix(uStreak, uStreak * FL_ORANGE, 0.4) * gh + mix(uStreak.bgr, vec3(0.6, 0.9, 0.8), 0.5) * gc) * SL_FLARE.z * uFx5.z;
   return (orb + line + ghost) * g;
 }
-// A sparse starfield in two layers, most stars faint; yaw and pitch slide it.
+// A sparse starfield in two layers on a magnitude curve; yaw and pitch slide it.
 vec3 starfield(vec2 fc) {
   vec3 acc = vec3(0.0);
   for (int l = 0; l < 2; l++) {
@@ -2534,14 +2800,80 @@ vec3 starfield(vec2 fc) {
     // The sway slides the near layer more than the far one: a little depth.
     vec2 q = (fc - uSway * uRes.y * mix(0.008, 0.003, fine)) / cell + vec2(17.3, 5.1) * float(l) + uCam.xy * vec2(-30.0, 30.0) * mix(1.0, 0.6, fine);
     vec2 id = floor(q), f = fract(q) - 0.5;
-    if (hash(id + float(l) * 13.1) > mix(0.22, 0.07, fine)) continue;
+    if (hash(id + float(l) * 13.1) > mix(0.16, 0.05, fine)) continue;
     vec2 at = (vec2(hash(id + 3.7), hash(id + 9.1)) - 0.5) * 0.8;
     float dd = length((f - at) * cell) / uSc;
-    float b = mix(0.9, 0.35, fine) * pow(hash(id + 21.3), 3.0) + 0.04;
+    // Magnitude 0 to 5; most stars sit near the faint end.
+    float m = 5.0 * pow(hash(id + 21.3), mix(0.45, 0.25, fine));
+    // Five magnitudes span a factor of 100; the floor lifts the faintest over the grain.
+    float b = mix(0.14, 0.08, fine) + 2.4 * pow(10.0, -0.4 * m);
     vec3 col = mix(vec3(1.0, 0.8, 0.62), vec3(0.72, 0.84, 1.0), hash(id + 5.5));
-    acc += col * b * exp(-dd * dd / mix(1.1, 0.5, fine));
+    // A bright star wears a small soft halo.
+    float halo = 0.15 * smoothstep(0.4, 1.2, b) * exp(-dd * dd / 8.0);
+    acc += col * (b * exp(-dd * dd / mix(1.1, 0.5, fine)) + halo);
   }
   return acc;
+}
+// The Sun's heliosphere, seen deep out (Tom, 2026-12-06): an egg past x32.
+// Lengths in Mm: one AU is 149,600 Mm.
+const float AU = 149600.0;
+// A uniform shell between radii a and b, seen through at distance d: its depth.
+float shellDepth(float d, float a, float b) {
+  return 2.0 * (sqrt(max(b * b - d * d, 0.0)) - sqrt(max(a * a - d * d, 0.0)));
+}
+vec3 helio(vec2 P) {
+  // The nose faces the interstellar wind, to the upper left; the tail trails down right.
+  vec2 n = normalize(vec2(-0.82, 0.57));
+  float d = length(P);
+  float th = acos(clamp(dot(P, n) / max(d, 1.0), -1.0, 1.0));
+  // The heliopause: 121 AU at the nose, as Voyager 1 found; a blunt nose, an open tail.
+  float t = min(th, 2.5);
+  float hp = 121.0 * AU * (t > 1e-3 ? t / sin(t) : 1.0);
+  // The termination shock: 90 AU at the nose, rounder, stretched to 160 AU behind.
+  float ts = AU * mix(90.0, 160.0, 0.5 - 0.5 * cos(th));
+  // The hydrogen wall: a thin pile of neutral gas just past the nose.
+  float hw = hp * 1.22;
+  // The frame's half height in AU stands in for how far out the eye is.
+  float e = uView.w / AU;
+  // The sheath's glow seen whole: it gathers as the eye nears the shock.
+  float near = smoothstep(45.0, 85.0, e);
+  // The heliosheath: hot, turbulent gas between the shock and the heliopause.
+  float sheath = shellDepth(d, ts, hp) / hp;
+  float wall = shellDepth(d, hp, hw) / hp * smoothstep(0.2, 0.9, cos(th));
+  // Slow turbulence breaks up the sheath; it churns over minutes.
+  float turb = 0.45 + 1.1 * fbm(vec3(P / (55.0 * AU), uTime * 0.004));
+  // The tail thins and fades far behind.
+  float tail = exp(-max(d - 150.0 * AU, 0.0) / (260.0 * AU));
+  vec3 col = (vec3(0.95, 0.7, 0.48) * sheath * turb * 0.12 * near + vec3(0.55, 0.7, 1.0) * wall * 0.35) * tail;
+  // Inside the sheath, wisps stream past the eye in toward the Sun as it pulls out.
+  // Log-polar flow: a wisp slides inward as the view widens; two layers give depth.
+  float inside = smoothstep(55.0, 90.0, e) * smoothstep(160.0, 118.0, e);
+  if (inside > 0.0) {
+    vec2 q = (P - uView.xy) / uView.w;
+    float rq = length(q);
+    vec2 rd = q / max(rq, 1e-3);
+    float u = log2(e);
+    float w = 0.0;
+    for (int i = 0; i < 2; i++) {
+      float fi = float(i);
+      // The near layer moves faster and is coarser than the far one.
+      float sp = mix(2.5, 1.4, fi), ang = mix(5.0, 11.0, fi);
+      float k = fbm(vec3(rd * ang + fi * 9.1, (log2(rq) + u * sp) * 1.3 + uTime * 0.02));
+      w += smoothstep(0.45, 0.8, k) * mix(1.0, 0.6, fi);
+    }
+    // The wisps stay off the middle, where the Sun's light sits, and fill the edges.
+    col += vec3(0.95, 0.72, 0.5) * w * 0.22 * inside * smoothstep(0.12, 0.7, rq);
+  }
+  // Crossing the heliopause, the hydrogen wall sweeps across the frame from the nose side.
+  float sweep = smoothstep(105.0, 125.0, e) * smoothstep(175.0, 145.0, e);
+  if (sweep > 0.0) {
+    vec2 q = (P - uView.xy) / uView.w;
+    float front = mix(1.6, -1.6, smoothstep(110.0, 165.0, e));
+    float sheet = exp(-pow((dot(q, n) - front) / 0.35, 2.0));
+    float veil = 0.6 + 0.8 * fbm(vec3(q * 3.0, uTime * 0.02));
+    col += vec3(0.55, 0.7, 1.0) * sheet * veil * 0.4 * sweep;
+  }
+  return col;
 }
 // Hash without Sine, 2 in and 4 out (Dave Hoskins, MIT).
 vec4 hash42(vec2 p) {
@@ -2615,7 +2947,7 @@ vec3 lensScene(vec2 q, vec2 Pv) {
   }
   vec3 col = uBowC * host * (gal ? 2.2 : 0.9) + (gal ? uBowC : vec3(0.7, 0.8, 1.0)) * knots * (gal ? 0.5 : 0.6);
   // Every galaxy behind the cluster is bent too: arcs and arclets ring it.
-  col += deepField(b + vec2(13.7, -5.1) * D * 0.01, D);
+  col += deepField(b + vec2(13.7, -5.1) * uDeepK * 0.01, uDeepK);
   // The cluster in front, gold: one giant elliptical, two cores or three, in their own halo.
   vec3 gold = vec3(1.0, 0.8, 0.52);
   if (sty < 2.5) {
@@ -2804,7 +3136,7 @@ vec3 einCross(vec2 p) {
   vec2 t = p - sw * 0.5;
   float tl = max(length(t), 1e-3);
   // The deep field behind, bent round the lens.
-  vec3 col = deepField(t - tE * t / tl + sw * 0.35 + vec2(7.1, 3.3) * D * 0.01, D) * 0.8;
+  vec3 col = deepField(t - tE * t / tl + sw * 0.35 + vec2(7.1, 3.3) * uDeepK * 0.01, uDeepK) * 0.8;
   // The quasar's host galaxy, drawn out into a faint ring through the four images.
   col += vec3(0.75, 0.6, 1.0) * 0.1 * exp(-pow((tl - tE) / (0.1 * tE), 2.0));
   // The lens galaxy, seen near face on: a gold bulge, a short bar, blue arms with dust.
@@ -2881,12 +3213,12 @@ vec3 v838Echo(vec2 pR) {
   acc += ophStars(sky * 1.25, pw * 1.25) * 0.52 * T * smoothstep(1.38, 0.85, sqrt(d2));
   return acc * vis;
 }
-// The Ring Nebula (M57), after JWST (ring.webp), uBow.z R out; not to scale.
+// The Ring Nebula (M57), after JWST (ring.webp), S R out.
 // 56-step front-to-back march over baked 192³ Worley globules with one-step self-shading and jq dithering.
-vec3 ringNeb(vec2 pR) {
-  vec2 q = pR / uBow.z;
+// S is the shell's scale in R; vis its weight.
+vec3 ringNeb(vec2 pR, float S, float vis) {
+  vec2 q = pR / S;
   float pw = max(length(fwidth(q)), 1e-4);
-  float vis = smoothstep(1.2, 6.0, uView.w / R);
   float d2 = dot(q, q);
   if (vis <= 0.0 || d2 > 2.4) return vec3(0.0);
   float zMax = sqrt(max(2.4 - d2, 0.0));
@@ -2923,7 +3255,7 @@ vec3 ringNeb(vec2 pR) {
   float sFade = smoothstep(1.48, 0.88, d);
   return (acc + vec3(0.88, 0.28, 0.3) * halo + ophStars(sky * 1.3, pw * 1.3) * 0.38 * T * sFade) * vis;
 }
-// The Crab Nebula (M1), uBow.z R along its long axis; vast over the pinprick pulsar.
+// The Crab Nebula (M1), uBow.z R along its long axis; it grows to its true size as the view pulls back.
 // 64-step front-to-back march over baked 192³ Worley billows with one-step self-shading,
 // interleaved gradient noise dithering, Doppler-beamed relativistic wisps and Chandra torus.
 vec3 crabNeb(vec2 pR) {
@@ -2971,16 +3303,16 @@ vec3 crabNeb(vec2 pR) {
       pwn = vec3(0.7, 0.86, 1.0) * (innerRing * 2.2 + tor * 1.8 + wisp * 1.45 + jet * 1.1) + vec3(0.94, 0.97, 1.0) * knot * 1.5;
     }
     if (fil < 0.004 && syn < 0.004 && pwn.b < 0.004) continue;
-    // One-step self-shading (QBAKE style): bright inner rim toward the pulsar, dark outer back.
-    float rimLit = 0.08 + 1.55 * exp(-2.4 * sh) / (0.35 + r3 * r3 * 1.1);
-    // Hubble M1 palette: pale mint/seafoam [O III], warm sulfur gold, muted terracotta-rust H-alpha.
-    vec3 filC = mix(vec3(0.5, 0.86, 0.66), vec3(0.94, 0.82, 0.44), smoothstep(0.18, 0.52, nb.b));
-    filC = mix(filC, vec3(0.84, 0.34, 0.16), smoothstep(0.48, 0.88, nb.b));
-    // Lit inner faces burn creamy warm-white; shadowed backsides stay deep smoky rust.
-    filC = mix(filC * 0.42, mix(filC, vec3(1.0, 0.94, 0.86), 0.38), clamp(rimLit * 0.55, 0.0, 1.0));
-    vec3 synC = mix(vec3(0.36, 0.6, 0.96), vec3(0.86, 0.93, 1.0), smoothstep(0.2, 0.92, syn));
-    acc += T * (filC * fil * rimLit * 1.15 + synC * syn * 0.95 + pwn) * dt * 1.05;
-    T *= exp(-(fil * 3.4 + syn * 0.35) * dt);
+    // The filaments glow by themselves; the pulsar's side burns a little brighter.
+    float rimLit = 0.55 + 0.9 * exp(-2.4 * sh) / (0.35 + r3 * r3 * 1.1);
+    // Hubble M1: gold sulphur inside, orange-red hydrogen alpha outside.
+    vec3 filC = mix(vec3(1.0, 0.78, 0.42), vec3(1.0, 0.42, 0.2), smoothstep(0.3, 0.8, nb.b));
+    // Lit inner faces burn warm white; the backsides stay warm, never grey.
+    filC = mix(filC * 0.75, mix(filC, vec3(1.0, 0.9, 0.78), 0.3), clamp(rimLit * 0.55, 0.0, 1.0));
+    // The synchrotron glow: a soft blue haze in the cells, under the filaments.
+    vec3 synC = mix(vec3(0.3, 0.48, 1.0), vec3(0.62, 0.76, 1.0), smoothstep(0.2, 0.92, syn));
+    acc += T * (filC * fil * rimLit * 2.2 + synC * syn * 0.55 + pwn) * dt * 1.05;
+    T *= exp(-(fil * 1.4 + syn * 0.2) * dt);
     if (T < 0.015) break;
   }
   // Faint Taurus field stars seen through the dark gaps, feathered before the edge.
@@ -2988,10 +3320,10 @@ vec3 crabNeb(vec2 pR) {
   acc += ophStars(sky * 1.35, pw * 1.35) * 0.42 * T * smoothstep(1.38, 0.85, sqrt(d2));
   return acc * vis;
 }
-// Mira's bow shock and tail, in R along its heading; not to scale.
-// The true tail is 13 light years long; uBow.z is the bow's stand-off.
-vec3 miraTail(vec2 q) {
-  float s = uBow.z, d = length(q);
+// Mira's bow shock and tail, in R along its heading; s is the bow's stand-off.
+// The tail runs about 66 stand-offs back.
+vec3 miraTail(vec2 q, float s) {
+  float d = length(q);
   // The bow: Wilkin's shape again, its apex s ahead of the star.
   float t = max(acos(clamp(q.x / max(d, 1e-4), -1.0, 1.0)), 0.02);
   float rb = s * sqrt(max(3.0 * (1.0 - t / tan(t)), 0.0)) / sin(t);
@@ -3019,11 +3351,15 @@ vec3 runaway(vec2 P) {
   float d = length(q);
   float t = acos(clamp(q.x / max(d, 1e-4), -1.0, 1.0));
   float t2 = max(t, 0.02);
-  float rb = uBow.z * sqrt(max(3.0 * (1.0 - t2 / tan(t2)), 0.0)) / sin(t2);
-  float w = uBow.z * (0.05 + 0.08 * t);
-  float shell = exp(-pow((d - rb) / w, 2.0));
-  float fil = 0.55 + 0.9 * fbm(vec3(q * 6.0 / uBow.z, 2.0));
-  return uBowC * shell * exp(-t * 0.8) * fil * smoothstep(2.5, 1.3, t);
+  // One arc across the whole zoom; uBow.z grows to its true apex, 850,000 radii, 0.16 pc (Tom, 2026-12-06).
+  float S = uBow.z;
+  float rt = S * sqrt(max(3.0 * (1.0 - t2 / tan(t2)), 0.0)) / sin(t2);
+  float wt = S * (0.06 + 0.1 * t);
+  float shT = exp(-pow((d - rt) / wt, 2.0));
+  // Filaments ripple along it, and a faint glow fills the space inside the arc.
+  float filT = 0.35 + 1.3 * fbm(vec3(q * 5.0 / S, 4.0)) * (0.6 + 0.6 * fbm(vec3(q * 17.0 / S, 9.0)));
+  float fillT = 0.12 * smoothstep(rt, rt * 0.6, d) * smoothstep(0.0, rt * 0.5, d);
+  return uBowC * (shT * filT + fillT) * exp(-t * 0.6) * smoothstep(2.6, 1.4, t);
 #elif BOW_KIND == 1
   vec2 ax = vec2(cos(uBow.y), sin(uBow.y));
   vec2 q = vec2(dot(P, ax), ax.x * P.y - ax.y * P.x) / R;
@@ -3039,11 +3375,14 @@ vec3 runaway(vec2 P) {
 #elif BOW_KIND == 3
   vec2 ax = vec2(cos(uBow.y), sin(uBow.y));
   vec2 q = vec2(dot(P, ax), ax.x * P.y - ax.y * P.x) / R;
-  return miraTail(q);
+  // One tail across the whole zoom; uBow.z grows to 8,100 radii, 13 light years of tail (Tom, 2026-12-06).
+  return miraTail(q, uBow.z);
 #elif BOW_KIND == 4
+  // uBow.z grows to the true remnant, 5.2 trillion radii, as the view pulls back (Tom, 2026-12-06).
   return crabNeb(P / R);
 #elif BOW_KIND == 5
-  return ringNeb(P / R);
+  // uBow.z grows to the true shell, 420 million radii, as the view pulls back (Tom, 2026-12-06).
+  return ringNeb(P / R, uBow.z, smoothstep(1.2, 6.0, uView.w / R));
 #elif BOW_KIND == 6
   return etaNeb(P / R);
 #elif BOW_KIND == 7
@@ -3069,6 +3408,223 @@ vec3 quake(vec2 P, float r) {
   float shell = (exp(-pow((r - rs) / w, 2.0)) + fill) * uQuake.z * clump;
   float tail = uQuake.w * exp(-max(r - R, 0.0) / (3.0 * R));
   return hot * (flash + shell * 0.8) + vec3(0.7, 0.62, 1.0) * tail;
+}
+// 2D value noise that wraps every w along x: four hashes, no seam round a circle.
+float vnw(vec2 p, float w) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float x0 = mod(i.x, w), x1 = mod(i.x + 1.0, w);
+  return mix(mix(hash(vec2(x0, i.y)), hash(vec2(x1, i.y)), f.x), mix(hash(vec2(x0, i.y + 1.0)), hash(vec2(x1, i.y + 1.0)), f.x), f.y);
+}
+// A coronal mass ejection, after the ice-cream cone model.
+// A shell on a cone from the star's centre, 0.5 rad half angle, a wide fast CME.
+// It shows the three parts of a white-light CME: a bright front, a dark cavity, a bright core.
+vec3 cme(vec2 P, float r) {
+  vec3 acc = vec3(0.0);
+  // The cloud takes the star's own hue, kept clear of the exposure's white burn.
+  vec3 g = grade(vec2(0.9, 0.15));
+  vec3 tint = g / max(max(g.r, g.g), max(g.b, 1e-3));
+  for (int k = 0; k < ${MAX_CME}; k++) {
+    float L = uCme2[k].y;
+    if (L <= 0.0) continue;
+    vec3 n = uCme[k].xyz;
+    float F = uCme[k].w;
+    // The sine of the half angle: the shell's radius over its centre's distance.
+    float SW = sin(uCmeW[k]);
+    float d = F / (1.0 + SW), rs = d * SW;
+    vec3 C = n * d;
+    vec2 q = P - C.xy;
+    float p = length(q);
+    if (p > rs * 1.35) continue;
+    // The star hides the far side; over the disk only the near side shows.
+    float vis = r < R ? smoothstep(-0.3 * rs, 0.3 * rs, C.z) : 1.0;
+    if (vis <= 0.0) continue;
+    float seed = uCme2[k].z, age = uCme2[k].x;
+    // The column through a shell from 0.8 to 1.0 of rs, over rs: a bright rim, a dark cavity.
+    float shell = (sqrt(max(rs * rs - p * p, 0.0)) - sqrt(max(0.64 * rs * rs - p * p, 0.0))) * 2.0 / rs;
+    // The front frays into loops and fine streaks.
+    // Cheap wrapped 2D noise keeps a sky-wide bubble light on the GPU.
+    float u = atan(q.y, q.x) / 6.2831853 + 0.5;
+    float fil = 0.65 * vnw(vec2(u * 6.0, p / rs * 2.5 + age * 0.08 + seed), 6.0) + 0.35 * vnw(vec2(u * 12.0, p / rs * 5.0 + seed), 12.0);
+    float str = vnw(vec2(u * 24.0, p / rs * 7.0 - seed), 24.0);
+    shell *= (0.25 + 1.6 * fil * fil) * (0.5 + str);
+    // Seen side-on the bubble is open below: its rim fades toward the star.
+    float side = length(n.xy);
+    float front = side > 1e-3 ? dot(q / max(p, 1e-3), n.xy / side) : 1.0;
+    shell *= mix(1.0, smoothstep(-0.75, 0.35, front), smoothstep(0.2, 0.7, side));
+    // The shock runs just ahead of the front: a faint, smooth sheath.
+    float shock = 0.18 * exp(-pow((p - rs * 1.12) / (0.07 * rs), 2.0)) * smoothstep(-0.5, 0.5, front);
+    // The core is the lifted prominence: a knotted twist low in the cavity.
+    vec2 cc = P - n.xy * (d - 0.25 * rs);
+    float cr = 0.28 * rs;
+    // Only pixels near the core pay for its knots.
+    float cd = dot(cc, cc) / (cr * cr), core = 0.0;
+    if (cd < 6.0) {
+      vec2 kq = cc / cr * 1.8 + seed + age * 0.12;
+      float knot = 0.65 * vnw(kq, 1e4) + 0.35 * vnw(kq * 2.03 + 7.1, 1e4);
+      core = exp(-cd) * (0.4 + 1.8 * knot * knot);
+    }
+    // The light thins as the cloud spreads.
+    float fade = L * pow(R / F, 1.1) * vis;
+    // A prominence's CME carries the prominence as its core: brighter, and warm.
+    float pc = uCme2[k].w;
+    vec3 coreC = mix(vec3(1.0, 0.92, 0.9), vec3(1.0, 0.6, 0.48), 0.35 * min(pc, 1.0));
+    acc += (tint * (shell * 0.55 + shock) + coreC * core * 0.9 * (1.0 + pc)) * fade;
+  }
+  return acc;
+}
+// A superflare's white-light flash, about 9,000 K, so blue-white on a red star.
+// It floods the disk round the site, lights the whole face, and glows past the limb.
+vec3 superflare(vec2 P, float r) {
+  float L = uSuper.w;
+  // Angular distance on the surface from the site, in radians.
+  vec3 np = vec3(P, sqrt(max(R * R - r * r, 0.0))) / R;
+  float ang = acos(clamp(dot(np, uSuper.xyz), -1.0, 1.0));
+  float disk = (0.25 + 1.3 * exp(-ang * ang / 0.2)) * step(r, R);
+  // Past the limb the glow shows only while the site faces the eye.
+  float glow = 0.55 * exp(-max(r - R, 0.0) / (0.3 * R)) * smoothstep(-0.3, 0.3, uSuper.z) * step(R, r);
+  return vec3(0.82, 0.9, 1.0) * (disk + glow) * L;
+}
+// A red supergiant's dust puff, after Betelgeuse's 2019 surface mass ejection.
+// A hot plume lifts, then cools into dust that dims the disk and drifts out past the limb.
+vec3 dustPuff(vec3 c, vec2 P, float r) {
+  float t = uPuff.w, W = uPuffW;
+  vec3 s = uPuff.xyz;
+  vec3 np = vec3(P, sqrt(max(R * R - r * r, 0.0))) / R;
+  float ang = acos(clamp(dot(np, s), -1.0, 1.0));
+  // The patch grows over about 6 s, to 0.5 rad round the site.
+  float rad = 0.12 + 0.38 * (1.0 - exp(-t / 6.0));
+  vec2 tq = vec2(atan(np.y - s.y, np.x - s.x) / 6.2831853 + 0.5, ang / rad);
+  float mot = 0.55 * vnw(vec2(tq.x * 7.0, tq.y * 2.5 + t * 0.05), 7.0) + 0.45 * vnw(vec2(tq.x * 15.0, tq.y * 5.0), 15.0);
+  // The plume glows hot first, then the dust condenses and darkens it.
+  float hot = exp(-t / 1.2) * smoothstep(0.0, 0.3, t);
+  float dust = smoothstep(0.8, 4.0, t) * (1.0 - smoothstep(18.0, 32.0, t));
+  // A ragged edge, set by the same mottling.
+  float on = step(r, R) * smoothstep(rad, rad * 0.45, ang + (mot - 0.5) * 0.6 * rad) * (0.35 + 1.0 * mot * mot);
+  c += vec3(1.0, 0.72, 0.45) * hot * on * 0.9 * W;
+  // Dust takes more blue than red, so the patch reddens as it darkens.
+  c *= 1.0 - min(0.75 * dust * on * W, 0.85) * vec3(0.8, 0.9, 1.0);
+  // Past the limb the dust cloud rises and spreads; it shows by the starlight it scatters.
+  float h = R * (1.0 + 0.6 * (1.0 - exp(-t / 8.0)));
+  vec2 q = P - s.xy * h;
+  float w = R * (0.25 + 0.3 * (1.0 - exp(-t / 8.0)));
+  float cloud = exp(-dot(q, q) / (w * w)) * (0.4 + 0.9 * mot) * step(R, r) * smoothstep(-0.4, 0.2, s.z);
+  c = mix(c, c * 0.45 + vec3(0.32, 0.16, 0.08), min(cloud * dust * 0.8 * W, 0.8));
+  return c;
+}
+// A hot star's wind is clumpy: a tap throws a burst of dense knots out along the wind.
+// Each knot speeds up on the beta law, v = v_inf (1 - R/r), and fades as it spreads.
+vec3 clumps(vec2 P, float r) {
+  vec3 acc = vec3(0.0);
+  vec3 tint = mix(vec3(0.85, 0.92, 1.0), grade(vec2(1.2, 0.15)), 0.4);
+  for (int b = 0; b < 2; b++) {
+    float W = uClump2[b].x;
+    if (W <= 0.0) continue;
+    vec3 s = uClump[b].xyz;
+    float t = uClump[b].w, seed = uClump2[b].y;
+    // A frame round the site: two axes square to it.
+    vec3 e1 = normalize(cross(s, abs(s.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+    vec3 e2 = cross(s, e1);
+    for (int i = 0; i < 24; i++) {
+      float fi = float(i);
+      float h1 = hash(vec2(fi, seed)), h2 = hash(vec2(seed, fi + 3.1)), h3 = hash(vec2(fi + 7.7, seed + 1.3));
+      // Knots leave over the first 1.5 s, inside a 0.55 rad cone round the site.
+      float tt = t - 1.5 * h3;
+      if (tt <= 0.0) continue;
+      float a = 6.2831853 * h1, c = 0.55 * sqrt(h2);
+      vec3 d = normalize(s + tan(c) * (cos(a) * e1 + sin(a) * e2));
+      // Distance from the centre, in R: a fast start that settles to v_inf.
+      float x = 1.0 + 0.9 * (tt - 0.8 * (1.0 - exp(-tt / 0.8)));
+      vec3 p3 = d * x * R;
+      // The star hides knots behind it.
+      if (p3.z < 0.0 && length(p3.xy) < R) continue;
+      vec2 q = P - p3.xy;
+      vec2 rd = length(d.xy) > 1e-3 ? normalize(d.xy) : vec2(1.0, 0.0);
+      float along = dot(q, rd), across = dot(q, vec2(-rd.y, rd.x));
+      // A knot streaks along its path and grows as it spreads.
+      float w = R * (0.025 + 0.02 * x);
+      float k = exp(-(across * across) / (w * w) - (along * along) / (w * w * 6.0));
+      // A knot swells out of the surface over its first second, never pops.
+      float rise = smoothstep(0.0, 1.1, tt);
+      acc += tint * k * (0.5 + 0.8 * h2) * W / (x * x) * rise * (1.0 - smoothstep(6.0, 9.0, tt));
+    }
+  }
+  return acc;
+}
+// Magnetospheric accretion: gas leaves the disk's inner rim along dipole field lines,
+// r = L sin^2(theta), and strikes the star in hot spots at mid latitudes.
+vec3 accretion(vec2 P, float r) {
+  // Nothing reaches past 1.6 R.
+  if (r > 1.6 * R) return vec3(0.0);
+  float t = uAcc.w, W = uAcc2.w;
+  vec3 ax = uAcc.xyz, e1 = uAcc2.xyz, e2 = cross(ax, e1);
+  // L: the field line's reach, at the disk's inner rim, in R.
+  const float L = 1.35;
+  float th0 = asin(sqrt(1.0 / L));
+  vec3 hot = vec3(0.8, 0.88, 1.0), gas = vec3(1.0, 0.78, 0.55);
+  vec3 acc = vec3(0.0);
+  vec3 np = vec3(P, sqrt(max(R * R - r * r, 0.0))) / R;
+  // Two funnels a side, at uneven azimuths round the tapped side, in both hemispheres.
+  const vec4 PHI = vec4(-0.45, 0.3, -0.2, 0.55), GAIN = vec4(0.65, 1.0, 1.0, 0.55);
+  for (int k = 0; k < 4; k++) {
+    float hemi = k < 2 ? 1.0 : -1.0;
+    float phi = PHI[k];
+    vec3 u = cos(phi) * e1 + sin(phi) * e2;
+    vec3 a3 = R * (sin(th0) * u + hemi * cos(th0) * ax);
+    for (int i = 1; i <= 12; i++) {
+      float th = mix(th0, 1.5708, float(i) / 12.0);
+      float rr = L * sin(th) * sin(th);
+      vec3 b3 = R * rr * (sin(th) * u + hemi * cos(th) * ax);
+      // The star hides a piece behind it.
+      vec3 m3 = 0.5 * (a3 + b3);
+      if (!(m3.z < 0.0 && length(m3.xy) < R)) {
+        vec2 ab = b3.xy - a3.xy;
+        float h = clamp(dot(P - a3.xy, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+        vec2 dv = P - a3.xy - ab * h;
+        // Knots of gas run down the funnel, from the rim to the star.
+        float s = (float(i) - 1.0 + h) / 12.0;
+        float flow = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(6.2831853 * (s * 2.5 + t * 0.9 + float(k) * 0.37)), 3.0);
+        // The stream is broad at the disk and narrows as it falls; a soft sheath blurs its edge.
+        float w = R * mix(0.075, 0.03, s);
+        float e = dot(dv, dv) / (w * w);
+        acc += gas * (exp(-e) * flow * 0.45 + exp(-e * 0.2) * 0.08) * GAIN[k];
+      }
+      a3 = b3;
+    }
+    // The hot spot where the funnel meets the star.
+    vec3 f = sin(th0) * u + hemi * cos(th0) * ax;
+    float ang = acos(clamp(dot(np, f), -1.0, 1.0));
+    acc += hot * exp(-ang * ang / 0.012) * 1.3 * GAIN[k] * step(r, R);
+  }
+  // The burst lights the whole face a little.
+  acc += hot * 0.12 * step(r, R);
+  return acc * W;
+}
+// A CME's shock runs across the disk as a wave, after EIT and Moreton waves.
+// A bright, patchy front spreads from the site; the corona dims a little behind it.
+vec3 ripple(vec3 c, vec2 P, float r) {
+  vec3 np = vec3(P, sqrt(max(R * R - r * r, 0.0))) / R;
+  vec3 tint = mix(vec3(1.0), grade(vec2(0.9, 0.15)), 0.35);
+  for (int k = 0; k < ${MAX_CME}; k++) {
+    float L = uCme2[k].y, t = uCme2[k].x;
+    if (L <= 0.0 || t > 10.0) continue;
+    vec3 n = normalize(uCme[k].xyz);
+    float ang = acos(clamp(dot(np, n), -1.0, 1.0));
+    // The front's angle from the site: fast at first, then it slows and fades.
+    float a = 1.7 * (1.0 - exp(-t / 3.0));
+    float w = 0.05 + 0.05 * a;
+    float d = (ang - a) / w;
+    if (d > 3.0) continue;
+    // Azimuth round the site, for a patchy front.
+    vec3 e1 = normalize(cross(n, abs(n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+    vec3 tq = np - n * dot(np, n);
+    float u = atan(dot(tq, cross(n, e1)), dot(tq, e1)) / 6.2831853 + 0.5;
+    float pch = 0.3 + 0.9 * vnw(vec2(u * 8.0 + uCme2[k].z, ang * 4.0), 8.0);
+    float fade = L * smoothstep(0.0, 0.4, t) * (1.0 - smoothstep(4.0, 10.0, t));
+    c += tint * exp(-d * d) * pch * 0.6 * fade;
+    c *= 1.0 - 0.12 * fade * smoothstep(0.5, -2.0, d) * smoothstep(-12.0, -4.0, d);
+  }
+  return c;
 }
 // The star's own light at a point: full on the disk, falling off above it.
 float starLight(vec2 P) {
@@ -3127,6 +3683,84 @@ vec3 ship(vec3 c, vec2 fc) {
   float star4 = uShip2.z * (exp(-abs(e.y) * 40.0) * exp(-abs(e.x) * 1.5) + exp(-abs(e.x) * 40.0) * exp(-abs(e.y) * 1.5));
   return c * (1.0 - cov * uShip.w) + gold * (rim * 0.5 + star4 * 1.5) * uShip.w;
 }
+// The nuclear star cluster's stars per square parsec, 1 at the centre.
+// A shallow core to 0.3 pc, then a fall past 5 pc (Schödel et al. 2014).
+float crowdSigma(vec2 pc) {
+  // The cluster flattens along the galactic plane, axis ratio 0.71, at PA 31 degrees.
+  vec2 a = vec2(-0.52, 0.85);
+  vec2 e = vec2(dot(pc, a), dot(pc, vec2(a.y, -a.x)) / 0.71);
+  float r2 = dot(e, e);
+  return pow(1.0 + r2 / 0.09, -0.4) / (1.0 + r2 / 25.0);
+}
+// One star at most in a cell sized to the pixels: its light and two colour draws.
+// pos and pp share one unit; dens is stars per unit squared.
+// k 0 is the finer cell size, k 1 the coarser; the two cross-fade through the zoom.
+vec4 cellStar(vec2 pos, float pp, float dens, int k) {
+  float lv = log2(5.0 * max(uDpr, 1.0) * pp), l = floor(lv) + float(k);
+  float cs = exp2(l), w = k == 0 ? 1.0 - fract(lv) : fract(lv);
+  vec2 q = pos / cs, id = floor(q) + vec2(l) * 31.7, f = fract(q) - 0.5;
+  if (hash(id) > min(1.0, dens * cs * cs)) return vec4(0.0);
+  vec2 at = (vec2(hash(id + 3.7), hash(id + 9.1)) - 0.5) * 0.8;
+  float dd = length((f - at) * cs) / pp / max(uDpr, 1.0);
+  float m = 5.0 * pow(hash(id + 21.3), 0.35);
+  float b = 0.3 + 4.0 * pow(10.0, -0.4 * m);
+  return vec4(w * b * exp(-dd * dd / 1.1), hash(id + 5.5), hash(id + 7.7), 0.0);
+}
+// The cluster's stars as points, in parsec cells sized to the pixels.
+vec3 crowd(vec2 P, vec2 fc) {
+  vec2 pc = P / uCrowd.y;
+  float pp = 2.0 * uView.w / uRes.y / uCrowd.y;
+  float sig = crowdSigma(pc);
+  vec3 acc = vec3(0.0);
+  for (int k = 0; k < 2; k++) {
+    // About 400 bright giants a square parsec at the centre.
+    vec4 st = cellStar(pc, pp, 400.0 * sig, k);
+    if (st.x <= 0.0) continue;
+    // Most are old red giants; young blue stars gather inside half a parsec.
+    float blue = step(st.y, length(pc) < 0.5 ? 0.3 : 0.04);
+    vec3 col = blue > 0.0 ? vec3(0.72, 0.84, 1.0) : mix(vec3(1.0, 0.66, 0.42), vec3(1.0, 0.84, 0.66), st.z);
+    acc += col * st.x;
+  }
+  // The unresolved light of the faint majority: a warm haze that follows the crowd.
+  return acc + vec3(1.0, 0.62, 0.38) * 0.12 * sig * smoothstep(0.004, 0.02, pp);
+}
+// M87, Pōwehi's galaxy, at true scale: a giant elliptical, its jet, its clusters.
+vec3 m87(vec2 P) {
+  vec2 kp = P / uGal.y;
+  float pp = 2.0 * uView.w / uRes.y / uGal.y;
+  // The galaxy shows whole only far out; up close its even light would wash the frame.
+  float far = smoothstep(1e-4, 4e-3, pp);
+  if (far <= 0.0) return vec3(0.0);
+  vec2 ja = uGal.zw;
+  // The major axis stands 45 degrees from the jet; the axis ratio is 0.9.
+  vec2 mj = vec2(ja.x - ja.y, ja.x + ja.y) * 0.70711;
+  vec2 e = vec2(dot(kp, mj), dot(kp, vec2(-mj.y, mj.x)) / 0.9);
+  // A Sersic n = 4 profile, half-light radius 8 kpc, with a flat core to 0.6 kpc.
+  float I = exp(-7.67 * (pow(sqrt(dot(e, e) + 0.36) / 8.0, 0.25) - 1.0));
+  vec3 c = vec3(1.0, 0.86, 0.68) * 0.09 * log(1.0 + 2.0 * I);
+  // The jet runs 1.6 kpc on the near side, with the knots HST-1, D, A, B and C.
+  float s = dot(kp, ja), t = dot(kp, vec2(-ja.y, ja.x));
+  float w = max(0.8 * pp, 0.02 + 0.03 * max(s, 0.0)), kw = max(0.05, pp);
+  float kn = 0.25 + 1.2 * exp(-pow((s - 0.07) / kw, 2.0)) + 0.5 * exp(-pow((s - 0.25) / kw, 2.0))
+           + 0.5 * exp(-pow((s - 0.85) / kw, 2.0)) + 1.0 * exp(-pow((s - 1.0) / kw, 2.0))
+           + 0.8 * exp(-pow((s - 1.15) / kw, 2.0)) + 0.5 * exp(-pow((s - 1.45) / kw, 2.0));
+  c += vec3(0.7, 0.82, 1.0) * 0.6 * kn * smoothstep(0.0, 0.05, s) * smoothstep(1.7, 1.5, s) * exp(-t * t / (w * w));
+  // About 12,000 globular clusters, spread wider than the light.
+  float gs = 40.0 / (1.0 + dot(kp, kp) / 9.0);
+  for (int k = 0; k < 2; k++) {
+    vec4 g = cellStar(kp, pp, gs, k);
+    c += mix(vec3(1.0, 0.85, 0.65), vec3(0.85, 0.9, 1.0), g.y) * g.x * 0.35;
+  }
+  return c * far;
+}
+// A far companion star: a hard point with a small glow, as a telescope sees it (Tom, 2026-12-06).
+vec3 compStar(vec3 c, vec2 fc, vec4 s) {
+  if (s.z <= 0.0) return c;
+  vec2 q = (fc - s.xy) / max(1.0, uDpr);
+  float d2 = dot(q, q);
+  vec3 col = grade(vec2(s.w, 0.1));
+  return c + col * (exp(-d2 / 1.2) * 1.4 + exp(-d2 / 30.0) * 0.18) * s.z * max(1.0 - c, 0.0);
+}
 // The pale blue dot: a long, soft band of scattered light at a slant, and one pale blue pixel in it.
 vec3 blueDot(vec3 c, vec2 fc) {
   if (uDot.z <= 0.0) return c;
@@ -3159,6 +3793,26 @@ void main() {
   // Gate weave: the frame drifts a fraction of a pixel, as film does in a gate.
   vec2 weave = uFilm.y > 0.0 ? (vec2(vn(vec3(uFrame * 0.37, 1.0, 0.0)), vn(vec3(uFrame * 0.37, 5.0, 0.0))) - 0.5) * uFilm.y / uRes : vec2(0.0);
   vec2 uv = vUv + weave;
+  // The heliopause crossing, felt first hand (Tom, 2026-12-06).
+  // xh is 0 as the eye passes the heliopause's nose, in steps of 14 AU.
+  float xh = uHelio > 0.0 ? (uView.w / AU - 121.0) / 14.0 : 9.0;
+  float hit = uHelio * exp(-xh * xh);
+  // A shock ripple runs out through the frame as the boundary passes.
+  if (hit > 0.01) {
+    vec2 qr = uv - 0.5;
+    uv += qr * sin(length(qr) * 38.0 - xh * 7.0) * 0.006 * hit;
+  }
+  // Inside the sheath the gas veils the far stars; past it they come clear.
+  float hIn = uHelio * smoothstep(55.0, 90.0, uView.w / AU) * smoothstep(1.0, -0.4, xh);
+  // A faint heat warble over the whole frame, at every zoom (Tom, 2026-12-06).
+  // Two slow screen layers bend the frame by about a pixel; the fine one rises.
+  if (uWarble > 0.0) {
+    vec2 sp = gl_FragCoord.xy / (uDpr * 170.0);
+    vec2 w1 = vec2(vn(vec3(sp, uTime * 0.12)), vn(vec3(sp + 4.7, uTime * 0.12))) - 0.5;
+    vec2 sp2 = gl_FragCoord.xy / (uDpr * 55.0) - vec2(0.0, uTime * 0.05);
+    vec2 w2 = vec2(vn(vec3(sp2, uTime * 0.2)), vn(vec3(sp2 + 9.1, uTime * 0.2))) - 0.5;
+    uv += (w1 * 1.4 + w2 * 0.6) * uWarble * uDpr / uRes;
+  }
   vec2 P = uView.xy + (uv * 2.0 - 1.0) * uView.zw;
   float r = length(P);
   // Massive-scale, slow, two-layer thermal distortion over the limb and corona (Tom, 2026-11-24).
@@ -3208,7 +3862,20 @@ void main() {
   if (uHoleF.x > 0.0) {
     vec4 hs = texture(uHdr, uv);
     c += mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.8, 0.62), clamp(hs.a, 0.0, 1.0)) * hs.b;
-  } else if (uCam.w > 0.0) c += starfield(gl_FragCoord.xy) * uCam.w * smoothstep(R, R * 1.04, r);
+  } else if (uCam.w > 0.0) {
+    // The stars show clearly only at the deepest zoom (Tom, 2026-12-06).
+    // At x32 they hold 0.3 of their light; the deep lifts them to full.
+    float sk = uCam.w * uCam.w * uCam.w * mix(0.3, 1.0, smoothstep(1.0, 0.0, uDeep));
+    // A lens scene's deep field is the far sky: the stars give way to it.
+#if BOW_KIND >= 0
+    if (uBow.x > 0.0 && uBow.w > 1.5 && uBow.w < 2.5) sk *= 1.0 - smoothstep(24.0 * uSc, 5.0 * uSc, rp);
+#endif
+    c += starfield(gl_FragCoord.xy) * 0.8 * sk * smoothstep(R, R * 1.04, r) * (1.0 - 0.7 * hIn);
+  }
+  if (uCrowd.x > 0.0) c += crowd(P, gl_FragCoord.xy) * uCrowd.x;
+  if (uGal.x > 0.0) c += m87(P) * uGal.x;
+  // The Sun's heliosphere grows in deep out.
+  if (uHelio > 0.0) c += helio(P) * uHelio + vec3(0.55, 0.7, 1.0) * 0.06 * hit;
   // A runaway's bow shock grows in as the view pulls back; a wake shows from the full star.
   // A lensed arc shows at every zoom: the far star is a pip on it (Tom, 2026-11-24).
   // A lensed far star's scene comes in as the star shrinks to a pip, and draws over it with no seam.
@@ -3216,6 +3883,12 @@ void main() {
   if (uBow.x > 0.0) c += runaway(P) * (uBow.w > 3.5 ? smoothstep(R, R * 1.5, r) : uBow.w > 1.5 && uBow.w < 2.5 ? 0.9 * smoothstep(24.0 * uSc, 5.0 * uSc, rp) : (uBow.w < 0.5 || uBow.w > 2.5 ? smoothstep(0.0, 0.35, uCam.w) * 0.8 : 0.25 + 0.35 * uCam.w) * smoothstep(R, R * 1.1, r));
 #endif
   if (uQuake.x + uQuake.z + uQuake.w > 0.0) c += quake(P, r);
+  c += cme(P, r);
+  if (r < R && uCme2[0].y + uCme2[1].y + uCme2[2].y + uCme2[3].y > 0.0) c = ripple(c, P, r);
+  if (uSuper.w > 0.0) c += superflare(P, r);
+  if (uPuffW > 0.0) c = dustPuff(c, P, r);
+  if (uClump2[0].x + uClump2[1].x > 0.0) c += clumps(P, r);
+  if (uAcc2.w > 0.0) c += accretion(P, r);
   // The lens: each saturated core throws the anamorphic flare.
   vec3 fl = vec3(0.0);
   for (int k = 0; k < ${MAX_FLARES}; k++) {
@@ -3239,13 +3912,24 @@ void main() {
     float hm = uHoleF.x > 0.0 ? mix(smoothstep(rp * 0.9, rp * 1.6, dl), 1.0, smoothstep(24.0 * uSc, 6.0 * uSc, rp)) : 1.0;
     // A pulsar strobes far out: dim between beams, a blinding burst as one crosses the eye.
     hm *= uPulse < 0.0 ? 1.0 : 0.12 + 5.0 * uPulse;
+    hm *= uFarK;
+    // The glare takes its size from the star's brightness, not its disk (Tom, 2026-12-06).
+    // Far out it stands larger than the disk; near in the disk outgrows it.
+    float ra = max(rp, uCam.z * uRes.y);
+    // In the deep the glow's floor shrinks to a pixel; the wide halo fades out.
+    float q = uDeep;
+    // Coming in, the flare swells and burns hotter, to 1.6 times by x4 (Tom, 2026-12-06).
+    // It holds its reach until then and gives way to the disk only near the full star.
+    float hold = smoothstep(0.1, 0.4, uCam.w);
+    float swell = hold * (1.0 + 1.0 * (1.0 - uCam.w));
     // A round, globular glow, the eye's bloom on a point of light.
-    fl += hm * (gc * 0.8 * exp(-dl / (rp * 1.6 + 14.0 * uSc)) + gw * 0.5 * exp(-dl / (rp * 6.0 + 70.0 * uSc))) * uCam.w;
-    // The orb spans about twice the disk, at half strength over the far glow.
-    float fall = uRes.y / (rp * 2.2 + 10.0 * uSc);
-    // The streak reaches farther as the disk grows on screen; it still ends inside the frame.
-    float grow = min(0.35, rp / uRes.y * 0.9);
-    fl += hm * lensFlare(src, 1.6 * uCam.w, fall, FL_BB.y * (1.0 + 2.6 * uCam.w) * (1.0 + 2.0 * grow), 0.42 + 0.2 * uCam.w + grow, 0.5);
+    fl += hm * (gc * 0.8 * exp(-dl / (ra * 1.6 + max(14.0 * q, 1.0) * uSc)) + gw * 0.5 * q * exp(-dl / (ra * 6.0 + 70.0 * q * uSc))) * swell;
+    // The orb spans about twice the glare, at half strength over the far glow.
+    float fall = uRes.y / (ra * 2.2 + max(10.0 * q, 1.0) * uSc);
+    // The streak reaches farther as the glare grows; it still ends inside the frame.
+    float grow = min(0.35, ra / uRes.y * 0.9);
+    // The lens's orb, streak and ghosts dim and shorten in the deep; none at the end.
+    fl += hm * lensFlare(src, 1.6 * swell * q * q, fall, FL_BB.y * (1.0 + 2.6 * hold) * (1.0 + 2.0 * grow) * mix(0.3, 1.0, q), 0.42 + 0.2 * hold + grow, 0.5);
   }
   // Screen blend: the flare washes the frame; light past white stays as it is.
   c += min(fl, vec3(1.0)) * max(1.0 - c, 0.0);
@@ -3255,6 +3939,8 @@ void main() {
   c = body(c, fc, uBodyB, uBodyK.y);
   c = ship(c, fc);
   c = blueDot(c, fc);
+  c = compStar(c, fc, uComp);
+  c = compStar(c, fc, uComp2);
   c = probe(c, fc);
   float sl = starLight(P);
   vec3 hc = grade(vec2(0.5 + 1.6 * sl + bll * 0.6, 0.1 + 0.3 * sl));
@@ -3356,9 +4042,13 @@ export async function makeRender(gl, opts = {}) {
     vol: program(gl, TRI_VS, VOL),
     up: program(gl, TRI_VS, UP),
     bake: program(gl, TRI_VS, BAKE),
+    sbake: program(gl, TRI_VS, SBAKE),
+    gbake: program(gl, TRI_VS, GBAKE),
+    wbake: program(gl, TRI_VS, WBAKE),
     hbake: program(gl, TRI_VS, HBAKE),
     qbake: program(gl, TRI_VS, QBAKE),
     nbake: program(gl, TRI_VS, NBAKE),
+    vbake: program(gl, TRI_VS, VBAKE),
     dirt: program(gl, TRI_VS, DIRT),
     blur: program(gl, TRI_VS, BLUR),
     acc: program(gl, TRI_VS, ACC),
@@ -3458,6 +4148,95 @@ export async function makeRender(gl, opts = {}) {
   }
   // The bake runs during the load, at the house bend, so no star waits for it.
   rebake({ bend: 1 });
+  // The star surface's still fields: one cube map, baked again for each star's scale.
+  const surfT = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_CUBE_MAP, surfT);
+  gl.texStorage2D(gl.TEXTURE_CUBE_MAP, 1, gl.RGBA16F, SB_N, SB_N);
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  let surfY = NaN;
+  function surfBake(texY) {
+    if (texY === surfY) return;
+    surfY = texY;
+    const b = P.sbake;
+    gl.useProgram(b.p);
+    gl.uniform1f(b.u.uTexY, texY);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bakeFb);
+    gl.viewport(0, 0, SB_N, SB_N);
+    gl.bindVertexArray(empty);
+    for (let f = 0; f < 6; f++) {
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, surfT, 0);
+      gl.uniform1i(b.u.uFace, f);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X, null, 0);
+  }
+  // A binary's stream tube in the donor's frame, baked when its path first shows.
+  let gasT = null, gasPath = null;
+  const gasBox = new Float32Array(4), gasSize = new Float32Array(4);
+  function gasBake(pathD) {
+    if (gasPath && pathD.every((x, i) => x === gasPath[i])) return;
+    gasPath = pathD.slice();
+    const lo = [Infinity, -SG_PAD, Infinity], hi = [-Infinity, SG_PAD, -Infinity];
+    for (let k = 0; k < 12; k++) for (const a of [0, 2]) {
+      lo[a] = Math.min(lo[a], pathD[k * 4 + a] - SG_PAD);
+      hi[a] = Math.max(hi[a], pathD[k * 4 + a] + SG_PAD);
+    }
+    const n = [0, 1, 2].map(a => Math.ceil((hi[a] - lo[a]) / SG_STEP));
+    if (gasT) gl.deleteTexture(gasT);
+    gasT = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_3D, gasT);
+    gl.texStorage3D(gl.TEXTURE_3D, 1, gl.R16F, n[0], n[1], n[2]);
+    for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, w, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gasBox.set([...lo, 1]);
+    gasSize.set([hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2], 0]);
+    const b = P.gbake;
+    gl.useProgram(b.p);
+    gl.uniform4fv(b.u.uPathD, pathD);
+    gl.uniform3f(b.u.uBox0, lo[0], lo[1], lo[2]);
+    gl.uniform3f(b.u.uBoxL, gasSize[0], gasSize[1], gasSize[2]);
+    gl.uniform3f(b.u.uRes, n[0], n[1], n[2]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bakeFb);
+    gl.viewport(0, 0, n[0], n[1]);
+    gl.bindVertexArray(empty);
+    for (let k = 0; k < n[2]; k++) {
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gasT, 0, k);
+      gl.uniform1f(b.u.uZ, (k + 0.5) / n[2]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, null, 0, 0);
+  }
+  // A pulsar's striped wind, baked when its light cylinder or tilt first shows.
+  let windT = null, windKey = '';
+  function windBake(rl, tilt) {
+    const key = `${rl}:${tilt}`;
+    if (key === windKey) return;
+    windKey = key;
+    if (!windT) {
+      windT = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_3D, windT);
+      gl.texStorage3D(gl.TEXTURE_3D, 1, gl.R16F, WB_N, WB_N, WB_N);
+      for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, w, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    }
+    const b = P.wbake;
+    gl.useProgram(b.p);
+    gl.uniform2f(b.u.uWb, rl, tilt);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bakeFb);
+    gl.viewport(0, 0, WB_N, WB_N);
+    gl.bindVertexArray(empty);
+    for (let k = 0; k < WB_N; k++) {
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, windT, 0, k);
+      gl.uniform1f(b.u.uZ, (k + 0.5) / WB_N);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, null, 0, 0);
+  }
   // Each bake finishes on the GPU before the next starts, so the intro keeps its frames.
   await settled(gl); step();
   // The holes' cloud bake: made once at load; no hole changes it.
@@ -3517,6 +4296,8 @@ export async function makeRender(gl, opts = {}) {
   const bandB = qbakeTex(QB.d, 0), blrB = qbakeTex(QC.d, 1);
   // Epsilon Aurigae's polar Worley disc bakes lazily on first show.
   let epsB = null;
+  // T Tauri's disk bakes lazily on first show.
+  let ysoB = null;
   await settled(gl); step();
 
   let hdr = null, rays = null, volA = null, volB = null, volH = null, volO = null, W = 0, H = 0;
@@ -3555,6 +4336,29 @@ export async function makeRender(gl, opts = {}) {
     p.next = end;
     if (p.next >= NB_N) { nebT[nk] = p.t; delete nebProg[nk]; return p.t; }
     return null;
+  }
+  // The puffs' noise bakes once, on the first star that has puffs.
+  let veilT = null;
+  function veilTex() {
+    if (veilT) return veilT;
+    veilT = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_3D, veilT);
+    gl.texStorage3D(gl.TEXTURE_3D, 1, gl.RGBA8, VB_N, VB_N, VB_N);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, k, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const b = P.vbake;
+    gl.useProgram(b.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bakeFb);
+    gl.viewport(0, 0, VB_N, VB_N);
+    gl.bindVertexArray(empty);
+    for (let k = 0; k < VB_N; k++) {
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, veilT, 0, k);
+      gl.uniform1f(b.u.uZ, (k + 0.5) / VB_N);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, null, 0, 0);
+    return veilT;
   }
   // Lazy on-demand compilation/baking only: eager background warming saturated Windows D3D11 FXC and 3D Worley bakes.
   function warm() { return Promise.resolve(); }
@@ -3619,6 +4423,7 @@ export async function makeRender(gl, opts = {}) {
     if (!hdr) return;
     // A nebula's dust bakes once, the first time its star shows.
     if (v.band.discE[0] > 0 && !epsB) epsB = qbakeTex(32, 2);
+    if (v.yso[3] > 0 && !ysoB) ysoB = qbakeTex(32, 3);
     const nk = v.bow[0] > 0 ? Math.round(v.bow[3]) : 0;
     if (NEB_KIND[nk] !== undefined && !nebT[nk]) {
       const baked = nebStep(nk, opts.portrait ? 8 : NB_N);
@@ -3629,6 +4434,10 @@ export async function makeRender(gl, opts = {}) {
     // The star's disk version; a frame waits while it still compiles.
     const s = skyFor(v);
     if (!s) return false;
+    const surfOn = v.surfBake ?? 1;
+    if (surfOn) surfBake(v.band.tex[1]);
+    const windOn = v.ns[0] > 0 && v.ns[2] > 0 && (v.windBake ?? 1) > 0 ? 1 : 0;
+    if (windOn) windBake(v.ns[3], v.nsV[3]);
     gl.useProgram(s.p);
     gl.uniform4fv(s.u.uView, v.view);
     gl.uniformMatrix3fv(s.u.uToSun, false, v.toSun);
@@ -3656,6 +4465,8 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(s.u.uDim, v.dim);
     gl.uniform4fv(s.u.uHole, v.hole);
     gl.uniform4fv(s.u.uHoleV, v.holeV);
+    gl.uniform1f(s.u.uRiaf, v.riaf ?? 0);
+    gl.uniform4fv(s.u.uHot, v.hot ?? HOT0);
     gl.uniform4fv(s.u.uHoleQ, v.holeQ);
     gl.activeTexture(gl.TEXTURE5);
     gl.bindTexture(gl.TEXTURE_3D, noise);
@@ -3664,17 +4475,25 @@ export async function makeRender(gl, opts = {}) {
     gl.bindTexture(gl.TEXTURE_3D, holeB);
     gl.uniform1i(s.u.uHoleBake, 6);
     gl.activeTexture(gl.TEXTURE7);
-    gl.bindTexture(gl.TEXTURE_3D, v.band.discE[0] > 0 ? epsB : bandB);
+    gl.bindTexture(gl.TEXTURE_3D, v.band.discE[0] > 0 ? epsB : v.yso[3] > 0 ? ysoB : bandB);
     gl.uniform1i(s.u.uBandBake, 7);
     gl.activeTexture(gl.TEXTURE8);
     gl.bindTexture(gl.TEXTURE_3D, blrB);
     gl.uniform1i(s.u.uBlrBake, 8);
+    gl.activeTexture(gl.TEXTURE9);
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, surfT);
+    gl.uniform1i(s.u.uSurf, 9);
+    gl.uniform1f(s.u.uSurfOn, surfOn);
     gl.uniform4fv(s.u.uWind, v.band.wind);
     gl.uniformMatrix3fv(s.u.uCamM, false, v.camM);
     gl.uniform1f(s.u.uCore, v.band.core);
     gl.uniform4fv(s.u.uNs, v.ns);
     gl.uniform4fv(s.u.uNsU, v.nsU);
     gl.uniform4fv(s.u.uNsV, v.nsV);
+    gl.activeTexture(gl.TEXTURE10);
+    gl.bindTexture(gl.TEXTURE_3D, windT);
+    gl.uniform1i(s.u.uWindBake, 10);
+    gl.uniform1f(s.u.uWindOn, windOn);
     gl.uniform1f(s.u.uFlashW, v.flashW);
     gl.uniform4fv(s.u.uRing, v.ring);
     gl.uniform4fv(s.u.uRing2, v.ring2);
@@ -3796,10 +4615,14 @@ export async function makeRender(gl, opts = {}) {
     } else clearTo(rays, 0, 0, 0, 0);
 
     // The volume only when something lives in it: haze, corona, gas or beams.
-    const volOn = v.volDens > 0 || v.corona > 0 || v.gas[0] > 0 || v.lh[3] > 0;
+    const veilOn = v.veil?.[0] > 0;
+    const volOn = v.volDens > 0 || v.corona > 0 || v.gas[0] > 0 || v.lh[3] > 0 || veilOn;
     const vp = P.vol;
     if (volOn) {
     rebake(v);
+    if (veilOn) veilTex();
+    const gasOn = v.gas[0] > 0 && (v.gasBake ?? 1) > 0;
+    if (gasOn) gasBake(v.pathD);
     gl.useProgram(vp.p);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_3D, noise);
@@ -3822,8 +4645,22 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(vp.u.uBinN, v.binN);
     gl.uniform4fv(vp.u.uGas, v.gas);
     gl.uniform4fv(vp.u.uPath, v.path);
+    gl.uniform4fv(vp.u.uSBox0, gasOn ? gasBox : NO_VEIL);
+    gl.uniform4fv(vp.u.uSBoxL, gasSize);
+    if (gasOn) {
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_3D, gasT);
+      gl.uniform1i(vp.u.uStreamT, 3);
+    }
     gl.uniform4fv(vp.u.uLh, v.lh);
     gl.uniform1f(vp.u.uFlashW, v.flashW);
+    gl.uniform4fv(vp.u.uVeil, veilOn ? v.veil : NO_VEIL);
+    if (veilOn) {
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_3D, veilTex());
+      gl.uniform1i(vp.u.uVeilN, 2);
+      gl.uniformMatrix3fv(vp.u.uCamM, false, v.camM);
+    }
     tri(gl, volA, empty);
     const bp = P.blur;
     gl.useProgram(bp.p);
@@ -3867,16 +4704,36 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform2fv(f.u.uBodyK, v.bodyK);
     if (v.ship) { gl.uniform4fv(f.u.uShip, v.ship); gl.uniform4fv(f.u.uShip2, v.ship2); }
     if (v.dot) gl.uniform4fv(f.u.uDot, v.dot);
+    gl.uniform4fv(f.u.uComp, v.comp ?? [0, 0, 0, 0]);
+    gl.uniform4fv(f.u.uCrowd, v.crowd ?? [0, 0, 0, 0]);
+    gl.uniform4fv(f.u.uGal, v.gal ?? [0, 0, 0, 0]);
+    gl.uniform4fv(f.u.uComp2, v.comp2 ?? [0, 0, 0, 0]);
     if (v.probe) { gl.uniform4fv(f.u.uProbe, v.probe); gl.uniform4fv(f.u.uProbe2, v.probe2); }
     gl.uniform1f(f.u.uLens, v.lens);
     gl.uniform1f(f.u.uFull, v.full);
+    gl.uniform1f(f.u.uVeilF, v.veil?.[0] > 0 ? 1 : 0);
     gl.uniform4fv(f.u.uCam, v.cam);
+    gl.uniform1f(f.u.uDeep, v.deep ?? 1);
+    gl.uniform1f(f.u.uHelio, v.helio ?? 0);
+    gl.uniform1f(f.u.uWarble, v.warble ?? 0);
     gl.uniform2fv(f.u.uSway, v.sway);
     gl.uniform2fv(f.u.uHoleF, v.holeF);
     gl.uniform4fv(f.u.uBow, v.bow);
     gl.uniform3fv(f.u.uBowC, v.bowC);
     gl.uniform1f(f.u.uPulse, v.pulse);
+    gl.uniform1f(f.u.uFarK, v.farK ?? 1);
+    gl.uniform1f(f.u.uDeepK, v.deepK ?? v.bow?.[2] ?? 1);
     gl.uniform4fv(f.u.uQuake, v.quake);
+    gl.uniform4fv(f.u.uCme, v.cme);
+    gl.uniform4fv(f.u.uCme2, v.cme2);
+    gl.uniform1fv(f.u.uCmeW, v.cmeW);
+    gl.uniform4fv(f.u.uSuper, v.sup);
+    gl.uniform4fv(f.u.uPuff, v.puff);
+    gl.uniform1f(f.u.uPuffW, v.puffW);
+    gl.uniform4fv(f.u.uClump, v.clump);
+    gl.uniform4fv(f.u.uClump2, v.clump2);
+    gl.uniform4fv(f.u.uAcc, v.acc);
+    gl.uniform4fv(f.u.uAcc2, v.acc2);
     gl.uniformMatrix3fv(f.u.uCamM, false, v.camM);
     gl.uniform4fv(f.u.uFilm, v.film);
     gl.uniform4fv(f.u.uFx1, v.fx1);

@@ -76,11 +76,14 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 .toys summary::before { content: '▸ '; } .toys[open] summary::before { content: '▾ '; }
 .toys summary b { color: var(--fg); font-weight: 800; }
 .toys .u { display: grid; grid-template-columns: minmax(0, 1fr) auto 52px; align-items: center; gap: 0 8px; min-height: 34px; padding: 4px 0; border-top: 1px solid var(--line); }
-.toys .u a { color: var(--fg); font-size: 14px; text-decoration: none; } .toys .u a.main { color: var(--main); }
-.toys .u a:hover, .toys .cp a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.toys .nm { color: var(--fg); font-size: 14px; } .toys .nm.main { color: var(--main); }
+.toys a.go { margin-left: 6px; padding: 2px 4px; color: var(--muted); font-size: 13px; text-decoration: none; }
+.toys a.go:hover { color: var(--fg); }
+.toys .u.pick { cursor: pointer; }
+.toys .u.pick:hover, .toys .u.pick:focus-visible { background: oklch(1 0 0 / 0.04); outline: none; }
 .toys .u small { color: var(--muted); text-align: right; font: 500 11px/1 var(--slab); }
 .toys .v { grid-column: 1 / -1; font: 10.5px/1.4 var(--slab); color: var(--muted); }
-.toys .v i { font-style: normal; color: var(--acc); }
+.toys .v .vy { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 .toys h3 { margin: 10px 0 4px; font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 /* A wired module: semantic rows with their formulas, then the roots they drive. */
 .card h3.wires { margin: 12px 0 6px; font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
@@ -91,7 +94,6 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 .card p.note.lock { margin: -2px 0 4px 86px; font: 10px/1.3 var(--slab); color: var(--acc); }
 .card .row input:disabled { opacity: 0.55; }
 .toys .cp { padding: 10px 0; border-top: 1px solid var(--line); }
-.toys .cp a { color: var(--fg); font-size: 14px; text-decoration: none; } .toys .cp a.main { color: var(--main); }
 .toys .cp small { color: var(--muted); font: 10.5px/1.2 var(--slab); }
 .toys .cp pre { margin-top: 6px; padding: 8px 10px; font-size: 10.5px; }
 /* Ticks: one per toy at the value it passes; red past the slider. */
@@ -166,7 +168,6 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 </div>
 <aside>
   <div id="pStack">
-    <p class="note">Every shared module on one scene, as a toy runs them together. Switch each on or off; drag the light.</p>
     <!-- Controls: the desk's grid, one labelled row per concern. -->
     <div class="ctl">
     <div class="r"><span class="lab">Look</span><div><div class="seg" id="looks"></div><div class="seg"><button id="pause" aria-pressed="false">Pause</button></div></div></div>
@@ -178,7 +179,6 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     <div id="cards"></div>
   </div>
   <div id="pBench" hidden>
-    <p class="note" id="benchNote"></p>
     <div class="ctl">
     <div class="r" id="benchDay"><span class="lab">Ease</span><div>
       <div class="seg" id="presets"></div>
@@ -186,7 +186,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     </div></div>
     <div class="r" id="benchCloud" hidden><span class="lab">Phase</span><div>
       <canvas id="plot" width="600" height="160" style="position:static;width:100%;height:80px;margin-top:8px;cursor:default"></canvas>
-      <p class="note" style="font-size:10.5px"><span style="color:var(--acc)">Amber</span>: the lab phase. Grey: clPhase() as shipped. Log scale, 0° to 180°.</p>
+      <p class="note" style="font-size:10.5px"><span style="color:var(--acc)">Lab</span> · Shipped</p>
       <div class="read" id="cread"></div>
     </div></div>
     <div class="r" id="benchFire" hidden><span class="lab">Run</span><div>
@@ -194,6 +194,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <p class="note" id="fireNote"></p>
     </div></div>
     <div class="r" id="benchGlass" hidden><span class="lab">Runs</span><div class="seg"><button id="glassPlay" aria-pressed="false">Play</button></div></div>
+    <div class="r" id="benchGobo" hidden><span class="lab">Wind</span><div class="seg"><button id="goboPlay" aria-pressed="false">Play</button><button id="goboGust">Gust</button></div></div>
     <div class="r" id="benchPf" hidden><span class="lab">Drops</span>
       <div class="seg" id="pfSeg"><button id="pfPlay" aria-pressed="false">Play</button><button data-p="PF_SNOW">PF_SNOW</button><button data-p="PF_RAIN">PF_RAIN</button></div>
     </div>
@@ -202,7 +203,6 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
   </div>
   <div id="pCheck" hidden>
   <div class="seg" id="backCopies" hidden><button type="button">‹ Copies</button></div>
-  <p class="note">Left: the toy's own code. Right: the shared module, fed the same inputs. Drag the line to move the split; drag the picture to move the light.</p>
   <div class="ctl">
   <div class="r"><span class="lab">Effect</span><select id="fx"></select></div>
   <div class="r"><span class="lab">Toy</span><select id="preset" title="The toy's own copy, on the left"></select></div>
@@ -239,6 +239,7 @@ import { HOURS, dayAt, dayClock, localHour } from '../shared/daytime.js';
 import { BENCH, CURVES, POST, bench as makeBench } from './bench.js';
 import { DEV_WIRES } from '../shared/devrows.js';
 import { fireBench } from './firebench.js';
+import { postBench } from './postbench.js';
 import { clShaftGate } from '../shared/clouds.js';
 import { PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
 
@@ -998,10 +999,11 @@ function usePreset(p) {
   touch();
 }
 function tags() {
-  $('tagA').textContent = 'Toy · ' + preset.a;
-  $('tagB').textContent = 'Shared · ' + (bMode === 'three' ? (preset.pass ? 'gradePass()' : preset.b) + ' · three.js' : preset.b);
+  const cmp = mode === 'bench' && tab === 'tune' ? cmpNow() : null;
+  $('tagA').textContent = cmp ? BENCH[benchId].compare?.find(c => c[0] === cmp)?.[1] ?? nameOf(BENCH[benchId].file, cmp) : 'Toy · ' + preset.a;
+  $('tagB').textContent = cmp ? rightName() : 'Shared · ' + (bMode === 'three' ? (preset.pass ? 'gradePass()' : preset.b) + ' · three.js' : preset.b);
   $('split').style.left = split * 100 + '%';
-  const off = vMode !== 0 || mode !== 'check';
+  const off = cmp ? false : vMode !== 0 || mode !== 'check';
   $('split').hidden = $('tagA').hidden = $('tagB').hidden = off;
 }
 function seg(id, on) {
@@ -1222,8 +1224,46 @@ const TOYS = DATA.files ?? {};
 // A grade site's tint is three numbers; the knobs take them one by one.
 for (const x of TOYS['grade.js']?.sites ?? []) if (Array.isArray(x.values.tint)) ['tintR', 'tintG', 'tintB'].forEach((n, i) => { x.values[n] = x.values.tint[i]; });
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-// A read value prints as is; a run-time one prints its expression in amber.
-const show = v => (v && typeof v === 'object' && !Array.isArray(v) ? (v.expr ? `<i>${esc(v.expr)}</i>` : Object.entries(v).map(([k, x]) => `${k} ${show(x)}`).join(', ')) : Array.isArray(v) ? `(${v.map(show).join(', ')})` : esc(typeof v === 'number' ? +v.toFixed(4) : v));
+// A read value prints as is.
+// A run-time value prints "varies"; its code sits in the tooltip.
+const num = x => +(+x).toFixed(4);
+const show = v => (v && typeof v === 'object' && !Array.isArray(v) ? (v.expr ? `<span class="vy" title="${esc(v.expr)}">varies</span>` : Object.entries(v).map(([k, x]) => `${k} ${show(x)}`).join(', ')) : Array.isArray(v) ? `(${v.map(show).join(', ')})` : esc(typeof v === 'number' ? num(v) : v));
+// The wired module of a shared file, as glow.js gives glow.
+const wiresOf = file => Object.values(BENCH).find(b => b.file === file)?.wires;
+const QUALITY = ['Low', 'Medium', 'High'];
+// One value of a semantic row, as a short name.
+function rowWord([k, label, lo, hi], v, last) {
+  if (label === 'Quality') return QUALITY[v] ?? `Quality ${v}`;
+  if (lo === 0 && hi === 1) return v ? label.toLowerCase() : `no ${label.toLowerCase()}`;
+  return `${label.toLowerCase()} ${v}${last && v < hi ? '+' : ''}`;
+}
+// A toy's call as numbers: each root's value, then what changes it.
+// Example: levels 5 · Low: 3.
+function callValues(c) {
+  const sem = Object.fromEntries(c.rows.map(r => [r[0], r[5]]));
+  const base = { ...c.fixed, ...c.drive(sem, 0, {}) }, alt = {};
+  for (const r of c.rows) {
+    const [k, label, lo, hi, step, d] = r;
+    // A slider with many stops: name the row only.
+    if ((hi - lo) / step > 6) { for (const root of Object.keys(c.drive(sem, 0, {}))) if (c.drive({ ...sem, [k]: hi }, 0, {})[root] !== base[root]) (alt[root] ??= []).push(`by ${label.toLowerCase()}`); continue; }
+    // Steps that give the same values run together.
+    let run = null;
+    const flush = () => { if (!run) return; for (const [root, x] of Object.entries(run.out)) if (x !== base[root]) (alt[root] ??= []).push(`${rowWord(r, run.from, run.to === hi && run.to > run.from)}: ${num(x)}`); run = null; };
+    for (let v = lo; v <= hi; v += step) {
+      if (v === d) { flush(); continue; }
+      const out = c.drive({ ...sem, [k]: v }, 0, {}), key = JSON.stringify(out);
+      if (run && run.key === key) run.to = v; else { flush(); run = { key, out, from: v, to: v }; }
+    }
+    flush();
+  }
+  return { base, alt };
+}
+// A site's values, with numbers from the toy's call where one exists.
+function siteLine(file, x) {
+  const w = wiresOf(file), c = w && DEV_WIRES[w][CALL_OF[x.id] ?? x.id];
+  const cv = c && callValues(c);
+  return Object.entries(x.values).map(([k, v]) => cv && k in cv.base ? `${k} ${num(cv.base[k])}${(cv.alt[k] ?? []).map(a => ` · ${esc(a)}`).join('')}` : `${k} ${show(v)}`).join(' · ');
+}
 // A site loads when one of its values is a number an FX knob takes.
 const loadable = (site, arg) => Object.values(arg).some(([a]) => typeof site.values[a] === 'number');
 // The fold under a card: toys first, main shelf on top, then own copies.
@@ -1234,24 +1274,33 @@ function toysFold(file, ctx = STACK) {
   d.className = 'toys';
   const main = t.users.filter(u => u.shelf === 'main').length;
   d.innerHTML = `<summary><b>${t.users.length}</b> toy${t.users.length === 1 ? '' : 's'} · <b>${main}</b> main shelf · <b>${t.hand.length}</b> own copies</summary>`
-    + toyHtml(t, ctx) + (t.hand.length ? '<h3>Own copies</h3>' + copyHtml(t.hand) : '');
-  d.addEventListener('click', e => { const b = e.target.closest('[data-load]'); if (b) ctx.load(t.sites[+b.dataset.load]); });
+    + toyHtml(t, ctx, file) + (t.hand.length ? '<h3>Own copies</h3>' + copyHtml(t.hand) : '');
+  onPick(d, t, ctx);
   // The open state stays across a rebuild.
   d.open = !!openToys[file];
   d.addEventListener('toggle', () => { openToys[file] = d.open; });
   return d;
 }
 const openToys = {};
-// One row per toy: its calls, the values each passes, and Load.
-function toyHtml(t, ctx) {
+// A toy's name, then an arrow that opens the toy.
+const nameHtml = u => `<span><span class="nm ${u.shelf}">${esc(u.name)}</span><a class="go" href="../${u.id}/" target="_blank" aria-label="Open ${esc(u.name)}" title="Open the toy">\u2197</a></span>`;
+// One row per toy: its calls and the values each passes.
+// A row the card can pick takes a click.
+function toyHtml(t, ctx, file) {
   return t.users.map(u => {
-    const mine = t.sites.filter(x => x.id === u.id);
-    return `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>${mine.length ? mine.length + ' call' + (mine.length > 1 ? 's' : '') : 'no call read'}</small>`
-      + mine.map(x => `${loadable(x, ctx.arg) ? `<button class="w" type="button" data-load="${t.sites.indexOf(x)}">Load</button>` : ''}<div class="v">${esc(x.file.slice(x.id.length + 1))}:${x.line} · ${Object.entries(x.values).map(([k, v]) => `${k} ${show(v)}`).join(' · ')}</div>`).join('') + '</div>';
+    const mine = t.sites.filter(x => x.id === u.id), pick = ctx.can(u.id, t);
+    return `<div class="u${pick ? ' pick' : ''}"${pick ? ` data-pick="${u.id}" tabindex="0" role="button"` : ''}>${nameHtml(u)}<small>${mine.length ? mine.length + ' call' + (mine.length > 1 ? 's' : '') : 'no call read'}</small>`
+      + mine.map(x => `<div class="v">${esc(x.file.slice(x.id.length + 1))}:${x.line} · ${siteLine(file, x)}</div>`).join('') + '</div>';
   }).join('');
 }
+// A click or Enter on a row picks its toy; the arrow still opens it.
+function onPick(box, t, ctx) {
+  const go = e => { if (e.target.closest('a')) return; const r = e.target.closest('[data-pick]'); if (r) { e.preventDefault(); ctx.pick(r.dataset.pick, t); } };
+  box.addEventListener('click', go);
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e); });
+}
 // One row per own copy: the toy, where the copy sits, its code.
-const copyHtml = hand => hand.map(h => `<div class="cp"><a class="${h.shelf}" href="../${h.id}/" target="_blank">${esc(h.name)}</a> <small>${h.note ? esc(h.note) + ' · ' : ''}${esc(h.file.slice(h.id.length + 1))}:${h.line}</small><pre>${esc(h.code)}</pre></div>`).join('');
+const copyHtml = hand => hand.map(h => `<div class="cp">${nameHtml(h)} <small>${h.note ? esc(h.note) + ' · ' : ''}${esc(h.file.slice(h.id.length + 1))}:${h.line}</small><pre>${esc(h.code)}</pre></div>`).join('');
 // An FX knob that is a module argument: the site key, and the scale from knob to argument.
 const ARG = { thr: ['threshold', 1], bloom: ['strength', 1], vig: ['vig', 1], grain: ['grain', 1], expo: ['exposure', 1], flSize: ['size', 1], hour: ['skHour', 1], clouds: ['skCover', 1], haze: ['hazeD', 0.0008] };
 const nameOf = (file, id) => TOYS[file]?.users.find(u => u.id === id)?.name ?? id;
@@ -1263,7 +1312,8 @@ function loadSite(site) {
   touch();
 }
 // The stack's knobs and loader; the bench passes its own.
-const STACK = { arg: ARG, load: s => loadSite(s) };
+const firstSite = (t, id, arg) => t.sites.find(x => x.id === id && loadable(x, arg));
+const STACK = { arg: ARG, load: s => loadSite(s), can: (id, t) => !!firstSite(t, id, ARG), pick: (id, t) => loadSite(firstSite(t, id, ARG)) };
 // The ticks and the run-time line under one knob.
 function ticksFor(file, k, lo, hi, ctx = STACK) {
   if (!ctx.arg[k] || !TOYS[file]) return [];
@@ -1455,11 +1505,14 @@ const B = await makeBench(gl);
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
 // The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard']], ['Sky', ['daytime', 'clouds']], ['Weather', ['precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire', 'noise']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo']], ['Weather', ['weather', 'precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire', 'noise']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
-let tab = ['tune', 'toys', 'copies'].includes(kept.t) ? kept.t : 'tune';
+// Copies is a dev tab: ?dev shows it (Tom, 2026-12-06).
+const DEV = new URLSearchParams(location.search).has('dev');
+document.querySelector('#mode [data-t="copies"]').hidden = !DEV;
+let tab = ['tune', 'toys', ...(DEV ? ['copies'] : [])].includes(kept.t) ? kept.t : 'tune';
 // A check opened from Copies keeps the Copies tab lit and offers a way back.
 let compareFrom = null;
 function compare(id) {
@@ -1481,9 +1534,11 @@ function setMode(v, t = tab) {
   }
   $('pStack').hidden = v !== 'stack'; $('pCheck').hidden = v !== 'check'; $('pBench').hidden = v !== 'bench';
   localStorage.setItem(KEEP, JSON.stringify({ mode, m: benchId, t: tab }));
-  history.replaceState(null, '', v === 'bench' ? `?m=${benchId}` : location.pathname);
+  // The address keeps ?dev, so a reload keeps the Copies tab.
+  history.replaceState(null, '', (v === 'bench' ? `?m=${benchId}` : location.pathname) + (DEV ? (v === 'bench' ? '&dev' : '?dev') : ''));
   if (v === 'bench') benchPanel(); else bar();
   fireShow();
+  postShow();
   tags(); touch();
 }
 const plural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
@@ -1506,7 +1561,8 @@ function bar() {
   } else {
     const f = DATA.files?.[BENCH[benchId].file];
     facts = [`shared/${BENCH[benchId].file}`];
-    if (f) facts.push(plural(f.users.length, 'toy'), `<b>${f.users.filter(u => u.shelf === 'main').length}</b> main shelf`, plural(f.hand?.length ?? 0, 'own copy').replace('copys', 'copies'));
+    if (f) facts.push(plural(f.users.length, 'toy'), `<b>${f.users.filter(u => u.shelf === 'main').length}</b> main shelf`);
+    if (f && DEV) facts.push(plural(f.hand?.length ?? 0, 'own copy').replace('copys', 'copies'));
   }
   $('head').innerHTML = facts.map(f => `<span>${f}</span>`).join('');
   const plain = benchId === 'plain', file = plain ? null : TOYS[BENCH[benchId].file];
@@ -1536,25 +1592,80 @@ const bval = Object.fromEntries(Object.entries(BENCH).map(([id, m]) => [id, Obje
 bval.output.curve = 'ouFilm'; bval.flare.call = 'flare'; bval.guard.call = 'on'; bval.glass.call = 'train';
 bval.glow.call = 'roots';
 bval.noise.call = 'all';
+bval.gobo.call = 'shadow';
 // Semantic values live per call; the roots stay in bval[id].
 for (const [id, b] of Object.entries(BENCH)) if (b.wires) bval[id].sem = Object.fromEntries(Object.entries(DEV_WIRES[b.wires]).map(([c, w]) => [c, Object.fromEntries(w.rows.map(([k, , , , , d]) => [k, d]))]));
 // The post cards switch each part of the chain on the picture.
 const postOn = { glow: true, grade: true, output: true };
-const postNow = () => (BENCH[benchId]?.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...postOn } : POST);
+const postNow = () => (BENCH[benchId]?.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...postOn } : { ...POST, ...BENCH[benchId]?.postK });
 // A bench knob carries the toys' value under its own name.
-const benchCtx = id => ({ arg: Object.fromEntries(BENCH[id].knobs.map(([k]) => [k, [k, 1]])), load: site => { for (const [k] of BENCH[id].knobs) if (typeof site.values[k] === 'number') bval[id][k] = site.values[k]; if (id === 'output' && typeof site.values.curve === 'string' && site.values.curve !== 'parts') bval.output.curve = site.values.curve; if (id === 'flare' && site.values.mode) bval.flare.call = site.values.mode; benchPanel(); touch(); } });
+// A toy id whose card call has another name.
+const CALL_OF = { trainride: 'train' };
+const callOf = (id, toy) => { const w = BENCH[id].wires, k = CALL_OF[toy] ?? toy; return w && DEV_WIRES[w][k] ? k : null; };
+const benchCtx = id => {
+  const arg = Object.fromEntries(BENCH[id].knobs.map(([k]) => [k, [k, 1]]));
+  const load = site => { for (const [k] of BENCH[id].knobs) if (typeof site.values[k] === 'number') bval[id][k] = site.values[k]; if (id === 'output' && typeof site.values.curve === 'string' && site.values.curve !== 'parts') bval.output.curve = site.values.curve; if (id === 'flare' && site.values.mode) bval.flare.call = site.values.mode; benchPanel(); touch(); };
+  return {
+    arg, load,
+    can: (toy, t) => !!callOf(id, toy) || !!firstSite(t, toy, arg),
+    // A wired card takes the toy's call; another card takes its values.
+    // Either way the Tune tab opens on the result.
+    pick: (toy, t) => {
+      const k = callOf(id, toy);
+      if (k) bval[id].call = k;
+      else { if (BENCH[id].wires) bval[id].call = 'roots'; load(firstSite(t, toy, arg)); }
+      setMode('bench', 'tune');
+      touch();
+    },
+  };
+};
+// Compare: a toy's values on the left of the split, the knobs on the right.
+// One toy per module; null is off.
+const cmpOf = {};
+const cmpNow = () => { const m = BENCH[benchId]; return m && !m.gpu && !m.own ? cmpOf[benchId] ?? null : null; };
+// The right side's name: the card's toy call, or the knobs.
+function rightName() {
+  const m = BENCH[benchId], c = bval[benchId].call, pc = m.compare?.find(x => x[0] === cmpNow());
+  if (pc?.[3]) return pc[3];
+  return m.wires && c && c !== 'roots' ? m.calls.find(x => x[0] === c)?.[1] ?? 'Knobs' : 'Knobs';
+}
+// A copy of the card's values, set to one toy, as a row click would set them.
+function valuesFor(id, toy) {
+  const m = BENCH[id], v = structuredClone(bval[id]), pc = m.compare?.find(c => c[0] === toy);
+  if (pc) return Object.assign(v, pc[2]);
+  const k = callOf(id, toy);
+  if (k) v.call = k;
+  else {
+    if (m.wires) v.call = 'roots';
+    const site = firstSite(TOYS[m.file], toy, Object.fromEntries(m.knobs.map(([x]) => [x, [x, 1]])));
+    if (site) {
+      for (const [x] of m.knobs) if (typeof site.values[x] === 'number') v[x] = site.values[x];
+      if (id === 'flare' && site.values.mode) v.call = site.values.mode;
+    }
+  }
+  const wc = m.post && m.wires ? DEV_WIRES[m.wires][v.call] : null;
+  if (wc) Object.assign(v, wc.fixed, wc.drive(v.sem[v.call], 0, {}));
+  return v;
+}
 function drawBench() {
   dirty = false;
   // Plain modules have no picture.
   fireShow();
-  if (benchId === 'plain' || BENCH[benchId]?.gpu) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0.02, 0.02, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+  postShow();
+  if (benchId === 'plain' || BENCH[benchId]?.gpu || BENCH[benchId]?.own) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0.02, 0.02, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(view.clientWidth * dpr)), h = Math.max(1, Math.round(view.clientHeight * dpr));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   // A wired post card sets its roots here; Glass rain drives its own, with time.
   const pm = BENCH[benchId];
   if (pm?.post && pm.wires) { const v = bval[benchId], wc = DEV_WIRES[pm.wires][v.call]; if (wc) Object.assign(v, wc.fixed, wc.drive(v.sem[v.call], 0, {})); }
-  B.draw(benchId, bval[benchId], w, h, pfT, postNow(), src);
+  const cmp = cmpNow();
+  if (cmp) {
+    const vA = valuesFor(benchId, cmp);
+    const postA = pm.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...vA, ...postOn } : postNow();
+    B.draw(benchId, vA, w, h, pfT, postA, src);
+  }
+  B.draw(benchId, bval[benchId], w, h, pfT, postNow(), src, cmp ? Math.round(split * w) : 0);
   // Driven roots move with the toy's call: the knobs show the values the shader got.
   if (BENCH[benchId].wires) for (const inp of document.querySelectorAll('#benchCard input[disabled][data-k]')) {
     const x = bval[benchId][inp.dataset.k];
@@ -1586,12 +1697,6 @@ function plainCard() {
   }
   return card;
 }
-// Each tab asks one question of the module.
-const NOTES = {
-  tune: 'Move the knobs. A tick marks the value a toy passes; click it to load that toy.',
-  toys: 'Every toy that uses this module, with the values it passes. Load puts a toy\'s values on the picture.',
-  copies: 'Toys that carry their own copy of this code instead of the shared module. Compare runs a copy beside the module.',
-};
 function benchList() {
   const plain = benchId === 'plain', box = document.createElement('div');
   box.className = 'toys';
@@ -1603,26 +1708,25 @@ function benchList() {
       + (hand.length ? copyHtml(hand) : '<p class="note">No toy has its own copy.</p>');
     box.addEventListener('click', e => { const b = e.target.closest('[data-cmp]'); if (b) compare(b.dataset.cmp); });
   } else if (plain) {
-    box.innerHTML = Object.entries(DATA.plain ?? {}).map(([file, x]) => `<h3>shared/${esc(file)}</h3>` + x.users.map(u => `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>${u.calls.length ? esc(u.calls.join(', ')) : 'through another module'}</small></div>`).join('')).join('');
+    box.innerHTML = Object.entries(DATA.plain ?? {}).map(([file, x]) => `<h3>shared/${esc(file)}</h3>` + x.users.map(u => `<div class="u">${nameHtml(u)}<small>${u.calls.length ? esc(u.calls.join(', ')) : 'through another module'}</small></div>`).join('')).join('');
   } else {
     const t = TOYS[BENCH[benchId].file], ctx = benchCtx(benchId);
-    box.innerHTML = t ? toyHtml(t, ctx) : '<p class="note">No toy uses it.</p>';
+    box.innerHTML = t ? toyHtml(t, ctx, BENCH[benchId].file) : '<p class="note">No toy uses it.</p>';
     // A toy with a bloom and no guard: the audit lists it as a skip.
-    if (t?.skip?.length) box.insertAdjacentHTML('afterbegin', '<h3>Bloom with no guard</h3>' + t.skip.map(u => `<div class="u"><a class="${u.shelf}" href="../${u.id}/" target="_blank">${esc(u.name)}</a><small>loads no flash guard</small></div>`).join('') + '<h3>Toys that load it</h3>');
-    box.addEventListener('click', e => { const b = e.target.closest('[data-load]'); if (b) ctx.load(t.sites[+b.dataset.load]); });
+    if (t?.skip?.length) box.insertAdjacentHTML('afterbegin', '<h3>Bloom with no guard</h3>' + t.skip.map(u => `<div class="u">${nameHtml(u)}<small>loads no flash guard</small></div>`).join('') + '<h3>Toys that load it</h3>');
+    if (t) onPick(box, t, ctx);
   }
   return box;
 }
 function benchPanel() {
   bar();
-  $('benchNote').textContent = tab === 'tune' && BENCH[benchId]?.wires ? '' : NOTES[tab];
   if (tab !== 'tune') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchGlass']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchGlass', 'benchGobo']) $(id).hidden = true;
     $('benchCard').replaceChildren(benchList());
     return;
   }
   if (benchId === 'plain') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchGlass']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchGlass', 'benchGobo']) $(id).hidden = true;
     $('benchCard').replaceChildren(plainCard());
     return;
   }
@@ -1630,6 +1734,17 @@ function benchPanel() {
   const card = document.createElement('section');
   card.className = 'card';
   card.innerHTML = `<div class="head"><span>${m.name}</span><small>shared/${m.file}</small></div>`;
+  // Compare: pick a toy for the left of the split.
+  const cmpToys = (TOYS[m.file]?.users ?? []).filter(u => ctx.can(u.id, TOYS[m.file]));
+  const cmpOwn = m.compare ?? [];
+  if (!m.gpu && !m.own && (cmpToys.length || cmpOwn.length)) {
+    const row = document.createElement('label');
+    row.className = 'row wide';
+    const cur = cmpOf[benchId] ?? '';
+    row.innerHTML = `<span>Compare</span><select><option value="">Off</option>${cmpOwn.map(([k, n]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}${cmpToys.map(u => `<option value="${u.id}"${u.id === cur ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}</select>`;
+    row.querySelector('select').addEventListener('change', e => { cmpOf[benchId] = e.target.value || null; tags(); touch(); });
+    card.append(row);
+  }
   // The post cards: which parts run, and the output curve.
   if (m.post) {
     const on = document.createElement('div');
@@ -1707,8 +1822,11 @@ function benchPanel() {
     }
     const r = document.createElement('h3'); r.className = 'wires'; r.textContent = 'Module settings'; card.append(r);
   }
-  for (const [k, label, lo, hi, step, , note, only] of m.knobs) {
+  for (const [k, label, lo, hi, step, , , only] of m.knobs) {
     if (only && only !== bval[benchId].call) continue;
+    // A group heading stands over its first knob.
+    const gh = m.groups?.find(g => g[1] === k);
+    if (gh) { const h = document.createElement('h3'); h.className = 'wires'; h.textContent = gh[0]; card.append(h); }
     const row = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
     row.className = 'row';
     nm.textContent = label;
@@ -1737,7 +1855,6 @@ function benchPanel() {
       for (const [n, pr] of Object.entries(PF)) { const i = document.createElement('i'); i.className = 'preset'; i.style.left = `${Math.min(1, Math.max(0, (pr[k] - lo) / (hi - lo))) * 100}%`; i.title = `${n}.${k} = ${+pr[k].toFixed(4)}`; box.append(i); }
     }
     card.append(row, ...extra);
-    if (note) { const n = document.createElement('p'); n.className = 'note'; n.style.margin = '0 0 4px 86px'; n.style.fontSize = '10.5px'; n.textContent = note; card.append(n); }
     if (lock || free) { const n = document.createElement('p'); n.className = 'note lock'; n.textContent = lock || 'Free'; card.append(n); }
   }
   $('benchCard').replaceChildren(card);
@@ -1746,6 +1863,7 @@ function benchPanel() {
   $('benchPf').hidden = benchId !== 'precip';
   $('benchFire').hidden = benchId !== 'fire';
   $('benchGlass').hidden = benchId !== 'glass';
+  $('benchGobo').hidden = benchId !== 'gobo';
   if (benchId === 'clouds') cloudPanel();
   if (benchId === 'daytime') {
     $('presets').replaceChildren(...[...Object.keys(HOURS), 'now'].map(n => {
@@ -1786,8 +1904,9 @@ function pfTick(now) {
   drawBench();
   requestAnimationFrame(pfTick);
 }
-function pfButton() { for (const b of [$('pfPlay'), $('glassPlay')]) { b.textContent = pfPlaying ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', String(pfPlaying)); } }
-for (const b of [$('pfPlay'), $('glassPlay')]) b.addEventListener('click', () => { pfPlaying = !pfPlaying; pfButton(); if (pfPlaying) { pfLast = performance.now(); requestAnimationFrame(pfTick); } });
+function pfButton() { for (const b of [$('pfPlay'), $('glassPlay'), $('goboPlay')]) { b.textContent = pfPlaying ? 'Pause' : 'Play'; b.setAttribute('aria-pressed', String(pfPlaying)); } }
+$('goboGust').addEventListener('click', () => { B.gust(); if (!pfPlaying) $('goboPlay').click(); });
+for (const b of [$('pfPlay'), $('glassPlay'), $('goboPlay')]) b.addEventListener('click', () => { pfPlaying = !pfPlaying; pfButton(); if (pfPlaying) { pfLast = performance.now(); requestAnimationFrame(pfTick); } });
 // Fire loads on first open; its loop runs only on Play, while Fire is open.
 /** @type {Awaited<ReturnType<typeof fireBench>> | undefined} */
 let F, fireLoad = null, fireSize = '';
@@ -1797,7 +1916,7 @@ function fireShow() {
     $('fireNote').textContent = 'Loading three.js 0.186.1 on WebGPU…';
     fireLoad = fireBench(cv).then(f => {
       F = f;
-      $('fireNote').textContent = f ? 'shared/fire.js on WebGPU, three.js 0.186.1. The default grid: 100 × 100 × 200 cells.' : 'Fire needs WebGPU. This browser has none.';
+      $('fireNote').textContent = f ? '' : 'Fire needs WebGPU. This browser has none.';
       if (!f) return;
       f.set(bval.fire);
       fireSize = '';
@@ -1810,6 +1929,18 @@ function fireShow() {
   // A toy's Load changes bval, so each draw passes the values on.
   if (on) F.set(bval.fire);
   F.show(on);
+}
+// Three post loads on first open; it draws on change only.
+/** @type {Awaited<ReturnType<typeof postBench>> | undefined} */
+let P, postLoad = null, postSize = '';
+function postShow() {
+  const on = mode === 'bench' && benchId === 'post3';
+  if (on && !postLoad) postLoad = postBench(cv).then(p => { P = p; postSize = ''; postShow(); }).catch(e => console.error('Three post did not load:', e));
+  if (!P) return;
+  const s = `${view.clientWidth}x${view.clientHeight}`;
+  if (on && s !== postSize) { postSize = s; P.size(view.clientWidth, view.clientHeight); }
+  if (on) P.set(bval.post3);
+  P.show(on);
 }
 function fireButton() { $('firePlay').textContent = F?.playing ? 'Pause' : 'Play'; $('firePlay').setAttribute('aria-pressed', String(!!F?.playing)); }
 $('firePlay').addEventListener('click', () => { if (!F) return; F.play(!F.playing); fireButton(); });

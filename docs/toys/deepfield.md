@@ -1,0 +1,222 @@
+<!--
+Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em dashes.
+A section marked (gen) comes from toys.json, series.json or the page source.
+-->
+
+# Deep Field (`deepfield/`)
+
+<!-- gen:identity -->
+| | |
+|---|---|
+| Dutch | None yet |
+| Motto | None yet |
+| Shelf | None yet: the Lab entry is its own bean, with Tom's yes |
+| Stage | None |
+| Series | None yet (Out there, `outthere`, after `stimming-gy43`) |
+| Accent | None yet |
+| Sound | The space rumble from Star Chart; muted by default |
+| Legacy build | No (Classic builds are gone, 2026-11-30) |
+| Signed off | No |
+<!-- /gen:identity -->
+
+## Idea
+
+A catalog of galaxies and larger, stranger things, seen from Earth. Star Chart's sister in the Out there band.
+A hand zooms from x32 down to one stretch of a spiral arm, tilts the object, and steps through the objects.
+The MVP holds three: the Milky Way, the Sombrero and the cosmic web.
+
+## Rules
+
+- The plan is `docs/plans/deepfield.md`. Its decisions are Tom's.
+- Not Galaxy: no trails, no afterimage pass, dust absorbs, colours from real star populations, no wall-to-wall neon.
+- A toy never imports from another toy. Copied craft carries a K mark that names its source.
+- Every galaxy's look ports Star Chart's 3C 273 volumetric craft to TSL (Tom, 2026-12-06).
+- A guide image needs Tom's yes per file, its licence and a `CREDITS.md` row.
+- WGSL `pow()` of a negative base is NaN, and the bloom spreads it. Square signed values with `x * x`; clamp a base to 0 before `pow()`.
+- `sstep()` takes edges in either order; WGSL leaves a reversed `smoothstep()` undefined.
+
+## Direction
+
+- Each object stands at its true tilt as seen from Earth. The Milky Way stands at a 30 degree tilt, as the Gaia maps draw it.
+- Every visit opens at x32 and glides in to the full view, after the intro.
+- Turn is the galaxy's own spin on a flat rotation curve. The arm pattern turns rigid; stars and dust flow through it and never wind up.
+- The cosmic web fills all space in 3D, out to the edge of the observable universe (14.3 Gpc). Its matter grows as real structure grows: a random density field with a cold dark matter spectrum moves a grid of particles (the Zel'dovich step), so they meet in sheets, threads and knots with lace at every scale. Particles in the voids drop out, so the voids stay dark. Each particle is a soft splat 3 Mpc across, so the strands read as violet smoke; dense knots turn warm white, and a few galaxies show a sharp core. Only 450 Mpc of depth shows, fading to black; deeper, the threads stack into grey. A pull-back flies backward through it: near strands stream past the eye. Far galaxies redden. Near x16 the eye flies out through the edge in a wash of first light; the ball's foam and skin fade in once the ball nearly fits the frame, so no flat face fills the screen.
+- Easter egg (Tom, 2026-12-06): past the web's x32, an interpretive view of what lies outside; a further push alludes, at random, to string universes, quantum foam or the multiverse. See the plan.
+- Its first step is built: from x32 to x128 the web pulls back to the edge of what we can see. The observable universe shows as a ball, 14.3 Gpc in radius, with nothing round it.
+- Its second step: from x128 to x1024 the ball repeats on every side, a hall of mirrors (a wraparound universe), each copy turned 36 degrees. The copies line up with the view, so the layers behind shrink toward the middle as in two facing mirrors.
+- Its third step: from x1024 to x8192 a threshold shows, one of fifteen, picked at random; none repeats until all are seen. Built so far: the bubble multiverse (other bubbles boil round ours; a neighbour left a warm bruise) render distance (past the hall the world has not loaded: wireframes, blocks, a grid floor, a load mark), quantum foam (spacetime churns as a sheet; wells open with warm horizons, wormholes arch between them, particle pairs flash and die), the hollow universe (the hall's lattice curls into a shell round a half-lit sun, open at the poles, with auroras; the hall gives way to it), branes (our hall rides one of two rippled membranes; open strings end on the sheets, closed loops drift free; the sheets close, clap in a wall of fire, part, and the hall grows back) the firmament (the sky is a riveted steel dome under a sea, with bubbles from its seams; zoom on and the hatch swings wide, the eye flies in, and the stars are gold paint on lapis, with the sun and moon hung on chains over the waters below), inside a black hole (the hall goes dark inside a horizon and our ball freezes there, reddening; pull back and the hole is Star Chart's Gargantua, traced the same way, its shadow round the hall), the snow globe (our universe is galaxies of snow in a glass globe on a walnut base, a souvenir on a desk; now and then the desk is bumped, the globe rocks and the snow lifts and settles), cycles of aeons (behind our first light stands an older, faded universe, and older ones behind it, each fainter; the black holes of each aeon send out waves that print warm rings and hot spots on the next one's first light) and the zoo (our universe floats in a labelled jar on a lab shelf, with six other model universes and a cabinet of drawers below; behind one-way glass an eye looks from jar to jar and blinks). Clicks in the world do nothing: the zoom drives every scene.
+
+## Controls
+
+<!-- gen:bar -->
+Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+
+| Group | Holds |
+|---|---|
+| Choice | None |
+| Actions | `Object` (O): the object tray, a ribbon in groups. `Turn` (T): real time, ×5, ×10, ×25, ×100 |
+| Slider | None |
+| How to play | Zoom, tilt, L, O, [ ], T |
+| Settings | Motion (Lively, Calm), then Quality |
+| Dev (`?dev`) | None yet. `?dev` sets `globalThis.deepfield` for checks; `?beyond=<id>` holds one threshold; `beyond.scene(id)` gives one threshold's uniforms; `globalThis.deepfieldSound` gives the sound's state |
+<!-- /gen:bar -->
+
+| Gesture | Does |
+|---|---|
+| Click or tap | Nothing yet (the taps are step 8) |
+| Drag | Tilts the object up to 18 degrees each way; it eases home in about 2 s |
+| Keys | `-` and `=` zoom; L glides to the next stop; `[` and `]` step objects; O opens the tray; T steps the turn |
+| Wheel, pinch, tilt | One zoom through four stops: long lens, wide, full, x32. Star Chart's followers, magnets and sticky stops. On the cosmic web x32, x128 and x1024 each catch the way out; further pushes go on to x128, x1024, then x8192 |
+
+## Renderer and libraries
+
+<!-- gen:stack -->
+| | |
+|---|---|
+| Stack type | Scene |
+| Tier | three.js WebGPU (TSL) |
+| Libraries | three |
+| Importmap | Word for word |
+<!-- /gen:stack -->
+
+True 3D with marched volumes and instanced points needs the WebGPU tier; three's WebGL2 backend runs it too.
+
+## Shared modules
+
+<!-- gen:shared -->
+| Module | Imports |
+|---|---|
+| `shared/stim.js` | `initPage`, `pageReady`, `stage`, `buildSteps`, `reduced`, `whenVisible` |
+| `shared/intro.js` | `intro` |
+| `shared/detail.js` | `detail` |
+<!-- /gen:shared -->
+
+Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post.ts` from `cauldron/src/scene/post.ts` (bloom from `shared/glow.js`, grade from `shared/grade.js`, film curve from `shared/output.js`); the zoom followers from `starchart/main.js`. See `docs/plans/modularize.md`.
+
+## Files
+
+<!-- gen:files -->
+| File | Lines | Role |
+|---|---|---|
+| `index.html` | 61 | The page |
+| `src/README.md` | 26 | The source map; how to add a threshold |
+| `src/main.ts` | 304 | Boot, camera, turn, input |
+| `src/objects.ts` | 94 | The three objects' specs and stops |
+| `src/backend.ts` | 29 | WebGPU or WebGL2, the start deadline |
+| `src/post.ts` | 128 | Bloom, grade, grain, film curve |
+| `src/view/view.ts` | 97 | Renderer, camera, frame loop, sleep |
+| `src/view/zoom.ts` | 144 | Zoom maths: followers, stops, frames |
+| `src/objects/noise.ts` | 74 | The tiling noise bake |
+| `src/objects/galaxy.ts` | 322 | The disc galaxy's dust and arm bakes and volume march |
+| `src/objects/stars.ts` | 161 | Resolved stars, young clusters, knots |
+| `src/objects/web.ts` | 189 | The cosmic web's particles as splats; the sub-boxes the camera sees, thinned by distance |
+| `src/objects/webfield.ts` | 228 | The web's matter: the Zel'dovich bake in a worker, the void cut, the sort by sub-box |
+| `src/objects/edge.ts` | 59 | The observable universe as a ball, past the web's x32 |
+| `src/objects/mirror.ts` | 76 | The hall of mirrors: copies of the ball, past x128 |
+| `src/objects/beyond.ts` | 73 | The thresholds past x1024: the random pick and the bag |
+| `src/objects/beyond/bubbles.ts` | 140 | Threshold: the bubble multiverse |
+| `src/objects/beyond/render.ts` | 169 | Threshold: render distance |
+| `src/objects/beyond/foam.ts` | 254 | Threshold: quantum foam |
+| `src/objects/beyond/hollow.ts` | 214 | Threshold: the hollow universe |
+| `src/objects/beyond/branes.ts` | 294 | Threshold: branes |
+| `src/objects/beyond/firmament.ts` | 525 | Threshold: the firmament, and the fly-in through its hatch |
+| `src/objects/beyond/hole.ts` | 423 | Threshold: inside a black hole; Star Chart's Gargantua, ported to TSL |
+| `src/objects/beyond/globe.ts` | 244 | Threshold: the snow globe on its desk |
+| `src/objects/beyond/aeons.ts` | 382 | Threshold: cycles of aeons (Penrose): older universes behind ours, rings and spots on our first light |
+| `src/objects/beyond/zoo.ts` | 437 | Threshold: the zoo: our universe in a jar on a lab shelf, an eye behind one-way glass |
+| `src/objects/beyond/copy.ts` | 25 | One copy of our ball as the hall draws it, for scenes that carry the hall on |
+| `src/objects/sky.ts` | 60 | The sky: near stars, far galaxies, the first-light veil at the edge |
+| `src/ui/bar.ts` | 51 | The bar and the tray glyphs |
+| `src/sound.ts` | 229 | The space rumble: Star Chart's bed, the zoom mix, the idle cut |
+<!-- /gen:files -->
+
+## Render pipeline
+
+| Pass | Target | Shader or material | Does |
+|---|---|---|---|
+| Sky | HDR (half float) | `scene.backgroundNode` (`sky.ts`) | Near stars and far galaxies, hashed on cube faces |
+| Galaxy | HDR | `MeshBasicNodeMaterial`, back faces of a box (`galaxy.ts`) | Marches starlight and dust; premultiplied over the sky. 12 steps above the dust layer, 48 in it, 12 below |
+| Galaxy dust bake | RGBA8 | Two `QuadMesh` passes into a 768 x 8192 atlas at load, read back into a 768 x 512 x 16 `Data3DTexture` (`galaxy.ts`) | In the flow frame (angle, radius, height): R the billow field (two Worley scales stretched along the orbit, eroded by value noise), G the dust six steps toward the core, B the knot sites, A the dust above and below. The march turns it by its lookup angle. Close in, fine noise (cells of R / 400) wears the billow edges, in the flow frame; it fades in once a pixel spans under half a cell |
+| Galaxy arm bake | RGBA16F | One `QuadMesh` pass into a 2048 x 1024 target at load, read in the march (`galaxy.ts`) | In the arm pattern's frame (angle, radius to 1.15 R): R arm light, G young light, B the dust envelope, A pink or blue knots. Each lane is sharp on its arm side and fades slowly inward; its edge ruffles at about 0.3 kpc; feathered spurs cross the arm in groups |
+| Stars | HDR | `SpriteNodeMaterial`, additive (`stars.ts`) | Resolved stars, clusters and knots, dimmed by the dust column |
+| Web | HDR | One `SpriteNodeMaterial` set, additive (`web.ts`) | The particles as soft splats of fixed size in space, with a sharp core for galaxies. A 500 Mpc tile splits into 512 sub-boxes; each instance finds its sub-box by a binary search with step masks. Up to 3 million on WebGPU, 1 million on WebGL2 |
+| Edge | HDR | `MeshBasicNodeMaterial`, front faces of a sphere, additive (`edge.ts`) | Past the web's x32: the ball's foam and its limb-bright skin, solved per pixel |
+| Mirror | HDR | `SpriteNodeMaterial`, additive (`mirror.ts`) | Past x128: the ball's copies, each solved per pixel on its sprite |
+| Beyond | HDR | Sprites, lines, boxes and meshes (`beyond/`) | Past x1024: one threshold at a time |
+| Bloom | 5 levels down, 4 up | `post.ts` | Threshold 0.55, cap 8 |
+| Final | Screen | `RenderPipeline` (`post.ts`) | Bloom at 0.4, vignette, grain, film curve, sRGB, dither |
+
+### Uniforms
+
+| Uniform | Type | Meaning | Range or default |
+|---|---|---|---|
+| `dustK` | float | Dust opacity per kpc | Milky Way 42, Sombrero 30 |
+| `starL` | float | Starlight gain | 1 |
+| `knotL` | float | Volume knot gain (the knots now draw as points) | 1 |
+| `pat` | float | The arm pattern's angle, in turns | 0 to 1 |
+| `tA`, `tB`, `offA`, `offB`, `wA` | float | The two flow phases | Set each frame |
+| `exposure` | float | Before the film curve | 1.1 |
+
+## Sound
+
+| | |
+|---|---|
+| Graph | The loop at 0.12, then the zoom level, then a gain that eases in over 6 s, to the out (0.385, a compressor); 0.8 of it goes to a hall of three echoes |
+| Engine | Web Audio; `audioKit` from `shared/stim.js` |
+| Voices | The space rumble, Star Chart's (Tom, 2026-12-06): two brown-noise beds under 140 Hz, one per side, and twelve low sines round 69.3 Hz, rendered once into a 24 s seamless loop |
+| Zoom | Star Chart's mix: +2.3 dB on the long lens, +1 dB wide, 0 dB full and at x4, -9 dB at x32 and past it |
+| Sleep | Muted by default (the sound button). Left alone it fades from 86 s and stops at 90 s; the context suspends 3 s later. A press, a wheel or a key wakes it; a hidden stage stops it |
+
+## Quality and performance
+
+| | |
+|---|---|
+| Pixel ratio | `detail()`: cap 2, budget 2.2 million pixels |
+| Slow-frame step | `detail()` |
+| Idle | The loop draws at 60 fps while the zoom, a drag or a tilt moves, else 30. It sleeps 60 s after the last input, the turn easing to a stop over 2 s. A hidden stage stops it |
+| Reduced motion | The zoom jumps, the glide and the sway stop |
+| Start-up | `buildSteps(6)`: four slices of the noise bake, the galaxies, the shader compile. The web's field bakes in a worker, about 8 s, and shows when it lands |
+| Measured | First frame about 2 to 3 s on Tom's Mac, 2026-12-06. No fps figure yet |
+
+## State and storage
+
+| Key | Holds |
+|---|---|
+| `stimming.deepfield.object` | The last object |
+| `stimming.deepfield.rate` | The turn speed |
+| `stimming.deepfield.motion` | Lively or Calm |
+| `stimming.deepfield.beyond` | The thresholds not yet seen |
+| `stimming.deepfield.sound` | Sound on or off (the shell's button) |
+
+## Attributions
+
+| Source | Kind | Licence | Credit shows |
+|---|---|---|---|
+| three.js | Library | MIT | `CREDITS.md` |
+| Worley noise (Steven Worley, 1996) | Technique | Idea, no licence | None |
+| Interleaved gradient noise (Jorge Jimenez, 2014) | Technique | Idea, no licence | None |
+
+## Tests and QA
+
+- `tests/deepfield-zoom.test.mjs`: the followers, the glide, the stops, L, the sticky full view, the web's catches and far limit.
+- Check both backends: `?gpu` and `?gl`. The console stays clean.
+
+## Known issues
+
+- No card, rail, clock or article yet: they wait for the kit (`stimming-2gks`).
+- No taps yet; Space does nothing.
+- Turn shows on the cosmic web, which keeps no time.
+- No favicon until the Lab entry (`shared/favicons/deepfield.png` 404s).
+- The Sombrero has no guide image yet.
+
+## Legacy build
+
+None. Classic builds are gone (Tom, 2026-11-30).
+
+## History
+
+| | |
+|---|---|
+| Epic | `stimming-f492` |
+| Plans | `docs/plans/deepfield.md` |
+| Version | None |

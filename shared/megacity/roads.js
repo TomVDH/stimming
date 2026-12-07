@@ -25,14 +25,14 @@ export const DISTRICTS = [
 
 /**
  * Lays the grid out as a fan in front of the block.
- * @param {{ districts?: typeof DISTRICTS, fan?: number, pad?: number }} [o] `fan` is the fan's half-width per metre ahead; `pad` widens it at the block.
+ * @param {{ districts?: typeof DISTRICTS, fan?: number, pad?: number, land?: (u: number, v: number) => boolean }} [o] `fan` is the fan's half-width per metre ahead; `pad` widens it at the block. `land` says if a point is on land; all of it is when left out.
  */
-export function makeGrid({ districts = DISTRICTS, fan = 1.3, pad = 150 } = {}) {
+export function makeGrid({ districts = DISTRICTS, fan = 1.3, pad = 150, land = () => true } = {}) {
   const half = u => fan * u + pad, key = (j, k) => j * 4096 + k + 2048;
   const D = districts.map(d => ({ ...d, rows: Math.round((d.u1 - d.u0) / d.cell), cols: Math.ceil(half(d.u1) / d.cell), own: new Map() }));
   const by = id => D.find(d => d.id === id);
-  // A block exists when it lies whole inside the fan.
-  const inside = (d, j, k) => j >= 0 && j < d.rows && k >= -d.cols && k < d.cols && Math.abs((k + 0.5) * d.cell) + d.cell / 2 <= half(d.u0 + j * d.cell);
+  // A block exists when it lies whole inside the fan and its centre is on land.
+  const inside = (d, j, k) => j >= 0 && j < d.rows && k >= -d.cols && k < d.cols && Math.abs((k + 0.5) * d.cell) + d.cell / 2 <= half(d.u0 + j * d.cell) && land(d.u0 + (j + 0.5) * d.cell, (k + 0.5) * d.cell);
   let groups = 0;
   /**
    * Claims a square of n by n blocks from block (j, k) on.

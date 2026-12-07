@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { state } from '../state.ts';
 import { ROUTE } from '../route/load.ts';
 import { NOISE, TILE, out } from '../world/base.ts';
-import { OUTU } from '../world/land.ts';
+import { OUTU, UGX } from '../world/land.ts';
 import { HAZE } from '../sky/haze.ts';
 import { TRAIN, TUNL } from './train.ts';
 import { solid, worldVS } from '../station/platform.ts';
@@ -40,10 +40,14 @@ export const tube = (() => {
     ${TRAIN}
     ${HAZE}
     ${TUNL}
+    uniform vec2 uStn;
+    uniform float uUnder;
     // Cover of a box of half width hw at distance d, blurred over b metres.
     float boxc(float d, float hw, float b) { return clamp((hw - abs(d)) / max(b, 0.02) + 0.5, 0.0, 1.0); }
     void main() {
       if (tunIn(vP.x) < 0.5) discard;
+      // An underground station's hall takes the tube's place.
+      if (uUnder > 0.5 && abs(vP.x - uStn.x) < ${UGX}.0) discard;
       vec3 N = normalize(vN);
       float x = vP.x, y = vP.y;
       // The motion smear and the pixel's own size blur every pattern along the tube.

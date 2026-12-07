@@ -27,7 +27,7 @@ function makeToyFixture() {
     access: {
       flash: 'none',
       flashOn: 'input',
-      motor: ['taps'],
+      motor: ['hold'],
       colour: 'none',
       sound: 'extra',
       motion: 'calm',
@@ -341,7 +341,7 @@ test('diffMeta handles legacy records with partial meta keys cleanly', () => {
   assert.deepEqual(diffMeta(legacyMeta, toy), {});
 });
 
-test('applyInventory round-trips expanded access gate and sensory categories and omits defaults', () => {
+test('applyInventory round-trips the access gate and hands, and omits defaults', () => {
   const dir = mkdtempSync(join(tmpdir(), 'stim-acc-'));
   try {
     const toy = makeToyFixture();
@@ -350,11 +350,7 @@ test('applyInventory round-trips expanded access gate and sensory categories and
 
     const rec = makeBaseRecord(toy);
     rec.access.gate = 'on';
-    rec.access.pattern = 'strong';
-    rec.access.contrast = 'glare';
-    rec.access.soundRisk = ['sudden', 'high'];
-    rec.access.motor = ['taps', 'tilt'];
-    rec.access.pace = 'fast';
+    rec.access.motor = ['drag', 'keys'];
     rec.access.notes = 'Private review note';
     writeFileSync(join(dir, 'docs', 'inventory', 'pop.json'), JSON.stringify(rec, null, 2) + '\n');
 
@@ -362,11 +358,7 @@ test('applyInventory round-trips expanded access gate and sensory categories and
     assert.deepEqual(res.updatedToys, ['pop']);
     const next = JSON.parse(readFileSync(join(dir, 'toys.json'), 'utf8')).pop;
     assert.equal(next.access.gate, 'on');
-    assert.equal(next.access.pattern, 'strong');
-    assert.equal(next.access.contrast, 'glare');
-    assert.deepEqual(next.access.soundRisk, ['sudden', 'high']);
-    assert.deepEqual(next.access.motor, ['taps', 'tilt']);
-    assert.equal(next.access.pace, 'fast');
+    assert.deepEqual(next.access.motor, ['drag', 'keys']);
     assert.equal(next.access.checked, true);
     assert.equal('notes' in next.access, false);
 
@@ -381,14 +373,10 @@ test('applyInventory round-trips expanded access gate and sensory categories and
           gate: 'auto',
           flash: 'none',
           flashOn: 'input',
-          pattern: 'none',
           motion: 'calm',
-          contrast: 'normal',
           colour: 'none',
           sound: 'extra',
-          soundRisk: [],
-          motor: ['taps'],
-          pace: 'free',
+          motor: ['hold'],
           calm: true,
         },
       },
@@ -397,10 +385,6 @@ test('applyInventory round-trips expanded access gate and sensory categories and
     assert.deepEqual(resetRes.updatedToys, ['pop']);
     const cleared = JSON.parse(readFileSync(join(dir, 'toys.json'), 'utf8')).pop;
     assert.equal('gate' in cleared.access, false);
-    assert.equal('pattern' in cleared.access, false);
-    assert.equal('contrast' in cleared.access, false);
-    assert.equal('soundRisk' in cleared.access, false);
-    assert.equal('pace' in cleared.access, false);
     assert.equal(cleared.access.checked, true);
   } finally {
     rmSync(dir, { recursive: true, force: true });

@@ -64,10 +64,14 @@ export function draw(svg) {
   const grads = [...svg.querySelectorAll('.hz, .bd, .gd')];
   // kx, ky: the knot's pull. on: the light.
   const REST = { kx: 0, ky: 0, on: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
     const k = [K[0] + st.kx, K[1] + st.ky];
-    const parts = THREADS.map(([end, bend], i) => { const c = quad(k, end, bend); return [curve(k, c, end), beads(k, c, end, i * 31)]; });
+    // Each thread sways out of step while hovered.
+    const parts = THREADS.map(([end, bend], i) => {
+      const c = quad(k, end, bend + 3 * Math.sin(2 * Math.PI * (st.run + i / THREADS.length)) * st.on);
+      return [curve(k, c, end), beads(k, c, end, i * 31)];
+    });
     ths.forEach(e => e.setAttribute('d', parts[+e.dataset.i][0]));
     gals.forEach(e => e.setAttribute('d', parts[+e.dataset.i][1]));
     galg.setAttribute('opacity', f(0.75 + 0.25 * st.on));
@@ -80,9 +84,17 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The knot leans toward the pointer; the threads bend with it.
   const aim = p => p && tw({ kx: clamp((p[0] - K[0]) * 0.14, -7, 7), ky: clamp((p[1] - K[1]) * 0.14, -7, 7) }, 2.8, 'power2.inOut');
+  let loop = null;
   return {
-    enter(p) { tw({ on: 1 }, 2.4, 'power1.inOut'); aim(p); },
+    enter(p) {
+      tw({ on: 1 }, 2.4, 'power1.inOut');
+      loop ??= gsap.to(st, { run: '+=1', duration: 16, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 3, 'power2.inOut'); },
+    leave() {
+      loop?.kill(); loop = null;
+      tw({ ...REST }, 3, 'power2.inOut');
+    },
   };
 }

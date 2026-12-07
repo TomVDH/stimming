@@ -14,19 +14,22 @@ import { FLASHGUARD } from '../shared/flashguard.js';
 import { GLASS_RAIN } from '../shared/glassrain.js';
 import { BOKEH } from '../shared/bokeh.js';
 import { VOL_NOISE } from '../shared/volnoise.js';
+import { GOBO, goboSun, growLeaves, goboWind, goboRenderer } from '../shared/gobo.js';
+import { SKY } from '../shared/sky.js';
+import { weather } from '../shared/weather.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
 
-// Each bench module: its file, and knobs as key, label, low, high, step, default, note.
+// Each bench module: its file, and knobs as key, label, low, high, step, default.
 // The output curves: the select's value, then its label.
 export const CURVES = [['ouFilm', 'Film (ouFilm)'], ['ouFilmAces', 'Fitted ACES (ouFilmAces)'], ['knee', 'Knee (ouKnee)'], ['none', 'No curve (ouSrgb)']];
 // The post chain's module defaults, for every scene but the post cards.
 export const POST = { threshold: 0.8, cap: 6, levels: 5, falloff: 0, knee: 0, strength: 0.6, tintR: 0, tintG: 0, tintB: 0, vig: 0.5, vigIn: 0.4, grain: 0.03, exposure: 1, curve: 'ouFilm', glow: true, grade: true, output: true };
-// A module's Dev rows as bench knobs; the bench shows only the notes it names.
+// A module's Dev rows as bench knobs, with no notes.
 // A knob keeps its call at index 7, so the call switch still works.
-const bare = (mod, notes = {}) => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d, , c]) => (c ? [k, l, lo, hi, st, d, notes[k] ?? '', c] : notes[k] ? [k, l, lo, hi, st, d, notes[k]] : [k, l, lo, hi, st, d]));
-const row = (mod, key, note) => bare(mod, note ? { [key]: note } : {}).find(([k]) => k === key);
+const bare = mod => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d, , c]) => (c ? [k, l, lo, hi, st, d, '', c] : [k, l, lo, hi, st, d]));
+const row = (mod, key) => bare(mod).find(([k]) => k === key);
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
@@ -38,48 +41,53 @@ export const BENCH = {
   grade: { name: 'Grade', file: 'grade.js', post: true, knobs: bare('grade') },
   output: { name: 'Output', file: 'output.js', post: true, curve: true, knobs: bare('output') },
   // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
-  flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'flFlare'], ['buoy', 'flBuoy']], knobs: bare('flare', {
-    size: 'flFlare: the whole flare. flBuoy: the orb only.', veil: 'The gains have no module default; the lab starts at a toy\u2019s middle.',
-    warmth: 'Above 0 pulls to orange; below 0, to cream.', thin: 'FL_BB.x: the streak line.', len: 'FL_BB.y', orbFall: 'FL_BB.z: low is a wide orb.', spread: 'FL_BB.w: ghosts along the line.',
-  }) },
+  flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'flFlare'], ['buoy', 'flBuoy']], knobs: bare('flare') },
   // The test card with broken pixels, through a lab blur; the call switches the guard.
   guard: { name: 'Flash guard', file: 'flashguard.js', calls: [['on', 'Guard on'], ['off', 'Guard off']], knobs: [
-    ['nan', 'NaN pixels', 0, 6, 1, 2, 'One pixel each of 0 / 0, as a driver can give.'],
-    ['inf', 'Inf pixels', 0, 6, 1, 2, 'One pixel each of 1 / 0: light past the half-float 65504.'],
-    ['spread', 'Blur levels', 1, 6, 1, 5, 'A toy\u2019s own blur: each level spreads a bad pixel wider.'],
-    ['strength', 'Blur strength', 0, 1, 0.01, 0.35, 'The lab blur adds the whole frame, with no threshold.'],
+    ['nan', 'NaN pixels', 0, 6, 1, 2],
+    ['inf', 'Inf pixels', 0, 6, 1, 2],
+    ['spread', 'Blur levels', 1, 6, 1, 5],
+    ['strength', 'Blur strength', 0, 1, 0.01, 0.35],
   ] },
-  daytime: { name: 'Daytime', file: 'daytime.js', knobs: bare('daytime', { tau: 'dayClock() eases the hour; press a preset to see it.', cell: 'photocell() width: how fast each lamp comes on.' }) },
+  daytime: { name: 'Daytime', file: 'daytime.js', knobs: bare('daytime') },
   // A deck in km, as in East Van Alley; the lobes run a lab copy of clPhase().
   clouds: { name: 'Clouds', file: 'clouds.js', half: true, knobs: [
-    ['cHour', 'Hour', 4, 21, 0.01, 6.7], ['yaw', 'Look', -1.5, 1.5, 0.01, 0, 'Turns the view off the sun.'],
+    ['cHour', 'Hour', 4, 21, 0.01, 6.7], ['yaw', 'Look', -1.5, 1.5, 0.01, 0],
     // The module's own knobs come from the toys' Dev rows.
-    row('clouds', 'gain', 'The toy\u2019s gain; k = gain × clShaftGate().'), row('clouds', 'ext'), row('clouds', 'reach'), row('clouds', 'base'), row('clouds', 'top'),
-    ['cover', 'Cover', 0, 1, 0.01, 0.45, 'Lab only: the test deck\u2019s coverage.'],
-    ['gF', 'Forward g', 0, 0.95, 0.01, 0.72], ['gB', 'Back g', -0.9, 0, 0.01, -0.2], ['lobe', 'Back share', 0, 1, 0.01, 0.35, 'Lobes: a lab copy of clPhase(). Module defaults give the shipped maths.'],
+    row('clouds', 'gain'), row('clouds', 'ext'), row('clouds', 'reach'), row('clouds', 'base'), row('clouds', 'top'),
+    ['cover', 'Cover', 0, 1, 0.01, 0.45],
+    ['gF', 'Forward g', 0, 0.95, 0.01, 0.72], ['gB', 'Back g', -0.9, 0, 0.01, -0.2], ['lobe', 'Back share', 0, 1, 0.01, 0.35],
   ] },
   // A test plume lit with smLight() and smPhase(); the look knobs are SmLook's.
   smoke: { name: 'Smoke', file: 'smoke.js', half: true, knobs: [
-    ...bare('smoke', { ambient: 'Ticks show the floor a toy reaches, after its own scale.' }),
-    ['lightAz', 'Light around', -3.14, 3.14, 0.01, 2.6, 'Lab only: 0 lights the plume from the front; ±3.14 from behind.'],
-    ['lightEl', 'Light height', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1, 'Lab only: the test plume.'],
+    ...bare('smoke'),
+    ['lightAz', 'Light around', -3.14, 3.14, 0.01, 2.6],
+    ['lightEl', 'Light height', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1],
   ] },
   // One slice through the baked cube, live from VOL_NOISE; the call picks the channel.
   noise: { name: 'Volume noise', file: 'volnoise.js', half: true, calls: [['all', 'R, G, B'], ['r', 'R billows'], ['g', 'G fine'], ['b', 'B Worley']], knobs: [
-    ['slice', 'Slice', 0, 1, 0.01, 0.5, 'The z of the slice; the cube tiles in z too.'],
-    ['tiles', 'Tiles', 1, 4, 1, 2, 'How often the cube repeats down the frame.'],
+    ['slice', 'Slice', 0, 1, 0.01, 0.5],
+    ['tiles', 'Tiles', 1, 4, 1, 2],
+  ] },
+  // Bloom, film grade and depth of field on a three.js 0.170 canvas: fxlab/postbench.js draws it.
+  // The defaults are Observatory's chain; a lens blur of 0 turns the depth of field off.
+  post3: { name: 'Three post', file: 'three-post.js', own: true, knobs: [
+    ['strength', 'Strength', 0, 2, 0.01, 0.5], ['radius', 'Radius', 0, 1, 0.01, 0.5], ['threshold', 'Threshold', 0, 6, 0.05, 2],
+    ['dirt', 'Lens dirt', 0, 4, 0.05, 1.6], ['vig', 'Vignette', 0, 1, 0.01, 0.6], ['grain', 'Grain', 0, 0.3, 0.005, 0.075],
+    ['focus', 'Focus (m)', 1, 40, 0.1, 6.5], ['aperture', 'Lens blur', 0, 0.04, 0.0005, 0.006],
+    ['exposure', 'Exposure', 0.2, 3, 0.01, 1.21],
   ] },
   // Fire's fluid on a WebGPU canvas: fxlab/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.
   fire: { name: 'Fire', file: 'fire.js', gpu: true, knobs: [
-    ['emitTemperature', 'Heat', 0, 12, 0.1, 5.5, 'Zero stops the burner. Fire’s own sliders set these knobs.'], ['emitDensity', 'Smoke', 0, 16, 0.1, 7],
+    ['emitTemperature', 'Heat', 0, 12, 0.1, 5.5], ['emitDensity', 'Smoke', 0, 16, 0.1, 7],
     ['buoyancy', 'Lift', 0, 8, 0.05, 3], ['weight', 'Smoke weight', 0, 1, 0.01, 0.15],
     ['turbulence', 'Turbulence', 0, 10, 0.1, 3.2], ['vorticity', 'Vorticity', 0, 10, 0.1, 3], ['swirl', 'Swirl', 0, 4, 0.05, 0],
     ['cooling', 'Cooling', 0, 3, 0.01, 0.77], ['dissipation', 'Smoke loss', 0, 2, 0.01, 0.42], ['velDamping', 'Damping', 0, 2, 0.01, 0.25],
-    ['intensity', 'Brightness', 0, 100, 1, 40], ['glowSpread', 'Glow spread', 1, 10, 0.1, 5, 'Low values give a wider glow.'],
+    ['intensity', 'Brightness', 0, 100, 1, 40], ['glowSpread', 'Glow spread', 1, 10, 0.1, 5],
     ['shadowAbsorption', 'Self-shadow', 0, 6, 0.05, 2], ['shadowAmbient', 'Shadow fill', 0, 1, 0.01, 0.5],
     ['asymmetry', 'Phase g', -0.9, 0.9, 0.01, 0], ['powder', 'Powder', 0, 1, 0.01, 0.59], ['multiScattering', 'Multi-scatter', 0, 1, 0.01, 1],
-    ['steps', 'March steps', 8, 48, 1, 22, 'setSteps(): Fire’s quality steps use 12 to 22.'],
+    ['steps', 'March steps', 8, 48, 1, 22],
   ] },
   // Rain on a pane over the Daytime test scene; anim gives it the Play clock.
   // The knobs are the roots; a toy's call drives them through DEV_WIRES.
@@ -87,10 +95,28 @@ export const BENCH = {
     ...bare('glass'),
     ['hour', 'Hour', 0, 24, 0.05, 19.5],
   ] },
+  // Leaf shadows' shadow; anim gives it the Play clock.
+  // The call shows the shadow alone, or on a plaster wall.
+  // groups put a heading over each run of knobs.
+  gobo: { name: 'Gobo', file: 'gobo.js', anim: true, calls: [['shadow', 'Shadow'], ['lit', 'Lit wall']],
+    // The card draws the clean filter; Compare puts the toy's own on the left.
+    compare: [['orig', 'Original filter', { filter: 'v1' }, 'Clean filter']], postK: { grain: 0.004 },
+    groups: [['Shadow', 'cover'], ['Sun', 'az'], ['Wind', 'breeze'], ['View', 'span']], knobs: [
+      ['cover', 'Leaf cover', 0.3, 1.6, 0.01, 1], ['soft', 'Softness', 0.2, 3, 0.01, 1],
+      ['depth', 'Depth', 0, 1, 0.01, 1], ['size', 'Sun size', 0.25, 4, 0.01, 1],
+      ['az', 'Sun around', 0, 80, 0.5, 58], ['el', 'Sun height', 5, 80, 0.5, 28],
+      ['breeze', 'Breeze', 0, 1, 0.01, 0.35],
+      ['span', 'Wall width (m)', 0.6, 4.4, 0.05, 2.4], ['taps', 'Blur taps', 0.25, 1, 0.05, 1],
+    ] },
+  // A road to the hills: weather()'s haze, cloud and fog, by the hour.
+  weather: { name: 'Weather', file: 'weather.js', knobs: [
+    ['storm', 'Storm', 0, 1, 0.01, 0.2], ['fog', 'Fog', 0, 1, 0.01, 0.6],
+    ['wHour', 'Hour', 4, 21, 0.01, 8.5], ['yaw', 'Look', -1.5, 1.5, 0.01, 0],
+  ] },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   precip: { name: 'Precip', file: 'precipfield.js', anim: true, knobs: [
-    ...bare('precip', { expo: 'The streak: one exposure of travel.' }),
-    ['count', 'Drops', 500, 20000, 100, 6000, 'Lab only, like the focus and the lens.'], ['focus', 'Focus (m)', 1, 12, 0.1, 4], ['aper', 'Lens blur', 0, 0.03, 0.0005, 0.008],
+    ...bare('precip'),
+    ['count', 'Drops', 500, 20000, 100, 6000], ['focus', 'Focus (m)', 1, 12, 0.1, 4], ['aper', 'Lens blur', 0, 0.03, 0.0005, 0.008],
   ] },
 };
 
@@ -407,7 +433,85 @@ uniform vec2 uRad;
 ${BOKEH}
 void main() { o = vec4(bokeh(uSrc, vUv, uRad, 0.0, 0.015, 500.0, 0.3), 1.0); }`;
 
+// The Weather card: a road to the hills, posts down it, haze and fog.
+// The fog is skHaze() with weather()'s fogD and fogH.
+const WX_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform vec2 uRes;
+uniform vec3 uZen, uMid, uBand, uSunD, uKey, uAmb;
+uniform float uSunUp, uYaw;
+uniform float uHazeD, uFogD, uFogH, uSunK, uCloud;
+${SKY}
+float wxH(float x) { return fract(sin(x * 127.1) * 43758.5453); }
+float wxN(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(wxH(i), wxH(i + 1.0), f); }
+void main() {
+  float asp = uRes.x / uRes.y;
+  vec2 q = (vUv - 0.5) * 2.0 * vec2(asp, 1.0);
+  vec3 cam = vec3(0.0, 1.7, 0.0);
+  vec3 fw = normalize(vec3(sin(uYaw), -0.03, cos(uYaw))), rt = normalize(cross(vec3(0, 1, 0), fw)), up = cross(fw, rt);
+  vec3 rd = normalize(fw + (q.x * rt + q.y * up) * 0.6);
+  float mu = dot(rd, uSunD), ty = clamp(rd.y, 0.0, 1.0);
+  // The sky greys under the cloud cover.
+  vec3 sky = mix(uBand, uMid, smoothstep(0.0, 0.15, ty));
+  sky = mix(sky, uZen, smoothstep(0.1, 0.7, ty));
+  sky = mix(sky, vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722)) * 1.1), 0.75 * uCloud);
+  float sunK = uSunK * (1.0 - 0.8 * uCloud);
+  vec3 c = sky + uKey * uSunUp * sunK * (40.0 * smoothstep(0.9996, 0.9998, mu) + 0.3 * pow(max(mu, 0.0), 48.0));
+  // The ground, with a road and its dashed centre line.
+  float t = 1e6;
+  vec3 alb = vec3(0.0), n = vec3(0.0, 1.0, 0.0);
+  if (rd.y < 0.0) {
+    t = -cam.y / rd.y;
+    vec3 P = cam + rd * t;
+    alb = abs(P.x) < 3.0 ? vec3(0.035) + 0.2 * step(abs(P.x), 0.08) * step(fract(P.z / 6.0), 0.5) : vec3(0.06, 0.075, 0.045);
+  }
+  // Two ridges, at 1.5 km and 4 km.
+  float hz = length(rd.xz), az = atan(rd.x, rd.z);
+  for (int i = 1; i >= 0; i--) {
+    float R = i == 0 ? 1500.0 : 4000.0, tr = R / hz;
+    float h = i == 0 ? 15.0 + 70.0 * wxN(az * 9.0 + 3.0) : 60.0 + 200.0 * wxN(az * 5.0);
+    if (cam.y + rd.y * tr < h && tr < t) { t = tr; alb = vec3(0.06, 0.08, 0.05); n = normalize(vec3(0.0, 1.0, -0.4)); }
+  }
+  // Posts down both sides of the road, farther and farther apart.
+  for (int i = 0; i < 14; i++) {
+    float z = 10.0 * pow(1.4, float(i)), x = mod(float(i), 2.0) < 0.5 ? -4.5 : 4.5;
+    vec2 oc = cam.xz - vec2(x, z);
+    float a = dot(rd.xz, rd.xz), b = dot(oc, rd.xz), cc = dot(oc, oc) - 0.014, dk = b * b - a * cc;
+    if (dk < 0.0) continue;
+    float tp = (-b - sqrt(dk)) / a, y = cam.y + rd.y * tp;
+    if (tp > 0.0 && tp < t && y > 0.0 && y < 5.0) { t = tp; alb = vec3(0.04); n = normalize(vec3((cam.xz + rd.xz * tp - vec2(x, z)), 0.0).xzy); }
+  }
+  // Under fog and cloud the sky light turns grey.
+  vec3 amb = mix(vec3(dot(uAmb, vec3(0.2126, 0.7152, 0.0722))), uAmb, sunK);
+  if (t < 1e5) c = alb * (uKey * max(dot(n, uSunD), 0.0) * 3.0 * sunK + amb * 3.0);
+  // The haze, then the fog layer; the fog takes the horizon's light.
+  vec3 P = cam + rd * min(t, 20000.0);
+  vec3 hzC = mix(uBand, uMid, 0.5);
+  vec3 fogC = mix(hzC, vec3(dot(hzC, vec3(0.2126, 0.7152, 0.0722))), 0.6) * (1.0 + 1.2 * uSunUp * sunK * pow(max(mu, 0.0), 8.0));
+  c = mix(c, hzC, skHaze(cam, P, uHazeD, 1500.0));
+  c = mix(c, fogC, skHaze(cam, P, uFogD, uFogH));
+  o = vec4(c, 1.0);
+}`;
+
 // The post chain: bloom, grade, then one output curve; each part can switch off.
+// The Gobo card: the shadow alone, or plaster lit by Leaf shadows' sun, sky and bounce.
+// The wall is flat and faces you, so only the dapple changes with the sun.
+const GOBO_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uFar, uNear;
+uniform vec4 uRect, uWall;
+uniform int uMask;
+${GOBO}
+void main() {
+  vec2 p = uWall.xy + vUv * uWall.zw;
+  vec3 T = goboT(uFar, uNear, uRect, p);
+  if (uMask == 1) { o = vec4(T, 1.0); return; }
+  vec3 light = vec3(3.1, 1.86, 0.88) * T + vec3(0.15, 0.2, 0.33) + vec3(0.085, 0.055, 0.03) * (1.0 - vUv.y);
+  o = vec4(vec3(0.72, 0.62, 0.49) * light, 1.0);
+}`;
+
 const FINAL_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
@@ -461,7 +565,12 @@ void main() {
  * @param {WebGL2RenderingContext} gl
  */
 export async function bench(gl) {
-  const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), gr: program(gl, TRI_VS, GR_FS), bkDown: program(gl, TRI_VS, BK_DOWN), bk: program(gl, TRI_VS, BK_FS), pf: program(gl, PF_VS, PF_FS), down: program(gl, TRI_VS, LAB_DOWN), up: program(gl, TRI_VS, LAB_UP) });
+  const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), gr: program(gl, TRI_VS, GR_FS), bkDown: program(gl, TRI_VS, BK_DOWN), bk: program(gl, TRI_VS, BK_FS), pf: program(gl, PF_VS, PF_FS), down: program(gl, TRI_VS, LAB_DOWN), up: program(gl, TRI_VS, LAB_UP), gobo: program(gl, TRI_VS, GOBO_FS), wx: program(gl, TRI_VS, WX_FS) });
+  // The Gobo card: Leaf shadows' tree, already swaying, as the toy starts it.
+  let tree = growLeaves(7), wind = goboWind(tree), cover = 1;
+  const gobo = await goboRenderer(gl, { tree });
+  for (let i = 0; i < 90; i++) wind.springs(1 / 30, 0.35);
+  let goboKey = '', goboClock = 0, goboWall = { x: -1.2, y: -0.75, w: 2.4, h: 1.5 };
   // Six levels: some toys run six.
   const bloom = bloomChain(gl, { max: 6 }), vao = gl.createVertexArray();
   /** @type {ReturnType<typeof target>[]} The lab blur's levels: down, then up. */
@@ -501,14 +610,17 @@ export async function bench(gl) {
   const mem = {};
   let wireT = 0;
   return {
+    /** Sends a gust front in from the wall's left edge. */
+    gust() { wind.gust(goboWall.x - 0.6, 1); },
     /**
      * Draws one module's scene to the canvas.
      * @param {string} id @param {Record<string, number>} v @param {number} W @param {number} H
      * @param {number} [t] The drops' clock, in seconds.
      * @param {Record<string, any>} [post] The post chain's values; module defaults when left out.
      * @param {number[]} [torch] The test card's light, 0 to 1 on the frame.
+     * @param {number} [clip] The last pass draws only right of this pixel column.
      */
-    draw(id, v, W, H, t = 0, post = POST, torch = [0.82, 0.88]) {
+    draw(id, v, W, H, t = 0, post = POST, torch = [0.82, 0.88], clip = 0) {
       // The cloud march runs at half size; the final pass scales it up.
       const k = BENCH[id].half ? 0.5 : 1, sw = Math.max(1, Math.round(W * k)), sh = Math.max(1, Math.round(H * k));
       if (!sceneT || sceneT.w !== sw || sceneT.h !== sh) { if (sceneT) free(gl, sceneT); sceneT = target(gl, sw, sh); }
@@ -546,7 +658,45 @@ export async function bench(gl) {
       gl.uniform3fv(u.uKey, d.light.map(x => x * d.level)); gl.uniform3fv(u.uAmb, d.ambient);
       gl.uniform1f(u.uStars, d.stars); gl.uniform1f(u.uSunUp, d.sunUp); gl.uniform1f(u.uMoonUp, d.moonUp);
       gl.uniform1fv(u.uLamp, MARKS.map(m => photocell(d.lamps, m, v.cell ?? 0.025)));
-      tri(gl, sceneT, vao);
+      if (id === 'weather') {
+        const x = P.wx.u, wd = dayAt(v.wHour), w = weather(v.storm, { fog: v.fog });
+        gl.useProgram(P.wx.p);
+        gl.uniform2f(x.uRes, sw, sh);
+        gl.uniform3fv(x.uZen, wd.sky.zen); gl.uniform3fv(x.uMid, wd.sky.mid); gl.uniform3fv(x.uBand, wd.sky.band);
+        gl.uniform3fv(x.uSunD, wd.sun); gl.uniform3fv(x.uKey, wd.light.map(c => c * wd.level)); gl.uniform3fv(x.uAmb, wd.ambient);
+        gl.uniform1f(x.uSunUp, wd.sunUp); gl.uniform1f(x.uYaw, v.yaw);
+        // The haze as the toys pass it to skHaze().
+        gl.uniform1f(x.uHazeD, w.haze * 0.0008); gl.uniform1f(x.uFogD, w.fogD); gl.uniform1f(x.uFogH, w.fogH);
+        gl.uniform1f(x.uSunK, w.sunK); gl.uniform1f(x.uCloud, w.clouds);
+        tri(gl, sceneT, vao);
+      } else if (id !== 'gobo') tri(gl, sceneT, vao);
+      else {
+        // The wall in metres, centred; its width is the knob.
+        const span = v.span;
+        goboWall = { x: -span / 2, y: -span * sh / sw / 2, w: span, h: span * sh / sw };
+        const key = `${sw}x${sh}:${span}`;
+        if (key !== goboKey) { goboKey = key; gobo.resize(goboWall, span / sw); }
+        // A new cover grows a new tree; its wind starts swaying, as the toy's does.
+        if (v.cover !== cover) {
+          cover = v.cover;
+          tree = growLeaves(7, { cover });
+          wind = goboWind(tree);
+          for (let i = 0; i < 90; i++) wind.springs(1 / 30, v.breeze);
+          gobo.setTree(tree);
+        }
+        const dt = Math.min(0.1, Math.max(0, t - goboClock));
+        goboClock = t;
+        wind.advance(dt, { amb: v.breeze, right: goboWall.x + goboWall.w + 6 });
+        gobo.render({ br: wind.pack(), pt: wind.pt, pf: wind.pf, taps: v.taps, sun: goboSun(v.az, v.el, v.size), soft: v.soft, depth: v.depth, filter: v.filter ?? 'clean' });
+        const g = P.gobo, r = gobo.rect;
+        gl.useProgram(g.p);
+        bind(gl, g, 'uFar', 0, gobo.far);
+        bind(gl, g, 'uNear', 1, gobo.near);
+        gl.uniform4f(g.u.uRect, r.x, r.y, r.w, r.h);
+        gl.uniform4f(g.u.uWall, goboWall.x, goboWall.y, goboWall.w, goboWall.h);
+        gl.uniform1i(g.u.uMask, v.call === 'lit' ? 0 : 1);
+        tri(gl, sceneT, vao);
+      }
       // The drops add onto the scene target.
       if (id === 'precip') {
         const q = P.pf, w = q.u;
@@ -620,7 +770,10 @@ export async function bench(gl) {
       // With output off, the frame shows linear light clipped to sRGB.
       gl.uniform1f(f.uExpo, q.output ? q.exposure : 1);
       gl.uniform1i(f.uCurve, q.output ? Math.max(0, CURVES.findIndex(c => c[0] === q.curve)) : 3);
+      // A compare draws its right side over the left with a scissor.
+      if (clip > 0) { gl.enable(gl.SCISSOR_TEST); gl.scissor(clip, 0, W - clip, H); }
       tri(gl, null);
+      gl.disable(gl.SCISSOR_TEST);
     },
   };
 }

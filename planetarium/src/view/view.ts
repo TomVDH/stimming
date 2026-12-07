@@ -1,0 +1,92 @@
+// The renderer, the scene, the Sun's light and the camera.
+// The rig decides where the camera stands; the view only places it.
+import { Color, DirectionalLight, LinearSRGBColorSpace, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from 'three/webgpu';
+import { oklchLinear } from '../../../shared/stim.js';
+import { detail } from '../../../shared/detail.js';
+import { forceGL, visibleDeadline } from '../backend.ts';
+import { makePost, type Post } from './post.ts';
+import type { WorldId } from '../world/bodies.ts';
+
+// The Sun stands to the left: a 60 degree phase angle on the full view.
+export const PHASE = 60;
+const P = PHASE * Math.PI / 180;
+export const SUN = new Vector3(-Math.sin(P), 0, Math.cos(P));
+
+// The box round each world that the full view holds, in its radii.
+// Saturn's box leaves room for the rings.
+const FRAME: Record<WorldId, [number, number]> = { earth: [1, 1], saturn: [2.35, 1.05], moon: [1, 1] };
+// The box fills this share of the open stage.
+const FILL = 0.66;
+// The full view's lens, in degrees.
+export const FULL_LENS = 25;
+
+export type Cover = () => { top: number; bottom: number };
+// eye: the camera's place in radii; lens in degrees; shift moves the world's centre, in pixels, right and up.
+export type Pose = { eye: [number, number, number]; lens: number; shift: [number, number] };
+export type View = {
+  renderer: WebGPURenderer;
+  scene: Scene;
+  camera: PerspectiveCamera;
+  // The final image: the scene, then the film grain.
+  post: Post;
+  resize(): void;
+  frameOn(id: WorldId): void;
+  // The canvas and the open stage, in CSS pixels; offset lifts the centre into the open stage.
+  frame(): { w: number; h: number; open: number; offset: number };
+  // The picked world's radius in pixels on the full view.
+  fullRadius(): number;
+  place(p: Pose): void;
+  // Feeds the slow-frame watch; dt in seconds.
+  watch(dt: number): void;
+  render(): void;
+};
+
+export async function createView(canvas: HTMLCanvasElement, cover: Cover): Promise<View> {
+  const renderer = new WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance', forceWebGL: forceGL(location.search, navigator.userAgent) });
+  // With no usable context, init() can hang, not throw: it gets 20 seconds in view.
+  const dl = visibleDeadline(20000, cb => requestAnimationFrame(cb));
+  try { await Promise.race([renderer.init(), dl.promise]); } finally { dl.stop(); }
+  const scene = new Scene();
+  scene.background = new Color().setRGB(...(oklchLinear(0.07, 0.008, 265) as [number, number, number]), LinearSRGBColorSpace);
+  const sun = new DirectionalLight(0xffffff, 3);
+  sun.position.copy(SUN).multiplyScalar(10);
+  scene.add(sun);
+  const camera = new PerspectiveCamera(FULL_LENS, 1, 0.05, 2000);
+  const post = makePost(renderer, scene, camera);
+  const D = detail({ maxDpr: 2, budget: 2.6e6, onChange: () => view.resize() });
+  let box = FRAME.earth;
+  const size = { w: 1, h: 1 };
+
+  const view: View = {
+    renderer, scene, camera, post,
+    resize() {
+      const r = canvas.getBoundingClientRect();
+      size.w = Math.max(1, r.width); size.h = Math.max(1, r.height);
+      renderer.setPixelRatio(D.dpr(size.w, size.h));
+      renderer.setSize(size.w, size.h, false);
+      camera.aspect = size.w / size.h;
+    },
+    frameOn(id) { box = FRAME[id]; },
+    frame() {
+      const c = cover();
+      return { w: size.w, h: size.h, open: Math.max(1, size.h - c.top - c.bottom), offset: (c.bottom - c.top) / 2 };
+    },
+    fullRadius() {
+      const { w, open } = view.frame();
+      return Math.min(FILL * open / (2 * box[1]), FILL * w / (2 * box[0]));
+    },
+    place({ eye, lens, shift }) {
+      camera.fov = lens;
+      camera.near = 0.02; camera.far = 2000;
+      // The view window moves opposite to where the world should go.
+      camera.setViewOffset(size.w, size.h, -shift[0], shift[1], size.w, size.h);
+      camera.updateProjectionMatrix();
+      camera.position.set(...eye);
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld();
+    },
+    watch(dt) { D.frame(dt); },
+    render() { post.render(); },
+  };
+  return view;
+}

@@ -1,0 +1,240 @@
+// The bar: World (the tray), Moons, Turn, Info, Settings, How to play; the camera and card rows under Dev.
+import { initPage } from '../../../shared/stim.js';
+import { TOY, save } from '../setup.ts';
+import { state } from '../state.ts';
+import { MOONS, ORDER, WORLDS, homeOf, type WorldId } from '../world/bodies.ts';
+import { RATES } from '../turn.ts';
+import { glyph } from './glyphs.ts';
+import { CARD_STYLES } from '../../../shared/catalog/card.js';
+import { CUTS } from '../view/cuts.ts';
+import { DEV_ROWS, readRows } from '../../../shared/devrows.js';
+import { PROBE_LOOKS, probeExport, probeFlat, probeLook, probeUniforms, type ProbeNumbers } from '../../../shared/probecam.js';
+
+// A world's size in the tray, on a log scale of its radius.
+const sizeOf = (rKm: number) => Math.min(1, Math.max(0, 0.25 + 0.75 * (Math.log10(rKm / 6378) + 1.15) / 2.2));
+
+const item = (id: WorldId, group = WORLDS[id].group) => {
+  const w = WORLDS[id];
+  return { value: id, label: w.name, group, colour: w.colour, size: sizeOf(w.rKm), preview: glyph(id), aria: w.name };
+};
+const TRAY = ORDER.map(id => item(id));
+// The ribbon's items stand from the start: Earth is the one world with moons yet.
+const MOON_TRAY = [item('earth', 'World'), ...(MOONS.earth ?? []).map(id => item(id, 'Moons'))];
+
+const TURN_ICON = '<svg class="pl-turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.8v3.4h-3.4"/></svg>';
+const rateLabel = () => `${TURN_ICON}<span>${RATES.find(r => r[0] === state.rate)?.[1] ?? ''}</span>`;
+const worldLabel = () => {
+  const w = WORLDS[state.world];
+  return glyph(w.id, 'pl-glyph pl-bar-glyph').replace('<svg ', `<svg style="color: color-mix(in oklch, ${w.colour}, white 25%)" `) + `<span>${w.name}</span>`;
+};
+
+// The scene binds these once it stands.
+export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, views() {}, zoom(_dz: number) {}, camera() {}, cut(_w: WorldId, _id: string) {}, cutStep() {}, earth() {}, moon() {}, sun() {}, post() {} };
+
+// The camera's point of view per stop, for Tom to tune under ?dev.
+// Each entry: id, label, min, max, step, value.
+type Cam = [string, string, number, number, number, number];
+const CAM: [string, Cam[]][] = [
+  ['Long lens', [['longPhase', 'Phase angle', 90, 178, 1, 160], ['longLens', 'Lens', 3, 30, 0.5, 9], ['longSize', 'Size', 0.4, 3, 0.05, 1.5],
+    ['longAcross', 'Across', -1.5, 1.5, 0.05, 0.8], ['longUp', 'Up', -1.5, 1.5, 0.05, -0.75], ['blade', 'Blade', 0, 20, 0.5, 4]]],
+  ['Wide', [['widePhase', 'Phase angle', 60, 178, 1, 115], ['wideLens', 'Lens', 4, 30, 0.5, 16], ['wideSize', 'Size', 0.3, 2.5, 0.05, 0.95],
+    ['wideAcross', 'Across', -1.5, 1.5, 0.05, 0.45], ['wideUp', 'Up', -1.5, 1.5, 0.05, -0.35], ['wideSink', 'Sink', 0, 1, 0.05, 0.55]]],
+];
+const HINTS: Record<string, string> = {
+  Phase: 'The angle between the Sun and the eye, seen from the world, in degrees.',
+  Lens: 'The field of view, in degrees; smaller is a longer lens.',
+  Size: "The world's radius in short half-sides of the open stage.",
+  Across: "Moves the world's centre right, in half-widths.",
+  Up: "Moves the world's centre up, in half-heights.",
+  Blade: "How far the equator plane opens on the long lens, in degrees.",
+  Sink: 'How far the eye sinks toward the equator plane: 0 none, 1 to the blade.',
+};
+
+
+// The probe camera's Dev rows: four groups, each a DEV_ROWS module.
+const PROBE_MODS = ['probe', 'probeTone', 'probeFilm', 'probeFaults'] as const;
+// The rows' values, as readRows() fills them.
+const probeKnobs: Record<string, number> = {};
+const readProbe = () => { for (const m of PROBE_MODS) readRows(ui, m, probeKnobs); };
+// The picked probe camera's numbers; null is off.
+export function probeNow(): ProbeNumbers | null {
+  readProbe();
+  const look = probeLook(String(ui.setting('probe')?.value ?? 'off'));
+  return look ? probeUniforms(look, probeKnobs) : null;
+}
+
+// Each camera keeps its own Dev knobs (Tom, 2026-12-06): "edit per preset".
+const KNOBS_KEY = `stimming.${TOY}.probe.presets`;
+const knobStore = (): Record<string, Record<string, number>> => {
+  try { return JSON.parse(localStorage.getItem(KNOBS_KEY) ?? '{}'); } catch { return {}; }
+};
+type Handle = { value: unknown; set(v: unknown, fire?: boolean): void };
+const row = (id: string) => (ui.setting as (id: string) => Handle | undefined)(id);
+// The camera the sliders show now.
+let shown = 'off';
+// Saves the sliders under the camera they show.
+function keepKnobs() {
+  if (shown === 'off') return;
+  readProbe();
+  const all = knobStore();
+  all[shown] = { ...probeKnobs };
+  try { localStorage.setItem(KNOBS_KEY, JSON.stringify(all)); } catch { /* storage is optional */ }
+}
+// Fills the rows with the camera's saved values, else its preset.
+function loadKnobs(cam: string) {
+  const look = probeLook(cam);
+  if (!look) return;
+  const own = { ...probeFlat(look), ...knobStore()[cam] };
+  for (const m of PROBE_MODS) for (const [id, , , , , value] of DEV_ROWS[m].rows) row(`${m}.${id}`)?.set(own[id] ?? value);
+}
+// Picks a camera from Settings or Dev; its own values fill the rows.
+function pickProbe(cam: string) {
+  keepKnobs();
+  shown = cam;
+  row('probe')?.set(cam);
+  row('probeCam')?.set(cam);
+  loadKnobs(cam);
+  H.post();
+}
+
+// Copies the picked camera's parameters, then saves them as a file.
+function exportProbe() {
+  readProbe();
+  const look = probeLook(String(ui.setting('probe')?.value ?? 'off')) ?? PROBE_LOOKS[0];
+  const text = JSON.stringify(probeExport(look, probeKnobs), null, 2) + '\n';
+  navigator.clipboard?.writeText(text).catch(() => {});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = `probe-${look.id}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+const PROBE_OPTIONS = [{ value: 'off', label: 'Off' }, ...PROBE_LOOKS.map(l => ({ value: l.id, label: l.name }))];
+
+export const ui = initPage({ id: TOY, bar: {
+  actions: [
+    { verb: 'world', label: worldLabel(), onPress: () => tray()?.toggle(), tray: {
+      ribbon: true, title: 'World', options: TRAY, closeKey: 'W', get: () => homeOf(state.world), onPick: (v: string) => pickWorld(v as WorldId),
+      onOpen: (on: boolean) => H.tray(on),
+    } },
+    // A world with moons shows this; the ribbon holds the world and its moons.
+    { verb: 'moons', label: 'Moons', key: 'M', onPress: () => trayOf('moons')?.toggle(), tray: {
+      ribbon: true, title: 'Moons', options: MOON_TRAY, closeKey: 'M', get: () => state.world, onPick: (v: string) => pickWorld(v as WorldId),
+      onOpen: (on: boolean) => H.tray(on),
+    } },
+    { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate() },
+    { verb: 'info', label: 'Info', key: 'I', onPress: () => H.info() },
+  ],
+  quality: true,
+  // Tom, 2026-12-06: the probe cameras are a player's setting.
+  settings: [
+    { type: 'choice', id: 'probe', label: 'Camera', hint: 'See the world through a space probe\u2019s camera.', value: 'off', persist: true,
+      options: PROBE_OPTIONS, onPick: (v: string) => pickProbe(v) },
+  ],
+  dev: [
+    { type: 'choice', id: 'views', group: 'Zoom', label: 'Views', hint: 'Orbit: a plain orbit and zoom. Crest: the long lens, wide and full stops.', value: 'orbit', persist: true,
+      options: [{ value: 'orbit', label: 'Orbit' }, { value: 'crest', label: 'Crest' }], onPick: () => H.views() },
+    // Weight 2 is the house zoom, as Star Chart's.
+    { type: 'slider', id: 'zoomWeight', group: 'Zoom', label: 'Zoom weight', hint: 'How heavy the zoom feels: each step settles over about 1.1 s times this.', min: 0.3, max: 3, step: 0.05, value: 2, persist: true },
+    ...CAM.flatMap(([group, rows]) => rows.map(([id, label, min, max, step, value]) => ({
+      type: 'slider' as const, id, group, label, hint: HINTS[label.split(' ')[0]], min, max, step, value, persist: true, onInput: () => H.camera() }))),
+    { type: 'choice', id: 'season', group: 'Earth', label: 'Season', hint: "The land's colour: Today blends January and July by the date.", value: 'today', persist: true,
+      options: [{ value: 'today', label: 'Today' }, { value: 'jan', label: 'January' }, { value: 'jul', label: 'July' }], onPick: () => H.earth() },
+    { type: 'slider', id: 'glint', group: 'Earth', label: 'Glint', hint: "The sea's roughness: smaller gives a tighter, brighter glint.", min: 0.05, max: 0.6, step: 0.01, value: 0.25, persist: true, onInput: () => H.earth() },
+    { type: 'slider', id: 'air', group: 'Earth', label: 'Air', hint: "The air's light: 1 matches the Sun's.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
+    { type: 'slider', id: 'clouds', group: 'Earth', label: 'Clouds', hint: "The clouds' thickness: 0 clears the sky; 1 is NASA's map.", min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
+    { type: 'slider', id: 'aurora', group: 'Earth', label: 'Aurora', hint: "The aurora's brightness: 0 hides it.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
+    { type: 'slider', id: 'lightning', group: 'Earth', label: 'Lightning', hint: "The flashes' brightness: 0 hides them.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
+    { type: 'slider', id: 'relief', group: 'Earth', label: 'Relief', hint: 'How strongly the mountains shade the light.', min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
+    { type: 'slider', id: 'moonRelief', group: 'Moon', label: 'Relief', hint: 'How strongly the craters and mountains shade the light.', min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.moon() },
+    { type: 'slider', id: 'sun', group: 'Sun', label: 'Flare', hint: "The flare's strength round the Sun; 0 hides the Sun.", min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.sun() },
+    { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
+      options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => H.card() },
+    { type: 'button', id: 'cardShow', group: 'Card', label: 'Card', hint: 'Plays the card now.', text: 'Show', onClick: () => H.card() },
+    { type: 'slider', id: 'split', group: 'Post', label: 'Colour split', hint: "Red and blue fringes toward the frame's edge, as a lens splits colour.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
+    { type: 'slider', id: 'halation', group: 'Post', label: 'Halation', hint: 'The red glow film gives round bright light.', min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
+    { type: 'slider', id: 'dirt', group: 'Post', label: 'Lens dirt', hint: "Smudges on the glass that catch the Sun's light.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
+    { type: 'slider', id: 'grain', group: 'Post', label: 'Grain', hint: 'Film grain, even over the whole frame, still while the toy sleeps.', min: 0, max: 5, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
+    // The same pick as Settings › Camera: step the cameras here to tune each.
+    { type: 'choice', id: 'probeCam', group: DEV_ROWS.probe.group, label: 'Camera', hint: 'The camera these rows tune; each camera keeps its own.', value: 'off',
+      options: PROBE_OPTIONS, onPick: (v: string) => pickProbe(v) },
+    // The module's own rows, as moduleRows() builds them, typed for the bar.
+    ...PROBE_MODS.flatMap(m => DEV_ROWS[m].rows.map(([id, label, min, max, step, value, hint]) => ({
+      type: 'slider' as const, id: `${m}.${id}`, group: DEV_ROWS[m].group, label, hint, min, max, step, value, persist: true,
+      onInput: () => { keepKnobs(); H.post(); } }))),
+    { type: 'button', id: 'probeJson', group: DEV_ROWS.probe.group, label: 'Export', hint: 'Copies and saves the camera\u2019s parameters as JSON.', text: 'JSON', onClick: () => exportProbe() },
+    // Each world's camera cuts; C steps the shown world's.
+    ...(Object.keys(CUTS) as WorldId[]).map(w => ({
+      type: 'choice' as const, id: `cut_${w}`, group: 'Cameras', label: WORLDS[w].name, value: 'free',
+      hint: `${WORLDS[w].name}'s fixed shots. C steps them; L, a drag or the wheel goes back to Free.`,
+      options: [{ value: 'free', label: 'Free' }, ...(CUTS[w] ?? []).map(c => ({ value: c.id, label: c.label }))], onPick: (v: string) => H.cut(w, v) })),
+  ],
+  help: [
+    ['W', 'World'],
+    ['[', 'Previous or next world, [ and ]'],
+    ['M', 'Moons of this world'],
+    ['T', 'Turn speed'],
+    ['L', 'Back to the full view; Crest views: long lens, full or wide'],
+    ['C', 'Camera cuts of this world; L goes back'],
+    ['scroll', 'Zoom; - and = too'],
+    ['drag', 'Orbit the world'],
+    ['I', 'Card; again for the article'],
+  ],
+} });
+
+// The Dev row starts on the stored pick; the rows take its values.
+shown = String(row('probe')?.value ?? 'off');
+row('probeCam')?.set(shown);
+loadKnobs(shown);
+
+type Tray = { open(on?: boolean): void; toggle(): void; sync(): void; readonly isOpen: boolean };
+// The tray's handle comes with the Signal bar; before then there is none.
+const trayOf = (verb: string): Tray | null => {
+  try { return (ui.action(verb)?.tray ?? null) as Tray | null; } catch { return null; }
+};
+// The open tray, else the world tray.
+export function tray(): Tray | null {
+  const m = trayOf('moons');
+  return m?.isOpen ? m : trayOf('world');
+}
+// Moons shows only on a world that has moons.
+const syncMoons = () => { const a = ui.action('moons'); if (a) a.hidden = !MOONS[homeOf(state.world)]; };
+syncMoons();
+const setLabel = (verb: string, html: string) => { const a = ui.action(verb); if (a) a.label = html; };
+
+export function pickWorld(id: WorldId) {
+  if (id === state.world) return;
+  state.world = id;
+  save('world', id);
+  setLabel('world', worldLabel());
+  syncMoons();
+  trayOf('world')?.sync();
+  trayOf('moons')?.sync();
+  H.world(id);
+}
+
+function cycleRate() {
+  const i = RATES.findIndex(r => r[0] === state.rate);
+  state.rate = RATES[(i + 1) % RATES.length][0];
+  save('rate', state.rate);
+  setLabel('turn', rateLabel());
+  H.rate();
+}
+
+// W opens the world tray; [ and ] step through the worlds; Escape shuts the article.
+// L steps the stops; C steps the cuts; - and = zoom.
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented || tray()?.isOpen) return;
+  if ((e.target as Element | null)?.closest?.('input, textarea, select, .sg-sheet')) return;
+  const step = e.key === ']' ? 1 : e.key === '[' ? -1 : 0;
+  if (e.key === 'w' || e.key === 'W') tray()?.open(true);
+  else if (e.key === 'Escape' && H.escape()) { /* The article shut. */ }
+  else if (step) pickWorld(ORDER[(ORDER.indexOf(homeOf(state.world)) + step + ORDER.length) % ORDER.length]);
+  else if (e.key === 'l' || e.key === 'L') H.lens();
+  else if (e.key === 'c' || e.key === 'C') H.cutStep();
+  else if (e.key === '-' || e.key === '_') H.zoom(0.25);
+  else if (e.key === '=' || e.key === '+') H.zoom(-0.25);
+  else return;
+  e.preventDefault();
+});

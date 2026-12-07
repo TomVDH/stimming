@@ -21,6 +21,8 @@ const padGeo = new CylinderGeometry(11.9, 11.9, 0.5, 8);
 const pillarGeo = new CylinderGeometry(1, 1, 1, 28);
 // Lamp glass: unlit, and brighter than white, for the tone map and a later bloom.
 const LAMP_GAIN = 1.8;
+// The four legs: x and z of the corners from the rig's middle, and the radius, in metres.
+export const LEG = { x: 26, z: 20, r: 3.6 };
 const lamp = new MeshBasicMaterial({ color: 0xffffff });
 lamp.color.setScalar(LAMP_GAIN);
 haloLevel(LAMP_GAIN);
@@ -110,7 +112,7 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
 
   /* ---------- legs ---------- */
   // Four plain round pillars stand straight, as in the block-out (Tom, 2026-11-30).
-  const LX = [-27, -9, 9, 27], LZ = [-20, 20], JT = 20, PX = 26, PR = 3.6;
+  const LX = [-27, -9, 9, 27], LZ = [-LEG.z, LEG.z], JT = 20, PX = LEG.x, PR = LEG.r;
   const legs = new InstancedMesh(pillarGeo, steel, 8), LM = new Matrix4(), LC = new Color();
   [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sz], i) => {
     // The swell reaches 9 m, so each pillar goes on well below it.

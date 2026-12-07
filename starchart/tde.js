@@ -273,7 +273,9 @@ export function packTde(S, gain = 1) {
       const warm = 0.78 * Math.exp(-age / 220) + 0.16;
       const hot = Math.min(S.heat[i], 7);
       const fade = clamp(age > 720 ? 1 - (age - 720) / 230 : 1, 0, 1) * clamp((r - 1.1) / 1.4, 0, 1);
-      const I = (warm + hot * 0.24 + flash * 0.9) * S.seed[i] * fade * gain;
+      // Debris flung outward dims past r 9, so the tail never reads as sparks.
+      const out = S.vr[i] > 0 ? 0.2 + 0.8 * clamp((20 - r) / 11, 0, 1) : 1;
+      const I = (warm + hot * 0.24 + flash * 0.9) * S.seed[i] * fade * out * gain;
       if (I < 0.015) continue;
       put(S.x[i], S.y[i], S.z[i], S.size[i], S.vx[i], S.vy[i], S.vz[i], I);
     }

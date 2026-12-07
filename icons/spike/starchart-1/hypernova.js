@@ -56,16 +56,18 @@ export function draw(svg) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const beams = [...svg.querySelectorAll('.beam')], lanes = [...svg.querySelectorAll('.lane')];
   const cloud = svg.querySelector('.cloud'), core = svg.querySelector('.core');
-  // a: the beams' axis, in degrees. fire: how far the beams reach. b: the blast's light.
+  // a: the beams' axis, in degrees. fire: how far the beams reach. b: the blast's light. run: the flicker, in loops.
   const REST = { a: -34, fire: 0, b: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
-    const L = 22 + 62 * st.fire;
+    // The beams and core flicker after the blast; the flicker scales with fire.
+    const T = 2 * Math.PI * st.run, fl = st.fire * (0.6 * Math.sin(2 * T + 0.4) + 0.4 * Math.sin(3 * T + 2.1));
+    const L = 22 + 62 * st.fire + 4 * fl;
     beams.forEach(e => e.setAttribute('d', beam(st.a, L, +e.dataset.w)));
     // The dust lane lies square to the beams.
     lanes.forEach(e => e.setAttribute('transform', `rotate(${f(st.a + 90)} ${C[0]} ${C[1]})`));
     cloud.setAttribute('transform', `translate(${C[0]} ${C[1]}) scale(${f(1 + 0.12 * st.fire)}) translate(${-C[0]} ${-C[1]})`);
-    core.setAttribute('r', f(7 + 9 * st.b));
+    core.setAttribute('r', f(7 + 9 * st.b + 1.2 * fl));
   };
   paint();
   if (reduce) return { enter() {}, move() {}, leave() {} };
@@ -78,7 +80,7 @@ export function draw(svg) {
     if (a < -90) a += 180;
     tw({ a: clamp(a, -80, 80) }, 2.8, 'power2.inOut');
   };
-  let blast = null;
+  let blast = null, loop = null;
   return {
     enter(p) {
       blast?.kill();
@@ -87,11 +89,14 @@ export function draw(svg) {
         .to(st, { fire: 1, duration: 2.4, ease: 'power3.out' })
         .to(st, { b: 1, duration: 0.5, ease: 'power2.out' }, 0)
         .to(st, { b: 0.35, duration: 2.2, ease: 'power2.inOut' }, 0.5);
+      // Whole beats per loop, so each loop joins the next.
+      loop ??= gsap.to(st, { run: '+=1', duration: 7, ease: 'none', repeat: -1, onUpdate: paint });
       aim(p);
     },
     move: aim,
     leave() {
       blast?.kill(); blast = null;
+      loop?.kill(); loop = null;
       tw({ ...REST }, 2.8, 'power2.inOut');
     },
   };

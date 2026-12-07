@@ -1,33 +1,101 @@
-// Albedo: a white megacity in the day sun. A still frame for now.
-// The page draws on load, resize, a quality change or a Dev row, never in a loop.
+// Albedo: a white island city across the water, in the day sun.
+// The sea moves for a minute after the last input, then the page sleeps.
 import { Scene } from 'three';
 import type { Group } from 'three';
-import { buildSteps, initPage, whenVisible } from '../../shared/stim.js';
+import { buildSteps, initPage, onQuality, onReducedChange, quality, reduced, whenVisible } from '../../shared/stim.js';
 import { canvas, fail, markReady, renderer, stage, TOY, wait } from './setup.ts';
-import { light, sky, SKY } from './sky.ts';
+import { CLOUD, deck, FOG, light, sky, SKY, THICK, watchMirror } from './sky.ts';
+import { weather } from '../../shared/weather.js';
 import { makeCity } from './city.ts';
-import { aim, CAM, camera, resize, viewJSON } from './view.ts';
+import { MAP, streetsOnIsland } from './island.ts';
+import type { MapKey } from './island.ts';
+import { aim, CAM, camera, resize, setTop, viewJSON } from './view.ts';
+import { drawRain, freeRain, setRain } from './rain.ts';
+import { retuneSea, rainSea, runSea, SEA, sizeWater, water } from './water.ts';
 import type { CamKey } from './view.ts';
 
 const scene = new Scene();
-scene.add(...sky);
-let city: { group: Group, free: () => void } | null = null, giants = true, ready = false, visible = true, raf = 0;
+scene.add(...sky, water);
+let city: { group: Group, free: () => void } | null = null, edge = true, roads: number[][] | undefined, ready = false, visible = true, raf = 0;
 
-const draw = () => { renderer.render(scene, camera); };
-// One frame, on the next paint.
+const draw = () => {
+  runSea(renderer);
+  CLOUD.uCloudT.value = deck.u.uCdTime.value = SEA.time;
+  deck.render(renderer, camera);
+  CLOUD.uCdTex.value = deck.texture();
+  renderer.getDrawingBufferSize(CLOUD.uCdRes.value);
+  renderer.render(scene, camera);
+  drawRain(renderer, camera, SEA.time);
+};
+watchMirror(camera);
+// High quality marches at half size with 40 steps; Standard at a third with 28.
+const deckQuality = () => { if (quality() === 'high') deck.quality(0.5, 40); else deck.quality(0.34, 28); };
+deckQuality();
+// The loop draws 30 frames a second.
+// Motion eases out over 2 s, a minute after the last input; reduced motion keeps it off.
+const SLEEP = 60000, FRAME = 1000 / 30;
+let lastInput = performance.now(), lastT = 0, lastDraw = 0, pace = reduced() ? 0 : 1;
+function loop(now: number) {
+  raf = 0;
+  if (!visible) return;
+  const dt = Math.min(0.1, (now - (lastT || now)) / 1000);
+  lastT = now;
+  const awake = !reduced() && now - lastInput < SLEEP;
+  pace = awake ? Math.min(1, pace + dt / 2) : Math.max(0, pace - dt / 2);
+  if (now - lastDraw >= FRAME - 2) {
+    SEA.time += Math.min(0.1, (now - lastDraw) / 1000) * pace;
+    draw();
+    lastDraw = now;
+  }
+  if (pace > 0) raf = requestAnimationFrame(loop);
+}
+// One frame on the next paint; a moving sea goes on from there.
 const redraw = () => {
   if (!ready || !visible || raf) return;
-  raf = requestAnimationFrame(() => { raf = 0; draw(); });
+  lastT = 0;
+  lastDraw = 0;
+  raf = requestAnimationFrame(loop);
+};
+const wake = () => { lastInput = performance.now(); redraw(); };
+
+// The Weather slider: 0 is calm, 1 a storm, through the shared weather(k, { fog }).
+// The page opens on a calm, clear afternoon, with no fog.
+const WEATHER0 = 0.13;
+const AIR_NOW = { k: WEATHER0, fog: 0 };
+// The skyline stands kilometres off: the Fog slider's top is weather()'s 0.4, about 1 km.
+const FOG_MAX = 0.4;
+const setWeather = (k: number, fog = AIR_NOW.fog) => {
+  AIR_NOW.k = k; AIR_NOW.fog = fog;
+  const w = weather(k, { fog });
+  // The bay is sheltered: a storm raises the sea state to 0.6 at most.
+  // Fog stills the sea as it stills the chop.
+  SEA.state = 0.6 * k * (w.chop / weather(k).chop);
+  retuneSea();
+  FOG.d = w.fogD; FOG.h = w.fogH; FOG.sunK = w.sunK;
+  THICK.k = w.haze / weather(WEATHER0).haze;
+  CLOUD.uCover.value = w.clouds;
+  // The calm opening stays dry: rain starts above it.
+  const w0 = weather(WEATHER0), dry = (v: number, v0: number) => Math.max(0, (v - v0) / (1 - v0));
+  setRain(dry(w.air, w0.air), w.wind);
+  rainSea(dry(w.rings, w0.rings));
+  deck.cover(w.clouds);
+  light();
 };
 const build = () => {
   if (city) { scene.remove(city.group); city.free(); }
-  city = makeCity(giants);
+  city = makeCity(edge, roads && streetsOnIsland(roads));
   scene.add(city.group);
 };
 
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
   onInput: (v: number) => { CAM[id] = v; aim(); light(); redraw(); },
+});
+// A map row rebuilds the city once the slider rests.
+let rebuild = 0;
+const mapRow = (id: MapKey, label: string, min: number, max: number, step: number) => ({
+  id, label, type: 'slider' as const, min, max, step, value: MAP[id], group: 'City',
+  onInput: (v: number) => { MAP[id] = v; clearTimeout(rebuild); rebuild = setTimeout(() => { build(); redraw(); }, 200); },
 });
 const skyRow = (id: keyof typeof SKY, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: SKY[id], group,
@@ -37,8 +105,15 @@ const skyRow = (id: keyof typeof SKY, label: string, min: number, max: number, s
 initPage({ id: TOY, silent: true, bar: {
   help: [],
   quality: true,
+  slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: WEATHER0, onInput: (v: number) => { setWeather(v); wake(); } },
+  // The whole of 21 June in Brussels; the lamps light the night.
+  settings: [
+    { id: 'tod', label: 'Time of day', type: 'slider' as const, min: 0, max: 24, step: 0.05, value: SKY.hour,
+      onInput: (v: number) => { SKY.hour = v; light(); wake(); } },
+    { id: 'fog', label: 'Fog', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: 0,
+      onInput: (v: number) => { setWeather(AIR_NOW.k, FOG_MAX * v); wake(); } },
+  ],
   dev: [
-    skyRow('hour', 'Hour', 5, 21, 0.05, 'Light'),
     skyRow('expo', 'Exposure', 0.05, 1.5, 0.01, 'Light'),
     skyRow('haze', 'Seeing, km', 2, 40, 0.5, 'Light'),
     skyRow('white', 'White haze', 0, 1, 0.01, 'Light'),
@@ -47,28 +122,45 @@ initPage({ id: TOY, silent: true, bar: {
     camRow('turn', 'Turn', -60, 60, 0.5, 'Camera'),
     camRow('tilt', 'Tilt', -30, 30, 0.25, 'Camera'),
     camRow('lens', 'Lens', 12, 80, 1, 'Camera'),
+    { id: 'top', label: 'Top down', type: 'toggle' as const, value: false, group: 'Camera',
+      onToggle: (on: boolean) => { setTop(on); redraw(); } },
     { id: 'copyView', label: 'Camera', type: 'button' as const, text: 'Copy view JSON', group: 'Lock in',
       onClick: () => { const t = viewJSON(); console.info(t); navigator.clipboard?.writeText(t).catch(() => { /* the console copy stands */ }); } },
-    { id: 'giants', label: 'Giants', type: 'toggle' as const, value: giants, group: 'City',
-      onToggle: (on: boolean) => { giants = on; build(); redraw(); } },
+    { id: 'seaTime', label: 'Moment, s', type: 'slider' as const, min: 0, max: 120, step: 0.5, value: SEA.time, group: 'Water',
+      onInput: (v: number) => { SEA.time = v; retuneSea(); redraw(); } },
+    { id: 'reach', label: 'Mirror reach, m', type: 'slider' as const, min: 200, max: 8000, step: 50, value: SEA.reach, group: 'Water',
+      onInput: (v: number) => { SEA.reach = v; retuneSea(); redraw(); } },
+    { id: 'edge', label: 'Edge City', type: 'toggle' as const, value: edge, group: 'City',
+      onToggle: (on: boolean) => { edge = on; build(); redraw(); } },
+    mapRow('zoom', 'Map zoom', 1, 4, 0.05),
+    mapRow('east', 'Map east, km', -3, 3, 0.05),
+    mapRow('north', 'Map north, km', -3, 3, 0.05),
   ],
 } });
 
-whenVisible(stage, (v: boolean) => { visible = v; if (v) redraw(); });
-new ResizeObserver(() => { resize(); redraw(); }).observe(stage);
+whenVisible(stage, (v: boolean) => { visible = v; if (v) wake(); else { cancelAnimationFrame(raf); raf = 0; } });
+stage.addEventListener('pointerdown', wake);
+stage.addEventListener('keydown', wake);
+onReducedChange(wake);
+// The reflection keeps the canvas's size.
+const fit = () => { resize(); sizeWater(canvas.width, canvas.height); };
+new ResizeObserver(() => { fit(); redraw(); }).observe(stage);
+onQuality(() => { fit(); deckQuality(); redraw(); });
 // A lost context waits; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); });
-canvas.addEventListener('webglcontextrestored', () => { redraw(); });
-addEventListener('pagehide', () => { city?.free(); renderer.dispose(); });
+canvas.addEventListener('webglcontextrestored', () => { retuneSea(); redraw(); });
+addEventListener('pagehide', () => { city?.free(); freeRain(); deck.dispose(); water.dispose(); renderer.dispose(); });
 
 (async () => {
   const step = buildSteps(3, ['The city', 'The shaders', 'The first frame']);
   // The intro paints before the city takes the main thread.
-  await wait(60);
+  // Central Singapore's streets, from OpenStreetMap; without them the city keeps its grid.
+  const [map] = await Promise.all([fetch('./data/singapore.json').then(r => r.json()).catch(() => null), wait(60)]);
+  roads = map?.roads;
   build();
   step();
-  resize();
-  light();
+  fit();
+  setWeather(WEATHER0);
   // A hidden tab never polls the compile, so a timeout caps the wait.
   await Promise.race([renderer.compileAsync(scene, camera), wait(4000)]);
   step();
@@ -76,5 +168,6 @@ addEventListener('pagehide', () => { city?.free(); renderer.dispose(); });
   step();
   ready = true;
   markReady();
+  wake();
   requestAnimationFrame(() => canvas.classList.add('on'));
 })().catch(err => { console.error(err); fail(); markReady(); });

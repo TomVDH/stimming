@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html { background: oklch(0.03 0.005 270); }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deep Field</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/intro.css">
+<style>
+/* Deep Field: galaxies and larger things, seen from Earth. */
+:root { --stage: oklch(0.03 0.005 270); }
+.stage--deepfield canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  opacity: 0; transition: opacity 0.8s ease; touch-action: none;
+}
+.stage--deepfield canvas.on { opacity: 1; }
+.stage--deepfield { cursor: grab; }
+.stage--deepfield.is-tilting { cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) { .stage--deepfield canvas { transition: none; } }
+.df-glyph { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<div class="intro" aria-hidden="true">
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Deep Field</span></div></div>
+</div>
+
+<div class="wrap">
+  <main>
+    <div class="stage stage--deepfield" id="stage" tabindex="0" role="application" aria-label="A galaxy in deep space, seen from Earth. Scroll or pinch to zoom. Drag to tilt it. The Object button picks another object.">
+      <canvas id="view"></canvas>
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGPU or WebGL 2 with float targets.</p>
+    </div>
+  </main>
+  <section class="about" aria-labelledby="toy-name">
+    <h1 class="display" id="toy-name">Deep Field</h1>
+    <div class="vignette" hidden></div>
+  </section>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+    "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+<script type="module" src="./dist/main.js"></script>
+</body>
+</html>

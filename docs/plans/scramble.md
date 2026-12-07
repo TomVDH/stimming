@@ -36,8 +36,8 @@ Baked by `scramble/bake/bake.mjs` into `scramble/sites/<id>.json`. The toy never
 | `causeway` | Yee Wo Street | Hong Kong |
 | `ximen` | Hanzhong Street and Chengdu Road | Taipei |
 | `antwerp` | Frankrijklei and De Keyserlei | Antwerp |
-| `brussels` | De Brouckère | Brussels |
-| `ghent` | Zuid, Woodrow Wilsonplein | Ghent |
+| `brussels` | Flagey (De Brouckère is a pedestrian zone now: Tom, 2026-12-06, "Pick another junction") | Brussels |
+| `ghent` | Zuid, the tram junction on Woodrow Wilsonplein (moved 120 m from the sheet's point, which lay beside the Zuid building) | Ghent |
 | `liege` | Place Saint-Lambert | Liège |
 
 A site file holds flat decimetre lists, x east and z south: roads with a width, road and walk areas, zebra centre lines, tram rails, and building rings with a height (0 is unknown).
@@ -65,6 +65,8 @@ All under `scramble/`:
 | `src/city/site.ts` | The site type and its loader |
 | `src/city/build.ts` | Ground, roads, zebras, rails and buildings as merged meshes |
 | `src/city/surface.ts` | The road surface; crossings stretched to the kerbs |
+| `src/city/marks.ts` | Road markings: centre, lane and stop lines |
+| `src/city/wet.ts`, `src/city/glints.ts` | Wet ground and lights mirrored in it |
 | `src/crowd/junction.ts` | The central junction's crossings |
 | `src/crowd/crowd.ts` | The walkers: steering, lanes, instanced bodies |
 | `src/crowd/cycle.ts` | The signal cycle and its lights |
@@ -81,20 +83,20 @@ All under `scramble/`:
 3b. **Street life.** Walkers on the pavements all round, so the wide view is alive (Tom, 2026-12-06: "so zoomed out so we'd need pedestrians on the street -- and perhaps vehicles too").
 4. **Signal cycle.** Walk lights and car lights. Walk 40 s, its last 6 s flashing; then all red 3 s, one road axis green 10 s and amber 3 s, all red 3 s, the other axis the same, all red 3 s (75 s in all; step 6 lengthened the car phases so queues clear and amber runners leave the junction). A tap on a corner sends a bigger crowd at the next green.
 5. **Time of day.** An Hour setting on the shared clock (`daytime.js`), in Settings because the bar's one choice holds View; street lamps and lit windows; dusk by default.
-6. **Cars.** Simple cars in the car phase: straight through on the drivers' left, queues on red, and they wait while walkers are on the road.
-7. **The other seven junctions.** One at a time, each judged; a Junction choice in the bar.
+6. **Cars.** Simple cars in the car phase: straight through on the drivers' kept side (left in Tokyo and Hong Kong, right in Taipei and Belgium), queues on red, and they wait while walkers are on the road.
+7. **The other seven junctions.** One at a time, each judged; a Junction choice in Settings. Shibuya, Causeway Bay, Ximending, Keyserlei, Flagey, Zuid and Saint-Lambert are in; Keyserlei's zebras are placed by hand (Tom, 2026-12-06: "Place them by hand"); OSM leaves out zebras, so arm zebras fill them in (Tom, 2026-12-06: "Fill in arm zebras"). Saint-Lambert bakes OSM's zebra nodes to lines and takes hand zebras and a hand-patched junction box (Tom, 2026-12-06: "Yes, bake Liège"). All eight are in.
 8. **Hardening.** The frame loop states (drifting at 30 fps, no sleep: Tom, 2026-12-06), reduced motion, phone sizes, the console.
 
 Look pass (Tom, 2026-12-06: "this is not stylistically very strong sadly.."; he picked "B: Real night city" over a miniature-model look). Step 7 waits until this lands. One change at a time, each judged:
 1. Ground: asphalt grain, paving, kerbs.
 2. Lane markings.
 3. Wet sheen that mirrors the lamps, signals and windows.
-4. Haze and contact shadows.
-5. Facades and roof clutter.
+4. Haze and contact shadows. Done.
+5. Facades and roof clutter. Done.
 
 Refinements Tom queued after step 1 (2026-12-06: "for refinement later -- crossing textures etc -- can also zoom in closer"):
 - Crossing texture: worn paint and asphalt, in place of flat bars.
-- Zoom in closer.
+- Zoom in closer. Done: wheel, pinch, keys and drag (Tom, 2026-12-06: "lets allow us to zoom").
 
 Later, if Tom asks: C, the GPU crowd on three.js 0.186 WebGPU with a baked fallback.
 

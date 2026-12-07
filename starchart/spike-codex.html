@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<title>Star Chart: codex mocks</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/signal.css">
+<style>
+  body { background: var(--bg); }
+  .mock { box-sizing: border-box; height: 100vh; height: 100dvh; padding: 12px; }
+  .scene { position: relative; height: 100%; border-radius: 18px; overflow: hidden; background: #000 url(../shared/stills/starchart.webp) 50% 50% / cover; }
+  .scene:focus-visible { outline: none; }
+  .sg-ui { --barh: var(--h); }
+  /* The mock switch stands at the top, as a lab control does (DESIGN.md, The Lab Voice Rule). */
+  .mk-top { position: absolute; top: var(--pad); left: 50%; translate: -50% 0; z-index: 4; }
+
+  /* Mock A: the codex sheet. */
+  .cx-sheet { width: min(860px, calc(100% - 2 * var(--pad))); }
+  .cx-sheet .sg-seg { display: flex; flex-wrap: wrap; padding: 0 10px 6px; }
+  .cx-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); column-gap: 28px; padding: 0 10px 10px; }
+  .cx-item { display: grid; grid-template-columns: 52px 1fr; column-gap: 12px; align-items: start; padding: 10px 0; outline: none; text-transform: none; }
+  .cx-item > svg { width: 52px; height: 52px; overflow: visible; }
+  .cx-item:focus-visible .cx-title { box-shadow: inset 0 -3px 0 var(--acc-ink); }
+  .cx-kick { display: block; margin-bottom: 3px; font: 700 10px/1.2 var(--slab); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; opacity: 0.7; }
+  .cx-title { display: inline-block; font: 800 13px/1.25 var(--slab); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; }
+  .cx-text { margin: 4px 0 0; font: 400 14px/1.4 var(--sans); letter-spacing: 0.01em; text-transform: none; color: var(--fg); }
+  .cx-see { height: 32px; margin: 2px 0 0 -11px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="mock">
+  <div class="scene" id="scene" tabindex="-1">
+    <div class="sg-ui" id="ui">
+      <div class="sg-seg mk-top" role="group" aria-label="Mock">
+        <button class="sg-btn" type="button" data-mock="a"><span>A · Sheet</span></button>
+        <button class="sg-btn" type="button" data-mock="b"><span>B · Ribbon</span></button>
+      </div>
+      <div class="sg-glass" id="glassA"></div>
+      <div class="sg-bar">
+        <div class="sg-grp">
+          <button class="sg-btn" type="button"><span>Vega</span></button>
+          <button class="sg-btn" type="button"><span>×10</span></button>
+          <button class="sg-btn" type="button"><span>Info</span></button>
+          <button class="sg-btn" type="button" id="codexBtn" aria-expanded="false"><span>Codex</span></button>
+        </div>
+      </div>
+      <div class="sg-sheet sg-sheet--rows cx-sheet" id="sheetA" role="dialog" aria-label="Codex" hidden>
+        <i class="sg-box sg-box--sheet"></i>
+        <div class="sg-sheet-hd">Codex<em>C to close</em></div>
+        <div class="sg-seg" role="group" aria-label="Section" id="segA"></div>
+        <div class="cx-list" id="listA"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- The icon modules read GSAP from the window, as the menu loads it. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script type="module">
+import { setAcc } from '../shared/signal.js';
+import { makeTray } from '../shared/signal-tray.js';
+import { ARTICLES, EGG_TEXT } from './articles.js';
+
+const NS = 'http://www.w3.org/2000/svg';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ui = document.getElementById('ui');
+const scene = document.getElementById('scene');
+setAcc(ui, 'oklch(0.8 0.15 80)');
+
+// Sample entries. The plan's shape: kind, title, text, icon, see.
+const OWN = [
+  { kind: 'name', kick: 'Polaris', title: 'The North Star', text: 'It stands less than one degree from the sky’s north pole, so the whole sky seems to turn round it.', icon: 'twinkle', see: 'Polaris' },
+  { kind: 'name', kick: 'Earendel', title: 'Morning star', text: 'Old English for the morning star, or rising light. It is one of the farthest single stars yet seen.', icon: 'firstlight', see: 'Earendel' },
+  { kind: 'name', kick: 'Pōwehi', title: 'Pōwehi', text: 'Hawaiian for the embellished dark source of unending creation. Larry Kimura gave the name in 2019.', icon: 'horizon', see: 'Pōwehi' },
+  { kind: 'name', kick: 'Betelgeuse', title: 'The hand of al-Jawzāʾ', text: 'From the Arabic yad al-jawzāʾ. A misread first letter turned the y into a b.', icon: 'vycma', see: 'Betelgeuse' },
+  { kind: 'fact', kick: 'Sirius', title: 'Bright because near', text: 'Sirius is the brightest star in the night sky. It is bright because it is close: 8.6 light years away.', icon: 'spikes', see: 'Sirius' },
+  { kind: 'fact', kick: 'Proxima Centauri', title: 'The next star', text: 'The nearest star to the Sun, about 4.25 light years away. It is too faint to see without a telescope.', icon: 'arc', see: 'Proxima' },
+  { kind: 'fact', kick: 'Crab Nebula', title: 'A daytime star', text: 'Chinese astronomers saw its supernova in 1054. It shone in daylight for 23 days.', icon: 'crab', see: 'Crab' },
+  { kind: 'term', title: 'Magnitude', text: 'How bright a star looks. A smaller number is brighter. Five steps make a factor of 100.', icon: 'twinkle' },
+  { kind: 'term', title: 'Light year', text: 'The distance light goes in one year: about 9.46 trillion km.', icon: 'beacon' },
+  { kind: 'term', title: 'Astronomical unit', text: 'The mean distance from the Earth to the Sun: about 150 million km. AU for short.', icon: 'orbit' },
+  { kind: 'term', title: 'Spectral class', text: 'A star’s letter by its surface heat, hottest first: O, B, A, F, G, K, M.', icon: 'cluster' },
+  { kind: 'term', title: 'Binary star', text: 'Two stars that circle each other. Many stars have a partner.', icon: 'twin' },
+  { kind: 'term', title: 'Cepheid', text: 'A star that swells and shrinks in a steady beat. The slower the beat, the brighter the star.', icon: 'pulse', see: 'Polaris' },
+  { kind: 'term', title: 'White dwarf', text: 'The hot core a sun-like star leaves when it dies. It is about as wide as the Earth.', icon: 'lastbreath', see: 'Sirius B' },
+  { kind: 'term', title: 'Brown dwarf', text: 'Too small to burn hydrogen as a star does, too big to be a planet. It glows dim red and cools.', icon: 'fade' },
+  { kind: 'term', title: 'Pulsar', text: 'A spinning neutron star. Its beams sweep past the Earth as a lighthouse’s do.', icon: 'neutron', see: 'Pulsar' },
+  { kind: 'term', title: 'Event horizon', text: 'The edge of a black hole. Nothing, not even light, comes back out.', icon: 'horizon' },
+  { kind: 'term', title: 'Supernova', text: 'A star’s explosion. For a few weeks it can outshine its whole galaxy.', icon: 'collapse' },
+];
+// Vega's names and facts come from its article; the eggs from EGG_TEXT.
+const VEGA = ARTICLES.vega ?? {};
+const FROM_ARTICLE = [
+  ...(VEGA.names ?? []).map(([who, word, script, means]) => ({ kind: 'name', kick: `${who} · Vega`, title: word, text: `${script ? script + ', ' : ''}${means ?? ''}.`, icon: 'spikes', see: 'Vega' })),
+  ...(VEGA.fun ?? []).map((t, k) => ({ kind: 'fact', kick: 'Vega', title: k ? 'A wobbly zero' : 'A car called Vega', text: t, icon: k ? 'pulse' : 'spikes', see: 'Vega' })),
+];
+const EGG_ICON = { 'The Carrington flare': 'arc', 'A ship in transit': 'transit', 'The heliopause': 'heliopause', 'The pale blue dot': 'limb', 'The Great Dimming': 'vycma', 'Not yet': 'hypernova', 'Primes': 'pulse', 'A probe at the horizon': 'horizon', 'Vela’s true voice': 'beacon' };
+const OBJ = { sun: 'Sun', betelgeuse: 'Betelgeuse', vega: 'Vega', cygx1: 'Cygnus X-1', neutron: 'Pulsar' };
+const EGGS = Object.entries(EGG_TEXT).flatMap(([id, list]) => list.map(e => ({ kind: 'egg', kick: OBJ[id] ?? id, title: e.name, text: e.how, icon: EGG_ICON[e.name] ?? 'spikes', see: OBJ[id] })));
+const SECTIONS = [['name', 'Names'], ['fact', 'Did you know'], ['term', 'Glossary'], ['egg', 'Eggs']];
+const ENTRIES = [...FROM_ARTICLE, ...OWN, ...EGGS].map((e, i) => ({ ...e, id: `e${i}` }));
+const byKind = k => ENTRIES.filter(e => e.kind === k);
+
+// One mount per svg. Each mount suffixes its ids, so one icon can show twice.
+const mods = new Map();
+let n = 0;
+const own = (markup, k) => markup.replace(/id="([^"]+)"/g, `id="$1-${k}"`).replace(/url\(#([^)]+)\)/g, `url(#$1-${k})`);
+const fit = svg => {
+  const box = svg.dataset.box?.split(' ').map(Number);
+  if (!box) return;
+  const side = Math.max(box[2], box[3]), size = side * 128 / 110, cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2;
+  svg.setAttribute('viewBox', `${(cx - size / 2).toFixed(2)} ${(cy - size / 2).toFixed(2)} ${size.toFixed(2)} ${size.toFixed(2)}`);
+};
+async function icon(file) {
+  if (!mods.has(file)) mods.set(file, import(`../icons/spike/starchart-1/${file}.js`));
+  const m = await mods.get(file);
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const [k, v] of Object.entries(m.attrs)) svg.setAttribute(k, v);
+  svg.innerHTML = own(m.markup, ++n);
+  const t = m.draw(svg);
+  fit(svg);
+  return { svg, t };
+}
+const local = (svg, e) => {
+  const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
+  return [v.x + (e.clientX - r.left) / r.width * v.width, v.y + (e.clientY - r.top) / r.height * v.height];
+};
+// Pointer over or focus plays the icon; on touch it plays one cycle, then rests.
+function live(host, { svg, t }) {
+  if (RM) return;
+  let rest = 0;
+  host.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') t.enter(local(svg, e)); });
+  host.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') t.move(local(svg, e)); });
+  host.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') t.leave(); });
+  host.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    clearTimeout(rest); t.enter(); rest = setTimeout(() => t.leave(), 3600);
+  });
+  host.addEventListener('focus', () => t.enter());
+  host.addEventListener('blur', () => t.leave());
+}
+
+const h = (tag, cls, text) => {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text != null) el.textContent = text;
+  return el;
+};
+
+// ---------- Mock A: the codex sheet ----------
+const sheetA = document.getElementById('sheetA'), glassA = document.getElementById('glassA');
+const segA = document.getElementById('segA'), listA = document.getElementById('listA');
+const codexBtn = document.getElementById('codexBtn');
+const itemsA = new Map();
+for (const e of ENTRIES) {
+  const item = h('div', 'cx-item');
+  item.tabIndex = 0;
+  item.dataset.kind = e.kind;
+  const words = h('div');
+  if (e.kick && e.kick !== e.see) words.append(h('span', 'cx-kick', e.kick));
+  words.append(h('span', 'cx-title', e.title), h('p', 'cx-text', e.text));
+  // A word button names the object; a pick glides there.
+  if (e.see) {
+    const b = h('button', 'sg-btn sg-word cx-see');
+    b.type = 'button';
+    b.append(h('span', null, `${e.see} ›`));
+    words.append(b);
+  }
+  item.append(words);
+  itemsA.set(e.id, item);
+  listA.append(item);
+  icon(e.icon).then(ic => { item.prepend(ic.svg); live(item, ic); });
+}
+let kindA = 'term';
+for (const [k, label] of SECTIONS) {
+  if (!byKind(k).length) continue;
+  const b = h('button', 'sg-btn');
+  b.type = 'button';
+  b.dataset.kind = k;
+  b.append(h('span', null, label));
+  b.addEventListener('click', () => showKind(k));
+  segA.append(b);
+}
+function showKind(k) {
+  kindA = k;
+  for (const b of segA.children) b.setAttribute('aria-pressed', String(b.dataset.kind === k));
+  for (const item of itemsA.values()) item.hidden = item.dataset.kind !== k;
+  sheetA.scrollTop = 0;
+}
+showKind(kindA);
+function openA(on) {
+  sheetA.hidden = !on;
+  codexBtn.setAttribute('aria-expanded', String(on));
+  if (on) {
+    const top = sheetA.getBoundingClientRect().top, foot = ui.getBoundingClientRect().bottom;
+    glassA.style.height = `${Math.round(foot - top + 70)}px`;
+    glassA.dataset.on = '';
+  } else delete glassA.dataset.on;
+}
+
+// ---------- Mock B: the codex ribbon, on the real shared tray ----------
+let current = ENTRIES.find(e => e.kind === 'term').id;
+const iconsB = new Map();
+const itemsB = await Promise.all(ENTRIES.map(async e => {
+  const ic = await icon(e.icon);
+  iconsB.set(e.id, ic);
+  return { value: e.id, label: e.title, group: SECTIONS.find(s => s[0] === e.kind)[1], preview: ic.svg, about: e.kick ? `${e.kick}: ${e.text}` : e.text, aria: `${e.title}. ${e.text}` };
+}));
+const tray = makeTray({
+  layer: ui, focusBack: scene, title: 'Codex', closeKey: 'C', items: itemsB,
+  get: () => current,
+  onPick: v => { current = v; },
+  onOpen: on => codexBtn.setAttribute('aria-expanded', String(on)),
+});
+// The tray builds its tiles on the first open; the icons wake with each tile.
+let wired = false;
+function wireB() {
+  if (wired) return;
+  wired = true;
+  for (const b of ui.querySelectorAll('.sgt-tile[data-value]')) {
+    const ic = iconsB.get(b.dataset.value);
+    if (ic) live(b, ic);
+  }
+}
+
+// ---------- the switch and the keys ----------
+let mock = location.hash === '#b' ? 'b' : 'a';
+const top = document.querySelectorAll('.mk-top .sg-btn');
+function setMock(m) {
+  mock = m;
+  history.replaceState(null, '', `#${m}`);
+  for (const b of top) b.setAttribute('aria-pressed', String(b.dataset.mock === m));
+  if (m === 'a') { tray.open(false); openA(true); }
+  else { openA(false); tray.open(true).then(wireB); wireB(); }
+}
+for (const b of top) b.addEventListener('click', () => setMock(b.dataset.mock));
+codexBtn.addEventListener('click', () => {
+  if (mock === 'a') openA(sheetA.hidden);
+  else { tray.toggle(); wireB(); }
+});
+addEventListener('keydown', e => {
+  if (mock !== 'a') return;
+  if (e.key === 'c' || e.key === 'C') openA(sheetA.hidden);
+  else if (e.key === 'Escape') openA(false);
+});
+setMock(mock);
+</script>
+</body>
+</html>

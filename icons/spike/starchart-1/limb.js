@@ -36,8 +36,9 @@ export function draw(svg) {
   const sun = svg.querySelector('.sun'), glow = svg.querySelector('.glow'), flare = svg.querySelector('.flare');
   const haze = svg.querySelector('.haze');
   // a: dawn angle in degrees. k: crescent inner edge, 1 is a hairline. up: the sun's rise.
+  // run: the corona's shimmer, in loops.
   const REST = { a: -128, k: 0.9, up: 0.35 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   // A crescent on the limb, faced to angle a.
   // rr is the outer radius; the air glow sits a little outside the limb.
   const crescent = (a, k, rr = R) => {
@@ -60,8 +61,10 @@ export function draw(svg) {
     dawn.setAttribute('r', f(50 + 40 * st.up));
     // The flare stays horizontal wherever the sun sits (Tom).
     sun.setAttribute('transform', `translate(${f(x)} ${f(y)})`);
-    glow.setAttribute('opacity', f(0.45 + 0.55 * st.up));
-    flare.setAttribute('rx', f(16 + 22 * st.up));
+    // The sun's light shimmers; the shimmer is zero at the rest rise.
+    const T = 2 * Math.PI * st.run, e = clamp((st.up - REST.up) / (1 - REST.up), 0, 1);
+    glow.setAttribute('opacity', f(clamp(0.45 + 0.55 * st.up - 0.12 * e * (0.5 + 0.5 * Math.sin(2 * T + 1.3)), 0, 1)));
+    flare.setAttribute('rx', f(16 + 22 * st.up + 3 * e * Math.sin(T)));
     haze.setAttribute('opacity', f(0.5 + 0.5 * st.up));
     haze.setAttribute('transform', `rotate(${f(st.a - REST.a)} ${C[0]} ${C[1]})`);
   };
@@ -70,13 +73,17 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The pointer slides the dawn along the upper limb.
   const aim = p => p && tw({ a: clamp(Math.atan2(p[1] - C[1], p[0] - C[0]) / DEG, -175, -15) }, 1.6);
+  let loop = null;
   return {
     enter(p) {
       tw({ up: 1, k: 0.72 }, 2.2, 'power1.inOut');
+      // Whole beats per loop, so each loop joins the next.
+      loop ??= gsap.to(st, { run: '+=1', duration: 8, ease: 'none', repeat: -1, onUpdate: paint });
       aim(p);
     },
     move: aim,
     leave() {
+      loop?.kill(); loop = null;
       tw({ ...REST }, 2, 'power2.inOut');
     },
   };

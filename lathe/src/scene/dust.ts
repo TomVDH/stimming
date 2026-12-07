@@ -7,9 +7,12 @@ import { renderer } from '../setup.ts';
 import { state } from '../state.ts';
 import { spot } from './lamp.ts';
 import { camera, LEN, R0, scene } from './world.ts';
+import { woodU } from '../wood.ts';
 
 // Tuning, edited by the Dev sheet: how much dust one unit of cut wood makes.
 export const DUST = { amount: 1 };
+// The tool in hand scales the dust: a scraper makes most.
+export const DUST_TOOL = { share: 1 };
 
 // Motes are single grains; haze is a soft cloud of many.
 const MOTES = 6000, HAZE = 300, N = MOTES + HAZE;
@@ -117,8 +120,8 @@ function spawn(i: number, x: number, r: number, haze: boolean) {
 // The cut removed vol at axis position x, radius r.
 export function puff(vol: number, x: number, r: number) {
   if (vol <= 0) return;
-  owed.mote += vol * DUST.amount / PER_MOTE;
-  owed.haze += vol * DUST.amount / PER_HAZE;
+  owed.mote += vol * DUST.amount * DUST_TOOL.share / PER_MOTE;
+  owed.haze += vol * DUST.amount * DUST_TOOL.share / PER_HAZE;
   // A full air takes no more: no grain is cut short.
   for (let n = 0; owed.mote >= 1 && n < 30; n++, owed.mote--) {
     const i = free(nextMote, 0, MOTES);
@@ -138,6 +141,7 @@ export function puff(vol: number, x: number, r: number) {
 
 // The air at a point: the drag of the spinning work, slow eddies, the lamp's updraft.
 const air = new Vector3();
+const PALE = new Color(0xffffff);
 function airAt(x: number, y: number, z: number) {
   const w = Math.PI * 2 * state.spin * DRAG_AIR;
   const d2 = Math.max(y * y + z * z, R0 * R0);
@@ -197,6 +201,8 @@ function smooth(a: number, b: number, x: number) {
 }
 // The lamp, the lens and the canvas size feed the shader before each draw.
 export function syncDust() {
+  // Dust is the early wood's colour, a little paler.
+  u.uColor.value.copy(woodU.uEarly.value).lerp(PALE, 0.25);
   u.uCos.value.set(Math.cos(spot.angle), Math.cos(spot.angle * (1 - spot.penumbra)), 0);
   // The default lamp power is 18.
   u.uPower.value = spot.intensity / 18;

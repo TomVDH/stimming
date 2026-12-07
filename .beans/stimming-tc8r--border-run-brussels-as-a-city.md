@@ -1,10 +1,11 @@
 ---
 # stimming-tc8r
 title: 'Border Run: Brussels as a city'
-status: todo
+status: completed
 type: task
+priority: normal
 created_at: 2026-11-30T08:21:00Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-07T02:04:17Z
 parent: stimming-obhy
 ---
 
@@ -18,11 +19,11 @@ Started approach (reverted, unverified; the diff below):
 - benelux config: cities [[186000, 196000, 5000]].
 - Note: more buildings move the seeded random stream for every later module in Border Run.
 
-- [ ] Rebake buildings with the Brussels city; check the count and frame time
-- [ ] Brussels blocks in the engine (kind 2 in the city range)
-- [ ] Night: city lights round Brussels, not only round the terminus (ride.json city is one field today)
-- [ ] Ground in the city: no farm fields or grass where the town density is high
-- [ ] Tom judges it live
+- [x] Rebake buildings with the Brussels city; check the count and frame time (2,496 more, the old 14,877 records unchanged; frame time needs a visible pane)
+- [x] Brussels blocks in the engine (kind 2 in the city range)
+- [x] Night: a sodium glow on the low sky and cloud over Brussels (ride.json cities; Tom chose it over a point-light field, which the near trees and houses hid)
+- [x] Ground in the city: no farm fields or grass; the photo's paving and track bed show up to the line, and stay on through the loop's last 3 km (the town map undercounts Brussels, so the city span sets it)
+- [x] Tom judges it live (Tom, 2026-12-06: yes)
 
 ```diff
 diff --git a/benelux/bake/config.json b/benelux/bake/config.json
@@ -124,3 +125,10 @@ index 24e58cf7..926e8850 100644
  
  // tunnels.json: start and end in route metres, and the name.
 ```
+
+## Summary of Changes
+
+- Buildings (71a0ce6d): buildings.py takes config.buildings.cities; Brussels, 186 to 196 km, keeps 2,496 more buildings, and its bigger ones stand as blocks. The new records draw from their own random stream, so the rest of the line is unchanged.
+- Night (87838ba8): ride.json cities; a warm glow on the low sky and cloud over the nearest city. A point-light field was tried first and dropped: the near trees and houses hid it.
+- Ground (bc409e56): inside a city the photo's paving and track bed reach the line, the photo stays on through the loop's last 3 km, no farms are invented, and the paving is duller.
+- Train Ride lists no cities and keeps its pixels.

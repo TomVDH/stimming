@@ -60,15 +60,18 @@ const gz = f => TEXT.has(extname(f)) ? gzipSync(readFileSync(join(ROOT, f)).suba
 // The shared module graph: static imports, dynamic imports, new URL() and CSS links.
 const sharedRefs = text => [...text.matchAll(/(?:\.\.\/)+shared\/([A-Za-z0-9_./-]+\.(?:js|css|json|svg|png|jpg|webp|webm|mp4|woff2|mp3))/g)].map(m => 'shared/' + m[1]);
 function sharedClosure(start) {
-  const seen = new Set();
-  const stack = [...start];
+  const seen = new Set(), followed = new Set();
+  const stack = start.map(f => [f, true]);
   while (stack.length) {
-    const f = stack.pop();
-    if (seen.has(f) || !existsSync(join(ROOT, f))) continue;
+    const [f, follow] = stack.pop();
+    if (!existsSync(join(ROOT, f))) continue;
     seen.add(f);
+    if (!follow || followed.has(f)) continue;
+    followed.add(f);
     const t = read(f);
-    const rel = [...t.matchAll(/(?:from\s*|import\(\s*|new URL\(\s*|url\()['"]?(\.{1,2}\/[A-Za-z0-9_./-]+|[A-Za-z0-9_/-]+\.(?:css|woff2))['"]?/g)].map(m => m[1]);
-    for (const r of rel) stack.push(normalize(join(dirname(f), r)));
+    // A file fetched as text downloads, but its imports never run.
+    for (const m of t.matchAll(/(fetch\(\s*)?(?:from\s*|import\(\s*|new URL\(\s*|url\()['"]?(\.{1,2}\/[A-Za-z0-9_./-]+|[A-Za-z0-9_/-]+\.(?:css|woff2))['"]?/g))
+      stack.push([normalize(join(dirname(f), m[2])), !m[1]]);
   }
   return [...seen].sort();
 }
@@ -405,7 +408,7 @@ if (args.includes('--write') && !pick.length) {
   }]));
   lab.plainHand = handOf('gl.js');
   // fxlab/: one record per card's module file: its toys, their read values, own copies.
-  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js'];
+  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'three-post.js', 'gobo.js', 'weather.js'];
   const keyOf = Object.fromEntries(Object.entries(LAB).map(([k, m]) => [m.file, k]));
   const fx = { date: out.date, files: Object.fromEntries(FX.map(f => [f, {
     users: rows.filter(r => r.shared.modules.includes(f)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),

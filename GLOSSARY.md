@@ -17,7 +17,7 @@ The shelf of toys that wait for Tom's vetting, shown at `?lab`.
 _Avoid_: lab (for a workbench or a dev page)
 
 **Workbench**:
-A dev page that tunes shared parts, such as `fxlab/`, `introlab/`, `glasslab/`, `menulab/` or `serieslab/`. It is not a shelf. Its controls are Signal Stim parts (`DESIGN.md`, The Lab Voice Rule).
+A dev page that tunes shared parts, such as `fxlab/`, `introlab/`, `glasslab/`, `menulab/`, `serieslab/` or `citylab/`. It is not a shelf. Its controls are Signal Stim parts (`DESIGN.md`, The Lab Voice Rule).
 _Avoid_: lab
 
 **Signal Dial**:
@@ -152,6 +152,10 @@ _Avoid_: tier
 
 **Reference toy**:
 The toy that proves a stack type or a shared module first.
+
+**Catalog kit**:
+The shared card, article, zoom rail and turn clock for space toys (`shared/catalog/`).
+_Avoid_: info panel
 
 **Quality**:
 The site-wide graphics choice, High or Standard.

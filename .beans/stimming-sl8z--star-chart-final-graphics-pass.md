@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T19:29:24Z
-updated_at: 2026-12-06T20:34:19Z
+updated_at: 2026-12-06T22:40:46Z
 parent: stimming-e35i
 ---
 
@@ -47,6 +47,7 @@ Seen by the audit, left to `stimming-4vft`: the bow-tie haze wings on every star
 - [x] Write the ranked list
 - [x] Tom picks the first item: bloom and glow (G1 to G4 done: 7017144b, 469fe895, b0755900, f4b93557; rays offset 33d7e986)
 - [x] Cinematic motion blur taps (stimming-y48n)
+- [x] Item 1, far stars (stimming-dttr)
 - [ ] Next: the ranked list, one item at a time as Tom picks
 
 ## Progress
@@ -57,3 +58,15 @@ Seen by the audit, left to `stimming-4vft`: the bow-tie haze wings on every star
 - Light rays offset (item 11, Tom's ghosting report): bean `stimming-4plk`.
 
 - [x] G4 (bean `stimming-e77n`, Tom signed off 2026-12-06): far out, the wide glare fades out and the far orb is at half strength.
+
+- 2026-12-06: Star weather (Tom: "dont we have more extreme and accurate star weather"). Item 2, a real CME: stimming-4did. Next: item 1, the flare's two parallel ribbon lines on the surface.
+
+- Item 1, the flare ribbons: stimming-getp (Tom: good enough).
+
+- Item 4, first type: Proxima's superflare, stimming-2j84. Next types: magnetar tap, supergiant dust puff, wind clumps, young star burst.
+
+- Item 4, second type: the supergiant dust puff, stimming-u2w8. Left: magnetar tap, wind clumps, young star burst.
+
+- Item 4, third type: the magnetar tap, stimming-apm3. Left: wind clumps, young star burst.
+
+- Item 4, fourth type: wind clumps, stimming-mro1. Left: young star burst.

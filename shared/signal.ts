@@ -660,7 +660,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         // Musings takes the About key's hook, so the annex walks down at the same pace.
         const notch = wayBack({ parts: [
                 { text: '< MAIN MENU', href: core.home, label: `${toy.name}. Back to the main menu` },
-                ...(hasAnnex ? [{ text: 'MUSINGS >', label: 'Musings', cls: 'sg-about', onClick: toAnnex }] : []),
+                ...(hasAnnex ? [{ text: 'MUSINGS ↓', label: `Musings: about ${toy.name}, below the stage`, cls: 'sg-about', onClick: toAnnex }] : []),
             ] });
         // About is a book in a filled keycap, in its own group at the bar's end (Tom, 2026-11-30).
         // Hidden for now: the way back's glyph covers the annex (Tom, 2026-11-30). True brings the book back.

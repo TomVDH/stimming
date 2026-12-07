@@ -1,5 +1,5 @@
 // Signal heads: a walk light at each end of each side crossing, a car light over each approach.
-// Tokyo drives on the left, so a car light hangs from the left kerb.
+// A car light hangs from the kerb on the drivers' kept side.
 import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry } from 'three';
 import type { Crossing, Layout } from '../crowd/junction.ts';
 import type { Lights } from '../crowd/cycle.ts';
@@ -24,7 +24,8 @@ export class Signals {
   private metal = new MeshStandardMaterial({ color: POLE, roughness: 0.6, metalness: 0.4 });
   private box = new MeshStandardMaterial({ color: HEAD, roughness: 0.7, metalness: 0.1 });
 
-  constructor(cs: Crossing[], plan: Layout) {
+  // side: 1 where traffic keeps left, -1 where it keeps right.
+  constructor(cs: Crossing[], plan: Layout, side = 1) {
     const mat = (hex: number) => new MeshBasicMaterial({ color: hex, toneMapped: false });
     this.mats = {
       red: [mat(LAMPS.red[0]), mat(LAMPS.red[1])],
@@ -70,9 +71,9 @@ export class Signals {
         const fx = px + dx * 0.4, fz = pz + dz * 0.4, sx = nx * 0.2, sz = nz * 0.2;
         this.walk.push({ red: bulb('red', fx - sx, WALK_H, fz - sz), green: bulb('green', fx + sx, WALK_H, fz + sz) });
       }
-      // Drivers come in along -o; their left kerb holds the pole.
+      // Drivers come in along -o; the kerb on their kept side holds the pole.
       const lx = -s.oz, lz = s.ox;
-      const left = (c.a[0] - c.b[0]) * lx + (c.a[1] - c.b[1]) * lz > 0;
+      const left = ((c.a[0] - c.b[0]) * lx + (c.a[1] - c.b[1]) * lz) * side > 0;
       const [kx, kz] = left ? c.a : c.b;
       const ax = left ? c.dx : -c.dx, az = left ? c.dz : -c.dz;
       const reach = Math.min(ARM, c.len * 0.45);

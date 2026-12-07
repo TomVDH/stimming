@@ -6,6 +6,8 @@
 //
 // Use:
 //   const d = dayAt(HOURS.dusk);       // sun, moon, day, stars, lamps, light, level, ambient, sky
+//   d.night, d.key, d.lift             // the night's share, the key light's direction, the night lifts
+//   dayAt(hour, { moon: 'high' })      // Buoy Business's moon: never under 0.3 of height
 //   gl.uniform3fv(u.uSunD, d.sun);     // raw WebGL2
 //   sun.position.fromArray(d.sun);     // three.js
 // A Bar choice with an eased change:
@@ -17,7 +19,7 @@
 // The local real clock:
 //   clock.follow(true);                // step() then reads the hour from the device
 // Sources: sky.js (sun, day, stars, palette), Tornado (sun colour), Railgun (moon colour),
-// Lanterns (the ease), Train ride (lamps), Canal (photocells).
+// Lanterns (the ease), Train ride (lamps), Canal (photocells), Buoy Business (high moon, key, lifts).
 import { skyAt } from './sky.js';
 
 /**
@@ -35,6 +37,7 @@ export const HOURS = Object.freeze({ dawn: 6.2, day: 12.5, afternoon: 16, golden
  * @property {number} hour 0 to 24.
  * @property {number[]} sun Unit direction to the sun; y is up. It rises on the left and sets on the right.
  * @property {number[]} moon Unit direction to the moon. It stands opposite the sun, as a full moon.
+ *   With { moon: 'high' } it keeps that bearing but never stands under 0.3 of height.
  * @property {number} elevation The sun's height above the horizon, in radians.
  * @property {number} sunUp 0 with the sun under the horizon, 1 above it; the change spans 3 degrees.
  * @property {number} moonUp The same for the moon.
@@ -45,13 +48,27 @@ export const HOURS = Object.freeze({ dawn: 6.2, day: 12.5, afternoon: 16, golden
  * @property {number} level The key light's level: 1 in full day, 0.16 under a full moon.
  * @property {number[]} ambient The fill from the sky: the zenith colour, linear RGB.
  * @property {import('./sky.js').SkyPalette & { sun: number[] }} sky The sky palette from skyAt(hour).
+ * @property {number} night 0 by day, 1 at night: the key light's swap from the sun to the moon.
+ * @property {number[]} key Unit direction to the key light: the sun, eased into the moon by night.
+ * @property {{ expo: number, water: number, glow: number }} lift Buoy Business's night lifts.
+ *   expo scales the exposure, water the sea's body light, glow a lamp's glow.
  */
+
+/** @typedef {{ moon?: 'full' | 'high' }} DayOptions */
 
 const clamp = (/** @type {number} */ x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 const sstep = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const RAD = Math.PI / 180;
 // Railgun's moonlight: cool and dim.
 const MOON = [0.09, 0.11, 0.16];
+// Buoy Business's moon never stands under this height, so every night has a moon.
+const MOON_LOW = 0.3;
+const unit = (/** @type {number[]} */ v) => { const l = Math.max(Math.hypot(v[0], v[1], v[2]), 1e-9); return v.map(c => c / l); };
+// The same bearing, at MOON_LOW at least.
+const raise = (/** @type {number[]} */ m) => {
+  const y = Math.max(MOON_LOW, m[1]), k = Math.sqrt((1 - y * y) / Math.max(m[0] * m[0] + m[2] * m[2], 1e-12));
+  return [m[0] * k, y, m[2] * k];
+};
 
 /**
  * An hour wrapped into 0 to 24.
@@ -70,15 +87,17 @@ export const localHour = (date = new Date()) => date.getHours() + date.getMinute
 /**
  * The time of day at an hour.
  * @param {number} hour 0 to 24; other values wrap.
+ * @param {DayOptions} [opts] moon: 'full' (the default) or 'high'.
  * @returns {Daytime}
  */
-export function dayAt(hour) {
+export function dayAt(hour, { moon: kind = 'full' } = {}) {
   // skyAt gets the raw hour, so every shared value is bit for bit its own.
   const sky = skyAt(hour), sun = sky.sun, day = sky.day;
   // The moon at hour + 12 mirrors the sun's x and y.
-  const moon = [-sun[0], -sun[1], sun[2]];
+  const full = [-sun[0], -sun[1], sun[2]], moon = kind === 'high' ? raise(full) : full;
   const elevation = Math.asin(clamp(sun[1], -1, 1));
-  const sunUp = sstep(-1.5 * RAD, 1.5 * RAD, elevation), moonUp = sstep(-1.5 * RAD, 1.5 * RAD, -elevation);
+  const sunUp = sstep(-1.5 * RAD, 1.5 * RAD, elevation);
+  const moonUp = kind === 'high' ? 1 : sstep(-1.5 * RAD, 1.5 * RAD, -elevation);
   // The key light follows the palette's daylight, not the sun's height.
   // sky.js sets the sun at 18:00 but keeps last light until 18:30.
   // Tornado's sun colour: warm and weak at last light, white in full day.
@@ -88,12 +107,17 @@ export function dayAt(hour) {
   const w = sstep(0, 0.3, day);
   const rgb = sunCol.map((c, i) => c * w + MOON[i] * moonUp * (1 - w));
   const level = Math.max(rgb[0], rgb[1], rgb[2]);
+  // Buoy Business's key: the sun, kept just over the horizon, eased into the moon.
+  const night = 1 - w, low = unit([sun[0], Math.max(sun[1], 0.03), sun[2]]);
+  const key = unit(low.map((c, i) => c + (moon[i] - c) * night));
   return {
     hour: wrapHour(hour), sun, moon, elevation, sunUp, moonUp,
     day, stars: sky.stars, lamps: 1 - day,
     light: level > 0 ? rgb.map(c => c / level) : [0, 0, 0], level,
     ambient: sky.zen.slice(),
     sky,
+    night, key,
+    lift: { expo: 1 + 0.4 * night, water: 1 - 0.78 * night, glow: 1 + 4 * night },
   };
 }
 
@@ -116,7 +140,7 @@ export const photocell = (dark, mark, width = 0.025) => sstep(mark, mark + width
  * @property {() => void} snap Jumps to the target at once.
  * @property {(dt: number) => boolean} step Moves the hour by dt seconds; returns `moving`.
  * @property {(on: boolean) => void} follow True: each step sets the hour from the local clock, with no ease.
- * @property {() => Daytime} at The time of day at the current hour.
+ * @property {(opts?: DayOptions) => Daytime} at The time of day at the current hour.
  */
 
 /**
@@ -149,6 +173,6 @@ export function dayClock({ hour = HOURS.night, tau = 0.6, wrap = true } = {}) {
       return this.moving;
     },
     follow(on) { live = on; },
-    at() { return dayAt(h); },
+    at(opts) { return dayAt(h, opts); },
   };
 }

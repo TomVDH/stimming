@@ -1,0 +1,78 @@
+// Camera cuts: each world's fixed shots, picked under Dev or stepped with C.
+// A cut places the eye in the world's own frame: its axis, and a reference body.
+import type { WorldId } from '../world/bodies.ts';
+
+type V3 = [number, number, number];
+// A place round the world: [azimuth, elevation, distance].
+// Azimuth runs round the axis from the reference body, in degrees.
+// 90 is over the dusk line, -90 over dawn, 180 behind the world.
+// Elevation is over the equator plane, in degrees, north positive.
+// Distance is from the centre, in the world's radii.
+export type Spot = [number, number, number];
+
+export type Cut = {
+  id: string;
+  label: string;
+  // The reference body: 'sun' or a world in the scene.
+  ref?: 'sun' | WorldId;
+  eye: Spot;
+  // The aim: a spot, 'ref' for the reference body, or the world's centre.
+  at?: Spot | 'ref';
+  // The vertical field of view, in degrees.
+  lens: number;
+  // Moves the aim right and up, in half-widths and half-heights.
+  across?: number;
+  up?: number;
+};
+
+// At least two cuts per world, after famous photographs.
+export const CUTS: Partial<Record<WorldId, Cut[]>> = {
+  earth: [
+    // Apollo 17, 1972: the full disc, the Sun behind the camera.
+    { id: 'marble', label: 'Blue Marble', eye: [0, -15, 5.6], lens: 30 },
+    // A thin day crescent; the city lights fill the night side.
+    { id: 'crescent', label: 'Night crescent', eye: [155, 8, 4], lens: 44 },
+  ],
+  moon: [
+    // Long shadows on the dawn line.
+    { id: 'terminator', label: 'Terminator', eye: [-75, 10, 2.4], at: [-90, 5, 1], lens: 22 },
+    // Apollo 8, 1968: Earth over the limb, from 110 km up.
+    { id: 'earthrise', label: 'Earthrise', ref: 'earth', eye: [108, 0, 1.063], at: 'ref', lens: 8, up: -0.3 },
+  ],
+  saturn: [
+    // Cassini, 2013: in Saturn's shadow, the rings lit from behind.
+    { id: 'eclipse', label: 'Eclipse', eye: [180, 4.7, 10], lens: 30 },
+    // High over the lit face: the planet's shadow across the rings.
+    { id: 'shadow', label: 'Ring shadow', eye: [100, -45, 8], lens: 32 },
+  ],
+};
+
+const DEG = Math.PI / 180;
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+// The world's frame: r toward the reference body in the equator plane, d toward dusk.
+export function frameOf(axis: V3, ref: V3): { n: V3; r: V3; d: V3 } {
+  const n = unit(axis), k = dot(ref, n);
+  let r: V3 = [ref[0] - k * n[0], ref[1] - k * n[1], ref[2] - k * n[2]];
+  // A reference on the axis leaves no azimuth: any side will do.
+  if (Math.hypot(...r) < 1e-6) r = Math.abs(n[0]) < 0.9 ? cross(n, [1, 0, 0]) : cross(n, [0, 0, 1]);
+  r = unit(r);
+  // A turn about n carries noon toward dusk: n x r.
+  return { n, r, d: cross(n, r) };
+}
+
+// A spot as a point in the scene, the world at the origin.
+export function spotAt(f: { n: V3; r: V3; d: V3 }, [az, el, dist]: Spot): V3 {
+  const ca = Math.cos(az * DEG), sa = Math.sin(az * DEG), ce = Math.cos(el * DEG), se = Math.sin(el * DEG);
+  return [0, 1, 2].map(i => dist * (ce * (ca * f.r[i] + sa * f.d[i]) + se * f.n[i])) as V3;
+}
+
+// The cut's eye and aim in the scene.
+// axis: the world's axis; ref: the reference body's direction; refAt: its place, for 'ref'.
+export function poseOf(cut: Cut, axis: V3, ref: V3, refAt: V3 = [0, 0, 0]): { eye: V3; at: V3 } {
+  const f = frameOf(axis, unit(ref));
+  const at = cut.at === 'ref' ? refAt : cut.at ? spotAt(f, cut.at) : [0, 0, 0] as V3;
+  return { eye: spotAt(f, cut.eye), at };
+}

@@ -1,0 +1,320 @@
+# Planetarium (`planetarium/`)
+
+<!-- gen:identity -->
+| | |
+|---|---|
+| Dutch | Planetarium |
+| Motto | Every world keeps its own hours. |
+| Shelf | Lab, Other, until `stimming-gy43` adds the Out there series |
+| Stage | Alpha |
+| Series | Out there (planned, `stimming-gy43`) |
+| Accent | `oklch(0.74 0.1 240)`, Earth blue |
+| Sound | No |
+| Legacy build | No (Classic builds are gone, 2026-11-30) |
+| Signed off | No |
+<!-- /gen:identity -->
+
+## Idea
+
+The worlds of the Solar System, one at a time, in true 3D. Each world turns at its true rate, sped up, with its true tilt, lit by the Sun from the side.
+A tap starts the world's own weather. A drag orbits the world and the wheel zooms. The crest views, a swing to a backlit crescent, wait under Dev until each world has its own.
+
+## Rules
+
+- The MVP is Earth with the Moon as its sub-view, and Saturn. Plan: `docs/plans/planetarium.md`.
+- Moons are sub-views of their world, never tray entries.
+- Both backends draw the same picture: check `?gl` and `?gpu`. No compute in the MVP.
+- The card, article, zoom rail and turn clock come from `shared/catalog/` (bean `stimming-2gks`). The renderer, weather, tray glyphs and orbit mark stay in the toy.
+- Each downloaded map needs Tom's yes (file, source, size, licence) and a `CREDITS.md` row.
+- S tier: the S tier size budget applies (`AGENTS.md`, hard rule 12).
+
+## Direction
+
+- True tilt, Sun from the side, Star Chart's four zoom stops. The long lens is a backlit quarter crescent after Interstellar's Saturn shot.
+- Slow, heavy camera motion. Reduced motion jumps.
+
+## Controls
+
+<!-- gen:bar -->
+Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+
+| Group | Holds |
+|---|---|
+| Choice | None |
+| Actions | `world` (tray, W opens, W closes): the world tray, one ribbon in groups; on a moon it marks the moon's world. `moons` (tray, M opens, M closes): the world and its moons, one ribbon; shows only on a world with moons (Earth). `turn` (T): Real time, ×5, ×10, ×25, ×100; each press shows the turn clock for 12 s. `info` (I): the card; again, the article |
+| Slider | None |
+| How to play | W, [ and ], M, T, L, scroll, drag, I |
+| Settings | Quality. Camera: Off or a space probe's camera over the final image (Luna 3, Ranger, Lunar Orbiter, Mariner 4, Mariner 10, Pioneer IPP, Voyager ISS, Galileo SSI, Cassini ISS, JunoCam) |
+| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Air, Clouds, Aurora, Lightning, Relief. Moon: Relief. Zoom: Views (Orbit, Crest). Sun: Flare. Card: Card style, Card (plays the card now). Cameras: one row per world, Free or a cut. Post: Colour split, Halation, Lens dirt, Grain. Probe camera (`shared/probecam.ts`): Camera (the same pick as Settings). Every row is a value of the look, not a scale: picking a camera fills the rows with its preset, and each camera keeps its own edits (in `probe.presets`). Four groups: Probe camera (Mix, Frame, Frame rate, Animate, Exposure, Lines, Bits, Gain, Colour, the colour frames' slips, Shading, Warp, Noise, Hum and its colours, Ghost, Ghost fade, Marks, Export), Probe tone (Gamma, Range, Contrast, Black, White, Saturation, Tint), Probe film and scan (grain, line gain, streaks, jitter, raster, square pixels, bands, strips, seams, water stains, dust, edge data, spin-scan bend and wobble), Probe faults (Lost lines, Bit errors, Hits, Hot pixels, Blocks; lost lines, bit errors and hits start at 0). With a camera on, `?dev` shows a counter at the top left: the camera's frame rate against its cap, and the toy's (JSON: copies and saves `probe-<id>.json`). All rows but Card and Cameras persist |
+<!-- /gen:bar -->
+
+| Gesture | Does |
+|---|---|
+| Click or tap | Nothing yet (step 8) |
+| Drag | Orbits the eye round the world; the Sun stays put, so the eye can go round to the night side. Half a turn per stage height, slower close in so the ground keeps up with the hand. The eye stays within 83° of the orbit plane, 63° at the nearest zoom. Crest views: the height stays near the stop's eye, ±20° wide, ±11° at the long lens. Released, the view stays where it is left |
+| Wheel, pinch | Zoom, the wheel inverted as Star Chart's: in to about 700 km above the ground, out to ×32. Crest views: the full view and wide hold a push (sticky stops); near a stop a magnet pulls to it |
+| Rail | A click springs to that zoom and brings back the stop's own eye |
+| Keys | W opens the world tray; [ and ] step worlds (from a moon, from its world); M opens the Moons tray; T steps the turn speed; L goes back to the full view (crest views: steps full, wide, long lens and brings back the stop's own eye); - and = zoom out and in; I shows the card, then the article; C steps the shown world's camera cuts, then Free; Escape shuts the article |
+| Tilt | Nothing |
+
+## Camera
+
+Two views, picked by Dev › Zoom › Views (Tom, 2026-12-06: plain controls for now; each world gets its own crest views later).
+
+- Orbit (default): the full view's eye and lens, nearer or farther. z 2 is the full view; below it the eye closes in, ×1.17 a step, to ×1.36 at z 0, where the whole disc spans 0.9 of the open stage (Tom, 2026-12-06: whole disc in frame; it was ×13.9, then ×10.4); past it the view pulls back to ×32. One follower pair with a 0.12 s time constant, no stops. The rail reads `near ×N` or `full ×N` and hides the stop notches.
+- Crest: Star Chart's zoom, ported: two critically damped followers, sticky stops, magnets, the rail, as below.
+
+| Stop | z | Framing (Dev rows) |
+|---|---|---|
+| Long lens | 0 | Phase 160°, lens 9°, size 1.5, across 0.8, up −0.75; the equator plane opens by the blade, 4° |
+| Wide | 1 | Phase 115°, lens 16°, size 0.95, across 0.45, up −0.35, sink 0.55 |
+| Full | 2 | Phase 60°, lens 25°; the world's box fills 66 % of the open stage |
+| Pull back | 2 to 6 | The full view, ×1 to ×32 |
+
+- Swing: between stops the eye swings round the world, away from the Sun, to the stop's phase angle. It sinks toward the equator plane on the full view's side, so Saturn's ring face does not flip.
+- Sizes and lenses blend on a log scale. A view offset places the world's centre.
+- Sway: a slow two-sine drift, full at the long lens, half at wide, none on the full view. Off under reduced motion.
+- Glide in: each visit opens at ×32 and glides in over 6.5 s on an S-curve, 400 ms after the intro. It lands on the most zoomed-in stop for now, z 0 (Tom, 2026-12-06: 'default max zoom in for planetarium for now -- adjust on the bar'): near ×1.4 in the plain orbit, the whole disc, the long lens in the crest views. The rail's mark stands at its left end. Reduced motion starts there at once. The card plays only on the full view, so it does not play at start-up.
+- The card plays on each arrival at the full view, except the same world's card from far out or a small wobble.
+- Orbit: the drag adds an offset to the stop's eye, round the orbit plane's pole and toward it. The wheel and pinch keep it; L and the rail ease it home the short way in about 2 s.
+
+## Renderer and libraries
+
+<!-- gen:stack -->
+| | |
+|---|---|
+| Stack type | Compute |
+| Tier | three.js WebGPU (TSL), WebGL2 backend as the fallback |
+| Libraries | three 0.186.1 (`three/webgpu`, `three/tsl`) |
+| Importmap | Word for word Galaxy's block |
+<!-- /gen:stack -->
+
+True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; the MVP uses no compute.
+
+## Shared modules
+
+<!-- gen:shared -->
+| Module | Imports |
+|---|---|
+| `shared/stim.js` | `initPage`, `whenVisible`, `reduced`, `onReducedChange`, `oklchLinear`, `stage`, `pageReady` |
+| `shared/intro.js` | `intro` |
+| `shared/detail.js` | `detail` |
+| `shared/catalog/card.js` | `makeCard`, `CARD_STYLES` |
+| `shared/catalog/article.js` | `makeArticle` |
+| `shared/catalog/clock.js` | `makeClock` |
+| `shared/catalog/rail.js` | `makeRail` |
+<!-- /gen:shared -->
+
+`src/backend.ts` is a copy of `cauldron/src/backend.ts` (the backend rule and `visibleDeadline`).
+
+## Files
+
+<!-- gen:files -->
+| File | Lines | Role |
+|---|---|---|
+| `index.html` | 69 | The page |
+| `src/main.ts` | 270 | Boot: the view, the globes, the Earth and Moon system, the rig, the rail, the loop, the bar's handlers, the card and the clock |
+| `src/setup.ts` | 23 | The stage, the canvas, storage, the intro and its end |
+| `src/state.ts` | 15 | The picked world and turn speed |
+| `src/backend.ts` | 28 | WebGPU or WebGL2, and the start deadline |
+| `src/turn.ts` | 34 | The turn rule: true rate, sped up per body |
+| `src/loop.ts` | 59 | The frame loop; a hold keeps drift frames while the clock shows |
+| `src/qa.ts` | 6 | `window.__planetarium` |
+| `src/sound.ts` | 152 | The space rumble from Star Chart: the rendered loop, the echo hall, the idle cut |
+| `src/view/view.ts` | 92 | Renderer, scene, the Sun's light; places the camera from a pose |
+| `src/view/post.ts` | 138 | The final pass: the scene, three's output step, then Star Chart's colour split, halation, lens dirt and film grain |
+| `src/view/glow.ts` | 99 | Star Chart's bloom chain in TSL: five half-size levels down, a tent back up; it runs only while Halation is above 0 |
+| `src/view/zoom.ts` | 88 | The zoom's maths: stop weights, pull back, the orbit's scale, followers, glide, swing, lens distance |
+| `src/view/rig.ts` | 253 | The camera rig: the plain orbit and zoom, or the crest views' stops, swing and sway; glide in |
+| `src/view/input.ts` | 66 | Drag, wheel and pinch on the stage |
+| `src/view/cuts.ts` | 78 | Camera cuts: each world's fixed shots and where they place the eye |
+| `src/world/bodies.ts` | 54 | The worlds' sizes, shapes, tilts, days, distances and axes; each world's moons |
+| `src/world/globe.ts` | 31 | A world's globe: shape, tilt, turn; the grey test globe until it has a surface |
+| `src/world/earth.ts` | 56 | Earth's maps and material: season blend, relief, sea glint, night lights, clouds, lightning |
+| `src/world/clouds.ts` | 35 | Earth's clouds from the cloud map: reflectance, thickness, the shadow's step on the map |
+| `src/world/moon.ts` | 27 | The Moon's maps and material: LROC colour, LOLA normal map, Lommel-Seeliger dust |
+| `src/world/system.ts` | 35 | Earth and the Moon as one system: the Moon's phase today, its orbit, both bodies' places and sizes |
+| `src/world/air.ts` | 128 | Earth's air in TSL: the ray march, the limb shell, the air on Earth's material, and the Sun's light along a sight line |
+| `src/world/storms.ts` | 67 | Earth's thunderstorms in TSL: storm cells on thick cloud, systems that wax and wane, flash bursts, the glow |
+| `src/world/aurora.ts` | 108 | Earth's aurora in TSL: the ovals round the magnetic poles, curtains, rays, emission by height, the ray march |
+| `src/world/airtables.ts` | 128 | Earth's air as numbers: constants, the transmittance and multiple-scatter tables |
+| `src/world/sun.ts` | 114 | The Sun: the disc in the scene and the flare pass over the frame |
+| `src/world/sunmath.ts` | 32 | The Sun's size, glare and gain by distance; its light past the world, strip by strip |
+| `src/world/saturn.ts` | 141 | Saturn's clouds: the band map painted through the flow maps, the polar vortices, the material |
+| `src/world/bands.ts` | 81 | Saturn's bands as numbers: winds and colours by latitude, the profile |
+| `src/world/flow.ts` | 237 | Saturn's fluid in TSL: a stable fluid on a longitude-latitude grid, the flow maps, the hexagon |
+| `src/world/rings.ts` | 114 | Saturn's rings in TSL: a lit slab, the planet's shadow, glitter; the rings' shadow on the clouds |
+| `src/world/ringdata.ts` | 95 | Saturn's rings as numbers: optical depth, colour and dust by radius |
+| `src/world/satellites.ts` | 45 | Moons shown as points: Saturn's seven, their orbits, sizes and periods; the place on the orbit |
+| `maps/` | 3.6 MB | Earth's and the Moon's maps, 4096 × 2048 WebP; Earth's clouds 2048 × 1024 (`CREDITS.md`) |
+| `src/ui/bar.ts` | 159 | The bar, the Moons tray, the keys, the camera's, the cuts' and the card's Dev rows |
+| `src/ui/glyphs.ts` | 37 | The tray icons |
+| `src/ui/info.ts` | 47 | The card, the article and the turn clock from the catalog kit |
+| `src/ui/orbit.ts` | 51 | The card's orbit mark: the planets' orbits on a log scale, this body's lit |
+| `src/ui/points.ts` | 112 | Moons as lit dots with small names over the stage, on the pull back only |
+| `src/facts.ts` | 34 | What the card and the article say: Earth, Saturn, the Moon |
+| `src/articles.ts` | 6 | The article texts; empty until step 9 |
+<!-- /gen:files -->
+
+## Render pipeline
+
+| Pass | Target | Shader or material | Does |
+|---|---|---|---|
+| Saturn fluid | Half-float targets, 512 x 256; at most every 50 ms, on Saturn only | `flow.ts`: curl, velocity, divergence, 16 Jacobi steps, gradient, two flow maps | Saturn's eddies on its jets; the flow maps carry each texel's start point |
+| Saturn bands | Two 2048 x 1024 half-float targets, ping-pong | `saturn.ts`: the paint pass | The band map: latitude shift, brightness, tint, the polar vortices |
+| Rings | Screen, after the planet | `rings.ts`: `MeshBasicNodeMaterial`, a 720-segment annulus, premultiplied, no depth write | Saturn's rings: the slab's light, the planet's shadow, glitter |
+| Scene | Screen | Earth: `MeshPhysicalNodeMaterial`; the Moon: `MeshStandardNodeMaterial`, Lommel-Seeliger; Saturn: `MeshStandardNodeMaterial`, the band map | The picked world and its moons, or its world, in the Sun's directional light |
+| Air shell | Screen, over Earth | `MeshBasicNodeMaterial`, a TSL ray march, 20 samples | A shell 100 km high, in the globe's own space; draws only the rays that miss the ground (the limb); premultiplied blend |
+| Aurora shell | Screen, over the air | `MeshBasicNodeMaterial`, a TSL ray march, 56 samples, additive | A shell 95 to 330 km high, in the globe's own space; five probes skip rays far from the ovals or in daylight |
+| Sun disc | Screen | `MeshBasicNodeMaterial`, a billboard 1500 radii out, depth tested | The Sun at its true size, never under 1.5 px; the world hides it; tinted by the air |
+| Flare | Screen, last | A full-frame TSL pass, screen blend | Star Chart's lens: glow, orb, streak and ring ghosts round the Sun |
+| Glow | Nine half-float targets, half size and down; only while Halation is above 0 | `glow.ts`: a 13-tap downsample with a soft knee, then a 9-tap tent up | Star Chart's bloom chain on the scene's pass: threshold 0.954, knee 0.5, cap 6, falloff 0.4 |
+| Final | Screen, after all; none with every Post row at 0 | `RenderPipeline`: the scene's pass, three's output step per colour, then halation, dirt and grain; a dirt map baked once, 512 x 512 | Star Chart's colour split, halation from the glow, lens dirt lit by the Sun, then its film grain in display values |
+
+With a Post row above 0 the passes above draw into the final pass's target, not the screen. That target has half floats and the same samples as three's own frame buffer, so the image matches to the bit (2026-12-06: 0 channels changed on both backends, with the split, the halation and the dirt at 0 too).
+
+Star Chart's house shading comes over one part at a time (Tom, 2026-12-06: 'the exact same default shading options from star chart here as well -- grain etc etc'). The code is a port of `starchart/render.js`'s final pass, marked K. Grain is first: gaussian, σ 0.0162 in display values (Star Chart's 0.018 times 0.9), one CSS pixel a grain, over the whole frame. Box-Muller on a PCG3D hash of the grain and the frame, a new frame 24 times a second. Measured 2026-12-06 on lit pixels: σ 4.17 of 255, kurtosis 3.00, no correlation between neighbours. It holds still while the toy sleeps and under reduced motion. The darks clip its lower half, as in Star Chart. The colour split is second: red reads the frame (uv − 0.5) × 0.0025 farther out, blue 1.4 times as far in, so a bright edge near the frame's edge takes a faint blue fringe outside and cyan inside. Above 1 the row reaches 3 times as far, as Star Chart's. Planetarium has no long lens weight, so Star Chart's extra 0.0015 there stays out. Lens dirt is third: Star Chart's smudges (fbm, wide in red) and fine specks (fbm, in green), baked once. The Sun lights them as exp(−r / 0.12 frame heights) × 0.8 + 0.05, times the flare's gain and light past the world, so the dirt shows only while the flare shows. It adds the flare's tint, warmed, at 0.35 × 0.35 of 1 − exp(−0.8 × light). Above 1 the row reaches 4 times as far, as Star Chart's. Measured 2026-12-06 with the Sun in frame: up to 4 of 255 at 1, up to 44 at 4. Halation is fourth: Star Chart's bloom chain (`glow.ts`) gathers the light above 0.954, and the final pass adds the Sun's halation tint (1, 0.42, 0.12) at 0.45 × (1 − exp(−0.8 × glow)). Star Chart's glow is its hot plus its cool light; here the glow's luminance stands in. Measured 2026-12-06 at Saturn with the Sun in frame, the same on both backends: up to 8 of 255 at 1, over 887 pixels; up to 23 at 3. Next, each for Tom's look: highlight roll-off, vignette, bloom, ACES.
+
+Earth's material:
+
+| Part | Source | Does |
+|---|---|---|
+| Colour | `earth-jan.webp`, `earth-jul.webp` | Blended by the season: 0 in mid-January, 1 in mid-July, by today's date |
+| Relief | `earth-relief.webp`, grey | A bump map, 0 at sea level; mountains shade the light at the terminator |
+| Sea | `earth-relief.webp`, alpha (0 is sea) | Sea roughness 0.25 (Glint) times a wind noise, 0.45 to 2, in patches about 250 km across, so the glint is mottled; land 0.95; water's IOR 1.333. The mask is water where GEBCO's height is 0 and the July colour is water (blue not under red, red under 110 of 255), at 5400 px, box-averaged to 4096, so coasts blend over a texel. Shallow shelves and lakes are water; sea ice is land |
+| Night lights | `earth-night.webp` | Warm sodium light past the terminator, on the geometric normal; clouds hide up to 72 % |
+| Clouds | `earth-clouds.webp`, grey | The map decodes to the clouds' reflectance R; the ground shows through at 1 - R, down and up. Each cloud's shadow falls 6 km below it, away from the Sun. Under clouds: no glint, no relief, roughness 1 |
+| Sunlight | The transmittance table | The Sun's light crosses the air down to the ground: it reddens and dims toward the terminator. Scales the colour and the glint. Cloud tops take it 6 km up |
+| Lightning | `earth-relief.webp` alpha, `earth-clouds.webp`, both near 3° a texel | Flashes in the night side's clouds: blue-white, emissive; see below |
+| Air | `outputNode`, the same ray march | The view crosses the air up: colour times the transmittance per channel, plus the air's light. Cloud tops take about 40 % of the haze |
+
+The air follows Hillaire (2020). Rayleigh, Mie (g 0.8) and ozone, with Hillaire's constants; Earth's shadow softened over the Sun's disc. Two tables build on the CPU at start (about 0.3 s): transmittance, 256 × 64, on Bruneton's (2017) mapping; multiple scatter, 32 × 32, ground albedo 0.3. Both upload as half floats, so they filter on both backends. Each march step integrates exactly over its length.
+
+The Sun (Tom, 2026-12-06: a nice flare, as Star Chart's, commensurate with the distance) stands in the scene at its true size: 0.27° across from Earth, 0.028° from Saturn. Its glare falls with the world's distance as d^-0.6 (0.05 frame heights from Earth), the flare's gain as d^-0.5. The world hides the disc by depth. The flare takes the light that passes the world: 24 strips across the disc, each at its own height, each through Earth's air from the transmittance table. So the Sun dims and reddens as it sets behind the limb, more the closer the eye. Star Chart's numbers are display values; the pass decodes them before three encodes the output. The flare fades out a quarter frame past the edge.
+
+The clouds (Tom, 2026-12-06: clouds next; the noise clouds looked fake, so NASA's map) come from the Blue Marble (2002) cloud map: real MODIS clouds, two days in visible light and thermal infrared over the poles. Its grey decodes from sRGB to the clouds' reflectance R. The Clouds row scales their optical depth τ, for a slab that reflects R = τ(1 - g) / (2 + τ(1 - g)), g 0.85; at 1 the map shows as it is. Each cloud's shadow is the map one step toward the Sun: the step 6 km up, turned into longitude and latitude on the map. The clouds turn with Earth and do not change.
+
+The Moon (Tom, 2026-12-06: 'lets get the moon in here', then the two maps) comes from NASA's CGI Moon Kit. LROC's colour map is the albedo. The normal map comes from LOLA's heights (16 px a degree): central differences on the sphere, scaled to 4096 × 2048. The Relief row scales it. Dust scatters as Lommel-Seeliger: the colour times 2 / (μ0 + μ), on the smooth sphere, so the full Moon stays bright to the limb. Earth and the Moon stand as one system at true scale. The Moon is 384,400 km out on an orbit tilted 5.145° to the ecliptic. It goes round once a sidereal month (27.32 d) on Earth's clock. It starts at today's phase, from the synodic age (new moon 2000-01-06 18:14 UTC). It keeps its near side, longitude 0, toward Earth. The picked body stands at the origin at unit size; the other stands at its true place and size in those radii. From the Moon, Earth turns on in the sky. Tom kept both bodies in each other's sky (2026-12-06, 'Keep both, true sky').
+
+The aurora (Tom, 2026-12-06: 'volumetric and raymarched aurorae') stands on the auroral ovals round the geomagnetic poles (IGRF-14, 2025: 80.8° N, 72.6° W, and its antipode). Each oval sits 15° from its pole at magnetic noon and 23° at midnight, and is brightest near midnight. Noise folds and curls the curtains; a thin bright sheet stands in a softer glow, with a fainter arc 2.2° poleward and a faint diffuse band. Rays streak along the sheet. By height: oxygen green (557.7 nm) from a base near 100 to 120 km, falling over about 38 km; oxygen red (630 nm) above 160 km; a nitrogen violet (427.8 nm) fringe at the base. Only a dark sky shows it. The curtains move in screen time, not the toy's clock; reduced motion holds them. The light saturates softly, so curtains seen edge on at the limb glow brightest.
+
+The thunderstorms (Tom, 2026-12-06: 'Yes, storms') flash in the night side's clouds. Cells of 3° cover the map. A storm needs thick cloud that stands out from its region: fronts and convective clusters (Tom, 2026-12-06: 'not random and so dense and only appear in cloud storm fronts'). The test is the cloud map at about 3° (reflectance over 0.28 to 0.42) against its mean at about 24° (0.03 to 0.1 brighter); about 3 % of tropical cells and 7 % of mid-latitude cells pass. Land and the tropics get more; none past 58° of latitude. A slow noise field over the sphere turns whole systems on and off over about a minute, so nearby storms rise and fade together. A storm flashes every 2 to 7 s, each time at a new spot in its cell. A flash dies over about 0.2 s and flickers every 50 ms or so, as return strokes do. Its glow has a core near 35 km and a halo near 100 km. Only thick cloud shows it (reflectance 0.15 to 0.4), so it takes the cloud's own shapes. The flashes run in screen time and fade out with the pace: none on an idle page, none under reduced motion.
+
+Saturn's bands (Tom, 2026-12-06: 'we could use our fire / smoke fluid sader to do the hex storm and betwee bands', then 'finer nad more subtle', 'keep the top storm hexagonal') need no map. A profile holds the albedo and the east wind by latitude. The winds follow Cassini's cloud tracking (García-Melendo and others, 2011): 0.42 km/s at the equator, jets at 47°, 61°, 75° and 89°. The colours are read from Cassini's mosaics: cream at the equator, a blue-grey north pole, a golden south pole. A stable fluid on a 512 x 256 longitude-latitude grid, with the sphere's metric, stirs the eddies: advection, vorticity confinement, 16 Jacobi steps, relaxation to the jets over a day. Two flow maps carry each texel's start point and cross-fade every 3 true days. Each map holds only the eddies' share; the paint pass adds the jets' turn, so half floats keep their precision. The band map (2048 x 1024) repaints at most every 50 ms, on Saturn only. The hexagon bends the band lines near 77° N into six sides and stands still on the turn; the eddies are quiet there. Each pole has a spiral vortex that turns in about 12 h. The rings (Tom, 2026-12-06: 'Yes, commit') lie in the equator plane and do not turn. Their profile (`ringdata.ts`) holds optical depth, colour and dust by radius, 4096 texels from the D ring to past the F ring, after Colwell and others (2009): the C ring, the B ring's four parts, the Cassini Division, the A ring with the Encke and Keeler gaps, the F ring's core and sheath. Each face is a classical slab with single scatter: the lit face reflects, the unlit face passes light through, so the dense B ring goes dark from behind. Two Henyey-Greenstein lobes mix by dust: -0.3 for ice, 0.75 for dust. Single scatter alone leaves the B ring a quarter as bright as seen, so a gain of 4 stands in for multiple scatter. Finer ringlets and wakes fade out where a pixel spans them; a few grains glitter as the eye moves. A ray to the oblate planet casts its shadow on the rings; a ray to the ring plane casts the rings' shadow on the clouds, by the depth there.
+
+Saturn's seven largest moons (Tom, 2026-12-06: 'Moons as points') show as lit dots with small B612 names on the pull back: Mimas, Enceladus, Tethys, Dione, Rhea, Titan, Iapetus. Distances, sizes, periods and inclinations come from JPL; the place along each orbit is a fixed spread, not today's. They run on Saturn's clock, the way it turns. A dot grows with the moon (1.5 to 4 px), dims with its phase and in Saturn's shadow, and hides behind the planet. A name gives way to the rings and to a larger moon's name. The layer is DOM over the stage (`ui/points.ts`); it fades in just past the full view and hides in a camera cut.
+
+The card, the article and the clock are DOM over the stage.
+
+### Uniforms
+
+| Uniform | Set by |
+|---|---|
+| Earth `season` | Today's date, or the Dev Season row |
+| Earth `glint`, `relief` | The Dev rows |
+| Clouds `amount` | The Dev Clouds row |
+| Aurora `strength` | The Dev Aurora row; 0 hides the shell |
+| Aurora `time` | Screen seconds times the pace |
+| Storms `strength` | The Dev Lightning row; 0 hides the flashes |
+| Storms `time`, `pace` | Screen seconds times the pace; the pace itself |
+| Moon `relief` | The Dev Moon Relief row |
+| Saturn `phase`, `spin`; flow `dt`, `time`, `phase`, `prev` | Saturn's true clock, at each repaint |
+| Air `strength` | 3 (the Sun's light) times the Dev Air row |
+| Sun `src`, `glare`, `gain`, `light`, `tint` | Each frame, from the camera, the world's distance and the air |
+| Post `grain`, `split`, `hal`, `dirt` | The Dev Grain, Colour split, Halation and Lens dirt rows; with all four at 0 the final pass is skipped |
+| Post `sunAt`, `sunK`, `sunCol` | Each frame, from the flare's `src`, `gain`, `light` and `tint` |
+
+## Sound
+
+Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-06: 'have the space rumble from star chart here'): Star Chart's space rumble, ported to `src/sound.ts`. Two deep noise beds, one per side, through two 140 Hz low passes, and twelve low sines round the Sun's root (A sharp, 116.54 Hz) at a quarter, three eighths and a half. It renders once into a 24 s stereo loop whose tail folds over its head. Star Chart's levels: bed 0.12, kit gain 0.385, its three-tap echo hall at 0.8. It rises over about 6 s. Left alone 90 s it fades over 4 s and stops; a pointer, a key or the wheel brings it back. A hidden tab stops it.
+
+## Quality and performance
+
+| | |
+|---|---|
+| Pixel ratio | `detail()`: max 2, budget 2.6e6 |
+| Slow-frame step | `detail()`, one rung |
+| Idle | The loop and three's frame clock stop 60 s after the last input, after a 2 s ease; hidden, at once. The turn clock holds drift frames while it shows |
+| Reduced motion | No turn, no sway; the world stands still; T shows no clock; the zoom jumps; a visit opens on the full view |
+| Start-up | The renderer starts (20 s deadline on drawn frames), the scene compiles; shell default load line. Earth's and the Moon's maps load beside the renderer start; without them that globe stays grey. 400 ms after the intro the view glides in from ×32 to the most zoomed-in stop |
+| Measured | Not yet |
+
+## State and storage
+
+| Key | Holds |
+|---|---|
+| `stimming.planetarium.world` | The picked world or moon |
+| `stimming.planetarium.rate` | The turn speed |
+| `stimming.planetarium.cardStyle` | The Dev card style |
+| `stimming.planetarium.season`, `.glint`, `.air`, `.clouds`, `.aurora`, `.lightning`, `.relief` | The Dev Earth rows |
+| `stimming.planetarium.views` | The Dev Views row |
+| `stimming.planetarium.moonRelief` | The Dev Moon Relief row |
+| `stimming.planetarium.sun` | The Dev Flare row |
+| `stimming.planetarium.grain`, `.split`, `.halation`, `.dirt` | The Dev Grain, Colour split, Halation and Lens dirt rows |
+| `stimming.planetarium.zoomWeight`, `.long*`, `.wide*`, `.blade` | The Dev camera rows |
+| `stimming.planetarium.sound` | The shell's sound button |
+| `stimming.quality` | The shell's Quality pick, site-wide |
+
+## Attributions
+
+| Source | Kind | Licence | Credit shows |
+|---|---|---|---|
+| three.js 0.186.1 | Library | MIT | `CREDITS.md` |
+| NASA planetary fact sheets | Data: radii, masses, distances, tilts, days | Public domain | Not yet |
+| IAU Minor Planet Center (March 2025) | Data: Saturn's moon count | Published result | Not yet |
+| Wikipedia | Each body's source link in the article | A link only; no text is copied | The article's source line |
+| Mankovich and others (2019), Saturn's rotation from ring seismology | Data: Saturn's day | Published result | Not yet |
+| García-Melendo and others (2011), Saturn's winds from Cassini | Data: Saturn's wind profile | Published result | Not yet |
+| Colwell and others (2009), Saturn from Cassini-Huygens, ch. 13 | Data: the rings' edges, gaps and optical depths | Published result | Not yet |
+| JPL Solar System Dynamics: planetary satellite mean elements and physical parameters | Data: Saturn's moons' orbits, sizes and albedos | Public domain (NASA) | Not yet |
+| Blue Marble: Next Generation, January and July 2004 (Reto Stöckli, NASA Earth Observatory) | Map: Earth's colour; with the relief, the land mask | Public domain (NASA) | `CREDITS.md`, credits page |
+| Black Marble 2016 (NASA Earth Observatory, Suomi NPP VIIRS) | Map: Earth's night lights | Public domain (NASA) | `CREDITS.md`, credits page |
+| Topography (Jesse Allen, NASA Earth Observatory; GEBCO data) | Map: Earth's relief | Public domain (NASA) | `CREDITS.md`, credits page |
+| The Blue Marble (2002) clouds (Reto Stöckli, Robert Simmon, NASA Goddard; MODIS) | Map: Earth's clouds | Public domain (NASA) | `CREDITS.md`, credits page |
+| CGI Moon Kit (Ernie Wright, NASA SVS; LRO LROC and LOLA) | Maps: the Moon's colour; its normal map from the heights | Public domain (NASA) | `CREDITS.md`, credits page |
+| IGRF-14 (IAGA, 2024) | Data: the geomagnetic pole for 2025 | Published result | Not yet |
+| Hillaire (2020), A scalable and production ready sky and atmosphere rendering technique; Bruneton (2017), precomputed atmospheric scattering | Method: the air's tables, constants and march | Published method; no code copied | Not needed |
+| Star Chart's space rumble (`starchart/choir.js` `renderBed`, `starchart/sound.js`) | Code: the rumble's loop, levels and echo hall, ported to `sound.ts` | This repo | Not needed |
+| Star Chart's lens flare; `shared/flare.js`, after Buoy Business | Code: the flare's glow, orb, streak and ghosts, ported to TSL in `sun.ts` | This repo | Not needed |
+
+## Tests and QA
+
+- `tests/planetarium-turn.test.mjs`: the turn rule.
+- `tests/planetarium-card.test.mjs`: the kit's ratio, compare mark and time words; the orbit scale; the card rows.
+- `tests/planetarium-cuts.test.mjs`: every world's cuts, the world's frame, the eye and aim; Saturn's eclipse in the shadow; Earthrise over the horizon.
+- `tests/planetarium-zoom.test.mjs`: stop weights, pull back, the orbit's scale and words, followers, glide, the swing's blade, lens distance.
+- `tests/planetarium-air.test.mjs`: transmittance against the optical depths, the table's mapping, the multiple-scatter table.
+- `tests/planetarium-sun.test.mjs`: the Sun's size by distance, glare and gain, its light past the limb strip by strip.
+- `tests/planetarium-moon.test.mjs`: the Moon's age by date, its angle at new and full moon, its tilted orbit, the system's places and sizes.
+- `tests/planetarium-satellites.test.mjs`: Saturn's moons against Kepler's third law, the way they run, Iapetus's tilt, the dots' sizes.
+- `tests/planetarium-saturn.test.mjs`: Saturn's winds and turn, its colours, the profile; the rings' depth by radius.
+- `npm run build`, `npm run check`; the pane at `/planetarium/`, `?gl`, `?gpu`; 1280 px, 375 x 812, 812 x 375.
+
+## Known issues
+
+- The menu icon is Limb (`shared/menu/icons/planetarium.js`), from the Star Chart icon round. The spike copy stays in `icons/spike/starchart-1/limb.js` while that round runs.
+- On a phone, the card's rows cross the centred globe (Star Chart's phone placement).
+- On a phone, the glide in runs under the shell's mobile notice, as Star Chart's (`stimming-g1jb`).
+- On the full view the eye sees Saturn's north face; the Sun lights the south, as in 2026 (Tom, 2026-12-06: 'saturns realitic lean pls'). The hexagon is in polar night, and the full view sees the rings' unlit face, lit through. The true Sun is near 9° S of the rings; the scene's is 4.7° S.
+- With no tone map yet, the sea glint's core clips to white.
+- Close in, below about 2,000 km, the 4096 px maps go soft (about 10 km a texel).
+- The seven maps take about 270 MB of GPU memory with their mipmaps.
+- The maps are 3.6 MB: over the 2.5 MB mark, inside the 5 MB comfortable maximum.
+- The aurora's sheets are about 20 km thick, real ones about 1 km; the jittered steps show as fine grain. The ovals do not answer the solar wind.
+- The storms stand in fixed 3° cells on a still cloud map; a flash is a round glow, not a channel.
+- The Moon has no libration, and Earth casts no shadow on it: no eclipses, no earthshine.
+- Earth's season blends the colour only; the tilt toward the Sun stays fixed.
+- The cloud map is 2048 px: about 20 km a texel, soft close in. No larger copy has a working link.
+- The clouds have no relief of their own; they are a layer on the ground, so they show no parallax close in. They do not move or change.
+
+## Legacy build
+
+None. Classic builds are gone (Tom, 2026-11-30).
+
+## History
+
+| | |
+|---|---|
+| Epic | `stimming-f492` |
+| Plans | `docs/plans/planetarium.md`, `docs/plans/outthere.md` |
+| Version | None |

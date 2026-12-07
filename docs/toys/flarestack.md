@@ -44,8 +44,8 @@ Bar: v2.
 | Bottom left (actions) | Cut (key C): steps to the next camera cut |
 | Bottom right (slider) | Weather: calm to storm; it sets the sea state: wave height, period, chop and whitecaps |
 | Key strip | None |
-| Settings | Camera cut: ten cuts (V1 to V4 after Villeneuve, C1 to C4 after the Coens, K after Kojima, T after Tarkovsky), each wide, with the far rig small and distant behind the close rig; Far rig: 4.5 km, 7 km or 10 km; Quality, Reset |
-| Dev (`?dev`) | Time: Hour (any hour, 0 to 24). Sky: Clear sky, Cloud light, Cloud speed. Weather: Wave height, Foam, Haze, then the precipitation rows (Falling, Drops, Drop light, Drop wind). Picture: Exposure. Camera: bearing, distance, height, look-at height, lens, pan, roll (a cut loads its values into these rows). Grain. FPS: 24, 30 or 75. Flame: the mode and the fluid rows. Blast: one button that blows the far rig up, and puts it back on the next press (Dev only: Tom, 2026-11-30) |
+| Settings | Camera cut: ten cuts (V1 to V4 after Villeneuve, C1 to C4 after the Coens, K after Kojima, T after Tarkovsky), each wide, with the far rig small and distant behind the close rig; Far rig: 4.5 km, 7 km or 10 km; Fog: none to about 1 km of sight, not kept; Quality, Reset |
+| Dev (`?dev`) | Time: Hour (any hour, 0 to 24). Sky: Clear sky, Cloud light, Cloud speed. Weather: Wave height, Foam, Haze, Rogue wave (Send one), then the precipitation rows (Falling, Drops, Drop light, Drop wind). Picture: Exposure. Camera: bearing, distance, height, look-at height, lens, pan, roll (a cut loads its values into these rows). Grain. FPS: 24, 30 or 75. Flame: the mode and the fluid rows. Blast: one button that blows the far rig up, and puts it back on the next press (Dev only: Tom, 2026-11-30); Fire light (the fire's glow), Fire body (how much the fire hides what is behind it) and Wreck fire (the wreck fire's gain), not kept |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -80,6 +80,7 @@ The camera looks at lit 3D rigs, and the shared GLSL bundles run in three.js 0.1
 | `shared/sky.js` | `SKY` |
 | `shared/precipfield.js` | `PRECIPFIELD`, `PF_RAIN`, `PF_SNOW` |
 | `shared/grade.js` | `GRADE` |
+| `shared/flare.js` | `FLARE` (veil, streak, ghosts), `flareEdge` |
 | `shared/volnoise.js` | `volTex` (built from `volnoise.ts`) |
 | `shared/air.js` | `AIR`, `R_EARTH`, `sunLight` (`spikewater.ts` only) |
 <!-- /gen:shared -->
@@ -97,8 +98,11 @@ Local copies of shared code: none.
 | `src/state.ts` | Frame loop state |
 | `src/loop.ts` | Frame loop and sleep |
 | `src/view.ts` | Camera and canvas size |
-| `src/scene/blast.ts` | The far rig's explosion: a marched smoke volume on the shared volume noise (recipe after Railgun's blast), a fire that cools over a minute, a flash; it also gives the blast's light and the rig's sink |
+| `src/fx/oilfire.ts` | The oil fire at a wreck, a free module in GLSL: flame tongues that climb and lean down the wind, and a short march of 20 steps through them; the oil fire palette. To lift to `shared/oilfire.ts` after Tom's yes |
+| `src/fx/plume.ts` | A black smoke plume, a free module in GLSL: it climbs, bends down the wind and levels out under a cap; a calm lets it climb steeply, a gale drags it low (Tom, 2026-12-06: long black smoke dragging, responsive to weather). Its own march of 32 steps in a box along the wind |
+| `src/scene/blast.ts` | The far rig's explosion: a marched smoke volume on the shared volume noise (recipe after Railgun's blast), a fire that rides up inside the rising cap and cools over a minute (the stem stays dark smoke: Tom, 2026-12-06), smoky and fiery billows that roll in the cap on a Hill's vortex flow, two Worley noise phases that fade in turn (Tom, 2026-12-06: billows that roll up with Worley, not a blinding flare), then the oil fire at the wreck for minutes (`fx/oilfire.ts`) and its long black plume (`fx/plume.ts`), a flash; it also gives the blast's light and the rig's sink |
 | `src/tune.ts` | `TUNE`: the Dev gains on sky, sea and haze |
+| `src/post/flare.ts` | Two lens flares: the shared `FLARE` veil, streak and ghosts on sheets that screen over the frame, just before the grain. The blast's flare is the flash only, gone by 5 s (Tom, 2026-12-06: the fire has no flare); the near pilot flame has a small one, stronger in the dark (Tom, 2026-12-06) |
 | `src/post/grain.ts` | Film grain: a sheet that multiplies the finished frame, drawn last |
 | `src/scene/sky.ts` | The sky dome: the hour's palette and a cloud volume, a slab from 900 m to 2,600 m marched in 40 steps at two thirds size in its own target; the shape comes from the baked Perlin-Worley volume with fine Worley erosion; three light steps toward the key and one upward for light that leaks through thin cloud; the flares light it from below; `skyColor()` gives the sea's mirror a flat sheet with the same cover |
 | `src/scene/lightning.ts` | Far lightning above Weather 0.5: strikes 6 to 14 km out in front of the camera, most inside the cloud, some as a bolt to the sea; two strokes at most, 0.4 s apart; none with reduced motion |
@@ -106,14 +110,14 @@ Local copies of shared code: none.
 | `src/sea/sea.ts` | The sea's ring mesh and its shader |
 | `src/sea/spectrum.ts` | The sea state: JONSWAP wave systems over three cascades |
 | `src/sea/fft.ts` | The live inverse FFT on the GPU |
-| `src/sea/foamfluid.ts` | The foam fluid: a flat 2D fluid (768 cells, 512 m round the close rig) that carries roller foam and a streak dye; the method follows Salmon run's fine fluid (`salmonrun/src/sim/fine.ts`): carry, force, vorticity confinement, 16 pressure sweeps, a MacCormack dye step |
+| `src/sea/foamfluid.ts` | The foam fluid: a flat 2D fluid (768 cells, 512 m round the close rig) that carries roller foam and a streak dye; the method follows Salmon run's fine fluid (`salmonrun/src/sim/fine.ts`): carry, force, vorticity confinement, 16 pressure sweeps, a MacCormack dye step. The near rig's four legs stand in it: the waves sway them in the foam's frame, the flow parts round them, and white water breaks on their leading faces and when a crest climbs them (Tom, 2026-12-06: foam breakage at the pillars). The surface drifts slowly down the wind |
 | `src/scene/rig.ts` | One rig: `buildRig({ far })` returns `{ group, parts }` |
 | `src/scene/struts.ts` | Instanced tubes and boxes, a colour per instance; a seeded generator |
 | `src/scene/lattice.ts` | A lattice box boom and a square lattice tower |
 | `src/scene/flame.ts` | The flare flame and its soot: a gas sim and its ray march; exports `flames` |
 | `src/scene/flamesheet.ts` | The flame as a noise quad: the Dev sheet's second flame mode |
 | `src/scene/precip.ts` | Precipitation: streaks in a box of air ahead of the camera; `precipDev()` rows |
-| `src/scene/wind.ts` | One wind for the flame and the precipitation, from the Weather slider; the flare's blow-outs |
+| `src/scene/wind.ts` | One wind for the flame and the precipitation, from the Weather slider |
 | `src/scene/lamps.ts` | Lamp halos; the random floodlights and the blinking top lights |
 | `src/scene/tarp.ts` | The scaffold tarp: a Verlet sheet, ported from `tarpwrap/sim.js`, and its mesh |
 | `src/ui/bar.ts` | Bar spec |
@@ -144,7 +148,7 @@ The geometry is a first pass (plan step 4, and the geometry of step 5). Tom has 
 - Lamps (Tom, 2026-11-30: fewer, dimmer, sodium; lamps through the tarp; floodlights not always on; top lights blink; better lamp quality): each lamp (`src/scene/lamps.ts`) is a hard point with a lens streak across, a short one up and a thin glow, additive. A far lamp is a point of about one pixel; sea haze dims it, and it has no streak or glow (Tom, 2026-11-30: the distant lights, flares and globes redone). Sodium orange floodlights hold on or off for 25 to 70 s, seven in ten on; they warm up over 4 s. Red top lights flash together each 2.6 s. Reduced motion holds every lamp steady. Four work lamps glow through the tarp, in the sheet's material. A few cabin windows are lit; three point lights stand on the close rig. `lampLevel(k)` sets them all; `applyDay` calls it, so the lamps are off by day and come on through dusk.
 - Flame (Tom, 2026-11-30: fire fluid from the arms, and in the distance; then: port the fluid): a gas sim at the burner, ported from `cloudbottle/fluid.js` (K3): a grid of 48 by 64 by 48 cells of 0.55 m in one atlas of 384 by 384, half float; curl, advect, 16 Jacobi steps, project, dye (soot and heat); the box is open. One step a frame, in the close flame's `onBeforeRender`; 21 small passes. A ray march of 80 steps draws it on a box of 26.4 by 35.2 by 26.4 m. Gas under the burn point gives no light, two sizes of noise bite the edge, and the march jitter holds still in time (Tom, 2026-11-30: fewer ghosts, more crispness and temperament). The burner surges now and then, and the wind gusts and veers. Both rigs show the one gas. The soot uses a plain shade, not Fire's light march. The close flame carries one point light for the steel. `flames` holds each flame's world place, live `level` (about 0.6 to 1.5) and colour, for the sky and the sea. It burns at every hour; reduced motion holds it still. Dev (Tom, 2026-11-30: a toggle between the flame modes, and the fluid's controls): `FLAME` holds every live setting; `flameDev(wake)` returns the Dev rows (Flame: Gas sim or Noise sheet; then buoyancy, soot weight, turbulence and its size, vorticity, damping, wind, wind drag, jet speed, emit heat, cooling, soot yield, soot loss, intensity, soot density). `ui/bar.ts` must spread them into `dev`.
 - Precipitation (Tom, 2026-11-30: precipitation settings, the modules from Tarp wrap): `shared/precipfield.js` streaks, as Tarp wrap draws them: rain, drizzle, downpour, sleet, snow, hail or none. A box of 40 by 26 by 40 m stands 15 m ahead of the camera; it wraps. The sky light and the close flare light the drops. Off until a kind is picked; `?precip=<kind>` opens one for QA. `PRECIP` holds the live settings; `precipDev(wake)` returns the Dev rows (Falling, Drops, Drop light, Drop wind). The close rig's group carries the one mesh.
-- Wind (Tom, 2026-11-30: the flames follow the rules of the precipitation, wind and so on; in extreme weather the flames go off): `windAt()` gives one gusting wind, 4 to 20 m/s from the Weather slider, towards +x and +z; the gas flame, the sheet flame and the drops all take it. A storm also tears the gas harder. Above Weather 0.8 a gust blows the flare out for 3 to 7.5 s, then the pilot relights it with a surge; at full storm seven 11 s slots in ten hold a blow-out. `flames[].level` is 0 while it is out. The Flame Dev rows gain Weather wind; Wind along and across are now an added wind, 0 by default.
+- Wind (Tom, 2026-11-30: the flames follow the rules of the precipitation, wind and so on; in extreme weather the flames go off; Tom, 2026-12-06: the pilot flame never goes out, even in extreme weather): `windAt()` gives one gusting wind, 4 to 20 m/s from the Weather slider and up to 38 m/s in code red, towards +x and +z; the gas flame, the sheet flame and the drops all take it. A storm also tears the gas harder. The flare never blows out. The Flame Dev rows gain Weather wind; Wind along and across are now an added wind, 0 by default.
 - No textures or shadows yet. `disposeRigs()` frees the shared shapes and materials; no caller yet.
 
 ## Render pipeline
@@ -165,7 +169,9 @@ The sea (`src/scene/sea.ts`):
 | `uC0`, `uC1`, `uC2` | sampler2D | The cascades: R and G shift, B height | 1320 m, 220 m, 44 m tiles |
 | `uChopK` | float | Sideways shift gain | 0.9 to 1.6 |
 | `uHs` | float | Significant wave height in metres | From the weather |
-| `uHero` | float | Height of the hero rollers in metres: four long-crested waves, 95 to 260 m long, in one direction, with wave groups | 0 to 4.5 |
+| `uHero` | float | Height of the hero rollers in metres: four long-crested waves, 95 to 260 m long, in one direction, with wave groups | 0 to 6.3 |
+| `uRed` | float | Code red, the top quarter of the Weather slider (Tom, 2026-12-06: "extremely brutal and hostile at max weather"): rollers 40% taller with short crests, nearly every crest breaks and its white water tumbles down the front face, spume streaks marble the sea, a low veil of driving spray races down the wind, and the wind blows a hurricane | 0 to 1 |
+| `uRogue` | vec4 | The rogue wave (Tom, 2026-12-06): one focused crest, 320 m long and 22 to 30 m high, that runs down the wind through the near rig and buries the cellar deck; a deep trough runs ahead of it; it breaks white near its peak and leaves foam behind; the legs and the camera take it. Code red sends one 15 to 30 s of sea time after it starts, then one every one to two minutes; the loop stays awake while one is in flight. x: crest distance past the rig; y: height; z: wavenumber; w: how hard it breaks | |
 | `uFft` | float | Gain of the FFT ocean; it drops to surface detail in heavy weather | 1 to 0.5 |
 | `uKey`, `uKeyDir` | vec3 | The sun or moon in the mirror | `KEY_GAIN` 6 |
 | `uDeep` | vec3 | The water body colour | From the hour |
@@ -211,7 +217,9 @@ None.
 
 - Tom, 2026-11-29: the sea needs the look, not advanced physics. The reference is a heavy, dark sea; the surface look is redone: a broad normal for a soft mirror, slick and ruffled patches, a wide sheen and a green crest glow. The foam is redone too: roller crests break in pieces, with smeared trails and a milky veil. The sky waits for its own pass.
 - The device must draw to float or half-float targets.
-- The cloud cover follows the Weather slider (0.55 to 1); the sky is never clear. Each flare lights the cloud base (900 m) and the wet air round it; the sea mirrors both.
+- Haze (Tom, 2026-12-06: realistic horizon haze and blur): the sea fades out along the eye ray, `1 - exp(-dist / (0.62 * fog far))`, so the far sea melts into the horizon colour. Grazing rays past 1.5 km blur the line where sea meets sky. The sea's haze takes the same flame and blast glow as the sky above it, so no seam shows.
+- Fog (Tom, 2026-12-06: 'Yes, Flare stack'): the Settings Fog slider runs the shared `weather(k, { fog })` to fog 0.4, about 1 km of sight. The fog layer (`fogD`, `fogH`) greys the horizon colour, fogs the sky dome and its clouds (`skyFog`), the sea (`skHaze`), the rigs (the scene fog pulls in to the visibility), the flames and the lamps (`fogT`). The sun dims by `sunK`. Fog stills the air: the wind, the swell, the chop and the breakers drop by the shared module's ratios. Fog 0 gives exactly the old values.
+- The cloud cover follows the Weather slider (0.55 to 1); the sky is never clear. Each flare lights the cloud base (900 m) and the wet air round it; the sea mirrors both. The blast and the wreck fire light the cloud base at about a tenth of the fire's own brightness (Tom, 2026-12-06: realism; it read very bright). They also light the haze: a wide warm glow round the blast that fills the sky, thickest low down; the flash washes the whole frame, but not with reduced motion.
 - The toy has a main-shelf tile and a menu icon (icon round 4, A). Its favicon is not made yet, so the page logs one 404; `tools/favicons.mjs` makes it and launches a browser.
 - The shell's phone block is off for now (Tom, 2026-11-30), so phones play the toy.
 

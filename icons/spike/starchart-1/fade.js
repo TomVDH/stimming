@@ -34,21 +34,23 @@ export const markup = `<defs>
 <g clip-path="url(#sc5f-clip)">
   <circle class="heat" cx="${C[0]}" cy="${C[1]}" r="${R}" fill="url(#sc5f-heat)"/>
   <!-- Soft dark belts of cloud cross its face. -->
-  <rect x="${C[0] - R}" y="${C[1] - 14}" width="${2 * R}" height="9" fill="url(#sc5f-belt)"/>
-  <rect x="${C[0] - R}" y="${C[1] + 2}" width="${2 * R}" height="12" fill="url(#sc5f-belt)" opacity="0.8"/>
+  <rect class="belt" data-k="1" x="${C[0] - R - 8}" y="${C[1] - 14}" width="${2 * R + 16}" height="9" fill="url(#sc5f-belt)"/>
+  <rect class="belt" data-k="-0.7" x="${C[0] - R - 8}" y="${C[1] + 2}" width="${2 * R + 16}" height="12" fill="url(#sc5f-belt)" opacity="0.8"/>
 </g>
 <circle class="rim" cx="${C[0]}" cy="${C[1]}" r="${R}" fill="none" stroke="oklch(0.5 0.14 22)" stroke-width="0.6" opacity="0.35"/>`;
 
 export function draw(svg) {
   const { gsap, reduce } = context(svg, 'starchart');
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const sky = svg.querySelector('.sky'), heat = svg.querySelector('.heat'), halo = svg.querySelector('.halo'), rim = svg.querySelector('.rim');
-  // h: the warmth left in it. px, py: our sidestep against the far stars.
-  const REST = { h: 0.2, px: 0, py: 0 };
-  const st = { ...REST };
+  const sky = svg.querySelector('.sky'), belts = [...svg.querySelectorAll('.belt')], heat = svg.querySelector('.heat'), halo = svg.querySelector('.halo'), rim = svg.querySelector('.rim');
+  // h: the warmth left in it. px, py: our sidestep against the far stars. b: hover. run: the belts' sway, in loops.
+  const REST = { h: 0.2, px: 0, py: 0, b: 0 };
+  const st = { ...REST, run: 0 };
   const paint = () => {
+    const w = Math.sin(2 * Math.PI * st.run) * st.b;
+    belts.forEach(e => e.setAttribute('transform', `translate(${f(7 * w * +e.dataset.k)} 0)`));
     sky.setAttribute('transform', `translate(${f(st.px)} ${f(st.py)})`);
-    heat.setAttribute('opacity', f(0.3 + 0.7 * st.h));
+    heat.setAttribute('opacity', f(0.3 + 0.7 * st.h * (1 + 0.2 * Math.sin(4 * Math.PI * st.run) * st.b)));
     halo.setAttribute('opacity', f(0.4 + 0.6 * st.h));
     rim.setAttribute('opacity', f(0.2 + 0.35 * st.h));
   };
@@ -56,11 +58,13 @@ export function draw(svg) {
   if (reduce) return { enter() {}, move() {}, leave() {} };
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The far stars slide a little against the near dark disc.
-  const aim = p => p && tw({ px: clamp((C[0] - p[0]) * 0.06, -4, 4), py: clamp((C[1] - p[1]) * 0.06, -4, 4) }, 2.6, 'power2.inOut');
-  let glow = null;
+  const aim = p => p && tw({ px: clamp((C[0] - p[0]) * 0.12, -8, 8), py: clamp((C[1] - p[1]) * 0.12, -8, 8) }, 2.6, 'power2.inOut');
+  let glow = null, sway = null;
   return {
     enter(p) {
       glow?.kill();
+      tw({ b: 1 }, 2, 'power1.inOut');
+      sway ??= gsap.to(st, { run: '+=1', duration: 8, ease: 'none', repeat: -1, onUpdate: paint });
       // A last warmth wells up, then slowly cools away.
       glow = gsap.timeline({ onUpdate: paint }).to(st, { h: 1, duration: 1.6, ease: 'power2.out' }).to(st, { h: 0.45, duration: 5, ease: 'power1.inOut' });
       aim(p);
@@ -68,6 +72,8 @@ export function draw(svg) {
     move: aim,
     leave() {
       glow?.kill(); glow = null;
+      sway?.kill(); sway = null;
+      // The sway scales with b, so it calms as b falls.
       tw({ ...REST }, 3, 'power2.inOut');
     },
   };

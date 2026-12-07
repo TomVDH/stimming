@@ -1,10 +1,12 @@
 // The shop round the lathe: a worn bench under it, a pegboard wall behind,
 // spare gouges on pegs. All textures are drawn into canvases at start.
 import {
-  BoxGeometry, CanvasTexture, CylinderGeometry, Mesh, MeshPhysicalMaterial, PlaneGeometry,
-  RepeatWrapping, SRGBColorSpace,
+  CanvasTexture, CylinderGeometry, Mesh, MeshPhysicalMaterial, PlaneGeometry,
+  RepeatWrapping, SRGBColorSpace, Vector2,
 } from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { makeChisel } from '../chisel.ts';
+import { benchMaps } from './finish.ts';
 import { room } from '../env.ts';
 import { scene } from './world.ts';
 
@@ -24,45 +26,10 @@ function canvas(w: number, h: number, draw: (g: CanvasRenderingContext2D) => voi
 }
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
-// Oak planks along the bench, dark with oil, with stains and old cuts.
-const benchMap = canvas(1024, 512, g => {
-  g.fillStyle = '#5a3c24';
-  g.fillRect(0, 0, 1024, 512);
-  const planks = 5, ph = 512 / planks;
-  for (let p = 0; p < planks; p++) {
-    g.fillStyle = `rgba(${rnd(70, 110)},${rnd(45, 70)},${rnd(25, 40)},0.55)`;
-    g.fillRect(0, p * ph, 1024, ph);
-    for (let i = 0; i < 70; i++) {
-      g.fillStyle = Math.random() < 0.6 ? `rgba(35,20,10,${rnd(0.08, 0.25)})` : `rgba(150,105,65,${rnd(0.06, 0.16)})`;
-      g.fillRect(0, p * ph + rnd(0, ph), 1024, rnd(0.6, 2.4));
-    }
-    g.fillStyle = 'rgba(18,10,5,0.8)';
-    g.fillRect(0, p * ph, 1024, 2);
-  }
-  // Rings from mugs and tins, and a few dark stains.
-  for (let i = 0; i < 6; i++) {
-    g.strokeStyle = `rgba(30,18,8,${rnd(0.15, 0.3)})`;
-    g.lineWidth = rnd(2, 4);
-    g.beginPath();
-    g.arc(rnd(0, 1024), rnd(0, 512), rnd(18, 34), 0, Math.PI * 2);
-    g.stroke();
-  }
-  for (let i = 0; i < 10; i++) {
-    g.fillStyle = `rgba(20,12,6,${rnd(0.08, 0.2)})`;
-    g.beginPath();
-    g.ellipse(rnd(0, 1024), rnd(0, 512), rnd(20, 90), rnd(10, 40), rnd(0, 3), 0, Math.PI * 2);
-    g.fill();
-  }
-  // Knife and chisel nicks across the grain.
-  for (let i = 0; i < 60; i++) {
-    g.strokeStyle = `rgba(200,150,100,${rnd(0.08, 0.2)})`;
-    g.lineWidth = 1;
-    const x = rnd(0, 1024), y = rnd(0, 512);
-    g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd(-14, 14), y + rnd(-20, 20)); g.stroke();
-  }
-});
-const bench = new Mesh(new BoxGeometry(8, 0.2, 2.6), new MeshPhysicalMaterial({
-  map: benchMap, roughness: 0.68, clearcoat: 0.15, clearcoatRoughness: 0.6, envMap: room, envMapIntensity: 0.35,
+// The bench: old oiled oak planks; the maps carry colour, sheen and relief.
+const bench = new Mesh(new RoundedBoxGeometry(8, 0.2, 2.6, 3, 0.02), new MeshPhysicalMaterial({
+  ...benchMaps(), roughness: 1, normalScale: new Vector2(0.6, 0.6),
+  clearcoat: 0.12, clearcoatRoughness: 0.5, envMap: room, envMapIntensity: 0.35,
 }));
 bench.position.set(0, BENCH_Y - 0.1, 0.1);
 scene.add(bench);
@@ -98,11 +65,11 @@ sizes.forEach((s, i) => {
   tool.scale.setScalar(s);
   tool.rotation.set(0, Math.PI / 2, rnd(-0.3, 0.3));
   tool.position.set(x, y, WALL_Z + 0.08);
-  // On the dark wall the steel mirrors the room less than the tool in hand.
+  // On the dark wall the handles take less of the room than in hand.
   tool.traverse(o => {
     if (!(o instanceof Mesh)) return;
     const m = (o.material as MeshPhysicalMaterial).clone();
-    m.envMapIntensity *= 0.35;
+    m.envMapIntensity *= m.metalness > 0.5 ? 0.9 : 0.45;
     o.material = m;
   });
   scene.add(tool);

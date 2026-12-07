@@ -4,8 +4,10 @@
   --ink: oklch(0.05 0.01 275); --fg: oklch(0.97 0.005 275);
   position: absolute; z-index: 5; left: 0; right: 0; margin-inline: auto;
   bottom: calc(var(--foot, 56px) + 14px); width: min(220px, calc(100% - 56px)); height: 18px;
-  cursor: pointer; touch-action: none; opacity: 0.38; transition: opacity 0.2s ease;
+  cursor: pointer; touch-action: none; opacity: 0.38; transition: opacity 0.2s ease, transform 0.4s ease;
 }
+/* With the deep stretch out, the rail shifts left so the whole stays centred and on screen. */
+.sl-rail.is-deep { transform: translateX(-22.5%); }
 /* The pointer on the rail brings it up to full strength. */
 .sl-rail:hover { opacity: 0.9; }
 .sl-rail[hidden] { display: none; }
@@ -20,7 +22,13 @@
 .sl-rail-pip { position: absolute; left: 50%; top: 5px; width: 2px; height: 7px; margin-left: -1px; background: var(--fg); box-shadow: 0 0 0 1px var(--ink); }
 /* The quarter cut and the half view: smaller pips, also magnets (Tom, 2026-11-24). */
 .sl-rail-notch { position: absolute; top: 6px; width: 2px; height: 5px; margin-left: -1px; background: var(--fg); box-shadow: 0 0 0 1px var(--ink); }
+/* The deep past x32: a dotted stretch past the right end, only while the view is there (Tom, 2026-12-06). */
+.sl-rail-deep { position: absolute; left: 100%; top: 8px; height: 1px; opacity: 0; transition: opacity 0.4s ease;
+  background: repeating-linear-gradient(90deg, var(--fg) 0 1px, transparent 1px 5px); box-shadow: 0 0 0 1px color-mix(in oklch, var(--ink), transparent 50%); }
+.sl-rail.is-deep .sl-rail-deep { opacity: 1; }
+/* A mark on the deep stretch, such as the Sun's heliopause. */
+.sl-rail-tick { position: absolute; top: -3px; width: 2px; height: 7px; margin-left: -1px; background: var(--fg); box-shadow: 0 0 0 1px var(--ink); }
 /* Where the view stands. */
 .sl-rail-mark { position: absolute; top: 2px; width: 4px; height: 13px; margin-left: -2px; background: var(--fg); box-shadow: 0 0 0 1px var(--ink); pointer-events: none; }
 .sl-rail:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
-@media (prefers-reduced-motion: reduce) { .sl-rail.is-leaving { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sl-rail, .sl-rail.is-leaving, .sl-rail-deep { transition: none; } }

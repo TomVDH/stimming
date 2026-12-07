@@ -44,12 +44,13 @@ export function draw(svg) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const es = [...svg.querySelectorAll('.e')], world = svg.querySelector('.world'), wake = svg.querySelector('.wake');
   const glow = svg.querySelector('.glow'), haze = svg.querySelector('.haze');
-  // k: how open the disk is. a: the world's place in its gap. warm: the glow.
+  // k: how open the disk is. a: the world's place in its gap. warm: the glow. run: the world's orbit, in turns.
   const REST = { k: 0.42, a: 25, warm: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
     es.forEach(e => { const r = +e.dataset.r; e.setAttribute('rx', r); e.setAttribute('ry', f(r * st.k)); });
-    world.setAttribute('transform', `translate(${f(GAP * Math.cos(st.a * DEG))} ${f(GAP * st.k * Math.sin(st.a * DEG))})`);
+    const w = (st.a + 360 * st.run) * DEG;
+    world.setAttribute('transform', `translate(${f(GAP * Math.cos(w))} ${f(GAP * st.k * Math.sin(w))})`);
     wake.setAttribute('opacity', f(0.35 + 0.45 * st.warm));
     glow.setAttribute('r', f(9 + 5 * st.warm));
     haze.setAttribute('opacity', f(0.75 + 0.25 * st.warm));
@@ -62,15 +63,27 @@ export function draw(svg) {
     if (!p) return;
     const r = -TILT * DEG, dx = p[0] - C[0], dy = p[1] - C[1];
     const x = dx * Math.cos(r) - dy * Math.sin(r), y = (dx * Math.sin(r) + dy * Math.cos(r)) / st.k;
-    let t = Math.atan2(y, x) / DEG;
+    // The orbit is added on top, so the aim takes it off.
+    let t = Math.atan2(y, x) / DEG - 360 * st.run;
     // Take the short way round the gap.
     while (t - st.a > 180) t -= 360;
     while (t - st.a < -180) t += 360;
     tw({ a: t, k: clamp(REST.k + (C[1] - p[1]) * 0.003, 0.3, 0.52) }, 2.6);
   };
+  let loop = null;
   return {
-    enter(p) { tw({ warm: 1 }, 2.4, 'power1.inOut'); aim(p); },
+    enter(p) {
+      tw({ warm: 1 }, 2.4, 'power1.inOut');
+      // The world keeps its orbit while hovered: one turn in 40 s.
+      loop ??= gsap.to(st, { run: '+=1', duration: 40, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p);
+    },
     move: aim,
-    leave() { tw({ k: REST.k, warm: 0 }, 2.6, 'power2.inOut'); },
+    leave() {
+      loop?.kill(); loop = null;
+      tw({ k: REST.k, warm: 0 }, 2.6, 'power2.inOut');
+      // The orbit eases to a stop at its own speed.
+      tw({ run: st.run + 0.03 }, 2.6);
+    },
   };
 }

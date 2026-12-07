@@ -1,12 +1,13 @@
-// The bar: the View choice, Settings with Hour and Quality, and camera and hour rows in the Dev sheet.
+// The bar: the View choice, Settings with Junction, Hour and Quality, and camera and hour rows in the Dev sheet.
 import { initPage } from '../../../shared/stim.js';
-import { save, saved, TOY } from '../setup.ts';
+import { qs, save, saved, TOY } from '../setup.ts';
 import { HOURS } from '../../../shared/daytime.js';
-import { clock, hour0, isHour, pickHour } from '../world.ts';
+import { clock, hour0, isHour, pickHour, showSite } from '../world.ts';
+import { loadSite } from '../city/site.ts';
 import type { HourKey } from '../world.ts';
-import { aim, CAM, isView, setView, viewJSON, VIEWS } from '../view.ts';
+import { aim, CAM, isView, setView, viewJSON, VIEWS, zoomHome } from '../view.ts';
 import type { CamKey, ViewKey } from '../view.ts';
-import { redraw } from '../loop.ts';
+import { redraw, wake } from '../loop.ts';
 
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
@@ -24,6 +25,19 @@ const HOUR_LABEL: Record<HourKey, string> = { now: 'Now', dawn: 'Dawn', day: 'Da
 let ready = false;
 const hourPick = (v: string) => { if (isHour(v)) { pickHour(v, !ready); redraw(); } };
 
+// The junctions baked so far; the others join one at a time.
+const JUNCTIONS = [{ value: 'ginza', label: 'Ginza' }, { value: 'shibuya', label: 'Shibuya' }, { value: 'causeway', label: 'Causeway Bay' }, { value: 'ximen', label: 'Ximending' }, { value: 'antwerp', label: 'Keyserlei' }, { value: 'brussels', label: 'Flagey' }, { value: 'ghent', label: 'Zuid' }, { value: 'liege', label: 'Saint-Lambert' }];
+let site = 'ginza';
+// The stored pick arrives before the page is ready; boot opens it.
+const sitePick = (v: string) => {
+  if (!JUNCTIONS.some(j => j.value === v) || v === site) return;
+  site = v;
+  if (!ready) return;
+  loadSite(v).then(s => { showSite(s); zoomHome(true); redraw(); wake(); }).catch(err => console.error(err));
+};
+// QA can open any baked site with ?site=<id>.
+export const site0 = () => qs.get('site') ?? site;
+
 const kept = saved('view');
 const view0: ViewKey = isView(kept) ? kept : 'top';
 setView(view0);
@@ -40,14 +54,17 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     options: VIEWS.map((v, i) => ({ value: v.id, label: v.label, key: String(i + 1) })),
     onPick: pickView,
   },
-  help: [['1 2', 'Top or iso view'], ['Tap a corner', 'A bigger crowd at the next green']],
+  help: [['1 2', 'Top or iso view'], ['Scroll, pinch, + -', 'Zoom'], ['Drag', 'Look around'], ['0', 'Back to the whole view'], ['Tap a corner', 'A bigger crowd at the next green']],
   settings: [{
+    id: 'site', label: 'Junction', type: 'choice' as const, display: 'stepper' as const, value: 'ginza', persist: true,
+    options: JUNCTIONS, onPick: sitePick,
+  }, {
     id: 'hour', label: 'Hour', type: 'choice' as const, display: 'stepper' as const, value: hour0, persist: true,
     options: (['now', ...Object.keys(HOURS)] as HourKey[]).map(value => ({ value, label: HOUR_LABEL[value] })),
     onPick: hourPick,
   }],
   quality: true,
-  reset: () => { ui.choice?.set('top', true); ui.setting?.('hour')?.set('dusk', true); },
+  reset: () => { ui.choice?.set('top', true); ui.setting?.('hour')?.set('dusk', true); zoomHome(true); },
   dev: [
     // The Hour row sets any hour; the Hour setting takes over again on a pick.
     { id: 'hourAt', label: 'Hour', type: 'slider' as const, min: 0, max: 24, step: 0.05, value: clock.hour, group: 'Time',

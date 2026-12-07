@@ -1,0 +1,94 @@
+// The objects in the MVP: the Milky Way, the Sombrero, the cosmic web.
+// A disc's lengths are in kpc; the web's are in Mpc. Angles are in degrees.
+import type { Frame } from './view/zoom.ts';
+
+export type Disc = {
+  kind: 'disc';
+  // The dust disc's edge, the star disc's scale length, the star and dust scale heights.
+  R: number; Rd: number; hz: number; hd: number;
+  // The bounding half height: the bulge and the halo fit inside it.
+  H: number;
+  // The half-light radius: the base rate turns there.
+  rhl: number;
+  // The rotation curve turns flat past rt; the arm pattern turns at corotation, rco.
+  rt: number; rco: number;
+  // m arms at a pitch; minor arms sit between the major ones at that weight.
+  arms: { m: number; pitch: number; sharp: number; minor: number; start: number; amp: number };
+  bulge: { a: number; q: number; L: number };
+  bar: { len: number; w: number; L: number };
+  halo: { a: number; L: number };
+  disc: { L: number; young: number; knots: number };
+  // arm: how much dust follows the arms; ring: centre, width and weight, in R.
+  dust: { k: number; arm: number; floor: number; ring: [number, number, number]; inner: number; edge: number };
+  // inc: 0 is face-on. pa: the major axis's turn on the sky.
+  view: { inc: number; pa: number };
+  // The long lens and the wide stop aim in the arm pattern's frame, so an arm stays in view.
+  stops: { long: Frame; wide: Frame; full: Frame };
+};
+
+export type Web = {
+  kind: 'web';
+  // The repeating box, in Mpc.
+  L: number;
+  // The observable universe's radius, in Mpc.
+  edge: number;
+  // yaw: a turn about the box's y axis, so the box's repeat runs off the screen's axes.
+  view: { inc: number; pa: number; yaw: number };
+  stops: { long: Frame; wide: Frame; full: Frame };
+};
+
+export type Obj = { id: string; name: string; group: string; colour: string; spec: Disc | Web };
+
+// The Milky Way: a barred spiral at a 30 degree tilt, as the Gaia maps draw it.
+const MILKY_WAY: Disc = {
+  kind: 'disc', R: 16, Rd: 2.6, hz: 0.3, hd: 0.1, H: 3.2, rhl: 5.5, rt: 1.2, rco: 9,
+  arms: { m: 2, pitch: 12.5, sharp: 3, minor: 0.6, start: 0.24, amp: 1 },
+  bulge: { a: 0.7, q: 0.6, L: 0.45 },
+  bar: { len: 3.6, w: 1.1, L: 0.25 },
+  halo: { a: 6, L: 0 },
+  disc: { L: 0.9, young: 4, knots: 0 },
+  dust: { k: 42, arm: 1, floor: 0.07, ring: [0.6, 0.1, 0], inner: 0.08, edge: 0.95 },
+  view: { inc: 30, pa: 0 },
+  stops: {
+    // The Sun's stretch of arm, 8.2 kpc out, with no label.
+    long: { at: [8.2 * Math.cos(4.99), 0, 8.2 * Math.sin(4.99)], hw: 1.4 },
+    wide: { at: [3.2 * Math.cos(3.9), 0, 3.2 * Math.sin(3.9)], hw: 6.5 },
+    full: { at: [0, 0, 0], hw: 17.5 },
+  },
+};
+
+// The Sombrero (M104): nearly edge-on, a dark dust ring across a vast bright bulge.
+const SOMBRERO: Disc = {
+  kind: 'disc', R: 13, Rd: 3.2, hz: 0.35, hd: 0.13, H: 12, rhl: 4, rt: 1.0, rco: 7,
+  arms: { m: 2, pitch: 6, sharp: 2, minor: 0.5, start: 0.3, amp: 0.35 },
+  bulge: { a: 1.4, q: 0.72, L: 0.16 },
+  bar: { len: 1, w: 1, L: 0 },
+  halo: { a: 3.2, L: 0.07 },
+  disc: { L: 0.6, young: 0.25, knots: 0 },
+  dust: { k: 30, arm: 0.35, floor: 0.2, ring: [0.68, 0.085, 1], inner: 0.5, edge: 0.82 },
+  view: { inc: 84, pa: 0 },
+  stops: {
+    // The ring where it crosses in front of the bulge.
+    long: { at: [0, 0, 8.8], hw: 1.8 },
+    wide: { at: [0, 0, 0], hw: 6 },
+    full: { at: [0, 0, 0], hw: 15 },
+  },
+};
+
+// The cosmic web fills space, with no edge.
+const WEB: Web = {
+  kind: 'web', L: 1000, edge: 14300,
+  view: { inc: 60, pa: 0, yaw: 21 },
+  stops: {
+    long: { at: [0, 0, 0], hw: 16 },
+    wide: { at: [0, 0, 0], hw: 70 },
+    full: { at: [0, 0, 0], hw: 240 },
+  },
+};
+
+export const OBJECTS: Obj[] = [
+  { id: 'milkyway', name: 'Milky Way', group: 'Spirals', colour: 'oklch(0.86 0.06 80)', spec: MILKY_WAY },
+  { id: 'sombrero', name: 'Sombrero', group: 'Odd shapes', colour: 'oklch(0.84 0.08 70)', spec: SOMBRERO },
+  { id: 'web', name: 'Cosmic web', group: 'The largest and farthest', colour: 'oklch(0.8 0.08 280)', spec: WEB },
+];
+export const byId = (id: string) => OBJECTS.find(o => o.id === id) ?? OBJECTS[0];

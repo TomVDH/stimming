@@ -58,7 +58,11 @@ const ANIMS = [
 // Dev mode (?dev): one pick per stage of the loop, so every cut can be seen by itself. '' means Auto.
 // spawn: the loaf arrival. putOn: how the loaf gets to the cradle. lever: the shot while the lever moves.
 // after: the finish. The two bag picks live in bagCut.
-const DEV = { spawn: '', putOn: '', lever: '', after: '', run: 0, mine: false, reel: 'after' };
+// at: the stage the dev loop has reached; it holds until the next one.
+// stopAt: the review stops the loop where this stage would start; '' runs on.
+const DEV = { spawn: '', putOn: '', lever: '', after: '', run: 0, mine: false, reel: 'after', at: '', stopAt: '' };
+// The review (?review) keeps one bread; a pick on the bar changes it.
+let reviewBread = '';
 let arrivePick = 'random';
 try { const v = localStorage.getItem(`stimming.${ID}.arrive`); if (v === 'random' || ARRIVALS[+v]) arrivePick = v ?? 'random'; } catch {}
 let animPick = 'auto';
@@ -188,7 +192,10 @@ const PUT_WAYS = Object.keys(PUT_NAMES);
 // Their names in the Dev rows and the reel.
 const BAG_NAMES = { slide: 'Beside', slideTop: 'Top', slideBack: 'Chase', slideMouth: 'Mouth', slideRail: 'Rail', bagEye: "Bag's eye", floorSkid: 'Floor skid', train: 'Train', whip: 'Whip pan', highTrack: 'High track', longLens: 'Long lens', roll: 'Roll', overBag: 'Over the bag', held: 'Held frame', vertigo: 'Vertigo', inbag: 'Inside', mouth: 'Over the mouth', bulge: 'Side bulge', seamTop: 'Top', lastLight: 'Last light', crumbsFirst: 'Crumbs first', heelGoes: 'Heel goes', endSwell: 'End swell', xray: 'X-ray', pullOut: 'Pull out', sideTrack: 'Side track', creaseMacro: 'Crease macro', breath: 'Breath', backlit: 'Backlit', mouthSpin: 'Mouth spin', dash: 'Dash (Anime)', finalBlow: 'Final blow (Anime)', beamCarry: 'Beam carry (Saucer)', bagLift: 'Bag lift (Saucer)', bagDock: 'Bag docking (Orbit)', seal: 'Seal (Orbit)', jump: 'Jump (8-bit)', itemGet: 'Item get (8-bit)' };
 const IN_BAG = ['inbag', 'mouth', 'bulge', 'seamTop', 'lastLight', 'crumbsFirst', 'heelGoes', 'endSwell', 'xray', 'pullOut', 'sideTrack', 'creaseMacro', 'breath', 'backlit', 'mouthSpin'];
-const bagCut = { to: '', into: '', forceTo: qs.get('tobag') || '', forceIn: qs.get('inbag') || '' };
+// step: the part of the bagging on screen ('to', 'in', 'wrap', 'done'). The review reads it.
+const bagCut = { to: '', into: '', step: '', forceTo: qs.get('tobag') || '', forceIn: qs.get('inbag') || '' };
+// The wraps. The plain one is the fold and the clip; each other belongs to one special.
+const WRAP_NAMES = { plain: 'Fold and clip', impact: 'Impact frame (Anime)', clampDrift: 'Docking clamp (Orbit)', bagGet: 'Bag get (8-bit)', beamUp: 'Beam up (Saucer)' };
 // Names for the dev rows: each special, and every finish with the bread or special it belongs to.
 const SPECIAL_NAME = Object.fromEntries(ANIMS.filter(([v]) => v.startsWith('special:')).map(([v, label]) => [v.slice(8), label.replace('Special · ', '')]));
 const FINISH_LIST = [
@@ -403,7 +410,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
       { value: 'ghost', label: 'Ghost loaf', key: '0' }, { value: 'gold', label: 'Gold bar loaf' }, { value: 'clock', label: 'Clockwork loaf' },
       { value: 'moss', label: 'Moss loaf' }, { value: 'sponge', label: 'Sponge loaf' }, { value: 'magnet', label: 'Magnet loaf' }, { value: 'baek', label: 'Baeksulgi' },
     ],
-    onPick: v => pickBread(v),
+    onPick: v => { reviewBread = v; pickBread(v); },
   },
   actions: [{ verb: 'next', label: 'Next', key: 'Space', onPress: () => next() }, { verb: 'tray', label: 'Tray', key: 't', onPress: () => toggleTray() }],
   settings: [{ id: 'arrive', label: 'Loaf arrival', type: 'choice', display: 'stepper', value: arrivePick, persist: true, hint: 'How a new loaf comes to its mark on the counter', options: [{ value: 'random', label: 'Random' }, ...ARRIVALS.map(([name], i) => ({ value: String(i), label: `${i + 1} · ${name}` }))], onPick: v => { arrivePick = v; } }, { id: 'anim', label: 'Animation', type: 'choice', display: 'stepper', value: animPick, persist: true, hint: 'The animation every loaf gets. Auto: the loaf’s own cut, and a special now and then.', options: ANIMS.map(([value, label]) => ({ value, label })), onPick: v => { animPick = v; } }, { id: 'special', label: 'Special cuts', type: 'choice', value: specialMode, persist: true, hint: 'How often a loaf gets a special cut', options: [{ value: 'chance', label: 'Sometimes' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }], onPick: v => { specialMode = v; } }, { id: 'cuts', label: 'Camera cuts', type: 'toggle', value: true, persist: true, hint: 'The camera cuts to close shots while the lever moves', onToggle: on => { cuts = on; wake(); } },
@@ -2094,6 +2101,8 @@ let FIN = null;
 async function fanOut() {
   const ep = epoch;
   S.mode = 'cut';
+  // The review of a cutting cut stops here and keeps its shot.
+  if (DEV.stopAt === 'after') { DEV.at = 'after'; S.take = cam.shot; return; }
   S.hard = false; S.bloom = false; S.one = false; S.slashW = 1; S.split = 0; S.blast = 0; S.surge = 0; S.eyes = 0; S.lid = 0; S.look = 0; S.wave = 0; S.toast = 0; S.stack = 0; S.teeter = 0; S.slump = 0; S.blocks = 0; S.glide = 0; S.drift = 0; S.flip = 0;
   const g = loaf.group, z0 = g.position.z;
   g.position.set(0, TOP, z0);
@@ -2211,6 +2220,7 @@ async function bagIt() {
   if (S.mode !== 'fanned') return;
   const ep = epoch;
   S.mode = 'bagging';
+  bagCut.step = '';
   hover();
   const g = loaf.group, from = g.position.clone();
   // gone: the saucer took the bag, so it does not leave by hand.
@@ -2232,6 +2242,7 @@ async function bagIt() {
   } else {
     // The transport is a cut (Tom, 2026-11-30). First the camera runs beside the loaf along the chute.
     // A special with the full treatment brings its own before bag cut, unless Dev names one.
+    bagCut.step = 'to';
     S.take = bagCut.to = !bagCut.forceTo && trait('toBag') ? trait('toBag') : drawCut(TO_BAG, bagCut.to, bagCut.forceTo);
     if (S.take === 'jump') {
       // The jump: two hops along the chute to the bag, moving in steps, as a sprite does.
@@ -2280,6 +2291,8 @@ async function bagIt() {
     } else await tween(1.5, k => slideTo(0.62 * k), io);
     if (ep !== epoch) return;
     // Then the loaf fills the bag. From inside, it comes at the lens and shuts out the light.
+    bagCut.step = 'in';
+    if (DEV.stopAt === 'in') return;
     const into = bagCut.into = !bagCut.forceIn && trait('inBag') ? trait('inBag') : drawCut(IN_BAG, bagCut.into, bagCut.forceIn);
     // The item get keeps the flat side-on view.
     S.take = into === 'itemGet' ? 'jumpSide' : into;
@@ -2324,6 +2337,8 @@ async function bagIt() {
     }
     // The last of the slide happens out of sight, under the cut.
     slideTo(1);
+    bagCut.step = 'wrap';
+    if (DEV.stopAt === 'wrap') return;
     if (trait('wrap') === 'bagGet') {
       // Bag get: the mouth folds in steps, and the card says what was won.
       S.take = 'jumpSide';
@@ -2406,6 +2421,8 @@ async function bagIt() {
     await tween(0.8, k => { S.bagY = 0.9 * k * k; S.bagX = -2.4 * k * k * k; crumbs.sweep = 1 - k; }, v => v);
     if (ep !== epoch) return;
   }
+  bagCut.step = 'done';
+  if (DEV.stopAt === 'done') return;
   S.pinch = 0; S.clip = 0; S.lead = Infinity; S.p = 0; S.bagX = 0; S.gate = 0; S.hard = false; S.bloom = false; S.split = 0; S.blast = 0; S.surge = 0; S.eyes = 0; S.special = '';
   // The next bread type takes its turn.
   breadAt = (breadAt + 1) % ORDER.length;
@@ -2947,12 +2964,15 @@ async function devLoop(stop, run) {
   const until = async test => { while (run === DEV.run && !test()) await tween(0.15, () => {}); return run === DEV.run; };
   const hold = async sec => { await tween(sec, () => {}); return run === DEV.run; };
   DEV.mine = true; pickBread(ORDER[breadAt]); DEV.mine = false;
+  DEV.at = 'spawn';
   setPower(true);
   if (!await until(() => S.mode === 'rest')) return false;
   if (stop === 'rest') return hold(0.8);
+  DEV.at = 'put';
   layIn();
   if (!await until(() => S.mode !== 'placing')) return false;
   if (stop === 'loaded') return hold(0.6);
+  DEV.at = 'lever';
   for (;;) {
     if (!await until(() => !S.auto && !S.kick)) return false;
     if (S.mode !== 'loaded') break;
@@ -2963,6 +2983,7 @@ async function devLoop(stop, run) {
   if (stop === 'cut') return hold(0.3);
   if (!await until(() => S.mode === 'fanned' && S.hold === 0)) return false;
   if (stop === 'fanned') return hold(0.5);
+  DEV.at = 'tobag';
   bagIt();
   if (!await until(() => S.mode === 'bagging')) return false;
   return until(() => S.mode === 'rest');
@@ -2991,10 +3012,10 @@ async function devReel() {
   bagCut.forceTo = keep.forceTo; bagCut.forceIn = keep.forceIn;
   if (run === DEV.run) devTag('');
 }
-// A small line on the stage, in dev mode only: the cut the reel is on.
+// A small line on the stage, in dev and review mode only: the cut on stage.
 let devTagEl = null;
 function devTag(text) {
-  if (!qs.has('dev')) return;
+  if (!qs.has('dev') && !qs.has('review')) return;
   if (!devTagEl) {
     devTagEl = document.createElement('div');
     devTagEl.style.cssText = 'position:absolute;left:12px;top:12px;z-index:5;padding:4px 8px;font:700 12px/1.2 ui-monospace,monospace;color:#fff;background:#000a;border-radius:4px;pointer-events:none';
@@ -3003,6 +3024,101 @@ function devTag(text) {
   devTagEl.textContent = text;
   devTagEl.hidden = !text;
 }
+
+/* ---------- review (?review) ---------- */
+// Steps the loop with no draw.
+function skipAhead(sec) { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }
+// The special that owns a cut, else ''.
+function ownerOf(cut) {
+  return Object.keys(SPECIALS).find(id => ['cutting', 'toBag', 'inBag', 'wrap', 'finish'].some(k => SPECIALS[id][k] === cut)) || '';
+}
+// Every cut, by stage. id: the stored key. pick: the Dev value. special: the special it needs.
+function reviewGroups() {
+  const item = (id, raw, pick, special) => {
+    const label = raw.replace(/ \(.+\)$/, ''), name = SPECIAL_NAME[special] || '';
+    return { id, label, pick, special, note: name && !label.includes(name) ? name : '' };
+  };
+  const list = (kind, pairs) => pairs.map(([v, raw]) => item(v, raw, v, kind === 'put' ? (SPECIALS[v] ? v : '') : ownerOf(v)));
+  const wraps = ['plain', ...Object.keys(SPECIALS).map(id => SPECIALS[id].wrap).filter(Boolean)];
+  return [
+    { kind: 'spawn', name: 'Spawn', items: ARRIVALS.map(([n], i) => item(n, n, String(i), '')) },
+    ...['put', 'lever', 'after', 'tobag', 'inbag'].map(kind => ({ kind, name: REELS[kind].name.replace(/ cut$/, ''), items: list(kind, REELS[kind].list()) })),
+    { kind: 'wrap', name: 'Wrap and clip', items: wraps.map(w => item(w, WRAP_NAMES[w] || w, '', w === 'plain' ? '' : ownerOf(w))) },
+  ];
+}
+// Where each stage starts and ends, read from the loop state.
+// Each kind: the dev loop's stop, the review's stop, its start test and its end test.
+// A start test holds once true, as the dev loop moves on at once.
+// The loop stops at the end of the stage, so the hold shows no other cut.
+const STAGE_AT = {
+  spawn: ['rest', '', () => true, () => S.mode === 'rest'],
+  put: ['loaded', '', () => DEV.at === 'put', () => S.mode === 'loaded'],
+  lever: ['cut', 'after', () => DEV.at === 'lever', () => DEV.at === 'after'],
+  after: ['fanned', '', () => S.mode === 'cut', () => S.mode === 'fanned' && S.hold === 0],
+  tobag: ['bagged', 'in', () => DEV.at === 'tobag', () => bagCut.step === 'in'],
+  inbag: ['bagged', 'wrap', () => bagCut.step === 'in', () => bagCut.step === 'wrap'],
+  wrap: ['bagged', 'done', () => bagCut.step === 'wrap', () => bagCut.step === 'done'],
+};
+const canReview = () => cuts && !frozen;
+// The newest review play. An older play leaves the picks to it.
+let reviewToken = 0;
+// Plays one cut three times: a run with no draw to its stage, then the stage in real time.
+// Returns 'done', 'stopped' (a new pick, a reset, cuts off) or 'stuck'.
+async function reviewPlay(kind, id, laps = 3) {
+  const group = reviewGroups().find(g => g.kind === kind), it = group?.items.find(i => i.id === id);
+  if (!it || !canReview()) return 'stopped';
+  const me = ++reviewToken;
+  const [stop, stopAt, startAt, endAt] = STAGE_AT[kind];
+  reviewBread ||= ORDER[breadAt];
+  // Every Dev pick goes to Auto, then the one pick. 'plain' keeps chance specials out.
+  Object.assign(DEV, { spawn: '', putOn: it.special || 'plain', lever: '', after: '', stopAt });
+  bagCut.forceTo = bagCut.forceIn = '';
+  if (kind !== 'wrap') REELS[kind].set(it.pick);
+  const tag = `${group.name} · ${it.label}${it.note ? ` (${it.note})` : ''}`;
+  let lap = 0;
+  const live = () => DEV.run === lap && canReview();
+  // The end of a play: the dev loop stops and the picks go back to Auto.
+  const end = result => {
+    if (DEV.run === lap) DEV.run++;
+    if (me !== reviewToken) return result;
+    Object.assign(DEV, { spawn: '', putOn: '', lever: '', after: '', stopAt: '' });
+    bagCut.forceTo = bagCut.forceIn = '';
+    if (result === 'stuck') devTag(`${tag} · stuck`);
+    return result;
+  };
+  for (let n = 0; n < laps; n++) {
+    breadAt = ORDER.indexOf(reviewBread);
+    ui.choice?.set(reviewBread);
+    lap = ++DEV.run;
+    devTag(tag);
+    devLoop(stop, lap);
+    for (let i = 0; live() && !startAt(); i++) {
+      if (i >= 2000) return end('stuck');
+      skipAhead(0.1);
+      await null; await null; await null;
+    }
+    if (!live()) return end('stopped');
+    wake();
+    for (let t = 0; live() && !endAt(); t += 0.1) {
+      if (t > 30) return end('stuck');
+      await tween(0.1, () => {});
+    }
+    if (!live()) return end('stopped');
+    await tween(0.8, () => {});
+    if (!live()) return end('stopped');
+  }
+  end('done');
+  // A fresh loaf comes to rest out of sight, so the toy is ready for play by hand.
+  devTag('');
+  DEV.mine = true; pickBread(reviewBread); DEV.mine = false;
+  for (let i = 0; i < 2000 && S.mode !== 'rest' && me === reviewToken; i++) { skipAhead(0.1); await null; await null; await null; }
+  wake();
+  return 'done';
+}
+// The cuts fixed since Tom marked them, with the ISO time of the fix.
+// The drawer shows them blue.
+const REVIEW_FIXED = {};
+if (qs.has('review')) import('./review.js').then(({ makeReview }) => makeReview({ id: ID, groups: reviewGroups(), play: reviewPlay, canPlay: canReview, fixed: REVIEW_FIXED }));
 // Space: the next step of the loop.
 function next() {
   if (!started) return;
@@ -3021,6 +3137,7 @@ function reset() {
   endGrab();
   Object.assign(S, { mode: 'rest', coin: 0, planet: 0, white: 0, hookOn: 0, flip: 0, sprout: 0, cuckoo: 0, drift: 0, wob: 0, blocks: 0, glide: 0, spin: 0, stop: false, finish: '', toast: 0, stack: 0, teeter: 0, slump: 0, flock: 0, flockK: 0, peck: 0, scatter: 0, strings: 0, a: 0, p: 0, fan: 0, pinch: 0, lead: Infinity, clip: 0, bagX: 0, bagY: 0, buzz: 0, auto: false, loafOn: 1, hold: 0, fx: '', lines: 0, dark: 0, slash: 0, seam: 0, glow: 0, slip: 0, gate: 0, kick: false, jolt: 0, hard: false, landed: 0, bloom: false, split: 0, one: false, slashW: 1, heat: 0, surge: 0, blast: 0, eyes: 0, lid: 0, look: 0, wave: 0, take: '', mono: 0, freeze: false, stareT: 0, up: 0, rev: 0, tw: 0, trail: 0, tray: 0, trayOpen: false, special: '', armed: false, dock: 0, float: 0, weed: 0, beam: 0, ufoOn: false, ride: -1, hop: -1, pop: 0, clawOn: false, held: false, grip: 0, swing: 0, sag: 0, pick: 0, graveOn: false, rise: 0, climb: 0, hatOn: false, wand: 0, wandOn: false, grow: 1, apart: 0, arena: false, flashes: 0, bounce: 0 });
   tray.clear();
+  bagCut.step = '';
   clearWorks();
   bagKit.see(0); bagKit.glow(0); bagKit.ink(0); bag.scale.set(1, 1, 1); bag.visible = true; bag.rotation.set(0, 0, 0);
   hideCard();
@@ -3233,7 +3350,7 @@ const run = sec => {
   if (cam.shot === 'wide') render(); else { film.reset(); filmAdd(); film.grade(S.mono); if (ufoStays()) film.tint(0.72, 1.12, 0.82, 0.55); else if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
-if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, frame: now => frame(now), dev: DEV, devPlay: () => devPlay(), devReel: () => devReel(), power: on => setPower(on), green: () => pressGreen(), red: () => pressRed(), pw: power, bagcut: (to, into) => { bagCut.forceTo = to || ''; bagCut.forceIn = into || ''; }, bread: id => pickBread(id), skip: sec => { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; if (SHOTS[n]) cutTo(n); }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
+if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, frame: now => frame(now), dev: DEV, devPlay: () => devPlay(), devReel: () => devReel(), power: on => setPower(on), green: () => pressGreen(), red: () => pressRed(), pw: power, bagcut: (to, into) => { bagCut.forceTo = to || ''; bagCut.forceIn = into || ''; }, bread: id => pickBread(id), skip: skipAhead, review: { groups: reviewGroups, play: reviewPlay }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; if (SHOTS[n]) cutTo(n); }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
 
 mark('build');
 try {

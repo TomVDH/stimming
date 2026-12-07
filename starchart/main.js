@@ -7,7 +7,7 @@ import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
 import { R, BCRIT, SPIN_UP, STARS, streamPath, NR, promPhase, bodySize, BODIES, magAxis, SPIN, SPIN_PERIOD, makeSun, strands, startFlare, stepFlares, MAX_FLARES, makeSite, flarePace, flareView, flareCurve, ARCADE, startEruption, stepProms, promApex, LIT_GAIN } from './sun.js';
-import { makeRender } from './render.js';
+import { makeRender, MAX_CME } from './render.js';
 import { makeSound } from './sound.js';
 import { chartItems, fillPortraits } from './chart.js';
 import { glyph } from './glyphs.js';
@@ -85,6 +85,36 @@ const turn = { pick: savedRate ? savedRate[0] : 'x10', lr: 0, vr: 0, of: '' };
 const ACT_STEPS = [['quiet', 'Quiet', 25], ['active', 'Active', 60], ['stormy', 'Stormy', 95]];
 // The nearest step to a stored strength.
 const actStep = a => ACT_STEPS.reduce((b, x) => Math.abs(x[2] - a) < Math.abs(b[2] - a) ? x : b)[0];
+/* ---------- weather: tap storms and quiet spells (Tom, 2026-12-06) ---------- */
+// Six taps on the surface inside 6 s bring a storm for 40 s.
+const STORM = { taps: 6, win: 6, len: 40, act: 95 };
+// A quiet spell comes every 45 to 60 s and lasts up to 30 s.
+const QUIET = { gap: [45, 60], len: [12, 30], act: 25 };
+const span = ([a, b]) => a + (b - a) * Math.random();
+// The frame draws mood.act, the eased activity.
+const mood = { kind: '', left: 0, next: span(QUIET.gap), taps: [], act: -1 };
+// A tap on the surface counts toward a storm; a new storm restarts the 40 s.
+function stormTap() {
+  const t = performance.now() / 1000;
+  mood.taps = mood.taps.filter(x => t - x < STORM.win);
+  mood.taps.push(t);
+  if (mood.taps.length < STORM.taps) return;
+  Object.assign(mood, { kind: 'storm', left: STORM.len, taps: [] });
+}
+// Steps the weather clock; returns true while the activity still eases.
+function stepMood(dt, drifting) {
+  if (mood.act < 0) mood.act = st.activity;
+  if (mood.kind) {
+    // A storm counts down in real time; a quiet spell only while the star drifts.
+    mood.left -= mood.kind === 'storm' ? dt : dt * drifting;
+    if (mood.left <= 0) Object.assign(mood, { kind: '', next: span(QUIET.gap) });
+  } else if ((mood.next -= dt * drifting) <= 0) Object.assign(mood, { kind: 'quiet', left: span(QUIET.len) });
+  const goal = mood.kind === 'storm' ? Math.max(STORM.act, st.activity) : mood.kind === 'quiet' ? Math.min(QUIET.act, st.activity) : st.activity;
+  // The change takes about 3 s, so loops and spots grow and fade.
+  mood.act += (goal - mood.act) * (1 - Math.exp(-dt / 1.5));
+  if (Math.abs(goal - mood.act) < 0.3) mood.act = goal;
+  return mood.act !== goal;
+}
 // Settings > Motion: Calm slows the drift and draws it at half the frame rate.
 const calmMotion = () => gv('motion', 'lively') === 'calm';
 // The turn button: a circular arrow, then the rate in words (Tom, 2026-11-24).
@@ -100,6 +130,7 @@ const rateLog = key => {
 const sun = makeSun();
 // The star on screen: it trails st.star through the switch dip.
 let shown = st.star;
+sizeProms();
 // The switch dip: the frame darkens, the star swaps, the light returns.
 let dip = null;
 // Down 0.4 s and up 1.1 s: a little longer, so the choir crossfade has room (Tom, 2026-11-24).
@@ -125,14 +156,35 @@ const HIT_LIFE = 4;
 const swirlIn = () => { const t = clamp((1.4 - cam.z) / 0.9); return t * t * (3 - 2 * t); };
 // How many swirl particles live: Calm halves them.
 const swirlCount = () => Math.round(MAX_INFALL * Math.min(1, fxv('fxSwirl')) * (calmMotion() ? 0.5 : 1));
+// The CMEs in flight: a direction in the camera's frame, an age, a light and a seed.
+const cmes = [];
+// A flare star's superflare: its region, age and strength, or null.
+let sup = null;
+// A supergiant's dust puff: its region, age and weight, or null.
+let puff = null;
+// Bursts of wind clumps, at most two: a camera-frame direction, age, weight and seed each.
+const bursts = [];
+// A young star's accretion burst: the tapped side in the star's frame, age and weight, or null.
+let accr = null;
 // A new star starts calm: no flare, eruption or falling star carries over unseen.
 function clearActivity() {
   sun.flares.length = 0;
+  cmes.length = 0;
+  sup = null;
+  puff = null;
+  bursts.length = 0;
+  accr = null;
   resetTde(tde);
   infall = null;
   hit = null;
   for (const p of sun.proms) { p.erupt = -1; p.lit = 0; }
   for (const rg of sun.regions) { rg.lastFlare = -1e9; rg.lit = 0; }
+  sizeProms();
+}
+// Each star sizes its prominences after its gravity; h0 and len0 keep the Sun's.
+function sizeProms() {
+  const z = (STARS[shown].promSz ?? [1, 1])[0];
+  for (const p of sun.proms) { p.h0 ??= p.h; p.len0 ??= p.len; p.h = p.h0 * z; p.len = p.len0 * z; }
 }
 // Steps the dip; the star swaps at the dark point. True while it runs.
 function stepDip(dt) {
@@ -212,6 +264,61 @@ const view = { cx: 0, cy: R, hw: 280, hh: 175, W: 1, H: 1, asp: 1.6 };
 // The pull-back moves about as fast per step as the views before it.
 const VIEWS = ['long', 'wide', 'full'];
 const Z_MAX = 6;
+// Past x32 a second push goes on into the deep (Tom, 2026-12-06).
+// z 10 stands about a million times back.
+const Z_DEEP = 10;
+// The deep pulls back about 3.75 doublings a step, three times the near rate.
+const DEEP_RATE = 3.75;
+// The deep as doublings from the full star against z: 5 at x32, 20 at the end.
+// It leaves x32 at the near curve's pace, so the move has no kink there.
+// On the Sun it slows round the heliopause, so the crossing takes several ticks (Tom, 2026-12-06).
+const L_END = 20, HELIO_L = 14;
+// A star whose true size outgrows the frame runs on to its own end.
+function deepTable(slow, at = HELIO_L, end = L_END) {
+  const N = 600, h = (end - 5) / N, g0 = 1 / 1.875;
+  const G = L => Math.exp(-((L - at) ** 2));
+  const k = L => Math.exp(-(L - 5) / 1.5);
+  // Steps of z per doubling: c, the slow bump, and the start's pace fading out.
+  const a = L => g0 * k(L), b = L => 1 + slow * G(L) - k(L);
+  let A = 0, B = 0;
+  for (let i = 0; i < N; i++) { const L = 5 + (i + 0.5) * h; A += a(L) * h; B += b(L) * h; }
+  const c = (Z_DEEP - Z_MAX - A) / B;
+  const Ls = [5], zs = [Z_MAX];
+  for (let i = 0; i < N; i++) { const L = 5 + (i + 0.5) * h; Ls.push(5 + (i + 1) * h); zs.push(zs[i] + (a(L) + c * b(L)) * h); }
+  return { Ls, zs, end };
+}
+// A star with a far stage slows the deep round it: the doublings, how much, and the deep's end (Tom, 2026-12-06).
+// The Sun's heliopause; Zeta Ophiuchi's bow shock as it sweeps in; Mira's tail as it spans the frame.
+// The Ring runs on to 27 doublings and the Crab to 37, so each true nebula ends as a patch.
+const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [12, 1.2], mira: [12, 1.2], ring: [24, 0, 27], crab: [30, 0, 37] };
+// A nebula's or arc's true size in R: it grows from its toy size to this across the whole zoom.
+// It grows a little slower than the view, so it shrinks on screen to a patch (Tom, 2026-12-06).
+// Polaris's companions, in R from it: Ab, an F6 dwarf 18 AU out; B, an F3 dwarf 2,400 AU out.
+// Their light is set by their magnitudes, 9.2 and 8.7 against Polaris's 2.
+const COMPANIONS = { polaris: [{ r: 84, ang: 2.2, light: 0.6, ramp: 2.2 }, { r: 11150, ang: -0.5, light: 0.75, ramp: 2.4 }] };
+// Fomalhaut's: its main belt's radius, 140 AU.
+// A lens scene is the view from the earth, with no true size: it grows 2^16 times.
+// So it ends as a small patch of arcs and cluster galaxies (Tom, 2026-12-06).
+const TRUE_SIZE = { ring: 4.2e8, crab: 5.2e12, zetaoph: 850000, mira: 8100, fomalhaut: 16000, earendel: 520 * 2 ** 16, mothra: 460 * 2 ** 16, uhz1: 520 * 2 ** 16, momz14: 520 * 2 ** 16, eincross: 820 * 2 ** 16 };
+const bowSize = (id, size) => {
+  const T = TRUE_SIZE[id];
+  return T ? size * (T / size) ** clamp(Math.log2(pullBack(cam.z)) / deepEnd()) : size;
+};
+const DEEP = { base: deepTable(0) };
+for (const [id, [L, k, end]] of Object.entries(DEEP_STAGE)) DEEP[id] = deepTable(k, L, end);
+// The z at L doublings on a deep table.
+const zAtL = (t, L) => t.zs[Math.round((L - 5) / (t.end - 5) * (t.zs.length - 1))];
+// The shown star's deep end.
+const deepEnd = () => (DEEP[shown] ?? DEEP.base).end;
+// Doublings from the full star at a deep z, read off the shown star's table.
+function deepL(z) {
+  const { Ls, zs } = DEEP[shown] ?? DEEP.base;
+  if (z <= Z_MAX) return 5;
+  let lo = 0, hi = zs.length - 1;
+  if (z >= zs[hi]) return Ls[hi];
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (zs[m] <= z) lo = m; else hi = m; }
+  return Ls[lo] + (Ls[hi] - Ls[lo]) * (z - zs[lo]) / (zs[hi] - zs[lo]);
+}
 const fit = { long: { cx: 0, cy: 0, hw: 280, psi: 0 }, longH: { cx: 0, cy: 0, hw: 280 }, wide: { cx: 0, cy: R, hw: 520 }, full: { cx: 0, cy: 0, hw: 1100 } };
 // Every visit opens far out and glides in to the full star (Tom, 2026-11-24).
 const z0 = Z_MAX;
@@ -239,7 +346,9 @@ const weight = name => {
   return z <= 1 ? ease(clamp(z)) : 1 - ease(clamp(z - 1));
 };
 // How far the full view pulls back at z.
-const pullBack = z => 2 ** (Math.max(0, z - 2) * 1.25);
+const pullBack = z => 2 ** (z <= Z_MAX ? Math.max(0, z - 2) * 1.25 : deepL(z));
+// The stops' pull-back: one stop past x32 on the even deep rate, for the curve's slope there.
+const pullStop = i => 2 ** (Math.max(0, Math.min(i, Z_MAX) - 2) * 1.25 + Math.max(0, i - Z_MAX) * DEEP_RATE);
 // A far galaxy has no near view: its zoom stops at the full view (Tom, 2026-11-25).
 const zLo = () => STARS[shown]?.far ? 2 : 0;
 // How far out the view is: 0 on the full star, 1 at x32.
@@ -248,8 +357,22 @@ const farAt = z => ease(clamp((z - 2) / 4));
 const realAt = z => ease(clamp((z - 1.2) / 4));
 // Far out the drag no longer turns the star; the mouse sways the lens instead.
 const canTurn = () => cam.mode !== 'long' && farAt(cam.z) < 0.5;
+// The far glare's radius, a share of the frame's height, by brightness (Tom, 2026-12-06).
+// Brightness falls with the square of distance: 1.5 magnitudes a doubling.
+// The radius drops in step with the magnitude; at the deep end it is about a pixel.
+const GLARE_A = 0.039, GLARE_END = 21;
+// A star faint beside its own nebula keeps a smaller glare (Tom, 2026-12-06).
+// The Ring's white dwarf is magnitude 15 in a nebula of magnitude 9; the Crab's pulsar 16 in one of 8.4.
+// A lensed star shows only through the lens's magnification, so its glare stays small.
+const GLARE_STAR = { ring: 0.3, crab: 0.3, earendel: 0.1, mothra: 0.1, uhz1: 0.1, momz14: 0.1, eincross: 0.1 };
+// Its far flare and lens streak dim too, so the scene reads round it.
+const FAR_LIGHT = { earendel: 0.25, mothra: 0.25, uhz1: 0.25, momz14: 0.25, eincross: 0.25 };
+const glareAt = z => GLARE_A * fxv('fxFarSize') * (GLARE_STAR[shown] ?? 1) * Math.max(0, 1 - Math.log2(pullBack(z)) / (GLARE_END + deepEnd() - L_END));
+// The deep: 1 up to x32, 0 at the farthest zoom (Tom, 2026-12-06).
+// Past x32 the flare dims and shrinks until the star is a dot among the stars.
+const deepAt = z => 1 - clamp((deepL(z) - 5) / (deepEnd() - 5));
 // A pull-back as words: x5.7, x32.
-const pullText = z => { const k = pullBack(z); return `×${k < 9.95 ? k.toFixed(1) : Math.round(k)}`; };
+const pullText = z => { const k = pullBack(z); return `×${k < 9.95 ? k.toFixed(1) : Math.round(k).toLocaleString('en')}`; };
 function fitView(w, h, top = 0, bottom = 0) {
   const asp = w / h;
   const narrow = asp < 0.8;
@@ -285,9 +408,9 @@ function fitView(w, h, top = 0, bottom = 0) {
 // The stops as frame numbers: log width, then the centre over the width.
 // Past the full star only the width grows, so the centre holds.
 function stops() {
-  return Array.from({ length: Z_MAX + 1 }, (_, i) => {
+  return Array.from({ length: Z_MAX + 2 }, (_, i) => {
     // A black hole's full view stands farther back, so its whole disc fits.
-    const f = i === 0 && STARS[shown].hole ? fit.longH : fit[VIEWS[Math.min(2, i)]], hw = f.hw * pullBack(i) * (i >= 2 ? STARS[shown].reach : 1);
+    const f = i === 0 && STARS[shown].hole ? fit.longH : fit[VIEWS[Math.min(2, i)]], hw = f.hw * pullStop(i) * (i >= 2 ? STARS[shown].reach : 1);
     return [Math.log(hw), f.cx / f.hw, f.cy / f.hw];
   });
 }
@@ -307,10 +430,11 @@ function pchip(ys, z) {
 }
 // Places the view at cam.z on the curve through the stops.
 function applyView() {
-  const P = stops(), z = clamp(cam.z, 0, Z_MAX);
-  view.hw = Math.exp(pchip(P.map(p => p[0]), z));
-  view.cx = pchip(P.map(p => p[1]), z) * view.hw;
-  view.cy = pchip(P.map(p => p[2]), z) * view.hw;
+  const P = stops(), z = clamp(cam.z, 0, Z_DEEP), zn = Math.min(z, Z_MAX);
+  // Past x32 the deep's own table sets the width; the centre holds.
+  view.hw = Math.exp(pchip(P.map(p => p[0]), zn)) * (z > Z_MAX ? 2 ** (deepL(z) - 5) : 1);
+  view.cx = pchip(P.map(p => p[1]), zn) * view.hw;
+  view.cy = pchip(P.map(p => p[2]), zn) * view.hw;
   view.hh = view.hw / view.asp;
   // An oblate star: the view stretches its equator across the screen.
   const ob = 1 + STARS[shown].oblate;
@@ -318,8 +442,18 @@ function applyView() {
   // The camera sways gently on the quarter cut, half as much on the half view, not at all from the full star out.
   view.cx += drift.x * view.hw;
   view.cy += drift.y * view.hw;
+  // Past the full star the star drifts off-centre, and comes home as the deep ends.
+  const w = offAt(z);
+  view.cx += OFF.x * w * view.hw;
+  view.cy += OFF.y * w * view.hh;
   setRot();
 }
+// The pull-back's off-centre framing (Tom, 2026-12-06): a share of the half width and height.
+// The wide view holds the star left of centre and the zoom out brings it right.
+// So the drift carries it on to the right, never back: no left-right jiggle.
+const OFF = { x: -0.18, y: 0.18 };
+// Zero at the full star, whole by 3.6, back to zero over the deep's last doublings.
+const offAt = z => ease(clamp((z - 2) / 1.6)) * (1 - ease(clamp((deepL(z) - deepEnd() + 7) / 6)));
 // The camera's sway (Tom, 2026-11-24): a slow drift of the view, as a share of its half width.
 const drift = { x: 0, y: 0, t: 0 };
 // Its size at the quarter cut; it halves by the half view and fades out by the full star.
@@ -343,17 +477,17 @@ function toggleLens() {
 // The wheel, a pinch and the - and = keys move the zoom by dz.
 // Magnet notches: a pause near a stop settles the zoom on it (Tom, 2026-11-24).
 // All three show on the rail: the full star's large, the quarter's and the half's small (Tom, 2026-11-24).
-const NOTCH = 2, NOTCH_REACH = 0.4, MAGNETS = [0, 1, NOTCH];
-// A magnet catches 0.16 s after the input pauses, and settles in half the time (Tom: snappier).
+const NOTCH = 2, NOTCH_REACH = 0.2, MAGNETS = [0, 1, NOTCH];
+// A magnet catches 0.16 s after the input pauses, and settles gently (Tom, 2026-12-06: far lighter).
 // Sticky stops (Tom, 2026-11-24): the full star on the way in, the half view both ways.
 // A gesture that crosses one stops there; a later, separate gesture goes on.
 // Each entry: the stop, then the travel that it catches (-1 in, +1 out).
 const STICKY = [[NOTCH, -1], [1, -1], [1, 1]];
 // A pause of GAP ms ends a gesture; PUSH is the travel that leaves the stop.
-const GAP = 220, PUSH = 0.25;
-// A hand gesture leads the view by three quarters of a stop at most: three wheel ticks.
+const GAP = 220, PUSH = 0.06;
+// A hand gesture leads the view by one stop at most.
 // A fling cannot run the target to the end, so the view stops close to the hand.
-const LEAD = 0.75;
+const LEAD = 1;
 const stick = { at: null, dir: 0, armed: false, push: 0, last: 0 };
 let settle = 0;
 function zoomBy(dz) {
@@ -386,7 +520,7 @@ function zoomBy(dz) {
 }
 // Every zoom input sets the target here; the followers carry the view.
 function springTo(z) {
-  z = clamp(z, zLo(), Z_MAX);
+  z = clamp(z, zLo(), Z_DEEP);
   // A glide-in ends at any new target, and so does a magnet's quick catch.
   cam.glide = false;
   cam.snap = false;
@@ -421,17 +555,17 @@ function follow(x, X, v, T, dt, firm = false) {
   if (firm && (X - x) * (nx - X) > 0) return [X, 0];
   return [nx, nv];
 }
-// Each follower's time constant at Zoom weight 1; the house weight 2 settles a stop in about 2.1 s (Tom, 2026-11-26).
-const ZOOM_T = 0.22;
+// Each follower's time constant at Zoom weight 1; the house weight 2 settles a stop in about 1.8 s (Tom, 2026-12-06).
+const ZOOM_T = 0.19;
 // Zooming in is gently heavier than zooming out.
 const ZOOM_IN = 1.18;
 // Steps both followers; true while the zoom moves.
 // Steps the two followers toward the target.
 function stepFollow(dt) {
-  const T = ZOOM_T * gv('zoomWeight', 2) * (cam.to < cam.z ? ZOOM_IN : 1) * (cam.snap ? 0.5 : 1);
+  const T = ZOOM_T * gv('zoomWeight', 2) * (cam.to < cam.z ? ZOOM_IN : 1) * (cam.snap ? 0.85 : 1);
   [cam.aim, cam.va] = follow(cam.aim, cam.to, cam.va, T, dt, true);
   [cam.z, cam.v] = follow(cam.z, cam.aim, cam.v, T, dt, true);
-  cam.z = clamp(cam.z, zLo(), Z_MAX);
+  cam.z = clamp(cam.z, zLo(), Z_DEEP);
   if (Math.abs(cam.to - cam.z) < 2e-4 && Math.abs(cam.v) < 2e-3 && Math.abs(cam.va) < 2e-3) {
     cam.z = cam.aim = cam.to; cam.v = cam.va = 0; cam.moving = false;
   }
@@ -523,6 +657,7 @@ const FX = [
   ['fxHal', 'Post', 'Halation', 0, 3, 1, 1, 'The red glow film gives round bright light.'],
   ['fxSplit', 'Post', 'Colour split', 0, 4, 1, 3, 'Red and blue fringes toward the frame\'s edge, as a lens splits colour.'],
   ['fxShimmer', 'Post', 'Heat shimmer', 0, 4, 1, 3, 'Hot air above the limb bends what lies behind it. Stars only.'],
+  ['fxWarble', 'Post', 'Heat warble', 0, 3, 1, 1, 'A faint, slow warble over the whole frame, at every zoom.'],
   ['fxDirt', 'Post', 'Lens dirt', 0, 4, 1, 4, 'Smudges on the glass that catch the star\'s light.'],
   ['fxRoll', 'Post', 'Highlight roll-off', 0, 2, 1, 1, 'The brightest parts fade to warm white, as on film.'],
   ['fxVig', 'Post', 'Vignette', 0, 2, 1, 1, 'The frame darkens toward its corners.'],
@@ -532,11 +667,14 @@ const FX = [
   ['fxCorona', 'Volume', 'Corona (full view)', 0, 4, 1, 1, 'The star\'s outer atmosphere, seen on the full view.'],
   ['fxDenoise', 'Volume', 'Haze denoise', 0, 1.1, 1, 1, 'Blends a live march with past frames at rest, so its speckle settles: Beta Lyrae\'s gas and the pulsar\'s beams. The baked haze needs none.'],
   ['fxBend', 'Volume', 'Corona bend', 0, 3, 1, 3, 'How much the corona\'s streamers curve on the full view.'],
+  ['fxVeil', 'Volume', 'Puffs', 0, 3, 1, 1, 'How thick the dust puffs in front of a dusty star are, on the full view. 0 is off.'],
+  ['fxVeilSpeed', 'Volume', 'Puff speed', 0, 4, 1, 1, 'How fast the dust puffs turn round the star.'],
   // The black holes and the quasar have their own volume; the star rows above grey out there.
   ['fxHCloud', 'Black hole', 'Cloud density', 0, 4, 1, 2, 'How thick the cloud layer round a black hole\'s disc is.'],
   ['fxHCLight', 'Black hole', 'Cloud light', 0, 4, 1, 2, 'How brightly the clouds glow with the disc\'s light.'],
   ['fxHDisc', 'Black hole', 'Disc light', 0, 3, 1, 2, 'The flat disc under the clouds, and its photon ring.'],
   ['fxHSmooth', 'Black hole', 'Cloud smoothing', 0, 1.1, 1, 1, 'Blends the hole with past frames while the view rests, so the clouds\' grain settles; 0 is off.'],
+  ['fxHotSpot', 'Black hole', 'Flare light', 0, 3, 1, 2, 'Sagittarius A*\'s flares: how bright the hot spot that orbits the hole burns.'],
   ['fxHTorus', 'Black hole', 'Dusty torus', 0, 3, 1, 2, 'The quasar\'s ring of dust round its disc.'],
   ['fxHBlr', 'Black hole', 'Broad-line clouds', 0, 3, 1, 2, 'The quasar\'s bright clumps that orbit above and below its disc.'],
   ['fxHWinds', 'Black hole', 'Winds', 0, 3, 1, 2, 'The gas the quasar\'s disc blows off its faces.'],
@@ -546,6 +684,7 @@ const FX = [
   ['fxOrb', 'Flare', 'Orb', 0, 3, 1, 1, 'The soft round glow of the lens flare.'],
   ['fxStreak', 'Flare', 'Streak', 0, 3, 1, 1, 'The thin horizontal anamorphic streak.'],
   ['fxGhost', 'Flare', 'Ghosts', 0, 3, 1, 1, 'The rimmed discs a bright light throws across the frame.'],
+  ['fxFarSize', 'Flare', 'Far size', 0, 3, 1, 1, 'How large the far star\'s glare stands; it shrinks with distance, not with the disk.'],
   ['fxReal', 'Real light', 'Exposure lift', 0, 2, 1, 1, 'How much brighter the star burns as you zoom out.'],
   ['fxGlare', 'Real light', 'Glare', 0, 3, 1, 1, 'The glare that spreads past the star\'s edge when far out.'],
 ];
@@ -575,13 +714,17 @@ let devKind = '';
 function devRows(star) {
   const hole = star.hole;
   const k = hole ? (hole.qso ? 'qso' : 'hole') : star.bin || star.ns ? 'live' : 'star';
-  if (k === devKind || !ui?.setting) return;
-  devKind = k;
+  // The puff rows follow the star, not only its kind.
+  const key = k + (star.veil ? '+veil' : '');
+  if (key === devKind || !ui?.setting) return;
+  devKind = key;
   const on = (ids, yes) => { for (const id of ids) { const h = ui.setting(id); if (h) h.disabled = !yes; } };
   on(['fxVol', 'fxVolLight', 'fxCorona', 'fxBend'], !hole);
   on(['fxDenoise'], k === 'live');
+  on(['fxVeil', 'fxVeilSpeed'], !!star.veil);
   on(['fxHCloud', 'fxHCLight', 'fxHDisc'], k !== 'star');
   on(['fxHSmooth'], !!hole);
+  on(['fxHotSpot'], !!hole?.riaf);
   on(['fxHTorus', 'fxHBlr', 'fxHWinds', 'fxHJet'], k === 'qso');
   on(['fxSwirl', 'fxSwirlLight'], k === 'hole' || k === 'qso');
 }
@@ -724,6 +867,10 @@ const ui = initPage({ id: ID, bar: {
     { type: 'choice', id: 'fpsCap', group: 'Frames', label: 'Frame cap', hint: 'Frames a second while the star moves; Unlimited follows the screen.', value: '0', persist: true, options: [['0', 'Unlimited'], ['60', '60'], ['30', '30'], ['24', '24']].map(([value, label]) => ({ value, label })), onPick: () => poke() },
     { type: 'slider', id: 'frameBlend', group: 'Frames', label: 'Frame blending', hint: 'How much of the last frame stays in the new one; 0 is off.', min: 0, max: 0.9, step: 0.05, value: 0, persist: true, onInput: () => poke() },
     { type: 'slider', id: 'motionBlur', group: 'Frames', label: 'Motion blur', hint: 'The shutter: a share of the camera move between frames. 0 is off.', min: 0, max: 1, step: 0.05, value: 0, persist: true, onInput: () => poke() },
+    // Bakes: off runs a baked part live, for an A/B (stimming-r8gv).
+    { type: 'toggle', id: 'bakeSurf', group: 'Bake', label: 'Star surface', hint: 'The surface\'s still fields from a per-star bake. Off draws them live.', value: true, onToggle: () => poke() },
+    { type: 'toggle', id: 'bakeGas', group: 'Bake', label: 'Binary stream', hint: 'Beta Lyrae\'s gas stream from a bake in the donor\'s frame. Off traces it live.', value: true, onToggle: () => poke() },
+    { type: 'toggle', id: 'bakeWind', group: 'Bake', label: 'Striped wind', hint: 'The pulsar\'s wind sheet from a bake in the spin frame. Off traces it live.', value: true, onToggle: () => poke() },
     { type: 'slider', id: 'zoomWeight', group: 'Zoom', label: 'Zoom weight', hint: 'How heavy the zoom feels: each step settles over about 1.1 s times this.', min: 0.3, max: 3, step: 0.05, value: 2, persist: true },
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the star card looks when the zoom settles on the full star.', value: 'intro', options: CARD_STYLES.map(([value, label]) => ({ value, label })), persist: true, onPick: () => replayCard() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Star card', hint: 'Plays the star card now, at any zoom.', text: 'Show', onClick: () => showCard() },
@@ -797,6 +944,9 @@ const rail = makeRail({
   mid: NOTCH,
   notches: [0, 1],
   max: Z_MAX,
+  deep: Z_DEEP,
+  // The Sun's heliopause marks the deep stretch.
+  ticks: () => shown === 'sun' ? [zAtL(DEEP.sun, HELIO_L)] : [],
   text: zoomText,
   cover: () => ui.cover?.() || { top: 58, bottom: 56 },
   onPick: z => springTo(z),
@@ -880,7 +1030,8 @@ addEventListener('keydown', e => {
 // A slow machine compiles for many seconds; the intro holds for it.
 const introDone = playIntro({ ready: pageReady(15000) });
 // Any key is a gesture here: I, L, S and the zoom keys wake the sound too.
-const kit = audioKit({ sleepMs: 3000 });
+// The mix sits 30% under the shell's 0.55 (Tom, 2026-12-06).
+const kit = audioKit({ gain: 0.385, sleepMs: 3000 });
 const snd = makeSound(kit, id => ui?.setting?.(id)?.value);
 
 /* ---------- GL ---------- */
@@ -930,8 +1081,55 @@ function flareAt(rg) {
   if (!fl) return;
   const p = regionPoint(rg);
   snd.flare(clamp(toCss(p.v)[0] / cssW * 2 - 1, -1, 1), st.star, fl.k);
+  launchCme(rg, fl.k);
+  if (STARS[shown].superflare) sup = { rg, t: 0, k: fl.k * STARS[shown].superflare };
+  if (STARS[shown].puff) puff = { rg, t: 0, k: fl.k * STARS[shown].puff };
+  if (STARS[shown].burst && STARS[shown].yso) accr = { c: rg.c, t: 0, k: fl.k * STARS[shown].burst };
+  if (STARS[shown].clumps) { if (bursts.length >= 2) bursts.shift(); const v = toView(rg.c); bursts.push({ c: [0, 1, 2].map(i => CAM[0][i] * v[0] + CAM[1][i] * v[1] + CAM[2][i] * v[2]), t: 0, k: fl.k * STARS[shown].clumps, seed: Math.random() * 97 }); }
+  // A magnetar's tap sets off its giant flare now, once the last flash has died.
+  if (STARS[shown].quake && quakeOf === shown && quakeAge() > 3) quakeFrom = st.time - 8;
   poke();
 }
+// A tap's flare throws a CME out into space.
+// Its direction stays in the camera's frame, so the star's spin does not bend it.
+// sp scales its speed; core adds to its core's light.
+function launchCme(rg, k, sp = 1, core = 0) {
+  const K = STARS[shown].cme;
+  if (!K || cmes.length >= MAX_CME) return;
+  const v = toView(rg.c);
+  // CAM turns the camera frame to the view; its transpose turns back.
+  const c = [0, 1, 2].map(i => CAM[0][i] * v[0] + CAM[1][i] * v[1] + CAM[2][i] * v[2]);
+  // A strong field can hold the CME back: it stalls and falls back.
+  cmes.push({ c, t: 0, k: k * K[2], sp: sp * K[0], wide: 0.5 * K[1], fail: Math.random() < K[3], core, seed: Math.random() * 100 });
+}
+// The CME's light ends at CME_END s.
+const CME_END = 26;
+// The superflare rises in 0.25 s, falls fast, then leaves a long faint tail.
+const SUPER_END = 40;
+const superLight = m => m.k * (m.t < 0.25 ? m.t / 0.25 : 0.75 * Math.exp(-(m.t - 0.25) / 2.5) + 0.25 * Math.exp(-(m.t - 0.25) / 12)) * (1 - clamp((m.t - 30) / (SUPER_END - 30)));
+function stepCmes(dt) {
+  if (sup && (sup.t += dt) >= SUPER_END) sup = null;
+  // The dust clears by 32 s.
+  if (puff && (puff.t += dt) >= 32) puff = null;
+  // A burst's knots are gone by 10.5 s.
+  for (let i = bursts.length - 1; i >= 0; i--) if ((bursts[i].t += dt) >= 10.5) bursts.splice(i, 1);
+  // The accretion burst rises in 1 s and fades out by 20 s.
+  if (accr && (accr.t += dt) >= 20) accr = null;
+  // An erupting prominence leaves as a slow CME's core, 2 s into its lift.
+  for (const p of sun.proms) {
+    if (p.erupt < 0) p.cmed = false;
+    else if (!p.cmed && p.erupt >= 2) { p.cmed = true; launchCme(p, 1.2, 0.6, 1.2); }
+  }
+  for (const m of cmes) m.t += dt;
+  for (let i = cmes.length - 1; i >= 0; i--) if (cmes[i].t >= CME_END) cmes.splice(i, 1);
+}
+// The front's distance from the star's centre, in radii: a slow lift, then a coast.
+// It coasts at 0.2 R a second (Tom, 2026-12-06: the rings ran out too fast).
+const cmeFront = t => 1.04 + 0.2 * (t - 2.4 * (1 - Math.exp(-t / 2.4)));
+// The light rises in 0.6 s, holds, and fades from 14 s.
+const cmeLight = m => m.k * clamp(m.t / 0.6) * (m.fail ? 1 - clamp((m.t - 6) / 5) : 1 - clamp((m.t - 14) / (CME_END - 14)));
+// A held CME climbs to about 2 R in 2.5 s, then sinks back.
+const cmeAt = m => { const t = m.t * m.sp; return m.fail ? 1.04 + (t / 2.5) * Math.exp(1 - t / 2.5) : cmeFront(t); };
 // Space flares each region in view in turn, or drops a star into a black hole.
 function flareNext() {
   if (canHoleTap()) { dropAt(cssW * (0.25 + 0.5 * Math.random()), cssH * (0.25 + 0.5 * Math.random())); return; }
@@ -1026,8 +1224,9 @@ function diskAt(x, y) {
 function flareNear(x, y) {
   if (STARS[shown].hole) { dropAt(x, y); return; }
   const { t, prom, d } = pickAt(x, y);
-  if (t && d < reach()) { if (prom) eruptAt(t); else flareAt(t); return; }
+  if (t && d < reach()) { stormTap(); if (prom) eruptAt(t); else flareAt(t); return; }
   const s = diskAt(x, y);
+  if (s) stormTap();
   // The eye's direction in the star's frame: M's third row.
   // From the wide view out to the full star, the site grows to 2.2 times, so its arcade reads (Tom, 2026-11-25).
   if (s) flareAt(makeSite(s, [M[2][0], M[2][1], M[2][2]], 1 + 1.2 * clamp(cam.z - 1)));
@@ -1182,13 +1381,13 @@ const frameState = {
   regs: new Float32Array(4 * NR), spots: new Float32Array(4 * NR), sway: new Float32Array(2), fl: new Float32Array(4 * MAX_FLARES), flB: new Float32Array(4 * MAX_FLARES),
   hit: new Float32Array([0, 0, 99, 0]), hitCore: 1,
   sat: new Float32Array(4 * MAX_FLARES), time: 0, band: null, count: 0, data: null, bloomLevels: 5, frameNo: 0, sc: 1,
-  centre: new Float32Array(2), bodyA: new Float32Array(4), bodyB: new Float32Array(4), bodyK: new Float32Array(2), ship: new Float32Array(4), ship2: new Float32Array(4), dot: new Float32Array(4), probe: new Float32Array(4), probe2: new Float32Array(4), shimmer: 0, lens: 0,
+  centre: new Float32Array(2), bodyA: new Float32Array(4), bodyB: new Float32Array(4), bodyK: new Float32Array(2), comp: new Float32Array(4), comp2: new Float32Array(4), ship: new Float32Array(4), ship2: new Float32Array(4), dot: new Float32Array(4), probe: new Float32Array(4), probe2: new Float32Array(4), shimmer: 0, lens: 0,
   beam: new Float32Array(4), yso: new Float32Array(4), lump: new Float32Array(4), beat: new Float32Array(4), cam: new Float32Array(4), film: new Float32Array(4), volDens: 1, volLight: 0.4, full: 0, corona: 0, bend: 1, far: 0, off: 1,
   fx1: new Float32Array(4), fx2: new Float32Array(4), fx3: new Float32Array(4), fx4: new Float32Array(4), fx5: new Float32Array(4),
   egg: new Float32Array(16), dim: new Float32Array(8),
   hole: new Float32Array(4), holeSky: new Float32Array(2), holeF: new Float32Array(2), holeV: new Float32Array(4), holeQ: new Float32Array(4),
-  ring: new Float32Array(4), ring2: new Float32Array(4), ring3: new Float32Array(4), shell: new Float32Array(4), pair: new Float32Array(4), pair2: new Float32Array(4), bow: new Float32Array(4), bowC: new Float32Array(3), camM: new Float32Array(9), lh: new Float32Array(4), pulse: -1, quake: new Float32Array(4), flashW: 1, nsBend: new Float32Array(2), ns: new Float32Array(4), nsU: new Float32Array(4), nsV: new Float32Array(4),
-  bin: new Float32Array(4), binD: new Float32Array(4), binN: new Float32Array(4), gas: new Float32Array(4), path: new Float32Array(48),
+  ring: new Float32Array(4), ring2: new Float32Array(4), ring3: new Float32Array(4), shell: new Float32Array(4), pair: new Float32Array(4), pair2: new Float32Array(4), bow: new Float32Array(4), bowC: new Float32Array(3), camM: new Float32Array(9), lh: new Float32Array(4), pulse: -1, quake: new Float32Array(4), cme: new Float32Array(4 * MAX_CME), cme2: new Float32Array(4 * MAX_CME), cmeW: new Float32Array(MAX_CME), sup: new Float32Array(4), puff: new Float32Array(4), puffW: 0, veil: new Float32Array(4), clump: new Float32Array(8), clump2: new Float32Array(8), acc: new Float32Array(4), acc2: new Float32Array(4), flashW: 1, nsBend: new Float32Array(2), ns: new Float32Array(4), nsU: new Float32Array(4), nsV: new Float32Array(4),
+  bin: new Float32Array(4), binD: new Float32Array(4), binN: new Float32Array(4), gas: new Float32Array(4), path: new Float32Array(48), pathD: new Float32Array(48),
 };
 // The view on the last frame: motion blur maps each pixel to where it stood then.
 const was = { cx: 0, cy: 0, hw: 1, hh: 1, ok: false };
@@ -1214,7 +1413,7 @@ function makeFrame() {
   // Column-major: the rot columns are M's columns; toSun is M transposed.
   f.rot.set([M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]);
   f.toSun.set([M[0][0], M[0][1], M[0][2], M[1][0], M[1][1], M[1][2], M[2][0], M[2][1], M[2][2]]);
-  const act = st.activity / 100;
+  const act = (mood.act < 0 ? st.activity : mood.act) / 100;
   sun.regions.forEach((rg, k) => {
     const fl = sun.flares.find(q => q.rg === rg);
     const boost = fl ? 1 + 1.2 * Math.exp(-fl.t / 6) : 1;
@@ -1259,6 +1458,9 @@ function makeFrame() {
   const hv = hole?.vol, hq = hole?.qso;
   // The clouds take the disc's light too, so Disc light divides out of theirs.
   f.holeV.set(hv ? [1, hv.dens * fxv('fxHCloud'), hv.light * fxv('fxHCLight') / Math.max(hd, 1e-3), hq ? 40 : 18] : [0, 0, 0, 0]);
+  f.riaf = hole?.riaf ? 1 : 0;
+  // A hot flow flares: a hot spot orbits just outside the ISCO and fades; none under reduced motion.
+  f.hot = hole?.riaf && !calm ? hotSpot(st.time) : (hot.next = null, HOT_OFF);
   f.holeQ.set(hq ? [1, hq.torus * fxv('fxHTorus'), hq.clouds * fxv('fxHBlr'), hq.winds * fxv('fxHWinds')] : [0, 0, 0, 0]);
   f.jet = star.jet * (hole ? fxv('fxHJet') * (1 + 0.85 * tde.flare) : 1);
   if (hole && tde.live > 0) { f.tdeCount = packTde(tde, calm ? 0.75 : 1); f.tdeBuf = tde.buf; }
@@ -1276,7 +1478,9 @@ function makeFrame() {
     // The rings hang in space: the camera's turn carries their centre and their tilt.
     // Rings round the star stay centred on it; a companion's drift slowly across.
     const sway = rg.outer ? 0 : 1;
-    const c = camView([rg.cx + 7 * sway * Math.sin(st.time * 0.03), rg.cy + 2 * sway * Math.cos(st.time * 0.021), rg.cz ?? 0]);
+    // A belt round the star grows to its true size across the zoom (Tom, 2026-12-06).
+    const g = rg.outer ? bowSize(shown, rg.outer) / rg.outer : 1;
+    const c = camView([(rg.cx + 7 * sway * Math.sin(st.time * 0.03)) * g, (rg.cy + 2 * sway * Math.cos(st.time * 0.021)) * g, (rg.cz ?? 0) * g]);
     // The ring plane in 3D: its normal leans so the rings draw at the axis ratio, then the drag turns it.
     // On screen the ellipse's major axis lies across the normal; its minor ratio is the normal's depth.
     const sq = Math.sqrt(1 - rg.ratio * rg.ratio);
@@ -1288,7 +1492,7 @@ function makeFrame() {
     // Positive when the half above the major axis leans away: that half is the far one.
     const side = -Math.sign((w[0] * -ey + w[1] * ex) * w[2]) || 1;
     f.ring.set([rg.tau, c[0], c[1], Math.max(Math.abs(nrm[2]), 0.02) * side]);
-    f.ring2.set([Math.atan2(ey, ex), rg.glow, rg.inner ?? 0, rg.outer ?? 0]);
+    f.ring2.set([Math.atan2(ey, ex), rg.glow, (rg.inner ?? 0) * g, (rg.outer ?? 0) * g]);
     // Fomalhaut's belt by default; w = 1 switches to J1407b's 37+ banded eclipsing rings.
     f.ring3.set([rg.cloud ?? 1, rg.width ?? 0.1, rg.clump ?? 0.9, rg.bands ? 1 : 0]);
   } else { f.ring.fill(0); f.ring2.fill(0); f.ring3.fill(0); }
@@ -1302,8 +1506,12 @@ function makeFrame() {
       f.bow.set([1 + (bw.style ?? 0), ang, bw.size, bw.kind]);
     } else {
       const h = camView([Math.cos(bw.heading), Math.sin(bw.heading), 0]);
-      f.bow.set([1 + (bw.style ?? 0), Math.atan2(h[1], h[0]), bw.size, bw.kind]);
+      f.bow.set([1 + (bw.style ?? 0), Math.atan2(h[1], h[0]), bowSize(shown, bw.size), bw.kind]);
     }
+    // A lens scene's deep field lies far behind: it keeps most of its screen size, as the stars do.
+    // At the full view it matches the scene; 0.15 of the scene's zoom is left, for depth.
+    const screen = bw.size * view.hw / Math.exp(stops()[2][0]);
+    f.deepK = bowSize(shown, bw.size) ** 0.15 * screen ** 0.85;
     f.bowC.set(bw.col);
   } else { f.bow.fill(0); f.bowC.fill(0); }
   // WR 140's dust shells: one per orbit, counted on the star's own clock.
@@ -1324,11 +1532,14 @@ function makeFrame() {
     f.binD.set([bn.rd, bn.th, bn.jet, bn.light]);
     f.binN.set([...toView([0, 1, 0]), 0]);
     f.gas.set([1, 2.5 * bn.light * fxv('fxVolLight'), 3 * bn.heat, 4.5 * bn.heat]);
-    streamPath(bn).forEach((q, k) => f.path.set([...toView(q.slice(0, 3)), q[3]], k * 4));
+    streamPath(bn).forEach((q, k) => { f.path.set([...toView(q.slice(0, 3)), q[3]], k * 4); f.pathD.set(q, k * 4); });
   } else { f.bin.fill(0); f.binD.fill(0); f.binN.fill(0); f.gas.fill(0); }
   f.data = ren.data;
   f.bloomLevels = D.rung >= 2 ? 3 : 5;
   f.bloomFall = fxv('fxBloomFall');
+  f.surfBake = gv('bakeSurf', true) ? 1 : 0;
+  f.gasBake = gv('bakeGas', true) ? 1 : 0;
+  f.windBake = gv('bakeWind', true) ? 1 : 0;
   f.bloomKnee = fxv('fxBloomKnee');
   // The slowest rung marches the haze and the light rays in fewer steps.
   f.march = D.rung >= 3 ? 0.56 : 1;
@@ -1383,6 +1594,28 @@ function makeFrame() {
     const nx = -Math.sin(a), ny = Math.cos(a), dx = Math.cos(a), dy = Math.sin(a);
     f.dot.set([ox + nx * 0.2 * H + dx * 0.16 * H, oy + ny * 0.2 * H + dy * 0.16 * H, b.ray, b.dot]);
   } else f.dot.fill(0);
+  // Far companions at their true distance, as points (Tom, 2026-12-06): they hang in the camera's turn.
+  // Each fades in once it stands clear of the star's disk.
+  const cs = COMPANIONS[shown] ?? [];
+  [f.comp, f.comp2].forEach((u, i) => {
+    const k = cs[i];
+    if (!k) return u.fill(0);
+    const p = camView([Math.cos(k.ang) * k.r * R, Math.sin(k.ang) * k.r * R, 0]);
+    const [x, y] = px(p[0], p[1]);
+    const clear = clamp((Math.hypot(p[0], p[1]) * ppm - 12 * view.H / cssH) / (24 * view.H / cssH));
+    u.set([x, y, k.light * clear, k.ramp]);
+  });
+  // Sagittarius A*'s star crowd at true scale: a parsec is 935,000 shadow radii.
+  f.crowd ??= new Float32Array(4);
+  if (shown === 'sgra') f.crowd.set([1, R * 9.35e5, 0, 0]); else f.crowd.fill(0);
+  // Pōwehi's galaxy M87 at true scale: a kiloparsec is 617,000 shadow radii.
+  // Its jet leaves along the hole's spin axis, on the side toward the eye.
+  f.gal ??= new Float32Array(4);
+  if (shown === 'powehi') {
+    const t = STARS.powehi.hole.tilt, a = toView([0, Math.cos(t), Math.sin(t)]);
+    const k = (a[2] < 0 ? -1 : 1) / Math.max(1e-6, Math.hypot(a[0], a[1]));
+    f.gal.set([1, R * 6.17e5, a[0] * k, a[1] * k]);
+  } else f.gal.fill(0);
   // The probe at the horizon: its place and size in pixels, its weight; its redshift and blink.
   if (egg?.kind === 'probe') {
     const p = probe(egg), [x, y] = px(R * p.s * Math.cos(p.a), R * p.s * Math.sin(p.a));
@@ -1417,6 +1650,26 @@ function makeFrame() {
     const k = qk.light * (calm ? 0.35 : 1);
     f.quake.set([flash * k, 1 + 3.5 * (1 - Math.exp(-t / 1.5)), ring * k, tail * k]);
   } else { f.quake.fill(0); quakeOf = ''; }
+  if (sup) f.sup.set([...toView(sup.rg.c), superLight(sup) * (calm ? 0.6 : 1)]); else f.sup.fill(0);
+  if (puff) f.puff.set([...toView(puff.rg.c), puff.t]);
+  f.puffW = puff ? puff.k * (calm ? 0.6 : 1) : 0;
+  if (accr) {
+    // The funnels stand on the tapped side, in the disk's frame; they turn with the star.
+    const y = STARS[shown].yso, ya = Math.hypot(y[0], y[1], y[2]), ax = [y[0] / ya, y[1] / ya, y[2] / ya];
+    const d = accr.c[0] * ax[0] + accr.c[1] * ax[1] + accr.c[2] * ax[2];
+    const e = [accr.c[0] - d * ax[0], accr.c[1] - d * ax[1], accr.c[2] - d * ax[2]], el = Math.hypot(e[0], e[1], e[2]) || 1;
+    const light = accr.k * clamp(accr.t) * (1 - clamp((accr.t - 8) / 12)) * (calm ? 0.6 : 1);
+    f.acc.set([...toView(ax), accr.t]);
+    f.acc2.set([...toView(e.map(x => x / el)), light]);
+  } else { f.acc.fill(0); f.acc2.fill(0); }
+  f.clump.fill(0); f.clump2.fill(0);
+  bursts.forEach((m, k) => { f.clump.set([...camView(m.c), m.t], k * 4); f.clump2.set([m.k * (calm ? 0.6 : 1), m.seed, 0, 0], k * 4); });
+  f.cme.fill(0); f.cme2.fill(0); f.cmeW.fill(0.5);
+  cmes.forEach((m, k) => {
+    f.cme.set([...camView(m.c), cmeAt(m) * R], k * 4);
+    f.cmeW[k] = m.wide;
+    f.cme2.set([m.t, cmeLight(m) * (calm ? 0.6 : 1), m.seed, m.core], k * 4);
+  });
   // Every pulsar flash, near or far, keeps under 2.5 flashes a second: fast spins blend to a glow.
   const flashRate = (egg?.kind === 'voice' ? egg.rate : 1) / spinOf(star);
   f.flashW = star.beam ? 1 - 0.8 * clamp((flashRate - 1.5) / 1) : 1;
@@ -1447,7 +1700,13 @@ function makeFrame() {
   const far = eye.far;
   f.far = far;
   // The pulsar bends its own light in the disk pass, so the final pass shifts nothing.
-  f.cam.set([st.yaw, st.pitch, 0, far]);
+  f.cam.set([st.yaw, st.pitch, glareAt(cam.z), far]);
+  f.deep = deepAt(cam.z);
+  f.farK = FAR_LIGHT[shown] ?? 1;
+  // The frame's heat warble: none under reduced motion or Calm, none round a black hole.
+  f.warble = calm || star.hole ? 0 : fxv('fxWarble');
+  // The Sun's heliosphere: on in the deep, long before its sheath reaches the frame.
+  f.helio = shown === 'sun' ? ease(clamp((deepL(cam.z) - 9) / 2)) : 0;
   f.nsBend.set([pulsarTurns(star) ? 1 : 0, star.ns?.u ?? 0]);
   f.sway.set([sway.x, sway.y]);
   // Real light (Tom, 2026-11-24): up close the star is masked so the corona shows.
@@ -1466,6 +1725,12 @@ function makeFrame() {
   f.volDens = (1.3 + 0.6 * weight('long')) * (1 + 0.3 * star.dust) * fxv('fxVol');
   f.volDens *= (1 - 0.95 * far) * (hole ? 0 : 1) * (star.bin ? 0.3 : 1);
   f.volLight = 1.3 * star.disk[0] / (1 + star.dust) * fxv('fxVolLight') * f.off;
+  // Dust puffs on the full view: they gather slowly and fade out by x4.
+  // One turn of the inner layer takes about six minutes on the scene clock.
+  const vl = hole ? null : star.veil;
+  const vw = vl ? veilIn.k * fxv('fxVeil') : 0;
+  if (vw > 0) f.veil.set([vl.dens * vw, st.time * 2 * Math.PI / 360 * fxv('fxVeilSpeed'), 1.1 * star.disk[0] * vl.light * fxv('fxVolLight') * f.off, vl.cool ?? 0]);
+  else f.veil.fill(0);
   // The 3D corona shows in the full view; its light follows the star's own corona.
   f.corona = hole ? 0 : weight('full') * fxv('fxCorona') * star.disk[3] * 6 * f.off;
   f.bend = fxv('fxBend');
@@ -1498,6 +1763,8 @@ function makeFrame() {
 }
 // The magnetar's flare clock: the star it runs for, and when it started.
 let quakeOf = '', quakeFrom = 0;
+// Seconds since the magnetar's last giant flare began.
+function quakeAge() { const gap = STARS[shown].quake.gap; return ((st.time - quakeFrom - 8) % gap + gap) % gap; }
 // The view the card and the article last stood in.
 let infoView = '';
 function draw() {
@@ -1562,8 +1829,10 @@ function frame(now) {
     const swaying = stepSway(dt);
     const settling = stepTurnBack(dt);
     const adapting = stepEye(dt);
+    const gathering = stepPuffs(dt);
     stepFlares(sun, dt * flarePace(STARS[shown]) * (calm ? 0.8 : 1));
-    stepProms(sun, dt * (calm ? 0.8 : 1));
+    stepProms(sun, dt * (calm ? 0.8 : 1) * (STARS[shown].promSz ?? [1, 1])[1]);
+    stepCmes(dt * (calm ? 0.6 : 1));
     // The swirl moves with the drift, so it stops when the toy sleeps.
     if (STARS[shown].hole && !calm && swirlIn() > 0 && swirlCount() > 0) {
       infall ??= makeInfall();
@@ -1591,6 +1860,7 @@ function frame(now) {
     if (hoverAt) readHover(true);
     const glowing = stepLit(dt);
     const dipping = stepDip(dt);
+    const brewing = stepMood(dt, drifting);
     // A still press past the cue starts the star's egg under it.
     const holding = pointer.id !== null && !pointer.drag;
     if (holding && !egg && !pointer.egg && (t0 - pointer.t0) / 1000 >= CUE && startEgg(pointer.x0, pointer.y0)) pointer.egg = true;
@@ -1622,7 +1892,7 @@ function frame(now) {
       }
     }
     frameNo++;
-    lively = zooming || turning || swaying || settling || adapting || dipping || glowing || sFading || !!egg || holding || sun.flares.length > 0 || sun.proms.some(p => p.erupt >= 0) || tde.live > 0 || !!hit || pointer.drag;
+    lively = zooming || turning || swaying || settling || adapting || gathering || dipping || glowing || brewing || sFading || !!egg || holding || sun.flares.length > 0 || sun.proms.some(p => p.erupt >= 0) || tde.live > 0 || !!hit || pointer.drag;
     busy = lively;
     // A cut voice waits for input; the loop never restarts it.
     if (drifting > 0) { mixSound(); if (soundState !== 'cut') snd.hum(shown); }
@@ -1790,6 +2060,24 @@ function stepTurnBack(dt) {
   return !still;
 }
 
+/* ---------- Sagittarius A*'s flares ---------- */
+// A flare lights a hot spot 3.6 Schwarzschild radii out (GRAVITY 2018: 7 to 10 gravitational radii).
+// It rises over 4 s and fades over about 40 s; the next comes 45 to 120 s after.
+const HOT_R = 3.6, HOT_OFF = new Float32Array(4);
+const hot = { start: -1e9, next: null, phi: 0, out: new Float32Array(4) };
+function hotSpot(t) {
+  // A new visit, or the star's clock went back: the first flare comes 8 s on.
+  if (hot.next === null || t < hot.start) { hot.start = -1e9; hot.next = t + 8; }
+  if (t >= hot.next) { hot.start = t; hot.phi = Math.random() * Math.PI * 2; hot.next = t + 45 + Math.random() * 75; }
+  const age = t - hot.start, a = Math.min(1, Math.max(0, age / 4));
+  const amp = a * a * (3 - 2 * a) * Math.exp(-Math.max(age - 4, 0) / 12);
+  if (amp < 1e-3) return HOT_OFF;
+  // The shader turns the spot at the Kepler rate on the wrapped clock: it starts at phi.
+  const om = Math.sqrt(0.5 / HOT_R ** 3);
+  hot.out.set([hot.phi - om * (hot.start % 9600), HOT_R, 0.8 * amp * fxv('fxHotSpot'), 0]);
+  return hot.out;
+}
+
 /* ---------- the eye: light adapts late to the zoom ---------- */
 // Zooming in from far, the glare and flare overpower for a moment, then the exposure settles (Tom, 2026-11-24).
 const eye = { real: 0, far: 0, vr: 0, vf: 0 };
@@ -1803,6 +2091,22 @@ function stepEye(dt) {
   [eye.far, eye.vf] = follow(eye.far, far, eye.vf, far < eye.far ? EYE_IN : EYE_OUT, dt);
   const still = Math.abs(real - eye.real) + Math.abs(far - eye.far) + Math.abs(eye.vr) + Math.abs(eye.vf) < 1e-4;
   if (still) Object.assign(eye, { real, far, vr: 0, vf: 0 });
+  return !still;
+}
+
+/* ---------- puffs: they gather slowly, never pop in ---------- */
+const veilIn = { k: 0, v: 0, star: -1 };
+// The time constant: the puffs gather in about five seconds.
+const VEIL_T = 2;
+// Steps the puffs' presence; true while it moves.
+// A new star starts with no puffs.
+function stepPuffs(dt) {
+  const to = weight('full') * (1 - ease(clamp(eye.far / 0.35)));
+  if (veilIn.star !== shown) Object.assign(veilIn, { k: 0, v: 0, star: shown });
+  if (calm || !started || !STARS[shown].veil) { Object.assign(veilIn, { k: to, v: 0 }); return false; }
+  [veilIn.k, veilIn.v] = follow(veilIn.k, to, veilIn.v, VEIL_T, dt, true);
+  const still = Math.abs(to - veilIn.k) + Math.abs(veilIn.v) < 1e-4;
+  if (still) Object.assign(veilIn, { k: to, v: 0 });
   return !still;
 }
 

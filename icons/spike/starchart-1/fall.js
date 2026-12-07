@@ -35,14 +35,16 @@ export function draw(svg) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const stars = [...svg.querySelectorAll('.st')], giant = svg.querySelector('.giant'), halo = svg.querySelector('.halo');
   const ring = svg.querySelector('.ring'), hole = svg.querySelector('.hole'), puff = svg.querySelector('.puff');
-  // dead: how far the star has fallen in. p: the faint last outburst. ox, oy: our sidestep.
+  // dead: how far the star has fallen in. p: the faint last outburst. ox, oy: our sidestep. run: the drift, in loops.
   const REST = { dead: 0, p: 0, ox: 0, oy: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
-    const d = st.dead, e = 14 * d;
+    const d = st.dead, e = 14 * d, T = 2 * Math.PI * st.run;
+    // Once the hole is left, the far stars drift slowly round behind it.
+    const sx = st.ox + 3 * d * Math.sin(T), sy = st.oy + 3 * d * (Math.cos(T) - 1);
     // Starlight bends round the hole: each star is pushed out from it.
     stars.forEach(el => {
-      const [x0, y0] = STARS[+el.dataset.i], x = x0 + st.ox - H[0], y = y0 + st.oy - H[1], r = Math.hypot(x, y) || 1, k = (r + e * e / r) / r;
+      const [x0, y0] = STARS[+el.dataset.i], x = x0 + sx - H[0], y = y0 + sy - H[1], r = Math.hypot(x, y) || 1, k = (r + e * e / r) / r;
       el.setAttribute('cx', f(H[0] + x * k)); el.setAttribute('cy', f(H[1] + y * k));
     });
     giant.setAttribute('r', f(RS * (1 - d) + 2 * d));
@@ -59,7 +61,7 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The far stars slide a little behind the hole as we move.
   const aim = p => p && tw({ ox: clamp((H[0] - p[0]) * 0.08, -5, 5), oy: clamp((H[1] - p[1]) * 0.08, -5, 5) }, 2.6, 'power2.inOut');
-  let fall = null;
+  let fall = null, loop = null;
   return {
     enter(p) {
       fall?.kill();
@@ -67,11 +69,13 @@ export function draw(svg) {
       fall = gsap.timeline({ onUpdate: paint })
         .to(st, { dead: 1, duration: 3.2, ease: 'power2.in' })
         .fromTo(st, { p: 0 }, { p: 1, duration: 2.6, ease: 'power1.out' }, 2.6);
+      loop ??= gsap.to(st, { run: '+=1', duration: 20, ease: 'none', repeat: -1, onUpdate: paint });
       aim(p);
     },
     move: aim,
     leave() {
       fall?.kill(); fall = null;
+      loop?.kill(); loop = null;
       // A puff past its peak runs on out; it never flares twice.
       tw({ ...REST, p: st.p > 0.5 ? 1 : 0 }, 3, 'power2.inOut');
     },

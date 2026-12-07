@@ -11,8 +11,9 @@ import {
 import type { Object3D, Texture, WebGLRenderer } from 'three';
 import { reduced } from '../../../shared/stim.js';
 import { disposeSheets, sheetFlame, sheetWind } from './flamesheet.ts';
-import { flareLit, windAt } from './wind.ts';
+import { windAt } from './wind.ts';
 import { seaWeather } from '../sea/sea.ts';
+import { FOGT, skyU } from './sky.ts';
 
 // Grid size in cells, and tiles per atlas row.
 const NX = 48, NY = 64, NZ = 48, TC = 8;
@@ -190,13 +191,17 @@ void main() {
 const DRAW_VS = /* glsl */`
 out vec3 vP;
 out vec3 vCam;
+out vec3 vW;
 void main() {
   vP = position;
+  vW = (modelMatrix * vec4(position, 1.0)).xyz;
   // The eye in the box's own axes, so a turned rig marches right.
   vCam = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 const DRAW_FS = `${HEAD}
+${FOGT}
+in vec3 vW;
 uniform sampler2D tDye;
 uniform float uTime, uLevel, uGain, uDens;
 in vec3 vP;
@@ -240,7 +245,8 @@ void main() {
     T *= 1.0 - A;
     if (T < 0.02) break;
   }
-  gl_FragColor = vec4(C, 1.0 - T);
+  // Fog between the eye and the flame takes its light and its soot.
+  gl_FragColor = vec4(C, 1.0 - T) * fogT(vW);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -326,7 +332,8 @@ const strength = (t: number, seed: number) => {
 export function addFlame(tip: Object3D, live: boolean) {
   if (!draw) {
     draw = new ShaderMaterial({
-      uniforms: { tDye: { value: null }, uTime: { value: 0 }, uLevel: { value: 1 }, uGain: { value: FLAME.intensity }, uDens: { value: FLAME.density } },
+      uniforms: { tDye: { value: null }, uTime: { value: 0 }, uLevel: { value: 1 }, uGain: { value: FLAME.intensity }, uDens: { value: FLAME.density },
+        uSFogD: skyU.uSFogD, uSFogH: skyU.uSFogH },
       vertexShader: DRAW_VS, fragmentShader: DRAW_FS,
       // Premultiplied: the flame adds light, the soot covers the sky.
       transparent: true, depthWrite: false, blending: NormalBlending, premultipliedAlpha: true,
@@ -357,8 +364,8 @@ export function addFlame(tip: Object3D, live: boolean) {
       primed = true;
     } else if (!reduced() && dt > 0) {
       time += dt;
-      // A blown-out flare gives no gas light; the gas left in the air burns off.
-      state.level = strength(time, 0) * flareLit(time);
+      // The pilot keeps the flare lit in any weather (Tom, 2026-12-06).
+      state.level = strength(time, 0);
       fluid.step(renderer, dt, time, state.level);
     }
     mat.uniforms.tDye.value = fluid.dye();
@@ -375,7 +382,7 @@ export function addFlame(tip: Object3D, live: boolean) {
     const now = performance.now(), dt = Math.min(0.05, (now - lastS) / 1000);
     lastS = now;
     if (!reduced()) sheet.U.uTime.value += dt;
-    state.level = strength(sheet.U.uTime.value, seed) * flareLit(sheet.U.uTime.value);
+    state.level = strength(sheet.U.uTime.value, seed);
     windAt(sheet.U.uTime.value, sheetWind, FLAME.weatherWind / 8);
     sheet.U.uLevel.value = state.level;
     tip.getWorldPosition(state.pos);

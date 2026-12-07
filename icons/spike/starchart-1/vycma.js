@@ -60,13 +60,15 @@ export function draw(svg) {
   const cells = svg.querySelector('.cells'), air = [...svg.querySelectorAll('.air')];
   // vx, vy: the veil's drift. s: the star's slow swell. glow: the haze.
   const REST = { vx: 0, vy: 0, s: 1, glow: 0 };
-  const st = { ...REST };
+  const st = { ...REST, run: 0 };
   const paint = () => {
-    veil.setAttribute('transform', `translate(${f(st.vx)} ${f(st.vy)})`);
+    // The dust veil drifts in a slow loop while hovered.
+    const w = 2 * Math.PI * st.run;
+    veil.setAttribute('transform', `translate(${f(st.vx + 2.5 * Math.sin(w) * st.glow)} ${f(st.vy + 1.8 * Math.sin(2 * w) * st.glow)})`);
     body.setAttribute('transform', `translate(${C[0]} ${C[1]}) scale(${f(st.s)}) translate(${-C[0]} ${-C[1]})`);
     haze.setAttribute('opacity', f(0.7 + 0.3 * st.glow));
     lining.setAttribute('opacity', f(0.4 + 0.4 * st.glow));
-    // The cells churn slowly while the pointer stays.
+    // The cells shift a little as the star brightens.
     cells.setAttribute('transform', `translate(${f(3 * st.glow)} ${f(2 * st.glow)})`);
     air.forEach(e => e.setAttribute('opacity', f(+e.dataset.o * (0.8 + 0.6 * st.glow))));
   };
@@ -75,9 +77,17 @@ export function draw(svg) {
   const tw = (to, duration, ease = 'power2.out') => gsap.to(st, { ...to, duration, ease, overwrite: 'auto', onUpdate: paint });
   // The pointer pushes the veil away, so more of the star shows near it.
   const aim = p => p && tw({ vx: clamp(-(p[0] - C[0]) * 0.18, -10, 10) + 4, vy: clamp(-(p[1] - C[1]) * 0.18, -10, 10) + 4 }, 2.4);
+  let loop = null;
   return {
-    enter(p) { tw({ s: 1.03, glow: 1 }, 2.6, 'power1.inOut'); aim(p || [44, 44]); },
+    enter(p) {
+      tw({ s: 1.03, glow: 1 }, 2.6, 'power1.inOut');
+      loop ??= gsap.to(st, { run: '+=1', duration: 24, ease: 'none', repeat: -1, onUpdate: paint });
+      aim(p || [44, 44]);
+    },
     move: aim,
-    leave() { tw({ ...REST }, 2.6, 'power2.inOut'); },
+    leave() {
+      loop?.kill(); loop = null;
+      tw({ ...REST }, 2.6, 'power2.inOut');
+    },
   };
 }

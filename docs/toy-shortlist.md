@@ -16,7 +16,9 @@ Tom keeps these eight. Each gets its own session that opens with questions to To
 | 290 | **Lathe** | M | |
 | 289 | **Hydraulic press** | M | |
 | 385 | **Lonely light** | M (guess) | New idea; see `toy-ideas.md` |
-| 386 | **Candle** | M (guess) | New idea; see `toy-ideas.md` |
+| 387 | **Candle** | M (guess) | New idea; see `toy-ideas.md` |
+
+Fifteen hands-on picks, the same day (Tom: "Do them all in subsessions"). One Sonnet session each, built from [plans/band8-interactive.md](plans/band8-interactive.md): Skipping stones (298), Boomerang (300), Paper plane (299), Yo-yo (301), Juggler (302), Whip crack (319), Tilt maze (280), Pencil sharpener (259), Tape measure (248), Card riffle (270), Typewriter (244), Parcel sorter (294), Marble run (281), Pizza toss (318), Paper tear (267).
 
 Every other idea is maybe until Tom cuts it. Tom retired Crossing button to the Archive the same day.
 

@@ -1,17 +1,21 @@
-// Load order: post/grade runs first.
-import './grade.ts';
+// Load order: sky/haze runs first.
+import '../sky/haze.ts';
 // Copied from railgun/src/post/chain.ts and settings.ts.
 // FXAA and the Dev rows are trimmed.
+// Bloom, grade and depth of field come from shared/three-post.ts.
+import * as THREE from 'three';
 import { ACESFilmicToneMapping, DepthTexture, HalfFloatType, WebGLRenderTarget } from 'three';
+import '../../../shared/flashguard-three.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import { reduced } from '../../../shared/stim.js';
+import { bloomPass, dofPass, filmGrade } from '../../../shared/three-post.js';
 import { camera, onLeave, renderer, scene } from '../setup.ts';
-import { makeBloom } from './bloom.ts';
-import { makeDof } from './dof.ts';
 import { makeDepthTap, makeMist } from './mist.ts';
-import { makeGrade } from './grade.ts';
 
 /* ---------- post chain: render, mist, bloom, grade, tone map ---------- */
 // Railgun's look values: the bloom's strength, radius and threshold.
@@ -34,15 +38,16 @@ composer.addPass(new RenderPass(scene, camera));
 composer.addPass(makeDepthTap());
 // The depth of field runs in the cuts only.
 // Off, the composer skips it.
-const dof = makeDof(camera);
+const dof = dofPass(THREE, { Pass, FullScreenQuad }, camera);
 dof.enabled = false;
 composer.addPass(dof);
 // Its shader compiles after the first frame, not at the first cut.
 setTimeout(() => dof.warm(renderer), 0);
 const mist = makeMist(camera);
 composer.addPass(mist);
-composer.addPass(makeBloom(...POST.bloom));
-const grade = makeGrade(POST);
+const [strength, radius, threshold] = POST.bloom;
+composer.addPass(bloomPass(THREE, UnrealBloomPass, { strength, radius, threshold, renderer }));
+const grade = filmGrade(THREE, ShaderPass, POST);
 composer.addPass(grade);
 composer.addPass(new OutputPass());
 // The composer frees its two targets.

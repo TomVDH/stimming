@@ -102,7 +102,7 @@ A new shared FX module is a strict TypeScript source in `shared/`, built without
 
 1. Add the source to `menuEntries` in `tools/build.mjs`.
 2. Add it to `include` in `shared/tsconfig.json`.
-3. Add its generated `.js` to `.gitignore`.
+3. Add its generated `.js` to `exclude` in the root `tsconfig.json` and to `.gitignore`.
 4. Keep GLSL in template strings: this build has no `.glsl` loader.
 5. Take three.js classes as arguments, as `shared/fire.js` does. Use `import type` for three.js types only.
 

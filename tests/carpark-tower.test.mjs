@@ -1,0 +1,47 @@
+// Robot car park: the slot grid, the planner and the clock.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { apply, GAP, makeGrid, plan, schedule, where } from '../carpark/src/tower.ts';
+
+const B = 6, F = 5;
+
+test('a fresh tower has one gap on each floor under the top', () => {
+  const g = makeGrid(B, F, 7);
+  for (let y = 0; y < F; y++) {
+    const gaps = [...g.slot.slice(y * B, y * B + B)].filter(v => v === GAP).length;
+    assert.equal(gaps, y === F - 1 ? 0 : 1);
+  }
+  assert.notEqual(g.slot[0], GAP);
+});
+
+test('every pallet reaches the exit, and every move is legal', () => {
+  for (const seed of [1, 2, 3]) {
+    const base = makeGrid(B, F, seed);
+    for (let p = 0; p < 26; p++) {
+      const g = { ...base, slot: base.slot.slice() };
+      const t = performance.now();
+      const moves = plan(g, p, 0);
+      assert.ok(performance.now() - t < 1500, `plan for ${p} is too slow`);
+      apply(g, moves);
+      assert.equal(where(g, p), 0);
+    }
+  }
+});
+
+test('the far top corner comes down in a short run', () => {
+  const g = makeGrid(B, F, 1);
+  const p = g.slot[B * F - 1];
+  const timed = schedule(g, plan(g, p, 0));
+  const end = Math.max(...timed.map(m => m.t1));
+  assert.ok(end < 90, `run takes ${end.toFixed(1)} s`);
+});
+
+test('moves on the clock never share a slot at one time', () => {
+  const g = makeGrid(B, F, 3);
+  const timed = schedule(g, plan(g, g.slot[B * F - 1], 0));
+  for (let i = 0; i < timed.length; i++) for (let j = i + 1; j < timed.length; j++) {
+    const a = timed[i], b = timed[j];
+    const share = [a.a, a.b].some(s => s === b.a || s === b.b);
+    if (share) assert.ok(b.t0 >= a.t1, `moves ${i} and ${j} overlap`);
+  }
+});

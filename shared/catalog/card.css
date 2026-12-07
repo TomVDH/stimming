@@ -1,0 +1,127 @@
+/* Catalog kit: the card, ported from Star Chart's star card. Three styles; Dev picks one.
+   The name is Iosevka, as in the bar; the labels are B612 caps; the reading text is the --body face. */
+.cat-card {
+  --ink: oklch(0.12 0.01 275); --fg: #fff;
+  /* The Stage Text Edge Rule (DESIGN.md): slab caps take the stroke, B612 the halo, never both. */
+  --edge: 3.5px; --edge-ink: oklch(0.05 0.01 275);
+  --halo: 0 0 3px oklch(0.05 0.01 275), 0 1px 2px oklch(0.05 0.01 275 / 0.9);
+  --hair: oklch(1 0 0 / 0.14);
+  /* The label voice: B612 caps, quiet and cool. */
+  --label: oklch(0.82 0.02 275);
+  /* Body trial (Tom, 2026-12-06): reading text in Iosevka Term Slab; B612 is the way back. */
+  --body: var(--slab, "Iosevka Term Slab", ui-monospace, monospace);
+  /* The name grows faster than the base; a short screen caps it. */
+  --c-name: clamp(24px, min(0.75rem + 2.4vw, 7.5vh), 60px);
+  position: absolute; left: 6%; top: 58%; z-index: 2; max-width: min(46ch, 88%); pointer-events: none; color: var(--fg);
+  /* One fluid base: 12 px on a phone, 14 px at 1280, 17 px on a large screen; each line is a step of it. */
+  font-size: clamp(12px, 0.5rem + 0.36vw + 0.2vh, 17px);
+  transition: opacity 1.2s ease;
+}
+.cat-card p { margin: 0; }
+.cat-card.out { opacity: 0; }
+/* It stands where the view leaves sky; the full view and far out keep Frietkot's place. */
+/* The long lens: the open corner under the limb, at the bottom right, clear of the time clock. */
+.cat-card[data-view="long"] { left: auto; right: 5%; top: auto; bottom: 26%; }
+/* The wide view: the sky to the right of the upright limb. */
+.cat-card[data-view="wide"] { left: auto; right: 9%; top: 40%; }
+@media (max-width: 640px) { .cat-card, .cat-card[data-view] { left: 7%; right: auto; top: 30%; bottom: auto; } }
+
+/* ---- intro: the intro's type and moves ---- */
+/* Words stand on the stage with no box. */
+.cat-card--intro, .cat-card--stamp { font-family: var(--sans, "B612", system-ui, sans-serif); line-height: 1.3; }
+/* Spike (Tom, 2026-12-06): only the large slab name wears the stroke. */
+/* Small text clogs under a 3.5 px stroke, so every other line wears the halo. */
+.cat-card .c-name { -webkit-text-stroke: var(--edge) var(--edge-ink); paint-order: stroke fill; text-shadow: none; }
+.cat-card :is(.c-type, .c-latin, .c-k, .c-v, .c-hint) { -webkit-text-stroke: 0; text-shadow: var(--halo); }
+/* The name holds the object's colour, as the article's does. */
+.cat-card .c-name { color: var(--cat-acc, var(--fg)); font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: var(--c-name); font-weight: 800; line-height: 1.05; letter-spacing: 0.01em; text-transform: uppercase; }
+/* The kind: B612 bold in sentence case, the spectral class after the bar's slash. */
+.cat-card .c-type { margin-top: 0.55em; font-family: var(--sans, "B612", sans-serif); font-size: 1.07em; font-weight: 700; line-height: 1.25; }
+.cat-card .c-type::first-letter { text-transform: uppercase; }
+.cat-card .c-type i { font-style: normal; font-weight: 400; opacity: 0.6; }
+.cat-card .c-latin { margin-top: 0.2em; font-family: var(--sans, "B612", sans-serif); font-size: 1em; font-weight: 400; opacity: 0.72; }
+/* One other name under the formal name, on the rows' grid with no hairline. */
+.cat-card .c-alt { display: grid; grid-template-columns: 9.5em 1fr; align-items: baseline; column-gap: 1em; margin-top: 0.45em; }
+.cat-card .c-alt b { font-weight: 700; }
+.cat-card .c-script { margin-left: 0.45em; opacity: 0.8; }
+/* The facts: rows of a label and a value, set apart by space, not lines (Tom, 2026-12-06). */
+.cat-card .c-facts { margin-top: 1.2em; }
+.cat-card .c-row { display: grid; grid-template-columns: 9.5em 1fr; align-items: baseline; column-gap: 1em; padding: 0.24em 0; }
+/* The catalogue number is a reference, so it stands a step apart and quieter. */
+.cat-card .c-row[data-k="catalogue"] { margin-top: 0.55em; }
+.cat-card .c-row[data-k="catalogue"] .c-v { opacity: 0.72; }
+.cat-card :is(.c-k, .c-hint) { font-family: var(--sans, "B612", sans-serif); font-size: max(10px, 0.8em); font-weight: 700; line-height: 1.2; letter-spacing: 0.1em; text-transform: uppercase; color: var(--label); }
+.cat-card .c-v { font-family: var(--sans, "B612", sans-serif); font-size: 1em; font-weight: 400; line-height: 1.35; }
+/* The body face: the kind, the formal name and the values. */
+.cat-card :is(.c-type, .c-latin, .c-v) { font-family: var(--body); }
+/* A line opens in three film frames, as the intro's lines do. */
+.cat-card .c-name, .cat-card .c-type, .cat-card .c-latin, .cat-card .c-k, .cat-card .c-v { clip-path: inset(-0.3em -0.3em -0.3em -0.3em); transition: clip-path 0.1s steps(3, end); }
+.cat-card .is-shut, .cat-card .is-shut > span { clip-path: inset(0 100% 0 0); }
+/* The flash: the name in a white box with its text cut out, like the intro's title. */
+.cat-card .c-name.is-flash { width: fit-content; padding: 0.06em 0.22em 0.2em; margin: -0.06em -0.22em -0.2em; color: var(--ink); background: var(--fg); text-shadow: none; -webkit-text-stroke: 0; }
+/* The wipe: a line shows as a white bar for a beat before its text. */
+.cat-card .is-wipe, .cat-card .is-wipe > span { color: var(--ink); background: var(--fg); box-shadow: 0 0 0 0.18em var(--fg); text-shadow: none; -webkit-text-stroke: 0; opacity: 1; }
+
+/* ---- stamp: the name in a white box with a hard offset shadow ---- */
+.cat-card--stamp .c-name { width: fit-content; padding: 0.08em 0.24em 0.18em; color: var(--ink); background: var(--fg); text-shadow: none; -webkit-text-stroke: 0; box-shadow: 0.32em 0.32em 0 oklch(1 0 0 / 0.28); }
+.cat-card--stamp .c-name.is-land { animation: cat-stamp 0.1s steps(3, end); }
+.cat-card--stamp .c-type { margin-top: 1em; }
+@keyframes cat-stamp { from { transform: scale(1.14); opacity: 0; } }
+
+/* ---- caption: Frietkot's camcorder caption, typed ---- */
+.cat-card--caption { color: oklch(0.96 0.02 90);
+  font-family: "Iosevka Term Slab", ui-monospace, monospace; font-weight: 500; letter-spacing: 0.04em;
+  text-shadow: 0 0 6px oklch(0.9 0.08 80 / 0.55), 1px 1px 0 oklch(0.1 0.02 262 / 0.8); }
+.cat-card--caption p { white-space: pre; }
+.cat-card--caption .e1 { font-size: var(--c-name); }
+.cat-card--caption .e2 { font-size: 1.43em; margin-top: 0.35em; opacity: 0.85; }
+.cat-card--caption .e3 { font-size: 1em; margin-top: 0.15em; opacity: 0.8; }
+.cat-card--caption :not(.e3) + .e3 { margin-top: 0.7em; }
+.cat-card--caption .cur { display: inline-block; width: 0.6em; animation: cat-blink 0.9s steps(1) infinite; }
+@keyframes cat-blink { 50% { opacity: 0; } }
+@media (max-width: 640px) { .cat-card--caption p { white-space: pre-wrap; } }
+
+/* ---- the compare body at the object's scale, and the figure slot, above the card ---- */
+.cat-card .c-above {
+  position: absolute; left: 0; bottom: 100%; margin-bottom: 14px; display: flex; align-items: flex-end; gap: 28px;
+  transition: opacity 0.3s steps(3, end);
+}
+.cat-card .c-above.is-shut { opacity: 0; }
+.cat-card :is(.c-cmp, .c-fig) { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.cat-card .c-fig svg { display: block; overflow: visible; flex: none; }
+/* The diagram stands over its ratio; a body too large to fit shows only its edge, so the box clips. */
+.cat-card .c-cmp svg { display: block; overflow: hidden; flex: none; }
+/* The compare body is always a plain white disc; the object an outline. */
+.cat-card .c-cmp .c-cmp-ref { fill: oklch(1 0 0 / 0.9); stroke: none; }
+.cat-card .c-cmp .c-cmp-obj { fill: none; stroke: oklch(1 0 0 / 0.85); stroke-width: 1.5; }
+/* A body too large for the box: its edge as a bright arc over a faint fill. */
+.cat-card .c-cmp .c-cmp-obj.is-arc { fill: oklch(1 0 0 / 0.05); stroke: oklch(1 0 0 / 0.9); stroke-width: 1.5; }
+.cat-card .c-mark-k {
+  display: inline-flex; align-items: center; gap: 0.25em;
+  font-family: var(--sans, "B612", sans-serif); font-size: max(10px, 0.8em); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--label); white-space: nowrap; text-shadow: var(--halo);
+}
+/* A drawn compare glyph stands one cap high in the label's colour. */
+.cat-card .c-mark-k svg { width: 1.2em; height: 1.2em; overflow: visible; }
+
+.cat-card .c-hint { margin-top: 1.2em; transition: opacity 0.3s ease; }
+.cat-card .c-hint.is-shut { opacity: 0; clip-path: none; }
+/* The keycap: a hairline key in the object's colour, as How to play's. */
+.cat-card .c-hint kbd {
+  display: inline-grid; place-items: center; width: 2.1em; height: 2.1em; margin-right: 0.7em; vertical-align: middle;
+  font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-weight: 800; font-size: 1.1em; letter-spacing: 0;
+  color: var(--cat-acc, var(--fg)); background: none; border: 1.5px solid currentColor; border-radius: 4px; box-sizing: border-box; -webkit-text-stroke: 0;
+}
+
+/* A short screen: the card stands on the bar, its rows close up, and the marks above it go. */
+/* It keeps clear of the monogram at the top left. */
+@media (max-height: 480px) {
+  .cat-card { left: max(6%, 84px); }
+  .cat-card, .cat-card[data-view] { top: auto; bottom: 66px; }
+  .cat-card .c-facts { margin-top: 0.7em; }
+  .cat-card .c-row { padding: 0.25em 0; }
+  .cat-card .c-hint { margin-top: 0.8em; }
+  .cat-card .c-above { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) { .cat-card, .cat-card * { transition: none; animation: none; } }

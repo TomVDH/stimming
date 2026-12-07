@@ -23,8 +23,16 @@ A tree hung with old TV sets on a night stage, each set on its own channel. Clic
 - `tvtree/channels.js` holds the channel library: 155 programmes and Static, 156 channels in all (`NAMES`, `NCH`).
 - Programmes sit in groups of 25, one shader per group (`GROUP`, `GROUPS`). Six groups are full; the seventh holds five.
 - Static is the last channel. It lives in every group and draws with the first.
-- `tvtree/channels.html` is the live contact sheet. The Settings sheet links it.
+- `tvtree/channels-classic.js` is the classic library, frozen on 2026-12-06. Never edit it.
+- The toy runs only the new programmes, `channels.js` (Tom, 2026-12-06). The classic library stays for the contact sheet.
+- `tvtree/channels.html` is the contact sheet. The Settings sheet links it. Each row shows one channel, classic beside new. Every screen shows a still; only the row under the pointer, or in focus, plays. A touch toggles a row.
+- Programmes show at 160 x 120 on the tree, and never larger than a contact sheet cell. They carry no fine detail: no small labels, digits, tick rings, hair lines or one-pixel stars (Tom, 2026-12-06).
+- `channels.html?dev` adds `tvLight(ch)`. It gives a light value for `CH_LIGHT`: the classic light, scaled by the new mean over the classic mean.
+- `tests/tvtree-channels.test.mjs` checks that both libraries keep one shape.
 - `tvtree/lab.html` is the older four-tree lab, `noindex`.
+- Each visit deals the eleven places on the tree eleven different kinds at random, from the tree's six kinds and thirteen trial kinds (Tom, 2026-12-06). A kind bigger than the tree's own sets shrinks to their size.
+- The seven tall trial kinds stay off the tree for now: tower, radio, arch, deck, tripod, cart and doors (`TALL` in `src/models/tv/set.ts`).
+- Strict TypeScript in `src/`, bundled by esbuild to `dist/main.js` (`tools/build.mjs`). The module map: `src/README.md`.
 
 ## Direction
 
@@ -51,7 +59,15 @@ To write.
 ## Files
 
 <!-- gen:files -->
-To write.
+| File | Role |
+|---|---|
+| `index.html` | The page: the importmap, the intro and the bundle |
+| `src/` | The toy in TypeScript; the module map is `src/README.md` |
+| `dist/main.js` | The bundle; the build writes it, git ignores it |
+| `channels.js`, `channels-classic.js` | The channel libraries |
+| `channels.html` | The contact sheet |
+| `lab.html` | The older four-tree lab |
+| `viewer.html` | The model viewer, `noindex`: the tree's six kinds, twenty trial kinds, the tree, shrubs, lantern and spark on an orbit camera |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -68,7 +84,7 @@ To write.
 
 ## State and storage
 
-To write.
+- `stimming.tvtree.lantern`: `1` or `0`.
 
 ## Attributions
 
@@ -88,4 +104,5 @@ None.
 
 ## History
 
-To write.
+- 2026-12-06: the programme overhaul is done. All 155 programmes and Static are new; Settings > Programmes keeps the classic set.
+- 2026-12-06: the toy runs only the new programmes; the Programmes row is gone.

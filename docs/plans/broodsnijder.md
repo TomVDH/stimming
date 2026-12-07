@@ -29,7 +29,8 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 
 | File | Lines | Holds |
 |---|---|---|
-| `broodsnijder/main.js` | 3254 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
+| `broodsnijder/main.js` | 3373 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
+| `broodsnijder/review.js` | 233 | The review drawer: list, marks, notes, keys, Copy; loaded only with `?review` |
 | `broodsnijder/loaf.js` | 462 | Loaf mesh builder; `LOOKS` per bread; crust and crumb canvases |
 | `broodsnijder/film.js` | 188 | Film output for cut shots: 24 fps, ACES, grain, and the grades (`uMono`, `uSepia`, `uTint`, `uPix`, `uFish`) |
 | `broodsnijder/machine.js` | 177 | The machine meshes |
@@ -67,7 +68,7 @@ The current shot is chosen by `wantShot()`: `S.take` first (arrival and bag sequ
 
 **Traits.** `trait(key)` reads a value from the active special, else from the bread (`BREADS`). `S.special` is `''` or a key of `SPECIALS`.
 
-**QA hooks** (`?qa`): `__slicer.S`, `.next()`, `.reset()`, `.run(sec)` (steps and draws), `.skip(sec)` (steps, no draw), `.anim(v)`, `.bread(id)`, `.arrive(n)`, `.shot.shot`, `.raf`, `.tweens`, `.card(words, style)`. URL: `?bread=<id>`, `?special=<id>`, `?shot=<name>`.
+**QA hooks** (`?qa`): `__slicer.S`, `.next()`, `.reset()`, `.run(sec)` (steps and draws), `.skip(sec)` (steps, no draw), `.anim(v)`, `.bread(id)`, `.arrive(n)`, `.shot.shot`, `.raf`, `.tweens`, `.card(words, style)`, `.review.groups()`, `.review.play(kind, id, laps)`. URL: `?bread=<id>`, `?special=<id>`, `?shot=<name>`.
 
 ## 4. The check every package must pass
 
@@ -425,6 +426,106 @@ Risen and Magic wait for Tom's word.
 | Before bag | Shared shots | Bag docking: the bag drifts in like a capsule, turns square to the loaf, and the loaf docks into it |
 | Put in bag | Shared shots | Seal: the mouth closes like a hatch with a puff of frozen air |
 | Wrap and clip | Shared, and the bag is carried off | The clip locks like a docking clamp, then the bag drifts away into the stars, smaller and smaller |
+
+### WP11. The review drawer (built 2026-12-06; Tom: "Good, commit")
+
+Tom, 2026-12-06: "an elegant way for me to review all the cuts and ensure they can easily be fixed and refined -- this will be a large task". He picked notes over a live tuner ("Note it, you fix") and the drawer in the toy over a separate page ("Drawer in the toy").
+
+**Intent.** Tom judges every cut once, in a fixed order, with a verdict and a note. The notes are the fix list. Each fix is one commit; Tom judges it, then the cut goes back to him.
+
+**Goals.** All cuts in one list. One click plays one cut at once. One key marks it. The marks survive a reload. A fixed cut shows that it waits for a second look.
+
+**Non-goals.** No live tuner. No save into the repo (that needs a change in `tools/build.mjs`, outside this toy). No change to a cut in this package. The plain toy and `?dev` stay as they are.
+
+**Approaches.**
+
+| | Approach | Trade | State |
+|---|---|---|---|
+| 1 | A drawer in the toy page, opened by `?review` | All in `broodsnijder/`; the drawer takes width from the picture | Tom's pick |
+| 2 | A separate page with the toy in a frame | Clean split; messages across the frame; the frame size is not the toy's size | Not picked |
+| 3 | More rows in the Dev panel | Cheapest; the bar has no text field and no list, so no notes and no count | Dropped |
+
+**The drawer.**
+
+| Part | Does |
+|---|---|
+| Open | `?review` on the toy URL. Without it, nothing changes. |
+| Place | A panel on the right, about 300 px. The picture narrows to make room. |
+| Head | "Review" and the count of marked cuts, for example 41/134. A Copy button. |
+| List | Seven groups that fold: Spawn 30, Put on bread 15, Cutting 19, After cut 27, Before bag 19, Put in bag 19, Wrap and clip 5. That is 134 rows. A special's own cut carries the special's name. Each row has a dot: none, good (green), fix (amber), drop (red), fixed (blue). |
+| Foot | Good, Fix, Drop, a one-line note, and Previous, Replay, Next. |
+
+**Play.** A click sets that one cut; the other stages go to Auto. The loop runs with no draw to the start of that stage, so the cut starts in about a second. The stage plays in real time, stops at its end, holds a second and plays again. After three plays a fresh loaf comes to rest out of sight; Replay plays the cut again. A special's own cut plays with its special, so its scene is right. The tag in the top left names the cut, as the reel does.
+
+**Mark.** Good and Drop save and go to the next cut with no mark. Fix puts the cursor in the note; Enter saves and goes on. Keys, when the note has no focus: left and right arrows for previous and next, R replay, G good, F fix, D drop.
+
+**Notes.** Browser storage, key `stimming.broodsnijder.review`: per cut, the verdict, the note and the date. Copy gives a plain text list of every Fix and Drop with its note, by stage, and the counts.
+
+**The fix loop.** A list in the code, `REVIEW_FIXED`, holds each cut fixed since its mark, with the ISO time of the fix. A Fix mark older than its fix shows blue: fixed, look again. Tom marks it once more.
+
+**Calls made here, for Tom to check.**
+1. The bar's bread plays every cut. A bag normally moves the bar to the next bread; the review keeps its bread.
+2. With camera cuts off or with reduced motion, the drawer says so and plays nothing.
+3. Wrap and clip needs no Dev row: each special wrap belongs to one special, so it plays with that special; the plain wrap plays with none.
+4. Three plays, then the toy goes back to a loaf at rest, so an open drawer does not run forever and the toy is ready for play by hand.
+5. With reduced motion on, the drawer plays nothing. The site's Access switch counts too (`stimming.access`).
+
+Added on Tom's word after the first look: a Full motion button on the drawer's last line when the site's Motion choice blocks the cuts ("Yes, add it"); a gold star on each cut that belongs to a special ("mark special / high fi cuts with a star").
+
+Tom approved the design on 2026-12-06 ("Approve").
+
+#### WP11 build plan
+
+Spec: the design above. Checks run in the in-app pane on `http://localhost:8000/broodsnijder/?review&qa`; this toy has no Node test.
+
+**Global constraints.** Only `broodsnijder/`, this plan, `docs/toys/broodsnijder.md` and the bean. No change in `shared/` or `tools/`. Without `?review` the toy is byte-for-byte the same in behaviour. Comments in ASD-STE100. Idle: no frame request once a play ends and the toy is at rest.
+
+**Review focus** (each has its check in the task that owns it).
+1. A new pick during a play stops the old play at once; two drivers never run.
+2. Reset, or a bread pick on the bar, ends a play.
+3. Keys typed in the note never reach the toy or the marks.
+4. Blocked storage: the drawer works; marks do not persist; no error.
+5. A stage that never ends: the run to it stops after 2000 steps, the play after 30 s; the tag says `stuck`.
+
+**Task 1. The play engine, in `main.js`.**
+
+| Item | Decision |
+|---|---|
+| Stage markers | `bagCut.step`: `'to'` at the before bag cut, `'in'` at the put in bag cut, `'wrap'` at `slideTo(1)`, `'done'` once the bag has left. `reset()` sets `''`. |
+| Owner | `ownerOf(cut) -> string`: the special whose `cutting`, `toBag`, `inBag`, `wrap` or `finish` is `cut`, else `''`. |
+| Groups | `reviewGroups() -> [{ kind, name, items: [{ id, label, special }] }]`. Kinds and order: `spawn`, `put`, `lever`, `after`, `tobag`, `inbag`, `wrap`. Lists come from `REELS`; `wrap` is `plain` plus each special's `wrap`. Ids are the internal values; a spawn id is the arrival's name. |
+| Play | `reviewPlay(kind, id) -> Promise<'done' \| 'stopped' \| 'stuck'>`. It sets every Dev pick to Auto, then the one pick. `DEV.putOn` is the owner special, else `'plain'` (no chance special), except for kind `put`. Three laps; each lap is `lap = ++DEV.run`, `devLoop('bagged', lap)` unawaited, a run with no draw to the stage start, real time to the stage end, a hold of 0.8 s. A change of `DEV.run` stops it. |
+| Start and end | `STAGE_AT`: per kind, the dev loop's stop, the review's stop (`DEV.stopAt`), a start test and an end test. Starts read `DEV.at` (set by `devLoop` at each stage) and `bagCut.step`, as the dev loop moves on in the same moment. The stop gates in `fanOut()` and `bagIt()` end the sequence where the next stage would start, so a hold shows no other cut. |
+| Run with no draw | Chunks of `skip(0.1)` with three `await null` between, as the loop check in section 4 does. |
+| Bread | The bar's bread at the click, set again before each lap. |
+| Hooks | `__slicer.review = { groups: reviewGroups, play: reviewPlay }`. |
+
+Check: under `?qa`, play the first and the last item of each group with `__slicer.review.play`; each returns `'done'`; `errs` is empty. Then a play, and a second play 0.5 s later: the first returns `'stopped'`. Then a play and `__slicer.reset()`: it returns `'stopped'`. After the last, a wait: `raf === 0`, `tweens === 0`.
+
+**Task 2. The drawer, in a new `review.js`.**
+
+| Item | Decision |
+|---|---|
+| Entry | `makeReview({ stage, groups, play, canPlay, tag, fixed }) -> void`, called from `main.js` only when `qs.has('review')`. |
+| Place | A fixed panel on the right, 300 px; the page gets the class `reviewing`, and `index.html` CSS gives `main` a right margin of 300 px. The stage's `ResizeObserver` does the rest. |
+| List | Seven groups that fold, open one at a time. Row: dot, label, the special's name in grey. The playing row is marked. |
+| Foot | Good, Fix, Drop, the note line, Previous, Replay, Next. |
+| Marks | Storage key `stimming.broodsnijder.review`, JSON `{ "<kind>:<id>": { v: 'good' \| 'fix' \| 'drop', note, date } }`, read in `try`. Good and Drop go to the next row with no mark. Fix focuses the note; Enter saves and goes on. |
+| Keys | On `keydown` in capture, only when the note has no focus: ArrowLeft, ArrowRight, `r`, `g`, `f`, `d`. They call `preventDefault` and `stopPropagation`. Keys in the note call `stopPropagation` only. |
+| Count | `marked/total` in the head. |
+| Copy | Plain text to the clipboard: counts, then each Fix and Drop as `Stage · Label: verdict: note`, by group. |
+| Blue | `REVIEW_FIXED` in `main.js`, `{ "<kind>:<id>": "<ISO time>" }`, empty at first. A Fix mark older than that time shows blue. |
+| No play | When `canPlay()` is false (camera cuts off, or reduced motion), the foot says why and rows do not play. |
+
+Check: open `?review`; click three rows in three groups; each plays and the tag names it. Mark Good, Fix with a note, Drop; reload; the dots and the note are back. Type `g` and Space in the note: no mark, no toy step. Copy, then read the clipboard text. Then restore only the review key.
+
+**Task 3. Tom's look, docs, commit.** Tom judges the drawer live. On his yes: the Dev section of `docs/toys/broodsnijder.md` gets the review drawer, Tests and QA gets the check, WP11 gets its state, the bean gets its line. One commit through `tools/commit.sh`, then push.
+
+### WP12. The world stays in the special's theme (note for later; not planned yet)
+
+Tom, 2026-12-06: "after a premium cut (like anime or orbit) the table won't come back -- we stay within the premium cut theme for the world as well -- to be explored after".
+
+Today a special with the full treatment holds its scene until its bag leaves; then the board and the room come back for the next loaf. Tom wants the theme to stay for the world after that. Open for Tom: how long it stays, whether the next loaves take the special's cuts too, and what brings the room back. Not started; explore with Tom after WP11.
 
 ## 7. Out of scope
 

@@ -14,6 +14,10 @@ export const skyU = {
   uSFlamePos: { value: [new Vector3(), new Vector3()] }, uSFlameCol: { value: [new Vector3(), new Vector3()] },
   // uSBoltPos and uSBoltCol: the lightning flash, for its light inside the cloud.
   uSBoltPos: v3(), uSBoltCol: v3(),
+  // uSHazeCol: the blast's light in the haze, round flame slot 1.
+  uSHazeCol: v3(),
+  // uSFogD and uSFogH: the fog layer's density per metre and its height, from weather().
+  uSFogD: { value: 0 }, uSFogH: { value: 200 },
 };
 // The cloud layer's base and top, in metres.
 const BASE = 900, TOP = 2600;
@@ -23,8 +27,11 @@ export const SKYFN = /* glsl */`
 uniform vec3 uSSun, uSZen, uSMid, uSBand, uSAnti, uSLit, uSShade, uSHor;
 uniform float uSStars, uSCover, uST, uSLight;
 uniform vec3 uSFlamePos[2], uSFlameCol[2];
-uniform vec3 uSBoltPos, uSBoltCol;
+uniform vec3 uSBoltPos, uSBoltCol, uSHazeCol;
+uniform float uSFogD, uSFogH;
 ${SKY}
+// The fog layer's share along a view ray, out to 20 km.
+float skyFog(vec3 d) { return skHaze(cameraPosition, cameraPosition + d * 20000.0, uSFogD, uSFogH); }
 // The sky behind the clouds.
 vec3 skyBase(vec3 d) {
   vec3 c = skSky(d, uSSun, uSZen, uSMid, uSBand, uSAnti, uSStars * (1.0 - uSCover), uST);
@@ -39,6 +46,9 @@ vec3 skyAir(vec3 d) {
     float near = max(dot(d, normalize(to)), 0.0);
     air += uSFlameCol[i] * (pow(near, 400.0) * 1.2 + pow(near, 60.0) * 0.12) * min(1.0, 900.0 / length(to));
   }
+  // The blast lights the haze: a wide glow round it that fills the sky, thickest low down.
+  float nb = max(dot(d, normalize(uSFlamePos[1] - cameraPosition)), 0.0);
+  air += uSHazeCol * (pow(nb, 24.0) * 0.6 + pow(nb, 4.0) * 0.3 + 0.08) * (0.35 + 0.65 * exp(-max(d.y, 0.0) * 8.0));
   return air * (0.4 + 0.6 * uSCover);
 }
 vec3 skyColor(vec3 dir, int octaves) {
@@ -59,7 +69,17 @@ vec3 skyColor(vec3 dir, int octaves) {
   cl.rgb += uSBoltCol * 2250000.0 / (dot(lq, lq) + 2250000.0);
   c = mix(c, cl.rgb, cl.a);
   // The sky meets the fog colour at the horizon, so no seam shows.
-  return mix(c, uSHor, exp(-d.y * 16.0)) + skyAir(d);
+  c = mix(c, uSHor, exp(-d.y * 16.0));
+  return mix(c, uSHor, skyFog(d)) + skyAir(d);
+}`;
+
+// fogT(P): the light that gets through the fog layer from P to the eye, 0 to 1.
+// It averages the layer's density at the two ends.
+export const FOGT = /* glsl */`
+uniform float uSFogD, uSFogH;
+float fogT(vec3 P) {
+  float h0 = max(cameraPosition.y, 0.0), h1 = max(P.y, 0.0);
+  return exp(-length(P - cameraPosition) * uSFogD * 0.5 * (exp(-h0 / uSFogH) + exp(-h1 / uSFogH)));
 }`;
 
 /* ---------- the cloud volume ---------- */
@@ -120,7 +140,8 @@ void main() {
       // A flame lights the cloud from below; the base takes most of it.
       for (int k = 0; k < 2; k++) {
         vec3 q = p - uSFlamePos[k];
-        float fall = 640000.0 / (dot(q, q) + 160000.0);
+        // The cap keeps a light close under the base from a hot band; a rig flare stays under it.
+        float fall = min(640000.0 / (dot(q, q) + 160000.0), 1.0);
         c += uSFlameCol[k] * fall * fall * 8.0 * exp(-h * 3.0);
       }
       // Lightning lights the cloud from inside: a soft ball of light, a kilometre wide.
@@ -153,7 +174,8 @@ void main() {
   vec4 cl = texture2D(uCloudTex, gl_FragCoord.xy / uRes);
   vec3 c = skyBase(d) * cl.a + cl.rgb;
   // The sky meets the fog colour at the horizon, so no seam shows.
-  c = mix(c, uSHor, exp(-d.y * 16.0)) + skyAir(d);
+  c = mix(c, uSHor, exp(-d.y * 16.0));
+  c = mix(c, uSHor, skyFog(d)) + skyAir(d);
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

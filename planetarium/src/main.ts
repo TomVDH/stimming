@@ -1,0 +1,270 @@
+// Planetarium: boot. The bar loads first, so stored picks set the scene.
+import { Group } from 'three/webgpu';
+import { H, ui, tray, pickWorld, probeNow } from './ui/bar.ts';
+import { onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
+import { makeRail } from '../../shared/catalog/rail.js';
+import { canvas, fail, introDone, markReady, stage } from './setup.ts';
+import { state } from './state.ts';
+import { createView, FULL_LENS, PHASE, SUN } from './view/view.ts';
+import { earthMaterial, loadEarthMaps, seasonOf } from './world/earth.ts';
+import { makeAir } from './world/air.ts';
+import { makeAurora } from './world/aurora.ts';
+import { loadMoonMaps, moonMaterial } from './world/moon.ts';
+import { makeSaturn } from './world/saturn.ts';
+import { angleOf, moonAngle, moonDir, placeSystem } from './world/system.ts';
+import { makeSun } from './world/sun.ts';
+import { makeRig, type Stops } from './view/rig.ts';
+import { CUTS, poseOf, type Cut } from './view/cuts.ts';
+import { makePoints } from './ui/points.ts';
+import { SATS } from './world/satellites.ts';
+import { bindInput } from './view/input.ts';
+import { NOTCH, Z_MAX, orbitText, zoomText } from './view/zoom.ts';
+import { createLoop } from './loop.ts';
+import { makeGlobe, type Globe } from './world/globe.ts';
+import { WORLDS, axisOf, homeOf, type WorldId } from './world/bodies.ts';
+import { speed, spinRate } from './turn.ts';
+import { makeInfo } from './ui/info.ts';
+import { exposeQA } from './qa.ts';
+import { bindRumble } from './sound.ts';
+
+const cover = () => ui.cover?.() ?? { top: 0, bottom: 0 };
+const info = makeInfo({ style: () => String(ui.setting('cardStyle').value), cover });
+let cardTimer: ReturnType<typeof setTimeout> | undefined;
+const playCard = (ms: number) => { clearTimeout(cardTimer); cardTimer = setTimeout(() => { if (!tray()?.isOpen) info.show(state.world); }, ms); };
+H.info = () => info.press(state.world);
+H.card = () => info.show(state.world);
+H.escape = () => { if (!info.article.isOpen()) return false; info.article.close(); return true; };
+H.tray = on => { if (on) { clearTimeout(cardTimer); info.clear(); info.clock.hide(); } };
+
+// The Dev rows set each stop's point of view.
+const n = (id: string) => Number(ui.setting(id).value);
+const stops = (): Stops => ({
+  long: { phase: n('longPhase'), lens: n('longLens'), size: n('longSize'), across: n('longAcross'), up: n('longUp'), sink: 1 },
+  wide: { phase: n('widePhase'), lens: n('wideLens'), size: n('wideSize'), across: n('wideAcross'), up: n('wideUp'), sink: n('wideSink') },
+  full: { phase: PHASE, lens: FULL_LENS, size: 1, across: 0, up: 0, sink: 0 },
+  blade: n('blade'), weight: n('zoomWeight'),
+});
+
+try {
+  // The maps load while the renderer starts; without them Earth stays grey.
+  const mapsP = loadEarthMaps().catch(err => { console.warn('Planetarium: Earth maps', err); return null; });
+  const moonP = loadMoonMaps().catch(err => { console.warn('Planetarium: Moon maps', err); return null; });
+  const view = await createView(canvas, cover);
+  const [maps, moonMaps] = await Promise.all([mapsP, moonP]);
+  const earth = maps ? earthMaterial(maps, SUN) : null;
+  const moon = moonMaps ? moonMaterial(moonMaps, SUN) : null;
+  // Saturn's clouds need no maps: a fluid paints them.
+  const saturn = makeSaturn(SUN, WORLDS.saturn);
+  // The globes stand ready in one group; the picked world and its moons show.
+  const turner = new Group();
+  view.scene.add(turner);
+  const globes = {} as Record<WorldId, Globe>;
+  for (const id of Object.keys(WORLDS) as WorldId[]) {
+    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'saturn' ? saturn.material : undefined);
+    globes[id].group.visible = homeOf(id) === homeOf(state.world);
+    turner.add(globes[id].group);
+  }
+  // Saturn's rings lie in its equator plane; they do not turn with the clouds.
+  globes.saturn.group.add(saturn.rings.mesh);
+  saturn.rings.show(true);
+  // Saturn's moons show as named points on the pull back.
+  const points = makePoints(stage);
+  // Earth's air: the shell holds the limb; Earth's material, the ground.
+  const air = makeAir(SUN);
+  globes.earth.spin.add(air.mesh);
+  if (earth) air.apply(earth.material, earth.cover);
+  // The aurora's shell, over the air.
+  const aurora = makeAurora(SUN);
+  globes.earth.spin.add(aurora.mesh);
+  // The Sun and its flare, over the frame.
+  const sun = makeSun(SUN, () => view.renderer.domElement.height);
+  view.scene.add(sun.mesh);
+  view.post.useSun(sun);
+  const days = () => WORLDS[state.world].dayH / 24;
+  // The turn rate eases to a new pick on a log scale, as Star Chart's.
+  const target = () => Math.abs(spinRate(days(), state.rate));
+  let rate = target();
+  // Each world keeps its own true time, in seconds; a moon keeps its world's.
+  const time = {} as Record<WorldId, number>;
+  for (const id of Object.keys(WORLDS) as WorldId[]) time[id] = 0;
+  let clockOn = false;
+  const clockState = () => {
+    const g = globes[state.world], period = Math.abs(days()) * 86400;
+    return { rate: rate * period / (2 * Math.PI), t: time[homeOf(state.world)], phase: ((g.spin.rotation.y / (2 * Math.PI)) % 1 + 1) % 1 };
+  };
+  // Earth and the Moon stand where today's phase puts them, then move on Earth's clock.
+  const day0 = Date.now();
+  const system = () => {
+    if (homeOf(state.world) !== 'earth') return;
+    const a = moonAngle(angleOf([SUN.x, SUN.y, SUN.z]), day0, time.earth);
+    const p = placeSystem(state.world === 'moon' ? 'moon' : 'earth', moonDir(a));
+    for (const id of ['earth', 'moon'] as const) {
+      globes[id].group.position.set(...p[id].at);
+      globes[id].group.scale.setScalar(p[id].scale);
+    }
+    // The Moon keeps one face to Earth.
+    globes.moon.spin.rotation.y = a + Math.PI;
+  };
+
+  const frame = (stage.closest('.stim-frame') || stage.parentElement) as HTMLElement;
+  // The plain orbit and zoom, unless the Dev Views row picks the crest views.
+  const orbit = () => String(ui.setting('views').value) !== 'crest';
+  const rail = makeRail({ frame, mid: NOTCH, max: Z_MAX, notches: [0, 1], text: z => orbit() ? orbitText(z) : zoomText(z), cover, onPick: z => { rig.home(); rig.springTo(z); loop.wake(); } });
+  // The long lens and wide notches mark nothing in the plain orbit.
+  const notches = () => { for (const el of frame.querySelectorAll<HTMLElement>('.cat-rail-notch')) el.style.display = orbit() ? 'none' : ''; };
+  notches();
+  // The card plays on the full view: after the glide in, or zoomed out to it.
+  let carded: WorldId | null = null;
+  const rig = makeRig({
+    view, stops, orbit,
+    axis: () => axisOf(WORLDS[state.world]),
+    fullRadius: () => view.fullRadius(),
+    onMove: (z, to) => { rail.show(z, to); if (to !== NOTCH) { clearTimeout(cardTimer); info.card.fade(); } },
+    onArrive: from => {
+      if (rig.cam.to !== NOTCH) return;
+      // From far out or a small wobble, the same world's card does not play again.
+      if (from > NOTCH - 0.05 && carded === state.world) return;
+      carded = state.world;
+      // After the glide in the card waits 2 s.
+      playCard(from > NOTCH + 1 ? 2000 : 300);
+    },
+  });
+
+  // A camera cut holds its shot until L, a drag, the wheel or a world change.
+  let cut: Cut | null = null;
+  const leaveCut = () => {
+    if (!cut) return;
+    cut = null;
+    for (const w of Object.keys(CUTS)) if (ui.setting(`cut_${w}`).value !== 'free') ui.setting(`cut_${w}`).set('free', false);
+    loop.wake();
+  };
+  // The cut's eye and aim replace the rig's; its body is the Sun or a world.
+  const placeCut = (c: Cut) => {
+    const p = c.ref && c.ref !== 'sun' ? globes[c.ref].group.position : null, ref = p ?? SUN;
+    const { eye, at } = poseOf(c, axisOf(WORLDS[state.world]), [ref.x, ref.y, ref.z], p ? [p.x, p.y, p.z] : undefined);
+    const { w, open, offset } = view.frame();
+    view.place({ eye, lens: c.lens, shift: [(c.across ?? 0) * w / 2, (c.up ?? 0) * open / 2 + offset] });
+    view.camera.lookAt(...at);
+    view.camera.updateMatrixWorld();
+  };
+
+  const step = (dt: number, pace: number) => {
+    rate = Math.exp(Math.log(rate) + (Math.log(target()) - Math.log(rate)) * (1 - Math.exp(-dt * 2.5)));
+    // The curtains move in screen time; reduced motion holds them.
+    aurora.time.value += dt * pace;
+    // The flashes run in screen time and fade out with the pace.
+    if (earth) { earth.storms.time.value += dt * pace; earth.storms.pace.value = pace; }
+    const g = globes[state.world], turn = rate * dt * pace;
+    const sec = turn * Math.abs(days()) * 86400 / (2 * Math.PI);
+    g.spin.rotation.y += Math.sign(days()) * turn;
+    time[homeOf(state.world)] += sec;
+    // Saturn's clouds flow on its own true clock.
+    if (homeOf(state.world) === 'saturn') saturn.update(view.renderer, time.saturn);
+    // On the Moon, Earth turns on in the sky.
+    if (state.world === 'moon') globes.earth.spin.rotation.y += 2 * Math.PI * sec / (WORLDS.earth.dayH * 3600);
+    system();
+    clockOn = info.clock.tick(state.world, clockState());
+    rig.step(dt, pace);
+    // A drag hands the view back from a cut.
+    if (cut && rig.turn.dragging) leaveCut();
+    if (cut) placeCut(cut);
+    const hw = homeOf(state.world), { w, h } = view.frame();
+    points.update({ list: SATS[hw], worldKm: WORLDS[hw].rKm, group: globes[hw].group, camera: view.camera, sun: SUN, t: time[hw], z: rig.cam.z, w, h, off: cut !== null });
+    sun.update(view.camera, g.spin, WORLDS[state.world].au, state.world === 'earth' ? air : null, n('sun'));
+  };
+  const loop = createLoop(view, step, () => rig.busy(), () => clockOn);
+  H.world = id => {
+    leaveCut();
+    for (const k of Object.keys(globes) as WorldId[]) globes[k].group.visible = homeOf(k) === homeOf(id);
+    system();
+    rate = target();
+    view.frameOn(id);
+    info.clear();
+    carded = null;
+    // On the full view at rest the card plays now; else when the zoom arrives there.
+    if (rig.cam.to === NOTCH && !rig.cam.moving) { carded = id; playCard(700); }
+    loop.wake();
+  };
+  H.rate = () => {
+    // Reduced motion keeps the globe still, so no clock counts.
+    if (reduced()) return;
+    info.clock.show(state.world, { ...clockState(), rate: speed(days(), state.rate) });
+    clockOn = true;
+    loop.wake();
+  };
+  // In a cut, L goes back to the free view.
+  H.lens = () => { if (cut) leaveCut(); else rig.lens(); loop.wake(); };
+  // A change of views starts again from the full view.
+  H.views = () => { leaveCut(); notches(); rig.home(); rig.springTo(NOTCH); loop.wake(); };
+  H.zoom = dz => { if (!tray()?.isOpen) { rig.zoomBy(dz); loop.wake(); } };
+  H.camera = () => loop.request();
+  // A cut of another world goes to that world first.
+  H.cut = (w, id) => {
+    const c = CUTS[w]?.find(k => k.id === id);
+    if (!c) { leaveCut(); return; }
+    if (state.world !== w) { pickWorld(w); ui.setting(`cut_${w}`).set(id, false); }
+    cut = c;
+    loop.wake();
+  };
+  // C steps the shown world's cuts, then back to the free view.
+  H.cutStep = () => {
+    const list = CUTS[state.world];
+    if (!list?.length) return;
+    const next = list[(cut ? list.indexOf(cut) : -1) + 1];
+    ui.setting(`cut_${state.world}`).set(next ? next.id : 'free', true);
+  };
+  H.sun = () => loop.request();
+  H.post = () => { view.post.grain.value = n('grain'); view.post.setSplit(n('split')); view.post.hal.value = n('halation'); view.post.setDirt(n('dirt')); view.post.probe(probeNow()); loop.request(); };
+  H.earth = () => {
+    air.strength.value = 3 * n('air');
+    aurora.strength.value = n('aurora');
+    aurora.mesh.visible = n('aurora') > 0;
+    loop.request();
+    if (!earth) return;
+    const pick = String(ui.setting('season').value);
+    earth.season.value = pick === 'jan' ? 0 : pick === 'jul' ? 1 : seasonOf(new Date());
+    earth.relief.value = n('relief');
+    earth.glint.value = n('glint');
+    earth.clouds.amount.value = n('clouds');
+    earth.storms.strength.value = n('lightning');
+    loop.request();
+  };
+  H.moon = () => { if (moon) moon.relief.value = n('moonRelief'); loop.request(); };
+  H.earth();
+  H.moon();
+  H.post();
+  system();
+  view.frameOn(state.world);
+  view.resize();
+  rig.step(0, 0);
+  await view.renderer.compileAsync(view.scene, view.camera);
+  saturn.start(view.renderer);
+  new ResizeObserver(() => { view.resize(); loop.request(); }).observe(stage);
+  ui.onCover?.(() => { view.resize(); loop.request(); });
+  whenVisible(stage, on => loop.show(on));
+  onReducedChange(() => loop.wake());
+  bindInput(stage, canvas, rig, () => loop.wake(), () => !!tray()?.isOpen);
+  for (const ev of ['pointerdown', 'keydown', 'wheel'] as const) stage.addEventListener(ev, () => loop.wake(), { passive: true });
+  // The wheel hands the view back from a cut.
+  stage.addEventListener('wheel', () => leaveCut(), { passive: true });
+  // The space rumble, muted until the sound button turns it on.
+  const rumble = bindRumble(stage);
+  exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble, saturn });
+  loop.wake();
+  state.ready = true;
+  requestAnimationFrame(() => {
+    canvas.classList.add('on');
+    markReady();
+  });
+  // Once the intro has gone, the view glides in from far out.
+  // Reduced motion lands on the full view at once; the card plays.
+  await introDone;
+  setTimeout(() => { rig.glideIn(); loop.wake(); }, 400);
+  // The article text loads off the cold load.
+  setTimeout(() => { void info.article.load(); }, 1500);
+} catch (err) {
+  // No WebGPU and no WebGL 2: the stage says so.
+  console.error(err);
+  fail();
+  markReady();
+}

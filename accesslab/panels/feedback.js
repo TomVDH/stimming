@@ -7,8 +7,8 @@ import { glyph } from '../access-data.js';
 import { annexToMarkdown, buildAnnexJson, countAnnexWords, parseAnnexMarkdown, renderAnnexHTML } from '../annex-md.js';
 import { buildPreviewSpec, computeAccentVars, createPreviewEye, patchIntroDOM, patchSignalDOM, syncPreviewEyes } from '../feedback-preview.js';
 import {
-  ACCESS_COLOUR, ACCESS_CONTRAST, ACCESS_FLASH, ACCESS_FLASH_ON, ACCESS_GATES,
-  ACCESS_MOTION, ACCESS_MOTOR, ACCESS_PACE, ACCESS_PATTERNS, ACCESS_SOUND, ACCESS_SOUND_RISK,
+  ACCESS_COLOUR, ACCESS_FLASH, ACCESS_FLASH_ON, ACCESS_GATES,
+  ACCESS_MOTION, ACCESS_MOTOR, ACCESS_SOUND,
   CATALOG_META_KEYS, COPY_META_KEYS, MOVES, STAGES, TECH_TIERS, TIERS,
   accessMarkersEqual, diffMeta, metaValueEqual, normalizeAccess, normalizeMetaFromToy,
   normalizeNumber, normalizePairings, normalizeTech,
@@ -619,10 +619,7 @@ const PRIORITIES = ['now', 'next', 'later', 'never'];
 const EFFORTS = ['S', 'M', 'L', 'XL'];
 const RISKS = ['low', 'mid', 'high'];
 const ACCESS_GATE_WORD = /** @type {Record<string, string>} */ ({ auto: 'Auto', on: 'Always', off: 'Off' });
-const ACCESS_CONTRAST_WORD = /** @type {Record<string, string>} */ ({ normal: 'Normal', low: 'Low light', glare: 'Bright glare' });
-const ACCESS_PACE_WORD = /** @type {Record<string, string>} */ ({ free: 'Self-paced', timed: 'Timed', fast: 'Fast' });
-const ACCESS_SOUND_RISK_WORD = /** @type {Record<string, string>} */ ({ sudden: 'Sudden loud', sustained: 'Sustained drone', high: 'High pitch' });
-const ACCESS_MOTOR_WORD = /** @type {Record<string, string>} */ ({ taps: 'Fast taps', hold: 'Long hold', drag: 'Precise drag', multi: 'Multi-touch', keys: 'Keys', tilt: 'Device tilt' });
+const ACCESS_MOTOR_WORD = /** @type {Record<string, string>} */ ({ hold: 'Hold', drag: 'Drag', keys: 'Keys' });
 const SHARED = ['stim', 'intro', 'gl', 'environment', 'fire', 'daytime', 'detail', 'sky', 'water', 'wetglass',
   'precip', 'weather', 'flare', 'glow', 'grade', 'output', 'bokeh', 'air', 'glassrain', 'rocket', 'signal'];
 
@@ -904,7 +901,6 @@ function upgrade(/** @type {any} */ r, /** @type {string} */ id) {
     ...b.access,
     ...(r.access || {}),
     motor: Array.isArray(r.access?.motor) ? [...r.access.motor] : [...b.access.motor],
-    soundRisk: Array.isArray(r.access?.soundRisk) ? [...r.access.soundRisk] : [...b.access.soundRisk],
   };
   out.controls = upgradeControls(r.controls);
   out.areas = Object.fromEntries(AREAS.map(a => [a, { ...b.areas[a], ...(r.areas?.[a] || {}) }]));
@@ -1614,19 +1610,9 @@ function renderAccess() {
     field('Calm mode', calm),
     field('Flash', seg(ACCESS_FLASH, a.flash, v => { a.flash = v || 'none'; }, false), 'flash'),
     field('Flash trigger', seg(ACCESS_FLASH_ON, a.flashOn, v => { a.flashOn = v || 'input'; }, false)),
-    field('Patterns', seg(ACCESS_PATTERNS, a.pattern || 'none', v => { a.pattern = v || 'none'; }, false), 'pattern'),
     field('Motion', seg(ACCESS_MOTION, a.motion, v => { a.motion = v || 'calm'; }, false), 'motion'),
-    field('Contrast', seg(ACCESS_CONTRAST, a.contrast || 'normal', v => { a.contrast = v || 'normal'; }, false, ACCESS_CONTRAST_WORD), 'contrast'),
     field('Colour', seg(ACCESS_COLOUR, a.colour, v => { a.colour = v || 'none'; }, false), 'colour'),
-    field('Sound', seg(ACCESS_SOUND, a.sound, v => { a.sound = v || 'none'; }, false), 'sound'),
-    field('Pace', seg(ACCESS_PACE, a.pace || 'free', v => { a.pace = v || 'free'; }, false, ACCESS_PACE_WORD), 'pace'));
-
-  const soundRisk = document.createElement('div');
-  soundRisk.className = 'seg';
-  const risks = Array.isArray(a.soundRisk) ? a.soundRisk : (a.soundRisk = []);
-  soundRisk.append(...ACCESS_SOUND_RISK.map(k => check(risks.includes(k), ACCESS_SOUND_RISK_WORD[k] || k, on => {
-    a.soundRisk = on ? [...a.soundRisk.filter((/** @type {string} */ x) => x !== k), k] : a.soundRisk.filter((/** @type {string} */ x) => x !== k);
-  })));
+    field('Sound', seg(ACCESS_SOUND, a.sound, v => { a.sound = v || 'none'; }, false), 'sound'));
 
   const motor = document.createElement('div');
   motor.className = 'seg';
@@ -1638,7 +1624,7 @@ function renderAccess() {
   noteBox.append(
     Object.assign(document.createElement('span'), { className: 'label', textContent: 'Accessibility notes' }),
     text(a.notes || '', 'Epilepsy triggers, contrast, colour-blind cues, motor or keyboard alternatives…', v => { a.notes = v; }, false, 3));
-  $('accessFields').replaceChildren(tools, grid, field('Audio triggers', soundRisk, 'soundRisk'), field('Motor & input', motor, 'hold'), noteBox);
+  $('accessFields').replaceChildren(tools, grid, field('Hands', motor, 'hold'), noteBox);
 }
 
 function renderCatalogMeta() {
@@ -2023,14 +2009,10 @@ function summaries() {
   const flags = [
     ac.gate && ac.gate !== 'auto' && `gate: ${ACCESS_GATE_WORD[ac.gate] || ac.gate}`,
     ac.flash !== 'none' && `${ac.flash} flash`,
-    ac.pattern && ac.pattern !== 'none' && `${ac.pattern} pattern`,
-    ac.contrast && ac.contrast !== 'normal' && (ACCESS_CONTRAST_WORD[ac.contrast] || ac.contrast).toLowerCase(),
-    ...(ac.soundRisk || []).map((/** @type {string} */ k) => (ACCESS_SOUND_RISK_WORD[k] || k).toLowerCase()),
     ...(ac.motor || []).map((/** @type {string} */ m) => ACCESS_MOTOR_WORD[m] || m),
     ac.colour === 'needed' && 'colour needed',
     ac.sound === 'needed' && 'sound needed',
     ac.motion === 'strong' && 'strong motion',
-    ac.pace && ac.pace !== 'free' && `${ac.pace} pace`,
     ac.calm && 'calm',
     (ac.notes || '').trim() && 'note',
   ].filter(Boolean);

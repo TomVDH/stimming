@@ -32,7 +32,7 @@ Capture: Feedback Lab (`accesslab/`). Records: `docs/inventory/<id>.json`. Colla
     "controls": { "ok": true, "notes": "" }, "graphics": { "ok": true, "notes": "" },
     "sound": { "ok": true, "notes": "" }, "perf": { "ok": true, "notes": "" }
   },
-  "access": { "gate": "auto", "flash": "none", "flashOn": "input", "pattern": "none", "motion": "calm", "contrast": "normal", "colour": "none", "sound": "extra", "soundRisk": [], "motor": ["taps"], "pace": "free", "calm": true, "notes": "" },
+  "access": { "gate": "auto", "flash": "none", "flashOn": "input", "motion": "calm", "colour": "none", "sound": "extra", "motor": ["hold"], "calm": true, "notes": "" },
   "triage": { "priority": "next", "effort": "M", "risk": "low", "heavy": false, "tags": "phone, perf" },
   "modular": { "toTypeScript": false, "bar": "none", "dropLegacy": false, "adopt": ["gl"], "extract": "", "notes": "" },
   "controls": {
@@ -56,7 +56,7 @@ Capture: Feedback Lab (`accesslab/`). Records: `docs/inventory/<id>.json`. Colla
 | `stack` | Read from the page and its local modules at save time. Tom does not edit it. `bar` is `Signal bar`, `Signal bar, no controls` or `own bar`. |
 | `verdict` | `keep`, `polish`, `rework` or `cut`. Empty until Tom picks. |
 | `meta` | Editable `toys.json` copy (`name`, `nl`, `ipa`, `tag`, `tagNl`, `accent`) and catalog fields (`series`, `tier`, `stage`, `number`, `version`, `sub`, `emblem`, `sound`, `slate`, `archive`, `tech`). `accentBase` and `notes` are review tooling, stripped when applying to `toys.json`. Values differing from `snapshot` are edits in `metaEdits` and `feedback.meta.edits`. |
-| `access` | Accessibility markers (`gate`: `auto`/`on`/`off`; `flash`; `flashOn`; `pattern`: `none`/`mild`/`strong`; `motion`; `contrast`: `normal`/`low`/`glare`; `colour`; `sound`; `soundRisk`: `sudden`/`sustained`/`high`; `motor`: includes `tilt`; `pace`: `free`/`timed`/`fast`; `calm`) and review `notes`. Changes populate `toys.json` with `checked: true` and `notes` stripped. |
+| `access` | Accessibility markers (`gate`: `auto`/`on`/`off`; `flash`; `flashOn`; `motion`; `colour`; `sound`; `motor`: `hold`/`drag`/`keys`; `calm`) and review `notes`. Changes populate `toys.json` with `checked: true` and `notes` stripped. |
 | `areas` | Seven areas. `ok: false` marks an area that needs work. |
 | `triage` | `priority` (`now`, `next`, `later`, `never`), `effort` (`S`, `M`, `L`, `XL`), `risk` (`low`, `mid`, `high`), `heavy` (true when the toy needs a big GPU: intensive or poorly optimized), free `tags`. |
 | `modular` | Moves: `toTypeScript`, `bar` (`none` or `to-signal`: move to the shared Signal bar), `dropLegacy` (old records only: the Classic builds are gone). `adopt`: shared modules to adopt. `extract`: code to lift into `shared/`. |

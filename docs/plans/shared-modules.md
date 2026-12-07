@@ -37,6 +37,8 @@ Audited against `pins/index.html` (`fitRenderer`), `balloons/index.html` and `br
 
 ### Phase 2: `shared/three-post.js` (50 toys; advances `stimming-u5tu`)
 
+Started 2026-12-06 as strict TypeScript, `shared/three-post.ts` (`stimming-v8nb`): `bloomPass`, `lensDirt`, `filmGrade`, `dofPass`, lifted from Observatory with the same shader text. Not built yet: `BICUBIC_GLSL` as an export, `createComposer`, `calmCap`, the quality scale options.
+
 Audited against `railgun/src/post/bloom.ts`, `observatory/src/post/bloom.ts`, `fireworks/index.html`, `canal/index.html`, and `shared/flashguard-three.js`.
 
 - `BICUBIC_GLSL`: pure GLSL B-spline bicubic lookup (`tpBsw`, `tpBic`) matching the six bicubic toys tracked in `stimming-u5tu`.
