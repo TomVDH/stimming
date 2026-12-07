@@ -4,17 +4,22 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import '../shared/flashguard-three.js';
+import '../../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { TOP, TABLE, CLOTH } from './shapes.js';
-import { DIMS, planOf, block, BLOCK_N, BY0, LEGS, LEG_R } from './sim.js';
+import { DIMS, planOf, block, BLOCK_N, BY0, LEGS, LEG_R, type Sim, type Cloth, type Piece, type Shard } from './sim.js';
 import { makeTableware, liquidMats } from './ware.js';
 import { createFire, FIRE_LIGHT } from './fire.js';
 
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+interface Disposable { dispose?: () => void }
+export interface SceneOptions { onLost?: () => void }
+export interface ResizeOptions { bloomScale?: number; samples?: number; shadow?: number; occlusion?: boolean }
+type PieceMesh = ReturnType<ReturnType<typeof makeTableware>['make']>;
+
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const LAMP = new THREE.Vector3(0.05, 2.05, 0.02);
 const HAZE = new THREE.Color(0.011, 0.008, 0.007);
 
@@ -53,7 +58,7 @@ const DAMASK = /* glsl */`
   }
 `;
 
-export function createScene(canvas, { onLost } = {}) {
+export function createScene(canvas: HTMLCanvasElement, { onLost }: SceneOptions = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -66,8 +71,8 @@ export function createScene(canvas, { onLost } = {}) {
   scene.background = HAZE.clone();
   scene.fog = new THREE.FogExp2(HAZE, 0.22);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 60);
-  const disposables = [];
-  const keep = x => (disposables.push(x), x);
+  const disposables: Disposable[] = [];
+  const keep = <T extends Disposable>(x: T): T => (disposables.push(x), x);
 
   /* ---------- environment ---------- */
   // A dark room with the lamp's hot disc above: the reflections in glass and steel.
@@ -100,7 +105,7 @@ export function createScene(canvas, { onLost } = {}) {
   const envRT = pmrem.fromScene(envScene, 0.02);
   scene.environment = envRT.texture;
   disposables.push(envRT, roomMat);
-  envScene.children[0].geometry.dispose();
+  (envScene.children[0] as THREE.Mesh).geometry.dispose();
 
   /* ---------- light ---------- */
   // The pendant lamp: a warm cone straight down onto the table.
@@ -303,7 +308,7 @@ export function createScene(canvas, { onLost } = {}) {
   clothG.setAttribute('aBurn', new THREE.BufferAttribute(cburn, 3).setUsage(THREE.DynamicDrawUsage));
   const pburn = new Float32Array(NP * 3);
   let burnDrawn = false;
-  function burnAttr(cl) {
+  function burnAttr(cl: Cloth) {
     for (let p = 0; p < NP; p++) {
       const lit = cl.heat[p] >= 1 && cl.fuel[p] > 0 && !cl.cut[p];
       pburn[p * 3] = cl.cut[p] ? 1.3 : 1 - cl.fuel[p];
@@ -329,7 +334,7 @@ export function createScene(canvas, { onLost } = {}) {
   });
   const END = [0, 0, 1, 0];
   const mid = new Float32Array(NX * FZ * 3);
-  function refine(P) {
+  function refine(P: Float32Array) {
     // Along z first, for every sim column.
     for (let i = 0; i < NX; i++) for (let j = 0; j < FZ; j++) {
       const c = Math.min(NZ - 2, Math.floor(j / UP)), s = j - c * UP, w = s === UP ? END : CRW[s];
@@ -439,14 +444,14 @@ export function createScene(canvas, { onLost } = {}) {
 
   /* ---------- tableware ---------- */
   const ware = makeTableware(keep);
-  const pieces = [];
+  const pieces: PieceMesh[] = [];
   const flameMat = ware.flameMat;
   scene.add(ware.flame);
-  const liq = new Map();
-  function pieceMesh(b) {
+  const liq = new Map<Piece, ReturnType<typeof liquidMats>>();
+  function pieceMesh(b: Piece) {
     const g = ware.make(b.kind, b.c);
     scene.add(g.root);
-    if (b.liq) {
+    if (b.liq && (b.kind === 'wine' || b.kind === 'tumbler')) {
       const L = liquidMats(b.kind, keep);
       scene.add(L.body, L.cap);
       liq.set(b, L);
@@ -455,8 +460,8 @@ export function createScene(canvas, { onLost } = {}) {
   }
 
   /* ---------- shards, chips, drops, puddles ---------- */
-  const shardCache = new Map();
-  function shardMesh(s) {
+  const shardCache = new Map<Shard, THREE.Mesh<THREE.LatheGeometry, THREE.Material>>();
+  function shardMesh(s: Shard) {
     const plan = planOf(s.owner)[s.plan];
     let m = shardCache.get(s);
     if (m) return m;
@@ -492,7 +497,7 @@ export function createScene(canvas, { onLost } = {}) {
   ashM.frustumCulled = false; ashM.count = 0; ashM.receiveShadow = true;
   scene.add(ashM);
   const ashQ = new THREE.Quaternion(), ashE = new THREE.Euler();
-  function ash(cl) {
+  function ash(cl: Cloth) {
     const P = cl.P, m4 = new THREE.Matrix4(), v = new THREE.Vector3(), sc = new THREE.Vector3();
     let n = 0;
     for (let p = 0; p < NP; p++) {
@@ -509,7 +514,7 @@ export function createScene(canvas, { onLost } = {}) {
     ashM.instanceMatrix.needsUpdate = true;
   }
   const puddleG = keep(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2));
-  const puddles = [];
+  const puddles: THREE.Mesh<THREE.CircleGeometry, THREE.MeshPhysicalMaterial>[] = [];
   for (let i = 0; i < 14; i++) {
     const m = new THREE.Mesh(puddleG, ware.puddleMat(i));
     m.visible = false; m.renderOrder = 1;
@@ -530,9 +535,9 @@ export function createScene(canvas, { onLost } = {}) {
   gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
   class AOPass extends Pass {
     constructor() { super(); this.needsSwap = false; }
-    setSize(w, h) { gtao.setSize(w, h); }
-    render(r, writeBuffer, readBuffer) {
-      gtao.render(r, writeBuffer, readBuffer);
+    setSize(w: number, h: number) { gtao.setSize(w, h); }
+    render(r: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
+      (gtao as unknown as { render(renderer: THREE.WebGLRenderer, write: THREE.WebGLRenderTarget, read: THREE.WebGLRenderTarget): void }).render(r, writeBuffer, readBuffer);
       gtao.blendMaterial.uniforms.intensity.value = 0.85;
       gtao.blendMaterial.uniforms.tDiffuse.value = gtao.pdRenderTarget.texture;
       gtao.renderPass(r, gtao.blendMaterial, readBuffer);
@@ -569,7 +574,7 @@ export function createScene(canvas, { onLost } = {}) {
   // The table runs across the frame; the pull end and its floor are on the right.
   const look = new THREE.Vector3(), base = new THREE.Vector3(), off = new THREE.Vector3(), aim = new THREE.Vector3();
   let aspect = 1;
-  function frame(w, h, cov = 0) {
+  function frame(w: number, h: number, cov = 0) {
     aspect = w / h;
     const tall = aspect < 0.9;
     camera.aspect = aspect;
@@ -590,7 +595,7 @@ export function createScene(canvas, { onLost } = {}) {
   // The shot drifts a little toward the action: a fire, or pieces on the floor.
   // It moves at most 35 cm and never under reduced motion.
   const want = new THREE.Vector3();
-  function follow(sim, dt) {
+  function follow(sim: Sim, dt: number) {
     want.set(0, 0, 0);
     if (!sim.calm && !sim.reset) {
       let n = 0, x = 0, z = 0;
@@ -603,7 +608,7 @@ export function createScene(canvas, { onLost } = {}) {
     off.lerp(want, k);
     if (off.lengthSq() + before > 1e-8) place();
   }
-  function resize(w, h, dpr, { bloomScale = 0.5, samples = 4, shadow = 2048, occlusion = true } = {}) {
+  function resize(w: number, h: number, dpr: number, { bloomScale = 0.5, samples = 4, shadow = 2048, occlusion = true }: ResizeOptions = {}) {
     ao.enabled = occlusion;
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
@@ -619,18 +624,18 @@ export function createScene(canvas, { onLost } = {}) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
   const pullPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
   // The pointer on the pull plane: the upright plane down the table's middle.
-  function pick(nx, ny) {
+  function pick(nx: number, ny: number) {
     ndc.set(nx * 2 - 1, 1 - ny * 2);
     ray.setFromCamera(ndc, camera);
     return ray.ray.intersectPlane(pullPlane, hit) ? { x: hit.x, y: hit.y } : null;
   }
   const sp = new THREE.Vector3();
-  function toScreen(x, y, z) {
+  function toScreen(x: number, y: number, z: number): [number, number] {
     sp.set(x, y, z).project(camera);
     return [(sp.x + 1) / 2, (1 - sp.y) / 2];
   }
   // The nearest hem particle to a screen point, in stage pixels.
-  function nearHem(sim, nx, ny, w, h) {
+  function nearHem(sim: Sim, nx: number, ny: number, w: number, h: number) {
     const P = sim.cloth.P;
     let best = 1e9;
     for (let i = NX - 9; i < NX; i++) for (let j = 0; j < NZ; j += 1) {
@@ -645,7 +650,7 @@ export function createScene(canvas, { onLost } = {}) {
   /* ---------- sync ---------- */
   const tmpQ = new THREE.Quaternion();
   let painted = false, clothDrawn = false;
-  function update(sim, t) {
+  function update(sim: Sim, t: number) {
     if (!pieces.length) for (const b of sim.bodies) pieces.push(pieceMesh(b));
     // Cloth.
     // The cloth mesh rebuilds only when the cloth moved.
@@ -668,7 +673,9 @@ export function createScene(canvas, { onLost } = {}) {
     });
     // The candle flame.
     const st = sim.bodies.find(b => b.kind === 'stick');
+    if (!st) return;
     const F = sim.flame, gi = sim.bodies.indexOf(st), sg = pieces[gi];
+    if (!sg.tip) return;
     const tip = sg.tip.getWorldPosition(sp);
     const fa = sim.flick ?? 1, flick = 1 - fa * (0.1 - 0.1 * Math.sin(t * 13.1) * Math.sin(t * 7.3 + 1.0) - 0.05 * Math.sin(t * 31.0));
     const alive = st.gone ? 0 : 1 - F.out;
@@ -726,7 +733,7 @@ export function createScene(canvas, { onLost } = {}) {
   let lastFollow = 0;
   /* ---------- fire ---------- */
   let lastT = 0, smokeLeft = 0;
-  function fireTick(sim, t) {
+  function fireTick(sim: Sim, t: number) {
     const dt = Math.min(1 / 20, Math.max(0, t - lastT));
     lastT = t;
     const cl = sim.cloth;
@@ -769,7 +776,7 @@ export function createScene(canvas, { onLost } = {}) {
     grade.uniforms.uSeed.value = t % 100;
     composer.render();
   }
-  async function warm(sim) {
+  async function warm(sim: Sim) {
     update(sim, 0);
     await renderer.compileAsync(scene, camera);
   }

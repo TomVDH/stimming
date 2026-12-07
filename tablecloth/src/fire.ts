@@ -7,19 +7,19 @@
 // Burning cloth particles are the emitters: points drawn into the dye.
 import * as THREE from 'three';
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
-import { TOP, TABLE } from './shapes.js';
+import { TOP, TABLE, type Vec3 } from './shapes.js';
 
 // Grid size in cells, and tiles per atlas row.
 const NX = 96, NY = 48, NZ = 60, TC = 8;
 const AW = NX * TC, AH = NZ * Math.ceil(NY / TC);
 // Cells are 3.3 cm cubes; the box holds the table, its pull end and the floor before it.
 const CELL = 1 / 30;
-const BMIN = [-1.0, 0.0, -1.0];
-export const BOX = { min: BMIN, max: [BMIN[0] + NX * CELL, BMIN[1] + NY * CELL, BMIN[2] + NZ * CELL] };
+const BMIN: Vec3 = [-1.0, 0.0, -1.0];
+export const BOX: { min: Vec3; max: Vec3 } = { min: BMIN, max: [BMIN[0] + NX * CELL, BMIN[1] + NY * CELL, BMIN[2] + NZ * CELL] };
 // An even count leaves the pressure in slot 0.
 const JACOBI = 12;
 
-const f = n => n.toFixed(5);
+const f = (n: number) => n.toFixed(5);
 const ATLAS = `
 const int NX = ${NX}, NY = ${NY}, NZ = ${NZ}, TC = ${TC};
 const vec3 NF = vec3(${f(NX)}, ${f(NY)}, ${f(NZ)});
@@ -299,22 +299,22 @@ void main() {
 /* ---------- end K3 lighting ---------- */
 
 // OKLCH to linear sRGB, for Fire's ramp stops.
-function okl(L, C, h, out) {
+function okl(L: number, C: number, h: number, out: THREE.Color) {
   const a = C * Math.cos(h * Math.PI / 180), b = C * Math.sin(h * Math.PI / 180);
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
   return out.set(Math.max(0, 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s), Math.max(0, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s), Math.max(0, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s));
 }
 // Fire's wood stops in OKLCH: start, mid, end, smoke.
 // Tom wants more orange: the hot stops lose lightness and turn toward orange.
-const WOOD = [[0.85, 0.16, 66], [0.7, 0.2, 47], [0.57, 0.22, 33], [0.8, 0.03, 50]];
+const WOOD: [number, number, number][] = [[0.85, 0.16, 66], [0.7, 0.2, 47], [0.57, 0.22, 33], [0.8, 0.03, 50]];
 export const FIRE_LIGHT = okl(...WOOD[1], new THREE.Color());
 
-export function createFire(renderer, camera, lamp) {
+export function createFire(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, lamp: THREE.Vector3) {
   const grid = () => new THREE.WebGLRenderTarget(AW, AH, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false });
   const vel = [grid(), grid()], dye = [grid(), grid()], pr = [grid(), grid()], div = grid(), curl = grid();
-  const swap = a => { const t = a[0]; a[0] = a[1]; a[1] = t; };
-  const mat = (fs, uniforms) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false });
-  const u = v => ({ value: v });
+  const swap = (a: THREE.WebGLRenderTarget[]) => { const t = a[0]; a[0] = a[1]; a[1] = t; };
+  const mat = (fs: string, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms, depthTest: false, depthWrite: false });
+  const u = <T>(v: T) => ({ value: v });
   const M = {
     curl: mat(CURL, { tVel: u(null) }),
     vel: mat(ADVECT_VEL, { tVel: u(null), tDye: u(null), tCurl: u(null), uDt: u(0), uTime: u(0), uBuoy: u(5.5), uWeight: u(0.4), uTurb: u(7.0), uTurbF: u(9.0), uVort: u(7.0), uDamp: u(0.6) }),
@@ -323,8 +323,8 @@ export function createFire(renderer, camera, lamp) {
     proj: mat(PROJECT, { tP: u(null), tVel: u(null) }),
     dye: mat(ADVECT_DYE, { tVel: u(null), tDye: u(null), uDt: u(0), uDiss: u(0.45), uCool: u(3.2) }),
   };
-  const quad = new FullScreenQuad(null);
-  function run(m, target) { quad.material = m; renderer.setRenderTarget(target); quad.render(renderer); }
+  const quad = new FullScreenQuad(null as unknown as THREE.Material);
+  function run(m: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget | null) { quad.material = m; renderer.setRenderTarget(target); quad.render(renderer); }
 
   // Emitters: two vertices each, one per y slice.
   const EMAX = 2600;
@@ -340,7 +340,7 @@ export function createFire(renderer, camera, lamp) {
   escene.add(points);
   const ecam = new THREE.Camera();
   let en = 0;
-  function emit(x, y, z, smoke, heat) {
+  function emit(x: number, y: number, z: number, smoke: number, heat: number) {
     if (en >= EMAX) return;
     for (let s = 0; s < 2; s++) {
       const o = (en * 2 + s) * 3;
@@ -361,7 +361,7 @@ export function createFire(renderer, camera, lamp) {
   clear();
 
   // One step: the emitters given since the last step go in after the dye moves.
-  function step(dt, fade = 0) {
+  function step(dt: number, fade = 0) {
     time += dt;
     live = true;
     const prev = renderer.getRenderTarget(), auto = renderer.autoClear;
@@ -414,8 +414,8 @@ export function createFire(renderer, camera, lamp) {
   // The pass draws into the read buffer and does not swap, so the buffers keep their order.
   class VolumePass extends Pass {
     constructor() { super(); this.needsSwap = false; this.enabled = false; }
-    setSize(w, h) { half.setSize(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2))); }
-    render(r, writeBuffer, readBuffer) {
+    setSize(w: number, h: number) { half.setSize(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2))); }
+    render(r: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
       const U = marchMat.uniforms;
       U.tDye.value = dye[0].texture; U.tVel.value = vel[0].texture; U.tDepth.value = readBuffer.depthTexture;
       U.uInvProj.value.copy(camera.projectionMatrixInverse); U.uCamWorld.value.copy(camera.matrixWorld);
@@ -438,11 +438,11 @@ export function createFire(renderer, camera, lamp) {
     pass, emit, step, BOX,
     get live() { return live; },
     // The march covers only the part of the box where fire or smoke can be.
-    bounds(x0, y0, z0, x1, y1, z1) {
+    bounds(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) {
       marchMat.uniforms.uB0.value.set(Math.max(BOX.min[0], x0), Math.max(BOX.min[1], y0), Math.max(BOX.min[2], z0));
       marchMat.uniforms.uB1.value.set(Math.min(BOX.max[0], x1), Math.min(BOX.max[1], y1), Math.min(BOX.max[2], z1));
     },
-    steps(n) { marchMat.uniforms.uSteps.value = n; },
+    steps(n: number) { marchMat.uniforms.uSteps.value = n; },
     stop() { if (live) { clear(); live = false; } },
     dispose() {
       [...vel, ...dye, ...pr, div, curl, half].forEach(t => t.dispose());

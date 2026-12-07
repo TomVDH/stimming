@@ -1,22 +1,24 @@
 // Tablecloth yank: whip the cloth from under a set table, or drag the setting off it.
 // Plan: docs/plans/tablecloth.md. Toy doc: docs/toys/tablecloth.md.
-import { initPage, whenVisible, reduced, onReducedChange, onQuality, pixelRatio, audioKit, sound, stage as mark, pageReady } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
+import { initPage, whenVisible, reduced, onReducedChange, onQuality, pixelRatio, audioKit, sound, stage as mark, pageReady } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
 import { makeSim, step, grab, moveHand, letGo, autoYank, startReset, autoReset, busy } from './sim.js';
 import { createScene } from './scene.js';
 import { tableSound } from './sound.js';
 mark('libs');
 const introDone = playIntro({ ready: pageReady() });
 
+type Scene = ReturnType<typeof createScene>;
+
 const ID = 'tablecloth';
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 let reduce = reduced();
 
 /* ---------- settings ---------- */
 // Settings persist per browser; storage is optional.
-const saved = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
-const save = (k, v) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* storage is optional */ } };
+const saved = (k: string) => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
+const save = (k: string, v: string | number) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* storage is optional */ } };
 const sv = Number(saved('speed'));
 let speed = saved('speed') != null && sv >= 0 && sv <= 1 ? sv : 0.9;
 // Speed maps to the hand's pull for Space: 0.6 to 8 m/s, on a log scale.
@@ -48,30 +50,31 @@ const kit = audioKit({ keys: new Set([' ', 'r', 'R']), sleepMs: 1500 });
 const snd = tableSound(kit);
 
 /* ---------- scene ---------- */
-const stage = document.getElementById('stage');
+const stage = document.getElementById('stage')!;
 const canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
-let S = null, failed = false, ready = false;
-function fail(err) {
+let S: Scene | null = null, failed = false, ready = false;
+function fail(err?: unknown) {
   if (err) console.error(err);
   failed = true;
-  stage.querySelector('.fail').hidden = false;
+  stage.querySelector<HTMLElement>('.fail')!.hidden = false;
   ui.hideControls?.();
   mark('first-frame');
 }
 // Sound pans by screen position.
-const panOf = (x, y, z) => S ? clamp((S.toScreen(x, y, z)[0] - 0.5) * 1.6, -0.85, 0.85) : 0;
+const panOf = (x: number, y: number, z: number) => S ? clamp((S.toScreen(x, y, z)[0] - 0.5) * 1.6, -0.85, 0.85) : 0;
 
 /* ---------- input ---------- */
 // A press near the hanging hem takes it; a drag pulls; the release yanks or lets go.
-const pointer = { id: null, trail: [] };
-const local = e => { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, r]; };
-function nearHem(nx, ny, r, touch) {
+const pointer: { id: number | null; trail: { t: number; x: number; y: number }[] } = { id: null, trail: [] };
+const local = (e: PointerEvent): [number, number, DOMRect] => { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, r]; };
+function nearHem(nx: number, ny: number, r: DOMRect, touch: boolean) {
+  if (!S) return false;
   return S.nearHem(sim, nx, ny, r.width, r.height) < (touch ? 48 : 30);
 }
 stage.addEventListener('pointerdown', e => {
-  if (e.button !== 0 || !ready || failed || (e.target !== canvas && e.target !== stage)) return;
+  if (e.button !== 0 || !ready || failed || !S || (e.target !== canvas && e.target !== stage)) return;
   if (pointer.id != null || sim.reset || sim.hand.pins) return;
   const [nx, ny, r] = local(e);
   if (!nearHem(nx, ny, r, e.pointerType !== 'mouse')) return;
@@ -84,7 +87,7 @@ stage.addEventListener('pointerdown', e => {
   poke();
 });
 stage.addEventListener('pointermove', e => {
-  if (!ready || failed) return;
+  if (!ready || failed || !S) return;
   const [nx, ny, r] = local(e);
   if (e.pointerId !== pointer.id) {
     // The hand cursor shows over the hem.
@@ -99,7 +102,7 @@ stage.addEventListener('pointermove', e => {
   moveHand(sim, p.x, p.y);
   poke();
 });
-function release(e) {
+function release(e: PointerEvent) {
   if (e.pointerId !== pointer.id) return;
   pointer.id = null;
   stage.classList.remove('held');
@@ -114,7 +117,7 @@ function release(e) {
   letGo(sim, vx * 2, vy * 2);
   poke();
 }
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, release));
+(['pointerup', 'pointercancel', 'lostpointercapture'] as const).forEach(t => stage.addEventListener(t, release));
 
 /* ---------- actions ---------- */
 function doYank() {
@@ -156,7 +159,7 @@ function fit(force = false) {
 let raf = 0, timer = 0, last = 0, visible = true, clock = 0, lastInput = performance.now(), wasLive = false;
 function lively() { return busy(sim) || pointer.id != null; }
 // Reset shows while the table is pulled; a reset under way hides it.
-let resetOn = null;
+let resetOn: boolean | null = null;
 function syncReset() {
   const on = sim.dirty && !sim.reset;
   if (on === resetOn) return;
@@ -165,7 +168,7 @@ function syncReset() {
   if (a) a.hidden = !on;
 }
 syncReset();
-function frame(now) {
+function frame(now: number) {
   raf = 0;
   const idle = (now - lastInput) / 1000;
   // A frame stamp can predate the wake, so dt never goes below zero.
@@ -189,7 +192,7 @@ function frame(now) {
 function halt() { if (raf) cancelAnimationFrame(raf); clearTimeout(timer); raf = 0; timer = 0; }
 function wake() { if (visible && ready && !raf && !failed) { clearTimeout(timer); timer = 0; last = 0; wasLive = true; raf = requestAnimationFrame(frame); } }
 function poke() { lastInput = performance.now(); wake(); }
-function tick(dt, idle = 0) {
+function tick(dt: number, idle = 0) {
   clock += dt;
   sim.calm = reduce;
   // The flame's flicker eases to rest over 2 s once the page sleeps.
@@ -203,6 +206,7 @@ function tick(dt, idle = 0) {
   if (busy(sim) || pointer.id != null) watchdog(dt);
 }
 function render() {
+  if (!S) return;
   S.update(sim, clock);
   S.render(clock);
 }
@@ -211,7 +215,7 @@ function render() {
 // Slow frames step quality down one rung; it never steps back up.
 // Rungs: pixel ratio 1, then smaller bloom, no multisampling, smaller shadows.
 let runT = 0, avg = 1 / 60, slowT = 0;
-function watchdog(dt) {
+function watchdog(dt: number) {
   if (!dt || rung >= 2) return;
   runT += dt;
   avg = lerp(avg, dt, 0.1);
@@ -230,7 +234,7 @@ async function start() {
   probe.getExtension('WEBGL_lose_context')?.loseContext();
   mark('build');
   try {
-    S = createScene(canvas, { onLost: () => { failed = true; halt(); stage.querySelector('.fail').hidden = false; } });
+    S = createScene(canvas, { onLost: () => { failed = true; halt(); stage.querySelector<HTMLElement>('.fail')!.hidden = false; } });
     fit(true);
     await S.warm(sim);
     render();
@@ -238,9 +242,9 @@ async function start() {
   // ?qa hands the sim and the scene to a test script.
   if (new URLSearchParams(location.search).has('qa')) {
     Object.assign(globalThis, { __tc: {
-      sim, S, grab, moveHand, letGo, doYank, doReset, poke, setSpeed: v => { speed = v; },
+      sim, S, grab, moveHand, letGo, doYank, doReset, poke, setSpeed: (v: number) => { speed = v; },
       halt: () => { visible = false; halt(); },
-      frame: dt => { tick(dt); render(); },
+      frame: (dt: number) => { tick(dt); render(); },
     } });
   }
   mark('first-frame');
@@ -253,7 +257,7 @@ async function start() {
     if (v) wake();
     else { halt(); snd.hush(); }
   });
-  addEventListener('pagehide', () => S.dispose(), { once: true });
+  addEventListener('pagehide', () => S?.dispose(), { once: true });
   await introDone;
   ready = true;
   poke();

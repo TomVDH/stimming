@@ -1,12 +1,21 @@
 // Tablecloth yank: the tableware. Meshes and materials for each piece.
 // Each piece's root sits at its centre of mass; its parts sit in the base frame below.
 import * as THREE from 'three';
-import { PLATE, WINE, TUMBLER, STICK, CANDLE, INNER } from './shapes.js';
+import { PLATE, WINE, TUMBLER, STICK, CANDLE, INNER, type Profile, type Vec2, type Vec3, type PieceKind, type LiquidKind } from './shapes.js';
+import type { Piece, Puddle } from './sim.js';
 
-const V2 = pts => pts.map(([r, y]) => new THREE.Vector2(r, y));
+interface Disposable { dispose?: () => void }
+type Keep = <T extends Disposable>(x: T) => T;
+interface WareGeometry {
+  plate: THREE.BufferGeometry; wine: THREE.BufferGeometry; tumbler: THREE.BufferGeometry;
+  stick: THREE.BufferGeometry; candle: THREE.BufferGeometry; wick: THREE.BufferGeometry;
+  knifeHandle?: THREE.BufferGeometry; knifeBlade?: THREE.BufferGeometry; fork?: THREE.BufferGeometry;
+}
+
+const V2 = (pts: Profile) => pts.map(([r, y]) => new THREE.Vector2(r, y));
 
 // Glass: reflections only, added on top; the glass dims what lies behind by its fresnel.
-function glassMat(alpha0 = 0.05, alpha1 = 0.5, tint = [0, 0, 0]) {
+function glassMat(alpha0 = 0.05, alpha1 = 0.5, tint: Vec3 = [0, 0, 0]) {
   const m = new THREE.MeshPhysicalMaterial({
     color: new THREE.Color(...tint), roughness: 0.035, metalness: 0, ior: 1.5, specularIntensity: 1, envMapIntensity: 1.6,
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -27,7 +36,7 @@ function glassMat(alpha0 = 0.05, alpha1 = 0.5, tint = [0, 0, 0]) {
 }
 
 // Clear glass: transmission refracts what lies behind, with a faint green body.
-function clearGlass(thickness) {
+function clearGlass(thickness: number) {
   return new THREE.MeshPhysicalMaterial({
     color: 0xffffff, transmission: 1, thickness, ior: 1.5, roughness: 0.015, metalness: 0,
     specularIntensity: 1, envMapIntensity: 1.5, side: THREE.DoubleSide,
@@ -37,9 +46,9 @@ function clearGlass(thickness) {
   });
 }
 
-export function makeTableware(keep) {
-  const own = [];
-  const k = x => (own.push(x), x);
+export function makeTableware(keep: Keep) {
+  const own: Disposable[] = [];
+  const k = <T extends Disposable>(x: T): T => (own.push(x), x);
 
   /* ---------- materials ---------- */
   const china = k(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.9, 0.89, 0.86), roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.8 }));
@@ -76,7 +85,7 @@ export function makeTableware(keep) {
   const waterDrop = k(glassMat(0.15, 0.7));
 
   /* ---------- geometry ---------- */
-  const G = {
+  const G: WareGeometry = {
     plate: k(new THREE.LatheGeometry(V2(PLATE), 72)),
     wine: k(new THREE.LatheGeometry(V2(WINE), 56)),
     tumbler: k(new THREE.LatheGeometry(V2(TUMBLER), 56)),
@@ -150,12 +159,12 @@ export function makeTableware(keep) {
   flame.frustumCulled = false;
 
   /* ---------- pieces ---------- */
-  function make(kind, c) {
+  function make(kind: PieceKind, c: Vec3) {
     const root = new THREE.Group(), base = new THREE.Group();
     base.position.set(-c[0], -c[1], -c[2]);
     root.add(base);
-    const add = (g, m, shadow = true) => { const x = new THREE.Mesh(g, m); x.castShadow = shadow; x.receiveShadow = true; base.add(x); return x; };
-    let tip = null;
+    const add = (g: THREE.BufferGeometry, m: THREE.Material, shadow = true) => { const x = new THREE.Mesh(g, m); x.castShadow = shadow; x.receiveShadow = true; base.add(x); return x; };
+    let tip: THREE.Object3D | null = null;
     switch (kind) {
       case 'plate': add(G.plate, china); break;
       case 'wine': add(G.wine, glass, false).renderOrder = 4; break;
@@ -164,15 +173,19 @@ export function makeTableware(keep) {
         add(G.stick, brass); add(G.candle, wax); add(G.wick, wick, false);
         tip = new THREE.Object3D(); tip.position.set(0, CANDLE.y1 + 0.004, 0); base.add(tip);
         break;
-      case 'knife': add(G.knifeHandle, steel); add(G.knifeBlade, steel); break;
-      case 'fork': add(G.fork, steel); break;
+      case 'knife':
+        if (!G.knifeHandle || !G.knifeBlade) break;
+        add(G.knifeHandle, steel); add(G.knifeBlade, steel); break;
+      case 'fork':
+        if (!G.fork) break;
+        add(G.fork, steel); break;
     }
     return { root, base, tip };
   }
 
   /* ---------- puddles ---------- */
   const puddleBase = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, clearcoat: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-  function puddleMat(i) {
+  function puddleMat(i: number) {
     const m = k(puddleBase.clone());
     m.userData.u = { uSeed: { value: i * 7.3 }, uFade: { value: 1 } };
     m.onBeforeCompile = sh => {
@@ -192,8 +205,8 @@ export function makeTableware(keep) {
     m.customProgramCacheKey = () => 'puddle';
     return m;
   }
-  const PUD = { wine: [new THREE.Color(0.18, 0.008, 0.02), 0.92], tumbler: [new THREE.Color(0.02, 0.02, 0.022), 0.45] };
-  function setPuddle(m, p) {
+  const PUD: Record<LiquidKind, [THREE.Color, number]> = { wine: [new THREE.Color(0.18, 0.008, 0.02), 0.92], tumbler: [new THREE.Color(0.02, 0.02, 0.022), 0.45] };
+  function setPuddle(m: THREE.MeshPhysicalMaterial, p: Puddle) {
     const [c, a] = PUD[p.kind];
     m.color.copy(c); m.opacity = a;
     m.userData.u.uSeed.value = p.seed; m.userData.u.uFade.value = p.fade;
@@ -206,7 +219,7 @@ export function makeTableware(keep) {
 /* ---------- liquid ---------- */
 // The liquid: the inside of the glass cut by a level plane, and a cap on that plane.
 const UP = new THREE.Vector3(0, 1, 0);
-export function liquidMats(kind, keep) {
+export function liquidMats(kind: LiquidKind, keep: Keep) {
   const wine = kind === 'wine';
   const prof = INNER[kind];
   const u = {
@@ -214,7 +227,7 @@ export function liquidMats(kind, keep) {
     uO: { value: new THREE.Vector3() }, uU: { value: new THREE.Vector3(0, 1, 0) },
     uProf: { value: prof.map(([y, r]) => new THREE.Vector2(y, r)) },
   };
-  const mk = cap => {
+  const mk = (cap: boolean) => {
     const m = wine
       ? new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.14, 0.004, 0.018), roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, opacity: 0.96, emissive: new THREE.Color(0.035, 0.0, 0.004), side: THREE.DoubleSide })
       : glassMat(cap ? 0.04 : 0.02, cap ? 0.4 : 0.16, [0.004, 0.006, 0.007]);
@@ -251,8 +264,10 @@ export function liquidMats(kind, keep) {
   body.renderOrder = 2; capM.renderOrder = 3;
   body.matrixAutoUpdate = false;
   const O = new THREE.Vector3(), U = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Quaternion();
-  function sync(b, root) {
-    const L = b.liq, on = !b.gone && L.f > 0 && b.scale > 0.5;
+  function sync(b: Piece, root: THREE.Group) {
+    const L = b.liq;
+    if (!L) return;
+    const on = !b.gone && L.f > 0 && b.scale > 0.5;
     body.visible = capM.visible = on;
     if (!on) return;
     // The base sits below the root by the centre height, along the glass's axis.
@@ -273,7 +288,7 @@ export function liquidMats(kind, keep) {
 
 /* ---------- cutlery ---------- */
 // Built flat in the shape plane, then laid down: shape y runs along -z, depth along y.
-function lay(g, y0) {
+function lay<T extends THREE.BufferGeometry>(g: T, y0: number): T {
   g.rotateX(-Math.PI / 2);
   g.translate(0, y0, 0);
   g.computeVertexNormals();
@@ -304,8 +319,8 @@ function knifeBlade() {
 }
 function fork() {
   // One outline: handle, neck, head with four tines.
-  const pts = [];
-  const hw = v => v < -0.02 ? 0.0105 - (v + 0.1) * 0.02 : v < 0.025 ? 0.0045 + Math.max(0, v - 0.0) * 0.22 : 0.0125;
+  const pts: Vec2[] = [];
+  const hw = (v: number) => v < -0.02 ? 0.0105 - (v + 0.1) * 0.02 : v < 0.025 ? 0.0045 + Math.max(0, v - 0.0) * 0.22 : 0.0125;
   for (let v = -0.098; v <= 0.05; v += 0.004) pts.push([-hw(v), v]);
   const tineL = 0.045, x0 = -0.0125, gap = 0.0035, tw = (0.025 - 3 * gap) / 4;
   for (let t = 0; t < 4; t++) {

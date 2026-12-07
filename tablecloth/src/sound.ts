@@ -1,15 +1,26 @@
 // Tablecloth yank: sound. Raw Web Audio on the shared kit, muted by default.
 // Short banks are rendered once; each hit picks one and jitters pitch, time and level.
+import type { audioKit } from '../../shared/stim.js';
+import type { Sim, SimEvent, BodyKind } from './sim.js';
+
+type AudioKit = ReturnType<typeof audioKit>;
+type SoundBank = ReturnType<typeof bank>;
+type Mode = [number, number, number];
+interface Voices {
+  ac: AudioContext; B: SoundBank; verb: ConvolverNode;
+  bp: BiquadFilterNode; hiss: GainNode; hissPan: StereoPannerNode;
+  fg: GainNode; flg: GainNode; fPan: StereoPannerNode;
+}
 
 const TAU = Math.PI * 2;
-const jit = x => 1 + (Math.random() * 2 - 1) * x;
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const jit = (x: number) => 1 + (Math.random() * 2 - 1) * x;
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const LEAD = 0.012;      // schedule a little ahead of the audio clock
 const PER_FRAME = 8;     // most hits voiced in one frame
 
-function bank(ac) {
+function bank(ac: AudioContext) {
   const sr = ac.sampleRate;
-  const make = (ms, fill) => {
+  const make = (ms: number, fill: (d: Float32Array, sr: number) => void) => {
     const n = Math.round(sr * ms / 1000), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
     fill(d, sr);
     let pk = 1e-6;
@@ -22,7 +33,7 @@ function bank(ac) {
   };
   const noise = () => Math.random() * 2 - 1;
   // A struck body: a few inharmonic modes, each with its own decay, and a click.
-  const modes = (ms, list, click = 0.5, clickT = 0.0012) => make(ms, (d, sr) => {
+  const modes = (ms: number, list: Mode[], click = 0.5, clickT = 0.0012) => make(ms, (d, sr) => {
     for (let i = 0; i < d.length; i++) {
       const t = i / sr;
       let v = noise() * click * Math.exp(-t / clickT);
@@ -30,7 +41,7 @@ function bank(ac) {
       d[i] = v;
     }
   });
-  const r = (a, b) => a + Math.random() * (b - a);
+  const r = (a: number, b: number) => a + Math.random() * (b - a);
   // Porcelain: hard, bright, short.
   const china = [0, 1, 2, 3, 4].map(() => { const f = r(1500, 2400); return modes(220, [[f, 1, 0.05], [f * 2.18, 0.7, 0.03], [f * 3.9, 0.4, 0.015], [f * 0.53, 0.3, 0.06]], 0.8); });
   // Stemmed glass: a long pure ring. Tumbler glass: thicker, shorter.
@@ -61,7 +72,7 @@ function bank(ac) {
     }
   }));
   // A crash: the first crack, a spray of grains, a thinning tail of tinkles.
-  const crash = (ms, lo, hi, dens, tail) => make(ms, (d, sr) => {
+  const crash = (ms: number, lo: number, hi: number, dens: number, tail: number) => make(ms, (d, sr) => {
     let lp = 0, hp = 0, prev = 0;
     const pings = Array.from({ length: 26 }, () => ({ t: Math.random() ** 1.8 * tail, f: r(lo, hi), a: r(0.2, 0.9) }));
     for (let i = 0; i < d.length; i++) {
@@ -156,8 +167,8 @@ function bank(ac) {
   return { china, wineRing, tumbler, steel, brass, tock, thud, crashGlass, crashChina, tinks, rustle, snap, slosh, drip, splash, whoosh, spit, crackle, ir };
 }
 
-export function tableSound(kit) {
-  let V = null, lastPour = 0, lastSlosh = 0;
+export function tableSound(kit: AudioKit) {
+  let V: Voices | null = null, lastPour = 0, lastSlosh = 0;
   function voices() {
     const ac = kit.live();
     if (!ac || !kit.out || !kit.noise) return null;
@@ -190,24 +201,25 @@ export function tableSound(kit) {
     V = { ac, B, verb, bp, hiss, hissPan, fg, flg, fPan };
     return V;
   }
-  function shot(v, buf, t, rate, gain, pan, send = 0.25, lp = 0) {
+  function shot(v: Voices, buf: AudioBuffer, t: number, rate: number, gain: number, pan: number, send = 0.25, lp = 0) {
+    if (!kit.out) return;
     const s = v.ac.createBufferSource(), g = v.ac.createGain(), p = v.ac.createStereoPanner();
     s.buffer = buf;
     s.playbackRate.value = rate;
     g.gain.value = gain;
     p.pan.value = pan;
-    let head = s, f = null;
+    let head: AudioNode = s, f: BiquadFilterNode | null = null;
     // A hit through the cloth is muffled.
     if (lp) { f = v.ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; s.connect(f); head = f; }
     head.connect(g).connect(p).connect(kit.out);
-    let sg = null;
+    let sg: GainNode | null = null;
     if (send > 0) { sg = v.ac.createGain(); sg.gain.value = send; p.connect(sg).connect(v.verb); }
     s.start(t);
     s.onended = () => { g.disconnect(); p.disconnect(); f?.disconnect(); sg?.disconnect(); };
   }
-  const pick = a => a[(Math.random() * a.length) | 0];
+  const pick = <T>(a: T[]): T => a[(Math.random() * a.length) | 0];
   // Each piece's own voice.
-  function voice(v, kind) {
+  function voice(v: Voices, kind: BodyKind): [AudioBuffer[], number, number] {
     switch (kind) {
       case 'plate': return [v.B.china, 1, 0.9];
       case 'wine': return [v.B.wineRing, 1, 0.55];
@@ -219,7 +231,7 @@ export function tableSound(kit) {
   }
 
   // Called once a frame with the frame's events.
-  function tick(dt, sim, events, panOf) {
+  function tick(dt: number, sim: Sim, events: SimEvent[], panOf: (x: number, y: number, z: number) => number) {
     const v = voices();
     if (!v) return;
     const now = v.ac.currentTime, t0 = now + LEAD;
@@ -227,7 +239,7 @@ export function tableSound(kit) {
     const evs = events.length > PER_FRAME ? [...events].sort((a, b) => (b.v || 0) - (a.v || 0)) : events;
     let n = 0, hits = 0, tinks = 0;
     for (const e of evs) {
-      const pan = e.x != null ? panOf(e.x, e.y, e.z) : 0;
+      const pan = e.x != null && e.y != null && e.z != null ? panOf(e.x, e.y, e.z) : 0;
       // Events in one frame spread a little, never on a grid.
       const t = t0 + n++ * 0.003 + Math.random() * 0.005;
       switch (e.type) {

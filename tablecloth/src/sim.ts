@@ -1,9 +1,70 @@
 // Tablecloth yank: the sim. A Verlet cloth and the rigid pieces of a set table.
 // Units are metres and seconds. Y is up; the table runs along x; the pull end is +x.
 // Rigid contacts follow Wrecking ball: sphere sets and impulses with friction.
-import { TOP, TABLE, CLOTH, CANDLE, SETTING, BREAKS, FILL, RIM, shardPlan } from './shapes.js';
+import { TOP, TABLE, CLOTH, CANDLE, SETTING, BREAKS, FILL, RIM, shardPlan, type Vec3, type PieceKind, type LiquidKind, type Setting, type ShardPlan } from './shapes.js';
 
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export type Vec4 = [number, number, number, number];
+export type Pose7 = [number, number, number, number, number, number, number];
+export type BodyKind = PieceKind | 'shard';
+interface Quaternion { qx: number; qy: number; qz: number; qw: number }
+interface Rigid extends Quaternion {
+  kind: BodyKind; sub?: PieceKind;
+  m: number; im: number; IX: number; IY: number; IZ: number;
+  L: Vec4[]; S: Float64Array; R: Float64Array; br: number;
+  x: number; y: number; z: number; vx: number; vy: number; vz: number;
+  wx: number; wy: number; wz: number; awake: boolean; still: number; gone: boolean;
+  cside?: number; sfc?: SurfaceCache;
+}
+interface SurfaceCache { n: number; at: number; q: Int32Array; c: Float32Array; top: Uint8Array }
+interface BreakAt { v: number; x: number; z: number }
+export interface Liquid { kind: LiquidKind; f: number; sx: number; sz: number; vx: number; vz: number; w: number; pour: number }
+export interface Piece extends Rigid {
+  kind: PieceKind; c: Vec3; home: Setting; scale: number;
+  onCloth: boolean; clothV: number; ax: number; az: number; pvx: number; pvz: number;
+  liq?: Liquid; kicked?: boolean; snap?: Pose7 | null; calm?: number;
+  breakAt?: BreakAt | null;
+}
+export interface Shard extends Rigid {
+  kind: 'shard'; sub: PieceKind; plan: number; owner: Piece; age: number; fade: number;
+}
+export type Body = Piece | Shard;
+export interface Drop { kind: LiquidKind; x: number; y: number; z: number; vx: number; vy: number; vz: number; s: number }
+export interface Glitter { sub: PieceKind; x: number; y: number; z: number; vx: number; vy: number; vz: number; rx: number; ry: number; sx: number; sy: number; s: number; still: boolean; fade: number }
+export interface Puddle { kind: LiquidKind; x: number; y: number; z: number; r: number; max: number; cap: number; seed: number; fade: number }
+export interface Ember { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; s: number }
+interface Pin { p: number; ox: number; oy: number; oz: number }
+interface Hand { pins: Pin[] | null; x: number; y: number; x0: number; y0: number; tx: number; ty: number; vx: number; vy: number; follow: boolean; auto: number; drop: number }
+export interface Cloth {
+  P: Float32Array; Q: Float32Array; W: Float32Array;
+  C: Int32Array; CL: Float32Array; D: Int32Array; DL: Float32Array; B: Int32Array; BL: Float32Array;
+  rest: Float32Array | null; awake: boolean; still: number; speed: number; onTop: number; slip: number; flying: number;
+  grid: Map<number, number[]>; from: Float32Array | null;
+  heat: Float32Array; fuel: Float32Array; cut: Uint8Array;
+  marked?: boolean; offT?: number; snap?: Float32Array | null;
+}
+interface EventBase { v?: number; x?: number; y?: number; z?: number; kind?: BodyKind; other?: PieceKind; sub?: PieceKind; cloth?: boolean }
+export type SimEvent =
+  | (EventBase & { type: 'grab' | 'release' | 'reset' | 'lay' | 'ready' })
+  | (EventBase & { type: 'yank' | 'clear' | 'pour'; v: number })
+  | (EventBase & { type: 'kick' | 'shatter'; kind: PieceKind; v: number })
+  | (EventBase & { type: 'clink'; kind: PieceKind; other: PieceKind; v: number })
+  | (EventBase & { type: 'knock' | 'floor'; kind: BodyKind; v: number })
+  | (EventBase & { type: 'tink'; v: number })
+  | (EventBase & { type: 'set'; kind: PieceKind })
+  | (EventBase & { type: 'drip'; kind: LiquidKind })
+  | (EventBase & { type: 'snuff' | 'ignite' | 'spit' });
+interface ResetPiece { b: Piece; was: boolean; from: Quaternion & { x: number; y: number; z: number }; delay: number; done: boolean }
+interface Reset { t: number; from: Float32Array; pieces: ResetPiece[]; fuel?: Float32Array; whump?: boolean }
+export interface Sim {
+  t: number; acc: number; calm: boolean; events: SimEvent[];
+  bodies: Piece[]; shards: Shard[]; drops: Drop[]; glitter: Glitter[]; puddles: Puddle[];
+  cloth: Cloth; hand: Hand; quiet: number; reset: Reset | null; dirty: boolean;
+  flame: { lean: number; v: number; out: number; down: number; touch: number; spat?: boolean };
+  wind: number; yankV: number; clear: number; burning: number; fireT: number; fireC: Vec3; embers: Ember[];
+  n?: number; tick?: number; burnScan?: number; flick?: number;
+}
+
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const G = 9.81;
 export const H = 1 / 240;
 const ITERS = 6;
@@ -11,14 +72,19 @@ const CR = 0.004;                 // cloth collision radius
 const MU_CLOTH = 0.2, MU_WOOD = 0.24, MU_FLOOR = 0.38;
 const E_WOOD = 0.14, E_FLOOR = 0.22;
 // A piece breaks on the floor above this closing speed, m/s.
-const BREAK_V = { plate: 2.2, wine: 1.6, tumbler: 1.9 };
+const BREAK_V: Record<string, number> = { plate: 2.2, wine: 1.6, tumbler: 1.9 };
 
 /* ---------- table ---------- */
 // Signed distance to the bullnose slab, with the outward normal.
-const N3 = [0, 0, 0];
+const N3: Vec3 = [0, 0, 0];
 const cx = TABLE.hx - TABLE.re, cz = TABLE.hz - TABLE.re;
-function slab(x, y, z) {
-  const qx = clamp(x, -cx, cx), qz = clamp(z, -cz, cz), qy = TABLE.cy;
+function setupNumber(value: number | undefined): number {
+  if (value === undefined) throw new Error('Table centre is not initialised');
+  return value;
+}
+const TABLE_CY = setupNumber(TABLE.cy);
+function slab(x: number, y: number, z: number) {
+  const qx = clamp(x, -cx, cx), qz = clamp(z, -cz, cz), qy = TABLE_CY;
   const dx = x - qx, dy = y - qy, dz = z - qz;
   const d = Math.hypot(dx, dy, dz) || 1e-9;
   N3[0] = dx / d; N3[1] = dy / d; N3[2] = dz / d;
@@ -27,8 +93,8 @@ function slab(x, y, z) {
 
 // The cloth meets a deeper block: the top and the apron below it.
 // A thin slab alone lets a hanging hem slip under the top.
-const BY0 = TOP - 0.36 + TABLE.re, BY1 = TABLE.cy;
-function block(x, y, z) {
+const BY0 = TOP - 0.36 + TABLE.re, BY1 = TABLE_CY;
+function block(x: number, y: number, z: number) {
   const qx = clamp(x, -cx, cx), qy = clamp(y, BY0, BY1), qz = clamp(z, -cz, cz);
   const dx = x - qx, dy = y - qy, dz = z - qz;
   const d = Math.hypot(dx, dy, dz);
@@ -41,12 +107,13 @@ function block(x, y, z) {
 }
 
 /* ---------- rigid pieces ---------- */
-function ring(out, n, r, y, s, a0 = 0) {
+function ring(out: Vec4[], n: number, r: number, y: number, s: number, a0 = 0) {
   for (let k = 0; k < n; k++) { const a = a0 + k / n * Math.PI * 2; out.push([r * Math.sin(a), y, r * Math.cos(a), s]); }
 }
 // Each kind: contact spheres in the base frame, mass, centre height, inertia.
-function kindOf(kind) {
-  const L = [];
+interface KindDim { L: Vec4[]; m: number; c: Vec3; I: Vec3 }
+function kindOf(kind: PieceKind): KindDim | null {
+  const L: Vec4[] = [];
   switch (kind) {
     case 'plate':
       ring(L, 10, 0.0735, 0.0035, 0.0035); ring(L, 12, 0.1305, 0.0205, 0.0045, 0.13);
@@ -77,9 +144,10 @@ function kindOf(kind) {
   return null;
 }
 
-function makeBody(kind, spec) {
+function makeBody(kind: PieceKind, spec: Setting): Piece {
   const K = kindOf(kind);
-  const L = K.L.map(([x, y, z, s]) => [x - K.c[0], y - K.c[1], z - K.c[2], s]);
+  if (!K) throw new Error('Unknown tableware kind');
+  const L: Vec4[] = K.L.map(([x, y, z, s]) => [x - K.c[0], y - K.c[1], z - K.c[2], s]);
   const b = {
     kind, m: K.m, im: 1 / K.m, IX: 1 / K.I[0], IY: 1 / K.I[1], IZ: 1 / K.I[2], c: K.c,
     L, S: new Float64Array(L.length * 3), R: new Float64Array(9),
@@ -91,7 +159,7 @@ function makeBody(kind, spec) {
   return b;
 }
 // Puts a piece at its home: base on the cloth, turned by its angle.
-function home(b) {
+function home(b: Piece) {
   const s = b.home, h = s.a / 2;
   b.qx = 0; b.qy = Math.sin(h); b.qz = 0; b.qw = Math.cos(h);
   rotOf(b, b.R);
@@ -106,20 +174,20 @@ function home(b) {
 
 /* ---------- rigid body helpers ---------- */
 const IA = new Float64Array(3), IB = new Float64Array(3);
-function rotOf(p, M) {
+function rotOf(p: Quaternion, M: Float64Array) {
   const x = p.qx, y = p.qy, z = p.qz, w = p.qw;
   M[0] = 1 - 2 * (y * y + z * z); M[1] = 2 * (x * y - z * w); M[2] = 2 * (x * z + y * w);
   M[3] = 2 * (x * y + z * w); M[4] = 1 - 2 * (x * x + z * z); M[5] = 2 * (y * z - x * w);
   M[6] = 2 * (x * z - y * w); M[7] = 2 * (y * z + x * w); M[8] = 1 - 2 * (x * x + y * y);
 }
-function iw(p, a, b, c, out) {
+function iw(p: Rigid, a: number, b: number, c: number, out: Float64Array) {
   const R = p.R;
   const u = (R[0] * a + R[3] * b + R[6] * c) * p.IX, v = (R[1] * a + R[4] * b + R[7] * c) * p.IY, w = (R[2] * a + R[5] * b + R[8] * c) * p.IZ;
   out[0] = R[0] * u + R[1] * v + R[2] * w;
   out[1] = R[3] * u + R[4] * v + R[5] * w;
   out[2] = R[6] * u + R[7] * v + R[8] * w;
 }
-function spheres(p) {
+function spheres(p: Rigid) {
   const M = p.R, S = p.S, L = p.L;
   for (let k = 0; k < L.length; k++) {
     const l = L[k];
@@ -129,7 +197,7 @@ function spheres(p) {
   }
 }
 // One impulse at a contact, normal n from b to a. A null b is a surface moving at (sx, sy, sz).
-function impulse(a, b, cx, cy, cz, nx, ny, nz, e, mu, sx = 0, sy = 0, sz = 0) {
+function impulse(a: Rigid, b: Rigid | null, cx: number, cy: number, cz: number, nx: number, ny: number, nz: number, e: number, mu: number, sx = 0, sy = 0, sz = 0) {
   const rax = cx - a.x, ray = cy - a.y, raz = cz - a.z;
   let vx = a.vx + a.wy * raz - a.wz * ray - sx, vy = a.vy + a.wz * rax - a.wx * raz - sy, vz = a.vz + a.wx * ray - a.wy * rax - sz;
   let rbx = 0, rby = 0, rbz = 0;
@@ -163,7 +231,7 @@ function impulse(a, b, cx, cy, cz, nx, ny, nz, e, mu, sx = 0, sy = 0, sz = 0) {
   }
   return -vn;
 }
-function apply(a, b, jx, jy, jz, rax, ray, raz, rbx, rby, rbz) {
+function apply(a: Rigid, b: Rigid | null, jx: number, jy: number, jz: number, rax: number, ray: number, raz: number, rbx: number, rby: number, rbz: number) {
   a.vx += jx * a.im; a.vy += jy * a.im; a.vz += jz * a.im;
   iw(a, ray * jz - raz * jy, raz * jx - rax * jz, rax * jy - ray * jx, IA);
   a.wx += IA[0]; a.wy += IA[1]; a.wz += IA[2];
@@ -172,7 +240,7 @@ function apply(a, b, jx, jy, jz, rax, ray, raz, rbx, rby, rbz) {
   iw(b, rby * jz - rbz * jy, rbz * jx - rbx * jz, rbx * jy - rby * jx, IB);
   b.wx -= IB[0]; b.wy -= IB[1]; b.wz -= IB[2];
 }
-function integrate(p, h) {
+function integrate(p: Rigid, h: number) {
   p.x += p.vx * h; p.y += p.vy * h; p.z += p.vz * h;
   const { wx, wy, wz } = p;
   let { qx, qy, qz, qw } = p;
@@ -187,8 +255,8 @@ function integrate(p, h) {
 /* ---------- cloth ---------- */
 const NX = CLOTH.nx, NZ = CLOTH.nz, NP = NX * NZ;
 export const HX = CLOTH.w / (NX - 1), HZ = CLOTH.d / (NZ - 1);
-const idx = (i, j) => i * NZ + j;
-function makeCloth() {
+const idx = (i: number, j: number) => i * NZ + j;
+function makeCloth(): Cloth {
   const P = new Float32Array(NP * 3), Q = new Float32Array(NP * 3), W = new Float32Array(NP).fill(1);
   for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) {
     const k = idx(i, j) * 3;
@@ -209,7 +277,7 @@ function makeCloth() {
     if (i + 2 < NX) B.push(idx(i, j), idx(i + 2, j));
     if (j + 2 < NZ) B.push(idx(i, j), idx(i, j + 2));
   }
-  const rest = a => {
+  const rest = (a: number[]) => {
     const r = new Float32Array(a.length / 2);
     for (let c = 0; c < r.length; c++) {
       const i = a[c * 2] * 3, j = a[c * 2 + 1] * 3;
@@ -227,7 +295,7 @@ function makeCloth() {
 }
 // Burning cloth shrinks and curls: each particle scales the rest length of its links.
 const SHRINK = new Float32Array(NP).fill(1);
-function links(P, W, C, CL, k, cut, fire) {
+function links(P: Float32Array, W: Float32Array, C: Int32Array, CL: Float32Array, k: number, cut: Uint8Array, fire: boolean) {
   if (!fire) { linksFast(P, W, C, CL, k); return; }
   const ks = k * 0.25;
   for (let c = 0, n = CL.length; c < n; c++) {
@@ -247,7 +315,7 @@ function links(P, W, C, CL, k, cut, fire) {
   }
 }
 // Without fire, no link is cut or shrunk: the plain loop is a third faster.
-function linksFast(P, W, C, CL, k) {
+function linksFast(P: Float32Array, W: Float32Array, C: Int32Array, CL: Float32Array, k: number) {
   const ks = k * 0.25;
   for (let c = 0, n = CL.length; c < n; c++) {
     const ia = C[c * 2], ib = C[c * 2 + 1];
@@ -265,7 +333,7 @@ function linksFast(P, W, C, CL, k) {
 // The held hem leads each column: a particle stays within its rest path of the hem.
 // On the table the path runs over the pull edge, and over the far edge too.
 const EX = TABLE.hx + 0.004, EY = TOP - 0.004;
-function tether(sim) {
+function tether(sim: Sim) {
   const cl = sim.cloth, P = cl.P;
   for (let j = 0; j < NZ; j++) {
     const e = idx(NX - 1, j) * 3, hx = P[e], hy = P[e + 1], hz = P[e + 2];
@@ -291,8 +359,8 @@ function tether(sim) {
 // A flat 3D grid of the particles, 5 cm cells, rebuilt each cloth step.
 const GC = 0.05, GX0 = -1.6, GY0 = -0.05, GZ0 = -1.3, GXN = 110, GYN = 38, GZN = 52;
 const ghead = new Int32Array(GXN * GYN * GZN), gnext = new Int32Array(NP);
-const gi = (v, o, n) => Math.min(n - 1, Math.max(0, Math.floor((v - o) / GC)));
-function grid3(P) {
+const gi = (v: number, o: number, n: number) => Math.min(n - 1, Math.max(0, Math.floor((v - o) / GC)));
+function grid3(P: Float32Array) {
   ghead.fill(-1);
   for (let p = 0; p < NP; p++) {
     const c = (gi(P[p * 3], GX0, GXN) * GYN + gi(P[p * 3 + 1], GY0, GYN)) * GZN + gi(P[p * 3 + 2], GZ0, GZN);
@@ -300,7 +368,7 @@ function grid3(P) {
   }
 }
 // Calls f(p) for each particle in the cells round a sphere.
-function near(x, y, z, r, f) {
+function near(x: number, y: number, z: number, r: number, f: (p: number) => void) {
   const i0 = gi(x - r, GX0, GXN), i1 = gi(x + r, GX0, GXN), j0 = gi(y - r, GY0, GYN), j1 = gi(y + r, GY0, GYN), k0 = gi(z - r, GZ0, GZN), k1 = gi(z + r, GZ0, GZN);
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (let k = k0; k <= k1; k++) {
     for (let p = ghead[(i * GYN + j) * GZN + k]; p >= 0; p = gnext[p]) f(p);
@@ -308,7 +376,7 @@ function near(x, y, z, r, f) {
 }
 // The cloth's normal at each particle: its top side faces up on the table.
 const PN = new Float32Array(NP * 3);
-function normals(P) {
+function normals(P: Float32Array) {
   for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) {
     const a = idx(Math.min(NX - 1, i + 1), j) * 3, b = idx(Math.max(0, i - 1), j) * 3, c = idx(i, Math.min(NZ - 1, j + 1)) * 3, d = idx(i, Math.max(0, j - 1)) * 3;
     const ex = P[a] - P[b], ey = P[a + 1] - P[b + 1], ez = P[a + 2] - P[b + 2];
@@ -319,8 +387,8 @@ function normals(P) {
   }
 }
 // The four legs, as upright cylinders under the block.
-const LEG_R = 0.03, LEGS = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [a * (TABLE.hx - 0.07), b * (TABLE.hz - 0.07)]);
-function legPush(P, k, r) {
+const LEG_R = 0.03, LEGS: [number, number][] = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [a * (TABLE.hx - 0.07), b * (TABLE.hz - 0.07)]);
+function legPush(P: Float32Array, k: number, r: number) {
   const x = P[k], z = P[k + 2];
   if (P[k + 1] > BY0 + 0.02) return;
   for (const [lx, lz] of LEGS) {
@@ -333,9 +401,9 @@ function legPush(P, k, r) {
 // A link or a quad between particles must not cut the table's rounded edge.
 // The particles alone pass that test while their chord cuts the corner.
 const QN = (NX - 1) * (NZ - 1);
-function chords(P) {
+function chords(P: Float32Array) {
   const lo = BY0 - 0.04, hx = TABLE.hx + 0.03, hz = TABLE.hz + 0.03;
-  const push = (ks, n, x, y, z) => {
+  const push = (ks: number[], n: number, x: number, y: number, z: number) => {
     if (y > TOP + 0.03 || y < lo || Math.abs(x) > hx || Math.abs(z) > hz) return;
     const d = block(x, y, z) - CR;
     if (d >= 0) return;
@@ -354,7 +422,7 @@ function chords(P) {
 }
 // Cloth layers keep a gap, so a heap on the floor does not pass through itself.
 const SELF = 0.016;
-function selfCollide(P, W) {
+function selfCollide(P: Float32Array, W: Float32Array) {
   for (let p = 0; p < NP; p++) {
     if (W[p] === 0) continue;
     const k = p * 3, pi = (p / NZ) | 0, pj = p - pi * NZ;
@@ -371,7 +439,7 @@ function selfCollide(P, W) {
     });
   }
 }
-function collide(sim, flyCheck) {
+function collide(sim: Sim, flyCheck: boolean) {
   const cl = sim.cloth, P = cl.P, Q = cl.Q;
   let onTop = 0;
   chords(P);
@@ -429,8 +497,8 @@ function collide(sim, flyCheck) {
 }
 // A grid of the particles on the table, for the cloth under a piece.
 const CELL = 0.05;
-const gkey = (i, j) => (i + 100) * 1000 + (j + 100);
-function hashCloth(sim) {
+const gkey = (i: number, j: number) => (i + 100) * 1000 + (j + 100);
+function hashCloth(sim: Sim) {
   const cl = sim.cloth, g = cl.grid, P = cl.P;
   for (const v of g.values()) v.length = 0;
   for (let p = 0; p < NP; p++) {
@@ -442,10 +510,10 @@ function hashCloth(sim) {
     l.push(p);
   }
 }
-const CV = [0, 0, 0];
+const CV: Vec3 = [0, 0, 0];
 // The cloth's velocity at a point of the table's skin, or null where the wood is bare.
 // On the top the search is flat; on a face it is in 3D.
-function clothUnder(sim, x, z, h, y = -1) {
+function clothUnder(sim: Sim, x: number, z: number, h: number, y = -1) {
   const cl = sim.cloth, P = cl.P, Q = cl.Q;
   const i0 = Math.floor(x / CELL), j0 = Math.floor(z / CELL);
   let best = 0.045 * 0.045, bp = -1;
@@ -465,7 +533,7 @@ function clothUnder(sim, x, z, h, y = -1) {
   CV[0] = (P[k] - Q[k]) / (h * 2); CV[1] = (P[k + 1] - Q[k + 1]) / (h * 2); CV[2] = (P[k + 2] - Q[k + 2]) / (h * 2);
   return CV;
 }
-function clothStep(sim, h, damp = 0.9965, iters = ITERS) {
+function clothStep(sim: Sim, h: number, damp = 0.9965, iters = ITERS) {
   const cl = sim.cloth, P = cl.P, Q = cl.Q, W = cl.W, hand = sim.hand;
   const g = G * h * h;
   let vmax = 0;
@@ -507,11 +575,11 @@ function clothStep(sim, h, damp = 0.9965, iters = ITERS) {
 
 /* ---------- liquid ---------- */
 // Each glass carries a slosh oscillator: the first mode of a cylinder of its radius.
-function makeLiquid(kind) {
+function makeLiquid(kind: LiquidKind) {
   const r = kind === 'wine' ? 0.04 : 0.034;
   return { kind, f: FILL[kind], sx: 0, sz: 0, vx: 0, vz: 0, w: Math.sqrt(G * 1.84 / r), pour: 0 };
 }
-function sloshStep(sim, b, h) {
+function sloshStep(sim: Sim, b: Piece, h: number) {
   const L = b.liq;
   if (!L || b.gone) return;
   // The surface leans against the glass's own acceleration, and lags it.
@@ -538,14 +606,14 @@ function sloshStep(sim, b, h) {
 }
 
 /* ---------- sim ---------- */
-export function makeSim() {
+export function makeSim(): Sim {
   const bodies = SETTING.map(s => {
     const b = makeBody(s.kind, s);
     if (s.kind === 'wine' || s.kind === 'tumbler') b.liq = makeLiquid(s.kind);
     home(b);
     return b;
   });
-  const sim = {
+  const sim: Sim = {
     t: 0, acc: 0, calm: false, events: [], bodies, shards: [], drops: [], glitter: [], puddles: [],
     cloth: makeCloth(), hand: { pins: null, x: 0, y: 0, x0: 0, y0: 0, tx: 0, ty: 0, vx: 0, vy: 0, follow: false, auto: 0, drop: 0 },
     quiet: 0, reset: null, dirty: false, flame: { lean: 0, v: 0, out: 0, down: 0, touch: 0 }, wind: 0, yankV: 0, clear: 0,
@@ -557,7 +625,7 @@ export function makeSim() {
   regrid(sim);
   return sim;
 }
-function settle(sim, secs) {
+function settle(sim: Sim, secs: number) {
   const n = Math.round(secs / H);
   // A heavy damping lets the drape come to rest in the pre-roll.
   for (let s = 0; s < n; s++) clothStep(sim, H, s < n * 0.6 ? 0.985 : 0.995, 18);
@@ -567,7 +635,7 @@ function settle(sim, secs) {
 
 /* ---------- hand ---------- */
 // The hand takes the whole hem at once, as two hands would.
-export function grab(sim, x, y) {
+export function grab(sim: Sim, x: number, y: number) {
   const hand = sim.hand, cl = sim.cloth, P = cl.P;
   if (sim.reset) return false;
   hand.pins = [];
@@ -583,14 +651,14 @@ export function grab(sim, x, y) {
   sim.events.push({ type: 'grab' });
   return true;
 }
-export function moveHand(sim, x, y) {
+export function moveHand(sim: Sim, x: number, y: number) {
   const hand = sim.hand;
   if (!hand.pins || hand.follow) return;
   hand.tx = Math.min(x, 5); hand.ty = clamp(y, -0.3, 1.6);
   wakeCloth(sim);
 }
 // A fast release follows through; a slow one lets the hem drop.
-export function letGo(sim, vx, vy) {
+export function letGo(sim: Sim, vx: number, vy: number) {
   const hand = sim.hand;
   if (!hand.pins || hand.follow) return;
   const sp = Math.hypot(vx, vy);
@@ -602,7 +670,7 @@ export function letGo(sim, vx, vy) {
     sim.events.push({ type: 'yank', v: sim.yankV });
   } else drop(sim);
 }
-function drop(sim) {
+function drop(sim: Sim) {
   const hand = sim.hand, cl = sim.cloth;
   if (!hand.pins) return;
   for (const pin of hand.pins) cl.W[pin.p] = 1;
@@ -610,7 +678,7 @@ function drop(sim) {
   sim.events.push({ type: 'release' });
 }
 // Space: a clean yank at speed v, down and toward the viewer.
-export function autoYank(sim, v) {
+export function autoYank(sim: Sim, v: number) {
   if (sim.hand.pins || sim.reset || sim.cloth.onTop < NP * 0.2) return false;
   const P = sim.cloth.P;
   let x = 0, y = 0;
@@ -623,7 +691,7 @@ export function autoYank(sim, v) {
   sim.events.push({ type: 'yank', v });
   return true;
 }
-function handStep(sim, h, f) {
+function handStep(sim: Sim, h: number, f: number) {
   const hand = sim.hand;
   if (!hand.pins) return;
   if (!hand.follow) {
@@ -653,22 +721,22 @@ function handStep(sim, h, f) {
   }
 }
 // The grids follow a cloth that moved while it slept: after a settle or a reset.
-function regrid(sim) {
+function regrid(sim: Sim) {
   const P = sim.cloth.P;
   grid3(P); normals(P); hashCloth(sim);
 }
-function wakeCloth(sim) {
+function wakeCloth(sim: Sim) {
   const cl = sim.cloth;
   if (!cl.awake) { cl.Q.set(cl.P); cl.awake = true; }
   cl.still = 0;
 }
 
 /* ---------- pieces ---------- */
-function wake(b) { if (!b.awake && !b.gone) { b.awake = true; b.still = 0; } }
+function wake(b: Piece) { if (!b.awake && !b.gone) { b.awake = true; b.still = 0; } }
 // Plane contacts: normal passes first, then one friction solve at the centroid.
 // Friction per sphere on a ring makes yaw noise, so it acts once on the whole patch.
 const CT = new Float64Array(64 * 11);
-function normal(a, cx, cy, cz, nx, ny, nz, e, first) {
+function normal(a: Rigid, cx: number, cy: number, cz: number, nx: number, ny: number, nz: number, e: number, first: boolean) {
   const rax = cx - a.x, ray = cy - a.y, raz = cz - a.z;
   const vn = (a.vx + a.wy * raz - a.wz * ray) * nx + (a.vy + a.wz * rax - a.wx * raz) * ny + (a.vz + a.wx * ray - a.wy * rax) * nz;
   if (vn >= 0) return 0;
@@ -680,14 +748,15 @@ function normal(a, cx, cy, cz, nx, ny, nz, e, first) {
 }
 /* ---------- the cloth's surface for a piece ---------- */
 // The quads round a piece, gathered once per contact pass.
-const SF = { on: false, best: 1, sgn: 0, F: null };
-const SN = [0, 0, 0], SV = [0, 0, 0], CP = [0, 0, 0];
+const SF: { on: boolean; best: number; sgn: number; F: SurfaceCache | null } = { on: false, best: 1, sgn: 0, F: null };
+const SN: Vec3 = [0, 0, 0], SV: Vec3 = [0, 0, 0], CP: Vec3 = [0, 0, 0];
 const STAMP = new Int32Array(QN);
 let stampN = 0;
 const T_SURF = CR + 0.002;
-function onTopAt(P, k) { return P[k + 1] < TOP + 0.012 && P[k + 1] > TOP - 0.03 && Math.abs(P[k]) < TABLE.hx - 0.01 && Math.abs(P[k + 2]) < TABLE.hz - 0.01; }
+function onTopAt(P: Float32Array, k: number) { return P[k + 1] < TOP + 0.012 && P[k + 1] > TOP - 0.03 && Math.abs(P[k]) < TABLE.hx - 0.01 && Math.abs(P[k + 2]) < TABLE.hz - 0.01; }
 // Each piece keeps its list of quads for one cloth step; its reach covers the drift.
-function gather(sim, b) {
+function gather(sim: Sim, b: Body) {
+  if (sim.tick === undefined) return;
   SF.best = 1; SF.sgn = 0;
   let F = b.sfc;
   if (!F) F = b.sfc = { n: 0, at: -1, q: new Int32Array(512), c: new Float32Array(512 * 4), top: new Uint8Array(512) };
@@ -719,7 +788,7 @@ function gather(sim, b) {
   SF.on = F.n > 0;
 }
 // Closest point on triangle abc to p (Ericson); writes CP, returns the squared distance.
-function closest(P, a, b, c, px, py, pz) {
+function closest(P: Float32Array, a: number, b: number, c: number, px: number, py: number, pz: number) {
   const ax = P[a], ay = P[a + 1], az = P[a + 2];
   const abx = P[b] - ax, aby = P[b + 1] - ay, abz = P[b + 2] - az, acx = P[c] - ax, acy = P[c + 1] - ay, acz = P[c + 2] - az;
   const apx = px - ax, apy = py - ay, apz = pz - az;
@@ -746,10 +815,11 @@ function closest(P, a, b, c, px, py, pz) {
 const BW = [0, 0, 0], BEST = { d2: 0, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, vx: 0, vy: 0, vz: 0, top: 0 };
 // A sphere against the cloth near it. Returns the depth past the cloth's skin, or 0.
 // The piece keeps to its own side of the cloth; side flips only while the two are apart.
-function surfaceAt(sim, b, s, x, y, z, r) {
+function surfaceAt(sim: Sim, b: Body, s: number, x: number, y: number, z: number, r: number) {
   const cl = sim.cloth, P = cl.P, Q = cl.Q, reach = r + T_SURF + 0.03;
   let best = reach * reach, hit = false;
   const F = SF.F;
+  if (!F) return 0;
   for (let m = 0; m < F.n; m++) {
     const o = m * 4, ex = x - F.c[o], ey = y - F.c[o + 1], ez = z - F.c[o + 2], R = F.c[o + 3] + reach;
     if (ex * ex + ey * ey + ez * ez > R * R) continue;
@@ -800,7 +870,7 @@ function surfaceAt(sim, b, s, x, y, z, r) {
   SV[0] = BEST.vx - vn * SN[0]; SV[1] = BEST.vy - vn * SN[1]; SV[2] = BEST.vz - vn * SN[2];
   return pen;
 }
-function contacts(sim, b, h, events) {
+function contacts(sim: Sim, b: Body, h: number, events: SimEvent[] | null) {
   const S = b.S, L = b.L, shard = b.kind === 'shard';
   let n = 0, deep = 0, dx = 0, dy = 0, dz = 0, under = false, cv = 0;
   SF.on = false;
@@ -903,7 +973,7 @@ function contacts(sim, b, h, events) {
       }
     }
     if (hit > 0.3) {
-      if (floor && BREAKS.has(b.kind) && hit > BREAK_V[b.kind] && !b.breakAt) b.breakAt = { v: hit, x: hx, z: hz };
+      if (floor && b.kind !== 'shard' && BREAKS.has(b.kind) && hit > BREAK_V[b.kind] && !b.breakAt) b.breakAt = { v: hit, x: hx, z: hz };
       else if (events) events.push({ type: shard ? 'tink' : floor ? 'floor' : 'knock', kind: b.kind, sub: b.sub, v: hit, x: hx, y: floor ? 0 : TOP, z: hz, cloth: under });
     }
   }
@@ -913,12 +983,12 @@ function contacts(sim, b, h, events) {
     spheres(b);
   }
   // The trailing edge of the cloth flicks a piece as it slips out.
-  if (!shard) {
+  if (b.kind !== 'shard') {
     if (b.onCloth && !under && b.clothV > 0.7 && !b.kicked && b.y < TOP + 0.3) { b.kicked = true; kick(sim, b, b.clothV, events || []); }
     b.onCloth = under; b.clothV = under ? cv : b.clothV * 0.5;
   }
 }
-function kick(sim, b, v, events) {
+function kick(sim: Sim, b: Piece, v: number, events: SimEvent[]) {
   const k = clamp(v / 6, 0.15, 1), j = Math.random;
   const tall = b.kind === 'wine' || b.kind === 'tumbler' || b.kind === 'stick';
   b.vy += tall ? 0.015 + 0.025 * k : 0.035 + 0.06 * k;
@@ -927,7 +997,7 @@ function kick(sim, b, v, events) {
   b.wx += (j() - 0.5) * spin; b.wz += (j() - 0.3) * spin * (tall ? 1 : 0.4); b.wy += (j() - 0.5) * (tall ? 0.6 : 2.4) * k;
   events.push({ type: 'kick', kind: b.kind, v: k, x: b.x, y: b.y, z: b.z });
 }
-function pairs(sim, events) {
+function pairs(sim: Sim, events: SimEvent[]) {
   const B = sim.bodies;
   for (let a = 0; a < B.length; a++) {
     const A = B[a];
@@ -955,14 +1025,17 @@ function pairs(sim, events) {
 }
 
 /* ---------- shatter ---------- */
-const plans = new Map();
+const plans = new Map<Piece, ShardPlan[]>();
 // Each breakable piece keeps one shard plan; a new round turns it.
-export function planOf(b) {
+export function planOf(b: Piece) {
   if (!plans.has(b)) plans.set(b, shardPlan(b.kind));
-  return plans.get(b);
+  const plan = plans.get(b);
+  if (!plan) throw new Error('Shard plan is not initialised');
+  return plan;
 }
-function shatter(sim, b, events) {
+function shatter(sim: Sim, b: Piece, events: SimEvent[]) {
   const at = b.breakAt;
+  if (!at) return;
   b.breakAt = null; b.gone = true; b.awake = false;
   const plan = planOf(b);
   const turn = Math.random() * Math.PI * 2, ct = Math.cos(turn / 2), st = Math.sin(turn / 2);
@@ -979,7 +1052,7 @@ function shatter(sim, b, events) {
       br: Math.max(...pl.pts.map(([x, y, z]) => Math.hypot(x - pl.c[0], y - pl.c[1], z - pl.c[2]))) + 0.003,
       x: b.x + R[0] * lx + R[1] * ly + R[2] * lz, y: Math.max(0.006, b.y + R[3] * lx + R[4] * ly + R[5] * lz), z: b.z + R[6] * lx + R[7] * ly + R[8] * lz,
       qx, qy, qz, qw, awake: true, still: 0, gone: false, age: 0, fade: 1, cside: b.cside,
-    };
+    } as Shard;
     // Pieces burst out across the boards, the base pieces least.
     const dx = s.x - at.x, dz = s.z - at.z, dl = Math.hypot(dx, dz) || 1, base = n === 0;
     const burst = (base ? 0.25 : 0.6 + Math.random() * 1.2) * clamp(at.v / 3.5, 0.5, 1.4);
@@ -1008,13 +1081,13 @@ function shatter(sim, b, events) {
   }
   events.push({ type: 'shatter', kind: b.kind, v: at.v, x: at.x, y: 0, z: at.z });
 }
-function splash(sim, kind, x, y, z, vx, vz, n) {
+function splash(sim: Sim, kind: LiquidKind, x: number, y: number, z: number, vx: number, vz: number, n: number) {
   for (let i = 0; i < n && sim.drops.length < 220; i++) {
     const a = Math.random() * Math.PI * 2, sp = 0.3 + Math.random() * 1.4;
     sim.drops.push({ kind, x, y, z, vx: vx * 0.3 + Math.cos(a) * sp, vy: 0.3 + Math.random() * 1.2, vz: vz * 0.3 + Math.sin(a) * sp, s: 0.0025 + Math.random() * 0.004 });
   }
 }
-function puddle(sim, kind, x, y, z, r, fast) {
+function puddle(sim: Sim, kind: LiquidKind, x: number, y: number, z: number, r: number, fast: boolean) {
   // A puddle on the table stops at its edge.
   if (y > TOP - 0.01) r = Math.min(r, Math.max(0.01, Math.min(TABLE.hx - Math.abs(x), TABLE.hz - Math.abs(z)) - 0.004));
   // A drop near a puddle feeds it.
@@ -1027,7 +1100,7 @@ function puddle(sim, kind, x, y, z, r, fast) {
 }
 
 /* ---------- step ---------- */
-export function step(sim, dt) {
+export function step(sim: Sim, dt: number) {
   if (sim.reset) { resetTick(sim, dt); return; }
   sim.acc = Math.min(sim.acc + dt, 1 / 20);
   const n = Math.floor(sim.acc / H);
@@ -1087,7 +1160,7 @@ export function step(sim, dt) {
   if (sim.fireT) { douse(sim); burn(sim, h); }
   settleTest(sim, h);
 }
-function pours(sim, h, events) {
+function pours(sim: Sim, h: number, events: SimEvent[]) {
   for (const b of sim.bodies) {
     const L = b.liq;
     if (!L || L.pour <= 0) continue;
@@ -1103,7 +1176,7 @@ function pours(sim, h, events) {
     L.pour = 0;
   }
 }
-function particles(sim, h, events) {
+function particles(sim: Sim, h: number, events: SimEvent[]) {
   const D = sim.drops;
   for (let i = D.length - 1; i >= 0; i--) {
     const d = D[i];
@@ -1131,8 +1204,8 @@ function particles(sim, h, events) {
 }
 // The candle flame leans in the wind of the passing cloth.
 // A fallen candle burns on for a few seconds and lights any cloth at its flame.
-const FP = [0, 0, 0];
-function flamePoint(b) {
+const FP: Vec3 = [0, 0, 0];
+function flamePoint(b: Piece) {
   const R = b.R, ly = CANDLE.y1 + 0.014 - b.c[1];
   FP[0] = b.x + R[1] * ly;
   FP[1] = b.y + R[4] * ly;
@@ -1141,7 +1214,7 @@ function flamePoint(b) {
   FP[1] += 0.008 * (1 - Math.max(0, R[4]));
   return FP;
 }
-function flame(sim, h) {
+function flame(sim: Sim, h: number) {
   const st = sim.bodies.find(b => b.kind === 'stick'), F = sim.flame;
   const cl = sim.cloth;
   // Only a cloth still on the table passes the candle.
@@ -1193,7 +1266,7 @@ function flame(sim, h) {
 const BURN_T = 6, SPREAD = 0.9, UPHILL = 7;
 const NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 // Embers fly, bounce low and die; one that lands on cloth lights it.
-function embers(sim, h) {
+function embers(sim: Sim, h: number) {
   const E = sim.embers, cl = sim.cloth, P = cl.P;
   for (let i = E.length - 1; i >= 0; i--) {
     const e = E[i];
@@ -1219,7 +1292,7 @@ function embers(sim, h) {
     if (e.life <= 0) E.splice(i, 1);
   }
 }
-function burn(sim, h) {
+function burn(sim: Sim, h: number) {
   const cl = sim.cloth, P = cl.P, heat = cl.heat, fuel = cl.fuel, cut = cl.cut;
   let n = 0, sx = 0, sy = 0, sz = 0;
   for (let p = 0; p < NP; p++) {
@@ -1271,7 +1344,7 @@ function burn(sim, h) {
   if (n && !cl.awake) wakeCloth(sim);
 }
 // Wine and water put out the cloth they soak.
-function douse(sim) {
+function douse(sim: Sim) {
   const cl = sim.cloth, P = cl.P;
   for (const d of sim.puddles) {
     if (d.r < 0.02) continue;
@@ -1281,7 +1354,7 @@ function douse(sim) {
     });
   }
 }
-function settleTest(sim, h) {
+function settleTest(sim: Sim, h: number) {
   const cl = sim.cloth, hand = sim.hand;
   // The cloth sleeps when no particle moves 3 mm in a quarter second.
   // A cloth that has left the table sleeps 2 s later, once it lies low.
@@ -1319,7 +1392,9 @@ function settleTest(sim, h) {
     else if (b.still > 0.125) {
       const S = b.snap, dq = Math.abs(S[3] * b.qx + S[4] * b.qy + S[5] * b.qz + S[6] * b.qw);
       const ok = Math.hypot(b.x - S[0], b.y - S[1], b.z - S[2]) < 0.0015 && dq > 0.99997;
-      b.calm = ok ? b.calm + 1 : 0;
+      const calm = b.calm;
+      if (calm === undefined) throw new Error('Piece calm counter is not initialised');
+      b.calm = ok ? calm + 1 : 0;
       b.snap = [b.x, b.y, b.z, b.qx, b.qy, b.qz, b.qw]; b.still = 0;
       if (b.calm >= 2) { b.awake = false; b.snap = null; b.vx = b.vy = b.vz = b.wx = b.wy = b.wz = 0; }
     }
@@ -1336,7 +1411,7 @@ function settleTest(sim, h) {
 
 /* ---------- state ---------- */
 // The sim needs frames while anything moves.
-export function busy(sim) {
+export function busy(sim: Sim) {
   if (sim.reset || sim.hand.pins || sim.cloth.awake || sim.drops.length || sim.fireT || sim.embers.length) return true;
   if (sim.bodies.some(b => b.awake) || sim.shards.some(s => s.awake) || sim.glitter.some(g => !g.still)) return true;
   if (sim.puddles.some(p => p.r < p.max - 1e-4)) return true;
@@ -1344,11 +1419,11 @@ export function busy(sim) {
   return sim.bodies.some(b => b.liq && b.liq.f > 0 && !b.gone && (Math.abs(b.liq.sx) + Math.abs(b.liq.sz) > 0.003 || Math.abs(b.liq.vx) + Math.abs(b.liq.vz) > 0.03));
 }
 // Pieces moved or broke, or the cloth left its place.
-export function changed(sim) { return sim.dirty; }
+export function changed(sim: Sim) { return sim.dirty; }
 
 /* ---------- reset ---------- */
 // The pieces lift, the cloth flies back under them, and each piece sets down.
-export function startReset(sim) {
+export function startReset(sim: Sim) {
   if (sim.reset || sim.hand.pins || !sim.dirty) return false;
   const cl = sim.cloth;
   const stagger = sim.calm ? 0 : 0.055;
@@ -1367,11 +1442,12 @@ export function startReset(sim) {
   sim.events.push({ type: 'reset' });
   return true;
 }
-const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-const out3 = t => 1 - Math.pow(1 - t, 3);
+const ease = (t: number) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const out3 = (t: number) => 1 - Math.pow(1 - t, 3);
 const T_LIFT = 0.45, T_CLOTH = 1.0, T_SET = 0.5;
-function resetTick(sim, dt) {
+function resetTick(sim: Sim, dt: number) {
   const R = sim.reset, cl = sim.cloth;
+  if (!R || !R.fuel || !cl.rest) return;
   R.t += dt;
   const t = R.t;
   // Shards, glitter, drops and puddles fade.
@@ -1442,7 +1518,7 @@ function resetTick(sim, dt) {
     sim.events.push({ type: 'ready' });
   }
 }
-function slerp(a, b, t, out) {
+function slerp(a: Quaternion, b: Quaternion, t: number, out: Quaternion) {
   let bx = b.qx, by = b.qy, bz = b.qz, bw = b.qw;
   let d = a.qx * bx + a.qy * by + a.qz * bz + a.qw * bw;
   if (d < 0) { bx = -bx; by = -by; bz = -bz; bw = -bw; d = -d; }
@@ -1454,7 +1530,7 @@ function slerp(a, b, t, out) {
 }
 
 // The table resets by itself once all is still for 2.5 s.
-export function autoReset(sim, dt, active) {
+export function autoReset(sim: Sim, dt: number, active: boolean) {
   if (sim.reset || !sim.dirty || active) { sim.quiet = 0; return; }
   sim.quiet += dt;
   if (sim.quiet > 2.5) startReset(sim);
