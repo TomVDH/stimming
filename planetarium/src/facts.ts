@@ -5,11 +5,18 @@
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'earth' | 'saturn' | 'moon';
+export type BodyKey = 'venus' | 'earth' | 'saturn' | 'moon';
 
 const R_EARTH = WORLDS.earth.rKm;
 
 export const FACTS: Record<BodyKey, CatalogFact> = {
+  venus: {
+    id: 'venus', name: 'Venus', type: 'rocky planet', place: '2nd from the Sun', latin: null,
+    rows: [['radius', '0.95 R⊕, 6,052 km'], ['mass', '0.815 M⊕'], ['distance', '0.723 AU from the Sun'],
+      ['day', '243.0 d, backward; the cloud tops lap it in about 4 d'], ['year', '224.7 d'], ['tilt', '2.6°'],
+      ['surface', '464 °C under 93 bar of air'], ['moons', 'none']],
+    wiki: 'https://en.wikipedia.org/wiki/Venus', colour: WORLDS.venus.colour, compare: WORLDS.venus.rKm / R_EARTH,
+  },
   earth: {
     id: 'earth', name: 'Earth', type: 'rocky planet', place: '3rd from the Sun', latin: 'Terra',
     rows: [['radius', '6,378 km at the equator'], ['mass', '5.97 × 10²⁴ kg'], ['distance', '1 AU from the Sun, 150 million km'],

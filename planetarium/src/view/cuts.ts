@@ -27,6 +27,12 @@ export type Cut = {
 
 // At least two cuts per world, after famous photographs.
 export const CUTS: Partial<Record<WorldId, Cut[]>> = {
+  venus: [
+    // Mariner 10, 1974: the first close look at the cloud deck, nearly full.
+    { id: 'mariner', label: 'Mariner 10', eye: [25, 8, 6], lens: 26 },
+    // Near the Sun's line: a thin crescent, its air lit all round.
+    { id: 'crescent', label: 'Thin crescent', eye: [168, 4, 5], lens: 34 },
+  ],
   earth: [
     // Apollo 17, 1972: the full disc, the Sun behind the camera.
     { id: 'marble', label: 'Blue Marble', eye: [0, -15, 5.6], lens: 30 },

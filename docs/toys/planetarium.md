@@ -146,6 +146,8 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/rings.ts` | 114 | Saturn's rings in TSL: a lit slab, the planet's shadow, glitter; the rings' shadow on the clouds |
 | `src/world/ringdata.ts` | 95 | Saturn's rings as numbers: optical depth, colour and dust by radius |
 | `src/world/satellites.ts` | 45 | Moons shown as points: Saturn's seven, their orbits, sizes and periods; the place on the orbit |
+| `src/world/venus.ts` | 80 | Venus's cloud deck in TSL: the profile, the dark Y, streaks on two cross-faded phases, the polar hoods |
+| `src/world/venusclouds.ts` | 73 | Venus's cloud tops as numbers: winds, drift and colours by latitude; the Y's shape |
 | `maps/` | 3.6 MB | Earth's and the Moon's maps, 4096 × 2048 WebP; Earth's clouds 2048 × 1024 (`CREDITS.md`) |
 | `src/ui/bar.ts` | 159 | The bar, the Moons tray, the keys, the camera's, the cuts' and the card's Dev rows |
 | `src/ui/glyphs.ts` | 37 | The tray icons |
@@ -163,7 +165,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | Saturn fluid | Half-float targets, 512 x 256; at most every 50 ms, on Saturn only | `flow.ts`: curl, velocity, divergence, 16 Jacobi steps, gradient, two flow maps | Saturn's eddies on its jets; the flow maps carry each texel's start point |
 | Saturn bands | Two 2048 x 1024 half-float targets, ping-pong | `saturn.ts`: the paint pass | The band map: latitude shift, brightness, tint, the polar vortices |
 | Rings | Screen, after the planet | `rings.ts`: `MeshBasicNodeMaterial`, a 720-segment annulus, premultiplied, no depth write | Saturn's rings: the slab's light, the planet's shadow, glitter |
-| Scene | Screen | Earth: `MeshPhysicalNodeMaterial`; the Moon: `MeshStandardNodeMaterial`, Lommel-Seeliger; Saturn: `MeshStandardNodeMaterial`, the band map | The picked world and its moons, or its world, in the Sun's directional light |
+| Scene | Screen | Earth: `MeshPhysicalNodeMaterial`; the Moon: `MeshStandardNodeMaterial`, Lommel-Seeliger; Saturn: `MeshStandardNodeMaterial`, the band map; Venus: `MeshStandardNodeMaterial`, the cloud profile and noise | The picked world and its moons, or its world, in the Sun's directional light |
 | Air shell | Screen, over Earth | `MeshBasicNodeMaterial`, a TSL ray march, 20 samples | A shell 100 km high, in the globe's own space; draws only the rays that miss the ground (the limb); premultiplied blend |
 | Aurora shell | Screen, over the air | `MeshBasicNodeMaterial`, a TSL ray march, 56 samples, additive | A shell 95 to 330 km high, in the globe's own space; five probes skip rays far from the ovals or in daylight |
 | Sun disc | Screen | `MeshBasicNodeMaterial`, a billboard 1500 radii out, depth tested | The Sun at its true size, never under 1.5 px; the world hides it; tinted by the air |
@@ -203,6 +205,8 @@ The thunderstorms (Tom, 2026-12-06: 'Yes, storms') flash in the night side's clo
 Saturn's bands (Tom, 2026-12-06: 'we could use our fire / smoke fluid sader to do the hex storm and betwee bands', then 'finer nad more subtle', 'keep the top storm hexagonal') need no map. A profile holds the albedo and the east wind by latitude. The winds follow Cassini's cloud tracking (García-Melendo and others, 2011): 0.42 km/s at the equator, jets at 47°, 61°, 75° and 89°. The colours are read from Cassini's mosaics: cream at the equator, a blue-grey north pole, a golden south pole. A stable fluid on a 512 x 256 longitude-latitude grid, with the sphere's metric, stirs the eddies: advection, vorticity confinement, 16 Jacobi steps, relaxation to the jets over a day. Two flow maps carry each texel's start point and cross-fade every 3 true days. Each map holds only the eddies' share; the paint pass adds the jets' turn, so half floats keep their precision. The band map (2048 x 1024) repaints at most every 50 ms, on Saturn only. The hexagon bends the band lines near 77° N into six sides and stands still on the turn; the eddies are quiet there. Each pole has a spiral vortex that turns in about 12 h. The rings (Tom, 2026-12-06: 'Yes, commit') lie in the equator plane and do not turn. Their profile (`ringdata.ts`) holds optical depth, colour and dust by radius, 4096 texels from the D ring to past the F ring, after Colwell and others (2009): the C ring, the B ring's four parts, the Cassini Division, the A ring with the Encke and Keeler gaps, the F ring's core and sheath. Each face is a classical slab with single scatter: the lit face reflects, the unlit face passes light through, so the dense B ring goes dark from behind. Two Henyey-Greenstein lobes mix by dust: -0.3 for ice, 0.75 for dust. Single scatter alone leaves the B ring a quarter as bright as seen, so a gain of 4 stands in for multiple scatter. Finer ringlets and wakes fade out where a pixel spans them; a few grains glitter as the eye moves. A ray to the oblate planet casts its shadow on the rings; a ray to the ring plane casts the rings' shadow on the clouds, by the depth there.
 
 Saturn's seven largest moons (Tom, 2026-12-06: 'Moons as points') show as lit dots with small B612 names on the pull back: Mimas, Enceladus, Tethys, Dione, Rhea, Titan, Iapetus. Distances, sizes, periods and inclinations come from JPL; the place along each orbit is a fixed spread, not today's. They run on Saturn's clock, the way it turns. A dot grows with the moon (1.5 to 4 px), dims with its phase and in Saturn's shadow, and hides behind the planet. A name gives way to the rings and to a larger moon's name. The layer is DOM over the stage (`ui/points.ts`); it fades in just past the full view and hides in a camera cut.
+
+Venus (Tom, 2026-12-06: 'Yes, commit Venus') shows its cloud deck, drawn in code: no public-domain map of the cloud tops exists. The globe turns backward with the equator's cloud tops, once in 4.45 days (100 m/s, 70 km up), so the deck moves at its true pace; the ground's 243-day day stays on the card. A profile holds the albedo and the drift by latitude: cream, whiter polar hoods with a bright collar near 64°. The wind stays near 100 m/s to 50° (Khatuntsev and others, 2013), so mid-latitudes lap faster and run ahead; streaks drift on that, in two phases of 1.5 true days that cross-fade, as Uranus's. The streaks lean poleward against the flow, so they bow into chevrons. The dark Y lies on its side: a stem on the equator, arms ahead of it to 38°, and a fainter second Y on the far side. Dark marks tint toward ochre; light ones toward white. Two cuts: Mariner 10 (nearly full) and Thin crescent.
 
 The card, the article and the clock are DOM over the stage.
 
@@ -266,6 +270,7 @@ Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-
 | Mankovich and others (2019), Saturn's rotation from ring seismology | Data: Saturn's day | Published result | Not yet |
 | García-Melendo and others (2011), Saturn's winds from Cassini | Data: Saturn's wind profile | Published result | Not yet |
 | Colwell and others (2009), Saturn from Cassini-Huygens, ch. 13 | Data: the rings' edges, gaps and optical depths | Published result | Not yet |
+| Khatuntsev and others (2013), Venus's cloud-top winds from Venus Express VMC | Data: Venus's wind profile | Published result | Not yet |
 | JPL Solar System Dynamics: planetary satellite mean elements and physical parameters | Data: Saturn's moons' orbits, sizes and albedos | Public domain (NASA) | Not yet |
 | Blue Marble: Next Generation, January and July 2004 (Reto Stöckli, NASA Earth Observatory) | Map: Earth's colour; with the relief, the land mask | Public domain (NASA) | `CREDITS.md`, credits page |
 | Black Marble 2016 (NASA Earth Observatory, Suomi NPP VIIRS) | Map: Earth's night lights | Public domain (NASA) | `CREDITS.md`, credits page |
@@ -288,6 +293,7 @@ Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-
 - `tests/planetarium-moon.test.mjs`: the Moon's age by date, its angle at new and full moon, its tilted orbit, the system's places and sizes.
 - `tests/planetarium-satellites.test.mjs`: Saturn's moons against Kepler's third law, the way they run, Iapetus's tilt, the dots' sizes.
 - `tests/planetarium-saturn.test.mjs`: Saturn's winds and turn, its colours, the profile; the rings' depth by radius.
+- `tests/planetarium-venus.test.mjs`: Venus's cloud-top lap, winds and drift, colours, the profile, the Y.
 - `npm run build`, `npm run check`; the pane at `/planetarium/`, `?gl`, `?gpu`; 1280 px, 375 x 812, 812 x 375.
 
 ## Known issues

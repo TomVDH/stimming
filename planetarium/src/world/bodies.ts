@@ -3,7 +3,7 @@
 // Saturn's day is Mankovich and others (2019), from its ring waves.
 // Distances are the semi-major axes Wikipedia gives.
 
-export type WorldId = 'earth' | 'saturn' | 'moon';
+export type WorldId = 'venus' | 'earth' | 'saturn' | 'moon';
 
 export interface World {
   id: WorldId;
@@ -27,6 +27,9 @@ export interface World {
 }
 
 export const WORLDS: Record<WorldId, World> = {
+  // Venus turns with its cloud tops: they lap it backward in 4.45 days.
+  // The ground under them turns in 243 days; the card says so.
+  venus: { id: 'venus', name: 'Venus', group: 'Rocky', colour: 'oklch(0.9 0.05 90)', rKm: 6051.8, flat: 1, tilt: 2.64, dayH: -106.85, au: 0.723 },
   earth: { id: 'earth', name: 'Earth', group: 'Rocky', colour: 'oklch(0.74 0.1 240)', rKm: 6378.137, flat: 0.99665, tilt: 23.44, dayH: 23.9345, au: 1 },
   saturn: { id: 'saturn', name: 'Saturn', group: 'Giants', colour: 'oklch(0.86 0.08 85)', rKm: 60268, flat: 0.90204, tilt: 26.73, dayH: 10.5606, au: 9.583 },
   // The Moon's day is its sidereal month; its tilt is to the ecliptic.
@@ -34,7 +37,7 @@ export const WORLDS: Record<WorldId, World> = {
 };
 
 // The tray order; [ and ] step through it.
-export const ORDER: WorldId[] = ['earth', 'saturn'];
+export const ORDER: WorldId[] = ['venus', 'earth', 'saturn'];
 
 export const isWorld = (v: string | null): v is WorldId => v !== null && v in WORLDS;
 
