@@ -560,71 +560,187 @@ vec3 chEye(vec2 uv, float t, vec2 look, float s) {
   }
   return mix(col, vec3(0.08, 0.03, 0.06), fill(lash, 0.005));
 }
-// A radar sweep paints drifting rain as it passes.
+// A weather radar: the sweep lights rain cells and the phosphor lets them fade.
+// A plane crosses with old echoes; land lies faint under it all.
 vec3 chRadar(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
   float r = length(p), a = atan(p.y, p.x);
-  vec3 col = vec3(0.01, 0.06, 0.03);
-  float da = mod(t * 1.4 - a, 2.0 * PI), trail = exp(-da * 1.6), disc = step(r, 0.47);
-  float w = fbm(p * 5.0 + vec2(t * 0.06, t * 0.02));
-  vec3 rc = mix(vec3(0.1, 0.85, 0.25), vec3(1.0, 0.9, 0.1), smoothstep(0.6, 0.7, w));
-  rc = mix(rc, vec3(1.0, 0.25, 0.15), smoothstep(0.7, 0.78, w));
-  col += rc * smoothstep(0.52, 0.56, w) * disc * (0.3 + 0.7 * trail);
-  col += vec3(0.1, 0.5, 0.2) * smoothstep(0.004, 0.0, abs(fract(r * 8.0 + 0.5) - 0.5) / 8.0) * disc * 0.6;
-  col += vec3(0.1, 0.5, 0.2) * smoothstep(0.004, 0.0, min(abs(p.x), abs(p.y))) * disc * 0.5;
-  col += vec3(0.25, 1.0, 0.45) * (trail * 0.3 + exp(-da * 40.0) * 0.6) * disc;
-  return col * mix(1.0, 0.3, smoothstep(0.46, 0.48, r));
-}
-// Lava rises and sinks in slow blobs.
-vec3 chLava(vec2 uv, float t) {
-  vec2 p = (uv - 0.5) * ASP;
-  float f = 0.0;
-  for (int i = 0; i < 6; i++) {
-    float fi = float(i);
-    vec2 c = vec2(0.42 * sin(fi * 1.7 + t * 0.13 * (1.0 + fi * 0.17)), 0.4 * sin(t * 0.23 * (0.6 + fi * 0.11) + fi * 2.3));
-    float r = 0.075 + 0.03 * sin(fi * 3.1);
-    f += r * r / (dot(p - c, p - c) + 0.0005);
+  const float R = 0.44, SW = 1.4;
+  // The bezel: dark metal lit from above.
+  vec3 col = mix(vec3(0.003, 0.004, 0.004), vec3(0.014, 0.016, 0.015), smoothstep(-0.5, 0.5, p.y)) * (1.0 - 0.3 * smoothstep(0.5, 0.7, r));
+  col += vec3(0.06, 0.07, 0.065) * smoothstep(0.012, 0.0, abs(r - R - 0.045)) * (0.5 + 0.5 * p.y / max(r, 0.01));
+  if (r < R) {
+    float da = mod(t * SW - a, 6.2832), glow = exp(-da * 0.9);
+    vec3 scr = vec3(0.01, 0.05, 0.025);
+    float land = fbm(p * 2.2 + 11.0);
+    scr += vec3(0.02, 0.06, 0.03) * smoothstep(0.48, 0.52, land);
+    // Rain: green, then yellow and red cores; bright when swept, then fading.
+    float w = fbm(p * 3.5 + vec2(t * 0.06, t * 0.02));
+    vec3 rc = mix(vec3(0.1, 0.85, 0.25), vec3(1.0, 0.9, 0.1), smoothstep(0.6, 0.7, w));
+    rc = mix(rc, vec3(1.0, 0.25, 0.15), smoothstep(0.7, 0.78, w));
+    scr += rc * smoothstep(0.52, 0.56, w) * (0.08 + 0.92 * glow);
+    scr += vec3(0.1, 0.5, 0.2) * 0.4 * (smoothstep(0.012, 0.004, abs(fract(r / R * 2.0 + 0.5) - 0.5) * R / 2.0) + smoothstep(0.01, 0.003, min(abs(p.x), abs(p.y))));
+    // The plane: one echo per sweep, the older ones dimmer.
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i), u = fract((t - fi * 6.2832 / SW) * 0.012 + 0.3);
+      vec2 bp = vec2(-0.4 + 0.8 * u, 0.22 - 0.3 * u);
+      float lit = i == 0 ? 0.25 + 0.75 * exp(-mod(t * SW - atan(bp.y, bp.x), 6.2832) * 0.9) : 0.5 - fi * 0.15;
+      scr += vec3(0.5, 1.0, 0.6) * fill(length(p - bp) - (i == 0 ? 0.022 : 0.016), PX) * lit;
+    }
+    // The sweep: a bright edge, a soft wake.
+    scr += vec3(0.25, 1.0, 0.45) * (exp(-da * 40.0) * 0.7 + exp(-da * 2.5) * 0.15);
+    // The glass darkens at its rim and catches the room up left.
+    scr *= 1.0 - 0.45 * smoothstep(R * 0.7, R, r);
+    scr += vec3(0.6, 0.8, 0.7) * 0.06 * smoothstep(0.22, 0.0, length(p - vec2(-0.15, 0.2)));
+    col = scr;
   }
-  vec3 bg = mix(vec3(0.24, 0.02, 0.22), vec3(0.55, 0.08, 0.28), uv.y) + vec3(0.3, 0.06, 0.0) * smoothstep(0.35, 0.9, f);
-  vec3 blob = mix(vec3(1.0, 0.33, 0.06), vec3(1.0, 0.86, 0.25), smoothstep(1.1, 3.2, f));
-  return mix(bg, blob, smoothstep(0.92, 1.08, f));
+  return mix(col, vec3(0.02), smoothstep(0.005, 0.0, abs(r - R)));
 }
-// The tree on the tree: a tiny tree whose sets swing too.
+// A lava lamp from inside the glass: lit wax rises, stretches, merges and sinks.
+// The bulb glows below the pool; the glass curves dark at its sides.
+vec3 chLava(vec2 uv, float t) {
+  vec2 p = (uv - 0.5) * ASP, gr = vec2(0.0);
+  float f = 0.0;
+  for (int i = 0; i < 7; i++) {
+    float fi = float(i), sp = t * 0.11 * (0.7 + fi * 0.13) + fi * 2.3;
+    vec2 c = vec2(0.36 * sin(fi * 1.7 + t * 0.05 * (1.0 + fi * 0.2)), 0.42 * sin(sp));
+    float r = 0.095 + 0.035 * sin(fi * 3.1);
+    // A fast blob stretches along its path.
+    vec2 q = (p - c) / vec2(1.0, 1.0 + 0.3 * abs(cos(sp)));
+    float d2 = dot(q, q) + 0.0006;
+    f += r * r / d2;
+    gr -= 2.0 * r * r * q / (d2 * d2);
+  }
+  float pool = smoothstep(-0.36, -0.5, p.y) * (0.9 + 0.2 * sin(p.x * 9.0 + t * 0.4));
+  f += pool * 1.4;
+  gr.y -= pool * 8.0;
+  vec3 bg = mix(vec3(0.5, 0.06, 0.3), vec3(0.2, 0.02, 0.2), uv.y);
+  bg += vec3(0.9, 0.25, 0.05) * exp(-uv.y * 5.0) * 0.35 + vec3(0.35, 0.07, 0.0) * smoothstep(0.35, 0.95, f);
+  // The wax domes: its slope sets the normal; the bulb lights it from below.
+  vec3 n = normalize(vec3(-gr / (f * f) * 0.05, 1.0));
+  float dif = max(dot(n, normalize(vec3(0.0, -0.7, 0.7))), 0.0);
+  float spe = pow(max(dot(reflect(-normalize(vec3(-0.4, 0.6, 0.7)), n), vec3(0.0, 0.0, 1.0)), 0.0), 20.0);
+  vec3 wax = mix(vec3(0.85, 0.18, 0.04), vec3(1.0, 0.75, 0.2), smoothstep(1.0, 3.5, f)) * (0.55 + 0.6 * dif) + vec3(1.0, 0.95, 0.85) * spe * 0.5;
+  vec3 col = mix(bg, wax, smoothstep(0.92, 1.08, f));
+  col *= 1.0 - 0.3 * smoothstep(1.3, 1.0, f) * smoothstep(0.92, 1.0, f);
+  col *= 1.0 - 0.55 * pow(abs(uv.x - 0.5) * 2.0, 2.5);
+  return col + vec3(1.0, 0.8, 0.9) * 0.12 * exp(-pow((uv.x - 0.22) * 30.0, 2.0));
+}
+// Where the mini tree's sets hang, before the wind moves them.
+const vec2 MT_A[6] = vec2[6](vec2(-0.136, 0.344), vec2(-0.29, 0.416), vec2(0.162, 0.412), vec2(0.32, 0.483), vec2(-0.152, 0.724), vec2(0.162, 0.735));
+// A branch-tip curl: an arc from one angle to another.
+float mtCurl(vec2 p, vec2 c, float r, float a0, float span) {
+  vec2 q = p - c;
+  if (mod(atan(q.y, q.x) - a0, 6.2832) < span) return abs(length(q) - r);
+  return min(length(q - r * vec2(cos(a0), sin(a0))), length(q - r * vec2(cos(a0 + span), sin(a0 + span))));
+}
+// A mini set: its hook, its centre and its swing.
+vec4 mtSet(int i, float t, float sw, float gust, out float ang) {
+  float fi = float(i);
+  ang = (0.15 + 0.2 * gust) * sin(t * 2.1 + fi * 1.3);
+  vec2 a = MT_A[i] + vec2(sw * MT_A[i].y / 0.42, 0.0), dir = vec2(sin(ang), -cos(ang));
+  return vec4(a, a + dir * (0.09 + 0.015 * mod(fi, 3.0)));
+}
+// The tree on the tree: the toy in small, on a night hill.
+// Its sets swing in gusts, glow on the bark and change channel.
 vec3 chTree(vec2 uv, float t, float s) {
-  vec2 p = (uv - vec2(0.5, 0.06)) * ASP;
-  vec3 col = mix(vec3(0.05, 0.03, 0.14), vec3(0.17, 0.07, 0.27), uv.y);
-  float sw = 0.02 * sin(t * 1.2);
+  vec2 p = (uv - vec2(0.5, 0.1)) * ASP;
+  vec3 sky = mix(vec3(0.04, 0.03, 0.12), vec3(0.18, 0.08, 0.3), uv.y), col = sky;
+  vec2 mp = (uv - vec2(0.84, 0.8)) * ASP;
+  col += vec3(0.6, 0.55, 0.7) * 0.15 * exp(-length(mp) * 8.0);
+  col = mix(col, vec3(1.0, 0.95, 0.8), fill(length(mp) - 0.06, PX) * (1.0 - fill(length(mp - vec2(0.026, 0.014)) - 0.054, PX)));
+  float gust = 0.5 + 0.5 * sin(t * 0.35 + s * 4.0), sw = (0.015 + 0.02 * gust) * sin(t * 1.3);
+  // The sets light the air and the bark around them.
+  vec3 glow = vec3(0.0);
+  float ang;
+  for (int i = 0; i < 6; i++) {
+    vec4 h = mtSet(i, t, sw, gust, ang);
+    float k = t * 0.4 + float(i) * 0.37;
+    glow += mix(hue(h21(vec2(float(i), floor(k)))), vec3(1.0), 0.25) * exp(-length(p - h.zw) * 14.0);
+  }
+  col += glow * 0.22;
+  // The hill, its grass edge lit by the sets.
+  float hill = 0.03 * cos(p.x * 3.0) - 0.02;
+  if (p.y < hill) col = mix(vec3(0.05, 0.08, 0.06), vec3(0.1, 0.16, 0.1), smoothstep(-0.12, hill, p.y)) + glow * 0.35;
+  // Trunk and branches; the branch tips curl as on the real tree.
   vec2 top = vec2(sw * 0.5, 0.42);
-  float d = sdSeg(p, vec2(0.0), top) - 0.034 * (1.1 - p.y);
+  float d = sdSeg(p, vec2(0.0, -0.05), top) - 0.036 * (1.1 - p.y);
   d = min(d, sdSeg(p, vec2(sw * 0.4, 0.28), vec2(-0.34 + sw, 0.44)) - 0.013);
   d = min(d, sdSeg(p, vec2(sw * 0.4, 0.34), vec2(0.36 + sw, 0.5)) - 0.013);
-  d = min(d, sdSeg(p, top, vec2(-0.16 + sw, 0.74)) - 0.012);
-  d = min(d, sdSeg(p, top, vec2(0.18 + sw, 0.77)) - 0.012);
-  col = mix(col, vec3(0.5, 0.27, 0.2), fill(d, PX));
+  d = min(d, sdSeg(p, top, vec2(-0.16 + sw * 1.5, 0.74)) - 0.011);
+  d = min(d, sdSeg(p, top, vec2(0.18 + sw * 1.5, 0.77)) - 0.011);
+  d = min(d, mtCurl(p, vec2(-0.34 + sw, 0.475), 0.035, -1.57, 4.4) - 0.009);
+  d = min(d, mtCurl(p, vec2(0.36 + sw, 0.535), 0.035, -1.57, -4.4 + 6.2832) - 0.009);
+  d = min(d, mtCurl(p, vec2(-0.185 + sw * 1.5, 0.76), 0.028, -0.6, 4.0) - 0.008);
+  d = min(d, mtCurl(p, vec2(0.205 + sw * 1.5, 0.79), 0.028, -2.5, -4.0 + 6.2832) - 0.008);
+  col = mix(col, vec3(0.34, 0.19, 0.15) * (0.8 + 0.4 * smoothstep(-0.02, 0.02, p.x + sw)) + glow * 0.9, fill(d, PX));
+  // The sets: a cord, a cabinet, a screen; a change shows static first.
   for (int i = 0; i < 6; i++) {
     float fi = float(i);
-    vec2 a = vec2(fi < 3.0 ? -0.08 - 0.09 * fi : 0.08 + 0.09 * (fi - 3.0), fi < 3.0 ? 0.33 + 0.04 * fi + 0.17 * step(1.5, fi) : 0.38 + 0.04 * (fi - 3.0) + 0.17 * step(4.5, fi)) + vec2(sw, 0.0);
-    float ang = 0.3 * sin(t * 2.3 + fi * 1.3);
-    vec2 dir = vec2(sin(ang), -cos(ang)), c = a + dir * 0.1;
-    col = mix(col, vec3(0.05), fill(sdSeg(p, a, c) - 0.002, PX));
-    vec2 b = rot(ang) * (p - c - dir * 0.04);
-    col = mix(col, hue(fi / 6.0 + s) * 0.9, fill(sdBox(b, vec2(0.05, 0.04), 0.012), PX));
-    col = mix(col, hue(h21(vec2(fi, floor(t * 2.5 + fi)))) + 0.3, fill(sdBox(b - vec2(-0.008, 0.0), vec2(0.032, 0.026), 0.008), PX));
+    vec4 h = mtSet(i, t, sw, gust, ang);
+    col = mix(col, vec3(0.03), fill(sdSeg(p, h.xy, h.zw) - 0.004, PX));
+    vec2 b = rot(ang) * (p - h.zw) - vec2(0.0, -0.04);
+    vec3 cab = i % 4 == 0 ? vec3(0.55, 0.32, 0.2) : (i % 4 == 1 ? vec3(0.85, 0.8, 0.7) : (i % 4 == 2 ? vec3(0.2, 0.5, 0.55) : vec3(0.7, 0.22, 0.2)));
+    col = mix(col, cab * (0.75 + 0.35 * smoothstep(-0.04, 0.04, b.y)), fill(sdBox(b, vec2(0.056, 0.043), 0.013), PX));
+    float k = t * 0.4 + fi * 0.37;
+    vec3 sc2 = fract(k) < 0.06 ? vec3(0.35 + 0.5 * h21(floor(p * 60.0) + floor(t * 20.0))) : mix(hue(h21(vec2(fi, floor(k)))), vec3(1.0), 0.25);
+    vec2 sp = b - vec2(-0.008, 0.0);
+    col = mix(col, sc2, fill(sdBox(sp, vec2(0.036, 0.027), 0.008), PX));
   }
+  // The lantern at the foot.
+  vec2 lp = p - vec2(0.13, 0.0);
+  col += vec3(1.0, 0.6, 0.2) * 0.35 * exp(-length(lp) * 10.0);
+  col = mix(col, vec3(0.15, 0.1, 0.08), fill(sdBox(lp, vec2(0.022, 0.032), 0.005), PX));
+  col = mix(col, vec3(1.0, 0.8, 0.4), fill(sdBox(lp, vec2(0.014, 0.022), 0.004), PX) * (0.85 + 0.15 * sin(t * 9.0)));
   return col;
 }
-// A weather map: land, sea, isobars and a cold front with its teeth.
+// A map letter in strokes, one unit tall: H or L.
+float wxLetter(vec2 q, bool isH) {
+  float d = sdSeg(q, vec2(-0.3, -0.5), vec2(-0.3, 0.5));
+  if (isH) return min(min(d, sdSeg(q, vec2(0.3, -0.5), vec2(0.3, 0.5))), sdSeg(q, vec2(-0.3, 0.0), vec2(0.3, 0.0)));
+  return min(d, sdSeg(q, vec2(-0.3, -0.5), vec2(0.35, -0.5)));
+}
+// A TV weather map: shaded hills, snow peaks, a coast and isobars.
+// Fronts sweep east, clouds and rain drift over; a sun and a rain cloud mark the day.
 vec3 chWeather(vec2 uv, float t) {
-  vec2 p = uv * ASP * 2.0 + vec2(t * 0.05, 0.0);
+  vec2 p = uv * ASP * 2.0 + vec2(t * 0.03, 0.0);
   float h = fbm(p * 1.2);
-  vec3 col = mix(vec3(0.16, 0.42, 0.24), vec3(0.62, 0.58, 0.32), smoothstep(0.5, 0.66, h));
-  col = mix(vec3(0.1, 0.24, 0.5), col, step(0.47, h));
-  float iso = abs(fract(fbm(p * 0.6 + 3.0) * 8.0 - t * 0.1) - 0.5);
-  col = mix(col, vec3(0.95), smoothstep(0.08, 0.03, iso) * 0.7);
-  float fl = uv.x - (fract(t * 0.05) * 1.6 - 0.3) - 0.08 * sin(uv.y * 6.0);
+  float hx = fbm(p * 1.2 + vec2(0.03, 0.0)) - h, hy = fbm(p * 1.2 + vec2(0.0, 0.03)) - h;
+  vec3 land = mix(vec3(0.2, 0.5, 0.26), vec3(0.72, 0.66, 0.4), smoothstep(0.5, 0.68, h));
+  land = mix(land, vec3(0.95), smoothstep(0.7, 0.74, h)) * (0.75 + 0.5 * clamp(0.5 + (hy - hx) * 18.0, 0.0, 1.0));
+  vec3 col = h > 0.47 ? land : mix(vec3(0.06, 0.18, 0.42), vec3(0.14, 0.34, 0.62), smoothstep(0.3, 0.47, h));
+  col = mix(col, vec3(0.95), smoothstep(0.006, 0.0, abs(h - 0.47)) * 0.8);
+  // Cloud drifts over; rain falls from the thick parts.
+  float cl = fbm(p * 0.9 + vec2(t * 0.08, t * 0.02) + 5.0);
+  col = mix(col, mix(vec3(0.2, 0.8, 0.3), vec3(1.0, 0.85, 0.2), smoothstep(0.7, 0.76, cl)), smoothstep(0.62, 0.7, cl) * 0.55);
+  col = mix(col, vec3(0.97), smoothstep(0.5, 0.65, cl) * 0.4);
+  col = mix(col, vec3(1.0), smoothstep(0.06, 0.02, abs(fract(fbm(p * 0.6 + 3.0) * 8.0 - t * 0.05) - 0.5)) * 0.5);
+  // A cold front with teeth, and a warm front with bumps ahead of it.
+  float fx = fract(t * 0.04) * 1.6 - 0.3, fl = uv.x - fx - 0.08 * sin(uv.y * 6.0);
   float tooth = step(fl * 28.0, 1.0 - abs(fract(uv.y * 9.0) - 0.5) * 2.0) * step(0.0, fl);
   col = mix(col, vec3(0.15, 0.35, 1.0), max(smoothstep(0.012, 0.0, abs(fl)), tooth));
-  return col;
+  float fw = uv.x - fx - 0.3 - 0.06 * sin(uv.y * 5.0 + 1.0);
+  float bump = step(length(vec2(fw * 1.333, (fract(uv.y * 8.0) - 0.5) / 8.0)), 0.035) * step(0.0, fw);
+  col = mix(col, vec3(1.0, 0.25, 0.2), max(smoothstep(0.012, 0.0, abs(fw)), bump));
+  // H and L, each with a dark edge.
+  vec2 hq = (uv - vec2(0.3 + 0.03 * sin(t * 0.2), 0.7)) * ASP / 0.12, lq = (uv - vec2(0.74, 0.3 + 0.03 * cos(t * 0.17))) * ASP / 0.12;
+  float dh = wxLetter(hq, true) * 0.12, dl = wxLetter(lq, false) * 0.12;
+  col = mix(col, vec3(0.05, 0.05, 0.12), fill(min(dh, dl) - 0.026, PX));
+  col = mix(col, vec3(0.3, 0.55, 1.0), fill(dh - 0.014, PX));
+  col = mix(col, vec3(1.0, 0.3, 0.25), fill(dl - 0.014, PX));
+  // A turning sun and a rain cloud, each with a dark edge.
+  vec2 sp = (uv - vec2(0.16, 0.24)) * ASP, cp = (uv - vec2(0.6, 0.76)) * ASP;
+  float sa = atan(sp.y, sp.x) + t * 0.4, sr = length(sp);
+  float sun = min(sr - 0.05, max(abs(sr - 0.075) - 0.013, (abs(fract(sa / 6.2832 * 8.0) - 0.5) - 0.16) * sr * 6.2832 / 8.0));
+  col = mix(col, vec3(0.05, 0.05, 0.12), fill(sun - 0.01, PX) * 0.8);
+  col = mix(col, vec3(1.0, 0.8, 0.15), fill(sun, PX));
+  float cloud = min(min(length(cp - vec2(-0.032, 0.0)) - 0.04, length(cp - vec2(0.02, 0.02)) - 0.048), sdBox(cp - vec2(0.0, -0.016), vec2(0.065, 0.022), 0.02));
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i), y = -0.05 - fract(t * 1.2 + fi * 0.33) * 0.04;
+    col = mix(col, vec3(0.3, 0.6, 1.0), fill(sdSeg(cp, vec2(-0.034 + fi * 0.034, y), vec2(-0.04 + fi * 0.034, y - 0.018)) - 0.006, PX));
+  }
+  col = mix(col, vec3(0.05, 0.05, 0.12), fill(cloud - 0.01, PX) * 0.8);
+  return mix(col, vec3(0.92, 0.94, 0.98), fill(cloud, PX));
 }
 // A wall clock; the hands run fast.
 vec3 chClock(vec2 uv, float t) {
@@ -3185,7 +3301,7 @@ export const groupOf = ch => (ch >= SNOW ? 0 : Math.floor(ch / GROUP));
 // Each channel's average colour tints the light on the tree.
 export const CH_LIGHT = [
   [0.4,  0.35,  0.37], [0.33,  0.21,  0.52], [0.95,  0.48,  0.41], [0.49,  0.1,  0.25], [0.41,  0.16,  0.56], [0.51,  0.5,  0.56],
-  [0.15,  0.47,  0.61], [0.83,  0.64,  0.58], [0.1,  0.38,  0.16], [0.75,  0.25,  0.2], [0.2,  0.1,  0.32], [0.3,  0.45,  0.35],
+  [0.15,  0.47,  0.61], [0.83,  0.64,  0.58], [0.07, 0.25, 0.13], [0.82, 0.38, 0.15], [0.27, 0.14, 0.36], [0.35, 0.51, 0.4],
   [0.7,  0.7,  0.65], [0.45,  0.4,  0.35], [0.1,  0.1,  0.2], [0.1,  0.3,  0.15], [0.2,  0.4,  0.15], [0.05,  0.3,  0.15],
   [0.5,  0.3,  0.5], [0.5,  0.5,  0.5], [0.15,  0.2,  0.3], [0.8,  0.35,  0.08], [0.3,  0.15,  0.4], [0.2,  0.2,  0.2],
   [0.3,  0.2,  0.12], [0.1,  0.4,  0.6], [0.2,  0.3,  0.1], [0.35,  0.3,  0.4], [0.6,  0.65,  0.8], [0.2,  0.12,  0.25],

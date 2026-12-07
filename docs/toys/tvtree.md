@@ -26,6 +26,7 @@ A tree hung with old TV sets on a night stage, each set on its own channel. Clic
 - `tvtree/channels-classic.js` is the classic library, frozen on 2026-12-06. Never edit it.
 - Settings > Programmes (New, Classic) picks the library. A pick reloads the page, because the atlas compiles at boot.
 - `tvtree/channels.html` is the contact sheet. The Settings sheet links it. Each row shows one channel, classic beside new. Every screen shows a still; only the row under the pointer, or in focus, plays. A touch toggles a row.
+- Programmes show at 160 x 120 on the tree, and never larger than a contact sheet cell. They carry no fine detail: no small labels, digits, tick rings, hair lines or one-pixel stars (Tom, 2026-12-06).
 - `channels.html?dev` adds `tvLight(ch)`. It gives a light value for `CH_LIGHT`: the classic light, scaled by the new mean over the classic mean.
 - `tests/tvtree-channels.test.mjs` checks that both libraries keep one shape.
 - `tvtree/lab.html` is the older four-tree lab, `noindex`.
