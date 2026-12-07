@@ -2965,7 +2965,9 @@ float galaxy(vec2 q, float s, float e, float a) {
 // The deep field behind the lens, in the source plane, in R: two layers of hashed galaxies.
 // Far galaxies redden; nearer ones are blue spirals and pale ellipticals.
 // k scales the cells to the lens: specks, small galaxies and a few large ones.
-vec3 deepField(vec2 b, float k) {
+// ctr.xy: the lens axis in the source plane; ctr.z 1 clears galaxies near it.
+// Near the axis, arcs grow long and line up as rings; far off, they stay short.
+vec3 deepField(vec2 b, float k, vec3 ctr) {
   vec3 col = vec3(0.0);
   for (int L = 0; L < 3; L++) {
     float cell = k * (L == 0 ? 0.011 : L == 1 ? 0.04 : 0.15);
@@ -2977,6 +2979,7 @@ vec3 deepField(vec2 b, float k) {
       vec2 c = (id + h.xy) * cell;
       float sz = cell * (L == 0 ? 0.03 + 0.04 * h.z : L == 1 ? 0.04 + 0.05 * h.z : 0.03 + 0.05 * h.z);
       float I = galaxy(b - c, sz, 0.25 + 0.75 * fract(h.z * 7.0), h.x * 6.283);
+      I *= mix(1.0, smoothstep(12.0 * sz, 30.0 * sz, length(c - ctr.xy)), ctr.z);
       vec3 tint = mix(vec3(0.55, 0.68, 1.0), vec3(1.0, 0.42, 0.28), fract(h.y * 13.0));
       col += tint * I * (L == 0 ? 0.1 + 0.25 * fract(h.w * 31.0) : 0.15 + 0.4 * fract(h.w * 31.0));
     }
@@ -3014,15 +3017,20 @@ vec3 lensScene(vec2 q, vec2 Pv) {
   bool gal = sty > 1.5;
   vec2 bs = vec2(-(D - tE), 0.0) + sw * 0.35;
   vec2 hq = b - bs - (gal ? vec2(0.0) : vec2(0.004, 0.006) * D);
-  float host = galaxy(hq, (gal ? 0.005 : 0.011) * D, gal ? 0.6 : 0.7, 0.8);
+  float host = galaxy(hq, (sty > 2.5 ? 0.016 : gal ? 0.005 : 0.011) * D, gal ? 0.6 : 0.7, 0.8);
+  // Earendel's host lies long and thin across the lens axis: the Sunrise Arc.
+  if (sty < 0.5) host = galaxy(hq, 0.035 * D, 0.25, 1.5708);
+  // Its inner counter-image stays faint, so one long arc leads.
+  float lead = sty < 0.5 ? mix(0.12, 1.0, smoothstep(0.95 * tE, 1.05 * tE, tl)) : 1.0;
   float knots = 0.0;
   for (int k = 0; k < 7; k++) {
     vec4 h = hash42(vec2(float(k), 3.7));
     knots += galaxy(hq - (h.xy - 0.5) * (gal ? 0.008 : 0.03) * D, (0.0016 + 0.002 * h.z) * D * (gal ? 0.5 : 1.0), 1.0, 0.0);
   }
-  vec3 col = uBowC * host * (gal ? 2.2 : 0.9) + (gal ? uBowC : vec3(0.7, 0.8, 1.0)) * knots * (gal ? 0.5 : 0.6);
+  vec3 col = (uBowC * host * (gal ? 2.2 : 0.9) + (gal ? uBowC : vec3(0.7, 0.8, 1.0)) * knots * (gal ? 0.5 : 0.6)) * lead;
   // Every galaxy behind the cluster is bent too: arcs and arclets ring it.
-  col += deepField(b + vec2(13.7, -5.1) * uDeepK * 0.01, uDeepK);
+  vec2 dk = vec2(13.7, -5.1) * uDeepK * 0.01;
+  col += deepField(b + dk, uDeepK, vec3(dk + sw * 0.35, 1.0));
   // The cluster in front, gold: one giant elliptical, two cores or three, in their own halo.
   vec3 gold = vec3(1.0, 0.8, 0.52);
   if (sty < 2.5) {
@@ -3054,6 +3062,8 @@ vec3 lensScene(vec2 q, vec2 Pv) {
   // UHZ1 as Chandra shows it: a hazy neon purple oval round a light pink core.
   if (gal) {
     if (sty < 2.5) col += uBowC * 0.7 * galaxy(hq, 0.012 * D, 0.7, 0.5) + vec3(1.0, 0.75, 0.9) * pip(Pv, pw, 0.003 * D) * 0.5;
+    // MoM-z14: a soft red glow round the smudge, so it reads as a galaxy.
+    else col += uBowC * 0.5 * exp(-length(hq) / (0.05 * D));
     return col;
   }
   // The star itself, twice: here, burning, and its fainter counter-image past the cluster.
@@ -3211,7 +3221,7 @@ vec3 einCross(vec2 p) {
   vec2 t = p - sw * 0.5;
   float tl = max(length(t), 1e-3);
   // The deep field behind, bent round the lens.
-  vec3 col = deepField(t - tE * t / tl + sw * 0.35 + vec2(7.1, 3.3) * uDeepK * 0.01, uDeepK) * 0.8;
+  vec3 col = deepField(t - tE * t / tl + sw * 0.35 + vec2(7.1, 3.3) * uDeepK * 0.01, uDeepK, vec3(0.0)) * 0.8;
   // The quasar's host galaxy, drawn out into a faint ring through the four images.
   col += vec3(0.75, 0.6, 1.0) * 0.1 * exp(-pow((tl - tE) / (0.1 * tE), 2.0));
   // The lens galaxy, seen near face on: a gold bulge, a short bar, blue arms with dust.
@@ -4928,7 +4938,7 @@ export function scenePortraitSky(on) {
 export function scenePortraitFinal(kind) {
   let source = FINAL.replace('/*BOW_DEFINE*/', `#define BOW_KIND ${kind}`);
   source = portraitBlock(source, 'vec3 starfield(vec2 fc)', ' return vec3(0.0); ');
-  source = portraitBlock(source, 'vec3 deepField(vec2 b, float k)', ' return vec3(0.0); ');
+  source = portraitBlock(source, 'vec3 deepField(vec2 b, float k, vec3 ctr)', ' return vec3(0.0); ');
   source = portraitBlock(source, 'vec3 ophStars(vec2 sky, float pw)', ' return vec3(0.0); ');
   const cluster = source.indexOf('  // The cluster in front, gold:');
   const halo = source.indexOf('    col += gold * 0.16 * exp(-tl', cluster);
