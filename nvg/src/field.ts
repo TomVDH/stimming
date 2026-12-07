@@ -5,24 +5,26 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createNoise2D } from 'simplex-noise';
 import { rng, lerp, smooth, makeAir, fogify, buildSky, buildStars, Emitters, lambert } from './atmos.js';
 
+interface FieldLights { door?: THREE.PointLight; car?: THREE.SpotLight; }
+
 const R = rng(20261109);
 const n2 = createNoise2D(rng(7));
 
 // The road runs out of the forest through a gap, at the viewer, then right.
-const ROAD = new THREE.CatmullRomCurve3([
+const ROAD = new THREE.CatmullRomCurve3(([
   [300, 0, -440], [140, 0, -270], [62, 0, -170], [24, 0, -116], [22, 0, -72], [56, 0, -54], [130, 0, -48], [330, 0, -70],
-].map(p => new THREE.Vector3(...p)), false, 'centripetal');
+] as [number, number, number][]).map(p => new THREE.Vector3(...p)), false, 'centripetal');
 const ROAD_PTS = ROAD.getSpacedPoints(400);
-function roadDist(x, z) {
+function roadDist(x: number, z: number) {
   let d = 1e9;
   for (const p of ROAD_PTS) d = Math.min(d, (p.x - x) ** 2 + (p.z - z) ** 2);
   return Math.sqrt(d);
 }
 // The treeline edge sits about 85 m out and wanders.
-const edgeZ = x => -104 - 18 * n2(x / 70, 3.1) - 7 * n2(x / 19, 8.4);
+const edgeZ = (x: number) => -104 - 18 * n2(x / 70, 3.1) - 7 * n2(x / 19, 8.4);
 
 // Terrain height: soft rolls, a lift behind the treeline, a far ridge.
-export function height(x, z) {
+export function height(x: number, z: number) {
   let h = 0.7 * n2(x / 70, z / 70) + 0.22 * n2(x / 17, z / 17) + 0.05 * n2(x / 4, z / 4);
   h += smooth(-90, -260, z) * (10 + 8 * n2(x / 120, 1.7));
   h += smooth(-500, -900, z) * (60 + 40 * n2(x / 260, 5.3));
@@ -55,10 +57,10 @@ function buildGround() {
   return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
 }
 
-function buildGrass(count, uTime) {
+function buildGrass(count: number, uTime: { value: number }) {
   // One blade: a tapered strip of three segments.
   const w = 0.028, pts = [[-w, 0], [w, 0], [-w * 0.8, 0.35], [w * 0.8, 0.35], [-w * 0.5, 0.7], [w * 0.5, 0.7], [0, 1]];
-  const pos = [], nor = [], idx = [];
+  const pos: number[] = [], nor: number[] = [], idx: number[] = [];
   pts.forEach(([x, y]) => { pos.push(x, y, 0); nor.push(0, 0.85, 0.53); });
   idx.push(0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6);
   const g = new THREE.BufferGeometry();
@@ -101,8 +103,8 @@ function buildGrass(count, uTime) {
   return mesh;
 }
 
-function coniferGeometry(tiers, slim) {
-  const parts = [];
+function coniferGeometry(tiers: number, slim: number) {
+  const parts: THREE.BufferGeometry[] = [];
   const trunk = new THREE.CylinderGeometry(0.05, 0.09, 1, 6);
   trunk.translate(0, 0.5, 0);
   paint(trunk, 0.16);
@@ -124,10 +126,10 @@ function coniferGeometry(tiers, slim) {
     paint(cone, lerp(0.12, 0.36, t), 0.1);
     parts.push(cone);
   }
-  return mergeGeometries(parts.map(p => (p.index ? p.toNonIndexed() : p)));
+  return mergeGeometries(parts.map(p => (p.index ? p.toNonIndexed() : p)))!;
 }
 function broadleafGeometry() {
-  const parts = [];
+  const parts: THREE.BufferGeometry[] = [];
   const trunk = new THREE.CylinderGeometry(0.03, 0.06, 0.55, 6);
   trunk.translate(0, 0.27, 0);
   paint(trunk, 0.34);
@@ -141,10 +143,10 @@ function broadleafGeometry() {
     paint(b, 0.22 + 0.12 * R(), 0.12);
     parts.push(b);
   }
-  return mergeGeometries(parts.map(p => (p.index ? p.toNonIndexed() : p)));
+  return mergeGeometries(parts.map(p => (p.index ? p.toNonIndexed() : p)))!;
 }
 // Foliage shade varies per vertex, so crowns read as clumps.
-function paint(g, a, jitter = 0) {
+function paint(g: THREE.BufferGeometry, a: number, jitter = 0) {
   const n = g.attributes.position.count, c = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) c.fill(Math.max(0.02, a + jitter * (R() - 0.5) * 2), i * 3, i * 3 + 3);
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
@@ -153,7 +155,7 @@ function paint(g, a, jitter = 0) {
 
 function buildForest() {
   const kinds = [coniferGeometry(7, 1), coniferGeometry(9, 0.75), broadleafGeometry()];
-  const spots = [[], [], []];
+  const spots: [number, number, number][][] = [[], [], []];
   for (let x = -420; x < 420; x += 2.6 + R() * 2.4) {
     // Rows stack deeper into the wood.
     for (let row = 0; row < 9; row++) {
@@ -167,7 +169,7 @@ function buildForest() {
     }
   }
   // A few loose trees stand out in the field.
-  [[-40, -52, 13], [-44, -57, 9], [34, -38, 7], [-70, -40, 15]].forEach(s => spots[2].push(s));
+  ([[-40, -52, 13], [-44, -57, 9], [34, -38, 7], [-70, -40, 15]] as [number, number, number][]).forEach(s => spots[2].push(s));
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   return kinds.map((geo, k) => {
@@ -184,7 +186,7 @@ function buildForest() {
   });
 }
 
-function buildShed(lights) {
+function buildShed(lights: FieldLights) {
   const g = new THREE.Group();
   const wood = lambert(0.42), roofM = lambert(0.22);
   const walls = new THREE.Mesh(new THREE.BoxGeometry(6, 2.8, 4.2), wood);
@@ -223,8 +225,8 @@ function buildShed(lights) {
 }
 
 function buildFence() {
-  const posts = [], wires = [];
-  let prev = null;
+  const posts: THREE.Vector3[] = [], wires: [THREE.Vector3, THREE.Vector3][] = [];
+  let prev: THREE.Vector3 | null = null;
   for (let x = -62; x <= 40; x += 3.2) {
     const z = -27 - 3 * n2(x / 30, 2) + x * 0.05;
     const top = new THREE.Vector3(x + (R() - 0.5) * 0.3, height(x, z) + 1.25 + (R() - 0.5) * 0.12, z);
@@ -257,7 +259,7 @@ function buildFence() {
 }
 
 function buildRoad() {
-  const pts = ROAD.getSpacedPoints(600), pos = [], idx = [];
+  const pts = ROAD.getSpacedPoints(600), pos: number[] = [], idx: number[] = [];
   const side = new THREE.Vector3(), t = new THREE.Vector3();
   pts.forEach((p, i) => {
     t.copy(ROAD.getTangentAt(i / (pts.length - 1)));
@@ -275,7 +277,7 @@ function buildRoad() {
   return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: new THREE.Color(0.1, 0.1, 0.1), side: THREE.DoubleSide }));
 }
 
-function buildCar(lights) {
+function buildCar(lights: FieldLights) {
   const g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.75, 4.4), lambert(0.3));
   body.position.y = 0.62;
@@ -299,7 +301,7 @@ function buildFigure() {
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8), skin);
   head.position.y = 1.7;
   g.add(torso, head);
-  const limb = (r, len, x, y) => {
+  const limb = (r: number, len: number, x: number, y: number) => {
     const pivot = new THREE.Group();
     pivot.position.set(x, y, 0);
     const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 6), cloth);
@@ -349,7 +351,7 @@ export function buildField({ grass = 60000 } = {}) {
   air.uFogGlow.value.set(-0.9, 0.5, 0.6);
   air.uSky.value.set(4.4, 0.75, 3.2, 0);
   const uTime = { value: 0 };
-  const lights = {};
+  const lights: FieldLights = {};
 
   // Starlight and airglow come from the whole sky.
   scene.add(new THREE.HemisphereLight(new THREE.Color(1, 1, 1), new THREE.Color(0.22, 0.22, 0.22), 17.5));
@@ -402,12 +404,12 @@ export function buildField({ grass = 60000 } = {}) {
   const walker = { x: -26, dir: 1, pause: 0, torch: 0 };
 
   // Brightness of a lamp facing direction f, as seen from the camera.
-  const lobe = (p, f, power) => {
+  const lobe = (p: THREE.Vector3, f: THREE.Vector3, power: number) => {
     toCam.subVectors(camera.position, p).normalize();
     return Math.pow(Math.max(0, f.dot(toCam)), power);
   };
 
-  function update(t, dt, { irOn, look }) {
+  function update(t: number, dt: number, { irOn, look }: { irOn: boolean; look?: unknown }) {
     uTime.value = t;
     air.uFogTime.value = t;
     emit.begin();
@@ -421,7 +423,7 @@ export function buildField({ grass = 60000 } = {}) {
       ROAD.getTangentAt(ct, fwd);
       car.position.set(tmp.x, height(tmp.x, tmp.z) + 0.02, tmp.z);
       car.rotation.y = Math.atan2(fwd.x, fwd.z);
-      lights.car.intensity = 80000;
+      lights.car!.intensity = 80000;
       const side = tmp2.set(fwd.z, 0, -fwd.x).normalize();
       for (const sg of [-0.68, 0.68]) {
         const hp = tmp.copy(car.position).addScaledVector(fwd, 2.25).addScaledVector(side, sg);
@@ -433,7 +435,7 @@ export function buildField({ grass = 60000 } = {}) {
       }
     } else {
       car.visible = false;
-      lights.car.intensity = 0;
+      lights.car!.intensity = 0;
     }
 
     // The walker paces the fence line, pauses, sometimes shines a torch.
@@ -512,7 +514,7 @@ export function buildField({ grass = 60000 } = {}) {
     emit.end();
   }
 
-  function setPx(px) {
+  function setPx(px: number) {
     emit.mat.uniforms.uPx.value = px;
     stars.material.uniforms.uPx.value = px;
   }

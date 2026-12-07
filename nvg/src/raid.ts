@@ -1,10 +1,15 @@
 // Raid: a blacked-out city at night, seen from a rooftop, under heavy anti-aircraft fire.
 // Tracers are moving emitters; the tube's afterglow draws their streaks.
 import * as THREE from 'three';
-import { rng, lerp, smooth, makeAir, fogify, buildSky, buildStars, Emitters, lambert, FOG_GLSL } from './atmos.js';
+import { rng, lerp, smooth, makeAir, fogify, buildSky, buildStars, Emitters, lambert, FOG_GLSL, type Air } from './atmos.js';
+
+interface Puff { p: THREE.Vector3; r0: number; r1: number; life: number; age: number; drift: THREE.Vector3; }
+interface Round { p0: THREE.Vector3; v: THREE.Vector3; t0: number; burn: number; pop: boolean; }
+interface Flash { p: THREE.Vector3; t0: number; I: number; life: number; s: number; puff?: boolean; puffed?: boolean; }
+interface Flare { p: THREE.Vector3; t0: number; ph: number; trail: number; }
 
 const R = rng(1991);
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const G = 9.8;
 // Drag constant for small-calibre rounds, per second.
 const K = 0.32;
@@ -12,7 +17,13 @@ const K = 0.32;
 /* ---------- smoke puffs ---------- */
 // Flak bursts and flare trails leave soft grey puffs that grow and fade.
 class Puffs {
-  constructor(max, air) {
+  declare max: number;
+  declare pos: Float32Array;
+  declare val: Float32Array;
+  declare mat: THREE.ShaderMaterial;
+  declare points: THREE.Points;
+  declare list: Puff[];
+  constructor(max: number, air: Air) {
     this.max = max;
     this.pos = new Float32Array(max * 3);
     this.val = new Float32Array(max * 2);
@@ -53,11 +64,11 @@ class Puffs {
     this.points.renderOrder = 3;
     this.list = [];
   }
-  add(p, r0, r1, life) {
+  add(p: THREE.Vector3, r0: number, r1: number, life: number) {
     if (this.list.length >= this.max) this.list.shift();
     this.list.push({ p: p.clone(), r0, r1, life, age: 0, drift: V((R() - 0.5) * 2, 0.6 + R(), (R() - 0.5) * 2) });
   }
-  update(dt) {
+  update(dt: number) {
     this.list = this.list.filter(f => (f.age += dt) < f.life);
     this.list.forEach((f, i) => {
       const u = f.age / f.life;
@@ -74,7 +85,7 @@ class Puffs {
 }
 
 /* ---------- searchlights ---------- */
-function buildSearch(air) {
+function buildSearch(air: Air) {
   const mat = new THREE.ShaderMaterial({
     uniforms: { ...air, uLen: { value: 3200 } },
     vertexShader: /* glsl */`
@@ -165,7 +176,7 @@ export function buildRaid() {
   const N = 2600;
   const blocks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), lambert(0.4), N);
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), up = V(0, 1, 0);
-  const roofs = [];
+  const roofs: THREE.Vector3[] = [];
   for (let i = 0; i < N; i++) {
     const x = (R() - 0.5) * 8000, z = -300 - Math.pow(R(), 0.75) * 5600;
     // Towers cluster round the old centre.
@@ -213,9 +224,9 @@ export function buildRaid() {
     };
   });
   const flak = Array.from({ length: 6 }, () => ({ p: front().clone().add(V(0, 3, 0)), timer: R() * 2, az: R() * 6.28, el: 0.9 + R() * 0.4 }));
-  const rounds = [];
+  const rounds: Round[] = [];
   const MAXR = 1700;
-  const flashes = [];
+  const flashes: Flash[] = [];
   const puffs = new Puffs(260, air);
   scene.add(puffs.points);
 
@@ -224,7 +235,7 @@ export function buildRaid() {
   const blastLight = new THREE.PointLight(0xffffff, 0, 0, 2);
   scene.add(blastLight);
   const fireLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffffff, 0, 0, 2); scene.add(l); return l; });
-  const flares = [];
+  const flares: Flare[] = [];
   const fires = [0, 1, 2].map(() => ({ p: pick().clone(), I: 1800 + R() * 1500, ph: R() * 10, smoke: 0 }));
   const blast = { t: -10, p: V(0, 0, 0) };
   let nextFlare = 4, nextBlast = 6;
@@ -248,12 +259,12 @@ export function buildRaid() {
   const tmp = V(0, 0, 0), tmp2 = V(0, 0, 0), fwd = V(0, 0, 0);
 
   // Position of a round t seconds after it left the muzzle.
-  const at = (r, t, out) => {
+  const at = (r: Round, t: number, out: THREE.Vector3) => {
     const k = (1 - Math.exp(-K * t)) / K;
     return out.copy(r.p0).addScaledVector(r.v, k).add(tmp2.set(0, -0.5 * G * t * t, 0));
   };
 
-  function update(t, dt, { irOn }) {
+  function update(t: number, dt: number, { irOn }: { irOn: boolean }) {
     air.uFogTime.value = t;
     emit.begin();
     dt = Math.min(dt, 0.05);
@@ -368,11 +379,11 @@ export function buildRaid() {
     emit.end();
   }
 
-  function setPx(px) {
+  function setPx(px: number) {
     emit.mat.uniforms.uPx.value = px;
     stars.material.uniforms.uPx.value = px;
   }
-  function pre(r, cam, target) { puffs.mat.uniforms.uViewH.value = target.height; }
+  function pre(r: THREE.WebGLRenderer, cam: THREE.Camera, target: THREE.WebGLRenderTarget) { puffs.mat.uniforms.uViewH.value = target.height; }
 
   fogify(scene, air);
   return { scene, camera, eye, update, setPx, pre, air, look: { yaw: [-1.5, 1.5], pitch: [-0.4, 1.1], start: 0.08 }, expo: 1.6 };

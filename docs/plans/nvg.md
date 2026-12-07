@@ -9,12 +9,13 @@ Bean: `stimming-5bjs`. Branch: `feature/stimming-5bjs`.
 
 | File | Holds |
 |---|---|
-| `nvg/index.html` | Shell, Bar v2 spec, layout, look, webcam, sound, loop |
-| `nvg/atmos.js` | Shared air: two-layer height fog, sky with cloud, stars, emitters with fog glow |
-| `nvg/harbour.js` | Harbour at 3 a.m. (default place) |
-| `nvg/field.js` | Moonless field with ground fog |
-| `nvg/apartment.js` | Room: a living room at 3 a.m. |
-| `nvg/raid.js` | Raid: a blacked-out city under anti-aircraft fire |
+| `nvg/index.html` | Shell and layout; it loads `dist/main.js` |
+| `nvg/src/main.ts` | Bar v2 spec, look, webcam, sound, loop |
+| `nvg/src/atmos.ts` | Shared air: two-layer height fog, sky with cloud, stars, emitters with fog glow |
+| `nvg/src/harbour.ts` | Harbour at 3 a.m. (default place) |
+| `nvg/src/field.ts` | Moonless field with ground fog |
+| `nvg/src/apartment.ts` | Room: a living room at 3 a.m. |
+| `nvg/src/raid.ts` | Raid: a blacked-out city under anti-aircraft fire |
 | `nvg/tube.js` | The tube: depth of field, then six fullscreen passes |
 | `shared/emblems/nvg.svg` | Intro emblem (placeholder) |
 

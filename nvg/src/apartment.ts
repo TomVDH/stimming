@@ -2,10 +2,10 @@
 // Fabrics, paint and leaves are bright in the near infrared; plastics are dark.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { rng, smooth, makeAir, fogify, Emitters, lambert } from './atmos.js';
+import { rng, smooth, makeAir, fogify, Emitters, lambert, type Air } from './atmos.js';
 
 const R = rng(2718);
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 // Room: x from -3 to 3, z from 0.6 to -6.4, ceiling at 2.6 m.
 const W = 3, Z0 = 0.6, Z1 = -6.4, H = 2.6;
@@ -14,7 +14,7 @@ const WIN = { z0: -4.3, z1: -2.5, y0: 0.9, y1: 2.2 };
 // The blinds: slat pitch and how much of each pitch a slat covers.
 const SLAT = { pitch: 0.045, cover: 0.72 };
 
-function box(w, h, d, mat, x, y, z, round = 0) {
+function box(w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number, round = 0) {
   const g = round ? new RoundedBoxGeometry(w, h, d, 3, round) : new THREE.BoxGeometry(w, h, d);
   const m = new THREE.Mesh(g, mat);
   m.position.set(x, y, z);
@@ -22,10 +22,10 @@ function box(w, h, d, mat, x, y, z, round = 0) {
 }
 
 // Plank floor and a faint rug pattern: dyes mostly vanish in the infrared.
-function canvasTex(w, h, draw, repeat = [1, 1]) {
+function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, repeat: [number, number] = [1, 1]) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
+  draw(c.getContext('2d')!, w, h);
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(...repeat);
@@ -70,7 +70,7 @@ const rugTex = () => canvasTex(256, 256, (g, w, h) => {
 
 /* ---------- dust in the light shaft ---------- */
 // A mote shines only where the lamp's ray reaches it between the slats.
-function buildDust(air, lamp, n = 1600) {
+function buildDust(air: Air, lamp: THREE.Vector3, n = 1600) {
   const pos = new Float32Array(n * 3), seed = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     pos.set([-W + R() * 2 * W, R() * H, Z1 + R() * (Z0 - Z1)], i * 3);
@@ -146,7 +146,7 @@ function buildCat() {
   // The tail curls round the paws and its tip flicks.
   const tail = new THREE.Group();
   tail.position.set(0.06, 0.03, 0.12);
-  const segs = [];
+  const segs: THREE.Group[] = [];
   let parent = tail;
   for (let i = 0; i < 8; i++) {
     const seg = new THREE.Group();
@@ -264,8 +264,8 @@ export function buildApartment() {
   const clock = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.05), new THREE.MeshBasicMaterial({ map: clockT, color: new THREE.Color(1, 1, 1).multiplyScalar(22) }));
   clock.position.set(-0.3, 0.52, Z1 + 0.3);
   scene.add(clock, box(0.17, 0.07, 0.06, dark, -0.3, 0.515, Z1 + 0.33));
-  function drawClock(t) {
-    const g = clockC.getContext('2d');
+  function drawClock(t: number) {
+    const g = clockC.getContext('2d')!;
     g.fillStyle = '#000'; g.fillRect(0, 0, 128, 48);
     g.fillStyle = '#fff'; g.font = 'bold 38px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const m = 12 + Math.floor(t / 60);
@@ -309,7 +309,7 @@ export function buildApartment() {
   leafShape.bezierCurveTo(0.16, 0.04, 0.2, 0.22, 0, 0.32);
   leafShape.bezierCurveTo(-0.2, 0.22, -0.16, 0.04, 0, 0);
   const leafGeo = new THREE.ShapeGeometry(leafShape, 8);
-  const leaves = [];
+  const leaves: { leaf: THREE.Mesh; base: number; ph: number }[] = [];
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2 + R() * 0.4, lift = 0.5 + R() * 0.7, out = 0.12 + R() * 0.22;
     const stemTop = V(Math.cos(a) * out, 0.34 + lift, Math.sin(a) * out);
@@ -375,7 +375,7 @@ export function buildApartment() {
   const ir = new THREE.SpotLight(0xffffff, 0, 0, 0.32, 0.8, 2);
   scene.add(ir, ir.target);
 
-  scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.traverse((o: THREE.Object3D & { isMesh?: boolean }) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   outside.castShadow = false; crack.castShadow = false; clock.castShadow = false;
 
   const eye = V(1.7, 1.55, 0.25);
@@ -383,7 +383,7 @@ export function buildApartment() {
   const tmp = V(0, 0, 0), tmp2 = V(0, 0, 0), fwd = V(0, 0, 0);
   let lastMin = -1;
 
-  function update(t, dt, { irOn }) {
+  function update(t: number, dt: number, { irOn }: { irOn: boolean }) {
     air.uFogTime.value = t;
     emit.begin();
     blades.rotation.y = t * 2.6;
@@ -433,7 +433,7 @@ export function buildApartment() {
     emit.end();
   }
 
-  function setPx(px) {
+  function setPx(px: number) {
     emit.mat.uniforms.uPx.value = px;
     dust.material.uniforms.uPx.value = px;
   }

@@ -3,15 +3,17 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createNoise2D } from 'simplex-noise';
-import { rng, lerp, smooth, makeAir, fogify, buildSky, buildStars, Emitters, lambert, FOG_GLSL } from './atmos.js';
+import { rng, lerp, smooth, makeAir, fogify, buildSky, buildStars, Emitters, lambert, FOG_GLSL, type Air } from './atmos.js';
+
+interface Yacht { g: THREE.Group; top: THREE.Vector3; cabinY: number; L: number; B: number; phase?: number; lamp?: number; lit?: boolean; swing?: boolean; }
 
 const R = rng(31415);
 const n2 = createNoise2D(rng(11));
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 // The far shore wanders around 1.5 km out.
-const coastZ = x => -1500 - 160 * n2(x / 900, 0.3) - 50 * n2(x / 210, 4.1);
-function shoreHeight(x, z) {
+const coastZ = (x: number) => -1500 - 160 * n2(x / 900, 0.3) - 50 * n2(x / 210, 4.1);
+function shoreHeight(x: number, z: number) {
   const c = coastZ(x);
   if (z > c) return -2;
   const back = c - z;
@@ -22,7 +24,7 @@ function shoreHeight(x, z) {
 }
 
 /* ---------- water ---------- */
-function buildWater(air) {
+function buildWater(air: Air) {
   const mat = new THREE.ShaderMaterial({
     uniforms: { ...air, tRefl: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uStreak: { value: 1.4 }, uTime: { value: 0 }, uMoon: { value: new THREE.Vector3(0, 1, 0) }, uMoonI: { value: 0 } },
     vertexShader: /* glsl */`
@@ -89,11 +91,11 @@ function buildWater(air) {
 /* ---------- boats ---------- */
 // Hull from stations: fine bow, round bilge, sheer rising forward, flat transom.
 // Waterline is y = 0; the bow points to -z; a dark boot stripe rides the waterline.
-function hullGeo(L, B, D, paint = 0.78) {
-  const NS = 28, NP = 12, pos = [], col = [], idx = [];
-  const half = u => (u < 0.62 ? Math.pow(Math.sin((u / 0.62) * Math.PI / 2), 0.75) : 1 - 0.14 * ((u - 0.62) / 0.38) ** 2) * B / 2;
-  const sheer = u => D + 0.38 * (1 - u) ** 2;
-  const keel = u => -0.45 * Math.pow(Math.sin(Math.min(1, u * 1.05) * Math.PI), 0.45) - 0.05;
+function hullGeo(L: number, B: number, D: number, paint = 0.78) {
+  const NS = 28, NP = 12, pos: number[] = [], col: number[] = [], idx: number[] = [];
+  const half = (u: number) => (u < 0.62 ? Math.pow(Math.sin((u / 0.62) * Math.PI / 2), 0.75) : 1 - 0.14 * ((u - 0.62) / 0.38) ** 2) * B / 2;
+  const sheer = (u: number) => D + 0.38 * (1 - u) ** 2;
+  const keel = (u: number) => -0.45 * Math.pow(Math.sin(Math.min(1, u * 1.05) * Math.PI), 0.45) - 0.05;
   for (let i = 0; i <= NS; i++) {
     const u = i / NS, z = -L / 2 + u * L, w = Math.max(0.02, half(u)), top = sheer(u), bot = keel(u);
     for (let j = 0; j <= NP; j++) {
@@ -136,7 +138,7 @@ function hullGeo(L, B, D, paint = 0.78) {
 }
 const HULL = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 
-function rod(a, b, r, mat) {
+function rod(a: THREE.Vector3, b: THREE.Vector3, r: number, mat: THREE.Material) {
   const d = new THREE.Vector3().subVectors(b, a);
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 5, 1), mat);
   m.position.copy(a).addScaledVector(d, 0.5);
@@ -149,7 +151,7 @@ const M = {
   wire: lambert(0.62), paint: lambert(0.24), house: lambert(0.7), rope: lambert(0.5),
 };
 
-function buildYacht(L) {
+function buildYacht(L: number): Yacht {
   const B = L * 0.32, g = new THREE.Group(), free = 1.1;
   g.add(new THREE.Mesh(hullGeo(L, B, free), HULL));
   const cabin = new THREE.Mesh(new THREE.BoxGeometry(B * 0.55, 0.55, L * 0.34), M.deck);
@@ -220,7 +222,7 @@ function buildGull() {
 }
 
 /* ---------- lighthouse beams ---------- */
-function buildBeams(air) {
+function buildBeams(air: Air) {
   const mat = new THREE.ShaderMaterial({
     uniforms: { ...air, uLen: { value: 1500 }, uGain: { value: 1.6 } },
     vertexShader: /* glsl */`
@@ -304,7 +306,7 @@ export function buildHarbour() {
   face.position.set(-28, 0.9, -1.51);
   face.rotation.y = Math.PI;
   root.add(face);
-  const bollard = mergeGeometries([new THREE.CylinderGeometry(0.22, 0.26, 0.6, 10).translate(0, 0.3, 0), new THREE.CylinderGeometry(0.32, 0.3, 0.12, 10).translate(0, 0.62, 0)]);
+  const bollard = mergeGeometries([new THREE.CylinderGeometry(0.22, 0.26, 0.6, 10).translate(0, 0.3, 0), new THREE.CylinderGeometry(0.32, 0.3, 0.12, 10).translate(0, 0.62, 0)])!;
   const bollards = [-4.5, -14, -24, -34, -44, -54].map(x => {
     const b = new THREE.Mesh(bollard, lambert(0.28));
     b.position.set(x, 2.2, -0.9);
@@ -334,7 +336,7 @@ export function buildHarbour() {
   const walk = new THREE.Mesh(new THREE.BoxGeometry(76, 0.45, 2.4), deckM);
   walk.position.set(-22, 0.3, -27);
   pont.add(walk);
-  const fingers = [];
+  const fingers: number[] = [];
   for (let k = 0; k <= 9; k++) {
     const f = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.35, 12), deckM);
     f.position.set(-58 + k * 8, 0.25, -34.2);
@@ -347,10 +349,10 @@ export function buildHarbour() {
   ramp.rotation.x = -Math.atan2(1.9, 25);
   pont.add(ramp);
   root.add(pont);
-  const pontLights = [];
+  const pontLights: THREE.Vector3[] = [];
   for (let k = 0; k <= 9; k++) pontLights.push(V(-58 + k * 8, 1.0, -28.1));
 
-  const yachts = [];
+  const yachts: Yacht[] = [];
   for (let k = 0; k < 9; k++) {
     if (k === 4) continue;
     const y = buildYacht(9 + R() * 4);
@@ -386,8 +388,8 @@ export function buildHarbour() {
 
   /* breakwaters */
   const rockGeo = new THREE.DodecahedronGeometry(1, 0);
-  const rocks = [];
-  const arm = (pts, n) => {
+  const rocks: [number, number, number, number][] = [];
+  const arm = (pts: THREE.Vector3[], n: number) => {
     const c = new THREE.CatmullRomCurve3(pts);
     for (let i = 0; i < n; i++) {
       const p = c.getPointAt(i / (n - 1));
@@ -415,7 +417,7 @@ export function buildHarbour() {
   }
 
   /* channel buoys */
-  const buoys = [[96, -330, 'g'], [150, -345, 'r'], [80, -470, 'g'], [165, -490, 'r']].map(([x, z, c], i) => {
+  const buoys = ([[96, -330, 'g'], [150, -345, 'r'], [80, -470, 'g'], [165, -490, 'r']] as [number, number, string][]).map(([x, z, c], i) => {
     const g = new THREE.Group();
     const body = new THREE.Mesh(c === 'g' ? new THREE.ConeGeometry(1.0, 2.2, 10) : new THREE.CylinderGeometry(0.9, 0.9, 2.0, 10), lambert(c === 'g' ? 0.3 : 0.5));
     body.position.y = 1.0;
@@ -442,11 +444,11 @@ export function buildHarbour() {
   root.add(new THREE.Mesh(shore, new THREE.MeshLambertMaterial({ vertexColors: true })));
 
   // Town: houses up the slope, windows and street lamps.
-  const townLights = [];
+  const townLights: { p: THREE.Vector3; I: number; s: number }[] = [];
   const houseGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const houses = new THREE.InstancedMesh(houseGeo, lambert(0.55), 1400);
   let hi = 0;
-  const place = (x0, x1, depth, n, lampP) => {
+  const place = (x0: number, x1: number, depth: number, n: number, lampP: number) => {
     for (let i = 0; i < n; i++) {
       const x = lerp(x0, x1, R()), c = coastZ(x), z = c - 15 - Math.pow(R(), 1.6) * depth;
       const h = shoreHeight(x, z);
@@ -531,24 +533,24 @@ export function buildHarbour() {
   const eye = V(0, 3.9, 0);
   camera.position.copy(eye);
 
-  const lobe = (p, f, power) => Math.pow(Math.max(0, f.dot(tmp2.subVectors(camera.position, p).normalize())), power);
+  const lobe = (p: THREE.Vector3, f: THREE.Vector3, power: number) => Math.pow(Math.max(0, f.dot(tmp2.subVectors(camera.position, p).normalize())), power);
   const ray = new THREE.Raycaster();
   const hitList = [quay, face, walk, ramp, rockMesh, fisher.g, ...yachts.map(y => y.g)];
 
-  function update(t, dt, { irOn }) {
+  function update(t: number, dt: number, { irOn }: { irOn: boolean }) {
     air.uFogTime.value = t;
     water.material.uniforms.uTime.value = t;
     emit.begin();
 
     // Yachts roll, pitch and heave out of step; masts draw arcs.
     for (const y of yachts) {
-      const p = t + y.phase;
+      const p = t + y.phase!;
       y.g.rotation.z = 0.045 * Math.sin(p * 0.9) + 0.018 * Math.sin(p * 2.3 + 1);
       y.g.rotation.x = 0.014 * Math.sin(p * 0.7 + 2);
       y.g.position.y = 0.06 * Math.sin(p * 1.1);
-      if (y.swing) y.g.rotation.y += 0.004 * Math.sin(t * 0.05 + y.phase) * dt;
+      if (y.swing) y.g.rotation.y += 0.004 * Math.sin(t * 0.05 + y.phase!) * dt;
       y.g.updateMatrixWorld();
-      emit.add(y.g.localToWorld(tmp.copy(y.top).add(tmp2.set(0, 0.25, 0))), y.lamp, 1.8);
+      emit.add(y.g.localToWorld(tmp.copy(y.top).add(tmp2.set(0, 0.25, 0))), y.lamp!, 1.8);
       if (y.lit) {
         for (const s of [-1, 1]) emit.add(y.g.localToWorld(tmp.set(s * y.B * 0.28, y.cabinY, y.L * 0.05)), 140, 1.5);
       }
@@ -643,15 +645,15 @@ export function buildHarbour() {
     emit.end();
   }
 
-  function setPx(px) {
+  function setPx(px: number) {
     emit.mat.uniforms.uPx.value = px;
     stars.material.uniforms.uPx.value = px;
   }
 
   // Mirror pass: the whole world flipped under the water, rendered at half size.
-  let reflRT = null;
+  let reflRT: THREE.WebGLRenderTarget | null = null;
   const clip = [new THREE.Plane(V(0, -1, 0), 0.02)];
-  function pre(r, cam, target) {
+  function pre(r: THREE.WebGLRenderer, cam: THREE.Camera, target: THREE.WebGLRenderTarget) {
     const w = Math.max(8, target.width >> 1), h = Math.max(8, target.height >> 1);
     if (!reflRT || reflRT.width !== w || reflRT.height !== h) {
       reflRT?.dispose();

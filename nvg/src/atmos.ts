@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 // A seeded random source keeps each place the same on every load.
-export function rng(seed) {
+export function rng(seed: number) {
   return () => {
     seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -11,8 +11,8 @@ export function rng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-export const lerp = (a, b, t) => a + (b - a) * t;
-export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /* ---------- fog ---------- */
 // Two exponential layers: a thin dense one on the ground, a tall thin haze.
@@ -26,6 +26,7 @@ export function makeAir() {
     uSky: { value: new THREE.Vector4(4.4, 0.75, 3.2, 0) },
   };
 }
+export type Air = ReturnType<typeof makeAir>;
 
 export const FOG_GLSL = /* glsl */`
   uniform vec4 uFog;
@@ -69,11 +70,11 @@ export const FOG_GLSL = /* glsl */`
   }`;
 
 // Patches built-in materials so every surface sits inside the fog.
-export function fogify(root, air) {
-  root.traverse(o => {
+export function fogify(root: THREE.Object3D, air: Air) {
+  root.traverse((o: THREE.Object3D & { material?: THREE.Material | THREE.Material[] }) => {
     const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
     mats.forEach(m => {
-      if (m.isShaderMaterial || m.userData.fogged) return;
+      if ((m as THREE.ShaderMaterial).isShaderMaterial || m.userData.fogged) return;
       m.userData.fogged = true;
       const prev = m.onBeforeCompile;
       m.onBeforeCompile = (sh, r) => {
@@ -101,7 +102,7 @@ export function fogify(root, air) {
 /* ---------- sky ---------- */
 // The dome centres on the eye and keeps its parent's mirror.
 const ID = new THREE.Matrix4();
-function follow(o, cam) {
+function follow(o: THREE.Object3D, cam: THREE.Camera) {
   o.matrixWorld.copy(o.parent ? o.parent.matrixWorld : ID).setPosition(cam.position);
 }
 
@@ -121,7 +122,7 @@ const CLOUD_GLSL = /* glsl */`
     return smoothstep(1.0 - uSky.w, 1.0 - uSky.w + 0.28, s) * smoothstep(0.01, 0.12, d.y);
   }`;
 
-export function buildSky(air) {
+export function buildSky(air: Air) {
   const mat = new THREE.ShaderMaterial({
     uniforms: air,
     vertexShader: /* glsl */`
@@ -172,7 +173,7 @@ export function buildSky(air) {
   return m;
 }
 
-export function buildStars(air, R) {
+export function buildStars(air: Air, R: () => number) {
   const N = 9000, pos = new Float32Array(N * 3), val = new Float32Array(N * 2);
   for (let i = 0; i < N; i++) {
     const y = lerp(-0.08, 1, R()), a = R() * Math.PI * 2, r = Math.sqrt(1 - y * y);
@@ -221,7 +222,13 @@ export function buildStars(air, R) {
 // One additive point cloud holds every lamp, strobe and eye.
 // Fog dims each core and spreads the lost light into a soft glow.
 export class Emitters {
-  constructor(max, air) {
+  declare max: number;
+  declare pos: Float32Array;
+  declare val: Float32Array;
+  declare mat: THREE.ShaderMaterial;
+  declare points: THREE.Points;
+  declare n: number;
+  constructor(max: number, air: Air) {
     this.max = max;
     this.pos = new Float32Array(max * 3);
     this.val = new Float32Array(max * 2);
@@ -268,7 +275,7 @@ export class Emitters {
   }
   begin() { this.n = 0; }
   // Size is in CSS pixels; intensity is peak radiance.
-  add(p, intensity, size = 2.2) {
+  add(p: THREE.Vector3, intensity: number, size = 2.2) {
     if (this.n >= this.max || !(intensity > 0)) return;
     const i = this.n++;
     this.pos[i * 3] = p.x; this.pos[i * 3 + 1] = p.y; this.pos[i * 3 + 2] = p.z;
@@ -282,6 +289,6 @@ export class Emitters {
   }
 }
 
-export function lambert(albedo, opts = {}) {
+export function lambert(albedo: number, opts: THREE.MeshLambertMaterialParameters = {}) {
   return new THREE.MeshLambertMaterial({ color: new THREE.Color(albedo, albedo, albedo), ...opts });
 }
