@@ -4,11 +4,12 @@ Status: plan, waiting for Tom to pick the filters and the first toy · Bean: `st
 
 Tom, 2026-12-06: "we want video filtres that are baesd on the optical insturmets carried by the great probes of the last 50-60 years -- poneer 11 -voyager 1 - cassine, galileo etc -- even the very early ones".
 Then: "I am talking about the tv tube cameras -- or the ones tha tcarried fil and had it developed aboard -- soviet probes tec".
+Then: "no name them after the probe or the imaging equipment -- the CCDs are in".
 
 One shared module of video filters for the space band: Star Chart (raw WebGL2), Planetarium and Deep Field (three.js on `WebGPURenderer`).
 Each filter makes the toy's picture look as it came back from one probe camera.
-Scope: TV tube cameras (vidicons) and cameras that developed film on board and scanned it. The CCD era is out.
-Probe and mission names are facts in this doc. The filters carry plain names (hard rule 11).
+Scope: every era. Film developed on board, TV tubes (vidicons), the spin-scan photometer, and CCDs.
+Each filter carries the name of its probe or its camera (Tom, 2026-12-06).
 
 ## 1. The cameras
 
@@ -39,24 +40,43 @@ Facts from public sources (Section 6). "Unconfirmed" means no source confirmed t
 | Viking orbiters, 1976 (USA) | Selenium vidicons | 1182 x 1056 | 7 | Violet, green, red | Reseau dots, count unconfirmed | Black masked strips at both edges |
 | Voyager 1 and 2, 1977-89 (USA) | Selenium-sulfur vidicons, 48 s a frame | 800 x 800 | 8 | No red filter: orange, green, violet or blue | 202 reseau dots, 23 rows, dense at the margins, an empty centre, one odd mark | Radial shading, barrel distortion, residual image, zero-filled lines, blemishes |
 
-### Neither tube nor film
+### Spin scan
 
-Pioneer 10 and 11 carried a spin-scan photometer: one point detector, one line per roll, red and blue only.
-Luna 9, Luna 13, the Venera landers and the Viking landers used photometer line scanners for surface panoramas.
-Both stay out unless Tom wants them.
+| Probe, year | Camera | Frame | Bits | Colour | Marks | What breaks it |
+|---|---|---|---|---|---|---|
+| Pioneer 10 and 11 IPP, 1973-74 (USA) | One point detector, spin scan: one line per 12.5 s roll | Lines built over hours | 6 | Red and blue only; a made-up green | None | Curved, rubber-sheet geometry; lines overlap or gap; gain bands; ripple in red; lost lines |
 
-## 2. The first set
+### CCDs
 
-Six filters, each with one strong look: two film, four tube.
+| Probe, year | Camera | Frame | Bits | Colour | Marks | What breaks it |
+|---|---|---|---|---|---|---|
+| Galileo SSI, 1995-2003 (USA) | CCD | 800 x 800 | 8 | Violet, green, red; methane bands for false colour | None | 8 x 8 ICT block compression at 5 to 15:1 after the antenna failed; radiation dots and streaks |
+| Cassini ISS, 2004-17 (USA, Europe) | CCD | 1024 x 1024 | 12, sent as 8 through a square-root table | 24 filters: RGB, UV, methane bands, polarisers | None | 2 Hz horizontal banding, cosmic-ray specks, hot pixels, dust rings, zero-filled line segments |
+| New Horizons LORRI, 2006- (USA) | CCD | 1024 x 1024 | 12 | Panchromatic; colour from a second camera laid over it | None | Cosmic-ray specks, frame-transfer smear, lossy blocks first |
+| Juno JunoCam, 2016- (USA) | CCD with filter strips, pushframe on a 2 rpm spin | Framelets 1648 x 128 | 12, sent as 8 | Blue, green, red and methane strips | None | Seams between strips, colour fringes at strip edges, wide warp |
 
-| # | Name | After | The look in one line |
+### Kept out
+
+Luna 9, Luna 13, the Venera landers and the Viking landers used photometer line scanners for surface panoramas. They bend a flat scene, not a sky.
+
+## 2. The filters
+
+Ten filters, one per probe camera, across every era. Each is built and judged one at a time.
+
+| # | Name | Kind | The look in one line |
 |---|---|---|---|
-| 1 | Film read | Luna 3, Zond 3, Mars 3 | Soft grey film, coarse grain, a flying-spot scan with analogue noise and streaks, little tonal range |
-| 2 | Framelets | Lunar Orbiter | Fine film cut into scanned strips: "venetian blind" stripes, water marks, a grey bar and sync dashes on the edge, reseau crosses |
-| 3 | Raster | Ranger | A visible TV raster, analogue grey, a frame now and then that breaks up into receiver noise |
-| 4 | Slow scan | Mariner 4 | 200 lines, 64 greys, flat contrast stretched into steps; frames arrive line by line |
-| 5 | Reseau | Voyager, Viking orbiters | 800 lines, 8 bits, the reseau dot grid, radial shading, residual ghosts, orange-green-violet colour a little out of register |
-| 6 | Bit errors | Mariner 10 | 8-bit vidicon frames sown with salt-and-pepper bit errors; orange and UV false colour |
+| 1 | Luna 3 | Film, developed on board | Soft grey film, coarse grain, a flying-spot scan with analogue noise and streaks, little tonal range |
+| 2 | Lunar Orbiter | Film, developed on board | Fine film cut into scanned strips: "venetian blind" stripes, water marks, a grey bar and sync dashes on the edge, reseau crosses |
+| 3 | Ranger | TV tube | A visible TV raster, analogue grey, a frame now and then that breaks up into receiver noise |
+| 4 | Mariner 4 | TV tube | 200 lines, 64 greys, flat contrast stretched into steps; frames arrive line by line |
+| 5 | Mariner 10 | TV tube | 8-bit frames sown with salt-and-pepper bit errors; orange and UV false colour |
+| 6 | Pioneer IPP | Spin scan | Red and blue with a made-up green; lines bend and pull; gain bands, lost lines, 64 levels |
+| 7 | Voyager ISS | TV tube | 800 lines, 8 bits, the reseau dot grid, radial shading, residual ghosts, orange-green-violet colour a little out of register |
+| 8 | Galileo SSI | CCD | 8 x 8 compression blocks that eat fine detail, radiation dots and streaks; methane false colour as an option |
+| 9 | Cassini ISS | CCD | 1024 lines, deep blacks through the square-root table, faint horizontal banding, cosmic-ray specks, hot pixels, a dust ring |
+| 10 | JunoCam | CCD, pushframe | The frame built from colour strips with seams and fringes at the strip edges, wide warp, strong colour |
+
+Later, if Tom wants them: Zond 3 and Mars 3 (film, close to Luna 3), Viking orbiter (close to Voyager), New Horizons LORRI (close to Cassini).
 
 ## 3. The module
 
@@ -88,14 +108,16 @@ flowchart LR
   E --> F[Show at screen size: pixel or line shape, marks, edge strip]
 ```
 
-1. **Fit.** The camera's frame sits on the view: Fill (it covers the view) or Frame (a square frame in black). Warp: barrel distortion for the tubes.
-2. **Sense.** One pass draws the frame into a target at the camera's size (200 to 1150 lines), averaging the area of each cell, so no shimmer. Each channel takes the look's filter band as RGB weights (orange is about three parts red, one part green). Colour build: grey, or a three-band composite with an offset per channel.
-3. **Response.** Film: a soft toe and shoulder, low contrast, grain clumped by density. Tube: radial shading, gain and offset. Digital frames then quantise to 2 to the bits levels; analogue frames do not.
+1. **Fit.** The camera's frame sits on the view: Fill (it covers the view) or Frame (a square frame in black). Warp: barrel distortion for the tubes, curved lines for the spin scan, strip offsets for JunoCam.
+2. **Sense.** One pass draws the frame into a target at the camera's size (200 to 1648 pixels across), averaging the area of each cell, so no shimmer. Each channel takes the look's filter band as RGB weights (orange is about three parts red, one part green). Colour build: grey, a three-band composite with an offset per channel, or two bands and a made-up green (Pioneer).
+3. **Response.** Film: a soft toe and shoulder, low contrast, grain clumped by density. Tube: radial shading, gain and offset. CCD: a clean linear response, then the square-root table where the probe used one. Digital frames then quantise to 2 to the bits levels; analogue frames do not.
 4. **Defects.** At sensor size, seeded per exposure:
    - Film: grain, dust and water marks, framelet seams with a tone step at each seam.
    - Flying-spot and analogue scans: line noise that runs along the scan, streaks, a jitter of the line start.
    - Tubes: the raster, coherent noise, residual ghosts of bright areas (one history target), zero-filled lines.
-   - Digital links: salt-and-pepper bit errors.
+   - Spin scan: gain bands, lines that overlap or gap, ripple in one channel.
+   - CCDs: cosmic-ray dots and streaks, hot pixels, horizontal banding, dust rings, zero-filled line segments, framelet seams.
+   - Digital links: salt-and-pepper bit errors. Galileo: a real 8 x 8 DCT in four small separable passes at sensor size, Galileo only.
 5. **Show.** The sensor target scales to the screen: square pixels for digital frames, scan lines with a soft spot for analogue ones. The reseau dots (Voyager's 202 marks at their true layout), the crosses, or the film edge data draw at sensor coordinates. No text, no logos.
 
 ### Time, motion, flashes
@@ -109,11 +131,11 @@ flowchart LR
 
 ### Cost
 
-Two passes, plus one history target for ghosts and Scan. The sensor pass is at most 1150 lines. Target: under 1 ms a frame on a laptop. The look sets the sensor size, so the slow-frame step does not change it.
+Two passes, plus one history target for ghosts and Scan; Galileo adds four small DCT passes. The sensor pass is at most 1648 pixels across. Target: under 1 ms a frame on a laptop. The look sets the sensor size, so the slow-frame step does not change it.
 
 ### Dev rows and FX lab
 
-- `DEV_ROWS.probe`, group Probe camera: Look (0 to 5), Mix (clean to full), Lines, Bits, Grain, Scan noise, Raster, Stripes, Lost lines, Bit errors, Ghost, Marks, Register (channel offset), Warp, Exposure time, Frame (Fill or Frame), Readout (Live or Scan). Each look's own values are the defaults; a row overrides.
+- `DEV_ROWS.probe`, group Probe camera: Look (0 to 9), Mix (clean to full), Lines, Bits, Grain, Scan noise, Raster, Stripes, Lost lines, Bit errors, Ghost, Hits, Bands, Blocks, Marks, Register (channel offset), Warp, Exposure time, Frame (Fill or Frame), Readout (Live or Scan). Each look's own values are the defaults; a row overrides.
 - `fxlab/` card Probe camera: a procedural test scene (a lit moon, a banded planet, stars; no downloads), the look picker and the knobs. Its check draws one frame through the GLSL path (raw WebGL2) and the TSL path (WebGPU, as `firebench.js` does) side by side, with the difference readout: 1/255 on a few pixels at most.
 - `tools/stackaudit.mjs` `FX` list gets `probecam.js`.
 
@@ -137,10 +159,9 @@ A player control (a Settings chip) is visible: it waits for Tom's yes. First the
 
 ## 5. Open questions for Tom
 
-1. Which filters: the six, or a swap?
-2. Which filter first?
-3. Which toy first? Planetarium fits best: the Moon, Mars and Jupiter are what these cameras saw. Star Chart has three chats at work now.
-4. Fill the view, or a square frame in black?
+1. Which filter first?
+2. Which toy first? Planetarium fits best: the Moon, Mars, Jupiter and Saturn are what these cameras saw. Star Chart has three chats at work now.
+3. Fill the view, or a square frame in black?
 
 ## 6. Sources
 
@@ -161,4 +182,8 @@ A player control (a Settings chip) is visible: it waits for Tom's yes. First the
 | Mariner 10 | <https://nssdc.gsfc.nasa.gov/nmc/experiment/display.action?id=1973-085A-01> · <https://en.wikipedia.org/wiki/Mariner_10> · <https://ipnpr.jpl.nasa.gov/progress_report/42-24/24S.html> |
 | Viking orbiters | <https://nssdc.gsfc.nasa.gov/nmc/experiment/display.action?id=1975-075A-01> · <https://astrogeology.usgs.gov/docs/concepts/missions/vik/viking-orbiter-data> |
 | Voyager | <https://pds-rings.seti.org/voyager/iss/inst_cat_wa2.html> · <https://nasa-ammos.github.io/VICAR-DOCS/vicar/dev/html/vichelp/resloc.html> · <https://ntrs.nasa.gov/citations/19880046413> |
+| Galileo | <https://nssdc.gsfc.nasa.gov/planetary/lunar/lunargal.html> · <https://ntrs.nasa.gov/citations/19950004591> · <https://ipnpr.jpl.nasa.gov/progress_report/42-116/116k.html> |
+| Cassini | <https://pds-rings.seti.org/pds4/bundles/cassini_iss/cassini_iss_cruise/document/iss-na-camera-description.txt> · <https://pds-imaging.jpl.nasa.gov/documentation/iss_data_user_guide_180916.pdf> |
+| New Horizons | <https://pdssbn.astro.umd.edu/holdings/nh-x-lorri-2-launch-v1.1/document/lorri_ssr.asc> |
+| JunoCam | <https://planetarydata.jpl.nasa.gov/img/data/juno/JNOJNC_0024/DOCUMENT/JUNO_JNC_EDR_RDR_DPSIS.HTM> · <https://www.missionjuno.swri.edu/junocam/processing> |
 | Pioneer, Luna 9 | NASA SP-349: <https://pds-ppi.igpp.ucla.edu/data/pioneer10-mission/document-mission/pioneer-20190002224.pdf> · <https://en.wikipedia.org/wiki/Luna_9> |

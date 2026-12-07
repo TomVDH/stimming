@@ -5,12 +5,12 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-07T04:14:10Z
-updated_at: 2026-12-07T04:26:58Z
+updated_at: 2026-12-07T04:28:31Z
 parent: stimming-f492
 ---
 
 Tom, 2026-12-06: "we want video filtres that are baesd on the optical insturmets carried by the great probes of the last 50-60 years -- poneer 11 -voyager 1 - cassine, galileo etc -- even the very early ones".
-Then: "I am talking about the tv tube cameras -- or the ones tha tcarried fil and had it developed aboard -- soviet probes tec". Scope: vidicons and film developed on board; no CCDs.
+Then: "I am talking about the tv tube cameras -- or the ones tha tcarried fil and had it developed aboard -- soviet probes tec". Then: "no name them after the probe or the imaging equipment -- the CCDs are in". Scope: every era; each filter is named for its probe or camera.
 
 A shared module of video filters for the space band: Star Chart (raw WebGL2), Planetarium and Deep Field (three.js WebGPURenderer).
 Each filter makes the picture look as it would through one historic probe camera.
