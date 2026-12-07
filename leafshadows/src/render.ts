@@ -1,13 +1,19 @@
 // Leaf shadows renderer: raw WebGL2, the gobo, three small programs, then bloom.
 // shared/gobo.js draws the leaf masks and blurs them by the sun's disc.
 // The wall pass lights the plaster through the masks and the caster.
-import { TRI_VS, program, linked, target, free, bind, tri } from '../shared/gl.js';
-import { bloomChain } from '../shared/glow.js';
-import { goboRenderer, LEAF_SUN } from '../shared/gobo.js';
-import { BAKE_FS, wallFS, FINAL_FS } from './shaders.js';
+import { TRI_VS, program, linked, target, free, bind, tri } from '../../shared/gl.js';
+import { bloomChain } from '../../shared/glow.js';
+import { goboRenderer, LEAF_SUN } from '../../shared/gobo.js';
+import { BAKE_FS, wallFS, FINAL_FS } from './shaders.ts';
 
 // caster: one entry of CASTERS.
-export async function makeRenderer(gl, { tree, caster }) {
+type View = { x: number; y: number; w: number; h: number };
+type FrameState = {
+  br: Float32Array; pt: number; pf: number; frameNo: number; hand: number[]; splay: number;
+  sunC: number[]; skyC: number[]; bounce: number[]; bump: number; only?: number;
+  expo: number; bloomK: number; bloomLevels: number; taps: number;
+};
+export async function makeRenderer(gl: WebGL2RenderingContext, { tree, caster }: { tree: Parameters<typeof goboRenderer>[1]['tree']; caster: { glsl: string } }) {
   if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets');
   const gobo = await goboRenderer(gl, { tree });
   const P = await linked(gl, {
@@ -18,9 +24,9 @@ export async function makeRenderer(gl, { tree, caster }) {
   const empty = gl.createVertexArray();
   const bloom = bloomChain(gl, { max: 6 });
 
-  let W = 0, H = 0, view = null, bake = null, hdr = null;
+  let W = 0, H = 0, view: View = null!, bake: ReturnType<typeof target> = null!, hdr: ReturnType<typeof target> = null!;
   // w, h: canvas pixels. v: the visible wall, { x, y, w, h } in metres from its lower-left corner.
-  function resize(w, h, v) {
+  function resize(w: number, h: number, v: View) {
     W = Math.max(2, w); H = Math.max(2, h); view = v;
     gl.canvas.width = W; gl.canvas.height = H;
     [bake, hdr].forEach(t => free(gl, t));
@@ -37,7 +43,7 @@ export async function makeRenderer(gl, { tree, caster }) {
     tri(gl, bake, empty);
   }
 
-  function frame(s) {
+  function frame(s: FrameState) {
     if (!hdr) return;
     const pxM = view.w / W;
 

@@ -2,8 +2,8 @@
 // The leaf and blur passes live in shared/gobo.js.
 // BAKE writes the plaster's height and tone once per size.
 // The wall pass lights the plaster through the gobo and the caster; FINAL tones the frame.
-import { GOBO } from '../shared/gobo.js';
-import { CASTER_COMMON } from './casters.js';
+import { GOBO } from '../../shared/gobo.js';
+import { CASTER_COMMON } from './casters.ts';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -53,7 +53,7 @@ void main() {
 
 // The wall pass, built with one caster from casters.js.
 /** @param {{ glsl: string }} c */
-export const wallFS = c => `${HEAD}
+export const wallFS: (c: { glsl: string }) => string = c => `${HEAD}
 in vec2 vUv;
 uniform sampler2D uBake, uT, uNear;
 ${GOBO}

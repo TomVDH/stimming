@@ -2,29 +2,34 @@
 // Leaves rustle left and right with the gusts in the crown.
 // Leaf ticks come faster as the leaves flutter; a low breath sits under them.
 // A gust swells from the left and runs to the right. No two ticks are alike.
-import { windAt } from '../shared/gobo.js';
+import { windAt } from '../../shared/gobo.js';
 
 const jit = (k = 0.1) => 1 + (Math.random() * 2 - 1) * k;
 
-export function makeSound(kit) {
-  let bed = null, tickDebt = 0;
-  const live = new Set();
+type Kit = { out: GainNode | null; noise: AudioBuffer | null; live: () => AudioContext | null; ac: AudioContext | null };
+type Front = Parameters<typeof windAt>[3][number];
+type View = { x: number; y: number; w: number; h: number };
+export function makeSound(kit: Kit) {
+  type Band = ReturnType<typeof band>;
+  type Bed = { left: Band; right: Band; hiss: Band; breath: Band };
+  let bed: Bed | null = null, tickDebt = 0;
+  const live = new Set<AudioBufferSourceNode>();
 
-  function voice(ac, pan = 0) {
+  function voice(ac: AudioContext, pan = 0) {
     const g = ac.createGain();
     g.gain.value = 0;
     const p = ac.createStereoPanner();
     p.pan.value = Math.max(-1, Math.min(1, pan));
-    g.connect(p).connect(kit.out);
+    g.connect(p).connect(kit.out!);
     return { g, p };
   }
-  const noiseSrc = (ac, loop = true) => {
+  const noiseSrc = (ac: AudioContext, loop = true) => {
     const s = ac.createBufferSource();
     s.buffer = kit.noise;
     s.loop = loop;
     return s;
   };
-  function band(ac, pan, f, q, type = 'bandpass') {
+  function band(ac: AudioContext, pan: number, f: number, q: number, type: BiquadFilterType = 'bandpass') {
     const s = noiseSrc(ac);
     const fl = ac.createBiquadFilter();
     fl.type = type;
@@ -37,7 +42,7 @@ export function makeSound(kit) {
   }
 
   // The bed starts on the first live frame.
-  function startBed(ac) {
+  function startBed(ac: AudioContext) {
     bed = {
       // The crown to the left is denser: its rustle is fuller.
       left: band(ac, -0.55, 3000, 0.55),
@@ -50,7 +55,7 @@ export function makeSound(kit) {
   }
 
   // One leaf tick: a short click of noise, never the same twice.
-  function tick(ac, t, level, pan) {
+  function tick(ac: AudioContext, t: number, level: number, pan: number) {
     const s = noiseSrc(ac, false);
     const fl = ac.createBiquadFilter();
     fl.type = 'bandpass';
@@ -69,7 +74,7 @@ export function makeSound(kit) {
   }
 
   // Each frame: the bed follows the wind in the left and right halves of the view.
-  function frame({ breeze, mean, fronts, view, g }) {
+  function frame({ breeze, mean, fronts, view, g }: { breeze: number; mean: number; fronts: Front[]; view: View; g: number }) {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
     if (!bed) startBed(ac);
@@ -77,13 +82,13 @@ export function makeSound(kit) {
     const wl = Math.min(1.5, windAt(view.x + view.w * 0.2, breeze, g, fronts));
     const wr = Math.min(1.5, windAt(view.x + view.w * 0.8, breeze, g, fronts));
     const m = Math.min(1.5, mean);
-    bed.left.g.gain.setTargetAtTime(0.55 * Math.pow(wl, 1.3) + 0.04 * Math.sqrt(wl), t, 0.2);
-    bed.left.fl.frequency.setTargetAtTime(2200 + 1600 * Math.min(1, wl), t, 0.3);
-    bed.right.g.gain.setTargetAtTime(0.4 * Math.pow(wr, 1.3) + 0.03 * Math.sqrt(wr), t, 0.2);
-    bed.right.fl.frequency.setTargetAtTime(2600 + 1600 * Math.min(1, wr), t, 0.3);
-    bed.hiss.g.gain.setTargetAtTime(0.05 * Math.pow(m, 1.5) * (0.6 + 0.8 * Math.random()), t, 0.05);
-    bed.breath.g.gain.setTargetAtTime(0.3 * Math.pow(m, 1.5), t, 0.5);
-    bed.breath.fl.frequency.setTargetAtTime(220 + 360 * Math.min(1, m), t, 0.6);
+    bed!.left.g.gain.setTargetAtTime(0.55 * Math.pow(wl, 1.3) + 0.04 * Math.sqrt(wl), t, 0.2);
+    bed!.left.fl.frequency.setTargetAtTime(2200 + 1600 * Math.min(1, wl), t, 0.3);
+    bed!.right.g.gain.setTargetAtTime(0.4 * Math.pow(wr, 1.3) + 0.03 * Math.sqrt(wr), t, 0.2);
+    bed!.right.fl.frequency.setTargetAtTime(2600 + 1600 * Math.min(1, wr), t, 0.3);
+    bed!.hiss.g.gain.setTargetAtTime(0.05 * Math.pow(m, 1.5) * (0.6 + 0.8 * Math.random()), t, 0.05);
+    bed!.breath.g.gain.setTargetAtTime(0.3 * Math.pow(m, 1.5), t, 0.5);
+    bed!.breath.fl.frequency.setTargetAtTime(220 + 360 * Math.min(1, m), t, 0.6);
     // Ticks: about 45 a second in a strong gust, none in still air.
     tickDebt += 45 * Math.pow(Math.min(1, m), 1.6) / 30;
     let n = 0;
@@ -96,7 +101,7 @@ export function makeSound(kit) {
   }
 
   // A gust heard coming: a swell that pans across from where it starts.
-  function gust({ a, pan }) {
+  function gust({ a, pan }: { a: number; pan: number }) {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
     const t = ac.currentTime;

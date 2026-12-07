@@ -1,26 +1,37 @@
 // Leaf shadows: late sun through a tree's leaves, dappled on a plaster wall.
 // The breeze sways the branches; a tap sends a gust; the pointer casts a shadow.
-import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-import { onContextLoss } from '../shared/gl.js';
-import { detail } from '../shared/detail.js';
-import { makeRenderer } from './render.js';
-import { growLeaves, goboWind } from '../shared/gobo.js';
-import { makeSound } from './sound.js';
-import { CASTERS } from './casters.js';
+import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { onContextLoss } from '../../shared/gl.js';
+import { detail } from '../../shared/detail.js';
+import { makeRenderer } from './render.ts';
+import { growLeaves, goboWind } from '../../shared/gobo.js';
+import { makeSound } from './sound.ts';
+import { CASTERS } from './casters.ts';
 mark('libs');
 
+declare global {
+  var __leaf: {
+    readonly caster: string; readonly busy: boolean; readonly fronts: number;
+    readonly view: { x: number; y: number; w: number; h: number; cssW: number; cssH: number };
+    gust: (a: number, x: number | null) => void; setBreeze: (v: number) => void;
+    showHand: (x: number, y: number) => void; run: (sec: number) => void;
+    only: (i: number) => void; over: (o: Record<string, unknown>) => void;
+    freeze: (on: boolean) => void; readonly rung: number;
+  };
+}
+
 const ID = 'leafshadows';
-const stage = document.getElementById('stage');
-const fail = stage.querySelector('.fail');
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const stage = document.getElementById('stage') as HTMLElement;
+const fail = stage.querySelector('.fail') as HTMLElement;
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /* ---------- state ---------- */
-const saved = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
-const save = (k, v) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* private mode */ } };
+const saved: (k: string) => string | null = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
+const save = (k: string, v: string | number) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* private mode */ } };
 let breeze = clamp(parseFloat(saved('breeze') ?? '0.35'), 0, 1);
 if (!Number.isFinite(breeze)) breeze = 0.35;
-let gl = null, R = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
+let gl: WebGL2RenderingContext | null = null, R: Awaited<ReturnType<typeof makeRenderer>> | null = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
 let cssW = 1, cssH = 1, dpr = 1, started = false, lastInput = 0, lastMove = 0, frozen = false;
 let view = { x: -1.2, y: -0.75, w: 2.4, h: 1.5 };
 let drifting = 1;
@@ -37,7 +48,7 @@ const tree = growLeaves(7);
 // The wind holds the branch springs, the gust fronts and the phases.
 const wind = goboWind(tree);
 const fronts = wind.fronts;
-let qaOnly, qaOver = {};
+let qaOnly: number | undefined, qaOver: Record<string, unknown> = {};
 
 // The hand: where it is, where it goes, how present, its angle and splay.
 const hand = { x: 0.3, y: -0.2, tx: 0.3, ty: -0.2, vx: 0, vy: 0, a: 0, ta: 0, ang: 0, splay: 0.5, over: false };
@@ -97,7 +108,7 @@ function resize(force = false) {
 
 /* ---------- gusts ---------- */
 // A gust front runs in from the left; at a tap it starts just upwind.
-function gust(a = 1, x = null) {
+function gust(a = 1, x: number | null = null) {
   const x0 = x === null ? view.x - 0.6 : x - 0.35;
   wind.gust(x0, a * (calm ? 0.45 : 1));
   snd.gust({ a, pan: clamp((x0 - (view.x + view.w / 2)) / view.w * 2, -1, 1) });
@@ -107,7 +118,7 @@ function gust(a = 1, x = null) {
 /* ---------- the branches ---------- */
 // Each branch is a damped spring: the wind leans it and buffets it.
 // Falling asleep, or reduced motion: more damping.
-const stepBranches = dt => wind.springs(dt, calm ? 0 : breeze * drifting, { settle: 1 - drifting, calm });
+const stepBranches: (dt: number) => ReturnType<typeof wind.springs> = dt => wind.springs(dt, calm ? 0 : breeze * drifting, { settle: 1 - drifting, calm });
 
 /* ---------- the hand ---------- */
 // The arm reaches in from a shoulder below the lower right.
@@ -115,7 +126,7 @@ function armAngle() {
   const sx = view.x + view.w * 1.15, sy = view.y - view.h * 0.55;
   return Math.atan2(-(hand.x - sx), hand.y - sy) + 0.12;
 }
-function stepHand(dt) {
+function stepHand(dt: number) {
   // A soft spring: the shadow trails the pointer a little.
   const k = 1 - Math.exp(-dt / 0.055);
   const ox = hand.x, oy = hand.y;
@@ -145,7 +156,7 @@ function draw() { if (R) R.frame(state()); }
 
 /* ---------- frame loop ---------- */
 // Lively while a gust runs or the hand moves; drifting at 30 fps; asleep after 60 s.
-function frame(now) {
+function frame(now: number) {
   raf = 0;
   if (!visible || !gl || !started) return;
   const t0 = performance.now();
@@ -189,10 +200,10 @@ function halt() { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer
 /* ---------- pointer ---------- */
 // A press turns into a drag after 8 px, or a hold after 260 ms; otherwise a tap.
 // A mouse shows the hand on hover; touch shows it while the finger is down.
-const pointer = { id: null, x0: 0, y0: 0, drag: false, at: 0, touch: false };
-const local = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-const onWall = e => e.target === canvas || e.target === stage;
-function aim(x, y) {
+const pointer: { id: number | null; x0: number; y0: number; drag: boolean; at: number; touch: boolean } = { id: null, x0: 0, y0: 0, drag: false, at: 0, touch: false };
+const local: (e: PointerEvent) => number[] = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const onWall: (e: PointerEvent) => boolean = e => e.target === canvas || e.target === stage;
+function aim(x: number, y: number) {
   hand.tx = view.x + x / cssW * view.w;
   hand.ty = view.y + (1 - y / cssH) * view.h;
   // The first sight of the hand starts where the pointer is.
@@ -220,7 +231,7 @@ stage.addEventListener('pointerdown', e => {
   hand.ta = 1;
   aim(x, y);
 });
-function endPointer(e) {
+function endPointer(e: PointerEvent) {
   if (e.pointerId !== pointer.id) return;
   const tap = !pointer.drag && e.type === 'pointerup' && performance.now() - pointer.at < 260;
   pointer.id = null;
@@ -228,7 +239,7 @@ function endPointer(e) {
   if (tap) gust(0.85, view.x + pointer.x0 / cssW * view.w);
   poke();
 }
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, endPointer));
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, endPointer as EventListener));
 
 /* ---------- life cycle ---------- */
 whenVisible(stage, on => {
@@ -270,7 +281,7 @@ try {
   for (let i = 0; i < 90; i++) stepBranches(1 / 30);
   resize(true);
   draw();
-  gl.finish();
+  gl!.finish();
   canvas.classList.add('on');
   mark('first-frame');
   await introDone;
