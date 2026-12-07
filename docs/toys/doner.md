@@ -36,6 +36,8 @@ The shaving carries the toy. Packing the meat into a dürüm is a short finish o
 - The meat is stacked slices pressed on the spit, drawn in code. Outside: a lumpy crust, golden to roast, with small burnt bits and a dark rim beside a fresh cut. Inside: pale wavy layers with thin broken fat lines between them.
 - The spit turns at real speed or slower: one turn in 20 s.
 - A slice keeps the crust it had on the cone. On the knife it hangs from the blade and its top curls away from the meat. On release it falls, flops down and crumples into the tray; a long slice folds more. Most land crust up, some show the fresh cut. The slices pile up until Reset.
+- Pack (P) makes a dürüm on the wooden board right of the tray, one step a tap: Bread drops a flatbread; Meat flies up to 8 slices from the tray onto it; Roll rolls it into a tube round the meat; Wrap slides a paper sleeve over half. The next Bread slides the dürüm off the board. With an empty tray, Meat waits.
+- The camera eases to the board for each step and back to the spit 2.5 s after; a touch on the stage sends it back at once.
 - The grill is still grey blocks.
 
 ## Controls
@@ -46,11 +48,11 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | `Reset` (R): fresh meat on the spit; the tray clears |
+| Actions | `Pack` (P): the label names the next step, Bread, Meat, Roll, Wrap. `Reset` (R): fresh meat on the spit; the tray and board clear |
 | Slider | None |
-| How to play | PRESS + DRAG DOWN to shave a slice; DRIFT IN to cut thicker; R for fresh meat |
+| How to play | PRESS + DRAG DOWN to shave a slice; DRIFT IN to cut thicker; P to pack a dürüm, one step a tap; R for fresh meat |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Spit: seconds a turn, stop seconds. Heat: browning, heat width, burner glow, burner light. Meat: layers, fat, char, relief, shine. Knife: slice, drift to thick. Slices: curl. Light: fill. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width |
+| Dev (`?dev`) | Spit: seconds a turn, stop seconds. Heat: browning, heat width, burner glow, burner light. Meat: layers, fat, char, relief, shine. Knife: slice, drift to thick. Slices: curl. Light: fill. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width; board bearing, distance, height, fit width |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -58,7 +60,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Click or tap | Nothing on its own |
 | Drag | Press on the meat and drag down: the knife cuts a flat sheet along the stroke. A drift toward the spit cuts thicker. The sheet hangs on the knife until release, then drops |
 | Hover | The knife follows the pointer over the meat; the cursor is a white ring. Off the meat it waits to the right |
-| Keys | R: fresh meat |
+| Keys | P: next pack step. R: fresh meat |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -98,10 +100,11 @@ None copied. The boot, loop, view and bar follow Lathe's files.
 | `src/flesh.ts` | | The meat shader: crust, layers, fat and relief, drawn in code |
 | `src/knife.ts` | | The pointer, the stroke and the long knife |
 | `src/slices.ts` | | The sheet on the knife, curled; slices that fall, crumple and pile in the tray |
+| `src/wrap.ts` | | The dürüm steps on the board, and the camera visit |
 | `src/env.ts` | | A room for steel reflections, built at start |
 | `src/view.ts`, `src/loop.ts` | | Camera and frame loop |
 | `src/scene/world.ts` | | Scene, camera, lights, the turning group, sizes |
-| `src/scene/grill.ts` | | Spit, plates, back panel, tray and counter in grey blocks |
+| `src/scene/grill.ts` | | Spit, plates, back panel, tray, counter and board in plain blocks |
 | `src/scene/heater.ts` | | The burner tiles, drawn in code, and their warm light |
 | `src/ui/bar.ts` | | The bar spec |
 <!-- /gen:files -->

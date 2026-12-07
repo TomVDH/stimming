@@ -179,6 +179,8 @@ interface Slice {
   len: number;
   phi: number;
   sgn: number;
+  // The world angle it lies at in the tray.
+  h: number;
   // Speed, and spin as an axis times a rate.
   v: Vector3;
   w: Vector3;
@@ -218,7 +220,7 @@ export function drop() {
   const sx = Math.sin(L.phi), cz = Math.cos(L.phi);
   // It falls out from the meat, its top tipping forward.
   slices.push({
-    m, mode: FALL, thick: L.thick, len: L.prm[1], phi: L.phi, sgn: L.sgn,
+    m, mode: FALL, thick: L.thick, len: L.prm[1], phi: L.phi, sgn: L.sgn, h: 0,
     v: new Vector3(sx * 0.35, 0, cz * 0.35), w: new Vector3(cz, 0, -sx).multiplyScalar(1.5),
     t: 0, from: null, to: null, prm: L.prm.slice(0, cnt * 2),
   });
@@ -259,6 +261,7 @@ function land(s: Slice) {
   m.quaternion.identity();
   // It lies out from the spit, turned a little to one side.
   const h = s.phi + (Math.random() - 0.5) * 1.2, hx = Math.sin(h), hz = Math.cos(h);
+  s.h = h;
   const lay = Math.min(s.len * 0.9, LAY);
   // Folds take up the length the tray has no room for.
   const amp = FOLD * Math.sqrt(Math.max(0, s.len / lay - 1)) / Math.PI;
@@ -322,6 +325,25 @@ export function stepSlices(dt: number) {
 }
 
 export const slicesFalling = () => slices.some(s => s.mode !== REST);
+
+// Takes up to n slices that lie still, newest first.
+// The pile sinks to the slices left.
+export function take(n: number) {
+  const out: { m: Mesh; h: number }[] = [];
+  for (let i = slices.length - 1; i >= 0 && out.length < n; i--) {
+    if (slices[i].mode !== REST) continue;
+    const [s] = slices.splice(i, 1);
+    out.push({ m: s.m, h: s.h });
+  }
+  if (!out.length) return out;
+  pile.fill(TRAY.y);
+  for (const s of slices) {
+    if (s.mode !== REST) continue;
+    const pos = s.m.geometry.getAttribute('position').array as Float32Array;
+    for (let v = 0; v < pos.length; v += 3) raise(pos[v], pos[v + 2], pos[v + 1] + s.thick / 2);
+  }
+  return out;
+}
 
 // Reset clears the tray, the pile and the knife.
 export function sweep() {

@@ -7,8 +7,9 @@ import { KNIFE } from '../knife.ts';
 import { MEAT, setMeat } from '../flesh.ts';
 import type { MeatKey } from '../flesh.ts';
 import type { KnifeKey } from '../knife.ts';
-import { aim, CAM } from '../view.ts';
-import type { CamKey } from '../view.ts';
+import { aim, BOARD_CAM, CAM } from '../view.ts';
+import type { BoardCamKey, CamKey } from '../view.ts';
+import { clearWrap, pack, STEPS } from '../wrap.ts';
 import { SPIN, wake } from '../loop.ts';
 import { SLICE, sweep } from '../slices.ts';
 import { fill } from '../scene/world.ts';
@@ -17,10 +18,14 @@ import type { HeatKey } from '../scene/heater.ts';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
 // Reset puts fresh meat on the spit and clears the tray.
-const fresh = () => { freshCone(); sweep(); wake(); };
+const fresh = () => { freshCone(); sweep(); ui.action('pack').label = clearWrap(); wake(); };
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
   onInput: (v: number) => { CAM[id] = v; aim(); wake(); },
+});
+const boardRow = (id: BoardCamKey, label: string, min: number, max: number, step: number) => ({
+  id, label, type: 'slider' as const, min, max, step, value: BOARD_CAM[id],
+  onInput: (v: number) => { BOARD_CAM[id] = v; aim(); wake(); },
 });
 const heatRow = (id: HeatKey, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: HEAT[id], persist: true, group,
@@ -37,9 +42,11 @@ const knifeRow = (id: KnifeKey, label: string, min: number, max: number, step: n
 
 export const ui = initPage({ id: TOY, silent: true, bar: {
   actions: [
+    // The label names the next step.
+    { verb: 'pack', key: 'P', label: STEPS[0], onPress: () => { ui.action('pack').label = pack(); wake(); } },
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: fresh },
   ],
-  help: [['press + drag down', 'Shave a slice'], ['drift in', 'Cut thicker'], ['R', 'Fresh meat']],
+  help: [['press + drag down', 'Shave a slice'], ['drift in', 'Cut thicker'], ['P', 'Pack a dürüm, one step a tap'], ['R', 'Fresh meat']],
   quality: true,
   reset: fresh,
   dev: [
@@ -72,5 +79,9 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     camRow('ly', 'Look at height', -1, 1, 0.01),
     camRow('fov', 'Lens', 10, 70, 1),
     camRow('fit', 'Fit width', 0.3, 2, 0.01),
+    boardRow('baz', 'Board bearing', -90, 90, 1),
+    boardRow('bdist', 'Board distance', 0.5, 4, 0.05),
+    boardRow('bup', 'Board height', 0, 2, 0.05),
+    boardRow('bfit', 'Board fit width', 0.15, 1.5, 0.01),
   ],
 } });

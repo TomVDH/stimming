@@ -11,6 +11,9 @@ export const R_TOP = 0.34;
 export const TRAY = { y: -0.86, x: 0.48, z0: -0.22, z1: 0.62 };
 // The counter top round the tray.
 export const COUNTER_Y = -0.92;
+// The board right of the tray: middle, size and height.
+export const BOARD = { x: 0.86, z: 0.3, w: 0.56, d: 0.44, h: 0.025 };
+export const BOARD_TOP = COUNTER_Y + BOARD.h;
 
 export const scene = new Scene();
 scene.background = new Color(0x17110d);

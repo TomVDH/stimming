@@ -8,6 +8,7 @@ import { heat } from './cone.ts';
 import { HEAT } from './scene/heater.ts';
 import { knifeMoving, stepKnife } from './knife.ts';
 import { slicesFalling, stepSlices } from './slices.ts';
+import { stepWrap, wrapBusy } from './wrap.ts';
 
 const SLEEP = +(qs.get('sleep') ?? '') || 60000;
 // Reduced motion stops the spit soon after the hand stops.
@@ -30,7 +31,7 @@ function loop(now: number) {
   const goal = idle < (reduced() ? CALM : SLEEP) && !held ? state.rps : 0;
   const rate = state.rps / Math.max(0.1, SPIN.ease);
   state.spin = goal > state.spin ? Math.min(goal, state.spin + rate * dt) : Math.max(goal, state.spin - rate * dt);
-  const lively = state.pressed || idle < 1500 || knifeMoving() || slicesFalling();
+  const lively = state.pressed || idle < 1500 || knifeMoving() || slicesFalling() || wrapBusy();
   if (state.spin === 0 && !lively) { draw(); return; }
   // While the spit only turns, the loop draws at 30 fps.
   if (lively || now - lastDraw >= 1000 / 30 - 2) {
@@ -40,6 +41,7 @@ function loop(now: number) {
       heat(cone, spinning.rotation.y, HEAT.hot, HEAT.half, HEAT.rate, step);
       stepKnife(step);
       stepSlices(step);
+      stepWrap(step);
     } finally { draw(); }
     lastDraw = now;
   }
