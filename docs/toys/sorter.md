@@ -87,7 +87,7 @@ None.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 85 | The page |
-| `src/main.ts` | 39 | Boot |
+| `src/station.ts` | 39 | Boot |
 | `src/setup.ts` | 36 | Stage, renderer, intro |
 | `src/state.ts` | 16 | Shared values |
 | `src/belts.ts` | 213 | Pure belts, gates, parcels, cages |
@@ -160,6 +160,18 @@ A stage under 480 px high widens the lens and lifts the hub clear of the bar.
 
 Checked in the pane on 2026-12-06: 1280 px class desktop, 375 x 812, 812 x 375, a tap on a gate, idle sleep, a hidden tab, a lost and restored context, reduced motion.
 Not checked: a real phone, Safari, Firefox, High quality under load.
+
+## The hall (`?hall`)
+
+Tom, 2026-12-06: 'shenzen style pls -- automated -- massive hyper'.
+A first version beside the small station. Tom decides whether it replaces the station.
+
+- 25 belt lanes: nine on the floor, four decks on each side. Three bridges cross high up.
+- 24 gates a lane. A parcel takes a gate of its own label colour, or rides to the end (55 %).
+- It sorts by itself. There is nothing to tap yet. Pace sets the belt speed.
+- Racks of stock close the far end in the haze.
+- Idle sleep, hidden tab and reduced motion (no camera sway) as the station.
+- Files: `src/hall/flow.ts` (paths, tested), `parts.ts`, `build.ts`, `live.ts`, `run.ts`.
 
 ## Known issues
 
