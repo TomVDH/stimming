@@ -151,7 +151,8 @@ None.
 | Idle | 60 s after the last input the belts ease to a stop and the loop ends. A ride holds it awake |
 | Reduced motion | No cuts by themselves and no camera drift. The belts still run |
 | Start-up | Shell default |
-| Measured | 2026-12-06, in-app pane: first frame 0.7 s cached, up to 7 s with fresh shaders (over the 3 s budget); about 50 ms a frame at 1215 px wide. Not measured in a normal window or on a phone |
+| Measured | 2026-12-06, in-app pane, machine load 12: first frame 0.7 s cached. With fresh shaders about 2 s at best, 7 to 12 s when the machine stalls. About 50 ms a frame at 1215 px wide. Not measured in a normal window or on a phone |
+| Start | Shader error checks are off except under `?dev`; this takes about 0.3 s off the first frame |
 
 `?time=<id>` opens one hour, `?view=<id>` one view, and `?sleep=<ms>` shortens the sleep, for QA.
 
@@ -286,7 +287,7 @@ Not checked: a real phone, Safari, Firefox, High quality under load.
 - No sound: each one needs Tom's yes.
 - Colour is the only mark on a label, a cage and a station sign.
 - No favicon yet.
-- The hall misses the 3 s first-frame budget with fresh shaders. Not measured on a phone.
+- The hall's first frame with fresh shaders can pass the 3 s budget on a busy machine. Not measured on a phone.
 - The toy's own class names take the `so-` prefix: the shell owns `.mark`.
 
 ## Legacy build

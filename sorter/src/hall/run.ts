@@ -14,6 +14,8 @@ import { boxAt, buildRide, endRide, ride, startRide, stepRide } from './ride.ts'
 
 // The hall's shadows are still, so they draw on a change only.
 renderer.shadowMap.autoUpdate = false;
+// The shader error check stalls the first frame, so only Dev has it.
+renderer.debug.checkShaderErrors = qs.has('dev');
 
 const camera = new PerspectiveCamera(54, 16 / 9, 1, 600);
 
