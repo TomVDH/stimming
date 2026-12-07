@@ -622,6 +622,112 @@ export function buildCarryall() {
   return { grp, uGlow, nozzles };
 }
 
+/* ---------- the bomber ---------- */
+// Four engines in two paired nacelles under the wing roots, in the craft's frame.
+const BOMB_R = 0.85, BOMB_SW = 1.5;
+const BOMB_NOZ = [5.05, 3.15, -3.15, -5.05].map(z => new THREE.Vector3(-8, -1.7 - BOMB_SW, z));
+
+// A heavy swing-wing bomber of my own design (Tom, 2026-12-06: "scary strategic bomber",
+// "multiple big engines having sooty large cone exhausts"): a long needle body,
+// broad wing roots, wings swept far back, one tall fin with the tailplane on it.
+export function buildBomber() {
+  const grp = new THREE.Group();
+  // Near-black paint, paler under the belly, worn along the airflow.
+  const paint = new THREE.MeshStandardNodeMaterial({ roughness: 0.55, metalness: 0.35 });
+  const wear = mx_noise_float(vec3(positionLocal.x.mul(0.12), positionLocal.y.mul(1.4), positionLocal.z.mul(1.4))).mul(0.5).add(mx_noise_float(positionLocal.mul(0.5)).mul(0.5));
+  paint.colorNode = Fn(() => {
+    const base = mix(vec3(0.075, 0.08, 0.088), vec3(0.03, 0.033, 0.038), smoothstep(-0.6, 0.5, positionLocal.y));
+    // Soot stains run aft of the engines.
+    const stain = smoothstep(-6.0, -12.0, positionLocal.x).mul(smoothstep(8.0, 5.0, abs(positionLocal.z))).mul(0.6);
+    return base.mul(wear.mul(0.22).add(1.0)).mul(float(1.0).sub(stain));
+  })();
+  paint.roughnessNode = wear.mul(0.15).add(0.5);
+  const dark = new THREE.MeshStandardMaterial({ color: 0x0c0d0f, roughness: 0.8, metalness: 0.2 });
+  const scorched = new THREE.MeshStandardMaterial({ color: 0x1c1a1b, roughness: 0.45, metalness: 0.8, side: THREE.DoubleSide });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x1a2634, roughness: 0.08, metalness: 0.7 });
+  const add = (geo, mat, to = grp) => { const m = new THREE.Mesh(geo, mat); to.add(m); return m; };
+  // The body: a drooped needle nose, a deep middle, a long thin tail cone.
+  add(loft([
+    [27.4, 0.01, 0.01, 0.01, -0.45],
+    [25.6, 0.42, 0.4, 0.34, -0.32],
+    [23.0, 0.95, 0.85, 0.7, -0.1],
+    [19.5, 1.35, 1.3, 1.05, 0.1],
+    [13.0, 1.55, 1.45, 1.3, 0.12],
+    [4.0, 1.65, 1.35, 1.45, 0.05],
+    [-6.0, 1.55, 1.25, 1.35, 0.05],
+    [-16.0, 1.2, 1.0, 1.0, 0.15],
+    [-23.0, 0.7, 0.6, 0.6, 0.35],
+    [-27.6, 0.24, 0.24, 0.24, 0.55],
+    [-28.0, 0.01, 0.01, 0.01, 0.55],
+  ], 28, 2.4), paint);
+  // The cockpit glass: a low dark band over the nose.
+  add(loft([
+    [22.6, 0.01, 0.01, 0.01, 0.62],
+    [21.8, 0.62, 0.34, 0.05, 0.72],
+    [20.2, 0.86, 0.42, 0.05, 0.98],
+    [19.0, 0.6, 0.2, 0.05, 1.16],
+    [18.6, 0.01, 0.01, 0.01, 1.2],
+  ], 18, 2.2), glass);
+  // The wing roots: a broad blended slab each side of the body.
+  add(plate([[17.0, 1.1], [7.0, 5.2], [-4.0, 7.4], [-12.5, 7.4], [-14.5, 1.1], [-14.5, -1.1], [-12.5, -7.4], [-4.0, -7.4], [7.0, -5.2], [17.0, -1.1]], 0.55, -0.45), paint);
+  // The wings, swept far back for speed.
+  add(plate([[-1.5, 6.6], [-19.5, 20.5], [-22.5, 20.5], [-11.5, 6.6]], 0.26, -0.28), paint);
+  add(plate([[-1.5, -6.6], [-11.5, -6.6], [-22.5, -20.5], [-19.5, -20.5]], 0.26, -0.28), paint);
+  // One tall fin.
+  const fin = new THREE.ExtrudeGeometry(new THREE.Shape([[-12.5, 0.9], [-22.5, 9.6], [-26.6, 9.6], [-25.6, 0.9]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.34, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.1, bevelSegments: 2 });
+  fin.translate(0, 0, -0.17);
+  add(fin, paint);
+  // The tailplane rides halfway up the fin.
+  add(plate([[-19.2, 0.2], [-24.6, 6.8], [-26.8, 6.8], [-25.4, 0.2], [-25.4, -0.2], [-26.8, -6.8], [-24.6, -6.8], [-19.2, -0.2]], 0.18, 4.4), paint);
+  // Two nacelles under the wing roots; each holds two engines.
+  for (const side of [1, -1]) {
+    const nac = loft([
+      [7.0, 1.75, 0.55, 0.75, -1.35],
+      [5.5, 1.95, 0.75, 0.95, -1.5],
+      [-2.0, 2.0, 0.9, 1.05, -1.6],
+      [-7.6, 1.95, 0.85, 1.0, -1.65],
+      [-7.9, 1.7, 0.6, 0.75, -1.7],
+    ], 24, 5.0);
+    nac.translate(0, 0, side * 4.1);
+    add(nac, paint);
+    // The intake: a dark raked mouth with a splitter.
+    const mouth = add(new THREE.BoxGeometry(0.12, 1.2, 3.3), dark);
+    mouth.position.set(7.02, -1.42, side * 4.1);
+    const split = add(new THREE.BoxGeometry(1.6, 1.4, 0.12), paint);
+    split.position.set(6.6, -1.42, side * 4.1);
+  }
+  // The nozzles: wide petal cones with a hot throat.
+  const uGlow = uniform(1.0);
+  const glowMat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false });
+  glowMat.colorNode = Fn(() => {
+    const q = positionLocal.xz.div(BOMB_R * 0.97);
+    const r = q.length(), a = atan(q.y, q.x);
+    const pet = cos(a.mul(18.0)).mul(0.25).add(0.75);
+    const c = mix(vec3(1.0, 0.3, 0.06), vec3(1.0, 0.78, 0.45), float(1.0).sub(smoothstep(0.2, 0.85, r)));
+    return c.mul(exp(r.mul(r).mul(-3.0)).mul(2.4).add(0.6)).mul(mix(pet, 1.0, float(1.0).sub(smoothstep(0.4, 0.7, r)))).mul(uGlow);
+  })();
+  const cone = new THREE.CylinderGeometry(BOMB_R * 1.12, BOMB_R, 1.7, 32, 1, true);
+  const throat = new THREE.CircleGeometry(BOMB_R * 0.97, 32);
+  throat.rotateX(Math.PI / 2);
+  const nozzles = [];
+  for (const n of BOMB_NOZ) {
+    const pivot = new THREE.Group();
+    pivot.position.set(n.x, n.y + BOMB_SW, n.z);
+    grp.add(pivot);
+    add(cone, scorched, pivot).position.y = 0.85 - BOMB_SW;
+    add(throat, glowMat, pivot).position.y = 0.5 - BOMB_SW;
+    // The exit sits at the petal rim, in the pivot's frame.
+    nozzles.push({ at: n, pivot, exit: new THREE.Vector3(0, -BOMB_SW, 0) });
+  }
+  // Marker lights: red to port, green to starboard, white on the tail, red under the belly.
+  const dot3 = new THREE.SphereGeometry(0.2, 8, 6);
+  for (const [x, y, z, col, kk] of [[-21, -0.2, -20.5, 0xff2a1a, 2], [-21, -0.2, 20.5, 0x2aff6a, 2], [-28.2, 0.55, 0, 0xfff6ea, 2], [2, -1.5, 0, 0xff2a1a, 3]]) {
+    const m = add(dot3, new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(kk), fog: false }));
+    m.position.set(x, y, z);
+  }
+  return { grp, uGlow, nozzles };
+}
+
 // Each vehicle: its model, its jet slots, its hover and its camera.
 // A slot holds a nozzle place and a kind: 'hot', 'fan' or null.
 export const VEHICLES = {
@@ -645,6 +751,14 @@ export const VEHICLES = {
     build: buildCarryall, slots: CARRY_NOZ.map(n => [n, 'hot']),
     r: CARRY_R, len: 9, hoverY: 26, nozDY: 4.3, distK: 2.7, aimY: 21, tightW: 34, lampK: 2.2, dirty: true,
     flight: true, farW: 150, farAft: 45, leanY: -1, boxDrop: 3,
+  },
+  // The bomber flies only: four fixed nozzles, wide sooty cones.
+  bomber: {
+    build: buildBomber, slots: BOMB_NOZ.map(n => [n, 'hot']),
+    r: BOMB_R, len: 9, hoverY: 34, nozDY: 1.7, distK: 3.6, aimY: 29, tightW: 80, lampK: 2.5,
+    flight: true, farW: 240, farAft: 60,
+    // Its own exhaust: a long, wide flame and heavy dark soot.
+    tune: { xR: BOMB_R, xLen: 14, xSpread: 0.1, xSoot: 3.5, sDark: 1.4, sLife: 6, xTurb: 0.8 },
   },
 };
 

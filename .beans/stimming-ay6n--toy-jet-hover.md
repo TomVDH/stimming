@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-12-07T05:01:16Z
+updated_at: 2026-12-07T05:12:14Z
 parent: stimming-oh7b
 ---
 
@@ -168,3 +168,6 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
 
 - [x] Dev readout, group Frame: frame time in ms and the quality rung (Tom, 2026-12-06: "Yes, add readout"). Flight frame time could not be measured from the hidden pane; Tom to read it live
 - [x] Flight frame time: Tom judged it live (2026-12-06: "Flight is smooth"); the 800,000-cell box stays
+
+- [x] Bomber, a third craft (Tom, 2026-12-06: "a new plane -- type of scary strategic bomber", "multiple big engines having sooty large cone exhausts"): own design, swing wings swept back, four fixed nozzles, flight only, V cycles jet, carryall, bomber. Pass 1; Tom to judge the model and the soot cones live
+- [ ] Afterburner shock diamonds: parked for the bomber; no code changed. They exist in the fluid shader (gas.js `dia`) but do not read in flight

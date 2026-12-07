@@ -31,9 +31,13 @@ let V = VEHICLES[veh];
 let FLY = !!V.flight;
 // The V key steps through the scenes.
 // Two buttons pick the scene: the craft, and hover or level flight.
-const SCENE = { jet: ['jet', 'flight'], carry: ['carry', 'carryfly'] };
-const craftOf = v => (v === 'carry' || v === 'carryfly' ? 'carry' : 'jet');
-const otherCraft = () => (craftOf(veh) === 'jet' ? 'carry' : 'jet');
+// The bomber has no hover: both its scenes are flight.
+const SCENE = { jet: ['jet', 'flight'], carry: ['carry', 'carryfly'], bomber: ['bomber', 'bomber'] };
+const CRAFT_NAME = { jet: 'Jet', carry: 'Carryall', bomber: 'Bomber' };
+const CRAFTS = Object.keys(SCENE);
+const craftOf = v => CRAFTS.find(c => SCENE[c].includes(v)) ?? 'jet';
+// The V button names the craft it switches to.
+const otherCraft = () => CRAFTS[(CRAFTS.indexOf(craftOf(veh)) + 1) % CRAFTS.length];
 // Move: a drag steers the craft. Off, the stage takes no drag.
 let moveOn = saved('move') !== 'off';
 const baseSaved = Number(saved('throttle'));
@@ -100,11 +104,12 @@ function defaultsFor(v) {
   if (W.flight) Object.assign(d, { xLen: 9, xSoot: 0.25 });
   // The carryall burns the jet's exhaust; only the flame is wider (Tom, 2026-12-06).
   if (W.dirty) d.xR = W.r;
+  if (W.tune) Object.assign(d, W.tune);
   return d;
 }
 const tune = defaultsFor(veh);
 // Each vehicle keeps its own stored values, under its own key.
-const devKey = v => ({ jet: 'dev3', flight: 'dev3f', carry: 'dev5c', carryfly: 'dev5cf' })[v];
+const devKey = v => ({ jet: 'dev3', flight: 'dev3f', carry: 'dev5c', carryfly: 'dev5cf', bomber: 'dev5b' })[v];
 const slider = (id, group, label, min, max, step) => ({
   type: 'slider', id, group, label, min, max, step, value: tune[id],
   onInput: v => { tune[id] = v; save(`${devKey(veh)}.${id}`, v); applyTune(); touch(); },
@@ -186,7 +191,7 @@ const ui = initPage({ id: ID, bar: {
   ], onPick: v => pickTime(v) },
   actions: [
     { verb: 'lens', label: 'Lens', key: 'L', onPress: () => toggleLens() },
-    { verb: 'vehicle', label: otherCraft() === 'carry' ? 'Carryall' : 'Jet', key: 'V', onPress: () => switchVeh(SCENE[otherCraft()][FLY ? 1 : 0]) },
+    { verb: 'vehicle', label: CRAFT_NAME[otherCraft()], key: 'V', onPress: () => switchVeh(SCENE[otherCraft()][FLY ? 1 : 0]) },
     { verb: 'flight', label: 'Flight', key: 'F', onPress: () => switchVeh(SCENE[craftOf(veh)][FLY ? 0 : 1]) },
     { verb: 'move', label: 'Move', key: 'M', onPress: () => { moveOn = !moveOn; save('move', moveOn ? 'on' : 'off'); ui.action('move').pressed = moveOn; touch(); } },
   ],
@@ -199,7 +204,7 @@ const ui = initPage({ id: ID, bar: {
     ['drag', 'Drag to move the craft, while Move is on'],
     ['1 2 3 4', 'Change the time of day'],
     ['L', 'Change the lens: tight in the hover, far in flight'],
-    ['V', 'Switch between the jet and the carryall'],
+    ['V', 'Change the craft: jet, carryall, bomber'],
     ['F', 'Switch between the hover and level flight'],
     ['M', 'Turn Move on or off'],
   ],
@@ -371,7 +376,7 @@ function dress() {
 // Swaps the vehicle in place: the craft, the exhaust box, the camera, the Dev values.
 let switching = false;
 async function switchVeh(v) {
-  if (!ready || switching || !VEHICLES[v]) return;
+  if (!ready || switching || !VEHICLES[v] || v === veh) return;
   switching = true;
   ready = false;
   halt();
@@ -394,7 +399,7 @@ async function switchVeh(v) {
     dress();
     gas.clear();
     loadDev();
-    ui.action('vehicle').label = otherCraft() === 'carry' ? 'Carryall' : 'Jet';
+    ui.action('vehicle').label = CRAFT_NAME[otherCraft()];
     ui.action('flight').pressed = FLY;
     gasScale = -1;
     ready = true;
@@ -739,7 +744,8 @@ function render() {
   const sway = frozen ? 0 : calm;
   // Flight's far lens moves the eye aft, so the jet sits right of the trail.
   // The eye moves and does not turn: the backdrop's edge stays out of view.
-  const aft = FLY ? (V.farAft ?? 8) * lens.k : 0;
+  // A tall stage frames 0.6 of the width, so the eye moves 0.6 as far aft.
+  const aft = FLY ? (V.farAft ?? 8) * lens.k * (cssW < cssH ? 0.6 : 1) : 0;
   camera.position.set(
     base.x - aft + craft.x * 0.2 + Math.sin(clock * 0.21) * 0.25 * sway + (Math.random() - 0.5) * sh,
     base.y + Math.sin(clock * 0.17 + 1) * 0.04 * sway + (Math.random() - 0.5) * sh * 0.5,
