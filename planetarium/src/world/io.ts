@@ -13,14 +13,15 @@ const K = 0.8;
 const GAIN = 1.9;
 // A colour gain per channel, toward Galileo's true-colour disc.
 const TINT = [1, 1.16, 0.68];
-// Umbrella plumes: [latitude, east longitude, height km, reach km, colour, strength, column].
+// Umbrella plumes: [latitude, east longitude, height km, reach km, colour, strength, column, duty].
+// Duty sets how often a vent is off: higher is off more.
 // Pele's is faint and wide; Prometheus's is small, bright, with a stem.
-const PLUMES: [number, number, number, number, [number, number, number], number, number][] = [
-  [-18.7, 104.7, 300, 600, [0.95, 0.8, 0.7], 0.6, 0.5],
-  [-1.5, -153, 100, 150, [0.75, 0.85, 1], 1, 1],
+const PLUMES: [number, number, number, number, [number, number, number], number, number, number][] = [
+  [-18.7, 104.7, 300, 600, [0.95, 0.8, 0.7], 0.6, 0.5, 0.45],
+  [-1.5, -153, 100, 150, [0.75, 0.85, 1], 1, 1, 0.35],
 ];
 // The plumes' overall brightness.
-const GLOW = 1;
+const GLOW = 3;
 // Steps along each ray through a plume's box.
 const STEPS = 40;
 const DEG = Math.PI / 180;
@@ -28,10 +29,12 @@ const ign = (TSL as any).interleavedGradientNoise;
 
 // The dust density at p, in the box's unit frame: y up, reach 1.
 // Grains fly on arcs; they crowd under the arc's top, the canopy.
-const density = (p, t, column, bend) => {
+const density = (p, t, column, bend, now, then) => {
   // Height over the curved ground, not over the flat box floor.
   const r = length(p.xz), y = p.y.add(r.mul(r).mul(bend));
-  const roof = float(1).sub(r.mul(r));
+  // Billows heave the roof, so the outline is lumpy and alive.
+  const heave = mx_noise_float(vec3(p.x.mul(4), p.z.mul(4), t.mul(0.12))).mul(0.18).add(mx_noise_float(vec3(p.x.mul(11), p.z.mul(11), t.mul(0.3))).mul(0.06));
+  const roof = float(1).sub(r.mul(r)).add(heave.mul(r.mul(2).min(1)));
   const under = smoothstep(0.03, -0.06, y.sub(roof));
   // Billows turn slowly round the vent.
   const sw = vec3(p.x.add(p.z.mul(0.3).mul(t.mul(0.05).sin())), y, p.z.sub(p.x.mul(0.3).mul(t.mul(0.05).sin())));
@@ -39,23 +42,24 @@ const density = (p, t, column, bend) => {
     .add(mx_noise_float(sw.mul(13).add(vec3(0, t.mul(-0.2), t.mul(0.15)))).mul(0.25));
   // The canopy: a thin bright skin; ribs drift outward along the arcs.
   const a = p.xz.div(max(r, 0.02));
-  const rib = mx_noise_float(vec3(a.x.mul(6), a.y.mul(6), r.mul(4).sub(t.mul(0.3)))).mul(0.7).add(0.55);
-  const skin = exp(roof.sub(y).div(0.05).pow(2).negate()).mul(under).mul(rib).mul(smoothstep(0.05, 0.4, r).mul(0.6).add(0.4));
+  const rib = pow(mx_noise_float(vec3(a.x.mul(7), a.y.mul(7), r.mul(4).sub(t.mul(0.3)))).mul(0.5).add(0.5), 2.5).mul(3);
+  const skin = exp(roof.sub(y).div(0.08).pow(2).negate()).mul(under).mul(rib).mul(smoothstep(0.05, 0.4, r).mul(0.6).add(0.4));
   // The fallout curtain: dust snows down past the canopy's rim.
-  const fall = mx_noise_float(vec3(a.x.mul(9), y.mul(5).add(t.mul(0.4)), a.y.mul(9))).mul(0.6).add(0.4);
+  const fall = pow(mx_noise_float(vec3(a.x.mul(9), y.mul(5).add(t.mul(0.4)), a.y.mul(9))).mul(0.5).add(0.5), 3).mul(3);
   const curtain = smoothstep(0.45, 0.9, r).mul(under).mul(fall).mul(smoothstep(0, 0.5, y).mul(0.6).add(0.4)).mul(0.45);
   // The stem: gas rushes up from the vent and fans out under the roof.
-  const sr = r.div(float(0.05).add(y.mul(y).mul(0.25)));
+  const sr = r.div(float(0.06).add(y.mul(y).mul(0.3)));
   const rush = mx_noise_float(vec3(p.x.mul(25), y.mul(10).sub(t.mul(1.4)), p.z.mul(25))).mul(0.5).add(0.7);
-  const stem = exp(sr.mul(sr).negate()).mul(under).mul(rush).mul(column);
+  const stem = exp(sr.mul(sr).negate()).mul(under).mul(rush).mul(column).mul(2.5).mul(now);
   // A faint haze fills the dome.
-  const haze = under.mul(0.06);
+  const haze = under.mul(0.02);
   const edge = smoothstep(1.02, 0.85, r).mul(smoothstep(0, 0.03, y));
-  return max(skin.add(curtain).add(stem).add(haze).mul(curl.add(0.75)), 0).mul(edge);
+  // The canopy and fallout lag the vent: they thin out after it stops.
+  return max(skin.add(curtain).add(haze).mul(then).add(stem).mul(curl.add(0.75)), 0).mul(edge);
 };
 
 // One plume: a ray march through its box, lit by the Sun.
-function plume(sun: Vector3, glow, time, colour: [number, number, number], strength: number, column: number, bend: number) {
+function plume(sun: Vector3, glow, time, colour: [number, number, number], strength: number, column: number, bend: number, seed: number, duty: number) {
   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending });
   const l = uniform(sun);
   m.colorNode = Fn(() => {
@@ -66,9 +70,12 @@ function plume(sun: Vector3, glow, time, colour: [number, number, number], stren
     const tf = max(t0, t1), far = min(min(tf.x, tf.y), min(tf.z, 4));
     const ds = far.div(STEPS).toVar();
     const t = ds.mul(ign(screenCoordinate)).toVar();
+    // The vent erupts in spells; a slow noise of time turns it on and off.
+    const spell = (s) => smoothstep(duty - 0.15, duty + 0.15, mx_noise_float(vec3(s.mul(0.015), seed, 0.5)).mul(0.5).add(0.5));
+    const now = spell(time), then = spell(time.sub(25));
     const T = float(1).toVar(), L = float(0).toVar();
     Loop(STEPS, () => {
-      const d = density(positionLocal.add(rd.mul(t)), time, column, bend);
+      const d = density(positionLocal.add(rd.mul(t)), time, column, bend, now, then);
       const a = exp(d.mul(ds).mul(6).negate());
       L.addAssign(T.mul(a.oneMinus()));
       T.mulAssign(a);
@@ -102,14 +109,14 @@ export function makeIo(sun: Vector3) {
   // The plumes stand on the globe; Io's spin carries them.
   const glow = uniform(GLOW), time = uniform(0), plumes = new Group(), boxes = [];
   const R = WORLDS.io.rKm, Y = new Vector3(0, 1, 0);
-  for (const [la, lo, h, w, col, k0, stem] of PLUMES) {
+  for (const [i, [la, lo, h, w, col, k0, stem, duty]] of PLUMES.entries()) {
     const up = new Vector3(Math.cos(la * DEG) * Math.cos(lo * DEG), Math.sin(la * DEG), -Math.cos(la * DEG) * Math.sin(lo * DEG));
     // The ground falls away under the reach: the box reaches down to it.
     const bend = w * w / (2 * R * h);
     // The box spans x and z from -1 to 1, and y from -bend to 1.
     const box = new BoxGeometry(2, 1 + bend, 2).translate(0, (1 - bend) / 2, 0);
     boxes.push(box);
-    const mesh = new Mesh(box, plume(sun, glow, time, col, k0, stem, bend));
+    const mesh = new Mesh(box, plume(sun, glow, time, col, k0, stem, bend, i * 7.3 + 1.1, duty));
     mesh.position.copy(up);
     mesh.quaternion.setFromUnitVectors(Y, up);
     mesh.scale.set(w / R, h / R, w / R);
