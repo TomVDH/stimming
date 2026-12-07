@@ -1,8 +1,9 @@
-// Earth's surface: two months' colour, relief, sea glint, night lights and clouds.
+// Earth's surface: two months' colour, relief, sea glint, night lights, clouds and lightning.
 // Maps: NASA Blue Marble Next Generation, Black Marble 2016, GEBCO relief, Blue Marble clouds.
 import { MeshPhysicalNodeMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, type Texture, type Vector3 } from 'three/webgpu';
 import { bumpMap, dot, float, mix, modelWorldMatrixInverse, mx_fractal_noise_float, normalWorld, normalize, positionLocal, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { makeClouds } from './clouds.ts';
+import { makeStorms } from './storms.ts';
 
 export type EarthMaps = { jan: Texture; jul: Texture; night: Texture; relief: Texture; clouds: Texture };
 
@@ -47,6 +48,9 @@ export function earthMaterial(maps: EarthMaps, sun: Vector3) {
   // City lights show past the terminator, in warm sodium light; clouds hide them.
   const dark = smoothstep(0.04, -0.18, dot(normalWorld, uniform(sun)));
   const lights = smoothstep(0.05, 0.85, texture(maps.night).r);
-  material.emissiveNode = vec3(1, 0.6, 0.28).mul(lights.mul(dark).mul(1.4).mul(float(1).sub(cover.mul(0.85))));
-  return { material, season, relief, glint, clouds, cover };
+  const city = vec3(1, 0.6, 0.28).mul(lights.mul(dark).mul(1.4).mul(float(1).sub(cover.mul(0.85))));
+  // Lightning lights the night side's thick clouds.
+  const storms = makeStorms(maps.relief, maps.clouds);
+  material.emissiveNode = city.add(storms.glow(p, cover).mul(dark));
+  return { material, season, relief, glint, clouds, cover, storms };
 }

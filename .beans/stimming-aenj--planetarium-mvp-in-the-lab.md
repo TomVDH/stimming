@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T02:20:09Z
+updated_at: 2026-12-07T02:45:41Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
@@ -68,3 +68,5 @@ The reference toy for the catalog kit.
 - 2026-12-06, aurora (Tom: 'volumetric and raymarched aurorae', then 'Yes, aurora'): a 56-sample ray-marched shell, 95 to 330 km, on the IGRF-14 ovals; green, red and violet emission by height; night side only; Dev Aurora row.
 
 - 2026-12-06, sound (Tom: 'have the space rumble from star chart here'): Star Chart's space rumble in src/sound.ts, muted by default, the Sun's root, Star Chart's levels and hall; cut after 90 s idle.
+
+- 2026-12-06: Thunderstorms (Tom: 'Yes, storms'). `src/world/storms.ts`: 3° storm cells, more over land, cloud and tropics; bursts every 1.5 to 6 s, a 0.2 s flickering glow in the cloud. Screen time, fades with the pace, off under reduced motion. Dev row Earth > Lightning. Both backends checked in a hidden tab; Tom to judge in motion.

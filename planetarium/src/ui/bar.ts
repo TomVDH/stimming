@@ -76,6 +76,7 @@ export const ui = initPage({ id: TOY, bar: {
     { type: 'slider', id: 'air', group: 'Earth', label: 'Air', hint: "The air's light: 1 matches the Sun's.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'clouds', group: 'Earth', label: 'Clouds', hint: "The clouds' thickness: 0 clears the sky; 1 is NASA's map.", min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'aurora', group: 'Earth', label: 'Aurora', hint: "The aurora's brightness: 0 hides it.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
+    { type: 'slider', id: 'lightning', group: 'Earth', label: 'Lightning', hint: "The flashes' brightness: 0 hides them.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'relief', group: 'Earth', label: 'Relief', hint: 'How strongly the mountains shade the light.', min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'moonRelief', group: 'Moon', label: 'Relief', hint: 'How strongly the craters and mountains shade the light.', min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.moon() },
     { type: 'slider', id: 'sun', group: 'Sun', label: 'Flare', hint: "The flare's strength round the Sun; 0 hides the Sun.", min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.sun() },

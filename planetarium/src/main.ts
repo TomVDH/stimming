@@ -122,6 +122,8 @@ try {
     rate = Math.exp(Math.log(rate) + (Math.log(target()) - Math.log(rate)) * (1 - Math.exp(-dt * 2.5)));
     // The curtains move in screen time; reduced motion holds them.
     aurora.time.value += dt * pace;
+    // The flashes run in screen time and fade out with the pace.
+    if (earth) { earth.storms.time.value += dt * pace; earth.storms.pace.value = pace; }
     const g = globes[state.world], turn = rate * dt * pace;
     const sec = turn * Math.abs(days()) * 86400 / (2 * Math.PI);
     g.spin.rotation.y += Math.sign(days()) * turn;
@@ -169,6 +171,7 @@ try {
     earth.relief.value = n('relief');
     earth.glint.value = n('glint');
     earth.clouds.amount.value = n('clouds');
+    earth.storms.strength.value = n('lightning');
     loop.request();
   };
   H.moon = () => { if (moon) moon.relief.value = n('moonRelief'); loop.request(); };
