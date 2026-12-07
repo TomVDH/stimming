@@ -10,6 +10,8 @@ import { createBranes } from './beyond/branes.ts';
 import { createFirmament } from './beyond/firmament.ts';
 import { createHole } from './beyond/hole.ts';
 import { createGlobe } from './beyond/globe.ts';
+import { createAeons } from './beyond/aeons.ts';
+import { createZoo } from './beyond/zoo.ts';
 
 // R: our ball's radius; S: the hall's radius, both in Mpc. Scenes scale to S.
 export type Ctx = { R: number; S: number; basis: { rt: Vector3; u: Vector3; d: Vector3 }; noise: Data3DTexture };
@@ -27,7 +29,7 @@ export type Threshold = {
   hideMirror?: boolean;
 };
 
-const MAKERS = [createBubbles, createRender, createFoam, createHollow, createBranes, createFirmament, createHole, createGlobe];
+const MAKERS = [createBubbles, createRender, createFoam, createHollow, createBranes, createFirmament, createHole, createGlobe, createAeons, createZoo];
 
 export type Bag = { load: () => string; save: (v: string) => void };
 
