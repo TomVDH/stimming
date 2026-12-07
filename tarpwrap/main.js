@@ -31,6 +31,7 @@ import { makeBlock, tarpFS } from '../shared/megacity/near/block.js';
 import { makeStreet, STREET_LAMP } from '../shared/megacity/near/street.js';
 import { makeLot } from '../shared/megacity/near/lot.js';
 import { makeCar } from '../shared/cars.js';
+import { makeCones } from '../shared/megacity/near/cones.js';
 import { makeTarp, stepTarp, settle, gust, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
 mark('libs');
 
@@ -52,6 +53,11 @@ const SHEET = { seams: BAYS / 2, threads: [WIDE / 0.05, (TOP - 0.86) / 0.05] };
 const PARKED = [{ kind: 'sedan', paint: 0x5a2b29, seed: 4, x: -7.5 }, { kind: 'van', paint: 0xb9b6ab, seed: 9, x: 15 }];
 // The near kerb's face; a car stands 0.2 m out from it.
 const KERB_FACE = 3.36;
+// Cones hold the bay between the parked cars, for site deliveries.
+const CONES = [
+  { x: -3.4, z: 4.15, turn: 0.3 }, { x: -0.3, z: 4.45, turn: 1.1 }, { x: 2.7, z: 4.1, turn: -0.4 },
+  { x: 6.0, z: 4.85, turn: 2.2, tipped: true }, { x: 8.9, z: 4.3, turn: 0.8 },
+];
 // Puddles in the wet road: x, z, half-length and half-width, in metres.
 // The opening camera sees the road from z 3.4 to about 11.
 const PUDDLES = [
@@ -486,7 +492,7 @@ void main() {
 
 /* ---------- three ---------- */
 let renderer = null, composer = null, bloom = null, scene = null, camera = null;
-let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, blocks = [], street2 = null, lot = null, cars = null, mirrorMat = null, grain = null, street = null, hemi = null, keyLight = null;
+let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, blocks = [], street2 = null, lot = null, cars = null, cones = null, mirrorMat = null, grain = null, street = null, hemi = null, keyLight = null;
 const points = [], bake = { rt: null, parts: [], scene: new Scene(), cam: new OrthographicCamera(-1, 1, 1, -1, 0, 1) };
 // Each program keeps only the functions it calls: the D3D11 compiler pays for all it is given.
 const P = pruneGLSL;
@@ -622,6 +628,8 @@ function build() {
     cars.add(c.group);
   }
   scene.add(cars);
+  cones = makeCones(keep, CONES, { seed: 3 }).group;
+  scene.add(cones);
   // A neighbour on the street, built as the hero is: walls, tubes, decks, lamps, tarp.
   // It is taller than the hero, so a pan up has something to climb.
   const aniso = renderer.capabilities.getMaxAnisotropy(), nfs = tarpFS(8, SHEET);
@@ -1190,7 +1198,7 @@ try {
   const watch = loadWatch(ID, renderer.domElement);
   // A load that died last time starts lighter.
   if (watch.crashed) { rung = 1; resize(); }
-  const PARTS = [['The sky', [sky, bake.scene]], ['The tarp', [tarp]], ['The rain', [rain]], ['The haze', [haze]], ['The street', [street2.group, lot.group, cars, ...blocks.flatMap(b => [b.group, b.tarp])]], ['The tower', [big.group]], ['The city', [city.group]], ['The block', [scene]]];
+  const PARTS = [['The sky', [sky, bake.scene]], ['The tarp', [tarp]], ['The rain', [rain]], ['The haze', [haze]], ['The street', [street2.group, lot.group, cars, cones, ...blocks.flatMap(b => [b.group, b.tarp])]], ['The tower', [big.group]], ['The city', [city.group]], ['The block', [scene]]];
   const stepDone = buildSteps(PARTS.length + 1, [...PARTS.map(p => p[0]), 'The picture']);
   for (const [note, objs] of PARTS) {
     watch.step(note);
