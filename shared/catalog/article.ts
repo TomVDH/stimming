@@ -1,9 +1,9 @@
 // Catalog kit: the article, a short read on the object.
-// Ported from Star Chart's article; only the star values are options.
+// Star Chart's finished article (Tom, 2026-12-06); the toy gives its values as options.
 // The second i opens it; i, Escape or its close hint shuts it.
 // It speaks the card's language: no box, the name flashes, each line wipes on.
 // It stands in the view's open sky, as the card does: setView names the view.
-import type { ArticleText, CatalogFact, CatalogView, OtherName, Photo, PlaceStyle } from './types.js';
+import type { ArticleText, CatalogFact, CatalogView, Photo, PlaceStyle } from './types.js';
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 // One film frame at 30 fps, in ms.
@@ -89,6 +89,8 @@ export interface ArticleOptions {
   base: string;
   // How the type line shows the place.
   place?: PlaceStyle;
+  // The chart on top of the article, at a side of S px.
+  figure?: (id: string, S: number) => Element | null;
   // The name's colour when the fact gives none.
   ink?: () => string;
   // The toy's name, for the console.
@@ -132,7 +134,7 @@ export function makeArticle(o: ArticleOptions) {
       load().then(() => { if (waiting === k) open(c); }, err => { waiting = 0; console.warn(`${o.toy}: article text`, err); });
       return;
     }
-    const a = TEXT.ARTICLES[c.id];
+    const id = c.id, a = TEXT.ARTICLES[id], eggs = TEXT.EGG_TEXT?.[id] ?? [];
     const root = h('aside', 'cat-art');
     box = root;
     root.dataset.view = view;
@@ -141,7 +143,10 @@ export function makeArticle(o: ArticleOptions) {
     root.setAttribute('aria-label', `${c.name}: article`);
     // The stage's taps and drags stay off the article.
     for (const ev of ['pointerdown', 'wheel']) root.addEventListener(ev, e => e.stopPropagation());
-    const lines: HTMLElement[] = [];
+    // A line is one element, or a group that wipes on together.
+    const lines: (Element | Element[])[] = [];
+    // The whole article scrolls in one column, so the top scrolls out.
+    const body = h('div', 'a-body');
     if (a?.photo) {
       const fig = h('figure', 'a-photo');
       const img = h('img');
@@ -149,40 +154,38 @@ export function makeArticle(o: ArticleOptions) {
       img.alt = a.photo.alt ?? '';
       img.decoding = 'async';
       fig.append(img, h('figcaption', null, a.photo.credit));
-      root.append(fig);
+      body.append(fig);
       lines.push(fig);
     }
+    const sky = o.figure?.(id, 88) ?? null;
+    if (sky) { sky.classList.add('a-sky'); body.append(sky); lines.push(sky); }
     const name = h('h2', 'a-name', c.name);
     // The type, then the place in brackets or after a slash.
     const type = h('p', 'a-type', c.type);
     if (c.place) type.append(' ', h('i', null, o.place === 'slash' ? `/ ${c.place}` : `(${c.place})`));
-    root.append(name, type);
+    body.append(name, type);
     lines.push(type);
-    if (c.latin) { const latin = h('p', 'a-latin', c.latin); root.append(latin); lines.push(latin); }
-    // The text scrolls inside its own column when it runs long.
-    const body = h('div', 'a-body');
-    // Every fact heads the column, so a long list scrolls with the text.
+    if (c.latin) { const latin = h('p', 'a-latin', c.latin); body.append(latin); lines.push(latin); }
+    // The facts: a quiet label and a value, no rules.
     if (c.rows.length) {
-      const facts = h('div', 'a-facts');
-      // Each row enters on its own beat.
-      for (const [k, v] of c.rows) {
-        const r = h('p', 'a-row');
-        r.dataset.k = k;
-        r.append(h('span', 'a-k', k), h('span', 'a-v', v));
-        facts.append(r);
-        lines.push(r);
-      }
+      const facts = h('dl', 'a-facts');
+      // Each row wipes on alone: its label and value as one line.
+      for (const [k, v] of c.rows) { const dt = h('dt', null, k), dd = h('dd', null, v); facts.append(dt, dd); lines.push([dt, dd]); }
       body.append(facts);
     }
+    // A section head names each section.
+    const label = (t: string) => { const l = h('p', 'a-label', t); body.append(l); lines.push(l); };
     // Fun facts stand with the facts, above the text.
-    if (a?.fun?.length) {
-      const head = h('h3', 'a-head', 'Fun facts');
-      const list = h('ol', 'a-fun');
-      for (const f of a.fun) list.append(h('li', null, f));
-      body.append(head, list);
-      lines.push(head, list);
-    }
+    if (a?.fun?.length) label('Fun facts');
+    // Each fact hangs off its number, 01, 02, in the slab face.
+    (a?.fun ?? []).forEach((f, k) => {
+      const p = h('p', 'a-fun');
+      p.append(h('span', 'a-num', String(k + 1).padStart(2, '0')), h('span', null, f));
+      body.append(p);
+      lines.push(p);
+    });
     const paras = (a?.text ?? '').split('\n\n').filter(Boolean);
+    if (paras.length) label('About');
     paras.forEach((para, k) => {
       const p = h('p', 'a-text', para);
       body.append(p);
@@ -195,51 +198,55 @@ export function makeArticle(o: ArticleOptions) {
         lines.push(fig);
       }
     });
-    // Other names stand below the text.
-    // Each name: the culture, the name, its own script, then its meaning.
-    if (a?.names?.length) {
-      const head = h('h3', 'a-head', 'Other names');
-      const list = h('div', 'a-facts a-names');
-      for (const [who, word, script, means] of a.names) {
-        const v = h('span', 'a-v');
-        v.append(h('b', null, word));
-        if (script) v.append(h('span', 'a-script', script));
-        if (means) v.append(h('span', 'a-mean', means));
-        const r = h('p', 'a-row');
-        r.append(h('span', 'a-k', who), v);
-        list.append(r);
-      }
-      body.append(head, list);
-      lines.push(head, list);
+    // The object's eggs close the text.
+    // Each egg: its name, what to do in the slab face, what it does, then its story.
+    if (eggs.length) label('Easter eggs');
+    for (const egg of eggs) {
+      // Each egg is one group; its name wears the object's ink.
+      const group = h('div', 'a-eggbox');
+      const parts = [h('p', 'a-egg', egg.name), h('p', 'a-how', egg.how), h('p', 'a-what', egg.what), h('p', 'a-story', egg.background)];
+      group.append(...parts);
+      body.append(group);
+      lines.push(group, ...parts);
     }
-    // The source closes the text, before the eggs.
+    // Other names close the article.
+    // Each name: the original script large, the romanisation beside it, the culture in brackets.
+    // Three groups, a hairline before each after the first: own scripts, other names, catalogue codes.
+    if (a?.names?.length) {
+      label('Other names');
+      const list = h('ul', 'a-names');
+      const real = a.names.filter(([, word]) => !/\d/.test(word));
+      const codes = a.names.filter(([, word]) => /\d/.test(word)).map(([, word]) => word);
+      const groups = [real.filter(n => n[2]), real.filter(n => !n[2])];
+      for (const group of groups) {
+        group.forEach(([who, word, script, means], i) => {
+          const li = h('li', i === 0 && list.childElementCount ? 'a-nm a-grp' : 'a-nm');
+          const orig = h('span', 'a-orig', script || word);
+          orig.dir = 'auto';
+          li.append(orig);
+          if (script) li.append(' ', h('span', 'a-rom', word));
+          li.append(' ', h('span', 'a-who', `(${who})`));
+          if (means) li.append(h('span', 'a-means', means));
+          list.append(li);
+          lines.push(li);
+        });
+      }
+      if (codes.length) {
+        const li = h('li', list.childElementCount ? 'a-nm a-grp a-codes' : 'a-nm a-codes');
+        li.append(h('span', 'a-rom', codes.join(', ')), ' ', h('span', 'a-who', '(catalogues)'));
+        list.append(li);
+        lines.push(li);
+      }
+      body.append(list);
+    }
+    // The Wikipedia link always stands last.
     if (c.wiki) {
       const src = h('p', 'a-src');
       const at = h('a', null, 'Wikipedia ↗');
       at.href = c.wiki; at.target = '_blank'; at.rel = 'noopener';
-      src.append(h('span', 'a-k', 'Source'), at);
+      src.append(at);
       body.append(src);
       lines.push(src);
-    }
-    // The object's eggs stand in their own section, after the source.
-    // Each egg: what to do, what it is, then its background.
-    const eggs = TEXT.EGG_TEXT?.[c.id] ?? [];
-    if (eggs.length) {
-      const head = h('h3', 'a-head', eggs.length > 1 ? 'Easter eggs' : 'Easter egg');
-      body.append(head);
-      lines.push(head);
-      for (const egg of eggs) {
-        const title = h('h4', 'a-egg', egg.name);
-        const rows = h('div', 'a-facts');
-        for (const [k, v] of [['Do', egg.how], ['What', egg.what]]) {
-          const r = h('p', 'a-row');
-          r.append(h('span', 'a-k', k), h('span', 'a-v', v));
-          rows.append(r);
-        }
-        const bg = h('p', 'a-text', egg.background);
-        body.append(title, rows, bg);
-        lines.push(title, rows, bg);
-      }
     }
     root.append(body);
     // The close hint is a button too, so a pointer can shut the article.
@@ -251,7 +258,7 @@ export function makeArticle(o: ArticleOptions) {
     root.append(shut);
     lines.push(shut);
     // Every line hides before mounting, so the fade's layout read never flashes the full article.
-    if (!RM.matches) [name, ...lines].forEach(el => el.classList.add('is-shut'));
+    if (!RM.matches) [name, ...lines.flat()].forEach(el => el.classList.add('is-shut'));
     o.stage.append(root);
     // The edge fades clear whenever the column rests at an end.
     const syncFade = () => {
@@ -262,15 +269,16 @@ export function makeArticle(o: ArticleOptions) {
     ro = new ResizeObserver(syncFade);
     ro.observe(body);
     syncFade();
-    shown = c.id;
+    shown = id;
     if (RM.matches) return;
     // The name flashes in a white box, then each line wipes on behind a white bar, as the card's do.
     later(() => { name.classList.remove('is-shut'); name.classList.add('is-flash'); }, 0);
     later(() => name.classList.remove('is-flash'), 7 * FRAME);
     let at = 11 * FRAME;
-    for (const el of lines) {
-      later(() => { el.classList.remove('is-shut'); el.classList.add('is-wipe'); }, at);
-      later(() => el.classList.remove('is-wipe'), at + 3 * FRAME);
+    for (const line of lines) {
+      const els = [line].flat();
+      later(() => els.forEach(el => { el.classList.remove('is-shut'); el.classList.add('is-wipe'); }), at);
+      later(() => els.forEach(el => el.classList.remove('is-wipe')), at + 3 * FRAME);
       at += 3 * FRAME;
     }
   }
@@ -279,8 +287,6 @@ export function makeArticle(o: ArticleOptions) {
     open, close, load,
     isOpen: () => !!box || !!waiting,
     get shown() { return shown; },
-    // The object's other names, or none while the text loads.
-    names: (id: string): OtherName[] => TEXT?.ARTICLES[id]?.names ?? [],
     // Names the view, so the article stands in its open sky.
     setView(v: CatalogView) { view = v; if (box) box.dataset.view = v; },
   };

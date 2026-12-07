@@ -100,8 +100,8 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `shared/stim.js` | `initPage`, `whenVisible`, `reduced`, `onReducedChange`, `oklchLinear`, `stage`, `pageReady` |
 | `shared/intro.js` | `intro` |
 | `shared/detail.js` | `detail` |
-| `shared/catalog/card.js` | `makeCard`, `CARD_STYLES` |
-| `shared/catalog/article.js` | `makeArticle` |
+| `shared/catalog/card-v1.js` | `makeCard`, `CARD_STYLES` (the older card, until Planetarium moves to `card.js`) |
+| `shared/catalog/article-v1.js` | `makeArticle` (the older article, until Planetarium moves to `article.js`) |
 | `shared/catalog/clock.js` | `makeClock` |
 | `shared/catalog/rail.js` | `makeRail` |
 <!-- /gen:shared -->

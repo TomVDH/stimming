@@ -1,7 +1,7 @@
 // The card, the article and the time clock, from the catalog kit.
 // i shows the card in any view; again, while the card stands, the article; again, it shuts.
-import { makeCard, CARD_STYLES } from '../../../shared/catalog/card.js';
-import { makeArticle } from '../../../shared/catalog/article.js';
+import { makeCard, CARD_STYLES } from '../../../shared/catalog/card-v1.js';
+import { makeArticle } from '../../../shared/catalog/article-v1.js';
 import { makeClock, type ClockState } from '../../../shared/catalog/clock.js';
 import type { CardStyle } from '../../../shared/catalog/types.js';
 import { TOY, stage } from '../setup.ts';

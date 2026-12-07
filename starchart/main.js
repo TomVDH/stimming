@@ -17,8 +17,7 @@ import { makeClock } from './clock.js';
 import { makeSStars, YEAR_S } from './sstars.js';
 import { makeTde, resetTde, dropStar, stepTde, packTde } from './tde.js';
 import { makeInfall, stepInfall, packInfall, MAX_INFALL } from './infall.js';
-import { makeCard, CARD_STYLES } from './card.js';
-import { makeArticle, loadArticles } from './article.js';
+import { makeCard, makeArticle, loadArticles, CARD_STYLES } from './info.js';
 import { cardLines } from './facts.js';
 
 // Dev rows show only when ?dev is added manually to the address.
