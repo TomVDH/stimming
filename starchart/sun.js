@@ -125,7 +125,8 @@ export const STARS = {
     quake: { gap: 45, light: 1 },
     row: 5, rsun: 1.44e-5, expo: 1, hotW: 1, coolW: 1, loop: 0, prom: 0, dust: 0, rays: 0.9,
     hal: [0.7, 0.6, 1], streak: [0.7, 0.65, 1],
-    disk: [0.85, 0.6, 0.2, 0.3], disk2: [60, 0, 0, 0], tex: [18, 2.5, 0, 0.35],
+    // A smooth, white-hot face, as the Vela pulsar's.
+    disk: [1.1, 0.1, 0.2, 0.3], disk2: [60, 0, 0, 0], tex: [18, 2.5, 0, 0.35],
     wide: 'none', long: 'none', root: 349.23,
   },
   // WR 124: a Wolf-Rayet star, twelve suns wide, hidden in its own dense wind.
@@ -902,8 +903,9 @@ function fieldStrands(time, B, out, n) {
     const q = k => hash(i, k, 41);
     const ph = (i / FIELD_N) * 2 * Math.PI + q(1) * 0.25;
     // Three shells: low and bright, middle, and tall and faint.
+    // A twisted field stands taller, so its loops rise clear of the limb.
     const shell = i % 3;
-    const th = [0.95, 0.7, 0.5][shell] + 0.12 * (q(2) - 0.5);
+    const th = (B.twist ? [0.6, 0.45, 0.35] : [0.95, 0.7, 0.5])[shell] + 0.12 * (q(2) - 0.5);
     const ring = add(scale(u, Math.cos(ph)), v, Math.sin(ph));
     const A = norm(add(scale(m, Math.cos(th)), ring, Math.sin(th)));
     // A twisted field: each line's far foot turns round the axis.

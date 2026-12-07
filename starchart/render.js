@@ -3237,8 +3237,10 @@ vec3 einCross(vec2 p) {
     float fk = float(k);
     float ang = 0.45 + 1.5708 * fk;
     vec2 c = tE * (mod(fk, 2.0) < 0.5 ? 1.05 : 0.88) * vec2(cos(ang), sin(ang));
-    float b = (k == 0 ? 1.0 : k == 1 ? 0.75 : k == 2 ? 0.85 : 0.55) * (0.8 + 0.2 * sin(uTime * (0.05 + 0.02 * fk) + fk * 2.0));
-    col += vec3(0.8, 0.88, 1.0) * pip(t - c, pw, 0.006 * D) * b * 1.3;
+    // The images differ in light; a quasar burns blue-white.
+    float b = (k == 0 ? 1.0 : k == 1 ? 0.55 : k == 2 ? 0.75 : 0.32) * (0.8 + 0.2 * sin(uTime * (0.05 + 0.02 * fk) + fk * 2.0));
+    col += vec3(0.55, 0.72, 1.0) * pip(t - c, pw, 0.012 * D) * b * 0.9;
+    col += vec3(0.45, 0.62, 1.0) * exp(-length(t - c) / (0.012 * D)) * b * b * 0.45;
   }
   return col;
 }
