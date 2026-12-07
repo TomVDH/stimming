@@ -154,6 +154,16 @@ const DEV_ROWS = [
   slider('bloom', 'Look', 'Bloom', 0, 6, 0.05),
   slider('grain', 'Look', 'Grain', 0, 6, 0.05),
 ];
+// The frame readout: smoothed frame time and the quality rung.
+// The shell gives a button row no text handle, so the toy finds its button.
+const FRAME_TEXT = /^[\d.]+ ms, rung \d$/;
+let frameBtn = null;
+const DEV = new URLSearchParams(location.search).has('dev');
+function showFrame() {
+  if (!frameBtn?.isConnected) frameBtn = [...document.querySelectorAll('button.sg-word')].find(b => FRAME_TEXT.test(b.textContent)) ?? null;
+  if (frameBtn) frameBtn.textContent = `${(D.frameTime * 1000).toFixed(1)} ms, rung ${D.rung}`;
+}
+DEV_ROWS.unshift({ type: 'button', id: 'devFrame', group: 'Frame', label: 'Frame time', text: '0.0 ms, rung 0', onClick: () => D.reset() });
 // Reset puts every slider back to its default.
 const DEV_SLIDERS = DEV_ROWS.filter(r => r.type === 'slider');
 // Copy puts every row's value on the clipboard and in the console, as JSON.
@@ -769,6 +779,7 @@ function frame(now) {
     // Drift frames run at 30 fps by design, so they never count as slow.
     if (lively) D.frame(dt);
     frameNo++;
+    if (DEV && frameNo % 20 === 0) showFrame();
     again = lively || snd.busy || (timeK > 0 && !frozen);
   } finally {
     // A thrown error still leaves the loop able to wake.

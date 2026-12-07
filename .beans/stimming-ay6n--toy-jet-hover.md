@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-12-07T03:04:34Z
+updated_at: 2026-12-07T04:03:03Z
 parent: stimming-oh7b
 ---
 
@@ -165,3 +165,6 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
 - [x] Controls clean-up (Tom, 2026-12-06: "pls clean up the controls here"): Throttle slider 0.2 to 1 replaces press and Reheat; V picks the craft, F the hover or flight, M Move on or off; a drag moves the craft when Move is on
 - [x] Flight, longer trail (Tom: "zoom out moor", "respond to the aircarfts changes in altitude"): box 56 m longer, 800,000 cells; far lens 75 m (jet), 150 m (carryall); the trail lags on climbs and dives. Frame time not measured; Tom to judge live
 - [x] Carryall flight: ducts 45 degrees down from aft (Tom: "angled halfway down from full left"); the jet's exhaust on the carryall, only the radius differs (Tom: "pls put the jet's there")
+
+- [x] Dev readout, group Frame: frame time in ms and the quality rung (Tom, 2026-12-06: "Yes, add readout"). Flight frame time could not be measured from the hidden pane; Tom to read it live
+- [ ] Flight frame time: Tom reads flight against hover; cut the 800,000-cell box if over budget
