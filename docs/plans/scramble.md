@@ -92,7 +92,7 @@ Look pass (Tom, 2026-12-06: "this is not stylistically very strong sadly.."; he 
 2. Lane markings.
 3. Wet sheen that mirrors the lamps, signals and windows.
 4. Haze and contact shadows. Done.
-5. Facades and roof clutter.
+5. Facades and roof clutter. Facades done.
 
 Refinements Tom queued after step 1 (2026-12-06: "for refinement later -- crossing textures etc -- can also zoom in closer"):
 - Crossing texture: worn paint and asphalt, in place of flat bars.

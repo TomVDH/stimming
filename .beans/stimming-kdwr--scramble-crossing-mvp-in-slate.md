@@ -27,7 +27,8 @@ An ambient junction seen from above: walk lights go green at once, crowds stream
 - [x] Look 3 Wet sheen: puddles, gloss, sky and light streaks (built; Tom judges)
 - [x] Look 4a Haze (Tom, 2026-12-06: "Next: Look 4 haze")
 - [x] Look 4b Contact shadows (Tom, 2026-12-06: "Next: contact shadows")
-- [ ] Look 5 Facades and roof clutter
+- [x] Look 5a Facades (Tom, 2026-12-06: "Next: Look 5 facades")
+- [ ] Look 5b Roof clutter
 - [ ] 7 The other seven junctions, one at a time
 - [x] Zebras stop at the kerb; dual roads close their gap; Dev view rows with Copy view JSON (Tom, 2026-12-06)
 - [x] Refine: zoom and drag (built; Tom judges)

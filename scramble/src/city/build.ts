@@ -155,7 +155,8 @@ function building(t: Tris, ring: [number, number][], h: number, seed: number) {
   for (let i = 0; i < ring.length; i++) {
     const [x0, z0] = ring[i], [x1, z1] = ring[(i + 1) % ring.length];
     const u1 = u + Math.hypot(x1 - x0, z1 - z0);
-    const w0 = [u, seed, 1], w1 = [u1, seed, 1];
+    // The third value is the wall's height; 0 marks the roof.
+    const w0 = [u, seed, h], w1 = [u1, seed, h];
     // Order (bottom 0, top 0, bottom 1) faces (dz, -dx); the ring's turn picks the side.
     if (sign > 0) {
       t.triW([x0, 0, z0], [x0, h, z0], [x1, 0, z1], w0, w0, w1);
@@ -258,10 +259,11 @@ varying float vY;
 float winHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 #include <common>`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-float pane = 0.0, lit = 0.0;
+float pane = 0.0, lit = 0.0, fascia = 0.0;
+vec3 fasciaGlow = vec3(0.0);
 vec3 glow = vec3(1.0, 0.68, 0.38);
 if (vWin.z > 0.5) {
-  float fy = vY / 3.4, fu = vWin.x / 2.6;
+  float H = vWin.z, fy = vY / 3.4, fu = vWin.x / 2.6;
   float fl = floor(fy), bay = floor(fu);
   vec2 f = fract(vec2(fu, fy));
   float seed = vWin.y, office = step(winHash(vec3(seed, 1.0, 5.0)), 0.45);
@@ -270,24 +272,46 @@ if (vWin.z > 0.5) {
   if (fl < 0.5) {
     // The ground floor: shop fronts, more than half of them lit.
     pane = step(0.06, f.x) * step(f.x, 0.94) * step(0.05, f.y) * step(f.y, 0.75);
-    lit = step(winHash(vec3(floor(fu / 3.0), 7.0, seed)), 0.6) * 1.2;
+    float shop = floor(fu / 3.0);
+    lit = step(winHash(vec3(shop, 7.0, seed)), 0.6) * 1.2;
+    // A fascia over each shop of three bays, in one of six muted colours.
+    float pick = floor(winHash(vec3(shop, 8.0, seed)) * 6.0);
+    vec3 fc = pick < 1.0 ? vec3(0.5, 0.1, 0.08) : pick < 2.0 ? vec3(0.06, 0.12, 0.25) : pick < 3.0 ? vec3(0.62, 0.55, 0.4)
+      : pick < 4.0 ? vec3(0.05, 0.05, 0.05) : pick < 5.0 ? vec3(0.12, 0.26, 0.18) : vec3(0.7, 0.68, 0.62);
+    fascia = step(0.8, f.y) * step(f.y, 0.96) * step(0.03, fract(fu / 3.0));
+    diffuseColor.rgb = mix(diffuseColor.rgb, fc, fascia);
+    fasciaGlow = fc * fascia * lit;
   } else if (office > 0.5) {
     // Office: a glass band each floor. About one floor in six works late.
     // Posts every 1.3 m, so a lit floor reads as rooms, not a line.
     pane = step(0.3, f.y) * step(f.y, 0.8) * step(0.1, fract(fu * 2.0));
+    // Spandrels between the glass bands: cool metal panels.
+    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.96, 1.0, 1.06), 1.0 - pane);
     float floorOn = step(winHash(vec3(fl, seed, 3.0)), 0.16);
     lit = floorOn * step(winHash(vec3(run, fl, seed)), 0.75) * (0.2 + 0.3 * winHash(vec3(bay, fl, seed + 4.0)));
     glow = vec3(0.82, 0.9, 1.0);
   } else {
     // Flats and shops above: punched windows, a few warm ones on.
     pane = step(0.2, f.x) * step(f.x, 0.8) * step(0.3, f.y) * step(f.y, 0.78);
+    // A shadow line at each floor slab, and a faint pier between bays.
+    diffuseColor.rgb *= (1.0 - 0.14 * step(f.y, 0.05)) * (1.0 + 0.05 * (step(f.x, 0.07) + step(0.93, f.x)));
     float h = winHash(vec3(bay, fl, seed));
     lit = step(winHash(vec3(run, fl, seed + 1.0)), 0.25) * step(h, 0.5) * (0.35 + 0.35 * fract(h * 9.7));
   }
-  diffuseColor.rgb *= 1.0 - 0.3 * pane;
+  // The parapet: a pale cap along the top, with no windows.
+  float cap = step(H - 0.5, vY);
+  pane *= 1.0 - cap;
+  fascia *= 1.0 - cap;
+  diffuseColor.rgb *= 1.0 + 0.14 * cap;
+  // Glass: dark blue-grey, each pane a little different, like blinds and reflections.
+  float ph = winHash(vec3(floor(fu), fl, seed + 9.0));
+  vec3 glass = mix(vec3(0.12, 0.14, 0.17), vec3(0.26, 0.28, 0.3), ph * ph);
+  diffuseColor.rgb = mix(diffuseColor.rgb, glass, pane * 0.5);
 }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-totalEmissiveRadiance += glow * pane * lit * uLamps * 1.5;`);
+totalEmissiveRadiance += glow * pane * lit * uLamps * 1.5;
+// An open shop lights its fascia from below.
+totalEmissiveRadiance += fasciaGlow * uLamps * 0.35;`);
   };
   return m;
 }
