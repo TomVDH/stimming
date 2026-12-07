@@ -289,7 +289,6 @@ export function pickWorld(id: WorldId) {
 function cycleRate() {
   const i = RATES.findIndex(r => r[0] === state.rate);
   state.rate = RATES[(i + 1) % RATES.length][0];
-  save('rate', state.rate);
   setLabel('turn', rateLabel());
   H.rate();
 }

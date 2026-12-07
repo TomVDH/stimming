@@ -48,7 +48,7 @@ The full list to pick from, with every moon, far worlds and imagined worlds for 
 | L | Glides to the next stop: long lens, full, wide |
 | World (bar, W) | Opens the world tray: one ribbon, `shared/signal-tray.ts`, the groups above. [ and ] step worlds |
 | Moons (bar, M) | Shows only on a world with a moon sub-view. Opens a short ribbon: the world first (the way back), then its moons. On the pull back, a moon's lit point answers a tap too, and the camera glides to it |
-| Turn (T) | Real time, ×5, ×10 (default), ×25, ×100 of each body's base rate, as Star Chart. The time clock shows over the rail |
+| Turn (T) | Real time (default; Tom, 2026-12-07: every visit starts there), ×5, ×10, ×25, ×100 of each body's base rate, as Star Chart. The time clock shows over the rail |
 | Info (I) | The card in any view; a second i opens the article |
 
 ### The tap: each world's own weather

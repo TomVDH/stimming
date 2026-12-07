@@ -9,7 +9,7 @@ export const TURN_P = [0.22, 5e4] as const;
 // id, bar label, times the body's base; real time has none.
 export const RATES = [['real', 'Real time', 0], ['x5', '×5', 5], ['x10', '×10', 10], ['x25', '×25', 25], ['x100', '×100', 100]] as const;
 export type RateId = (typeof RATES)[number][0];
-export const RATE0: RateId = 'x10';
+export const RATE0: RateId = 'real';
 
 export const isRate = (v: string | null): v is RateId => RATES.some(r => r[0] === v);
 
