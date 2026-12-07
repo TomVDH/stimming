@@ -12,7 +12,6 @@ import { makePlumes, makePost } from './fx.js';
 import { createFire } from './gas.js';
 import { createHeat2D } from './heat2d.js';
 import { jetSound } from './sound.js';
-import { devPanel } from './devpanel.js';
 mark('libs');
 
 const ID = 'jethover';
@@ -96,8 +95,10 @@ else Object.assign(tune, {
 });
 // Flight burns clean: a longer flame and little soot.
 if (FLY) Object.assign(tune, { xLen: 9, xSoot: 0.25 });
+// Each vehicle keeps its own stored values: the row id carries its key.
+const DEV_KEY = veh === 'carry' ? 'dev3c' : FLY ? 'dev3f' : 'dev3';
 const slider = (id, group, label, min, max, step) => ({
-  type: 'slider', id, group, label, min, max, step, value: tune[id],
+  type: 'slider', id: `${DEV_KEY}.${id}`, group, label, min, max, step, value: tune[id], persist: true,
   onInput: v => { tune[id] = v; applyTune(); touch(); },
 });
 // Each group holds what one part of the shot answers to.
@@ -145,6 +146,10 @@ const DEV_ROWS = [
   slider('bloom', 'Look', 'Bloom', 0, 6, 0.05),
   slider('grain', 'Look', 'Grain', 0, 6, 0.05),
 ];
+// Reset puts every slider back to its default.
+const DEV_DEF = DEV_ROWS.filter(r => r.type === 'slider').map(r => [r.id, r.value]);
+DEV_ROWS.push({ type: 'button', id: 'devReset', group: 'Look', label: 'All rows', text: 'Reset',
+  onClick: () => { for (const [id, v] of DEV_DEF) ui.setting(id)?.set(v, true); } });
 
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, bar: {
@@ -162,6 +167,7 @@ const ui = initPage({ id: ID, bar: {
   ],
   slider: { label: 'Throttle', min: 0.2, max: 0.75, step: 0.01, value: eng.base, onInput: v => { eng.base = v; save('throttle', v); touch(); } },
   quality: true,
+  dev: DEV_ROWS,
   reset: () => { eng.base = BASE0; save('throttle', BASE0); ui.slider?.set?.(BASE0); craft.tx = 0; craft.ty = HOVER_Y; touch(); },
   keys: [['hold', 'full reheat'], ['drag', 'drift'], ['1 2 3 4', 'change the time of day'], ['L', 'tight or wide lens']],
   help: [
@@ -174,11 +180,8 @@ const ui = initPage({ id: ID, bar: {
     ['V', 'Switch between the jet, the carryall and level flight'],
   ],
 } });
-// The Dev panel shows only with ?dev; stored values replace the defaults.
-// A new key: values stored for the old exhaust recipe do not fit this one.
-// Each vehicle keeps its own values.
-// A new key, so the new defaults show over values stored before.
-Object.assign(tune, devPanel(DEV_ROWS, { key: veh === 'carry' ? 'dev3c' : FLY ? 'dev3f' : 'dev3' }));
+// Stored Dev values replace the defaults.
+for (const [id] of DEV_DEF) tune[id.slice(DEV_KEY.length + 1)] = ui.setting(id).value;
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set([' ']), sleepMs: 1500 });
 const snd = jetSound(kit);
