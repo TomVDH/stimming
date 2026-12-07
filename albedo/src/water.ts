@@ -1,5 +1,5 @@
 // The water between us and the island: Flare Stack's FFT sea, calm, with the city in its mirror.
-// The sea holds still: one transform per sea state, then the page draws on demand.
+// The transform runs when the sea's time or state changes.
 import { BufferAttribute, BufferGeometry, DoubleSide, LinearMipmapLinearFilter, Vector3 } from 'three';
 import type { ShaderMaterial, WebGLRenderer } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -10,7 +10,7 @@ import { U } from './setup.ts';
 
 // The calm sea stands below the quay tops.
 export const WATER_Y = -1.5;
-// Sea state: 0 is a low swell, 1 a gale. Time picks the moment of the frozen sea.
+// Sea state: 0 is a low swell, 1 a gale. Time is the sea's clock, in seconds.
 export const SEA = { state: 0.08, time: 40, reach: 2500 };
 
 // Rings round the camera; each ring is 2 percent wider than the last.
@@ -151,7 +151,7 @@ const seaU = {
 };
 Object.assign(mat.uniforms, seaU, { uFogC: U.uFogC, uCam: U.uCam, uSky: U.uSky, uHaze: U.uHaze, uKeyC: U.uKeyC, uKeyD: U.uKeyD });
 
-let fft: ReturnType<typeof createFFT> | null = null, stale = true;
+let fft: ReturnType<typeof createFFT> | null = null, stale = true, ranAt = NaN, foamLife = 1;
 // A new sea state or a lost context runs the transform again before the next draw.
 export function retuneSea() { stale = true; }
 export function runSea(renderer: WebGLRenderer) {
@@ -161,14 +161,19 @@ export function runSea(renderer: WebGLRenderer) {
     mat.uniforms.uC1.value = fft.out(1);
     mat.uniforms.uC2.value = fft.out(2);
   }
-  if (!stale) return;
-  const s = seaAt(SEA.state);
-  fft.cascades.forEach((c, i) => { fillH0(c.data, i, s.systems); c.h0.needsUpdate = true; });
-  mat.uniforms.uChopK.value = s.chop;
-  mat.uniforms.uHs.value = s.hs;
-  mat.uniforms.uReach.value = SEA.reach;
-  fft.run(SEA.time, 0, s.chop, s.foamLife);
-  stale = false;
+  if (stale) {
+    const s = seaAt(SEA.state);
+    fft.cascades.forEach((c, i) => { fillH0(c.data, i, s.systems); c.h0.needsUpdate = true; });
+    mat.uniforms.uChopK.value = s.chop;
+    mat.uniforms.uHs.value = s.hs;
+    mat.uniforms.uReach.value = SEA.reach;
+    foamLife = s.foamLife;
+    stale = false;
+    ranAt = NaN;
+  }
+  if (SEA.time === ranAt) return;
+  fft.run(SEA.time, Number.isNaN(ranAt) ? 0 : Math.max(0, SEA.time - ranAt), mat.uniforms.uChopK.value, foamLife);
+  ranAt = SEA.time;
 }
 
 // The reflection keeps the canvas's own size.

@@ -27,11 +27,11 @@ A first look, a spike (Tom, 2026-12-06: plan approved). Scene type: three.js 0.1
 - The streets are central Singapore's, from OpenStreetMap (Tom, 2026-12-06: "can we get a street plan from singapore pls just a web of things -- this grid doesnt work"). Buildings line the streets and turn to face them. The first web spread 12 km of map over the island and read too dense, with needle towers; Tom, 2026-12-06: "zoom in and just take a crop of singapore". The map now shows a 5.6 km crop at zoom 2, and no tower stands more than seven times as tall as it is deep. About 1,900 buildings, 67,000 triangles, built in about 50 ms.
 - An island city state across the water, after Singapore's bay (Tom, 2026-12-06: "use an island city state layout so we can have water that the city is on the other side of"). Both cities take the island's `land(u, v)` test. Its coast is about 2.3 km out; its west end stands left in the frame, with open water past it.
 - The camera stands 60 m up on a bare quay on our shore.
-- The water is Flare Stack's FFT sea (Tom, 2026-12-06: "lets try and bring stack flare water in here"): a calm sea state, held still at one moment. Broad and fine normals, slick and ruffled patches, a sun glint, Fresnel. Its mirror is the city: a `Reflector` render, read along the bent ray and blurred on ruffled water. The FFT runs once per sea state, not per frame.
+- The water is Flare Stack's FFT sea (Tom, 2026-12-06: "lets try and bring stack flare water in here"): a calm sea state, in motion (Tom, 2026-12-06: "water aint animated"). Broad and fine normals, slick and ruffled patches, a sun glint, Fresnel. Its mirror is the city: a `Reflector` render, read along the bent ray and blurred on ruffled water. The FFT runs once per drawn frame.
 - The look is Albedo's own day material in place of the Megacity's night shader.
-- A still frame. It draws on load, resize, a quality change or a Dev row; no frame loop. Each draw renders the scene twice: once for the reflection.
+- The sea moves at 30 frames a second. A minute after the last tap or key, the motion eases out over 2 s and the loop stops; a tap wakes it. Reduced motion keeps the sea still. A hidden page draws nothing. Each draw runs the FFT and renders the scene twice: once for the reflection.
 - The sky is `shared/atmosphere.js` at 17:00 on 21 June in Brussels. The sun stands behind the camera, to the left.
-- Dev rows under `?dev`: Light (hour, exposure, seeing, white haze, bounce fill), Camera (height, turn, tilt, lens; Top down, a plan view from 20 km up for Dev: Tom, 2026-12-06), Lock in (Copy view JSON), Water (sea state, moment, mirror reach), City (Edge City on, or the Megacity; Map zoom, Map east and Map north pick the crop of Singapore, and the city builds again when a slider rests).
+- Dev rows under `?dev`: Light (hour, exposure, seeing, white haze, bounce fill), Camera (height, turn, tilt, lens; Top down, a plan view from 20 km up for Dev: Tom, 2026-12-06), Lock in (Copy view JSON), Water (sea state, the sea's clock in seconds, mirror reach), City (Edge City on, or the Megacity; Map zoom, Map east and Map north pick the crop of Singapore, and the city builds again when a slider rests).
 
 | File | What |
 |---|---|
@@ -42,7 +42,7 @@ A first look, a spike (Tom, 2026-12-06: plan approved). Scene type: three.js 0.1
 | `albedo/src/island.ts` | `onIsland(u, v)`: an ellipse with capes and bays; `landGeometry()`: the island and our quay as flat land with a sea wall; `MAP` and `streetsOnIsland()`: the crop of the street map, placed on the island |
 | `albedo/data/singapore.json` | Central Singapore's streets, 12.2 by 8.2 km: width and points in metres, x east and y north from the box's centre. © OpenStreetMap contributors, ODbL |
 | `albedo/tools/singapore.mjs` | Bakes the street file from Overpass: `node albedo/tools/singapore.mjs` from the repo root |
-| `albedo/src/water.ts` | The water: a ring mesh round the camera, shaped by the FFT; a `Reflector` for the city mirror; `runSea()` runs the FFT when the sea state changes |
+| `albedo/src/water.ts` | The water: a ring mesh round the camera, shaped by the FFT; a `Reflector` for the city mirror; `runSea()` runs the FFT when the sea's clock or state changes |
 | `albedo/src/sea/spectrum.ts`, `sea/fft.ts` | Copies of Flare Stack's sea state and GPU FFT (`flarestack/src/sea/`); keep the copies the same. A move to `shared/` needs its own bean |
 | `albedo/src/view.ts` | The roof camera on our quay; `CAM` holds height, turn, tilt, lens. The near plane stands at 20 m, for depth precision on the far city |
 

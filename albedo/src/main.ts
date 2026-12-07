@@ -1,8 +1,8 @@
-// Albedo: a white island city across the water, in the day sun. A still frame for now.
-// The page draws on load, resize, a quality change or a Dev row, never in a loop.
+// Albedo: a white island city across the water, in the day sun.
+// The sea moves for a minute after the last input, then the page sleeps.
 import { Scene } from 'three';
 import type { Group } from 'three';
-import { buildSteps, initPage, onQuality, whenVisible } from '../../shared/stim.js';
+import { buildSteps, initPage, onQuality, onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
 import { canvas, fail, markReady, renderer, stage, TOY, wait } from './setup.ts';
 import { light, sky, SKY } from './sky.ts';
 import { makeCity } from './city.ts';
@@ -17,11 +17,32 @@ scene.add(...sky, water);
 let city: { group: Group, free: () => void } | null = null, edge = true, roads: number[][] | undefined, ready = false, visible = true, raf = 0;
 
 const draw = () => { runSea(renderer); renderer.render(scene, camera); };
-// One frame, on the next paint.
+// The loop draws 30 frames a second.
+// Motion eases out over 2 s, a minute after the last input; reduced motion keeps it off.
+const SLEEP = 60000, FRAME = 1000 / 30;
+let lastInput = performance.now(), lastT = 0, lastDraw = 0, pace = reduced() ? 0 : 1;
+function loop(now: number) {
+  raf = 0;
+  if (!visible) return;
+  const dt = Math.min(0.1, (now - (lastT || now)) / 1000);
+  lastT = now;
+  const awake = !reduced() && now - lastInput < SLEEP;
+  pace = awake ? Math.min(1, pace + dt / 2) : Math.max(0, pace - dt / 2);
+  if (now - lastDraw >= FRAME - 2) {
+    SEA.time += Math.min(0.1, (now - lastDraw) / 1000) * pace;
+    draw();
+    lastDraw = now;
+  }
+  if (pace > 0) raf = requestAnimationFrame(loop);
+}
+// One frame on the next paint; a moving sea goes on from there.
 const redraw = () => {
   if (!ready || !visible || raf) return;
-  raf = requestAnimationFrame(() => { raf = 0; draw(); });
+  lastT = 0;
+  lastDraw = 0;
+  raf = requestAnimationFrame(loop);
 };
+const wake = () => { lastInput = performance.now(); redraw(); };
 const build = () => {
   if (city) { scene.remove(city.group); city.free(); }
   city = makeCity(edge, roads && streetsOnIsland(roads));
@@ -74,7 +95,10 @@ initPage({ id: TOY, silent: true, bar: {
   ],
 } });
 
-whenVisible(stage, (v: boolean) => { visible = v; if (v) redraw(); });
+whenVisible(stage, (v: boolean) => { visible = v; if (v) wake(); else { cancelAnimationFrame(raf); raf = 0; } });
+stage.addEventListener('pointerdown', wake);
+stage.addEventListener('keydown', wake);
+onReducedChange(wake);
 // The reflection keeps the canvas's size.
 const fit = () => { resize(); sizeWater(canvas.width, canvas.height); };
 new ResizeObserver(() => { fit(); redraw(); }).observe(stage);
@@ -101,5 +125,6 @@ addEventListener('pagehide', () => { city?.free(); water.dispose(); renderer.dis
   step();
   ready = true;
   markReady();
+  wake();
   requestAnimationFrame(() => canvas.classList.add('on'));
 })().catch(err => { console.error(err); fail(); markReady(); });
