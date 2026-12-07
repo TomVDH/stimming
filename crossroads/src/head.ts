@@ -254,10 +254,18 @@ signal.updateMatrixWorld(true);
 for (const l of ORDER) head.localToWorld(LAMPS[l].at);
 
 const toEye = new Vector3();
+// The seen share eases over this many seconds, so a part edge does not flicker it.
+const SEEN_TAU = 0.06;
+const shown = [0, 0, 0];
 // Lamp levels in, lit glass, visor, bowl, flare and road pool out.
 // An incandescent beam is brightest straight ahead.
-export function lightLamps(levels: Lamps, cam: PerspectiveCamera) {
+// Returns true while a flare still eases; dt Infinity snaps it.
+export function lightLamps(levels: Lamps, cam: PerspectiveCamera, dt = Infinity) {
+  // The flare must use this frame's camera, not the last one.
+  cam.updateMatrixWorld();
   const eye = cam.position;
+  const ease = 1 - Math.exp(-dt / SEEN_TAU);
+  let busy = false;
   ORDER.forEach((l, i) => {
     const p = LAMPS[l], k = levels[l];
     toEye.subVectors(eye, p.at).normalize();
@@ -271,7 +279,12 @@ export function lightLamps(levels: Lamps, cam: PerspectiveCamera) {
     p.pool.intensity = k * LOOK.pool;
     // The streak shows only when the eye sits in the beam; the glow is wider.
     const beam = Math.pow(face, 6);
-    const open = k * face > 0.002 ? seen(p.at, R, eye, signal) : 0;
+    const goal = k * face > 0.002 ? seen(p.at, R, eye, signal) : 0;
+    const d = goal - shown[i];
+    shown[i] = Math.abs(d) < 0.003 ? goal : shown[i] + d * ease;
+    if (shown[i] !== goal) busy = true;
+    const open = shown[i];
     setFlare(i, p.at, R, cam, p.tint, k * beam * open * LOOK.flare, k * face * face * open * LOOK.halo);
   });
+  return busy;
 }

@@ -15,8 +15,9 @@ const level: Lamps = { red: 0, amber: 0, green: 0 };
 const LAMPS: Lamp[] = ['red', 'amber', 'green'];
 let lastInput = 0, timer = 0;
 
-export function draw() {
-  try { lightLamps(level, camera); } finally { composer.render(); }
+// Returns true while a flare still eases.
+export function draw(dt = Infinity) {
+  try { return lightLamps(level, camera, dt); } finally { composer.render(); }
 }
 
 // Moves each lamp toward its goal; true while one still glows up or down.
@@ -41,7 +42,7 @@ function loop(now: number) {
   try {
     busy = heat(dt);
     busy = ease(dt) || busy;
-  } finally { draw(); }
+  } finally { busy = draw(dt) || busy; }
   if (state.pressed || busy || now - lastInput < 300) { state.raf = requestAnimationFrame(loop); return; }
   state.lastT = 0;
   // Asleep: one timer for the next lamp change.

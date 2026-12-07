@@ -48,8 +48,12 @@ export const flarePass = new ShaderPass({
 });
 
 const ray = new Raycaster(), dir = new Vector3(), aim = new Vector3(), ndc = new Vector3();
-// Five points on the lens: the centre and four at 60 percent of the radius.
-const SPOTS = [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]];
+// Nineteen points spread evenly over the lens, out to 85 percent of the radius.
+// Many points make the share change in small steps, so the flare does not pop.
+const SPOTS = Array.from({ length: 19 }, (_, n) => {
+  const rr = 0.85 * Math.sqrt((n + 0.5) / 19), a = n * 2.39996;
+  return [rr * Math.cos(a), rr * Math.sin(a)];
+});
 
 // The share of the lens the eye can see, 0 to 1.
 export function seen(at: Vector3, r: number, eye: Vector3, solid: Object3D) {

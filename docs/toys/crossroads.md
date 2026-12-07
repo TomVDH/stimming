@@ -36,7 +36,7 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 - The signal clock stops while the tab is hidden.
 - A lens is transmissive ribbed glass. The bowl, the bulb and the filament sit behind it, so the glass bends the view of them.
 - The filament is the brightest thing in the scene. The bloom catches it.
-- The flare is a screen shader, not a card. The housing and the visor hide it: five rays per lens test what is in view.
+- The flare is a screen shader, not a card. The housing and the visor hide it: nineteen rays per lens test what is in view. The seen share eases over 60 ms. The flare uses the camera of the current frame.
 - Keep it apart from Green wave and Crossing button.
 
 ## Direction
