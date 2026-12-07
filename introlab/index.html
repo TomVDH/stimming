@@ -42,6 +42,7 @@ body { margin: 0; min-height: 100svh; background: var(--bg); color: var(--fg); f
 .row input:disabled { opacity: 0.35; }
 select, button {
   font: inherit; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px;
+  min-height: 44px; box-sizing: border-box;
 }
 button { cursor: pointer; }
 button:hover { border-color: var(--fg); }
@@ -51,7 +52,7 @@ button:hover { border-color: var(--fg); }
 #go { border-color: var(--fg); font-weight: 700; }
 .vrow { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; }
 .vrow select { min-width: 0; }
-.step { width: 28px; padding: 5px 0; }
+.step { width: 44px; padding: 5px 0; }
 .group { border-top: 1px solid var(--line); padding-top: 8px; }
 .group summary { cursor: pointer; font: 700 11px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; list-style: none; display: flex; justify-content: space-between; }
 /* A group with a tuned knob marks its heading. */
@@ -72,7 +73,7 @@ button:hover { border-color: var(--fg); }
 .tl-keys { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tl-keys span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 2px; background: var(--c); }
 .tl-total { font-size: 12px; font-variant-numeric: tabular-nums; }
-.spk { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; margin-left: auto; color: var(--muted); }
+.spk { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; margin-left: auto; color: var(--muted); }
 .spk svg { width: 16px; height: 16px; }
 @keyframes snd-nudge { 0%, 100% { transform: none; } 15%, 45%, 75% { transform: scale(1.35); } 30%, 60% { transform: scale(1); } }
 #snd.is-nudge { animation: snd-nudge 2.2s steps(22, jump-end); color: var(--fg); }
@@ -80,6 +81,7 @@ button:hover { border-color: var(--fg); }
 /* The intro plays in the space beside the panel. */
 @media (min-width: 641px) { .intro { right: 372px; } }
 @media (max-width: 640px) { .intro { bottom: 48svh; } }
+@media (pointer: coarse) { select, button { min-height: 46px; } .step, .spk { width: 46px; } .spk { height: 46px; } }
 </style>
 </head>
 <body>
