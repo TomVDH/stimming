@@ -1091,8 +1091,9 @@ function stepCmes(dt) {
   for (const m of cmes) m.t += dt;
   for (let i = cmes.length - 1; i >= 0; i--) if (cmes[i].t >= CME_END) cmes.splice(i, 1);
 }
-// The front's distance from the star's centre, in radii: a fast start, then a coast.
-const cmeFront = t => 1.04 + 0.42 * (t - 1.6 * (1 - Math.exp(-t / 1.6)));
+// The front's distance from the star's centre, in radii: a slow lift, then a coast.
+// It coasts at 0.2 R a second (Tom, 2026-12-06: the rings ran out too fast).
+const cmeFront = t => 1.04 + 0.2 * (t - 2.4 * (1 - Math.exp(-t / 2.4)));
 // The light rises in 0.6 s, holds, and fades from 14 s.
 const cmeLight = m => m.k * clamp(m.t / 0.6) * (m.fail ? 1 - clamp((m.t - 6) / 5) : 1 - clamp((m.t - 14) / (CME_END - 14)));
 // A held CME climbs to about 2 R in 2.5 s, then sinks back.

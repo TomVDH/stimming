@@ -375,6 +375,8 @@ vec2 holeJet(vec2 b2) {
 // uHoleV: on, cloud density, cloud light, the quasar layer's outer bound in Schwarzschild radii.
 // uHoleQ: on, torus, clouds, winds.
 uniform vec4 uHoleV, uHoleQ;
+// 1 for a starved hole's hot flow: a thick, clear torus and no thin disc (Sagittarius A*).
+uniform float uRiaf;
 // The march offset's frame step: 0 holds it still; the frame blend steps it.
 uniform float uHoleJ;
 uniform highp sampler3D uNoise3;
@@ -397,13 +399,15 @@ const float BAND_W = TAU * 61.0 / 9600.0, BLR_W = TAU * 131.0 / 9600.0;
 const float CB0 = 2.4, CB1 = 24.0, CREACH = 2.2;
 // The layer's height: thin inside, flaring outward, as a disc does.
 float holeH(float r) { return 0.3 + 0.06 * r; }
+// A hot flow stands half as tall as its radius (Yuan and Narayan 2014).
+float holeHt(float r) { return uRiaf > 0.5 ? 0.5 * max(r, 1.5) : holeH(r); }
 // A cloud point in the hole's frame: emission (hot, cool) per unit length, and extinction.
 // v: the ray's backward direction, for the Doppler shift.
 vec2 holeCloud(vec3 p, vec3 v, out float ext) {
   ext = 0.0;
   float r = length(p.xz), R3 = length(p);
-  if (r < CB0 || r > CB1 || R3 < 1.05) return vec2(0.0);
-  float H = holeH(r);
+  if ((r < CB0 && uRiaf < 0.5) || r > CB1 || R3 < 1.05) return vec2(0.0);
+  float H = holeHt(r);
   float phi = atan(p.z, p.x);
   // The clouds shear at the Kepler rate and reset unseen, as the disc's streaks do.
   float om = sqrt(0.5 / (r * r * r));
@@ -412,6 +416,23 @@ vec2 holeCloud(vec3 p, vec3 v, out float ext) {
   float rho = log(r / CB0) / log(CB1 / CB0);
   float zeta = clamp(p.y / (CREACH * H) * 0.5 + 0.5, 0.0, 1.0);
   vec2 n = mix(texture(uHoleBake, vec3(pb / TAU, rho, zeta)).rg, texture(uHoleBake, vec3(pa / TAU, rho, zeta)).rg, wa);
+  if (uRiaf > 0.5) {
+    // A hot flow: clear gas down to the horizon, brightest near the hole.
+    // Its light falls steeply out; the redshift dims it at the horizon.
+    float rad = pow(max(R3, 1.2) / RIN, -2.5) * smoothstep(1.02, 1.6, R3) * smoothstep(CB1, CB1 * 0.5, r);
+    float dr = exp(-pow(p.y / H, 2.0)) * (0.3 + 1.4 * n.x * n.x) * rad * uHoleV.y;
+    if (dr < 1e-4) return vec2(0.0);
+    float qr = RIN / max(r, RIN);
+    float fr = pow(qr, 0.75) * pow(max(1.0 - 0.94 * sqrt(qr), 0.0), 0.25) / 0.52;
+    float br = sqrt(0.5 / max(r - 1.0, 0.5));
+    vec3 phr = vec3(-p.z, 0.0, p.x) / max(r, 1e-3);
+    float gr = sqrt(max(1.0 - 1.0 / R3, 0.0)) * sqrt(max(1.0 - br * br, 0.0)) / (1.0 + br * dot(phr, v));
+    float bl = smoothstep(0.7, 1.6, pow(fr, 1.5) * gr * uHole.w);
+    float lr = 1.4 * gr * gr * gr * uHole.z * uHoleV.z * (1.0 + holeHit(p.xz));
+    // Thin gas: it glows through and hides little behind it.
+    ext = dr * 0.12;
+    return vec2(lr * (1.0 - bl), lr * bl) * dr;
+  }
   // A puffy top: the cloud's surface rises and falls with the noise.
   float top = H * (0.45 + 1.3 * n.x);
   // A soft edge: light diffuses through the cloud's skin.
@@ -446,9 +467,9 @@ vec2 holeCloud(vec3 p, vec3 v, out float ext) {
 // so no seam shows where the steps meet.
 void holeCloudSeg(vec3 x0, vec3 x1, vec3 v0, vec3 v1, float ta, float tb, float segL, float s0, inout float hot, inout float cool, inout float tr) {
   float ra = length(mix(x0, x1, ta).xz), rb = length(mix(x0, x1, tb).xz);
-  if (max(ra, rb) < CB0 - 1.0 || min(ra, rb) > CB1 + 1.0) return;
+  if (max(ra, rb) < (uRiaf > 0.5 ? 0.0 : CB0 - 1.0) || min(ra, rb) > CB1 + 1.0) return;
   // The layer is tallest at the step's outer end: clip to that, so no cloud is cut.
-  float hm = CREACH * holeH(max(ra, rb));
+  float hm = CREACH * holeHt(max(ra, rb));
   // The height runs straight along the step: clip the step to the layer.
   float y0 = mix(x0.y, x1.y, ta), y1 = mix(x0.y, x1.y, tb), dy = y1 - y0;
   if (min(y0, y1) > hm || max(y0, y1) < -hm) return;
@@ -633,7 +654,8 @@ vec4 holeTrace(vec2 P) {
         if (tr < 0.01) break;
       }
       // Each crossing of the disc adds light; many crossings make the photon ring.
-      if (x0.y * x.y < 0.0) {
+      // A hot flow has no thin disc.
+      if (uRiaf < 0.5 && x0.y * x.y < 0.0) {
         float t = x0.y / (x0.y - x.y);
         vec3 p = mix(x0, x, t);
         float rp = length(p.xz);
@@ -3379,7 +3401,9 @@ float vnw(vec2 p, float w) {
 // It shows the three parts of a white-light CME: a bright front, a dark cavity, a bright core.
 vec3 cme(vec2 P, float r) {
   vec3 acc = vec3(0.0);
-  vec3 tint = mix(vec3(1.0), grade(vec2(0.9, 0.15)), 0.35);
+  // The cloud takes the star's own hue, kept clear of the exposure's white burn.
+  vec3 g = grade(vec2(0.9, 0.15));
+  vec3 tint = g / max(max(g.r, g.g), max(g.b, 1e-3));
   for (int k = 0; k < ${MAX_CME}; k++) {
     float L = uCme2[k].y;
     if (L <= 0.0) continue;
@@ -4421,6 +4445,7 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(s.u.uDim, v.dim);
     gl.uniform4fv(s.u.uHole, v.hole);
     gl.uniform4fv(s.u.uHoleV, v.holeV);
+    gl.uniform1f(s.u.uRiaf, v.riaf ?? 0);
     gl.uniform4fv(s.u.uHoleQ, v.holeQ);
     gl.activeTexture(gl.TEXTURE5);
     gl.bindTexture(gl.TEXTURE_3D, noise);
