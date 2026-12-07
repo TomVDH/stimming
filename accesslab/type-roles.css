@@ -1,0 +1,54 @@
+/* Text roles: one set of type for every toy (stimming-bard).
+   Lab draft. On Tom's yes it moves to shared/type.css.
+   B612 sets names and writing; Iosevka Term Slab sets heads, keys and reading text.
+   B612 has 400 and 700 only. A role never asks B612 for another weight. */
+
+:root {
+  /* One fluid base: 12 px on a phone, 14 px at 1280, 17 px on a large screen. */
+  --tx-base: clamp(12px, 0.5rem + 0.36vw + 0.2vh, 17px);
+  /* The name grows faster than the base; a short screen caps it. */
+  --tx-name: clamp(24px, min(0.75rem + 2.4vw, 7.5vh), 60px);
+  /* Reading text has a fixed size; 14 px on a phone. */
+  --tx-read: 15px;
+  --tx-label-ink: oklch(0.82 0.02 275);
+  --tx-halo: 0 0 3px oklch(0.05 0.01 275), 0 1px 2px oklch(0.05 0.01 275 / 0.9);
+  /* A toy sets the accent; the name and the key take it. */
+  --tx-acc: var(--fg);
+}
+@media (max-width: 640px) { :root { --tx-read: 14px; } }
+
+/* The scope: a block of stage text. Every line in it takes the halo, never a stroke. */
+.tx {
+  font: 400 var(--tx-base)/1.3 var(--sans);
+  color: var(--fg); text-shadow: var(--tx-halo); -webkit-text-stroke: 0;
+}
+.tx :is(p, h1, h2, h3, dl, dd, figure) { margin: 0; }
+
+/* Name: the object or toy name. B612 700, caps, in the accent. */
+.tx-name { font: 700 var(--tx-name)/1.05 var(--sans); letter-spacing: 0.02em; text-transform: uppercase; color: var(--tx-acc); }
+/* Kind: the line under the name. B612 700. */
+.tx-kind { font: 700 1.07em/1.25 var(--sans); }
+.tx-kind::first-letter { text-transform: uppercase; }
+/* Aside: a quiet second line, such as a formal name. B612 400. */
+.tx-aside { font: 400 1em/1.3 var(--sans); opacity: 0.72; }
+/* Label: the key of a fact. Two forms are on trial; the lab sets one. */
+.tx-label { font: 400 0.95em/1.3 var(--sans); color: var(--tx-label-ink); }
+.tx-label::first-letter { text-transform: uppercase; }
+[data-tx-label="slab"] .tx-label { font: 700 max(10px, 0.8em)/1.3 var(--slab); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; }
+/* Value: the fact itself. B612 700. */
+.tx-value { font: 700 1.12em/1.3 var(--sans); font-variant-numeric: tabular-nums; }
+/* Head: a section head in reading text. Slab 800, caps. */
+.tx-head { font: 800 1.07em/1.1 var(--slab); letter-spacing: 0.04em; text-transform: uppercase; }
+/* Read: reading text. Slab 400 at a fixed size. No edge: a shade behind it carries it. */
+.tx-read { max-width: 52ch; font: 400 var(--tx-read)/1.6 var(--slab); text-shadow: none; text-wrap: pretty; }
+.tx-read b { font-weight: 700; }
+/* Hint: a short instruction, with a key. B612 400 in the label ink. */
+.tx-hint { display: flex; align-items: center; font: 400 0.9em/1.2 var(--sans); color: var(--tx-label-ink); }
+/* Key: a hairline keycap in the accent. Slab 800. */
+.tx-key {
+  display: inline-grid; place-items: center; box-sizing: border-box; min-width: 1.75em; height: 1.75em; padding: 0 0.35em; margin-right: 0.7em;
+  font: 800 1em/1 var(--slab); letter-spacing: 0; color: var(--tx-acc);
+  border: 1.5px solid currentColor; border-radius: 4px; background: none;
+}
+/* Note: a credit or a caption. B612 400, small and faint. */
+.tx-note { font: 400 max(9px, 0.64em)/1.3 var(--sans); letter-spacing: 0.03em; opacity: 0.42; }
