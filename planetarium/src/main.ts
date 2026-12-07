@@ -213,11 +213,14 @@ try {
     const { eye, at } = poseOf(c, axisOf(WORLDS[state.world]), [ref.x, ref.y, ref.z], p ? [p.x, p.y, p.z] : undefined);
     const { w, open, offset } = view.frame();
     view.place({ eye, lens: c.lens, shift: [(c.across ?? 0) * w / 2, (c.up ?? 0) * open / 2 + offset] });
+    // A flipped cut stands the world's south pole up.
+    if (c.flip) { const [x, y, z] = axisOf(WORLDS[state.world]); view.camera.up.set(-x, -y, -z); }
     view.camera.lookAt(...at);
+    view.camera.up.set(0, 1, 0);
     view.camera.updateMatrixWorld();
     // A cut inside the rings brings the near plane in; the rig puts it back.
     if (c.near) { view.camera.near = c.near; view.camera.updateProjectionMatrix(); }
-    ringField.at(c.field ? view.camera.position : null);
+    ringField.at(c.field ? view.camera.position : null, c.lift);
   };
 
   // Set once the stage is up; the first frames may come before it.

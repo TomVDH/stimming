@@ -3,6 +3,7 @@
 // The field stands at the eye, scaled about it, so near blocks fit the clip planes.
 import { Color, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { makeGlintMaterial } from './ringglint.ts';
+import { makeRingFloor } from './ringfloor.ts';
 import { ringAt } from './ringdata.ts';
 import { R_KM } from './bands.ts';
 
@@ -15,6 +16,8 @@ const CLEAR = 3;
 const MAX_N = 16000;
 // The blocks' mean albedo, after Cuzzi and others (2009).
 const ALBEDO = 0.5;
+// The floor's light: the scene's Sun over pi, matched to the top blocks by eye.
+const FLOOR_GAIN = 3 / Math.PI * 0.5;
 // The scale-up about the eye: a 1 m block at 10 m looks the same 10 km wide at 10,000 km.
 export const FIELD_S = 1e4;
 // The field's distance from Saturn's centre, in Saturn radii: the A ring's middle.
@@ -90,8 +93,9 @@ export function makeRingField(sun: Vector3) {
   // After the ring disc, so the blocks stand in front of it.
   mesh.renderOrder = 2;
 
+  const floor = makeRingFloor(ring.tau, ring.albedo.map(v => v * ALBEDO / top) as [number, number, number]);
   const group = new Group();
-  group.add(mesh);
+  group.add(mesh, floor.mesh);
   group.visible = false;
   // Metres to world radii, times the scale-up.
   group.scale.setScalar(FIELD_S / (R_KM * 1000));
@@ -116,7 +120,8 @@ export function makeRingField(sun: Vector3) {
   return {
     group, count: n,
     // Puts the field at the eye, in the parent's frame; null hides it.
-    at(eye: Vector3 | null) {
+    // lift: the eye's height over the layer on the Sun's side, in metres.
+    at(eye: Vector3 | null, lift = 0) {
       group.visible = eye !== null;
       if (!eye || !group.parent) return;
       group.parent.updateMatrixWorld();
@@ -126,7 +131,14 @@ export function makeRingField(sun: Vector3) {
       group.parent.getWorldQuaternion(turn);
       const sinB = toSun.copy(sun).normalize().applyQuaternion(turn.invert()).y;
       if (!(Math.abs(sinB - litFor) < 1e-4)) shade(sinB);
+      // The layer moves down from a lifted eye; past the blocks, the floor shows.
+      const side = Math.sign(sinB) || 1, eyeY = side * lift;
+      mesh.position.y = -eyeY;
+      floor.mesh.visible = lift > 0;
+      floor.mesh.position.y = side * 2 * SIGMA - eyeY;
+      const h = Math.hypot(group.position.x, group.position.z) || 1;
+      floor.light(toSun, FLOOR_GAIN, group.position.x / h, group.position.z / h);
     },
-    dispose() { mesh.geometry.dispose(); material.dispose(); },
+    dispose() { mesh.geometry.dispose(); material.dispose(); floor.dispose(); },
   };
 }

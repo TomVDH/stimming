@@ -30,6 +30,10 @@ export type Cut = {
   near?: number;
   // Shows the ice blocks round the eye (ringfield.ts).
   field?: true;
+  // The eye's height over the ring layer, on the Sun's side, in metres.
+  lift?: number;
+  // The world's south pole stands up in the frame.
+  flip?: true;
 };
 
 // A probe cut holds the world's intro photo: First light, held (firstlight.ts).
@@ -114,6 +118,9 @@ export const CUTS: Partial<Record<WorldId, (Cut | ProbeCut)[]>> = {
     // In the A ring's middle, among its ice blocks, Saturn over them.
     // The distance is ringfield.ts FIELD_AT.
     { id: 'inside', label: 'Inside the A ring', eye: [-50, 0, 2.15], lens: 70, near: 1e-4, field: true },
+    // Just over the A ring's lit face: the blocks below, the layer to the horizon.
+    // The Sun is south of the rings, so the south stands up.
+    { id: 'over', label: 'Over the A ring', eye: [-50, 0, 2.15], lens: 50, near: 1e-4, field: true, lift: 40, flip: true },
   ],
   uranus: [
     // High over the summer pole: the bright cap in the middle of the disc.
