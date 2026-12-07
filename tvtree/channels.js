@@ -2099,103 +2099,172 @@ vec3 chBombers(vec2 uv, float t) {
   }
   return col;
 }
-// A barrage walks across mud and wire under a grey sky; film grain.
+// Old war footage: a barrage walks across mud and wire under a grey sky.
+// Earth erupts in columns; the film flickers, weaves and grains.
 vec3 chBarrage(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.5, 0.48, 0.42), vec3(0.62, 0.62, 0.6), uv.y);
-  float gy = 0.4 + 0.03 * sin(uv.x * 7.0);
-  col = mix(col, mix(vec3(0.25, 0.2, 0.14), vec3(0.35, 0.28, 0.2), fbm(uv * vec2(20.0, 10.0))), step(uv.y, gy));
-  col = mix(col, vec3(0.15), step(abs(fract(uv.x * 9.0) - 0.5), 0.03) * step(uv.y, gy + 0.05) * step(gy - 0.02, uv.y));
-  col = mix(col, vec3(0.2), smoothstep(0.004, 0.0, abs(uv.y - gy - 0.04 - 0.008 * sin(uv.x * 80.0))));
-  for (int i = 0; i < 5; i++) {
-    float fi = float(i), T = t * 0.9 + fi * 0.2, k = floor(T), f = fract(T);
-    vec2 q = (uv - vec2(fract(0.15 * k + h21(vec2(k, fi)) * 0.3 + fi * 0.2), gy - 0.05 * h21(vec2(k, fi + 2.0)))) * ASP;
-    col = mix(col, vec3(0.2, 0.17, 0.13), fill(sdBox(q - vec2(0.0, 0.12 * sqrt(f)), vec2(0.03 + 0.05 * f, 0.12 * sqrt(f)), 0.03), 0.02) * (1.0 - f * 0.7));
-    col = mix(col, vec3(1.0, 0.85, 0.5), smoothstep(0.05, 0.0, length(q)) * smoothstep(0.15, 0.0, f));
+  float fr = floor(t * 18.0);
+  uv.y += 0.004 * (h21(vec2(fr, 1.0)) - 0.5);
+  vec3 col = mix(vec3(0.5, 0.48, 0.42), vec3(0.66, 0.65, 0.6), uv.y);
+  col = mix(col, vec3(0.56, 0.54, 0.5), smoothstep(0.5, 0.75, fbm(vec2(uv.x * 3.0 - t * 0.05, uv.y * 4.0))) * 0.5);
+  // Broken trees on the skyline.
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i), x = 0.12 + fi * 0.27 + 0.05 * h21(vec2(fi, 3.0)), hgt = 0.12 + 0.1 * h21(vec2(fi, 4.0));
+    vec2 q = (uv - vec2(x, 0.42)) * ASP;
+    float tr = min(sdSeg(q, vec2(0.0), vec2(0.02 * (h21(vec2(fi, 5.0)) - 0.5), hgt)) - 0.01, sdSeg(q, vec2(0.0, hgt * 0.6), vec2(0.05 * sign(h21(vec2(fi, 6.0)) - 0.5), hgt * 0.8)) - 0.006);
+    col = mix(col, vec3(0.3, 0.28, 0.25), fill(tr, PX));
   }
-  col = mix(col, vec3(0.55, 0.53, 0.5), smoothstep(0.55, 0.8, fbm(vec2(uv.x * 3.0 - t * 0.1, uv.y * 4.0))) * 0.5);
-  return col * (0.9 + 0.1 * h21(floor(uv * vec2(160.0, 120.0)) + floor(t * 18.0)));
+  // The mud: shaded craters, a few holding sky-grey water.
+  float gy = 0.42 + 0.03 * sin(uv.x * 7.0);
+  float m = fbm(uv * vec2(8.0, 5.0));
+  vec3 mud = mix(vec3(0.24, 0.2, 0.15), vec3(0.4, 0.34, 0.26), m) * (0.8 + 0.3 * smoothstep(0.3, 0.6, fbm(uv * vec2(8.0, 5.0) + vec2(0.05, 0.05))));
+  mud = mix(mud, vec3(0.42, 0.42, 0.4), smoothstep(0.68, 0.71, fbm(uv * vec2(5.0, 9.0) + 3.0)) * step(uv.y, gy - 0.05) * 0.8);
+  col = mix(col, mud, fill((uv.y - gy) * 0.9, PX));
+  // Posts and a coil of wire along the near line.
+  vec2 wq = vec2(fract(uv.x * 6.0) - 0.5, uv.y - 0.2);
+  col = mix(col, vec3(0.15, 0.13, 0.1), fill(sdBox(wq * vec2(0.22, 1.0), vec2(0.006, 0.05), 0.0), PX));
+  col = mix(col, vec3(0.18, 0.16, 0.12), fill(abs(uv.y - 0.23 - 0.02 * abs(sin(uv.x * 60.0))) - 0.005, PX) * 0.8);
+  // Shells land: a flash at the foot, then a column of earth that falls.
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i), T = t * 0.8 + fi * 0.2, k = floor(T), f = fract(T);
+    vec2 q = (uv - vec2(fract(0.15 * k + h21(vec2(k, fi)) * 0.3 + fi * 0.2), gy - 0.05 * h21(vec2(k, fi + 2.0)))) * ASP;
+    float h = 0.22 * sqrt(f) * (1.0 - 0.4 * f), plume = sdBox(q - vec2(0.0, h), vec2(0.04 + 0.07 * f, h), 0.045) + 0.03 * (fbm(q * 10.0 + fi) - 0.5);
+    col = mix(col, vec3(0.2, 0.17, 0.13), fill(plume, 0.015) * (1.0 - f * 0.7));
+    col += vec3(1.0, 0.8, 0.5) * exp(-length(q) * 18.0) * smoothstep(0.15, 0.0, f);
+  }
+  // Grain, flicker and a dark edge.
+  col *= (0.9 + 0.15 * h21(floor(uv * vec2(80.0, 60.0)) + fr)) * (0.94 + 0.08 * h21(vec2(fr, 2.0)));
+  return col * (1.0 - 0.45 * smoothstep(0.35, 0.8, length((uv - 0.5) * vec2(1.2, 1.0))));
 }
-// Searchlights sweep the night; flak blooms among the beams.
+// Searchlights sweep a cloudy night; flak blooms among the beams.
+// A plane crosses; it shines white when a beam catches it.
 vec3 chSearch(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.02, 0.02, 0.06), vec3(0.08, 0.07, 0.14), uv.y) + stars2(uv, 0.995) * 0.4;
+  vec2 p = uv * ASP;
+  vec3 col = mix(vec3(0.02, 0.02, 0.06), vec3(0.07, 0.07, 0.14), uv.y);
+  float cl = smoothstep(0.45, 0.75, fbm(vec2(uv.x * 3.0 - t * 0.03, uv.y * 5.0)));
+  vec2 pl = vec2(fract(t * 0.06) * 1.7 - 0.2, 0.72 + 0.04 * sin(t * 0.3)) * ASP;
+  float beams = 0.0, caught = 0.0;
   for (int i = 0; i < 3; i++) {
     float fi = float(i), a = 1.57 + 0.6 * sin(t * (0.3 + fi * 0.13) + fi * 2.0);
-    vec2 d = vec2(cos(a), sin(a)), q = (uv - vec2(0.2 + fi * 0.3, 0.05)) * ASP;
+    vec2 d = vec2(cos(a), sin(a)), o = vec2(0.2 + fi * 0.3, 0.08) * ASP, q = p - o;
     float along = dot(q, d), across = abs(q.x * d.y - q.y * d.x);
-    col += vec3(0.75, 0.8, 0.9) * 0.35 * smoothstep(0.02 + along * 0.06, 0.0, across) * step(0.0, along) * exp(-along * 1.2);
+    beams += smoothstep(0.02 + along * 0.06, 0.0, across) * step(0.0, along) * exp(-along * 1.1);
+    vec2 pq = pl - o;
+    caught = max(caught, smoothstep(0.03 + dot(pq, d) * 0.06, 0.0, abs(pq.x * d.y - pq.y * d.x)));
+    col += vec3(0.9, 0.9, 1.0) * 0.4 * exp(-length(q) * 20.0);
   }
-  for (int i = 0; i < 6; i++) {
-    float fi = float(i), T = t * 0.7 + fi * 0.17, k = floor(T), f = fract(T);
-    float r = length((uv - vec2(0.1 + 0.8 * h21(vec2(k, fi)), 0.45 + 0.45 * h21(vec2(k, fi + 4.0)))) * ASP);
-    col = mix(col, vec3(1.0, 0.85, 0.5), smoothstep(0.02, 0.0, r) * smoothstep(0.2, 0.0, f));
-    col = mix(col, vec3(0.25, 0.24, 0.26), smoothstep(0.035 * sqrt(f) + 0.005, 0.0, r) * step(0.15, f) * (1.0 - f));
+  // The beams light the haze, and more where they meet cloud.
+  col += vec3(0.75, 0.8, 0.9) * beams * (0.3 + 0.5 * cl);
+  col = mix(col, vec3(0.12, 0.12, 0.18) + vec3(0.6, 0.62, 0.7) * beams * 0.5, cl * 0.5);
+  // Flak: a flash, then a puff of grey smoke.
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i), T = t * 0.6 + fi * 0.2, k = floor(T), f = fract(T);
+    float r = length(p - vec2(0.1 + 0.8 * h21(vec2(k, fi)), 0.5 + 0.4 * h21(vec2(k, fi + 4.0))) * ASP);
+    col += vec3(1.0, 0.85, 0.5) * smoothstep(0.03, 0.0, r) * smoothstep(0.15, 0.0, f) * 1.2;
+    col = mix(col, vec3(0.28, 0.27, 0.3), fill(r - 0.01 - 0.04 * sqrt(f), 0.01) * step(0.1, f) * (1.0 - f) * 0.9);
   }
+  // The plane, dark or caught in the light.
+  vec2 q = p - pl;
+  float plane = min(sdBox(q, vec2(0.05, 0.007), 0.005), min(sdBox(q - vec2(0.005, 0.0), vec2(0.012, 0.045), 0.004), sdBox(q - vec2(-0.045, 0.0), vec2(0.004, 0.015), 0.002)));
+  col = mix(col, mix(vec3(0.05, 0.05, 0.07), vec3(1.0, 0.98, 0.9), caught), fill(plane, PX));
+  col += vec3(1.0, 0.95, 0.85) * 0.4 * caught * exp(-length(q) * 15.0);
   return mix(col, vec3(0.01), step(uv.y, 0.06 + 0.07 * h21(vec2(floor(uv.x * 18.0), 1.0))));
 }
-// A battleship fires a broadside; spray columns rise far off.
+// A battleship fires a broadside on a grey sea.
+// Smoke rolls off the guns; spray columns rise far off and fall.
 vec3 chFleet(vec2 uv, float t) {
-  float sea = 0.38;
-  vec3 col = mix(vec3(0.55, 0.6, 0.65), vec3(0.35, 0.4, 0.5), uv.y);
-  col = mix(col, mix(vec3(0.12, 0.2, 0.28), vec3(0.2, 0.3, 0.38), uv.y / sea), step(uv.y, sea));
-  vec2 q = (uv - vec2(0.35, sea)) * ASP;
-  float hull = sdBox(q - vec2(0.0, 0.025), vec2(0.28 - max(0.0, -q.y) * 0.5, 0.03), 0.01);
-  float deck = min(sdBox(q - vec2(0.0, 0.075), vec2(0.07, 0.03), 0.005), sdBox(q - vec2(0.02, 0.12), vec2(0.02, 0.03), 0.003));
-  float guns = min(sdBox(rot(-0.25) * (q - vec2(0.15, 0.07)), vec2(0.06, 0.006), 0.002), sdBox(rot(-0.25) * (q - vec2(-0.12, 0.07)), vec2(0.06, 0.006), 0.002));
-  col = mix(col, vec3(0.22, 0.24, 0.27), fill(min(hull, min(deck, guns)), PX));
-  float salvo = fract(t * 0.25);
-  col = mix(col, vec3(1.0, 0.8, 0.4), smoothstep(0.05, 0.0, length(q - vec2(0.22, 0.09))) * smoothstep(0.08, 0.0, salvo));
-  col = mix(col, vec3(0.5), smoothstep(0.04 + salvo * 0.15, 0.0, length(q - vec2(0.24 + salvo * 0.2, 0.1 + salvo * 0.05))) * (1.0 - salvo) * 0.8);
+  const float sea = 0.38;
+  vec3 col = mix(vec3(0.62, 0.65, 0.68), vec3(0.38, 0.42, 0.5), uv.y);
+  col = mix(col, vec3(0.5, 0.52, 0.56), smoothstep(0.5, 0.7, fbm(vec2(uv.x * 2.5 + t * 0.02, uv.y * 6.0))) * 0.6);
+  if (uv.y < sea) {
+    col = mix(vec3(0.1, 0.17, 0.24), vec3(0.3, 0.38, 0.45), pow(uv.y / sea, 2.0));
+    col += vec3(0.25, 0.3, 0.35) * 0.4 * smoothstep(0.55, 0.8, vn(vec2(uv.x * 7.0 + t * 0.1, uv.y * 55.0 + t * 0.6)));
+  }
+  // The ship rocks a little on the swell.
+  vec2 q = rot(0.02 * sin(t * 0.8)) * ((uv - vec2(0.35, sea)) * ASP);
+  float hull = sdBox(q - vec2(0.0, 0.025), vec2(0.3 - max(0.0, -q.y) * 0.5, 0.032), 0.012);
+  float sup = min(sdBox(q - vec2(-0.02, 0.08), vec2(0.08, 0.03), 0.006), sdBox(q - vec2(0.0, 0.13), vec2(0.03, 0.03), 0.004));
+  sup = min(sup, sdBox(q - vec2(-0.07, 0.12), vec2(0.018, 0.03), 0.006));
+  float tur = min(length((q - vec2(0.15, 0.065)) / vec2(1.4, 1.0)) - 0.025, length((q - vec2(-0.17, 0.065)) / vec2(1.4, 1.0)) - 0.025);
+  float salvo = fract(t * 0.25), rec = 0.01 * exp(-salvo * 20.0);
+  float guns = min(sdBox(rot(-0.2) * (q - vec2(0.2 - rec, 0.075)), vec2(0.06, 0.007), 0.003), sdBox(rot(-0.2) * (q - vec2(-0.1 - rec, 0.075)), vec2(0.06, 0.007), 0.003));
+  col = mix(col, vec3(0.25, 0.27, 0.3) * (0.75 + 0.4 * smoothstep(-0.02, 0.1, q.y)), fill(min(min(hull, sup), min(tur, guns)), PX));
+  col = mix(col, vec3(0.85, 0.9, 0.95), fill(length((q - vec2(0.3, 0.005)) / vec2(2.0, 1.0)) - 0.02, 0.01) * 0.8);
+  // Funnel smoke trails back.
+  float fs = length((q - vec2(-0.12 - (q.y - 0.17) * 0.6, 0.2)) / vec2(2.2, 1.0)) - 0.04 + 0.02 * (fbm(q * 10.0 - vec2(t, 0.0)) - 0.5);
+  col = mix(col, vec3(0.3, 0.3, 0.32), fill(fs, 0.02) * step(0.15, q.y) * 0.7);
+  // The broadside: muzzle flash, then a cloud of smoke rolling forward.
+  col += vec3(1.0, 0.8, 0.4) * 1.2 * exp(-length(q - vec2(0.27, 0.1)) * 18.0) * smoothstep(0.08, 0.0, salvo);
+  float sm = length(q - vec2(0.27 + salvo * 0.2, 0.1 + salvo * 0.06)) - 0.03 - salvo * 0.12 + 0.03 * (fbm(q * 8.0 + 2.0) - 0.5);
+  col = mix(col, vec3(0.55, 0.55, 0.55), fill(sm, 0.02) * (1.0 - salvo) * 0.85);
+  // Spray columns rise where the shells land, then fall back.
   for (int i = 0; i < 3; i++) {
     float fi = float(i), f = fract(t * 0.25 - 0.3 - fi * 0.04), h = 0.25 * sin(clamp(f * 2.0, 0.0, 1.0) * PI);
     vec2 s = (uv - vec2(0.82 + fi * 0.05, sea)) * ASP;
-    col = mix(col, vec3(0.92), fill(sdBox(s - vec2(0.0, h * 0.5), vec2(0.015 + f * 0.02, h * 0.5), 0.01), PX) * step(f, 0.5));
+    float sp = sdBox(s - vec2(0.0, h * 0.5), vec2(0.016 + f * 0.03, h * 0.5), 0.012) + 0.008 * (vn(s * 60.0 + t) - 0.5);
+    col = mix(col, vec3(0.92, 0.94, 0.96), fill(sp, 0.008) * step(f, 0.55) * (1.0 - smoothstep(0.35, 0.55, f) * 0.6));
   }
   return col;
 }
-// Late film: a train runs into a tunnel, then the censor cuts to fireworks.
+// Late film in sepia: a steam train runs into a tunnel.
+// The censor cuts to fireworks and a heart; a rating badge stays up.
 vec3 chLate(vec2 uv, float t) {
-  float ph = mod(t, 10.0);
-  vec2 p = uv * ASP;
+  float ph = mod(t, 10.0), fr = floor(t * 18.0);
+  vec2 p = uv * ASP + vec2(0.0, 0.004 * (h21(vec2(fr, 3.0)) - 0.5));
+  uv = p / ASP;
   vec3 col;
+  float hill = 0.25 + 0.32 * exp(-pow((uv.x - 0.8) * 3.0, 2.0));
   if (ph < 6.0) {
-    col = mix(vec3(0.75, 0.65, 0.5), vec3(0.9, 0.82, 0.66), uv.y);
-    col = mix(col, vec3(0.45, 0.38, 0.28), step(uv.y, 0.25 + 0.32 * exp(-pow((uv.x - 0.8) * 3.0, 2.0))));
-    col = mix(col, vec3(0.3, 0.25, 0.2), step(abs(uv.y - 0.19), 0.006));
+    col = mix(vec3(0.75, 0.65, 0.5), vec3(0.92, 0.85, 0.7), uv.y);
+    col = mix(col, vec3(0.45, 0.38, 0.28) * (0.85 + 0.2 * fbm(uv * 8.0)), fill((uv.y - hill) * 0.9, PX));
+    col = mix(col, vec3(0.3, 0.25, 0.2), fill(abs(uv.y - 0.19) - 0.008, PX));
     vec2 m = (uv - vec2(0.72, 0.2)) * ASP;
-    float arch = max(step(length(m), 0.1) * step(0.0, m.y), step(abs(m.x), 0.1) * step(-0.02, m.y) * step(m.y, 0.0));
-    col = mix(col, vec3(0.08, 0.06, 0.05), arch);
+    col = mix(col, vec3(0.08, 0.06, 0.05), fill(max(length(m * vec2(1.0, 0.9)) - 0.1, -m.y - 0.02), PX));
+    col = mix(col, vec3(0.35, 0.3, 0.24), fill(abs(length(m * vec2(1.0, 0.9)) - 0.115) - 0.015, PX) * step(-0.02, m.y));
+    // The train: an engine with a stack, two coaches, turning wheels.
     float x = -0.35 + ph * 0.2;
     for (int i = 0; i < 3; i++) {
       float fi = float(i), cx = x - fi * 0.17;
       vec2 q = (uv - vec2(cx, 0.24)) * ASP;
-      float car = sdBox(q, vec2(0.1, 0.045), 0.01);
-      if (i == 0) car = min(car, sdBox(q - vec2(0.06, 0.07), vec2(0.015, 0.03), 0.003));
-      float wheels = min(length(q - vec2(-0.05, -0.05)) - 0.025, length(q - vec2(0.05, -0.05)) - 0.025);
-      col = mix(col, vec3(0.18, 0.14, 0.12), fill(min(car, wheels), PX) * step(uv.x, 0.66));
+      float car = sdBox(q, vec2(0.1, 0.045), 0.012);
+      if (i == 0) car = min(min(car, sdBox(q - vec2(0.06, 0.07), vec2(0.016, 0.03), 0.004)), sdBox(q - vec2(-0.05, 0.06), vec2(0.04, 0.025), 0.006));
+      vec2 w1 = q - vec2(-0.05, -0.05), w2 = q - vec2(0.05, -0.05);
+      float wheels = min(length(w1), length(w2)) - 0.027;
+      vec3 cc = vec3(0.2, 0.15, 0.12) * (0.8 + 0.4 * smoothstep(0.0, 0.04, q.y));
+      if (i > 0) cc = mix(cc, vec3(0.6, 0.52, 0.4), fill(sdBox(vec2(fract(q.x * 10.0 + 0.5) - 0.5, q.y - 0.01), vec2(0.25, 0.018), 0.005), 0.02));
+      float vis = step(uv.x, 0.64);
+      col = mix(col, cc, fill(car, PX) * vis);
+      col = mix(col, vec3(0.12, 0.1, 0.08), fill(wheels, PX) * vis);
+      float rod = sdSeg(q, vec2(-0.05, -0.05) + 0.015 * vec2(cos(ph * 8.0), sin(ph * 8.0)), vec2(0.05, -0.05) + 0.015 * vec2(cos(ph * 8.0), sin(ph * 8.0))) - 0.005;
+      col = mix(col, vec3(0.5, 0.45, 0.38), fill(rod, PX) * vis);
     }
+    // Steam puffs from the stack, rising and swelling.
     for (int j = 0; j < 5; j++) {
       float f = fract(t * 0.8 + float(j) * 0.2);
-      vec2 c = vec2(x + 0.05 - f * 0.25, 0.34 + f * 0.3);
-      col = mix(col, vec3(0.92, 0.9, 0.85), smoothstep(0.05 * f + 0.02, 0.0, length((uv - c) * ASP)) * (1.0 - f) * step(c.x, 0.7));
+      vec2 c = vec2(x + 0.05 - f * 0.25, 0.34 + f * 0.25);
+      col = mix(col, vec3(0.94, 0.92, 0.87), fill(length((uv - c) * ASP) - 0.02 - 0.05 * f + 0.01 * (vn(uv * 40.0) - 0.5), 0.012) * (1.0 - f) * step(c.x, 0.7));
     }
   } else {
-    col = vec3(0.04, 0.03, 0.08);
-    col = mix(col, vec3(0.1, 0.08, 0.07), step(uv.y, 0.25 + 0.32 * exp(-pow((uv.x - 0.8) * 3.0, 2.0))));
+    col = vec3(0.05, 0.04, 0.08);
+    col = mix(col, vec3(0.12, 0.09, 0.08), fill((uv.y - hill) * 0.9, PX));
     for (int i = 0; i < 2; i++) {
       float fi = float(i), f = fract((ph - 6.0) / 2.0 + fi * 0.5);
-      vec2 c = vec2(0.35 + fi * 0.4, 0.68);
+      vec2 c = vec2(0.35 + fi * 0.4, 0.68) * ASP;
       for (int j = 0; j < 14; j++) {
         float a = float(j) / 14.0 * 2.0 * PI;
-        col += mix(vec3(1.0, 0.4, 0.6), vec3(1.0, 0.85, 0.4), fi) * smoothstep(0.014, 0.0, length(p - c * ASP - vec2(cos(a), sin(a)) * f * 0.3)) * (1.0 - f) * 1.4;
+        vec2 s1 = c + vec2(cos(a), sin(a)) * f * 0.3 - vec2(0.0, f * f * 0.08), s0 = c + vec2(cos(a), sin(a)) * max(f - 0.07, 0.0) * 0.3;
+        float d = sdSeg(p, s0, s1);
+        col += mix(vec3(1.0, 0.45, 0.6), vec3(1.0, 0.85, 0.45), fi) * (fill(d - 0.006, PX) + 0.25 * exp(-d * 50.0)) * (1.0 - f) * 1.3;
       }
     }
-    col = mix(col, vec3(1.0, 0.3, 0.45), step(sdHeart((p - vec2(0.67, 0.38)) / 0.1 + vec2(0.0, 0.5)), 0.0) * step(8.0, ph));
+    float hb = step(8.0, ph) * (1.0 + 0.08 * sin(t * 8.0));
+    col = mix(col, vec3(1.0, 0.3, 0.45), fill(sdHeart((p - vec2(0.67, 0.33)) / (0.12 * hb + 1e-3)), 0.04) * step(8.0, ph));
   }
   // The rating badge sits in the corner throughout.
-  vec2 b = p - vec2(1.18, 0.86);
-  col = mix(col, vec3(0.85, 0.1, 0.12), fill(length(b) - 0.09, PX));
-  col = mix(col, vec3(1.0), max(seg7((b - vec2(-0.075, -0.05)) / 0.05, 1), seg7((b - vec2(0.0, -0.05)) / 0.05, 8)));
-  return col * grain(uv, t, 0.08);
+  vec2 b = p - vec2(1.16, 0.86);
+  col = mix(col, vec3(0.85, 0.1, 0.12), fill(length(b) - 0.1, PX));
+  col = mix(col, vec3(1.0), max(seg7((b - vec2(-0.08, -0.06)) / 0.06, 1), seg7((b - vec2(0.005, -0.06)) / 0.06, 8)));
+  col *= (0.92 + 0.12 * h21(floor(uv * vec2(80.0, 60.0)) + fr)) * (0.95 + 0.06 * h21(vec2(fr, 2.0)));
+  return col * (1.0 - 0.4 * smoothstep(0.4, 0.85, length((uv - 0.5) * vec2(1.2, 1.0))));
 }
 // A steamed-up window: a heart traced in the fog, two shadows behind the blind.
 vec3 chSteam(vec2 uv, float t) {
@@ -4047,8 +4116,8 @@ export const CH_LIGHT = [
   [0.32, 0.14, 0.26], [0.17, 0.17, 0.27], [0.42, 0.49, 0.42], [0.45, 0.3, 0.29], [0.61, 0.46, 0.33], [0.21, 0.13, 0.11],
   [0.33, 0.25, 0.19], [0.36, 0.28, 0.43], [0.61, 0.23, 0.44], [0.41, 0.41, 0.4], [0.74, 0.53, 0.4], [0.13, 0.32, 0.48],
   [0.09, 0.35, 0.29], [0.16, 0.18, 0.14], [0.15, 0.24, 0.16], [0.25, 0.33, 0.52], [0.29, 0.18, 0.39], [0.56, 0.2, 0.07],
-  [0.62, 0.78, 0.68], [0.13, 0.22, 0.19], [0.21, 0.6, 0.19], [0.71, 0.45, 0.32], [0.45,  0.42,  0.38], [0.15,  0.15,  0.22],
-  [0.4,  0.45,  0.5], [0.7,  0.6,  0.45], [0.8,  0.5,  0.35], [0.35,  0.15,  0.4], [0.85,  0.7,  0.8], [0.3,  0.28,  0.25],
+  [0.62, 0.78, 0.68], [0.13, 0.22, 0.19], [0.21, 0.6, 0.19], [0.71, 0.45, 0.32], [0.42, 0.39, 0.34], [0.17, 0.18, 0.25],
+  [0.45, 0.48, 0.51], [0.64, 0.55, 0.42], [0.8,  0.5,  0.35], [0.35,  0.15,  0.4], [0.85,  0.7,  0.8], [0.3,  0.28,  0.25],
   [0.05,  0.06,  0.07], [0.3,  0.38,  0.25], [0.6,  0.58,  0.55], [0.55,  0.6,  0.65], [0.4,  0.08,  0.08], [0.6,  0.5,  0.25],
   [0.12,  0.15,  0.2], [0.3,  0.3,  0.4], [0.9,  0.75,  0.65], [0.05,  0.2,  0.3], [0.95,  0.7,  0.65], [0.5,  0.32,  0.28],
   [0.1,  0.1,  0.2], [0.4,  0.15,  0.2], [0.3,  0.12,  0.18], [0.85,  0.5,  0.32], [0.4,  0.22,  0.24], [0.4,  0.05,  0.12],
