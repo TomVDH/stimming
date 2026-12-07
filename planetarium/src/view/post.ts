@@ -42,6 +42,8 @@ const NIGHT = 0.15;
 const RING = 2.5;
 // Settings > Motion > Film: Star Chart's frame blend and shutter.
 const FILM_BLEND = 0.15, SHUTTER = 0.55;
+// A gap this long drops the last frame, in ms.
+const GAP = 250;
 // The blur's taps along each pixel's move.
 const TAPS = 12;
 
@@ -81,6 +83,8 @@ type Focus = () => { moon: Object3D; world: Object3D } | null;
 export type Post = {
   grain: { value: number }; split: { value: number }; hal: { value: number }; dirt: { value: number }; dof: { value: number };
   setSplit(v: number): void; setDirt(v: number): void; useSun(sun: SunLike): void; useFocus(f: Focus): void; render(): void;
+  // The Dev Frames rows; Film overrides both.
+  frames: { blend: number; blur: number };
   // A probe camera's look over the final image; null is off.
   probe(n: ProbeNumbers | null): void;
   // The wavelength filter; null is off.
@@ -167,19 +171,20 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
   const pipe = new RenderPipeline(renderer, out);
   // The pass applies three's output step itself, before the grain.
   pipe.outputColorTransform = false;
-  // Film: the finished frame blurs along the camera's move, then blends with the last.
+  // The finished frame blurs along the camera's move, then blends back.
+  const frames = { blend: 0, blur: 0 };
   const rt = () => new RenderTarget(1, 1, { depthBuffer: false, type: HalfFloatType });
   const filmSrc = rt(), filmRT = [rt(), rt()];
-  let filmK = 0, filmOn = false;
+  let filmK = 0, filmOn = false, filmAt = 0;
   const src = texture(filmSrc.texture), prev = texture(filmRT[1].texture), shown = texture(filmRT[0].texture);
   const projInv = uniform(new Matrix4()), camWorld = uniform(new Matrix4()), prevView = uniform(new Matrix4()), prevProj = uniform(new Matrix4());
-  const blend = uniform(0);
+  const blend = uniform(0), shutter = uniform(0);
   const filmNode = Fn(() => {
     const u = uv();
     // Each pixel's place a frame ago, from the depth and the last camera.
     const vp = getViewPosition(u, scenePass.getTextureNode('depth').sample(u).r, projInv);
     const was = getScreenPosition(prevView.mul(camWorld.mul(vec4(vp, 1))).xyz, prevProj);
-    const move = u.sub(was).mul(SHUTTER);
+    const move = u.sub(was).mul(shutter);
     // Interleaved gradient noise offsets each pixel's taps, so no ghost copies show.
     const j = fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715)).mul(52.9829189));
     let sum = vec3(0);
@@ -191,12 +196,17 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
   const showPipe = new RenderPipeline(renderer, vec4(shown.sample(uv()).rgb, 1));
   showPipe.outputColorTransform = false;
   const keepCamera = () => { prevView.value.copy(camera.matrixWorldInverse); prevProj.value.copy(camera.projectionMatrix); };
-  const film = () => {
+  const film = (keep: number, open: number) => {
     renderer.getDrawingBufferSize(buf);
     if (filmSrc.width !== buf.x || filmSrc.height !== buf.y) { for (const t of [filmSrc, ...filmRT]) t.setSize(buf.x, buf.y); filmOn = false; }
+    // A held frame must not trail into the next one.
+    const now = performance.now();
+    if (now - filmAt > GAP) filmOn = false;
+    filmAt = now;
     // The first frame has no last frame: no blend, no blur.
     if (!filmOn) keepCamera();
-    blend.value = filmOn ? FILM_BLEND : 0;
+    blend.value = filmOn ? keep : 0;
+    shutter.value = open;
     projInv.value.copy(camera.projectionMatrixInverse);
     camWorld.value.copy(camera.matrixWorld);
     renderer.setRenderTarget(filmSrc);
@@ -213,7 +223,7 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
   };
 
   return {
-    grain, split, hal, dirt, dof,
+    grain, split, hal, dirt, dof, frames,
     setSplit(v) { split.value = reach(v, 3); },
     setDirt(v) { dirt.value = reach(v, 4); },
     useSun(s) { sun = s; },
@@ -234,8 +244,11 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
     },
     render() {
       deep.value = dof.value > 0 && aim() ? 1 : 0;
-      // A probe camera keeps its own frames: Film steps aside.
-      const filming = state.motion === 'film' && !look;
+      // Film locks the blend and the shutter over the Dev rows.
+      const locked = state.motion === 'film';
+      const keep = locked ? FILM_BLEND : frames.blend, open = locked ? SHUTTER : frames.blur;
+      // A probe camera keeps its own frames: both step aside.
+      const filming = !look && (keep > 0 || open > 0);
       if (!filming) filmOn = false;
       if (!filming && !look && !band.on && !deep.value && grain.value <= 0 && split.value <= 0 && hal.value <= 0 && dirt.value <= 0) { renderer.render(scene, camera); return; }
       if (!baked) {
@@ -254,7 +267,7 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
       // Reduced motion stills the grain.
       time.value = reduced() ? 0 : performance.now() / 1000;
       dpr.value = renderer.getPixelRatio();
-      if (filming) { film(); return; }
+      if (filming) { film(keep, open); return; }
       if (!look || !cam) { pipe.render(); return; }
       // The probe camera looks at the finished frame.
       renderer.getDrawingBufferSize(buf);
