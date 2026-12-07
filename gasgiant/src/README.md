@@ -1,0 +1,24 @@
+# Gas giant dive source
+
+TypeScript. `tools/build.mjs` bundles `main.ts` to `../dist/main.js`; `index.html` loads that bundle.
+Run `npm run dev` from the repo root, then open <http://localhost:8000/gasgiant/>.
+
+## Modules
+
+| Module | Holds |
+|---|---|
+| `main.ts` | Bar, capsule and eye, gestures, frame loop and ladder |
+| `world.ts` | Planet, decks, light table, ring profile, palette and shared GLSL |
+| `map.ts` | Pass 1: bands, storm and wake |
+| `clouds.ts` | Pass 3: cloud march, voids, towers and zone programs |
+| `sky.ts` | Space, sun, rings and limb haze |
+| `post.ts` | Pass 4: composite and final grade |
+| `cabin.ts` | Capsule, window layers, weather, cracks and crush |
+| `bolts.ts` | Lightning timing |
+| `sound.ts` | Web Audio wind, hum and thunder |
+| `bench.ts` | Benchmark table and frame timings |
+| `benchmode.ts` | Benchmark URL mode and defaults |
+
+## Checks
+
+- Strict TypeScript. Run `npm run check` from the repo root.

@@ -1,27 +1,31 @@
 // Gas giant dive sound: wind, buffets, a pressure hum, and thunder late by distance.
 // Sound in hydrogen at 5 bar runs at about 1.2 km/s, so thunder comes slowly.
 // Raw Web Audio on the shared kit; muted until the toy's sound is on.
-import { sound } from '../shared/stim.js';
+import { sound } from '../../shared/stim.js';
+import type { audioKit } from '../../shared/stim.js';
 
 export const C_SOUND = 1.2;
-const jit = (v, k) => v * (1 + (Math.random() * 2 - 1) * k);
+const jit = (v: number, k: number) => v * (1 + (Math.random() * 2 - 1) * k);
 
-export function diveSound(kit) {
-  const pending = new Set();
-  let bed = null, buffT = 0;
+type Kit = ReturnType<typeof audioKit>;
+interface Bed { s: AudioBufferSourceNode; o: OscillatorNode; lp: BiquadFilterNode; bp: BiquadFilterNode; gW: GainNode; gO: GainNode; out: GainNode }
+
+export function diveSound(kit: Kit) {
+  const pending = new Set<AudioBufferSourceNode>();
+  let bed: Bed | null = null, buffT = 0;
   const live = () => (sound.on ? kit.live() : null);
-  const gain = (ac, g = 0) => { const n = ac.createGain(); n.gain.value = g; return n; };
-  const filt = (ac, type, f, q = 0.7) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
-  function track(src, tail) {
+  const gain = (ac: AudioContext, g = 0) => { const n = ac.createGain(); n.gain.value = g; return n; };
+  const filt = (ac: AudioContext, type: BiquadFilterType, f: number, q = 0.7) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
+  function track(src: AudioBufferSourceNode, tail: AudioNode) {
     pending.add(src);
     src.onended = () => { pending.delete(src); tail.disconnect(); };
   }
-  function burst(ac, { at, f, q = 0.7, level, attack, decay, rate = 1, pan = 0 }) {
+  function burst(ac: AudioContext, { at, f, q = 0.7, level, attack, decay, rate = 1, pan = 0 }: { at: number; f: number; q?: number; level: number; attack: number; decay: number; rate?: number; pan?: number }) {
     const t = ac.currentTime + at, s = ac.createBufferSource(), g = gain(ac), lp = filt(ac, 'lowpass', f, q);
     const p = ac.createStereoPanner();
     p.pan.value = Math.max(-0.8, Math.min(0.8, pan));
-    p.connect(kit.out);
-    s.buffer = kit.noise; s.loop = true; s.playbackRate.value = jit(rate, 0.12);
+    p.connect(kit.out as AudioNode);
+    s.buffer = kit.noise as AudioBuffer; s.loop = true; s.playbackRate.value = jit(rate, 0.12);
     s.connect(lp).connect(g).connect(p);
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(level, t + attack);
@@ -31,17 +35,17 @@ export function diveSound(kit) {
     track(s, p);
   }
   // The bed: wind noise through a low-pass that falls with pressure, and a low hum.
-  function startBed(ac) {
+  function startBed(ac: AudioContext) {
     if (bed || !kit.noise) return;
     const s = ac.createBufferSource();
-    s.buffer = kit.noise; s.loop = true; s.playbackRate.value = 0.6;
+    s.buffer = kit.noise as AudioBuffer; s.loop = true; s.playbackRate.value = 0.6;
     const lp = filt(ac, 'lowpass', 900, 0.6), bp = filt(ac, 'bandpass', 300, 0.5);
     const o = ac.createOscillator();
     o.type = 'sine'; o.frequency.value = 30;
     const gW = gain(ac), gO = gain(ac), out = gain(ac, 1);
     s.connect(lp).connect(bp).connect(gW).connect(out);
     o.connect(gO).connect(out);
-    out.connect(kit.out);
+    out.connect(kit.out as AudioNode);
     s.start(); o.start();
     bed = { s, o, lp, bp, gW, gO, out };
   }
@@ -61,7 +65,7 @@ export function diveSound(kit) {
   }
   return {
     // Each frame: the fall speed in km/s, the depth 0 to 1, and whether the hand dives.
-    update(dt, speed, depth, diving) {
+    update(dt: number, speed: number, depth: number, diving: boolean) {
       const ac = live();
       if (!ac) { if (bed) stopBed(); return; }
       const loud = Math.min(1, speed / 7);
@@ -83,7 +87,7 @@ export function diveSound(kit) {
       }
     },
     // Thunder from a flash dist km away, late by the speed of sound in hydrogen.
-    thunder(dist, level, pan) {
+    thunder(dist: number, level: number, pan: number) {
       const ac = live();
       if (!ac || dist > 45) return;
       const at = dist / C_SOUND, near = Math.max(0, 1 - dist / 45);

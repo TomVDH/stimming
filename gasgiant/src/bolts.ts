@@ -2,25 +2,30 @@
 // Burst timing after Railgun (railgun/src/clouds/lightning.ts): 1 to 5 strokes, log-normal brightness.
 // From above, a flash is a soft patch under the deck; from inside, it lights the cloud round you.
 import { R, LAYERS } from './world.js';
+import type { StormLayer, Vec2, Vec3 } from './world.js';
 
 // The lightning decks, top down.
-const STORMS = LAYERS.filter(l => l.bolts);
+const STORMS = LAYERS.filter(l => l.bolts) as StormLayer[];
 // The deck that holds the eye, or the next one under it.
-const stormFor = alt => STORMS.find(l => alt > l.bot) || null;
+const stormFor = (alt: number) => STORMS.find(l => alt > l.bot) || null;
 
 export const MAX_FLASH = 4;
 // Never more than three flash starts in one second.
 const MAX_PER_S = 3;
 
-const rnd = (a, b) => a + Math.random() * (b - a);
-const logn = (mu, sd) => Math.exp(mu + sd * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()));
+const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+const logn = (mu: number, sd: number) => Math.exp(mu + sd * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random()));
 
-export function makeBolts() {
+interface Stroke { pos: Vec3; level: number; wait: number; on: boolean; age: number }
+interface Heard { pos: Vec3; level: number; t: number }
+export interface BoltState { strokes: Stroke[]; next: number; starts: number[]; heard: Heard[]; clock?: number }
+
+export function makeBolts(): BoltState {
   return { strokes: [], next: 1.5, starts: [], heard: [] };
 }
 
 // A point at height h in the local frame, curved with the planet.
-function at(x, z, h) {
+function at(x: number, z: number, h: number): Vec3 {
   return [x, h - (x * x + z * z) / (2 * R), z];
 }
 
@@ -29,7 +34,7 @@ function at(x, z, h) {
  * alt: the eye's height. aim: [x, z] of the view's aim on the deck. soft: reduced motion. deck: 0 to 1 inside cloud.
  * live: false while the toy rests, so no new burst starts.
  */
-export function stepBolts(B, dt, { alt, aim, soft, live, deck = 0 }) {
+export function stepBolts(B: BoltState, dt: number, { alt, aim, soft, live, deck = 0 }: { alt: number; aim: Vec2; soft: boolean; live: boolean; deck?: number }) {
   const now = (B.clock = (B.clock || 0) + dt);
   B.starts = B.starts.filter(t => now - t < 1);
   // More bursts deeper down, where the water deck is near.
@@ -41,7 +46,7 @@ export function stepBolts(B, dt, { alt, aim, soft, live, deck = 0 }) {
   B.next -= dt;
   if (live && rate > 0 && B.next <= 0) {
     B.next = -Math.log(1 - Math.random()) / rate;
-    burst(B, alt, aim, soft, now, deep, st);
+    burst(B, alt, aim, soft, now, deep, st as StormLayer);
   }
   for (const s of B.strokes) {
     s.wait -= dt;
@@ -55,7 +60,7 @@ export function stepBolts(B, dt, { alt, aim, soft, live, deck = 0 }) {
   B.strokes = B.strokes.filter(s => !s.on || s.age < 0.9);
 }
 
-function burst(B, alt, aim, soft, now, deep, st) {
+function burst(B: BoltState, alt: number, aim: Vec2, soft: boolean, now: number, deep: number, st: StormLayer) {
   let x, z, h = rnd(st.bot + 4, st.top - 2);
   if (alt > 0) {
     // From above: somewhere on the deck ahead, near the view's aim.
@@ -80,7 +85,7 @@ function burst(B, alt, aim, soft, now, deep, st) {
 }
 
 /** Fills a Float32Array(16) with the brightest live flashes: x, y, z, level. */
-export function flashUniform(B, out) {
+export function flashUniform(B: BoltState, out: Float32Array) {
   out.fill(0);
   const live = B.strokes.filter(s => s.on).map(s => {
     // A fast rise, then a decay with a flicker of return strokes.
@@ -91,4 +96,4 @@ export function flashUniform(B, out) {
   return live.length;
 }
 
-export const busyBolts = B => B.strokes.length > 0;
+export const busyBolts = (B: BoltState) => B.strokes.length > 0;

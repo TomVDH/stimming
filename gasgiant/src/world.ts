@@ -5,15 +5,20 @@
 export const R = 70000;
 // The dive's latitude: 35 degrees south. The rings arch over the northern sky.
 const LAT = -35 * Math.PI / 180;
-export const AXIS = [0, Math.sin(LAT), -Math.cos(LAT)];
+export type Vec2 = [number, number];
+export type Vec3 = [number, number, number];
+export interface Layer { id: string; kind: string; top: number; bot: number; bolts?: number }
+export type StormLayer = Layer & { bolts: number };
 
-const norm = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
+export const AXIS: Vec3 = [0, Math.sin(LAT), -Math.cos(LAT)];
+
+const norm = (a: Vec3): Vec3 => { const l = Math.hypot(...a); return a.map(x => x / l) as Vec3; };
 // A low sun at the side of the view: 65 degrees east of north, 10 degrees up.
 // Its long light throws the heads' shadows across the deck.
 // It stands 14 degrees over the ring plane, so the rings still show their unlit face.
 export const SUN_AZ = 65, SUN_EL = 10;
 /** The sun's direction from its azimuth and elevation in degrees. */
-export const sunDir = (az, el) => {
+export const sunDir = (az: number, el: number) => {
   const a = az * Math.PI / 180, e = el * Math.PI / 180;
   return norm([Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)]);
 };
@@ -23,12 +28,12 @@ export const SUN = sunDir(SUN_AZ, SUN_EL);
 export const ALT_TOP = 260, ALT_DEEP = -640;
 // The pressure at an altitude, for the docs and the sound.
 // Under the 1 bar level the gas warms on an adiabat: 22 bar at -150 km, 1,000 bar at -640 km.
-export const bar = h => h > 0 ? Math.exp(-h / 27) : Math.pow(1 - h / 105.6, 3.5);
+export const bar = (h: number) => h > 0 ? Math.exp(-h / 27) : Math.pow(1 - h / 105.6, 3.5);
 
 // The layers, top down, km over the 1 bar level.
 // kind: lid (thin haze over the tops), deck (heaped cloud), void (towers), sheets (thin layers), haze (gauze), dark (clear gas).
 // bolts: lightning starts in it. The march in clouds.js holds the same bounds.
-export const LAYERS = [
+export const LAYERS: Layer[] = [
   { id: 'haze lid', kind: 'lid', top: 40, bot: 22 },
   { id: 'ammonia', kind: 'deck', top: 22, bot: 0 },
   { id: 'upper void', kind: 'void', top: 0, bot: -40 },
@@ -47,13 +52,13 @@ export const LAYERS = [
   { id: 'dark', kind: 'dark', top: -500, bot: -640 },
 ];
 /** The layer that holds altitude h. */
-export const layerAt = h => LAYERS.find(l => h > l.bot) || LAYERS[LAYERS.length - 1];
+export const layerAt = (h: number) => LAYERS.find(l => h > l.bot) || LAYERS[LAYERS.length - 1];
 
 // The light table: diffuse light by altitude, rgb, from the keyframes below.
 // Each layer tints the light: teal, green, violet, magenta, deep teal, indigo, jade, violet.
 // The light fades slowly through the abyss and fails under the last deck, at -500 km.
 // Values interpolate in log space.
-const KEYS = [
+const KEYS: [number, Vec3][] = [
   [300, [1, 1, 1]],
   [30, [0.97, 0.99, 0.99]],
   [15, [0.86, 0.95, 0.93]],
@@ -77,7 +82,8 @@ const KEYS = [
 export const LUT_LO = -660, LUT_HI = 300, LUT_N = 512;
 
 /** The light at altitude h: [r, g, b, direct], direct is the share of the beam. */
-export function lightAt(h) {
+export type Light = [number, number, number, number];
+export function lightAt(h: number): Light {
   let i = 0;
   while (i < KEYS.length - 2 && h < KEYS[i + 1][0]) i++;
   const [h0, c0] = KEYS[i], [h1, c1] = KEYS[i + 1];
@@ -85,7 +91,7 @@ export function lightAt(h) {
   const c = c0.map((v, k) => Math.exp(Math.log(v) + (Math.log(c1[k]) - Math.log(v)) * f));
   // The beam dies in the ammonia deck; under it all light is diffuse.
   const direct = Math.max(0, Math.min(1, (h + 6) / 26));
-  return [...c, direct * direct * (3 - 2 * direct)];
+  return [...c, direct * direct * (3 - 2 * direct)] as Light;
 }
 
 /** The light table as half floats for a 256 x 1 RGBA16F texture. */
@@ -98,12 +104,12 @@ export function lightTable() {
   return out;
 }
 
-export const luma = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+export const luma = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
 // The map's square, km: it covers what the eye sees from the top.
-export const MAP_C = [0, -2800], MAP_S = 16000;
+export const MAP_C: Vec2 = [0, -2800], MAP_S = 16000;
 // The great storm: centre and half axes, km.
-export const STORM = { c: [750, -950], ax: [1500, 1000] };
+export const STORM: { c: Vec2; ax: Vec2 } = { c: [750, -950], ax: [1500, 1000] };
 
 // The GLSL every pass shares: the planet, the rings, the ring shadow, the palette.
 export const COMMON = /* glsl */`

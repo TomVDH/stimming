@@ -2,9 +2,9 @@
 // Composite: the sky behind the half-size clouds. Final: bloom, exposure, shake, grade, the film curve.
 import { COMMON } from './world.js';
 import { SKY } from './sky.js';
-import { GRADE } from '../shared/grade.js';
-import { OUTPUT } from '../shared/output.js';
-import { BOKEH } from '../shared/bokeh.js';
+import { GRADE } from '../../shared/grade.js';
+import { OUTPUT } from '../../shared/output.js';
+import { BOKEH } from '../../shared/bokeh.js';
 
 export const COMPOSITE_FS = /* glsl */`#version 300 es
 precision highp float;

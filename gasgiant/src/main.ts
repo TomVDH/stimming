@@ -1,29 +1,51 @@
 // Gas giant dive: the plunge. Hold to fall from over the cloud tops into the dark.
 // Raw WebGL2 in five passes, one output each: map, march, composite, bloom, final.
 import './benchmode.js';
-import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound, idle } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-import { detail } from '../shared/detail.js';
-import { TRI_VS, program, linked, target, bind, tri, free, onContextLoss } from '../shared/gl.js';
-import { bloomChain } from '../shared/glow.js';
-import { loadWatch } from '../shared/loadwatch.js';
-import { pruneGLSL } from '../shared/glsl-prune.js';
+import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound, idle } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { detail } from '../../shared/detail.js';
+import { TRI_VS, program, linked, target, bind, tri, free, onContextLoss } from '../../shared/gl.js';
+import { bloomChain } from '../../shared/glow.js';
+import { loadWatch } from '../../shared/loadwatch.js';
+import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, LAYERS, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { MAP_FS } from './map.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
-import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, twisterUniforms, CARD_BAKE_FS, CARD_ENC_FS, CARD_MS, bakeCards } from './twisters.js';
+import { WALL_FS, WALL_W, WALL_H, WALL_N, TW_MAX, twisterUniforms, CARD_BAKE_FS, CARD_ENC_FS, CARD_MS, bakeCards } from '../twisters.js';
 import { COMPOSITE_FS, FINAL_FS, BOKEH_FS } from './post.js';
-import { wetGlassMotion } from '../shared/wetglass.js';
+import { wetGlassMotion } from '../../shared/wetglass.js';
 import { CABIN_FS } from './cabin.js';
 import { makeBolts, stepBolts, flashUniform, busyBolts } from './bolts.js';
 import { diveSound, C_SOUND } from './sound.js';
+import type { SettingRow } from '../../shared/stim.js';
+import type { Vec2, Vec3 } from './world.js';
+import type { Zone } from './clouds.js';
+
+type Prog = ReturnType<typeof program> & { u: Record<string, WebGLUniformLocation>; _steps?: number };
+type ProgSet = Record<string, Prog>;
+type Target = ReturnType<typeof target>;
+interface Targets { map: Target; march: Target; marchS: Target; scene: Target; cabin: Target; bok: Target; hist: Target[] }
+interface BakeJob { f: number; k: number; p: number; roll: boolean }
+interface BakeState {
+  N: number; tex: WebGLTexture | null; texD: WebGLTexture | null; bTex: WebGLTexture | null; bTexD: WebGLTexture | null;
+  dummy: WebGLTexture | null; fb: WebGLFramebuffer | null; ok: boolean; alt: number; near: number; gen: number;
+  done: number; at: number; job: BakeJob | null; fade: number;
+}
+interface Resume { alt: number; yaw: number; pitch: number; lean: number; at: number }
+interface GG {
+  S: typeof S; B: typeof B; gl?: WebGL2RenderingContext; tune?: typeof tune; swirlTex?: () => WebGLTexture | null; BK?: BakeState;
+  link?: Record<string, number>; cards?: { fmt: string; mb: number; bakeMs: number; encMs: number };
+  dbg?: number; noTw?: boolean; twOnly?: number; noRoll?: boolean; bench?: (n: number) => number;
+}
+declare global { var __gg: GG; }
+
 mark('libs');
 
 const ID = 'gasgiant';
-const stage = document.getElementById('stage');
-const fail = stage.querySelector('.fail');
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const stage = document.getElementById('stage') as HTMLElement;
+const fail = stage.querySelector('.fail') as HTMLElement;
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const QS = new URLSearchParams(location.search);
 // ?bench: the timing run in bench.js. It uses the ?qa hooks, a fixed frame size and a held loop.
 const BENCH = QS.has('bench'), QA = QS.has('qa') || BENCH;
@@ -32,7 +54,7 @@ let frozen = reduced();
 
 /* ---------- state ---------- */
 const S = {
-  alt: ALT_TOP, v: 0, diving: false, slideTo: null,
+  alt: ALT_TOP, v: 0, diving: false, slideTo: null as number | null,
   yaw: 0, pitch: 0, tMap: 2600, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
   wispY: 0, crush: -1, crackLvl: 0,
   // Dev previews: a crush with no return to the top, and an entry burn.
@@ -56,7 +78,7 @@ function saveSpot() {
 }
 function loadSpot() {
   try {
-    const r = JSON.parse(sessionStorage.getItem(RESUME) || 'null');
+    const r = JSON.parse(sessionStorage.getItem(RESUME) || 'null') as Resume | null;
     if (r && Date.now() - r.at < 1.8e6 && Number.isFinite(r.alt)) return r;
   } catch { /* storage blocked */ }
   return null;
@@ -69,14 +91,14 @@ addEventListener('pagehide', saveSpot);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveSpot(); });
 S.lum = luma(lightAt(S.alt));
 
-const depthOf = alt => (ALT_TOP - alt) / (ALT_TOP - ALT_DEEP);
-const altOf = d => ALT_TOP - d * (ALT_TOP - ALT_DEEP);
+const depthOf = (alt: number) => (ALT_TOP - alt) / (ALT_TOP - ALT_DEEP);
+const altOf = (d: number) => ALT_TOP - d * (ALT_TOP - ALT_DEEP);
 
 /* ---------- dev tuning ---------- */
 // The far view's bake state (see bakeStrips); Dev changes start a new bake.
 // tex and texD are the front pair the march reads; bTex and bTexD the back pair a job builds.
 // fade runs from 0 to 1 as the view moves from the old bake to the new one.
-const BK = { N: 1280, tex: null, texD: null, bTex: null, bTexD: null, dummy: null, fb: null, ok: false, alt: 0, near: 0, gen: 0, done: -1, at: -1e9, job: null, fade: 1 };
+const BK: BakeState = { N: 1280, tex: null, texD: null, bTex: null, bTexD: null, dummy: null, fb: null, ok: false, alt: 0, near: 0, gen: 0, done: -1, at: -1e9, job: null, fade: 1 };
 // The rolling rebake (Tom, 2026-11-24): one strip a frame, so the baked clouds keep drifting.
 // A full pass takes about 144 frames; the swap cross-fades over 1.5 s.
 const BK_ROLL_DRAWS = 1, BK_FADE_S = 1.5;
@@ -100,12 +122,12 @@ const TUNE_DEF = {
   tCrush: 2.5, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
-const fx = (id, v) => (TUNE[id] === 'off' ? 0 : TUNE[id] === 'on' ? 1 : v);
-const TUNE = { ...TUNE_DEF };
+const fx = (id: string, v: number) => (TUNE[id] === 'off' ? 0 : TUNE[id] === 'on' ? 1 : v);
+const TUNE: typeof TUNE_DEF & Record<string, string | number> = { ...TUNE_DEF };
 let sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
 // Render rows change the targets, so they resize.
 const RESIZE = new Set(['pix', 'march', 'cabin']);
-const tune = (id, v) => {
+const tune = (id: string, v: string | number) => {
   TUNE[id] = v;
   if (id === 'twMode' && (v === 'cards' || v === 'mixed' || v === 'funnelsMix')) makeCards();
   if (id === 'sunAz' || id === 'sunEl') sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
@@ -116,7 +138,7 @@ const tune = (id, v) => {
 const cabinOff = () => QS.has('out') || TUNE.cabin === 'off';
 // Each layer's middle; a void's view sits a third of the way down.
 const GOTO = [{ value: 'top', label: 'Top, 260 km' }, ...LAYERS.map(l => ({ value: l.id, label: `${l.id[0].toUpperCase()}${l.id.slice(1)}, ${l.top} to ${l.bot} km` }))];
-function goTo(id) {
+function goTo(id: string) {
   const l = LAYERS.find(x => x.id === id);
   S.alt = l ? (l.kind === 'void' ? l.top - (l.top - l.bot) * 0.35 : (l.top + l.bot) / 2) : ALT_TOP;
   S.v = 0; S.slideTo = null; S.diving = false; B.strokes.length = 0; snd.cancel();
@@ -124,8 +146,8 @@ function goTo(id) {
   ui.slider?.set(depthOf(S.alt));
   touch();
 }
-const slider = (group, id, label, min, max, step) => ({ type: 'slider', group, id: 'gg_' + id, label, min, max, step, value: TUNE_DEF[id], persist: true, onInput: v => tune(id, v) });
-const choice = (group, id, label, options) => ({ type: 'choice', group, id: 'gg_' + id, label, value: TUNE_DEF[id], persist: true, options: options.map(([value, l]) => ({ value, label: l })), onPick: v => tune(id, v) });
+const slider = (group: string, id: string, label: string, min: number, max: number, step: number) => ({ type: 'slider' as const, group, id: 'gg_' + id, label, min, max, step, value: (TUNE_DEF as Record<string, string | number>)[id] as number, persist: true, onInput: (v: number) => tune(id, v) });
+const choice = (group: string, id: string, label: string, options: [string, string][]) => ({ type: 'choice' as const, group, id: 'gg_' + id, label, value: (TUNE_DEF as Record<string, string | number>)[id] as string, persist: true, options: options.map(([value, l]) => ({ value, label: l })), onPick: (v: string) => tune(id, v) });
 const DEV = [
   { type: 'choice', group: 'Go to', id: 'gg_goto', label: 'Layer', value: 'top', options: GOTO, onPick: goTo },
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
@@ -175,7 +197,7 @@ const ui = initPage({ id: ID, bar: {
   actions: [{ verb: 'dive', label: 'Dive', key: 'Space', hold: true, onDown: () => press('key'), onUp: () => release('key') }],
   slider: { label: 'Depth', min: 0, max: 1, step: 0.001, value: depthOf(S.alt), onInput: v => { S.slideTo = altOf(v); slideAt = performance.now(); touch(); } },
   quality: true,
-  dev: DEV,
+  dev: DEV as SettingRow[],
   reset: () => { S.alt = ALT_TOP; S.v = 0; S.slideTo = null; S.yaw = 0; S.pitch = 0; B.strokes.length = 0; snd.cancel(); ui.slider?.set(0); saveSpot(); touch(); },
   keys: [['hold', 'dive'], ['drag', 'look'], ['scroll', 'lean'], ['space', 'dive']],
   help: [
@@ -187,7 +209,7 @@ const ui = initPage({ id: ID, bar: {
   ],
 } });
 // Saved dev values hold from the last visit.
-for (const id of Object.keys(TUNE_DEF)) { const v = ui.setting?.('gg_' + id)?.value; if (v != null && typeof v === typeof TUNE_DEF[id]) TUNE[id] = v; }
+for (const id of Object.keys(TUNE_DEF)) { const v = ui.setting?.('gg_' + id)?.value; if (v != null && typeof v === typeof (TUNE_DEF as Record<string, string | number>)[id]) TUNE[id] = v as string | number; }
 sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ sleepMs: 1500, keys: new Set([' ']) });
@@ -198,10 +220,10 @@ const canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
 const watch = loadWatch(ID, canvas);
-const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
-let P = null, vao = null, T = {}, bloom = null, vol = null, lut = null, swirl = null, wall = null;
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext;
+let P: ProgSet = null as unknown as ProgSet, vao: WebGLVertexArrayObject | null = null, T = {} as Targets, bloom: ReturnType<typeof bloomChain> = null as unknown as ReturnType<typeof bloomChain>, vol: WebGLTexture | null = null, lut: WebGLTexture | null = null, swirl: Target | null = null, wall: WebGLTexture | null = null;
 // The flipbook cards: baked the first time Dev picks them.
-let cards = null, cardsJob = null;
+let cards: Awaited<ReturnType<typeof bakeCards>> | null = null, cardsJob: Promise<void> | null = null;
 // The march settles over frames: each frame blends into the last one.
 // Thin and far things then read whole instead of boiling into grain.
 // The history is full size; the march shifts its rays a sub-pixel each frame, so detail builds up.
@@ -214,20 +236,20 @@ uniform float uK;
 uniform vec2 uJit;
 void main() { o = mix(texture(uPrev, vUv), texture(uCur, vUv - uJit), uK); }`;
 // Eight sub-pixel shifts in the march's own pixels, Halton 2 and 3.
-const halton = (i, b) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
-const JIT = Array.from({ length: 8 }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
+const halton = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
+const JIT: Vec2[] = Array.from({ length: 8 }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
 // The far view's bake: a cube map round the eye, marched from the near reach out.
 // It builds in strips over a few frames once the eye hangs still, and again when the eye moves.
 // Each strip averages a few jittered passes, so the bake holds no grain.
 // Two draws a frame keep the build's frames near the dive's cost.
 const BK_STRIP = 160, BK_PASS = 3, BK_DRAWS = 2;
 // Cube faces as GL samples them: the major axis, then the s and t axes.
-const FACES = [
+const FACES: [Vec3, Vec3, Vec3][] = [
   [[1, 0, 0], [0, 0, -1], [0, -1, 0]], [[-1, 0, 0], [0, 0, 1], [0, -1, 0]],
   [[0, 1, 0], [1, 0, 0], [0, 0, 1]], [[0, -1, 0], [1, 0, 0], [0, 0, -1]],
   [[0, 0, 1], [1, 0, 0], [0, -1, 0]], [[0, 0, -1], [-1, 0, 0], [0, -1, 0]],
 ];
-function cubeTex(n, fmt) {
+function cubeTex(n: number, fmt: number) {
   const t = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_CUBE_MAP, t);
   gl.texStorage2D(gl.TEXTURE_CUBE_MAP, 1, fmt, n, n);
@@ -235,8 +257,8 @@ function cubeTex(n, fmt) {
   return t;
 }
 // Runs a few strips of the bake with the march program M, its uniforms already set for this frame.
-function bakeStrips(M) {
-  const u = M.u, j = BK.job, N = BK.N, strips = Math.ceil(N / BK_STRIP);
+function bakeStrips(M: Prog) {
+  const u = M.u, j = BK.job as BakeJob, N = BK.N, strips = Math.ceil(N / BK_STRIP);
   gl.bindFramebuffer(gl.FRAMEBUFFER, BK.fb);
   gl.viewport(0, 0, N, N);
   gl.enable(gl.SCISSOR_TEST);
@@ -278,12 +300,12 @@ function bakeStrips(M) {
   }
 }
 // The last frame's view, for how much new march to take.
-const lastView = { fwd: [0, 0, -1], alt: 0, fresh: true };
+const lastView = { fwd: [0, 0, -1] as Vec3, alt: 0, fresh: true };
 const twA = new Float32Array(TW_MAX * 4), twB = new Float32Array(TW_MAX * 4), twC = new Float32Array(TW_MAX * 4);
 let W = 1, H = 1, cssW = 1, cssH = 1;
 const D = detail({ maxDpr: 1.5, budget: 2.4e6, steps: 3, settle: 2, onChange: () => resize(true) });
 const flash = new Float32Array(16);
-const link = {};
+const link: Record<string, number> = {};
 
 // The march's size and steps by quality and the slow-frame rung.
 function marchCut() {
@@ -295,10 +317,10 @@ function marchCut() {
 }
 
 // The march programs by zone; the deeper ones link after the first frame.
-const MZ = { tops: null, top: null, mid: null, deep: null };
+const MZ: Record<Zone, Prog | null> = { tops: null, top: null, mid: null, deep: null };
 // Links the other zones in the background, nearest first, one at a time.
 async function linkRest() {
-  const order = { tops: ['top', 'mid', 'deep'], top: ['tops', 'mid', 'deep'], mid: ['top', 'tops', 'deep'], deep: ['mid', 'top', 'tops'] }[zoneFor(S.alt)];
+  const order = { tops: ['top', 'mid', 'deep'], top: ['tops', 'mid', 'deep'], mid: ['top', 'tops', 'deep'], deep: ['mid', 'top', 'tops'] }[zoneFor(S.alt)] as Zone[];
   for (const z of order) {
     if (MZ[z]) continue;
     await idle(2000);
@@ -321,7 +343,7 @@ async function setup() {
   const src = {
     bake: BAKE_FS, swirl: SWIRL_FS, wall: WALL_FS, hist: HIST_FS, map: MAP_FS, march: marchFS(zone), comp: COMPOSITE_FS, bok: BOKEH_FS, cabin: CABIN_FS, fin: FINAL_FS,
   };
-  const set = {};
+  const set: ProgSet = {};
   for (const [k, fs] of Object.entries(src)) set[k] = program(gl, TRI_VS, pruneGLSL(fs));
   // ?qa links one at a time, to time each pass.
   if (QA) {
@@ -364,7 +386,7 @@ function makeCards() {
 }
 
 // The 64 cubed noise volume: one draw per layer into a 3D texture.
-function bakeVolume(n) {
+function bakeVolume(n: number) {
   vol = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_3D, vol);
   gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, n, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -384,7 +406,7 @@ function bakeVolume(n) {
 }
 
 // The top deck's swirls: one draw into a 1024 square tile that repeats, with mips.
-function bakeSwirl(n) {
+function bakeSwirl(n: number) {
   swirl = target(gl, n, n, { format: gl.RGBA8, mips: true });
   gl.useProgram(P.swirl.p);
   gl.activeTexture(gl.TEXTURE0);
@@ -464,8 +486,8 @@ function basis() {
   const ly = (S.yaw + 21 * wide * (1 - near) + TUNE.devYaw + S.hx * 1.5) * DEG, lp = (S.pitch - 3 - TUNE.devPitch + S.hy * 1.0) * DEG;
   const cy = Math.cos(ly), sy = Math.sin(ly), cp = Math.cos(lp), sp = Math.sin(lp);
   const look = [cy, 0, -sy, sy * sp, cp, cy * sp, sy * cp, -sp, cy * cp];
-  const col = i => [look[i], look[3 + i], look[6 + i]];
-  const world = v => [0, 1, 2].map(k => X[k] * v[0] + Y[k] * v[1] + Z[k] * v[2]);
+  const col = (i: number): Vec3 => [look[i], look[3 + i], look[6 + i]];
+  const world = (v: Vec3) => [0, 1, 2].map(k => X[k] * v[0] + Y[k] * v[1] + Z[k] * v[2]);
   const asp = W / H;
   // A narrow stage keeps 50 degrees across.
   let ty = Math.tan(29 * DEG), tx = ty * asp;
@@ -480,7 +502,7 @@ function basis() {
   return { fwd, right: world(r).map(v => v * tx), up: world(u).map(v => v * ty), tan: [tx, ty], eye, lookM, X, Y, Z };
 }
 // Where the view's aim meets the deck, for the lightning.
-function aimOnDeck(b) {
+function aimOnDeck(b: ReturnType<typeof basis>): Vec2 {
   const down = Math.max(0.08, -b.fwd[1]);
   const d = Math.min(3000, Math.max(30, (S.alt + 75) / down));
   return [b.fwd[0] * d, b.fwd[2] * d];
@@ -488,7 +510,7 @@ function aimOnDeck(b) {
 
 /* ---------- step ---------- */
 let timeK = 1, lastInput = performance.now(), saveT = 0;
-function step(dt) {
+function step(dt: number) {
   const sdt = dt * timeK;
   // The fall: fast through the empty sky, slow in the decks, a glide through the voids.
   const vMax = 2.4 + 7.5 * smooth(10, 90, S.alt) + 2.6 * (1 - deckAt(S.alt)) * (1 - smooth(-10, 10, S.alt));
@@ -564,24 +586,24 @@ function step(dt) {
 }
 
 // How far into a void the eye is: 0 in the decks, the sky and the dark.
-const voidAt = h => (1 - deckAt(h)) * (1 - smooth(-6, 0, h)) * smooth(-505, -495, h);
+const voidAt = (h: number) => (1 - deckAt(h)) * (1 - smooth(-6, 0, h)) * smooth(-505, -495, h);
 // The stress on the pane: none above 120 km down, full at the crush.
-const stressAt = h => Math.pow(clamp((-120 - h) / (-120 - ALT_DEEP), 0, 1), 1.2);
+const stressAt = (h: number) => Math.pow(clamp((-120 - h) / (-120 - ALT_DEEP), 0, 1), 1.2);
 // The eye's gain: it opens as the light fails, up to 8 times.
-const gainAt = lum => clamp(Math.pow(Math.max(lum, 1e-7), -0.5), 1, TUNE.gainMax);
+const gainAt = (lum: number) => clamp(Math.pow(Math.max(lum, 1e-7), -0.5), 1, TUNE.gainMax);
 // How deep in a deck the eye is: 0 in the air and the voids, 1 inside cloud.
-const bump = (a, b, x) => smooth(a - 1, a + 2, x) * (1 - smooth(b - 2, b + 1, x));
+const bump = (a: number, b: number, x: number) => smooth(a - 1, a + 2, x) * (1 - smooth(b - 2, b + 1, x));
 // Decks and the veil count whole; sheets count in part.
-const DECK_K = { deck: 1, haze: 1, sheets: 0.4 };
-const deckAt = h => Math.min(1, LAYERS.reduce((a, l) => a + (DECK_K[l.kind] || 0) * bump(l.bot + (l.id === 'ammonia' ? 2 : 0), l.top, h), 0));
+const DECK_K: Record<string, number> = { deck: 1, haze: 1, sheets: 0.4 };
+const deckAt = (h: number) => Math.min(1, LAYERS.reduce((a, l) => a + (DECK_K[l.kind] || 0) * bump(l.bot + (l.id === 'ammonia' ? 2 : 0), l.top, h), 0));
 
 /* ---------- render ---------- */
 // ?qa: __gg.bench(n) renders n frames and waits for the GPU each time; it returns ms a frame.
-if (QA) globalThis.__gg.bench = n => { const t0 = performance.now(); const px = new Uint8Array(4); for (let i = 0; i < n; i++) { render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / n; };
+if (QA) globalThis.__gg.bench = (n: number) => { const t0 = performance.now(); const px = new Uint8Array(4); for (let i = 0; i < n; i++) { render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / n; };
 // Sets the sun on a program that reads it.
-const sunTo = pr => { if (pr.u.uSun) gl.uniform3fv(pr.u.uSun, sunV); };
+const sunTo = (pr: Prog) => { if (pr.u.uSun) gl.uniform3fv(pr.u.uSun, sunV); };
 let frameNo = 0, mapAge = 1e9;
-function render(dt) {
+function render(dt: number) {
   const b = basis();
   const cam = [0, S.alt, 0];
   gl.bindVertexArray(vao);
@@ -610,7 +632,7 @@ function render(dt) {
   gl.activeTexture(gl.TEXTURE2);
   gl.bindTexture(gl.TEXTURE_3D, vol);
   gl.uniform1i(u.uVol, 2);
-  if (u.uSwirl) bind(gl, M, 'uSwirl', 4, swirl);
+  if (u.uSwirl) bind(gl, M, 'uSwirl', 4, swirl as Target);
   if (u.uWall) {
     gl.activeTexture(gl.TEXTURE5);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, wall);
@@ -705,7 +727,7 @@ function render(dt) {
   const dA = Math.acos(Math.min(1, fw[0] * lastView.fwd[0] + fw[1] * lastView.fwd[1] + fw[2] * lastView.fwd[2]));
   const flashing = Math.max(flash[3], flash[7], flash[11], flash[15]) > 0.02;
   const hk = lastView.fresh ? 1 : Math.min(1, Math.max(0.15 + dA * 40 + Math.abs(S.alt - lastView.alt) * 0.8, flashing ? 0.6 : 0));
-  lastView.fwd = fw; lastView.alt = S.alt; lastView.fresh = false;
+  lastView.fwd = fw as Vec3; lastView.alt = S.alt; lastView.fresh = false;
   gl.useProgram(P.hist.p);
   bind(gl, P.hist, 'uCur', 0, TM);
   bind(gl, P.hist, 'uPrev', 1, T.hist[1]);
@@ -742,7 +764,7 @@ function render(dt) {
   const inDeck = deckAt(S.alt);
   gl.uniform1f(c.uNear, fx('fxNear', Math.min(1, (S.alt < 24 ? 0.25 + 0.75 * inDeck : 0.25 * smooth(40, 24, S.alt)) * (S.alt > -505 ? 1 : 0) * (frozen ? 0.6 : 1))) * TUNE.near);
   const fd = [flash[0], flash[1] - S.alt, flash[2]], fl = Math.hypot(...fd) || 1;
-  const fc = k => (fd[0] * b[k][0] + fd[1] * b[k][1] + fd[2] * b[k][2]) / fl * 25;
+  const fc = (k: 'X' | 'Y' | 'Z') => (fd[0] * b[k][0] + fd[1] * b[k][1] + fd[2] * b[k][2]) / fl * 25;
   gl.uniform3f(c.uFlashP, fc('X'), fc('Y'), fc('Z'));
   // On the window: runs, beads and fog; rime in the white deck; mist on the glass deep down.
   gl.uniform2fv(c.uM, wgm.m);
@@ -789,7 +811,7 @@ function render(dt) {
 
 /* ---------- frame loop ---------- */
 let visible = true, raf = 0, timer = 0, last = 0;
-function frame(now) {
+function frame(now: number) {
   raf = 0;
   if (!visible || !P || benchHold) return;
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
@@ -811,7 +833,7 @@ function frame(now) {
     else schedule(lively ? 0 : Math.max(0, 31 - (performance.now() - now)));
   }
 }
-function schedule(delay) {
+function schedule(delay: number) {
   if (raf || timer || !visible || !P) return;
   if (delay > 0) timer = setTimeout(() => { timer = 0; raf = requestAnimationFrame(frame); }, delay);
   else raf = requestAnimationFrame(frame);
@@ -827,19 +849,19 @@ function touch() { lastInput = performance.now(); timeK = 1; wake(); }
 /* ---------- gestures ---------- */
 // A press turns into a drag after 8 px, a hold after 260 ms; a release that is neither is a tap.
 // A hold dives; a drag looks; a hold that moves does both.
-let down = false, pid = null, mode = '', px = 0, py = 0, holdT = 0;
+let down = false, pid: number | null = null, mode = '', px = 0, py = 0, holdT = 0;
 // Two fingers pinch to lean, as the wheel does; a pinch never dives.
-const touches = new Map();
+const touches = new Map<number, Vec2>();
 let pinch0 = 0, lean0 = 0;
 const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
-const holders = new Set();
-function press(who) {
+const holders = new Set<string>();
+function press(who: string) {
   if (who === 'key') keyDown = true;
   holders.add(who);
   S.diving = true; S.slideTo = null;
   touch();
 }
-function release(who) {
+function release(who: string) {
   if (who === 'key') keyDown = false;
   if (!holders.delete(who) || holders.size) return;
   S.diving = false;
@@ -887,7 +909,7 @@ stage.addEventListener('pointermove', e => {
     touch();
   }
 });
-function end(e) {
+function end(e: PointerEvent) {
   if (e && e.pointerType === 'touch') touches.delete(e.pointerId);
   if (mode === 'pinch') { if (touches.size < 2) { mode = ''; down = false; pid = null; } return; }
   if (!down || (e && e.pointerId !== pid)) return;
@@ -898,7 +920,7 @@ function end(e) {
   mode = '';
   touch();
 }
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, end));
+(['pointerup', 'pointercancel', 'lostpointercapture'] as const).forEach(t => stage.addEventListener(t, end));
 stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { S.thx = 0; S.thy = 0; wake(); } });
 // The wheel leans toward the glass or back into the seat.
 stage.addEventListener('wheel', e => { e.preventDefault(); S.leanT = clamp(S.leanT - e.deltaY * 0.0012, 0, 1); touch(); }, { passive: false });

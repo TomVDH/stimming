@@ -3,8 +3,8 @@
 // Light follows Fire's smoke: HG phase, Beer with multiple scatter and powder, a shadow ambient.
 // Output: one RGBA16F target. rgb is the light in front of the sky, a is the cover.
 import { COMMON } from './world.js';
-import { CLOUDS } from '../shared/clouds.js';
-import { TW_DECL, TW_MARCH, CARD_GL } from './twisters.js';
+import { CLOUDS } from '../../shared/clouds.js';
+import { TW_DECL, TW_MARCH, CARD_GL } from '../twisters.js';
 
 /* ---------- K: Railgun's tiled 3D billow noise (copied from volcano/clouds.js) ---------- */
 const VOL_NOISE = /* glsl */`
@@ -1007,10 +1007,11 @@ export const ZONES = {
   mid: { lo: -262, hi: 22, segs: ['ammonia', 'upper', 'brown', 'mushball', 'water', 'shelves', 'veil', 'nave', 'indigo'] },
   deep: { lo: -505, hi: -140, segs: ['veil', 'nave', 'indigo', 'gyre', 'salt', 'nest', 'stairs', 'last'] },
 };
+export type Zone = keyof typeof ZONES;
 /** The zone the eye at altitude h needs. */
-export const zoneFor = h => (h > 12 ? 'tops' : h > -20 ? 'top' : h > -245 ? 'mid' : 'deep');
+export const zoneFor = (h: number): Zone => (h > 12 ? 'tops' : h > -20 ? 'top' : h > -245 ? 'mid' : 'deep');
 /** The march source for one zone: the segments it holds and its height range. */
-export function marchFS(zone) {
+export function marchFS(zone: Zone) {
   const z = ZONES[zone];
   return MARCH_SRC
     .replace(/[ ]*\/\/ @seg (\w+)\n([\s\S]*?)[ ]*\/\/ @end\n/g, (m, name, body) => (z.segs.includes(name) ? body : ''))

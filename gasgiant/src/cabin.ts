@@ -4,8 +4,8 @@
 // Two layers on the window: what streams past against it, and what sticks on it.
 // Under stress the pane bows and cracks; at the crush it shatters.
 // Output: one RGBA16F target, linear light before the grade.
-import { GLASS_RAIN } from '../shared/glassrain.js';
-import { WET_GLASS } from '../shared/wetglass.js';
+import { GLASS_RAIN } from '../../shared/glassrain.js';
+import { WET_GLASS } from '../../shared/wetglass.js';
 
 /* ---------- K: Window seat's near fog (copied from window/shader.js wispDens and nearFog) ---------- */
 // Curtains and banks in the near 32 m, turned for a fall: they run along the fall line.
