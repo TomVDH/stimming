@@ -238,7 +238,10 @@ roughnessFactor = mix(roughnessFactor, 0.12, wetK);`)
 
 // Lit windows: the hour sets uLamps, 0 by day and 1 at night.
 export const WINDOWS = { uLamps: { value: 0 } };
-// Floors of 3.4 m, bays of 2.6 m. Some windows stay dark; a few offices glow cool.
+// Floors of 3.4 m, bays of 2.6 m.
+// Offices have ribbon glazing; a few whole floors stay lit at night.
+// Other buildings have punched windows; a few warm ones are lit.
+// Light comes in runs along a floor, never as an even grid.
 // By day the panes read as darker glass.
 function withWindows(m: MeshStandardMaterial) {
   m.onBeforeCompile = sh => {
@@ -259,15 +262,25 @@ if (vWin.z > 0.5) {
   float fy = vY / 3.4, fu = vWin.x / 2.6;
   float fl = floor(fy), bay = floor(fu);
   vec2 f = fract(vec2(fu, fy));
+  float seed = vWin.y, office = step(winHash(vec3(seed, 1.0, 5.0)), 0.45);
+  // A run of four to seven bays shares one light switch.
+  float run = floor(fu / (4.0 + floor(winHash(vec3(seed, fl, 2.0)) * 4.0)));
   if (fl < 0.5) {
-    // The ground floor: shop fronts, most of them lit.
+    // The ground floor: shop fronts, more than half of them lit.
     pane = step(0.06, f.x) * step(f.x, 0.94) * step(0.05, f.y) * step(f.y, 0.75);
-    lit = step(winHash(vec3(floor(fu / 3.0), 7.0, vWin.y)), 0.8) * 1.4;
+    lit = step(winHash(vec3(floor(fu / 3.0), 7.0, seed)), 0.6) * 1.2;
+  } else if (office > 0.5) {
+    // Office: a glass band each floor. About one floor in six works late.
+    // Posts every 1.3 m, so a lit floor reads as rooms, not a line.
+    pane = step(0.3, f.y) * step(f.y, 0.8) * step(0.1, fract(fu * 2.0));
+    float floorOn = step(winHash(vec3(fl, seed, 3.0)), 0.16);
+    lit = floorOn * step(winHash(vec3(run, fl, seed)), 0.75) * (0.2 + 0.3 * winHash(vec3(bay, fl, seed + 4.0)));
+    glow = vec3(0.82, 0.9, 1.0);
   } else {
+    // Flats and shops above: punched windows, a few warm ones on.
     pane = step(0.2, f.x) * step(f.x, 0.8) * step(0.3, f.y) * step(f.y, 0.78);
-    float h = winHash(vec3(bay, fl, vWin.y));
-    lit = step(h, 0.42) * (0.55 + 0.6 * fract(h * 9.7));
-    glow = mix(glow, vec3(0.78, 0.88, 1.0), step(0.78, winHash(vec3(fl, vWin.y, 3.0))));
+    float h = winHash(vec3(bay, fl, seed));
+    lit = step(winHash(vec3(run, fl, seed + 1.0)), 0.25) * step(h, 0.5) * (0.35 + 0.35 * fract(h * 9.7));
   }
   diffuseColor.rgb *= 1.0 - 0.3 * pane;
 }`)
