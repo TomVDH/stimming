@@ -270,15 +270,21 @@ float holeHit(vec2 q) {
   float core = exp(-0.5 * d * d) * exp(-t / 0.22);
   return uHit.w * (1.6 * ring + 4.0 * uHitCore * core);
 }
-// The view frame to the hole's frame: the star's turn, then the disc's tilt.
+// The view frame to the hole's frame: the star's turn, the disc's roll, then its tilt.
+// uHole.x holds 1 plus the roll round the line of sight, in radians.
 vec3 hFrame(vec3 v) {
   vec3 q = uToSun * v;
+  float rc = cos(uHole.x - 1.0), rs = sin(uHole.x - 1.0);
+  q.xy = vec2(rc * q.x + rs * q.y, -rs * q.x + rc * q.y);
   float c = cos(uHole.y), s = sin(uHole.y);
   return vec3(q.x, c * q.y + s * q.z, -s * q.y + c * q.z);
 }
 vec3 vFrame(vec3 q) {
   float c = cos(uHole.y), s = sin(uHole.y);
-  return transpose(uToSun) * vec3(q.x, c * q.y - s * q.z, s * q.y + c * q.z);
+  vec3 p = vec3(q.x, c * q.y - s * q.z, s * q.y + c * q.z);
+  float rc = cos(uHole.x - 1.0), rs = sin(uHole.x - 1.0);
+  p.xy = vec2(rc * p.x - rs * p.y, rs * p.x + rc * p.y);
+  return transpose(uToSun) * p;
 }
 // Gas light where a ray crosses the disc: hot, cool, and the cover.
 // p: the crossing. v: the ray's backward direction.
@@ -422,7 +428,9 @@ vec2 holeCloud(vec3 p, vec3 v, out float ext) {
   if (uRiaf > 0.5) {
     // A hot flow: clear gas down to the horizon, brightest near the hole.
     // Its light falls steeply out; the redshift dims it at the horizon.
-    float rad = 0.2 * pow(max(R3, 1.2) / RIN, -3.5) * smoothstep(1.02, 1.6, R3) * smoothstep(14.0, 6.0, R3);
+    // uHoleV.w scales the flow's reach; 18 is Sagittarius A*'s.
+    float fo = uHoleV.w / 18.0;
+    float rad = 0.2 * pow(max(R3, 1.2) / RIN, -3.5) * smoothstep(1.02, 1.6, R3) * smoothstep(14.0 * fo, 6.0 * fo, R3);
     float dr = exp(-pow(p.y / H, 2.0)) * (0.3 + 1.4 * n.x * n.x) * rad * uHoleV.y;
     // A flare: a hot spot rides the flow at the Kepler rate (GRAVITY 2018).
     // It stretches along its orbit and stays tight across it.
@@ -3145,15 +3153,15 @@ vec3 dormantHole(vec2 P) {
   vec2 dir = dq / rr;
   float arcAz = pow(abs(dot(dir, normalize(vec2(-0.56, 0.83)))), 2.4);
   vec3 ein = mix(vec3(0.62, 0.74, 0.96), vec3(0.95, 0.97, 1.0), arcAz);
-  ein *= (0.16 + 0.72 * arcAz) * exp(-pow((rr - tE) / (0.085 * tE), 2.0)) * (1.0 - sh);
-  // Secondary inner ringlet and crisp photon ring, warmed subtly toward the G star.
+  // Thin crescents, faint between them, so the lens never reads as a target.
+  ein *= (0.03 + 0.5 * arcAz) * exp(-pow((rr - tE) / (0.04 * tE), 2.0)) * (1.0 - sh);
+  // A faint photon ring, warmed subtly toward the G star.
   vec2 toStar = normalize(-bhV.xy + 1e-4);
   float side = 0.72 + 0.48 * max(dot(dir, toStar), 0.0);
-  vec3 ring2 = vec3(0.7, 0.8, 0.98) * 0.22 * exp(-pow((rr - 0.76 * tE) / (0.045 * tE), 2.0)) * (1.0 - sh);
   vec3 phot = mix(vec3(0.82, 0.9, 1.0), vec3(1.0, 0.86, 0.66), 0.35 * max(dot(dir, toStar), 0.0));
-  phot *= 0.68 * exp(-pow((rr - rSh * 1.03) / (0.04 * rSh), 2.0)) * side;
+  phot *= 0.3 * exp(-pow((rr - rSh * 1.03) / (0.04 * rSh), 2.0)) * side;
   vec3 maskFar = -starfield(gl_FragCoord.xy) * uCam.w * sh;
-  return (acc + stars + ein + ring2 + phot) * vis + maskFar;
+  return (acc + stars + ein + phot) * vis + maskFar;
 }
 // The Einstein Cross (Q2237+030), after Hubble: a quasar 8 billion light years back,
 // lensed into four images round the bulge of a near barred spiral, Huchra's Lens.

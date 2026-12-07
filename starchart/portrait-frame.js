@@ -67,7 +67,7 @@ export function portraitFrame(id, data) {
     half = R * (q ? 18 : 13);
     f.full = 0;
     f.fx3[1] = q ? 1.45 : 1.65;
-    f.hole.set([1, h.tilt, h.light, h.heat]);
+    f.hole.set([1 + (h.roll ?? 0), h.tilt, h.light, h.heat]);
     f.holeSky.set([2 * half / 288 * BCRIT / R, 0]); f.holeF.set([1, 0]);
     if (v) f.holeV.set([1, v.dens, v.light * (id === 'cygx1' || id === 'sgra' ? 1.8 : 1), q ? 40 : 18]);
     if (q) f.holeQ.set([1, q.torus, q.clouds, q.winds]);

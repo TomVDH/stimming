@@ -729,7 +729,7 @@ function devRows(star) {
   on(['fxVeil', 'fxVeilSpeed'], !!star.veil);
   on(['fxHCloud', 'fxHCLight', 'fxHDisc'], k !== 'star');
   on(['fxHSmooth'], !!hole);
-  on(['fxHotSpot'], !!hole?.riaf);
+  on(['fxHotSpot'], !!hole?.riaf && hole.hot !== 0);
   on(['fxHTorus', 'fxHBlr', 'fxHWinds', 'fxHJet'], k === 'qso');
   on(['fxSwirl', 'fxSwirlLight'], k === 'hole' || k === 'qso');
 }
@@ -1173,8 +1173,10 @@ const canHoleTap = () => (cam.z <= NOTCH + 0.6 || (cam.glide && cam.to <= NOTCH)
 function dropAt(x, y) {
   if (!canHoleTap()) return;
   const B = STARS[shown];
-  const vx = (view.cx + (x / cssW * 2 - 1) * view.hw) / R * BCRIT;
-  const vy = (view.cy + (1 - y / cssH * 2) * view.hh) / R * BCRIT;
+  const ux = (view.cx + (x / cssW * 2 - 1) * view.hw) / R * BCRIT;
+  const uy = (view.cy + (1 - y / cssH * 2) * view.hh) / R * BCRIT;
+  // Undo the disc's roll round the line of sight.
+  const rl = B.hole.roll ?? 0, vx = Math.cos(rl) * ux + Math.sin(rl) * uy, vy = -Math.sin(rl) * ux + Math.cos(rl) * uy;
   const sy = Math.max(Math.abs(Math.sin(B.hole.tilt || 0.2)), 0.25);
   const dz = -vy / sy;
   const phi = Math.atan2(dz, vx);
@@ -1456,16 +1458,16 @@ function makeFrame() {
   f.count = hole ? 0 : strands(sun, st.time, { star: shown, activity: act, spin: pulsarTurns(STARS[shown]) ? 0 : st.spin }, ren.data);
   const hd = fxv('fxHDisc');
   const tdeBoost = hole && tde.flare > 0 ? 1 + 0.55 * tde.flare : 1;
-  f.hole.set(hole ? [1, hole.tilt, hole.light * hd * tdeBoost, hole.heat] : [0, 0, 0, 0]);
+  f.hole.set(hole ? [1 + (hole.roll ?? 0), hole.tilt, hole.light * hd * tdeBoost, hole.heat] : [0, 0, 0, 0]);
   f.holeSky.set([2 * view.hh / view.H * BCRIT / R, hole ? hole.stars : 0]);
   f.holeF.set([hole ? 1 : 0, hole ? hole.stars : 0]);
   // The volumetric layer over a hole's disc, and a quasar's torus, clouds and winds.
   const hv = hole?.vol, hq = hole?.qso;
   // The clouds take the disc's light too, so Disc light divides out of theirs.
-  f.holeV.set(hv ? [1, hv.dens * fxv('fxHCloud'), hv.light * fxv('fxHCLight') / Math.max(hd, 1e-3), hq ? 40 : 18] : [0, 0, 0, 0]);
+  f.holeV.set(hv ? [1, hv.dens * fxv('fxHCloud'), hv.light * fxv('fxHCLight') / Math.max(hd, 1e-3), hq ? 40 : hv.reach ?? 18] : [0, 0, 0, 0]);
   f.riaf = hole?.riaf ? 1 : 0;
   // A hot flow flares: a hot spot orbits just outside the ISCO and fades; none under reduced motion.
-  f.hot = hole?.riaf && !calm ? hotSpot(st.time) : (hot.next = null, HOT_OFF);
+  f.hot = hole?.riaf && hole.hot !== 0 && !calm ? hotSpot(st.time) : (hot.next = null, HOT_OFF);
   f.holeQ.set(hq ? [1, hq.torus * fxv('fxHTorus'), hq.clouds * fxv('fxHBlr'), hq.winds * fxv('fxHWinds')] : [0, 0, 0, 0]);
   f.jet = star.jet * (hole ? fxv('fxHJet') * (1 + 0.85 * tde.flare) : 1);
   if (hole && tde.live > 0) { f.tdeCount = packTde(tde, calm ? 0.75 : 1); f.tdeBuf = tde.buf; }
@@ -1619,7 +1621,7 @@ function makeFrame() {
   // Its jet leaves along the hole's spin axis, on the side toward the eye.
   f.gal ??= new Float32Array(4);
   if (shown === 'powehi') {
-    const t = STARS.powehi.hole.tilt, a = toView([0, Math.cos(t), Math.sin(t)]);
+    const { tilt: t, roll: rl = 0 } = STARS.powehi.hole, a = toView([-Math.sin(rl) * Math.cos(t), Math.cos(rl) * Math.cos(t), Math.sin(t)]);
     const k = (a[2] < 0 ? -1 : 1) / Math.max(1e-6, Math.hypot(a[0], a[1]));
     f.gal.set([1, R * 6.17e5, a[0] * k, a[1] * k]);
   } else f.gal.fill(0);
