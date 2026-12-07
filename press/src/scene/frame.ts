@@ -2,7 +2,7 @@
 // The bed top is y 0; the press faces +z. Every surface is PBR from finish.ts.
 import {
   BoxGeometry, CatmullRomCurve3, CylinderGeometry, Group, Mesh, MeshPhysicalMaterial,
-  MeshStandardMaterial, PlaneGeometry, TubeGeometry, Vector3,
+  TubeGeometry, Vector3,
 } from 'three';
 import type { BufferGeometry, Material } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -24,7 +24,6 @@ const ground = (w: number, h: number, seed: number) => new MeshPhysicalMaterial(
 const oxide = new MeshPhysicalMaterial({ color: 0x2a2b2d, metalness: 0.85, roughness: 0.42, envMap: room, envMapIntensity: 0.8 });
 // The gauge hose: oily black rubber.
 const rubber = new MeshPhysicalMaterial({ color: 0x161618, roughness: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.6, envMap: room, envMapIntensity: 0.4 });
-const floorMat = new MeshStandardMaterial({ color: 0x4a4e54, roughness: 0.9, metalness: 0 });
 
 const put = (geo: BufferGeometry, mat: Material | Material[], x: number, y: number, z: number, into: Group | typeof scene = scene) => {
   const o = new Mesh(geo, mat);
@@ -34,12 +33,6 @@ const put = (geo: BufferGeometry, mat: Material | Material[], x: number, y: numb
 };
 // A hex nut round a column.
 const nut = (x: number, y: number) => put(new CylinderGeometry(0.23, 0.23, 0.14, 6), oxide, x, y, 0);
-
-// The floor under the press.
-const floor = new Mesh(new PlaneGeometry(30, 30), floorMat);
-floor.rotation.x = -Math.PI / 2;
-floor.position.y = -0.9;
-scene.add(floor);
 
 // The base, and the ground bed plate on it. Only the top face shows the wear map.
 put(new RoundedBoxGeometry(3.4, 0.7, 1.8, 3, 0.04), paintBox(3.4, 0.7, 1.8, 11), 0, -0.55, 0);

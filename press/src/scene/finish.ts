@@ -1,12 +1,14 @@
 // PBR surface maps for the press, drawn per pixel at start: no image file.
 // Each map gets the size of its face, so wear never stretches.
 // Maps: colour, ORM (roughness in G, metalness in B) and bump.
-import { CanvasTexture, MeshPhysicalMaterial, SRGBColorSpace } from 'three';
+import { CanvasTexture, MeshPhysicalMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
 import type { Texture } from 'three';
 import { room } from '../env.ts';
 
 // Map pixels for one scene unit, and the map side limits.
 const PX = 200, MAX = 640, MIN = 32;
+// Room maps use fewer pixels: they sit far back, in the fog.
+const ROOM_MAX = 384;
 
 function rng(seed: number) {
   let s = seed;
@@ -30,7 +32,8 @@ const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-const side = (units: number) => Math.max(MIN, Math.min(MAX, Math.round(units * PX)));
+let cap = MAX;
+const side = (units: number) => Math.max(MIN, Math.min(cap, Math.round(units * PX)));
 // Fine lines stay under half the map pixels, so they never alias.
 const fine = (units: number, per: number) => Math.min(units * per, side(units) / 2.5);
 function tex(c: HTMLCanvasElement, srgb: boolean): Texture {
@@ -164,4 +167,50 @@ export function paintCyl(r: number, h: number, seed: number) {
   const band = painted(paintMaps(PAINT, 2 * Math.PI * r, h, seed, 'band'));
   const cap = painted(paintMaps(PAINT, 2 * r, 2 * r, seed + 10, 'disc', false));
   return [band, cap, cap];
+}
+
+// Shop concrete: a 4 by 4 unit tile with mottling, pores, trowel swirls
+// and hairline cracks. The floor repeats it.
+export const CONCRETE_TILE = 4;
+export function concreteMaps(seed: number) {
+  cap = ROOM_MAX;
+  const T = CONCRETE_TILE, big = noise(T * 1.2, T * 1.2, seed), mid = noise(T * 6, T * 6, seed + 1);
+  const pore = noise(fine(T, 70), fine(T, 70), seed + 2), crack = noise(T * 3, T * 3, seed + 3);
+  const m = maps(T * 0.8, T * 0.8, (u, v, col, orm) => {
+    const b = big(u, v), md = mid(u, v), p = pore(u, v);
+    // A crack runs where the crack noise crosses its middle.
+    // Only some stretches of the line break through.
+    const c = (1 - smooth(0.003, 0.008, Math.abs(crack(u, v) - 0.5))) * smooth(0.6, 0.75, md);
+    const dark = 0.18 * smooth(0.5, 0.9, b) + 0.08 * md + 0.2 * smooth(0.82, 0.9, p) + 0.25 * c;
+    const g = 96 * (1 - dark);
+    col[0] = g * 0.98; col[1] = g; col[2] = g * 1.02;
+    // Worn smooth in the dark patches, where boots and oil go.
+    orm[0] = 0.88 - 0.25 * smooth(0.55, 0.9, b) + 0.08 * p;
+    orm[1] = 0;
+    return 0.6 - 0.25 * smooth(0.82, 0.9, p) - 0.4 * c + 0.05 * md;
+  });
+  cap = MAX;
+  for (const t of [m.map, m.roughnessMap, m.bumpMap]) t.wrapS = t.wrapT = RepeatWrapping;
+  return m;
+}
+
+// The shop wall: painted concrete block, a dark band below, mortar lines.
+export function wallMaps(w: number, h: number, seed: number) {
+  const grime = noise(w * 0.8, h * 0.8, seed), mot = noise(w * 4, h * 4, seed + 1);
+  const BW = 0.8, BH = 0.4, BAND = 1.2;
+  cap = ROOM_MAX;
+  const m = maps(w, h, (u, v, col, orm) => {
+    const x = u * w, y = v * h, row = Math.floor(y / BH);
+    const bx = (x + (row % 2) * BW / 2) % BW, by = y % BH;
+    const joint = 1 - smooth(0.008, 0.02, Math.min(bx, BW - bx, by, BH - by));
+    const g = grime(u, v), low = y < BAND;
+    const paint = low ? [30, 34, 33] : [58, 61, 58];
+    const k = (0.92 + 0.1 * mot(u, v)) * (1 - 0.25 * smooth(0.5, 0.9, g)) * (1 - 0.15 * joint);
+    for (let i = 0; i < 3; i++) col[i] = paint[i] * k;
+    orm[0] = low ? 0.55 : 0.8;
+    orm[1] = 0;
+    return 0.6 - 0.2 * joint + 0.04 * mot(u, v);
+  });
+  cap = MAX;
+  return m;
 }

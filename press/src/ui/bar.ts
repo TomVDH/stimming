@@ -6,7 +6,9 @@ import type { CamKey } from '../view.ts';
 import { RAM } from '../ram.ts';
 import { CAN } from '../can.ts';
 import { fresh, press } from '../thing.ts';
-import { fill, key } from '../scene/world.ts';
+import { fill, rim } from '../scene/world.ts';
+import { LAMP, setLamp } from '../scene/lamp.ts';
+import type { LampKey } from '../scene/lamp.ts';
 import { NEEDLE, zeroGauge } from '../scene/gauge.ts';
 import { draw, wake } from '../loop.ts';
 
@@ -48,8 +50,13 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { NEEDLE.spring = v; } },
     { id: 'damp', label: 'Needle damping', type: 'slider' as const, min: 0.1, max: 1.5, step: 0.01, value: NEEDLE.damp, persist: true,
       onInput: (v: number) => { NEEDLE.damp = v; } },
-    { id: 'key', label: 'Key light', type: 'slider' as const, min: 0, max: 6, step: 0.05, value: key.intensity, persist: true, group: 'Light',
-      onInput: (v: number) => { key.intensity = v; draw(); } },
+    ...([['power', 'Lamp power', 0, 300, 1], ['angle', 'Lamp cone', 0.2, 1.2, 0.01], ['soft', 'Lamp edge', 0, 1, 0.01]] as [LampKey, string, number, number, number][])
+      .map(([id, label, min, max, step], i) => ({
+        id: `lamp-${id}`, label, type: 'slider' as const, min, max, step, value: LAMP[id], persist: true, group: i ? undefined : 'Light',
+        onInput: (v: number) => { setLamp(id, v); draw(); },
+      })),
+    { id: 'rim', label: 'Window rim', type: 'slider' as const, min: 0, max: 2, step: 0.01, value: rim.intensity, persist: true,
+      onInput: (v: number) => { rim.intensity = v; draw(); } },
     { id: 'fill', label: 'Room fill', type: 'slider' as const, min: 0, max: 2, step: 0.01, value: fill.intensity, persist: true,
       onInput: (v: number) => { fill.intensity = v; draw(); } },
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',

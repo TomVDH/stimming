@@ -31,6 +31,7 @@ Each thing fails its own way. The first thing is a drink can: it folds ring by r
 - The gauge reads 0 to 400 bar; the press limit is 350 bar, in the red. The needle kicks back when a thing gives.
 - PBR like Bread Machine and Lathe (Tom, 2026-12-06): maps drawn per pixel, physical materials, clear coat on the paint.
 - Paint: a deep worn blue, chipped to bare steel on the edges. Columns and rod: hard chrome. Bed: ground steel, an oil ring in the middle, rust at the rim.
+- The shop: dim, one warm enamel pendant over the bed, a faint cool window rim from behind. Concrete floor, painted block wall in the fog, a worn yellow safety line round the press.
 - Plan: `docs/plans/press.md`.
 
 ## Controls
@@ -45,7 +46,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Hold, let go, Space, R |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Ram: approach, speed under load, return, frame give. Can: fold size, fold reach, lobes. Gauge: needle spring, needle damping. Light. Picture. Camera. |
+| Dev (`?dev`) | Ram: approach, speed under load, return, frame give. Can: fold size, fold reach, lobes. Gauge: needle spring, needle damping. Light: lamp power, cone, edge, window rim, room fill. Picture. Camera. |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -90,7 +91,9 @@ None.
 | `src/thing.ts` | | The thing on the bed and the press state |
 | `src/scene/canmesh.ts` | | The can mesh |
 | `src/scene/frame.ts` | | The press: base, bed, columns, crown, cylinder, ram, gauge hose |
-| `src/scene/finish.ts` | | PBR maps per face: paint, ground and chrome steel, the bed top |
+| `src/scene/finish.ts` | | PBR maps per face: paint, ground and chrome steel, the bed top, concrete, the block wall |
+| `src/scene/lamp.ts` | | The pendant lamp and its warm spot light, with shadows |
+| `src/scene/room.ts` | | Floor, wall and the safety line |
 | `src/scene/gauge.ts` | | The pressure gauge: dial face drawn in a canvas, needle on a damped spring |
 <!-- /gen:files -->
 
@@ -98,7 +101,7 @@ None.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Shadow | Key light map | Depth | Shadows of the press and the can |
+| Shadow | Lamp spot map, 2048 | Depth | Shadows of the press and the can |
 | Main | Canvas | `MeshPhysicalMaterial` with colour, ORM and bump maps from `finish.ts` | The scene, ACES tone mapping |
 
 ### Uniforms
@@ -117,7 +120,7 @@ None.
 | Slow-frame step | None |
 | Idle | The loop stops when the ram and the gauge needle are still |
 | Reduced motion | The gauge needle is critically damped: no overshoot |
-| Start-up | The PBR maps draw per pixel before the first frame; first frame about 0.9 s in the pane |
+| Start-up | The PBR maps draw per pixel before the first frame (about 0.64 s); first frame about 1.4 s in the pane (2026-12-06), budget 3 s |
 | Measured | Not yet |
 
 ## State and storage

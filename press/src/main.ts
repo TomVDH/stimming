@@ -6,6 +6,8 @@ import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import './scene/frame.ts';
 import './scene/gauge.ts';
+import './scene/lamp.ts';
+import './scene/room.ts';
 import { Mesh } from 'three';
 import { bindInput } from './input.ts';
 import { resize } from './view.ts';
