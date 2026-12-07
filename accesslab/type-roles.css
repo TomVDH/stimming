@@ -31,10 +31,9 @@
 .tx-kind::first-letter { text-transform: uppercase; }
 /* Aside: a quiet second line, such as a formal name. B612 400. */
 .tx-aside { font: 400 1em/1.3 var(--sans); opacity: 0.72; }
-/* Label: the key of a fact. Two forms are on trial; the lab sets one. */
+/* Label: the key of a fact. B612 400, first letter capital (Tom, 2026-12-06). */
 .tx-label { font: 400 0.95em/1.3 var(--sans); color: var(--tx-label-ink); }
 .tx-label::first-letter { text-transform: uppercase; }
-[data-tx-label="slab"] .tx-label { font: 700 max(10px, 0.8em)/1.3 var(--slab); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; }
 /* Value: the fact itself. B612 700. */
 .tx-value { font: 700 1.12em/1.3 var(--sans); font-variant-numeric: tabular-nums; }
 /* Head: a section head in reading text. Slab 800, caps. */

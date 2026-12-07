@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T04:09:50Z
-updated_at: 2026-12-07T04:13:16Z
+updated_at: 2026-12-07T04:18:09Z
 ---
 
 Tom (2026-12-06): "we need reusable font and text components EVERYWHERE". Define one small set of named text roles (tokens plus sg- classes) in shared/, shown first in the type lab, so toys stop hand-rolling font stacks, sizes, weights, halos and strokes. B612 and Iosevka Term Slab only.
@@ -13,7 +13,7 @@ Tom (2026-12-06): "we need reusable font and text components EVERYWHERE". Define
 - [x] Audit: text roles in use and where each drifts
 - [x] Propose the role set (family, weight, size, line height, tracking, case, edge)
 - [x] Show the roles live in the type lab over a dark stage and a bright star
-- [ ] Tom's verdict
+- [x] Tom's verdict: label form is B612 400, first letter capital (Tom, 2026-12-06: "B612, first cap"). Yes for shared/ still open.
 - [ ] After Tom's yes: shared tokens and classes, through tools/commit.sh
 - [ ] DESIGN.md and shared/AGENTS.md lines that describe them
 - [ ] Note to the Star Chart session (stimming-oujn): classes to adopt
