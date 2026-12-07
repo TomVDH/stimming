@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { onQuality, pixelRatio } from '../../shared/stim.js';
 import { renderer, stage } from './setup.ts';
-import { camera } from './scene/world.ts';
+import { camera, fog } from './scene/world.ts';
 
 // el: degrees above the table. fov: lens. lz: look-at depth.
 // fitX, fitZ: the half size, in scene units, that stays in view.
@@ -21,6 +21,9 @@ export function aim() {
   camera.position.set(0, Math.sin(a) * dist, CAM.lz + Math.cos(a) * dist);
   camera.lookAt(look);
   camera.fov = CAM.fov;
+  // The haze starts just past the board, at any screen shape.
+  fog.near = dist + 0.6;
+  fog.far = dist + 7;
   camera.updateProjectionMatrix();
 }
 // The slow-frame step (docs/standards/code.md).

@@ -28,6 +28,8 @@ The hand leans the board; the ball has its own weight.
 ## Direction
 
 A wooden board on a table, seen from above and a little in front. One warm lamp. A steel ball. No neon.
+The face is maple with a printed route line and numbered holes. Walls and case are walnut with brass screws.
+A green enamel desk lamp stands at the far left.
 
 ## Controls
 
@@ -60,7 +62,7 @@ A mouse tilts on hover. The board levels when the mouse leaves.
 |---|---|
 | Stack type | Scene |
 | Tier | three.js |
-| Libraries | three, `RoomEnvironment` |
+| Libraries | three, `RoundedBoxGeometry` |
 | Importmap | Word for word |
 <!-- /gen:stack -->
 
@@ -83,12 +85,12 @@ None copied.
 | File | Role |
 |---|---|
 | `index.html` | The page |
-| `src/main.ts`, `setup.ts`, `state.ts`, `loop.ts`, `view.ts`, `env.ts` | Boot, renderer, loop, camera, reflections |
+| `src/main.ts`, `setup.ts`, `state.ts`, `loop.ts`, `view.ts`, `env.ts` | Boot, renderer, loop, camera and haze, reflections |
 | `src/roll.ts` | Ball physics: roll, wall bounce, hole rule |
-| `src/boards.ts` | The layout, as data |
+| `src/boards.ts` | The layout and its printed route, as data |
 | `src/tilt.ts` | Pointer and keys to board tilt |
 | `src/play.ts` | One turn: roll, drop, return |
-| `src/scene/` | World and lamp, board, case and knobs, ball |
+| `src/scene/` | World and table, desk lamp, board, printed face, case and knobs, ball, wood grain, shared parts |
 | `src/ui/bar.ts` | The bar |
 <!-- /gen:files -->
 
@@ -97,7 +99,7 @@ None copied.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Shadow | Shadow map | three.js | Lamp shadows |
-| Main | Screen | `MeshStandardMaterial` | The scene, ACES tone map |
+| Main | Screen | `MeshStandardMaterial`, `MeshPhysicalMaterial` | The scene, ACES tone map, haze |
 
 ### Uniforms
 
@@ -115,7 +117,7 @@ None.
 | Slow-frame step | Own watch: after 4 s, 2 s over 1/38 s drops to low |
 | Idle | The loop stops when the board and the ball rest, or after 60 s without input |
 | Reduced motion | The board follows twice as slowly |
-| Start-up | Shell default |
+| Start-up | Shell default. The wood textures are drawn at boot; the first frame waits for the font |
 | Measured | Not yet |
 
 ## State and storage
@@ -132,11 +134,12 @@ A wall bounce keeps 0.3 of the speed. A hole takes a ball under 4 units a second
 
 | Source | Kind | Licence | Credit shows |
 |---|---|---|---|
-| three.js 0.170, `RoomEnvironment` | Library | MIT | None |
+| three.js 0.170, `RoundedBoxGeometry` | Library | MIT | None |
+| Iosevka Term Slab 700 (shell font), hole numbers | Font | SIL OFL | None |
 
 ## Tests and QA
 
-`tests/tiltmaze-roll.test.mjs`: roll, bounce, hole rule, and a clear path on the board.
+`tests/tiltmaze-roll.test.mjs`: roll, bounce, hole rule, a clear path, and a clear printed route.
 
 ## Known issues
 

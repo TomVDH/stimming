@@ -44,6 +44,23 @@ test('a hole takes a slow ball over it, not a fast one', () => {
   assert.equal(capture({ x: HOLE_R * 1.1, z: 0, vx: 0, vz: 0 }, holes), null);
 });
 
+test('the printed route stays clear of walls and holes', () => {
+  const walls = [...BOARD.walls, ...RAILS];
+  const r = BOARD.route;
+  assert.deepEqual(r[0], BOARD.start);
+  assert.deepEqual(r[r.length - 1], BOARD.goal);
+  for (let i = 1; i < r.length; i++) {
+    for (let t = 0; t <= 1; t += 0.02) {
+      const x = r[i - 1].x + (r[i].x - r[i - 1].x) * t, z = r[i - 1].z + (r[i].z - r[i - 1].z) * t;
+      for (const h of BOARD.holes) assert.ok(Math.hypot(x - h.x, z - h.z) > HOLE_R + 0.02, `hole near ${x}, ${z}`);
+      for (const w of walls) {
+        const d = Math.hypot(x - Math.min(w.x1, Math.max(w.x0, x)), z - Math.min(w.z1, Math.max(w.z0, z)));
+        assert.ok(d >= BALL_R, `wall near ${x}, ${z}`);
+      }
+    }
+  }
+});
+
 test('board 1 has a clear way from the start to the goal', () => {
   const STEPS = 0.02;
   // The path stays this far outside each hole.

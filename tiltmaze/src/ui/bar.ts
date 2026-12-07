@@ -32,7 +32,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     row('capture', 'Hole catches under', 0.5, 8, 0.1, ROLL.capture, v => { ROLL.capture = v; }),
     row('resist', 'Rolling resistance', 0, 1, 0.01, ROLL.resist, v => { ROLL.resist = v; }),
     row('drag', 'Drag', 0, 2, 0.05, ROLL.drag, v => { ROLL.drag = v; }),
-    row('power', 'Lamp power', 0, 160, 1, lamp.intensity, v => { lamp.intensity = v; }, 'Light'),
+    row('power', 'Lamp power', 0, 140, 1, lamp.intensity, v => { lamp.intensity = v; }, 'Light'),
     row('fill', 'Room fill', 0, 2, 0.05, fill.intensity, v => { fill.intensity = v; }),
     row('expo', 'Exposure', 0.3, 3, 0.01, 1, v => { renderer.toneMappingExposure = v; }),
     camRow('el', 'Camera height, degrees', 35, 90, 1, 'Camera'),

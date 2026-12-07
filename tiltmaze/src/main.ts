@@ -5,7 +5,8 @@ import { state } from './state.ts';
 import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import { bindTilt } from './tilt.ts';
-import { steel } from './scene/ball.ts';
+import './scene/lamp.ts';
+import { printed } from './scene/face.ts';
 import { resize } from './view.ts';
 import { draw, wake } from './loop.ts';
 import { rebake } from './env.ts';
@@ -18,11 +19,12 @@ whenVisible(stage, (v: boolean) => {
 new ResizeObserver(() => { resize(); if (state.ready) draw(); }).observe(stage);
 // A lost context stops the loop; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(state.raf); state.raf = 0; });
-canvas.addEventListener('webglcontextrestored', () => { rebake(steel); draw(); wake(); });
+canvas.addEventListener('webglcontextrestored', () => { rebake(scene); draw(); wake(); });
 bindTilt(wake);
 
 (async () => {
   resize();
+  await Promise.race([printed, wait(3000)]);
   // A hidden tab never polls the compile, so a timeout caps the wait.
   await Promise.race([renderer.compileAsync(scene, camera), wait(4000)]);
   draw();
