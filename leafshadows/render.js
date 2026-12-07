@@ -40,7 +40,8 @@ export async function makeRenderer(gl, { tree }) {
     if (!hdr) return;
     const pxM = view.w / W;
 
-    gobo.render(s);
+    // The clean filter: no speckle in soft shadow (Tom, 2026-12-06).
+    gobo.render({ filter: 'clean', ...s });
 
     // The wall.
     const w = P.wall;

@@ -529,7 +529,7 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
   };
 
   const g = {
-    /** The far mask, blurred and multiplied. */
+    /** The far mask, blurred and multiplied: null before the first render(). */
     get far() { return last && last.blurs[last.blurs.length - 1]; },
     /** The near mask, crisp to its own penumbra. */
     get near() { return last && last.near; },
@@ -544,9 +544,6 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
       freeAll();
       rect = { x: v.x - MARGIN, y: v.y - MARGIN, w: v.w + 2 * MARGIN, h: v.h + 2 * MARGIN };
       pxM = m;
-      // The first set: so far and near are bound before the first render().
-      sets.v1 = make('v1');
-      last = sets.v1;
     },
     /**
      * Draws the masks.

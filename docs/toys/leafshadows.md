@@ -58,7 +58,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 ## Passes
 
-Five small programs, so D3D11 links each fast. Passes 1 and 2 are the gobo, `shared/gobo.js`, with the tree and the wind; the toy keeps the rest.
+Five small programs, so D3D11 links each fast. Passes 1 and 2 are the gobo, `shared/gobo.js`, with the tree and the wind; the toy keeps the rest. The gobo runs the clean filter: half-float masks, blur taps from mips (Tom, 2026-12-06).
 
 1. Leaves: instanced quads with a leaf or stick shape, multiplied into four masks (quarter, quarter, half and full size).
 2. Blur: three passes, one per far mask, each times the one before.
