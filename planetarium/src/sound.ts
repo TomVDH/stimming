@@ -132,7 +132,27 @@ const earth: Voice = (c, len) => {
     tone(c, t + 0.05, curve, dur, 0.1, rnd(-0.2, 0.2));
   }
 };
-const VOICES: Partial<Record<string, Voice>> = { earth };
+// Jupiter's decametric radio: swells of noise (L-bursts) and storms of pops (S-bursts).
+const jupiter: Voice = (c, len) => {
+  const n = len * c.sampleRate, b = c.createBuffer(2, n, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+  const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.5;
+  // L-bursts: the noise swells and ebbs like surf, every second or two.
+  g.gain.setValueAtTime(0.02, 0);
+  for (let t = rnd(0, 1); t < len; t += rnd(0.8, 2.6)) {
+    g.gain.setTargetAtTime(rnd(0.08, 0.3), t, 0.12);
+    g.gain.setTargetAtTime(0.02, t + rnd(0.3, 0.7), 0.35);
+  }
+  s.connect(bp).connect(g).connect(c.destination);
+  s.start(0);
+  // S-bursts: dense pops, like rain on a roof, in storms under a second long.
+  for (let t = rnd(1, 3); t < len - 1; t += rnd(2, 5)) {
+    const end = t + rnd(0.3, 1.2), pan = rnd(-0.5, 0.5);
+    for (let u = t; u < end; u += rnd(0.004, 0.035)) sferic(c, u, rnd(0.05, 0.22), pan + rnd(-0.2, 0.2));
+  }
+};
+const VOICES: Partial<Record<string, Voice>> = { earth, jupiter };
 
 // Renders a world's voice into a sealed loop.
 async function renderVoice(ac: BaseAudioContext, v: Voice) {
