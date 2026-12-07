@@ -277,3 +277,37 @@ export function rubberMaps(w: number, h: number, seed: number) {
     return 0.4 + 0.35 * bump - 0.3 * seam;
   });
 }
+
+// Brick maps tile over this many scene units, wide and high.
+export const BRICK_TILE = [2.2, 1.1];
+// Fired clay: a sanded red face, dark burnt flecks, a few pits.
+export function brickMaps(seed: number) {
+  const [W, H] = BRICK_TILE;
+  const mot = noise(W * 3, H * 3, seed), sand = noise(fine(W, 80), fine(H, 80), seed + 1), pit = noise(fine(W, 25), fine(H, 25), seed + 2);
+  const m = maps(W, H, (u, v, col, orm) => {
+    const a = mot(u, v), s = sand(u, v), p = pit(u, v);
+    const fleck = smooth(0.87, 0.92, s), hole = smooth(0.86, 0.9, p);
+    const k = (0.84 + 0.26 * a) * (1 - 0.3 * fleck) * (1 - 0.2 * hole) * (0.96 + 0.08 * s);
+    col[0] = 158 * k; col[1] = 66 * k * (0.9 + 0.2 * a); col[2] = 44 * k;
+    orm[0] = 0.9 + 0.08 * s;
+    orm[1] = 0;
+    return 0.55 + 0.25 * s - 0.5 * hole;
+  });
+  for (const t of [m.map, m.roughnessMap, m.bumpMap]) t.wrapS = t.wrapT = RepeatWrapping;
+  return m;
+}
+// Broken clay inside: paler, grainy, with small white lime specks.
+export function brickInnerMaps(seed: number) {
+  const [W, H] = BRICK_TILE;
+  const mot = noise(W * 4, H * 4, seed), grain = noise(fine(W, 120), fine(H, 120), seed + 1), lime = noise(fine(W, 40), fine(H, 40), seed + 2);
+  const m = maps(W, H, (u, v, col, orm) => {
+    const a = mot(u, v), g = grain(u, v), l = smooth(0.86, 0.9, lime(u, v));
+    const k = 0.85 + 0.2 * a + 0.12 * g;
+    col[0] = 196 * k + 50 * l; col[1] = 104 * k + 110 * l; col[2] = 70 * k + 120 * l;
+    orm[0] = 0.96;
+    orm[1] = 0;
+    return 0.35 + 0.6 * g;
+  });
+  for (const t of [m.map, m.roughnessMap, m.bumpMap]) t.wrapS = t.wrapT = RepeatWrapping;
+  return m;
+}

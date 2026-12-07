@@ -1,6 +1,6 @@
 # Hydraulic press: crush one thing at a time: plan
 
-Status: done, all eight steps built (2026-12-06); waits on Tom's verdicts · Bean: `stimming-llnv`
+Status: active, steps 9 to 16 (2026-12-06) · Bean: `stimming-llnv`
 
 ## Context
 
@@ -65,4 +65,15 @@ Also: `toys.json` entry with `"slate": true`, `docs/toys/press.md` from `_templa
 7. **Hardening.** Reduced motion, hidden tab, idle sleep, three pane sizes, perf budget, clean console.
 8. **Toy doc and tile.** `docs/toys/press.md` complete. The Slate tile on its own bean with Tom's yes.
 
-Later, only when Tom names them: more things, sound layers.
+More things (Tom, 2026-12-06: "we need more items with their cursing simulation"; he picked all eight below). One per step, each judged live:
+
+9. **Brick.** On edge. It holds a big load, cracks, then crumbles: chunks fall away, the ram grinds the rest to rubble and red dust.
+10. **Copper slug.** A short solid cylinder. It barrels out and flattens to a smooth disc.
+11. **Clay block.** It flows out flat like dough, with a lip at the edge.
+12. **Sponge cake.** It squashes a long way and only half springs back.
+13. **Stack of coins.** Each coin thins and spreads; the stack splays and slides apart.
+14. **Steel ball.** It never gives: the press stalls, and the ball dents the ram face and the bed.
+15. **Egg.** It holds a moment, cracks, and the yolk and white spill on the bed.
+16. **Capped bottle.** A clear plastic bottle of water bulges, then the cap shoots off with a spray.
+
+Later, only when Tom names them: sound layers.

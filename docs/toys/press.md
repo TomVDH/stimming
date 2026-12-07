@@ -20,6 +20,7 @@ A slow, heavy hydraulic press crushes one thing at a time. Hold to drive the ram
 Each thing fails its own way. A drink can folds ring by ring from the top. A wood block on end splits along the grain four times; each piece kinks outward and splinters fly.
 A rubber ball squashes flat and springs back. Near half its height it bursts: the ram drops, the skin lies flat, and scraps fly.
 A glass tumbler holds still near the press limit, then shatters. Shards and dust fall on the bed, and the ram grinds them.
+A brick on edge takes a big load and cracks. Then it crumbles: the ends fall away, and the ram breaks the rest to rubble and red dust.
 
 ## Rules
 
@@ -94,14 +95,15 @@ A lit 3D machine and a deforming metal mesh need three.js; WebGL is enough.
 | `src/input.ts` | 31 | The hold: pointers, Space and Down |
 | `src/view.ts` | 34 | The camera and the canvas size |
 | `src/ram.ts` | 62 | Ram travel against a load; frame stretch and the give |
-| `src/thing.ts` | 76 | The things (`Kind`), the one on the bed, and the press state |
+| `src/thing.ts` | 83 | The things (`Kind`), the one on the bed, and the press state |
 | `src/can.ts` | 86 | Can load curve and fold layout |
 | `src/wood.ts` | 75 | Wood load curve, cracks, pieces and the kink |
 | `src/ball.ts` | 52 | Ball load curve, the burst, the squash and the burst skin shapes |
+| `src/brick.ts` | 29 | Brick load curve: the crack, the crumble, the rubble crunch |
 | `src/glass.ts` | 28 | Glass load curve: the hold, the shatter, the shard crunch |
 | `src/scene/world.ts` | 16 | Scene, camera, fog, fill and rim light |
 | `src/scene/frame.ts` | 79 | The press: base, bed, columns, crown, cylinder, ram, gauge hose |
-| `src/scene/finish.ts` | 279 | PBR maps per face: paint, ground and chrome steel, the bed top, concrete, the block wall, sawn and split wood, red rubber |
+| `src/scene/finish.ts` | 313 | PBR maps per face: paint, ground and chrome steel, the bed top, concrete, the block wall, sawn and split wood, red rubber, fired and broken clay |
 | `src/scene/gauge.ts` | 107 | The pressure gauge: dial face drawn in a canvas, needle on a damped spring |
 | `src/scene/lamp.ts` | 63 | The pendant lamp and its warm spot light, with shadows |
 | `src/scene/room.ts` | 36 | Floor, wall and the safety line |
@@ -109,9 +111,10 @@ A lit 3D machine and a deforming metal mesh need three.js; WebGL is enough.
 | `src/scene/woodmesh.ts` | 126 | The wood staves, their kinks, and the splinters |
 | `src/scene/ballmesh.ts` | 104 | The ball mesh, its burst, and the rubber scraps |
 | `src/scene/glassmesh.ts` | 92 | The tumbler, its shards and its dust |
-| `src/scene/bits.ts` | 85 | Small flying bits: splinters, scraps, shards and dust, with a bounce and rest |
+| `src/scene/brickmesh.ts` | 216 | The brick as Voronoi chunks; the crack, the falling chunks, rubble and dust |
+| `src/scene/bits.ts` | 86 | Small flying bits: splinters, scraps, shards and dust, with a bounce and rest |
 | `src/ui/bar.ts` | 94 | Bar spec: Thing tray, Reset, help, Dev rows; the stage label |
-| `src/ui/swatches.ts` | 60 | Tray swatches drawn in a canvas |
+| `src/ui/swatches.ts` | 73 | Tray swatches drawn in a canvas |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -137,7 +140,7 @@ None.
 | Pixel ratio | `pixelRatio` |
 | Slow-frame step | None |
 | Idle | The loop stops when the ram and the gauge needle are still |
-| Reduced motion | The gauge needle is critically damped: no overshoot. No splinters or scraps fly; split pieces and the burst skin take their new shape at once. Glass shards and dust lie on the bed at once |
+| Reduced motion | The gauge needle is critically damped: no overshoot. No splinters or scraps fly; split pieces and the burst skin take their new shape at once. Glass shards, brick chunks, rubble and dust lie on the bed at once |
 | Start-up | The PBR maps draw per pixel before the first frame (about 0.64 s); first frame about 1.4 s in the pane (2026-12-06), budget 3 s |
 | Measured | 2026-12-06 in the pane: no frames while still; 375 x 812, 812 x 375 and 1280 x 800 frame the bed, the thing and the ram face; console clean but the favicon |
 
@@ -156,7 +159,7 @@ None.
 
 ## Tests and QA
 
-`tests/press-ram.test.mjs`: ram travel, the give, the stall, spring-back, can fold layout, wood cracks, pieces and kink, the ball spring-back, burst and squash bounds, the glass hold and shatter.
+`tests/press-ram.test.mjs`: ram travel, the give, the stall, spring-back, can fold layout, wood cracks, pieces and kink, the ball spring-back, burst and squash bounds, the glass hold and shatter, the brick crack and crumble.
 
 ## Known issues
 

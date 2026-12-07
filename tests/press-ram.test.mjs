@@ -154,3 +154,19 @@ test('glass: shatters, the ram drops hard, then stalls on the shards', () => {
   assert.ok(s.F > 0.95, `F ${s.F}`);
   assert.ok(s.face < FINE + 0.05 && s.face > 0, `face ${s.face}`);
 });
+
+import { BRICK, brickElastic, brickLoad, isCracked, isCrumbled } from '../press/src/brick.ts';
+
+const brick = () => ({ h: BRICK.h, load: brickLoad, spring: 0.003, elastic: brickElastic });
+
+test('brick: cracks with a drop, then crumbles with a big one', () => {
+  assert.ok(brickLoad(BRICK.crack - 1e-4) > brickLoad(BRICK.crack + 1e-4, BRICK.crack + 1e-4) + 0.25);
+  assert.equal(brickLoad(BRICK.crumble + 1e-3, BRICK.crumble + 1e-3), 0);
+  const s = makePress(), t = brick();
+  let most = 0;
+  for (let i = 0; i < 60 * 40; i++) { stepPress(s, t, true, 1 / 60); most = Math.max(most, s.give); }
+  assert.ok(isCracked(s.dmax) && isCrumbled(s.dmax));
+  assert.ok(most > 0.02, `give ${most}`);
+  assert.ok(s.F > 0.95, `F ${s.F}`);
+  assert.ok(Math.abs(s.face - BRICK.rubble) < 0.05, `face ${s.face}`);
+});

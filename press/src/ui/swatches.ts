@@ -58,3 +58,16 @@ export const glassSwatch = () => pad(g => {
   g.beginPath(); g.ellipse(48, 20, 22, 5, 0, 0, Math.PI * 2); g.stroke();
   g.beginPath(); g.ellipse(48, 80, 18, 4, 0, 0, Math.PI); g.stroke();
 });
+// A brick on edge: a red face, a darker top, a lit edge.
+export const brickSwatch = () => pad(g => {
+  g.fillStyle = '#7d3524';
+  g.beginPath(); g.moveTo(10, 40); g.lineTo(26, 30); g.lineTo(88, 30); g.lineTo(72, 40); g.closePath(); g.fill();
+  g.fillStyle = '#5c2618';
+  g.beginPath(); g.moveTo(72, 40); g.lineTo(88, 30); g.lineTo(88, 66); g.lineTo(72, 76); g.closePath(); g.fill();
+  const f = g.createLinearGradient(0, 40, 0, 76);
+  f.addColorStop(0, '#b4553a'); f.addColorStop(1, '#8a3a26');
+  g.fillStyle = f;
+  g.fillRect(10, 40, 62, 36);
+  g.fillStyle = 'rgba(40,12,6,0.35)';
+  for (let i = 0; i < 40; i++) g.fillRect(12 + (i * 37) % 58, 42 + (i * 23) % 32, 2, 2);
+});

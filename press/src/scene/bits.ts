@@ -18,7 +18,8 @@ export interface Spray {
   keep?: boolean;
 }
 
-export function makeBits(geo: BufferGeometry, mat: Material, max: number) {
+// lift: the rest height over the ground, half the bit's thickness.
+export function makeBits(geo: BufferGeometry, mat: Material, max: number, lift = 0.006) {
   const mesh = new InstancedMesh(geo, mat, max);
   mesh.castShadow = true;
   // The bits fly outside any bounds the mesh keeps.
@@ -40,7 +41,7 @@ export function makeBits(geo: BufferGeometry, mat: Material, max: number) {
         s: s.size[0] + Math.random() * (s.size[1] - s.size[0]), rest: false,
       };
       if (still) {
-        b.p.addScaledVector(b.v, 0.04).setY(0.006);
+        b.p.addScaledVector(b.v, 0.04).setY(lift * b.s);
         lie(b);
       }
       bits.push(b);
@@ -67,7 +68,7 @@ export function makeBits(geo: BufferGeometry, mat: Material, max: number) {
       b.q.premultiply(dq);
       // The bed top, or the floor off its edge.
       const onBed = Math.abs(b.p.x) < 1.6 && Math.abs(b.p.z) < 0.75;
-      const ground = onBed ? 0.006 : -0.894;
+      const ground = (onBed ? 0 : -0.9) + lift * b.s;
       if (b.p.y < ground) {
         b.p.y = ground;
         b.v.y *= -0.25; b.v.x *= 0.5; b.v.z *= 0.5; b.w.multiplyScalar(0.4);

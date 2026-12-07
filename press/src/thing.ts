@@ -6,11 +6,13 @@ import type { Thing } from './ram.ts';
 import { WOOD, woodLoad } from './wood.ts';
 import { BALL, ballElastic, ballLoad } from './ball.ts';
 import { GLASS, glassElastic, glassLoad } from './glass.ts';
+import { BRICK, brickElastic, brickLoad } from './brick.ts';
 import { canMesh, newCan, shape } from './scene/canmesh.ts';
 import { newWood, shapeWood, stepWood, woodGroup } from './scene/woodmesh.ts';
 import { ballMesh, newBall, shapeBall, stepBall } from './scene/ballmesh.ts';
 import { glassGroup, newGlass, shapeGlass, stepGlass } from './scene/glassmesh.ts';
-import { ballSwatch, canSwatch, glassSwatch, woodSwatch } from './ui/swatches.ts';
+import { brickGroup, newBrick, shapeBrick, stepBrick } from './scene/brickmesh.ts';
+import { ballSwatch, brickSwatch, canSwatch, glassSwatch, woodSwatch } from './ui/swatches.ts';
 
 // A thing: its load model, its mesh, and how it shows a crush.
 export interface Kind extends Thing {
@@ -45,7 +47,12 @@ const glass: Kind = {
   h: GLASS.h, load: glassLoad, spring: 0.002, elastic: glassElastic,
   mesh: glassGroup, preview: glassSwatch, fresh: newGlass, show: shapeGlass, step: stepGlass,
 };
-export const KINDS: Kind[] = [can, wood, ball, glass];
+const brick: Kind = {
+  id: 'brick', name: 'Brick', about: 'Cracks, then crumbles to rubble.',
+  h: BRICK.h, load: brickLoad, spring: 0.003, elastic: brickElastic,
+  mesh: brickGroup, preview: brickSwatch, fresh: newBrick, show: shapeBrick, step: stepBrick,
+};
+export const KINDS: Kind[] = [can, wood, ball, glass, brick];
 export const kindOf = (id: string | null) => KINDS.find(k => k.id === id) ?? KINDS[0];
 
 export const press = makePress();

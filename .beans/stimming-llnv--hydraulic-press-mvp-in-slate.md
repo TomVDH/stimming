@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:15:51Z
-updated_at: 2026-12-07T02:03:09Z
+updated_at: 2026-12-07T02:54:18Z
 parent: stimming-p0bu
 ---
 
@@ -20,5 +20,13 @@ Crush one thing at a time under a slow, heavy hydraulic press; each thing fails 
 - [x] 6 The glass: a tumbler holds about 1.4 s near the limit, then shatters to shards and dust; the ram grinds the pile
 - [x] 7 Hardening: idle sleep, three pane sizes, clean console (favicon waits for the tile); any held pointer or key holds; the stage label names the thing; a hidden page lets go
 - [x] 8 Toy doc and tile: docs/toys/press.md complete; the Slate tile and its icon on stimming-x1vw
+- [x] 9 Brick: on edge; a crack, then a crumble; ends fall away, the ram breaks the rest to rubble and red dust
+- [ ] 10 Copper slug
+- [ ] 11 Clay block
+- [ ] 12 Sponge cake
+- [ ] 13 Stack of coins
+- [ ] 14 Steel ball
+- [ ] 15 Egg
+- [ ] 16 Capped bottle
 
 - Step 8 built and pushed: all eight steps are in. Waits on Tom's verdicts on the ball, the glass, the hardening and the icon.
