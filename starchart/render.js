@@ -3303,16 +3303,16 @@ vec3 crabNeb(vec2 pR) {
       pwn = vec3(0.7, 0.86, 1.0) * (innerRing * 2.2 + tor * 1.8 + wisp * 1.45 + jet * 1.1) + vec3(0.94, 0.97, 1.0) * knot * 1.5;
     }
     if (fil < 0.004 && syn < 0.004 && pwn.b < 0.004) continue;
-    // One-step self-shading (QBAKE style): bright inner rim toward the pulsar, dark outer back.
-    float rimLit = 0.08 + 1.55 * exp(-2.4 * sh) / (0.35 + r3 * r3 * 1.1);
-    // Hubble M1 palette: pale mint/seafoam [O III], warm sulfur gold, muted terracotta-rust H-alpha.
-    vec3 filC = mix(vec3(0.5, 0.86, 0.66), vec3(0.94, 0.82, 0.44), smoothstep(0.18, 0.52, nb.b));
-    filC = mix(filC, vec3(0.84, 0.34, 0.16), smoothstep(0.48, 0.88, nb.b));
-    // Lit inner faces burn creamy warm-white; shadowed backsides stay deep smoky rust.
-    filC = mix(filC * 0.42, mix(filC, vec3(1.0, 0.94, 0.86), 0.38), clamp(rimLit * 0.55, 0.0, 1.0));
-    vec3 synC = mix(vec3(0.36, 0.6, 0.96), vec3(0.86, 0.93, 1.0), smoothstep(0.2, 0.92, syn));
-    acc += T * (filC * fil * rimLit * 1.15 + synC * syn * 0.95 + pwn) * dt * 1.05;
-    T *= exp(-(fil * 3.4 + syn * 0.35) * dt);
+    // The filaments glow by themselves; the pulsar's side burns a little brighter.
+    float rimLit = 0.55 + 0.9 * exp(-2.4 * sh) / (0.35 + r3 * r3 * 1.1);
+    // Hubble M1: gold sulphur inside, orange-red hydrogen alpha outside.
+    vec3 filC = mix(vec3(1.0, 0.78, 0.42), vec3(1.0, 0.42, 0.2), smoothstep(0.3, 0.8, nb.b));
+    // Lit inner faces burn warm white; the backsides stay warm, never grey.
+    filC = mix(filC * 0.75, mix(filC, vec3(1.0, 0.9, 0.78), 0.3), clamp(rimLit * 0.55, 0.0, 1.0));
+    // The synchrotron glow: a soft blue haze in the cells, under the filaments.
+    vec3 synC = mix(vec3(0.3, 0.48, 1.0), vec3(0.62, 0.76, 1.0), smoothstep(0.2, 0.92, syn));
+    acc += T * (filC * fil * rimLit * 2.2 + synC * syn * 0.55 + pwn) * dt * 1.05;
+    T *= exp(-(fil * 1.4 + syn * 0.2) * dt);
     if (T < 0.015) break;
   }
   // Faint Taurus field stars seen through the dark gaps, feathered before the edge.

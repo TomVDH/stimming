@@ -85,8 +85,8 @@ export const STARS = {
     ns: { u: 0.34, rl: 2.2, wind: 1, beam: 1 },
     row: 5, rsun: 1.72e-5, expo: 1, hotW: 1, coolW: 1, loop: 0, prom: 0, dust: 0, rays: 0.7,
     hal: [0.6, 0.65, 1], streak: [0.6, 0.7, 1],
-    // A mottled crust with a strong swirl scale, so its turn reads at a glance.
-    disk: [0.75, 0.55, 0.15, 0.25], disk2: [60, 0, 0, 0], tex: [24, 3, 0, 0.35],
+    // A smooth, white-hot face: a neutron star has no craters; its hot caps show its turn.
+    disk: [0.75, 0.1, 0.15, 0.25], disk2: [60, 0, 0, 0], tex: [24, 3, 0, 0.35],
     wide: 'none', long: 'none', root: 440,
   },
   // The Ring Nebula (M57): a white dwarf of 125,000 K in the gas it blew off 1,600 years ago.
