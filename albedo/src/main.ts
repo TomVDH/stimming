@@ -94,8 +94,12 @@ initPage({ id: TOY, silent: true, bar: {
   help: [],
   quality: true,
   slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: WEATHER0, onInput: (v: number) => { setWeather(v); wake(); } },
+  // Sunrise to sunset on 21 June in Brussels; night needs lamps first.
+  settings: [
+    { id: 'tod', label: 'Time of day', type: 'slider' as const, min: 5.6, max: 21.9, step: 0.05, value: SKY.hour,
+      onInput: (v: number) => { SKY.hour = v; light(); wake(); } },
+  ],
   dev: [
-    skyRow('hour', 'Hour', 5, 21, 0.05, 'Light'),
     skyRow('expo', 'Exposure', 0.05, 1.5, 0.01, 'Light'),
     skyRow('haze', 'Seeing, km', 2, 40, 0.5, 'Light'),
     skyRow('white', 'White haze', 0, 1, 0.01, 'Light'),
