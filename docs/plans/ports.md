@@ -53,7 +53,7 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 9 | `ferro` | Scene | Map | `detail()` | |
 | 10 | `neon` | Shader | | `gl.js`, `output.js` | |
 | 11 | `magnet` | Scene | Map | `detail()` | |
-| 12 | `soap` | Scene | Map | `detail()`, `oklchLinear` | |
+| 12 | `soap` | Scene | Map | `detail()`, `oklchLinear` | TypeScript in `src/` since 2026-12-07 (`stimming-n7l4`) |
 | 13 | `glass` | Scene | | `detail()` | Bug `stimming-syu9`. TypeScript in `src/` since 2026-12-07 (`stimming-60ld`) |
 | 15 | `chladni` | Shader | | `gl.js`, `oklchLinear`, `output.js` | |
 | 16 | `pendulum` | Scene | Map | `detail()`, `oklchLinear` | |
