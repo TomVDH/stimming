@@ -5,7 +5,6 @@ import { markLetters } from './mark.js';
 import { glyphSvg } from './glyphs.js';
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
-const FINE = matchMedia('(hover: hover) and (pointer: fine)');
 const FRAME = 1000 / 30;
 const fr = (n = 1) => new Promise(r => setTimeout(r, n * FRAME));
 // The bar's first arrival: the box lands oversize, snaps to size and holds.
@@ -95,15 +94,25 @@ export function wayBack({ parts }) {
     glyphBox.style.setProperty('--sg-split', `${split}%`);
     glyphBox.style.transform = sx === 1 && sy === 1 ? '' : `scale(${sx}, ${sy})`;
   };
-  el.addEventListener('pointerenter', enter);
-  el.addEventListener('pointerleave', () => { if (!el.querySelector(':focus-visible')) leave(); });
+  // Touch has no hover: a tap opens the links and holds them.
+  // A tap outside the way back closes them.
+  let held = false, kind = '';
+  el.addEventListener('pointerdown', e => { kind = e.pointerType; });
+  el.addEventListener('pointerenter', e => {
+    if (e.pointerType !== 'touch') return void enter();
+    if (!held) { held = true; enter(); }
+  });
+  el.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch' && !el.querySelector(':focus-visible')) leave(); });
+  document.addEventListener('pointerdown', e => {
+    if (held && !el.contains(/** @type {Node} */ (e.target))) { held = false; leave(); }
+  }, true);
   // Keyboard focus on a link plays the sequence; Tab between links keeps it.
   el.addEventListener('focusin', () => { if (el.dataset.phase !== 'menu' && el.querySelector(':focus-visible')) enter(); });
   el.addEventListener('focusout', e => { if (!el.contains(/** @type {Node} */ (e.relatedTarget)) && !el.matches(':hover')) leave(); });
   // A click before the links land goes home at once.
-  // Touch is left out: its tap must open the links first.
+  // A tap is left out: it opens the links first.
   el.addEventListener('click', e => {
-    if (!FINE.matches || el.dataset.phase === 'menu' || /** @type {Element} */ (e.target).closest('a')) return;
+    if (kind === 'touch' || el.dataset.phase === 'menu' || /** @type {Element} */ (e.target).closest('a')) return;
     const home = parts.find(p => p.href);
     if (home?.href) location.href = home.href;
   });

@@ -22,6 +22,7 @@ Clean.
 - **Why it matters:** A tablet user has no way home in the page; only the browser's back button.
 - **Breaks:** user control and freedom.
 - **Change:** On a touch screen, a first tap opens the links and holds them until a tap elsewhere.
+- **Done 2026-12-06:** checked with simulated touch events, not on a real device.
 
 ### Minor
 
