@@ -12,6 +12,7 @@ import { initAtlas } from './view/atlas.ts';
 import { bands, lastBands } from './view/camera.ts';
 import { canvas, compileAll, draw, fitRenderer, initEnvironment, initLights, initPost, initRenderer, onSize, renderer, scene, sized } from './view/render.ts';
 import { step, vis } from './loop.ts';
+import './qa.ts';
 
 /* ---------- start: WebGL setup in idle slices ---------- */
 function failed() {
