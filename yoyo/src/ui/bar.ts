@@ -7,6 +7,8 @@ import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { wake } from '../loop.ts';
 import { TAU } from '../yoyo.ts';
+import { backdrop, LENS } from '../scene/backdrop.ts';
+import { ambient } from '../scene/room.ts';
 import type { AxleKind } from '../yoyo.ts';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
@@ -52,6 +54,10 @@ initPage({ id: TOY, silent: true, bar: {
     feelRow('power', 'Throw power', 0.3, 2),
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; wake(); } },
+    { id: 'blur', label: 'Room blur', type: 'slider' as const, min: 0, max: 0.05, step: 0.001, value: LENS.blur, persist: true, group: 'Room',
+      onInput: (v: number) => { LENS.blur = v; backdrop.dirty = true; wake(); } },
+    { id: 'ambient', label: 'Room fill', type: 'slider' as const, min: 0, max: 2, step: 0.01, value: ambient.intensity, persist: true,
+      onInput: (v: number) => { ambient.intensity = v; backdrop.dirty = true; wake(); } },
     camRow('x', 'Camera across', -0.6, 0.6, 0.01, 'Camera'),
     camRow('y', 'Camera height', -0.6, 0.6, 0.01),
     camRow('dist', 'Camera distance', 1, 6, 0.02),

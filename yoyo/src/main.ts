@@ -4,7 +4,7 @@ import { onReducedChange, whenVisible } from '../../shared/stim.js';
 import { state } from './state.ts';
 import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
-import './scene/room.ts';
+import { backdrop } from './scene/backdrop.ts';
 import { bindPointer } from './input.ts';
 import { resize } from './view.ts';
 import { draw, wake } from './loop.ts';
@@ -17,7 +17,7 @@ whenVisible(stage, (v: boolean) => {
 new ResizeObserver(() => { resize(); if (state.ready) { draw(); wake(); } }).observe(stage);
 // A lost context stops the loop; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(state.raf); state.raf = 0; });
-canvas.addEventListener('webglcontextrestored', () => { draw(); wake(); });
+canvas.addEventListener('webglcontextrestored', () => { backdrop.dirty = true; draw(); wake(); });
 bindPointer(wake);
 
 (async () => {

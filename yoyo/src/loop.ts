@@ -2,11 +2,12 @@
 import { state } from './state.ts';
 import { held, renderer } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
+import { bake } from './scene/backdrop.ts';
 import { poll } from './input.ts';
 import { moving, pose, stepRig } from './rig.ts';
 
 export function draw() {
-  try { pose(); } finally { renderer.render(scene, camera); }
+  try { pose(); bake(); } finally { renderer.render(scene, camera); }
 }
 function loop(now: number) {
   state.raf = 0;

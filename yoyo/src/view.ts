@@ -2,6 +2,7 @@
 import { onQuality, pixelRatio } from '../../shared/stim.js';
 import { renderer, stage } from './setup.ts';
 import { camera } from './scene/world.ts';
+import { backdrop } from './scene/backdrop.ts';
 import { rig, setTarget } from './rig.ts';
 
 // The point of view: aim point, distance and lens. The Dev sheet (?dev) edits these.
@@ -13,6 +14,7 @@ export function aim() {
   camera.lookAt(CAM.x, CAM.y, 0);
   camera.fov = CAM.fov;
   camera.updateProjectionMatrix();
+  backdrop.dirty = true;
   rig.halfWidth = Math.tan(CAM.fov * Math.PI / 360) * CAM.dist * camera.aspect;
   setTarget(rig.target.x, rig.target.y);
 }
