@@ -31,6 +31,7 @@ Clean.
 - **Why it matters:** A first-time visitor does not know it is the way home, and a regular cannot learn one shape for it.
 - **Breaks:** recognition rather than recall; consistency and standards.
 - **Change:** Keep the random glyph, and give the rest state one constant cue that reads as the way home.
+- **Dropped 2026-12-06:** Tom cut a chevron, then dropped the cue.
 
 **"Musings" does not say what it opens**
 - **What happens:** The second link reads MUSINGS and its screen reader label is "Musings"; it scrolls to the toy's writing under the stage.
