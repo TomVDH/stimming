@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:48:12Z
-updated_at: 2026-12-06T21:26:50Z
+updated_at: 2026-12-07T00:20:55Z
 parent: stimming-p0bu
 ---
 
@@ -38,3 +38,5 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - Dust floats longer (18-32 s), no early despawn, slower, broader air (Tom: aggressive despawning, too much like a fluid particle system).
 
 - Machine PBR: drawn paint maps (edge chips to bare iron, orange peel, grime) and ground steel streaks (Tom: pbr the machine, same as the bread machine).
+
+- Bench PBR: drawn oak colour, roughness and normal maps on a rounded slab (Tom: pbr the table).
