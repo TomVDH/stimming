@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:07:47Z
-updated_at: 2026-12-07T01:49:51Z
+updated_at: 2026-12-07T01:55:31Z
 parent: stimming-p0bu
 ---
 
@@ -20,7 +20,7 @@ Idea 291. Stack type: Scene (three.js 0.170, TypeScript in pottery/src/). Plan: 
 - [x] 4. The best mark
 - [x] 5. Wet clay
 - [x] 6. The wheel and the studio
-- [ ] 7. Hardening
+- [x] 7. Hardening
 - [ ] 8. Toy doc and tile
 
 ## Notes
@@ -38,3 +38,7 @@ Idea 291. Stack type: Scene (three.js 0.170, TypeScript in pottery/src/). Plan: 
 - Step 6: Tom said good (2026-12-06).
 
 - Step 7 built and pushed: keyboard pull (up arrow, left and right drift), QA of sleep, hidden tab, reduced motion, perf and console. Waits on Tom's judgement.
+
+- Step 7: Tom said good (2026-12-06).
+
+- Step 8 built and pushed: toy doc complete; the Slate tile and its icon on stimming-a6b7. Waits on Tom's verdict on the icon.

@@ -79,26 +79,26 @@ A turned, lit, deforming mesh needs a real 3D scene; three.js is the lightest ti
 | `shared/intro.js` | `intro` |
 <!-- /gen:shared -->
 
-None.
+Local copies of shared code: none.
 
 ## Files
 
 <!-- gen:files -->
-| File | Lines | Role |
-|---|---|---|
-| `index.html` | | The page |
-| `src/main.ts` | | Boot |
-| `src/setup.ts` | | Stage, canvas, renderer, intro |
-| `src/state.ts` | | Values more than one module writes |
-| `src/world.ts` | | Scene, daylight, wheel head |
-| `src/studio.ts` | | Splash pan, slip ring, cabinet, floor, wall, fog |
-| `src/clay.ts` | | The clay wall and the pull (pure) |
-| `src/pot.ts` | | The turned mesh from the clay |
-| `src/input.ts` | | Pointer and arrow keys to hand |
-| `src/view.ts` | | Camera and canvas size |
-| `src/loop.ts` | | Frame loop and sleep |
-| `src/ruler.ts` | | Ruler and the best mark |
-| `src/ui/bar.ts` | | Bar spec |
+| File | Role |
+|---|---|
+| `index.html` | The page |
+| `src/main.ts` | Boot |
+| `src/setup.ts` | Stage, canvas, renderer, intro |
+| `src/state.ts` | Values more than one module writes |
+| `src/world.ts` | Scene, daylight, wheel head |
+| `src/studio.ts` | Splash pan, slip ring, cabinet, floor, wall, fog |
+| `src/clay.ts` | The clay wall and the pull (pure) |
+| `src/pot.ts` | The turned mesh from the clay |
+| `src/input.ts` | Pointer and arrow keys to hand |
+| `src/view.ts` | Camera and canvas size |
+| `src/loop.ts` | Frame loop and sleep |
+| `src/ruler.ts` | Ruler and the best mark |
+| `src/ui/bar.ts` | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -164,5 +164,6 @@ None.
 | | |
 |---|---|
 | Epic | `stimming-p0bu` |
+| Menu tile | `stimming-a6b7`: Slate tile and icon (`shared/menu/icons/pottery.js`) |
 | Plans | `docs/plans/pottery.md` |
 | Version | None |
