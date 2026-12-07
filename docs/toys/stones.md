@@ -28,7 +28,8 @@ The skill is a fast flick.
 ## Direction
 
 - A calm lake at dusk, seen low from the shore, behind the throwing hand. A far tree line and one low sun.
-- Step 1 blocks the place in: the hand and the shore are simple shapes.
+- The hand is one smooth skin with warm tips and a thumbnail, holding the stone for a side flick. A wool cuff covers the arm.
+- The shore is still blocked in with simple shapes.
 
 ## Controls
 
@@ -101,7 +102,8 @@ None.
 | `src/scene/sky.ts` | 60 | Sky, sun and tree line |
 | `src/scene/water.ts` | 77 | Lake and rings |
 | `src/scene/shore.ts` | 41 | Gravel bank |
-| `src/scene/hand.ts` | 46 | Hand and stone |
+| `src/scene/blob.ts` | 89 | Smooth skin from tapered bones |
+| `src/scene/hand.ts` | 107 | Hand, sleeve and stone |
 | `src/scene/splash.ts` | 39 | Droplets |
 <!-- /gen:files -->
 
