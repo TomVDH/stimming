@@ -41,6 +41,8 @@ export interface Spec {
   back?: number;
   // Twin pipes clamp the head's top and bottom, as in Japan.
   bracket?: 'twin';
+  // An ID plate on the pole at eye height: lines of text, plate and ink colours.
+  tag?: { lines: string[]; bg: number; fg: number; w: number; h: number };
   extra?: 'countdown' | 'waitRing';
 }
 
@@ -64,7 +66,7 @@ export const SPECS: Spec[] = [
     visor: 'hood', visorLen: 0.2,
     plate: { color: 0x0c0d0e, border: 0xf2b800, borderW: 0.05, margin: [0.18, 0.11], corner: 0.05 },
     pole: { color: 0xf2b800, metal: 0.15, bands: [0xf2b800, 0x121314], band: 0.3 },
-    light: LIGHT, tint: TINT,
+    light: LIGHT, tint: TINT, tag: { lines: ['K 214'], bg: 0xe8b70e, fg: 0x1a1a1a, w: 0.1, h: 0.05 },
   },
   {
     id: 'nl', name: 'Dutch', about: 'Smoked LED lenses; a ring of dots counts down the wait',
@@ -73,7 +75,7 @@ export const SPECS: Spec[] = [
     visor: 'cut', visorLen: 0.14,
     plate: { color: 0x17191b, border: 0xe8eae6, borderW: 0.04, margin: [0.12, 0.1], corner: 0.04 },
     pole: { color: 0xc5c7c4, metal: 0.05, bands: [0xeae8e0, 0x1a1c1e], band: 0.15, bandFrom: 0.6, bandTo: 2.1, foot: 0x1a1c1e },
-    light: LIGHT, tint: TINT, smoked: true, extra: 'waitRing',
+    light: LIGHT, tint: TINT, smoked: true, extra: 'waitRing', tag: { lines: ['VRI 102', '02'], bg: 0xf0f0ec, fg: 0x141414, w: 0.08, h: 0.06 },
   },
   {
     id: 'uk', name: 'British', about: 'Red and amber together before green',
@@ -82,7 +84,7 @@ export const SPECS: Spec[] = [
     visor: 'cut', visorLen: 0.16,
     plate: { color: 0x0c0d0e, border: 0xf4f4ee, borderW: 0.05, margin: [0.12, 0.1], corner: 0.03 },
     pole: { color: 0x4e5559, metal: 0.05 },
-    light: LIGHT, tint: TINT,
+    light: LIGHT, tint: TINT, tag: { lines: ['J 1734', 'P3'], bg: 0xf2c400, fg: 0x111111, w: 0.09, h: 0.07 },
   },
   {
     id: 'van', name: 'Vancouver', about: 'Black heads, a fluorescent border; the green flashes for a crossing on a button',
@@ -126,7 +128,7 @@ export const SPECS: Spec[] = [
     source: 'led', pattern: 'ledHex', body: 'box', housing: 0x1a1c1e, rough: 0.55, depth: 0.22,
     visor: 'cut', visorLen: 0.18,
     plate: { color: 0xe6e7e2, border: 0x1a1c1e, borderW: 0.012, margin: [0.12, 0.12], corner: 0.04 },
-    pole: { color: 0x9ba0a5, metal: 0.65 },
+    pole: { color: 0x9ba0a5, metal: 0.65 }, tag: { lines: ['№ 47'], bg: 0x9ba0a5, fg: 0xf2f2ee, w: 0.1, h: 0.05 },
     light: LIGHT, tint: TINT, extra: 'countdown',
   },
 ];

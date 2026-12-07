@@ -61,6 +61,7 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 | Texan | Span wire with a tether wire below | Yellow, 300 mm, tunnel visors; a four-section turn head beside the through head | LEDs in rings | Green arrow, yellow arrow, then a flashing yellow arrow beside the through green |
 | Russian | Side of a galvanised pole | Black, 300 mm, long visors, a white screen with a thin black edge | LEDs in a hex grid | Green flashes three times; red and yellow before green; a countdown beside the head |
 
+- ID plates at eye height on the main pole: Belgian `K 214` black on yellow, Dutch `VRI 102 / 02`, British `J 1734 / P3` black on yellow, Russian a stencilled `№ 47`. The numbers are made up.
 - `?region=<id>` opens one light without changing the stored pick: `be`, `nl`, `uk`, `van`, `jp`, `tw`, `tx`, `ru`.
 - Weather, Fog and Hour sliders; a rare car. Plan steps 2 to 7 add them.
 

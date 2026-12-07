@@ -258,8 +258,32 @@ function poleSkin(spec: Spec, h: number) {
   return new MeshPhysicalMaterial({ map, roughness: 0.5, metalness: p.metal, roughnessMap: grime.rough, normalMap: grime.peel, normalScale: new Vector2(0.12, 0.12), clearcoat: 0.2, clearcoatRoughness: 0.4 });
 }
 
+// An ID plate wrapped round the pole at eye height, facing the road.
+function tag(spec: Spec, g: Group, x: number, h: number, rad: number) {
+  const t = spec.tag!, y = 1.65;
+  const r = rad * 1.16 + (rad - rad * 1.16) * y / h + 0.0015;
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = Math.round(256 * t.h / t.w);
+  const pen = c.getContext('2d')!;
+  const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
+  pen.fillStyle = hex(t.bg); pen.fillRect(0, 0, c.width, c.height);
+  pen.strokeStyle = hex(t.fg); pen.lineWidth = 6; pen.strokeRect(8, 8, c.width - 16, c.height - 16);
+  pen.fillStyle = hex(t.fg); pen.textAlign = 'center'; pen.textBaseline = 'middle';
+  const lh = (c.height - 24) / t.lines.length;
+  pen.font = `bold ${Math.round(lh * 0.72)}px "B612 Mono", monospace`;
+  t.lines.forEach((line, i) => pen.fillText(line, c.width / 2, 12 + lh * (i + 0.5)));
+  const map = new CanvasTexture(c);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  const arc = t.w / r;
+  const plate = new MeshStandardMaterial({ map, roughness: 0.55, metalness: 0.1 });
+  const m = put(mesh(new CylinderGeometry(r, r, t.h, 24, 1, true, -arc / 2, arc), plate), g, x, y, 0);
+  m.receiveShadow = true;
+}
+
 // A pole at x, with a base flange and a cap.
-function pole(spec: Spec, g: Group, x: number, h: number, rad = 0.05) {
+function pole(spec: Spec, g: Group, x: number, h: number, rad = 0.05, main = false) {
+  if (main && spec.tag) tag(spec, g, x, h, rad);
   const skin = poleSkin(spec, h);
   put(mesh(new CylinderGeometry(rad, rad * 1.16, h, 32), skin), g, x, h / 2, 0);
   put(mesh(new SphereGeometry(rad * 1.02, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), new MeshStandardMaterial({ color: 0x1a1c1e, roughness: 0.6 })), g, x, h, 0);
@@ -324,7 +348,7 @@ export function build(id: Region) {
   if (spec.mount === 'side') {
     const h0 = spec.heads[0];
     const top = h0.y + headSize(h0).along / 2;
-    pole(spec, g, 0, top + 0.3);
+    pole(spec, g, 0, top + 0.3, 0.05, true);
     for (const h of spec.heads) {
       const b = buildHead(spec, h, g, z);
       rig.lamps.push(...b.lamps);
@@ -346,7 +370,7 @@ export function build(id: Region) {
   } else if (spec.mount === 'arm') {
     // A mast arm from the pole out over the lane; the heads hang below it.
     const armY = Math.max(...spec.heads.map(h => h.y + headSize(h).across / 2)) + 0.18;
-    pole(spec, g, 0, armY + 0.7, 0.085);
+    pole(spec, g, 0, armY + 0.7, 0.085, true);
     const reach = Math.min(...spec.heads.map(h => h.x)) - 0.6;
     const arm = poleSkin(spec, 3);
     put(mesh(new CylinderGeometry(0.05, 0.075, -reach, 24).rotateZ(Math.PI / 2), arm), g, reach / 2, armY, 0);
@@ -376,7 +400,7 @@ export function build(id: Region) {
     // A span wire from pole to pole; each head hangs from a hanger.
     const wireY = Math.max(...spec.heads.map(h => h.y + headSize(h).along / 2)) + 0.35;
     const far = -7.5;
-    pole(spec, g, 0.4, wireY + 1.2, 0.13);
+    pole(spec, g, 0.4, wireY + 1.2, 0.13, true);
     pole(spec, g, far, wireY + 1.2, 0.13);
     // The wire sags 0.25 m at mid span.
     const mid = (0.4 + far) / 2, half = (0.4 - far) / 2;
