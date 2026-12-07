@@ -75,7 +75,7 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 32 | `ink` | Compute | | | Still frame without WebGPU |
 | 33 | `window` | Scene | | | TypeScript in `src/` since 2026-12-06 (`stimming-m93l`) |
 | 34 | `windmap` | Shader | | `gl.js`, `detail()` | |
-| 35 | `vortex` | Shader | | `gl.js`, `detail()`, `output.js`, `noise.js` | |
+| 35 | `vortex` | Shader | | `gl.js`, `detail()`, `output.js`, `noise.js` | TypeScript in `src/` since 2026-12-07 (`stimming-9zrg`) |
 | 36 | `dijkstra` | Shader | | `gl.js`, `output.js` | TypeScript in `src/` since 2026-11-30 (`stimming-i8bt`). Ported 2026-11-16 (`stimming-f4rc`): `gl.js`, `ouAces`, `ouSrgb`, `onContextLoss`, type check, toy doc. Reference port for `ouSrgb`. Bug `stimming-e94j` |
 | 37 | `fireworks` | Scene | | `detail()`; `bloomPass` waits | TypeScript in `src/` since 2026-12-06 (`stimming-es6t`) |
 | 38 | `launch` | Scene | | `detail()`; `bloomPass` waits | TypeScript in `src/` since 2026-12-06 (`stimming-83m4`) |
