@@ -16,6 +16,8 @@ export interface Kind {
   gloss?: number;
   // Ray size against beech's; oak rays are larger.
   fleckSize?: number;
+  // Stone: early, late, streak and fleck become four mineral bands.
+  stone?: boolean;
   // Rings per scene unit, and how much they wander.
   rings: number; wobble: number;
   // Burl: how much the grain swirls (0 to 1), and the colour of its eyes.
@@ -60,6 +62,11 @@ export const KINDS: Kind[] = [
     id: 'bogoak', name: 'Bog oak', group: 'Strange', about: 'Oak that lay five thousand years in a bog: grey black, silver rays',
     early: '#3a3430', late: '#221e1b', fleck: '#77716a', streak: '#221e1b',
     fleckAmt: 0.5, streakAmt: 0, poreAmt: 0.35, rings: 14, wobble: 0.05, fleckSize: 2.4, gloss: 0.1,
+  },
+  {
+    id: 'petrified', name: 'Petrified wood', group: 'Strange', about: 'A tree that turned to stone: rust, grey and cream, hard as glass',
+    early: '#d9c9a8', late: '#9a4a2a', fleck: '#2c2522', streak: '#7d7b78',
+    fleckAmt: 0, streakAmt: 0, poreAmt: 0, rings: 20, wobble: 0.08, gloss: 0.85, stone: true,
   },
 ];
 

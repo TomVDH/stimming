@@ -108,6 +108,22 @@ Wd wood(vec3 p, float fine) {
   vec3 c = mix(uEarly, uLate, late);
   // Pores darken by their amount; beech keeps its 0.9 floor.
   c *= (1.0 - 0.714 * uPoreAmt + uPoreAmt * pore) * (0.92 + 0.14 * drift) * (0.95 + 0.08 * fibre);
+#ifdef W_STONE
+  // Stone: minerals took the rings as bands of cream, rust, grey and black.
+  {
+    float t = fract(d * uRings * 0.3 + 0.6 * wNoise(s * vec3(1.2, 4.0, 4.0)) + 0.18 * wNoise(s * vec3(5.0, 18.0, 18.0)));
+    vec3 a = t < 0.25 ? mix(uEarly, uLate, smoothstep(0.0, 0.25, t))
+           : t < 0.5 ? mix(uLate, uStreak, smoothstep(0.25, 0.5, t))
+           : t < 0.75 ? mix(uStreak, uFleck, smoothstep(0.5, 0.75, t))
+           : mix(uFleck, uEarly, smoothstep(0.75, 1.0, t));
+    // The old rings still show as fine lines in the stone.
+    // Stone is mottled at every scale.
+    float mot = wNoise(s * vec3(8.0, 30.0, 30.0));
+    c = a * (0.9 + 0.1 * (1.0 - late)) * (0.85 + 0.3 * mot);
+    // Quartz glints where the light catches a crystal face.
+    c += vec3(0.25) * smoothstep(0.93, 0.99, wNoise(s * vec3(90.0, 140.0, 140.0)));
+  }
+#endif
   // Streaks: dark mineral bands that follow the grain a long way.
   // Close streaks wander and have sharper edges.
   float streak = 0.0;
@@ -193,6 +209,7 @@ function features(k: Kind) {
   if ((k.streakFreq ?? 1) > 1) d.W_WAVY = '';
   if (k.burl) d.W_BURL = '';
   if (k.spalt) d.W_SPALT = '';
+  if (k.stone) d.W_STONE = '';
   return d;
 }
 

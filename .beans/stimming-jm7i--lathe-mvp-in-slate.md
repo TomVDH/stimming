@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:48:12Z
-updated_at: 2026-12-07T01:23:59Z
+updated_at: 2026-12-07T01:27:24Z
 parent: stimming-p0bu
 ---
 
@@ -16,7 +16,7 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - [x] 2 Wood grain (built; Tom judges)
 - [ ] 3 The bite
 - [x] 4 Shavings (curls and chips; Tom judges)
-- [ ] 5 Woods: fifteen on a tray, one per pass (picker, beech, walnut, burl, spalted maple, olive, ebony, bog oak built)
+- [ ] 5 Woods: fifteen on a tray, one per pass (picker, beech, walnut, burl, spalted maple, olive, ebony, bog oak, petrified wood built)
 - [x] 5b Tools: five on a tray, one per pass (all five built)
 - [x] 6 The lathe (rig fidelity pass; Tom judges)
 - [ ] 7 The workshop (lamp, shadows, room done; Tom cut the ambient dust as cheap; dust comes from the cut in step 4)
@@ -63,3 +63,5 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - 2026-12-06: ebony: near black, faint brown streaks, gloss 0.6 (cut roughness and sheen down). Tom: "Good, next wood".
 
 - 2026-12-06: bog oak: grey black, open pores, pale long rays (fleckSize 2.4). Tom: "Good, next wood".
+
+- 2026-12-06: petrified wood: W_STONE, four mineral bands from the rings, mottle, quartz glints, gloss 0.85. Tom: "Good, next wood".
