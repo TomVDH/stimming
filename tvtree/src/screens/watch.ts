@@ -1,4 +1,5 @@
 import { KY } from '../models/tree.ts';
+import { EYE } from '../lib.ts';
 import { hiss } from '../sound/voices.ts';
 import { sets, type TvSet } from '../world/sets.ts';
 import { wake } from '../loop.ts';
@@ -22,9 +23,9 @@ export function stepWatch(dt: number) {
   if (!watch.on) return false;
   watch.t += dt;
   for (const e of watch.order) {
-    if (!e.in && watch.t >= e.at) { e.in = true; if (e.s.power) changeChannel(e.s, 7, false); }
+    if (!e.in && watch.t >= e.at) { e.in = true; if (e.s.power) changeChannel(e.s, EYE, false); }
     // A set the user retuned keeps its new channel.
-    if (!e.out && watch.t >= 6.5 + e.at) { e.out = true; if (e.s.power && (e.s.ch === 7 || e.s.next === 7)) changeChannel(e.s, e.was, false); }
+    if (!e.out && watch.t >= 6.5 + e.at) { e.out = true; if (e.s.power && (e.s.ch === EYE || e.s.next === EYE)) changeChannel(e.s, e.was, false); }
   }
   if (watch.order.every(e => e.out)) watch.on = false;
   return watch.on;

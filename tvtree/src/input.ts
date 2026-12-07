@@ -2,6 +2,7 @@
 import './screens/channels.ts';
 import { Vector3 } from 'three';
 import { clamp, rnd } from './util.ts';
+import { CAT, EYE } from './lib.ts';
 import { panel } from './setup.ts';
 import { state } from './state.ts';
 import { HREF } from './models/tree.ts';
@@ -116,7 +117,7 @@ panel.addEventListener('pointermove', e => {
   pointerAt = performance.now();
   if (!state.ready) return;
   // A watching eye or cat wakes the loop, even when nothing else moves.
-  if (!raf && sets.some(s => s.power && (s.ch === 7 || s.ch === 34 || (s.sync > 0.5 && party.kind === 0)))) wake();
+  if (!raf && sets.some(s => s.power && (s.ch === EYE || s.ch === CAT || (s.sync > 0.5 && party.kind === 0)))) wake();
   if (!held) {
     if (e.pointerType === 'mouse') {
       const h = pick(e);
