@@ -105,7 +105,7 @@ vec2 spillAll(vec2 p, float r) {
 }`;
 const FS = /* glsl */`
 precision highp float;
-uniform float uFocal, uHs, uFoam, uBreak, uFogNear, uFogFar;
+uniform float uFocal, uHs, uFoam, uBreak, uFogFar;
 uniform sampler2D uFluid;
 uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
 varying vec3 vW;
@@ -219,8 +219,12 @@ void main() {
     float bank = 0.35 + 1.3 * smoothstep(0.35, 0.75, fbm(wq * vec2(1.0 / 160.0, 1.0 / 45.0) - vec2(uTime * 0.3, 0.0)));
     col = mix(col, mix(uBand, uFoamCol * 0.8, 0.45), (1.0 - exp(-sum * bank / 350.0)) * uRed * 0.9);
   }
-  // The same fog as the scene, so the sea meets the sky at the horizon.
-  col = mix(col, uBand, smoothstep(uFogNear, uFogFar, dist));
+  // Haze: light dies out along the eye ray, so the far sea melts into the horizon.
+  float haze = 1.0 - exp(-dist / (0.62 * uFogFar));
+  // Grazing rays blur the line where the sea meets the sky.
+  haze = max(haze, exp(-abs(d.y) * 120.0) * smoothstep(1500.0, 6000.0, dist) * 0.9);
+  // The haze takes the glow of the flames and the blast, as the sky above it does.
+  col = mix(col, uBand + skyAir(normalize(vec3(d.x, 0.0, d.z))), haze);
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -233,7 +237,7 @@ export const seaU = {
   uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(), uFluid: tex(),
   uSizes: { value: new Vector3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size) },
   uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 },
-  uFogNear: { value: 300 }, uFogFar: { value: 15000 }, uRed: { value: 0 },
+  uFogFar: { value: 15000 }, uRed: { value: 0 },
   ...skyU,
   uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),
 };

@@ -216,6 +216,7 @@ None.
 
 - Tom, 2026-11-29: the sea needs the look, not advanced physics. The reference is a heavy, dark sea; the surface look is redone: a broad normal for a soft mirror, slick and ruffled patches, a wide sheen and a green crest glow. The foam is redone too: roller crests break in pieces, with smeared trails and a milky veil. The sky waits for its own pass.
 - The device must draw to float or half-float targets.
+- Haze (Tom, 2026-12-06: realistic horizon haze and blur): the sea fades out along the eye ray, `1 - exp(-dist / (0.62 * fog far))`, so the far sea melts into the horizon colour. Grazing rays past 1.5 km blur the line where sea meets sky. The sea's haze takes the same flame and blast glow as the sky above it, so no seam shows.
 - The cloud cover follows the Weather slider (0.55 to 1); the sky is never clear. Each flare lights the cloud base (900 m) and the wet air round it; the sea mirrors both. The blast and the wreck fire light the cloud base at about a tenth of the fire's own brightness (Tom, 2026-12-06: realism; it read very bright). They also light the haze: a wide warm glow round the blast that fills the sky, thickest low down; the flash washes the whole frame, but not with reduced motion.
 - The toy has a main-shelf tile and a menu icon (icon round 4, A). Its favicon is not made yet, so the page logs one 404; `tools/favicons.mjs` makes it and launches a browser.
 - The shell's phone block is off for now (Tom, 2026-11-30), so phones play the toy.
