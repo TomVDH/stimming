@@ -356,10 +356,21 @@ export function build(id: Region) {
     for (const h of spec.heads) {
       const b = buildHead(spec, h, g, 0);
       rig.lamps.push(...b.lamps);
-      const top = h.y + (h.horizontal ? b.across : b.along) / 2;
-      // A hanger drops from the arm to the head's top.
-      put(mesh(new CylinderGeometry(0.022, 0.022, armY - top, 12), zinc), g, h.x, (armY + top) / 2, 0);
+      const tall = h.horizontal ? b.across : b.along, wide = h.horizontal ? b.along : b.across;
+      const top = h.y + tall / 2;
       put(mesh(new RoundedBoxGeometry(0.14, 0.05, 0.16, 2, 0.01), zinc), g, h.x, armY, 0);
+      if (spec.bracket === 'twin') {
+        // A drop pipe behind the head; two level pipes clamp its top and bottom.
+        const bz = -spec.depth / 2 - 0.035, lowY = h.y - tall * 0.34;
+        put(mesh(new CylinderGeometry(0.024, 0.024, armY - lowY + 0.03, 12), zinc), g, h.x, (armY + lowY) / 2, bz);
+        for (const py of [h.y + tall * 0.34, lowY]) {
+          put(mesh(new CylinderGeometry(0.02, 0.02, wide * 0.82, 12).rotateZ(Math.PI / 2), zinc), g, h.x, py, bz);
+          for (const sx of [-1, 1]) put(mesh(new RoundedBoxGeometry(0.04, 0.05, 0.05, 2, 0.006), zinc), g, h.x + sx * wide * 0.3, py, bz + 0.02);
+        }
+      } else {
+        // A hanger drops from the arm to the head's top.
+        put(mesh(new CylinderGeometry(0.022, 0.022, armY - top, 12), zinc), g, h.x, (armY + top) / 2, 0);
+      }
     }
   } else {
     // A span wire from pole to pole; each head hangs from a hanger.

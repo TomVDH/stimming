@@ -39,6 +39,8 @@ export interface Spec {
   smoked?: boolean;
   // A second colour for the back of the housing.
   back?: number;
+  // Twin pipes clamp the head's top and bottom, as in Japan.
+  bracket?: 'twin';
   extra?: 'countdown' | 'waitRing';
 }
 
@@ -95,7 +97,7 @@ export const SPECS: Spec[] = [
     id: 'jp', name: 'Japanese', about: 'A flat LED head across the road; the go lamp is blue-green',
     mount: 'arm', heads: [{ x: -2.1, y: 5.3, horizontal: true, sections: [{ lamp: 'green', r: 0.125 }, { lamp: 'amber', r: 0.125 }, { lamp: 'red', r: 0.125 }] }],
     source: 'led', pattern: 'cells', body: 'slim', housing: 0xa2a4a2, rough: 0.48, depth: 0.06,
-    visor: 'none', visorLen: 0, plate: null,
+    visor: 'none', visorLen: 0, plate: null, bracket: 'twin',
     pole: { color: 0xa4a9ad, metal: 0.7 },
     light: { ...LIGHT, green: 0x00e5b8 }, tint: { ...TINT, green: 0x10e0c0 }, smoked: true,
   },
