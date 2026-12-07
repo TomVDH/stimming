@@ -1,11 +1,11 @@
 ---
 # stimming-cgzq
 title: 'Menu: Out there trio on the main dial, 60% of deals until 2026-12-21'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T09:44:57Z
-updated_at: 2026-12-07T09:47:34Z
+updated_at: 2026-12-07T10:06:30Z
 parent: stimming-f492
 ---
 
@@ -19,6 +19,14 @@ Worktree and PR, with `/code-review` before merge (`shared/AGENTS.md`).
 - [x] `docs/menu.md` names the trio and its end day
 - [x] Build, check and tests pass (794 of 796; `query-flags` and `starchart-portraits` fail on main too)
 - [ ] Tom looks at a trio deal
-- [ ] PR reviewed and merged
+- [x] PR reviewed and merged (PR #135, 690e0034)
 
 After 2026-12-21 the code is dormant; a follow-up removes it.
+
+## Summary of Changes
+
+- Until 2026-12-21, 60% of main-dial deals hold Star Chart, Planetarium and Deep Field at random slots (`spaceTrioDue()` in `shared/menu/controls.ts`).
+- Trio members show no rare glow in a trio deal; a real rare can still be drawn.
+- The CRT shows standby grain for a toy with no still, and asks for that still once (Tom kept it: 'merge').
+- Still setups for Planetarium and Deep Field in `tools/capture.mjs`; Tom runs `tools/stills.mjs planetarium deepfield`.
+- Follow-up after 2026-12-21: remove the dormant trio code.
