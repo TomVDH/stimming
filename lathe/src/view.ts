@@ -34,10 +34,20 @@ export function aim() {
   camera.fov = Math.max(CAM.fov, Math.min(80, tall));
   camera.updateProjectionMatrix();
 }
+// The slow-frame step (docs/standards/code.md).
+// After 4 s, frames slower than 1/38 s for 2 s drop one rung.
+// Only lively frames count; it never steps back up.
+const slow = { low: false, avg: 1 / 60, over: 0, t0: performance.now() };
+export function slowStep(now: number, dt: number) {
+  if (slow.low || now - slow.t0 < 4000) return;
+  slow.avg += (dt - slow.avg) * 0.1;
+  slow.over = slow.avg > 1 / 38 ? slow.over + dt : 0;
+  if (slow.over > 2) { slow.low = true; resize(); }
+}
 export function resize() {
   const r = stage.getBoundingClientRect();
   const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
-  renderer.setPixelRatio(pixelRatio(w, h));
+  renderer.setPixelRatio(pixelRatio(w, h, { low: slow.low }));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   aim();

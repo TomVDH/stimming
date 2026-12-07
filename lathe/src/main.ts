@@ -13,6 +13,7 @@ import { bindPointer } from './tool.ts';
 import { Mesh } from 'three';
 import { resize } from './view.ts';
 import { draw, wake } from './loop.ts';
+import { rebake } from './env.ts';
 
 // Every solid part casts and takes shadow, except the lamp itself.
 scene.traverse(o => {
@@ -29,7 +30,7 @@ whenVisible(stage, (v: boolean) => {
 new ResizeObserver(() => { resize(); if (state.ready) draw(); }).observe(stage);
 // A lost context stops the loop; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(state.raf); state.raf = 0; });
-canvas.addEventListener('webglcontextrestored', () => { draw(); wake(); });
+canvas.addEventListener('webglcontextrestored', () => { rebake(scene); draw(); wake(); });
 bindPointer(wake);
 stage.addEventListener('keydown', () => wake());
 

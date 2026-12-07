@@ -165,12 +165,14 @@ None yet. Each layer waits for Tom.
 |---|---|
 | Pixel ratio | `pixelRatio()` |
 | Shadows | One 2048 px PCF map from the lamp, radius 4 |
-| Slow-frame step | None yet (step 8) |
+| Slow-frame step | After 4 s, lively frames slower than 1/38 s for 2 s drop the pixel ratio one rung (High to Standard, Standard to 1); real frame time, capped at 0.25 s a frame; never back up |
 | Idle | The motor switches off 60 s after the last input; the spin runs down and the dust settles, then the loop stops |
 | Shader size | Each wood compiles only its features (`W_FLECK`, `W_STREAK`, `W_WAVY`, `W_BURL`, `W_SPALT`, `W_STONE`, `W_EMBER`, `W_AMBER`, `W_WEEP`, `W_WATCH`, `W_STAR`, `W_RINGLESS`, `W_ELDER` defines), since the 12 blur taps repeat the grain. A wood's first pick compiles in about 1 s; the union of all features took over 20 s on first load (2026-12-06) |
 | Reduced motion | The motor switches off 3 s after the hand stops |
 | Start-up | Shell default |
-| Measured | Not yet |
+| Hidden tab | The loop stops at once (`whenVisible`) |
+| Context loss | The loop stops; on restore the reflection room is baked again (`rebake`) and every material takes it |
+| Measured | 2026-12-06, in-app pane: first frame about 1.1 s warm; toy files about 100 kB; idle draws no frames; context loss restores the full picture. Cold load and live frame rate wait for Tom |
 
 ## State and storage
 

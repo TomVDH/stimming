@@ -7,7 +7,7 @@ import { placeGrain, profile, rebuild } from './piece.ts';
 import { GRAIN, woodU } from './wood.ts';
 import { chisel, cutAt, kick, stepTool, toolKind, toolMoving } from './tool.ts';
 import { tear } from './profile.ts';
-import { aim } from './view.ts';
+import { aim, slowStep } from './view.ts';
 import { shave, shavingsFlying, stepShavings } from './scene/shavings.ts';
 import { dustAlive, puff, stepDust, syncDust } from './scene/dust.ts';
 
@@ -84,7 +84,8 @@ export function draw() {
 function loop(now: number) {
   state.raf = 0;
   if (!state.visible) return;
-  const dt = Math.min(0.05, (now - (state.lastT || now)) / 1000);
+  const gap = (now - (state.lastT || now)) / 1000;
+  const dt = Math.min(0.05, gap);
   state.lastT = now;
   if (state.pressed) lastInput = now;
   const idle = now - lastInput;
@@ -97,6 +98,8 @@ function loop(now: number) {
   const rate = state.rps / Math.max(0.1, goal > state.spin ? MOTOR.up : fall);
   state.spin = goal > state.spin ? Math.min(goal, state.spin + rate * dt) : Math.max(goal, state.spin - rate * dt);
   const lively = state.pressed || idle < 1500 || toolMoving() || shavingsFlying();
+  // The slow-frame step counts real frame time; a 0.25 s cap skips a compile hitch.
+  if (lively) slowStep(now, Math.min(0.25, gap));
   // Dust in the air keeps the loop at 30 fps until it settles.
   if (state.spin === 0 && !lively && !dustAlive()) { woodU.uBlur.value = 0; draw(); return; }
   // While it only spins, the loop draws at 30 fps.
