@@ -3,7 +3,7 @@
 // K: Star Chart's colour split, halation, lens dirt and grain, ported from starchart/render.js (the final pass).
 // With every part at 0 the scene renders straight to the screen, as before.
 import { Fn, clamp, cos, dot, exp, float, floor, fract, length, log, max, min, mix, pass, renderOutput, screenCoordinate, screenSize, screenUV, smoothstep, sqrt, step, texture, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
-import { Frustum, Matrix4, NodeMaterial, QuadMesh, RenderPipeline, RenderTarget, Sphere, Vector2, Vector3, type Object3D, type PerspectiveCamera, type Scene, type WebGPURenderer } from 'three/webgpu';
+import { AmbientLight, Frustum, Matrix4, NodeMaterial, QuadMesh, RenderPipeline, RenderTarget, Sphere, Vector2, Vector3, type Object3D, type PerspectiveCamera, type Scene, type WebGPURenderer } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import * as GPU from 'three/webgpu';
 import { reduced } from '../../../shared/stim.js';
@@ -34,6 +34,9 @@ const WARM = new Vector3(1, 0.93, 0.82);
 const reach = (v: number, k: number) => v <= 1 ? v : 1 + (v - 1) * k;
 // The widest blur at Depth of field 1: 3 CSS pixels.
 const BLUR = 3;
+// A flat band lights the night side faintly, so its colour reads there.
+// 0.15 is 5 % of the Sun's 3: the day side keeps its look.
+const NIGHT = 0.15;
 // Rings reach 2.5 radii: the frame test takes the world that wide.
 const RING = 2.5;
 
@@ -91,26 +94,8 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
   const buf = new Vector2(), camSize = new Vector2();
   // The wavelength filter sits before the grain, as a filter before film.
   const band = makeBand(TSL, GPU);
-  // Under ?dev, a counter shows the camera's frame rate against its cap.
-  const dev = new URLSearchParams(location.search).has('dev');
-  let meter: HTMLElement | null = null, frames = 0, shots = 0, since = 0;
-  const count = (now: number, shot: boolean) => {
-    if (!dev || !look) return;
-    if (!meter) {
-      meter = document.createElement('div');
-      meter.style.cssText = 'position:absolute;left:12px;top:12px;z-index:5;pointer-events:none;font:500 12px/1.4 "Iosevka Term Slab",monospace;color:#e8e6df;text-shadow:0 0 3px #000;white-space:pre';
-      renderer.domElement.parentElement?.append(meter);
-    }
-    frames++;
-    if (shot) shots++;
-    if (!since) since = now;
-    // The text updates twice a second, only while the toy draws.
-    if (now - since < 0.5) return;
-    const dt = now - since;
-    meter.textContent = `Camera ${(shots / dt).toFixed(1)} fps · cap ${look.fps}\nToy ${(frames / dt).toFixed(1)} fps`;
-    frames = shots = 0;
-    since = now;
-  };
+  const night = new AmbientLight(0xffffff, 0);
+  scene.add(night);
   // The dirt bakes once at 512 x 512: smudges in red, fine specks in green.
   const dirtRT = new RenderTarget(512, 512, { depthBuffer: false });
   const bake = new NodeMaterial();
@@ -184,14 +169,16 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
     setDirt(v) { dirt.value = reach(v, 4); },
     useSun(s) { sun = s; },
     useFocus(f) { focusOf = f; },
-    band(n) { band.set(n); },
+    band(n) {
+      band.set(n);
+      night.intensity = n && n.disc > 0 ? NIGHT * n.flat : 0;
+    },
     fade(k) {
       band.strength(k);
       if (look && cam) cam.setMix(look.mix * k);
     },
     probe(next) {
       look = next;
-      if (meter) meter.hidden = !next;
       if (!next) return;
       cam ??= makeProbeCam(TSL, GPU, renderer);
       cam.set(next);
@@ -222,7 +209,6 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
       // Between the camera's frames the scene does not draw: the held frame shows.
       const now = performance.now() / 1000;
       const shot = cam.due(now);
-      count(now, shot);
       if (!shot) { cam.present(); return; }
       renderer.setRenderTarget(cam.input);
       pipe.render();

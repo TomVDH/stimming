@@ -270,7 +270,7 @@ Off the disc: Space, plus Halo. The halo marches 12 rays of 6 steps to twice its
 | Thermal IR 10 µm | Luminance | 1 | 1 | 0.25 | 0 | 0 | 0.85 | 0 | Weather satellites: cold cloud tops white |
 | 5 µm hot spots | Luminance | 1.3 | 2 | 0.04 | 0 | 0 | 1 | 1 | Galileo NIMS, Juno JIRAM: heat through thin cloud on Jupiter |
 
-The frame holds no heat: the night side shows Disc glow only, flat, so a terminator stays in the thermal bands.
+The frame holds no heat, so the night side has no colour to read. While a flat band is on, Planetarium adds an ambient light at 0.15 times Flat, 5 % of the Sun's 3: the night side gets faint colour, the flat signal reads it, and no terminator shows (Tom, 2026-12-07: 'Yes, fix it').
 Not built: radar. It needs a Venus surface map, an asset that waits on Tom's yes.
 
 ## 8. Next: each world's first image in its intro

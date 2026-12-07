@@ -436,7 +436,8 @@ export function makeBand(T, G) {
         const m = maskAt(vec2(0, 0));
         // Flat reads white against colour: cloud is near 1, sea near 0.
         const hi = max(lin.r, max(lin.g, lin.b)), lo = min(lin.r, min(lin.g, lin.b));
-        const lit = smoothstep(0.002, 0.03, hi);
+        // A toy may light the night side faintly: a low floor still reads it.
+        const lit = smoothstep(1e-5, 2e-4, hi);
         const fl = pow(max(lo.add(1e-3).div(hi.add(1e-3)).mul(lit).mul(U.gain.x), 1e-6), U.curve.x);
         const sig = mix(l, fl, U.flat);
         const sg = mix(sig, lit.mul(float(1).sub(sig)), U.invert);
