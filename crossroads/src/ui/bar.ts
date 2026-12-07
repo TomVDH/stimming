@@ -11,6 +11,7 @@ import { SPECS } from '../regions.ts';
 import type { Spec } from '../regions.ts';
 import type { Region } from '../signal.ts';
 import { BLOOM, setBloom } from '../post.ts';
+import { PHOTO } from '../photo.ts';
 
 type Num = { [k: string]: number };
 const row = (obj: Num, id: string, key: string, label: string, min: number, max: number, step: number, group?: string) => ({
@@ -80,6 +81,9 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       })),
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.2, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; wake(); } },
+    row(PHOTO, 'grain', 'grain', 'Film grain', 0, 0.15, 0.001),
+    row(PHOTO, 'vignette', 'vignette', 'Vignette', 0, 1, 0.01),
+    row(PHOTO, 'fringe', 'fringe', 'Colour fringes', 0, 0.02, 0.0005),
     camRow('az', 'Camera bearing', -180, 180, 1, 'Camera'),
     camRow('el', 'Camera height, degrees', -4, 70, 0.5),
     camRow('dist', 'Camera distance', 1, 45, 0.05),

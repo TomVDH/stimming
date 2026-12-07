@@ -2,7 +2,7 @@
 // A timer wakes it for each lamp change, so an idle page does no frame work.
 import { state } from './state.ts';
 import { camera } from './world.ts';
-import { composer } from './post.ts';
+import { render } from './post.ts';
 import { countdown, lampsAt, nextChange } from './signal.ts';
 import type { LampId, Lamps } from './signal.ts';
 import { build, lightLamps } from './head.ts';
@@ -19,7 +19,7 @@ let lastInput = 0, timer = 0;
 export function draw(dt = Infinity) {
   try {
     return lightLamps(level, countdown(signalTime(), state.hour, state.region), camera, dt);
-  } finally { composer.render(); }
+  } finally { render(); }
 }
 
 // Moves each lamp toward its goal; true while one still glows up or down.

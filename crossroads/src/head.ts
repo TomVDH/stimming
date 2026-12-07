@@ -225,7 +225,7 @@ function buildHead(spec: Spec, h: HeadSpec, parent: Group, z: number) {
       const ring = roundedRect(w, hh, p.corner, new Shape());
       ring.holes.push(roundedRect(w - 2 * p.borderW, hh - 2 * p.borderW, Math.max(0.005, p.corner - p.borderW * 0.4), new Path()));
       // Retroreflective sheeting: a fine prism relief, a glossy face.
-      const border = new MeshStandardMaterial({ color: p.border, roughness: 0.28, normalMap: prism.normal, normalScale: new Vector2(0.5, 0.5) });
+      const border = new MeshStandardMaterial({ color: p.border, roughness: 0.28, normalMap: prism.normal, normalScale: new Vector2(0.25, 0.25) });
       put(mesh(new ExtrudeGeometry(ring, { depth: 0.002, bevelEnabled: false, curveSegments: 8 }), border), head, 0, 0, bz + 0.0055);
     }
     for (const sx of [-1, 1]) for (const sy of [-1, 0, 1]) put(mesh(screw, zinc), head, sx * (w / 2 - 0.12), sy * (hh / 2 - 0.14), bz + 0.01);

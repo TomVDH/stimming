@@ -132,7 +132,8 @@ None copied.
 | `src/view.ts` | The orbit camera and the canvas size |
 | `src/input.ts` | Drag, wheel, pinch, keys |
 | `src/loop.ts` | The frame loop and the lamp-change timer |
-| `src/post.ts` | The post chain: bloom, flare, then tone mapping |
+| `src/post.ts` | The post chain: bloom, flare, tone mapping, the photo pass |
+| `src/photo.ts` | The photo pass: film grain, vignette, colour fringes |
 | `src/ui/bar.ts` | The bar spec |
 <!-- /gen:files -->
 
@@ -144,7 +145,8 @@ None copied.
 | Scene | Float target, 4 samples | Physical paint with grime, peel and clear coat; spangled zinc; prism sheeting; transmissive lenses with dust | The whole picture |
 | Bloom | Half or full size | `bloomPass()`: soft knee, lens dirt, warm halation | Glow round lit glass and filaments |
 | Flare | Screen | `flarePass` (`src/flare.ts`) | Streak, rays and glow in the air per lamp, scaled by the share of the lens in view |
-| Output | Screen | OutputPass, ACES | Tone mapping and colour space |
+| Output | Float target | OutputPass, ACES | Tone mapping and colour space |
+| Photo | Screen | `photoPass` (`src/photo.ts`) | Grain in the mid tones, a vignette, red and blue fringes at the edges. The grain moves only when a frame draws |
 
 ### Uniforms
 

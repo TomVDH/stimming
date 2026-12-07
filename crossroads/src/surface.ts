@@ -121,7 +121,7 @@ export const prism = {
       const a = u - v * 0.5, b = v;
       const fa = a - Math.floor(a), fb = b - Math.floor(b);
       return Math.min(fa, fb, 1 - fa - fb + Math.floor(fa + fb)) ;
-    }, 0.02, 6));
+    }, 0.02, 12));
   },
 };
 
