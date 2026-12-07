@@ -377,6 +377,8 @@ vec2 holeJet(vec2 b2) {
 uniform vec4 uHoleV, uHoleQ;
 // 1 for a starved hole's hot flow: a thick, clear torus and no thin disc (Sagittarius A*).
 uniform float uRiaf;
+// A hot flow's flare: the hot spot's start angle, its orbit radius, its light; w unused.
+uniform vec4 uHot;
 // The march offset's frame step: 0 holds it still; the frame blend steps it.
 uniform float uHoleJ;
 uniform highp sampler3D uNoise3;
@@ -421,7 +423,18 @@ vec2 holeCloud(vec3 p, vec3 v, out float ext) {
     // Its light falls steeply out; the redshift dims it at the horizon.
     float rad = 0.2 * pow(max(R3, 1.2) / RIN, -3.5) * smoothstep(1.02, 1.6, R3) * smoothstep(14.0, 6.0, R3);
     float dr = exp(-pow(p.y / H, 2.0)) * (0.3 + 1.4 * n.x * n.x) * rad * uHoleV.y;
-    if (dr < 1e-4) return vec2(0.0);
+    // A flare: a hot spot rides the flow at the Kepler rate (GRAVITY 2018).
+    // It stretches along its orbit and stays tight across it.
+    float hs = 0.0;
+    if (uHot.z > 0.0) {
+      float ang = uHot.x + sqrt(0.5 / (uHot.y * uHot.y * uHot.y)) * uTime;
+      vec3 tg = vec3(-sin(ang), 0.0, cos(ang));
+      vec3 d = p - vec3(cos(ang), 0.0, sin(ang)) * uHot.y;
+      float al = dot(d, tg);
+      vec3 dp = d - al * tg;
+      hs = uHot.z * exp(-dot(dp, dp) / 0.245 - al * al / 1.62);
+    }
+    if (dr + hs < 1e-4) return vec2(0.0);
     float qr = RIN / max(r, RIN);
     float fr = pow(qr, 0.75) * pow(max(1.0 - 0.94 * sqrt(qr), 0.0), 0.25) / 0.52;
     float br = sqrt(0.5 / max(r - 1.0, 0.5));
@@ -431,7 +444,9 @@ vec2 holeCloud(vec3 p, vec3 v, out float ext) {
     float lr = 1.4 * gr * gr * gr * uHole.z * uHoleV.z * (1.0 + holeHit(p.xz));
     // Thin gas: it glows through and hides little behind it.
     ext = dr * 0.12;
-    return vec2(lr * (1.0 - bl), lr * bl) * dr;
+    // The hot spot burns whiter than the flow round it.
+    float hb = max(bl, 0.6);
+    return vec2(lr * (1.0 - bl), lr * bl) * dr + vec2(lr * (1.0 - hb), lr * hb) * hs;
   }
   // A puffy top: the cloud's surface rises and falls with the noise.
   float top = H * (0.45 + 1.3 * n.x);
@@ -1420,6 +1435,8 @@ void main() {
 // Each version holds only its star's features: an unused feature uniform becomes a zero constant,
 // so its branch is dead code and D3D drops it. A plain star's version compiles in about 5 s.
 // Each entry: the uniform, its type, on in this frame's data, on for a star's data.
+// No flare: the hot spot's uniform when it is off.
+const HOT0 = new Float32Array(4);
 const SKY_FEATURES = [
   ['uHole', 'vec4', v => v.hole[0] > 0, B => !!B.hole],
   ['uBeam', 'vec4', v => v.beam[3] > 0, B => B.beam > 0],
@@ -4448,6 +4465,7 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(s.u.uHole, v.hole);
     gl.uniform4fv(s.u.uHoleV, v.holeV);
     gl.uniform1f(s.u.uRiaf, v.riaf ?? 0);
+    gl.uniform4fv(s.u.uHot, v.hot ?? HOT0);
     gl.uniform4fv(s.u.uHoleQ, v.holeQ);
     gl.activeTexture(gl.TEXTURE5);
     gl.bindTexture(gl.TEXTURE_3D, noise);

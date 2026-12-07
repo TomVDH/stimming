@@ -644,6 +644,7 @@ const FX = [
   ['fxHCLight', 'Black hole', 'Cloud light', 0, 4, 1, 2, 'How brightly the clouds glow with the disc\'s light.'],
   ['fxHDisc', 'Black hole', 'Disc light', 0, 3, 1, 2, 'The flat disc under the clouds, and its photon ring.'],
   ['fxHSmooth', 'Black hole', 'Cloud smoothing', 0, 1.1, 1, 1, 'Blends the hole with past frames while the view rests, so the clouds\' grain settles; 0 is off.'],
+  ['fxHotSpot', 'Black hole', 'Flare light', 0, 3, 1, 2, 'Sagittarius A*\'s flares: how bright the hot spot that orbits the hole burns.'],
   ['fxHTorus', 'Black hole', 'Dusty torus', 0, 3, 1, 2, 'The quasar\'s ring of dust round its disc.'],
   ['fxHBlr', 'Black hole', 'Broad-line clouds', 0, 3, 1, 2, 'The quasar\'s bright clumps that orbit above and below its disc.'],
   ['fxHWinds', 'Black hole', 'Winds', 0, 3, 1, 2, 'The gas the quasar\'s disc blows off its faces.'],
@@ -693,6 +694,7 @@ function devRows(star) {
   on(['fxVeil', 'fxVeilSpeed'], !!star.veil);
   on(['fxHCloud', 'fxHCLight', 'fxHDisc'], k !== 'star');
   on(['fxHSmooth'], !!hole);
+  on(['fxHotSpot'], !!hole?.riaf);
   on(['fxHTorus', 'fxHBlr', 'fxHWinds', 'fxHJet'], k === 'qso');
   on(['fxSwirl', 'fxSwirlLight'], k === 'hole' || k === 'qso');
 }
@@ -1426,6 +1428,8 @@ function makeFrame() {
   // The clouds take the disc's light too, so Disc light divides out of theirs.
   f.holeV.set(hv ? [1, hv.dens * fxv('fxHCloud'), hv.light * fxv('fxHCLight') / Math.max(hd, 1e-3), hq ? 40 : 18] : [0, 0, 0, 0]);
   f.riaf = hole?.riaf ? 1 : 0;
+  // A hot flow flares: a hot spot orbits just outside the ISCO and fades; none under reduced motion.
+  f.hot = hole?.riaf && !calm ? hotSpot(st.time) : (hot.next = null, HOT_OFF);
   f.holeQ.set(hq ? [1, hq.torus * fxv('fxHTorus'), hq.clouds * fxv('fxHBlr'), hq.winds * fxv('fxHWinds')] : [0, 0, 0, 0]);
   f.jet = star.jet * (hole ? fxv('fxHJet') * (1 + 0.85 * tde.flare) : 1);
   if (hole && tde.live > 0) { f.tdeCount = packTde(tde, calm ? 0.75 : 1); f.tdeBuf = tde.buf; }
@@ -2022,6 +2026,24 @@ function stepTurnBack(dt) {
   if (still) { st.pitch = tp; st.yaw = ty; back.vp = back.vy = 0; }
   setRot();
   return !still;
+}
+
+/* ---------- Sagittarius A*'s flares ---------- */
+// A flare lights a hot spot 3.6 Schwarzschild radii out (GRAVITY 2018: 7 to 10 gravitational radii).
+// It rises over 4 s and fades over about 40 s; the next comes 45 to 120 s after.
+const HOT_R = 3.6, HOT_OFF = new Float32Array(4);
+const hot = { start: -1e9, next: null, phi: 0, out: new Float32Array(4) };
+function hotSpot(t) {
+  // A new visit, or the star's clock went back: the first flare comes 8 s on.
+  if (hot.next === null || t < hot.start) { hot.start = -1e9; hot.next = t + 8; }
+  if (t >= hot.next) { hot.start = t; hot.phi = Math.random() * Math.PI * 2; hot.next = t + 45 + Math.random() * 75; }
+  const age = t - hot.start, a = Math.min(1, Math.max(0, age / 4));
+  const amp = a * a * (3 - 2 * a) * Math.exp(-Math.max(age - 4, 0) / 12);
+  if (amp < 1e-3) return HOT_OFF;
+  // The shader turns the spot at the Kepler rate on the wrapped clock: it starts at phi.
+  const om = Math.sqrt(0.5 / HOT_R ** 3);
+  hot.out.set([hot.phi - om * (hot.start % 9600), HOT_R, 0.8 * amp * fxv('fxHotSpot'), 0]);
+  return hot.out;
 }
 
 /* ---------- the eye: light adapts late to the zoom ---------- */

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-25T18:21:38Z
-updated_at: 2026-12-07T04:31:20Z
+updated_at: 2026-12-07T04:37:37Z
 parent: stimming-e35i
 ---
 
@@ -27,3 +27,5 @@ Tom, 2026-11-25: Sagittarius A* needs a redo to look as it is understood to look
 - Spin: not known; 0.5 to 0.9 is a fair default.
 
 - 2026-12-06: step 2, the thick torus: riaf flag, no thin disc, a clear hot torus H/R 0.5 to the horizon, light r^-3.5 out to 14 radii, march every 0.3 radii. Tom: smooth, commit it. Next: flares and hot spots, then colour.
+
+- 2026-12-06: step 3, flares: a hot spot 3.6 radii out rides the flow at the Kepler rate, rises 4 s, fades about 40 s, whiter; first 8 s into a visit, then every 45 to 120 s; Dev Flare light. Tom: good, commit it. Next: colour.
