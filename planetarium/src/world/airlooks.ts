@@ -34,6 +34,11 @@ const R_JUPITER = 71488;
 // The dust: butterscotch grains near 1.5 um.
 // Its depth is under a clear season's 0.4: more greys the disc.
 const R_MARS = 3389.5;
+// Pluto's N2 near 1 Pa: about 0.02% of Earth's column.
+// The haze: tholin grains, blue in scattered light (New Horizons, 2015).
+// Its depth straight down is near 0.02; its scale height is about 50 km.
+// Only the long path at the limb shows it.
+const R_PLUTO = 1188.3;
 export const AIR_LOOKS: Partial<Record<WorldId, AirLook>> = {
   venus: {
     top: 40 / R_VENUS,
@@ -49,6 +54,11 @@ export const AIR_LOOKS: Partial<Record<WorldId, AirLook>> = {
     top: 80 / R_MARS,
     ray: EARTH_RAY.map(v => v * 0.026) as RGB, hRay: 11.1 / R_MARS,
     mie: 0.15, mieColour: [1, 0.66, 0.42], g: 0.7, hMie: 11 / R_MARS,
+  },
+  pluto: {
+    top: 250 / R_PLUTO,
+    ray: EARTH_RAY.map(v => v * 0.0002) as RGB, hRay: 55 / R_PLUTO,
+    mie: 0.02, mieColour: [0.55, 0.75, 1], g: 0.65, hMie: 50 / R_PLUTO,
   },
 };
 
