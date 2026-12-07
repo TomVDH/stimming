@@ -986,7 +986,8 @@ addEventListener('keydown', e => {
 // A slow machine compiles for many seconds; the intro holds for it.
 const introDone = playIntro({ ready: pageReady(15000) });
 // Any key is a gesture here: I, L, S and the zoom keys wake the sound too.
-const kit = audioKit({ sleepMs: 3000 });
+// The mix sits 30% under the shell's 0.55 (Tom, 2026-12-06).
+const kit = audioKit({ gain: 0.385, sleepMs: 3000 });
 const snd = makeSound(kit, id => ui?.setting?.(id)?.value);
 
 /* ---------- GL ---------- */

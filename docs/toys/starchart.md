@@ -321,6 +321,7 @@ Only with `?fluid` in the address. Fire's 3D fluid (`starchart/fluid.js`, a trim
 
 Plays by default (Tom, 2026-11-25); a mute is stored and holds, so a muted boot makes no audio context at all. Any key or a click wakes the sound. Space makes no sound, so this is a sonification: each part has a visible cause and pans with its region.
 
+- The whole mix is 30 percent quieter: the audio kit's output gain is 0.385, not the shell's 0.55 (Tom, 2026-12-06, bean `stimming-2crw`).
 - The choir's base level is 0.85, 15 percent below the old level; the rumble keeps its level (Tom, 2026-11-25). `CHOIR` in `sound.js`; the Dev Choir level trims on top of it. The lab plays the same chain, so it matches.
 - Left alone, the sound rests, then stops (Tom, 2026-11-25). Its idle clock resets on input and on zooming closer than the full star; plain mouse movement over the stage and zooming at or beyond the full star do not wake it (Tom, 2026-11-25). The ramps run on the audio clock, so they add no frame work: one timer checks the idle time.
   - Rest, from 28 s idle over 10 s: the choir goes down 6 dB and a low pass closes from 20 kHz to 1.4 kHz, so it sounds a little dull. The middle singers go to 0.45, the high singers to 0.12 and the melody to 0.1 (`REST` in `choir.js`). The low singers and the rumble hold, so the bass comes forward.
