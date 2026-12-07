@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T05:58:32Z
-updated_at: 2026-12-07T06:04:49Z
+updated_at: 2026-12-07T06:06:47Z
 parent: stimming-dx20
 ---
 
@@ -14,8 +14,8 @@ A menu change and a new shared/emblems file, with Tom's yes in his words above; 
 
 - [x] icons/spike-flarestack-5.html: Current, A and D; emblems in icons/spike/emblems/flarestack5-{a,d}.svg
 - [x] icons/sheet.html: round 5 in the GALLERY row
-- [ ] Tom picks
-- [ ] shared/menu/icons/flarestack.js: the pick
-- [ ] shared/emblems/flarestack.svg and toys.json emblem
-- [ ] Commit and push
+- [x] Tom picks: A (Tom, 2026-12-06: "A")
+- [x] shared/menu/icons/flarestack.js: the pick
+- [x] shared/emblems/flarestack.svg and toys.json emblem
+- [x] Commit and push
 - [ ] Favicon: Tom runs tools/favicons.mjs

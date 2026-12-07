@@ -5095,7 +5095,7 @@
     "series": "vistas",
     "stage": "alpha",
     "version": "1.5",
-    "emblem": null,
+    "emblem": "shared/emblems/flarestack.svg",
     "accent": "oklch(0.8 0.16 60)",
     "sound": false,
     "access": {
