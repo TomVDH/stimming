@@ -30,6 +30,7 @@ A tree hung with old TV sets on a night stage, each set on its own channel. Clic
 - `channels.html?dev` adds `tvLight(ch)`. It gives a light value for `CH_LIGHT`: the classic light, scaled by the new mean over the classic mean.
 - `tests/tvtree-channels.test.mjs` checks that both libraries keep one shape.
 - `tvtree/lab.html` is the older four-tree lab, `noindex`.
+- Strict TypeScript in `src/`, bundled by esbuild to `dist/main.js` (`tools/build.mjs`). The module map: `src/README.md`.
 
 ## Direction
 
@@ -56,7 +57,14 @@ To write.
 ## Files
 
 <!-- gen:files -->
-To write.
+| File | Role |
+|---|---|
+| `index.html` | The page: the importmap, the intro and the bundle |
+| `src/` | The toy in TypeScript; the module map is `src/README.md` |
+| `dist/main.js` | The bundle; the build writes it, git ignores it |
+| `channels.js`, `channels-classic.js` | The channel libraries |
+| `channels.html` | The contact sheet |
+| `lab.html` | The older four-tree lab |
 <!-- /gen:files -->
 
 ## Render pipeline

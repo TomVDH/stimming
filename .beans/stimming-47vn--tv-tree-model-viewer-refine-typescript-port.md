@@ -1,0 +1,34 @@
+---
+# stimming-47vn
+title: 'TV tree: model viewer, refine, TypeScript port'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-07T01:07:17Z
+updated_at: 2026-12-07T01:32:12Z
+---
+
+Tom, 2026-12-06: "get a model viewer for all things in here -- and to seriously refine -- add new tv models etc etc -- and to clean up controls easter eggs and graphics and bring this into typescript and shared modules -- lets not change style yet".
+
+Runs beside stimming-7i4b (programme overhaul). This bean never edits channels.js, channels-classic.js, channels.html or tests/tvtree-channels.test.mjs. The library contract stays as it is.
+
+## Checklist
+
+- [x] Plan agreed with Tom
+- [x] TypeScript port in tvtree/src/: one module per model builder, no visible change
+- [x] Geometry check: every model matches the old build (46 checks, bit for bit, shaders as text)
+- [x] Frame check in the in-app pane: desktop and 375 x 812, every act and key, clean console
+- [ ] Model viewer page (noindex): every model alone, orbit camera
+- [ ] Audit of controls, eggs and graphics; Tom picks the cleanups
+- [ ] Cleanups, one at a time, each seen by Tom
+- [ ] New TV models, Tom picks which, each seen by Tom
+- [ ] Shared-module candidates proposed (own beans for shared/)
+- [ ] docs/toys/tvtree.md current
+
+## Plan (proposed to Tom, 2026-12-06)
+
+1. TypeScript port, no visible change. Proof: a probe page compares every model's vertex data with the old build, then a frame check.
+2. Model viewer: tvtree/viewer.html, noindex, orbit camera, stage or plain light.
+3. Audit list; Tom picks cleanups; one at a time.
+4. New TV models in today's style; Tom picks from viewer stills.
+5. Shared-module candidates, proposals only.
