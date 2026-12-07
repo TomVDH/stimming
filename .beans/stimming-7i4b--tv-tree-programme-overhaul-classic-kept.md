@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T00:49:22Z
-updated_at: 2026-12-07T00:53:03Z
+updated_at: 2026-12-07T01:06:05Z
 ---
 
 Tom (2026-12-06): "give all of them an opus 5.5 upgrade or make over -- keep the current as classic -- work 4 by 4".
@@ -15,7 +15,7 @@ Picks: a Settings switch (Programmes: New / Classic); same idea, richer; a compa
 ## Checklist
 
 - [x] Step 0: channels-classic.js frozen, Settings row, sheet ?compare and colour readout, test, doc lines
-- [ ] Batch 1: 00-03 Colour bars, Bounce, Ocean, Heart
+- [x] Batch 1: 00-03 Colour bars, Bounce, Ocean, Heart
 - [ ] Batch 2: 04-07 Cube, Test card, Fish, Eye
 - [ ] Batch 3: 08-11 Radar, Lava, Tree, Weather
 - [ ] Batch 4: 12-15 Clock, Countdown, Warp, Paddles
