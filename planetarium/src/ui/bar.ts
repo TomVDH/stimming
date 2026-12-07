@@ -26,10 +26,14 @@ const moonTray = (w: WorldId) => [item(w, 'World'), ...(MOONS[w] ?? []).map(id =
 
 const TURN_ICON = '<svg class="pl-turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.8v3.4h-3.4"/></svg>';
 const rateLabel = () => `${TURN_ICON}<span>${RATES.find(r => r[0] === state.rate)?.[1] ?? ''}</span>`;
-const worldLabel = () => {
-  const w = WORLDS[state.world];
+const bodyLabel = (id: WorldId) => {
+  const w = WORLDS[id];
   return glyph(w.id, 'pl-glyph pl-bar-glyph').replace('<svg ', `<svg style="color: color-mix(in oklch, ${w.colour}, white 25%)" `) + `<span>${w.name}</span>`;
 };
+// On a moon the World word names its world, and the Moons word the moon.
+const worldLabel = () => bodyLabel(homeOf(state.world));
+const MOONS_ICON = '<svg class="pl-turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.8a8.5 8.5 0 1 0 4.7 15.4A7 7 0 0 1 15.5 3.8z"/></svg>';
+const moonsLabel = () => WORLDS[state.world].parent ? bodyLabel(state.world) : `${MOONS_ICON}<span>Moons</span>`;
 
 // The scene binds these once it stands.
 export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, views() {}, zoom(_dz: number) {}, camera() {}, cut(_w: WorldId, _id: string) {}, cutStep() {}, earth() {}, moon() {}, sun() {}, post() {} };
@@ -163,11 +167,11 @@ export const ui = initPage({ id: TOY, bar: {
     } },
     // A world with moons shows this; the ribbon holds the world and its moons.
     // M opens the shown world's ribbon.
-    { verb: 'moons', label: 'Moons', key: 'M', onPress: () => trayOf(moonVerb(homeOf(state.world)))?.toggle(), tray: {
+    { verb: 'moons', label: moonsLabel(), key: 'M', onPress: () => trayOf(moonVerb(homeOf(state.world)))?.toggle(), tray: {
       ribbon: true, title: 'Moons', options: moonTray('earth'), closeKey: 'M', get: () => state.world, onPick: (v: string) => pickWorld(v as WorldId),
       onOpen: (on: boolean) => H.tray(on),
     } },
-    ...MOON_WORLDS.filter(w => w !== 'earth').map(w => ({ verb: moonVerb(w), label: 'Moons', onPress: () => trayOf(moonVerb(w))?.toggle(), tray: {
+    ...MOON_WORLDS.filter(w => w !== 'earth').map(w => ({ verb: moonVerb(w), label: moonsLabel(), onPress: () => trayOf(moonVerb(w))?.toggle(), tray: {
       ribbon: true, title: 'Moons', options: moonTray(w), closeKey: 'M', get: () => state.world, onPick: (v: string) => pickWorld(v as WorldId),
       onOpen: (on: boolean) => H.tray(on),
     } })),
@@ -261,9 +265,12 @@ export function tray(): Tray | null {
   return m?.isOpen ? m : trayOf('world');
 }
 // Each world's Moons shows only on that world and its moons.
-const syncMoons = () => { for (const w of MOON_WORLDS) { const a = ui.action(moonVerb(w)); if (a) a.hidden = homeOf(state.world) !== w; } };
-syncMoons();
 const setLabel = (verb: string, html: string) => { const a = ui.action(verb); if (a) a.label = html; };
+const syncMoons = () => {
+  for (const w of MOON_WORLDS) { const a = ui.action(moonVerb(w)); if (a) a.hidden = homeOf(state.world) !== w; }
+  setLabel(moonVerb(homeOf(state.world)), moonsLabel());
+};
+syncMoons();
 
 export function pickWorld(id: WorldId) {
   if (id === state.world) return;

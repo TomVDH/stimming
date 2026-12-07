@@ -41,7 +41,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | `world` (tray, W opens, W closes): the world tray, one ribbon in groups; on a moon it marks the moon's world. `moons` (tray, M opens, M closes): the world and its moons, one ribbon; shows only on a world with moons and on its moons (Earth). Each other world with moons has its own ribbon, `moons_<world>` (Saturn), with no key of its own: a tray fixes its tiles when the bar is built. M opens the shown world's ribbon. `turn` (T): Real time, ×5, ×10, ×25, ×100; each press shows the turn clock for 12 s. `info` (I): the card; again, the article |
+| Actions | `world` (tray, W opens, W closes): the world tray, one ribbon in groups; its word names the world with its glyph; on a moon it names and marks the moon's world. `moons` (tray, M opens, M closes): the world and its moons, one ribbon; shows only on a world with moons and on its moons (Earth). Its word reads Moons with a crescent on the world, and the moon's name with its glyph on a moon (Tom, 2026-12-06, his pick: 'Moon word + ribbon'). Each other world with moons has its own ribbon, `moons_<world>` (Saturn), with no key of its own: a tray fixes its tiles when the bar is built. M opens the shown world's ribbon. `turn` (T): Real time, ×5, ×10, ×25, ×100; each press shows the turn clock for 12 s. `info` (I): the card; again, the article |
 | Slider | None |
 | How to play | W, [ and ], M, T, L, scroll, drag, I |
 | Settings | Quality. Camera: Off or a space probe's camera over the final image (20, in time order: Explorer 6, Luna 3, TIROS-1, Ranger, Lunar Orbiter, Mariner 4, ATS-3, Zond 7, Mariner 10, Pioneer IPP, Viking Orbiter, Voyager ISS, Vega TVS, Galileo SSI, NEAR MSI, MGS MOC, Cassini ISS, New Horizons LORRI, DSCOVR EPIC, JunoCam). Filter: Off or one wavelength band, apart from the camera and in front of it, shown grey (Clear, UV 350 nm, Violet 410 nm, Blue 450 nm, Green 550 nm, Orange 615 nm, Red 650 nm, H-alpha 656 nm, Methane 619, 727 and 889 nm, Near IR 750 to 1000 nm) |
@@ -169,7 +169,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/locked.ts` | 105 | A hot world locked face to its star, in TSL: its own heat's glow, its star's light, the winds' grain |
 | `src/world/far.ts` | 40 | The far worlds: each one's star, heat and albedo; their materials |
 | `maps/` | 9.5 MB | Earth's, the Moon's, Mercury's and Mars's maps, 4096 × 2048 WebP; Earth's clouds 2048 × 1024; Jupiter's 3600 × 1800; Titan's 2048 × 1024 (`CREDITS.md`) |
-| `src/ui/bar.ts` | 302 | The bar, the Moons tray, the keys, the camera's, the cuts' and the card's Dev rows |
+| `src/ui/bar.ts` | 309 | The bar, the Moons tray, the keys, the camera's, the cuts' and the card's Dev rows |
 | `src/ui/glyphs.ts` | 37 | The tray icons |
 | `src/ui/info.ts` | 66 | The card, the article and the turn clock from the catalog kit |
 | `src/ui/orbit.ts` | 51 | The orbit mark on the card and the article: the planets' orbits on a log scale, this body's lit |
