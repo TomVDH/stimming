@@ -6,6 +6,7 @@ import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import { bindTilt } from './tilt.ts';
 import './scene/lamp.ts';
+import './qa.ts';
 import { printed } from './scene/face.ts';
 import { resize } from './view.ts';
 import { draw, wake } from './loop.ts';

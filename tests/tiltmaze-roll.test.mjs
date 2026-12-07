@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { accel, BALL_R, bounce, capture, HOLE_R, MAX_TILT, roll, ROLL, STEP } from '../tiltmaze/src/roll.ts';
-import { BOARD, HX, HZ, RAILS } from '../tiltmaze/src/boards.ts';
+import { BOARDS, HX, HZ, RAILS } from '../tiltmaze/src/boards.ts';
+import { beats, clock, parseBest } from '../tiltmaze/src/score.ts';
 
 const wall = { x0: 1, x1: 1.1, z0: -1, z1: 1 };
 
@@ -44,7 +45,29 @@ test('a hole takes a slow ball over it, not a fast one', () => {
   assert.equal(capture({ x: HOLE_R * 1.1, z: 0, vx: 0, vz: 0 }, holes), null);
 });
 
-test('the printed route stays clear of walls and holes', () => {
+test('the clock reads in tenths, with minutes from 60 s', () => {
+  assert.equal(clock(12.46), '12.4');
+  assert.equal(clock(59.99), '59.9');
+  assert.equal(clock(62.4), '1:02.4');
+});
+
+test('a best time is the lowest, and bad storage counts as none', () => {
+  assert.ok(beats(20, null) && beats(19, 20) && !beats(21, 20));
+  assert.equal(parseBest('18.20'), 18.2);
+  for (const bad of [null, '', 'x', '-3']) assert.equal(parseBest(bad), null);
+});
+
+BOARDS.forEach((BOARD, n) => {
+test(`board ${n + 1}: no hole lies under a wall`, () => {
+  for (const h of [...BOARD.holes, BOARD.goal]) {
+    for (const w of [...BOARD.walls, ...RAILS]) {
+      const d = Math.hypot(h.x - Math.min(w.x1, Math.max(w.x0, h.x)), h.z - Math.min(w.z1, Math.max(w.z0, h.z)));
+      assert.ok(d >= HOLE_R, `hole ${h.x}, ${h.z}`);
+    }
+  }
+});
+
+test(`board ${n + 1}: the printed route stays clear of walls and holes`, () => {
   const walls = [...BOARD.walls, ...RAILS];
   const r = BOARD.route;
   assert.deepEqual(r[0], BOARD.start);
@@ -61,7 +84,7 @@ test('the printed route stays clear of walls and holes', () => {
   }
 });
 
-test('board 1 has a clear way from the start to the goal', () => {
+test(`board ${n + 1} has a clear way from the start to the goal`, () => {
   const STEPS = 0.02;
   // The path stays this far outside each hole.
   const clear = HOLE_R + 0.02;
@@ -83,4 +106,5 @@ test('board 1 has a clear way from the start to the goal', () => {
     }
   }
   assert.ok(found);
+});
 });

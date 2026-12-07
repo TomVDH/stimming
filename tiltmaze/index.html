@@ -36,7 +36,21 @@
   cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='7' fill='none' stroke='%23000' stroke-opacity='.55' stroke-width='3.5'/%3E%3Ccircle cx='12' cy='12' r='7' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E") 12 12, crosshair;
 }
 .stage--tiltmaze canvas.on { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .stage--tiltmaze canvas { transition: none; } }
+/* The time, the best and the call word; none takes the pointer. */
+.hud, .call {
+  position: absolute; pointer-events: none; font-family: var(--slab);
+  color: oklch(0.96 0.03 85); text-shadow: 0 1px 3px oklch(0.2 0.03 60 / 0.85);
+  text-transform: uppercase; letter-spacing: 0.06em; font-variant-numeric: tabular-nums;
+}
+.hud { right: max(18px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); text-align: right; font-size: 28px; font-weight: 800; line-height: 1.25; }
+.hud div + div { font-size: 14px; font-weight: 500; }
+.call { left: 0; right: 0; top: 40%; text-align: center; font-size: 32px; font-weight: 800; opacity: 0; }
+.call.say { animation: say 1.6s ease-out forwards; }
+@keyframes say { 0% { opacity: 0; transform: translateY(8px); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .stage--tiltmaze canvas { transition: none; }
+  @keyframes say { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+}
 </style>
 </head>
 <body>

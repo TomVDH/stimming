@@ -1,9 +1,11 @@
-// The bar: Reset, help, Settings, and the tuning rows in the Dev sheet.
+// The bar: the board pick, Reset, help, Settings and the Dev rows.
 import { initPage } from '../../../shared/stim.js';
 import { renderer, TOY } from '../setup.ts';
 import { ROLL } from '../roll.ts';
 import { flatten, TILT } from '../tilt.ts';
-import { restart } from '../play.ts';
+import { restart, setLayout } from '../play.ts';
+import { BOARDS } from '../boards.ts';
+import { loadBoard } from '../scene/board.ts';
 import { aim, CAM, type CamKey } from '../view.ts';
 import { fill, lamp } from '../scene/world.ts';
 import { wake } from '../loop.ts';
@@ -18,11 +20,34 @@ const row = (id: string, label: string, min: number, max: number, step: number, 
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) =>
   row(id, label, min, max, step, CAM[id], v => { CAM[id] = v; aim(); }, group);
 
+// The board persists per browser; storage is optional.
+const BOARD_KEY = `stimming.${TOY}.board`;
+const saved = (() => { try { return localStorage.getItem(BOARD_KEY); } catch { return null; } })();
+const first = BOARDS.findIndex((_, i) => String(i + 1) === saved);
+// A pick builds that board and puts the ball on its start.
+let on = -1;
+const pick = (id: string) => {
+  const n = Number(id) - 1;
+  if (n === on || !BOARDS[n]) return;
+  on = n;
+  loadBoard(BOARDS[n]);
+  setLayout(n);
+  try { localStorage.setItem(BOARD_KEY, id); } catch { /* storage is optional */ }
+  flatten();
+  wake();
+};
+pick(String(Math.max(0, first) + 1));
+
 export const ui = initPage({ id: TOY, silent: true, bar: {
+  choice: {
+    label: 'Board', value: String(on + 1), display: 'segments',
+    options: BOARDS.map((_, i) => ({ value: String(i + 1), label: String(i + 1), key: String(i + 1) })),
+    onPick: pick,
+  },
   actions: [
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: reset },
   ],
-  help: [['move', 'Tilt the board'], ['arrows', 'Tilt with keys'], ['brass ring', 'The goal'], ['R', 'Back to the start']],
+  help: [['move', 'Tilt the board'], ['arrows', 'Tilt with keys'], ['brass ring', 'The goal'], ['1 2 3', 'Pick a board'], ['R', 'Back to the start']],
   quality: true,
   reset,
   dev: [

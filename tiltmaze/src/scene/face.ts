@@ -1,5 +1,5 @@
 // The printed face of the board: grain, route line and hole numbers.
-import { BOARD, HX, HZ, RAIL } from '../boards.ts';
+import { BOARDS, HX, HZ, RAIL, type Board } from '../boards.ts';
 import { HOLE_R, BALL_R, type Spot } from '../roll.ts';
 import { grain, MAPLE, texture } from './wood.ts';
 
@@ -15,16 +15,17 @@ const pz = (z: number) => (z + D) * S;
 
 const INK = 'rgba(52, 24, 8, 0.82)';
 const FONT = `700 ${Math.round(0.082 * S)}px "Iosevka Term Slab"`;
+let layout: Board = BOARDS[0];
 
 // The room round a point, away from walls and edges.
 function room(x: number, z: number) {
   const edge = Math.min(HX - Math.abs(x), HZ - Math.abs(z));
-  return Math.min(edge, ...BOARD.walls.map(w =>
+  return Math.min(edge, ...layout.walls.map(w =>
     Math.hypot(x - Math.min(w.x1, Math.max(w.x0, x)), z - Math.min(w.z1, Math.max(w.z0, z)))));
 }
 // The distance from a point to the route line.
 function offRoute(x: number, z: number) {
-  const r = BOARD.route;
+  const r = layout.route;
   let best = Infinity;
   for (let i = 1; i < r.length; i++) {
     const a = r[i - 1], dx = r[i].x - a.x, dz = r[i].z - a.z;
@@ -53,10 +54,10 @@ function print() {
   g.lineJoin = g.lineCap = 'round';
   g.lineWidth = 0.014 * S;
   g.beginPath();
-  for (const p of BOARD.route) g.lineTo(px(p.x), pz(p.z));
+  for (const p of layout.route) g.lineTo(px(p.x), pz(p.z));
   g.stroke();
   g.lineWidth = 0.01 * S;
-  for (const [spot, r] of [[BOARD.start, BALL_R + 0.03], ...BOARD.holes.map(h => [h, HOLE_R + 0.012])] as [Spot, number][]) {
+  for (const [spot, r] of [[layout.start, BALL_R + 0.03], ...layout.holes.map(h => [h, HOLE_R + 0.012])] as [Spot, number][]) {
     g.beginPath();
     g.arc(px(spot.x), pz(spot.z), r * S, 0, Math.PI * 2);
     g.stroke();
@@ -64,11 +65,16 @@ function print() {
   g.font = FONT;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  BOARD.holes.forEach((h, i) => {
+  layout.holes.forEach((h, i) => {
     const p = labelAt(h);
     g.fillText(String(i + 1), px(p.x), pz(p.z));
   });
   face.needsUpdate = true;
 }
-// The first frame waits for the font.
-export const printed = document.fonts.load(FONT).then(print, print);
+// The first print waits for the font.
+let typed = false;
+export const printed = document.fonts.load(FONT).catch(() => []).then(() => { typed = true; print(); });
+export function printFace(next: Board) {
+  layout = next;
+  if (typed) print();
+}
