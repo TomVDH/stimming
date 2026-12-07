@@ -3,6 +3,7 @@
 import { MeshPhysicalNodeMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, type Texture, type Vector3 } from 'three/webgpu';
 import { bumpMap, dot, float, mix, modelWorldMatrixInverse, mx_fractal_noise_float, normalWorld, normalize, positionLocal, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { makeClouds } from './clouds.ts';
+import { makeEarthFlow } from './earthflow.ts';
 import { makeStorms } from './storms.ts';
 
 export type EarthMaps = { jan: Texture; jul: Texture; night: Texture; relief: Texture; clouds: Texture };
@@ -33,7 +34,9 @@ export function earthMaterial(maps: EarthMaps, sun: Vector3) {
   const material = new MeshPhysicalNodeMaterial({ metalness: 0, ior: 1.333 });
   const height = texture(maps.relief);
   // The shadows work in the globe's own space.
-  const clouds = makeClouds(maps.clouds);
+  // The winds move the clouds on Earth's own clock.
+  const flow = makeEarthFlow(maps.clouds);
+  const clouds = makeClouds(flow.cloud);
   const p = normalize(positionLocal), sunL = normalize(modelWorldMatrixInverse.mul(vec4(uniform(sun), 0)).xyz);
   const cover = clouds.cover(), shade = clouds.shadow(p, sunL);
   // A cloud passes 1 - R of the light, down to the ground and up again.
@@ -50,7 +53,7 @@ export function earthMaterial(maps: EarthMaps, sun: Vector3) {
   const lights = smoothstep(0.05, 0.85, texture(maps.night).r);
   const city = vec3(1, 0.6, 0.28).mul(lights.mul(dark).mul(1.4).mul(float(1).sub(cover.mul(0.85))));
   // Lightning lights the night side's thick clouds.
-  const storms = makeStorms(maps.relief, maps.clouds);
+  const storms = makeStorms(maps.relief, flow.cells);
   material.emissiveNode = city.add(storms.glow(p, cover).mul(dark));
-  return { material, season, relief, glint, clouds, cover, storms };
+  return { material, season, relief, glint, clouds, cover, storms, flow };
 }

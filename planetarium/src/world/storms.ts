@@ -1,13 +1,15 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
 // Lightning in Earth's thunderstorms: flashes light thick clouds from inside.
-// Storms sit only on thick cloud brighter than its surroundings: fronts and convective clusters.
+// Storms sit only on thick cloud brighter than its surroundings: fronts, clusters, hurricanes.
+// The winds carry the clouds; each step's cell map says where the thick cloud is now.
 // Most storms fall in the tropics and over land, as the climatology shows.
 // Whole systems wax and wane together; each storm flashes in short flickering bursts.
 import { abs, cos, exp, float, floor, fract, length, mix, mod, mx_cell_noise_float, mx_noise_float, sin, smoothstep, step, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import type { Texture } from 'three/webgpu';
 
 // Cells of 3 degrees: 120 round the globe, 60 from pole to pole.
-const NU = 120, NV = 60, CELL = 3;
+export const NU = 120, NV = 60;
+const CELL = 3;
 // A storm system waxes and wanes over about a minute of screen time.
 const LIFE = 60;
 // Lightning seen through cloud tops is blue-white, in linear light.
@@ -16,9 +18,9 @@ const FLASH = [0.55, 0.72, 1];
 // A gaussian of x over w.
 const bell = (x, w) => { const u = x.div(w); return exp(u.mul(u).negate()); };
 
-// relief holds land in alpha; clouds is the cloud map.
-// Level 5 of relief and level 4 of clouds are near one cell a texel; level 7 is the cell's region.
-export function makeStorms(relief: Texture, clouds: Texture) {
+// relief holds land in alpha; level 5 is near one cell a texel.
+// cells holds one texel a cell: the cloud's thickness in R, its region's in G.
+export function makeStorms(relief: Texture, cells: Texture) {
   const strength = uniform(1), pace = uniform(1), time = uniform(0);
 
   // p is the unit point in globe space; cover is the cloud reflectance there.
@@ -38,7 +40,7 @@ export function makeStorms(relief: Texture, clouds: Texture) {
       const mid = id.add(0.5).div(vec2(NU, NV));
       const land = texture(relief, mid).level(5).a;
       // A storm needs thick cloud that stands out from its region.
-      const thick = texture(clouds, mid).level(4).r, around = texture(clouds, mid).level(7).r;
+      const cell = texture(cells, mid), thick = cell.r, around = cell.g;
       const stormy = smoothstep(0.28, 0.42, thick).mul(smoothstep(0.03, 0.1, thick.sub(around)));
       // The sea and the high latitudes get fewer.
       const climate = smoothstep(58, 25, lat).mul(mix(0.35, 1, land));

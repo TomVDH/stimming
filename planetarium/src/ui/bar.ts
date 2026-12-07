@@ -183,6 +183,8 @@ export const ui = initPage({ id: TOY, bar: {
       options: BAND_OPTIONS, onPick: (v: string) => pickBand(v) },
   ],
   dev: [
+    { type: 'choice', id: 'spinHold', group: 'Turn', label: 'Globe', hint: "Held: the globe stands still; its clock, clouds and winds run on.", value: 'turns',
+      options: [{ value: 'turns', label: 'Turns' }, { value: 'held', label: 'Held' }], onPick: () => H.camera() },
     { type: 'choice', id: 'views', group: 'Zoom', label: 'Views', hint: 'Orbit: a plain orbit and zoom. Crest: the long lens, wide and full stops.', value: 'orbit', persist: true,
       options: [{ value: 'orbit', label: 'Orbit' }, { value: 'crest', label: 'Crest' }], onPick: () => H.views() },
     // Weight 2 is the house zoom, as Star Chart's.
@@ -193,7 +195,7 @@ export const ui = initPage({ id: TOY, bar: {
       options: [{ value: 'today', label: 'Today' }, { value: 'jan', label: 'January' }, { value: 'jul', label: 'July' }], onPick: () => H.earth() },
     { type: 'slider', id: 'glint', group: 'Earth', label: 'Glint', hint: "The sea's roughness: smaller gives a tighter, brighter glint.", min: 0.05, max: 0.6, step: 0.01, value: 0.25, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'air', group: 'Earth', label: 'Air', hint: "The air's light: 1 matches the Sun's.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
-    { type: 'slider', id: 'clouds', group: 'Earth', label: 'Clouds', hint: "The clouds' thickness: 0 clears the sky; 1 is NASA's map.", min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
+    { type: 'slider', id: 'clouds', group: 'Earth', label: 'Clouds', hint: "The clouds' thickness: 0 clears the sky; 1 is twice NASA's map.", min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'aurora', group: 'Earth', label: 'Aurora', hint: "The aurora's brightness: 0 hides it.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'lightning', group: 'Earth', label: 'Lightning', hint: "The flashes' brightness: 0 hides them.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'relief', group: 'Earth', label: 'Relief', hint: 'How strongly the mountains shade the light.', min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },

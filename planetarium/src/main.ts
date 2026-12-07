@@ -175,12 +175,15 @@ try {
     if (earth) { earth.storms.time.value += dt * pace; earth.storms.pace.value = pace; }
     const g = globes[state.world], turn = rate * dt * pace;
     const sec = turn * Math.abs(days()) * 86400 / (2 * Math.PI);
-    g.spin.rotation.y += Math.sign(days()) * turn;
+    // Dev › Turn › Globe holds the globe still; its clock and winds run on.
+    if (ui.setting('spinHold').value !== 'held') g.spin.rotation.y += Math.sign(days()) * turn;
     time[homeOf(state.world)] += sec;
     // Saturn's clouds flow on its own true clock.
     if (homeOf(state.world) === 'saturn') saturn.update(view.renderer, time.saturn);
     uranus.update(time.uranus);
     if (homeOf(state.world) === 'jupiter') jupiter.update(view.renderer, time.jupiter);
+    // Earth's winds carry its clouds on its own true clock.
+    if (earth && homeOf(state.world) === 'earth') earth.flow.update(view.renderer, time.earth);
     venus.update(time.venus);
     // A far world's winds blow on its own true clock.
     far.update(state.world, time[state.world]);
@@ -269,6 +272,7 @@ try {
   await view.renderer.compileAsync(view.scene, view.camera);
   saturn.start(view.renderer);
   jupiter.start(view.renderer);
+  earth?.flow.start(view.renderer);
   new ResizeObserver(() => { view.resize(); loop.request(); }).observe(stage);
   ui.onCover?.(() => { view.resize(); loop.request(); });
   whenVisible(stage, on => loop.show(on));
