@@ -154,7 +154,7 @@ try {
   };
   // Earth and the Moon stand where today's phase puts them, then move on Earth's clock.
   const day0 = Date.now();
-  const system = () => {
+  const lockSystem = () => {
     // Other worlds' moons stand on their orbits, on the world's clock.
     if (homeOf(state.world) !== 'earth') { placeMoonGlobes(globes, homeOf(state.world), state.world, time[homeOf(state.world)] + (ahead[homeOf(state.world)] ?? 0)); return; }
     const a = moonAngle(angleOf([SUN.x, SUN.y, SUN.z]), day0, time.earth);
@@ -165,6 +165,11 @@ try {
     }
     // The Moon keeps one face to Earth.
     globes.moon.spin.rotation.y = a + Math.PI;
+  };
+  const system = () => {
+    lockSystem();
+    // A posed moon turns away from its lock for its photo.
+    globes[state.world].spin.rotation.y += posed.off;
   };
 
   const frame = (stage.closest('.stim-frame') || stage.parentElement) as HTMLElement;
@@ -274,7 +279,7 @@ try {
   };
   const loop = createLoop(view, step, () => rig.busy(), () => clockOn);
   // The glide in shows the world as its first probe saw it.
-  const first = makeFirstLight({ post: view.post, probeOf: probePreset, bandOf, world: () => state.world, spin: id => globes[id].spin, aim: (y, p, r) => { if (rig.turn.dragging) { rig.turn.roll = 0; return false; } Object.assign(rig.turn, { yaw: y, goalY: y, vy: 0, pitch: p, goalP: p, vp: 0, roll: r }); return true; }, lens: deg => { rig.cam.tele = deg; }, open: () => n('lens'), restore: () => H.post(), request: () => loop.request() });
+  const first = makeFirstLight({ post: view.post, probeOf: probePreset, bandOf, world: () => state.world, spin: id => globes[id].spin, locked: id => !!WORLDS[id].parent, aim: (y, p, r) => { if (rig.turn.dragging) { rig.turn.roll = 0; return false; } Object.assign(rig.turn, { yaw: y, goalY: y, vy: 0, pitch: p, goalP: p, vp: 0, roll: r }); return true; }, lens: deg => { rig.cam.tele = deg; }, open: () => n('lens'), restore: () => H.post(), request: () => loop.request() });
   // A world pick dips to black, swaps at the dark point, then glides in.
   // Tom, 2026-12-07: "just like with star chart -- there is a fade to black".
   const DIP_DOWN = 400, DIP_UP = 1100;

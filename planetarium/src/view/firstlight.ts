@@ -24,7 +24,9 @@ export const FIRST: Partial<Record<WorldId, { camera: string | null; band: strin
   // Mariner 10, 5 February 1974: Venus's cloud markings, first seen in UV.
   venus: { camera: 'mariner10', band: 'uv' },
   // Luna 3, 7 October 1959: the first picture of the far side, on film.
-  moon: { camera: 'luna3', band: null },
+  // The probe stood about 65,000 km out, the Sun behind it; a 3 degree lens puts the eye there.
+  // The Moon's map sits 180 degrees round: lon -60 faces 120 east.
+  moon: { camera: 'luna3', band: null, pose: { yaw: -60, pitch: 5, roll: 0, lon: -60, lens: 3 }, glide: 10000 },
   // Voyager 1, 9 January 1979 (PIA01509): a 26 degree phase, the Sun to the right.
   // The eye sits 5 degrees south; the Great Red Spot sits below the centre.
   // Apollo 17, 7 December 1972 (AS17-148-22727): the Blue Marble, the Sun behind the camera.
@@ -51,7 +53,8 @@ const HOLD_STILL_MS = 3000;
 const ease = (k: number) => k * k * (3 - 2 * k);
 
 // On while a posed globe stands still for its photo.
-export const posed = { on: false };
+// off turns a locked moon away from its lock, in radians.
+export const posed = { on: false, off: 0 };
 
 // The glide in's time for a world.
 export const glideOf = (id: WorldId) => FIRST[id]?.glide ?? GLIDE_MS;
@@ -81,6 +84,8 @@ export function makeFirstLight(o: {
   world: () => WorldId;
   // The world's turning globe.
   spin: (id: WorldId) => Object3D;
+  // True for a moon that keeps one face to its world.
+  locked: (id: WorldId) => boolean;
   // Sets the eye's azimuth, elevation and roll in radians; false while the player turns the view.
   aim: (yaw: number, pitch: number, roll: number) => boolean;
   // Sets the orbit's lens in degrees; 0 gives the player's lens back.
@@ -97,6 +102,7 @@ export function makeFirstLight(o: {
     if (!on) return;
     on = null;
     posed.on = false;
+    posed.off = 0;
     o.lens(0);
     clearTimeout(timer);
     cancelAnimationFrame(raf);
@@ -105,22 +111,25 @@ export function makeFirstLight(o: {
   };
   // The eye turns back from the pose; a drag or a world change stops it.
   // The globe turns with the eye, so its face holds still and only the light moves.
-  const turnBack = (id: WorldId, yaw: number, pitch: number, roll: number) => {
+  // A locked moon turns back to its lock instead.
+  const turnBack = (id: WorldId, yaw: number, pitch: number, roll: number, off: number) => {
     const t0 = performance.now(), spin = o.spin(id), a0 = spin.rotation.y;
     posed.on = true;
+    posed.off = off;
     let free = false;
     const tick = () => {
-      if (o.world() !== id) { posed.on = false; o.lens(0); return; }
+      if (o.world() !== id) { posed.on = false; posed.off = 0; o.lens(0); return; }
       const k = Math.min(1, (performance.now() - t0) / RETURN_MS);
       const r = 1 - ease(k);
       // The lens opens to the player's as the eye comes in; the size holds.
       o.lens(Math.exp(r * Math.log(FIRST[id]?.pose?.lens ?? TELE) + (1 - r) * Math.log(o.open() || FULL_LENS)));
       // A drag frees the eye; the lens still opens.
       if (!free && !o.aim(yaw * r, pitch * r, roll * r)) { free = true; posed.on = false; }
-      if (!free) spin.rotation.y = a0 + yaw * r - yaw;
+      if (off) posed.off = off * r;
+      else if (!free) spin.rotation.y = a0 + yaw * r - yaw;
       o.request();
       if (k < 1) back = requestAnimationFrame(tick);
-      else { posed.on = false; o.lens(0); }
+      else { posed.on = false; posed.off = 0; o.lens(0); }
     };
     tick();
   };
@@ -132,7 +141,7 @@ export function makeFirstLight(o: {
       o.post.fade(1 - ease(k));
       o.request();
       if (k < 1) raf = requestAnimationFrame(tick);
-      else { const id = on, f = id && FIRST[id]; end(true); if (f && f.pose) turnBack(id, f.pose.yaw * DEG, f.pose.pitch * DEG, f.pose.roll * DEG); }
+      else { const id = on, f = id && FIRST[id], off = posed.off; end(true); if (f && f.pose) turnBack(id, f.pose.yaw * DEG, f.pose.pitch * DEG, f.pose.roll * DEG, off); }
     };
     tick();
   };
@@ -145,7 +154,15 @@ export function makeFirstLight(o: {
     posed.on = false;
     o.lens(0);
     // The eye and the globe stand as the photo saw them.
-    if (f.pose) { o.lens(f.pose.lens ?? TELE); o.aim(f.pose.yaw * DEG, f.pose.pitch * DEG, f.pose.roll * DEG); face(o.spin(id), f.pose); posed.on = true; }
+    if (f.pose) {
+      o.lens(f.pose.lens ?? TELE);
+      o.aim(f.pose.yaw * DEG, f.pose.pitch * DEG, f.pose.roll * DEG);
+      const s = o.spin(id), a = s.rotation.y - posed.off;
+      face(s, f.pose);
+      // A locked moon keeps the turn as an offset from its lock, the short way round.
+      posed.off = o.locked(id) ? Math.atan2(Math.sin(s.rotation.y - a), Math.cos(s.rotation.y - a)) : 0;
+      posed.on = true;
+    }
     o.post.probe(cam);
     o.post.band(f.band ? o.bandOf(f.band) : null);
     o.post.fade(1);
