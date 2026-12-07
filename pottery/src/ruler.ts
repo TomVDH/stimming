@@ -3,11 +3,12 @@ import { BoxGeometry, CanvasTexture, Group, Mesh, MeshStandardMaterial, SRGBColo
 import { scene } from './world.ts';
 import { TOY } from './setup.ts';
 import { LUMP } from './clay.ts';
+import { PAN } from './studio.ts';
 
 // One scene unit is 30 cm, so the fresh lump stands about 10 cm.
 export const CM = 1 / 30;
-// The ruler: place beside the wheel, length in cm, face width, foot below the wheel head.
-export const RULER = { x: 1.1, z: 0, cm: 60, w: 0.12, foot: 0.08 };
+// The ruler: place on the pan rim, length in cm, face width.
+export const RULER = { x: PAN.inner + 0.05, z: 0, cm: 60, w: 0.12 };
 
 const BEST_KEY = `stimming.${TOY}.best`;
 // The best height in scene units; storage is optional.
@@ -51,18 +52,19 @@ const stick = new Mesh(new BoxGeometry(RULER.w, len, 0.02), [plain, plain, plain
 wood.map = face();
 stick.position.y = len / 2;
 ruler.add(stick);
-// A heavy little foot keeps it upright below the wheel head.
-const foot = new Mesh(new BoxGeometry(RULER.w * 2.2, 0.04, 0.16), new MeshStandardMaterial({ color: 0x5b5f64, roughness: 0.5, metalness: 0.6 }));
-foot.position.y = -RULER.foot + 0.02;
-ruler.add(foot);
-const post = new Mesh(new BoxGeometry(RULER.w * 0.6, RULER.foot, 0.03), plain);
-post.position.y = -RULER.foot / 2;
-ruler.add(post);
+// A steel clamp holds it on the splash pan's rim.
+const steel = new MeshStandardMaterial({ color: 0x6a6e74, roughness: 0.4, metalness: 0.75 });
+const clamp = new Mesh(new BoxGeometry(RULER.w * 1.5, 0.12, 0.16), steel);
+clamp.position.y = PAN.rim - 0.03;
+ruler.add(clamp);
+const screw = new Mesh(new BoxGeometry(0.03, 0.03, 0.05), steel);
+screw.position.set(0, PAN.rim - 0.03, -0.1);
+ruler.add(screw);
 // The pencil mark: a graphite stroke across the face, a hair proud of it.
 const mark = new Mesh(new BoxGeometry(RULER.w * 1.08, 0.009, 0.004), new MeshStandardMaterial({ color: 0x24262b, roughness: 0.35, metalness: 0.4 }));
 mark.position.z = 0.012;
 ruler.add(mark);
-for (const m of [stick, foot, post]) { m.castShadow = true; m.receiveShadow = true; }
+for (const m of [stick, clamp, screw]) { m.castShadow = true; m.receiveShadow = true; }
 scene.add(ruler);
 
 export function placeRuler() {

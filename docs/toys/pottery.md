@@ -33,6 +33,7 @@ A ruler stands beside the wheel. A pencil mark on it shows the tallest standing 
 
 - Close 3D, a little from above. The clay fills the middle on a warm plain backdrop (Tom, 2026-12-06).
 - A bright studio in soft daylight, wet clay. Not Lathe's dim workshop.
+- A pale splash pan with a ring of wet slip, a slate cabinet, a warm grey wall and floor. The ruler clamps to the pan rim.
 
 ## Controls
 
@@ -89,7 +90,8 @@ None.
 | `src/main.ts` | | Boot |
 | `src/setup.ts` | | Stage, canvas, renderer, intro |
 | `src/state.ts` | | Values more than one module writes |
-| `src/world.ts` | | Scene, light, wheel head |
+| `src/world.ts` | | Scene, daylight, wheel head |
+| `src/studio.ts` | | Splash pan, slip ring, cabinet, floor, wall, fog |
 | `src/clay.ts` | | The clay wall and the pull (pure) |
 | `src/pot.ts` | | The turned mesh from the clay |
 | `src/input.ts` | | Pointer to hand |
@@ -103,8 +105,8 @@ None.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Shadow | Shadow map | three.js depth | The key light's shadow of the pot and ruler |
-| Scene | Canvas | `MeshStandardMaterial`; pot: `MeshPhysicalMaterial` with clearcoat, patched by `onBeforeCompile` | Wheel head, pot and ruler, ACES tone map |
+| Shadow | Shadow map, 2048 | three.js depth | The key light's soft shadow of the pot, ruler, pan and cabinet |
+| Scene | Canvas | `MeshStandardMaterial`; pot and slip ring: `MeshPhysicalMaterial` with clearcoat, the pot patched by `onBeforeCompile` | Studio, brushed aluminium wheel head, pot and ruler, ACES tone map, fog |
 
 ### Uniforms
 

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:07:47Z
-updated_at: 2026-12-07T01:34:53Z
+updated_at: 2026-12-07T01:42:05Z
 parent: stimming-p0bu
 ---
 
@@ -33,4 +33,6 @@ Idea 291. Stack type: Scene (three.js 0.170, TypeScript in pottery/src/). Plan: 
 
 - Step 4: Tom said good (2026-12-06).
 
-- Step 5 built and pushed; waits on Tom's judgement.
+- Step 5: Tom said good (2026-12-06).
+
+- Step 6 built and pushed; waits on Tom's judgement.

@@ -4,6 +4,7 @@ import { onReducedChange, whenVisible } from '../../shared/stim.js';
 import { state } from './state.ts';
 import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './world.ts';
+import './studio.ts';
 import { bindPointer } from './input.ts';
 import { resize } from './view.ts';
 import { draw, wake } from './loop.ts';
