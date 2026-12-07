@@ -183,8 +183,9 @@ try {
     // Past the edge the ball repeats on every side, each copy turned.
     // Past the mirrors a threshold shows, picked at random.
     view.camera.updateMatrixWorld();
-    const by = isWeb ? clamp((zoom.cam.z - MIRROR - 0.2) / 1.3) : 0;
-    beyond.set(by, beyT, 2 * half / Math.max(1, canvas.clientHeight), view.camera);
+    // deep: the zoom past the threshold's arrival, to the far stop; some scenes fly on.
+    const by = isWeb ? clamp((zoom.cam.z - MIRROR - 0.2) / 1.3) : 0, deep = isWeb ? clamp((zoom.cam.z - MIRROR - 1.5) / 1.5) : 0;
+    beyond.set(by, beyT, 2 * half / Math.max(1, canvas.clientHeight), view.camera, deep);
     edge.U.dip.value = isWeb ? clamp((zoom.cam.z - EDGE) / 0.6) : 0;
     // Some thresholds take the hall's place; the hall gives way to them.
     mirror.U.fade.value = edge.U.dip.value * (beyond.hidesMirror() ? 1 - clamp(by / 0.2) : 1);

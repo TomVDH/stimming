@@ -3,10 +3,11 @@
 // The hall's flat lattice curls back into a shell; we lived on its inner skin.
 // After the hollow-world maps: an engraved shell, open at both poles, with auroras.
 // A central sun turns inside, half lit and half dark; the stars are motes within.
-import { Fn, float, vec2, vec3, vec4, uniform, uv, varying, instancedBufferAttribute, texture3D, positionWorld, positionLocal, cameraPosition, sqrt, max, min, clamp, cos, sin, dot, exp, abs, fract, asin, atan, length, normalize, cross, fwidth } from 'three/tsl';
+import { Fn, float, vec2, vec3, vec4, uniform, uv, varying, instancedBufferAttribute, positionWorld, positionLocal, cameraPosition, sqrt, max, min, clamp, cos, sin, dot, exp, abs, fract, asin, atan, length, normalize, cross, fwidth } from 'three/tsl';
 import { AdditiveBlending, CylinderGeometry, DoubleSide, Group, InstancedBufferAttribute, Mesh, MeshBasicNodeMaterial, SphereGeometry, Sprite, SpriteNodeMaterial, Vector3 } from 'three/webgpu';
 import type { Ctx, Threshold } from '../beyond.ts';
-import { SKIN as HALL_SKIN, FOAM, dipole, unit } from '../edge.ts';
+import { SKIN as HALL_SKIN } from '../edge.ts';
+import { Q, copyLook } from './copy.ts';
 
 // The hall's cells: N each way, as mirror.ts lays them.
 const N = 8;
@@ -14,8 +15,8 @@ const N = 8;
 const SHELL = 2.2;
 // Past the hall the lattice runs at this many cells a step, jittered, so no moiré shows.
 const SPARSE = 2, JITTER = 0.35;
-// A copy's quad half width, in ball radii; the skin's depth, as a part of the radius.
-const Q = 1.1, SKIN = 0.06;
+// The skin's depth once the shell closes, as a part of the radius.
+const SKIN = 0.06;
 // The shell turns about the view's up axis this fast, in radians a second.
 const SPIN = 0.025;
 // The polar openings start at this latitude.
@@ -84,21 +85,12 @@ export function createHollow({ S, basis, noise }: Ctx): Threshold {
   // The copy's cell, as the hall numbers it, so its foam matches the hall's copy.
   const vC = varying(vec3(cos(a.y), sin(a.y), 0).mul(a.x.div(C)));
   cm.colorNode = (() => {
-    const q = uv().sub(0.5).mul(2 * Q), b2 = dot(q, q);
     // The hall's thin skin thickens as the shell closes, so far copies do not alias.
     const sk = mix01(float(SKIN / HALL_SKIN), U.on).mul(HALL_SKIN);
-    const half = sqrt(max(float(1).sub(b2), 0)), halfI = sqrt(max(float(1).sub(sk).pow(2).sub(b2), 0));
-    const shell = half.sub(halfI).div(sk);
-    // The foam, the mottle and the warm side, as the hall draws them.
-    const c = cos(vA), s = sin(vA);
-    const p = vec3(q.x.mul(c).sub(q.y.mul(s)), q.x.mul(s).add(q.y.mul(c)), 0).mul(FOAM).add(vC.mul(0.371));
-    const foam = sstep(0.36, 0.6, texture3D(noise, p).level(0).b);
-    const mottle = texture3D(noise, vec3(q, 0.5).mul(1.6).add(vC.mul(0.53))).level(0).a.mul(0.6).add(0.7);
-    const skin = dipole(unit(q), vec2(c, s), float(1)).mul(shell.mul(mottle).mul(0.018));
-    const web = vec3(0.62, 0.58, 0.86).mul(half.mul(0.007).add(foam.mul(half).mul(0.025)));
+    const { light, half, foam } = copyLook(noise, vA, vC, sk);
     // A copy that faces the sun is lit gold by it.
     const lit = vec3(1.0, 0.8, 0.5).mul(half.mul(0.004).add(foam.mul(half).mul(0.014))).mul(vF).mul(U.on);
-    return vec4(web.add(skin).add(lit).mul(vL).mul(U.fade), 1);
+    return vec4(light.add(lit).mul(vL).mul(U.fade), 1);
   })();
   const copies = new Sprite(cm);
   copies.count = A.length / 4;

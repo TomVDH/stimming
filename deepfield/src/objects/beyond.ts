@@ -6,6 +6,8 @@ import { createBubbles } from './beyond/bubbles.ts';
 import { createRender } from './beyond/render.ts';
 import { createFoam } from './beyond/foam.ts';
 import { createHollow } from './beyond/hollow.ts';
+import { createBranes } from './beyond/branes.ts';
+import { createFirmament } from './beyond/firmament.ts';
 
 // R: our ball's radius; S: the hall's radius, both in Mpc. Scenes scale to S.
 export type Ctx = { R: number; S: number; basis: { rt: Vector3; u: Vector3; d: Vector3 }; noise: Data3DTexture };
@@ -13,14 +15,17 @@ export type Ctx = { R: number; S: number; basis: { rt: Vector3; u: Vector3; d: V
 export type Threshold = {
   id: string;
   group: Group;
-  U: { fade: { value: number }; t: { value: number }; px: { value: number } };
+  // deep, if the scene has it: the zoom on to the far stop, 0 to 1.
+  U: { fade: { value: number }; t: { value: number }; px: { value: number }; deep?: { value: number } };
   // Optional work once a frame, while the scene shows.
   frame?: (cam: Camera) => void;
+  // Optional: runs once each time the scene is picked; t is the scene clock.
+  enter?: (t: number) => void;
   // True: the hall of mirrors gives way as the scene comes in.
   hideMirror?: boolean;
 };
 
-const MAKERS = [createBubbles, createRender, createFoam, createHollow];
+const MAKERS = [createBubbles, createRender, createFoam, createHollow, createBranes, createFirmament];
 
 export type Bag = { load: () => string; save: (v: string) => void };
 
@@ -46,17 +51,19 @@ export function createBeyond(ctx: Ctx, bag: Bag, force?: string | null) {
     return byId(id)!;
   };
   // Each push past the mirrors picks again; the pick holds until the zoom comes back.
-  const set = (fade: number, t: number, px: number, cam: Camera) => {
+  const set = (fade: number, t: number, px: number, cam: Camera, deep = 0) => {
     if (fade <= 0) armed = true;
-    else if (armed) { armed = false; cur = next(); }
+    else if (armed) { armed = false; cur = next(); cur.enter?.(t); }
     for (const s of all) s.group.visible = s === cur && fade > 0;
     if (!cur || fade <= 0) return;
     cur.U.fade.value = fade;
     cur.U.t.value = t;
     cur.U.px.value = px;
+    if (cur.U.deep) cur.U.deep.value = deep;
     cur.frame?.(cam);
   };
   // Every scene shows for the first compile.
   const showAll = (on: boolean) => { for (const s of all) s.group.visible = on; };
-  return { group, set, showAll, current: () => cur?.id ?? null, hidesMirror: () => !!cur?.hideMirror, ids: all.map(s => s.id) };
+  // scene: one threshold by id, for checks under ?dev.
+  return { group, set, showAll, current: () => cur?.id ?? null, hidesMirror: () => !!cur?.hideMirror, ids: all.map(s => s.id), scene: byId };
 }

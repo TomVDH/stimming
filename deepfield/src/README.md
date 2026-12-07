@@ -22,3 +22,4 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/deepfield
 1. Add a file to `objects/beyond/` that returns a `Threshold`: an id, a group, and `fade`, `t` and `px` uniforms.
 2. Scale it to `S`, the hall's radius; draw it round the origin in the hall's view axes.
 3. Add its maker to `MAKERS` in `beyond.ts`. `?dev&beyond=<id>` holds it for checks.
+4. Optional: `enter(t)` runs on each pick; a `deep` uniform takes the zoom on to the far stop, 0 to 1. The frame keeps no depth: draw order hides what is behind.
