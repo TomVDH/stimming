@@ -3,7 +3,7 @@
 // K: gasgiant/sky.js: light through a ring, forward scatter by dust, the planet's shadow on the rings.
 // A classical slab: single scatter, reflected on the lit face, passed through on the unlit face.
 import { ClampToEdgeWrapping, CustomBlending, DataTexture, DataUtils, DoubleSide, HalfFloatType, LinearFilter, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat, RingGeometry, type Vector3 } from 'three/webgpu';
-import { abs, cameraPosition, dot, exp, float, fract, fwidth, length, max, mix, modelWorldMatrixInverse, mx_noise_float, normalize, positionLocal, select, sin, smoothstep, sqrt, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, atan, cameraPosition, clamp, dot, exp, float, fract, fwidth, length, max, min, mix, modelWorldMatrixInverse, mx_noise_float, normalize, positionLocal, select, sin, smoothstep, sqrt, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { RING_N, RING_R0, RING_R1, ringData } from './ringdata.ts';
 import { R_KM } from './bands.ts';
 
@@ -11,6 +11,12 @@ import { R_KM } from './bands.ts';
 const SUNK = 3 / Math.PI;
 // Multiple scatter in a dense ring: single scatter alone leaves the B ring a quarter as bright as seen.
 const MULTI = 4;
+// The Keeler gap's edges and the ring just inside it, in km (ringdata.ts GAPS).
+const KEELER = [136485, 136527], KEELER_EDGE = 136400;
+// Daphnis's orbit, in km (daphnis.ts).
+const DAPH_KM = 136505;
+// The edge waves: their height and their fade downstream, in km, after Weiss and others (2009).
+const WAVE_KM = 1.5, WAVE_FADE = 600;
 
 function ringTexture() {
   const data = ringData(), u = new Uint16Array(data.length);
@@ -33,6 +39,8 @@ export function makeRings(sunDir: Vector3, flat: number) {
   const map = ringTexture(), prof = texture(map);
   // on: 1 shows the rings and their shadow.
   const strength = uniform(1), on = uniform(0);
+  // Daphnis's angle in the mesh's plane (daphnis.ts sets it).
+  const daphnis = uniform(0);
   // The profile at radius r, in planet radii: albedo and depth, then dust.
   const at = r => r.sub(RING_R0).div(RING_R1 - RING_R0);
   const look = r => prof.sample(vec2(at(r), 0.25));
@@ -54,7 +62,22 @@ export function makeRings(sunDir: Vector3, flat: number) {
   const ang = vec2(p.x, p.y).div(max(r, 1e-3));
   const wake = mx_noise_float(vec3(ang.mul(r.mul(900)), km.div(40))).mul(0.25);
   const grain = float(1).add(fine.mul(float(1).sub(smoothstep(2, 9, px)))).add(wake.mul(float(1).sub(smoothstep(20, 90, px))));
-  const tau = ring.a.mul(grain).max(0);
+  // The Keeler gap, drawn sharp: Daphnis raises waves on its edges (Weiss and others, 2009).
+  // Inner particles pass Daphnis ahead of it, outer ones behind: each edge waves downstream.
+  // A wave's length is 3 pi times the edge's distance from Daphnis.
+  const ahead = atan(p.y, p.x).sub(daphnis).add(Math.PI).mod(2 * Math.PI).sub(Math.PI).mul(DAPH_KM);
+  const edge = (s, da) => select(s.greaterThan(0), sin(s.mul(2 / (3 * da))).mul(exp(s.div(-WAVE_FADE))).mul(WAVE_KM).mul(smoothstep(0, 3 * Math.PI * da * 0.25, s)), float(0));
+  const kIn = edge(ahead, DAPH_KM - KEELER[0]).add(KEELER[0]), kOut = edge(ahead.negate(), KEELER[1] - DAPH_KM).negate().add(KEELER[1]);
+  // Far off: the gap's share of the pixel's span. Near: soft edges a pixel wide.
+  // km holds about 15 m, so the share is noisy below a few km a pixel.
+  const span = max(px, 1e-3), lo = km.sub(span.mul(0.5)), hi = km.add(span.mul(0.5));
+  const share = clamp(min(hi, kOut).sub(max(lo, kIn)).div(span), 0, 1);
+  const soft = max(px, 0.03);
+  const edges = smoothstep(kIn.sub(soft), kIn.add(soft), km).mul(float(1).sub(smoothstep(kOut.sub(soft), kOut.add(soft), km)));
+  const gap = select(px.greaterThan(4), share, edges);
+  const band = km.greaterThan(KEELER[0] - 200).and(km.lessThan(KEELER[1] + 200));
+  const keel = look(float(KEELER_EDGE / R_KM));
+  const tau = select(band, keel.a.mul(grain).mul(float(1).sub(gap)), ring.a.mul(grain)).max(0);
 
   // The scatter angle: 0 is light straight on, out the far side.
   const cs = dot(sun, eye).negate();
@@ -110,5 +133,5 @@ export function makeRings(sunDir: Vector3, flat: number) {
   // Shows or hides the rings and their shadow.
   const show = (v: boolean) => { on.value = v ? 1 : 0; mesh.visible = v; };
   show(false);
-  return { mesh, strength, show, shadow, dispose: () => { material.dispose(); geometry.dispose(); map.dispose(); } };
+  return { mesh, strength, show, shadow, daphnis, dispose: () => { material.dispose(); geometry.dispose(); map.dispose(); } };
 }

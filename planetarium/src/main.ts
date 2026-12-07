@@ -15,6 +15,7 @@ import { loadMarsMaps, marsMaterial } from './world/mars.ts';
 import { loadMercuryMaps, mercuryMaterial } from './world/mercury.ts';
 import { makeSaturn } from './world/saturn.ts';
 import { makeRingField } from './world/ringfield.ts';
+import { makeDaphnis } from './world/daphnis.ts';
 import { makeUranus } from './world/uranus.ts';
 import { makeNeptune } from './world/neptune.ts';
 import { loadPlutoMap, plutoMaterial } from './world/pluto.ts';
@@ -108,6 +109,8 @@ try {
   // Ice blocks round the eye, for the cut inside the A ring.
   const ringField = makeRingField(SUN);
   globes.saturn.group.add(ringField.group);
+  // Daphnis in the Keeler gap; the rings take its place for the edge waves.
+  makeDaphnis(globes.saturn.group, saturn.rings.mesh, saturn.rings.daphnis, SUN);
   // Saturn's moons show as named points on the pull back.
   const points = makePoints(stage);
   // At boot the eye waits far out; the names wait for the glide in.
