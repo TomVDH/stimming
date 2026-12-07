@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T07:58:37Z
-updated_at: 2026-12-07T08:22:50Z
+updated_at: 2026-12-07T08:25:43Z
 parent: stimming-3s8z
 ---
 
@@ -15,7 +15,7 @@ Toys (largest single main.ts first): frietkot 3835, broodsnijder 3463 (main.ts o
 
 - [ ] tools/splitmap.mjs: the top-level inventory of a main.ts, what each part reads and writes, and its phase
 - [ ] tools/splitcmp.mjs: proof that a split moved code word for word; test it on a trial split
-- [ ] docs/guides/split-toy.md: the recipe, step by step
+- [x] docs/guides/split-toy.md: the recipe, step by step
 - [ ] docs/plans/<id>-split.md for each toy: target files and the exact names each file takes
 - [ ] Links: guides README, typescript.md Modules, ts-shared-fx.md
 - [ ] Commit and push
@@ -45,3 +45,5 @@ Open:
 - [ ] Flesh out the six plan docs (tables exist; add the file map and why)
 - [ ] Links: guides README, `typescript.md` Modules, `ts-shared-fx.md`
 - [ ] Then real splits, one toy per bean, Tom's yes first
+
+## Report\n\nCreated `docs/guides/split-toy.md` at 101 lines. It covers the split rules, table rows, one-toy steps, tool failures and scratch trials. `git diff --check` passes. No build ran for this documentation-only change. Other checklist items stay open.
