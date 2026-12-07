@@ -4,7 +4,7 @@ import { Vector2 } from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 // The Dev sheet edits these.
-export const PHOTO = { grain: 0.035, vignette: 0.3, fringe: 0.0025 };
+export const PHOTO = { grain: 0.025, vignette: 0.2, fringe: 0.0012 };
 
 export const photoPass = new ShaderPass({
   uniforms: {

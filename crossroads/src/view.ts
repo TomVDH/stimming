@@ -8,12 +8,13 @@ import { rig } from './head.ts';
 import { postSize } from './post.ts';
 
 // The opening view: a little off the road's axis.
-export const WIDE = SCENE ? { az: 28, el: 9, dist: 16 } : { az: 28, el: 4, dist: 4.2 };
+// The viewer uses a longer lens from further back, as a street photographer does.
+export const WIDE = SCENE ? { az: 28, el: 9, dist: 16 } : { az: 28, el: 4, dist: 6.2 };
 // Bearing and elevation in degrees, distance in metres, the narrowest lens.
 // The Dev sheet edits these.
-export const CAM = { ...WIDE, fov: 35 };
+export const CAM = { ...WIDE, fov: SCENE ? 35 : 24 };
 export type CamKey = keyof typeof CAM;
-export const LIMIT = { near: 1.0, far: SCENE ? 45 : 14, low: -4, high: 70 };
+export const LIMIT = { near: 1.0, far: SCENE ? 45 : 18, low: -4, high: 70 };
 
 // The goal the pointer sets; CAM eases toward it.
 export const goal = { az: CAM.az, el: CAM.el, dist: CAM.dist };
@@ -52,8 +53,9 @@ export function aim() {
   // The eye stays above the ground.
   camera.position.y = Math.max(0.25, camera.position.y);
   camera.lookAt(look);
-  // A narrow stage widens the lens so the width keeps 30 degrees.
-  const tall = 2 * Math.atan(Math.tan(15 * Math.PI / 180) / camera.aspect) * 180 / Math.PI;
+  // A narrow stage widens the lens so the width keeps 30 degrees, 20 in the viewer.
+  const half = (SCENE ? 15 : 10) * Math.PI / 180;
+  const tall = 2 * Math.atan(Math.tan(half) / camera.aspect) * 180 / Math.PI;
   camera.fov = Math.min(80, Math.max(CAM.fov, tall));
   camera.updateProjectionMatrix();
 }

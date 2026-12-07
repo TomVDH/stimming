@@ -119,11 +119,12 @@ export const SPECS: Spec[] = [
     light: LIGHT, tint: TINT,
   },
   {
-    id: 'ru', name: 'Russian', about: 'The green flashes three times; a countdown beside the head',
+    id: 'ru', name: 'Russian', about: 'A white screen; the green flashes three times; a countdown beside the head',
     mount: 'side', heads: [{ x: 0, y: 2.8, sections: col(0.15, RAG) }],
-    source: 'led', pattern: 'ledHex', body: 'box', housing: 0x2a2c2e, rough: 0.5, depth: 0.22,
-    visor: 'cut', visorLen: 0.18, plate: null,
-    pole: { color: 0xe8e8e2, metal: 0.1, bands: [0xe8e8e2, 0x141516], band: 0.25 },
+    source: 'led', pattern: 'ledHex', body: 'box', housing: 0x1a1c1e, rough: 0.55, depth: 0.22,
+    visor: 'cut', visorLen: 0.18,
+    plate: { color: 0xe6e7e2, border: 0x1a1c1e, borderW: 0.012, margin: [0.12, 0.12], corner: 0.04 },
+    pole: { color: 0x9ba0a5, metal: 0.65 },
     light: LIGHT, tint: TINT, extra: 'countdown',
   },
 ];

@@ -47,6 +47,7 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 - Tom, 2026-12-06: "bloom is way too strong and obnoxious -- just put it in model viewer for now". The page opens as a model viewer: the signal alone on a studio stage. `?scene` shows the crossroads.
 - Bloom stays a trace: strength 0.22, threshold 2.2, no lens dirt.
 - Tom, 2026-12-06: "do some serious PBR and high fidelity photo passes". The studio has three softboxes for reflections and one shadow key. Paint carries dust streaks, dirt and orange peel under a thin clear coat; zinc shows spangle; border sheeting has a prism relief; lens glass has dust. Colours and finishes follow a Gemini web search of photos and specs (2026-12-06).
+- The viewer shoots like a street photographer: a 24 degree lens from 6.2 m. Grain 2.5 percent, vignette 0.2, faint fringes.
 - Tom, 2026-12-06: "go ahead with the regional variants for now -- incl their unique lens patterns". The Signal tray holds eight lights:
 
 | Light | Mount | Head | Lens | Sequence and extras |
@@ -58,7 +59,7 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 | Japanese | Galvanised mast arm | Flat signal-grey case, 250 mm, no visors | A smoked cell diffuser; the go lamp is blue-green | Green, yellow, red, left to right |
 | Taiwanese | Galvanised mast arm | Deep green, 300 mm, across the road | Smoked lens over LEDs in a square grid | A red or green countdown left of the red lamp |
 | Texan | Span wire | Yellow, 300 mm, tunnel visors; a four-section turn head | LEDs in rings | Green arrow, yellow arrow, then a flashing yellow arrow beside the through green |
-| Russian | Side of a white and black pole | Dark grey, 300 mm, long visors | LEDs in a hex grid | Green flashes three times; red and yellow before green; a countdown beside the head |
+| Russian | Side of a galvanised pole | Black, 300 mm, long visors, a white screen with a thin black edge | LEDs in a hex grid | Green flashes three times; red and yellow before green; a countdown beside the head |
 
 - `?region=<id>` opens one light without changing the stored pick: `be`, `nl`, `uk`, `van`, `jp`, `tw`, `tx`, `ru`.
 - Weather, Fog and Hour sliders; a rare car. Plan steps 2 to 7 add them.
