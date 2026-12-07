@@ -84,6 +84,7 @@ export const ui = initPage({ id: TOY, bar: {
       options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => H.card() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Card', hint: 'Plays the card now.', text: 'Show', onClick: () => H.card() },
     { type: 'slider', id: 'split', group: 'Post', label: 'Colour split', hint: "Red and blue fringes toward the frame's edge, as a lens splits colour.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
+    { type: 'slider', id: 'dirt', group: 'Post', label: 'Lens dirt', hint: "Smudges on the glass that catch the Sun's light.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
     { type: 'slider', id: 'grain', group: 'Post', label: 'Grain', hint: 'Film grain, even over the whole frame, still while the toy sleeps.', min: 0, max: 5, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
   ],
   help: [

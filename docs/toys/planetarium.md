@@ -45,7 +45,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | W, [ and ], M, T, L, scroll, drag, I |
 | Settings | Quality |
-| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Air, Clouds, Aurora, Lightning, Relief. Moon: Relief. Zoom: Views (Orbit, Crest). Sun: Flare. Card: Card style, Card (plays the card now). Post: Colour split, Grain. All rows but Card persist |
+| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Air, Clouds, Aurora, Lightning, Relief. Moon: Relief. Zoom: Views (Orbit, Crest). Sun: Flare. Card: Card style, Card (plays the card now). Post: Colour split, Lens dirt, Grain. All rows but Card persist |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -113,7 +113,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 69 | The page |
-| `src/main.ts` | 213 | Boot: the view, the globes, the Earth and Moon system, the rig, the rail, the loop, the bar's handlers, the card and the clock |
+| `src/main.ts` | 214 | Boot: the view, the globes, the Earth and Moon system, the rig, the rail, the loop, the bar's handlers, the card and the clock |
 | `src/setup.ts` | 23 | The stage, the canvas, storage, the intro and its end |
 | `src/state.ts` | 15 | The picked world and turn speed |
 | `src/backend.ts` | 28 | WebGPU or WebGL2, and the start deadline |
@@ -122,7 +122,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/qa.ts` | 6 | `window.__planetarium` |
 | `src/sound.ts` | 152 | The space rumble from Star Chart: the rendered loop, the echo hall, the idle cut |
 | `src/view/view.ts` | 92 | Renderer, scene, the Sun's light; places the camera from a pose |
-| `src/view/post.ts` | 66 | The final pass: the scene, three's output step, then Star Chart's colour split and film grain |
+| `src/view/post.ts` | 128 | The final pass: the scene, three's output step, then Star Chart's colour split, lens dirt and film grain |
 | `src/view/zoom.ts` | 85 | The zoom's maths: stop weights, pull back, the orbit's scale, followers, glide, swing, lens distance |
 | `src/view/rig.ts` | 253 | The camera rig: the plain orbit and zoom, or the crest views' stops, swing and sway; glide in |
 | `src/view/input.ts` | 66 | Drag, wheel and pinch on the stage |
@@ -139,7 +139,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/sun.ts` | 114 | The Sun: the disc in the scene and the flare pass over the frame |
 | `src/world/sunmath.ts` | 32 | The Sun's size, glare and gain by distance; its light past the world, strip by strip |
 | `maps/` | 3.6 MB | Earth's and the Moon's maps, 4096 × 2048 WebP; Earth's clouds 2048 × 1024 (`CREDITS.md`) |
-| `src/ui/bar.ts` | 149 | The bar, the Moons tray, the keys, the camera's and the card's Dev rows |
+| `src/ui/bar.ts` | 150 | The bar, the Moons tray, the keys, the camera's and the card's Dev rows |
 | `src/ui/glyphs.ts` | 37 | The tray icons |
 | `src/ui/info.ts` | 47 | The card, the article and the turn clock from the catalog kit |
 | `src/ui/orbit.ts` | 51 | The card's orbit mark: the planets' orbits on a log scale, this body's lit |
@@ -156,11 +156,11 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | Aurora shell | Screen, over the air | `MeshBasicNodeMaterial`, a TSL ray march, 56 samples, additive | A shell 95 to 330 km high, in the globe's own space; five probes skip rays far from the ovals or in daylight |
 | Sun disc | Screen | `MeshBasicNodeMaterial`, a billboard 1500 radii out, depth tested | The Sun at its true size, never under 1.5 px; the world hides it; tinted by the air |
 | Flare | Screen, last | A full-frame TSL pass, screen blend | Star Chart's lens: glow, orb, streak and ring ghosts round the Sun |
-| Final | Screen, after all; none with every Post row at 0 | `RenderPipeline`: the scene's pass, three's output step per colour, then grain | Star Chart's colour split, then its film grain in display values |
+| Final | Screen, after all; none with every Post row at 0 | `RenderPipeline`: the scene's pass, three's output step per colour, then dirt and grain; a dirt map baked once, 512 x 512 | Star Chart's colour split, lens dirt lit by the Sun, then its film grain in display values |
 
-With a Post row above 0 the passes above draw into the final pass's target, not the screen. That target has half floats and the same samples as three's own frame buffer, so the image matches to the bit (2026-12-06: 0 channels changed on both backends, with the split at 0 too).
+With a Post row above 0 the passes above draw into the final pass's target, not the screen. That target has half floats and the same samples as three's own frame buffer, so the image matches to the bit (2026-12-06: 0 channels changed on both backends, with the split and the dirt at 0 too).
 
-Star Chart's house shading comes over one part at a time (Tom, 2026-12-06: 'the exact same default shading options from star chart here as well -- grain etc etc'). The code is a port of `starchart/render.js`'s final pass, marked K. Grain is first: gaussian, σ 0.0162 in display values (Star Chart's 0.018 times 0.9), one CSS pixel a grain, over the whole frame. Box-Muller on a PCG3D hash of the grain and the frame, a new frame 24 times a second. Measured 2026-12-06 on lit pixels: σ 4.17 of 255, kurtosis 3.00, no correlation between neighbours. It holds still while the toy sleeps and under reduced motion. The darks clip its lower half, as in Star Chart. The colour split is second: red reads the frame (uv − 0.5) × 0.0025 farther out, blue 1.4 times as far in, so a bright edge near the frame's edge takes a faint blue fringe outside and cyan inside. Above 1 the row reaches 3 times as far, as Star Chart's. Planetarium has no long lens weight, so Star Chart's extra 0.0015 there stays out. Next, each for Tom's look: lens dirt, halation, highlight roll-off, vignette, bloom, ACES.
+Star Chart's house shading comes over one part at a time (Tom, 2026-12-06: 'the exact same default shading options from star chart here as well -- grain etc etc'). The code is a port of `starchart/render.js`'s final pass, marked K. Grain is first: gaussian, σ 0.0162 in display values (Star Chart's 0.018 times 0.9), one CSS pixel a grain, over the whole frame. Box-Muller on a PCG3D hash of the grain and the frame, a new frame 24 times a second. Measured 2026-12-06 on lit pixels: σ 4.17 of 255, kurtosis 3.00, no correlation between neighbours. It holds still while the toy sleeps and under reduced motion. The darks clip its lower half, as in Star Chart. The colour split is second: red reads the frame (uv − 0.5) × 0.0025 farther out, blue 1.4 times as far in, so a bright edge near the frame's edge takes a faint blue fringe outside and cyan inside. Above 1 the row reaches 3 times as far, as Star Chart's. Planetarium has no long lens weight, so Star Chart's extra 0.0015 there stays out. Lens dirt is third: Star Chart's smudges (fbm, wide in red) and fine specks (fbm, in green), baked once. The Sun lights them as exp(−r / 0.12 frame heights) × 0.8 + 0.05, times the flare's gain and light past the world, so the dirt shows only while the flare shows. It adds the flare's tint, warmed, at 0.35 × 0.35 of 1 − exp(−0.8 × light). Above 1 the row reaches 4 times as far, as Star Chart's. Measured 2026-12-06 with the Sun in frame: up to 4 of 255 at 1, up to 44 at 4. Next, each for Tom's look: halation, highlight roll-off, vignette, bloom, ACES.
 
 Earth's material:
 
@@ -203,7 +203,8 @@ The card, the article and the clock are DOM over the stage.
 | Moon `relief` | The Dev Moon Relief row |
 | Air `strength` | 3 (the Sun's light) times the Dev Air row |
 | Sun `src`, `glare`, `gain`, `light`, `tint` | Each frame, from the camera, the world's distance and the air |
-| Post `grain`, `split` | The Dev Grain and Colour split rows; with both at 0 the final pass is skipped |
+| Post `grain`, `split`, `dirt` | The Dev Grain, Colour split and Lens dirt rows; with all three at 0 the final pass is skipped |
+| Post `sunAt`, `sunK`, `sunCol` | Each frame, from the flare's `src`, `gain`, `light` and `tint` |
 
 ## Sound
 
@@ -231,7 +232,7 @@ Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-
 | `stimming.planetarium.views` | The Dev Views row |
 | `stimming.planetarium.moonRelief` | The Dev Moon Relief row |
 | `stimming.planetarium.sun` | The Dev Flare row |
-| `stimming.planetarium.grain`, `.split` | The Dev Grain and Colour split rows |
+| `stimming.planetarium.grain`, `.split`, `.dirt` | The Dev Grain, Colour split and Lens dirt rows |
 | `stimming.planetarium.zoomWeight`, `.long*`, `.wide*`, `.blade` | The Dev camera rows |
 | `stimming.planetarium.sound` | The shell's sound button |
 | `stimming.quality` | The shell's Quality pick, site-wide |

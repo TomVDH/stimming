@@ -68,6 +68,7 @@ try {
   // The Sun and its flare, over the frame.
   const sun = makeSun(SUN, () => view.renderer.domElement.height);
   view.scene.add(sun.mesh);
+  view.post.useSun(sun);
   const days = () => WORLDS[state.world].dayH / 24;
   // The turn rate eases to a new pick on a log scale, as Star Chart's.
   const target = () => Math.abs(spinRate(days(), state.rate));
@@ -160,7 +161,7 @@ try {
   H.zoom = dz => { if (!tray()?.isOpen) { rig.zoomBy(dz); loop.wake(); } };
   H.camera = () => loop.request();
   H.sun = () => loop.request();
-  H.post = () => { view.post.grain.value = n('grain'); view.post.setSplit(n('split')); loop.request(); };
+  H.post = () => { view.post.grain.value = n('grain'); view.post.setSplit(n('split')); view.post.setDirt(n('dirt')); loop.request(); };
   H.earth = () => {
     air.strength.value = 3 * n('air');
     aurora.strength.value = n('aurora');

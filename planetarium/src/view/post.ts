@@ -1,9 +1,9 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
-// The final image: the scene, three's own output step, colour split, film grain.
-// K: Star Chart's colour split and grain, ported from starchart/render.js (the final pass).
+// The final image: the scene, three's own output step, colour split, lens dirt, film grain.
+// K: Star Chart's colour split, lens dirt and grain, ported from starchart/render.js (the final pass).
 // With every part at 0 the scene renders straight to the screen, as before.
-import { Fn, clamp, cos, float, floor, log, max, pass, renderOutput, screenCoordinate, sqrt, uint, uniform, uv, vec3, vec4 } from 'three/tsl';
-import { RenderPipeline, type PerspectiveCamera, type Scene, type WebGPURenderer } from 'three/webgpu';
+import { Fn, clamp, cos, dot, exp, float, floor, fract, length, log, max, min, mix, pass, renderOutput, screenCoordinate, screenSize, screenUV, smoothstep, sqrt, texture, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { NodeMaterial, QuadMesh, RenderPipeline, RenderTarget, Vector2, Vector3, type Object3D, type PerspectiveCamera, type Scene, type WebGPURenderer } from 'three/webgpu';
 import { reduced } from '../../../shared/stim.js';
 
 // Star Chart's film grain, 0.018, times 0.9 in its final pass.
@@ -13,8 +13,15 @@ const FPS = 24;
 // Star Chart's colour split on the full view: 0.0025 of the frame per half frame.
 // Planetarium has no long lens weight, so the long lens's extra 0.0015 stays out.
 const SPLIT = 0.0025;
-// Star Chart's rows reach further above 1: the split 3 times as far.
-const reach = (v: number) => v <= 1 ? v : 1 + (v - 1) * 3;
+// Star Chart's lens dirt: film 0.35, times 0.35 in its final pass.
+const DIRT = 0.35 * 0.35;
+// The light on the glass falls over 0.12 frame heights from the Sun.
+// Star Chart's falls over 240 of 696 star units: 0.12 frame heights on its full view.
+const FALL = 0.12;
+// The Sun's light in the lens: white with a warm cast, as the flare's.
+const WARM = new Vector3(1, 0.93, 0.82);
+// Star Chart's rows reach further above 1: k times as far.
+const reach = (v: number, k: number) => v <= 1 ? v : 1 + (v - 1) * k;
 
 // PCG3D (Jarzynski and Olano 2020): three independent 32-bit draws.
 // The last z step is left out: only x and y are read.
@@ -27,10 +34,46 @@ const pcg3 = (a, b, c) => {
   return [x, y];
 };
 
-export type Post = { grain: { value: number }; split: { value: number }; setSplit(v: number): void; render(): void };
+// Star Chart's value noise and its four-octave fbm.
+const h13 = p0 => {
+  const p = fract(p0.mul(0.1031)).toVar();
+  p.addAssign(dot(p, p.zyx.add(31.32)));
+  return fract(p.x.add(p.y).mul(p.z));
+};
+const vn = p => {
+  const i = floor(p), f0 = fract(p), f = f0.mul(f0).mul(f0.mul(-2).add(3));
+  const h = (x, y, z) => h13(i.add(vec3(x, y, z)));
+  return mix(mix(mix(h(0, 0, 0), h(1, 0, 0), f.x), mix(h(0, 1, 0), h(1, 1, 0), f.x), f.y),
+    mix(mix(h(0, 0, 1), h(1, 0, 1), f.x), mix(h(0, 1, 1), h(1, 1, 1), f.x), f.y), f.z);
+};
+const fbm = p0 => {
+  let s = float(0), p = p0, a = 0.5;
+  for (let k = 0; k < 4; k++) { s = s.add(vn(p).mul(a)); p = p.mul(2.03).add(7.1); a *= 0.5; }
+  return s;
+};
+
+// The Sun's flare: its place, gain, light past the world and tint.
+type SunLike = { mesh: Object3D; u: { src: { value: Vector3 }; gain: { value: number }; light: { value: Vector3 }; tint: { value: Vector3 } } };
+export type Post = {
+  grain: { value: number }; split: { value: number }; dirt: { value: number };
+  setSplit(v: number): void; setDirt(v: number): void; useSun(sun: SunLike): void; render(): void;
+};
 
 export function makePost(renderer: WebGPURenderer, scene: Scene, camera: PerspectiveCamera): Post {
-  const grain = uniform(1), split = uniform(1), time = uniform(0), dpr = uniform(1);
+  const grain = uniform(1), split = uniform(1), dirt = uniform(1), time = uniform(0), dpr = uniform(1);
+  const sunAt = uniform(new Vector2(-9, -9)), sunK = uniform(0), sunCol = uniform(new Vector3());
+  let sun: SunLike | null = null;
+  // The dirt bakes once at 512 x 512: smudges in red, fine specks in green.
+  const dirtRT = new RenderTarget(512, 512, { depthBuffer: false });
+  const bake = new NodeMaterial();
+  bake.fragmentNode = Fn(() => {
+    const u = uv();
+    const lo = smoothstep(0.5, 0.8, fbm(vec3(u.mul(vec2(6, 3)), 11))).mul(0.7);
+    const hi = smoothstep(0.78, 0.95, fbm(vec3(u.mul(18), 13)));
+    return vec4(lo, hi, 0, 1);
+  })();
+  const bakeQ = new QuadMesh(bake);
+  let baked = false;
   // The scene's pass matches three's own frame buffer: half floats, the same samples.
   const scenePass = pass(scene, camera, { samples: renderer.samples });
   const out = Fn(() => {
@@ -38,7 +81,11 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
     const t = scenePass.getTextureNode(), u = uv();
     const ca = u.sub(0.5).mul(split.mul(SPLIT));
     const r = renderOutput(t.sample(u.add(ca))), g = renderOutput(t.sample(u)), b = renderOutput(t.sample(u.sub(ca.mul(1.4))));
-    const c = vec4(vec3(r.r, g.g, b.b), g.a).toVar();
+    // Lens dirt: smudges on the glass catch the Sun's light near it.
+    const s = screenUV, asp = screenSize.x.div(screenSize.y), d = texture(dirtRT.texture);
+    const smudge = d.sample(vec2(s.x.mul(min(asp, 2)).mul(0.5), s.y)).r.add(d.sample(s).g);
+    const sl = exp(length(s.sub(sunAt).mul(vec2(asp, 1))).div(-FALL)).mul(0.8).add(0.05).mul(sunK);
+    const c = vec3(r.r, g.g, b.b).add(sunCol.mul(smudge).mul(float(1).sub(exp(sl.mul(-0.8)))).mul(dirt.mul(DIRT)));
     // One CSS pixel a grain; an integer hash per grain and frame never repeats.
     const gi = floor(screenCoordinate.xy.div(max(dpr, 1)));
     const [gx, gy] = pcg3(uint(gi.x), uint(gi.y), uint(floor(time.mul(FPS))));
@@ -46,17 +93,32 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
     const S = uint(8);
     const ux = float(gx.shiftRight(S)).add(0.5).div(16777216), uy = float(gy.shiftRight(S)).add(0.5).div(16777216);
     const gr = clamp(sqrt(log(ux).mul(-2)).mul(cos(uy.mul(6.2831853))), -4, 4);
-    return vec4(clamp(c.rgb.add(gr.mul(GRAIN).mul(grain)), 0, 1), c.a);
+    return vec4(clamp(c.add(gr.mul(GRAIN).mul(grain)), 0, 1), g.a);
   })();
   const pipe = new RenderPipeline(renderer, out);
   // The pass applies three's output step itself, before the grain.
   pipe.outputColorTransform = false;
 
   return {
-    grain, split,
-    setSplit(v) { split.value = reach(v); },
+    grain, split, dirt,
+    setSplit(v) { split.value = reach(v, 3); },
+    setDirt(v) { dirt.value = reach(v, 4); },
+    useSun(s) { sun = s; },
     render() {
-      if (grain.value <= 0 && split.value <= 0) { renderer.render(scene, camera); return; }
+      if (grain.value <= 0 && split.value <= 0 && dirt.value <= 0) { renderer.render(scene, camera); return; }
+      if (!baked) {
+        renderer.setRenderTarget(dirtRT);
+        bakeQ.render(renderer);
+        renderer.setRenderTarget(null);
+        baked = true;
+      }
+      // The Sun lights the dirt only while its flare shows.
+      if (sun) {
+        const L = sun.u.light.value;
+        sunK.value = sun.mesh.visible ? sun.u.gain.value * Math.max(L.x, L.y, L.z) : 0;
+        sunAt.value.set(sun.u.src.value.x, sun.u.src.value.y);
+        sunCol.value.copy(sun.u.tint.value).multiply(WARM);
+      }
       // Reduced motion stills the grain.
       time.value = reduced() ? 0 : performance.now() / 1000;
       dpr.value = renderer.getPixelRatio();
