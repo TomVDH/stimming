@@ -1114,17 +1114,37 @@ vec3 chMoon(vec2 uv, float t) {
   float cl = smoothstep(0.55, 0.75, fbm(vec2(p.x * 2.5 - t * 0.05, p.y * 6.0) + 2.0)) * smoothstep(0.3, 0.0, abs(p.y + 0.05 - 0.12 * sin(t * 0.03)));
   return mix(col, vec3(0.22, 0.24, 0.32) * (0.4 + 1.2 * full * exp(-r * 3.0)), cl * 0.7);
 }
-// A banded planet sits inside its tilted ring.
+// A gas giant in its tilted ring, lit from up left.
+// Bands stream, a storm drifts, and ring and planet shade each other.
 vec3 chPlanet(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP, rq = rot(-0.35) * p;
-  vec3 col = vec3(0.01, 0.0, 0.05) + stars2(uv, 0.994) * 0.7;
-  float ring = length(rq / vec2(1.0, 0.28)), inR = step(0.3, ring) * step(ring, 0.46), R = 0.2, r = length(p);
-  vec3 rc = mix(vec3(0.85, 0.7, 0.45), vec3(0.6, 0.45, 0.3), step(0.5, fract(ring * 30.0)));
-  if (rq.y > 0.0) col = mix(col, rc, inR);
-  if (r < R) {
+  vec3 col = vec3(0.01, 0.0, 0.05);
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    vec2 sp = vec2(h21(vec2(fi, 3.0)) * 1.3 - 0.65, h21(vec2(fi, 4.0)) * 0.9 - 0.45);
+    col += vec3(0.8, 0.85, 1.0) * 0.45 * exp(-length(p - sp) * 90.0);
+  }
+  const float R = 0.21;
+  float r = length(p), ring = length(rq / vec2(1.0, 0.28));
+  // The ring: broad bands and one dark gap; the planet's shadow falls on it.
+  float inR = smoothstep(0.3, 0.315, ring) * smoothstep(0.5, 0.485, ring) * smoothstep(0.006, 0.014, abs(ring - 0.41));
+  vec2 anti = normalize(vec2(0.7, -0.6));
+  float shR = smoothstep(R, R - 0.015, abs(p.x * anti.y - p.y * anti.x)) * step(0.0, dot(p, anti));
+  vec3 rc = mix(vec3(0.6, 0.48, 0.34), vec3(0.9, 0.78, 0.56), 0.5 + 0.5 * sin(ring * 45.0)) * (1.0 - 0.85 * shR);
+  if (rq.y > 0.0) col = mix(col, rc, inR * 0.9);
+  if (r < R + 0.01) {
+    vec3 n = vec3(p / R, sqrt(max(0.0, 1.0 - r * r / (R * R))));
     float lat = rq.y / R;
-    vec3 pc = mix(vec3(0.9, 0.6, 0.3), vec3(0.7, 0.35, 0.2), step(0.5, fract(lat * 4.0 + 0.1 * sin(lat * 9.0 + t))));
-    col = pc * (0.35 + 0.65 * sqrt(max(0.0, 1.0 - r * r / (R * R))) * smoothstep(-0.4, 0.4, p.y - p.x + 0.1));
+    float w = lat * 4.0 + 0.6 * (fbm(vec2(rq.x / R * 2.0 + t * 0.06 * (1.0 + sin(lat * 6.0)), lat * 5.0)) - 0.5);
+    vec3 pc = mix(vec3(0.93, 0.76, 0.5), vec3(0.66, 0.38, 0.22), smoothstep(-0.4, 0.4, sin(w * PI)));
+    // The storm drifts across the disc with the spin.
+    vec2 sq = (rq - vec2(fract(t * 0.025) * 0.7 - 0.35, -0.08)) / vec2(0.06, 0.035);
+    pc = mix(pc, vec3(0.85, 0.38, 0.25), smoothstep(1.0, 0.6, length(sq)));
+    // The ring's shadow lies across the disc.
+    float rs = length((rq + vec2(0.0, 0.05)) / vec2(1.0, 0.28));
+    pc *= 1.0 - 0.55 * smoothstep(0.3, 0.32, rs) * smoothstep(0.5, 0.48, rs);
+    float dif = max(dot(n, normalize(vec3(-0.6, 0.55, 0.6))), 0.0);
+    col = mix(col, pc * (0.05 + 1.05 * dif) * (0.65 + 0.35 * n.z), fill(r - R, PX));
   }
   if (rq.y <= 0.0) col = mix(col, rc, inR);
   return col;
@@ -1189,34 +1209,84 @@ float seg7(vec2 p, int d) {
 float stars2(vec2 uv, float k) { return step(k, h21(floor(uv * vec2(160.0, 120.0)))); }
 // Film grain for the old-footage channels.
 float grain(vec2 uv, float t, float k) { return 1.0 - k + 2.0 * k * h21(floor(uv * vec2(160.0, 120.0)) + floor(t * 20.0)); }
-// A tunnel of rings rushes toward you.
+// A neon tunnel rushes toward you: lit ribs pass, panels line the walls.
+// It bends and rolls a little; a light waits at the end.
 vec3 chTunnel(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
-  float r = length(p) + 1e-3, a = atan(p.y, p.x), z = 0.3 / r + t * 1.2;
-  float c = step(0.5, fract(z)) * 0.5 + 0.5 * step(0.5, fract(a / PI * 4.0 + z * 0.2));
-  return mix(vec3(0.15, 0.0, 0.35), vec3(0.0, 0.9, 1.0), c * 0.7) * smoothstep(0.0, 0.35, r);
+  p -= vec2(0.1 * sin(t * 0.5), 0.07 * sin(t * 0.37)) * exp(-length(p) * 4.0);
+  p = rot(0.15 * sin(t * 0.3)) * p;
+  float r = length(p) + 1e-3, a = atan(p.y, p.x) / PI, z = 0.6 / r + t * 2.0;
+  // Panels: eight around and one per step, lit by the nearest rib.
+  vec2 pq = vec2(fract(a * 4.0), fract(z));
+  float seam = smoothstep(0.0, 0.07, min(min(pq.x, 1.0 - pq.x), min(pq.y, 1.0 - pq.y)));
+  float dz = min(pq.y, 1.0 - pq.y), chk = mod(floor(a * 4.0) + floor(z), 2.0);
+  vec3 col = mix(vec3(0.16, 0.03, 0.32), vec3(0.3, 0.07, 0.5), chk) * (0.35 + 0.65 * seam) * (0.5 + 0.9 * exp(-dz * 4.0));
+  col += vec3(0.0, 0.85, 1.0) * exp(-dz * 22.0) * 0.9;
+  // Far off is dark, but for the light at the end.
+  return col * smoothstep(0.03, 0.3, r) + vec3(0.7, 0.95, 1.0) * 0.8 * exp(-r * 14.0);
 }
-// A snake winds across a grass grid toward an apple.
-vec3 chSnake(vec2 uv, float t) {
-  vec2 g = floor(uv * vec2(32.0, 24.0));
-  vec3 col = mix(vec3(0.12, 0.18, 0.06), vec3(0.15, 0.22, 0.08), mod(g.x + g.y, 2.0));
-  for (int k = 0; k < 14; k++) {
-    float tk = floor(t * 8.0) - float(k);
-    vec2 c = floor(vec2(16.0 + 13.0 * sin(tk * 0.11), 12.0 + 9.0 * sin(tk * 0.17 + 1.0)));
-    if (g == c) col = mix(vec3(0.6, 1.0, 0.2), vec3(0.2, 0.6, 0.1), float(k) / 14.0);
+// The snake's head at time s, on a slow loop across the lawn.
+vec2 snP(float s) { return vec2(0.667 + 0.5 * sin(s * 0.55), 0.5 + 0.33 * sin(s * 0.8 + 1.0)); }
+// The snake's body: distance to its edge, in x; band shade, in y.
+vec2 snBody(vec2 p, float t) {
+  float d = 1e9, band = 0.0;
+  for (int k = 0; k < 12; k++) {
+    float fk = float(k), rad = 0.045 - fk * 0.002;
+    float dk = sdSeg(p, snP(t - fk * 0.12), snP(t - fk * 0.12 - 0.12)) - rad;
+    if (dk < d) { d = dk; band = mod(fk, 2.0); }
   }
-  vec2 food = floor(vec2(5.0 + 22.0 * h21(vec2(floor(t * 0.3), 1.0)), 3.0 + 18.0 * h21(vec2(floor(t * 0.3), 2.0))));
-  return g == food ? vec3(1.0, 0.25, 0.25) : col;
+  return vec2(d, band);
 }
-// Blocks fall and stack; the well clears every twelve seconds.
+// A snake slithers across a chequered lawn toward a shiny apple.
+// Its body is round and banded and casts a shadow on the grass.
+vec3 chSnake(vec2 uv, float t) {
+  vec2 p = uv * ASP, g = floor(uv * vec2(16.0, 12.0));
+  vec3 col = mix(vec3(0.2, 0.42, 0.12), vec3(0.25, 0.5, 0.15), mod(g.x + g.y, 2.0)) * (1.0 - 0.3 * length(uv - 0.5));
+  // The apple: a new place every few seconds.
+  float ak = floor(t * 0.3);
+  vec2 ap = vec2(0.15 + 1.03 * h21(vec2(ak, 1.0)), 0.15 + 0.7 * h21(vec2(ak, 2.0))), aq = p - ap;
+  col *= 1.0 - 0.35 * fill(length(aq - vec2(0.012, -0.016)) - 0.047, 0.012);
+  float ar = length(aq), az = sqrt(max(0.0, 1.0 - ar * ar / (0.047 * 0.047)));
+  float adif = max(dot(normalize(vec3(aq / 0.047, az)), normalize(vec3(-0.5, 0.6, 0.6))), 0.0);
+  col = mix(col, vec3(0.85, 0.1, 0.08) * (0.3 + 0.9 * adif) + vec3(1.0) * 0.5 * exp(-length(aq - vec2(-0.016, 0.018)) * 90.0), fill(ar - 0.047, PX));
+  col = mix(col, vec3(0.3, 0.6, 0.15), fill(sdBox(rot(0.6) * (aq - vec2(0.02, 0.055)), vec2(0.022, 0.009), 0.008), PX));
+  // The body's shadow, then the body: round, lit from up left.
+  col *= 1.0 - 0.35 * fill(snBody(p - vec2(0.014, -0.02), t).x, 0.012);
+  vec2 b = snBody(p, t);
+  float sh = clamp(-b.x / 0.04, 0.0, 1.0);
+  vec3 sc = mix(vec3(0.55, 0.85, 0.2), vec3(0.95, 0.75, 0.15), b.y) * (0.45 + 0.75 * sqrt(sh));
+  col = mix(col, sc, fill(b.x, PX));
+  // The head, with two dark eyes facing its way.
+  vec2 hp = snP(t), hd = normalize(hp - snP(t - 0.05)), hq = p - hp;
+  col = mix(col, vec3(0.5, 0.82, 0.2) * (0.6 + 0.6 * clamp(dot(normalize(hq + 1e-4), vec2(-0.6, 0.8)), 0.0, 1.0)), fill(length(hq) - 0.055, PX));
+  vec2 side = vec2(-hd.y, hd.x) * 0.026 + hd * 0.02;
+  return mix(col, vec3(0.05), fill(min(length(hq - side), length(hq + side - hd * 0.04)) - 0.013, PX));
+}
+// Coloured blocks fall into a stone well and stack up.
+// Every twelve seconds the full well flashes and clears.
 vec3 chBlocks(vec2 uv, float t) {
-  vec2 g = floor(uv * vec2(16.0, 12.0)), f = fract(uv * vec2(16.0, 12.0));
+  vec2 p = (uv - 0.5) * ASP;
   float cyc = floor(t / 12.0), tt = mod(t, 12.0);
-  float hgt = floor(h21(vec2(g.x, cyc)) * 4.0 + tt * 0.5 * h21(vec2(g.x, cyc + 0.5)));
-  float px = floor(h21(vec2(floor(tt * 0.8), cyc)) * 14.0), py = 11.0 - floor(fract(tt * 0.8) * 12.0);
-  float on = max(step(g.y, hgt - 1.0), step(abs(g.x - px - 0.5), 0.6) * step(abs(g.y - py), 0.5));
-  float bev = smoothstep(0.0, 0.12, min(min(f.x, f.y), min(1.0 - f.x, 1.0 - f.y)));
-  return mix(vec3(0.04, 0.03, 0.1), hue(h21(vec2(g.x, floor(g.y / 2.0) + cyc))) * (0.6 + 0.4 * bev), on);
+  // The well: ten columns between two stone walls.
+  vec2 w = vec2(p.x / 0.0833 + 5.0, uv.y * 12.0), g = floor(w), f = fract(w);
+  float wall = smoothstep(0.42, 0.44, abs(p.x)) * smoothstep(0.56, 0.54, abs(p.x));
+  vec3 col = vec3(0.03, 0.03, 0.08) + vec3(0.02, 0.02, 0.05) * mod(g.x + g.y, 2.0);
+  col = mix(col, vec3(0.01), smoothstep(0.54, 0.56, abs(p.x)));
+  col = mix(col, vec3(0.3, 0.3, 0.34) * (0.6 + 0.5 * vn(vec2(p.x * 30.0, uv.y * 12.0))) * (0.6 + 0.4 * uv.y), wall);
+  if (g.x < 0.0 || g.x > 9.0) return col;
+  // The stack grows; the falling piece lands on it.
+  float hgt = floor(h21(vec2(g.x, cyc)) * 3.0 + tt * 0.45 * h21(vec2(g.x, cyc + 0.5)));
+  float pk = floor(tt * 0.8), px = floor(h21(vec2(pk, cyc)) * 8.0);
+  float py = max(11.0 - floor(fract(tt * 0.8) * 12.0), floor(h21(vec2(px, cyc)) * 3.0 + tt * 0.45 * h21(vec2(px, cyc + 0.5))));
+  vec2 c = g - vec2(px, py);
+  float piece = step(abs(c.y), 0.5) * step(-0.5, c.x) * step(c.x, 2.5) + step(abs(c.x - 1.0), 0.5) * step(abs(c.y - 1.0), 0.5);
+  float on = max(step(g.y, hgt - 1.0), min(piece, 1.0));
+  // Each block is bevelled, lit from up left, with a soft gloss.
+  vec3 bc = mix(hue(h21(vec2(piece > 0.5 ? pk : g.x, piece > 0.5 ? cyc + 9.0 : floor(g.y / 2.0) + cyc))), vec3(1.0), 0.1);
+  float tl = smoothstep(0.2, 0.0, min(f.x, 1.0 - f.y)), br = smoothstep(0.2, 0.0, min(1.0 - f.x, f.y));
+  vec3 blk = bc * (0.75 + 0.5 * tl - 0.45 * br) + vec3(1.0) * 0.18 * exp(-length(f - vec2(0.3, 0.7)) * 6.0);
+  float flash = smoothstep(11.3, 11.6, tt) * (1.0 - smoothstep(11.8, 12.0, tt));
+  return mix(col, mix(blk, vec3(1.0), flash * 0.7), on);
 }
 // Snow falls on two hills and a little fir.
 vec3 chHills(vec2 uv, float t) {
@@ -3536,7 +3606,7 @@ export const CH_LIGHT = [
   [0.15,  0.47,  0.61], [0.83,  0.64,  0.58], [0.07, 0.25, 0.13], [0.82, 0.38, 0.15], [0.27, 0.14, 0.36], [0.35, 0.51, 0.4],
   [0.51, 0.5, 0.46], [0.47, 0.41, 0.36], [0.11, 0.14, 0.26], [0.15, 0.43, 0.22], [0.2, 0.35, 0.11], [0.06, 0.24, 0.14],
   [0.11, 0.23, 0.59], [0.43, 0.44, 0.43], [0.15, 0.15, 0.27], [0.41, 0.13, 0.03], [0.36, 0.16, 0.4], [0.2, 0.21, 0.21],
-  [0.3,  0.2,  0.12], [0.1,  0.4,  0.6], [0.2,  0.3,  0.1], [0.35,  0.3,  0.4], [0.6,  0.65,  0.8], [0.2,  0.12,  0.25],
+  [0.25, 0.18, 0.12], [0.2, 0.21, 0.51], [0.29, 0.57, 0.16], [0.28, 0.34, 0.35], [0.6,  0.65,  0.8], [0.2,  0.12,  0.25],
   [0.2,  0.1,  0.25], [0.15,  0.15,  0.25], [0.25,  0.2,  0.3], [0.6,  0.35,  0.3], [0.7,  0.55,  0.35], [0.25,  0.15,  0.3],
   [0.75,  0.65,  0.55], [0.25,  0.2,  0.35], [0.55,  0.15,  0.4], [0.5,  0.5,  0.5], [0.8,  0.6,  0.5], [0.05,  0.2,  0.35],
   [0.1,  0.3,  0.3], [0.2,  0.25,  0.2], [0.05,  0.2,  0.1], [0.2,  0.25,  0.5], [0.4,  0.25,  0.45], [0.35,  0.12,  0.06],
