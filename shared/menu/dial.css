@@ -686,12 +686,18 @@
 }
 .sm-stage-tag[hidden] { display: none; }
 /* The series mark: no box, so it reads apart from the stage tag. */
+/* It sits above the copy, out of flow, so Play keeps one height. */
 .sm-ser-tag {
   --c: var(--fg);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 0.6em;
-  margin: 0 0 clamp(6px, 1.2cqw, 10px);
+  margin: 0 0 clamp(4px, 0.8cqw, 8px);
   font: 800 clamp(9.5px, 1.4cqw, 11.5px)/1 var(--slab);
   letter-spacing: 0.26em;
   text-transform: uppercase;

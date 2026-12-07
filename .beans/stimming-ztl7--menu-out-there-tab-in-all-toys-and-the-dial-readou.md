@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T05:18:55Z
-updated_at: 2026-12-07T05:48:40Z
+updated_at: 2026-12-07T05:59:50Z
 parent: stimming-f492
 ---
 
@@ -20,7 +20,9 @@ Tom's picks (2026-12-06): a live Out there tab before the dashed chip, which now
 - [x] All Toys: the Out there tab and its grid
 - [x] Tom looks at the tab (Tom, 2026-12-06: "Commit the working tree changes")
 - [x] Dial readout: the series mark over the title
-- [ ] Tom looks at the readout
+- [x] Tom looks at the readout (Tom, 2026-12-06: "Commit the working tree changes")
 - [x] docs/menu.md
 - [ ] Build, check and tests pass
 - [ ] PR #134 reviewed and merged
+
+- Review fix: the series mark sits out of flow above the copy, so Play keeps one height (Tom: "Yes, fix it").
