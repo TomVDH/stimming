@@ -61,7 +61,7 @@ Also: `toys.json` entry with `"slate": true`, `docs/toys/lathe.md` from `_templa
 
 1. **Scaffold and the cut.** Page, shell, bar, camera, Dev POV rows. A grey block lathe and a plain blank that spins. Hold and move to carve the profile. No wood look yet.
 2. **Wood grain.** Beech grain drawn in code: long grain on the sides, end grain on the faces, a fresh cut brighter than the old skin.
-3. **The bite.** Spin slows with load; the tool and the view chatter on a deep cut; a catch jolts and tears a rough patch. One part per pass. Built: spin slows with load.
+3. **The bite.** Spin slows with load; the tool and the view chatter on a deep cut; a catch jolts and tears a rough patch. One part per pass. Built: spin slows with load; chatter.
 4. **Shavings.** Curls, chips and dust by cut depth; they fly off the tool, fall and pile on the bed.
 5. **Woods.** Tom, 2026-12-06: "a whole arrangement of different kind of woods -- including forbidden, strange, and ancient, unfathomable woods". Fifteen on a Wood tray, one per pass, each judged by Tom. Real: beech, walnut, burl, spalted maple, olive, ebony. Strange: bog oak, petrified wood, ember wood, amber heart. Forbidden: weeping heartwood, watching burl, star wood, ringless wood, elder heartwood. Built: beech, walnut, burl, spalted maple, olive, ebony, bog oak, petrified wood, ember wood, amber heart, weeping heartwood, watching burl, star wood, ringless wood, elder heartwood. All fifteen built; Tom, 2026-12-06: "Good, woods done".
 5b. **Tools.** Tom, 2026-12-06: "offer us a selection of tools". A Tool tray, one tool per pass, each with its own steel and nose: spindle gouge, roughing gouge, skew chisel, parting tool, scraper. Built: all five.

@@ -5,7 +5,8 @@ import { held, qs, renderer } from './setup.ts';
 import { camera, scene, spinning } from './scene/world.ts';
 import { placeGrain, rebuild } from './piece.ts';
 import { GRAIN, woodU } from './wood.ts';
-import { cutAt, stepTool, toolMoving } from './tool.ts';
+import { chisel, cutAt, stepTool, toolMoving } from './tool.ts';
+import { aim } from './view.ts';
 import { shave, shavingsFlying, stepShavings } from './scene/shavings.ts';
 import { dustAlive, puff, stepDust, syncDust } from './scene/dust.ts';
 
@@ -19,6 +20,26 @@ export const MOTOR = { up: 3.5, down: 5 };
 export const LOAD = { sag: 0.7, k: 8, bog: 0.5 };
 // Wood removed a second, eased.
 let load = 0;
+// A heavy cut chatters: from load `from` it starts, at `full` it peaks.
+// tool and view: the most each one shakes, in scene units.
+export const CHATTER = { from: 0.02, full: 0.08, tool: 0.006, view: 0.004 };
+let shaking = false;
+const jig = () => Math.random() * 2 - 1;
+// Shakes the chisel and the view by the chatter now; reduced motion keeps both still.
+function chatter() {
+  const t = Math.min(1, Math.max(0, (load - CHATTER.from) / (CHATTER.full - CHATTER.from)));
+  const a = reduced() ? 0 : t * t * (3 - 2 * t) * Math.min(1, state.spin / state.rps);
+  if (a <= 0) {
+    if (shaking) { aim(); shaking = false; }
+    return;
+  }
+  shaking = true;
+  chisel.position.y += jig() * a * CHATTER.tool;
+  chisel.position.z += jig() * a * CHATTER.tool;
+  aim();
+  camera.position.x += jig() * a * CHATTER.view;
+  camera.position.y += jig() * a * CHATTER.view;
+}
 let lastDraw = 0, lastInput = performance.now();
 
 // The bar sets this hook, so the button follows the switch.
@@ -63,6 +84,7 @@ function loop(now: number) {
       woodU.uBlur.value = Math.min(Math.PI * 2, 0.4 * state.spin * GRAIN.shutter);
       const vol = stepTool(step);
       load += (vol / step - load) * (1 - Math.exp(-step * 6));
+      chatter();
       shave(vol, cutAt.x, cutAt.r, cutAt.side);
       puff(vol, cutAt.x, cutAt.r);
       stepShavings(step);

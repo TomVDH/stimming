@@ -8,7 +8,7 @@ import { TOOLS, toolOf, toolSwatch } from '../tools.ts';
 import type { ToolKey } from '../tool.ts';
 import { aim, CAM, setView, VIEWS } from '../view.ts';
 import type { CamKey } from '../view.ts';
-import { LOAD, MOTOR, onMotor, setMotor, wake } from '../loop.ts';
+import { CHATTER, LOAD, MOTOR, onMotor, setMotor, wake } from '../loop.ts';
 import { GRAIN, setWood, woodU } from '../wood.ts';
 import { KINDS, kindOf, swatch } from '../woods.ts';
 import { LAMP, setLamp } from '../scene/lamp.ts';
@@ -101,6 +101,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { MOTOR.down = v; wake(); } },
     { id: 'sag', label: 'Load, most speed lost', type: 'slider' as const, min: 0, max: 0.95, step: 0.01, value: LOAD.sag, persist: true,
       onInput: (v: number) => { LOAD.sag = v; } },
+    { id: 'chatter', label: 'Chatter', type: 'slider' as const, min: 0, max: 0.03, step: 0.001, value: CHATTER.tool, persist: true,
+      onInput: (v: number) => { CHATTER.tool = v; CHATTER.view = v * 2 / 3; } },
     toolRow('feed', 'Feed', 0.05, 2, 0.01, 'Chisel'),
     toolRow('half', 'Nose half width', 0.01, 0.2, 0.005),
     toolRow('reach', 'Reach', 0.1, 1.5, 0.01),
