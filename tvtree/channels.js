@@ -742,55 +742,130 @@ vec3 chWeather(vec2 uv, float t) {
   col = mix(col, vec3(0.05, 0.05, 0.12), fill(cloud - 0.01, PX) * 0.8);
   return mix(col, vec3(0.92, 0.94, 0.98), fill(cloud, PX));
 }
-// A wall clock; the hands run fast.
+// The clock's hour and minute hands, as one distance.
+float clHands(vec2 p, float ha, float ma) {
+  vec2 dh = vec2(sin(ha), cos(ha)), dm = vec2(sin(ma), cos(ma));
+  return min(sdSeg(p, -0.05 * dh, 0.2 * dh) - 0.024, sdSeg(p, -0.06 * dm, 0.31 * dm) - 0.016);
+}
+// The second hand, its tail weight and the centre cap.
+float clSecond(vec2 p, float sa) {
+  vec2 ds = vec2(sin(sa), cos(sa));
+  return min(min(sdSeg(p, -0.08 * ds, 0.34 * ds) - 0.007, length(p + 0.08 * ds) - 0.024), length(p) - 0.03);
+}
+// A wall clock in a lamp's light; the hands run fast.
+// The second hand ticks with a small spring; the glass catches the lamp.
 vec3 chClock(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
-  vec3 col = vec3(0.1, 0.12, 0.2);
   float r = length(p), a = atan(p.x, p.y);
-  col = mix(col, vec3(0.94, 0.92, 0.86), fill(r - 0.42, PX));
-  float tick = abs(fract(a / (2.0 * PI) * 12.0 + 0.5) - 0.5);
-  col = mix(col, vec3(0.1), step(r, 0.4) * step(0.34, r) * step(tick, 0.06));
-  float sa = floor(t) / 60.0 * 2.0 * PI, ma = t * 0.1, ha = t * 0.0083;
-  col = mix(col, vec3(0.1), fill(sdSeg(p, vec2(0.0), 0.22 * vec2(sin(ha), cos(ha))) - 0.022, PX));
-  col = mix(col, vec3(0.1), fill(sdSeg(p, vec2(0.0), 0.32 * vec2(sin(ma), cos(ma))) - 0.014, PX));
-  col = mix(col, vec3(0.9, 0.15, 0.15), fill(sdSeg(p, -0.06 * vec2(sin(sa), cos(sa)), 0.36 * vec2(sin(sa), cos(sa))) - 0.006, PX));
-  return mix(col, vec3(0.9, 0.15, 0.15), fill(r - 0.025, PX));
+  const float RF = 0.39, RB = 0.46;
+  // The wall: lit from up left, with the clock's soft shadow.
+  vec3 col = mix(vec3(0.05, 0.06, 0.1), vec3(0.2, 0.23, 0.34), smoothstep(1.1, 0.0, length(p - vec2(-0.55, 0.5))));
+  col *= 1.0 - 0.6 * smoothstep(0.1, -0.03, length(p - vec2(0.035, -0.05)) - RB);
+  // The bezel: a dark round rim; its slope takes the lamp.
+  vec3 L = normalize(vec3(-0.5, 0.6, 0.65));
+  float u = clamp((r - (RF + RB) * 0.5) / ((RB - RF) * 0.5), -1.0, 1.0);
+  vec3 n = normalize(vec3(p / max(r, 0.001) * u, sqrt(1.0 - u * u) + 0.05));
+  float dif = max(dot(n, L), 0.0), spe = pow(max(reflect(-L, n).z, 0.0), 14.0);
+  col = mix(col, vec3(0.05, 0.05, 0.06) * (0.4 + 1.3 * dif) + vec3(0.75, 0.78, 0.85) * spe * 0.6, fill(r - RB, PX));
+  // The face: cream, lit from up left, darker at its edge.
+  vec3 face = vec3(0.95, 0.93, 0.86) * (1.0 - 0.28 * smoothstep(0.18, RF, r)) * (0.93 + 0.12 * (0.8 * p.y - 0.6 * p.x) / RF);
+  // Twelve bold marks; the quarters are longer.
+  float k = floor(a / (PI / 6.0) + 0.5), big = step(mod(k, 3.0), 0.5);
+  vec2 m = rot(k * PI / 6.0) * p;
+  face = mix(face, vec3(0.1, 0.1, 0.12), fill(sdBox(m - vec2(0.0, 0.315 - 0.02 * big), vec2(0.011 + 0.008 * big, 0.033 + 0.02 * big), 0.004), PX));
+  // The hands; the second hand ticks and springs back a little.
+  float f = fract(t), ma = t * 0.1, ha = ma / 12.0;
+  float sa = (floor(t) + 1.0 - exp(-f * 18.0) * cos(f * 30.0)) * PI / 30.0;
+  vec2 so = p - vec2(0.012, -0.018);
+  face *= 1.0 - 0.3 * fill(min(clHands(so, ha, ma), clSecond(so, sa)) - 0.006, 0.014);
+  face = mix(face, vec3(0.08, 0.08, 0.1), fill(clHands(p, ha, ma), PX));
+  face = mix(face, vec3(0.85, 0.14, 0.12), fill(clSecond(p, sa), PX));
+  // The glass: a broad sheen and the lamp's glint.
+  face += vec3(1.0) * (0.07 * smoothstep(0.1, 0.0, abs(p.x + p.y - 0.2)) + 0.2 * exp(-length((p - vec2(-0.17, 0.21)) * vec2(1.0, 1.8)) * 14.0));
+  return mix(col, face, fill(r - RF, PX));
 }
-// A film leader counts down from nine.
+// A film leader counts down from nine on a flickering projector.
+// The frame weaves and the grain crawls; the wedge sweeps from twelve each second.
 vec3 chCount(vec2 uv, float t) {
-  vec2 p = (uv - 0.5) * ASP;
-  float a = atan(p.x, p.y) / (2.0 * PI) + 0.5, r = length(p);
-  vec3 col = mix(vec3(0.55, 0.5, 0.42), vec3(0.32, 0.28, 0.24), step(a, fract(t)));
-  col = mix(col, vec3(0.08), max(smoothstep(0.008, 0.0, abs(p.x)), smoothstep(0.008, 0.0, abs(p.y))));
-  col = mix(col, vec3(0.9), max(smoothstep(0.012, 0.0, abs(r - 0.36)), smoothstep(0.012, 0.0, abs(r - 0.42))));
-  return mix(col, vec3(0.06), seg7((p - vec2(-0.12, -0.24)) / 0.24, 9 - int(mod(floor(t), 10.0))));
+  float fr = floor(t * 24.0);
+  vec2 p = (uv - 0.5) * ASP + vec2(0.003, 0.006) * (vec2(h21(vec2(fr, 3.0)), h21(vec2(fr, 4.0))) - 0.5);
+  float a = fract(atan(p.x, p.y) / (2.0 * PI) + 1.0), r = length(p);
+  // The wedge: the swept part is darker.
+  vec3 col = mix(vec3(0.64, 0.58, 0.48), vec3(0.34, 0.3, 0.25), smoothstep(-PX, PX, (fract(t) - a) * r * 6.2832));
+  // The crosshair and two rings.
+  col = mix(col, vec3(0.07), fill(min(abs(p.x), abs(p.y)) - 0.006, PX));
+  col = mix(col, vec3(0.92, 0.9, 0.84), fill(min(abs(r - 0.34), abs(r - 0.41)) - 0.01, PX));
+  // The number, with a soft shadow.
+  int nd = 9 - int(mod(floor(t), 10.0));
+  vec2 dq = (p - vec2(-0.1, -0.2)) / 0.2;
+  col *= 1.0 - 0.3 * seg7(dq - vec2(0.07, -0.07), nd);
+  col = mix(col, vec3(0.05), seg7(dq, nd));
+  // A speck of dust on some frames.
+  vec2 dp = vec2(h21(vec2(fr, 5.0)), h21(vec2(fr, 6.0))) * vec2(1.2, 0.9) - vec2(0.6, 0.45);
+  col = mix(col, vec3(0.08, 0.07, 0.06), fill(length(p - dp) - 0.016 - 0.01 * vn(p * 40.0), PX) * step(0.9, h21(vec2(fr, 7.0))));
+  // Grain, flicker, the lamp's hot spot and a dark edge.
+  col *= 0.94 + 0.12 * h21(floor(uv * vec2(80.0, 60.0)) + fr * 1.37);
+  return col * (0.95 + 0.06 * h21(vec2(fr, 1.0))) * (1.0 + 0.18 * exp(-r * r * 8.0)) * (1.0 - 0.55 * smoothstep(0.3, 0.85, length(p * vec2(0.85, 1.1))));
 }
-// Stars stream past at warp speed.
+// The view down a warp tunnel: stars stretch into streaks and race past.
+// The drive surges and eases; a blue glow lies ahead.
 vec3 chStars(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
-  vec3 col = vec3(0.01, 0.0, 0.04);
-  float a = atan(p.y, p.x), r = length(p);
+  float r = length(p), a = atan(p.y, p.x);
+  vec3 col = vec3(0.005, 0.004, 0.02) + vec3(0.15, 0.25, 0.7) * 0.25 * exp(-r * 5.0) + vec3(0.8, 0.9, 1.0) * 0.3 * exp(-r * 22.0);
+  // T is the distance flown; its rate is the speed.
+  float T = 0.5 * t - 0.8 * cos(t * 0.3), spd = 0.5 + 0.24 * sin(t * 0.3);
+  // Three layers of wedges; each wedge holds one streak.
   for (int i = 0; i < 3; i++) {
-    float fi = float(i), sl = floor(a * 40.0 / PI + fi * 0.33);
-    float sp = h21(vec2(sl, fi)), z = fract(sp * 7.3 + t * (0.3 + sp * 0.5) + fi * 0.33);
-    float ang = (sl - fi * 0.33 + 0.5) * PI / 40.0, rr = z * z * 0.9, len = 0.02 + z * z * 0.12;
-    col += mix(vec3(0.6, 0.7, 1.0), vec3(1.0), sp) * smoothstep(0.004 + z * 0.006, 0.0, abs(a - ang) * r) * step(rr - len, r) * step(r, rr) * z * 2.0;
+    float fi = float(i), sl = floor(a * 28.0 / PI + fi * 0.37), h = h21(vec2(sl, fi));
+    float ang = (sl - fi * 0.37 + 0.3 + 0.4 * h) * PI / 28.0;
+    // z runs from far (0) to near (1); near streaks run fast, long and wide.
+    float z = fract(h * 7.3 + T * (0.5 + 0.5 * h) + fi * 0.33), head = 0.04 + z * z * 0.85;
+    float ds = length(vec2(r - clamp(r, head * (0.92 - 0.25 * spd), head), abs(a - ang) * r)), w = 0.003 + 0.01 * z;
+    vec3 c = mix(vec3(0.55, 0.7, 1.0), vec3(1.0, 0.92, 0.85), step(0.8, h21(vec2(sl, fi + 5.0))));
+    // Some wedges stay empty.
+    col += c * (fill(ds - w, PX) * 0.8 + 0.12 * exp(-ds * 100.0)) * smoothstep(0.0, 0.3, z) * step(0.4, h21(vec2(sl, fi + 2.0)));
   }
-  return col;
+  return col * (1.0 - 0.4 * smoothstep(0.45, 0.85, r));
 }
-// Two paddles rally a square ball; the score ticks over.
-vec3 chPaddle(vec2 uv, float t) {
-  vec2 p = uv * ASP;
-  vec3 col = vec3(0.02, 0.05, 0.03), g = vec3(0.5, 1.0, 0.6);
-  col += vec3(0.1, 0.5, 0.2) * step(abs(p.x - ASP.x * 0.5), 0.006) * step(0.5, fract(uv.y * 12.0));
+// The ball's place on the court at time t.
+vec2 pdBall(float t) {
   vec2 tri = abs(fract(vec2(t * 0.45, t * 0.61)) * 2.0 - 1.0);
-  vec2 b = vec2(0.08 + tri.x * (ASP.x - 0.16), 0.06 + tri.y * 0.88);
-  float ly = clamp(b.y + 0.08 * sin(t * 1.7), 0.12, 0.88), ry = clamp(b.y - 0.07 * sin(t * 1.3), 0.12, 0.88);
-  col = mix(col, g, step(abs(p.x - 0.05), 0.012) * step(abs(p.y - ly), 0.09));
-  col = mix(col, g, step(abs(p.x - ASP.x + 0.05), 0.012) * step(abs(p.y - ry), 0.09));
-  col = mix(col, g, step(max(abs(p.x - b.x), abs(p.y - b.y)), 0.016));
-  col = mix(col, g * 0.7, seg7((p - vec2(0.5, 0.8)) / 0.06, int(mod(floor(t * 0.45 + 0.5), 10.0))));
-  return mix(col, g * 0.7, seg7((p - vec2(0.77, 0.8)) / 0.06, int(mod(floor(t * 0.45), 10.0))));
+  return vec2(0.1 + tri.x * (ASP.x - 0.2), 0.08 + tri.y * 0.84);
+}
+// A digit in blocks, three wide and five tall.
+float pix35(vec2 q, int d) {
+  if (q.x < 0.0 || q.y < 0.0 || q.x >= 3.0 || q.y >= 5.0) return 0.0;
+  int m = d == 0 ? 31599 : d == 1 ? 11415 : d == 2 ? 29671 : d == 3 ? 29647 : d == 4 ? 23497 : d == 5 ? 31183 : d == 6 ? 31215 : d == 7 ? 29257 : d == 8 ? 31727 : 31695;
+  return float((m >> (int(q.y) * 3 + 2 - int(q.x))) & 1);
+}
+// The bat-and-ball game on a curved green tube.
+// The ball leaves an afterglow; a bat flares when it returns the ball.
+vec3 chPaddle(vec2 uv, float t) {
+  // The tube bulges: the picture bends toward its corners.
+  vec2 c = uv - 0.5;
+  c *= 1.0 + 0.12 * dot(c, c);
+  vec2 q = c + 0.5, p = q * ASP;
+  vec3 g = vec3(0.45, 1.0, 0.55);
+  float ly = clamp(pdBall(t - 0.06).y + 0.04 * sin(t * 1.7), 0.12, 0.88), ry = clamp(pdBall(t - 0.06).y - 0.04 * sin(t * 1.3), 0.12, 0.88);
+  float dl = sdBox(p - vec2(0.07, ly), vec2(0.014, 0.085), 0.004), dr = sdBox(p - vec2(ASP.x - 0.07, ry), vec2(0.014, 0.085), 0.004);
+  float db = sdBox(p - pdBall(t), vec2(0.018), 0.003);
+  float dn = sdBox(vec2(p.x - ASP.x * 0.5, (fract(q.y * 10.0) - 0.5) * 0.1), vec2(0.008, 0.024), 0.0);
+  float fx = abs(fract(t * 0.45) * 2.0 - 1.0);
+  vec3 col = vec3(0.015, 0.04, 0.025) + vec3(0.02, 0.05, 0.03) * (1.0 - length(c));
+  col += g * 0.4 * fill(dn, PX);
+  // The afterglow: where the ball was, fading.
+  for (int i = 1; i <= 6; i++) col += g * (0.3 - float(i) * 0.045) * fill(sdBox(p - pdBall(t - float(i) * 0.02), vec2(0.018), 0.003), PX);
+  col += g * fill(min(min(dl, dr), db), PX);
+  col += g * 0.75 * (pix35((p - vec2(0.38, 0.75)) / 0.03, int(mod(floor(t * 0.45 + 0.5), 10.0))) + pix35((p - vec2(0.86, 0.75)) / 0.03, int(mod(floor(t * 0.45), 10.0))));
+  // Phosphor bloom, and a flare on the bat that returns the ball.
+  col += g * (0.25 * exp(-max(db, 0.0) * 30.0) + 0.15 * exp(-max(min(dl, dr), 0.0) * 40.0));
+  col += g * 0.5 * (exp(-max(dl, 0.0) * 20.0) * exp(-fx * 25.0) + exp(-max(dr, 0.0) * 20.0) * exp(-(1.0 - fx) * 25.0));
+  // The glass: a room reflection up left, dark toward the edge.
+  col += vec3(0.07, 0.09, 0.09) * smoothstep(0.25, 0.0, length(c - vec2(-0.22, 0.25)));
+  col *= 1.0 - 0.6 * smoothstep(0.3, 0.75, length(c));
+  vec3 bez = vec3(0.035, 0.035, 0.04) * (1.0 + 0.6 * uv.y);
+  return mix(bez, col, fill(sdBox(c, vec2(0.488), 0.06), PX));
 }
 // A graphic equaliser jumps with peak caps.
 vec3 chEq(vec2 uv, float t) {
@@ -3302,7 +3377,7 @@ export const groupOf = ch => (ch >= SNOW ? 0 : Math.floor(ch / GROUP));
 export const CH_LIGHT = [
   [0.4,  0.35,  0.37], [0.33,  0.21,  0.52], [0.95,  0.48,  0.41], [0.49,  0.1,  0.25], [0.41,  0.16,  0.56], [0.51,  0.5,  0.56],
   [0.15,  0.47,  0.61], [0.83,  0.64,  0.58], [0.07, 0.25, 0.13], [0.82, 0.38, 0.15], [0.27, 0.14, 0.36], [0.35, 0.51, 0.4],
-  [0.7,  0.7,  0.65], [0.45,  0.4,  0.35], [0.1,  0.1,  0.2], [0.1,  0.3,  0.15], [0.2,  0.4,  0.15], [0.05,  0.3,  0.15],
+  [0.51, 0.5, 0.46], [0.47, 0.41, 0.36], [0.11, 0.14, 0.26], [0.15, 0.43, 0.22], [0.2,  0.4,  0.15], [0.05,  0.3,  0.15],
   [0.5,  0.3,  0.5], [0.5,  0.5,  0.5], [0.15,  0.2,  0.3], [0.8,  0.35,  0.08], [0.3,  0.15,  0.4], [0.2,  0.2,  0.2],
   [0.3,  0.2,  0.12], [0.1,  0.4,  0.6], [0.2,  0.3,  0.1], [0.35,  0.3,  0.4], [0.6,  0.65,  0.8], [0.2,  0.12,  0.25],
   [0.2,  0.1,  0.25], [0.15,  0.15,  0.25], [0.25,  0.2,  0.3], [0.6,  0.35,  0.3], [0.7,  0.55,  0.35], [0.25,  0.15,  0.3],

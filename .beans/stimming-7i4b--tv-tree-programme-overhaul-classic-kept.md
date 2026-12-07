@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T00:49:22Z
-updated_at: 2026-12-07T01:28:04Z
+updated_at: 2026-12-07T01:34:50Z
 ---
 
 Tom (2026-12-06): "give all of them an opus 5.5 upgrade or make over -- keep the current as classic -- work 4 by 4".
@@ -18,7 +18,7 @@ Picks: a Settings switch (Programmes: New / Classic); same idea, richer; a compa
 - [x] Batch 1: 00-03 Colour bars, Bounce, Ocean, Heart
 - [x] Batch 2: 04-07 Cube, Test card, Fish, Eye
 - [x] Batch 3: 08-11 Radar, Lava, Tree, Weather
-- [ ] Batch 4: 12-15 Clock, Countdown, Warp, Paddles
+- [x] Batch 4: 12-15 Clock, Countdown, Warp, Paddles
 - [ ] Batch 5: 16-19 Equaliser, Scope, Kaleidoscope, Plasma
 - [ ] Batch 6: 20-23 Rain, Fireplace, Jellyfish, Moon
 - [ ] Batch 7: 24-27 Planet, Tunnel, Snake, Blocks
