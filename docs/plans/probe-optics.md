@@ -247,6 +247,7 @@ Not built: thermal infrared. It needs heat from the scene, and the night side an
 Tom, 2026-12-06: "as part of every intro anim for every planet here -- we will emulate the first good image made of it with the probe that made it (or the msot famous one)".
 
 A draft map, for Tom to pick from. Each row is a camera and a band the module has now.
+Built: Venus (Tom, 2026-12-06: 'Venus, Mariner 10 UV'). Planetarium's First light runs the glide in through the camera, holds, then dissolves into the live view (`planetarium/src/view/firstlight.ts`).
 
 | World | First good image | Most famous | Camera and band |
 |---|---|---|---|

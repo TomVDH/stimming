@@ -13,7 +13,7 @@ export type Stop = { phase: number; lens: number; size: number; across: number; 
 export type Stops = { long: Stop; wide: Stop; full: Stop; blade: number; weight: number };
 
 // Every visit opens far out and glides in to the full view.
-const GLIDE_MS = 6500;
+export const GLIDE_MS = 6500;
 // Magnet notches: a pause near a stop settles the zoom on it.
 const NOTCH_REACH = 0.4, MAGNETS = [0, 1, NOTCH];
 // Sticky stops: the full view on the way in, the wide view both ways.

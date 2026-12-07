@@ -26,6 +26,8 @@ const DUST = [[0.3, 0.62, 0.035], [0.72, 0.34, 0.025], [0.56, 0.8, 0.045]];
 export type ProbeCam = {
   input: unknown;
   set(n: ProbeNumbers): void;
+  // The camera's share of the frame, 0 to 1, without a new set().
+  setMix(k: number): void;
   setSize(w: number, h: number): void;
   due(now: number): boolean;
   present(): void;
@@ -358,6 +360,7 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
       fit();
       fresh = true;
     },
+    setMix(k) { U.mix.value = k; },
     setSize(w, h) {
       size = [Math.max(1, w), Math.max(1, h)];
       input.setSize(size[0], size[1]);
@@ -405,6 +408,7 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
 
 // A wavelength filter on a frame in display colour, for the toy's last pass.
 // Use: const band = makeBand(TSL, GPU); out = band.node(c); band.set(n or null).
+// strength(k) fades the band in or out, 0 to 1.
 // Off, it passes the colour through; on, it shows one band in grey.
 export function makeBand(T, G) {
   const { uniform, vec3, float, mix, max, pow, dot } = T;
@@ -412,6 +416,7 @@ export function makeBand(T, G) {
     on: uniform(0), w: uniform(new G.Vector3(1, 1, 1)), gain: uniform(1), curve: uniform(1),
     hue: uniform(new G.Vector3(1, 1, 1)), tint: uniform(0),
   };
+  let has = false, share = 1;
   return {
     node(c) {
       // The band weighs linear light; 2.2 is near enough to sRGB here.
@@ -422,7 +427,8 @@ export function makeBand(T, G) {
       return mix(c, mix(grey, own, U.tint), U.on);
     },
     set(n: BandNumbers | null) {
-      U.on.value = n ? 1 : 0;
+      has = !!n;
+      U.on.value = has ? share : 0;
       if (!n) return;
       U.w.value.set(...n.w);
       U.gain.value = n.gain;
@@ -430,6 +436,7 @@ export function makeBand(T, G) {
       U.hue.value.set(...n.hue);
       U.tint.value = n.tint;
     },
-    get on() { return U.on.value > 0; },
+    strength(k: number) { share = k; U.on.value = has ? k : 0; },
+    get on() { return has; },
   };
 }

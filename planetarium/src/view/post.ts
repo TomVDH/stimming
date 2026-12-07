@@ -70,6 +70,8 @@ export type Post = {
   probe(n: ProbeNumbers | null): void;
   // The wavelength filter; null is off.
   band(n: BandNumbers | null): void;
+  // The camera's and the band's share of the frame, 0 to 1.
+  fade(k: number): void;
 };
 
 export function makePost(renderer: WebGPURenderer, scene: Scene, camera: PerspectiveCamera): Post {
@@ -148,6 +150,10 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
     setDirt(v) { dirt.value = reach(v, 4); },
     useSun(s) { sun = s; },
     band(n) { band.set(n); },
+    fade(k) {
+      band.strength(k);
+      if (look && cam) cam.setMix(look.mix * k);
+    },
     probe(next) {
       look = next;
       if (meter) meter.hidden = !next;

@@ -75,6 +75,7 @@ Two views, picked by Dev › Zoom › Views (Tom, 2026-12-06: plain controls for
 - Sizes and lenses blend on a log scale. A view offset places the world's centre.
 - Sway: a slow two-sine drift, full at the long lens, half at wide, none on the full view. Off under reduced motion.
 - Glide in: each visit opens at ×32 and glides in over 6.5 s on an S-curve, 400 ms after the intro. It lands on the most zoomed-in stop for now, z 0 (Tom, 2026-12-06: 'default max zoom in for planetarium for now -- adjust on the bar'): near ×1.4 in the plain orbit, the whole disc, the long lens in the crest views. The rail's mark stands at its left end. Reduced motion starts there at once. The card plays only on the full view, so it does not play at start-up.
+- First light (`src/view/firstlight.ts`; Tom, 2026-12-06): a world with an entry in `FIRST` glides in through the probe camera and band that first imaged it, holds 1.5 s after the glide, then dissolves into the live view over 2.5 s; the player's own camera and filter come back after. Reduced motion holds 3 s, then dissolves. A world change or a new setting ends it. Venus: Mariner 10 in UV 350 nm.
 - The card plays on each arrival at the full view, except the same world's card from far out or a small wobble.
 - Orbit: the drag adds an offset to the stop's eye, round the orbit plane's pole and toward it. The wheel and pinch keep it; L and the rail ease it home the short way in about 2 s.
 

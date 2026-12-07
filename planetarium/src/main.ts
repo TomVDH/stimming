@@ -1,6 +1,6 @@
 // Planetarium: boot. The bar loads first, so stored picks set the scene.
 import { Group } from 'three/webgpu';
-import { H, ui, tray, pickWorld, probeNow, bandNow } from './ui/bar.ts';
+import { H, ui, tray, pickWorld, probeNow, bandNow, probeOf, bandOf } from './ui/bar.ts';
 import { onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
 import { makeRail } from '../../shared/catalog/rail.js';
 import { canvas, fail, introDone, markReady, stage } from './setup.ts';
@@ -14,7 +14,8 @@ import { makeSaturn } from './world/saturn.ts';
 import { makeVenus } from './world/venus.ts';
 import { angleOf, moonAngle, moonDir, placeSystem } from './world/system.ts';
 import { makeSun } from './world/sun.ts';
-import { makeRig, type Stops } from './view/rig.ts';
+import { GLIDE_MS, makeRig, type Stops } from './view/rig.ts';
+import { makeFirstLight } from './view/firstlight.ts';
 import { CUTS, poseOf, type Cut } from './view/cuts.ts';
 import { makePoints } from './ui/points.ts';
 import { SATS } from './world/satellites.ts';
@@ -176,8 +177,11 @@ try {
     sun.update(view.camera, g.spin, WORLDS[state.world].au, state.world === 'earth' ? air : null, n('sun'));
   };
   const loop = createLoop(view, step, () => rig.busy(), () => clockOn);
+  // The glide in shows the world as its first probe saw it.
+  const first = makeFirstLight({ post: view.post, probeOf, bandOf, world: () => state.world, restore: () => H.post(), request: () => loop.request() });
   H.world = id => {
     leaveCut();
+    first.stop();
     for (const k of Object.keys(globes) as WorldId[]) globes[k].group.visible = homeOf(k) === homeOf(id);
     system();
     rate = target();
@@ -217,7 +221,7 @@ try {
     ui.setting(`cut_${state.world}`).set(next ? next.id : 'free', true);
   };
   H.sun = () => loop.request();
-  H.post = () => { view.post.grain.value = n('grain'); view.post.setSplit(n('split')); view.post.hal.value = n('halation'); view.post.setDirt(n('dirt')); view.post.probe(probeNow()); view.post.band(bandNow()); loop.request(); };
+  H.post = () => { first.cancel(); view.post.grain.value = n('grain'); view.post.setSplit(n('split')); view.post.hal.value = n('halation'); view.post.setDirt(n('dirt')); view.post.probe(probeNow()); view.post.band(bandNow()); loop.request(); };
   H.earth = () => {
     air.strength.value = 3 * n('air');
     aurora.strength.value = n('aurora');
@@ -262,7 +266,7 @@ try {
   // Once the intro has gone, the view glides in from far out.
   // Reduced motion lands on the full view at once; the card plays.
   await introDone;
-  setTimeout(() => { rig.glideIn(); loop.wake(); }, 400);
+  setTimeout(() => { rig.glideIn(); first.start(state.world, reduced() ? 0 : GLIDE_MS); loop.wake(); }, 400);
   // The article text loads off the cold load.
   setTimeout(() => { void info.article.load(); }, 1500);
 } catch (err) {

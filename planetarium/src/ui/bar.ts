@@ -147,6 +147,9 @@ function pickBand(id: string) {
   loadBand(id);
   H.post();
 }
+// A camera's or a band's numbers with its saved Dev values, for First light.
+export const probeOf = (cam: string): ProbeNumbers | null => { const l = probeLook(cam); return l ? probeUniforms(l, knobStore()[cam] ?? {}) : null; };
+export const bandOf = (id: string): BandNumbers | null => { const b = probeBand(id); return b ? bandUniforms(b, bandStore()[id] ?? {}) : null; };
 const BAND_OPTIONS = [{ value: 'off', label: 'Off' }, ...PROBE_BANDS.map(b => ({ value: b.id, label: b.name }))];
 
 export const ui = initPage({ id: TOY, bar: {
