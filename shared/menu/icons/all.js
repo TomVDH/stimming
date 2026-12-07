@@ -161,6 +161,7 @@ import * as i_planetarium from './planetarium.js';
 import * as i_ladder from './ladder.js';
 import * as i_boomerang from './boomerang.js';
 import * as i_pottery from './pottery.js';
+import * as i_press from './press.js';
 import * as i_kintsugi from './kintsugi.js';
 import * as i_honey from './honey.js';
 import * as i_bowl from './bowl.js';
@@ -333,6 +334,7 @@ export const icons = {
   "ladder": i_ladder,
   "boomerang": i_boomerang,
   "pottery": i_pottery,
+  "press": i_press,
   "kintsugi": i_kintsugi,
   "honey": i_honey,
   "bowl": i_bowl,

@@ -1,6 +1,6 @@
 # Hydraulic press: crush one thing at a time: plan
 
-Status: active · Bean: `stimming-llnv`
+Status: done, all eight steps built (2026-12-06); waits on Tom's verdicts · Bean: `stimming-llnv`
 
 ## Context
 

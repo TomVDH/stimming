@@ -65,7 +65,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 |---|---|
 | Stack type | Scene |
 | Tier | three.js |
-| Libraries | three, `RoomEnvironment` |
+| Libraries | three (0.170.0), `RoomEnvironment` addon |
 | Importmap | Word for word |
 <!-- /gen:stack -->
 
@@ -80,38 +80,45 @@ A lit 3D machine and a deforming metal mesh need three.js; WebGL is enough.
 | `shared/intro.js` | `intro` |
 <!-- /gen:shared -->
 
-None.
-
 ## Files
 
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | | The page |
-| `src/ram.ts` | | Ram travel against a load; frame stretch and the give |
-| `src/can.ts` | | Can load curve and fold layout |
-| `src/thing.ts` | | The things (`Kind`), the one on the bed, and the press state |
-| `src/wood.ts` | | Wood load curve, cracks, pieces and the kink |
-| `src/scene/woodmesh.ts` | | The wood staves, their kinks, and the splinters |
-| `src/ball.ts` | | Ball load curve, the burst, the squash and the burst skin shapes |
-| `src/scene/ballmesh.ts` | | The ball mesh, its burst, and the rubber scraps |
-| `src/scene/bits.ts` | | Small flying bits: splinters, scraps, shards and dust, with a bounce and rest |
-| `src/glass.ts` | | Glass load curve: the hold, the shatter, the shard crunch |
-| `src/scene/glassmesh.ts` | | The tumbler, its shards and its dust |
-| `src/ui/swatches.ts` | | Tray swatches drawn in a canvas |
-| `src/scene/canmesh.ts` | | The can mesh |
-| `src/scene/frame.ts` | | The press: base, bed, columns, crown, cylinder, ram, gauge hose |
-| `src/scene/finish.ts` | | PBR maps per face: paint, ground and chrome steel, the bed top, concrete, the block wall, sawn and split wood, red rubber |
-| `src/scene/lamp.ts` | | The pendant lamp and its warm spot light, with shadows |
-| `src/scene/room.ts` | | Floor, wall and the safety line |
-| `src/scene/gauge.ts` | | The pressure gauge: dial face drawn in a canvas, needle on a damped spring |
+| `index.html` | 60 | The page: importmap, stage, about |
+| `src/main.ts` | 43 | Boot: shadows, visibility, resize, context loss, first frame |
+| `src/setup.ts` | 36 | Renderer, intro, stage and the `.fail` line |
+| `src/env.ts` | 8 | The room environment map |
+| `src/state.ts` | 11 | Loop state shared by modules |
+| `src/loop.ts` | 32 | The frame loop: runs while anything moves |
+| `src/input.ts` | 31 | The hold: pointers, Space and Down |
+| `src/view.ts` | 34 | The camera and the canvas size |
+| `src/ram.ts` | 62 | Ram travel against a load; frame stretch and the give |
+| `src/thing.ts` | 76 | The things (`Kind`), the one on the bed, and the press state |
+| `src/can.ts` | 86 | Can load curve and fold layout |
+| `src/wood.ts` | 75 | Wood load curve, cracks, pieces and the kink |
+| `src/ball.ts` | 52 | Ball load curve, the burst, the squash and the burst skin shapes |
+| `src/glass.ts` | 28 | Glass load curve: the hold, the shatter, the shard crunch |
+| `src/scene/world.ts` | 16 | Scene, camera, fog, fill and rim light |
+| `src/scene/frame.ts` | 79 | The press: base, bed, columns, crown, cylinder, ram, gauge hose |
+| `src/scene/finish.ts` | 279 | PBR maps per face: paint, ground and chrome steel, the bed top, concrete, the block wall, sawn and split wood, red rubber |
+| `src/scene/gauge.ts` | 107 | The pressure gauge: dial face drawn in a canvas, needle on a damped spring |
+| `src/scene/lamp.ts` | 63 | The pendant lamp and its warm spot light, with shadows |
+| `src/scene/room.ts` | 36 | Floor, wall and the safety line |
+| `src/scene/canmesh.ts` | 78 | The can mesh |
+| `src/scene/woodmesh.ts` | 126 | The wood staves, their kinks, and the splinters |
+| `src/scene/ballmesh.ts` | 104 | The ball mesh, its burst, and the rubber scraps |
+| `src/scene/glassmesh.ts` | 92 | The tumbler, its shards and its dust |
+| `src/scene/bits.ts` | 85 | Small flying bits: splinters, scraps, shards and dust, with a bounce and rest |
+| `src/ui/bar.ts` | 94 | Bar spec: Thing tray, Reset, help, Dev rows; the stage label |
+| `src/ui/swatches.ts` | 60 | Tray swatches drawn in a canvas |
 <!-- /gen:files -->
 
 ## Render pipeline
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Shadow | Lamp spot map, 2048 | Depth | Shadows of the press and the can |
+| Shadow | Lamp spot map, 2048 | Depth | Shadows of the press and the thing on the bed |
 | Transmission | Three's own target | `MeshPhysicalMaterial` with transmission | The glass and its shards, only while the glass is on the bed |
 | Main | Canvas | `MeshPhysicalMaterial` with colour, ORM and bump maps from `finish.ts` | The scene, ACES tone mapping |
 
@@ -153,7 +160,7 @@ None.
 
 ## Known issues
 
-- No favicon yet: it needs the menu tile first, then Tom runs `tools/favicons.mjs` (`stimming-llnv`).
+- No favicon yet: Tom runs `tools/favicons.mjs` (`stimming-x1vw`).
 - Reduced motion is checked in the code only: the pane cannot emulate it.
 
 ## Legacy build
@@ -165,5 +172,6 @@ None.
 | | |
 |---|---|
 | Epic | `stimming-p0bu` |
+| Menu tile | `stimming-x1vw`: Slate tile and icon (`shared/menu/icons/press.js`) |
 | Plans | `docs/plans/press.md` |
 | Version | None |
