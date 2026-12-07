@@ -5748,59 +5748,192 @@ vec3 chDice(vec2 uv, float t) {
   }
   return tBest < 1e8 ? dcol : col;
 }
-// Two sock puppets argue.
+// Two sock puppets argue in a cardboard theatre.
+// They take turns to shout; now and then they bump heads.
 vec3 chPuppets(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.95, 0.85, 0.5), vec3(0.95, 0.6, 0.4), uv.y);
-  col = mix(col, vec3(0.55, 0.2, 0.15), step(uv.y, 0.25));
+  vec2 a = uv * ASP;
+  // The painted backdrop: sky, sun and hills.
+  vec3 col = mix(vec3(0.55, 0.8, 0.95), vec3(0.35, 0.6, 0.9), uv.y);
+  col = mix(col, vec3(1.0, 0.85, 0.3), fill(length(a - vec2(1.0, 0.78)) - 0.08, PX));
+  col = mix(col, vec3(0.45, 0.75, 0.3), step(uv.y, 0.42 + 0.06 * sin(uv.x * 7.0)));
+  col = mix(col, vec3(0.3, 0.6, 0.25), step(uv.y, 0.35 + 0.05 * sin(uv.x * 5.0 + 2.0)));
+  // Red velvet curtains at both sides.
+  float cx = min(a.x, 1.333 - a.x);
+  float cw = 0.16 + 0.02 * sin(uv.y * 6.0);
+  col = mix(col, vec3(0.6, 0.05, 0.08) * (0.6 + 0.5 * abs(sin(cx * 50.0))), step(cx, cw));
+  col = mix(col, vec3(0.55, 0.05, 0.08) * (0.8 + 0.2 * sin(a.x * 40.0)), step(0.9, uv.y));
+  // Two socks: knit stripes, button eyes and felt mouths.
+  float T = mod(t, 8.0);
+  float bonk = smoothstep(6.6, 7.0, T) * (1.0 - smoothstep(7.0, 7.6, T));
+  float turn = step(0.5, fract(t * 0.4));
   for (int i = 0; i < 2; i++) {
-    float sx = i == 0 ? -1.0 : 1.0, turn = step(0.5, fract(t * 0.4)), talk = (i == 0 ? turn : 1.0 - turn) * (0.5 + 0.5 * sin(t * 18.0));
-    vec2 p = (uv - vec2(0.5 + sx * 0.22, 0.25)) * ASP;
+    float sx = i == 0 ? -1.0 : 1.0;
+    float talking = i == 0 ? turn : 1.0 - turn;
+    float open = talking * abs(sin(t * 14.0)) * (1.0 - bonk);
+    vec2 p = a - vec2(0.667 + sx * (0.25 - 0.08 * bonk), 0.12);
     p.x *= -sx;
+    p = rot(-0.08 * talking * sin(t * 7.0) + 0.2 * bonk) * p;
     vec3 sock = i == 0 ? vec3(0.3, 0.5, 0.9) : vec3(0.9, 0.3, 0.4);
-    col = mix(col, sock * (0.8 + 0.2 * step(0.5, fract(p.y * 20.0))), fill(min(sdBox(p - vec2(0.0, 0.12), vec2(0.06, 0.14), 0.05), length((p - vec2(0.04, 0.3)) / vec2(1.4, 1.0)) - 0.07), PX));
-    col = mix(col, vec3(0.4, 0.05, 0.1), fill(sdBox(p - vec2(0.11, 0.29), vec2(0.04, 0.005 + 0.02 * talk), 0.004), PX));
-    col = mix(col, vec3(1.0), fill(length(p - vec2(0.05, 0.34)) - 0.018, PX));
-    col = mix(col, vec3(0.05), fill(length(p - vec2(0.055, 0.34)) - 0.008, PX));
+    vec3 band = i == 0 ? vec3(0.95, 0.9, 0.4) : vec3(0.95, 0.95, 0.9);
+    float body = min(sdBox(p - vec2(0.0, 0.08), vec2(0.07, 0.16), 0.06), length((p - vec2(0.05, 0.3)) / vec2(1.45, 1.0)) - 0.075);
+    float mouth = max(max(abs(p.y - 0.29) - (p.x - 0.04) * (0.1 + 0.6 * open), 0.04 - p.x), length((p - vec2(0.05, 0.3)) / vec2(1.45, 1.0)) - 0.08);
+    vec3 kc = mix(sock, band, step(0.6, fract(p.y * 9.0))) * (0.75 + 0.15 * step(0.5, fract(p.x * 45.0))) * (0.65 + 0.45 * smoothstep(-0.07, 0.07, p.x));
+    col = mix(col, kc, fill(body, PX));
+    col = mix(col, vec3(0.35, 0.02, 0.06), fill(mouth, PX) * step(0.01, open));
+    col = mix(col, vec3(1.0, 0.45, 0.55), fill(length((p - vec2(0.1, 0.285)) / vec2(1.6, 0.6)) - 0.02, PX) * fill(mouth, PX) * step(0.2, open));
+    for (int e = 0; e < 2; e++) {
+      vec2 ec = e == 0 ? vec2(0.02, 0.35) : vec2(0.075, 0.345);
+      float er = e == 0 ? 0.024 : 0.019;
+      col = mix(col, vec3(0.08, 0.06, 0.1), fill(length(p - ec) - er, PX));
+      col = mix(col, vec3(0.5, 0.5, 0.6), fill(length(p - ec - vec2(-0.007, 0.007)) - er * 0.3, PX));
+      col = mix(col, vec3(0.1, 0.05, 0.05), fill(sdBox(rot(e == 0 ? -0.35 : 0.35) * (p - ec - vec2(0.0, er + 0.016)), vec2(0.022, 0.006), 0.003), PX) * (1.0 - talking));
+    }
   }
-  return col;
+  col += vec3(1.0, 0.95, 0.6) * smoothstep(0.06, 0.0, length(a - vec2(0.667, 0.42)) - 0.02 * sin(atan(a.y - 0.42, a.x - 0.667) * 5.0)) * bonk;
+  // The stage front: a painted board.
+  col = mix(col, vec3(0.55, 0.35, 0.2) * (0.8 + 0.2 * step(0.5, fract(a.x * 6.0))), step(uv.y, 0.14));
+  return mix(col, vec3(0.95, 0.8, 0.3), step(abs(uv.y - 0.13), 0.01));
 }
-// Bright paint runs down a white wall.
+// Thick paint runs down a white wall, glossy and slow.
+// Each new colour runs down over the last one.
 vec3 chPaint(vec2 uv, float t) {
-  vec3 col = vec3(0.95, 0.93, 0.88);
+  vec2 a = uv * ASP;
+  vec3 col = vec3(0.93, 0.91, 0.86) * (0.92 + 0.08 * fbm(a * 12.0)) * (0.85 + 0.15 * uv.y);
   for (int i = 0; i < 7; i++) {
-    float fi = float(i), x = 0.07 + fi * 0.14, len = fract(t * 0.05 + h21(vec2(fi, 1.0))) * 1.2, w = 0.05 + 0.02 * sin(uv.y * 20.0 + fi);
-    col = mix(col, hue(fi / 7.0), max(step(abs(uv.x - x), w) * step(1.0 - len, uv.y), step(length((uv - vec2(x, 1.0 - len)) * ASP), w * 1.4)));
+    float fi = float(i);
+    float P = 9.0 + 3.0 * h21(vec2(fi, 7.0));
+    float ph = t / P + h21(vec2(fi, 1.0));
+    float k = floor(ph), f = fract(ph);
+    float x = (0.07 + fi * 0.14) * ASP.x;
+    float dx = a.x - x;
+    float wv = sin(uv.y * 18.0 + fi * 2.0) * 0.006;
+    // The last drip stays as a full stripe under the new one.
+    float wp = 0.05 + 0.012 * sin(uv.y * 9.0 + fi + k) + wv;
+    vec3 cp = hue(h21(vec2(k - 1.0, fi)));
+    float sp = sqrt(max(1.0 - (dx / wp) * (dx / wp), 0.0));
+    col = mix(col, cp * (0.55 + 0.5 * sp) + vec3(1.0) * exp(-(dx / wp + 0.4) * (dx / wp + 0.4) * 16.0) * 0.35, fill(abs(dx) - wp, PX));
+    // The new drip: thick near the top, a heavy bead at its front.
+    float yEnd = 1.0 - f * 1.2;
+    float w = 0.05 + 0.012 * sin(uv.y * 9.0 + fi + k + 1.0) + wv + 0.012 * smoothstep(0.3, 1.0, uv.y);
+    vec3 cn = hue(h21(vec2(k, fi)));
+    float s2 = sqrt(max(1.0 - (dx / w) * (dx / w), 0.0));
+    float bead = length((a - vec2(x, yEnd + 0.01)) / vec2(1.0, 1.25)) - w * 1.35;
+    float run = max(abs(dx) - w, yEnd - uv.y);
+    float dd = min(run, bead);
+    float bs = sqrt(max(1.0 - dot(a - vec2(x, yEnd + 0.01), a - vec2(x, yEnd + 0.01)) / (w * w * 1.8225), 0.0));
+    float sh = max(s2 * step(yEnd, uv.y), bs);
+    col = mix(col, vec3(0.0), fill(dd - 0.01, 0.02) * 0.15);
+    col = mix(col, cn * (0.5 + 0.55 * sh) + vec3(1.0) * pow(sh, 6.0) * 0.4 * smoothstep(0.0, -0.5, dx / w + 0.3), fill(dd, PX));
   }
   return col;
 }
-// A red balloon floats away over the roofs.
+// A red balloon slips away, up past the roofs and into the clouds.
+// Chimneys smoke; birds cross; the balloon shrinks into the sky.
 vec3 chBalloon(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.6, 0.8, 0.95), vec3(0.35, 0.6, 0.95), uv.y);
-  for (int i = 0; i < 8; i++) {
-    float fi = float(i), h = 0.18 + 0.1 * h21(vec2(fi, 1.0));
-    vec2 q = uv - vec2(0.06 + fi * 0.125, 0.0);
-    col = mix(col, vec3(0.6, 0.35, 0.3) * (0.8 + 0.2 * h21(vec2(fi, 2.0))), step(abs(q.x), 0.055) * step(uv.y, h));
-    col = mix(col, vec3(0.4, 0.2, 0.2), step(abs(q.x) * 1.2, h + 0.06 - uv.y) * step(h, uv.y));
+  vec2 a = uv * ASP;
+  vec3 col = mix(vec3(0.75, 0.85, 0.95), vec3(0.32, 0.55, 0.92), uv.y);
+  col = mix(col, vec3(1.0), smoothstep(0.55, 0.8, fbm(vec2(a.x * 2.0 - t * 0.02, a.y * 4.0))) * 0.7 * smoothstep(0.3, 0.7, uv.y));
+  // The far roofs, blue with distance.
+  float far = 0.3 + 0.05 * step(0.5, fract(a.x * 4.0)) + 0.03 * abs(sin(a.x * 12.0));
+  col = mix(col, vec3(0.5, 0.58, 0.7), step(uv.y, far));
+  // The near roofs: zinc slopes, chimneys with pots, lit dormers.
+  float cell = floor(a.x / 0.3), cxl = fract(a.x / 0.3) * 0.3;
+  float rh = 0.22 + 0.06 * h21(vec2(cell, 1.0));
+  float roofY = rh + 0.08 - abs(cxl - 0.15) * 0.6;
+  col = mix(col, vec3(0.32, 0.36, 0.42) * (0.75 + 0.35 * step(cxl, 0.15)), step(uv.y, roofY));
+  col = mix(col, vec3(0.75, 0.62, 0.5) * (0.8 + 0.2 * step(0.5, fract(uv.y * 30.0))), step(uv.y, rh));
+  float ch = sdBox(vec2(cxl - 0.22, uv.y - (rh + 0.11)), vec2(0.018, 0.05), 0.0);
+  col = mix(col, vec3(0.55, 0.3, 0.22), fill(ch, PX));
+  col = mix(col, vec3(0.7, 0.4, 0.3), fill(sdBox(vec2(cxl - 0.22, uv.y - rh - 0.165), vec2(0.022, 0.008), 0.0), PX));
+  float smk = smoothstep(0.55, 0.75, fbm(vec2((cxl - 0.22) * 8.0 - (uv.y - rh) * 2.0 + cell, (uv.y - rh) * 4.0 - t * 0.6))) * exp(-abs(cxl - 0.22 - (uv.y - rh - 0.17) * 0.6) * 25.0) * step(rh + 0.17, uv.y);
+  col = mix(col, vec3(0.85, 0.85, 0.88), smk * 0.6);
+  for (int w = 0; w < 3; w++) {
+    float wx = 0.05 + float(w) * 0.09;
+    vec2 wq = vec2(cxl - wx - 0.02, uv.y - rh + 0.08);
+    col = mix(col, mix(vec3(0.25, 0.3, 0.4), vec3(1.0, 0.8, 0.45), step(0.5, h21(vec2(cell, float(w))))), step(abs(wq.x), 0.018) * step(abs(wq.y), 0.03) * step(0.0, rh - 0.02 - uv.y));
   }
-  vec2 p = (uv - vec2(0.5 + 0.1 * sin(t * 0.8), 0.25 + fract(t * 0.07) * 0.9)) * ASP;
-  col = mix(col, vec3(0.9, 0.1, 0.12), fill(length(p / vec2(0.85, 1.0)) - 0.06, PX));
-  col = mix(col, vec3(1.0, 0.6, 0.6), fill(length(p - vec2(-0.02, 0.025)) - 0.012, PX));
-  return mix(col, vec3(0.2), fill(sdSeg(p, vec2(0.0, -0.06), vec2(0.02 * sin(t * 3.0), -0.2)) - 0.002, PX));
+  // Two birds flap across.
+  for (int i = 0; i < 2; i++) {
+    vec2 bq = a - vec2(fract(t * 0.04 + float(i) * 0.1) * 1.6 - 0.1, 0.68 + 0.05 * float(i));
+    float fl = 0.012 * sin(t * 8.0 + float(i));
+    col = mix(col, vec3(0.15, 0.15, 0.2), fill(min(sdSeg(bq, vec2(-0.025, fl), vec2(0.0, 0.0)), sdSeg(bq, vec2(0.0, 0.0), vec2(0.025, fl))) - 0.005, PX));
+  }
+  // The balloon rises, drifts, and shrinks with distance.
+  float f = fract(t * 0.06 + 0.05);
+  float sc = mix(1.5, 0.4, f);
+  vec2 bc = vec2(0.6 + 0.12 * sin(t * 0.5) + 0.25 * f, -0.12 + f * 1.2);
+  vec2 p = (a - bc) / sc;
+  vec2 st = vec2(0.0, -0.075);
+  float dstr = 1e9;
+  vec2 prev = st;
+  for (int j = 1; j <= 3; j++) {
+    float u = float(j) / 3.0;
+    vec2 nx = st + vec2(0.025 * sin(t * 2.0 + u * 3.0) * u, -0.17 * u);
+    dstr = min(dstr, sdSeg(p, prev, nx));
+    prev = nx;
+  }
+  col = mix(col, vec3(0.2), fill(dstr - 0.006, PX / sc));
+  float bd = length(p / vec2(0.85, 1.0)) - 0.075;
+  vec2 bn = p / vec2(0.064, 0.075);
+  float dif = 0.55 + 0.5 * dot(normalize(vec3(bn, sqrt(max(1.0 - dot(bn, bn), 0.0)))), normalize(vec3(-0.5, 0.6, 0.6)));
+  col = mix(col, vec3(0.9, 0.08, 0.1) * dif, fill(bd, PX / sc));
+  col = mix(col, vec3(1.0, 0.8, 0.8), fill(length((p - vec2(-0.024, 0.03)) / vec2(0.7, 1.0)) - 0.014, PX / sc));
+  return mix(col, vec3(0.7, 0.05, 0.08), fill(length(p - vec2(0.0, -0.078)) - 0.01, PX / sc));
 }
-// A box robot pops and locks to the beat.
+// A chrome box robot pops and locks on a lit dance floor.
+// Each beat it snaps to a new pose; spotlights sweep the haze.
 vec3 chRobot(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.15, 0.1, 0.3), vec3(0.4, 0.15, 0.5), uv.y);
-  col = mix(col, hue(fract(floor(uv.x * 8.0) / 8.0 + floor(t * 2.0) * 0.13)) * 0.4, step(uv.y, 0.18));
-  float b = floor(t * 2.0), pose = h21(vec2(b, 1.0)), pose2 = h21(vec2(b, 2.0));
-  vec2 p = (uv - vec2(0.5, 0.18)) * ASP, la = vec2(-0.1, 0.38), ra = vec2(0.1, 0.38);
-  vec2 lh = la + vec2(-0.1, 0.1 * (pose * 2.0 - 1.0)), rh = ra + vec2(0.1, 0.1 * (pose2 * 2.0 - 1.0));
-  float d = min(sdBox(p - vec2(0.0, 0.32), vec2(0.07, 0.09), 0.01), sdBox(p - vec2(0.0, 0.5), vec2(0.05, 0.05), 0.01));
-  d = min(d, min(sdSeg(p, la, lh), sdSeg(p, ra, rh)) - 0.018);
-  d = min(d, min(sdSeg(p, lh, lh + vec2(0.0, step(0.5, pose) * 0.12 - 0.06)), sdSeg(p, rh, rh + vec2(0.0, step(0.5, pose2) * 0.12 - 0.06))) - 0.015);
-  d = min(d, min(sdSeg(p, vec2(-0.04, 0.23), vec2(-0.06, 0.02)), sdSeg(p, vec2(0.04, 0.23), vec2(0.06, 0.02))) - 0.02);
-  col = mix(col, vec3(0.75, 0.78, 0.85), fill(d, PX));
-  col = mix(col, vec3(1.0, 0.2, 0.3), fill(min(length(p - vec2(-0.02, 0.51)), length(p - vec2(0.02, 0.51))) - 0.01, PX));
-  return mix(col, vec3(0.2, 0.9, 1.0), fill(sdBox(p - vec2(0.0, 0.33), vec2(0.035, 0.025), 0.005), PX) * (0.5 + 0.5 * step(0.5, fract(t * 2.0))));
+  vec2 a = uv * ASP;
+  vec3 col = mix(vec3(0.08, 0.04, 0.15), vec3(0.2, 0.08, 0.3), uv.y);
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    vec2 d = a - vec2(0.25 + fi * 0.42, 1.05);
+    float ba = atan(d.x, -d.y) - sin(t * 0.7 + fi * 2.0) * 0.45;
+    col += hue(fi * 0.33 + 0.05) * smoothstep(0.13, 0.0, abs(ba)) * 0.25 * smoothstep(1.1, 0.2, length(d));
+  }
+  float beat = floor(t * 2.0);
+  // The floor: tiles in perspective that change colour on the beat.
+  if (uv.y < 0.22) {
+    float dz = 0.26 - uv.y;
+    vec2 g = vec2((uv.x - 0.5) / dz * 0.35, 0.12 / dz);
+    vec2 gi = floor(g);
+    vec3 tc = hue(h21(gi + beat * 0.37)) * (0.25 + 0.5 * step(0.5, h21(gi + beat)));
+    vec2 gf = abs(fract(g) - 0.5);
+    col = mix(vec3(0.03, 0.02, 0.05), tc, step(max(gf.x, gf.y), 0.44));
+  }
+  // The pose: eased from the last beat's pose to this one's.
+  float e = smoothstep(0.0, 0.15, fract(t * 2.0));
+  float l1 = mix(h21(vec2(beat - 1.0, 1.0)), h21(vec2(beat, 1.0)), e) * 3.0 - 1.5;
+  float l2 = mix(h21(vec2(beat - 1.0, 2.0)), h21(vec2(beat, 2.0)), e) * 2.4 - 1.2;
+  float r1 = mix(h21(vec2(beat - 1.0, 3.0)), h21(vec2(beat, 3.0)), e) * 3.0 - 1.5;
+  float r2 = mix(h21(vec2(beat - 1.0, 4.0)), h21(vec2(beat, 4.0)), e) * 2.4 - 1.2;
+  float tilt = mix(h21(vec2(beat - 1.0, 5.0)), h21(vec2(beat, 5.0)), e) * 0.5 - 0.25;
+  float bob = 0.015 * (1.0 - e);
+  vec2 p = a - vec2(0.667, 0.09);
+  col *= 1.0 - 0.45 * exp(-pow(length(p / vec2(0.15, 0.025)), 2.0));
+  // Legs, bent a little on each beat.
+  float d = min(sdSeg(p, vec2(-0.05, 0.2 - bob), vec2(-0.06 - bob, 0.1)), sdSeg(p, vec2(-0.06 - bob, 0.1), vec2(-0.06, 0.02))) - 0.022;
+  d = min(d, min(sdSeg(p, vec2(0.05, 0.2 - bob), vec2(0.06 + bob, 0.1)), sdSeg(p, vec2(0.06 + bob, 0.1), vec2(0.06, 0.02))) - 0.022);
+  d = min(d, min(sdBox(p - vec2(-0.065, 0.012), vec2(0.04, 0.014), 0.006), sdBox(p - vec2(0.065, 0.012), vec2(0.04, 0.014), 0.006)));
+  // Arms: shoulder, elbow and claw hand.
+  vec2 ls = vec2(-0.1, 0.35 - bob), rs = vec2(0.1, 0.35 - bob);
+  vec2 le = ls + vec2(-cos(l1), sin(l1)) * 0.08, re = rs + vec2(cos(r1), sin(r1)) * 0.08;
+  vec2 lh = le + vec2(-cos(l1 + l2), sin(l1 + l2)) * 0.075, rh = re + vec2(cos(r1 + r2), sin(r1 + r2)) * 0.075;
+  d = min(d, min(min(sdSeg(p, ls, le), sdSeg(p, le, lh)), min(sdSeg(p, rs, re), sdSeg(p, re, rh))) - 0.018);
+  d = min(d, min(length(p - lh), length(p - rh)) - 0.022);
+  float torso = sdBox(p - vec2(0.0, 0.29 - bob), vec2(0.085, 0.09), 0.015);
+  d = min(d, torso);
+  vec2 hp = rot(tilt) * (p - vec2(0.0, 0.43 - bob));
+  float head = sdBox(hp, vec2(0.065, 0.05), 0.012);
+  d = min(d, min(head, sdSeg(hp, vec2(0.0, 0.05), vec2(0.0, 0.1)) - 0.006));
+  float cv = cos((p.x / 0.1) * 1.4 + 0.4);
+  col = mix(col, vec3(0.55, 0.6, 0.7) * (0.35 + 0.8 * cv * cv) + vec3(0.6) * pow(max(cv, 0.0), 20.0), fill(d, PX));
+  // Chest lights, LED eyes and a blinking antenna bulb.
+  col = mix(col, vec3(0.08, 0.08, 0.12), fill(sdBox(p - vec2(0.0, 0.29 - bob), vec2(0.05, 0.04), 0.008), PX));
+  for (int i = 0; i < 3; i++) col = mix(col, hue(float(i) * 0.3 + beat * 0.1), fill(length(p - vec2(-0.03 + float(i) * 0.03, 0.29 - bob)) - 0.011, PX) * step(0.4, h21(vec2(beat, float(i)))));
+  col = mix(col, vec3(0.3, 1.0, 1.0), fill(min(sdBox(hp - vec2(-0.028, 0.005), vec2(0.018, 0.009), 0.004), sdBox(hp - vec2(0.028, 0.005), vec2(0.018, 0.009), 0.004)), PX));
+  col = mix(col, vec3(1.0, 0.2, 0.25) * (0.4 + 0.6 * step(0.5, fract(t * 2.0))), fill(length(hp - vec2(0.0, 0.105)) - 0.016, PX));
+  return col;
 }
 // The prize wheel spins and ticks to a stop.
 vec3 chWheel(vec2 uv, float t) {
@@ -6211,7 +6344,7 @@ export const CH_LIGHT = [
   [0.35, 0.36, 0.38], [0.79, 0.77, 0.81], [0.41, 0.31, 0.27], [0.17, 0.19, 0.36], [0.11, 0.04, 0.04], [0.37, 0.17, 0.26],
   [0.19, 0.16, 0.16], [0.28, 0.24, 0.25], [0.09, 0.12, 0.23], [0.86, 0.58, 0.41], [0.18, 0.17, 0.37], [0.09, 0.09, 0.13],
   [0.12, 0.36, 0.5], [0.55, 0.69, 0.84], [0.69, 0.48, 0.19], [0.18, 0.22, 0.16], [0.81, 0.59, 0.49], [0.15, 0.31, 0.15],
-  [0.9,  0.7,  0.45], [0.85,  0.8,  0.75], [0.5,  0.7,  0.9], [0.3,  0.15,  0.4], [0.4,  0.2,  0.4], [0.15,  0.1,  0.35],
+  [0.53, 0.56, 0.52], [0.86, 0.55, 0.57], [0.56, 0.72, 0.87], [0.19, 0.11, 0.26], [0.4,  0.2,  0.4], [0.15,  0.1,  0.35],
   [0.75,  0.45,  0.7], [0.3,  0.45,  0.3], [0.3,  0.25,  0.2], [0.75,  0.7,  0.6], [0.2,  0.6,  0.85], [0.25,  0.6,  0.25],
   [0.5,  0.5,  0.45], [0.7,  0.6,  0.55], [0.7,  0.7,  0.8], [0.6,  0.4,  0.5], [0.6,  0.65,  0.6], [0.1,  0.35,  0.75],
   [0.05,  0.04,  0.03], [0.6,  0.65,  0.62], [0.25,  0.15,  0.12], [0.25,  0.22,  0.22], [0.4,  0.35,  0.3], [0.5,  0.5,  0.5],

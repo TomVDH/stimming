@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T00:49:22Z
-updated_at: 2026-12-07T03:02:53Z
+updated_at: 2026-12-07T03:06:09Z
 ---
 
 Tom (2026-12-06): "give all of them an opus 5.5 upgrade or make over -- keep the current as classic -- work 4 by 4".
@@ -48,7 +48,7 @@ Picks: a Settings switch (Programmes: New / Classic); same idea, richer; a compa
 - [x] Batch 31: 120-123 Asteroids, Alien news, Station, Rover
 - [x] Batch 32: 124-127 Wormhole, Lightning, Coral reef, Penguins
 - [x] Batch 33: 128-131 Bees, Mushrooms, Starlings, Dice
-- [ ] Batch 34: 132-135 Sock puppets, Paint drips, Lost balloon, Robot dance
+- [x] Batch 34: 132-135 Sock puppets, Paint drips, Lost balloon, Robot dance
 - [ ] Batch 35: 136-139 Prize wheel, Pinball, Claw machine, Pixel racer
 - [ ] Batch 36: 140-143 Darts, Shadow boxing, Swimming, Golf
 - [ ] Batch 37: 144-147 Moiré, Primary blocks, Ink, Light show
