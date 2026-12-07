@@ -1,0 +1,25 @@
+---
+# stimming-1xoi
+title: 'Weather: fog as a second input to shared/weather.js'
+status: todo
+type: task
+created_at: 2026-12-07T03:34:12Z
+updated_at: 2026-12-07T03:34:12Z
+parent: stimming-3s8z
+---
+
+Tom, 2026-12-06: 'we need to include fog as an ability within that weather module'. Also: look at Albedo, Flare stack, Tarp wrap and their weather.
+
+Found:
+- Albedo is the only toy on weather(k): it takes haze and clouds; its city fog is its own.
+- Flare stack has its own Weather slider (sea.ts: setWeather, windSpeed, codeRed), not weather.js.
+- Tarp wrap has its own precip pick, haze rows and FogExp2; not weather.js.
+- weather.js 'fog' today is mist on a glass pane (wetglass), not fog in the air.
+- sky.js skHaze(cam, P, density, height) is already height fog in GLSL.
+
+Plan:
+- [ ] weather(k, { fog }): fog 0 to 1, apart from the storm axis. New values: fogD (density per metre), fogH (layer height, m), vis (metres). Fog stills the air: wind, chop and swell drop; haze rises; the sun softens (sunK). The pane mist stays 'fog' for now.
+- [ ] tests/weather.test.mjs: fog 0 gives today's values exactly
+- [ ] FX lab: a Fog knob on a card that draws skHaze with fogD and fogH
+- [ ] Albedo takes fog first (a Fog slider or Dev row: Tom picks)
+- [ ] Flare stack, then Tarp wrap, move to weather.js: one toy at a time, each after Tom's yes
