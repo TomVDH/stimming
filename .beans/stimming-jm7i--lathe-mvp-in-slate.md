@@ -16,7 +16,7 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - [x] 2 Wood grain (built; Tom judges)
 - [ ] 3 The bite
 - [x] 4 Shavings (curls and chips; Tom judges)
-- [ ] 5 Woods: fifteen on a tray, one per pass (picker, beech, walnut, burl, spalted maple, olive, ebony, bog oak, petrified wood built)
+- [ ] 5 Woods: fifteen on a tray, one per pass (picker, beech, walnut, burl, spalted maple, olive, ebony, bog oak, petrified wood, ember wood built)
 - [x] 5b Tools: five on a tray, one per pass (all five built)
 - [x] 6 The lathe (rig fidelity pass; Tom judges)
 - [ ] 7 The workshop (lamp, shadows, room done; Tom cut the ambient dust as cheap; dust comes from the cut in step 4)
@@ -65,3 +65,4 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - 2026-12-06: bog oak: grey black, open pores, pale long rays (fleckSize 2.4). Tom: "Good, next wood".
 
 - 2026-12-06: petrified wood: W_STONE, four mineral bands from the rings, mottle, quartz glints, gloss 0.85. Tom: "Good, next wood".
+- 2026-12-06: ember wood: W_EMBER, char checks in uneven blocks around the spindle, some cracks glow (uGlow emission), cold cracks black.

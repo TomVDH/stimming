@@ -28,6 +28,8 @@ export const woodU = {
   uGloss: { value: kind.gloss ?? 0 },
   // Ray size against beech: oak rays are long and wide.
   uFleckSize: { value: kind.fleckSize ?? 1 },
+  // Ember glow, as light: colour times strength.
+  uGlow: { value: new Color(kind.glow ?? '#000000').multiplyScalar(kind.glowAmt ?? 0) },
   uPoreAmt: { value: kind.poreAmt },
   // Burl: how much the grain swirls, and the colour of its eyes.
   uBurl: { value: kind.burl ?? 0 },
@@ -62,7 +64,8 @@ float wNoise(vec3 x) {
                  mix(wHash(i + vec3(0, 1, 1)), wHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 // The wood at a point: colour, relief height and roughness.
-struct Wd { vec3 c; float h; float r; };
+// g: how hot the wood glows there.
+struct Wd { vec3 c; float h; float r; float g; };
 // Piece space: x runs along the grain, the pith runs parallel to x.
 // fine fades the pores out where a pixel covers several of them.
 Wd wood(vec3 p, float fine) {
@@ -174,7 +177,30 @@ Wd wood(vec3 p, float fine) {
   float h = 0.45 * fibre + 0.35 * pore + 0.2 * late;
   // Late wood and flecks are a little glossier; pores are dull.
   float r = 0.5 - 0.08 * late - 0.06 * fleck + 0.12 * (1.0 - pore);
-  return Wd(c, h, r);
+  float glow = 0.0;
+#ifdef W_EMBER
+  // Ember: char splits into a crack network; the cracks glow from inside.
+  {
+    // Char checks into blocks: rows around the spindle, each row offset along it.
+    vec2 g = vec2(s.x * 5.0, atan(p.z, p.y) * 2.546);
+    // A slow warp bends the rows; a fast one roughens the crack edges.
+    g += 0.9 * vec2(wNoise(s * vec3(1.5, 4, 4)), wNoise(s * vec3(2, 3, 3) + 7.0)) - 0.45;
+    g += 0.12 * vec2(wNoise(s * vec3(14, 30, 30)), wNoise(s * vec3(12, 28, 28) + 3.0)) - 0.06;
+    float row = floor(g.y);
+    g.x = g.x * mix(0.6, 1.5, wHash(vec3(row, 1, 9))) + wHash(vec3(row, 3, 5)) * 7.0;
+    vec2 f = min(fract(g), 1.0 - fract(g));
+    // The seam of atan makes fwidth jump; the clamp hides it.
+    vec2 aa = min(fwidth(g), vec2(0.08));
+    float wide = mix(0.015, 0.06, wNoise(s * vec3(3, 8, 8) + 11.0));
+    float crack = 1.0 - smoothstep(wide, wide + aa.x, f.x) * smoothstep(wide, wide + aa.y, f.y);
+    // Only some cracks hold fire; the rest are cold and black.
+    float fire = smoothstep(0.35, 0.7, wNoise(s * vec3(2, 5, 5) + 23.0));
+    glow = crack * fire * (0.6 + 0.4 * wNoise(s * 9.0)) + 0.02 * late;
+    c = mix(c, uLate * 0.3, crack);
+    h -= 0.6 * crack;
+  }
+#endif
+  return Wd(c, h, r, glow);
 }
 // The grain smeared over the blur angle; relief fades with the smear.
 Wd woodTurned(vec3 p, float fine) {
@@ -184,7 +210,7 @@ Wd woodTurned(vec3 p, float fine) {
   int n = int(clamp(ceil(uBlur * 8.0), 3.0, 12.0));
   float j = wHash(vec3(floor(gl_FragCoord.xy), 7.0));
   vec3 sum = vec3(0.0);
-  float rough = 0.0;
+  float rough = 0.0, glow = 0.0;
   for (int k = 0; k < 12; k++) {
     if (k >= n) break;
     float a = ((float(k) + j) / float(n) - 0.5) * uBlur;
@@ -192,9 +218,11 @@ Wd woodTurned(vec3 p, float fine) {
     Wd t = wood(vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z), fine);
     sum += t.c;
     rough += t.r;
+    glow += t.g;
   }
   w.c = sum / float(n);
   w.r = rough / float(n);
+  w.g = glow / float(n);
   w.h *= 1.0 - smoothstep(0.0, 0.4, uBlur);
   return w;
 }
@@ -210,6 +238,7 @@ function features(k: Kind) {
   if (k.burl) d.W_BURL = '';
   if (k.spalt) d.W_SPALT = '';
   if (k.stone) d.W_STONE = '';
+  if (k.glowAmt) d.W_EMBER = '';
   return d;
 }
 
@@ -244,6 +273,7 @@ uniform vec3 uEarly, uLate, uFleck, uStreak;
 uniform float uFleckAmt, uStreakAmt, uStreakFreq, uPoreAmt, uBurl;
 uniform vec3 uEye, uLine, uStain;
 uniform float uSpalt, uGloss, uFleckSize;
+uniform vec3 uGlow;
 varying vec3 vPP;
 varying float vCut;
 varying float vAO;
@@ -263,6 +293,9 @@ wd.h += 0.6 * dots * fine;` : ''}
 diffuseColor.rgb = wd.c * mix(uSkin, 1.0, vCut) * mix(1.0, vAO, 0.8);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = ${end ? '0.95' : 'mix(0.9, wd.r * (1.0 - uGloss), vCut)'};`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+// Ember: a fresh cut opens hotter cracks than the old char.
+totalEmissiveRadiance += uGlow * wd.g * mix(0.5, 1.3, vCut);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 // Relief from the grain height, by screen derivatives: no normal map.
 {
@@ -304,6 +337,7 @@ export function setWood(k: Kind) {
   woodU.uStreakFreq.value = k.streakFreq ?? 1;
   woodU.uGloss.value = k.gloss ?? 0;
   woodU.uFleckSize.value = k.fleckSize ?? 1;
+  woodU.uGlow.value.set(k.glow ?? '#000000').multiplyScalar(k.glowAmt ?? 0);
   woodU.uPoreAmt.value = k.poreAmt;
   woodU.uBurl.value = k.burl ?? 0;
   woodU.uEye.value.set(k.eye ?? k.late);

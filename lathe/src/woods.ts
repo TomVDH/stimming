@@ -18,6 +18,8 @@ export interface Kind {
   fleckSize?: number;
   // Stone: early, late, streak and fleck become four mineral bands.
   stone?: boolean;
+  // Ember: the glow colour in the cracks and its strength.
+  glow?: string; glowAmt?: number;
   // Rings per scene unit, and how much they wander.
   rings: number; wobble: number;
   // Burl: how much the grain swirls (0 to 1), and the colour of its eyes.
@@ -67,6 +69,11 @@ export const KINDS: Kind[] = [
     id: 'petrified', name: 'Petrified wood', group: 'Strange', about: 'A tree that turned to stone: rust, grey and cream, hard as glass',
     early: '#d9c9a8', late: '#9a4a2a', fleck: '#2c2522', streak: '#7d7b78',
     fleckAmt: 0, streakAmt: 0, poreAmt: 0, rings: 20, wobble: 0.08, gloss: 0.85, stone: true,
+  },
+  {
+    id: 'ember', name: 'Ember wood', group: 'Strange', about: 'Charred black and still burning: the cracks glow',
+    early: '#1d1512', late: '#100b09', fleck: '#100b09', streak: '#100b09',
+    fleckAmt: 0, streakAmt: 0, poreAmt: 0.12, rings: 18, wobble: 0.05, glow: '#ff5a14', glowAmt: 3,
   },
 ];
 
