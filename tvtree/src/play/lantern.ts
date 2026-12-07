@@ -23,7 +23,8 @@ export function stepLantern(dt: number) {
   if (Math.abs(goal - lantern.fade) < 0.002) lantern.fade = goal;
   lantern.t += dt;
   const f = lantern.fade * (reduce ? 0.95 : 0.86 + 0.08 * Math.sin(lantern.t * 11.3) + 0.06 * Math.sin(lantern.t * 23.7 + 1.3));
-  const TU = treeU, k = 0.1 + 2.7 * f;
+  // A dark lantern keeps a faint ember in its glass, so it can be found.
+  const TU = treeU, k = 0.32 + 2.48 * f;
   TU.uLanP.value.set(lantern.x, 0.22, lantern.z);
   TU.uLanC.value.set(WARM[0], WARM[1], WARM[2]).multiplyScalar(f * 0.55);
   if (lantern.light) lantern.light.intensity = f * 1.6;
