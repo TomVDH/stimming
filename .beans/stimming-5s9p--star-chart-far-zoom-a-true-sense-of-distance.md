@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:51:40Z
-updated_at: 2026-12-07T03:54:44Z
+updated_at: 2026-12-07T03:59:49Z
 parent: stimming-e35i
 ---
 
@@ -58,3 +58,5 @@ Tom (2026-12-06): far out we are really far from the star. A wiggle zooms out fu
 - 2026-12-06: UHZ1 takes Earendel's far settings: the scene stays (TRUE_SIZE), glare 0.1, far light 0.25. Tom: good, commit it. MoM-z14 and the Einstein Cross next.
 
 - 2026-12-06: MoM-z14 takes the same far settings as UHZ1. Tom: good, commit it. The Einstein Cross is next.
+
+- 2026-12-06: The Einstein Cross takes the same far settings. Tom: good, commit it. All five lens scenes now hold at max zoom.
