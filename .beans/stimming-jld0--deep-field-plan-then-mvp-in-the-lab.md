@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T04:29:00Z
+updated_at: 2026-12-07T06:12:09Z
 parent: stimming-f492
 blocked_by:
     - stimming-aenj
@@ -57,8 +57,8 @@ The plan checks overlap with Star Chart's quasar and Sagittarius A*, and with Ga
     - [x] Pair 4: inside a black hole (Star Chart's Gargantua, ported), snow globe (no hand: Tom); with Star Chart's space rumble (Tom: 'Good, commit')
     - [x] Pair 5: cycles of aeons (Penrose), the zoo (a jar on a lab shelf, an eye behind one-way glass) (Tom: 'Good, commit')
     - [x] Pair 6: the studio set (the hall painted on a canvas drop, our ball a prop on a wire), here be dragons (the known world on an old sea chart, serpents in the margin, a lantern over the chart table) (Tom: 'Good, commit')
-    - [ ] Pair 7: turtles all the way down, under construction
-    - [ ] Last: the desk toy
+    - [ ] Pair 7: turtles all the way down, under construction: not built (Tom: "do toy desk -- not turtles")
+    - [x] Last: the desk toy (the menu's Signal Dial on a monitor; our ball at six o'clock; a cursor taps it) (Tom: 'Good, commit')
 
 ## Later (Tom, 2026-12-06)
 

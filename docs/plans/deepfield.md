@@ -241,7 +241,7 @@ Tom: "have the cosmic web zoom out a little more -- after -- go to zany, interpr
 | 14 | Deep science | Inside a black hole | Our ball sits inside the horizon of a black hole in a larger universe |
 | 15 | Deep science | Cycles of aeons | An older, faded universe behind ours; its warm rings print on our first light (Penrose) |
 
-Pairs, in build order (a call): 11 and 6, 13 and 9, 12 and 7, 14 and 2, 15 and 10, 8 and 4, 1 and 5, then 3.
+Pairs, in build order (a call): 11 and 6, 13 and 9, 12 and 7, 14 and 2, 15 and 10, 8 and 4, then 3. Tom held 1 and 5 back ("do toy desk -- not turtles"); they are not built.
 - It is an ultra egg of the cosmic web only.
 
 ## Later: First Light (Tom, 2026-12-06)
