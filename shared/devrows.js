@@ -130,9 +130,10 @@ export const DEV_ROWS = {
     ['shade', 'Shading', 0, 4, 0.01, 1, 'Darker corners.'],
     ['warp', 'Warp', 0, 6, 0.01, 1, 'Barrel distortion.'],
     ['noise', 'Noise', 0, 6, 0.01, 1, 'Random and coherent noise.'],
-    ['lost', 'Lost lines', 0, 10, 0.01, 1, 'Zero-filled line segments.'],
+    ['lost', 'Lost lines', 0, 10, 0.01, 0, 'Zero-filled line segments. 0 is off; 1 is the camera\u2019s own.'],
     ['ghost', 'Ghost', 0, 3, 0.01, 1, 'The residual image of bright areas.'],
     ['marks', 'Marks', 0, 1, 0.01, 1, 'The reseau dots.'],
+    ['animate', 'Animate', 0, 1, 1, 0, '1 gives noise and lost lines a new draw each exposure.'],
     ['expo', 'Exposure', 0.1, 6, 0.01, 1, 'Time between exposures.'],
   ] },
 };

@@ -45,7 +45,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | W, [ and ], M, T, L, scroll, drag, I |
 | Settings | Quality. Camera: Off or a space probe's camera over the final image (Voyager ISS) |
-| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Air, Clouds, Aurora, Lightning, Relief. Moon: Relief. Zoom: Views (Orbit, Crest). Sun: Flare. Card: Card style, Card (plays the card now). Cameras: one row per world, Free or a cut. Post: Colour split, Halation, Lens dirt, Grain. Probe camera (`shared/probecam.ts`): Mix, Frame, Lines, Bits, Gain, Colour, Register, Shading, Warp, Noise, Lost lines, Ghost, Marks, Exposure, Export (JSON: copies and saves `probe-<id>.json`). All rows but Card and Cameras persist |
+| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Air, Clouds, Aurora, Lightning, Relief. Moon: Relief. Zoom: Views (Orbit, Crest). Sun: Flare. Card: Card style, Card (plays the card now). Cameras: one row per world, Free or a cut. Post: Colour split, Halation, Lens dirt, Grain. Probe camera (`shared/probecam.ts`): Mix, Frame, Lines, Bits, Gain, Colour, Register, Shading, Warp, Noise, Lost lines (0, off), Ghost, Marks, Animate (0, off), Exposure, Export (JSON: copies and saves `probe-<id>.json`). All rows but Card and Cameras persist |
 <!-- /gen:bar -->
 
 | Gesture | Does |

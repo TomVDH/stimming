@@ -150,8 +150,8 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
     },
     render(now, reduced) {
       if (!n) return;
-      // Noise and lost lines change once per exposure, never per frame.
-      U.seed.value = reduced ? 0 : Math.floor(now / Math.max(0.05, n.expo)) % 65536;
+      // Noise and lost lines hold still; Animate gives a new draw per exposure.
+      U.seed.value = reduced || n.animate < 0.5 ? 0 : Math.floor(now / Math.max(0.05, n.expo)) % 65536;
       const dt = last ? Math.min(0.25, Math.max(0, now - last)) : 0;
       last = now;
       U.decay.value = reduced ? 0 : Math.exp(-dt / Math.max(0.01, n.fade));

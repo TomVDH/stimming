@@ -122,7 +122,7 @@ flowchart LR
 
 ### Time, motion, flashes
 
-- An exposure clock: noise, errors and lost lines take a new seed once per exposure, every 0.5 to 2 s by look, never every frame.
+- Tom, 2026-12-06: "the aniamted lines and glitches are not really the thing here -- put them behidn a slider". Lost lines start at 0 and noise holds still. Dev › Animate gives noise, errors and lost lines a new seed once per exposure, every 0.5 to 2 s by look, never every frame.
 - No whole-frame flicker: the frame's mean light holds between exposures. Raster's break-up frame covers a band, never the whole frame, and comes no more than once in 10 s.
 - Readout: Live (default; every toy frame through the filter) or Scan (a new frame wipes down over the last one, line by line, as the slow-scan cameras sent theirs). Scan keeps one history target.
 - The module runs no loop of its own. It runs inside the toy's render, so an idle toy does no work for it.

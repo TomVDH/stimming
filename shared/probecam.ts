@@ -42,7 +42,7 @@ export type ProbeLook = {
   fade: number;
   // The marks on the frame; 'reseau' is Voyager's grid of 202 dots.
   marks: 'none' | 'reseau';
-  // Seconds between exposures: noise and lost lines change once per exposure.
+  // Seconds between exposures: with Animate on, noise and lost lines change once per exposure.
   expo: number;
 };
 
@@ -67,6 +67,7 @@ const VOYAGER: ProbeLook = {
 export const PROBE_LOOKS: ProbeLook[] = [VOYAGER];
 
 // The Dev knobs: 1 keeps the look's own value; 0 lines or bits keeps the look's.
+// Lost lines and animation start off (Tom, 2026-12-06): each is a slider.
 export type ProbeKnobs = Record<string, number>;
 
 // The numbers the shader takes.
@@ -75,7 +76,7 @@ export type ProbeNumbers = {
   bandR: Vec3; bandG: Vec3; bandB: Vec3; clear: Vec3;
   register: [number, number, number, number];
   shade: number; warp: number; noise: number; coherent: number;
-  lost: number; ghost: number; fade: number; marks: number; expo: number;
+  lost: number; ghost: number; fade: number; marks: number; expo: number; animate: number;
   mix: number; frame: number;
 };
 
@@ -96,11 +97,12 @@ export function probeUniforms(look: ProbeLook, o: ProbeKnobs): ProbeNumbers {
     warp: look.warp * k(o, 'warp'),
     noise: look.noise * k(o, 'noise'),
     coherent: look.coherent * k(o, 'noise'),
-    lost: look.lost * k(o, 'lost'),
+    lost: look.lost * k(o, 'lost', 0),
     ghost: look.ghost * k(o, 'ghost'),
     fade: look.fade,
     marks: (look.marks === 'reseau' ? 1 : 0) * k(o, 'marks'),
     expo: look.expo * k(o, 'expo'),
+    animate: k(o, 'animate', 0),
     mix: k(o, 'mix'),
     frame: k(o, 'frame', 0),
   };
@@ -120,5 +122,5 @@ export function probeExport(look: ProbeLook, o: ProbeKnobs) {
     shade: r(n.shade), warp: r(n.warp), noise: r(n.noise), coherent: r(n.coherent),
     lost: r(n.lost), ghost: r(n.ghost), expo: r(n.expo),
   };
-  return { camera: look.id, look: folded, view: { mix: n.mix, frame: n.frame, marks: n.marks }, knobs: { ...o } };
+  return { camera: look.id, look: folded, view: { mix: n.mix, frame: n.frame, marks: n.marks, animate: n.animate }, knobs: { ...o } };
 }
