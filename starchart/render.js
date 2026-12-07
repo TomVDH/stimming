@@ -2576,6 +2576,8 @@ uniform vec4 uDot;
 uniform vec4 uComp, uComp2;
 // Sagittarius A*'s nuclear star cluster at true scale: light, toy units per parsec.
 uniform vec4 uCrowd;
+// Pōwehi's galaxy M87 at true scale: light, toy units per kpc, the near jet's screen direction.
+uniform vec4 uGal;
 // The probe at the horizon: x, y and size in pixels, weight; redshift g and the beacon's blink.
 uniform vec4 uProbe, uProbe2;
 uniform vec3 uHal, uStreak;
@@ -3642,30 +3644,66 @@ float crowdSigma(vec2 pc) {
   float r2 = dot(e, e);
   return pow(1.0 + r2 / 0.09, -0.4) / (1.0 + r2 / 25.0);
 }
+// One star at most in a cell sized to the pixels: its light and two colour draws.
+// pos and pp share one unit; dens is stars per unit squared.
+// k 0 is the finer cell size, k 1 the coarser; the two cross-fade through the zoom.
+vec4 cellStar(vec2 pos, float pp, float dens, int k) {
+  float lv = log2(5.0 * max(uDpr, 1.0) * pp), l = floor(lv) + float(k);
+  float cs = exp2(l), w = k == 0 ? 1.0 - fract(lv) : fract(lv);
+  vec2 q = pos / cs, id = floor(q) + vec2(l) * 31.7, f = fract(q) - 0.5;
+  if (hash(id) > min(1.0, dens * cs * cs)) return vec4(0.0);
+  vec2 at = (vec2(hash(id + 3.7), hash(id + 9.1)) - 0.5) * 0.8;
+  float dd = length((f - at) * cs) / pp / max(uDpr, 1.0);
+  float m = 5.0 * pow(hash(id + 21.3), 0.35);
+  float b = 0.3 + 4.0 * pow(10.0, -0.4 * m);
+  return vec4(w * b * exp(-dd * dd / 1.1), hash(id + 5.5), hash(id + 7.7), 0.0);
+}
 // The cluster's stars as points, in parsec cells sized to the pixels.
-// Two cell sizes cross-fade, so stars keep a steady screen density through the zoom.
 vec3 crowd(vec2 P, vec2 fc) {
   vec2 pc = P / uCrowd.y;
   float pp = 2.0 * uView.w / uRes.y / uCrowd.y;
-  float lv = log2(5.0 * max(uDpr, 1.0) * pp), l0 = floor(lv), fr = lv - l0;
   float sig = crowdSigma(pc);
   vec3 acc = vec3(0.0);
   for (int k = 0; k < 2; k++) {
-    float cs = exp2(l0 + float(k)), w = k == 0 ? 1.0 - fr : fr;
-    vec2 q = pc / cs, id = floor(q) + vec2(l0 + float(k)) * 31.7, f = fract(q) - 0.5;
     // About 400 bright giants a square parsec at the centre.
-    if (hash(id) > min(1.0, 400.0 * sig * cs * cs)) continue;
-    vec2 at = (vec2(hash(id + 3.7), hash(id + 9.1)) - 0.5) * 0.8;
-    float dd = length((f - at) * cs) / pp / max(uDpr, 1.0);
-    float m = 5.0 * pow(hash(id + 21.3), 0.35);
-    float b = 0.3 + 4.0 * pow(10.0, -0.4 * m);
+    vec4 st = cellStar(pc, pp, 400.0 * sig, k);
+    if (st.x <= 0.0) continue;
     // Most are old red giants; young blue stars gather inside half a parsec.
-    float blue = step(hash(id + 5.5), length(pc) < 0.5 ? 0.3 : 0.04);
-    vec3 col = blue > 0.0 ? vec3(0.72, 0.84, 1.0) : mix(vec3(1.0, 0.66, 0.42), vec3(1.0, 0.84, 0.66), hash(id + 7.7));
-    acc += w * col * b * exp(-dd * dd / 1.1);
+    float blue = step(st.y, length(pc) < 0.5 ? 0.3 : 0.04);
+    vec3 col = blue > 0.0 ? vec3(0.72, 0.84, 1.0) : mix(vec3(1.0, 0.66, 0.42), vec3(1.0, 0.84, 0.66), st.z);
+    acc += col * st.x;
   }
   // The unresolved light of the faint majority: a warm haze that follows the crowd.
   return acc + vec3(1.0, 0.62, 0.38) * 0.12 * sig * smoothstep(0.004, 0.02, pp);
+}
+// M87, Pōwehi's galaxy, at true scale: a giant elliptical, its jet, its clusters.
+vec3 m87(vec2 P) {
+  vec2 kp = P / uGal.y;
+  float pp = 2.0 * uView.w / uRes.y / uGal.y;
+  // The galaxy shows whole only far out; up close its even light would wash the frame.
+  float far = smoothstep(1e-4, 4e-3, pp);
+  if (far <= 0.0) return vec3(0.0);
+  vec2 ja = uGal.zw;
+  // The major axis stands 45 degrees from the jet; the axis ratio is 0.9.
+  vec2 mj = vec2(ja.x - ja.y, ja.x + ja.y) * 0.70711;
+  vec2 e = vec2(dot(kp, mj), dot(kp, vec2(-mj.y, mj.x)) / 0.9);
+  // A Sersic n = 4 profile, half-light radius 8 kpc, with a flat core to 0.6 kpc.
+  float I = exp(-7.67 * (pow(sqrt(dot(e, e) + 0.36) / 8.0, 0.25) - 1.0));
+  vec3 c = vec3(1.0, 0.86, 0.68) * 0.09 * log(1.0 + 2.0 * I);
+  // The jet runs 1.6 kpc on the near side, with the knots HST-1, D, A, B and C.
+  float s = dot(kp, ja), t = dot(kp, vec2(-ja.y, ja.x));
+  float w = max(0.8 * pp, 0.02 + 0.03 * max(s, 0.0)), kw = max(0.05, pp);
+  float kn = 0.25 + 1.2 * exp(-pow((s - 0.07) / kw, 2.0)) + 0.5 * exp(-pow((s - 0.25) / kw, 2.0))
+           + 0.5 * exp(-pow((s - 0.85) / kw, 2.0)) + 1.0 * exp(-pow((s - 1.0) / kw, 2.0))
+           + 0.8 * exp(-pow((s - 1.15) / kw, 2.0)) + 0.5 * exp(-pow((s - 1.45) / kw, 2.0));
+  c += vec3(0.7, 0.82, 1.0) * 0.6 * kn * smoothstep(0.0, 0.05, s) * smoothstep(1.7, 1.5, s) * exp(-t * t / (w * w));
+  // About 12,000 globular clusters, spread wider than the light.
+  float gs = 40.0 / (1.0 + dot(kp, kp) / 9.0);
+  for (int k = 0; k < 2; k++) {
+    vec4 g = cellStar(kp, pp, gs, k);
+    c += mix(vec3(1.0, 0.85, 0.65), vec3(0.85, 0.9, 1.0), g.y) * g.x * 0.35;
+  }
+  return c * far;
 }
 // A far companion star: a hard point with a small glow, as a telescope sees it (Tom, 2026-12-06).
 vec3 compStar(vec3 c, vec2 fc, vec4 s) {
@@ -3783,6 +3821,7 @@ void main() {
     c += starfield(gl_FragCoord.xy) * 0.8 * sk * smoothstep(R, R * 1.04, r) * (1.0 - 0.7 * hIn);
   }
   if (uCrowd.x > 0.0) c += crowd(P, gl_FragCoord.xy) * uCrowd.x;
+  if (uGal.x > 0.0) c += m87(P) * uGal.x;
   // The Sun's heliosphere grows in deep out.
   if (uHelio > 0.0) c += helio(P) * uHelio + vec3(0.55, 0.7, 1.0) * 0.06 * hit;
   // A runaway's bow shock grows in as the view pulls back; a wake shows from the full star.
@@ -4612,6 +4651,7 @@ export async function makeRender(gl, opts = {}) {
     if (v.dot) gl.uniform4fv(f.u.uDot, v.dot);
     gl.uniform4fv(f.u.uComp, v.comp ?? [0, 0, 0, 0]);
     gl.uniform4fv(f.u.uCrowd, v.crowd ?? [0, 0, 0, 0]);
+    gl.uniform4fv(f.u.uGal, v.gal ?? [0, 0, 0, 0]);
     gl.uniform4fv(f.u.uComp2, v.comp2 ?? [0, 0, 0, 0]);
     if (v.probe) { gl.uniform4fv(f.u.uProbe, v.probe); gl.uniform4fv(f.u.uProbe2, v.probe2); }
     gl.uniform1f(f.u.uLens, v.lens);

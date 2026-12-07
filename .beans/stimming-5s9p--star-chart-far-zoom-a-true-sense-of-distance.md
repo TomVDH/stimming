@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:51:40Z
-updated_at: 2026-12-07T02:53:00Z
+updated_at: 2026-12-07T02:59:52Z
 parent: stimming-e35i
 ---
 
@@ -48,3 +48,5 @@ Tom (2026-12-06): far out we are really far from the star. A wiggle zooms out fu
 - 2026-12-06: Polaris (Tom: good): Ab (18 AU, 84 R) and B (2,400 AU) as true-scale points, compStar. Every far stage in the list is done; the max-zoom check of the black holes, pulsar and lensed stars remains.
 
 - Sgr A* max zoom: the nuclear star cluster at true scale in the final pass (crowd, uCrowd); Tom approved, 2026-12-06.
+
+- Pōwehi max zoom: M87 at true scale, glow, kpc jet and globular clusters (m87, uGal; cellStar shared with the Sgr A* crowd); Tom approved, 2026-12-06.

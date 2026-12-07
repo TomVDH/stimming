@@ -1560,6 +1560,14 @@ function makeFrame() {
   // Sagittarius A*'s star crowd at true scale: a parsec is 935,000 shadow radii.
   f.crowd ??= new Float32Array(4);
   if (shown === 'sgra') f.crowd.set([1, R * 9.35e5, 0, 0]); else f.crowd.fill(0);
+  // Pōwehi's galaxy M87 at true scale: a kiloparsec is 617,000 shadow radii.
+  // Its jet leaves along the hole's spin axis, on the side toward the eye.
+  f.gal ??= new Float32Array(4);
+  if (shown === 'powehi') {
+    const t = STARS.powehi.hole.tilt, a = toView([0, Math.cos(t), Math.sin(t)]);
+    const k = (a[2] < 0 ? -1 : 1) / Math.max(1e-6, Math.hypot(a[0], a[1]));
+    f.gal.set([1, R * 6.17e5, a[0] * k, a[1] * k]);
+  } else f.gal.fill(0);
   // The probe at the horizon: its place and size in pixels, its weight; its redshift and blink.
   if (egg?.kind === 'probe') {
     const p = probe(egg), [x, y] = px(R * p.s * Math.cos(p.a), R * p.s * Math.sin(p.a));
