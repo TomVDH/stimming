@@ -103,9 +103,23 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
     holes: uniform(1),
     // Close in, the dust thickens and its glow dims, so the rifts read.
     closeK: uniform(0.9), closeLit: uniform(0.6),
+    // How far the dust ring's main band closes its billows.
+    ringSolid: uniform(0.7),
   };
 
   const tex = (q) => texture3D(noise, q.div(8)).level(0);
+  // The dust ring: a sharp inner edge, a soft outer edge, a faint band each side.
+  // wob, from -1 to 1, moves the ring in and out a little round the disc.
+  const [rR, rW, rA] = g.dust.ring;
+  const ringOf = (rf, wob) => {
+    const x = rf.sub(rR).add(wob.mul(rW * 0.3)).div(rW);
+    const main = sstep(-1.1, -0.7, x).mul(exp(sq(max(x, 0)).mul(-0.9)));
+    const inner = exp(sq(x.add(1.9).div(0.35)).negate()).mul(0.45);
+    const outer = exp(sq(x.sub(2).div(0.5)).negate()).mul(0.3);
+    return main.add(inner).add(outer);
+  };
+  // The ring's wander: one noise read in the pattern frame, r in kpc.
+  const ringWob = (thp, r) => tex(vec3(cos(thp).mul(r), 5.3, sin(thp).mul(r)).mul(0.25)).g.sub(0.5).mul(2);
   // The bake's radius range, in R: only where dust can be.
   const r0 = Math.max(0, g.dust.inner - 0.03), r1 = Math.min(1.15, g.dust.edge + 0.15);
   // K: torusDust and epsDust. w is the baked billow field; fill closes the gaps.
@@ -217,7 +231,7 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
     // The lane runs along each arm's inner edge.
     const armD = lane(psi.sub(0.55)).add(lane(psi.sub(0.55).add(Math.PI)).mul(g.arms.minor)).mul(env);
     const radial = sstep(g.dust.inner, g.dust.inner + 0.1, rf).mul(sstep(g.dust.edge + 0.12, g.dust.edge - 0.15, rf));
-    const ring = exp(sq(rf.sub(g.dust.ring[0]).div(g.dust.ring[1])).negate()).mul(g.dust.ring[2]);
+    const ring = ringOf(rf, ringWob(thp, r)).mul(rA);
     const dEnv = armD.mul(1 - g.dust.floor).add(g.dust.floor).mul(g.dust.arm).add(ring).mul(radial);
     return vec4(arm, pow(arm, 2.5), dEnv, step(0, wob));
   });
@@ -352,7 +366,9 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
           // Close in, the billow edges sharpen so the detail reads.
           const ed = U.edge.mul(float(1).sub(wD.mul(U.crisp)));
           const soft = (w) => sstep(ed.add(0.525), ed.negate().add(0.525), w.sub(fill.mul(0.12)));
-          const d = soft(nA.r.add(erA)).mul(hA).mul(U.wA).add(soft(nB.r.add(erB)).mul(hB).mul(wB));
+          const d0 = soft(nA.r.add(erA)).mul(hA).mul(U.wA).add(soft(nB.r.add(erB)).mul(hB).mul(wB));
+          // In the ring's main band the billows close, so its edges read crisp.
+          const d = rA > 0 ? mix(d0, float(1), clamp(ringOf(rf, ringWob(thp, r)), 0, 1).mul(U.ringSolid)) : d0;
           // K: QBAKE's shade: the dust toward the light at the centre.
           const shd = nA.g.mul(U.wA).add(nB.g.mul(wB)), dep = nA.a.mul(U.wA).add(nB.a.mul(wB));
           rho.assign(d.mul(dEnv).mul(vert).mul(U.dustK).mul(wD.mul(U.closeK).add(1)));
