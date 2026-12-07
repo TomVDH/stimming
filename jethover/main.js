@@ -768,7 +768,7 @@ function steer(x, y) {
   if (!ray.ray.intersectPlane(nozPlane, hit)) return;
   craft.tx = clamp(hit.x + 1.0, -5, 5);
   // The nozzles run from 2 m to 14 m over the pad.
-  craft.ty = FLY ? clamp(hit.y + NOZ_DY, HOVER_Y - 4, HOVER_Y + 5) : clamp(hit.y + NOZ_DY, 2 + NOZ_DY, FBOX[1] - 1 + NOZ_DY);
+  craft.ty = FLY ? clamp(hit.y + NOZ_DY, HOVER_Y - 4, HOVER_Y + 5) : clamp(hit.y + NOZ_DY, (V.minNoz ?? 2) + NOZ_DY, FBOX[1] - 1 + NOZ_DY);
 }
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !ready || (e.target !== renderer.domElement && e.target !== stage)) return;

@@ -150,7 +150,8 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
 - [x] Jet shape defaults: Length 3, Nozzle radius 0.53, Spread 0, Tail feather 1 (Tom, 2026-12-06: "new defaults for jet"); Dev has a Copy JSON button (Tom: "alow json export from dve menu")
 - [x] The carryall takes the jet's defaults, but for its Nozzle radius; its Dev key is now dev4c (Tom, 2026-12-06: "get the jey defaults to the carry-all")
 - [x] The V key swaps the vehicle in place, with no reload (Tom, 2026-12-06: "not require the toy to have to reload")
-- [ ] Carryall redesign (Tom, 2026-12-06: "can we redesign the carry-all"); direction not set
+- [x] Carryall redesign, step 1 (Tom, 2026-12-06: "Whole silhouette", "Flying crane"): truss spine, nose cab, gull outriggers with four pods, a container hung on cables; nozzles 20 x 19 m apart. Tom to judge live
+- [ ] Carryall, next if wanted: the load swings, detail pass
 - [ ] Performance pass before more flight work (Tom, 2026-12-06: "focus on performance before we continue")
   - Baseline, hover scene, held, 1296 x 1228, rung 2: about 25 ms a frame. Marches: pad smoke 4 to 5 ms, exhaust smoke 3.5 to 5, exhaust heat 2 to 4, pad heat 0 to 2. Scene and post 3 ms. Pad fluid step 3 to 7 ms, exhaust fluid 2.5 ms
   - [x] Cut 2 (Tom: "Cut 2 next"): pad fluid grid 96 x 48 x 96 for 112 x 56 x 112. Gain not measured (hidden pane). Tom to judge live
