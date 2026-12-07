@@ -26,6 +26,8 @@ const craters = (c: [number, number, number][]) =>
   c.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" stroke="${I}" stroke-width="1.8" opacity="0.55"/>`).join('');
 
 const DRAW: Record<WorldId, () => string> = {
+  // A small cratered body, a long cliff across it.
+  mercury: () => body(32, 32, 17) + craters([[39, 38, 4], [29, 44, 2.6], [43, 28, 2.2]]) + `<path d="M21 27 Q29 33 25 44" stroke="${I}" stroke-width="2" opacity="0.45"/>`,
   // The dark Y lies on its side in the cloud deck.
   venus: () => body(32, 32, 20) + `<path d="M17 33 H30 Q38 32 45 23 M30 33 Q38 34 45 43" stroke="${I}" stroke-width="3" opacity="0.4"/>`,
   earth: () => body(32, 32, 21),

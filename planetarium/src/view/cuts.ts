@@ -27,6 +27,12 @@ export type Cut = {
 
 // At least two cuts per world, after famous photographs.
 export const CUTS: Partial<Record<WorldId, Cut[]>> = {
+  mercury: [
+    // MESSENGER, 2008: the first fly-by, the dawn side in relief.
+    { id: 'messenger', label: 'MESSENGER', eye: [-35, 10, 5.6], lens: 28 },
+    // Toward the pole the Sun only grazes; crater floors there hold ice.
+    { id: 'pole', label: 'Toward the pole', eye: [-30, 35, 2.6], at: [-80, 66, 1], lens: 24 },
+  ],
   venus: [
     // Mariner 10, 1974: the first close look at the cloud deck, nearly full.
     { id: 'mariner', label: 'Mariner 10', eye: [25, 8, 6], lens: 26 },

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T05:11:39Z
-updated_at: 2026-12-07T06:09:28Z
+updated_at: 2026-12-07T06:24:52Z
 parent: stimming-f492
 ---
 
@@ -20,6 +20,6 @@ A Rocky world in Planetarium (Tom, 2026-12-06). Polar caps, dust, thin air at th
 - [x] Two camera cuts (view/cuts.ts)
 - [x] Toy doc rows; build and check 0 errors; ?gl and ?gpu
 - [x] Tom judges it live, then commit and push (the globe and maps)
-- [ ] A deeper true-colour map (Tom: 'better deeper colour images of mars')
+- [ ] A deeper true-colour map (Tom: 'better deeper colour images of mars'). ESA HRSC tried: soft alone, too sharp with Viking's detail (Tom: 'way too sharpened'). Viking stays for now.
 - [ ] Thin air at the limb: an AIR_LOOKS row
 - [ ] Polar caps and dust

@@ -5,7 +5,7 @@
 // Jupiter's radii are Wikipedia's: 71,488 km by 66,842 km.
 // Distances are the semi-major axes Wikipedia gives.
 
-export type WorldId = 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b';
+export type WorldId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b';
 
 export interface World {
   id: WorldId;
@@ -29,6 +29,8 @@ export interface World {
 }
 
 export const WORLDS: Record<WorldId, World> = {
+  // Mercury turns three times in two of its years: 58.646 d.
+  mercury: { id: 'mercury', name: 'Mercury', group: 'Rocky', colour: 'oklch(0.74 0.02 70)', rKm: 2439.7, flat: 1, tilt: 0.034, dayH: 1407.5, au: 0.387098 },
   // Venus turns with its cloud tops: they lap it backward in 4.45 days.
   // The ground under them turns in 243 days; the card says so.
   venus: { id: 'venus', name: 'Venus', group: 'Rocky', colour: 'oklch(0.9 0.05 90)', rKm: 6051.8, flat: 1, tilt: 2.64, dayH: -106.85, au: 0.723 },
@@ -52,7 +54,7 @@ export const WORLDS: Record<WorldId, World> = {
 };
 
 // The tray order; [ and ] step through it.
-export const ORDER: WorldId[] = ['venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'kelt9b', 'tres2b'];
+export const ORDER: WorldId[] = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'kelt9b', 'tres2b'];
 
 export const isWorld = (v: string | null): v is WorldId => v !== null && v in WORLDS;
 

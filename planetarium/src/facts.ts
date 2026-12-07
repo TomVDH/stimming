@@ -7,15 +7,23 @@
 // Jupiter's radius and moon count: Wikipedia, December 2026.
 // Titan: Wikipedia, December 2026.
 // Mars: Wikipedia, December 2026; the air and surface rows are its infobox's.
+// Mercury: Wikipedia and NASA, December 2026; the surface row is Wikipedia's infobox's.
 // compare: the body's equatorial radius in Earth's.
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b';
+export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
 export const FACTS: Record<BodyKey, CatalogFact> = {
+  mercury: {
+    id: 'mercury', name: 'Mercury', type: 'rocky planet', place: '1st from the Sun', latin: 'Mercurius',
+    rows: [['radius', '0.38 R⊕, 2,440 km'], ['mass', '0.055 M⊕'], ['distance', '0.387 AU from the Sun'],
+      ['day', '58.6 d; sunrise to sunrise 176 d'], ['year', '88.0 d'], ['tilt', '0.03°'],
+      ['surface', '−173 °C by night, 427 °C by day'], ['moons', 'none']],
+    wiki: 'https://en.wikipedia.org/wiki/Mercury_(planet)', colour: WORLDS.mercury.colour, compare: WORLDS.mercury.rKm / R_EARTH,
+  },
   venus: {
     id: 'venus', name: 'Venus', type: 'rocky planet', place: '2nd from the Sun', latin: null,
     rows: [['radius', '0.95 R⊕, 6,052 km'], ['mass', '0.815 M⊕'], ['distance', '0.723 AU from the Sun'],
