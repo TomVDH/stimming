@@ -94,3 +94,14 @@ export const claySwatch = () => pad(g => {
   g.fillStyle = 'rgba(255,255,255,0.12)';
   g.beginPath(); g.ellipse(40, 39, 12, 3, -0.2, 0, Math.PI * 2); g.fill();
 });
+// A sponge cake from the side: two golden sponges, cream and jam.
+export const cakeSwatch = () => pad(g => {
+  g.fillStyle = '#c8924f';
+  g.beginPath(); g.roundRect(14, 56, 68, 22, 4); g.fill();
+  g.fillStyle = '#f1e8d8'; g.fillRect(15, 50, 66, 7);
+  g.fillStyle = '#a8202a'; g.fillRect(15, 52.5, 66, 2.5);
+  g.fillStyle = '#cf9a55';
+  g.beginPath(); g.moveTo(14, 50); g.lineTo(14, 34); g.quadraticCurveTo(48, 24, 82, 34); g.lineTo(82, 50); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,250,240,0.55)';
+  for (let i = 0; i < 24; i++) g.fillRect(20 + (i * 29) % 56, 30 + (i * 7) % 6, 1.5, 1.5);
+});

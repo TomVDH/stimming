@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:15:51Z
-updated_at: 2026-12-07T03:02:06Z
+updated_at: 2026-12-07T03:08:03Z
 parent: stimming-p0bu
 ---
 
@@ -23,7 +23,7 @@ Crush one thing at a time under a slow, heavy hydraulic press; each thing fails 
 - [x] 9 Brick: on edge; a crack, then a crumble; ends fall away, the ram breaks the rest to rubble and red dust
 - [x] 10 Copper slug: yields, barrels and flattens to a disc at one volume; about 7 s under the ram
 - [x] 11 Clay block: soft, flows into a round cake at one volume; the lip swells and splits at the edge
-- [ ] 12 Sponge cake
+- [x] 12 Sponge cake: foam load, cream oozes, half the crush slowly comes back (Thing.back)
 - [ ] 13 Stack of coins
 - [ ] 14 Steel ball
 - [ ] 15 Egg

@@ -339,3 +339,40 @@ export function clayMaps(seed: number) {
     return 0.5 + 0.3 * (s - 0.5) + 0.15 * (g - 0.5);
   });
 }
+
+// A sponge cake round its profile. v runs from the bottom middle,
+// up the side, through the cream and jam, to the top middle.
+// edges: the v where the bottom, lower side, cream and upper side end.
+export function cakeMaps(seed: number, edges: number[]) {
+  // The map spans the cake's girth and its profile, so pores stay round.
+  const W = 2 * Math.PI * 0.5, H = 1.6;
+  const pore = noise(fine(W, 60), fine(H, 60), seed), mot = noise(W * 4, H * 4, seed + 1), sugar = noise(fine(W, 120), fine(H, 120), seed + 2);
+  const [, low, fill, high] = edges;
+  return maps(W, H, (u, v, col, orm) => {
+    const p = pore(u, v), m = mot(u, v), hole = smooth(0.62, 0.75, p);
+    let r = 0, g = 0, b = 0, rough = 0.85, bump = 0.5;
+    if (v < low || (v >= fill && v < high)) {
+      // Golden crust on the sides and the bottom, open pores in it.
+      const k = (0.9 + 0.15 * m) * (1 - 0.2 * hole);
+      r = 206 * k; g = 152 * k; b = 84 * k;
+      bump = 0.6 - 0.35 * hole;
+    }
+    if (v >= low && v < fill) {
+      // Cream, with a band of jam through the middle.
+      const t = (v - low) / (fill - low), jam = 1 - smooth(0.18, 0.26, Math.abs(t - 0.5));
+      r = 244 - 80 * jam; g = 236 - 200 * jam; b = 222 - 186 * jam;
+      rough = 0.5 - 0.25 * jam;
+      bump = 0.5 + 0.1 * (m - 0.5);
+    }
+    if (v >= high) {
+      // The top: a darker bake toward the middle, dusted with sugar.
+      const t = (v - high) / (1 - high), k = (0.85 + 0.15 * m) * (1 - 0.18 * t), s = smooth(0.8, 0.84, sugar(u, v));
+      r = 168 * k + 70 * s; g = 102 * k + 130 * s; b = 50 * k + 170 * s;
+      bump = 0.5 + 0.2 * (m - 0.5) + 0.3 * s;
+    }
+    col[0] = r; col[1] = g; col[2] = b;
+    orm[0] = rough;
+    orm[1] = 0;
+    return bump;
+  });
+}

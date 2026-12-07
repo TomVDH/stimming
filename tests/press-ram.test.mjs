@@ -215,3 +215,18 @@ test('clay: the plan shape starts as the block and keeps the volume', () => {
   const end = clayShape(CLAY.h - CLAY.end);
   assert.ok(end.b * (1 + end.lip) < 0.6, `half depth ${end.b * (1 + end.lip)}`);
 });
+
+import { CAKE, cakeBack, cakeLayers, cakeLoad } from '../press/src/cake.ts';
+
+test('sponge cake: soft a long way, then packs and stalls', () => {
+  assert.ok(cakeLoad(0.3) < 0.12);
+  assert.ok(Math.abs(cakeLoad(CAKE.dense * CAKE.h) - 1) < 1e-9);
+  const s = makePress(), t = { h: CAKE.h, load: cakeLoad, spring: 0, back: cakeBack };
+  for (let i = 0; i < 60 * 30; i++) stepPress(s, t, true, 1 / 60);
+  assert.ok(s.F > 0.95, `F ${s.F}`);
+  const deep = s.dmax;
+  for (let i = 0; i < 60 * 10; i++) stepPress(s, t, false, 1 / 60);
+  assert.ok(Math.abs(shown(s, t) - deep / 2) < 1e-6, `shown ${shown(s, t)}`);
+  const l = cakeLayers(deep);
+  assert.ok(Math.abs(2 * l.sponge + l.dome + CAKE.fill - (CAKE.h - deep)) < 1e-6);
+});

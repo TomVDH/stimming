@@ -9,6 +9,7 @@ import { GLASS, glassElastic, glassLoad } from './glass.ts';
 import { BRICK, brickElastic, brickLoad } from './brick.ts';
 import { SLUG, slugLoad } from './copper.ts';
 import { CLAY, clayLoad } from './clay.ts';
+import { CAKE, cakeBack, cakeLoad } from './cake.ts';
 import { canMesh, newCan, shape } from './scene/canmesh.ts';
 import { newWood, shapeWood, stepWood, woodGroup } from './scene/woodmesh.ts';
 import { ballMesh, newBall, shapeBall, stepBall } from './scene/ballmesh.ts';
@@ -16,7 +17,8 @@ import { glassGroup, newGlass, shapeGlass, stepGlass } from './scene/glassmesh.t
 import { brickGroup, newBrick, shapeBrick, stepBrick } from './scene/brickmesh.ts';
 import { newSlug, shapeSlug, slugMesh } from './scene/coppermesh.ts';
 import { clayMesh, newClay, shapeClay } from './scene/claymesh.ts';
-import { ballSwatch, brickSwatch, canSwatch, claySwatch, glassSwatch, slugSwatch, woodSwatch } from './ui/swatches.ts';
+import { cakeMesh, newCake, shapeCake, stepCake } from './scene/cakemesh.ts';
+import { ballSwatch, brickSwatch, cakeSwatch, canSwatch, claySwatch, glassSwatch, slugSwatch, woodSwatch } from './ui/swatches.ts';
 
 // A thing: its load model, its mesh, and how it shows a crush.
 export interface Kind extends Thing {
@@ -66,7 +68,12 @@ const clay: Kind = {
   h: CLAY.h, load: clayLoad, spring: 0.002,
   mesh: clayMesh, preview: claySwatch, fresh: newClay, show: shapeClay, step: () => false,
 };
-export const KINDS: Kind[] = [can, wood, ball, glass, brick, slug, clay];
+const cake: Kind = {
+  id: 'cake', name: 'Sponge cake', about: 'Squashes flat and only half comes back.',
+  h: CAKE.h, load: cakeLoad, spring: 0, back: cakeBack,
+  mesh: cakeMesh, preview: cakeSwatch, fresh: newCake, show: shapeCake, step: stepCake,
+};
+export const KINDS: Kind[] = [can, wood, ball, glass, brick, slug, clay, cake];
 export const kindOf = (id: string | null) => KINDS.find(k => k.id === id) ?? KINDS[0];
 
 export const press = makePress();
