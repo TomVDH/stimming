@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T07:06:29Z
-updated_at: 2026-12-07T08:21:02Z
+updated_at: 2026-12-07T08:22:34Z
 parent: stimming-0cau
 ---
 
@@ -23,3 +23,5 @@ Tom, 2026-12-07: "the calm setting in the user settings need to get this glyph a
 Tom, 2026-12-07: "have them collapsed by default". The head is a real `sg-dev-gh` part with a caret; the rows stay hidden until a tap. Pane check on Pop field.
 
 Tom, 2026-12-07: "that colapsible needs a stylistic clean up". Change 1: shut, the glyph and word share the heading colour; open, no white box, both take the toy ink, as the Dev group heads. Tom: "Yes, commit".
+
+Change 2: the head stands 44 px, as tall as a row; its caret holds the right edge, in line with the switches. Tom: "Yes, commit".
