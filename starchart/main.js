@@ -243,8 +243,9 @@ const DEEP_RATE = 3.75;
 // It leaves x32 at the near curve's pace, so the move has no kink there.
 // On the Sun it slows round the heliopause, so the crossing takes several ticks (Tom, 2026-12-06).
 const L_END = 20, HELIO_L = 14;
-function deepTable(slow, at = HELIO_L) {
-  const N = 600, h = (L_END - 5) / N, g0 = 1 / 1.875;
+// A star whose true size outgrows the frame runs on to its own end.
+function deepTable(slow, at = HELIO_L, end = L_END) {
+  const N = 600, h = (end - 5) / N, g0 = 1 / 1.875;
   const G = L => Math.exp(-((L - at) ** 2));
   const k = L => Math.exp(-(L - 5) / 1.5);
   // Steps of z per doubling: c, the slow bump, and the start's pace fading out.
@@ -254,21 +255,31 @@ function deepTable(slow, at = HELIO_L) {
   const c = (Z_DEEP - Z_MAX - A) / B;
   const Ls = [5], zs = [Z_MAX];
   for (let i = 0; i < N; i++) { const L = 5 + (i + 0.5) * h; Ls.push(5 + (i + 1) * h); zs.push(zs[i] + (a(L) + c * b(L)) * h); }
-  return { Ls, zs };
+  return { Ls, zs, end };
 }
-// A star with a far stage slows the deep round it: the doublings, then how much (Tom, 2026-12-06).
+// A star with a far stage slows the deep round it: the doublings, how much, and the deep's end (Tom, 2026-12-06).
 // The Sun's heliopause; Zeta Ophiuchi's true bow shock, 850,000 radii out; Mira's 13 light-year tail.
-const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [19, 1.2], mira: [17, 1.2] };
+// The Ring runs on to 27 doublings, so its true shell ends as a patch.
+const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [19, 1.2], mira: [17, 1.2], ring: [24, 0, 27] };
+// A nebula's true size in R: it grows from its toy size to this across the whole zoom.
+// It grows a little slower than the view, so it shrinks on screen to a patch (Tom, 2026-12-06).
+const TRUE_SIZE = { ring: 4.2e8 };
+const bowSize = (id, size) => {
+  const T = TRUE_SIZE[id];
+  return T ? size * (T / size) ** clamp(Math.log2(pullBack(cam.z)) / deepEnd()) : size;
+};
 const DEEP = { base: deepTable(0) };
-for (const [id, [L, k]] of Object.entries(DEEP_STAGE)) DEEP[id] = deepTable(k, L);
+for (const [id, [L, k, end]] of Object.entries(DEEP_STAGE)) DEEP[id] = deepTable(k, L, end);
 // The z at L doublings on a deep table.
-const zAtL = (t, L) => t.zs[Math.round((L - 5) / (L_END - 5) * (t.zs.length - 1))];
+const zAtL = (t, L) => t.zs[Math.round((L - 5) / (t.end - 5) * (t.zs.length - 1))];
+// The shown star's deep end.
+const deepEnd = () => (DEEP[shown] ?? DEEP.base).end;
 // Doublings from the full star at a deep z, read off the shown star's table.
 function deepL(z) {
   const { Ls, zs } = DEEP[shown] ?? DEEP.base;
   if (z <= Z_MAX) return 5;
   let lo = 0, hi = zs.length - 1;
-  if (z >= zs[hi]) return L_END;
+  if (z >= zs[hi]) return Ls[hi];
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (zs[m] <= z) lo = m; else hi = m; }
   return Ls[lo] + (Ls[hi] - Ls[lo]) * (z - zs[lo]) / (zs[hi] - zs[lo]);
 }
@@ -314,10 +325,10 @@ const canTurn = () => cam.mode !== 'long' && farAt(cam.z) < 0.5;
 // Brightness falls with the square of distance: 1.5 magnitudes a doubling.
 // The radius drops in step with the magnitude; at the deep end it is about a pixel.
 const GLARE_A = 0.039, GLARE_END = 21;
-const glareAt = z => GLARE_A * fxv('fxFarSize') * Math.max(0, 1 - Math.log2(pullBack(z)) / GLARE_END);
+const glareAt = z => GLARE_A * fxv('fxFarSize') * Math.max(0, 1 - Math.log2(pullBack(z)) / (GLARE_END + deepEnd() - L_END));
 // The deep: 1 up to x32, 0 at the farthest zoom (Tom, 2026-12-06).
 // Past x32 the flare dims and shrinks until the star is a dot among the stars.
-const deepAt = z => 1 - clamp((deepL(z) - 5) / (L_END - 5));
+const deepAt = z => 1 - clamp((deepL(z) - 5) / (deepEnd() - 5));
 // A pull-back as words: x5.7, x32.
 const pullText = z => { const k = pullBack(z); return `×${k < 9.95 ? k.toFixed(1) : Math.round(k).toLocaleString('en')}`; };
 function fitView(w, h, top = 0, bottom = 0) {
@@ -398,7 +409,7 @@ function applyView() {
 // The pull-back's off-centre framing (Tom, 2026-12-06): a share of the half width and height.
 const OFF = { x: 0.18, y: 0.18 };
 // Zero at the full star, whole by 3.6, back to zero over the deep's last doublings.
-const offAt = z => ease(clamp((z - 2) / 1.6)) * (1 - ease(clamp((deepL(z) - 13) / 6)));
+const offAt = z => ease(clamp((z - 2) / 1.6)) * (1 - ease(clamp((deepL(z) - deepEnd() + 7) / 6)));
 // The camera's sway (Tom, 2026-11-24): a slow drift of the view, as a share of its half width.
 const drift = { x: 0, y: 0, t: 0 };
 // Its size at the quarter cut; it halves by the half view and fades out by the full star.
@@ -1440,7 +1451,7 @@ function makeFrame() {
       f.bow.set([1 + (bw.style ?? 0), ang, bw.size, bw.kind]);
     } else {
       const h = camView([Math.cos(bw.heading), Math.sin(bw.heading), 0]);
-      f.bow.set([1 + (bw.style ?? 0), Math.atan2(h[1], h[0]), bw.size, bw.kind]);
+      f.bow.set([1 + (bw.style ?? 0), Math.atan2(h[1], h[0]), bowSize(shown, bw.size), bw.kind]);
     }
     f.bowC.set(bw.col);
   } else { f.bow.fill(0); f.bowC.fill(0); }

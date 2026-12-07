@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:51:40Z
-updated_at: 2026-12-07T00:51:41Z
+updated_at: 2026-12-07T01:11:16Z
 parent: stimming-e35i
 ---
 
@@ -32,3 +32,5 @@ Tom (2026-12-06): far out we are really far from the star. A wiggle zooms out fu
 - 2026-12-06: Zeta Oph far stage (Tom: good): true Wilkin arc at 850,000 R fades in past x32; the near 6 R arc fades out; the deep slows round L 19.
 
 - 2026-12-06: Mira far stage (Tom: good): the true tail, bow 8,100 R, 13 ly, fades in past x32; the deep slows round L 17; at the end it sinks into the glow.
+
+- 2026-12-06: Ring nebula far stage (Tom picked A: one nebula, true scale, go farther): it grows from 24 R to 4.2e8 R a little slower than the view, so it shrinks smoothly to a patch; its deep runs to 27 doublings. Same pattern to follow for the Crab, then Zeta Oph and Mira (they still cross-fade two copies). Next: dim the far glare on the Ring.

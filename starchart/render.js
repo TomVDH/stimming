@@ -3128,12 +3128,12 @@ vec3 v838Echo(vec2 pR) {
   acc += ophStars(sky * 1.25, pw * 1.25) * 0.52 * T * smoothstep(1.38, 0.85, sqrt(d2));
   return acc * vis;
 }
-// The Ring Nebula (M57), after JWST (ring.webp), uBow.z R out; not to scale.
+// The Ring Nebula (M57), after JWST (ring.webp), S R out.
 // 56-step front-to-back march over baked 192³ Worley globules with one-step self-shading and jq dithering.
-vec3 ringNeb(vec2 pR) {
-  vec2 q = pR / uBow.z;
+// S is the shell's scale in R; vis its weight.
+vec3 ringNeb(vec2 pR, float S, float vis) {
+  vec2 q = pR / S;
   float pw = max(length(fwidth(q)), 1e-4);
-  float vis = smoothstep(1.2, 6.0, uView.w / R);
   float d2 = dot(q, q);
   if (vis <= 0.0 || d2 > 2.4) return vec3(0.0);
   float zMax = sqrt(max(2.4 - d2, 0.0));
@@ -3303,7 +3303,8 @@ vec3 runaway(vec2 P) {
 #elif BOW_KIND == 4
   return crabNeb(P / R);
 #elif BOW_KIND == 5
-  return ringNeb(P / R);
+  // uBow.z grows to the true shell, 420 million radii, as the view pulls back (Tom, 2026-12-06).
+  return ringNeb(P / R, uBow.z, smoothstep(1.2, 6.0, uView.w / R));
 #elif BOW_KIND == 6
   return etaNeb(P / R);
 #elif BOW_KIND == 7
