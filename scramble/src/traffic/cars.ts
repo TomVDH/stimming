@@ -2,6 +2,7 @@
 // Each lane follows a leader by the intelligent driver model.
 import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import type { Lane } from './lanes.ts';
+import { Glints } from '../city/glints.ts';
 import type { Car } from '../crowd/cycle.ts';
 
 const MAX = 320;
@@ -52,6 +53,8 @@ export class Cars {
   private gone = new Uint8Array(MAX);
   private next: Float32Array;
   private night = 0;
+  // Head and tail lights mirrored in the wet road, two per car.
+  private glints = new Glints(MAX * 2);
   private m = new Matrix4();
   private q = new Quaternion();
   private p = new Vector3();
@@ -77,6 +80,7 @@ export class Cars {
     this.tails = new InstancedMesh(tail, this.tailMat, MAX);
     this.tails.instanceColor = new InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
     for (const l of [this.heads, this.tails]) { l.count = 0; l.frustumCulled = false; this.mesh.add(l); }
+    this.mesh.add(this.glints.mesh);
     // Lanes start part full, so the first frame has traffic.
     this.next = new Float32Array(lanes.length).map(() => rnd() * ARRIVE);
     lanes.forEach((l, k) => {
@@ -153,6 +157,7 @@ export class Cars {
   setNight(lamps: number) {
     this.night = Math.min(1, Math.max(0, (lamps - 0.25) / 0.35));
     this.headMat.color.setRGB(1, 0.95, 0.85).multiplyScalar(0.15 + 2.2 * this.night);
+    this.glints.gain = this.night;
   }
 
   // Writes the instance matrices and the brake lights.
@@ -176,7 +181,11 @@ export class Cars {
       const brake = this.v[i] < 2 ? 1 : 0;
       const r = 0.12 + 0.6 * this.night + 1.6 * brake * (0.4 + 0.6 * this.night);
       tc.setXYZ(i, r, r * 0.06, r * 0.05);
+      const fx = (bx - ax) / L, fz = (bz - az) / L, ux = fx * size, uz = fz * size, x = this.p.x, z = this.p.z;
+      this.glints.put(2 * i, x + ux * 2.21, 0.72 * size, z + uz * 2.21, 1, 0.95, 0.85, 0.9 * size, fx, fz);
+      this.glints.put(2 * i + 1, x - ux * 2.21, 0.78 * size, z - uz * 2.21, r * 0.5, r * 0.03, r * 0.025, 0.8 * size, -fx, -fz);
     }
+    this.glints.show(2 * this.n);
     for (const m of [this.mesh, this.heads, this.tails]) { m.count = this.n; m.instanceMatrix.needsUpdate = true; }
     tc.needsUpdate = true;
   }
@@ -185,6 +194,7 @@ export class Cars {
     for (const m of [this.mesh, this.heads, this.tails]) m.geometry.dispose();
     (this.mesh.material as MeshStandardMaterial).dispose();
     this.headMat.dispose();
+    this.glints.dispose();
     this.tailMat.dispose();
     this.mesh.dispose(); this.heads.dispose(); this.tails.dispose();
   }

@@ -4,6 +4,7 @@ import { dayClock, HOURS } from '../../shared/daytime.js';
 import { reduced } from '../../shared/stim.js';
 import { qs } from './setup.ts';
 import { buildCity, TOKYO, WINDOWS } from './city/build.ts';
+import { WET } from './city/wet.ts';
 import type { City } from './city/build.ts';
 import type { Site } from './city/site.ts';
 import { findCrossings, layout } from './crowd/junction.ts';
@@ -76,6 +77,10 @@ function light() {
   const s = d.sky.mid;
   back.setRGB(s[0], s[1], s[2]);
   WINDOWS.uLamps.value = d.lamps;
+  // The wet road mirrors the zenith overhead and the horizon at a glance.
+  const z = d.sky.zen, b = d.sky.band, n = d.sky.anti;
+  WET.uSkyZen.value.setRGB(z[0], z[1], z[2]);
+  WET.uSkyHor.value.setRGB((b[0] + n[0]) / 2, (b[1] + n[1]) / 2, (b[2] + n[2]) / 2);
   lamps?.set(d.lamps);
   cars?.setNight(d.lamps);
 }

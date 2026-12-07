@@ -4,6 +4,7 @@ import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshStandar
 import type { Site } from './site.ts';
 import { Surface, toKerbs } from './surface.ts';
 import { findMarks, WHITE } from './marks.ts';
+import { WET, WET_GLSL } from './wet.ts';
 
 // The look of each city kind; colours are sRGB hex.
 export interface Palette {
@@ -176,14 +177,20 @@ const KERB = 0.18;
 
 // The ground shader: asphalt grain and worn patches, square paving with joints.
 // Detail fades out where it would shimmer, below about two pixels.
+// Wet ground is darker and glossy, and mirrors the sky.
 function withGround(m: MeshStandardMaterial) {
   m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, WET);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', 'attribute float aKind;\nvarying float vKind;\nvarying vec2 vGp;\n#include <common>')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind = aKind;\nvGp = position.xz;');
+      .replace('#include <common>', 'attribute float aKind;\nvarying float vKind;\nvarying vec3 vWp;\n#include <common>')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind = aKind;\nvWp = position;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `varying float vKind;
-varying vec2 vGp;
+varying vec3 vWp;
+uniform float uWet;
+uniform vec3 uSkyZen;
+uniform vec3 uSkyHor;
+${WET_GLSL}
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -194,7 +201,10 @@ float gNoise(vec2 p) {
 float gSharp(vec2 p, float cell) { float w = length(fwidth(p)) / cell; return 1.0 - smoothstep(0.25, 0.6, w); }
 #include <common>`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-vec2 gp = vGp;
+vec2 gp = vWp.xz;
+// Wet: asphalt most, paving less, kerbs and rails least.
+float wetK = uWet * wetAt(gp) * (vKind < 0.5 ? 1.0 : vKind < 1.5 ? 0.55 : 0.35);
+diffuseColor.rgb *= 1.0 - 0.4 * wetK;
 // Broad stains and wear, on every kind.
 float stain = gNoise(gp * 0.05) * 0.6 + gNoise(gp * 0.17) * 0.4;
 if (vKind < 0.5) {
@@ -209,7 +219,19 @@ if (vKind < 0.5) {
   float edge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
   float joint = 1.0 - smoothstep(0.02, 0.07, edge);
   diffuseColor.rgb *= (0.86 + 0.24 * stain) * (1.0 + (gHash(id) - 0.5) * 0.12 * s) * (1.0 - 0.15 * joint * s);
-}`);
+}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+roughnessFactor = mix(roughnessFactor, 0.12, wetK);`)
+      .replace('#include <opaque_fragment>', `{
+  // The sky in the wet: zenith overhead, horizon at a glance, by Fresnel.
+  vec3 V = normalize(cameraPosition - vWp);
+  // Haze and the street walls pale the sky in a puddle.
+  vec3 sky = mix(uSkyHor, uSkyZen, smoothstep(0.0, 0.9, V.y));
+  sky = mix(sky, vec3(dot(sky, vec3(0.3, 0.55, 0.15))), 0.6);
+  float f = 0.04 + 0.96 * pow(1.0 - max(V.y, 0.0), 5.0);
+  outgoingLight += sky * wetK * wetK * (0.06 + 0.6 * f);
+}
+#include <opaque_fragment>`);
   };
   return m;
 }

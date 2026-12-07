@@ -102,6 +102,8 @@ None.
 | `src/city/marks.ts` | Road markings: centre lines, lane lines, stop lines |
 | `src/city/pavement.ts` | Pavement runs and street lamp spots beside roads 6 m and wider; building lookups |
 | `src/city/lamps.ts` | Street lamps: pole, arm, head, and a pool of light on the ground |
+| `src/city/wet.ts` | The wet uniforms and the puddle map both wet shaders share |
+| `src/city/glints.ts` | Lights mirrored in the wet road as streaks |
 | `src/crowd/junction.ts` | The central junction's crossings |
 | `src/crowd/crowd.ts` | Walkers: steering, keep-left lanes, a hurry while the walk light flashes, tap boosts, instanced bodies |
 | `src/crowd/cycle.ts` | Signal cycle: walk 40 s (last 6 s flash), all red 3 s, then each road axis green 10 s and amber 3 s with all red 3 s after; 75 s in all |
@@ -122,6 +124,8 @@ None.
 | Scene | Screen | `MeshStandardMaterial`, vertex colours | Ground, roads, zebras, buildings; ACES tone map |
 | Ground | Same pass | The floor material, patched in `onBeforeCompile` | One floor mesh with a kind per vertex (`aKind`): asphalt gets grain, stains and soft repairs; paving gets 0.6 m slabs with joints; kerbs (0.18 m light edges) and rails stay plain. Fine detail fades below about two pixels |
 | Markings | Same pass | The paint mesh | Roads 6 m and wider: a white dashed centre line, solid yellow from 12 m; white lane dashes (5 m on, 5 m off) every lane of about 3.2 m; a 0.45 m stop line across the incoming half before each zebra. Two one-way roads side by side count as one road. Lines stop at zebras, at side roads and inside junction boxes |
+| Wet | Same pass | The floor material | A thin film of water on all ground, puddles in noise-made low spots. Wet ground is up to 40 % darker and glossy (roughness 0.12), so the key light glints. It mirrors a paled sky by Fresnel: zenith from above, horizon at a glance |
+| Glints | Same pass, additive | `ShaderMaterial` on instanced quads | Lamp heads, headlights and tail lights mirrored in the road. Each sits where the eye ray to the light's mirror image meets the ground, stretched towards the eye; puddles show it most. A car light facing away shows none. Off by day |
 | Windows | Same pass | The building material, patched in `onBeforeCompile` | Floors 3.4 m, bays 2.6 m from a per-vertex wall distance (`aWin`). About 42 % of windows light up, some offices cool white; ground floors are lit shop fronts. By day the panes read as darker glass |
 | Walkers | Same pass | `InstancedMesh` of capsules, instance colours | Up to 1600 walkers; they cast shadows |
 | Street lamps | Same pass | Instanced poles, arms and heads; pools as instanced quads, additive, a soft round texture stretched along the road | About 760 at Ginza, one every 22 m each side. They fade in with `lamps` from 0.25 to 0.6; pools overlap into one glow along the kerbs |
@@ -134,6 +138,8 @@ None.
 | Uniform | Holds |
 |---|---|
 | `uLamps` | Window light, 0 by day and 1 at night: `dayAt(hour).lamps` |
+| `uWet` | Wetness, 0 dry to 1 wet; now always 1 |
+| `uSkyZen`, `uSkyHor` | The sky the wet road mirrors: `dayAt(hour).sky` zenith, and the two horizon colours mixed |
 
 ## Sound
 
