@@ -4,7 +4,7 @@ import { Scene } from 'three';
 import type { Group } from 'three';
 import { buildSteps, initPage, onQuality, onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
 import { canvas, fail, markReady, renderer, stage, TOY, wait } from './setup.ts';
-import { light, sky, SKY, THICK } from './sky.ts';
+import { CLOUD, light, sky, SKY, THICK } from './sky.ts';
 import { weather } from '../../shared/weather.js';
 import { makeCity } from './city.ts';
 import { MAP, streetsOnIsland } from './island.ts';
@@ -17,7 +17,7 @@ const scene = new Scene();
 scene.add(...sky, water);
 let city: { group: Group, free: () => void } | null = null, edge = true, roads: number[][] | undefined, ready = false, visible = true, raf = 0;
 
-const draw = () => { runSea(renderer); renderer.render(scene, camera); };
+const draw = () => { runSea(renderer); CLOUD.uCloudT.value = SEA.time; renderer.render(scene, camera); };
 // The loop draws 30 frames a second.
 // Motion eases out over 2 s, a minute after the last input; reduced motion keeps it off.
 const SLEEP = 60000, FRAME = 1000 / 30;
@@ -52,7 +52,9 @@ const setWeather = (k: number) => {
   // The bay is sheltered: a storm raises the sea state to 0.6 at most.
   SEA.state = 0.6 * k;
   retuneSea();
-  THICK.k = weather(k).haze / weather(WEATHER0).haze;
+  const w = weather(k);
+  THICK.k = w.haze / weather(WEATHER0).haze;
+  CLOUD.uCover.value = w.clouds;
   light();
 };
 const build = () => {

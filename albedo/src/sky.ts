@@ -1,11 +1,12 @@
 // The day sky by physics, and the lights it gives the city.
 // Two passes: one scatter, then its second bounce, added.
 // The Windows shader compiler chokes on both in one program.
-import { AdditiveBlending, BackSide, Mesh, NormalBlending, ShaderMaterial, SphereGeometry } from 'three';
+import { AdditiveBlending, BackSide, Mesh, NormalBlending, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import { AIR } from '../../shared/air.js';
 import { ATMOSPHERE, atmosphereAt, skyLight } from '../../shared/atmosphere.js';
 import { PLACES } from '../../shared/sunmoon.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
+import { SKY as SKY_GLSL } from '../../shared/sky.js';
 import { AHEAD } from '../../shared/megacity/roads.js';
 import { U } from './setup.ts';
 
@@ -52,7 +53,26 @@ const pass = (fs: string, add: boolean, order: number) => {
   m.renderOrder = order;
   return m;
 };
-export const sky = [pass(ONE, false, -2), pass(TWO, true, -1)];
+
+// The cloud deck: shared/sky.js clouds over the physical sky.
+// Cover comes from the weather; the deck drifts on the sea's clock.
+export const CLOUD = {
+  uCover: { value: 0 }, uCloudT: { value: 0 },
+  uCloudLit: { value: new Vector3() }, uCloudShade: { value: new Vector3() },
+};
+const DECK = pruneGLSL(/* glsl */`
+uniform vec3 uSunD, uCloudLit, uCloudShade;
+uniform float uCover, uCloudT;
+varying vec3 vD;
+${SKY_GLSL}
+void main() { gl_FragColor = skClouds(normalize(vD), uSunD, uCloudT, uCover, uCloudLit, uCloudShade); }`);
+// The deck blends over the sky; the depth test keeps it behind the city.
+const deck = new Mesh(ball, new ShaderMaterial({
+  vertexShader: VS, fragmentShader: DECK, uniforms: { ...U, ...CLOUD }, side: BackSide,
+  depthWrite: false, transparent: true,
+}));
+deck.frustumCulled = false;
+export const sky = [pass(ONE, false, -2), pass(TWO, true, -1), deck];
 
 // Brussels clock in summer: UTC plus two hours.
 const dateAt = (hour: number) => new Date(Date.UTC(2026, 5, 21) + (hour - 2) * 3600e3);
@@ -79,4 +99,11 @@ export function light() {
   const grey = 0.2126 * fog[0] + 0.7152 * fog[1] + 0.0722 * fog[2];
   U.uFogC.value.set(...v3(fog.map(c => c + (grey - c) * SKY.white), e));
   U.uHaze.value = THICK.k / (SKY.haze * 1000);
+  // Cloud scatters every colour alike: it takes sun and sky as grey.
+  // The sunlit side adds a hint of the sun's warmth; the base takes half the sky.
+  // A thick deck lets less light through, so a storm's clouds go slate.
+  const lum = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const dim = 1 - 0.55 * CLOUD.uCover.value, amb = lum(a.ambient), sun = lum(a.sunLight) * 0.3 + amb * 0.8;
+  CLOUD.uCloudLit.value.set(...v3([sun * 1.03, sun, sun * 0.96], e * dim));
+  CLOUD.uCloudShade.value.set(...v3([amb, amb, amb * 1.04], 0.5 * e * dim * dim));
 }
