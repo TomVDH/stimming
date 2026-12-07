@@ -43,6 +43,11 @@ export type Web = {
 // w0, w1: the width at the core and its growth per kpc. counter: the counter-jet's light.
 export type Jet = { view: number; pa: number; len: number; w0: number; w1: number; knots: [number, number][]; L: number; counter: number };
 
+// A ring of young stars round the core, in the plane y = 0.
+// r0, r1: its inner and outer edge, in kpc.
+// bg: a far galaxy seen through the gap, at x, z in kpc.
+export type Ring = { r0: number; r1: number; L: number; bg?: { at: [number, number]; r: number; L: number } };
+
 export type Ell = {
   kind: 'ell';
   // The body's Hernquist scale, its flattening and its outer bound, in kpc.
@@ -61,6 +66,7 @@ export type Ell = {
   // A cored body: flat inside core, then the light falls steeply.
   // The density falls as r^-2 out to a, and r^-4 past it.
   cored?: boolean;
+  ring?: Ring;
   view: { inc: number; pa: number };
   stops: { long: Frame; wide: Frame; full: Frame };
 };
@@ -194,6 +200,27 @@ const IC1101: Ell = {
   },
 };
 
+// Hoag's Object: a yellow core inside a nearly perfect ring of young blue stars.
+// The core is 5.3 kpc across; the ring's edges are 24.8 and 39.9 kpc across.
+// A far ring galaxy shows in the gap at about one o'clock.
+// Source: https://en.wikipedia.org/wiki/Hoag%27s_Object
+const HOAG: Ell = {
+  kind: 'ell', a: 1.2, q: 0.95, R: 30, core: 0.05, L: 0.35, gcL: 0.5, rhl: 16, rt: 2,
+  env: { a: 10, L: 0 },
+  // The article gives no cluster count: this one is the toy's choice.
+  gc: { n: 600, a: 5 },
+  // The far galaxy's size and place are drawn from the Hubble picture.
+  ring: { r0: 12.4, r1: 20, L: 0.09, bg: { at: [4, -6.9], r: 1.1, L: 0.02 } },
+  // Face-on.
+  view: { inc: 0, pa: 0 },
+  stops: {
+    // The far galaxy and the ring's inner edge.
+    long: { at: [5, 0, -9], hw: 4.5 },
+    wide: { at: [0, 0, 0], hw: 12 },
+    full: { at: [0, 0, 0], hw: 25 },
+  },
+};
+
 // The cosmic web fills space, with no edge.
 const WEB: Web = {
   kind: 'web', L: 1000, edge: 14300,
@@ -211,6 +238,7 @@ export const OBJECTS: Obj[] = [
   { id: 'm101', name: 'Pinwheel', group: 'Spirals', colour: 'oklch(0.84 0.06 250)', spec: PINWHEEL },
   { id: 'm87', name: 'M87', group: 'Ellipticals and lenticulars', colour: 'oklch(0.88 0.05 75)', spec: M87 },
   { id: 'ic1101', name: 'IC 1101', group: 'Ellipticals and lenticulars', colour: 'oklch(0.86 0.07 85)', spec: IC1101 },
+  { id: 'hoag', name: "Hoag's Object", group: 'Odd shapes', colour: 'oklch(0.84 0.07 240)', spec: HOAG },
   { id: 'sombrero', name: 'Sombrero', group: 'Odd shapes', colour: 'oklch(0.84 0.08 70)', spec: SOMBRERO },
   { id: 'web', name: 'Cosmic web', group: 'The largest and farthest', colour: 'oklch(0.8 0.08 280)', spec: WEB },
 ];

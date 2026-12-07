@@ -14,12 +14,13 @@ import {
 import type { Data3DTexture } from 'three/webgpu';
 import type { Ell } from '../objects.ts';
 import { createJet, type JetPart } from './jet.ts';
+import { createRing } from './ring.ts';
 
 const TAU = Math.PI * 2;
 // Steps along each ray.
 const N = 40;
-// Kinds: the core point, a globular cluster, a resolved star.
-const CORE = 0, GLOB = 1, STAR = 2;
+// Kinds: the core point, a globular cluster, a resolved star, a ring cluster.
+const CORE = 0, GLOB = 1, STAR = 2, RING = 3;
 // Linear light colours: the warm core, the paler outskirts, the clusters.
 const C_CORE = vec3(1.0, 0.74, 0.5), C_OUT = vec3(0.95, 0.84, 0.72), C_GLOB = vec3(1.0, 0.86, 0.68);
 
@@ -99,8 +100,9 @@ export function createElliptical(e: Ell, count: number, seed: number, noise: Dat
   const rand = rng(seed);
   const A = new Float32Array(count * 4), B = new Float32Array(count * 4);
   // A point: its place at time 0, its kind, the axis it turns about, its light.
-  const put = (i: number, p: number[], kind: number, lum: number) => {
-    let ax = [rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1];
+  const put = (i: number, p: number[], kind: number, lum: number, flat = false) => {
+    // Ring clusters turn in the ring's plane.
+    let ax = flat ? [0, 1, 0] : [rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1];
     const n = Math.hypot(...ax) || 1;
     ax = ax.map(v => v / n);
     A.set([p[0], p[1] * e.q, p[2], kind], i * 4);
@@ -109,7 +111,14 @@ export function createElliptical(e: Ell, count: number, seed: number, noise: Dat
   const dir = () => { const ct = 2 * rand() - 1, st = Math.sqrt(1 - ct * ct), ph = TAU * rand(); return [st * Math.cos(ph), ct, st * Math.sin(ph)]; };
   put(0, [0, 0, 0], CORE, 1);
   const nGc = Math.min(e.gc.n, Math.floor(count * 0.3));
+  const nRing = e.ring ? Math.floor(count * 0.05) : 0;
   for (let i = 1; i < count; i++) {
+    if (e.ring && i > count - nRing) {
+      // Ring clusters crowd towards the ring's inner edge.
+      const g = e.ring, r = g.r0 + (g.r1 - g.r0) * Math.pow(rand(), 1.6), ph = TAU * rand();
+      put(i, [r * Math.cos(ph), (rand() - 0.5) * 0.3 / e.q, r * Math.sin(ph)], RING, Math.pow(rand(), 3), true);
+      continue;
+    }
     const glob = i <= nGc;
     let r = 0;
     // Clusters follow a Plummer sphere; stars follow the Hernquist body.
@@ -123,7 +132,7 @@ export function createElliptical(e: Ell, count: number, seed: number, noise: Dat
   const a = instancedBufferAttribute(new InstancedBufferAttribute(A, 4));
   const bb = instancedBufferAttribute(new InstancedBufferAttribute(B, 4));
   const p0 = a.xyz, kind = a.w, ax = bb.xyz, lum = bb.w;
-  const isC = step(kind, 0.5), isG = step(0.5, kind).mul(step(kind, 1.5)), isS = step(1.5, kind);
+  const isC = step(kind, 0.5), isG = step(0.5, kind).mul(step(kind, 1.5)), isS = step(1.5, kind).mul(step(kind, 2.5)), isR = step(2.5, kind);
   // Each point turns about its own axis: a random orbit, flat speed past rt.
   const r = length(p0);
   const omK = e.rhl / (1 - Math.exp(-e.rhl / e.rt));
@@ -134,8 +143,9 @@ export function createElliptical(e: Ell, count: number, seed: number, noise: Dat
 
   // Resolved stars show as the zoom closes in; the clusters and the core show at every stop.
   const showS = sstep(float(1).sub(U.zoomK.mul(0.95)), float(1.08).sub(U.zoomK.mul(0.95)), lum.mul(0.5).add(0.5));
-  const bright = isC.mul(6 * (e.point ?? 1)).add(isG.mul(lum).mul(U.gcL).mul(0.9)).add(isS.mul(showS).mul(lum.mul(2).add(0.15)));
-  const tint = mix(vec3(1.0, 0.88, 0.74), C_GLOB, isG).mul(float(1).sub(isC)).add(vec3(1.0, 0.92, 0.82).mul(isC));
+  const bright = isC.mul(6 * (e.point ?? 1)).add(isG.mul(lum).mul(U.gcL).mul(0.9)).add(isS.mul(showS).mul(lum.mul(2).add(0.15)))
+    .add(isR.mul(lum.mul(1.5).add(0.1)).mul(U.gcL));
+  const tint = mix(mix(vec3(1.0, 0.88, 0.74), C_GLOB, isG), vec3(0.62, 0.76, 1.0), isR).mul(float(1).sub(isC)).add(vec3(1.0, 0.92, 0.82).mul(isC));
   const vCol = varying(tint.mul(bright).mul(U.fade.max(isC.mul(0.25))));
 
   const fwd = new Vector3(0, 0, -1);
@@ -158,5 +168,6 @@ export function createElliptical(e: Ell, count: number, seed: number, noise: Dat
   group.add(mesh, points);
   const jet = e.jet ? createJet(e.view, e.jet, noise) : null;
   if (jet) group.add(jet.mesh);
+  if (e.ring) group.add(createRing(e, e.ring, noise, U));
   return { group, U, fwd, jet };
 }
