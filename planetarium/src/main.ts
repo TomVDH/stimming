@@ -62,6 +62,9 @@ try {
     globes[id].group.visible = homeOf(id) === homeOf(state.world);
     turner.add(globes[id].group);
   }
+  // Saturn's rings lie in its equator plane; they do not turn with the clouds.
+  globes.saturn.group.add(saturn.rings.mesh);
+  saturn.rings.show(true);
   // Earth's air: the shell holds the limb; Earth's material, the ground.
   const air = makeAir(SUN);
   globes.earth.spin.add(air.mesh);
