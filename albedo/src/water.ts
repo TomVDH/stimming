@@ -6,8 +6,10 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { WATER } from '../../shared/water.js';
 import { createFFT } from './sea/fft.ts';
 import { CASCADES, fillH0, seaAt } from './sea/spectrum.ts';
+import { SHADE_GLSL } from '../../shared/clouddeck.js';
 import { SHORE } from './island.ts';
 import { U } from './setup.ts';
+import { deck } from './sky.ts';
 
 // The calm sea stands below the quay tops.
 export const WATER_Y = -1.5;
@@ -74,6 +76,7 @@ varying vec3 vW;
 varying vec2 vP;
 ${WATER}
 ${DISP}
+${SHADE_GLSL}
 float vn(vec2 p) { return wtNoised(p).x; }
 // A world point, seen in the mirror's texture.
 vec2 inMirror(vec3 q) {
@@ -118,13 +121,15 @@ void main() {
   vec3 body = uSky * vec3(0.05, 0.13, 0.14) * (0.5 + 0.5 * hk);
   // Sunlight passes through the thin tops of the waves: a bottle-green glow.
   float crest = smoothstep(0.05 * uHs, 0.8 * uHs, c.y) * clamp((1.0 - nB.y) * 6.0, 0.0, 1.0);
-  body += vec3(0.012, 0.07, 0.056) * uKeyC * crest * max(uKeyD.y, 0.0);
+  // Under a cloud's shadow, the glow and the glints go out.
+  float sh = cdShade(vW, uKeyD);
+  body += vec3(0.012, 0.07, 0.056) * uKeyC * crest * max(uKeyD.y, 0.0) * sh;
   // The sun: a wide soft sheen, and a tight glint on the fine waves.
   // The glint keeps the sun's energy: the lobe's peak over its spread.
   vec3 rF = reflect(d, nF);
   rF.y = abs(rF.y);
   float size = 0.03;
-  vec3 spec = uKeyC * F * (0.5 * pow(max(dot(r, uKeyD), 0.0), 6.0) + wtGlint(rF, uKeyD, sig2, size) / (2.0 * size * size));
+  vec3 spec = uKeyC * sh * F * (0.5 * pow(max(dot(r, uKeyD), 0.0), 6.0) + wtGlint(rF, uKeyD, sig2, size) / (2.0 * size * size));
   vec3 col = mix(body, mirror, F) + spec;
   // The same haze as the city's.
   float H = 600.0, dh = vW.y - uCam.y;
@@ -151,7 +156,7 @@ const seaU = {
   uSizes: { value: new Vector3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size) },
   uChopK: { value: 1 }, uHs: { value: 1 }, uReach: { value: SEA.reach },
 };
-Object.assign(mat.uniforms, seaU, { uFogC: U.uFogC, uCam: U.uCam, uSky: U.uSky, uHaze: U.uHaze, uKeyC: U.uKeyC, uKeyD: U.uKeyD });
+Object.assign(mat.uniforms, seaU, { uFogC: U.uFogC, uCam: U.uCam, uSky: U.uSky, uHaze: U.uHaze, uKeyC: U.uKeyC, uKeyD: U.uKeyD }, deck.shadeU);
 
 let fft: ReturnType<typeof createFFT> | null = null, stale = true, ranAt = NaN, foamLife = 1;
 // A new sea state or a lost context runs the transform again before the next draw.

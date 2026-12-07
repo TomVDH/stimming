@@ -12,13 +12,16 @@
 //   deck.render(renderer, camera);            // each frame, before the scene draws
 //   // The sky shader reads deck.texture() at gl_FragCoord.xy / drawing size:
 //   //   vec4 cl = texture(uCdTex, uv);  c = sky * cl.a + cl.rgb;
+//   // Cloud shadow: set the map's square, then shaders add SHADE_GLSL and deck.shadeU.
+//   deck.shadeBox(cx, cz, size);              // metres, round the ground the camera sees
+//   //   lit = sunC * max(dot(N, sun), 0.0) * cdShade(worldPos, sun) + ...
 import type * as Three from 'three';
 import type { Camera, Mesh, Texture, WebGLRenderer, WebGLRenderTarget } from 'three';
 import { volTex } from './volnoise.js';
 import type { VolThree } from './volnoise.js';
 
 /** The three.js classes that makeCloudDeck() needs. Pass the three.js namespace. */
-export type DeckThree = VolThree & Pick<typeof Three, 'BackSide' | 'HalfFloatType' | 'Matrix4' | 'Mesh' | 'RGBAFormat' | 'Scene' | 'ShaderMaterial' | 'SphereGeometry' | 'Vector2' | 'Vector3' | 'WebGLRenderTarget'>;
+export type DeckThree = VolThree & Pick<typeof Three, 'BackSide' | 'HalfFloatType' | 'Matrix4' | 'Mesh' | 'RGBAFormat' | 'Scene' | 'ShaderMaterial' | 'SphereGeometry' | 'Vector2' | 'Vector3' | 'Vector4' | 'WebGLRenderTarget'>;
 
 /** The deck's shape in metres, and its cost. */
 export interface DeckOptions {
@@ -178,6 +181,22 @@ vec4 cdMarch(vec3 o, vec3 d, float j) {
   return vec4(col, T);
 }`;
 
+/**
+ * The cloud shadow for a host's shaders, with deck.shadeU as its uniforms.
+ * cdShade(p, sun) gives 1 in full sun and near 0 under a thick cloud; p is in metres.
+ * The map holds the shadow where the sun's ray meets the deck's base, so every height reads it.
+ */
+export const SHADE_GLSL = /* glsl */`
+uniform sampler2D uCdShade;
+uniform vec4 uCdShadeBox;
+uniform float uCdShadeBase;
+float cdShade(vec3 p, vec3 sun) {
+  vec2 uv = (p.xz + sun.xz * (uCdShadeBase - p.y) / max(sun.y, 0.05) - uCdShadeBox.xy) / uCdShadeBox.z;
+  // Past the map's edge, the shadow fades to the cover's mean.
+  vec2 e = min(uv, 1.0 - uv);
+  return mix(uCdShadeBox.w, texture(uCdShade, uv).r, smoothstep(0.0, 0.05, min(e.x, e.y)));
+}`;
+
 // The ball sits on the far plane, so no near plane clips it.
 const VS = /* glsl */`
 varying vec3 vDir;
@@ -186,6 +205,24 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0);
   gl_Position.z = gl_Position.w;
 }`;
+// The shadow map: each texel marches up the sun's ray from the deck's base.
+// The tail lets some light through thick cloud, as it scatters.
+const SHADE_VS = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const SHADE_FS = /* glsl */`
+precision highp float;
+varying vec2 vUv;
+uniform vec4 uCdShadeBox;
+${DECK_GLSL}
+void main() {
+  vec2 q = (uCdShadeBox.xy + vUv * uCdShadeBox.z) / 1000.0;
+  vec3 s = uCdSun;
+  float ds = (uCdTop + 0.4 - uCdBase) / max(s.y, 0.05) / 10.0, od = 0.0;
+  vec3 p = vec3(q.x, uCdBase, q.y) + s * ds * 0.5;
+  for (int i = 0; i < 10; i++) { od += cdDens(p, false, 0.3) * ds; p += s * ds; }
+  float T = max(exp(-CD_SIG * od), 0.3 * exp(-CD_SIG * od * 0.15));
+  gl_FragColor = vec4(T, T, T, 1.0);
+}`;
+
 // The march blends with the last frames: a moving jitter, so the steps' noise averages out.
 const FS = /* glsl */`
 precision highp float;
@@ -227,15 +264,43 @@ export function makeCloudDeck(three: DeckThree, opts: DeckOptions = {}) {
   mesh.frustumCulled = false;
   const scene = new three.Scene();
   scene.add(mesh);
+  // The shadow map: 256 texels a side, on the square that shadeBox() sets.
+  const shadeT = new three.WebGLRenderTarget(256, 256, { depthBuffer: false });
+  /** The shadow's uniforms, for the host's materials with SHADE_GLSL. */
+  const shadeU = {
+    uCdShade: { value: shadeT.texture as Texture },
+    /** The map's corner x and z, its size, all in metres, and the shadow past its edge. */
+    uCdShadeBox: { value: new three.Vector4(0, 0, 1, 1) },
+    uCdShadeBase: { value: base },
+  };
+  const shadeQuad: Mesh = new three.Mesh(new three.PlaneGeometry(2, 2), new three.ShaderMaterial({
+    vertexShader: SHADE_VS, fragmentShader: SHADE_FS, uniforms: { ...u, uCdShadeBox: shadeU.uCdShadeBox }, depthTest: false, depthWrite: false,
+  }));
+  const flat = new three.Camera();
+  // The map redraws each fourth frame: the cloud moves a few metres in that time.
+  let shadeOn = false, shadeAge = 0;
   // Two targets: one holds the last frames, the march writes the other.
   let a: WebGLRenderTarget | null = null, b: WebGLRenderTarget | null = null, frame = 0, part = scale;
   const size = new three.Vector2(), seen = new three.Matrix4(), seenP = new three.Matrix4();
   const make = (w: number, h: number) => new three.WebGLRenderTarget(w, h, { type: three.HalfFloatType, format: three.RGBAFormat, depthBuffer: false });
   return {
     u,
+    // The cut runs from 0.86, clear, to 0.34; the last part closes the gaps overhead.
+    // At 0.6 the low sky looks overcast, but four tenths of the ground still gets sun.
     /** Sets the cover: 0 is a clear sky, 1 a full deck. */
-    // Seen from the ground, the cut runs from about 0.84, clear, to 0.6, overcast.
-    cover(c: number) { u.uCdCut.value = 0.86 - 0.27 * Math.min(1, Math.max(0, c)); },
+    cover(c: number) {
+      const k = Math.min(1, Math.max(0, c));
+      u.uCdCut.value = 0.86 - 0.27 * k - 0.25 * k ** 4;
+      shadeU.uCdShadeBox.value.w = 1 - 0.85 * k;
+      shadeAge = 0;
+    },
+    shadeU,
+    /** Sets the shadow map's square: its middle x and z, and its size, in metres. */
+    shadeBox(cx: number, cz: number, size: number) {
+      shadeU.uCdShadeBox.value.set(cx - size / 2, cz - size / 2, size, shadeU.uCdShadeBox.value.w);
+      shadeOn = true;
+      shadeAge = 0;
+    },
     /** Sets the march's size, as a share of the drawing buffer, and its steps. */
     quality(share: number, n: number) { part = share; u.uCdSteps.value = n; frame = 0; },
     /** Starts the blend again, as after a cut or a jump in the weather. */
@@ -260,9 +325,13 @@ export function makeCloudDeck(three: DeckThree, opts: DeckOptions = {}) {
       const keep = renderer.getRenderTarget();
       renderer.setRenderTarget(b);
       renderer.render(scene, camera);
+      if (shadeOn && shadeAge++ % 4 === 0) { renderer.setRenderTarget(shadeT); renderer.render(shadeQuad, flat); }
       renderer.setRenderTarget(keep);
     },
-    dispose() { a?.dispose(); b?.dispose(); mesh.geometry.dispose(); (mesh.material as Three.Material).dispose(); },
+    dispose() {
+      a?.dispose(); b?.dispose(); shadeT.dispose();
+      for (const m of [mesh, shadeQuad]) { m.geometry.dispose(); (m.material as Three.Material).dispose(); }
+    },
   };
 }
 export type CloudDeck = ReturnType<typeof makeCloudDeck>;

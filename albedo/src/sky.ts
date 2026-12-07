@@ -135,4 +135,7 @@ export function light() {
   deck.u.uCdSkyC.value.set(...v3([amb, amb, amb * 1.04], e * 0.5 * (1 - 0.5 * cov * cov)));
   deck.u.uCdFogC.value.copy(U.uFogC.value);
   deck.u.uCdHaze.value = U.uHaze.value;
+  // The shadow map covers 26 km round the city, moved toward the sun by the deck's height.
+  const lean = 700 / Math.max(d[1], 0.05);
+  deck.shadeBox(AHEAD[0] * 7000 + d[0] * lean, AHEAD[1] * 7000 + d[2] * lean, 26000);
 }

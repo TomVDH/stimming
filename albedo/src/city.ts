@@ -4,8 +4,10 @@ import { DoubleSide, FrontSide, Mesh, ShaderMaterial } from 'three';
 import type { Group } from 'three';
 import { makeMegacity } from '../../shared/megacity/city.js';
 import { makeEdgeCity } from '../../shared/edgecity/city.js';
+import { SHADE_GLSL } from '../../shared/clouddeck.js';
 import { landGeometry, onIsland } from './island.ts';
 import { U } from './setup.ts';
+import { deck } from './sky.ts';
 
 const FS = /* glsl */`
 uniform vec3 uFogC, uSky, uCam, uKeyD, uKeyC, uBounce, uGlass;
@@ -15,12 +17,15 @@ varying vec3 vN;
 varying float vUp;
 varying vec4 vCol;
 varying vec3 vInfo;
+${SHADE_GLSL}
 void main() {
   float kind = floor(vCol.a * 4.05 + 0.5);
   // Lamps are off by day; a swollen far lamp would read as a grey dot.
   if (kind > 2.5 && kind < 3.5) discard;
   vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0), V = normalize(uCam - vP);
-  vec3 lit = uKeyC * max(dot(N, uKeyD), 0.0) + uSky * (0.6 + 0.4 * N.y) + uBounce * (0.5 - 0.5 * N.y);
+  // Cloud shadow takes the sun, and the bounce from the shaded streets round it.
+  float sh = cdShade(vP, uKeyD);
+  vec3 lit = uKeyC * max(dot(N, uKeyD), 0.0) * sh + uSky * (0.6 + 0.4 * N.y) + uBounce * (0.5 - 0.5 * N.y) * mix(0.55, 1.0, sh);
   // Every part goes white; the bench colour keeps a faint tone.
   float tone = dot(vCol.rgb, vec3(0.299, 0.587, 0.114));
   vec3 c = mix(vec3(0.76), vec3(0.9), smoothstep(0.1, 0.7, tone)) * lit;
@@ -69,7 +74,7 @@ export function makeCity(edge: boolean, streets?: number[][]): { group: Group, f
   city.group.traverse(o => { if (o instanceof Mesh) meshes.push(o); });
   // The day material keeps the city's vertex shader and its uniform objects.
   const night = meshes[0].material as ShaderMaterial;
-  const mat = keep(new ShaderMaterial({ vertexShader: night.vertexShader, fragmentShader: FS, uniforms: { ...city.u, ...U }, side: DoubleSide }));
+  const mat = keep(new ShaderMaterial({ vertexShader: night.vertexShader, fragmentShader: FS, uniforms: { ...city.u, ...U, ...deck.shadeU }, side: DoubleSide }));
   for (const m of meshes) m.material = mat;
   // The land is one-sided: the mirror, seen from below the water, never shows its underside.
   const landMat = keep(new ShaderMaterial({ vertexShader: mat.vertexShader, fragmentShader: FS, uniforms: mat.uniforms, side: FrontSide }));
