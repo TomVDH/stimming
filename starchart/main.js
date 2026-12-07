@@ -831,6 +831,7 @@ const ui = initPage({ id: ID, bar: {
     // Bakes: off runs a baked part live, for an A/B (stimming-r8gv).
     { type: 'toggle', id: 'bakeSurf', group: 'Bake', label: 'Star surface', hint: 'The surface\'s still fields from a per-star bake. Off draws them live.', value: true, onToggle: () => poke() },
     { type: 'toggle', id: 'bakeGas', group: 'Bake', label: 'Binary stream', hint: 'Beta Lyrae\'s gas stream from a bake in the donor\'s frame. Off traces it live.', value: true, onToggle: () => poke() },
+    { type: 'toggle', id: 'bakeWind', group: 'Bake', label: 'Striped wind', hint: 'The pulsar\'s wind sheet from a bake in the spin frame. Off traces it live.', value: true, onToggle: () => poke() },
     { type: 'slider', id: 'zoomWeight', group: 'Zoom', label: 'Zoom weight', hint: 'How heavy the zoom feels: each step settles over about 1.1 s times this.', min: 0.3, max: 3, step: 0.05, value: 2, persist: true },
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the star card looks when the zoom settles on the full star.', value: 'intro', options: CARD_STYLES.map(([value, label]) => ({ value, label })), persist: true, onPick: () => replayCard() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Star card', hint: 'Plays the star card now, at any zoom.', text: 'Show', onClick: () => showCard() },
@@ -1490,6 +1491,7 @@ function makeFrame() {
   f.bloomFall = fxv('fxBloomFall');
   f.surfBake = gv('bakeSurf', true) ? 1 : 0;
   f.gasBake = gv('bakeGas', true) ? 1 : 0;
+  f.windBake = gv('bakeWind', true) ? 1 : 0;
   f.bloomKnee = fxv('fxBloomKnee');
   // The slowest rung marches the haze and the light rays in fewer steps.
   f.march = D.rung >= 3 ? 0.56 : 1;

@@ -198,6 +198,28 @@ out vec4 o;
 ${STREAM_TUBE}
 void main() { o = vec4(tube(uBox0 + uBoxL * vec3(gl_FragCoord.xy / uRes.xy, uZ), uPathD), 0.0, 0.0, 1.0); }`;
 
+/* ---------- a pulsar's striped wind, baked in the spin frame ---------- */
+// The sheet turns with the star, so in the spin frame it holds still.
+// A 128 cube in half floats; radius r maps to r / (r + rl) along each direction.
+// uWb: the light cylinder in R, the magnetic tilt.
+const WB_N = 128;
+const WBAKE = `${HEAD}
+uniform vec2 uWb;
+uniform float uZ;
+out vec4 o;
+void main() {
+  vec3 u = vec3(gl_FragCoord.xy / ${WB_N}.0, uZ) * 2.0 - 1.0;
+  float rho = length(u);
+  if (rho >= 0.999 || rho < 1e-4) { o = vec4(0.0); return; }
+  float rl = uWb.x, r3 = rl * rho / (1.0 - rho);
+  vec3 xn = u / rho;
+  float lat = asin(clamp(xn.z, -1.0, 1.0));
+  float phi = atan(xn.y, xn.x);
+  float latS = atan(-tan(uWb.y) * cos(phi + (r3 - rl) / rl));
+  float d = (lat - latS) / (0.14 + 0.02 * r3);
+  o = vec4(exp(-d * d) * smoothstep(rl * 0.85, rl * 1.4, r3) * pow(rl / r3, 1.6), 0.0, 0.0, 1.0);
+}`;
+
 /* ---------- the star surface's still fields, baked per star ---------- */
 // Four fbm fields hang on the surface point alone: two warp axes, two filament fields.
 // A 512 cube map in half floats holds them; the sky pass reads it.
@@ -685,6 +707,9 @@ uniform float uCore;
 // A neutron star's true physics: on, compactness, the striped wind's light, the light cylinder in R.
 // uNsU, uNsV: the spin's in-plane axes in the view frame; uNsV.w is the magnetic tilt.
 uniform vec4 uNs, uNsU, uNsV;
+// The striped wind's sheet from its spin-frame bake, and 1 when it is on.
+uniform highp sampler3D uWindBake;
+uniform float uWindOn;
 // How hard a pulsar's flashes may flash: 1 at its true rate, near 0.2 when fast enough to flicker.
 uniform float uFlashW;
 // A giant ring system: opacity, centre in R (x, y), axis ratio; tilt, glow.
@@ -1040,6 +1065,13 @@ void main() {
       // The star hides the sheet behind it.
       if (r3 < 1.0 || (z < 0.0 && r < R)) continue;
       vec3 xn = x / (r3 * R);
+      // The bake holds the sheet; the grain still flows outward live.
+      if (uWindOn > 0.0) {
+        vec3 xs = vec3(dot(xn, uNsU.xyz), dot(xn, uNsV.xyz), dot(xn, s));
+        float sheet = texture(uWindBake, xs * (0.5 * r3 / (r3 + rl)) + 0.5).r;
+        sw += sheet * (0.5 + hn(vec3(r3 - uTime * 0.4, xs.x * 1.5, xs.y * 1.5)));
+        continue;
+      }
       float lat = asin(clamp(dot(xn, s), -1.0, 1.0));
       float phi = atan(dot(xn, uNsV.xyz), dot(xn, uNsU.xyz));
       float wind = (r3 - rl) / rl;
@@ -3883,6 +3915,7 @@ export async function makeRender(gl, opts = {}) {
     bake: program(gl, TRI_VS, BAKE),
     sbake: program(gl, TRI_VS, SBAKE),
     gbake: program(gl, TRI_VS, GBAKE),
+    wbake: program(gl, TRI_VS, WBAKE),
     hbake: program(gl, TRI_VS, HBAKE),
     qbake: program(gl, TRI_VS, QBAKE),
     nbake: program(gl, TRI_VS, NBAKE),
@@ -4044,6 +4077,33 @@ export async function makeRender(gl, opts = {}) {
     for (let k = 0; k < n[2]; k++) {
       gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gasT, 0, k);
       gl.uniform1f(b.u.uZ, (k + 0.5) / n[2]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, null, 0, 0);
+  }
+  // A pulsar's striped wind, baked when its light cylinder or tilt first shows.
+  let windT = null, windKey = '';
+  function windBake(rl, tilt) {
+    const key = `${rl}:${tilt}`;
+    if (key === windKey) return;
+    windKey = key;
+    if (!windT) {
+      windT = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_3D, windT);
+      gl.texStorage3D(gl.TEXTURE_3D, 1, gl.R16F, WB_N, WB_N, WB_N);
+      for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, w, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    }
+    const b = P.wbake;
+    gl.useProgram(b.p);
+    gl.uniform2f(b.u.uWb, rl, tilt);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bakeFb);
+    gl.viewport(0, 0, WB_N, WB_N);
+    gl.bindVertexArray(empty);
+    for (let k = 0; k < WB_N; k++) {
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, windT, 0, k);
+      gl.uniform1f(b.u.uZ, (k + 0.5) / WB_N);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, null, 0, 0);
@@ -4247,6 +4307,8 @@ export async function makeRender(gl, opts = {}) {
     if (!s) return false;
     const surfOn = v.surfBake ?? 1;
     if (surfOn) surfBake(v.band.tex[1]);
+    const windOn = v.ns[0] > 0 && v.ns[2] > 0 && (v.windBake ?? 1) > 0 ? 1 : 0;
+    if (windOn) windBake(v.ns[3], v.nsV[3]);
     gl.useProgram(s.p);
     gl.uniform4fv(s.u.uView, v.view);
     gl.uniformMatrix3fv(s.u.uToSun, false, v.toSun);
@@ -4297,6 +4359,10 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(s.u.uNs, v.ns);
     gl.uniform4fv(s.u.uNsU, v.nsU);
     gl.uniform4fv(s.u.uNsV, v.nsV);
+    gl.activeTexture(gl.TEXTURE10);
+    gl.bindTexture(gl.TEXTURE_3D, windT);
+    gl.uniform1i(s.u.uWindBake, 10);
+    gl.uniform1f(s.u.uWindOn, windOn);
     gl.uniform1f(s.u.uFlashW, v.flashW);
     gl.uniform4fv(s.u.uRing, v.ring);
     gl.uniform4fv(s.u.uRing2, v.ring2);
