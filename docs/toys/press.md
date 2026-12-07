@@ -21,6 +21,7 @@ Each thing fails its own way. A drink can folds ring by ring from the top. A woo
 A rubber ball squashes flat and springs back. Near half its height it bursts: the ram drops, the skin lies flat, and scraps fly.
 A glass tumbler holds still near the press limit, then shatters. Shards and dust fall on the bed, and the ram grinds them.
 A brick on edge takes a big load and cracks. Then it crumbles: the ends fall away, and the ram breaks the rest to rubble and red dust.
+A copper slug never breaks. It yields, barrels out and flattens to a disc, harder and harder to press.
 
 ## Rules
 
@@ -95,15 +96,16 @@ A lit 3D machine and a deforming metal mesh need three.js; WebGL is enough.
 | `src/input.ts` | 31 | The hold: pointers, Space and Down |
 | `src/view.ts` | 34 | The camera and the canvas size |
 | `src/ram.ts` | 62 | Ram travel against a load; frame stretch and the give |
-| `src/thing.ts` | 83 | The things (`Kind`), the one on the bed, and the press state |
+| `src/thing.ts` | 90 | The things (`Kind`), the one on the bed, and the press state |
 | `src/can.ts` | 86 | Can load curve and fold layout |
 | `src/wood.ts` | 75 | Wood load curve, cracks, pieces and the kink |
 | `src/ball.ts` | 52 | Ball load curve, the burst, the squash and the burst skin shapes |
 | `src/brick.ts` | 29 | Brick load curve: the crack, the crumble, the rubble crunch |
+| `src/copper.ts` | 37 | Copper slug load: yield, hardening, plate grip; the barrel shape at one volume |
 | `src/glass.ts` | 28 | Glass load curve: the hold, the shatter, the shard crunch |
 | `src/scene/world.ts` | 16 | Scene, camera, fog, fill and rim light |
 | `src/scene/frame.ts` | 79 | The press: base, bed, columns, crown, cylinder, ram, gauge hose |
-| `src/scene/finish.ts` | 313 | PBR maps per face: paint, ground and chrome steel, the bed top, concrete, the block wall, sawn and split wood, red rubber, fired and broken clay |
+| `src/scene/finish.ts` | 327 | PBR maps per face: paint, ground and chrome steel, the bed top, concrete, the block wall, sawn and split wood, red rubber, fired and broken clay, turned copper |
 | `src/scene/gauge.ts` | 107 | The pressure gauge: dial face drawn in a canvas, needle on a damped spring |
 | `src/scene/lamp.ts` | 63 | The pendant lamp and its warm spot light, with shadows |
 | `src/scene/room.ts` | 36 | Floor, wall and the safety line |
@@ -112,9 +114,10 @@ A lit 3D machine and a deforming metal mesh need three.js; WebGL is enough.
 | `src/scene/ballmesh.ts` | 104 | The ball mesh, its burst, and the rubber scraps |
 | `src/scene/glassmesh.ts` | 92 | The tumbler, its shards and its dust |
 | `src/scene/brickmesh.ts` | 216 | The brick as Voronoi chunks; the crack, the falling chunks, rubble and dust |
+| `src/scene/coppermesh.ts` | 60 | The slug: a turned profile that barrels and flattens |
 | `src/scene/bits.ts` | 86 | Small flying bits: splinters, scraps, shards and dust, with a bounce and rest |
 | `src/ui/bar.ts` | 94 | Bar spec: Thing tray, Reset, help, Dev rows; the stage label |
-| `src/ui/swatches.ts` | 73 | Tray swatches drawn in a canvas |
+| `src/ui/swatches.ts` | 85 | Tray swatches drawn in a canvas |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -159,7 +162,7 @@ None.
 
 ## Tests and QA
 
-`tests/press-ram.test.mjs`: ram travel, the give, the stall, spring-back, can fold layout, wood cracks, pieces and kink, the ball spring-back, burst and squash bounds, the glass hold and shatter, the brick crack and crumble.
+`tests/press-ram.test.mjs`: ram travel, the give, the stall, spring-back, can fold layout, wood cracks, pieces and kink, the ball spring-back, burst and squash bounds, the glass hold and shatter, the brick crack and crumble, the slug's smooth climb and its volume.
 
 ## Known issues
 

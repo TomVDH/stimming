@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:15:51Z
-updated_at: 2026-12-07T02:54:18Z
+updated_at: 2026-12-07T02:57:47Z
 parent: stimming-p0bu
 ---
 
@@ -21,7 +21,7 @@ Crush one thing at a time under a slow, heavy hydraulic press; each thing fails 
 - [x] 7 Hardening: idle sleep, three pane sizes, clean console (favicon waits for the tile); any held pointer or key holds; the stage label names the thing; a hidden page lets go
 - [x] 8 Toy doc and tile: docs/toys/press.md complete; the Slate tile and its icon on stimming-x1vw
 - [x] 9 Brick: on edge; a crack, then a crumble; ends fall away, the ram breaks the rest to rubble and red dust
-- [ ] 10 Copper slug
+- [x] 10 Copper slug: yields, barrels and flattens to a disc at one volume; about 7 s under the ram
 - [ ] 11 Clay block
 - [ ] 12 Sponge cake
 - [ ] 13 Stack of coins

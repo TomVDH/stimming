@@ -7,12 +7,14 @@ import { WOOD, woodLoad } from './wood.ts';
 import { BALL, ballElastic, ballLoad } from './ball.ts';
 import { GLASS, glassElastic, glassLoad } from './glass.ts';
 import { BRICK, brickElastic, brickLoad } from './brick.ts';
+import { SLUG, slugLoad } from './copper.ts';
 import { canMesh, newCan, shape } from './scene/canmesh.ts';
 import { newWood, shapeWood, stepWood, woodGroup } from './scene/woodmesh.ts';
 import { ballMesh, newBall, shapeBall, stepBall } from './scene/ballmesh.ts';
 import { glassGroup, newGlass, shapeGlass, stepGlass } from './scene/glassmesh.ts';
 import { brickGroup, newBrick, shapeBrick, stepBrick } from './scene/brickmesh.ts';
-import { ballSwatch, brickSwatch, canSwatch, glassSwatch, woodSwatch } from './ui/swatches.ts';
+import { newSlug, shapeSlug, slugMesh } from './scene/coppermesh.ts';
+import { ballSwatch, brickSwatch, canSwatch, glassSwatch, slugSwatch, woodSwatch } from './ui/swatches.ts';
 
 // A thing: its load model, its mesh, and how it shows a crush.
 export interface Kind extends Thing {
@@ -52,7 +54,12 @@ const brick: Kind = {
   h: BRICK.h, load: brickLoad, spring: 0.003, elastic: brickElastic,
   mesh: brickGroup, preview: brickSwatch, fresh: newBrick, show: shapeBrick, step: stepBrick,
 };
-export const KINDS: Kind[] = [can, wood, ball, glass, brick];
+const slug: Kind = {
+  id: 'slug', name: 'Copper slug', about: 'Barrels out and flattens to a disc.',
+  h: SLUG.h, load: slugLoad, spring: 0.004,
+  mesh: slugMesh, preview: slugSwatch, fresh: newSlug, show: shapeSlug, step: () => false,
+};
+export const KINDS: Kind[] = [can, wood, ball, glass, brick, slug];
 export const kindOf = (id: string | null) => KINDS.find(k => k.id === id) ?? KINDS[0];
 
 export const press = makePress();

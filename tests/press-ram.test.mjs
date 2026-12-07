@@ -170,3 +170,27 @@ test('brick: cracks with a drop, then crumbles with a big one', () => {
   assert.ok(s.F > 0.95, `F ${s.F}`);
   assert.ok(Math.abs(s.face - BRICK.rubble) < 0.05, `face ${s.face}`);
 });
+
+import { SLUG, slugLoad, slugRadius, slugShape } from '../press/src/copper.ts';
+
+test('copper slug: yields, climbs smooth, and stalls as a disc', () => {
+  assert.ok(Math.abs(slugLoad(0.003) - SLUG.yield) < 1e-6);
+  for (let d = 0.01; d < SLUG.h - SLUG.end; d += 0.02) assert.ok(slugLoad(d + 0.01) > slugLoad(d));
+  assert.ok(Math.abs(slugLoad(SLUG.h - SLUG.end + 0.003) - 1) < 1e-6);
+  const s = makePress(), t = { h: SLUG.h, load: slugLoad, spring: 0.004 };
+  let most = 0;
+  for (let i = 0; i < 60 * 40; i++) { stepPress(s, t, true, 1 / 60); most = Math.max(most, s.give); }
+  assert.ok(most < 0.002, `give ${most}`);
+  assert.ok(s.F > 0.95 && Math.abs(s.face - SLUG.end) < 0.03, `face ${s.face}`);
+});
+
+test('copper slug: the volume stays as it flattens', () => {
+  const vol = d => {
+    const { h, rc, b } = slugShape(d);
+    let v = 0;
+    for (let i = 0; i < 200; i++) { const s = -1 + (i + 0.5) / 100; v += Math.PI * slugRadius(rc, b, s) ** 2 * h / 200; }
+    return v;
+  };
+  const v0 = Math.PI * SLUG.r ** 2 * SLUG.h;
+  for (const d of [0, 0.2, 0.4]) assert.ok(Math.abs(vol(d) - v0) / v0 < 0.01, `d ${d}`);
+});

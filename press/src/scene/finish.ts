@@ -311,3 +311,17 @@ export function brickInnerMaps(seed: number) {
   for (const t of [m.map, m.roughnessMap, m.bumpMap]) t.wrapS = t.wrapT = RepeatWrapping;
   return m;
 }
+
+// Turned copper: rings from the lathe tool, a soft tarnish in patches.
+// v runs round the slug's profile, so the rings circle the axis.
+export function copperMaps(seed: number) {
+  const tool = noise(1, fine(1, 300), seed), tar = noise(6, 4, seed + 1), fleck = noise(fine(1, 90), fine(1, 90), seed + 2);
+  return maps(1, 1, (u, v, col, orm) => {
+    const t = tool(u, v), p = smooth(0.45, 0.8, tar(u, v)), f = fleck(u, v);
+    const k = (0.94 + 0.1 * t) * (1 - 0.3 * p);
+    col[0] = 226 * k; col[1] = 142 * k * (1 - 0.08 * p); col[2] = 104 * k * (1 - 0.15 * p);
+    orm[0] = 0.24 + 0.1 * t + 0.22 * p + 0.06 * f;
+    orm[1] = 1;
+    return 0.5 + 0.35 * (t - 0.5) + 0.1 * f;
+  });
+}

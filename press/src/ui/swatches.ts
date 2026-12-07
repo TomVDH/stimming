@@ -71,3 +71,15 @@ export const brickSwatch = () => pad(g => {
   g.fillStyle = 'rgba(40,12,6,0.35)';
   for (let i = 0; i < 40; i++) g.fillRect(12 + (i * 37) % 58, 42 + (i * 23) % 32, 2, 2);
 });
+// A copper slug: a lit turned side, a ringed top face.
+export const slugSwatch = () => pad(g => {
+  const side = g.createLinearGradient(26, 0, 70, 0);
+  side.addColorStop(0, '#6e3520'); side.addColorStop(0.35, '#f0a57c'); side.addColorStop(0.6, '#c06a44'); side.addColorStop(1, '#5a2a18');
+  g.fillStyle = side;
+  g.fillRect(26, 34, 44, 40);
+  g.beginPath(); g.ellipse(48, 74, 22, 7, 0, 0, Math.PI); g.fill();
+  g.fillStyle = '#d98a62';
+  g.beginPath(); g.ellipse(48, 34, 22, 7, 0, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(120,56,30,0.45)'; g.lineWidth = 1;
+  for (const r of [6, 11, 16]) { g.beginPath(); g.ellipse(48, 34, r, r * 0.32, 0, 0, Math.PI * 2); g.stroke(); }
+});
