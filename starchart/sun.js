@@ -66,6 +66,7 @@ const sphere = (psi, beta) => [Math.sin(psi) * Math.cos(beta), Math.cos(psi) * M
 // core: a buried neutron star shown in cutaway through the disk.
 // ring: a giant ring system in front: its opacity, axis ratio, tilt, glow, centre in R.
 // starspot: giant spots: weight, the caps' edge latitude, the big spot's latitude and longitude.
+// spotSz: the big spot's size; at 1 the umbra reaches 0.3 rad.
 // discE: a dark disc in front, edge on: light, centre, half width, half thickness, in R.
 // bow: a runaway's bow shock (kind 0) or wake (kind 1): the heading in radians, the size in R, the colour.
 // kind 2, a lensed far star: the heading and distance in R to the lensing cluster, the host galaxy's colour.
@@ -507,7 +508,7 @@ export const STARS = {
   // XX Trianguli: an orange giant, 9 to 11 suns wide, blotched with giant spots.
   // Doppler images show dark polar caps and a spot wider than the whole Sun.
   xxtri: {
-    ...FLARE, promSz: [1.4, 0.8], flare: 1.5, cme: [1, 1, 1, 0], spots: 1.5, day: 24, ribbon: 1.6, bubble: 0.2, starspot: [1, 1.0, 0.75, 0.6],
+    ...FLARE, promSz: [1.4, 0.8], flare: 1.5, cme: [1, 1, 1, 0], spots: 0.8, day: 24, ribbon: 1.6, bubble: 0.2, starspot: [1, 1.0, 0.75, 0.6], spotSz: 1.6,
     row: 16, rsun: 10, expo: 1, hotW: 1, coolW: 1.1, loop: 0.6, prom: 0.7, dust: 0.1, rays: 0.85,
     hal: [1, 0.4, 0.14], streak: [1, 0.6, 0.32],
     disk: [1.85, 1, 0.02, 0.32], disk2: [100, 0.6, 0.4, 0.1], tex: [40, 7, 0.08, 0.7],

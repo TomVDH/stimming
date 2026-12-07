@@ -769,6 +769,8 @@ uniform vec4 uShell;
 uniform vec4 uPair, uPair2;
 // Giant starspots: weight, the caps' edge latitude, the big spot's latitude and longitude.
 uniform vec4 uStarspot;
+// The big spot's size, as a multiple of the base spot.
+uniform float uSpotSz;
 // A dark disc in front, edge on: light, its centre in R, its half width and half thickness in R.
 uniform vec4 uDiscE;
 // A binary partner in its disc: centre in R and depth, on; disc radius, thickness, jet, light.
@@ -1025,7 +1027,7 @@ void main() {
       vec3 sc = vec3(cos(uStarspot.z) * cos(uStarspot.w), sin(uStarspot.z), cos(uStarspot.z) * sin(uStarspot.w));
       float sa = acos(clamp(dot(q, sc), -1.0, 1.0)) + 0.15 * (fbm(q * 9.0 + 5.0) - 0.5);
       // A dark umbra in a ragged penumbra.
-      float spot = max(0.9 * smoothstep(0.3, 0.22, sa), 0.5 * smoothstep(0.5, 0.36, sa));
+      float sz = uSpotSz, spot = max(0.9 * smoothstep(0.3 * sz, 0.22 * sz, sa), 0.5 * smoothstep(0.5 * sz, 0.36 * sz, sa));
       shade *= 1.0 - uStarspot.x * max(0.9 * cap, spot);
     }
     // A fast spinner is hotter at its poles than at its equator.
@@ -1070,7 +1072,9 @@ void main() {
       hot += uWind.y * uDisk.x * 0.9 * fall * pow(smoothstep(0.5, 0.85, cl), 2.0);
     }
     float sh = 3.0 + 9.0 * pow(vn(u * 48.0 + vec3(0.0, 0.0, uTime * 0.05 + 0.5)), 2.0);
-    cool += uDisk2.y * (exp(-h / sh) * (0.6 + 0.6 * vn(u * 143.0 + vec3(0.0, 2.0, uTime * 0.08))) + 0.8 * exp(-h / 2.5));
+    // The rim frays along the limb, so it never reads as a drawn outline.
+    float fray = 0.2 + 1.2 * vn(u * 90.0 + vec3(0.0, 5.0, uTime * 0.06));
+    cool += uDisk2.y * (exp(-h / sh) * (0.6 + 0.6 * vn(u * 143.0 + vec3(0.0, 2.0, uTime * 0.08))) + 0.3 * exp(-h / 4.0) * fray);
     if (uDust > 0.0) {
       // The envelope: arcs and knots of ejected dust, lit by the star.
       float warp = fbm(sp * 0.006 + vec3(0.0, 0.0, 1.0));
@@ -1487,6 +1491,7 @@ const SKY_FEATURES = [
   ['uShell', 'vec4', v => v.shell[0] > 0, B => !!B.shells],
   ['uPair', 'vec4', v => v.pair[3] > 0, B => !!B.pair],
   ['uStarspot', 'vec4', v => v.band.starspot[0] > 0, B => B.starspot?.[0] > 0],
+  ['uSpotSz', 'float', v => v.band.starspot[0] > 0, B => B.starspot?.[0] > 0],
   ['uDiscE', 'vec4', v => v.band.discE[0] > 0, B => B.discE?.[0] > 0],
   ['uBin', 'vec4', v => v.bin[3] > 0, B => !!B.bin],
 ];
@@ -4512,6 +4517,7 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(s.u.uBeam, v.beam);
     gl.uniform4fv(s.u.uGrav, v.band.grav);
     gl.uniform4fv(s.u.uStarspot, v.band.starspot);
+    gl.uniform1f(s.u.uSpotSz, v.band.spotSz ?? 1);
     gl.uniform4fv(s.u.uDiscE, v.band.discE);
     gl.uniform4fv(s.u.uCloud, v.band.clouds);
     gl.uniform4fv(s.u.uYso, v.yso);
