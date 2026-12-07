@@ -10,7 +10,7 @@ import { stepWatch } from './screens/watch.ts';
 import { stepPass } from './screens/pass.ts';
 import { stepLantern } from './play/lantern.ts';
 import { syncActs } from './acts.ts';
-import { enterAt, enterFired, enterT, held, hover, kbd, picked, pointerAt } from './input.ts';
+import { HOLD_MS, enterAt, enterFired, enterT, held, hover, kbd, picked, pointerAt } from './input.ts';
 import { stepZoom } from './view/camera.ts';
 import { gaze, stepGaze } from './view/gaze.ts';
 import { upload } from './view/upload.ts';
@@ -51,7 +51,8 @@ export function step(dt: number, now: number) {
   if (wob.some(W => Math.abs(W.v[0]) + Math.abs(W.v[1]) + Math.abs(W.v[2]) > 3e-4)) act = true;
   for (const s of sets) {
     const h = (held && held.s === s && !held.drag && !held.long) || (enterT && !enterFired && kbd && sets[picked] === s);
-    s.pre = h ? clamp((now - (held && held.s === s ? held.t0 : enterAt) - 140) / 380) : Math.max(0, s.pre - dt * 6);
+    // The squeeze starts after a quarter of the hold and ends with it.
+    s.pre = h ? clamp((now - (held && held.s === s ? held.t0 : enterAt) - HOLD_MS * 0.27) / (HOLD_MS * 0.73)) : Math.max(0, s.pre - dt * 6);
     const ht = hover === s ? 1 : 0;
     if (s.hov !== ht) { s.hov = ht > s.hov ? Math.min(1, s.hov + dt * 6) : Math.max(0, s.hov - dt * 4); act = true; }
   }

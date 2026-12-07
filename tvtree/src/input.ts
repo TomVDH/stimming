@@ -27,6 +27,8 @@ interface PointLike { clientX: number; clientY: number; pointerType?: string }
 const inside = (e: Event, sel: string) => !!(e.target as Element | null)?.closest?.(sel);
 export let held: Held | null = null, kbd = false, picked = -1, enterT = 0, enterAt = 0, enterFired = false;
 let holdT = 0, shakeDir = 1;
+// The code standard: a drag after 8 px, a hold after 260 ms.
+export const DRAG_PX = 8, HOLD_MS = 260;
 export let pointerIn = false, pointerAt = -1e9, hover: TvSet | null = null;
 let taps: number[] = [];
 export const pointer = { x: 0, y: 0 };
@@ -93,7 +95,7 @@ panel.addEventListener('pointerdown', e => {
     // Holding still long enough flips the power.
     holdT = window.setTimeout(() => {
       if (held && held.s === s && !held.drag) { held.long = true; powerSet(s, !s.power); }
-    }, 520);
+    }, HOLD_MS);
   } else if (lanternHit(e)) held.lantern = true;
   else {
     const p = planeHit(e, 0) || hitV.set(0, 1.5, 0);
@@ -125,7 +127,7 @@ panel.addEventListener('pointermove', e => {
     return;
   }
   if (e.pointerId !== held.id) return;
-  if (!held.drag && Math.hypot(e.clientX - held.x0, e.clientY - held.y0) > 7) { held.drag = true; clearTimeout(holdT); }
+  if (!held.drag && Math.hypot(e.clientX - held.x0, e.clientY - held.y0) > DRAG_PX) { held.drag = true; clearTimeout(holdT); }
   if (!held.drag || held.lantern) return;
   const s = held.s;
   if (s) {
@@ -233,7 +235,7 @@ addEventListener('keydown', e => {
     enterFired = false;
     enterAt = performance.now();
     clearTimeout(enterT);
-    enterT = window.setTimeout(() => { enterFired = true; const s = sets[picked]; if (s) powerSet(s, !s.power); }, 520);
+    enterT = window.setTimeout(() => { enterFired = true; const s = sets[picked]; if (s) powerSet(s, !s.power); }, HOLD_MS);
     wake();
   }
 });
