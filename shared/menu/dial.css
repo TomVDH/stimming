@@ -685,6 +685,20 @@
   opacity: 0.78;
 }
 .sm-stage-tag[hidden] { display: none; }
+/* The series mark: no box, so it reads apart from the stage tag. */
+.sm-ser-tag {
+  --c: var(--fg);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0 0 clamp(6px, 1.2cqw, 10px);
+  font: 800 clamp(9.5px, 1.4cqw, 11.5px)/1 var(--slab);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: color-mix(in oklch, var(--c) 82%, #fff);
+}
+.sm-ser-tag[hidden] { display: none; }
+.sm-ser-tag .sm-hex-chip { width: 1.9em; height: 1.9em; filter: none; opacity: 1; }
 .sm-title-box { height: auto; width: 100%; display: flex; align-items: center; justify-content: center; min-width: 0; overflow: visible; }
 .sm-title {
   margin: 0;

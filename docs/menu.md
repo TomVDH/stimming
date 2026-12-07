@@ -28,6 +28,7 @@ When nothing is selected (after load, on Re-roll, after the pointer leaves the d
 - `?godmode` restores the All Toys button and `A` shortcut, and permits unlimited Re-rolls. Direct `?all` and `?lab` addresses still work.
 
 - Readout: the name, the motto, then Play. The motto always holds two lines, so Play keeps one height (Tom, 2026-11-30). Play is a plain word: no line and no glow under it (Tom, 2026-11-30).
+- A toy in an open series shows its mark over the title: the hex and the name in the series colour, with no box (Tom, 2026-12-06).
 - The access flags (`#sm-acc`) stand over "Best with sound" (`#sm-snd`) at the foot of the dial's middle (`.sm-acc-foot`), under Play, with clear air between them so the sound note keeps its emphasis (Tom, 2026-11-30).
 - Shell gutter: `--pad` holds on all four sides. The wordmark's capitals and the top-right menu's capitals share the top line. The footer text's baseline and the chip's foot share the bottom line. The `em` offsets in `dial.css` come from the metrics of Iosevka Term Slab; a new face needs new offsets.
 

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T05:18:55Z
-updated_at: 2026-12-07T05:36:51Z
+updated_at: 2026-12-07T05:48:40Z
 parent: stimming-f492
 ---
 
@@ -19,8 +19,8 @@ Tom's picks (2026-12-06): a live Out there tab before the dashed chip, which now
 - [x] Docs that name Galaxy in the band
 - [x] All Toys: the Out there tab and its grid
 - [x] Tom looks at the tab (Tom, 2026-12-06: "Commit the working tree changes")
-- [ ] Dial readout: the series mark over the title
+- [x] Dial readout: the series mark over the title
 - [ ] Tom looks at the readout
-- [ ] docs/menu.md
+- [x] docs/menu.md
 - [ ] Build, check and tests pass
 - [ ] PR #134 reviewed and merged

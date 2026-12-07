@@ -1445,6 +1445,7 @@ async function boot() {
         <div class="sm-dial-mid" id="sm-dial-mid">
           <div class="sm-dial-frost" aria-hidden="true"></div>
           <div class="sm-copy" id="sm-copy">
+            <p class="sm-ser-tag" id="sm-ser-tag" hidden></p>
             <p class="sm-stage-tag" id="sm-stage-tag" hidden></p>
             <div class="sm-title-box"><h1 class="sm-title" id="sm-title"></h1></div>
             <p class="sm-motto" id="sm-motto"></p>
@@ -1518,6 +1519,7 @@ async function boot() {
     const titleBoxEl =  app.querySelector('.sm-title-box') as HTMLElement;
     const titleEl =  document.getElementById('sm-title') as HTMLElement;
     const mottoEl =  document.getElementById('sm-motto') as HTMLElement;
+    const serTag =  document.getElementById('sm-ser-tag') as HTMLElement;
     const accEl =  document.getElementById('sm-acc') as HTMLElement;
     const sndEl =  document.getElementById('sm-snd') as HTMLElement;
     const openLink =  app.querySelector('[data-open]') as HTMLAnchorElement;
@@ -1788,6 +1790,14 @@ async function boot() {
             const stageTag =  document.getElementById('sm-stage-tag') as HTMLElement;
             stageTag.textContent = toy.stage || '';
             stageTag.hidden = !toy.stage;
+            // An open series names itself over the title (Tom, 2026-12-06).
+            const ser = OPEN_SERIES.includes(toy.series) ? seriesData[toy.series] : null;
+            serTag.hidden = !ser;
+            if (ser) {
+                serTag.style.setProperty('--c', ser.color);
+                serTag.innerHTML = `<span class="sm-hex-chip" aria-hidden="true">${ser.icon ? shotIcon(toy.series, ser.icon, { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c: ser.color }) : ''}</span><span></span>`;
+                (serTag.lastElementChild as HTMLElement).textContent = ser.name;
+            }
             titleEl.textContent = toy.name;
             fitTitle(toy.id);
             if (!immediate && !still.matches) {
