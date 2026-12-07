@@ -1,11 +1,11 @@
 ---
 # stimming-5s9p
 title: 'Star Chart: far zoom, a true sense of distance'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-06T21:51:40Z
-updated_at: 2026-12-07T03:59:49Z
+updated_at: 2026-12-07T04:02:59Z
 parent: stimming-e35i
 ---
 
@@ -13,11 +13,11 @@ Tom (2026-12-06): far out we are really far from the star. A wiggle zooms out fu
 
 ## Plan (draft, Tom picks the first part)
 - [x] 1. Deep zoom: past x32 a wiggle at the end unlocks a deep pull-back (log scale, to about x100,000)
-- [ ] 2. Scale cues: the flare, glow and streak shrink with distance; the eye adapts back down; the star dims on an inverse-square magnitude curve; the far stars thicken and drift with depth
+- [x] 2. Scale cues: the flare, glow and streak shrink with distance; the eye adapts back down; the star dims on an inverse-square magnitude curve; the far stars thicken and drift with depth
 - [x] 3. Sun egg: the heliopause, a faint bubble with its nose to the interstellar wind
-- [ ] 4. Far stages for other objects (bow shocks, Mira's tail, nebulae, rings, companions)
-- [ ] 5. End state: a dot among the stars, its look by kind
-- [ ] Doc lines in docs/toys/starchart.md (Zoom row, line 38, Real light) fixed with each change
+- [x] 4. Far stages for other objects (bow shocks, Mira's tail, nebulae, rings, companions)
+- [x] 5. End state: a dot among the stars, its look by kind
+- [x] Doc lines in docs/toys/starchart.md (Zoom row, line 38, Real light) fixed with each change
 
 ## Notes
 - Tom (2026-12-06): the far flare takes its size from brightness, not the disk; it can stand larger than the star; near in the disk outgrows it.
@@ -60,3 +60,12 @@ Tom (2026-12-06): far out we are really far from the star. A wiggle zooms out fu
 - 2026-12-06: MoM-z14 takes the same far settings as UHZ1. Tom: good, commit it. The Einstein Cross is next.
 
 - 2026-12-06: The Einstein Cross takes the same far settings. Tom: good, commit it. All five lens scenes now hold at max zoom.
+
+## Summary of Changes
+
+- The zoom runs past x32 into the deep, to about a million times back; the rail grows a dotted deep stretch.
+- The far flare takes its size from brightness and shrinks to a dot; the eye adapts late; the far stars clear only at the deepest zoom.
+- The Sun egg: the heliopause crossing.
+- Far stages at true scale: Zeta Oph, Mira, the Ring, the Crab, Fomalhaut, Polaris, the Sgr A* cluster, M87 round Powehi.
+- All five lens scenes (Earendel, Mothra, UHZ1, MoM-z14, the Einstein Cross) stay through the zoom with a small far glare; their deep field is the far sky.
+- The pulsar wind is baked for frame rate.
