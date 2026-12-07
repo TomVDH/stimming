@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T05:27:00Z
-updated_at: 2026-12-07T05:54:45Z
+updated_at: 2026-12-07T06:06:03Z
 parent: stimming-f492
 ---
 
@@ -17,7 +17,7 @@ Tom, 2026-12-06: "start a subsession for the first 10 objects". The next ten in 
 - [x] Andromeda (M31): spec, tilt, dust ring, glyph (M32 and M110 wait for the companion part)
 - [ ] The Pinwheel (M101): spec, tilt and glyph in; broken lopsided arms wait for arms.flocc in galaxy.ts
 - [ ] Centaurus A
-- [ ] M87 (with its jet)
+- [ ] M87 (with its jet): body, clusters and core point in (elliptical.ts); the jet next
 - [ ] 3C 273 (the quasar in its host galaxy, with its jet)
 - [ ] IC 1101
 - [ ] Hoag's Object

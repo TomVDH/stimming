@@ -9,11 +9,12 @@ import { bakeNoise } from './objects/noise.ts';
 import { createGalaxy, type Galaxy } from './objects/galaxy.ts';
 import { createSky } from './objects/sky.ts';
 import { createStars, type Stars } from './objects/stars.ts';
+import { createElliptical, type Elliptical } from './objects/elliptical.ts';
 import { createWeb } from './objects/web.ts';
 import { createEdge } from './objects/edge.ts';
 import { createMirror } from './objects/mirror.ts';
 import { createBeyond } from './objects/beyond.ts';
-import { OBJECTS, byId, type Disc, type Obj, type Web } from './objects.ts';
+import { OBJECTS, byId, type Disc, type Ell, type Obj, type Web } from './objects.ts';
 import { createBar, RATES } from './ui/bar.ts';
 import { createSound } from './sound.ts';
 
@@ -37,6 +38,8 @@ const SWAY = 0.005;
 const Y_AXIS = new Vector3(0, 1, 0);
 // The web's band ends at this part of the eye's distance to the aim point, up to BAND_MAX Mpc.
 const BAND = 1.3, BAND_MAX = 1350;
+// An elliptical's exposure falls as the frame's width to this power.
+const EXPO_K = 0.8;
 
 const KEY = 'stimming.deepfield.';
 const load = (k: string, d: string) => { try { return localStorage.getItem(KEY + k) ?? d; } catch { return d; } };
@@ -88,6 +91,13 @@ try {
     galaxies.set(o.id, g);
     stars.set(o.id, s);
     view.scene.add(g.mesh, s.sprite);
+  });
+  // Ellipticals need no bake.
+  const ells = new Map<string, Elliptical>();
+  OBJECTS.filter(o => o.spec.kind === 'ell').forEach((o, i) => {
+    const e = createElliptical(o.spec as Ell, gl ? 30000 : 80000, 307 + i * 7919);
+    ells.set(o.id, e);
+    view.scene.add(e.group);
   });
   steps();
   // A galaxy stays hidden until its dust bake lands; the texture is empty before.
@@ -144,6 +154,7 @@ try {
     (obj.spec.kind === 'web' ? rails.disc : rails.web).hide();
     for (const [k, g] of galaxies) g.mesh.visible = k === obj.id && baked.has(k);
     for (const [k, s] of stars) s.sprite.visible = k === obj.id && baked.has(k);
+    for (const [k, e] of ells) e.group.visible = k === obj.id;
     web.group.visible = edge.mesh.visible = mirror.sprite.visible = obj.id === webObj.id;
     tilt.x = tilt.y = tilt.vx = tilt.vy = tilt.tx = tilt.ty = 0;
     if (glide) zoom.glideIn();
@@ -204,6 +215,14 @@ try {
       s.U.zoomK.value = clamp(1 - zoom.cam.z / FULL);
       s.U.fade.value = clamp((FULL + 1.5 - zoom.cam.z) / 1.2);
     }
+    const el = ells.get(obj.id);
+    if (el) {
+      el.U.px.value = 2 * half / Math.max(1, canvas.clientHeight);
+      el.U.zoomK.value = clamp(1 - zoom.cam.z / FULL);
+      el.U.fade.value = clamp((FULL + 1.5 - zoom.cam.z) / 1.2);
+      // Closer in, the exposure falls with the frame, so the core never burns white.
+      el.U.expo.value = Math.min(1, (f.hw / spec.stops.full.hw) ** EXPO_K);
+    }
     const out = clamp((zoom.cam.z - FULL) / (OUT - FULL));
     const isWeb = obj.id === webObj.id;
     // The eye flies out through the edge near x16: first light washes round it.
@@ -243,6 +262,8 @@ try {
     const mult = RATES.find(r => r[0] === st.rate)?.[2] ?? 10;
     const rate = mult > 0 ? mult / BASE_S : 1 / REAL_S;
     tau += dt * rate * view.awake();
+    const el = ells.get(obj.id);
+    if (el) el.U.tau.value = tau % 600;
     const g = galaxies.get(obj.id);
     if (!g) return;
     const c = tau / FLOW_P, fA = c % 1, fB = (c + 0.5) % 1;
@@ -333,7 +354,7 @@ try {
   });
 
   // Test hooks for ?dev: the view, the galaxies, the sky and the zoom.
-  if (new URLSearchParams(location.search).has('dev')) Object.assign(globalThis, { deepfield: { view, galaxies, stars, web, edge, mirror, beyond, sky, zoom, st } });
+  if (new URLSearchParams(location.search).has('dev')) Object.assign(globalThis, { deepfield: { view, galaxies, stars, ells, web, edge, mirror, beyond, sky, zoom, st } });
   // The first view waits at x32 until the intro has gone, then glides in.
   show(obj.id, false);
   canvas.classList.add('on');

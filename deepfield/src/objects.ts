@@ -38,7 +38,23 @@ export type Web = {
   stops: { long: Frame; wide: Frame; full: Frame };
 };
 
-export type Obj = { id: string; name: string; group: string; colour: string; spec: Disc | Web };
+export type Ell = {
+  kind: 'ell';
+  // The body's Hernquist scale, its flattening and its outer bound, in kpc.
+  a: number; q: number; R: number;
+  // The softened core's radius; the body's and the clusters' light.
+  core: number; L: number; gcL: number;
+  // The half-light radius: the base rate turns there. The curve turns flat past rt.
+  rhl: number; rt: number;
+  // A faint cD envelope: its scale and its light against the body's.
+  env: { a: number; L: number };
+  // Globular clusters: how many, and their Plummer scale.
+  gc: { n: number; a: number };
+  view: { inc: number; pa: number };
+  stops: { long: Frame; wide: Frame; full: Frame };
+};
+
+export type Obj = { id: string; name: string; group: string; colour: string; spec: Disc | Web | Ell };
 
 // The Milky Way: a barred spiral at a 30 degree tilt, as the Gaia maps draw it.
 const MILKY_WAY: Disc = {
@@ -122,6 +138,22 @@ const PINWHEEL: Disc = {
   },
 };
 
+// M87 (Virgo A): a giant round elliptical, the cD galaxy of the Virgo Cluster.
+// D25 size 40.6 by 32.2 kpc; about 12,000 globular clusters; type E0.
+// The half-light radius, about 7.7 kpc, is an estimate.
+// Source: https://en.wikipedia.org/wiki/Messier_87
+const M87: Ell = {
+  kind: 'ell', a: 4.2, q: 0.95, R: 60, core: 0.04, L: 0.15, gcL: 0.22, rhl: 7.7, rt: 1.5,
+  env: { a: 25, L: 0.004 },
+  gc: { n: 12000, a: 12 },
+  view: { inc: 90, pa: 0 },
+  stops: {
+    long: { at: [0, 0, 0], hw: 1.2 },
+    wide: { at: [0, 0, 0], hw: 6 },
+    full: { at: [0, 0, 0], hw: 24 },
+  },
+};
+
 // The cosmic web fills space, with no edge.
 const WEB: Web = {
   kind: 'web', L: 1000, edge: 14300,
@@ -137,6 +169,7 @@ export const OBJECTS: Obj[] = [
   { id: 'milkyway', name: 'Milky Way', group: 'Spirals', colour: 'oklch(0.86 0.06 80)', spec: MILKY_WAY },
   { id: 'm31', name: 'Andromeda', group: 'Spirals', colour: 'oklch(0.86 0.05 60)', spec: ANDROMEDA },
   { id: 'm101', name: 'Pinwheel', group: 'Spirals', colour: 'oklch(0.84 0.06 250)', spec: PINWHEEL },
+  { id: 'm87', name: 'M87', group: 'Ellipticals and lenticulars', colour: 'oklch(0.88 0.05 75)', spec: M87 },
   { id: 'sombrero', name: 'Sombrero', group: 'Odd shapes', colour: 'oklch(0.84 0.08 70)', spec: SOMBRERO },
   { id: 'web', name: 'Cosmic web', group: 'The largest and farthest', colour: 'oklch(0.8 0.08 280)', spec: WEB },
 ];
