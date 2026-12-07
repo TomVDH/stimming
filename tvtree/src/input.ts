@@ -30,8 +30,9 @@ interface PointLike { clientX: number; clientY: number; pointerType?: string }
 const inside = (e: Event, sel: string) => !!(e.target as Element | null)?.closest?.(sel);
 export let held: Held | null = null, kbd = false, picked = -1, enterT = 0, enterAt = 0, enterFired = false;
 let holdT = 0, shakeDir = 1;
-// The code standard: a drag after 8 px, a hold after 260 ms.
-export const DRAG_PX = 8, HOLD_MS = 260;
+// A drag starts after 8 px.
+// A hold takes 450 ms, past the standard 260 ms (Tom, 2026-12-06).
+export const DRAG_PX = 8, HOLD_MS = 450;
 export let pointerIn = false, pointerAt = -1e9, hover: TvSet | null = null;
 let taps: number[] = [];
 export const pointer = { x: 0, y: 0 };
@@ -106,9 +107,9 @@ panel.addEventListener('pointerdown', e => {
   if (s) {
     const g = planeHit(e, s.c[2]);
     if (g) { held.ox = s.c[0] - g.x; held.oy = s.c[1] - g.y; }
-    // Holding still long enough flips the power.
+    // Holding still long enough marks the press as a hold.
     holdT = window.setTimeout(() => {
-      if (held && held.s === s && !held.drag) { held.long = true; powerSet(s, !s.power); }
+      if (held && held.s === s && !held.drag) held.long = true;
     }, HOLD_MS);
   } else if (lanternHit(e)) held.lantern = true;
   else {
@@ -162,7 +163,8 @@ function lift(e: PointerEvent) {
   clearTimeout(holdT);
   const s = held.s;
   if (s) {
-    if (!held.drag && !held.long && e.type === 'pointerup') changeChannel(s);
+    // A still hold switches the set on release; a tap changes its channel.
+    if (!held.drag && e.type === 'pointerup') { if (held.long) powerSet(s, !s.power); else changeChannel(s); }
     // A set let go over another set passes its picture across.
     else if (held.drag && e.type === 'pointerup') { const t = pick(e, s); if (t) passPicture(s, t); }
     s.drag = null;
@@ -246,7 +248,7 @@ addEventListener('keydown', e => {
     enterFired = false;
     enterAt = performance.now();
     clearTimeout(enterT);
-    enterT = window.setTimeout(() => { enterFired = true; const s = sets[picked]; if (s) powerSet(s, !s.power); }, HOLD_MS);
+    enterT = window.setTimeout(() => { enterFired = true; }, HOLD_MS);
     wake();
   }
 });
@@ -254,7 +256,8 @@ addEventListener('keyup', e => {
   if (e.key !== 'Enter' || !enterT) return;
   clearTimeout(enterT);
   enterT = 0;
-  if (!enterFired && picked >= 0) changeChannel(sets[picked]);
+  const s = sets[picked];
+  if (s) { if (enterFired) powerSet(s, !s.power); else changeChannel(s); }
 });
 panel.addEventListener('focus', () => {
   if (!state.ready || !panel.matches(':focus-visible')) return;

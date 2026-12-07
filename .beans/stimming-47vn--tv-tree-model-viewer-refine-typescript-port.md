@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T01:07:17Z
-updated_at: 2026-12-07T05:09:37Z
+updated_at: 2026-12-07T05:19:29Z
 ---
 
 Tom, 2026-12-06: "get a model viewer for all things in here -- and to seriously refine -- add new tv models etc etc -- and to clean up controls easter eggs and graphics and bring this into typescript and shared modules -- lets not change style yet".
@@ -24,7 +24,8 @@ Runs beside stimming-7i4b (programme overhaul). This bean never edits channels.j
   - [x] Controls 1: a held TV follows the hand; the cord pays out, then reels in (Tom: 'Commit it')
   - [x] Controls 2: a sideways drag no longer spins the TV (Tom: 'Commit it')
   - [x] Controls 3: a press up to about 20 px beside a TV takes the TV (Tom: 'Commit it')
-  - [ ] Controls 4 and 5: hold flips power (code standard, Tom's words), drop passes the picture (check after fix 1)
+  - [x] Controls 4: a hold takes 450 ms and switches on release; Tom: 'Both', 'Commit it'
+  - [ ] Controls 5: drop passes the picture (check after fix 1)
 - [ ] New TV models, Tom picks which, each seen by Tom (20 trial kinds in the viewer, All trial sets)
 - [ ] Shared-module candidates proposed (own beans for shared/)
 - [ ] docs/toys/tvtree.md current
