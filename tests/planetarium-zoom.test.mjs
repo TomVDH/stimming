@@ -30,6 +30,9 @@ test('orbitScale: the full view at the notch, near below it, far past it', () =>
   near(orbitScale(Z_MAX), 1 / 32);
   // The nearest stop shows the disc 20 % over the whole disc (Tom, 2026-12-07).
   near(orbitScale(0), 1.2 * 1.2 * 0.9 / 0.66);
+  // A box twice the globe closes in twice as far.
+  near(orbitScale(0, 2), 2 * 1.2 * 1.2 * 0.9 / 0.66);
+  assert.equal(orbitText(0, 2), 'near ×3.9');
   // The eye stays above the ground at the nearest zoom, on a tall stage.
   assert.ok(distanceFor(0.66 * 400 * orbitScale(0), 800, 25) > 1.1);
   assert.equal(orbitText(NOTCH), 'full');

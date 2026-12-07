@@ -38,6 +38,8 @@ export type View = {
   frame(): { w: number; h: number; open: number; offset: number };
   // The picked world's radius in pixels on the full view.
   fullRadius(): number;
+  // The full view's globe radius without a wide box, in pixels.
+  globeRadius(): number;
   place(p: Pose): void;
   // Feeds the slow-frame watch; dt in seconds.
   watch(dt: number): void;
@@ -79,6 +81,10 @@ export async function createView(canvas: HTMLCanvasElement, cover: Cover): Promi
     fullRadius() {
       const { w, open } = view.frame();
       return Math.min(FILL * open / (2 * box[1]), FILL * w / (2 * box[0]));
+    },
+    globeRadius() {
+      const { w, open } = view.frame();
+      return FILL * Math.min(open, w) / 2;
     },
     place({ eye, lens, shift, roll }) {
       camera.fov = lens;

@@ -61,7 +61,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 
 Two views, picked by Dev › Zoom › Views (Tom, 2026-12-06: plain controls for now; each world gets its own crest views later).
 
-- Orbit (default): the full view's eye and the player's Lens, nearer or farther. z 2 is the full view; below it the eye closes in, ×1.28 a step, to ×1.64 at z 0, where the disc spans 1.08 of the open stage, 20 % over the whole disc (Tom, 2026-12-07: 'make max zoom go 20% closer'; it was ×13.9, then ×10.4, then ×1.36); past it the view pulls back to ×32. One follower pair with a 0.12 s time constant, no stops. The rail reads `near ×N` or `full ×N` and hides the stop notches.
+- Orbit (default): the full view's eye and the player's Lens, nearer or farther. z 2 is the full view; below it the eye closes in, ×1.40 a step, to ×1.96 at z 0, where the disc spans 1.30 of the open stage; on a world whose full view frames a wider box, as Saturn's rings, the nearest stop still frames the globe, so it closes in farther, from ×2.1 to ×4.6 on Saturn, by the stage's shape (Tom, 2026-12-07: 'make max zoom go 20% closer', twice, then 'closer zoom STILL isnt integrated'; it was ×13.9, then ×10.4, then ×1.36, then ×1.64); past it the view pulls back to ×32. One follower pair with a 0.12 s time constant, no stops. The rail reads `near ×N` or `full ×N` and hides the stop notches.
 - Crest: Star Chart's zoom, ported: two critically damped followers, sticky stops, magnets, the rail, as below.
 
 | Stop | z | Framing (Dev rows) |
@@ -125,12 +125,12 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/turn.ts` | 34 | The turn rule: true rate, sped up per body |
 | `src/loop.ts` | 59 | The frame loop; a hold keeps drift frames while the clock shows |
 | `src/qa.ts` | 6 | `window.__planetarium` |
-| `src/sound.ts` | 152 | The space rumble from Star Chart: the rendered loop, the echo hall, the idle cut |
-| `src/view/view.ts` | 97 | Renderer, scene, the Sun's light; places the camera from a pose |
+| `src/sound.ts` | 182 | The space rumble from Star Chart: the rendered loop, the echo hall, the idle cut, the level by zoom |
+| `src/view/view.ts` | 103 | Renderer, scene, the Sun's light; places the camera from a pose |
 | `src/view/post.ts` | 230 | The final pass: the scene, depth of field on a moon, three's output step, then Star Chart's colour split, halation, lens dirt and film grain |
 | `src/view/glow.ts` | 99 | Star Chart's bloom chain in TSL: five half-size levels down, a tent back up; it runs only while Halation is above 0 |
 | `src/view/dof.ts` | 96 | Depth of field on a moon: each pixel's blur from depth, then a 48-tap disc gather; it runs only while the moon's world is in frame |
-| `src/view/zoom.ts` | 88 | The zoom's maths: stop weights, pull back, the orbit's scale, followers, glide, swing, lens distance |
+| `src/view/zoom.ts` | 90 | The zoom's maths: stop weights, pull back, the orbit's scale, followers, glide, swing, lens distance |
 | `src/view/rig.ts` | 253 | The camera rig: the plain orbit and zoom, or the crest views' stops, swing and sway; glide in |
 | `src/view/input.ts` | 66 | Drag, wheel and pinch on the stage |
 | `src/view/cuts.ts` | 183 | Camera cuts: each world's fixed shots and where they place the eye; on a locked moon, the spot a cut turns to noon; a probe cut holds the world's posed First light |
@@ -314,7 +314,7 @@ The card, the article and the clock are DOM over the stage.
 
 ## Sound
 
-Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-06: 'have the space rumble from star chart here'): Star Chart's space rumble, ported to `src/sound.ts`. Two deep noise beds, one per side, through two 140 Hz low passes, and twelve low sines round the Sun's root (A sharp, 116.54 Hz) at a quarter, three eighths and a half. It renders once into a 24 s stereo loop whose tail folds over its head. Star Chart's levels: bed 0.12, kit gain 0.385, its three-tap echo hall at 0.8. It rises over about 6 s. Left alone 90 s it fades over 4 s and stops; a pointer, a key or the wheel brings it back. A hidden tab stops it.
+Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-06: 'have the space rumble from star chart here'): Star Chart's space rumble, ported to `src/sound.ts`. Two deep noise beds, one per side, through two 140 Hz low passes, and twelve low sines round the Sun's root (A sharp, 116.54 Hz) at a quarter, three eighths and a half. It renders once into a 24 s stereo loop whose tail folds over its head. Star Chart's levels: bed 0.12, kit gain 0.385, its three-tap echo hall at 0.8. It rises over about 6 s. It grows as the eye nears the world (Tom, 2026-12-07: 'rumble gets louder the closer to planet'), on Star Chart's and Deep Field's curve: +2.3 dB at the nearest stop, +1 dB at z 1, 0 dB from the full view to ×4, -9 dB at ×32, eased over about 1 s. The radio voices are parked (Tom, 2026-12-07: 'lets take off the radio songs altogether for now -- just rumble'); git history keeps them (bean `stimming-acsk`). Left alone 90 s it fades over 4 s and stops; a pointer, a key or the wheel brings it back. A hidden tab stops it.
 
 ## Quality and performance
 

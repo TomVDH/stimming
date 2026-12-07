@@ -175,7 +175,7 @@ try {
   const frame = (stage.closest('.stim-frame') || stage.parentElement) as HTMLElement;
   // The plain orbit and zoom, unless the Dev Views row picks the crest views.
   const orbit = () => String(ui.setting('views').value) !== 'crest';
-  const rail = makeRail({ frame, mid: NOTCH, max: Z_MAX, notches: [0, 1], text: z => orbit() ? orbitText(z) : zoomText(z), cover, onPick: z => { rig.home(); rig.springTo(z); loop.wake(); } });
+  const rail = makeRail({ frame, mid: NOTCH, max: Z_MAX, notches: [0, 1], text: z => orbit() ? orbitText(z, view.globeRadius() / view.fullRadius()) : zoomText(z), cover, onPick: z => { rig.home(); rig.springTo(z); loop.wake(); } });
   // The long lens and wide notches mark nothing in the plain orbit.
   const notches = () => { for (const el of frame.querySelectorAll<HTMLElement>('.cat-rail-notch')) el.style.display = orbit() ? 'none' : ''; };
   notches();

@@ -198,7 +198,7 @@ export function makeRig(o: {
       const { h, offset } = o.view.frame();
       const L = cam.tele || o.lens() || S.full.lens;
       cam.dFull = distanceFor(o.fullRadius(), h, L);
-      cam.d = distanceFor(o.fullRadius() * orbitScale(cam.z), h, L);
+      cam.d = distanceFor(o.fullRadius() * orbitScale(cam.z, o.view.globeRadius() / o.fullRadius()), h, L);
       turn.e = 0;
       const dir = eyeDir(turn.yaw, clamp(turn.pitch, -PITCH_MAX, PITCH_MAX));
       o.view.place({ eye: [dir[0] * cam.d, dir[1] * cam.d, dir[2] * cam.d], lens: L, shift: [0, offset], roll: turn.roll });

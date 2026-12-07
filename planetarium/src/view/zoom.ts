@@ -35,10 +35,12 @@ export const zoomText = (z: number) => z > NOTCH + 0.02 ? `full ${pullText(z)}` 
 const NEAR = 1.2 * 1.2 * 0.9 / 0.66;
 // The orbit view's world size against the full view's, at z.
 // Past the full view it pulls back as the stops do; below it, the eye closes in.
-export const orbitScale = (z: number) => z >= NOTCH ? 1 / pullBack(z) : NEAR ** ((NOTCH - Math.max(0, z)) / NOTCH);
-export function orbitText(z: number) {
+// box: the full view's box over the globe, as Saturn's rings widen it.
+// The nearest stop frames the globe, so a wide box closes in farther.
+export const orbitScale = (z: number, box = 1) => z >= NOTCH ? 1 / pullBack(z) : (NEAR * box) ** ((NOTCH - Math.max(0, z)) / NOTCH);
+export function orbitText(z: number, box = 1) {
   if (z >= NOTCH - 0.02) return zoomText(Math.max(z, NOTCH));
-  const k = orbitScale(z);
+  const k = orbitScale(z, box);
   return `near ×${k < 9.95 ? k.toFixed(1) : Math.round(k)}`;
 }
 
