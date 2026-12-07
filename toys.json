@@ -4085,7 +4085,7 @@
     "series": null,
     "stage": "alpha",
     "version": null,
-    "emblem": null,
+    "emblem": "shared/emblems/planetarium.svg",
     "accent": "oklch(0.74 0.1 240)",
     "sound": false,
     "access": {
@@ -4103,7 +4103,8 @@
       "webgpu": true
     },
     "tier": "S",
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "purr": {
     "name": "Purr",
