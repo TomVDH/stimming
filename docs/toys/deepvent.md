@@ -92,7 +92,7 @@ None. The noise is a 64³ periodic gradient-noise volume, baked at load.
 
 | Pass | Target | Shader | Does |
 |---|---|---|---|
-| Scene | `scene`, RGBA16F, 0.5 of the canvas (0.7 on High) | `SCENE_FS` | Raymarches the chimney and floor, lights them from the lure with a soft shadow, marches the plume (44 steps), adds the water's backscatter. Alpha holds the depth. |
+| Scene | `scene`, RGBA16F, 0.5 of the canvas (0.7 on High) | `SCENE_FS` | Raymarches the chimney and floor, lights them from the lure with a soft shadow, marches the plume (44 steps), adds the water's backscatter. Rock and smoke shade the backscatter into shafts: 8 equiangular samples per pixel, each with a coarse light test. Alpha holds the depth. |
 | Snow | `snow`, RGBA16F, same size | `SNOW_VS`, `SNOW_FS` | Points, one per flake; each falls on a path from its seed. Lit by the lure with forward scatter; out of focus near and far. Hidden behind rock and thick smoke by the scene depth. |
 | Bloom | `b1`, `b2`, a quarter of `scene` | `BRIGHT_FS`, `BLUR_FS` | Bright pass, then a blur across and down |
 | Composite | Screen | `COMP_FS` | Heat shimmer over the mouth, filmic curve, vignette, grain and dither |
@@ -148,7 +148,8 @@ QA on 2026-11-22: Q1 to Q10 pass. Drifting asks for 30.5 frames a second; hidden
 
 ## Known issues
 
-- The plume does not shadow the rock, and the rock does not shadow the water's glow.
+- The plume does not shadow the rock. A test on 2026-12-06 showed no visible gain: the lure plane is in front of the plume.
+- Snow flakes in a shadow shaft still catch the lure light.
 - Headless capture on Tom's PC needs `--use-angle=gl`.
 
 ## Legacy build

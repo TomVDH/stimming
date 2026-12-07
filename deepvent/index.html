@@ -111,11 +111,12 @@ const vec3 EMBER = vec3(1.0, 0.32, 0.06);
 float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
 
 // One spire: a tapered column that leans as it rises.
-float spire(vec3 p, vec3 b, float H, float r0, float r1, float lean) {
+// A smooth spire skips the bulge noise.
+float spire(vec3 p, vec3 b, float H, float r0, float r1, float lean, bool rough) {
   vec3 q = p - b;
   float h = clamp(q.y / H, 0.0, 1.0);
   q.x -= lean * h * h;
-  float bulge = 0.16 * r0 * n3(vec3(b.x * 0.37, p.y * 0.3, b.z * 0.37 + 0.5));
+  float bulge = rough ? 0.16 * r0 * n3(vec3(b.x * 0.37, p.y * 0.3, b.z * 0.37 + 0.5)) : 0.0;
   float d = length(q.xz) - mix(r0, r1, pow(h, 0.7)) - bulge;
   return max(d, q.y - H);
 }
@@ -127,16 +128,25 @@ float ledge(vec3 p, vec3 c, float R, float th) {
   return min(max(dr, dy), 0.0) + length(max(vec2(dr, dy), 0.0));
 }
 // The chimney, its two side spires, two flanges and the mound.
-float vent(vec3 p) {
-  float far = length(p.xz - vec2(0.45, 0.1)) - 2.7;
-  if (far > 0.4 || p.y > 3.9) return max(far, p.y - 3.8);
-  float d = spire(p, vec3(0.45, 0.0, 0.0), 3.6, 0.85, 0.3, -0.15);
-  d = smin(d, spire(p, vec3(1.35, 0.0, 0.5), 2.1, 0.55, 0.18, 0.12), 0.22);
-  d = smin(d, spire(p, vec3(-0.45, 0.0, -0.3), 1.25, 0.45, 0.16, -0.06), 0.2);
+float ventBody(vec3 p, bool rough) {
+  float d = spire(p, vec3(0.45, 0.0, 0.0), 3.6, 0.85, 0.3, -0.15, rough);
+  d = smin(d, spire(p, vec3(1.35, 0.0, 0.5), 2.1, 0.55, 0.18, 0.12, rough), 0.22);
+  d = smin(d, spire(p, vec3(-0.45, 0.0, -0.3), 1.25, 0.45, 0.16, -0.06, rough), 0.2);
   d = smin(d, ledge(p, vec3(1.0, 1.3, -0.2), 0.62, 0.06), 0.1);
   d = smin(d, ledge(p, vec3(-0.08, 2.4, -0.18), 0.46, 0.05), 0.08);
   vec3 m = (p - vec3(0.45, -0.6, 0.15)) / vec3(2.0, 1.05, 1.7);
-  d = smin(d, (length(m) - 1.0) * 1.05, 0.25);
+  return smin(d, (length(m) - 1.0) * 1.05, 0.25);
+}
+// The bare chimney shape, for cheap light tests in the water.
+float ventLo(vec3 p) {
+  float far = length(p.xz - vec2(0.45, 0.1)) - 2.7;
+  if (far > 0.4 || p.y > 3.9) return max(far, p.y - 3.8);
+  return ventBody(p, false);
+}
+float vent(vec3 p) {
+  float far = length(p.xz - vec2(0.45, 0.1)) - 2.7;
+  if (far > 0.4 || p.y > 3.9) return max(far, p.y - 3.8);
+  float d = ventBody(p, true);
   // The mouth: a shallow throat at the top of the main spire.
   d = max(d, -(max(length(p.xz - M.xz) - 0.1, M.y - 0.2 - p.y)));
   // Knobs, crumbs and vertical fluting break the clean shapes.
@@ -165,13 +175,17 @@ float shadow(vec3 p, vec3 l, float far) {
 }
 
 // The plume: billows rise from the mouth, widen and bend with the current.
+// Offset from the bent plume axis at height h; R is the plume radius.
+vec2 plumeOff(vec3 p, float h, out float R) {
+  R = 0.1 + 0.27 * h + 0.02 * h * h;
+  return p.xz - vec2(M.x - 0.07 * h * h - 0.06 * h, M.z + 0.04 * h);
+}
 float plume(vec3 p, out float heat) {
   heat = 0.0;
   float h = p.y - M.y;
   if (h < 0.0 || h > 6.4) return 0.0;
-  float bend = 0.07 * h * h + 0.06 * h;
-  vec2 d = p.xz - vec2(M.x - bend, M.z + 0.04 * h);
-  float R = 0.1 + 0.27 * h + 0.02 * h * h;
+  float R;
+  vec2 d = plumeOff(p, h, R);
   float r = length(d) / R;
   if (r > 1.9) return 0.0;
   // The billows turn slowly as they rise.
@@ -187,6 +201,46 @@ float plume(vec3 p, out float heat) {
   float jet = exp(-r * r * 4.0) * exp(-h * 2.2);
   heat = jet * exp(-h * 2.0);
   return max(dens + jet * 1.4, 0.0);
+}
+// The plume's mean density without billows, for light tests.
+float plumeMean(vec3 p) {
+  float h = p.y - M.y;
+  if (h < 0.0 || h > 6.4) return 0.0;
+  float R;
+  float r = length(plumeOff(p, h, R)) / R;
+  float dens = 0.7 * exp(-r * r * 2.2) * (0.3 + 0.7 * exp(-h * 0.3)) * smoothstep(6.4, 4.0, h);
+  return dens + exp(-r * r * 4.0) * exp(-h * 2.2) * 1.4;
+}
+// The plume's bounding box.
+const vec3 PB0 = vec3(-5.2, M.y - 0.05, -2.4), PB1 = vec3(1.7, 10.2, 2.4);
+// Samples per pixel for the shafts in the water.
+const int SHAFT_N = 8;
+
+// How much lure light reaches a point in the water.
+// Rock and smoke between the point and the lure block it.
+float lightVis(vec3 x, float jit) {
+  vec3 lv = uL - x;
+  float dl = length(lv);
+  vec3 l = lv / dl;
+  // Rock: a coarse soft shadow on the bare chimney shape.
+  float s = 1.0, t = 0.05;
+  for (int i = 0; i < 12; i++) {
+    if (t > dl - 0.05) break;
+    float h = ventLo(x + l * t);
+    s = min(s, 5.0 * h / t);
+    if (s < 0.02) return 0.0;
+    t += clamp(h, 0.08, 0.8);
+  }
+  // Smoke: three mean-density samples where the light ray crosses the box.
+  vec3 inv = 1.0 / lv;
+  vec3 ta = (PB0 - x) * inv, tb = (PB1 - x) * inv;
+  vec3 lo = min(ta, tb), hi = max(ta, tb);
+  float s0 = max(max(lo.x, lo.y), max(lo.z, 0.0)), s1 = min(min(hi.x, hi.y), min(hi.z, 1.0));
+  if (s1 <= s0) return s;
+  float ds = (s1 - s0) / 3.0, od = 0.0;
+  for (int i = 0; i < 3; i++) od += plumeMean(x + lv * (s0 + ds * (float(i) + jit)));
+  // Same extinction as the plume march: 7 per unit density.
+  return s * exp(-od * ds * dl * 7.0);
 }
 
 void main() {
@@ -247,15 +301,25 @@ void main() {
   float b = dot(v, rd);
   float h2 = max(dot(v, v) - b * b, 1e-5);
   float hh = sqrt(h2);
-  float glow = (atan((tHit - b) / hh) - atan(-b / hh)) / hh;
+  float a0 = atan(-b / hh), a1 = atan((tHit - b) / hh);
+  float glow = (a1 - a0) / hh;
   vec3 scat = uLc * uI * 0.005 * glow * exp(-SIG * (clamp(b, 0.0, tHit) + hh) - 0.12 * hh);
+  // Shafts: rock and smoke shade the glow where they block the lure.
+  // Equiangular samples follow the glow, so their mean light scales it.
+  if (max(scat.r, max(scat.g, scat.b)) > 1e-4) {
+    float vis = 0.0;
+    for (int i = 0; i < SHAFT_N; i++) {
+      float a = mix(a0, a1, (float(i) + jit) / float(SHAFT_N));
+      vis += lightVis(ro + rd * (b + hh * tan(a)), jit);
+    }
+    scat *= vis / float(SHAFT_N);
+  }
   // The lure itself: a small hot core.
   if (b > 0.0 && b < tHit) scat += uLc * (uI * 0.25) * (exp(-h2 / 0.0003) * 6.0 + exp(-h2 / 0.003) * 0.25);
 
   // March the plume through its box, front to back.
-  vec3 bmin = vec3(-5.2, M.y - 0.05, -2.4), bmax = vec3(1.7, 10.2, 2.4);
   vec3 inv = 1.0 / rd;
-  vec3 ta = (bmin - ro) * inv, tb = (bmax - ro) * inv;
+  vec3 ta = (PB0 - ro) * inv, tb = (PB1 - ro) * inv;
   vec3 tlo = min(ta, tb), thi = max(ta, tb);
   float t0 = max(max(tlo.x, tlo.y), max(tlo.z, 0.0)), t1 = min(min(thi.x, thi.y), min(thi.z, tHit));
   float T = 1.0, zOpaque = tHit;
