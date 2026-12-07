@@ -16,15 +16,17 @@ export const GATE_GAP = 7;
 // This share of parcels rides to the end, so near belts stay full.
 export const THROUGH = 0.55;
 export const SPEEDS = { calm: 1.5, busy: 2.8, rush: 5 };
+// The top of a floor belt.
+export const BELT = 0.9;
 
 // The mezzanine levels of the side blocks.
 export const LEVELS = [0, 7, 14, 21];
-export const FLOOR_X = [5.5, 12.5, 19.5];
+export const FLOOR_X = [12.5, 19.5];
 export const BLOCK_X = [32, 39, 46, 62, 69];
 
 export interface Lane { x: number, y: number }
 
-// Six floor lanes, then five lanes a side on four levels.
+// Four floor lanes, then five lanes a side on four levels.
 export const LANES: Lane[] = [];
 for (const side of [-1, 1]) {
   for (const x of FLOOR_X) LANES.push({ x: side * x, y: 0 });
@@ -46,17 +48,19 @@ export const BRIDGE = { y: 17.5, half: 66, z: [-58, -150, -242] };
 
 export const gateZ = (k: number) => Z0 + 18 + k * GATE_GAP;
 export const gateSide = (k: number) => (k % 2 ? 1 : -1);
+// Six solid inks, then six two-ink combinations.
+export const COLOURS = 12;
 // Gates pair up by colour, one on each side.
-export const gateColour = (k: number) => Math.floor(k / 2) % 3;
+export const gateColour = (k: number) => Math.floor(k / 2) % COLOURS;
 
 export const hash = (a: number, b: number, c: number) => {
   const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
   return v - Math.floor(v);
 };
-export const parcelColour = (l: number, slot: number) => Math.floor(hash(l, slot, 0.5) * 3);
+export const parcelColour = (l: number, slot: number) => Math.floor(hash(l, slot, 0.5) * COLOURS);
 
 // Every gate of each colour.
-const BY_COLOUR = [0, 1, 2].map(c => Array.from({ length: GATES }, (_, k) => k).filter(k => gateColour(k) === c));
+const BY_COLOUR = Array.from({ length: COLOURS }, (_, c) => c).map(c => Array.from({ length: GATES }, (_, k) => k).filter(k => gateColour(k) === c));
 
 // The gate a parcel takes; -1 rides to the end.
 export function target(l: number, slot: number): number {
@@ -95,4 +99,39 @@ export function armWanted(run: number, targets: ArrayLike<number>, k: number): b
     if (targets[slot] === k && distance(run, slot) <= from + REACH) return true;
   }
   return false;
+}
+
+// The main bus: eight belts side by side down the middle.
+export const BUS = { y: 1.7, pitch: 1.18, lanes: 8, edge: 4.9, diag: 4, branch: 2.6, gap: 16, stations: 21 };
+export const busX = (j: number) => (j - (BUS.lanes - 1) / 2) * BUS.pitch;
+export const stationZ = (s: number) => 4 - s * BUS.gap;
+export const stationColour = (s: number) => s % COLOURS;
+// This share of bus parcels rides on to the next hall.
+const BUS_THROUGH = 0.3;
+
+// The station a bus parcel leaves at; -1 rides to the end.
+export function busTarget(j: number, slot: number): number {
+  if (hash(j, slot, 21) < BUS_THROUGH) return -1;
+  const c = parcelColour(j + 60, slot);
+  const own: number[] = [];
+  for (let s = c; s < BUS.stations; s += COLOURS) own.push(s);
+  return own[Math.floor(hash(slot, 11, j) * own.length)];
+}
+// Where a bus parcel is: across the bus, down the branch, into the cage.
+export function busPlace(d: number, station: number, j: number, out: Spot & { x: number }) {
+  const z = Z0 + d, x0 = busX(j);
+  out.x = x0; out.dy = 0; out.z = z; out.shown = true;
+  if (station < 0 || z <= stationZ(station)) return out;
+  const u = z - stationZ(station), side = Math.sign(x0);
+  if (u <= BUS.diag) { out.x = x0 + (side * BUS.edge - x0) * (u / BUS.diag); return out; }
+  const v = u - BUS.diag;
+  out.z = stationZ(station) + BUS.diag;
+  out.x = side * (BUS.edge + Math.min(v, BUS.branch));
+  out.dy = -(BUS.y - BELT) * Math.min(1, v / BUS.branch);
+  const f = (v - BUS.branch) / FALL;
+  if (f <= 0) return out;
+  if (f > 1) { out.shown = false; return out; }
+  out.x += side * 0.5 * f;
+  out.dy -= 0.5 * f * f;
+  return out;
 }

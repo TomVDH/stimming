@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  FALL, GATES, LANES, PITCH, SLOTS, SPUR, THROUGH, Z0, Z1, armWanted, distance, gateColour, gateSide, gateZ, parcelColour, place, target,
+  BUS, COLOURS, FALL, GATES, LANES, PITCH, SLOTS, SPUR, THROUGH, Z0, Z1, armWanted, busPlace, busTarget, busX, distance, stationColour, stationZ, gateColour, gateSide, gateZ, parcelColour, place, target,
 } from '../sorter/src/hall/flow.ts';
 
 const spot = () => ({ dx: 0, dy: 0, z: 0, shown: true });
@@ -43,4 +43,28 @@ test('an arm closes only for a parcel of its own gate', () => {
     if (near) wanted++;
   }
   assert.ok(wanted > 0 && PITCH < 1.2);
+});
+
+test('a bus parcel leaves at a station of its own colour, on its own side', () => {
+  const seen = new Set();
+  for (let j = 0; j < BUS.lanes; j++) for (let s = 0; s < SLOTS; s++) {
+    const t = busTarget(j, s);
+    if (t < 0) continue;
+    assert.equal(stationColour(t), parcelColour(j + 60, s));
+    seen.add(stationColour(t));
+  }
+  assert.equal(seen.size, COLOURS);
+});
+
+test('a bus parcel crosses to the edge, drops down the chute, then hides', () => {
+  const s = 3, at = stationZ(s) - Z0;
+  const out = () => ({ x: 0, dx: 0, dy: 0, z: 0, shown: true });
+  for (const j of [0, BUS.lanes - 1]) {
+    const side = Math.sign(busX(j));
+    assert.equal(busPlace(at - 1, s, j, out()).x, busX(j));
+    assert.ok(Math.abs(busPlace(at + BUS.diag, s, j, out()).x - side * BUS.edge) < 1e-9);
+    const low = busPlace(at + BUS.diag + BUS.branch, s, j, out());
+    assert.ok(Math.abs(low.dy + (BUS.y - 0.9)) < 1e-9 && low.shown);
+    assert.equal(busPlace(at + BUS.diag + BUS.branch + FALL * 1.2, s, j, out()).shown, false);
+  }
 });

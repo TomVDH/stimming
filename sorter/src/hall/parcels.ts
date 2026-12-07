@@ -2,10 +2,11 @@
 import { Color, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, type Scene } from 'three';
 import { taped } from './surfaces.ts';
 import { BOX } from './parts.ts';
-import { BELT_Y, INK } from './lanes.ts';
+import { BELT_Y } from './lanes.ts';
+import { INKS } from './inks.ts';
 import {
   BRIDGE, FALL, LANES, LOOP, PITCH, SLOTS, SPIRAL, SPIRAL_LEN, SPIRALS, SPUR, TRACK, TRACK_LEN, TRACK_STRAIGHT,
-  Z0, gateSide, gateZ, hash, parcelColour, target,
+  BUS, COLOURS, Z0, busTarget, busX, gateSide, gateZ, hash, parcelColour, stationZ, target,
 } from './flow.ts';
 
 const H = 0.36;
@@ -28,7 +29,13 @@ LANES.forEach((l, i) => {
     add(l.x, l.y + BELT_Y + LIFT, s * PITCH, g < 0 ? 1e5 : gateZ(g), 0, g < 0 ? 0 : gateSide(g), parcelColour(i, s));
   }
 });
-const any = (a: number, b: number) => Math.floor(hash(a, b, 3) * 3);
+for (let j = 0; j < BUS.lanes; j++) {
+  for (let s = 0; s < SLOTS; s++) {
+    const t = busTarget(j, s);
+    add(busX(j), BUS.y + LIFT, s * PITCH, t < 0 ? 1e5 : stationZ(t), 4, Math.sign(busX(j)), parcelColour(j + 60, s));
+  }
+}
+const any = (a: number, b: number) => Math.floor(hash(a, b, 3) * COLOURS);
 for (let s = 0; s < TRACK_SLOTS; s++) add(0, TRACK.y + LIFT, (s * TRACK_LEN) / TRACK_SLOTS, 0, 1, 0, any(s, 1));
 SPIRALS.forEach((c, i) => {
   for (let s = 0; s < SPIRAL_SLOTS; s++) add(c.x, c.z, (s * SPIRAL_LEN) / SPIRAL_SLOTS, 0, 2, 0, any(s, i + 9));
@@ -50,6 +57,8 @@ const n = (v: number) => v.toFixed(4);
 const PATH_GLSL = /* glsl */`
 attribute vec4 aPath;
 attribute vec2 aKind;
+attribute vec3 aInk;
+varying vec3 vInk;
 uniform float uLane, uTrack, uSpiral, uBridge;
 varying float vTop;
 vec3 pAt;
@@ -79,9 +88,25 @@ void parcelPath() {
     float a = t * ${n(SPIRAL.turns * 2 * Math.PI)};
     pAt = vec3(aPath.x + ${n(SPIRAL.r)} * cos(a), ${n(SPIRAL.top + LIFT)} - t * ${n(SPIRAL.top - SPIRAL.low)}, aPath.y + ${n(SPIRAL.r)} * sin(a));
     yaw += a;
-  } else {
+  } else if (aKind.x < 3.5) {
     float d = mod(uBridge + aPath.z, ${n(BRIDGE.half * 2)});
     pAt = vec3(aPath.w * (d - ${n(BRIDGE.half)}), aPath.y, aPath.x);
+  } else {
+    float z = ${n(Z0)} + mod(uLane + aPath.z, ${n(LOOP)});
+    pAt = vec3(aPath.x, aPath.y, z);
+    if (z > aPath.w) {
+      float u = z - aPath.w;
+      pAt.x = mix(aPath.x, aKind.y * ${n(BUS.edge)}, clamp(u / ${n(BUS.diag)}, 0.0, 1.0));
+      // A box turns a little as the wheels push it across.
+      yaw += aKind.y * 0.5 * step(u, ${n(BUS.diag)});
+      if (u > ${n(BUS.diag)}) {
+        float v = u - ${n(BUS.diag)}, f = (v - ${n(BUS.branch)}) / ${n(FALL)}, c = clamp(f, 0.0, 1.0);
+        pAt.z = aPath.w + ${n(BUS.diag)};
+        pAt.x = aKind.y * (${n(BUS.edge)} + min(v, ${n(BUS.branch)}) + 0.5 * c);
+        pAt.y -= ${n(BUS.y - BELT_Y)} * min(1.0, v / ${n(BUS.branch)}) + 0.5 * c * c;
+        if (f > 1.0) pAt.y = -100.0;
+      }
+    }
   }
   pTurn = turnBy(yaw);
 }
@@ -91,24 +116,26 @@ export function buildParcels(scene: Scene) {
   const geo = BOX.clone().scale(0.6, H, 0.6);
   geo.setAttribute('aPath', new InstancedBufferAttribute(new Float32Array(path), 4));
   geo.setAttribute('aKind', new InstancedBufferAttribute(new Float32Array(kind), 2));
+  const second = new Color();
+  geo.setAttribute('aInk', new InstancedBufferAttribute(new Float32Array(ink.flatMap(i => second.setHex(INKS[i][1]).toArray())), 3));
   const mat = new MeshStandardMaterial({ map: taped('#c0905c'), roughness: 0.84 });
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, runs);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${PATH_GLSL}`)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nparcelPath();\nvTop = step(0.5, normal.y);\nobjectNormal.xz = pTurn * objectNormal.xz;')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nparcelPath();\nvInk = aInk;\nvTop = step(0.5, normal.y);\nobjectNormal.xz = pTurn * objectNormal.xz;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz = pTurn * transformed.xz;\ntransformed += pAt;');
     // The instance colour inks a label on the lid only.
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vTop;\nfloat gLabel;')
-      .replace('#include <color_fragment>', 'vec2 inLabel = step(vec2(0.16), vMapUv) * step(vMapUv, vec2(0.84));\ngLabel = vTop * inLabel.x * inLabel.y;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vColor, gLabel);')
+      .replace('#include <common>', '#include <common>\nvarying float vTop;\nvarying vec3 vInk;\nfloat gLabel;')
+      .replace('#include <color_fragment>', 'vec2 inLabel = step(vec2(0.16), vMapUv) * step(vMapUv, vec2(0.84));\ngLabel = vTop * inLabel.x * inLabel.y;\ndiffuseColor.rgb = mix(diffuseColor.rgb, mix(vColor, vInk, step(vMapUv.x, vMapUv.y)), gLabel);')
       // The label paper is smoother than the card.
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.4, gLabel);');
   };
   mat.customProgramCacheKey = () => 'sorter-parcel';
   const mesh = new InstancedMesh(geo, mat, COUNT);
   const c = new Color();
-  ink.forEach((i, at) => mesh.setColorAt(at, c.setHex(INK[i])));
+  ink.forEach((i, at) => mesh.setColorAt(at, c.setHex(INKS[i][0])));
   mesh.frustumCulled = false;
   mesh.receiveShadow = true;
   scene.add(mesh);

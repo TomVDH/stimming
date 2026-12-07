@@ -81,5 +81,6 @@ export const mats = {
   shadeLine: soft(true),
   shadeSpot: soft(false),
   scan: new MeshBasicMaterial({ color: 0xff3a2a }),
-  tube: new MeshBasicMaterial({ color: 0xf4f8ff, fog: false }),
+  // A sign face keeps its true ink at every hour.
+  sign: new MeshBasicMaterial({ color: 0xffffff }),
 };

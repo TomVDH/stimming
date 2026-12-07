@@ -4,27 +4,28 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rnd } from '../scene/tex.ts';
 import { BOX, copies, type Copy } from './parts.ts';
 import { mats } from './surfaces.ts';
-import { GATES, LANES, LOOP, SPUR, Z0, Z1, gateColour, gateSide, gateZ } from './flow.ts';
+import { BELT, GATES, LANES, LOOP, SPUR, Z0, Z1, gateColour, gateSide, gateZ } from './flow.ts';
+
+import { INKS } from './inks.ts';
 
 // The top of every belt, over its own deck.
-export const BELT_Y = 0.9;
-export const INK = [0xd8452f, 0xf2bd2c, 0x2f7fd0];
+export const BELT_Y = BELT;
 export const KRAFT = [0xc29463, 0xa97c4c, 0xd2a973];
 // Past this depth the cages get a simple shape and no stock.
 const FAR = -130;
 
-// An open cage; the full one has a base, posts and a rim.
-function cage(full: boolean): BufferGeometry {
+// Half an open cage, so a combined ink paints two halves.
+export function cage(half: 1 | -1, full: boolean): BufferGeometry {
   const bar = (w: number, h: number, d: number, x: number, y: number, z: number) => BOX.clone().scale(w, h, d).translate(x, y, z);
-  const list = [bar(1.2, 0.08, 1.2, 0, 0.04, 0)];
-  if (full) for (const x of [-0.58, 0.58]) for (const z of [-0.58, 0.58]) list.push(bar(0.07, 0.72, 0.07, x, 0.36, z));
-  for (const e of [-0.58, 0.58]) list.push(bar(1.23, 0.09, 0.07, 0, 0.72, e), bar(0.07, 0.09, 1.23, e, 0.72, 0));
+  const e = 0.58 * half;
+  const list = [bar(0.6, 0.08, 1.2, 0.3 * half, 0.04, 0), bar(0.62, 0.09, 0.09, 0.3 * half, 0.72, 0.58), bar(0.62, 0.09, 0.09, 0.3 * half, 0.72, -0.58), bar(0.09, 0.09, 1.23, e, 0.72, 0)];
+  if (full) for (const z of [-0.58, 0.58]) list.push(bar(0.08, 0.72, 0.08, e, 0.36, z));
   return mergeGeometries(list);
 }
 
 export function buildLanes(scene: Scene) {
   const belts: Copy[] = [], rails: Copy[] = [], legs: Copy[] = [], spurs: Copy[] = [], lips: Copy[] = [];
-  const near: Copy[] = [], far: Copy[] = [], stock: Copy[] = [], tags: Copy[] = [];
+  const nearA: Copy[] = [], nearB: Copy[] = [], farA: Copy[] = [], farB: Copy[] = [], stock: Copy[] = [], tags: Copy[] = [];
   const decks: Copy[] = [], edges: Copy[] = [], posts: Copy[] = [], heads: Copy[] = [], scans: Copy[] = [];
   const underBelt: Copy[] = [], underCage: Copy[] = [];
   const mid = Z0 + LOOP / 2;
@@ -36,20 +37,21 @@ export function buildLanes(scene: Scene) {
     for (const e of [-1, 1]) rails.push({ x: l.x + e * 0.47, y: l.y + BELT_Y - 0.08, z: mid, sx: 0.09, sy: 0.2, sz: LOOP });
     for (let z = Z0 + 2; z < Z1; z += inner && z > FAR ? 5 : 15) legs.push({ x: l.x, y: l.y + (BELT_Y - 0.14) / 2, z, sx: 0.8, sy: BELT_Y - 0.14, sz: 0.12 });
     for (let k = 0; k < GATES; k++) {
-      const side = gateSide(k), z = gateZ(k), colour = INK[gateColour(k)];
+      const side = gateSide(k), z = gateZ(k), [colour, second] = INKS[gateColour(k)];
       const sx = l.x + side * (0.5 + (SPUR - 0.5) / 2);
       spurs.push({ x: sx, y: l.y + BELT_Y - 0.07, z, sx: SPUR - 0.5, sy: 0.08, sz: 0.8 });
       lips.push({ x: sx, y: l.y + BELT_Y - 0.04, z: z + 0.44, sx: SPUR - 0.5, sy: 0.1, sz: 0.08, color: colour });
       const cx = l.x + side * (SPUR + 0.55);
       const close = inner && z > FAR;
-      (close ? near : far).push({ x: cx, y: l.y, z, color: colour });
+      (close ? nearA : farA).push({ x: cx, y: l.y, z, color: colour });
+      (close ? nearB : farB).push({ x: cx, y: l.y, z, color: second });
       if (!close) continue;
       underCage.push({ x: cx, y: l.y + 0.014, z, sx: 2.2, sz: 2.2 });
       const n = 2 + Math.floor(rnd() * 5);
       for (let i = 0; i < n; i++) {
         const at = { x: cx + (i % 2 ? 0.24 : -0.24), y: l.y + 0.2 + Math.floor(i / 4) * 0.32, z: z + (i % 4 < 2 ? -0.24 : 0.24), ry: (rnd() - 0.5) * 0.5 };
         stock.push({ ...at, sx: 0.46, sy: 0.3, sz: 0.46, color: KRAFT[Math.floor(rnd() * 3)] });
-        tags.push({ ...at, y: at.y + 0.158, sx: 0.32, sy: 0.016, sz: 0.32, color: colour });
+        tags.push({ ...at, y: at.y + 0.158, sx: 0.32, sy: 0.016, sz: 0.32, color: i % 2 ? second : colour });
       }
     }
     // A scan arch with a thin red line.
@@ -72,8 +74,10 @@ export function buildLanes(scene: Scene) {
   copies(scene, BOX, mats.dark, legs);
   copies(scene, BOX, mats.spur, spurs);
   copies(scene, BOX, mats.tint, lips);
-  copies(scene, cage(true), mats.tint, near, both);
-  copies(scene, cage(false), mats.tint, far);
+  copies(scene, cage(-1, true), mats.tint, nearA, both);
+  copies(scene, cage(1, true), mats.tint, nearB, both);
+  copies(scene, cage(-1, false), mats.tint, farA);
+  copies(scene, cage(1, false), mats.tint, farB);
   copies(scene, BOX, mats.card, stock, both);
   copies(scene, BOX, mats.tint, tags);
   copies(scene, BOX, mats.deck, decks, both);

@@ -54,7 +54,7 @@ export function buildStructure(scene: Scene) {
   scene.add(floor);
 
   // Yellow lines edge the middle aisle and the side aisles.
-  copies(scene, BOX, mats.paintLine, [-54, -25.5, -2.6, 2.6, 25.5, 54].map(x => ({ x, y: 0.015, z: HALL.far + long / 2, sx: 0.22, sy: 0.02, sz: long })));
+  copies(scene, BOX, mats.paintLine, [-54, -25.5, -10.2, 10.2, 25.5, 54].map(x => ({ x, y: 0.015, z: HALL.far + long / 2, sx: 0.22, sy: 0.02, sz: long })));
 
   // The loop sorter, hung from the roof.
   const loop = new Mesh(ribbon(700, trackAt, 0.55, 0.22), mats.deck);
@@ -65,7 +65,7 @@ export function buildStructure(scene: Scene) {
   scene.add(loop, skirt);
   const hangers: Copy[] = [];
   const high = HALL.roof - TRACK.y;
-  for (let z = TRACK.near - 8; z > TRACK.far; z -= 16) for (const x of [-TRACK.r, TRACK.r]) {
+  for (let z = TRACK.near - 8; z > TRACK.far; z -= 30) for (const x of [-TRACK.r, TRACK.r]) {
     for (const e of [-0.72, 0.72]) hangers.push({ x: x + e, y: TRACK.y + high / 2, z, sx: 0.07, sy: high, sz: 0.07 });
   }
   copies(scene, BOX, mats.steel, hangers);
