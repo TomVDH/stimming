@@ -43,7 +43,7 @@ vec2 at(vec3 da, float z) { return (uEye + da * ((z - uEye.z) / da.z)).xy; }
 vec3 toWorld(vec3 da) { return uAtt * da; }
 
 // The baked sky table: azimuth from the light, then elevation.
-// Rows crowd near the eye's horizon, as in sky.js.
+// Rows crowd near the eye's horizon, as in shared/skybake.js.
 vec2 skyUV(vec3 d) {
   float el = asin(clamp(d.y, -1.0, 1.0));
   vec2 h = d.xz; float lh = length(h);

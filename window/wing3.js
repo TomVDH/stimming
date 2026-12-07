@@ -1,7 +1,7 @@
 // The near aircraft as three.js meshes, drawn into the outside target.
 // The outside shader draws the sky, the land and the clouds there first.
 import * as THREE from 'three';
-import { lookup } from './sky.js';
+import { lookup } from '../shared/skybake.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 

@@ -64,7 +64,7 @@ import { detail } from '../shared/detail.js';
 import { AIR, AIR_U, setTime } from './air.js';
 import { bakeVol, makeTrail } from './trail.js';
 // The cloud noise is Window seat's own: its deck is ported below.
-import { bakeNoise } from '../window/noise3d.js';
+import { bakeNoise } from '../shared/cloudnoise.js';
 import { CRAFT, makeCraft, makeEscort } from './craft.js';
 
 const rad = THREE.MathUtils.degToRad, deg = THREE.MathUtils.radToDeg, clamp = THREE.MathUtils.clamp, sstep = THREE.MathUtils.smoothstep;

@@ -37,8 +37,8 @@
 <link rel="modulepreload" href="../shared/intro.js">
 <link rel="modulepreload" href="./shader.js">
 <link rel="modulepreload" href="../shared/glassrain.js">
-<link rel="modulepreload" href="./sky.js">
-<link rel="modulepreload" href="./noise3d.js">
+<link rel="modulepreload" href="../shared/skybake.js">
+<link rel="modulepreload" href="../shared/cloudnoise.js">
 <link rel="modulepreload" href="./wing3.js">
 <link rel="modulepreload" href="./bolts3.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm">
@@ -103,8 +103,8 @@ import { initPage, fitCanvas, whenVisible, reduced, onReducedChange, linFit, qua
 mark('libs');
 import { intro as playIntro } from '../shared/intro.js';
 import { QUAD_VS, outsideFS, cabinFS, standIn } from './shader.js';
-import { bake, lookup, horizonEl, NU, NV } from './sky.js';
-import { bakeNoise } from './noise3d.js';
+import { bake, lookup, horizonEl, NU, NV } from '../shared/skybake.js';
+import { bakeNoise } from '../shared/cloudnoise.js';
 import { createWing3 } from './wing3.js';
 import { createBolts } from './bolts3.js';
 import { bakeOde } from './ode.js';
@@ -378,7 +378,7 @@ const NOISE_N = 64;
 // The intro's load line: the two bakes, the map, the shader compile, then the first frame.
 const built = buildSteps(VANC ? 5 : 4);
 // Sky and noise bake side by side, before the bar exists.
-const [noiseVol, firstSky, vanMap] = await Promise.all([offThread('./noise3d.js', bakeNoise, [NOISE_N]).then(built), offThread('./sky.js', bake, skyArgs(HOURS[opts.hour] || HOURS.dusk)).then(built), VANC ? loadVan().then(built) : null]);
+const [noiseVol, firstSky, vanMap] = await Promise.all([offThread('../shared/cloudnoise.js', bakeNoise, [NOISE_N]).then(built), offThread('../shared/skybake.js', bake, skyArgs(HOURS[opts.hour] || HOURS.dusk)).then(built), VANC ? loadVan().then(built) : null]);
 const noiseTex = new THREE.Data3DTexture(noiseVol, NOISE_N, NOISE_N, NOISE_N);
 Object.assign(noiseTex, {
   format: THREE.RGBAFormat, type: THREE.UnsignedByteType, generateMipmaps: true, unpackAlignment: 1,
@@ -892,7 +892,7 @@ function rebakeSky() {
   if (climb.baking || Math.abs(alt - climb.skyAlt) < 0.2) return;
   climb.baking = true;
   const a = alt, hor = horizonEl(a), hour = opts.hour, h = HOURS[hour] || HOURS.dusk;
-  offThread('./sky.js', bake, [a, hor + h.rel * D2R, h.E]).then(b => {
+  offThread('../shared/skybake.js', bake, [a, hor + h.rel * D2R, h.E]).then(b => {
     climb.baking = false;
     if (opts.hour !== hour) return;
     HOR = hor; climb.skyAlt = a;

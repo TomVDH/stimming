@@ -1,7 +1,7 @@
 // The railgun's storms at true scale: Window seat's storm cells, in kilometres.
 // The storm lab imports this file; the toy adopts it once Tom approves the look.
 // Shapes, billows and light follow window/shader.js (setTower, towerShape, the tower march).
-// Noise: window/noise3d.js, the same 64-cubed volume with mip levels.
+// Noise: shared/cloudnoise.js, the same 64-cubed volume with mip levels.
 
 // Each storm, as Window seat's cells: where it stands, its kind, its size and its wind.
 // at: bearing in degrees, turning left from negative z about the landscape eye.
