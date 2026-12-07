@@ -1,5 +1,6 @@
 // The lake: a flat plane with ripples in its normal.
 import { Mesh, PlaneGeometry, ShaderMaterial, Vector4 } from 'three';
+import { EDGE_GLSL, SHALLOW } from './shore.ts';
 import { SKY_GLSL } from './sky.ts';
 import { scene, SUN } from './world.ts';
 
@@ -24,8 +25,10 @@ export const ringsAlive = (time: number) => time - lastStart < RING.life;
 
 const geo = new PlaneGeometry(1000, 1000);
 geo.rotateX(-Math.PI / 2);
-scene.add(new Mesh(geo, new ShaderMaterial({
+const lake = new Mesh(geo, new ShaderMaterial({
   uniforms: waterU,
+  // The shallows let the gravel show through.
+  transparent: true,
   vertexShader: `varying vec3 vWorld;
     void main() {
       vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
@@ -35,6 +38,7 @@ scene.add(new Mesh(geo, new ShaderMaterial({
     uniform float uTime, uDrift;
     uniform vec4 uRings[${MAX}];
     ${SKY_GLSL}
+    ${EDGE_GLSL}
     // Slope of a slow, low swell.
     vec2 swell(vec2 p) {
       vec2 g = vec2(0.0);
@@ -70,8 +74,15 @@ scene.add(new Mesh(geo, new ShaderMaterial({
       r.y = abs(r.y);
       float fresnel = 0.02 + 0.98 * pow(1.0 - clamp(dot(-view, n), 0.0, 1.0), 5.0);
       vec3 deep = vec3(0.012, 0.022, 0.032);
-      gl_FragColor = vec4(mix(deep, sky(r), clamp(fresnel * 1.7 + 0.12, 0.0, 1.0)), 1.0);
+      float shine = clamp(fresnel * 1.7 + 0.12, 0.0, 1.0);
+      float deepness = smoothstep(0.0, ${SHALLOW.toFixed(2)}, shoreEdge(p.x) - p.y);
+      // Inland of the edge there is no water at all.
+      float wetline = smoothstep(-0.012, 0.02, shoreEdge(p.x) - p.y);
+      gl_FragColor = vec4(mix(deep, sky(r), shine), mix(min(1.0, shine + 0.12), 1.0, deepness) * wetline);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
-})));
+}));
+// The lake draws before the aim dots and the droplets.
+lake.renderOrder = -1;
+scene.add(lake);

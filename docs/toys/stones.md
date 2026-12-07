@@ -29,7 +29,7 @@ The skill is a fast flick.
 
 - A calm lake at dusk, seen low from the shore, behind the throwing hand. A far tree line and one low sun.
 - The hand is one smooth skin with warm tips and a thumbnail, holding the stone for a side flick. A wool cuff covers the arm.
-- The shore is still blocked in with simple shapes.
+- The shore is wet gravel with a few rough rocks. The water is clear for 0.8 m out from the edge, so the stones on the bed show.
 
 ## Controls
 
@@ -100,8 +100,8 @@ None.
 | `src/ui/bar.ts` | 47 | Bar and Dev rows |
 | `src/scene/world.ts` | 22 | Scene, camera, lights, sun |
 | `src/scene/sky.ts` | 60 | Sky, sun and tree line |
-| `src/scene/water.ts` | 77 | Lake and rings |
-| `src/scene/shore.ts` | 41 | Gravel bank |
+| `src/scene/water.ts` | 88 | Lake and rings |
+| `src/scene/shore.ts` | 141 | Wet gravel, shallows bed |
 | `src/scene/blob.ts` | 89 | Smooth skin from tapered bones |
 | `src/scene/hand.ts` | 107 | Hand, sleeve and stone |
 | `src/scene/splash.ts` | 39 | Droplets |
@@ -114,6 +114,8 @@ None.
 | Scene | Canvas | Sky and water `ShaderMaterial`; `MeshStandardMaterial` | One forward pass with ACES tone mapping |
 
 The water reflects the sky function, tree line included. There is no reflection pass.
+The water is transparent over the shallows and clear inland of the shore line. `shore.ts` gives that line to both.
+Gravel below 45 mm over the water darkens and shines. The grit texture is drawn in code at start.
 A skip needs level speed over 2.5 m/s and an entry angle under 20 degrees. It keeps 0.85 of the level speed and lifts at 0.55 of the down speed.
 
 ### Uniforms
@@ -140,7 +142,7 @@ None.
 | Idle | Full rate in play, 30 fps on the still lake, stops 60 s after the last input |
 | Reduced motion | No swell drift; weaker rings and fewer droplets; the loop stops when the throw ends |
 | Start-up | Shell default |
-| Measured | Not yet |
+| Measured | First frame 0.7 s on localhost, pane (2026-12-06); frame rate not yet |
 
 ## State and storage
 
