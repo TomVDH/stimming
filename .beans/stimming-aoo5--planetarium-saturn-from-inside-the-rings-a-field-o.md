@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-12-07T07:09:57Z
-updated_at: 2026-12-07T09:11:48Z
+updated_at: 2026-12-07T09:14:22Z
 parent: stimming-f492
 ---
 
@@ -24,3 +24,5 @@ Tom (2026-12-07): 'also the moon that wobbles on oe saturns rings -- also': Daph
 - 2026-12-07: step 1 built, not committed: world/ringfield.ts (14,824 instanced blocks, 0.3 to 6 m, q 3, 120 m round the eye, scaled 1e4 about it), cut 'Inside the A ring' (near 1e-4). WebGPU and ?gl clean; 103 tests pass. Waits for Tom's look.
 
 - 2026-12-07: Tom: 'Yes, commit' (step 1, the field and the cut). Next: Saturn's shadow on the blocks.
+
+- 2026-12-07: step 2, blocks shade blocks (Tom: 'Blocks shade blocks', 'Yes, commit'). Saturn's shadow cannot show from this cut. Next: glitter.

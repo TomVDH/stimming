@@ -106,7 +106,7 @@ try {
   globes.saturn.group.add(saturn.rings.mesh);
   saturn.rings.show(true);
   // Ice blocks round the eye, for the cut inside the A ring.
-  const ringField = makeRingField();
+  const ringField = makeRingField(SUN);
   globes.saturn.group.add(ringField.group);
   // Saturn's moons show as named points on the pull back.
   const points = makePoints(stage);
