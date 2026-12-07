@@ -17,9 +17,10 @@ export type Disc = {
   bulge: { a: number; q: number; L: number };
   bar: { len: number; w: number; L: number };
   halo: { a: number; L: number };
-  disc: { L: number; young: number; knots: number };
+  // k: the disc's gain. tint, young: the old and young disc's colours.
+  disc: { L: number; young: number; knots: number; k?: number; tint?: [number, number, number]; youngTint?: [number, number, number] };
   // arm: how much dust follows the arms; ring: centre, width and weight, in R.
-  dust: { k: number; arm: number; floor: number; ring: [number, number, number]; inner: number; edge: number };
+  dust: { k: number; arm: number; floor: number; ring: [number, number, number]; inner: number; edge: number; lit?: number; tint?: [number, number, number]; soft?: number; erode?: number };
   // inc: 0 is face-on. pa: the major axis's turn on the sky.
   view: { inc: number; pa: number };
   // The long lens and the wide stop aim in the arm pattern's frame, so an arm stays in view.
@@ -46,8 +47,10 @@ const MILKY_WAY: Disc = {
   bulge: { a: 0.7, q: 0.6, L: 0.45 },
   bar: { len: 3.6, w: 1.1, L: 0.25 },
   halo: { a: 6, L: 0 },
-  disc: { L: 0.9, young: 4, knots: 0 },
-  dust: { k: 42, arm: 1, floor: 0.07, ring: [0.6, 0.1, 0], inner: 0.08, edge: 0.95 },
+  // White and lavender arms, as the ESO and Hubble pictures (Tom, 2026-12-06).
+  disc: { L: 0.9, young: 4, knots: 0, k: 1.8, tint: [0.8, 0.76, 1.0], youngTint: [0.72, 0.72, 1.1] },
+  // lit: the clouds catch the bulge's light, as 3C 273's band. soft: smooth billow edges.
+  dust: { k: 42, arm: 1, floor: 0.07, ring: [0.6, 0.1, 0], inner: 0.08, edge: 0.95, lit: 1.5, tint: [0.82, 0.8, 1.0], soft: 0.12, erode: 0.2 },
   view: { inc: 30, pa: 0 },
   stops: {
     // The Sun's stretch of arm, 8.2 kpc out, with no label.

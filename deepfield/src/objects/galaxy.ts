@@ -9,7 +9,7 @@ import {
 } from 'three/tsl';
 import {
   BackSide, BoxGeometry, ClampToEdgeWrapping, CustomBlending, Data3DTexture, HalfFloatType, LinearFilter, Mesh, MeshBasicNodeMaterial, NodeMaterial,
-  OneFactor, OneMinusSrcAlphaFactor, QuadMesh, RenderTarget, RepeatWrapping, RGBAFormat, UnsignedByteType,
+  OneFactor, OneMinusSrcAlphaFactor, QuadMesh, RenderTarget, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector3,
 } from 'three/webgpu';
 import type { WebGPURenderer } from 'three/webgpu';
 import type { Disc } from '../objects.ts';
@@ -25,9 +25,9 @@ const NA = 768, NR = 512, NL = 16;
 const PA = 2048, PR = 1024, RMAX = 1.15;
 // Dust dims blue more than red, so the lanes redden what shines through.
 const KAPPA = vec3(0.72, 1.0, 1.38);
-// Linear light colours: old stars, the disc, young stars, glowing hydrogen, lit dust.
-const C_OLD = vec3(1.0, 0.7, 0.42), C_DISC = vec3(1.0, 0.82, 0.62), C_YOUNG = vec3(0.42, 0.6, 1.0);
-const C_PINK = vec3(1.0, 0.3, 0.5), C_BLUE = vec3(0.55, 0.72, 1.0), C_DUST = vec3(0.9, 0.62, 0.42);
+// Linear light colours: old stars, glowing hydrogen, young clusters.
+const C_OLD = vec3(1.0, 0.7, 0.42);
+const C_PINK = vec3(1.0, 0.3, 0.5), C_BLUE = vec3(0.55, 0.72, 1.0);
 // Billow cells round the disc at its edge, and through the dust layer.
 const CELLS = 40, CELLS_Y = 2.6;
 
@@ -76,6 +76,18 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
     // Each flow phase's own time and offset, in turns; wA is phase A's weight.
     tA: uniform(0), tB: uniform(0), offA: uniform(0), offB: uniform(0.5), wA: uniform(1),
     dustK: uniform(g.dust.k), starL: uniform(1), knotL: uniform(1),
+    // The dust's light: how bright a lit billow glows.
+    dustS: uniform(g.dust.lit ?? 0.06),
+    // The lit dust's colour.
+    dustC: uniform(new Vector3(...(g.dust.tint ?? [0.9, 0.62, 0.42]))),
+    // The young disc's colour.
+    youngC: uniform(new Vector3(...(g.disc.youngTint ?? [0.42, 0.6, 1.0]))),
+    // The old disc's colour and the disc's gain.
+    discC: uniform(new Vector3(...(g.disc.tint ?? [1.0, 0.82, 0.62]))), discK: uniform(g.disc.k ?? 1),
+    // The billow edge's half width; wider edges give smoother clouds.
+    edge: uniform(g.dust.soft ?? 0.055),
+    // How far fine noise wears the billow edges.
+    erode: uniform(g.dust.erode ?? 0.4),
   };
 
   const tex = (q) => texture3D(noise, q.div(8)).level(0);
@@ -268,7 +280,7 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
         const winS = sstep(1, 0.55, length(vec3(p.x.div(RB), h.div(H), p.z.div(RB))));
         const jd = exp(r.div(-g.Rd)).mul(exp(abs(h).div(-g.hz))).mul(arm.mul(0.5).add(0.75)).mul(g.disc.L);
         const jy = pat.g.mul(exp(r.div(-1.3 * g.Rd))).mul(exp(sq(h.div(g.hz * 0.5)).negate())).mul(g.disc.young);
-        const em = C_OLD.mul(jb.add(jbar).add(jh).mul(winS)).add(C_DISC.mul(jd).add(C_YOUNG.mul(jy)).mul(win)).mul(U.starL).toVar();
+        const em = C_OLD.mul(jb.add(jbar).add(jh).mul(winS)).add(U.discC.mul(jd).add(U.youngC.mul(jy)).mul(win).mul(U.discK)).mul(U.starL).toVar();
 
         // Dust, only in the dust layer.
         const rho = float(0).toVar();
@@ -291,18 +303,20 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
           const erA = float(0).toVar(), erB = float(0).toVar();
           If(wD.greaterThan(0.002), () => {
             const fine = (ang) => tex(vec3(cos(ang.mul(TAU)).mul(rf), yu.mul(HD / R), sin(ang.mul(TAU)).mul(rf)).mul(200));
-            const er = (n) => n.b.mul(0.6).add(n.a.mul(0.4)).sub(0.5).mul(wD.mul(0.4));
+            const er = (n) => n.b.mul(0.6).add(n.a.mul(0.4)).sub(0.5).mul(wD.mul(U.erode));
             erA.assign(er(fine(angA)));
             erB.assign(er(fine(angB)));
           });
-          const d = billow(nA.r.add(erA), fill).mul(U.wA).add(billow(nB.r.add(erB), fill).mul(wB));
+          const soft = (w) => sstep(U.edge.add(0.525), U.edge.negate().add(0.525), w.sub(fill.mul(0.12)));
+          const d = soft(nA.r.add(erA)).mul(U.wA).add(soft(nB.r.add(erB)).mul(wB));
           // K: QBAKE's shade: the dust toward the light at the centre.
           const shd = nA.g.mul(U.wA).add(nB.g.mul(wB)), dep = nA.a.mul(U.wA).add(nB.a.mul(wB));
           rho.assign(d.mul(dEnv).mul(vert).mul(U.dustK));
           // K: selfSh = 0.06 + exp(-1.85 * shade), as the 3C 273 band.
           const selfSh = exp(shd.mul(-1.85).sub(dep.mul(0.6))).add(0.06);
           const lc = float(g.bulge.L * 0.9).div(r.mul(r).add(h.mul(h)).div(g.bulge.a * g.bulge.a * 4).add(0.3)).add(exp(r.div(-g.Rd)).mul(g.disc.L));
-          em.addAssign(C_DUST.mul(rho.mul(0.06).mul(lc).mul(selfSh)));
+          // K: 3C 273's band: a billow glows by the light that reaches it.
+          em.addAssign(U.dustC.mul(rho.mul(U.dustS).mul(lc).mul(selfSh)));
           // Star-forming knots ride the flow: pink hydrogen, or a blue young cluster.
           const kn = nA.b.mul(U.wA).add(nB.b.mul(wB)).mul(pow(arm, 1.2)).mul(vert).mul(g.disc.knots).mul(U.knotL);
           em.addAssign(mix(C_PINK, C_BLUE, pat.a).mul(kn));

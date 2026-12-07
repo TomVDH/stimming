@@ -107,7 +107,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/view/view.ts` | 97 | Renderer, camera, frame loop, sleep |
 | `src/view/zoom.ts` | 144 | Zoom maths: followers, stops, frames |
 | `src/objects/noise.ts` | 74 | The tiling noise bake |
-| `src/objects/galaxy.ts` | 322 | The disc galaxy's dust and arm bakes and volume march |
+| `src/objects/galaxy.ts` | 336 | The disc galaxy's dust and arm bakes and volume march |
 | `src/objects/stars.ts` | 161 | Resolved stars, young clusters, knots |
 | `src/objects/web.ts` | 189 | The cosmic web's particles as splats; the sub-boxes the camera sees, thinned by distance |
 | `src/objects/webfield.ts` | 228 | The web's matter: the Zel'dovich bake in a worker, the void cut, the sort by sub-box |
@@ -138,7 +138,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Sky | HDR (half float) | `scene.backgroundNode` (`sky.ts`) | Near stars and far galaxies, hashed on cube faces |
-| Galaxy | HDR | `MeshBasicNodeMaterial`, back faces of a box (`galaxy.ts`) | Marches starlight and dust; premultiplied over the sky. 12 steps above the dust layer, 48 in it, 12 below |
+| Galaxy | HDR | `MeshBasicNodeMaterial`, back faces of a box (`galaxy.ts`) | Marches starlight and dust; premultiplied over the sky. 12 steps above the dust layer, 48 in it, 12 below. Lit dust glows by the light that reaches it, as 3C 273's band; its far side shades. Each spec may set the disc's gain and tints, the dust's light and tint, and the billow softness; the Milky Way takes white and lavender arms from the ESO and Hubble pictures |
 | Galaxy dust bake | RGBA8 | Two `QuadMesh` passes into a 768 x 8192 atlas at load, read back into a 768 x 512 x 16 `Data3DTexture` (`galaxy.ts`) | In the flow frame (angle, radius, height): R the billow field (two Worley scales stretched along the orbit, eroded by value noise), G the dust six steps toward the core, B the knot sites, A the dust above and below. The march turns it by its lookup angle. Close in, fine noise (cells of R / 400) wears the billow edges, in the flow frame; it fades in once a pixel spans under half a cell |
 | Galaxy arm bake | RGBA16F | One `QuadMesh` pass into a 2048 x 1024 target at load, read in the march (`galaxy.ts`) | In the arm pattern's frame (angle, radius to 1.15 R): R arm light, G young light, B the dust envelope, A pink or blue knots. Each lane is sharp on its arm side and fades slowly inward; its edge ruffles at about 0.3 kpc; feathered spurs cross the arm in groups |
 | Stars | HDR | `SpriteNodeMaterial`, additive (`stars.ts`) | Resolved stars, clusters and knots, dimmed by the dust column |
