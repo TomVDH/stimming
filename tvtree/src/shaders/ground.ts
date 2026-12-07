@@ -24,7 +24,8 @@ void main() {
   vec3 LL = uLanP - vW;
   float ld = dot(LL, LL);
   col += base * uLanC * max(LL.y, 0.0) * inversesqrt(ld) / (1.0 + ld * 2.5) * 4.0;
-  // Moonlight grazes the far side of the patch.
-  col += uMoon * 0.05 * smoothstep(0.0, -3.0, vW.z) * fbm(vW.xz * 6.0);
+  // Moonlight grazes the far side of the patch, smooth and faint.
+  // It fades before the patch edge, so no band shows.
+  col += uMoon * 0.02 * smoothstep(0.0, -2.0, vW.z) * (1.0 - smoothstep(1.6, 3.6, r));
   gl_FragColor = vec4(col, 1.0 - smoothstep(2.6, 5.2, r));
 }`;
