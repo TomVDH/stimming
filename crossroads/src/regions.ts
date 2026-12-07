@@ -96,12 +96,13 @@ export const SPECS: Spec[] = [
     light: LIGHT, tint: TINT, clear: true,
   },
   {
-    id: 'jp', name: 'Japanese', about: 'A flat LED head across the road; the go lamp is blue-green',
+    id: 'jp', name: 'Japanese', about: 'A flat LED head across the road; the go lamp is the bluest green the rules allow',
     mount: 'arm', heads: [{ x: -2.1, y: 5.3, horizontal: true, sections: [{ lamp: 'green', r: 0.125 }, { lamp: 'amber', r: 0.125 }, { lamp: 'red', r: 0.125 }] }],
     source: 'led', pattern: 'cells', body: 'slim', housing: 0xa2a4a2, rough: 0.48, depth: 0.06,
     visor: 'none', visorLen: 0, plate: null, bracket: 'twin',
     pole: { color: 0xa4a9ad, metal: 0.7 },
-    light: { ...LIGHT, green: 0x00e5b8 }, tint: { ...TINT, green: 0x10e0c0 }, smoked: true,
+    // Japan's green is legally green but as blue as allowed; people call it ao.
+    light: { ...LIGHT, green: 0x00d4f0 }, tint: { ...TINT, green: 0x14cfe8 }, smoked: true,
   },
   {
     id: 'tw', name: 'Taiwanese', about: 'Deep green heads; a countdown beside the red lamp',
