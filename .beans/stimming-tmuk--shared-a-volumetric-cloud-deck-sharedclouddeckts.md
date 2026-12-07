@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T00:36:41Z
-updated_at: 2026-12-07T02:04:30Z
+updated_at: 2026-12-07T02:07:10Z
 ---
 
 Tom, 2026-12-06: "weather looks kind of waful -- how do we do it in window seat and train ride and railgun and calaeno etc", then "Shared module".
@@ -26,4 +26,4 @@ Sources, from the cloud survey (2026-12-06):
 - [x] Tone curve (uCdTone) for hosts with no frame curve; Albedo 2.5: no clipped cream, no black cores (Tom: "blending SO off")
 - [ ] Step 3: the storm end: a low ragged deck from below (with stimming-ficy W1)
 - [ ] Flare Stack and Tarp wrap take the module, each in its own chat
-- [ ] Tom's verdict
+- [x] Tom's verdict on steps 1 and 2: "very impressive" (2026-12-06)

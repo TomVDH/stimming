@@ -1,6 +1,6 @@
 # Cloud deck: one shared volume of cloud
 
-Status: steps 1 and 2 built, waiting for Tom's verdict · Bean: `stimming-tmuk`
+Status: steps 1 and 2 built and passed (Tom, 2026-12-06: "very impressive") · Bean: `stimming-tmuk`
 
 Tom, 2026-12-06: "weather looks kind of waful -- how do we do it in window seat and train ride and railgun and calaen oetc", "and tornado alley!", then "Shared module".
 Albedo is the first host. Flare Stack and Tarp wrap are the next testbeds, each in its own chat.
@@ -62,8 +62,8 @@ About 3 to 5 ms a frame at High in the desktop pane; a storm costs most.
 
 | Step | What | State |
 |---|---|---|
-| 1 | The module at part size with history; Albedo's 2D sheet goes from the sky | Built; Tom judges |
-| 2 | Cloud shadows fall on the city and the sea; a storm puts the city under the deck | Built; Tom judges |
+| 1 | The module at part size with history; Albedo's 2D sheet goes from the sky | Passed |
+| 2 | Cloud shadows fall on the city and the sea; a storm puts the city under the deck | Passed |
 | 3 | The storm end: a low ragged deck from below, with `stimming-ficy` W1 | Open |
 | 4 | Flare Stack and Tarp wrap adopt it, each in its own chat | Open |
 | 5 | An `fxlab/` card | Open |
