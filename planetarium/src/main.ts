@@ -19,7 +19,7 @@ import { makeJupiter } from './world/jupiter.ts';
 import { makeVenus } from './world/venus.ts';
 import { angleOf, moonAngle, moonDir, placeSystem } from './world/system.ts';
 import { makeTitan } from './world/titan.ts';
-import { placeMoonGlobes, rideOrbit, turnWorldOf } from './world/moonview.ts';
+import { glintStep, placeMoonGlobes, rideOrbit, turnWorldOf } from './world/moonview.ts';
 import { makeSun } from './world/sun.ts';
 import { makeFar, starOf } from './world/far.ts';
 import { GLIDE_MS, makeRig, type Stops } from './view/rig.ts';
@@ -115,6 +115,8 @@ try {
   // Each world keeps its own true time, in seconds; a moon keeps its world's.
   const time = {} as Record<WorldId, number>;
   for (const id of Object.keys(WORLDS) as WorldId[]) time[id] = 0;
+  // A world's moons run ahead of its clock by this much; the glint cut sets it.
+  const ahead: Partial<Record<WorldId, number>> = {};
   let clockOn = false;
   const clockState = () => {
     const g = globes[state.world], period = Math.abs(days()) * 86400;
@@ -124,7 +126,7 @@ try {
   const day0 = Date.now();
   const system = () => {
     // Other worlds' moons stand on their orbits, on the world's clock.
-    if (homeOf(state.world) !== 'earth') { placeMoonGlobes(globes, homeOf(state.world), state.world, time[homeOf(state.world)]); return; }
+    if (homeOf(state.world) !== 'earth') { placeMoonGlobes(globes, homeOf(state.world), state.world, time[homeOf(state.world)] + (ahead[homeOf(state.world)] ?? 0)); return; }
     const a = moonAngle(angleOf([SUN.x, SUN.y, SUN.z]), day0, time.earth);
     const p = placeSystem(state.world === 'moon' ? 'moon' : 'earth', moonDir(a));
     for (const id of ['earth', 'moon'] as const) {
@@ -210,7 +212,7 @@ try {
     if (cut && rig.turn.dragging) leaveCut();
     if (cut) placeCut(cut);
     const hw = homeOf(state.world), { w, h } = view.frame();
-    points.update({ list: WORLDS[state.world].parent ? undefined : SATS[hw], worldKm: WORLDS[hw].rKm, group: globes[hw].group, camera: view.camera, sun: SUN, t: time[hw], z: rig.cam.z, w, h, off: cut !== null });
+    points.update({ list: WORLDS[state.world].parent ? undefined : SATS[hw], worldKm: WORLDS[hw].rKm, group: globes[hw].group, camera: view.camera, sun: SUN, t: time[hw] + (ahead[hw] ?? 0), z: rig.cam.z, w, h, off: cut !== null });
     sun.update(view.camera, g.spin, WORLDS[state.world].au, state.world === 'earth' ? air : null, n('sun'), starOf(state.world));
   };
   const loop = createLoop(view, step, () => rig.busy(), () => clockOn);
@@ -248,6 +250,8 @@ try {
     if (!c) { leaveCut(); return; }
     if (state.world !== w) { pickWorld(w); ui.setting(`cut_${w}`).set(id, false); }
     cut = c;
+    // The glint cut turns the moon till its sea's glint spot reaches noon.
+    if (c.id === 'glint') ahead[homeOf(w)] = (ahead[homeOf(w)] ?? 0) + glintStep(globes, w, SUN, time[homeOf(w)] + (ahead[homeOf(w)] ?? 0));
     loop.wake();
   };
   // C steps the shown world's cuts, then back to the free view.

@@ -47,6 +47,21 @@ export function orbitsOf(id: WorldId): { km: number[]; lit: number } | null {
   return { km, lit: km.indexOf(s.aKm) };
 }
 
+// The clock's step that turns a locked moon till a spot reaches noon.
+// spot: [latitude, east longitude] in degrees, on the globe's map.
+// sun: the Sun's direction in the moon's tilted frame, its axis +y.
+// t: the world's clock now, in seconds. Returns seconds, under one lap.
+export function noonStep(id: WorldId, spot: [number, number], sun: V3, t: number): number {
+  const s = satOf(id);
+  if (!s) return 0;
+  // On the globe a spot's azimuth is atan2(x, z); the spin adds to it.
+  const phi = 2 * Math.PI * (0.5 + spot[1] / 360);
+  const want = Math.atan2(sun[0], sun[2]) - Math.atan2(-Math.cos(phi), Math.sin(phi));
+  const turn = want - (orbitAngle(s, t) + Math.PI);
+  const lap = 2 * Math.PI;
+  return ((turn % lap) + lap) % lap / lap * s.days * 86400;
+}
+
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };

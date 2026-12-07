@@ -4,7 +4,7 @@
 import { Matrix4, Quaternion, Vector3, type PerspectiveCamera } from 'three/webgpu';
 import { WORLDS, axisOf, type WorldId } from './bodies.ts';
 import type { Globe } from './globe.ts';
-import { placeMoons, rideFrame } from './moons.ts';
+import { noonStep, placeMoons, rideFrame } from './moons.ts';
 
 type V3 = [number, number, number];
 const v = new Vector3();
@@ -32,6 +32,20 @@ export function turnWorldOf(globes: Record<WorldId, Globe>, focus: WorldId, sec:
 }
 
 const B = new Quaternion(), M = new Matrix4(), X = new Vector3(), Y = new Vector3(), Z = new Vector3();
+
+// Each moon's glint spot: [latitude, east longitude], in degrees.
+// Titan: Kraken Mare, east of its middle; the glint then drifts west across it.
+export const GLINT: Partial<Record<WorldId, [number, number]>> = { titan: [71, 55] };
+const L = new Vector3(), U = new Quaternion();
+
+// The clock's step that brings the moon's glint spot to noon, for the glint cut.
+// t: the world's clock now, in seconds.
+export function glintStep(globes: Record<WorldId, Globe>, focus: WorldId, sun: Vector3, t: number): number {
+  const spot = GLINT[focus];
+  if (!spot) return 0;
+  L.copy(sun).applyQuaternion(U.copy(globes[focus].group.quaternion).invert());
+  return noonStep(focus, spot, [L.x, L.y, L.z], t);
+}
 const DEG = Math.PI / 180;
 
 // On a moon the eye rides the orbit: its world holds its place in the frame.

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T05:27:15Z
-updated_at: 2026-12-07T06:25:27Z
+updated_at: 2026-12-07T06:48:01Z
 parent: stimming-f492
 ---
 
@@ -31,3 +31,7 @@ Titan: orange haze over methane lakes. Tom, 2026-12-06: 'titan for saturn'.
 - Tom, 2026-12-06: 'do we have the geography of titan? ... with the filters we can peer beneath its clouds -- same for venus'. Proposed: Cassini's 938 nm global map (USGS, public domain; download needs Tom's yes and a CREDITS.md row). The Filter is a post pass on RGB, so Titan's material needs its own hook: under Near IR the haze thins and the ground shows. Venus (stimming-we09, another session's venus.ts): Magellan's radar map, and the hot ground's glow on the night side near 1 micron.
 
 - Near IR seams blended (Tom: 'can the near IR stiches be blended'): a gradient rebuild of the TIFF; no-data patches clear to haze. Next, its own change: sun glint on the northern seas.
+
+- Sun glint on the northern seas under Near IR (Tom: 'Yes, glint'): sea mask from the map's coarse level past 58° N; lobe, Schlick Fresnel, haze both ways. Checked on WebGPU and WebGL2 at Kraken's noon, high phase.
+
+- Sun glint cut (Tom: 'add aglint cut but also rotate titan so the glitn goes over more glitn surface'): Titan turns till Kraken's spot (71 N, 55 E) reaches noon; the eye behind the north pole, aimed at the spot, 12 degree lens; a broad haze sheen lights the whole sea round the core.

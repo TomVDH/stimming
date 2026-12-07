@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MOONS, WORLDS } from '../planetarium/src/world/bodies.ts';
-import { orbitAngle, placeMoons, rideFrame, satOf } from '../planetarium/src/world/moons.ts';
+import { noonStep, orbitAngle, placeMoons, rideFrame, satOf } from '../planetarium/src/world/moons.ts';
 
 const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
 const same = v => v;
@@ -77,4 +77,16 @@ test('the ride frame holds the world at its screen point, its axis up', () => {
   near(c[1] / k, sy, 1e-12);
   // The world's axis points up the screen.
   assert.ok(dot(n, y) > 0);
+});
+
+test("the noon step brings a locked moon's spot under the Sun's meridian", () => {
+  const sun = [-0.866, -0.082, 0.5];
+  for (const t0 of [0, 1e5, 9e5]) {
+    const dt = noonStep('titan', [71, 55], sun, t0), s = satOf('titan');
+    assert.ok(dt >= 0 && dt < s.days * 86400);
+    // The spot's azimuth after the step, on the turned globe.
+    const phi = 2 * Math.PI * (0.5 + 55 / 360), spin = orbitAngle(s, t0 + dt) + Math.PI;
+    const az = Math.atan2(-Math.cos(phi), Math.sin(phi)) + spin, want = Math.atan2(sun[0], sun[2]);
+    near(Math.cos(az - want), 1, 1e-9);
+  }
 });

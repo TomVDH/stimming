@@ -62,6 +62,12 @@ export const CUTS: Partial<Record<WorldId, Cut[]>> = {
     { id: 'before', label: 'Before Saturn', ref: 'saturn', eye: [180, 0.8, 40], lens: 10 },
     // After Cassini's portraits: the full haze disc, the Sun behind the camera.
     { id: 'portrait', label: 'Cassini portrait', eye: [15, 10, 5.5], lens: 26 },
+    // Cassini, 2014: the Sun's glint on Kraken Mare, at high phase, in the near infrared.
+    // From behind the north pole, the glint falls at 71 degrees north on the Sun's meridian.
+    // The elevation holds for Titan's season here: the Sun 4.7 degrees south.
+    // The aim is the glint spot; the long lens fills the frame with the sea.
+    // Taking the cut turns Titan till Kraken Mare's spot reaches noon (main.ts).
+    { id: 'glint', label: 'Sun glint', ref: 'sun', eye: [180, 44.47, 5], at: [0, 71, 1], lens: 12 },
   ],
   jupiter: [
     // Cassini, 2000: the full disc in daylight, the Sun behind the camera.
