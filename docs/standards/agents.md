@@ -62,6 +62,10 @@ Some pieces run only in Claude Code. Another agent reads the same files by hand.
 | Vault writes | Through the `adjudant` skill | Leave the note in the bean; a Claude session writes the vault |
 | Plugin skills (`superpowers:*`, `hookify:*`, `/code-review`, `grill-with-docs`) | Invoked by name | Do the same step in plain chat: brainstorm before a feature, debug systematically, review before merge |
 
+## Delegation
+
+Claude hands plain work to Kimi and Gemini: `docs/standards/delegation.md`.
+
 ## Working in a shared checkout
 
 Toy chats share one checkout. Rules for git and commits: `docs/standards/process.md`.

@@ -31,6 +31,7 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | A TypeScript port or toy | `docs/standards/typescript.md` |
 | Beans, git, QA, sign-off | `docs/standards/process.md` |
 | Instruction files, skills, memory | `docs/standards/agents.md` |
+| Handing work to Kimi or Gemini | `docs/standards/delegation.md` |
 | A toy | `docs/toys/<id>.md` (when it exists) |
 | The menu (`index.html`, `shared/menu/`) | `docs/menu.md` |
 | `shared/`, `icons/`, a workbench | The `AGENTS.md` in that folder |
@@ -72,6 +73,7 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | Share cards (og:image) | `npx -y -p playwright@1.63.0 node tools/sharecards.mjs [id ...]` with the dev server up (writes `shared/cards/<id>.jpg`). Tom runs it: agents never launch Playwright. |
 | Share tags on toy pages | `node tools/ogtags.mjs [id ...]` after the cards (writes the og:* and twitter:card block after each toy's `<title>`) |
 | Work items | `beans prime` |
+| Delegate a plain task | `tools/delegate.sh <kimi\|gemini> <read\|write> <brief.md>` |
 
 ## Where things live
 

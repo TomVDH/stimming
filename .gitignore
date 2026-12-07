@@ -61,3 +61,6 @@ __pycache__/
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js
+
+# Delegate run logs from tools/delegate.sh.
+.delegate/
