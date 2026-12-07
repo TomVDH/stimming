@@ -172,7 +172,7 @@ export const STARS = {
     ...FLARE, promSz: [0.7, 1.4], flare: 1.3, cme: [1.2, 0.8, 1, 0.67], spots: 1.5, day: 83, ribbon: 2.4, sat: 1.4, bubble: 0.3, superflare: 1.6,
     row: 1, rsun: 0.154, expo: 1, hotW: 1, coolW: 1.2, loop: 0.8, prom: 0.9, dust: 0, rays: 0.7,
     hal: [1, 0.3, 0.1], streak: [1, 0.5, 0.3],
-    disk: [1.7, 0.8, 0.1, 0.45], disk2: [40, 1.2, 0.7, 0.15], tex: [120, 12, 0.2, 0.7],
+    disk: [1.7, 0.8, 0.1, 0.45], disk2: [40, 1.2, 0.7, 0.15], tex: [190, 18, 0.2, 0.7],
     wide: 'none', long: 'none', root: 261.63,
   },
   // Zeta Ophiuchi: an O star, nine suns wide, hot violet blue.
@@ -361,9 +361,9 @@ export const STARS = {
   hubblev1: {
     ...FLARE, promSz: [1.6, 0.6], flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 0, rain: 0.4, bubble: 0.2,
     beat: { days: 31.4, swell: 0.08, light: 0.45 },
-    row: 11, rsun: 150, expo: 1, hotW: 1, coolW: 1.05, loop: 0.5, prom: 0.6, dust: 0.08, rays: 1,
+    row: 28, rsun: 150, expo: 1, hotW: 1, coolW: 1.05, loop: 0.5, prom: 0.6, dust: 0.08, rays: 1,
     hal: [1, 0.62, 0.3], streak: [1, 0.78, 0.5],
-    disk: [1.7, 0.6, 0.08, 0.36], disk2: [90, 0.5, 0.35, 0.08], tex: [40, 8, 0.1, 0.5],
+    disk: [1.7, 0.75, 0.08, 0.36], disk2: [90, 0.5, 0.35, 0.08], tex: [24, 6, 0.1, 0.55],
     wide: 'none', long: 'none', root: 174.61,
   },
   // Gaia BH1: a sun-like star round a dormant black hole of 9.6 suns, every 186 days, 1.4 AU apart.
@@ -517,9 +517,9 @@ export const STARS = {
   // Doppler images show dark polar caps and a spot wider than the whole Sun.
   xxtri: {
     ...FLARE, promSz: [1.4, 0.8], flare: 1.5, cme: [1, 1, 1, 0], spots: 0.8, day: 24, ribbon: 1.6, bubble: 0.2, starspot: [1, 1.0, 0.75, 0.6], spotSz: 1.6,
-    row: 16, rsun: 10, expo: 1, hotW: 1, coolW: 1.1, loop: 0.6, prom: 0.7, dust: 0.1, rays: 0.85,
+    row: 0, rsun: 10, expo: 1, hotW: 1, coolW: 1.1, loop: 0.6, prom: 0.7, dust: 0.1, rays: 0.85,
     hal: [1, 0.4, 0.14], streak: [1, 0.6, 0.32],
-    disk: [1.85, 1, 0.02, 0.32], disk2: [100, 0.6, 0.4, 0.1], tex: [40, 7, 0.08, 0.7],
+    disk: [1.85, 1, 0.02, 0.32], disk2: [100, 0.6, 0.4, 0.1], tex: [22, 5, 0.08, 0.7],
     wide: 'none', long: 'none', root: 196,
   },
   // Epsilon Aurigae: an F supergiant, about 143 to 358 suns wide; 200 here.
