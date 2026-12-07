@@ -1,6 +1,7 @@
 // Cars: they queue at the stop line on red, go on green, and wait while walkers are on the road.
 // Each lane follows a leader by the intelligent driver model.
-import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
+import { BoxGeometry, Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
+import { KINDS, kindGeometry } from './models.ts';
 import type { Lane } from './lanes.ts';
 import { Glints } from '../city/glints.ts';
 import type { Car } from '../crowd/cycle.ts';
@@ -13,34 +14,16 @@ const V0 = 11, A = 1.6, B = 2.6, S0 = 2.2, T = 1.3;
 const ARRIVE = 15, QUEUE = 10, LEN = 4.5;
 // Fade at the lane ends, metres.
 const FADE = 14;
-// Body colours, sRGB: white, silver, greys, black, a few colours, and taxi green.
-const PAINT = [0xeeeeea, 0xe6e6e2, 0xb9bcc0, 0x8c9095, 0x3a3d42, 0x16171a, 0x16171a, 0x22314f, 0x6e1f22, 0x1f3d33, 0x2c4a3a];
-
 const rnd = Math.random;
 
-// A car: a lower body and a cabin, 4.4 m long, nose along +z.
-function carGeometry() {
-  const body = new BoxGeometry(1.72, 0.75, 4.4);
-  body.translate(0, 0.55, 0);
-  const cab = new BoxGeometry(1.5, 0.6, 2.2);
-  cab.translate(0, 1.2, -0.25);
-  const g = new BufferGeometry();
-  const parts = [body, cab].map(b => b.toNonIndexed());
-  const cat = (k: string) => {
-    const arrs = parts.map(p => p.getAttribute(k).array as Float32Array);
-    const out = new Float32Array(arrs.reduce((n, a) => n + a.length, 0));
-    let o = 0;
-    for (const a of arrs) { out.set(a, o); o += a.length; }
-    return out;
-  };
-  g.setAttribute('position', new Float32BufferAttribute(cat('position'), 3));
-  g.setAttribute('normal', new Float32BufferAttribute(cat('normal'), 3));
-  for (const b of [body, cab, ...parts]) b.dispose();
-  return g;
-}
-
 export class Cars {
-  readonly mesh: InstancedMesh;
+  readonly mesh = new Group();
+  // One mesh per kind; a car shows in its own kind's mesh only.
+  private bodies: InstancedMesh[];
+  private kind = new Uint8Array(MAX);
+  private colors: InstancedBufferAttribute;
+  private signs: InstancedMesh;
+  private signMat = new MeshBasicMaterial({ color: 0x000000, toneMapped: false });
   private heads: InstancedMesh;
   private tails: InstancedMesh;
   private headMat = new MeshBasicMaterial({ color: 0x000000, toneMapped: false });
@@ -61,25 +44,32 @@ export class Cars {
   private sc = new Vector3();
   private up = new Vector3(0, 1, 0);
   private col = new Color();
+  private zero = new Matrix4().makeScale(0, 0, 0);
+  private lm = new Matrix4();
+  private tm = new Matrix4();
 
   constructor(private lanes: Lane[]) {
-    const mat = new MeshStandardMaterial({ roughness: 0.35, metalness: 0.3 });
-    this.mesh = new InstancedMesh(carGeometry(), mat, MAX);
-    this.mesh.castShadow = true;
-    this.mesh.count = 0;
-    this.mesh.frustumCulled = false;
-    const colors = new Float32Array(MAX * 3);
-    for (let i = 0; i < MAX; i++) this.col.setHex(PAINT[Math.floor(rnd() * PAINT.length)]).toArray(colors, i * 3);
-    this.mesh.instanceColor = new InstancedBufferAttribute(colors, 3);
-    // Two lamps at the nose, two at the tail, as one thin bar each.
-    const head = new BoxGeometry(1.4, 0.14, 0.05);
-    head.translate(0, 0.72, 2.21);
-    const tail = new BoxGeometry(1.5, 0.14, 0.05);
-    tail.translate(0, 0.78, -2.21);
+    // Glossy paint; the dark glass shares it.
+    const mat = new MeshStandardMaterial({ roughness: 0.3, metalness: 0.35, vertexColors: true });
+    this.colors = new InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
+    this.bodies = KINDS.map((_, k) => {
+      const m = new InstancedMesh(kindGeometry(k), mat, MAX);
+      m.castShadow = true;
+      m.count = 0;
+      m.frustumCulled = false;
+      m.instanceColor = this.colors;
+      this.mesh.add(m);
+      return m;
+    });
+    // Lamps as thin bars, placed at each car's nose and tail; the taxi's roof sign.
+    const head = new BoxGeometry(1.3, 0.13, 0.05);
+    const tail = new BoxGeometry(1.4, 0.13, 0.05);
+    const sign = new BoxGeometry(0.5, 0.18, 0.22);
     this.heads = new InstancedMesh(head, this.headMat, MAX);
     this.tails = new InstancedMesh(tail, this.tailMat, MAX);
+    this.signs = new InstancedMesh(sign, this.signMat, MAX);
     this.tails.instanceColor = new InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
-    for (const l of [this.heads, this.tails]) { l.count = 0; l.frustumCulled = false; this.mesh.add(l); }
+    for (const l of [this.heads, this.tails, this.signs]) { l.count = 0; l.frustumCulled = false; this.mesh.add(l); }
     this.mesh.add(this.glints.mesh);
     // Lanes start part full, so the first frame has traffic.
     this.next = new Float32Array(lanes.length).map(() => rnd() * ARRIVE);
@@ -91,18 +81,23 @@ export class Cars {
   private add(k: number, s: number, v: number) {
     const i = this.n++;
     this.lane[i] = k; this.s[i] = s; this.v[i] = v; this.gone[i] = 0;
+    // A kind by its share of the traffic, then a paint for that kind.
+    let r = rnd(), kind = 0;
+    while (kind < KINDS.length - 1 && r > KINDS[kind].share) { r -= KINDS[kind].share; kind++; }
+    this.kind[i] = kind;
+    const paint = KINDS[kind].paint;
+    this.col.setHex(paint[Math.floor(rnd() * paint.length)]);
+    this.colors.setXYZ(i, this.col.r, this.col.g, this.col.b);
+    this.colors.needsUpdate = true;
   }
   private drop(i: number) {
     const j = --this.n;
     if (i === j) return;
     this.lane[i] = this.lane[j]; this.s[i] = this.s[j]; this.v[i] = this.v[j]; this.gone[i] = this.gone[j];
-    const c = this.mesh.instanceColor;
-    if (c) {
-      const r = c.getX(i), g = c.getY(i), b = c.getZ(i);
-      c.setXYZ(i, c.getX(j), c.getY(j), c.getZ(j));
-      c.setXYZ(j, r, g, b);
-      c.needsUpdate = true;
-    }
+    this.kind[i] = this.kind[j];
+    const c = this.colors;
+    c.setXYZ(i, c.getX(j), c.getY(j), c.getZ(j));
+    c.needsUpdate = true;
   }
 
   get count() { return this.n; }
@@ -157,6 +152,7 @@ export class Cars {
   setNight(lamps: number) {
     this.night = Math.min(1, Math.max(0, (lamps - 0.25) / 0.35));
     this.headMat.color.setRGB(1, 0.95, 0.85).multiplyScalar(0.15 + 2.2 * this.night);
+    this.signMat.color.setRGB(1, 0.86, 0.55).multiplyScalar(0.5 + 1.2 * this.night);
     this.glints.gain = this.night;
   }
 
@@ -174,28 +170,33 @@ export class Cars {
       this.q.setFromAxisAngle(this.up, Math.atan2(bx - ax, bz - az));
       this.sc.setScalar(Math.max(0.001, size));
       this.m.compose(this.p, this.q, this.sc);
-      this.mesh.setMatrixAt(i, this.m);
-      this.heads.setMatrixAt(i, this.m);
-      this.tails.setMatrixAt(i, this.m);
+      const kd = KINDS[this.kind[i]], half = kd.len / 2;
+      for (let b = 0; b < this.bodies.length; b++) this.bodies[b].setMatrixAt(i, b === this.kind[i] ? this.m : this.zero);
+      // Lamps sit at the nose and tail of this kind, at its lamp height.
+      this.heads.setMatrixAt(i, this.lm.copy(this.m).multiply(this.tm.makeTranslation(0, kd.lamp, half + 0.02)));
+      this.tails.setMatrixAt(i, this.lm.copy(this.m).multiply(this.tm.makeTranslation(0, kd.lamp + 0.06, -half - 0.02)));
+      this.signs.setMatrixAt(i, kd.sign ? this.lm.copy(this.m).multiply(this.tm.makeTranslation(0, kd.sign, -0.45)) : this.zero);
       // Tail lights: dim at night, bright when the car stands or brakes.
       const brake = this.v[i] < 2 ? 1 : 0;
       const r = 0.12 + 0.6 * this.night + 1.6 * brake * (0.4 + 0.6 * this.night);
       tc.setXYZ(i, r, r * 0.06, r * 0.05);
       const fx = (bx - ax) / L, fz = (bz - az) / L, ux = fx * size, uz = fz * size, x = this.p.x, z = this.p.z;
-      this.glints.put(2 * i, x + ux * 2.21, 0.72 * size, z + uz * 2.21, 1, 0.95, 0.85, 0.9 * size, fx, fz);
-      this.glints.put(2 * i + 1, x - ux * 2.21, 0.78 * size, z - uz * 2.21, r * 0.5, r * 0.03, r * 0.025, 0.8 * size, -fx, -fz);
+      this.glints.put(2 * i, x + ux * half, kd.lamp * size, z + uz * half, 1, 0.95, 0.85, 0.9 * size, fx, fz);
+      this.glints.put(2 * i + 1, x - ux * half, (kd.lamp + 0.06) * size, z - uz * half, r * 0.5, r * 0.03, r * 0.025, 0.8 * size, -fx, -fz);
     }
     this.glints.show(2 * this.n);
-    for (const m of [this.mesh, this.heads, this.tails]) { m.count = this.n; m.instanceMatrix.needsUpdate = true; }
+    for (const m of [...this.bodies, this.heads, this.tails, this.signs]) { m.count = this.n; m.instanceMatrix.needsUpdate = true; }
     tc.needsUpdate = true;
   }
 
   dispose() {
-    for (const m of [this.mesh, this.heads, this.tails]) m.geometry.dispose();
-    (this.mesh.material as MeshStandardMaterial).dispose();
+    const all = [...this.bodies, this.heads, this.tails, this.signs];
+    for (const m of all) m.geometry.dispose();
+    (this.bodies[0].material as MeshStandardMaterial).dispose();
     this.headMat.dispose();
+    this.signMat.dispose();
     this.glints.dispose();
     this.tailMat.dispose();
-    this.mesh.dispose(); this.heads.dispose(); this.tails.dispose();
+    for (const m of all) m.dispose();
   }
 }
