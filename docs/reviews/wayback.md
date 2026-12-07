@@ -37,6 +37,7 @@ Clean.
 - **Why it matters:** A visitor cannot guess it leads to the toy's story, so few will try it.
 - **Breaks:** match between system and the real world.
 - **Change:** Let the label or its accessible name say it goes down to the toy's writing.
+- **Done 2026-12-06:** the label reads MUSINGS ↓; the accessible name says where it goes.
 
 **The divider is a dead strip between the two links**
 - **What happens:** MAIN MENU ends at 516 px and MUSINGS starts at 524 px; the 8 px pipe between them takes no click. The glyph's centre is 4 px from it.

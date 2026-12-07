@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T00:49:50Z
-updated_at: 2026-12-07T02:55:31Z
+updated_at: 2026-12-07T03:07:48Z
 parent: stimming-wr49
 ---
 
@@ -15,6 +15,6 @@ Tom, 2026-12-06: "ok proceed" on the way-back UX pass with evaluate, emil-design
 - [x] Major: a click on the glyph goes to the menu from the first frame
 - [x] Major: touch opens and holds the links
 - [ ] Minor: a constant home cue at rest
-- [ ] Minor: Musings says where it goes
+- [x] Minor: Musings says where it goes
 - [ ] Minor: no dead strip at the divider
 - [ ] Tom judges each change live
