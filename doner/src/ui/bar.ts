@@ -4,6 +4,8 @@ import { renderer, TOY } from '../setup.ts';
 import { state } from '../state.ts';
 import { freshCone } from '../meat.ts';
 import { KNIFE } from '../knife.ts';
+import { MEAT, setMeat } from '../flesh.ts';
+import type { MeatKey } from '../flesh.ts';
 import type { KnifeKey } from '../knife.ts';
 import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
@@ -23,6 +25,10 @@ const camRow = (id: CamKey, label: string, min: number, max: number, step: numbe
 const heatRow = (id: HeatKey, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: HEAT[id], persist: true, group,
   onInput: (v: number) => { HEAT[id] = v; setHeat(); wake(); },
+});
+const meatRow = (id: MeatKey, label: string, min: number, max: number, step: number, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step, value: MEAT[id], persist: true, group,
+  onInput: (v: number) => { MEAT[id] = v; setMeat(); wake(); },
 });
 const knifeRow = (id: KnifeKey, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: KNIFE[id], persist: true, group,
@@ -46,6 +52,11 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { HEAT.half = v * Math.PI / 180; wake(); } },
     heatRow('glow', 'Burner glow', 0, 3, 0.01),
     heatRow('light', 'Burner light', 0, 8, 0.05),
+    meatRow('layers', 'Layers', 10, 120, 1, 'Meat'),
+    meatRow('fat', 'Fat', 0, 1.5, 0.01),
+    meatRow('char', 'Char', 0, 1.5, 0.01),
+    meatRow('bump', 'Relief', 0, 0.015, 0.0005),
+    meatRow('shine', 'Shine', 0, 1.5, 0.01),
     knifeRow('thin', 'Slice', 0.002, 0.04, 0.001, 'Knife'),
     knifeRow('drift', 'Drift to thick', 0, 1.5, 0.01),
     { id: 'fill', label: 'Fill', type: 'slider' as const, min: 0, max: 1.5, step: 0.01, value: fill.intensity, persist: true, group: 'Light',

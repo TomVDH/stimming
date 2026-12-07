@@ -1,21 +1,21 @@
 // The meat: a mesh from the cone grid, rebuilt where cut.
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, MeshStandardMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshStandardMaterial } from 'three';
 import { clean, makeCone, rowY, stack } from './cone.ts';
 import { MEAT_H, MEAT_Y0, R_BOT, R_TOP, spinning } from './scene/world.ts';
+import { fleshMaterial, fleshU } from './flesh.ts';
 
 // Rows up the spit and columns round it.
 const NH = 96;
 const NA = 192;
 export const cone = makeCone(NH, NA, MEAT_Y0, MEAT_H);
 
-// The crust by brown: pale fresh cut, golden, then roast.
-const PALE = new Color('#c9a08c'), GOLD = new Color('#c4843f'), ROAST = new Color('#8a4c24');
 
 // The seam column repeats, so the mesh closes round the spit.
 const W = NA + 1;
 const pos = new Float32Array(NH * W * 3);
 const nrm = new Float32Array(NH * W * 3);
-const col = new Float32Array(NH * W * 3);
+// The crust brown per vertex; the shader draws the meat from it.
+const brown = new Float32Array(NH * W);
 const idx = new Uint32Array((NH - 1) * NA * 6);
 const sin = new Float32Array(W), cos = new Float32Array(W);
 for (let j = 0; j < W; j++) { sin[j] = Math.sin(j / NA * Math.PI * 2); cos[j] = Math.cos(j / NA * Math.PI * 2); }
@@ -27,13 +27,12 @@ for (let i = 0, k = 0; i < NH - 1; i++) {
   }
 }
 const geo = new BufferGeometry();
-const aPos = new BufferAttribute(pos, 3), aNrm = new BufferAttribute(nrm, 3), aCol = new BufferAttribute(col, 3);
+const aPos = new BufferAttribute(pos, 3), aNrm = new BufferAttribute(nrm, 3), aBrown = new BufferAttribute(brown, 1);
 geo.setAttribute('position', aPos);
 geo.setAttribute('normal', aNrm);
-geo.setAttribute('color', aCol);
+geo.setAttribute('aBrown', aBrown);
 geo.setIndex(new BufferAttribute(idx, 1));
-const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0 });
-export const body = new Mesh(geo, mat);
+export const body = new Mesh(geo, fleshMaterial());
 // The mesh stays in view; culling costs a bounds pass per cut.
 body.frustumCulled = false;
 spinning.add(body);
@@ -47,7 +46,7 @@ function fan(i: number, up: number) {
   g.setAttribute('position', new BufferAttribute(p, 3));
   g.setAttribute('normal', new BufferAttribute(n, 3));
   g.setIndex(new BufferAttribute(f, 1));
-  const m = new Mesh(g, new MeshStandardMaterial({ color: ROAST, roughness: 0.8, side: DoubleSide }));
+  const m = new Mesh(g, new MeshStandardMaterial({ color: fleshU.uRoast.value, roughness: 0.7, side: DoubleSide }));
   m.frustumCulled = false;
   spinning.add(m);
   return { i, p, a: g.getAttribute('position') as BufferAttribute };
@@ -56,26 +55,20 @@ const ends = [fan(0, -1), fan(NH - 1, 1)];
 
 const R = (i: number, j: number) => cone.r[i * NA + ((j % NA) + NA) % NA];
 
-// Writes the crust colour of row i from its brown.
+// Copies the crust brown of row i to its vertices.
 function tone(i: number) {
-  for (let j = 0; j < W; j++) {
-    const br = cone.b[i * NA + (j % NA)], v = (i * W + j) * 3;
-    const lo = br < 0.5, x = lo ? PALE : GOLD, y = lo ? GOLD : ROAST, t = lo ? br * 2 : br * 2 - 1;
-    col[v] = x.r + (y.r - x.r) * t;
-    col[v + 1] = x.g + (y.g - x.g) * t;
-    col[v + 2] = x.b + (y.b - x.b) * t;
-  }
+  for (let j = 0; j < W; j++) brown[i * W + j] = cone.b[i * NA + (j % NA)];
 }
 
-// Writes the rows the last cuts touched, and the colours that changed.
+// Writes the rows the last cuts touched, and the crust that changed.
 export function rebuild() {
   const c = cone;
   const cut = c.hi >= c.lo, browned = c.thi >= c.tlo;
   if (!cut && !browned) return;
-  // A cut also resets the crust, so its rows take new colours.
+  // A cut resets the crust, so its rows take a new brown.
   const t0 = Math.min(cut ? c.lo : NH, browned ? c.tlo : NH), t1 = Math.max(cut ? c.hi : -1, browned ? c.thi : -1);
   for (let i = t0; i <= t1; i++) tone(i);
-  aCol.clearUpdateRanges(); aCol.addUpdateRange(t0 * W * 3, (t1 - t0 + 1) * W * 3); aCol.needsUpdate = true;
+  aBrown.clearUpdateRanges(); aBrown.addUpdateRange(t0 * W, (t1 - t0 + 1) * W); aBrown.needsUpdate = true;
   if (cut) shape(c.lo, c.hi);
   clean(c);
 }
@@ -119,6 +112,8 @@ function shape(lo: number, hi: number) {
 // A fresh cone on the spit.
 export function freshCone() {
   stack(cone, R_BOT, R_TOP, (Math.random() * 2 ** 31) | 0);
+  // Each cone has its own layers and crisp bits.
+  fleshU.uSeed.value = Math.random() * 100;
   rebuild();
 }
 freshCone();

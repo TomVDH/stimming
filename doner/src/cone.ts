@@ -56,7 +56,7 @@ export function stack(c: Cone, rBot: number, rTop: number, seed: number) {
     const base = (rBot + (rTop - rBot) * t) * (0.94 + 0.06 * Math.sqrt(ends));
     for (let j = 0; j < c.na; j++) {
       const th = j / c.na * TAU;
-      let f = 1 + 0.004 * Math.sin(t * layers * TAU + lph + Math.sin(th * 3) * 0.6);
+      let f = 1 + 0.002 * Math.sin(t * layers * TAU + lph + Math.sin(th * 3) * 0.6);
       for (const l of lumps) f += l.amp * Math.sin(l.k * th + l.ph) * Math.sin(t * l.fy + l.py);
       c.r[i * c.na + j] = base * f;
       c.b[i * c.na + j] = 1;
