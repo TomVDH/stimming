@@ -9,8 +9,8 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 |---|---|
 | Dutch | None yet (Tom sets it) |
 | Motto | None yet (Tom sets it) |
-| Shelf | Lab, tag "Stimmings Lab", Slate |
-| Stage | None |
+| Shelf | Main, number 105, concept, toy version 1.5 (Tom, 2026-12-07); on Slate |
+| Stage | Concept (Tom, 2026-12-07) |
 | Series | None |
 | Accent | `oklch(0.80 0.16 70)`, signal amber |
 | Sound | No |

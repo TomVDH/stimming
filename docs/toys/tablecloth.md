@@ -4,8 +4,8 @@
 |---|---|
 | Dutch | Tafelkleedtruc /ˈtaːfəlkleːtˌtrʏk/ (draft) |
 | Motto | The dishes are feeling surprisingly optimistic. |
-| Shelf | Main shelf, number 92 (Tom, 2026-11-30: "promote table cloth yank as an alpha toy") |
-| Stage | alpha |
+| Shelf | Main, number 107, beta, toy version 1.5 (Tom, 2026-12-07); on Slate |
+| Stage | Beta (Tom, 2026-12-07) |
 | Series | None |
 | Accent | `oklch(0.6 0.17 22)` |
 | Sound | Yes |

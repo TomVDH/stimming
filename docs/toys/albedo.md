@@ -6,8 +6,8 @@ Named by Claude, kept by Tom, 2026-11-30 ("Keep Albedo"). Bean `stimming-rdgr`.
 |---|---|
 | Dutch | Albedo /ɑlˈbeːdoː/ |
 | Motto | None |
-| Shelf | Lab |
-| Stage | None |
+| Shelf | Main, number 109, alpha, toy version 1.5 (Tom, 2026-12-07); on Slate |
+| Stage | Alpha (Tom, 2026-12-07) |
 | Series | None |
 | Accent | `oklch(0.92 0.04 230)` |
 | Sound | No |

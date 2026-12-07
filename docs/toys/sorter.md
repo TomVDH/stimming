@@ -5,8 +5,8 @@
 |---|---|
 | Dutch | None |
 | Motto | None |
-| Shelf | Slate, tag "Stimmings Lab"; icon `shared/menu/icons/sorter.js` |
-| Stage | None |
+| Shelf | Main, number 106, alpha, toy version 1.5 (Tom, 2026-12-07); on Slate |
+| Stage | Alpha (Tom, 2026-12-07) |
 | Series | None |
 | Accent | `oklch(0.72 0.12 60)` |
 | Sound | No |

@@ -120,4 +120,14 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Tesseract](https://tomvdh.github.io/stimming/tesseract/) | Hyperkubus | A cube with more going on than it can explain. |
 | [Turing skin](https://tomvdh.github.io/stimming/turing/) |  | Spots and stripes figuring themselves out. |
 | [Deep Field](https://tomvdh.github.io/stimming/deepfield/) | Heelal | Every smudge is a city of suns. |
+| [Stir vortex](https://tomvdh.github.io/stimming/stirbar/) | Roerkolk | A tiny whirlpool with a day job. |
+| [Lathe](https://tomvdh.github.io/stimming/lathe/) |  |  |
+| [Döner](https://tomvdh.github.io/stimming/doner/) |  |  |
+| [Pottery wheel](https://tomvdh.github.io/stimming/pottery/) |  |  |
+| [Hydraulic press](https://tomvdh.github.io/stimming/press/) |  |  |
+| [Lonely light](https://tomvdh.github.io/stimming/crossroads/) |  |  |
+| [Parcel sorter](https://tomvdh.github.io/stimming/sorter/) |  |  |
+| [Tablecloth yank](https://tomvdh.github.io/stimming/tablecloth/) | Tafelkleedtruc | The dishes are feeling surprisingly optimistic. |
+| [Wafer hunt](https://tomvdh.github.io/stimming/wafer/) | Wafeljacht | Someone hid doodles where the transistors live. |
+| [Albedo](https://tomvdh.github.io/stimming/albedo/) | Albedo |  |
 <!-- /gen:toys -->

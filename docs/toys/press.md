@@ -5,8 +5,8 @@
 |---|---|
 | Dutch | None yet |
 | Motto | None yet |
-| Shelf | Lab, tag "Stimmings Lab", Slate |
-| Stage | None |
+| Shelf | Main, number 104, beta, toy version 1.5 (Tom, 2026-12-07); on Slate |
+| Stage | Beta (Tom, 2026-12-07) |
 | Series | None |
 | Accent | `oklch(0.70 0.02 250)` |
 | Sound | No |
