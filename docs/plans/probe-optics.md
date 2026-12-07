@@ -216,6 +216,8 @@ Tom, 2026-12-06: Voyager first, in Planetarium.
 | New Horizons LORRI (photos) | <https://photojournal.jpl.nasa.gov/catalog/PIA09248> · <https://photojournal.jpl.nasa.gov/catalog/PIA19947> |
 | DSCOVR EPIC | <https://commons.wikimedia.org/wiki/File:Earth-DSCOVR-20150706.png> · <https://epic.gsfc.nasa.gov/galleries/2016/lunar_transit> |
 
+Deep Field adopted the cameras and filters (Tom, 2026-12-06: 'yes'): its final pass in `deepfield/src/post.ts`, its rows from `shared/probeui.js`.
+
 ## 7. Wavelength filters
 
 Tom, 2026-12-06: "can we also get a wavelenght filter for all commonly imaged wavelengths as well -- serate control".

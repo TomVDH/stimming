@@ -17,6 +17,7 @@ import { createBeyond } from './objects/beyond.ts';
 import { OBJECTS, byId, type Disc, type Ell, type Obj, type Web } from './objects.ts';
 import { createBar, RATES } from './ui/bar.ts';
 import { probeRows } from '../../shared/probeui.js';
+import { probeRows } from '../../shared/probeui.js';
 import { makeInfo } from './ui/info.ts';
 import { createSound } from './sound.ts';
 
@@ -60,7 +61,11 @@ const H = { pick: (_id: string) => {}, poke: () => {}, info: () => {}, card: () 
 // The probe camera and the filter; the view applies them once it stands.
 let applyProbe = () => {};
 const probe = probeRows('deepfield', () => applyProbe());
+// The probe camera and the filter; the view applies them once it stands.
+let applyProbe = () => {};
+const probe = probeRows('deepfield', () => applyProbe());
 const bar = createBar({
+  probe,
   probe,
   objects: OBJECTS, get: () => st.id, pick: id => H.pick(id), rate: () => st.rate,
   cycleRate: () => { const i = RATES.findIndex(r => r[0] === st.rate); st.rate = RATES[(i + 1) % RATES.length][0]; save('rate', st.rate); H.poke(); },
@@ -176,6 +181,8 @@ try {
   };
   H.pick = id => { if (id !== obj.id) show(id); };
   H.poke = () => view.poke();
+  applyProbe = () => { view.post.probe(probe.probeNow()); view.post.band(probe.bandNow()); view.poke(); };
+  applyProbe();
   applyProbe = () => { view.post.probe(probe.probeNow()); view.post.band(probe.bandNow()); view.poke(); };
   applyProbe();
   H.info = () => info.press(obj.id);

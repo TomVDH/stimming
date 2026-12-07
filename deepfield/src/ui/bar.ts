@@ -28,6 +28,8 @@ export function createBar(h: {
   cycleRate(): void;
   motion: string;
   onMotion(v: string): void;
+  // The probe camera's and the filter's rows, from shared/probeui.js.
+  probe: { settings: object[]; dev: object[]; bind(ui: unknown): void };
   info(): void;
   card(): void;
 }) {
@@ -52,11 +54,14 @@ export function createBar(h: {
         options: [{ value: 'lively', label: 'Lively' }, { value: 'calm', label: 'Calm' }], onPick: (v: string) => h.onMotion(v) },
       { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
         options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => h.card() },
+      ...h.probe.settings,
     ],
     quality: true,
+    dev: h.probe.dev,
     keys: [['scroll', 'zoom'], ['drag', 'tilt'], ['L', 'next stop'], ['[ ]', 'step objects'], ['I', 'card']],
     help: [['scroll', 'Zoom in and out'], ['pinch', 'Zoom in and out'], ['drag', 'Tilt the object'], ['- =', 'Zoom out and in'],
       ['L', 'Glide to the next stop'], ['O', 'Pick an object'], ['[ ]', 'Step through the objects'], ['T', 'Change the turn speed'], ['I', 'The card; again, the article']],
   } });
+  h.probe.bind(ui);
   return { ui, refresh() { const a = ui.action('object'); if (a) a.label = label(); } };
 }

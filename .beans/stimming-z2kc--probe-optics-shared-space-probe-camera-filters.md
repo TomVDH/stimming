@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T04:14:10Z
-updated_at: 2026-12-07T05:41:45Z
+updated_at: 2026-12-07T06:52:03Z
 parent: stimming-f492
 ---
 
@@ -42,3 +42,6 @@ Plan: `docs/plans/probe-optics.md`.
 - [ ] Tom picks each world's intro image from the draft map (docs/plans/probe-optics.md, Section 8)
 
 - [x] First light in Planetarium: Venus glides in through Mariner 10 in UV, then dissolves to live (Tom, 2026-12-06: 'Venus, Mariner 10 UV')
+
+- [x] Deep Field adopts the cameras and filters, rows from shared/probeui.js (Tom, 2026-12-06: 'yes')
+- [ ] Star Chart: GLSL copy of the passes, then Settings rows
