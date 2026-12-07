@@ -3808,7 +3808,9 @@ vec3 compStar(vec3 c, vec2 fc, vec4 s, float rad) {
     float clump = 0.55 + 0.9 * vn(vec3(t * 14.0 - uTime * 0.4, pe / w * 1.5, 2.0));
     float flow = exp(-pe * pe / (w * w)) * smoothstep(0.0, 0.25, t) * smoothstep(1.02, 0.94, t) * clump;
     vec3 sc = mix(bc * 0.8, vec3(0.92, 0.95, 1.0), smoothstep(0.5, 1.0, t)) * (0.18 + 0.5 * t * t);
-    c += sc * flow * s.z * max(1.0 - c, 0.0);
+    // Zoomed in on the hole, the stream's end outgrows the frame: it fades out.
+    float near = smoothstep(3.0 * uRes.y, 1.2 * uRes.y, L);
+    c += sc * flow * near * s.z * max(1.0 - c, 0.0);
     return mix(c, bc * (0.6 + 0.6 * limb), disc * s.z) + bc * glow * s.z * max(1.0 - c, 0.0);
   }
   vec2 q = (fc - s.xy) / max(1.0, uDpr);

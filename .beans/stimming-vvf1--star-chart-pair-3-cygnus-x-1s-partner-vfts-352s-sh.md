@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T05:09:34Z
-updated_at: 2026-12-07T05:20:21Z
+updated_at: 2026-12-07T05:29:04Z
 parent: stimming-e35i
 ---
 
@@ -25,3 +25,5 @@ Tom judged pair 3 live (2026-12-06): asked for a visible matter trail, then 'gre
 - Cygnus X-1: HDE 226868 at true scale, 0.2 AU out, 22 suns wide (Miller-Jones 2021), as a far companion with a disc radius (COMPANIONS size, uCompR). It comes into frame only at the far zoom. Its focused wind falls on the hole in a clumpy stream that trails the orbit and narrows (compStar).
 - VFTS 352: tides stretch both lobes along the line between them (up to 16 percent side on); one envelope, the limb darkens to the union's outline only, the waist a little darker; the twin wears the primary's granules and swirls. pair2.w carries the true separation.
 Left open: the house's hard limb ring still shows at the primary's edge (#22).
+
+- 2026-12-06: zoomed in, the stream's end outgrew the frame and hazed the near views; it now fades out once the giant stands well off screen. Tom: 'Good, commit it'.

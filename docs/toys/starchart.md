@@ -41,7 +41,7 @@ Tap a region and it flares: two ribbons flash, the core burns white with an anam
 
 ## The black holes (bean `stimming-mhpz`)
 
-Event horizon's black hole, ported into Solar loop (Tom, 2026-11-24): Cygnus X-1, a stellar hole of 21 suns, and Sagittarius A*, the hole at the centre of our galaxy, 4.3 million suns. Cygnus X-1's partner, the blue supergiant HDE 226868, stands at true scale (Tom, 2026-12-06): 0.2 AU out and 22 suns wide (Miller-Jones 2021), so it comes into frame only at the far zoom, a white-hot disc beside the hole's point of light. Its focused wind falls on the hole in a clumpy stream that trails the orbit and narrows as it falls.
+Event horizon's black hole, ported into Solar loop (Tom, 2026-11-24): Cygnus X-1, a stellar hole of 21 suns, and Sagittarius A*, the hole at the centre of our galaxy, 4.3 million suns. Cygnus X-1's partner, the blue supergiant HDE 226868, stands at true scale (Tom, 2026-12-06): 0.2 AU out and 22 suns wide (Miller-Jones 2021), so it comes into frame only at the far zoom, a white-hot disc beside the hole's point of light. Its focused wind falls on the hole in a clumpy stream that trails the orbit and narrows as it falls. The stream fades out as the view closes in on the hole, so it never veils the near views.
 
 - A hole has no surface: the edge of its shadow stands where a star's limb would. Its radius is R, so the hole's units follow from it: R is 2.6 Schwarzschild radii.
 - The disk pass traces one light ray per pixel backward, as Event horizon does: RK4 on the bend of light near a Schwarzschild hole. The rays run parallel, so the hole is seen from far away. Past 40 Schwarzschild radii the rest of the bend is the weak-field term.
