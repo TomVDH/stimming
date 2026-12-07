@@ -24,6 +24,8 @@ export interface Kind {
   amber?: string; heart?: number;
   // Weeping heartwood: the sap colour; the heart's radius is heart.
   sap?: string;
+  // Watching burl: the iris colour; the eyes need burl.
+  iris?: string;
   // Rings per scene unit, and how much they wander.
   rings: number; wobble: number;
   // Burl: how much the grain swirls (0 to 1), and the colour of its eyes.
@@ -91,6 +93,11 @@ export const KINDS: Kind[] = [
     fleckAmt: 0, streakAmt: 0, poreAmt: 0.1, rings: 14, wobble: 0.05,
     sap: '#8a0e12', heart: 0.33,
   },
+  {
+    id: 'watching', name: 'Watching burl', group: 'Forbidden', about: 'A burl full of eyes, and every one follows you',
+    early: '#6e3a22', late: '#40190d', fleck: '#40190d', streak: '#40190d',
+    fleckAmt: 0, streakAmt: 0, poreAmt: 0.18, rings: 30, wobble: 0.05, burl: 1, eye: '#1a0c06', iris: '#b39a3a',
+  },
 ];
 
 // A hex colour as sRGB bytes.
@@ -134,7 +141,23 @@ export function swatch(k: Kind) {
       g.stroke();
     }
   }
-  if (k.burl && k.eye) {
+  if (k.iris) {
+    // Eyes: a white ball, an iris, a pupil turned the same way.
+    let s = 3;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 6; i++) {
+      const x = 10 + r() * 76, y = 10 + r() * 76, e = 6 + r() * 3;
+      g.fillStyle = '#2a1209';
+      g.beginPath(); g.arc(x, y, e + 1.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#d8ccb0';
+      g.beginPath(); g.arc(x, y, e, 0, Math.PI * 2); g.fill();
+      g.fillStyle = k.iris;
+      g.beginPath(); g.arc(x + 1.5, y + 1, e * 0.58, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#050302';
+      g.beginPath(); g.arc(x + 1.5, y + 1, e * 0.25, 0, Math.PI * 2); g.fill();
+    }
+  }
+  if (k.burl && k.eye && !k.iris) {
     // Eyes: small dark knots, each in a pale ring.
     let s = 7;
     const r = () => (s = (s * 16807) % 2147483647) / 2147483647;

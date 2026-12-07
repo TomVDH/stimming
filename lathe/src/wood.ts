@@ -34,6 +34,8 @@ export const woodU = {
   // Amber heart: the resin colour, and the heart's radius from the spindle.
   uAmber: { value: new Color(kind.amber ?? '#000000') },
   uHeart: { value: kind.heart ?? 0 },
+  // Watching burl: the iris colour.
+  uIris: { value: new Color(kind.iris ?? '#000000') },
   // Weeping heartwood: the sap colour.
   uSap: { value: new Color(kind.sap ?? '#000000') },
   // Burl: how much the grain swirls, and the colour of its eyes.
@@ -78,7 +80,7 @@ Wd wood(vec3 p, float fine) {
   vec2 q = p.yz - uPith;
   float d = length(q) + uWobble * (wNoise(s * vec3(0.7, 2.5, 2.5)) - 0.5) * 2.0;
   // Burl: the rings swirl every way, not along the grain.
-  float eye = 0.0, halo = 0.0;
+  float eye = 0.0, halo = 0.0, ball = 0.0, iris = 0.0, pupil = 0.0;
 #ifdef W_BURL
   {
     d += uBurl * ((wNoise(s * 4.0) - 0.5) * 0.45 + (wNoise(s * 13.0) - 0.5) * 0.3 + (wNoise(s * 37.0) - 0.5) * 0.1);
@@ -89,6 +91,33 @@ Wd wood(vec3 p, float fine) {
     float on = step(1.0 - 0.75 * uBurl, wHash(cell + 7.0));
     eye = on * (1.0 - smoothstep(0.05, 0.09, r));
     halo = on * smoothstep(0.07, 0.11, r) * (1.0 - smoothstep(0.14, 0.3, r));
+#ifdef W_WATCH
+    // Watching burl: eyes on the surface at any depth; each iris turns to the viewer.
+    {
+      float rad = length(p.yz), arc = 6.2832 * rad / 10.0;
+      vec2 g = vec2(s.x * 3.4, atan(p.z, p.y) * 1.5915);
+      float row = floor(g.y);
+      g.x += wHash(vec3(row, 8, 1)) * 5.0;
+      vec2 ec = floor(g), at = 0.35 + 0.3 * vec2(wHash(vec3(ec, 2)), wHash(vec3(ec, 9)));
+      float eon = step(0.6, wHash(vec3(ec, 5)));
+      // Eye space in scene units: along the grain, then round the log.
+      vec2 dl = (fract(g) - at) * vec2(1.0 / 3.4, arc);
+      float R = min(0.07, 0.3 * arc), er = length(dl) / R;
+      vec3 v = normalize((uPieceInv * vec4(cameraPosition, 1.0)).xyz - p);
+      vec2 look = vec2(v.x, dot(v, normalize(vec3(0.0, -p.z, p.y))));
+      float ir = length(dl / R - look * 0.45);
+      float aa = min(fwidth(er), 0.3);
+      ball = eon * (1.0 - smoothstep(1.0 - aa, 1.0, er));
+      iris = ball * (1.0 - smoothstep(0.5, 0.5 + aa, ir));
+      // A dark ring rims the iris; the ball darkens toward its edge.
+      halo -= 1.5 * ball * smoothstep(0.38, 0.5, ir) * (1.0 - smoothstep(0.5, 0.5 + aa, ir));
+      halo -= 1.2 * ball * (1.0 - sqrt(max(0.0, 1.0 - er * er)));
+      pupil = ball * (1.0 - smoothstep(0.2, 0.2 + aa, ir));
+      // The lid: a dark rim round the ball; the rings crowd round it.
+      halo -= 2.0 * eon * smoothstep(0.95, 1.0, er) * (1.0 - smoothstep(1.05, 1.35, er));
+      d += eon * 0.02 * (1.0 - smoothstep(0.0, 2.5, er));
+    }
+#endif
     // Rings crowd round each eye.
     d += on * 0.06 * (1.0 - smoothstep(0.0, 0.35, r));
     // Pin knots: smaller, in loose clusters between the eyes.
@@ -163,6 +192,12 @@ Wd wood(vec3 p, float fine) {
   // An eye is a dark knot in a pale ring.
   c = mix(c * (1.0 + 0.3 * halo), uEye, eye);
 #endif
+#ifdef W_WATCH
+  // White of the eye, a ringed iris, a black pupil.
+  c = mix(c, mix(uEarly, vec3(0.7, 0.62, 0.48), 0.6) * (1.0 + 0.3 * halo), ball);
+  c = mix(c, uIris * (0.55 + 0.6 * wNoise(s * 90.0)) * (1.0 + 0.4 * halo), iris);
+  c = mix(c, vec3(0.008), pupil);
+#endif
 #ifdef W_SPALT
   // Spalting: grey stain in patches, black lines where fungi met.
   {
@@ -183,6 +218,11 @@ Wd wood(vec3 p, float fine) {
   // Late wood and flecks are a little glossier; pores are dull.
   float r = 0.5 - 0.08 * late - 0.06 * fleck + 0.12 * (1.0 - pore);
   float glow = 0.0;
+#ifdef W_WATCH
+  // Eyeballs bulge and stay wet.
+  h += 0.8 * ball;
+  r = mix(r, 0.06, ball);
+#endif
 #ifdef W_EMBER
   // Ember: char splits into a crack network; the cracks glow from inside.
   {
@@ -301,6 +341,7 @@ function features(k: Kind) {
   if (k.glowAmt && !k.amber) d.W_EMBER = '';
   if (k.amber) d.W_AMBER = '';
   if (k.sap) d.W_WEEP = '';
+  if (k.iris) d.W_WATCH = '';
   return d;
 }
 
@@ -335,7 +376,8 @@ uniform vec3 uEarly, uLate, uFleck, uStreak;
 uniform float uFleckAmt, uStreakAmt, uStreakFreq, uPoreAmt, uBurl;
 uniform vec3 uEye, uLine, uStain;
 uniform float uSpalt, uGloss, uFleckSize;
-uniform vec3 uGlow, uAmber, uSap;
+uniform vec3 uGlow, uAmber, uSap, uIris;
+uniform mat4 uPieceInv;
 uniform float uHeart;
 varying vec3 vPP;
 varying float vCut;
@@ -405,6 +447,7 @@ export function setWood(k: Kind) {
   woodU.uAmber.value.set(k.amber ?? '#000000');
   woodU.uHeart.value = k.heart ?? 0;
   woodU.uSap.value.set(k.sap ?? '#000000');
+  woodU.uIris.value.set(k.iris ?? '#000000');
   woodU.uBurl.value = k.burl ?? 0;
   woodU.uEye.value.set(k.eye ?? k.late);
   woodU.uSpalt.value = k.spalt ?? 0;
