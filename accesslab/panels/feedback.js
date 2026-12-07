@@ -127,7 +127,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .logos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .inv .logoMenu { grid-column: 1 / -1; }
 .inv .logos figure { margin: 0; min-width: 0; display: grid; gap: 5px; justify-items: start; }
-.inv .logos figcaption { font: 700 10px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.inv .logos figcaption { font: 700 var(--fs-label)/1.2 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 .inv .tile { width: 92px; height: 92px; position: relative; overflow: hidden; background: oklch(0.12 0.008 275); border-radius: var(--r-cell); display: grid; place-items: center; }
 .inv .logoMenu .tile { width: 204px; height: 204px; }
 .inv .iconDock.expanded .logoMenu .tile { width: 100%; height: auto; aspect-ratio: 1; }
@@ -194,7 +194,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv select option { background: var(--bg); }
 .inv textarea { resize: vertical; min-height: 54px; max-height: 360px; field-sizing: content; }
 .inv .field { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: start; }
-.inv .field > span { padding-top: 10px; color: var(--muted); font: 700 10.5px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; }
+.inv .field > span { padding-top: 10px; color: var(--muted); font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; }
 .inv .field .seg { margin-left: -11px; }
 .inv .fieldPair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; align-items: start; }
 .inv .field :is(input, select)[data-changed="true"], .inv .copyGrid :is(input, textarea)[data-changed="true"] { border-color: var(--draft); }
@@ -209,7 +209,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .area:first-child { border-top: 0; padding-top: 4px; }
 .inv .area.needsFix { border-top-color: var(--flag); }
 .inv .areaSide { display: flex; align-items: center; gap: 6px; min-height: 36px; }
-.inv .areaName { font: 700 11.5px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg); min-width: 78px; }
+.inv .areaName { font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg); min-width: 78px; }
 .inv .areaSide .flag[aria-pressed="true"] { color: var(--bg); }
 .inv .areaSide .flag[aria-pressed="true"]::before { background: var(--flag); clip-path: inset(0 0); }
 .inv .areaMain { display: grid; gap: 8px; min-width: 0; }
@@ -234,7 +234,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .copyGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; margin: 0; }
 .inv .copyGrid > div { display: grid; gap: 6px; }
 .inv .copyGrid > .spanAll { grid-column: 1 / -1; }
-.inv .copyGrid dt { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 700 10.5px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; }
+.inv .copyGrid dt { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; }
 .inv .copyGrid dt .editMark { color: var(--draft); font-weight: 800; }
 .inv .copyGrid dd { margin: 0; color: var(--fg); }
 .inv .copyGrid .accentEdit { grid-column: 1 / -1; padding-top: 14px; margin-top: 4px; border-top: 1px solid var(--line); }

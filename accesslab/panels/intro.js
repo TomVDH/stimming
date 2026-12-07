@@ -56,9 +56,9 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 /* A details box hides its content from subgrid, so both grids fix the label column. */
 .is-more { grid-column: 1 / -1; }
 .is-more > .in { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; }
-.is-more > summary { grid-column: 1 / -1; display: flex; gap: 14px; align-items: baseline; padding: 10px 0; cursor: pointer; list-style: none; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.is-more > summary { grid-column: 1 / -1; display: flex; gap: 14px; align-items: baseline; padding: 10px 0; cursor: pointer; list-style: none; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 .is-more > summary::-webkit-details-marker { display: none; }
-.is-more > summary b { font-weight: 800; color: var(--fg); }
+.is-more > summary b { font-weight: inherit; color: var(--fg); }
 .is-more > summary span { font: 500 11px/1 var(--slab); letter-spacing: 0.04em; text-transform: none; }
 .is-more > summary:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
 .is-more > .in > .lab { padding-top: 12px; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
