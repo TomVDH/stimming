@@ -20,15 +20,15 @@ function spiral() {
   return svg;
 }
 
-export function makeInfo(o: { stage: HTMLElement; style: () => string }) {
+export function makeInfo(o: { stage: HTMLElement; style: () => string; shade: () => boolean }) {
   // The look-back line on top of the card and the article.
   const figure = (id: string, S: number) => {
     const l = lightOf(id);
     return l ? lookbackMark(l.light, l.ago, S) : null;
   };
   const stage = o.stage;
-  const card = makeCard({ stage, rows: CARD_ROWS, place: 'slash', compare: { glyph: spiral, name: 'Milky Way' }, compareRow: 'size', figure });
-  const article = makeArticle({ stage, toy: 'Deep Field', place: 'slash', figure, base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
+  const card = makeCard({ stage, rows: CARD_ROWS, place: 'slash', compare: { glyph: spiral, name: 'Milky Way' }, compareRow: 'size', figure, shade: o.shade });
+  const article = makeArticle({ stage, toy: 'Deep Field', place: 'slash', figure, shade: o.shade, base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
   const style = (): CardStyle => { const s = o.style(); return isStyle(s) ? s : 'intro'; };
 
   return {

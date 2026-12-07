@@ -69,7 +69,7 @@ const bar = createBar({
   info: () => H.info(), card: () => H.card(),
 });
 // The card and the article, from the catalog kit.
-const info = makeInfo({ stage: stageEl, style: () => String(bar.ui.setting('cardStyle')?.value ?? 'intro') });
+const info = makeInfo({ stage: stageEl, style: () => String(bar.ui.setting('cardStyle')?.value ?? 'intro'), shade: () => bar.ui.setting('cardShade')?.value === 'on' });
 
 try {
   const view = await createView(canvas);

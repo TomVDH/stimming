@@ -58,7 +58,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Actions | `Object` (O): the object tray, a ribbon in groups. `Turn` (T): real time, ×5, ×10, ×25, ×100. `Info` (I): the card; a second I opens the article; a third I or Escape shuts it |
 | Slider | None |
 | How to play | Zoom, tilt, L, O, [ ], T, I |
-| Settings | Motion (Lively, Calm), Card style (Intro, Stamp, Caption), Camera (Off or a space probe's camera, as Planetarium's), Filter (Off or one wavelength band), then Quality |
+| Settings | Motion (Lively, Calm), Card style (Intro, Stamp, Caption), Card backdrop (Off, the default, or Dim + blur: a dim and an 8 px blur over the stage under the card and the article, `shared/catalog/veil.ts`; stored; Tom, 2026-12-07), Camera (Off or a space probe's camera, as Planetarium's), Filter (Off or one wavelength band), then Quality |
 | Dev (`?dev`) | The probe camera's and the filter's rows from `shared/probeui.js`: Probe camera, Probe tone, Probe film and scan, Probe faults, Probe filter; each camera and band keeps its own values (`probe.presets`, `probe.bands`). `?dev` sets `globalThis.deepfield` for checks; `?beyond=<id>` holds one threshold; `beyond.scene(id)` gives one threshold's uniforms; `globalThis.deepfieldSound` gives the sound's state |
 <!-- /gen:bar -->
 

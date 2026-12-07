@@ -55,6 +55,9 @@ export function createBar(h: {
         options: [{ value: 'lively', label: 'Lively' }, { value: 'calm', label: 'Calm' }], onPick: (v: string) => h.onMotion(v) },
       { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
         options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => h.card() },
+      // Tom, 2026-12-07: optional darkening under the card and the article, with a blur.
+      { type: 'choice', id: 'cardShade', group: 'Card', label: 'Card backdrop', hint: 'Dims and blurs the object behind the card and the article.', value: 'off', persist: true,
+        options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'Dim + blur' }] },
       ...h.probe.settings,
     ],
     quality: true,

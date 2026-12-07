@@ -1,11 +1,11 @@
 ---
 # stimming-3u0e
 title: 'Shared: optional dim and blur behind the catalog card and article'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T09:05:23Z
-updated_at: 2026-12-07T09:17:27Z
+updated_at: 2026-12-07T09:21:36Z
 parent: stimming-0gb2
 ---
 
@@ -18,4 +18,8 @@ A veil on the stage under the card and the article, off by default; a Settings s
 - [x] Planetarium: Settings switch
 - [x] Tom judges; commit (Planetarium)
 - [x] Star Chart (Tom, 2026-12-07: 'Commit both')
-- [ ] Deep Field
+- [x] Deep Field (Tom, 2026-12-07: 'Good, commit')
+
+## Summary of Changes
+
+`shared/catalog/veil.ts` and `veil.css`: one veil a stage, a dim and an 8 px blur, held by the card and the article. Each toy turns it on with a Settings row, Card backdrop, off by default: Planetarium (1d9f48b0), Star Chart (d6d56b2f), Deep Field.
