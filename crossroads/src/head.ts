@@ -2,13 +2,15 @@
 // An old installation: filament lamps behind ribbed glass lenses.
 // Units are metres. The head faces +z, toward the approach road.
 import {
-  AdditiveBlending, BackSide, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry,
+  BackSide, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry,
   Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NoColorSpace, Object3D, Path, Shape, SphereGeometry,
-  SpotLight, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3,
+  SpotLight, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import type { PerspectiveCamera } from 'three';
 import type { Lamp, Lamps } from './signal.ts';
 import { scene } from './world.ts';
+import { seen, setFlare } from './flare.ts';
 
 // Section pitch, housing depth and lens radius.
 const P = 0.3, D = 0.26, R = 0.1;
@@ -17,7 +19,7 @@ export const HEAD_Z = 0.055 + 0.07 + D / 2;
 const POLE_H = 3.4;
 
 // Tuning for the lit lamps. The Dev sheet edits these.
-export const LOOK = { glow: 4.5, halo: 0.6, pool: 10, visor: 0.5, bowl: 1.6, coil: 60, flare: 1 };
+export const LOOK = { glow: 4.5, halo: 0.35, pool: 10, visor: 0.5, bowl: 1.6, coil: 60, flare: 1 };
 
 const ORDER: Lamp[] = ['red', 'amber', 'green'];
 // The light each lamp gives, and the glass tint when it is dark.
@@ -76,21 +78,6 @@ const face = texture(128, (u, v) => {
   const grain = 0.82 + 0.18 * relief(u, v);
   const edge = r > 0.93 ? 0.45 : 1;
   const b = Math.min(1, hot * grain * edge);
-  return [b, b, b];
-}, true);
-// The halo round a lit lamp.
-const glow = texture(128, (u, v) => {
-  const r = Math.hypot(u, v);
-  const b = Math.max(0, Math.exp(-r * r * 9) * 0.85 + Math.exp(-r * 3.2) * 0.3 - 0.04 * r);
-  return [b, b, b];
-}, true);
-// The flare: a long level streak and six thin rays, as a camera sees a lamp.
-const star = texture(256, (u, v) => {
-  const r = Math.hypot(u, v), a = Math.atan2(v, u);
-  const streak = Math.exp(-v * v * 900) * Math.exp(-Math.abs(u) * 2.2);
-  const rays = Math.pow(Math.abs(Math.cos(a * 3)), 220) * Math.exp(-r * 4.5);
-  const core = Math.exp(-r * r * 60);
-  const b = Math.min(1, streak * 0.9 + rays * 0.7 + core * 0.6);
   return [b, b, b];
 }, true);
 // The inside of the visor: lit near the lens, dark at the tip.
@@ -162,7 +149,7 @@ const screw = new CylinderGeometry(0.009, 0.009, 0.008, 12).rotateX(Math.PI / 2)
 
 interface LampParts {
   glass: MeshPhysicalMaterial; inner: MeshStandardMaterial; bowl: MeshStandardMaterial; bulb: MeshBasicMaterial; coil: MeshBasicMaterial;
-  halo: Sprite; flare: Sprite; pool: SpotLight; at: Vector3;
+  pool: SpotLight; at: Vector3; tint: Color;
 }
 export const LAMPS = {} as Record<Lamp, LampParts>;
 
@@ -178,16 +165,16 @@ ORDER.forEach((lamp, i) => {
   bowl.emissiveIntensity = 0;
   put(new Mesh(bowlGeo, bowl), head, 0, y, mouth - BOWL);
   const bulb = new MeshBasicMaterial({ color: new Color(WARM).multiplyScalar(0.05), transparent: true, opacity: 0.55, depthWrite: false });
-  put(new Mesh(bulbGeo, bulb), head, 0, y, mouth - BOWL + FOCUS);
+  put(new Mesh(bulbGeo, bulb), head, 0, y, mouth - BOWL + FOCUS).userData.see = true;
   const coil = new MeshBasicMaterial({ color: new Color(0) });
-  put(new Mesh(coilGeo, coil), head, 0, y, mouth - BOWL + FOCUS);
+  put(new Mesh(coilGeo, coil), head, 0, y, mouth - BOWL + FOCUS).userData.see = true;
   // Ribbed glass: it bends the view of the bowl and tints what passes.
   const glass = new MeshPhysicalMaterial({
     color: TINT[lamp], transmission: 1, thickness: 0.006, ior: 1.52, roughness: 0.1, metalness: 0,
     clearcoat: 1, clearcoatRoughness: 0.03, normalMap: normals, normalScale: new Vector2(1, 1),
     emissive: new Color(LIGHT[lamp]), emissiveMap: face, emissiveIntensity: 0,
   });
-  put(new Mesh(lensGeo, glass), head, 0, y, front + 0.008);
+  put(new Mesh(lensGeo, glass), head, 0, y, front + 0.008).userData.see = true;
   put(new Mesh(gasket, rubber), head, 0, y, front + 0.008);
   const z0 = front + 0.012 + VL / 2;
   put(new Mesh(visorGeo, paint), head, 0, y, z0);
@@ -195,16 +182,12 @@ ORDER.forEach((lamp, i) => {
   put(new Mesh(visorGeo, inner), head, 0, y, z0);
   for (const s of [-1, 1]) put(new Mesh(hinge, zinc), head, -0.147, y + s * 0.085, front + 0.004);
   put(new Mesh(screw, zinc), head, 0.128, y, front + 0.016);
-  const halo = new Sprite(new SpriteMaterial({ map: glow, color: LIGHT[lamp], blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
-  put(halo, head, 0, y, front + 0.03);
-  const flare = new Sprite(new SpriteMaterial({ map: star, color: new Color(LIGHT[lamp]).lerp(new Color(0xffffff), 0.35), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
-  put(flare, head, 0, y, front + 0.035);
   // A wide cone throws the lamp's colour onto the road ahead.
   const pool = new SpotLight(LIGHT[lamp], 0, 0, 0.55, 0.9, 2);
   put(pool, head, 0, y, front + 0.02);
   pool.target.position.set(0, -HEAD_Y, 9);
   head.add(pool.target);
-  LAMPS[lamp] = { glass, inner, bowl, bulb, coil, halo, flare, pool, at: new Vector3() };
+  LAMPS[lamp] = { glass, inner, bowl, bulb, coil, pool, at: new Vector3(0, y, front + 0.012), tint: new Color(LIGHT[lamp]).lerp(new Color(0xffffff), 0.3) };
 });
 
 // The backplate: black, with a white border, its back black too.
@@ -254,32 +237,27 @@ put(new Mesh(new TubeGeometry(cable, 24, 0.008, 8), rubber), signal);
 
 scene.add(signal);
 signal.updateMatrixWorld(true);
-for (const l of ORDER) LAMPS[l].halo.getWorldPosition(LAMPS[l].at);
+for (const l of ORDER) head.localToWorld(LAMPS[l].at);
 
 const toEye = new Vector3();
-// Lamp levels in, lit glass, visor, halo and road pool out.
+// Lamp levels in, lit glass, visor, bowl, flare and road pool out.
 // An incandescent beam is brightest straight ahead.
-export function lightLamps(levels: Lamps, eye: Vector3) {
-  for (const l of ORDER) {
+export function lightLamps(levels: Lamps, cam: PerspectiveCamera) {
+  const eye = cam.position;
+  ORDER.forEach((l, i) => {
     const p = LAMPS[l], k = levels[l];
     toEye.subVectors(eye, p.at).normalize();
     const face = Math.max(0, toEye.z);
     p.glass.emissiveIntensity = k * LOOK.glow * (0.25 + 0.75 * face * face);
     p.inner.emissiveIntensity = k * LOOK.visor;
-    p.halo.material.opacity = Math.min(1, k * face * 0.85);
-    const d = eye.distanceTo(p.at);
-    // The halo keeps a size on screen far off, and shrinks up close.
-    p.halo.scale.setScalar(LOOK.halo * Math.min(0.9, 0.12 + d * 0.05));
-    p.halo.visible = k * face > 0.002;
     // The coil is far brighter than anything else; the bloom catches it.
     p.coil.color.set(WARM).multiplyScalar(k * LOOK.coil);
     p.bulb.color.set(WARM).multiplyScalar(0.05 + k * LOOK.coil * 0.08);
     p.bowl.emissiveIntensity = k * LOOK.bowl;
-    // The flare shows only when the eye sits in the beam.
-    const beam = Math.pow(face, 6);
-    p.flare.material.opacity = Math.min(1, k * beam * LOOK.flare);
-    p.flare.scale.set(LOOK.halo * Math.min(2.4, 0.3 + d * 0.12) * 3, LOOK.halo * Math.min(2.4, 0.3 + d * 0.12), 1);
-    p.flare.visible = k * beam > 0.004;
     p.pool.intensity = k * LOOK.pool;
-  }
+    // The streak shows only when the eye sits in the beam; the glow is wider.
+    const beam = Math.pow(face, 6);
+    const open = k * face > 0.002 ? seen(p.at, R, eye, signal) : 0;
+    setFlare(i, p.at, R, cam, p.tint, k * beam * open * LOOK.flare, k * face * face * open * LOOK.halo);
+  });
 }

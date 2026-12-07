@@ -11,6 +11,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { bloomPass } from '../../shared/three-post.js';
 import { renderer } from './setup.ts';
 import { camera, scene } from './world.ts';
+import { flarePass } from './flare.ts';
 
 // Lit glass runs far past the threshold; painted metal stays under it.
 // The Dev sheet edits these.
@@ -22,6 +23,7 @@ export const composer = new EffectComposer(renderer, new WebGLRenderTarget(2, 2,
 composer.addPass(new RenderPass(scene, camera));
 export const bloom = bloomPass(THREE, UnrealBloomPass, { strength: BLOOM.strength, radius: BLOOM.radius, threshold: BLOOM.threshold, renderer });
 composer.addPass(bloom);
+composer.addPass(flarePass);
 composer.addPass(new OutputPass());
 
 export function setBloom() {

@@ -35,6 +35,7 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 - The signal clock stops while the tab is hidden.
 - A lens is transmissive ribbed glass. The bowl, the bulb and the filament sit behind it, so the glass bends the view of them.
 - The filament is the brightest thing in the scene. The bloom catches it.
+- The flare is a screen shader, not a card. The housing and the visor hide it: five rays per lens test what is in view.
 - Keep it apart from Green wave and Crossing button.
 
 ## Direction
@@ -106,11 +107,12 @@ None copied.
 | `src/signal.ts` | The sequence and the night blink. Pure |
 | `src/world.ts` | Scene, camera, light; the viewer stage or the night (`?scene`) |
 | `src/place.ts` | Roads, paint, verges, ditches and water, poplars, fields, the far farm |
-| `src/head.ts` | Pole, brackets, backplate, head; per lamp: reflector, bulb, filament, ribbed glass, visor, halo, flare |
+| `src/head.ts` | Pole, brackets, backplate, head; per lamp: reflector, bulb, filament, ribbed glass, visor, road light |
+| `src/flare.ts` | The flare pass: streaks, rays and glow in the air; occlusion by raycast |
 | `src/view.ts` | The orbit camera and the canvas size |
 | `src/input.ts` | Drag, wheel, pinch, keys |
 | `src/loop.ts` | The frame loop and the lamp-change timer |
-| `src/post.ts` | The post chain: bloom with lens dirt, then tone mapping |
+| `src/post.ts` | The post chain: bloom, flare, then tone mapping |
 | `src/ui/bar.ts` | The bar spec |
 <!-- /gen:files -->
 
@@ -120,11 +122,12 @@ None copied.
 |---|---|---|---|
 | Scene | Float target, 4 samples | Standard and physical materials; the lenses use transmission | The whole picture |
 | Bloom | Half or full size | `bloomPass()`: soft knee, lens dirt, warm halation | Glow round lit glass and filaments |
+| Flare | Screen | `flarePass` (`src/flare.ts`) | Streak, rays and glow in the air per lamp, scaled by the share of the lens in view |
 | Output | Screen | OutputPass, ACES | Tone mapping and colour space |
 
 ### Uniforms
 
-None. Dev rows tune lamp glow, halo, road light, visor, reflector, filament, flare streaks, bloom and lens dirt.
+`flarePass`: `uPos[3]` (screen x, y, lens size), `uCol[3]`, `uK[3]` (streak, glow), `uAspect`. Dev rows tune lamp glow, glow in the air, road light, visor, reflector, filament, flare streaks, bloom and lens dirt.
 
 ## Sound
 

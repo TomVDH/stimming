@@ -27,7 +27,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   reset: wide,
   dev: [
     row(LOOK, 'glow', 'glow', 'Lamp glow', 0, 30, 0.1, 'Lamps'),
-    row(LOOK, 'halo', 'halo', 'Halo size', 0, 4, 0.01),
+    row(LOOK, 'halo', 'halo', 'Glow in the air', 0, 3, 0.01),
     row(LOOK, 'pool', 'pool', 'Light on the road', 0, 60, 0.5),
     row(LOOK, 'visor', 'visor', 'Visor glow', 0, 3, 0.01),
     row(LOOK, 'bowl', 'bowl', 'Reflector glow', 0, 8, 0.05),

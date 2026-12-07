@@ -16,7 +16,7 @@ const LAMPS: Lamp[] = ['red', 'amber', 'green'];
 let lastInput = 0, timer = 0;
 
 export function draw() {
-  try { lightLamps(level, camera.position); } finally { composer.render(); }
+  try { lightLamps(level, camera); } finally { composer.render(); }
 }
 
 // Moves each lamp toward its goal; true while one still glows up or down.
