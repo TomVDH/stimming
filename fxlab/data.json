@@ -1,5 +1,5 @@
 {
- "date": "2026-12-06",
+ "date": "2026-12-07",
  "files": {
   "wetglass.js": {
    "users": [
@@ -58,6 +58,11 @@
      "id": "trainride",
      "name": "Train Ride",
      "shelf": "main"
+    },
+    {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "lab"
     },
     {
      "id": "foghorn",
@@ -221,6 +226,11 @@
      "shelf": "main"
     },
     {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "lab"
+    },
+    {
      "id": "calaeno",
      "name": "Calaeno",
      "shelf": "lab"
@@ -305,6 +315,17 @@
      "line": 3197,
      "values": {
       "skHour": 12.5
+     }
+    },
+    {
+     "id": "albedo",
+     "module": "sky",
+     "file": "albedo/src/sky.ts",
+     "line": 68,
+     "values": {
+      "skCover": {
+       "expr": "uCover"
+      }
      }
     },
     {
@@ -644,6 +665,15 @@
      "file": "viaduct/pass.js",
      "line": 54,
      "code": "float k2hazeAmount(vec3 P) {\nvec3 v = P - cameraPosition;\nfloat dist = length(v), k = 1.0 / uHazeH;"
+    },
+    {
+     "id": "stones",
+     "name": "Skipping stones",
+     "shelf": "lab",
+     "note": "draws its own sky or stars",
+     "file": "stones/src/scene/sky.ts",
+     "line": 21,
+     "code": "vec3 sky(vec3 d) {\nfloat h = max(d.y, 0.0);\nvec3 col = mix(vec3(0.95, 0.42, 0.18), vec3(0.42, 0.2, 0.26), smoothstep(0.0, 0.13, h));"
     },
     {
      "id": "washline",
@@ -1226,7 +1256,7 @@
      "id": "starchart",
      "module": "glow",
      "file": "starchart/render.js",
-     "line": 4005,
+     "line": 4275,
      "values": {
       "threshold": {
        "expr": "0.9 * (1 + KNEE_LIFT * knee)"
@@ -1439,7 +1469,7 @@
      "id": "leafshadows",
      "module": "glow",
      "file": "leafshadows/render.js",
-     "line": 128,
+     "line": 67,
      "values": {
       "threshold": 1.6,
       "cap": 20,
@@ -2110,7 +2140,7 @@
      "shelf": "main",
      "note": "grades or vignettes in its own shader",
      "file": "starchart/render.js",
-     "line": 2467,
+     "line": 2579,
      "code": "vec3 grade(vec2 s) {\nfloat I = s.x + s.y;\n// The full view shows the whole bright disk, so it takes less exposure."
     },
     {
@@ -2692,7 +2722,7 @@
      "shelf": "main",
      "note": "copies an ACES curve in GLSL",
      "file": "leafshadows/shaders.js",
-     "line": 222,
+     "line": 144,
      "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     },
     {
@@ -3425,7 +3455,7 @@
      "id": "tarpwrap",
      "module": "clouds",
      "file": "tarpwrap/main.js",
-     "line": 236,
+     "line": 316,
      "values": {
       "phase": true,
       "shafts": false
@@ -5075,7 +5105,7 @@
      "id": "starchart",
      "module": "guard",
      "file": "starchart/render.js",
-     "line": 3592,
+     "line": 3836,
      "values": {
       "via": "bloomChain"
      }
@@ -5092,7 +5122,7 @@
     {
      "id": "fruit",
      "module": "guard",
-     "file": "fruit/post.js",
+     "file": "fruit/src/post.ts",
      "line": 4,
      "values": {
       "via": "flashguard-three"
@@ -5421,7 +5451,7 @@
      "id": "leafshadows",
      "module": "guard",
      "file": "leafshadows/render.js",
-     "line": 22,
+     "line": 18,
      "values": {
       "via": "bloomChain"
      }
@@ -5803,6 +5833,11 @@
      "id": "flarestack",
      "name": "Flare stack",
      "shelf": "main"
+    },
+    {
+     "id": "starchart",
+     "name": "Star Chart",
+     "shelf": "main"
     }
    ],
    "sites": [],
@@ -6141,8 +6176,7 @@
       "target",
       "free",
       "bind",
-      "tri",
-      "to"
+      "tri"
      ]
     },
     {
@@ -6554,6 +6588,12 @@
       "tri",
       "onContextLoss"
      ]
+    },
+    {
+     "id": "boomerang",
+     "name": "Boomerang",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "bread",
@@ -7001,6 +7041,12 @@
      "calls": []
     },
     {
+     "id": "paperplane",
+     "name": "Paper plane",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "phaeton",
      "name": "Phaeton",
      "shelf": "lab",
@@ -7020,6 +7066,12 @@
       "tri",
       "TRI_VS"
      ]
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "purr",
@@ -7069,6 +7121,12 @@
     {
      "id": "shiplaunch",
      "name": "Ship launch",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "stones",
+     "name": "Skipping stones",
      "shelf": "lab",
      "calls": []
     },
@@ -7249,6 +7307,12 @@
     {
      "id": "wreckingball",
      "name": "Wrecking ball",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "yoyo",
+     "name": "Yo-yo",
      "shelf": "lab",
      "calls": []
     },
@@ -7501,6 +7565,14 @@
      ]
     },
     {
+     "id": "boomerang",
+     "name": "Boomerang",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
      "id": "bz",
      "name": "BZ reaction",
      "shelf": "lab",
@@ -7723,6 +7795,14 @@
     {
      "id": "piwalk",
      "name": "Pi walk",
+     "shelf": "lab",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
      "shelf": "lab",
      "calls": [
       "detail"
