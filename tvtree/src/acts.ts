@@ -45,8 +45,8 @@ export function syncActs() {
   actState = st;
   ui.action('eyes').disabled = !eyes;
 }
-// The shell binds S, E and O; T, P and L bind here.
-const ACT_KEYS: Record<string, ActName | undefined> = { t: 'tune', p: 'power', l: 'lantern' };
+// The shell binds S, E and O; T and L bind here.
+const ACT_KEYS: Record<string, ActName | undefined> = { t: 'tune', l: 'lantern' };
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || !state.ready || e.defaultPrevented) return;
   if ((e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable]')) return;

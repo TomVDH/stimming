@@ -63,7 +63,8 @@ export function rest() {
 export function suspend() { if (ac && ac.state === 'running') ac.suspend()?.catch(() => {}); }
 // A shown page wakes a context the sound switch left on.
 export function resumeIfOn() { if (sound.on && ac && ac.state !== 'running') audio(); }
-const GESTURE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Enter', 's', 'S', 't', 'T', 'e', 'E', 'p', 'P', 'l', 'L']);
+// Every key the toy acts on counts as a gesture.
+const GESTURE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Enter', 's', 'S', 't', 'T', 'e', 'E', 'o', 'O', 'l', 'L', 'c', 'C', '+', '=', '-', '_']);
 function unlock(e: Event) {
   if (!sound.on || (e.type === 'keydown' && !GESTURE_KEYS.has((e as KeyboardEvent).key))) return;
   // A touch counts as a gesture only once the finger lifts.
