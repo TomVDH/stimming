@@ -1,8 +1,8 @@
 // Double slit renderer: raw WebGL2.
 // Dots splat into a plate that keeps every count, and into a flash layer that fades.
 // The compose pass draws the detector glass; bloom and the grade follow.
-import { TRI_VS, program, linked, target, free, bind, tri } from '../shared/gl.js';
-import { bloomChain } from '../shared/glow.js';
+import { TRI_VS, program, linked, target, free, bind, tri } from '../../shared/gl.js';
+import { bloomChain } from '../../shared/glow.js';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -119,7 +119,7 @@ void main() {
 export const DOT_FLOATS = 8;
 const MAX_INST = 65536;
 
-export async function makePlate(gl) {
+export async function makePlate(gl: WebGL2RenderingContext) {
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('no float targets');
   const P = await linked(gl, {
     decay: program(gl, TRI_VS, DECAY),
@@ -148,10 +148,12 @@ export async function makePlate(gl) {
   gl.vertexAttribDivisor(2, 1);
   gl.bindVertexArray(null);
 
-  let plate = null, flash = null, flash2 = null, hdr = null, W = 0, H = 0;
-  const clearT = t => { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
+  type Target = ReturnType<typeof target>;
+type View = { cx: number; cy: number; hw: number; hh: number; corner: number; px: number; hex: number; gx: number; gy: number };
+  let plate: Target = null!, flash: Target = null!, flash2: Target = null!, hdr: Target = null!, W = 0, H = 0;
+  const clearT: (t: Target) => void = t => { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
 
-  function resize(w, h) {
+  function resize(w: number, h: number) {
     W = Math.max(2, w); H = Math.max(2, h);
     gl.canvas.width = W; gl.canvas.height = H;
     [plate, flash, flash2, hdr].forEach(t => free(gl, t));
@@ -162,7 +164,7 @@ export async function makePlate(gl) {
   }
 
   // Adds dots into one layer. data holds count instances of DOT_FLOATS.
-  function splat(layer, data, count) {
+  function splat(layer: string, data: Float32Array, count: number) {
     if (!count) return;
     const dst = layer === 'plate' ? plate : flash;
     gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb);
@@ -183,7 +185,7 @@ export async function makePlate(gl) {
   }
 
   // Fades the flash layer by exp(-dt / tau).
-  function decay(dt, tau) {
+  function decay(dt: number, tau: number) {
     gl.useProgram(P.decay.p);
     bind(gl, P.decay, 'uSrc', 0, flash);
     gl.uniform1f(P.decay.u.uK, Math.exp(-dt / tau));
@@ -192,14 +194,14 @@ export async function makePlate(gl) {
     [flash, flash2] = [flash2, flash];
   }
 
-  function clear(layer = 'all') {
+  function clear(layer: string = 'all') {
     if (layer !== 'flash') clearT(plate);
     clearT(flash); clearT(flash2);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
   // view: plate centre, half size, corner and pixel size in device pixels.
-  function frame(view, { frameNo = 0, bloomLevels = 5, gain = 1.4 } = {}) {
+  function frame(view: View, { frameNo = 0, bloomLevels = 5, gain = 1.4 }: { frameNo?: number; bloomLevels?: number; gain?: number } = {}) {
     if (!hdr) return;
     const c = P.compose;
     gl.disable(gl.BLEND);

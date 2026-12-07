@@ -10,7 +10,7 @@ export const NM_MIN = 420, NM_MAX = 660;
 export const DARK = 0.012;
 const BINS = 4096;
 
-const sinc = x => (Math.abs(x) < 1e-6 ? 1 : Math.sin(x) / x);
+const sinc: (x: number) => number = x => (Math.abs(x) < 1e-6 ? 1 : Math.sin(x) / x);
 
 /**
  * Far-field intensity at angle u for one or two slits.
@@ -19,7 +19,7 @@ const sinc = x => (Math.abs(x) < 1e-6 ? 1 : Math.sin(x) / x);
  * @param {number} nm
  * @param {1 | 2} slits
  */
-export function intensity(u, nm, slits) {
+export function intensity(u: number, nm: number, slits: 1 | 2) {
   const k = Math.PI * u * (NM0 / nm);
   const env = sinc(k) ** 2;
   return slits === 2 ? env * Math.cos(k * GAP_TO_WIDTH) ** 2 : env;
@@ -30,11 +30,11 @@ export function intensity(u, nm, slits) {
  * The plate spans u from -span to +span.
  * @param {() => number} [rnd]
  */
-export function makeSampler(rnd = Math.random) {
+export function makeSampler(rnd: () => number = Math.random) {
   const cdf = new Float64Array(BINS + 1);
   let span = 1, key = '';
   // Builds the table once per slit count, colour and span.
-  function build(nm, slits, s) {
+  function build(nm: number, slits: 1 | 2, s: number) {
     const k = `${nm}|${slits}|${s}`;
     if (k === key) return;
     key = k;
@@ -67,7 +67,7 @@ export function makeSampler(rnd = Math.random) {
  * @param {number} sigma
  * @param {() => number} [rnd]
  */
-export function beamY(sigma, rnd = Math.random) {
+export function beamY(sigma: number, rnd: () => number = Math.random) {
   for (let i = 0; i < 8; i++) {
     const g = Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
     const y = g * sigma;
@@ -77,7 +77,7 @@ export function beamY(sigma, rnd = Math.random) {
 }
 
 // A two-sided Gaussian lobe, as in the Wyman, Sloan and Shirley fit.
-const lobe = (x, mu, s1, s2) => { const t = (x - mu) / (x < mu ? s1 : s2); return Math.exp(-0.5 * t * t); };
+const lobe = (x: number, mu: number, s1: number, s2: number) => { const t = (x - mu) / (x < mu ? s1 : s2); return Math.exp(-0.5 * t * t); };
 
 /**
  * Linear sRGB of a spectral line, brightest channel 1.
@@ -85,7 +85,7 @@ const lobe = (x, mu, s1, s2) => { const t = (x - mu) / (x < mu ? s1 : s2); retur
  * @param {number} nm
  * @returns {[number, number, number]}
  */
-export function spectralRGB(nm) {
+export function spectralRGB(nm: number): [number, number, number] {
   const X = 1.056 * lobe(nm, 599.8, 37.9, 31.0) + 0.362 * lobe(nm, 442.0, 16.0, 26.7) - 0.065 * lobe(nm, 501.1, 20.4, 26.2);
   const Y = 0.821 * lobe(nm, 568.8, 46.9, 40.5) + 0.286 * lobe(nm, 530.9, 16.3, 31.1);
   const Z = 1.217 * lobe(nm, 437.0, 11.8, 36.0) + 0.681 * lobe(nm, 459.0, 26.0, 13.8);
@@ -101,4 +101,4 @@ export function spectralRGB(nm) {
 }
 
 /** Relative luminance of a linear sRGB colour. */
-export const luma = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+export const luma = ([r, g, b]: [number, number, number]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;

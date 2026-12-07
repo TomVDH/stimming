@@ -6,22 +6,23 @@ const jit = (k = 0.1) => 1 + (Math.random() * 2 - 1) * k;
 // Above this rate a landing clicks only by chance.
 const MAX_CLICKS = 38;
 
-export function makeSound(kit) {
-  let rain = null;
+type Kit = { out: GainNode | null; noise: AudioBuffer | null; live: () => AudioContext | null; ac: AudioContext | null };
+export function makeSound(kit: Kit) {
+  let rain: { src: AudioBufferSourceNode; g: GainNode } | null = null;
   let pending = 0;
 
-  function voice(ac, pan) {
+  function voice(ac: AudioContext, pan: number) {
     const g = ac.createGain();
     g.gain.value = 0;
     const p = ac.createStereoPanner();
     p.pan.value = Math.max(-1, Math.min(1, pan));
-    g.connect(p).connect(kit.out);
+    g.connect(p).connect(kit.out!);
     return g;
   }
 
   // One landing: a short noise burst through a resonant band, and a faint body.
   // x is the plate position, -1 to 1; delay is in seconds; rate is photons per second.
-  function click(x, delay, rate) {
+  function click(x: number, delay: number, rate: number) {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
     if (rate > MAX_CLICKS && Math.random() > MAX_CLICKS / rate) return;
@@ -54,7 +55,7 @@ export function makeSound(kit) {
   }
 
   // The rain: filtered noise that rises with the stream.
-  function stream(rate) {
+  function stream(rate: number) {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
     const want = Math.max(0, Math.min(1, (rate - 18) / 120)) * 0.075;
@@ -78,7 +79,7 @@ export function makeSound(kit) {
   }
 
   // A slit cover slides: a short scrape, then a soft stop.
-  function shutter(open) {
+  function shutter(open: boolean) {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
     const t = ac.currentTime + 0.005;
@@ -130,7 +131,7 @@ export function makeSound(kit) {
     const p = ac.createStereoPanner();
     p.pan.setValueAtTime(-0.6, t);
     p.pan.linearRampToValueAtTime(0.6, t + 0.6);
-    src.connect(bp).connect(g).connect(p).connect(kit.out);
+    src.connect(bp).connect(g).connect(p).connect(kit.out!);
     src.start(t); src.stop(t + 0.75);
   }
 

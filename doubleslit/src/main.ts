@@ -1,25 +1,29 @@
 // Double slit: single photons land one by one on a detector plate.
 // Each landing is random; only the crowd of dots shows the fringes.
-import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-import { onContextLoss } from '../shared/gl.js';
-import { detail } from '../shared/detail.js';
-import { makeSampler, beamY, spectralRGB, luma, NM_MIN, NM_MAX } from './optics.js';
-import { makePlate, DOT_FLOATS } from './plate.js';
-import { makeSound } from './sound.js';
+import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { onContextLoss } from '../../shared/gl.js';
+import { detail } from '../../shared/detail.js';
+import { makeSampler, beamY, spectralRGB, luma, NM_MIN, NM_MAX } from './optics.ts';
+import { makePlate, DOT_FLOATS } from './plate.ts';
+import { makeSound } from './sound.ts';
 mark('libs');
 
+declare global {
+  var __ds: { readonly count: number; readonly rate: number; fire: (n: number) => void; readonly slits: number };
+}
+
 const ID = 'doubleslit';
-const stage = document.getElementById('stage');
-const fail = stage.querySelector('.fail');
+const stage = document.getElementById('stage') as HTMLElement;
+const fail = stage.querySelector('.fail') as HTMLElement;
 const store = {
-  get(k) { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* private mode */ } },
+  get(k: string) { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } },
+  set(k: string, v: string | number) { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* private mode */ } },
 };
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const savedNm = Number(store.get('nm'));
 let nm = clamp(Number.isFinite(savedNm) && savedNm > 0 ? savedNm : 470, NM_MIN, NM_MAX);
-let slits = store.get('slits') === '1' ? 1 : 2;
+let slits: 1 | 2 = store.get('slits') === '1' ? 1 : 2;
 
 /* ---------- state ---------- */
 // Photons per second: a held stream, and the dim drip of an idle source.
@@ -31,7 +35,7 @@ const FLASH_TAU = 0.09;
 const sampler = makeSampler();
 // Every landing: u (angle), y (plate units), wavelength.
 let log = new Float32Array(3 * 65536), count = 0;
-let gl = null, plate = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
+let gl: WebGL2RenderingContext | null = null, plate: Awaited<ReturnType<typeof makePlate>> | null = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
 let cssW = 1, cssH = 1, dpr = 1, started = false;
 let view = { cx: 1, cy: 1, hw: 1, hh: 1, corner: 1, px: 1, hex: 30, gx: -0.62, gy: 0.78 };
 let span = 1.8;
@@ -109,27 +113,27 @@ function resize(force = false) {
 }
 
 /* ---------- colour ---------- */
-const tints = new Map();
+const tints = new Map<number, number[]>();
 // A dim colour gets a lift, so violet dots still read on dark glass.
-function tint(w) {
+function tint(w: number) {
   const k = Math.round(w);
   if (!tints.has(k)) {
     const c = spectralRGB(k);
     const lift = clamp(Math.sqrt(0.5 / Math.max(0.05, luma(c))), 1, 2.4);
     tints.set(k, c.map(v => (v * 0.95 + 0.05) * lift));
   }
-  return tints.get(k);
+  return tints.get(k)!;
 }
 
 /* ---------- landings ---------- */
 const inst = new Float32Array(4096 * DOT_FLOATS);
 const flashInst = new Float32Array(4096 * DOT_FLOATS * 2);
-function put(buf, i, x, y, sigma, e, c) {
+function put(buf: Float32Array, i: number, x: number, y: number, sigma: number, e: number, c: number[]) {
   const o = i * DOT_FLOATS;
   buf[o] = x; buf[o + 1] = y; buf[o + 2] = sigma; buf[o + 3] = e;
   buf[o + 4] = c[0]; buf[o + 5] = c[1]; buf[o + 6] = c[2]; buf[o + 7] = 0;
 }
-const toPx = (u, y) => [view.cx + (u / span) * view.hw, view.cy + y * view.hh];
+const toPx = (u: number, y: number) => [view.cx + (u / span) * view.hw, view.cy + y * view.hh];
 const DOT_E = 1.15;
 
 // n photons land now: each is a dot on the plate and a flash.
@@ -165,7 +169,7 @@ function fire(n = 1, dt = 0) {
 
 // Draws the whole log again after the plate was rebuilt.
 function redraw() {
-  plate.clear();
+  plate!.clear();
   const big = new Float32Array(Math.min(count, 65536) * DOT_FLOATS);
   for (let s = 0; s < count; s += 65536) {
     const n = Math.min(65536, count - s);
@@ -174,12 +178,12 @@ function redraw() {
       const [px, py] = toPx(log[j], log[j + 1]);
       put(big, i, px, py, 0.8 * dpr, DOT_E, tint(log[j + 2]));
     }
-    plate.splat('plate', big, n);
+    plate!.splat('plate', big, n);
   }
 }
 
 // A Poisson count with mean m.
-function poisson(m) {
+function poisson(m: number) {
   if (m > 30) return Math.max(0, Math.round(m + Math.sqrt(m) * Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random())));
   const L = Math.exp(-m);
   let k = 0, p = 1;
@@ -194,7 +198,7 @@ function draw() {
 
 /* ---------- frame loop ---------- */
 // Lively while a stream runs or a flash glows; drifting at 30 fps; asleep after 60 s idle.
-function frame(now) {
+function frame(now: number) {
   raf = 0;
   if (!visible || !gl || !started) return;
   // The rAF stamp can run well behind the clock, so the pace reads the clock.
@@ -214,7 +218,7 @@ function frame(now) {
     if (rate < 0.05 && want === 0) rate = 0;
     fire(poisson(rate * dt), dt);
     snd.stream(rate);
-    plate.decay(dt, FLASH_TAU);
+    plate!.decay(dt, FLASH_TAU);
     draw();
     D.frame(dt);
     frameNo++;
@@ -245,7 +249,7 @@ function poke() {
 function halt() { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer = 0; }
 
 /* ---------- actions ---------- */
-function setSlits(n) {
+function setSlits(n: 1 | 2) {
   if (n === slits) return;
   slits = n;
   store.set('slits', n);
@@ -259,8 +263,8 @@ function clearPlate() {
 }
 
 /* ---------- pointer: press fires one, hold streams ---------- */
-const pointer = { id: null, x0: 0, y0: 0, t: 0 };
-const local = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const pointer: { id: number | null; x0: number; y0: number; t: number } = { id: null, x0: 0, y0: 0, t: 0 };
+const local: (e: PointerEvent) => number[] = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !plate || pointer.id !== null || (e.target !== canvas && e.target !== stage)) return;
   try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
@@ -286,14 +290,14 @@ stage.addEventListener('pointermove', e => {
   view.gx = Math.cos(b + t); view.gy = Math.sin(b + t);
   if (!raf && !timer && started) draw();
 });
-function endPointer(e) {
+function endPointer(e: PointerEvent) {
   if (e.pointerId !== pointer.id) return;
   clearTimeout(pointer.t);
   pointer.id = null;
   holding = false;
   poke();
 }
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, endPointer));
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, endPointer as EventListener));
 
 /* ---------- life cycle ---------- */
 whenVisible(stage, on => {
@@ -322,9 +326,9 @@ onContextLoss(canvas, {
 function prewarm() {
   fire(160);
   // Older flashes fade; the last few still glow.
-  plate.decay(0.5, FLASH_TAU);
+  plate!.decay(0.5, FLASH_TAU);
   fire(3);
-  plate.decay(0.05, FLASH_TAU);
+  plate!.decay(0.05, FLASH_TAU);
   lastLand = -1e9;
 }
 
@@ -334,7 +338,7 @@ try {
   resize(true);
   prewarm();
   draw();
-  gl.finish();
+  gl!.finish();
   canvas.classList.add('on');
   mark('first-frame');
   await introDone;
