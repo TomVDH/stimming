@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T01:56:20Z
+updated_at: 2026-12-07T02:15:24Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
@@ -64,3 +64,5 @@ The reference toy for the catalog kit.
 - 2026-12-06: the sea's glint is mottled: wind noise scales the sea's roughness 0.45 to 2 in patches. Tom: 'ocean lets improve a little bit'.
 
 - 2026-12-06, step 5 in part (Tom: 'lets get the moon in here', 'Yes, get both'): the Moon from NASA's CGI Moon Kit, LROC colour and a LOLA normal map; Lommel-Seeliger dust; Earth and the Moon at true scale, today's phase, near side to Earth; Moons ribbon on M; Moon Relief Dev row. Tom kept both bodies in each other's sky ('Keep both, true sky'). Open in step 5: the tap on the Moon's point.
+
+- 2026-12-06, aurora (Tom: 'volumetric and raymarched aurorae', then 'Yes, aurora'): a 56-sample ray-marched shell, 95 to 330 km, on the IGRF-14 ovals; green, red and violet emission by height; night side only; Dev Aurora row.

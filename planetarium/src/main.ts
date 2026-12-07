@@ -8,6 +8,7 @@ import { state } from './state.ts';
 import { createView, FULL_LENS, PHASE, SUN } from './view/view.ts';
 import { earthMaterial, loadEarthMaps, seasonOf } from './world/earth.ts';
 import { makeAir } from './world/air.ts';
+import { makeAurora } from './world/aurora.ts';
 import { loadMoonMaps, moonMaterial } from './world/moon.ts';
 import { angleOf, moonAngle, moonDir, placeSystem } from './world/system.ts';
 import { makeSun } from './world/sun.ts';
@@ -60,6 +61,9 @@ try {
   const air = makeAir(SUN);
   globes.earth.spin.add(air.mesh);
   if (earth) air.apply(earth.material, earth.cover);
+  // The aurora's shell, over the air.
+  const aurora = makeAurora(SUN);
+  globes.earth.spin.add(aurora.mesh);
   // The Sun and its flare, over the frame.
   const sun = makeSun(SUN, () => view.renderer.domElement.height);
   view.scene.add(sun.mesh);
@@ -115,6 +119,8 @@ try {
 
   const step = (dt: number, pace: number) => {
     rate = Math.exp(Math.log(rate) + (Math.log(target()) - Math.log(rate)) * (1 - Math.exp(-dt * 2.5)));
+    // The curtains move in screen time; reduced motion holds them.
+    aurora.time.value += dt * pace;
     const g = globes[state.world], turn = rate * dt * pace;
     const sec = turn * Math.abs(days()) * 86400 / (2 * Math.PI);
     g.spin.rotation.y += Math.sign(days()) * turn;
@@ -153,6 +159,8 @@ try {
   H.sun = () => loop.request();
   H.earth = () => {
     air.strength.value = 3 * n('air');
+    aurora.strength.value = n('aurora');
+    aurora.mesh.visible = n('aurora') > 0;
     loop.request();
     if (!earth) return;
     const pick = String(ui.setting('season').value);
@@ -176,7 +184,7 @@ try {
   onReducedChange(() => loop.wake());
   bindInput(stage, canvas, rig, () => loop.wake(), () => !!tray()?.isOpen);
   for (const ev of ['pointerdown', 'keydown', 'wheel'] as const) stage.addEventListener(ev, () => loop.wake(), { passive: true });
-  exposeQA({ view, globes, loop, info, rig, earth, moon, sun });
+  exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora });
   loop.wake();
   state.ready = true;
   requestAnimationFrame(() => {
