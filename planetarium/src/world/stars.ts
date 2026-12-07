@@ -3,7 +3,7 @@
 // Colour: Planck's law through the CIE 1931 observer, then linear sRGB.
 // K: the CIE 1931 fit is Wyman, Sloan and Shirley (2013), the multi-lobe fit.
 
-export type StarId = 'kelt9';
+export type StarId = 'kelt9' | 'tres2';
 
 export interface Star {
   id: StarId;
@@ -16,6 +16,7 @@ export interface Star {
 
 export const STARS: Record<StarId, Star> = {
   kelt9: { id: 'kelt9', name: 'KELT-9', tK: 9270, rSun: 2.418 },
+  tres2: { id: 'tres2', name: 'TrES-2', tK: 5850, rSun: 1.12 },
 };
 
 // The Sun's effective temperature: its light is the scene's white.

@@ -37,6 +37,8 @@ const DRAW: Record<WorldId, () => string> = {
   moon: () => body(32, 32, 19) + craters([[40, 38, 4.5], [30, 45, 3], [45, 27, 2.5]]),
   // A glow round the world: it shines by its own heat.
   kelt9b: () => `<circle cx="32" cy="32" r="27" stroke="${I}" stroke-width="3" opacity="0.3"/>` + body(32, 32, 20),
+  // A coal-dark disc in outline; a dim ember where its star stands.
+  tres2b: () => `<circle cx="32" cy="32" r="21" fill="${I}" opacity="0.1" stroke="${I}" stroke-width="2.5" stroke-opacity="0.6"/><circle cx="25" cy="27" r="6" fill="${I}" opacity="0.4"/>`,
 };
 
 // A world's icon as an SVG string.

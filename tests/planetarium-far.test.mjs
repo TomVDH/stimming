@@ -25,6 +25,21 @@ test("starAngle: KELT-9 spans about 39 degrees from KELT-9b; the Sun about 0.53 
   near(2 * starAngle({ id: 'sun', name: 'Sun', tK: 5772, rSun: 1 }, 1) / DEG, 0.533, 0.002);
 });
 
+test('starAngle: TrES-2 spans about 17 degrees from TrES-2b', () => {
+  near(2 * starAngle(STARS.tres2, 0.03568) / DEG, 16.8, 0.1);
+});
+
+test("exposure: a white card's unit keeps KELT-9b's approved look within 0.3%", () => {
+  // Before: light times 1.45 times L^-0.4. Now: light over W, times 1.12, times (L over W)^-0.4.
+  const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const W = lum(balanced(9270)) * Math.sin(starAngle(STARS.kelt9, 0.03368)) ** 2;
+  near(1.12 * W ** -0.6 / 1.45, 1, 0.003);
+});
+
+test("TrES-2b: its day side's 1,873 K is its 1,466 K equilibrium with no heat carried round", () => {
+  near(1466 * (8 / 3) ** 0.25, 1873, 1);
+});
+
 test("hotTemp: the disc's mean of the day side matches the given mean", () => {
   const hot = hotTemp(4600, 2400);
   // Integrate T⁴ μ over the day side, over the integral of μ.

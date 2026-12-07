@@ -9,7 +9,7 @@
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'venus' | 'earth' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'kelt9b';
+export type BodyKey = 'venus' | 'earth' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'kelt9b' | 'tres2b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -58,6 +58,14 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
       ['star', 'KELT-9: blue-white, about 10,000 K, over twice the Sun across'], ['from Earth', '670 light years, in Cygnus'],
       ['found', '2017, by the KELT-North telescope']],
     wiki: 'https://en.wikipedia.org/wiki/KELT-9b', colour: WORLDS.kelt9b.colour, compare: WORLDS.kelt9b.rKm / R_EARTH,
+  },
+  tres2b: {
+    id: 'tres2b', name: 'TrES-2b', type: 'hot Jupiter', place: 'round TrES-2', latin: null,
+    rows: [['radius', '15.2 R⊕, 97,200 km'], ['mass', '474 M⊕'], ['distance', '0.0357 AU from TrES-2, 5.34 million km'],
+      ['year', '2.47 d'], ['day', '2.47 d, likely one face to its star'], ['light', 'reflects under 1% of its starlight'],
+      ['star', 'TrES-2: yellow-white, 5,850 K, like the Sun'], ['from Earth', '700 light years, in Draco'],
+      ['found', '2006, by the TrES survey']],
+    wiki: 'https://en.wikipedia.org/wiki/TrES-2b', colour: WORLDS.tres2b.colour, compare: WORLDS.tres2b.rKm / R_EARTH,
   },
 };
 

@@ -48,7 +48,8 @@ export function makeLocked(look: LockedLook, sunDir: Vector3, axis: [number, num
     hot: uniform(hotTemp(look.day, look.night)), night: uniform(look.night),
     albedo: uniform(look.albedo), grain: uniform(0.025),
     // Exposure: the light's scale, and its power, which pulls the night side up.
-    gain: uniform(1.45), power: uniform(0.6),
+    // A white card in full starlight shows near gain.
+    gain: uniform(1.12), power: uniform(0.6),
     // How far the glow dims toward the limb.
     limb: uniform(0.3),
     // The white: each channel's light is over this; 1, 1, 1 takes the Sun's light as white.
@@ -56,6 +57,8 @@ export function makeLocked(look: LockedLook, sunDir: Vector3, axis: [number, num
   };
   const sun = vec3(sunDir.x, sunDir.y, sunDir.z), ax = vec3(...axis);
   const star = vec3(sc[0], sc[1], sc[2]).mul(sA * sA);
+  // The starlight on a white card: the exposure's unit.
+  const W = (0.2126 * sc[0] + 0.7152 * sc[1] + 0.0722 * sc[2]) * sA * sA;
   // The world's centre; the point's direction from it, in the scene.
   const centre = modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz;
   const p = normalize(positionWorld.sub(centre));
@@ -82,7 +85,7 @@ export function makeLocked(look: LockedLook, sunDir: Vector3, axis: [number, num
     const T = pow(T4, 0.25).mul(n.mul(u.grain).add(1));
     const x = T.sub(T0).div(T1 - T0).mul((N - 1) / N).add(0.5 / N);
     const glow = texture(table).sample(vec2(x, 0.5)).rgb.mul(float(1).sub(u.limb.mul(float(1).sub(max(dot(p, v), 0)))));
-    const light = glow.add(star.mul(u.albedo).mul(lit)).div(u.white);
+    const light = glow.add(star.mul(u.albedo).mul(lit)).div(u.white).div(W);
     // The eye's range: a power of the light's luminance keeps its hue.
     const L = max(dot(light, LUM), 1e-6);
     return vec4(light.mul(u.gain).mul(pow(L, u.power.sub(1))), 1);

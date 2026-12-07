@@ -69,6 +69,12 @@ export const CUTS: Partial<Record<WorldId, Cut[]>> = {
     // Behind the world: its glowing night side against its star's disc.
     { id: 'eclipse', label: 'Before its star', eye: [180, 6, 14], lens: 44 },
   ],
+  tres2b: [
+    // The day side head on: its faint red heat, TrES-2 behind the camera.
+    { id: 'day', label: 'Day side', eye: [10, 12, 4.2], lens: 32 },
+    // Behind it, 6.4 degrees off its star, as its orbit's tilt to Earth: it grazes the star's edge.
+    { id: 'graze', label: 'Grazing its star', eye: [180, 6.43, 14], lens: 44 },
+  ],
 };
 
 const DEG = Math.PI / 180;
