@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T03:52:09Z
-updated_at: 2026-12-07T03:57:29Z
+updated_at: 2026-12-07T04:01:34Z
 ---
 
 Tom, 2026-12-06: 'tv tree has performance issues' then 'Performance first'. Follows stimming-47vn.
@@ -42,3 +42,18 @@ The GPU is shared with other tabs, so medians swing 10 to 24 ms. Minimums are st
 
 - loop.ts: `lively = act || motion`. A set in motion runs at full rate until it settles. Programmes alone keep the calm pace.
 - Awaits Tom's live check.
+
+## Change 2: calmer springs (built, not committed)
+
+Tom: 'stills feels ery elasticy -- smoother pls'. Damping is raised; stiffness stays.
+
+| Spring | Damping before | After |
+|---|---|---|
+| Trunk sway | 1.0 | 3.5 |
+| Branch wobble | 2.2 | 7 |
+| Hanging-set air drag | 0.42 | 0.9 |
+| Seated slide | 5 | 9 |
+| Seated tilt | 3.2 | 6 |
+| Twist | 0.9 | 3 |
+| Rabbit ears | 2.6 | 5 |
+| Bump restitution | 1.35 | 1.1 |

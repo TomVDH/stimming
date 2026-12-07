@@ -30,11 +30,11 @@ export function step(dt: number, now: number) {
   shakeLoss();
   // Busy keeps the loop alive; act marks a touch, a shake or a burst.
   let act = !!held || !!enterT;
-  let busy = act, snow = 0, lit = 0;
+  let busy = act, snow = 0, lit = 0, motion = false;
   for (const s of sets) {
     place(s);
     if (stepScreen(s, dt)) act = true;
-    if (moving(s)) busy = true;
+    if (moving(s)) busy = motion = true;
     if (s.power) { lit++; snow += s.lost > 0 ? 1 : s.interf * 0.5; }
   }
   if (stepParty(dt)) act = true;
@@ -60,7 +60,8 @@ export function step(dt: number, now: number) {
   upload();
   const fast = sets.reduce((m, s) => Math.max(m, Math.hypot(s.v[0], s.v[1], s.v[2])), 0);
   humLevel(lit / sets.length, snow * 0.5, Math.max(Math.hypot(sway.v[0], sway.v[1]) * 0.6, (fast - 0.8) * 0.25), now);
-  lively = act || fast > 0.12;
+  // A set in motion runs at full rate until it settles.
+  lively = act || motion;
   return busy || act || (lit > 0 && !reduce);
 }
 /* ---------- one loop: alive while a screen glows or anything moves ---------- */

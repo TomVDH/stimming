@@ -26,7 +26,7 @@ export function bend(p: Vec3, along: number, slot: number, o: Vec3 = bOut) {
 export const panOf = (s: TvSet) => clamp(s.c[0] / (1.9 * KX), -1, 1);
 
 function stepSway(dt: number) {
-  const k = 30, c = reduce ? 9 : 1.0;
+  const k = 30, c = reduce ? 9 : 3.5;
   for (let a = 0; a < 2; a++) {
     let f = -k * sway.p[a] - c * sway.v[a];
     if (sway.tgt) f += (sway.tgt[a] - sway.p[a]) * 110 - sway.v[a] * 8;
@@ -36,7 +36,7 @@ function stepSway(dt: number) {
   }
   // Branches lag behind the trunk and spring back on their own.
   for (let i = 1; i < wob.length; i++) {
-    const W = wob[i], kb = 110, cb = reduce ? 14 : 2.2;
+    const W = wob[i], kb = 110, cb = reduce ? 14 : 7;
     for (let a = 0; a < 3; a++) {
       const acc = a === 0 ? sway.a[0] : a === 2 ? sway.a[1] : 0;
       const f = -kb * W.p[a] - cb * W.v[a] - 0.4 * acc + W.pull[a] * 90;
@@ -103,7 +103,7 @@ function pushOut(s: TvSet) {
 export function physics(dt: number) {
   stepSway(dt);
   breezeT += dt;
-  const on = sets.some(s => s.power), base = reduce ? 2.2 : 0.42;
+  const on = sets.some(s => s.power), base = reduce ? 2.2 : 0.9;
   for (const W of wob) W.pull.fill(0);
   for (const s of sets) {
     if (s.hang) {
@@ -137,7 +137,7 @@ export function physics(dt: number) {
       // The set rides its fork on a soft spring.
       // A lift lets it hop out.
       s.ov[1] -= G * dt;
-      for (const k of [0, 2]) s.ov[k] += (-140 * s.o[k] - (reduce ? 20 : 5) * s.ov[k]) * dt;
+      for (const k of [0, 2]) s.ov[k] += (-140 * s.o[k] - (reduce ? 20 : 9) * s.ov[k]) * dt;
       if (s.drag) {
         const tx = clamp(s.drag[0] - seat[0], -0.25, 0.25), ty = clamp(s.drag[1] - seat[1] + s.low, 0, 0.45), tz = clamp(s.drag[2] - seat[2], -0.2, 0.2);
         s.ov[0] += (tx - s.o[0]) * 600 * dt - s.ov[0] * 20 * dt;
@@ -152,7 +152,7 @@ export function physics(dt: number) {
       }
       // Rocking answers the fork's shove and the set's own slide.
       for (const k of [0, 1]) {
-        const f = -90 * s.tilt[k] - (reduce ? 14 : 3.2) * s.tiltV[k] + (k === 0 ? -s.seatA[0] - s.ov[0] * 6 : s.seatA[2] + s.ov[2] * 6) * 0.05;
+        const f = -90 * s.tilt[k] - (reduce ? 14 : 6) * s.tiltV[k] + (k === 0 ? -s.seatA[0] - s.ov[0] * 6 : s.seatA[2] + s.ov[2] * 6) * 0.05;
         s.tiltV[k] += f * dt;
         s.tilt[k] = clamp(s.tilt[k] + s.tiltV[k] * dt, -0.5, 0.5);
       }
@@ -161,7 +161,7 @@ export function physics(dt: number) {
       s.n[2] = seat[2] + s.o[2];
     }
     // Twist springs back toward the set's resting turn.
-    s.twv += (-18 * s.tw - (reduce ? 6 : 0.9) * s.twv) * dt;
+    s.twv += (-18 * s.tw - (reduce ? 6 : 3) * s.twv) * dt;
     s.tw = clamp(s.tw + s.twv * dt, -1.3, 1.3);
   }
   collide();
@@ -185,7 +185,7 @@ export function physics(dt: number) {
     const lx = ax * e[0] + ay * e[1] + az * e[2], lz = ax * e[8] + ay * e[9] + az * e[10];
     s.pv[0] = s.v[0]; s.pv[1] = s.v[1]; s.pv[2] = s.v[2];
     s.ea.forEach((E, k) => {
-      const kk = k ? 380 : 450, cc = reduce ? 30 : 2.6;
+      const kk = k ? 380 : 450, cc = reduce ? 30 : 5;
       E[2] += (-kk * E[0] - cc * E[2] + clamp(lx, -60, 60) * 0.12 - s.twv * 0.4) * dt;
       E[3] += (-kk * E[1] - cc * E[3] - clamp(lz, -60, 60) * 0.12) * dt;
       E[0] = clamp(E[0] + E[2] * dt, -0.7, 0.7);
@@ -196,7 +196,7 @@ export function physics(dt: number) {
   for (const [A, B, nx, ny, nz, wa, wb] of contacts) {
     const vn = (B.v[0] - A.v[0]) * nx + (B.v[1] - A.v[1]) * ny + (B.v[2] - A.v[2]) * nz;
     if (vn >= 0) continue;
-    const j = (-1.35 * vn) / (wa + wb);
+    const j = (-1.1 * vn) / (wa + wb);
     if (A.hang) { A.v[0] -= nx * j * wa; A.v[1] -= ny * j * wa; A.v[2] -= nz * j * wa; }
     if (B.hang) { B.v[0] += nx * j * wb; B.v[1] += ny * j * wb; B.v[2] += nz * j * wb; }
     const sp = -vn;
