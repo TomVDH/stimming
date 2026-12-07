@@ -76,6 +76,7 @@ const sphere = (psi, beta) => [Math.sin(psi) * Math.cos(beta), Math.cos(psi) * M
 // beat: a pulsing star: the period in days, the radius swell and the light swell, each a fraction.
 // bin: a binary partner in a thick disc: separation, disc radius and thickness in R; mass ratio; the orbit's tilt toward the eye; jet, light and heat.
 // crown: the full view's streamer corona; 0 on hot, brown and dead stars.
+// pearl: the share of haze and corona light drawn pale, as the white-light corona is.
 // Only a star with a convecting surface holds a streamer corona.
 const FLARE = { crown: 1, starspot: [0, 0, 0, 0], discE: [0, 0, 0, 0], ns: null, hole: null, reach: 1, jet: 0, wind: [0, 0, 0, 0], core: 0, ring: null, bin: null, bow: null, day: 0, spots: 0, flare: 1, promSz: [1, 1], rope: 1, ribbon: 1.6, rain: 0.9, sat: 1, bubble: 0.22, field: 0, beam: 0, oblate: 0, grav: [0, 1, 0, 0], clouds: [0, 0, 0, 0], yso: [0, 1, 0, 0], lump: [0, 0, 0, 0] };
 export const STARS = {
@@ -160,7 +161,7 @@ export const STARS = {
   },
   // Our sun: a yellow dwarf, the furnace in gold and white.
   sun: {
-    ...FLARE, cme: [1, 1, 1, 0], spots: 1, day: 25.4, row: 0, rsun: 1, expo: 1, hotW: 1, coolW: 1.15, loop: 1, prom: 1, dust: 0, rays: 0.9,
+    ...FLARE, cme: [1, 1, 1, 0], spots: 1, pearl: 0.7, day: 25.4, row: 0, rsun: 1, expo: 1, hotW: 1, coolW: 1.15, loop: 1, prom: 1, dust: 0, rays: 0.9,
     hal: [1, 0.42, 0.12], streak: [1, 0.7, 0.34],
     disk: [2.1, 0.7, 0.12, 0.35], disk2: [55, 0.9, 0.5, 0.12], tex: [170, 16, 0.15, 0.55],
     wide: 'none', long: 'mercury', root: 220,

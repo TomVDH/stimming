@@ -2125,6 +2125,8 @@ uniform float uVolK;
 uniform vec4 uView;
 uniform mat3 uToSun;
 uniform float uTime, uDens, uDust, uLight, uCorona, uBend;
+// The share of haze and corona light drawn pearl, not on the ramp.
+uniform float uPearl;
 // A binary's gas: the partner (centre in R, on), its disc, its axis, and the stream's path.
 // uGas: on, scattered light, own heat. uPath: 12 points in R and the stream's width.
 uniform vec4 uBin, uBinD, uBinN, uGas, uPath[12];
@@ -2336,7 +2338,9 @@ void main() {
     if (uCorona > 0.0) {
       // Thomson scattering: brightest seen side on, a cos squared lobe toward the eye.
       float cz = normalize(p).z;
-      acc += T * (bk ? b.b : corona(p)) * (0.75 * (1.0 + cz * cz)) * dt * 0.0009 * uCorona;
+      float cor = T * (bk ? b.b : corona(p)) * (0.75 * (1.0 + cz * cz)) * dt * 0.0009 * uCorona;
+      acc += cor * (1.0 - uPearl);
+      accL += cor * uPearl;
     }
     if (uVeil.x > 0.0) {
       float dp = veil(p);
@@ -2365,7 +2369,9 @@ void main() {
     float al = 1.0 - exp(-d * SIG * dt);
     // Dust absorbs as well as scatters: an albedo below one, so lanes darken the light.
     float lt = bk ? lightB(p, dir, rq) : lightT(p);
-    acc += T * al * 0.6 * Ls * lt * ph;
+    float hz = T * al * 0.6 * Ls * lt * ph;
+    acc += hz * (1.0 - uPearl);
+    accL += hz * uPearl;
     T *= 1.0 - al;
     if (T < 0.02) break;
   }
@@ -2734,6 +2740,8 @@ uniform vec2 uRes, uC;
 uniform float uFrame, uTime, uExpo, uSc, uRow, uLens, uHaze, uFull;
 // 1 while dust puffs show: the volume's blue holds their cover.
 uniform float uVeilF;
+// Above 0, the volume's blue holds pearl light: the Sun's pale corona.
+uniform float uPearlF;
 // The deep: 1 to x32, 0 at the farthest zoom; the flare dims and shrinks to a dot.
 uniform float uDeep;
 // The Sun's heliosphere: 0 off, 1 full.
@@ -2768,10 +2776,10 @@ float kern(vec2 fc) {
   }
   return s;
 }
-vec2 sig(vec2 uv, float kx) {
+vec3 sig(vec2 uv, float kx) {
   vec4 v = texture(uVol, uv);
   float pc = uVeilF > 0.0 ? v.b : 0.0;
-  float lb = v.b - pc;
+  float lb = (v.b - pc) * (1.0 - min(uPearlF, 1.0));
   // No haze over the disk, save on dusty stars: it read as blobs on every star.
   // The puffs' cover stays over the disk.
   float off = smoothstep(R * 0.97, R * 1.03, length(uView.xy + (uv * 2.0 - 1.0) * uView.zw));
@@ -2779,7 +2787,7 @@ vec2 sig(vec2 uv, float kx) {
   // The volume dims what lies behind it and adds the star light it scatters.
   vec3 h = (texture(uHdr, uv).rgb + texture(uRays, uv).rgb * uMix.x * uFx1.y) * v.a + texture(uBloom, uv).rgb * 0.38 * uFx1.x;
   // The volume's green holds a binary's glowing gas: it takes the cool ramp.
-  return vec2(h.r * uMix.y + kx + v.r + lb, h.g * uMix.z + v.r * 0.15 + v.g);
+  return vec3(h.r * uMix.y + kx + v.r + lb, h.g * uMix.z + v.r * 0.15 + v.g, v.b * min(uPearlF, 1.0));
 }
 // Tone curves on the scene light x; each returns a place on the ramp, 0 to 1.
 // ACES: the Narkowicz fit, then display gamma.
@@ -2792,8 +2800,9 @@ float toneAgx(float x) {
   float e2 = e * e, e4 = e2 * e2;
   return clamp(15.5 * e4 * e2 - 40.14 * e4 * e + 31.96 * e4 - 6.868 * e2 * e + 0.4298 * e2 + 0.1191 * e - 0.00232, 0.0, 1.0);
 }
-vec3 grade(vec2 s) {
-  float I = s.x + s.y;
+// s.z is pearl light: the ramp's brightness, drawn as a pale warm grey.
+vec3 grade(vec3 s) {
+  float I = s.x + s.y + s.z;
   // The full view shows the whole bright disk, so it takes less exposure.
   float x = I * uExpo * uFx3.y * (1.0 - 0.15 * uLens) * (1.0 - 0.5 * uFull);
   // Real light: the exposure rises as the view pulls back, so the disk burns white.
@@ -2805,8 +2814,11 @@ vec3 grade(vec2 s) {
   float fr = s.y / max(I, 1e-5);
   vec3 a = texture(uLut, vec2(t, (uRow * 2.0 + 0.5) / ${LUTS.length.toFixed(1)})).rgb;
   vec3 b = texture(uLut, vec2(t, (uRow * 2.0 + 1.5) / ${LUTS.length.toFixed(1)})).rgb;
-  return mix(a, b, fr);
+  vec3 c = mix(a, b, fr);
+  vec3 pale = min(vec3(dot(c, vec3(0.3, 0.55, 0.15))) * vec3(1.05, 1.0, 0.9), 1.0);
+  return mix(c, pale, s.z / max(I, 1e-5));
 }
+vec3 grade(vec2 s) { return grade(vec3(s, 0.0)); }
 // The look: a sun-glare preset, then contrast, saturation and warmth.
 // uFx4.y: 0 none, 1 furnace, 2 viewing glass, 3 bleach, 4 gold haze.
 vec3 look(vec3 c) {
@@ -3052,7 +3064,7 @@ vec3 lensScene(vec2 q, vec2 Pv) {
       col += gold * galaxy(t - c, (0.0025 + 0.008 * h.w * h.w) * D, 0.45 + 0.5 * h.z, h.x * 6.283) * (0.5 + 0.8 * h.w);
     }
     // Abell 2744's hot gas, as Chandra sees it: a soft violet glow in three lobes.
-    if (sty > 1.5) col += vec3(0.5, 0.36, 1.0) * 0.18 * (exp(-length(t - c1) / (0.4 * D)) + exp(-length(t - c2) / (0.35 * D)) + 0.7 * exp(-length(t - c3) / (0.3 * D)));
+    if (sty > 1.5) col += vec3(0.5, 0.36, 1.0) * 0.32 * (exp(-length(t - c1) / (0.4 * D)) + exp(-length(t - c2) / (0.35 * D)) + 0.7 * exp(-length(t - c3) / (0.3 * D)));
   }
   // A few foreground stars of our own galaxy.
   for (int k = 0; k < 3; k++) {
@@ -3063,7 +3075,7 @@ vec3 lensScene(vec2 q, vec2 Pv) {
   // A far galaxy has no point of light.
   // UHZ1 as Chandra shows it: a hazy neon purple oval round a light pink core.
   if (gal) {
-    if (sty < 2.5) col += uBowC * 0.7 * galaxy(hq, 0.012 * D, 0.7, 0.5) + vec3(1.0, 0.75, 0.9) * pip(Pv, pw, 0.003 * D) * 0.5;
+    if (sty < 2.5) col += uBowC * 1.1 * galaxy(hq, 0.02 * D, 0.7, 0.5) + vec3(1.0, 0.75, 0.9) * pip(Pv, pw, 0.003 * D) * 0.7;
     // MoM-z14: a soft red glow round the smudge, so it reads as a galaxy.
     else col += uBowC * 0.5 * exp(-length(hq) / (0.05 * D));
     return col;
@@ -4758,6 +4770,7 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform1f(vp.u.uLight, v.volLight);
     gl.uniformMatrix3fv(vp.u.uToSun, false, v.toSun);
     gl.uniform1f(vp.u.uCorona, v.corona);
+    gl.uniform1f(vp.u.uPearl, v.band.pearl ?? 0);
     gl.uniform1f(vp.u.uBend, v.bend);
     gl.uniform4fv(vp.u.uBin, v.bin);
     gl.uniform4fv(vp.u.uBinD, v.binD);
@@ -4832,6 +4845,7 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform1f(f.u.uLens, v.lens);
     gl.uniform1f(f.u.uFull, v.full);
     gl.uniform1f(f.u.uVeilF, v.veil?.[0] > 0 ? 1 : 0);
+    gl.uniform1f(f.u.uPearlF, v.band.pearl ?? 0);
     gl.uniform4fv(f.u.uCam, v.cam);
     gl.uniform1f(f.u.uDeep, v.deep ?? 1);
     gl.uniform1f(f.u.uHelio, v.helio ?? 0);
