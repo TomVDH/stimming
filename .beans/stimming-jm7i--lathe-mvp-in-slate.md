@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:48:12Z
-updated_at: 2026-12-07T00:44:41Z
+updated_at: 2026-12-07T00:48:12Z
 parent: stimming-p0bu
 ---
 
@@ -16,7 +16,7 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - [x] 2 Wood grain (built; Tom judges)
 - [ ] 3 The bite
 - [x] 4 Shavings (curls and chips; Tom judges)
-- [ ] 5 Woods: fifteen on a tray, one per pass (picker, beech, walnut built)
+- [ ] 5 Woods: fifteen on a tray, one per pass (picker, beech, walnut, burl built)
 - [x] 5b Tools: five on a tray, one per pass (all five built)
 - [x] 6 The lathe (rig fidelity pass; Tom judges)
 - [ ] 7 The workshop (lamp, shadows, room done; Tom cut the ambient dust as cheap; dust comes from the cut in step 4)
@@ -53,3 +53,5 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - 2026-12-06: the parting tool: a thin blade on edge, ground from below; a 0.024 wide flat nose plunges fast and throws chips. Tom: "Good, do parting".
 
 - 2026-12-06: the scraper: a heavy flat bar with a round nose, steep bevel from below; a wide gentle nose, slow feed, three times the dust. Tom: "Good, do scraper".
+
+- 2026-12-06: burl. uBurl swirls the rings by three noise octaves, dark clouds, eyes (dark knot, pale ring, rings crowd in) and pin knots in clusters. Tom: "Next wood: burl".

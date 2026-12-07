@@ -12,6 +12,8 @@ export interface Kind {
   fleckAmt: number; streakAmt: number; poreAmt: number;
   // Rings per scene unit, and how much they wander.
   rings: number; wobble: number;
+  // Burl: how much the grain swirls (0 to 1), and the colour of its eyes.
+  burl?: number; eye?: string;
 }
 
 export const KINDS: Kind[] = [
@@ -24,6 +26,11 @@ export const KINDS: Kind[] = [
     id: 'walnut', name: 'Walnut', group: 'Real', about: 'Dark chocolate, with purple streaks and open pores',
     early: '#5a4436', late: '#33251c', fleck: '#4a382c', streak: '#261c22',
     fleckAmt: 0, streakAmt: 0.75, poreAmt: 0.3, rings: 13, wobble: 0.07,
+  },
+  {
+    id: 'burl', name: 'Burl', group: 'Real', about: 'A wart off the trunk: swirls and dark eyes',
+    early: '#8e4a2a', late: '#5e2a17', fleck: '#5e2a17', streak: '#5e2a17',
+    fleckAmt: 0, streakAmt: 0, poreAmt: 0.18, rings: 30, wobble: 0.05, burl: 1, eye: '#1e0f08',
   },
 ];
 
@@ -41,7 +48,9 @@ export function swatch(k: Kind) {
   const early = rgb(k.early), late = rgb(k.late);
   const img = g.createImageData(96, 96);
   for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) {
-    const d = Math.hypot(x + 30, y + 50) / 96;
+    let d = Math.hypot(x + 30, y + 50) / 96;
+    // Burl swirls the rings round small knots.
+    if (k.burl) d += k.burl * (0.12 * Math.sin(x * 0.21 + Math.sin(y * 0.17) * 2) + 0.08 * Math.cos(y * 0.25 + x * 0.07));
     const ring = (d * k.rings * 0.8 + 0.15 * Math.sin(x * 0.05 + y * 0.03)) % 1;
     const t = ring > 0.55 ? (ring - 0.55) / 0.45 : 0;
     const o = (y * 96 + x) * 4;
@@ -49,6 +58,18 @@ export function swatch(k: Kind) {
     img.data[o + 3] = 255;
   }
   g.putImageData(img, 0, 0);
+  if (k.burl && k.eye) {
+    // Eyes: small dark knots, each in a pale ring.
+    let s = 7;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 22; i++) {
+      const x = r() * 96, y = r() * 96, e = 1 + r() * 1.6;
+      g.fillStyle = 'rgba(255,220,170,0.18)';
+      g.beginPath(); g.arc(x, y, e * 2.4, 0, Math.PI * 2); g.fill();
+      g.fillStyle = k.eye;
+      g.beginPath(); g.arc(x, y, e, 0, Math.PI * 2); g.fill();
+    }
+  }
   if (k.streakAmt > 0) {
     g.strokeStyle = k.streak;
     g.globalAlpha = k.streakAmt * 0.7;

@@ -23,6 +23,9 @@ export const woodU = {
   uFleckAmt: { value: kind.fleckAmt },
   uStreakAmt: { value: kind.streakAmt },
   uPoreAmt: { value: kind.poreAmt },
+  // Burl: how much the grain swirls, and the colour of its eyes.
+  uBurl: { value: kind.burl ?? 0 },
+  uEye: { value: new Color(kind.eye ?? kind.late) },
   // The angle the piece turns in one frame; the grain smears over it.
   uBlur: { value: 0 },
   // The uncut surface is duller than fresh wood.
@@ -56,6 +59,25 @@ Wd wood(vec3 p, float fine) {
   vec3 s = p + uSeed;
   vec2 q = p.yz - uPith;
   float d = length(q) + uWobble * (wNoise(s * vec3(0.7, 2.5, 2.5)) - 0.5) * 2.0;
+  // Burl: the rings swirl every way, not along the grain.
+  float eye = 0.0, halo = 0.0;
+  if (uBurl > 0.0) {
+    d += uBurl * ((wNoise(s * 4.0) - 0.5) * 0.45 + (wNoise(s * 13.0) - 0.5) * 0.3 + (wNoise(s * 37.0) - 0.5) * 0.1);
+    // Eyes: one knot per cell at most, kept off the cell walls.
+    vec3 cell = floor(s * 5.0), f = fract(s * 5.0);
+    vec3 at = 0.3 + 0.4 * vec3(wHash(cell), wHash(cell + 17.0), wHash(cell + 41.0));
+    float r = length(f - at);
+    float on = step(1.0 - 0.75 * uBurl, wHash(cell + 7.0));
+    eye = on * (1.0 - smoothstep(0.05, 0.09, r));
+    halo = on * smoothstep(0.07, 0.11, r) * (1.0 - smoothstep(0.14, 0.3, r));
+    // Rings crowd round each eye.
+    d += on * 0.06 * (1.0 - smoothstep(0.0, 0.35, r));
+    // Pin knots: smaller, in loose clusters between the eyes.
+    vec3 c2 = floor(s * 13.0), f2 = fract(s * 13.0);
+    float r2 = length(f2 - 0.3 - 0.4 * vec3(wHash(c2 + 3.0), wHash(c2 + 23.0), wHash(c2 + 53.0)));
+    float on2 = step(1.0 - 0.4 * uBurl, wHash(c2 + 11.0)) * step(0.4, wNoise(s * 3.0 + 9.0));
+    eye = max(eye, on2 * (1.0 - smoothstep(0.06, 0.12, r2)));
+  }
   float ring = fract(d * uRings);
   // Late wood: a band that darkens toward the ring line, then a sharp edge.
   float late = smoothstep(0.5, 0.95, ring) * (1.0 - smoothstep(0.95, 1.0, ring));
@@ -74,6 +96,10 @@ Wd wood(vec3 p, float fine) {
   float streak = smoothstep(0.55, 0.8, wNoise(s * vec3(0.5, 4.0, 4.0) + vec3(0.0, d * 3.0, 0.0)));
   c = mix(c, uStreak, streak * uStreakAmt);
   c = mix(c, uFleck, fleck * uFleckAmt);
+  // An eye is a dark knot in a pale ring.
+  // Burl is patchy: dark clouds drift through it.
+  c *= 1.0 - uBurl * 0.35 * smoothstep(0.45, 0.75, wNoise(s * 2.2 + 5.0));
+  c = mix(c * (1.0 + 0.3 * halo), uEye, eye);
   // Pores and fibres sit low; late wood is harder and stands proud.
   float h = 0.45 * fibre + 0.35 * pore + 0.2 * late;
   // Late wood and flecks are a little glossier; pores are dull.
@@ -129,7 +155,8 @@ vAO = ${end ? '1.0' : 'aAO'};`);
 uniform vec2 uPith;
 uniform float uSeed, uRings, uWobble, uBlur, uSkin, uBump;
 uniform vec3 uEarly, uLate, uFleck, uStreak;
-uniform float uFleckAmt, uStreakAmt, uPoreAmt;
+uniform float uFleckAmt, uStreakAmt, uPoreAmt, uBurl;
+uniform vec3 uEye;
 varying vec3 vPP;
 varying float vCut;
 varying float vAO;
@@ -182,4 +209,6 @@ export function setWood(k: Kind) {
   woodU.uFleckAmt.value = k.fleckAmt;
   woodU.uStreakAmt.value = k.streakAmt;
   woodU.uPoreAmt.value = k.poreAmt;
+  woodU.uBurl.value = k.burl ?? 0;
+  woodU.uEye.value.set(k.eye ?? k.late);
 }

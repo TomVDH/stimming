@@ -30,7 +30,7 @@ The shape, the shavings and the bite of the chisel carry the toy (Tom, 2026-12-0
 
 - A close 3D view of a real lathe, seen a little from above and in front (Tom, 2026-12-06).
 - Free turning; Reset gives a fresh blank (Tom, 2026-12-06).
-- Woods (Tom, 2026-12-06): fifteen planned, real to forbidden; `docs/plans/lathe.md` step 5 holds the list. Built: beech; walnut (cool dark chocolate, long dark streaks, open pores, no flecks). Shavings and dust take the wood's colour.
+- Woods (Tom, 2026-12-06): fifteen planned, real to forbidden; `docs/plans/lathe.md` step 5 holds the list. Built: beech; walnut (cool dark chocolate, long dark streaks, open pores, no flecks); burl (red brown, the rings swirl every way, dark clouds, eyes: dark knots in pale rings, pin knots in clusters). Shavings and dust take the wood's colour.
 - A Motor switch starts and stops the lathe. It runs up over 3.5 s and down over 5 s. Wood that does not turn does not cut. Spin blur follows the speed: short streaks in the run-up, a soft smear at full speed. The front of the work runs down past the edge.
 - The cut throws shavings by the wood it removes: curls lift up off the flute, chips spray down. They tumble, land on the banjo, the bed or the bench, and pile up until Reset. Instanced meshes, 400 curls and 900 chips; the oldest go first (Tom, 2026-12-06).
 - The cut also throws fine dust: grains and soft haze. The air carries it: the spinning work drags it round, slow eddies stir it, the warm shade lifts it into the beam and holds it there. It floats: grains answer the air slowly, each wanders on its own, and the eddies are broad and slow. It glows in the lamp beam, dims in the blank's shadow, and fades out over 18 to 32 s. When the air is full, the cut makes no new dust; no grain is cut short (Tom, 2026-12-06: "float a lil more"). While dust is in the air the loop runs at 30 fps (Tom, 2026-12-06). The feed is slow, and a deep cut drags the gouge along the rest (Tom, 2026-12-06).
@@ -110,7 +110,7 @@ None copied.
 | `src/tools.ts` | | The tools: steel shape, nose width and cup, feed, curls, chips and dust; the tray tile |
 | `src/scene/world.ts` | | Scene, camera, lights, the turning group |
 | `src/scene/rig.ts` | | The lathe: bed, headstock, tailstock, banjo, tool rest |
-| `src/woods.ts` | | The woods: name, group, colours, flecks, streaks, pores, rings; the tray swatch |
+| `src/woods.ts` | | The woods: name, group, colours, flecks, streaks, pores, rings, burl and eyes; the tray swatch |
 | `src/scene/finish.ts` | | Drawn maps: chipped paint on cast iron, ground steel streaks, tool steel polish lines, the oak bench top |
 | `src/scene/lamp.ts` | | The machine lamp on its arm, and its warm spot light with shadows |
 | `src/scene/room.ts` | | The shop: oak bench, pegboard wall, spare gouges on pegs |
@@ -136,7 +136,10 @@ The wood (`src/wood.ts`). Grain lives in piece space: x runs along the grain.
 | `uPith` | vec2 | The pith, off the spin axis; each blank picks a new one | 0.7 to 1.9 from the axis |
 | `uRings` | float | Growth rings per scene unit | 22, 0.8 to 1.2 times per blank |
 | `uWobble` | float | How far the rings wander | 0.035 |
-| `uEarly`, `uLate`, `uFleck` | vec3 | Beech colours: early wood, late wood, ray flecks | `#d6a77a`, `#a8724a`, `#8a5a38` |
+| `uEarly`, `uLate`, `uFleck` | vec3 | The wood's colours: early wood, late wood, ray flecks (beech shown) | `#d6a77a`, `#a8724a`, `#8a5a38` |
+| `uStreak`, `uEye` | vec3 | Mineral streaks; burl eyes | per wood |
+| `uFleckAmt`, `uStreakAmt`, `uPoreAmt` | float | How much flecks, streaks and pores show | per wood |
+| `uBurl` | float | Burl: the rings swirl, dark clouds, eyes and pin knots | 0, burl 1 |
 | `uBump` | float | Relief depth of fibres, pores and the sawn skin, by screen derivatives | 0.0025 |
 | `uSkin` | float | Brightness of the uncut surface against fresh wood | 0.72 |
 | `uBlur` | float | The smear angle: 0.4 rad per turn a second, times Spin blur. The grain smears over it in 3 to 12 taps, each pixel shifted by a random step; relief fades with it | 0 at rest |
