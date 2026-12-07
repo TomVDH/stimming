@@ -3,7 +3,8 @@
 // The map wraps east to west; the far south is one polar coast.
 export const ODE_MAP = { x0: 55, y0: 55, w: 1890, h: 1085 };
 
-const LANDS = [
+type Pt = [number, number];
+const LANDS: Pt[][] = [
   // The north-west continent and its long northern peninsula.
   [[175, 130], [260, 120], [330, 145], [345, 200], [430, 185], [520, 160], [600, 180], [645, 150], [705, 170], [750, 215], [765, 260],
     [720, 305], [660, 330], [600, 310], [540, 335], [470, 340], [410, 320], [370, 300], [310, 280], [280, 250], [240, 250], [215, 290],
@@ -37,9 +38,9 @@ const LANDS = [
 ];
 
 // Corner cutting rounds each outline, so no coast runs as a straight edge.
-function chaikin(pts, n) {
+function chaikin(pts: Pt[], n: number): Pt[] {
   for (let k = 0; k < n; k++) {
-    const out = [];
+    const out: Pt[] = [];
     for (let i = 0; i < pts.length; i++) {
       const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
       out.push([0.75 * ax + 0.25 * bx, 0.75 * ay + 0.25 * by], [0.25 * ax + 0.75 * bx, 0.25 * ay + 0.75 * by]);
@@ -53,7 +54,7 @@ function chaikin(pts, n) {
 // It returns the red channel, W by H, row 0 at the north.
 export function bakeOde(W = 1024, H = 588, blur = 3) {
   const sx = W / ODE_MAP.w, sy = H / ODE_MAP.h;
-  const a = new OffscreenCanvas(W, H), ca = a.getContext('2d');
+  const a = new OffscreenCanvas(W, H), ca = a.getContext('2d')!;
   ca.fillStyle = '#000'; ca.fillRect(0, 0, W, H);
   ca.fillStyle = '#fff';
   for (const L of LANDS) {
@@ -61,7 +62,7 @@ export function bakeOde(W = 1024, H = 588, blur = 3) {
     chaikin(L, 2).forEach(([x, y], i) => ca[i ? 'lineTo' : 'moveTo']((x - ODE_MAP.x0) * sx, (y - ODE_MAP.y0) * sy));
     ca.closePath(); ca.fill();
   }
-  const b = new OffscreenCanvas(W, H), cb = b.getContext('2d');
+  const b = new OffscreenCanvas(W, H), cb = b.getContext('2d')!;
   cb.filter = `blur(${blur}px)`;
   // Tiles on both sides keep the blur seamless where the map wraps.
   for (const dx of [-W, 0, W]) cb.drawImage(a, dx, 0);

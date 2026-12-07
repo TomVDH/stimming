@@ -2,16 +2,21 @@
 // Pass 1 draws the outside into its own buffer, only behind the glass.
 // Pass 2 draws the cabin, the frame and the panes; the glass samples pass 1.
 
-import { GLASS_RAIN } from '../shared/glassrain.js';
+import { GLASS_RAIN } from '../../shared/glassrain.js';
 import { VAN } from './van.js';
 
 export const QUAD_VS = `#version 300 es
 in vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
 
-const W2 = v => `vec2(${v[0].toFixed(4)}, ${v[1].toFixed(4)})`;
+export interface WindowGeom {
+  out: number[]; inn: number[]; rOut: number; rIn: number; depth: number; slot: number;
+  zIn: number; zOut: number; rSkin: number; skin: number[];
+}
+
+const W2 = (v: number[]) => `vec2(${v[0].toFixed(4)}, ${v[1].toFixed(4)})`;
 
 // Noise, the window shape and the sky lookup, for both passes.
-const common = ({ ALT, WIN }) => `
+const common = ({ ALT, WIN }: { ALT: number; WIN: WindowGeom }) => `
 const float R = 6371.0;
 // The eye's height in km: the arrow keys climb and dive.
 uniform float uAlt;
@@ -56,7 +61,7 @@ vec2 skyUV(vec3 d) {
 /* ---------- pass 1: the outside ---------- */
 // van: build the Vancouver world in. It is a build of its own,
 // so the usual pass compiles no map code and keeps its compile time.
-export const outsideFS = ({ ALT, WIN, MAXCELL, MAXFL, van = false }) => `#version 300 es
+export const outsideFS = ({ ALT, WIN, MAXCELL, MAXFL, van = false }: { ALT: number; WIN: WindowGeom; MAXCELL: number; MAXFL: number; van?: boolean }) => `#version 300 es
 precision highp float;
 precision highp sampler3D;
 ${van ? '#define VAN' : ''}
@@ -2623,7 +2628,7 @@ void main() {
 }`;
 
 /* ---------- pass 2: cabin, frame and glass ---------- */
-export const cabinFS = ({ ALT, WIN }) => `#version 300 es
+export const cabinFS = ({ ALT, WIN }: { ALT: number; WIN: WindowGeom }) => `#version 300 es
 precision highp float;
 ${common({ ALT, WIN })}
 uniform vec2 uRes; uniform float uTime, uDpr, uFocal, uFlash, uDimE, uDimC, uRain, uStorm;
@@ -3329,7 +3334,7 @@ const STAND_IN = {
   deck: 'vec4(0.0, 0.0, 0.0, 1.0)', midLayer: 'vec4(0.0, 0.0, 0.0, 1.0)', cirrus: 'vec4(0.0, 0.0, 0.0, 1.0)',
   stem: 'vec4(0.0, 0.0, 0.0, 1.0)', rainShaft: 'vec4(0.0, 0.0, 0.0, 1.0)', sprites: 'vec3(0.0)', aurora: 'vec3(0.0)',
 };
-export function standIn(src) {
+export function standIn(src: string) {
   for (const [name, ret] of Object.entries(STAND_IN)) {
     const m = new RegExp(String.raw`^(\w+)\s+${name}\s*\(([^)]*)\)\s*\{`, 'm').exec(src);
     if (!m) throw new Error(`standIn: no function ${name}`);

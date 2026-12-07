@@ -214,7 +214,7 @@ Not shared, on purpose: split tone (two toys, two formulas), letterbox (two toys
 | Toy | Copy today | Replace with |
 |---|---|---|
 | `walker` | `POST_FS`: veil, streak, ghosts, screen blend | The parts, with `uBand` and `uHard` (lab: Beach walker). Keep the depth cover, haze pass, vignette and grade |
-| `window` | `flare()` in `window/shader.js` | The parts in its ten-slot loop (lab: Window seat). `flareSlots(10)` can pack `uFlr` and `uFlrC` |
+| `window` | `flare()` in `window/src/shader.ts` | The parts in its ten-slot loop (lab: Window seat). `flareSlots(10)` can pack `uFlr` and `uFlrC` |
 | `bread` | The flare `ShaderPass` | The parts with its own numbers (lab: Broodautomaat). Keep its blend |
 | `fireworks`, `meteor` | `makeFlares` | `flWarm`, `flStreak`, `flGhosts` (lab: Fireworks). The local `warm()` goes |
 
@@ -250,7 +250,7 @@ Toys are named by folder. "K2" is the night-scene kit that Night viaduct built a
 |---|---|---|---|---|
 | Pane rain, pane fog | `shared/glassrain.js` | `trainride`, `window`; lab `glasslab/` | The shared module (Tom's base) | Done |
 | Disc bokeh | `shared/bokeh.js`. By hand: `windfarm` `dofPass`, `motorway` `tilt0`, `bread` `tilt`, `frietkot` `tiltPass` | `trainride` shared; 4 by hand | The shared module. Havoc: `discBlur`, `tiltShift` in `src/engine/post.js` | Done. A tilt-shift band helper: S |
-| Lens flare | `walker` `POST_FS`, `window/shader.js` `flare()`, `bread` flare pass, `fireworks` `makeFlares`, `meteor` `makeFlares` | 5 by hand | `walker` `POST_FS` (the Look rule's reference). Slots from `window`. Warmth, length and thinness knobs from Havoc `src/view/lensflare.js`; orb from `orbNode` | Built: `shared/flare.js` |
+| Lens flare | `walker` `POST_FS`, `window/src/shader.ts` `flare()`, `bread` flare pass, `fireworks` `makeFlares`, `meteor` `makeFlares` | 5 by hand | `walker` `POST_FS` (the Look rule's reference). Slots from `window`. Warmth, length and thinness knobs from Havoc `src/view/lensflare.js`; orb from `orbNode` | Built: `shared/flare.js` |
 | Grade: tint, vignette, grain | `makeGrade` (K2) in `viaduct`, `fireworks`, `launch`, `meteor`, `canal`, `bread`, `frietkot`. Variants in `subway`, `trainride`, `windfarm`, `motorway`, `beer`, `dandelion` | 7 near word for word; 6 variants | `launch` `makeGrade`: integer pixel hash, grain seed | Built: `shared/grade.js` |
 | Output: ACES fit, sRGB, dither | Raw WebGL2 toys: `aces()` in 10, `srgb()` in 19, a dither line in 22. three.js toys use the renderer's ACES | 10 to 22 | `pool` `aces` and `srgb`; `walker` dither | Built: `shared/output.js` |
 | Noise: hash, value noise, fbm | Every shader toy: value noise in about 50 files, fbm in 35, three hash families | 50+ | `grH`, `grN`, `grFbm` in `glassrain.js` (the same text as `K2_NOISE`) | S. For new toys only: a new hash changes each old pattern |

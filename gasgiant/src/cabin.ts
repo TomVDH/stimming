@@ -7,7 +7,7 @@
 import { GLASS_RAIN } from '../../shared/glassrain.js';
 import { WET_GLASS } from '../../shared/wetglass.js';
 
-/* ---------- K: Window seat's near fog (copied from window/shader.js wispDens and nearFog) ---------- */
+/* ---------- K: Window seat's near fog (copied from window/src/shader.ts wispDens and nearFog) ---------- */
 // Curtains and banks in the near 32 m, turned for a fall: they run along the fall line.
 // p is in metres; uWispP moves the field up past the capsule.
 const NEAR_FOG = /* glsl */`

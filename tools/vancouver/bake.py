@@ -21,7 +21,7 @@ from cog import open_cog
 LON0, LON1, LAT0, LAT1 = -124.3, -121.3, 48.85, 49.90
 W, H = 2048, 1100
 LW, LH = W // 2, H // 2
-# The land file's top height in metres; window/van.js holds the same number.
+# The land file's top height in metres; window/src/van.ts holds the same number.
 EMAX = 2700.0
 Z, XS, YS = 10, range(158, 167), range(347, 353)
 TERRARIUM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'

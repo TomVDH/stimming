@@ -7,7 +7,7 @@ const BOX = [-124.3, -121.3, 48.85, 49.9];
 // Kilometres per degree at the box's middle latitude.
 const KM_LON = 72.48, KM_LAT = 111.2;
 // A place in degrees to map km: x east of the west edge, y north of the south edge.
-const at = (lat, lon) => [(lon - BOX[0]) * KM_LON, (lat - BOX[2]) * KM_LAT];
+const at = (lat: number, lon: number): [number, number] => [(lon - BOX[0]) * KM_LON, (lat - BOX[2]) * KM_LAT];
 
 export const VAN = {
   // The map's size in km, and the flight loop: the map, then 142 km of far country.
@@ -40,11 +40,11 @@ export const VAN = {
 };
 
 // One picture file as RGBA bytes, row 0 at the north.
-async function pixels(url) {
+async function pixels(url: string) {
   const blob = await (await fetch(url)).blob();
   // No colour conversion: the bytes are data, not colours.
   const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  const cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext('2d', { willReadFrequently: true });
+  const cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext('2d', { willReadFrequently: true })!;
   cx.drawImage(bmp, 0, 0);
   return { w: bmp.width, h: bmp.height, data: cx.getImageData(0, 0, bmp.width, bmp.height).data };
 }
@@ -62,5 +62,5 @@ export async function loadVan(base = './') {
     land[i * 4 + 2] = sheet.data[(i + 2 * w * h) * 4];
     land[i * 4 + 3] = 255;
   }
-  return { coast: { w: coast.w, h: coast.h, data: new Uint8Array(coast.data.buffer) }, land: { w, h, data: land } };
+  return { coast: { w: coast.w, h: coast.h, data: new Uint8Array(coast.data.buffer as ArrayBuffer) }, land: { w, h, data: land } };
 }
