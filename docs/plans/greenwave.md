@@ -13,7 +13,7 @@ Tom picked it on 2026-11-23, third of three traffic toys. It starts in the Lab. 
 
 ## Redesign: dusk boulevard, two-way (bean `stimming-b2vt`)
 
-Status of the design: approved by Tom, 2026-12-06. Step 1 built.
+Status of the design: approved by Tom, 2026-12-06. Steps 1 and 2 built and judged good.
 
 ### Why
 
@@ -66,6 +66,7 @@ Looks B (night river, helicopter view) and C (grey rush hour, low camera) were p
 
 - One lane each way: my reading of Tom's "no 1 by 1 roads". The lane count per direction is one constant, so two lanes each way is a one-line change.
 - Section, kerb to kerb: footway 4 m, a parking strip 2.2 m with a few parked cars, a lane 3.5 m, a median 9 m with two rows of plane trees and a footpath, then the same again mirrored.
+- The house fronts stand at the back of the footway. Each side street has a 7 m carriageway, 3 m footways and a zebra on each side across the boulevard.
 - Ten crossings 125 m apart. Side streets cross the full width, with zebra stripes and stop lines.
 - Façades of narrow Belgian town houses: 5 to 9 m wide, 3 to 5 storeys, brick (red, brown, yellow) and plaster (cream, white, grey), cornices, some bay windows, a shopfront at street level. A few windows lit warm, in a fixed pattern.
 - Plane trees on the median: pale mottled trunks, round crowns in dark green, lit at the rim by the sky.

@@ -3,11 +3,16 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { LANES, HALF, MEDIAN, CROSSINGS, Z_IN, Z_OUT, CROSS_W, MAX_CARS, MAX_SIDE, stopZ } from './sim.js';
+import { LANES, HALF, MEDIAN, LANE_W, CROSSINGS, Z_IN, Z_OUT, CROSS_W, MAX_CARS, MAX_SIDE, stopZ } from './sim.js';
 
-const WALK = 4.5;
-// A parking lane and a row of trees' worth of room before the buildings.
-const SETBACK = 9;
+const WALK = 4;
+// The median's gravel path.
+const PATH = 3;
+// The side street's carriageway, centred in the crossing.
+export const SIDE_W = 7;
+export const sideZ = i => stopZ(i) - CROSS_W / 2;
+// The house fronts stand at the back of the footway.
+const SETBACK = 0.2;
 export const MAX_STREAKS = (MAX_CARS + MAX_SIDE) * 2 + CROSSINGS * LANES.length + 200;
 const PAINT = [0x6a6c70, 0x1a1b1e, 0xb8b9bb, 0x1d2c4a, 0x6a1410, 0x24382c, 0x5a4e3a, 0x2a4660, 0x3a3a3e].map(c => new THREE.Color(c));
 
@@ -49,7 +54,7 @@ function buildings(rand, side) {
   const parts = [];
   const x0 = side * (HALF + WALK + SETBACK);
   for (let i = -1; i < CROSSINGS + 2; i++) {
-    const za = i === -1 ? Z_IN + 80 : stopZ(i) - CROSS_W - 2, zb = i >= CROSSINGS ? Z_OUT - 400 : stopZ(i + 1) + 4;
+    const za = i === -1 ? Z_IN + 80 : sideZ(i) - SIDE_W / 2 - 3.2, zb = i >= CROSSINGS ? Z_OUT - 400 : sideZ(i + 1) + SIDE_W / 2 + 3.2;
     let z = za;
     while (z > zb + 8) {
       const w = Math.min(z - zb, 14 + rand() * 26), d = 18 + rand() * 10, h = 10 + rand() * 12 + rand() * rand() * 30;
@@ -131,36 +136,62 @@ export function buildScene() {
   moon.position.set(-60, 120, 80);
   scene.add(moon);
 
-  // The road: dark and wet, a broad sheen from the sky.
+  // The base: dark wet asphalt under everything.
   const road = new THREE.Mesh(new THREE.PlaneGeometry((HALF + WALK + SETBACK) * 2 + 2, Z_IN - Z_OUT + 900), new THREE.MeshStandardMaterial({ color: 0x0d0e10, roughness: 0.22, metalness: 0.2 }));
   road.rotation.x = -Math.PI / 2;
   road.position.set(0, 0, (Z_IN + Z_OUT) / 2 - 200);
   scene.add(road);
-  // Side streets across at each crossing, and the pavements.
+  // Each side street: a 7 m carriageway out to the edge of the town.
   const flats = [];
-  for (let i = 0; i < CROSSINGS; i++) flats.push(new THREE.BoxGeometry(400, 0.02, CROSS_W).translate(0, -0.01, stopZ(i) - CROSS_W / 2 - 2));
-  const streets = new THREE.Mesh(mergeGeometries(flats), road.material);
-  scene.add(streets);
-  const walks = [];
-  for (const s of [-1, 1]) for (let i = -1; i < CROSSINGS; i++) {
-    const za = i === -1 ? Z_IN + 300 : stopZ(i) - CROSS_W - 2, zb = i === CROSSINGS - 1 ? Z_OUT - 400 : stopZ(i + 1) + 2;
-    walks.push(new THREE.BoxGeometry(WALK, 0.16, za - zb).translate(s * (HALF + WALK / 2), 0.08, (za + zb) / 2));
-  }
-  // A plain median between the two directions; step 2 gives it trees and paths.
-  for (let i = -1; i < CROSSINGS; i++) {
-    const za = i === -1 ? Z_IN + 300 : stopZ(i) - CROSS_W - 2, zb = i === CROSSINGS - 1 ? Z_OUT - 400 : stopZ(i + 1) + 2;
-    walks.push(new THREE.BoxGeometry(MEDIAN - 0.4, 0.16, za - zb).translate(0, 0.08, (za + zb) / 2));
-  }
-  scene.add(new THREE.Mesh(mergeGeometries(walks), new THREE.MeshStandardMaterial({ color: 0x2c2c2e, roughness: 0.6 })));
+  for (let i = 0; i < CROSSINGS; i++) flats.push(new THREE.BoxGeometry(800, 0.02, SIDE_W).translate(0, -0.01, sideZ(i)));
+  scene.add(new THREE.Mesh(mergeGeometries(flats), road.material));
 
-  // Paint: lane dashes, stop lines, zebra crossings.
+  // Raised parts run block by block and break only for the side carriageways.
+  const foot = [], kerb = [], grass = [], path = [];
+  const strip = (arr, x0, x1, h, za, zb) => arr.push(new THREE.BoxGeometry(x1 - x0, h, za - zb).translate((x0 + x1) / 2, h / 2, (za + zb) / 2));
+  for (let i = -1; i < CROSSINGS; i++) {
+    const za = i === -1 ? Z_IN + 300 : sideZ(i) - SIDE_W / 2, zb = i === CROSSINGS - 1 ? Z_OUT - 400 : sideZ(i + 1) + SIDE_W / 2;
+    for (const s of [-1, 1]) {
+      const lo = (a, b) => [Math.min(s * a, s * b), Math.max(s * a, s * b)];
+      strip(foot, ...lo(HALF, HALF + WALK), 0.14, za, zb);
+      strip(kerb, ...lo(HALF - 0.1, HALF + 0.12), 0.16, za, zb);
+      strip(kerb, ...lo(MEDIAN / 2 - 0.12, MEDIAN / 2 + 0.1), 0.16, za, zb);
+      // The median: a strip of grass each side of a gravel path.
+      strip(grass, ...lo(PATH / 2, MEDIAN / 2 - 0.1), 0.12, za, zb);
+    }
+    strip(path, -PATH / 2, PATH / 2, 0.13, za, zb);
+  }
+  // Side-street footways, 3 m wide, along both sides of each side street.
+  for (let i = 0; i < CROSSINGS; i++) for (const s of [-1, 1]) for (const e of [1, -1]) {
+    const z0 = sideZ(i) + e * SIDE_W / 2, z1 = z0 + e * 3;
+    const [x0, x1] = s > 0 ? [HALF + WALK, 300] : [-300, -HALF - WALK];
+    strip(foot, x0, x1, 0.14, Math.max(z0, z1), Math.min(z0, z1));
+  }
+  const mat = (color, roughness) => new THREE.MeshStandardMaterial({ color, roughness });
+  scene.add(
+    new THREE.Mesh(mergeGeometries(foot), mat(0x45433f, 0.8)),
+    new THREE.Mesh(mergeGeometries(kerb), mat(0x77777a, 0.7)),
+    new THREE.Mesh(mergeGeometries(grass), mat(0x1c2618, 1)),
+    new THREE.Mesh(mergeGeometries(path), mat(0x5a5448, 0.95)),
+  );
+
+  // Paint: stop lines, zebras, and the broken line along the parking strip.
   const paint = [];
-  // Each carriageway's stop line sits before the crossing in its own direction.
-  const carriage = HALF - MEDIAN / 2;
+  const line = (x0, x1, za, zb) => paint.push(new THREE.BoxGeometry(x1 - x0, 0.02, za - zb).translate((x0 + x1) / 2, 0.012, (za + zb) / 2));
+  const lane0 = MEDIAN / 2, lane1 = MEDIAN / 2 + LANE_W;
   for (let i = 0; i < CROSSINGS; i++) {
-    paint.push(new THREE.BoxGeometry(carriage, 0.02, 0.45).translate((HALF + MEDIAN / 2) / 2, 0.012, stopZ(i) + 0.3));
-    paint.push(new THREE.BoxGeometry(carriage, 0.02, 0.45).translate(-(HALF + MEDIAN / 2) / 2, 0.012, stopZ(i) - CROSS_W - 0.3));
-    for (let k = 0; k < 9; k++) paint.push(new THREE.BoxGeometry(0.6, 0.02, 3.2).translate(-HALF + 0.5 + k * HALF * 2 / 8.6, 0.012, stopZ(i) - 2.2));
+    // Each stop line spans its lane; the parking strip ends before the crossing.
+    line(lane0, lane1, stopZ(i) + 0.5, stopZ(i));
+    line(-lane1, -lane0, stopZ(i) - CROSS_W, stopZ(i) - CROSS_W - 0.5);
+    // A zebra on each side of the side street, across both carriageways.
+    for (const e of [1, -1]) {
+      const z0 = sideZ(i) + e * SIDE_W / 2, za = Math.max(z0, z0 + e * 3), zb = Math.min(z0, z0 + e * 3);
+      for (const s of [-1, 1]) for (let x = lane0 + 0.3; x + 0.5 < HALF - 0.1; x += 1) line(...(s > 0 ? [x, x + 0.5] : [-x - 0.5, -x]), za - 0.2, zb + 0.2);
+    }
+  }
+  for (let i = -1; i < CROSSINGS; i++) {
+    const za = i === -1 ? Z_IN + 300 : stopZ(i) - CROSS_W - 6, zb = i === CROSSINGS - 1 ? Z_OUT - 400 : stopZ(i + 1) + 6;
+    for (let z = za; z - 2 > zb; z -= 4) for (const s of [-1, 1]) line(s * lane1 - 0.06, s * lane1 + 0.06, z, z - 2);
   }
   scene.add(new THREE.Mesh(mergeGeometries(paint), new THREE.MeshStandardMaterial({ color: 0x8a8a86, roughness: 0.5 })));
 

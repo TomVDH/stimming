@@ -12,7 +12,7 @@ import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChan
 import { intro as playIntro } from '../../shared/intro.js';
 import { detail } from '../../shared/detail.js';
 import { makeSim, IDEAL, CYCLE, LANES, CROSS_W, stopZ, MAX_CARS, MAX_SIDE } from './sim.js';
-import { buildScene, MAX_STREAKS } from './scene.js';
+import { buildScene, MAX_STREAKS, sideZ } from './scene.js';
 import { makeSound } from '../sound.js';
 mark('libs');
 
@@ -204,7 +204,7 @@ function upload() {
   }
   for (const c of sim.side) {
     if (n >= MAX_CARS + MAX_SIDE) break;
-    const zc = stopZ(c.i) - CROSS_W / 2 - 2 + c.dir * 1.9;
+    const zc = sideZ(c.i) + c.dir * 1.75;
     putCar(c.x, zc, -c.dir * Math.PI / 2, c);
     const k = (1 + 7 * c.lamp) * c.fade;
     for (const s of [-0.66, 0.66]) putTail(c.x - c.dir * (c.len / 2 + 0.02), 0.78, zc + s, -c.dir * Math.PI / 2 + Math.PI, k);
