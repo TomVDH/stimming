@@ -53,7 +53,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 - A leaf passes about a tenth of the sun, yellow-green. One leaf's shadow reads a little green; stacks read grey.
 - Each branch is a damped spring. The wind leans it and buffets it near its own frequency. Twigs bob about their base, faster; a shoot's stem and leaves move as one. Each leaf twists and turns edge-on, so the dapples blink.
 - Wind: the breeze times a gust field that runs left to right; a stronger breeze is also gustier. A gust from Gust or a tap is a front at 2.3 m/s with a sharp edge and a long tail.
-- The hand: an open hand at 0.6 m from the wall, drawn 1.4 times life size, with the forearm off the lower right. Its edge glows a little red, as light through skin does.
+- The hand: an open hand at 0.6 m from the wall, drawn 1.4 times life size, with the forearm off the lower right. Its shape: a palm wider at the knuckles with thumb and heel pads, two-part tapered fingers on a fan, a narrow wrist, a forearm that widens. Its edge glows a little red, as light through skin does.
 - The plaster: a fine grain, trowel strokes in gradient noise, a few pits; baked once per size. The sun rakes it, so the grain shows in the light and fades in the shade.
 
 ## Passes

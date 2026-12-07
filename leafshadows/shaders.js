@@ -69,24 +69,46 @@ float cap(vec2 p, vec2 a, vec2 b, float ra, float rb) {
   return length(pa - ba * h) - mix(ra, rb, h);
 }
 float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
-// An open hand, fingers up, palm to the wall; the forearm runs down.
+// A trapezoid: half widths r1 at the foot, r2 at the top; half height he.
+float trap(vec2 p, float r1, float r2, float he) {
+  vec2 k1 = vec2(r2, he), k2 = vec2(r2 - r1, 2.0 * he);
+  p.x = abs(p.x);
+  vec2 ca = vec2(p.x - min(p.x, p.y < 0.0 ? r1 : r2), abs(p.y) - he);
+  vec2 cb = p - k1 + k2 * clamp(dot(k1 - p, k2) / dot(k2, k2), 0.0, 1.0);
+  float s = (cb.x < 0.0 && ca.y < 0.0) ? -1.0 : 1.0;
+  return s * sqrt(min(dot(ca, ca), dot(cb, cb)));
+}
+// An open right hand, palm to the wall, fingers up; the thumb is at -x.
+// Sizes are life size, in metres.
 float hand(vec2 p) {
-  vec2 q = abs(p - vec2(0.0, 0.004)) - vec2(0.034, 0.036);
-  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.016;
   float sp = uSplay;
-  vec4 fx = vec4(-0.033, -0.011, 0.011, 0.032);
-  vec4 fy = vec4(0.044, 0.05, 0.048, 0.04);
-  vec4 fl = vec4(0.072, 0.083, 0.077, 0.06);
-  vec4 fa = vec4(-0.16, -0.05, 0.05, 0.17) * sp;
+  // The palm: wider at the knuckles, with the thumb pad and the heel pad.
+  float d = trap(p, 0.025, 0.031, 0.034) - 0.011;
+  d = smin(d, length(p - vec2(-0.021, -0.02)) - 0.022, 0.012);
+  d = smin(d, length(p - vec2(0.019, -0.025)) - 0.019, 0.012);
+  // The fingers: index, middle, ring, little; each two tapered parts.
+  vec4 fx = vec4(-0.0305, -0.0102, 0.0103, 0.0298);
+  vec4 fy = vec4(0.039, 0.045, 0.043, 0.033);
+  vec4 fl = vec4(0.074, 0.083, 0.078, 0.061);
+  vec4 fr = vec4(0.0094, 0.0097, 0.0091, 0.0081);
+  vec4 fa = vec4(-0.05, -0.012, 0.022, 0.075) + vec4(-0.2, -0.06, 0.07, 0.21) * sp;
+  // The top joint bends a little toward the middle finger.
+  vec4 fc = vec4(0.06, 0.015, -0.03, -0.07);
   for (int i = 0; i < 4; i++) {
     vec2 a = vec2(fx[i], fy[i]);
-    vec2 b = a + vec2(sin(fa[i]), cos(fa[i])) * fl[i];
-    d = smin(d, cap(p, a, b, 0.0108, 0.0088), 0.01);
+    vec2 m = a + vec2(sin(fa[i]), cos(fa[i])) * fl[i] * 0.56;
+    vec2 t = m + vec2(sin(fa[i] + fc[i]), cos(fa[i] + fc[i])) * fl[i] * 0.44;
+    float f = min(cap(p, a, m, fr[i], fr[i] * 0.9), cap(p, m, t, fr[i] * 0.9, fr[i] * 0.76));
+    d = smin(d, f, 0.006);
   }
-  vec2 ta = vec2(-0.03, -0.02), tb = ta + rot(vec2(-0.048, 0.042), 0.3 * sp - 0.1);
-  d = smin(d, cap(p, ta, tb, 0.0155, 0.0115), 0.016);
-  d = smin(d, cap(p, vec2(0.0, -0.045), vec2(0.0, -2.5), 0.03, 0.07), 0.025);
-  return d;
+  // The thumb: two parts from the thumb pad, out and up.
+  float ta = 0.35 * sp - 0.12;
+  vec2 t0 = vec2(-0.027, -0.028), t1 = t0 + rot(vec2(-0.025, 0.03), ta), t2 = t1 + rot(vec2(-0.012, 0.027), ta);
+  d = smin(d, min(cap(p, t0, t1, 0.0135, 0.0116), cap(p, t1, t2, 0.0116, 0.0094)), 0.012);
+  // The wrist narrows; the forearm widens to the elbow, then runs off the wall.
+  float arm = min(cap(p, vec2(0.0, -0.04), vec2(0.0, -0.11), 0.03, 0.0285), cap(p, vec2(0.0, -0.11), vec2(0.0, -0.42), 0.0285, 0.041));
+  arm = min(arm, cap(p, vec2(0.0, -0.42), vec2(0.0, -2.5), 0.041, 0.05));
+  return smin(d, arm, 0.02);
 }
 void main() {
   vec2 p = uWall.xy + vUv * uWall.zw;
