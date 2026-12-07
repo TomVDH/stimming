@@ -1,0 +1,60 @@
+// The bar: the Reset action, Settings, and the tuning rows in the Dev sheet.
+import { initPage } from '../../../shared/stim.js';
+import { renderer, TOY } from '../setup.ts';
+import { aim, CAM } from '../view.ts';
+import type { CamKey } from '../view.ts';
+import { RAM } from '../ram.ts';
+import { CAN } from '../can.ts';
+import { fresh, press } from '../thing.ts';
+import { fill, key } from '../scene/world.ts';
+import { draw, wake } from '../loop.ts';
+
+const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
+// Reset: the ram goes home and a fresh can stands on the bed.
+const reset = () => { press.p = press.face = RAM.top; fresh(); draw(); wake(); };
+const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
+  onInput: (v: number) => { CAM[id] = v; aim(); draw(); },
+});
+type RamKey = keyof typeof RAM;
+const ramRow = (id: RamKey, label: string, min: number, max: number, step: number, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step, value: RAM[id], persist: true, group,
+  onInput: (v: number) => { RAM[id] = v; wake(); },
+});
+// A change to the can shape needs a fresh can.
+type CanKey = 'band' | 'bulge' | 'lobes';
+const canRow = (id: CanKey, label: string, min: number, max: number, step: number, group?: string) => ({
+  id: `can-${id}`, label, type: 'slider' as const, min, max, step, value: CAN[id], persist: true, group,
+  onInput: (v: number) => { CAN[id] = v; reset(); },
+});
+
+export const ui = initPage({ id: TOY, silent: true, bar: {
+  actions: [
+    { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: reset },
+  ],
+  help: [['hold', 'Drive the ram down'], ['let go', 'The ram rises'], ['Space', 'Hold to press'], ['R', 'Fresh can']],
+  quality: true,
+  reset,
+  dev: [
+    ramRow('free', 'Approach speed', 0.05, 2, 0.01, 'Ram'),
+    ramRow('press', 'Speed under load', 0.01, 0.5, 0.005),
+    ramRow('up', 'Return speed', 0.05, 2, 0.01),
+    ramRow('slack', 'Frame give', 0, 0.12, 0.002),
+    canRow('band', 'Fold size', 0.06, 0.4, 0.005, 'Can'),
+    canRow('bulge', 'Fold reach', 0, 1.5, 0.01),
+    canRow('lobes', 'Lobes round', 2, 7, 1),
+    { id: 'key', label: 'Key light', type: 'slider' as const, min: 0, max: 6, step: 0.05, value: key.intensity, persist: true, group: 'Light',
+      onInput: (v: number) => { key.intensity = v; draw(); } },
+    { id: 'fill', label: 'Room fill', type: 'slider' as const, min: 0, max: 2, step: 0.01, value: fill.intensity, persist: true,
+      onInput: (v: number) => { fill.intensity = v; draw(); } },
+    { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
+      onInput: (v: number) => { renderer.toneMappingExposure = v; draw(); } },
+    camRow('az', 'Camera bearing', -90, 90, 1, 'Camera'),
+    camRow('dist', 'Camera distance', 2, 20, 0.05),
+    camRow('y', 'Camera height', -1, 10, 0.05),
+    camRow('lx', 'Look along', -2, 2, 0.01),
+    camRow('ly', 'Look at height', -1, 4, 0.01),
+    camRow('fov', 'Lens', 10, 70, 1),
+    camRow('fit', 'Fit width', 0.5, 4, 0.05),
+  ],
+} });

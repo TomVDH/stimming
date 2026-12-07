@@ -1,0 +1,148 @@
+# Hydraulic press (`press/`)
+
+<!-- gen:identity -->
+| | |
+|---|---|
+| Dutch | None yet |
+| Motto | None yet |
+| Shelf | Lab, tag "Stimmings Lab", Slate |
+| Stage | None |
+| Series | None |
+| Accent | `oklch(0.70 0.02 250)` |
+| Sound | No |
+| Legacy build | No (Classic builds are gone, 2026-11-30) |
+| Signed off | No |
+<!-- /gen:identity -->
+
+## Idea
+
+A slow, heavy hydraulic press crushes one thing at a time. Hold to drive the ram down; let go and it rises.
+Each thing fails its own way. The first thing is a drink can: it folds ring by ring from the top.
+
+## Rules
+
+- The ram is slow and heavy. It slows under load, lurches when a thing gives, and stalls when the thing is solid.
+- A crushed thing stays crushed. Only Reset puts a fresh one on the bed.
+- New things come one per step, each with its own failure. Tom names any thing beyond the plan.
+
+## Direction
+
+- Front on, a little from above. The bed, the thing and the ram face fill the frame.
+- Plan: `docs/plans/press.md`. Step 1 is grey blocks; real materials come in step 3.
+
+## Controls
+
+<!-- gen:bar -->
+Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+
+| Group | Holds |
+|---|---|
+| Choice | None |
+| Actions | `Reset` (R): the ram goes home and a fresh can stands on the bed |
+| Slider | None |
+| How to play | Hold, let go, Space, R |
+| Settings | Quality and Reset |
+| Dev (`?dev`) | Ram: approach, speed under load, return, frame give. Can: fold size, fold reach, lobes. Light. Picture. Camera. |
+<!-- /gen:bar -->
+
+| Gesture | Does |
+|---|---|
+| Click or tap | Hold: the ram comes down. Let go: it rises |
+| Drag | None |
+| Keys | Space or Down: hold to press. R: fresh can |
+| Wheel, pinch, tilt | None |
+
+## Renderer and libraries
+
+<!-- gen:stack -->
+| | |
+|---|---|
+| Stack type | Scene |
+| Tier | three.js |
+| Libraries | three, `RoomEnvironment` |
+| Importmap | Word for word |
+<!-- /gen:stack -->
+
+A lit 3D machine and a deforming metal mesh need three.js; WebGL is enough.
+
+## Shared modules
+
+<!-- gen:shared -->
+| Module | Imports |
+|---|---|
+| `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `onQuality`, `pixelRatio` |
+| `shared/intro.js` | `intro` |
+<!-- /gen:shared -->
+
+None.
+
+## Files
+
+<!-- gen:files -->
+| File | Lines | Role |
+|---|---|---|
+| `index.html` | | The page |
+| `src/ram.ts` | | Ram travel against a load; frame stretch and the give |
+| `src/can.ts` | | Can load curve and fold layout |
+| `src/thing.ts` | | The thing on the bed and the press state |
+| `src/scene/canmesh.ts` | | The can mesh |
+| `src/scene/frame.ts` | | The press in grey blocks |
+<!-- /gen:files -->
+
+## Render pipeline
+
+| Pass | Target | Shader or material | Does |
+|---|---|---|---|
+| Shadow | Key light map | Depth | Shadows of the press and the can |
+| Main | Canvas | `MeshStandardMaterial` | The scene, ACES tone mapping |
+
+### Uniforms
+
+None.
+
+## Sound
+
+None.
+
+## Quality and performance
+
+| | |
+|---|---|
+| Pixel ratio | `pixelRatio` |
+| Slow-frame step | None |
+| Idle | The loop stops when the ram is still |
+| Reduced motion | No change; the ram moves slowly in any case |
+| Start-up | Shell default |
+| Measured | Not yet |
+
+## State and storage
+
+| Key | Holds |
+|---|---|
+| `stimming.press.*` | Dev rows that persist |
+
+## Attributions
+
+| Source | Kind | Licence | Credit shows |
+|---|---|---|---|
+| three.js 0.170.0 | Library | MIT | Shell credits |
+
+## Tests and QA
+
+`tests/press-ram.test.mjs`: ram travel, the give, the stall, spring-back, fold layout.
+
+## Known issues
+
+- No favicon yet: Tom runs `tools/favicons.mjs` (`stimming-llnv`).
+
+## Legacy build
+
+None.
+
+## History
+
+| | |
+|---|---|
+| Epic | `stimming-p0bu` |
+| Plans | `docs/plans/press.md` |
+| Version | None |
