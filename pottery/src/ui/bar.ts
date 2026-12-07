@@ -3,7 +3,7 @@ import { initPage } from '../../../shared/stim.js';
 import { renderer, TOY } from '../setup.ts';
 import { state } from '../state.ts';
 import { newLump } from '../pot.ts';
-import { PULL } from '../clay.ts';
+import { PULL, WOBBLE } from '../clay.ts';
 import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { WHEEL, wake } from '../loop.ts';
@@ -34,6 +34,14 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     slider('rate', 'Pull strength', 0.2, 5, 0.05, PULL.rate, v => { PULL.rate = v; }, 'Pull'),
     slider('reach', 'Hand reach', 0.03, 0.4, 0.01, PULL.reach, v => { PULL.reach = v; }),
     slider('min', 'Thinnest wall', 0.02, 0.15, 0.005, PULL.min, v => { PULL.min = v; }),
+    slider('dead', 'Safe drift from centre', 0, 0.4, 0.01, WOBBLE.dead, v => { WOBBLE.dead = v; }, 'Wobble'),
+    slider('drift', 'Drift push', 0, 3, 0.05, WOBBLE.drift, v => { WOBBLE.drift = v; }),
+    slider('safe', 'Safe pull speed', 0.2, 6, 0.1, WOBBLE.safe, v => { WOBBLE.safe = v; }),
+    slider('yank', 'Yank push', 0, 0.5, 0.01, WOBBLE.yank, v => { WOBBLE.yank = v; }),
+    slider('grow', 'Wobble growth', 0, 2, 0.05, WOBBLE.grow, v => { WOBBLE.grow = v; }),
+    slider('tip', 'Slenderness that starts it', 1, 5, 0.05, WOBBLE.tip, v => { WOBBLE.tip = v; }),
+    slider('centre', 'Centring', 0, 10, 0.1, WOBBLE.centre, v => { WOBBLE.centre = v; }),
+    slider('max', 'Largest rim shift', 0.05, 1, 0.01, WOBBLE.max, v => { WOBBLE.max = v; }),
     slider('key', 'Key light', 0, 5, 0.05, key.intensity, v => { key.intensity = v; }, 'Light'),
     slider('sky', 'Soft fill', 0, 3, 0.05, sky.intensity, v => { sky.intensity = v; }),
     slider('expo', 'Exposure', 0.3, 3, 0.01, 1, v => { renderer.toneMappingExposure = v; }),

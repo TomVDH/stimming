@@ -1,7 +1,7 @@
 // Pottery wheel: the clay wall and the pull.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { height, makeClay, pull, volume, PULL } from '../pottery/src/clay.ts';
+import { centre, grow, height, makeClay, pull, push, rimShift, slender, volume, PULL, WOBBLE } from '../pottery/src/clay.ts';
 
 test('a fresh lump is squat and thick', () => {
   const c = makeClay();
@@ -34,4 +34,46 @@ test('the foot thins less than the middle', () => {
   const t0 = c.t[0], tm = c.t[24];
   for (let y = 0; y < height(c); y += 0.01) pull(c, y, 0.01);
   assert.ok(c.t[0] / t0 > c.t[24] / tm);
+});
+
+const tall = () => {
+  const c = makeClay();
+  for (let k = 0; k < 12; k++) for (let y = 0; y < height(c); y += 0.01) pull(c, y, 0.01);
+  return c;
+};
+
+test('a fresh lump is centred and stable', () => {
+  const c = makeClay();
+  assert.equal(rimShift(c), 0);
+  assert.ok(slender(c) < WOBBLE.tip);
+});
+
+test('a push shifts the rim, a centred pull takes it back', () => {
+  const c = makeClay();
+  push(c, 0.2, 0.5, 0);
+  const m = rimShift(c);
+  assert.ok(m > 0);
+  for (let y = 0; y < height(c); y += 0.01) centre(c, y, 0.01);
+  assert.ok(rimShift(c) < m);
+});
+
+test('a tall thin wall feeds its wobble, a squat one does not', () => {
+  const squat = makeClay();
+  push(squat, 0.2, 0.2, 1);
+  const m0 = rimShift(squat);
+  assert.equal(grow(squat, 0.5), false);
+  assert.equal(rimShift(squat), m0);
+  const c = tall();
+  assert.ok(slender(c) > WOBBLE.tip);
+  push(c, 0.3, 0.05, 1);
+  const m1 = rimShift(c);
+  assert.ok(grow(c, 0.5));
+  assert.ok(rimShift(c) > m1);
+});
+
+test('the rim never shifts past the limit', () => {
+  const c = tall();
+  push(c, 0.3, 50, 2);
+  for (let k = 0; k < 100; k++) grow(c, 0.1);
+  assert.ok(rimShift(c) <= WOBBLE.max + 1e-9);
 });

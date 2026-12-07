@@ -35,36 +35,46 @@ pot.castShadow = true;
 pot.receiveShadow = true;
 spinning.add(pot);
 
+// Per profile row: radius, height, and the ring centre.
 const pr = new Float64Array(ROWS), py = new Float64Array(ROWS);
+const px = new Float64Array(ROWS), pz = new Float64Array(ROWS);
 const cosA = new Float64Array(AROUND), sinA = new Float64Array(AROUND);
 for (let k = 0; k < AROUND; k++) { cosA[k] = Math.cos(k / AROUND * Math.PI * 2); sinA[k] = Math.sin(k / AROUND * Math.PI * 2); }
 
 // The wall profile in (radius, height): outside up, over the rim, inside down, the floor.
 function profile(c: Clay) {
   const n = c.n;
-  const ys = new Float64Array(n + 1);
-  for (let i = 0; i < n; i++) ys[i + 1] = ys[i] + c.dl[i];
+  const ys = new Float64Array(n + 1), cx = new Float64Array(n + 1), cz = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) {
+    ys[i + 1] = ys[i] + c.dl[i];
+    // Each segment's shear carries every ring above it.
+    cx[i + 1] = cx[i] + c.sx[i];
+    cz[i + 1] = cz[i] + c.sz[i];
+  }
   const rAt = (j: number) => j === 0 ? c.r[0] : j === n ? c.r[n - 1] : (c.r[j - 1] + c.r[j]) / 2;
   const tAt = (j: number) => j === 0 ? c.t[0] : j === n ? c.t[n - 1] : (c.t[j - 1] + c.t[j]) / 2;
   let q = 0;
   for (let j = 0; j <= n; j++) {
     // The foot flares a little where it meets the wheel.
     pr[q] = rAt(j) + tAt(j) / 2 + (j === 0 ? 0.02 : 0);
+    px[q] = cx[j]; pz[q] = cz[j];
     py[q++] = ys[j];
   }
   const rr = rAt(n), rt = tAt(n) / 2;
   for (let s = 1; s <= RIM; s++) {
     const a = Math.PI * s / (RIM + 1);
     pr[q] = rr + Math.cos(a) * rt;
+    px[q] = cx[n]; pz[q] = cz[n];
     py[q++] = ys[n] + Math.sin(a) * rt;
   }
   const floor = Math.min(LUMP.floor, ys[n] * 0.5);
   for (let j = n; j >= 0; j--) {
     pr[q] = rAt(j) - tAt(j) / 2;
+    px[q] = cx[j]; pz[q] = cz[j];
     py[q++] = Math.max(ys[j], floor);
   }
-  pr[q] = pr[q - 1] * 0.5; py[q++] = floor;
-  pr[q] = 0; py[q++] = floor;
+  pr[q] = pr[q - 1] * 0.5; px[q] = pz[q] = 0; py[q++] = floor;
+  pr[q] = 0; px[q] = pz[q] = 0; py[q++] = floor;
 }
 
 export function rebuild() {
@@ -74,9 +84,9 @@ export function rebuild() {
   let o = 0;
   for (let p = 0; p < ROWS; p++) {
     for (let k = 0; k < AROUND; k++) {
-      pos[o++] = pr[p] * cosA[k];
+      pos[o++] = px[p] + pr[p] * cosA[k];
       pos[o++] = py[p];
-      pos[o++] = pr[p] * sinA[k];
+      pos[o++] = pz[p] + pr[p] * sinA[k];
     }
   }
   geo.attributes.position.needsUpdate = true;

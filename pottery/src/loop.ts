@@ -3,7 +3,8 @@ import { reduced } from '../../shared/stim.js';
 import { state } from './state.ts';
 import { held, qs, renderer } from './setup.ts';
 import { camera, scene, spinning } from './world.ts';
-import { clayHeight, rebuild } from './pot.ts';
+import { clay, clayHeight, rebuild } from './pot.ts';
+import { grow } from './clay.ts';
 import { follow } from './view.ts';
 
 const SLEEP = +(qs.get('sleep') ?? '') || 60000;
@@ -34,6 +35,8 @@ function loop(now: number) {
     try {
       // Seen from above, the wheel turns anticlockwise.
       spinning.rotation.y += state.spin * Math.PI * 2 * step;
+      // A tall thin wall feeds its own wobble while the wheel turns.
+      if (state.spin > 0 && grow(clay, step * state.spin / state.rps)) state.dirty = true;
       moving = follow(clayHeight(), step);
     } finally { draw(); }
     lastDraw = now;
