@@ -1435,60 +1435,147 @@ vec3 chLight(vec2 uv, float t) {
   // The lamp flares as the beam faces you.
   return col + vec3(1.0, 0.95, 0.75) * (0.35 * exp(-bl * 18.0) + face * (0.9 * exp(-bl * 9.0) + 0.12));
 }
-// Fireworks burst, droop and fade.
-vec3 chWorks(vec2 uv, float t) {
-  vec2 p = uv * ASP;
-  vec3 col = vec3(0.02, 0.01, 0.06);
+// The sky's fireworks at a point: rockets rise, burst, droop and fade.
+vec3 fwSky(vec2 p, float t) {
+  vec3 col = vec3(0.0);
   for (int i = 0; i < 3; i++) {
-    float fi = float(i), T = t * 0.5 + fi * 0.33, k = floor(T), f = fract(T);
-    vec2 c = vec2(0.25 + 0.85 * h21(vec2(k, fi)), 0.55 + 0.3 * h21(vec2(k, fi + 5.0)));
-    vec3 hc = hue(h21(vec2(k, fi + 9.0)));
+    float fi = float(i), T = t * 0.4 + fi * 0.33, k = floor(T), ph = fract(T);
+    vec2 c = vec2(0.25 + 0.85 * h21(vec2(k, fi)), 0.6 + 0.25 * h21(vec2(k, fi + 5.0)));
+    vec3 hc = mix(hue(h21(vec2(k, fi + 9.0))), vec3(1.0), 0.15);
+    if (ph < 0.25) {
+      // The rocket climbs on a short bright trail.
+      float u = ph / 0.25;
+      vec2 rp = vec2(c.x, mix(0.1, c.y, 1.0 - (1.0 - u) * (1.0 - u)));
+      col += vec3(1.0, 0.8, 0.5) * (fill(sdSeg(p, rp, rp - vec2(0.0, 0.06)) - 0.005, PX) * 0.8 + 0.2 * exp(-length(p - rp) * 40.0));
+      continue;
+    }
+    float f = (ph - 0.25) / 0.75, fade = (1.0 - f) * (1.0 - f);
+    col += hc * 0.12 * exp(-length(p - c) * 4.0) * fade;
+    // Sparks streak out, slow down and fall; late ones glitter.
     for (int j = 0; j < 16; j++) {
-      float a = float(j) / 16.0 * 2.0 * PI;
-      col += hc * smoothstep(0.012, 0.0, length(p - c - vec2(cos(a), sin(a)) * f * 0.3 + vec2(0.0, f * f * 0.12))) * (1.0 - f) * 1.5;
+      float a = (float(j) + 0.3 * h21(vec2(k, float(j)))) / 16.0 * 6.2832;
+      vec2 dir = vec2(cos(a), sin(a)) * (0.3 + 0.06 * h21(vec2(float(j), k + fi)));
+      vec2 s1 = c + dir * (1.0 - exp(-f * 4.0)) - vec2(0.0, f * f * 0.15);
+      vec2 s0 = c + dir * (1.0 - exp(-max(f - 0.08, 0.0) * 4.0)) - vec2(0.0, max(f - 0.08, 0.0) * max(f - 0.08, 0.0) * 0.15);
+      float d = sdSeg(p, s0, s1), gl = f > 0.6 ? step(0.4, h21(vec2(float(j), floor(t * 15.0)))) : 1.0;
+      col += mix(vec3(1.0), hc, smoothstep(0.0, 0.3, f)) * (fill(d - 0.006, PX) + 0.25 * exp(-d * 50.0)) * fade * 1.4 * gl;
     }
   }
   return col;
 }
-// A flower mandala breathes and turns.
+// Fireworks over a harbour: rockets rise, bursts bloom and droop.
+// The bursts light the smoke and shine back from the water.
+vec3 chWorks(vec2 uv, float t) {
+  vec2 p = uv * ASP;
+  vec3 col = mix(vec3(0.05, 0.03, 0.12), vec3(0.01, 0.01, 0.05), uv.y) + fwSky(p, t);
+  // The far shore: a low dark skyline.
+  float sk = 0.2 + 0.05 * step(0.5, h21(vec2(floor(uv.x * 14.0), 2.0))) + 0.03 * step(0.7, h21(vec2(floor(uv.x * 31.0), 4.0)));
+  col = mix(col, vec3(0.02, 0.02, 0.05), step(uv.y, sk));
+  // The water mirrors the sky, darker and rippled.
+  if (uv.y < 0.18) {
+    vec2 m = vec2(p.x + 0.012 * sin(p.y * 80.0 + t * 3.0), 0.36 - p.y);
+    col = vec3(0.01, 0.015, 0.04) + fwSky(m, t) * 0.4 * (0.6 + 0.4 * sin(p.y * 120.0 + t * 2.0));
+  }
+  return col;
+}
+// One ring of petals: distance and the place along each petal.
+vec2 mdPetal(vec2 p, float n, float spin, float r0, float r1, float w) {
+  float a = mod(atan(p.y, p.x) + spin, 6.2832 / n) - 3.1416 / n, r = length(p);
+  vec2 q = r * vec2(cos(a), sin(a)), hl = vec2((r1 - r0) * 0.5, w);
+  float d = (length((q - vec2((r0 + r1) * 0.5, 0.0)) / hl) - 1.0) * min(hl.x, hl.y);
+  return vec2(d, clamp((r - r0) / (r1 - r0), 0.0, 1.0));
+}
+// A flower mandala breathes and turns, its rings in opposite ways.
+// Petals are shaded base to tip; a ring of dots and a jewel sit inside.
 vec3 chMandala(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
-  float r = length(p), a = atan(p.y, p.x);
-  vec3 col = vec3(0.08, 0.02, 0.12);
-  col = mix(col, vec3(0.95, 0.4, 0.2), step(r, abs(sin(a * 6.0 + t * 0.5)) * 0.2 + 0.22));
-  col = mix(col, vec3(1.0, 0.8, 0.3), step(r, abs(cos(a * 12.0 - t * 0.8)) * 0.06 + 0.11));
-  col = mix(col, vec3(0.2, 0.5, 0.9), step(abs(r - 0.38 - 0.02 * sin(a * 18.0 + t)), 0.012));
-  return mix(col, vec3(0.3, 0.1, 0.5), step(r, 0.04));
+  p /= 1.0 + 0.04 * sin(t * 0.8);
+  float r = length(p);
+  vec3 col = mix(vec3(0.2, 0.05, 0.25), vec3(0.04, 0.01, 0.08), smoothstep(0.0, 0.6, r));
+  vec2 o = mdPetal(p, 8.0, t * 0.15, 0.2, 0.46, 0.07);
+  col = mix(col, mix(vec3(0.6, 0.12, 0.35), vec3(1.0, 0.55, 0.3), o.y) * (0.7 + 0.3 * smoothstep(0.0, -0.03, o.x)), fill(o.x, PX));
+  vec2 m = mdPetal(p, 16.0, -t * 0.25, 0.14, 0.28, 0.025);
+  col = mix(col, mix(vec3(0.95, 0.65, 0.15), vec3(1.0, 0.95, 0.6), m.y), fill(m.x, PX));
+  // A ring of dots, then the inner petals and the jewel.
+  float da = mod(atan(p.y, p.x) - t * 0.2, 6.2832 / 24.0) - 3.1416 / 24.0;
+  col = mix(col, vec3(0.3, 0.75, 0.95), fill(length(r * vec2(cos(da), sin(da)) - vec2(0.12, 0.0)) - 0.014, PX));
+  vec2 n = mdPetal(p, 6.0, t * 0.4, 0.02, 0.1, 0.035);
+  col = mix(col, mix(vec3(0.2, 0.4, 0.9), vec3(0.6, 0.85, 1.0), n.y), fill(n.x, PX));
+  col = mix(col, vec3(0.75, 0.15, 0.4) + vec3(1.0) * 0.5 * exp(-length(p - vec2(-0.01, 0.012)) * 120.0), fill(r - 0.035, PX));
+  return col;
 }
-// A cat blinks and watches the pointer.
+// A tabby cat watches the pointer and blinks.
+// Its pupils widen in the dark corners; its ears twitch now and then.
 vec3 chCat(vec2 uv, float t, vec2 look) {
-  vec2 p = (uv - vec2(0.5, 0.42)) * ASP;
-  vec3 col = mix(vec3(0.95, 0.75, 0.4), vec3(0.95, 0.6, 0.35), uv.y), fur = vec3(0.25, 0.22, 0.3);
-  vec2 e1 = vec2(abs(p.x) - 0.2, p.y - 0.28);
-  float ear = max(abs(e1.x) * 1.4 + e1.y * 0.9 - 0.12, -e1.y - 0.05);
-  col = mix(col, fur, fill(min(length(p / vec2(1.0, 0.85)) - 0.32, ear), PX));
-  float bl = step(0.12, mod(t, 3.7));
-  vec2 off = clamp(look, -1.0, 1.0) * vec2(0.025, 0.02);
+  vec2 lk = clamp(look, -1.0, 1.0);
+  vec2 p = rot(-0.06 * lk.x) * ((uv - vec2(0.5, 0.42)) * ASP);
+  vec3 col = mix(vec3(0.95, 0.72, 0.42), vec3(0.85, 0.5, 0.35), uv.y) * (1.0 - 0.3 * length(uv - 0.5));
+  vec3 fur = vec3(0.32, 0.28, 0.36);
+  // Ears: one twitches; the inner ear is pink.
+  float tw = step(0.9, fract(t * 0.23)) * 0.15 * sin(t * 40.0);
+  float hd = length(p / vec2(1.0, 0.85)) - 0.32, ear = 1e9, inr = 1e9;
   for (int i = 0; i < 2; i++) {
-    vec2 ec = vec2(i == 0 ? -0.12 : 0.12, 0.05);
-    col = mix(col, vec3(0.7, 0.95, 0.3), fill(length((p - ec) / vec2(1.0, max(bl, 0.05))) - 0.065, PX));
-    col = mix(col, vec3(0.05), fill(length((p - ec - off) / vec2(0.35, 1.0)) - 0.04, PX) * bl);
+    float sg = i == 0 ? -1.0 : 1.0;
+    vec2 e = rot(sg * 0.15 + (i == 1 ? tw : 0.0)) * (p - vec2(sg * 0.2, 0.26));
+    ear = min(ear, max(abs(e.x) * 1.5 + e.y * 0.8 - 0.11, -e.y - 0.06));
+    inr = min(inr, max(abs(e.x) * 1.5 + e.y * 0.8 - 0.07, -e.y - 0.02));
   }
-  col = mix(col, vec3(0.95, 0.5, 0.6), fill(length((p - vec2(0.0, -0.06)) / vec2(1.0, 0.7)) - 0.025, PX));
-  vec2 m = vec2(abs(p.x), p.y);
-  return mix(col, vec3(0.9), fill(min(sdSeg(m, vec2(0.08, -0.08), vec2(0.32, -0.04)), sdSeg(m, vec2(0.08, -0.1), vec2(0.32, -0.12))) - 0.003, PX));
+  float head = min(hd, ear);
+  vec3 fc = fur * (0.7 + 0.5 * smoothstep(0.3, -0.2, p.y - p.x * 0.5));
+  // Tabby stripes on the brow, a pale muzzle.
+  fc = mix(fc, fur * 0.45, fill(min(abs(p.x), abs(abs(p.x) - 0.05)) - 0.013, PX) * step(0.13, p.y) * step(p.y, 0.26) * step(abs(p.x), 0.08));
+  fc = mix(fc, vec3(0.78, 0.74, 0.78), fill(min(length(p - vec2(-0.05, -0.1)), length(p - vec2(0.05, -0.1))) - 0.065, PX));
+  col = mix(col, fc, fill(head, PX));
+  col = mix(col, vec3(0.9, 0.55, 0.6), fill(inr, PX));
+  // Eyes: they blink; the slit widens toward the dark corners.
+  float bt = mod(t, 3.7), lid = smoothstep(0.0, 0.08, abs(bt - 0.08));
+  vec2 off = lk * vec2(0.025, 0.02);
+  float wide = 0.3 + 0.35 * smoothstep(0.6, 1.4, length(lk));
+  for (int i = 0; i < 2; i++) {
+    vec2 ec = vec2(i == 0 ? -0.12 : 0.12, 0.05), eq = p - ec;
+    float eye = length(eq / vec2(1.0, max(lid, 0.06))) - 0.068;
+    vec3 ir = mix(vec3(0.95, 0.85, 0.2), vec3(0.45, 0.8, 0.2), smoothstep(-0.05, 0.05, eq.y));
+    ir = mix(ir, vec3(0.03), fill(length((eq - off) / vec2(wide, 1.0)) - 0.05, PX));
+    ir += vec3(1.0) * 0.8 * fill(length(eq - vec2(-0.022, 0.025)) - 0.014, PX);
+    col = mix(col, vec3(0.08), fill(eye - 0.008, PX));
+    col = mix(col, ir, fill(eye, PX));
+  }
+  // Nose and mouth.
+  col = mix(col, vec3(0.92, 0.48, 0.55), fill(max(abs(p.x) * 1.6 + (p.y + 0.06) * 1.0 - 0.03, -(p.y + 0.06) - 0.02), PX));
+  vec2 mq = vec2(abs(p.x) - 0.025, p.y + 0.12);
+  return mix(col, vec3(0.15, 0.1, 0.15), fill(abs(length(mq) - 0.025) - 0.005, PX) * step(mq.y, 0.0));
 }
-// A record spins under its arm.
+// A record spins on a turntable; the arm rests in the groove.
+// Light sheens across the tracks; the label turns with the disc.
 vec3 chVinyl(vec2 uv, float t) {
-  vec2 p = (uv - 0.5) * ASP;
-  vec3 col = vec3(0.35, 0.2, 0.45);
-  float r = length(p), a = atan(p.y, p.x) - t * 3.5;
+  vec2 p = (uv - vec2(0.45, 0.5)) * ASP;
+  // The plinth: warm wood with a soft grain.
+  vec3 col = vec3(0.32, 0.18, 0.1) * (0.8 + 0.25 * fbm(vec2(uv.x * 2.0, uv.y * 18.0))) * (0.75 + 0.35 * uv.y);
+  float r = length(p), a = atan(p.y, p.x), ar = a - t * 3.5;
+  col *= 1.0 - 0.4 * fill(length(p - vec2(0.015, -0.02)) - 0.44, 0.03);
+  col = mix(col, vec3(0.2, 0.2, 0.22), fill(r - 0.44, PX));
   if (r < 0.42) {
-    col = vec3(0.04) + 0.04 * step(0.5, fract(r * 60.0)) + 0.12 * pow(max(0.0, cos(a * 2.0)), 8.0) * step(0.16, r);
-    if (r < 0.15) col = mix(vec3(0.95, 0.3, 0.25), vec3(1.0, 0.85, 0.3), step(0.0, sin(a)));
-    col = mix(col, vec3(0.1), step(r, 0.012));
+    // The disc: broad tracks with gaps; the sheen stays with the light.
+    float trk = smoothstep(0.004, 0.0, abs(fract((r - 0.17) / 0.06) - 0.5) - 0.44) * step(0.17, r);
+    col = vec3(0.035) + 0.02 * trk;
+    col += vec3(0.25, 0.26, 0.3) * (pow(max(0.0, cos((a - 0.6) * 2.0)), 6.0) * 0.6 + 0.1) * smoothstep(0.16, 0.2, r) * (0.7 + 0.3 * sin(r * 30.0));
+    // The label turns: two halves and a printed bar.
+    if (r < 0.15) {
+      col = mix(vec3(0.9, 0.3, 0.22), vec3(1.0, 0.82, 0.3), step(0.0, sin(ar)));
+      vec2 lq = rot(ar) * p;
+      col = mix(col, vec3(0.15, 0.08, 0.1), fill(sdBox(lq - vec2(0.0, 0.06), vec2(0.05, 0.012), 0.004), PX));
+    }
+    col = mix(col, vec3(0.75), fill(r - 0.012, PX));
   }
-  return mix(col, vec3(0.8), fill(sdSeg(p, vec2(0.55, 0.38), vec2(0.18 + 0.02 * sin(t * 0.2), 0.05)) - 0.01, PX));
+  // The arm: a pivot, a tube and a head on the groove; it casts a shadow.
+  vec2 pv = vec2(0.52, 0.32), hd = vec2(0.2 + 0.015 * sin(t * 0.2), 0.08);
+  col *= 1.0 - 0.35 * fill(sdSeg(p - vec2(0.015, -0.02), pv, hd) - 0.012, 0.02);
+  col = mix(col, vec3(0.15, 0.15, 0.17), fill(length(p - pv) - 0.055, PX));
+  col = mix(col, vec3(0.6, 0.6, 0.65), fill(length(p - pv) - 0.035, PX));
+  vec2 an = normalize(hd - pv), nn = vec2(-an.y, an.x);
+  float tube = sdSeg(p, pv, hd) - 0.011;
+  col = mix(col, vec3(0.75, 0.76, 0.8) * (0.7 + 0.4 * smoothstep(-0.011, 0.011, dot(p - pv, nn))), fill(tube, PX));
+  return mix(col, vec3(0.2, 0.2, 0.22), fill(sdBox(rot(-atan(an.y, an.x)) * (p - hd), vec2(0.035, 0.02), 0.005), PX));
 }
 // A metronome ticks once a second.
 vec3 chMetro(vec2 uv, float t) {
@@ -3697,7 +3784,7 @@ export const CH_LIGHT = [
   [0.51, 0.5, 0.46], [0.47, 0.41, 0.36], [0.11, 0.14, 0.26], [0.15, 0.43, 0.22], [0.2, 0.35, 0.11], [0.06, 0.24, 0.14],
   [0.11, 0.23, 0.59], [0.43, 0.44, 0.43], [0.15, 0.15, 0.27], [0.41, 0.13, 0.03], [0.36, 0.16, 0.4], [0.2, 0.21, 0.21],
   [0.25, 0.18, 0.12], [0.2, 0.21, 0.51], [0.29, 0.57, 0.16], [0.28, 0.34, 0.35], [0.6, 0.58, 0.7], [0.3, 0.19, 0.32],
-  [0.32, 0.14, 0.26], [0.17, 0.17, 0.27], [0.25,  0.2,  0.3], [0.6,  0.35,  0.3], [0.7,  0.55,  0.35], [0.25,  0.15,  0.3],
+  [0.32, 0.14, 0.26], [0.17, 0.17, 0.27], [0.42, 0.49, 0.42], [0.45, 0.3, 0.29], [0.61, 0.46, 0.33], [0.21, 0.13, 0.11],
   [0.75,  0.65,  0.55], [0.25,  0.2,  0.35], [0.55,  0.15,  0.4], [0.5,  0.5,  0.5], [0.8,  0.6,  0.5], [0.05,  0.2,  0.35],
   [0.1,  0.3,  0.3], [0.2,  0.25,  0.2], [0.05,  0.2,  0.1], [0.2,  0.25,  0.5], [0.4,  0.25,  0.45], [0.35,  0.12,  0.06],
   [0.6,  0.8,  0.65], [0.15,  0.25,  0.2], [0.15,  0.45,  0.15], [0.6,  0.4,  0.3], [0.45,  0.42,  0.38], [0.15,  0.15,  0.22],
