@@ -67,9 +67,9 @@ try {
   // WebGL2 draws fewer stars.
   const gl = !(view.renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend;
   const webObj = OBJECTS.find(o => o.spec.kind === 'web')!, R_EDGE = (webObj.spec as Web).edge;
-  const nWeb = gl ? 100000 : 260000;
-  // The web draws up to one and a half million sprites on WebGPU.
-  const web = createWeb(webObj.spec as Web, nWeb, 777, gl ? 500000 : 1500000);
+  const nWeb = gl ? 800000 : 2400000;
+  // The web draws up to three million sprites on WebGPU.
+  const web = createWeb(webObj.spec as Web, nWeb, 777, gl ? 1000000 : 3000000);
   view.scene.add(web.group);
   const edge = createEdge((webObj.spec as Web).edge, noise);
   const mirror = createMirror((webObj.spec as Web).edge, noise, (webObj.spec as Web).view);

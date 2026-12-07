@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T02:31:21Z
+updated_at: 2026-12-07T04:18:15Z
 parent: stimming-f492
 blocked_by:
     - stimming-aenj
@@ -72,3 +72,11 @@ The plan checks overlap with Star Chart's quasar and Sagittarius A*, and with Ga
 - [ ] 3. Long-lens detail octave
 - [ ] 4. The Sombrero ring on the bake
 - [ ] 5. Stars dimmed by the baked lanes
+
+## Cosmic web refactor (Tom: "all of this looks bad", 2026-12-06)
+
+- [x] Plan: a Zel'dovich field, voids culled dark, a few cells of depth (Tom: "Yes, build it")
+- [x] 1. Particles: the field baked in a worker, soft splats, sub-boxes (Tom: "better")
+- [x] 2. Volumetric threads: a marched volume tried, then dropped; 3 Mpc splats give smoky strands (Tom: "Good, commit")
+- [x] 3. Toy doc lines; commit on Tom's yes
+- [ ] Fix: the brown first-light wash, a flat blotchy brown screen near the edge crossing (Tom: "remember this ugly motherfucker"; edge and sky, its own change)

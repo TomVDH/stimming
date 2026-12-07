@@ -40,7 +40,7 @@ The MVP holds three: the Milky Way, the Sombrero and the cosmic web.
 - Each object stands at its true tilt as seen from Earth. The Milky Way stands at a 30 degree tilt, as the Gaia maps draw it.
 - Every visit opens at x32 and glides in to the full view, after the intro.
 - Turn is the galaxy's own spin on a flat rotation curve. The arm pattern turns rigid; stars and dust flow through it and never wind up.
-- The cosmic web fills all space in 3D, out to the edge of the observable universe (14.3 Gpc). A pull-back flies backward through it: galaxies fade in as they pass the eye and fade out in a band ahead of it, so near threads stream past and the far web never turns to noise. Far galaxies redden. Far boxes draw a thinner share of points by distance squared, so the light per pixel holds, and are turned and shifted at random so no lattice shows. Galaxies stay dim and fine, so the gas glow carries the threads. Near x16 the eye flies out through the edge in a wash of first light; the ball's foam fades in once the ball nearly fits the frame.
+- The cosmic web fills all space in 3D, out to the edge of the observable universe (14.3 Gpc). Its matter grows as real structure grows: a random density field with a cold dark matter spectrum moves a grid of particles (the Zel'dovich step), so they meet in sheets, threads and knots with lace at every scale. Particles in the voids drop out, so the voids stay dark. Each particle is a soft splat 3 Mpc across, so the strands read as violet smoke; dense knots turn warm white, and a few galaxies show a sharp core. Only 450 Mpc of depth shows, fading to black; deeper, the threads stack into grey. A pull-back flies backward through it: near strands stream past the eye. Far galaxies redden. Near x16 the eye flies out through the edge in a wash of first light; the ball's foam fades in once the ball nearly fits the frame.
 - Easter egg (Tom, 2026-12-06): past the web's x32, an interpretive view of what lies outside; a further push alludes, at random, to string universes, quantum foam or the multiverse. See the plan.
 - Its first step is built: from x32 to x128 the web pulls back to the edge of what we can see. The observable universe shows as a ball, 14.3 Gpc in radius, with nothing round it.
 - Its second step: from x128 to x1024 the ball repeats on every side, a hall of mirrors (a wraparound universe), each copy turned 36 degrees. The copies line up with the view, so the layers behind shrink toward the middle as in two facing mirrors.
@@ -109,7 +109,8 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/objects/noise.ts` | 74 | The tiling noise bake |
 | `src/objects/galaxy.ts` | 311 | The disc galaxy's dust and arm bakes and volume march |
 | `src/objects/stars.ts` | 161 | Resolved stars, young clusters, knots |
-| `src/objects/web.ts` | 247 | The cosmic web's points and gas; the boxes the camera sees, by distance tier |
+| `src/objects/web.ts` | 189 | The cosmic web's particles as splats; the sub-boxes the camera sees, thinned by distance |
+| `src/objects/webfield.ts` | 228 | The web's matter: the Zel'dovich bake in a worker, the void cut, the sort by sub-box |
 | `src/objects/edge.ts` | 59 | The observable universe as a ball, past the web's x32 |
 | `src/objects/mirror.ts` | 76 | The hall of mirrors: copies of the ball, past x128 |
 | `src/objects/beyond.ts` | 71 | The thresholds past x1024: the random pick and the bag |
@@ -136,7 +137,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | Galaxy dust bake | RGBA8 | Two `QuadMesh` passes into a 768 x 8192 atlas at load, read back into a 768 x 512 x 16 `Data3DTexture` (`galaxy.ts`) | In the flow frame (angle, radius, height): R the billow field (two Worley scales stretched along the orbit, eroded by value noise), G the dust six steps toward the core, B the knot sites, A the dust above and below. The march turns it by its lookup angle |
 | Galaxy arm bake | RGBA16F | One `QuadMesh` pass into a 2048 x 1024 target at load, read in the march (`galaxy.ts`) | In the arm pattern's frame (angle, radius to 1.15 R): R arm light, G young light, B the dust envelope, A pink or blue knots. Each lane is sharp on its arm side and fades slowly inward; its edge ruffles at about 0.3 kpc; feathered spurs cross the arm in groups |
 | Stars | HDR | `SpriteNodeMaterial`, additive (`stars.ts`) | Resolved stars, clusters and knots, dimmed by the dust column |
-| Web | HDR | Two `SpriteNodeMaterial` sets, additive (`web.ts`) | Gas glow (nearest tier only), then galaxy points. Each instance finds its tier, box and point in float textures; up to 1.5 million on WebGPU, 0.5 million on WebGL2 |
+| Web | HDR | One `SpriteNodeMaterial` set, additive (`web.ts`) | The particles as soft splats of fixed size in space, with a sharp core for galaxies. A 500 Mpc tile splits into 512 sub-boxes; each instance finds its sub-box by a binary search with step masks. Up to 3 million on WebGPU, 1 million on WebGL2 |
 | Edge | HDR | `MeshBasicNodeMaterial`, front faces of a sphere, additive (`edge.ts`) | Past the web's x32: the ball's foam and its limb-bright skin, solved per pixel |
 | Mirror | HDR | `SpriteNodeMaterial`, additive (`mirror.ts`) | Past x128: the ball's copies, each solved per pixel on its sprite |
 | Beyond | HDR | Sprites, lines, boxes and meshes (`beyond/`) | Past x1024: one threshold at a time |
@@ -172,7 +173,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | Slow-frame step | `detail()` |
 | Idle | The loop draws at 60 fps while the zoom, a drag or a tilt moves, else 30. It sleeps 60 s after the last input, the turn easing to a stop over 2 s. A hidden stage stops it |
 | Reduced motion | The zoom jumps, the glide and the sway stop |
-| Start-up | `buildSteps(6)`: four slices of the noise bake, the galaxies, the shader compile |
+| Start-up | `buildSteps(6)`: four slices of the noise bake, the galaxies, the shader compile. The web's field bakes in a worker, about 8 s, and shows when it lands |
 | Measured | First frame about 2 to 3 s on Tom's Mac, 2026-12-06. No fps figure yet |
 
 ## State and storage
