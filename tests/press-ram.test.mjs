@@ -282,3 +282,23 @@ test('radio: a held ram splits the case, pops the battery, then stalls', () => {
   assert.ok(s.F > 0.95, `F ${s.F}`);
   assert.ok(s.dmax >= RADIO.h - RADIO.solid - 1e-3, `dmax ${s.dmax}`);
 });
+
+import { PHONE, phoneElastic, phoneLoad, isKinked } from '../press/src/phone.ts';
+
+const phone = () => ({ h: PHONE.h, load: phoneLoad, spring: 0.006, elastic: phoneElastic });
+
+test('phone: the glass crack drops the load a little, the kink a lot', () => {
+  const c = PHONE.crack, k = PHONE.kink;
+  assert.ok(phoneLoad(c - 1e-4, c - 1e-4) > phoneLoad(c + 1e-4, c + 1e-4) + 0.04);
+  assert.ok(phoneLoad(k - 1e-4, k - 1e-4) > phoneLoad(k + 1e-4, k + 1e-4) + 0.2);
+  assert.equal(phoneLoad(0.4, 0.4), 0);
+});
+
+test('phone: a held ram folds it in half, then stalls on the stack', () => {
+  const s = makePress(), t = phone();
+  let gave = 0;
+  for (let i = 0; i < 60 * 40; i++) { stepPress(s, t, true, 1 / 60); if (isKinked(s.dmax)) gave = Math.max(gave, s.give); }
+  assert.ok(gave > 0.01, `give ${gave}`);
+  assert.ok(s.F > 0.95, `F ${s.F}`);
+  assert.ok(s.dmax >= PHONE.h - PHONE.solid - 1e-3, `dmax ${s.dmax}`);
+});

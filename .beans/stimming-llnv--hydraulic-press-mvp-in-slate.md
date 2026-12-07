@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:15:51Z
-updated_at: 2026-12-07T03:35:23Z
+updated_at: 2026-12-07T03:44:35Z
 parent: stimming-p0bu
 ---
 
@@ -26,7 +26,7 @@ Crush one thing at a time under a slow, heavy hydraulic press; each thing fails 
 - [x] 12 Sponge cake: foam load, cream oozes, half the crush slowly comes back (Thing.back)
 - [x] 13 CRT television
 - [x] 14 Transistor radio
-- [ ] 15 Smartphone
+- [x] 15 Smartphone
 - [ ] 16 Alarm clock
 - [ ] 17 Toaster
 - [ ] 18 Keyboard

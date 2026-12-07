@@ -145,3 +145,19 @@ export const radioSwatch = () => pad(g => {
   g.fillStyle = '#b9bdc4';
   g.fillRect(54, 61, 26, 5);
 });
+// A phone on end: a dark frame, a glowing screen with a clock.
+export const phoneSwatch = () => pad(g => {
+  g.fillStyle = '#3a3d42';
+  g.beginPath(); g.roundRect(30, 10, 36, 76, 7); g.fill();
+  const s = g.createLinearGradient(32, 12, 50, 84);
+  s.addColorStop(0, '#1b2a6b'); s.addColorStop(0.55, '#5a3a8c'); s.addColorStop(1, '#d07a5a');
+  g.fillStyle = s;
+  g.beginPath(); g.roundRect(32.5, 12.5, 31, 71, 5); g.fill();
+  g.fillStyle = '#fff';
+  g.font = '300 9px sans-serif'; g.textAlign = 'center';
+  g.fillText('11:32', 48, 30);
+  g.fillStyle = '#000';
+  g.beginPath(); g.arc(48, 16, 1.3, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#8a8f96';
+  g.fillRect(22, 80, 52, 8);
+});

@@ -12,6 +12,7 @@ import { CLAY, clayLoad } from './clay.ts';
 import { CAKE, cakeBack, cakeLoad } from './cake.ts';
 import { CASE, crtElastic, crtLoad } from './crt.ts';
 import { RADIO, radioElastic, radioLoad } from './radio.ts';
+import { PHONE, phoneElastic, phoneLoad } from './phone.ts';
 import { canMesh, newCan, shape } from './scene/canmesh.ts';
 import { newWood, shapeWood, stepWood, woodGroup } from './scene/woodmesh.ts';
 import { ballMesh, newBall, shapeBall, stepBall } from './scene/ballmesh.ts';
@@ -22,7 +23,8 @@ import { clayMesh, newClay, shapeClay } from './scene/claymesh.ts';
 import { cakeMesh, newCake, shapeCake, stepCake } from './scene/cakemesh.ts';
 import { crtGroup, newCrt, shapeCrt, stepCrt } from './scene/crtmesh.ts';
 import { newRadio, radioGroup, shapeRadio, stepRadio } from './scene/radiomesh.ts';
-import { ballSwatch, brickSwatch, cakeSwatch, canSwatch, claySwatch, crtSwatch, glassSwatch, radioSwatch, slugSwatch, woodSwatch } from './ui/swatches.ts';
+import { newPhone, phoneGroup, shapePhone, stepPhone } from './scene/phonemesh.ts';
+import { ballSwatch, brickSwatch, cakeSwatch, canSwatch, claySwatch, crtSwatch, glassSwatch, phoneSwatch, radioSwatch, slugSwatch, woodSwatch } from './ui/swatches.ts';
 
 // A thing: its load model, its mesh, and how it shows a crush.
 export interface Kind extends Thing {
@@ -87,7 +89,12 @@ const radio: Kind = {
   h: RADIO.h, load: radioLoad, spring: 0.005, elastic: radioElastic,
   mesh: radioGroup, preview: radioSwatch, fresh: newRadio, show: shapeRadio, step: stepRadio,
 };
-export const KINDS: Kind[] = [can, wood, ball, glass, brick, slug, clay, cake, crt, radio];
+const phone: Kind = {
+  id: 'phone', name: 'Smartphone', about: 'The glass cracks, it folds in half, the battery smokes.',
+  h: PHONE.h, load: phoneLoad, spring: 0.006, elastic: phoneElastic,
+  mesh: phoneGroup, preview: phoneSwatch, fresh: newPhone, show: shapePhone, step: stepPhone,
+};
+export const KINDS: Kind[] = [can, wood, ball, glass, brick, slug, clay, cake, crt, radio, phone];
 export const kindOf = (id: string | null) => KINDS.find(k => k.id === id) ?? KINDS[0];
 
 export const press = makePress();
