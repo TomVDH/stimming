@@ -343,6 +343,23 @@ function cutMenu() {
     ${sel} .obj { width: 100% !important; height: 100% !important; max-width: none !important; }
     ${sel} .obj svg { width: 90% !important; height: 90% !important; }
     ${sel} .obj .series, ${sel} .obj::after { display: none !important; }`;
+  if (!doc.documentElement.dataset.redraw) { doc.documentElement.dataset.redraw = '0'; redraw(doc, sel); }
+}
+// On a cold load the menu's icon import can drop, and the tile stays blank.
+// A blank tile asks for the icons again, three times at most.
+const ICON_BOOT = new URL('../shared/menu/icons-menu.js', IC).href;
+/** @param {Document} doc @param {string} sel */
+function redraw(doc, sel) {
+  setTimeout(() => {
+    const n = Number(doc.documentElement.dataset.redraw);
+    if (menuFrame?.contentDocument !== doc || doc.querySelector(`${sel} .obj svg`)?.childElementCount || n >= 3) return;
+    doc.documentElement.dataset.redraw = String(n + 1);
+    const s = doc.createElement('script');
+    s.type = 'module';
+    s.textContent = `import '${ICON_BOOT}?again=${n + 1}';`;
+    doc.head.append(s);
+    redraw(doc, sel);
+  }, 2500);
 }
 
 /** @param {string} key @param {string} inner @param {string} label @param {boolean} [picked] */
