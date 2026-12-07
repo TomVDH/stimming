@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T00:49:22Z
-updated_at: 2026-12-07T01:53:27Z
+updated_at: 2026-12-07T01:55:13Z
 ---
 
 Tom (2026-12-06): "give all of them an opus 5.5 upgrade or make over -- keep the current as classic -- work 4 by 4".
@@ -27,7 +27,7 @@ Picks: a Settings switch (Programmes: New / Classic); same idea, richer; a compa
 - [x] Batch 10: 36-39 Metronome, Waves, Checkers, Spiral
 - [x] Batch 11: 40-43 Sunrise, Bubbles, Globe, Traffic light
 - [x] Batch 12: 44-47 Heart monitor, News, Lottery, Volcano
-- [ ] Batch 13: 48-51 Butterfly, Saucer, Night raid, Bombers
+- [x] Batch 13: 48-51 Butterfly, Saucer, Night raid, Bombers
 - [ ] Batch 14: 52-55 Barrage, Searchlights, Battleship, Late film
 - [ ] Batch 15: 56-59 Steamy window, Smooth jazz, Teleshop, Hallway
 - [ ] Batch 16: 60-63 Woods, Tornado, Earthquake, Tsunami

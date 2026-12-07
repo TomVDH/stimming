@@ -1893,33 +1893,69 @@ vec3 chVolcano(vec2 uv, float t) {
   }
   return col;
 }
-// A butterfly flaps across a meadow sky.
+// A butterfly flies over a meadow; it flaps, then glides a moment.
+// Its wings turn edge-on as they beat; bold spots edge them.
 vec3 chFly(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.5, 0.8, 0.5), vec3(0.6, 0.85, 1.0), uv.y);
-  vec2 p = (uv - vec2(0.5 + 0.15 * sin(t * 0.5), 0.5 + 0.08 * sin(t * 1.3))) * ASP;
-  float flap = 0.35 + 0.65 * abs(sin(t * 6.0));
+  vec3 col = mix(vec3(0.55, 0.8, 0.5), vec3(0.6, 0.85, 1.0), smoothstep(0.1, 0.7, uv.y));
+  // Soft flowers out of focus in the grass below.
+  for (int i = 0; i < 8; i++) {
+    float fi = float(i);
+    vec2 c = vec2((fi + h21(vec2(fi, 1.0))) / 8.0 * 1.33, 0.05 + 0.18 * h21(vec2(fi, 2.0)));
+    col = mix(col, hue(0.9 + 0.25 * h21(vec2(fi, 3.0))) * 0.9 + 0.1, smoothstep(0.06, 0.035, length(uv * ASP - c)) * 0.7);
+  }
+  vec2 c = vec2(0.5 + 0.18 * sin(t * 0.5), 0.55 + 0.1 * sin(t * 1.0));
+  vec2 p = rot(0.15 * sin(t * 0.5)) * ((uv - c) * ASP);
+  // A beat, then a glide with the wings held open.
+  float glide = smoothstep(0.6, 0.7, fract(t * 0.25)) * (1.0 - smoothstep(0.9, 1.0, fract(t * 0.25)));
+  float flap = mix(0.2 + 0.8 * abs(sin(t * 7.0)), 0.95, glide);
   vec2 q = vec2(abs(p.x) / flap, p.y);
-  float w = min(length((q - vec2(0.14, 0.08)) / vec2(1.0, 0.85)) - 0.13, length((q - vec2(0.1, -0.08)) / vec2(1.0, 0.8)) - 0.08);
-  col = mix(col, vec3(0.95, 0.5, 0.1), fill(w, PX));
-  col = mix(col, vec3(0.1), fill(abs(w + 0.02) - 0.008, PX) * step(w, 0.0));
-  col = mix(col, vec3(1.0), fill(length(q - vec2(0.16, 0.12)) - 0.03, PX));
-  return mix(col, vec3(0.1), fill(sdSeg(p, vec2(0.0, -0.1), vec2(0.0, 0.12)) - 0.012, PX));
+  float up = length((q - vec2(0.13, 0.07)) / vec2(1.0, 0.8)) - 0.12, lo = length((q - vec2(0.09, -0.07)) / vec2(1.0, 0.85)) - 0.08;
+  float w = min(up, lo);
+  vec3 wc = mix(vec3(1.0, 0.6, 0.1), vec3(0.95, 0.35, 0.05), smoothstep(0.0, 0.2, length(q))) * (0.7 + 0.3 * flap);
+  wc = mix(wc, vec3(0.08, 0.05, 0.05), fill(abs(w + 0.012) - 0.014, PX * 0.8));
+  wc = mix(wc, vec3(0.08, 0.05, 0.05), fill(sdSeg(q, vec2(0.02, 0.0), vec2(0.18, 0.12)) - 0.007, PX));
+  for (int i = 0; i < 3; i++) wc = mix(wc, vec3(1.0), fill(length(q - vec2(0.17 + 0.04 * float(i), 0.15 - 0.05 * float(i))) - 0.013, PX));
+  col *= 1.0 - 0.12 * fill(w - 0.02, 0.04);
+  col = mix(col, wc, fill(w, PX));
+  // The body and antennae.
+  col = mix(col, vec3(0.12, 0.08, 0.06), fill(sdSeg(p, vec2(0.0, -0.11), vec2(0.0, 0.1)) - 0.014, PX));
+  vec2 ap = vec2(abs(p.x), p.y);
+  col = mix(col, vec3(0.12, 0.08, 0.06), fill(min(sdSeg(ap, vec2(0.005, 0.1), vec2(0.04, 0.17)) - 0.005, length(ap - vec2(0.04, 0.17)) - 0.012), PX));
+  return col;
 }
-// A saucer hovers and beams up a little crate.
+// A saucer hovers over a night farm and beams up a crate.
+// Rim lights chase round it; the beam lights the field below.
 vec3 chUfo(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.02, 0.05, 0.12), vec3(0.1, 0.05, 0.2), uv.y) + stars2(uv, 0.993) * 0.6;
-  col = mix(col, vec3(0.08, 0.15, 0.08), step(uv.y, 0.18 + 0.02 * sin(uv.x * 9.0)));
+  vec3 col = mix(vec3(0.02, 0.04, 0.12), vec3(0.08, 0.05, 0.2), uv.y);
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    col += vec3(0.8, 0.85, 1.0) * 0.4 * exp(-length(uv * ASP - vec2(h21(vec2(fi, 4.0)) * 1.33, 0.5 + 0.5 * h21(vec2(fi, 5.0)))) * 90.0);
+  }
   vec2 c = vec2(0.5 + 0.2 * sin(t * 0.4), 0.72 + 0.02 * sin(t * 2.0)), p = (uv - c) * ASP;
-  float beam = step(abs(p.x), 0.06 - p.y * 0.25) * step(p.y, 0.0) * step(0.18, uv.y) * (0.5 + 0.5 * step(0.5, fract(p.y * 20.0 + t * 3.0)));
-  col = mix(col, vec3(0.6, 1.0, 0.6), beam * 0.35);
+  // The hills, a barn with a lit window, and the beam's pool of light.
+  float hill = 0.2 + 0.03 * sin(uv.x * 6.0) + 0.02 * sin(uv.x * 13.0 + 1.0);
+  col = mix(col, vec3(0.05, 0.1, 0.06), fill((uv.y - hill) * 0.9, PX));
+  vec2 bq = (uv - vec2(0.15, 0.24)) * ASP;
+  col = mix(col, vec3(0.1, 0.04, 0.04), fill(max(sdBox(bq, vec2(0.08, 0.06), 0.0), bq.y * 0.9 + abs(bq.x) * 0.7 - 0.07), PX));
+  col = mix(col, vec3(1.0, 0.8, 0.4), fill(sdBox(bq - vec2(0.0, 0.0), vec2(0.018, 0.018), 0.003), PX));
+  col += vec3(0.5, 1.0, 0.6) * 0.35 * fill(length((uv - vec2(c.x, hill)) * ASP / vec2(1.0, 0.3)) - 0.12, 0.05);
+  // The beam: a soft cone with rings rising through it.
+  float cone = abs(p.x) - (0.05 - p.y * 0.2), inb = fill(cone, 0.02) * step(p.y, 0.0) * step(hill, uv.y);
+  col += vec3(0.5, 1.0, 0.6) * inb * (0.18 + 0.12 * smoothstep(0.3, 0.7, sin(p.y * 25.0 + t * 4.0) * 0.5 + 0.5));
+  // The crate rises, turning slowly.
   float lift = fract(t * 0.15);
-  vec2 bq = (uv - vec2(c.x, 0.2 + lift * (c.y - 0.25))) * ASP;
-  col = mix(col, vec3(0.9, 0.85, 0.75), fill(sdBox(bq, vec2(0.03, 0.02), 0.005), PX) * step(lift, 0.9));
-  col = mix(col, vec3(0.6, 0.9, 1.0), fill(length(p - vec2(0.0, 0.04)) - 0.07, PX) * step(0.03, p.y));
-  col = mix(col, vec3(0.6, 0.6, 0.7), fill(length(p / vec2(1.0, 0.28)) - 0.17, PX));
-  for (int i = 0; i < 5; i++) {
-    float fi = float(i) - 2.0;
-    col = mix(col, hue(fract(fi * 0.2 + t)), fill(length(p - vec2(fi * 0.06, -0.01)) - 0.012, PX));
+  vec2 cq = rot(lift * 3.0) * ((uv - vec2(c.x, hill + 0.03 + lift * (c.y - hill - 0.08))) * ASP);
+  col = mix(col, vec3(0.75, 0.55, 0.3) * (0.8 + 0.3 * smoothstep(0.03, -0.03, cq.x)), fill(sdBox(cq, vec2(0.032, 0.032), 0.004), PX) * step(lift, 0.92));
+  col = mix(col, vec3(0.5, 0.35, 0.18), fill(min(abs(cq.x), abs(cq.y)) - 0.005, PX) * fill(sdBox(cq, vec2(0.032), 0.004), PX) * step(lift, 0.92));
+  // The saucer: a lit dome on a metal disc.
+  col = mix(col, vec3(0.55, 0.9, 1.0) * (0.6 + 0.6 * smoothstep(0.08, 0.0, length(p - vec2(-0.02, 0.07)))), fill(length(p - vec2(0.0, 0.035)) - 0.07, PX) * step(0.03, p.y));
+  float disc = length(p / vec2(1.0, 0.28)) - 0.17;
+  col = mix(col, mix(vec3(0.3, 0.3, 0.38), vec3(0.85, 0.85, 0.92), smoothstep(-0.03, 0.04, p.y)) + vec3(1.0) * 0.3 * exp(-abs(p.y - 0.012) * 80.0), fill(disc * 0.28, PX));
+  for (int i = 0; i < 7; i++) {
+    float a = (float(i) / 7.0 + t * 0.3) * 6.2832;
+    vec2 lp = vec2(cos(a) * 0.15, -0.006 + sin(a) * 0.01);
+    float lit = step(0.0, -sin(a)) * (0.5 + 0.5 * step(0.5, fract(t * 2.0 + float(i) * 0.5)));
+    col = mix(col, hue(float(i) / 7.0), fill(length(p - lp) - 0.014, PX) * lit);
   }
   return col;
 }
@@ -1983,49 +2019,82 @@ float seg7(vec2 p, int d) {
 float stars2(vec2 uv, float k) { return step(k, h21(floor(uv * vec2(160.0, 120.0)))); }
 // Film grain for the old-footage channels.
 float grain(vec2 uv, float t, float k) { return 1.0 - k + 2.0 * k * h21(floor(uv * vec2(160.0, 120.0)) + floor(t * 20.0)); }
-// Night-vision footage: tracers climb and flak bursts over a burning city.
+// Night-vision footage through a scope: tracers climb, flak blooms.
+// The city burns below; searchlights sweep; the picture is grainy.
 vec3 chRaid(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.02, 0.08, 0.03), vec3(0.05, 0.16, 0.06), uv.y);
-  for (int i = 0; i < 6; i++) {
-    float fi = float(i), T = t * 0.6 + fi * 0.37, k = floor(T), f = fract(T);
+  vec2 p = (uv - 0.5) * ASP;
+  vec3 col = mix(vec3(0.03, 0.1, 0.04), vec3(0.06, 0.18, 0.07), uv.y);
+  // Searchlights sweep up from the city.
+  for (int i = 0; i < 2; i++) {
+    float fi = float(i), a = 0.35 * sin(t * (0.3 + fi * 0.13) + fi * 2.0);
+    vec2 o = vec2(-0.3 + fi * 0.55, -0.4), d = rot(a) * vec2(0.0, 1.0), q = p - o;
+    float along = dot(q, d), across = abs(q.x * d.y - q.y * d.x);
+    col += vec3(0.4, 0.9, 0.4) * 0.22 * smoothstep(0.02 + along * 0.08, 0.0, across) * step(0.0, along) * exp(-along * 1.2);
+  }
+  // Tracer streams: bold dashes climbing on arcs.
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i), T = t * 0.5 + fi * 0.37, k = floor(T), f = fract(T);
     float x0 = 0.1 + 0.8 * h21(vec2(k, fi)), dir = (h21(vec2(k, fi + 3.0)) - 0.5) * 0.6;
-    for (int j = 0; j < 8; j++) {
-      float u = f - float(j) * 0.035;
+    for (int j = 0; j < 5; j++) {
+      float u = f - float(j) * 0.06;
       if (u < 0.0) continue;
-      vec2 q = vec2(x0 + dir * u, 0.15 + u * 0.9 - u * u * 0.3);
-      col += vec3(0.6, 1.0, 0.5) * smoothstep(0.012, 0.0, length((uv - q) * ASP)) * (1.0 - float(j) / 8.0);
+      vec2 a = vec2(x0 + dir * u, 0.15 + u * 0.9 - u * u * 0.3), b = vec2(x0 + dir * (u + 0.025), 0.15 + (u + 0.025) * 0.9 - (u + 0.025) * (u + 0.025) * 0.3);
+      float d = sdSeg(uv * ASP, a * ASP, b * ASP);
+      col += vec3(0.7, 1.0, 0.6) * (fill(d - 0.006, PX) + 0.3 * exp(-d * 50.0)) * (1.0 - float(j) / 5.0);
     }
   }
+  // Flak: a bright flash, then a spreading puff of smoke.
   for (int i = 0; i < 4; i++) {
-    float fi = float(i), T = t * 0.8 + fi * 0.25, k = floor(T), f = fract(T);
+    float fi = float(i), T = t * 0.6 + fi * 0.25, k = floor(T), f = fract(T);
     vec2 c = vec2(0.15 + 0.7 * h21(vec2(k, fi + 7.0)), 0.5 + 0.4 * h21(vec2(k, fi + 9.0)));
-    col += vec3(0.8, 1.0, 0.7) * smoothstep(0.06 * f + 0.01, 0.0, length((uv - c) * ASP)) * (1.0 - f) * 1.4;
+    float d = length((uv - c) * ASP);
+    col += vec3(0.85, 1.0, 0.75) * smoothstep(0.03 + 0.02 * f, 0.0, d) * exp(-f * 6.0) * 1.5;
+    col = mix(col, vec3(0.1, 0.22, 0.1), smoothstep(0.03 + 0.06 * f, 0.01 + 0.04 * f, d) * f * (1.0 - f) * 2.0);
   }
-  col += vec3(0.4, 0.9, 0.3) * 0.25 * smoothstep(0.25, 0.0, abs(uv.x - 0.35 - 0.1 * sin(t * 0.1))) * smoothstep(0.35, 0.1, uv.y);
-  col = mix(col, vec3(0.01, 0.04, 0.02), step(uv.y, 0.12 + 0.14 * h21(vec2(floor(uv.x * 14.0), 3.0))));
-  return col * (0.85 + 0.3 * h21(floor(uv * vec2(160.0, 120.0)) + floor(t * 24.0)));
+  // The city: rooftops with fires that flare.
+  float roof = 0.12 + 0.12 * h21(vec2(floor(uv.x * 14.0), 3.0));
+  col += vec3(0.5, 1.0, 0.4) * 0.35 * exp(-max(uv.y - roof, 0.0) * 12.0) * smoothstep(0.55, 0.75, vn(vec2(uv.x * 8.0, t * 0.8)));
+  col = mix(col, vec3(0.01, 0.04, 0.02), step(uv.y, roof));
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i);
+    vec2 fp = vec2(0.15 + fi * 0.3 + 0.05 * h21(vec2(fi, 2.0)), 0.13);
+    col += vec3(0.7, 1.0, 0.6) * (0.6 + 0.4 * vn(vec2(t * 5.0, fi))) * fill(length((uv - fp) * ASP / vec2(1.0, 1.6)) - 0.025, 0.012);
+  }
+  // Grain in two-pixel cells, then the scope's dark ring.
+  col *= 0.85 + 0.3 * h21(floor(uv * vec2(80.0, 60.0)) + floor(t * 24.0));
+  return col * smoothstep(0.66, 0.56, length(p)) + vec3(0.0, 0.02, 0.0);
 }
-// Bombers cross in formation; the horizon answers with fire.
+// Bombers cross a sunset sky in formation; the horizon answers with fire.
+// Bombs fall; fireballs rise into columns of smoke.
 vec3 chBombers(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.75, 0.45, 0.3), vec3(0.25, 0.22, 0.3), uv.y);
-  col = mix(col, vec3(0.35, 0.3, 0.3), smoothstep(0.5, 0.75, fbm(vec2(uv.x * 3.0 - t * 0.05, uv.y * 4.0))) * 0.6);
-  float gy = 0.18;
+  vec3 col = mix(vec3(0.85, 0.5, 0.3), vec3(0.25, 0.22, 0.32), smoothstep(0.15, 0.9, uv.y));
+  col += vec3(1.0, 0.6, 0.3) * 0.3 * exp(-abs(uv.y - 0.2) * 8.0);
+  float cl = fbm(vec2(uv.x * 2.5 - t * 0.04, uv.y * 5.0));
+  col = mix(col, mix(vec3(0.55, 0.35, 0.35), vec3(0.3, 0.26, 0.32), uv.y), smoothstep(0.5, 0.72, cl) * 0.7 * smoothstep(0.3, 0.6, uv.y));
+  const float gy = 0.18;
+  // Fireballs on the horizon swell, then smoke climbs from them.
   for (int i = 0; i < 5; i++) {
-    float fi = float(i), T = t * 0.7 + fi * 0.2, k = floor(T), f = fract(T);
+    float fi = float(i), T = t * 0.5 + fi * 0.2, k = floor(T), f = fract(T);
     vec2 q = (uv - vec2(0.1 + 0.8 * h21(vec2(k, fi)), gy)) * ASP;
-    col = mix(col, mix(vec3(1.0, 0.9, 0.5), vec3(0.9, 0.3, 0.05), f), smoothstep(0.08 * sqrt(f) + 0.01, 0.0, length(q * vec2(1.0, 0.8))) * step(0.0, q.y) * (1.0 - f));
-    col = mix(col, vec3(0.15, 0.12, 0.12), smoothstep(0.1 * f + 0.02, 0.0, length(q - vec2(0.0, f * 0.25))) * f * 0.8);
+    float fb = length(q * vec2(1.0, 0.85)) - 0.08 * sqrt(f) - 0.01;
+    col = mix(col, mix(vec3(1.0, 0.9, 0.5), vec3(0.9, 0.3, 0.05), f), fill(fb, 0.015) * step(0.0, q.y) * (1.0 - f));
+    float sm = sdSeg(q, vec2(0.0, 0.03), vec2(0.04 * f, 0.06 + f * 0.32)) - 0.015 - 0.045 * f * clamp(q.y / 0.3, 0.3, 1.0);
+    col = mix(col, vec3(0.15, 0.12, 0.13), fill(sm + 0.025 * (fbm(q * 12.0 + t) - 0.5), 0.02) * smoothstep(0.0, 0.3, f) * (1.0 - f * 0.5) * 0.8);
   }
-  col = mix(col, vec3(0.12, 0.1, 0.1), step(uv.y, gy));
+  col = mix(col, vec3(0.12, 0.1, 0.1), fill((uv.y - gy - 0.01 * sin(uv.x * 30.0)) * 0.9, PX));
+  // The formation: five bombers, each with four engines and a tail.
   for (int i = 0; i < 5; i++) {
     float fi = float(i) - 2.0;
-    vec2 c = vec2(fract(t * 0.05) * 1.6 - 0.3 - abs(fi) * 0.06, 0.72 + fi * 0.045), q = (uv - c) * ASP;
-    float plane = min(sdBox(q, vec2(0.055, 0.008), 0.006), min(sdBox(q - vec2(-0.05, 0.012), vec2(0.006, 0.014), 0.002), sdBox(q - vec2(0.005, -0.004), vec2(0.02, 0.004), 0.002)));
-    col = mix(col, vec3(0.08, 0.07, 0.08), fill(plane, PX * 0.5));
-    for (int j = 0; j < 3; j++) {
-      float d = fract(t * 0.5 + fi * 0.3 + float(j) * 0.33);
+    vec2 c = vec2(fract(t * 0.05 + 0.4) * 1.6 - 0.3 - abs(fi) * 0.06, 0.72 + fi * 0.045), q = (uv - c) * ASP;
+    float plane = min(sdBox(q, vec2(0.06, 0.008), 0.007), sdBox(q - vec2(0.008, 0.0), vec2(0.012, 0.004), 0.002));
+    plane = min(plane, sdBox(q - vec2(-0.054, 0.012), vec2(0.006, 0.016), 0.003));
+    plane = min(plane, sdBox(q - vec2(0.005, -0.003), vec2(0.022, 0.005), 0.002));
+    col = mix(col, vec3(0.08, 0.07, 0.08), fill(plane, PX * 0.7));
+    // Bombs: dark drops that fall behind the plane.
+    for (int j = 0; j < 2; j++) {
+      float d = fract(t * 0.4 + fi * 0.3 + float(j) * 0.5);
       vec2 b = c + vec2(-d * 0.08, -d * 0.5);
-      col = mix(col, vec3(0.08), step(length((uv - b) * ASP * vec2(1.0, 0.6)), 0.006) * step(gy, b.y));
+      col = mix(col, vec3(0.08), fill(length((uv - b) * ASP * vec2(1.0, 0.55)) - 0.008, PX) * step(gy, b.y));
     }
   }
   return col;
@@ -3978,7 +4047,7 @@ export const CH_LIGHT = [
   [0.32, 0.14, 0.26], [0.17, 0.17, 0.27], [0.42, 0.49, 0.42], [0.45, 0.3, 0.29], [0.61, 0.46, 0.33], [0.21, 0.13, 0.11],
   [0.33, 0.25, 0.19], [0.36, 0.28, 0.43], [0.61, 0.23, 0.44], [0.41, 0.41, 0.4], [0.74, 0.53, 0.4], [0.13, 0.32, 0.48],
   [0.09, 0.35, 0.29], [0.16, 0.18, 0.14], [0.15, 0.24, 0.16], [0.25, 0.33, 0.52], [0.29, 0.18, 0.39], [0.56, 0.2, 0.07],
-  [0.6,  0.8,  0.65], [0.15,  0.25,  0.2], [0.15,  0.45,  0.15], [0.6,  0.4,  0.3], [0.45,  0.42,  0.38], [0.15,  0.15,  0.22],
+  [0.62, 0.78, 0.68], [0.13, 0.22, 0.19], [0.21, 0.6, 0.19], [0.71, 0.45, 0.32], [0.45,  0.42,  0.38], [0.15,  0.15,  0.22],
   [0.4,  0.45,  0.5], [0.7,  0.6,  0.45], [0.8,  0.5,  0.35], [0.35,  0.15,  0.4], [0.85,  0.7,  0.8], [0.3,  0.28,  0.25],
   [0.05,  0.06,  0.07], [0.3,  0.38,  0.25], [0.6,  0.58,  0.55], [0.55,  0.6,  0.65], [0.4,  0.08,  0.08], [0.6,  0.5,  0.25],
   [0.12,  0.15,  0.2], [0.3,  0.3,  0.4], [0.9,  0.75,  0.65], [0.05,  0.2,  0.3], [0.95,  0.7,  0.65], [0.5,  0.32,  0.28],
