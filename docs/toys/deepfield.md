@@ -119,7 +119,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/objects/beyond/hollow.ts` | 214 | Threshold: the hollow universe |
 | `src/objects/beyond/branes.ts` | 294 | Threshold: branes |
 | `src/objects/beyond/firmament.ts` | 525 | Threshold: the firmament, and the fly-in through its hatch |
-| `src/objects/beyond/hole.ts` | 421 | Threshold: inside a black hole; Star Chart's Gargantua, ported to TSL |
+| `src/objects/beyond/hole.ts` | 423 | Threshold: inside a black hole; Star Chart's Gargantua, ported to TSL |
 | `src/objects/beyond/globe.ts` | 244 | Threshold: the snow globe on its desk |
 | `src/objects/beyond/copy.ts` | 25 | One copy of our ball as the hall draws it, for scenes that carry the hall on |
 | `src/objects/sky.ts` | 60 | The sky: near stars, far galaxies, the first-light veil at the edge |

@@ -153,6 +153,8 @@ export function createHole({ R, S, basis, noise }: Ctx): Threshold {
     toHole: uniform(new Matrix3()), cR: uniform(new Vector3()), cU: uniform(new Vector3()), cB: uniform(new Vector3()), cD: uniform(1),
     // 1 once the cloud bake has landed.
     vol: uniform(0),
+    // Loop counts as uniforms: the shader compiler cannot unroll them.
+    nTrace: uniform(300, 'int'), nSeg: uniform(24, 'int'),
   };
   // The hole's axes in the world: the disc tilts G.tilt toward the eye from edge on.
   const HX = rt.clone(), HY = u.clone().multiplyScalar(Math.cos(G.tilt)).addScaledVector(d, Math.sin(G.tilt)), HZ = u.clone().multiplyScalar(-Math.sin(G.tilt)).addScaledVector(d, Math.cos(G.tilt));
@@ -262,7 +264,7 @@ export function createHole({ R, S, basis, noise }: Ctx): Threshold {
     If(ok, () => {
       const sa = s0.add(mix(ta, tb, lo).mul(segL)), sb = s0.add(mix(ta, tb, hi).mul(segL));
       const m = ceil(sa.div(HS).sub(0.5));
-      Loop(24, ({ i }) => {
+      Loop({ start: 0, end: U.nSeg, type: 'int' }, ({ i }) => {
         const sm = m.add(float(i)).add(0.5).mul(HS);
         If(sm.greaterThanEqual(sb), () => { Break(); });
         const t = sm.sub(s0).div(segL);
@@ -323,7 +325,7 @@ export function createHole({ R, S, basis, noise }: Ctx): Threshold {
       const hv = cross(x, v), h2 = dot(hv, hv).toVar();
       const ip5 = (q) => { const r2 = dot(q, q); return float(1).div(r2.mul(r2).mul(sqrt(r2))); };
       const pull = (q) => q.mul(ip5(q)).mul(h2.mul(-1.5));
-      Loop(300, () => {
+      Loop({ start: 0, end: U.nTrace, type: 'int' }, () => {
         const r = length(x);
         If(r.lessThan(1), () => { gone.assign(1); Break(); });
         If(r.greaterThan(REXIT).and(dot(x, v).greaterThan(0)), () => { Break(); });
