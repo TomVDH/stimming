@@ -9,6 +9,7 @@ import { BAY, LIFT, disposeTarp, tarpGlow, tarpMesh } from './tarp.ts';
 import { disposeLamps, haloLevel, lampSet } from './lamps.ts';
 import type { LampSet } from './lamps.ts';
 import { addFlame, disposeFlames } from './flame.ts';
+import { wear } from './wear.ts';
 import { disposePrecip, precipMesh } from './precip.ts';
 
 // Each instance carries its own colour, so the materials stay white.
@@ -17,6 +18,9 @@ const steel = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.48, metal
 // Paint, rust and cladding: matt.
 const paint = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0.05 });
 const pad = new MeshStandardMaterial({ color: 0x2f3d36, roughness: 0.85, metalness: 0.05 });
+// Both weather: steel rusts more; paint takes grime and some rust.
+wear(steel, 'steel', 0.35, 0.35);
+wear(paint, 'paint', 0.3, 0.25);
 const padGeo = new CylinderGeometry(11.9, 11.9, 0.5, 8);
 const pillarGeo = new CylinderGeometry(1, 1, 1, 28);
 // Lamp glass: unlit, and brighter than white, for the tone map and a later bloom.

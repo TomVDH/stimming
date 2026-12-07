@@ -114,6 +114,8 @@ Local copies of shared code: none.
 | `src/sea/fft.ts` | The live inverse FFT on the GPU |
 | `src/sea/foamfluid.ts` | The foam fluid: a flat 2D fluid (768 cells, 512 m round the close rig) that carries roller foam and a streak dye; the method follows Salmon run's fine fluid (`salmonrun/src/sim/fine.ts`): carry, force, vorticity confinement, 16 pressure sweeps, a MacCormack dye step. The near rig's four legs stand in it: the waves sway them in the foam's frame, the flow parts round them, and white water breaks on their leading faces and when a crest climbs them (Tom, 2026-12-06: foam breakage at the pillars). The surface drifts slowly down the wind |
 | `src/scene/rig.ts` | One rig: `buildRig({ far })` returns `{ group, parts }`; `LEG` and `DECK` give the legs and the three decks |
+| `src/scene/env.ts` | The sky as an environment map (Tom, 2026-12-06: PBR the rig): a gradient dome on the day's palette, cloud cover and sea, prefiltered by `PMREMGenerator`. `applyDay` bakes it again when the light changes, four times a second at most; the hemisphere fill drops to 0.5 |
+| `src/scene/wear.ts` | Weathering patched into the rig's steel and paint: rust streaks that run down, grime, a dark splash zone below 15 m with weed at the waterline, and wet, glossy steel in heavy weather (`wearU.uWet`) |
 | `src/scene/struts.ts` | Instanced tubes and boxes, a colour per instance; a seeded generator |
 | `src/scene/lattice.ts` | A lattice box boom and a square lattice tower |
 | `src/scene/flame.ts` | The flare flame and its soot: a gas sim and its ray march; exports `flames` |
@@ -160,7 +162,7 @@ The geometry is a first pass (plan step 4, and the geometry of step 5). Tom has 
 | Waves, 3 cascades | 128 x 128 float target each | `WAVES_FS` | The wave amplitudes at this time |
 | FFT, 14 stages per cascade | Two 128 x 128 float targets, in turn | `STAGE_FS` | Turns amplitudes into shift and height |
 | Foam memory | Two 512 x 512 float targets, in turn | `FOAM_FS` | A fold lays foam; the foam fades over 2 to 6 s |
-| Scene | Screen | `MeshStandardMaterial`; the sea's `ShaderMaterial`; ACES tone map | Rigs, sea, fog |
+| Scene | Screen | `MeshStandardMaterial` with the sky as its environment map (`scene/env.ts`) and weathering (`scene/wear.ts`); the sea's `ShaderMaterial`; ACES tone map | Rigs, sea, fog |
 
 ### Uniforms
 
