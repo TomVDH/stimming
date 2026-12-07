@@ -175,7 +175,7 @@ A wall bounce keeps 0.3 of the speed. A hole takes a ball under 4 units a second
 
 - On the Slate (Tom, 2026-12-06: "Yes, make it"; `stimming-uuzz`).
 - Round 1: `icons/spike-tiltmaze-1.html`. A, shaded object: the wooden box from above, two walls, three holes, a brass goal, one steel ball. D, isometric block: the same box as a thick block at 30 degrees.
-- A is on the menu until Tom picks (`shared/menu/icons/tiltmaze.js`). The pointer tilts the board and the ball rolls. A hole swallows it and a new ball drops in. The goal holds it and glows.
+- Tom picked A (2026-12-06: "Keep A"; `shared/menu/icons/tiltmaze.js`). The pointer tilts the board and the ball rolls. A hole swallows it and a new ball drops in. The goal holds it and glows.
 
 ## Known issues
 
