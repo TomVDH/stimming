@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:51:40Z
-updated_at: 2026-12-07T01:58:22Z
+updated_at: 2026-12-07T02:05:27Z
 parent: stimming-e35i
 ---
 
@@ -40,3 +40,5 @@ Tom (2026-12-06): far out we are really far from the star. A wiggle zooms out fu
 - 2026-12-06: Crab far stage (Tom: good): one nebula from 280 R to 5.2e12 R, deep to 37 doublings (x137 billion), pulsar far glare 0.3.
 
 - 2026-12-06: Zeta Oph (Tom picked A): one arc, 6 R to 850,000 R across the zoom; sweeps in about x2,800; deep slows round L 12.
+
+- 2026-12-06: Mira (A): one tail, bow 2.6 R to 8,100 R across the zoom; spans the frame about x3,700; deep slows round L 12. No object swaps two copies now.

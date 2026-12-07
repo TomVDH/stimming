@@ -3290,9 +3290,8 @@ vec3 runaway(vec2 P) {
 #elif BOW_KIND == 3
   vec2 ax = vec2(cos(uBow.y), sin(uBow.y));
   vec2 q = vec2(dot(P, ax), ax.x * P.y - ax.y * P.x) / R;
-  // The near tail is not to scale; it fades as the view leaves x32 (Tom, 2026-12-06).
-  // Deep out the true one sweeps in: 8,100 radii to the bow, 13 light years of tail.
-  return miraTail(q, uBow.z) * smoothstep(0.8, 1.0, uDeep) + miraTail(q, 8100.0) * (1.0 - uDeep);
+  // One tail across the whole zoom; uBow.z grows to 8,100 radii, 13 light years of tail (Tom, 2026-12-06).
+  return miraTail(q, uBow.z);
 #elif BOW_KIND == 4
   // uBow.z grows to the true remnant, 5.2 trillion radii, as the view pulls back (Tom, 2026-12-06).
   return crabNeb(P / R);

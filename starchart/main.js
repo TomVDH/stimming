@@ -258,12 +258,12 @@ function deepTable(slow, at = HELIO_L, end = L_END) {
   return { Ls, zs, end };
 }
 // A star with a far stage slows the deep round it: the doublings, how much, and the deep's end (Tom, 2026-12-06).
-// The Sun's heliopause; Zeta Ophiuchi's bow shock as it sweeps in; Mira's 13 light-year tail.
+// The Sun's heliopause; Zeta Ophiuchi's bow shock as it sweeps in; Mira's tail as it spans the frame.
 // The Ring runs on to 27 doublings and the Crab to 37, so each true nebula ends as a patch.
-const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [12, 1.2], mira: [17, 1.2], ring: [24, 0, 27], crab: [30, 0, 37] };
+const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [12, 1.2], mira: [12, 1.2], ring: [24, 0, 27], crab: [30, 0, 37] };
 // A nebula's or arc's true size in R: it grows from its toy size to this across the whole zoom.
 // It grows a little slower than the view, so it shrinks on screen to a patch (Tom, 2026-12-06).
-const TRUE_SIZE = { ring: 4.2e8, crab: 5.2e12, zetaoph: 850000 };
+const TRUE_SIZE = { ring: 4.2e8, crab: 5.2e12, zetaoph: 850000, mira: 8100 };
 const bowSize = (id, size) => {
   const T = TRUE_SIZE[id];
   return T ? size * (T / size) ** clamp(Math.log2(pullBack(cam.z)) / deepEnd()) : size;
