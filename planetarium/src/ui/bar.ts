@@ -180,10 +180,11 @@ export const ui = initPage({ id: TOY, bar: {
   ],
   quality: true,
   // Tom, 2026-12-06: the probe cameras are a player's setting.
+  // Tom, 2026-12-07: camera and filter start off and do not persist.
   settings: [
-    { type: 'choice', id: 'probe', label: 'Camera', hint: 'See the world through a space probe\u2019s camera.', value: 'off', persist: true,
+    { type: 'choice', id: 'probe', label: 'Camera', hint: 'See the world through a space probe\u2019s camera.', value: 'off', persist: false,
       options: PROBE_OPTIONS, onPick: (v: string) => pickProbe(v) },
-    { type: 'choice', id: 'band', label: 'Filter', hint: 'See the world in one wavelength band.', value: 'off', persist: true,
+    { type: 'choice', id: 'band', label: 'Filter', hint: 'See the world in one wavelength band.', value: 'off', persist: false,
       options: BAND_OPTIONS, onPick: (v: string) => pickBand(v) },
   ],
   dev: [
