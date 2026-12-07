@@ -78,7 +78,7 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 35 | `vortex` | Shader | | `gl.js`, `detail()`, `output.js`, `noise.js` | |
 | 36 | `dijkstra` | Shader | | `gl.js`, `output.js` | TypeScript in `src/` since 2026-11-30 (`stimming-i8bt`). Ported 2026-11-16 (`stimming-f4rc`): `gl.js`, `ouAces`, `ouSrgb`, `onContextLoss`, type check, toy doc. Reference port for `ouSrgb`. Bug `stimming-e94j` |
 | 37 | `fireworks` | Scene | | `detail()`; `bloomPass` waits | |
-| 38 | `launch` | Scene | | `detail()`; `bloomPass` waits | |
+| 38 | `launch` | Scene | | `detail()`; `bloomPass` waits | TypeScript in `src/` since 2026-12-06 (`stimming-83m4`) |
 | 39 | `frietkot` | Scene | | `detail()`; `bloomPass` waits | |
 | 40 | `railgun` | Scene | | `bloomPass` waits | |
 | 41 | `trainride` | Scene | | `detail()`; `pointer.js` waits | TypeScript in `src/` since 2026-11-29 (`stimming-izlx`) |
