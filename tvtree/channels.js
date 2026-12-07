@@ -961,56 +961,158 @@ vec3 chPlasma(vec2 uv, float t) {
   float dif = max(dot(n, L), 0.0), spe = pow(max(reflect(-L, n).z, 0.0), 24.0);
   return base * (0.45 + 0.7 * dif) + vec3(1.0, 0.97, 0.9) * spe * 0.5;
 }
-// Rain runs down a window over blurred city lights.
-vec3 chRain(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.05, 0.08, 0.16), vec3(0.15, 0.2, 0.3), uv.y);
-  for (int i = 0; i < 8; i++) {
+// Blurred city lights behind the glass; one is a traffic light.
+vec3 rnCity(vec2 q, float t) {
+  vec3 col = mix(vec3(0.04, 0.06, 0.13), vec3(0.13, 0.15, 0.25), q.y);
+  for (int i = 0; i < 11; i++) {
     float fi = float(i);
-    vec2 c = vec2(h21(vec2(fi, 1.0)) * 1.33, 0.1 + 0.5 * h21(vec2(fi, 2.0)));
-    col += hue(h21(vec2(fi, 3.0)) * 0.3 + 0.02) * 0.35 * smoothstep(0.09, 0.07, length(uv * ASP - c));
+    vec2 c = vec2((fi + h21(vec2(fi, 1.0))) / 11.0 * 1.33, 0.08 + 0.55 * h21(vec2(fi, 2.0)));
+    float rad = 0.06 + 0.05 * h21(vec2(fi, 5.0)), on = 0.75 + 0.25 * sin(t * (0.5 + fi * 0.3) + fi);
+    vec3 lc = i % 3 == 1 ? vec3(0.5, 0.7, 1.0) : hue(h21(vec2(fi, 3.0)) * 0.16 + 0.02) * vec3(1.0, 0.85, 0.7);
+    if (i == 3) lc = mix(vec3(1.0, 0.15, 0.1), vec3(0.2, 1.0, 0.45), step(0.5, fract(t * 0.1)));
+    float d = length(q * ASP - c);
+    col += lc * 0.6 * on * smoothstep(rad, rad - 0.015, d) * (0.75 + 0.25 * smoothstep(rad * 0.5, rad, d));
   }
-  float cx = floor(uv.x * 24.0), sp = h21(vec2(cx, 9.0)), y = fract(uv.y + t * (0.25 + sp * 0.4) + sp);
-  float drop = smoothstep(0.03, 0.0, abs(fract(uv.x * 24.0) - 0.5) - 0.12) * smoothstep(0.0, 0.04, y) * smoothstep(0.2, 0.05, y) * step(0.45, sp);
-  return col + vec3(0.6, 0.7, 0.85) * drop * 0.7;
+  return col;
 }
-// A fire burns on two crossed logs.
+// Rain on a window over blurred city lights.
+// Beads cling and show the city upside down; runs slip down and clear a track.
+vec3 chRain(vec2 uv, float t) {
+  vec3 col = rnCity(uv, t);
+  // Runs: drops slip down in jerks; each starts again in a new place.
+  float track = 0.0, drop = 1e9;
+  vec2 dq = vec2(0.0);
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i), h = h21(vec2(fi, 11.0)), s = t * (0.5 + 0.5 * h) + h * 9.0;
+    float cy = (floor(s) + smoothstep(0.2, 0.6, fract(s))) * 0.09 + h;
+    vec2 dp = (uv - vec2(0.08 + 0.84 * h21(vec2(fi, floor(cy))), 1.15 - fract(cy) * 1.35)) * ASP;
+    float dd = length(dp * vec2(1.0, 0.85)) - 0.032;
+    if (dd < drop) { drop = dd; dq = dp; }
+    track = max(track, fill(abs(dp.x) - 0.014, PX) * step(0.0, dp.y) * smoothstep(0.45, 0.0, dp.y));
+  }
+  // Beads on a loose grid; a run's track has none.
+  vec2 g = uv * vec2(6.0, 4.5), id = floor(g), f = (fract(g) - 0.5) * 0.2222;
+  vec2 bc = (vec2(h21(id), h21(id + 7.0)) - 0.5) * 0.08;
+  float hb = h21(id + 3.1), bd = length(f - bc) - (0.03 + 0.025 * hb), on = step(0.4, hb) * (1.0 - track);
+  col = mix(col, rnCity(uv - (f - bc) * 2.5 / ASP, t) * 1.4 + 0.03, fill(bd, PX) * on);
+  col *= 1.0 - 0.25 * smoothstep(-0.02, 0.0, bd) * fill(bd, PX) * on;
+  col *= 1.0 + 0.12 * track;
+  col = mix(col, rnCity(uv - dq * 2.0 / ASP, t) * 1.25, fill(drop, PX));
+  return col * (1.0 - 0.25 * smoothstep(-0.02, 0.0, drop) * fill(drop, PX));
+}
+// A fire in a brick hearth: flames lick up from two crossed logs.
+// Embers glow under them, sparks rise, and the fire lights the bricks.
 vec3 chFire(vec2 uv, float t) {
-  vec2 p = uv * ASP;
-  float h = (1.0 - uv.y) * 1.3 - 0.3 + fbm(vec2(p.x * 3.0, p.y * 2.0 - t * 1.6)) * 0.7 - abs(uv.x - 0.5) * 0.9;
-  vec3 col = vec3(0.06, 0.02, 0.02);
-  col = mix(col, vec3(0.8, 0.12, 0.02), smoothstep(0.25, 0.35, h));
-  col = mix(col, vec3(1.0, 0.55, 0.05), smoothstep(0.45, 0.55, h));
-  col = mix(col, vec3(1.0, 0.95, 0.6), smoothstep(0.7, 0.8, h));
-  col = mix(col, vec3(0.22, 0.1, 0.05), fill(sdBox(rot(0.2) * (p - vec2(0.67, 0.1)), vec2(0.35, 0.04), 0.03), PX));
-  return mix(col, vec3(0.18, 0.08, 0.04), fill(sdBox(rot(-0.25) * (p - vec2(0.67, 0.12)), vec2(0.33, 0.04), 0.03), PX));
+  vec2 p = (uv - vec2(0.5, 0.0)) * ASP;
+  float fl = 0.85 + 0.15 * vn(vec2(t * 6.0, 1.0));
+  // The back wall: sooty bricks, lit by the fire.
+  float row = floor(p.y / 0.075);
+  vec2 bq = vec2(fract(p.x / 0.17 + 0.5 * mod(row, 2.0)) - 0.5, fract(p.y / 0.075) - 0.5) * vec2(0.17, 0.075);
+  float bh = h21(vec2(floor(p.x / 0.17 + 0.5 * mod(row, 2.0)), row));
+  vec3 brick = mix(vec3(0.03, 0.02, 0.02), vec3(0.3, 0.1, 0.06) * (0.7 + 0.5 * bh), fill(sdBox(bq, vec2(0.075, 0.03), 0.008), PX));
+  vec3 col = brick * (0.15 + 2.2 * fl * exp(-length((p - vec2(0.0, 0.3)) * vec2(1.0, 1.3)) * 2.6)) * smoothstep(1.0, 0.55, uv.y);
+  if (p.y < 0.16) col = vec3(0.1, 0.07, 0.06) * (0.25 + 1.6 * fl * exp(-length((p - vec2(0.0, 0.12)) * vec2(1.0, 2.0)) * 4.0));
+  // The ember bed.
+  vec3 emb = mix(vec3(0.45, 0.04, 0.0), vec3(1.0, 0.55, 0.1), smoothstep(0.4, 0.7, fbm(p * 14.0 + vec2(0.0, t * 0.5)))) * fl;
+  col = mix(col, emb, fill(sdBox(p - vec2(0.0, 0.13), vec2(0.3, 0.025), 0.025), PX));
+  // Two logs, charred, lit on top and cracked with fire.
+  for (int i = 0; i < 2; i++) {
+    float sg = i == 0 ? 1.0 : -1.0;
+    vec2 a = vec2(-0.4 * sg, 0.09), b = vec2(0.38 * sg, 0.25), ab = normalize(b - a);
+    float d = sdSeg(p, a, b) - 0.055, perp = dot(p - a, vec2(-ab.y, ab.x)) * sg / 0.055;
+    float lit = (0.25 + 0.75 * smoothstep(-0.6, 1.0, perp)) * exp(-length(p - vec2(0.0, 0.16)) * 2.0);
+    vec3 lg = vec3(0.2, 0.11, 0.06) * (0.3 + 1.8 * lit * fl);
+    lg += vec3(1.0, 0.35, 0.05) * smoothstep(0.62, 0.72, fbm(p * 18.0 + float(i) * 3.0)) * exp(-length(p - vec2(0.0, 0.15)) * 3.0) * fl;
+    col = mix(col, lg, fill(d, PX));
+  }
+  // The flames: two noise layers rising, hottest at the base.
+  vec2 fp = p - vec2(0.0, 0.12);
+  float n1 = fbm(vec2(fp.x * 4.0, fp.y * 3.0 - t * 2.2)), n2 = fbm(vec2(fp.x * 7.0 + 3.0, fp.y * 5.0 - t * 3.1));
+  float h = (1.0 - fp.y * 1.2 - abs(fp.x) * (2.4 + fp.y * 2.5) + (n1 - 0.5) * 0.9 + (n2 - 0.5) * 0.35) * smoothstep(-0.05, 0.03, fp.y);
+  vec3 fc = mix(vec3(0.75, 0.1, 0.02), vec3(1.0, 0.5, 0.05), smoothstep(0.1, 0.35, h));
+  fc = mix(fc, vec3(1.0, 0.85, 0.3), smoothstep(0.35, 0.6, h));
+  fc = mix(fc, vec3(1.0, 0.97, 0.8), smoothstep(0.7, 0.9, h));
+  float al = smoothstep(0.0, 0.12, h);
+  col = mix(col, fc, al) + fc * 0.25 * smoothstep(-0.25, 0.05, h) * (1.0 - al);
+  // Sparks rise and wink out.
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i), hs = h21(vec2(fi, 2.0)), life = fract(t * 0.45 + hs);
+    vec2 sp = vec2(0.2 * (hs - 0.5) + 0.08 * sin(t * 2.0 + fi) * life, 0.25 + life * 0.65);
+    float ds = length(p - sp);
+    col += vec3(1.0, 0.6, 0.2) * (fill(ds - 0.009, PX) + 0.3 * exp(-ds * 60.0)) * (1.0 - life);
+  }
+  return col;
 }
-// A jellyfish pulses up through dark water.
+// One jellyfish: its bell, rim glow, arms and tentacles; rgb and cover.
+vec4 jfBody(vec2 p, vec2 c, float t, float sc) {
+  vec2 q = (p - c) / sc;
+  float px = PX / sc, pulse = 0.5 + 0.5 * sin(t * 2.0);
+  float bw = 0.21 + 0.04 * pulse, bh = 0.17 - 0.03 * pulse, e = length(q / vec2(bw, bh));
+  float bell = fill((e - 1.0) * bh, px) * smoothstep(-0.01, 0.01, q.y + 0.015 - 0.012 * sin(q.x * 40.0 + t));
+  vec3 jc = mix(vec3(1.0, 0.45, 0.8), vec3(0.65, 0.5, 1.0), clamp(q.y * 4.0 + 0.5, 0.0, 1.0));
+  // Tentacles and arms trail below, a wave running down them.
+  float tn = 1e9, ar = 1e9;
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i), x0 = (fi - 2.5) * 0.065 * bw / 0.23, len = 0.32 + 0.08 * sin(fi * 2.3);
+    float dy = clamp(-q.y, 0.0, len), w = 0.035 * sin(dy * 14.0 - t * 3.0 + fi) * (dy / len + 0.2);
+    tn = min(tn, abs(q.x - x0 - w) + 10.0 * (max(q.y, 0.0) + max(-len - q.y, 0.0)) - 0.007 * (1.0 - 0.5 * dy / len));
+  }
+  for (int i = 0; i < 2; i++) {
+    float fi = float(i), dy = clamp(-q.y, 0.0, 0.2), w = 0.02 * sin(dy * 18.0 - t * 2.5 + fi * 2.0);
+    ar = min(ar, abs(q.x - (fi - 0.5) * 0.05 - w) + 10.0 * (max(q.y, 0.0) + max(-0.2 - q.y, 0.0)) - 0.016 - 0.006 * sin(dy * 40.0));
+  }
+  vec3 col = jc * 0.8;
+  float a = fill(tn, px) * 0.65;
+  col = mix(col, jc * 1.1, fill(ar, px));
+  a = max(a, fill(ar, px) * 0.8);
+  // The bell is clear in the middle and glows at its rim.
+  float rim = smoothstep(0.55, 1.0, e);
+  col = mix(col, jc * (0.6 + 0.6 * rim) + vec3(1.0, 0.8, 0.95) * 0.3 * exp(-length(q - vec2(0.0, bh * 0.4)) * 12.0), bell);
+  return vec4(col, max(a, bell * (0.45 + 0.5 * rim)));
+}
+// A jellyfish pulses in dark water under shafts of light.
+// A second one drifts far behind, dim and blue.
 vec3 chJelly(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
-  vec3 col = mix(vec3(0.0, 0.04, 0.12), vec3(0.02, 0.15, 0.3), uv.y) + vec3(0.06, 0.09, 0.15) * stars2(uv, 0.995);
-  float pulse = 0.5 + 0.5 * sin(t * 2.0);
-  vec2 c = vec2(0.1 * sin(t * 0.3), 0.08 + 0.05 * sin(t * 2.0 - 1.0)), q = p - c;
-  float body = step(length(q / vec2(0.22 + 0.04 * pulse, 0.17 - 0.03 * pulse)), 1.0) * step(-0.02, q.y);
-  vec3 jc = mix(vec3(1.0, 0.4, 0.8), vec3(0.7, 0.5, 1.0), clamp(q.y * 4.0 + 0.5, 0.0, 1.0));
-  col = mix(col, jc, body * 0.85);
-  for (int i = 0; i < 5; i++) {
-    float fi = float(i), x0 = c.x + (fi - 2.0) * 0.07, wave = 0.03 * sin(q.y * 20.0 + t * 3.0 + fi);
-    col = mix(col, jc * 0.8, smoothstep(0.012, 0.0, abs(p.x - x0 - wave)) * step(p.y, c.y) * step(c.y - 0.3 - 0.05 * sin(fi), p.y));
-  }
-  return col;
+  vec3 col = mix(vec3(0.0, 0.03, 0.1), vec3(0.03, 0.16, 0.3), uv.y);
+  col += vec3(0.1, 0.25, 0.35) * 0.12 * smoothstep(0.2, 1.0, uv.y) * (0.5 + 0.5 * sin(p.x * 7.0 + p.y * 2.5 + t * 0.15));
+  vec4 b = jfBody(p, vec2(0.4 * sin(t * 0.05 + 1.0), 0.14 + 0.03 * sin(t * 1.6)), t * 0.8 + 2.0, 0.4);
+  col = mix(col, b.rgb * vec3(0.3, 0.45, 0.75), b.a * 0.6);
+  vec2 c = vec2(0.1 * sin(t * 0.3), 0.1 + 0.05 * sin(t * 2.0 - 1.0));
+  col += vec3(1.0, 0.45, 0.85) * 0.12 * exp(-length(p - c) * 5.0);
+  vec4 j = jfBody(p, c, t, 1.0);
+  return mix(col, j.rgb, j.a);
 }
-// The moon runs through its phases.
+// The moon runs through its phases among a few soft stars.
+// Seas darken its face, earthshine lights its dark side, and cloud drifts by.
 vec3 chMoon(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
-  vec3 col = vec3(0.02, 0.02, 0.07) + stars2(uv, 0.993) * 0.6;
-  float R = 0.3;
-  if (length(p) < R) {
-    float ph = fract(t * 0.08) * 2.0 * PI;
-    vec3 n = vec3(p / R, sqrt(max(0.0, 1.0 - dot(p, p) / (R * R))));
-    float lit = smoothstep(-0.03, 0.03, dot(n, vec3(sin(ph), 0.0, -cos(ph))));
-    col = mix(vec3(0.05, 0.05, 0.1), vec3(0.9, 0.88, 0.8) * (0.85 - 0.25 * smoothstep(0.5, 0.7, fbm(p * 9.0))), lit);
+  vec3 col = mix(vec3(0.01, 0.01, 0.04), vec3(0.04, 0.05, 0.12), uv.y);
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    vec2 sp = vec2(h21(vec2(fi, 1.0)) * 1.3 - 0.65, h21(vec2(fi, 2.0)) * 0.9 - 0.45);
+    col += vec3(0.8, 0.85, 1.0) * 0.5 * exp(-length(p - sp) * 90.0) * (0.7 + 0.3 * sin(t * 1.5 + fi * 2.0));
   }
-  return col;
+  const float R = 0.3;
+  float r = length(p), ph = fract(t * 0.08) * 2.0 * PI, full = 0.5 - 0.5 * cos(ph);
+  col += vec3(0.5, 0.55, 0.7) * 0.2 * full * exp(-max(r - R, 0.0) * 8.0);
+  if (r < R + 0.01) {
+    vec3 n = vec3(p / R, sqrt(max(0.0, 1.0 - r * r / (R * R))));
+    float lam = dot(n, vec3(sin(ph), 0.0, -cos(ph)));
+    vec2 m = p / R;
+    // The seas, and a few broad craters with darker floors.
+    vec3 alb = vec3(0.92, 0.9, 0.84) * (1.0 - 0.35 * smoothstep(0.45, 0.6, fbm(m * 2.2 + 4.0)));
+    for (int i = 0; i < 5; i++) {
+      float fi = float(i);
+      vec2 cc = vec2(h21(vec2(fi, 8.0)), h21(vec2(fi, 9.0))) * 1.2 - 0.6;
+      alb *= 1.0 - 0.15 * smoothstep(1.0, 0.6, length(m - cc) / (0.08 + 0.08 * h21(vec2(fi, 10.0))));
+    }
+    vec3 moon = mix(alb * vec3(0.06, 0.07, 0.1), alb * (0.75 + 0.25 * n.z) * (0.2 + clamp(lam * 1.5, 0.0, 1.0)), smoothstep(-0.04, 0.08, lam));
+    col = mix(col, moon, fill(r - R, PX));
+  }
+  // A thin cloud band drifts across, lit by the moon.
+  float cl = smoothstep(0.55, 0.75, fbm(vec2(p.x * 2.5 - t * 0.05, p.y * 6.0) + 2.0)) * smoothstep(0.3, 0.0, abs(p.y + 0.05 - 0.12 * sin(t * 0.03)));
+  return mix(col, vec3(0.22, 0.24, 0.32) * (0.4 + 1.2 * full * exp(-r * 3.0)), cl * 0.7);
 }
 // A banded planet sits inside its tilted ring.
 vec3 chPlanet(vec2 uv, float t) {
@@ -3433,7 +3535,7 @@ export const CH_LIGHT = [
   [0.4,  0.35,  0.37], [0.33,  0.21,  0.52], [0.95,  0.48,  0.41], [0.49,  0.1,  0.25], [0.41,  0.16,  0.56], [0.51,  0.5,  0.56],
   [0.15,  0.47,  0.61], [0.83,  0.64,  0.58], [0.07, 0.25, 0.13], [0.82, 0.38, 0.15], [0.27, 0.14, 0.36], [0.35, 0.51, 0.4],
   [0.51, 0.5, 0.46], [0.47, 0.41, 0.36], [0.11, 0.14, 0.26], [0.15, 0.43, 0.22], [0.2, 0.35, 0.11], [0.06, 0.24, 0.14],
-  [0.11, 0.23, 0.59], [0.43, 0.44, 0.43], [0.15,  0.2,  0.3], [0.8,  0.35,  0.08], [0.3,  0.15,  0.4], [0.2,  0.2,  0.2],
+  [0.11, 0.23, 0.59], [0.43, 0.44, 0.43], [0.15, 0.15, 0.27], [0.41, 0.13, 0.03], [0.36, 0.16, 0.4], [0.2, 0.21, 0.21],
   [0.3,  0.2,  0.12], [0.1,  0.4,  0.6], [0.2,  0.3,  0.1], [0.35,  0.3,  0.4], [0.6,  0.65,  0.8], [0.2,  0.12,  0.25],
   [0.2,  0.1,  0.25], [0.15,  0.15,  0.25], [0.25,  0.2,  0.3], [0.6,  0.35,  0.3], [0.7,  0.55,  0.35], [0.25,  0.15,  0.3],
   [0.75,  0.65,  0.55], [0.25,  0.2,  0.35], [0.55,  0.15,  0.4], [0.5,  0.5,  0.5], [0.8,  0.6,  0.5], [0.05,  0.2,  0.35],
