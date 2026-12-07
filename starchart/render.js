@@ -3181,10 +3181,10 @@ vec3 crabNeb(vec2 pR) {
   acc += ophStars(sky * 1.35, pw * 1.35) * 0.42 * T * smoothstep(1.38, 0.85, sqrt(d2));
   return acc * vis;
 }
-// Mira's bow shock and tail, in R along its heading; not to scale.
-// The true tail is 13 light years long; uBow.z is the bow's stand-off.
-vec3 miraTail(vec2 q) {
-  float s = uBow.z, d = length(q);
+// Mira's bow shock and tail, in R along its heading; s is the bow's stand-off.
+// The tail runs about 66 stand-offs back.
+vec3 miraTail(vec2 q, float s) {
+  float d = length(q);
   // The bow: Wilkin's shape again, its apex s ahead of the star.
   float t = max(acos(clamp(q.x / max(d, 1e-4), -1.0, 1.0)), 0.02);
   float rb = s * sqrt(max(3.0 * (1.0 - t / tan(t)), 0.0)) / sin(t);
@@ -3243,7 +3243,9 @@ vec3 runaway(vec2 P) {
 #elif BOW_KIND == 3
   vec2 ax = vec2(cos(uBow.y), sin(uBow.y));
   vec2 q = vec2(dot(P, ax), ax.x * P.y - ax.y * P.x) / R;
-  return miraTail(q);
+  // The near tail is not to scale; it fades as the view leaves x32 (Tom, 2026-12-06).
+  // Deep out the true one sweeps in: 8,100 radii to the bow, 13 light years of tail.
+  return miraTail(q, uBow.z) * smoothstep(0.8, 1.0, uDeep) + miraTail(q, 8100.0) * (1.0 - uDeep);
 #elif BOW_KIND == 4
   return crabNeb(P / R);
 #elif BOW_KIND == 5

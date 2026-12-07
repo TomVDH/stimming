@@ -257,8 +257,8 @@ function deepTable(slow, at = HELIO_L) {
   return { Ls, zs };
 }
 // A star with a far stage slows the deep round it: the doublings, then how much (Tom, 2026-12-06).
-// The Sun's heliopause; Zeta Ophiuchi's true bow shock, 850,000 radii out.
-const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [19, 1.2] };
+// The Sun's heliopause; Zeta Ophiuchi's true bow shock, 850,000 radii out; Mira's 13 light-year tail.
+const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [19, 1.2], mira: [17, 1.2] };
 const DEEP = { base: deepTable(0) };
 for (const [id, [L, k]] of Object.entries(DEEP_STAGE)) DEEP[id] = deepTable(k, L);
 // The z at L doublings on a deep table.
