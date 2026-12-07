@@ -100,7 +100,12 @@ export function makeCard(o: CardOptions) {
     if (o.compare && c.compare != null) {
       chart = sizeMark(c.compare, 28, 72);
       chart.classList.add('c-mark');
-      size = h('p', 'c-size', `${o.compare.glyph} 1 : ${fmtRatio(c.compare)}`);
+      size = h('p', 'c-size');
+      // A drawn glyph stands in the text at cap height, in the card's ink.
+      const g = o.compare.glyph;
+      if (typeof g === 'string') size.append(g);
+      else { const m = g(); m.classList.add('c-glyph'); size.append(m); }
+      size.append(` 1 : ${fmtRatio(c.compare)}`);
       rowS.append(chart, size);
     }
     const stack: (HTMLElement | null)[] = [name, type, sizeOn ? rowS : null, latin];

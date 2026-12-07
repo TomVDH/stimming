@@ -138,7 +138,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/objects/beyond/kit.ts` | 99 | Parts for the prop scenes: one mesh from tubes, boxes, discs and quads, each with its kind |
 | `src/objects/sky.ts` | 60 | The sky: near stars, far galaxies, the first-light veil at the edge |
 | `src/ui/bar.ts` | 62 | The bar and the tray glyphs |
-| `src/ui/info.ts` | 48 | The card and the article, from the catalog kit |
+| `src/ui/info.ts` | 59 | The card and the article, from the catalog kit; the Milky Way's spiral mark on the size chart |
 | `src/ui/lookback.ts` | 65 | The look-back line: the card's figure, from now to the Big Bang |
 | `src/ui/tint.ts` | 38 | Each object's colour; the bar takes it, as Star Chart's |
 | `src/facts.ts` | 91 | The card and article facts per object, with sources |

@@ -9,6 +9,17 @@ import { lookbackMark } from './lookback.ts';
 export { CARD_STYLES };
 const isStyle = (v: string): v is CardStyle => CARD_STYLES.some(s => s[0] === v);
 
+const NS = 'http://www.w3.org/2000/svg';
+// The Milky Way's spiral mark for the size chart.
+// K: the Milky Way's tray glyph in ui/bar.ts, with a heavier line.
+function spiral() {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = '<g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 12c0-2 2.6-3 4.3-1.6 2.3 1.9 1 6-2.3 7.1-4.6 1.6-8.6-2.3-7.6-6.6C7.5 6 13.6 3.6 18 6.4"/><path d="M12 12c0 2-2.6 3-4.3 1.6-2.3-1.9-1-6 2.3-7.1 4.6-1.6 8.6 2.3 7.6 6.6C16.5 18 10.4 20.4 6 17.6"/></g><circle cx="12" cy="12" r="1.8" fill="currentColor"/>';
+  return svg;
+}
+
 export function makeInfo(o: { stage: HTMLElement; style: () => string }) {
   // The look-back line on top of the card and the article.
   const figure = (id: string, S: number) => {
@@ -16,7 +27,7 @@ export function makeInfo(o: { stage: HTMLElement; style: () => string }) {
     return l ? lookbackMark(l.light, l.ago, S) : null;
   };
   const stage = o.stage;
-  const card = makeCard({ stage, rows: CARD_ROWS, place: 'slash', compare: { glyph: 'Milky Way', name: 'Milky Way' }, compareRow: 'size', figure });
+  const card = makeCard({ stage, rows: CARD_ROWS, place: 'slash', compare: { glyph: spiral, name: 'Milky Way' }, compareRow: 'size', figure });
   const article = makeArticle({ stage, toy: 'Deep Field', place: 'slash', figure, base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
   const style = (): CardStyle => { const s = o.style(); return isStyle(s) ? s : 'intro'; };
 
