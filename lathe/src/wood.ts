@@ -26,6 +26,10 @@ export const woodU = {
   // Burl: how much the grain swirls, and the colour of its eyes.
   uBurl: { value: kind.burl ?? 0 },
   uEye: { value: new Color(kind.eye ?? kind.late) },
+  // Spalting: how strong, the black zone lines, the fungal stain.
+  uSpalt: { value: kind.spalt ?? 0 },
+  uLine: { value: new Color(kind.line ?? '#1c1712') },
+  uStain: { value: new Color(kind.stain ?? '#8c8a86') },
   // The angle the piece turns in one frame; the grain smears over it.
   uBlur: { value: 0 },
   // The uncut surface is duller than fresh wood.
@@ -96,10 +100,23 @@ Wd wood(vec3 p, float fine) {
   float streak = smoothstep(0.55, 0.8, wNoise(s * vec3(0.5, 4.0, 4.0) + vec3(0.0, d * 3.0, 0.0)));
   c = mix(c, uStreak, streak * uStreakAmt);
   c = mix(c, uFleck, fleck * uFleckAmt);
-  // An eye is a dark knot in a pale ring.
   // Burl is patchy: dark clouds drift through it.
   c *= 1.0 - uBurl * 0.35 * smoothstep(0.45, 0.75, wNoise(s * 2.2 + 5.0));
+  // An eye is a dark knot in a pale ring.
   c = mix(c * (1.0 + 0.3 * halo), uEye, eye);
+  // Spalting: grey stain in patches, black lines where fungi met.
+  if (uSpalt > 0.0) {
+    float st = wNoise(s * vec3(0.9, 2.6, 2.6) + 13.0);
+    c = mix(c, uStain, uSpalt * 0.7 * smoothstep(0.42, 0.72, st));
+    float z1 = wNoise(s * vec3(1.3, 4.5, 4.5) + vec3(0.0, 0.4, 0.0) * wNoise(s * 9.0));
+    float z2 = wNoise(s * vec3(2.2, 7.5, 7.5) + 31.0);
+    float z3 = wNoise(s * vec3(3.5, 12.0, 12.0) + 57.0);
+    float w1 = max(0.012, fwidth(z1) * 1.2), w2 = max(0.009, fwidth(z2) * 1.2), w3 = max(0.007, fwidth(z3) * 1.2);
+    float zone = max(1.0 - smoothstep(0.0, w1, abs(z1 - 0.5)), 0.85 * (1.0 - smoothstep(0.0, w2, abs(z2 - 0.5))));
+    // Fine lines gather where the stain is.
+    zone = max(zone, 0.6 * (1.0 - smoothstep(0.0, w3, abs(z3 - 0.5))) * smoothstep(0.4, 0.6, st));
+    c = mix(c, uLine, uSpalt * zone);
+  }
   // Pores and fibres sit low; late wood is harder and stands proud.
   float h = 0.45 * fibre + 0.35 * pore + 0.2 * late;
   // Late wood and flecks are a little glossier; pores are dull.
@@ -156,7 +173,8 @@ uniform vec2 uPith;
 uniform float uSeed, uRings, uWobble, uBlur, uSkin, uBump;
 uniform vec3 uEarly, uLate, uFleck, uStreak;
 uniform float uFleckAmt, uStreakAmt, uPoreAmt, uBurl;
-uniform vec3 uEye;
+uniform vec3 uEye, uLine, uStain;
+uniform float uSpalt;
 varying vec3 vPP;
 varying float vCut;
 varying float vAO;
@@ -211,4 +229,7 @@ export function setWood(k: Kind) {
   woodU.uPoreAmt.value = k.poreAmt;
   woodU.uBurl.value = k.burl ?? 0;
   woodU.uEye.value.set(k.eye ?? k.late);
+  woodU.uSpalt.value = k.spalt ?? 0;
+  woodU.uLine.value.set(k.line ?? '#1c1712');
+  woodU.uStain.value.set(k.stain ?? '#8c8a86');
 }

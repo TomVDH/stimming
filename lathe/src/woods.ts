@@ -14,6 +14,8 @@ export interface Kind {
   rings: number; wobble: number;
   // Burl: how much the grain swirls (0 to 1), and the colour of its eyes.
   burl?: number; eye?: string;
+  // Spalting: how strong (0 to 1), the zone line colour, the stain colour.
+  spalt?: number; line?: string; stain?: string;
 }
 
 export const KINDS: Kind[] = [
@@ -31,6 +33,12 @@ export const KINDS: Kind[] = [
     id: 'burl', name: 'Burl', group: 'Real', about: 'A wart off the trunk: swirls and dark eyes',
     early: '#8e4a2a', late: '#5e2a17', fleck: '#5e2a17', streak: '#5e2a17',
     fleckAmt: 0, streakAmt: 0, poreAmt: 0.18, rings: 30, wobble: 0.05, burl: 1, eye: '#1e0f08',
+  },
+  {
+    id: 'spalted', name: 'Spalted maple', group: 'Real', about: 'Pale maple a fungus drew on: black lines, grey stains',
+    early: '#d8bd96', late: '#c2a07a', fleck: '#b8946c', streak: '#b8946c',
+    fleckAmt: 0.15, streakAmt: 0, poreAmt: 0.08, rings: 18, wobble: 0.03,
+    spalt: 1, line: '#17120e', stain: '#8e8b84',
   },
 ];
 
@@ -58,6 +66,23 @@ export function swatch(k: Kind) {
     img.data[o + 3] = 255;
   }
   g.putImageData(img, 0, 0);
+  if (k.spalt) {
+    // Spalting: a grey stain, then black lines that wander.
+    let s = 11;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = k.stain ?? '#8e8b84';
+    g.globalAlpha = 0.45;
+    for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(r() * 96, r() * 96, 14 + r() * 16, 8 + r() * 10, r() * 3, 0, Math.PI * 2); g.fill(); }
+    g.globalAlpha = 1;
+    g.strokeStyle = k.line ?? '#17120e';
+    g.lineWidth = 1.4;
+    for (let i = 0; i < 5; i++) {
+      g.beginPath();
+      g.moveTo(r() * 96, -4);
+      g.bezierCurveTo(r() * 96, 30, r() * 96, 66, r() * 96, 100);
+      g.stroke();
+    }
+  }
   if (k.burl && k.eye) {
     // Eyes: small dark knots, each in a pale ring.
     let s = 7;
