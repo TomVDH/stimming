@@ -303,6 +303,22 @@ const ZOND7: ProbeLook = {
     grain: 11, grainSize: 2.4, chroma: 0.7, halo: 0.12, water: 0.24, dust: 0.45, humMask: [0, 0, 0] },
 };
 
+// Apollo 17, 1972: a Hasselblad 500 EL with an 80 mm lens on 70 mm Ektachrome, flown home.
+// Tom, 2026-12-07: the Blue Marble's look for Earth's First light.
+// Sources: nasa.gov/image-article/blue-marble-image-of-earth-from-apollo-17; AS17-148-22727.
+const APOLLO: ProbeLook = {
+  id: 'apollo', name: 'Apollo Hasselblad', kind: 'film',
+  lines: 1600, bits: 0, gain: 1,
+  bands: [[0.92, 0.08, 0], [0.05, 0.88, 0.07], [0.02, 0.1, 0.88]],
+  clear: [0.3, 0.56, 0.14],
+  colour: 1, register: [0, 0, 0, 0],
+  shade: 0.24, warp: 0, noise: 0.6, coherent: 0, lost: 0, ghost: 0, fade: 0.1,
+  marks: 'none', expo: 0.5, fps: 12,
+  // Ektachrome: deep navy seas, hard blacks, hot whites, a cool print with visible grain.
+  fx: { gamma: 0.88, range: [0.04, 0.92], contrast: 1.38, lift: 0, ceil: 0.98, sat: 1.45, tint: [0.97, 0.99, 1.08],
+    grain: 10, grainSize: 2, chroma: 0.8, blur: 0.6, halo: 0.14, dust: 0.25, humMask: [0, 0, 0] },
+};
+
 // Viking Orbiter VIS, 1976-80: selenium-sulfur vidicons, 1056 x 1182, 7 bits; a grid of reseau dots.
 // Sources: astrogeology.usgs.gov/docs/concepts/missions/vik/viking-orbiter-data; photojournal PIA00407.
 const VIKING: ProbeLook = {
@@ -388,7 +404,7 @@ const EPIC: ProbeLook = {
 
 // In time order; the Settings list follows it.
 export const PROBE_LOOKS: ProbeLook[] = [
-  EXPLORER6, LUNA3, TIROS1, RANGER, ORBITER, MARINER4, ATS3, ZOND7, MARINER10, PIONEER,
+  EXPLORER6, LUNA3, TIROS1, RANGER, ORBITER, MARINER4, ATS3, ZOND7, APOLLO, MARINER10, PIONEER,
   VIKING, VOYAGER, VEGA, GALILEO, NEAR, MOC, CASSINI, LORRI, EPIC, JUNOCAM,
 ];
 

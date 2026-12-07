@@ -29,8 +29,8 @@ export const FIRST: Partial<Record<WorldId, { camera: string | null; band: strin
   // The eye sits 5 degrees south; the Great Red Spot sits below the centre.
   // Apollo 17, 7 December 1972 (AS17-148-22727): the Blue Marble, the Sun behind the camera.
   // The crew stood about 5.5 radii out; a 21 degree lens puts the eye there.
-  // No camera look yet: a Hasselblad and film look needs Tom's yes.
-  earth: { camera: null, band: null, pose: { yaw: -60, pitch: -24, roll: 0, lon: 220, lens: 21 }, glide: 10000 },
+  // The Hasselblad on Ektachrome (Tom, 2026-12-07: 'Yes, build it').
+  earth: { camera: 'apollo', band: null, pose: { yaw: -60, pitch: -24, roll: 0, lon: 220, lens: 21 }, glide: 10000 },
   jupiter: { camera: 'voyager', band: null, pose: { yaw: -86, pitch: 3, roll: -13, lon: 131 }, glide: 10000 },
 };
 
