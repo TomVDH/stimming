@@ -271,7 +271,8 @@ export const STARS = {
     ...FLARE, crown: 0, flare: 0.25, day: 1.0, rain: 0.3,
     // Fomalhaut and its dust belts (Tom, 2026-11-24), scaled from 133 to 158 AU down to 6 radii.
     // cx, cy: the belt's centre, a little off the star; inner, outer: the inner belt's and main belt's radii.
-    ring: { tau: 1, ratio: 0.41, angle: 0.27, glow: 1.2, cx: 0.55, cy: 0.15, inner: 3.4, outer: 6 }, reach: 2.4,
+    // The long axis lies at position angle 336 degrees, 24 degrees west of north.
+    ring: { tau: 1, ratio: 0.41, angle: 1.15, glow: 1.2, cx: 0.23, cy: 0.52, inner: 3.4, outer: 6 }, reach: 2.8,
     row: 22, rsun: 1.84, expo: 1, hotW: 1, coolW: 1, loop: 0.4, prom: 0.45, dust: 0, rays: 1,
     hal: [0.8, 0.85, 1], streak: [0.75, 0.82, 1],
     disk: [1.4, 0.1, 0.1, 0.4], disk2: [70, 0, 0.3, 0.06], tex: [120, 10, 0.05, 0.5],

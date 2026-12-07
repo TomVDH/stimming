@@ -1278,7 +1278,7 @@ void main() {
       // The ring's frame: x along the bright side.
       vec2 lc = abs(vec2(dot(Pc, vec2(cos(1.3), sin(1.3))), dot(Pc, vec2(-sin(1.3), cos(1.3)))));
       // A cone's section is flatter than a circle: a superellipse gives the boxy arcs.
-      float pw = 2.6;
+      float pw = 2.2;
       float rad = pow(pow(lc.x, pw) + pow(lc.y, pw), 1.0 / pw) / uShell.y;
       // Each shell is a thin sheet: the eye sums the dust along its line of sight.
       // The column peaks at the sheet's inner edge and fades inward, so haze fills the gaps.
