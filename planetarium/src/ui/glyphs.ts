@@ -33,6 +33,8 @@ const DRAW: Record<WorldId, () => string> = {
   jupiter: () => bands(32, 32, 22) + `<ellipse cx="38" cy="40" rx="5.5" ry="3.2" fill="${I}" opacity="0.7"/>`,
   saturn: () => ring(32, 32, 30, 8, -14, false) + bands(32, 32, 15) + ring(32, 32, 30, 8, -14, true),
   moon: () => body(32, 32, 19) + craters([[40, 38, 4.5], [30, 45, 3], [45, 27, 2.5]]),
+  // A glow round the world: it shines by its own heat.
+  kelt9b: () => `<circle cx="32" cy="32" r="27" stroke="${I}" stroke-width="3" opacity="0.3"/>` + body(32, 32, 20),
 };
 
 // A world's icon as an SVG string.

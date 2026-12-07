@@ -4,7 +4,7 @@
 // Jupiter's radii are Wikipedia's: 71,488 km by 66,842 km.
 // Distances are the semi-major axes Wikipedia gives.
 
-export type WorldId = 'venus' | 'earth' | 'jupiter' | 'saturn' | 'moon';
+export type WorldId = 'venus' | 'earth' | 'jupiter' | 'saturn' | 'moon' | 'kelt9b';
 
 export interface World {
   id: WorldId;
@@ -21,7 +21,7 @@ export interface World {
   tilt: number;
   // Sidereal day in hours; a negative day turns backward.
   dayH: number;
-  // Mean distance from the Sun, in AU.
+  // Mean distance from its star, in AU: the Sun, or a far world's own.
   au: number;
   // A moon names its world; it is a sub-view, never a tray entry.
   parent?: WorldId;
@@ -36,10 +36,13 @@ export const WORLDS: Record<WorldId, World> = {
   saturn: { id: 'saturn', name: 'Saturn', group: 'Giants', colour: 'oklch(0.86 0.08 85)', rKm: 60268, flat: 0.90204, tilt: 26.73, dayH: 10.5606, au: 9.583 },
   // The Moon's day is its sidereal month; its tilt is to the ecliptic.
   moon: { id: 'moon', name: 'Moon', group: 'Rocky', colour: 'oklch(0.86 0.01 90)', rKm: 1738.1, flat: 0.99879, tilt: 1.54, dayH: 655.72, au: 1, parent: 'earth' },
+  // Far worlds: the NASA Exoplanet Archive's composite table, December 2026.
+  // A world locked to its star turns once a year; its tilt is taken as 0.
+  kelt9b: { id: 'kelt9b', name: 'KELT-9b', group: 'Far worlds', colour: 'oklch(0.8 0.13 55)', rKm: 138409, flat: 1, tilt: 0, dayH: 35.547, au: 0.03368 },
 };
 
 // The tray order; [ and ] step through it.
-export const ORDER: WorldId[] = ['venus', 'earth', 'jupiter', 'saturn'];
+export const ORDER: WorldId[] = ['venus', 'earth', 'jupiter', 'saturn', 'kelt9b'];
 
 export const isWorld = (v: string | null): v is WorldId => v !== null && v in WORLDS;
 

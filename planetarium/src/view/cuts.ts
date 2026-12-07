@@ -57,6 +57,12 @@ export const CUTS: Partial<Record<WorldId, Cut[]>> = {
     // High over the lit face: the planet's shadow across the rings.
     { id: 'shadow', label: 'Ring shadow', eye: [100, -45, 8], lens: 32 },
   ],
+  kelt9b: [
+    // The hot face head on, KELT-9 behind the camera.
+    { id: 'day', label: 'Day side', eye: [10, 12, 4.2], lens: 32 },
+    // Behind the world: its glowing night side against its star's disc.
+    { id: 'eclipse', label: 'Before its star', eye: [180, 6, 14], lens: 44 },
+  ],
 };
 
 const DEG = Math.PI / 180;

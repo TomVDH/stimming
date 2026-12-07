@@ -139,7 +139,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/storms.ts` | 67 | Earth's thunderstorms in TSL: storm cells on thick cloud, systems that wax and wane, flash bursts, the glow |
 | `src/world/aurora.ts` | 108 | Earth's aurora in TSL: the ovals round the magnetic poles, curtains, rays, emission by height, the ray march |
 | `src/world/airtables.ts` | 128 | Earth's air as numbers: constants, the transmittance and multiple-scatter tables |
-| `src/world/sun.ts` | 114 | The Sun: the disc in the scene and the flare pass over the frame |
+| `src/world/sun.ts` | 123 | The Sun, or a far world's star: the disc in the scene and the flare pass over the frame |
 | `src/world/sunmath.ts` | 32 | The Sun's size, glare and gain by distance; its light past the world, strip by strip |
 | `src/world/saturn.ts` | 141 | Saturn's clouds: the band map painted through the flow maps, the polar vortices, the material |
 | `src/world/bands.ts` | 81 | Saturn's bands as numbers: winds and colours by latitude, the profile |
@@ -151,11 +151,16 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/satellites.ts` | 45 | Moons shown as points: Saturn's seven, their orbits, sizes and periods; the place on the orbit |
 | `src/world/venus.ts` | 80 | Venus's cloud deck in TSL: the profile, the dark Y, streaks on two cross-faded phases, the polar hoods |
 | `src/world/venusclouds.ts` | 73 | Venus's cloud tops as numbers: winds, drift and colours by latitude; the Y's shape |
+| `src/world/stars.ts` | 81 | The far worlds' stars; a black body's colour from Planck's law and the CIE 1931 observer, with the Sun's light as white |
+| `src/world/farmath.ts` | 29 | A locked world's heat as numbers: the hottest point, the heat at a point, the wide star's penumbra, the heat colour table |
+| `src/world/locked.ts` | 102 | A hot world locked face to its star, in TSL: its own heat's glow, its star's light, the winds' grain |
+| `src/world/far.ts` | 36 | The far worlds: each one's star, heat and albedo; their materials |
 | `maps/` | 4.1 MB | Earth's and the Moon's maps, 4096 × 2048 WebP; Earth's clouds 2048 × 1024; Jupiter's 3600 × 1800 (`CREDITS.md`) |
 | `src/ui/bar.ts` | 159 | The bar, the Moons tray, the keys, the camera's, the cuts' and the card's Dev rows |
 | `src/ui/glyphs.ts` | 37 | The tray icons |
 | `src/ui/info.ts` | 47 | The card, the article and the turn clock from the catalog kit |
 | `src/ui/orbit.ts` | 51 | The card's orbit mark: the planets' orbits on a log scale, this body's lit |
+| `src/ui/farorbit.ts` | 36 | A far world's orbit mark: its star at true scale, its one orbit |
 | `src/ui/points.ts` | 112 | Moons as lit dots with small names over the stage, on the pull back only |
 | `src/facts.ts` | 41 | What the card and the article say: Earth, Jupiter, Saturn, the Moon |
 | `src/articles.ts` | 6 | The article texts; empty until step 9 |
@@ -170,10 +175,10 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | Jupiter fluid | Half-float targets, 512 x 256; steps of at least 1800 true s, on Jupiter only | `flow.ts` with Jupiter's winds and the ovals' swirl and calm | Jupiter's eddies and spinning ovals; the flow maps, and the last step's map for the blend |
 | Jupiter clouds | Two 2048 x 1024 half-float targets, ping-pong; every frame | `jupiter.ts`: the paint pass | Where each texel's cloud came from, for two copies of the map: the jets' turn by age plus the fluid's displacement, blended between steps |
 | Rings | Screen, after the planet | `rings.ts`: `MeshBasicNodeMaterial`, a 720-segment annulus, premultiplied, no depth write | Saturn's rings: the slab's light, the planet's shadow, glitter |
-| Scene | Screen | Earth: `MeshPhysicalNodeMaterial`; the Moon: `MeshStandardNodeMaterial`, Lommel-Seeliger; Saturn: `MeshStandardNodeMaterial`, the band map; Jupiter: `MeshStandardNodeMaterial`, the Cassini map read through the paint map, two copies cross-faded; Venus: `MeshStandardNodeMaterial`, the cloud profile and noise | The picked world and its moons, or its world, in the Sun's directional light |
+| Scene | Screen | Earth: `MeshPhysicalNodeMaterial`; the Moon: `MeshStandardNodeMaterial`, Lommel-Seeliger; Saturn: `MeshStandardNodeMaterial`, the band map; Jupiter: `MeshStandardNodeMaterial`, the Cassini map read through the paint map, two copies cross-faded; Venus: `MeshStandardNodeMaterial`, the cloud profile and noise; a far world: `MeshStandardNodeMaterial`, an output node | The picked world and its moons, or its world, in the Sun's directional light; a far world's output node gives its own glow and its star's light |
 | Air shell | Screen, over Earth | `MeshBasicNodeMaterial`, a TSL ray march, 20 samples | A shell 100 km high, in the globe's own space; draws only the rays that miss the ground (the limb); premultiplied blend |
 | Aurora shell | Screen, over the air | `MeshBasicNodeMaterial`, a TSL ray march, 56 samples, additive | A shell 95 to 330 km high, in the globe's own space; five probes skip rays far from the ovals or in daylight |
-| Sun disc | Screen | `MeshBasicNodeMaterial`, a billboard 1500 radii out, depth tested | The Sun at its true size, never under 1.5 px; the world hides it; tinted by the air |
+| Sun disc | Screen | `MeshBasicNodeMaterial`, a billboard 1500 radii out, depth tested | The Sun at its true size, never under 1.5 px; the world hides it; tinted by the air. A far world's star at its true size and colour, dimmed toward its limb |
 | Flare | Screen, last | A full-frame TSL pass, screen blend | Star Chart's lens: glow, orb, streak and ring ghosts round the Sun |
 | Glow | Nine half-float targets, half size and down; only while Halation is above 0 | `glow.ts`: a 13-tap downsample with a soft knee, then a 9-tap tent up | Star Chart's bloom chain on the scene's pass: threshold 0.954, knee 0.5, cap 6, falloff 0.4 |
 | Final | Screen, after all; none with every Post row at 0 | `RenderPipeline`: the scene's pass, three's output step per colour, then halation, dirt and grain; a dirt map baked once, 512 x 512 | Star Chart's colour split, halation from the glow, lens dirt lit by the Sun, then its film grain in display values |
@@ -214,6 +219,8 @@ Jupiter (Tom, 2026-12-06: 'Cassini 2000 map', 'Vortices in the fluid', 'smoothin
 Saturn's seven largest moons (Tom, 2026-12-06: 'Moons as points') show as lit dots with small B612 names on the pull back: Mimas, Enceladus, Tethys, Dione, Rhea, Titan, Iapetus. Distances, sizes, periods and inclinations come from JPL; the place along each orbit is a fixed spread, not today's. They run on Saturn's clock, the way it turns. A dot grows with the moon (1.5 to 4 px), dims with its phase and in Saturn's shadow, and hides behind the planet. A name gives way to the rings and to a larger moon's name. The layer is DOM over the stage (`ui/points.ts`); it fades in just past the full view and hides in a camera cut.
 
 Venus (Tom, 2026-12-06: 'Yes, commit Venus') shows its cloud deck, drawn in code: no public-domain map of the cloud tops exists. The globe turns backward with the equator's cloud tops, once in 4.45 days (100 m/s, 70 km up), so the deck moves at its true pace; the ground's 243-day day stays on the card. A profile holds the albedo and the drift by latitude: cream, whiter polar hoods with a bright collar near 64°. The wind stays near 100 m/s to 50° (Khatuntsev and others, 2013), so mid-latitudes lap faster and run ahead; streaks drift on that, in two phases of 1.5 true days that cross-fade, as Uranus's. The streaks lean poleward against the flow, so they bow into chevrons. The dark Y lies on its side: a stem on the equator, arms ahead of it to 38°, and a fainter second Y on the far side. Dark marks tint toward ochre; light ones toward white. Two cuts: Mariner 10 (nearly full) and Thin crescent.
+
+KELT-9b (Tom, 2026-12-06: 'The extremes first') is the first far world, in the tray's Far worlds group (Tom: 'One Far worlds group'). No map of a far world exists: its look comes from what is measured (the NASA Exoplanet Archive). It is locked face to its star, so its heat map stays fixed toward the star (`locked.ts`). Its own heat glows. T⁴ steps from the night side's 2,400 K to the hottest point's with the star's light, so the day side's disc mean is the measured 4,579 K. The glow is a black body's colour: Planck's law through the CIE 1931 observer, with the Sun's light as white (`stars.ts`), Tom's pick over KELT-9's light as white (2026-12-06). KELT-9 lights it too, in its true colour (9,270 K, blue-white) and at its true size, 39° across; the wide disc sets over a band, not a line. Albedo 0.05 (measured: under 0.14). Winds carry a faint grain east at 4 km/s, on two cross-faded phases of 8 h. The exposure keeps the hue: the light times 1.45, times its luminance to the power −0.4. The star's disc dims toward its limb (0.6); its glare and gain stop at 0.12 and 1.2, so the disc fills the sky, not the flare. The card's orbit mark shows KELT-9 at true scale inside the one orbit, 0.0337 AU out (`farorbit.ts`). No moons. Cuts: Day side, Before its star.
 
 The card, the article and the clock are DOM over the stage.
 
@@ -304,6 +311,7 @@ Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-
 - `tests/planetarium-saturn.test.mjs`: Saturn's winds and turn, its colours, the profile; the rings' depth by radius.
 - `tests/planetarium-jupiter.test.mjs`: Jupiter's winds, the Great Red Spot's lane, the poles, its colours and profile.
 - `tests/planetarium-venus.test.mjs`: Venus's cloud-top lap, winds and drift, colours, the profile, the Y.
+- `tests/planetarium-far.test.mjs`: star colours with the Sun as white, a black body's rise with heat, KELT-9's size from KELT-9b, the day side's mean heat, the penumbra, the heat table.
 - `npm run build`, `npm run check`; the pane at `/planetarium/`, `?gl`, `?gpu`; 1280 px, 375 x 812, 812 x 375.
 
 ## Known issues

@@ -8,6 +8,8 @@ import { TOY, stage } from '../setup.ts';
 import { CARD_ROWS, FACTS, type BodyKey } from '../facts.ts';
 import { WORLDS, isWorld } from '../world/bodies.ts';
 import { worldOrbit, moonOrbit } from './orbit.ts';
+import { farOrbit } from './farorbit.ts';
+import { starOf } from '../world/far.ts';
 
 export { CARD_STYLES };
 const isStyle = (v: string): v is CardStyle => CARD_STYLES.some(s => s[0] === v);
@@ -17,8 +19,13 @@ export function makeInfo(o: { style: () => string; cover: () => { top: number; b
   const card = makeCard({
     stage, rows: CARD_ROWS, place: 'slash',
     compare: { glyph: '⊕', name: 'Earth' },
-    // The Moon is a world too, so its check comes first.
-    figure: id => id === 'moon' ? moonOrbit([384400], 0, FACTS.moon.colour ?? '#fff') : isWorld(id) ? worldOrbit(WORLDS[id].au, WORLDS[id].colour) : null,
+    figure: id => {
+      // A far world shows its own star and orbit.
+      const star = isWorld(id) ? starOf(id) : null;
+      if (star && isWorld(id)) return farOrbit(star, WORLDS[id].au, WORLDS[id].colour);
+      // The Moon is a world too, so its check comes first.
+      return id === 'moon' ? moonOrbit([384400], 0, FACTS.moon.colour ?? '#fff') : isWorld(id) ? worldOrbit(WORLDS[id].au, WORLDS[id].colour) : null;
+    },
   });
   const article = makeArticle({ stage, toy: 'Planetarium', place: 'slash', base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
   const clock = makeClock({ frame, cover: o.cover });

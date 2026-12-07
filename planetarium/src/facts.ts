@@ -1,12 +1,14 @@
 // What the card and the article say about each body.
 // Sources: NASA planetary fact sheets (nssdc.gsfc.nasa.gov/planetary/factsheet), checked against Wikipedia.
 // Saturn's moon count: the IAU Minor Planet Center, March 2025.
+// Far worlds: the NASA Exoplanet Archive's composite table, checked against Wikipedia.
+// KELT-9b's numbers are Borsa and others (2019); its temperatures are Wikipedia's.
 // Jupiter's radius and moon count: Wikipedia, December 2026.
 // compare: the body's equatorial radius in Earth's.
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'venus' | 'earth' | 'jupiter' | 'saturn' | 'moon';
+export type BodyKey = 'venus' | 'earth' | 'jupiter' | 'saturn' | 'moon' | 'kelt9b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -41,6 +43,14 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
     rows: [['radius', '0.27 R⊕, 1,738 km at the equator'], ['mass', '0.0123 M⊕'], ['distance', '384,400 km from Earth'],
       ['orbit', '27.3 d, one face to Earth'], ['tilt', '6.7° to its orbit']],
     wiki: 'https://en.wikipedia.org/wiki/Moon', colour: 'oklch(0.86 0.01 90)', compare: 1738.1 / R_EARTH,
+  },
+  kelt9b: {
+    id: 'kelt9b', name: 'KELT-9b', type: 'ultra-hot Jupiter', place: 'round KELT-9', latin: null,
+    rows: [['radius', '21.7 R⊕, 138,400 km'], ['mass', '915 M⊕'], ['distance', '0.0337 AU from KELT-9, 5.04 million km'],
+      ['year', '1.48 d'], ['day', '1.48 d, one face to its star'], ['heat', 'day side 4,600 K, night side 2,400 K'],
+      ['star', 'KELT-9: blue-white, about 10,000 K, over twice the Sun across'], ['from Earth', '670 light years, in Cygnus'],
+      ['found', '2017, by the KELT-North telescope']],
+    wiki: 'https://en.wikipedia.org/wiki/KELT-9b', colour: WORLDS.kelt9b.colour, compare: WORLDS.kelt9b.rKm / R_EARTH,
   },
 };
 

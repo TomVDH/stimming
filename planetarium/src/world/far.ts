@@ -1,0 +1,36 @@
+// The far worlds: each one's star and the look its measured light gives.
+// No map of any far world exists: each look is procedural, from what is measured.
+// Sources: the NASA Exoplanet Archive's composite table, and the Wikipedia article in facts.ts.
+import type { Vector3 } from 'three/webgpu';
+import { WORLDS, axisOf, type WorldId } from './bodies.ts';
+import { STARS, type Star, type StarId } from './stars.ts';
+import { makeLocked, type Locked } from './locked.ts';
+
+export type FarId = 'kelt9b';
+
+type Far = { star: StarId; day: number; night: number; albedo: number; jet: number };
+
+// day, night: the day side's mean and the night side's temperature, in kelvin.
+// jet: the equator's wind in km/s; none is measured, so a hot Jupiter's usual.
+export const FAR: Record<FarId, Far> = {
+  // Day side 4,579 K, night side about 2,400 K; albedo under 0.14.
+  kelt9b: { star: 'kelt9', day: 4579, night: 2400, albedo: 0.05, jet: 4 },
+};
+
+export const isFar = (id: WorldId): id is FarId & WorldId => id in FAR;
+// The star a world circles; null for the Sun.
+export const starOf = (id: WorldId): Star | null => isFar(id) ? STARS[FAR[id].star] : null;
+
+export function makeFar(sunDir: Vector3) {
+  const looks = {} as Record<FarId, Locked>;
+  for (const id of Object.keys(FAR) as FarId[]) {
+    const w = WORLDS[id], f = FAR[id];
+    looks[id] = makeLocked({ star: STARS[f.star], au: w.au, day: f.day, night: f.night, albedo: f.albedo, rKm: w.rKm, jet: f.jet }, sunDir, axisOf(w));
+  }
+  return {
+    looks,
+    material: (id: WorldId) => isFar(id) ? looks[id].material : undefined,
+    // Moves a far world's winds on to its true time s, in seconds.
+    update(id: WorldId, s: number) { if (isFar(id)) looks[id].update(s); },
+  };
+}

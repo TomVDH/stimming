@@ -15,6 +15,7 @@ import { makeJupiter } from './world/jupiter.ts';
 import { makeVenus } from './world/venus.ts';
 import { angleOf, moonAngle, moonDir, placeSystem } from './world/system.ts';
 import { makeSun } from './world/sun.ts';
+import { makeFar, starOf } from './world/far.ts';
 import { GLIDE_MS, makeRig, type Stops } from './view/rig.ts';
 import { makeFirstLight } from './view/firstlight.ts';
 import { CUTS, poseOf, type Cut } from './view/cuts.ts';
@@ -59,13 +60,15 @@ try {
   // Saturn's clouds need no maps: a fluid paints them.
   const saturn = makeSaturn(SUN, WORLDS.saturn);
   const venus = makeVenus(Math.sign(WORLDS.venus.dayH));
+  // The far worlds glow by their own heat; their stars light them.
+  const far = makeFar(SUN);
   const jupiter = makeJupiter();
   // The globes stand ready in one group; the picked world and its moons show.
   const turner = new Group();
   view.scene.add(turner);
   const globes = {} as Record<WorldId, Globe>;
   for (const id of Object.keys(WORLDS) as WorldId[]) {
-    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'venus' ? venus.material : undefined);
+    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'venus' ? venus.material : far.material(id));
     globes[id].group.visible = homeOf(id) === homeOf(state.world);
     turner.add(globes[id].group);
   }
@@ -167,6 +170,8 @@ try {
     if (homeOf(state.world) === 'saturn') saturn.update(view.renderer, time.saturn);
     if (homeOf(state.world) === 'jupiter') jupiter.update(view.renderer, time.jupiter);
     venus.update(time.venus);
+    // A far world's winds blow on its own true clock.
+    far.update(state.world, time[state.world]);
     // On the Moon, Earth turns on in the sky.
     if (state.world === 'moon') globes.earth.spin.rotation.y += 2 * Math.PI * sec / (WORLDS.earth.dayH * 3600);
     system();
@@ -177,7 +182,7 @@ try {
     if (cut) placeCut(cut);
     const hw = homeOf(state.world), { w, h } = view.frame();
     points.update({ list: SATS[hw], worldKm: WORLDS[hw].rKm, group: globes[hw].group, camera: view.camera, sun: SUN, t: time[hw], z: rig.cam.z, w, h, off: cut !== null });
-    sun.update(view.camera, g.spin, WORLDS[state.world].au, state.world === 'earth' ? air : null, n('sun'));
+    sun.update(view.camera, g.spin, WORLDS[state.world].au, state.world === 'earth' ? air : null, n('sun'), starOf(state.world));
   };
   const loop = createLoop(view, step, () => rig.busy(), () => clockOn);
   // The glide in shows the world as its first probe saw it.
@@ -260,7 +265,7 @@ try {
   stage.addEventListener('wheel', () => leaveCut(), { passive: true });
   // The space rumble, muted until the sound button turns it on.
   const rumble = bindRumble(stage);
-  exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble, saturn, venus, jupiter });
+  exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble, saturn, venus, jupiter, far });
   loop.wake();
   state.ready = true;
   requestAnimationFrame(() => {
