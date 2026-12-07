@@ -1,7 +1,7 @@
 import { UI_FPS } from '../ui-motion.js';
 import type { MenuToy, ToyData, SeriesData, GradientStop } from './types.js';
 import { menuLoading, fontsReady, firstWiggle } from './loading.js';
-import { SHOWCASE_IDS, createRerollLimiter } from './controls.js';
+import { SHOWCASE_IDS, SPACE_TRIO_IDS, spaceTrioDue, createRerollLimiter } from './controls.js';
 // Signal Dial: the production Stimmings main menu.
 // Default view: twelve toys on a circular dial over an unblurred WebGL2 CRT, with top-left
 // interactive Stimmings wordmark + subtle OKLCH mesh, bottom convex OKLab rainbow cloud,
@@ -855,6 +855,8 @@ async function makeCRT(host: HTMLElement) {
         const im = new Image();
         im.decoding = 'async';
         im.onload = () => { cacheStill(url, im); commitImage(im, url, loopUrl); };
+        // A toy with no still drops to standby grain, not the last picture.
+        im.onerror = () => { if (url === src) setStandby(true); };
         im.src = url;
     }
     
@@ -1394,6 +1396,17 @@ async function boot() {
     if (ALL.length < SIZE)
         return fail();
     const byId = Object.fromEntries(CATALOGUE.map(t => [t.id, t]));
+    // The Out there trio can share a deal; Planetarium deals from its Lab tile.
+    const TRIO: MenuToy[] = [];
+    for (const id of SPACE_TRIO_IDS) {
+        const t = toysData[id];
+        const tile = liveTiles.get(id) ?? labTiles.get(id);
+        if (!t || !tile)
+            continue;
+        liveTiles.set(id, tile);
+        byId[id] ??= { id, ...t, href: tile.getAttribute('href') || `${id}/index.html`, emblemUrl: t.emblem ? rootUrl(t.emblem) : '', ink: inkOf(t.accent || '') };
+        TRIO.push(byId[id]);
+    }
     // Main-shelf toys come first by number, then Lab toys by name.
     const seriesToys = (k: string): MenuToy[] => [
         ...CATALOGUE.filter(t => t.series === k),
@@ -1827,13 +1840,16 @@ async function boot() {
         const next: MenuToy[] = [];
         if (pinId && byId[pinId])
             next.push(byId[pinId]);
+        // A due deal holds the whole trio, each at a random slot.
+        const trioDue = TRIO.length === SPACE_TRIO_IDS.length && spaceTrioDue(new Date(), Math.random());
+        const trio = trioDue ? TRIO.filter(t => !next.includes(t)) : [];
         // A rare and a mini-rare each win a slot by chance, drawn by tier odds.
         const rares: MenuToy[] = [];
-        
+
         const drawApart = (kind: (t: MenuToy) => boolean, chance: number) => {
-            if (Math.random() >= chance || next.some(kind))
+            if (Math.random() >= chance || next.some(kind) || trio.some(kind))
                 return;
-            const pool = ALL.filter(t => kind(t) && !next.includes(t));
+            const pool = ALL.filter(t => kind(t) && !next.includes(t) && !trio.includes(t));
             for (let tries = 0; pool.length && tries < 200; tries++) {
                 const r = pool[Math.floor(Math.random() * pool.length)];
                 if (Math.random() <= oddsOf(r)) {
@@ -1844,7 +1860,7 @@ async function boot() {
         };
         drawApart(isRare, RARE_HAND);
         drawApart(isMini, MINI_HAND);
-        while (next.length < SIZE - rares.length) {
+        while (next.length < SIZE - rares.length - trio.length) {
             if (!queue.length) {
                 let seen = [];
                 try {
@@ -1858,7 +1874,7 @@ async function boot() {
                 ];
             }
             const pick = queue.shift();
-            if (!pick || isRare(pick) || isMini(pick))
+            if (!pick || isRare(pick) || isMini(pick) || trio.includes(pick))
                 continue;
             // A toy that loses its roll sits out this line.
             if (Math.random() > oddsOf(pick))
@@ -1867,7 +1883,7 @@ async function boot() {
                 next.push(pick);
         }
         const first = pinId && byId[pinId] ? 1 : 0;
-        for (const r of rares)
+        for (const r of [...rares, ...trio])
             next.splice(first + Math.floor(Math.random() * (next.length - first + 1)), 0, r);
         hand = next;
         try {
