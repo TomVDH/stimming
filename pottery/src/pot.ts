@@ -1,0 +1,85 @@
+// The pot: a turned mesh built from the clay wall.
+import { BufferAttribute, BufferGeometry, Mesh, MeshStandardMaterial } from 'three';
+import { height, LUMP, makeClay } from './clay.ts';
+import type { Clay } from './clay.ts';
+import { spinning } from './world.ts';
+import { state } from './state.ts';
+
+const SEGS = 48;
+// Steps round the wheel, and extra profile points over the rim.
+const AROUND = 72;
+const RIM = 7;
+const ROWS = (SEGS + 1) * 2 + RIM + 2;
+
+export let clay: Clay = makeClay(SEGS);
+export function newLump() { clay = makeClay(SEGS); state.dirty = true; }
+export const clayHeight = () => height(clay);
+
+const pos = new Float32Array(ROWS * AROUND * 3);
+const geo = new BufferGeometry();
+geo.setAttribute('position', new BufferAttribute(pos, 3));
+// The grid wraps round, so the normals have no seam.
+const idx: number[] = [];
+for (let p = 0; p < ROWS - 1; p++) {
+  for (let k = 0; k < AROUND; k++) {
+    const a = p * AROUND + k, b = a + AROUND;
+    const c = p * AROUND + (k + 1) % AROUND, d = c + AROUND;
+    idx.push(a, b, c, b, d, c);
+  }
+}
+geo.setIndex(idx);
+
+export const potMaterial = new MeshStandardMaterial({ color: 0x8d877f, roughness: 0.72, metalness: 0 });
+const pot = new Mesh(geo, potMaterial);
+pot.castShadow = true;
+pot.receiveShadow = true;
+spinning.add(pot);
+
+const pr = new Float64Array(ROWS), py = new Float64Array(ROWS);
+const cosA = new Float64Array(AROUND), sinA = new Float64Array(AROUND);
+for (let k = 0; k < AROUND; k++) { cosA[k] = Math.cos(k / AROUND * Math.PI * 2); sinA[k] = Math.sin(k / AROUND * Math.PI * 2); }
+
+// The wall profile in (radius, height): outside up, over the rim, inside down, the floor.
+function profile(c: Clay) {
+  const n = c.n;
+  const ys = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) ys[i + 1] = ys[i] + c.dl[i];
+  const rAt = (j: number) => j === 0 ? c.r[0] : j === n ? c.r[n - 1] : (c.r[j - 1] + c.r[j]) / 2;
+  const tAt = (j: number) => j === 0 ? c.t[0] : j === n ? c.t[n - 1] : (c.t[j - 1] + c.t[j]) / 2;
+  let q = 0;
+  for (let j = 0; j <= n; j++) {
+    // The foot flares a little where it meets the wheel.
+    pr[q] = rAt(j) + tAt(j) / 2 + (j === 0 ? 0.02 : 0);
+    py[q++] = ys[j];
+  }
+  const rr = rAt(n), rt = tAt(n) / 2;
+  for (let s = 1; s <= RIM; s++) {
+    const a = Math.PI * s / (RIM + 1);
+    pr[q] = rr + Math.cos(a) * rt;
+    py[q++] = ys[n] + Math.sin(a) * rt;
+  }
+  const floor = Math.min(LUMP.floor, ys[n] * 0.5);
+  for (let j = n; j >= 0; j--) {
+    pr[q] = rAt(j) - tAt(j) / 2;
+    py[q++] = Math.max(ys[j], floor);
+  }
+  pr[q] = pr[q - 1] * 0.5; py[q++] = floor;
+  pr[q] = 0; py[q++] = floor;
+}
+
+export function rebuild() {
+  if (!state.dirty) return;
+  state.dirty = false;
+  profile(clay);
+  let o = 0;
+  for (let p = 0; p < ROWS; p++) {
+    for (let k = 0; k < AROUND; k++) {
+      pos[o++] = pr[p] * cosA[k];
+      pos[o++] = py[p];
+      pos[o++] = pr[p] * sinA[k];
+    }
+  }
+  geo.attributes.position.needsUpdate = true;
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+}

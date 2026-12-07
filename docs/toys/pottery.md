@@ -1,0 +1,154 @@
+# Pottery wheel (`pottery/`)
+
+<!-- gen:identity -->
+| | |
+|---|---|
+| Dutch | None yet |
+| Motto | None yet |
+| Shelf | Lab, tag "Stimmings Lab", Slate |
+| Stage | None |
+| Series | None |
+| Accent | `oklch(0.72 0.05 60)` |
+| Sound | No |
+| Legacy build | No (Classic builds are gone, 2026-11-30) |
+| Signed off | No |
+<!-- /gen:identity -->
+
+## Idea
+
+Idea 291. A lump of clay spins on a potter's wheel. Hold and drag up to pull the wall taller and thinner.
+Later steps: a drift off the centre line makes the rim swing, and past a limit the wall folds and slumps.
+
+## Rules
+
+- The toy shares no code with Lathe (`lathe/`).
+- One visual change per step. Tom judges each step live (`docs/plans/pottery.md`).
+- No sound until Tom names a sound layer.
+
+## Direction
+
+- Close 3D, a little from above. The clay fills the middle on a warm plain backdrop (Tom, 2026-12-06).
+- A bright studio in soft daylight, wet clay. Not Lathe's dim workshop.
+
+## Controls
+
+<!-- gen:bar -->
+Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+
+| Group | Holds |
+|---|---|
+| Choice | None |
+| Actions | `reset` (R): a fresh lump |
+| Slider | None |
+| How to play | HOLD + DRAG UP: pull the clay taller. R: fresh lump |
+| Settings | Quality, Reset |
+| Dev (`?dev`) | Wheel: spin, run-up, run-down. Pull: strength, hand reach, thinnest wall. Light: key, fill, exposure. Camera: bearing, distance, height, look-at height, lens, fit width, rise and step back with the clay |
+<!-- /gen:bar -->
+
+| Gesture | Does |
+|---|---|
+| Click or tap | Wakes the wheel |
+| Drag | Up over the wall: pulls the clay taller and thinner. Down: nothing |
+| Keys | R: a fresh lump |
+| Wheel, pinch, tilt | None |
+
+## Renderer and libraries
+
+<!-- gen:stack -->
+| | |
+|---|---|
+| Stack type | Scene |
+| Tier | three.js |
+| Libraries | three (0.170.0), `RoomEnvironment` addon |
+| Importmap | Word for word |
+<!-- /gen:stack -->
+
+A turned, lit, deforming mesh needs a real 3D scene; three.js is the lightest tier that draws it.
+
+## Shared modules
+
+<!-- gen:shared -->
+| Module | Imports |
+|---|---|
+| `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `reduced`, `onQuality`, `pixelRatio` |
+| `shared/intro.js` | `intro` |
+<!-- /gen:shared -->
+
+None.
+
+## Files
+
+<!-- gen:files -->
+| File | Lines | Role |
+|---|---|---|
+| `index.html` | | The page |
+| `src/main.ts` | | Boot |
+| `src/setup.ts` | | Stage, canvas, renderer, intro |
+| `src/state.ts` | | Values more than one module writes |
+| `src/world.ts` | | Scene, light, wheel head |
+| `src/clay.ts` | | The clay wall and the pull (pure) |
+| `src/pot.ts` | | The turned mesh from the clay |
+| `src/input.ts` | | Pointer to hand |
+| `src/view.ts` | | Camera and canvas size |
+| `src/loop.ts` | | Frame loop and sleep |
+| `src/ui/bar.ts` | | Bar spec |
+<!-- /gen:files -->
+
+## Render pipeline
+
+| Pass | Target | Shader or material | Does |
+|---|---|---|---|
+| Shadow | Shadow map | three.js depth | The key light's shadow of the pot on the wheel |
+| Scene | Canvas | `MeshStandardMaterial` | Wheel head and pot, ACES tone map |
+
+### Uniforms
+
+None.
+
+## Sound
+
+None.
+
+## Quality and performance
+
+| | |
+|---|---|
+| Pixel ratio | `pixelRatio()` from the shell |
+| Slow-frame step | None |
+| Idle | The wheel runs down 60 s after the last input; the loop stops at rest |
+| Reduced motion | The wheel turns only while the hand works, then runs down after 1.5 s |
+| Start-up | Shell default |
+| Measured | Not yet |
+
+## State and storage
+
+| Key | Holds |
+|---|---|
+| `stimming.pottery.*` | Dev rows (`?dev`) |
+
+## Attributions
+
+| Source | Kind | Licence | Credit shows |
+|---|---|---|---|
+| three.js 0.170.0 | Library | MIT | No |
+
+## Tests and QA
+
+`tests/pottery-clay.test.mjs`: the pull raises the wall, keeps the volume, and keeps a thick foot.
+
+## Known issues
+
+- No keyboard way to pull yet. Step 7 adds it (`stimming-ouvo`).
+- No favicon yet: Tom runs `tools/favicons.mjs`.
+
+## Legacy build
+
+None.
+
+## History
+
+| | |
+|---|---|
+| Epic | `stimming-p0bu` |
+| Plans | `docs/plans/pottery.md` |
+| Version | None |

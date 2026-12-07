@@ -1,0 +1,50 @@
+// The bar: the Reset action, Settings, and the tuning rows in the Dev sheet.
+import { initPage } from '../../../shared/stim.js';
+import { renderer, TOY } from '../setup.ts';
+import { state } from '../state.ts';
+import { newLump } from '../pot.ts';
+import { PULL } from '../clay.ts';
+import { aim, CAM } from '../view.ts';
+import type { CamKey } from '../view.ts';
+import { WHEEL, wake } from '../loop.ts';
+import { key, sky } from '../world.ts';
+
+const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
+const lump = () => { newLump(); wake(); };
+const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step, value: CAM[id], persist: true, group,
+  onInput: (v: number) => { CAM[id] = v; aim(); wake(); },
+});
+const slider = (id: string, label: string, min: number, max: number, step: number, value: number, set: (v: number) => void, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step, value, persist: true, group,
+  onInput: (v: number) => { set(v); wake(); },
+});
+
+export const ui = initPage({ id: TOY, silent: true, bar: {
+  actions: [
+    { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: lump },
+  ],
+  help: [['hold + drag up', 'Pull the clay taller'], ['R', 'Fresh lump']],
+  quality: true,
+  reset: lump,
+  dev: [
+    slider('rps', 'Spin, turns a second', 0.2, 4, 0.05, state.rps, v => { state.rps = v; }, 'Wheel'),
+    slider('up', 'Run-up, seconds', 0.2, 5, 0.1, WHEEL.up, v => { WHEEL.up = v; }),
+    slider('down', 'Run-down, seconds', 0.2, 8, 0.1, WHEEL.down, v => { WHEEL.down = v; }),
+    slider('rate', 'Pull strength', 0.2, 5, 0.05, PULL.rate, v => { PULL.rate = v; }, 'Pull'),
+    slider('reach', 'Hand reach', 0.03, 0.4, 0.01, PULL.reach, v => { PULL.reach = v; }),
+    slider('min', 'Thinnest wall', 0.02, 0.15, 0.005, PULL.min, v => { PULL.min = v; }),
+    slider('key', 'Key light', 0, 5, 0.05, key.intensity, v => { key.intensity = v; }, 'Light'),
+    slider('sky', 'Soft fill', 0, 3, 0.05, sky.intensity, v => { sky.intensity = v; }),
+    slider('expo', 'Exposure', 0.3, 3, 0.01, 1, v => { renderer.toneMappingExposure = v; }),
+    camRow('az', 'Camera bearing', -180, 180, 1, 'Camera'),
+    camRow('dist', 'Camera distance', 1, 10, 0.05),
+    camRow('y', 'Camera height', -1, 6, 0.05),
+    camRow('ly', 'Look at height', -0.5, 1.5, 0.01),
+    camRow('fov', 'Lens', 10, 70, 1),
+    camRow('fit', 'Fit width', 0.4, 3, 0.05),
+    camRow('follow', 'Rise with the clay', 0, 1, 0.01),
+    camRow('back', 'Step back with the clay', 0, 4, 0.05),
+  ],
+} });
+aim();
