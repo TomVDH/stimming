@@ -16,7 +16,7 @@
 
 ## Idea
 
-Two wooden hands juggle in front of a stage curtain. Add balls to the pattern until it breaks.
+Balls juggle by themselves in front of a stage curtain. Add balls to the pattern until it breaks.
 Idea 302.
 
 ## Rules
@@ -26,7 +26,7 @@ Idea 302.
 
 ## Direction
 
-- Two wooden hands, like an artist's mannequin, in front of a stage curtain. One spotlight (`docs/plans/band8-interactive.md`, section 5).
+- No hands (Tom, 2026-12-06: "do without hand s"). The balls juggle by themselves in front of a stage curtain. One spotlight.
 
 ## Controls
 
@@ -57,11 +57,11 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 |---|---|
 | Stack type | Scene |
 | Tier | three.js |
-| Libraries | three; addon `RoundedBoxGeometry` |
+| Libraries | three |
 | Importmap | Word for word |
 <!-- /gen:stack -->
 
-Lit hands, balls and shadows in depth need real 3D shading (`docs/stack.md`).
+Lit balls and shadows in depth need real 3D shading (`docs/stack.md`).
 
 ## Shared modules
 
@@ -86,7 +86,6 @@ None copied.
 | `src/drop.ts` | | Loose balls: fall, bounce, roll, knock; pure |
 | `src/input.ts` | | Tap, drag and keys |
 | `src/scene/world.ts` | | Scene, camera, spotlight, curtain, boards |
-| `src/scene/hands.ts` | | The two wooden hands and forearms |
 | `src/scene/balls.ts` | | The ball meshes |
 | `src/view.ts`, `src/loop.ts` | | Camera framing and frame loop |
 | `src/ui/bar.ts` | | The bar spec |
@@ -106,7 +105,7 @@ None copied.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Shadow | 2048 px depth map | `MeshDepthMaterial` | The spotlight's shadows |
-| Scene | Screen | `MeshStandardMaterial` | Curtain, boards, hands, balls; ACES tone map |
+| Scene | Screen | `MeshStandardMaterial` | Curtain, boards, balls; ACES tone map |
 
 ### Uniforms
 
@@ -123,7 +122,7 @@ None yet. Each layer waits for Tom.
 | Pixel ratio | `pixelRatio()` |
 | Slow-frame step | None yet (step 4) |
 | Idle | 60 s after the last input the pattern eases to a stop over 2 s; the loop stops |
-| Reduced motion | The hands stop 8 s after the last input |
+| Reduced motion | The balls stop 8 s after the last input |
 | Start-up | Shell default |
 | Measured | Not yet |
 

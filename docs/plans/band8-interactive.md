@@ -130,7 +130,7 @@ Each section: the one action, the scene, the input, the physics, the bar, and wh
 ### 5. Juggler (`juggler`, idea 302)
 
 - **Action:** add balls to the pattern until it breaks.
-- **Scene:** two wooden hands, like an artist's mannequin, in front of a stage curtain. One spotlight.
+- **Scene:** no hands (Tom, 2026-12-06: "do without hand s"). The balls juggle in front of a stage curtain. One spotlight.
 - **Input:** a tap adds a ball. A drag up or down sets the throw height.
 - **Physics (`pattern.ts`):** the hands throw a cascade by themselves (odd counts) or a fountain (even). Use Shannon's juggling rule: (F + D) · H = (V + D) · N, with H = 2 hands, N balls, D the dwell time, V the empty time, F the flight time. F = 2 √(2h / g) from the height h. When F is too short for N, the throws collide and the pattern breaks: balls fall, bounce and roll. Throw error grows with height, so very high patterns break too. After a drop it restarts with 3.
 - **Bar:** Reset. Most balls held for 10 s persists.
