@@ -21,6 +21,8 @@ const FILL = 0.66;
 // The full view's lens, in degrees: 50 mm on a 35 mm frame.
 // Tom, 2026-12-07: "keep focal length at 50mm".
 export const FULL_LENS = 27;
+// The near plane's room before the shown world, in its radii: past Saturn's Iapetus, at 59.
+const NEAR_GAP = 100;
 
 export type Cover = () => { top: number; bottom: number };
 // eye: the camera's place in radii; lens in degrees; shift moves the world's centre, in pixels, right and up.
@@ -89,8 +91,10 @@ export async function createView(canvas: HTMLCanvasElement, cover: Cover): Promi
     place({ eye, lens, shift, roll }) {
       camera.fov = lens;
       // A far eye moves the clip planes out with it.
+      // The near plane stops NEAR_GAP radii short of the world, so a long lens keeps the depth
+      // to part the air shell from the clouds (Jupiter's First light).
       const d = Math.hypot(...eye);
-      camera.near = Math.max(0.02, d / 50); camera.far = Math.max(2000, 2 * d);
+      camera.near = Math.max(0.02, d / 50, d - NEAR_GAP); camera.far = Math.max(2000, 2 * d);
       // The view window moves opposite to where the world should go.
       camera.setViewOffset(size.w, size.h, -shift[0], shift[1], size.w, size.h);
       camera.updateProjectionMatrix();

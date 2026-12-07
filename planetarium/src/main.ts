@@ -1,6 +1,6 @@
 // Planetarium: boot. The bar loads first, so stored picks set the scene.
 import { Group, Vector3 } from 'three/webgpu';
-import { H, ui, tray, pickWorld, probeNow, bandNow, bandId, probeOf, probePreset, bandOf, filtersOff } from './ui/bar.ts';
+import { H, ui, tray, pickWorld, probeNow, bandNow, bandId, probeOf, bandOf, filtersOff } from './ui/bar.ts';
 import { onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
 import { makeRail } from '../../shared/catalog/rail.js';
 import { canvas, fail, introDone, markReady, stage } from './setup.ts';
@@ -290,7 +290,7 @@ try {
   };
   const loop = createLoop(view, step, () => rig.busy(), () => clockOn);
   // The glide in shows the world as its first probe saw it.
-  const first = makeFirstLight({ post: view.post, probeOf: probePreset, bandOf, world: () => state.world, spin: id => globes[id].spin, locked: id => !!WORLDS[id].parent, aim: (y, p, r) => { if (rig.turn.dragging) { rig.turn.roll = 0; return false; } Object.assign(rig.turn, { yaw: y, goalY: y, vy: 0, pitch: p, goalP: p, vp: 0, roll: r }); return true; }, lens: deg => { rig.cam.tele = deg; }, open: () => n('lens'), restore: () => H.post(), request: () => loop.request() });
+  const first = makeFirstLight({ post: view.post, probeOf, bandOf, world: () => state.world, spin: id => globes[id].spin, locked: id => !!WORLDS[id].parent, aim: (y, p, r) => { if (rig.turn.dragging) { rig.turn.roll = 0; return false; } Object.assign(rig.turn, { yaw: y, goalY: y, vy: 0, pitch: p, goalP: p, vp: 0, roll: r }); return true; }, lens: deg => { rig.cam.tele = deg; }, open: () => n('lens'), restore: () => H.post(), request: () => loop.request() });
   // A world pick dips to black, swaps at the dark point, then glides in.
   // Tom, 2026-12-07: "just like with star chart -- there is a fade to black".
   const DIP_DOWN = 400, DIP_UP = 1100;
