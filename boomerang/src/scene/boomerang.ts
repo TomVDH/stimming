@@ -55,10 +55,19 @@ bank.add(blade);
 flyer.add(bank);
 flyer.visible = false;
 // Bigger than the hand copy, so it reads at 24 m.
-flyer.scale.setScalar(1.4);
+flyer.scale.setScalar(1.7);
 scene.add(flyer);
 
-const hand = new Mesh(geometry, material);
+// The hand copy glows a little, so it stays readable against the sun.
+const near = material.clone();
+near.emissive.set(0xffffff);
+near.emissiveMap = material.map;
+near.emissiveIntensity = 0.14;
+const hand = new Mesh(geometry, near);
+// The flying copy glows more, so it reads against dark leaves.
+const lit = near.clone();
+lit.emissiveIntensity = 0.45;
+blade.material = lit;
 hand.userData.noShadow = true;
 hand.scale.setScalar(0.7);
 camera.add(hand);

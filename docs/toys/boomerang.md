@@ -27,7 +27,9 @@ Idea 300. Throw a boomerang across a field. It curves home. Catch it.
 ## Direction
 
 - An open grass field, late afternoon, from the thrower's eyes. Long shadows.
-- Step 1 blocks the place in. The look is step 2.
+- A low warm sun at the front left. Long tree shadows cross the grass.
+- A post and rail fence, lone oaks, a wood, and two far lines in haze.
+- The flying boomerang is drawn 1.7 times its size and glows a little, so it reads.
 
 ## Controls
 
@@ -91,8 +93,14 @@ Local copies of shared code: none.
 | `src/input.ts` | Pointer: wind-up, flick, catch tap |
 | `src/loop.ts` | Frame loop and the throw, catch and fetch |
 | `src/view.ts` | Head and canvas size |
-| `src/scene/world.ts` | Scene, sky, sun |
-| `src/scene/field.ts` | Ground, tufts, posts, trees |
+| `src/scene/world.ts` | Scene, camera, sun |
+| `src/scene/sky.ts` | Sky, cloud, far tree lines |
+| `src/scene/ground.ts` | Turf with dry and lush patches |
+| `src/scene/grass.ts` | Tufts and seed heads |
+| `src/scene/fence.ts` | Post and rail fence |
+| `src/scene/trees.ts` | Leaf-card crowns and trunks |
+| `src/scene/foliage.ts` | Leaf and blade shading |
+| `src/scene/rand.ts` | The fixed seed |
 | `src/scene/boomerang.ts` | The flying and the held boomerang |
 | `src/ui/bar.ts` | The bar |
 <!-- /gen:files -->
@@ -101,7 +109,7 @@ Local copies of shared code: none.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Shadow | Shadow map 2048 | three.js | Sun shadows, 84 m box |
+| Shadow | Shadow map 2048 | three.js; leaf depth material | Sun shadows, 120 m box |
 | Main | Screen | Standard materials, sky shader | The field |
 
 ### Uniforms
@@ -109,7 +117,8 @@ Local copies of shared code: none.
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
 | `uSun` | vec3 | Sun direction in the sky | Fixed |
-| `uHaze`, `uTop` | colour | Sky at the horizon and overhead | Fixed |
+| `uHaze`, `uMid`, `uTop` | colour | Sky from the horizon to overhead | Fixed |
+| `uGlow` | float | Light through leaves and blades toward the sun | 0.55 leaves, 0.12 grass |
 
 ## Sound
 
@@ -124,7 +133,7 @@ None.
 | Idle | The loop stops when no wind-up, flight or head turn is in motion |
 | Reduced motion | The spin is slower |
 | Start-up | Shell default |
-| Measured | None |
+| Measured | 62 fps in flight at 2016 x 1504, in-app pane, 2026-12-06 |
 
 ## State and storage
 
