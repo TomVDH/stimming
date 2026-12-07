@@ -3170,7 +3170,7 @@ vec3 ringNeb(vec2 pR, float S, float vis) {
   float sFade = smoothstep(1.48, 0.88, d);
   return (acc + vec3(0.88, 0.28, 0.3) * halo + ophStars(sky * 1.3, pw * 1.3) * 0.38 * T * sFade) * vis;
 }
-// The Crab Nebula (M1), uBow.z R along its long axis; vast over the pinprick pulsar.
+// The Crab Nebula (M1), uBow.z R along its long axis; it grows to its true size as the view pulls back.
 // 64-step front-to-back march over baked 192³ Worley billows with one-step self-shading,
 // interleaved gradient noise dithering, Doppler-beamed relativistic wisps and Chandra torus.
 vec3 crabNeb(vec2 pR) {
@@ -3301,6 +3301,7 @@ vec3 runaway(vec2 P) {
   // Deep out the true one sweeps in: 8,100 radii to the bow, 13 light years of tail.
   return miraTail(q, uBow.z) * smoothstep(0.8, 1.0, uDeep) + miraTail(q, 8100.0) * (1.0 - uDeep);
 #elif BOW_KIND == 4
+  // uBow.z grows to the true remnant, 5.2 trillion radii, as the view pulls back (Tom, 2026-12-06).
   return crabNeb(P / R);
 #elif BOW_KIND == 5
   // uBow.z grows to the true shell, 420 million radii, as the view pulls back (Tom, 2026-12-06).

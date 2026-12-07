@@ -259,11 +259,11 @@ function deepTable(slow, at = HELIO_L, end = L_END) {
 }
 // A star with a far stage slows the deep round it: the doublings, how much, and the deep's end (Tom, 2026-12-06).
 // The Sun's heliopause; Zeta Ophiuchi's true bow shock, 850,000 radii out; Mira's 13 light-year tail.
-// The Ring runs on to 27 doublings, so its true shell ends as a patch.
-const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [19, 1.2], mira: [17, 1.2], ring: [24, 0, 27] };
+// The Ring runs on to 27 doublings and the Crab to 37, so each true nebula ends as a patch.
+const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [19, 1.2], mira: [17, 1.2], ring: [24, 0, 27], crab: [30, 0, 37] };
 // A nebula's true size in R: it grows from its toy size to this across the whole zoom.
 // It grows a little slower than the view, so it shrinks on screen to a patch (Tom, 2026-12-06).
-const TRUE_SIZE = { ring: 4.2e8 };
+const TRUE_SIZE = { ring: 4.2e8, crab: 5.2e12 };
 const bowSize = (id, size) => {
   const T = TRUE_SIZE[id];
   return T ? size * (T / size) ** clamp(Math.log2(pullBack(cam.z)) / deepEnd()) : size;
@@ -326,8 +326,8 @@ const canTurn = () => cam.mode !== 'long' && farAt(cam.z) < 0.5;
 // The radius drops in step with the magnitude; at the deep end it is about a pixel.
 const GLARE_A = 0.039, GLARE_END = 21;
 // A star faint beside its own nebula keeps a smaller glare (Tom, 2026-12-06).
-// The Ring's white dwarf is magnitude 15 in a nebula of magnitude 9.
-const GLARE_STAR = { ring: 0.3 };
+// The Ring's white dwarf is magnitude 15 in a nebula of magnitude 9; the Crab's pulsar 16 in one of 8.4.
+const GLARE_STAR = { ring: 0.3, crab: 0.3 };
 const glareAt = z => GLARE_A * fxv('fxFarSize') * (GLARE_STAR[shown] ?? 1) * Math.max(0, 1 - Math.log2(pullBack(z)) / (GLARE_END + deepEnd() - L_END));
 // The deep: 1 up to x32, 0 at the farthest zoom (Tom, 2026-12-06).
 // Past x32 the flare dims and shrinks until the star is a dot among the stars.
