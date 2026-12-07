@@ -85,6 +85,36 @@ const turn = { pick: savedRate ? savedRate[0] : 'x10', lr: 0, vr: 0, of: '' };
 const ACT_STEPS = [['quiet', 'Quiet', 25], ['active', 'Active', 60], ['stormy', 'Stormy', 95]];
 // The nearest step to a stored strength.
 const actStep = a => ACT_STEPS.reduce((b, x) => Math.abs(x[2] - a) < Math.abs(b[2] - a) ? x : b)[0];
+/* ---------- weather: tap storms and quiet spells (Tom, 2026-12-06) ---------- */
+// Six taps on the surface inside 6 s bring a storm for 40 s.
+const STORM = { taps: 6, win: 6, len: 40, act: 95 };
+// A quiet spell comes every 45 to 60 s and lasts up to 30 s.
+const QUIET = { gap: [45, 60], len: [12, 30], act: 25 };
+const span = ([a, b]) => a + (b - a) * Math.random();
+// The frame draws mood.act, the eased activity.
+const mood = { kind: '', left: 0, next: span(QUIET.gap), taps: [], act: -1 };
+// A tap on the surface counts toward a storm; a new storm restarts the 40 s.
+function stormTap() {
+  const t = performance.now() / 1000;
+  mood.taps = mood.taps.filter(x => t - x < STORM.win);
+  mood.taps.push(t);
+  if (mood.taps.length < STORM.taps) return;
+  Object.assign(mood, { kind: 'storm', left: STORM.len, taps: [] });
+}
+// Steps the weather clock; returns true while the activity still eases.
+function stepMood(dt, drifting) {
+  if (mood.act < 0) mood.act = st.activity;
+  if (mood.kind) {
+    // A storm counts down in real time; a quiet spell only while the star drifts.
+    mood.left -= mood.kind === 'storm' ? dt : dt * drifting;
+    if (mood.left <= 0) Object.assign(mood, { kind: '', next: span(QUIET.gap) });
+  } else if ((mood.next -= dt * drifting) <= 0) Object.assign(mood, { kind: 'quiet', left: span(QUIET.len) });
+  const goal = mood.kind === 'storm' ? Math.max(STORM.act, st.activity) : mood.kind === 'quiet' ? Math.min(QUIET.act, st.activity) : st.activity;
+  // The change takes about 3 s, so loops and spots grow and fade.
+  mood.act += (goal - mood.act) * (1 - Math.exp(-dt / 1.5));
+  if (Math.abs(goal - mood.act) < 0.3) mood.act = goal;
+  return mood.act !== goal;
+}
 // Settings > Motion: Calm slows the drift and draws it at half the frame rate.
 const calmMotion = () => gv('motion', 'lively') === 'calm';
 // The turn button: a circular arrow, then the rate in words (Tom, 2026-11-24).
@@ -1194,8 +1224,9 @@ function diskAt(x, y) {
 function flareNear(x, y) {
   if (STARS[shown].hole) { dropAt(x, y); return; }
   const { t, prom, d } = pickAt(x, y);
-  if (t && d < reach()) { if (prom) eruptAt(t); else flareAt(t); return; }
+  if (t && d < reach()) { stormTap(); if (prom) eruptAt(t); else flareAt(t); return; }
   const s = diskAt(x, y);
+  if (s) stormTap();
   // The eye's direction in the star's frame: M's third row.
   // From the wide view out to the full star, the site grows to 2.2 times, so its arcade reads (Tom, 2026-11-25).
   if (s) flareAt(makeSite(s, [M[2][0], M[2][1], M[2][2]], 1 + 1.2 * clamp(cam.z - 1)));
@@ -1382,7 +1413,7 @@ function makeFrame() {
   // Column-major: the rot columns are M's columns; toSun is M transposed.
   f.rot.set([M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]);
   f.toSun.set([M[0][0], M[0][1], M[0][2], M[1][0], M[1][1], M[1][2], M[2][0], M[2][1], M[2][2]]);
-  const act = st.activity / 100;
+  const act = (mood.act < 0 ? st.activity : mood.act) / 100;
   sun.regions.forEach((rg, k) => {
     const fl = sun.flares.find(q => q.rg === rg);
     const boost = fl ? 1 + 1.2 * Math.exp(-fl.t / 6) : 1;
@@ -1829,6 +1860,7 @@ function frame(now) {
     if (hoverAt) readHover(true);
     const glowing = stepLit(dt);
     const dipping = stepDip(dt);
+    const brewing = stepMood(dt, drifting);
     // A still press past the cue starts the star's egg under it.
     const holding = pointer.id !== null && !pointer.drag;
     if (holding && !egg && !pointer.egg && (t0 - pointer.t0) / 1000 >= CUE && startEgg(pointer.x0, pointer.y0)) pointer.egg = true;
@@ -1860,7 +1892,7 @@ function frame(now) {
       }
     }
     frameNo++;
-    lively = zooming || turning || swaying || settling || adapting || gathering || dipping || glowing || sFading || !!egg || holding || sun.flares.length > 0 || sun.proms.some(p => p.erupt >= 0) || tde.live > 0 || !!hit || pointer.drag;
+    lively = zooming || turning || swaying || settling || adapting || gathering || dipping || glowing || brewing || sFading || !!egg || holding || sun.flares.length > 0 || sun.proms.some(p => p.erupt >= 0) || tde.live > 0 || !!hit || pointer.drag;
     busy = lively;
     // A cut voice waits for input; the loop never restarts it.
     if (drifting > 0) { mixSound(); if (soundState !== 'cut') snd.hum(shown); }
