@@ -44,8 +44,8 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Actions | `world` (tray, W opens, W closes): the world tray, one ribbon in groups; on a moon it marks the moon's world. `moons` (tray, M opens, M closes): the world and its moons, one ribbon; shows only on a world with moons (Earth). `turn` (T): Real time, ×5, ×10, ×25, ×100; each press shows the turn clock for 12 s. `info` (I): the card; again, the article |
 | Slider | None |
 | How to play | W, [ and ], M, T, L, scroll, drag, I |
-| Settings | Quality |
-| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Air, Clouds, Aurora, Lightning, Relief. Moon: Relief. Zoom: Views (Orbit, Crest). Sun: Flare. Card: Card style, Card (plays the card now). Cameras: one row per world, Free or a cut. Post: Colour split, Halation, Lens dirt, Grain. All rows but Card and Cameras persist |
+| Settings | Quality. Camera: Off or a space probe's camera over the final image (Voyager ISS) |
+| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Air, Clouds, Aurora, Lightning, Relief. Moon: Relief. Zoom: Views (Orbit, Crest). Sun: Flare. Card: Card style, Card (plays the card now). Cameras: one row per world, Free or a cut. Post: Colour split, Halation, Lens dirt, Grain. Probe camera (`shared/probecam.ts`): Mix, Frame, Lines, Bits, Gain, Colour, Register, Shading, Warp, Noise, Lost lines, Ghost, Marks, Exposure. All rows but Card and Cameras persist |
 <!-- /gen:bar -->
 
 | Gesture | Does |

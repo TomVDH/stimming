@@ -4,7 +4,11 @@
 // With every part at 0 the scene renders straight to the screen, as before.
 import { Fn, clamp, cos, dot, exp, float, floor, fract, length, log, max, min, mix, pass, renderOutput, screenCoordinate, screenSize, screenUV, smoothstep, sqrt, texture, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { NodeMaterial, QuadMesh, RenderPipeline, RenderTarget, Vector2, Vector3, type Object3D, type PerspectiveCamera, type Scene, type WebGPURenderer } from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import * as GPU from 'three/webgpu';
 import { reduced } from '../../../shared/stim.js';
+import { makeProbeCam } from '../../../shared/probecam-tsl.js';
+import type { ProbeNumbers } from '../../../shared/probecam.js';
 import { makeGlow } from './glow.ts';
 
 // Star Chart's film grain, 0.018, times 0.9 in its final pass.
@@ -62,12 +66,17 @@ type SunLike = { mesh: Object3D; u: { src: { value: Vector3 }; gain: { value: nu
 export type Post = {
   grain: { value: number }; split: { value: number }; hal: { value: number }; dirt: { value: number };
   setSplit(v: number): void; setDirt(v: number): void; useSun(sun: SunLike): void; render(): void;
+  // A probe camera's look over the final image; null is off.
+  probe(n: ProbeNumbers | null): void;
 };
 
 export function makePost(renderer: WebGPURenderer, scene: Scene, camera: PerspectiveCamera): Post {
   const grain = uniform(1), split = uniform(1), hal = uniform(1), dirt = uniform(1), time = uniform(0), dpr = uniform(1);
   const sunAt = uniform(new Vector2(-9, -9)), sunK = uniform(0), sunCol = uniform(new Vector3());
   let sun: SunLike | null = null;
+  // The probe camera builds on first use.
+  let cam: ReturnType<typeof makeProbeCam> | null = null, look: ProbeNumbers | null = null;
+  const buf = new Vector2(), camSize = new Vector2();
   // The dirt bakes once at 512 x 512: smudges in red, fine specks in green.
   const dirtRT = new RenderTarget(512, 512, { depthBuffer: false });
   const bake = new NodeMaterial();
@@ -114,8 +123,14 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
     setSplit(v) { split.value = reach(v, 3); },
     setDirt(v) { dirt.value = reach(v, 4); },
     useSun(s) { sun = s; },
+    probe(next) {
+      look = next;
+      if (!next) return;
+      cam ??= makeProbeCam(TSL, GPU, renderer);
+      cam.set(next);
+    },
     render() {
-      if (grain.value <= 0 && split.value <= 0 && hal.value <= 0 && dirt.value <= 0) { renderer.render(scene, camera); return; }
+      if (!look && grain.value <= 0 && split.value <= 0 && hal.value <= 0 && dirt.value <= 0) { renderer.render(scene, camera); return; }
       if (!baked) {
         renderer.setRenderTarget(dirtRT);
         bakeQ.render(renderer);
@@ -132,7 +147,14 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
       // Reduced motion stills the grain.
       time.value = reduced() ? 0 : performance.now() / 1000;
       dpr.value = renderer.getPixelRatio();
+      if (!look || !cam) { pipe.render(); return; }
+      // The probe camera looks at the finished frame.
+      renderer.getDrawingBufferSize(buf);
+      if (!buf.equals(camSize)) { camSize.copy(buf); cam.setSize(buf.x, buf.y); }
+      renderer.setRenderTarget(cam.input);
       pipe.render();
+      renderer.setRenderTarget(null);
+      cam.render(performance.now() / 1000, reduced());
     },
   };
 }

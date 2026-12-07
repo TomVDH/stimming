@@ -1,6 +1,6 @@
 # Probe optics: space probe camera filters
 
-Status: plan, waiting for Tom to pick the filters and the first toy · Bean: `stimming-z2kc` · Epic: `stimming-f492`
+Status: Voyager ISS built in Planetarium (Settings › Camera; tuning in Dev › Probe camera), waiting for Tom's live look; the other nine wait · Bean: `stimming-z2kc` · Epic: `stimming-f492`
 
 Tom, 2026-12-06: "we want video filtres that are baesd on the optical insturmets carried by the great probes of the last 50-60 years -- poneer 11 -voyager 1 - cassine, galileo etc -- even the very early ones".
 Then: "I am talking about the tv tube cameras -- or the ones tha tcarried fil and had it developed aboard -- soviet probes tec".
@@ -147,13 +147,15 @@ Two passes, plus one history target for ghosts and Scan; Galileo adds four small
 | Planetarium | The output node of `src/view/post.ts` renders to a texture while a filter is on; `probeNode` draws it to the screen. The exact three.js call is checked at build time. |
 | Deep Field | The same, after `finalNode` in `src/post.ts`. |
 
-A player control (a Settings chip) is visible: it waits for Tom's yes. First the filters live in Dev rows only.
+The camera is a player's setting (Tom, 2026-12-06: "the space probe camera fitlers shoudl be in user settings"): Settings › Camera. Its tuning rows stay in Dev.
 
 ## 4. Build order (after Tom's yes)
 
-1. `shared/probecam.ts` and `probecam-tsl.ts` with the Fit, Sense, Response and Show stages and Tom's first filter.
-2. The FX lab card and its parity check. The Dev rows.
-3. The first toy (Tom picks). Tom judges the filter live.
+Tom, 2026-12-06: Voyager first, in Planetarium.
+
+1. `shared/probecam.ts` and `probecam-tsl.ts` with the Fit, Sense, Response and Show stages and Voyager ISS. Done.
+2. Planetarium's Settings › Camera and its Dev rows (Probe camera). Done. Tom judges Voyager live.
+3. The GLSL twin, the FX lab card and its parity check, when Star Chart adopts it.
 4. The next filter, one at a time, each judged live.
 5. The other two toys adopt it, each in its own chat.
 

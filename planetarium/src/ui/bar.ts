@@ -7,6 +7,8 @@ import { RATES } from '../turn.ts';
 import { glyph } from './glyphs.ts';
 import { CARD_STYLES } from '../../../shared/catalog/card.js';
 import { CUTS } from '../view/cuts.ts';
+import { DEV_ROWS, readRows } from '../../../shared/devrows.js';
+import { PROBE_LOOKS, probeLook, probeUniforms, type ProbeNumbers } from '../../../shared/probecam.js';
 
 // A world's size in the tray, on a log scale of its radius.
 const sizeOf = (rKm: number) => Math.min(1, Math.max(0, 0.25 + 0.75 * (Math.log10(rKm / 6378) + 1.15) / 2.2));
@@ -49,6 +51,15 @@ const HINTS: Record<string, string> = {
 };
 
 
+// The probe camera's Dev knobs, as readRows() fills them.
+const probeKnobs: Record<string, number> = {};
+// The picked probe camera's numbers; null is off.
+export function probeNow(): ProbeNumbers | null {
+  readRows(ui, 'probe', probeKnobs);
+  const look = probeLook(String(ui.setting('probe')?.value ?? 'off'));
+  return look ? probeUniforms(look, probeKnobs) : null;
+}
+
 export const ui = initPage({ id: TOY, bar: {
   actions: [
     { verb: 'world', label: worldLabel(), onPress: () => tray()?.toggle(), tray: {
@@ -64,6 +75,11 @@ export const ui = initPage({ id: TOY, bar: {
     { verb: 'info', label: 'Info', key: 'I', onPress: () => H.info() },
   ],
   quality: true,
+  // Tom, 2026-12-06: the probe cameras are a player's setting.
+  settings: [
+    { type: 'choice', id: 'probe', label: 'Camera', hint: 'See the world through a space probe\u2019s camera.', value: 'off', persist: true,
+      options: [{ value: 'off', label: 'Off' }, ...PROBE_LOOKS.map(l => ({ value: l.id, label: l.name }))], onPick: () => H.post() },
+  ],
   dev: [
     { type: 'choice', id: 'views', group: 'Zoom', label: 'Views', hint: 'Orbit: a plain orbit and zoom. Crest: the long lens, wide and full stops.', value: 'orbit', persist: true,
       options: [{ value: 'orbit', label: 'Orbit' }, { value: 'crest', label: 'Crest' }], onPick: () => H.views() },
@@ -88,6 +104,9 @@ export const ui = initPage({ id: TOY, bar: {
     { type: 'slider', id: 'halation', group: 'Post', label: 'Halation', hint: 'The red glow film gives round bright light.', min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
     { type: 'slider', id: 'dirt', group: 'Post', label: 'Lens dirt', hint: "Smudges on the glass that catch the Sun's light.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
     { type: 'slider', id: 'grain', group: 'Post', label: 'Grain', hint: 'Film grain, even over the whole frame, still while the toy sleeps.', min: 0, max: 5, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
+    // The module's own rows, as moduleRows() builds them, typed for the bar.
+    ...DEV_ROWS.probe.rows.map(([id, label, min, max, step, value, hint]) => ({
+      type: 'slider' as const, id: `probe.${id}`, group: DEV_ROWS.probe.group, label, hint, min, max, step, value, persist: true, onInput: () => H.post() })),
     // Each world's camera cuts; C steps the shown world's.
     ...(Object.keys(CUTS) as WorldId[]).map(w => ({
       type: 'choice' as const, id: `cut_${w}`, group: 'Cameras', label: WORLDS[w].name, value: 'free',

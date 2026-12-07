@@ -118,6 +118,23 @@ export const DEV_ROWS = {
     ['grow', 'Fog patches', 0, 1, 0.01, 0, 'Mist patches creep in from the frame.'],
     ['scale', 'Drop scale', 0.1, 2, 0.001, 0.45, 'Lower makes bigger drops.'],
   ] },
+  // probeUniforms(look, knobs): 1 keeps the look's own; 0 lines or bits keeps the look's.
+  probe: { group: 'Probe camera', rows: [
+    ['mix', 'Mix', 0, 1, 0.01, 1, '0 is the clean frame.'],
+    ['frame', 'Frame', 0, 1, 1, 0, '0 fills the view. 1 is the square frame.'],
+    ['lines', 'Lines', 0, 1200, 1, 0, 'Lines across the frame. 0 is the camera\u2019s own.'],
+    ['bits', 'Bits', 0, 12, 1, 0, '0 is the camera\u2019s own.'],
+    ['gain', 'Gain', 0.2, 3, 0.01, 1, 'Light before the curve.'],
+    ['colour', 'Colour', 0, 1, 0.01, 1, '0 is the clear filter in grey.'],
+    ['register', 'Register', 0, 6, 0.01, 1, 'How far the colour frames slip.'],
+    ['shade', 'Shading', 0, 4, 0.01, 1, 'Darker corners.'],
+    ['warp', 'Warp', 0, 6, 0.01, 1, 'Barrel distortion.'],
+    ['noise', 'Noise', 0, 6, 0.01, 1, 'Random and coherent noise.'],
+    ['lost', 'Lost lines', 0, 10, 0.01, 1, 'Zero-filled line segments.'],
+    ['ghost', 'Ghost', 0, 3, 0.01, 1, 'The residual image of bright areas.'],
+    ['marks', 'Marks', 0, 1, 0.01, 1, 'The reseau dots.'],
+    ['expo', 'Exposure', 0.1, 6, 0.01, 1, 'Time between exposures.'],
+  ] },
 };
 
 /**

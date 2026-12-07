@@ -1,6 +1,6 @@
 // Planetarium: boot. The bar loads first, so stored picks set the scene.
 import { Group } from 'three/webgpu';
-import { H, ui, tray, pickWorld } from './ui/bar.ts';
+import { H, ui, tray, pickWorld, probeNow } from './ui/bar.ts';
 import { onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
 import { makeRail } from '../../shared/catalog/rail.js';
 import { canvas, fail, introDone, markReady, stage } from './setup.ts';
@@ -214,7 +214,7 @@ try {
     ui.setting(`cut_${state.world}`).set(next ? next.id : 'free', true);
   };
   H.sun = () => loop.request();
-  H.post = () => { view.post.grain.value = n('grain'); view.post.setSplit(n('split')); view.post.hal.value = n('halation'); view.post.setDirt(n('dirt')); loop.request(); };
+  H.post = () => { view.post.grain.value = n('grain'); view.post.setSplit(n('split')); view.post.hal.value = n('halation'); view.post.setDirt(n('dirt')); view.post.probe(probeNow()); loop.request(); };
   H.earth = () => {
     air.strength.value = 3 * n('air');
     aurora.strength.value = n('aurora');

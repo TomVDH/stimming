@@ -1,11 +1,11 @@
 ---
 # stimming-z2kc
 title: 'Probe optics: shared space probe camera filters'
-status: draft
+status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T04:14:10Z
-updated_at: 2026-12-07T04:28:31Z
+updated_at: 2026-12-07T04:41:07Z
 parent: stimming-f492
 ---
 
@@ -22,10 +22,11 @@ Plan: `docs/plans/probe-optics.md`.
 - [x] Pick a first set of filters
 - [x] Design the module for both renderers
 - [x] Write the plan
-- [ ] Tom picks the filters and says yes
-- [ ] Tom picks the first toy
-- [ ] Build the module in `shared/` (GLSL and TSL twins, one look table)
-- [ ] FX lab card with the parity check
-- [ ] Dev rows in `shared/devrows.js`
-- [ ] Wire into the first toy
+- [x] Tom picks the filters and says yes (Voyager first)
+- [x] Tom picks the first toy (Planetarium)
+- [x] Build the module in `shared/`: look table and the TSL path
+- [ ] GLSL twin, FX lab card with the parity check (when Star Chart adopts it)
+- [x] Dev rows in `shared/devrows.js`
+- [x] Wire into the first toy: Settings › Camera in Planetarium (Tom, 2026-12-06)
+- [ ] Tom judges Voyager ISS live
 - [ ] One filter at a time, each judged live by Tom
