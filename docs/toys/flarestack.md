@@ -45,7 +45,7 @@ Bar: v2.
 | Bottom right (slider) | Weather: calm to storm; it sets the sea state: wave height, period, chop and whitecaps |
 | Key strip | None |
 | Settings | Camera cut: ten cuts (V1 to V4 after Villeneuve, C1 to C4 after the Coens, K after Kojima, T after Tarkovsky), each wide, with the far rig small and distant behind the close rig; Far rig: 4.5 km, 7 km or 10 km; Quality, Reset |
-| Dev (`?dev`) | Time: Hour (any hour, 0 to 24). Sky: Clear sky, Cloud light, Cloud speed. Weather: Wave height, Foam, Haze, then the precipitation rows (Falling, Drops, Drop light, Drop wind). Picture: Exposure. Camera: bearing, distance, height, look-at height, lens, pan, roll (a cut loads its values into these rows). Grain. FPS: 24, 30 or 75. Flame: the mode and the fluid rows. Blast: one button that blows the far rig up, and puts it back on the next press (Dev only: Tom, 2026-11-30); Fire light (the fire's glow), Fire body (how much the fire hides what is behind it) and Wreck fire (the wreck fire's gain), not kept |
+| Dev (`?dev`) | Time: Hour (any hour, 0 to 24). Sky: Clear sky, Cloud light, Cloud speed. Weather: Wave height, Foam, Haze, Rogue wave (Send one), then the precipitation rows (Falling, Drops, Drop light, Drop wind). Picture: Exposure. Camera: bearing, distance, height, look-at height, lens, pan, roll (a cut loads its values into these rows). Grain. FPS: 24, 30 or 75. Flame: the mode and the fluid rows. Blast: one button that blows the far rig up, and puts it back on the next press (Dev only: Tom, 2026-11-30); Fire light (the fire's glow), Fire body (how much the fire hides what is behind it) and Wreck fire (the wreck fire's gain), not kept |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -171,6 +171,7 @@ The sea (`src/scene/sea.ts`):
 | `uHs` | float | Significant wave height in metres | From the weather |
 | `uHero` | float | Height of the hero rollers in metres: four long-crested waves, 95 to 260 m long, in one direction, with wave groups | 0 to 6.3 |
 | `uRed` | float | Code red, the top quarter of the Weather slider (Tom, 2026-12-06: "extremely brutal and hostile at max weather"): rollers 40% taller with short crests, nearly every crest breaks and its white water tumbles down the front face, spume streaks marble the sea, a low veil of driving spray races down the wind, and the wind blows a hurricane | 0 to 1 |
+| `uRogue` | vec4 | The rogue wave (Tom, 2026-12-06): one focused crest, 320 m long and 22 to 30 m high, that runs down the wind through the near rig and buries the cellar deck; a deep trough runs ahead of it; it breaks white near its peak and leaves foam behind; the legs and the camera take it. Code red sends one 15 to 30 s of sea time after it starts, then one every one to two minutes; the loop stays awake while one is in flight. x: crest distance past the rig; y: height; z: wavenumber; w: how hard it breaks | |
 | `uFft` | float | Gain of the FFT ocean; it drops to surface detail in heavy weather | 1 to 0.5 |
 | `uKey`, `uKeyDir` | vec3 | The sun or moon in the mirror | `KEY_GAIN` 6 |
 | `uDeep` | vec3 | The water body colour | From the hour |

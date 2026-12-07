@@ -63,8 +63,19 @@ vec3 roller(vec2 p, vec4 w, float r) {
   float side = -1.6 * a * sin(ph);
   return vec3(w.x * side, a * cos(ph), w.y * side);
 }
+// The rogue wave: one focused crest that runs down the wind through the near rig.
+// x is its crest's distance past the rig, y its height, z its wavenumber, w how hard it breaks.
+uniform vec4 uRogue;
+vec3 rogue(vec2 p) {
+  if (uRogue.y <= 0.0) return vec3(0.0);
+  float ph = uRogue.z * (dot(p, vec2(0.939, 0.343)) - uRogue.x);
+  // One crest with a deep trough before and after it; it is about 700 m wide.
+  float a = uRogue.y * exp(-pow(ph / 3.46, 2.0) - pow(dot(p, vec2(-0.343, 0.939)) / 350.0, 2.0));
+  float side = -1.3 * a * sin(ph);
+  return vec3(0.939 * side, a * cos(ph), 0.343 * side);
+}
 vec3 wave(vec2 p, float f1, float f2, float r) {
-  return disp(p, f1, f2) * uFft
+  return disp(p, f1, f2) * uFft + rogue(p)
     + ${ROLLERS.map(w => `roller(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r)`).join(' + ')};
 }`;
 const VS = /* glsl */`
@@ -99,6 +110,20 @@ vec2 spill(vec2 p, vec4 w, float r) {
   // In code red the white water tumbles down the front face.
   float cap = smoothstep(mix(0.93, 0.6, uRed), 1.0, cos(ph + 0.2 - 0.55 * uRed));
   return big * vec2(cap, exp(-t * mix(5.0, 3.5, uRed)) * (1.0 - smoothstep(0.85, 1.0, t)));
+}
+// The rogue wave's white water: x its breaking crest, y the foam it leaves behind.
+vec2 rogueSpill(vec2 p) {
+  if (uRogue.w <= 0.0) return vec2(0.0);
+  float xi = dot(p, vec2(0.939, 0.343)) - uRogue.x, ph = uRogue.z * xi;
+  float wide = exp(-pow(dot(p, vec2(-0.343, 0.939)) / 300.0, 2.0)) * uRogue.w;
+  // The crest breaks down its front face, in pieces along its length.
+  float cap = smoothstep(0.7, 1.0, cos(ph - 0.35)) * (1.0 - smoothstep(2.0, 3.0, abs(ph - 0.35)));
+  cap *= 0.55 + 0.45 * smoothstep(0.25, 0.6, vn(p * 0.025 + uTime * 0.1));
+  // Small churning lumps tumble down the face.
+  cap *= 0.55 + 0.45 * vn(p * 0.16 + vec2(uTime * 0.7, -uTime * 0.4));
+  // Behind it the sea stays white for a while.
+  float trail = exp(min(xi, 0.0) / 200.0) * (1.0 - smoothstep(-60.0, 0.0, xi));
+  return vec2(cap, trail * 0.8) * wide;
 }
 vec2 spillAll(vec2 p, float r) {
   return ${ROLLERS.map(w => `spill(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r)`).join(' + ')};
@@ -162,6 +187,10 @@ void main() {
     spume *= smoothstep(0.35, 0.65, fbm(wq * vec2(0.004, 0.015) + 7.0));
     amount = max(amount, uRed * spume * mix(0.9, 1.2, upper));
   }
+
+  // The rogue wave breaks white; near the rig the foam fluid carries its trail.
+  vec2 rg = rogueSpill(vP);
+  amount = max(amount, rg.x + rg.y * (1.0 - inFluid));
 
   /* ---- foam pattern ---- */
   // Long smears run along the wind; a warped fine noise breaks them softly.
@@ -237,7 +266,7 @@ export const seaU = {
   uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(), uFluid: tex(),
   uSizes: { value: new Vector3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size) },
   uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 },
-  uFogFar: { value: 15000 }, uRed: { value: 0 },
+  uFogFar: { value: 15000 }, uRed: { value: 0 }, uRogue: { value: new Vector4() },
   ...skyU,
   uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),
 };
@@ -257,7 +286,42 @@ export const windSpeed = () => 4 + 16 * weather + 18 * codeRed();
 export function retune() { stale = true; }
 // Heavy water moves slower than real waves of the same size.
 const SLOW = 0.6;
-export function stepSea(dt: number) { seaU.uTime.value += dt * SLOW; }
+export function stepSea(dt: number) { seaU.uTime.value += dt * SLOW; stepRogue(); }
+
+// The rogue wave (Tom, 2026-12-06): 320 m long; its height peaks as it reaches the near rig.
+const ROGUE_K = 2 * Math.PI / 320, ROGUE_C = Math.sqrt(9.81 / ROGUE_K), ROGUE_TAU = 15;
+const rogue = { t0: -1e9, a0: 0, next: -1 };
+// Sends a rogue wave; its crest reaches the near rig 39 s of sea time from now.
+export function sendRogue() {
+  rogue.t0 = seaU.uTime.value + 2.6 * ROGUE_TAU;
+  // Its crest stands 22 to 30 m high, so it buries the cellar deck at 20 m.
+  rogue.a0 = Math.min(30, Math.max(22, 2.2 * seaU.uHero.value));
+}
+export const rogueLive = () => Math.abs(seaU.uTime.value - rogue.t0) < 3 * ROGUE_TAU;
+function stepRogue() {
+  const t = seaU.uTime.value, tt = t - rogue.t0, live = rogueLive();
+  const a = live ? rogue.a0 * Math.exp(-((tt / ROGUE_TAU) ** 2)) : 0;
+  // It breaks only near its peak.
+  const b = Math.min(1, Math.max(0, (a / Math.max(rogue.a0, 1) - 0.55) / 0.3));
+  seaU.uRogue.value.set(ROGUE_C * tt, a, ROGUE_K, b * b * (3 - 2 * b));
+  // Code red sends one soon, then one every one to two minutes of sea time.
+  if (codeRed() < 0.5) { rogue.next = -1; return; }
+  if (live) return;
+  if (rogue.next < 0) rogue.next = t + 15 + 15 * Math.random();
+  else if (t > rogue.next) { sendRogue(); rogue.next = rogue.t0 + 3 * ROGUE_TAU + 60 + 60 * Math.random(); }
+}
+// The rogue's height at a point; sv takes its sideways shift and speed. It matches rogue() in the shader.
+const SV = new Vector4();
+function rogueAt(x: number, z: number, sv = SV) {
+  const r = seaU.uRogue.value;
+  sv.set(0, 0, 0, 0);
+  if (r.y <= 0) return 0;
+  const ph = r.z * (0.939 * x + 0.343 * z - r.x), across = -0.343 * x + 0.939 * z;
+  const a = r.y * Math.exp(-((ph / 3.46) ** 2) - (across / 350) ** 2);
+  const s = -1.3 * a * Math.sin(ph), v = 1.3 * a * ROGUE_K * ROGUE_C * Math.cos(ph);
+  sv.set(0.939 * s, 0.343 * s, 0.939 * v, 0.343 * v);
+  return a * Math.cos(ph);
+}
 
 // How tall a roller stands along its crest; it matches roller() in the shader.
 function alongK(k: number, across: number, len: number) {
@@ -276,7 +340,7 @@ export function rollerHeight(x: number, z: number) {
     const along = alongK(k, dx * z - dz * x, len);
     h += seaU.uHero.value * rel * grp * along * Math.cos(k * run - om * t);
   }
-  return h;
+  return h + rogueAt(x, z);
 }
 
 // The near rig's legs on the sea: x and z in metres, and their radius.
@@ -293,7 +357,8 @@ function legSway(x: number, z: number, t: number, out: Vector4) {
     const a = seaU.uHero.value * rel * grp * along, side = -1.6 * a * Math.sin(ph), sv = 1.6 * a * om * Math.cos(ph);
     sx += dx * side; sz += dz * side; vx += dx * sv; vz += dz * sv; h += a * Math.cos(ph);
   }
-  out.set(x - sx, z - sz, -vx, -vz);
+  h += rogueAt(x, z);
+  out.set(x - sx - SV.x, z - sz - SV.y, -vx - SV.z, -vz - SV.w);
   return h;
 }
 
@@ -306,7 +371,8 @@ export function runSea(renderer: WebGLRenderer) {
     seaU.uC0.value = fft.out(0);
     seaU.uC1.value = fft.out(1);
     seaU.uC2.value = fft.out(2);
-    fluid = createFoamFluid(renderer, `uniform float uTime, uRed;\n${WATER}\n${SPILL}`, seaU.uTime, seaU.uRed);
+    fluid = createFoamFluid(renderer, `uniform float uTime, uRed;\nuniform vec4 uRogue;\n${WATER}\n${SPILL}`,
+      { uTime: seaU.uTime, uRed: seaU.uRed, uRogue: seaU.uRogue });
   }
   if (stale) {
     // A new weather value changes each wave's size and keeps its phase.

@@ -50,7 +50,7 @@ void main() {
   float keep = exp(-uDt * 0.35);
   vec2 v = texture2D(uVel, vUv - texture2D(uVel, vUv).xy * uDt / L).xy * keep + uDrift * (1.0 - keep);
   // A breaking crest shoves the water forward, in uneven bursts.
-  float core = spillAll(p, 0.0).x * uBreak;
+  float core = max(spillAll(p, 0.0).x * uBreak, rogueSpill(p).x);
   v += vec2(0.939, 0.343) * core * (0.3 + 1.7 * vn(p * 0.09 + uTime * 0.2)) * 5.0 * uDt;
   // Foam stirs itself: a curl field has no sources, so it only swirls.
   vec3 nd = wtNoised(p * 0.07 + vec2(0.0, uTime * 0.06)), ne = wtNoised(p * 0.19 - vec2(uTime * 0.09, 0.0));
@@ -115,6 +115,8 @@ void main() {
   d = clamp(d, min(min(s0, s1), min(s2, s3)), max(max(s0, s1), max(s2, s3)));
   // A crest breaks in uneven patches, so the foam starts broken.
   float core = spillAll(p, 0.0).x * uBreak * (0.6 + 0.4 * vn(p * 0.11 + uTime * 0.15));
+  // The rogue wave lays its own white water, at any weather.
+  core = max(core, rogueSpill(p).x);
   // The water breaks white round each leg.
   for (int i = 0; i < 4; i++) {
     vec2 o = p - uLegs[i].xy, rel = uLegs[i].zw - uDrift;
@@ -135,7 +137,8 @@ void main() {
   gl_FragColor = vec4(d.rg, 0.0, 1.0);
 }`;
 
-export function createFoamFluid(renderer: WebGLRenderer, spill: string, uTime: IUniform<number>, uRed: IUniform<number>) {
+// shared holds the sea's uniforms that the spill code reads: uTime, uRed and uRogue.
+export function createFoamFluid(renderer: WebGLRenderer, spill: string, shared: Record<string, IUniform>) {
   const target = () => new WebGLRenderTarget(N, N, {
     type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter,
     wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping, depthBuffer: false,
@@ -146,7 +149,7 @@ export function createFoamFluid(renderer: WebGLRenderer, spill: string, uTime: I
     uVel: { value: null as Texture | null }, uDye: { value: null as Texture | null },
     uPrs: { value: null as Texture | null }, uDiv: { value: div.texture as Texture },
     uCurl: { value: curl.texture as Texture }, uHat: { value: hat.texture as Texture },
-    uDt: { value: 0 }, uBreak: { value: 0 }, uTime, uRed,
+    uDt: { value: 0 }, uBreak: { value: 0 }, ...shared,
     uLegs: { value: [0, 1, 2, 3].map(() => new Vector4(1e4, 1e4, 0, 0)) }, uLegC: { value: new Vector4() },
     uLegR: { value: 0 }, uDrift: { value: new Vector2() },
   };

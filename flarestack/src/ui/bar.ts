@@ -6,7 +6,7 @@ import { TUNE } from '../tune.ts';
 import type { TuneKey } from '../tune.ts';
 import { clock, far0, FAR_KM, hour0, setFar, setHour } from '../scene/world.ts';
 import type { FarKey, HourKey } from '../scene/world.ts';
-import { retune, setWeather, WEATHER0 } from '../sea/sea.ts';
+import { retune, sendRogue, setWeather, WEATHER0 } from '../sea/sea.ts';
 import { aim, CAM, CUTS, setCut } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { setFps, wake } from '../loop.ts';
@@ -77,6 +77,9 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     tuneRow('waves', 'Wave height', 0, 2, 'Weather'),
     tuneRow('foam', 'Foam', 0, 2),
     tuneRow('haze', 'Haze', 0.2, 3),
+    // Code red sends rogue waves on its own; this button sends one now.
+    { id: 'rogue', label: 'Rogue wave', type: 'button' as const, text: 'Send one', group: 'Weather',
+      onClick: () => { sendRogue(); wake(); } },
     ...precipDev(wake),
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; wake(); } },
