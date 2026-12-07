@@ -102,6 +102,7 @@ try {
   // Thin air on the other worlds: Rayleigh and Mie, one shell each.
   const shells = makeAirShells(SUN);
   for (const [id, s] of shells) globes[id].spin.add(s.mesh);
+  far.attach(id => globes[id].group);
   // The Sun and its flare, over the frame.
   const sun = makeSun(SUN, () => view.renderer.domElement.height);
   view.scene.add(sun.mesh);
