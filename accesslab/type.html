@@ -5,729 +5,425 @@
 <meta name="robots" content="noindex">
 <title>Font Forge · Stimming</title>
 <meta name="color-scheme" content="dark">
-<link rel="stylesheet" href="../shared/fonts/fonts.css">
-<link rel="stylesheet" href="desk.css">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/signal.css">
 <style>
-/* Full-viewport layout: compact Stimming Font Forge dock over the inert real-UI toy sandbox. */
-html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: var(--bg); color: var(--fg); font: 400 14px/1.4 var(--sans); }
-.shell { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100svh; width: 100%; }
+/* Font Forge: pick a pair on the left, judge it on the stage at the right. */
+html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; background: var(--bg); color: var(--fg); }
+.ff { display: grid; grid-template-columns: clamp(300px, 30vw, 400px) minmax(0, 1fr); height: 100svh; }
 
-.dock { background: var(--bg); border-bottom: 1px solid var(--line); padding: 0 clamp(12px, 2vw, 28px); display: grid; gap: 0; z-index: 10; }
-.dock-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 48px; }
-.dock-title { margin: 0; font: 700 16px/1 var(--sans); letter-spacing: -0.015em; color: var(--fg); }
-.dock-top .toy-bar { margin-left: 4px; }
-.dock-top .bar { margin-left: auto; margin-right: -11px; }
-.dock-top .toy-bar.bar { margin-left: 0; margin-right: 0; }
-.dock-top .w { height: 38px; font-size: 12px; }
-.dock-top .mo-btn { gap: 7px; }
-.dock-top .mo-btn svg { width: 22px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
-.dock-top .mo-sw { font-variant-numeric: tabular-nums; }
-.dock-top .mo-dim { opacity: 0.35; }
-.dock-top .sl-sys { letter-spacing: -0.08em; }
+/* ---------- the side panel ---------- */
+.side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+.side-hd { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line); }
+.side-hd h1 { margin: 0 auto 0 0; font: 700 17px/1 var(--sans); letter-spacing: -0.015em; }
+.side-hd a { height: 36px; padding: 0 8px; font: 800 11px/36px var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; color: var(--muted); text-decoration: none; }
+.side-hd a:hover { color: var(--fg); }
+.side-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); }
+.side-tabs button { appearance: none; height: 44px; border: 0; background: none; color: var(--muted); cursor: pointer; font: 800 12px/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; box-shadow: inset 0 -3px 0 transparent; }
+.side-tabs button[aria-selected="true"] { color: var(--fg); box-shadow: inset 0 -3px 0 var(--fg); }
+.side-tabs button:hover { color: var(--fg); }
+.side-body { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: thin; }
+.grp { padding: 14px 16px 6px; font: 700 10px/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 
-/* Collapsible Font Forge mixer drawer. */
-.mixer { display: grid; gap: 10px; padding: 8px 0 12px; border-top: 1px solid var(--line); }
-.mixer[hidden] { display: none; }
-.preset-bar { margin-left: -11px; }
-.preset-bar .w { height: 32px; font-size: 11px; }
-.preset-bar .sl, .mixer-foot .sl { display: none; }
-.preset-bar .sl-sys { letter-spacing: -0.08em; padding: 0 6px; }
+/* A row: a specimen in its own font, then its name and its match. */
+.fr { appearance: none; display: grid; gap: 6px; width: 100%; padding: 12px 16px 12px 13px; border: 0; border-left: 3px solid transparent; border-bottom: 1px solid var(--line); background: none; color: var(--fg); text-align: left; cursor: pointer; }
+.fr:hover { background: oklch(1 0 0 / 0.04); }
+.fr[aria-pressed="true"] { border-left-color: var(--fg); background: oklch(1 0 0 / 0.07); }
+.fr:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--fg); }
+.fr-w { font-size: 26px; line-height: 1; font-weight: 700; letter-spacing: -0.01em; }
+.fr-t { font-size: 14px; line-height: 1.3; font-weight: 400; opacity: 0.85; }
+.fr-m { font-size: 13px; line-height: 1; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.fr-meta { display: flex; gap: 10px; align-items: baseline; font: 500 11px/1.2 var(--slab); color: var(--muted); font-variant-numeric: tabular-nums; }
+.fr-meta b { font-weight: 700; color: var(--fg); }
+.fr-meta .m { margin-left: auto; }
+.fr-meta .m.hi { color: oklch(0.86 0.14 150); }
+.fr-meta .m.lo { color: oklch(0.78 0.13 60); }
+.fr-meta .tag { padding: 2px 5px; border: 1px solid currentColor; border-radius: 3px; font-size: 9.5px; letter-spacing: var(--track-bar); text-transform: uppercase; }
 
-.roles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 14px; }
-.role { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); min-width: 0; }
-.role-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
-.role-hd .hd { color: var(--fg); }
-.role-hd small { font: 500 10px/1 var(--slab); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.role-pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
-.role-tune { display: grid; grid-template-columns: minmax(0, 1fr) 70px 66px; gap: 5px; }
-.mixer :is(select, input[type="text"], input[type="number"]) {
-  width: 100%; min-width: 0; height: 30px; padding: 0 7px;
-  background: oklch(0.125 0.01 275); color: var(--fg);
-  border: 1px solid var(--line); border-radius: 2px;
-  font: 500 11.5px/1 var(--slab); font-variant-numeric: tabular-nums;
-}
-.mixer input::placeholder { color: var(--muted); opacity: 0.85; }
-.mixer select option { background: var(--bg); color: var(--fg); }
-.mixer :is(select, input):focus { outline: none; border-color: var(--focus); }
+/* Options: plain switch rows. */
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 16px; border-bottom: 1px solid var(--line); font: 800 12px/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
+.opt .sg-ui, .stagebar .sg-ui { position: relative; inset: auto; z-index: auto; overflow: visible; border-radius: 0; font-size: 12px;
+  --acc-ink: var(--fg); --acc-img: linear-gradient(var(--fg), var(--fg)); --acc-fill: var(--acc-img); --acc-on: var(--bg); }
+.side-ft { display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 8px; border-top: 1px solid var(--line); }
+.side-ft .sg-ui { position: relative; inset: auto; z-index: auto; overflow: visible; border-radius: 0; display: flex; font-size: 12px; }
+.status { margin-left: auto; padding-right: 8px; font: 500 11px/1.2 var(--slab); color: var(--muted); text-align: right; }
 
-.mixer-foot { margin-left: -11px; }
-.mixer-foot .w { height: 32px; font-size: 11px; }
-.context-label { padding: 0 11px; font: 700 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-#copyBtn { margin-left: auto; }
-.status { margin-left: 0; font: 500 11px/1 var(--slab); color: var(--muted); font-variant-numeric: tabular-nums; }
-
-.stage-host { position: relative; min-height: 0; width: 100%; height: 100%; background: var(--bg); }
+/* ---------- the stage ---------- */
+.main { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
+.stagebar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; min-height: 52px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+.stagebar .sg-ui { display: flex; align-items: center; gap: 2px 14px; flex-wrap: wrap; }
+.stagebar .sg-btn:not(.sg-ico) { padding: 0 8px; }
+.stagebar .sg-seg .sg-btn { min-width: 0; padding: 0 8px; }
+.stagebar .now { margin-left: auto; font: 500 12px/1.2 var(--slab); color: var(--muted); text-align: right; }
+.stagebar .now b { color: var(--fg); font-weight: 700; }
+.stage-host { position: relative; min-height: 0; }
 #toyFrame { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
+[hidden] { display: none !important; }
 
-@media (max-width: 1120px) { .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .roles { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  html, body { overflow: auto; }
+  .ff { grid-template-columns: 1fr; grid-template-rows: auto 70svh; height: auto; }
+  .side { max-height: 60svh; border-right: 0; border-bottom: 1px solid var(--line); }
+}
 </style>
-<div class="shell">
-  <header class="dock">
-    <div class="dock-top">
-      <h1 class="dock-title">Font Forge</h1>
-      <div class="bar toy-bar" id="toySwitch" role="tablist" aria-label="Sandbox toy">
-        <button class="w" type="button" data-toy="starchart" role="tab" aria-selected="true" aria-pressed="true">Star Chart</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" data-toy="pop" role="tab" aria-selected="false" aria-pressed="false">Pop field</button>
+
+<div class="ff">
+  <aside class="side">
+    <header class="side-hd">
+      <h1>Font Forge</h1>
+      <a href="roles.html">Text roles</a>
+      <a href="./">Toy desk</a>
+    </header>
+    <nav class="side-tabs" role="tablist" aria-label="Panel">
+      <button type="button" role="tab" data-tab="pairs">Pairs</button>
+      <button type="button" role="tab" data-tab="writing">Writing</button>
+      <button type="button" role="tab" data-tab="machine">Machine</button>
+      <button type="button" role="tab" data-tab="options">Options</button>
+    </nav>
+    <div class="side-body" id="sideBody"></div>
+    <footer class="side-ft">
+      <div class="sg-ui">
+        <button class="sg-btn" type="button" id="copyBtn"><span>Copy CSS</span></button>
+        <button class="sg-btn" type="button" id="resetBtn"><span>House</span></button>
       </div>
-      <div class="bar" role="toolbar" aria-label="Sandbox controls">
-        <button class="w mo-btn" type="button" id="motionBtn"></button>
-        <span class="sl">/</span>
-        <button class="w" type="button" id="introBtn" aria-pressed="false">Freeze intro</button>
-        <span class="sl sc-only">/</span>
-        <button class="w sc-only" type="button" id="articleBtn" aria-pressed="true">Sun article</button>
-        <span class="sl sc-only">/</span>
-        <button class="w sc-only" type="button" id="cardBtn" aria-pressed="false">Info card</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" id="dimBtn" aria-pressed="false">Dim bg</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" id="annexBtn">Annex</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" id="devBtn" aria-pressed="false">?dev</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" id="toggleMixer" aria-pressed="true">Fonts</button>
-        <span class="sl sl-sys">//</span>
-        <a class="w" href="./">Toy desk</a>
-        <span class="sl">/</span>
-        <a class="w" href="access.html">Access kit</a>
+      <span class="status" id="status" aria-live="polite"></span>
+    </footer>
+  </aside>
+
+  <main class="main">
+    <div class="stagebar">
+      <div class="sg-ui">
+        <div class="sg-seg" role="group" aria-label="Stage" id="stageSeg"></div>
+        <div class="sg-seg" role="group" aria-label="Backdrop" id="bgSeg"></div>
+        <div class="sg-seg" role="group" aria-label="Star Chart text" id="cardSeg"></div>
+        <button class="sg-btn" type="button" id="introBtn" aria-pressed="false"><span>Intro</span></button>
+        <button class="sg-btn" type="button" id="annexBtn"><span>Annex</span></button>
       </div>
+      <span class="now" id="now"></span>
     </div>
-
-    <section class="mixer" id="mixer" aria-label="Font selector">
-      <div class="bar preset-bar" id="groupBar" role="tablist" aria-label="Font groups"></div>
-      <div class="bar preset-bar" id="presets"></div>
-      <div class="roles" id="roles"></div>
-      <div class="bar mixer-foot">
-        <span class="context-label">Contextual exceptions</span>
-        <button class="w" type="button" id="flipBtn" aria-pressed="false" title="Swaps Body copy and Headers & titles">Swap titles/body</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" id="regCaseBtn" aria-pressed="false" title="Replaces ?fontflip?reg: removes all-caps">Regular case</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" id="handelBtn" aria-pressed="false" title="Uses Handel only for digits and numeric punctuation">Handel numbers</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" id="textEdgeBtn" aria-pressed="true" title="Toggles black text outlines in the bar and object tray">Text edge</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" id="iconEdgeBtn" aria-pressed="true" title="Toggles black outlines around bar icons">Icon edge</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" id="randBtn" title="Randomize fonts within the selected group">Randomize</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" id="copyBtn">Copy CSS</button>
-        <span class="sl">/</span>
-        <button class="w" type="button" id="resetBtn">Reset</button>
-        <span class="status" id="fontStatus">Ready</span>
-      </div>
-    </section>
-  </header>
-
-  <div class="stage-host">
-    <iframe id="toyFrame" title="Inert real-UI toy sandbox"></iframe>
-  </div>
+    <div class="stage-host"><iframe id="toyFrame" title="Font Forge stage"></iframe></div>
+  </main>
 </div>
+
 <script type="module">
-// Curated open-source font catalog organized into focused groups so the selector never overloads.
-const CATALOG = [
-  // Group: core (Airbus + Iosevka family)
-  { id: 'B612', label: 'B612 (Airbus · local)', stack: '"B612", system-ui, sans-serif', local: true, mono: false, groups: ['core', 'clarity'] },
-  { id: 'Iosevka Term Slab', label: 'Iosevka Term Slab (local)', stack: '"Iosevka Term Slab", ui-monospace, monospace', local: true, mono: true, groups: ['core', 'daring', 'clarity', 'signage'] },
-  { id: 'Iosevka Charon', label: 'Iosevka Charon (sans)', stack: '"Iosevka Charon", system-ui, sans-serif', gf: 'Iosevka+Charon:wght@300;400;500;700', mono: false, groups: ['core'] },
-  { id: 'Iosevka Charon Mono', label: 'Iosevka Charon Mono', stack: '"Iosevka Charon Mono", ui-monospace, monospace', gf: 'Iosevka+Charon+Mono:wght@300;400;500;700', mono: true, groups: ['core'] },
+// @ts-check
+// Two voices: Writing sets --sans, Machine sets --slab. Trial fonts load from Google Fonts here only.
 
-  // Group: daring (Playful & daring ink-trap / retro-futuristic)
-  { id: 'Bricolage Grotesque', label: 'Bricolage Grotesque', stack: '"Bricolage Grotesque", system-ui, sans-serif', gf: 'Bricolage+Grotesque:wght@400;500;600;700;800', mono: false, groups: ['daring'] },
-  { id: 'Space Grotesk', label: 'Space Grotesk', stack: '"Space Grotesk", system-ui, sans-serif', gf: 'Space+Grotesk:wght@400;500;600;700', mono: false, groups: ['daring'] },
-  { id: 'Syne', label: 'Syne (display)', stack: '"Syne", system-ui, sans-serif', gf: 'Syne:wght@400;600;700;800', mono: false, groups: ['daring'] },
-  { id: 'Martian Mono', label: 'Martian Mono', stack: '"Martian Mono", ui-monospace, monospace', gf: 'Martian+Mono:wght@400;500;700;800', mono: true, groups: ['daring'] },
-
-  // Group: clarity (Cockpit & extreme accessibility)
-  { id: 'Atkinson Hyperlegible Next', label: 'Atkinson Hyperlegible Next', stack: '"Atkinson Hyperlegible Next", system-ui, sans-serif', gf: 'Atkinson+Hyperlegible+Next:wght@300;400;500;600;700;800', mono: false, groups: ['clarity'] },
-  { id: 'Atkinson Hyperlegible Mono', label: 'Atkinson Hyperlegible Mono', stack: '"Atkinson Hyperlegible Mono", ui-monospace, monospace', gf: 'Atkinson+Hyperlegible+Mono:wght@400;500;700;800', mono: true, groups: ['clarity'] },
-
-  // Group: signage (Condensed & industrial signage matching Iosevka verticality)
-  { id: 'Barlow Semi Condensed', label: 'Barlow Semi Condensed', stack: '"Barlow Semi Condensed", system-ui, sans-serif', gf: 'Barlow+Semi+Condensed:wght@400;500;600;700;800', mono: false, groups: ['signage'] },
-  { id: 'Spline Sans Mono', label: 'Spline Sans Mono', stack: '"Spline Sans Mono", ui-monospace, monospace', gf: 'Spline+Sans+Mono:wght@400;500;600;700', mono: true, groups: ['signage'] },
+/** @typedef {{ id: string, gf?: string, local?: boolean, kind: 'writing' | 'machine', tag?: string }} Font */
+/** @type {Font[]} */
+const FONTS = [
+  { id: 'B612', local: true, kind: 'writing', tag: 'House' },
+  { id: 'Atkinson Hyperlegible Next', gf: 'wght@400;700;800', kind: 'writing' },
+  { id: 'IBM Plex Sans', gf: 'wght@400;700', kind: 'writing' },
+  { id: 'Red Hat Text', gf: 'wght@400;700', kind: 'writing' },
+  { id: 'Geist', gf: 'wght@400;700;800', kind: 'writing' },
+  { id: 'Chivo', gf: 'wght@400;700;800', kind: 'writing' },
+  { id: 'Overpass', gf: 'wght@400;700;800', kind: 'writing' },
+  { id: 'Space Grotesk', gf: 'wght@400;700', kind: 'writing' },
+  { id: 'Instrument Sans', gf: 'wght@400;700', kind: 'writing' },
+  { id: 'Schibsted Grotesk', gf: 'wght@400;700;800', kind: 'writing' },
+  { id: 'Barlow Semi Condensed', gf: 'wght@400;700;800', kind: 'writing' },
+  { id: 'Bricolage Grotesque', gf: 'wght@400;700;800', kind: 'writing' },
+  { id: 'Sora', gf: 'wght@400;700;800', kind: 'writing' },
+  { id: 'Iosevka Charon', gf: 'wght@400;700', kind: 'writing' },
+  { id: 'Iosevka Term Slab', local: true, kind: 'machine', tag: 'House' },
+  { id: 'B612 Mono', gf: 'wght@400;700', kind: 'machine' },
+  { id: 'IBM Plex Mono', gf: 'wght@400;700', kind: 'machine' },
+  { id: 'Red Hat Mono', gf: 'wght@400;700', kind: 'machine' },
+  { id: 'Geist Mono', gf: 'wght@400;700;800', kind: 'machine' },
+  { id: 'Chivo Mono', gf: 'wght@400;700;800', kind: 'machine' },
+  { id: 'Overpass Mono', gf: 'wght@400;700', kind: 'machine' },
+  { id: 'Space Mono', gf: 'wght@400;700', kind: 'machine' },
+  { id: 'JetBrains Mono', gf: 'wght@400;700;800', kind: 'machine' },
+  { id: 'Martian Mono', gf: 'wght@400;700;800', kind: 'machine' },
+  { id: 'Atkinson Hyperlegible Mono', gf: 'wght@400;700;800', kind: 'machine' },
+  { id: 'Spline Sans Mono', gf: 'wght@400;700', kind: 'machine' },
+  { id: 'Fragment Mono', kind: 'machine' },
+  { id: 'Iosevka Charon Mono', gf: 'wght@400;700', kind: 'machine' },
+  { id: 'Zilla Slab', gf: 'wght@400;700', kind: 'machine' },
 ];
-const BY_ID = Object.fromEntries(CATALOG.map(f => [f.id, f]));
+const BY_ID = Object.fromEntries(FONTS.map(f => [f.id, f]));
+// Single quotes: the stack also goes into style attributes.
+const stack = (/** @type {string} */ id) => BY_ID[id]?.kind === 'machine' ? `'${id}', ui-monospace, monospace` : `'${id}', system-ui, sans-serif`;
 
-const GROUPS = [
-  { id: 'palettes', label: 'Role palettes' },
-  { id: 'core', label: 'Core & Iosevka' },
-  { id: 'daring', label: 'Playful & Daring' },
-  { id: 'clarity', label: 'Cockpit & Clarity' },
-  { id: 'signage', label: 'Signage & Condensed' },
-  { id: 'all', label: `All (${CATALOG.length})` },
+// Pairs: [name, writing, machine, group].
+const PAIRS = [
+  ['House', 'B612', 'Iosevka Term Slab', 'House'],
+  ['Airbus', 'B612', 'B612 Mono', 'One family'],
+  ['Plex', 'IBM Plex Sans', 'IBM Plex Mono', 'One family'],
+  ['Red Hat', 'Red Hat Text', 'Red Hat Mono', 'One family'],
+  ['Geist', 'Geist', 'Geist Mono', 'One family'],
+  ['Chivo', 'Chivo', 'Chivo Mono', 'One family'],
+  ['Overpass', 'Overpass', 'Overpass Mono', 'One family'],
+  ['Atkinson', 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible Mono', 'One family'],
+  ['Iosevka', 'Iosevka Charon', 'Iosevka Term Slab', 'One family'],
+  ['Space', 'Space Grotesk', 'Space Mono', 'One family'],
+  ['Cockpit', 'Atkinson Hyperlegible Next', 'Iosevka Term Slab', 'House machine'],
+  ['Plex slab', 'IBM Plex Sans', 'Iosevka Term Slab', 'House machine'],
+  ['Grotesk', 'Schibsted Grotesk', 'Iosevka Term Slab', 'House machine'],
+  ['Airbus code', 'B612', 'JetBrains Mono', 'House writing'],
+  ['Airbus wide', 'B612', 'Martian Mono', 'House writing'],
+  ['Signage', 'Barlow Semi Condensed', 'Spline Sans Mono', 'Mixed'],
+  ['Editorial', 'Instrument Sans', 'Fragment Mono', 'Mixed'],
+  ['Retro', 'Bricolage Grotesque', 'Martian Mono', 'Mixed'],
 ];
 
-const ROLES = [
-  { key: 'bar', label: 'Headers & titles' },
-  { key: 'page', label: 'Body copy' },
-  { key: 'head', label: 'Labels', follow: true },
-  { key: 'data', label: 'Info spans', follow: true },
-];
+const STORE = 'stimming.fontforge.v2';
+const HOUSE = { writing: 'B612', machine: 'Iosevka Term Slab' };
+const DEFAULT = { ...HOUSE, tab: 'pairs', stage: 'specimen', bg: 'dark', card: 'article', intro: false, handel: false, regCase: false, textEdge: true, iconEdge: true };
+/** @type {typeof DEFAULT} */
+let state = { ...DEFAULT };
+try { state = { ...DEFAULT, ...JSON.parse(localStorage.getItem(STORE) || '{}') }; } catch {}
+if (!BY_ID[state.writing]) state.writing = HOUSE.writing;
+if (!BY_ID[state.machine]) state.machine = HOUSE.machine;
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {} };
 
-const DEFAULT = {
-  toy: 'starchart',
-  page: { font: 'B612', custom: '', w: 'auto', ls: '' },
-  bar:  { font: 'Iosevka Term Slab', custom: '', w: 'auto', ls: '' },
-  head: { font: '@page', custom: '', w: 'auto', ls: '' },
-  data: { font: '@bar', custom: '', w: 'auto', ls: '' },
-  group: 'core',
-  flipped: false,
-  regCase: false,
-  handelNumbers: false,
-  textEdge: true,
-  iconEdge: true,
-  dev: false,
-  cardMode: 'article',
-  dimBg: false,
-  freezeIntro: false,
+const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s));
+const statusEl = $('#status');
+const frame = /** @type {HTMLIFrameElement} */ ($('#toyFrame'));
+const say = (/** @type {string} */ t) => { statusEl.textContent = t; };
+
+// ---------- fonts and their measured shape ----------
+const gfHref = (/** @type {Font} */ f, plain = false) =>
+  `https://fonts.googleapis.com/css2?family=${f.id.replace(/ /g, '+')}${f.gf && !plain ? `:${f.gf}` : ''}&display=swap`;
+/** Adds a font's sheet to a document once; a bad weight list falls back to the plain family. */
+function linkFont(/** @type {Document} */ doc, /** @type {Font} */ f) {
+  if (f.local) return Promise.resolve();
+  const id = `gf-${f.id.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  const old = /** @type {HTMLLinkElement | null} */ (doc.getElementById(id));
+  if (old) return Promise.resolve();
+  return new Promise(res => {
+    const l = doc.createElement('link');
+    l.id = id; l.rel = 'stylesheet'; l.href = gfHref(f);
+    l.onload = () => res(undefined);
+    l.onerror = () => { if (l.dataset.plain) return res(undefined); l.dataset.plain = '1'; l.href = gfHref(f, true); };
+    doc.head.append(l);
+  });
+}
+
+/** x: the x-height in em. w: the mean advance of a lower-case letter in em. ink: stroke darkness at 400, 0 to 1. */
+/** @type {Record<string, { x: number, w: number, ink: number }>} */
+const METRIC = {};
+const cvs = Object.assign(document.createElement('canvas'), { width: 400, height: 140 });
+const ctx = /** @type {CanvasRenderingContext2D} */ (cvs.getContext('2d', { willReadFrequently: true }));
+async function measure(/** @type {Font} */ f) {
+  try { await document.fonts.load(`400 100px "${f.id}"`, 'xHabcnov'); } catch {}
+  ctx.font = `400 100px ${stack(f.id)}`;
+  const x = ctx.measureText('x').actualBoundingBoxAscent / 100;
+  const w = ctx.measureText('abcdefghijklmnopqrstuvwxyz').width / 2600;
+  // Ink: the share of the x-height band that the stems of "nov" cover.
+  const run = 'nov', adv = ctx.measureText(run).width;
+  ctx.clearRect(0, 0, cvs.width, cvs.height);
+  ctx.fillStyle = '#000'; ctx.textBaseline = 'alphabetic'; ctx.fillText(run, 0, 120);
+  const band = Math.max(1, Math.round(x * 100));
+  const px = ctx.getImageData(0, 120 - band, Math.max(1, Math.ceil(adv)), band).data;
+  let sum = 0;
+  for (let i = 3; i < px.length; i += 4) sum += px[i];
+  METRIC[f.id] = { x, w, ink: sum / 255 / (px.length / 4) };
+}
+/** How well two fonts sit on one line, 0 to 100: x-height first, then stroke darkness. */
+const match = (/** @type {string} */ a, /** @type {string} */ b) => {
+  const A = METRIC[a], B = METRIC[b];
+  if (!A || !B || !A.x || !B.x || !A.ink || !B.ink) return null;
+  const dx = Math.abs(A.x - B.x) / Math.max(A.x, B.x);
+  const di = Math.abs(A.ink - B.ink) / Math.max(A.ink, B.ink);
+  return Math.max(0, Math.round(100 - 250 * dx - 120 * di));
 };
+const matchSpan = (/** @type {number | null} */ m) =>
+  m == null ? '' : `<span class="m ${m >= 85 ? 'hi' : m < 65 ? 'lo' : ''}">match ${m}</span>`;
 
-const PRESETS_BY_GROUP = {
-  palettes: [
-    ['Stimming', { page: { font: 'B612' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Technical', { page: { font: 'Atkinson Hyperlegible Next' }, bar: { font: 'Space Grotesk' }, head: { font: '@bar' }, data: { font: 'Atkinson Hyperlegible Mono' } }],
-    ['Industrial', { page: { font: 'B612' }, bar: { font: 'Barlow Semi Condensed' }, head: { font: '@bar' }, data: { font: 'Spline Sans Mono' } }],
-    ['Editorial', { page: { font: 'B612' }, bar: { font: 'Syne' }, head: { font: '@page' }, data: { font: 'Iosevka Term Slab' } }],
-    ['Retro', { page: { font: 'B612' }, bar: { font: 'Bricolage Grotesque' }, head: { font: '@page' }, data: { font: 'Martian Mono' } }],
-  ],
-  core: [
-    ['Current (B612 + Slab)', {}],
-    ['Iosevka Trio (Charon + Mono + Slab)', { page: { font: 'Iosevka Charon' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: 'Iosevka Charon Mono' } }],
-    ['Pure Charon', { page: { font: 'Iosevka Charon' }, bar: { font: 'Iosevka Charon Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['B612 + Charon Mono', { page: { font: 'B612' }, bar: { font: 'Iosevka Charon Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-  ],
-  daring: [
-    ['Bricolage + Term Slab', { page: { font: 'Bricolage Grotesque' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Space Grotesk + Martian Mono', { page: { font: 'Space Grotesk' }, bar: { font: 'Martian Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Bricolage + Martian Mono', { page: { font: 'Bricolage Grotesque' }, bar: { font: 'Martian Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Syne Heads + Bricolage + Martian', { page: { font: 'Bricolage Grotesque' }, bar: { font: 'Martian Mono' }, head: { font: 'Syne' }, data: { font: '@bar' } }],
-  ],
-  clarity: [
-    ['Atkinson Next + Atkinson Mono', { page: { font: 'Atkinson Hyperlegible Next' }, bar: { font: 'Atkinson Hyperlegible Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Atkinson Next + Term Slab', { page: { font: 'Atkinson Hyperlegible Next' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: 'Atkinson Hyperlegible Mono' } }],
-    ['B612 + Atkinson Mono', { page: { font: 'B612' }, bar: { font: 'Atkinson Hyperlegible Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-  ],
-  signage: [
-    ['Barlow Semi + Term Slab', { page: { font: 'Barlow Semi Condensed' }, bar: { font: 'Iosevka Term Slab' }, head: { font: '@page' }, data: { font: '@bar' } }],
-    ['Barlow Semi + Spline Mono', { page: { font: 'Barlow Semi Condensed' }, bar: { font: 'Spline Sans Mono' }, head: { font: '@page' }, data: { font: '@bar' } }],
-  ],
-};
+// ---------- the side panel ----------
+const body = $('#sideBody');
+function rowPair(/** @type {(string)[]} */ [name, w, m]) {
+  const on = state.writing === w && state.machine === m;
+  const b = document.createElement('button');
+  b.className = 'fr'; b.type = 'button'; b.setAttribute('aria-pressed', String(on));
+  b.innerHTML = `<span class="fr-w" style="font-family:${stack(w)}">Arcturus</span>`
+    + `<span class="fr-m" style="font-family:${stack(m)}">Turn · ×10 / 37 ly</span>`
+    + `<span class="fr-t" style="font-family:${stack(w)}">The brightest star north of the equator.</span>`
+    + `<span class="fr-meta"><b>${name}</b><span>${w} + ${m}</span>${matchSpan(match(w, m))}</span>`;
+  b.onclick = () => { state.writing = w; state.machine = m; commit(`${name}: ${w} + ${m}`); };
+  return b;
+}
+function rowFont(/** @type {Font} */ f) {
+  const voice = f.kind;
+  const other = voice === 'writing' ? state.machine : state.writing;
+  const on = state[voice] === f.id;
+  const b = document.createElement('button');
+  b.className = 'fr'; b.type = 'button'; b.setAttribute('aria-pressed', String(on));
+  const M = METRIC[f.id];
+  const spec = voice === 'writing'
+    ? `<span class="fr-w" style="font-family:${stack(f.id)}">Vega 2.4 × the Sun</span><span class="fr-t" style="font-family:${stack(f.id)}">Twenty-five light years away, and it spins fast.</span>`
+    : `<span class="fr-m" style="font-family:${stack(f.id)}">Star / Turn · ×10 / Info</span><span class="fr-t" style="font-family:${stack(f.id)}">Arcturus moves a full Moon's width in 800 years. 0123456789</span>`;
+  b.innerHTML = spec + `<span class="fr-meta"><b>${f.id}</b>${f.tag ? `<span class="tag">${f.tag}</span>` : ''}`
+    + `${M ? `<span>x ${M.x.toFixed(2)} · ink ${Math.round(M.ink * 100)}</span>` : ''}${matchSpan(match(f.id, other))}</span>`;
+  b.onclick = () => { state[voice] = f.id; commit(`${voice === 'writing' ? 'Writing' : 'Machine'}: ${f.id}`); };
+  return b;
+}
+const grp = (/** @type {string} */ t) => Object.assign(document.createElement('div'), { className: 'grp', textContent: t });
 
-const STORE = 'stimming.fontforge.v1';
-const MOTION_KEY = 'stimming.motion';
-const statusEl = document.getElementById('fontStatus');
-const frame = /** @type {HTMLIFrameElement} */ (document.getElementById('toyFrame'));
-const realRM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-let state = (() => {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORE) || 'null');
-    if (raw) {
-      return {
-        toy: raw.toy === 'pop' ? 'pop' : 'starchart',
-        page: { ...DEFAULT.page, ...(raw.page || {}) },
-        bar:  { ...DEFAULT.bar,  ...(raw.bar || {}) },
-        head: { ...DEFAULT.head, ...(raw.head || {}) },
-        data: { ...DEFAULT.data, ...(raw.data || {}) },
-        group: GROUPS.some(g => g.id === raw.group) ? raw.group : 'core',
-        flipped: Boolean(raw.flipped),
-        regCase: Boolean(raw.regCase),
-        handelNumbers: Boolean(raw.handelNumbers),
-        textEdge: raw.textEdge === undefined ? true : Boolean(raw.textEdge),
-        iconEdge: raw.iconEdge === undefined ? true : Boolean(raw.iconEdge),
-        dev: Boolean(raw.dev),
-        cardMode: ['article', 'card', 'none'].includes(raw.cardMode) ? raw.cardMode : 'article',
-        dimBg: Boolean(raw.dimBg),
-        freezeIntro: Boolean(raw.freezeIntro),
-      };
+function renderSide() {
+  for (const t of document.querySelectorAll('.side-tabs button')) t.setAttribute('aria-selected', String(/** @type {HTMLElement} */ (t).dataset.tab === state.tab));
+  const top = body.scrollTop;
+  body.replaceChildren();
+  if (state.tab === 'options') {
+    body.append(grp('Stage'), ...optRows());
+  } else if (state.tab === 'pairs') {
+    let last = '';
+    for (const p of PAIRS) {
+      if (p[3] !== last) { body.append(grp(p[3])); last = p[3]; }
+      body.append(rowPair(p));
     }
-  } catch {}
-  return structuredClone(DEFAULT);
-})();
-for (const key of ['page', 'bar', 'head', 'data']) {
-  const font = state[key].font;
-  if (!font.startsWith('@') && !BY_ID[font]) state[key].font = DEFAULT[key].font;
+  } else {
+    const voice = state.tab;
+    const other = voice === 'writing' ? state.machine : state.writing;
+    const list = FONTS.filter(f => f.kind === voice);
+    const house = list.filter(f => f.local);
+    const rest = list.filter(f => !f.local).sort((a, b) => (match(b.id, other) ?? 0) - (match(a.id, other) ?? 0));
+    body.append(grp('House'), ...house.map(rowFont), grp(`By match to ${other}`), ...rest.map(rowFont));
+  }
+  body.scrollTop = top;
+}
+document.querySelector('.side-tabs')?.addEventListener('click', e => {
+  const b = e.target instanceof Element ? e.target.closest('button') : null;
+  if (!b?.dataset.tab) return;
+  state.tab = /** @type {any} */ (b.dataset.tab); save(); body.scrollTop = 0; renderSide();
+});
+
+// Options: on or off switches, each a real Signal segment.
+const OPTS = [
+  ['handel', 'Handel numerals'],
+  ['regCase', 'No caps'],
+  ['textEdge', 'Bar text edge'],
+  ['iconEdge', 'Bar icon edge'],
+];
+function optRows() {
+  return OPTS.map(([k, label]) => {
+    const row = document.createElement('div');
+    row.className = 'opt';
+    row.innerHTML = `<span>${label}</span><div class="sg-ui"><div class="sg-seg" role="group" aria-label="${label}">`
+      + `<button class="sg-btn" type="button" data-v="0" aria-pressed="${!state[k]}"><span>Off</span></button>`
+      + `<button class="sg-btn" type="button" data-v="1" aria-pressed="${!!state[k]}"><span>On</span></button></div></div>`;
+    row.addEventListener('click', e => {
+      const b = e.target instanceof Element ? e.target.closest('button') : null;
+      if (!b) return;
+      /** @type {any} */ (state)[k] = b.dataset.v === '1'; save(); renderSide(); applyToFrame();
+    });
+    return row;
+  });
 }
 
-// Default to reduced motion (0) on first open; uses the site's exact stimming.motion switch.
-try {
-  if (localStorage.getItem(MOTION_KEY) === null) localStorage.setItem(MOTION_KEY, 'reduce');
-} catch {}
-
-const motionOn = () => {
-  try { return realRM || localStorage.getItem(MOTION_KEY) === 'reduce'; } catch { return realRM; }
-};
-
-const MOTION_GLYPH = '<svg viewBox="0 0 24 16" aria-hidden="true"><rect x="2.5" y="4" width="8.5" height="8" rx="1"/><path d="M18.2 4.5a3.5 3.5 0 1 1-3.03 1.75M13.1 7l2.07-.75.38 2.17"/></svg>';
-const motionBtn = /** @type {HTMLButtonElement} */ (document.getElementById('motionBtn'));
-function paintMotion() {
-  const rm = motionOn();
-  motionBtn.innerHTML = `${MOTION_GLYPH}<span>Motion</span><span class="mo-sw"><span class="${rm ? 'mo-dim' : ''}">1</span>/<span class="${rm ? '' : 'mo-dim'}">0</span></span>`;
-  motionBtn.setAttribute('aria-pressed', String(rm));
-  motionBtn.disabled = realRM;
-  motionBtn.title = realRM ? 'System prefers reduced motion' : `Reduced motion is ${rm ? 'on (0)' : 'off (1)'}`;
-}
-motionBtn.onclick = () => {
-  if (realRM) return;
-  try {
-    if (motionOn()) localStorage.removeItem(MOTION_KEY);
-    else localStorage.setItem(MOTION_KEY, 'reduce');
-  } catch {}
-  paintMotion();
-  loadSandbox();
-};
-paintMotion();
-
-function resolveFont(key) {
-  // Fontflip swaps the two core voices (Page <-> Bar) just as ?fontflip did.
-  const effectiveKey = state.flipped
-    ? (key === 'page' ? 'bar' : key === 'bar' ? 'page' : key)
-    : key;
-  const s = state[effectiveKey];
-  const custom = (s.custom || '').trim();
-  if (custom) return { name: custom, stack: `"${custom.replace(/"/g, '')}", system-ui, sans-serif`, local: false };
-  if (s.font === '@page') return resolveFont('page');
-  if (s.font === '@bar') return resolveFont('bar');
-  const entry = BY_ID[s.font];
-  if (entry) return { name: entry.id, stack: entry.stack, local: !!entry.local, gf: entry.gf };
-  return { name: s.font, stack: `"${s.font}", system-ui, sans-serif`, local: false };
-}
-
-function ensureFrameFont(doc, info) {
-  if (!info?.name || info.local) return;
-  const safeId = `gf-${info.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-  if (doc.getElementById(safeId)) return;
-  const qName = encodeURIComponent(info.name).replace(/%20/g, '+');
-  const primaryHref = `https://fonts.googleapis.com/css2?family=${info.gf || `${qName}:wght@400;500;700`}&display=swap`;
-  const link = doc.createElement('link');
-  link.id = safeId;
-  link.rel = 'stylesheet';
-  link.href = primaryHref;
-  link.onload = () => {
-    statusEl.textContent = `Loaded ${info.name}`;
-    const win = /** @type {any} */ (frame.contentWindow);
-    setTimeout(() => win?.__probeFitIntro?.(), 80);
+// ---------- the stage ----------
+const STAGES = [['specimen', 'Specimen'], ['starchart', 'Star Chart'], ['pop', 'Pop field']];
+const BGS = [['dark', 'Dark'], ['star', 'Star'], ['still', 'Still']];
+const CARDS = [['article', 'Article'], ['card', 'Card'], ['none', 'None']];
+function seg(/** @type {string} */ sel, /** @type {string[][]} */ list, /** @type {string} */ key, /** @type {() => void} */ after) {
+  const host = $(sel);
+  host.innerHTML = list.map(([v, l]) => `<button class="sg-btn" type="button" data-v="${v}" aria-pressed="${/** @type {any} */ (state)[key] === v}"><span>${l}</span></button>`).join('');
+  host.onclick = e => {
+    const b = e.target instanceof Element ? e.target.closest('button') : null;
+    if (!b?.dataset.v || /** @type {any} */ (state)[key] === b.dataset.v) return;
+    /** @type {any} */ (state)[key] = b.dataset.v; save(); paintStagebar(); after();
   };
-  link.onerror = () => {
-    if (link.dataset.retried) { statusEl.textContent = `Local/fallback: ${info.name}`; return; }
-    link.dataset.retried = '1';
-    link.href = `https://fonts.googleapis.com/css2?family=${qName}&display=swap`;
-  };
-  doc.head.append(link);
+}
+function paintStagebar() {
+  seg('#stageSeg', STAGES, 'stage', loadStage);
+  seg('#bgSeg', BGS, 'bg', loadStage);
+  seg('#cardSeg', CARDS, 'card', () => /** @type {any} */ (frame.contentWindow)?.__probeCardMode?.(state.card));
+  $('#bgSeg').hidden = state.stage !== 'specimen';
+  $('#cardSeg').hidden = state.stage !== 'starchart';
+  $('#introBtn').hidden = state.stage === 'specimen';
+  $('#annexBtn').hidden = state.stage === 'specimen';
+  $('#introBtn').setAttribute('aria-pressed', String(state.intro));
+  const m = match(state.writing, state.machine);
+  $('#now').innerHTML = `<b>${state.writing}</b> + <b>${state.machine}</b>${m == null ? '' : ` · match ${m}`}`;
 }
 
-const LOCAL_FONT_CSS = (() => {
-  const u = f => new URL(`../shared/fonts/${f}`, location.href).href;
-  return [
-    `@font-face { font-family: "B612"; font-weight: 400; font-display: swap; src: url("${u('B612-Regular.woff2')}") format("woff2"); }`,
-    `@font-face { font-family: "B612"; font-weight: 700; font-display: swap; src: url("${u('B612-Bold.woff2')}") format("woff2"); }`,
-    `@font-face { font-family: "Iosevka Term Slab"; font-weight: 400; font-display: swap; src: url("${u('IosevkaTermSlab-Regular.woff2')}") format("woff2"); }`,
-    `@font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url("${u('IosevkaTermSlab-Medium.woff2')}") format("woff2"); }`,
-    `@font-face { font-family: "Iosevka Term Slab"; font-weight: 700; font-display: swap; src: url("${u('IosevkaTermSlab-Bold.woff2')}") format("woff2"); }`,
-    `@font-face { font-family: "Iosevka Term Slab"; font-weight: 800; font-display: swap; src: url("${u('IosevkaTermSlab-ExtraBold.woff2')}") format("woff2"); }`,
-    `@font-face { font-family: "Handel Gothic D"; font-weight: 400; font-display: swap; unicode-range: U+0030-0039, U+002E, U+002C, U+002B, U+002D, U+002F, U+003A, U+0025, U+00D7, U+2212; src: url("${new URL('./fonts/HandelGothicD-Light.ttf', location.href).href}") format("truetype"); }`,
-    `@font-face { font-family: "Handel Gothic D Narrow"; font-weight: 400; font-display: swap; unicode-range: U+0030-0039, U+002E, U+002C, U+002B, U+002D, U+002F, U+003A, U+0025, U+00D7, U+2212; src: url("${new URL('./fonts/HandelGothicD-Light-Narrow.ttf', location.href).href}") format("truetype"); }`,
-  ].join('\n');
+const HANDEL = (() => {
+  const u = (/** @type {string} */ f) => new URL(`./fonts/${f}`, location.href).href;
+  const range = 'U+0030-0039, U+002E, U+002C, U+002B, U+002D, U+002F, U+003A, U+0025, U+00D7, U+2212';
+  return `@font-face { font-family: "Handel Gothic D Narrow"; font-weight: 400; font-display: swap; unicode-range: ${range}; src: url("${u('HandelGothicD-Light-Narrow.ttf')}") format("truetype"); }`;
 })();
 
-function buildFrameCSS() {
-  const p = resolveFont('page'), b = resolveFont('bar'), h = resolveFont('head'), d = resolveFont('data');
-  const decl = (slot, info) => [
-    `font-family: ${info.stack} !important;`,
-    slot.w && slot.w !== 'auto' ? `font-weight: ${slot.w} !important;` : '',
-    slot.ls !== '' && !Number.isNaN(Number(slot.ls)) ? `letter-spacing: ${slot.ls}em !important;` : '',
-  ].filter(Boolean).join(' ');
-
-  return `
-${LOCAL_FONT_CSS}
-:root {
-  --sans: ${p.stack} !important;
-  --slab: ${b.stack} !important;
-  --intro-display: ${b.stack} !important;
-  --intro-detail: ${p.stack} !important;
-  --intro-nl: ${p.stack} !important;
-  --intro-tag: ${p.stack} !important;
-  --intro-tag-nl: ${p.stack} !important;
-}
-.sg-ui { --slab: ${b.stack} !important; }
-.stim-annex .about { --ax-slab: ${b.stack} !important; }
-
-/* Bar v3, Ribbon tray, Wordmark, Intro display, Star Chart display & Annex slab titles */
-.mark, .sg-home .mark, .sg-ui, .sg-bar, .sg-btn, .sg-opt, .sg-row, .sg-tip,
-.sgt-tray, .sgt-tile, .sgt-name, .sgt-page, .sgt-label, .sgt-letter,
-.intro .intro-name, .intro[data-look] .intro-name,
-.sl-card .c-name, .sl-art .a-name, .sl-art .a-eggs, .sl-art .a-egg,
-.about .ax-title h1, .about .ax-nl, .about .ax-nl b, .about .ax-series, .about .ax-play, .ax-veil span,
-.about .ax-credit .ax-word .mark, .about .ax-sig-main,
-.about .ax-article h3, .about .ax-article blockquote {
-  ${decl(state.bar, b)}
-}
-
-/* Page, Intro copy, Star Chart articles/facts, How to play prose & Annex body */
-body, .intro .intro-nl, .intro[data-look] .intro-nl, .intro .intro-tag, .intro[data-look] .intro-tag,
-.intro .intro-tag--nl, .intro[data-look] .intro-tag--nl, .intro .intro-sub, .intro[data-look] .intro-sub,
-.sg-ui .sg-quip, .sg-ui .sg-how-row > span, .sgt-about,
-.sl-card .c-latin, .sl-card .c-v, .sl-art, .sl-art .a-latin, .sl-art .a-v, .sl-art .a-text, .sl-art .a-src, .sl-art .a-egg-rows dd,
-.sl-art :is(.a-photo, .a-inline) figcaption,
-.about .ax-tag, .about .ax-nl span, .about .ax-empty p, .about .ax-attr li, .about .ax-attr-what, .about .ax-attr-by,
-.about .ax-article, .about .ax-article p, .about .ax-article li, .about .ax-article blockquote footer, .about .ax-fig figcaption {
-  ${decl(state.page, p)}
-}
-
-/* Sheet titles, Ribbon titles, Group headings, Star Chart fact keys & Annex rubrics */
-.sg-ui :is(.sg-sheet-hd, .sg-group, .sg-dev-gh > span), .sgt-info, .sgt-seg-name, .sgt-title,
-.sl-card .c-type, .sl-card .c-k, .sl-art .a-type, .sl-art .a-k, .sl-art .a-hint, .sl-card .c-hint,
-.about .ax-pair-lab, .about .ax-attr h2 {
-  ${decl(state.head, h)}
-}
-
-/* Keycaps, Dev drawer rows, Star Chart clock/sun ratio, Intro tags & Annex metadata/footer */
-.sg-ui .sg-input kbd, .sg-ui .sg-input small, .sg-ui .sg-cap, .sg-ui .sg-sheet-hd em,
-.sg-dev-row, .sg-dev-lb, .sg-dev-v, .sg-dev-gh small,
-.sl-clock, .sl-card .c-sun-k, .sl-card .c-hint kbd, .sl-art .a-hint kbd,
-.intro .acc, .intro .intro-tech .tag, .intro-snd, .intro-num, .intro-loader > .intro-note, .intro-loader > .intro-wait,
-.about .ax-tech, .about .ax-tech .tag, .about .ax-pair, .about .ax-pair-line, .about .ax-pair-play,
-.about .ax-attr-ver, .about .ax-attr-lic, .about .ax-credit, .about .ax-sig-pre, .about .ax-sig-post,
-.about .ax-article code {
-  ${decl(state.data, d)}
-}
-
-/* Consistent pixel-locked gutters across narrow (Iosevka) and wide (B612) fonts. */
-.about .ax-col { max-width: 1040px !important; width: 100% !important; }
-.about .ax-aside { max-width: min(36vw, 400px) !important; }
-.sg-ui .sg-how-row { grid-template-columns: 96px minmax(0, 1fr) !important; column-gap: 14px !important; }
-.sg-dev-row { grid-template-columns: 112px minmax(0, 1fr) 52px !important; }
-.sl-art { width: min(560px, 88%) !important; }
-.sl-art .a-facts { grid-template-columns: 124px minmax(0, 1fr) !important; column-gap: 16px !important; }
-.sl-card .c-facts { grid-template-columns: 108px minmax(0, 1fr) !important; column-gap: 16px !important; }
-
-${state.handelNumbers ? `
-.sg-ui .sg-step-now, .sg-ui .sg-dev-v, .sl-clock, .sl-card :is(.c-v, .c-sun-k), .sl-art .a-v,
-.sgt-tray .sgt-name[data-kind="star"] {
-  font-family: "Handel Gothic D Narrow", ${d.stack} !important;
-}` : ''}
-${state.textEdge ? '' : `
-.sg-bar :is(.sg-btn > span, .sg-slider > span), .sg-tip,
-.sg-home .mark span, .sg-mm :is(.sg-go, .sg-pipe) span,
-.sgt-tray :is(.sgt-info, .sgt-name, .sgt-seg-name, .sgt-page), .sgt-about {
-  -webkit-text-stroke: 0 !important; text-shadow: none !important;
-}`}
-.sg-ui .sg-bar .sg-btn svg { stroke-width: 1.75; }
-.sg-ui .sg-bar .sg-cap { -webkit-text-stroke-width: ${state.iconEdge ? '0.6px' : '0'} !important; }
-${state.iconEdge ? `
-.sg-ui .sg-bar:not(.is-boxed) .sg-btn svg {
-  filter: drop-shadow(0.35px 0 0 #000) drop-shadow(-0.35px 0 0 #000)
-    drop-shadow(0 0.35px 0 #000) drop-shadow(0 -0.35px 0 #000)
-    drop-shadow(0.25px 0.25px 0 #000) drop-shadow(-0.25px 0.25px 0 #000)
-    drop-shadow(0.25px -0.25px 0 #000) drop-shadow(-0.25px -0.25px 0 #000);
-}` : `
-.sg-ui .sg-bar .sg-btn svg { filter: none !important; }
-`}
-${state.regCase
-  ? '*, *::before, *::after { text-transform: none !important; }'
-  : '.sg-ui .sg-how-row { text-transform: uppercase !important; letter-spacing: 0.06em !important; }'}
-`.trim();
+/** The stage's override: the two tokens, plus the few rules that name a family outright. */
+function frameCSS() {
+  const W = stack(state.writing), M = stack(state.machine);
+  return `${HANDEL}
+:root { --sans: ${W} !important; --slab: ${M} !important;
+  --intro-display: ${M} !important; --intro-detail: ${W} !important; --intro-nl: ${W} !important; --intro-tag: ${W} !important; --intro-tag-nl: ${W} !important; }
+.sg-ui { --slab: ${M} !important; }
+.stim-annex .about { --ax-slab: ${M} !important; }
+.sl-card--caption p, .cat-card--caption p, .sl-clock, .cat-clock { font-family: ${M} !important; }
+${state.handel ? `.tx-value, .sg-step-now, .sg-dev-v, .sl-clock, .sl-card .c-line, .sl-card .c-size, .sl-art .a-facts dd, .sl-art .a-size { font-family: "Handel Gothic D Narrow", ${W} !important; }` : ''}
+${state.textEdge ? '' : `.sg-bar :is(.sg-btn > span, .sg-slider > span), .sg-tip, .sg-grp::before, .sg-home .mark span, .sgt-tray :is(.sgt-info, .sgt-name, .sgt-seg-name, .sgt-page) { -webkit-text-stroke: 0 !important; }`}
+${state.iconEdge ? '' : `.sg-ui .sg-bar .sg-btn svg { filter: none !important; } .sg-ui .sg-bar .sg-cap { -webkit-text-stroke: 0 !important; }`}
+${state.regCase ? '*, *::before, *::after { text-transform: none !important; }' : ''}`;
 }
 
 /** @type {MutationObserver | null} */
 let headObs = null;
-
 function applyToFrame() {
-  try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {}
+  paintStagebar();
   const doc = frame.contentDocument;
-  const win = /** @type {any} */ (frame.contentWindow);
   if (!doc?.head) return;
-  for (const k of ['page', 'bar', 'head', 'data']) ensureFrameFont(doc, resolveFont(k));
-  let st = doc.getElementById('stim-type-probe');
-  if (!st) { st = doc.createElement('style'); st.id = 'stim-type-probe'; }
-  st.textContent = buildFrameCSS();
+  linkFont(doc, BY_ID[state.writing]); linkFont(doc, BY_ID[state.machine]);
+  let st = doc.getElementById('ff-override');
+  if (!st) { st = doc.createElement('style'); st.id = 'ff-override'; }
+  st.textContent = frameCSS();
   if (doc.head.lastElementChild !== st) doc.head.append(st);
-  doc.documentElement.classList.toggle('probe-dim', state.dimBg);
-  win?.__probeFreezeIntro?.(state.freezeIntro);
-  win?.__probeFitIntro?.();
+  setTimeout(() => /** @type {any} */ (frame.contentWindow)?.__probeFitIntro?.(), 300);
 }
 
-function paintToyChrome() {
-  const isSC = state.toy === 'starchart';
-  document.querySelectorAll('#toySwitch button').forEach(b => {
-    const on = b.dataset.toy === state.toy;
-    b.setAttribute('aria-selected', String(on));
-    b.setAttribute('aria-pressed', String(on));
-  });
-  document.querySelectorAll('.sc-only').forEach(el => { /** @type {HTMLElement} */ (el).hidden = !isSC; });
-  document.getElementById('articleBtn').setAttribute('aria-pressed', String(state.cardMode === 'article'));
-  document.getElementById('cardBtn').setAttribute('aria-pressed', String(state.cardMode === 'card'));
-}
-
-function loadSandbox() {
-  headObs?.disconnect();
-  headObs = null;
-  paintToyChrome();
-  const name = state.toy === 'pop' ? 'Pop field' : 'Star Chart';
-  statusEl.textContent = `Loading ${name} sandbox…`;
+function loadStage() {
+  headObs?.disconnect(); headObs = null;
+  paintStagebar();
   frame.onload = () => {
-    const doc = frame.contentDocument;
-    const win = /** @type {any} */ (frame.contentWindow);
+    const doc = frame.contentDocument, win = /** @type {any} */ (frame.contentWindow);
     if (!doc?.head) return;
     applyToFrame();
+    // Toys add sheets late; the override stays last.
     headObs = new MutationObserver(() => {
-      const st = doc.getElementById('stim-type-probe');
+      const st = doc.getElementById('ff-override');
       if (st && doc.head.lastElementChild !== st) doc.head.append(st);
     });
     headObs.observe(doc.head, { childList: true });
-    if (state.toy === 'starchart') {
-      // Wait one tick for async article/card init inside the sandbox, then sync mode.
-      setTimeout(() => {
-        if (state.cardMode !== 'article') win?.__probeCardMode?.(state.cardMode);
-        if (state.freezeIntro) win?.__probeFreezeIntro?.(true);
-      }, 220);
-    } else if (state.freezeIntro) {
-      setTimeout(() => win?.__probeFreezeIntro?.(true), 120);
-    }
-    statusEl.textContent = `${name} sandbox ready (${motionOn() ? 'Motion 0' : 'Motion 1'})`;
+    if (state.stage !== 'specimen') setTimeout(() => {
+      if (state.stage === 'starchart') win?.__probeCardMode?.(state.card);
+      if (state.intro) win?.__probeFreezeIntro?.(true);
+    }, 240);
   };
-  frame.src = `type-sandbox.html?toy=${state.toy}${state.dev ? '&dev' : ''}`;
+  frame.src = state.stage === 'specimen' ? `type-specimen.html?bg=${state.bg}` : `type-sandbox.html?toy=${state.stage}`;
 }
 
-// Render master font group toggle + group-filtered presets + role selectors.
-function visibleCatalog(selectedFont) {
-  const list = ['all', 'palettes'].includes(state.group) ? CATALOG : CATALOG.filter(f => f.groups.includes(state.group));
-  if (selectedFont && !selectedFont.startsWith('@') && BY_ID[selectedFont] && !list.some(f => f.id === selectedFont)) {
-    return [BY_ID[selectedFont], ...list];
-  }
-  return list;
-}
-
-function buildGroups() {
-  const host = document.getElementById('groupBar');
-  host.replaceChildren();
-  GROUPS.forEach((g, i) => {
-    if (i) host.append(Object.assign(document.createElement('span'), { className: g.id === 'all' ? 'sl sl-sys' : 'sl', textContent: g.id === 'all' ? '//' : '/' }));
-    const b = Object.assign(document.createElement('button'), { className: 'w', type: 'button', textContent: g.label });
-    b.setAttribute('role', 'tab');
-    b.setAttribute('aria-selected', String(state.group === g.id));
-    b.setAttribute('aria-pressed', String(state.group === g.id));
-    b.onclick = () => {
-      state.group = g.id;
-      try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {}
-      buildGroups();
-      buildPresets();
-      buildRoles();
-    };
-    host.append(b);
-  });
-}
-
-function buildPresets() {
-  const host = document.getElementById('presets');
-  host.replaceChildren();
-  const list = state.group === 'all'
-    ? [PRESETS_BY_GROUP.core[0], PRESETS_BY_GROUP.core[1], PRESETS_BY_GROUP.daring[0], PRESETS_BY_GROUP.clarity[0], PRESETS_BY_GROUP.signage[0]]
-    : (PRESETS_BY_GROUP[state.group] || PRESETS_BY_GROUP.core);
-  list.forEach(([label, patch], i) => {
-    if (i) host.append(Object.assign(document.createElement('span'), { className: 'sl', textContent: '/' }));
-    const b = Object.assign(document.createElement('button'), { className: 'w', type: 'button', textContent: label });
-    b.onclick = () => {
-      const keep = { toy: state.toy, group: state.group, dev: state.dev, regCase: state.regCase, cardMode: state.cardMode, dimBg: state.dimBg, freezeIntro: state.freezeIntro };
-      state = { ...structuredClone(DEFAULT), ...keep, flipped: false };
-      for (const [k, v] of Object.entries(patch)) state[k] = { ...state[k], ...v };
-      flipBtn.setAttribute('aria-pressed', 'false');
-      buildRoles();
-      applyToFrame();
-      statusEl.textContent = `Preset: ${label}`;
-    };
-    host.append(b);
-  });
-}
-
-function buildRoles() {
-  const host = document.getElementById('roles');
-  host.replaceChildren(...ROLES.map(({ key, label, follow }) => {
-    const s = state[key];
-    const box = document.createElement('div');
-    box.className = 'role';
-    const hd = document.createElement('div');
-    hd.className = 'role-hd';
-    hd.innerHTML = `<span class="hd">${label}</span>`;
-
-    const pick = document.createElement('div');
-    pick.className = 'role-pick';
-    const sel = document.createElement('select');
-    sel.setAttribute('aria-label', `${label} font`);
-    if (follow) {
-      sel.append(new Option('Follow Page font', '@page', false, s.font === '@page'));
-      sel.append(new Option('Follow Bar font', '@bar', false, s.font === '@bar'));
-    }
-    visibleCatalog(s.font).forEach(f => sel.append(new Option(f.label, f.id, false, f.id === s.font)));
-    sel.onchange = () => { s.font = sel.value; s.custom = ''; custom.value = ''; applyToFrame(); };
-    pick.append(sel);
-
-    const tune = document.createElement('div');
-    tune.className = 'role-tune';
-    const custom = document.createElement('input');
-    custom.type = 'text';
-    custom.value = s.custom;
-    custom.placeholder = 'Custom font…';
-    custom.setAttribute('aria-label', `${label} custom font`);
-    custom.onchange = () => { s.custom = custom.value.trim(); applyToFrame(); };
-    custom.onkeydown = e => { if (e.key === 'Enter') { s.custom = custom.value.trim(); applyToFrame(); } };
-
-    const w = document.createElement('select');
-    w.setAttribute('aria-label', `${label} weight`);
-    ['auto', '300', '400', '500', '600', '700', '800'].forEach(v =>
-      w.append(new Option(v === 'auto' ? 'w auto' : `w${v}`, v, false, v === String(s.w))));
-    w.onchange = () => { s.w = w.value; applyToFrame(); };
-
-    const ls = document.createElement('input');
-    ls.type = 'number'; ls.step = '0.01'; ls.min = '-0.08'; ls.max = '0.3'; ls.value = s.ls;
-    ls.placeholder = 'ls em'; ls.title = 'Letter-spacing override (em)';
-    ls.setAttribute('aria-label', `${label} letter spacing`);
-    ls.oninput = () => { s.ls = ls.value; applyToFrame(); };
-
-    tune.append(custom, w, ls);
-    box.append(hd, pick, tune);
-    return box;
-  }));
-}
-
-// Wire toy switcher and dock controls.
-document.getElementById('toySwitch').addEventListener('click', e => {
-  const b = e.target instanceof Element ? e.target.closest('button') : null;
-  if (!b?.dataset.toy || b.dataset.toy === state.toy) return;
-  state.toy = b.dataset.toy;
-  try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {}
-  loadSandbox();
-});
-
-const introBtn = document.getElementById('introBtn');
-introBtn.setAttribute('aria-pressed', String(state.freezeIntro));
-introBtn.onclick = () => {
-  state.freezeIntro = !state.freezeIntro;
-  introBtn.setAttribute('aria-pressed', String(state.freezeIntro));
-  applyToFrame();
+$('#introBtn').onclick = () => {
+  state.intro = !state.intro; save(); paintStagebar();
+  /** @type {any} */ (frame.contentWindow)?.__probeFreezeIntro?.(state.intro);
 };
-
-const setCardMode = mode => {
-  state.cardMode = state.cardMode === mode ? 'none' : mode;
-  paintToyChrome();
-  try { localStorage.setItem(STORE, JSON.stringify(state)); } catch {}
-  /** @type {any} */ (frame.contentWindow)?.__probeCardMode?.(state.cardMode);
-};
-document.getElementById('articleBtn').onclick = () => setCardMode('article');
-document.getElementById('cardBtn').onclick = () => setCardMode('card');
-
-const dimBtn = document.getElementById('dimBtn');
-dimBtn.setAttribute('aria-pressed', String(state.dimBg));
-dimBtn.onclick = () => {
-  state.dimBg = !state.dimBg;
-  dimBtn.setAttribute('aria-pressed', String(state.dimBg));
-  applyToFrame();
-};
-
-document.getElementById('annexBtn').onclick = () => {
-  const doc = frame.contentDocument;
-  const win = frame.contentWindow;
+$('#annexBtn').onclick = () => {
+  const doc = frame.contentDocument, win = frame.contentWindow;
   if (!doc || !win) return;
   const book = doc.querySelector('.sg-read .sg-btn');
   const about = doc.querySelector('section.about');
   if (win.scrollY > 120) win.scrollTo({ top: 0, behavior: 'instant' });
   else if (book instanceof HTMLElement && !doc.documentElement.classList.contains('ax-read')) book.click();
-  else if (about) about.scrollIntoView({ behavior: 'instant' });
+  else about?.scrollIntoView({ behavior: 'instant' });
 };
 
-const devBtn = document.getElementById('devBtn');
-devBtn.setAttribute('aria-pressed', String(state.dev));
-devBtn.onclick = () => {
-  state.dev = !state.dev;
-  devBtn.setAttribute('aria-pressed', String(state.dev));
-  loadSandbox();
+/** A pick: store it, redraw the lists and the stage. */
+function commit(/** @type {string} */ msg) { save(); renderSide(); applyToFrame(); say(msg); }
+
+$('#copyBtn').onclick = async () => {
+  const css = `:root {\n  --sans: ${stack(state.writing)};\n  --slab: ${stack(state.machine)};\n}\n`;
+  try { await navigator.clipboard.writeText(css); say('Copied the two tokens'); } catch { say('The browser blocked the copy'); }
 };
+$('#resetBtn').onclick = () => { state.writing = HOUSE.writing; state.machine = HOUSE.machine; commit('House: B612 + Iosevka Term Slab'); };
 
-const mixerEl = document.getElementById('mixer');
-const toggleMixer = document.getElementById('toggleMixer');
-toggleMixer.onclick = () => {
-  const show = mixerEl.hidden;
-  mixerEl.hidden = !show;
-  toggleMixer.setAttribute('aria-pressed', String(show));
-};
-
-const flipBtn = document.getElementById('flipBtn');
-flipBtn.setAttribute('aria-pressed', String(state.flipped));
-flipBtn.onclick = () => {
-  state.flipped = !state.flipped;
-  flipBtn.setAttribute('aria-pressed', String(state.flipped));
-  applyToFrame();
-  statusEl.textContent = state.flipped ? 'Fontflip on (Body ↔ Titles swapped)' : 'Fontflip off';
-};
-
-const regCaseBtn = document.getElementById('regCaseBtn');
-regCaseBtn.setAttribute('aria-pressed', String(state.regCase));
-regCaseBtn.onclick = () => {
-  state.regCase = !state.regCase;
-  regCaseBtn.setAttribute('aria-pressed', String(state.regCase));
-  applyToFrame();
-};
-
-const handelBtn = document.getElementById('handelBtn');
-handelBtn.setAttribute('aria-pressed', String(state.handelNumbers));
-handelBtn.onclick = () => {
-  state.handelNumbers = !state.handelNumbers;
-  handelBtn.setAttribute('aria-pressed', String(state.handelNumbers));
-  applyToFrame();
-  statusEl.textContent = state.handelNumbers ? 'Handel numerals on' : 'Handel numerals off';
-};
-
-for (const key of ['textEdge', 'iconEdge']) {
-  const btn = document.getElementById(`${key}Btn`);
-  btn.setAttribute('aria-pressed', String(state[key]));
-  btn.onclick = () => {
-    state[key] = !state[key];
-    btn.setAttribute('aria-pressed', String(state[key]));
-    applyToFrame();
-    statusEl.textContent = `${key === 'textEdge' ? 'Text' : 'Icon'} edge ${state[key] ? 'on' : 'off'}`;
-  };
-}
-
-document.getElementById('randBtn').onclick = () => {
-  const pool = ['all', 'palettes'].includes(state.group) ? CATALOG : CATALOG.filter(f => f.groups.includes(state.group));
-  const sans = pool.filter(f => !f.mono);
-  const mono = pool.filter(f => f.mono);
-  const pick = list => list[Math.floor(Math.random() * list.length)].id;
-  const p = pick(sans.length ? sans : pool);
-  const b = pick(mono.length ? mono : pool);
-  state.flipped = false;
-  flipBtn.setAttribute('aria-pressed', 'false');
-  state.page = { ...DEFAULT.page, font: p };
-  state.bar = { ...DEFAULT.bar, font: b };
-  state.head = { ...DEFAULT.head, font: Math.random() < 0.75 ? '@page' : pick(sans.length ? sans : pool) };
-  state.data = { ...DEFAULT.data, font: Math.random() < 0.75 ? '@bar' : pick(mono.length ? mono : pool) };
-  buildRoles();
-  applyToFrame();
-  const gLabel = GROUPS.find(g => g.id === state.group)?.label || state.group;
-  statusEl.textContent = `Random (${gLabel}): ${p} + ${b}`;
-};
-
-document.getElementById('copyBtn').onclick = async () => {
-  try { await navigator.clipboard.writeText(buildFrameCSS() + '\n'); statusEl.textContent = 'Copied CSS overrides'; }
-  catch { statusEl.textContent = 'Copy blocked by browser'; }
-};
-
-document.getElementById('resetBtn').onclick = () => {
-  const keep = { toy: state.toy, group: state.group, dev: state.dev, cardMode: state.cardMode, dimBg: state.dimBg, freezeIntro: state.freezeIntro };
-  state = { ...structuredClone(DEFAULT), ...keep };
-  flipBtn.setAttribute('aria-pressed', 'false');
-  regCaseBtn.setAttribute('aria-pressed', 'false');
-  handelBtn.setAttribute('aria-pressed', 'false');
-  textEdgeBtn.setAttribute('aria-pressed', 'true');
-  iconEdgeBtn.setAttribute('aria-pressed', 'true');
-  buildGroups(); buildPresets(); buildRoles(); applyToFrame();
-  statusEl.textContent = 'Reset to current Stimming fonts';
-};
-
-buildGroups();
-buildPresets();
-buildRoles();
-loadSandbox();
+// Start: draw at once, then measure every font and draw again with matches.
+renderSide(); loadStage();
+say('Loading fonts');
+await Promise.all(FONTS.map(f => linkFont(document, f)));
+await Promise.all(FONTS.map(measure));
+renderSide(); paintStagebar();
+say(`${FONTS.length} fonts measured`);
 </script>
 </html>
