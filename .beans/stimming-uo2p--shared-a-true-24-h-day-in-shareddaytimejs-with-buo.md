@@ -3,8 +3,9 @@
 title: 'Shared: a true 24 h day in shared/daytime.js, with Buoy Business''s night'
 status: todo
 type: task
+priority: normal
 created_at: 2026-12-07T04:50:18Z
-updated_at: 2026-12-07T04:50:18Z
+updated_at: 2026-12-07T05:00:36Z
 parent: stimming-3s8z
 ---
 
@@ -30,7 +31,8 @@ Tom, 2026-12-06: "there is no true 24hr tod like we had in buoy business -- is t
 
 ## Checklist
 
-- [ ] Plan: a revision section in `docs/plans/daytime.md`; Tom's yes before any edit in `shared/`
+- [x] Plan: a revision section in `docs/plans/daytime.md`
+- [ ] Tom's yes on the plan before any edit in `shared/`
 - [ ] Night sky GLSL from `nightSky`: navy gradient, moon disc, halo (in `sky.js` or `atmosphere.js`)
 - [ ] Staged moon in `daytime.js`: opposite the sun, kept high; an option
 - [ ] Key light ramp to cool moonlight: compare Buoy Business's with the `light` in `daytime.js` (Tornado, Railgun); keep one

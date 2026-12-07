@@ -1,6 +1,6 @@
 # Time of day: the shared module and its reach
 
-Status: active · Bean: `stimming-5dol`
+Status: active · Beans: `stimming-5dol` (the module, done), `stimming-uo2p` (the 24 h revision: plan written, waits for Tom's yes)
 
 Tom, 2026-11-16 (decision 14 in [code-health.md](../code-health.md)): "time of day should be a module too, seeing how often it returns; lots of toys use it."
 Bean `stimming-5dol`, under epic `stimming-3s8z`.
@@ -157,3 +157,100 @@ After these, each toy with its own model needs Tom's eye: `trainride`, `window`,
 3. **Carwash's darker night.** Its comment says the night is "a little darker than the shared palette"; the code multiplies by 1.0.
 4. **Three local `skyAt`s.** `eastvan`, `walker` and `railgun` each define a `skyAt` that is not the shared one. Each one renames it when it adopts.
 5. **Motorway's lamps.** The photocell code never runs: `uRush` is 0 everywhere.
+
+## Revision: a true 24 h day (`stimming-uo2p`)
+
+Tom, 2026-12-06: "there is no true 24hr tod like we had in buoy business -- is the tod here our shared tod module? needs to be seriously revised -- check buoy business if there exists things to bring into our shared shaders".
+
+### Why
+
+- Two shared time-of-day systems exist. `daytime.js` is a staged clock on the `sky.js` palette. `atmosphere.js` with `sunmoon.js` is physics at a real date and place.
+- `daytime.js` users: Flare Stack, Fog horn, Scramble, Jet hover, Rose window, Salmon run, Sorter, Wires. Physics users: Tarp wrap, Albedo.
+- Albedo runs the physics for Brussels on 21 June. The sun goes 15.6 degrees down at most, so the night never goes dark. The moon sets at 01:26. The sky draws no moon, no moon disc, no stars and no city glow.
+- Albedo's night needs patches: a lift up to a cap of 1500, a separate lift for the haze, and a navy floor. Each patch hides a leftover of the physics.
+
+### What Buoy Business does
+
+Source: `havoc/lab/ocean/ocean.js` (Tom's own). Its star field is in `sky.js` already (`skStarField`).
+
+| Part | Buoy Business | Shared today |
+|---|---|---|
+| Sun | A fixed arc: up at 6, down at 18 (`sunTrue`) | `skyAt()` has the same arc |
+| Moon | Opposite the sun, never under 0.3 of height (about 17 degrees): every night has a moon and a silver path on the sea | `dayAt()`: a full moon opposite the sun; it is low near dusk and dawn |
+| Night sky | `nightSky()`: a navy gradient, the moon's soft disc and a halo, in linear RGB | None. Albedo and Tarp wrap each make their own |
+| Key light | Warm white, orange when low, cool moonlight `#5d6b8c` (linear about [0.42, 0.56, 1] at brightest 1) | Tornado's sun ramp, then Railgun's moon (about [0.56, 0.69, 1]) |
+| Night lifts | Exposure x1.4, the sea's body floor x0.22, the glass glow x5 | None |
+
+### Design
+
+```mermaid
+flowchart LR
+  H["hour, 0 to 24"] --> D["dayAt(hour, { moon })"]
+  D --> P["sky.js palette: zen, mid, band, anti, stars, day"]
+  D --> S["sun, moon"]
+  D --> N["night, key, lift"]
+  S --> A["atmosphereFor(sun, moon): physical lights"]
+  N --> G["skNight(dir, moon): the night sky"]
+```
+
+1. Additions only. `dayAt(hour)` with no option gives the same values as today, bit for bit. Every current user keeps its frame.
+2. `daytime.js` drives the 24 h day for every toy. A physics toy takes the sun and the moon from it, and its light from `atmosphereFor()`.
+3. The night look is shared GLSL. A toy mixes it in by `night`.
+4. `skyAt()` keeps its palette and its arc. Tornado keeps its own sun.
+
+### API additions
+
+```js
+const d = dayAt(hour, { moon: 'high' });
+d.night   // 0 by day, 1 at night: 1 - sstep(0, 0.3, day), the key light's own swap mark
+d.key     // unit direction to the key light: the sun, eased into the moon by night
+d.lift    // { expo: 1 + 0.4 * night, water: 1 - 0.78 * night, glow: 1 + 4 * night }
+// moon: 'full' (the default) keeps today's moon, [-x, -y, z].
+// moon: 'high' is Buoy Business's moon: opposite the sun, never under 0.3 of height.
+```
+
+```glsl
+// sky.js: Buoy Business's night sky, linear RGB, before the exposure.
+vec3 skNight(vec3 dir, vec3 moon);
+// sky = mix(daySky, skNight(dir, moon) + skStarField(dir, t) * stars * 0.12, night);
+```
+
+```js
+// atmosphere.js: the lights from two directions, not from a date.
+atmosphereFor(sunDir, moonDir, { fraction = 1, eyeKm = 0.02 })
+// atmosphereAt(date, lat, lon) calls it; its numbers stay the same.
+```
+
+The water needs no change in `water.js`: with the moon as the key, the glint gives the silver path. The body takes `lift.water`.
+
+### Steps
+
+One step at a time. The shared steps need Tom's yes on this plan first.
+
+| Step | File | Change | Frame |
+|---|---|---|---|
+| S1 | `shared/sky.js` | `skNight()`, new | No caller changes |
+| S2 | `shared/daytime.js` | `night`, `key`, `lift`, the `moon` option | Same for every current user; the test proves it |
+| S3 | `shared/atmosphere.js` | `atmosphereFor()`; `atmosphereAt()` calls it | Same numbers; a test proves it |
+| S4 | `fxlab/` | The Daytime card: a 24 h strip, the night parts, the two key ramps side by side | Lab only |
+| S5 | `shared/daytime.js` | The key ramp Tom picks in S4 | A change touches the eight users: a look check per toy |
+| S6 | `shared/daytime.js` | `stimming-57v0`: Tom's pick on the golden preset | See For Tom |
+| A1 | `albedo/` | The Time of day slider drives `dayAt(hour, { moon: 'high' })`; the sky takes its sun through `atmosphereFor()` | Changes: Tom judges live |
+| A2 | `albedo/` | `skNight()` and the stars replace the navy floor and the night lift | Changes: Tom judges live |
+| A3 | `albedo/` | The high moon is the key at night: moonlight on the city, a silver path on the sea | Changes: Tom judges live |
+| A4 | `albedo/` | The night lifts: exposure, the sea's body, the glass | Changes: Tom judges live |
+
+Albedo's opening keeps its look. Brussels at 17:00 on 21 June puts the sun 44 degrees up; the staged arc reaches that height at about 14:40. The page opens there. The toy turns the arc, so the sun stays behind the camera, to the left.
+
+### Proof
+
+- `tests/daytime.test.mjs`: `dayAt(h)` with no option gives today's values, bit for bit, over its 584 hours. New tests cover `night`, `key`, `lift` and both moons.
+- A new test: `atmosphereAt()` gives the same numbers before and after S3, at noon, dusk and midnight, in Brussels and Vancouver.
+- No current user passes an option, so each keeps its frame by construction. FX lab checks the seven presets.
+- Albedo: Tom judges each of A1 to A4 live, in motion.
+
+### For Tom
+
+1. **The key ramp.** Buoy Business's moonlight is bluer than the current one. A change touches the eight users. Recommendation: judge the two side by side in FX lab (S4), then pick.
+2. **The golden preset (`stimming-57v0`).** At 18.3 the sun is 4.5 degrees under the horizon. Keep 18.3 and call it last light: no frame changes. Or move it to 17.8, where the sun stands 3 degrees up: Tornado's and Jet hover's golden frames change. Recommendation: keep it and say so in the `HOURS` doc.
+3. **Albedo's sun.** The staged arc (recommended): a true night from 21:00 to 04:30, and a moon every night. Or the real sun at a better date, such as a winter full moon in Brussels: the physics stays, but the moon keeps its own times.
