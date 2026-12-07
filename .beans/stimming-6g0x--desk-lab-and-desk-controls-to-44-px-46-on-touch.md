@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T19:20:45Z
-updated_at: 2026-12-07T07:38:24Z
+updated_at: 2026-12-07T07:40:04Z
 parent: stimming-wr49
 ---
 
@@ -16,4 +16,4 @@ Tom, 2026-12-06: 44 px everywhere for lab and desk controls. Supersedes the 2026
 - [ ] Tom judges each page live
 - [x] Fix docs/plans/toybench.md step 4 when the code matches
 
-Desk page done (Tom, 2026-12-07: 'Keep, commit'): every desk button at 44 px, 46 on touch. Desk text fields, dropdowns and the colour picker at 44 px, 46 on touch (Tom, 2026-12-07: 'Keep, commit'). FX lab at 44 px, 46 on touch; the tokens now live in accesslab/desk.css (Tom, 2026-12-07: 'Keep, commit'). Left: introlab and menulab have a few small controls; not yet checked against the ruling.
+Desk page done (Tom, 2026-12-07: 'Keep, commit'): every desk button at 44 px, 46 on touch. Desk text fields, dropdowns and the colour picker at 44 px, 46 on touch (Tom, 2026-12-07: 'Keep, commit'). FX lab at 44 px, 46 on touch; the tokens now live in accesslab/desk.css (Tom, 2026-12-07: 'Keep, commit'). Menulab buttons at 44 px, 46 on touch (Tom, 2026-12-07: 'Keep, commit'). Left: introlab, 18 controls at 28 to 30 px.
