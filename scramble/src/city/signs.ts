@@ -186,7 +186,7 @@ export class Signs {
       this.glints.put(i, gx, cy, gz, col[0], col[1], col[2], size, fx, fz);
     });
     this.glints.show(signs.length);
-    this.spillMat = new MeshBasicMaterial({ map: spillTexture(), vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false });
+    this.spillMat = new MeshBasicMaterial({ map: spillTexture(), vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false });
     const pools = new Mesh(spill.geometry(), this.spillMat);
     // The pools draw after the lamp pools.
     pools.renderOrder = 2;

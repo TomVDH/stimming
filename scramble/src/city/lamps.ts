@@ -47,7 +47,7 @@ export class Lamps {
     poolGeo.rotateX(-Math.PI / 2);
     const metal = new MeshStandardMaterial({ color: 0x5a5d62, roughness: 0.6, metalness: 0.4 });
     this.head = new MeshBasicMaterial({ color: this.off.clone(), toneMapped: false });
-    this.pool = new MeshBasicMaterial({ map: poolTexture(), color: 0x000000, transparent: true, blending: AdditiveBlending, depthWrite: false });
+    this.pool = new MeshBasicMaterial({ map: poolTexture(), color: 0x000000, transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false });
     const mk = (geo: BoxGeometry | CylinderGeometry | PlaneGeometry, mat: MeshStandardMaterial | MeshBasicMaterial, cast: boolean) => {
       const m = new InstancedMesh(geo, mat, Math.max(1, n));
       m.count = n;

@@ -104,6 +104,7 @@ None.
 | `src/city/lamps.ts` | Street lamps: pole, arm, head, and a pool of light on the ground |
 | `src/city/wet.ts` | The wet uniforms and the puddle map both wet shaders share |
 | `src/city/glints.ts` | Lights mirrored in the wet road as streaks |
+| `src/city/haze.ts` | Haze: a height fog in place of three's fog chunks, deepest on the street floor, clear above 30 m |
 | `src/city/heights.ts` | The seeded random and the building height both the city and the signs use |
 | `src/city/signplace.ts` | Sign spots: up to six screens on tall street walls that face the Iso eye, and up to 90 blade signs on street walls |
 | `src/city/signs.ts` | Sign faces from one canvas atlas with made-up words, their glints and coloured light pools on the street |
@@ -137,6 +138,7 @@ None.
 | Signals | Same pass | Poles and heads in `MeshStandardMaterial`; lamps in unlit `MeshBasicMaterial`, not tone mapped | Walk lamps sit side by side, so the top view sees both |
 | Cars | Same pass | One `InstancedMesh` per kind, tapered blocks and wheels; vertex shade 1 takes the instance paint, glass, tyres and trim stay dark. Lamp bars and the taxi roof sign as unlit instanced meshes | About 90 at Ginza: saloons 34 %, tall taxis 26 % (deep indigo, some black, a rare yellow), kei cars 15 %, vans 15 %, box trucks 10 %. A car shows in its own kind's mesh only. Headlights and taxi signs grow with the dark; tail lights brighten when a car stands |
 | Signs | Same pass | Unlit quads from one canvas atlas (Helvetica Neue or Arial, 700); additive ground pools; glints | Screens: up to six, within 130 m, on walls 14 m and taller that face the Iso eye; eight designs (TSUKI, AME, YORU, KAZE, HIKARI, MACHI, MORI, HANA). Blades: one spot per 9 m of street wall, about a third used, 1.6 m out from the wall and 5 to 9 m tall, the 90 nearest the centre; twelve designs (SOBA, BAR, CAFE, SAKE and more). Screens stay lit by day; blades and pools grow with the dark. Colour gain stays at 1.2 or below so the colours do not clip to white |
+| Haze | Same pass | three's four fog chunks, swapped at import; `scene.fog` carries the layer top (`near`) and the run (`far`) | The haze thickens below 30 m. A colour dims to 1/e over 140 m of ray by day and 80 m at night; the Iso eye's slant shortens the run. By day it is the horizon greyed by half; at night a warm lamp murk. Additive pools and glints take no haze |
 | Street walkers | Same pass | A second `InstancedMesh` of the same capsules | Up to 2400 (Ginza: about 1300); they cast shadows |
 
 ### Uniforms

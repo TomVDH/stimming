@@ -5,6 +5,7 @@ import { reduced } from '../../shared/stim.js';
 import { qs } from './setup.ts';
 import { buildCity, TOKYO, WINDOWS } from './city/build.ts';
 import { WET } from './city/wet.ts';
+import { Haze } from './city/haze.ts';
 import type { City } from './city/build.ts';
 import type { Site } from './city/site.ts';
 import { findCrossings, layout } from './crowd/junction.ts';
@@ -42,6 +43,8 @@ sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.6;
 const fill = new HemisphereLight(0xffffff, 0x50483e, 1);
 scene.add(sun, sun.target, fill);
+// The Iso eye looks down at an angle; Top looks straight down.
+const haze = new Haze(scene, c => c === iso ? Math.sin(CAM.elev * Math.PI / 180) : 1);
 
 // The street lamps follow the hour, so they come before it.
 let lamps: Lamps | null = null;
@@ -85,6 +88,7 @@ function light() {
   const z = d.sky.zen, b = d.sky.band, n = d.sky.anti;
   WET.uSkyZen.value.setRGB(z[0], z[1], z[2]);
   WET.uSkyHor.value.setRGB((b[0] + n[0]) / 2, (b[1] + n[1]) / 2, (b[2] + n[2]) / 2);
+  haze.set([(b[0] + n[0]) / 2, (b[1] + n[1]) / 2, (b[2] + n[2]) / 2], d.lamps);
   lamps?.set(d.lamps);
   signs?.set(d.lamps);
   cars?.setNight(d.lamps);

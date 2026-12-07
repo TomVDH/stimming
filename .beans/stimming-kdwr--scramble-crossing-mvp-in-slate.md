@@ -25,7 +25,8 @@ An ambient junction seen from above: walk lights go green at once, crowds stream
 - [x] Look 1 Ground: asphalt grain, paving, kerbs (built; Tom judges)
 - [x] Look 2 Lane markings: centre, lane and stop lines (built; Tom judges)
 - [x] Look 3 Wet sheen: puddles, gloss, sky and light streaks (built; Tom judges)
-- [ ] Look 4 Haze and contact shadows
+- [x] Look 4a Haze (Tom, 2026-12-06: "Next: Look 4 haze")
+- [ ] Look 4b Contact shadows
 - [ ] Look 5 Facades and roof clutter
 - [ ] 7 The other seven junctions, one at a time
 - [x] Zebras stop at the kerb; dual roads close their gap; Dev view rows with Copy view JSON (Tom, 2026-12-06)
