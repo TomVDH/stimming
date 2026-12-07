@@ -163,7 +163,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/ui/farorbit.ts` | 36 | A far world's orbit mark: its star at true scale, its one orbit |
 | `src/ui/points.ts` | 112 | Moons as lit dots with small names over the stage, on the pull back only |
 | `src/facts.ts` | 41 | What the card and the article say: Earth, Jupiter, Saturn, the Moon |
-| `src/articles.ts` | 6 | The article texts; empty until step 9 |
+| `src/articles.ts` | 102 | The article texts: words, two fun facts and other names per body |
 <!-- /gen:files -->
 
 ## Render pipeline
