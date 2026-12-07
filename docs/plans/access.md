@@ -1,6 +1,6 @@
 # Access: smart icons and an access record per toy
 
-Status: active · bean `stimming-9ex4` (spike). Built: data, glyphs, and intro row (`stimming-fibc`); live `toys.json` bench previews (`stimming-7vzr`); extended access flags and gate rules (`stimming-fub2`); `calm()`, `setCalm()`, `onCalm()`, Settings > Site > Calm, and pre-play accessibility gate in `shared/` (`stimming-emro`). Open: menu glyphs, flash meter, ColorSym.
+Status: active · bean `stimming-9ex4` (spike). Built: data, glyphs, and intro row (`stimming-fibc`); live `toys.json` bench previews (`stimming-7vzr`); extended access flags and gate rules (`stimming-fub2`); `calm()`, `setCalm()`, `onCalm()`, Settings > Access > Calm, and pre-play accessibility gate in `shared/` (`stimming-emro`). Open: menu glyphs, flash meter, ColorSym.
 
 Tom, 2026-11-24: "we also need a system of smart icons and accessibility ... we want epilepsy, motor and accessibility issues -- colorsym can be useful here".
 
@@ -116,9 +116,9 @@ Who fills it:
 | Intro | The access flags under the name, then "Best with sound" always on its own line below them, set further down. Two frames after its row opens, it lands with its own Signal flash: the white box oversize for one frame, at size, held, then parting in three frames, at 30 fps. Tech tags sit in the bottom-left corner. Layouts: List, Line (flags share one line), Rail. | Any category (section 0) |
 | Menu tile | Glyphs under the label, 13 px, muted | Same categories |
 | Gate | A lean, left-aligned screen before play (Tom, 2026-12-06): the warnings as the title, one per line with its glyph; the notes as one quiet glyph and word line; Bar v3 words Play calm / Play as made, Always calm. No boxes, no detail lines. | A warn category (Light or Motion), once per toy, with the Access switch on, until the visitor picks Always calm |
-| Settings, Site | A Calm row: on or off | Every toy |
-| Settings, Site | A Colour symbols row: on or off | Toys with `colour: "needed"` |
-| Settings, Site | A Bigger targets row: on or off | Toys with `drag` in `motor` |
+| Settings, Access | Its own group under the access figure, apart from Site (Tom, 2026-12-07): an Access row (the footer switch) and a Calm row, each Off / On | Every toy |
+| Settings, Access | A Colour symbols row: on or off | Toys with `colour: "needed"` |
+| Settings, Access | A Bigger targets row: on or off | Toys with `drag` in `motor` |
 
 The Calm setting:
 
