@@ -218,6 +218,13 @@ export const DEV_ROWS = {
     ['curveB', 'Curve blue', 0.3, 4, 0.01, 1, 'Above 1 darkens mid tones: a methane band keeps only high cloud.'],
     ['sat', 'Saturation', 0, 3, 0.01, 1, 'Colour after the bands. A single band has none.'],
     ['tint', 'Tint', 0, 1, 0.01, 0, '0 is grey, as a probe sent it; 1 is the band\u2019s own colour.'],
+    ['disc', 'Disc', 0, 1, 0.01, 0, 'How much the toy\u2019s mask parts the globe from space.'],
+    ['glow', 'Disc glow', 0, 1, 0.01, 0, 'The globe\u2019s own light, on the day and the night side.'],
+    ['space', 'Space', 0, 1, 0.01, 0, 'The level of space off the globe.'],
+    ['halo', 'Halo', 0, 2, 0.01, 0, 'Light past the limb, as a hydrogen corona.'],
+    ['reach', 'Halo reach', 0.01, 0.5, 0.01, 0.1, 'How far the halo reaches, in frame heights.'],
+    ['flat', 'Flat', 0, 1, 0.01, 0, 'Reads the colour, not the light: white cloud is bright.'],
+    ['invert', 'Invert', 0, 1, 0.01, 0, 'Dark shows bright, as heat through thin cloud.'],
   ] },
 };
 

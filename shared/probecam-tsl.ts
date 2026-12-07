@@ -407,26 +407,63 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
 }
 
 // A wavelength filter on a frame in display colour, for the toy's last pass.
-// Use: const band = makeBand(TSL, GPU); out = band.node(c); band.set(n or null).
+// Use: const band = makeBand(TSL, GPU); out = band.node(c, maskAt); band.set(n or null).
+// maskAt(offset) is 1 on a globe, 0 in space, at an offset in uv.
+// Without it a disc band shows plain.
 // strength(k) fades the band in or out, 0 to 1.
 // Off, it passes the colour through; on, it shows one band in grey.
 export function makeBand(T, G) {
-  const { uniform, vec3, mix, max, pow, dot } = T;
+  const { uniform, vec2, vec3, float, mix, max, min, pow, dot, smoothstep, screenSize, screenCoordinate, fract, exp, cos, sin, If } = T;
   const v3 = (x = 1) => uniform(new G.Vector3(x, x, x));
   const U = {
     on: uniform(0), mR: v3(), mG: v3(), mB: v3(), gain: v3(), curve: v3(),
     sat: uniform(1), hue: v3(), tint: uniform(0),
+    disc: uniform(0), glow: uniform(0), space: uniform(0), halo: uniform(0), reach: uniform(0.1), flat: uniform(0), invert: uniform(0),
   };
+  // The halo marches out on 12 rays, 6 steps each, to twice its reach.
+  const RAYS = 12, STEPS = 6;
   let has = false, share = 1;
   return {
-    node(c) {
+    node(c, maskAt?) {
       // The bands weigh linear light; 2.2 is near enough to sRGB here.
       const lin = pow(max(c, 1e-6), vec3(2.2));
       const raw = vec3(dot(lin, U.mR), dot(lin, U.mG), dot(lin, U.mB)).mul(U.gain);
       const o = pow(max(raw, 1e-6), U.curve);
       const l = dot(o, vec3(0.2126, 0.7152, 0.0722));
       // A single band has three equal rows, so it comes out grey.
-      const s = mix(mix(vec3(l), o, U.sat), U.hue.mul(l), U.tint);
+      let s = mix(mix(vec3(l), o, U.sat), U.hue.mul(l), U.tint);
+      if (maskAt) {
+        const m = maskAt(vec2(0, 0));
+        // Flat reads white against colour: cloud is near 1, sea near 0.
+        const hi = max(lin.r, max(lin.g, lin.b)), lo = min(lin.r, min(lin.g, lin.b));
+        const lit = smoothstep(0.002, 0.03, hi);
+        const fl = pow(max(lo.add(1e-3).div(hi.add(1e-3)).mul(lit).mul(U.gain.x), 1e-6), U.curve.x);
+        const sig = mix(l, fl, U.flat);
+        const sg = mix(sig, lit.mul(float(1).sub(sig)), U.invert);
+        const on = U.glow.add(float(1).sub(U.glow).mul(sg));
+        // The halo: the mask's mean on rings round the pixel, off the globe only.
+        const halo = float(0).toVar();
+        If(U.disc.mul(U.halo).greaterThan(0), () => {
+          // Interleaved gradient noise turns the rays and shifts the steps per pixel.
+          const n = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189));
+          const asp = screenSize.y.div(screenSize.x);
+          let sum = float(0), norm = 0;
+          for (let j = 0; j < STEPS; j++) {
+            // Each step weighs exp(-r / reach); r runs to twice the reach.
+            const r = n.add(j).div(STEPS).mul(2), w = exp(r.negate());
+            for (let i = 0; i < RAYS; i++) {
+              const a = n.add(i).mul(Math.PI * 2 / RAYS);
+              const d = vec2(cos(a), sin(a)).mul(r).mul(U.reach).mul(vec2(asp, 1));
+              sum = sum.add(maskAt(d).mul(w));
+            }
+            norm += Math.exp(-(j + 0.5) / STEPS * 2) * RAYS;
+          }
+          halo.assign(sum.div(norm).mul(2));
+        });
+        const off = U.space.add(U.halo.mul(halo));
+        const v = mix(off, on, m);
+        s = mix(s, mix(vec3(v), U.hue.mul(v), U.tint), U.disc);
+      }
       return mix(c, pow(max(s, 1e-6), vec3(1 / 2.2)), U.on);
     },
     set(n: BandNumbers | null) {
@@ -441,6 +478,13 @@ export function makeBand(T, G) {
       U.sat.value = n.sat;
       U.hue.value.set(...n.hue);
       U.tint.value = n.tint;
+      U.disc.value = n.disc;
+      U.glow.value = n.glow;
+      U.space.value = n.space;
+      U.halo.value = n.halo;
+      U.reach.value = n.reach;
+      U.flat.value = n.flat;
+      U.invert.value = n.invert;
     },
     strength(k: number) { share = k; U.on.value = has ? k : 0; },
     get on() { return has; },

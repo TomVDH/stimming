@@ -508,13 +508,20 @@ export type ProbeBand = {
   gain: V3or1; curve: V3or1;
   // Saturation after the bands; 1 keeps it.
   sat?: number;
+  // A disc band: the toy's mask parts the globe from space.
+  disc?: BandDisc;
 };
+// glow: the disc's own light, lit or not. space: the level off the disc.
+// halo and reach: light past the limb, reach in frame heights.
+// flat: the signal from the colour, not the light. invert: dark shows bright.
+export type BandDisc = { glow: number; space: number; halo: number; reach: number; flat: number; invert: number };
 
 // The single bands, as weights on the frame's bins.
 const B = {
   uv: [0, 0.15, 0.85] as Vec3, orange: [0.75, 0.25, 0] as Vec3, red: [1, 0, 0] as Vec3, green: [0.1, 0.85, 0.05] as Vec3,
   halpha: [1.05, -0.1, 0.05] as Vec3, nir: [0.9, 0.5, -0.4] as Vec3, ch4m: [0.95, 0.05, 0] as Vec3, ch4s: [1.1, -0.1, 0] as Vec3,
 };
+const LUM: Vec3 = [0.2126, 0.7152, 0.0722];
 const k = (v: Vec3, f: number): Vec3 => [v[0] * f, v[1] * f, v[2] * f];
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 
@@ -544,21 +551,33 @@ export const PROBE_BANDS: ProbeBand[] = [
   { id: 'enhanced', name: 'Enhanced colour', m: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], gain: 1.15, curve: 1.15, sat: 1.9, hue: [1, 1, 1] },
   // Mariner 10 and Pioneer Venus releases: orange and UV, blue-white.
   { id: 'uvfalse', name: 'UV false colour', m: [add(k(B.orange, 0.35), k(B.uv, 0.45)), k(B.uv, 0.9), k(B.uv, 1.15)], gain: 1.1, curve: 1.5, hue: [1, 1, 1] },
+  // Disc bands: they need the toy's mask; without it they show plain.
+  // Lyman-alpha, 121.6 nm: the hydrogen corona glows round the globe.
+  { id: 'lya', name: 'Lyman-alpha 121.6 nm', w: LUM, gain: 0.6, curve: 0.6, hue: [0.6, 0.45, 1],
+    disc: { glow: 0.1, space: 0.02, halo: 0.9, reach: 0.18, flat: 0, invert: 0 } },
+  // Thermal IR, 10 µm, weather satellite style: cold cloud tops show white.
+  { id: 'thermal', name: 'Thermal IR 10 µm', w: LUM, gain: 1, curve: 1, hue: [1, 0.5, 0.2],
+    disc: { glow: 0.25, space: 0, halo: 0, reach: 0.1, flat: 0.85, invert: 0 } },
+  // 5 µm: heat from deep down shines through thin cloud, as Jupiter's hot spots.
+  { id: 'hot5', name: '5 µm hot spots', w: LUM, gain: 1.3, curve: 2, hue: [1, 0.35, 0.1],
+    disc: { glow: 0.04, space: 0, halo: 0, reach: 0.1, flat: 1, invert: 1 } },
 ];
 
-export type BandNumbers = { m: [Vec3, Vec3, Vec3]; gain: Vec3; curve: Vec3; sat: number; hue: Vec3; tint: number };
+export type BandNumbers = { m: [Vec3, Vec3, Vec3]; gain: Vec3; curve: Vec3; sat: number; hue: Vec3; tint: number; disc: number } & BandDisc;
 
 export const probeBand = (id: string): ProbeBand | undefined => PROBE_BANDS.find(b => b.id === id);
 
+const NO_DISC: BandDisc = { glow: 0, space: 0, halo: 0, reach: 0.1, flat: 0, invert: 0 };
 const v3 = (v: V3or1): Vec3 => (typeof v === 'number' ? [v, v, v] : v);
 // A band as Dev row values: the weights for red, green and blue out.
 export function bandFlat(b: ProbeBand): ProbeKnobs {
   const [r, g, bl] = b.m ?? [b.w!, b.w!, b.w!];
-  const gn = v3(b.gain), cv = v3(b.curve);
+  const gn = v3(b.gain), cv = v3(b.curve), d = b.disc ?? NO_DISC;
   return {
     rR: r[0], rG: r[1], rB: r[2], gR: g[0], gG: g[1], gB: g[2], bR: bl[0], bG: bl[1], bB: bl[2],
     gainR: gn[0], gainG: gn[1], gainB: gn[2], curveR: cv[0], curveG: cv[1], curveB: cv[2],
     sat: b.sat ?? 1, tint: 0,
+    disc: b.disc ? 1 : 0, glow: d.glow, space: d.space, halo: d.halo, reach: d.reach, flat: d.flat, invert: d.invert,
   };
 }
 
@@ -569,5 +588,6 @@ export function bandUniforms(b: ProbeBand, o: ProbeKnobs): BandNumbers {
     m: [[p.rR, p.rG, p.rB], [p.gR, p.gG, p.gB], [p.bR, p.bG, p.bB]],
     gain: [p.gainR, p.gainG, p.gainB], curve: [c(p.curveR), c(p.curveG), c(p.curveB)],
     sat: p.sat, hue: b.hue, tint: p.tint,
+    disc: p.disc, glow: p.glow, space: p.space, halo: p.halo, reach: Math.max(0.01, p.reach), flat: p.flat, invert: p.invert,
   };
 }

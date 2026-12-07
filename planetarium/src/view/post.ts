@@ -2,7 +2,7 @@
 // The final image: the scene, depth of field on a moon, three's own output step, colour split, halation, lens dirt, film grain.
 // K: Star Chart's colour split, halation, lens dirt and grain, ported from starchart/render.js (the final pass).
 // With every part at 0 the scene renders straight to the screen, as before.
-import { Fn, clamp, cos, dot, exp, float, floor, fract, length, log, max, min, mix, pass, renderOutput, screenCoordinate, screenSize, screenUV, smoothstep, sqrt, texture, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, clamp, cos, dot, exp, float, floor, fract, length, log, max, min, mix, pass, renderOutput, screenCoordinate, screenSize, screenUV, smoothstep, sqrt, step, texture, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { Frustum, Matrix4, NodeMaterial, QuadMesh, RenderPipeline, RenderTarget, Sphere, Vector2, Vector3, type Object3D, type PerspectiveCamera, type Scene, type WebGPURenderer } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import * as GPU from 'three/webgpu';
@@ -161,7 +161,10 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
     const s = screenUV, asp = screenSize.x.div(screenSize.y), d = texture(dirtRT.texture);
     const smudge = d.sample(vec2(s.x.mul(min(asp, 2)).mul(0.5), s.y)).r.add(d.sample(s).g);
     const sl = exp(length(s.sub(sunAt).mul(vec2(asp, 1))).div(-FALL)).mul(0.8).add(0.05).mul(sunK);
-    const c = band.node(ch.add(sunCol.mul(smudge).mul(float(1).sub(exp(sl.mul(-0.8)))).mul(dirt.mul(DIRT))));
+    // A disc band reads the globes from the scene's depth: space is 1.
+    const depth = scenePass.getTextureNode('depth');
+    const maskAt = d => float(1).sub(step(1, depth.sample(u.add(d)).r));
+    const c = band.node(ch.add(sunCol.mul(smudge).mul(float(1).sub(exp(sl.mul(-0.8)))).mul(dirt.mul(DIRT))), maskAt);
     // One CSS pixel a grain; an integer hash per grain and frame never repeats.
     const gi = floor(screenCoordinate.xy.div(max(dpr, 1)));
     const [gx, gy] = pcg3(uint(gi.x), uint(gi.y), uint(floor(time.mul(FPS))));

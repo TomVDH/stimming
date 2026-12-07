@@ -258,7 +258,19 @@ A composite puts a band in each output channel: three rows of weights, then a ga
 
 The frame holds no S II or O III line, so the Hubble palette weighs the red and the blue-green bins.
 Dev › Probe filter holds the three rows (Red from R, G, B; Green from; Blue from), Gain and Curve per channel, Saturation and Tint.
-Not built yet: Lyman-alpha, thermal infrared at 10 µm and 5 µm hot spots. Each needs a disc mask: space must glow or stay black on its own, apart from the frame.
+Tom, 2026-12-07: "Yes, build them": the disc bands.
+
+A disc band reads a mask from the toy: 1 on a globe, 0 in space. Planetarium takes it from the scene's depth; Deep Field gives none, so a disc band shows plain there.
+On the disc, Flat reads the colour, not the light: (min + 0.001) / (max + 0.001) of the frame's linear colour, so white cloud is near 1 and blue sea near 0, lit side only. Invert turns it over. Disc glow is a floor, on the night side too.
+Off the disc: Space, plus Halo. The halo marches 12 rays of 6 steps to twice its reach, each step weighed exp(-r / reach); interleaved gradient noise turns the rays per pixel, so it shows no rings.
+
+| Disc band | Weights | Gain | Curve | Glow | Space | Halo, reach | Flat | Invert | Who imaged in it |
+|---|---|---|---|---|---|---|---|---|---|
+| Lyman-alpha 121.6 nm | Luminance | 0.6 | 0.6 | 0.1 | 0.02 | 0.9, 0.18 | 0 | 0 | Apollo 16's far-UV camera: Earth's hydrogen corona; MAVEN at Mars |
+| Thermal IR 10 µm | Luminance | 1 | 1 | 0.25 | 0 | 0 | 0.85 | 0 | Weather satellites: cold cloud tops white |
+| 5 µm hot spots | Luminance | 1.3 | 2 | 0.04 | 0 | 0 | 1 | 1 | Galileo NIMS, Juno JIRAM: heat through thin cloud on Jupiter |
+
+The frame holds no heat: the night side shows Disc glow only, flat, so a terminator stays in the thermal bands.
 Not built: radar. It needs a Venus surface map, an asset that waits on Tom's yes.
 
 ## 8. Next: each world's first image in its intro
