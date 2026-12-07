@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T03:39:13Z
-updated_at: 2026-12-07T03:45:54Z
+updated_at: 2026-12-07T03:50:30Z
 parent: stimming-p0bu
 ---
 
@@ -14,5 +14,10 @@ Tom, 2026-12-06: 'shenzen style pls -- automated -- massive hyper'.
 The hall opens with ?hall, so the small station stays until Tom picks.
 
 - [x] 1 The hall: huge, runs by itself (stop for Tom)
+- [x] 1b Bigger layout, parcels move on the GPU
+- [ ] 1c PBR materials and shading
+- [ ] 1d Skylights and time of day
 - [ ] 2 What the hands do in the hall (ask Tom)
 - [ ] 3 The hall replaces the station (Tom's yes)
+
+Tom, 2026-12-06: 'lets pbr, use smart instancing -- and get a better layout -- better shadig -- massive -- skylights -- we can have ToD as well -- massive massive massive'.

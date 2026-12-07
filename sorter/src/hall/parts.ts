@@ -1,4 +1,4 @@
-// Many copies of one shape in one draw call.
+// Many copies of one shape, split into blocks the camera can skip.
 import {
   BoxGeometry, Color, InstancedMesh, Matrix4, Quaternion, Vector3,
   type BufferGeometry, type Material, type Object3D,
@@ -16,12 +16,27 @@ export function setCopy(mesh: InstancedMesh, i: number, k: Copy) {
   m.compose(p.set(k.x, k.y, k.z), q, s.set(k.sx ?? 1, k.sy ?? 1, k.sz ?? 1));
   mesh.setMatrixAt(i, m);
 }
-export function copies(into: Object3D, geo: BufferGeometry, mat: Material, list: Copy[]) {
-  const mesh = new InstancedMesh(geo, mat, list.length);
-  list.forEach((k, i) => {
-    setCopy(mesh, i, k);
-    if (k.color !== undefined) mesh.setColorAt(i, c.setHex(k.color));
-  });
-  into.add(mesh);
-  return mesh;
+// The depth of one block along the hall.
+const BLOCK = 90;
+
+export interface Shadow { cast?: boolean, receive?: boolean }
+
+export function copies(into: Object3D, geo: BufferGeometry, mat: Material, list: Copy[], shadow: Shadow = {}) {
+  const blocks = new Map<string, Copy[]>();
+  for (const k of list) {
+    const key = `${Math.floor(k.z / BLOCK)},${Math.sign(Math.round(k.x))}`;
+    const at = blocks.get(key);
+    if (at) at.push(k); else blocks.set(key, [k]);
+  }
+  for (const part of blocks.values()) {
+    const mesh = new InstancedMesh(geo, mat, part.length);
+    part.forEach((k, i) => {
+      setCopy(mesh, i, k);
+      if (k.color !== undefined) mesh.setColorAt(i, c.setHex(k.color));
+    });
+    mesh.castShadow = shadow.cast ?? false;
+    mesh.receiveShadow = shadow.receive ?? true;
+    mesh.computeBoundingSphere();
+    into.add(mesh);
+  }
 }

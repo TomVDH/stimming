@@ -2,16 +2,18 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { initPage, onQuality, onReducedChange, pixelRatio, reduced, whenVisible } from '../../../shared/stim.js';
 import { canvas, fail, held, markReady, qs, renderer, stage, TOY, wait } from '../setup.ts';
-import { beltMap, fill, key, scene } from './build.ts';
-import { move } from './live.ts';
+import { fill, key, scene } from './build.ts';
+import { beltMap } from './surfaces.ts';
+import { setRuns } from './parcels.ts';
+import { swingArms } from './arms.ts';
 import { SPEEDS } from './flow.ts';
 
 renderer.shadowMap.enabled = false;
 stage.setAttribute('aria-label', 'A huge automated sorting hall. Thousands of parcels ride belts and gates send them into cages by colour.');
 
 // Height, distance, look-at height and depth, and lens. fit is the half width a narrow stage keeps.
-const CAM = { h: 17, back: 24, ly: 2, lz: -34, fov: 48, fit: 17 };
-const camera = new PerspectiveCamera(CAM.fov, 16 / 9, 0.5, 260);
+const CAM = { h: 25, back: 36, ly: 6, lz: -60, fov: 55, fit: 30 };
+const camera = new PerspectiveCamera(CAM.fov, 16 / 9, 1, 600);
 const look = new Vector3();
 // Seconds of belt time, for the slow camera sway.
 let time = 0;
@@ -63,7 +65,8 @@ function loop(now: number) {
   belt += SPEEDS[pace] * sdt;
   time += sdt;
   beltMap.offset.y = (belt / 0.5) % 1;
-  move(belt, sdt);
+  setRuns(belt);
+  swingArms(belt, sdt);
   aim();
   draw();
   if (!held) slowStep(Math.min(0.25, gap));
@@ -93,12 +96,12 @@ initPage({ id: TOY, silent: true, bar: {
   dev: [
     { id: 'hall-key', label: 'Key light', type: 'slider' as const, min: 0, max: 4, step: 0.05, value: key.intensity, group: 'Light', onInput: (v: number) => { key.intensity = v; wake(); } },
     { id: 'hall-fill', label: 'Room fill', type: 'slider' as const, min: 0, max: 4, step: 0.05, value: fill.intensity, onInput: (v: number) => { fill.intensity = v; wake(); } },
-    camRow('h', 'Camera height', 3, 30, 0.5, 'Camera'),
-    camRow('back', 'Camera back', -20, 40, 0.5),
+    camRow('h', 'Camera height', 3, 38, 0.5, 'Camera'),
+    camRow('back', 'Camera back', -60, 48, 0.5),
     camRow('ly', 'Look height', -5, 15, 0.5),
-    camRow('lz', 'Look depth', -100, 0, 1),
+    camRow('lz', 'Look depth', -200, 0, 1),
     camRow('fov', 'Lens', 20, 75, 1),
-    camRow('fit', 'Fit width', 6, 40, 1),
+    camRow('fit', 'Fit width', 6, 80, 1),
   ],
 } });
 
@@ -115,7 +118,8 @@ for (const type of ['pointerdown', 'pointermove', 'keydown'] as const) window.ad
 
 (async () => {
   resize();
-  move(belt, 1);
+  setRuns(belt);
+  swingArms(belt, 1);
   // A hidden tab never polls the compile, so a timeout caps the wait.
   await Promise.race([renderer.compileAsync(scene, camera), wait(4000)]);
   draw();
