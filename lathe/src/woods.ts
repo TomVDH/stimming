@@ -12,6 +12,8 @@ export interface Kind {
   fleckAmt: number; streakAmt: number; poreAmt: number;
   // How close the streaks lie across the grain; 1 is walnut's.
   streakFreq?: number;
+  // How much smoother a fresh cut is than beech: 0 none, 1 mirror.
+  gloss?: number;
   // Rings per scene unit, and how much they wander.
   rings: number; wobble: number;
   // Burl: how much the grain swirls (0 to 1), and the colour of its eyes.
@@ -46,6 +48,11 @@ export const KINDS: Kind[] = [
     id: 'olive', name: 'Olive', group: 'Real', about: 'Honey yellow, with wild dark streaks',
     early: '#cdae78', late: '#a9844e', fleck: '#a9844e', streak: '#3a2215',
     fleckAmt: 0, streakAmt: 0.9, poreAmt: 0.1, rings: 16, wobble: 0.12, streakFreq: 2.6,
+  },
+  {
+    id: 'ebony', name: 'Ebony', group: 'Real', about: 'Near black, dense and fine: it cuts to a shine',
+    early: '#120f0e', late: '#0b0908', fleck: '#0b0908', streak: '#2e221b',
+    fleckAmt: 0, streakAmt: 0.35, poreAmt: 0.05, rings: 30, wobble: 0.03, gloss: 0.6,
   },
 ];
 

@@ -24,6 +24,8 @@ export const woodU = {
   uStreakAmt: { value: kind.streakAmt },
   // How close the streaks lie across the grain.
   uStreakFreq: { value: kind.streakFreq ?? 1 },
+  // How much smoother a fresh cut is than beech: 0 none, 1 mirror.
+  uGloss: { value: kind.gloss ?? 0 },
   uPoreAmt: { value: kind.poreAmt },
   // Burl: how much the grain swirls, and the colour of its eyes.
   uBurl: { value: kind.burl ?? 0 },
@@ -199,6 +201,7 @@ export function woodMaterial(end: boolean) {
     sheenColor: new Color('#f3d9b8'), envMap: room, envMapIntensity: 0.3,
   });
   m.defines = features(kind);
+  m.userData.sheen = m.sheen;
   mats.push(m);
   m.onBeforeCompile = (sh: WebGLProgramParametersWithUniforms) => {
     Object.assign(sh.uniforms, woodU);
@@ -220,7 +223,7 @@ uniform float uSeed, uRings, uWobble, uBlur, uSkin, uBump;
 uniform vec3 uEarly, uLate, uFleck, uStreak;
 uniform float uFleckAmt, uStreakAmt, uStreakFreq, uPoreAmt, uBurl;
 uniform vec3 uEye, uLine, uStain;
-uniform float uSpalt;
+uniform float uSpalt, uGloss;
 varying vec3 vPP;
 varying float vCut;
 varying float vAO;
@@ -239,7 +242,7 @@ wd.h += 0.6 * dots * fine;` : ''}
 // Fresh wood is bright; the old skin is dull. Grooves take less light.
 diffuseColor.rgb = wd.c * mix(uSkin, 1.0, vCut) * mix(1.0, vAO, 0.8);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-roughnessFactor = ${end ? '0.95' : 'mix(0.9, wd.r, vCut)'};`)
+roughnessFactor = ${end ? '0.95' : 'mix(0.9, wd.r * (1.0 - uGloss), vCut)'};`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 // Relief from the grain height, by screen derivatives: no normal map.
 {
@@ -265,7 +268,12 @@ export function newGrain(rand: () => number = Math.random) {
 // Puts another wood on the shelf; the next blank is of that wood.
 export function setWood(k: Kind) {
   kind = k;
-  for (const m of mats) { m.defines = features(k); m.needsUpdate = true; }
+  for (const m of mats) {
+    m.defines = features(k);
+    m.needsUpdate = true;
+    // A glossy wood has less velvet fibre light.
+    m.sheen = m.userData.sheen * (1 - (k.gloss ?? 0));
+  }
   woodU.uWobble.value = k.wobble;
   woodU.uEarly.value.set(k.early);
   woodU.uLate.value.set(k.late);
@@ -274,6 +282,7 @@ export function setWood(k: Kind) {
   woodU.uFleckAmt.value = k.fleckAmt;
   woodU.uStreakAmt.value = k.streakAmt;
   woodU.uStreakFreq.value = k.streakFreq ?? 1;
+  woodU.uGloss.value = k.gloss ?? 0;
   woodU.uPoreAmt.value = k.poreAmt;
   woodU.uBurl.value = k.burl ?? 0;
   woodU.uEye.value.set(k.eye ?? k.late);
