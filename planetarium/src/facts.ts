@@ -6,11 +6,12 @@
 // KELT-9b's numbers are Borsa and others (2019); its temperatures are Wikipedia's.
 // Jupiter's radius and moon count: Wikipedia, December 2026.
 // Titan: Wikipedia, December 2026.
+// Mars: Wikipedia, December 2026; the air and surface rows are its infobox's.
 // compare: the body's equatorial radius in Earth's.
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'venus' | 'earth' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b';
+export type BodyKey = 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -27,6 +28,13 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
     rows: [['radius', '6,378 km at the equator'], ['mass', '5.97 × 10²⁴ kg'], ['distance', '1 AU from the Sun, 150 million km'],
       ['day', '23 h 56 min'], ['year', '365.26 d'], ['tilt', '23.4°'], ['moons', '1']],
     wiki: 'https://en.wikipedia.org/wiki/Earth', colour: WORLDS.earth.colour, compare: null,
+  },
+  mars: {
+    id: 'mars', name: 'Mars', type: 'rocky planet', place: '4th from the Sun', latin: null,
+    rows: [['radius', '0.53 R⊕, 3,396 km at the equator'], ['mass', '0.107 M⊕'], ['distance', '1.52 AU from the Sun'],
+      ['day', '24 h 37 min'], ['year', '687.0 d'], ['tilt', '25.2°'], ['surface', '−60 °C on average, −110 to 35 °C'],
+      ['air', '0.006 bar, nearly all carbon dioxide'], ['moons', '2, Phobos and Deimos']],
+    wiki: 'https://en.wikipedia.org/wiki/Mars', colour: WORLDS.mars.colour, compare: WORLDS.mars.rKm / R_EARTH,
   },
   jupiter: {
     id: 'jupiter', name: 'Jupiter', type: 'gas giant', place: '5th from the Sun', latin: 'Iuppiter',

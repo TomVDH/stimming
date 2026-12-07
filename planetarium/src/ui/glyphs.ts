@@ -29,6 +29,8 @@ const DRAW: Record<WorldId, () => string> = {
   // The dark Y lies on its side in the cloud deck.
   venus: () => body(32, 32, 20) + `<path d="M17 33 H30 Q38 32 45 23 M30 33 Q38 34 45 43" stroke="${I}" stroke-width="3" opacity="0.4"/>`,
   earth: () => body(32, 32, 21),
+  // The north cap, and Valles Marineris across the middle.
+  mars: () => body(32, 32, 19) + `<ellipse cx="31" cy="15.5" rx="6.5" ry="2.4" fill="${I}" opacity="0.95"/>` + `<path d="M20 35 Q29 31.5 41 34.5" stroke="${I}" stroke-width="2.4" opacity="0.5"/>`,
   // The Great Red Spot sits below the bands' middle.
   jupiter: () => bands(32, 32, 22) + `<ellipse cx="38" cy="40" rx="5.5" ry="3.2" fill="${I}" opacity="0.7"/>`,
   saturn: () => ring(32, 32, 30, 8, -14, false) + bands(32, 32, 15) + ring(32, 32, 30, 8, -14, true),

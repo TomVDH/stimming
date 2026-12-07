@@ -33,6 +33,12 @@ export const CUTS: Partial<Record<WorldId, Cut[]>> = {
     // Far behind it, the Sun just hidden: its air lights a ring all round.
     { id: 'crescent', label: 'Ring of light', eye: [179.4, 0.3, 30], lens: 6 },
   ],
+  mars: [
+    // Viking 1, 1976: the full disc on the way in, the Sun behind the camera.
+    { id: 'approach', label: 'Viking approach', eye: [10, 5, 6.2], lens: 26 },
+    // Long shadows on the dawn line: volcanoes and canyons in relief.
+    { id: 'dawn', label: 'Dawn line', eye: [-75, 10, 2.4], at: [-90, 5, 1], lens: 22 },
+  ],
   earth: [
     // Apollo 17, 1972: the full disc, the Sun behind the camera.
     { id: 'marble', label: 'Blue Marble', eye: [0, -15, 5.6], lens: 30 },
