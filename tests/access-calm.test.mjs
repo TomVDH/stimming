@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   SPRITE,
+  CATEGORY,
   WORD,
   flags,
   flagsHTML,
@@ -71,46 +72,35 @@ function withBrowserGlobals(fn, { reduced = false, local = {}, session = {} } = 
   }
 }
 
-test('shared/access sprite and flags cover expanded sensory and motor categories', () => {
-  for (const id of ['g-flash', 'g-taps', 'g-hold', 'g-drag', 'g-colour', 'g-sound', 'g-motion', 'g-pattern', 'g-contrast', 'g-pace', 'g-tilt', 'g-soundRisk']) {
-    assert.match(SPRITE, new RegExp(`id="${id}"`), `missing glyph ${id}`);
+test('shared/access gives five categories in two tiers', () => {
+  for (const k of ['light', 'motion', 'hands', 'colour', 'sound']) {
+    assert.ok(WORD[k], `missing word ${k}`);
+    assert.match(SPRITE, new RegExp(`id="g-${CATEGORY[k].glyph}"`), `missing glyph for ${k}`);
   }
-  const f = flags({
-    flash: 'strobe',
-    pattern: 'strong',
-    motor: ['hold', 'multi', 'tilt'],
-    colour: 'needed',
-    motion: 'strong',
-    soundRisk: ['sudden'],
-    contrast: 'glare',
-    pace: 'fast',
-  });
-  assert.deepEqual(f, ['flash', 'pattern', 'hold', 'multi', 'tilt', 'colour', 'motion', 'sudden', 'contrast', 'pace']);
-  const html = flagsHTML({ motor: ['multi', 'keys', 'tilt'], soundRisk: ['sudden'] });
-  assert.match(html, /#g-taps/);
+  const f = flags({ flash: 'strobe', motor: ['hold', 'drag'], colour: 'needed', motion: 'strong', sound: 'needed' });
+  assert.deepEqual(f, ['light', 'motion', 'hands', 'colour', 'sound']);
+  assert.deepEqual(flags({ flash: 'soft', motor: [], colour: 'hint', motion: 'calm', sound: 'extra' }), []);
+  const html = flagsHTML({ motor: ['keys'] });
   assert.match(html, /#g-hold/);
-  assert.match(html, /#g-tilt/);
-  assert.match(html, /#g-soundRisk/);
-  assert.ok(WORD.tilt);
+  assert.match(html, />Hands</);
 });
 
-test('shouldGate, gateItems, and gateHTML handle strobe-only vs multi-warning toys', () => {
+test('shouldGate, gateItems, and gateHTML gate on the warn tier only', () => {
   assert.equal(shouldGate(null), false);
   assert.equal(shouldGate({ gate: 'off', flash: 'strobe' }), false);
   assert.equal(shouldGate({ gate: 'on', flash: 'none' }), true);
   assert.equal(shouldGate({ gate: 'auto', flash: 'strobe' }), true);
   assert.equal(shouldGate({ gate: 'auto', motion: 'strong' }), true);
-  assert.equal(shouldGate({ gate: 'auto', pattern: 'strong' }), true);
-  assert.equal(shouldGate({ gate: 'auto', soundRisk: ['sudden'] }), true);
-  assert.equal(shouldGate({ gate: 'auto', flash: 'soft', motion: 'calm', pattern: 'none', soundRisk: [] }), false);
+  assert.equal(shouldGate({ gate: 'auto', motor: ['drag'], colour: 'needed', sound: 'needed' }), false);
 
   const strobeHtml = gateHTML({ flash: 'strobe', flashOn: 'input', calm: true });
   assert.match(strobeHtml, /Fast flashing light/);
   assert.match(strobeHtml, /#g-flash/);
   assert.match(strobeHtml, /Calm softens flashes/);
 
-  const multi = gateItems({ flash: 'strobe', motion: 'strong', pattern: 'strong', motor: ['drag'] });
-  assert.equal(multi.filter(i => i.severity === 'warn').length, 3);
+  const multi = gateItems({ flash: 'strobe', motion: 'strong', motor: ['drag'] });
+  assert.equal(multi.filter(i => i.severity === 'warn').length, 2);
+  assert.equal(multi[2].detail, 'Drag or aim with care');
   const multiHtml = gateHTML({ flash: 'strobe', motion: 'strong' });
   assert.match(multiHtml, /Accessibility check/);
   assert.match(multiHtml, /Strong motion/);

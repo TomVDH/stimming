@@ -33,6 +33,22 @@ The desk is that template: a project-free core (`desk.js`), one config (`desk.co
 - Not merged from `introlab/`: the font slots, the timeline, the phase pauses, Copy table, the audio notice words and the number place.
 - Gaps: Galleries take the sheet's emblem fix, so no emblem file 404s. The saved-record list and the folder list need the dev server.
 
+## 0. The categories
+
+Tom, 2026-12-06: five categories in two tiers; the nine flag words no toy used are gone (patterns, contrast, timed, three sound risks, fast taps, two fingers, tilt).
+`CATEGORY` in `shared/access.js` holds them. The bench reads the same table.
+
+| Category | Tier | From the record | Gate line |
+|---|---|---|---|
+| Light | warn | `flash: "strobe"` | Fast flashing light |
+| Motion | warn | `motion: "strong"` | Strong motion |
+| Hands | note | `motor` has `hold`, `drag` or `keys` | Hands: one line per need |
+| Colour | note | `colour: "needed"` | Colour needed |
+| Sound | note | `sound: "needed"` | Sound needed |
+
+- A warn category opens the gate. A note category shows in the access row and on the gate only.
+- The glyphs below are the old family. The icon redesign gives one glyph per category.
+
 ## 1. The glyphs
 
 One family in the Bar v3 How to play idiom (`shared/signal.js`, `GESTURE`): hairlines on a 24 × 16 grid, round caps, few solid parts, one colour.
@@ -41,7 +57,6 @@ Grammar: the left half is the subject, the right half the modifier. Three ticks 
 | Glyph | Name | Flag | Left | Right |
 |---|---|---|---|---|
 | `g-flash` | Flashing | `flash: "strobe"` | The flash box, solid | Three ticks |
-| `g-taps` | Fast taps | `motor` has `taps` | Bar v3 touch point | Three ticks |
 | `g-hold` | Long hold | `motor` has `hold` | Bar v3 touch point | Bar v3 hold bar |
 | `g-drag` | Precise drag | `motor` has `drag` | Bar v3 touch point | A dotted path to a small target |
 | `g-colour` | Colour | `colour: "needed"` | Two discs, one solid, one hairline | |
@@ -51,7 +66,7 @@ Grammar: the left half is the subject, the right half the modifier. Three ticks 
 - Colour follows Bar v3: the glyph takes the toy's ink (`--acc-ink`), the word stays white. In the white flash box the glyph inverts to dark.
 - Words: Iosevka Term Slab ExtraBold caps, as on the bar. Layouts are left-aligned.
 - No meaning rests on the ink. Every glyph has a word next to it or a label for screen readers.
-- Strong motion is a fifth issue next to Tom's three. Big camera moves and shakes are a vestibular risk. Tom decides if it stays.
+- Strong motion stays: a warn category (Tom, 2026-12-06).
 - Sizes: 27 × 18 px in the intro and the lists, 19.5 × 13 px on a menu tile. The stroke is 1.3 at 18 px and 1.5 at 13 px.
 
 ## 2. The access record
@@ -76,7 +91,7 @@ One `access` object per toy in `toys.json`, after `sound`. `null` means "not che
 |---|---|---|
 | `flash` | `none`, `soft`, `strobe` | `strobe`: more than 3 large flashes in some 1 s window is possible. `soft`: large flashes, never more than 3 in 1 s. `none`: no large flash, no red flash. |
 | `flashOn` | `auto`, `input` | `auto`: flashes come without input (lightning, a show). `input`: only a press makes them. |
-| `motor` | list of `taps`, `hold`, `drag`, `multi`, `keys` | What play needs. An optional hold or drag is not listed. Empty list: one relaxed tap or a loose drag is enough. |
+| `motor` | list of `hold`, `drag`, `keys` | What play needs. An optional hold or drag is not listed. Empty list: one relaxed tap or a loose drag is enough. |
 | `colour` | `none`, `hint`, `needed` | `needed`: play or meaning depends on telling hues apart. |
 | `sound` | `none`, `extra`, `needed` | `needed`: some information is in the sound only. |
 | `motion` | `none`, `calm`, `strong` | `strong`: large camera moves, fast spin, zoom or shake. |
@@ -98,9 +113,9 @@ Who fills it:
 
 | Where | What | Shows when |
 |---|---|---|
-| Intro | The access flags under the name, then "Best with sound" always on its own line below them, set further down. Two frames after its row opens, it lands with its own Signal flash: the white box oversize for one frame, at size, held, then parting in three frames, at 30 fps. Tech tags sit in the bottom-left corner. Layouts: List, Line (flags share one line), Rail. | `flash: "strobe"`, any `motor` entry, `colour: "needed"`, `motion: "strong"` |
-| Menu tile | Glyphs under the label, 13 px, muted | Same flags |
-| Gate | A left-aligned screen before play: the flash glyph, "Fast flashing light", Bar v3 words Play calm / Play as made, Always calm | `flash: "strobe"` only, once per toy, until the visitor picks Always calm |
+| Intro | The access flags under the name, then "Best with sound" always on its own line below them, set further down. Two frames after its row opens, it lands with its own Signal flash: the white box oversize for one frame, at size, held, then parting in three frames, at 30 fps. Tech tags sit in the bottom-left corner. Layouts: List, Line (flags share one line), Rail. | Any category (section 0) |
+| Menu tile | Glyphs under the label, 13 px, muted | Same categories |
+| Gate | A left-aligned screen before play: the flash glyph, "Fast flashing light", Bar v3 words Play calm / Play as made, Always calm | A warn category (Light or Motion), once per toy, with the Access switch on, until the visitor picks Always calm |
 | Settings, Site | A Calm row: on or off | Every toy |
 | Settings, Site | A Colour symbols row: on or off | Toys with `colour: "needed"` |
 | Settings, Site | A Bigger targets row: on or off | Toys with `drag` in `motor` |
