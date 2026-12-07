@@ -89,7 +89,7 @@ const tune = {
 if (veh === 'carry') Object.assign(tune, { xSoot: 4, sDark: 1.33, sLife: 2.4, xTurb: 0.8 });
 // The jet's defaults are Tom's Dev values (2026-12-06: "new defautl for jet").
 else Object.assign(tune, {
-  xLen: 7.5, xR: 0.66, xSpread: 0.15, xFeather: 1, xSpeed: 6, xRibW: 0.16,
+  xLen: 3, xR: 0.53, xSpread: 0, xFeather: 1, xSpeed: 6, xRibW: 0.16,
   xSoot: 1.4, sDark: 0.4, sLife: 4.2, xSSpeed: 1.45, sGlow: 4.3,
   heatK: 5.65, bendK: 2.75, capK: 20, heatBlur: 0.9, shimSize: 0.1, flute: 3.2, fluteLen: 0.65,
 });
@@ -148,6 +148,13 @@ const DEV_ROWS = [
 ];
 // Reset puts every slider back to its default.
 const DEV_DEF = DEV_ROWS.filter(r => r.type === 'slider').map(r => [r.id, r.value]);
+// Copy puts every row's value on the clipboard and in the console, as JSON.
+DEV_ROWS.push({ type: 'button', id: 'devCopy', group: 'Look', label: 'All rows', text: 'Copy JSON',
+  onClick: () => {
+    const t = JSON.stringify({ scene: veh, ...Object.fromEntries(DEV_DEF.map(([id]) => [id.slice(DEV_KEY.length + 1), tune[id.slice(DEV_KEY.length + 1)]])) }, null, 2);
+    console.info(t);
+    navigator.clipboard?.writeText(t).catch(() => { /* the console copy stands */ });
+  } });
 DEV_ROWS.push({ type: 'button', id: 'devReset', group: 'Look', label: 'All rows', text: 'Reset',
   onClick: () => { for (const [id, v] of DEV_DEF) ui.setting(id)?.set(v, true); } });
 
