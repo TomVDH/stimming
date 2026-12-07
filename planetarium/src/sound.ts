@@ -96,6 +96,7 @@ const VOWELS: Record<string, [number, number][]> = {
   ah: [[730, 1], [1090, 0.5], [2440, 0.25]],
   oh: [[570, 1], [840, 0.6], [2410, 0.2]],
   oo: [[300, 1], [870, 0.4], [2240, 0.15]],
+  ee: [[270, 1], [2290, 0.5], [3010, 0.3]],
 };
 // A bus that sings what enters it through a vowel's formant bands.
 function sung(c: OfflineAudioContext, vowel: string) {
@@ -243,7 +244,31 @@ const neptune: Voice = (c, len) => {
     voiceLine(c, bus, t, curve, dur, 0.02, rnd(-0.5, 0.5));
   }
 };
-const VOICES: Partial<Record<string, Voice>> = { earth, jupiter, saturn, uranus, neptune };
+// Mercury, as BepiColombo heard it in 2021, sung: a thin, quick chorus, higher than Earth's.
+const mercury: Voice = (c, len) => {
+  const bus = sung(c, 'ee');
+  for (let t = rnd(0.3, 1); t < len - 1; t += rnd(1.5, 3.5)) {
+    const end = t + rnd(0.6, 1.4), pan = rnd(-0.5, 0.5);
+    for (let u = t; u < end; u += rnd(0.06, 0.16)) {
+      const dur = rnd(0.12, 0.3), f0 = rnd(500, 900), k = rnd(1.2, 1.6);
+      const curve = Float32Array.from({ length: 24 }, (_, i) => f0 * k ** (i / 23));
+      voiceLine(c, bus, u, curve, dur, rnd(0.008, 0.02), pan + rnd(-0.2, 0.2));
+    }
+  }
+};
+// Venus, as Parker Solar Probe heard its upper air in 2020, sung: a low, wavering hum.
+const venus: Voice = (c, len) => {
+  const bus = sung(c, 'oh');
+  howl(c, len, 150, 450, 0.015, bus);
+  for (const f of [55, 82.5]) {
+    const k = 128, ph = rnd(0, 6.3), rate = rnd(0.15, 0.4);
+    const curve = Float32Array.from({ length: k }, (_, i) => f * (1 + 0.03 * Math.sin(ph + rate * len * i / (k - 1) * 2 * Math.PI)));
+    voiceLine(c, bus, 0, curve, len, 0.02, rnd(-0.3, 0.3));
+  }
+};
+const VOICES: Partial<Record<string, Voice>> = { mercury, venus, earth, jupiter, io: jupiter, saturn, titan: saturn, uranus, neptune };
+// A body's voice level against the others: Io stirs Jupiter's bursts; Titan sits deep in Saturn's field.
+const LEVEL: Partial<Record<string, number>> = { io: 1.4, titan: 0.6 };
 
 // Renders a world's voice into a sealed loop.
 async function renderVoice(ac: BaseAudioContext, v: Voice) {
@@ -307,7 +332,7 @@ export function bindRumble(stage: HTMLElement) {
       src.loop = true;
       src.connect(g);
       src.start(d.ac.currentTime + 0.02, Math.random() * LOOP);
-      g.gain.setTargetAtTime(VOICE, d.ac.currentTime, SWAP / 3);
+      g.gain.setTargetAtTime(VOICE * (LEVEL[r.id] ?? 1), d.ac.currentTime, SWAP / 3);
       r.s = src;
     });
   }
