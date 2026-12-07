@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SHOWCASE_IDS, SPACE_TRIO_IDS, SPACE_TRIO_UNTIL, spaceTrioDue, createRerollLimiter, localDay } from '../shared/menu/controls.js';
+import { SHOWCASE_IDS, SPACE_TRIO_IDS, SPACE_TRIO_UNTIL, spaceTrioOpen, spaceTrioDue, createRerollLimiter, localDay } from '../shared/menu/controls.js';
 
 function storage() {
   const values = new Map();
@@ -78,4 +78,6 @@ test('the trio is due on 60% of rolls until 2026-12-21', () => {
   assert.equal(spaceTrioDue(new Date(2026, 11, 20, 23, 59), 0.1), true);
   assert.equal(spaceTrioDue(new Date(2026, 11, 21, 0, 0), 0.1), false);
   assert.equal(spaceTrioDue(new Date(2027, 0, 1), 0), false);
+  assert.equal(spaceTrioOpen(new Date(2026, 11, 20, 23, 59)), true);
+  assert.equal(spaceTrioOpen(new Date(2026, 11, 21)), false);
 });

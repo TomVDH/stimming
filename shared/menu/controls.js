@@ -27,8 +27,11 @@ const SHOWCASE_IDS = [
 const SPACE_TRIO_IDS = ["starchart", "planetarium", "deepfield"];
 const SPACE_TRIO_UNTIL = "2026-12-21";
 const SPACE_TRIO_CHANCE = 0.6;
+function spaceTrioOpen(now) {
+  return localDay(now) < SPACE_TRIO_UNTIL;
+}
 function spaceTrioDue(now, roll) {
-  return localDay(now) < SPACE_TRIO_UNTIL && roll < SPACE_TRIO_CHANCE;
+  return spaceTrioOpen(now) && roll < SPACE_TRIO_CHANCE;
 }
 const REROLL_KEY = "stimming.reroll.day";
 function localDay(date) {
@@ -67,5 +70,6 @@ export {
   SPACE_TRIO_UNTIL,
   createRerollLimiter,
   localDay,
-  spaceTrioDue
+  spaceTrioDue,
+  spaceTrioOpen
 };
