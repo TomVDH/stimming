@@ -92,7 +92,7 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-gate-empty, .is-gate-calm { margin: 0; font: 400 13px/1.4 var(--sans); color: var(--muted); }
 .is-gate label { display: inline-flex; gap: 10px; align-items: center; font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
 .is-judge { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding-top: 4px; }
-.is-judge input { flex: 1 1 320px; min-width: 0; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--fg); font: 500 15px/1.4 var(--sans); padding: 6px 0; }
+.is-judge input { flex: 1 1 320px; min-width: 0; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--fg); font: 500 15px/1.4 var(--sans); padding: 6px 0; min-height: var(--h-control); box-sizing: border-box; }
 .is-judge input:focus { outline: none; border-color: var(--focus); }
 .is-judge .w[data-j="bad"][aria-pressed="true"]::before { background: var(--warn); }
 .is-judge .w { height: var(--h-compact); font-size: var(--fs-fact); }

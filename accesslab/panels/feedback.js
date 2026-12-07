@@ -184,7 +184,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 
 /* Form controls use Stimming's 2 px slab radius and auto-grow cleanly. */
 .inv :is(input[type="text"], textarea, select) {
-  width: 100%; min-width: 0; min-height: 36px; box-sizing: border-box;
+  width: 100%; min-width: 0; min-height: var(--h-control); box-sizing: border-box;
   background: var(--panel-deep); border: 1px solid var(--line); border-radius: 2px;
   padding: 7px 10px; color: var(--fg); caret-color: var(--acc-ink, var(--fg)); line-height: 1.45;
 }
@@ -219,7 +219,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .item { display: grid; grid-template-columns: 82px 96px minmax(0, 1fr) 34px; gap: 6px; align-items: start; }
 .inv .item .tag { align-self: center; color: var(--muted); }
 .inv .item.bug .tag { color: var(--flag); }
-.inv .item textarea { min-height: 36px; }
+.inv .item textarea { min-height: var(--h-control); }
 
 /* Accessibility markers: 2-column matrix for compact choices, full width for motor & note. */
 .inv .accFields { display: grid; gap: 14px; }
@@ -241,7 +241,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .accentBase { display: grid; grid-template-columns: 40px minmax(180px, 340px) auto auto; gap: 8px 10px; align-items: center; justify-content: start; }
 .inv .accentBase input[type="text"], .inv .accentEdit > dd > input { font: 500 12px/1.4 var(--slab); }
 .inv .accentPreview { display: block; width: 100%; height: 32px; border-radius: 2px; }
-.inv .accentPicker { appearance: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 2px; background: none; cursor: pointer; }
+.inv .accentPicker { appearance: none; width: var(--h-control); height: var(--h-control); padding: 0; border: 1px solid var(--line); border-radius: 2px; background: none; cursor: pointer; }
 .inv .accentPicker::-webkit-color-swatch-wrapper { padding: 3px; }
 .inv .accentPicker::-webkit-color-swatch { border: 0; border-radius: 1px; }
 .inv .accentActions { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; }
@@ -453,7 +453,6 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 @media (pointer: coarse) {
   .inv button, .inv .invHead a { min-height: var(--h-control); }
   .inv .invHead :is(button, a), .inv .ctl-bar .w { min-height: var(--h-touch); }
-  .inv :is(input[type="text"], select) { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .inv button::before, .inv .invHead a::before { transition: none; }
