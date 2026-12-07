@@ -19,6 +19,8 @@ export interface Lane {
 const HALF_ZEBRA = 2.25, STOP = 1.5, REACH = 180, LANE_W = 3.2, MAX_LANES = 3;
 // Roads meet head on when their outward directions point this far apart.
 const OPPOSED = -0.8;
+// A road with no head-on partner pairs with one this far apart, about 100 degrees or more.
+const BENT = -0.2;
 
 // side: 1 where traffic keeps left, -1 where it keeps right.
 export function findLanes(cs: Crossing[], plan: Layout, surface: Surface, side = 1): Lane[] {
@@ -61,18 +63,16 @@ export function findLanes(cs: Crossing[], plan: Layout, surface: Surface, side =
   // The heading from the centre fails where the centre lies off the road; the zebras' normals then lead.
   const heads = [plan.sides.map(s => [s.ox, s.oz] as [number, number]), plan.sides.map(s => normal(cs[s.i], s.ox, s.oz))];
   plan.sides.forEach((s, si) => {
-    for (const o of heads) {
-      // The far road: the side whose outward direction most opposes this one.
-      let far = -1, best = OPPOSED;
-      o.forEach((t, ti) => {
-        const d = o[si][0] * t[0] + o[si][1] * t[1];
-        if (ti !== si && d < best) { best = d; far = ti; }
-      });
-      if (far < 0) continue;
-      const lanes = through(cs[s.i], cs[plan.sides[far].i], o[si], o[far], s.group);
-      if (!lanes.length) continue;
-      out.push(...lanes);
-      return;
+    // Straight across first; a bent junction then takes its most opposed arm that fits a lane.
+    for (const [o, limit] of [[heads[0], OPPOSED], [heads[1], OPPOSED], [heads[0], BENT]] as const) {
+      // The far roads: the sides whose outward directions oppose this one, most opposed first.
+      const fars = o.map((t, ti) => ({ ti, d: o[si][0] * t[0] + o[si][1] * t[1] })).filter(f => f.ti !== si && f.d < limit).sort((a, b) => a.d - b.d);
+      for (const { ti } of fars) {
+        const lanes = through(cs[s.i], cs[plan.sides[ti].i], o[si], o[ti], s.group);
+        if (!lanes.length) continue;
+        out.push(...lanes);
+        return;
+      }
     }
   });
   return out;

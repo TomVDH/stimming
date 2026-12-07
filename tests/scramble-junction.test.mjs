@@ -92,3 +92,16 @@ for (const [id, n] of [['brussels', 4], ['ghent', 5]]) test(`${id}: ${n} hand-pl
   const lanes = findLanes(cs, plan, sf, keepSide(site));
   assert.ok(lanes.some(l => l.group === 0) && lanes.some(l => l.group === 1), 'lanes on both axes');
 });
+
+test('Liège: zebra nodes bake to lines, the box is patched, and a bent route carries cars', async () => {
+  const J = await import('../scramble/src/crowd/junction.ts');
+  const { findLanes } = await import('../scramble/src/traffic/lanes.ts');
+  const { keepSide } = await import('../scramble/src/city/site.ts');
+  const raw = JSON.parse(readFileSync(new URL('../scramble/sites/liege.json', import.meta.url), 'utf8'));
+  assert.ok(raw.cross.length > 30, `zebras ${raw.cross.length}`);
+  const site = J.withArmZebras(raw), sf = J.surfaceOf(site);
+  assert.ok(sf.has(0, -1), 'the junction box is road');
+  const cs = J.findCrossings(site, sf), plan = J.layout(cs, J.junctionCentre(site));
+  assert.equal(cs.length, 3);
+  assert.ok(findLanes(cs, plan, sf, keepSide(site)).length >= 2);
+});

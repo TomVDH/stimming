@@ -229,7 +229,8 @@ export function withArmZebras(site: Site): Site {
   const hand = HAND[site.id];
   if (hand) {
     const far = site.cross.filter(c => { for (let i = 0; i + 1 < c.length; i += 2) if (Math.hypot(c[i] * u, c[i + 1] * u) < NEAR) return false; return true; });
-    return { ...site, cross: [...far, ...hand.zebras.map(flat)] };
+    const roads = (hand.roads ?? []).map(([w, ...p]) => [Math.round(w / u), ...flat(p)]);
+    return { ...site, roads: [...site.roads, ...roads], cross: [...far, ...hand.zebras.map(flat)] };
   }
   const surface = surfaceOf(site), slant = new Set(slantZebras(site, surface));
   const kept = { ...site, cross: site.cross.filter((_, i) => !slant.has(i)) };

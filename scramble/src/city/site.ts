@@ -30,8 +30,9 @@ export const keepSide = (site: Site) => RIGHT.has(site.id) ? -1 : 1;
 
 // Hand-placed junctions, where OSM maps too few zebras: the centre and each zebra's two ends, in metres.
 // Each end lies on the road; the cut runs on to the kerbs.
+// roads: width and points, in metres, that fill a junction box OSM leaves open.
 type HandP = [number, number];
-export const HAND: Record<string, { centre: HandP; zebras: [HandP, HandP][] }> = {
+export const HAND: Record<string, { centre: HandP; zebras: [HandP, HandP][]; roads?: [number, ...HandP[]][] }> = {
   // Keyserlei crosses the Leien: three carriageways and a tram, OSM with no zebras here.
   antwerp: {
     centre: [-8, -8],
@@ -63,6 +64,19 @@ export const HAND: Record<string, { centre: HandP; zebras: [HandP, HandP][] }> =
       [[5.2, 19.8], [16.7, 15.1]],
       [[-28.5, 10.7], [-24.6, 17.2]],
       [[-25.8, 30.4], [-12.6, 25.6]],
+    ],
+  },
+  // Place Notger at Saint-Lambert: OSM's zebras are nodes; its arms stop short of an unmapped box.
+  liege: {
+    centre: [0, -1],
+    zebras: [
+      [[-14.7, -8.9], [4.7, -18.6]],
+      [[20.9, -8.0], [19.6, 7.7]],
+      [[-7.9, 19.4], [-13.7, 17.4]],
+    ],
+    roads: [
+      [10, [-6.6, -1.7], [0, -1], [11.3, -0.9]],
+      [10, [4.4, -8.9], [0, -1], [-5.8, 4.3]],
     ],
   },
 };

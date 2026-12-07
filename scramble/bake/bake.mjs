@@ -62,7 +62,7 @@ function simplifyRing(p, tol) {
 async function fetchSite(s) {
   const dl = R / 111320, dn = R / (111320 * Math.cos(s.lat * Math.PI / 180));
   const bb = `${s.lat - dl},${s.lon - dn},${s.lat + dl},${s.lon + dn}`;
-  const q = `[out:json][timeout:120];(way(${bb})[highway];way(${bb})[building];way(${bb})[railway];way(${bb})["area:highway"];);out geom tags;`;
+  const q = `[out:json][timeout:120];(way(${bb})[highway];way(${bb})[building];way(${bb})[railway];way(${bb})["area:highway"];node(${bb})[highway=crossing];);out geom tags;`;
   for (let i = 0; i < 5; i++) {
     const res = await fetch(URL, { method: 'POST', body: new URLSearchParams({ data: q }), headers: { 'User-Agent': 'osm-bake/1.0' } });
     if (res.ok) return res.json();
@@ -109,7 +109,35 @@ export function bake(id, s, osm) {
       }
     }
   }
+  zebraNodes(site, osm.elements.filter(e => e.type === 'node' && e.tags?.highway === 'crossing').map(e => ({ t: e.tags, p: xz([e])[0] })));
   return site;
+}
+
+// Crossing ways already on the site cover a node this near, in metres.
+const NODE_NEAR = 4;
+// Some cities map a zebra as one node on the road; it becomes a line across the road there.
+function zebraNodes(site, nodes) {
+  const u = site.unit, lines = site.cross.map(c => { const p = []; for (let i = 0; i + 1 < c.length; i += 2) p.push([c[i] * u, c[i + 1] * u]); return p; });
+  const segDist = (p, a, b) => {
+    const ex = b[0] - a[0], ez = b[1] - a[1], L = ex * ex + ez * ez || 1;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ez) / L));
+    return { d: Math.hypot(p[0] - a[0] - ex * t, p[1] - a[1] - ez * t), tx: ex / Math.sqrt(L), tz: ez / Math.sqrt(L) };
+  };
+  for (const { t, p } of nodes) {
+    // An unmarked crossing has no paint.
+    if (t.crossing === 'unmarked' || t['crossing:markings'] === 'no') continue;
+    if (Math.abs(p[0]) > R || Math.abs(p[1]) > R) continue;
+    if (lines.some(l => l.some((a, i) => i + 1 < l.length && segDist(p, a, l[i + 1]).d < NODE_NEAR))) continue;
+    // The road under the node gives the zebra's heading and length.
+    let best = null;
+    for (const r of site.roads) for (let i = 1; i + 3 < r.length; i += 2) {
+      const q = segDist(p, [r[i] * u, r[i + 1] * u], [r[i + 2] * u, r[i + 3] * u]);
+      if (!best || q.d < best.d) best = { ...q, w: r[0] * u };
+    }
+    if (!best || best.d > best.w / 2) continue;
+    const h = best.w / 2 + 1, nx = -best.tz, nz = best.tx;
+    site.cross.push([Math.round((p[0] - nx * h) * 10), Math.round((p[1] - nz * h) * 10), Math.round((p[0] + nx * h) * 10), Math.round((p[1] + nz * h) * 10)]);
+  }
 }
 
 const args = process.argv.slice(2);
