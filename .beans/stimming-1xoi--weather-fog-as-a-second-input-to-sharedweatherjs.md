@@ -1,11 +1,11 @@
 ---
 # stimming-1xoi
 title: 'Weather: fog as a second input to shared/weather.js'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T03:34:12Z
-updated_at: 2026-12-07T04:02:03Z
+updated_at: 2026-12-07T04:09:25Z
 parent: stimming-3s8z
 ---
 
@@ -24,4 +24,8 @@ Plan:
 - [x] FX lab: a Fog knob on a card that draws skHaze with fogD and fogH (the Weather card: Storm, Fog, Hour, Look)
 - [x] Albedo takes fog first (Tom: 'A Fog slider on the bar'; then 'Keep it in Settings')
 - [x] Flare stack takes fog through weather(k, { fog }): a Fog slider in Settings (Tom: 'Yes, Flare stack')
-- [ ] Tarp wrap moves to weather.js, after Tom's yes
+- [x] Tarp wrap takes fog through weather(k, { fog }): a Fog slider in Settings, to 60 m of sight (Tom: 'Yes, Tarp wrap')
+
+## Summary of Changes
+
+shared/weather.js takes fog as a second input: fogD, fogH, vis and sunK, and it stills the air. Fog 0 gives the old values (tests/weather.test.mjs). FX lab has a Weather card. Albedo, Flare stack and Tarp wrap each have a Fog slider in Settings. Albedo and Flare stack go to 1 km of sight, and Tarp wrap to 60 m.

@@ -19,6 +19,7 @@ import { pruneGLSL } from '../shared/glsl-prune.js';
 import { loadWatch } from '../shared/loadwatch.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { PRECIPFIELD, PF_RAIN, PF_SNOW, pfFloat as pf } from '../shared/precipfield.js';
+import { weather } from '../shared/weather.js';
 import { CLOUDS } from '../shared/clouds.js';
 import { SMOKE } from '../shared/smoke.js';
 import { AIR } from '../shared/air.js';
@@ -150,6 +151,17 @@ const LOOK = {
 };
 // The player's own pick: how much falls. Heavy is the full storm.
 const AMOUNT = { none: 0, light: 0.3, steady: 0.55, heavy: 1 };
+// Fog, 0 to 1 on the Settings slider, through the shared weather(k, { fog }).
+// The street is close, so the top runs the module to 60 m of sight.
+const FOG_MAX = 1;
+// d and h: the fog layer; sunK: the key light left; calm: the wind left.
+const FOG = { d: 0, h: 200, sunK: 1, calm: 1 };
+const setFog = v => {
+  const w = weather(1, { fog: FOG_MAX * v });
+  Object.assign(FOG, { d: w.fogD, h: w.fogH, sunK: w.sunK, calm: w.wind / weather(1).wind });
+  TOD.dirty = true;
+  wake();
+};
 // What falls: each kind is a precipfield preset, a count and a light gain.
 const FALLS = {
   rain: { ...PF_RAIN, count: 1, gain: 1 },
@@ -197,6 +209,7 @@ try { const v = localStorage.getItem(AMOUNT_KEY); if (['none', 'light', 'steady'
 const ui = initPage({ id: ID, silent: true, bar: {
   choice: { label: 'Rain', value: LOOK.amount, options: [{ value: 'none', label: 'None' }, { value: 'light', label: 'Light' }, { value: 'steady', label: 'Steady' }, { value: 'heavy', label: 'Heavy' }],
     onPick: v => { LOOK.amount = v; try { localStorage.setItem(AMOUNT_KEY, v); } catch { /* storage is off */ } wake(); } },
+  settings: [{ id: 'fog', label: 'Fog', type: 'slider', min: 0, max: 1, step: 0.01, value: 0, onInput: setFog }],
   quality: true,
   // Dev rows, grouped: when, the sky, the weather, each lit thing, the camera, the picture.
   dev: [
@@ -281,7 +294,7 @@ varying vec3 vD;
 void main() { vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); gl_Position.z = gl_Position.w; }`;
 const SKY_FS = /* glsl */`
 uniform vec3 uLow, uFogC, uSunD, uMoonD, uSunC, uMoonC, uKeyD, uKeyC, uCloudSky;
-uniform float uT, uBright, uClear, uGlow, uMoonSize;
+uniform float uT, uBright, uClear, uGlow, uMoonSize, uFogTau;
 uniform sampler2D tAtm;
 varying vec3 vD;
 ${NOISE}
@@ -325,6 +338,8 @@ void main() {
   c += town * 0.05 * clPhase(dot(d, normalize(vec3(0.75, 0.1, -0.65)))) * (0.4 + deck) * (1.0 - gap) * uBright;
   // The horizon goes to the fog, so the road meets the sky.
   c = mix(uFogC, c, smoothstep(-0.02, 0.12, d.y));
+  // The weather's fog layer: uFogTau is its depth straight up.
+  c = mix(c, uFogC, 1.0 - exp(-uFogTau / max(d.y, 0.05)));
   gl_FragColor = vec4(c, 1.0);
 }`;
 // The clear sky, baked by direction into a small target when the hour moves.
@@ -530,7 +545,7 @@ function build() {
   sky = new Mesh(keep(new SphereGeometry(1, 24, 12)), keep(new ShaderMaterial({
     vertexShader: SKY_VS, fragmentShader: P(SKY_FS), side: BackSide, depthWrite: false, depthTest: true,
     uniforms: {
-      uLow: { value: v3(col(0.33, 0.05, 45)) }, uFogC: U.uFogC, uT: { value: 0 }, uBright: { value: 1 },
+      uLow: { value: v3(col(0.33, 0.05, 45)) }, uFogC: U.uFogC, uT: { value: 0 }, uBright: { value: 1 }, uFogTau: { value: 0 },
       uSunD: { value: new Vector3(0, -1, 0) }, uMoonD: { value: new Vector3(0, -1, 0) }, uSunC: { value: new Vector3() }, uMoonC: { value: new Vector3() },
       uKeyD: U.uKeyD, uKeyC: U.uKeyC, uCloudSky: { value: new Vector3() }, uClear: { value: 0 }, uGlow: { value: 1 }, uMoonSize: { value: 0.0045 }, tAtm: { value: null },
     },
@@ -863,12 +878,12 @@ let frozen = reduced();
 let clock = 0, fall = 0, shot = 0;
 const drift = new Vector2();
 function step(dt) {
-  sim.level = LOOK.wind;
+  sim.level = LOOK.wind * FOG.calm;
   stepTarp(sim, dt);
   clock += dt;
   // The rain rides the wind; a gust tips it over for a moment.
-  const wx = (5.5 + 1.5 * Math.sin(clock * 0.41 + 0.6)) * LOOK.wind + sim.lean * 7;
-  const wz = -0.8 * LOOK.wind;
+  const wx = (5.5 + 1.5 * Math.sin(clock * 0.41 + 0.6)) * LOOK.wind * FOG.calm + sim.lean * 7;
+  const wz = -0.8 * LOOK.wind * FOG.calm;
   drift.x += wx * dt; drift.y += wz * dt;
   fall += FALLS[LOOK.precip].fall * dt;
   const u = rain.material.uniforms;
@@ -910,7 +925,7 @@ function applySky() {
   const sunD = a.sun.dir, moonD = a.moon.dir;
   const useSun = lum(a.sunLight) >= lum(a.moonLight), keyL = useSun ? a.sunLight : a.moonLight, keyD = useSun ? sunD : moonD;
   U.uKeyD.value.fromArray(keyD);
-  U.uKeyC.value.fromArray(keyL).multiplyScalar(nat / Math.PI);
+  U.uKeyC.value.fromArray(keyL).multiplyScalar(nat / Math.PI * FOG.sunK);
   U.uSky.value.set(NIGHT.r, NIGHT.g, NIGHT.b).multiplyScalar(0.16 * town).add(V3.fromArray(a.ambient).multiplyScalar(amb));
   U.uFogC.value.set(NIGHT.r, NIGHT.g, NIGHT.b).multiplyScalar(0.55 * town).add(V3.fromArray(a.ambient).multiplyScalar(amb * 0.9));
   scene.fog.color.setRGB(U.uFogC.value.x, U.uFogC.value.y, U.uFogC.value.z);
@@ -918,7 +933,7 @@ function applySky() {
   // three.js lights: a level of pi shows a white wall at the light's own value.
   const kl = Math.max(keyL[0], keyL[1], keyL[2], 1e-12);
   keyLight.color.setRGB(keyL[0] / kl, keyL[1] / kl, keyL[2] / kl);
-  keyLight.intensity = kl * nat;
+  keyLight.intensity = kl * nat * FOG.sunK;
   keyLight.position.fromArray(keyD).multiplyScalar(200);
   const am = Math.max(U.uSky.value.x, U.uSky.value.y, U.uSky.value.z, 1e-12);
   hemi.color.setRGB(U.uSky.value.x / am, U.uSky.value.y / am, U.uSky.value.z / am);
@@ -962,7 +977,12 @@ function render() {
   grain.uniforms.uGrain.value = LOOK.grain;
   sky.material.uniforms.uT.value = clock * LOOK.cloud;
   sky.material.uniforms.uBright.value = LOOK.sky;
-  haze.material.uniforms.uHaze.value = 0.008 * LOOK.haze;
+  haze.material.uniforms.uHaze.value = 0.008 * LOOK.haze * (1 + FOG.d / 0.016);
+  // The weather's fog thickens the street air, the rain's air and the sky.
+  // FogExp2 matches the fog's light loss at the tarp, 30 m out.
+  scene.fog.density = Math.hypot(0.016, Math.sqrt(FOG.d / 30));
+  U.uFogD.value = 0.016 + FOG.d;
+  sky.material.uniforms.uFogTau.value = FOG.d * FOG.h;
   const k = TOD.k;
   LAMPS.forEach((l, i) => U.uLampC.value[i].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.k * LOOK.lamps * k));
   U.uStreetC.value.set(STREET.c.r, STREET.c.g, STREET.c.b).multiplyScalar(STREET.k * 0.04 * LOOK.street * k);
@@ -977,18 +997,18 @@ function render() {
   PUD.uRT.value = clock;
   wallClock.value = clock;
   big.group.visible = LOOK.big;
-  big.update(clock, LOOK.wind);
+  big.update(clock, LOOK.wind * FOG.calm);
   big.u.uLamps.value = LOOK.bigLamps * k;
   big.banner(LOOK.bigBanner);
   big.u.uFlood.value = LOOK.bigFlood * k;
   big.u.uBack.value = LOOK.bigBack;
-  big.u.uFog.value = 0.0011 * LOOK.cityHaze;
+  big.u.uFog.value = 0.0011 * LOOK.cityHaze + FOG.d;
   big.u.uCloud.value = LOOK.cityCloud;
-  for (const b of blocks) b.update(clock, LOOK.wind, Math.abs(sim.lean) * 0.5, LOOK.lamps * k);
+  for (const b of blocks) b.update(clock, LOOK.wind * FOG.calm, Math.abs(sim.lean) * 0.5, LOOK.lamps * k);
   city.update(clock);
   city.group.scale.set(LOOK.cityFar, LOOK.cityFar * LOOK.cityTall, LOOK.cityFar);
   city.group.rotation.y = -LOOK.cityTurn * Math.PI / 180;
-  city.u.uCityFog.value = 0.0011 * LOOK.cityHaze;
+  city.u.uCityFog.value = 0.0011 * LOOK.cityHaze + FOG.d;
   city.u.uCloud.value = LOOK.cityCloud;
   city.u.uLampK.value = LOOK.cityLamps * k;
   city.u.uWinK.value = LOOK.cityWin * k;
@@ -1001,7 +1021,7 @@ function render() {
 // Reduced motion: a few steps run unseen, then one frame holds.
 function still(steps) {
   if (!started) return;
-  sim.level = LOOK.wind * 0.45;
+  sim.level = LOOK.wind * FOG.calm * 0.45;
   settle(sim, steps);
   clock = sim.t;
   render();
@@ -1188,7 +1208,7 @@ mark('build');
 try {
   build();
   // The sheet fills before the first frame shows.
-  sim.level = LOOK.wind * (frozen ? 0.45 : 1);
+  sim.level = LOOK.wind * FOG.calm * (frozen ? 0.45 : 1);
   settle(sim, Math.round((frozen ? 4 : 2) / SIM_H));
   clock = sim.t;
   resize();
