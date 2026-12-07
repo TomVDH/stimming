@@ -347,6 +347,38 @@ export function rogueStrike(x: number, z: number) {
   return Math.max(0, 1 - Math.abs(ph - 0.3) / 0.55) * r.w * Math.min(1, a / 15);
 }
 
+// The shared water noise, as wtH and wtNoised in shared/water.js.
+const fr = (v: number) => v - Math.floor(v);
+function wtH(x: number, y: number) {
+  let qx = fr(x * 0.1031), qy = fr(y * 0.1031), qz = fr(x * 0.1031);
+  const d = qx * (qy + 33.33) + qy * (qz + 33.33) + qz * (qx + 33.33);
+  qx += d; qy += d; qz += d;
+  return fr((qx + qy) * qz);
+}
+function vn(x: number, y: number) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const a = wtH(ix, iy), b = wtH(ix + 1, iy), c = wtH(ix, iy + 1), d = wtH(ix + 1, iy + 1);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+const ss = (e0: number, e1: number, x: number) => { const k = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+// How white the breaking crests stand at a point; r is its distance from the camera.
+// It matches spill() in the shader, so spray leaves the white caps.
+export function crestCap(x: number, z: number, r: number) {
+  const t = seaU.uTime.value, red = seaU.uRed.value;
+  let c = 0;
+  for (const [dx, dz, len, rel] of ROLLERS) {
+    const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z, ph = k * run - om * t;
+    const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
+    const along = alongK(k, dx * z - dz * x, len), m = mix(0.015, 0.035, red);
+    let big = ss(mix(0.45, 0.3, red), mix(0.85, 0.7, red), grp * along) * ss(14 * len, 7 * len, r) * Math.sqrt(rel);
+    big *= ss(mix(0.3, 0.25, red), mix(0.6, 0.5, red), vn(x * m + len, z * m + len));
+    c += big * ss(mix(0.93, 0.6, red), 1, Math.cos(ph + 0.2 - 0.55 * red));
+  }
+  return c * seaU.uBreak.value;
+}
+
 // How tall a roller stands along its crest; it matches roller() in the shader.
 function alongK(k: number, across: number, len: number) {
   const red = seaU.uRed.value;

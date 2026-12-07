@@ -115,7 +115,7 @@ void main() {
 }`;
 const FS = /* glsl */`
 uniform vec3 uSun, uSunCol, uSky, uFog, uLampPos, uLampCol;
-uniform float uFogL;
+uniform float uFogL, uAlpha;
 varying vec2 vQ;
 varying vec4 vK;
 varying vec3 vW;
@@ -155,11 +155,11 @@ void main() {
   }
   // The haze matches the sea's.
   col = mix(col, uFog, 1.0 - exp(-length(vW - cameraPosition) / uFogL));
-  gl_FragColor = vec4(col, a);
+  gl_FragColor = vec4(col, a * uAlpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   // Premultiply after the tone map, so thin spray does not glow.
-  gl_FragColor.rgb *= a;
+  gl_FragColor.rgb *= gl_FragColor.a;
 }`;
 
 // One instanced quad per particle; upload() copies the store in.
@@ -175,10 +175,11 @@ export function sprayMesh(max: number) {
   g.instanceCount = 0;
   // uSun and uSunCol are the key light; uSky is lit white water.
   // uFogL is the haze length in metres; uLamp* is one lamp close by.
+  // uAlpha scales the whole spray's opacity.
   const U = {
     uRes: { value: new Vector2(1, 1) }, uShutter: { value: 0.04 },
     uSun: { value: new Vector3(0, 1, 0) }, uSunCol: { value: new Color(1, 1, 1) }, uSky: { value: new Color(0.5, 0.55, 0.62) },
-    uFog: { value: new Color() }, uFogL: { value: 9000 },
+    uFog: { value: new Color() }, uFogL: { value: 9000 }, uAlpha: { value: 1 },
     uLampPos: { value: new Vector3() }, uLampCol: { value: new Color(0, 0, 0) },
   };
   // Premultiplied alpha: spray whitens what is behind it.

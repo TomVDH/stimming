@@ -109,6 +109,7 @@ Local copies of shared code: none.
 | `src/scene/world.ts` | Scene, lights, clock |
 | `src/sea/sea.ts` | The sea's ring mesh and its shader; `seaHeight()` (rollers and rogue, no clock) and `rogueStrike()` (how hard the rogue's face hits a point) |
 | `src/sea/impact.ts` | The rogue's impact (Tom, 2026-12-06): spray explodes up the outside of the cellar deck's two sea edges, green water runs over the deck, and white water climbs each leg until the water reaches the deck. Up to 6000 particles, in sea time; the cellar deck is a slab the spray stops under and runs across |
+| `src/sea/crestspray.ts` | Spindrift (Tom, 2026-12-06: airborne crest spray): above 17 m/s of wind, and full at 32 m/s, the gale tears a thin veil of spray off the breaking crests in view, 80 to 980 m from the camera. `crestCap()` in `sea.ts` finds the crests with the same maths as the white caps. Up to 5000 particles at 55% opacity, in sea time |
 | `src/fx/spray.ts` | Spray, a free module: a port of Ship launch's `spray.js` (that file stays as it is; kinds after Ponlai's Spray.ts, MIT). Drops draw as streaks; dense spray flies as a mass of water, then breaks into torn clouds that ride the wind. Lit by the key, white water's colour, the haze and one lamp |
 | `src/sea/spectrum.ts` | The sea state: JONSWAP wave systems over three cascades |
 | `src/sea/fft.ts` | The live inverse FFT on the GPU |

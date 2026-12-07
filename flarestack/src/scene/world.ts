@@ -7,6 +7,7 @@ import { FOG, sea, seaLegs, seaU, seaWeather, windSpeed } from '../sea/sea.ts';
 import { makeEnv } from './env.ts';
 import { wearU } from './wear.ts';
 import { impactMesh, impactU } from '../sea/impact.ts';
+import { crestMesh, crestU } from '../sea/crestspray.ts';
 import { sky, skyU } from './sky.ts';
 import { flames } from './flame.ts';
 import { grain } from '../post/grain.ts';
@@ -40,7 +41,7 @@ setFar(far0);
 farRig.group.rotation.y = 0.7;
 scene.add(farRig.group);
 
-scene.add(sea, sky, blastMesh, boltMesh, impactMesh, lensFlare, pilotFlare, grain);
+scene.add(sea, sky, blastMesh, boltMesh, impactMesh, crestMesh, lensFlare, pilotFlare, grain);
 
 // How bright the sun or the moon stands in the sea's mirror.
 const KEY_GAIN = 6;
@@ -159,15 +160,17 @@ export function applyDay() {
     skyU.uSFlamePos.value[i].copy(f.pos);
     skyU.uSFlameCol.value[i].set(f.color.r, f.color.g, f.color.b).multiplyScalar(FLAME_GLOW * f.level);
   });
-  // The rogue's spray takes the key, the sky light, the haze and the pilot flame.
-  impactU.uSun.value.copy(seaU.uKeyDir.value);
-  impactU.uSunCol.value.setRGB(seaU.uKey.value.x, seaU.uKey.value.y, seaU.uKey.value.z).multiplyScalar(1 / KEY_GAIN);
-  impactU.uSky.value.setRGB(seaU.uFoamCol.value.x, seaU.uFoamCol.value.y, seaU.uFoamCol.value.z);
-  impactU.uFog.value.setRGB(hor.x, hor.y, hor.z);
-  impactU.uFogL.value = 0.62 * fog.far;
-  if (flames[0]) {
-    impactU.uLampPos.value.copy(flames[0].pos);
-    impactU.uLampCol.value.copy(flames[0].color).multiplyScalar(1.5 * flames[0].level * (1 - 0.8 * Math.min(1, d.level)));
+  // Both sprays take the key, the sky light, the haze and the pilot flame.
+  for (const U of [impactU, crestU]) {
+    U.uSun.value.copy(seaU.uKeyDir.value);
+    U.uSunCol.value.setRGB(seaU.uKey.value.x, seaU.uKey.value.y, seaU.uKey.value.z).multiplyScalar(1 / KEY_GAIN);
+    U.uSky.value.setRGB(seaU.uFoamCol.value.x, seaU.uFoamCol.value.y, seaU.uFoamCol.value.z);
+    U.uFog.value.setRGB(hor.x, hor.y, hor.z);
+    U.uFogL.value = 0.62 * fog.far;
+    if (flames[0]) {
+      U.uLampPos.value.copy(flames[0].pos);
+      U.uLampCol.value.copy(flames[0].color).multiplyScalar(1.5 * flames[0].level * (1 - 0.8 * Math.min(1, d.level)));
+    }
   }
   // The near rig's pilot flame puts a small flare on the lens.
   const p = flames[0];
