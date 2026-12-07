@@ -36,6 +36,7 @@ The tray holds worlds only, in four groups. Inside a group the order runs out fr
 | Dwarfs | Ceres, Pluto, Haumea, Makemake, Eris | Pluto: Charon |
 
 Thirteen worlds, fifteen moons. The Sun stays Star Chart's. Comets and asteroids are out.
+The full list to pick from, with every moon, far worlds and imagined worlds for later passes: `docs/plans/planetarium-roster.md` (bean `stimming-kpft`).
 
 ## Play
 
