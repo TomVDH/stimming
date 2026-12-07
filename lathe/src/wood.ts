@@ -223,6 +223,24 @@ Wd wood(vec3 p, float fine) {
   h += 0.8 * ball;
   r = mix(r, 0.06, ball);
 #endif
+#ifdef W_ELDER
+  // Elder heartwood: rings too fine to count, older and darker toward the heart.
+  {
+    float age = 1.0 - smoothstep(0.05, 0.42, length(p.yz));
+    float fr = d * 180.0;
+    // Rings finer than a pixel blend to their mean, so they never shimmer.
+    float sharp = 1.0 - smoothstep(0.12, 0.35, fwidth(fr));
+    float band = mix(0.5, 0.5 + 0.5 * sin(fr * 6.2832), sharp);
+    c = mix(uEarly, uLate, 0.6 * band + 0.4 * age) * mix(1.0, 0.5, age) * (0.9 + 0.2 * drift);
+    // Silk: a gold sheen in the rings moves as the viewer moves.
+    vec3 v = normalize((uPieceInv * vec4(cameraPosition, 1.0)).xyz - p);
+    float warp = wNoise(s * vec3(1.0, 4.0, 4.0)) * 9.0 + wNoise(s * vec3(3.0, 9.0, 9.0)) * 3.0;
+    float silk = smoothstep(0.6, 1.0, sin(d * 30.0 + warp + v.x * 14.0 + v.y * 3.0));
+    c += uFleck * 0.18 * silk * (0.4 + 0.6 * age);
+    h = 0.5 + 0.1 * band;
+    r = mix(0.35, 0.2, silk);
+  }
+#endif
 #ifdef W_RINGLESS
   // Ringless wood: no rings, no fibres, no pores; only a slow drift of tone.
   c = uEarly * (0.95 + 0.1 * drift);
@@ -372,6 +390,7 @@ function features(k: Kind) {
   if (k.glowAmt && !k.amber && !k.stars) d.W_EMBER = '';
   if (k.stars) d.W_STAR = '';
   if (k.ringless) d.W_RINGLESS = '';
+  if (k.elder) d.W_ELDER = '';
   if (k.amber) d.W_AMBER = '';
   if (k.sap) d.W_WEEP = '';
   if (k.iris) d.W_WATCH = '';

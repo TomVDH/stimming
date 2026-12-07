@@ -16,7 +16,7 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - [x] 2 Wood grain (built; Tom judges)
 - [ ] 3 The bite
 - [x] 4 Shavings (curls and chips; Tom judges)
-- [ ] 5 Woods: fifteen on a tray, one per pass (picker, beech, walnut, burl, spalted maple, olive, ebony, bog oak, petrified wood, ember wood, amber heart, weeping heartwood, watching burl, star wood, ringless wood built)
+- [ ] 5 Woods: fifteen on a tray, one per pass (picker, beech, walnut, burl, spalted maple, olive, ebony, bog oak, petrified wood, ember wood, amber heart, weeping heartwood, watching burl, star wood, ringless wood, elder heartwood built: all fifteen)
 - [x] 5b Tools: five on a tray, one per pass (all five built)
 - [x] 6 The lathe (rig fidelity pass; Tom judges)
 - [ ] 7 The workshop (lamp, shadows, room done; Tom cut the ambient dust as cheap; dust comes from the cut in step 4)
@@ -70,4 +70,5 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - 2026-12-06: weeping heartwood: W_WEEP, pale sapwood, a wine red heart (radius 0.33), damp, sap drops as domes, tears along the grain. Tom: "Good, next wood".
 - 2026-12-06: watching burl: W_WATCH inside W_BURL, eyes on a 10-row grid round the spindle at any depth, pupils turn to the camera. 3D eyeballs in cells rarely met the surface, so the eyes sit on the surface. Tom: "Good, next wood".
 - 2026-12-06: star wood: W_STAR, small stars from 3D cell points, bright stars with halos (uGlow), wispy nebula as its own emission (streak and fleck colours). A white nebula glow lifted the base to grey; removed. Tom: "Good, next wood".
-- 2026-12-06: ringless wood: W_RINGLESS, one bone tone #c4bdb0 with slow drift, flat relief, roughness 0.4, gloss 0.35.
+- 2026-12-06: ringless wood: W_RINGLESS, one bone tone #c4bdb0 with slow drift, flat relief, roughness 0.4, gloss 0.35. Tom: "Good, next wood".
+- 2026-12-06: elder heartwood: W_ELDER, 180 fine rings faded below a pixel (260 aliased to moire), darker with depth, warped gold silk that moves with the camera.

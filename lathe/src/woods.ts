@@ -30,6 +30,8 @@ export interface Kind {
   stars?: boolean;
   // Ringless wood: one even tone, no grain at all.
   ringless?: boolean;
+  // Elder heartwood: countless fine rings, darker with depth, a gold silk sheen from fleck.
+  elder?: boolean;
   // Rings per scene unit, and how much they wander.
   rings: number; wobble: number;
   // Burl: how much the grain swirls (0 to 1), and the colour of its eyes.
@@ -112,6 +114,11 @@ export const KINDS: Kind[] = [
     id: 'ringless', name: 'Ringless wood', group: 'Forbidden', about: 'A tree that never knew a season: no rings, no grain, nothing',
     early: '#c4bdb0', late: '#c4bdb0', fleck: '#c4bdb0', streak: '#c4bdb0',
     fleckAmt: 0, streakAmt: 0, poreAmt: 0, rings: 1, wobble: 0, gloss: 0.35, ringless: true,
+  },
+  {
+    id: 'elder', name: 'Elder heartwood', group: 'Forbidden', about: 'From the oldest tree: rings too fine to count, darker the deeper you cut',
+    early: '#5e5140', late: '#362c20', fleck: '#d0aa50', streak: '#362c20',
+    fleckAmt: 0, streakAmt: 0, poreAmt: 0.05, rings: 60, wobble: 0.03, gloss: 0.3, elder: true,
   },
 ];
 
