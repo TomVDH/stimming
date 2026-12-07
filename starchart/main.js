@@ -861,18 +861,18 @@ const ui = initPage({ id: ID, bar: {
     { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate() },
     { verb: 'info', label: 'Info', key: 'I', onPress: () => infoPress() },
   ],
-  // Settings in three groups (Tom, 2026-11-24): the star, the picture, the sound.
+  // Settings in two groups (Tom, 2026-12-06): the picture, then the sound.
   settings: [
     // Activity in words: each step sets the loops, spots and flares' strength.
-    { type: 'choice', id: 'activityStep', group: 'Star', label: 'Activity', value: actStep(st.activity),
+    { type: 'choice', id: 'activityStep', group: 'Picture', label: 'Activity', hint: 'How many loops, spots and flares the star shows.', value: actStep(st.activity),
       options: ACT_STEPS.map(([value, label]) => ({ value, label })),
       onPick: v => { st.activity = ACT_STEPS.find(a => a[0] === v)[2]; store.set('activity', st.activity); poke(); } },
-    // One row sets the volumes, the holes and the pixel ratio (Tom, 2026-12-06).
-    { type: 'choice', id: 'detail', group: 'Picture', label: 'Detail', hint: 'The gas, the black holes and the pixels, all at once.', value: 'std', persist: true,
-      options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }], onPick: () => resize(true) },
     // Motion (Tom, 2026-12-06): Film is the old Cinematic mode, Slow the old Calm.
     { type: 'choice', id: 'motion', group: 'Picture', label: 'Motion', hint: 'Film: 30 frames a second and a light blur. Slow: a slower drift at 15 frames a second.', value: 'lively', persist: true,
       options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }, { value: 'slow', label: 'Slow' }], onPick: () => poke() },
+    // One row sets the volumes, the holes and the pixel ratio (Tom, 2026-12-06).
+    { type: 'choice', id: 'detail', group: 'Picture', label: 'Detail', hint: 'The gas, the black holes and the pixels, all at once.', value: 'std', persist: true,
+      options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }], onPick: () => resize(true) },
     // One slider per layer; all the way left is off (Tom, 2026-12-06).
     { type: 'slider', id: 'sndHumLvl', group: 'Sound', label: 'Choir', hint: 'All the way left is off.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
     { type: 'slider', id: 'sndRumbleLvl', group: 'Sound', label: 'Rumble', hint: 'All the way left is off.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
