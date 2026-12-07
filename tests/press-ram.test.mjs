@@ -302,3 +302,24 @@ test('phone: a held ram folds it in half, then stalls on the stack', () => {
   assert.ok(s.F > 0.95, `F ${s.F}`);
   assert.ok(s.dmax >= PHONE.h - PHONE.solid - 1e-3, `dmax ${s.dmax}`);
 });
+
+import { ALARM, alarmElastic, alarmLoad, isPopped as alarmPopped, isSpilled } from '../press/src/alarm.ts';
+
+const alarm = () => ({ h: ALARM.h, load: alarmLoad, spring: 0.006, elastic: alarmElastic });
+
+test('alarm clock: the glass pop and the spill drop the load', () => {
+  const p = ALARM.drum + ALARM.pop, s = ALARM.drum + ALARM.spill;
+  assert.ok(alarmLoad(p - 1e-4, p - 1e-4) > alarmLoad(p + 1e-4, p + 1e-4) + 0.25);
+  assert.ok(alarmLoad(s - 1e-4, s - 1e-4) > 0.85);
+  assert.equal(alarmLoad(s + 1e-3, s + 1e-3), 0);
+});
+
+test('alarm clock: a held ram pops the glass, spills the works, then stalls', () => {
+  const st = makePress(), t = alarm();
+  let gave = 0;
+  for (let i = 0; i < 60 * 40; i++) { stepPress(st, t, true, 1 / 60); if (isSpilled(st.dmax)) gave = Math.max(gave, st.give); }
+  assert.ok(alarmPopped(st.dmax));
+  assert.ok(gave > 0.02, `give ${gave}`);
+  assert.ok(st.F > 0.95, `F ${st.F}`);
+  assert.ok(st.dmax >= ALARM.h - ALARM.solid - 1e-3, `dmax ${st.dmax}`);
+});

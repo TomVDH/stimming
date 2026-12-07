@@ -77,7 +77,7 @@ Then a list of 20 (Tom, 2026-12-06: "do all sorts of objects, not just simple, l
 13. **CRT television.** Built. A TV tree set, copied in. The case cracks, the tube implodes with a flash and a puff of glass, the front caves in.
 14. **Transistor radio.** Built. The case splits, the grille bends, the dial glass pops, batteries and the board spill.
 15. **Smartphone.** Built. A spider-web crack spreads, the frame bends, the battery swells and smokes.
-16. **Alarm clock with twin bells.** The bells crumple, the face glass pops, gears and the spring spill.
+16. **Alarm clock with twin bells.** Built. The bells crumple, the face glass pops, gears and the spring spill.
 17. **Toaster.** The chrome shell crumples, the crumb tray shoots out, the lever snaps.
 18. **Keyboard.** Keycaps pop off and scatter; the board bends.
 19. **Snow globe.** The glass holds, then bursts with water and snow over the bed.

@@ -161,3 +161,22 @@ export const phoneSwatch = () => pad(g => {
   g.fillStyle = '#8a8f96';
   g.fillRect(22, 80, 52, 8);
 });
+// A twin-bell alarm clock: a mustard drum, a cream face, chrome bells.
+export const alarmSwatch = () => pad(g => {
+  const chrome = g.createLinearGradient(0, 10, 0, 34);
+  chrome.addColorStop(0, '#f4f6f8'); chrome.addColorStop(1, '#7d838b');
+  g.fillStyle = chrome;
+  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(48 + s * 19, 26, 14, 12, s * 0.35, Math.PI, 0); g.fill(); }
+  g.fillStyle = '#9aa0a8';
+  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(48 + s * 14, 76); g.lineTo(48 + s * 24, 88); g.lineTo(48 + s * 20, 88); g.lineTo(48 + s * 11, 77); g.fill(); }
+  const d = g.createRadialGradient(40, 46, 4, 48, 54, 32);
+  d.addColorStop(0, '#e9c25a'); d.addColorStop(1, '#8a6410');
+  g.fillStyle = d;
+  g.beginPath(); g.arc(48, 54, 30, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#d0d4da';
+  g.beginPath(); g.arc(48, 54, 25, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#f2ead4';
+  g.beginPath(); g.arc(48, 54, 22, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#1a1610'; g.lineWidth = 2.5; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(48, 54); g.lineTo(38, 47); g.moveTo(48, 54); g.lineTo(55, 37); g.stroke();
+});
