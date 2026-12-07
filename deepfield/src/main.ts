@@ -80,6 +80,7 @@ try {
   view.scene.add(beyond.group);
   OBJECTS.filter(o => o.spec.kind === 'disc').forEach((o, i) => {
     const g = createGalaxy(o.spec as Disc, noise);
+    g.bake(view.renderer);
     const s = createStars(o.spec as Disc, noise, g.omegaP, g.omK, gl ? 60000 : 160000, 101 + i * 7919);
     galaxies.set(o.id, g);
     stars.set(o.id, s);

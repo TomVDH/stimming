@@ -107,7 +107,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/view/view.ts` | 97 | Renderer, camera, frame loop, sleep |
 | `src/view/zoom.ts` | 144 | Zoom maths: followers, stops, frames |
 | `src/objects/noise.ts` | 74 | The tiling noise bake |
-| `src/objects/galaxy.ts` | 167 | The disc galaxy's volume march |
+| `src/objects/galaxy.ts` | 276 | The disc galaxy's dust bake and volume march |
 | `src/objects/stars.ts` | 161 | Resolved stars, young clusters, knots |
 | `src/objects/web.ts` | 247 | The cosmic web's points and gas; the boxes the camera sees, by distance tier |
 | `src/objects/edge.ts` | 59 | The observable universe as a ball, past the web's x32 |
@@ -132,7 +132,8 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Sky | HDR (half float) | `scene.backgroundNode` (`sky.ts`) | Near stars and far galaxies, hashed on cube faces |
-| Galaxy | HDR | `MeshBasicNodeMaterial`, back faces of a box (`galaxy.ts`) | Marches starlight and dust; premultiplied over the sky |
+| Galaxy | HDR | `MeshBasicNodeMaterial`, back faces of a box (`galaxy.ts`) | Marches starlight and dust; premultiplied over the sky. 12 steps above the dust layer, 48 in it, 12 below |
+| Galaxy dust bake | RGBA8 | Two `QuadMesh` passes into a 768 x 8192 atlas at load, read back into a 768 x 512 x 16 `Data3DTexture` (`galaxy.ts`) | In the flow frame (angle, radius, height): R the billow field (two Worley scales stretched along the orbit, eroded by value noise), G the dust six steps toward the core, B the knot sites, A the dust above and below. The march turns it by its lookup angle |
 | Stars | HDR | `SpriteNodeMaterial`, additive (`stars.ts`) | Resolved stars, clusters and knots, dimmed by the dust column |
 | Web | HDR | Two `SpriteNodeMaterial` sets, additive (`web.ts`) | Gas glow (nearest tier only), then galaxy points. Each instance finds its tier, box and point in float textures; up to 1.5 million on WebGPU, 0.5 million on WebGL2 |
 | Edge | HDR | `MeshBasicNodeMaterial`, front faces of a sphere, additive (`edge.ts`) | Past the web's x32: the ball's foam and its limb-bright skin, solved per pixel |

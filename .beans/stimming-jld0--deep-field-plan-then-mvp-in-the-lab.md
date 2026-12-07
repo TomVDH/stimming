@@ -63,3 +63,12 @@ The plan checks overlap with Star Chart's quasar and Sagittarius A*, and with Ga
 ## Later (Tom, 2026-12-06)
 
 - [ ] First Light: the young universe as a dark fog; the first star burns a clear bubble, shafts leak through gaps (Tom: "we want a scene later on like this")
+
+## Galaxies at bake fidelity (Tom: look at Star Chart's 3C 273 for the volumetrics and the bake, 2026-12-06)
+
+- [x] Plan: GPU bake in the flow frame, read back to a 3D texture; R field, G shade to the core, B knots, A depth (Tom: "Yes, build step 1")
+- [x] 1. The Milky Way's dust on the bake and the new march (Tom: "Good, commit")
+- [ ] 2. Lane shape and spurs in a 2D pattern bake
+- [ ] 3. Long-lens detail octave
+- [ ] 4. The Sombrero ring on the bake
+- [ ] 5. Stars dimmed by the baked lanes
