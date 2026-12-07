@@ -12,7 +12,16 @@ import { HIDE, PW, joinParts, placer, propMesh } from './kit.ts';
   // Each record's route metre counts in steps of bs metres (route.json); absent, 1.2 m.
   const B = ROUTE.bld, n0 = B.length / 8, places = ROUTE.meta.places.filter(p => p[2] !== 'c'), BS = ROUTE.meta.bs ?? 1.2;
   const n = n0 + places.length, d = new Float32Array(n * 4), at = new Float32Array(PW * Math.ceil(n / PW) * 4);
+  // A city's extra blocks start at cityAt (route.json); they draw from their own stream.
+  // So the shared rnd() takes the same draws as without them.
+  const CITY_AT = Math.min(ROUTE.meta.cityAt ?? n0, n0), CITIES = ROUTE.meta.cities ?? [];
+  const inCity = (s: number) => CITIES.some(([a, b]) => s >= a && s < b);
+  let cs = 977;
+  const own = () => (cs = (cs * 16807) % 2147483647) / 2147483647;
+  // The kinds before the cities: churches pick among these, so their draws stay the same too.
+  const kind0 = new Uint8Array(CITY_AT);
   for (let i = 0; i < n0; i++) {
+    const r = i < CITY_AT ? rnd : own;
     const o = i * 8, s = (B[o] | B[o + 1] << 8) * BS, t = (B[o + 2] | B[o + 3] << 8) / 10;
     let w = B[o + 4] / 4, l = B[o + 5] / 4, yaw = B[o + 7] / 256 * Math.PI;
     const h = B[o + 6] / 4, area = w * l;
@@ -20,11 +29,16 @@ import { HIDE, PW, joinParts, placer, propMesh } from './kit.ts';
     const kind = (s < 5500 && (area > 160 || h > 11)) || h > 14 ? 2 : area > 450 && (h === 0 || h < 10) ? 1 : 0;
     // H is the eaves height. A mapped height counts the roof, so a house loses it.
     // Unknown heights: blocks three to five floors; houses one and a half or two.
-    const H = h ? (kind === 2 ? h * 0.8 : Math.max(3.4, h * 0.8 - 2.5))
-      : kind === 2 ? 2.9 * (3 + Math.floor(rnd() * 3)) + 0.6 : kind === 1 ? 4.6 + rnd() * 1.6 : area > 220 ? 7.0 : rnd() < 0.4 ? 3.4 + rnd() * 0.5 : 5.1 + rnd() * 0.5;
+    let H = h ? (kind === 2 ? h * 0.8 : Math.max(3.4, h * 0.8 - 2.5))
+      : kind === 2 ? 2.9 * (3 + Math.floor(r() * 3)) + 0.6 : kind === 1 ? 4.6 + r() * 1.6 : area > 220 ? 7.0 : r() < 0.4 ? 3.4 + r() * 0.5 : 5.1 + r() * 0.5;
     // A third of the houses turn their ridge across, so eaves and gables both face the line.
-    if (kind < 2 && rnd() < 0.33) { [w, l] = [l, w]; yaw += Math.PI / 2; }
-    d.set([s, -t, kind, rnd()], i * 4);
+    if (kind < 2 && r() < 0.33) { [w, l] = [l, w]; yaw += Math.PI / 2; }
+    if (i < CITY_AT) kind0[i] = kind;
+    // In a city along the line the bigger buildings stand as blocks.
+    // Their floors come from the own stream.
+    let k = kind;
+    if (k < 2 && inCity(s) && (area > 160 || h > 11)) { k = 2; H = h ? h * 0.8 : 2.9 * (3 + Math.floor(own() * 3)) + 0.6; }
+    d.set([s, -t, k, r()], i * 4);
     at.set([Math.min(w, 40), Math.min(H, 34), Math.min(l, 80), yaw], i * 4);
   }
   // Churches: each village's house nearest its centre becomes a nave (kind 3).
@@ -32,8 +46,9 @@ import { HIDE, PW, joinParts, placer, propMesh } from './kit.ts';
   let nc = 0;
   for (const [ps, pt] of places) {
     let best = -1, bd = 350 * 350;
-    for (let i = 0; i < n0; i++) {
-      if (d[i * 4 + 2] !== 0) continue;
+    for (let i = 0; i < CITY_AT; i++) {
+      // A house already turned nave stays out.
+      if (kind0[i] !== 0 || d[i * 4 + 2] === 3) continue;
       const ds = d[i * 4] - ps, dt = -d[i * 4 + 1] - pt, dd = ds * ds + dt * dt;
       if (dd < bd) { bd = dd; best = i; }
     }

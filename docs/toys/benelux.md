@@ -26,7 +26,7 @@ A window seat on the high-speed line south from Schiphol: the polders, the big r
 | `walls.json` | Noise walls from OSM in 4 m sections, 37 km; the road map carries each as a strip, so props keep off |
 | `gantries.json` | Sign gantries: 39 from OSM, and 35 on the E19, 1 km and 500 m before each exit (`config.json` `gantry_roads`) |
 | `annex.json` | The annex text and credits |
-| `bake/config.json` | The line and its sources; `underground` keeps the tunnel through Brussel-Centraal |
+| `bake/config.json` | The line and its sources; `underground` keeps the tunnel through Brussel-Centraal; `buildings.cities` keeps Brussels' blocks, 186 to 196 km, as a city |
 
 ## Sources
 
@@ -49,4 +49,4 @@ A window seat on the high-speed line south from Schiphol: the polders, the big r
 
 | | |
 |---|---|
-| Beans | `stimming-qvct` (the toy), `stimming-29lw` (the bake), `stimming-izlx` (the engine), `stimming-348v` (Brussel-Centraal underground) |
+| Beans | `stimming-qvct` (the toy), `stimming-29lw` (the bake), `stimming-izlx` (the engine), `stimming-348v` (Brussel-Centraal underground), `stimming-tc8r` (Brussels as a city) |

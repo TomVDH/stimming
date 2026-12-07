@@ -1,10 +1,11 @@
 ---
 # stimming-tc8r
 title: 'Border Run: Brussels as a city'
-status: todo
+status: in-progress
 type: task
+priority: normal
 created_at: 2026-11-30T08:21:00Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-07T01:03:14Z
 parent: stimming-obhy
 ---
 
@@ -18,8 +19,8 @@ Started approach (reverted, unverified; the diff below):
 - benelux config: cities [[186000, 196000, 5000]].
 - Note: more buildings move the seeded random stream for every later module in Border Run.
 
-- [ ] Rebake buildings with the Brussels city; check the count and frame time
-- [ ] Brussels blocks in the engine (kind 2 in the city range)
+- [x] Rebake buildings with the Brussels city; check the count and frame time (2,496 more, the old 14,877 records unchanged; frame time needs a visible pane)
+- [x] Brussels blocks in the engine (kind 2 in the city range)
 - [ ] Night: city lights round Brussels, not only round the terminus (ride.json city is one field today)
 - [ ] Ground in the city: no farm fields or grass where the town density is high
 - [ ] Tom judges it live

@@ -11,6 +11,15 @@
   "underground": [
     "Bruxelles-Central - Brussel-Centraal"
   ],
+  "buildings": {
+    "cities": [
+      [
+        186000,
+        196000,
+        5000
+      ]
+    ]
+  },
   "seq": [
     "Schiphol Airport",
     "Hoofddorp",

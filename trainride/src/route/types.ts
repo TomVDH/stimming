@@ -18,6 +18,10 @@ export interface RouteMeta {
   aer?: [number, number];
   // The building records' route-metre step; absent, 1.2 m.
   bs?: number;
+  // Cities along the line, from and to in route metres.
+  cities?: [number, number][];
+  // A city's extra blocks start at this record.
+  cityAt?: number;
 }
 
 // tunnels.json: start and end in route metres, and the name.
