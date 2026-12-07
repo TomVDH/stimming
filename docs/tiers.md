@@ -93,7 +93,7 @@ An S tier toy may use the S tier size budget: up to 7.5 to 10 MB (`docs/standard
 | Double slit | `doubleslit` | Slate; needs work |
 | Tablecloth yank | `tablecloth` | A tier; back to Slate |
 | Water wheel | `waterwheel` | A tier; to Slate |
-| Deep vent | `deepvent` | A tier; concept |
+| Deep vent | `deepvent` | A tier; concept; Slate, "a lot of potential" (2026-12-06) |
 | Desert eclipse | `eclipse` | Concept; will be mothballed |
 | Dandelion | `dandelion` | C tier; promote (now in Slate) |
 

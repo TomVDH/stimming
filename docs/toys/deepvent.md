@@ -5,8 +5,8 @@
 |---|---|
 | Dutch | Diepzeebron /ˈdipseːˌbrɔn/ (draft, for Tom) |
 | Motto | The ocean floor has a smoking section. |
-| Shelf | Lab, tag "Stimming Lab" |
-| Stage | None |
+| Shelf | Lab, tag "Stimmings Lab", Slate |
+| Stage | Concept |
 | Series | None |
 | Accent | `oklch(0.86 0.13 205)` |
 | Sound | Yes |

@@ -2798,7 +2798,8 @@
       "webgpu": false
     },
     "tier": "A",
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "eclipse": {
     "name": "Desert eclipse",
