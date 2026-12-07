@@ -1,8 +1,8 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
-// The final image: the scene, three's own output step, then film grain.
-// K: Star Chart's grain, ported from starchart/render.js (the final pass).
-// At grain 0 the scene renders straight to the screen, as before.
-import { Fn, clamp, cos, float, floor, log, max, pass, renderOutput, screenCoordinate, sqrt, uint, uniform, vec2, vec4 } from 'three/tsl';
+// The final image: the scene, three's own output step, colour split, film grain.
+// K: Star Chart's colour split and grain, ported from starchart/render.js (the final pass).
+// With every part at 0 the scene renders straight to the screen, as before.
+import { Fn, clamp, cos, float, floor, log, max, pass, renderOutput, screenCoordinate, sqrt, uint, uniform, uv, vec3, vec4 } from 'three/tsl';
 import { RenderPipeline, type PerspectiveCamera, type Scene, type WebGPURenderer } from 'three/webgpu';
 import { reduced } from '../../../shared/stim.js';
 
@@ -10,6 +10,11 @@ import { reduced } from '../../../shared/stim.js';
 const GRAIN = 0.018 * 0.9;
 // A new frame of grain 24 times a second.
 const FPS = 24;
+// Star Chart's colour split on the full view: 0.0025 of the frame per half frame.
+// Planetarium has no long lens weight, so the long lens's extra 0.0015 stays out.
+const SPLIT = 0.0025;
+// Star Chart's rows reach further above 1: the split 3 times as far.
+const reach = (v: number) => v <= 1 ? v : 1 + (v - 1) * 3;
 
 // PCG3D (Jarzynski and Olano 2020): three independent 32-bit draws.
 // The last z step is left out: only x and y are read.
@@ -22,14 +27,18 @@ const pcg3 = (a, b, c) => {
   return [x, y];
 };
 
-export type Post = { grain: { value: number }; render(): void };
+export type Post = { grain: { value: number }; split: { value: number }; setSplit(v: number): void; render(): void };
 
 export function makePost(renderer: WebGPURenderer, scene: Scene, camera: PerspectiveCamera): Post {
-  const grain = uniform(1), time = uniform(0), dpr = uniform(1);
+  const grain = uniform(1), split = uniform(1), time = uniform(0), dpr = uniform(1);
   // The scene's pass matches three's own frame buffer: half floats, the same samples.
   const scenePass = pass(scene, camera, { samples: renderer.samples });
   const out = Fn(() => {
-    const c = renderOutput(scenePass).toVar();
+    // The lens splits colour toward the frame's edge: red out, blue in, 1.4 times as far.
+    const t = scenePass.getTextureNode(), u = uv();
+    const ca = u.sub(0.5).mul(split.mul(SPLIT));
+    const r = renderOutput(t.sample(u.add(ca))), g = renderOutput(t.sample(u)), b = renderOutput(t.sample(u.sub(ca.mul(1.4))));
+    const c = vec4(vec3(r.r, g.g, b.b), g.a).toVar();
     // One CSS pixel a grain; an integer hash per grain and frame never repeats.
     const gi = floor(screenCoordinate.xy.div(max(dpr, 1)));
     const [gx, gy] = pcg3(uint(gi.x), uint(gi.y), uint(floor(time.mul(FPS))));
@@ -44,9 +53,10 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
   pipe.outputColorTransform = false;
 
   return {
-    grain,
+    grain, split,
+    setSplit(v) { split.value = reach(v); },
     render() {
-      if (grain.value <= 0) { renderer.render(scene, camera); return; }
+      if (grain.value <= 0 && split.value <= 0) { renderer.render(scene, camera); return; }
       // Reduced motion stills the grain.
       time.value = reduced() ? 0 : performance.now() / 1000;
       dpr.value = renderer.getPixelRatio();
