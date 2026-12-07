@@ -67,6 +67,12 @@ function pick(e: PointLike, skip: TvSet | null = null, near = 0) {
   }
   return best;
 }
+// A carried set drops onto the set under its own screen.
+// The hand may be far off, past the cord's reach.
+function under(s: TvSet, pointerType: string) {
+  const p = ndcOf(s.sx, s.sy, s.sz, s.group.matrixWorld), r = panel.getBoundingClientRect();
+  return pick({ clientX: r.left + ((p.x + 1) / 2) * r.width, clientY: r.top + ((1 - p.y) / 2) * r.height, pointerType }, s);
+}
 // The ray must be set first; m widens each box.
 function hitBox(skip: TvSet | null, m: number) {
   const o = new Vector3(), d = new Vector3();
@@ -147,7 +153,7 @@ panel.addEventListener('pointermove', e => {
   const s = held.s;
   if (s) {
     // The set under a carried set lights, so the drop shows.
-    const h = pick(e, s);
+    const h = under(s, e.pointerType);
     if (h !== hover) hover = h;
     const p = planeHit(e, s.c[2]);
     if (p) s.drag = [p.x + held.ox, p.y + held.oy, s.c[2]];
@@ -166,7 +172,7 @@ function lift(e: PointerEvent) {
     // A still hold switches the set on release; a tap changes its channel.
     if (!held.drag && e.type === 'pointerup') { if (held.long) powerSet(s, !s.power); else changeChannel(s); }
     // A set let go over another set passes its picture across.
-    else if (held.drag && e.type === 'pointerup') { const t = pick(e, s); if (t) passPicture(s, t); }
+    else if (held.drag && e.type === 'pointerup') { const t = under(s, e.pointerType); if (t) passPicture(s, t); }
     s.drag = null;
     hover = null;
   } else if (held.lantern) {
