@@ -4085,7 +4085,7 @@
     "helpQuip": null,
     "number": null,
     "series": "outthere",
-    "stage": "alpha",
+    "stage": "beta",
     "version": null,
     "emblem": "shared/emblems/planetarium.svg",
     "accent": "oklch(0.74 0.1 240)",

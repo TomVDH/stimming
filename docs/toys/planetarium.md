@@ -6,7 +6,7 @@
 | Dutch | Planetarium |
 | Motto | Every world keeps its own hours. |
 | Shelf | Lab, Slate |
-| Stage | Alpha |
+| Stage | Beta (Tom, 2026-12-07) |
 | Series | Out there (Tom, 2026-12-06); its All Toys tab shows it with no password |
 | Accent | `oklch(0.74 0.1 240)`, Earth blue |
 | Sound | No |
