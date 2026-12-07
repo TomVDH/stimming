@@ -102,14 +102,14 @@ const GRAIN = 0.0162;
  * @param {THREE.WebGLRenderer} renderer
  * @returns {{ resize: (w: number, h: number, dpr: number) => void, add: (scene: THREE.Scene, camera: THREE.Camera) => void, addPanels: (scene: THREE.Scene, cams: THREE.PerspectiveCamera[]) => void, count: () => number, show: (hold?: boolean) => boolean, reset: () => void, grade: (mono: number) => void, lens: (fish: number) => void, sepia: (v: number) => void, pixel: (size: number) => void, tint: (r: number, g: number, b: number, k: number) => void }}
  */
-export function makeFilm(renderer) {
+export function makeFilm(renderer: THREE.WebGLRenderer) {
   const opts = { type: THREE.HalfFloatType, depthBuffer: false };
   // One buffer takes each sub-frame, with MSAA; one holds the sum; two hold this picture and the last.
   const shot = new THREE.WebGLRenderTarget(4, 4, { ...opts, depthBuffer: true, samples: 4 });
   const sum = new THREE.WebGLRenderTarget(4, 4, opts);
   let pic = new THREE.WebGLRenderTarget(4, 4, opts), last = new THREE.WebGLRenderTarget(4, 4, opts);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  const quad = new THREE.Mesh<THREE.PlaneGeometry, THREE.Material>(new THREE.PlaneGeometry(2, 2));
   quad.frustumCulled = false;
   const stage = new THREE.Scene();
   stage.add(quad);
@@ -127,13 +127,13 @@ export function makeFilm(renderer) {
   });
   // n: sub-frames in the sum. fresh: the sum must clear. cut: the last picture is another shot.
   let n = 0, fresh = true, cut = true, tick = 0;
-  const pass = (mat, target) => {
+  const pass = (mat: THREE.Material, target: THREE.WebGLRenderTarget | null) => {
     quad.material = mat;
     renderer.setRenderTarget(target);
     renderer.render(stage, cam);
   };
   return {
-    resize(w, h, dpr) {
+    resize(w: number, h: number, dpr: number) {
       for (const t of [shot, sum, pic, last]) t.setSize(w, h);
       outMat.uniforms.uDpr.value = dpr;
       outMat.uniforms.uAsp.value = w / Math.max(1, h);
@@ -141,7 +141,7 @@ export function makeFilm(renderer) {
       fresh = true; cut = true; n = 0;
     },
     // Draws the scene once and adds it to the sum.
-    add(scene, camera) {
+    add(scene: THREE.Scene, camera: THREE.Camera) {
       if (fresh) {
         renderer.setRenderTarget(sum);
         renderer.setClearColor(0x000000, 1);
@@ -158,7 +158,7 @@ export function makeFilm(renderer) {
       n++;
     },
     // Draws the scene once per camera, side by side in equal columns, and adds it to the sum: the manga panels.
-    addPanels(scene, cams) {
+    addPanels(scene: THREE.Scene, cams: THREE.PerspectiveCamera[]) {
       if (fresh) {
         renderer.setRenderTarget(sum);
         renderer.setClearColor(0x000000, 1);
@@ -207,14 +207,14 @@ export function makeFilm(renderer) {
     // Drops the sum and the last picture: a hard cut must not blend two shots.
     reset() { fresh = true; cut = true; n = 0; },
     // mono: 0 for the plain picture, 1 for the freeze-frame grade.
-    grade(mono) { outMat.uniforms.uMono.value = mono; },
+    grade(mono: number) { outMat.uniforms.uMono.value = mono; },
     // fish: 0 for a straight lens, 1 for a full fisheye.
-    lens(fish) { outMat.uniforms.uFish.value = fish; },
+    lens(fish: number) { outMat.uniforms.uFish.value = fish; },
     // sepia: 0 for full colour, 1 for brown film stock.
-    sepia(v) { outMat.uniforms.uSepia.value = v; },
+    sepia(v: number) { outMat.uniforms.uSepia.value = v; },
     // pixel: the block size in CSS pixels; 0 for a smooth picture.
-    pixel(size) { outMat.uniforms.uPix.value = size * outMat.uniforms.uDpr.value; },
+    pixel(size: number) { outMat.uniforms.uPix.value = size * outMat.uniforms.uDpr.value; },
     // tint: a colour cast; k is its strength, 0 for none.
-    tint(r, g, b, k) { outMat.uniforms.uTint.value.set(r, g, b, k); },
+    tint(r: number, g: number, b: number, k: number) { outMat.uniforms.uTint.value.set(r, g, b, k); },
   };
 }

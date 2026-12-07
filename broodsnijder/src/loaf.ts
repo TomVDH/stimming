@@ -1,6 +1,6 @@
 // The loaf: a tin loaf built as slices, with crust and crumb made in code.
 import * as THREE from 'three';
-import { css } from '../shared/stim.js';
+import { css } from '../../shared/stim.js';
 
 export const SLICES = 15;
 // Slice thickness, and the blade pitch.
@@ -27,7 +27,7 @@ function profile() {
 }
 // The baguette section: round, with a flat base where it sat on the stone.
 function roundProfile() {
-  const pts = [];
+  const pts: THREE.Vector2[] = [];
   for (let i = 0; i < 96; i++) {
     const th = -Math.PI / 2 + (i / 96) * Math.PI * 2;
     pts.push(new THREE.Vector2(0.054 * Math.cos(th), Math.max(0, 0.04 + 0.048 * Math.sin(th))));
@@ -36,8 +36,8 @@ function roundProfile() {
 }
 // The form in use: the builders below read it. makeLoaf sets it first.
 // RING: the same count of points for every ring, evenly spaced along the outline.
-let RING = [], INFO = [], FACE = [], SPAN = 0.3, HALF = 0.12, HEEL = 0.034;
-function setForm(form) {
+let RING: THREE.Vector2[] = [], INFO: { nz: number; ny: number; v: number }[] = [], FACE: number[][] = [], SPAN = 0.3, HALF = 0.12, HEEL = 0.034;
+function setForm(form: string) {
   const round = form === 'round';
   RING = (round ? roundProfile() : profile()).getSpacedPoints(N).slice(0, N);
   TIN = round ? 0.03 : 0.11;
@@ -58,12 +58,12 @@ function setForm(form) {
 }
 
 // Seeded random keeps each loaf the same on every load.
-function rng(seed) {
+function rng(seed: number) {
   let s = seed;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
-const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-function texture(c, colour) {
+const canvas = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+function texture(c: HTMLCanvasElement, colour: boolean) {
   const tex = new THREE.CanvasTexture(c);
   if (colour) tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
@@ -71,6 +71,18 @@ function texture(c, colour) {
 }
 
 /* ---------- looks ---------- */
+type Lch = [number, number, number];
+interface LookSpec {
+  stops: [number, Lch][]; split: Lch[]; patch: Lch[]; pore: Lch; blister: Lch;
+  flour: number; flourA: number; flourSpread: number;
+  crumb: Lch; core: Lch; edge: Lch; hole: Lch; holeRim: Lch; rim: Lch[]; skin: Lch;
+  holes: number; holeK: number; seeds: number; dome: [number, number]; bump: number; form: string;
+  glow?: number; seam?: number; cracks?: number; plain?: boolean; ice?: boolean; gloss?: number[];
+  shine?: boolean; knot?: boolean; face?: boolean; aura?: number; stamp?: boolean;
+  metal?: [number, number]; plates?: boolean; key?: boolean; fuzz?: boolean; shrooms?: boolean;
+  pores?: boolean; poles?: boolean; fruit?: boolean; icing?: boolean; rainbow?: boolean;
+  taper?: boolean; scores?: number;
+}
 // One look per bread type: the palette, the hole count, the dome height.
 const LOOKS = {
   tin: {
@@ -232,24 +244,25 @@ const LOOKS = {
     rim: [[0.84, 0.08, 78], [0.7, 0.12, 66], [0.48, 0.125, 52]], skin: [0.55, 0.125, 58],
     holes: 420, holeK: 1.5, seeds: 0, dome: [1, 0], bump: 2.6, form: 'round', taper: true, scores: 5,
   },
-};
+} satisfies Record<string, LookSpec>;
+export type LoafKind = keyof typeof LOOKS;
 
 // The extra material fields of a bread that gives off light.
-const glowing = (e, L) => (e ? { emissiveMap: texture(e, true), emissive: new THREE.Color(1, 1, 1), emissiveIntensity: L.glow } : {});
+const glowing = (e: HTMLCanvasElement | null, L: LookSpec) => (e ? { emissiveMap: texture(e, true), emissive: new THREE.Color(1, 1, 1), emissiveIntensity: L.glow } : {});
 
 /* ---------- crumb ---------- */
 // The cut face fills a square frame SPAN units wide, the base at v = 0.02.
-const faceUV = (z, y) => [z / SPAN + 0.5, y / SPAN + 0.02];
-function traceFace(ctx, n) {
+const faceUV = (z: number, y: number): [number, number] => [z / SPAN + 0.5, y / SPAN + 0.02];
+function traceFace(ctx: CanvasRenderingContext2D, n: number) {
   ctx.beginPath();
   RING.forEach((p, i) => { const [u, v] = faceUV(p.x, p.y); if (i) ctx.lineTo(u * n, n - v * n); else ctx.moveTo(u * n, n - v * n); });
   ctx.closePath();
 }
 // One cut face: cream crumb, uneven air holes, a baked rim. It returns colour and height.
-function crumbMaps(seed, L) {
+function crumbMaps(seed: number, L: LookSpec) {
   const n = 512, r = rng(seed);
   const c = canvas(n, n), b = canvas(n, n);
-  const ctx = c.getContext('2d'), btx = b.getContext('2d');
+  const ctx = c.getContext('2d')!, btx = b.getContext('2d')!;
   // A glowing bread gets a third map: the light it gives off.
   const e = L.glow ? canvas(n, n) : null, etx = e && e.getContext('2d');
   if (etx) { etx.fillStyle = '#000'; etx.fillRect(0, 0, n, n); }
@@ -324,10 +337,10 @@ function crumbMaps(seed, L) {
 
 /* ---------- crust ---------- */
 // The skin unrolled: u along the loaf, v across it; v = 0.5 is the top ridge.
-function crustMaps(L) {
+function crustMaps(L: LookSpec) {
   const w = 1024, h = 512, r = rng(77);
   const c = canvas(w, h), b = canvas(w, h);
-  const ctx = c.getContext('2d'), btx = b.getContext('2d');
+  const ctx = c.getContext('2d')!, btx = b.getContext('2d')!;
   // Bake tone across the loaf: pale tin sides, a dark shoulder, a deep golden dome.
   const g = ctx.createLinearGradient(0, 0, 0, h);
   for (const [t, lch] of L.stops) { g.addColorStop(t, css(lch)); if (t < 0.5) g.addColorStop(1 - t, css(lch)); }
@@ -348,9 +361,9 @@ function crustMaps(L) {
     ctx.fillRect(r() * w, y, 1 + r() * 2.5, 1 + r() * 1.5);
   }
   // The split: the dome tears along the ridge and shows paler crumb.
-  const wave = x => h * 0.5 + Math.sin(x * 0.009) * 7 + Math.sin(x * 0.031 + 2) * 3;
-  for (const [lw, style, bump] of L.scores || L.plain ? [] : [[24, css(L.split[0], 0.5), '#a8a8a8'], [14, css(L.split[1]), '#4a4a4a'], [6, css(L.split[2], 0.85), '#303030']]) {
-    for (const [gg, st] of [[ctx, style], [btx, bump]]) {
+  const wave = (x: number) => h * 0.5 + Math.sin(x * 0.009) * 7 + Math.sin(x * 0.031 + 2) * 3;
+  for (const [lw, style, bump] of (L.scores || L.plain ? [] : [[24, css(L.split[0], 0.5), '#a8a8a8'], [14, css(L.split[1]), '#4a4a4a'], [6, css(L.split[2], 0.85), '#303030']]) as [number, string, string][]) {
+    for (const [gg, st] of [[ctx, style], [btx, bump]] as [CanvasRenderingContext2D, string][]) {
       gg.strokeStyle = st; gg.lineCap = 'round'; gg.lineJoin = 'round';
       gg.beginPath();
       for (let x = 70; x <= w - 70; x += 12) {
@@ -363,8 +376,8 @@ function crustMaps(L) {
   }
   // Scores: diagonal cuts that opened in the oven, each with a dark raised ear.
   for (let k = 0; k < (L.scores || 0); k++) {
-    const x = 110 + ((k + 0.5) / L.scores) * (w - 220), y = h * 0.5;
-    for (const [gg, fill, ear] of [[ctx, css([0.84, 0.085, 86]), css([0.36, 0.1, 44])], [btx, '#2c2c2c', '#f0f0f0']]) {
+    const x = 110 + ((k + 0.5) / L.scores!) * (w - 220), y = h * 0.5;
+    for (const [gg, fill, ear] of [[ctx, css([0.84, 0.085, 86]), css([0.36, 0.1, 44])], [btx, '#2c2c2c', '#f0f0f0']] as [CanvasRenderingContext2D, string, string][]) {
       gg.save();
       gg.translate(x, y); gg.rotate(-0.42);
       gg.fillStyle = fill;
@@ -379,7 +392,7 @@ function crustMaps(L) {
   if (etx) {
     etx.fillStyle = '#000'; etx.fillRect(0, 0, w, h);
     // The ridge split is the widest vent.
-    for (const [lw, style] of [[20, '#b8300a'], [10, '#ff8a1e'], [4, '#ffe9a0']]) {
+    for (const [lw, style] of [[20, '#b8300a'], [10, '#ff8a1e'], [4, '#ffe9a0']] as [number, string][]) {
       etx.strokeStyle = style; etx.lineWidth = lw; etx.lineCap = 'round'; etx.lineJoin = 'round';
       etx.beginPath();
       for (let x = 70; x <= w - 70; x += 12) etx.lineTo(x, wave(x));
@@ -388,14 +401,14 @@ function crustMaps(L) {
   }
   for (let k = 0; k < (L.cracks || 0); k++) {
     let x = r() * w, y = h * (0.14 + r() * 0.72), a = r() * 6.3;
-    const pts = [[x, y]];
+    const pts: [number, number][] = [[x, y]];
     for (let j = 0, steps = 4 + Math.floor(r() * 7); j < steps; j++) {
       a += (r() - 0.5) * 1.5;
       x += Math.cos(a) * (10 + r() * 22); y += Math.sin(a) * (8 + r() * 16);
       pts.push([x, y]);
     }
     const lw = 1.5 + r() * 3.5;
-    for (const [gg, style, k2] of [[ctx, 'rgba(0, 0, 0, 0.8)', 1.8], [btx, '#202020', 1.6], [etx, '#c23a0c', 1.5], [etx, '#ffb347', 0.6]]) {
+    for (const [gg, style, k2] of [[ctx, 'rgba(0, 0, 0, 0.8)', 1.8], [btx, '#202020', 1.6], [etx!, '#c23a0c', 1.5], [etx!, '#ffb347', 0.6]] as [CanvasRenderingContext2D, string, number][]) {
       gg.strokeStyle = style; gg.lineWidth = lw * k2; gg.lineCap = 'round'; gg.lineJoin = 'round';
       gg.beginPath();
       pts.forEach(([px, py], j) => { if (j) gg.lineTo(px, py); else gg.moveTo(px, py); });
@@ -451,7 +464,7 @@ function crustMaps(L) {
   if (L.stamp) {
     // The stamp along the ridge: a sunk frame, a mark and a fineness, as on an ingot.
     const sx = w * 0.3, sw = w * 0.4, sy = h * 0.455, sh = h * 0.09;
-    for (const [gg, edge, ink] of [[ctx, css([0.62, 0.14, 76], 0.9), css([0.6, 0.14, 74])], [btx, '#3a3a3a', '#303030']]) {
+    for (const [gg, edge, ink] of [[ctx, css([0.62, 0.14, 76], 0.9), css([0.6, 0.14, 74])], [btx, '#3a3a3a', '#303030']] as [CanvasRenderingContext2D, string, string][]) {
       gg.strokeStyle = edge; gg.lineWidth = 3; gg.strokeRect(sx, sy, sw, sh);
       gg.fillStyle = ink; gg.textAlign = 'center'; gg.textBaseline = 'middle';
       gg.font = `700 ${Math.round(sh * 0.42)}px Georgia, serif`;
@@ -463,11 +476,11 @@ function crustMaps(L) {
   if (L.plates) {
     // Plates: a seam every fifth of the loaf and one along each flank, with a row of rivets beside each seam.
     const seamX = [0.2, 0.4, 0.6, 0.8].map(u => u * w), seamY = [0.27, 0.73].map(v => v * h);
-    for (const [gg, line, dot, hi] of [[ctx, css([0.3, 0.07, 70], 0.85), css([0.8, 0.1, 92]), css([0.4, 0.08, 72])], [btx, '#2a2a2a', '#f4f4f4', '#555555']]) {
+    for (const [gg, line, dot, hi] of [[ctx, css([0.3, 0.07, 70], 0.85), css([0.8, 0.1, 92]), css([0.4, 0.08, 72])], [btx, '#2a2a2a', '#f4f4f4', '#555555']] as [CanvasRenderingContext2D, string, string, string][]) {
       gg.strokeStyle = line; gg.lineWidth = 3;
       for (const x of seamX) { gg.beginPath(); gg.moveTo(x, 0); gg.lineTo(x, h); gg.stroke(); }
       for (const y of seamY) { gg.beginPath(); gg.moveTo(0, y); gg.lineTo(w, y); gg.stroke(); }
-      const rivet = (x, y) => { gg.fillStyle = hi; gg.beginPath(); gg.arc(x + 1, y + 1.5, 4.6, 0, 6.3); gg.fill(); gg.fillStyle = dot; gg.beginPath(); gg.arc(x, y, 4, 0, 6.3); gg.fill(); };
+      const rivet = (x: number, y: number) => { gg.fillStyle = hi; gg.beginPath(); gg.arc(x + 1, y + 1.5, 4.6, 0, 6.3); gg.fill(); gg.fillStyle = dot; gg.beginPath(); gg.arc(x, y, 4, 0, 6.3); gg.fill(); };
       for (const x of seamX) for (let y = h * 0.04; y < h; y += h * 0.075) for (const d of [-13, 13]) rivet(x + d, y);
       for (const y of seamY) for (let x = w * 0.02; x < w; x += w * 0.036) for (const d of [-12, 12]) rivet(x, y + d);
     }
@@ -492,7 +505,7 @@ function crustMaps(L) {
       btx.fillStyle = 'rgba(20, 20, 20, 0.9)'; btx.beginPath(); btx.ellipse(x, y, a, bb, rot, 0, 6.3); btx.fill();
     }
     // The scouring pad: a rough green band along the top.
-    for (const [gg, fill] of [[ctx, css([0.5, 0.14, 150])], [btx, '#9a9a9a']]) { gg.fillStyle = fill; gg.fillRect(0, h * 0.36, w, h * 0.28); }
+    for (const [gg, fill] of [[ctx, css([0.5, 0.14, 150])], [btx, '#9a9a9a']] as [CanvasRenderingContext2D, string][]) { gg.fillStyle = fill; gg.fillRect(0, h * 0.36, w, h * 0.28); }
     for (let i = 0; i < 6000; i++) {
       const x = r() * w, y = h * (0.36 + r() * 0.28), len = 3 + r() * 7, a = r() * 6.3;
       ctx.strokeStyle = r() < 0.5 ? css([0.62, 0.14, 148], 0.6) : css([0.36, 0.11, 152], 0.6);
@@ -502,7 +515,7 @@ function crustMaps(L) {
   }
   if (L.poles) {
     // The two poles: a red end and a blue end, each with its letter on the ridge and on both flanks.
-    for (const [x0, fill, letter] of [[0, css([0.52, 0.2, 27]), 'N'], [0.76, css([0.48, 0.17, 255]), 'S']]) {
+    for (const [x0, fill, letter] of [[0, css([0.52, 0.2, 27]), 'N'], [0.76, css([0.48, 0.17, 255]), 'S']] as [number, string, string][]) {
       ctx.fillStyle = fill; ctx.fillRect(x0 * w, 0, w * 0.24, h);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = `700 ${Math.round(h * 0.11)}px Georgia, serif`;
@@ -539,8 +552,8 @@ function crustMaps(L) {
   }
   if (L.icing) {
     // Icing: a pink coat over the dome that runs down in drips.
-    const edge = x => 0.2 + 0.02 * Math.sin(x * 0.045) + 0.07 * Math.pow(Math.max(0, Math.sin(x * 0.021 + 1)), 6) + 0.05 * Math.pow(Math.max(0, Math.sin(x * 0.034 + 4)), 8);
-    for (const [gg, fill] of [[ctx, css([0.82, 0.11, 2])], [btx, '#d8d8d8']]) {
+    const edge = (x: number) => 0.2 + 0.02 * Math.sin(x * 0.045) + 0.07 * Math.pow(Math.max(0, Math.sin(x * 0.021 + 1)), 6) + 0.05 * Math.pow(Math.max(0, Math.sin(x * 0.034 + 4)), 8);
+    for (const [gg, fill] of [[ctx, css([0.82, 0.11, 2])], [btx, '#d8d8d8']] as [CanvasRenderingContext2D, string][]) {
       gg.fillStyle = fill;
       gg.beginPath();
       for (let x = 0; x <= w; x += 6) gg.lineTo(x, h * (0.5 - edge(x)));
@@ -554,7 +567,7 @@ function crustMaps(L) {
     // Sprinkles: short bright rods, pressed into the icing.
     for (let i = 0; i < 620; i++) {
       const x = r() * w, y = h * (0.5 + (r() - 0.5) * 0.36), a = r() * 3.14, len = 5 + r() * 4;
-      for (const [gg, style] of [[ctx, css([0.72 + r() * 0.2, 0.17, r() * 360])], [btx, '#ffffff']]) {
+      for (const [gg, style] of [[ctx, css([0.72 + r() * 0.2, 0.17, r() * 360])], [btx, '#ffffff']] as [CanvasRenderingContext2D, string][]) {
         gg.strokeStyle = style; gg.lineWidth = 3; gg.lineCap = 'round';
         gg.beginPath(); gg.moveTo(x - Math.cos(a) * len, y - Math.sin(a) * len); gg.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); gg.stroke();
       }
@@ -571,14 +584,14 @@ function crustMaps(L) {
 
 /* ---------- geometry ---------- */
 // Each ring point: its outline normal, and its place across the skin.
-const lift = (y, hf) => (y <= TIN ? y : TIN + (y - TIN) * hf);
+const lift = (y: number, hf: number) => (y <= TIN ? y : TIN + (y - TIN) * hf);
 
 // A small builder: it collects triangles for two material groups.
 function mesher() {
-  const pos = [], nor = [], uv = [], groups = [[], []];
-  const vert = (x, y, z, nx, ny, nz, u, v) => { pos.push(x, y, z); nor.push(nx, ny, nz); uv.push(u, v); return pos.length / 3 - 1; };
+  const pos: number[] = [], nor: number[] = [], uv: number[] = [], groups: [number[], number[]] = [[], []];
+  const vert = (x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number) => { pos.push(x, y, z); nor.push(nx, ny, nz); uv.push(u, v); return pos.length / 3 - 1; };
   // Each triangle turns to face along its normals.
-  const tri = (g, a, b, c) => {
+  const tri = (g: 0 | 1, a: number, b: number, c: number) => {
     const ax = pos[a * 3], ay = pos[a * 3 + 1], az = pos[a * 3 + 2];
     const ux = pos[b * 3] - ax, uy = pos[b * 3 + 1] - ay, uz = pos[b * 3 + 2] - az;
     const vx = pos[c * 3] - ax, vy = pos[c * 3 + 1] - ay, vz = pos[c * 3 + 2] - az;
@@ -609,17 +622,17 @@ const LEN = SLICES * T;
  * @param {number} kA The section scale at the -x face; under 1 tapers the loaf.
  * @param {number} kB The section scale at the +x face.
  */
-function sliceGeo(x0, hfA, hfB, end, kA = 1, kB = 1) {
+function sliceGeo(x0: number, hfA: number, hfB: number, end: number, kA = 1, kB = 1) {
   const m = mesher();
-  const u = x => 0.04 + 0.92 * ((x0 + x) / LEN + 0.5);
+  const u = (x: number) => 0.04 + 0.92 * ((x0 + x) / LEN + 0.5);
   // A ring of skin at x: scaled by k0 for the taper, pulled in by `inset` for the round heel.
-  const ring = (x, hf, inset, nx, k0) => RING.map((p, i) => {
+  const ring = (x: number, hf: number, inset: number, nx: number, k0: number) => RING.map((p, i) => {
     const k = 1 - inset / HALF, cy = TIN;
     const y = lift(p.y, hf), n = INFO[i], len = Math.hypot(nx, 1);
     return m.vert(x, (cy + (y - cy) * k) * k0, p.x * k * k0, nx / len, n.ny / len, n.nz / len, u(x), n.v);
   });
-  const band = (a, b) => { for (let i = 0; i < N; i++) { const j = (i + 1) % N; m.tri(1, a[i], b[i], b[j]); m.tri(1, a[i], b[j], a[j]); } };
-  const face = (x, hf, dir, k0) => {
+  const band = (a: number[], b: number[]) => { for (let i = 0; i < N; i++) { const j = (i + 1) % N; m.tri(1, a[i], b[i], b[j]); m.tri(1, a[i], b[j], a[j]); } };
+  const face = (x: number, hf: number, dir: number, k0: number) => {
     const ids = RING.map(p => m.vert(x, lift(p.y, hf) * k0, p.x * k0, dir, 0, 0, ...faceUV(p.x, p.y)));
     for (const [a, b, c] of FACE) m.tri(0, ids[a], ids[b], ids[c]);
   };
@@ -648,11 +661,9 @@ function sliceGeo(x0, hfA, hfB, end, kA = 1, kB = 1) {
 
 /**
  * Builds the loaf as a group of slices that sit flush.
- * @param {'tin' | 'rye' | 'baguette' | 'lava' | 'eye' | 'party' | 'ice' | 'jelly' | 'balloon' | 'ghost' | 'gold' | 'clock' | 'moss' | 'sponge' | 'magnet' | 'baek'} kind The bread type.
- * @returns {{ group: THREE.Group, slices: THREE.Object3D[], seams: THREE.Mesh[], half: number, glow: THREE.MeshStandardMaterial[], glowBase: number }}
  */
-export function makeLoaf(kind = 'tin') {
-  const L = LOOKS[kind];
+export function makeLoaf(kind: LoafKind = 'tin') {
+  const L: LookSpec = LOOKS[kind];
   setForm(L.form);
   // Ice and jelly are glossy and a little see-through (gloss: roughness, opacity, clear coat; aura: its own light); bread is matt.
   const wet = L.gloss ? { roughness: L.gloss[0], clearcoat: L.gloss[2] ?? 1, clearcoatRoughness: 0.08, transparent: true, opacity: L.gloss[1], envMapIntensity: 1.5, ...(L.aura ? { emissive: new THREE.Color(0.75, 0.82, 1), emissiveIntensity: L.aura } : {}) } : null;
@@ -661,11 +672,11 @@ export function makeLoaf(kind = 'tin') {
   const crust = hard ? new THREE.MeshStandardMaterial({ ...crustMaps(L), bumpScale: L.bump, ...hard }) : wet ? new THREE.MeshPhysicalMaterial({ ...crustMaps(L), bumpScale: L.bump, ...wet }) : new THREE.MeshStandardMaterial({ ...crustMaps(L), bumpScale: L.bump, roughness: 0.74 });
   const crumbs = [11, 29, 53].map(seed => (hard ? new THREE.MeshStandardMaterial({ ...crumbMaps(seed, L), bumpScale: 0.3, ...hard, roughness: 0.22 }) : wet ? new THREE.MeshPhysicalMaterial({ ...crumbMaps(seed, L), bumpScale: 0.6, ...wet }) : new THREE.MeshStandardMaterial({ ...crumbMaps(seed, L), bumpScale: 1.6, roughness: 0.96 })));
   // The dome rises toward the middle of the loaf, a little unevenly.
-  const r = rng(5), hf = [];
+  const r = rng(5), hf: number[] = [];
   for (let b = 0; b <= SLICES; b++) hf.push(L.dome[0] + L.dome[1] * Math.sin((b / SLICES) * Math.PI) + (r() - 0.5) * 0.012);
   // A tapered loaf narrows over its last three slices.
-  const taper = b => (L.taper ? 0.5 + 0.5 * Math.sin(Math.min(1, Math.min(b, SLICES - b) / 3.2) * Math.PI / 2) : 1);
-  const group = new THREE.Group(), slices = [];
+  const taper = (b: number) => (L.taper ? 0.5 + 0.5 * Math.sin(Math.min(1, Math.min(b, SLICES - b) / 3.2) * Math.PI / 2) : 1);
+  const group = new THREE.Group(), slices: THREE.Mesh[] = [];
   for (let i = 0; i < SLICES; i++) {
     const x0 = (i - (SLICES - 1) / 2) * T;
     const end = i === 0 ? -1 : i === SLICES - 1 ? 1 : 0;
@@ -685,7 +696,7 @@ export function makeLoaf(kind = 'tin') {
     slices[SLICES - 1].add(lip, tail);
   }
   // Mushrooms: three stand on the loaf from the start; one more waits on each slice, too small to see.
-  const sprouts = [];
+  const sprouts: THREE.Group[] = [];
   if (L.shrooms) {
     const stemG = new THREE.CylinderGeometry(0.006, 0.008, 0.03, 8), capG = new THREE.SphereGeometry(0.02, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2);
     stemG.translate(0, 0.015, 0);
@@ -693,7 +704,7 @@ export function makeLoaf(kind = 'tin') {
     const stemM = new THREE.MeshStandardMaterial({ color: 0xe9e0c8, roughness: 0.8 });
     const caps = [0xb23a2a, 0xc79a5a, 0x8a5aa8, 0xd8c7a0].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 }));
     const q = rng(77);
-    const shroom = (slice, size, z, cap) => {
+    const shroom = (slice: THREE.Object3D, size: number, z: number, cap: number) => {
       const m = new THREE.Group();
       m.add(new THREE.Mesh(stemG, stemM), new THREE.Mesh(capG, caps[cap]));
       m.children.forEach(o => { o.castShadow = true; });
@@ -708,7 +719,7 @@ export function makeLoaf(kind = 'tin') {
     shroom(slices[4], 2.2, 0.01, 0); shroom(slices[8], 1.3, -0.04, 1); shroom(slices[11], 1.6, 0.035, 0);
     for (let i = 0; i < SLICES; i++) { const m = shroom(slices[i], 0.7 + q() * 1.1, (q() - 0.5) * 0.14, Math.floor(q() * 4)); m.scale.setScalar(0.001); sprouts.push(m); }
   }
-  let key = null;
+  let key: THREE.Group | null = null;
   if (L.key) {
     // The key: a shaft out of the last slice, and two loops to wind it by.
     key = new THREE.Group();
@@ -724,7 +735,7 @@ export function makeLoaf(kind = 'tin') {
   // Seam lights: a thin bright outline at each cut, just proud of the crust.
   const rim = new THREE.ShapeGeometry(new THREE.Shape(RING.map(p => new THREE.Vector2(p.x * 1.04, TIN + (p.y - TIN) * 1.04))));
   rim.rotateY(Math.PI / 2);
-  const seams = [];
+  const seams: THREE.Mesh<THREE.ShapeGeometry, THREE.MeshBasicMaterial>[] = [];
   for (let b = 1; b < SLICES; b++) {
     const mat = new THREE.MeshBasicMaterial({ color: L.seam || 0xffe2a8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     const seam = new THREE.Mesh(rim, mat);
@@ -737,3 +748,4 @@ export function makeLoaf(kind = 'tin') {
   // glow: the materials that give off light, and their rest strength.
   return { group, slices, seams, half: Math.max(...RING.map(p => p.x)), key, sprouts, glow: L.glow ? [crust, ...crumbs] : [], glowBase: L.glow || 0 };
 }
+export type Loaf = ReturnType<typeof makeLoaf>;

@@ -2,31 +2,120 @@
 // three.js 0.170: lit enamel and steel, a loaf built as slices, crumbs.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { initPage, whenVisible, pageReady, stage as mark, pixelRatio, onQuality, linFit, reduced, onReducedChange } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-import { makeLoaf, SLICES, T, LOAF_H } from './loaf.js';
+import { initPage, whenVisible, pageReady, stage as mark, pixelRatio, onQuality, linFit, reduced, onReducedChange } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { makeLoaf, SLICES, T, LOAF_H, type Loaf, type LoafKind } from './loaf.js';
 import { makeBoard, BOARD } from './board.js';
-import { makeFinishes } from './finishes.js';
+import { makeFinishes, type FinishFn } from './finishes.js';
 import { buildMachine } from './machine.js';
 import { makeBag } from './bag.js';
 import { makeFilm, FPS } from './film.js';
 import { makeTray } from './tray.js';
-import { ARRIVALS } from './arrivals.js';
+import { ARRIVALS, type ArrivalStage } from './arrivals.js';
+import type { ReviewGroup, ReviewItem } from './review.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 mark('libs');
 
+declare global {
+  var __slicer: unknown;
+}
+
+type Vec3 = [number, number, number];
+interface BreadSpec {
+  finish: string;
+  finishes?: string[];
+  bite: [number, number];
+  cutsAt: [number, number, number];
+  gates?: number[];
+  hot?: boolean;
+  alive?: boolean;
+  party?: boolean;
+  icy?: boolean;
+  jelly?: boolean;
+  balloon?: boolean;
+  ghost?: boolean;
+  heavy?: boolean;
+  sparky?: boolean;
+  clock?: boolean;
+  moss?: boolean;
+  spongy?: boolean;
+  magnet?: boolean;
+  rice?: boolean;
+  drop?: number;
+  [k: string]: unknown;
+}
+interface SpecialSpec {
+  weight: number;
+  finish: string;
+  flyIn?: boolean;
+  orbitIn?: boolean;
+  westernIn?: boolean;
+  ufoIn?: boolean;
+  pigeonsIn?: boolean;
+  bitIn?: boolean;
+  clawIn?: boolean;
+  risenIn?: boolean;
+  magicIn?: boolean;
+  ringIn?: boolean;
+  stare?: boolean;
+  cards?: boolean;
+  move?: number;
+  scene?: string;
+  cutting?: string;
+  toBag?: string;
+  inBag?: string;
+  wrap?: string;
+  arena?: boolean;
+  limelight?: boolean;
+  night?: boolean;
+  pixel?: boolean;
+  sepia?: boolean;
+  [k: string]: unknown;
+}
+interface ShotSpec {
+  from: Vec3; to: Vec3; at: Vec3; fov: number; roll: number; shake: number;
+  calm?: boolean; rel?: boolean; ground?: Vec3; streak?: number; scroll?: number;
+  stars?: boolean; trail?: boolean; follow?: boolean;
+  ride?: [number, number, number, number, number, number];
+  watch?: boolean; knob?: boolean; whip?: [Vec3, Vec3];
+  twist?: boolean; spin?: boolean; dock?: boolean; zoom?: [number, number]; turn?: number;
+}
+interface Sparks {
+  im: THREE.InstancedMesh; n: number; head: number; live: number;
+  p: Float32Array; v: Float32Array; life: Float32Array;
+}
+interface Crumbs {
+  im: THREE.InstancedMesh; n: number; head: number; air: number; sweep: number;
+  p: Float32Array; v: Float32Array; s: Float32Array; on: Uint8Array; spin: Float32Array;
+}
+interface WorkBit {
+  m: THREE.Mesh; v: THREE.Vector3; w: THREE.Vector3; on: number; r: number;
+  to?: THREE.Vector3; wait?: number; sp?: number;
+}
+interface Bird {
+  g: THREE.Group; wings: THREE.Group[]; folds: THREE.Group[]; legs: THREE.Group[];
+  ph: number; off: THREE.Vector3; perch: THREE.Vector3; away: THREE.Vector3;
+}
+interface PlaceFn { (): void; flat?: number; }
+interface StepFn { (dt: number): boolean; a?: number; owed?: number; modeWas?: string; bite?: number; }
+interface TraitFn {
+  (k: 'move'): number;
+  (k: 'finish' | 'scene' | 'cutting' | 'toBag' | 'inBag' | 'wrap'): string;
+  (k: string): boolean;
+}
+
 const ID = 'broodsnijder';
-const stage = document.getElementById('stage');
-const fail = stage.querySelector('.fail');
+const stage = document.getElementById('stage')!;
+const fail = stage.querySelector('.fail')!;
 const qs = new URLSearchParams(location.search);
-const col = (L, C, h) => new THREE.Color().setRGB(...linFit(L, C, h));
-const clamp01 = v => Math.min(1, Math.max(0, v));
-const smooth = v => v * v * (3 - 2 * v);
-const io = v => (v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2);
-const out = v => 1 - Math.pow(1 - v, 3);
-const inn = v => v * v * v;
+const col = (L: number, C: number, h: number) => new THREE.Color().setRGB(...(linFit(L, C, h) as Vec3));
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const smooth = (v: number) => v * v * (3 - 2 * v);
+const io = (v: number) => (v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2);
+const out = (v: number) => 1 - Math.pow(1 - v, 3);
+const inn = (v: number) => v * v * v;
 // Past the end and back: a small overshoot.
-const back = v => 1 + 2.7 * Math.pow(v - 1, 3) + 1.7 * Math.pow(v - 1, 2);
+const back = (v: number) => 1 + 2.7 * Math.pow(v - 1, 3) + 1.7 * Math.pow(v - 1, 2);
 
 /* ---------- layout ---------- */
 // The top of the body: the cradle, the chute and the bag shelf.
@@ -48,7 +137,7 @@ let frozen = reduced();
 let epoch = 0;
 // Bread and animation are two separate picks (Tom, 2026-11-30): any loaf can take any animation.
 // Auto gives each loaf its own cut, and a special now and then. A cut: entry forces that finish; a special: entry forces that special.
-const ANIMS = [
+const ANIMS: [string, string][] = [
   ['auto', 'Auto'],
   ['cut:plain', 'Cut · Classic'], ['cut:toast', 'Cut · Toaster'], ['cut:stack', 'Cut · Stack'], ['cut:crack', 'Cut · Crack'], ['cut:wobble', 'Cut · Wobble'], ['cut:pop', 'Cut · Pop'], ['cut:haunt', 'Cut · Haunt'], ['cut:mint', 'Cut · Mint'], ['cut:unwind', 'Cut · Unwind'], ['cut:sprout', 'Cut · Sprout'], ['cut:wring', 'Cut · Wring'], ['cut:snap', 'Cut · Snap'], ['cut:slabs', 'Cut · Slabs'], ['cut:katana', 'Cut · Katana'], ['cut:erupt', 'Cut · Eruption'], ['cut:stare', 'Cut · Stare'], ['cut:party', 'Cut · Wave'],
   ['special:anime', 'Special · Anime'], ['special:orbit', 'Special · Orbit'], ['special:western', 'Special · Western'], ['special:ufo', 'Special · Saucer'],
@@ -62,11 +151,11 @@ const ANIMS = [
 // stopAt: the review stops the loop where this stage would start; '' runs on.
 const DEV = { spawn: '', putOn: '', lever: '', after: '', run: 0, mine: false, reel: 'after', at: '', stopAt: '' };
 // The review (?review) keeps one bread; a pick on the bar changes it.
-let reviewBread = '';
+let reviewBread: LoafKind | '' = '';
 let arrivePick = 'random';
-try { const v = localStorage.getItem(`stimming.${ID}.arrive`); if (v === 'random' || ARRIVALS[+v]) arrivePick = v ?? 'random'; } catch {}
+try { const v = localStorage.getItem(`stimming.${ID}.arrive`); if (v === 'random' || ARRIVALS[+v!]) arrivePick = v ?? 'random'; } catch {}
 let animPick = 'auto';
-try { const v = localStorage.getItem(`stimming.${ID}.anim`); if (ANIMS.some(([id]) => id === v)) animPick = v; } catch {}
+try { const v = localStorage.getItem(`stimming.${ID}.anim`); if (ANIMS.some(([id]) => id === v)) animPick = v!; } catch {}
 // Special cuts: chance, always or never. The stored row wins.
 let specialMode = 'chance';
 try { const v = localStorage.getItem(`stimming.${ID}.special`); if (v === 'always' || v === 'never' || v === 'chance') specialMode = v; } catch {}
@@ -86,7 +175,7 @@ try { cuts = localStorage.getItem(`stimming.${ID}.cuts`) !== '0'; } catch {}
 // cutsAt: the travel where the shot changes to macro, push and side.
 // drop: how far the close shots aim down, for a low loaf.
 // move: how restless the camera is in the cut shots; 0 holds each shot after its drift.
-const BREADS = {
+const BREADS: Record<LoafKind, BreadSpec> = {
   // flyIn: the loaf flies to the cradle through the void, in three takes.
   // The tin loaf's own cut is the plain one: the slices slide out and fan.
   // finishes: a bread with more than one cut of its own; each loaf draws one (Tom, 2026-11-30).
@@ -125,7 +214,7 @@ const BREADS = {
 // A special overrides the loaf's own cut traits for one loaf. weight: its share among the specials.
 // flyIn: the loaf flies to the cradle through the void. cards: the freeze-frame cards.
 // stare: the stare-down before the blades bite. move: how restless the camera is.
-const SPECIALS = {
+const SPECIALS: Record<string, SpecialSpec> = {
   // The full treatment (Tom, 2026-11-30): its own scene for the whole loop, and its own cutting, bag and clip stages.
   anime: { weight: 1, finish: 'slash', flyIn: true, stare: true, cards: true, move: 1, scene: 'anime', cutting: 'manga', toBag: 'dash', inBag: 'finalBlow', wrap: 'impact' },
   // orbit: slow and grand. The loaf docks with the machine among the stars; the slices float.
@@ -151,16 +240,16 @@ const SPECIALS = {
   western: { weight: 1, finish: 'draw', westernIn: true, stare: true, move: 0, sepia: true },
 };
 // ?special=<id> gives every loaf that special, for a look at it.
-const forcedSpecial = SPECIALS[qs.get('special')] ? qs.get('special') : '';
+const forcedSpecial = SPECIALS[qs.get('special') as string] ? qs.get('special')! : '';
 // One loaf in five gets a special, when the Special cuts row is on Sometimes.
 const SPECIAL_RATE = 0.2;
 // The loaves come in this order, round and round.
-const ORDER = ['tin', 'rye', 'baguette', 'lava', 'eye', 'party', 'ice', 'jelly', 'balloon', 'ghost', 'gold', 'clock', 'moss', 'sponge', 'magnet', 'baek'];
-let breadAt = Math.max(0, ORDER.indexOf(qs.get('bread')));
+const ORDER: LoafKind[] = ['tin', 'rye', 'baguette', 'lava', 'eye', 'party', 'ice', 'jelly', 'balloon', 'ghost', 'gold', 'clock', 'moss', 'sponge', 'magnet', 'baek'];
+let breadAt = Math.max(0, ORDER.indexOf(qs.get('bread') as LoafKind));
 let BREAD = BREADS[ORDER[breadAt]];
 
 // A cut trait for the loaf in play: the special's, or else the bread's own.
-const trait = k => (S.special && k in SPECIALS[S.special] ? SPECIALS[S.special][k] : k === 'finish' && DEV.after ? DEV.after : k === 'finish' && animPick.startsWith('cut:') ? animPick.slice(4) : k === 'finish' && S.finish ? S.finish : BREAD[k]);
+const trait: TraitFn = (k: string) => (S.special && k in SPECIALS[S.special] ? SPECIALS[S.special][k] : k === 'finish' && DEV.after ? DEV.after : k === 'finish' && animPick.startsWith('cut:') ? animPick.slice(4) : k === 'finish' && S.finish ? S.finish : BREAD[k]) as never;
 let lastFinish = '';
 // Draws one special by weight.
 function drawSpecial() {
@@ -174,39 +263,39 @@ function drawSpecial() {
 // The cutting cuts. Low and Face open a cut; the others fill its three later parts.
 const LEVER_SHOTS = ['low', 'face', 'macro', 'push', 'side', 'blade', 'grip', 'crumbs', 'barcode', 'dutch', 'crane', 'nose', 'rail', 'wire', 'circle'];
 // Their names in the Dev rows and the reel.
-const LEVER_NAMES = { low: 'Low', face: 'Face', macro: 'Macro', push: 'Push', side: 'Side', blade: 'Blade line', grip: 'Grip', crumbs: 'Crumb rain', barcode: 'Barcode', dutch: 'Dutch', crane: 'Crane', nose: 'Nose ride', rail: 'Rail', wire: 'Wire macro', circle: 'Circle', manga: 'Manga panels (Anime)', scanner: 'Scanner (Saucer)', zeroG: 'Zero-g cut (Orbit)', sideScroll: 'Side scroll (8-bit)' };
+const LEVER_NAMES: Record<string, string> = { low: 'Low', face: 'Face', macro: 'Macro', push: 'Push', side: 'Side', blade: 'Blade line', grip: 'Grip', crumbs: 'Crumb rain', barcode: 'Barcode', dutch: 'Dutch', crane: 'Crane', nose: 'Nose ride', rail: 'Rail', wire: 'Wire macro', circle: 'Circle', manga: 'Manga panels (Anime)', scanner: 'Scanner (Saucer)', zeroG: 'Zero-g cut (Orbit)', sideScroll: 'Side scroll (8-bit)' };
 // The cuts a special owns. Dev and the reels list them; Auto draws them only for their special.
 const OWN_LEVER = ['manga', 'scanner', 'zeroG', 'sideScroll'], OWN_TO_BAG = ['dash', 'beamCarry', 'bagDock', 'jump'], OWN_IN_BAG = ['finalBlow', 'bagLift', 'seal', 'itemGet'];
 // Auto draws three of the later shots for each loaf, so no two cuts look the same.
 let leverSet = ['macro', 'push', 'side'];
 function drawLevers() {
-  const pool = LEVER_SHOTS.slice(2), out = [];
+  const pool = LEVER_SHOTS.slice(2), out: string[] = [];
   while (out.length < 3) { const v = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; out.push(v); }
   leverSet = out;
 }
 // The bag cuts: one to-bag shot and one in-bag shot per loaf, never the same twice in a row.
 const TO_BAG = ['slide', 'slideTop', 'slideBack', 'slideMouth', 'slideRail', 'bagEye', 'floorSkid', 'train', 'whip', 'highTrack', 'longLens', 'roll', 'overBag', 'held', 'vertigo'];
 // The regular ways onto the cradle (Tom, 2026-11-30: "lets have 15 min for each"). The specials' arrivals are the rest.
-const PUT_NAMES = { plain: 'Plain hop', toss: 'Toss', shove: 'Shove', hook: 'Hook', blink: 'Blink' };
+const PUT_NAMES: Record<string, string> = { plain: 'Plain hop', toss: 'Toss', shove: 'Shove', hook: 'Hook', blink: 'Blink' };
 const PUT_WAYS = Object.keys(PUT_NAMES);
 // Their names in the Dev rows and the reel.
-const BAG_NAMES = { slide: 'Beside', slideTop: 'Top', slideBack: 'Chase', slideMouth: 'Mouth', slideRail: 'Rail', bagEye: "Bag's eye", floorSkid: 'Floor skid', train: 'Train', whip: 'Whip pan', highTrack: 'High track', longLens: 'Long lens', roll: 'Roll', overBag: 'Over the bag', held: 'Held frame', vertigo: 'Vertigo', inbag: 'Inside', mouth: 'Over the mouth', bulge: 'Side bulge', seamTop: 'Top', lastLight: 'Last light', crumbsFirst: 'Crumbs first', heelGoes: 'Heel goes', endSwell: 'End swell', xray: 'X-ray', pullOut: 'Pull out', sideTrack: 'Side track', creaseMacro: 'Crease macro', breath: 'Breath', backlit: 'Backlit', mouthSpin: 'Mouth spin', dash: 'Dash (Anime)', finalBlow: 'Final blow (Anime)', beamCarry: 'Beam carry (Saucer)', bagLift: 'Bag lift (Saucer)', bagDock: 'Bag docking (Orbit)', seal: 'Seal (Orbit)', jump: 'Jump (8-bit)', itemGet: 'Item get (8-bit)' };
+const BAG_NAMES: Record<string, string> = { slide: 'Beside', slideTop: 'Top', slideBack: 'Chase', slideMouth: 'Mouth', slideRail: 'Rail', bagEye: "Bag's eye", floorSkid: 'Floor skid', train: 'Train', whip: 'Whip pan', highTrack: 'High track', longLens: 'Long lens', roll: 'Roll', overBag: 'Over the bag', held: 'Held frame', vertigo: 'Vertigo', inbag: 'Inside', mouth: 'Over the mouth', bulge: 'Side bulge', seamTop: 'Top', lastLight: 'Last light', crumbsFirst: 'Crumbs first', heelGoes: 'Heel goes', endSwell: 'End swell', xray: 'X-ray', pullOut: 'Pull out', sideTrack: 'Side track', creaseMacro: 'Crease macro', breath: 'Breath', backlit: 'Backlit', mouthSpin: 'Mouth spin', dash: 'Dash (Anime)', finalBlow: 'Final blow (Anime)', beamCarry: 'Beam carry (Saucer)', bagLift: 'Bag lift (Saucer)', bagDock: 'Bag docking (Orbit)', seal: 'Seal (Orbit)', jump: 'Jump (8-bit)', itemGet: 'Item get (8-bit)' };
 const IN_BAG = ['inbag', 'mouth', 'bulge', 'seamTop', 'lastLight', 'crumbsFirst', 'heelGoes', 'endSwell', 'xray', 'pullOut', 'sideTrack', 'creaseMacro', 'breath', 'backlit', 'mouthSpin'];
 // step: the part of the bagging on screen ('to', 'in', 'wrap', 'done'). The review reads it.
 const bagCut = { to: '', into: '', step: '', forceTo: qs.get('tobag') || '', forceIn: qs.get('inbag') || '' };
 // The wraps. The plain one is the fold and the clip; each other belongs to one special.
-const WRAP_NAMES = { plain: 'Fold and clip', impact: 'Impact frame (Anime)', clampDrift: 'Docking clamp (Orbit)', bagGet: 'Bag get (8-bit)', beamUp: 'Beam up (Saucer)' };
+const WRAP_NAMES: Record<string, string> = { plain: 'Fold and clip', impact: 'Impact frame (Anime)', clampDrift: 'Docking clamp (Orbit)', bagGet: 'Bag get (8-bit)', beamUp: 'Beam up (Saucer)' };
 // Names for the dev rows: each special, and every finish with the bread or special it belongs to.
-const SPECIAL_NAME = Object.fromEntries(ANIMS.filter(([v]) => v.startsWith('special:')).map(([v, label]) => [v.slice(8), label.replace('Special · ', '')]));
-const FINISH_LIST = [
-  ...ANIMS.filter(([v]) => v.startsWith('cut:')).map(([v, label]) => [v.slice(4), label.replace('Cut · ', '')]),
-  ...Object.keys(SPECIALS).map(id => [SPECIALS[id].finish, `${SPECIAL_NAME[id] || id} finish`]),
+const SPECIAL_NAME: Record<string, string> = Object.fromEntries(ANIMS.filter(([v]) => v.startsWith('special:')).map(([v, label]) => [v.slice(8), label.replace('Special · ', '')]));
+const FINISH_LIST: [string, string][] = [
+  ...ANIMS.filter(([v]) => v.startsWith('cut:')).map(([v, label]): [string, string] => [v.slice(4), label.replace('Cut · ', '')]),
+  ...Object.keys(SPECIALS).map((id): [string, string] => [SPECIALS[id].finish, `${SPECIAL_NAME[id] || id} finish`]),
 ];
 
 /* ---------- shots ---------- */
 // Each shot drifts from one eye point to another, as a slow dolly.
 // fov is the lens across the frame, in degrees.
-const SHOTS = {
+const SHOTS: Record<string, ShotSpec> = {
   low: { from: [-0.75, TOP + 0.05, 1.25], to: [-0.6, TOP + 0.05, 1.1], at: [0.05, TOP + 0.3, 0], fov: 58, roll: 0, shake: 0.2 },
   macro: { from: [-0.16, TOP + 0.52, 0.56], to: [-0.1, TOP + 0.46, 0.48], at: [0.03, TOP + 0.2, 0], fov: 42, roll: -0.06, shake: 1 },
   push: { from: [0.06, TOP + 0.8, -0.82], to: [0.04, TOP + 0.68, -0.7], at: [0, TOP + 0.1, 0.05], fov: 52, roll: 0.1, shake: 0.6 },
@@ -410,7 +499,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
       { value: 'ghost', label: 'Ghost loaf', key: '0' }, { value: 'gold', label: 'Gold bar loaf' }, { value: 'clock', label: 'Clockwork loaf' },
       { value: 'moss', label: 'Moss loaf' }, { value: 'sponge', label: 'Sponge loaf' }, { value: 'magnet', label: 'Magnet loaf' }, { value: 'baek', label: 'Baeksulgi' },
     ],
-    onPick: v => { reviewBread = v; pickBread(v); },
+    onPick: v => { reviewBread = v as LoafKind; pickBread(v as LoafKind); },
   },
   actions: [{ verb: 'next', label: 'Next', key: 'Space', onPress: () => next() }, { verb: 'tray', label: 'Tray', key: 't', onPress: () => toggleTray() }],
   settings: [{ id: 'arrive', label: 'Loaf arrival', type: 'choice', display: 'stepper', value: arrivePick, persist: true, hint: 'How a new loaf comes to its mark on the counter', options: [{ value: 'random', label: 'Random' }, ...ARRIVALS.map(([name], i) => ({ value: String(i), label: `${i + 1} · ${name}` }))], onPick: v => { arrivePick = v; } }, { id: 'anim', label: 'Animation', type: 'choice', display: 'stepper', value: animPick, persist: true, hint: 'The animation every loaf gets. Auto: the loaf’s own cut, and a special now and then.', options: ANIMS.map(([value, label]) => ({ value, label })), onPick: v => { animPick = v; } }, { id: 'special', label: 'Special cuts', type: 'choice', value: specialMode, persist: true, hint: 'How often a loaf gets a special cut', options: [{ value: 'chance', label: 'Sometimes' }, { value: 'always', label: 'Always' }, { value: 'never', label: 'Never' }], onPick: v => { specialMode = v; } }, { id: 'cuts', label: 'Camera cuts', type: 'toggle', value: true, persist: true, hint: 'The camera cuts to close shots while the lever moves', onToggle: on => { cuts = on; wake(); } },
@@ -447,9 +536,9 @@ const ui = initPage({ id: ID, silent: true, bar: {
 const introDone = playIntro({ ready: pageReady() });
 
 /* ---------- three ---------- */
-let renderer = null, scene = null, camera = null;
-let machine = null, loaf = null, loaves = null, sparks = null, heatLamp = null, bankA = null, bankB = null, pusher = null, lever = null, knobHit = null;
-let spots = [], hat = null, wandMesh = null, graveSet = null, claw = null, prongs = [], bitSet = null, bitCoins = [], ufo = null, beamMesh = null, weed = null, streakMap = null, starMap = null, tray = null, cardEl = null, backdrop = null, counter = null, bag = null, bagKit = null, clip = null, crumbs = null, fxCanvas = null, fxCtx = null, film = null;
+let renderer = null as unknown as THREE.WebGLRenderer, scene = null as unknown as THREE.Scene, camera = null as unknown as THREE.PerspectiveCamera;
+let machine = null as unknown as ReturnType<typeof buildMachine>, loaf = null as unknown as Loaf, loaves = null as unknown as Record<LoafKind, Loaf>, sparks = null as unknown as Sparks, heatLamp = null as unknown as THREE.PointLight, bankA = null as unknown as THREE.Group, bankB = null as unknown as THREE.Group, pusher = null as unknown as THREE.Group, lever = null as unknown as THREE.Group, knobHit = null as unknown as THREE.Mesh;
+let spots: THREE.Mesh[] = [], hat = null as unknown as THREE.Group, wandMesh = null as unknown as THREE.Group, graveSet = null as unknown as THREE.Group, claw = null as unknown as THREE.Group, prongs: THREE.Group[] = [], bitSet = null as unknown as THREE.Group, bitCoins: THREE.Mesh[] = [], ufo = null as unknown as THREE.Group, beamMesh = null as unknown as THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>, weed = null as unknown as THREE.Group, streakMap = null as unknown as THREE.CanvasTexture, starMap = null as unknown as THREE.CanvasTexture, tray = null as unknown as ReturnType<typeof makeTray>, cardEl = null as unknown as HTMLDivElement, backdrop = null as unknown as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>, counter = null as unknown as THREE.Mesh, bag = null as unknown as THREE.Group, bagKit = null as unknown as ReturnType<typeof makeBag>, clip = null as unknown as THREE.Mesh, crumbs = null as unknown as Crumbs, fxCanvas = null as unknown as HTMLCanvasElement, fxCtx = null as unknown as CanvasRenderingContext2D, film = null as unknown as ReturnType<typeof makeFilm>;
 const target = new THREE.Vector3(-0.42, 0.36, 0.12);
 
 function build() {
@@ -465,7 +554,7 @@ function build() {
   fxCanvas.className = 'on';
   fxCanvas.style.pointerEvents = 'none';
   renderer.domElement.after(fxCanvas);
-  fxCtx = fxCanvas.getContext('2d');
+  fxCtx = fxCanvas.getContext('2d')!;
   // The title card: words over a freeze frame.
   cardEl = document.createElement('div');
   cardEl.className = 'cutcard';
@@ -531,7 +620,7 @@ function build() {
   machine = buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z });
   ({ bankA, bankB, pusher, lever, knobHit } = machine);
   // The spotlights: two soft cones from high up that sweep the machine.
-  for (const [x, tone] of [[-1.9, col(0.9, 0.08, 250)], [2.1, col(0.92, 0.1, 80)]]) {
+  for (const [x, tone] of [[-1.9, col(0.9, 0.08, 250)], [2.1, col(0.92, 0.1, 80)]] as [number, THREE.Color][]) {
     const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.6, 4.2, 28, 1, true), new THREE.MeshBasicMaterial({ color: tone, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     // The cone's tip is the lamp: it turns about that point.
     cone.geometry.translate(0, -2.1, 0);
@@ -704,20 +793,20 @@ function shapeBag() { bagKit.shape(S.pinch, S.lead, LOAF_LEN); }
 /* ---------- cards ---------- */
 // The two cards, in Japanese with the English under it (Tom, 2026-11-29).
 // パン設置: bread placed. パン切断: bread sliced.
-const CARD_PLACED = ['パン設置', 'Bread placed'], CARD_SLICED = ['パン切断', 'Bread sliced'], CARD_BAGGED = ['パン袋詰め', 'Bread bagged'];
+const CARD_PLACED: [string, string] = ['パン設置', 'Bread placed'], CARD_SLICED: [string, string] = ['パン切断', 'Bread sliced'], CARD_BAGGED: [string, string] = ['パン袋詰め', 'Bread bagged'];
 // The western card is a wanted poster.
-const CARD_WANTED = ['Wanted', 'Sliced or whole · Reward 15 slices'];
+const CARD_WANTED: [string, string] = ['Wanted', 'Sliced or whole · Reward 15 slices'];
 // The 8-bit card is a score screen.
-const CARD_CLEAR = ['Stage clear', 'Score 001500 · Slices ×15'];
+const CARD_CLEAR: [string, string] = ['Stage clear', 'Score 001500 · Slices ×15'];
 // The 8-bit bag's card.
-const CARD_BAGGET = ['Bag get', 'Bread ×1 · Slices ×15'];
+const CARD_BAGGET: [string, string] = ['Bag get', 'Bread ×1 · Slices ×15'];
 // A card slams in over a frozen, hard-graded picture.
 // style: '' for the stencil card, 'hud' for the mission readout.
-function showCard([name, line], style = '') {
+function showCard([name, line]: [string, string], style = '') {
   cardEl.dataset.style = style;
-  cardEl.querySelector('b').lang = style ? 'en' : 'ja';
-  cardEl.querySelector('b').textContent = name;
-  cardEl.querySelector('i').textContent = line;
+  cardEl.querySelector('b')!.lang = style ? 'en' : 'ja';
+  cardEl.querySelector('b')!.textContent = name;
+  cardEl.querySelector('i')!.textContent = line;
   cardEl.classList.remove('on');
   // A read of the box restarts the slam.
   void cardEl.offsetWidth;
@@ -726,7 +815,7 @@ function showCard([name, line], style = '') {
 function hideCard() { if (cardEl) cardEl.classList.remove('on'); }
 // The freeze: the grade snaps on, the card shows, nothing in the scene moves.
 // mono: 1 for the hard black-and-white grade, 0 to keep the picture as it is.
-async function freezeCard(words, sec, ep, style = '', mono = 1) {
+async function freezeCard(words: [string, string], sec: number, ep: number, style = '', mono = 1) {
   S.freeze = true; S.mono = mono;
   showCard(words, style);
   await tween(sec, () => {});
@@ -750,12 +839,12 @@ const HOPS = [[2.3, TOP - 0.02], [1.85, TOP + 0.2], [1.4, TOP + 0.42], [0.98, TO
 
 /* ---------- arrivals ---------- */
 // What an arrival adds to the loaf's pose: a stretch, and an offset for each slice.
-const arr = { sx: 1, sy: 1, sz: 1, slice: null };
+const arr: { sx: number; sy: number; sz: number; slice: ((i: number) => [number, number]) | null } = { sx: 1, sy: 1, sz: 1, slice: null };
 let lastArrival = -1;
 // The loaf's centre is this far above its base; a turn about the centre must shift the base.
 const MID_H = 0.118;
 /** Plays one arrival for the loaf in play: a new loaf comes to its mark. */
-async function arrive(ep) {
+async function arrive(ep: number) {
   const g = loaf.group;
   g.rotation.order = 'ZYX';
   const pickA = DEV.spawn !== '' ? DEV.spawn : arrivePick;
@@ -764,8 +853,8 @@ async function arrive(ep) {
   if (pickA === 'random' && n === lastArrival) n = (n + 1) % ARRIVALS.length;
   if (frozen) n = 0;
   lastArrival = n;
-  const [, sec, play] = ARRIVALS[n], fired = new Set();
-  const c = {
+  const [, sec, play] = ARRIVALS[n], fired = new Set<number>();
+  const c: ArrivalStage & { k: number } = {
     at: (dx, dy, dz) => g.position.set(REST.x + dx, REST.y + dy, REST.z + dz),
     rx: a => { g.rotation.x = a; g.position.y += MID_H * (1 - Math.cos(a)); g.position.z -= MID_H * Math.sin(a); },
     ry: a => { g.rotation.y = a; },
@@ -781,7 +870,7 @@ async function arrive(ep) {
     crumbs: count => puffAt(REST.x, 0.03, REST.z, count, 0.9, null, 0.5, 1),
     k: 0,
   };
-  const pose = k => {
+  const pose = (k: number) => {
     // Each frame starts from the loaf at rest; the arrival then moves it.
     g.position.copy(REST); g.rotation.set(0, 0, 0);
     S.grow = 1; S.loafOn = 1; arr.sx = arr.sy = arr.sz = 1; arr.slice = null;
@@ -802,8 +891,8 @@ async function arrive(ep) {
 const GRAVE = new THREE.Vector3(-0.42, 0, 1.25);
 const SOIL = col(0.4, 0.05, 60);
 // A puff of small bits at a point: earth, smoke, cards. tint: their colour; big: their size factor.
-let puffTint = null, puffBig = 1;
-function puffAt(x, y, z, count, kick, tint, spread = 0.4, big = 1) {
+let puffTint: THREE.Color | null = null, puffBig = 1;
+function puffAt(x: number, y: number, z: number, count: number, kick: number, tint: THREE.Color | null, spread = 0.4, big = 1) {
   const c = crumbs;
   puffTint = tint; puffBig = big;
   for (let k = 0; k < count; k++) {
@@ -815,14 +904,14 @@ function puffAt(x, y, z, count, kick, tint, spread = 0.4, big = 1) {
   puffTint = null; puffBig = 1;
 }
 // Throws earth up from the mound.
-const puffSoil = (count, kick) => puffAt(GRAVE.x, 0.07, GRAVE.z, count, kick, SOIL, 0.45);
+const puffSoil = (count: number, kick: number) => puffAt(GRAVE.x, 0.07, GRAVE.z, count, kick, SOIL, 0.45);
 
 /* ---------- the ring ---------- */
 const AIM = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
 // The loaf's mark for the walk-on, and its perch on the top bar. It stands on end at both.
 const RING_MARK = new THREE.Vector3(1.3 + 0.117, 0.33, 0.9), RING_PERCH = new THREE.Vector3(0.117, TOP + 0.71 + 0.33, 0);
 // A pyro jet: sparks shoot straight up from one spot.
-function jet(x, y, z, count) {
+function jet(x: number, y: number, z: number, count: number) {
   const k = sparks;
   for (let c = 0; c < count; c++) {
     const i = k.head;
@@ -833,9 +922,9 @@ function jet(x, y, z, count) {
   }
 }
 // Both corners of the deck fire.
-const pyro = count => { jet(-0.46, TOP, 0.42, count); jet(0.46, TOP, 0.42, count); };
+const pyro = (count: number) => { jet(-0.46, TOP, 0.42, count); jet(0.46, TOP, 0.42, count); };
 // The count card: one huge numeral, with no freeze.
-function countCard(n) {
+function countCard(n: number) {
   showCard([String(n), ''], 'count');
 }
 
@@ -849,7 +938,7 @@ const CLAW_AT = new THREE.Vector3();
 /* ---------- the saucer ---------- */
 /* ---------- the regular ways in ---------- */
 // The hook: a steel hook on a long chain, for the Hook way in.
-let hookSet = null, scanMesh = null;
+let hookSet = null as unknown as THREE.Group, scanMesh = null as unknown as THREE.Mesh;
 function buildHook() {
   const steel = new THREE.MeshStandardMaterial({ color: col(0.6, 0.01, 250), metalness: 1, roughness: 0.35 });
   hookSet = new THREE.Group();
@@ -864,7 +953,7 @@ function buildHook() {
   scene.add(hookSet);
 }
 // The four regular ways in besides the hop. Each ends with the loaf in the cradle, square.
-async function putOnBy(way) {
+async function putOnBy(way: string) {
   const ep = epoch;
   S.mode = 'placing';
   const g = loaf.group, from = g.position.clone(), to = new THREE.Vector3(0, TOP, loafZ(0));
@@ -927,12 +1016,12 @@ async function putOnBy(way) {
 
 /* ---------- the clockwork ---------- */
 // What a clockwork loaf is full of: gears and springs that fly out, and a cuckoo on a stick.
-const works = { bits: [], air: 0, bird: null };
+const works: { bits: WorkBit[]; air: number; bird: THREE.Group } = { bits: [], air: 0, bird: null as unknown as THREE.Group };
 function buildWorks() {
   const brass = new THREE.MeshStandardMaterial({ color: col(0.72, 0.11, 86), metalness: 1, roughness: 0.34 });
   const steel = new THREE.MeshStandardMaterial({ color: col(0.8, 0.01, 250), metalness: 1, roughness: 0.3 });
   // A gear: a toothed disc with a hole.
-  const gear = teeth => {
+  const gear = (teeth: number) => {
     const sh = new THREE.Shape();
     for (let i = 0; i < teeth * 4; i++) {
       const a = (i / (teeth * 4)) * Math.PI * 2, r = i % 4 < 2 ? 0.036 : 0.028;
@@ -972,7 +1061,7 @@ function buildWorks() {
   works.bird = bird;
 }
 // Throws every gear and spring out of the loaf at (x, y, z).
-function throwWorks(x, y, z) {
+function throwWorks(x: number, y: number, z: number) {
   for (const b of works.bits) {
     b.m.visible = true; b.on = 1;
     b.m.position.set(x + (Math.random() - 0.5) * 0.5, y + Math.random() * 0.1, z + (Math.random() - 0.5) * 0.1);
@@ -983,17 +1072,17 @@ function throwWorks(x, y, z) {
   works.air = works.bits.length;
 }
 // Moves the parts in the air: they bounce on the deck or the board, and come to rest.
-function stepWorks(dt) {
+function stepWorks(dt: number) {
   if (!works.air) return false;
   for (const b of works.bits) {
     if (b.on === 3 || b.on === 4) {
       // A part on its way to the magnet speeds up as it nears; a stuck part rides the loaf.
       const p = b.m.position, g = loaf.group;
-      AIM.copy(b.to).add(g.position);
+      AIM.copy(b.to!).add(g.position);
       if (b.on === 4) { p.copy(AIM); continue; }
-      if ((b.wait -= dt) > 0) continue;
-      b.sp += dt * 7;
-      const d = p.distanceTo(AIM), go = b.sp * dt;
+      if ((b.wait! -= dt) > 0) continue;
+      b.sp! += dt * 7;
+      const d = p.distanceTo(AIM), go = b.sp! * dt;
       b.m.rotation.x += b.w.x * dt; b.m.rotation.y += b.w.y * dt;
       if (d <= go + 0.01) { p.copy(AIM); b.on = 4; S.jolt = Math.max(S.jolt, 0.16); }
       else p.addScaledVector(V.copy(AIM).sub(p).normalize(), go);
@@ -1042,17 +1131,17 @@ function clearWorks() { for (const b of works.bits) { b.m.visible = false; b.on 
 /* ---------- the pigeons ---------- */
 // The flock: seven birds round one point, or in a row at the crumbs.
 const BIRDS = 7;
-const flock = { at: new THREE.Vector3(), yaw: 0, t: 0, birds: [], lines: null };
+const flock: { at: THREE.Vector3; yaw: number; t: number; birds: Bird[]; lines: THREE.LineSegments } = { at: new THREE.Vector3(), yaw: 0, t: 0, birds: [], lines: null as unknown as THREE.LineSegments };
 const FEATHER = new THREE.Color(0.62, 0.64, 0.7);
 const FROST = new THREE.Color(0.85, 0.93, 1), WATER = new THREE.Color(0.6, 0.8, 1), ICE_CHIP = new THREE.Color(0.86, 0.95, 1), SPORE = new THREE.Color(0.7, 0.85, 0.3);
 const POP_SCRAP = new THREE.Color(0.95, 0.82, 0.14), AIR_PUFF = new THREE.Color(0.9, 0.9, 0.92);
 function buildFlock() {
-  const mat = (L, C, h, o = {}) => new THREE.MeshStandardMaterial({ color: col(L, C, h), roughness: 0.8, ...o });
+  const mat = (L: number, C: number, h: number, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color: col(L, C, h), roughness: 0.8, ...o });
   const grey = mat(0.66, 0.015, 250), dark = mat(0.36, 0.03, 255), pale = mat(0.86, 0.008, 250);
   // The neck shines green, as on a street pigeon.
   const sheen = mat(0.52, 0.11, 165, { roughness: 0.35, metalness: 0.4 });
   const pink = mat(0.62, 0.13, 20), eyeM = mat(0.7, 0.17, 50, { roughness: 0.3 }), beakM = mat(0.3, 0.02, 60);
-  const oval = (rx, ry, rz, x = 0, y = 0, z = 0) => { const g = new THREE.SphereGeometry(0.5, 16, 10); g.scale(rx * 2, ry * 2, rz * 2); g.translate(x, y, z); return g; };
+  const oval = (rx: number, ry: number, rz: number, x = 0, y = 0, z = 0) => { const g = new THREE.SphereGeometry(0.5, 16, 10); g.scale(rx * 2, ry * 2, rz * 2); g.translate(x, y, z); return g; };
   // The body: a plump teardrop, the chest forward (+z) and the rump thin.
   const bodyG = new THREE.LatheGeometry([[0, -0.1], [0.02, -0.092], [0.04, -0.055], [0.053, -0.005], [0.052, 0.035], [0.04, 0.066], [0.022, 0.084], [0, 0.09]].map(([r, y]) => new THREE.Vector2(r, y)), 18);
   bodyG.rotateX(Math.PI / 2);
@@ -1072,7 +1161,7 @@ function buildFlock() {
   const legG = new THREE.CylinderGeometry(0.0045, 0.0045, 0.04, 6), footG = oval(0.012, 0.003, 0.018, 0, -0.02, 0.008);
   for (let i = 0; i < BIRDS; i++) {
     const g = new THREE.Group();
-    const add = (geo, m, x = 0, y = 0, z = 0, to = g) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; to.add(mesh); return mesh; };
+    const add = (geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, to: THREE.Object3D = g) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.castShadow = true; to.add(mesh); return mesh; };
     add(bodyG, grey);
     // A pale rump under the tail.
     add(oval(0.03, 0.02, 0.03), pale, 0, 0.012, -0.07);
@@ -1171,7 +1260,7 @@ async function pigeonsIn() {
   let bumped = false;
   S.take = 'flockIn';
   // The loaf swings under the flock like a weight on a rope.
-  const hang = a => { g.position.set(flock.at.x + Math.sin(a) * HANG, flock.at.y - Math.cos(a) * HANG, flock.at.z); g.rotation.set(0, 0, a); };
+  const hang = (a: number) => { g.position.set(flock.at.x + Math.sin(a) * HANG, flock.at.y - Math.cos(a) * HANG, flock.at.z); g.rotation.set(0, 0, a); };
   await tween(3.2, k => {
     flock.at.lerpVectors(far, over, io(k));
     // The load is too much: the flock sags once, hard, near the machine.
@@ -1210,14 +1299,14 @@ async function pigeonsIn() {
 const UFO_AT = new THREE.Vector3();
 let UFO_TILT = 0;
 // The saucer flies a curve from a to b; it leans as it goes.
-function flyUfo(sec, a, b, ease = out) {
+function flyUfo(sec: number, a: THREE.Vector3, b: THREE.Vector3, ease = out) {
   return tween(sec, k => {
     UFO_AT.lerpVectors(a, b, k);
     UFO_AT.y += Math.sin(k * Math.PI) * 0.35;
     UFO_TILT = 0.5 * Math.sin(k * Math.PI);
   }, ease);
 }
-const ufoHover = z => new THREE.Vector3(0, TOP + 1.08, z);
+const ufoHover = (z: number) => new THREE.Vector3(0, TOP + 1.08, z);
 const UFO_FAR = new THREE.Vector3(3.6, TOP + 3.0, -5.5);
 // In the saucer scene the saucer stays: high over the machine between its jobs.
 const ufoHigh = () => new THREE.Vector3(0, TOP + 1.5, -0.1);
@@ -1232,7 +1321,7 @@ const VOID = new THREE.Vector3(0, 4, 0);
 function streakTexture() {
   const n = 512, c = document.createElement('canvas');
   c.width = c.height = n;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d')!;
   g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, n, n);
   let seed = 41;
   const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -1256,7 +1345,7 @@ function streakTexture() {
 function starTexture() {
   const n = 1024, c = document.createElement('canvas');
   c.width = c.height = n;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d')!;
   g.fillStyle = '#020308'; g.fillRect(0, 0, n, n);
   let seed = 97;
   const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -1273,7 +1362,7 @@ function starTexture() {
 }
 // The void hides the machine, the counter, the bag and the crumbs.
 // keepMachine: the machine stays, alone among the stars.
-function setVoid(on, keepMachine = false) {
+function setVoid(on: boolean, keepMachine = false) {
   if (!machine) return;
   voidOn = on;
   for (const o of [counter, bag, crumbs.im, sparks.im, tray.spill]) o.visible = !on;
@@ -1282,12 +1371,12 @@ function setVoid(on, keepMachine = false) {
 
 /* ---------- the anime scene ---------- */
 // The board, the void state, and the anime scene's stage colours: flat colour with speed lines behind every shot.
-let brickMesh = null, flatMap = null, coinMesh = null, planetMesh = null, boardMesh = null, voidOn = false, fieldMesh = null, keyLight = null, hemiLight = null, ufoGlow = null;
+let brickMesh = null as unknown as THREE.Mesh, flatMap = null as unknown as THREE.DataTexture, coinMesh = null as unknown as THREE.Mesh, planetMesh = null as unknown as THREE.Mesh, boardMesh = null as unknown as THREE.Mesh, voidOn = false, fieldMesh = null as unknown as THREE.Mesh, keyLight = null as unknown as THREE.DirectionalLight, hemiLight = null as unknown as THREE.HemisphereLight, ufoGlow = null as unknown as THREE.PointLight;
 // The 8-bit scene's ground: blocky bricks in a few flat colours, drawn at a low size and never smoothed.
 function makeBricks() {
   const n = 32, c = document.createElement('canvas');
   c.width = c.height = n;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d')!;
   g.fillStyle = '#c8682c'; g.fillRect(0, 0, n, n);
   g.fillStyle = '#5a2a10';
   for (let y = 0; y < n; y += 8) {
@@ -1311,7 +1400,7 @@ function makeBricks() {
 function makePlanet() {
   const w = 512, h = 256, c = document.createElement('canvas');
   c.width = w; c.height = h;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d')!;
   for (let y = 0; y < h; y++) {
     const v = y / h, b = Math.sin(v * 31) * 0.5 + Math.sin(v * 83 + 1) * 0.25;
     g.fillStyle = `oklch(${0.42 + 0.14 * b} ${0.08 + 0.03 * b} ${210 + 40 * b})`;
@@ -1333,7 +1422,7 @@ function makePlanet() {
 function makeField() {
   const n = 512, c = document.createElement('canvas');
   c.width = c.height = n;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d')!;
   g.fillStyle = '#10200e'; g.fillRect(0, 0, n, n);
   for (let i = 0; i < 26000; i++) {
     const x = Math.random() * n, y = Math.random() * n, l = 2 + Math.random() * 5, a = Math.random() * 6.3;
@@ -1369,11 +1458,11 @@ function filmAdd() {
   aimPanels();
   const [c] = animeGround(), bg = backdrop.visible;
   backdrop.visible = false;
-  scene.background = new THREE.Color().setRGB(...linFit(...c));
+  scene.background = new THREE.Color().setRGB(...(linFit(...c) as Vec3));
   film.addPanels(scene, panelCams);
   scene.background = null; backdrop.visible = bg;
 }
-function animeGround() {
+function animeGround(): [Vec3, number] {
   if (S.mode === 'loaded') return [[0.6, 0.24, 25], 0.35];
   if (S.mode === 'cut' || S.mode === 'fanned') return [[0.56, 0.17, 195], 1.2];
   if (S.mode === 'bagging') return S.take === 'finalBlow' ? [[0.45, 0.2, 27], 0] : [[0.84, 0.18, 95], 1.57];
@@ -1446,13 +1535,13 @@ function setCam() {
   }
   // The backdrop fills the frame behind the loaf in a fly take.
   // In the anime scene it is behind every shot, the wide one too, in the stage's colour.
-  const ag = sh && sh.ground ? null : animeOn() ? animeGround() : ufoStays() && !voidOn ? [[0.14, 0.04, 265], 0, true] : orbitOn() && !voidOn ? [[0.1, 0.03, 275], 0, true] : bitOn() && !voidOn ? [[0.74, 0.11, 235], 0, 'flat'] : null;
+  const ag: [Vec3, number, (boolean | 'flat')?] | null = sh && sh.ground ? null : animeOn() ? animeGround() : ufoStays() && !voidOn ? [[0.14, 0.04, 265], 0, true] : orbitOn() && !voidOn ? [[0.1, 0.03, 275], 0, true] : bitOn() && !voidOn ? [[0.74, 0.11, 235], 0, 'flat'] : null;
   backdrop.visible = (!!sh && !!sh.ground) || !!ag;
   if (backdrop.visible) {
     const hh = 2 * 9 * Math.tan(camera.fov * Math.PI / 360) * 1.8;
     backdrop.scale.set(hh * Math.max(1, camera.aspect), hh * Math.max(1, camera.aspect), 1);
-    backdrop.rotation.z = ag ? ag[1] : sh.streak;
-    backdrop.material.color.setRGB(...linFit(...(ag ? ag[0] : sh.ground)));
+    backdrop.rotation.z = ag ? ag[1] : sh.streak!;
+    backdrop.material.color.setRGB(...(linFit(...(ag ? ag[0] : sh.ground!)) as Vec3));
     // Stars for the orbit takes; streaks for the rest.
     backdrop.material.map = ag && ag[2] === 'flat' ? flatMap : (sh && sh.stars) || (ag && ag[2]) ? starMap : streakMap;
   }
@@ -1485,7 +1574,7 @@ const PIXEL = 5;
 // Time since the last film picture; over 1 / FPS, the next one shows.
 let filmClock = 0;
 // A hard cut. Bars close in for every shot but the wide one.
-function cutTo(name) {
+function cutTo(name: string) {
   cam.shot = name; cam.t = 0;
   // The new shot starts on a clean picture, at once.
   film.reset(); filmClock = 1;
@@ -1507,10 +1596,10 @@ function resize() {
 }
 
 /* ---------- tweens ---------- */
-const tweens = [];
+const tweens: { t: number; dur: number; fn: (k: number) => void; ease: (v: number) => number; done: () => void }[] = [];
 // A tween runs on the frame clock, so a hidden page holds it.
-function tween(dur, fn, ease = io) {
-  return new Promise(done => { tweens.push({ t: 0, dur, fn, ease, done }); wake(); });
+function tween(dur: number, fn: (k: number) => void, ease = io) {
+  return new Promise<void>(done => { tweens.push({ t: 0, dur, fn, ease, done }); wake(); });
 }
 function dropTweens() {
   const old = tweens.splice(0);
@@ -1558,12 +1647,12 @@ function spawnCrumb(at = 0.02, kick = 1) {
   else if (BREAD.icy) TINT.setRGB(0.82 + Math.random() * 0.16, 0.92 + Math.random() * 0.06, 1);
   else TINT.copy(CRUMB_PALE).lerp(CRUMB_BROWN, Math.random() < 0.3 ? 1 : Math.random() * 0.25);
   c.im.setColorAt(i, TINT);
-  c.im.instanceColor.needsUpdate = true;
+  c.im.instanceColor!.needsUpdate = true;
   c.spin[i] = Math.random() * 6;
   c.p.set([(Math.random() - 0.5) * SLICES * T, TOP + 0.02 + Math.random() * LOAF_H * 0.9, at - 0.01 + Math.random() * 0.02 * kick * kick], i * 3);
   c.v.set([(Math.random() - 0.5) * 0.25 * kick, (0.2 + Math.random() * 0.5) * kick, (kick > 1 ? Math.random() - 0.35 : 0.15 + Math.random() * 0.55) * kick * 0.8], i * 3);
 }
-function stepCrumbs(dt) {
+function stepCrumbs(dt: number) {
   const c = crumbs;
   if (!c.air) return;
   const zeroG = orbitOn() && !voidOn;
@@ -1584,7 +1673,7 @@ function stepCrumbs(dt) {
 function clearCrumbs() { crumbs.on.fill(0); crumbs.air = 0; crumbs.sweep = 1; }
 
 // Confetti falls from above the loaf.
-function rainConfetti(count) {
+function rainConfetti(count: number) {
   const c = crumbs, z = loaf.group.position.z;
   for (let k = 0; k < count; k++) {
     const i = c.head;
@@ -1596,9 +1685,9 @@ function rainConfetti(count) {
 
 /* ---------- eyes ---------- */
 // Two eyes sit on the faces that part when the quiet loaf opens.
-const eyes = [];
-function addEyes(lf) {
-  const disc = r => new THREE.CircleGeometry(r, 40);
+const eyes: { g: THREE.Group; ir: THREE.Mesh; pu: THREE.Mesh; gl: THREE.Mesh }[] = [];
+function addEyes(lf: Loaf) {
+  const disc = (r: number) => new THREE.CircleGeometry(r, 40);
   const white = new THREE.MeshStandardMaterial({ color: col(0.96, 0.012, 80), roughness: 0.18 });
   const iris = new THREE.MeshStandardMaterial({ color: col(0.62, 0.13, 165), roughness: 0.3 });
   const dark = new THREE.MeshBasicMaterial({ color: 0x050403 }), glint = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -1652,7 +1741,7 @@ function writeSparks() {
 }
 // The sparks leave the blade line, at the top of the loaf.
 // ember: slow sparks that drift up from the loaf, where it is now.
-function spawnSparks(count, ember = false) {
+function spawnSparks(count: number, ember: false | number = false) {
   const k = sparks;
   for (let c = 0; c < count; c++) {
     const i = k.head;
@@ -1668,7 +1757,7 @@ function spawnSparks(count, ember = false) {
     }
   }
 }
-function stepSparks(dt) {
+function stepSparks(dt: number) {
   const k = sparks;
   if (!k.live) return;
   for (let i = 0; i < k.n; i++) {
@@ -1696,7 +1785,7 @@ const SIZE2 = new THREE.Vector2();
 // The cut that parts the loaf in two lies before this slice.
 const MID = 7;
 // The loaf centre for travel p. Its back stays on the pusher, whatever its depth.
-const loafZ = p => Z0 + TRAVEL * p - (0.135 - loaf.half);
+const loafZ = (p: number) => Z0 + TRAVEL * p - (0.135 - loaf.half);
 function place() {
   lever.rotation.x = LEVER.rest + (LEVER.full - LEVER.rest) * S.a;
   pusher.position.z = Z0 - 0.14 + TRAVEL * S.a;
@@ -1800,11 +1889,11 @@ function place() {
   const sq = BREAD.alive ? S.buzz : 0;
   // A jelly quivers: it shakes hardest in the blades, and whenever something sets it off.
   // A sponge goes flat under the blades on the first pull; the squash eases in and out.
-  const flatTo = BREAD.spongy && S.mode === 'loaded' && S.gate === 0 && !S.kick ? clamp01((S.p - BREAD.bite[0]) / (BREAD.gates[0] - BREAD.bite[0])) : 0;
-  place.flat = (place.flat || 0) + (flatTo - (place.flat || 0)) * 0.35;
+  const flatTo = BREAD.spongy && S.mode === 'loaded' && S.gate === 0 && !S.kick ? clamp01((S.p - BREAD.bite[0]) / (BREAD.gates![0] - BREAD.bite[0])) : 0;
+  (place as PlaceFn).flat = ((place as PlaceFn).flat || 0) + (flatTo - ((place as PlaceFn).flat || 0)) * 0.35;
   // A jolt of the frame sets it off too.
   const wob = Math.max(S.wob, BREAD.jelly ? Math.max(S.buzz * 0.8, S.jolt) : 0);
-  const wq = Math.sin(S.phase * 0.42) * 0.09 * wob, wy = (1 + wq) * (1 - 0.62 * place.flat), wz = 1 - wq * 0.6 + Math.sin(S.phase * 0.27 + 1) * 0.03 * wob;
+  const wq = Math.sin(S.phase * 0.42) * 0.09 * wob, wy = (1 + wq) * (1 - 0.62 * (place as PlaceFn).flat!), wz = 1 - wq * 0.6 + Math.sin(S.phase * 0.27 + 1) * 0.03 * wob;
   size *= S.grow;
   g.scale.set(arr.sx * size * (squash === 1 ? 1 : 2 - squash), arr.sy * size * squash * wy * (1 + 0.06 * sq * Math.sin(S.phase * 0.6)), arr.sz * size * wz * (1 + 0.04 * sq * Math.sin(S.phase * 0.83 + 1)));
   // The fan runs along the row: each slice tips after the one before.
@@ -2009,7 +2098,7 @@ function place() {
 }
 
 /* ---------- steps ---------- */
-function step(dt) {
+function step(dt: number) {
   let lively = false;
   for (let i = tweens.length - 1; i >= 0; i--) {
     const t = tweens[i];
@@ -2019,14 +2108,14 @@ function step(dt) {
     lively = true;
   }
   // A free lever springs back up.
-  const a0 = step.a ?? S.a;
+  const a0 = (step as StepFn).a ?? S.a;
   if (((!grab.lever && !S.auto) || S.kick) && S.a > 0) {
     S.a += (0 - S.a) * Math.min(1, dt * 7);
     if (S.a < 0.002) S.a = 0;
     lively = true;
   }
   const v = dt > 0 ? (S.a - a0) / dt : 0;
-  step.a = S.a;
+  (step as StepFn).a = S.a;
   // The kick ends when the lever is back up.
   if (S.kick && S.a < 0.03) S.kick = false;
   if (S.mode === 'loaded' && S.a > S.p && !S.kick) {
@@ -2035,9 +2124,9 @@ function step(dt) {
     if (np >= cap && cap < 0.9) jam();
     // The loaf meets the blades for this part of the travel.
     if (S.p > BREAD.bite[0] && S.p < BREAD.bite[1]) {
-      step.owed = (step.owed || 0) + dp * (frozen ? 70 : 230);
+      (step as StepFn).owed = ((step as StepFn).owed || 0) + dp * (frozen ? 70 : 230);
       // A hot loaf sheds embers in place of crumbs, and heats the blades.
-      while (step.owed >= 1) { if (BREAD.hot) { if (Math.random() < 0.3) spawnSparks(1, 1); } else if (BREAD.sparky) { if (Math.random() < 0.5) spawnSparks(1); } else if (!BREAD.ghost && !(BREAD.spongy && S.gate === 0)) spawnCrumb(); step.owed--; }
+      while ((step as StepFn).owed! >= 1) { if (BREAD.hot) { if (Math.random() < 0.3) spawnSparks(1, 1); } else if (BREAD.sparky) { if (Math.random() < 0.5) spawnSparks(1); } else if (!BREAD.ghost && !(BREAD.spongy && S.gate === 0)) spawnCrumb(); (step as StepFn).owed!--; }
       if (BREAD.hot) S.heat = Math.min(1, S.heat + dp * 2.4);
     }
     // The loaf is clear of the blades here; the last part runs alone.
@@ -2058,15 +2147,15 @@ function step(dt) {
   if (S.mode === 'loaded' && (grab.lever || S.auto) && S.a > 0.04 && S.p < BREAD.cutsAt[0]) S.stareT += dt; else if (S.a < 0.02) S.stareT = 0;
   tray.step(dt);
   // The streaks rush past in a fly take.
-  if (backdrop.visible) backdrop.material.map.offset.x -= dt * (SHOTS[cam.shot]?.scroll ?? (backdrop.material.map === starMap ? 0.012 : 3.2));
+  if (backdrop.visible) backdrop.material.map!.offset.x -= dt * (SHOTS[cam.shot]?.scroll ?? (backdrop.material.map === starMap ? 0.012 : 3.2));
   if (stepWorks(dt)) lively = true;
   // The flock flaps for as long as it shows.
   if (S.flock) { flock.t += dt; lively = true; }
   // A heavy loaf shakes the frame as it lands in the cradle.
-  if (BREAD.heavy && S.mode === 'loaded' && step.modeWas !== 'loaded') S.jolt = Math.max(S.jolt, 0.9);
-  step.modeWas = S.mode;
+  if (BREAD.heavy && S.mode === 'loaded' && (step as StepFn).modeWas !== 'loaded') S.jolt = Math.max(S.jolt, 0.9);
+  (step as StepFn).modeWas = S.mode;
   // The manga cut flashes white each time the wires bite a third deeper.
-  if (cam.shot === 'manga' || cam.shot === 'sideScroll') { const b = Math.floor(S.p * 4); if (b > (step.bite ?? 9) && b < 4) S.white = 1; step.bite = b; } else step.bite = 9;
+  if (cam.shot === 'manga' || cam.shot === 'sideScroll') { const b = Math.floor(S.p * 4); if (b > ((step as StepFn).bite ?? 9) && b < 4) S.white = 1; (step as StepFn).bite = b; } else (step as StepFn).bite = 9;
   if (S.white > 0) { S.white *= Math.exp(-dt * 10); if (S.white < 0.02) S.white = 0; lively = true; }
   // In the orbit scene the planet rises as the cut goes on.
   if (orbitOn() && S.mode === 'loaded') S.planet = Math.max(S.planet, S.p);
@@ -2097,7 +2186,7 @@ function step(dt) {
   return lively || tray.live() > 0 || S.buzz > 0 || crumbs.air > 0 || sparks.live > 0 || S.kick || !!grab.kind;
 }
 
-let FIN = null;
+let FIN: Record<string, FinishFn> | null = null;
 async function fanOut() {
   const ep = epoch;
   S.mode = 'cut';
@@ -2127,7 +2216,7 @@ async function fanOut() {
 /* ---------- screen effects ---------- */
 // Speed lines hold for a few frames, as drawn animation does.
 let fxDirty = false;
-function drawFx(now) {
+function drawFx(now: number) {
   const manga = cam.shot === 'manga';
   const on = manga || S.white > 0.01 || S.lines > 0.01 || S.dark > 0.01 || S.slash > 0 || S.tw > 0 || S.flashes > 0;
   if (!on && !fxDirty) return;
@@ -2209,7 +2298,7 @@ function drawFx(now) {
 }
 
 const PAIRS = Math.ceil(SLICES / 2), MIDF = Math.floor(SLICES / 2);
-function drawCut(list, last, force) {
+function drawCut(list: string[], last: string, force: string) {
   if (force && (list.includes(force) || OWN_TO_BAG.includes(force) || OWN_IN_BAG.includes(force))) return force;
   let v = last;
   while (v === last) v = list[Math.floor(Math.random() * list.length)];
@@ -2230,7 +2319,7 @@ async function bagIt() {
   await tween(0.35, k => { S.fan = 1 - k; S.split = split0 * (1 - k); S.eyes = eyes0 * (1 - k); });
   if (ep !== epoch) return;
   // S.lead: the loaf's front end, in the bag's own x. The paper follows it.
-  const slideTo = k => { g.position.x = from.x + (BAG_X - 0.06 - from.x) * k; g.position.z = from.z + (BAG_Z - from.z) * k; S.lead = g.position.x - LOAF_LEN / 2 - BAG_X; shapeBag(); };
+  const slideTo = (k: number) => { g.position.x = from.x + (BAG_X - 0.06 - from.x) * k; g.position.z = from.z + (BAG_Z - from.z) * k; S.lead = g.position.x - LOAF_LEN / 2 - BAG_X; shapeBag(); };
   if (!cuts || frozen) {
     // The plain bagging: one wide shot.
     await tween(0.8, slideTo);
@@ -2447,7 +2536,7 @@ async function bagIt() {
 
 // The loaf hops from where it is into the cradle.
 // Where the loaf is on the film frame, 0 to 1 each way: the twinkle sits there.
-function markTwinkle(point) {
+function markTwinkle(point: THREE.Vector3) {
   V.copy(point).project(camera);
   // The film bars crop a cut shot, so the mark stays inside them. The wide shot has no bars.
   const band = cam.shot === 'wide' ? 0.46 : 0.5 * Math.min(1, (W / 2.39) / H) - 0.04;
@@ -2462,7 +2551,7 @@ async function flyIn() {
   const g = loaf.group;
   g.rotation.order = 'ZYX';
   setVoid(true);
-  for (const [take, sec] of [['fly1', 0.7], ['fly2', 0.7], ['fly3', 0.75]]) {
+  for (const [take, sec] of [['fly1', 0.7], ['fly2', 0.7], ['fly3', 0.75]] as [string, number][]) {
     S.take = take;
     await tween(sec, () => {});
     if (ep !== epoch) return;
@@ -2552,7 +2641,7 @@ async function westernIn() {
   if (ep !== epoch) return;
   S.weed = 0;
   // The stares: each cut is shorter and closer than the last.
-  for (const [take, sec] of [['eyesM', 1.1], ['eyesL', 1.1], ['eyesM2', 0.8], ['eyesL2', 0.8], ['eyesM2', 0.5], ['eyesL2', 0.5]]) {
+  for (const [take, sec] of [['eyesM', 1.1], ['eyesL', 1.1], ['eyesM2', 0.8], ['eyesL2', 0.8], ['eyesM2', 0.5], ['eyesL2', 0.5]] as [string, number][]) {
     S.take = take;
     await tween(sec, () => {});
     if (ep !== epoch) return;
@@ -2886,7 +2975,7 @@ async function goHome() {
 // The machine starts switched off. The switch is on its lever side (Tom, 2026-11-30).
 const power = { on: false, pressG: 0, pressR: 0, run: 0 };
 // The switch: on, the motor spins the blades up once and settles; off, a cut in progress halts.
-function setPower(on) {
+function setPower(on: boolean) {
   if (power.on === on) return;
   power.on = on;
   S.jolt = Math.max(S.jolt, 0.12);
@@ -2941,7 +3030,7 @@ async function toggleTray() {
   wake();
 }
 // The Bread control: a fresh loaf of the picked kind, at rest.
-function pickBread(id) {
+function pickBread(id: LoafKind) {
   const at = ORDER.indexOf(id);
   if (at < 0 || !loaves) return;
   reset();
@@ -2960,9 +3049,9 @@ function pickBread(id) {
 // Dev mode: plays one loop without a hand, as far as the stage named by stop, with the Dev picks.
 // stop: 'rest' (the loaf has arrived), 'loaded' (it is in the cradle), 'cut' (the lever is done),
 // 'fanned' (the finish is done) or 'bagged' (the bag has gone). False when a reset ended the run.
-async function devLoop(stop, run) {
-  const until = async test => { while (run === DEV.run && !test()) await tween(0.15, () => {}); return run === DEV.run; };
-  const hold = async sec => { await tween(sec, () => {}); return run === DEV.run; };
+async function devLoop(stop: string, run: number) {
+  const until = async (test: () => boolean) => { while (run === DEV.run && !test()) await tween(0.15, () => {}); return run === DEV.run; };
+  const hold = async (sec: number) => { await tween(sec, () => {}); return run === DEV.run; };
   DEV.mine = true; pickBread(ORDER[breadAt]); DEV.mine = false;
   DEV.at = 'spawn';
   setPower(true);
@@ -2991,9 +3080,9 @@ async function devLoop(stop, run) {
 async function devPlay() { devTag(''); await devLoop('bagged', ++DEV.run); }
 // The reel: every cut of one type, one after the other. The other rows keep their picks.
 // stop: how far each loop runs, so a reel shows its own stage and no more.
-const REELS = {
+const REELS: Record<string, { name: string; stop: string; list: () => [string, string][]; set: (v: string) => void }> = {
   spawn: { name: 'Spawn cut', stop: 'rest', list: () => ARRIVALS.map(([n], i) => [String(i), n]), set: v => { DEV.spawn = v; } },
-  put: { name: 'Put on bread cut', stop: 'loaded', list: () => [...PUT_WAYS.map(v => [v, PUT_NAMES[v]]), ...Object.keys(SPECIALS).map(id => [id, SPECIAL_NAME[id] || id])], set: v => { DEV.putOn = v; } },
+  put: { name: 'Put on bread cut', stop: 'loaded', list: () => [...PUT_WAYS.map((v): [string, string] => [v, PUT_NAMES[v]]), ...Object.keys(SPECIALS).map((id): [string, string] => [id, SPECIAL_NAME[id] || id])], set: v => { DEV.putOn = v; } },
   lever: { name: 'Cutting cut', stop: 'cut', list: () => [...LEVER_SHOTS, ...OWN_LEVER].map(v => [v, LEVER_NAMES[v]]), set: v => { DEV.lever = v; } },
   after: { name: 'After cut cut', stop: 'fanned', list: () => FINISH_LIST, set: v => { DEV.after = v; } },
   tobag: { name: 'Before bag cut', stop: 'bagged', list: () => [...TO_BAG, ...OWN_TO_BAG].map(v => [v, BAG_NAMES[v] || v]), set: v => { bagCut.forceTo = v; } },
@@ -3013,8 +3102,8 @@ async function devReel() {
   if (run === DEV.run) devTag('');
 }
 // A small line on the stage, in dev and review mode only: the cut on stage.
-let devTagEl = null;
-function devTag(text) {
+let devTagEl: HTMLDivElement | null = null;
+function devTag(text: string) {
   if (!qs.has('dev') && !qs.has('review')) return;
   if (!devTagEl) {
     devTagEl = document.createElement('div');
@@ -3027,19 +3116,19 @@ function devTag(text) {
 
 /* ---------- review (?review) ---------- */
 // Steps the loop with no draw.
-function skipAhead(sec) { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }
+function skipAhead(sec: number) { for (let i = 0; i < sec * 20; i++) step(0.05); place(); }
 // The special that owns a cut, else ''.
-function ownerOf(cut) {
+function ownerOf(cut: string) {
   return Object.keys(SPECIALS).find(id => ['cutting', 'toBag', 'inBag', 'wrap', 'finish'].some(k => SPECIALS[id][k] === cut)) || '';
 }
 // Every cut, by stage. id: the stored key. pick: the Dev value. special: the special it needs.
-function reviewGroups() {
-  const item = (id, raw, pick, special) => {
+function reviewGroups(): ReviewGroup[] {
+  const item = (id: string, raw: string, pick: string, special: string): ReviewItem => {
     const label = raw.replace(/ \(.+\)$/, ''), name = SPECIAL_NAME[special] || '';
     return { id, label, pick, special, note: name && !label.includes(name) ? name : '' };
   };
-  const list = (kind, pairs) => pairs.map(([v, raw]) => item(v, raw, v, kind === 'put' ? (SPECIALS[v] ? v : '') : ownerOf(v)));
-  const wraps = ['plain', ...Object.keys(SPECIALS).map(id => SPECIALS[id].wrap).filter(Boolean)];
+  const list = (kind: string, pairs: [string, string][]) => pairs.map(([v, raw]) => item(v, raw, v, kind === 'put' ? (SPECIALS[v] ? v : '') : ownerOf(v)));
+  const wraps = ['plain', ...(Object.keys(SPECIALS).map(id => SPECIALS[id].wrap).filter(Boolean) as string[])];
   return [
     { kind: 'spawn', name: 'Spawn', items: ARRIVALS.map(([n], i) => item(n, n, String(i), '')) },
     ...['put', 'lever', 'after', 'tobag', 'inbag'].map(kind => ({ kind, name: REELS[kind].name.replace(/ cut$/, ''), items: list(kind, REELS[kind].list()) })),
@@ -3050,7 +3139,7 @@ function reviewGroups() {
 // Each kind: the dev loop's stop, the review's stop, its start test and its end test.
 // A start test holds once true, as the dev loop moves on at once.
 // The loop stops at the end of the stage, so the hold shows no other cut.
-const STAGE_AT = {
+const STAGE_AT: Record<string, [string, string, () => boolean, () => boolean]> = {
   spawn: ['rest', '', () => true, () => S.mode === 'rest'],
   put: ['loaded', '', () => DEV.at === 'put', () => S.mode === 'loaded'],
   lever: ['cut', 'after', () => DEV.at === 'lever', () => DEV.at === 'after'],
@@ -3064,7 +3153,7 @@ const canReview = () => cuts && !frozen;
 let reviewToken = 0;
 // Plays one cut three times: a run with no draw to its stage, then the stage in real time.
 // Returns 'done', 'stopped' (a new pick, a reset, cuts off) or 'stuck'.
-async function reviewPlay(kind, id, laps = 3) {
+async function reviewPlay(kind: string, id: string, laps = 3) {
   const group = reviewGroups().find(g => g.kind === kind), it = group?.items.find(i => i.id === id);
   if (!it || !canReview()) return 'stopped';
   const me = ++reviewToken;
@@ -3074,11 +3163,11 @@ async function reviewPlay(kind, id, laps = 3) {
   Object.assign(DEV, { spawn: '', putOn: it.special || 'plain', lever: '', after: '', stopAt });
   bagCut.forceTo = bagCut.forceIn = '';
   if (kind !== 'wrap') REELS[kind].set(it.pick);
-  const tag = `${group.name} · ${it.label}${it.note ? ` (${it.note})` : ''}`;
+  const tag = `${group!.name} · ${it.label}${it.note ? ` (${it.note})` : ''}`;
   let lap = 0;
   const live = () => DEV.run === lap && canReview();
   // The end of a play: the dev loop stops and the picks go back to Auto.
-  const end = result => {
+  const end = (result: string) => {
     if (DEV.run === lap) DEV.run++;
     if (me !== reviewToken) return result;
     Object.assign(DEV, { spawn: '', putOn: '', lever: '', after: '', stopAt: '' });
@@ -3145,7 +3234,7 @@ function reset() {
   // The wide shot comes back at once, not on the next frame.
   cutTo('wide');
   loaf.group.rotation.set(0, 0, 0);
-  step.a = 0;
+  (step as StepFn).a = 0;
   clearCrumbs();
   shapeBag();
   loaf.group.position.copy(REST);
@@ -3156,16 +3245,16 @@ function reset() {
 /* ---------- pointer ---------- */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(), hit = new THREE.Vector3();
 // grab.kind: loaf, lever or tap.
-const grab = { kind: '', lever: false, id: -1, x: 0, y: 0, moved: false, off: new THREE.Vector3(), a0: 0 };
+const grab: { kind: string; lever: boolean; id: number; x: number; y: number; moved: boolean; off: THREE.Vector3; a0: number; stir?: THREE.Vector3 | null } = { kind: '', lever: false, id: -1, x: 0, y: 0, moved: false, off: new THREE.Vector3(), a0: 0 };
 const SLOP = 8;
-function cast(e) {
+function cast(e: PointerEvent) {
   const r = stage.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
 }
 // Where the pointer meets the top of the grains, in the tray's own space. The answer is in hit.
 const bedPlane = new THREE.Plane();
-function trayPoint(e) {
+function trayPoint(e: PointerEvent) {
   cast(e);
   tray.group.getWorldPosition(V);
   bedPlane.set(UPY, -(V.y + tray.bedY));
@@ -3173,7 +3262,7 @@ function trayPoint(e) {
   tray.group.worldToLocal(hit);
   return true;
 }
-function pick(e) {
+function pick(e: PointerEvent) {
   cast(e);
   if (ray.intersectObject(knobHit, false).length) return 'lever';
   if (ray.intersectObject(machine.power.hit, false).length) return 'power';
@@ -3189,8 +3278,8 @@ function pick(e) {
   if (ray.intersectObject(tray.hit, false).length || (S.tray > 0.5 && ray.intersectObject(tray.hitBed, false).length)) return 'tray';
   return '';
 }
-let lastMove = null;
-function hover(e = lastMove) {
+let lastMove: PointerEvent | null = null;
+function hover(e: PointerEvent | null = lastMove) {
   if (!camera || !e || grab.kind) return;
   const k = pick(e);
   stage.classList.toggle('grab', k === 'loaf' || k === 'lever' || k === 'swirl');
@@ -3259,8 +3348,8 @@ function nearCradle() {
   const b = hit.copy(loaf.group.position).setY(loaf.group.position.y + 0.12).project(camera);
   return Math.hypot((a.x - b.x) * W, (a.y - b.y) * H) / 2 < Math.max(70, Math.min(W, H) * 0.2);
 }
-let knocks = [];
-function release(e, cancel) {
+let knocks: number[] = [];
+function release(e: PointerEvent | null, cancel: boolean) {
   if (!grab.kind || (e && e.pointerId !== grab.id)) return;
   const k = grab.kind, moved = grab.moved;
   // The secret knock: three quick taps on the lever knob arm a special for the next loaf.
@@ -3295,7 +3384,7 @@ stage.addEventListener('lostpointercapture', e => release(e, true));
 /* ---------- frame loop ---------- */
 let raf = 0, last = 0, visible = true, started = false;
 function render() { renderer.render(scene, camera); }
-function frame(now) {
+function frame(now: number) {
   raf = 0;
   if (!visible || !renderer) return;
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
@@ -3344,13 +3433,13 @@ onQuality(() => resize());
 new ResizeObserver(() => resize()).observe(stage);
 // ?qa: run(sec) steps the toy by hand, for a pane that throttles frames.
 let runClock = 0;
-const run = sec => {
+const run = (sec: number) => {
   for (let i = 0; i < sec * 60; i++) step(1 / 60);
   runClock += sec * 1000; place();
   if (cam.shot === 'wide') render(); else { film.reset(); filmAdd(); film.grade(S.mono); if (ufoStays()) film.tint(0.72, 1.12, 0.82, 0.55); else if (trait('limelight')) film.tint(1.14, 0.97, 0.78, 0.7); else if (trait('arena')) film.tint(0.66, 0.68, 0.9, 0.6); else film.tint(0.62, 0.8, 1.15, trait('night') ? 0.9 : 0); film.pixel(trait('pixel') ? PIXEL : 0); film.sepia(trait('sepia') ? 1 : 0); film.lens(cam.shot === 'trail' ? 0.3 + 0.7 * S.trail : 0); film.show(S.freeze); }
   drawFx(runClock);
 };
-if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: v => { animPick = v; }, frame: now => frame(now), dev: DEV, devPlay: () => devPlay(), devReel: () => devReel(), power: on => setPower(on), green: () => pressGreen(), red: () => pressRed(), pw: power, bagcut: (to, into) => { bagCut.forceTo = to || ''; bagCut.forceIn = into || ''; }, bread: id => pickBread(id), skip: skipAhead, review: { groups: reviewGroups, play: reviewPlay }, arrive: n => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words, style) => showCard(words, style), shot: cam, lock: n => { lockShot = n; if (SHOTS[n]) cutTo(n); }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
+if (qs.has('qa')) globalThis.__slicer = { S, next, reset, run, anim: (v: string) => { animPick = v; }, frame: (now: number) => frame(now), dev: DEV, devPlay: () => devPlay(), devReel: () => devReel(), power: (on: boolean) => setPower(on), green: () => pressGreen(), red: () => pressRed(), pw: power, bagcut: (to: string, into: string) => { bagCut.forceTo = to || ''; bagCut.forceIn = into || ''; }, bread: (id: LoafKind) => pickBread(id), skip: skipAhead, review: { groups: reviewGroups, play: reviewPlay }, arrive: (n: string | number) => { arrivePick = String(n); pickBread(ORDER[breadAt]); }, card: (words: [string, string], style?: string) => showCard(words, style), shot: cam, lock: (n: string) => { lockShot = n; if (SHOTS[n]) cutTo(n); }, get started() { return started; }, get raf() { return raf; }, get tweens() { return tweens.length; }, cam: () => camera, loaf: () => loaf, lever: () => lever };
 
 mark('build');
 try {

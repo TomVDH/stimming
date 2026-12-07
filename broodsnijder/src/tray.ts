@@ -42,13 +42,19 @@ void main() {
  * @param {THREE.Material} o.steel
  * @param {THREE.Material} o.bright
  */
-export function makeTray({ col, y, steel, bright }) {
+export interface TrayOpts {
+  col: (L: number, C: number, h: number) => THREE.Color;
+  y: number;
+  steel: THREE.Material;
+  bright: THREE.Material;
+}
+export function makeTray({ col, y, steel, bright }: TrayOpts) {
   // All sorts of crumbs: every bread leaves its own.
-  const TONES = [
+  const TONES: [number, THREE.Color][] = [
     [0.26, col(0.92, 0.05, 88)], [0.2, col(0.74, 0.12, 74)], [0.14, col(0.52, 0.125, 56)], [0.1, col(0.3, 0.06, 50)],
     [0.06, col(0.86, 0.06, 86)], [0.06, col(0.82, 0.11, 2)], [0.05, col(0.16, 0.02, 35)], [0.03, new THREE.Color(1.9, 1.25, 1.02)],
   ];
-  const tone = (r, out) => {
+  const tone = (r: number, out: THREE.Color) => {
     let acc = 0;
     for (const [share, c] of TONES) { acc += share; if (r < acc) return out.copy(c); }
     // The rest are sprinkles: any bright colour.
@@ -60,7 +66,7 @@ export function makeTray({ col, y, steel, bright }) {
     uKey: { value: col(0.93, 0.07, 75).multiplyScalar(1.5) }, uFill: { value: col(0.8, 0.06, 240).multiplyScalar(0.3) }, uAmb: { value: col(0.6, 0.06, 60).multiplyScalar(0.4) },
   };
   const material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms });
-  const cloud = (count, place) => {
+  const cloud = (count: number, place: (pos: Float32Array, i: number) => void) => {
     const pos = new Float32Array(count * 3), colr = new Float32Array(count * 3), rnd = new Float32Array(count * 3), c = new THREE.Color();
     for (let i = 0; i < count; i++) {
       place(pos, i);
@@ -81,7 +87,7 @@ export function makeTray({ col, y, steel, bright }) {
   // Its origin is the back of the face; the tray runs back from there, into the cabinet.
   const group = new THREE.Group();
   group.position.set(-0.14, y, 0.503);
-  const add = (geo, mat, x, yy, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, yy, z); m.castShadow = m.receiveShadow = true; group.add(m); return m; };
+  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, yy: number, z: number) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, yy, z); m.castShadow = m.receiveShadow = true; group.add(m); return m; };
   const face = add(new RoundedBoxGeometry(0.54, 0.1, 0.014, 2, 0.005), steel, 0, 0, 0);
   const bar = add(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 12), bright, 0, 0, 0.029);
   bar.rotation.z = Math.PI / 2;
@@ -91,14 +97,14 @@ export function makeTray({ col, y, steel, bright }) {
   for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.006, 0.07, DEEP), steel, sx * 0.257, FLOOR + 0.032, -DEEP / 2);
   add(new THREE.BoxGeometry(0.52, 0.07, 0.006), steel, 0, FLOOR + 0.032, -DEEP);
   // The bed: a lumpy pile of grains, thick at the top where it shows.
-  const pile = (x, z) => 0.022 + 0.012 * Math.sin(x * 17 + 1) * Math.cos(z * 21) + 0.01 * Math.sin(x * 41 + z * 33);
+  const pile = (x: number, z: number) => 0.022 + 0.012 * Math.sin(x * 17 + 1) * Math.cos(z * 21) + 0.01 * Math.sin(x * 41 + z * 33);
   const bed = cloud(9000, (pos, i) => {
     const x = (Math.random() - 0.5) * 0.5, z = -0.012 - Math.random() * (DEEP - 0.02);
     pos.set([x, FLOOR + pile(x, z) * Math.sqrt(Math.random()), z], i * 3);
   });
   group.add(bed);
   // The bed as it was laid, for a reset.
-  const bp = bed.geometry.attributes.position, bed0 = bp.array.slice();
+  const bp = bed.geometry.attributes.position as THREE.BufferAttribute, bed0 = (bp.array as Float32Array).slice();
   // A wide unseen slab makes the drawer easy to tap, shut or open.
   const unseen = new THREE.MeshBasicMaterial({ visible: false });
   const hit = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.14, 0.07), unseen);
@@ -113,24 +119,24 @@ export function makeTray({ col, y, steel, bright }) {
   const N = 2600;
   const spill = cloud(N, (pos, i) => pos.set([0, -9, 0], i * 3));
   const vel = new Float32Array(N * 3), on = new Uint8Array(N);
-  const p = spill.geometry.attributes.position;
+  const p = spill.geometry.attributes.position as THREE.BufferAttribute;
   let head = 0, air = 0;
   /** Throws count grains out over the front of the open tray. */
-  function burst(count) {
+  function burst(count: number) {
     for (let k = 0; k < count; k++) {
       const i = head;
       head = (head + 1) % N;
       if (on[i] === 1) air--;
       on[i] = 1; air++;
-      p.array.set([group.position.x + (Math.random() - 0.5) * 0.48, y - 0.02 + Math.random() * 0.03, group.position.z - 0.02 - Math.random() * 0.2], i * 3);
+      (p.array as Float32Array).set([group.position.x + (Math.random() - 0.5) * 0.48, y - 0.02 + Math.random() * 0.03, group.position.z - 0.02 - Math.random() * 0.2], i * 3);
       vel.set([(Math.random() - 0.5) * 0.9, 0.5 + Math.random() * 1.5, 0.25 + Math.random() * 1.3], i * 3);
     }
     p.needsUpdate = true;
   }
   /** Moves the grains in the air. They come to rest on the counter. */
-  function step(dt) {
+  function step(dt: number) {
     if (!air) return;
-    const a = p.array;
+    const a = p.array as Float32Array;
     for (let i = 0; i < N; i++) {
       if (on[i] !== 1) continue;
       const j = i * 3;
@@ -145,9 +151,9 @@ export function makeTray({ col, y, steel, bright }) {
     p.needsUpdate = true;
   }
   function clear() {
-    for (let i = 0; i < N; i++) { p.array[i * 3 + 1] = -9; on[i] = 0; }
+    for (let i = 0; i < N; i++) { (p.array as Float32Array)[i * 3 + 1] = -9; on[i] = 0; }
     air = 0; p.needsUpdate = true;
-    bp.array.set(bed0); bp.needsUpdate = true;
+    (bp.array as Float32Array).set(bed0); bp.needsUpdate = true;
   }
   // The reach of a finger in the grains, and the walls that hold them.
   const REACH = 0.06, WALL_X = 0.25, WALL_Z0 = -(DEEP - 0.012), WALL_Z1 = -0.012;
@@ -156,8 +162,8 @@ export function makeTray({ col, y, steel, bright }) {
    * A finger drags through the grains: (x, z) is where it is, (dx, dz) how far it moved, in the tray's own metres.
    * The grains plough aside and leave a furrow; a fast stroke throws some out over the front.
    */
-  function stir(x, z, dx, dz) {
-    const a = bp.array, d = Math.hypot(dx, dz);
+  function stir(x: number, z: number, dx: number, dz: number) {
+    const a = bp.array as Float32Array, d = Math.hypot(dx, dz);
     if (d < 0.0005) return;
     const fast = d > 0.012;
     group.getWorldPosition(world);
@@ -174,7 +180,7 @@ export function makeTray({ col, y, steel, bright }) {
         head = (head + 1) % N;
         if (on[j] === 1) air--;
         on[j] = 1; air++;
-        p.array.set([world.x + a[i], world.y + a[i + 1] + 0.02, world.z + a[i + 2]], j * 3);
+        (p.array as Float32Array).set([world.x + a[i], world.y + a[i + 1] + 0.02, world.z + a[i + 2]], j * 3);
         vel.set([dx / d * (0.4 + Math.random() * 0.9) + (Math.random() - 0.5) * 0.5, 0.9 + Math.random() * 1.3, dz / d * (0.4 + Math.random() * 0.9) + 0.5 + Math.random() * 0.6], j * 3);
         a[i + 1] = -9;
         continue;

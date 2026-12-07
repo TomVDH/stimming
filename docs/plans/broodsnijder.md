@@ -29,28 +29,28 @@ Read `docs/toys/broodsnijder.md` first: it says what exists and quotes Tom's dir
 
 | File | Lines | Holds |
 |---|---|---|
-| `broodsnijder/main.js` | 3373 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
-| `broodsnijder/review.js` | 233 | The review drawer: list, marks, notes, keys, Copy; loaded only with `?review` |
-| `broodsnijder/loaf.js` | 462 | Loaf mesh builder; `LOOKS` per bread; crust and crumb canvases |
-| `broodsnijder/film.js` | 188 | Film output for cut shots: 24 fps, ACES, grain, and the grades (`uMono`, `uSepia`, `uTint`, `uPix`, `uFish`) |
-| `broodsnijder/machine.js` | 177 | The machine meshes |
-| `broodsnijder/tray.js` | 150 | Crumb drawer, grain shader, spill |
-| `broodsnijder/bag.js` | 187 | Paper bag mesh; `shape(k, lead, len)` folds the mouth and follows the loaf |
-| `broodsnijder/board.js` | 107 | The wooden board under the machine; maps drawn in code |
-| `broodsnijder/finishes.js` | 728 | Every finish, one function each; `makeFinishes(env)` |
-| `broodsnijder/arrivals.js` | 71 | Thirty loaf arrivals, one row each |
+| `broodsnijder/src/main.ts` | 3373 | State, breads, specials, shots, camera, tweens, crumbs, sparks, pose, steps, finishes, bagging, arrivals glue, pointer, frame loop |
+| `broodsnijder/src/review.ts` | 233 | The review drawer: list, marks, notes, keys, Copy; loaded only with `?review` |
+| `broodsnijder/src/loaf.ts` | 462 | Loaf mesh builder; `LOOKS` per bread; crust and crumb canvases |
+| `broodsnijder/src/film.ts` | 188 | Film output for cut shots: 24 fps, ACES, grain, and the grades (`uMono`, `uSepia`, `uTint`, `uPix`, `uFish`) |
+| `broodsnijder/src/machine.ts` | 177 | The machine meshes |
+| `broodsnijder/src/tray.ts` | 150 | Crumb drawer, grain shader, spill |
+| `broodsnijder/src/bag.ts` | 187 | Paper bag mesh; `shape(k, lead, len)` folds the mouth and follows the loaf |
+| `broodsnijder/src/board.ts` | 107 | The wooden board under the machine; maps drawn in code |
+| `broodsnijder/src/finishes.ts` | 728 | Every finish, one function each; `makeFinishes(env)` |
+| `broodsnijder/src/arrivals.ts` | 71 | Thirty loaf arrivals, one row each |
 | `broodsnijder/index.html` | 146 | Page, CSS for the cards and the film bars |
 
 ## 3. How the code works (read before any recipe)
 
-**State.** One object `S` in `main.js` (section `state`). Every field has a default there and the same default in `reset()`'s `Object.assign`. A new field goes in both lines.
+**State.** One object `S` in `src/main.ts` (section `state`). Every field has a default there and the same default in `reset()`'s `Object.assign`. A new field goes in both lines.
 
 **Time.** `tween(seconds, fn, ease)` returns a promise. A sequence is an `async` function of awaits. After every `await`, the next line is `if (ep !== epoch) return;` where `const ep = epoch;` is the function's first line. `reset()` raises `epoch`, so a stale sequence stops.
 
 **Pose.** `place()` runs every frame and sets every transform from `S`. A sequence changes `S` (or the loaf group `g` while `S.mode` is `'placing'` or `'cut'`); it does not keep its own per-frame loop.
 
 **Shots.** `SHOTS` maps a name to `{ from, to, at, fov, roll, shake }`. `fov` is degrees across the frame. Flags: `calm` (smooth push, no sway), `rel` (points measured from `VOID`), `ground` + `streak` (+ `stars`, `scroll`) for the coloured backdrop, `follow` / `trail` / `dock` (camera computed from the loaf in `setCam()`).
-The current shot is chosen by `wantShot()`: `S.take` first (arrival and bag sequences), then `S.fx` (finishes), then the lever-pull shots, else `'wide'`. A sequence shows a shot by setting `S.take` or `S.fx` to its name. Every shot but `wide` plays through `film.js`.
+The current shot is chosen by `wantShot()`: `S.take` first (arrival and bag sequences), then `S.fx` (finishes), then the lever-pull shots, else `'wide'`. A sequence shows a shot by setting `S.take` or `S.fx` to its name. Every shot but `wide` plays through `src/film.ts`.
 
 **Effects.**
 
@@ -99,7 +99,7 @@ Pass: every value is `'ok'`, `errs` is empty, and after a real-time wait `__slic
 Add the new special, cut or bread to the loops when the package adds one. Run in batches of about ten loops; the pane throttles long scripts.
 State on 2026-11-30: 22 combinations run, all `ok`.
 
-By hand: open the toy with `?dev`, open Dev, set one row per stage (`DEV` in `main.js`), and press Play. Under `?qa` the same picks are `__slicer.dev` and `__slicer.devPlay()`.
+By hand: open the toy with `?dev`, open Dev, set one row per stage (`DEV` in `src/main.ts`), and press Play. Under `?qa` the same picks are `__slicer.dev` and `__slicer.devPlay()`.
 
 Then look: take stills of each new beat with `__slicer.run()`; say in the report which beats were seen and which were not.
 
@@ -107,7 +107,7 @@ Then look: take stills of each new beat with `__slicer.run()`; say in the report
 
 ### 5a. Add a shot
 
-1. Add one row to `SHOTS` in `main.js`. Copy a near one. Keep the eye above `TOP + 0.1` and clear of the loaf's path.
+1. Add one row to `SHOTS` in `src/main.ts`. Copy a near one. Keep the eye above `TOP + 0.1` and clear of the loaf's path.
 2. Hold it for a still with `?qa&shot=<name>` and look. The film bars crop top and bottom: compose inside the middle band.
 
 ### 5b. Add a to-bag cut or an in-bag cut
@@ -118,7 +118,7 @@ Then look: take stills of each new beat with `__slicer.run()`; say in the report
 
 ### 5c. Add a special
 
-A special is five edits, all in `main.js`, plus the docs. Copy `ufo` end to end as the model.
+A special is five edits, all in `src/main.ts`, plus the docs. Copy `ufo` end to end as the model.
 
 | # | Edit | Where |
 |---|---|---|
@@ -141,12 +141,12 @@ Rules for a special: its own arrival, look and finish; nothing borrowed from ano
 
 ### 5e. Add a loaf arrival
 
-One row in `ARRIVALS` in `arrivals.js`: `['Name', seconds, (k, c) => { ... }]`. The header comment lists the stage hand `c`. The loaf must be at its mark, upright and full size at `k = 1`. Check with `__slicer.arrive(n)`.
+One row in `ARRIVALS` in `src/arrivals.ts`: `['Name', seconds, (k, c) => { ... }]`. The header comment lists the stage hand `c`. The loaf must be at its mark, upright and full size at `k = 1`. Check with `__slicer.arrive(n)`.
 
 ### 5f. Add a bread
 
-1. `LOOKS.<id>` in `loaf.js` (copy `tin`; every key is needed).
-2. `BREADS.<id>` in `main.js` with `finish`, `bite`, `cutsAt`.
+1. `LOOKS.<id>` in `src/loaf.ts` (copy `tin`; every key is needed).
+2. `BREADS.<id>` in `src/main.ts` with `finish`, `bite`, `cutsAt`.
 3. `'<id>'` in `ORDER`; `makeLoaf('<id>')` in the `loaves` object in `build()`.
 4. An option in the Bread `choice` of the bar spec.
 5. The docs table.
@@ -155,32 +155,32 @@ One row in `ARRIVALS` in `arrivals.js`: `['Name', seconds, (k, c) => { ... }]`. 
 
 Order matters: WP0 first, because the other packages touch the same file.
 
-### WP0. Split `main.js` (no change on screen)
+### WP0. Split `src/main.ts` (no change on screen)
 
-State on 2026-11-30: step 1 is done. The finishes are in `finishes.js` (`makeFinishes(env)`), and `main.js` went from 3298 to 2623 lines. The check: all 17 cuts and all 10 specials ran a full loop with no errors, and the page was idle at rest.
+State on 2026-11-30: step 1 is done. The finishes are in `src/finishes.ts` (`makeFinishes(env)`), and `src/main.ts` went from 3298 to 2623 lines. The check: all 17 cuts and all 10 specials ran a full loop with no errors, and the page was idle at rest.
 The way it was done, for the next steps: cut the code out, wrap it in a factory that takes `env`, and read the names that change (`epoch`, `loaf`, `BREAD`, `frozen`, `cuts`) through `env`. `tsc` with `checkJs` on the cut-out file lists every other name it needs; those go in the `env` object.
 Next steps, in this order: the special arrivals (`flyIn` to `pigeonsIn`, about 420 lines) to `arrivals-special.js`; the props (`buildWorks`, `buildFlock` and the prop parts of `build()`) to `props.js`; the pointer code to `pointer.js`.
-A finish now goes in `finishes.js`, not in `fanOut()`: recipes 5c step 5 and 5d step 1.
+A finish now goes in `src/finishes.ts`, not in `fanOut()`: recipes 5c step 5 and 5d step 1.
 
-`main.js` is 2429 lines; the code standard asks for about 800. A split makes every later package smaller and safer.
+`src/main.ts` is 2429 lines; the code standard asks for about 800. A split makes every later package smaller and safer.
 
 - [ ] Move each special to its own module: `specials/anime.js`, `orbit.js`, `western.js`, `ufo.js`, `bit.js`, `claw.js`, `risen.js`, `magic.js`, `ring.js`. Each exports `{ id, def, shots, build(ctx), pose(ctx), arrive(ctx), finish(ctx) }`.
-- [ ] `main.js` keeps the registry: it merges `shots` into `SHOTS`, calls `build` in `build()`, `pose` in `place()`, and replaces the `if (trait('xIn'))` chain and the `fanOut()` branches with a lookup by id.
+- [ ] `src/main.ts` keeps the registry: it merges `shots` into `SHOTS`, calls `build` in `build()`, `pose` in `place()`, and replaces the `if (trait('xIn'))` chain and the `fanOut()` branches with a lookup by id.
 - [ ] `ctx` is one object that holds what a special may touch: `S`, `tween`, `TOP`, `loafZ`, `loaf()` getter, `scene`, `col`, the effect calls of section 3, `freezeCard`, `markTwinkle`.
-- [ ] Move the regular finishes (`plain`, `slash`, `slabs`, `katana`, `erupt`, `stare`, `party`) to `finishes.js` the same way.
+- [ ] Move the regular finishes (`plain`, `slash`, `slabs`, `katana`, `erupt`, `stare`, `party`) to `src/finishes.ts` the same way.
 - [ ] Add each new module to the `modulepreload` list in `index.html`.
 
-Done when: the section 4 check passes for all six breads and all nine specials; a still of each special's arrival matches a still taken before the split; `main.js` is under 1300 lines. Move one special per commit.
+Done when: the section 4 check passes for all six breads and all nine specials; a still of each special's arrival matches a still taken before the split; `src/main.ts` is under 1300 lines. Move one special per commit.
 
 ### WP1. The bag crinkles with the loaf (built 2026-11-30; Tom judges it)
 
 Tom: "can the bag crinkle pls follow the collision of the bread going in".
 
-- [x] `bag.js`: `shape(k, lead)`. `lead` is the bag-local x of the loaf's leading end; pass `Infinity` for an empty bag.
+- [x] `src/bag.ts`: `shape(k, lead)`. `lead` is the bag-local x of the loaf's leading end; pass `Infinity` for an empty bag.
 - [x] Per ring at x: `taut = smoothstep(lead - 0.06, lead + 0.02, x) * (1 - smoothstep(lead + 0.66, lead + 0.71, x))`. Empty ring: height `HH * 0.78`, sag `0.045`. Taut ring: height `HH`, sag `0.004`. Blend by `taut`.
 - [x] A wave at the leading end: `bump = exp(-((x - lead) / 0.05) ** 2)`; add `0.02 * bump` to the height and multiply the jitter by `1 + 2.5 * bump`.
 - [x] Re-roll the crinkle as the loaf passes: for rings within 0.12 of `lead`, offset the jitter index by `Math.floor(lead * 60)`.
-- [x] `main.js`: `shapeBag()` passes the lead. While `S.mode === 'bagging'` and the loaf is in sight: `lead = g.position.x - 0.334 - (BAG_X + S.bagX)`. Keep the last value in a new `S.lead` once the loaf is hidden; set `S.lead = Infinity` when the new bag drops. Call `shapeBag()` from `place()` while bagging.
+- [x] `src/main.ts`: `shapeBag()` passes the lead. While `S.mode === 'bagging'` and the loaf is in sight: `lead = g.position.x - 0.334 - (BAG_X + S.bagX)`. Keep the last value in a new `S.lead` once the loaf is hidden; set `S.lead = Infinity` when the new bag drops. Call `shapeBag()` from `place()` while bagging.
 
 Done when: the empty bag sits slack; the bag fills and tightens from the mouth inward as the loaf enters; a ripple runs ahead of the loaf; the closed bag stays taut round the loaf; section 4 passes.
 
@@ -264,7 +264,7 @@ Tom: "we want to get a PBR wooden slate the machine sits on -- we want to be abl
 
 One item per commit; Tom judges each.
 
-- [x] The wooden board (`board.js`).
+- [x] The wooden board (`src/board.ts`).
 - [x] Swirl through the crumb tray: a drag in the open tray pushes the grains about, and throws some out over the board.
 - [x] A power switch on the cabinet's side. Tom decides what "off" stops. Built as proposed: off locks the lever; green is auto-cut; red is an emergency stop.
 - [x] Functions for the green and the red button. Tom picks from the proposals. Built as proposed: off locks the lever; green is auto-cut; red is an emergency stop.
@@ -287,7 +287,7 @@ Build rules: one type per commit; each new cut joins its type's list, so its Dev
 
 #### Cutting cuts: 5 to 15 (the shot while the lever moves)
 
-Built 2026-11-30 (Tom: "Cutting cuts"); Tom judges it. All ten as named below; `LEVER_SHOTS` and `LEVER_NAMES` in `main.js`. Auto draws three per loaf (`drawLevers()`). New shot flags: `knob` (the aim follows the lever knob) and `spin` (the eye circles the machine). Known: Wire macro aims above the baguette's low top.
+Built 2026-11-30 (Tom: "Cutting cuts"); Tom judges it. All ten as named below; `LEVER_SHOTS` and `LEVER_NAMES` in `src/main.ts`. Auto draws three per loaf (`drawLevers()`). New shot flags: `knob` (the aim follows the lever knob) and `spin` (the eye circles the machine). Known: Wire macro aims above the baguette's low top.
 
 Have: Low, Face, Macro, Push, Side. Auto today always plays Macro, Push, Side; with 15 it draws three per loaf.
 
@@ -306,7 +306,7 @@ Have: Low, Face, Macro, Push, Side. Auto today always plays Macro, Push, Side; w
 
 #### Before bag cuts: 5 to 15 (the slide down the chute)
 
-Built 2026-11-30 (Tom: "Yes, before bag"); Tom judges it. As named below, but #13 Under chute became Over the bag: the chute is solid, so from under it the loaf never shows. `TO_BAG` and `BAG_NAMES` in `main.js`. New shot flags: `whip` (the aim snaps between two points), `twist` (the eye swings over the loaf), `zoom` (a dolly zoom's lens from start to end). The held frame pauses the slide itself in `bagIt()`.
+Built 2026-11-30 (Tom: "Yes, before bag"); Tom judges it. As named below, but #13 Under chute became Over the bag: the chute is solid, so from under it the loaf never shows. `TO_BAG` and `BAG_NAMES` in `src/main.ts`. New shot flags: `whip` (the aim snaps between two points), `twist` (the eye swings over the loaf), `zoom` (a dolly zoom's lens from start to end). The held frame pauses the slide itself in `bagIt()`.
 
 Have: Beside, Top, Chase, Mouth, Rail.
 
@@ -325,7 +325,7 @@ Have: Beside, Top, Chase, Mouth, Rail.
 
 #### Put in bag cuts: 4 to 15 (the loaf fills the bag)
 
-Built 2026-11-30 (Tom: "Yes, put in bag"); Tom judges it. All eleven as named below; `IN_BAG` and `BAG_NAMES` in `main.js`. Effects live in `bagIt()`: Last light dims the frame, Crumbs first drops crumbs into the bag, X-ray uses `bagKit.see(k)`, Backlit uses `bagKit.glow(k)`, Breath scales the bag; Mouth spin uses the shot flag `turn`. Known: Last light and Crumbs first look much like Inside.
+Built 2026-11-30 (Tom: "Yes, put in bag"); Tom judges it. All eleven as named below; `IN_BAG` and `BAG_NAMES` in `src/main.ts`. Effects live in `bagIt()`: Last light dims the frame, Crumbs first drops crumbs into the bag, X-ray uses `bagKit.see(k)`, Backlit uses `bagKit.glow(k)`, Breath scales the bag; Mouth spin uses the shot flag `turn`. Known: Last light and Crumbs first look much like Inside.
 
 Have: Inside, Over the mouth, Side bulge, Top.
 
@@ -345,7 +345,7 @@ Have: Inside, Over the mouth, Side bulge, Top.
 
 #### Put on bread cuts: 11 to 15 (board to cradle)
 
-Built 2026-11-30 (Tom: "Yes, put on bread"); Tom judges it. All four as named below; `PUT_NAMES`, `PUT_WAYS` and `putOnBy()` in `main.js`, the hook in `buildHook()`. With no special, Auto draws one of the five regular ways. WP9 is done: every type with a Dev row has 15 or more.
+Built 2026-11-30 (Tom: "Yes, put on bread"); Tom judges it. All four as named below; `PUT_NAMES`, `PUT_WAYS` and `putOnBy()` in `src/main.ts`, the hook in `buildHook()`. With no special, Auto draws one of the five regular ways. WP9 is done: every type with a Dev row has 15 or more.
 
 Have: Plain hop and the ten specials' arrivals. The four new ones are regular, with no special look.
 
@@ -487,7 +487,7 @@ Spec: the design above. Checks run in the in-app pane on `http://localhost:8000/
 4. Blocked storage: the drawer works; marks do not persist; no error.
 5. A stage that never ends: the run to it stops after 2000 steps, the play after 30 s; the tag says `stuck`.
 
-**Task 1. The play engine, in `main.js`.**
+**Task 1. The play engine, in `src/main.ts`.**
 
 | Item | Decision |
 |---|---|
@@ -502,11 +502,11 @@ Spec: the design above. Checks run in the in-app pane on `http://localhost:8000/
 
 Check: under `?qa`, play the first and the last item of each group with `__slicer.review.play`; each returns `'done'`; `errs` is empty. Then a play, and a second play 0.5 s later: the first returns `'stopped'`. Then a play and `__slicer.reset()`: it returns `'stopped'`. After the last, a wait: `raf === 0`, `tweens === 0`.
 
-**Task 2. The drawer, in a new `review.js`.**
+**Task 2. The drawer, in a new `src/review.ts`.**
 
 | Item | Decision |
 |---|---|
-| Entry | `makeReview({ stage, groups, play, canPlay, tag, fixed }) -> void`, called from `main.js` only when `qs.has('review')`. |
+| Entry | `makeReview({ stage, groups, play, canPlay, tag, fixed }) -> void`, called from `src/main.ts` only when `qs.has('review')`. |
 | Place | A fixed panel on the right, 300 px; the page gets the class `reviewing`, and `index.html` CSS gives `main` a right margin of 300 px. The stage's `ResizeObserver` does the rest. |
 | List | Seven groups that fold, open one at a time. Row: dot, label, the special's name in grey. The playing row is marked. |
 | Foot | Good, Fix, Drop, the note line, Previous, Replay, Next. |
@@ -514,7 +514,7 @@ Check: under `?qa`, play the first and the last item of each group with `__slice
 | Keys | On `keydown` in capture, only when the note has no focus: ArrowLeft, ArrowRight, `r`, `g`, `f`, `d`. They call `preventDefault` and `stopPropagation`. Keys in the note call `stopPropagation` only. |
 | Count | `marked/total` in the head. |
 | Copy | Plain text to the clipboard: counts, then each Fix and Drop as `Stage · Label: verdict: note`, by group. |
-| Blue | `REVIEW_FIXED` in `main.js`, `{ "<kind>:<id>": "<ISO time>" }`, empty at first. A Fix mark older than that time shows blue. |
+| Blue | `REVIEW_FIXED` in `src/main.ts`, `{ "<kind>:<id>": "<ISO time>" }`, empty at first. A Fix mark older than that time shows blue. |
 | No play | When `canPlay()` is false (camera cuts off, or reduced motion), the foot says why and rows do not play. |
 
 Check: open `?review`; click three rows in three groups; each plays and the tag names it. Mark Good, Fix with a note, Drop; reload; the dots and the note are back. Type `g` and Space in the note: no mark, no toy step. Copy, then read the clipboard text. Then restore only the review key.

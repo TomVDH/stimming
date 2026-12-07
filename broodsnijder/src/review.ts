@@ -1,7 +1,7 @@
 // The review drawer (?review): every cut in one list, with a mark and a note per cut.
 // Tom marks each cut; the Fix and Drop notes are the fix list.
 
-import { motionChosen, motionSystem, setMotion } from '../shared/motion.js';
+import { motionChosen, motionSystem, setMotion } from '../../shared/motion.js';
 
 const MARKS = [['good', 'Good', 'g'], ['fix', 'Fix', 'f'], ['drop', 'Drop', 'd']];
 
@@ -51,14 +51,25 @@ html.reviewing body { padding-right: 316px; }
 // play(kind, id): plays one cut; resolves 'done', 'stopped' or 'stuck'.
 // canPlay(): false when camera cuts are off or motion is reduced.
 // fixed: { 'kind:id': ISO time } for each cut fixed since its mark.
-export function makeReview({ id, groups, play, canPlay, fixed }) {
+export interface ReviewItem { id: string; label: string; pick: string; special?: string; note?: string }
+export interface ReviewGroup { kind: string; name: string; items: ReviewItem[] }
+export interface ReviewOpts {
+  id: string;
+  groups: ReviewGroup[];
+  play: (kind: string, id: string) => unknown;
+  canPlay: () => boolean;
+  fixed: Record<string, string>;
+}
+interface ReviewMark { v: string; note: string; date: string }
+
+export function makeReview({ id, groups, play, canPlay, fixed }: ReviewOpts) {
   const store = `stimming.${id}.review`;
-  let marks = {};
+  let marks: Record<string, ReviewMark> = {};
   try { marks = JSON.parse(localStorage.getItem(store) || '{}') || {}; } catch {}
   const save = () => { try { localStorage.setItem(store, JSON.stringify(marks)); } catch {} };
   const rows = groups.flatMap(g => g.items.map(it => ({ g, it, key: `${g.kind}:${it.id}` })));
   // The state of a row: its mark, or 'fixed' when a fix came after a Fix mark.
-  const state = key => { const m = marks[key]; return m?.v === 'fix' && fixed[key] && fixed[key] > m.date ? 'fixed' : m?.v || ''; };
+  const state = (key: string) => { const m = marks[key]; return m?.v === 'fix' && fixed[key] && fixed[key] > m.date ? 'fixed' : m?.v || ''; };
 
   const style = document.createElement('style');
   style.textContent = CSS;
@@ -79,11 +90,11 @@ export function makeReview({ id, groups, play, canPlay, fixed }) {
       <p class="off" hidden><span></span><br><button class="chip full" type="button" hidden>Full motion</button></p>
     </footer>`;
   document.body.append(el);
-  const $ = s => el.querySelector(s);
-  const list = $('.groups'), now = $('.now'), note = $('.note'), count = $('.count'), copy = $('.copy');
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => el.querySelector<T>(s);
+  const list = $('.groups')!, now = $('.now')!, note = $<HTMLInputElement>('.note')!, count = $('.count')!, copy = $<HTMLButtonElement>('.copy')!;
 
   // One section per stage. Only one is open at a time.
-  const heads = new Map(), btns = [];
+  const heads = new Map<string, HTMLButtonElement>(), btns: HTMLButtonElement[] = [];
   for (const g of groups) {
     const sec = document.createElement('section');
     const head = document.createElement('button');
@@ -105,11 +116,11 @@ export function makeReview({ id, groups, play, canPlay, fixed }) {
     if (r.it.special) { const st = document.createElement('b'); st.className = 'star'; st.textContent = '★'; st.title = 'Special'; b.children[1].prepend(st); }
     b.onclick = () => pick(i);
     li.append(b);
-    heads.get(r.g.kind).nextElementSibling.append(li);
+    heads.get(r.g.kind)!.nextElementSibling!.append(li);
     btns.push(b);
   });
 
-  function openGroup(kind) {
+  function openGroup(kind: string) {
     for (const [k, h] of heads) h.setAttribute('aria-expanded', String(k === kind));
   }
   function paint() {
@@ -117,16 +128,16 @@ export function makeReview({ id, groups, play, canPlay, fixed }) {
     count.textContent = `${done}/${rows.length}`;
     for (const g of groups) {
       const in_ = rows.filter(r => r.g === g);
-      heads.get(g.kind).lastElementChild.textContent = `${in_.filter(r => marks[r.key]).length}/${in_.length}`;
+      heads.get(g.kind)!.lastElementChild!.textContent = `${in_.filter(r => marks[r.key]).length}/${in_.length}`;
     }
-    rows.forEach((r, i) => { btns[i].firstElementChild.className = `dot ${state(r.key)}`; btns[i].setAttribute('aria-current', String(i === at)); });
+    rows.forEach((r, i) => { btns[i].firstElementChild!.className = `dot ${state(r.key)}`; btns[i].setAttribute('aria-current', String(i === at)); });
     const v = at >= 0 ? marks[rows[at].key]?.v : '';
-    el.querySelectorAll('.marks .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+    el.querySelectorAll<HTMLElement>('.marks .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
   }
 
   // at: the row on stage.
   let at = -1;
-  function pick(i) {
+  function pick(i: number) {
     if (i < 0 || i >= rows.length) return;
     at = i;
     const r = rows[at];
@@ -148,24 +159,24 @@ export function makeReview({ id, groups, play, canPlay, fixed }) {
   // The line that says why no cut plays. True when cuts can play.
   // A reduced motion choice on this site gets a button that undoes it.
   function showOff() {
-    const ok = canPlay(), off = $('.off'), full = $('.full');
+    const ok = canPlay(), off = $('.off')!, full = $('.full')!;
     off.hidden = ok;
     if (ok) return true;
     const site = !motionSystem() && motionChosen();
-    off.firstElementChild.textContent = motionSystem() ? 'Your system asks for reduced motion, so the cuts do not play.'
+    off.firstElementChild!.textContent = motionSystem() ? 'Your system asks for reduced motion, so the cuts do not play.'
       : site ? 'Motion is reduced on this site, so the cuts do not play.'
       : 'Camera cuts are off in Settings, so the cuts do not play.';
     full.hidden = !site;
     return false;
   }
   // Full motion stores the choice and loads the page again.
-  $('.full').onclick = () => setMotion(false);
+  $('.full')!.onclick = () => setMotion(false);
   // The next row with no mark, after the current one; else the next row.
   function nextOpen() {
     for (let n = 1; n <= rows.length; n++) { const i = (at + n) % rows.length; if (!marks[rows[i].key]) return i; }
     return Math.min(at + 1, rows.length - 1);
   }
-  function mark(v) {
+  function mark(v: string) {
     if (at < 0) return;
     marks[rows[at].key] = { v, note: note.value.trim(), date: new Date().toISOString() };
     save();
@@ -174,10 +185,10 @@ export function makeReview({ id, groups, play, canPlay, fixed }) {
     pick(nextOpen());
   }
 
-  el.querySelectorAll('.marks .chip').forEach(b => { b.onclick = () => mark(b.dataset.v); });
-  $('.prev').onclick = () => pick(at - 1);
-  $('.next').onclick = () => pick(at < 0 ? nextOpen() : at + 1);
-  $('.again').onclick = () => replay();
+  el.querySelectorAll<HTMLElement>('.marks .chip').forEach(b => { b.onclick = () => mark(b.dataset.v!); });
+  $('.prev')!.onclick = () => pick(at - 1);
+  $('.next')!.onclick = () => pick(at < 0 ? nextOpen() : at + 1);
+  $('.again')!.onclick = () => replay();
   // A note saves with the mark it has; a note with no mark is a Fix.
   const keepNote = () => {
     if (at < 0) return;
@@ -197,9 +208,9 @@ export function makeReview({ id, groups, play, canPlay, fixed }) {
       if (e.key === 'Escape') note.blur();
       return;
     }
-    if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable], .sg-sheet')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest?.('input, textarea, select, [contenteditable], .sg-sheet')) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    const act = { ArrowLeft: () => pick(at - 1), ArrowRight: () => pick(at < 0 ? nextOpen() : at + 1), r: replay, ...Object.fromEntries(MARKS.map(([v, , key]) => [key, () => mark(v)])) }[k];
+    const act = ({ ArrowLeft: () => pick(at - 1), ArrowRight: () => pick(at < 0 ? nextOpen() : at + 1), r: replay, ...Object.fromEntries(MARKS.map(([v, , key]) => [key, () => mark(v)])) } as Record<string, () => void>)[k];
     if (!act) return;
     e.preventDefault();
     e.stopPropagation();
@@ -208,7 +219,7 @@ export function makeReview({ id, groups, play, canPlay, fixed }) {
 
   // Copy: the counts, then every Fix and Drop with its note, by stage.
   copy.onclick = async () => {
-    const by = v => rows.filter(r => marks[r.key]?.v === v).length;
+    const by = (v: string) => rows.filter(r => marks[r.key]?.v === v).length;
     const lines = [`Bread Machine review, ${new Date().toISOString().slice(0, 10)}: ${rows.filter(r => marks[r.key]).length}/${rows.length} marked, ${by('good')} good, ${by('fix')} fix, ${by('drop')} drop`];
     for (const g of groups) {
       const out = rows.filter(r => r.g === g && /fix|drop/.test(marks[r.key]?.v || ''));
@@ -220,8 +231,8 @@ export function makeReview({ id, groups, play, canPlay, fixed }) {
     try { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; }
     catch {
       // No clipboard: the text shows in a box, selected.
-      let box = $('textarea');
-      if (!box) { box = document.createElement('textarea'); box.readOnly = true; $('footer').append(box); }
+      let box = $<HTMLTextAreaElement>('textarea');
+      if (!box) { box = document.createElement('textarea'); box.readOnly = true; $('footer')!.append(box); }
       box.value = text; box.select();
       copy.textContent = 'Select';
     }

@@ -1,14 +1,14 @@
 // Thirty ways for a new loaf to arrive at its mark on the counter.
 // Each is short, plays in the wide shot, and ends with the loaf at rest.
 
-const clamp01 = v => Math.min(1, Math.max(0, v));
-const out = v => 1 - Math.pow(1 - v, 3);
-const inn = v => v * v * v;
-const io = v => (v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2);
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const out = (v: number) => 1 - Math.pow(1 - v, 3);
+const inn = (v: number) => v * v * v;
+const io = (v: number) => (v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2);
 // Past the end and back: a small overshoot.
-const back = v => 1 + 2.7 * Math.pow(v - 1, 3) + 1.7 * Math.pow(v - 1, 2);
+const back = (v: number) => 1 + 2.7 * Math.pow(v - 1, 3) + 1.7 * Math.pow(v - 1, 2);
 // A ball that bounces three times and stops.
-const bounce = v => {
+const bounce = (v: number) => {
   const n = 7.5625, d = 2.75;
   if (v < 1 / d) return n * v * v;
   if (v < 2 / d) return n * (v -= 1.5 / d) * v + 0.75;
@@ -16,8 +16,21 @@ const bounce = v => {
   return n * (v -= 2.625 / d) * v + 0.984375;
 };
 // A fixed scatter for slice i: the same order on every run.
-const scatter = i => { const q = Math.sin(i * 12.9898) * 43758.5453; return q - Math.floor(q); };
+const scatter = (i: number) => { const q = Math.sin(i * 12.9898) * 43758.5453; return q - Math.floor(q); };
 const PI = Math.PI;
+
+export interface ArrivalStage {
+  at: (dx: number, dy: number, dz: number) => void;
+  rx: (a: number) => void; ry: (a: number) => void; rz: (a: number) => void;
+  size: (s: number) => void; stretch: (sx: number, sy: number, sz: number) => void;
+  show: (on: boolean) => void;
+  slices: (fn: (i: number) => [number, number]) => void;
+  once: (t: number, fn: () => void) => void;
+  puff: (n: number, kick: number) => void;
+  twinkle: (dy: number) => void;
+  jolt: (v: number) => void;
+  crumbs: (n: number) => void;
+}
 
 /**
  * One arrival: [name, seconds, run].
@@ -29,9 +42,8 @@ const PI = Math.PI;
  *   c.slices(fn)  an offset [dy, dz] for each slice, by index
  *   c.once(t, fn)  runs fn one time, when k passes t
  *   c.puff(n, kick), c.twinkle(dy), c.jolt(v), c.crumbs(n)  effects
- * @type {[string, number, (k: number, c: any) => void][]}
  */
-export const ARRIVALS = [
+export const ARRIVALS: [string, number, (k: number, c: ArrivalStage) => void][] = [
   ['Slide in', 0.7, (k, c) => c.at(3 * (1 - out(k)), 0, 0)],
   ['Drop', 1.0, (k, c) => { c.at(0, 2.2 * (1 - bounce(k)), 0); c.once(0.36, () => { c.jolt(0.5); c.crumbs(14); }); }],
   ['Pop', 0.45, (k, c) => { c.size(Math.max(0.02, back(k))); c.once(0, () => c.twinkle(0.15)); }],

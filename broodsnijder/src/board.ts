@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // Seeded random keeps the wood the same on every load.
-function rng(seed) {
+function rng(seed: number) {
   let s = seed;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
@@ -21,7 +21,7 @@ function woodMaps() {
   const W = 1024, H = 1024, r = rng(4409);
   const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
   const colC = mk(), hC = mk(), rC = mk();
-  const cx = colC.getContext('2d'), hx = hC.getContext('2d'), rx = rC.getContext('2d');
+  const cx = colC.getContext('2d')!, hx = hC.getContext('2d')!, rx = rC.getContext('2d')!;
   // The height starts mid grey; the roughness starts at a soft sheen.
   hx.fillStyle = '#808080'; hx.fillRect(0, 0, W, H);
   rx.fillStyle = 'rgb(0, 118, 0)'; rx.fillRect(0, 0, W, H);
@@ -79,15 +79,15 @@ function woodMaps() {
     for (const g of [cx, hx, rx]) { g.lineWidth = 0.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
   }
   // The normal map comes from the height: a slope in x and in y at every pixel.
-  const src = hx.getImageData(0, 0, W, H).data, nC = mk(), nx = nC.getContext('2d'), img = nx.createImageData(W, H);
-  const at = (x, y) => src[(((y + H) % H) * W + ((x + W) % W)) * 4] / 255;
+  const src = hx.getImageData(0, 0, W, H).data, nC = mk(), nx = nC.getContext('2d')!, img = nx.createImageData(W, H);
+  const at = (x: number, y: number) => src[(((y + H) % H) * W + ((x + W) % W)) * 4] / 255;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const dx = (at(x + 1, y) - at(x - 1, y)) * 2.2, dy = (at(x, y + 1) - at(x, y - 1)) * 2.2;
     const l = Math.hypot(dx, dy, 1), o = (y * W + x) * 4;
     img.data[o] = (-dx / l * 0.5 + 0.5) * 255; img.data[o + 1] = (dy / l * 0.5 + 0.5) * 255; img.data[o + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[o + 3] = 255;
   }
   nx.putImageData(img, 0, 0);
-  const tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t; };
+  const tex = (c: HTMLCanvasElement, srgb: boolean) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t; };
   return { map: tex(colC, true), roughnessMap: tex(rC, false), normalMap: tex(nC, false) };
 }
 

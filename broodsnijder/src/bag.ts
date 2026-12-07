@@ -8,19 +8,19 @@ const X0 = -0.43, X1 = 0.5, NECK = 0.31;
 const HZ = 0.178, HH = 0.275;
 
 // Seeded random keeps the creases the same on every load.
-function rng(seed) {
+function rng(seed: number) {
   let s = seed;
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
-const tri = v => 1 - Math.abs(2 * (v - Math.floor(v)) - 1);
-const fract = v => v - Math.floor(v);
+const tri = (v: number) => 1 - Math.abs(2 * (v - Math.floor(v)) - 1);
+const fract = (v: number) => v - Math.floor(v);
 // One fixed random value per lattice point. wrap > 0 makes the lattice repeat.
-const hash = (i, j, seed, wrap) => {
+const hash = (i: number, j: number, seed: number, wrap: number) => {
   if (wrap) { i = ((i % wrap) + wrap) % wrap; j = ((j % wrap) + wrap) % wrap; }
   return fract(Math.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453);
 };
 // Smooth noise with sharp ridges: 1 on a crease line, less beside it.
-function ridge(x, y, seed, wrap = 0) {
+function ridge(x: number, y: number, seed: number, wrap = 0) {
   const i = Math.floor(x), j = Math.floor(y);
   let u = x - i, v = y - j;
   u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
@@ -28,7 +28,7 @@ function ridge(x, y, seed, wrap = 0) {
   return 1 - Math.abs(2 * (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) - 1);
 }
 // Crumpled paper: three sizes of crease, about zero in the mean.
-const crumple = (x, u, seed) => ridge(x * 8, u * 7, seed) * 0.55 + ridge(x * 19, u * 17, seed + 3) * 0.3 + ridge(x * 43, u * 39, seed + 7) * 0.15 - 0.68;
+const crumple = (x: number, u: number, seed: number) => ridge(x * 8, u * 7, seed) * 0.55 + ridge(x * 19, u * 17, seed + 3) * 0.3 + ridge(x * 43, u * 39, seed + 7) * 0.15 - 0.68;
 
 // Fine creases, smaller than the mesh can hold: a normal map that repeats.
 function creaseTexture() {
@@ -39,8 +39,8 @@ function creaseTexture() {
   }
   const c = document.createElement('canvas');
   c.width = c.height = n;
-  const ctx = c.getContext('2d'), img = ctx.createImageData(n, n);
-  const at = (x, y) => h[((y + n) % n) * n + (x + n) % n];
+  const ctx = c.getContext('2d')!, img = ctx.createImageData(n, n);
+  const at = (x: number, y: number) => h[((y + n) % n) * n + (x + n) % n];
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const dx = (at(x + 1, y) - at(x - 1, y)) * 5, dy = (at(x, y + 1) - at(x, y - 1)) * 5;
     const l = Math.hypot(dx, dy, 1), o = (y * n + x) * 4;
@@ -58,7 +58,7 @@ function paperTexture() {
   const n = 256, r = rng(31);
   const c = document.createElement('canvas');
   c.width = c.height = n;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d')!;
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, n, n);
   for (let i = 0; i < 900; i++) {
@@ -80,13 +80,13 @@ function paperTexture() {
  * An empty bag takes lead = Infinity.
  * @param {(L: number, C: number, h: number) => THREE.Color} col OKLCH to a linear colour.
  */
-export function makeBag(col) {
+export function makeBag(col: (L: number, C: number, h: number) => THREE.Color) {
   const geo = new THREE.BufferGeometry();
   const count = R * P + 1;
   const pos = new Float32Array(count * 3), uv = new Float32Array(count * 2);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  const idx = [];
+  const idx: number[] = [];
   for (let r = 0; r < R - 1; r++) for (let k = 0; k < P; k++) {
     const a = r * P + k, b = r * P + (k + 1) % P;
     idx.push(a, b, b + P, a, b + P, a + P);
@@ -96,7 +96,7 @@ export function makeBag(col) {
   geo.setIndex(idx);
 
   const sstep = THREE.MathUtils.smoothstep;
-  function shape(k, lead = Infinity, len = 0.67) {
+  function shape(k: number, lead = Infinity, len = 0.67) {
     const inBag = Number.isFinite(lead);
     // The crinkle near the loaf's front changes as the loaf moves.
     const roll = inBag ? Math.abs(Math.floor(lead * 45)) + 20 : 0;
@@ -117,7 +117,7 @@ export function makeBag(col) {
       const sag = (0.012 + 0.02 * s + 0.03 * (1 - taut)) * (1 - fold) * (1 - 0.8 * taut);
       for (let p = 0; p < P; p++) {
         const i = r * P + p;
-        let y, z;
+        let y: number, z: number;
         // fade: the crumple dies out where the paper meets the flat base.
         let fade = 1;
         if (p < 5 * M) {
@@ -173,7 +173,7 @@ export function makeBag(col) {
   clip.castShadow = true;
   group.add(clip);
   // see(k): the paper turns see-through, 0 solid to 1 nearly clear. glow(k): the paper lights from within.
-  function see(k) {
+  function see(k: number) {
     for (const mat of [paper, inside]) {
       const on = k > 0.001;
       if (mat.transparent !== on) { mat.transparent = on; mat.depthWrite = !on; mat.needsUpdate = true; }
@@ -182,9 +182,9 @@ export function makeBag(col) {
   }
   // Both faces glow, so the light shows from either side of the paper.
   for (const mat of [paper, inside]) { mat.emissive = col(0.85, 0.14, 68); mat.emissiveIntensity = 0; }
-  function glow(k) { paper.emissiveIntensity = inside.emissiveIntensity = 0.75 * k; }
+  function glow(k: number) { paper.emissiveIntensity = inside.emissiveIntensity = 0.75 * k; }
   // ink(k): the paper goes black, 0 kraft to 1 a silhouette.
   const base = [paper.color.clone(), inside.color.clone()], black = new THREE.Color(0.012, 0.01, 0.01);
-  function ink(k) { paper.color.copy(base[0]).lerp(black, k); inside.color.copy(base[1]).lerp(black, k); paper.roughness = k ? 1 : 0.95; }
+  function ink(k: number) { paper.color.copy(base[0]).lerp(black, k); inside.color.copy(base[1]).lerp(black, k); paper.roughness = k ? 1 : 0.95; }
   return { group, clip, shape, see, glow, ink };
 }

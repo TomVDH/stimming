@@ -1,6 +1,57 @@
 // The finishes: what the slices do once the loaf is through the blades.
 // Each bread names one; each special has its own. main.js picks one in fanOut().
 import * as THREE from 'three';
+import type { Loaf } from './loaf.js';
+
+export type FinishFn = (g: THREE.Group, z0: number, z1: number, ep: number) => Promise<void>;
+export interface FinishState {
+  fan: number; fx: string; lines: number; dark: number; glow: number; slash: number; seam: number;
+  slip: number; bloom: boolean; one: boolean; slashW: number; split: number; surge: number;
+  jolt: number; blast: number; eyes: number; lid: number; look: number; wave: number; float: number;
+  hard: boolean; landed: number; ufoOn: boolean; beam: number; pop: number; clawOn: boolean;
+  held: boolean; grip: number; swing: number; pick: number; climb: number; apart: number; tw: number;
+  arena: boolean; flashes: number; bounce: number; toast: number; blocks: number; glide: number;
+  wob: number; drift: number; cuckoo: number; sprout: number; flip: number; stack: number;
+  teeter: number; slump: number; flock: number; flockK: number; scatter: number; peck: number;
+  strings: number;
+}
+export interface FinishEnv {
+  UFO_AT: THREE.Vector3; UFO_FAR: THREE.Vector3; CLAW_AT: THREE.Vector3; V: THREE.Vector3;
+  ufoHigh: () => THREE.Vector3; ufoStays: () => boolean; ufoHover: (z: number) => THREE.Vector3;
+  AIR_PUFF: THREE.Color; CARD_RED: THREE.Color; CARD_WHITE: THREE.Color; FEATHER: THREE.Color;
+  ICE_CHIP: THREE.Color; POP_SCRAP: THREE.Color; SPORE: THREE.Color; WATER: THREE.Color;
+  CARD_CLEAR: [string, string]; CARD_SLICED: [string, string];
+  BIRDS: number; PAIRS: number; SLICES: number; TOP: number;
+  S: FinishState;
+  arr: { sy: number; sz: number };
+  flock: { yaw: number; at: THREE.Vector3; birds: { perch: THREE.Vector3 }[] };
+  readonly frozen: boolean;
+  readonly epoch: number;
+  readonly loaf: Loaf;
+  readonly BREAD?: unknown;
+  readonly cuts?: boolean;
+  clamp01: (v: number) => number;
+  inn: (v: number) => number;
+  io: (v: number) => number;
+  out: (v: number) => number;
+  smooth: (v: number) => number;
+  countCard: (n: number) => void;
+  hideCard: () => void;
+  freezeCard: (card: [string, string], dur: number, ep: number, style?: string, mono?: number) => Promise<boolean>;
+  dropWorks: () => void;
+  pullWorks: () => void;
+  throwWorks: (x: number, y: number, z: number) => void;
+  flyUfo: (dur: number, a: THREE.Vector3, b: THREE.Vector3, ease?: (v: number) => number) => Promise<void>;
+  jet: (x: number, y: number, z: number, n: number) => void;
+  markTwinkle: (v: THREE.Vector3) => void;
+  puffAt: (x: number, y: number, z: number, n: number, kick: number, col: THREE.Color | null, spread: number, life: number) => void;
+  pyro: (n: number) => void;
+  rainConfetti: (n: number) => void;
+  spawnCrumb: (z: number, kick?: number) => void;
+  spawnSparks: (n: number, kick?: number) => void;
+  trait: (name: string) => boolean;
+  tween: (dur: number, fn: (k: number) => void, ease?: (v: number) => number) => Promise<void>;
+}
 
 /**
  * Builds the table of finishes.
@@ -8,10 +59,8 @@ import * as THREE from 'three';
  * The loaf in play, the bread, the reset count and the two motion switches change, so env reads them live.
  * A finish gets the loaf group g, its z at the start z0, its z on the chute z1, and the reset count ep.
  * It returns early when a reset has passed; fanOut() checks the count again after it.
- * @param {Record<string, any>} env
- * @returns {Record<string, (g: THREE.Group, z0: number, z1: number, ep: number) => Promise<void>>}
  */
-export function makeFinishes(env) {
+export function makeFinishes(env: FinishEnv): Record<string, FinishFn> {
   const { UFO_AT, ufoHigh, ufoStays, AIR_PUFF, BIRDS, CARD_CLEAR, CARD_RED, CARD_SLICED, CARD_WHITE, CLAW_AT, FEATHER, ICE_CHIP, PAIRS, POP_SCRAP, S, SLICES, SPORE, TOP, UFO_FAR, V, WATER, arr, clamp01, countCard, dropWorks, flock, flyUfo, freezeCard, hideCard, inn, io, jet, markTwinkle, out, puffAt, pullWorks, pyro, rainConfetti, smooth, spawnCrumb, spawnSparks, throwWorks, trait, tween, ufoHover } = env;
   return {
     async plain(g, z0, z1, ep) {

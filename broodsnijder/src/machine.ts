@@ -13,7 +13,13 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
  * @param {{ rest: number, full: number, len: number }} o.LEVER
  * @param {number} o.BAG_Z
  */
-export function buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z }) {
+export interface MachineOpts {
+  col: (L: number, C: number, h: number) => THREE.Color;
+  TOP: number; SLICES: number; T: number;
+  LEVER: { rest: number; full: number; len: number };
+  BAG_Z: number;
+}
+export function buildMachine(scene: THREE.Scene, { col, TOP, SLICES, T, LEVER, BAG_Z }: MachineOpts) {
   // Vitreous enamel: a cream coat under a clear glaze.
   const enamel = new THREE.MeshPhysicalMaterial({ color: col(0.86, 0.035, 92), roughness: 0.45, clearcoat: 0.7, clearcoatRoughness: 0.18 });
   const steel = new THREE.MeshStandardMaterial({ color: col(0.78, 0.008, 250), roughness: 0.3, metalness: 0.95 });
@@ -24,22 +30,22 @@ export function buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z }) {
   const pit = new THREE.MeshStandardMaterial({ color: col(0.08, 0.005, 260), roughness: 1 });
   const brass = new THREE.MeshStandardMaterial({ color: col(0.76, 0.1, 88), roughness: 0.32, metalness: 0.9 });
   const knobMat = new THREE.MeshPhysicalMaterial({ color: col(0.4, 0.16, 27), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 });
-  const lamp = (L, C, h) => new THREE.MeshPhysicalMaterial({ color: col(L, C, h), roughness: 0.3, clearcoat: 1 });
+  const lamp = (L: number, C: number, h: number) => new THREE.MeshPhysicalMaterial({ color: col(L, C, h), roughness: 0.3, clearcoat: 1 });
 
   const m = new THREE.Group();
   scene.add(m);
-  const part = (geo, mat, x, y, z, parent = m) => {
+  const part = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = m) => {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(x, y, z);
     mesh.castShadow = mesh.receiveShadow = true;
     parent.add(mesh);
     return mesh;
   };
-  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-  const cyl = (r, h, n = 20, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n);
+  const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
+  const cyl = (r: number, h: number, n = 20, r2 = r) => new THREE.CylinderGeometry(r2, r, h, n);
   // A cylinder along x or along z.
-  const alongX = mesh => { mesh.rotation.z = Math.PI / 2; return mesh; };
-  const alongZ = mesh => { mesh.rotation.x = Math.PI / 2; return mesh; };
+  const alongX = (mesh: THREE.Mesh) => { mesh.rotation.z = Math.PI / 2; return mesh; };
+  const alongZ = (mesh: THREE.Mesh) => { mesh.rotation.x = Math.PI / 2; return mesh; };
   const hex = cyl(0.011, 0.008, 6), slot = cyl(0.009, 0.005, 14);
 
   /* ---------- cabinet ---------- */
@@ -58,7 +64,7 @@ export function buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z }) {
   // Two push buttons in steel collars, and a blank brass plate.
   // Each button keeps its cap, its own material and a wide unseen target.
   const unseen = new THREE.MeshBasicMaterial({ visible: false });
-  const buttons = [[0.3, lamp(0.62, 0.17, 150), col(0.8, 0.22, 150)], [0.39, lamp(0.5, 0.19, 27), col(0.7, 0.24, 27)]].map(([x, mat, glow]) => {
+  const buttons = ([[0.3, lamp(0.62, 0.17, 150), col(0.8, 0.22, 150)], [0.39, lamp(0.5, 0.19, 27), col(0.7, 0.24, 27)]] as [number, THREE.MeshPhysicalMaterial, THREE.Color][]).map(([x, mat, glow]) => {
     alongZ(part(cyl(0.03, 0.012, 24), bright, x, 0.05 + H * 0.6, 0.503));
     const cap = alongZ(part(cyl(0.02, 0.022, 24), mat, x, 0.05 + H * 0.6, 0.512));
     mat.emissive = glow; mat.emissiveIntensity = 0;
@@ -127,7 +133,7 @@ export function buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z }) {
     part(bladeGeo, blade, x, TOP + 0.26, 0, bank);
     part(pin, dark, x, TOP + 0.545, odd ? 0.016 : -0.016, bank);
   }
-  for (const [bank, z] of [[bankA, 0.016], [bankB, -0.016]]) part(box(0.66, 0.028, 0.014), steel, 0, TOP + 0.525, z, bank);
+  for (const [bank, z] of [[bankA, 0.016], [bankB, -0.016]] as [THREE.Group, number][]) part(box(0.66, 0.028, 0.014), steel, 0, TOP + 0.525, z, bank);
 
   /* ---------- pusher ---------- */
   // A comb: its fingers pass between the blades.
@@ -162,7 +168,7 @@ export function buildMachine(scene, { col, TOP, SLICES, T, LEVER, BAG_Z }) {
   const rod = part(box(0.012, 1, 0.024), steel, 0.625, 0, 0);
   const A = new THREE.Vector3(), B = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   /** Sets the rod between the lever pin and the pusher, for lever angle th. */
-  function link(th) {
+  function link(th: number) {
     A.set(0.625, PIVOT.y + Math.cos(th) * PIN_R, PIVOT.z + Math.sin(th) * PIN_R);
     B.set(0.625, TOP + 0.15, pusher.position.z - 0.16);
     rod.position.copy(A).add(B).multiplyScalar(0.5);
