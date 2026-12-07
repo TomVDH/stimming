@@ -8,7 +8,8 @@ export interface Section { lamp: LampId; r: number; glyph?: Glyph }
 export interface HeadSpec { x: number; y: number; sections: Section[]; horizontal?: boolean }
 // Margin: across the head, then along it.
 export interface Plate { color: number; border: number; borderW: number; margin: [number, number]; corner: number }
-export interface Pole { color: number; metal: number; bands?: [number, number]; band?: number; base?: number }
+// Bands run from bandFrom to bandTo; a foot colour below, the pole colour above.
+export interface Pole { color: number; metal: number; bands?: [number, number]; band?: number; bandFrom?: number; bandTo?: number; foot?: number }
 
 export interface Spec {
   id: Region;
@@ -34,6 +35,10 @@ export interface Spec {
   tint: Partial<Record<LampId, number>>;
   // Clear lenses: the LEDs give the colour; dark lamps look silver.
   clear?: boolean;
+  // Smoked lenses: dark lamps look near black.
+  smoked?: boolean;
+  // A second colour for the back of the housing.
+  back?: number;
   extra?: 'countdown' | 'waitRing';
 }
 
@@ -60,47 +65,47 @@ export const SPECS: Spec[] = [
     light: LIGHT, tint: TINT,
   },
   {
-    id: 'nl', name: 'Dutch', about: 'Black LED heads; a ring of dots counts down the wait',
+    id: 'nl', name: 'Dutch', about: 'Smoked LED lenses; a ring of dots counts down the wait',
     mount: 'side', heads: [{ x: 0, y: 2.7, sections: col(0.1, RAG) }],
-    source: 'led', pattern: 'ledHex', body: 'box', housing: 0x141516, rough: 0.45, depth: 0.2,
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x181a1c, back: 0xc3c6c2, rough: 0.47, depth: 0.2,
     visor: 'cut', visorLen: 0.14,
-    plate: { color: 0x0c0d0e, border: 0xf2f2ec, borderW: 0.04, margin: [0.12, 0.1], corner: 0.04 },
-    pole: { color: 0xeeeeea, metal: 0.15, bands: [0xeeeeea, 0x141516], band: 0.25 },
-    light: LIGHT, tint: TINT, extra: 'waitRing',
+    plate: { color: 0x17191b, border: 0xe8eae6, borderW: 0.04, margin: [0.12, 0.1], corner: 0.04 },
+    pole: { color: 0xc5c7c4, metal: 0.05, bands: [0xeae8e0, 0x1a1c1e], band: 0.15, bandFrom: 0.6, bandTo: 2.1, foot: 0x1a1c1e },
+    light: LIGHT, tint: TINT, smoked: true, extra: 'waitRing',
   },
   {
     id: 'uk', name: 'British', about: 'Red and amber together before green',
     mount: 'side', heads: [{ x: 0, y: 2.75, sections: col(0.1, RAG) }],
-    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x17181a, rough: 0.4, depth: 0.2,
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x191b1d, rough: 0.45, depth: 0.2,
     visor: 'cut', visorLen: 0.16,
     plate: { color: 0x0c0d0e, border: 0xf4f4ee, borderW: 0.05, margin: [0.12, 0.1], corner: 0.03 },
-    pole: { color: 0x2c2f31, metal: 0.3 },
+    pole: { color: 0x4e5559, metal: 0.05 },
     light: LIGHT, tint: TINT,
   },
   {
-    id: 'van', name: 'Vancouver', about: 'Yellow heads on a mast arm; the green flashes for a crossing on a button',
+    id: 'van', name: 'Vancouver', about: 'Black heads, a fluorescent border; the green flashes for a crossing on a button',
     mount: 'arm', heads: [{ x: -2.1, y: 5.2, sections: [{ lamp: 'red', r: 0.15 }, { lamp: 'amber', r: 0.15 }, { lamp: 'green', r: 0.15 }] }],
-    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x151617, rough: 0.45, depth: 0.24,
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x1b1d1f, rough: 0.5, depth: 0.24,
     visor: 'tunnel', visorLen: 0.2,
-    plate: { color: 0xe9b80e, border: 0xd9f23a, borderW: 0.076, margin: [0.13, 0.13], corner: 0.03 },
-    pole: { color: 0x17181a, metal: 0.3 },
+    plate: { color: 0x1a1c1e, border: 0xede01e, borderW: 0.075, margin: [0.13, 0.13], corner: 0.03 },
+    pole: { color: 0x9da3a8, metal: 0.7 },
     light: LIGHT, tint: TINT, clear: true,
   },
   {
     id: 'jp', name: 'Japanese', about: 'A flat LED head across the road; the go lamp is blue-green',
     mount: 'arm', heads: [{ x: -2.1, y: 5.3, horizontal: true, sections: [{ lamp: 'green', r: 0.125 }, { lamp: 'amber', r: 0.125 }, { lamp: 'red', r: 0.125 }] }],
-    source: 'led', pattern: 'cells', body: 'slim', housing: 0xb9bdc0, rough: 0.4, depth: 0.06,
+    source: 'led', pattern: 'cells', body: 'slim', housing: 0xa2a4a2, rough: 0.48, depth: 0.06,
     visor: 'none', visorLen: 0, plate: null,
-    pole: { color: 0xb2b6b8, metal: 0.6 },
-    light: { ...LIGHT, green: 0x00ffc8 }, tint: { ...TINT, green: 0x10e8d0 },
+    pole: { color: 0xa4a9ad, metal: 0.7 },
+    light: { ...LIGHT, green: 0x00e5b8 }, tint: { ...TINT, green: 0x10e0c0 }, smoked: true,
   },
   {
     id: 'tw', name: 'Taiwanese', about: 'Deep green heads; a countdown beside the red lamp',
     mount: 'arm', heads: [{ x: -2.1, y: 5.2, horizontal: true, sections: col(0.15, RAG) }],
-    source: 'led', pattern: 'ledSquare', body: 'box', housing: 0x1d3a2b, rough: 0.5, depth: 0.22,
+    source: 'led', pattern: 'ledSquare', body: 'box', housing: 0x23382a, rough: 0.52, depth: 0.22,
     visor: 'cut', visorLen: 0.16, plate: null,
-    pole: { color: 0x9aa0a3, metal: 0.8 },
-    light: LIGHT, tint: TINT, extra: 'countdown',
+    pole: { color: 0x9ea4a9, metal: 0.7 },
+    light: LIGHT, tint: TINT, smoked: true, extra: 'countdown',
   },
   {
     id: 'tx', name: 'Texan', about: 'Yellow heads on a span wire; a flashing yellow arrow lets the left turn go',
@@ -108,7 +113,7 @@ export const SPECS: Spec[] = [
       { x: -2.1, y: 5.4, sections: col(0.15, RAG) },
       { x: -4.3, y: 5.2, sections: [{ lamp: 'ared', r: 0.15, glyph: 'left' }, { lamp: 'aamber', r: 0.15, glyph: 'left' }, { lamp: 'afya', r: 0.15, glyph: 'left' }, { lamp: 'agreen', r: 0.15, glyph: 'left' }] },
     ],
-    source: 'led', pattern: 'ledRings', body: 'box', housing: 0xeab51c, rough: 0.5, depth: 0.24,
+    source: 'led', pattern: 'ledRings', body: 'box', housing: 0xeba700, rough: 0.4, depth: 0.24,
     visor: 'tunnel', visorLen: 0.2, plate: null,
     pole: { color: 0x9aa0a3, metal: 0.85 },
     light: LIGHT, tint: TINT,

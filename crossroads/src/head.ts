@@ -112,7 +112,7 @@ function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitc
   if (spec.body === 'box') {
     // The housing stops short of the front; a throat holds the reflector.
     const CAV = Math.min(0.09, D * 0.35);
-    put(mesh(new RoundedBoxGeometry(w, pitch - 0.004, D - CAV, 3, 0.024), paint), head, x, y, -CAV / 2);
+    put(mesh(new RoundedBoxGeometry(w, pitch - 0.004, D - CAV, 3, 0.024), spec.back ? paintOf(spec.back, spec.rough) : paint), head, x, y, -CAV / 2);
     const throat = roundedRect(w, pitch - 0.004, 0.024, new Shape());
     const th = new Path(); th.absarc(0, 0, r + 0.008, 0, Math.PI * 2, true);
     throat.holes.push(th);
@@ -154,8 +154,9 @@ function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitc
   const bulbGlass = spec.source === 'bulb';
   const mask = glyph === 'ball' ? null : glyphMap(glyph);
   const glass = new MeshPhysicalMaterial({
-    color: bulbGlass ? new Color(tint).multiplyScalar(0.7) : spec.clear ? new Color(0xf4f6f8) : new Color(tint).lerp(new Color(0xffffff), 0.2),
-    transmission: bulbGlass ? 0.7 : 0.9, thickness: bulbGlass ? 0.03 : 0.006, ior: bulbGlass ? 1.52 : 1.58,
+    color: bulbGlass ? new Color(tint).multiplyScalar(0.7) : spec.clear ? new Color(0xf4f6f8)
+      : spec.smoked ? new Color(tint).lerp(new Color(0x303438), 0.8) : new Color(tint).lerp(new Color(0xffffff), 0.2),
+    transmission: bulbGlass ? 0.7 : spec.smoked ? 0.75 : 0.9, thickness: bulbGlass ? 0.03 : 0.006, ior: bulbGlass ? 1.52 : 1.58,
     roughness: bulbGlass ? 0.12 : 0.05, metalness: 0, dispersion: bulbGlass ? 0.3 : 0.1,
     attenuationColor: spec.clear ? new Color(0xffffff) : new Color(tint), attenuationDistance: bulbGlass ? 0.035 : 0.05,
     clearcoat: 1, clearcoatRoughness: 0.12, clearcoatRoughnessMap: dust.rough, normalMap: normalMap(spec.pattern), normalScale: new Vector2(1.4, 1.4),
@@ -237,15 +238,22 @@ function buildHead(spec: Spec, h: HeadSpec, parent: Group, z: number) {
 function poleSkin(spec: Spec, h: number) {
   const p = spec.pole;
   if (!p.bands) return p.metal > 0.6 ? zincOf(p.color) : paintOf(p.color, 0.5, p.metal);
+  // One canvas row per 5 mm of pole, drawn from the ground up.
+  const rows = Math.ceil(h / 0.005);
   const c = document.createElement('canvas');
-  c.width = 4; c.height = 64;
+  c.width = 4; c.height = rows;
   const pen = c.getContext('2d')!;
-  pen.fillStyle = '#' + p.bands[0].toString(16).padStart(6, '0'); pen.fillRect(0, 0, 4, 32);
-  pen.fillStyle = '#' + p.bands[1].toString(16).padStart(6, '0'); pen.fillRect(0, 32, 4, 32);
+  const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
+  const from = p.bandFrom ?? 0, to = p.bandTo ?? h, band = p.band ?? 0.3;
+  for (let j = 0; j < rows; j++) {
+    const y = (j + 0.5) * 0.005;
+    const col = y < from ? p.foot ?? p.color : y > to ? p.color : p.bands[Math.floor((y - from) / band) % 2 ? 0 : 1];
+    pen.fillStyle = hex(col);
+    pen.fillRect(0, rows - 1 - j, 4, 1);
+  }
   const map = new CanvasTexture(c);
   map.colorSpace = SRGBColorSpace;
-  map.wrapS = map.wrapT = RepeatWrapping;
-  map.repeat.set(1, h / (2 * (p.band ?? 0.3)));
+  map.wrapS = RepeatWrapping;
   return new MeshPhysicalMaterial({ map, roughness: 0.5, metalness: p.metal, roughnessMap: grime.rough, normalMap: grime.peel, normalScale: new Vector2(0.12, 0.12), clearcoat: 0.2, clearcoatRoughness: 0.4 });
 }
 
