@@ -61,10 +61,10 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
   },
   tres2b: {
     id: 'tres2b', name: 'TrES-2b', type: 'hot Jupiter', place: 'round TrES-2', latin: null,
-    rows: [['radius', '15.2 R⊕, 97,200 km'], ['mass', '474 M⊕'], ['distance', '0.0357 AU from TrES-2, 5.34 million km'],
-      ['year', '2.47 d'], ['day', '2.47 d, likely one face to its star'], ['light', 'reflects under 1% of its starlight'],
-      ['star', 'TrES-2: yellow-white, 5,850 K, like the Sun'], ['from Earth', '700 light years, in Draco'],
-      ['found', '2006, by the TrES survey']],
+    rows: [['radius', '15.2 R⊕, 97,229 km'], ['mass', '474 M⊕'], ['distance', '0.0356 AU from TrES-2, 5.32 million km'],
+      ['year', '2.47 d'], ['day', '2.47 d, likely one face to its star'], ['heat', 'night side at most 1,885 K; it glows a faint red'],
+      ['star', 'TrES-2: Sun-like, about 5,850 K, 1.12 times the Sun\'s width'], ['from Earth', '704 light years, in Draco'],
+      ['found', '2006, by the TrES survey\'s small telescopes']],
     wiki: 'https://en.wikipedia.org/wiki/TrES-2b', colour: WORLDS.tres2b.colour, compare: WORLDS.tres2b.rKm / R_EARTH,
   },
 };
