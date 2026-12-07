@@ -44,7 +44,7 @@ const ENTRIES: Record<string, Entry> = {
   },
   ic1101: {
     type: 'supergiant lenticular galaxy', place: 'cD', latin: 'UGC 9752', kpc: 169.61, light: 1.07e9, ago: 'about 1.07 billion years ago',
-    rows: [['size', '403,000 to 553,000 ly across'], ['distance', '1.13 billion ly, redshift 0.078']],
+    rows: [['size', '403,000 to 553,000 ly across'], ['distance', '1.15 billion ly, redshift 0.078']],
     wiki: W + 'IC_1101',
   },
   hoag: {

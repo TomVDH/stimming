@@ -37,6 +37,7 @@ The MVP holds three: the Milky Way, the Sombrero and the cosmic web. The Pinwhee
 
 ## Direction
 
+- Each article matches Star Chart's length and plain voice (Tom, 2026-12-07).
 - Each object has its own colour, from its look (`src/ui/tint.ts`). The bar, the card, the article and the photo dither take it, as in Star Chart (Tom, 2026-12-07).
 - Each object stands at its true tilt as seen from Earth. The Milky Way stands at a 30 degree tilt, as the Gaia maps draw it.
 - Every visit opens at x32 and glides in to the full view, after the intro.
@@ -142,7 +143,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/ui/lookback.ts` | 65 | The look-back line: the card's figure, from now to the Big Bang |
 | `src/ui/tint.ts` | 38 | Each object's colour; the bar takes it, as Star Chart's |
 | `src/facts.ts` | 91 | The card and article facts per object, with sources |
-| `src/articles.ts` | 62 | The article texts: our own words from each Wikipedia article, fun facts, other names, photos |
+| `src/articles.ts` | 62 | The article texts: our own words from each Wikipedia article, fun facts, other names, photos. Each text keeps Star Chart's length and voice: 2,000 to 2,400 characters in 5 paragraphs, the last line on what the toy draws |
 | `photos/` | 18 files | The article photos and charts from Wikimedia Commons, WebP, 350 KB in all; credits in `CREDITS.md` |
 | `src/sound.ts` | 229 | The space rumble: Star Chart's bed, the zoom mix, the idle cut |
 <!-- /gen:files -->
