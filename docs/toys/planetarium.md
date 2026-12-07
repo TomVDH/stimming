@@ -113,7 +113,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 69 | The page |
-| `src/main.ts` | 214 | Boot: the view, the globes, the Earth and Moon system, the rig, the rail, the loop, the bar's handlers, the card and the clock |
+| `src/main.ts` | 220 | Boot: the view, the globes, the Earth and Moon system, the rig, the rail, the loop, the bar's handlers, the card and the clock |
 | `src/setup.ts` | 23 | The stage, the canvas, storage, the intro and its end |
 | `src/state.ts` | 15 | The picked world and turn speed |
 | `src/backend.ts` | 28 | WebGPU or WebGL2, and the start deadline |
@@ -139,6 +139,11 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/airtables.ts` | 128 | Earth's air as numbers: constants, the transmittance and multiple-scatter tables |
 | `src/world/sun.ts` | 114 | The Sun: the disc in the scene and the flare pass over the frame |
 | `src/world/sunmath.ts` | 32 | The Sun's size, glare and gain by distance; its light past the world, strip by strip |
+| `src/world/saturn.ts` | 141 | Saturn's clouds: the band map painted through the flow maps, the polar vortices, the material |
+| `src/world/bands.ts` | 81 | Saturn's bands as numbers: winds and colours by latitude, the profile |
+| `src/world/flow.ts` | 237 | Saturn's fluid in TSL: a stable fluid on a longitude-latitude grid, the flow maps, the hexagon |
+| `src/world/rings.ts` | 114 | Saturn's rings in TSL: a lit slab, the planet's shadow, glitter; the rings' shadow on the clouds |
+| `src/world/ringdata.ts` | 95 | Saturn's rings as numbers: optical depth, colour and dust by radius |
 | `maps/` | 3.6 MB | Earth's and the Moon's maps, 4096 × 2048 WebP; Earth's clouds 2048 × 1024 (`CREDITS.md`) |
 | `src/ui/bar.ts` | 151 | The bar, the Moons tray, the keys, the camera's and the card's Dev rows |
 | `src/ui/glyphs.ts` | 37 | The tray icons |
@@ -152,7 +157,9 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Scene | Screen | Earth: `MeshPhysicalNodeMaterial`; the Moon: `MeshStandardNodeMaterial`, Lommel-Seeliger; Saturn: `MeshStandardNodeMaterial`, a TSL grid | The picked world and its moons, or its world, in the Sun's directional light |
+| Saturn fluid | Half-float targets, 512 x 256; at most every 50 ms, on Saturn only | `flow.ts`: curl, velocity, divergence, 16 Jacobi steps, gradient, two flow maps | Saturn's eddies on its jets; the flow maps carry each texel's start point |
+| Saturn bands | Two 2048 x 1024 half-float targets, ping-pong | `saturn.ts`: the paint pass | The band map: latitude shift, brightness, tint, the polar vortices |
+| Scene | Screen | Earth: `MeshPhysicalNodeMaterial`; the Moon: `MeshStandardNodeMaterial`, Lommel-Seeliger; Saturn: `MeshStandardNodeMaterial`, the band map | The picked world and its moons, or its world, in the Sun's directional light |
 | Air shell | Screen, over Earth | `MeshBasicNodeMaterial`, a TSL ray march, 20 samples | A shell 100 km high, in the globe's own space; draws only the rays that miss the ground (the limb); premultiplied blend |
 | Aurora shell | Screen, over the air | `MeshBasicNodeMaterial`, a TSL ray march, 56 samples, additive | A shell 95 to 330 km high, in the globe's own space; five probes skip rays far from the ovals or in daylight |
 | Sun disc | Screen | `MeshBasicNodeMaterial`, a billboard 1500 radii out, depth tested | The Sun at its true size, never under 1.5 px; the world hides it; tinted by the air |
@@ -189,6 +196,8 @@ The aurora (Tom, 2026-12-06: 'volumetric and raymarched aurorae') stands on the 
 
 The thunderstorms (Tom, 2026-12-06: 'Yes, storms') flash in the night side's clouds. Cells of 3° cover the map. A cell holds a storm by a hash, more often over land, in cloudy cells and in the tropics: none past 58° of latitude. The cloud map's tropical greys are low (90 % of pixels under 0.22), so the thresholds sit low. A storm lives about 40 s, then other cells take over. It flashes every 1.5 to 6 s, each time at a new spot in its cell. A flash dies over about 0.2 s and flickers every 50 ms or so, as return strokes do. Its glow has a core near 35 km and a halo near 100 km. Only cloud shows it, so it takes the cloud's own shapes. About a dozen flashes show at once on the night side. The flashes run in screen time and fade out with the pace: none on an idle page, none under reduced motion.
 
+Saturn's bands (Tom, 2026-12-06: 'we could use our fire / smoke fluid sader to do the hex storm and betwee bands', then 'finer nad more subtle', 'keep the top storm hexagonal') need no map. A profile holds the albedo and the east wind by latitude. The winds follow Cassini's cloud tracking (García-Melendo and others, 2011): 0.42 km/s at the equator, jets at 47°, 61°, 75° and 89°. The colours are read from Cassini's mosaics: cream at the equator, a blue-grey north pole, a golden south pole. A stable fluid on a 512 x 256 longitude-latitude grid, with the sphere's metric, stirs the eddies: advection, vorticity confinement, 16 Jacobi steps, relaxation to the jets over a day. Two flow maps carry each texel's start point and cross-fade every 3 true days. Each map holds only the eddies' share; the paint pass adds the jets' turn, so half floats keep their precision. The band map (2048 x 1024) repaints at most every 50 ms, on Saturn only. The hexagon bends the band lines near 77° N into six sides and stands still on the turn; the eddies are quiet there. Each pole has a spiral vortex that turns in about 12 h. The rings are built (`rings.ts`) and stay hidden until step 7.
+
 The card, the article and the clock are DOM over the stage.
 
 ### Uniforms
@@ -203,6 +212,7 @@ The card, the article and the clock are DOM over the stage.
 | Storms `strength` | The Dev Lightning row; 0 hides the flashes |
 | Storms `time`, `pace` | Screen seconds times the pace; the pace itself |
 | Moon `relief` | The Dev Moon Relief row |
+| Saturn `phase`, `spin`; flow `dt`, `time`, `phase`, `prev` | Saturn's true clock, at each repaint |
 | Air `strength` | 3 (the Sun's light) times the Dev Air row |
 | Sun `src`, `glare`, `gain`, `light`, `tint` | Each frame, from the camera, the world's distance and the air |
 | Post `grain`, `split`, `hal`, `dirt` | The Dev Grain, Colour split, Halation and Lens dirt rows; with all four at 0 the final pass is skipped |
@@ -248,6 +258,8 @@ Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-
 | IAU Minor Planet Center (March 2025) | Data: Saturn's moon count | Published result | Not yet |
 | Wikipedia | Each body's source link in the article | A link only; no text is copied | The article's source line |
 | Mankovich and others (2019), Saturn's rotation from ring seismology | Data: Saturn's day | Published result | Not yet |
+| García-Melendo and others (2011), Saturn's winds from Cassini | Data: Saturn's wind profile | Published result | Not yet |
+| Colwell and others (2009), Saturn from Cassini-Huygens, ch. 13 | Data: the rings' edges, gaps and optical depths | Published result | Not yet |
 | Blue Marble: Next Generation, January and July 2004 (Reto Stöckli, NASA Earth Observatory) | Map: Earth's colour; with the relief, the land mask | Public domain (NASA) | `CREDITS.md`, credits page |
 | Black Marble 2016 (NASA Earth Observatory, Suomi NPP VIIRS) | Map: Earth's night lights | Public domain (NASA) | `CREDITS.md`, credits page |
 | Topography (Jesse Allen, NASA Earth Observatory; GEBCO data) | Map: Earth's relief | Public domain (NASA) | `CREDITS.md`, credits page |
@@ -266,6 +278,7 @@ Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-
 - `tests/planetarium-air.test.mjs`: transmittance against the optical depths, the table's mapping, the multiple-scatter table.
 - `tests/planetarium-sun.test.mjs`: the Sun's size by distance, glare and gain, its light past the limb strip by strip.
 - `tests/planetarium-moon.test.mjs`: the Moon's age by date, its angle at new and full moon, its tilted orbit, the system's places and sizes.
+- `tests/planetarium-saturn.test.mjs`: Saturn's winds and turn, its colours, the profile; the rings' depth by radius.
 - `npm run build`, `npm run check`; the pane at `/planetarium/`, `?gl`, `?gpu`; 1280 px, 375 x 812, 812 x 375.
 
 ## Known issues
@@ -273,7 +286,7 @@ Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-
 - The menu icon is Limb (`shared/menu/icons/planetarium.js`), from the Star Chart icon round. The spike copy stays in `icons/spike/starchart-1/limb.js` while that round runs.
 - On a phone, the card's rows cross the centred globe (Star Chart's phone placement).
 - On a phone, the glide in runs under the shell's mobile notice, as Star Chart's (`stimming-g1jb`).
-- On the full view the eye sees Saturn's rings from the north; the Sun lights their south face. Step 7 decides.
+- On the full view the eye sees Saturn's north face; the Sun lights the south, as in 2026 (Tom, 2026-12-06: 'saturns realitic lean pls'). The hexagon is in polar night. The true Sun is near 9° S of the rings; the scene's is 4.7° S.
 - With no tone map yet, the sea glint's core clips to white.
 - Close in, below about 2,000 km, the 4096 px maps go soft (about 10 km a texel).
 - The seven maps take about 270 MB of GPU memory with their mipmaps.

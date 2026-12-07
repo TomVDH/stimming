@@ -10,6 +10,7 @@ import { earthMaterial, loadEarthMaps, seasonOf } from './world/earth.ts';
 import { makeAir } from './world/air.ts';
 import { makeAurora } from './world/aurora.ts';
 import { loadMoonMaps, moonMaterial } from './world/moon.ts';
+import { makeSaturn } from './world/saturn.ts';
 import { angleOf, moonAngle, moonDir, placeSystem } from './world/system.ts';
 import { makeSun } from './world/sun.ts';
 import { makeRig, type Stops } from './view/rig.ts';
@@ -49,12 +50,14 @@ try {
   const [maps, moonMaps] = await Promise.all([mapsP, moonP]);
   const earth = maps ? earthMaterial(maps, SUN) : null;
   const moon = moonMaps ? moonMaterial(moonMaps, SUN) : null;
+  // Saturn's clouds need no maps: a fluid paints them.
+  const saturn = makeSaturn(SUN, WORLDS.saturn);
   // The globes stand ready in one group; the picked world and its moons show.
   const turner = new Group();
   view.scene.add(turner);
   const globes = {} as Record<WorldId, Globe>;
   for (const id of Object.keys(WORLDS) as WorldId[]) {
-    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : undefined);
+    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'saturn' ? saturn.material : undefined);
     globes[id].group.visible = homeOf(id) === homeOf(state.world);
     turner.add(globes[id].group);
   }
@@ -129,6 +132,8 @@ try {
     const sec = turn * Math.abs(days()) * 86400 / (2 * Math.PI);
     g.spin.rotation.y += Math.sign(days()) * turn;
     time[homeOf(state.world)] += sec;
+    // Saturn's clouds flow on its own true clock.
+    if (homeOf(state.world) === 'saturn') saturn.update(view.renderer, time.saturn);
     // On the Moon, Earth turns on in the sky.
     if (state.world === 'moon') globes.earth.spin.rotation.y += 2 * Math.PI * sec / (WORLDS.earth.dayH * 3600);
     system();
@@ -185,6 +190,7 @@ try {
   view.resize();
   rig.step(0, 0);
   await view.renderer.compileAsync(view.scene, view.camera);
+  saturn.start(view.renderer);
   new ResizeObserver(() => { view.resize(); loop.request(); }).observe(stage);
   ui.onCover?.(() => { view.resize(); loop.request(); });
   whenVisible(stage, on => loop.show(on));
@@ -193,7 +199,7 @@ try {
   for (const ev of ['pointerdown', 'keydown', 'wheel'] as const) stage.addEventListener(ev, () => loop.wake(), { passive: true });
   // The space rumble, muted until the sound button turns it on.
   const rumble = bindRumble(stage);
-  exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble });
+  exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble, saturn });
   loop.wake();
   state.ready = true;
   requestAnimationFrame(() => {

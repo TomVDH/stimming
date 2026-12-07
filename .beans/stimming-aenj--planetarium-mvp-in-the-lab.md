@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T02:45:41Z
+updated_at: 2026-12-07T03:49:22Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
@@ -23,7 +23,7 @@ The reference toy for the catalog kit.
 - [x] 3. Earth's surface: guide maps (Tom's yes per file), relief, oceans with sun glint, night lights
 - [ ] 4. Earth's air and clouds: air rim, cloud shell and its shadows, backlit crescent at the long lens
 - [ ] 5. The Moon: sub-view, map, crater relief at the terminator, true distance on Earth's pull back, Moons ribbon, tap on its point
-- [ ] 6. Saturn's bands and storm: flow map, jets, storm, turn
+- [x] 6. Saturn's bands and storm: flow map, jets, storm, turn
 - [ ] 7. Saturn's rings: profile, lit and dark faces, grain glitter, shadows both ways, blade at the long lens; moons as named points
 - [ ] 8. The taps: Earth lightning and aurora; Saturn storm oval; Moon impact
 - [ ] 9. Finish: turn clock; article for the three bodies; Dev rows; frame loop, reduced motion, ladder; both backends; phone sizes
@@ -70,3 +70,5 @@ The reference toy for the catalog kit.
 - 2026-12-06, sound (Tom: 'have the space rumble from star chart here'): Star Chart's space rumble in src/sound.ts, muted by default, the Sun's root, Star Chart's levels and hall; cut after 90 s idle.
 
 - 2026-12-06: Thunderstorms (Tom: 'Yes, storms'). `src/world/storms.ts`: 3° storm cells, more over land, cloud and tropics; bursts every 1.5 to 6 s, a 0.2 s flickering glow in the cloud. Screen time, fades with the pace, off under reduced motion. Dev row Earth > Lightning. Both backends checked in a hidden tab; Tom to judge in motion.
+
+- 2026-12-06: step 6 committed (Tom: 'should we merge into main planetariium'). Saturn's bands from a stable fluid on Cassini's jets (`world/flow.ts`, `bands.ts`, `saturn.ts`): two flow maps cross-fade every 3 true days, the hexagon at 77° N stands still, spiral vortices at both poles. The real lean stays (Tom: 'saturns realitic lean pls'). The rings are built (`rings.ts`, `ringdata.ts`) and hidden until step 7.
