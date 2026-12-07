@@ -1,11 +1,11 @@
 ---
 # stimming-izz4
 title: 'Döner: MVP in the Lab'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-07T01:50:31Z
-updated_at: 2026-12-07T03:06:05Z
+updated_at: 2026-12-07T03:16:29Z
 parent: stimming-p0bu
 ---
 
@@ -19,4 +19,8 @@ Shave a turning döner spit with a long knife; pack the meat in a dürüm. Stack
 - [x] 5 The dürüm (built; Tom judges)
 - [x] 6 The grill (built; Tom judges)
 - [x] 7 Hardening (built; Tom judges)
-- [ ] 8 Toy doc complete; Lab tile on its own bean with Tom's yes
+- [x] 8 Toy doc complete; Lab tile on its own bean with Tom's yes (stimming-ajih)
+
+## Summary of Changes
+
+Döner is a Lab toy in Slate, series Poke & pop. Steps 1 to 8 built and pushed: the cut, the heat, the meat shader, curled slices that pile in the tray, the dürüm (Pack: Bread, Meat, Roll, Wrap), the steel grill in dim warm light, hardening, the toy doc and the Lab tile with the wrapped-dürüm icon. Tom judged each step live. Open: the favicon needs tools/favicons.mjs (Tom runs it); sign-off is Tom's.

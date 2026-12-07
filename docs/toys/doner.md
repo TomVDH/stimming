@@ -5,9 +5,9 @@
 |---|---|
 | Dutch | None |
 | Motto | None |
-| Shelf | Lab, tag "Stimmings Lab" |
+| Shelf | Lab, in Slate (Tom, 2026-12-06); tag "Stimmings Lab" |
 | Stage | None |
-| Series | None |
+| Series | Poke & pop (Tom, 2026-12-06) |
 | Accent | `oklch(0.72 0.13 50)` |
 | Sound | No |
 | Legacy build | No (Classic builds are gone, 2026-11-30) |
@@ -63,6 +63,10 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Hover | The knife follows the pointer over the meat; the cursor is a white ring. Off the meat it waits to the right |
 | Keys | P: next pack step. R: fresh meat |
 | Wheel, pinch, tilt | None |
+
+## Menu icon
+
+The wrapped dürüm (Tom, 2026-12-06): `shared/menu/icons/doner.js`. Bread round the meat, a paper sleeve on the lower half, a warm halo. The roll leans toward the pointer; on hover the paper slips down and the meat lifts.
 
 ## Renderer and libraries
 

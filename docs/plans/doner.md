@@ -1,6 +1,6 @@
 # Döner: shave the spit, pack a dürüm: plan
 
-Status: active · Bean: `stimming-izz4`
+Status: done · Bean: `stimming-izz4`
 
 ## Context
 
