@@ -65,7 +65,7 @@ body.every > :not(#every) { display: none !important; }
 .pick2 > p b { font-weight: inherit; color: oklch(0.94 0.008 275); }
 .pick2 .emb, .pick2 .embs { display: none !important; }
 .acts { display: flex; flex-wrap: wrap; align-items: center; white-space: nowrap; margin: -6px 0 0 -11px; font: 800 12px/1 "Iosevka Term Slab", monospace; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.94 0.008 275); }
-.acts .w { appearance: none; position: relative; isolation: isolate; height: 34px; padding: 0 11px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.acts .w { appearance: none; position: relative; isolation: isolate; height: 44px; padding: 0 11px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 .acts .w::before { content: ""; position: absolute; inset: 5px 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
 .acts .w:hover::before, .acts .w[aria-pressed="true"]::before { clip-path: inset(0 0); }
 .acts .w:hover, .acts .w[aria-pressed="true"] { color: oklch(0.16 0.012 275); }
@@ -79,7 +79,7 @@ body.showcut .pick2.cut { display: grid; opacity: 0.35; }
 .pick2 .acts { opacity: 0; }
 .pick2:is(:hover, :focus-within) .acts, .pick2 .acts:is(:has([aria-pressed="true"]), :has(.ask)), body.showcut .pick2 .acts { opacity: 1; }
 @media (hover: none) { .pick2 .acts { opacity: 1; } }
-@media (pointer: coarse) { .acts .w { height: 40px; } }
+@media (pointer: coarse) { .acts .w { height: 46px; } }
 .pick2 .pk { position: absolute; right: -2px; top: -2px; z-index: 3; padding: 4px 6px; background: var(--hub-ink, #fff); color: oklch(0.16 0.012 275); font: 800 10px/1 "Iosevka Term Slab", monospace; letter-spacing: 0.08em; text-transform: uppercase; }
 `;
 

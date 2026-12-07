@@ -44,7 +44,7 @@ Every bench page follows these. They extend DESIGN.md's Lab Voice Rule; they do 
    - Choices are slab caps words with `/` between them.
    - Numbers are a knob row: label, slider, value (`78px 1fr 44px`).
    - On and off is a word that lights, never a checkbox.
-   - One height (Tom, 2026-12-06): 44 px everywhere, 46 on touch. It replaces the two heights of 2026-12-05 (40 and 34 px). The desk code still has 40 and 34 until `stimming-6g0x`.
+   - One height (Tom, 2026-12-06): 44 px everywhere, 46 on touch. It replaces the two heights of 2026-12-05 (40 and 34 px). The desk is at 44 (Tom, 2026-12-07). Its text fields and FX lab still have 36, 40 and 34 until `stimming-6g0x`.
 5. **One label style.** DESIGN.md's Signal Stim rule: B612 700, 11 px, 0.14em, caps, muted (the desk's `.hd`).
 6. **One verdict.** Good / Fix (small) / Fix (big) / Cut, on every tab that judges.
 7. **One save flow.**
