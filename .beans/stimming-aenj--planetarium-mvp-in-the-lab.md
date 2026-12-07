@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T00:14:00Z
+updated_at: 2026-12-07T00:23:03Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
@@ -44,3 +44,5 @@ The reference toy for the catalog kit.
 - 2026-12-06: step 3 built, waiting for Tom's look: four NASA maps (Tom: yes to all; both January and July, blended by season), 616 KB. Sea mask from the July map's flat deep-ocean blue, in the relief map's alpha. Dev rows: Season, Glint, Relief. Tom asked for free rotation round the world (not Star Chart's small drag); that follows step 3.
 
 - 2026-12-06: step 3 committed (Tom: 'Yes, commit it'). Next: free rotation, the camera orbits the world, the Sun stays put, the view stays where left (Tom's picks).
+
+- 2026-12-06: free orbit committed (Tom: 'Yes, commit it'): the drag orbits the eye at every zoom, the Sun stays put, the view stays where left; L and the rail ease it home. Zoomed in, the height stays within ±20° wide and ±11° at the long lens (Tom: no swivel round the poles). Next: step 4, air (Rayleigh) then clouds.

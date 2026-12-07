@@ -74,7 +74,7 @@ export const ui = initPage({ id: TOY, bar: {
     ['T', 'Turn speed'],
     ['L', 'Long lens, full or wide'],
     ['scroll', 'Zoom; - and = too'],
-    ['drag', 'Turn the world a little'],
+    ['drag', 'Orbit the world'],
     ['I', 'Card; again for the article'],
   ],
 } });

@@ -1,4 +1,4 @@
-// The hand on the stage: a drag turns the world, the wheel and a pinch zoom.
+// The hand on the stage: a drag orbits the eye; wheel and pinch zoom.
 // A tap does nothing yet; the worlds' weather comes in step 8.
 import type { Rig } from './rig.ts';
 

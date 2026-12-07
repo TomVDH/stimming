@@ -1,6 +1,5 @@
-// The camera rig: one zoom through four stops, the night-side swing, the sway, the drag.
+// The camera rig: one zoom through four stops, the night-side swing, the sway, the orbit.
 // Every input sets a target; two critically damped followers carry the view, as Star Chart.
-import { Quaternion, Vector3, type Group } from 'three/webgpu';
 import { reduced } from '../../../shared/stim.js';
 import { NOTCH, Z_MAX, clamp, distanceFor, ease, eyeDir, follow, glide, pullBack, sinkTo, weights } from './zoom.ts';
 import type { View } from './view.ts';
@@ -27,8 +26,12 @@ const LEAD = 1;
 const ZOOM_T = 0.16;
 // Zooming in is gently heavier than zooming out.
 const ZOOM_IN = 1.18;
-// The drag turns the world up to 0.32 rad, about 18 degrees.
-const TURN_MAX = 0.32, DRAG_T = 0.08, BACK_T = 0.65;
+// The drag orbits the eye: half a turn per stage height.
+// The eye stays within 83 degrees of the orbit plane, so it never flips at a pole.
+const ORBIT_K = Math.PI, PITCH_MAX = 1.45, DRAG_T = 0.08, HOME_T = 0.65;
+// Zoomed in, the orbit's height stays near the stop's eye, clear of the poles.
+// The limit in radians: 0.2 at the long lens, 0.35 wide, free from the full view.
+const pitchLimit = (z: number) => z >= NOTCH ? PITCH_MAX : z >= 1 ? 0.35 + (PITCH_MAX - 0.35) * ease(z - 1) : 0.2 + 0.15 * z;
 // The sway: a slow drift of the view, a share of the short half-side.
 // Full on the long lens, half on the wide view, none from the full view out.
 const SWAY_A = 0.006;
@@ -39,7 +42,6 @@ export type Rig = ReturnType<typeof makeRig>;
 
 export function makeRig(o: {
   view: View;
-  turner: Group;
   stops: () => Stops;
   // The picked world's axis, before the drag turns it.
   axis: () => [number, number, number];
@@ -55,14 +57,15 @@ export function makeRig(o: {
     glide: null as null | { from: number; t0: number },
     snap: false, arrived: true,
   };
-  const turn = { pitch: 0, yaw: 0, vp: 0, vy: 0, goalP: 0, goalY: 0, goalP0: 0, goalY0: 0, dragging: false };
+  // The orbit's offsets from the stop's own eye, in radians.
+  const turn = { pitch: 0, yaw: 0, vp: 0, vy: 0, goalP: 0, goalY: 0, goalP0: 0, goalY0: 0, dragging: false, homing: false, moving: false, e: 0 };
   const sway = { t: 0, x: 0, y: 0 };
   const stick = { at: null as number | null, dir: 0, armed: false, push: 0, last: 0 };
   let settle: ReturnType<typeof setTimeout> | undefined;
 
   const mode = () => cam.z < 0.5 ? 'long' : cam.z < 1.5 ? 'wide' : 'full';
-  // The long lens holds still; far out the drag no longer turns the world.
-  const canTurn = () => mode() !== 'long' && cam.z < 4;
+  // The orbit works at every zoom.
+  const canTurn = () => true;
 
   function springTo(z: number) {
     z = clamp(z, 0, Z_MAX);
@@ -137,18 +140,27 @@ export function makeRig(o: {
     return true;
   }
 
-  // The drag follows the hand; released, the world eases home in about 2 s.
+  // The orbit follows the hand and stays where it is left.
   function stepTurn(dt: number) {
-    const dragging = turn.dragging && canTurn();
-    const tp = dragging ? turn.goalP : 0, ty = dragging ? turn.goalY : 0;
-    if (!dragging && !turn.pitch && !turn.yaw) return false;
-    if (reduced()) { turn.pitch = tp; turn.yaw = ty; turn.vp = turn.vy = 0; return false; }
-    const T = dragging ? DRAG_T : BACK_T;
+    // A zoom in pulls a steep orbit back inside the limit.
+    const lim = pitchLimit(cam.z);
+    if (Math.abs(turn.goalP) > lim) { turn.goalP = clamp(turn.goalP, -lim, lim); turn.moving = true; }
+    const tp = turn.goalP, ty = turn.goalY;
+    if (!turn.dragging && !turn.moving) return false;
+    if (reduced()) { turn.pitch = tp; turn.yaw = ty; turn.vp = turn.vy = 0; turn.moving = turn.homing = false; return false; }
+    const T = turn.homing ? HOME_T : DRAG_T;
     [turn.pitch, turn.vp] = follow(turn.pitch, tp, turn.vp, T, dt, true);
     [turn.yaw, turn.vy] = follow(turn.yaw, ty, turn.vy, T, dt, true);
     const still = Math.abs(turn.pitch - tp) + Math.abs(turn.yaw - ty) + Math.abs(turn.vp) + Math.abs(turn.vy) < 1e-4;
-    if (still) { turn.pitch = tp; turn.yaw = ty; turn.vp = turn.vy = 0; }
+    if (still) { turn.pitch = tp; turn.yaw = ty; turn.vp = turn.vy = 0; turn.moving = turn.homing = false; }
     return !still;
+  }
+
+  // L and the rail bring the stop's own eye back, the short way round.
+  function home() {
+    const wrap = Math.round(turn.yaw / (2 * Math.PI)) * 2 * Math.PI;
+    turn.yaw -= wrap;
+    Object.assign(turn, { goalP: 0, goalY: 0, homing: true, moving: true });
   }
 
   // The sway runs with the drift clock; pace eases it out asleep.
@@ -160,8 +172,7 @@ export function makeRig(o: {
     sway.y = a * (0.6 * Math.sin(T / 11.3 + 0.7) + 0.4 * Math.sin(T / 6.1 + 2.1));
   }
 
-  const qa = new Quaternion(), qb = new Quaternion(), up = new Vector3(), right = new Vector3();
-  // Stands the camera for the zoom, the swing, the sway and the drag.
+  // Stands the camera for the zoom, the swing, the sway and the orbit.
   function place() {
     const S = o.stops(), [wl, ww, wf] = weights(cam.z);
     const mix = (k: keyof Stop) => wl * S.long[k] + ww * S.wide[k] + wf * S.full[k];
@@ -173,23 +184,20 @@ export function makeRig(o: {
     // The swing: round toward the night side, and down toward the equator plane.
     const psi = (mix('phase') - S.full.phase) * DEG;
     const e = mix('sink') * sinkTo(psi, o.axis(), S.blade * DEG);
+    turn.e = e;
     const d = distanceFor(rpx, h, lens);
-    const dir = eyeDir(psi, e);
+    const dir = eyeDir(psi + turn.yaw, clamp(e + turn.pitch, -PITCH_MAX, PITCH_MAX));
     const dx = mix('across') * W + sway.x * side, dy = mix('up') * H + sway.y * side;
     o.view.place({ eye: [dir[0] * d, dir[1] * d, dir[2] * d], lens, shift: [dx, dy + offset] });
-    // The drag turns the world round the eye's own axes.
-    const cm = o.view.camera.matrixWorld.elements;
-    right.set(cm[0], cm[1], cm[2]); up.set(cm[4], cm[5], cm[6]);
-    o.turner.quaternion.copy(qa.setFromAxisAngle(up, turn.yaw).multiply(qb.setFromAxisAngle(right, turn.pitch)));
   }
 
   return {
     cam, turn,
     get mode() { return mode(); },
     canTurn,
-    springTo, zoomBy,
-    // L steps long lens, full, wide, then round again.
-    lens() { springTo(cam.to < 0.5 ? NOTCH : cam.to > 1.5 ? 1 : 0); },
+    springTo, zoomBy, home,
+    // L steps long lens, full, wide, then round again, from the stop's own eye.
+    lens() { home(); springTo(cam.to < 0.5 ? NOTCH : cam.to > 1.5 ? 1 : 0); },
     // Glides in to the full view on an even S-curve.
     glideIn() {
       springTo(NOTCH);
@@ -202,15 +210,18 @@ export function makeRig(o: {
       place();
       return zooming || turning;
     },
-    busy: () => cam.moving || turn.dragging || !!turn.pitch || !!turn.yaw,
+    busy: () => cam.moving || turn.dragging || turn.moving,
+    // A drag right swings the eye left, so the world turns with the hand.
     drag(dxPx: number, dyPx: number, cssH: number) {
-      const k = 0.75 / Math.max(320, cssH);
-      turn.goalP = clamp(turn.goalP0 + dyPx * k, -TURN_MAX, TURN_MAX);
-      turn.goalY = clamp(turn.goalY0 + dxPx * k, -TURN_MAX, TURN_MAX);
+      const k = ORBIT_K / Math.max(320, cssH);
+      const lim = pitchLimit(cam.z);
+      turn.goalP = clamp(turn.goalP0 + dyPx * k, Math.max(-lim, -PITCH_MAX - turn.e), Math.min(lim, PITCH_MAX - turn.e));
+      turn.goalY = turn.goalY0 - dxPx * k;
+      turn.moving = true;
     },
     grab(on: boolean) {
       turn.dragging = on;
-      if (on) { turn.goalP0 = turn.pitch; turn.goalY0 = turn.yaw; }
+      if (on) { turn.homing = false; turn.goalP0 = turn.goalP; turn.goalY0 = turn.goalY; }
     },
   };
 }

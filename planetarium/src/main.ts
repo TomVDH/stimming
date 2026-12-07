@@ -41,7 +41,7 @@ try {
   const view = await createView(canvas, cover);
   const maps = await mapsP;
   const earth = maps ? earthMaterial(maps, SUN) : null;
-  // The globes stand ready in one group the drag turns; only the picked one shows.
+  // The globes stand ready in one group; only the picked one shows.
   const turner = new Group();
   view.scene.add(turner);
   const globes = {} as Record<WorldId, Globe>;
@@ -64,11 +64,11 @@ try {
   };
 
   const frame = (stage.closest('.stim-frame') || stage.parentElement) as HTMLElement;
-  const rail = makeRail({ frame, mid: NOTCH, max: Z_MAX, notches: [0, 1], text: zoomText, cover, onPick: z => { rig.springTo(z); loop.wake(); } });
+  const rail = makeRail({ frame, mid: NOTCH, max: Z_MAX, notches: [0, 1], text: zoomText, cover, onPick: z => { rig.home(); rig.springTo(z); loop.wake(); } });
   // The card plays on the full view: after the glide in, or zoomed out to it.
   let carded: WorldId | null = null;
   const rig = makeRig({
-    view, turner, stops,
+    view, stops,
     axis: () => axisOf(WORLDS[state.world]),
     fullRadius: () => view.fullRadius(),
     onMove: (z, to) => { rail.show(z, to); if (to !== NOTCH) { clearTimeout(cardTimer); info.card.fade(); } },

@@ -51,10 +51,10 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Gesture | Does |
 |---|---|
 | Click or tap | Nothing yet (step 8) |
-| Drag | Turns the world up to 18° round the screen's axes; on release it eases home in about 2 s. Off at the long lens and from full ×5.7 out |
+| Drag | Orbits the eye round the world at every zoom; the Sun stays put, so the eye can go round to the night side. Half a turn per stage height; the eye stays within 83° of the orbit plane. Zoomed in, the height stays near the stop's eye: ±20° wide, ±11° at the long lens, so the view never swivels round a pole. Released, the view stays where it is left |
 | Wheel, pinch | Zoom, the wheel inverted as Star Chart's. The full view and wide hold a push (sticky stops); near a stop a magnet pulls to it |
-| Rail | A click springs to that zoom |
-| Keys | W opens the world tray; [ and ] step worlds; T steps the turn speed; L steps full, wide, long lens; - and = zoom out and in; I shows the card, then the article; Escape shuts the article |
+| Rail | A click springs to that zoom and brings back the stop's own eye |
+| Keys | W opens the world tray; [ and ] step worlds; T steps the turn speed; L steps full, wide, long lens and brings back the stop's own eye; - and = zoom out and in; I shows the card, then the article; Escape shuts the article |
 | Tilt | Nothing |
 
 ## Camera
@@ -73,6 +73,7 @@ Star Chart's zoom, ported: two critically damped followers, sticky stops, magnet
 - Sway: a slow two-sine drift, full at the long lens, half at wide, none on the full view. Off under reduced motion.
 - Glide in: each visit opens at ×32 and glides in over 6.5 s on an S-curve, 400 ms after the intro. The card plays 2 s after it lands.
 - The card plays on each arrival at the full view, except the same world's card from far out or a small wobble.
+- Orbit: the drag adds an offset to the stop's eye, round the orbit plane's pole and toward it. The wheel and pinch keep it; L and the rail ease it home the short way in about 2 s.
 
 ## Renderer and libraries
 
@@ -118,7 +119,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/qa.ts` | 6 | `window.__planetarium` |
 | `src/view/view.ts` | 88 | Renderer, scene, the Sun's light; places the camera from a pose |
 | `src/view/zoom.ts` | 74 | The zoom's maths: stop weights, pull back, followers, glide, swing, lens distance |
-| `src/view/rig.ts` | 216 | The camera rig: zoom, stops, swing, sway, glide in, drag |
+| `src/view/rig.ts` | 227 | The camera rig: zoom, stops, swing, sway, glide in, orbit |
 | `src/view/input.ts` | 66 | Drag, wheel and pinch on the stage |
 | `src/world/bodies.ts` | 45 | The worlds' sizes, shapes, tilts, days, distances and axes |
 | `src/world/globe.ts` | 31 | A world's globe: shape, tilt, turn; the grey test globe until it has a surface |
