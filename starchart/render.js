@@ -3465,6 +3465,32 @@ vec3 accretion(vec2 P, float r) {
   acc += hot * 0.12 * step(r, R);
   return acc * W;
 }
+// A CME's shock runs across the disk as a wave, after EIT and Moreton waves.
+// A bright, patchy front spreads from the site; the corona dims a little behind it.
+vec3 ripple(vec3 c, vec2 P, float r) {
+  vec3 np = vec3(P, sqrt(max(R * R - r * r, 0.0))) / R;
+  vec3 tint = mix(vec3(1.0), grade(vec2(0.9, 0.15)), 0.35);
+  for (int k = 0; k < ${MAX_CME}; k++) {
+    float L = uCme2[k].y, t = uCme2[k].x;
+    if (L <= 0.0 || t > 10.0) continue;
+    vec3 n = normalize(uCme[k].xyz);
+    float ang = acos(clamp(dot(np, n), -1.0, 1.0));
+    // The front's angle from the site: fast at first, then it slows and fades.
+    float a = 1.7 * (1.0 - exp(-t / 3.0));
+    float w = 0.05 + 0.05 * a;
+    float d = (ang - a) / w;
+    if (d > 3.0) continue;
+    // Azimuth round the site, for a patchy front.
+    vec3 e1 = normalize(cross(n, abs(n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+    vec3 tq = np - n * dot(np, n);
+    float u = atan(dot(tq, cross(n, e1)), dot(tq, e1)) / 6.2831853 + 0.5;
+    float pch = 0.3 + 0.9 * vnw(vec2(u * 8.0 + uCme2[k].z, ang * 4.0), 8.0);
+    float fade = L * smoothstep(0.0, 0.4, t) * (1.0 - smoothstep(4.0, 10.0, t));
+    c += tint * exp(-d * d) * pch * 0.6 * fade;
+    c *= 1.0 - 0.12 * fade * smoothstep(0.5, -2.0, d) * smoothstep(-12.0, -4.0, d);
+  }
+  return c;
+}
 // The star's own light at a point: full on the disk, falling off above it.
 float starLight(vec2 P) {
   // A black hole's shadow gives no light; its disc, round the shadow, lights the glass.
@@ -3639,6 +3665,7 @@ void main() {
 #endif
   if (uQuake.x + uQuake.z + uQuake.w > 0.0) c += quake(P, r);
   c += cme(P, r);
+  if (r < R && uCme2[0].y + uCme2[1].y + uCme2[2].y + uCme2[3].y > 0.0) c = ripple(c, P, r);
   if (uSuper.w > 0.0) c += superflare(P, r);
   if (uPuffW > 0.0) c = dustPuff(c, P, r);
   if (uClump2[0].x + uClump2[1].x > 0.0) c += clumps(P, r);
