@@ -118,6 +118,8 @@ Each section: the one action, the scene, the input, the physics, the bar, and wh
 
 ### 4. Yo-yo (`yoyo`, idea 301)
 
+**Scrapped (Tom, 2026-12-06): archived after step 2.**
+
 - **Action:** throw the yo-yo down, let it sleep, tug it home.
 - **Scene:** a close side view. The string comes down from the top of the frame; the pointer is the hand. A warm room behind, out of focus.
 - **Input:** a fast drag down throws. Holding still lets it sleep. A quick upward tug brings it back.

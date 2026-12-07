@@ -5,7 +5,7 @@
 |---|---|
 | Dutch | None |
 | Motto | None |
-| Shelf | Lab, tag "Stimmings Lab", Slate |
+| Shelf | Archive (Tom, 2026-12-06) |
 | Stage | None |
 | Series | None |
 | Accent | `oklch(0.68 0.17 25)` |
@@ -15,6 +15,9 @@
 <!-- /gen:identity -->
 
 ## Idea
+
+Archived and scrapped (Tom, 2026-12-06: "scrap this toy altogether -- archive"). It is unsupported and gets no more work.
+
 
 Idea 301. Throw the yo-yo down, let it sleep, tug it home.
 The pointer is the hand. The timing of the tug is the skill.
@@ -152,6 +155,7 @@ None.
 
 ## Known issues
 
+- Scrapped after step 2; steps 3 and 4 never ran (`stimming-lpk4`).
 - No favicon yet: `shared/favicons/yoyo.png` gives a 404 until Tom runs the favicon tool.
 - No keyboard throw or tug.
 

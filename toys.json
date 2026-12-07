@@ -5618,7 +5618,7 @@
     },
     "tier": null,
     "sub": "Stimmings Lab",
-    "slate": true
+    "archive": true
   },
   "juggler": {
     "name": "Juggler",
