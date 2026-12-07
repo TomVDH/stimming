@@ -371,9 +371,9 @@ vec2 holeJet(vec2 b2) {
   float grain = 0.7 + 0.6 * fbm(vec3(ld * 6.0 - uTime * 0.3, across / w * 2.0, 3.0));
   // It leaves the hole a few radii out and fades slowly, so it reaches past any frame.
   float L = uJet * (1.1 * core + 0.3 * sheath + 0.9 * hel) * knots * grain * smoothstep(2.0, 6.0, d) * pow(1.0 + d / 8.0, -0.7);
-  // Beaming: the jet toward the eye shines; the counter-jet keeps about a third (Tom, 2026-11-24).
+  // Beaming: the jet toward the eye shines; the counter-jet is a faint trace (Tom, 2026-12-07).
   bool near = along * a.z * sign(dot(a.xy, ax)) >= 0.0;
-  return near ? vec2(L, 0.0) : vec2(0.0, L * 0.35);
+  return near ? vec2(L, 0.0) : vec2(0.0, L * 0.1);
 }
 /* ---------- the cloud layer round a hole (Tom, 2026-11-24) ---------- */
 // After MisterPrada's singularity: a thick, puffy volume round the disc, lit from within.
