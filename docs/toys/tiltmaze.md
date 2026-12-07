@@ -171,6 +171,12 @@ A wall bounce keeps 0.3 of the speed. A hole takes a ball under 4 units a second
 
 `tests/tiltmaze-roll.test.mjs`: roll, bounce, hole rule, clock and best, and the three boards.
 
+## Menu icon
+
+- On the Slate (Tom, 2026-12-06: "Yes, make it"; `stimming-uuzz`).
+- Round 1: `icons/spike-tiltmaze-1.html`. A, shaded object: the wooden box from above, two walls, three holes, a brass goal, one steel ball. D, isometric block: the same box as a thick block at 30 degrees.
+- A is on the menu until Tom picks (`shared/menu/icons/tiltmaze.js`). The pointer tilts the board and the ball rolls. A hole swallows it and a new ball drops in. The goal holds it and glows.
+
 ## Known issues
 
 - Boards 2 and 3 are not yet played through by hand (`stimming-jkga`).
@@ -178,7 +184,7 @@ A wall bounce keeps 0.3 of the speed. A hole takes a ball under 4 units a second
 - On a phone the board is small in portrait, and a finger on it can hide the ball.
 - Frame rate and a real phone are not yet checked.
 - Reduced motion is checked in code only.
-- No tab icon and no Slate tile yet (`stimming-jkga`).
+- No tab icon yet. Tom runs `tools/favicons.mjs`.
 
 ## Legacy build
 

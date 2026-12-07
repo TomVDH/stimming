@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T23:59:59Z
-updated_at: 2026-12-07T03:19:05Z
+updated_at: 2026-12-07T03:25:25Z
 parent: stimming-p0bu
 ---
 
@@ -15,4 +15,4 @@ Tilt maze (idea 280): one hands-on toy in Slate. Stack type: Scene (three.js 0.1
 - [x] 2 The look
 - [x] 3 The feel
 - [x] 4 Hardening and toy doc
-- [ ] Slate tile on its own bean with Tom's yes
+- [x] Slate tile on its own bean with Tom's yes (stimming-uuzz)
