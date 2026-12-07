@@ -2903,59 +2903,124 @@ vec3 chDoor(vec2 uv, float t) {
   vec3 art = mix(vec3(0.45, 0.65, 0.8), vec3(0.3, 0.55, 0.3), step(fr.y, -0.01 + 0.015 * sin(fr.x * 40.0)));
   return mix(col, art, fill(sdBox(fr, vec2(0.06, 0.042), 0.0), PX));
 }
-// Lovers' lane: a parked car rocks under the moon, windows steamed.
+// Lovers' lane: a car parked above the city lights rocks under the moon.
+// Its windows are steamed and glow; two heads lean close; hearts rise.
 vec3 chCar(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.03, 0.04, 0.12), vec3(0.12, 0.1, 0.25), uv.y) + stars2(uv, 0.994) * 0.5;
-  col = mix(col, vec3(0.95, 0.92, 0.8), fill(length((uv - vec2(0.8, 0.78)) * ASP) - 0.07, PX));
-  col = mix(col, vec3(0.04, 0.06, 0.05), step(uv.y, 0.28 + 0.05 * sin(uv.x * 3.0)));
+  vec2 p0 = uv * ASP;
+  vec3 col = mix(vec3(0.03, 0.04, 0.12), vec3(0.12, 0.1, 0.26), uv.y);
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    vec2 sp = vec2(h21(vec2(fi, 1.0)) * 1.2, 0.62 + 0.36 * h21(vec2(fi, 2.0)));
+    col += vec3(0.9, 0.9, 1.0) * (0.5 + 0.5 * sin(t * 1.5 + fi * 2.0)) * 0.7 * exp(-length(p0 - sp) * 110.0);
+  }
+  vec2 m = p0 - vec2(1.06, 0.78);
+  col += vec3(0.6, 0.6, 0.8) * 0.25 * exp(-length(m) * 6.0);
+  col = mix(col, vec3(0.95, 0.92, 0.8) - 0.12 * smoothstep(0.55, 0.7, fbm(m * 25.0)), fill(length(m) - 0.07, PX));
+  // City lights far below, out of focus.
+  col = mix(col, vec3(0.05, 0.05, 0.12), step(uv.y, 0.4));
+  for (int i = 0; i < 10; i++) {
+    float fi = float(i);
+    vec2 c = vec2(h21(vec2(fi, 5.0)) * 1.33, 0.31 + 0.08 * h21(vec2(fi, 6.0)));
+    col += mix(vec3(1.0, 0.75, 0.35), vec3(0.6, 0.8, 1.0), step(0.7, h21(vec2(fi, 7.0)))) * 0.35 * fill(length(p0 - c) - 0.012 - 0.01 * h21(vec2(fi, 8.0)), 0.01);
+  }
+  // The hilltop and a tree.
+  col = mix(col, vec3(0.03, 0.05, 0.04), step(uv.y, 0.28 + 0.05 * sin(uv.x * 3.0)));
+  vec2 tq = p0 - vec2(0.1, 0.55);
+  col = mix(col, vec3(0.02, 0.03, 0.03), fill(min(length(tq / vec2(1.2, 1.0)) - 0.13 + 0.04 * (fbm(tq * 10.0) - 0.5), sdBox(tq + vec2(0.0, 0.2), vec2(0.015, 0.12), 0.0)), PX));
+  // The car rocks now and then.
   float rock = sin(t * 9.0) * 0.014 * step(0.25, fract(t * 0.15));
-  vec2 p = rot(rock) * ((uv - vec2(0.45, 0.32)) * ASP);
+  vec2 p = rot(rock) * ((uv - vec2(0.48, 0.32)) * ASP);
   p.y -= abs(rock) * 0.5;
-  col = mix(col, vec3(0.5, 0.08, 0.12), fill(min(sdBox(p, vec2(0.32, 0.06), 0.04), sdBox(p - vec2(-0.03, 0.09), vec2(0.17, 0.06), 0.05)), PX));
+  float body = min(sdBox(p, vec2(0.32, 0.06), 0.04), sdBox(p - vec2(-0.03, 0.09), vec2(0.17, 0.06), 0.05));
+  vec3 bc = mix(vec3(0.3, 0.04, 0.08), vec3(0.6, 0.1, 0.15), smoothstep(-0.08, 0.06, p.y)) + vec3(0.5, 0.5, 0.7) * 0.4 * smoothstep(-0.02, 0.0, body) * step(0.0, p.y);
+  col = mix(col, bc, fill(body, PX));
+  col = mix(col, vec3(0.75, 0.78, 0.85), fill(sdBox(p - vec2(0.0, -0.05), vec2(0.34, 0.009), 0.005), PX));
+  col += vec3(1.0, 0.1, 0.1) * 0.5 * exp(-length(p - vec2(-0.34, 0.0)) * 25.0);
+  // The steamed windows glow; two heads lean in behind them.
   float win = min(sdBox(p - vec2(-0.1, 0.1), vec2(0.06, 0.035), 0.015), sdBox(p - vec2(0.05, 0.1), vec2(0.06, 0.035), 0.015));
-  col = mix(col, mix(vec3(0.75, 0.7, 0.75), vec3(0.92, 0.88, 0.92), fbm(p * 30.0)), fill(win, PX));
-  col = mix(col, vec3(0.05), fill(min(length(p - vec2(-0.2, -0.07)) - 0.05, length(p - vec2(0.2, -0.07)) - 0.05), PX));
-  float f = fract(t * 0.3);
-  return mix(col, vec3(1.0, 0.3, 0.45), step(sdHeart((p - vec2(0.0, 0.2 + f * 0.4)) / 0.05 + vec2(0.0, 0.5)), 0.0) * (1.0 - f));
+  float lean = 0.015 * smoothstep(-0.5, 1.0, sin(t * 0.5));
+  float heads = min(length(p - vec2(-0.08 + lean, 0.09)) - 0.03, length(p - vec2(0.03 - lean, 0.09)) - 0.03);
+  vec3 steam = mix(vec3(0.82, 0.62, 0.68), vec3(0.98, 0.85, 0.85), fbm(p * 14.0 + t * 0.1));
+  steam = mix(steam, vec3(0.45, 0.25, 0.32), smoothstep(0.02, -0.02, heads) * 0.7);
+  col = mix(col, steam, fill(win, PX));
+  col = mix(col, vec3(0.04), fill(min(length(p - vec2(-0.2, -0.07)) - 0.05, length(p - vec2(0.2, -0.07)) - 0.05), PX));
+  col = mix(col, vec3(0.6, 0.62, 0.68), fill(min(length(p - vec2(-0.2, -0.07)), length(p - vec2(0.2, -0.07))) - 0.02, PX));
+  // Hearts float up from the roof.
+  for (int i = 0; i < 2; i++) {
+    float f = fract(t * 0.3 + float(i) * 0.5);
+    float hd = sdHeart((p - vec2(0.03 * sin(f * 8.0 + float(i)), 0.2 + f * 0.4)) / 0.06 + vec2(0.0, 0.5));
+    col += vec3(1.0, 0.3, 0.45) * 0.3 * exp(-max(hd, 0.0) * 3.0) * (1.0 - f);
+    col = mix(col, vec3(1.0, 0.3, 0.45), fill(hd * 0.06, PX) * (1.0 - f));
+  }
+  return col;
 }
-// A banana peels itself in the spotlight, a strip at a time; a boa sways.
+// A banana peels itself in the spotlight between red curtains.
+// Strips fall open one at a time; a pink boa sways above.
 vec3 chBanana(vec2 uv, float t) {
   vec2 p = (uv - vec2(0.5, 0.18)) * ASP;
-  vec3 col = mix(vec3(0.1, 0.02, 0.06), vec3(0.45, 0.08, 0.18), smoothstep(0.6, 0.0, length(p * vec2(1.3, 0.8) - vec2(0.0, 0.3))));
-  col = mix(col, vec3(0.6, 0.1, 0.15), step(uv.y, 0.12) * 0.7);
+  vec3 col = mix(vec3(0.08, 0.02, 0.05), vec3(0.45, 0.08, 0.18), smoothstep(0.6, 0.0, length(p * vec2(1.3, 0.8) - vec2(0.0, 0.3))));
+  // The stage floor with a pool of light.
+  col = mix(col, vec3(0.25, 0.06, 0.08) + vec3(0.7, 0.4, 0.35) * 0.5 * smoothstep(0.3, 0.0, length((p - vec2(0.0, -0.04)) / vec2(1.0, 0.25))), step(uv.y, 0.12));
+  // Velvet curtains, folded, at both sides.
+  float cx = abs(uv.x - 0.5) + 0.02 * sin(uv.y * 5.0 + t * 0.5);
+  col = mix(col, vec3(0.55, 0.06, 0.1) * (0.45 + 0.55 * (0.5 + 0.5 * cos(uv.x * 60.0))), smoothstep(0.37, 0.38, cx));
   float ph = clamp(mod(t, 9.0) / 6.0, 0.0, 1.0);
   vec2 q = rot(0.08 * sin(t * 2.0)) * p;
-  col = mix(col, vec3(1.0, 0.95, 0.75), fill(sdSeg(q, vec2(0.0, 0.0), vec2(0.0, 0.46)) - 0.065, PX));
+  // The fruit: a cream cylinder, lit from the front.
+  float u = clamp(q.x / 0.065, -1.0, 1.0);
+  col = mix(col, vec3(1.0, 0.95, 0.75) * (0.65 + 0.35 * sqrt(1.0 - u * u)) + vec3(0.3) * smoothstep(0.5, 0.0, abs(u + 0.35)), fill(sdSeg(q, vec2(0.0), vec2(0.0, 0.46)) - 0.065, PX));
   vec2 pivot = vec2(0.0, 0.48);
   for (int i = 0; i < 3; i++) {
     float side = float(i) - 1.0, open = clamp(ph * 3.0 - float(i) * 0.7, 0.0, 1.0);
     vec2 r = rot(side * open * 2.4) * (q - pivot);
     float strip = sdBox(r - vec2(side * 0.03, -0.2), vec2(0.04, 0.2), 0.03);
     float show = i == 1 ? step(open, 0.5) : 1.0;
-    col = mix(col, mix(vec3(1.0, 0.85, 0.15), vec3(0.85, 0.65, 0.1), step(0.0, r.x)), fill(strip, PX) * show);
+    vec3 pc = mix(vec3(1.0, 0.85, 0.15), vec3(0.95, 0.9, 0.6), step(0.0, r.x * side) * step(0.3, open));
+    pc *= 0.75 + 0.25 * smoothstep(0.04, -0.02, abs(r.x - side * 0.03));
+    pc = mix(pc, vec3(0.35, 0.22, 0.08), smoothstep(-0.34, -0.38, r.y));
+    col = mix(col, pc, fill(strip, PX) * show);
   }
   col = mix(col, vec3(0.35, 0.25, 0.1), fill(sdBox(q - pivot - vec2(0.0, 0.03), vec2(0.02, 0.03), 0.01), PX));
+  // The boa: fluffy pink puffs on a swaying line.
   for (int i = 0; i < 18; i++) {
     float fi = float(i) / 17.0;
-    col = mix(col, vec3(1.0, 0.4, 0.75), fill(length(p - vec2(-0.3 + fi * 0.6, 0.3 + 0.08 * sin(fi * 6.0 + t * 2.0))) - 0.035 - 0.01 * vn(vec2(fi * 20.0, t)), PX));
+    vec2 b = p - vec2(-0.3 + fi * 0.6, 0.3 + 0.08 * sin(fi * 6.0 + t * 2.0));
+    float d = length(b) - 0.038 - 0.012 * vn(vec2(atan(b.y, b.x) * 2.0 + fi * 9.0, t));
+    col = mix(col, mix(vec3(0.9, 0.3, 0.6), vec3(1.0, 0.6, 0.85), smoothstep(-0.03, 0.03, b.y)), fill(d, 0.012));
   }
   return col;
 }
-// The cork wiggles, wiggles, then pops in a fountain of foam.
+// A champagne bottle shakes, shakes, then the cork pops.
+// Foam gushes from the neck under soft party lights.
 vec3 chBubbly(vec2 uv, float t) {
   vec2 p = (uv - vec2(0.5, 0.0)) * ASP;
-  vec3 col = mix(vec3(0.15, 0.05, 0.1), vec3(0.45, 0.15, 0.25), uv.y);
+  vec3 col = mix(vec3(0.12, 0.04, 0.1), vec3(0.42, 0.14, 0.25), uv.y);
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    vec2 c = vec2(-0.6 + fi * 0.25, 0.55 + 0.35 * h21(vec2(fi, 1.0)));
+    col += mix(vec3(1.0, 0.8, 0.4), vec3(1.0, 0.45, 0.7), h21(vec2(fi, 2.0))) * 0.2 * fill(length(p - c) - 0.05 - 0.03 * h21(vec2(fi, 3.0)), 0.025);
+  }
   float ph = mod(t, 6.0), pop = step(3.0, ph), f = clamp((ph - 3.0) / 3.0, 0.0, 1.0);
-  vec2 q = rot(-0.35) * (p - vec2(-0.1, 0.05));
-  col = mix(col, vec3(0.08, 0.25, 0.12), fill(min(sdBox(q - vec2(0.0, 0.2), vec2(0.09, 0.2), 0.05), sdBox(q - vec2(0.0, 0.48), vec2(0.035, 0.1), 0.02)), PX));
-  col = mix(col, vec3(0.9, 0.8, 0.4), fill(sdBox(q - vec2(0.0, 0.5), vec2(0.038, 0.06), 0.01), PX));
-  col = mix(col, vec3(0.95, 0.9, 0.8), fill(sdBox(q - vec2(0.0, 0.2), vec2(0.07, 0.06), 0.01), PX));
+  float shake = 0.04 * sin(t * 30.0) * smoothstep(1.2, 3.0, ph) * (1.0 - pop);
+  vec2 q = rot(-0.35 + shake) * (p - vec2(-0.1, 0.05));
+  // The bottle: dark green glass with a bold highlight, foil and label.
+  float bottle = min(sdBox(q - vec2(0.0, 0.2), vec2(0.09, 0.2), 0.05), sdBox(q - vec2(0.0, 0.48), vec2(0.035, 0.1), 0.02));
+  vec3 glass = vec3(0.05, 0.2, 0.1) * (0.7 + 0.5 * smoothstep(0.09, -0.05, q.x)) + vec3(0.7, 0.9, 0.75) * 0.5 * smoothstep(0.018, 0.0, abs(q.x + 0.05 - q.y * 0.02)) * step(q.y, 0.35);
+  col = mix(col, glass, fill(bottle, PX));
+  col = mix(col, vec3(0.9, 0.78, 0.35) * (0.7 + 0.4 * smoothstep(0.04, -0.03, q.x)), fill(sdBox(q - vec2(0.0, 0.5), vec2(0.04, 0.07), 0.012), PX));
+  col = mix(col, vec3(0.95, 0.9, 0.78), fill(sdBox(q - vec2(0.0, 0.2), vec2(0.075, 0.065), 0.01), PX));
+  col = mix(col, vec3(0.75, 0.1, 0.15), fill(sdBox(q - vec2(0.0, 0.2), vec2(0.075, 0.018), 0.0), PX));
+  // The cork wiggles out, then flies off spinning.
   vec2 tip = vec2(0.0, 0.6);
-  col = mix(col, vec3(0.75, 0.55, 0.35), fill(sdBox(q - tip - vec2(0.012 * sin(t * 30.0) * (1.0 - pop), f * 1.2), vec2(0.03, 0.03), 0.01), PX));
+  vec2 cq = rot(f * 12.0) * (q - tip - vec2(0.012 * sin(t * 30.0) * (1.0 - pop), 0.02 * smoothstep(1.5, 3.0, ph) + f * 1.2));
+  col = mix(col, vec3(0.78, 0.58, 0.36), fill(sdBox(cq, vec2(0.032, 0.035), 0.012), PX));
+  // The gush: a foam column, then a spray of blobs that fall.
+  float gush = sdSeg(q, tip, tip + vec2(0.02 * sin(t * 20.0), 0.35 * smoothstep(0.0, 0.15, f) * (1.0 - smoothstep(0.5, 1.0, f)))) - 0.03 - 0.01 * sin(q.y * 40.0 + t * 30.0);
+  col = mix(col, vec3(1.0, 0.97, 0.88), fill(gush, PX) * pop);
   for (int i = 0; i < 24; i++) {
     float fi = float(i), a = (h21(vec2(fi, 1.0)) - 0.5) * 0.9, sp = 0.4 + 0.8 * h21(vec2(fi, 2.0));
     vec2 d = tip + vec2(sin(a), cos(a)) * f * sp - vec2(0.0, f * f * 0.3);
-    col = mix(col, vec3(1.0, 0.97, 0.85), pop * fill(length(q - d) - 0.012 - 0.02 * f, PX) * (1.0 - f * 0.7));
+    col = mix(col, vec3(1.0, 0.97, 0.85), pop * fill(length(q - d) - 0.014 - 0.02 * f, PX) * (1.0 - f * 0.7));
   }
   return col;
 }
@@ -3019,24 +3084,37 @@ float seg7(vec2 p, int d) {
 float stars2(vec2 uv, float k) { return step(k, h21(floor(uv * vec2(160.0, 120.0)))); }
 // Film grain for the old-footage channels.
 float grain(vec2 uv, float t, float k) { return 1.0 - k + 2.0 * k * h21(floor(uv * vec2(160.0, 120.0)) + floor(t * 20.0)); }
-// A burlesque shadow on a lit blind; two big fans keep everything covered.
+// A burlesque shadow dances on a lit blind in a night window.
+// Two feather fans sweep and keep everything covered.
 vec3 chFans(vec2 uv, float t) {
   vec2 p = (uv - vec2(0.5, 0.0)) * ASP;
-  vec3 col = mix(vec3(0.95, 0.6, 0.35), vec3(0.9, 0.4, 0.3), uv.y) * (0.9 + 0.1 * step(0.5, fract(uv.y * 16.0)));
+  vec3 col = mix(vec3(0.98, 0.62, 0.32), vec3(0.88, 0.36, 0.28), uv.y);
+  col += vec3(1.0, 0.8, 0.5) * 0.3 * exp(-length(p - vec2(0.2, 0.72)) * 3.0);
+  col *= 0.9 + 0.1 * step(0.5, fract(uv.y * 14.0));
+  // The dancer's shadow, soft at the edges, swaying.
   vec2 q = p - vec2(0.04 * sin(t * 1.5), 0.0);
   float fig = length((q - vec2(0.0, 0.78)) / vec2(0.85, 1.0)) - 0.07;
   fig = min(fig, sdSeg(q, vec2(0.0, 0.7), vec2(0.0, 0.62)) - 0.025);
   float waist = 0.06 + 0.04 * smoothstep(0.45, 0.6, q.y) + 0.06 * smoothstep(0.38, 0.2, q.y) * smoothstep(0.0, 0.2, q.y);
   fig = min(fig, max(abs(q.x) - waist, max(q.y - 0.62, -q.y)));
   fig = min(fig, min(sdSeg(q, vec2(-0.04, 0.05), vec2(-0.06, -0.2)), sdSeg(q, vec2(0.04, 0.05), vec2(0.07, -0.2))) - 0.03);
-  col = mix(col, vec3(0.15, 0.05, 0.08), fill(fig, PX * 1.5));
+  col = mix(col, vec3(0.2, 0.06, 0.08), fill(fig, 0.012));
+  // Feather fans: scalloped tips, ribs in two tones.
   for (int i = 0; i < 2; i++) {
     float side = i == 0 ? -1.0 : 1.0, fi = float(i);
     vec2 r = rot(side * (0.4 + 0.5 * sin(t * 1.2 + fi * 3.14))) * (q - vec2(side * 0.14, 0.42 + 0.08 * sin(t * 1.2 + fi)));
-    float ang = atan(r.x, r.y);
-    col = mix(col, vec3(0.12, 0.04, 0.07), step(length(r), 0.26) * step(abs(ang), 1.1) * (0.8 + 0.2 * step(0.5, fract(ang * 6.0))));
+    float ang = atan(r.x, r.y), rad = length(r);
+    float fan = max(rad - 0.26 - 0.025 * abs(sin(ang * 9.0)), (abs(ang) - 1.15) * rad);
+    col = mix(col, vec3(0.14, 0.04, 0.07) * (0.85 + 0.25 * step(0.5, fract(ang * 9.0 / PI))), fill(fan, 0.01));
   }
-  return col;
+  // The window frame and the dark brick wall around it.
+  vec2 w = abs(uv - 0.5) - vec2(0.42, 0.43);
+  float frame = max(w.x, w.y);
+  vec2 bq = uv * vec2(8.0, 16.0);
+  bq.x += 0.5 * mod(floor(bq.y), 2.0);
+  vec3 brick = vec3(0.16, 0.08, 0.07) * (0.8 + 0.3 * h21(floor(bq))) * (0.6 + 0.4 * step(0.1, fract(bq.y)) * step(0.06, fract(bq.x)));
+  col = mix(col, vec3(0.1, 0.06, 0.05), step(0.0, frame));
+  return mix(col, brick, step(0.025, frame));
 }
 // Under the covers: the sheet heaves; two pairs of feet poke out and curl.
 vec3 chSheets(vec2 uv, float t) {
@@ -4439,7 +4517,7 @@ export const CH_LIGHT = [
   [0.45, 0.48, 0.51], [0.64, 0.55, 0.42], [0.8, 0.45, 0.3], [0.44, 0.2, 0.49], [0.85, 0.67, 0.83], [0.27, 0.27, 0.23],
   [0.11, 0.13, 0.18], [0.31, 0.39, 0.26], [0.66, 0.6, 0.53], [0.62, 0.7, 0.72], [0.6, 0.12, 0.1], [0.62, 0.51, 0.31],
   [0.2, 0.3, 0.35], [0.4, 0.55, 0.55], [0.89, 0.74, 0.63], [0.06, 0.2, 0.26], [0.89, 0.6, 0.6], [0.47, 0.3, 0.25],
-  [0.1,  0.1,  0.2], [0.4,  0.15,  0.2], [0.3,  0.12,  0.18], [0.85,  0.5,  0.32], [0.4,  0.22,  0.24], [0.4,  0.05,  0.12],
+  [0.11, 0.11, 0.22], [0.44, 0.15, 0.21], [0.29, 0.12, 0.19], [0.65, 0.39, 0.25], [0.4,  0.22,  0.24], [0.4,  0.05,  0.12],
   [0.5,  0.3,  0.32], [0.8,  0.75,  0.75], [0.25,  0.14,  0.1], [0.7,  0.7,  0.7], [0.15,  0.25,  0.2], [0.2,  0.5,  0.5],
   [0.8,  0.8,  0.75], [0.2,  0.5,  0.22], [0.25,  0.5,  0.45], [0.4,  0.3,  0.25], [0.75,  0.85,  0.9], [0.5,  0.6,  0.75],
   [0.65,  0.6,  0.65], [0.1,  0.35,  0.3], [0.35,  0.2,  0.4], [0.7,  0.3,  0.3], [0.05,  0.3,  0.08], [0.75,  0.6,  0.8],
