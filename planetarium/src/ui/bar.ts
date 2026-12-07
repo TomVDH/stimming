@@ -1,4 +1,4 @@
-// The bar: World (the tray), Moons, Turn, Info, Settings, How to play; the camera and card rows under Dev.
+// The bar: World (the tray), Moons, Filter, Turn, Info, Settings, How to play; the camera and card rows under Dev.
 import { initPage } from '../../../shared/stim.js';
 import { TOY, save } from '../setup.ts';
 import { state } from '../state.ts';
@@ -126,7 +126,7 @@ const bandKnobs: Record<string, number> = {};
 // The picked band's numbers; null is off.
 export function bandNow(): BandNumbers | null {
   readRows(ui, 'probeBand', bandKnobs);
-  const b = probeBand(String(ui.setting('band')?.value ?? 'off'));
+  const b = probeBand(bandShown);
   return b ? bandUniforms(b, bandKnobs) : null;
 }
 // Each band keeps its own Dev values, as each camera does.
@@ -134,7 +134,9 @@ const BANDS_KEY = `stimming.${TOY}.probe.bands`;
 const bandStore = (): Record<string, Record<string, number>> => {
   try { return JSON.parse(localStorage.getItem(BANDS_KEY) ?? '{}'); } catch { return {}; }
 };
+// The picked band: the bar's Filter and the Dev row share it; not stored.
 let bandShown = 'off';
+export const bandId = () => bandShown;
 function keepBand() {
   if (bandShown === 'off') return;
   readRows(ui, 'probeBand', bandKnobs);
@@ -151,15 +153,55 @@ function loadBand(id: string) {
 function pickBand(id: string) {
   keepBand();
   bandShown = id;
-  row('band')?.set(id);
   row('bandPick')?.set(id);
   loadBand(id);
+  setLabel('filter', filterLabel());
+  trayOf('filter')?.sync();
   H.post();
 }
 // A camera's or a band's numbers with its saved Dev values, for First light.
 export const probeOf = (cam: string): ProbeNumbers | null => { const l = probeLook(cam); return l ? probeUniforms(l, knobStore()[cam] ?? {}) : null; };
 export const bandOf = (id: string): BandNumbers | null => { const b = probeBand(id); return b ? bandUniforms(b, bandStore()[id] ?? {}) : null; };
 const BAND_OPTIONS = [{ value: 'off', label: 'Off' }, ...PROBE_BANDS.map(b => ({ value: b.id, label: b.name }))];
+
+// The Filter ribbon: Off, then the bands by kind.
+const BAND_GROUPS: [string, string[]][] = [
+  ['', ['off']],
+  ['Ultraviolet', ['lya', 'uv']],
+  ['Visible', ['clear', 'violet', 'blue', 'green', 'orange', 'red']],
+  ['Narrow', ['sodium', 'halpha', 'ch4w', 'ch4m', 'ch4s']],
+  ['Infrared', ['nir', 'hot5', 'thermal']],
+  ['Composite', ['cir', 'ch4rgb', 'sho', 'enhanced', 'uvfalse']],
+];
+const BAND_SHORT: Record<string, string> = {
+  off: 'Off', uv: 'UV 350', clear: 'Clear', violet: 'Violet 410', blue: 'Blue 450', green: 'Green 550', orange: 'Orange 615', red: 'Red 650',
+  sodium: 'Sodium 589', halpha: 'H-alpha 656', ch4w: 'Methane 619', ch4m: 'Methane 727', ch4s: 'Methane 889', nir: 'Near IR',
+  cir: 'Colour IR', ch4rgb: 'Methane RGB', sho: 'Hubble', enhanced: 'Enhanced', uvfalse: 'UV false',
+  lya: 'Lyman-alpha', hot5: '5 µm', thermal: 'Thermal 10 µm',
+};
+// A band this list leaves out still shows, at the end.
+const listed = new Set(BAND_GROUPS.flatMap(([, ids]) => ids));
+BAND_GROUPS.push(['More', PROBE_BANDS.map(b => b.id).filter(id => !listed.has(id))]);
+const bandInk = (id: string) => { const h = probeBand(id)?.hue ?? [1, 1, 1]; return `rgb(${h.map(v => Math.round(v * 255)).join(' ')})`; };
+// A filter in the tray icons' language: a mount, its glass, a glint.
+const INK = 'currentColor';
+const GLINT = `<path d="M20 26a14 14 0 0 1 10-8" stroke="${INK}" stroke-width="3" stroke-linecap="round" opacity="0.9"/>`;
+const MOUNT = `<circle cx="32" cy="32" r="19" stroke="${INK}" stroke-width="3" opacity="0.85"/>`;
+const bandGlyph = (id: string) => {
+  const b = probeBand(id);
+  // Off is the bare mount; a composite shows three glasses.
+  const glass = !b ? '' : b.m
+    ? [[26, 28], [38, 28], [32, 38]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="${INK}" opacity="0.4"/>`).join('')
+    : `<circle cx="32" cy="32" r="16" fill="${INK}" opacity="0.35"/><circle cx="29" cy="29" r="9" fill="${INK}" opacity="0.3"/>${GLINT}`;
+  return `<svg class="pl-glyph" viewBox="0 0 64 64" fill="none" aria-hidden="true">${glass}${MOUNT}</svg>`;
+};
+const BAND_TRAY = BAND_GROUPS.flatMap(([group, ids]) => ids.filter(id => id === 'off' || probeBand(id)).map(id => ({
+  value: id, label: BAND_SHORT[id] ?? probeBand(id)?.name ?? id, group, colour: bandInk(id), size: 0.55, preview: bandGlyph(id), aria: probeBand(id)?.name ?? 'Off',
+})));
+const FILTER_ICON = '<svg class="pl-turn" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M8.6 10.2a4 4 0 0 1 2.6-2.4"/></svg>';
+// Off reads Filter; a band reads its short name, the icon in its colour.
+const filterLabel = () => bandShown === 'off' ? `${FILTER_ICON}<span>Filter</span>`
+  : FILTER_ICON.replace('<svg ', `<svg style="color: color-mix(in oklch, ${bandInk(bandShown)}, white 25%)" `) + `<span>${BAND_SHORT[bandShown] ?? bandShown}</span>`;
 
 export const ui = initPage({ id: TOY, bar: {
   actions: [
@@ -177,17 +219,20 @@ export const ui = initPage({ id: TOY, bar: {
       ribbon: true, title: 'Moons', options: moonTray(w), closeKey: 'M', get: () => state.world, onPick: (v: string) => pickWorld(v as WorldId),
       onOpen: (on: boolean) => H.tray(on),
     } })),
+    // Tom, 2026-12-07: the filters as a bar control, a word and a ribbon.
+    { verb: 'filter', label: filterLabel(), key: 'F', onPress: () => trayOf('filter')?.toggle(), tray: {
+      ribbon: true, title: 'Filter', options: BAND_TRAY, closeKey: 'F', get: () => bandShown, onPick: (v: string) => pickBand(v),
+      onOpen: (on: boolean) => H.tray(on),
+    } },
     { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate() },
     { verb: 'info', label: 'Info', key: 'I', onPress: () => H.info() },
   ],
   quality: true,
   // Tom, 2026-12-06: the probe cameras are a player's setting.
-  // Tom, 2026-12-07: camera and filter start off and do not persist.
+  // Tom, 2026-12-07: the camera starts off and does not persist.
   settings: [
     { type: 'choice', id: 'probe', label: 'Camera', hint: 'See the world through a space probe\u2019s camera.', value: 'off', persist: false,
       options: PROBE_OPTIONS, onPick: (v: string) => pickProbe(v) },
-    { type: 'choice', id: 'band', label: 'Filter', hint: 'See the world in one wavelength band.', value: 'off', persist: false,
-      options: BAND_OPTIONS, onPick: (v: string) => pickBand(v) },
     // Tom, 2026-12-07: a longer lens for the orbit view.
     // Each value is the vertical view in degrees on a 35 mm frame.
     { type: 'choice', id: 'lens', label: 'Lens', hint: 'A longer lens stands farther out and flattens the globe.', value: '27', persist: true,
@@ -227,7 +272,7 @@ export const ui = initPage({ id: TOY, bar: {
     ...PROBE_MODS.flatMap(m => DEV_ROWS[m].rows.map(([id, label, min, max, step, value, hint]) => ({
       type: 'slider' as const, id: `${m}.${id}`, group: DEV_ROWS[m].group, label, hint, min, max, step, value, persist: true,
       onInput: () => { keepKnobs(); H.post(); } }))),
-    // The same pick as Settings › Filter: step the bands here to tune each.
+    // The same pick as the bar's Filter: step the bands here to tune each.
     { type: 'choice', id: 'bandPick', group: DEV_ROWS.probeBand.group, label: 'Filter', hint: 'The band these rows tune; each band keeps its own.', value: 'off',
       options: BAND_OPTIONS, onPick: (v: string) => pickBand(v) },
     ...DEV_ROWS.probeBand.rows.map(([id, label, min, max, step, value, hint]) => ({
@@ -244,6 +289,7 @@ export const ui = initPage({ id: TOY, bar: {
     ['W', 'World'],
     ['[', 'Previous or next world, [ and ]'],
     ['M', 'Moons of this world'],
+    ['F', 'Filter: one wavelength band'],
     ['T', 'Turn speed'],
     ['L', 'Back to the full view; Crest views: long lens, full or wide'],
     ['C', 'Camera cuts of this world; L goes back'],
@@ -257,7 +303,6 @@ export const ui = initPage({ id: TOY, bar: {
 shown = String(row('probe')?.value ?? 'off');
 row('probeCam')?.set(shown);
 loadKnobs(shown);
-bandShown = String(row('band')?.value ?? 'off');
 row('bandPick')?.set(bandShown);
 loadBand(bandShown);
 
@@ -268,8 +313,8 @@ const trayOf = (verb: string): Tray | null => {
 };
 // The open tray, else the world tray.
 export function tray(): Tray | null {
-  const m = trayOf(moonVerb(homeOf(state.world)));
-  return m?.isOpen ? m : trayOf('world');
+  const m = trayOf(moonVerb(homeOf(state.world))), f = trayOf('filter');
+  return m?.isOpen ? m : f?.isOpen ? f : trayOf('world');
 }
 // Each world's Moons shows only on that world and its moons.
 const setLabel = (verb: string, html: string) => { const a = ui.action(verb); if (a) a.label = html; };

@@ -1,6 +1,6 @@
 // Planetarium: boot. The bar loads first, so stored picks set the scene.
 import { Group } from 'three/webgpu';
-import { H, ui, tray, pickWorld, probeNow, bandNow, probeOf, bandOf } from './ui/bar.ts';
+import { H, ui, tray, pickWorld, probeNow, bandNow, bandId, probeOf, bandOf } from './ui/bar.ts';
 import { onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
 import { makeRail } from '../../shared/catalog/rail.js';
 import { canvas, fail, introDone, markReady, stage } from './setup.ts';
@@ -221,9 +221,9 @@ try {
     // On a moon, its world turns on in the sky.
     turnWorldOf(globes, state.world, sec);
     // Titan's ground shows through its haze in the near infrared.
-    titan.see(String(ui.setting('band')?.value ?? 'off'));
+    titan.see(bandId());
     // Venus's hot ground glows through its night side in the near infrared.
-    venus.see(String(ui.setting('band')?.value ?? 'off'));
+    venus.see(bandId());
     system();
     clockOn = info.clock.tick(state.world, clockState());
     rig.step(dt, pace);
