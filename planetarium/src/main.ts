@@ -161,7 +161,7 @@ try {
   H.zoom = dz => { if (!tray()?.isOpen) { rig.zoomBy(dz); loop.wake(); } };
   H.camera = () => loop.request();
   H.sun = () => loop.request();
-  H.post = () => { view.post.grain.value = n('grain'); view.post.setSplit(n('split')); view.post.setDirt(n('dirt')); loop.request(); };
+  H.post = () => { view.post.grain.value = n('grain'); view.post.setSplit(n('split')); view.post.hal.value = n('halation'); view.post.setDirt(n('dirt')); loop.request(); };
   H.earth = () => {
     air.strength.value = 3 * n('air');
     aurora.strength.value = n('aurora');
