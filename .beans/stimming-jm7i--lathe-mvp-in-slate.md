@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:48:12Z
-updated_at: 2026-12-07T00:30:52Z
+updated_at: 2026-12-07T00:33:57Z
 parent: stimming-p0bu
 ---
 
@@ -42,3 +42,5 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - Bench PBR: drawn oak colour, roughness and normal maps on a rounded slab (Tom: pbr the table).
 
 - 2026-12-06: cursor pass. A white ring on the wood, an amber dot while cutting; the bar keeps its arrow (Tom: "confusing when we take control of the tool").
+
+- 2026-12-06: tool shading. Satin steel with polish lines, dull brass, ash with raised grain; wall tools keep their steel bright.

@@ -195,3 +195,28 @@ export function benchMaps() {
   nx.putImageData(img, 0, 0);
   return { map: tex(colC, true), roughnessMap: tex(rC, false), normalMap: tex(nC, false) };
 }
+
+// Tool steel, polished along the bar: fine lines along v, satin patches.
+// Returns a roughness and metalness map (G and B) and a bump map.
+export function steelMaps() {
+  const orm = canvas(), bump = canvas();
+  const oc = orm.getContext('2d'), bc = bump.getContext('2d');
+  if (!oc || !bc) return {};
+  const oi = oc.createImageData(S, S), bi = bc.createImageData(S, S);
+  const line = noise(256, 71), patch = noise(6, 73);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S, i = (y * S + x) * 4;
+    // The lines run along v: sample stretched along v only.
+    const s = line(u, v * 0.02);
+    const pa = patch(u, v);
+    oi.data[i] = 255;
+    oi.data[i + 1] = 255 * (0.3 + 0.16 * s + 0.1 * smooth(0.5, 0.85, pa));
+    oi.data[i + 2] = 255;
+    oi.data[i + 3] = 255;
+    bi.data[i] = bi.data[i + 1] = bi.data[i + 2] = 255 * (0.5 + 0.1 * s);
+    bi.data[i + 3] = 255;
+  }
+  oc.putImageData(oi, 0, 0); bc.putImageData(bi, 0, 0);
+  const o = tex(orm, false);
+  return { roughnessMap: o, metalnessMap: o, bumpMap: tex(bump, false) };
+}

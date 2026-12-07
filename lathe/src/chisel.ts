@@ -6,6 +6,7 @@ import {
   SRGBColorSpace, Vector2,
 } from 'three';
 import { room } from './env.ts';
+import { steelMaps } from './scene/finish.ts';
 
 // Bar radius, the steel showing past the ferrule, the flute depth and width.
 export const BAR = 0.034;
@@ -14,11 +15,14 @@ const FLUTE = 0.022, FLUTE_W = 0.024;
 // The bevel angle from the bar axis, and how far the wings sweep back.
 const BEVEL = 38 * Math.PI / 180, SWEEP = 28;
 
+// Polished tool steel: satin, so the bright room blurs in it.
 const steel = new MeshPhysicalMaterial({
-  color: 0xc9ccd0, metalness: 1, roughness: 0.22, envMap: room, envMapIntensity: 1.1,
+  ...steelMaps(), color: 0xa2a6ab, metalness: 1, roughness: 1, bumpScale: 0.3,
+  envMap: room, envMapIntensity: 0.32,
 });
+// Old brass: a little dull and dark.
 const brass = new MeshPhysicalMaterial({
-  color: 0xd2a650, metalness: 1, roughness: 0.32, envMap: room, envMapIntensity: 1,
+  color: 0xb08a4c, metalness: 1, roughness: 0.4, envMap: room, envMapIntensity: 0.7,
 });
 
 // The bar: a cylinder along +z, then the flute pressed into the top,
@@ -46,18 +50,26 @@ function bladeGeometry() {
   return g;
 }
 
-// Long grain streaks for the handle, drawn once into a small canvas.
+// Oiled ash: long grain lines along the handle, drawn once.
+// The lines double as the bump map, so the dark lines sit low.
 function ashTexture() {
   const c = document.createElement('canvas');
-  c.width = 128; c.height = 512;
+  c.width = 256; c.height = 512;
   const g = c.getContext('2d');
   if (!g) return null;
-  g.fillStyle = '#8a5a33';
+  g.fillStyle = '#93673f';
   g.fillRect(0, 0, c.width, c.height);
-  for (let i = 0; i < 90; i++) {
-    const x = Math.random() * c.width, w = 0.5 + Math.random() * 2.5;
-    g.fillStyle = Math.random() < 0.6 ? `rgba(60,34,16,${0.15 + Math.random() * 0.3})` : `rgba(190,140,90,${0.1 + Math.random() * 0.2})`;
-    g.fillRect(x, 0, w, c.height);
+  for (let i = 0; i < 220; i++) {
+    const x = Math.random() * c.width, w = 0.4 + Math.random() * 1.6;
+    const dark = Math.random() < 0.65;
+    g.fillStyle = dark ? `rgba(58,34,18,${0.12 + Math.random() * 0.3})` : `rgba(196,150,100,${0.08 + Math.random() * 0.16})`;
+    // Each line wanders a little along the length.
+    g.beginPath();
+    g.moveTo(x, 0);
+    for (let y = 0; y <= c.height; y += 32) g.lineTo(x + Math.sin(y * 0.01 + i) * 2, y);
+    g.lineTo(x + w, c.height);
+    for (let y = c.height; y >= 0; y -= 32) g.lineTo(x + w + Math.sin(y * 0.01 + i) * 2, y);
+    g.fill();
   }
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
@@ -82,9 +94,10 @@ export function makeChisel() {
   const ferrule = new Mesh(new CylinderGeometry(0.047, 0.047, 0.09, 40), brass);
   ferrule.rotation.x = Math.PI / 2;
   ferrule.position.z = BLADE + 0.035;
+  const map = ashTexture();
   const ash = new MeshPhysicalMaterial({
-    color: new Color(0xffffff), map: ashTexture(), roughness: 0.5, clearcoat: 0.45,
-    clearcoatRoughness: 0.35, envMap: room, envMapIntensity: 0.6,
+    color: new Color(0xffffff), map, bumpMap: map, bumpScale: 0.6, roughness: 0.55,
+    clearcoat: 0.3, clearcoatRoughness: 0.4, envMap: room, envMapIntensity: 0.45,
   });
   const handle = new Mesh(handleGeometry(), ash);
   handle.position.z = BLADE + 0.075;

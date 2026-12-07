@@ -65,11 +65,11 @@ sizes.forEach((s, i) => {
   tool.scale.setScalar(s);
   tool.rotation.set(0, Math.PI / 2, rnd(-0.3, 0.3));
   tool.position.set(x, y, WALL_Z + 0.08);
-  // On the dark wall the steel mirrors the room less than the tool in hand.
+  // On the dark wall the handles take less of the room than in hand.
   tool.traverse(o => {
     if (!(o instanceof Mesh)) return;
     const m = (o.material as MeshPhysicalMaterial).clone();
-    m.envMapIntensity *= 0.35;
+    m.envMapIntensity *= m.metalness > 0.5 ? 0.9 : 0.45;
     o.material = m;
   });
   scene.add(tool);
