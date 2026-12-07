@@ -134,6 +134,9 @@ lensGeo.translate(0, 0, -DOME * Math.cos(cap));
   const p = lensGeo.attributes.position, uv = lensGeo.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (2 * R) + 0.5, p.getY(i) / (2 * R) + 0.5);
 }
+// Pressed glass is thick: its edge shows as a glass band inside the door.
+const EDGE = 0.016;
+const edgeGeo = new CylinderGeometry(R, R, EDGE, 48, 1, true).rotateX(Math.PI / 2).translate(0, 0, -EDGE / 2);
 const gasket = new TorusGeometry(R + 0.003, 0.006, 8, 48);
 
 // The visor: an open hood over the top two thirds, longer at the top.
@@ -169,13 +172,16 @@ ORDER.forEach((lamp, i) => {
   put(new Mesh(bulbGeo, bulb), head, 0, y, mouth - BOWL + FOCUS).userData.see = true;
   const coil = new MeshBasicMaterial({ color: new Color(0) });
   put(new Mesh(coilGeo, coil), head, 0, y, mouth - BOWL + FOCUS).userData.see = true;
-  // Ribbed glass: it bends the view of the bowl and tints what passes.
+  // Thick ribbed glass: deep colour, it bends and splits the view behind.
   const glass = new MeshPhysicalMaterial({
-    color: TINT[lamp], transmission: 1, thickness: 0.006, ior: 1.52, roughness: 0.1, metalness: 0,
-    clearcoat: 1, clearcoatRoughness: 0.03, normalMap: normals, normalScale: new Vector2(1, 1),
+    color: new Color(TINT[lamp]).multiplyScalar(0.7), transmission: 0.7, thickness: 0.03, ior: 1.52,
+    roughness: 0.12, metalness: 0, dispersion: 0.3,
+    attenuationColor: new Color(TINT[lamp]), attenuationDistance: 0.035,
+    clearcoat: 1, clearcoatRoughness: 0.03, normalMap: normals, normalScale: new Vector2(1.4, 1.4),
     emissive: new Color(LIGHT[lamp]), emissiveMap: face, emissiveIntensity: 0,
   });
   put(new Mesh(lensGeo, glass), head, 0, y, front + 0.008).userData.see = true;
+  put(new Mesh(edgeGeo, glass), head, 0, y, front + 0.008).userData.see = true;
   put(new Mesh(gasket, rubber), head, 0, y, front + 0.008);
   const z0 = front + 0.012 + VL / 2;
   put(new Mesh(visorGeo, paint), head, 0, y, z0);

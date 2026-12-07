@@ -34,7 +34,7 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 - From 00:00 to 06:00 the amber lamp blinks, 1 s period.
 - Filament lamps: a lamp fades on and off with a 25 ms time constant.
 - The signal clock stops while the tab is hidden.
-- A lens is transmissive ribbed glass. The bowl, the bulb and the filament sit behind it, so the glass bends the view of them.
+- A lens is thick ribbed pressed glass: deep colour, 70 percent transmission, 30 mm optical thickness, slight dispersion. Its 16 mm edge shows inside the door. The bowl, the bulb and the filament sit behind it, dim through the glass.
 - The filament is the brightest thing in the scene. The bloom catches it.
 - The flare is a screen shader, not a card. The housing and the visor hide it: nineteen rays per lens test what is in view. The seen share eases over 60 ms. The flare uses the camera of the current frame.
 - Keep it apart from Green wave and Crossing button.
