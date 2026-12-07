@@ -118,13 +118,13 @@ A red supergiant with a neutron star sunk into its core, as Kip Thorne and Anna 
 
 ## The quasar (bean `stimming-vd4z`)
 
-3C 273, the first quasar found (Tom, 2026-11-24): a hole of about 260 million suns, feeding hard. Overhauled (Tom, 2026-11-24: "significantly overhaul"): the black hole trace with the volumetric layer, plus the parts of a quasar's unified model.
+3C 273, the first quasar found (Tom, 2026-11-24): a hole of about 890 million suns, feeding hard. Overhauled (Tom, 2026-11-24: "significantly overhaul"): the black hole trace with the volumetric layer, plus the parts of a quasar's unified model.
 
 - A blazing disc: brighter and hotter than the holes', its hot inner part violet white, its outer part amber.
 - A dusty band round it, 24 to 36 Schwarzschild radii out (Tom, 2026-11-24: flat, much less tall): Worley billows of dust with clear holes between them, so the light behind shows through. The band is denser in its middle, its inner edge is sharp, and its top and bottom feather off as volume. Past its middle it tapers to a third of its height and fans out into trailing spiral fingers that thin and fade by 40 radii (Tom, 2026-11-24). The billows stretch along the orbit and lean back with the shear, so they trail as chevrons; the band turns once in about 2.6 minutes. The disc lights its face and its inner edge burns; each billow shades its own far side. The orbit tilts about 22 degrees, so the eye looks over the band into the nucleus, as a quasar is seen.
 - Broad-line clouds (Tom, 2026-11-24): a cloud layer above the disc and one below, 8 to 28 radii out, rising as the disc flares. Worley billows give them structure, and they break into separate masses toward their edges; cloud between a point and the hole shades it, so the near side catches the light. They turn once in about 73 s, in trailing chevrons. A few soft round clumps ride among them, each whole in its own cell; each shell of cells turns at its own Kepler rate. Winds: faint streaks blown off the disc's faces at 30 to 60 degrees, streaming out and fading by 36 radii. The band, the clouds and the winds take four samples a step along the bent ray (eight in the band), offset by a still per-pixel dither, so no step bands and no flicker.
 - The jet leaves along the spin axis a few radii out and opens about 5 degrees. Two helical strands wind round its column, the near strand brighter, so the twist reads in depth; knots sit at even steps of log distance and travel out. Beaming: the jet toward the eye shines; the counter-jet keeps about a third (Tom, 2026-11-24), so a beam shows below the hole too.
-- Far out it reads as its name says, quasi-stellar: a point of light with a jet. The full view stands 4.2 times farther back, so the band fits. Its horizon is about 1,100 suns wide, so it stands beside VY CMa in the tray.
+- Far out it reads as its name says, quasi-stellar: a point of light with a jet. The full view stands 4.2 times farther back, so the band fits. The toy draws its horizon 1,100 suns wide, from an older mass of 260 million, so it stands beside VY CMa in the tray; 890 million suns give about 3,800.
 
 ## The striking and far stars (Tom, 2026-11-24)
 
@@ -189,7 +189,7 @@ The model runs in star units: the star's radius is always 696, so on our sun one
 
 | Star | Radius (suns) | Look |
 |---|---|---|
-| Zeta Ophiuchi (O) | 8 | Violet blue to white, deep violet prominences, strong rays. A fast spinner seen side-on: its equator 15 percent wider than its poles, and darker |
+| Zeta Ophiuchi (O) | 9.1 | Violet blue to white, deep violet prominences, strong rays. A fast spinner seen side-on: its equator 15 percent wider than its poles, and darker |
 | Regulus (B) | 4.2 | Blue white, lilac prominences. Spun almost to breaking, seen side-on: its equator a third wider than its poles, and about half as bright (Tom, 2026-12-06) |
 | Vega (A) | 2.7 | Near pure white, pale blue prominences. A fast spinner shown side-on, not pole-on as from the earth (Tom, 2026-11-23): its equator a fifth wider than its poles, the poles hot and bright, the equator about 2000 K cooler and about half as bright (Tom, 2026-12-06) |
 | Sirius | 1.71 | Blue white, pale rose prominences; its chromosphere rim is faint (0.1), so no pink line rings the limb (Tom, 2026-11-24) |
@@ -201,7 +201,7 @@ The model runs in star units: the star's radius is always 696, so on our sun one
 | WISE 0855 (Y brown dwarf) | 0.1 | Dark maroon and slate, the coldest; no loops or prominences. The same lit-from-below cloud deck as Luhman 16, dimmer: four slow bands of water ice cloud, calmer |
 | T Tauri (protostar) | 3 | Amber in a light dusty envelope, red prominences, hard flares. A ringed dust disk circles it at a slant, from 1.3 radii out, with two dark gaps where young planets clear lanes; its inner rim glows, its near side crosses the star and dims it, and it turns faster near the star. The disk is a 3D dust volume (bean `stimming-a0xp`, Tom, 2026-12-06: "use quasar ring bands here as well"): the quasar band's Worley billows, two bright rings and the gaps, baked once on first show into 512 × 96 × 32 (QBAKE `uWhich` 3) and marched front to back in 32 steps; it flares as x^1.25, 0.11 radii thick at one radius. A jet leaves each pole, with bright knots that travel outward. On the full view, dust puffs from the cloud it formed in turn round it (bean `stimming-fwhc`, Tom, 2026-12-06) |
 | Arcturus (red giant) | 25.4 | Orange, rose prominences, large granules, light dust |
-| Rigel | 78.9 | Cold blue steel to white, lilac prominences, strong rays |
+| Rigel | 74 | Cold blue steel to white, lilac prominences, strong rays |
 | Betelgeuse | 764 | Rust and orange; a handful of giant cells, deep limb darkening, a dusty envelope. The cells heave the limb in and out by up to about 6% of the radius, a hot rising cell bulging and bright, a sinking one dim; they churn with Turn, a lobe living about 40 s at ×10, 4 s at ×100, nearly still at real time (Tom, 2026-11-24). On the full view, dust puffs turn round it, thinner than VY CMa's (bean `stimming-fwhc`, Tom, 2026-12-06) |
 | VY CMa | 1420 | Blood red, brown shadows; giant cells, a thick envelope of dust arcs and knots. The cells heave the limb most of all, up to about 8% of the radius, as Betelgeuse's do (Tom, 2026-11-24); Arcturus heaves faintly, about 1.5%. On the full view, slight dust puffs turn round it and now and then hide part of the disk (bean `stimming-fwhc`, Tom, 2026-12-06). Hubble's nebula (`nebArc` 1.2, `uNebArc`, bean `stimming-pxz6`, Tom, 2026-12-06): five wobbling, fraying dust arcs centred a little off the star, knots and a soft reflection glow, from about 1.5 R out, heaviest to the south and west; it hangs in space and turns with a drag. Not to scale |
 | Sirius B | 0.0084 | A white dwarf, cyan white and smooth: no granules, no corona (Tom, 2026-12-06) |
@@ -213,8 +213,8 @@ Every star turns on its own axis at its true rate, sped up by its own factor (To
 |---|---|---|---|
 | Luhman 16 | 5.3 h | 60 s | ×320 |
 | WISE 0855 | about 10 h (an estimate) | 63 s | ×570 |
-| Vega | 12.5 h | 64 s | ×700 |
 | Regulus | 16 h | 65 s | ×870 |
+| Vega | 16.3 h | 65 s | ×900 |
 | Zeta Ophiuchi, Sirius B, S5-HVS1, Fomalhaut | about 1 day (estimates) | 67 s | ×1,300 |
 | VFTS 352 (the orbit) | 27 h | 68 s | ×1,400 |
 | T Tauri | 2.8 days | 72 s | ×3,300 |
@@ -224,7 +224,7 @@ Every star turns on its own axis at its true rate, sped up by its own factor (To
 | Beta Lyrae (the orbit) | 12.9 days | 80 s | ×14,000 |
 | Procyon, XX Trianguli, Sun | 23 to 25.4 days | 83 s | ×26,000 for the Sun |
 | Proxima | 83 days | 89 s | ×81,000 |
-| Rigel | about 160 days (an estimate) | 92 s | ×150,000 |
+| Rigel | about 100 days (an estimate) | 90 s | ×96,000 |
 | Mira, R Leporis (the beat) | 332 and 427 days | 96 and 97 s | ×300,000 and ×380,000 |
 | Arcturus | about 2 years | 99 s | ×630,000 |
 | WR 140 (the orbit) | 7.9 years | 106 s | ×2.4 million |

@@ -1,7 +1,7 @@
 // Solar loop: what the star card says about each star.
 // Sources: SIMBAD-cited Wikipedia values, the ATNF Pulsar Catalogue, Joyce et al. 2020.
 // Black holes: GRAVITY Collaboration 2022 (Sagittarius A*); Miller-Jones et al. 2021 (Cygnus X-1).
-// 3C 273: GRAVITY Collaboration 2018 (its mass); Hipparcos measured it as a star.
+// 3C 273: its mass, about 886 million suns, after Wikipedia; Hipparcos measured it as a star.
 // WR 124: Hamann et al. 2019 (radius, age); the Gaia distance.
 // Thorne-Zytkow object: Thorne and Zytkow 1977; model sizes after Farmer et al. 2023.
 // status: what is known of an object that is only predicted. core: what hides inside.

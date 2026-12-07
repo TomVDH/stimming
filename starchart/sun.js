@@ -173,12 +173,12 @@ export const STARS = {
     disk: [1.7, 0.8, 0.1, 0.45], disk2: [40, 1.2, 0.7, 0.15], tex: [120, 12, 0.2, 0.7],
     wide: 'none', long: 'none', root: 261.63,
   },
-  // Zeta Ophiuchi: an O star, eight suns wide, hot violet blue.
+  // Zeta Ophiuchi: an O star, nine suns wide, hot violet blue.
   // It is a runaway: its bow shock glows ahead of it, seen as the view pulls back.
   zetaoph: {
     ...FLARE, crown: 0, flare: 0.25, clumps: 0.6, day: 1.0, rain: 0.2, oblate: 0.15, grav: [0, 1, 0, 0.35],
     bow: { kind: 0, heading: 2.35, size: 6, col: [1, 0.36, 0.3] },
-    row: 8, rsun: 8, expo: 0.95, hotW: 1, coolW: 0.8, loop: 0.5, prom: 0.45, dust: 0, rays: 1.25,
+    row: 8, rsun: 9.1, expo: 0.95, hotW: 1, coolW: 0.8, loop: 0.5, prom: 0.45, dust: 0, rays: 1.25,
     hal: [0.5, 0.6, 1], streak: [0.5, 0.65, 1],
     disk: [1.5, 0.1, 0.05, 0.45], disk2: [100, 0, 0.3, 0.08], tex: [80, 9, 0.08, 0.38],
     wide: 'none', long: 'none', root: 164.81,
@@ -208,7 +208,7 @@ export const STARS = {
   // Its equator is a fifth wider than its poles, and 2000 K cooler.
   // The equator is about half as bright as the poles.
   vega: {
-    ...FLARE, crown: 0, flare: 0.25, day: 0.52, oblate: 0.19, grav: [0, 1, 0, 0.3],
+    ...FLARE, crown: 0, flare: 0.25, day: 0.68, oblate: 0.19, grav: [0, 1, 0, 0.3],
     row: 10, rsun: 2.7, expo: 1, hotW: 1, coolW: 1, loop: 0.4, prom: 0.45, dust: 0, rays: 1,
     hal: [0.8, 0.85, 1], streak: [0.75, 0.82, 1],
     disk: [1.4, 0.08, 0.1, 0.4], disk2: [70, 0.35, 0.3, 0.06], tex: [120, 10, 0.05, 0.5],
@@ -304,10 +304,10 @@ export const STARS = {
     disk: [1.5, 0.5, 0.06, 0.4], disk2: [90, 0.25, 0.3, 0.07], tex: [70, 8, 0.08, 0.42],
     wide: 'none', long: 'none', root: 130.81,
   },
-  // Rigel: a blue supergiant, 79 suns wide.
+  // Rigel: a blue supergiant, 74 suns wide.
   rigel: {
-    ...FLARE, crown: 0, flare: 0.25, clumps: 0.8, day: 160, rain: 0.3,
-    row: 2, rsun: 78.9, expo: 1, hotW: 1, coolW: 0.8, loop: 0.55, prom: 0.55, dust: 0, rays: 1.1,
+    ...FLARE, crown: 0, flare: 0.25, clumps: 0.8, day: 100, rain: 0.3,
+    row: 2, rsun: 74, expo: 1, hotW: 1, coolW: 0.8, loop: 0.55, prom: 0.55, dust: 0, rays: 1.1,
     hal: [0.55, 0.7, 1], streak: [0.5, 0.75, 1],
     disk: [1.5, 0.1, 0.05, 0.42], disk2: [95, 0, 0.3, 0.08], tex: [60, 8, 0.1, 0.4],
     wide: 'none', long: 'none', root: 329.63,
@@ -444,7 +444,8 @@ export const STARS = {
     disk: [0, 0, 0, 0], disk2: [60, 0, 0, 0], tex: [60, 5, 0, 0.35],
     wide: 'none', long: 'none', root: 82.41,
   },
-  // 3C 273: the first quasar found, a hole of 260 million suns feeding hard.
+  // 3C 273: the first quasar found, a hole of about 890 million suns feeding hard.
+  // Its horizon here is 1,100 suns, from an older mass of 260 million.
   // A blue-white disc and a one-sided jet with knots that travel out.
   qso: {
     ...FLARE, rope: 0, ribbon: 0, rain: 0, bubble: 0, sat: 0,
