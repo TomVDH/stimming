@@ -22,6 +22,8 @@ export const woodU = {
   // How much of the flecks, the streaks and the pores show.
   uFleckAmt: { value: kind.fleckAmt },
   uStreakAmt: { value: kind.streakAmt },
+  // How close the streaks lie across the grain.
+  uStreakFreq: { value: kind.streakFreq ?? 1 },
   uPoreAmt: { value: kind.poreAmt },
   // Burl: how much the grain swirls, and the colour of its eyes.
   uBurl: { value: kind.burl ?? 0 },
@@ -65,7 +67,8 @@ Wd wood(vec3 p, float fine) {
   float d = length(q) + uWobble * (wNoise(s * vec3(0.7, 2.5, 2.5)) - 0.5) * 2.0;
   // Burl: the rings swirl every way, not along the grain.
   float eye = 0.0, halo = 0.0;
-  if (uBurl > 0.0) {
+#ifdef W_BURL
+  {
     d += uBurl * ((wNoise(s * 4.0) - 0.5) * 0.45 + (wNoise(s * 13.0) - 0.5) * 0.3 + (wNoise(s * 37.0) - 0.5) * 0.1);
     // Eyes: one knot per cell at most, kept off the cell walls.
     vec3 cell = floor(s * 5.0), f = fract(s * 5.0);
@@ -82,6 +85,7 @@ Wd wood(vec3 p, float fine) {
     float on2 = step(1.0 - 0.4 * uBurl, wHash(c2 + 11.0)) * step(0.4, wNoise(s * 3.0 + 9.0));
     eye = max(eye, on2 * (1.0 - smoothstep(0.06, 0.12, r2)));
   }
+#endif
   float ring = fract(d * uRings);
   // Late wood: a band that darkens toward the ring line, then a sharp edge.
   float late = smoothstep(0.5, 0.95, ring) * (1.0 - smoothstep(0.95, 1.0, ring));
@@ -90,22 +94,49 @@ Wd wood(vec3 p, float fine) {
   // Pores: finer streaks, faded out when they would shimmer.
   float pore = fine > 0.0 ? mix(0.5, wNoise(s * vec3(6.0, 160.0, 160.0)), fine) : 0.5;
   // Rays: short dark flecks, the mark of beech.
-  float fleck = smoothstep(0.8, 0.92, wNoise(s * vec3(55.0, 120.0, 120.0)));
+  float fleck = 0.0;
+#ifdef W_FLECK
+  fleck = smoothstep(0.8, 0.92, wNoise(s * vec3(55.0, 120.0, 120.0)));
+#endif
   // Colour drifts slowly through the blank, as in a real board.
   float drift = wNoise(s * vec3(0.6, 3.0, 3.0));
   vec3 c = mix(uEarly, uLate, late);
   // Pores darken by their amount; beech keeps its 0.9 floor.
   c *= (1.0 - 0.714 * uPoreAmt + uPoreAmt * pore) * (0.92 + 0.14 * drift) * (0.95 + 0.08 * fibre);
   // Streaks: dark mineral bands that follow the grain a long way.
-  float streak = smoothstep(0.55, 0.8, wNoise(s * vec3(0.5, 4.0, 4.0) + vec3(0.0, d * 3.0, 0.0)));
+  // Close streaks wander and have sharper edges.
+  float streak = 0.0;
+#ifdef W_STREAK
+  float sf = uStreakFreq - 1.0;
+  vec3 sw = s;
+#ifdef W_WAVY
+  sw += sf * 0.07 * vec3(0.0, wNoise(s * vec3(2.5, 1.0, 1.0)), wNoise(s * vec3(2.5, 1.0, 1.0) + 3.0));
+#endif
+  streak = smoothstep(0.55, 0.55 + 0.25 / uStreakFreq, wNoise(sw * vec3(0.5, 4.0 * uStreakFreq, 4.0 * uStreakFreq) + vec3(0.0, d * 3.0 * uStreakFreq, 0.0)));
+#ifdef W_WAVY
+  {
+    // Olive: thin wavy lines along the grain, bunched where the figure is.
+    float v = wNoise(sw * vec3(0.18, 1.6 * uStreakFreq, 1.6 * uStreakFreq)) * 8.0 + d * 3.0;
+    float e = abs(fract(v) - 0.5);
+    float line = 1.0 - smoothstep(0.045, 0.045 + max(0.03, fwidth(v)), e);
+    // Each line darkens and fades along its length.
+    line *= 0.55 + 0.45 * wNoise(vec3(floor(v) * 7.0, s.x * 1.5, 0.0));
+    float bunch = smoothstep(0.25, 0.55, wNoise(s * vec3(0.4, 2.0, 2.0) + 7.0));
+    streak = max(streak * 0.45, line * bunch);
+  }
+#endif
+#endif
   c = mix(c, uStreak, streak * uStreakAmt);
   c = mix(c, uFleck, fleck * uFleckAmt);
+#ifdef W_BURL
   // Burl is patchy: dark clouds drift through it.
   c *= 1.0 - uBurl * 0.35 * smoothstep(0.45, 0.75, wNoise(s * 2.2 + 5.0));
   // An eye is a dark knot in a pale ring.
   c = mix(c * (1.0 + 0.3 * halo), uEye, eye);
+#endif
+#ifdef W_SPALT
   // Spalting: grey stain in patches, black lines where fungi met.
-  if (uSpalt > 0.0) {
+  {
     float st = wNoise(s * vec3(0.9, 2.6, 2.6) + 13.0);
     c = mix(c, uStain, uSpalt * 0.7 * smoothstep(0.42, 0.72, st));
     float z1 = wNoise(s * vec3(1.3, 4.5, 4.5) + vec3(0.0, 0.4, 0.0) * wNoise(s * 9.0));
@@ -117,6 +148,7 @@ Wd wood(vec3 p, float fine) {
     zone = max(zone, 0.6 * (1.0 - smoothstep(0.0, w3, abs(z3 - 0.5))) * smoothstep(0.4, 0.6, st));
     c = mix(c, uLine, uSpalt * zone);
   }
+#endif
   // Pores and fibres sit low; late wood is harder and stands proud.
   float h = 0.45 * fibre + 0.35 * pore + 0.2 * late;
   // Late wood and flecks are a little glossier; pores are dull.
@@ -147,6 +179,18 @@ Wd woodTurned(vec3 p, float fine) {
 }
 `;
 
+// Each wood compiles only the features it uses: twelve blur taps make every one costly.
+const mats: MeshPhysicalMaterial[] = [];
+function features(k: Kind) {
+  const d: Record<string, string> = {};
+  if (k.fleckAmt > 0) d.W_FLECK = '';
+  if (k.streakAmt > 0) d.W_STREAK = '';
+  if ((k.streakFreq ?? 1) > 1) d.W_WAVY = '';
+  if (k.burl) d.W_BURL = '';
+  if (k.spalt) d.W_SPALT = '';
+  return d;
+}
+
 // end: the material for a sawn end face, which shows end grain.
 export function woodMaterial(end: boolean) {
   // Sheen gives cut fibres their soft, velvet edge light.
@@ -154,6 +198,8 @@ export function woodMaterial(end: boolean) {
     roughness: 0.6, metalness: 0, sheen: end ? 0 : 0.15, sheenRoughness: 0.6,
     sheenColor: new Color('#f3d9b8'), envMap: room, envMapIntensity: 0.3,
   });
+  m.defines = features(kind);
+  mats.push(m);
   m.onBeforeCompile = (sh: WebGLProgramParametersWithUniforms) => {
     Object.assign(sh.uniforms, woodU);
     sh.vertexShader = sh.vertexShader
@@ -172,7 +218,7 @@ vAO = ${end ? '1.0' : 'aAO'};`);
 uniform vec2 uPith;
 uniform float uSeed, uRings, uWobble, uBlur, uSkin, uBump;
 uniform vec3 uEarly, uLate, uFleck, uStreak;
-uniform float uFleckAmt, uStreakAmt, uPoreAmt, uBurl;
+uniform float uFleckAmt, uStreakAmt, uStreakFreq, uPoreAmt, uBurl;
 uniform vec3 uEye, uLine, uStain;
 uniform float uSpalt;
 varying vec3 vPP;
@@ -219,6 +265,7 @@ export function newGrain(rand: () => number = Math.random) {
 // Puts another wood on the shelf; the next blank is of that wood.
 export function setWood(k: Kind) {
   kind = k;
+  for (const m of mats) { m.defines = features(k); m.needsUpdate = true; }
   woodU.uWobble.value = k.wobble;
   woodU.uEarly.value.set(k.early);
   woodU.uLate.value.set(k.late);
@@ -226,6 +273,7 @@ export function setWood(k: Kind) {
   woodU.uStreak.value.set(k.streak);
   woodU.uFleckAmt.value = k.fleckAmt;
   woodU.uStreakAmt.value = k.streakAmt;
+  woodU.uStreakFreq.value = k.streakFreq ?? 1;
   woodU.uPoreAmt.value = k.poreAmt;
   woodU.uBurl.value = k.burl ?? 0;
   woodU.uEye.value.set(k.eye ?? k.late);

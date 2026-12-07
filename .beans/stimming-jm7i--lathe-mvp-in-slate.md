@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:48:12Z
-updated_at: 2026-12-07T01:09:07Z
+updated_at: 2026-12-07T01:15:08Z
 parent: stimming-p0bu
 ---
 
@@ -16,7 +16,7 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - [x] 2 Wood grain (built; Tom judges)
 - [ ] 3 The bite
 - [x] 4 Shavings (curls and chips; Tom judges)
-- [ ] 5 Woods: fifteen on a tray, one per pass (picker, beech, walnut, burl, spalted maple built)
+- [ ] 5 Woods: fifteen on a tray, one per pass (picker, beech, walnut, burl, spalted maple, olive built)
 - [x] 5b Tools: five on a tray, one per pass (all five built)
 - [x] 6 The lathe (rig fidelity pass; Tom judges)
 - [ ] 7 The workshop (lamp, shadows, room done; Tom cut the ambient dust as cheap; dust comes from the cut in step 4)
@@ -57,3 +57,5 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - 2026-12-06: burl. uBurl swirls the rings by three noise octaves, dark clouds, eyes (dark knot, pale ring, rings crowd in) and pin knots in clusters. Tom: "Next wood: burl".
 
 - 2026-12-06: spalted maple. uSpalt: a grey stain in patches, black zone lines from noise contours at three scales. Tom: "Good, next wood".
+
+- 2026-12-06: olive (uStreakFreq: wavy contour lines in bunches). First load had grown past 20 s: the union shader, repeated by 12 blur taps. Fix: per-wood defines; a first pick now compiles in about 1 s. Tom: "Good, next wood".

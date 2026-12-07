@@ -10,6 +10,8 @@ export interface Kind {
   early: string; late: string; fleck: string; streak: string;
   // How much of each mark shows: flecks, streaks, pores.
   fleckAmt: number; streakAmt: number; poreAmt: number;
+  // How close the streaks lie across the grain; 1 is walnut's.
+  streakFreq?: number;
   // Rings per scene unit, and how much they wander.
   rings: number; wobble: number;
   // Burl: how much the grain swirls (0 to 1), and the colour of its eyes.
@@ -39,6 +41,11 @@ export const KINDS: Kind[] = [
     early: '#d8bd96', late: '#c2a07a', fleck: '#b8946c', streak: '#b8946c',
     fleckAmt: 0.15, streakAmt: 0, poreAmt: 0.08, rings: 18, wobble: 0.03,
     spalt: 1, line: '#17120e', stain: '#8e8b84',
+  },
+  {
+    id: 'olive', name: 'Olive', group: 'Real', about: 'Honey yellow, with wild dark streaks',
+    early: '#cdae78', late: '#a9844e', fleck: '#a9844e', streak: '#3a2215',
+    fleckAmt: 0, streakAmt: 0.9, poreAmt: 0.1, rings: 16, wobble: 0.12, streakFreq: 2.6,
   },
 ];
 
