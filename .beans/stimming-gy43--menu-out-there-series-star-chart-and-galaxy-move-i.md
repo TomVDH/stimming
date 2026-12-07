@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T05:19:53Z
+updated_at: 2026-12-07T07:47:29Z
 parent: stimming-f492
 ---
 
@@ -26,3 +26,4 @@ Worktree and PR, with `/code-review` before merge (`shared/AGENTS.md`).
 - `docs/toys/starchart.md` line 5 names Vistas. Another session has edits in that file on main, so the fix goes in after the merge, as a hunk through `tools/commit.sh`.
 
 - Galaxy returns to After dark (Tom, 2026-12-06), in `stimming-ztl7`, on this branch.
+- Members on merge: Star Chart, Planetarium and Deep Field (Tom: "Yes, add and merge"). `4256f14c` put Galaxy back in by mistake; the next commit undoes it.
