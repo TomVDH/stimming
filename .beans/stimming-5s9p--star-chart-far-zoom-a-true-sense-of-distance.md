@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:51:40Z
-updated_at: 2026-12-06T23:41:13Z
+updated_at: 2026-12-07T00:39:35Z
 parent: stimming-e35i
 ---
 
@@ -26,3 +26,5 @@ Tom (2026-12-06): far out we are really far from the star. A wiggle zooms out fu
 - Far stars: clear only at the deepest zoom, 0.3 at x32 (Tom, 2026-12-06).
 
 - 2026-12-06: zoom smoother and lighter (Tom): x32 no longer holds; a gesture leads one stop; 1.8 s a stop; notches catch within 0.2 and settle gently; push 0.06 leaves a stop; heliopause slow bump 1.2.
+
+- 2026-12-06: off-centre pull-back (Tom picked A, then less): 0.18 of the half frame toward the lower left past the full star, centred again at the deep end.

@@ -389,8 +389,16 @@ function applyView() {
   // The camera sways gently on the quarter cut, half as much on the half view, not at all from the full star out.
   view.cx += drift.x * view.hw;
   view.cy += drift.y * view.hw;
+  // Past the full star the star drifts off-centre, and comes home as the deep ends.
+  const w = offAt(z);
+  view.cx += OFF.x * w * view.hw;
+  view.cy += OFF.y * w * view.hh;
   setRot();
 }
+// The pull-back's off-centre framing (Tom, 2026-12-06): a share of the half width and height.
+const OFF = { x: 0.18, y: 0.18 };
+// Zero at the full star, whole by 3.6, back to zero over the deep's last doublings.
+const offAt = z => ease(clamp((z - 2) / 1.6)) * (1 - ease(clamp((deepL(z) - 13) / 6)));
 // The camera's sway (Tom, 2026-11-24): a slow drift of the view, as a share of its half width.
 const drift = { x: 0, y: 0, t: 0 };
 // Its size at the quarter cut; it halves by the half view and fades out by the full star.
