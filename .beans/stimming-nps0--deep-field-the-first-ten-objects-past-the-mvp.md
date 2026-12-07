@@ -1,0 +1,27 @@
+---
+# stimming-nps0
+title: 'Deep Field: the first ten objects past the MVP'
+status: in-progress
+type: feature
+priority: normal
+created_at: 2026-12-07T05:27:00Z
+updated_at: 2026-12-07T05:47:40Z
+parent: stimming-f492
+---
+
+Tom, 2026-12-06: "start a subsession for the first 10 objects". The next ten in the plan's roster order (docs/plans/deepfield.md). One object at a time; Tom judges each live at http://localhost:8000/deepfield/?dev; commit on his "Good, commit".
+
+- [x] Proposal: spec fields, new renderer parts, guide images, order (Tom's yes)
+- [ ] Triangulum (M33)
+- [ ] The Whirlpool (M51, with NGC 5195)
+- [ ] Andromeda (M31)
+- [ ] The Pinwheel (M101): spec, tilt and glyph in; broken lopsided arms wait for arms.flocc in galaxy.ts
+- [ ] Centaurus A
+- [ ] M87 (with its jet)
+- [ ] 3C 273 (the quasar in its host galaxy, with its jet)
+- [ ] IC 1101
+- [ ] Hoag's Object
+- [ ] The Cartwheel
+- [x] Each galaxy bakes on its first pick (load cost)
+- [x] Zoom rail from the catalog kit; zoom 4 times closer past the long lens (Tom, 2026-12-06)
+- [ ] Toy doc and plan lines current

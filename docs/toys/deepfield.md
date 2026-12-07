@@ -23,7 +23,7 @@ A section marked (gen) comes from toys.json, series.json or the page source.
 
 A catalog of galaxies and larger, stranger things, seen from Earth. Star Chart's sister in the Out there band.
 A hand zooms from x32 down to one stretch of a spiral arm, tilts the object, and steps through the objects.
-The MVP holds three: the Milky Way, the Sombrero and the cosmic web.
+The MVP holds three: the Milky Way, the Sombrero and the cosmic web. The Pinwheel (M101) is the first of the next ten (`stimming-nps0`).
 
 ## Rules
 
@@ -66,7 +66,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Click or tap | Nothing yet (the taps are step 8) |
 | Drag | Tilts the object up to 18 degrees each way; it eases home in about 2 s |
 | Keys | `-` and `=` zoom; L glides to the next stop; `[` and `]` step objects; O opens the tray; T steps the turn |
-| Wheel, pinch, tilt | One zoom through four stops: long lens, wide, full, x32. Star Chart's followers, magnets and sticky stops. On the cosmic web x32, x128 and x1024 each catch the way out; further pushes go on to x128, x1024, then x8192 |
+| Wheel, pinch, tilt | One zoom through four stops: long lens, wide, full, x32. Star Chart's followers, magnets and sticky stops. The long lens catches the way in; a fresh push goes on, up to 4 times closer. The kit's zoom rail shows over the bar while the zoom moves; a tap on it glides there. On the cosmic web x32, x128 and x1024 each catch the way out; further pushes go on to x128, x1024, then x8192 |
 
 ## Renderer and libraries
 
@@ -89,6 +89,7 @@ True 3D with marched volumes and instanced points needs the WebGPU tier; three's
 | `shared/stim.js` | `initPage`, `pageReady`, `stage`, `buildSteps`, `reduced`, `whenVisible` |
 | `shared/intro.js` | `intro` |
 | `shared/detail.js` | `detail` |
+| `shared/catalog/rail.js` | `makeRail` |
 <!-- /gen:shared -->
 
 Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post.ts` from `cauldron/src/scene/post.ts` (bloom from `shared/glow.js`, grade from `shared/grade.js`, film curve from `shared/output.js`); the zoom followers from `starchart/main.js`. See `docs/plans/modularize.md`.
@@ -101,7 +102,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `index.html` | 61 | The page |
 | `src/README.md` | 26 | The source map; how to add a threshold |
 | `src/main.ts` | 304 | Boot, camera, turn, input |
-| `src/objects.ts` | 94 | The three objects' specs and stops |
+| `src/objects.ts` | 119 | The objects' specs and stops |
 | `src/backend.ts` | 29 | WebGPU or WebGL2, the start deadline |
 | `src/post.ts` | 128 | Bloom, grade, grain, film curve |
 | `src/view/view.ts` | 97 | Renderer, camera, frame loop, sleep |
@@ -178,7 +179,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | Slow-frame step | `detail()` |
 | Idle | The loop draws at 60 fps while the zoom, a drag or a tilt moves, else 30. It sleeps 60 s after the last input, the turn easing to a stop over 2 s. A hidden stage stops it |
 | Reduced motion | The zoom jumps, the glide and the sway stop |
-| Start-up | `buildSteps(6)`: four slices of the noise bake, the galaxies, the shader compile. The web's field bakes in a worker, about 8 s, and shows when it lands |
+| Start-up | `buildSteps(6)`: four slices of the noise bake, the galaxies, the shader compile. Each galaxy bakes its dust on its first pick and shows when the bake lands. The web's field bakes in a worker, about 8 s, and shows when it lands |
 | Measured | First frame about 2 to 3 s on Tom's Mac, 2026-12-06. No fps figure yet |
 
 ## State and storage
@@ -206,7 +207,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 
 ## Known issues
 
-- No card, rail, clock or article yet: they wait for the kit (`stimming-2gks`).
+- No card, clock or article yet: they wait for the kit (`stimming-2gks`).
 - No taps yet; Space does nothing.
 - Turn shows on the cosmic web, which keeps no time.
 - The menu icon is Edge (`shared/menu/icons/deepfield.js`), from the Star Chart icon round. The spike copy stays in `icons/spike/starchart-1/edge.js` while that round runs.

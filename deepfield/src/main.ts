@@ -3,7 +3,8 @@ import { pageReady, stage as mark, buildSteps, reduced } from '../../shared/stim
 import { intro as playIntro } from '../../shared/intro.js';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import { createView, FOV } from './view/view.ts';
-import { createZoom, frameAt, follow, clamp, FULL, OUT, EDGE, MIRROR, BEYOND, type Frame } from './view/zoom.ts';
+import { createZoom, frameAt, follow, clamp, CLOSE, LONG, WIDE, FULL, OUT, EDGE, MIRROR, BEYOND, type Frame } from './view/zoom.ts';
+import { makeRail } from '../../shared/catalog/rail.js';
 import { bakeNoise } from './objects/noise.ts';
 import { createGalaxy, type Galaxy } from './objects/galaxy.ts';
 import { createSky } from './objects/sky.ts';
@@ -79,16 +80,32 @@ try {
     { load: () => load('beyond', ''), save: v => save('beyond', v) }, new URLSearchParams(location.search).get('beyond'));
   view.scene.add(beyond.group);
   OBJECTS.filter(o => o.spec.kind === 'disc').forEach((o, i) => {
+    // Each galaxy bakes on its first pick, not at load.
     const g = createGalaxy(o.spec as Disc, noise);
-    g.bake(view.renderer);
     const s = createStars(o.spec as Disc, noise, g.omegaP, g.omK, gl ? 60000 : 160000, 101 + i * 7919);
     galaxies.set(o.id, g);
     stars.set(o.id, s);
     view.scene.add(g.mesh, s.sprite);
   });
   steps();
-  // Every galaxy compiles before the first frame.
-  for (const g of galaxies.values()) g.mesh.visible = true;
+  // A galaxy stays hidden until its dust bake lands; the texture is empty before.
+  const baked = new Set<string>(), baking = new Set<string>();
+  const bakeOf = (id: string) => {
+    const g = galaxies.get(id);
+    if (!g || baking.has(id)) return;
+    baking.add(id);
+    g.bake(view.renderer).then(() => {
+      baked.add(id);
+      if (st.id !== id) return;
+      g.mesh.visible = true;
+      const s = stars.get(id);
+      if (s) s.sprite.visible = true;
+      view.poke();
+    });
+  };
+  // The first galaxy bakes before the compile; a galaxy compiles only after its bake starts.
+  bakeOf(st.id);
+  for (const [k, g] of galaxies) g.mesh.visible = baking.has(k);
   web.group.visible = edge.mesh.visible = mirror.sprite.visible = true;
   for (const s of stars.values()) s.sprite.visible = true;
   beyond.showAll(true);
@@ -103,12 +120,28 @@ try {
   const zoom = createZoom({ calm, max: () => (obj.spec.kind === 'web' ? BEYOND : OUT) });
   const tilt = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, held: false };
 
+  // The zoom rail, as Star Chart and Planetarium: the close half left, the full view at the pip.
+  // The rail counts from CLOSE; the web's rail reaches on to the threshold.
+  const cover = () => (bar.ui as { cover?: () => { top: number; bottom: number } }).cover?.() ?? { top: 0, bottom: 0 };
+  const frameEl = (stageEl.closest('.stim-frame') || stageEl.parentElement) as HTMLElement;
+  const zText = (z: number) => z < LONG - 0.05 ? `close ×${(2 ** (LONG - z)).toFixed(1)}`
+    : z <= FULL + 0.02 ? ['long', 'wide', 'full'][Math.round(clamp(z, LONG, FULL))] : `full ×${Math.round(2 ** (z - FULL))}`;
+  const railOf = (max: number, marks: number[]) => makeRail({
+    frame: frameEl, mid: FULL - CLOSE, max: max - CLOSE, notches: marks.map(z => z - CLOSE),
+    text: r => zText(r + CLOSE), cover, onPick: r => { zoom.springTo(r + CLOSE); view.poke(); },
+  });
+  // The web's rail marks its catches: x32, the edge, the mirrors.
+  const rails = { disc: railOf(OUT, [LONG, WIDE]), web: railOf(BEYOND, [LONG, WIDE, OUT, EDGE, MIRROR]) };
+  const railFor = () => (obj.spec.kind === 'web' ? rails.web : rails.disc);
+
   const show = (id: string, glide = true) => {
     obj = byId(id);
     st.id = obj.id;
     save('object', obj.id);
-    for (const [k, g] of galaxies) g.mesh.visible = k === obj.id;
-    for (const [k, s] of stars) s.sprite.visible = k === obj.id;
+    bakeOf(obj.id);
+    (obj.spec.kind === 'web' ? rails.disc : rails.web).hide();
+    for (const [k, g] of galaxies) g.mesh.visible = k === obj.id && baked.has(k);
+    for (const [k, s] of stars) s.sprite.visible = k === obj.id && baked.has(k);
     web.group.visible = edge.mesh.visible = mirror.sprite.visible = obj.id === webObj.id;
     tilt.x = tilt.y = tilt.vx = tilt.vy = tilt.tx = tilt.ty = 0;
     if (glide) zoom.glideIn();
@@ -220,7 +253,7 @@ try {
 
   view.setLively(() => zoom.cam.moving || tilt.held || Math.abs(tilt.x - tilt.tx) + Math.abs(tilt.y - tilt.ty) > 1e-4);
   view.onFrame(dt => {
-    zoom.step(dt);
+    if (zoom.step(dt)) railFor().show(zoom.cam.z - CLOSE, zoom.cam.to - CLOSE);
     const T = tilt.held ? 0.08 : 0.45;
     [tilt.x, tilt.vx] = follow(tilt.x, tilt.tx, tilt.vx, T, dt);
     [tilt.y, tilt.vy] = follow(tilt.y, tilt.ty, tilt.vy, T, dt);

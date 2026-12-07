@@ -78,6 +78,27 @@ const SOMBRERO: Disc = {
   },
 };
 
+// The Pinwheel (M101): nearly face-on, many lopsided arms, rich in star birth.
+// Inclination 18 and position angle 39: Bosma and others (1981).
+// Diameter 77 kpc at its isophote: https://en.wikipedia.org/wiki/Pinwheel_Galaxy
+const PINWHEEL: Disc = {
+  kind: 'disc', R: 28, Rd: 5.5, hz: 0.45, hd: 0.14, H: 4, rhl: 9, rt: 1.6, rco: 13,
+  arms: { m: 2, pitch: 24, sharp: 4, minor: 0.8, start: 0.12, amp: 1 },
+  bulge: { a: 0.6, q: 0.7, L: 0.12 },
+  bar: { len: 2.4, w: 0.9, L: 0.06 },
+  halo: { a: 8, L: 0 },
+  disc: { L: 0.7, young: 6, knots: 0 },
+  // Thin lanes, little dust between the arms.
+  dust: { k: 16, arm: 1, floor: 0.03, ring: [0.5, 0.1, 0], inner: 0.06, edge: 0.9 },
+  view: { inc: 18, pa: 39 },
+  stops: {
+    // A stretch of arm 14 kpc out, rich in hydrogen knots.
+    long: { at: [14 * Math.cos(1.5), 0, 14 * Math.sin(1.5)], hw: 2.6 },
+    wide: { at: [6 * Math.cos(1.2), 0, 6 * Math.sin(1.2)], hw: 13 },
+    full: { at: [0, 0, 0], hw: 38 },
+  },
+};
+
 // The cosmic web fills space, with no edge.
 const WEB: Web = {
   kind: 'web', L: 1000, edge: 14300,
@@ -91,6 +112,7 @@ const WEB: Web = {
 
 export const OBJECTS: Obj[] = [
   { id: 'milkyway', name: 'Milky Way', group: 'Spirals', colour: 'oklch(0.86 0.06 80)', spec: MILKY_WAY },
+  { id: 'm101', name: 'Pinwheel', group: 'Spirals', colour: 'oklch(0.84 0.06 250)', spec: PINWHEEL },
   { id: 'sombrero', name: 'Sombrero', group: 'Odd shapes', colour: 'oklch(0.84 0.08 70)', spec: SOMBRERO },
   { id: 'web', name: 'Cosmic web', group: 'The largest and farthest', colour: 'oklch(0.8 0.08 280)', spec: WEB },
 ];
