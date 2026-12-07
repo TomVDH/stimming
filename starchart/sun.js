@@ -144,7 +144,7 @@ export const STARS = {
   // No one is confirmed; this is the model. A cutaway shows the core through the disk.
   tzo: {
     ...FLARE, promSz: [1.6, 0.6], flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 13000, ribbon: 1.2, bubble: 0.15, core: 1,
-    row: 21, rsun: 1000, expo: 1, hotW: 1, coolW: 1.1, loop: 0.3, prom: 0.6, dust: 0.35, rays: 0.8,
+    row: 21, rsun: 1000, expo: 1, hotW: 1, coolW: 1.1, loop: 0, prom: 0.6, dust: 0.35, rays: 0.8,
     hal: [1, 0.3, 0.12], streak: [1, 0.5, 0.3],
     disk: [1.85, 1.3, 0, 0.3], disk2: [150, 0.6, 0.3, 0.05], tex: [6, 2.8, 0, 0.8],
     wide: 'none', long: 'none', root: 103.83,
@@ -263,7 +263,7 @@ export const STARS = {
     veil: { dens: 0.45, light: 1 },
     row: 15, rsun: 3, expo: 1, hotW: 1, coolW: 1.2, loop: 0.95, prom: 0.95, dust: 0.4, rays: 0.85,
     hal: [1, 0.45, 0.15], streak: [1, 0.65, 0.35],
-    disk: [1.8, 0.8, 0.08, 0.4], disk2: [70, 1, 0.6, 0.16], tex: [90, 12, 0.18, 0.6],
+    disk: [1.8, 0.8, 0.08, 0.4], disk2: [70, 0.35, 0.6, 0.16], tex: [90, 12, 0.18, 0.6],
     wide: 'none', long: 'none', root: 185,
   },
   // Fomalhaut: an A star 25 light years off, ringed by a belt of icy dust that Hubble and JWST imaged.
@@ -319,7 +319,7 @@ export const STARS = {
   etacar: {
     ...FLARE, crown: 0, flare: 0.25, clumps: 1.0, day: 2022, rain: 0.5, bubble: 0.2, reach: 18,
     bow: { kind: 6, heading: 0, size: 22, col: [1, 0.7, 0.44] },
-    row: 2, rsun: 240, expo: 1, hotW: 1, coolW: 0.8, loop: 0.6, prom: 0.7, dust: 0.3, rays: 1.2,
+    row: 2, rsun: 240, expo: 1, hotW: 1, coolW: 0.8, loop: 0, prom: 0.7, dust: 0.3, rays: 1.2,
     hal: [0.6, 0.75, 1], streak: [0.55, 0.78, 1],
     disk: [1.5, 0.55, 0.05, 0.42], disk2: [95, 0.3, 0.3, 0.08], tex: [40, 7, 0.1, 0.4],
     wide: 'none', long: 'none', root: 110,
@@ -329,7 +329,7 @@ export const STARS = {
     ...FLARE, promSz: [1.6, 0.6], flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 13000, ribbon: 1.2, bubble: 0.15, lump: [0.06, 1.4, 1, 0.35], puff: 1,
     // Dust clumps form a few radii out; one caused the Great Dimming.
     veil: { dens: 0.4, light: 1 },
-    row: 3, rsun: 764, expo: 1, hotW: 1, coolW: 1.1, loop: 0.3, prom: 0.65, dust: 0.45, rays: 0.8,
+    row: 3, rsun: 764, expo: 1, hotW: 1, coolW: 1.1, loop: 0, prom: 0.65, dust: 0.45, rays: 0.8,
     hal: [1, 0.35, 0.12], streak: [1, 0.55, 0.3],
     disk: [1.9, 1.3, 0, 0.3], disk2: [150, 0.6, 0.3, 0.05], tex: [7, 3, 0, 0.8],
     wide: 'none', long: 'none', root: 164.81,
@@ -483,7 +483,7 @@ export const STARS = {
   // Drawn in cutaway, as the Thorne-Zytkow object is; 18,000 suns sits between the models.
   quasi: {
     ...FLARE, promSz: [1.6, 0.6], flare: 0.5, cme: [0.55, 1.4, 0.55, 0], day: 50000, ribbon: 1, bubble: 0.1, core: 2, lump: [0.05, 1.8, 0.6, 0.3],
-    row: 26, rsun: 18000, expo: 1, hotW: 1, coolW: 1.1, loop: 0.2, prom: 0.5, dust: 0.05, rays: 0.9,
+    row: 26, rsun: 18000, expo: 1, hotW: 1, coolW: 1.1, loop: 0, prom: 0.5, dust: 0.05, rays: 0.9,
     hal: [1, 0.35, 0.12], streak: [1, 0.55, 0.3],
     disk: [1.85, 1.2, 0, 0.3], disk2: [160, 0.6, 0.3, 0.05], tex: [3, 1.6, 0, 0.7],
     wide: 'none', long: 'none', root: 87.31,
