@@ -1,6 +1,6 @@
 // The bar: the Reset action, Settings, and the tuning rows in the Dev sheet.
 import { initPage } from '../../../shared/stim.js';
-import { renderer, TOY } from '../setup.ts';
+import { renderer, stage, TOY } from '../setup.ts';
 import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { RAM } from '../ram.ts';
@@ -19,11 +19,15 @@ const reset = () => { press.p = press.face = RAM.top; fresh(); zeroGauge(); draw
 
 // The thing on the bed persists per browser; storage is optional.
 const KIND_KEY = `stimming.${TOY}.thing`;
+// The stage label names the thing on the bed.
+const label = () => stage.setAttribute('aria-label', `A hydraulic press with a ${thing.name.toLowerCase()} on its bed. Hold the pointer down, or hold Space, to drive the ram down and crush it. Let go and the ram rises.`);
 setKind(kindOf((() => { try { return localStorage.getItem(KIND_KEY); } catch { return null; } })()));
+label();
 const pickKind = (id: string) => {
   const k = kindOf(id);
   try { localStorage.setItem(KIND_KEY, k.id); } catch { /* storage is optional */ }
   setKind(k);
+  label();
   reset();
   ui.action('thing').label = k.name;
 };

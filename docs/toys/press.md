@@ -53,7 +53,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 
 | Gesture | Does |
 |---|---|
-| Click or tap | Hold: the ram comes down. Let go: it rises |
+| Click or tap | Hold: the ram comes down. Let go: it rises. Any held pointer or the key keeps it down |
 | Drag | None |
 | Keys | Space or Down: hold to press. T: things. R: a fresh one |
 | Wheel, pinch, tilt | None |
@@ -132,7 +132,7 @@ None.
 | Idle | The loop stops when the ram and the gauge needle are still |
 | Reduced motion | The gauge needle is critically damped: no overshoot. No splinters or scraps fly; split pieces and the burst skin take their new shape at once. Glass shards and dust lie on the bed at once |
 | Start-up | The PBR maps draw per pixel before the first frame (about 0.64 s); first frame about 1.4 s in the pane (2026-12-06), budget 3 s |
-| Measured | Not yet |
+| Measured | 2026-12-06 in the pane: no frames while still; 375 x 812, 812 x 375 and 1280 x 800 frame the bed, the thing and the ram face; console clean but the favicon |
 
 ## State and storage
 
@@ -153,7 +153,8 @@ None.
 
 ## Known issues
 
-- No favicon yet: Tom runs `tools/favicons.mjs` (`stimming-llnv`).
+- No favicon yet: it needs the menu tile first, then Tom runs `tools/favicons.mjs` (`stimming-llnv`).
+- Reduced motion is checked in the code only: the pane cannot emulate it.
 
 ## Legacy build
 

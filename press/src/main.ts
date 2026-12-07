@@ -20,17 +20,17 @@ scene.traverse(o => {
   o.receiveShadow = true;
 });
 
+// A hidden page lets go of the press.
+const drop = bindInput(wake);
 onReducedChange(() => wake());
 whenVisible(stage, (v: boolean) => {
   state.visible = v;
-  if (v) { if (state.ready) draw(); wake(); } else { cancelAnimationFrame(state.raf); state.raf = 0; state.lastT = 0; state.pressed = false; }
+  if (v) { if (state.ready) draw(); wake(); } else { cancelAnimationFrame(state.raf); state.raf = 0; state.lastT = 0; drop(); }
 });
 new ResizeObserver(() => { resize(); if (state.ready) draw(); }).observe(stage);
 // A lost context stops the loop; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(state.raf); state.raf = 0; });
 canvas.addEventListener('webglcontextrestored', () => { draw(); wake(); });
-bindInput(wake);
-
 (async () => {
   resize();
   // A hidden tab never polls the compile, so a timeout caps the wait.
