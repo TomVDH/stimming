@@ -1185,7 +1185,7 @@ const beachDist = () => (SCENE === 'island' ? -ISLE.z : -SHORE_Z - 40);
 // Excitement rises with the burst light and falls back over about 9 s.
 // It raises phones over the crowd and sets off camera flashes.
 const CROWD_N = SCENE === 'island' ? 1 : 420;
-const crowdPos = [], crowdSeed = [];
+const crowdPos: number[] = [], crowdSeed: number[] = [];
 for (let i = 0; i < CROWD_N; i++) {
   const p = SCENE === 'island' ? new THREE.Vector3(0, -1e4, 0) : landAt((rnd() - 0.5) * 2600, SCENE === 'city' ? 8 + rnd() * 70 : 6 + Math.pow(rnd(), 1.5) * 160, 1.6);
   crowdPos.push(p.x, p.y, p.z);
