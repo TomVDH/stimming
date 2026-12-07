@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-07T06:37:16Z
-updated_at: 2026-12-07T06:46:18Z
+updated_at: 2026-12-07T08:47:50Z
 parent: stimming-nps0
 ---
 
@@ -34,6 +34,6 @@ Direction:
 - March the ring as a volume: a thin, lopsided torus of gas and young stars, with knots and dust that have depth.
 - The spokes and the inner dust ring are volumes as well, not flat bands.
 - Bake the volume into a 3D texture after the look is approved.
-- Do not reuse the flat ring.ts surface for the Cartwheel. The Hoag ring stays as committed.
+- The volume build replaces the flat ring.ts surface for the Cartwheel. Hoag's Object uses the same ring.ts and needs a look after this change.
 
-The surface attempt is saved, not committed: side-session-notes/local_bc803592-6f73-404f-88c1-42502ebdd2b5/cartwheel-surface-v1.patch. It holds the spec (tilt 35, stops, offset ring, lop, 11 spokes) and the tray glyph, which can be reused.
+Tom (2026-12-07): 'put it in'. The surface build is committed to main as a stand-in: the Cartwheel spec (tilt 35, stops, offset ring, lop, 11 spokes), the tray glyph, and the shared ring.ts changes. The volume build replaces it.

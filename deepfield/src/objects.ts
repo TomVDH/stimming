@@ -46,7 +46,22 @@ export type Jet = { view: number; pa: number; len: number; w0: number; w1: numbe
 // A ring of young stars round the core, in the plane y = 0.
 // r0, r1: its inner and outer edge, in kpc.
 // bg: a far galaxy seen through the gap, at x, z in kpc.
-export type Ring = { r0: number; r1: number; L: number; bg?: { at: [number, number]; r: number; L: number } };
+export type Ring = {
+  r0: number; r1: number; L: number;
+  bg?: { at: [number, number]; r: number; L: number };
+  // The ring's centre, off the core, at x, z in kpc.
+  off?: [number, number];
+  // One side is wider and brighter: the weight, and the side's angle in degrees.
+  lop?: [number, number];
+  // The bright knots' colour, in linear light.
+  knot?: [number, number, number];
+  // Spokes from the inner ring to the outer ring: how many, and their light.
+  spokes?: { n: number; L: number };
+  // An old inner ring round the core: its radius, half width, light and dust.
+  inner?: { r: number; w: number; L: number; dust: number };
+  // The fine grain's noise tile, in kpc. A close stop needs a small tile.
+  grain?: number;
+};
 
 export type Ell = {
   kind: 'ell';
@@ -221,6 +236,36 @@ const HOAG: Ell = {
   },
 };
 
+// The Cartwheel: a head-on collision sent a ring of star birth outward.
+// It is 57.69 kpc across; spokes join an inner ring to the outer ring.
+// The inner ring holds a ring of dark dust.
+// Source: https://en.wikipedia.org/wiki/Cartwheel_Galaxy
+const CARTWHEEL: Ell = {
+  kind: 'ell', a: 0.8, q: 0.9, R: 12, core: 0.1, L: 0.3, gcL: 0.5, rhl: 12, rt: 2,
+  env: { a: 10, L: 0 },
+  // The article gives no cluster count: this one is the toy's choice.
+  gc: { n: 300, a: 3 },
+  point: 0.5,
+  // The ring's edges, its offset and its wide side are drawn from the Hubble picture.
+  ring: {
+    r0: 22, r1: 27, L: 0.09, off: [-2.5, 1.5], lop: [0.4, 149],
+    // Star-forming knots glow pink.
+    knot: [1.0, 0.55, 0.75],
+    spokes: { n: 11, L: 0.02 },
+    inner: { r: 5.5, w: 1, L: 0.05, dust: 0.6 },
+    grain: 1.2,
+  },
+  // The sky shape, 1.1 by 0.9 arcmin, gives a tilt of 35 degrees.
+  // The position angle is the toy's choice.
+  view: { inc: 35, pa: 30 },
+  stops: {
+    // A stretch of the wide side of the outer ring.
+    long: { at: [-24, 0, 14.5], hw: 5 },
+    wide: { at: [0, 0, 0], hw: 12 },
+    full: { at: [-1, 0, 1], hw: 34 },
+  },
+};
+
 // The cosmic web fills space, with no edge.
 const WEB: Web = {
   kind: 'web', L: 1000, edge: 14300,
@@ -239,6 +284,7 @@ export const OBJECTS: Obj[] = [
   { id: 'm87', name: 'M87', group: 'Ellipticals and lenticulars', colour: 'oklch(0.88 0.05 75)', spec: M87 },
   { id: 'ic1101', name: 'IC 1101', group: 'Ellipticals and lenticulars', colour: 'oklch(0.86 0.07 85)', spec: IC1101 },
   { id: 'hoag', name: "Hoag's Object", group: 'Odd shapes', colour: 'oklch(0.84 0.07 240)', spec: HOAG },
+  { id: 'cartwheel', name: 'Cartwheel', group: 'Odd shapes', colour: 'oklch(0.84 0.07 300)', spec: CARTWHEEL },
   { id: 'sombrero', name: 'Sombrero', group: 'Odd shapes', colour: 'oklch(0.84 0.08 70)', spec: SOMBRERO },
   { id: 'web', name: 'Cosmic web', group: 'The largest and farthest', colour: 'oklch(0.8 0.08 280)', spec: WEB },
 ];

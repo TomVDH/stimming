@@ -116,7 +116,8 @@ export function createElliptical(e: Ell, count: number, seed: number, noise: Dat
     if (e.ring && i > count - nRing) {
       // Ring clusters crowd towards the ring's inner edge.
       const g = e.ring, r = g.r0 + (g.r1 - g.r0) * Math.pow(rand(), 1.6), ph = TAU * rand();
-      put(i, [r * Math.cos(ph), (rand() - 0.5) * 0.3 / e.q, r * Math.sin(ph)], RING, Math.pow(rand(), 3), true);
+      const [ox, oz] = g.off ?? [0, 0];
+      put(i, [ox + r * Math.cos(ph), (rand() - 0.5) * 0.3 / e.q, oz + r * Math.sin(ph)], RING, Math.pow(rand(), 3), true);
       continue;
     }
     const glob = i <= nGc;
