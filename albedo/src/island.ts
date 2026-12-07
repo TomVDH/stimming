@@ -11,8 +11,9 @@ const ISLE = { u: 6800, v: 3000, au: 5600, av: 3800 };
 // Each cape term is a size, a count round the coast, and a phase.
 const CAPES = [[0.07, 3, 1.3], [0.04, 7, 0.4], [0.025, 13, 2.1]];
 const reach = (a: number) => CAPES.reduce((s, [k, n, p]) => s + k * Math.sin(n * a + p), 1);
-// Our quay runs about 170 m ahead of the camera.
-const QUAY = { at: 170, amp: 25, len: 300 };
+// Our quay edge runs about 40 m ahead of the camera, out of every frame.
+// Farther out, a tall screen showed the bare slab as a cut in the sea.
+const QUAY = { at: 40, amp: 8, len: 300 };
 const quay = (v: number) => QUAY.at + QUAY.amp * Math.sin(v / QUAY.len);
 
 const f = (x: number) => x.toFixed(4);
