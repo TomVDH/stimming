@@ -3,16 +3,15 @@
 // It is its own pass after the scene, so the water's mirror never shows the drops.
 import { AdditiveBlending, InstancedBufferGeometry, Mesh, PerspectiveCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import type { WebGLRenderer } from 'three';
-import { PRECIPFIELD, PF_RAIN } from '../../shared/precipfield.js';
+import { PRECIPFIELD, PF_KINDS } from '../../shared/precipfield.js';
 import { SHADE_GLSL } from '../../shared/clouddeck.js';
 import { RIGHT } from '../../shared/megacity/roads.js';
 import { U } from './setup.ts';
 import { deck } from './sky.ts';
 
-// Flare Stack's kinds; the rain eases from drizzle through rain to a downpour.
-const DRIZZLE = { ...PF_RAIN, fall: 3.2, radius: 0.0004, radiusVar: 0.0003, lobe: 0.85, count: 1.7, gain: 0.8 };
-const RAIN = { ...PF_RAIN, count: 1, gain: 1 };
-const DOWNPOUR = { ...PF_RAIN, fall: 9.6, radius: 0.0016, radiusVar: 0.0014, lobe: 0.78, count: 2.6, gain: 1.1 };
+// The shared kinds; the rain eases from drizzle through rain to a downpour.
+// The drops take no flutter, so the drizzle's flutter and rate do not show.
+const { drizzle: DRIZZLE, rain: RAIN, downpour: DOWNPOUR } = PF_KINDS;
 type Kind = typeof RAIN;
 const KEYS = ['fall', 'radius', 'radiusVar', 'lobe', 'count', 'gain', 'expo'] as const;
 const blend = (a: Kind, b: Kind, t: number) => Object.fromEntries(KEYS.map(k => [k, a[k] + (b[k] - a[k]) * t])) as Kind;
