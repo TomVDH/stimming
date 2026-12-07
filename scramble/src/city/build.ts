@@ -5,6 +5,7 @@ import type { Site } from './site.ts';
 import { Surface, toKerbs } from './surface.ts';
 import { findMarks, WHITE } from './marks.ts';
 import { WET, WET_GLSL } from './wet.ts';
+import { heightOf, rand } from './heights.ts';
 
 // The look of each city kind; colours are sRGB hex.
 export interface Palette {
@@ -26,9 +27,6 @@ export const TOKYO: Palette = {
   walls: [0xc9c4ba, 0xb3b0aa, 0x9fa3a6, 0xd6d0c4, 0x8e9196, 0xbfb6a6, 0xa8a196, 0xcfcac2],
   hMin: 14, hMax: 48,
 };
-
-// A small seeded random, so a building keeps its height and colour.
-const rand = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
 // Collects triangles with one normal and one colour per vertex.
 class Tris {
@@ -332,7 +330,7 @@ export function buildCity(site: Site, pal: Palette): City {
   site.blds.forEach((b, i) => {
     const ring = pairs(b, u, 1);
     if (ring.length < 3) return;
-    const h = b[0] ? b[0] * u : pal.hMin + (pal.hMax - pal.hMin) * rand(i) ** 1.6;
+    const h = heightOf(b, i, u, pal.hMin, pal.hMax);
     blds.colour(pal.walls[Math.floor(rand(i + 0.5) * pal.walls.length)], 0.9 + 0.2 * rand(i + 0.25));
     building(blds, ring, h, rand(i + 0.75) * 97);
   });

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T20:17:43Z
-updated_at: 2026-12-07T01:16:51Z
+updated_at: 2026-12-07T01:27:37Z
 parent: stimming-p0bu
 ---
 
@@ -32,7 +32,7 @@ An ambient junction seen from above: walk lights go green at once, crowds stream
 - [x] Refine: zoom and drag (built; Tom judges)
 - [x] Refine: calmer night windows, in runs and lit office floors (built; Tom judges)
 - [x] Refine: more real cars; five kinds with glass, wheels, taxi signs (built; Tom judges)
-- [ ] Refine: signs and neon on the corner buildings, made-up names (Tom, 2026-12-06)
+- [x] Refine: signs and neon on the corner buildings, made-up names (Tom, 2026-12-06)
 - [ ] Refine: crossing textures (Tom, later)
 - [x] No idle sleep: the crowd keeps moving (Tom, 2026-12-06: "Yes, keep moving")
 - [ ] 8 Hardening: reduced motion, phone sizes

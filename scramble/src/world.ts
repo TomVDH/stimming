@@ -13,6 +13,9 @@ import { Crowd } from './crowd/crowd.ts';
 import { Cycle } from './crowd/cycle.ts';
 import { findLamps, findPavements } from './city/pavement.ts';
 import { Lamps } from './city/lamps.ts';
+import { findSigns } from './city/signplace.ts';
+import { Signs } from './city/signs.ts';
+import { CAM } from './view.ts';
 import { findLanes } from './traffic/lanes.ts';
 import { Cars } from './traffic/cars.ts';
 import { Street } from './crowd/street.ts';
@@ -43,6 +46,7 @@ scene.add(sun, sun.target, fill);
 // The street lamps follow the hour, so they come before it.
 let lamps: Lamps | null = null;
 let cars: Cars | null = null;
+let signs: Signs | null = null;
 
 // 'now' follows the device clock; every other value is a preset in HOURS.
 // The toy opens at dusk; QA can ask for a preset or a number with ?hour=.
@@ -82,6 +86,7 @@ function light() {
   WET.uSkyZen.value.setRGB(z[0], z[1], z[2]);
   WET.uSkyHor.value.setRGB((b[0] + n[0]) / 2, (b[1] + n[1]) / 2, (b[2] + n[2]) / 2);
   lamps?.set(d.lamps);
+  signs?.set(d.lamps);
   cars?.setNight(d.lamps);
 }
 pickHour(asked && !isHour(asked) && Number.isFinite(+asked) ? +asked : hour0, true);
@@ -101,11 +106,16 @@ export function showSite(site: Site) {
   if (signals) { scene.remove(signals.group); signals.dispose(); }
   if (lamps) { scene.remove(lamps.group); lamps.dispose(); }
   if (cars) { scene.remove(cars.mesh); cars.dispose(); }
+  if (signs) { scene.remove(signs.group); signs.dispose(); }
   city = buildCity(site, TOKYO);
   scene.add(city.group);
   lamps = new Lamps(findLamps(site, city.surface));
   lamps.set(clock.at().lamps);
   scene.add(lamps.group);
+  const a = CAM.isoAz * Math.PI / 180;
+  signs = new Signs(findSigns(site, city.surface, TOKYO.hMin, TOKYO.hMax, [Math.sin(a), Math.cos(a)]));
+  signs.set(clock.at().lamps);
+  scene.add(signs.group);
   const crossings = findCrossings(site, city.surface);
   crowd = new Crowd(crossings);
   cycle = new Cycle(crowd);

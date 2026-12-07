@@ -104,6 +104,9 @@ None.
 | `src/city/lamps.ts` | Street lamps: pole, arm, head, and a pool of light on the ground |
 | `src/city/wet.ts` | The wet uniforms and the puddle map both wet shaders share |
 | `src/city/glints.ts` | Lights mirrored in the wet road as streaks |
+| `src/city/heights.ts` | The seeded random and the building height both the city and the signs use |
+| `src/city/signplace.ts` | Sign spots: up to six screens on tall street walls that face the Iso eye, and up to 90 blade signs on street walls |
+| `src/city/signs.ts` | Sign faces from one canvas atlas with made-up words, their glints and coloured light pools on the street |
 | `src/crowd/junction.ts` | The central junction's crossings |
 | `src/crowd/crowd.ts` | Walkers: steering, keep-left lanes, a hurry while the walk light flashes, tap boosts, instanced bodies |
 | `src/crowd/cycle.ts` | Signal cycle: walk 40 s (last 6 s flash), all red 3 s, then each road axis green 10 s and amber 3 s with all red 3 s after; 75 s in all |
@@ -133,6 +136,7 @@ None.
 | Street lamps | Same pass | Instanced poles, arms and heads; pools as instanced quads, additive, a soft round texture stretched along the road | About 760 at Ginza, one every 22 m each side. They fade in with `lamps` from 0.25 to 0.6; pools overlap into one glow along the kerbs |
 | Signals | Same pass | Poles and heads in `MeshStandardMaterial`; lamps in unlit `MeshBasicMaterial`, not tone mapped | Walk lamps sit side by side, so the top view sees both |
 | Cars | Same pass | One `InstancedMesh` per kind, tapered blocks and wheels; vertex shade 1 takes the instance paint, glass, tyres and trim stay dark. Lamp bars and the taxi roof sign as unlit instanced meshes | About 90 at Ginza: saloons 34 %, tall taxis 26 % (deep indigo, some black, a rare yellow), kei cars 15 %, vans 15 %, box trucks 10 %. A car shows in its own kind's mesh only. Headlights and taxi signs grow with the dark; tail lights brighten when a car stands |
+| Signs | Same pass | Unlit quads from one canvas atlas (Helvetica Neue or Arial, 700); additive ground pools; glints | Screens: up to six, within 130 m, on walls 14 m and taller that face the Iso eye; eight designs (TSUKI, AME, YORU, KAZE, HIKARI, MACHI, MORI, HANA). Blades: one spot per 9 m of street wall, about a third used, 3 to 7 m tall, the 90 nearest the centre; twelve designs (SOBA, BAR, CAFE, SAKE and more). Screens stay lit by day; blades and pools grow with the dark. Colour gain stays at 1.2 or below so the colours do not clip to white |
 | Street walkers | Same pass | A second `InstancedMesh` of the same capsules | Up to 2400 (Ginza: about 1300); they cast shadows |
 
 ### Uniforms
@@ -175,7 +179,7 @@ None.
 
 ## Tests and QA
 
-`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `tests/scramble-signals.test.mjs`: no car green with a walk green, each axis gets a green, the Ginza plan (four sides in two groups, two diagonals), car lanes stay on the road. `__qa.crowd().carsIn` counts cars inside the junction; QA over 4 cycles found none during a walk. `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre; lamps stand off the road and face it. `tests/scramble-marks.test.mjs`: Ginza markings lie on the road, lane lines stay off the zebras, stop lines are many. `?qa` adds `__qa.run(s)`, `__qa.crowd()` and `__qa.boost(x, z)` to step the sim in a hidden pane.
+`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `tests/scramble-signals.test.mjs`: no car green with a walk green, each axis gets a green, the Ginza plan (four sides in two groups, two diagonals), car lanes stay on the road. `__qa.crowd().carsIn` counts cars inside the junction; QA over 4 cycles found none during a walk. `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre; lamps stand off the road and face it. `tests/scramble-marks.test.mjs`: Ginza markings lie on the road, lane lines stay off the zebras, stop lines are many. `tests/scramble-signs.test.mjs`: Ginza gets three to six screens and over 30 blades, each sign faces out of its building with a wall behind, screens face the Iso eye. `?qa` adds `__qa.run(s)`, `__qa.crowd()` and `__qa.boost(x, z)` to step the sim in a hidden pane.
 
 ## Known issues
 
