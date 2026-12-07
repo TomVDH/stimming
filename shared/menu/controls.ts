@@ -11,8 +11,12 @@ export const SPACE_TRIO_IDS = ['starchart', 'planetarium', 'deepfield'];
 export const SPACE_TRIO_UNTIL = '2026-12-21';
 export const SPACE_TRIO_CHANCE = 0.6;
 
+export function spaceTrioOpen(now: Date): boolean {
+  return localDay(now) < SPACE_TRIO_UNTIL;
+}
+
 export function spaceTrioDue(now: Date, roll: number): boolean {
-  return localDay(now) < SPACE_TRIO_UNTIL && roll < SPACE_TRIO_CHANCE;
+  return spaceTrioOpen(now) && roll < SPACE_TRIO_CHANCE;
 }
 
 interface DayStorage {

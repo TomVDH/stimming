@@ -1,7 +1,7 @@
 import { UI_FPS } from '../ui-motion.js';
 import type { MenuToy, ToyData, SeriesData, GradientStop } from './types.js';
 import { menuLoading, fontsReady, firstWiggle } from './loading.js';
-import { SHOWCASE_IDS, SPACE_TRIO_IDS, spaceTrioDue, createRerollLimiter } from './controls.js';
+import { SHOWCASE_IDS, SPACE_TRIO_IDS, spaceTrioOpen, spaceTrioDue, createRerollLimiter } from './controls.js';
 // Signal Dial: the production Stimmings main menu.
 // Default view: twelve toys on a circular dial over an unblurred WebGL2 CRT, with top-left
 // interactive Stimmings wordmark + subtle OKLCH mesh, bottom convex OKLab rainbow cloud,
@@ -629,12 +629,15 @@ async function makeCRT(host: HTMLElement) {
         }
     }
     
+    // A still that fails to load is asked for once only.
+    const missingStills: Set<string> = new Set();
     function preloadStill(url: string) {
-        if (stillCache.has(url))
+        if (stillCache.has(url) || missingStills.has(url))
             return;
         const im = new Image();
         im.decoding = 'async';
         im.onload = () => cacheStill(url, im);
+        im.onerror = () => missingStills.add(url);
         im.src = url;
     }
     // Loop videos held in memory as blob URLs, keyed by file URL.
@@ -846,6 +849,10 @@ async function makeCRT(host: HTMLElement) {
         aimBlendTo = 1;
         sleeping = false;
         dropVideo();
+        if (missingStills.has(url)) {
+            setStandby(true);
+            return;
+        }
         const cached = stillCache.get(url);
         if (cached && cached.complete && cached.naturalWidth > 0) {
             cacheStill(url, cached);
@@ -855,8 +862,8 @@ async function makeCRT(host: HTMLElement) {
         const im = new Image();
         im.decoding = 'async';
         im.onload = () => { cacheStill(url, im); commitImage(im, url, loopUrl); };
-        // A toy with no still drops to standby grain, not the last picture.
-        im.onerror = () => { if (url === src) setStandby(true); };
+        // A toy with no still shows standby grain, not the last picture.
+        im.onerror = () => { missingStills.add(url); if (url === src) setStandby(true); };
         im.src = url;
     }
     
@@ -1396,9 +1403,10 @@ async function boot() {
     if (ALL.length < SIZE)
         return fail();
     const byId = Object.fromEntries(CATALOGUE.map(t => [t.id, t]));
-    // The Out there trio can share a deal; Planetarium deals from its Lab tile.
+    // The Out there trio can share a deal while its window is open.
+    // Planetarium deals from its Lab tile.
     const TRIO: MenuToy[] = [];
-    for (const id of SPACE_TRIO_IDS) {
+    for (const id of spaceTrioOpen(new Date()) ? SPACE_TRIO_IDS : []) {
         const t = toysData[id];
         const tile = liveTiles.get(id) ?? labTiles.get(id);
         if (!t || !tile)
@@ -1587,6 +1595,8 @@ async function boot() {
     } return b; };
      let queue: MenuToy[] = [];
      let hand: MenuToy[] = [];
+    // A trio deal shows its members with no rare glow.
+     let trioHand: Set<MenuToy> = new Set();
      let active: MenuToy | null = null;
     let sheetOpen = false, seriesFilter = initView === 'lab' ? 'lab' : 'all', dwellTimer = 0;
     let isStandby = false, idleTimer = 0, sleepTimer = 0, leaveTimer = 0, pointerSelection = false;
@@ -1632,7 +1642,7 @@ async function boot() {
         fl.innerHTML = alignedFlashHTML(toy);
         cell.append(live, fl);
         // A rare or mini-rare toy shows a soft glow in its ink for 3 s (Tom, 2026-11-30).
-        if (isRare(toy) || isMini(toy)) {
+        if ((isRare(toy) || isMini(toy)) && !trioHand.has(toy)) {
             const glow = Object.assign(document.createElement('div'), { className: 'sm-rare' });
             glow.setAttribute('aria-hidden', 'true');
             glow.addEventListener('animationend', () => glow.remove(), { once: true });
@@ -1843,11 +1853,12 @@ async function boot() {
         // A due deal holds the whole trio, each at a random slot.
         const trioDue = TRIO.length === SPACE_TRIO_IDS.length && spaceTrioDue(new Date(), Math.random());
         const trio = trioDue ? TRIO.filter(t => !next.includes(t)) : [];
+        trioHand = new Set(trioDue ? TRIO : []);
         // A rare and a mini-rare each win a slot by chance, drawn by tier odds.
         const rares: MenuToy[] = [];
 
         const drawApart = (kind: (t: MenuToy) => boolean, chance: number) => {
-            if (Math.random() >= chance || next.some(kind) || trio.some(kind))
+            if (Math.random() >= chance || next.some(kind))
                 return;
             const pool = ALL.filter(t => kind(t) && !next.includes(t) && !trio.includes(t));
             for (let tries = 0; pool.length && tries < 200; tries++) {
