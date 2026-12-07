@@ -22,6 +22,7 @@ import { makeVenus } from './world/venus.ts';
 import { angleOf, moonAngle, moonDir, placeSystem } from './world/system.ts';
 import { makeTitan } from './world/titan.ts';
 import { makePhobos } from './world/phobos.ts';
+import { makeIo } from './world/io.ts';
 import { OPEN_LIT, noonStepOf, placeMoonGlobes, rideOrbit, turnWorldOf } from './world/moonview.ts';
 import { makeSun } from './world/sun.ts';
 import { makeFar, starOf } from './world/far.ts';
@@ -84,6 +85,8 @@ try {
   const titan = makeTitan(SUN);
   // Phobos is a lump: its own shape stands in for the sphere.
   const phobos = makePhobos(SUN);
+  // Io: sulphur plains and volcanoes.
+  const io = makeIo(SUN);
   // The far worlds glow by their own heat; their stars light them.
   const far = makeFar(SUN);
   const jupiter = makeJupiter();
@@ -92,7 +95,7 @@ try {
   view.scene.add(turner);
   const globes = {} as Record<WorldId, Globe>;
   for (const id of Object.keys(WORLDS) as WorldId[]) {
-    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'mars' ? mars?.material : id === 'mercury' ? mercury?.material : id === 'titan' ? titan.material : id === 'phobos' ? phobos.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'uranus' ? uranus.material : id === 'neptune' ? neptune.material : id === 'pluto' ? pluto?.material : id === 'venus' ? venus.material : far.material(id));
+    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'mars' ? mars?.material : id === 'mercury' ? mercury?.material : id === 'titan' ? titan.material : id === 'phobos' ? phobos.material : id === 'io' ? io.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'uranus' ? uranus.material : id === 'neptune' ? neptune.material : id === 'pluto' ? pluto?.material : id === 'venus' ? venus.material : far.material(id));
     globes[id].group.visible = homeOf(id) === homeOf(state.world);
     turner.add(globes[id].group);
   }

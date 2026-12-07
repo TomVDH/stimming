@@ -7,6 +7,7 @@
 // Jupiter's radius and moon count: Wikipedia, December 2026.
 // Titan: Wikipedia, December 2026.
 // Phobos: Wikipedia, December 2026; the radius row gives its three radii.
+// Io: Wikipedia, December 2026; the radius and air rows are its infobox's.
 // Mars: Wikipedia, December 2026; the air and surface rows are its infobox's.
 // Mercury: Wikipedia and NASA, December 2026; the surface row is Wikipedia's infobox's.
 // Neptune: NASA and Wikipedia, December 2026; the plan session's checked rows.
@@ -15,7 +16,7 @@
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
+export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -97,6 +98,13 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
     rows: [['radius', '13.0 × 11.3 × 9.2 km'], ['mass', '1.06 × 10¹⁶ kg'], ['distance', '9,375 km from Mars'],
       ['orbit', '0.32 d, one face to Mars'], ['surface', '−4 °C in sunlight, −112 °C in shade'], ['found', '1877, by Asaph Hall']],
     wiki: 'https://en.wikipedia.org/wiki/Phobos_(moon)', colour: WORLDS.phobos.colour, compare: WORLDS.phobos.rKm / R_EARTH,
+  },
+  io: {
+    id: 'io', name: 'Io', type: 'moon of Jupiter', place: 'Jupiter I', latin: null,
+    rows: [['radius', '0.29 R⊕, 1,824 km'], ['mass', '0.015 M⊕'], ['distance', '421,800 km from Jupiter'],
+      ['orbit', '1.77 d, one face to Jupiter'], ['surface', '−163 °C on average; over 400 active volcanoes'],
+      ['air', 'about 90 % sulfur dioxide, 5 to 40 billionths of a bar'], ['found', '1610, by Galileo Galilei']],
+    wiki: 'https://en.wikipedia.org/wiki/Io_(moon)', colour: WORLDS.io.colour, compare: WORLDS.io.rKm / R_EARTH,
   },
   kelt9b: {
     id: 'kelt9b', name: 'KELT-9b', type: 'ultra-hot Jupiter', place: 'round KELT-9', latin: null,

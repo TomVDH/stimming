@@ -86,6 +86,14 @@ export const CUTS: Partial<Record<WorldId, (Cut | ProbeCut)[]>> = {
     // The far face before Mars's lit disc, the Sun behind the camera.
     { id: 'before', label: 'Before Mars', ref: 'mars', eye: [180, 4, 5], lens: 34, noon: [0, 155] },
   ],
+  io: [
+    // Jupiter's frame holds Io's faces: azimuth is east longitude, 0 faces Jupiter.
+    // Galileo, 3 July 1999 (PIA02308): the disc at 0.3° N, 137.5° W, the Sun behind the camera.
+    { id: 'portrait', label: 'Galileo portrait', ref: 'jupiter', eye: [-137.5, 0.3, 7], lens: 24, noon: [0.3, -137.5] },
+    // Voyager 1, 1979: Io small before Jupiter's clouds.
+    // The Sun stands near the camera, so both faces are lit.
+    { id: 'before', label: 'Before Jupiter', ref: 'jupiter', eye: [180, 2, 60], lens: 14, noon: [0, 165] },
+  ],
   jupiter: [
     // Voyager 1, 9 January 1979 (PIA01509): the intro's photo, held.
     { id: 'probe', label: 'Voyager 1', probe: true },

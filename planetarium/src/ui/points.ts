@@ -11,7 +11,11 @@ const GAP = 6, NAME_H = 13;
 const RING_R = 2.35;
 // Titan's haze is orange; the icy moons are near white.
 // Mars's moons are dark grey.
-const TINT: Record<string, string> = { Titan: 'oklch(0.86 0.07 70)', Phobos: 'oklch(0.72 0.015 55)', Deimos: 'oklch(0.72 0.015 55)' };
+// Io is sulphur yellow; Ganymede and Callisto are darker ice and rock.
+const TINT: Record<string, string> = {
+  Titan: 'oklch(0.86 0.07 70)', Phobos: 'oklch(0.72 0.015 55)', Deimos: 'oklch(0.72 0.015 55)',
+  Io: 'oklch(0.88 0.1 95)', Europa: 'oklch(0.92 0.03 80)', Ganymede: 'oklch(0.8 0.025 70)', Callisto: 'oklch(0.66 0.025 60)',
+};
 const ICE = 'oklch(0.95 0.01 250)';
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

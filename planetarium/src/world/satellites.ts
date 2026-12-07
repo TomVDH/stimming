@@ -23,6 +23,13 @@ export const SATS: Partial<Record<WorldId, Sat[]>> = {
     { name: 'Phobos', aKm: 9375, rKm: 11.08, days: 0.31891023, inc: 1.093, albedo: 0.071, at0: 0.8 },
     { name: 'Deimos', aKm: 23458, rKm: 6.27, days: 1.26244, inc: 0.93, albedo: 0.068, at0: 2.6 },
   ],
+  // Jupiter's four big moons: JPL; the periods are Wikipedia's sidereal ones.
+  jupiter: [
+    { name: 'Io', aKm: 421800, rKm: 1821.5, days: 1.769137786, inc: 0.036, albedo: 0.63, at0: 1.0 },
+    { name: 'Europa', aKm: 671100, rKm: 1560.8, days: 3.551181, inc: 0.466, albedo: 0.67, at0: 3.4 },
+    { name: 'Ganymede', aKm: 1070400, rKm: 2631.2, days: 7.15455296, inc: 0.177, albedo: 0.43, at0: 5.1 },
+    { name: 'Callisto', aKm: 1882700, rKm: 2410.3, days: 16.6890184, inc: 0.192, albedo: 0.17, at0: 2.3 },
+  ],
   saturn: [
     { name: 'Mimas', aKm: 185539, rKm: 198.2, days: 0.942422, inc: 1.574, albedo: 0.962, at0: 0.4 },
     { name: 'Enceladus', aKm: 237948, rKm: 252.1, days: 1.370218, inc: 0.009, albedo: 1.375, at0: 2.1 },

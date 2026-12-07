@@ -45,6 +45,8 @@ const DRAW: Record<WorldId, () => string> = {
   moon: () => body(32, 32, 19) + craters([[40, 38, 4.5], [30, 45, 3], [45, 27, 2.5]]),
   // A thin haze shell stands off the disc.
   titan: () => `<circle cx="32" cy="32" r="23" stroke="${I}" stroke-width="1.6" opacity="0.45"/>` + body(32, 32, 19),
+  // Pele's ring and two volcano spots on a bright disc.
+  io: () => body(32, 32, 19) + `<circle cx="37" cy="38" r="5.5" stroke="${I}" stroke-width="2" opacity="0.6"/>` + `<circle cx="37" cy="38" r="1.6" fill="${I}" opacity="0.9"/><circle cx="25" cy="41" r="2.2" fill="${I}" opacity="0.9"/><circle cx="43" cy="26" r="1.7" fill="${I}" opacity="0.9"/>`,
   // A lump, longer than wide, with Stickney's crater at one end.
   phobos: () => `<g transform="rotate(-24 32 32) translate(32 32) scale(1.18 0.82) translate(-32 -32)">${body(32, 32, 18)}</g>` + craters([[18.5, 38, 6.5]]),
   // A glow round the world: it shines by its own heat.
