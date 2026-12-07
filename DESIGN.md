@@ -283,10 +283,10 @@ One set of type for stage text in every toy (Tom, 2026-12-06): `shared/type.css`
 | Name | `.tx-name` | B612 700 | `--tx-name` (24 to 60 px) / 1.05 | 0.02em, caps; `--tx-acc` | halo |
 | Kind | `.tx-kind` | B612 700 | 1.07em / 1.25 | first letter capital | halo |
 | Aside | `.tx-aside` | B612 400 | 1em / 1.3 | as written; 72% | halo |
-| Label | `.tx-label` | B612 400 | 0.95em / 1.3 | first letter capital (Tom, 2026-12-06); `--tx-label-ink` | halo |
+| Label | `.tx-label` | Iosevka Term Slab 400 | 0.95em / 1.3 | first letter capital (Tom, 2026-12-06: "lets make labesl and headings iosevka"); `--tx-label-ink` | halo |
 | Value | `.tx-value` | B612 700 | 1.12em / 1.3 | tabular figures | halo |
 | Head | `.tx-head` | Iosevka Term Slab 800 | 1.07em / 1.1 | 0.04em, caps | halo |
-| Read | `.tx-read` | Iosevka Term Slab 400 | `--tx-read` 15 px (14 px on a phone) / 1.6; 52ch | as written | none; a shade behind |
+| Read | `.tx-read` | B612 400, the annex's face (Tom, 2026-12-06: "follow annex but retain same font size here") | `--tx-read` 15 px (14 px on a phone) / 1.6; 52ch | as written | none; a shade behind |
 | Hint | `.tx-hint` | B612 400 | 0.9em / 1.2 | `--tx-label-ink` | halo |
 | Key | `.tx-key` | Iosevka Term Slab 800 | 1em, a 1.75em hairline cap | `--tx-acc` | halo |
 | Note | `.tx-note` | B612 400 | 0.64em (9 px at least) / 1.3 | 0.03em; 42% | halo |
@@ -549,7 +549,7 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-12-02 | Tom: "from now on page 2 of help is all caps (keycap labels)" and approves typography unification (`stimming-as4a`): one `shared/fonts/fonts.css` sheet for B612 and Iosevka Term Slab, canonical `--sans` and `--slab` tokens on `:root`, no global heading `!important` override, B612 weights snapped to 400 and 700, and three tracking stops (`0.06em`, `0.14em`, `-0.02em`). | 11 |
 | 2026-12-06 | Tom: "Split by role" for text edges on the stage, after the Star Chart card read like a game UI ("drop shadow on the isoevka in star facts and thin black outline for the body font"). Iosevka control and label caps take the stroke; B612 reading text takes the halo (The Stage Text Edge Rule). | |
 | 2026-12-06 | Tom: "no black outlines for any of this text -- black outlines is ONLY for the signal bar and main menu bar". Star Chart's card and article lose the name's stroke and wear the halo; the card and article share one type set, the name in B612 700 caps. | |
-| 2026-12-06 | Tom: "we need reusable font and text components EVERYWHERE". Ten Text roles go to `shared/type.css` (`stimming-bard`). The label is B612 400 with a capital first letter (Tom: "B612, first cap"). | 4 |
+| 2026-12-06 | Tom: "we need reusable font and text components EVERYWHERE". Ten Text roles go to `shared/type.css` (`stimming-bard`). The label is B612 400 with a capital first letter (Tom: "B612, first cap"). Later that day Tom moves labels to Iosevka Term Slab and reading text to B612 at 15 px; heads stay Slab 800 caps. | 4 |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The redo is Signal Stim, the one bar since 2026-11-30.

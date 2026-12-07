@@ -36,3 +36,7 @@ Lab draft `accesslab/type-roles.css`, live at `accesslab/roles.html`: ten `tx-` 
 - `accesslab/roles.html`: the bench, with a dark sky and a bright star.
 - DESIGN.md (Text roles, drift row 4, the log), shared/AGENTS.md, accesslab/AGENTS.md.
 - Star Chart (stimming-oujn) has the class map and is the first user. Planetarium and Deep Field follow.
+
+## Change (2026-12-06, later)
+
+Tom: "follow annex but retain same font size here -- lets make labesl and headings iosevka"; heads "Slab 800 caps". tx-read is B612 400 at 15 px; tx-label is Iosevka Term Slab 400, first letter capital; tx-head is unchanged. Tom confirmed here: "Yes, apply them".
