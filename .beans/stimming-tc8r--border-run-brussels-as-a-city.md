@@ -1,11 +1,11 @@
 ---
 # stimming-tc8r
 title: 'Border Run: Brussels as a city'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T08:21:00Z
-updated_at: 2026-12-07T01:34:28Z
+updated_at: 2026-12-07T02:04:17Z
 parent: stimming-obhy
 ---
 
@@ -23,7 +23,7 @@ Started approach (reverted, unverified; the diff below):
 - [x] Brussels blocks in the engine (kind 2 in the city range)
 - [x] Night: a sodium glow on the low sky and cloud over Brussels (ride.json cities; Tom chose it over a point-light field, which the near trees and houses hid)
 - [x] Ground in the city: no farm fields or grass; the photo's paving and track bed show up to the line, and stay on through the loop's last 3 km (the town map undercounts Brussels, so the city span sets it)
-- [ ] Tom judges it live
+- [x] Tom judges it live (Tom, 2026-12-06: yes)
 
 ```diff
 diff --git a/benelux/bake/config.json b/benelux/bake/config.json
@@ -125,3 +125,10 @@ index 24e58cf7..926e8850 100644
  
  // tunnels.json: start and end in route metres, and the name.
 ```
+
+## Summary of Changes
+
+- Buildings (71a0ce6d): buildings.py takes config.buildings.cities; Brussels, 186 to 196 km, keeps 2,496 more buildings, and its bigger ones stand as blocks. The new records draw from their own random stream, so the rest of the line is unchanged.
+- Night (87838ba8): ride.json cities; a warm glow on the low sky and cloud over the nearest city. A point-light field was tried first and dropped: the near trees and houses hid it.
+- Ground (bc409e56): inside a city the photo's paving and track bed reach the line, the photo stays on through the loop's last 3 km, no farms are invented, and the paving is duller.
+- Train Ride lists no cities and keeps its pixels.
