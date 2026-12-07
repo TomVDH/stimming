@@ -131,7 +131,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/airtables.ts` | 128 | Earth's air as numbers: constants, the transmittance and multiple-scatter tables |
 | `src/world/sun.ts` | 114 | The Sun: the disc in the scene and the flare pass over the frame |
 | `src/world/sunmath.ts` | 32 | The Sun's size, glare and gain by distance; its light past the world, strip by strip |
-| `maps/` | 616 KB | Earth's guide maps (`CREDITS.md`) |
+| `maps/` | 1.8 MB | Earth's maps, 4096 × 2048 WebP (`CREDITS.md`) |
 | `src/ui/bar.ts` | 124 | The bar, the keys, the camera's and the card's Dev rows |
 | `src/ui/glyphs.ts` | 32 | The tray icons |
 | `src/ui/info.ts` | 46 | The card, the article and the turn clock from the catalog kit |
@@ -235,7 +235,8 @@ None. Muted by default; no layers until Tom names them.
 - On a phone, the glide in runs under the shell's mobile notice, as Star Chart's (`stimming-g1jb`).
 - On the full view the eye sees Saturn's rings from the north; the Sun lights their south face. Step 7 decides.
 - With no tone map yet, the sea glint's core clips to white.
-- Close in, the 2048 px maps go soft and the night lights blocky.
+- Close in, below about 2,000 km, the 4096 px maps go soft (about 10 km a texel).
+- The four maps take about 180 MB of GPU memory with their mipmaps.
 - Earth's season blends the colour only; the tilt toward the Sun stays fixed.
 
 ## Legacy build
