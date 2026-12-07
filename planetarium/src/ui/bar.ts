@@ -84,7 +84,7 @@ let shown = 'off';
 // Only the rows an edit moved off the preset; a preset change reaches the rest.
 const edits = (now: Record<string, number>, preset: Record<string, number>) =>
   Object.fromEntries(Object.entries(now).filter(([k, v]) => Math.abs(v - (preset[k] ?? NaN)) > 1e-6 || !(k in preset)));
-const save = (key: string, all: Record<string, Record<string, number>>, id: string, own: Record<string, number>) => {
+const keepStore = (key: string, all: Record<string, Record<string, number>>, id: string, own: Record<string, number>) => {
   if (Object.keys(own).length) all[id] = own; else delete all[id];
   try { localStorage.setItem(key, JSON.stringify(all)); } catch { /* storage is optional */ }
 };
@@ -93,7 +93,7 @@ function keepKnobs() {
   const look = probeLook(shown);
   if (!look) return;
   readProbe();
-  save(KNOBS_KEY, knobStore(), shown, edits(probeKnobs, probeFlat(look)));
+  keepStore(KNOBS_KEY, knobStore(), shown, edits(probeKnobs, probeFlat(look)));
 }
 // Fills the rows with the camera's saved values, else its preset.
 function loadKnobs(cam: string) {
@@ -146,7 +146,7 @@ function keepBand() {
   const b = probeBand(bandShown);
   if (!b) return;
   readRows(ui, 'probeBand', bandKnobs);
-  save(BANDS_KEY, bandStore(), bandShown, edits(bandKnobs, bandFlat(b)));
+  keepStore(BANDS_KEY, bandStore(), bandShown, edits(bandKnobs, bandFlat(b)));
 }
 function loadBand(id: string) {
   const b = probeBand(id);
