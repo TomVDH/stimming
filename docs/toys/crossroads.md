@@ -27,6 +27,8 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 ## Rules
 
 - One signal head on one pole. It faces the approach road along +z.
+- The pole stands on the right-hand verge of road A (along z), 1 m before road B (along x).
+- Ditches stop 7 m short of the junction; the roads cross them on culverts.
 - Belgian sequence: green 20 s, amber 3 s, red 25 s. Red and amber never show together.
 - From 00:00 to 06:00 the amber lamp blinks, 1 s period.
 - Filament lamps: a lamp fades on and off with a 25 ms time constant.
@@ -96,7 +98,8 @@ None copied.
 | `src/state.ts` | Shared values |
 | `src/clock.ts` | The signal clock; it stops while hidden |
 | `src/signal.ts` | The sequence and the night blink. Pure |
-| `src/world.ts` | Scene, camera, night light, ground |
+| `src/world.ts` | Scene, camera, night light |
+| `src/place.ts` | Roads, paint, verges, ditches and water, poplars, fields, the far farm |
 | `src/head.ts` | Pole, brackets, backplate, head, lenses, lamp glow |
 | `src/view.ts` | The orbit camera and the canvas size |
 | `src/input.ts` | Drag, wheel, pinch, keys |

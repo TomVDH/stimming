@@ -1,13 +1,14 @@
-// The scene, the camera, the night light and the ground.
+// The scene, the camera and the night light.
 // Units are metres. The pole stands at the origin; the approach road runs along +z.
-import { Color, DirectionalLight, Fog, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene } from 'three';
+import { Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, PMREMGenerator, Scene } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { renderer } from './setup.ts';
 
 export const scene = new Scene();
-const NIGHT = 0x05070b;
+// The night sky near the horizon; the fog fades the fields into it.
+const NIGHT = 0x0a0f17;
 scene.background = new Color(NIGHT);
-scene.fog = new Fog(NIGHT, 30, 140);
+scene.fog = new Fog(NIGHT, 25, 170);
 export const camera = new PerspectiveCamera(35, 16 / 9, 0.05, 400);
 
 // A faint room gives the metal something to reflect.
@@ -22,7 +23,3 @@ export const moon = new DirectionalLight(0xa8b8ff, 0.9);
 moon.position.set(-20, 26, 14);
 scene.add(sky, moon);
 
-// Plain dark ground; the crossroads comes in step 2.
-const ground = new Mesh(new PlaneGeometry(400, 400), new MeshStandardMaterial({ color: 0x17191b, roughness: 0.95 }));
-ground.rotation.x = -Math.PI / 2;
-scene.add(ground);
