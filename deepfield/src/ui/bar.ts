@@ -2,6 +2,7 @@
 // The bar: the Object tray, Turn, the Motion setting and How to play.
 import { initPage } from '../../../shared/stim.js';
 import { OBJECTS, type Obj } from '../objects.ts';
+import { CARD_STYLES } from '../../../shared/catalog/card.js';
 
 // Turn: each object's base rate times these; real time stands nearly still.
 export const RATES: [string, string, number][] = [['real', 'Real time', 0], ['x5', '×5', 5], ['x10', '×10', 10], ['x25', '×25', 25], ['x100', '×100', 100]];
@@ -27,6 +28,8 @@ export function createBar(h: {
   cycleRate(): void;
   motion: string;
   onMotion(v: string): void;
+  info(): void;
+  card(): void;
 }) {
   const label = () => {
     const o = OBJECTS.find(x => x.id === h.get()) ?? OBJECTS[0];
@@ -42,15 +45,18 @@ export function createBar(h: {
         onPick: (v: string) => { h.pick(v); document.getElementById('stage')?.focus?.({ preventScroll: true }); },
       } },
       { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => { h.cycleRate(); ui.action('turn').label = rateLabel(); } },
+      { verb: 'info', label: 'Info', key: 'I', onPress: () => h.info() },
     ],
     settings: [
       { type: 'choice', id: 'motion', label: 'Motion', value: h.motion, persist: true,
         options: [{ value: 'lively', label: 'Lively' }, { value: 'calm', label: 'Calm' }], onPick: (v: string) => h.onMotion(v) },
+      { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
+        options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => h.card() },
     ],
     quality: true,
-    keys: [['scroll', 'zoom'], ['drag', 'tilt'], ['L', 'next stop'], ['[ ]', 'step objects']],
+    keys: [['scroll', 'zoom'], ['drag', 'tilt'], ['L', 'next stop'], ['[ ]', 'step objects'], ['I', 'card']],
     help: [['scroll', 'Zoom in and out'], ['pinch', 'Zoom in and out'], ['drag', 'Tilt the object'], ['- =', 'Zoom out and in'],
-      ['L', 'Glide to the next stop'], ['O', 'Pick an object'], ['[ ]', 'Step through the objects'], ['T', 'Change the turn speed']],
+      ['L', 'Glide to the next stop'], ['O', 'Pick an object'], ['[ ]', 'Step through the objects'], ['T', 'Change the turn speed'], ['I', 'The card; again, the article']],
   } });
   return { ui, refresh() { const a = ui.action('object'); if (a) a.label = label(); } };
 }

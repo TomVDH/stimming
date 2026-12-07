@@ -54,10 +54,10 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | `Object` (O): the object tray, a ribbon in groups. `Turn` (T): real time, ×5, ×10, ×25, ×100 |
+| Actions | `Object` (O): the object tray, a ribbon in groups. `Turn` (T): real time, ×5, ×10, ×25, ×100. `Info` (I): the card; a second I opens the article; a third I or Escape shuts it |
 | Slider | None |
-| How to play | Zoom, tilt, L, O, [ ], T |
-| Settings | Motion (Lively, Calm), then Quality |
+| How to play | Zoom, tilt, L, O, [ ], T, I |
+| Settings | Motion (Lively, Calm), Card style (Intro, Stamp, Caption), then Quality |
 | Dev (`?dev`) | None yet. `?dev` sets `globalThis.deepfield` for checks; `?beyond=<id>` holds one threshold; `beyond.scene(id)` gives one threshold's uniforms; `globalThis.deepfieldSound` gives the sound's state |
 <!-- /gen:bar -->
 
@@ -90,6 +90,8 @@ True 3D with marched volumes and instanced points needs the WebGPU tier; three's
 | `shared/intro.js` | `intro` |
 | `shared/detail.js` | `detail` |
 | `shared/catalog/rail.js` | `makeRail` |
+| `shared/catalog/card.js` | `makeCard`, `CARD_STYLES` |
+| `shared/catalog/article.js` | `makeArticle` |
 <!-- /gen:shared -->
 
 Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post.ts` from `cauldron/src/scene/post.ts` (bloom from `shared/glow.js`, grade from `shared/grade.js`, film curve from `shared/output.js`); the zoom followers from `starchart/main.js`. See `docs/plans/modularize.md`.
@@ -134,7 +136,11 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/objects/beyond/copy.ts` | 25 | One copy of our ball as the hall draws it, for scenes that carry the hall on |
 | `src/objects/beyond/kit.ts` | 99 | Parts for the prop scenes: one mesh from tubes, boxes, discs and quads, each with its kind |
 | `src/objects/sky.ts` | 60 | The sky: near stars, far galaxies, the first-light veil at the edge |
-| `src/ui/bar.ts` | 56 | The bar and the tray glyphs |
+| `src/ui/bar.ts` | 62 | The bar and the tray glyphs |
+| `src/ui/info.ts` | 48 | The card and the article, from the catalog kit |
+| `src/ui/lookback.ts` | 65 | The look-back line: the card's figure, from now to the Big Bang |
+| `src/facts.ts` | 90 | The card and article facts per object, with sources |
+| `src/articles.ts` | 5 | The article texts (none yet) |
 | `src/sound.ts` | 229 | The space rumble: Star Chart's bed, the zoom mix, the idle cut |
 <!-- /gen:files -->
 
@@ -196,6 +202,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `stimming.deepfield.object` | The last object |
 | `stimming.deepfield.rate` | The turn speed |
 | `stimming.deepfield.motion` | Lively or Calm |
+| `stimming.deepfield.cardStyle` | The card style |
 | `stimming.deepfield.beyond` | The thresholds not yet seen |
 | `stimming.deepfield.sound` | Sound on or off (the shell's button) |
 

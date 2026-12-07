@@ -16,6 +16,8 @@ import { createMirror } from './objects/mirror.ts';
 import { createBeyond } from './objects/beyond.ts';
 import { OBJECTS, byId, type Disc, type Ell, type Obj, type Web } from './objects.ts';
 import { createBar, RATES } from './ui/bar.ts';
+import { probeRows } from '../../shared/probeui.js';
+import { makeInfo } from './ui/info.ts';
 import { createSound } from './sound.ts';
 
 // The intro plays on the full page; it holds until the first frame.
@@ -54,12 +56,19 @@ const st = {
 };
 const calm = () => st.motion === 'calm' || reduced();
 
-const H = { pick: (_id: string) => {}, poke: () => {} };
+const H = { pick: (_id: string) => {}, poke: () => {}, info: () => {}, card: () => {} };
+// The probe camera and the filter; the view applies them once it stands.
+let applyProbe = () => {};
+const probe = probeRows('deepfield', () => applyProbe());
 const bar = createBar({
+  probe,
   objects: OBJECTS, get: () => st.id, pick: id => H.pick(id), rate: () => st.rate,
   cycleRate: () => { const i = RATES.findIndex(r => r[0] === st.rate); st.rate = RATES[(i + 1) % RATES.length][0]; save('rate', st.rate); H.poke(); },
   motion: st.motion, onMotion: v => { st.motion = v; H.poke(); },
+  info: () => H.info(), card: () => H.card(),
 });
+// The card and the article, from the catalog kit.
+const info = makeInfo({ stage: stageEl, style: () => String(bar.ui.setting('cardStyle')?.value ?? 'intro') });
 
 try {
   const view = await createView(canvas);
@@ -146,8 +155,12 @@ try {
   const rails = { disc: railOf(OUT, [LONG, WIDE]), web: railOf(BEYOND, [LONG, WIDE, OUT, EDGE, MIRROR]) };
   const railFor = () => (obj.spec.kind === 'web' ? rails.web : rails.disc);
 
+  // carded: the object whose card has played at this rest.
+  let carded: string | null = null, cardT: ReturnType<typeof setTimeout> | 0 = 0;
   const show = (id: string, glide = true) => {
     obj = byId(id);
+    info.clear();
+    carded = null;
     st.id = obj.id;
     save('object', obj.id);
     bakeOf(obj.id);
@@ -163,6 +176,10 @@ try {
   };
   H.pick = id => { if (id !== obj.id) show(id); };
   H.poke = () => view.poke();
+  applyProbe = () => { view.post.probe(probe.probeNow()); view.post.band(probe.bandNow()); view.poke(); };
+  applyProbe();
+  H.info = () => info.press(obj.id);
+  H.card = () => info.show(obj.id);
 
   // The arm pattern's angle in turns; the long lens and wide stops ride with it.
   const patOf = () => {
@@ -281,6 +298,15 @@ try {
   view.setLively(() => zoom.cam.moving || tilt.held || Math.abs(tilt.x - tilt.tx) + Math.abs(tilt.y - tilt.ty) > 1e-4);
   view.onFrame(dt => {
     if (zoom.step(dt)) railFor().show(zoom.cam.z - CLOSE, zoom.cam.to - CLOSE);
+    // The card plays 2 s after the zoom rests on the full view.
+    const rest = !zoom.cam.moving && Math.abs(zoom.cam.z - FULL) < 0.02;
+    if (rest && carded !== obj.id && !cardT) cardT = setTimeout(() => { cardT = 0; carded = obj.id; info.show(obj.id); }, 2000);
+    else if (!rest && cardT) { clearTimeout(cardT); cardT = 0; }
+    // A zoom away from the full view fades the card; a return replays it.
+    if (zoom.cam.moving && Math.abs(zoom.cam.to - FULL) > 0.02) { info.card.fade(); carded = null; }
+    const cv = zoom.cam.z < LONG + 0.5 ? 'long' : zoom.cam.z < WIDE + 0.5 ? 'wide' : zoom.cam.z < FULL + 0.5 ? 'full' : 'far';
+    info.card.setView(cv);
+    info.article.setView(cv);
     const T = tilt.held ? 0.08 : 0.45;
     [tilt.x, tilt.vx] = follow(tilt.x, tilt.tx, tilt.vx, T, dt);
     [tilt.y, tilt.vy] = follow(tilt.y, tilt.ty, tilt.vy, T, dt);
@@ -350,6 +376,7 @@ try {
     else if (e.key === 'l' || e.key === 'L') { zoom.toggleLens(); view.poke(); }
     else if (e.key === '[') step(-1);
     else if (e.key === ']') step(1);
+    else if (e.key === 'Escape' && info.article.isOpen()) info.article.close();
     else return;
     e.preventDefault();
   });
@@ -362,6 +389,8 @@ try {
   mark('first-frame');
   await introDone;
   setTimeout(() => { zoom.glideIn(); view.poke(); }, 400);
+  // The article text loads off the cold load.
+  setTimeout(() => { void info.article.load(); }, 1500);
 } catch (err) {
   // No WebGPU, no WebGL2 or no float targets: the stage says so.
   console.error(err);
