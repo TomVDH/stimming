@@ -208,9 +208,10 @@ Each section: the one action, the scene, the input, the physics, the bar, and wh
 
 ### 13. Marble run (`marblerun`, idea 281)
 
-- **Action:** place track pieces on a wall. A lift keeps the marbles looping.
+- **Action:** place track pieces on a wall. A lift keeps the marbles looping. On the way, the marbles set off small chain reactions (Tom, 2026-12-06: "marble rube goldberg").
 - **Scene:** a pegboard wall in a workshop. Wooden pieces, glass marbles, one lamp.
-- **Input:** a tap on a grid cell cycles its piece: empty, ramp left, ramp right, flipper, drop. A drag moves a piece.
+- **Input:** a tap on a grid cell cycles its piece: empty, ramp left, ramp right, flipper, drop, bell, seesaw. A drag moves a piece.
+- **Gadgets:** a bell rings when a marble hits it. A seesaw tips under a marble and flings the one on its far end. In step 3: a row of five dominoes, a cup that tips after three marbles, a lever gate that one marble opens for the next.
 - **Physics (`run.ts`):** marbles roll in the wall plane only (2D), drawn in 3D. Circle against line segments, gravity, restitution 0.4, rolling drag. A flipper turns each time a marble passes. A paddle lift on the right carries marbles back to the top.
 - **Bar:** Marbles choice (4, 8, 16), Clear, Reset.
 - **Keep apart:** Galton board is cut. No pins, no bins, no histogram.
@@ -235,3 +236,14 @@ Each section: the one action, the scene, the input, the physics, the bar, and wh
 - **Bar:** Paper choice (Newsprint with grey text bars, Kraft, Tissue), Reset.
 - **Keep apart:** Peel left the Lab. This toy tears; it peels no film.
 - **Test:** a straight cut across the sheet makes two pieces.
+
+### 16. Contraption (`contraption`, idea 386, working name)
+
+Tom, 2026-12-06: "rube goldberg machine general too". Not the marble run: this is one long machine you start and follow.
+This toy needs shaping with Tom first. Its session asks before it builds; this section then gets Tom's answers.
+
+- **Action:** one push starts a long chain of gadgets across a room: a marble, dominoes, a lever, a pulley, a toy car, a cup that tips, a bell at the end.
+- **Open questions for Tom:** how much you build and how much you watch; the scale (a desk or a whole room); the camera that follows the run; a run that can fail at a weak link.
+- **Keep apart:** Domino Day is dominoes only. Marble run (section 13) is a wall you build. Trap room (idea 284) can be one gadget here.
+- **Name:** "Rube Goldberg" is a trademark, so the toy needs its own name. Tom picks it.
+

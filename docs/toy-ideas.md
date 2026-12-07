@@ -175,6 +175,7 @@ Tom's add, 2026-12-06. Working name.
 | # | Toy | Group | Idea |
 |---|---|---|---|
 | 385 | **Lonely light** | C | One traffic light in high detail at a small rural crossroads, maybe abandoned. |
+| 386 | **Contraption** | E | One long chain-reaction machine across a room: marble, dominoes, levers, pulleys, a bell. Push once and follow the run. Tom, 2026-12-06. Working name. |
 | 386 | **Candle** | F | A candle simulator: deeply satisfying, deeply simulated (Tom). Flame, wax pool, wick and smoke. Near Schlieren candle (built) and Candle jar (86). |
 
 ## Built outside the pool
