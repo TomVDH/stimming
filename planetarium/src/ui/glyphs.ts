@@ -32,6 +32,8 @@ const DRAW: Record<WorldId, () => string> = {
   // The Great Red Spot sits below the bands' middle.
   jupiter: () => bands(32, 32, 22) + `<ellipse cx="38" cy="40" rx="5.5" ry="3.2" fill="${I}" opacity="0.7"/>`,
   saturn: () => ring(32, 32, 30, 8, -14, false) + bands(32, 32, 15) + ring(32, 32, 30, 8, -14, true),
+  // The ring stands near upright: the world lies on its side.
+  uranus: () => ring(32, 32, 28, 10, 76, false) + body(32, 32, 16) + ring(32, 32, 28, 10, 76, true),
   moon: () => body(32, 32, 19) + craters([[40, 38, 4.5], [30, 45, 3], [45, 27, 2.5]]),
   // A glow round the world: it shines by its own heat.
   kelt9b: () => `<circle cx="32" cy="32" r="27" stroke="${I}" stroke-width="3" opacity="0.3"/>` + body(32, 32, 20),

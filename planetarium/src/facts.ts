@@ -1,6 +1,7 @@
 // What the card and the article say about each body.
 // Sources: NASA planetary fact sheets (nssdc.gsfc.nasa.gov/planetary/factsheet), checked against Wikipedia.
 // Saturn's moon count: the IAU Minor Planet Center, March 2025.
+// Uranus's day: Lamy and others (2025); its moon count: NASA, August 2025.
 // Far worlds: the NASA Exoplanet Archive's composite table, checked against Wikipedia.
 // KELT-9b's numbers are Borsa and others (2019); its temperatures are Wikipedia's.
 // Jupiter's radius and moon count: Wikipedia, December 2026.
@@ -8,7 +9,7 @@
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'venus' | 'earth' | 'jupiter' | 'saturn' | 'moon' | 'kelt9b';
+export type BodyKey = 'venus' | 'earth' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'kelt9b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -37,6 +38,12 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
     rows: [['radius', '9.45 R⊕, 60,268 km at the equator'], ['mass', '95.2 M⊕'], ['distance', '9.58 AU from the Sun'],
       ['day', '10 h 34 min'], ['year', '29.4 yr'], ['tilt', '26.7°'], ['moons', '274 known']],
     wiki: 'https://en.wikipedia.org/wiki/Saturn', colour: WORLDS.saturn.colour, compare: WORLDS.saturn.rKm / R_EARTH,
+  },
+  uranus: {
+    id: 'uranus', name: 'Uranus', type: 'ice giant', place: '7th from the Sun', latin: null,
+    rows: [['radius', '4.01 R⊕, 25,559 km at the equator'], ['mass', '14.5 M⊕'], ['distance', '19.2 AU from the Sun'],
+      ['day', '17 h 15 min, backward'], ['year', '84.0 yr'], ['tilt', '97.8°'], ['moons', '29 known']],
+    wiki: 'https://en.wikipedia.org/wiki/Uranus', colour: WORLDS.uranus.colour, compare: WORLDS.uranus.rKm / R_EARTH,
   },
   moon: {
     id: 'moon', name: 'The Moon', type: 'moon of Earth', place: 'Earth I', latin: 'Luna',

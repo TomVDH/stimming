@@ -57,6 +57,12 @@ export const CUTS: Partial<Record<WorldId, Cut[]>> = {
     // High over the lit face: the planet's shadow across the rings.
     { id: 'shadow', label: 'Ring shadow', eye: [100, -45, 8], lens: 32 },
   ],
+  uranus: [
+    // High over the summer pole: the bright cap in the middle of the disc.
+    { id: 'pole', label: 'Pole on', eye: [0, 70, 6], lens: 26 },
+    // Voyager 2, 1986: the crescent on the way out.
+    { id: 'crescent', label: 'Departing crescent', eye: [160, 10, 5], lens: 36 },
+  ],
   kelt9b: [
     // The hot face head on, KELT-9 behind the camera.
     { id: 'day', label: 'Day side', eye: [10, 12, 4.2], lens: 32 },
