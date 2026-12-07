@@ -7,6 +7,8 @@ import { room } from '../env.ts';
 import { CASE, CRT } from '../crt.ts';
 import { makeBits } from './bits.ts';
 import type { Spray } from './bits.ts';
+import { amp, bend, fold, settle, smooth } from './crumple.ts';
+import type { Bend } from './crumple.ts';
 import { buildSet, rrPath, ZO } from './tvset.ts';
 import { scene } from './world.ts';
 
@@ -38,44 +40,8 @@ const glassMat = new MeshPhysicalMaterial({
 const { caseGeo, front, screen, rect: R } = buildSet();
 const { w: W, h: H, d: D } = CASE;
 
-/* ---------- crumple noise ---------- */
-function hash(x: number, y: number, z: number, s: number) {
-  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1440662683) ^ Math.imul(s, 1274126177);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-const ease = (t: number) => t * t * (3 - 2 * t);
-// Value noise in three axes, from 0 to 1.
-function vnoise(x: number, y: number, z: number, s: number) {
-  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
-  const fx = ease(x - xi), fy = ease(y - yi), fz = ease(z - zi);
-  const l = (a: number, b: number, t: number) => a + (b - a) * t;
-  const c = (dx: number, dy: number, dz: number) => hash(xi + dx, yi + dy, zi + dz, s);
-  return l(l(l(c(0, 0, 0), c(1, 0, 0), fx), l(c(0, 1, 0), c(1, 1, 0), fx), fy), l(l(c(0, 0, 1), c(1, 0, 1), fx), l(c(0, 1, 1), c(1, 1, 1), fx), fy), fz);
-}
-// Two octaves, from -1 to 1: big dents and fine creases.
-const crumple = (x: number, y: number, z: number, s: number) => (vnoise(x * 6, y * 6, z * 6, s) * 2 - 1) * 0.7 + (vnoise(x * 13, y * 13, z * 13, s + 9) * 2 - 1) * 0.3;
-
-/* ---------- the bend ---------- */
-// A geometry that bends: its rest shape, rest normals, crumple per vertex.
-interface Bend { geo: BufferGeometry; rest: Float32Array; nrm: Float32Array; cx: Float32Array; cz: Float32Array }
-function bend(geo: BufferGeometry): Bend {
-  const rest = (geo.attributes.position.array as Float32Array).slice(), nrm = (geo.attributes.normal.array as Float32Array).slice();
-  const n = rest.length / 3, cx = new Float32Array(n), cz = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const x = rest[i * 3], y = rest[i * 3 + 1], z = rest[i * 3 + 2];
-    cx[i] = crumple(x, y, z, 1);
-    cz[i] = crumple(x, y, z, 2);
-  }
-  return { geo, rest, nrm, cx, cz };
-}
 // The top band folds first; the walls under it fold once the tube fails.
 const B = 0.16, L0 = H - B;
-// The fold depth of a strip of length L pressed to l, in n folds.
-const amp = (L: number, l: number, n: number) => L / (2 * n) * Math.sqrt(Math.max(0, 1 - (l / L) ** 2));
-const smooth = (a: number, b: number, x: number) => ease(Math.min(1, Math.max(0, (x - a) / (b - a))));
-// A fold wave with sharp creases, in step with sin(2 pi p).
-const fold = (p: number) => 4 * Math.abs((((p - 0.25) % 1) + 1) % 1 - 0.5) - 1;
 const K = { ls: 1, bs: 1, lo: L0, al: 0, ab: 0, cl: 0, cb: 0, still: true };
 function setBend(d: number, cracked: boolean) {
   const bl = Math.min(d, CRT.implode), ll = Math.max(0, d - CRT.implode);
@@ -89,7 +55,7 @@ function setBend(d: number, cracked: boolean) {
   K.still = !cracked;
 }
 function place(b: Bend) {
-  const pos = b.geo.attributes.position, a = pos.array as Float32Array, r = b.rest;
+  const a = b.geo.attributes.position.array as Float32Array, r = b.rest;
   for (let i = 0; i < r.length / 3; i++) {
     const x = r[i * 3], y = r[i * 3 + 1], z = r[i * 3 + 2];
     let y2, off, c;
@@ -110,12 +76,8 @@ function place(b: Bend) {
     a[i * 3 + 1] = y2;
     a[i * 3 + 2] = z + Math.sign(z - ZO) * off * fz + c * b.cz[i];
   }
-  pos.needsUpdate = true;
   // Until the crack the parts keep their own smooth normals.
-  if (K.still) (b.geo.attributes.normal.array as Float32Array).set(b.nrm);
-  else b.geo.computeVertexNormals();
-  b.geo.attributes.normal.needsUpdate = true;
-  b.geo.computeBoundingSphere();
+  settle(b, K.still);
 }
 
 /* ---------- the meshes ---------- */

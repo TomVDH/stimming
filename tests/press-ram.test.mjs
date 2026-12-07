@@ -258,3 +258,27 @@ test('crt: a held ram implodes the tube, drops hard, then stalls on the wreck', 
   assert.ok(s.F > 0.95, `F ${s.F}`);
   assert.ok(s.dmax >= CASE.h - CRT.solid - 1e-3, `dmax ${s.dmax}`);
 });
+
+import { RADIO, radioElastic, radioLoad, isSplit, isPopped } from '../press/src/radio.ts';
+
+const radio = () => ({ h: RADIO.h, load: radioLoad, spring: 0.005, elastic: radioElastic });
+
+test('radio: the case splits with a drop, the battery holds, then pops', () => {
+  assert.ok(radioLoad(RADIO.split - 1e-4) > radioLoad(RADIO.split + 1e-4, RADIO.split + 1e-4) + 0.3);
+  assert.ok(radioLoad(RADIO.pop - 1e-4, RADIO.pop - 1e-4) > 0.85);
+  assert.equal(radioLoad(RADIO.pop + 1e-3, RADIO.pop + 1e-3), 0);
+});
+
+test('radio: a held ram splits the case, pops the battery, then stalls', () => {
+  const s = makePress(), t = radio();
+  let most = 0, split = false;
+  for (let i = 0; i < 60 * 40; i++) {
+    stepPress(s, t, true, 1 / 60);
+    split ||= isSplit(s.dmax);
+    if (isPopped(s.dmax)) most = Math.max(most, s.give);
+  }
+  assert.ok(split);
+  assert.ok(most > 0.02, `give ${most}`);
+  assert.ok(s.F > 0.95, `F ${s.F}`);
+  assert.ok(s.dmax >= RADIO.h - RADIO.solid - 1e-3, `dmax ${s.dmax}`);
+});

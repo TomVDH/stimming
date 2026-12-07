@@ -3,7 +3,8 @@
 // No rabbit ears: they stand too tall for the ram.
 import { BoxGeometry, CapsuleGeometry, CylinderGeometry, ExtrudeGeometry, Path, PlaneGeometry, Shape } from 'three';
 import type { BufferGeometry } from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { roundBox } from './crumple.ts';
 import { CASE, CRT } from '../crt.ts';
 
 const S = CRT.S;
@@ -33,23 +34,6 @@ function merge(list: BufferGeometry[]) {
   });
   return mergeGeometries(gs);
 }
-// A box with all edges rounded to radius r, with smooth normals.
-function roundBox(w: number, h: number, d: number, r: number, nx: number, ny: number, nz: number) {
-  const g = new BoxGeometry(w, h, d, nx, ny, nz);
-  g.deleteAttribute('uv');
-  g.deleteAttribute('normal');
-  const a = g.attributes.position.array as Float32Array, hx = w / 2, hy = h / 2, hz = d / 2;
-  for (let i = 0; i < a.length; i += 3) {
-    const x = a[i], y = a[i + 1], z = a[i + 2];
-    const cx = Math.max(-hx + r, Math.min(hx - r, x)), cy = Math.max(-hy + r, Math.min(hy - r, y)), cz = Math.max(-hz + r, Math.min(hz - r, z));
-    const dx = x - cx, dy = y - cy, dz = z - cz, l = Math.hypot(dx, dy, dz);
-    if (l > 1e-9) { a[i] = cx + dx / l * r; a[i + 1] = cy + dy / l * r; a[i + 2] = cz + dz / l * r; }
-  }
-  const m = mergeVertices(g);
-  m.computeVertexNormals();
-  return m;
-}
-
 export type PartKey = 'bezel' | 'metal' | 'trim' | 'dark';
 // The screen opening: size, centre and the depth of its glass.
 export interface Rect { sw: number; sh: number; sx: number; sy: number; sz: number }

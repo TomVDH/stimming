@@ -122,3 +122,26 @@ export const crtSwatch = () => pad(g => {
   g.fillStyle = '#161618';
   for (let i = 0; i < 3; i++) g.fillRect(69, 60 + i * 4, 10, 1.6);
 });
+// A transistor radio: a teal case, a chrome grille, a cream dial.
+export const radioSwatch = () => pad(g => {
+  const c = g.createLinearGradient(0, 28, 0, 76);
+  c.addColorStop(0, '#3f9a92'); c.addColorStop(1, '#1d5753');
+  g.fillStyle = c;
+  g.beginPath(); g.roundRect(8, 28, 80, 48, 7); g.fill();
+  const m = g.createRadialGradient(26, 46, 2, 30, 52, 16);
+  m.addColorStop(0, '#f2f4f7'); m.addColorStop(1, '#8d939b');
+  g.fillStyle = m;
+  g.beginPath(); g.arc(30, 52, 15, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#2a2d31';
+  for (let y = 41; y < 64; y += 4) for (let x = 19; x < 42; x += 4) if ((x - 30) ** 2 + (y - 52) ** 2 < 150) g.fillRect(x, y, 1.6, 1.6);
+  g.fillStyle = '#c8ccd4';
+  g.beginPath(); g.roundRect(51, 34, 31, 21, 3); g.fill();
+  g.fillStyle = '#efe6cf';
+  g.beginPath(); g.roundRect(53, 36, 27, 17, 2); g.fill();
+  g.fillStyle = '#3a3226';
+  for (let i = 0; i < 7; i++) g.fillRect(55 + i * 4, 44, 1, 4);
+  g.fillStyle = '#b3261e';
+  g.fillRect(68, 38, 1.5, 13);
+  g.fillStyle = '#b9bdc4';
+  g.fillRect(54, 61, 26, 5);
+});
