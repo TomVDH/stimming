@@ -1,0 +1,43 @@
+// The bar: Reset, the help rows, and the tuning rows in the Dev sheet.
+import { initPage } from '../../../shared/stim.js';
+import { RULE } from '../curl.ts';
+import { renderer, TOY } from '../setup.ts';
+import { state } from '../state.ts';
+import { reset, draw, wake } from '../loop.ts';
+import { aim, CAM, type CamKey } from '../view.ts';
+
+const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
+const redraw = () => { if (state.ready) draw(); };
+const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
+  onInput: (v: number) => { CAM[id] = v; aim(); redraw(); },
+});
+const ruleRow = (id: 'max' | 'jump' | 'perTurn' | 'turns', label: string, min: number, max: number, step: number, group?: string) => ({
+  id, label, type: 'slider' as const, min, max, step, value: RULE[id], persist: true, group,
+  onInput: (v: number) => { RULE[id] = v; wake(); },
+});
+
+export const ui = initPage({ id: TOY, silent: true, bar: {
+  actions: [
+    { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: reset },
+  ],
+  help: [['drag in circles', 'Turn the pencil'], ['slow and even', 'One long curl'], ['jerk or rush', 'It breaks'], ['R', 'Clean desk, fresh pencil']],
+  quality: true,
+  reset,
+  dev: [
+    ruleRow('max', 'Fastest, turns a second', 0.5, 4, 0.05, 'Curl'),
+    ruleRow('jump', 'Jerk limit', 0.2, 2, 0.05),
+    ruleRow('perTurn', 'Curl a turn, cm', 0.5, 3, 0.1),
+    ruleRow('turns', 'Turns to a point', 4, 24, 1),
+    { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1.05, persist: true, group: 'Picture',
+      onInput: (v: number) => { renderer.toneMappingExposure = v; redraw(); } },
+    camRow('az', 'Camera bearing', -60, 60, 1, 'Camera'),
+    camRow('dist', 'Camera distance', 5, 40, 0.5),
+    camRow('y', 'Camera height', 3, 35, 0.5),
+    camRow('lx', 'Look along', -6, 6, 0.1),
+    camRow('ly', 'Look at height', 0, 6, 0.1),
+    camRow('lz', 'Look near or far', -4, 5, 0.1),
+    camRow('fov', 'Lens', 10, 70, 1),
+    camRow('fit', 'Fit width', 3, 12, 0.1),
+  ],
+} });
