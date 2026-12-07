@@ -42,7 +42,7 @@ import { exposeQA } from './qa.ts';
 import { bindRumble } from './sound.ts';
 
 const cover = () => ui.cover?.() ?? { top: 0, bottom: 0 };
-const info = makeInfo({ style: () => String(ui.setting('cardStyle').value), cover });
+const info = makeInfo({ style: () => String(ui.setting('cardStyle').value), shade: () => ui.setting('cardShade').value === 'on', cover });
 let cardTimer: ReturnType<typeof setTimeout> | undefined;
 const playCard = (ms: number) => { clearTimeout(cardTimer); cardTimer = setTimeout(() => { if (!tray()?.isOpen) info.show(state.world); }, ms); };
 H.info = () => info.press(state.world);

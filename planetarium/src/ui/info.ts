@@ -28,7 +28,7 @@ function orbitOf(id: string): FigureMark | null {
   return id === 'moon' ? moonOrbit([384400], 0, FACTS.moon.colour ?? '#fff') : isWorld(id) ? worldOrbit(WORLDS[id].au, WORLDS[id].colour) : null;
 }
 
-export function makeInfo(o: { style: () => string; cover: () => { top: number; bottom: number } }) {
+export function makeInfo(o: { style: () => string; shade: () => boolean; cover: () => { top: number; bottom: number } }) {
   const frame = (stage.closest('.stim-frame') || stage.parentElement) as HTMLElement;
   // The orbit mark on top of the card and the article, scaled to the kit's side.
   const figure = (id: string, S: number) => {
@@ -39,8 +39,8 @@ export function makeInfo(o: { style: () => string; cover: () => { top: number; b
     if (f.label) f.node.setAttribute('aria-label', f.label);
     return f.node;
   };
-  const card = makeCard({ stage, rows: CARD_ROWS, place: 'slash', compare: { glyph: '⊕', name: 'Earth' }, compareRow: 'radius', figure, symbol: symbolOf });
-  const article = makeArticle({ stage, toy: 'Planetarium', place: 'slash', figure, base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
+  const card = makeCard({ stage, rows: CARD_ROWS, place: 'slash', compare: { glyph: '⊕', name: 'Earth' }, compareRow: 'radius', figure, shade: o.shade, symbol: symbolOf });
+  const article = makeArticle({ stage, toy: 'Planetarium', place: 'slash', figure, shade: o.shade, base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
   const clock = makeClock({ frame, cover: o.cover });
   const style = (): CardStyle => { const s = o.style(); return isStyle(s) ? s : 'intro'; };
 

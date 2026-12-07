@@ -8,6 +8,7 @@
 // It stands in the view's open sky: setView names the view.
 import { fmtRatio } from './format.js';
 import { sizeMark } from './marks.js';
+import { veil } from './veil.js';
 import type { CardStyle, CatalogFact, CatalogView, Compare, PlaceStyle } from './types.js';
 
 export const CARD_STYLES: [CardStyle, string][] = [['intro', 'Intro'], ['stamp', 'Stamp'], ['caption', 'Caption']];
@@ -43,6 +44,8 @@ export interface CardOptions {
   ink?: () => string;
   // A mark before the name, such as a planet's symbol, in the name's colour.
   symbol?: (id: string) => Element | null;
+  // True dims and blurs the stage under the card.
+  shade?: () => boolean;
 }
 
 type Parts = { name: HTMLElement; lines: HTMLElement[] };
@@ -58,13 +61,14 @@ export function makeCard(o: CardOptions) {
   const later = (fn: () => void, ms: number) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
   function stop() { for (const t of timers) clearTimeout(t); timers.clear(); }
   // Removes the card at once.
-  function clear() { stop(); box?.remove(); box = null; }
+  function clear() { stop(); box?.remove(); box = null; veil(o.stage, 'card', false); }
   // Fades the card out, as when the view leaves the full view.
   function fade() {
     if (!box) return;
     stop();
     const el = box;
     el.classList.add('out');
+    veil(o.stage, 'card', false);
     later(() => { if (box === el) clear(); }, 1400);
   }
 
@@ -193,6 +197,7 @@ export function makeCard(o: CardOptions) {
       root.dataset.view = view;
       root.setAttribute('aria-hidden', 'true');
       o.stage.append(root);
+      veil(o.stage, 'card', !!o.shade?.());
       // The i key's hint stands under the facts on every card.
       // It comes on a little after the card's last line.
       const tip = h('p', 'c-hint');

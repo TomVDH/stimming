@@ -249,6 +249,9 @@ export const ui = initPage({ id: TOY, bar: {
     // Each value is the vertical view in degrees on a 35 mm frame.
     { type: 'choice', id: 'lens', label: 'Lens', hint: 'A longer lens stands farther out and flattens the globe.', value: '27', persist: true,
       options: [{ value: '27', label: '50 mm' }, { value: '6.87', label: '200 mm' }, { value: '0.917', label: '1500 mm' }], onPick: () => H.camera() },
+    // Tom, 2026-12-07: optional darkening under the card and the article, with a blur.
+    { type: 'choice', id: 'cardShade', label: 'Card backdrop', hint: 'Dims and blurs the world behind the card and the article.', value: 'off', persist: true,
+      options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'Dim + blur' }] },
   ],
   dev: [
     { type: 'choice', id: 'spinHold', group: 'Turn', label: 'Globe', hint: "Held: the globe stands still; its clock, clouds and winds run on.", value: 'turns',

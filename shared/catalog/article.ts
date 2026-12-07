@@ -3,6 +3,7 @@
 // The second i opens it; i, Escape or its close hint shuts it.
 // It speaks the card's language: no box, the name flashes, each line wipes on.
 // It stands in the view's open sky, as the card does: setView names the view.
+import { veil } from './veil.js';
 import type { ArticleText, CatalogFact, CatalogView, Photo, PlaceStyle } from './types.js';
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -103,6 +104,8 @@ export interface ArticleOptions {
   ink?: () => string;
   // The toy's name, for the console.
   toy: string;
+  // True dims and blurs the stage under the article.
+  shade?: () => boolean;
 }
 
 export function makeArticle(o: ArticleOptions) {
@@ -128,6 +131,7 @@ export function makeArticle(o: ArticleOptions) {
     timers.clear();
     const el = box;
     box = null; shown = null;
+    veil(o.stage, 'article', false);
     if (RM.matches) { el.remove(); return; }
     // It leaves in three film frames.
     el.classList.add('out');
@@ -268,6 +272,7 @@ export function makeArticle(o: ArticleOptions) {
     // Every line hides before mounting, so the fade's layout read never flashes the full article.
     if (!RM.matches) [name, ...lines.flat()].forEach(el => el.classList.add('is-shut'));
     o.stage.append(root);
+    veil(o.stage, 'article', !!o.shade?.());
     // The edge fades clear whenever the column rests at an end.
     const syncFade = () => {
       body.classList.toggle('is-top', body.scrollTop <= 2);
