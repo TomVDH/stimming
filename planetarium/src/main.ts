@@ -216,6 +216,8 @@ try {
     rate = Math.exp(Math.log(rate) + (Math.log(target()) - Math.log(rate)) * (1 - Math.exp(-dt * 2.5)));
     // The curtains move in screen time; reduced motion holds them.
     aurora.time.value += dt * pace;
+    // Io's plumes billow in screen time.
+    io.time.value += dt * pace;
     // The flashes run in screen time and fade out with the pace.
     if (earth) { earth.storms.time.value += dt * pace; earth.storms.pace.value = pace; }
     const g = globes[state.world], turn = rate * dt * pace;

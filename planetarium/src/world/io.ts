@@ -2,8 +2,9 @@
 // Io: sulphur plains, dark volcano spots, Pele's red ring.
 // The ground is the USGS colour mosaic from Galileo and Voyager.
 // Longitude 0 faces Jupiter along +x; the leading apex, 90° west, is +z.
-import { AdditiveBlending, DoubleSide, Group, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, RepeatWrapping, SRGBColorSpace, SphereGeometry, TextureLoader, Vector3 } from 'three/webgpu';
-import { abs, float, cameraPosition, dot, max, modelWorldMatrix, mx_noise_float, normalView, normalWorld, normalize, positionLocal, positionView, positionWorld, pow, smoothstep, texture, uniform, uv, vec3, vec4 } from 'three/tsl';
+import { AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3 } from 'three/webgpu';
+import * as TSL from 'three/tsl';
+import { Break, Fn, If, Loop, abs, cameraPosition, dot, exp, float, length, max, min, modelWorldMatrix, modelWorldMatrixInverse, mx_noise_float, normalWorld, normalize, positionLocal, positionWorld, pow, screenCoordinate, smoothstep, texture, uniform, uv, vec3, vec4 } from 'three/tsl';
 import { WORLDS } from './bodies.ts';
 
 // Minnaert's k: 1 is Lambert; Io's limb darkens a little less.
@@ -12,30 +13,76 @@ const K = 0.8;
 const GAIN = 1.9;
 // A colour gain per channel, toward Galileo's true-colour disc.
 const TINT = [1, 1.16, 0.68];
-// Umbrella plumes: [latitude, east longitude, height km, reach km, colour, strength].
-// Pele's is faint and wide; Prometheus's is small and bright.
-const PLUMES: [number, number, number, number, [number, number, number], number][] = [
-  [-18.7, 104.7, 300, 600, [0.9, 0.78, 0.7], 0.5],
-  [-1.5, -153, 100, 150, [0.72, 0.82, 1], 1],
+// Umbrella plumes: [latitude, east longitude, height km, reach km, colour, strength, column].
+// Pele's is faint and wide; Prometheus's is small, bright, with a stem.
+const PLUMES: [number, number, number, number, [number, number, number], number, number][] = [
+  [-18.7, 104.7, 300, 600, [0.95, 0.8, 0.7], 0.6, 0.5],
+  [-1.5, -153, 100, 150, [0.75, 0.85, 1], 1, 1],
 ];
 // The plumes' overall brightness.
-const GLOW = 0.35;
+const GLOW = 1;
+// Steps along each ray through a plume's box.
+const STEPS = 40;
 const DEG = Math.PI / 180;
+const ign = (TSL as any).interleavedGradientNoise;
 
-// One plume: a dome over its vent, bright where the eye grazes its shell.
-function plume(sun: Vector3, glow, colour: [number, number, number], strength: number) {
-  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide });
-  const c = abs(dot(normalView, normalize(positionView.negate())));
-  const shell = float(0.2).div(max(c, 0.2));
-  // Filaments run up the canopy.
-  const n = normalize(positionLocal);
-  const streak = mx_noise_float(vec3(n.x.mul(9), n.z.mul(9), n.y.mul(1.5))).mul(0.5).add(0.75);
-  // Lit while the Sun stands over the vent, a little past the terminator.
-  const up = normalize(modelWorldMatrix.mul(vec4(0, 1, 0, 0)).xyz), l = uniform(sun);
-  const lit = smoothstep(-0.2, 0.15, dot(up, l));
-  // The dust scatters forward: brighter toward the Sun.
-  const fw = pow(max(dot(normalize(positionWorld.sub(cameraPosition)), l), 0), 6).mul(1.5).add(1);
-  m.colorNode = vec3(...colour).mul(glow).mul(strength).mul(shell).mul(streak).mul(lit).mul(fw);
+// The dust density at p, in the box's unit frame: y up, reach 1.
+// Grains fly on arcs; they crowd under the arc's top, the canopy.
+const density = (p, t, column, bend) => {
+  // Height over the curved ground, not over the flat box floor.
+  const r = length(p.xz), y = p.y.add(r.mul(r).mul(bend));
+  const roof = float(1).sub(r.mul(r));
+  const under = smoothstep(0.03, -0.06, y.sub(roof));
+  // Billows turn slowly round the vent.
+  const sw = vec3(p.x.add(p.z.mul(0.3).mul(t.mul(0.05).sin())), y, p.z.sub(p.x.mul(0.3).mul(t.mul(0.05).sin())));
+  const curl = mx_noise_float(sw.mul(5).add(vec3(t.mul(0.08), t.mul(-0.1), 0))).mul(0.5)
+    .add(mx_noise_float(sw.mul(13).add(vec3(0, t.mul(-0.2), t.mul(0.15)))).mul(0.25));
+  // The canopy: a thin bright skin; ribs drift outward along the arcs.
+  const a = p.xz.div(max(r, 0.02));
+  const rib = mx_noise_float(vec3(a.x.mul(6), a.y.mul(6), r.mul(4).sub(t.mul(0.3)))).mul(0.7).add(0.55);
+  const skin = exp(roof.sub(y).div(0.05).pow(2).negate()).mul(under).mul(rib).mul(smoothstep(0.05, 0.4, r).mul(0.6).add(0.4));
+  // The fallout curtain: dust snows down past the canopy's rim.
+  const fall = mx_noise_float(vec3(a.x.mul(9), y.mul(5).add(t.mul(0.4)), a.y.mul(9))).mul(0.6).add(0.4);
+  const curtain = smoothstep(0.45, 0.9, r).mul(under).mul(fall).mul(smoothstep(0, 0.5, y).mul(0.6).add(0.4)).mul(0.45);
+  // The stem: gas rushes up from the vent and fans out under the roof.
+  const sr = r.div(float(0.05).add(y.mul(y).mul(0.25)));
+  const rush = mx_noise_float(vec3(p.x.mul(25), y.mul(10).sub(t.mul(1.4)), p.z.mul(25))).mul(0.5).add(0.7);
+  const stem = exp(sr.mul(sr).negate()).mul(under).mul(rush).mul(column);
+  // A faint haze fills the dome.
+  const haze = under.mul(0.06);
+  const edge = smoothstep(1.02, 0.85, r).mul(smoothstep(0, 0.03, y));
+  return max(skin.add(curtain).add(stem).add(haze).mul(curl.add(0.75)), 0).mul(edge);
+};
+
+// One plume: a ray march through its box, lit by the Sun.
+function plume(sun: Vector3, glow, time, colour: [number, number, number], strength: number, column: number, bend: number) {
+  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending });
+  const l = uniform(sun);
+  m.colorNode = Fn(() => {
+    const ro = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz;
+    const rd = normalize(positionLocal.sub(ro));
+    // The ray leaves the box at its nearest far face.
+    const t0 = vec3(-1, -bend, -1).sub(positionLocal).div(rd), t1 = vec3(1, 1, 1).sub(positionLocal).div(rd);
+    const tf = max(t0, t1), far = min(min(tf.x, tf.y), min(tf.z, 4));
+    const ds = far.div(STEPS).toVar();
+    const t = ds.mul(ign(screenCoordinate)).toVar();
+    const T = float(1).toVar(), L = float(0).toVar();
+    Loop(STEPS, () => {
+      const d = density(positionLocal.add(rd.mul(t)), time, column, bend);
+      const a = exp(d.mul(ds).mul(6).negate());
+      L.addAssign(T.mul(a.oneMinus()));
+      T.mulAssign(a);
+      t.addAssign(ds);
+      If(T.lessThan(0.01), () => { Break(); });
+    });
+    // Lit while the Sun stands over the vent, a little past the terminator.
+    const up = normalize(modelWorldMatrix.mul(vec4(0, 1, 0, 0)).xyz);
+    const lit = smoothstep(-0.2, 0.15, dot(up, l));
+    // Fine dust scatters forward: Henyey-Greenstein, g 0.6.
+    const c = dot(normalize(positionWorld.sub(cameraPosition)), l);
+    const hg = float(0.64 * 0.5).div(pow(float(1.36).sub(c.mul(1.2)), 1.5)).add(0.5);
+    return vec3(...colour).mul(L).mul(lit).mul(hg).mul(glow).mul(strength);
+  })();
   return m;
 }
 
@@ -53,11 +100,16 @@ export function makeIo(sun: Vector3) {
   material.colorNode = texture(map, uv()).rgb.mul(tint).mul(gain).mul(pow(mu0.mul(mu), k.sub(1)));
   // QA reaches the uniforms through the material.
   // The plumes stand on the globe; Io's spin carries them.
-  const glow = uniform(GLOW), plumes = new Group(), dome = new SphereGeometry(1, 64, 24, 0, 2 * Math.PI, 0, Math.PI / 2);
+  const glow = uniform(GLOW), time = uniform(0), plumes = new Group(), boxes = [];
   const R = WORLDS.io.rKm, Y = new Vector3(0, 1, 0);
-  for (const [la, lo, h, w, col, k0] of PLUMES) {
+  for (const [la, lo, h, w, col, k0, stem] of PLUMES) {
     const up = new Vector3(Math.cos(la * DEG) * Math.cos(lo * DEG), Math.sin(la * DEG), -Math.cos(la * DEG) * Math.sin(lo * DEG));
-    const mesh = new Mesh(dome, plume(sun, glow, col, k0));
+    // The ground falls away under the reach: the box reaches down to it.
+    const bend = w * w / (2 * R * h);
+    // The box spans x and z from -1 to 1, and y from -bend to 1.
+    const box = new BoxGeometry(2, 1 + bend, 2).translate(0, (1 - bend) / 2, 0);
+    boxes.push(box);
+    const mesh = new Mesh(box, plume(sun, glow, time, col, k0, stem, bend));
     mesh.position.copy(up);
     mesh.quaternion.setFromUnitVectors(Y, up);
     mesh.scale.set(w / R, h / R, w / R);
@@ -65,8 +117,8 @@ export function makeIo(sun: Vector3) {
   }
   material.userData.u = { k, gain, tint, glow };
   return {
-    material, plumes, u: { k, gain, tint, glow },
-    dispose: () => { material.dispose(); map.dispose(); dome.dispose(); for (const p of plumes.children) (p as Mesh).material.dispose(); },
+    material, plumes, time, u: { k, gain, tint, glow },
+    dispose: () => { material.dispose(); map.dispose(); for (const b of boxes) b.dispose(); for (const p of plumes.children) (p as Mesh).material.dispose(); },
   };
 }
 

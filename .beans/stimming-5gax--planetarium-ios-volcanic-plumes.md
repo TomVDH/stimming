@@ -1,10 +1,11 @@
 ---
 # stimming-5gax
 title: 'Planetarium: Io''s volcanic plumes'
-status: todo
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-07T08:34:50Z
-updated_at: 2026-12-07T08:34:50Z
+updated_at: 2026-12-07T08:52:39Z
 parent: stimming-f492
 ---
 
@@ -12,9 +13,13 @@ Tom, 2026-12-06: 'io with the volcanos and spray etc'. Pele's and Prometheus's u
 
 ## Checklist
 
-- [ ] Plumes at Pele and Prometheus, true heights (Pele about 300 km, Prometheus about 100 km)
-- [ ] Lit on the limb; faint against the disc
-- [ ] WebGL2 draws the same
-- [ ] Tom judges it live
-- [ ] Toy doc current
-- [ ] Committed and pushed
+- [x] Plumes at Pele and Prometheus, true heights (Pele about 300 km, Prometheus about 100 km)
+- [x] Lit on the limb; faint against the disc
+- [x] WebGL2 draws the same (one TSL graph)
+- [x] Tom judges it live: "we are ALMOST there", then moved on to the lava glow
+- [x] Toy doc current
+- [x] Committed and pushed
+
+## Summary of Changes
+
+A ray-marched volume per plume (Tom: volumetrics that animate): a rising stem, a canopy with outward ribs, fallout snowing down, slow billows. Lit by the Sun with forward scatter.
