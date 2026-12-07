@@ -425,9 +425,10 @@ export const STARS = {
     wide: 'none', long: 'none', root: 98,
   },
   // Sagittarius A*: the hole at the centre of our galaxy, 4.3 million suns.
+  // We see its flow about 25 degrees from face on (EHT 2022; GRAVITY 2018, 2023).
   sgra: {
     ...FLARE, rope: 0, ribbon: 0, rain: 0, bubble: 0, sat: 0,
-    hole: { tilt: 0.18, light: 0.8, heat: 0.85, stars: 1.2, vol: { dens: 1.7, light: 1.25 } }, reach: 3,
+    hole: { tilt: 1.13, light: 0.8, heat: 0.85, stars: 1.2, vol: { dens: 1.7, light: 1.25 } }, reach: 3,
     row: 17, rsun: 18.3, expo: 1, hotW: 1, coolW: 1, loop: 0, prom: 0, dust: 0, rays: 0.6,
     hal: [1, 0.45, 0.15], streak: [1, 0.7, 0.4],
     disk: [0, 0, 0, 0], disk2: [60, 0, 0, 0], tex: [60, 5, 0, 0.35],
