@@ -20,14 +20,13 @@
 }
 .cat-card p { margin: 0; }
 .cat-card.out { opacity: 0; }
-/* It stands where the view leaves sky (Tom, 2026-11-24); the full view and far out keep Frietkot's place. */
-/* The long lens: the open corner under the limb, at the bottom right, clear of the time clock. */
-.cat-card[data-view="long"] { left: auto; right: 5%; top: auto; bottom: 26%; }
-/* The wide view: the sky to the right of the upright limb. */
-.cat-card[data-view="wide"] { left: auto; right: 9%; top: 40%; }
-/* The full view: the card's middle on the stage's middle (Tom, 2026-12-07). */
+/* It stands where the view leaves sky (Tom, 2026-11-24); centred vertically by default, as the article is (Tom, 2026-12-07). */
 /* Caption grows a line at a time, so it keeps its top edge. */
-.cat-card[data-view="full"]:where(:not(.cat-card--caption)) { top: 50%; transform: translateY(-50%); }
+.cat-card:where(:not(.cat-card--caption)) { top: 50%; transform: translateY(-50%); }
+/* The long lens: the open corner under the limb, at the bottom right, clear of the time clock. */
+.cat-card[data-view="long"] { left: auto; right: 5%; top: auto; bottom: 26%; transform: none; }
+/* The wide view: the sky to the right of the upright limb. */
+.cat-card[data-view="wide"] { left: auto; right: 9%; }
 @media (max-width: 640px) { .cat-card, .cat-card[data-view] { left: 7%; right: auto; top: 30%; bottom: auto; transform: none; } }
 
 /* ---- intro: the intro's type and moves ---- */
