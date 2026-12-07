@@ -6456,30 +6456,80 @@ vec3 chLiquid(vec2 uv, float t) {
   col += vec3(1.0, 0.6, 0.2) * smoothstep(0.03, 0.0, abs(r - 0.47)) * 0.35;
   return col + vec3(0.05, 0.02, 0.06) * smoothstep(0.46, 0.7, r);
 }
-// A modem screeches through its handshake.
+// A modem screeches through its handshake on an old beige computer.
+// The scope wave jumps; the front lights blink; the bar creeps on.
 vec3 chDialup(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.75), vec3(0.0, 0.0, 0.5), step(0.85, uv.y));
-  vec2 g = uv - vec2(0.1, 0.45);
-  float inside = step(0.0, g.x) * step(g.x, 0.8) * step(abs(g.y), 0.2);
-  col = mix(col, vec3(0.0, 0.1, 0.0), inside);
-  float wave = sin(uv.x * (60.0 + 200.0 * vn(vec2(t * 3.0, 1.0))) + t * 30.0) * 0.12 * (0.3 + 0.7 * vn(vec2(uv.x * 20.0 + t * 8.0, 2.0)));
-  col = mix(col, vec3(0.2, 1.0, 0.3), smoothstep(0.01, 0.0, abs(g.y - wave)) * inside);
-  for (int i = 0; i < 6; i++) col = mix(col, mix(vec3(0.1, 0.25, 0.1), vec3(0.2, 1.0, 0.2), step(0.5, h21(vec2(float(i), floor(t * 8.0))))), step(length((uv - vec2(0.15 + float(i) * 0.06, 0.12)) * ASP), 0.015));
-  col = mix(col, vec3(0.6), step(abs(uv.y - 0.2), 0.02) * step(0.5, uv.x) * step(uv.x, 0.9));
-  return mix(col, vec3(0.0, 0.0, 0.6), step(abs(uv.y - 0.2), 0.02) * step(0.5, uv.x) * step(uv.x, 0.5 + 0.4 * fract(t * 0.12)));
-}
-// A blue crash screen with a frown, counting to a hundred.
-vec3 chCrashScreen(vec2 uv, float t) {
-  vec3 col = vec3(0.05, 0.35, 0.75);
-  vec2 p = uv * ASP, f = p - vec2(0.2, 0.72);
-  col = mix(col, vec3(1.0), step(min(length(f - vec2(-0.04, 0.03)), length(f - vec2(0.04, 0.03))), 0.012));
-  col = mix(col, vec3(1.0), smoothstep(0.008, 0.0, abs(length(f - vec2(0.0, -0.09)) - 0.06)) * step(-0.04, f.y) * step(f.y, -0.01));
-  for (int i = 0; i < 5; i++) {
-    float fi = float(i);
-    col = mix(col, vec3(0.85, 0.9, 1.0), step(abs(uv.y - 0.5 + fi * 0.07), 0.012) * step(0.12, uv.x) * step(uv.x, 0.52 + 0.4 * h21(vec2(fi, 1.0))) * step(0.25, fract(uv.x * 25.0 + h21(vec2(fi, 2.0)))));
+  vec2 a = uv * ASP;
+  // A desk at night under a lamp.
+  vec3 col = mix(vec3(0.12, 0.1, 0.12), vec3(0.25, 0.2, 0.22), uv.y);
+  col += vec3(0.3, 0.22, 0.12) * smoothstep(0.9, 0.0, length(a - vec2(0.3, 0.9))) * 0.5;
+  col = mix(col, vec3(0.35, 0.22, 0.12) * (0.8 + 0.2 * uv.y / 0.22), step(uv.y, 0.22));
+  // The monitor: a beige case, a dark bezel and a green screen.
+  vec2 m = a - vec2(0.62, 0.6);
+  col *= 1.0 - 0.4 * fill(sdBox(m - vec2(0.03, -0.03), vec2(0.42, 0.36), 0.05), 0.03);
+  col = mix(col, vec3(0.82, 0.78, 0.66) * (0.75 + 0.3 * smoothstep(-0.3, 0.3, m.y - m.x * 0.3)), fill(sdBox(m, vec2(0.42, 0.36), 0.05), PX));
+  col = mix(col, vec3(0.15, 0.15, 0.14), fill(sdBox(m - vec2(0.0, 0.03), vec2(0.34, 0.27), 0.04), PX));
+  vec2 g = (m - vec2(0.0, 0.03)) / vec2(0.31, 0.24);
+  float inside = step(max(abs(g.x), abs(g.y)), 1.0);
+  vec3 scr = vec3(0.0, 0.08, 0.03) * (1.0 - 0.3 * dot(g, g));
+  // The scope: a fat wave that jumps between tones.
+  float tone = floor(t * 3.0);
+  float fq = 8.0 + 25.0 * h21(vec2(tone, 1.0));
+  float amp = 0.25 + 0.3 * h21(vec2(tone, 2.0));
+  float wave = sin(g.x * fq + t * 25.0) * amp * (0.5 + 0.5 * vn(vec2(g.x * 4.0 + t * 6.0, 2.0)));
+  float trace = smoothstep(0.12, 0.0, abs(g.y - 0.25 - wave * 0.6));
+  scr += vec3(0.2, 1.0, 0.35) * trace;
+  scr += vec3(0.1, 0.5, 0.2) * smoothstep(0.4, 0.0, abs(g.y - 0.25 - wave * 0.6)) * 0.3;
+  // The progress bar below the wave.
+  float prog = fract(t * 0.08);
+  scr = mix(scr, vec3(0.1, 0.4, 0.15), step(abs(g.y + 0.55), 0.12) * step(abs(g.x), 0.8));
+  scr = mix(scr, vec3(0.3, 1.0, 0.4), step(abs(g.y + 0.55), 0.08) * step(-0.76, g.x) * step(g.x, -0.76 + 1.52 * prog));
+  scr += vec3(0.15) * smoothstep(0.3, 0.0, length(g - vec2(-0.5, 0.6)));
+  col = mix(col, scr, inside);
+  // The modem box on the desk with big front lights.
+  vec2 b = a - vec2(0.62, 0.12);
+  col = mix(col, vec3(0.2, 0.2, 0.22) * (0.7 + 0.4 * smoothstep(-0.05, 0.05, b.y)), fill(sdBox(b, vec2(0.38, 0.065), 0.02), PX));
+  for (int i = 0; i < 6; i++) {
+    float on = step(0.45, h21(vec2(float(i), floor(t * 6.0))));
+    vec3 lc = i < 2 ? vec3(1.0, 0.2, 0.15) : vec3(0.25, 1.0, 0.3);
+    vec2 lp = b - vec2(-0.25 + float(i) * 0.1, 0.0);
+    col = mix(col, mix(lc * 0.2, lc, on), fill(length(lp) - 0.022, PX));
+    col += lc * on * smoothstep(0.06, 0.0, length(lp)) * 0.3;
   }
-  float pc = min(floor(mod(t * 4.0, 120.0)), 99.0);
-  return mix(col, vec3(1.0), max(seg7((p - vec2(0.16, 0.08)) / 0.04, int(pc / 10.0)), seg7((p - vec2(0.21, 0.08)) / 0.04, int(mod(pc, 10.0)))));
+  return col;
+}
+// A crash screen on an office monitor: a big frown, blocks of text,
+// and a counter that climbs to a hundred and starts over.
+vec3 chCrashScreen(vec2 uv, float t) {
+  vec2 a = uv * ASP;
+  vec3 col = vec3(0.05, 0.36, 0.78);
+  // A soft glow and a darker edge, like an old panel.
+  vec2 c = (uv - 0.5) * 2.0;
+  col *= 1.0 - 0.25 * dot(c * c, c * c);
+  col += vec3(0.08, 0.1, 0.15) * smoothstep(1.0, 0.0, length(c - vec2(-0.3, 0.4)));
+  // The frown: two bold eyes and a down-turned mouth.
+  vec2 f = a - vec2(0.3, 0.68);
+  col = mix(col, vec3(1.0), fill(min(length(f - vec2(-0.07, 0.07)), length(f - vec2(0.07, 0.07))) - 0.03, PX));
+  float mouth = abs(length(f - vec2(0.0, -0.17)) - 0.13) - 0.022;
+  col = mix(col, vec3(1.0), fill(max(mouth, -(f.y + 0.06)), PX));
+  // Blocks of text, each a row of bold word bars.
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    float y = 0.42 - fi * 0.1;
+    vec2 q = vec2(a.x - 0.15, uv.y - y);
+    float wlen = fract(q.x * 6.0 + h21(vec2(fi, 2.0)));
+    float bar = step(abs(q.y), 0.022) * step(0.0, q.x) * step(q.x, 0.6 + 0.4 * h21(vec2(fi, 1.0))) * step(0.18, wlen);
+    col = mix(col, vec3(0.85, 0.9, 1.0), bar);
+  }
+  // The percent counter: two big digits and a bold percent sign.
+  float pc = min(floor(mod(t * 4.0 + 10.0, 120.0)), 99.0);
+  vec2 dp = a - vec2(0.15, 0.06);
+  float dig = max(seg7(dp / 0.07, int(pc / 10.0)), seg7((dp - vec2(0.09, 0.0)) / 0.07, int(mod(pc, 10.0))));
+  col = mix(col, vec3(1.0), dig);
+  vec2 pp = dp - vec2(0.24, 0.07);
+  float pct = min(min(length(pp - vec2(-0.025, 0.035)), length(pp - vec2(0.025, -0.035))) - 0.016, sdSeg(pp, vec2(-0.03, -0.05), vec2(0.03, 0.05)) - 0.009);
+  col = mix(col, vec3(1.0), fill(pct, PX));
+  return col;
 }
 vec3 channel(int ch, vec2 uv, float t, float s, vec2 look) {
   if (ch == 125) return chLightning(uv, t);
@@ -6541,39 +6591,85 @@ float seg7(vec2 p, int d) {
 float stars2(vec2 uv, float k) { return step(k, h21(floor(uv * vec2(160.0, 120.0)))); }
 // Film grain for the old-footage channels.
 float grain(vec2 uv, float t, float k) { return 1.0 - k + 2.0 * k * h21(floor(uv * vec2(160.0, 120.0)) + floor(t * 20.0)); }
-// Lights out: the night side of the Earth goes dark, city by city.
+// Lights out: the night side of the Earth goes dark, region by region.
+// A thin blue rim of air; a green aurora that fades with the lights.
 vec3 chLightsOut(vec2 uv, float t) {
-  vec2 p = (uv - vec2(0.5, -0.9)) * ASP;
-  vec3 col = vec3(0.0) + stars2(uv, 0.996) * 0.3;
-  float r = length(p), R = 1.25, ph = fract(t / 40.0);
+  vec2 p = (uv - vec2(0.5, -0.75)) * ASP;
+  float r = length(p), R = 1.2, ph = fract(t / 40.0 + 0.1);
+  vec2 sg = uv * vec2(40.0, 30.0);
+  float st = step(0.9, h21(floor(sg))) * fill(length(fract(sg) - 0.5) - 0.12, 0.08);
+  vec3 col = vec3(0.0, 0.0, 0.02) + st * 0.5;
   if (r < R) {
-    vec2 s = p * 6.0, cell = floor(s * 8.0);
-    float land = smoothstep(0.45, 0.55, fbm(s * 0.6 + 2.0));
-    col = mix(vec3(0.0, 0.01, 0.03), vec3(0.02, 0.02, 0.025), land);
-    float city = step(0.86, h21(cell)) * land * step(ph, h21(cell + 7.0) * 0.95);
-    col += vec3(1.0, 0.75, 0.35) * city * (0.6 + 0.4 * h21(cell + 3.0)) * step(length(fract(s * 8.0) - 0.5), 0.3);
+    vec2 s = p * 3.0 + vec2(t * 0.01, 0.0);
+    float land = smoothstep(0.45, 0.52, fbm(s * 0.8 + 2.0));
+    // The globe curves away at the limb.
+    float lim = sqrt(max(1.0 - (r / R) * (r / R), 0.0));
+    col = mix(vec3(0.0, 0.015, 0.04), vec3(0.025, 0.03, 0.035), land) * (0.5 + 0.5 * lim);
+    // City clusters: glowing blobs that go out region by region.
+    float cities = smoothstep(0.55, 0.75, fbm(s * 2.5 + 7.0)) * land;
+    float region = h21(floor(s * 1.2));
+    float lit = step(ph, region * 0.9);
+    float glow = cities * lit * (0.75 + 0.25 * vn(s * 12.0));
+    col += vec3(1.0, 0.72, 0.32) * glow * (0.4 + 0.6 * lim);
+    col += vec3(1.0, 0.6, 0.25) * smoothstep(0.3, 0.7, fbm(s * 2.5 + 7.0)) * land * lit * 0.15;
   }
-  return col + vec3(0.1, 0.2, 0.45) * smoothstep(0.03, 0.0, abs(r - R)) * (1.0 - ph * 0.85);
+  // The air rim, dimming as the lights go.
+  col += vec3(0.15, 0.35, 0.8) * smoothstep(0.05, 0.0, abs(r - R - 0.01)) * (1.0 - ph * 0.7);
+  // An aurora curtain above the limb.
+  float au = smoothstep(0.25, 0.0, r - R - 0.05) * step(R, r) * (0.5 + 0.5 * sin(atan(p.y, p.x) * 18.0 + t * 0.6 + fbm(p * 4.0) * 4.0));
+  return col + vec3(0.1, 0.9, 0.5) * au * 0.35 * (1.0 - ph);
 }
-// A hospital ward under flickering tubes; the counter in the corner never stops.
+// A hospital ward under fluorescent tubes; one tube stutters.
+// Beds line both walls; the counter in the corner never stops.
 vec3 chWard(vec2 uv, float t) {
-  float flick = 0.85 + 0.15 * step(0.1, h21(vec2(floor(t * 9.0), 3.0))), hz = 0.5;
-  vec3 col = mix(vec3(0.55, 0.6, 0.58), vec3(0.75, 0.8, 0.78), uv.y) * flick;
-  if (uv.y < hz) col = mix(vec3(0.35, 0.4, 0.38), vec3(0.5, 0.55, 0.52), uv.y / hz) * flick;
+  float hz = 0.5;
+  // One tube stutters, slower than three times a second.
+  float stut = 0.7 + 0.3 * step(0.25, h21(vec2(floor(t * 2.5), 3.0)));
+  vec2 c = (uv - vec2(0.5, hz)) * ASP;
+  // Walls, ceiling and a glossy floor in one-point perspective.
+  vec3 col = vec3(0.68, 0.74, 0.7) * (0.75 + 0.25 * (1.0 - abs(c.x)));
+  float ceil0 = step(hz, uv.y) * step(abs(c.x) * 1.0, (uv.y - hz) * 1.6);
+  col = mix(col, vec3(0.8, 0.83, 0.8), ceil0);
+  float flr = step(uv.y, hz) * step(abs(c.x), (hz - uv.y) * 1.6);
+  col = mix(col, vec3(0.45, 0.52, 0.5) * (0.7 + 0.5 * (hz - uv.y)), flr);
+  col = mix(col, vec3(0.3, 0.42, 0.4), step(abs(uv.y - hz + abs(c.x) / 1.6 * 1.0), 0.008) * step(uv.y, hz));
+  // The far door: a dark green rectangle.
+  col = mix(col, vec3(0.12, 0.25, 0.2), step(abs(c.x), 0.07) * step(abs(uv.y - hz - 0.04), 0.1));
+  // Ceiling tubes, nearest first; the second one stutters.
+  for (int i = 0; i < 4; i++) {
+    float z = 1.0 + float(i) * 0.9;
+    float y = hz + 0.45 / z;
+    float w = 0.16 / z;
+    float lamp = step(abs(c.x), w) * step(abs(uv.y - y), 0.03 / z);
+    float s = i == 1 ? stut : 1.0;
+    col = mix(col, vec3(1.0, 1.0, 0.95) * s, lamp);
+    col += vec3(0.2, 0.25, 0.2) * smoothstep(0.15 / z, 0.0, length(vec2(c.x / w * 0.08, uv.y - y))) * s * 0.4;
+  }
+  col = mix(col, col * (0.85 + 0.15 * stut), smoothstep(0.6, 0.0, abs(uv.y - hz - 0.25)) * 0.5);
+  // Beds on both sides, far ones first.
   for (int i = 3; i >= 0; i--) {
-    float sc = 1.0 / (1.0 + float(i) * 0.8);
+    float z = 1.0 + float(i) * 0.8;
+    float sc = 1.0 / z;
     for (int side = 0; side < 2; side++) {
       float sx = side == 0 ? -1.0 : 1.0;
-      vec2 q = (uv - vec2(0.5 + sx * 0.32 * sc, hz - 0.28 * sc)) / sc;
-      col = mix(col, vec3(0.3, 0.32, 0.33) * flick, step(abs(q.x), 0.12) * step(abs(q.y - 0.03), 0.04));
-      float body = step(length((q - vec2(0.0, 0.09)) / vec2(3.0, 1.0)), 0.03) * step(0.4, h21(vec2(float(i), float(side))));
-      col = mix(col, vec3(0.85, 0.88, 0.9) * flick, max(step(abs(q.x), 0.11) * step(abs(q.y - 0.075), 0.015), body));
-      col = mix(col, vec3(0.05, 0.1, 0.08), step(abs(q.x + sx * 0.16), 0.03) * step(abs(q.y - 0.15), 0.025));
+      vec2 q = (uv - vec2(0.5 + sx * 0.33 * sc, hz - 0.3 * sc)) / sc;
+      q.x *= sx;
+      // The frame, the blanket, the pillow and a shape under the sheet.
+      col = mix(col, vec3(0.25, 0.27, 0.28), step(abs(q.x), 0.13) * step(abs(q.y - 0.02), 0.05));
+      col = mix(col, vec3(0.6, 0.75, 0.8) * (0.8 + 0.2 * step(0.0, q.y - 0.07)), step(abs(q.x), 0.125) * step(abs(q.y - 0.07), 0.025));
+      col = mix(col, vec3(0.92, 0.94, 0.95), step(abs(q.x + 0.09), 0.04) * step(abs(q.y - 0.1), 0.02));
+      float body = step(length((q - vec2(0.02, 0.1)) / vec2(3.5, 1.0)), 0.028) * step(0.4, h21(vec2(float(i), float(side))));
+      col = mix(col, vec3(0.7, 0.82, 0.86), body);
+      // A drip stand by the head of the bed.
+      col = mix(col, vec3(0.6), step(abs(q.x + 0.17), 0.006) * step(abs(q.y - 0.12), 0.12));
+      col = mix(col, vec3(0.85, 0.9, 0.95), step(length((q - vec2(-0.17, 0.23)) / vec2(1.0, 1.5)), 0.025));
     }
   }
+  // The counter: big red digits on a black panel.
   float n = floor(t * 3.0 + 1000.0);
-  vec2 cp = uv * ASP - vec2(0.85, 0.85);
-  for (int i = 0; i < 5; i++) col = mix(col, vec3(0.7, 0.05, 0.05), seg7((cp - vec2(float(i) * 0.07, 0.0)) / 0.03, int(mod(floor(n / pow(10.0, float(4 - i))), 10.0))));
+  vec2 cp = uv * ASP - vec2(0.88, 0.8);
+  col = mix(col, vec3(0.04), step(abs(cp.x - 0.17), 0.21) * step(abs(cp.y - 0.06), 0.1));
+  for (int i = 0; i < 4; i++) col = mix(col, vec3(0.95, 0.12, 0.08), seg7((cp - vec2(float(i) * 0.09, 0.0)) / 0.058, int(mod(floor(n / pow(10.0, float(3 - i))), 10.0))));
   return col;
 }
 // Ash: a broken skyline at dusk, distant flashes, ash falling on one figure.
@@ -6707,8 +6803,8 @@ export const CH_LIGHT = [
   [0.12, 0.36, 0.5], [0.55, 0.69, 0.84], [0.69, 0.48, 0.19], [0.18, 0.22, 0.16], [0.81, 0.59, 0.49], [0.15, 0.31, 0.15],
   [0.53, 0.56, 0.52], [0.86, 0.55, 0.57], [0.56, 0.72, 0.87], [0.19, 0.11, 0.26], [0.4, 0.22, 0.36], [0.28, 0.23, 0.47],
   [0.5, 0.37, 0.51], [0.33, 0.42, 0.3], [0.25, 0.21, 0.15], [0.32, 0.26, 0.31], [0.28, 0.64, 0.86], [0.32, 0.6, 0.28],
-  [0.55, 0.53, 0.56], [0.53, 0.45, 0.38], [0.57, 0.63, 0.72], [0.45, 0.29, 0.49], [0.6,  0.65,  0.6], [0.1,  0.35,  0.75],
-  [0.05,  0.04,  0.03], [0.6,  0.65,  0.62], [0.25,  0.15,  0.12], [0.25,  0.22,  0.22], [0.4,  0.35,  0.3], [0.5,  0.5,  0.5],
+  [0.55, 0.53, 0.56], [0.53, 0.45, 0.38], [0.57, 0.63, 0.72], [0.45, 0.29, 0.49], [0.43, 0.43, 0.29], [0.13, 0.36, 0.74],
+  [0.09, 0.11, 0.08], [0.59, 0.64, 0.61], [0.25,  0.15,  0.12], [0.25,  0.22,  0.22], [0.4,  0.35,  0.3], [0.5,  0.5,  0.5],
 ];
 
 // Each channel calls up the big picture closest to it.

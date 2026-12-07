@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T00:49:22Z
-updated_at: 2026-12-07T03:11:36Z
+updated_at: 2026-12-07T03:13:48Z
 ---
 
 Tom (2026-12-06): "give all of them an opus 5.5 upgrade or make over -- keep the current as classic -- work 4 by 4".
@@ -52,6 +52,6 @@ Picks: a Settings switch (Programmes: New / Classic); same idea, richer; a compa
 - [x] Batch 35: 136-139 Prize wheel, Pinball, Claw machine, Pixel racer
 - [x] Batch 36: 140-143 Darts, Shadow boxing, Swimming, Golf
 - [x] Batch 37: 144-147 Moiré, Primary blocks, Ink, Light show
-- [ ] Batch 38: 148-151 Dial-up, Crash screen, Lights out, Ward
+- [x] Batch 38: 148-151 Dial-up, Crash screen, Lights out, Ward
 - [ ] Batch 39: 152-154 Ash, Watcher, Wilt, and Static (all seven copies)
 - [ ] Docs: docs/toys/tvtree.md History line every 10 batches
