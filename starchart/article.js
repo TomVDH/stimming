@@ -4,14 +4,33 @@
 // It speaks the card's language (Tom, 2026-11-24): no box, the name flashes, each line wipes on.
 // It stands in the view's open sky, as the card does: setView names the view.
 
+import { skyMark, fmtRatio } from './marks.js';
+
+// One solar radius, in km.
+const R_SUN_KM = 695700;
+// A length in km, to two figures, in words past a million.
+const fmtKm = km => {
+  for (const [n, w] of [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']]) if (km >= n) return `${+(km / n).toPrecision(2)} ${w} km`;
+  return `${(+km.toPrecision(2)).toLocaleString('en')} km`;
+};
+// The diameter and the width against the Sun, read from the radius row.
+// A range or a black hole's horizon takes no diameter row.
+const KM = { 'R☉': R_SUN_KM, km: 1, ly: 9.4607e12 };
+function sizeRows(radius) {
+  const m = /^(?:about )?([\d.,]+) (R☉|km|ly)$/.exec(radius);
+  if (!m) return [];
+  const km = parseFloat(m[1].replace(/,/g, '')) * KM[m[2]], about = radius.startsWith('about') ? 'about ' : '';
+  const rows = [['diameter', about + fmtKm(2 * km)]];
+  if (km !== R_SUN_KM) rows.push(['size', `${fmtRatio(km / R_SUN_KM)} × the Sun's width`]);
+  return rows;
+}
+
 // The article text loads after the first frame, off the cold load.
 let TEXT = null, loading = null;
 /** Loads the article text once; the page calls it in idle time. */
 export function loadArticles() {
   return (loading ||= import('./articles.js').then(m => (TEXT = m)));
 }
-/** The object's other names, or none while the text loads. */
-export const otherNames = id => TEXT?.ARTICLES[id]?.names ?? [];
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 // One film frame at 30 fps, in ms.
@@ -119,12 +138,13 @@ export function makeArticle(o) {
   /**
    * @param {string} id The object's id.
    * @param {{ name: string, type: string, latin?: string | null, rows?: [string, string][], wiki: string | null }} c The card's lines, every fact row, and the source.
+   * @param {{ k: number } | null} sun The object's radius in R☉, or null on the Sun.
    */
-  function open(id, c) {
+  function open(id, c, sun = null) {
     close();
     if (!TEXT) {
       const k = waiting = Math.random() + 1;
-      loadArticles().then(() => { if (waiting === k) open(id, c); }, err => { waiting = 0; console.warn('Star Chart: article text', err); });
+      loadArticles().then(() => { if (waiting === k) open(id, c, sun); }, err => { waiting = 0; console.warn('Star Chart: article text', err); });
       return;
     }
     const a = TEXT.ARTICLES[id];
@@ -138,6 +158,8 @@ export function makeArticle(o) {
     // The stage's taps and drags stay off the article.
     for (const ev of ['pointerdown', 'wheel']) box.addEventListener(ev, e => e.stopPropagation());
     const lines = [];
+    // The whole article scrolls in one column, so the top scrolls out (Tom, 2026-12-06).
+    const body = h('div', 'a-body');
     if (a?.photo) {
       const fig = h('figure', 'a-photo');
       const img = h('img');
@@ -145,43 +167,42 @@ export function makeArticle(o) {
       img.alt = a.photo.alt ?? '';
       img.decoding = 'async';
       fig.append(img, h('figcaption', null, a.photo.credit));
-      box.append(fig);
+      body.append(fig);
       lines.push(fig);
     }
+    // Few parts, no section heads, no labels in caps (Tom, 2026-12-06: minimal).
+    const sky = skyMark(id, 88);
+    if (sky) { sky.classList.add('a-sky'); body.append(sky); lines.push(sky); }
     const name = h('h2', 'a-name', c.name);
     // The kind, then the spectral class in brackets (Tom, 2026-12-06).
     const type = h('p', 'a-type', c.type);
     const spec = c.rows?.find(([k]) => k === 'spectral class')?.[1];
     if (spec) type.append(' ', h('i', null, `(${spec})`));
-    box.append(name, type);
+    body.append(name, type);
     lines.push(type);
-    if (c.latin) { const latin = h('p', 'a-latin', c.latin); box.append(latin); lines.push(latin); }
-    // The text scrolls inside its own column when it runs long.
-    const body = h('div', 'a-body');
-    // Every fact heads the column, so a long list scrolls with the text (Tom, 2026-11-25).
-    const rows = (c.rows ?? []).filter(([k]) => k !== 'spectral class');
+    if (c.latin) { const latin = h('p', 'a-latin', c.latin); body.append(latin); lines.push(latin); }
+    // The facts: a quiet label and a value, no rules.
+    // The article reads the size out in full; the graph stays on the card (Tom, 2026-12-06).
+    const rows = (c.rows ?? []).filter(([k]) => k !== 'spectral class').flatMap(row => (row[0] === 'radius' ? [row, ...sizeRows(row[1])] : [row]));
     if (rows.length) {
-      const facts = h('div', 'a-facts');
-      // Each row enters on its own beat (Tom, 2026-12-06).
-      for (const [k, v] of rows) {
-        const r = h('p', 'a-row');
-        r.dataset.k = k;
-        r.append(h('span', 'a-k', k), h('span', 'a-v', v));
-        facts.append(r);
-        lines.push(r);
-      }
+      const facts = h('dl', 'a-facts');
+      // Each row wipes on alone: its label and value as one line.
+      for (const [k, v] of rows) { const dt = h('dt', null, k), dd = h('dd', null, v); facts.append(dt, dd); lines.push([dt, dd]); }
       body.append(facts);
     }
+    // A quiet label names each section (Tom, 2026-12-06).
+    const label = t => { const l = h('p', 'a-label', t); body.append(l); lines.push(l); };
     // Fun facts stand with the facts, above the text (Tom, 2026-12-06).
-    // They do not count toward the text's length.
-    if (a?.fun?.length) {
-      const head = h('h3', 'a-head', 'Fun facts');
-      const list = h('ol', 'a-fun');
-      for (const f of a.fun) list.append(h('li', null, f));
-      body.append(head, list);
-      lines.push(head, list);
-    }
+    if (a?.fun?.length) label('Fun facts');
+    // Each fact hangs off its number, 01, 02, in the slab face.
+    (a?.fun ?? []).forEach((f, k) => {
+      const p = h('p', 'a-fun');
+      p.append(h('span', 'a-num', String(k + 1).padStart(2, '0')), h('span', null, f));
+      body.append(p);
+      lines.push(p);
+    });
     const paras = (a?.text ?? '').split('\n\n').filter(Boolean);
+    if (paras.length) label('About');
     paras.forEach((para, k) => {
       const p = h('p', 'a-text', para);
       body.append(p);
@@ -194,51 +215,55 @@ export function makeArticle(o) {
         lines.push(fig);
       }
     });
-    // Other names stand below the text (Tom, 2026-12-06).
-    // Each name: the culture, the name, its own script, then its meaning.
-    if (a?.names?.length) {
-      const head = h('h3', 'a-head', 'Other names');
-      const list = h('div', 'a-facts a-names');
-      for (const [who, word, script, means] of a.names) {
-        const v = h('span', 'a-v');
-        v.append(h('b', null, word));
-        if (script) v.append(h('span', 'a-script', script));
-        if (means) v.append(h('span', 'a-mean', means));
-        const r = h('p', 'a-row');
-        r.append(h('span', 'a-k', who), v);
-        list.append(r);
-      }
-      body.append(head, list);
-      lines.push(head, list);
+    // The object's eggs close the text (Tom, 2026-11-25).
+    // Each egg: its name, what to do in the slab face, what it does, then its story.
+    if (TEXT.EGG_TEXT[id]?.length) label('Easter eggs');
+    for (const egg of TEXT.EGG_TEXT[id] ?? []) {
+      // Each egg is one group; its name wears the star's ink.
+      const box = h('div', 'a-eggbox');
+      const parts = [h('p', 'a-egg', egg.name), h('p', 'a-how', egg.how), h('p', 'a-what', egg.what), h('p', 'a-story', egg.background)];
+      box.append(...parts);
+      body.append(box);
+      lines.push(box, ...parts);
     }
-    // The source closes the text, before the eggs (Tom, 2026-11-25).
+    // Other names close the article (Tom, 2026-12-06).
+    // Each name: the original script large, the romanisation beside it, the culture in brackets.
+    // Three groups, a hairline before each after the first: own scripts, other names, catalogue codes.
+    if (a?.names?.length) {
+      label('Other names');
+      const list = h('ul', 'a-names');
+      const real = a.names.filter(([, word]) => !/\d/.test(word));
+      const codes = a.names.filter(([, word]) => /\d/.test(word)).map(([, word]) => word);
+      const groups = [real.filter(n => n[2]), real.filter(n => !n[2])];
+      for (const group of groups) {
+        group.forEach(([who, word, script, means], i) => {
+          const li = h('li', i === 0 && list.childElementCount ? 'a-nm a-grp' : 'a-nm');
+          const orig = h('span', 'a-orig', script || word);
+          orig.dir = 'auto';
+          li.append(orig);
+          if (script) li.append(' ', h('span', 'a-rom', word));
+          li.append(' ', h('span', 'a-who', `(${who})`));
+          if (means) li.append(h('span', 'a-means', means));
+          list.append(li);
+          lines.push(li);
+        });
+      }
+      if (codes.length) {
+        const li = h('li', list.childElementCount ? 'a-nm a-grp a-codes' : 'a-nm a-codes');
+        li.append(h('span', 'a-rom', codes.join(', ')), ' ', h('span', 'a-who', '(catalogues)'));
+        list.append(li);
+        lines.push(li);
+      }
+      body.append(list);
+    }
+    // The Wikipedia link always stands last (Tom, 2026-12-06).
     if (c.wiki) {
       const src = h('p', 'a-src');
       const at = h('a', null, 'Wikipedia ↗');
       at.href = c.wiki; at.target = '_blank'; at.rel = 'noopener';
-      src.append(h('span', 'a-k', 'Source'), at);
+      src.append(at);
       body.append(src);
       lines.push(src);
-    }
-    // The object's eggs stand in their own section, after the source (Tom, 2026-11-25).
-    // Each egg: what to do, what it is, then its background.
-    const eggs = TEXT.EGG_TEXT[id] ?? [];
-    if (eggs.length) {
-      const head = h('h3', 'a-head', eggs.length > 1 ? 'Easter eggs' : 'Easter egg');
-      body.append(head);
-      lines.push(head);
-      for (const egg of eggs) {
-        const title = h('h4', 'a-egg', egg.name);
-        const rows = h('div', 'a-facts');
-        for (const [k, v] of [['Do', egg.how], ['What', egg.what]]) {
-          const r = h('p', 'a-row');
-          r.append(h('span', 'a-k', k), h('span', 'a-v', v));
-          rows.append(r);
-        }
-        const bg = h('p', 'a-text', egg.background);
-        body.append(title, rows, bg);
-        lines.push(title, rows, bg);
-      }
     }
     box.append(body);
     // The close hint is a button too, so a pointer can shut the article.
@@ -250,7 +275,8 @@ export function makeArticle(o) {
     box.append(shut);
     lines.push(shut);
     // Hide every line before mounting so syncFade()'s layout read never flashes the full article.
-    if (!RM.matches) [name, ...lines].forEach(el => el.classList.add('is-shut'));
+    // A line is one element, or a group that wipes on together.
+    if (!RM.matches) [name, ...lines.flat()].forEach(el => el.classList.add('is-shut'));
     o.stage.append(box);
     // Clear the edge fades whenever the column rests at an end.
     const syncFade = () => {
@@ -267,9 +293,10 @@ export function makeArticle(o) {
     later(() => { name.classList.remove('is-shut'); name.classList.add('is-flash'); }, 0);
     later(() => name.classList.remove('is-flash'), 7 * FRAME);
     let at = 11 * FRAME;
-    for (const el of lines) {
-      later(() => { el.classList.remove('is-shut'); el.classList.add('is-wipe'); }, at);
-      later(() => el.classList.remove('is-wipe'), at + 3 * FRAME);
+    for (const line of lines) {
+      const els = [line].flat();
+      later(() => els.forEach(el => { el.classList.remove('is-shut'); el.classList.add('is-wipe'); }), at);
+      later(() => els.forEach(el => el.classList.remove('is-wipe')), at + 3 * FRAME);
       at += 3 * FRAME;
     }
   }

@@ -779,7 +779,9 @@ function infoPress() {
     else if (card.isOpen()) {
       const p = PICKS.find(x => x.value === st.star);
       if (!p) return;
-      article.open(st.star, cardLines(st.star, p.name));
+      // The article draws our Sun beside the object, as the card does.
+      const rsun = STARS[st.star]?.rsun;
+      article.open(st.star, cardLines(st.star, p.name), st.star === 'sun' || !(rsun > 0) ? null : { k: rsun });
       // The card goes at once, so a quick second i shows no ghost under the article (Tom, 2026-11-25).
       card.clear();
     } else {

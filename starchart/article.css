@@ -16,9 +16,9 @@
   font-size: clamp(12px, 0.5rem + 0.36vw + 0.2vh, 17px);
 }
 /* Every line but the body text wears the halo. */
-.sl-art :is(.a-name, .a-type, .a-latin, .a-k, .a-v, .a-head, .a-egg, .a-fun li, figcaption, .a-src a, .a-hint), .sl-art .a-fun li::before { -webkit-text-stroke: 0; text-shadow: var(--halo); }
+.sl-art :is(.a-name, .a-type, .a-latin, .a-facts, figcaption, .a-src a, .a-hint) { -webkit-text-stroke: 0; text-shadow: var(--halo); }
 /* The body text wears no edge at all (Tom, 2026-12-06); the shade carries it. */
-.sl-art .a-text { -webkit-text-stroke: 0; text-shadow: none; }
+.sl-art :is(.a-text, .a-fun, .a-names, .a-egg, .a-how, .a-what, .a-story) { -webkit-text-stroke: 0; text-shadow: none; }
 /* The shade: a feathered dark field behind the text, with no edge. */
 .sl-art::before {
   content: ""; position: absolute; inset: -4em -7em; z-index: -1; pointer-events: none;
@@ -35,37 +35,53 @@
 .sl-art .a-photo { margin-bottom: 1em; }
 .sl-art .a-photo img { display: block; width: min(17em, 100%, 48vh); aspect-ratio: 16 / 10; object-fit: cover; }
 /* The name takes the star's colour, as the bar's accent (Tom, 2026-11-25). */
-.sl-art .a-name { color: var(--sc-acc, var(--fg)); font-family: var(--sans, "B612", sans-serif); font-size: clamp(24px, min(0.75rem + 2.1vw, 7vh), 52px); font-weight: 700; line-height: 1.05; letter-spacing: 0.02em; text-transform: uppercase; }
+/* The name takes Iosevka Term Slab 800 in caps, as the card (Tom, 2026-12-06). */
+.sl-art .a-name { color: var(--sc-acc, var(--fg)); font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: clamp(24px, min(0.75rem + 2.1vw, 7vh), 52px); font-weight: 800; line-height: 1.05; letter-spacing: 0; text-transform: uppercase; }
 /* The kind: B612 bold in sentence case, the spectral class after the bar's slash. */
 .sl-art .a-type { margin-top: 0.55em; font-size: 1.07em; font-weight: 700; line-height: 1.25; }
 .sl-art .a-type::first-letter { text-transform: uppercase; }
 .sl-art .a-type i { font-style: normal; font-weight: 400; opacity: 0.6; }
 /* The Latin name, as the card's. */
 .sl-art .a-latin { margin-top: 0.2em; font-size: 1em; font-weight: 400; opacity: 0.72; }
-/* Rows: a slab label and a B612 value. No box. */
-.sl-art .a-facts { margin-top: 0.6em; }
-/* The top facts: space parts the rows, not lines (Tom, 2026-12-06). */
-.sl-art .a-body > .a-facts:first-child { margin-top: 0.2em; }
-.sl-art .a-body > .a-facts:first-child .a-row { padding: 0.24em 0; border: 0; }
-.sl-art .a-row[data-k="catalogue"] { margin-top: 0.55em; }
-.sl-art .a-row[data-k="catalogue"] .a-v { opacity: 0.72; }
-.sl-art .a-row { display: grid; grid-template-columns: 9.5em 1fr; align-items: baseline; column-gap: 1em; padding: 0.42em 0; }
-/* Dotted lines part the rows, as the annex ledger's. */
-.sl-art .a-row + .a-row { border-top: 1px dotted var(--dot); }
-.sl-art .a-v { font-size: 1em; line-height: 1.35; }
-/* Other names: the name, a dotted leader, then the meaning, as the annex ledger. */
-.sl-art .a-names .a-row { grid-template-columns: 9.5em minmax(0, 1fr); }
-.sl-art .a-names .a-v { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.45em; }
-.sl-art .a-names b { font-weight: 700; }
-.sl-art .a-script { opacity: 0.8; }
-.sl-art .a-names .a-v::after { content: ""; order: 2; flex: 1 0 1.5em; border-bottom: 1px dotted color-mix(in oklch, var(--fg) 45%, transparent); translate: 0 -0.3em; }
-/* A meaning too long for the line drops below the name, at the left. */
-.sl-art .a-mean { order: 3; flex: 0 1 auto; opacity: 0.74; }
-/* Fun facts: numbered rows, the number in slab caps and the star's colour. */
-.sl-art .a-fun { margin: 0.6em 0 0; padding: 0; list-style: none; counter-reset: fun; }
-.sl-art .a-fun li { counter-increment: fun; display: grid; grid-template-columns: 2.4em 1fr; padding: 0.5em 0; line-height: 1.5; }
-.sl-art .a-fun li + li { border-top: 1px dotted var(--dot); }
-.sl-art .a-fun li::before { content: counter(fun, decimal-leading-zero); font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: 1em; font-weight: 800; line-height: 1.5; color: var(--sc-acc, var(--fg)); }
+/* The constellation stands over the name, as on the card. */
+.sl-art .a-sky { display: block; flex: none; overflow: visible; margin: 0 0 0.9em; }
+.sl-art .mk-case { stroke: oklch(0.05 0.01 275); stroke-width: 3.5; stroke-linecap: round; opacity: 0.7; }
+.sl-art .mk-line { stroke: oklch(1 0 0 / 0.6); stroke-width: 1; stroke-linecap: round; }
+.sl-art :is(.mk-star, .mk-me) { stroke: oklch(0.05 0.01 275); stroke-width: 1.5; paint-order: stroke fill; }
+.sl-art .mk-star { fill: oklch(1 0 0 / 0.92); }
+.sl-art .mk-me { fill: var(--sc-acc, var(--fg)); }
+.sl-art .mk-ring { fill: none; stroke: var(--sc-acc, var(--fg)); stroke-width: 1.25; }
+/* The facts: a quiet label and a value, parted by space (Tom, 2026-12-06: minimal). */
+/* The table stands out a little (Tom, 2026-12-06): values larger and bold, labels at full strength. */
+.sl-art .a-facts { display: grid; grid-template-columns: max-content 1fr; align-items: baseline; column-gap: 1.8em; row-gap: 0.45em; margin: 1.4em 0 0.4em; }
+.sl-art .a-facts dt { font-size: 0.95em; color: var(--label); }
+.sl-art .a-facts dt::first-letter { text-transform: uppercase; }
+.sl-art .a-facts dd { margin: 0; font-size: 1.12em; font-weight: 700; line-height: 1.3; }
+/* Fun facts: two short lines above the text, no head and no numbers. */
+/* A fun fact hangs off its number: the slab numeral in the star's colour, the fact beside it. */
+.sl-art .a-fun { display: grid; grid-template-columns: 2.2em 1fr; align-items: baseline; max-width: 52ch; font-size: 15px; line-height: 1.55; text-wrap: pretty; }
+.sl-art .a-fun + .a-fun { margin-top: 0.7em; }
+.sl-art .a-num { font: 800 1.15em/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); color: var(--sc-acc, var(--fg)); }
+/* Other names: the original script large, the romanisation beside it. */
+/* The list is as wide as its widest name; a hairline parts only the groups. */
+.sl-art .a-names { width: fit-content; max-width: 52ch; margin: 0; padding: 0; list-style: none; }
+.sl-art .a-nm { padding: 0.35em 0; line-height: 1.3; }
+.sl-art .a-grp { margin-top: 0.5em; padding-top: 0.85em; border-top: 1px solid oklch(1 0 0 / 0.16); }
+.sl-art .a-orig { font-size: 1.5em; font-weight: 700; line-height: 1.2; }
+.sl-art .a-rom { margin-left: 0.25em; font-size: 1.05em; font-weight: 700; opacity: 0.85; }
+.sl-art .a-codes .a-rom { margin-left: 0; }
+.sl-art .a-who { margin-left: 0.3em; font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: 0.9em; color: var(--label); }
+.sl-art .a-means { display: block; margin-top: 0.2em; font-size: 0.9em; opacity: 0.6; }
+/* An egg: its name in bold, what to do, then its story. */
+/* An egg: its name bold and large, the move in the slab face and star colour, then what it does and its story. */
+.sl-art :is(.a-egg, .a-how, .a-what, .a-story) { max-width: 52ch; font-size: 15px; line-height: 1.55; text-wrap: pretty; }
+.sl-art .a-egg { width: fit-content; padding: 0.08em 0.32em 0.14em; font-size: 1.15em; font-weight: 700; line-height: 1.25; color: var(--ink); background: var(--sc-acc, var(--fg)); }
+/* No box, as Signal Stim: the egg's name wears the star's ink, the rest stands on the stage. */
+.sl-art .a-label + .a-eggbox { margin-top: 1.1em; }
+.sl-art .a-eggbox + .a-eggbox { margin-top: 1.8em; }
+.sl-art .a-how { margin-top: 0.3em; font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); color: var(--sc-acc, var(--fg)); }
+.sl-art .a-what { margin-top: 0.3em; }
+.sl-art .a-story { margin-top: 0.5em; opacity: 0.7; }
 /* The text column scrolls inside itself; its top and foot fade only where more text lies. */
 .sl-art .a-body {
   --fade-top: 14px; --fade-end: 44px;
@@ -89,22 +105,17 @@
 /* Keyboard focus: an ink bar under the photo, never a ring. */
 .sl-art .a-inline:focus-visible .a-frame { box-shadow: 0 3px 0 var(--fg); }
 .sl-art .a-inline figcaption { margin-top: 0.45em; }
-/* The label voice, as the annex's: slab caps, quiet and cool. */
-.sl-art :is(.a-k, .a-hint) { font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: max(11px, 0.84em); font-weight: 700; line-height: 1.2; letter-spacing: 0.12em; text-transform: uppercase; color: var(--label); }
 /* The photo's credit: a faint, quiet note under it (Tom, 2026-11-24). */
 .sl-art :is(.a-photo, .a-inline) figcaption { font-size: max(9px, 0.64em); font-weight: 400; letter-spacing: 0.03em; text-transform: none; opacity: 0.42; }
 .sl-art .a-photo figcaption { margin-top: 0.45em; }
-.sl-art .a-src { display: flex; align-items: baseline; gap: 1.1em; margin-top: 1.1em; font-size: 1em; font-weight: 400; }
+.sl-art .a-src { margin-top: 1.4em; }
 .sl-art :is(.a-photo, .a-inline) figcaption { font-family: var(--sans, "B612", sans-serif); }
-/* Section heads: slab in mixed case, as the annex's, in the star's colour. */
-.sl-art .a-head { margin: 2.2em 0 0.1em; font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: 1.15em; font-weight: 700; line-height: 1.1; letter-spacing: 0.01em; color: var(--sc-acc, var(--fg)); }
-/* An egg's name: B612 bold, a name under its head. Its Do and What are rows. */
-.sl-art .a-egg { margin: 0.8em 0 0.2em; font-family: var(--sans, "B612", sans-serif); font-size: 1.07em; font-weight: 700; line-height: 1.2; }
 .sl-art .a-src a { display: inline-block; position: relative; z-index: 1; padding: 0.15em 0.25em; margin: -0.15em -0.25em; color: inherit; cursor: pointer; text-underline-offset: 3px; }
 .sl-art .a-src a:hover, .sl-art .a-src a:focus-visible { outline: none; color: var(--ink); background: var(--fg); text-decoration: none; text-shadow: none; }
 /* The close hint, as the card's i hint; it is a button. */
 .sl-art .a-hint {
-  align-self: flex-start; margin-top: 1.1em; padding: 0; border: 0; background: none; color: inherit; cursor: pointer;
+  align-self: flex-start; margin-top: 1.1em; padding: 0; border: 0; background: none; color: var(--label); cursor: pointer;
+  font-family: var(--sans, "B612", sans-serif); font-size: 0.9em; font-weight: 400; line-height: 1.2;
 }
 .sl-art .a-hint:focus-visible { outline: none; box-shadow: 0 3px 0 var(--fg); }
 /* The keycap: a hairline key in the star's colour, as How to play's. */
@@ -115,9 +126,14 @@
 }
 
 /* The body face: the kind, the formal name, the values, the text, the facts and the egg names. */
-.sl-art :is(.a-type, .a-latin, .a-v, .a-text, .a-fun li, .a-egg, .a-src a) { font-family: var(--body); }
+.sl-art :is(.a-type, .a-latin, .a-facts, .a-names, .a-egg, .a-what, .a-story, .a-src a, .a-text, .a-fun) { font-family: var(--body); }
+/* Labels and heads take Iosevka Term Slab; reading text takes B612, as the annex (Tom, 2026-12-06). */
+.sl-art .a-facts dt { font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); }
+/* A section head: Slab 800 in caps, with room above it. */
+.sl-art .a-label { margin-top: 2em; font: 800 1.07em/1.1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.04em; text-transform: uppercase; text-shadow: var(--halo); }
+.sl-art .a-label + p { margin-top: 0.5em; }
 /* A line opens in three film frames, as the card's lines do. */
-.sl-art :is(.a-name, .a-type, .a-latin, .a-facts, .a-row, .a-fun, .a-text, .a-head, .a-egg, .a-src, .a-hint, .a-photo, .a-inline) { clip-path: inset(-0.3em -0.3em -0.3em -0.3em); transition: clip-path 0.1s steps(3, end); }
+.sl-art :is(.a-sky, .a-name, .a-type, .a-latin, .a-facts > *, .a-fun, .a-text, .a-label, .a-nm, .a-eggbox, .a-egg, .a-how, .a-what, .a-story, .a-src, .a-hint, .a-photo, .a-inline) { clip-path: inset(-0.3em -0.3em -0.3em -0.3em); transition: clip-path 0.1s steps(3, end); }
 .sl-art .is-shut { clip-path: inset(0 100% 0 0); transition: none; }
 /* The flash: the name in a white box with its text cut out, like the intro's title. */
 .sl-art .a-name.is-flash { width: fit-content; padding: 0.06em 0.22em 0.2em; margin: -0.06em -0.22em -0.2em; color: var(--ink); background: var(--fg); text-shadow: none; -webkit-text-stroke: 0; }
