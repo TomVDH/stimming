@@ -103,4 +103,4 @@ None.
 
 ## History
 
-- 2026-12-06: the programme overhaul starts. Programmes 00 to 39 are new; Settings > Programmes keeps the classic set.
+- 2026-12-06: the programme overhaul starts. Programmes 00 to 79 are new; Settings > Programmes keeps the classic set.
