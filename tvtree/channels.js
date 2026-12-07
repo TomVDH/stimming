@@ -6153,65 +6153,186 @@ vec3 chRacer(vec2 uv, float t) {
   }
   return col;
 }
-// Darts thunk into the board.
+// Darts thunk into the board in a pub cabinet.
+// Each dart flies in, hits, and shivers.
 vec3 chDarts(vec2 uv, float t) {
-  vec2 p = (uv - 0.5) * ASP;
-  vec3 col = vec3(0.12, 0.1, 0.1);
-  float r = length(p), s = floor(fract(atan(p.y, p.x) / (2.0 * PI) + 0.025) * 20.0), odd = mod(s, 2.0);
-  if (r < 0.4) {
-    col = odd < 1.0 ? vec3(0.1) : vec3(0.95, 0.9, 0.75);
-    col = mix(col, odd < 1.0 ? vec3(0.85, 0.1, 0.1) : vec3(0.1, 0.6, 0.2), min(step(abs(r - 0.25), 0.02) + step(abs(r - 0.38), 0.02), 1.0));
-    col = mix(col, vec3(0.1, 0.6, 0.2), step(r, 0.05));
-    col = mix(col, vec3(0.85, 0.1, 0.1), step(r, 0.025));
-  }
+  vec2 a = uv * ASP;
+  vec2 p = a - vec2(0.667, 0.5);
+  // Dark green wall, lit from above.
+  vec3 col = vec3(0.08, 0.2, 0.14) * (0.6 + 0.6 * smoothstep(0.0, 1.0, uv.y)) * (0.9 + 0.1 * step(0.5, fract(a.x * 8.0)));
+  // The wooden cabinet behind the board.
+  float cab = sdBox(p, vec2(0.5, 0.48), 0.02);
+  col = mix(col, vec3(0.35, 0.18, 0.08) * (0.8 + 0.2 * sin(p.y * 60.0 + sin(p.x * 9.0) * 3.0)), fill(cab, PX));
+  col = mix(col, vec3(0.2, 0.1, 0.05), fill(sdBox(p, vec2(0.44, 0.44), 0.01), PX));
+  float r = length(p);
+  col *= 1.0 - 0.55 * smoothstep(0.44, 0.38, length(p - vec2(0.025, -0.025)));
+  // The board: black rubber rim, then the sisal face.
+  col = mix(col, vec3(0.06) * (0.6 + 0.6 * smoothstep(0.4, -0.4, p.x - p.y)), fill(r - 0.42, PX));
+  float s = floor(fract(atan(p.y, p.x) / (2.0 * PI) + 0.025) * 20.0), odd = mod(s, 2.0);
+  vec3 face = odd < 1.0 ? vec3(0.08) : vec3(0.92, 0.85, 0.68);
+  face = mix(face, odd < 1.0 ? vec3(0.8, 0.1, 0.1) : vec3(0.1, 0.55, 0.25), step(abs(r - 0.21), 0.025) + step(abs(r - 0.335), 0.025));
+  face = mix(face, vec3(0.1, 0.55, 0.25), step(r, 0.06));
+  face = mix(face, vec3(0.8, 0.1, 0.1), step(r, 0.03));
+  face *= 0.85 + 0.15 * vn(a * 90.0);
+  face *= 0.8 + 0.3 * smoothstep(0.4, -0.4, p.x - p.y);
+  col = mix(col, face, fill(r - 0.36, PX));
+  // A lamp pool on the board.
+  col *= 0.85 + 0.35 * smoothstep(0.6, 0.0, length(p - vec2(-0.1, 0.15)));
+  // Three darts: barrel, shaft and a bold flight.
   for (int i = 0; i < 3; i++) {
-    float fi = float(i), k = floor(t / 1.2 - fi * 0.33), f = fract(t / 1.2 - fi * 0.33);
-    vec2 hit = vec2(h21(vec2(k, fi)) - 0.5, h21(vec2(k, fi + 3.0)) - 0.5) * 0.6;
-    vec2 pos = mix(hit + vec2(0.6, -0.1), hit, smoothstep(0.0, 0.15, f));
-    col = mix(col, vec3(0.7, 0.7, 0.75), fill(sdSeg(p, pos, pos + vec2(0.08, 0.03)) - 0.006, PX));
-    col = mix(col, vec3(0.2, 0.5, 1.0), fill(sdSeg(p, pos + vec2(0.06, 0.02), pos + vec2(0.1, 0.04)) - 0.015, PX));
+    float fi = float(i), k = floor(t / 1.6 - fi * 0.33), f = fract(t / 1.6 - fi * 0.33);
+    vec2 hit = vec2(h21(vec2(k, fi)) - 0.5, h21(vec2(k, fi + 3.0)) - 0.5) * 0.5;
+    float fly = smoothstep(0.0, 0.12, f);
+    vec2 pos = mix(hit + vec2(0.8, -0.2), hit, fly);
+    float shiver = sin(f * 80.0) * 0.12 * exp(-f * 12.0) * step(0.12, f);
+    vec2 dir = rot(0.35 + shiver) * vec2(1.0, 0.0);
+    vec2 nrm = vec2(-dir.y, dir.x);
+    vec2 q = p - pos;
+    vec2 l = vec2(dot(q, dir), dot(q, nrm));
+    // The shadow falls down and right of the dart.
+    vec2 qs = q - vec2(0.02, -0.03) * fly;
+    vec2 ls = vec2(dot(qs, dir), dot(qs, nrm));
+    col *= 1.0 - 0.35 * fill(max(abs(ls.x - 0.09) - 0.09, abs(ls.y) - 0.012), 0.01);
+    col = mix(col, vec3(0.75, 0.75, 0.8) * (0.6 + 0.5 * step(0.0, l.y)), fill(max(abs(l.x - 0.05) - 0.04, abs(l.y) - 0.01), PX));
+    col = mix(col, vec3(0.15), fill(max(abs(l.x - 0.12) - 0.035, abs(l.y) - 0.006), PX));
+    float flight = max(abs(l.x - 0.165) - 0.035, abs(l.y) - 0.012 - (l.x - 0.13) * 0.9);
+    vec3 fc = i == 0 ? vec3(0.95, 0.75, 0.1) : i == 1 ? vec3(0.2, 0.5, 1.0) : vec3(0.95, 0.95, 0.95);
+    col = mix(col, fc * (0.7 + 0.4 * step(0.0, l.y)), fill(flight, PX));
   }
   return col;
 }
-// Two silhouettes spar under a ring light.
+// Two silhouettes spar in a ring under one hard spotlight.
+// Jabs land; the ropes sway; haze hangs in the beam.
 vec3 chBoxing(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.9, 0.85, 0.7), vec3(0.6, 0.55, 0.45), length((uv - vec2(0.5, 0.7)) * ASP));
-  col = mix(col, vec3(0.6, 0.15, 0.1), min(step(abs(uv.y - 0.35), 0.006) + step(abs(uv.y - 0.45), 0.006), 1.0));
+  vec2 a = uv * ASP;
+  vec3 col = mix(vec3(0.02, 0.02, 0.04), vec3(0.08, 0.06, 0.1), uv.y);
+  // The crowd: dark heads against a dim glow.
+  float crowd = 0.42 + 0.03 * sin(a.x * 40.0) * sin(a.x * 13.0 + 1.0);
+  col = mix(col, vec3(0.12, 0.08, 0.12), step(uv.y, 0.58));
+  col = mix(col, vec3(0.03), step(uv.y, crowd + 0.12) * step(0.4, uv.y) * step(0.3, fract(a.x * 9.0 + sin(a.x * 3.0))) * step(length(vec2(fract(a.x * 9.0 + sin(a.x * 3.0)) - 0.65, (uv.y - crowd - 0.08) * 4.0)), 0.36));
+  // The canvas floor in perspective, with its apron.
+  float fl = step(uv.y, 0.3);
+  col = mix(col, vec3(0.75, 0.75, 0.8) * (0.4 + 0.6 * uv.y / 0.3), fl);
+  col = mix(col, vec3(0.6, 0.1, 0.1), step(uv.y, 0.07));
+  // The spotlight cone and its pool on the canvas.
+  vec2 sp = a - vec2(0.667, 1.05);
+  float cone = smoothstep(0.32, 0.2, abs(sp.x) / max(-sp.y, 0.01) * 1.0);
+  col += vec3(0.9, 0.85, 0.7) * cone * 0.2 * (0.7 + 0.3 * fbm(a * 3.0 + vec2(t * 0.1, 0.0))) * step(0.3, uv.y);
+  col += vec3(1.0, 0.95, 0.8) * smoothstep(0.42, 0.1, length((a - vec2(0.667, 0.17)) * vec2(1.0, 3.0))) * 0.5 * fl;
+  // Two corner posts.
   for (int i = 0; i < 2; i++) {
-    float sx = i == 0 ? -1.0 : 1.0, jab = max(0.0, sin(t * 5.0 + float(i) * PI));
-    vec2 p = (uv - vec2(0.5 + sx * 0.14, 0.15 + 0.01 * sin(t * 6.0 + float(i) * 2.0))) * ASP;
+    float px = i == 0 ? 0.12 : 1.213;
+    col = mix(col, vec3(0.75) * (0.6 + 0.6 * step(px, a.x)), fill(sdBox(a - vec2(px, 0.32), vec2(0.022, 0.24), 0.005), PX));
+  }
+  // The fighters: silhouettes with a rim of light and red or blue gloves.
+  float clash = 0.0;
+  for (int i = 0; i < 2; i++) {
+    float sx = i == 0 ? -1.0 : 1.0;
+    float jab = pow(max(0.0, sin(t * 4.0 + float(i) * PI)), 3.0);
+    float duck = 0.02 * max(0.0, sin(t * 4.0 + float(i) * PI + PI));
+    clash = max(clash, jab);
+    vec2 p = a - vec2(0.667 + sx * 0.18, 0.14 + 0.008 * sin(t * 8.0 + float(i) * 2.0) - duck);
     p.x *= sx;
-    float d = min(length(p - vec2(0.0, 0.55)) - 0.05, sdBox(p - vec2(0.0, 0.38), vec2(0.06, 0.12), 0.04));
-    d = min(d, min(sdSeg(p, vec2(-0.03, 0.27), vec2(-0.07, 0.0)), sdSeg(p, vec2(0.03, 0.27), vec2(0.06, 0.0))) - 0.025);
-    d = min(d, sdSeg(p, vec2(0.04, 0.45), vec2(0.1 + 0.12 * jab, 0.47)) - 0.02);
-    d = min(d, min(length(p - vec2(0.1 + 0.12 * jab, 0.47)), length(p - vec2(0.06, 0.52))) - 0.035);
-    col = mix(col, vec3(0.08), fill(d, PX));
+    float d = min(length(p - vec2(0.02, 0.56)) - 0.055, sdBox(rot(0.15) * (p - vec2(0.0, 0.4)), vec2(0.065, 0.12), 0.05));
+    d = min(d, min(sdSeg(p, vec2(-0.03, 0.28), vec2(-0.08, 0.0)), sdSeg(p, vec2(0.03, 0.28), vec2(0.07, 0.0))) - 0.03);
+    vec2 g1 = vec2(0.1 + 0.15 * jab, 0.48), g2 = vec2(0.08, 0.55);
+    d = min(d, min(sdSeg(p, vec2(0.04, 0.47), g1), sdSeg(p, vec2(0.02, 0.48), g2)) - 0.022);
+    float gl = min(length(p - g1), length(p - g2)) - 0.042;
+    float rim = smoothstep(0.0, -0.025, d) - smoothstep(-0.012, -0.03, d);
+    col = mix(col, vec3(0.03), fill(d, PX));
+    col += vec3(1.0, 0.9, 0.7) * rim * smoothstep(0.3, 0.6, p.y) * 0.6;
+    vec3 gc = i == 0 ? vec3(0.85, 0.1, 0.1) : vec3(0.15, 0.3, 0.9);
+    col = mix(col, gc * (0.6 + 0.6 * smoothstep(-0.04, 0.04, p.y - 0.48 - (p.x - g1.x) * 0.0)), fill(gl, PX));
+  }
+  // The ropes: three thick bands that sway a little.
+  for (int i = 0; i < 3; i++) {
+    float ry = 0.3 + float(i) * 0.09 + 0.006 * sin(a.x * 6.0 + t * 2.0 + float(i));
+    vec3 rc = i == 0 ? vec3(0.85, 0.1, 0.1) : i == 1 ? vec3(0.95) : vec3(0.15, 0.3, 0.9);
+    col = mix(col, rc * (0.6 + 0.5 * smoothstep(-0.012, 0.012, uv.y - ry)), step(abs(uv.y - ry), 0.012) * step(0.12, a.x) * step(a.x, 1.213));
   }
   return col;
 }
-// Swimmers race their lanes from above.
+// Swimmers race their lanes, seen from above.
+// Caustics shimmer on the tiles; each swimmer leaves a white wake.
 vec3 chSwim(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.1, 0.55, 0.8), vec3(0.2, 0.7, 0.9), vn(uv * vec2(20.0, 10.0) + t));
-  for (int i = 1; i < 6; i++) col = mix(col, mix(vec3(0.95, 0.2, 0.2), vec3(0.95), step(0.5, fract(uv.x * 20.0))), step(abs(uv.y - float(i) / 6.0), 0.006));
-  col = mix(col, vec3(0.05, 0.25, 0.5), step(abs(fract(uv.y * 6.0) - 0.5), 0.02));
-  for (int i = 0; i < 6; i++) {
-    float fi = float(i), x = abs(fract(t * (0.06 + 0.02 * h21(vec2(fi, 1.0))) + h21(vec2(fi, 2.0)) * 0.1) * 2.0 - 1.0) * 0.9 + 0.05;
-    vec2 p = (uv - vec2(x, (fi + 0.5) / 6.0)) * ASP;
-    col = mix(col, vec3(0.9, 0.95, 1.0), step(length(p / vec2(3.0, 1.0)), 0.03) * 0.8);
-    col = mix(col, hue(fi / 6.0), fill(length(p) - 0.018, PX * 0.5));
+  vec2 a = uv * ASP;
+  // Pool tiles under moving caustics.
+  vec2 tg = abs(fract(a * 10.0) - 0.5);
+  vec3 col = mix(vec3(0.15, 0.6, 0.85), vec3(0.2, 0.68, 0.9), step(max(tg.x, tg.y), 0.46));
+  float c1 = fbm(a * 5.0 + vec2(t * 0.3, t * 0.2));
+  float c2 = fbm(a * 5.0 - vec2(t * 0.25, -t * 0.15) + 3.0);
+  col += vec3(0.6, 0.9, 1.0) * pow(max(1.0 - abs(c1 - c2) * 3.0, 0.0), 6.0) * 0.18 * step(abs(c1 - c2), 0.33);
+  // The dark lane line at the bottom of each lane.
+  col = mix(col, vec3(0.05, 0.2, 0.45), step(abs(fract(uv.y * 5.0) - 0.5), 0.035) * step(abs(uv.x - 0.5), 0.42) * 0.6);
+  // Swimmers: a cap, two arms in a crawl stroke, a kick of foam.
+  for (int i = 0; i < 5; i++) {
+    float fi = float(i);
+    float sp = 0.05 + 0.015 * h21(vec2(fi, 1.0));
+    float ph = fract(t * sp + h21(vec2(fi, 2.0)) * 0.12 + fi * 0.03);
+    float dirn = ph < 0.5 ? 1.0 : -1.0;
+    float x = (abs(ph * 2.0 - 1.0) * -1.0 + 1.0) * 0.84 + 0.08;
+    vec2 p = a - vec2(x * ASP.x, (fi + 0.5) / 5.0);
+    p.x *= dirn;
+    p /= 1.35;
+    // The wake: foam that trails and spreads.
+    float wk = smoothstep(-0.3, -0.02, p.x) * step(p.x, 0.0) * smoothstep(0.03 + 0.12 * -p.x, 0.0, abs(p.y));
+    col = mix(col, vec3(0.92, 0.97, 1.0), wk * (0.5 + 0.5 * vn(vec2(p.x * 40.0 - t * 8.0, p.y * 30.0))) * 0.9);
+    // The body under the water, then the arms.
+    col = mix(col, vec3(0.75, 0.55, 0.45) * 0.8, fill(sdBox(p - vec2(-0.05, 0.0), vec2(0.05, 0.02), 0.02), PX) * 0.6);
+    float st = t * 6.0 + fi;
+    vec2 arm1 = vec2(0.03 + 0.05 * cos(st), 0.03 * sign(sin(st)) + 0.015);
+    vec2 arm2 = vec2(0.03 - 0.05 * cos(st), -0.03 * sign(sin(st)) - 0.015);
+    col = mix(col, vec3(0.85, 0.62, 0.5), fill(min(sdSeg(p, vec2(0.0, 0.018), arm1), sdSeg(p, vec2(0.0, -0.018), arm2)) - 0.011, PX));
+    col = mix(col, vec3(1.0), fill(min(length(p - arm1), length(p - arm2)) - 0.02, PX) * 0.5);
+    col = mix(col, hue(fi / 5.0) * (0.7 + 0.4 * smoothstep(0.02, -0.02, p.y - p.x)), fill(length(p - vec2(0.03, 0.0)) - 0.026, PX));
+  }
+  // Lane ropes: thick floats in red and white.
+  for (int i = 1; i < 5; i++) {
+    float ry = float(i) / 5.0;
+    float bead = step(0.5, fract(a.x * 9.0));
+    vec3 rc = mix(vec3(0.95, 0.2, 0.15), vec3(0.95), bead);
+    rc *= 0.6 + 0.5 * smoothstep(-0.014, 0.014, uv.y - ry + 0.004);
+    col = mix(col, rc, step(abs(uv.y - ry), 0.016));
   }
   return col;
 }
-// A putt curls across the green and drops.
+// A putt curls across the green and drops into the cup.
+// The flag waves; the ball rattles in, then a new putt starts.
 vec3 chGolf(vec2 uv, float t) {
-  vec2 p = (uv - 0.5) * ASP, hole = vec2(0.3, 0.1);
-  vec3 col = mix(vec3(0.2, 0.55, 0.2), vec3(0.3, 0.65, 0.3), smoothstep(0.6, 0.0, length(p))) * (1.0 + 0.08 * step(0.5, fract((p.x + p.y) * 6.0)));
-  col = mix(col, vec3(0.03), fill(length(p - hole) - 0.025, PX));
-  col = mix(col, vec3(0.9), fill(sdBox(p - hole - vec2(0.0, 0.12), vec2(0.003, 0.12), 0.0), PX));
-  col = mix(col, vec3(0.95, 0.15, 0.15), fill(max(abs(p.y - hole.y - 0.21) - 0.03 + (p.x - hole.x) * 0.5, -(p.x - hole.x)), PX));
-  float f = clamp(mod(t, 6.0) / 4.0, 0.0, 1.0), e = 1.0 - pow(1.0 - f, 2.0);
-  vec2 ball = mix(vec2(-0.4, -0.2), hole, e) + vec2(0.0, 0.12 * sin(e * PI));
-  return mix(col, vec3(0.98), fill(length(p - ball) - 0.014, PX) * (1.0 - step(0.999, f)));
+  vec2 a = uv * ASP;
+  vec2 p = a - vec2(0.667, 0.5);
+  vec2 hole = vec2(0.32, 0.12);
+  // The fairway at the edges, then the green with mown stripes.
+  vec3 col = vec3(0.18, 0.45, 0.15) * (0.85 + 0.15 * fbm(a * 6.0));
+  float green = length((p - vec2(0.0, -0.02)) / vec2(1.2, 0.85)) - 0.48 + 0.04 * sin(atan(p.y, p.x) * 3.0);
+  vec3 gc = mix(vec3(0.3, 0.65, 0.28), vec3(0.36, 0.72, 0.32), step(0.5, fract((p.x * 0.8 + p.y) * 5.0)));
+  col = mix(col, vec3(0.25, 0.55, 0.22), fill(green - 0.04, PX));
+  col = mix(col, gc, fill(green, PX));
+  // A sand bunker at the top left.
+  float bunker = length((p - vec2(-0.55, 0.38)) / vec2(1.6, 1.0)) - 0.13 + 0.02 * sin(p.x * 20.0);
+  col = mix(col, vec3(0.92, 0.85, 0.62) * (0.85 + 0.15 * smoothstep(-0.1, 0.1, p.y - 0.38)), fill(bunker, PX));
+  // The cup: a dark hole with a white liner lip.
+  col = mix(col, vec3(0.9), fill(length((p - hole) / vec2(1.0, 0.75)) - 0.042, PX));
+  col = mix(col, vec3(0.02), fill(length((p - hole) / vec2(1.0, 0.75)) - 0.034, PX));
+  // The pin's shadow on the green, then the pin and the waving flag.
+  col *= 1.0 - 0.3 * fill(sdSeg(p, hole, hole + vec2(0.25, -0.1)) - 0.008, 0.01);
+  col = mix(col, vec3(0.95), fill(sdSeg(p, hole, hole + vec2(0.0, 0.3)) - 0.007, PX));
+  vec2 fq = p - hole - vec2(0.0, 0.3);
+  float wave = 0.015 * sin(fq.x * 30.0 - t * 5.0) * smoothstep(0.0, 0.1, fq.x);
+  float flag = max(max(-fq.x, fq.x - 0.14), abs(fq.y + 0.04 - wave) - 0.04 + fq.x * 0.15);
+  col = mix(col, vec3(0.95, 0.15, 0.15) * (0.75 + 0.3 * sin(fq.x * 30.0 - t * 5.0)), fill(flag, PX));
+  // The putt: a curl to the cup, a dip and gone.
+  float T = mod(t, 6.0);
+  float f = clamp(T / 4.0, 0.0, 1.0), e = 1.0 - (1.0 - f) * (1.0 - f);
+  vec2 ball = mix(vec2(-0.45, -0.25), hole, e) + vec2(-0.12, 0.18) * sin(e * PI);
+  float gone = step(0.999, f);
+  col *= 1.0 - 0.4 * fill(length(p - ball - vec2(0.012, -0.012)) - 0.022, 0.01) * (1.0 - gone);
+  col = mix(col, vec3(0.98) * (0.7 + 0.35 * smoothstep(0.02, -0.02, p.x - ball.x - p.y + ball.y)), fill(length(p - ball) - 0.022, PX) * (1.0 - gone));
+  // The putter follows through at the start.
+  float sw = smoothstep(0.0, 0.3, T) * (1.0 - smoothstep(0.8, 1.2, T));
+  vec2 hp = rot(-0.6 + 0.8 * sw) * (p - vec2(-0.55, -0.36));
+  col = mix(col, vec3(0.3, 0.3, 0.32), fill(sdBox(hp - vec2(0.0, 0.08), vec2(0.016, 0.045), 0.006), PX) * (1.0 - smoothstep(1.2, 1.5, T)));
+  return col;
 }
 // Two ring fields drift into moiré.
 vec3 chMoire(vec2 uv, float t) {
@@ -6498,7 +6619,7 @@ export const CH_LIGHT = [
   [0.19, 0.16, 0.16], [0.28, 0.24, 0.25], [0.09, 0.12, 0.23], [0.86, 0.58, 0.41], [0.18, 0.17, 0.37], [0.09, 0.09, 0.13],
   [0.12, 0.36, 0.5], [0.55, 0.69, 0.84], [0.69, 0.48, 0.19], [0.18, 0.22, 0.16], [0.81, 0.59, 0.49], [0.15, 0.31, 0.15],
   [0.53, 0.56, 0.52], [0.86, 0.55, 0.57], [0.56, 0.72, 0.87], [0.19, 0.11, 0.26], [0.4, 0.22, 0.36], [0.28, 0.23, 0.47],
-  [0.5, 0.37, 0.51], [0.33, 0.42, 0.3], [0.3,  0.25,  0.2], [0.75,  0.7,  0.6], [0.2,  0.6,  0.85], [0.25,  0.6,  0.25],
+  [0.5, 0.37, 0.51], [0.33, 0.42, 0.3], [0.25, 0.21, 0.15], [0.32, 0.26, 0.31], [0.28, 0.64, 0.86], [0.32, 0.6, 0.28],
   [0.5,  0.5,  0.45], [0.7,  0.6,  0.55], [0.7,  0.7,  0.8], [0.6,  0.4,  0.5], [0.6,  0.65,  0.6], [0.1,  0.35,  0.75],
   [0.05,  0.04,  0.03], [0.6,  0.65,  0.62], [0.25,  0.15,  0.12], [0.25,  0.22,  0.22], [0.4,  0.35,  0.3], [0.5,  0.5,  0.5],
 ];
