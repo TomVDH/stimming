@@ -1,5 +1,6 @@
 // On the stage: the run and best, a mark at each cage, the jam tags.
 import { Vector3 } from 'three';
+import { reduced } from '../../../shared/stim.js';
 import { state } from '../state.ts';
 import { stage, TOY } from '../setup.ts';
 import { camera } from '../scene/world.ts';
@@ -14,12 +15,12 @@ const div = (cls: string) => {
   d.className = cls;
   return d;
 };
-const tally = div('tally');
+const tally = div('so-tally');
 tally.setAttribute('role', 'status');
 const run = div('run'), best = div('best');
 tally.append(run, best);
 const tags = [0, 1].map(() => {
-  const t = div('jam');
+  const t = div('so-jam');
   t.textContent = 'Jam · tap';
   t.setAttribute('role', 'status');
   t.hidden = true;
@@ -62,11 +63,16 @@ const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
 // A mark rises from a cage: a tick and the run, or a cross.
 export function mark(cage: number, right: boolean, count: number) {
-  const m = div(right ? 'mark' : 'mark wrong');
+  const m = div(right ? 'so-mark' : 'so-mark wrong');
   m.innerHTML = right ? `${TICK}<span>${count}</span>` : CROSS;
   place(m, CAGES[cage].x, 1.5, CAGES[cage].z);
-  m.addEventListener('animationend', () => m.remove());
+  if (reduced()) m.classList.add('still');
   stage.append(m);
+  // A timer, since reduced motion cuts every animation short.
+  setTimeout(() => m.remove(), 1100);
+}
+export function clearMarks() {
+  for (const m of stage.querySelectorAll('.so-mark')) m.remove();
 }
 
 export function showTags() {

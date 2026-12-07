@@ -86,17 +86,17 @@ None.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 84 | The page |
+| `index.html` | 85 | The page |
 | `src/main.ts` | 39 | Boot |
 | `src/setup.ts` | 36 | Stage, renderer, intro |
 | `src/state.ts` | 16 | Shared values |
 | `src/belts.ts` | 213 | Pure belts, gates, parcels, cages |
-| `src/loop.ts` | 61 | Frame loop, sleep, reset |
-| `src/view.ts` | 42 | Camera, size, slow-frame step |
+| `src/loop.ts` | 62 | Frame loop, sleep, reset |
+| `src/view.ts` | 48 | Camera, size, slow-frame step |
 | `src/input.ts` | 57 | Tap and key input |
 | `src/env.ts` | 15 | Reflection room |
 | `src/ui/bar.ts` | 68 | Bar spec |
-| `src/ui/hud.ts` | 80 | Run and best, cage marks, jam tags |
+| `src/ui/hud.ts` | 86 | Run and best, cage marks, jam tags |
 | `src/scene/world.ts` | 56 | Scene, night light, shared shapes |
 | `src/scene/tex.ts` | 53 | Canvas textures |
 | `src/scene/merge.ts` | 23 | Joins still parts per material |
@@ -132,12 +132,13 @@ None.
 | | |
 |---|---|
 | Pixel ratio | `pixelRatio` |
-| Slow-frame step | Own watch: over 1/38 s for 2 s after 4 s drops the pixel ratio |
+| Slow-frame step | Own watch: over 1/38 s for 2 s drops the pixel ratio; it starts 4 s into play |
 | Idle | 60 s after the last input the belts ease to a stop and the loop ends |
-| Reduced motion | The gates do not overshoot; parcels do not bounce and turn little |
+| Reduced motion | The gates do not overshoot; parcels do not bounce and turn little; cage marks hold still; the jam arm glows steady. The belts still run: they are the game |
 | Start-up | Shell default |
-| Measured | 2026-12-06, desktop pane: first frame 1.1 s warm, 4.4 s once on first compile |
+| Measured | 2026-12-06, in-app pane: first frame 0.7 to 1.3 s, also with fresh shaders. Three loads took 4.2 to 6.5 s, with the pane or machine busy |
 
+A stage under 480 px high widens the lens and lifts the hub clear of the bar.
 `?sleep=<ms>` shortens the sleep for QA.
 
 ## State and storage
@@ -157,12 +158,16 @@ None.
 
 `tests/sorter-belts.test.mjs`: routing for each gate state, late flip, right or wrong cage, spawn gap and pace ramp, jam, release, queue and run.
 
+Checked in the pane on 2026-12-06: 1280 px class desktop, 375 x 812, 812 x 375, a tap on a gate, idle sleep, a hidden tab, a lost and restored context, reduced motion.
+Not checked: a real phone, Safari, Firefox, High quality under load.
+
 ## Known issues
 
 - No sound: each one needs Tom's yes.
 - Colour is the only mark on a label and a cage.
 - No favicon yet.
-- A first visit can pass the 3 s first-frame budget: step 4.
+- The 3 s first-frame budget is not measured on a cold network or a phone.
+- The toy's own class names take the `so-` prefix: the shell owns `.mark`.
 
 ## Legacy build
 

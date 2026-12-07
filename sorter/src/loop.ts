@@ -8,7 +8,7 @@ import { runBelts } from './scene/belt.ts';
 import { setGates, stepGates } from './scene/gates.ts';
 import { clearParcels, stepParcels } from './scene/parcels.ts';
 import { calmCages, flashCage, stepCages } from './scene/cages.ts';
-import { mark, showTags, showTally } from './ui/hud.ts';
+import { clearMarks, mark, showTags, showTally } from './ui/hud.ts';
 import { slowStep } from './view.ts';
 
 const SLEEP = +(qs.get('sleep') ?? '') || 60000;
@@ -41,7 +41,7 @@ function loop(now: number) {
     const flashing = stepCages(dt);
     moving = swinging || falling || flashing;
     // The 0.25 s cap skips a compile hitch.
-    slowStep(now, Math.min(0.25, gap));
+    if (!held) slowStep(now, Math.min(0.25, gap));
   } finally { draw(); }
   if (run > 0 || moving) state.raf = requestAnimationFrame(loop);
 }
@@ -55,6 +55,7 @@ export function reset() {
   clearParcels();
   setGates(state.world);
   calmCages();
+  clearMarks();
   showTags();
   showTally();
   wake();
