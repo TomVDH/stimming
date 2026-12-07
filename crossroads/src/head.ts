@@ -369,7 +369,7 @@ export function build(id: Region) {
     }
   } else if (spec.mount === 'arm') {
     // A mast arm from the pole out over the lane; the heads hang below it.
-    const armY = Math.max(...spec.heads.map(h => h.y + headSize(h).across / 2)) + 0.18;
+    const armY = Math.max(...spec.heads.map(h => h.y + (h.horizontal ? headSize(h).across : headSize(h).along) / 2)) + 0.18;
     pole(spec, g, 0, armY + 0.7, 0.085, true);
     const reach = Math.min(...spec.heads.map(h => h.x)) - 0.6;
     const arm = poleSkin(spec, 3);
