@@ -69,7 +69,7 @@ The scene has a perspective camera, lamps and a cloth mesh, so three.js draws it
 |---|---|
 | `shared/stim.js` | `initPage`, `whenVisible`, `pageReady`, `stage`, `pixelRatio`, `onQuality`, `linFit`, `reduced`, `onReducedChange` |
 | `shared/intro.js` | `intro` |
-| `shared/precipfield.js` | `PRECIPFIELD`, `PF_RAIN`, `pfFloat` |
+| `shared/precipfield.js` | `PRECIPFIELD`, `PF_KINDS` (the Falling kinds), `pfFloat` |
 | `shared/smoke.js` | `SMOKE` (the phase `smPhase`, for the haze) |
 | `shared/weather.js` | `weather(k, { fog })`: the Fog slider's `fogD`, `fogH`, `sunK` and its wind ratio |
 | `shared/sunmoon.js` | `daysEvents`, `PLACES` (and `sunAt`, `moonAt` through `atmosphere.js`) |

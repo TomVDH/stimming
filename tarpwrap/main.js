@@ -18,7 +18,7 @@ import { initPage, whenVisible, pageReady, stage as mark, buildSteps, idle as re
 import { pruneGLSL } from '../shared/glsl-prune.js';
 import { loadWatch } from '../shared/loadwatch.js';
 import { intro as playIntro } from '../shared/intro.js';
-import { PRECIPFIELD, PF_RAIN, PF_SNOW, pfFloat as pf } from '../shared/precipfield.js';
+import { PRECIPFIELD, PF_KINDS, pfFloat as pf } from '../shared/precipfield.js';
 import { weather } from '../shared/weather.js';
 import { CLOUDS } from '../shared/clouds.js';
 import { SMOKE } from '../shared/smoke.js';
@@ -163,15 +163,7 @@ const setFog = v => {
   wake();
 };
 // What falls: each kind is a precipfield preset, a count and a light gain.
-const FALLS = {
-  rain: { ...PF_RAIN, count: 1, gain: 1 },
-  drizzle: { ...PF_RAIN, fall: 3.2, radius: 0.0004, radiusVar: 0.0003, flutter: 0.05, rate: 2, lobe: 0.85, count: 1.7, gain: 0.8 },
-  downpour: { ...PF_RAIN, fall: 9.6, radius: 0.0016, radiusVar: 0.0014, lobe: 0.78, count: 2.6, gain: 1.1 },
-  sleet: { ...PF_RAIN, fall: 5.5, radius: 0.0014, radiusVar: 0.001, flutter: 0.08, rate: 3, lobe: 0.6, expo: 1 / 40, count: 1.2, gain: 1.2 },
-  snow: { ...PF_SNOW, count: 1.5, gain: 1.5 },
-  hail: { ...PF_RAIN, fall: 14, radius: 0.004, radiusVar: 0.003, lobe: 0.3, expo: 1 / 90, count: 0.35, gain: 1.3 },
-  none: { ...PF_RAIN, count: 0, gain: 0 },
-};
+const FALLS = PF_KINDS;
 const pick = (id, label, options, group) => ({
   id, label, type: 'choice', display: 'stepper', value: LOOK[id], persist: true, ...(group ? { group } : {}),
   options: options.map(([value, text]) => ({ value, label: text })), onPick: v => { LOOK[id] = v; wake(); },
