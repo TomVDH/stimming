@@ -19,7 +19,7 @@ import { party } from './screens/party.ts';
 /* ---------- input: pointer, keys, wheel and pinch ---------- */
 // A press on the stage: its pointer, its set and what it has become.
 interface Held {
-  id: number; s: TvSet | null; x0: number; y0: number; drag: boolean; long: boolean; lx: number; t0: number;
+  id: number; s: TvSet | null; x0: number; y0: number; drag: boolean; long: boolean; t0: number;
   lantern: boolean; gx: number; gy: number; gk: number; s0: [number, number];
   // The grab offset keeps the gripped spot under the hand.
   ox: number; oy: number;
@@ -93,7 +93,7 @@ panel.addEventListener('pointerdown', e => {
   showRing();
   try { panel.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
   const s = pick(e);
-  held = { id: e.pointerId, s, x0: e.clientX, y0: e.clientY, drag: false, long: false, lx: e.clientX, t0: performance.now(), lantern: false, gx: 0, gy: 0, gk: 1, s0: [0, 0], ox: 0, oy: 0 };
+  held = { id: e.pointerId, s, x0: e.clientX, y0: e.clientY, drag: false, long: false, t0: performance.now(), lantern: false, gx: 0, gy: 0, gk: 1, s0: [0, 0], ox: 0, oy: 0 };
   if (s) {
     const g = planeHit(e, s.c[2]);
     if (g) { held.ox = s.c[0] - g.x; held.oy = s.c[1] - g.y; }
@@ -141,9 +141,6 @@ panel.addEventListener('pointermove', e => {
     if (h !== hover) hover = h;
     const p = planeHit(e, s.c[2]);
     if (p) s.drag = [p.x + held.ox, p.y + held.oy, s.c[2]];
-    // A sideways flick spins the set on its cord.
-    s.twv += clamp((e.clientX - held.lx) * 0.02, -0.6, 0.6);
-    held.lx = e.clientX;
   } else {
     const p = planeHit(e, 0);
     if (p) sway.tgt = [clamp(held.s0[0] + (p.x - held.gx) / held.gk, -0.42, 0.42), clamp(held.s0[1] - ((p.y - held.gy) * 0.6) / held.gk, -0.3, 0.3)];
