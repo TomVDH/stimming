@@ -185,7 +185,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Saturn fluid | Half-float targets, 512 x 256; at most every 50 ms, on Saturn only | `flow.ts`: curl, velocity, divergence, 16 Jacobi steps, gradient, two flow maps | Saturn's eddies on its jets; the flow maps carry each texel's start point |
+| Saturn fluid | Half-float targets, 512 x 256; steps of 1800 true s, the shown eddies blended one step behind, on Saturn only | `flow.ts`: curl, velocity, divergence, 16 Jacobi steps, gradient, two flow maps | Saturn's eddies on its jets; the flow maps carry each texel's start point |
 | Saturn bands | Two 2048 x 1024 half-float targets, ping-pong | `saturn.ts`: the paint pass | The band map: latitude shift, brightness, tint, the polar vortices |
 | Jupiter fluid | Half-float targets, 512 x 256; steps of at least 1800 true s, on Jupiter only | `flow.ts` with Jupiter's winds and the ovals' swirl and calm | Jupiter's eddies and spinning ovals; the flow maps, and the last step's map for the blend |
 | Jupiter clouds | Two 2048 x 1024 half-float targets, ping-pong; every frame | `jupiter.ts`: the paint pass | Where each texel's cloud came from, for two copies of the map: the jets' turn by age plus the fluid's displacement, blended between steps |
