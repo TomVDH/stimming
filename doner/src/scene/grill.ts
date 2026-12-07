@@ -98,7 +98,7 @@ box(1.0, 0.1, 0.03, steel, 0, MID - 0.725, -0.55);
 // Side wings turn in round the meat and keep the heat close.
 box(0.34, 1.55, 0.02, steel, -0.58, MID, -0.42, 1.03);
 box(0.34, 1.55, 0.02, steel, 0.58, MID, -0.42, -1.03);
-// A hood over the top, and the arm that carries the top bearing.
+// A hood on top, and the arm for the top bearing.
 box(1.3, 0.05, 0.34, steel, 0, MID + 0.8, -0.48);
 box(0.1, 0.06, 0.62, steel, 0, TOP + 0.3, -0.3);
 // The drip tray: a floor and four low walls.
