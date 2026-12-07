@@ -2,6 +2,7 @@
 # Runs one brief through Kimi or Gemini, headless, and logs the result.
 # Usage: tools/delegate.sh <kimi|gemini> <read|write> <brief.md|->
 # Read mode forbids edits. Write mode lets the agent edit files, never git.
+# A post-run guard fails with exit 3 on a broken rule.
 # Spec: docs/standards/delegation.md
 set -euo pipefail
 
@@ -35,15 +36,24 @@ fi
 
 prompt="$preamble"$'\n\n# Brief\n\n'"$brief"
 
+# Headless Kimi runs tools without asking, so check git state after.
+snap() {
+  git rev-parse HEAD
+  git symbolic-ref -q HEAD || true
+  git diff --cached --stat
+  git stash list
+  [[ "$mode" == "read" ]] && git status --porcelain --untracked-files=all -- . ':!.delegate'
+  true
+}
+before="$(snap)"
+
 logdir="$root/.delegate"
 mkdir -p "$logdir"
 log="$logdir/$(date +%Y%m%d-%H%M%S)-$agent-$mode.md"
 
 case "$agent" in
   kimi)
-    flags=()
-    [[ "$mode" == "write" ]] && flags+=(--yolo)
-    kimi -p "$prompt" "${flags[@]}" >"$log" 2>&1 || status=$?
+    kimi -p "$prompt" >"$log" 2>&1 || status=$?
     ;;
   gemini)
     approval="plan"
@@ -56,6 +66,11 @@ case "$agent" in
 esac
 
 status="${status:-0}"
+if [[ "$(snap)" != "$before" ]]; then
+  echo "GUARD: the delegate changed git state or, in read mode, files." >&2
+  echo "Inspect git log, git status and git stash list before anything else." >&2
+  status=3
+fi
 echo "log: ${log#$root/} (exit $status)"
 # Print only the report, so Claude reads few tokens.
 if grep -q '^## Report' "$log"; then

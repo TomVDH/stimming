@@ -41,5 +41,6 @@ Do not: anything near the task that must stay as it is.
 
 - `tools/delegate.sh` adds the fixed rules: no git, no servers or browsers, only the named files, end with `## Report`.
 - Logs go to `.delegate/` (git-ignored). The wrapper prints only the report.
-- Kimi: `kimi -p`; write mode adds `--yolo`.
+- Kimi: `kimi -p`. Headless Kimi runs edits and shell commands without asking, in either mode. The rules are instructions, not a sandbox.
+- A guard compares git state before and after the run: HEAD, branch, index, stash, and in read mode the working tree. A change fails the run with exit 3. Claude then inspects the repo before anything else.
 - Gemini: `gemini -p`; read mode is `--approval-mode plan`, write mode `auto_edit`. Gemini needs a login once: run `gemini` in a terminal.
