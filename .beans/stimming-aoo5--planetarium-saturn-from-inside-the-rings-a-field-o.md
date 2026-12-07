@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-12-07T07:09:57Z
-updated_at: 2026-12-07T10:05:48Z
+updated_at: 2026-12-07T10:08:05Z
 parent: stimming-f492
 ---
 
@@ -40,3 +40,6 @@ Tom (2026-12-07): 'also the moon that wobbles on oe saturns rings -- also': Daph
 - Daphnis ridges: the edge waves rise 1.5 km, tilt the lit face and cast shadows (Tom: 'ok'). Next: a wider Daphnis cut, orbit round it, a time-driven warble, the full ring division.
 
 - Orbit in cuts: a drag swings the eye round a cut's aim, the wheel moves it in or out; L, C or a world change leave (Tom: 'Yes, commit').
+
+- Daphnis edges: the ridges are gone (their falloff drew 200 km patches); the Keeler edges ripple 3 km and taper toward the gap (Tom: 'finish').
+- Left undone, not started: a time-driven warble; the photo match (a bulge at Daphnis, a streamer, fine ringlets); the full ring division (all named gaps).
