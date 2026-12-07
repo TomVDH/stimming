@@ -37,6 +37,7 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 - A lens has diamond knurls in the centre and stepped rings outside.
 - A lens is thick ribbed pressed glass: deep colour, 70 percent transmission, 30 mm optical thickness, slight dispersion. Its 16 mm edge shows inside the door. The bowl, the bulb and the filament sit behind it, dim through the glass.
 - Every head carries its hardware: a flange and two bolts at each section joint, ribs down the back, a pipe fitting on top, a wing-nut latch on each door, a lens retaining ring with four screws, a visor collar and a rolled visor lip.
+- A mast arm tapers and rises 0.1 m to a capped tip. A flange plate with two gussets and six bolts holds it to a pole bracket. A tie rod with a clevis at each end holds it up. Each head hangs from a clamp-on bracket; its cable leaves the arm in a drip loop.
 - The filament is the brightest thing in the scene. The bloom catches it.
 - The flare is a screen shader, not a card. The housing and the visor hide it: nineteen rays per lens test what is in view. The seen share eases over 60 ms. The flare uses the camera of the current frame.
 - Keep it apart from Green wave and Crossing button.

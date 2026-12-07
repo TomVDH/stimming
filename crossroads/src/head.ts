@@ -417,30 +417,73 @@ export function build(id: Region) {
   } else if (spec.mount === 'arm') {
     // A mast arm from the pole out over the lane; the heads hang below it.
     const armY = Math.max(...spec.heads.map(h => h.y + (h.horizontal ? headSize(h).across : headSize(h).along) / 2)) + 0.18;
-    pole(spec, g, 0, armY + 0.7, 0.085, true);
+    const PR = 0.085;
+    pole(spec, g, 0, armY + 0.7, PR, true);
     const reach = Math.min(...spec.heads.map(h => h.x)) - 0.6;
     const arm = poleSkin(spec, 3);
-    put(mesh(new CylinderGeometry(0.05, 0.075, -reach, 24).rotateZ(Math.PI / 2), arm), g, reach / 2, armY, 0);
-    // A tie rod from higher on the pole holds the arm.
-    const tie = new CatmullRomCurve3([new Vector3(0, armY + 0.6, 0), new Vector3(reach * 0.55, armY + 0.04, 0)]);
+    // The arm tapers and rises 0.1 m toward its tip.
+    const L = -reach, RISE = 0.1, tilt = Math.atan(RISE / L);
+    const armAt = (x: number) => armY + RISE * x / reach;
+    const armR = (x: number) => 0.075 - 0.025 * x / reach;
+    const beam = put(mesh(new CylinderGeometry(0.05, 0.075, L, 28).rotateZ(Math.PI / 2), arm), g, reach / 2, armY + RISE / 2, 0);
+    beam.rotation.z = -tilt;
+    // A cap closes the tip.
+    const cap = put(mesh(new SphereGeometry(0.05, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2).rotateZ(Math.PI / 2), new MeshStandardMaterial({ color: 0x1a1c1e, roughness: 0.6 })), g, reach, armAt(reach), 0);
+    cap.scale.set(0.4, 1, 1);
+    // A flange plate on a pole bracket; gussets and six bolts hold it.
+    const fx = -PR - 0.012;
+    put(mesh(new RoundedBoxGeometry(0.024, 0.34, 0.26, 2, 0.006), arm), g, fx, armY, 0);
+    put(mesh(new RoundedBoxGeometry(0.03, 0.3, 0.2, 2, 0.006), zinc), g, -PR + 0.004, armY, 0);
+    const tri = new Shape([new Vector2(0, 0), new Vector2(0.17, 0), new Vector2(0, 0.09)]);
+    const gusset = new ExtrudeGeometry(tri, { depth: 0.01, bevelEnabled: false }).translate(0, 0, -0.005);
+    for (const sd of [-1, 1]) {
+      const gm = put(mesh(gusset, arm), g, fx - 0.012, armY + sd * 0.065, 0);
+      gm.scale.set(-1, sd, 1);
+    }
+    for (const by of [-0.13, 0, 0.13]) for (const bz of [-0.095, 0.095]) {
+      put(mesh(new CylinderGeometry(0.014, 0.014, 0.014, 6).rotateZ(Math.PI / 2), zinc), g, fx - 0.018, armY + by, bz);
+    }
+    // A tie rod from higher on the pole holds the arm; a clevis at each end.
+    const tx = reach * 0.55, ty = armAt(tx) + armR(tx);
+    const tie = new CatmullRomCurve3([new Vector3(-PR, armY + 0.6, 0), new Vector3(tx, ty, 0)]);
     put(mesh(new TubeGeometry(tie, 2, 0.016, 8), zinc), g);
+    put(mesh(new RoundedBoxGeometry(0.03, 0.06, 0.05, 2, 0.006), zinc), g, -PR - 0.012, armY + 0.6, 0);
+    put(mesh(new RoundedBoxGeometry(0.06, 0.03, 0.05, 2, 0.006), zinc), g, tx, ty + 0.01, 0);
     for (const h of spec.heads) {
       const b = buildHead(spec, h, g, 0);
       rig.lamps.push(...b.lamps);
       const tall = h.horizontal ? b.across : b.along, wide = h.horizontal ? b.along : b.across;
-      const top = h.y + tall / 2;
-      put(mesh(new RoundedBoxGeometry(0.14, 0.05, 0.16, 2, 0.01), zinc), g, h.x, armY, 0);
+      const top = h.y + tall / 2, ay = armAt(h.x), ar = armR(h.x);
+      // A clamp-on bracket: a band round the arm and a body below it.
+      const band = put(mesh(new CylinderGeometry(ar + 0.008, ar + 0.008, 0.07, 24, 1).rotateZ(Math.PI / 2), zinc), g, h.x, ay, 0);
+      band.rotation.z = -tilt;
+      put(mesh(new RoundedBoxGeometry(0.1, 0.06, 0.08, 2, 0.01), zinc), g, h.x, ay - ar - 0.02, 0);
+      for (const sd of [-1, 1]) put(mesh(new CylinderGeometry(0.008, 0.008, 0.02, 6), zinc), g, h.x + sd * 0.035, ay + ar + 0.012, 0);
+      const low = ay - ar - 0.05;
       if (spec.bracket === 'twin') {
         // A drop pipe behind the head; two level pipes clamp its top and bottom.
         const bz = -spec.depth / 2 - 0.035, lowY = h.y - tall * 0.34;
-        put(mesh(new CylinderGeometry(0.024, 0.024, armY - lowY + 0.03, 12), zinc), g, h.x, (armY + lowY) / 2, bz);
+        put(mesh(new CylinderGeometry(0.024, 0.024, low - lowY + 0.03, 12), zinc), g, h.x, (low + lowY) / 2, bz);
         for (const py of [h.y + tall * 0.34, lowY]) {
           put(mesh(new CylinderGeometry(0.02, 0.02, wide * 0.82, 12).rotateZ(Math.PI / 2), zinc), g, h.x, py, bz);
           for (const sx of [-1, 1]) put(mesh(new RoundedBoxGeometry(0.04, 0.05, 0.05, 2, 0.006), zinc), g, h.x + sx * wide * 0.3, py, bz + 0.02);
         }
+        // Flexible conduit loops from the arm into the back of the case.
+        const cx = h.x + wide * 0.3;
+        const loop = new CatmullRomCurve3([
+          new Vector3(h.x + 0.07, ay - ar * 0.6, 0.02), new Vector3(h.x + 0.2, ay - 0.16, 0.05),
+          new Vector3(cx + 0.04, h.y + tall * 0.1, -spec.depth / 2 - 0.05), new Vector3(cx, h.y, -spec.depth / 2 + 0.005),
+        ]);
+        put(mesh(new TubeGeometry(loop, 40, 0.011, 8), rubber), g);
       } else {
-        // A hanger drops from the arm to the head's top.
-        put(mesh(new CylinderGeometry(0.022, 0.022, armY - top, 12), zinc), g, h.x, (armY + top) / 2, 0);
+        // A hanger pipe drops to the head's top fitting.
+        put(mesh(new CylinderGeometry(0.022, 0.022, low - top, 12), zinc), g, h.x, (low + top) / 2, 0);
+        // The cable leaves the arm and loops down into the fitting.
+        const loop = new CatmullRomCurve3([
+          new Vector3(h.x + 0.08, ay - ar * 0.7, 0.03), new Vector3(h.x + 0.16, ay - 0.15, 0.06),
+          new Vector3(h.x + 0.09, top + 0.06, 0.06), new Vector3(h.x + 0.03, top + 0.035, 0.02),
+        ]);
+        put(mesh(new TubeGeometry(loop, 40, 0.009, 8), rubber), g);
       }
     }
   } else {
