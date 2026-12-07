@@ -87,6 +87,12 @@ export const CUTS: Partial<Record<WorldId, Cut[]>> = {
     // Voyager 2, 1986: the crescent on the way out.
     { id: 'crescent', label: 'Departing crescent', eye: [160, 10, 5], lens: 36 },
   ],
+  neptune: [
+    // Voyager 2, 1989: the disc on the way in, from over the dark spot's latitude.
+    { id: 'voyager', label: 'Voyager 2', eye: [20, -22, 6], lens: 26 },
+    // Voyager 2's last look: a thin crescent from below the south.
+    { id: 'farewell', label: 'Farewell crescent', eye: [155, -30, 9], lens: 24 },
+  ],
   kelt9b: [
     // The hot face head on, KELT-9 behind the camera.
     { id: 'day', label: 'Day side', eye: [10, 12, 4.2], lens: 32 },

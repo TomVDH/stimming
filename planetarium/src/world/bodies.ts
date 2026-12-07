@@ -5,7 +5,7 @@
 // Jupiter's radii are Wikipedia's: 71,488 km by 66,842 km.
 // Distances are the semi-major axes Wikipedia gives.
 
-export type WorldId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
+export type WorldId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'moon' | 'titan' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 export interface World {
   id: WorldId;
@@ -42,6 +42,8 @@ export const WORLDS: Record<WorldId, World> = {
   // Uranus lies on its side. The tilt is the IAU north pole's.
   // The day runs backward about it, so the spin leans 97.77 degrees.
   uranus: { id: 'uranus', name: 'Uranus', group: 'Ice giants', colour: 'oklch(0.85 0.06 205)', rKm: 25559, flat: 0.97707, tilt: 82.23, dayH: -17.247864, au: 19.191 },
+  // Neptune: 24,764 km by 24,341 km; the day is 16 h 6 min 36 s.
+  neptune: { id: 'neptune', name: 'Neptune', group: 'Ice giants', colour: 'oklch(0.68 0.1 250)', rKm: 24764, flat: 0.98292, tilt: 28.32, dayH: 16.11, au: 30.07 },
   // The Moon's day is its sidereal month; its tilt is to the ecliptic.
   moon: { id: 'moon', name: 'Moon', group: 'Rocky', colour: 'oklch(0.86 0.01 90)', rKm: 1738.1, flat: 0.99879, tilt: 1.54, dayH: 655.72, au: 1, parent: 'earth' },
   // Titan keeps one face to Saturn: its day is its orbit.
@@ -56,7 +58,7 @@ export const WORLDS: Record<WorldId, World> = {
 };
 
 // The tray order; [ and ] step through it.
-export const ORDER: WorldId[] = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'kelt9b', 'tres2b', 'ltt9779b', 'wasp12b'];
+export const ORDER: WorldId[] = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'kelt9b', 'tres2b', 'ltt9779b', 'wasp12b'];
 
 export const isWorld = (v: string | null): v is WorldId => v !== null && v in WORLDS;
 

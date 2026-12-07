@@ -38,6 +38,8 @@ const DRAW: Record<WorldId, () => string> = {
   saturn: () => ring(32, 32, 30, 8, -14, false) + bands(32, 32, 15) + ring(32, 32, 30, 8, -14, true),
   // The ring stands near upright: the world lies on its side.
   uranus: () => ring(32, 32, 28, 10, 76, false) + body(32, 32, 16) + ring(32, 32, 28, 10, 76, true),
+  // The dark spot, a bright cloud along its south edge.
+  neptune: () => bands(32, 32, 19) + `<ellipse cx=\"26\" cy=\"36\" rx=\"5.5\" ry=\"3\" stroke=\"${I}\" stroke-width=\"2\" opacity=\"0.85\"/>` + `<path d=\"M22 41.5 H31\" stroke=\"${I}\" stroke-width=\"1.8\" opacity=\"0.9\"/>`,
   moon: () => body(32, 32, 19) + craters([[40, 38, 4.5], [30, 45, 3], [45, 27, 2.5]]),
   // A thin haze shell stands off the disc.
   titan: () => `<circle cx="32" cy="32" r="23" stroke="${I}" stroke-width="1.6" opacity="0.45"/>` + body(32, 32, 19),

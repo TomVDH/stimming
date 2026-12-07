@@ -163,13 +163,15 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/icegiant.ts` | 67 | An ice giant's clouds in TSL: a profile, faint streaks on its winds, two cross-faded phases |
 | `src/world/uranus.ts` | 10 | Uranus's clouds: the ice giant shader with Uranus's profile |
 | `src/world/uranusbands.ts` | 75 | Uranus's bands as numbers: winds and colours by latitude, the profile |
+| `src/world/neptune.ts` | 102 | Neptune's clouds: the ice giant shader with Neptune's profile; bright clouds on the winds, Hubble's clouds, the dark spot |
+| `src/world/neptunebands.ts` | 109 | Neptune as numbers: winds, colours and cloud bands by latitude, the carrier bands, the dark spot |
 | `src/world/venusclouds.ts` | 73 | Venus's cloud tops as numbers: winds, drift and colours by latitude; the Y's shape |
 | `src/world/stars.ts` | 84 | The far worlds' stars; a black body's colour from Planck's law and the CIE 1931 observer, with the Sun's light as white |
 | `src/world/farmath.ts` | 29 | A locked world's heat as numbers: the hottest point, the heat at a point, the wide star's penumbra, the heat colour table |
 | `src/world/locked.ts` | 116 | A hot world locked face to its star, in TSL: its own heat's glow, its star's light, the winds' grain, a tidal egg |
 | `src/world/far.ts` | 52 | The far worlds: each one's star, heat, albedo and shape; their materials and outflows |
 | `src/world/outflow.ts` | 55 | WASP-12b's outflow, in TSL: a faint stream of gas toward its star, leading the orbit |
-| `maps/` | 9.5 MB | Earth's, the Moon's, Mercury's and Mars's maps, 4096 × 2048 WebP; Earth's clouds 2048 × 1024; Jupiter's 3600 × 1800; Titan's 2048 × 1024; Venus's heights 2048 × 1024 (`CREDITS.md`) |
+| `maps/` | 9.6 MB | Earth's, the Moon's, Mercury's and Mars's maps, 4096 × 2048 WebP; Earth's clouds 2048 × 1024; Jupiter's 3600 × 1800; Titan's 2048 × 1024; Venus's heights 2048 × 1024; Neptune's clouds 720 × 360 (`CREDITS.md`) |
 | `src/ui/bar.ts` | 309 | The bar, the Moons tray, the keys, the camera's, the cuts' and the card's Dev rows |
 | `src/ui/glyphs.ts` | 37 | The tray icons |
 | `src/ui/info.ts` | 67 | The card, the article and the turn clock from the catalog kit |
@@ -177,7 +179,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/ui/orbit.ts` | 51 | The orbit mark on the card and the article: the planets' orbits on a log scale, this body's lit |
 | `src/ui/farorbit.ts` | 36 | A far world's orbit mark: its star at true scale, its one orbit |
 | `src/ui/points.ts` | 112 | Moons as lit dots with small names over the stage, on the pull back only |
-| `src/facts.ts` | 41 | What the card and the article say: Earth, Jupiter, Saturn, Uranus, the Moon |
+| `src/facts.ts` | 41 | What the card and the article say: Earth, Jupiter, Saturn, Uranus, Neptune, the Moon |
 | `src/articles.ts` | 102 | The article texts: words, two fun facts and other names per body |
 <!-- /gen:files -->
 
@@ -193,7 +195,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | Earth clouds | Two 2048 x 1024 half-float targets, ping-pong, and one for the forward step; each fluid step | `earthflow.ts`: forward, then back and correct | The cloud field carried by the fluid and the hurricanes' wind; carried clouds thin, NASA's grow back in patches, hurricanes feed their own |
 | Lightning cells | 120 x 60 half float, nearest; each fluid step | `earthflow.ts`: the cell pass | Each 3° cell's mean cloud, and its region's about 22° across |
 | Rings | Screen, after the planet | `rings.ts`: `MeshBasicNodeMaterial`, a 720-segment annulus, premultiplied, no depth write | Saturn's rings: the slab's light, the planet's shadow, glitter |
-| Scene | Screen | Earth: `MeshPhysicalNodeMaterial`; the Moon: `MeshStandardNodeMaterial`, Lommel-Seeliger; Mercury: `MeshStandardNodeMaterial`, the MESSENGER map, Lommel-Seeliger; Mars: `MeshStandardNodeMaterial`, the Viking map, half Lommel-Seeliger; Saturn: `MeshStandardNodeMaterial`, the band map; Jupiter: `MeshStandardNodeMaterial`, the Cassini map read through the paint map, two copies cross-faded; Venus: `MeshStandardNodeMaterial`, the cloud profile and noise; Uranus: `MeshStandardNodeMaterial`, the profile and its streaks, no targets; a far world: `MeshStandardNodeMaterial`, an output node | The picked world and its moons, or its world, in the Sun's directional light; a far world's output node gives its own glow and its star's light |
+| Scene | Screen | Earth: `MeshPhysicalNodeMaterial`; the Moon: `MeshStandardNodeMaterial`, Lommel-Seeliger; Mercury: `MeshStandardNodeMaterial`, the MESSENGER map, Lommel-Seeliger; Mars: `MeshStandardNodeMaterial`, the Viking map, half Lommel-Seeliger; Saturn: `MeshStandardNodeMaterial`, the band map; Jupiter: `MeshStandardNodeMaterial`, the Cassini map read through the paint map, two copies cross-faded; Venus: `MeshStandardNodeMaterial`, the cloud profile and noise; Uranus: `MeshStandardNodeMaterial`, the profile and its streaks, no targets; Neptune: `MeshStandardNodeMaterial`, the profile, its streaks and Hubble's clouds; a far world: `MeshStandardNodeMaterial`, an output node | The picked world and its moons, or its world, in the Sun's directional light; a far world's output node gives its own glow and its star's light |
 | Air shell | Screen, over Earth | `MeshBasicNodeMaterial`, a TSL ray march, 20 samples | A shell 100 km high, in the globe's own space; draws only the rays that miss the ground (the limb); premultiplied blend |
 | Thin air | Screen, over a world with a row in `AIR_LOOKS` | `airshell.ts`: `MeshBasicNodeMaterial`, a TSL ray march, 24 samples | A shell over the drawn globe, in the globe's own space, so it takes the world's flattening; Rayleigh and Mie, one scatter, the Sun's light through the air above each step, cut by the planet's shadow; premultiplied blend |
 | Aurora shell | Screen, over the air | `MeshBasicNodeMaterial`, a TSL ray march, 56 samples, additive | A shell 95 to 330 km high, in the globe's own space; five probes skip rays far from the ovals or in daylight |
@@ -261,6 +263,8 @@ LTT 9779b (Tom, 2026-12-06: 'Yes, LTT 9779b') is the shiniest planet known: its 
 WASP-12b (Tom, 2026-12-07: 'Yes, WASP-12b') is the planet its star eats. Its day side glows at 3,128 K (TESS); its night side is under 2,529 K, so it takes a hot Jupiter's usual 1,500 K. It has no clouds and reflects almost nothing (albedo 0.05). WASP-12, a 6,265 K star, spans 39.3° of its sky. Its star's tide stretches it into an egg: Love number 1.55 (CHEOPS, Akinsanmi 2024) gives axes 1.071, 0.976 and 0.953 times its mean radius, toward the star, along the orbit and along the axis (Correia 2014; Tom: 'Yes, now the egg'). The egg stays on its star as the globe turns. A faint outflow leaves the side that faces the star, past the inner Lagrange point (1.76 radii), and curls ahead along the orbit (Hubble saw the gas in 2010; the stream's shape follows Lai 2010; Tom: 'Yes, ship it'). It is a soft glow in its star's light; clumps drift out at about 30 km/s. Sizes are the NASA Exoplanet Archive's: 1.965 Jupiter radii, 0.0234 AU. Cuts: Day side; Side on to its star, the egg's long axis across the frame.
 
 Uranus (Tom, 2026-12-06: 'yes uranus good for now') lies on its side. Its IAU north pole leans 82.23°, and the day runs backward about it: 17 h 14 min 52 s (Lamy and others, 2025). It needs no map and no render targets. A profile holds the albedo and the wind by latitude, in the 2020s season: a pale cyan disc, faint bands, a paler and greener summer cap in the north, a dimmer winter south (colours after Irwin and others, 2024). The winds follow Sromovsky and others (2015): 0.08 km/s against the turn at the equator, a jet of 0.25 km/s near 58°. Faint streaks drift on them in the shader: two noise phases of 3 true days, cross-faded, each from a new seed. Cuts: Pole on, and Voyager 2's Departing crescent.
+
+Neptune (Tom, 2026-12-07: 'Good, commit') is the second ice giant: 24,764 km, tilted 28.32°, turning once in 16.11 h. It uses the ice giant shader. The profile holds a deep blue disc, a dark belt at the spot's latitude and a brighter summer south (colours after Irwin and others, 2024). The winds follow the Voyager 2 fit of Sromovsky and others (1993): 0.4 km/s against the turn at the equator, jets near 72°. Bright methane clouds form near 44° S, 28° N and 68° S, as noise carried on the winds over cross-faded 2-day phases. A dark spot after Voyager 2's Great Dark Spot sits at 22° S with a bright companion cloud on its south edge, and drifts at its latitude's wind. Over them lie Hubble's own clouds: OPAL's colour map of 31 August 2026. The map keeps only the bright clouds: red (F657N) over its row's median less half the green, so the high clouds rise and the limb streaks do not. The limb and the north past about 50° N, where Hubble saw no data, are masked; the result is a 720 × 360 lossless WebP of 13 KB. The clouds ride the winds from the map's day with no reset. Each cloud turns whole at its band's centre wind (`CARRIERS`), so the jets do not shear it into a ring. A streaky grain fixed to each cloud breaks up the map's clipped core. Cuts: Voyager 2 (the disc over the dark spot) and the Farewell crescent.
 
 The card, the article and the clock are DOM over the stage.
 
@@ -330,6 +334,8 @@ Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-
 | Sromovsky and others (2015), Uranus's winds from Keck and Hubble | Data: Uranus's wind profile | Published result | Not yet |
 | Irwin and others (2024), Uranus's true colour | Data: Uranus's colours | Published result | Not yet |
 | Lamy and others (2025), Uranus's rotation from its aurorae | Data: Uranus's day | Published result | Not yet |
+| Sromovsky and others (1993), Neptune's winds from Voyager 2 | Data: Neptune's wind profile | Published result | Not yet |
+| OPAL, Neptune 2026a colour map (NASA/ESA HST, PI: Simon, GO13937; DOI 10.17909/T9G593) | Map: Neptune's bright clouds | CC BY 4.0 | `CREDITS.md`, credits page |
 | Khatuntsev and others (2013), Venus's cloud-top winds from Venus Express VMC | Data: Venus's wind profile | Published result | Not yet |
 | JPL Solar System Dynamics: planetary satellite mean elements and physical parameters | Data: Saturn's moons' orbits, sizes and albedos | Public domain (NASA) | Not yet |
 | Blue Marble: Next Generation, January and July 2004 (Reto Stöckli, NASA Earth Observatory) | Map: Earth's colour; with the relief, the land mask | Public domain (NASA) | `CREDITS.md`, credits page |
@@ -362,6 +368,7 @@ Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-
 - `tests/planetarium-venus.test.mjs`: Venus's cloud-top lap, winds and drift, colours, the profile, the Y.
 - `tests/planetarium-airshell.test.mjs`: the Sun's airmass, the phases' mean, every air look thin and its Rayleigh bluest.
 - `tests/planetarium-uranus.test.mjs`: Uranus's winds, colours and profile; its pole, backward day, tray group and cuts.
+- `tests/planetarium-neptune.test.mjs`: Neptune's winds, the carrier bands, colours, cloud bands and profile; its tray place and cuts.
 - `tests/planetarium-far.test.mjs`: star colours with the Sun as white, a black body's rise with heat, KELT-9's size from KELT-9b, the day side's mean heat, the penumbra, the heat table; TrES-2's size from TrES-2b, LTT 9779's from LTT 9779b, WASP-12's from WASP-12b, WASP-12b's egg from its Love number, the exposure's unit against KELT-9b's approved look, TrES-2b's day side.
 - `npm run build`, `npm run check`; the pane at `/planetarium/`, `?gl`, `?gpu`; 1280 px, 375 x 812, 812 x 375.
 
@@ -373,8 +380,8 @@ Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-
 - On the full view the eye sees Saturn's north face; the Sun lights the south, as in 2026 (Tom, 2026-12-06: 'saturns realitic lean pls'). The hexagon is in polar night, and the full view sees the rings' unlit face, lit through. The true Sun is near 9° S of the rings; the scene's is 4.7° S.
 - With no tone map yet, the sea glint's core clips to white.
 - Close in, below about 2,000 km, the 4096 px maps go soft (about 10 km a texel).
-- The thirteen maps can take about 500 MB of GPU memory with their mipmaps; all download at the start.
-- The maps are 9.5 MB: past the 5 MB comfortable maximum, inside the 7.5 to 10 MB an S-tier toy may take.
+- The fourteen maps can take about 500 MB of GPU memory with their mipmaps; all download at the start.
+- The maps are 9.6 MB: past the 5 MB comfortable maximum, inside the 7.5 to 10 MB an S-tier toy may take.
 - The aurora's sheets are about 20 km thick, real ones about 1 km; the jittered steps show as fine grain. The ovals do not answer the solar wind.
 - The storms stand in fixed 3° cells on a still cloud map; a flash is a round glow, not a channel.
 - The Moon has no libration, and Earth casts no shadow on it: no eclipses, no earthshine.

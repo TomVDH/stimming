@@ -15,6 +15,7 @@ import { loadMarsMaps, marsMaterial } from './world/mars.ts';
 import { loadMercuryMaps, mercuryMaterial } from './world/mercury.ts';
 import { makeSaturn } from './world/saturn.ts';
 import { makeUranus } from './world/uranus.ts';
+import { makeNeptune } from './world/neptune.ts';
 import { makeJupiter } from './world/jupiter.ts';
 import { makeVenus } from './world/venus.ts';
 import { angleOf, moonAngle, moonDir, placeSystem } from './world/system.ts';
@@ -72,6 +73,7 @@ try {
   // Saturn's clouds need no maps: a fluid paints them.
   const saturn = makeSaturn(SUN, WORLDS.saturn);
   const uranus = makeUranus(Math.sign(WORLDS.uranus.dayH));
+  const neptune = makeNeptune(Math.sign(WORLDS.neptune.dayH));
   const venus = makeVenus(Math.sign(WORLDS.venus.dayH), SUN);
   // Titan's haze hides its ground in visible light.
   const titan = makeTitan(SUN);
@@ -83,7 +85,7 @@ try {
   view.scene.add(turner);
   const globes = {} as Record<WorldId, Globe>;
   for (const id of Object.keys(WORLDS) as WorldId[]) {
-    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'mars' ? mars?.material : id === 'mercury' ? mercury?.material : id === 'titan' ? titan.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'uranus' ? uranus.material : id === 'venus' ? venus.material : far.material(id));
+    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'mars' ? mars?.material : id === 'mercury' ? mercury?.material : id === 'titan' ? titan.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'uranus' ? uranus.material : id === 'neptune' ? neptune.material : id === 'venus' ? venus.material : far.material(id));
     globes[id].group.visible = homeOf(id) === homeOf(state.world);
     turner.add(globes[id].group);
   }
@@ -194,6 +196,7 @@ try {
     // Saturn's clouds flow on its own true clock.
     if (homeOf(state.world) === 'saturn') saturn.update(view.renderer, time.saturn);
     uranus.update(time.uranus);
+    neptune.update(time.neptune);
     if (homeOf(state.world) === 'jupiter') jupiter.update(view.renderer, time.jupiter);
     // Earth's winds carry its clouds on its own true clock.
     if (earth && homeOf(state.world) === 'earth') earth.flow.update(view.renderer, time.earth);
@@ -302,7 +305,7 @@ try {
   stage.addEventListener('wheel', () => leaveCut(), { passive: true });
   // The space rumble, muted until the sound button turns it on.
   const rumble = bindRumble(stage);
-  exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble, saturn, uranus, venus, mars, mercury, shells, jupiter, far });
+  exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble, saturn, uranus, neptune, venus, mars, mercury, shells, jupiter, far });
   loop.wake();
   state.ready = true;
   requestAnimationFrame(() => {

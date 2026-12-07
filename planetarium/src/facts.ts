@@ -8,11 +8,12 @@
 // Titan: Wikipedia, December 2026.
 // Mars: Wikipedia, December 2026; the air and surface rows are its infobox's.
 // Mercury: Wikipedia and NASA, December 2026; the surface row is Wikipedia's infobox's.
+// Neptune: NASA and Wikipedia, December 2026; the plan session's checked rows.
 // compare: the body's equatorial radius in Earth's.
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
+export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'moon' | 'titan' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -61,6 +62,13 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
     rows: [['radius', '4.01 R⊕, 25,559 km at the equator'], ['mass', '14.5 M⊕'], ['distance', '19.2 AU from the Sun'],
       ['day', '17 h 15 min, backward'], ['year', '84.0 yr'], ['tilt', '97.8°'], ['moons', '29 known']],
     wiki: 'https://en.wikipedia.org/wiki/Uranus', colour: WORLDS.uranus.colour, compare: WORLDS.uranus.rKm / R_EARTH,
+  },
+  neptune: {
+    id: 'neptune', name: 'Neptune', type: 'ice giant', place: '8th from the Sun', latin: 'Neptunus',
+    rows: [['radius', '3.88 R⊕, 24,764 km at the equator'], ['mass', '17.1 M⊕'], ['distance', '30.1 AU from the Sun'],
+      ['day', '16 h 7 min'], ['year', '164.8 yr'], ['tilt', '28.3°'], ['moons', '16 known'],
+      ['found', '1846, by Johann Galle, from Le Verrier\'s prediction']],
+    wiki: 'https://en.wikipedia.org/wiki/Neptune', colour: WORLDS.neptune.colour, compare: WORLDS.neptune.rKm / R_EARTH,
   },
   moon: {
     id: 'moon', name: 'The Moon', type: 'moon of Earth', place: 'Earth I', latin: 'Luna',
