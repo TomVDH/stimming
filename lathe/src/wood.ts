@@ -413,13 +413,15 @@ export function woodMaterial(end: boolean) {
       .replace('#include <common>', `#include <common>
 uniform mat4 uPieceInv;
 varying vec3 vPP;
-${end ? '' : 'attribute float aCut;\nattribute float aAO;'}
+${end ? '' : 'attribute float aCut;\nattribute float aAO;\nattribute float aTear;'}
 varying float vCut;
-varying float vAO;`)
+varying float vAO;
+varying float vTear;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vPP = (uPieceInv * modelMatrix * vec4(transformed, 1.0)).xyz;
 vCut = ${end ? '0.0' : 'aCut'};
-vAO = ${end ? '1.0' : 'aAO'};`);
+vAO = ${end ? '1.0' : 'aAO'};
+vTear = ${end ? '0.0' : 'aTear'};`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform vec2 uPith;
@@ -434,6 +436,7 @@ uniform float uHeart;
 varying vec3 vPP;
 varying float vCut;
 varying float vAO;
+varying float vTear;
 ${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 float fine = clamp(1.6 - length(fwidth(vPP)) * 160.0, 0.0, 1.0);
@@ -446,6 +449,12 @@ ${end ? `// End grain: open pores read as dots, and the face drinks the light.
 float dots = smoothstep(0.55, 0.85, wNoise((vPP + uSeed) * vec3(4.0, 220.0, 220.0)));
 wd.c *= 0.78 * (1.0 - 0.25 * dots * fine);
 wd.h += 0.6 * dots * fine;` : ''}
+// A catch tears the fibres out in patches: pale tufts, dark pits, deep relief.
+float torn = vTear * smoothstep(0.25, 0.6, wNoise((vPP + uSeed) * vec3(14.0, 5.0, 5.0)));
+float tuft = wNoise((vPP + uSeed) * vec3(90.0, 14.0, 14.0));
+wd.c *= mix(1.0, 0.3 + 1.1 * tuft, torn);
+wd.h += torn * 1.6 * (tuft - 0.5) * (1.0 - smoothstep(0.0, 0.4, uBlur));
+wd.r = mix(wd.r, 1.0, torn);
 // Fresh wood is bright; the old skin is dull. Grooves take less light.
 diffuseColor.rgb = wd.c * mix(uSkin, 1.0, vCut) * mix(1.0, vAO, 0.8);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>

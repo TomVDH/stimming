@@ -9,13 +9,15 @@ export interface Profile {
   r: Float32Array;
   // The thinnest radius a cut can leave.
   rMin: number;
+  // Torn fibres at each station, 0 to 1; a clean cut below them takes them off.
+  tear: Float32Array;
   // The first and last station a cut touched since the last mesh update.
   lo: number;
   hi: number;
 }
 
 export function makeProfile(n: number, len: number, r0: number, rMin: number): Profile {
-  return { n, len, r: new Float32Array(n).fill(r0), rMin, lo: 0, hi: n - 1 };
+  return { n, len, r: new Float32Array(n).fill(r0), tear: new Float32Array(n), rMin, lo: 0, hi: n - 1 };
 }
 
 // The axis position of station i.
@@ -58,7 +60,32 @@ export function cut(p: Profile, c: Cut): number {
     // Float32 storage rounds; a step under a micron is no cut.
     if (next >= old - 1e-6) continue;
     p.r[i] = next;
+    // Four millimetres of clean cut take the whole tear off.
+    p.tear[i] *= Math.max(0, 1 - (old - next) / 0.004);
     vol += Math.PI * (old * old - next * next) * dx;
+    if (i < p.lo) p.lo = i;
+    if (i > p.hi) p.hi = i;
+  }
+  return vol;
+}
+
+// A catch: the edge digs in round x and tears the fibres out.
+// rand gives 0 to 1; returns the removed volume.
+export function tear(p: Profile, x: number, half: number, depth: number, rand: () => number): number {
+  const dx = p.len / (p.n - 1);
+  const a = Math.max(0, stationAt(p, x - half));
+  const b = Math.min(p.n - 1, stationAt(p, x + half));
+  let vol = 0;
+  for (let i = a; i <= b; i++) {
+    const u = (stationX(p, i) - x) / half;
+    if (Math.abs(u) > 1) continue;
+    // Deepest in the middle, ragged station to station.
+    const bell = 1 - u * u;
+    const old = p.r[i];
+    const next = Math.max(p.rMin, old - depth * bell * (0.4 + 0.6 * rand()));
+    p.tear[i] = Math.max(p.tear[i], Math.min(1, bell * 1.5));
+    vol += Math.PI * (old * old - next * next) * dx;
+    p.r[i] = next;
     if (i < p.lo) p.lo = i;
     if (i > p.hi) p.hi = i;
   }
@@ -74,6 +101,7 @@ export function clean(p: Profile) {
 // Puts a fresh blank back.
 export function refill(p: Profile, r0: number) {
   p.r.fill(r0);
+  p.tear.fill(0);
   p.lo = 0;
   p.hi = p.n - 1;
 }

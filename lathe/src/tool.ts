@@ -40,6 +40,8 @@ const EDGE_UP = 0.02;
 const YAW = 0.45;
 // Sideways speed, eased; it swings and rolls the gouge into the cut.
 let vx = 0;
+// Seconds the tool stays thrown back after a catch.
+let recoil = 0;
 
 // The pointer meets a plane that faces the viewer at the front of the rest.
 const ray = new Raycaster();
@@ -91,8 +93,9 @@ export function stepTool(dt: number): number {
   tip.r += (goalR - tip.r) * k;
   const surface = radiusAt(profile, tip.x);
   let vol = 0;
-  // Wood that does not turn does not cut.
-  if (state.pressed && state.spin > 0.2) {
+  recoil = Math.max(0, recoil - dt);
+  // Wood that does not turn does not cut; a thrown tool does not either.
+  if (state.pressed && state.spin > 0.2 && recoil === 0) {
     // The edge sinks into the wood at the feed rate; it backs out at once.
     const sink = TOOL.feed * dt * (state.spin / state.rps);
     edge = tip.r >= edge ? tip.r : Math.max(tip.r, edge - sink);
@@ -125,8 +128,15 @@ function seat(z: number, speed: number, dt: number) {
   chisel.rotation.set(pitch, yaw, Math.max(-0.5, Math.min(0.5, -vx * 0.35)));
 }
 
+// A catch throws the edge back off the wood for a moment.
+export function kick() {
+  recoil = 0.35;
+  tip.r = Math.min(BACK, tip.r + 0.08);
+  edge = BACK;
+}
+
 // The tool is in motion while the tip still eases toward the pointer.
-export const toolMoving = () => Math.abs(tip.r - (aim.on ? Math.min(aim.r, BACK) : BACK)) > 1e-3 || Math.abs(tip.x - aim.x) > 1e-3 || Math.abs(vx) > 0.01;
+export const toolMoving = () => recoil > 0 || Math.abs(tip.r - (aim.on ? Math.min(aim.r, BACK) : BACK)) > 1e-3 || Math.abs(tip.x - aim.x) > 1e-3 || Math.abs(vx) > 0.01;
 
 // Puts another tool in hand: its steel, its nose and its feed.
 export function setTool(k: ToolKind) {

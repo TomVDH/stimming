@@ -14,7 +14,7 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - [x] Tom approves the plan
 - [x] 1 Scaffold and the cut
 - [x] 2 Wood grain (built; Tom judges)
-- [ ] 3 The bite (spin sags under load, chatter built; catch to come)
+- [ ] 3 The bite (spin sags under load, chatter, catch built; Tom judges)
 - [x] 4 Shavings (curls and chips; Tom judges)
 - [x] 5 Woods: fifteen on a tray, one per pass (all fifteen built; Tom: "Good, woods done")
 - [x] 5b Tools: five on a tray, one per pass (all five built)
@@ -73,4 +73,5 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - 2026-12-06: ringless wood: W_RINGLESS, one bone tone #c4bdb0 with slow drift, flat relief, roughness 0.4, gloss 0.35. Tom: "Good, next wood".
 - 2026-12-06: elder heartwood: W_ELDER, 180 fine rings faded below a pixel (260 aliased to moire), darker with depth, warped gold silk that moves with the camera. Tom: "Good, woods done".
 - 2026-12-06: bite part 1: the cut loads the motor. Wood removed a second, eased over about 0.17 s, sets a sag up to 0.7 of the speed; the spin falls in 0.5 s and recovers on the run-up rate. Measured: 3.0 to about 2.2 turns a second on a moderate cut, back in about a second. Tom: "Good, do chatter".
-- 2026-12-06: bite part 2: chatter. Load from 0.02 to 0.08 a second eases in a random shake each frame: chisel up to 0.006, view up to 0.004 scene units, times spin share. Reduced motion: none. Dev row Chatter.
+- 2026-12-06: bite part 2: chatter. Load from 0.02 to 0.08 a second eases in a random shake each frame: chisel up to 0.006, view up to 0.004 scene units, times spin share. Reduced motion: none. Dev row Chatter. Tom: "Good, do the catch".
+- 2026-12-06: bite part 3: the catch. Chance from load 0.06 to 0.15 a second, cool 1.5 s. profile.tear() digs up to 0.025 ragged and marks tear per station; aTear attribute; torn patches in the shader. kick() holds the tool off 0.35 s; spin x0.55; jolt eases over 0.1 s. Two node tests. Checked with a forced catch through a temporary hook, then removed.
