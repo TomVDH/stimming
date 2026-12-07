@@ -28,6 +28,24 @@ const RIGHT = new Set(['ximen', 'antwerp', 'brussels', 'ghent', 'liege']);
 // The side drivers keep to: 1 for the left, -1 for the right.
 export const keepSide = (site: Site) => RIGHT.has(site.id) ? -1 : 1;
 
+// Hand-placed junctions, where OSM maps too few zebras: the centre and each zebra's two ends, in metres.
+// Each end lies on the road; the cut runs on to the kerbs.
+type HandP = [number, number];
+export const HAND: Record<string, { centre: HandP; zebras: [HandP, HandP][] }> = {
+  // Keyserlei crosses the Leien: three carriageways and a tram, OSM with no zebras here.
+  antwerp: {
+    centre: [-8, -8],
+    zebras: [
+      // Keyserlei, west and east of the Leien.
+      [[-41.8, -21.8], [-44.2, -12.0]],
+      [[8.2, -7.7], [6.8, -1.9]],
+      // The Leien north, all carriageways; and south, the west carriageway and the tram lane.
+      [[-23.6, -25.6], [5.6, -18.4]],
+      [[-25.4, -3.3], [-6.6, 3.3]],
+    ],
+  },
+};
+
 export async function loadSite(id: string): Promise<Site> {
   const res = await fetch(`./sites/${id}.json`);
   if (!res.ok) throw new Error(`Site ${id}: ${res.status}`);

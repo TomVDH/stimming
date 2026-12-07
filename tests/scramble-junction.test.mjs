@@ -67,3 +67,15 @@ test('arm zebras: Ginza and Shibuya need none; Causeway Bay gets square ones wes
     assert.ok(Math.abs(k.dz) > 0.9, 'square to the road');
   }
 });
+
+test('Antwerp: four hand-placed zebras, each cut to its kerbs', async () => {
+  const { findCrossings, junctionCentre, surfaceOf, withArmZebras } = await import('../scramble/src/crowd/junction.ts');
+  const raw = JSON.parse(readFileSync(new URL('../scramble/sites/antwerp.json', import.meta.url), 'utf8'));
+  const site = withArmZebras(raw), sf = surfaceOf(site), cs = findCrossings(site, sf);
+  assert.deepEqual(junctionCentre(site), [-8, -8]);
+  assert.equal(cs.length, 4);
+  for (const k of cs) {
+    assert.ok(k.len > 5 && k.len < 40, `length ${k.len}`);
+    for (const [e, s] of [[k.a, -1], [k.b, 1]]) assert.ok(!sf.has(e[0] + s * k.dx * 0.6, e[1] + s * k.dz * 0.6), 'just past the end is off the road');
+  }
+});

@@ -1,4 +1,5 @@
 // The crossings of the central junction, cut to the kerbs.
+import { HAND } from '../city/site.ts';
 import type { Site } from '../city/site.ts';
 import { Surface, toKerbs } from '../city/surface.ts';
 
@@ -41,6 +42,8 @@ function lineDist(p: P[], x: number, z: number) {
 
 // The junction centre: the road vertex near the site centre where the most wide roads meet.
 export function junctionCentre(site: Site): P {
+  const hand = HAND[site.id];
+  if (hand) return hand.centre;
   const roads = roadsOf(site);
   let best: { x: number; z: number; n: number } | null = null;
   for (const { p } of roads) for (const [x, z] of p) {
@@ -61,6 +64,8 @@ const crossDist = (c: Crossing, x: number, z: number) => {
 // The junction's crossings: on a road that reaches the centre, one per zebra.
 export function findCrossings(site: Site, surface: Surface): Crossing[] {
   const all = cutCrossings(site, surface), [cx, cz] = junctionCentre(site);
+  // A hand-placed junction keeps every zebra near its centre.
+  if (HAND[site.id]) return all;
   const arms = roadsOf(site).filter(r => lineDist(r.p, cx, cz) < ARM);
   // Some point of the crossing lies on an arm.
   const onArm = all.filter(c => {
@@ -219,10 +224,14 @@ export function slantZebras(site: Site, surface: Surface): number[] {
 
 // The site with slanted arm zebras dropped and missing ones filled in.
 export function withArmZebras(site: Site): Site {
-  const u = site.unit, surface = surfaceOf(site), slant = new Set(slantZebras(site, surface));
+  const u = site.unit, flat = (l: P[]) => l.flatMap(([x, z]) => [Math.round(x / u), Math.round(z / u)]);
+  // A hand-placed junction takes its own zebras and no fill.
+  const hand = HAND[site.id];
+  if (hand) return { ...site, cross: [...site.cross, ...hand.zebras.map(flat)] };
+  const surface = surfaceOf(site), slant = new Set(slantZebras(site, surface));
   const kept = { ...site, cross: site.cross.filter((_, i) => !slant.has(i)) };
   const add = armZebras(kept, surface);
-  return { ...kept, cross: [...kept.cross, ...add.map(l => l.flatMap(([x, z]) => [Math.round(x / u), Math.round(z / u)]))] };
+  return { ...kept, cross: [...kept.cross, ...add.map(flat)] };
 }
 
 // Every crossing near the site centre, cut to the kerbs.

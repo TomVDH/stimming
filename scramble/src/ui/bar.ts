@@ -26,7 +26,7 @@ let ready = false;
 const hourPick = (v: string) => { if (isHour(v)) { pickHour(v, !ready); redraw(); } };
 
 // The junctions baked so far; the others join one at a time.
-const JUNCTIONS = [{ value: 'ginza', label: 'Ginza' }, { value: 'shibuya', label: 'Shibuya' }, { value: 'causeway', label: 'Causeway Bay' }, { value: 'ximen', label: 'Ximending' }];
+const JUNCTIONS = [{ value: 'ginza', label: 'Ginza' }, { value: 'shibuya', label: 'Shibuya' }, { value: 'causeway', label: 'Causeway Bay' }, { value: 'ximen', label: 'Ximending' }, { value: 'antwerp', label: 'Keyserlei' }];
 let site = 'ginza';
 // The stored pick arrives before the page is ready; boot opens it.
 const sitePick = (v: string) => {
