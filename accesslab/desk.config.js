@@ -29,7 +29,7 @@ export default {
     ['Icon lab', '../icons/'], ['Icon sheet', '../icons/sheet.html'],
   ],
   // Groups in strip order, with their filter word.
-  groups: [['main', 'Main'], ['lab', 'Lab'], ['unlisted', 'Unlisted']],
+  groups: [['main', 'Main'], ['slate', 'Slate'], ['lab', 'Lab'], ['archive', 'Archive'], ['unlisted', 'Unlisted']],
   // Panel modules from ./panels/, in tab order.
   panels: ['feedback', 'intro', 'share', 'icons', 'signal'],
   // The item a bare address opens.
@@ -47,11 +47,12 @@ export default {
     // Folders toys.json lacks yet; tools/hubdata.mjs writes the list.
     const hub = await fetch('hub.json', { cache: 'no-store' }).then(r => r.json()).catch(() => ({ unlisted: [] }));
     const listed = Object.entries(toys).map(([id, t]) => ({
-      id, name: t.name, group: t.number == null ? 'lab' : 'main', emblem: t.emblem, accent: t.accent,
+      id, name: t.name, group: t.archive ? 'archive' : t.number != null ? 'main' : t.slate ? 'slate' : 'lab', emblem: t.emblem, accent: t.accent,
       sub: t.nl ? `${t.nl} <span class="ipa">/${t.ipa}/</span>` : '', raw: t,
     }));
-    // Main shelf by number, then the Lab in file order.
-    listed.sort((a, b) => (a.raw.number ?? 1e4) - (b.raw.number ?? 1e4));
+    // Groups in strip order; the main shelf by number, the rest in file order.
+    const rank = Object.fromEntries(this.groups.map(([g], i) => [g, i]));
+    listed.sort((a, b) => rank[a.group] - rank[b.group] || (a.raw.number ?? 0) - (b.raw.number ?? 0));
     const unlisted = (hub.unlisted || []).map(([id, name]) => ({ id, name, group: 'unlisted', emblem: null, accent: null, sub: 'Not in toys.json yet', raw: { name, unlisted: true } }));
     return [...listed, ...unlisted];
   },
