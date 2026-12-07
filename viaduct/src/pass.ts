@@ -2,17 +2,58 @@
 // The moon breaks through drifting gaps in the cloud.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeTrain } from './train.js';
+import { makeTrain, type VehicleKind } from './train.js';
 
-export function build() {
+type Vec2 = [number, number];
+type Vec3 = [number, number, number];
+interface Orb { pos: THREE.Vector3; color: Vec3; k: number; size: number; train?: boolean; }
+interface LightSpec { pos: THREE.Vector3; col: THREE.Vector3; power: number; range: number; dir: THREE.Vector3; cos: number; }
+interface TrackPt { x: number; z: number; yaw: number; tan: THREE.Vector2; }
+interface SweepFrame { s: number; x: number; z: number; nx: number; nz: number; }
+interface CamPose { fov: number; px: number; py: number; pz: number; tx: number; ty: number; tz: number; }
+interface PostSpec { expo?: number; bloom: Vec3; orbK?: number; orbSize?: number; tint: string | Vec3; vig: number; vigIn: number; grain: number; }
+interface TuneKnob {
+  group: string;
+  key: string;
+  label: string;
+  type?: 'color';
+  min?: number;
+  max?: number;
+  step?: number;
+  bake: boolean;
+  def: number | string;
+  get(): number | string;
+  set(v: number | string): void;
+  sync?: () => void;
+}
+interface RunState { s: number; dir: number; v: number; wait: number; gone: boolean; user: boolean; t: number; vNow?: number; }
+interface PassScene {
+  qa: Record<string, unknown>;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  frame(w: number, h: number, pr: number): void;
+  bake(renderer: THREE.WebGLRenderer): void;
+  tune: { list: TuneKnob[]; set(key: string, v: number | string): boolean };
+  dispose(): void;
+  orbs: Orb[];
+  update(dt: number, pace: number): void;
+  tap(): void;
+  lively(): boolean;
+  lower(rung: number): void;
+  readonly bakes: number;
+  readonly run: RunState;
+  post: PostSpec;
+}
+
+export function build(): PassScene {
 // Seeded random keeps the scene the same on every load.
 let seed = 4242;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const range = (a, b) => a + (b - a) * rnd();
+const range = (a: number, b: number) => a + (b - a) * rnd();
 
 const scene = new THREE.Scene();
 // Orbs: soft glows the post chain draws round the brightest lamps.
-const orbs = [];
+const orbs: Orb[] = [];
 const camera = new THREE.PerspectiveCamera(40, 1, 2, 40000);
 
 const CLOUD_Y = 1100;
@@ -110,8 +151,8 @@ const k2 = {
 
 // Light list: position + power, colour + range, spot axis + cone.
 const NL = 12;
-const lights = [];
-function addLight(pos, col, power, range, dir = null, cos = -2) {
+const lights: LightSpec[] = [];
+function addLight(pos: THREE.Vector3, col: THREE.Vector3, power: number, range: number, dir: THREE.Vector3 | null = null, cos = -2) {
   lights.push({ pos, col, power, range, dir: dir || new THREE.Vector3(0, -1, 0), cos });
   if (lights.length === NL + 1) console.warn(`pass: more than ${NL} lights; the extra lights drop`);
 }
@@ -285,20 +326,20 @@ const flareMat = new THREE.ShaderMaterial({
     gl_FragColor = vec4(vC * a * (1.0 - k2hazeAmount(vP) * 0.7) * uFlareK * uBaseOn, 1.0);
   }`,
 });
-const flares = { pos: [], col: [], size: [], pin: [] };
-function flare(p, c, size) { flares.pos.push(p.x, p.y, p.z); flares.col.push(...c); flares.size.push(size); flares.pin.push(0); }
-function pin(p, c) { flares.pos.push(p.x, p.y, p.z); flares.col.push(...c); flares.size.push(14); flares.pin.push(1); }
-const WARM = [1.0, 0.72, 0.42], WHITE = [0.86, 0.93, 1.0];
-const scale = (c, k) => c.map(v => v * k);
+const flares: { pos: number[]; col: number[]; size: number[]; pin: number[] } = { pos: [], col: [], size: [], pin: [] };
+function flare(p: THREE.Vector3, c: Vec3, size: number) { flares.pos.push(p.x, p.y, p.z); flares.col.push(...c); flares.size.push(size); flares.pin.push(0); }
+function pin(p: THREE.Vector3, c: Vec3) { flares.pos.push(p.x, p.y, p.z); flares.col.push(...c); flares.size.push(14); flares.pin.push(1); }
+const WARM: Vec3 = [1.0, 0.72, 0.42], WHITE: Vec3 = [0.86, 0.93, 1.0];
+const scale = (c: Vec3, k: number): Vec3 => c.map(v => v * k) as Vec3;
 
 /* ---------- span: a tall curve across the gorge ---------- */
 // Quadratic Bezier in plan; an arc-length table gives even spacing.
 const B0 = new THREE.Vector2(0, 0), B1 = new THREE.Vector2(-40, -380), B2 = new THREE.Vector2(-300, -640);
-const bez = t => new THREE.Vector2().addScaledVector(B0, (1 - t) ** 2).addScaledVector(B1, 2 * t * (1 - t)).addScaledVector(B2, t * t);
+const bez = (t: number) => new THREE.Vector2().addScaledVector(B0, (1 - t) ** 2).addScaledVector(B1, 2 * t * (1 - t)).addScaledVector(B2, t * t);
 const LUT = [{ t: 0, s: 0 }];
 for (let i = 1, prev = bez(0); i <= 1000; i++) { const p = bez(i / 1000); LUT.push({ t: i / 1000, s: LUT[i - 1].s + p.distanceTo(prev) }); prev = p; }
 const LEN = LUT[LUT.length - 1].s;
-function tAt(s) {
+function tAt(s: number) {
   s = Math.max(0, Math.min(LEN, s));
   let lo = 0, hi = LUT.length - 1;
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (LUT[m].s < s) lo = m; else hi = m; }
@@ -306,14 +347,14 @@ function tAt(s) {
   return a.t + (b.t - a.t) * ((s - a.s) / Math.max(1e-6, b.s - a.s));
 }
 // Plan point, tangent, yaw, and a sideways offset in metres.
-function at(s, side = 0) {
+function at(s: number, side = 0): TrackPt {
   const t = tAt(s), p = bez(t), q = bez(Math.min(1, t + 0.001)), r = bez(Math.max(0, t - 0.001));
   const tan = q.sub(r).normalize();
   const n = new THREE.Vector2(-tan.y, tan.x);
   return { x: p.x + n.x * side, z: p.y + n.y * side, yaw: Math.atan2(tan.x, tan.y), tan };
 }
 // Past either end of the curve, the track runs on along its tangent.
-function atX(s, side = 0) {
+function atX(s: number, side = 0): TrackPt {
   if (s >= 0 && s <= LEN) return at(s, side);
   const e = s < 0 ? 0 : LEN, c = at(e, side), d = s - e;
   return { x: c.x + c.tan.x * d, z: c.z + c.tan.y * d, yaw: c.yaw, tan: c.tan };
@@ -328,16 +369,16 @@ const CUT_A = SHED_A - SHED_L, CUT_B = SHED_B + SHED_L;
 /* Ground: a V gorge across the span, rising to hills at both ends. */
 // The gorge floor lies 160 m under the deck at its deepest.
 const Z_MID = -320, W_G = 330, FLOOR = -50;
-const zAxis = x => Z_MID + 40 * Math.sin(x * 0.0021 + 1.0);
-const hash2 = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
-function vnoise(x, z) {
+const zAxis = (x: number) => Z_MID + 40 * Math.sin(x * 0.0021 + 1.0);
+const hash2 = (x: number, z: number) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
+function vnoise(x: number, z: number) {
   const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
   const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
   const a = hash2(ix, iz), b = hash2(ix + 1, iz), c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
-const fbm = (x, z) => vnoise(x, z) * 0.5 + vnoise(x * 2.03 + 7, z * 2.03 + 3) * 0.3 + vnoise(x * 4.1 + 1, z * 4.1 + 9) * 0.2;
-function ground0(x, z) {
+const fbm = (x: number, z: number) => vnoise(x, z) * 0.5 + vnoise(x * 2.03 + 7, z * 2.03 + 3) * 0.3 + vnoise(x * 4.1 + 1, z * 4.1 + 9) * 0.2;
+function ground0(x: number, z: number) {
   const u = z - zAxis(x), a = Math.abs(u);
   let y;
   // A flat floor and steep walls that steepen toward the rim.
@@ -352,9 +393,9 @@ function ground0(x, z) {
   return y + rough * Math.min(1, a / 120);
 }
 // Track samples, for the cut through each hill.
-const TS = [];
+const TS: Vec3[] = [];
 for (let s = CUT_A - 70; s <= CUT_B + 70; s += 4) { const c = atX(s); TS.push([s, c.x, c.z]); }
-function ground(x, z) {
+function ground(x: number, z: number) {
   const y = ground0(x, z);
   let best = 1e9, bs = 0;
   for (const [s, tx, tz] of TS) { const d = (x - tx) ** 2 + (z - tz) ** 2; if (d < best) { best = d; bs = s; } }
@@ -366,9 +407,9 @@ function ground(x, z) {
 }
 {
   // Grid lines close together near the span and wide apart far out.
-  const axis = (a, b, c) => { const v = []; for (let x = a; x < b;) { v.push(x); x += 14 + Math.abs(x - c) * 0.045; } v.push(b); return v; };
+  const axis = (a: number, b: number, c: number) => { const v: number[] = []; for (let x = a; x < b;) { v.push(x); x += 14 + Math.abs(x - c) * 0.045; } v.push(b); return v; };
   const xs = axis(-5200, 4200, -120), zs = axis(-4200, 1600, -320);
-  const nx = xs.length, nz = zs.length, pos = new Float32Array(nx * nz * 3), idx = [];
+  const nx = xs.length, nz = zs.length, pos = new Float32Array(nx * nz * 3), idx: number[] = [];
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = (j * nx + i) * 3;
     pos[k] = xs[i]; pos[k + 1] = ground(xs[i], zs[j]); pos[k + 2] = zs[j];
@@ -384,15 +425,15 @@ function ground(x, z) {
   scene.add(new THREE.Mesh(g, rock));
 }
 
-const castParts = [], steelParts = [];
+const castParts: THREE.BufferGeometry[] = [], steelParts: THREE.BufferGeometry[] = [];
 // Sweep a convex profile [across, up] along the track; faces stay flat.
 // aSU holds arc length and across offset for the precast shader.
-function sweep(prof, s0, s1, step) {
-  const n = Math.max(1, Math.ceil((s1 - s0) / step)), fr = [];
+function sweep(prof: Vec2[], s0: number, s1: number, step: number) {
+  const n = Math.max(1, Math.ceil((s1 - s0) / step)), fr: SweepFrame[] = [];
   for (let i = 0; i <= n; i++) { const s = s0 + (s1 - s0) * i / n, c = atX(s); fr.push({ s, x: c.x, z: c.z, nx: -c.tan.y, nz: c.tan.x }); }
   const cu = prof.reduce((a, p) => a + p[0], 0) / prof.length, cv = prof.reduce((a, p) => a + p[1], 0) / prof.length;
-  const pos = [], nor = [], su = [];
-  const P = (f, p) => [f.x + f.nx * p[0], DECK + p[1], f.z + f.nz * p[0]];
+  const pos: number[] = [], nor: number[] = [], su: number[] = [];
+  const P = (f: SweepFrame, p: Vec2): Vec3 => [f.x + f.nx * p[0], DECK + p[1], f.z + f.nz * p[0]];
   for (let e = 0; e < prof.length; e++) {
     const a = prof[e], b = prof[(e + 1) % prof.length];
     // The outward normal points away from the profile centre.
@@ -401,7 +442,7 @@ function sweep(prof, s0, s1, step) {
     const nl = Math.hypot(nu, nv); nu /= nl; nv /= nl;
     for (let i = 0; i < n; i++) {
       const f0 = fr[i], f1 = fr[i + 1];
-      const q = [[f0, a], [f0, b], [f1, b], [f1, a]];
+      const q: [SweepFrame, Vec2][] = [[f0, a], [f0, b], [f1, b], [f1, a]];
       const N0 = new THREE.Vector3(f0.nx * nu, nv, f0.nz * nu);
       const v = q.map(([f, p]) => new THREE.Vector3(...P(f, p)));
       // Wind each quad so its face points along the normal.
@@ -420,10 +461,10 @@ function sweep(prof, s0, s1, step) {
 }
 // A vertical prism between two convex outlines [across, along], with caps.
 // at gives the frame; across 99 marks it as a pier.
-function prism(c, lo, hi, y0, y1, s) {
+function prism(c: TrackPt, lo: Vec2[], hi: Vec2[], y0: number, y1: number, s: number) {
   const ax = -c.tan.y, az = c.tan.x;
-  const W = (p, y) => new THREE.Vector3(c.x + ax * p[0] + c.tan.x * p[1], y, c.z + az * p[0] + c.tan.y * p[1]);
-  const pos = [], push = (...vs) => { for (const v of vs) pos.push(v.x, v.y, v.z); };
+  const W = (p: Vec2, y: number) => new THREE.Vector3(c.x + ax * p[0] + c.tan.x * p[1], y, c.z + az * p[0] + c.tan.y * p[1]);
+  const pos: number[] = [], push = (...vs: THREE.Vector3[]) => { for (const v of vs) pos.push(v.x, v.y, v.z); };
   const n = lo.length, mid = W([0, 0], 0);
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n, a = W(lo[i], y0), b = W(lo[j], y0), d = W(hi[i], y1), e = W(hi[j], y1);
@@ -442,9 +483,9 @@ function prism(c, lo, hi, y0, y1, s) {
   castParts.push(g);
 }
 // A chamfered rectangle outline, w across and t along.
-const chamfer = (w, t, k) => [[-w / 2 + k, -t / 2], [w / 2 - k, -t / 2], [w / 2, -t / 2 + k], [w / 2, t / 2 - k], [w / 2 - k, t / 2], [-w / 2 + k, t / 2], [-w / 2, t / 2 - k], [-w / 2, -t / 2 + k]];
+const chamfer = (w: number, t: number, k: number): Vec2[] => [[-w / 2 + k, -t / 2], [w / 2 - k, -t / 2], [w / 2, -t / 2 + k], [w / 2, t / 2 - k], [w / 2 - k, t / 2], [-w / 2 + k, t / 2], [-w / 2, t / 2 - k], [-w / 2, -t / 2 + k]];
 // A box on the track frame at s: u across, y up, along the track.
-function slab(s0, s1, u0, u1, y0, y1, list = castParts) {
+function slab(s0: number, s1: number, u0: number, u1: number, y0: number, y1: number, list: THREE.BufferGeometry[] = castParts) {
   const sm = (s0 + s1) / 2, c = atX(sm, (u0 + u1) / 2);
   const g = new THREE.BoxGeometry(u1 - u0, y1 - y0, s1 - s0);
   g.rotateY(c.yaw);
@@ -499,8 +540,8 @@ for (const [s, k] of [[CUT_A, -1], [CUT_B, 1]]) {
   slab(s0, s1, -3.2, 3.2, DECK + 7.5, DECK + 24);
 }
 
-if (castParts.length) scene.add(new THREE.Mesh(mergeGeometries(castParts), precast));
-if (steelParts.length) scene.add(new THREE.Mesh(mergeGeometries(steelParts), steel));
+if (castParts.length) scene.add(new THREE.Mesh(mergeGeometries(castParts)!, precast));
+if (steelParts.length) scene.add(new THREE.Mesh(mergeGeometries(steelParts)!, steel));
 {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(flares.pos, 3));
@@ -515,19 +556,19 @@ if (steelParts.length) scene.add(new THREE.Mesh(mergeGeometries(steelParts), ste
 
 /* Peaks: sawtooth rows of wedges behind the far shed. */
 // Crest points feed the spindrift.
-const crests = [];
+const crests: Vec3[] = [];
 {
   // A wedge: a long ramp up to a crest, then a steep cliff down.
   // dir 1 rises to the right; both planes lean back from the foot.
-  const tri = [];
-  function wedge(x0, z, ramp, cliff, yLow, yCrest, yNext, dir, foot) {
-    const dz = 420, X = x => x0 + dir * x;
-    const L = [X(0), yLow, z], C = [X(ramp), yCrest, z], N = [X(ramp + cliff), yNext, z];
-    const fL = [X(-80), foot, z + dz], fC = [X(ramp + 60), foot, z + dz], fN = [X(ramp + cliff + 160), foot, z + dz];
+  const tri: Vec3[] = [];
+  function wedge(x0: number, z: number, ramp: number, cliff: number, yLow: number, yCrest: number, yNext: number, dir: number, foot: number) {
+    const dz = 420, X = (x: number) => x0 + dir * x;
+    const L: Vec3 = [X(0), yLow, z], C: Vec3 = [X(ramp), yCrest, z], N: Vec3 = [X(ramp + cliff), yNext, z];
+    const fL: Vec3 = [X(-80), foot, z + dz], fC: Vec3 = [X(ramp + 60), foot, z + dz], fN: Vec3 = [X(ramp + cliff + 160), foot, z + dz];
     tri.push(L, C, fC, L, fC, fL, C, N, fN, C, fN, fC);
     crests.push(C);
   }
-  function row(x0, x1, z, crest, width, dirs) {
+  function row(x0: number, x1: number, z: number, crest: number, width: number, dirs: number[]) {
     let x = x0, i = 0, yLow = crest * 0.62;
     while (x < x1) {
       // Wedges near the line of view are narrower, so the rhythm reads.
@@ -556,7 +597,7 @@ const crests = [];
 
 /* ---------- train: a long freight with a plough ---------- */
 // Volumetric cone: soft silhouette, bright core, long fade, no hard base.
-function cone(len, halfAngle, color, k, fallK) {
+function cone(len: number, halfAngle: number, color: THREE.Vector3, k: number, fallK: number) {
   const g = new THREE.ConeGeometry(Math.tan(halfAngle), 1, 48, 6, true);
   g.translate(0, -0.5, 0);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
@@ -593,11 +634,11 @@ function cone(len, halfAngle, color, k, fallK) {
   m.renderOrder = 2;
   return m;
 }
-const CONSIST = ['loco', 'loco-b', 'box', 'hopper', 'box', 'box', 'hopper', 'car', 'box', 'hopper', 'box', 'car', 'hopper', 'box', 'box', 'hopper', 'box', 'car'];
+const CONSIST: VehicleKind[] = ['loco', 'loco-b', 'box', 'hopper', 'box', 'box', 'hopper', 'car', 'box', 'hopper', 'box', 'car', 'hopper', 'box', 'box', 'hopper', 'box', 'car'];
 const train = (() => {
   const shape = makeTrain({ consist: CONSIST, plough: true });
   const N = shape.parts.length, SPAN = shape.span;
-  const path = (s, side = 0) => atX(s, TRACK + side);
+  const path = (s: number, side = 0) => atX(s, TRACK + side);
   // Hull: dark paint, panel seams, snow caked on the roof and the windward flank.
   const hullMat = new THREE.ShaderMaterial({
     uniforms: { ...k2, ...lightU },
@@ -670,7 +711,7 @@ const train = (() => {
   const lamps = new THREE.Points(lampG, flareMat);
   lamps.renderOrder = 3; lamps.frustumCulled = false; lamps.userData.live = true; scene.add(lamps);
   const head = new THREE.Vector3();
-  const orb = { pos: head, color: [1, 0.95, 0.85], k: 0.6, size: 1.3, train: true };
+  const orb: Orb = { pos: head, color: [1, 0.95, 0.85], k: 0.6, size: 1.3, train: true };
   orbs.push(orb);
   // The headlight is a spot in the light list, aimed down the track.
   const headL = lights.length, HEAD_P = 14;
@@ -680,7 +721,7 @@ const train = (() => {
   scene.add(beam);
   const Y = new THREE.Vector3(0, -1, 0), dir3 = new THREE.Vector3();
   // Place the train: s is the nose's place on the track, dir its heading.
-  function place(s, dir) {
+  function place(s: number, dir: number) {
     shape.lay(s, dir, path, (i, x, z, yaw) => { cars[i].position.set(x, DECK, z); cars[i].rotation.y = yaw; });
     const L = shape.lamps(s, dir, path), h = L.head, ahead = path(s + dir * 80);
     head.set(h.x, DECK + 2.0, h.z);
@@ -704,7 +745,7 @@ const train = (() => {
     pos.needsUpdate = true;
   }
   let on = true;
-  function show(v) { on = v; for (const c of cars) c.visible = v; lamps.visible = beam.visible = v; lights[headL].power = v ? HEAD_P : 0; if (!v) orb.k = 0; }
+  function show(v: boolean) { on = v; for (const c of cars) c.visible = v; lamps.visible = beam.visible = v; lights[headL].power = v ? HEAD_P : 0; if (!v) orb.k = 0; }
   return { place, show, SPAN, headL, head, dir: dir3, get on() { return on; } };
 })();
 /* ---------- end train ---------- */
@@ -734,7 +775,7 @@ float k2beam(vec3 p) {
 vec3 k2flake(vec3 p) {
   return uAir * 12.0 + uMoonC * uMoonK * 0.6 * k2gap(p) + vec3(1.0, 0.94, 0.82) * 9.0 * k2beam(p);
 }`;
-function snowLayer({ n, box, center, size, streak, kind, seedK }) {
+function snowLayer({ n, box, center, size, streak, kind, seedK }: { n: number; box: Vec3; center?: Vec3; size: number; streak: boolean; kind: number; seedK: number }) {
   const g = new THREE.BufferGeometry();
   const pos = new Float32Array(n * 3), seed = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) {
@@ -810,7 +851,7 @@ function snowLayer({ n, box, center, size, streak, kind, seedK }) {
 const near = snowLayer({ n: 2500, box: [140, 90, 140], kind: 0, size: 80, streak: false, seedK: 1.0 });
 const mid = snowLayer({ n: 4000, box: [900, 320, 1000], center: [-150, 70, -380], kind: 1, size: 700, streak: true, seedK: 0.9 });
 const spray = snowLayer({ n: 1200, box: [1, 1, 1], kind: 2, size: 70, streak: false, seedK: 0.9 });
-let drift = null;
+let drift: THREE.Points | null = null;
 {
   // Thirty grains per crest, all born on the crest point.
   const g = 30, pts = crests.filter(c => c[1] > 520);
@@ -837,12 +878,12 @@ sky.userData.sky = true;
 scene.add(sky);
 
 /* Framing: high at the near end, down the span; portrait backs off. */
-const CAM = {
+const CAM: Record<'w' | 'p', CamPose> = {
   w: { fov: 46, px: 70, py: 150, pz: 30, tx: -260, ty: 60, tz: -700 },
   p: { fov: 70, px: 80, py: 170, pz: 90, tx: -230, ty: 40, tz: -700 },
 };
 let view = { w: 1, h: 1, pr: 1 };
-function frame(w, h, pr) {
+function frame(w: number, h: number, pr: number) {
   camera.aspect = w / h;
   const c = w >= h ? CAM.w : CAM.p;
   camera.fov = c.fov;
@@ -866,7 +907,7 @@ for (const o of [...scene.children]) (o.userData.live ? live : o.userData.sky ? 
 scene.add(statics, live, skyG);
 // Additive light adds colour but keeps the bake's coverage alpha.
 statics.traverse(o => {
-  for (const m of [].concat(o.material || [])) {
+  for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material || [])) {
     if (m.blending !== THREE.AdditiveBlending) continue;
     m.blending = THREE.CustomBlending;
     m.blendEquation = THREE.AddEquation;
@@ -945,7 +986,7 @@ comp.renderOrder = -100;
 scene.add(comp);
 const clearC = new THREE.Color();
 let bakes = 0;
-function bake(renderer) {
+function bake(renderer: THREE.WebGLRenderer) {
   const { w, h, pr } = view;
   // The still layer bakes at up to twice the pixels, for smooth edges.
   const ss = Math.min(2, 4096 / (w * pr), 4096 / (h * pr));
@@ -967,8 +1008,8 @@ function bake(renderer) {
   k2.uGapIn.value = 1; k2.uBaseOn.value = 1;
   // Normals: see-through parts stay out, so they never take the headlight.
   normRT.setSize(Math.round(w * pr), Math.round(h * pr));
-  const hid = [];
-  statics.traverse(o => { if (o.visible && [].concat(o.material || []).some(m => m.transparent)) { o.visible = false; hid.push(o); } });
+  const hid: THREE.Object3D[] = [];
+  statics.traverse(o => { if (o.visible && ([] as THREE.Material[]).concat((o as THREE.Mesh).material || []).some(m => m.transparent)) { o.visible = false; hid.push(o); } });
   scene.overrideMaterial = normalMat;
   renderer.setRenderTarget(normRT); renderer.clear(); renderer.render(scene, camera);
   scene.overrideMaterial = null;
@@ -984,16 +1025,16 @@ function bake(renderer) {
 
 /* Motion: one clock drives the wind and the gaps; the freight runs end to end. */
 // t counts seconds since the train left its end; 99 means at cruise.
-const run = { s: 120, dir: 1, v: 13, wait: 0, gone: false, user: false, t: 99 };
+const run: RunState = { s: 120, dir: 1, v: 13, wait: 0, gone: false, user: false, t: 99 };
 let runPause = 8;
 // The tail hides 60 m past each portal, deep in the hill.
 const END = CUT_B + 60, START = CUT_A - 60;
 let time = 0, paceNow = 1, parked = false;
 // A parked train (QA) holds still at any speed setting.
 const speed = () => (parked ? 0 : run.v);
-const smoother = x => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (6 * x - 15) + 10); };
+const smoother = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (6 * x - 15) + 10); };
 // The train eases out over 6 s and brakes over its last 220 m.
-function trainSpeed(s, dir, t) {
+function trainSpeed(s: number, dir: number, t: number) {
   const cruise = speed();
   if (cruise <= 0) return 0;
   const d = dir > 0 ? END + train.SPAN - s : s - (START - train.SPAN);
@@ -1002,7 +1043,7 @@ function trainSpeed(s, dir, t) {
   const x = Math.min(1, d / 220), brake = Math.sqrt(1 - (1 - x) ** 2);
   return Math.min(cruise, Math.max(0.05, cruise * Math.min(smoother(t / 6), brake)));
 }
-function update(dt, pace) {
+function update(dt: number, pace: number) {
   time += dt * pace;
   k2.uTime.value = time;
   paceNow = pace;
@@ -1044,7 +1085,7 @@ function tap() { sendTrain(); }
 // A moving train runs at full rate, so it never steps.
 const lively = () => run.user || (train.on && !run.gone && paceNow > 0);
 // Lower applies the quality rung, down or back up.
-function lower(rung) {
+function lower(rung: number) {
   mid.geometry.setDrawRange(0, rung >= 1 ? 2000 : Infinity);
   spray.geometry.setDrawRange(0, rung >= 1 ? 600 : Infinity);
   k2.uCurtK.value = rung >= 2 ? 0 : curtK;
@@ -1056,8 +1097,8 @@ function dispose() {
   baseRT.dispose(); moonRT.dispose(); normRT.dispose(); normalMat.dispose();
   statics.visible = skyG.visible = true;
   scene.traverse(o => {
-    o.geometry?.dispose();
-    for (const m of [].concat(o.material || [])) m.dispose();
+    (o as THREE.Mesh).geometry?.dispose();
+    for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material || [])) m.dispose();
   });
 }
 
@@ -1066,11 +1107,11 @@ function dispose() {
 // bake: true knobs change the matte painting, so the page re-bakes.
 const U = k2, S = snowU;
 // Dark colours show at four times their value; snow shows as it is.
-const col3 = (v3, k = 4) => ({ get: () => '#' + new THREE.Color(v3.x * k, v3.y * k, v3.z * k).getHexString(), set: hex => { const c = new THREE.Color(hex); v3.set(c.r / k, c.g / k, c.b / k); } });
-const uni = (u) => ({ get: () => u.value, set: v => { u.value = v; } });
-const TUNE = [];
-function knob(group, key, label, min, max, step, io, bake = false) { TUNE.push({ group, key, label, min, max, step, bake, def: io.get(), ...io }); }
-function colour(group, key, label, v3, bake = false, k = 4) { const io = col3(v3, k); TUNE.push({ group, key, label, type: 'color', bake, def: io.get(), ...io }); }
+const col3 = (v3: THREE.Vector3, k = 4) => ({ get: () => '#' + new THREE.Color(v3.x * k, v3.y * k, v3.z * k).getHexString(), set: (hex: string) => { const c = new THREE.Color(hex); v3.set(c.r / k, c.g / k, c.b / k); } });
+const uni = (u: { value: number }) => ({ get: () => u.value, set: (v: number) => { u.value = v; } });
+const TUNE: TuneKnob[] = [];
+function knob(group: string, key: string, label: string, min: number, max: number, step: number, io: { get: () => number; set: (v: number) => void }, bake = false) { TUNE.push({ group, key, label, min, max, step, bake, def: io.get(), ...io }); }
+function colour(group: string, key: string, label: string, v3: THREE.Vector3, bake = false, k = 4) { const io = col3(v3, k); TUNE.push({ group, key, label, type: 'color', bake, def: io.get(), ...io }); }
 // Sky.
 knob('Sky', 'moonK', 'Moonlight', 0, 3, 0.01, uni(U.uMoonK), true);
 knob('Sky', 'moonAir', 'Moonlit air', 0, 0.3, 0.001, uni(U.uMoonAir), true);
@@ -1101,9 +1142,9 @@ knob('Train', 'pause', 'Pause between trains', 0, 30, 0.5, { get: () => runPause
 knob('Train', 'coneK', 'Headlight beam', 0, 4, 0.01, uni(U.uConeK));
 knob('Train', 'flareK', 'Lamp flares', 0, 4, 0.01, uni(U.uFlareK), true);
 // Lens: the camera, per orientation.
-for (const [o, name] of [['w', 'Lens (wide)'], ['p', 'Lens (portrait)']]) {
+for (const [o, name] of [['w', 'Lens (wide)'], ['p', 'Lens (portrait)']] as ['w' | 'p', string][]) {
   const c = CAM[o];
-  const io = k => ({ get: () => c[k], set: v => { c[k] = v; frame(view.w, view.h, view.pr); } });
+  const io = (k: keyof CamPose) => ({ get: () => c[k], set: (v: number) => { c[k] = v; frame(view.w, view.h, view.pr); } });
   knob(name, o + 'fov', 'Lens (fov)', 15, 100, 0.5, io('fov'), true);
   knob(name, o + 'px', 'Position x', -800, 800, 1, io('px'), true);
   knob(name, o + 'py', 'Height', 20, 600, 1, io('py'), true);
@@ -1115,7 +1156,7 @@ for (const [o, name] of [['w', 'Lens (wide)'], ['p', 'Lens (portrait)']]) {
 const tune = {
   list: TUNE,
   // set returns true when the matte painting needs a re-bake.
-  set(key, v) { const k = TUNE.find(t => t.key === key); if (!k) return false; k.set(v); return k.bake; },
+  set(key: string, v: number | string) { const k = TUNE.find(t => t.key === key); if (!k) return false; k.set(v); return k.bake; },
 };
 /* ---------- end tune ---------- */
 

@@ -6,16 +6,57 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { makeTrain } from './train.js';
 
-export function build() {
+type Vec2 = [number, number];
+type Vec3 = [number, number, number];
+type SeaReflector = Reflector & { material: THREE.ShaderMaterial };
+interface Orb { pos: THREE.Vector3; color: Vec3; k: number; size: number; train?: boolean; }
+interface LightSpec { pos: THREE.Vector3; col: THREE.Vector3; power: number; range: number; dir: THREE.Vector3; cos: number; }
+interface GlintSpec { pos: THREE.Vector3; col: Vec3; k: number; reach: number; }
+interface TrackPt { x: number; z: number; yaw: number; tan: THREE.Vector2; }
+interface SweepFrame { s: number; x: number; z: number; nx: number; nz: number; }
+interface CamPose { fov: number; px: number; py: number; pz: number; tx: number; ty: number; tz: number; }
+interface PostSpec { expo?: number; bloom: Vec3; orbK?: number; orbSize?: number; tint: string | Vec3; vig: number; vigIn: number; grain: number; }
+interface TuneKnob {
+  group: string;
+  key: string;
+  label: string;
+  type?: 'color';
+  min?: number;
+  max?: number;
+  step?: number;
+  bake: boolean;
+  def: number | string;
+  get(): number | string;
+  set(v: number | string): void;
+  sync?: () => void;
+}
+interface PortScene {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  frame(w: number, h: number, pr: number): void;
+  bake(renderer: THREE.WebGLRenderer): void;
+  tune: { list: TuneKnob[]; set(key: string, v: number | string): boolean };
+  dispose(): void;
+  orbs: Orb[];
+  update(dt: number, pace: number): void;
+  tap(ndc?: THREE.Vector2): void;
+  steer(ndc: THREE.Vector2): void;
+  release(): void;
+  lively(): boolean;
+  lower(rung: number): void;
+  post: PostSpec;
+}
+
+export function build(): PortScene {
 // Seeded random keeps the scene the same on every load.
 let seed = 1337;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const range = (a, b) => a + (b - a) * rnd();
+const range = (a: number, b: number) => a + (b - a) * rnd();
 
 
 const scene = new THREE.Scene();
 // Orbs: soft glows the post chain draws round the brightest lamps.
-const orbs = [];
+const orbs: Orb[] = [];
 const camera = new THREE.PerspectiveCamera(46, 1, 1, 30000);
 
 // The port lies across the far horizon; its centre drives the amber glow.
@@ -172,8 +213,8 @@ const k2 = {
 
 // Light list for lit surfaces: position + power, colour + range, spot axis + cone.
 const NL = 24;
-const lights = [];
-function addLight(pos, col, power, range, dir = null, cos = -2) {
+const lights: LightSpec[] = [];
+function addLight(pos: THREE.Vector3, col: THREE.Vector3, power: number, range: number, dir: THREE.Vector3 | null = null, cos = -2) {
   lights.push({ pos, col, power, range, dir: dir || new THREE.Vector3(0, -1, 0), cos });
   // Lights past the cap never reach the shaders.
   if (lights.length === NL + 1) console.warn(`port: more than ${NL} lights; the extra lights drop`);
@@ -182,8 +223,8 @@ function addLight(pos, col, power, range, dir = null, cos = -2) {
 // Glint list: the strongest sources throw a column of dashes on the sea.
 // Reach sets how far down the column runs, in reflected-angle units.
 const NG = 48;
-const glints = [];
-const addGlint = (pos, col, k, reach) => { if (glints.length < NG) glints.push({ pos: pos.clone(), col, k, reach }); };
+const glints: GlintSpec[] = [];
+const addGlint = (pos: THREE.Vector3, col: Vec3, k: number, reach: number) => { if (glints.length < NG) glints.push({ pos: pos.clone(), col, k, reach }); };
 
 const LIGHTS_GLSL = /* glsl */`
 uniform vec4 uLP[${NL}];
@@ -319,7 +360,7 @@ const precast = new THREE.ShaderMaterial({
 const atlas = (() => {
   const N = 32, C = 16, cv = document.createElement('canvas');
   cv.width = cv.height = N * C;
-  const g = cv.getContext('2d');
+  const g = cv.getContext('2d')!;
   g.fillStyle = '#000'; g.fillRect(0, 0, N * C, N * C);
   for (let r = 0; r < N; r++) {
     // Each floor has a mood: fully lit, a fluorescent band, or sparse.
@@ -548,7 +589,7 @@ const plumeMat = new THREE.ShaderMaterial({
 });
 
 /* Volumetric cones: soft silhouette, bright core, long fade, no hard base. */
-function coneMat(color, k, fallK = 3.2) {
+function coneMat(color: THREE.Vector3, k: number, fallK = 3.2) {
   return new THREE.ShaderMaterial({
     uniforms: { ...k2, uColor: { value: color }, uK: { value: k }, uFall: { value: fallK } },
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
@@ -583,7 +624,7 @@ function coneMat(color, k, fallK = 3.2) {
   });
 }
 // A cone with its apex at the origin, opening along -y, unit length.
-function cone(pos, dir, len, halfAngle, color, k, fallK) {
+function cone(pos: THREE.Vector3, dir: THREE.Vector3, len: number, halfAngle: number, color: THREE.Vector3, k: number, fallK?: number) {
   const g = new THREE.ConeGeometry(Math.tan(halfAngle), 1, 48, 6, true);
   g.translate(0, -0.5, 0);
   const m = new THREE.Mesh(g, coneMat(color, k, fallK));
@@ -596,8 +637,8 @@ function cone(pos, dir, len, halfAngle, color, k, fallK) {
 }
 
 // Geometry helpers: parts bake in place, then merge into one draw each.
-const parts = [], glowParts = [], railParts = [], facadeParts = [];
-function box(x, y, z, w, h, d, ry = 0, list = parts, col = null) {
+const parts: THREE.BufferGeometry[] = [], glowParts: THREE.BufferGeometry[] = [], railParts: THREE.BufferGeometry[] = [], facadeParts: THREE.BufferGeometry[] = [];
+function box(x: number, y: number, z: number, w: number, h: number, d: number, ry = 0, list: THREE.BufferGeometry[] = parts, col: Vec3 | null = null) {
   const g = new THREE.BoxGeometry(w, h, d);
   if (ry) g.rotateY(ry);
   g.translate(x, y + h / 2, z);
@@ -606,7 +647,7 @@ function box(x, y, z, w, h, d, ry = 0, list = parts, col = null) {
 }
 // A rail box carries each vertex's offset across the rail.
 // The pixel widening uses this offset.
-function rail(x, y, z, ry) {
+function rail(x: number, y: number, z: number, ry: number) {
   const g = new THREE.BoxGeometry(0.14, 0.22, 10.05);
   const pos = g.attributes.position, across = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) across[i * 3] = Math.sign(pos.getX(i)) * 0.07;
@@ -614,57 +655,57 @@ function rail(x, y, z, ry) {
   const m = new THREE.Matrix4().makeRotationY(ry);
   g.applyMatrix4(m);
   const a = g.attributes.aAcross, v = new THREE.Vector3();
-  for (let i = 0; i < a.count; i++) a.setXYZ(i, ...v.fromBufferAttribute(a, i).transformDirection(m).multiplyScalar(0.07).toArray());
+  for (let i = 0; i < a.count; i++) a.setXYZ(i, ...(v.fromBufferAttribute(a, i).transformDirection(m).multiplyScalar(0.07).toArray() as Vec3));
   g.translate(x, y + 0.11, z);
   railParts.push(g.toNonIndexed());
 }
 // A facade box carries its window strength as a vertex attribute.
-function fbox(x, y, z, w, h, d, win) {
+function fbox(x: number, y: number, z: number, w: number, h: number, d: number, win: number) {
   const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
   g.translate(x, y + h / 2, z);
   g.setAttribute('aWin', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(win), 1));
   facadeParts.push(g);
 }
 // A beam between two points, for conveyors.
-function beam(a, b, w, h) {
+function beam(a: THREE.Vector3, b: THREE.Vector3, w: number, h: number) {
   const g = new THREE.BoxGeometry(w, h, a.distanceTo(b));
   g.applyMatrix4(new THREE.Matrix4().lookAt(a, b, new THREE.Vector3(0, 1, 0)));
   g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
   parts.push(g.toNonIndexed());
 }
-function cyl(x, y, z, r, h, seg = 24) {
+function cyl(x: number, y: number, z: number, r: number, h: number, seg = 24) {
   const g = new THREE.CylinderGeometry(r, r, h, seg, 1);
   g.translate(x, y + h / 2, z);
   parts.push(g.toNonIndexed());
 }
-function dome(x, y, z, r) {
+function dome(x: number, y: number, z: number, r: number) {
   const g = new THREE.SphereGeometry(r, 24, 6, 0, Math.PI * 2, 0, Math.PI / 2);
   g.scale(1, 0.32, 1);
   g.translate(x, y, z);
   parts.push(g.toNonIndexed());
 }
-function paint(g, c) {
+function paint(g: THREE.BufferGeometry, c: Vec3) {
   const n = g.attributes.position.count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { a[i * 3] = c[0]; a[i * 3 + 1] = c[1]; a[i * 3 + 2] = c[2]; }
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
 }
-const flares = { pos: [], col: [], size: [], pin: [] };
-function flare(p, c, size) { flares.pos.push(p.x, p.y, p.z); flares.col.push(...c); flares.size.push(size); flares.pin.push(0); }
+const flares: { pos: number[]; col: number[]; size: number[]; pin: number[] } = { pos: [], col: [], size: [], pin: [] };
+function flare(p: THREE.Vector3, c: Vec3, size: number) { flares.pos.push(p.x, p.y, p.z); flares.col.push(...c); flares.size.push(size); flares.pin.push(0); }
 // A pin is a bare core: no halo, no bloom.
-function pin(p, c) { flares.pos.push(p.x, p.y, p.z); flares.col.push(...c); flares.size.push(14); flares.pin.push(1); }
-const plumes = { pos: [], size: [], lit: [] };
+function pin(p: THREE.Vector3, c: Vec3) { flares.pos.push(p.x, p.y, p.z); flares.col.push(...c); flares.size.push(14); flares.pin.push(1); }
+const plumes: { pos: number[]; size: number[]; lit: number[] } = { pos: [], size: [], lit: [] };
 
-const SODIUM = [1.0, 0.52, 0.18], WHITE = [0.86, 0.93, 1.0], RED = [1.0, 0.03, 0.02], FLUO = [0.7, 0.88, 1.0], WARM = [1.0, 0.72, 0.42];
-const scale = (c, k) => c.map(v => v * k);
+const SODIUM: Vec3 = [1.0, 0.52, 0.18], WHITE: Vec3 = [0.86, 0.93, 1.0], RED: Vec3 = [1.0, 0.03, 0.02], FLUO: Vec3 = [0.7, 0.88, 1.0], WARM: Vec3 = [1.0, 0.72, 0.42];
+const scale = (c: Vec3, k: number): Vec3 => c.map(v => v * k) as Vec3;
 
 /* ---------- causeway: a long, gentle curve out to the port ---------- */
 // Quadratic Bezier in plan; an arc-length table gives even spacing.
 const B0 = new THREE.Vector2(48, 80), B1 = new THREE.Vector2(-540, -470), B2 = new THREE.Vector2(CX, QUAY + 30);
-const bez = t => new THREE.Vector2().addScaledVector(B0, (1 - t) ** 2).addScaledVector(B1, 2 * t * (1 - t)).addScaledVector(B2, t * t);
+const bez = (t: number) => new THREE.Vector2().addScaledVector(B0, (1 - t) ** 2).addScaledVector(B1, 2 * t * (1 - t)).addScaledVector(B2, t * t);
 const LUT = [{ t: 0, s: 0 }];
 for (let i = 1, prev = bez(0); i <= 1000; i++) { const p = bez(i / 1000); LUT.push({ t: i / 1000, s: LUT[i - 1].s + p.distanceTo(prev) }); prev = p; }
 const LEN = LUT[LUT.length - 1].s;
-function tAt(s) {
+function tAt(s: number) {
   s = Math.max(0, Math.min(LEN, s));
   let lo = 0, hi = LUT.length - 1;
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (LUT[m].s < s) lo = m; else hi = m; }
@@ -672,22 +713,22 @@ function tAt(s) {
   return a.t + (b.t - a.t) * ((s - a.s) / Math.max(1e-6, b.s - a.s));
 }
 // Plan point, tangent, yaw, and a sideways offset in metres.
-function at(s, side = 0) {
+function at(s: number, side = 0): TrackPt {
   const t = tAt(s), p = bez(t), q = bez(Math.min(1, t + 0.001)), r = bez(Math.max(0, t - 0.001));
   const tan = q.sub(r).normalize();
   const n = new THREE.Vector2(-tan.y, tan.x);
   return { x: p.x + n.x * side, z: p.y + n.y * side, yaw: Math.atan2(tan.x, tan.y), tan };
 }
 const DECK = 24, HW = 7.5, TRACK = -1.6, S0 = -220;
-const castParts = [];
+const castParts: THREE.BufferGeometry[] = [];
 // Sweep a convex profile [across, up] along the track; faces stay flat.
 // aSU holds arc length and across offset for the precast shader.
-function sweep(prof, s0, s1, step) {
-  const n = Math.max(1, Math.ceil((s1 - s0) / step)), fr = [];
+function sweep(prof: Vec2[], s0: number, s1: number, step: number) {
+  const n = Math.max(1, Math.ceil((s1 - s0) / step)), fr: SweepFrame[] = [];
   for (let i = 0; i <= n; i++) { const s = s0 + (s1 - s0) * i / n, c = atX(s); fr.push({ s, x: c.x, z: c.z, nx: -c.tan.y, nz: c.tan.x }); }
   const cu = prof.reduce((a, p) => a + p[0], 0) / prof.length, cv = prof.reduce((a, p) => a + p[1], 0) / prof.length;
-  const pos = [], nor = [], su = [];
-  const P = (f, p) => [f.x + f.nx * p[0], DECK + p[1], f.z + f.nz * p[0]];
+  const pos: number[] = [], nor: number[] = [], su: number[] = [];
+  const P = (f: SweepFrame, p: Vec2): Vec3 => [f.x + f.nx * p[0], DECK + p[1], f.z + f.nz * p[0]];
   for (let e = 0; e < prof.length; e++) {
     const a = prof[e], b = prof[(e + 1) % prof.length];
     // The outward normal points away from the profile centre.
@@ -696,7 +737,7 @@ function sweep(prof, s0, s1, step) {
     const nl = Math.hypot(nu, nv); nu /= nl; nv /= nl;
     for (let i = 0; i < n; i++) {
       const f0 = fr[i], f1 = fr[i + 1];
-      const q = [[f0, a], [f0, b], [f1, b], [f1, a]];
+      const q: [SweepFrame, Vec2][] = [[f0, a], [f0, b], [f1, b], [f1, a]];
       const N0 = new THREE.Vector3(f0.nx * nu, nv, f0.nz * nu);
       const v = q.map(([f, p]) => new THREE.Vector3(...P(f, p)));
       // Wind each quad so its face points along the normal.
@@ -714,10 +755,10 @@ function sweep(prof, s0, s1, step) {
   castParts.push(g);
 }
 // A vertical prism between two convex outlines [across, along], with caps.
-function prism(s, lo, hi, y0, y1) {
+function prism(s: number, lo: Vec2[], hi: Vec2[], y0: number, y1: number) {
   const c = atX(s), ax = -c.tan.y, az = c.tan.x;
-  const W = (p, y) => new THREE.Vector3(c.x + ax * p[0] + c.tan.x * p[1], y, c.z + az * p[0] + c.tan.y * p[1]);
-  const pos = [], push = (...vs) => { for (const v of vs) pos.push(v.x, v.y, v.z); };
+  const W = (p: Vec2, y: number) => new THREE.Vector3(c.x + ax * p[0] + c.tan.x * p[1], y, c.z + az * p[0] + c.tan.y * p[1]);
+  const pos: number[] = [], push = (...vs: THREE.Vector3[]) => { for (const v of vs) pos.push(v.x, v.y, v.z); };
   const n = lo.length, mid = W([0, 0], 0);
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n, a = W(lo[i], y0), b = W(lo[j], y0), d = W(hi[i], y1), e = W(hi[j], y1);
@@ -738,7 +779,7 @@ function prism(s, lo, hi, y0, y1) {
   castParts.push(g);
 }
 // A chamfered rectangle outline, w across and t along.
-const chamfer = (w, t, k) => [[-w / 2 + k, -t / 2], [w / 2 - k, -t / 2], [w / 2, -t / 2 + k], [w / 2, t / 2 - k], [w / 2 - k, t / 2], [-w / 2 + k, t / 2], [-w / 2, t / 2 - k], [-w / 2, -t / 2 + k]];
+const chamfer = (w: number, t: number, k: number): Vec2[] => [[-w / 2 + k, -t / 2], [w / 2 - k, -t / 2], [w / 2, -t / 2 + k], [w / 2, t / 2 - k], [w / 2 - k, t / 2], [-w / 2 + k, t / 2], [-w / 2, t / 2 - k], [-w / 2, -t / 2 + k]];
 {
   // Precast box girder: a thin deck slab over a deep trapezoid spine.
   sweep([[-HW, 0], [HW, 0], [HW, -0.7], [5.2, -1.0], [3.6, -3.6], [-3.6, -3.6], [-5.2, -1.0], [-HW, -0.7]], S0, LEN + 10, 2);
@@ -759,7 +800,7 @@ const chamfer = (w, t, k) => [[-w / 2 + k, -t / 2], [w / 2 - k, -t / 2], [w / 2,
     prism(s, chamfer(5.6, 2.4, 0.5), chamfer(7.6, 2.8, 0.5), yHead, DECK - 3.6);
   }
   // Catenary masts in rhythm, with no lamp.
-  const wire = [];
+  const wire: THREE.Vector3[] = [];
   for (let s = 8; s < LEN; s += 48) {
     const m = at(s, HW - 1.6), arm = at(s, -1.6);
     box(m.x, DECK, m.z, 0.45, 8.6, 0.45, m.yaw);
@@ -784,7 +825,7 @@ const chamfer = (w, t, k) => [[-w / 2 + k, -t / 2], [w / 2 - k, -t / 2], [w / 2,
 const PORTAL_S = LEN + 10;
 // A box on the straight track past LEN.
 // Across 99 marks a part with no joints.
-function slab(s0, s1, u0, u1, y0, y1) {
+function slab(s0: number, s1: number, u0: number, u1: number, y0: number, y1: number) {
   const sm = (s0 + s1) / 2, c = atX(sm, (u0 + u1) / 2);
   const g = new THREE.BoxGeometry(u1 - u0, y1 - y0, s1 - s0);
   g.rotateY(atX(LEN).yaw);
@@ -806,7 +847,7 @@ function slab(s0, s1, u0, u1, y0, y1) {
   slab(PORTAL_S, PORTAL_S + 80, -4.5, 4.5, 32, 42);
   slab(PORTAL_S, PORTAL_S + 80, -4.5, 4.5, 0, DECK);
   // A warm plane lights the far end of the mouth.
-  const inner = atX(PORTAL_S + 30), warm = [1.2, 0.86, 0.5];
+  const inner = atX(PORTAL_S + 30), warm: Vec3 = [1.2, 0.86, 0.5];
   box(inner.x, DECK, inner.z, 9, 8, 0.2, inner.yaw, glowParts, warm);
   const mouth = atX(PORTAL_S + 1), back = new THREE.Vector3(-mouth.tan.x, 0, -mouth.tan.y);
   addLight(new THREE.Vector3(mouth.x, DECK + 4, mouth.z), new THREE.Vector3(1, 0.72, 0.42), 3, 30, back, Math.cos(1.0));
@@ -816,7 +857,7 @@ function slab(s0, s1, u0, u1, y0, y1) {
 
 /* ---------- train: runs the causeway out to the port and back ---------- */
 // Past either end of the curve, the track runs on along its tangent.
-function atX(s, side = 0) {
+function atX(s: number, side = 0): TrackPt {
   if (s >= 0 && s <= LEN) return at(s, side);
   const e = s < 0 ? 0 : LEN, c = at(e, side), d = s - e;
   return { x: c.x + c.tan.x * d, z: c.z + c.tan.y * d, yaw: c.yaw, tan: c.tan };
@@ -826,7 +867,7 @@ const train = (() => {
   const shape = makeTrain({ consist: ['loco', 'car', 'car', 'car'] });
   const N = shape.parts.length, SPAN = shape.span;
   // Port's path takes a side offset from the track line.
-  const path = (s, side = 0) => atX(s, TRACK + side);
+  const path = (s: number, side = 0) => atX(s, TRACK + side);
   // Hull: dark wet paint with panel seams, a cab slit and flank markers.
   const hullMat = new THREE.ShaderMaterial({
     uniforms: { ...k2, ...lightU },
@@ -880,7 +921,7 @@ const train = (() => {
       gl_FragColor = vec4(col + em * (1.0 - 0.7 * f), 1.0);
     }`,
   });
-  const cars = [];
+  const cars: THREE.Mesh[] = [];
   for (let i = 0; i < N; i++) {
     const m = new THREE.Mesh(shape.parts[i].geo, hullMat);
     m.userData.live = true;
@@ -900,8 +941,8 @@ const train = (() => {
   const head = new THREE.Vector3();
   orbs.push({ pos: head, color: [1, 0.95, 0.85], k: 0.5, size: 1.2, train: true });
   // Light list slots: one cold flank light per car, then the headlight.
-  const COLD = [0.7, 0.85, 1.0];
-  const carL = [], carGl = [];
+  const COLD: Vec3 = [0.7, 0.85, 1.0];
+  const carL: number[] = [], carGl: number[] = [];
   for (let i = 0; i < N; i++) { carL.push(lights.length); addLight(new THREE.Vector3(), new THREE.Vector3(...COLD), 0.6, 8); carGl.push(glints.length); addGlint(new THREE.Vector3(), COLD, 0.6, 0.12); }
   const headL = lights.length; addLight(new THREE.Vector3(), new THREE.Vector3(1, 0.95, 0.85), 4, 45, new THREE.Vector3(0, 0, -1), Math.cos(0.3));
   const headG = glints.length; addGlint(new THREE.Vector3(), WHITE, 3.0, 0.5);
@@ -909,7 +950,7 @@ const train = (() => {
   beam.userData.live = true;
   const Y = new THREE.Vector3(0, -1, 0), d = new THREE.Vector3(), p = new THREE.Vector3();
   // Place the train: s is the nose's place on the track, dir its heading.
-  function place(s, dir, sea) {
+  function place(s: number, dir: number, sea: SeaReflector | null) {
     shape.lay(s, dir, path, (i, x, z, yaw) => {
       cars[i].position.set(x, DECK, z);
       cars[i].rotation.y = yaw;
@@ -933,7 +974,7 @@ const train = (() => {
     pos.needsUpdate = true;
   }
   let on = true;
-  function show(v) { on = v; for (const c of cars) c.visible = v; lamps.visible = beam.visible = v; }
+  function show(v: boolean) { on = v; for (const c of cars) c.visible = v; lamps.visible = beam.visible = v; }
   // The bake turns these lamps off, so no train light stays on the deck.
   return { place, show, SPAN, lightIdx: [...carL, headL], get on() { return on; } };
 })();
@@ -942,8 +983,8 @@ train.place(175, 1, null);
 /* ---------- end train ---------- */
 
 /* ---------- port: a dense complex strung along the horizon ---------- */
-const tops = [];
-const buildings = [];
+const tops: THREE.Vector3[] = [];
+const buildings: { x: number; z: number; top: number; w: number; d: number }[] = [];
 {
   // Blocks with setbacks; front rows lower, back rows taller.
   for (let i = 0; i < 110; i++) {
@@ -1002,7 +1043,7 @@ const buildings = [];
   }
   // Two cooling towers with lit plumes.
   for (const [x, z] of [[CX - 700, QUAY - 150], [CX - 590, QUAY - 230]]) {
-    const pts = [];
+    const pts: THREE.Vector2[] = [];
     for (let k = 0; k <= 12; k++) { const y = k / 12 * 120, wy = (y - 88) / 88; pts.push(new THREE.Vector2(30 + 18 * wy * wy * (y < 88 ? 1 : 0.35), y)); }
     const g = new THREE.LatheGeometry(pts, 48);
     g.translate(x, 0, z);
@@ -1049,7 +1090,7 @@ const buildings = [];
   }
   // The terminal block footprint, as a test on a world point.
   const blockC = atX(PORTAL_S + 40);
-  const inBlock = (x, z) => {
+  const inBlock = (x: number, z: number) => {
     const dx = x - blockC.x, dz = z - blockC.z;
     const a = dx * blockC.tan.x + dz * blockC.tan.y, b = dz * blockC.tan.x - dx * blockC.tan.y;
     return Math.abs(a) < 43 && Math.abs(b) < 33;
@@ -1103,7 +1144,7 @@ const search = (() => {
   orbs.push({ pos: src, color: [0.75, 0.85, 1], k: 0.3, size: 0.9 });
   const Y = new THREE.Vector3(0, -1, 0);
   // Aim the beam; it ends where it meets the cloud deck.
-  function aim(x, z) {
+  function aim(x: number, z: number) {
     dir.set(x, 1, z).normalize();
     const len = (CLOUD_Y - src.y) / dir.y;
     k2.uSearchHit.value.copy(src).addScaledVector(dir, len);
@@ -1124,11 +1165,11 @@ const search = (() => {
 }
 
 // Bake static geometry into a few draw calls.
-if (parts.length) scene.add(new THREE.Mesh(mergeGeometries(parts), concrete));
-if (castParts.length) scene.add(new THREE.Mesh(mergeGeometries(castParts), precast));
-if (railParts.length) scene.add(new THREE.Mesh(mergeGeometries(railParts), railMat));
-if (facadeParts.length) scene.add(new THREE.Mesh(mergeGeometries(facadeParts), facade));
-if (glowParts.length) scene.add(new THREE.Mesh(mergeGeometries(glowParts), glowMat));
+if (parts.length) scene.add(new THREE.Mesh(mergeGeometries(parts)!, concrete));
+if (castParts.length) scene.add(new THREE.Mesh(mergeGeometries(castParts)!, precast));
+if (railParts.length) scene.add(new THREE.Mesh(mergeGeometries(railParts)!, railMat));
+if (facadeParts.length) scene.add(new THREE.Mesh(mergeGeometries(facadeParts)!, facade));
+if (glowParts.length) scene.add(new THREE.Mesh(mergeGeometries(glowParts)!, glowMat));
 {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(flares.pos, 3));
@@ -1298,7 +1339,7 @@ const sea = new Reflector(new THREE.PlaneGeometry(60000, 60000, 1, 1), {
       gl_FragColor = vec4(col, 1.0);
     }`,
   },
-});
+}) as SeaReflector;
 sea.rotation.x = -Math.PI / 2;
 sea.position.set(0, 0, -2000);
 sea.updateMatrixWorld();
@@ -1308,11 +1349,11 @@ sea.onBeforeRender = () => {};
 // Rides render the mirror on every second call.
 // The sea keeps the last mirror between calls.
 let mirrorTick = 0;
-const mirrorHalf = function (...a) { if ((mirrorTick++ & 1) === 0) mirror.apply(this, a); };
+const mirrorHalf = function (this: THREE.Object3D, ...a: Parameters<typeof mirror>) { if ((mirrorTick++ & 1) === 0) mirror.apply(this, a); };
 
 /* ---------- K2: precipitation ---------- */
 // Light rain around the camera; drops brighten where light falls on them.
-let rain;
+let rain: THREE.Points;
 {
   const n = 2500, pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
@@ -1359,11 +1400,11 @@ let rain;
 /* ---------- end K2 ---------- */
 
 /* Framing: a low, wide shot beside the causeway; portrait stacks it. */
-const CAM = {
+const CAM: Record<'w' | 'p', CamPose> = {
   w: { fov: 44, px: 0, py: 55, pz: 110, tx: -70, ty: -68, tz: -1500 },
   p: { fov: 66, px: 40, py: 120, pz: 230, tx: -60, ty: -100, tz: -1500 },
 };
-function frame(w, h, pr) {
+function frame(w: number, h: number, pr: number) {
   camera.aspect = w / h;
   const c = w >= h ? CAM.w : CAM.p;
   camera.fov = c.fov;
@@ -1393,7 +1434,7 @@ scene.remove(sea);
 scene.add(statics, live, skyG);
 // Additive light adds colour but keeps the bake's coverage alpha.
 statics.traverse(o => {
-  for (const m of [].concat(o.material || [])) {
+  for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material || [])) {
     if (m.blending !== THREE.AdditiveBlending) continue;
     m.blending = THREE.CustomBlending;
     m.blendEquation = THREE.AddEquation;
@@ -1601,7 +1642,7 @@ comp.renderOrder = -100;
 scene.add(comp);
 const clearC = new THREE.Color();
 // Bake: mirror, then the still scene with depth, then the sea's fog.
-function bake(renderer) {
+function bake(renderer: THREE.WebGLRenderer) {
   bakeWith = renderer;
   scene.remove(sea);
   const { w, h, pr } = view;
@@ -1617,7 +1658,7 @@ function bake(renderer) {
   camera.updateMatrixWorld();
   statics.visible = true; live.visible = false; comp.visible = false;
   skyG.visible = true;
-  mirror.call(sea, renderer, scene, camera);
+  (mirror as (this: THREE.Object3D, renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) => void).call(sea, renderer, scene, camera);
   mirrorM.copy(su.textureMatrix.value).multiply(sea.matrixWorld.clone().invert());
   skyG.visible = false;
   renderer.setClearColor(0x000000, 0);
@@ -1625,8 +1666,8 @@ function bake(renderer) {
   renderer.setRenderTarget(fogRT); renderer.clear(); renderer.render(fogScene, camera);
   // Normals: see-through parts stay out, so they never take train light.
   normRT.setSize(Math.round(w * pr), Math.round(h * pr));
-  const hid = [];
-  statics.traverse(o => { if (o.visible && [].concat(o.material || []).some(m => m.transparent)) { o.visible = false; hid.push(o); } });
+  const hid: THREE.Object3D[] = [];
+  statics.traverse(o => { if (o.visible && ([] as THREE.Material[]).concat((o as THREE.Mesh).material || []).some(m => m.transparent)) { o.visible = false; hid.push(o); } });
   scene.overrideMaterial = normalMat;
   renderer.setRenderTarget(normRT); renderer.clear(); renderer.render(scene, camera);
   scene.overrideMaterial = null;
@@ -1645,7 +1686,7 @@ function bake(renderer) {
     if (!chase.fresh) {
       camera.position.copy(shotP);
       camera.lookAt(shotA);
-      lens(chase.fov);
+      lens(chase.fov!);
     }
   }
 }
@@ -1663,11 +1704,11 @@ const END = PORTAL_S + 32, START = -160;
 let time = 0, rt = 0, paceNow = 1, parked = false;
 // A parked train (QA) holds still at any speed setting.
 const speed = () => (parked ? 0 : run.v);
-const smoother = x => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (6 * x - 15) + 10); };
+const smoother = (x: number) => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (6 * x - 15) + 10); };
 // The train eases out over 6 s.
 // It brakes over its last 220 m.
 // The stop point is the hide point.
-function trainSpeed(s, dir, t) {
+function trainSpeed(s: number, dir: number, t: number) {
   const cruise = speed();
   if (cruise <= 0) return 0;
   const d = dir > 0 ? END + train.SPAN - s : s - (START - train.SPAN);
@@ -1680,13 +1721,13 @@ function trainSpeed(s, dir, t) {
 const aimNow = new THREE.Vector2(-0.5, 0.55), aimTo = new THREE.Vector2();
 let steering = false, steerEase = 0;
 // Ripples: four slots, reused oldest first.
-const rips = sea.material.uniforms.uRip.value;
+const rips: THREE.Vector4[] = sea.material.uniforms.uRip.value;
 let ripN = 0;
 const ray = new THREE.Raycaster(), hit = new THREE.Vector3();
 const seaPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const cloudPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), CLOUD_Y);
 // pace eases ambient motion: 1 awake, 0 asleep; user acts keep running.
-function update(dt, pace) {
+function update(dt: number, pace: number) {
   time += dt * pace;
   rt += dt;
   k2.uTime.value = time;
@@ -1721,7 +1762,7 @@ function update(dt, pace) {
     trainU.uTD.value[i].copy(lightU.uLD.value[li]);
   });
   const gx = comp.material.uniforms.uGX.value;
-  su.uGP.value.forEach((g, i) => { gv.set(g.x, g.y, g.z).project(camera); gx[i] = gv.z < 1 ? gv.x : 9; });
+  su.uGP.value.forEach((g: THREE.Vector4, i: number) => { gv.set(g.x, g.y, g.z).project(camera); gx[i] = gv.z < 1 ? gv.x : 9; });
 }
 const gv = new THREE.Vector3();
 function sendTrain() {
@@ -1729,7 +1770,7 @@ function sendTrain() {
   run.user = true;
 }
 // A tap on the water drops a ripple; a tap on the sky sends a train.
-function tap(ndc) {
+function tap(ndc?: THREE.Vector2) {
   if (!ndc) return sendTrain();
   // A tap during the ease back does nothing.
   if (chase.mode === 2) return;
@@ -1743,7 +1784,7 @@ function tap(ndc) {
   } else sendTrain();
 }
 // Drag or hold aims the searchlight at the cloud under the pointer.
-function steer(ndc) {
+function steer(ndc: THREE.Vector2) {
   ray.setFromCamera(ndc, camera);
   const d = ray.ray.direction;
   if (d.y > 0.01 && ray.ray.intersectPlane(cloudPlane, hit)) {
@@ -1758,10 +1799,10 @@ function release() { steering = false; }
 
 /* ---------- chase: a tap on the train rides a low camera beside it ---------- */
 // Mode 0 is the wide shot, 1 rides, 2 eases back to the wide shot.
-const chase = { mode: 0, t: 0, s: 0, k0: 1, fresh: false };
+const chase: { mode: number; t: number; s: number; k0: number; fresh: boolean; fov?: number } = { mode: 0, t: 0, s: 0, k0: 1, fresh: false };
 // The camera rides this far off the track, on this side, this far ahead.
 const SIDE = 1, OFF = 16, LEAD = 45, REL = 16, IN = 2.2, OUT = 2.6, FOV = 30;
-let bakeWith = null;
+let bakeWith: THREE.WebGLRenderer | null = null;
 const camP = new THREE.Vector3(), lookT = new THREE.Vector3(), wideP = new THREE.Vector3(), wideT = new THREE.Vector3();
 const smooth = smoother;
 // The ride camera stops this far short of the block face.
@@ -1774,22 +1815,22 @@ const goalP = new THREE.Vector3(), goalA = new THREE.Vector3();
 const shotP = new THREE.Vector3(), shotA = new THREE.Vector3();
 // A critically damped spring has omega = 2 / tau.
 // The step is exact.
-function spring(cur, vel, goal, dt, tau = 0.35) {
+function spring(cur: THREE.Vector3, vel: THREE.Vector3, goal: THREE.Vector3, dt: number, tau = 0.35) {
   const w = 2 / tau, e = Math.exp(-w * dt);
-  for (const a of ['x', 'y', 'z']) {
+  for (const a of ['x', 'y', 'z'] as const) {
     const x = cur[a] - goal[a], t = vel[a] + w * x;
     cur[a] = goal[a] + (x + t * dt) * e;
     vel[a] = (vel[a] - w * t * dt) * e;
   }
 }
 // A moving camera cannot use the bake, so the still parts draw live.
-function setLive(on) {
+function setLive(on: boolean) {
   statics.visible = skyG.visible = on;
   comp.visible = !on;
   sea.onBeforeRender = on ? mirrorHalf : () => {};
   if (on) scene.add(sea); else scene.remove(sea);
 }
-function lens(fov) {
+function lens(fov: number) {
   camera.fov = fov;
   camera.updateProjectionMatrix();
   const vf = THREE.MathUtils.degToRad(fov);
@@ -1807,7 +1848,7 @@ function startChase() {
 }
 // The ease back starts from the ride's current blend.
 function endChase() { if (chase.mode === 1) { chase.k0 = smooth(Math.min(1, chase.t / IN)); chase.mode = 2; chase.t = 0; } }
-function updateChase(dt) {
+function updateChase(dt: number) {
   if (!chase.mode) return;
   chase.t += dt;
   const dir = run.dir;
@@ -1857,7 +1898,7 @@ function updateChase(dt) {
 }
 // A tap within 40 px of the train starts a ride.
 // Only the cars short of the mouth count.
-function hitTrain(ndc) {
+function hitTrain(ndc: THREE.Vector2) {
   for (let d = 0; d <= train.SPAN; d += 6) {
     const ts = run.s - run.dir * d;
     if (ts >= PORTAL_S) continue;
@@ -1872,18 +1913,18 @@ function hitTrain(ndc) {
 const lively = () => run.user || steering || steerEase > 0 || rips.some(r => rt - r.z < 7) || (train.on && paceNow > 0) || chase.mode > 0;
 // Lower applies the quality rung, down or back up.
 // Rung 2 and up hide the rain.
-function lower(rung) {
+function lower(rung: number) {
   rain.visible = rung < 2;
 }
 
 // Dispose frees every geometry, material and texture this scene made.
   function dispose() {
     sea.dispose(); backRT.dispose(); fogRT.dispose(); normRT.dispose(); normalMat.dispose();
-    fogScene.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+    fogScene.traverse(o => { (o as THREE.Mesh).geometry?.dispose(); (o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>).material?.dispose(); });
     statics.visible = skyG.visible = true;
     scene.traverse(o => {
-      o.geometry?.dispose();
-      for (const m of [].concat(o.material || [])) { for (const v of Object.values(m.uniforms || {})) v.value?.isTexture && v.value.dispose(); m.map?.dispose(); m.dispose(); }
+      (o as THREE.Mesh).geometry?.dispose();
+      for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material || [])) { for (const v of Object.values((m as THREE.ShaderMaterial).uniforms || {})) v.value?.isTexture && v.value.dispose(); (m as THREE.MeshBasicMaterial).map?.dispose(); m.dispose(); }
     });
   }
 
@@ -1891,11 +1932,11 @@ function lower(rung) {
 // Each knob: group, key, label, range, step, default, and what it sets.
 // bake: true knobs change the matte painting, so the page re-bakes.
 const U = k2;
-const col3 = (v3) => ({ get: () => '#' + new THREE.Color(v3.x, v3.y, v3.z).getHexString(), set: hex => { const c = new THREE.Color(hex); v3.set(c.r, c.g, c.b); } });
-const uni = (u) => ({ get: () => u.value, set: v => { u.value = v; } });
-const TUNE = [];
-function knob(group, key, label, min, max, step, io, bake = false) { TUNE.push({ group, key, label, min, max, step, bake, def: io.get(), ...io }); }
-function colour(group, key, label, v3, bake = false) { const io = col3(v3); TUNE.push({ group, key, label, type: 'color', bake, def: io.get(), ...io }); }
+const col3 = (v3: THREE.Vector3) => ({ get: () => '#' + new THREE.Color(v3.x, v3.y, v3.z).getHexString(), set: (hex: string) => { const c = new THREE.Color(hex); v3.set(c.r, c.g, c.b); } });
+const uni = (u: { value: number }) => ({ get: () => u.value, set: (v: number) => { u.value = v; } });
+const TUNE: TuneKnob[] = [];
+function knob(group: string, key: string, label: string, min: number, max: number, step: number, io: { get: () => number; set: (v: number) => void }, bake = false) { TUNE.push({ group, key, label, min, max, step, bake, def: io.get(), ...io }); }
+function colour(group: string, key: string, label: string, v3: THREE.Vector3, bake = false) { const io = col3(v3); TUNE.push({ group, key, label, type: 'color', bake, def: io.get(), ...io }); }
 // Colour.
 colour('Colour', 'amber', 'Port amber', U.uAmber.value, true);
 colour('Colour', 'cool', 'Cool air', U.uCool.value, true);
@@ -1941,9 +1982,9 @@ knob('Motion', 'speed', 'Train speed', 2, 80, 0.5, { get: () => run.v, set: v =>
 knob('Motion', 'pause', 'Pause between trains', 0, 30, 0.5, { get: () => runPause, set: v => { runPause = v; } });
 knob('Motion', 'rain', 'Rain', 0, 3, 0.01, uni(U.uRainK));
 // Camera, per orientation.
-for (const [o, name] of [['w', 'Camera (wide)'], ['p', 'Camera (portrait)']]) {
+for (const [o, name] of [['w', 'Camera (wide)'], ['p', 'Camera (portrait)']] as ['w' | 'p', string][]) {
   const c = CAM[o];
-  const io = k => ({ get: () => c[k], set: v => { c[k] = v; frame(view.w, view.h, view.pr); } });
+  const io = (k: keyof CamPose) => ({ get: () => c[k], set: (v: number) => { c[k] = v; frame(view.w, view.h, view.pr); } });
   knob(name, o + 'fov', 'Lens (fov)', 15, 100, 0.5, io('fov'), true);
   knob(name, o + 'px', 'Position x', -800, 800, 1, io('px'), true);
   knob(name, o + 'py', 'Height', 5, 600, 1, io('py'), true);
@@ -1954,7 +1995,7 @@ for (const [o, name] of [['w', 'Camera (wide)'], ['p', 'Camera (portrait)']]) {
 }
 // Tom's Port look, pasted from the tune panel's Copy JSON.
 // Post keys (expo, bloom, orbs, vignette, grain, tint) live in post below.
-const LOOK = {
+const LOOK: Record<string, number | string> = {
   amber: '#a67117', deep: '#000000',
   zen: 1.77, dome: 0.042, bankGlow: 0.19, cloudK: 1.72, cloudLo: 0.24, cloudHi: 0.69, gap: 0.013,
   windX: -20, windZ: -13.5, cloudY: 300,
@@ -1974,7 +2015,7 @@ if (new URLSearchParams(location.search).has('ride')) startChase();
 const tune = {
   list: TUNE,
   // set returns true when the matte painting needs a re-bake.
-  set(key, v) { const k = TUNE.find(t => t.key === key); if (!k) return false; k.set(v); return k.bake; },
+  set(key: string, v: number | string) { const k = TUNE.find(t => t.key === key); if (!k) return false; k.set(v); return k.bake; },
 };
 /* ---------- end tune ---------- */
 
