@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<style>html { background: oklch(0.16 0.012 275); }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TV tree models</title>
+<link rel="stylesheet" href="../shared/stim.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<link rel="modulepreload" href="../shared/stim.js">
+<link rel="modulepreload" href="./channels.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<style>
+/* TV tree models: a workbench page. */
+:root { --stage: oklch(0.15 0.03 285); }
+.stage--tvtree canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main>
+    <div class="stage stage--tvtree" id="stage" tabindex="0" role="application" aria-label="Every TV tree model, one at a time, on an orbit camera. Drag to turn the view. Scroll to zoom.">
+      <p class="fail" hidden>This viewer cannot run in this browser. It needs WebGL 2.</p>
+    </div>
+  </main>
+</div>
+
+<script type="module" src="./dist/viewer.js" onerror="document.querySelector('#stage .fail').hidden = false"></script>
+</body>
+</html>

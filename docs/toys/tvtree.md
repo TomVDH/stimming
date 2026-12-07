@@ -65,6 +65,7 @@ To write.
 | `channels.js`, `channels-classic.js` | The channel libraries |
 | `channels.html` | The contact sheet |
 | `lab.html` | The older four-tree lab |
+| `viewer.html` | The model viewer, `noindex`: every set kind, the tree, shrubs, lantern and spark on an orbit camera |
 <!-- /gen:files -->
 
 ## Render pipeline

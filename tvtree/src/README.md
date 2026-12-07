@@ -31,13 +31,15 @@ A new module that does work on load goes into the chain at its place.
 | `input.ts` | Pointer, arrow keys, wheel and pinch |
 | `acts.ts` | The bar acts and their keys |
 | `main.ts` | The start, in idle slices |
+| `viewer.ts` | The model viewer (`../viewer.html`): every model alone, on an orbit camera |
 
 ## Models
 
 - A model builder returns geometry, a mesh or a group, and adds nothing to the scene.
 - The backdrop, ground and shrubs take their shader material from `world/scenery.ts`.
 - A TV kind is a `TvKind` in `models/tv/<kind>.ts`: a spec, a body, a topper, and optional details, legs and round.
-- `buildSet(def)` builds any kind from a `SetDef`.
+- `buildSet(def)` builds any kind from a `SetDef`. The viewer builds each kind with it.
+- The viewer imports no chain module except `lib.ts`: the toy's bar, sound and input stay out.
 
 ## Types and shaders
 
