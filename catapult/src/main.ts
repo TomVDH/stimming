@@ -98,10 +98,10 @@ type GasNum = 'emitTemperature' | 'emitDensity' | 'emitGain' | 'roundFade' | 'bu
   | 'turbulence' | 'turbFrequency' | 'vorticity' | 'velDamping' | 'skyShadow' | 'sunStep' | 'tMax' | 'intensity' | 'glowSpread'
   | 'glowGain' | 'glowAge' | 'shadowAbsorption' | 'shadowAmbient' | 'asymmetry' | 'heatGain' | 'shimSize' | 'shimSpeed'
   | 'shimFlow' | 'flute' | 'fluteW' | 'fluteLen' | 'dissipation' | 'occFloor' | 'occMin' | 'occGain' | 'tailSoot' | 'jetSpread'
-  | 'cooling' | 'coreHeat' | 'coreSoot' | 'time';
+  | 'cooling' | 'coreHeat' | 'coreSoot' | 'time' | 'emitCount';
 type GasU = Record<GasNum, UN> & {
   feed: U2; sootWin: U2; sootR: U2;
-  jetP: U3[]; jetA: U4[]; jetK: U4[]; origin: U3; lightPos: U3; sunDir: U3; dia: U3;
+  jetP: U3[]; jetA: U4[]; jetK: U4[]; origin: U3; wind: U3; lightPos: U3; sunDir: U3; dia: U3;
   startColor: UC; midColor: UC; endColor: UC; ambient: UC; smokeTint: UC; sunAlbedo: UC; sunCol: UC;
 };
 type Vol = { mesh: THREE.Object3D, heatMesh: THREE.Object3D };
@@ -114,6 +114,9 @@ let post: Post;
 let gasF: Fire;
 let gu: GasU;
 let volF: Vol;
+// The catapult steam: a second gas, low and long, along the track.
+let steam: Fire;
+let su: GasU;
 let P: Plume[] = [];
 let ready = false;
 let cssW = 1, cssH = 1;
@@ -132,6 +135,14 @@ const volLamps: THREE.PointLight[] = [];
 // The exhaust box: 16 m aft of the nozzles, 5 m tall, its floor on the deck.
 const FBOX: [number, number, number] = [16, 5, 6];
 const FCENTER: [number, number, number] = [0, FBOX[1] / 2, 0];
+// The steam box: from aft of the eye to past the shuttle's run in view.
+const SBOX: [number, number, number] = [84, 9, 10];
+const S_AFT = 56;
+// Steam points: three rows along the slot, every 0.25 m.
+const S_STEP = 0.25, S_ROWS = 3;
+let steamPts = 0;
+// The relative wind over the deck blows from the bow.
+const DECK_WIND = -5;
 
 function grey(c: number, rough = 0.8) {
   return new THREE.MeshStandardNodeMaterial({ color: c, roughness: rough, metalness: 0.2 });
@@ -254,7 +265,39 @@ async function setup() {
     const l = new THREE.PointLight(0xff7a30, 0, 40, 2); scene.add(l); nozzleLamps.push(l);
     const v = new THREE.PointLight(0xff7a30, 0, 40, 2); volScene.add(v); volLamps.push(v);
   }
+  // The steam: the same gas, cold and white, fed from points along the slot.
+  // About 285,000 cells of 0.3 m.
+  steam = createFire({ THREE, TSL, curl, renderer, grid: [280, 30, 34], size: SBOX, center: [0, SBOX[1] / 2, 0], pressure: 6, emitMax: 1200 });
+  su = steam.u as unknown as GasU;
+  su.origin.value.set(S_AFT + SBOX[0] / 2, 0, CAT.z);
+  for (let i = 0; i < 4; i++) { su.jetP[i].value.set(0, -100, 0); su.jetK[i].value.set(0, 0, 0, 0.4); }
+  // Steam does not glow; it only scatters the lamps and the moon.
+  su.intensity.value = 0; su.glowGain.value = 0;
+  su.emitTemperature.value = 1.2; su.emitDensity.value = 120;
+  su.buoyancy.value = 0.8; su.weight.value = 0;
+  su.turbulence.value = 5; su.turbFrequency.value = 6; su.vorticity.value = 8;
+  // The damping holds the wind's push to about 8 m/s, a cell a step.
+  su.velDamping.value = 0.6; su.cooling.value = 0.8; su.dissipation.value = 0.6; su.tMax.value = 2;
+  su.smokeTint.value.setRGB(0.86, 0.88, 0.9); su.sunAlbedo.value.setRGB(0.9, 0.9, 0.92);
+  // Night sky and deck glow keep the steam pale grey far from the floods.
+  su.ambient.value.setRGB(0.3, 0.31, 0.35);
+  su.shadowAbsorption.value = 1.6; su.shadowAmbient.value = 0.25; su.asymmetry.value = 0.4; su.skyShadow.value = 1.2;
+  su.heatGain.value = 0;
+  su.sunDir.value.set(800, 600, -500).normalize(); su.sunCol.value.setRGB(0.3, 0.36, 0.5);
+  su.wind.value.set(DECK_WIND, 0, 0);
+  const pts: number[] = [];
+  for (let x = S_AFT + 0.5; x < S_AFT + SBOX[0] - 0.5; x += S_STEP) for (let r = 0; r < S_ROWS; r++) pts.push(x, 0.15, CAT.z + (r - 1) * 0.18);
+  steamPts = steam.setEmitters(pts);
+  const sv = (steam.volume as unknown as VolumeFn)({ steps: 80, lift: 0, sceneZ: post.sceneZ, flowHaze: false });
+  volScene.add(sv.mesh);
+  heatScene.add(sv.heatMesh);
+  sv.mesh.position.set(S_AFT + SBOX[0] / 2, SBOX[1] / 2, CAT.z);
+  sv.heatMesh.position.copy(sv.mesh.position);
+  // The deck floods light the steam in its own scene.
+  for (const [x, z] of [[62, 30], [110, 30]]) { const l = new THREE.PointLight(0xffc88a, 900, 120, 2); l.position.set(x, 18, z); volScene.add(l); }
+  su.lightPos.value.set(86, 18, 30);
   await gasF.compile();
+  await steam.compile();
   return renderer;
 }
 
@@ -362,6 +405,8 @@ function step(dt: number) {
     gasClock = (gasClock + SIM_DT * 0.55) % 1000;
     gu.time.value = gasClock;
     gasF.step(SIM_DT * tune.xSSpeed);
+    su.time.value = gasClock;
+    steam.step(SIM_DT);
     simAcc -= SIM_DT;
   }
   return busy;
@@ -406,6 +451,13 @@ function pose() {
     volLamps[i].position.copy(nozzleLamps[i].position);
     volLamps[i].intensity = nozzleLamps[i].intensity * 0.3;
   }
+  // The slot leaks a thin steam along the whole track.
+  // The shot vents a burst behind the shuttle as it runs.
+  const shuttle = CAT.x0 + 6.5 + jet.x;
+  const vent = jet.phase === 'shot' ? Math.exp(-jet.t / 2.2) : 0;
+  const behind = Math.max(0, Math.floor((Math.min(shuttle, S_AFT + SBOX[0]) - S_AFT - 0.5) / S_STEP) * S_ROWS);
+  su.emitCount.value = vent > 0.02 ? Math.min(steamPts, behind) : steamPts;
+  su.emitGain.value = vent > 0.02 ? 0.08 + 1.0 * vent : 0.08;
   // The exhaust box lies aft of the nozzles on the catapult start.
   const bx = CAT.x0 + NOZ_DX - FBOX[0] / 2 + 1.5;
   f.origin.value.set(bx, 0, CAT.z);
@@ -502,7 +554,7 @@ whenVisible(stage, (on: boolean) => {
 onReducedChange((on: boolean) => { frozen = on; wake(); });
 new ResizeObserver(() => resize()).observe(stage);
 // ?qa hands the camera and the state to a check script.
-if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __cat: { CAM, CAT, jet, eng, tune, frame3, touch, applyTune: () => applyTune() } });
+if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __cat: { CAM, CAT, jet, eng, tune, frame3, touch, applyTune: () => applyTune(), steam: () => su, gas: () => gu, post: () => post } });
 
 mark('build');
 try {
