@@ -61,7 +61,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 
 Two views, picked by Dev › Zoom › Views (Tom, 2026-12-06: plain controls for now; each world gets its own crest views later).
 
-- Orbit (default): the full view's eye and the player's Lens, nearer or farther. z 2 is the full view; below it the eye closes in, ×1.28 a step, to ×1.64 at z 0, where the disc spans 1.08 of the open stage, 20 % over the whole disc (Tom, 2026-12-07: 'make max zoom go 20% closer'; it was ×13.9, then ×10.4, then ×1.36); past it the view pulls back to ×32. One follower pair with a 0.12 s time constant, no stops. The rail reads `near ×N` or `full ×N` and hides the stop notches.
+- Orbit (default): the full view's eye and the player's Lens, nearer or farther. z 2 is the full view; below it the eye closes in, ×1.40 a step, to ×1.96 at z 0, where the disc spans 1.30 of the open stage (Tom, 2026-12-07: 'make max zoom go 20% closer', twice; it was ×13.9, then ×10.4, then ×1.36, then ×1.64); past it the view pulls back to ×32. One follower pair with a 0.12 s time constant, no stops. The rail reads `near ×N` or `full ×N` and hides the stop notches.
 - Crest: Star Chart's zoom, ported: two critically damped followers, sticky stops, magnets, the rail, as below.
 
 | Stop | z | Framing (Dev rows) |

@@ -1,11 +1,11 @@
 ---
 # stimming-84k9
 title: 'Planetarium: the closest zoom stop goes 20% closer'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T07:48:54Z
-updated_at: 2026-12-07T07:49:01Z
+updated_at: 2026-12-07T09:04:20Z
 parent: stimming-f492
 ---
 
@@ -17,3 +17,7 @@ Tom, 2026-12-07: 'please make max zoom go 20% closer than what it does currently
 - [x] Zoom tests and the doc's Orbit, Long lens and glide lines
 - [x] Commit and push
 - [ ] Tom's look
+
+## Second step (2026-12-07)
+
+Tom asked for another 20 %: NEAR = 1.2 * 1.2 * 0.9 / 0.66, the disc spans 1.30 of the open stage, the rail reads near ×2.0. The Lens setting moves only the eye's distance, so it cancels none of it. Tom: 'Looks right, commit'.
