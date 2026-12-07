@@ -65,6 +65,7 @@ export const ui = initPage({ id: TOY, bar: {
     { type: 'choice', id: 'season', group: 'Earth', label: 'Season', hint: "The land's colour: Today blends January and July by the date.", value: 'today', persist: true,
       options: [{ value: 'today', label: 'Today' }, { value: 'jan', label: 'January' }, { value: 'jul', label: 'July' }], onPick: () => H.earth() },
     { type: 'slider', id: 'glint', group: 'Earth', label: 'Glint', hint: "The sea's roughness: smaller gives a tighter, brighter glint.", min: 0.05, max: 0.6, step: 0.01, value: 0.25, persist: true, onInput: () => H.earth() },
+    { type: 'slider', id: 'air', group: 'Earth', label: 'Air', hint: "The air's light: 1 matches the Sun's.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'relief', group: 'Earth', label: 'Relief', hint: 'How strongly the mountains shade the light.', min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
       options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => H.card() },

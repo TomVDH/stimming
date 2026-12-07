@@ -7,6 +7,7 @@ import { canvas, fail, introDone, markReady, stage } from './setup.ts';
 import { state } from './state.ts';
 import { createView, FULL_LENS, PHASE, SUN } from './view/view.ts';
 import { earthMaterial, loadEarthMaps, seasonOf } from './world/earth.ts';
+import { makeAir } from './world/air.ts';
 import { makeRig, type Stops } from './view/rig.ts';
 import { bindInput } from './view/input.ts';
 import { NOTCH, Z_MAX, orbitText, zoomText } from './view/zoom.ts';
@@ -50,6 +51,10 @@ try {
     globes[id].group.visible = id === state.world;
     turner.add(globes[id].group);
   }
+  // Earth's air: the shell holds the limb; Earth's material, the ground.
+  const air = makeAir(SUN);
+  globes.earth.spin.add(air.mesh);
+  if (earth) air.apply(earth.material);
   const days = () => WORLDS[state.world].dayH / 24;
   // The turn rate eases to a new pick on a log scale, as Star Chart's.
   const target = () => Math.abs(spinRate(days(), state.rate));
@@ -119,6 +124,8 @@ try {
   H.zoom = dz => { if (!tray()?.isOpen) { rig.zoomBy(dz); loop.wake(); } };
   H.camera = () => loop.request();
   H.earth = () => {
+    air.strength.value = 3 * n('air');
+    loop.request();
     if (!earth) return;
     const pick = String(ui.setting('season').value);
     earth.season.value = pick === 'jan' ? 0 : pick === 'jul' ? 1 : seasonOf(new Date());

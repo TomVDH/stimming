@@ -45,7 +45,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | W, [ and ], T, L, scroll, drag, I |
 | Settings | Quality |
-| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Relief. Zoom: Views (Orbit, Crest). Card: Card style, Card (plays the card now). All rows but Card persist |
+| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Air, Relief. Zoom: Views (Orbit, Crest). Card: Card style, Card (plays the card now). All rows but Card persist |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -113,7 +113,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 69 | The page |
-| `src/main.ts` | 158 | Boot: the view, the globes, the rig, the rail, the loop, the bar's handlers, the card and the clock |
+| `src/main.ts` | 165 | Boot: the view, the globes, the rig, the rail, the loop, the bar's handlers, the card and the clock |
 | `src/setup.ts` | 23 | The stage, the canvas, storage, the intro and its end |
 | `src/state.ts` | 15 | The picked world and turn speed |
 | `src/backend.ts` | 28 | WebGPU or WebGL2, and the start deadline |
@@ -127,8 +127,10 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/bodies.ts` | 45 | The worlds' sizes, shapes, tilts, days, distances and axes |
 | `src/world/globe.ts` | 31 | A world's globe: shape, tilt, turn; the grey test globe until it has a surface |
 | `src/world/earth.ts` | 39 | Earth's maps and material: season blend, relief, sea glint, night lights |
+| `src/world/air.ts` | 118 | Earth's air in TSL: the ray march, the limb shell, and the air on Earth's material |
+| `src/world/airtables.ts` | 128 | Earth's air as numbers: constants, the transmittance and multiple-scatter tables |
 | `maps/` | 616 KB | Earth's guide maps (`CREDITS.md`) |
-| `src/ui/bar.ts` | 122 | The bar, the keys, the camera's and the card's Dev rows |
+| `src/ui/bar.ts` | 123 | The bar, the keys, the camera's and the card's Dev rows |
 | `src/ui/glyphs.ts` | 32 | The tray icons |
 | `src/ui/info.ts` | 46 | The card, the article and the turn clock from the catalog kit |
 | `src/ui/orbit.ts` | 51 | The card's orbit mark: the planets' orbits on a log scale, this body's lit |
@@ -141,6 +143,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Scene | Screen | Earth: `MeshPhysicalNodeMaterial`; Saturn: `MeshStandardNodeMaterial`, a TSL grid | One globe in the Sun's directional light |
+| Air shell | Screen, over Earth | `MeshBasicNodeMaterial`, a TSL ray march, 20 samples | A shell 100 km high, in the globe's own space; draws only the rays that miss the ground (the limb); premultiplied blend |
 
 Earth's material:
 
@@ -150,6 +153,10 @@ Earth's material:
 | Relief | `earth-relief.webp`, grey | A bump map; mountains shade the light at the terminator |
 | Sea | `earth-relief.webp`, alpha (0 is sea) | Sea roughness 0.25 (Glint), land 0.95; water's IOR 1.333 |
 | Night lights | `earth-night.webp` | Warm sodium light past the terminator, on the geometric normal |
+| Sunlight | The transmittance table | The Sun's light crosses the air down to the ground: it reddens and dims toward the terminator. Scales the colour and the glint |
+| Air | `outputNode`, the same ray march | The view crosses the air up: colour times the transmittance per channel, plus the air's light |
+
+The air follows Hillaire (2020). Rayleigh, Mie (g 0.8) and ozone, with Hillaire's constants; Earth's shadow softened over the Sun's disc. Two tables build on the CPU at start (about 0.3 s): transmittance, 256 × 64, on Bruneton's (2017) mapping; multiple scatter, 32 × 32, ground albedo 0.3. Both upload as half floats, so they filter on both backends. Each march step integrates exactly over its length.
 
 The card, the article and the clock are DOM over the stage.
 
@@ -159,6 +166,7 @@ The card, the article and the clock are DOM over the stage.
 |---|---|
 | Earth `season` | Today's date, or the Dev Season row |
 | Earth `glint`, `relief` | The Dev rows |
+| Air `strength` | 3 (the Sun's light) times the Dev Air row |
 
 ## Sound
 
@@ -182,7 +190,7 @@ None. Muted by default; no layers until Tom names them.
 | `stimming.planetarium.world` | The picked world |
 | `stimming.planetarium.rate` | The turn speed |
 | `stimming.planetarium.cardStyle` | The Dev card style |
-| `stimming.planetarium.season`, `.glint`, `.relief` | The Dev Earth rows |
+| `stimming.planetarium.season`, `.glint`, `.air`, `.relief` | The Dev Earth rows |
 | `stimming.planetarium.views` | The Dev Views row |
 | `stimming.planetarium.zoomWeight`, `.long*`, `.wide*`, `.blade` | The Dev camera rows |
 | `stimming.quality` | The shell's Quality pick, site-wide |
@@ -199,12 +207,14 @@ None. Muted by default; no layers until Tom names them.
 | Blue Marble: Next Generation, January and July 2004 (Reto Stöckli, NASA Earth Observatory) | Map: Earth's colour, the sea mask | Public domain (NASA) | `CREDITS.md`, credits page |
 | Black Marble 2016 (NASA Earth Observatory, Suomi NPP VIIRS) | Map: Earth's night lights | Public domain (NASA) | `CREDITS.md`, credits page |
 | Topography (Jesse Allen, NASA Earth Observatory; GEBCO data) | Map: Earth's relief | Public domain (NASA) | `CREDITS.md`, credits page |
+| Hillaire (2020), A scalable and production ready sky and atmosphere rendering technique; Bruneton (2017), precomputed atmospheric scattering | Method: the air's tables, constants and march | Published method; no code copied | Not needed |
 
 ## Tests and QA
 
 - `tests/planetarium-turn.test.mjs`: the turn rule.
 - `tests/planetarium-card.test.mjs`: the kit's ratio, compare mark and time words; the orbit scale; the card rows.
 - `tests/planetarium-zoom.test.mjs`: stop weights, pull back, the orbit's scale and words, followers, glide, the swing's blade, lens distance.
+- `tests/planetarium-air.test.mjs`: transmittance against the optical depths, the table's mapping, the multiple-scatter table.
 - `npm run build`, `npm run check`; the pane at `/planetarium/`, `?gl`, `?gpu`; 1280 px, 375 x 812, 812 x 375.
 
 ## Known issues
@@ -215,7 +225,7 @@ None. Muted by default; no layers until Tom names them.
 - On a phone, the glide in runs under the shell's mobile notice, as Star Chart's (`stimming-g1jb`).
 - On the full view the eye sees Saturn's rings from the north; the Sun lights their south face. Step 7 decides.
 - With no tone map yet, the sea glint's core clips to white.
-- The sea is near black until the air comes (step 4).
+- Close in, the 2048 px maps go soft and the night lights blocky.
 - Earth's season blends the colour only; the tilt toward the Sun stays fixed.
 
 ## Legacy build
