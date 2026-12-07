@@ -1,11 +1,11 @@
 ---
 # stimming-2e1i
 title: 'Wrecking ball: port to TypeScript'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T02:28:31Z
-updated_at: 2026-12-07T02:37:05Z
+updated_at: 2026-12-07T02:37:58Z
 parent: stimming-3s8z
 ---
 
@@ -17,7 +17,7 @@ Tom, 2026-12-06: "Yes, Wrecking ball". Gemini ports it. Track B item 8 of docs/p
 - [x] npm run build and npm run check: 0 errors for the toy
 - [x] Logic check (Claude): type-stripped src matches HEAD's files
 - [x] Frame check in the in-app pane (Claude): first frame, 0 errors, 0 404s
-- [ ] Swing check in the in-app pane: the pane was hidden, so no frames ran
+- [x] Swing check: skipped (Tom, 2026-12-06: "Skip the swing check")
 - [x] Review and commit (Claude)
 
 
@@ -72,3 +72,8 @@ Tom, 2026-12-06: "Yes, Wrecking ball". Gemini ports it. Track B item 8 of docs/p
 - Logic check: dust.ts matches HEAD; main, scene, sim and sound differ only by the 11 listed guards, each on a path that cannot happen or one where HEAD threw a TypeError.
 - Frame check: the first frame shows the ball, chain, wall and shadow; 0 console errors; no 404s.
 - Open: the swing itself. The pane was hidden, so requestAnimationFrame did not run.
+
+## Summary of Changes
+
+- Five modules moved to wreckingball/src/*.ts under strict; index.html loads ./dist/main.js; four stale modulepreload lines removed; tsconfig.json and src/README.md added.
+- Logic matches HEAD except 11 guards on paths that cannot happen. First frame checked; the swing check skipped on Tom's word.
