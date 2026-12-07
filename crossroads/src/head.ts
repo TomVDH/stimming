@@ -3,7 +3,7 @@
 // Units are metres. The head faces +z, toward the approach road.
 import {
   BackSide, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry,
-  Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NoColorSpace, Object3D, Path, Shape, SphereGeometry,
+  Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NoColorSpace, Object3D, Path, RepeatWrapping, Shape, SphereGeometry,
   SpotLight, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -31,10 +31,11 @@ const WARM = 0xffc58a;
 const paint = new MeshStandardMaterial({ color: 0x24282b, roughness: 0.62, metalness: 0.15 });
 const door = new MeshStandardMaterial({ color: 0x272b2e, roughness: 0.5, metalness: 0.2 });
 const rubber = new MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.92 });
-const steel = new MeshStandardMaterial({ color: 0x9aa0a3, roughness: 0.48, metalness: 0.85 });
 const zinc = new MeshStandardMaterial({ color: 0x7e8487, roughness: 0.38, metalness: 0.9 });
 const board = new MeshStandardMaterial({ color: 0x0c0d0e, roughness: 0.72 });
-const border = new MeshStandardMaterial({ color: 0xdcdcd4, roughness: 0.45 });
+// Flemish signal yellow, on the pole bands and the board border.
+const YELLOW = 0xf2b800;
+const border = new MeshStandardMaterial({ color: YELLOW, roughness: 0.45 });
 
 // A canvas texture from a per-pixel function of (u, v) in -1..1.
 function texture(size: number, px: (u: number, v: number) => [number, number, number], srgb: boolean) {
@@ -190,7 +191,7 @@ ORDER.forEach((lamp, i) => {
   LAMPS[lamp] = { glass, inner, bowl, bulb, coil, pool, at: new Vector3(0, y, front + 0.012), tint: new Color(LIGHT[lamp]).lerp(new Color(0xffffff), 0.3) };
 });
 
-// The backplate: black, with a white border, its back black too.
+// The backplate: black, with a yellow border, its back black too.
 const BW = 0.66, BH = 1.12, BZ = D / 2 - 0.075;
 const plate = new ExtrudeGeometry(roundedRect(BW, BH, 0.05, new Shape()), { depth: 0.006, bevelEnabled: false, curveSegments: 8 });
 put(new Mesh(plate, board), head, 0, 0, BZ);
@@ -200,9 +201,22 @@ put(new Mesh(new ExtrudeGeometry(ring, { depth: 0.002, bevelEnabled: false, curv
 // Screws hold the board to the housing.
 for (const sx of [-1, 1]) for (const sy of [-1, 0, 1]) put(new Mesh(screw, zinc), head, sx * 0.21, sy * 0.42, BZ + 0.01);
 
-// The pole: galvanised steel, a base flange with four nuts, a domed cap.
-put(new Mesh(new CylinderGeometry(0.05, 0.058, POLE_H, 32), steel), signal, 0, POLE_H / 2, 0);
-put(new Mesh(new SphereGeometry(0.051, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), steel), signal, 0, POLE_H, 0);
+// The pole: Flemish black and yellow bands, a base flange with four nuts, a black cap.
+const BAND = 0.3;
+const bands = document.createElement('canvas');
+bands.width = 4; bands.height = 64;
+const pen = bands.getContext('2d')!;
+pen.fillStyle = '#' + YELLOW.toString(16).padStart(6, '0');
+pen.fillRect(0, 0, 4, 32);
+pen.fillStyle = '#121314';
+pen.fillRect(0, 32, 4, 32);
+const bandMap = new CanvasTexture(bands);
+bandMap.colorSpace = SRGBColorSpace;
+bandMap.wrapS = bandMap.wrapT = RepeatWrapping;
+bandMap.repeat.set(1, POLE_H / (2 * BAND));
+const poleSkin = new MeshStandardMaterial({ map: bandMap, roughness: 0.5, metalness: 0.15 });
+put(new Mesh(new CylinderGeometry(0.05, 0.058, POLE_H, 32), poleSkin), signal, 0, POLE_H / 2, 0);
+put(new Mesh(new SphereGeometry(0.051, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), paint), signal, 0, POLE_H, 0);
 put(new Mesh(new CylinderGeometry(0.13, 0.13, 0.018, 32), zinc), signal, 0, 0.009, 0);
 const nut = new CylinderGeometry(0.016, 0.016, 0.022, 6);
 for (let k = 0; k < 4; k++) {

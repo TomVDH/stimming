@@ -27,6 +27,7 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 ## Rules
 
 - One signal head on one pole. It faces the approach road along +z.
+- Flemish livery: the pole has black and yellow bands of 30 cm; the black backplate has a yellow border. Wallonia uses red and white.
 - The pole stands on the right-hand verge of road A (along z), 1 m before road B (along x).
 - Ditches stop 7 m short of the junction; the roads cross them on culverts.
 - Belgian sequence: green 20 s, amber 3 s, red 25 s. Red and amber never show together.
