@@ -1,0 +1,161 @@
+# Paper plane (`paperplane/`)
+
+<!-- gen:identity -->
+| | |
+|---|---|
+| Dutch | None |
+| Motto | None |
+| Shelf | Lab, Slate |
+| Stage | None |
+| Series | None |
+| Accent | `oklch(0.92 0.01 250)` |
+| Sound | No |
+| Legacy build | No (Classic builds are gone, 2026-11-30) |
+| Signed off | No |
+<!-- /gen:identity -->
+
+## Idea
+
+Throw a paper plane down a tall office atrium. It glides, loops or stalls by how the hand throws it.
+The fold changes the trim speed, so one flick flies three ways.
+
+## Rules
+
+- The plan is `docs/plans/band8-interactive.md`, section 3. Each step stops for Tom.
+- The physics stays in `src/glide.ts`, free of three.js.
+- No sound until Tom names each layer.
+
+## Direction
+
+- A tall empty office atrium in the evening: practical lamps, a stone floor, the plane in white paper.
+- No neon.
+
+## Controls
+
+<!-- gen:bar -->
+Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+
+| Group | Holds |
+|---|---|
+| Choice | Fold (segments, keys 1 2 3): Dart, Glider, Looper; remembered in `stimming.paperplane.fold` |
+| Actions | `Reset` (R): the plane comes back to the hand |
+| Slider | None |
+| How to play | Drag back and flick to throw; the flick angle sets the climb; harder loops; a curved flick turns; 1 2 3 for the fold; R |
+| Settings | Quality and Reset |
+| Dev (`?dev`) | Throw: strength. Picture: exposure. Camera: along, distance, height, look ahead, look-at height, lens, fit width. |
+<!-- /gen:bar -->
+
+| Gesture | Does |
+|---|---|
+| Click or tap | After a flight, puts a fresh plane in the hand |
+| Drag | Press, drag back, flick forward (screen right) and release. The speed over the last 80 ms sets the throw speed. The angle sets the climb. A curved stroke sets a small turn. A backward or still release keeps the plane |
+| Keys | 1 2 3 fold, R reset |
+| Wheel, pinch, tilt | None |
+
+## Renderer and libraries
+
+<!-- gen:stack -->
+| | |
+|---|---|
+| Stack type | Scene |
+| Tier | three.js |
+| Libraries | three |
+| Importmap | Word for word |
+<!-- /gen:stack -->
+
+A camera follows one object through a lit 3D room, so the toy is a Scene.
+
+## Shared modules
+
+<!-- gen:shared -->
+| Module | Imports |
+|---|---|
+| `shared/stim.js` | `initPage`, `onQuality`, `pageReady`, `pixelRatio`, `stage`, `whenVisible` |
+| `shared/intro.js` | `intro` |
+<!-- /gen:shared -->
+
+None.
+
+## Files
+
+<!-- gen:files -->
+| File | Lines | Role |
+|---|---|---|
+| `index.html` | 59 | The page |
+| `src/main.ts` | 32 | Boot |
+| `src/setup.ts` | 33 | Stage, renderer, intro |
+| `src/state.ts` | 18 | Shared values |
+| `src/glide.ts` | 151 | Folds, glider, flick, throw |
+| `src/hand.ts` | 56 | Pointer |
+| `src/loop.ts` | 34 | Frame loop |
+| `src/view.ts` | 52 | Follow camera and size |
+| `src/ui/bar.ts` | 57 | Bar |
+| `src/scene/world.ts` | 20 | Scene and sky light |
+| `src/scene/atrium.ts` | 107 | The atrium |
+| `src/scene/plane.ts` | 73 | The plane and its pose |
+<!-- /gen:files -->
+
+## Render pipeline
+
+| Pass | Target | Shader or material | Does |
+|---|---|---|---|
+| Shadow | 2048 map | three.js | One skylight shadow that travels with the camera |
+| Scene | Canvas | Standard and basic materials | The atrium and the plane |
+
+### Uniforms
+
+None.
+
+## Sound
+
+| | |
+|---|---|
+| Graph | None |
+| Engine | None |
+| Voices | None |
+| Sleep | None |
+
+## Quality and performance
+
+| | |
+|---|---|
+| Pixel ratio | `pixelRatio` |
+| Slow-frame step | None yet (step 4) |
+| Idle | The loop stops when the plane rests and the camera is still |
+| Reduced motion | None yet (step 4). There is no ambient drift |
+| Start-up | Shell default |
+| Measured | Not yet |
+
+## State and storage
+
+| Key | Holds |
+|---|---|
+| `stimming.paperplane.fold` | The picked fold |
+
+## Attributions
+
+| Source | Kind | Licence | Credit shows |
+|---|---|---|---|
+| three.js 0.170.0 | Library | MIT | Credits page |
+| Phugoid glider (F. W. Lanchester) | Technique | Public theory | This doc |
+
+## Tests and QA
+
+`tests/paperplane-glide.test.mjs`: the steady glide, the loop, the stall, the landing, the turn and the flick.
+
+## Known issues
+
+- No favicon yet; `tools/favicons.mjs` needs Tom (`stimming-ty63`).
+- The tile and the score are open (`stimming-ty63`).
+
+## Legacy build
+
+"None." Classic builds are gone (Tom, 2026-11-30).
+
+## History
+
+| | |
+|---|---|
+| Epic | `stimming-p0bu` |
+| Plans | `docs/plans/band8-interactive.md` |
+| Version | None |
