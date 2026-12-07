@@ -12,6 +12,19 @@ const reach = (a: number) => 1 + 0.07 * Math.sin(3 * a + 1.3) + 0.04 * Math.sin(
 // Our quay runs about 170 m ahead of the camera.
 const quay = (v: number) => 170 + 25 * Math.sin(v / 300);
 
+// The crop of the street map: its centre in km east and north of the map's centre, and its zoom.
+// Zoom 2 spreads 5.6 km of Singapore over the island's 11.2 km (Tom, 2026-12-06: "zoom in and just take a crop").
+export const MAP = { zoom: 2, east: 0.3, north: -0.8 };
+export type MapKey = keyof typeof MAP;
+
+// A baked street web (x east, y north, from the map's centre) on the island's grid.
+// The crop's centre lands on the island's centre; north runs ahead.
+// Streets widen with the root of the zoom, so a zoomed street stays a street.
+export function streetsOnIsland(roads: number[][]) {
+  const { zoom, east, north } = MAP, cx = east * 1000, cy = north * 1000, wk = Math.sqrt(zoom);
+  return roads.map(([w, ...p]) => [w * wk, ...p.flatMap((_, i) => i % 2 ? [] : [ISLE.u + (p[i + 1] - cy) * zoom, ISLE.v + (p[i] - cx) * zoom])]);
+}
+
 export function onIsland(u: number, v: number) {
   const x = (u - ISLE.u) / ISLE.au, y = (v - ISLE.v) / ISLE.av;
   return Math.hypot(x, y) < reach(Math.atan2(y, x));

@@ -6,13 +6,15 @@ import { buildSteps, initPage, onQuality, whenVisible } from '../../shared/stim.
 import { canvas, fail, markReady, renderer, stage, TOY, wait } from './setup.ts';
 import { light, sky, SKY } from './sky.ts';
 import { makeCity } from './city.ts';
+import { MAP, streetsOnIsland } from './island.ts';
+import type { MapKey } from './island.ts';
 import { aim, CAM, camera, resize, setTop, viewJSON } from './view.ts';
 import { retuneSea, runSea, SEA, sizeWater, water } from './water.ts';
 import type { CamKey } from './view.ts';
 
 const scene = new Scene();
 scene.add(...sky, water);
-let city: { group: Group, free: () => void } | null = null, edge = true, ready = false, visible = true, raf = 0;
+let city: { group: Group, free: () => void } | null = null, edge = true, roads: number[][] | undefined, ready = false, visible = true, raf = 0;
 
 const draw = () => { runSea(renderer); renderer.render(scene, camera); };
 // One frame, on the next paint.
@@ -22,13 +24,19 @@ const redraw = () => {
 };
 const build = () => {
   if (city) { scene.remove(city.group); city.free(); }
-  city = makeCity(edge);
+  city = makeCity(edge, roads && streetsOnIsland(roads));
   scene.add(city.group);
 };
 
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
   onInput: (v: number) => { CAM[id] = v; aim(); light(); redraw(); },
+});
+// A map row rebuilds the city once the slider rests.
+let rebuild = 0;
+const mapRow = (id: MapKey, label: string, min: number, max: number, step: number) => ({
+  id, label, type: 'slider' as const, min, max, step, value: MAP[id], group: 'City',
+  onInput: (v: number) => { MAP[id] = v; clearTimeout(rebuild); rebuild = setTimeout(() => { build(); redraw(); }, 200); },
 });
 const skyRow = (id: keyof typeof SKY, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: SKY[id], group,
@@ -60,6 +68,9 @@ initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { SEA.reach = v; retuneSea(); redraw(); } },
     { id: 'edge', label: 'Edge City', type: 'toggle' as const, value: edge, group: 'City',
       onToggle: (on: boolean) => { edge = on; build(); redraw(); } },
+    mapRow('zoom', 'Map zoom', 1, 4, 0.05),
+    mapRow('east', 'Map east, km', -3, 3, 0.05),
+    mapRow('north', 'Map north, km', -3, 3, 0.05),
   ],
 } });
 
@@ -76,7 +87,9 @@ addEventListener('pagehide', () => { city?.free(); water.dispose(); renderer.dis
 (async () => {
   const step = buildSteps(3, ['The city', 'The shaders', 'The first frame']);
   // The intro paints before the city takes the main thread.
-  await wait(60);
+  // Central Singapore's streets, from OpenStreetMap; without them the city keeps its grid.
+  const [map] = await Promise.all([fetch('./data/singapore.json').then(r => r.json()).catch(() => null), wait(60)]);
+  roads = map?.roads;
   build();
   step();
   fit();

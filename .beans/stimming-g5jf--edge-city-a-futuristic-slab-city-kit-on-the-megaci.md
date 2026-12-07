@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T23:38:36Z
-updated_at: 2026-12-06T23:55:49Z
+updated_at: 2026-12-07T00:11:40Z
 ---
 
 Tom, 2026-12-06: "we need to wield our practices for megacity to get edgecity on the way -- that's a futuristic, more slab, more monolithic -- but also a little less mega than megacity".
@@ -19,5 +19,5 @@ First user: Albedo (stimming-rdgr). Built on the Megacity's practices: street gr
 - [x] "a bit more empty space between buildings": 16 to 37 m between lots
 - [x] Albedo Dev: Top down, a plan view (Tom, 2026-12-06: "show top down view for dev")
 - [x] The grid's fan covers the whole island (fan 3)
-- [ ] Glass and white read at distance (the slots, the ribbons)
+- [x] A street web from a map in place of the grid (Tom, 2026-12-06: "can we get a street plan from singapore pls just a web of things -- this grid doesnt work"): shared/edgecity/web.js; buildings line the streets\n- [x] "zoom in and just take a crop of singapore" (Tom, 2026-12-06): a 5.6 km crop at zoom 2, Dev rows for the crop; no needle towers; 1,900 buildings, 67k triangles\n- [ ] Glass and white read at distance (the slots, the ribbons)
 - [ ] Tom's verdict
