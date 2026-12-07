@@ -40,6 +40,10 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
   const sensor = [target(1, 1, true), target(1, 1, true)];
   const blockRT = target(1, 1, true);
   blockRT.texture.minFilter = blockRT.texture.magFilter = G.NearestFilter;
+  // Each column's mean, one row: the readout smear of a shutterless CCD.
+  const colRT = target(1, 1, true);
+  // The last frame's input: colour lag takes its red from here.
+  const prevIn = target(1, 1, false);
   let cur = 0, lines = 0, last = 0, size = [1, 1], shotAt = 0, fresh = true;
   const v2 = () => uniform(new G.Vector2()), v3 = () => uniform(new G.Vector3()), v4 = () => uniform(new G.Vector4());
   const U = {
@@ -48,7 +52,7 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
     gain: uniform(1), colour: uniform(1), levels: uniform(255),
     bandR: v3(), bandG: v3(), bandB: v3(), clear: v3(), reg: v4(),
     shade: uniform(0), warp: uniform(0), noise: uniform(0), coh: uniform(0), lost: uniform(0),
-    ghost: uniform(0), decay: uniform(0), marks: uniform(0), cross: uniform(0), seed: uniform(0), mix: uniform(1),
+    ghost: uniform(0), decay: uniform(0), marks: uniform(0), seed: uniform(0), mix: uniform(1),
     // gamma, contrast, lift, ceil.
     curve: v4(), range: v2(), sat: uniform(1), tint: v3(),
     // grain, grainSize; lineNoise, streak, streakLen, jitter; humMask; band, bandFreq.
@@ -60,9 +64,17 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
     film: v3(), spin: v2(), blocks: uniform(0),
     // errors, hits, hitLen, hot.
     err: v4(),
+    // aspect, blur, halo, lag.
+    opt: v4(),
+    // chroma, lineChroma, glow, undershoot.
+    look2: v4(),
+    // round, smear.
+    edge2: v2(),
+    // The mark kind: 1 reseau, 2 crosses, 3 dot grid, 4 TIROS fiducials.
+    markKind: uniform(0), gridN: uniform(11),
   };
   let n: ProbeNumbers | null = null;
-  const tIn = texture(input.texture), tHist = texture(sensor[1].texture), tSensor = texture(sensor[0].texture), tBlock = texture(blockRT.texture);
+  const tIn = texture(input.texture), tHist = texture(sensor[1].texture), tSensor = texture(sensor[0].texture), tBlock = texture(blockRT.texture), tCol = texture(colRT.texture), tPrev = texture(prevIn.texture);
 
   // An integer hash: no faint stripes, as float hashes draw.
   const hash = (x, y, s) => {
@@ -103,11 +115,30 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
     const arm = U.lines.div(110);
     return max(step(q.x, 0.6).mul(step(q.y, arm)), step(q.y, 0.6).mul(step(q.x, arm)));
   });
+  // A reseau of round dots on a square grid, as Viking's and Mariner 9's.
+  const grid = Fn(([P]) => {
+    const g = U.lines.div(U.gridN);
+    const q = P.sub(floor(P.div(g)).add(0.5).mul(g));
+    const r = U.lines.div(320);
+    return exp(dot(q, q).div(r.mul(r)).negate());
+  });
+  // TIROS fiducials: a cross at the centre and four L marks round it.
+  const tiros = Fn(([s]) => {
+    const th = 0.0025, arm = 0.025, len = 0.045;
+    const q = abs(s.sub(0.5));
+    const cross = max(step(q.x, th).mul(step(q.y, arm)), step(q.y, th).mul(step(q.x, arm)));
+    // Each L sits 0.32 out; its arms point back toward the centre.
+    const c = q.sub(0.32);
+    const ell = max(step(abs(c.y), th).mul(step(-len, c.x)).mul(step(c.x, th)),
+      step(abs(c.x), th).mul(step(-len, c.y)).mul(step(c.y, th)));
+    return max(cross, ell);
+  });
 
   const sense = Fn(() => {
     const s = uv();
     const P = s.mul(U.lines);
-    const x = floor(P.x), y = floor(P.y), sd = U.seed;
+    // Pixel indices: a pixel is aspect times as wide as it is high.
+    const x = floor(P.x.div(U.opt.x)), y = floor(P.y), sd = U.seed;
     // Spin scan: lines bend toward the sides and wobble along the frame.
     const wob = vnoise(vec2(y.div(14), 7), 97).sub(0.5).mul(2).mul(U.spin.y);
     // A film scanner's line start: a small random shift per line.
@@ -120,22 +151,42 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
     const fit = vec2(U.asp, 1).div(U.S);
     const u0 = sw.sub(0.5).div(fit).add(0.5);
     // One sensor pixel, in the frame's uv.
-    const px = vec2(1).div(fit.mul(U.lines));
+    const px = vec2(U.opt.x, 1).div(fit.mul(U.lines));
     // Strips: rows or columns read apart, each with its own gain and colour slip.
     const pd = mix(P.y, P.x, U.strip.z);
     const si = floor(pd.div(max(U.strip.y, 1)));
     const slip = hash(si, 37, 0).sub(0.5).mul(2).mul(U.slip);
     // Nine taps over the pixel's area: no shimmer on stars.
-    const area = o => {
+    // Blur spreads the taps: soft optics or a wide scan spot.
+    const spread = px.mul(U.opt.y.add(1)).div(3);
+    const area = (o, t = tIn) => {
       let a = vec3(0);
-      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) a = a.add(linear(tIn.sample(u0.add(o).add(px.mul(vec2(i / 3, j / 3)))).rgb));
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) a = a.add(linear(t.sample(u0.add(o).add(spread.mul(vec2(i, j)))).rgb));
       return a.div(9);
     };
     const mid = area(vec2(0));
     const rOff = U.reg.xy.add(vec2(slip, 0)).mul(px), bOff = U.reg.zw.sub(vec2(slip, 0)).mul(px);
-    const rgb = vec3(dot(area(rOff), U.bandR), dot(mid, U.bandG), dot(area(bOff), U.bandB));
+    const comp = a => mix(vec3(dot(a, U.clear)), vec3(dot(a, U.bandR), dot(a, U.bandG), dot(a, U.bandB)), U.colour);
+    // Lag: red comes from the frame before, as filters shot in turn.
+    const red = mix(dot(area(rOff), U.bandR), dot(area(rOff, tPrev), U.bandR), U.opt.w);
+    const rgb = vec3(red, dot(mid, U.bandG), dot(area(bOff), U.bandB));
     const c = mix(vec3(dot(mid, U.clear)), rgb, U.colour).mul(U.gain).toVar();
+    // Halo: light scattered wide by a fogged or dirty lens.
+    const ring = r => {
+      let a = vec3(0);
+      for (let k = 0; k < 8; k++) a = a.add(linear(tIn.sample(u0.add(px.mul(vec2(Math.cos(k * 0.785), Math.sin(k * 0.785))).mul(r))).rgb));
+      return a.div(8);
+    };
+    const halo = comp(ring(5).add(ring(14)).mul(0.5)).mul(U.gain);
+    c.assign(c.mul(float(1).sub(U.opt.z.mul(0.35))).add(halo.mul(U.opt.z)));
+    // The dark tail an amplifier leaves after a bright edge, along the line.
+    const lm = luma(mid);
+    let dark = float(0);
+    for (const k of [2, 4, 8, 12]) dark = dark.add(max(luma(linear(tIn.sample(u0.sub(vec2(px.x.mul(k), 0))).rgb)).sub(lm), 0).mul(Math.exp(-k / 8)));
+    c.subAssign(dark.mul(U.look2.w).mul(U.gain).mul(0.25));
     c.assign(pow(max(c, 0), vec3(U.curve.x)));
+    // Amp glow: dark current rises toward the readout corner.
+    c.addAssign(exp(length(s).mul(-3.2)).mul(U.look2.z).mul(0.15));
     c.mulAssign(float(1).sub(U.shade.mul(r2)));
     c.mulAssign(float(1).add(hash(si, 31, 0).sub(0.5).mul(2).mul(U.strip.x)));
     // Water stains: dark rims where drops dried on the film.
@@ -148,8 +199,11 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
       const ring = smoothstep(0.7, 0.9, q).mul(smoothstep(1.05, 0.95, q));
       c.mulAssign(float(1).sub(U.film.y.mul(step(q, 1).mul(0.04).add(ring.mul(0.05)))));
     }
-    c.mulAssign(float(1).sub(reseau(s.mul(800)).mul(U.marks).mul(0.85)));
-    c.mulAssign(float(1).sub(crosses(P).mul(U.cross).mul(0.8)));
+    // The marks on the faceplate or the film; markKind picks one.
+    const kind = n => step(abs(U.markKind.sub(n)), 0.5);
+    const mk = reseau(s.mul(800)).mul(kind(1)).mul(0.85).add(crosses(P).mul(kind(2)).mul(0.8))
+      .add(grid(P).mul(kind(3)).mul(0.85)).add(tiros(s).mul(kind(4)).mul(0.9));
+    c.mulAssign(float(1).sub(mk.mul(U.marks)));
     // The residual image: bright areas linger and fade.
     const l = luma(c);
     const res = tHist.sample(s).a.mul(U.decay);
@@ -160,9 +214,15 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
     const nz = vec3(tri(x, y, 1), tri(x, y, 2), tri(x, y, 3)).mul(U.noise).add(vec3(hum(0), hum(1), hum(2)).mul(U.hum).mul(U.coh)).toVar();
     // Film grain: clumps of grainSize pixels, strongest in the mid-tones.
     const gc = floor(P.div(max(U.grain.y, 1)));
-    nz.addAssign(tri(gc.x, gc.y, 7).mul(U.grain.x).mul(l.mul(float(1).sub(l)).mul(2.8).add(0.3)));
+    // Colour film: each dye layer has its own grain.
+    const g0 = tri(gc.x, gc.y, 7);
+    const g3 = mix(vec3(g0), vec3(g0, tri(gc.x, gc.y, 8), tri(gc.x, gc.y, 9)), U.look2.x);
+    nz.addAssign(g3.mul(U.grain.x).mul(l.mul(float(1).sub(l)).mul(2.8).add(0.3)));
     // An analogue scan: each line's gain, and short bright streaks along a line.
-    nz.addAssign(hash(y, 41, sd).sub(0.5).mul(2).mul(U.scan.x));
+    // Line gain per colour: each channel's signal came down on its own.
+    const h0 = hash(y, 41, sd);
+    const lg = mix(vec3(h0), vec3(h0, hash(y, 42, sd), hash(y, 44, sd)), U.look2.y);
+    nz.addAssign(lg.sub(0.5).mul(2).mul(U.scan.x));
     const st0 = hash(y, 43, sd).mul(U.lines);
     const sx = P.x.sub(st0).div(max(U.scan.z, 1));
     nz.addAssign(step(hash(y, 47, sd), 0.12).mul(step(0, sx)).mul(max(float(1).sub(sx), 0)).mul(U.scan.y));
@@ -216,6 +276,18 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
     return vec4(a.div(16), 1);
   })();
   const blockMat = new G.NodeMaterial();
+  // Each column's mean: 32 taps down the sensor frame.
+  const colMean = Fn(() => {
+    let a = vec3(0);
+    for (let i = 0; i < 32; i++) a = a.add(tSensor.sample(vec2(uv().x, (i + 0.5) / 32)).rgb);
+    return vec4(a.div(32), 1);
+  })();
+  const colMat = new G.NodeMaterial();
+  colMat.fragmentNode = colMean;
+  const colQ = new G.QuadMesh(colMat);
+  const copyMat = new G.NodeMaterial();
+  copyMat.fragmentNode = vec4(tIn.sample(uv()).rgb, 1);
+  const copyQ = new G.QuadMesh(copyMat);
   blockMat.fragmentNode = blockMean;
   const blockQ = new G.QuadMesh(blockMat);
 
@@ -225,16 +297,23 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
     const inside = step(0, s.x).mul(step(s.x, 1)).mul(step(0, s.y)).mul(step(s.y, 1));
     const on = step(0.001, U.blocks);
     // Square pixels: each sensor pixel shows as one flat square.
-    const sq = mix(s, floor(s.mul(U.lines)).add(0.5).div(U.lines), max(U.square, on));
+    const cells = vec2(U.lines.div(U.opt.x), U.lines);
+    const sq = mix(s, floor(s.mul(cells)).add(0.5).div(cells), max(U.square, on));
     const p = tSensor.sample(sq).rgb.toVar();
     // Block compression: each block keeps its mean; its detail takes coarse steps.
     const bm = tBlock.sample(sq).rgb;
     const bs = max(U.blocks, 0.001).div(255);
     p.assign(mix(p, bm.add(floor(p.sub(bm).div(bs).add(0.5)).mul(bs)), on));
+    // Readout smear: each column's light, spread down the whole column.
+    p.addAssign(tCol.sample(vec2(sq.x, 0.5)).rgb.mul(U.edge2.y));
     // A TV raster: dark gaps between the lines.
     const cl = cos(fract(s.y.mul(U.lines)).mul(3.14159));
     p.mulAssign(float(1).sub(U.raster.mul(cl).mul(cl)).div(float(1).sub(U.raster.mul(0.5))));
-    return vec4(mix(tIn.sample(u).rgb, clamp(p, 0, 1).mul(inside), U.mix), 1);
+    // A round mask: the kinescope's corners go dark.
+    const d = abs(s.sub(0.5)).mul(2);
+    const l4 = pow(d.x.mul(d.x).mul(d.x).mul(d.x).add(d.y.mul(d.y).mul(d.y).mul(d.y)), 0.25);
+    const keep = float(1).sub(U.edge2.x.mul(smoothstep(0.96, 1, l4)));
+    return vec4(mix(tIn.sample(u).rgb, clamp(p, 0, 1).mul(inside).mul(keep), U.mix), 1);
   })();
   const pipe = new G.RenderPipeline(renderer, show);
   pipe.outputColorTransform = false;
@@ -256,6 +335,7 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
         lines = next.lines;
         for (const t of sensor) t.setSize(lines, lines);
         blockRT.setSize(Math.ceil(lines / 8), Math.ceil(lines / 8));
+        colRT.setSize(lines, 1);
       }
       const f = next.fx;
       U.lines.value = lines; U.nb.value = Math.ceil(lines / 8);
@@ -263,7 +343,7 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
       U.bandR.value.set(...next.bandR); U.bandG.value.set(...next.bandG); U.bandB.value.set(...next.bandB); U.clear.value.set(...next.clear);
       U.reg.value.set(...next.register);
       U.shade.value = next.shade; U.warp.value = next.warp; U.noise.value = next.noise; U.coh.value = next.coherent;
-      U.lost.value = next.lost; U.ghost.value = next.ghost; U.marks.value = next.marks; U.cross.value = next.cross; U.mix.value = next.mix;
+      U.lost.value = next.lost; U.ghost.value = next.ghost; U.marks.value = next.marks; U.mix.value = next.mix;
       U.curve.value.set(f.gamma, f.contrast, f.lift, f.ceil); U.range.value.set(...f.range); U.sat.value = f.sat; U.tint.value.set(...f.tint);
       U.grain.value.set(f.grain, f.grainSize); U.scan.value.set(f.lineNoise, f.streak, f.streakLen, f.jitter);
       U.hum.value.set(...f.humMask); U.band.value.set(f.band, f.bandFreq);
@@ -271,12 +351,17 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
       U.strip.value.set(f.stripes, f.stripeW, f.stripeDir, f.seam); U.slip.value = f.slip;
       U.film.value.set(f.water, f.dust, f.edge); U.spin.value.set(f.bend, f.wobble); U.blocks.value = f.blocks;
       U.err.value.set(f.errors, f.hits, f.hitLen, f.hot);
+      U.opt.value.set(Math.max(0.2, f.aspect), f.blur, f.halo, f.lag);
+      U.look2.value.set(f.chroma, f.lineChroma, f.glow, f.undershoot);
+      U.edge2.value.set(f.round, f.smear);
+      U.markKind.value = next.markKind; U.gridN.value = Math.max(2, f.gridN);
       fit();
       fresh = true;
     },
     setSize(w, h) {
       size = [Math.max(1, w), Math.max(1, h)];
       input.setSize(size[0], size[1]);
+      prevIn.setSize(size[0], size[1]);
       fit();
       fresh = true;
     },
@@ -307,6 +392,9 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
       renderer.outputColorSpace = G.LinearSRGBColorSpace;
       pass(sensor[cur], senseQ);
       if (n.fx.blocks > 0) pass(blockRT, blockQ);
+      if (n.fx.smear > 0) pass(colRT, colQ);
+      // Keep this input for the next frame's red.
+      if (n.fx.lag > 0) pass(prevIn, copyQ);
       renderer.setRenderTarget(null);
       renderer.toneMapping = tm;
       renderer.outputColorSpace = cs;

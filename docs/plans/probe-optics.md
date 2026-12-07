@@ -1,6 +1,6 @@
 # Probe optics: space probe camera filters
 
-Status: all ten built in Planetarium (Settings › Camera; Dev › Probe camera steps the cameras and keeps each one's tuning), waiting for Tom's live look per camera · Bean: `stimming-z2kc` · Epic: `stimming-f492`
+Status: twenty built in Planetarium (Settings › Camera; Dev › Probe camera steps the cameras and keeps each one's tuning), waiting for Tom's live look per camera · Bean: `stimming-z2kc` · Epic: `stimming-f492`
 
 Tom, 2026-12-06: "we want video filtres that are baesd on the optical insturmets carried by the great probes of the last 50-60 years -- poneer 11 -voyager 1 - cassine, galileo etc -- even the very early ones".
 Then: "I am talking about the tv tube cameras -- or the ones tha tcarried fil and had it developed aboard -- soviet probes tec".
@@ -76,7 +76,22 @@ Ten filters, one per probe camera, across every era. Each is built and judged on
 | 9 | Cassini ISS | CCD | 1024 lines, deep blacks through the square-root table, faint horizontal banding, cosmic-ray specks, hot pixels, a dust ring |
 | 10 | JunoCam | CCD, pushframe | The frame built from colour strips with seams and fringes at the strip edges, wide warp, strong colour |
 
-Later, if Tom wants them: Zond 3 and Mars 3 (film, close to Luna 3), Viking orbiter (close to Voyager), New Horizons LORRI (close to Cassini).
+Ten more (Tom, 2026-12-06: "can we get more probe cameras pls -- consult gemini for photos"). Gemini, through agy with web search, read each camera's photos and gave the look and its sources (Section 6).
+
+| # | Name | Kind | The look in one line |
+|---|---|---|---|
+| 11 | Explorer 6 | Spin scan, 1959 | The first picture of Earth: 56 fat, soft scan lines, almost no detail |
+| 12 | TIROS-1 | TV tube, 1960 | A kinescope print: round dark corners, a centre cross and corner fiducials, barrel bend |
+| 13 | ATS-3 | Spin scan, colour, 1967 | The first colour Earth disc: 1024 lines, each line's colour gain its own |
+| 14 | Zond 7 | Colour film, 1969 | Soviet colour film: a grain per dye layer, a soft halo, water marks and dust |
+| 15 | Viking Orbiter | TV tube, 1976 | 7 bits, a square dot grid of reseau marks, a slow residual ghost |
+| 16 | Vega TVS | CCD, 1986 | An early Soviet CCD: amp glow in one corner, column stripes, readout smear, hot pixels |
+| 17 | NEAR MSI | CCD, 1996 | Tall rectangular pixels, a wide halo of scatter, a square-root table |
+| 18 | MGS MOC | Pushbroom, 1999 | Red and blue with a made-up green, column stripes, 8 x 8 blocks |
+| 19 | New Horizons LORRI | CCD, 2006 | Clean 12-bit grey, readout smear down the columns, a dark tail after bright edges |
+| 20 | DSCOVR EPIC | CCD, 2015 | Colour frames taken one after another: moving things fringe in colour |
+
+New parts for these: pixel shape, blur, halo, colour lag, amp glow, a round mask, grain and line gain per colour, readout smear, an edge tail, and two new mark kinds (a dot grid, TIROS fiducials).
 
 ## 3. The module
 
@@ -190,3 +205,13 @@ Tom, 2026-12-06: Voyager first, in Planetarium.
 | New Horizons | <https://pdssbn.astro.umd.edu/holdings/nh-x-lorri-2-launch-v1.1/document/lorri_ssr.asc> |
 | JunoCam | <https://planetarydata.jpl.nasa.gov/img/data/juno/JNOJNC_0024/DOCUMENT/JUNO_JNC_EDR_RDR_DPSIS.HTM> · <https://www.missionjuno.swri.edu/junocam/processing> |
 | Pioneer, Luna 9 | NASA SP-349: <https://pds-ppi.igpp.ucla.edu/data/pioneer10-mission/document-mission/pioneer-20190002224.pdf> · <https://en.wikipedia.org/wiki/Luna_9> |
+| Explorer 6 | <https://commons.wikimedia.org/wiki/File:First_satellite_photo_-_Explorer_VI.jpg> · <https://commons.wikimedia.org/wiki/File:Explanatory_Image_of_the_First_Explorer_VI_Picture_of_Earth_-_GPN-2002-000201.jpg> |
+| TIROS-1 | <https://commons.wikimedia.org/wiki/File:TIROS-1-Earth.png> · <https://commons.wikimedia.org/wiki/File:TIROS-1_satellite_image_1_April_1960.png> |
+| ATS-3 | <http://library.ssec.wisc.edu/spinscan/images/1024cc/ATSIII_10NOV67_153107.jpg> · <https://digital.library.wisc.edu/1711.dl/ATSimg> |
+| Zond 7 | <https://www.planetary.org/space-images/zond-7-image-of-earth> · <https://www.planetary.org/space-images/earthset-from-zond-7> · <http://mentallandscape.com/C_Zond.htm> |
+| Viking Orbiter (photos) | <https://photojournal.jpl.nasa.gov/catalog/PIA01141> · <https://photojournal.jpl.nasa.gov/catalog/PIA00407> |
+| Vega TVS | <https://nssdc.gsfc.nasa.gov/planetary/image/veg1_t9140.gif> · <https://commons.wikimedia.org/wiki/File:1PHalley-Vega2Flyby.png> |
+| NEAR MSI | <https://photojournal.jpl.nasa.gov/catalog/PIA02901> · <https://photojournal.jpl.nasa.gov/catalog/PIA02923> |
+| MGS MOC | <https://photojournal.jpl.nasa.gov/catalog/PIA02653> · <https://photojournal.jpl.nasa.gov/catalog/PIA03467> |
+| New Horizons LORRI (photos) | <https://photojournal.jpl.nasa.gov/catalog/PIA09248> · <https://photojournal.jpl.nasa.gov/catalog/PIA19947> |
+| DSCOVR EPIC | <https://commons.wikimedia.org/wiki/File:Earth-DSCOVR-20150706.png> · <https://epic.gsfc.nasa.gov/galleries/2016/lunar_transit> |

@@ -41,8 +41,8 @@ export type ProbeLook = {
   ghost: number;
   // How long the residual image takes to fade, in seconds.
   fade: number;
-  // The marks on the frame: Voyager's 202 reseau dots, or a grid of thin crosses.
-  marks: 'none' | 'reseau' | 'crosses';
+  // The marks on the frame: Voyager's 202 reseau dots, thin crosses, a dot grid, or TIROS's fiducials.
+  marks: 'none' | 'reseau' | 'crosses' | 'grid' | 'tiros';
   // Seconds between exposures: with Animate on, noise and lost lines change once per exposure.
   expo: number;
   // The camera's frame rate: the image updates no faster (Tom, 2026-12-06).
@@ -90,6 +90,18 @@ export type ProbeFx = {
   hits: number; hitLen: number;
   // Hot pixels that never change: the share of pixels.
   hot: number;
+  // A pixel's width over its height; blur spreads the scan spot, in sensor pixels.
+  aspect: number; blur: number;
+  // Wide scatter from a fogged lens; lag takes the red from the frame before.
+  halo: number; lag: number;
+  // Grain per dye layer; line gain per colour channel.
+  chroma: number; lineChroma: number;
+  // Dark current toward the readout corner; the dark tail after a bright edge.
+  glow: number; undershoot: number;
+  // A round kinescope mask; readout smear down each column.
+  round: number; smear: number;
+  // Dots per side of a reseau grid.
+  gridN: number;
 };
 
 export const FX0: ProbeFx = {
@@ -98,6 +110,7 @@ export const FX0: ProbeFx = {
   band: 0, bandFreq: 0, raster: 0, square: 0,
   stripes: 0, stripeW: 32, stripeDir: 0, seam: 0, slip: 0,
   water: 0, dust: 0, edge: 0, bend: 0, wobble: 0, blocks: 0, errors: 0, hits: 0, hitLen: 6, hot: 0,
+  aspect: 1, blur: 0, halo: 0, lag: 0, chroma: 0, lineChroma: 0, glow: 0, undershoot: 0, round: 0, smear: 0, gridN: 11,
 };
 
 const grey = (id: string, name: string, kind: ProbeLook['kind'], clear: Vec3): Omit<ProbeLook, 'lines' | 'bits' | 'gain' | 'shade' | 'warp' | 'noise' | 'coherent' | 'ghost' | 'fps' | 'fx'> => ({
@@ -235,8 +248,149 @@ const JUNOCAM: ProbeLook = {
   fx: { contrast: 1.2, sat: 1.5, stripes: 0.04, stripeW: 64, stripeDir: 0, seam: -0.15, slip: 1.5 },
 };
 
+// The next ten (Tom, 2026-12-06: "can we get more probe cameras").
+// Gemini picked them and read real frames; each source is in docs/plans/probe-optics.md.
+
+// Explorer 6, 1959: one photocell swept by the spin; the first picture of Earth from orbit.
+// Sources: en.wikipedia.org/wiki/Explorer_6; commons, First_satellite_photo_-_Explorer_VI.jpg.
+const EXPLORER6: ProbeLook = {
+  ...grey('explorer6', 'Explorer 6', 'spin', [0.38, 0.44, 0.18]),
+  lines: 56, bits: 0, gain: 1.25, shade: 0.42, warp: 0.08, noise: 7.5, coherent: 2.5, ghost: 0.25, fps: 4,
+  lost: 0.035, fade: 0.8, expo: 2.5,
+  fx: { gamma: 1.35, range: [0.14, 0.82], contrast: 1.85, lift: 0.12, ceil: 0.88, sat: 0, tint: [0.99, 0.98, 0.94],
+    grain: 10, grainSize: 2.2, lineNoise: 8.5, streak: 24, streakLen: 30, jitter: 1.5, humMask: [0.4, 0.4, 0.4],
+    raster: 0.78, band: 3.8, bandFreq: 9, water: 0.12, dust: 0.25, bend: 0.18, wobble: 2, blur: 2.5 },
+};
+
+// TIROS-1, 1960: a wide-angle vidicon, 500 lines, five fiducials on the faceplate.
+// Sources: science.nasa.gov, TIROS 1 first TV image; commons, TIROS-1_satellite_image_1_April_1960.png.
+const TIROS1: ProbeLook = {
+  ...grey('tiros1', 'TIROS-1', 'tube', [0.22, 0.56, 0.22]),
+  lines: 500, bits: 0, gain: 1.35, shade: 0.82, warp: 0.27, noise: 5.5, coherent: 2.8, ghost: 0.45, fps: 6,
+  lost: 0.012, fade: 1.1, expo: 2, marks: 'tiros',
+  fx: { gamma: 1.28, range: [0.1, 0.86], contrast: 1.55, lift: 0.08, ceil: 0.93, sat: 0, tint: [0.96, 0.97, 1],
+    grain: 6.5, grainSize: 1.6, lineNoise: 4.2, streak: 16, streakLen: 88, jitter: 1.6, humMask: [0.55, 0.55, 0.55],
+    raster: 0.52, band: 3.4, bandFreq: 14, dust: 0.35, blur: 1.2, round: 1 },
+};
+
+// ATS-3 MSSCC, 1967: a spin-scan camera with three photomultipliers; the first colour Earth disc.
+// Each colour came down on its own channel, so a line can flash in one colour.
+// Sources: library.ssec.wisc.edu/digital-collections/research-history/msscc-1967; en.wikipedia.org/wiki/ATS-3.
+const ATS3: ProbeLook = {
+  id: 'ats3', name: 'ATS-3', kind: 'spin',
+  lines: 1024, bits: 0, gain: 1.12,
+  bands: [[0.9, 0.1, 0], [0.06, 0.86, 0.08], [0, 0.12, 0.88]],
+  clear: [0.3, 0.55, 0.15],
+  colour: 1, register: [1.1, 0.15, -0.95, -0.1],
+  shade: 0.14, warp: 0.02, noise: 2.8, coherent: 1.6, lost: 0.009, ghost: 0.05, fade: 0.2,
+  marks: 'none', expo: 1.5, fps: 12,
+  fx: { gamma: 1.1, range: [0.04, 0.94], contrast: 1.32, lift: 0.03, ceil: 0.96, sat: 1.35, tint: [1.03, 0.99, 0.95],
+    grain: 4, grainSize: 1.4, lineNoise: 4.8, streak: 15, streakLen: 95, jitter: 1.1, humMask: [0.35, 0.25, 0.45],
+    raster: 0.24, band: 1.8, bandFreq: 28, stripes: 0.04, stripeW: 18, slip: 0.8, dust: 0.1, bend: 0.04, wobble: 1.4, lineChroma: 0.8 },
+};
+
+// Zond 7, 1969: the SKD camera on colour film, brought home and developed on Earth.
+// Sources: planetary.org/space-images/zond-7-image-of-earth; mentallandscape.com/C_Zond.htm.
+const ZOND7: ProbeLook = {
+  id: 'zond7', name: 'Zond 7', kind: 'film',
+  lines: 1000, bits: 0, gain: 1.05,
+  bands: [[0.9, 0.1, 0], [0.06, 0.82, 0.12], [0.04, 0.08, 0.88]],
+  clear: [0.3, 0.56, 0.14],
+  colour: 1, register: [0.25, -0.15, -0.3, 0.2],
+  shade: 0.3, warp: 0.01, noise: 0.6, coherent: 0, lost: 0, ghost: 0, fade: 0.2,
+  marks: 'none', expo: 0.4, fps: 12,
+  fx: { gamma: 0.92, range: [0.03, 0.93], contrast: 1.22, lift: 0.05, ceil: 0.94, sat: 1.18, tint: [1.04, 0.98, 0.93],
+    grain: 11, grainSize: 2.4, chroma: 0.7, halo: 0.12, water: 0.24, dust: 0.45, humMask: [0, 0, 0] },
+};
+
+// Viking Orbiter VIS, 1976-80: selenium-sulfur vidicons, 1056 x 1182, 7 bits; a grid of reseau dots.
+// Sources: astrogeology.usgs.gov/docs/concepts/missions/vik/viking-orbiter-data; photojournal PIA00407.
+const VIKING: ProbeLook = {
+  id: 'viking', name: 'Viking Orbiter', kind: 'tube',
+  lines: 1056, bits: 7, gain: 1.08,
+  // Red, green, violet.
+  bands: [[0.94, 0.06, 0], [0.14, 0.82, 0.04], [0.02, 0.08, 0.9]],
+  clear: [0.35, 0.45, 0.2],
+  colour: 1, register: [0.45, -0.35, -0.55, 0.4],
+  shade: 0.34, warp: 0.03, noise: 2.4, coherent: 3.4, lost: 0.006, ghost: 0.72, fade: 2.4,
+  marks: 'grid', expo: 4.48, fps: 10,
+  fx: { gamma: 0.88, range: [0.07, 0.91], contrast: 1.38, lift: 0.04, ceil: 0.95, sat: 1.12, tint: [1.06, 0.97, 0.9],
+    lineNoise: 1.6, streak: 4.5, streakLen: 28, jitter: 0.3, humMask: [0.25, 0.35, 0.45],
+    raster: 0.08, band: 2.6, bandFreq: 64, dust: 0.38, errors: 0.0025, gridN: 11 },
+};
+
+// Vega 1 and 2 TVS, 1986: an early CCD at Halley; hot pixels, hum, glow from the readout corner.
+// Sources: nssdc.gsfc.nasa.gov/planetary/image/veg1_t9140.gif; mentallandscape.com (Vega).
+const VEGA: ProbeLook = {
+  ...grey('vega', 'Vega TVS', 'ccd', [0.62, 0.3, 0.08]),
+  lines: 512, bits: 8, gain: 1.45, shade: 0.28, warp: 0.01, noise: 6.8, coherent: 5.4, ghost: 0.15, fps: 8,
+  lost: 0.008, fade: 0.3, expo: 1.8,
+  fx: { gamma: 0.95, range: [0.12, 0.85], contrast: 1.72, lift: 0.09, ceil: 0.97, sat: 0, tint: [0.96, 1, 0.97],
+    lineNoise: 2.4, streak: 8, streakLen: 24, jitter: 0.2, humMask: [0.4, 0.4, 0.4], square: 1,
+    band: 4.2, bandFreq: 86, stripes: 0.09, stripeW: 8, stripeDir: 1, dust: 0.25,
+    errors: 0.0035, hits: 0.025, hitLen: 5, hot: 0.0045, glow: 0.6, smear: 0.05 },
+};
+
+// NEAR Shoemaker MSI, 1996-2001: a CCD of tall pixels, 537 x 244; a hydrazine film fogged its lens.
+// Sources: photojournal PIA02901, PIA02923; the MSI instrument papers (JHU APL).
+const NEAR: ProbeLook = {
+  ...grey('near', 'NEAR MSI', 'ccd', [0.68, 0.26, 0.06]),
+  lines: 244, bits: 8, gain: 1.15, shade: 0.2, warp: 0.01, noise: 1.8, coherent: 0.4, ghost: 0.08, fps: 12,
+  lost: 0.001, fade: 0.15, expo: 1,
+  fx: { gamma: 0.5, range: [0.02, 0.94], contrast: 1.18, lift: 0.05, ceil: 0.92, sat: 0, tint: [0.98, 0.98, 0.99],
+    lineNoise: 0.4, humMask: [0.1, 0.1, 0.1], square: 1, band: 0.5, bandFreq: 18, dust: 0.3,
+    errors: 0.0005, hits: 0.018, hitLen: 6, hot: 0.0012, blocks: 4, aspect: 0.59, halo: 0.35 },
+};
+
+// Mars Global Surveyor MOC wide angle, 1997-2006: red and blue line scanners, fisheye; green is made.
+// Sources: photojournal PIA02653, PIA03170; msss.com MOC wide-angle notes.
+const MOC: ProbeLook = {
+  id: 'moc', name: 'MGS MOC', kind: 'ccd',
+  lines: 768, bits: 8, gain: 1.05,
+  bands: [[0.95, 0.05, 0], [0.52, 0, 0.48], [0, 0.05, 0.95]],
+  clear: [0.7, 0.05, 0.25],
+  colour: 1, register: [0.6, 0.35, -0.6, -0.35],
+  shade: 0.44, warp: 0.29, noise: 2.2, coherent: 0.8, lost: 0.003, ghost: 0, fade: 0.1,
+  marks: 'none', expo: 0.8, fps: 15,
+  // Each column is one detector of the line array: 1-pixel strips.
+  fx: { gamma: 0.6, range: [0.03, 0.95], contrast: 1.35, lift: 0.02, ceil: 0.96, sat: 1.15, tint: [1.04, 0.98, 0.97],
+    lineNoise: 1.4, streak: 2.5, streakLen: 20, jitter: 0.4, humMask: [0.1, 0.1, 0.15], band: 0.7, bandFreq: 24,
+    stripes: 0.06, stripeW: 1, stripeDir: 1, dust: 0.15, wobble: 0.6,
+    errors: 0.0008, hits: 0.008, hitLen: 4, hot: 0.0005, blocks: 8 },
+};
+
+// New Horizons LORRI, 2006-: a 1024 x 1024 CCD, 12 bits, no shutter: bright light smears down columns.
+// Sources: pluto.jhuapl.edu/soc/lorri_about.html; the LORRI SOC ICD (pds-smallbodies).
+const LORRI: ProbeLook = {
+  ...grey('lorri', 'New Horizons LORRI', 'ccd', [0.42, 0.4, 0.18]),
+  lines: 1024, bits: 12, gain: 1, shade: 0.06, warp: 0, noise: 0.9, coherent: 0.8, ghost: 0, fps: 15,
+  lost: 0.0005, fade: 0.1, expo: 1,
+  fx: { contrast: 1.15, sat: 0, tint: [0.99, 1, 1.01], lineNoise: 0.15, humMask: [0.05, 0.05, 0.05],
+    band: 0.25, bandFreq: 40, stripes: 0.03, stripeW: 4, stripeDir: 1, dust: 0.08,
+    hits: 0.045, hitLen: 9, hot: 0.0004, smear: 0.08, undershoot: 0.5 },
+};
+
+// DSCOVR EPIC, 2015-: a 2048 x 2048 CCD at L1; red, green and blue are shot tens of seconds apart.
+// So moving cloud and limbs fringe in colour; still things do not.
+// Sources: epic.gsfc.nasa.gov/about/epic; epic.gsfc.nasa.gov/galleries/2016/lunar_transit.
+const EPIC: ProbeLook = {
+  id: 'epic', name: 'DSCOVR EPIC', kind: 'ccd',
+  lines: 1200, bits: 12, gain: 1.02,
+  // 680 nm, 552 nm, 443 nm.
+  bands: [[0.98, 0.02, 0], [0.01, 0.97, 0.02], [0, 0.02, 0.98]],
+  clear: [0.25, 0.5, 0.25],
+  colour: 1, register: [0, 0, 0, 0],
+  shade: 0.04, warp: 0, noise: 0.45, coherent: 0, lost: 0, ghost: 0, fade: 0.1,
+  marks: 'none', expo: 3, fps: 24,
+  fx: { contrast: 1.08, lift: 0.01, ceil: 0.99, sat: 1.16, tint: [0.97, 1, 1.06], humMask: [0, 0, 0],
+    dust: 0.05, hits: 0.003, hitLen: 3, hot: 0.0001, lag: 0.6 },
+};
+
 // In time order; the Settings list follows it.
-export const PROBE_LOOKS: ProbeLook[] = [LUNA3, RANGER, ORBITER, MARINER4, MARINER10, PIONEER, VOYAGER, GALILEO, CASSINI, JUNOCAM];
+export const PROBE_LOOKS: ProbeLook[] = [
+  EXPLORER6, LUNA3, TIROS1, RANGER, ORBITER, MARINER4, ATS3, ZOND7, MARINER10, PIONEER,
+  VIKING, VOYAGER, VEGA, GALILEO, NEAR, MOC, CASSINI, LORRI, EPIC, JUNOCAM,
+];
 
 // The Dev rows' values: every part of a look, flat, by row id.
 // probeFlat(look) fills them from a preset; probeUniforms reads them back.
@@ -248,11 +402,14 @@ export type ProbeNumbers = {
   bandR: Vec3; bandG: Vec3; bandB: Vec3; clear: Vec3;
   register: [number, number, number, number];
   shade: number; warp: number; noise: number; coherent: number;
-  lost: number; ghost: number; fade: number; marks: number; cross: number;
+  lost: number; ghost: number; fade: number; marks: number; markKind: number;
   expo: number; animate: number; fps: number;
   mix: number; frame: number;
   fx: ProbeFx;
 };
+
+// The mark kinds, in the shader's order.
+const MARK_KINDS: ProbeLook['marks'][] = ['none', 'reseau', 'crosses', 'grid', 'tiros'];
 
 // A preset as Dev row values. Faults are in %, as the rows show them.
 export function probeFlat(l: ProbeLook): ProbeKnobs {
@@ -270,6 +427,8 @@ export function probeFlat(l: ProbeLook): ProbeKnobs {
     raster: f.raster, square: f.square, band: f.band, bandFreq: f.bandFreq,
     stripes: f.stripes, stripeW: f.stripeW, stripeDir: f.stripeDir, seam: f.seam, slip: f.slip,
     water: f.water, dust: f.dust, edge: f.edge, bend: f.bend, wobble: f.wobble,
+    aspect: f.aspect, blur: f.blur, halo: f.halo, lag: f.lag, chroma: f.chroma, lineChroma: f.lineChroma,
+    glow: f.glow, undershoot: f.undershoot, round: f.round, smear: f.smear, gridN: f.gridN,
     // Faults start off (Tom, 2026-12-06); the look keeps each camera's own.
     lost: 0, errors: 0, hits: 0, hitLen: f.hitLen, hot: f.hot * 100, blocks: f.blocks,
   };
@@ -287,6 +446,8 @@ export function probeApply(look: ProbeLook, o: ProbeKnobs): ProbeLook {
     stripes: p.stripes, stripeW: p.stripeW, stripeDir: p.stripeDir, seam: p.seam, slip: p.slip,
     water: p.water, dust: p.dust, edge: p.edge, bend: p.bend, wobble: p.wobble,
     blocks: p.blocks, errors: pct('errors'), hits: pct('hits'), hitLen: p.hitLen, hot: pct('hot'),
+    aspect: p.aspect, blur: p.blur, halo: p.halo, lag: p.lag, chroma: p.chroma, lineChroma: p.lineChroma,
+    glow: p.glow, undershoot: p.undershoot, round: p.round, smear: p.smear, gridN: p.gridN,
   };
   return {
     ...look,
@@ -309,8 +470,8 @@ export function probeUniforms(look: ProbeLook, o: ProbeKnobs): ProbeNumbers {
     register: l.register,
     shade: l.shade, warp: l.warp, noise: l.noise, coherent: l.coherent,
     lost: l.lost, ghost: l.ghost, fade: l.fade,
-    marks: l.marks === 'reseau' ? p.marks : 0,
-    cross: l.marks === 'crosses' ? p.marks : 0,
+    marks: p.marks,
+    markKind: MARK_KINDS.indexOf(l.marks),
     expo: l.expo, animate: p.animate, fps: Math.max(1, l.fps),
     mix: p.mix, frame: p.frame,
     fx: { ...FX0, ...l.fx },

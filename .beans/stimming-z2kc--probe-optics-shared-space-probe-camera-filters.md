@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T04:14:10Z
-updated_at: 2026-12-07T05:07:53Z
+updated_at: 2026-12-07T05:30:03Z
 parent: stimming-f492
 ---
 
@@ -35,3 +35,6 @@ Plan: `docs/plans/probe-optics.md`.
 - [x] Dev › Probe camera steps the cameras; each keeps its own knobs (Tom, 2026-12-06: "toggle throug hthe diff presets so that we can edit per preeset")
 
 - [x] Dev rows are the look's own values: each preset fills all of them, in four groups (Tom, 2026-12-06: "key in all the prests to these parametrs")
+
+- [x] Ten more cameras from Gemini's photo research: Explorer 6, TIROS-1, ATS-3, Zond 7, Viking Orbiter, Vega TVS, NEAR MSI, MGS MOC, LORRI, EPIC (Tom, 2026-12-06: "can we get more probe cameras pls")
+- [ ] Wavelength filter, its own control (Tom, 2026-12-06: "a wavelenght filter for all commonly imaged wavelengths")
