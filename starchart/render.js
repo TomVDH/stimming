@@ -419,7 +419,7 @@ vec2 holeCloud(vec3 p, vec3 v, out float ext) {
   if (uRiaf > 0.5) {
     // A hot flow: clear gas down to the horizon, brightest near the hole.
     // Its light falls steeply out; the redshift dims it at the horizon.
-    float rad = pow(max(R3, 1.2) / RIN, -2.5) * smoothstep(1.02, 1.6, R3) * smoothstep(CB1, CB1 * 0.5, r);
+    float rad = 0.2 * pow(max(R3, 1.2) / RIN, -3.5) * smoothstep(1.02, 1.6, R3) * smoothstep(14.0, 6.0, R3);
     float dr = exp(-pow(p.y / H, 2.0)) * (0.3 + 1.4 * n.x * n.x) * rad * uHoleV.y;
     if (dr < 1e-4) return vec2(0.0);
     float qr = RIN / max(r, RIN);
@@ -467,7 +467,8 @@ vec2 holeCloud(vec3 p, vec3 v, out float ext) {
 // so no seam shows where the steps meet.
 void holeCloudSeg(vec3 x0, vec3 x1, vec3 v0, vec3 v1, float ta, float tb, float segL, float s0, inout float hot, inout float cool, inout float tr) {
   float ra = length(mix(x0, x1, ta).xz), rb = length(mix(x0, x1, tb).xz);
-  if (max(ra, rb) < (uRiaf > 0.5 ? 0.0 : CB0 - 1.0) || min(ra, rb) > CB1 + 1.0) return;
+  // A hot flow's light is gone past 14 radii: no samples out there.
+  if (max(ra, rb) < (uRiaf > 0.5 ? 0.0 : CB0 - 1.0) || min(ra, rb) > (uRiaf > 0.5 ? 15.0 : CB1 + 1.0)) return;
   // The layer is tallest at the step's outer end: clip to that, so no cloud is cut.
   float hm = CREACH * holeHt(max(ra, rb));
   // The height runs straight along the step: clip the step to the layer.
@@ -481,7 +482,8 @@ void holeCloudSeg(vec3 x0, vec3 x1, vec3 v0, vec3 v1, float ta, float tb, float 
     a = mix(ta, tb, lo);
     b = mix(ta, tb, hi);
   }
-  const float HS = 0.15;
+  // A hot flow is smooth and thick: half as many samples serve it.
+  float HS = uRiaf > 0.5 ? 0.3 : 0.15;
   float sa = s0 + a * segL, sb = s0 + b * segL, ds = HS;
   float m = ceil(sa / HS - 0.5);
   for (int k = 0; k < 24; k++) {

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-25T18:21:38Z
-updated_at: 2026-12-07T04:16:59Z
+updated_at: 2026-12-07T04:31:20Z
 parent: stimming-e35i
 ---
 
@@ -25,3 +25,5 @@ Tom, 2026-11-25: Sagittarius A* needs a redo to look as it is understood to look
 - Jet: none seen. Winds carry off about 99 percent of the inflow.
 - Colour: EHT orange is false colour. The thermal limit at 1e10 K is blue-white; the synchrotron tail reads amber to white, whiter in flares.
 - Spin: not known; 0.5 to 0.9 is a fair default.
+
+- 2026-12-06: step 2, the thick torus: riaf flag, no thin disc, a clear hot torus H/R 0.5 to the horizon, light r^-3.5 out to 14 radii, march every 0.3 radii. Tom: smooth, commit it. Next: flares and hot spots, then colour.
