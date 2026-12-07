@@ -82,84 +82,111 @@ const VOICE = 0.5, SWAP = 1.5;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 // A short noise click through a high pass: a lightning stroke's sferic.
-function sferic(c: OfflineAudioContext, t: number, amp: number, pan: number) {
+function sferic(c: OfflineAudioContext, t: number, amp: number, pan: number, out: AudioNode = c.destination) {
   const n = Math.ceil(0.004 * c.sampleRate), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
   const s = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner();
   s.buffer = b; hp.type = 'highpass'; hp.frequency.value = 1200; g.gain.value = amp; p.pan.value = pan;
-  s.connect(hp).connect(g).connect(p).connect(c.destination);
+  s.connect(hp).connect(g).connect(p).connect(out);
   s.start(t);
 }
 
-// One sine tone along a frequency curve, with a soft attack and tail.
-function tone(c: OfflineAudioContext, t: number, curve: Float32Array, dur: number, amp: number, pan: number) {
-  const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner();
-  o.frequency.setValueCurveAtTime(curve, t, dur);
+// Vowel formants in Hz, with each band's gain: the radio sung, not received.
+const VOWELS: Record<string, [number, number][]> = {
+  ah: [[730, 1], [1090, 0.5], [2440, 0.25]],
+  oh: [[570, 1], [840, 0.6], [2410, 0.2]],
+  oo: [[300, 1], [870, 0.4], [2240, 0.15]],
+};
+// A bus that sings what enters it through a vowel's formant bands.
+function sung(c: OfflineAudioContext, vowel: string) {
+  const bus = c.createGain(), out = c.createGain();
+  // The bands keep little energy; this makes it up.
+  out.gain.value = 3;
+  out.connect(c.destination);
+  for (const [f, k] of VOWELS[vowel]) {
+    const bp = c.createBiquadFilter(), g = c.createGain();
+    bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 6; g.gain.value = k;
+    bus.connect(bp).connect(g).connect(out);
+  }
+  return bus;
+}
+// A sung line along a pitch curve: three detuned saws, a small section.
+function voiceLine(c: OfflineAudioContext, out: AudioNode, t: number, curve: Float32Array, dur: number, amp: number, pan: number) {
+  const g = c.createGain(), p = c.createStereoPanner();
   g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(amp, t + Math.min(0.03, dur / 4));
-  g.gain.setTargetAtTime(0, t + dur * 0.55, dur / 6);
+  g.gain.linearRampToValueAtTime(amp, t + Math.min(0.08, dur / 3));
+  g.gain.setTargetAtTime(0, t + dur * 0.6, dur / 5);
   p.pan.value = pan;
-  o.connect(g).connect(p).connect(c.destination);
-  o.start(t); o.stop(t + dur + 0.1);
+  g.connect(p).connect(out);
+  for (const cents of [-7, 0, 6]) {
+    const o = c.createOscillator();
+    o.type = 'sawtooth';
+    o.detune.value = cents + rnd(-2, 2);
+    o.frequency.setValueCurveAtTime(curve, t, dur);
+    o.connect(g);
+    o.start(t); o.stop(t + dur + 0.3);
+  }
 }
 
-// Earth, as a VLF receiver hears it: hiss, sferic crackle, dawn chorus, whistlers.
+// Earth's VLF radio, sung: breath for the hiss, voices for chorus and whistlers.
 const earth: Voice = (c, len) => {
-  // The band's hiss, centred near 3 kHz.
+  const bus = sung(c, 'ah');
+  // The band's hiss becomes breath through the vowel.
   const n = len * c.sampleRate, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-  const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
-  s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = 3000; bp.Q.value = 0.6; g.gain.value = 0.03;
-  s.connect(bp).connect(g).connect(c.destination);
+  const s = c.createBufferSource(), g = c.createGain();
+  s.buffer = b; g.gain.value = 0.02;
+  s.connect(g).connect(bus);
   s.start(0);
-  // Sferics: far lightning, a few clicks a second.
-  for (let t = rnd(0, 0.3); t < len; t += rnd(0.05, 0.6)) sferic(c, t, rnd(0.03, 0.25) ** 1.5, rnd(-0.6, 0.6));
-  // Dawn chorus: bursts of rising chirps, about 1 to 2.5 kHz.
+  // Sferics: far lightning, a few soft clicks a second, left dry.
+  for (let t = rnd(0, 0.3); t < len; t += rnd(0.08, 0.8)) sferic(c, t, rnd(0.02, 0.12) ** 1.5, rnd(-0.6, 0.6));
+  // Dawn chorus, two octaves down: bursts of rising sung notes.
   for (let t = rnd(0.5, 2); t < len - 2; t += rnd(2.5, 5)) {
     const end = t + rnd(1, 2.2), pan = rnd(-0.4, 0.4);
-    for (let u = t; u < end; u += rnd(0.08, 0.3)) {
-      const dur = rnd(0.12, 0.35), f0 = rnd(1000, 2000), k = rnd(1.4, 2);
+    for (let u = t; u < end; u += rnd(0.12, 0.35)) {
+      const dur = rnd(0.25, 0.6), f0 = rnd(250, 500), k = rnd(1.3, 1.8);
       const curve = Float32Array.from({ length: 32 }, (_, i) => f0 * k ** ((i / 31) ** 0.8));
-      tone(c, u, curve, dur, rnd(0.05, 0.12), pan + rnd(-0.15, 0.15));
+      voiceLine(c, bus, u, curve, dur, rnd(0.02, 0.045), pan + rnd(-0.2, 0.2));
     }
   }
-  // Whistlers: a stroke's click, then a tone falling from about 7 kHz.
+  // Whistlers, three octaves down: a click, then a long falling sung line.
   for (let t = rnd(2, 6); t < len - 3; t += rnd(7, 12)) {
-    sferic(c, t, 0.3, 0);
-    const dur = rnd(1.4, 2.2), hi = rnd(6000, 8000), lo = rnd(600, 900);
-    // The fall follows dispersion: frequency against delay as 1 over the square.
+    sferic(c, t, 0.15, 0);
+    const dur = rnd(1.8, 2.6), hi = rnd(750, 1000), lo = rnd(80, 110);
     const curve = Float32Array.from({ length: 64 }, (_, i) => { const x = i / 63; return lo + (hi - lo) / (1 + 6 * x) ** 2; });
-    tone(c, t + 0.05, curve, dur, 0.1, rnd(-0.2, 0.2));
+    voiceLine(c, bus, t + 0.05, curve, dur, 0.05, rnd(-0.2, 0.2));
   }
 };
-// Jupiter's decametric radio: swells of noise (L-bursts) and storms of pops (S-bursts).
+// Jupiter's decametric radio, sung: breath that swells like surf, storms of sung consonants.
 const jupiter: Voice = (c, len) => {
+  const bus = sung(c, 'oh');
   const n = len * c.sampleRate, b = c.createBuffer(2, n, c.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
   const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
-  s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.5;
+  s.buffer = b; bp.type = 'lowpass'; bp.frequency.value = 2400; bp.Q.value = 0.5;
   // L-bursts: the noise swells and ebbs like surf, every second or two.
   g.gain.setValueAtTime(0.02, 0);
   for (let t = rnd(0, 1); t < len; t += rnd(0.8, 2.6)) {
-    g.gain.setTargetAtTime(rnd(0.08, 0.3), t, 0.12);
-    g.gain.setTargetAtTime(0.02, t + rnd(0.3, 0.7), 0.35);
+    g.gain.setTargetAtTime(rnd(0.03, 0.12), t, 0.12);
+    g.gain.setTargetAtTime(0.008, t + rnd(0.3, 0.7), 0.35);
   }
-  s.connect(bp).connect(g).connect(c.destination);
+  s.connect(bp).connect(g).connect(bus);
   s.start(0);
   // S-bursts: dense pops, like rain on a roof, in storms under a second long.
   for (let t = rnd(1, 3); t < len - 1; t += rnd(2, 5)) {
     const end = t + rnd(0.3, 1.2), pan = rnd(-0.5, 0.5);
-    for (let u = t; u < end; u += rnd(0.004, 0.035)) sferic(c, u, rnd(0.05, 0.22), pan + rnd(-0.2, 0.2));
+    for (let u = t; u < end; u += rnd(0.004, 0.035)) sferic(c, u, rnd(0.02, 0.09), pan + rnd(-0.2, 0.2), bus);
   }
 };
-// Saturn's kilometric radiation, sped into hearing: warbling tones that drift and wind.
+// Saturn's kilometric radiation, sung an octave down: voices that drift and wind.
 const saturn: Voice = (c, len) => {
+  const bus = sung(c, 'oo');
   // A faint hiss under the tones.
   const n = len * c.sampleRate, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
   const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
-  s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.7; g.gain.value = 0.015;
-  s.connect(bp).connect(g).connect(c.destination);
+  s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.7; g.gain.value = 0.01;
+  s.connect(bp).connect(g).connect(bus);
   s.start(0);
   // Each tone winds on a smooth random walk with a fast warble on top.
   for (let t = rnd(0, 1); t < len - 1; t += rnd(0.6, 1.8)) {
@@ -169,12 +196,54 @@ const saturn: Voice = (c, len) => {
     const curve = Float32Array.from({ length: k }, (_, i) => {
       v = 0.85 * v + rnd(-1, 1) * 0.02;
       f = Math.min(1600, Math.max(250, f * (1 + v)));
-      return f * (1 + depth * Math.sin(ph + rate * dur * i / (k - 1) * 2 * Math.PI));
+      return f / 2 * (1 + depth * Math.sin(ph + rate * dur * i / (k - 1) * 2 * Math.PI));
     });
-    tone(c, t, curve, dur, rnd(0.03, 0.08), rnd(-0.6, 0.6));
+    voiceLine(c, bus, t, curve, dur, rnd(0.012, 0.03), rnd(-0.6, 0.6));
   }
 };
-const VOICES: Partial<Record<string, Voice>> = { earth, jupiter, saturn };
+// Noise through a band pass whose centre wanders: a howling hiss.
+function howl(c: OfflineAudioContext, len: number, lo: number, hi: number, amp: number, out: AudioNode) {
+  const n = len * c.sampleRate, b = c.createBuffer(2, n, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+  const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = b; bp.type = 'bandpass'; bp.Q.value = 3; g.gain.value = amp;
+  bp.frequency.setValueAtTime(lo, 0);
+  for (let t = 0; t < len; t += rnd(1.5, 3.5)) bp.frequency.setTargetAtTime(rnd(lo, hi), t, 0.8);
+  s.connect(bp).connect(g).connect(out);
+  s.start(0);
+}
+// A held sung note that swells and fades: a plasma wave line in Voyager's receiver.
+function line(c: OfflineAudioContext, len: number, f: number, amp: number, out: AudioNode) {
+  const g = c.createGain();
+  g.gain.setValueAtTime(0, 0);
+  for (let t = 0; t < len; t += rnd(3, 7)) g.gain.setTargetAtTime(rnd(0, 1) < 0.6 ? amp : 0, t, 1.2);
+  g.connect(out);
+  for (const cents of [-6, 0, 5]) {
+    const o = c.createOscillator();
+    o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = cents;
+    o.connect(g);
+    o.start(0);
+  }
+}
+// Uranus, as Voyager 2 heard it in 1986, sung: a howling breath and two held notes.
+const uranus: Voice = (c, len) => {
+  const bus = sung(c, 'oo');
+  howl(c, len, 400, 1400, 0.03, bus);
+  line(c, len, 281, 0.012, bus);
+  line(c, len, 421, 0.008, bus);
+};
+// Neptune, Voyager 2 in 1989, sung: a darker breath, a low held note, falling calls.
+const neptune: Voice = (c, len) => {
+  const bus = sung(c, 'oo');
+  howl(c, len, 200, 700, 0.03, bus);
+  line(c, len, 98, 0.015, bus);
+  for (let t = rnd(1, 3); t < len - 1; t += rnd(2.5, 6)) {
+    const dur = rnd(0.25, 0.6), hi = rnd(900, 1400);
+    const curve = Float32Array.from({ length: 24 }, (_, i) => hi / 3 * (1 - 0.45 * i / 23));
+    voiceLine(c, bus, t, curve, dur, 0.02, rnd(-0.5, 0.5));
+  }
+};
+const VOICES: Partial<Record<string, Voice>> = { earth, jupiter, saturn, uranus, neptune };
 
 // Renders a world's voice into a sealed loop.
 async function renderVoice(ac: BaseAudioContext, v: Voice) {
