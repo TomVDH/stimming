@@ -207,6 +207,12 @@ None. Each sound layer waits for Tom to name it.
 
 `tests/crossroads-signal.test.mjs`: the sequence, the night blink, the next lamp change; British red and amber, the Russian green flash, the countdown, the Texan arrows, the next change in every region.
 
+## Menu icon
+
+- On the Slate (Tom, 2026-12-06: "Yes, make it live"; `stimming-aybs`).
+- Round 1: `icons/spike-crossroads-1.html`. A, shaded object: one lens in its door, with diamond knurls, two stepped rings, a hood, two hinges and a wing nut. D, isometric block: the same door as a block at 30 degrees. Tom picked A: "A is good".
+- A is on the menu (`shared/menu/icons/crossroads.js`). Amber burns at rest. Each visit turns the lamp green, then red. The glint moves against the pointer.
+
 ## Known issues
 
 - No favicon yet: Tom runs `tools/favicons.mjs`.

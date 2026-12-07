@@ -1,11 +1,11 @@
 ---
 # stimming-aybs
 title: 'Lonely light: menu icon round 1'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T06:24:42Z
-updated_at: 2026-12-07T06:28:25Z
+updated_at: 2026-12-07T06:33:02Z
 parent: stimming-eaqa
 ---
 
@@ -14,4 +14,8 @@ Icon round 1 for Lonely light (crossroads): gallery icons/spike-crossroads-1.htm
 - [x] Gallery with A and D, live under the pointer
 - [x] Sheet GALLERY entry (the sheet lists it once the menu has the tile)
 - [x] Tom picks: A. Tom: 'A is good'
-- [ ] Live module and menu tile (after the pick, with Tom's yes)
+- [x] Live module and menu tile on the Slate; Tom: 'Yes, make it live'
+
+## Summary of Changes
+
+Round 1 gallery with A and D. Tom picked A. A is live as shared/menu/icons/crossroads.js, with a Lonely light tile on the Slate and the toy doc's Menu icon section.
