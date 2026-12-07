@@ -50,7 +50,7 @@ const MILKY_WAY: Disc = {
   // White and lavender arms, as the ESO and Hubble pictures (Tom, 2026-12-06).
   disc: { L: 0.9, young: 4, knots: 0, k: 1.8, tint: [0.8, 0.76, 1.0], youngTint: [0.72, 0.72, 1.1] },
   // lit: the clouds catch the bulge's light, as 3C 273's band. soft: smooth billow edges.
-  dust: { k: 42, arm: 1, floor: 0.07, ring: [0.6, 0.1, 0], inner: 0.08, edge: 0.95, lit: 1.5, tint: [0.82, 0.8, 1.0], soft: 0.12, erode: 0.2 },
+  dust: { k: 42, arm: 1, floor: 0.07, ring: [0.6, 0.1, 0], inner: 0.08, edge: 0.95, lit: 1.5, tint: [0.82, 0.8, 1.0], soft: 0.12, erode: 0.6 },
   view: { inc: 30, pa: 0 },
   stops: {
     // The Sun's stretch of arm, 8.2 kpc out, with no label.

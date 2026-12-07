@@ -33,6 +33,12 @@ const C_OLD = vec3(1.0, 0.7, 0.42);
 const C_PINK = vec3(1.0, 0.3, 0.5), C_BLUE = vec3(0.55, 0.72, 1.0);
 // Billow cells round the disc at its edge, and through the dust layer.
 const CELLS = 40, CELLS_Y = 2.6;
+// The close octaves: cells a radius, offset, axis swizzle, gain.
+const OCT = [
+  [100, vec3(0), (q) => q, 1],
+  [260, vec3(3.7, 1.3, 5.9), (q) => q.zxy, 0.55],
+  [680, vec3(7.1, 4.4, 2.2), (q) => q.yzx, 0.3],
+];
 
 // The smooth step for either order of edges; WGSL leaves a reversed smoothstep undefined.
 // x squared; WGSL pow() of a negative base is undefined.
@@ -91,6 +97,12 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
     edge: uniform(g.dust.soft ?? 0.055),
     // How far fine noise wears the billow edges.
     erode: uniform(g.dust.erode ?? 0.4),
+    // The finer octaves' wear, and how far the edges sharpen close in.
+    fineK: uniform(0.8), crisp: uniform(0.85),
+    // How far holes open inside the clouds close in.
+    holes: uniform(1),
+    // Close in, the dust thickens and its glow dims, so the rifts read.
+    closeK: uniform(0.9), closeLit: uniform(0.6),
   };
 
   const tex = (q) => texture3D(noise, q.div(8)).level(0);
@@ -304,24 +316,38 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
           // K: torusDust's erosion. Fine noise wears the billow edges close in.
           // The cells are R / 400; they show once a pixel spans under half a cell.
           const fp = t.mul(2).div(cameraProjectionMatrix.element(1).y.mul(screenSize.y));
-          const wD = sstep(0.5, 0.15, fp.div(R / 400));
-          const erA = float(0).toVar(), erB = float(0).toVar();
+          // An octave of k cells a radius shows once a cell spans over six pixels.
+          const wOf = (k) => sstep(0.18, 0.08, fp.mul(k / R));
+          const wD = wOf(OCT[0][0]);
+          const erA = float(0).toVar(), erB = float(0).toVar(), hA = float(1).toVar(), hB = float(1).toVar();
           If(wD.greaterThan(0.002), () => {
-            const fine = (ang) => tex(vec3(cos(ang.mul(TAU)).mul(rf), yu.mul(HD / R), sin(ang.mul(TAU)).mul(rf)).mul(200));
-            const er = (n) => n.b.mul(0.6).add(n.a.mul(0.4)).sub(0.5).mul(wD.mul(U.erode));
-            erA.assign(er(fine(angA)));
-            erB.assign(er(fine(angB)));
+            const at = (ang) => vec3(cos(ang.mul(TAU)).mul(rf), yu.mul(HD / R), sin(ang.mul(TAU)).mul(rf));
+            // Three octaves of the 8-cell channels; each swizzle hides the lattice.
+            const fbm = (q) => OCT.map(([k, o, sw, amp]) => {
+              const n = tex(sw(q).mul(k).add(o));
+              return n.r.mul(0.65).add(n.g.mul(0.35)).sub(0.47).mul(wOf(k)).mul(amp);
+            });
+            const a = fbm(at(angA)), b = fbm(at(angB));
+            const fine = (n) => n[1].add(n[2]).mul(U.fineK);
+            erA.assign(a[0].mul(U.erode).add(fine(a)));
+            erB.assign(b[0].mul(U.erode).add(fine(b)));
+            // Close in, holes and filaments open inside the clouds.
+            const hole = (n) => mix(float(1), sstep(-0.12, 0.12, n[0].add(n[1].mul(0.8))), wD.mul(U.holes));
+            hA.assign(hole(a));
+            hB.assign(hole(b));
           });
-          const soft = (w) => sstep(U.edge.add(0.525), U.edge.negate().add(0.525), w.sub(fill.mul(0.12)));
-          const d = soft(nA.r.add(erA)).mul(U.wA).add(soft(nB.r.add(erB)).mul(wB));
+          // Close in, the billow edges sharpen so the detail reads.
+          const ed = U.edge.mul(float(1).sub(wD.mul(U.crisp)));
+          const soft = (w) => sstep(ed.add(0.525), ed.negate().add(0.525), w.sub(fill.mul(0.12)));
+          const d = soft(nA.r.add(erA)).mul(hA).mul(U.wA).add(soft(nB.r.add(erB)).mul(hB).mul(wB));
           // K: QBAKE's shade: the dust toward the light at the centre.
           const shd = nA.g.mul(U.wA).add(nB.g.mul(wB)), dep = nA.a.mul(U.wA).add(nB.a.mul(wB));
-          rho.assign(d.mul(dEnv).mul(vert).mul(U.dustK));
+          rho.assign(d.mul(dEnv).mul(vert).mul(U.dustK).mul(wD.mul(U.closeK).add(1)));
           // K: selfSh = 0.06 + exp(-1.85 * shade), as the 3C 273 band.
           const selfSh = exp(shd.mul(-1.85).sub(dep.mul(0.6))).add(0.06);
           const lc = float(g.bulge.L * 0.9).div(r.mul(r).add(h.mul(h)).div(g.bulge.a * g.bulge.a * 4).add(0.3)).add(exp(r.div(-g.Rd)).mul(g.disc.L));
           // K: 3C 273's band: a billow glows by the light that reaches it.
-          em.addAssign(U.dustC.mul(rho.mul(U.dustS).mul(lc).mul(selfSh)));
+          em.addAssign(U.dustC.mul(rho.mul(U.dustS).mul(float(1).sub(wD.mul(U.closeLit))).mul(lc).mul(selfSh)));
           // Star-forming knots ride the flow: pink hydrogen, or a blue young cluster.
           const kn = nA.b.mul(U.wA).add(nB.b.mul(wB)).mul(pow(arm, 1.2)).mul(vert).mul(g.disc.knots).mul(U.knotL);
           em.addAssign(mix(C_PINK, C_BLUE, pat.a).mul(kn));
