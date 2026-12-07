@@ -1,7 +1,8 @@
-// Earth's surface: two months' colour, relief, sea glint and night lights.
+// Earth's surface: two months' colour, relief, sea glint, night lights and clouds.
 // Maps: NASA Blue Marble Next Generation, Black Marble 2016, GEBCO relief.
 import { MeshPhysicalNodeMaterial, SRGBColorSpace, TextureLoader, type Texture, type Vector3 } from 'three/webgpu';
-import { bumpMap, dot, float, mix, normalWorld, smoothstep, texture, uniform, vec3 } from 'three/tsl';
+import { bumpMap, dot, float, mix, modelWorldMatrixInverse, normalWorld, normalize, positionLocal, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
+import { makeClouds } from './clouds.ts';
 
 export type EarthMaps = { jan: Texture; jul: Texture; night: Texture; relief: Texture };
 
@@ -27,13 +28,21 @@ export function earthMaterial(maps: EarthMaps, sun: Vector3) {
   // Water reflects 2 % head on.
   const material = new MeshPhysicalNodeMaterial({ metalness: 0, ior: 1.333 });
   const height = texture(maps.relief);
-  material.colorNode = mix(texture(maps.jan).rgb, texture(maps.jul).rgb, season);
-  // The sea is smooth and glints; the land is rough.
-  material.roughnessNode = mix(glint, float(0.95), height.a);
-  material.normalNode = bumpMap(height.r, relief);
-  // City lights show past the terminator, in warm sodium light.
+  // Clouds work in the globe's own space; land comes from a blurred mip.
+  const clouds = makeClouds(season);
+  const p = normalize(positionLocal), sunL = normalize(modelWorldMatrixInverse.mul(vec4(uniform(sun), 0)).xyz);
+  const land = texture(maps.relief).level(5).a;
+  const cover = clouds.cover(p, land), shade = clouds.shadow(p, sunL, land);
+  // A cloud passes 1 - R of the light, down to the ground and up again.
+  const ground = mix(texture(maps.jan).rgb, texture(maps.jul).rgb, season).mul(float(1).sub(shade));
+  material.colorNode = mix(ground.mul(float(1).sub(cover)), vec3(1), cover);
+  // The sea is smooth and glints; the land and the clouds are rough.
+  material.roughnessNode = mix(mix(glint, float(0.95), height.a), float(1), cover);
+  material.specularIntensityNode = float(1).sub(cover);
+  material.normalNode = bumpMap(height.r, relief.mul(float(1).sub(cover)));
+  // City lights show past the terminator, in warm sodium light; clouds hide them.
   const dark = smoothstep(0.04, -0.18, dot(normalWorld, uniform(sun)));
   const lights = smoothstep(0.05, 0.85, texture(maps.night).r);
-  material.emissiveNode = vec3(1, 0.6, 0.28).mul(lights.mul(dark).mul(1.4));
-  return { material, season, relief, glint };
+  material.emissiveNode = vec3(1, 0.6, 0.28).mul(lights.mul(dark).mul(1.4).mul(float(1).sub(cover.mul(0.85))));
+  return { material, season, relief, glint, clouds, cover };
 }

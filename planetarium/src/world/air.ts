@@ -4,7 +4,7 @@
 // Both work in the globe's own space, where Earth is a unit sphere.
 // Units in the shaders are km.
 import { ClampToEdgeWrapping, CustomBlending, DataTexture, DataUtils, HalfFloatType, LinearFilter, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat, SphereGeometry, type MeshPhysicalNodeMaterial, type Vector3 } from 'three/webgpu';
-import { Discard, Fn, Loop, abs, cameraPosition, dot, exp, float, length, max, min, modelWorldMatrixInverse, normalize, output, positionLocal, pow, smoothstep, sqrt, step, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { Discard, Fn, Loop, abs, cameraPosition, dot, exp, float, length, max, min, mix, modelWorldMatrixInverse, normalize, output, positionLocal, pow, smoothstep, sqrt, step, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { H_MIE, H_RAY, MIE_E, MIE_G, MIE_S, MS, OZONE, RAY, RG, RT, TH, TW, multiScatterTable, sampleT, transmittanceTable } from './airtables.ts';
 
 const HT = Math.sqrt(RT * RT - RG * RG), PI = Math.PI, G = MIE_G;
@@ -33,7 +33,7 @@ const sphere = (o, d, r) => {
 };
 const toTex = (x, n) => x.mul(1 - 1 / n).add(0.5 / n);
 
-export type Air = { mesh: Mesh; strength: ReturnType<typeof uniform>; apply(m: MeshPhysicalNodeMaterial): void; through(rKm: number): [number, number, number]; dispose(): void };
+export type Air = { mesh: Mesh; strength: ReturnType<typeof uniform>; apply(m: MeshPhysicalNodeMaterial, cover?: unknown): void; through(rKm: number): [number, number, number]; dispose(): void };
 
 // strength is the Sun's light in the air; 3 matches the scene's Sun.
 export function makeAir(sunDir: Vector3): Air {
@@ -98,19 +98,22 @@ export function makeAir(sunDir: Vector3): Air {
   mesh.renderOrder = 1;
 
   // Earth's material: the sunlight crosses the air down, the view crosses it up.
-  function apply(m: MeshPhysicalNodeMaterial) {
+  // Cloud tops stand above most of the air: they take about 40 % of its haze.
+  function apply(m: MeshPhysicalNodeMaterial, cover = float(0)) {
     const n = normalize(positionLocal);
-    const down = sunT(float(RG), dot(n, sun)).toVar();
+    // Cloud tops take the sunlight 6 km up.
+    const down = mix(sunT(float(RG), dot(n, sun)), sunT(float(RG + 6), dot(n, sun)), cover).toVar();
     m.colorNode = m.colorNode.mul(down);
     const lum = max(dot(down, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
-    m.specularIntensityNode = lum;
+    m.specularIntensityNode = m.specularIntensityNode ? m.specularIntensityNode.mul(lum) : lum;
     m.specularColorNode = down.div(lum);
     m.outputNode = Fn(() => {
       const g = n.mul(RG).toVar();
       const d = normalize(g.sub(eye)).toVar();
       const len = min(sphere(g, d.negate(), RT).far, length(g.sub(eye))).toVar();
       const { L, T } = march(g.sub(d.mul(len)), d, len);
-      return vec4(output.rgb.mul(T).add(L.mul(strength)), output.a);
+      const Tc = mix(T, pow(T, 0.4), cover), Lc = L.mul(mix(float(1), float(0.4), cover));
+      return vec4(output.rgb.mul(Tc).add(Lc.mul(strength)), output.a);
     })();
   }
 
