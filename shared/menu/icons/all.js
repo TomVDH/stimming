@@ -159,6 +159,7 @@ import * as i_rupert from './rupert.js';
 import * as i_calaeno from './calaeno.js';
 import * as i_planetarium from './planetarium.js';
 import * as i_ladder from './ladder.js';
+import * as i_boomerang from './boomerang.js';
 import * as i_kintsugi from './kintsugi.js';
 import * as i_honey from './honey.js';
 import * as i_bowl from './bowl.js';
@@ -329,6 +330,7 @@ export const icons = {
   "calaeno": i_calaeno,
   "planetarium": i_planetarium,
   "ladder": i_ladder,
+  "boomerang": i_boomerang,
   "kintsugi": i_kintsugi,
   "honey": i_honey,
   "bowl": i_bowl,
