@@ -61,7 +61,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 
 Two views, picked by Dev › Zoom › Views (Tom, 2026-12-06: plain controls for now; each world gets its own crest views later).
 
-- Orbit (default): the full view's eye and lens, nearer or farther. z 2 is the full view; below it the eye closes in, ×3.2 a step, to ×10.4 at z 0 (Tom, 2026-12-06: 'make it 25% less zoom in the max'; it was ×13.9); past it the view pulls back to ×32. One follower pair with a 0.12 s time constant, no stops. The rail reads `near ×N` or `full ×N` and hides the stop notches.
+- Orbit (default): the full view's eye and lens, nearer or farther. z 2 is the full view; below it the eye closes in, ×1.17 a step, to ×1.36 at z 0, where the whole disc spans 0.9 of the open stage (Tom, 2026-12-06: whole disc in frame; it was ×13.9, then ×10.4); past it the view pulls back to ×32. One follower pair with a 0.12 s time constant, no stops. The rail reads `near ×N` or `full ×N` and hides the stop notches.
 - Crest: Star Chart's zoom, ported: two critically damped followers, sticky stops, magnets, the rail, as below.
 
 | Stop | z | Framing (Dev rows) |
@@ -74,7 +74,7 @@ Two views, picked by Dev › Zoom › Views (Tom, 2026-12-06: plain controls for
 - Swing: between stops the eye swings round the world, away from the Sun, to the stop's phase angle. It sinks toward the equator plane on the full view's side, so Saturn's ring face does not flip.
 - Sizes and lenses blend on a log scale. A view offset places the world's centre.
 - Sway: a slow two-sine drift, full at the long lens, half at wide, none on the full view. Off under reduced motion.
-- Glide in: each visit opens at ×32 and glides in over 6.5 s on an S-curve, 400 ms after the intro. It lands on the most zoomed-in stop for now, z 0 (Tom, 2026-12-06: 'default max zoom in for planetarium for now -- adjust on the bar'): near ×10.4 in the plain orbit, the long lens in the crest views. The rail's mark stands at its left end. Reduced motion starts there at once. The card plays only on the full view, so it does not play at start-up.
+- Glide in: each visit opens at ×32 and glides in over 6.5 s on an S-curve, 400 ms after the intro. It lands on the most zoomed-in stop for now, z 0 (Tom, 2026-12-06: 'default max zoom in for planetarium for now -- adjust on the bar'): near ×1.4 in the plain orbit, the whole disc, the long lens in the crest views. The rail's mark stands at its left end. Reduced motion starts there at once. The card plays only on the full view, so it does not play at start-up.
 - The card plays on each arrival at the full view, except the same world's card from far out or a small wobble.
 - Orbit: the drag adds an offset to the stop's eye, round the orbit plane's pole and toward it. The wheel and pinch keep it; L and the rail ease it home the short way in about 2 s.
 

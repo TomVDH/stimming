@@ -28,14 +28,14 @@ test('pullBack: none to the full view, x32 at the far end', () => {
 test('orbitScale: the full view at the notch, near below it, far past it', () => {
   near(orbitScale(NOTCH), 1);
   near(orbitScale(Z_MAX), 1 / 32);
-  // The nearest stop shows the world 0.75 times as large as 2^3.8 (Tom, 2026-12-06).
-  near(orbitScale(0), 0.75 * 2 ** 3.8);
+  // The nearest stop holds the whole disc: 0.9 of the open stage (Tom, 2026-12-06).
+  near(orbitScale(0), 0.9 / 0.66);
   // The eye stays above the ground at the nearest zoom, on a tall stage.
   assert.ok(distanceFor(0.66 * 400 * orbitScale(0), 800, 25) > 1.1);
   assert.equal(orbitText(NOTCH), 'full');
   assert.equal(orbitText(Z_MAX), 'full ×32');
-  assert.equal(orbitText(0), 'near ×10');
-  assert.equal(orbitText(1.5), 'near ×1.8');
+  assert.equal(orbitText(0), 'near ×1.4');
+  assert.equal(orbitText(1.5), 'near ×1.1');
 });
 
 test('follow: firm followers land on the target and never pass it', () => {

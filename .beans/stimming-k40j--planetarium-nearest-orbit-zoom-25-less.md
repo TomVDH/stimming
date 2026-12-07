@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T04:22:36Z
-updated_at: 2026-12-07T04:22:40Z
+updated_at: 2026-12-07T05:09:28Z
 parent: stimming-f492
 ---
 
@@ -19,3 +19,7 @@ Tom (2026-12-06): 'max zoom in is WAY too close for the planets -- make it 25% l
 ## Summary of Changes
 
 The orbit's nearest stop now shows the world 25 % smaller: orbitScale(0) is 0.75 x 2^3.8 (near x10.4). The curve to the full view stays smooth. The boot's home stop moves with it. Crest views are unchanged.
+
+## Follow-up (2026-12-06)
+
+Tom: 'max zoom still WAY too zoomed'. He picked the whole disc in frame. orbitScale(0) is now 0.9 / 0.66 (near x1.36): the disc spans 0.9 of the open stage. Checked on Earth in own tab: 0.90. On the aurora Tom said it need not always show; no change.

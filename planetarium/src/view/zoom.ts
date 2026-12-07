@@ -30,9 +30,9 @@ export function pullText(z: number) {
 }
 export const zoomText = (z: number) => z > NOTCH + 0.02 ? `full ${pullText(z)}` : VIEWS[Math.round(clamp(z, 0, 2))];
 
-// The orbit's world size at z 0 against the full view's: near ×10.4.
-// It is 25 % under the old 2^3.8 (Tom, 2026-12-06: 'make it 25% less zoom in the max').
-const NEAR = 0.75 * 2 ** 3.8;
+// The orbit's nearest stop holds the whole disc (Tom, 2026-12-06).
+// The full view's disc spans 0.66 of the open stage (FILL in view.ts); this spans 0.9.
+const NEAR = 0.9 / 0.66;
 // The orbit view's world size against the full view's, at z.
 // Past the full view it pulls back as the stops do; below it, the eye closes in.
 export const orbitScale = (z: number) => z >= NOTCH ? 1 / pullBack(z) : NEAR ** ((NOTCH - Math.max(0, z)) / NOTCH);
