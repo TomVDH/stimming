@@ -39,6 +39,8 @@ const craftOf = v => CRAFTS.find(c => SCENE[c].includes(v)) ?? 'jet';
 // The V button names the craft it switches to.
 const otherCraft = () => CRAFTS[(CRAFTS.indexOf(craftOf(veh)) + 1) % CRAFTS.length];
 // Move: a drag steers the craft. Off, the stage takes no drag.
+// In flight the drag range grows with the craft's distance from the eye.
+const moveK = () => (FLY ? Math.max(1.6, V.distK) : 1);
 let moveOn = saved('move') !== 'off';
 const baseSaved = Number(saved('throttle'));
 let frozen = reduced();
@@ -319,10 +321,12 @@ function buildExhaust() {
   FBOX = [ex + 19 * V.r + 2, fh, ez + 7 * V.r + 2]; FCENTER = [0, fh / 2, 0];
   // Flight: a long box along the fuselage, centred on the jets.
   // It is tall, so the trail can lag above or below the craft.
-  if (FLY) { FBOX = [ex + 56, 9 + 2 * V.r, ez + 4 + 2 * V.r]; FCENTER = [0, 0, 0]; }
+  // A craft that stands further off gets a longer trail and more room to move.
+  if (FLY) { FBOX = [ex + 56 * V.distK, 5 + 4 * moveK() + 2 * V.r, ez + 3 + 2 * V.r]; FCENTER = [0, 0, 0]; }
   // About 420,000 cells, whatever the box: 0.12 m for the jet.
   // Flight steps no pad gas, so its exhaust takes 800,000 cells.
-  const cell = Math.max(0.08, Math.cbrt(FBOX[0] * FBOX[1] * FBOX[2] / (FLY ? 800000 : 420000)));
+  // The long boxes of the big craft take 1,200,000.
+  const cell = Math.max(0.08, Math.cbrt(FBOX[0] * FBOX[1] * FBOX[2] / (FLY ? (V.distK > 1 ? 1200000 : 800000) : 420000)));
   gasF = createFire({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: FBOX.map(m => Math.round(m / cell)), size: FBOX, center: FCENTER, pressure: 8, emitMax: 1, diaJets: HOT.length });
   const f = gasF.u, u = gas.u;
   // The bench recipe (bench.js, stage 5): Fire's fluid makes the flame and the soot.
@@ -506,7 +510,9 @@ function step(dt) {
   // The craft: extra thrust climbs, and it rides a soft spring.
   // In flight the thrust pushes forward, so it lifts nothing.
   const ty = FLY ? craft.ty : craft.ty + (eng.rpm - BASE0) * 5;
-  craft.vy += ((ty - craft.y) * 2.2 - craft.vy * 2.4) * live;
+  // A big craft climbs slowly, so its trail has time to curve.
+  const hk = 1 / moveK();
+  craft.vy += ((ty - craft.y) * 2.2 * hk * hk - craft.vy * 2.4 * hk) * live;
   craft.y += craft.vy * live;
   // The climb asks for more power: 2 m/s up is full climb.
   const cl = clamp(craft.vy / 2, 0, 1);
@@ -541,7 +547,7 @@ function step(dt) {
   // A climb leaves the trail below; a dive leaves it above.
   if (FLY) {
     const simK = Math.max(0.2, tune.speedK * tune.xSSpeed * flowK);
-    gasF.u.stream.value.set(-14 * (0.7 + 0.5 * eng.rpm) - boxV.x / simK, -boxV.y / simK, 0);
+    gasF.u.stream.value.set(-14 * (0.7 + 0.5 * eng.rpm) * Math.sqrt(V.distK) - boxV.x / simK, -boxV.y / simK, 0);
   }
   gasF.u.coreSoot.value = 2400 * tune.xSoot * (1 + 1.5 * over);
   // A fast exhaust takes two half steps, so its jets do not break into puffs.
@@ -818,9 +824,9 @@ function steer(x, y) {
   ndc.set((x / cssW) * 2 - 1, 1 - (y / cssH) * 2);
   ray.setFromCamera(ndc, camera);
   if (!ray.ray.intersectPlane(nozPlane, hit)) return;
-  craft.tx = clamp(hit.x + 1.0, -5, 5);
+  craft.tx = clamp(hit.x + 1.0, -5 * moveK(), 5 * moveK());
   // The nozzles run from 2 m to 14 m over the pad.
-  craft.ty = FLY ? clamp(hit.y + NOZ_DY, HOVER_Y - 4, HOVER_Y + 5) : clamp(hit.y + NOZ_DY, 2 + NOZ_DY, FBOX[1] - 1 + NOZ_DY);
+  craft.ty = FLY ? clamp(hit.y + NOZ_DY, HOVER_Y - 4 * moveK(), HOVER_Y + 5 * moveK()) : clamp(hit.y + NOZ_DY, 2 + NOZ_DY, FBOX[1] - 1 + NOZ_DY);
 }
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !ready || (e.target !== renderer.domElement && e.target !== stage)) return;
