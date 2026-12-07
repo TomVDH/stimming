@@ -8,7 +8,8 @@ import type { ToolKey } from '../tool.ts';
 import { aim, CAM, setView, VIEWS } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { MOTOR, onMotor, setMotor, wake } from '../loop.ts';
-import { GRAIN, woodU } from '../wood.ts';
+import { GRAIN, setWood, woodU } from '../wood.ts';
+import { KINDS, kindOf, swatch } from '../woods.ts';
 import { LAMP, setLamp } from '../scene/lamp.ts';
 import type { LampKey } from '../scene/lamp.ts';
 import { fill } from '../scene/world.ts';
@@ -25,6 +26,22 @@ const toolRow = (id: ToolKey, label: string, min: number, max: number, step: num
   id, label, type: 'slider' as const, min, max, step, value: TOOL[id], persist: true, group,
   onInput: (v: number) => { TOOL[id] = v; wake(); },
 });
+
+// The wood persists per browser; storage is optional.
+const WOOD_KEY = `stimming.${TOY}.wood`;
+let woodNow = kindOf((() => { try { return localStorage.getItem(WOOD_KEY); } catch { return null; } })());
+setWood(woodNow);
+newBlank();
+// A pick puts a fresh blank of that wood on the lathe.
+const pickWood = (id: string) => {
+  woodNow = kindOf(id);
+  try { localStorage.setItem(WOOD_KEY, woodNow.id); } catch { /* storage is optional */ }
+  setWood(woodNow);
+  blank();
+  const a = ui.action('wood');
+  a.label = woodNow.name;
+};
+const WOOD_TRAY = KINDS.map(k => ({ value: k.id, label: k.name, group: k.group, about: k.about, preview: swatch(k) }));
 
 // The view persists per browser; storage is optional.
 const VIEW_KEY = `stimming.${TOY}.view`;
@@ -47,10 +64,13 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     onPick: pickView,
   },
   actions: [
+    { verb: 'wood', label: woodNow.name, key: 'W', onPress: () => { const t = ui.action('wood').tray; t?.open(!t.isOpen); }, tray: {
+      ribbon: true, title: 'Wood', closeKey: 'W', options: WOOD_TRAY, get: () => woodNow.id, onPick: pickWood,
+    } },
     { verb: 'motor', label: 'Motor', key: 'Space', onPress: () => setMotor(!state.motor) },
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: blank },
   ],
-  help: [['Space', 'Motor on or off'], ['hold + move', 'Cut the wood'], ['higher', 'Cut deeper'], ['1 2 3', 'Close, iso or wide view'], ['R', 'Fresh blank']],
+  help: [['W', 'Pick a wood'], ['Space', 'Motor on or off'], ['hold + move', 'Cut the wood'], ['higher', 'Cut deeper'], ['1 2 3', 'Close, iso or wide view'], ['R', 'Fresh blank']],
   quality: true,
   reset: blank,
   dev: [

@@ -3,22 +3,26 @@
 import { Color, Matrix4, MeshPhysicalMaterial, Vector2 } from 'three';
 import type { WebGLProgramParametersWithUniforms } from 'three';
 import { room } from './env.ts';
+import { KINDS } from './woods.ts';
+import type { Kind } from './woods.ts';
 
-// Beech: pale pink tan early wood, a little darker late wood, small dark flecks.
-export const BEECH = {
-  early: new Color('#d6a77a'), late: new Color('#a8724a'), fleck: new Color('#8a5a38'),
-  rings: 22, wobble: 0.035,
-};
+// The wood on the lathe now.
+export let kind: Kind = KINDS[0];
 
 export const woodU = {
   uPieceInv: { value: new Matrix4() },
   uPith: { value: new Vector2(-0.9, 0.7) },
   uSeed: { value: 0 },
-  uRings: { value: BEECH.rings },
-  uWobble: { value: BEECH.wobble },
-  uEarly: { value: BEECH.early.clone() },
-  uLate: { value: BEECH.late.clone() },
-  uFleck: { value: BEECH.fleck.clone() },
+  uRings: { value: kind.rings },
+  uWobble: { value: kind.wobble },
+  uEarly: { value: new Color(kind.early) },
+  uLate: { value: new Color(kind.late) },
+  uFleck: { value: new Color(kind.fleck) },
+  uStreak: { value: new Color(kind.streak) },
+  // How much of the flecks, the streaks and the pores show.
+  uFleckAmt: { value: kind.fleckAmt },
+  uStreakAmt: { value: kind.streakAmt },
+  uPoreAmt: { value: kind.poreAmt },
   // The angle the piece turns in one frame; the grain smears over it.
   uBlur: { value: 0 },
   // The uncut surface is duller than fresh wood.
@@ -64,8 +68,12 @@ Wd wood(vec3 p, float fine) {
   // Colour drifts slowly through the blank, as in a real board.
   float drift = wNoise(s * vec3(0.6, 3.0, 3.0));
   vec3 c = mix(uEarly, uLate, late);
-  c *= (0.9 + 0.14 * pore) * (0.92 + 0.14 * drift) * (0.95 + 0.08 * fibre);
-  c = mix(c, uFleck, fleck * 0.55);
+  // Pores darken by their amount; beech keeps its 0.9 floor.
+  c *= (1.0 - 0.714 * uPoreAmt + uPoreAmt * pore) * (0.92 + 0.14 * drift) * (0.95 + 0.08 * fibre);
+  // Streaks: dark mineral bands that follow the grain a long way.
+  float streak = smoothstep(0.55, 0.8, wNoise(s * vec3(0.5, 4.0, 4.0) + vec3(0.0, d * 3.0, 0.0)));
+  c = mix(c, uStreak, streak * uStreakAmt);
+  c = mix(c, uFleck, fleck * uFleckAmt);
   // Pores and fibres sit low; late wood is harder and stands proud.
   float h = 0.45 * fibre + 0.35 * pore + 0.2 * late;
   // Late wood and flecks are a little glossier; pores are dull.
@@ -120,7 +128,8 @@ vAO = ${end ? '1.0' : 'aAO'};`);
       .replace('#include <common>', `#include <common>
 uniform vec2 uPith;
 uniform float uSeed, uRings, uWobble, uBlur, uSkin, uBump;
-uniform vec3 uEarly, uLate, uFleck;
+uniform vec3 uEarly, uLate, uFleck, uStreak;
+uniform float uFleckAmt, uStreakAmt, uPoreAmt;
 varying vec3 vPP;
 varying float vCut;
 varying float vAO;
@@ -159,5 +168,18 @@ export function newGrain(rand: () => number = Math.random) {
   const a = rand() * Math.PI * 2, d = 0.7 + rand() * 1.2;
   woodU.uPith.value.set(Math.cos(a) * d, Math.sin(a) * d);
   woodU.uSeed.value = rand() * 100;
-  woodU.uRings.value = BEECH.rings * (0.8 + rand() * 0.4);
+  woodU.uRings.value = kind.rings * (0.8 + rand() * 0.4);
+}
+
+// Puts another wood on the shelf; the next blank is of that wood.
+export function setWood(k: Kind) {
+  kind = k;
+  woodU.uWobble.value = k.wobble;
+  woodU.uEarly.value.set(k.early);
+  woodU.uLate.value.set(k.late);
+  woodU.uFleck.value.set(k.fleck);
+  woodU.uStreak.value.set(k.streak);
+  woodU.uFleckAmt.value = k.fleckAmt;
+  woodU.uStreakAmt.value = k.streakAmt;
+  woodU.uPoreAmt.value = k.poreAmt;
 }
