@@ -133,7 +133,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/view/zoom.ts` | 90 | The zoom's maths: stop weights, pull back, the orbit's scale, followers, glide, swing, lens distance |
 | `src/view/rig.ts` | 253 | The camera rig: the plain orbit and zoom, or the crest views' stops, swing and sway; glide in |
 | `src/view/input.ts` | 66 | Drag, wheel and pinch on the stage |
-| `src/view/cuts.ts` | 183 | Camera cuts: each world's fixed shots and where they place the eye; on a locked moon, the spot a cut turns to noon; a probe cut holds the world's posed First light |
+| `src/view/cuts.ts` | 200 | Camera cuts: each world's fixed shots and where they place the eye; on a locked moon, the spot a cut turns to noon; a probe cut holds the world's posed First light |
 | `src/world/bodies.ts` | 88 | The worlds' sizes, shapes, tilts, days, distances and axes; each world's moons |
 | `src/world/globe.ts` | 31 | A world's globe: shape, tilt, turn; the grey test globe until it has a surface |
 | `src/world/earth.ts` | 59 | Earth's maps and material: season blend, relief, sea glint, night lights, clouds, lightning |
