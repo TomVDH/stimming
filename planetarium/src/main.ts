@@ -15,6 +15,8 @@ import { angleOf, moonAngle, moonDir, placeSystem } from './world/system.ts';
 import { makeSun } from './world/sun.ts';
 import { makeRig, type Stops } from './view/rig.ts';
 import { CUTS, poseOf, type Cut } from './view/cuts.ts';
+import { makePoints } from './ui/points.ts';
+import { SATS } from './world/satellites.ts';
 import { bindInput } from './view/input.ts';
 import { NOTCH, Z_MAX, orbitText, zoomText } from './view/zoom.ts';
 import { createLoop } from './loop.ts';
@@ -65,6 +67,8 @@ try {
   // Saturn's rings lie in its equator plane; they do not turn with the clouds.
   globes.saturn.group.add(saturn.rings.mesh);
   saturn.rings.show(true);
+  // Saturn's moons show as named points on the pull back.
+  const points = makePoints(stage);
   // Earth's air: the shell holds the limb; Earth's material, the ground.
   const air = makeAir(SUN);
   globes.earth.spin.add(air.mesh);
@@ -164,6 +168,8 @@ try {
     // A drag hands the view back from a cut.
     if (cut && rig.turn.dragging) leaveCut();
     if (cut) placeCut(cut);
+    const hw = homeOf(state.world), { w, h } = view.frame();
+    points.update({ list: SATS[hw], worldKm: WORLDS[hw].rKm, group: globes[hw].group, camera: view.camera, sun: SUN, t: time[hw], z: rig.cam.z, w, h, off: cut !== null });
     sun.update(view.camera, g.spin, WORLDS[state.world].au, state.world === 'earth' ? air : null, n('sun'));
   };
   const loop = createLoop(view, step, () => rig.busy(), () => clockOn);

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T03:52:47Z
+updated_at: 2026-12-07T04:04:39Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
@@ -24,7 +24,7 @@ The reference toy for the catalog kit.
 - [ ] 4. Earth's air and clouds: air rim, cloud shell and its shadows, backlit crescent at the long lens
 - [ ] 5. The Moon: sub-view, map, crater relief at the terminator, true distance on Earth's pull back, Moons ribbon, tap on its point
 - [x] 6. Saturn's bands and storm: flow map, jets, storm, turn
-- [ ] 7. Saturn's rings: profile, lit and dark faces, grain glitter, shadows both ways, blade at the long lens; moons as named points
+- [x] 7. Saturn's rings: profile, lit and dark faces, grain glitter, shadows both ways, blade at the long lens; moons as named points
 - [ ] 8. The taps: Earth lightning and aurora; Saturn storm oval; Moon impact
 - [ ] 9. Finish: turn clock; article for the three bodies; Dev rows; frame loop, reduced motion, ladder; both backends; phone sizes
 - [ ] 10. Docs and Lab entry: toy doc; toys.json entry and Lab tile in their own menu bean after stimming-gy43, Tom's yes; Limb icon
@@ -76,3 +76,5 @@ The reference toy for the catalog kit.
 - 2026-12-06: storms only on fronts (Tom: 'can thunderstors pls ot be radom and so dense and only appear in cloud storn frotns'). `world/storms.ts`: a storm needs thick cloud brighter than its region; about a fifth as many; a slow field turns whole systems on and off over a minute; bursts every 2 to 7 s.
 
 - 2026-12-06: step 7, the rings, committed (Tom: 'Yes, commit'). `world/rings.ts` on Saturn's globe: the slab's lit and unlit faces, grain and glitter, the planet's shadow on the rings and the rings' on the clouds. Still open in step 7: the moons as named points on the pull back.
+
+- 2026-12-06: step 7 done: Saturn's moons as named points on the pull back (Tom: 'Yes, commit'). `world/satellites.ts`, `ui/points.ts`: seven moons on true orbits, lit dots, small names that give way to the rings.
