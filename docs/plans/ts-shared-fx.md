@@ -1,6 +1,7 @@
 # TypeScript ports that grow the shared FX
 
-Status: proposed, waits for Tom · Bean: `stimming-bqdb` (epic `stimming-3s8z`)
+Status: active, decision 2 open · Bean: `stimming-bqdb` (epic `stimming-3s8z`)
+Scope: main shelf and Slate toys only. Lab and Archive toys are out (decision 4).
 
 Tom, 2026-12-06: "a report on the state of typescript porting and to determine which toys, esp larger ones -- benefit from modularizing to typescript so that our shared fx can be expanded as well".
 Snapshot: 2026-12-06, main `e1578cdc`. A report: no change in a toy or in `shared/` here.
@@ -65,7 +66,7 @@ No port is needed. Each source already takes its inputs as arguments, or nearly 
 |---|---|---|---|---|
 | 1 | three.js bloom with lens dirt, grade, depth of field | Done 2026-12-06: `shared/three-post.ts` (`stimming-v8nb`), from `observatory/src/post/bloom.ts`, `grade.ts`, `dof.ts`. Railgun's twin (`railgun/src/post/`) moves in Railgun's own chat | three-post, `stimming-u5tu`, shared-kit 5 | Near copy in 2 toys; reads no toy state; 45 local bloom setups wait |
 | 2 | Volume noise bake | Done 2026-12-06: `shared/volnoise.ts` (`stimming-alwb`), from `flarestack/src/scene/volnoise.ts` | volume, `stimming-y6mo` | GLSL word for word with Railgun's bake. Copies to mothball, each in its toy's chat: `railgun/storms.js` `VOL_NOISE` with `railgun/src/fx/volnoise.ts` (96 cubed), `calaeno/trail.js` `bakeVol` |
-| 3 | 2D stable fluid | `flarestack/src/sea/foamfluid.ts` (163); `salmonrun/src/sim/fine.ts` (135) | fluid (2D) | The same pass set in 2 toys |
+| 3 | 2D stable fluid | `flarestack/src/sea/foamfluid.ts` (163); the K5 fluid in `oilslick/src/main.ts`. Compare in progress: `stimming-3h78` | fluid (2D) | The same pass set as Salmon run's `sim/fine.ts` (Lab, out of scope) |
 | 4 | FFT ocean | `flarestack/src/sea/fft.ts` (170), `spectrum.ts` (92) | water v2 | Free; `spikewater.ts` reuses it |
 | 5 | TSL kit: noise, ACES and grade, wet pane | `beer/src/shaders/noise.ts` (52), `wet.ts` (127), `beer/src/post/grade.ts` (44) | TSL twins of noise, output, grade, glassrain | Cauldron holds near copies |
 
@@ -74,22 +75,21 @@ Railgun's `fx/` and `clouds/` stay put: they read `state.ts` and the shared unif
 
 ## 4. Track B: port to modules, then lift
 
-Rank weighs four things: FX families the kit lacks, the size of the port, shelf and tier, and whether the toy already has several files.
+Main shelf and Slate toys only. Rank weighs four things: FX families the kit lacks, the size of the port, shelf and tier, and whether the toy already has several files.
 
 | # | Toy (shelf, tier) | Size | FX the split carves out |
 |---|---|---|---|
 | 1 | launch + fireworks (Main, S and A), as one pair | 2.6k + 3.4k lines, one inline script each | K2 sky, stars and haze; K6 sparks and the star shader (`shells`); water mirror; smoke train; 2D fluid; bicubic bloom; letterbox grade; depth of field |
-| 2 | forge + steelworks (Lab), as one pair | 2.6k + 2.2k lines, 7 and 8 files | 3D grid fluid; sparks; `heatRGB` and `incand`; heat bend; light shafts; grade |
-| 3 | window (Main, S) | 6.6k lines, 7 files | Open sea reference; two-lobe HG cloud volumes; sky bake and hour table; wet-glass flow and wipe. Calaeno, Railgun's lab and Ascent already import its files |
-| 4 | fruit (Main, A) | 4.8k lines, 28 files | Depth of field; translucency (`BEAD`); fibres (`fuzz.js`); mirror. Already split: the cheapest port |
-| 5 | jethover (Slate, S) | 3.3k lines, TSL | `fire.js` plus marked additions: the hooks `fire.js` needs; `heat2d`; TSL heat bend |
-| 6 | starchart (Main, S) | 11.5k lines, 24 files, XL | Raw WebGL2 K3 fluid; K3 lighting; lens dirt; AgX curve; the grain that Tarp wrap and Bread Machine copied. The largest port; a Star Chart chat is active now |
-| 7 | frietkot (Main, A) | 4.0k lines | Light-shaft march; lit steam; rain curtains; SDF figures (Train Ride imports them) |
-| 8 | tablecloth (Slate, A) | 3.8k lines | A three.js 0.170 port of `fire.js`; GTAO, bloom and grade chain |
-| 9 | wreckingball (Slate) | 1.8k lines | The K3 template; sine-hash grade; sky dome |
-| 10 | spark (Main) | 1.9k lines, TSL | Sparks; blackbody heat colour; TSL fluid |
+| 2 | window (Main, S) | 6.6k lines, 7 files | Open sea reference; two-lobe HG cloud volumes; sky bake and hour table; wet-glass flow and wipe. Calaeno, Railgun's lab and Ascent already import its files |
+| 3 | fruit (Main, A) | 4.8k lines, 28 files | Depth of field; translucency (`BEAD`); fibres (`fuzz.js`); mirror. Already split. Port step in progress: `stimming-stbf` |
+| 4 | jethover (Slate, S) | 3.3k lines, TSL | `fire.js` plus marked additions: the hooks `fire.js` needs; `heat2d`; TSL heat bend |
+| 5 | starchart (Main, S) | 11.5k lines, 24 files, XL | Raw WebGL2 K3 fluid; K3 lighting; lens dirt; AgX curve; the grain that Tarp wrap and Bread Machine copied. The largest port; a Star Chart chat is active now |
+| 6 | frietkot (Main, A) | 4.0k lines | Light-shaft march; lit steam; rain curtains; SDF figures (Train Ride imports them) |
+| 7 | tablecloth (Slate, A) | 3.8k lines | A three.js 0.170 port of `fire.js`; GTAO, bloom and grade chain |
+| 8 | wreckingball (Slate) | 1.8k lines | The K3 template; sine-hash grade; sky dome |
+| 9 | spark (Main) | 1.9k lines, TSL | Sparks; blackbody heat colour; TSL fluid |
 
-Next: gasgiant, tornado, pool, canal, calving, volcano.
+Next: gasgiant, tornado, pool.
 
 Large toys with a low FX yield: broodsnijder, shadyos, tvtree, domino, balloons, pop, soap, prism, scope.
 Their size is UI, geometry or game logic, not FX. Port them for the types only, when a chat already works on them.
@@ -114,8 +114,8 @@ flowchart LR
 
 1. ~~May a new shared FX module be written in TypeScript?~~ Yes (Tom, 2026-12-06): [code-health.md](../code-health.md) decision 15, bean `stimming-mao1`.
 2. Add the three-commit pattern (port, split, lift) to [typescript.md](../standards/typescript.md)?
-3. Which goes first: Track A item 1 (three-post from Observatory) or Track B item 1 (launch and fireworks)?
-4. Do the Lab toys (forge, steelworks, canal, calving, volcano) count, or only Main and Slate?
+3. ~~Which goes first: Track A item 1 or Track B item 1?~~ Track A item 1 (Tom, 2026-12-06: "Observatory post first"). Done: `stimming-v8nb`.
+4. ~~Do the Lab toys count?~~ No: main shelf and Slate toys only (Tom, 2026-12-06: "focus on main menu and slate toys -- not lab or archive etc"). Forge and Steelworks leave Track B.
 
 ## Method
 
