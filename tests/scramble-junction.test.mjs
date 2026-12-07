@@ -80,13 +80,13 @@ test('Antwerp: four hand-placed zebras, each cut to its kerbs', async () => {
   }
 });
 
-test('Flagey: four hand-placed zebras, one per arm, and cars both ways', async () => {
+for (const [id, n] of [['brussels', 4], ['ghent', 5]]) test(`${id}: ${n} hand-placed zebras, one per arm, and cars both ways`, async () => {
   const J = await import('../scramble/src/crowd/junction.ts');
   const { findLanes } = await import('../scramble/src/traffic/lanes.ts');
   const { keepSide } = await import('../scramble/src/city/site.ts');
-  const site = J.withArmZebras(JSON.parse(readFileSync(new URL('../scramble/sites/brussels.json', import.meta.url), 'utf8')));
+  const site = J.withArmZebras(JSON.parse(readFileSync(new URL(`../scramble/sites/${id}.json`, import.meta.url), 'utf8')));
   const sf = J.surfaceOf(site), cs = J.findCrossings(site, sf), plan = J.layout(cs, J.junctionCentre(site));
-  assert.equal(cs.length, 4);
+  assert.equal(cs.length, n);
   assert.equal(plan.diags.length, 0);
   assert.deepEqual([...new Set(plan.sides.map(s => s.group))].sort(), [0, 1]);
   const lanes = findLanes(cs, plan, sf, keepSide(site));

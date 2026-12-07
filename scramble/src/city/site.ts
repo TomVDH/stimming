@@ -54,6 +54,17 @@ export const HAND: Record<string, { centre: HandP; zebras: [HandP, HandP][] }> =
       [[-14.2, 25.2], [-23.8, 9.3]],
     ],
   },
+  // Zuid: five arms; OSM's four zebras, one more across the south-south-west pair.
+  ghent: {
+    centre: [-8.6, 3.1],
+    zebras: [
+      [[-22.8, -10.8], [-9.4, -15.5]],
+      [[5.4, -13.0], [12.8, -2.4]],
+      [[5.2, 19.8], [16.7, 15.1]],
+      [[-28.5, 10.7], [-24.6, 17.2]],
+      [[-25.8, 30.4], [-12.6, 25.6]],
+    ],
+  },
 };
 
 export async function loadSite(id: string): Promise<Site> {

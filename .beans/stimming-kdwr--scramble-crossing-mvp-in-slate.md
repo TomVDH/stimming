@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T20:17:43Z
-updated_at: 2026-12-07T03:30:27Z
+updated_at: 2026-12-07T03:34:14Z
 parent: stimming-p0bu
 ---
 
@@ -29,7 +29,7 @@ An ambient junction seen from above: walk lights go green at once, crowds stream
 - [x] Look 4b Contact shadows (Tom, 2026-12-06: "Next: contact shadows")
 - [x] Look 5a Facades (Tom, 2026-12-06: "Next: Look 5 facades")
 - [x] Look 5b Roof clutter (Tom, 2026-12-06: "Next: roof clutter")
-- [ ] 7 The other seven junctions, one at a time (Shibuya, Causeway Bay, Ximending, Keyserlei and Flagey in, with the Junction setting, arm zebras, right-hand traffic and hand-placed zebras; ghent, liege to bake)
+- [ ] 7 The other seven junctions, one at a time (Shibuya, Causeway Bay, Ximending, Keyserlei, Flagey and Zuid in, with the Junction setting, arm zebras, right-hand traffic and hand-placed zebras; liege to bake)
 - [x] Zebras stop at the kerb; dual roads close their gap; Dev view rows with Copy view JSON (Tom, 2026-12-06)
 - [x] Refine: zoom and drag (built; Tom judges)
 - [x] Refine: calmer night windows, in runs and lit office floors (built; Tom judges)

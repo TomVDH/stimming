@@ -47,7 +47,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Actions | None |
 | Slider | None |
 | How to play | 1 2: top or iso view. Scroll, pinch, + -: zoom. Drag: look around. 0: back to the whole view. Tap a corner: a bigger crowd at the next green |
-| Settings | Junction (Ginza, Shibuya, Causeway Bay, Ximending, Keyserlei, Flagey; Ginza by default; `?site=<id>` opens one for QA), Hour (stepper: Now, Dawn, Day, Afternoon, Golden, Dusk, Blue, Night; Dusk by default), Quality, then Reset (also zooms home) |
+| Settings | Junction (Ginza, Shibuya, Causeway Bay, Ximending, Keyserlei, Flagey, Zuid; Ginza by default; `?site=<id>` opens one for QA), Hour (stepper: Now, Dawn, Day, Afternoon, Golden, Dusk, Blue, Night; Dusk by default), Quality, then Reset (also zooms home) |
 | Dev (`?dev`) | Time: Hour. Top camera: height, lens, bearing, east, south. Iso camera: span, height, bearing, east, south. Lock in: Copy view JSON |
 <!-- /gen:bar -->
 
@@ -96,7 +96,7 @@ None.
 | `src/world.ts` | Scene, sun or moon key, sky fill, the hour clock (`dayClock`, eased; Now follows the device), shown site |
 | `src/view.ts` | Top and Iso cameras, canvas size |
 | `src/loop.ts` | Frame loop: 30 fps while the page shows |
-| `src/city/site.ts` | Site type and loader; `keepSide`: traffic keeps left in Tokyo and Hong Kong, right in Taipei and Belgium; `HAND`: a hand-placed centre and zebras where OSM maps too few or misplaces one (Antwerp, Flagey) |
+| `src/city/site.ts` | Site type and loader; `keepSide`: traffic keeps left in Tokyo and Hong Kong, right in Taipei and Belgium; `HAND`: a hand-placed centre and zebras where OSM maps too few or misplaces one (Antwerp, Flagey, Zuid) |
 | `src/city/build.ts` | City meshes |
 | `src/city/surface.ts` | Road surface lookups, roads across a way, twin one-way roads; crossings stretched to the kerbs |
 | `src/city/marks.ts` | Road markings: centre lines, lane lines, stop lines across the half where traffic comes in on its kept side |
@@ -188,7 +188,7 @@ None.
 
 ## Tests and QA
 
-`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch; Shibuya gets five sides and one diagonal, each piece of zebra once; arm zebras leave Ginza and Shibuya alone and give Causeway Bay square zebras west and east. `tests/scramble-signals.test.mjs`: no car green with a walk green, each axis gets a green, the Ginza plan (four sides in two groups, two diagonals), car lanes stay on the road, Ximending's lanes keep right where Ginza's keep left. `tests/scramble-junction.test.mjs` also checks Antwerp's four hand-placed zebras reach their kerbs, and Flagey's four give lanes on both axes. `__qa.crowd().carsIn` counts cars inside the junction; QA over 4 cycles found none during a walk. `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre; lamps stand off the road and face it. `tests/scramble-marks.test.mjs`: Ginza markings lie on the road, lane lines stay off the zebras, stop lines are many. `tests/scramble-signs.test.mjs`: Ginza gets three to six screens and over 30 blades, each sign faces out of its building with a wall behind, screens face the Iso eye. `tests/scramble-roofs.test.mjs`: Ginza roofs get huts, tanks and units, each inside one roof and clear of its edge, none overlapping. `?qa` adds `__qa.run(s)`, `__qa.crowd()` and `__qa.boost(x, z)` to step the sim in a hidden pane.
+`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch; Shibuya gets five sides and one diagonal, each piece of zebra once; arm zebras leave Ginza and Shibuya alone and give Causeway Bay square zebras west and east. `tests/scramble-signals.test.mjs`: no car green with a walk green, each axis gets a green, the Ginza plan (four sides in two groups, two diagonals), car lanes stay on the road, Ximending's lanes keep right where Ginza's keep left. `tests/scramble-junction.test.mjs` also checks Antwerp's four hand-placed zebras reach their kerbs, and Flagey's four and Zuid's five give lanes on both axes. `__qa.crowd().carsIn` counts cars inside the junction; QA over 4 cycles found none during a walk. `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre; lamps stand off the road and face it. `tests/scramble-marks.test.mjs`: Ginza markings lie on the road, lane lines stay off the zebras, stop lines are many. `tests/scramble-signs.test.mjs`: Ginza gets three to six screens and over 30 blades, each sign faces out of its building with a wall behind, screens face the Iso eye. `tests/scramble-roofs.test.mjs`: Ginza roofs get huts, tanks and units, each inside one roof and clear of its edge, none overlapping. `?qa` adds `__qa.run(s)`, `__qa.crowd()` and `__qa.boost(x, z)` to step the sim in a hidden pane.
 
 ## Known issues
 

@@ -22,7 +22,8 @@ export const SITES = {
   antwerp: { name: 'Keyserlei', city: 'Antwerp', lat: 51.217979, lon: 4.415356 },
   // De Brouckère is a pedestrian zone now; Flagey replaced it (Tom, 2026-12-06).
   brussels: { name: 'Flagey', city: 'Brussels', lat: 50.827607, lon: 4.373539 },
-  ghent: { name: 'Zuid', city: 'Ghent', lat: 51.0479, lon: 3.7301 },
+  // Moved onto the tram junction at Zuid; the sheet's point lay beside the Zuid building.
+  ghent: { name: 'Zuid', city: 'Ghent', lat: 51.048448, lon: 3.731586 },
   liege: { name: 'Saint-Lambert', city: 'Liège', lat: 50.645645, lon: 5.572592 },
 };
 
