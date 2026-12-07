@@ -41,4 +41,8 @@ export const U = {
   uExpo: { value: 1 },
   uEye: { value: 0.1 },
   uHaze: { value: 1 / 7000 },
+  // The lamps' share of their night level: 0 by day, 1 from civil dusk.
+  uLampK: { value: 0 },
+  // The night sky's floor, in display units: the single scatter alone leaves the zenith black.
+  uNightSky: { value: new Vector3() },
 };
