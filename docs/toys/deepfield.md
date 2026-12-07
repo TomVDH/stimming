@@ -37,6 +37,7 @@ The MVP holds three: the Milky Way, the Sombrero and the cosmic web. The Pinwhee
 
 ## Direction
 
+- Each object has its own colour, from its look (`src/ui/tint.ts`). The bar, the card, the article and the photo dither take it, as in Star Chart (Tom, 2026-12-07).
 - Each object stands at its true tilt as seen from Earth. The Milky Way stands at a 30 degree tilt, as the Gaia maps draw it.
 - Every visit opens at x32 and glides in to the full view, after the intro.
 - Turn is the galaxy's own spin on a flat rotation curve. The arm pattern turns rigid; stars and dust flow through it and never wind up.
@@ -103,7 +104,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 |---|---|---|
 | `index.html` | 61 | The page |
 | `src/README.md` | 26 | The source map; how to add a threshold |
-| `src/main.ts` | 369 | Boot, camera, turn, input |
+| `src/main.ts` | 400 | Boot, camera, turn, input, the card's timing |
 | `src/objects.ts` | 245 | The objects' specs and stops |
 | `src/backend.ts` | 29 | WebGPU or WebGL2, the start deadline |
 | `src/post.ts` | 128 | Bloom, grade, grain, film curve |
@@ -139,7 +140,8 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/ui/bar.ts` | 62 | The bar and the tray glyphs |
 | `src/ui/info.ts` | 48 | The card and the article, from the catalog kit |
 | `src/ui/lookback.ts` | 65 | The look-back line: the card's figure, from now to the Big Bang |
-| `src/facts.ts` | 90 | The card and article facts per object, with sources |
+| `src/ui/tint.ts` | 38 | Each object's colour; the bar takes it, as Star Chart's |
+| `src/facts.ts` | 91 | The card and article facts per object, with sources |
 | `src/articles.ts` | 62 | The article texts: our own words from each Wikipedia article, fun facts, other names, photos |
 | `photos/` | 18 files | The article photos and charts from Wikimedia Commons, WebP, 350 KB in all; credits in `CREDITS.md` |
 | `src/sound.ts` | 229 | The space rumble: Star Chart's bed, the zoom mix, the idle cut |

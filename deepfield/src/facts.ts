@@ -5,6 +5,7 @@
 // compare: the object's diameter in Milky Way diameters (26.8 kpc).
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { byId } from './objects.ts';
+import { colourOf } from './ui/tint.ts';
 
 // The Milky Way's D25 diameter, in kpc.
 const MW_KPC = 26.8;
@@ -79,7 +80,7 @@ export function factOf(id: string): CatalogFact | null {
   const o = byId(id);
   return {
     id, name: o.name, type: e.type, place: e.place, latin: e.latin, rows: e.rows, wiki: e.wiki,
-    colour: o.colour, compare: e.kpc == null ? null : e.kpc / MW_KPC,
+    colour: colourOf(id, o.colour), compare: e.kpc == null ? null : e.kpc / MW_KPC,
   };
 }
 

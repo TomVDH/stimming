@@ -18,6 +18,7 @@ import { OBJECTS, byId, type Disc, type Ell, type Obj, type Web } from './object
 import { createBar, RATES } from './ui/bar.ts';
 import { probeRows } from '../../shared/probeui.js';
 import { makeInfo } from './ui/info.ts';
+import { barTint, colourOf } from './ui/tint.ts';
 import { createSound } from './sound.ts';
 
 // The intro plays on the full page; it holds until the first frame.
@@ -172,6 +173,7 @@ try {
     tilt.x = tilt.y = tilt.vx = tilt.vy = tilt.tx = tilt.ty = 0;
     if (glide) zoom.glideIn();
     bar.refresh();
+    barTint(stageEl, colourOf(obj.id, obj.colour));
     view.poke();
   };
   H.pick = id => { if (id !== obj.id) show(id); };
