@@ -23,7 +23,7 @@ Wind moves the tunnel from smooth flow, through a clean vortex street, to a torn
 ## Controls
 
 <!-- gen:bar -->
-Bar: v2 (`windtunnel/index.html:100`).
+Bar: v2 (`windtunnel/src/main.ts:33`).
 
 | Slot | Holds |
 |---|---|
@@ -75,7 +75,9 @@ Drift: the shader, program and target helpers copy the `stone/` pattern. The glo
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 1451 | The page: CSS, markup, vignette, one module script |
+| `index.html` | 94 | The page: CSS, markup, vignette; loads `./dist/main.js` |
+| `src/main.ts` | 1384 | The toy's strict TypeScript module; `npm run check` type-checks it |
+| `tsconfig.json` | 12 | Strict TypeScript config |
 <!-- /gen:files -->
 
 ## Flow model
