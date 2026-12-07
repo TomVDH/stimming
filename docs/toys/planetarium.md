@@ -235,7 +235,6 @@ None. Muted by default; no layers until Tom names them.
 
 ## Known issues
 
-- The favicon is the shell's S until Tom runs `tools/favicons.mjs` for the Limb icon. Until then the shell's probe for `shared/favicons/planetarium.png` logs a 404.
 - The menu icon is Limb (`shared/menu/icons/planetarium.js`), from the Star Chart icon round. The spike copy stays in `icons/spike/starchart-1/limb.js` while that round runs.
 - On a phone, the card's rows cross the centred globe (Star Chart's phone placement).
 - On a phone, the glide in runs under the shell's mobile notice, as Star Chart's (`stimming-g1jb`).

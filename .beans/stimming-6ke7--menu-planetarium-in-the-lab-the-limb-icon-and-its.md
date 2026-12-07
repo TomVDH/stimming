@@ -1,10 +1,11 @@
 ---
 # stimming-6ke7
 title: 'Menu: Planetarium in the Lab, the Limb icon and its tile'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-06T23:30:36Z
-updated_at: 2026-12-06T23:30:36Z
+updated_at: 2026-12-07T01:53:32Z
 parent: stimming-f492
 ---
 
@@ -16,7 +17,7 @@ Hard rule 3: a menu change. Tom said yes on 2026-12-06: 'bring in the icon for t
 - [x] tech from node tools/techtags.mjs --write planetarium
 - [x] index.html: the Lab tile, as hunks
 - [x] Check ?lab in the pane: the tile shows first in Other; the icon draws
-- [ ] Tom runs tools/favicons.mjs for shared/favicons/planetarium.png
+- [x] shared/favicons/planetarium.png: the menu icon at rest, 64 px, drawn in the pane on a canvas (no Playwright)
 - [x] Toy doc: identity and Known issues
 
 ## Notes
@@ -25,3 +26,7 @@ Hard rule 3: a menu change. Tom said yes on 2026-12-06: 'bring in the icon for t
 - The gradient ids are plm-* so they never meet the spike's scl-* ids.
 - The spike copy stays in icons/spike/starchart-1/ while the Star Chart icon round runs there.
 - access.calm is false: the toy reads reduced(), not calm(), yet.
+
+## Summary of Changes
+
+The Limb icon is the menu icon; the Lab tile and the toys.json entry stand. Tom asked for the favicon on 2026-12-06 ("can we get the icon for planetarium installed"). The PNG comes from the tile SVG drawn on a 64 px canvas in the pane; the same method on Aquarium matches its tools/favicons.mjs PNG.
