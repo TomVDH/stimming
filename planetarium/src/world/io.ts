@@ -1,10 +1,10 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
-// Io: sulphur plains, dark volcano spots, Pele's red ring.
+// Io: sulphur plains, dark volcano spots, Pele's red ring, lava at night.
 // The ground is the USGS colour mosaic from Galileo and Voyager.
 // Longitude 0 faces Jupiter along +x; the leading apex, 90° west, is +z.
 import { AdditiveBlending, BoxGeometry, Group, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3 } from 'three/webgpu';
 import * as TSL from 'three/tsl';
-import { Break, Fn, If, Loop, abs, cameraPosition, dot, exp, float, length, max, min, modelWorldMatrix, modelWorldMatrixInverse, mx_noise_float, normalWorld, normalize, positionLocal, positionWorld, pow, screenCoordinate, smoothstep, texture, uniform, uv, vec3, vec4 } from 'three/tsl';
+import { Break, Fn, If, Loop, abs, cameraPosition, dot, exp, float, length, max, min, modelWorldMatrix, modelWorldMatrixInverse, mx_noise_float, mx_worley_noise_float, normalWorld, normalize, positionLocal, positionWorld, pow, screenCoordinate, smoothstep, texture, uniform, uv, vec3, vec4 } from 'three/tsl';
 import { WORLDS } from './bodies.ts';
 
 // Minnaert's k: 1 is Lambert; Io's limb darkens a little less.
@@ -20,8 +20,23 @@ const PLUMES: [number, number, number, number, [number, number, number], number,
   [-18.7, 104.7, 300, 600, [0.95, 0.8, 0.7], 0.6, 0.5, 0.45],
   [-1.5, -153, 100, 150, [0.75, 0.85, 1], 1, 1, 0.35],
 ];
+// Hot spots that glow on the night side: [latitude, east longitude, reach km, power].
+// Loki Patera, a lava lake 200 km across, gives a quarter of Io's heat.
+const HOT: [number, number, number, number][] = [
+  [13, 51.2, 140, 1], [-18.7, 104.7, 70, 0.9], [-12.5, 116, 70, 0.5], [-27.5, 150.3, 60, 0.4],
+  [63, -124, 80, 0.6], [-17.9, -34.3, 60, 0.35], [-3.5, -38.7, 60, 0.35], [24.5, -114.7, 70, 0.35],
+  [-1.5, -153, 60, 0.45], [39, -133, 50, 0.3], [-45, -56, 60, 0.3],
+];
+// Molten rock near 1,400 K glows orange; cooler crust glows red.
+const HOT_C = [1, 0.32, 0.04], COOL_C = [0.55, 0.05, 0.005];
+// How fast the glow climbs its shoulder; higher fills more spots to full.
+const LAVA = 3;
 // The plumes' overall brightness.
 const GLOW = 3;
+// Rayleigh's share of the plume's scatter: SO2 gas and the finest grains.
+const RAYLEIGH = 0.5;
+// Rayleigh's strength per channel, (550 nm / wavelength)^4, at 680, 550 and 440 nm.
+const LAMBDA4 = [0.43, 1, 2.44];
 // Steps along each ray through a plume's box.
 const STEPS = 40;
 const DEG = Math.PI / 180;
@@ -73,22 +88,33 @@ function plume(sun: Vector3, glow, time, colour: [number, number, number], stren
     // The vent erupts in spells; a slow noise of time turns it on and off.
     const spell = (s) => smoothstep(duty - 0.15, duty + 0.15, mx_noise_float(vec3(s.mul(0.015), seed, 0.5)).mul(0.5).add(0.5));
     const now = spell(time), then = spell(time.sub(25));
-    const T = float(1).toVar(), L = float(0).toVar();
+    // Fine dust scatters forward: Henyey-Greenstein, g 0.6.
+    const c = dot(normalize(positionWorld.sub(cameraPosition)), l);
+    const hg = float(0.64 * 0.5).div(pow(float(1.36).sub(c.mul(1.2)), 1.5)).add(0.5);
+    // Gas and the finest grains scatter as Rayleigh: 3/4 (1 + cos²).
+    const rp = c.mul(c).add(1).mul(0.75);
+    // Rayleigh's share of the scatter; it grows as wavelength to the -4.
+    const ray = float(RAYLEIGH), K3 = vec3(...LAMBDA4);
+    const T = vec3(1).toVar(), L = vec3(0).toVar();
     Loop(STEPS, () => {
-      const d = density(positionLocal.add(rd.mul(t)), time, column, bend, now, then);
-      const a = exp(d.mul(ds).mul(6).negate());
-      L.addAssign(T.mul(a.oneMinus()));
+      const q = positionLocal.add(rd.mul(t));
+      const d = density(q, time, column, bend, now, then).mul(ds).mul(6);
+      const sr = K3.mul(d.mul(ray)), sd = d.mul(ray.oneMinus());
+      const a = exp(sr.add(sd).negate());
+      // Sunlight crosses the canopy above the sample and loses its blue.
+      const r2 = q.x.mul(q.x).add(q.z.mul(q.z));
+      const over = max(float(1).sub(r2).sub(q.y.add(r2.mul(bend))), 0).mul(ray).mul(1.5);
+      const sunT = exp(K3.mul(over).negate());
+      const share = sr.mul(rp).add(vec3(sd).mul(hg)).div(sr.add(sd).max(1e-5));
+      L.addAssign(T.mul(a.oneMinus()).mul(share).mul(sunT));
       T.mulAssign(a);
       t.addAssign(ds);
-      If(T.lessThan(0.01), () => { Break(); });
+      If(max(T.x, max(T.y, T.z)).lessThan(0.01), () => { Break(); });
     });
     // Lit while the Sun stands over the vent, a little past the terminator.
     const up = normalize(modelWorldMatrix.mul(vec4(0, 1, 0, 0)).xyz);
     const lit = smoothstep(-0.2, 0.15, dot(up, l));
-    // Fine dust scatters forward: Henyey-Greenstein, g 0.6.
-    const c = dot(normalize(positionWorld.sub(cameraPosition)), l);
-    const hg = float(0.64 * 0.5).div(pow(float(1.36).sub(c.mul(1.2)), 1.5)).add(0.5);
-    return vec3(...colour).mul(L).mul(lit).mul(hg).mul(glow).mul(strength);
+    return vec3(...colour).mul(L).mul(lit).mul(glow).mul(strength);
   })();
   return m;
 }
@@ -104,10 +130,34 @@ export function makeIo(sun: Vector3) {
   // Lambert's diffuse times (mu0 mu)^(k - 1) gives Minnaert's law.
   const mu0 = max(dot(normalWorld, uniform(sun)), 0.03);
   const mu = max(dot(normalWorld, normalize(cameraPosition.sub(positionWorld))), 0.03);
-  material.colorNode = texture(map, uv()).rgb.mul(tint).mul(gain).mul(pow(mu0.mul(mu), k.sub(1)));
+  const ground = texture(map, uv()).rgb;
+  material.colorNode = ground.mul(tint).mul(gain).mul(pow(mu0.mul(mu), k.sub(1)));
+  // Lava glows on the dark patera floors near each hot spot.
+  const lava = uniform(LAVA), time = uniform(0), dir = normalize(positionLocal);
+  // The map is linear here: dark floors read under 0.05, plains near 0.3.
+  const floor = float(1).sub(smoothstep(0.02, 0.2, dot(ground, vec3(0.3, 0.55, 0.15))));
+  // Io has hundreds of warm paterae: every dark floor glows a little.
+  let heat = floor.mul(0.6);
+  for (const [la, lo, km, w] of HOT) {
+    const c = Math.cos(km / WORLDS.io.rKm);
+    const near = dot(dir, vec3(Math.cos(la * DEG) * Math.cos(lo * DEG), Math.sin(la * DEG), -Math.cos(la * DEG) * Math.sin(lo * DEG)));
+    // A hot core always glows; the rest of the reach glows on dark floors.
+    const core = smoothstep(1 - (1 - c) * 0.35, 1 - (1 - c) * 0.05, near);
+    heat = heat.add(smoothstep(c, 1 - (1 - c) * 0.1, near).mul(floor).add(core).mul(w * 2));
+  }
+  // Cracks in the crust glow brightest; the crust shifts slowly.
+  const crust = mx_worley_noise_float(dir.mul(160).add(vec3(0, 0, time.mul(0.01))), 1);
+  const crack = float(1).sub(smoothstep(0.05, 0.35, crust)).mul(0.7).add(0.3);
+  const flicker = mx_noise_float(dir.mul(40).add(vec3(time.mul(0.05), 0, 0))).mul(0.3).add(1);
+  // The glow shows only away from sunlight, as in Galileo's night images.
+  const night = float(1).sub(smoothstep(-0.05, 0.12, dot(normalWorld, uniform(sun))));
+  const t2 = heat.mul(crack).mul(flicker);
+  // A soft shoulder caps the glow, so no channel clips and the hue holds.
+  const e = float(1).sub(exp(t2.mul(lava).negate()));
+  material.emissiveNode = vec3(...COOL_C).mix(vec3(...HOT_C), smoothstep(0.3, 0.9, e)).mul(e).mul(night).mul(1.4);
   // QA reaches the uniforms through the material.
   // The plumes stand on the globe; Io's spin carries them.
-  const glow = uniform(GLOW), time = uniform(0), plumes = new Group(), boxes = [];
+  const glow = uniform(GLOW), plumes = new Group(), boxes = [];
   const R = WORLDS.io.rKm, Y = new Vector3(0, 1, 0);
   for (const [i, [la, lo, h, w, col, k0, stem, duty]] of PLUMES.entries()) {
     const up = new Vector3(Math.cos(la * DEG) * Math.cos(lo * DEG), Math.sin(la * DEG), -Math.cos(la * DEG) * Math.sin(lo * DEG));
@@ -122,9 +172,9 @@ export function makeIo(sun: Vector3) {
     mesh.scale.set(w / R, h / R, w / R);
     plumes.add(mesh);
   }
-  material.userData.u = { k, gain, tint, glow };
+  material.userData.u = { k, gain, tint, glow, lava };
   return {
-    material, plumes, time, u: { k, gain, tint, glow },
+    material, plumes, time, u: { k, gain, tint, glow, lava },
     dispose: () => { material.dispose(); map.dispose(); for (const b of boxes) b.dispose(); for (const p of plumes.children) (p as Mesh).material.dispose(); },
   };
 }

@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T08:34:50Z
-updated_at: 2026-12-07T08:52:39Z
+updated_at: 2026-12-07T09:45:22Z
 parent: stimming-f492
 ---
 
@@ -23,3 +23,7 @@ Tom, 2026-12-06: 'io with the volcanos and spray etc'. Pele's and Prometheus's u
 ## Summary of Changes
 
 A ray-marched volume per plume (Tom: volumetrics that animate): a rising stem, a canopy with outward ribs, fallout snowing down, slow billows. Lit by the Sun with forward scatter.
+
+## Rayleigh (Tom, 2026-12-07)
+
+'proper rayleigh i nthe raymarched vplumes too', then 'Both good, commit'. Half the scatter is Rayleigh, per channel as wavelength to the -4, with its own phase; sunlight crossing the canopy loses blue.
