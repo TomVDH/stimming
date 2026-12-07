@@ -101,7 +101,7 @@ None copied.
 | `index.html` | | The page |
 | `src/main.ts` | | Boot |
 | `src/setup.ts`, `src/state.ts` | | Renderer, intro, shared state |
-| `src/profile.ts` | | The radius profile and the cut; pure |
+| `src/profile.ts` | | The radius profile, the cut and the catch tear; pure |
 | `src/piece.ts` | | The turned mesh from the profile, and the cut flag per ring |
 | `src/wood.ts` | | The grain shader, drawn in code |
 | `src/env.ts` | | A room environment for reflections, built at start |
