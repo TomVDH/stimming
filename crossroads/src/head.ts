@@ -129,6 +129,7 @@ function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitc
 
   const mouth = front - 0.004;
   let bowl: MeshStandardMaterial | null = null, bulb: MeshBasicMaterial | null = null, coil: MeshBasicMaterial | null = null, board: MeshStandardMaterial | null = null;
+  // An arrow module has a smooth lens; the arrow shows on the board behind.
   const glyph = s.glyph ?? 'ball';
   if (spec.source === 'bulb') {
     // The reflector: a parabolic bowl; the filament sits at its focus.
@@ -159,7 +160,7 @@ function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitc
     transmission: bulbGlass ? 0.7 : spec.smoked ? 0.75 : 0.9, thickness: bulbGlass ? 0.03 : 0.006, ior: bulbGlass ? 1.52 : 1.58,
     roughness: bulbGlass ? 0.12 : 0.05, metalness: 0, dispersion: bulbGlass ? 0.3 : 0.1,
     attenuationColor: spec.clear ? new Color(0xffffff) : new Color(tint), attenuationDistance: bulbGlass ? 0.035 : 0.05,
-    clearcoat: 1, clearcoatRoughness: 0.12, clearcoatRoughnessMap: dust.rough, normalMap: normalMap(spec.pattern), normalScale: new Vector2(1.4, 1.4),
+    clearcoat: 1, clearcoatRoughness: 0.12, clearcoatRoughnessMap: dust.rough, normalMap: normalMap(glyph === 'ball' ? spec.pattern : 'fresnel'), normalScale: new Vector2(1.4, 1.4),
     emissive: new Color(light), emissiveMap: faceMap(spec.pattern, glyph), emissiveIntensity: 0,
   });
   // An arrow lens on a filament lamp: black paint round the arrow.
@@ -379,6 +380,14 @@ export function build(id: Region) {
       put(mesh(new CylinderGeometry(0.03, 0.03, wy - top, 12), zinc), g, h.x, (wy + top) / 2, 0);
       put(mesh(new RoundedBoxGeometry(0.1, 0.07, 0.07, 2, 0.01), zinc), g, h.x, wy, 0);
     }
+    // A tether wire below the heads stops them swinging in the wind.
+    const low = Math.min(...spec.heads.map(h => h.y - headSize(h).along / 2)) - 0.18;
+    const tie = [new Vector3(0.4, low + 0.05, 0), new Vector3(mid, low, 0), new Vector3(far, low + 0.05, 0)];
+    put(mesh(new TubeGeometry(new CatmullRomCurve3(tie), 48, 0.005, 6), rubber), g);
+    for (const h of spec.heads) {
+      const bottom = h.y - headSize(h).along / 2;
+      put(mesh(new CylinderGeometry(0.008, 0.008, bottom - low, 8), zinc), g, h.x, (bottom + low) / 2, 0);
+    }
   }
   if (spec.extra === 'waitRing') {
     // The wait ring: white dots round the red lamp go out one by one.
@@ -409,9 +418,11 @@ export function build(id: Region) {
   scene.add(g);
   g.updateMatrixWorld(true);
   for (const l of rig.lamps) l.head.localToWorld(l.at);
-  const h0 = spec.heads[0];
-  rig.look.set(h0.x, h0.y, spec.mount === 'side' ? z : 0);
-  rig.far.set(spec.mount === 'side' ? 0 : h0.x, h0.y - 0.4, 0);
+  // The camera looks at the middle of all heads.
+  const cx = spec.heads.reduce((a, h) => a + h.x, 0) / spec.heads.length;
+  const cy = spec.heads.reduce((a, h) => a + h.y, 0) / spec.heads.length;
+  rig.look.set(cx, cy, spec.mount === 'side' ? z : 0);
+  rig.far.set(spec.mount === 'side' ? 0 : cx, cy - 0.4, 0);
   aimKey(rig.look);
   clearFlares();
 }

@@ -58,7 +58,7 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 | Vancouver | Galvanised mast arm | Black, 300 mm, tunnel visors, black board with a 75 mm fluorescent yellow border | Clear Fresnel lenses: dark lamps look silver | The green flashes: a crossing on a button |
 | Japanese | Galvanised mast arm | Flat signal-grey case, 250 mm, no visors | A smoked cell diffuser; the go lamp is blue-green | Green, yellow, red, left to right |
 | Taiwanese | Galvanised mast arm | Deep green, 300 mm, across the road | Smoked lens over LEDs in a square grid | A red or green countdown left of the red lamp |
-| Texan | Span wire | Yellow, 300 mm, tunnel visors; a four-section turn head | LEDs in rings | Green arrow, yellow arrow, then a flashing yellow arrow beside the through green |
+| Texan | Span wire with a tether wire below | Yellow, 300 mm, tunnel visors; a four-section turn head beside the through head | LEDs in rings | Green arrow, yellow arrow, then a flashing yellow arrow beside the through green |
 | Russian | Side of a galvanised pole | Black, 300 mm, long visors, a white screen with a thin black edge | LEDs in a hex grid | Green flashes three times; red and yellow before green; a countdown beside the head |
 
 - `?region=<id>` opens one light without changing the stored pick: `be`, `nl`, `uk`, `van`, `jp`, `tw`, `tx`, `ru`.

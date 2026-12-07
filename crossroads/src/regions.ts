@@ -111,7 +111,7 @@ export const SPECS: Spec[] = [
     id: 'tx', name: 'Texan', about: 'Yellow heads on a span wire; a flashing yellow arrow lets the left turn go',
     mount: 'span', heads: [
       { x: -2.1, y: 5.4, sections: col(0.15, RAG) },
-      { x: -4.3, y: 5.2, sections: [{ lamp: 'ared', r: 0.15, glyph: 'left' }, { lamp: 'aamber', r: 0.15, glyph: 'left' }, { lamp: 'afya', r: 0.15, glyph: 'left' }, { lamp: 'agreen', r: 0.15, glyph: 'left' }] },
+      { x: -2.85, y: 5.2, sections: [{ lamp: 'ared', r: 0.15, glyph: 'left' }, { lamp: 'aamber', r: 0.15, glyph: 'left' }, { lamp: 'afya', r: 0.15, glyph: 'left' }, { lamp: 'agreen', r: 0.15, glyph: 'left' }] },
     ],
     source: 'led', pattern: 'ledRings', body: 'box', housing: 0xeba700, rough: 0.4, depth: 0.24,
     visor: 'tunnel', visorLen: 0.2, plate: null,

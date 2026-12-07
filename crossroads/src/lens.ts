@@ -165,8 +165,10 @@ export function boardMaps(p: Pattern, g: Glyph): { color: Texture; lit: Texture 
   return {
     // Dark board, pale LED domes, a white ring of solder pads.
     color: once(`bc:${p}:${g}`, () => texture(256, (u, v) => {
+      // An arrow board carries LEDs only inside the arrow.
+      if (!glyphMask(g, u, v)) return [0.03, 0.03, 0.03];
       const d = nearest(u, v, pts);
-      const led = d < 0.042 && glyphMask(g, u, v) ? 0.22 : d < 0.05 ? 0.1 : 0.04;
+      const led = d < 0.042 ? 0.22 : d < 0.05 ? 0.1 : 0.04;
       return [led, led, led];
     }, true)),
     lit: once(`bl:${p}:${g}`, () => texture(256, (u, v) => { const b = dot(u, v); return [b, b, b]; }, true)),
