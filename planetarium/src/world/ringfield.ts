@@ -1,7 +1,8 @@
 // The ring's particles round the eye: ice blocks inside Saturn's A ring.
 // Sizes follow a power law, q 3, after Cuzzi and others (2009).
 // The field stands at the eye, scaled about it, so near blocks fit the clip planes.
-import { Color, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three/webgpu';
+import { Color, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
+import { makeGlintMaterial } from './ringglint.ts';
 import { ringAt } from './ringdata.ts';
 import { R_KM } from './bands.ts';
 
@@ -57,7 +58,10 @@ export function makeRingField(sun: Vector3) {
   // The mean face area of a block, pi r squared, over the size law.
   const meanArea = Math.PI * Math.log(R_MAX / R_MIN) / ((R_MIN ** -2 - R_MAX ** -2) / 2);
   const n = Math.min(MAX_N, Math.round(ring.tau * A / meanArea));
-  const material = new MeshStandardMaterial({ roughness: 0.95, metalness: 0 });
+  // Each block's share of the Sun's light; the glints read it.
+  const lit = new InstancedBufferAttribute(new Float32Array(n), 1);
+  const size = new InstancedBufferAttribute(new Float32Array(n), 1);
+  const material = makeGlintMaterial(sun, lit, size);
   const mesh = new InstancedMesh(blockGeometry(rnd), material, n);
   const m = new Matrix4(), q = new Quaternion(), pos = new Vector3(), scale = new Vector3(), c = new Color(), axis = new Vector3();
   const [ar, ag, ab] = ring.albedo, top = Math.max(ar, ag, ab) || 1;
@@ -78,6 +82,7 @@ export function makeRingField(sun: Vector3) {
     const k = ALBEDO * (0.8 + 0.4 * rnd()) / top;
     base.set([k * ar, k * ag, k * ab], i * 3);
     height[i] = y;
+    size.setX(i, r);
     mesh.setColorAt(i, c.setRGB(k * ar, k * ag, k * ab));
   }
   mesh.instanceMatrix.needsUpdate = true;
@@ -101,8 +106,10 @@ export function makeRingField(sun: Vector3) {
       const below = phi(height[i] / SIGMA), share = sinB < 0 ? below : 1 - below;
       const t = Math.exp(-ring.tau * share / mu);
       mesh.setColorAt(i, c.setRGB(base[i * 3] * t, base[i * 3 + 1] * t, base[i * 3 + 2] * t));
+      lit.setX(i, t);
     }
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    lit.needsUpdate = true;
     litFor = sinB;
   };
 

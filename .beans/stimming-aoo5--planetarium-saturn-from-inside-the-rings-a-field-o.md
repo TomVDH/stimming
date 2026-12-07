@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-12-07T07:09:57Z
-updated_at: 2026-12-07T09:14:22Z
+updated_at: 2026-12-07T09:18:34Z
 parent: stimming-f492
 ---
 
@@ -26,3 +26,5 @@ Tom (2026-12-07): 'also the moon that wobbles on oe saturns rings -- also': Daph
 - 2026-12-07: Tom: 'Yes, commit' (step 1, the field and the cut). Next: Saturn's shadow on the blocks.
 
 - 2026-12-07: step 2, blocks shade blocks (Tom: 'Blocks shade blocks', 'Yes, commit'). Saturn's shadow cannot show from this cut. Next: glitter.
+
+- 2026-12-07: step 3, glitter (Tom: 'Yes, commit glitter'). Next: the cut raised over the layer at a low, wide angle (Tom: 'slightly above the ring at a villeneuvian angle'), then baked volumetric wisps.
