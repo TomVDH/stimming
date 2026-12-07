@@ -25,7 +25,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   actions: [
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: lump },
   ],
-  help: [['hold + drag up', 'Pull the clay taller'], ['tap', 'Fresh lump after a fold'], ['R', 'Fresh lump']],
+  help: [['hold + drag up', 'Pull the clay taller'], ['tap', 'Fresh lump after a fold'], ['↑', 'Hold to pull the clay taller'], ['← →', 'Drift off the centre line'], ['R', 'Fresh lump']],
   quality: true,
   reset: lump,
   dev: [

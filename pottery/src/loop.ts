@@ -7,6 +7,7 @@ import { clay, clayHeight, rebuild } from './pot.ts';
 import { grow, stepFold } from './clay.ts';
 import { follow } from './view.ts';
 import { noteHeight } from './ruler.ts';
+import { keyStep } from './input.ts';
 
 const SLEEP = +(qs.get('sleep') ?? '') || 60000;
 // Reduced motion spins the wheel only while the hand works.
@@ -38,6 +39,7 @@ function loop(now: number) {
     try {
       // Seen from above, the wheel turns anticlockwise.
       spinning.rotation.y += state.spin * Math.PI * 2 * step;
+      keyStep(step);
       // A tall thin wall feeds its own wobble while the wheel turns.
       if (state.spin > 0 && grow(clay, step * state.spin / state.rps)) state.dirty = true;
       // A fold runs on its own clock, wheel or no wheel.

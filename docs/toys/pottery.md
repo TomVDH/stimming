@@ -45,7 +45,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Choice | None |
 | Actions | `reset` (R): a fresh lump |
 | Slider | None |
-| How to play | HOLD + DRAG UP: pull the clay taller. TAP: fresh lump after a fold. R: fresh lump |
+| How to play | HOLD + DRAG UP: pull the clay taller. TAP: fresh lump after a fold. ↑: hold to pull the clay taller. ← →: drift off the centre line. R: fresh lump |
 | Settings | Quality, Reset |
 | Dev (`?dev`) | Wheel: spin, run-up, run-down. Pull: strength, hand reach, thinnest wall. Wobble: safe drift, drift push, safe pull speed, yank push, growth, slenderness that starts it, centring, largest rim shift. Fold: flop and slump seconds, flop angle, heap height. Ruler: across, depth. Clay: ring depth, ring gap, wet shine, film roughness, body roughness. Light: key, fill, exposure. Camera: bearing, distance, height, look across, look-at height, lens, fit width, rise and step back with the clay |
 <!-- /gen:bar -->
@@ -54,7 +54,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 |---|---|
 | Click or tap | Wakes the wheel. After a fold: a fresh lump |
 | Drag | Up over the wall: pulls the clay taller and thinner. Off the centre line or fast: bends it off-centre. On the centre line: takes the wobble out. Down: nothing |
-| Keys | R: a fresh lump |
+| Keys | ↑ held: the hand pulls foot to rim on the centre line, again and again, under the safe speed. ← or → held with it: the hand drifts off the centre line. R: a fresh lump |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -94,7 +94,7 @@ None.
 | `src/studio.ts` | | Splash pan, slip ring, cabinet, floor, wall, fog |
 | `src/clay.ts` | | The clay wall and the pull (pure) |
 | `src/pot.ts` | | The turned mesh from the clay |
-| `src/input.ts` | | Pointer to hand |
+| `src/input.ts` | | Pointer and arrow keys to hand |
 | `src/view.ts` | | Camera and canvas size |
 | `src/loop.ts` | | Frame loop and sleep |
 | `src/ruler.ts` | | Ruler and the best mark |
@@ -130,7 +130,7 @@ None.
 | Idle | The wheel runs down 60 s after the last input; the loop stops at rest |
 | Reduced motion | The wheel turns only while the hand works, then runs down after 1.5 s |
 | Start-up | Shell default |
-| Measured | Not yet |
+| Measured | While pulling: 1.2 ms CPU a frame (median), 1.3 ms (95th), 56 fps in the pane. Bundle 32 KB. (2026-12-06) |
 
 ## State and storage
 
@@ -149,9 +149,10 @@ None.
 
 `tests/pottery-clay.test.mjs`: the pull raises the wall, keeps the volume and keeps a thick foot. A push shifts the rim, a centred pull takes it back, only a tall thin wall feeds its wobble, and the rim shift has a limit. The fingers mark only the wall they pass. A rim past the limit folds the wall toward its lean; the fold sinks to a heap that takes no more pulls.
 
+QA in the pane (2026-12-06): the keyboard pull raises the wall, ← → drift folds it, the loop stops asleep and while hidden, reduced motion stops the wheel after the pull, the console is clean but for the missing favicon.
+
 ## Known issues
 
-- No keyboard way to pull yet. Step 7 adds it (`stimming-ouvo`).
 - No favicon yet: Tom runs `tools/favicons.mjs`.
 
 ## Legacy build
