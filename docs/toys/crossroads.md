@@ -1,0 +1,163 @@
+<!--
+Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em dashes.
+-->
+
+# Lonely light (`crossroads/`)
+
+<!-- gen:identity -->
+| | |
+|---|---|
+| Dutch | None yet (Tom sets it) |
+| Motto | None yet (Tom sets it) |
+| Shelf | Lab, tag "Stimmings Lab", Slate |
+| Stage | None |
+| Series | None |
+| Accent | `oklch(0.80 0.16 70)`, signal amber |
+| Sound | No |
+| Legacy build | No (Classic builds are gone, 2026-11-30) |
+| Signed off | No |
+<!-- /gen:identity -->
+
+## Idea
+
+Idea 385, group C. Bean `stimming-eaqa`. Plan: [crossroads.md](../plans/crossroads.md).
+One old traffic signal on a pole at an empty Flemish polder crossroads at night. It runs its cycle for nobody.
+The hand walks round the pole and up to the lamps. "Lonely light" is a working name.
+
+## Rules
+
+- One signal head on one pole. It faces the approach road along +z.
+- Belgian sequence: green 20 s, amber 3 s, red 25 s. Red and amber never show together.
+- From 00:00 to 06:00 the amber lamp blinks, 1 s period.
+- Filament lamps: a lamp fades on and off with a 25 ms time constant.
+- The signal clock stops while the tab is hidden.
+- Keep it apart from Green wave and Crossing button.
+
+## Direction
+
+- Tom, 2026-12-06: "one high fidelity traffic light in a small or rural or abandoned crossroads somewhere".
+- Place: a Flemish polder crossroads. It opens wide; the hand walks up to the lens.
+- Weather, Fog and Hour sliders; a rare car. Plan steps 2 to 7 add them.
+
+## Controls
+
+<!-- gen:bar -->
+Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+
+| Group | Holds |
+|---|---|
+| Choice | None |
+| Actions | None |
+| Slider | None |
+| How to play | The controls in caps |
+| Settings | Quality and Reset (Reset returns to the wide view) |
+| Dev (`?dev`) | Lamps, Signal (phase lengths, hour), Picture, Camera |
+<!-- /gen:bar -->
+
+| Gesture | Does |
+|---|---|
+| Click or tap | Nothing yet |
+| Drag | Walks round the pole and up or down |
+| Keys | Arrows turn; plus and minus walk in and out |
+| Wheel, pinch, tilt | Wheel and pinch walk in and out, 1 m to 45 m |
+
+## Renderer and libraries
+
+<!-- gen:stack -->
+| | |
+|---|---|
+| Stack type | Scene |
+| Tier | three.js |
+| Libraries | three, three/addons RoomEnvironment and RoundedBoxGeometry |
+| Importmap | Word for word |
+<!-- /gen:stack -->
+
+A camera moves round lit 3D objects, so the Scene type fits (`docs/stack.md`).
+
+## Shared modules
+
+<!-- gen:shared -->
+| Module | Imports |
+|---|---|
+| `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `reduced`, `pixelRatio`, `onQuality` |
+| `shared/intro.js` | `intro` |
+<!-- /gen:shared -->
+
+None copied.
+
+## Files
+
+<!-- gen:files -->
+| File | Role |
+|---|---|
+| `index.html` | The page |
+| `src/main.ts` | Boot |
+| `src/setup.ts` | Stage, canvas, renderer, intro |
+| `src/state.ts` | Shared values |
+| `src/clock.ts` | The signal clock; it stops while hidden |
+| `src/signal.ts` | The sequence and the night blink. Pure |
+| `src/world.ts` | Scene, camera, night light, ground |
+| `src/head.ts` | Pole, brackets, backplate, head, lenses, lamp glow |
+| `src/view.ts` | The orbit camera and the canvas size |
+| `src/input.ts` | Drag, wheel, pinch, keys |
+| `src/loop.ts` | The frame loop and the lamp-change timer |
+| `src/ui/bar.ts` | The bar spec |
+<!-- /gen:files -->
+
+## Render pipeline
+
+| Pass | Target | Shader or material | Does |
+|---|---|---|---|
+| Scene | Screen | three.js standard and physical materials, ACES tone mapping | The whole picture |
+
+### Uniforms
+
+None. Dev rows tune lamp glow, halo, road light, visor glow and the filament.
+
+## Sound
+
+None. Each sound layer waits for Tom to name it.
+
+## Quality and performance
+
+| | |
+|---|---|
+| Pixel ratio | `pixelRatio()` |
+| Slow-frame step | None |
+| Idle | The loop stops 300 ms after the last input, camera move or lamp fade. A timer wakes it at the next lamp change. |
+| Reduced motion | The camera snaps to its goal |
+| Start-up | Shell default |
+| Measured | Not yet |
+
+## State and storage
+
+| Key | Holds |
+|---|---|
+| `stimming.crossroads.*` | Dev rows that persist |
+
+## Attributions
+
+| Source | Kind | Licence | Credit shows |
+|---|---|---|---|
+| three.js | Library | MIT | Shell |
+
+## Tests and QA
+
+`tests/crossroads-signal.test.mjs`: the sequence, the night blink, the next lamp change.
+
+## Known issues
+
+- No favicon yet: Tom runs `tools/favicons.mjs`.
+- The first frame comes late in a hidden pane (the compile wait caps at 4 s).
+
+## Legacy build
+
+None. Classic builds are gone (Tom, 2026-11-30).
+
+## History
+
+| | |
+|---|---|
+| Epic | `stimming-p0bu` |
+| Plans | `docs/plans/crossroads.md` |
+| Version | None |

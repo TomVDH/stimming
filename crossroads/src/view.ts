@@ -1,0 +1,65 @@
+// The camera: an orbit round the pole, from the whole crossroads to the lens.
+// Far off it looks at the pole; close in it looks at the head.
+import { MathUtils, Vector3 } from 'three';
+import { onQuality, pixelRatio, reduced } from '../../shared/stim.js';
+import { renderer, stage } from './setup.ts';
+import { camera } from './world.ts';
+import { HEAD_Y, HEAD_Z } from './head.ts';
+
+// Bearing and elevation in degrees, distance in metres, the narrowest lens.
+// The Dev sheet edits these.
+export const CAM = { az: 28, el: 9, dist: 16, fov: 35 };
+export type CamKey = keyof typeof CAM;
+export const LIMIT = { near: 1.0, far: 45, low: -4, high: 70 };
+// The opening view: wide, a little off the road's axis.
+export const WIDE = { az: 28, el: 9, dist: 16 };
+
+// The goal the pointer sets; CAM eases toward it.
+export const goal = { az: CAM.az, el: CAM.el, dist: CAM.dist };
+const look = new Vector3();
+
+export function clampGoal() {
+  goal.el = MathUtils.clamp(goal.el, LIMIT.low, LIMIT.high);
+  goal.dist = MathUtils.clamp(goal.dist, LIMIT.near, LIMIT.far);
+}
+export function setGoal(az: number, el: number, dist: number) {
+  goal.az = az; goal.el = el; goal.dist = dist;
+  clampGoal();
+}
+
+// Moves CAM toward the goal; true while it still moves.
+export function ease(dt: number) {
+  const k = reduced() ? 1 : 1 - Math.exp(-dt * 9);
+  let moving = false;
+  for (const key of ['az', 'el', 'dist'] as const) {
+    const d = goal[key] - CAM[key];
+    CAM[key] = Math.abs(d) < 1e-4 * (key === 'dist' ? CAM.dist : 1) ? goal[key] : CAM[key] + d * k;
+    if (CAM[key] !== goal[key]) moving = true;
+  }
+  aim();
+  return moving;
+}
+
+export function aim() {
+  // 0 far off, 1 at the lens, on a log scale of distance.
+  const near = MathUtils.smoothstep(Math.log(LIMIT.far / CAM.dist) / Math.log(LIMIT.far / LIMIT.near), 0.25, 0.95);
+  look.set(0, MathUtils.lerp(1.7, HEAD_Y, near), MathUtils.lerp(0, HEAD_Z + 0.12, near));
+  const a = CAM.az * Math.PI / 180, e = CAM.el * Math.PI / 180;
+  camera.position.set(look.x + Math.sin(a) * Math.cos(e) * CAM.dist, look.y + Math.sin(e) * CAM.dist, look.z + Math.cos(a) * Math.cos(e) * CAM.dist);
+  // The eye stays above the ground.
+  camera.position.y = Math.max(0.25, camera.position.y);
+  camera.lookAt(look);
+  // A narrow stage widens the lens so the width keeps 30 degrees.
+  const tall = 2 * Math.atan(Math.tan(15 * Math.PI / 180) / camera.aspect) * 180 / Math.PI;
+  camera.fov = Math.min(80, Math.max(CAM.fov, tall));
+  camera.updateProjectionMatrix();
+}
+export function resize() {
+  const r = stage.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+  renderer.setPixelRatio(pixelRatio(w, h));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  aim();
+}
+onQuality(() => resize());
