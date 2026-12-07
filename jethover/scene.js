@@ -633,16 +633,18 @@ export const VEHICLES = {
   flight: {
     build: buildCraft, slots: [[NOZ[0], 'hot'], [NOZ[1], 'hot'], [null, null], [null, null]],
     r: 0.5, len: 3.8, hoverY: 14, nozDY: 1.62, distK: 1, aimY: 11, tightW: 18, lampK: 1, flight: true,
+    // The far lens: its frame width and how far aft the eye moves, in metres.
+    farW: 75, farAft: 26,
   },
   carry: {
     build: buildCarryall, slots: CARRY_NOZ.map(n => [n, 'hot']),
     r: CARRY_R, len: 9, hoverY: 17, nozDY: 4.3, distK: 2.7, aimY: 9.5, tightW: 34, lampK: 2.2, dirty: true,
   },
-  // The carryall in level flight: its ducts turned aft.
+  // The carryall in level flight: its ducts point halfway down from aft.
   carryfly: {
     build: buildCarryall, slots: CARRY_NOZ.map(n => [n, 'hot']),
     r: CARRY_R, len: 9, hoverY: 26, nozDY: 4.3, distK: 2.7, aimY: 21, tightW: 34, lampK: 2.2, dirty: true,
-    flight: true, farW: 100, farAft: 22,
+    flight: true, farW: 150, farAft: 45, leanY: -1, boxDrop: 3,
   },
 };
 

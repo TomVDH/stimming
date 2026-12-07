@@ -30,13 +30,18 @@ let veh = VEHICLES[vehSaved] ? vehSaved : 'jet';
 let V = VEHICLES[veh];
 let FLY = !!V.flight;
 // The V key steps through the scenes.
-const NEXT = { jet: ['flight', 'Flight'], flight: ['carry', 'Carryall'], carry: ['carryfly', 'Carry flight'], carryfly: ['jet', 'Jet'] };
+// Two buttons pick the scene: the craft, and hover or level flight.
+const SCENE = { jet: ['jet', 'flight'], carry: ['carry', 'carryfly'] };
+const craftOf = v => (v === 'carry' || v === 'carryfly' ? 'carry' : 'jet');
+const otherCraft = () => (craftOf(veh) === 'jet' ? 'carry' : 'jet');
+// Move: a drag steers the craft. Off, the stage takes no drag.
+let moveOn = saved('move') !== 'off';
 const baseSaved = Number(saved('throttle'));
 let frozen = reduced();
 
 /* ---------- the engine and the craft ---------- */
 // rpm lags the throttle: it spools up fast and runs down slow.
-const eng = { base: saved('throttle') != null && baseSaved >= 0.2 && baseSaved <= 0.75 ? baseSaved : BASE0, rpm: 0, hand: false, key: false, blip: 0, climb: 0 };
+const eng = { base: saved('throttle') != null && baseSaved >= 0.2 && baseSaved <= 1 ? baseSaved : BASE0, rpm: 0, hand: false, key: false, blip: 0, climb: 0 };
 eng.rpm = eng.base;
 let HOVER_Y = V.hoverY;
 // The nose points at the camera, turned a little off the axis.
@@ -93,8 +98,8 @@ function defaultsFor(v) {
   const W = VEHICLES[v];
   // Flight burns clean: a longer flame and little soot.
   if (W.flight) Object.assign(d, { xLen: 9, xSoot: 0.25 });
-  // The carryall's engines are massive and filthy: a wide flame, heavy dark soot.
-  if (W.dirty) Object.assign(d, { xR: W.r, xLen: W.flight ? 12 : 6, xSoot: W.flight ? 3 : 5, sDark: 1.4, sLife: 3.2, xTurb: 0.8 });
+  // The carryall burns the jet's exhaust; only the flame is wider (Tom, 2026-12-06).
+  if (W.dirty) d.xR = W.r;
   return d;
 }
 const tune = defaultsFor(veh);
@@ -170,23 +175,23 @@ const ui = initPage({ id: ID, bar: {
     { value: 'night', label: 'Night', key: '4' },
   ], onPick: v => pickTime(v) },
   actions: [
-    { verb: 'reheat', label: 'Reheat', key: 'Space', hold: true, onDown: () => keyBurn(true), onUp: () => keyBurn(false) },
     { verb: 'lens', label: 'Lens', key: 'L', onPress: () => toggleLens() },
-    { verb: 'vehicle', label: NEXT[veh][1], key: 'V', onPress: () => switchVeh(NEXT[veh][0]) },
+    { verb: 'vehicle', label: otherCraft() === 'carry' ? 'Carryall' : 'Jet', key: 'V', onPress: () => switchVeh(SCENE[otherCraft()][FLY ? 1 : 0]) },
+    { verb: 'flight', label: 'Flight', key: 'F', onPress: () => switchVeh(SCENE[craftOf(veh)][FLY ? 0 : 1]) },
+    { verb: 'move', label: 'Move', key: 'M', onPress: () => { moveOn = !moveOn; save('move', moveOn ? 'on' : 'off'); ui.action('move').pressed = moveOn; touch(); } },
   ],
-  slider: { label: 'Throttle', min: 0.2, max: 0.75, step: 0.01, value: eng.base, onInput: v => { eng.base = v; save('throttle', v); touch(); } },
+  slider: { label: 'Throttle', min: 0.2, max: 1, step: 0.01, value: eng.base, onInput: v => { eng.base = v; save('throttle', v); touch(); } },
   quality: true,
   dev: DEV_ROWS,
   reset: () => { eng.base = BASE0; save('throttle', BASE0); ui.slider?.set?.(BASE0); craft.tx = 0; craft.ty = HOVER_Y; touch(); },
-  keys: [['hold', 'full reheat'], ['drag', 'drift'], ['1 2 3 4', 'change the time of day'], ['L', 'tight or wide lens']],
+  keys: [['drag', 'move the craft'], ['1 2 3 4', 'change the time of day'], ['L', 'change the lens'], ['V', 'change the craft'], ['F', 'hover or flight'], ['M', 'move on or off']],
   help: [
-    ['hold', 'Hold for full reheat'],
-    ['drag', 'Drag while you hold to let the jet drift'],
-    ['click', 'Click for a short burst of throttle'],
-    ['space', 'Hold Space for full reheat'],
+    ['drag', 'Drag to move the craft, while Move is on'],
     ['1 2 3 4', 'Change the time of day'],
-    ['L', 'Switch between the wide shot and a tight lens on the plumes'],
-    ['V', 'Switch between the jet, the carryall and level flight'],
+    ['L', 'Change the lens: tight in the hover, far in flight'],
+    ['V', 'Switch between the jet and the carryall'],
+    ['F', 'Switch between the hover and level flight'],
+    ['M', 'Turn Move on or off'],
   ],
 } });
 // The vehicle's stored Dev values replace its defaults.
@@ -199,6 +204,8 @@ function loadDev() {
   }
 }
 loadDev();
+ui.action('flight').pressed = FLY;
+ui.action('move').pressed = moveOn;
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set([' ']), sleepMs: 1500 });
 const snd = jetSound(kit);
@@ -296,9 +303,11 @@ function buildExhaust() {
   // The box runs wide across the view, so the soot spreads and no wall shows.
   FBOX = [ex + 19 * V.r + 2, fh, ez + 7 * V.r + 2]; FCENTER = [0, fh / 2, 0];
   // Flight: a long box along the fuselage, centred on the jets.
-  if (FLY) { FBOX = [ex + 26, 4 + 2 * V.r, ez + 4 + 2 * V.r]; FCENTER = [0, 0, 0]; }
+  // It is tall, so the trail can lag above or below the craft.
+  if (FLY) { FBOX = [ex + 56, 9 + 2 * V.r, ez + 4 + 2 * V.r]; FCENTER = [0, 0, 0]; }
   // About 420,000 cells, whatever the box: 0.12 m for the jet.
-  const cell = Math.max(0.08, Math.cbrt(FBOX[0] * FBOX[1] * FBOX[2] / 420000));
+  // Flight steps no pad gas, so its exhaust takes 800,000 cells.
+  const cell = Math.max(0.08, Math.cbrt(FBOX[0] * FBOX[1] * FBOX[2] / (FLY ? 800000 : 420000)));
   gasF = createFire({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: FBOX.map(m => Math.round(m / cell)), size: FBOX, center: FCENTER, pressure: 8, emitMax: 1, diaJets: HOT.length });
   const f = gasF.u, u = gas.u;
   // The bench recipe (bench.js, stage 5): Fire's fluid makes the flame and the soot.
@@ -369,12 +378,14 @@ async function switchVeh(v) {
     S.craft = crafts.get(V.build);
     S.scene.add(S.craft.grp);
     Object.assign(craft, { y: HOVER_Y, vy: 0, x: 0, vx: 0, tx: 0, ty: HOVER_Y, yaw: 0, vec: 0 });
+    boxAt.y = -1e9; boxV.set(0, 0);
     buildExhaust();
     await gasF.compile();
     dress();
     gas.clear();
     loadDev();
-    ui.action('vehicle').label = NEXT[veh][1];
+    ui.action('vehicle').label = otherCraft() === 'carry' ? 'Carryall' : 'Jet';
+    ui.action('flight').pressed = FLY;
     gasScale = -1;
     ready = true;
     applyTune();
@@ -404,7 +415,10 @@ function frame3() {
   // Flight: the second lens is far, 38 m across, for the jet and its trail.
   const TIGHT_W = FLY ? V.farW ?? 38 : V.tightW;
   const tw = asp < 1 ? TIGHT_W * 0.6 : TIGHT_W;
-  const tight = (2 * Math.atan(tw / 2 / dist / asp) * 180) / Math.PI;
+  // Flight's far lens moves the eye back and keeps the lens.
+  // A wider lens shows the side edges of the photo plate.
+  const tight = FLY ? wide : (2 * Math.atan(tw / 2 / dist / asp) * 180) / Math.PI;
+  const distL = FLY ? dist + (Math.max(dist, tw / 2 / Math.tan(hHalf)) - dist) * lens.k : dist;
   const vfov = wide + (tight - wide) * lens.k;
   camera.fov = vfov;
   // The heat bend grows with the zoom; so does its cap.
@@ -425,7 +439,7 @@ function frame3() {
   }
   camera.aspect = asp;
   camera.updateProjectionMatrix();
-  base.set(AIM.x + dist * 0.05, EYE, AIM.z + dist);
+  base.set(AIM.x + distL * 0.05, EYE, AIM.z + distL);
 }
 const base = new THREE.Vector3(0, EYE, 150);
 
@@ -461,7 +475,11 @@ let gasClock = 0;
 const tmp = new THREE.Vector3(), axis = new THREE.Vector3();
 const DOWN = new THREE.Vector3(0, -1, 0), lean = new THREE.Vector3(), invQ = new THREE.Quaternion();
 const jets = [0, 1, 2, 3].map(() => ({ n: new THREE.Vector3(), c: new THREE.Vector3(), a: new THREE.Vector3(0, -1, 0) }));
-const throttle = () => (eng.hand || eng.key || eng.blip > 0 ? 1 : eng.base);
+// The Throttle slider sets the power; its top is full reheat.
+const throttle = () => eng.base;
+// Where the flight exhaust box stood last frame, and its speed.
+const boxAt = new THREE.Vector3(0, -1e9, 0), boxV = new THREE.Vector2();
+let poseDt = 0;
 
 function step(dt) {
   const live = dt;
@@ -470,10 +488,9 @@ function step(dt) {
   const tgt = throttle();
   const tau = tgt > eng.rpm ? 0.55 : 1.1;
   eng.rpm += (tgt - eng.rpm) * (1 - Math.exp(-live / tau));
-  eng.blip = Math.max(0, eng.blip - live);
   // The craft: extra thrust climbs, and it rides a soft spring.
   // In flight the thrust pushes forward, so it lifts nothing.
-  const ty = FLY ? craft.ty : craft.ty + (eng.rpm - eng.base) * 2.4 + (eng.base - BASE0) * 1.2;
+  const ty = FLY ? craft.ty : craft.ty + (eng.rpm - BASE0) * 5;
   craft.vy += ((ty - craft.y) * 2.2 - craft.vy * 2.4) * live;
   craft.y += craft.vy * live;
   // The climb asks for more power: 2 m/s up is full climb.
@@ -495,17 +512,22 @@ function step(dt) {
   const lt = lens.tight ? 1 : 0;
   const zooming = Math.abs(lt - lens.k) > 0.001;
   if (zooming) { lens.k += (lt - lens.k) * (1 - Math.exp(-live / 0.3)); if (Math.abs(lt - lens.k) <= 0.001) lens.k = lt; frame3(); }
-  const busy = dawning || zooming || eng.hand || eng.key || eng.blip > 0 || Math.abs(tgt - eng.rpm) > 0.015 || Math.abs(craft.vx) + Math.abs(craft.vy) > 0.006;
+  const busy = dawning || zooming || eng.hand || Math.abs(tgt - eng.rpm) > 0.015 || Math.abs(craft.vx) + Math.abs(craft.vy) > 0.006;
   const tdt = busy ? live : amb;
   clock += tdt;
   flick = frozen && !busy ? 1 : 0.92 + 0.08 * Math.sin(clock * 37.0) * Math.sin(clock * 23.0 + 1.3) + 0.04 * Math.sin(clock * 61.0);
   shake = Math.max(0, eng.rpm - 0.8) * (frozen ? 0 : 1);
+  poseDt = live;
   pose();
   // Power over the hover setting runs the exhaust faster and sootier.
-  const over = Math.max(0, eng.rpm + 0.4 * eng.climb - eng.base);
+  const over = Math.max(0, eng.rpm + 0.4 * eng.climb - BASE0);
   const flowK = 1 + 0.7 * over;
-  // The stream is slower than the ground, so the trail holds together.
-  if (FLY) gasF.u.stream.value.set(-14 * (0.7 + 0.5 * eng.rpm), 0, 0);
+  // The box rides with the craft, so the air also streams against the craft's own moves.
+  // A climb leaves the trail below; a dive leaves it above.
+  if (FLY) {
+    const simK = Math.max(0.2, tune.speedK * tune.xSSpeed * flowK);
+    gasF.u.stream.value.set(-14 * (0.7 + 0.5 * eng.rpm) - boxV.x / simK, -boxV.y / simK, 0);
+  }
   gasF.u.coreSoot.value = 2400 * tune.xSoot * (1 + 1.5 * over);
   // A fast exhaust takes two half steps, so its jets do not break into puffs.
   const subs = flowK > 1.15 ? 2 : 1;
@@ -522,7 +544,7 @@ function step(dt) {
     for (let k = 0; k < subs; k++) gasF.step(SIM_DT * tune.speedK * tune.xSSpeed * flowK / subs);
     simAcc -= SIM_DT;
   }
-  snd.update(eng.rpm, clamp(craft.x / 8, -1, 1), dt, eng.hand || eng.key || eng.blip > 0);
+  snd.update(eng.rpm, clamp(craft.x / 8, -1, 1), dt, eng.hand);
   return busy;
 }
 
@@ -601,7 +623,8 @@ function pose() {
   lean.set(craft.vec, 0, 0).applyQuaternion(invQ);
   lean.set(lean.x + (frozen ? 0 : Math.sin(clock * 0.7) * 0.026), -1, lean.z).normalize();
   // In flight the nozzles lie aft, in line with the fuselage.
-  if (FLY) lean.set(-1, -0.04, 0).normalize();
+  // The carryall's ducts point halfway down from aft.
+  if (FLY) lean.set(-1, V.leanY ?? -0.04, 0).normalize();
   for (const z of PIV) z?.pivot.quaternion.setFromUnitVectors(DOWN, lean);
   g.updateMatrixWorld(true);
   axis.set(0, -1, 0).transformDirection(g.matrixWorld);
@@ -609,7 +632,7 @@ function pose() {
   const u = gas.u;
   // Past 40 m/s the gas skips too many cells in one step and breaks into puffs.
   // Reheat: 0 at the cruise setting, 1 at full throttle.
-  const rh = clamp((eng.rpm - eng.base) / Math.max(0.05, 1 - eng.base), 0, 1);
+  const rh = clamp((eng.rpm - BASE0) / (1 - BASE0), 0, 1);
   // In flight the dry flame is short; the afterburner runs it to full length.
   const FL = tune.xLen * (FLY ? 0.4 + 0.6 * rh : 1), JET_R = tune.xR, JSPEED = Math.min(40, 16 * (0.35 + 0.75 * eng.rpm) * tune.xSpeed);
   jets.forEach((j, i) => {
@@ -681,6 +704,14 @@ function pose() {
     let fx = -1e9;
     for (const i of HOT) fx = Math.max(fx, jets[i].n.x);
     tmp.x = fx + 1.5 - FBOX[0] / 2;
+    // A jet that points down needs the box lower.
+    tmp.y -= V.boxDrop ?? 0;
+    // The box's own speed, eased, for the air stream.
+    if (boxAt.y > -1e8 && poseDt > 0) {
+      boxV.x += ((tmp.x - boxAt.x) / poseDt - boxV.x) * 0.25;
+      boxV.y += ((tmp.y - boxAt.y) / poseDt - boxV.y) * 0.25;
+    }
+    boxAt.copy(tmp);
     gasF.u.origin.value.copy(tmp);
     volF.mesh.position.copy(tmp);
   }
@@ -780,13 +811,11 @@ stage.addEventListener('pointerdown', e => {
   pid = e.pointerId; at0 = local(e); moved = false; held = false; down = true; pressT = performance.now();
   clearTimeout(holdT);
   holdT = setTimeout(() => { held = true; }, 260);
-  eng.hand = true;
-  // A small kick answers the press in the same frame.
-  eng.rpm = Math.min(1, eng.rpm + 0.06);
+  eng.hand = moveOn;
   touch();
 });
 stage.addEventListener('pointermove', e => {
-  if (!down || e.pointerId !== pid) return;
+  if (!down || !moveOn || e.pointerId !== pid) return;
   const p = local(e);
   if (!moved && Math.hypot(p[0] - at0[0], p[1] - at0[1]) < 8) return;
   moved = true;
@@ -797,18 +826,10 @@ function end(e) {
   if (!down || (e && e.pointerId !== pid)) return;
   clearTimeout(holdT);
   down = false; pid = null; eng.hand = false;
-  // A tap: a short burst of throttle, then back to the hover.
-  if (!moved && !held) eng.blip = Math.max(0, 0.4 - (performance.now() - pressT) / 1000);
   // The emitter stays where the hand left it.
   touch();
 }
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, end));
-function keyBurn(on) {
-  if (!ready || on === eng.key) return;
-  eng.key = on;
-  touch();
-}
-
 /* ---------- life cycle ---------- */
 whenVisible(stage, on => {
   visible = on;

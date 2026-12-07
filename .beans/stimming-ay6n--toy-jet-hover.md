@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-12-06T23:03:11Z
+updated_at: 2026-12-07T03:04:34Z
 parent: stimming-oh7b
 ---
 
@@ -161,3 +161,7 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
   - [x] Cut 3, done another way (Tom: "go to cut 3"): the marches step only inside their boxes (BoxMarch). three's march spent most steps in the 150 m of air before the box. Steps: pad 72 to 16, exhaust 64 to 14; heat half of each. Gain not measured (hidden pane). Tom to judge live
   - [ ] One march for smoke and heat: still open, if more is needed
 - [ ] Flight scene, next: shock diamonds in the afterburner, flight sound, speed feel
+
+- [x] Controls clean-up (Tom, 2026-12-06: "pls clean up the controls here"): Throttle slider 0.2 to 1 replaces press and Reheat; V picks the craft, F the hover or flight, M Move on or off; a drag moves the craft when Move is on
+- [x] Flight, longer trail (Tom: "zoom out moor", "respond to the aircarfts changes in altitude"): box 56 m longer, 800,000 cells; far lens 75 m (jet), 150 m (carryall); the trail lags on climbs and dives. Frame time not measured; Tom to judge live
+- [x] Carryall flight: ducts 45 degrees down from aft (Tom: "angled halfway down from full left"); the jet's exhaust on the carryall, only the radius differs (Tom: "pls put the jet's there")
