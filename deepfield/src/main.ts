@@ -14,6 +14,7 @@ import { createMirror } from './objects/mirror.ts';
 import { createBeyond } from './objects/beyond.ts';
 import { OBJECTS, byId, type Disc, type Obj, type Web } from './objects.ts';
 import { createBar, RATES } from './ui/bar.ts';
+import { createSound } from './sound.ts';
 
 // The intro plays on the full page; it holds until the first frame.
 const introDone: Promise<unknown> = document.querySelector('.intro') ? playIntro({ ready: pageReady(15000) }) : Promise.resolve();
@@ -56,6 +57,8 @@ const bar = createBar({
 
 try {
   const view = await createView(canvas);
+  // The space rumble; muted until the sound button turns it on.
+  const snd = createSound(stageEl);
   const steps = buildSteps(6, ['Baking the dust', 'Baking the dust', 'Baking the dust', 'Baking the dust', 'Building the galaxies', 'Compiling the light']);
   const noise = await bakeNoise(() => steps());
   const sky = createSky();
@@ -225,6 +228,7 @@ try {
     beyT += dt * view.awake() * (calm() ? 0.25 : 1);
     turn(dt);
     place();
+    snd.mix(zoom.cam.z);
   });
 
   /* ---------- input ---------- */

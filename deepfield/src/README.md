@@ -16,6 +16,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/deepfield
 | `objects/beyond.ts` | The thresholds past the mirrors: the random pick, the bag |
 | `objects/beyond/` | One file per threshold |
 | `ui/` | The bar and the tray glyphs |
+| `sound.ts` | The space rumble, from Star Chart; muted by default |
 
 ## A new threshold
 

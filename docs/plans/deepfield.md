@@ -164,7 +164,7 @@ Galaxy is a sandbox: 330,000 particles round heavy wells, additive neon streaks,
 |---|---|
 | Actions | Object (the tray), Turn, Info |
 | Settings | Motion (Lively, Calm); the shell's Quality row |
-| Sound | None in the MVP. Muted by default; no layers until Tom names them |
+| Sound | Star Chart's space rumble (Tom, 2026-12-06: "have the space rumble from star chart here too"). Muted by default; no other layers until Tom names them |
 | Dev (`?dev`) | Camera POV rows per stop (position, aim, focal length); exposure, bloom, grade; dust density, star light, knot light |
 
 Settings persist under `stimming.deepfield.<key>`.
@@ -213,7 +213,7 @@ The Milky Way (the default), the Sombrero, the cosmic web. Each step is one thin
 9. **Finish.** The turn clock; the article for the three objects (text only; photos wait for Tom's yes per file); Dev rows; the frame loop, reduced motion, the ladder; both backends; the phone sizes.
 10. **Docs and Lab entry.** The toy doc. The `toys.json` entry, the Lab tile and the Edge icon are a menu change: their own bean and Tom's yes. Series `outthere` after the menu session's work (`stimming-gy43`).
 
-Waits: the other 29 objects, the lens and cluster taps, eggs, sound, photos.
+Waits: the other 29 objects, the lens and cluster taps, eggs, sound past the rumble, photos.
 
 ## Easter egg: past the web (Tom, 2026-12-06)
 

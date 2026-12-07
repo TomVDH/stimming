@@ -14,7 +14,7 @@ A section marked (gen) comes from toys.json, series.json or the page source.
 | Stage | None |
 | Series | None yet (Out there, `outthere`, after `stimming-gy43`) |
 | Accent | None yet |
-| Sound | No |
+| Sound | The space rumble from Star Chart; muted by default |
 | Legacy build | No (Classic builds are gone, 2026-11-30) |
 | Signed off | No |
 <!-- /gen:identity -->
@@ -44,7 +44,7 @@ The MVP holds three: the Milky Way, the Sombrero and the cosmic web.
 - Easter egg (Tom, 2026-12-06): past the web's x32, an interpretive view of what lies outside; a further push alludes, at random, to string universes, quantum foam or the multiverse. See the plan.
 - Its first step is built: from x32 to x128 the web pulls back to the edge of what we can see. The observable universe shows as a ball, 14.3 Gpc in radius, with nothing round it.
 - Its second step: from x128 to x1024 the ball repeats on every side, a hall of mirrors (a wraparound universe), each copy turned 36 degrees. The copies line up with the view, so the layers behind shrink toward the middle as in two facing mirrors.
-- Its third step: from x1024 to x8192 a threshold shows, one of fifteen, picked at random; none repeats until all are seen. Built so far: the bubble multiverse (other bubbles boil round ours; a neighbour left a warm bruise) render distance (past the hall the world has not loaded: wireframes, blocks, a grid floor, a load mark), quantum foam (spacetime churns as a sheet; wells open with warm horizons, wormholes arch between them, particle pairs flash and die), the hollow universe (the hall's lattice curls into a shell round a half-lit sun, open at the poles, with auroras; the hall gives way to it), branes (our hall rides one of two rippled membranes; open strings end on the sheets, closed loops drift free; the sheets close, clap in a wall of fire, part, and the hall grows back) and the firmament (the sky is a riveted steel dome under a sea, with bubbles from its seams; zoom on and the hatch swings wide, the eye flies in, and the stars are gold paint on lapis, with the sun and moon hung on chains over the waters below). Clicks in the world do nothing: the zoom drives every scene.
+- Its third step: from x1024 to x8192 a threshold shows, one of fifteen, picked at random; none repeats until all are seen. Built so far: the bubble multiverse (other bubbles boil round ours; a neighbour left a warm bruise) render distance (past the hall the world has not loaded: wireframes, blocks, a grid floor, a load mark), quantum foam (spacetime churns as a sheet; wells open with warm horizons, wormholes arch between them, particle pairs flash and die), the hollow universe (the hall's lattice curls into a shell round a half-lit sun, open at the poles, with auroras; the hall gives way to it), branes (our hall rides one of two rippled membranes; open strings end on the sheets, closed loops drift free; the sheets close, clap in a wall of fire, part, and the hall grows back) the firmament (the sky is a riveted steel dome under a sea, with bubbles from its seams; zoom on and the hatch swings wide, the eye flies in, and the stars are gold paint on lapis, with the sun and moon hung on chains over the waters below), inside a black hole (the hall goes dark inside a horizon and our ball freezes there, reddening; pull back and the hole is Star Chart's Gargantua, traced the same way, its shadow round the hall) and the snow globe (our universe is galaxies of snow in a glass globe on a walnut base, a souvenir on a desk; now and then the desk is bumped, the globe rocks and the snow lifts and settles). Clicks in the world do nothing: the zoom drives every scene.
 
 ## Controls
 
@@ -58,7 +58,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Zoom, tilt, L, O, [ ], T |
 | Settings | Motion (Lively, Calm), then Quality |
-| Dev (`?dev`) | None yet. `?dev` sets `globalThis.deepfield` for checks; `?beyond=<id>` holds one threshold; `beyond.scene(id)` gives one threshold's uniforms |
+| Dev (`?dev`) | None yet. `?dev` sets `globalThis.deepfield` for checks; `?beyond=<id>` holds one threshold; `beyond.scene(id)` gives one threshold's uniforms; `globalThis.deepfieldSound` gives the sound's state |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -99,8 +99,8 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 61 | The page |
-| `src/README.md` | 25 | The source map; how to add a threshold |
-| `src/main.ts` | 300 | Boot, camera, turn, input |
+| `src/README.md` | 26 | The source map; how to add a threshold |
+| `src/main.ts` | 304 | Boot, camera, turn, input |
 | `src/objects.ts` | 94 | The three objects' specs and stops |
 | `src/backend.ts` | 29 | WebGPU or WebGL2, the start deadline |
 | `src/post.ts` | 128 | Bloom, grade, grain, film curve |
@@ -112,16 +112,19 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/objects/web.ts` | 247 | The cosmic web's points and gas; the boxes the camera sees, by distance tier |
 | `src/objects/edge.ts` | 59 | The observable universe as a ball, past the web's x32 |
 | `src/objects/mirror.ts` | 76 | The hall of mirrors: copies of the ball, past x128 |
-| `src/objects/beyond.ts` | 69 | The thresholds past x1024: the random pick and the bag |
+| `src/objects/beyond.ts` | 71 | The thresholds past x1024: the random pick and the bag |
 | `src/objects/beyond/bubbles.ts` | 140 | Threshold: the bubble multiverse |
 | `src/objects/beyond/render.ts` | 169 | Threshold: render distance |
 | `src/objects/beyond/foam.ts` | 254 | Threshold: quantum foam |
 | `src/objects/beyond/hollow.ts` | 214 | Threshold: the hollow universe |
 | `src/objects/beyond/branes.ts` | 294 | Threshold: branes |
 | `src/objects/beyond/firmament.ts` | 525 | Threshold: the firmament, and the fly-in through its hatch |
+| `src/objects/beyond/hole.ts` | 421 | Threshold: inside a black hole; Star Chart's Gargantua, ported to TSL |
+| `src/objects/beyond/globe.ts` | 244 | Threshold: the snow globe on its desk |
 | `src/objects/beyond/copy.ts` | 25 | One copy of our ball as the hall draws it, for scenes that carry the hall on |
 | `src/objects/sky.ts` | 60 | The sky: near stars, far galaxies, the first-light veil at the edge |
 | `src/ui/bar.ts` | 51 | The bar and the tray glyphs |
+| `src/sound.ts` | 229 | The space rumble: Star Chart's bed, the zoom mix, the idle cut |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -153,10 +156,11 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 
 | | |
 |---|---|
-| Graph | None |
-| Engine | None |
-| Voices | None. Muted; no layers until Tom names them |
-| Sleep | None |
+| Graph | The loop at 0.12, then the zoom level, then a gain that eases in over 6 s, to the out (0.385, a compressor); 0.8 of it goes to a hall of three echoes |
+| Engine | Web Audio; `audioKit` from `shared/stim.js` |
+| Voices | The space rumble, Star Chart's (Tom, 2026-12-06): two brown-noise beds under 140 Hz, one per side, and twelve low sines round 69.3 Hz, rendered once into a 24 s seamless loop |
+| Zoom | Star Chart's mix: +2.3 dB on the long lens, +1 dB wide, 0 dB full and at x4, -9 dB at x32 and past it |
+| Sleep | Muted by default (the sound button). Left alone it fades from 86 s and stops at 90 s; the context suspends 3 s later. A press, a wheel or a key wakes it; a hidden stage stops it |
 
 ## Quality and performance
 
@@ -177,6 +181,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `stimming.deepfield.rate` | The turn speed |
 | `stimming.deepfield.motion` | Lively or Calm |
 | `stimming.deepfield.beyond` | The thresholds not yet seen |
+| `stimming.deepfield.sound` | Sound on or off (the shell's button) |
 
 ## Attributions
 
