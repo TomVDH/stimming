@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:51:40Z
-updated_at: 2026-12-07T01:46:51Z
+updated_at: 2026-12-07T01:58:22Z
 parent: stimming-e35i
 ---
 
@@ -38,3 +38,5 @@ Tom (2026-12-06): far out we are really far from the star. A wiggle zooms out fu
 - 2026-12-06: the Ring's far glare at 0.3 (Tom: good).
 
 - 2026-12-06: Crab far stage (Tom: good): one nebula from 280 R to 5.2e12 R, deep to 37 doublings (x137 billion), pulsar far glare 0.3.
+
+- 2026-12-06: Zeta Oph (Tom picked A): one arc, 6 R to 850,000 R across the zoom; sweeps in about x2,800; deep slows round L 12.
