@@ -681,6 +681,8 @@ function pose() {
     p.U.time.value = clock;
     p.U.gain.value = plumeK * (fan ? 1 : tune.xRibbon);
     p.mesh.visible = fan || tune.xRibbon > 0;
+    // Flight: the Diamonds row also lifts the beads of the drawn plume.
+    p.U.dia.value = FLY && !fan ? Math.min(2, tune.xDia / 5) : 0;
     if (!fan) { p.U.fl.value = FL; p.U.r.value = JET_R; p.U.feather.value = tune.xFeather; p.U.spread.value = 0.11 + tune.xSpread; p.U.wide.value = 4.5 * tune.xRibW; }
     p.lay(j.n, j.a, fan ? len : Math.min(lenG, FL), camera.position);
     // The gas: each jet drives its core down; the hot ones heat it.
