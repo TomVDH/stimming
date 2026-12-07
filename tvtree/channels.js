@@ -4921,57 +4921,187 @@ vec3 chIce(vec2 uv, float t) {
   col = mix(col, vec3(0.05), fill(length(bq - vec2(0.152, 0.008 + hd)) - 0.008, PX));
   return mix(col, vec3(0.05), fill(length(bq - vec2(0.115, 0.022 + hd)) - 0.006, PX));
 }
-// A price tag whose numbers keep climbing.
+// A price tag swings on its string; a new sticker slaps on every few seconds.
+// Each sticker shows a higher price; the shelves behind are a blur.
 vec3 chInflation(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.9, 0.85, 0.6), vec3(0.95, 0.75, 0.3), uv.y);
-  vec2 q = rot(0.15 + 0.05 * sin(t)) * ((uv - 0.5) * ASP);
-  col = mix(col, vec3(0.98, 0.97, 0.92), fill(sdBox(q, vec2(0.36, 0.17), 0.04), PX));
-  col = mix(col, vec3(0.9, 0.8, 0.6), fill(length(q - vec2(-0.3, 0.0)) - 0.022, PX));
-  float price = mod(floor(99.0 + t * t * 3.0), 10000.0);
-  for (int i = 0; i < 4; i++) col = mix(col, vec3(0.8, 0.05, 0.1), seg7((q - vec2(-0.22 + float(i) * 0.12, -0.11)) / 0.11, int(mod(floor(price / pow(10.0, float(3 - i))), 10.0))));
-  vec2 a = (uv - vec2(0.85, 0.82)) * ASP;
-  return mix(col, vec3(0.85, 0.05, 0.1), fill(min(sdBox(a - vec2(0.0, -0.03), vec2(0.015, 0.04), 0.0), max(abs(a.x) * 1.2 + a.y - 0.05, -a.y)), PX) * step(0.4, fract(t * 2.0)));
-}
-// Election night: the bars swing back and forth.
-vec3 chElection(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.05, 0.08, 0.2), vec3(0.1, 0.15, 0.35), uv.y);
-  for (int i = 0; i < 4; i++) {
-    float fi = float(i), x = 0.18 + fi * 0.22, h = 0.15 + 0.45 * (0.5 + 0.5 * sin(t * (0.6 + fi * 0.13) + fi * 1.7));
-    vec3 c = i == 0 ? vec3(0.9, 0.2, 0.2) : i == 1 ? vec3(0.2, 0.4, 0.95) : i == 2 ? vec3(0.95, 0.8, 0.2) : vec3(0.3, 0.8, 0.4);
-    col = mix(col, c, step(abs(uv.x - x), 0.07) * step(0.12, uv.y) * step(uv.y, 0.12 + h));
-    float pct = floor(h * 100.0);
-    col = mix(col, vec3(1.0), max(seg7((uv * ASP - vec2(x * ASP.x - 0.07, 0.15 + h)) / 0.035, int(pct / 10.0)), seg7((uv * ASP - vec2(x * ASP.x - 0.025, 0.15 + h)) / 0.035, int(mod(pct, 10.0)))));
-  }
-  return mix(col, vec3(0.9), step(abs(uv.y - 0.12), 0.004));
-}
-// Gridlock: rows of brake lights in the rain.
-vec3 chGridlock(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.05, 0.05, 0.08), vec3(0.15, 0.12, 0.18), uv.y);
-  float hz = 0.6;
-  if (uv.y < hz) {
-    float z = 0.2 / (hz - uv.y + 0.01), x = (uv.x - 0.5) * z;
-    col = vec3(0.05, 0.05, 0.06) + vec3(0.09, 0.008, 0.008) * step(abs(x), 1.2);
-    for (int lane = 0; lane < 3; lane++) {
-      float lx = (float(lane) - 1.0) * 0.6, row = floor(z * 1.5), fz = fract(z * 1.5);
-      col = mix(col, vec3(0.08), step(abs(x - lx), 0.22) * step(fz, 0.35));
-      col = mix(col, vec3(1.0, 0.1, 0.05) * (0.5 + 0.8 * step(0.5, h21(vec2(row, float(lane)) + floor(t * 0.7)))), step(abs(abs(x - lx) - 0.16), 0.04) * step(abs(fz - 0.3), 0.04));
+  vec2 a = uv * ASP;
+  vec3 col = vec3(0.2, 0.18, 0.2);
+  float row = floor(uv.y * 3.0), fy = fract(uv.y * 3.0);
+  float gx = a.x / 0.14 + row * 0.37;
+  vec3 bxc = hue(h21(vec2(floor(gx), row))) * 0.55 + 0.2;
+  float bx = smoothstep(0.0, 0.25, fract(gx)) * smoothstep(1.0, 0.75, fract(gx));
+  col = mix(col, bxc, bx * smoothstep(0.15, 0.3, fy) * smoothstep(0.95, 0.8, fy) * 0.8);
+  col = mix(col, vec3(0.75, 0.72, 0.7), smoothstep(0.08, 0.0, abs(fy - 0.12)) * 0.6);
+  col *= 0.7;
+  // The tag hangs from a string and swings.
+  vec2 pv = vec2(0.667, 1.05);
+  vec2 q = rot(0.12 * sin(t * 1.3)) * (a - pv) + pv - vec2(0.667, 0.45);
+  col = mix(col, vec3(0.85, 0.82, 0.75), fill(abs(q.x) - 0.006, PX) * step(0.15, q.y));
+  float tag = sdBox(q, vec2(0.38, 0.21), 0.05);
+  col = mix(col, vec3(0.0), fill(sdBox(q - vec2(0.012, -0.015), vec2(0.38, 0.21), 0.05), 0.02) * 0.35);
+  col = mix(col, vec3(0.96, 0.93, 0.85) * (0.85 + 0.15 * smoothstep(-0.2, 0.2, q.y)), fill(tag, PX));
+  col = mix(col, vec3(0.25, 0.2, 0.2), fill(length(q - vec2(0.0, 0.15)) - 0.018, PX));
+  // Stickers stack up; the newest one lands with a slap.
+  float T = mod(t, 12.5);
+  float k = floor(T / 2.5);
+  for (int j = 0; j < 5; j++) {
+    float fj = float(j);
+    if (fj > k) break;
+    float s = fj == k ? 1.0 + 0.4 * exp(-(T - k * 2.5) * 12.0) : 1.0;
+    vec2 c = vec2(0.03 * (h21(vec2(fj, 2.0)) - 0.5), -0.03 + 0.02 * (h21(vec2(fj, 5.0)) - 0.5));
+    vec2 sq = rot((h21(vec2(fj, 1.0)) - 0.5) * 0.35) * (q - c) / s;
+    float ds = sdBox(sq, vec2(0.3, 0.13), 0.03);
+    col = mix(col, vec3(0.0), fill(sdBox(sq - vec2(0.01, -0.012), vec2(0.3, 0.13), 0.03), 0.02) * 0.3);
+    col = mix(col, mod(fj, 2.0) < 0.5 ? vec3(1.0, 0.85, 0.2) : vec3(1.0, 0.6, 0.15), fill(ds, PX));
+    if (fj == k) {
+      float P = k < 0.5 ? 199.0 : k < 1.5 ? 249.0 : k < 2.5 ? 399.0 : k < 3.5 ? 649.0 : 999.0;
+      float dg = 0.0;
+      for (int i = 0; i < 3; i++) {
+        int dv = int(mod(floor(P / pow(10.0, float(2 - i))), 10.0));
+        dg = max(dg, segBold((sq - vec2(i == 0 ? -0.25 : i == 1 ? -0.09 : 0.04, -0.1)) / 0.1, dv));
+      }
+      dg = max(dg, fill(length(sq - vec2(-0.12, -0.085)) - 0.016, PX));
+      float arw = min(sdBox(sq - vec2(0.22, -0.04), vec2(0.016, 0.05), 0.0), max(abs(sq.x - 0.22) + sq.y - 0.1, 0.02 - sq.y));
+      dg = max(dg, fill(arw, PX));
+      col = mix(col, vec3(0.8, 0.05, 0.1), dg);
     }
   }
-  float rx = floor(uv.x * 80.0);
-  return col + vec3(0.4) * step(0.97, h21(vec2(rx, floor(uv.y * 20.0 + t * 15.0 + h21(vec2(rx, 2.0)) * 20.0))));
+  return col;
 }
-// A black hole bends its glowing disk.
+// Election night in the studio: four parties' bars race up and down.
+// Lights sweep the stage; the leader's bar glows; a ticker runs below.
+vec3 chElection(vec2 uv, float t) {
+  vec2 a = uv * ASP;
+  vec3 col = mix(vec3(0.02, 0.03, 0.12), vec3(0.06, 0.1, 0.3), uv.y);
+  for (int i = 0; i < 2; i++) {
+    vec2 d = a - vec2(i == 0 ? 0.3 : 1.03, 1.05);
+    float ba = atan(d.x, -d.y) - sin(t * 0.4 + float(i) * 2.5) * 0.5;
+    col += vec3(0.2, 0.3, 0.6) * smoothstep(0.12, 0.0, abs(ba)) * 0.35 * smoothstep(1.2, 0.2, length(d));
+  }
+  if (uv.y < 0.2) col = mix(vec3(0.02, 0.03, 0.1), vec3(0.06, 0.08, 0.22), uv.y / 0.2);
+  float hmax = 0.0;
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i);
+    hmax = max(hmax, 0.5 + 0.5 * sin(t * (0.6 + fi * 0.13) + fi * 1.7));
+  }
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i);
+    float h01 = 0.5 + 0.5 * sin(t * (0.6 + fi * 0.13) + fi * 1.7);
+    float h = 0.12 + 0.42 * h01;
+    float x = 0.27 + fi * 0.265;
+    vec3 c = i == 0 ? vec3(0.9, 0.2, 0.2) : i == 1 ? vec3(0.2, 0.4, 0.95) : i == 2 ? vec3(0.95, 0.8, 0.2) : vec3(0.3, 0.8, 0.4);
+    float lead = step(hmax - 0.001, h01);
+    c *= 1.0 + 0.25 * lead * (0.5 + 0.5 * sin(t * 4.0));
+    // A box: lit front, dark right side, bright top.
+    float sx = a.x - x - 0.09;
+    col = mix(col, c * 0.5, step(0.0, sx) * step(sx, 0.035) * step(0.2 + sx * 0.714, a.y) * step(a.y, 0.2 + h + sx * 0.714));
+    float tx = a.x - (a.y - 0.2 - h) * 1.4;
+    col = mix(col, c * 1.25 + 0.1, step(0.2 + h, a.y) * step(a.y, 0.225 + h) * step(abs(tx - x), 0.09));
+    col = mix(col, c * (0.7 + 0.4 * smoothstep(0.2, 0.2 + h, a.y)), step(abs(a.x - x), 0.09) * step(0.2, a.y) * step(a.y, 0.2 + h));
+    col += c * 0.25 * lead * exp(-max(abs(a.x - x) - 0.09, 0.0) * 30.0) * step(0.2, a.y) * step(a.y, 0.22 + h);
+    // The bar's mirror on the glossy floor.
+    col = mix(col, c * 0.5, step(abs(a.x - x), 0.09) * step(0.4 - a.y, 0.2 + h) * step(a.y, 0.2) * 0.35 * smoothstep(0.06, 0.2, a.y));
+    // The share above each bar, in two bold digits.
+    float pct = floor(12.0 + h01 * 45.0);
+    float dg = max(segBold((a - vec2(x - 0.055, 0.25 + h)) / 0.045, int(pct / 10.0)), segBold((a - vec2(x + 0.005, 0.25 + h)) / 0.045, int(mod(pct, 10.0))));
+    col = mix(col, vec3(1.0), dg);
+  }
+  // The ticker: a red band with white word blocks running left.
+  if (uv.y < 0.07) {
+    col = vec3(0.55, 0.05, 0.08);
+    float tx = a.x + t * 0.15;
+    float cell = floor(tx / 0.14);
+    float wl = 0.03 + 0.08 * h21(vec2(cell, 4.0));
+    col = mix(col, vec3(0.95), step(fract(tx / 0.14) * 0.14, wl) * step(abs(uv.y - 0.035), 0.011));
+  }
+  return col;
+}
+// A night jam seen through a wet windshield: rows of brake lights.
+// Drops gather on the glass; the wiper sweeps them away.
+vec3 chGridlock(vec2 uv, float t) {
+  vec2 a = uv * ASP;
+  float hz = 0.55;
+  vec3 col = mix(vec3(0.14, 0.06, 0.14), vec3(0.03, 0.03, 0.08), smoothstep(hz, 1.0, uv.y));
+  if (uv.y < hz) col = vec3(0.035, 0.035, 0.045);
+  // Lamps line the right shoulder.
+  for (int k = 0; k < 5; k++) {
+    float z = 1.0 + float(k) * 1.2;
+    vec2 lp = vec2(0.5 + 0.9 / z, hz + 0.45 / z);
+    col += vec3(1.0, 0.6, 0.25) * exp(-length((uv - lp) * ASP) * z * 18.0) * 0.8;
+  }
+  // A green sign gantry over the road.
+  vec2 sg = (uv - vec2(0.58, hz + 0.2)) * ASP;
+  col = mix(col, vec3(0.05, 0.35, 0.18) * (0.8 + 0.3 * step(0.02, sg.y)), fill(sdBox(sg, vec2(0.13, 0.035), 0.005), PX));
+  col = mix(col, vec3(0.1), fill(sdBox(sg - vec2(0.0, 0.045), vec2(0.4, 0.008), 0.0), PX));
+  // The cars, far rows first, brake lights flaring as they inch on.
+  for (int k = 3; k >= 0; k--) {
+    for (int L = 0; L < 3; L++) {
+      float fk = float(k), fl = float(L);
+      float z = 1.3 + fk * 1.0 + 0.3 * h21(vec2(fk, fl));
+      vec2 c = (uv - vec2(0.5 + (fl - 1.0) * 0.5 / z, hz - 0.3 / z)) * ASP * z;
+      float on = step(0.35, h21(vec2(fk * 3.0 + fl, floor(t * 0.5 + h21(vec2(fl, fk)) * 3.0))));
+      float body = min(sdBox(c - vec2(0.0, 0.07), vec2(0.17, 0.06), 0.02), sdBox(c - vec2(0.0, 0.16), vec2(0.12, 0.05), 0.03));
+      col = mix(col, vec3(0.07, 0.07, 0.09), fill(body, 0.012));
+      col = mix(col, vec3(0.14, 0.11, 0.15), fill(sdBox(c - vec2(0.0, 0.16), vec2(0.1, 0.035), 0.02), 0.012));
+      for (int s = 0; s < 2; s++) {
+        vec2 tl = vec2(s == 0 ? -0.12 : 0.12, 0.09);
+        vec3 red = vec3(1.0, 0.1, 0.05);
+        col = mix(col, red * (0.3 + 0.7 * on), fill(sdBox(c - tl, vec2(0.035, 0.018), 0.005), 0.012));
+        col += red * on * exp(-length(c - tl) * 12.0) * 0.5;
+        col += red * on * 0.25 * exp(-pow((c.x - tl.x) / 0.04, 2.0)) * step(c.y, 0.0) * exp(c.y * 6.0);
+      }
+    }
+  }
+  // The car's own frame: roof, pillars and a dark dash.
+  col = mix(col, vec3(0.02), max(step(0.94, uv.y), max(step(a.x, 0.06 + uv.y * 0.1), step(1.27 - uv.y * 0.1, a.x))));
+  col = mix(col, vec3(0.03, 0.03, 0.05) + vec3(0.05, 0.08, 0.12) * smoothstep(0.1, 0.0, abs(a.x - 0.35)), step(uv.y, 0.09 + 0.02 * sin(a.x * 3.0)));
+  // Drops gather on the glass; the wiper clears them.
+  float tw = mod(t, 5.0);
+  float wa = 1.9 * sin(PI * clamp(tw / 1.2, 0.0, 1.0));
+  vec2 pv = vec2(0.25, -0.05);
+  vec2 gi = floor(a / 0.12);
+  vec2 dc = (gi + 0.3 + 0.4 * vec2(h21(gi + 7.0), h21(gi + 11.0))) * 0.12;
+  float dr = 0.022 + 0.014 * h21(gi + 5.0);
+  float da = atan(dc.y - pv.y, dc.x - pv.x);
+  float vis = step(0.45, h21(gi + 3.0)) * max(step(1.2 + 3.6 * h21(gi + 13.0), tw), step(tw, 0.6) * step(wa, da));
+  vec2 o = (a - dc) / dr;
+  float dm = fill(length(o) - 1.0, 0.15) * vis * step(0.1, uv.y) * step(uv.y, 0.93);
+  vec3 drop = mix(vec3(0.4, 0.08, 0.07), vec3(0.08, 0.06, 0.14), smoothstep(-0.6, 0.6, o.y)) + vec3(0.7) * smoothstep(0.35, 0.15, length(o - vec2(-0.35, 0.35)));
+  col = mix(col, mix(col * 1.6, drop, 0.55) * (1.0 - 0.5 * smoothstep(0.6, 1.0, length(o))), dm);
+  vec2 wd = vec2(cos(wa), sin(wa));
+  float wp = min(sdSeg(a, pv + wd * 0.1, pv + wd * 1.1) - 0.012, sdSeg(a, pv, pv + wd * 0.6) - 0.008);
+  return mix(col, vec3(0.02), fill(wp, PX));
+}
+// A black hole bends light around it; its disk wraps over and under.
+// The near side of the disk crosses in front; the left side burns brighter.
 vec3 chBlackHole(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
   float r = length(p);
-  vec3 col = vec3(0.01) + stars2(uv + p * 0.02 / max(r * r, 0.01), 0.993) * 0.6;
-  vec2 d = p / vec2(1.0, 0.3);
-  float rd = length(d), disk = smoothstep(0.42, 0.3, rd) * smoothstep(0.12, 0.16, rd);
-  vec3 dc = mix(vec3(1.0, 0.85, 0.5), vec3(1.0, 0.35, 0.05), smoothstep(0.15, 0.4, rd)) * (0.6 + 0.4 * sin(atan(d.y, d.x) * 8.0 - t * 3.0 + rd * 20.0)) * (0.7 + 0.6 * smoothstep(-0.3, 0.3, p.x));
-  col = mix(col, dc, disk * step(0.0, p.y));
-  col += vec3(1.0, 0.7, 0.3) * smoothstep(0.02, 0.0, abs(r - 0.13)) * 0.8;
-  col = mix(col, vec3(0.0), step(r, 0.11));
-  return mix(col, dc, disk * step(p.y, 0.0));
+  vec2 q = p - p / max(r, 1e-3) * min(0.012 / max(r, 1e-3), r * 0.9);
+  vec3 col = vec3(0.01, 0.0, 0.03) + vec3(0.25, 0.08, 0.35) * smoothstep(0.4, 0.85, fbm(q * 3.0 + 1.0)) + vec3(0.05, 0.12, 0.3) * smoothstep(0.45, 0.9, fbm(q * 2.0 + 7.0));
+  vec2 sg = floor(q / 0.06);
+  vec2 sc = (sg + 0.2 + 0.6 * vec2(h21(sg), h21(sg + 3.0))) * 0.06;
+  col += vec3(0.9, 0.9, 1.0) * smoothstep(0.01, 0.003, length(q - sc)) * step(0.82, h21(sg + 9.0));
+  // The flat disk: hot inside, red outside, spinning faster near the hole.
+  vec2 d = p / vec2(1.0, 0.22);
+  float rd = length(d);
+  float spin = atan(d.y, d.x) + t * 0.5 / max(rd * 3.0, 0.3);
+  float tex = fbm(vec2(cos(spin), sin(spin)) * 2.5 + rd * 9.0);
+  vec3 dcol = mix(mix(vec3(1.0, 0.95, 0.8), vec3(1.0, 0.45, 0.08), smoothstep(0.15, 0.32, rd)), vec3(0.6, 0.1, 0.03), smoothstep(0.3, 0.45, rd));
+  float dop = 0.55 + 0.8 * smoothstep(0.35, -0.35, p.x);
+  float dm = smoothstep(0.46, 0.38, rd) * smoothstep(0.13, 0.16, rd);
+  col += dcol * dm * (0.45 + 0.9 * tex) * dop * step(0.0, p.y);
+  // The far side, lensed into a ring: wide over the top, thin underneath.
+  float sh = atan(p.y, p.x) + t * 1.0;
+  float tex2 = fbm(vec2(cos(sh), sin(sh)) * 2.5 + r * 9.0);
+  float wd = mix(0.035, 0.085, smoothstep(-0.5, 0.5, p.y / max(r, 1e-3)));
+  float halo = smoothstep(0.115 + wd, 0.115 + wd * 0.4, r) * smoothstep(0.108, 0.118, r);
+  col = mix(col, mix(vec3(1.0, 0.9, 0.7), vec3(1.0, 0.45, 0.1), smoothstep(0.115, 0.2, r)) * (0.5 + 0.8 * tex2) * (0.55 + 0.8 * smoothstep(0.15, -0.15, p.x)), clamp(halo, 0.0, 1.0));
+  // The shadow and its bright photon ring.
+  col = mix(col, vec3(0.0), smoothstep(0.108, 0.1, r));
+  col += vec3(1.0, 0.85, 0.6) * smoothstep(0.009, 0.0, abs(r - 0.111)) * 0.9;
+  // The near side of the disk passes in front.
+  return mix(col, dcol * (0.5 + 0.8 * tex) * dop, dm * step(p.y, 0.0));
 }
 // Asteroids tumble past.
 vec3 chAsteroids(vec2 uv, float t) {
@@ -5666,7 +5796,7 @@ export const CH_LIGHT = [
   [0.1, 0.27, 0.36], [0.77, 0.43, 0.35], [0.68, 0.75, 0.88], [0.35, 0.25, 0.22], [0.38, 0.25, 0.3], [0.66, 0.21, 0.43],
   [0.35, 0.19, 0.15], [0.83, 0.62, 0.63], [0.16, 0.11, 0.18], [0.32, 0.22, 0.14], [0.46, 0.35, 0.28], [0.77, 0.51, 0.53],
   [0.37, 0.38, 0.4], [0.26, 0.2, 0.18], [0.09, 0.1, 0.12], [0.36, 0.06, 0.05], [0.1, 0.07, 0.09], [0.54, 0.15, 0.03],
-  [0.35, 0.36, 0.38], [0.79, 0.77, 0.81], [0.9,  0.8,  0.5], [0.15,  0.2,  0.4], [0.15,  0.06,  0.07], [0.15,  0.1,  0.05],
+  [0.35, 0.36, 0.38], [0.79, 0.77, 0.81], [0.41, 0.31, 0.27], [0.17, 0.19, 0.36], [0.11, 0.04, 0.04], [0.37, 0.17, 0.26],
   [0.05,  0.05,  0.06], [0.2,  0.4,  0.2], [0.05,  0.1,  0.2], [0.75,  0.45,  0.3], [0.25,  0.3,  0.7], [0.12,  0.12,  0.2],
   [0.15,  0.45,  0.6], [0.75,  0.85,  0.95], [0.85,  0.6,  0.15], [0.15,  0.15,  0.1], [0.75,  0.55,  0.5], [0.2,  0.5,  0.25],
   [0.9,  0.7,  0.45], [0.85,  0.8,  0.75], [0.5,  0.7,  0.9], [0.3,  0.15,  0.4], [0.4,  0.2,  0.4], [0.15,  0.1,  0.35],
