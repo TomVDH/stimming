@@ -5,6 +5,8 @@ import { state } from './state.ts';
 import { canvas } from './setup.ts';
 import { BELT_Y, camera } from './scene/world.ts';
 import { GATES, lightGate, setGates } from './scene/gates.ts';
+import { knock } from './scene/parcels.ts';
+import { showTags, showTally } from './ui/hud.ts';
 
 // The reach of a tap around a gate, in scene units.
 const REACH = 1.6;
@@ -24,7 +26,16 @@ function gateAt(e: PointerEvent): -1 | 0 | 1 {
 }
 
 export function bindInput(wake: () => void) {
-  const turn = (i: 0 | 1) => { flip(state.world, i); setGates(state.world.gates); wake(); };
+  const turn = (i: 0 | 1) => {
+    const w = state.world;
+    const result = flip(w, i);
+    setGates(w);
+    const caught = w.jam[i];
+    if (result === 'jam' && caught !== null) knock(caught, GATES[i].side);
+    showTags();
+    showTally();
+    wake();
+  };
   canvas.addEventListener('pointerdown', e => {
     wake();
     if (e.button !== 0) return;

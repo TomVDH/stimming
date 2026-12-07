@@ -39,7 +39,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   actions: [
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: reset },
   ],
-  help: [['tap a gate', 'Flip it'], ['1 2', 'Flip the far or near gate'], ['colours', 'Send each parcel to its cage'], ['R', 'Start again']],
+  help: [['tap a gate', 'Flip it'], ['1 2', 'Flip the far or near gate'], ['colours', 'Send each parcel to its cage'], ['in a row', 'A wrong cage ends the run'], ['jam', 'An arm that closes on a box sticks: tap it'], ['R', 'Start again']],
   quality: true,
   reset,
   dev: [

@@ -1,7 +1,7 @@
 // Parcel sorter: the routing at the two gates.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { flip, makeWorld, PACES, routeFor, step } from '../sorter/src/belts.ts';
+import { flip, JAM_ZONE, mainDist, makeWorld, PACES, PITCH, routeFor, step } from '../sorter/src/belts.ts';
 
 const calm = PACES.calm;
 const half = () => 0.5;
@@ -39,7 +39,8 @@ test('a flip after a parcel passes the gate does not move it', () => {
   const w = makeWorld();
   let done = false;
   const hit = run(w, now => {
-    if (done || now.parcels[0]?.leg !== 'mid') return;
+    const p = now.parcels[0];
+    if (done || p?.leg !== 'mid' || p.s <= JAM_ZONE) return;
     flip(now, 0);
     done = true;
   });
@@ -73,3 +74,69 @@ function speedAfter(t) {
   step(w, 0.1, calm, half);
   return (w.parcels[0].s - s0) / 0.1;
 }
+
+// A world with one parcel just past the far gate.
+function past(s = 0.4) {
+  const w = makeWorld();
+  step(w, 0.001, calm, half);
+  w.since = -1e9;
+  Object.assign(w.parcels[0], { leg: 'mid', s });
+  return w;
+}
+
+test('an arm that closes onto a parcel jams and ends the run', () => {
+  const w = past();
+  w.run = 5;
+  assert.equal(flip(w, 0), 'jam');
+  assert.equal(w.jam[0], w.parcels[0].id);
+  assert.equal(w.run, 0);
+  step(w, 1, calm, half);
+  assert.equal(w.parcels[0].s, 0.4);
+});
+
+test('a parcel clear of the arm does not jam it', () => {
+  assert.equal(flip(past(JAM_ZONE + 0.1), 0), 'flip');
+});
+
+test('an arm that opens never jams', () => {
+  const w = past();
+  w.gates[0] = 'turn';
+  assert.equal(flip(w, 0), 'flip');
+});
+
+test('a tap on a jammed gate frees the parcel straight on', () => {
+  const w = past();
+  flip(w, 0);
+  assert.equal(flip(w, 0), 'clear');
+  assert.equal(w.gates[0], 'straight');
+  assert.equal(w.jam[0], null);
+  step(w, 0.5, calm, half);
+  assert.ok(w.parcels[0].s > 0.4);
+});
+
+test('parcels bunch up behind a jam and never overlap', () => {
+  const w = past();
+  flip(w, 0);
+  w.since = 0;
+  for (let i = 0; i < 1500; i++) step(w, 0.02, calm, half);
+  const d = w.parcels.map(mainDist).sort((a, b) => b - a);
+  assert.ok(d.length >= 3);
+  for (let i = 1; i < d.length; i++) assert.ok(d[i - 1] - d[i] >= PITCH - 1e-9);
+  assert.ok(w.parcels.every(p => p.id === w.jam[0] || p.leg === 'feed'));
+  // The queue fills the feed and then the hatch holds back.
+  const n = w.parcels.length;
+  for (let i = 0; i < 500; i++) step(w, 0.02, calm, half);
+  assert.equal(w.parcels.length, n);
+});
+
+test('the run counts right parcels and a wrong one ends it', () => {
+  const w = makeWorld();
+  w.gates[1] = 'turn';
+  w.run = 3;
+  assert.equal(run(w).run, 4);
+  w.gates[1] = 'straight';
+  w.since = 0;
+  w.due = 0;
+  assert.equal(run(w).run, 0);
+  assert.equal(w.run, 0);
+});

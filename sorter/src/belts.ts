@@ -87,7 +87,8 @@ export const RAMP = { share: 0.4, secs: 150 };
 export const speedOf = (pace: Pace, t: number) => pace.speed * (1 + RAMP.share * Math.min(1, t / RAMP.secs));
 
 export interface Parcel { id: number, colour: Colour, leg: LegId, s: number }
-export interface Arrival { parcel: Parcel, cage: Cage, right: boolean }
+// run: parcels sorted in a row, after this one.
+export interface Arrival { parcel: Parcel, cage: Cage, right: boolean, run: number }
 export interface World {
   parcels: Parcel[];
   gates: GateState[];
@@ -98,12 +99,48 @@ export interface World {
   due: number;
   nextId: number;
   last: Colour[];
+  // The parcel each gate has caught, or none.
+  jam: (number | null)[];
+  // Parcels sorted in a row.
+  run: number;
 }
 export function makeWorld(): World {
-  return { parcels: [], gates: ['straight', 'straight'], t: 0, since: 0, due: 0, nextId: 1, last: [] };
+  return { parcels: [], gates: ['straight', 'straight'], t: 0, since: 0, due: 0, nextId: 1, last: [], jam: [null, null], run: 0 };
 }
-export function flip(w: World, g: 0 | 1) {
+
+// A parcel this far past a gate is still in the arm's sweep.
+export const JAM_ZONE = 1.1;
+// The leg that runs straight on from each gate.
+const ON: readonly LegId[] = ['mid', 'tail'];
+export type Flip = 'flip' | 'jam' | 'clear';
+export function flip(w: World, g: 0 | 1): Flip {
+  if (w.jam[g] !== null) {
+    // A tap frees the parcel and opens the arm.
+    w.jam[g] = null;
+    w.gates[g] = 'straight';
+    return 'clear';
+  }
   w.gates[g] = w.gates[g] === 'turn' ? 'straight' : 'turn';
+  // Only a closing arm can strike a parcel.
+  if (w.gates[g] !== 'turn') return 'flip';
+  const hit = w.parcels.find(p => p.leg === ON[g] && p.s < JAM_ZONE);
+  if (!hit) return 'flip';
+  w.jam[g] = hit.id;
+  w.run = 0;
+  return 'jam';
+}
+
+// Centre to centre room of two parcels in a queue.
+export const PITCH = 0.74;
+// Queued parcels wait this far before a jammed gate.
+const HOLD = 0.3;
+const FEED = LEGS.feed.total;
+const GATE_D = [FEED, FEED + LEGS.mid.total];
+// Distance along the main belt; a side belt has none.
+export function mainDist(p: Parcel): number {
+  if (p.leg === 'feed') return p.s;
+  if (p.leg === 'mid') return GATE_D[0] + p.s;
+  return p.leg === 'tail' ? GATE_D[1] + p.s : NaN;
 }
 
 // A colour never comes three times in a row.
@@ -115,28 +152,58 @@ function pick(w: World, rand: () => number): Colour {
   return c;
 }
 
+// Moves one parcel on, through any gate it reaches.
+function advance(w: World, p: Parcel, move: number, out: Arrival[]) {
+  p.s += move;
+  let line = LEGS[p.leg];
+  // The gate decides at the moment the parcel reaches it.
+  while (line.gate !== undefined && p.s >= line.total) {
+    p.s -= line.total;
+    p.leg = NEXT[line.gate][w.gates[line.gate]];
+    line = LEGS[p.leg];
+  }
+  if (line.cage !== undefined && p.s >= line.total) {
+    const right = CAGE_COLOUR[line.cage] === p.colour;
+    w.run = right ? w.run + 1 : 0;
+    out.push({ parcel: p, cage: line.cage, right, run: w.run });
+  }
+}
+
+// How far along the main belt a parcel may go this step.
+function reach(w: World, d: number, move: number, ahead: number) {
+  let to = d + move;
+  for (const g of [0, 1] as const) {
+    if (w.jam[g] !== null && d <= GATE_D[g]) to = Math.min(to, GATE_D[g] - HOLD);
+  }
+  // A parcel that turns off first need not wait for the one ahead.
+  const off = ([0, 1] as const).some(g => w.gates[g] === 'turn' && w.jam[g] === null && d < GATE_D[g] && ahead >= GATE_D[g] + PITCH);
+  if (!off) to = Math.min(to, ahead - PITCH);
+  return Math.max(d, to);
+}
+
 // Moves every parcel and returns those that left a belt end.
 export function step(w: World, dt: number, pace: Pace, rand: () => number): Arrival[] {
   const out: Arrival[] = [];
   if (dt <= 0) return out;
   w.t += dt;
   const move = speedOf(pace, w.t) * dt;
-  for (const p of w.parcels) {
-    p.s += move;
-    let line = LEGS[p.leg];
-    // The gate decides at the moment the parcel reaches it.
-    while (line.gate !== undefined && p.s >= line.total) {
-      p.s -= line.total;
-      p.leg = NEXT[line.gate][w.gates[line.gate]];
-      line = LEGS[p.leg];
-    }
-    if (line.cage !== undefined && p.s >= line.total) {
-      out.push({ parcel: p, cage: line.cage, right: CAGE_COLOUR[line.cage] === p.colour });
-    }
+  // Side belts never queue.
+  for (const p of w.parcels) if (Number.isNaN(mainDist(p))) advance(w, p, move, out);
+  // The main belt moves front first, so each sees the one ahead.
+  const main = w.parcels.filter(p => !Number.isNaN(mainDist(p)) && !out.some(a => a.parcel === p)).sort((a, b) => mainDist(b) - mainDist(a));
+  let ahead = Infinity;
+  for (const p of main) {
+    const d = mainDist(p);
+    if (w.jam.includes(p.id)) { ahead = d; continue; }
+    const to = reach(w, d, move, ahead);
+    advance(w, p, to - d, out);
+    const now = mainDist(p);
+    if (!Number.isNaN(now)) ahead = now;
   }
   if (out.length) w.parcels = w.parcels.filter(p => !out.some(a => a.parcel === p));
   w.since += move;
-  if (w.since >= w.due) {
+  // The hatch holds back while the queue reaches it.
+  if (w.since >= w.due && !w.parcels.some(p => p.leg === 'feed' && p.s < PITCH)) {
     w.since = 0;
     // The gap varies a little, so the flow has no beat.
     w.due = pace.speed * pace.gap * (0.85 + 0.3 * rand());

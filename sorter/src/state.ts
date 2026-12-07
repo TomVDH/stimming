@@ -10,5 +10,7 @@ export interface State {
   ready: boolean;
   world: World;
   pace: PaceId;
+  // The most parcels sorted in a row, kept per browser.
+  best: number;
 }
-export const state: State = { visible: true, raf: 0, lastT: 0, ready: false, world: makeWorld(), pace: 'calm' };
+export const state: State = { visible: true, raf: 0, lastT: 0, ready: false, world: makeWorld(), pace: 'calm', best: 0 };

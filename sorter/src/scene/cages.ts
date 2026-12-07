@@ -1,5 +1,5 @@
 // The three roll cages, each with the colour it takes.
-import { Group } from 'three';
+import { Group, type MeshStandardMaterial } from 'three';
 import { CAGE_COLOUR, END_Z, SIDE_X, SIDE_Z } from '../belts.ts';
 import { block, mat, rod, scene } from './world.ts';
 import { bake } from './merge.ts';
@@ -23,10 +23,14 @@ const wire = mat(0x9aa2ad, 0.36, 0.9);
 const tyre = mat(0x111214, 0.8);
 const deck = mat(0x3a3f47, 0.55, 0.6);
 const still = new Group();
+const rims: MeshStandardMaterial[] = [];
+// The flash left in each cage: up is right, down is wrong.
+const flash = [0, 0, 0];
 CAGES.forEach((c, i) => {
   const ink = mat(INK[CAGE_COLOUR[i]], 0.42, 0.15);
   // A faint glow keeps the colour true in the dark.
   ink.emissive.setHex(INK[CAGE_COLOUR[i]]).multiplyScalar(0.16);
+  rims.push(ink);
   const h = CAGE_SIZE / 2;
   still.add(block(CAGE_SIZE, 0.05, CAGE_SIZE, deck, c.x, CAGE_FLOOR - 0.03, c.z));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -56,3 +60,23 @@ CAGES.forEach((c, i) => {
   }
 });
 bake(still, scene);
+
+export function flashCage(i: number, right: boolean) {
+  flash[i] = right ? 1 : -1;
+}
+export function calmCages() {
+  flash.fill(0);
+  stepCages(0);
+}
+// A right parcel lights the rim; a wrong one dims it.
+export function stepCages(dt: number): boolean {
+  let moving = false;
+  rims.forEach((m, i) => {
+    const k = flash[i];
+    flash[i] = Math.sign(k) * Math.max(0, Math.abs(k) - dt / 0.9);
+    if (flash[i]) moving = true;
+    m.emissiveIntensity = k > 0 ? 1 + 4.5 * k * k : 1 + k;
+    m.color.setHex(INK[CAGE_COLOUR[i]]).multiplyScalar(k < 0 ? 1 + 0.8 * k : 1);
+  });
+  return moving;
+}

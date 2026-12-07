@@ -1,7 +1,7 @@
 // The two gate arms. A turned arm lies across the belt.
 import { CylinderGeometry, Group, Mesh } from 'three';
 import { GATE_SIDE, GATE_Z } from '../belts.ts';
-import type { GateState } from '../belts.ts';
+import type { World } from '../belts.ts';
 import { BELT_Y, block, mat, rod, scene } from './world.ts';
 import { BELT_W } from './belt.ts';
 import { bake } from './merge.ts';
@@ -43,13 +43,27 @@ export const GATES = ([0, 1] as const).map(g => {
   box.castShadow = true;
   scene.add(arm, box);
   // The point a tap aims at: the middle of the junction.
-  return { arm, paint, side, angle: 0, vel: 0, goal: 0, at: { x: 0, z: GATE_Z[g] + BELT_W / 2 } };
+  return { arm, paint, side, angle: 0, vel: 0, goal: 0, stuck: false, at: { x: 0, z: GATE_Z[g] + BELT_W / 2 } };
 });
 
-export function setGates(states: readonly GateState[], now = false) {
+// A caught arm rests against the box instead of closing.
+const against = (s: number) => Math.max(0.12, Math.min(0.6, Math.atan(0.25 / (s + 0.28))));
+export function setGates(w: World) {
   GATES.forEach((g, i) => {
-    g.goal = states[i] === 'turn' ? SWING : 0;
-    if (now) { g.angle = g.goal; g.vel = 0; g.arm.rotation.y = g.side * g.angle; }
+    const caught = w.parcels.find(p => p.id === w.jam[i]);
+    g.stuck = !!caught;
+    g.goal = caught ? against(caught.s) : w.gates[i] === 'turn' ? SWING : 0;
+  });
+}
+
+let hover = -1;
+let beat = 0;
+// A caught arm pulses amber; a hovered arm warms a little.
+function tint(calm: boolean) {
+  const pulse = calm ? 0.7 : 0.55 + 0.45 * Math.sin(beat * 5);
+  GATES.forEach((g, k) => {
+    if (g.stuck) g.paint.emissive.setHex(0xa8580c).multiplyScalar(pulse);
+    else g.paint.emissive.setHex(k === hover ? 0x3a3220 : 0);
   });
 }
 // Swings the arms and says if one still moves.
@@ -57,17 +71,22 @@ export function stepGates(dt: number, calm: boolean): boolean {
   let moving = false;
   const damp = calm ? 1 : SPRING.damp;
   const w = calm ? SPRING.rate * 0.6 : SPRING.rate;
+  beat += dt;
   for (const g of GATES) {
     // Small substeps keep a stiff spring stable on slow frames.
     for (let i = 0; i < 4; i++) {
       g.vel += (w * w * (g.goal - g.angle) - 2 * damp * w * g.vel) * (dt / 4);
       g.angle += g.vel * (dt / 4);
+      // A caught arm knocks off the box; it never passes through.
+      if (g.stuck && g.angle > g.goal && g.vel > 0) { g.angle = g.goal; g.vel *= calm ? 0 : -0.35; }
     }
     if (Math.abs(g.goal - g.angle) < 1e-3 && Math.abs(g.vel) < 1e-2) { g.angle = g.goal; g.vel = 0; } else moving = true;
     g.arm.rotation.y = g.side * g.angle;
   }
+  tint(calm);
   return moving;
 }
 export function lightGate(i: number) {
-  GATES.forEach((g, k) => g.paint.emissive.setHex(k === i ? 0x3a3220 : 0));
+  hover = i;
+  tint(true);
 }

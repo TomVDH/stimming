@@ -12,6 +12,7 @@ import './scene/lamps.ts';
 import { bindInput } from './input.ts';
 import { resize } from './view.ts';
 import { draw, wake } from './loop.ts';
+import { showTags } from './ui/hud.ts';
 import { lightRoom } from './env.ts';
 
 onReducedChange(() => wake());
@@ -19,7 +20,7 @@ whenVisible(stage, (v: boolean) => {
   state.visible = v;
   if (v) { if (state.ready) draw(); wake(); } else { cancelAnimationFrame(state.raf); state.raf = 0; state.lastT = 0; }
 });
-new ResizeObserver(() => { resize(); if (state.ready) draw(); }).observe(stage);
+new ResizeObserver(() => { resize(); showTags(); if (state.ready) draw(); }).observe(stage);
 // A lost context stops the loop; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(state.raf); state.raf = 0; });
 canvas.addEventListener('webglcontextrestored', () => { lightRoom(scene); draw(); wake(); });

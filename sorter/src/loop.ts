@@ -7,6 +7,8 @@ import { camera, scene } from './scene/world.ts';
 import { runBelts } from './scene/belt.ts';
 import { setGates, stepGates } from './scene/gates.ts';
 import { clearParcels, stepParcels } from './scene/parcels.ts';
+import { calmCages, flashCage, stepCages } from './scene/cages.ts';
+import { mark, showTags, showTally } from './ui/hud.ts';
 import { slowStep } from './view.ts';
 
 const SLEEP = +(qs.get('sleep') ?? '') || 60000;
@@ -31,10 +33,13 @@ function loop(now: number) {
     const pace = PACES[state.pace];
     const arrivals = step(state.world, sdt, pace, Math.random);
     const speed = speedOf(pace, state.world.t);
+    for (const a of arrivals) { flashCage(a.cage, a.right); mark(a.cage, a.right, a.run); }
+    if (arrivals.length) showTally();
     runBelts(speed * sdt);
     const swinging = stepGates(dt, reduced());
     const falling = stepParcels(state.world.parcels, arrivals, speed, dt, reduced());
-    moving = swinging || falling;
+    const flashing = stepCages(dt);
+    moving = swinging || falling || flashing;
     // The 0.25 s cap skips a compile hitch.
     slowStep(now, Math.min(0.25, gap));
   } finally { draw(); }
@@ -48,6 +53,9 @@ export function wake() {
 export function reset() {
   state.world = makeWorld();
   clearParcels();
-  setGates(state.world.gates);
+  setGates(state.world);
+  calmCages();
+  showTags();
+  showTally();
   wake();
 }

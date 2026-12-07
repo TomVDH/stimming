@@ -112,3 +112,9 @@ export function clearParcels() {
   riding.clear();
   for (const list of caged) { for (const d of list) scene.remove(d.box.g); list.length = 0; }
 }
+
+// A strike knocks a parcel askew.
+export function knock(id: number, side: number) {
+  const b = riding.get(id);
+  if (b) b.yaw += side * 0.35;
+}

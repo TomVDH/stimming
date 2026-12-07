@@ -24,6 +24,9 @@ You flip the gates, so each parcel lands in the cage of its label colour.
 - The belt logic stays pure in `src/belts.ts`, with no three.js import.
 - A gate decides at the moment a parcel reaches it. A later flip does not move it.
 - This toy is about flow and timing. It is not a tile puzzle (Robot car park).
+- A right cage adds one to the run. A wrong cage or a jam ends it.
+- A jam: a gate arm closes on a parcel less than 1.1 units past it. An opening arm never jams.
+- A jammed gate holds the parcels behind it. A tap frees it and leaves it straight.
 - No sound without Tom's yes.
 
 ## Direction
@@ -42,14 +45,14 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Choice | Pace (segments): Calm, Busy, Rush |
 | Actions | `Reset` (R): empties the hub and opens both gates straight |
 | Slider | None |
-| How to play | Tap a gate, 1 2, colours, R |
+| How to play | Tap a gate, 1 2, colours, in a row, jam, R |
 | Settings | Quality and Reset |
 | Dev (`?dev`) | Gates: snap, bounce. Light: key, fill, work lamps, haze, exposure. Camera: bearing, elevation, distance, look, lens, fit |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
-| Click or tap | Near a gate: flips it, on the press |
+| Click or tap | Near a gate: flips it, on the press; frees it when jammed |
 | Drag | None |
 | Keys | 1 far gate, 2 near gate, R reset |
 | Wheel, pinch, tilt | None |
@@ -83,26 +86,27 @@ None.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 60 | The page |
-| `src/main.ts` | 38 | Boot |
+| `index.html` | 84 | The page |
+| `src/main.ts` | 39 | Boot |
 | `src/setup.ts` | 36 | Stage, renderer, intro |
-| `src/state.ts` | 14 | Shared values |
-| `src/belts.ts` | 146 | Pure belts, gates, parcels, cages |
-| `src/loop.ts` | 53 | Frame loop, sleep, reset |
+| `src/state.ts` | 16 | Shared values |
+| `src/belts.ts` | 213 | Pure belts, gates, parcels, cages |
+| `src/loop.ts` | 61 | Frame loop, sleep, reset |
 | `src/view.ts` | 42 | Camera, size, slow-frame step |
-| `src/input.ts` | 46 | Tap and key input |
+| `src/input.ts` | 57 | Tap and key input |
 | `src/env.ts` | 15 | Reflection room |
 | `src/ui/bar.ts` | 68 | Bar spec |
+| `src/ui/hud.ts` | 80 | Run and best, cage marks, jam tags |
 | `src/scene/world.ts` | 56 | Scene, night light, shared shapes |
 | `src/scene/tex.ts` | 53 | Canvas textures |
 | `src/scene/merge.ts` | 23 | Joins still parts per material |
 | `src/scene/floor.ts` | 55 | Concrete and floor paint |
 | `src/scene/hub.ts` | 111 | Dock wall and clutter |
 | `src/scene/belt.ts` | 114 | Belts, frames, drums, feed hatch |
-| `src/scene/gates.ts` | 73 | Gate arms and their spring |
-| `src/scene/cages.ts` | 58 | Roll cages and label colours |
+| `src/scene/gates.ts` | 92 | Gate arms and their spring |
+| `src/scene/cages.ts` | 82 | Roll cages and label colours |
 | `src/scene/lamps.ts` | 88 | Work lamps and haze |
-| `src/scene/parcels.ts` | 114 | Parcels on the belt and the drop |
+| `src/scene/parcels.ts` | 120 | Parcels on the belt and the drop |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -141,6 +145,7 @@ None.
 | Key | Holds |
 |---|---|
 | `stimming.sorter.pace` | `calm`, `busy` or `rush` |
+| `stimming.sorter.best` | Most parcels sorted in a row, one for all paces |
 
 ## Attributions
 
@@ -150,12 +155,11 @@ None.
 
 ## Tests and QA
 
-`tests/sorter-belts.test.mjs`: routing for each gate state, late flip, right or wrong cage, spawn gap and pace ramp.
+`tests/sorter-belts.test.mjs`: routing for each gate state, late flip, right or wrong cage, spawn gap and pace ramp, jam, release, queue and run.
 
 ## Known issues
 
-- No jam, score or feedback yet: step 3 (`stimming-rhu6`).
-- An arm flipped onto a passing parcel clips through it.
+- No sound: each one needs Tom's yes.
 - Colour is the only mark on a label and a cage.
 - No favicon yet.
 - A first visit can pass the 3 s first-frame budget: step 4.
