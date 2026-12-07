@@ -1595,6 +1595,8 @@ async function boot() {
     } return b; };
      let queue: MenuToy[] = [];
      let hand: MenuToy[] = [];
+    // A trio deal shows its members with no rare glow.
+     let trioHand: Set<MenuToy> = new Set();
      let active: MenuToy | null = null;
     let sheetOpen = false, seriesFilter = initView === 'lab' ? 'lab' : 'all', dwellTimer = 0;
     let isStandby = false, idleTimer = 0, sleepTimer = 0, leaveTimer = 0, pointerSelection = false;
@@ -1640,7 +1642,7 @@ async function boot() {
         fl.innerHTML = alignedFlashHTML(toy);
         cell.append(live, fl);
         // A rare or mini-rare toy shows a soft glow in its ink for 3 s (Tom, 2026-11-30).
-        if (isRare(toy) || isMini(toy)) {
+        if ((isRare(toy) || isMini(toy)) && !trioHand.has(toy)) {
             const glow = Object.assign(document.createElement('div'), { className: 'sm-rare' });
             glow.setAttribute('aria-hidden', 'true');
             glow.addEventListener('animationend', () => glow.remove(), { once: true });
@@ -1851,11 +1853,12 @@ async function boot() {
         // A due deal holds the whole trio, each at a random slot.
         const trioDue = TRIO.length === SPACE_TRIO_IDS.length && spaceTrioDue(new Date(), Math.random());
         const trio = trioDue ? TRIO.filter(t => !next.includes(t)) : [];
+        trioHand = new Set(trioDue ? TRIO : []);
         // A rare and a mini-rare each win a slot by chance, drawn by tier odds.
         const rares: MenuToy[] = [];
 
         const drawApart = (kind: (t: MenuToy) => boolean, chance: number) => {
-            if (Math.random() >= chance || next.some(kind) || trio.some(kind))
+            if (Math.random() >= chance || next.some(kind))
                 return;
             const pool = ALL.filter(t => kind(t) && !next.includes(t) && !trio.includes(t));
             for (let tries = 0; pool.length && tries < 200; tries++) {
