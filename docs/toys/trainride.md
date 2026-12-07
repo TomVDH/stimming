@@ -72,7 +72,7 @@ To write.
 | `index.html` | The page: markup, styles, the importmap, and the bundle `dist/main.js` |
 | `src/` | The TypeScript source, 42 modules in load order: `src/README.md` |
 | `tsconfig.json` | Strict type check for `src/` |
-| `ride.json` | By hand: station kinds, the terminus and the end, the start, the stretches, city lights, light sectors, the motorway, the ferry |
+| `ride.json` | By hand: station kinds, the terminus and the end, the start, the stretches, city lights, city sky glow along the line (`cities`, none here), light sectors, the motorway, the ferry |
 | `route.json`, `route.png` | The line, the stations, the places; heights, lakes and towns |
 | `near.png`, `shore.png`, `roads.png`, `fields.png`, `woods.png` | Fine heights, shore distance, roads, parcels, woods beside the line |
 | `sat-near.webp`, `sat-far.webp` | The aerial photo, near and far |

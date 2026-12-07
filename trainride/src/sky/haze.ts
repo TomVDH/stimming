@@ -12,6 +12,21 @@ uniform float uDay, uRain, uDusk;
 uniform float uWet;
 uniform vec4 uGP[${NG}];
 uniform vec4 uGC[${NG}];
+uniform vec4 uCity;
+// A city's light on the night air, seen along d: 0 to uCity.w.
+// The sight line's share over the city, the near part counting most.
+float cityK(vec3 d) {
+  if (uCity.w <= 0.0) return 0.0;
+  vec2 h = normalize(d.xz + 1e-4);
+  float L = 2500.0, T = 9000.0, t0 = 0.0, t1 = T;
+  if (abs(h.x) > 1e-3) {
+    float a = uCity.x / h.x, b = uCity.y / h.x;
+    t0 = clamp(min(a, b), 0.0, T); t1 = clamp(max(a, b), 0.0, T);
+  } else if (uCity.x > 0.0 || uCity.y < 0.0) return 0.0;
+  return uCity.w * (exp(-t0 / L) - exp(-t1 / L)) / (1.0 - exp(-T / L));
+}
+// The glow's colour: lamp light scattered in the low air.
+const vec3 CITYC = vec3(0.6, 0.29, 0.09);
 // Day light: the sun and the blue sky; rain greys both.
 // The hour tints the sun; a low sun is weaker.
 vec3 sunC() { return uSunTint * 3.2 * mix(0.55, 1.0, smoothstep(0.03, 0.4, uSun.y)) * (1.0 - 0.85 * uRain); }
@@ -23,6 +38,8 @@ vec3 skyCol(vec3 d) {
   float m = max(dot(d, uMoon), 0.0);
   n += vec3(0.25, 0.3, 0.38) * (pow(m, 200.0) * 0.4 + pow(m, 10.0) * 0.05);
   n += vec3(0.5, 0.22, 0.07) * 0.05 * exp(-up * 22.0) * pow(max(dot(normalize(d.xz + 1e-4), normalize(vec2(-0.7, -1.0))), 0.0), 6.0);
+  // A city lights the low sky, brightest at the horizon.
+  n += CITYC * 0.2 * cityK(d) * (0.8 * exp(-up * 7.0) + 0.2 * exp(-up * 1.5)) * (1.0 + 0.6 * uRain);
   // Day: pale at the horizon, deep blue overhead, bright round the sun.
   float s = max(dot(d, uSun), 0.0);
   vec3 dc = mix(vec3(0.55, 0.68, 0.88), vec3(0.08, 0.22, 0.6), pow(up, 0.4)) * 1.1;
@@ -183,6 +200,8 @@ export const sky = (() => {
         // Night: dark cloud with a silver edge near the moon.
         float lm = pow(max(m, 0.0), 7.0);
         vec3 nightC = vec3(0.008, 0.01, 0.017) + vec3(0.5, 0.54, 0.65) * lm * (0.4 + 0.8 * (1.0 - cl));
+        // Over a city the cloud bellies take its light.
+        nightC += CITYC * 0.3 * cityK(d) * (1.0 - 0.5 * smoothstep(0.1, 0.8, d.y));
         // Far cloud sinks into the haze at the horizon.
         c = mix(c, mix(nightC, dayC, uDay), cl * 0.95 * smoothstep(0.0, 0.12, d.y));
       }

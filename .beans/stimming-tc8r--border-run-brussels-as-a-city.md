@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-30T08:21:00Z
-updated_at: 2026-12-07T01:03:14Z
+updated_at: 2026-12-07T01:13:46Z
 parent: stimming-obhy
 ---
 
@@ -21,7 +21,7 @@ Started approach (reverted, unverified; the diff below):
 
 - [x] Rebake buildings with the Brussels city; check the count and frame time (2,496 more, the old 14,877 records unchanged; frame time needs a visible pane)
 - [x] Brussels blocks in the engine (kind 2 in the city range)
-- [ ] Night: city lights round Brussels, not only round the terminus (ride.json city is one field today)
+- [x] Night: a sodium glow on the low sky and cloud over Brussels (ride.json cities; Tom chose it over a point-light field, which the near trees and houses hid)
 - [ ] Ground in the city: no farm fields or grass where the town density is high
 - [ ] Tom judges it live
 

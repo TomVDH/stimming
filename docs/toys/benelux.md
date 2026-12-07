@@ -18,7 +18,7 @@ A window seat on the high-speed line south from Schiphol: the polders, the big r
 | File | Role |
 |---|---|
 | `index.html` | The page: a copy of Train Ride's, its own names and stage class |
-| `ride.json` | By hand: the terminus and the end, stops at Rotterdam and Antwerp, the plain stretch, the sound folder, walls and gantries on, the shed at Antwerpen-Centraal, the underground hall at Brussel-Centraal (`underground`), the train liveries, lit Dutch motorway stretches (`motorwayLit`, Dutch lamps where the NS runs), the railway mark on the pane (`train`: `ns` or `nmbs`; `?train=` overrides) |
+| `ride.json` | By hand: the terminus and the end, stops at Rotterdam and Antwerp, the plain stretch, the sound folder, walls and gantries on, the shed at Antwerpen-Centraal, the underground hall at Brussel-Centraal (`underground`), the night glow over Brussels (`cities`), the train liveries, lit Dutch motorway stretches (`motorwayLit`, Dutch lamps where the NS runs), the railway mark on the pane (`train`: `ns` or `nmbs`; `?train=` overrides) |
 | `route.json`, `route.png` | The line, stations, places; heights, water and towns |
 | `near.png`, `shore.png`, `roads.png`, `fields.png`, `woods.png` | Fine heights, shore, roads, parcels, woods |
 | `sat-near.webp`, `sat-far.webp` | The aerial photo, 12 m and 24 m columns |

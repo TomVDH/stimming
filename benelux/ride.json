@@ -45,6 +45,13 @@
     "lights": 3000,
     "reach": 2500
   },
+  "cities": [
+    {
+      "from": 186000,
+      "to": 197000,
+      "glow": 1
+    }
+  ],
   "sectors": [
     [
       null,

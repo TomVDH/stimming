@@ -444,6 +444,8 @@ export const OUTU = {
   uHall: { value: 0 },
   // uUnder is 1 at an underground station.
   uUnder: { value: 0 },
+  // The nearest city along the line: from and to as x from the eye, and its glow.
+  uCity: { value: new THREE.Vector4() },
   // The near tunnel's two mouths, in world x.
   uTun: { value: new THREE.Vector2(-1e9, -1e9) },
   // The two rail bridges nearest the eye, as world x from and to; and what each crosses.

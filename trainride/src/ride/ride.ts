@@ -146,6 +146,7 @@ const proj = new THREE.Vector3();
 const MAJOR = new Set(ROUTE.ride.major);
 // Rural halts: the small stations on the upper lake, the Linth plain and the Walensee.
 const HALT = new Set(ROUTE.ride.halts);
+const CITIES = ROUTE.ride.cities ?? [];
 // The terminus at route metre 0 and the far end.
 const HB = ROUTE.ride.terminus, END = ROUTE.ride.end;
 // Stations under a train shed (ride.json): the town platform without its canopy.
@@ -257,6 +258,16 @@ function place(dt = 0) {
   sky.position.copy(outCam.position);
   outCam.updateMatrixWorld();
   OUTU.uCamX.value = camX;
+  // The nearest city along the line lights the night sky.
+  {
+    const cx = ((camX % TILE) + TILE) % TILE;
+    let best = 1e9;
+    OUTU.uCity.value.set(0, 0, 0, 0);
+    for (const c of CITIES) {
+      const d = Math.max(c.from - cx, cx - c.to, 0);
+      if (d < best) { best = d; OUTU.uCity.value.set(c.from - cx, c.to - cx, 0, c.glow); }
+    }
+  }
   // Lamps sit every 28 m; the window sees the few round the camera.
   // One lamp in twenty is dead and one in twenty-five flickers.
   const base = Math.floor(camX / LAMP_GAP) * LAMP_GAP;

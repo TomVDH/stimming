@@ -62,6 +62,9 @@ export interface RidePack {
   stretches: [string, number][];
   // The dense city field round the terminus, in route metres.
   city: { from: number; to: number; lights: number; reach: number };
+  // Cities along the line, in route metres: their light warms the night sky.
+  // glow scales it; 1 is a capital.
+  cities?: { from: number; to: number; glow: number }[];
   // Far-shore lights by sector: up to metre, share lit, tone, hillside share.
   // The last sector has no end (null).
   sectors: [number | null, number, 'white' | 'warm' | 'sodium', number][];
