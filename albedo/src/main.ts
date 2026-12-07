@@ -25,7 +25,7 @@ const draw = () => {
   CLOUD.uCdTex.value = deck.texture();
   renderer.getDrawingBufferSize(CLOUD.uCdRes.value);
   renderer.render(scene, camera);
-  drawRain(renderer, camera, SEA.time, CLOUD.uCdRes.value.x / CLOUD.uCdRes.value.y);
+  drawRain(renderer, camera, SEA.time);
 };
 watchMirror(camera);
 // High quality marches at half size with 40 steps; Standard at a third with 28.
