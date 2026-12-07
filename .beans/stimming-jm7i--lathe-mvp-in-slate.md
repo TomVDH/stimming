@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:48:12Z
-updated_at: 2026-12-07T00:33:57Z
+updated_at: 2026-12-07T00:36:59Z
 parent: stimming-p0bu
 ---
 
@@ -17,6 +17,7 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - [ ] 3 The bite
 - [x] 4 Shavings (curls and chips; Tom judges)
 - [ ] 5 Woods: fifteen on a tray, one per pass (picker, beech, walnut built)
+- [ ] 5b Tools: five on a tray, one per pass (picker, spindle and roughing gouge built)
 - [x] 6 The lathe (rig fidelity pass; Tom judges)
 - [ ] 7 The workshop (lamp, shadows, room done; Tom cut the ambient dust as cheap; dust comes from the cut in step 4)
 - [ ] 8 Hardening
@@ -44,3 +45,5 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - 2026-12-06: cursor pass. A white ring on the wood, an amber dot while cutting; the bar keeps its arrow (Tom: "confusing when we take control of the tool").
 
 - 2026-12-06: tool shading. Satin steel with polish lines, dull brass, ash with raised grain; wall tools keep their steel bright.
+
+- 2026-12-06: Tool tray (T) and the roughing gouge: a wide shallow nose, faster feed, mostly chips. The cut takes a cup: 1 round, 0 flat. Tom: "Tools good, do tool list".

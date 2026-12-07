@@ -1,11 +1,14 @@
 // The chisel: the pointer moves it along the rest and pushes it in.
 import { Plane, Raycaster, Vector2, Vector3 } from 'three';
-import { BAR, makeChisel } from './chisel.ts';
+import { buildChisel, makeChisel } from './chisel.ts';
 import { cut, radiusAt } from './profile.ts';
 import { profile } from './piece.ts';
 import { camera, LEN, R0, REST_BAR_Z, REST_Y, REST_Z, scene } from './scene/world.ts';
 import { canvas } from './setup.ts';
 import { state } from './state.ts';
+import { BITS } from './scene/shavings.ts';
+import { TOOLS } from './tools.ts';
+import type { ToolKind } from './tools.ts';
 
 // Tuning, edited by the Dev sheet.
 // feed: radius one station loses per second at full spin.
@@ -23,7 +26,9 @@ let edge = BACK;
 // Where the pointer asks the tip to be.
 const aim = { x: 0, r: BACK, on: false };
 
-export const chisel = makeChisel();
+// The tool in hand now.
+export let toolKind: ToolKind = TOOLS[0];
+export const chisel = makeChisel(toolKind);
 chisel.rotation.order = 'YXZ';
 scene.add(chisel);
 // The bar lies on the top of the rest.
@@ -94,7 +99,7 @@ export function stepTool(dt: number): number {
     const n = Math.min(64, Math.ceil(Math.abs(tip.x - x0) / (TOOL.half * 0.5)));
     for (let s = 1; s <= Math.max(1, n); s++) {
       const x = n ? x0 + (tip.x - x0) * (s / n) : tip.x;
-      vol += cut(profile, { x, tip: edge, half: TOOL.half, bite: Infinity });
+      vol += cut(profile, { x, tip: edge, half: TOOL.half, cup: toolKind.cup, bite: Infinity });
     }
     cutAt.x = tip.x; cutAt.r = edge; cutAt.side = Math.sign(tip.x - x0);
   } else {
@@ -111,6 +116,7 @@ function seat(z: number, speed: number, dt: number) {
   // The bar runs from the edge back over the rest; the rest holds it up.
   const run = Math.max(0.03, (REST_EDGE - z) / Math.cos(yaw));
   // The edge wants centre height; a short run caps the tilt instead.
+  const BAR = toolKind.bar;
   const pitch = Math.min(0.35, Math.atan((-EDGE_UP - REST_Y - BAR) / run));
   const axisY = REST_Y + BAR + run * Math.tan(pitch);
   chisel.position.set(tip.x, axisY, z);
@@ -120,3 +126,13 @@ function seat(z: number, speed: number, dt: number) {
 
 // The tool is in motion while the tip still eases toward the pointer.
 export const toolMoving = () => Math.abs(tip.r - (aim.on ? Math.min(aim.r, BACK) : BACK)) > 1e-3 || Math.abs(tip.x - aim.x) > 1e-3 || Math.abs(vx) > 0.01;
+
+// Puts another tool in hand: its steel, its nose and its feed.
+export function setTool(k: ToolKind) {
+  toolKind = k;
+  TOOL.feed = k.feed;
+  TOOL.half = k.half;
+  BITS.curl = k.curl;
+  BITS.chip = k.chip;
+  buildChisel(chisel, k);
+}

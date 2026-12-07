@@ -45,3 +45,10 @@ test('refill puts a fresh blank back and marks it all dirty', () => {
   assert.equal(p.lo, 0);
   assert.equal(p.hi, 100);
 });
+
+test('a flat nose cuts the full width to one depth', () => {
+  const p = makeProfile(101, 2, 0.5, 0.05);
+  cut(p, { x: 0, tip: 0.3, half: 0.1, cup: 0, bite: 1 });
+  assert.ok(Math.abs(radiusAt(p, 0.08) - 0.3) < 1e-6);
+  assert.ok(Math.abs(radiusAt(p, 0) - 0.3) < 1e-6);
+});

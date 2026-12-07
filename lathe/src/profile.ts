@@ -36,11 +36,13 @@ export interface Cut {
   tip: number;
   // The half width of the round nose.
   half: number;
+  // How deep the nose curves: 1 is a half circle, 0 is flat across.
+  cup?: number;
   // The most radius one station can lose in this step.
   bite: number;
 }
 
-// Cuts the profile with a round-nose tool and returns the removed volume.
+// Cuts the profile with a round or flat nose and returns the removed volume.
 export function cut(p: Profile, c: Cut): number {
   const dx = p.len / (p.n - 1);
   const a = Math.max(0, stationAt(p, c.x - c.half));
@@ -49,8 +51,8 @@ export function cut(p: Profile, c: Cut): number {
   for (let i = a; i <= b; i++) {
     const off = stationX(p, i) - c.x;
     if (Math.abs(off) > c.half) continue;
-    // The nose is a half circle: the edge rises away from the tip.
-    const edge = c.tip + c.half - Math.sqrt(c.half * c.half - off * off);
+    // The nose is a half circle, flattened by cup: the edge rises away from the tip.
+    const edge = c.tip + (c.cup ?? 1) * (c.half - Math.sqrt(c.half * c.half - off * off));
     const old = p.r[i];
     const next = Math.max(p.rMin, edge, old - c.bite);
     // Float32 storage rounds; a step under a micron is no cut.

@@ -1,5 +1,5 @@
-// The spindle gouge: a fluted round steel bar with a fingernail grind,
-// a brass ferrule and a turned, oiled ash handle.
+// A gouge: a fluted round steel bar with its grind,
+// a brass ferrule and a turned, oiled ash handle. The kind sets the steel.
 // Local frame: the cutting edge sits at the origin; the tool runs back along +z.
 import {
   CanvasTexture, Color, CylinderGeometry, Group, LatheGeometry, Mesh, MeshPhysicalMaterial,
@@ -7,13 +7,11 @@ import {
 } from 'three';
 import { room } from './env.ts';
 import { steelMaps } from './scene/finish.ts';
+import { TOOLS } from './tools.ts';
+import type { ToolKind } from './tools.ts';
 
-// Bar radius, the steel showing past the ferrule, the flute depth and width.
-export const BAR = 0.034;
+// The steel showing past the ferrule.
 const BLADE = 0.72;
-const FLUTE = 0.022, FLUTE_W = 0.024;
-// The bevel angle from the bar axis, and how far the wings sweep back.
-const BEVEL = 38 * Math.PI / 180, SWEEP = 28;
 
 // Polished tool steel: satin, so the bright room blurs in it.
 const steel = new MeshPhysicalMaterial({
@@ -27,12 +25,13 @@ const brass = new MeshPhysicalMaterial({
 
 // The bar: a cylinder along +z, then the flute pressed into the top,
 // then every point in front of the grind moved back onto it.
-function bladeGeometry() {
+function bladeGeometry(k: ToolKind) {
+  const BAR = k.bar, FLUTE = k.flute, FLUTE_W = k.fluteW, SWEEP = k.sweep;
   const g = new CylinderGeometry(BAR, BAR, BLADE, 32, 48, false);
   g.rotateX(Math.PI / 2);
   g.translate(0, 0, BLADE / 2);
   const p = g.attributes.position;
-  const cot = 1 / Math.tan(BEVEL);
+  const cot = 1 / Math.tan(k.bevel * Math.PI / 180);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i);
     let y = p.getY(i), z = p.getZ(i);
@@ -88,10 +87,20 @@ function handleGeometry() {
   return g;
 }
 
-export function makeChisel() {
-  const tool = new Group();
-  const bar = new Mesh(bladeGeometry(), steel);
-  const ferrule = new Mesh(new CylinderGeometry(0.047, 0.047, 0.09, 40), brass);
+// Fills group with the tool of kind k; the old parts go.
+export function buildChisel(group: Group, k: ToolKind) {
+  for (const o of [...group.children]) {
+    group.remove(o);
+    if (!(o instanceof Mesh)) continue;
+    o.geometry.dispose();
+    // Each handle has its own ash; steel and brass are shared.
+    const m = o.material as MeshPhysicalMaterial;
+    if (m !== steel && m !== brass) { m.map?.dispose(); m.dispose(); }
+  }
+  // The handle and ferrule grow with the bar.
+  const big = k.bar / TOOLS[0].bar;
+  const bar = new Mesh(bladeGeometry(k), steel);
+  const ferrule = new Mesh(new CylinderGeometry(0.047 * big, 0.047 * big, 0.09, 40), brass);
   ferrule.rotation.x = Math.PI / 2;
   ferrule.position.z = BLADE + 0.035;
   const map = ashTexture();
@@ -100,7 +109,9 @@ export function makeChisel() {
     clearcoat: 0.3, clearcoatRoughness: 0.4, envMap: room, envMapIntensity: 0.45,
   });
   const handle = new Mesh(handleGeometry(), ash);
+  handle.scale.set(big, big, 1);
   handle.position.z = BLADE + 0.075;
-  tool.add(bar, ferrule, handle);
-  return tool;
+  group.add(bar, ferrule, handle);
+  return group;
 }
+export const makeChisel = (k: ToolKind = TOOLS[0]) => buildChisel(new Group(), k);

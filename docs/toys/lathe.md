@@ -53,11 +53,11 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | View (segments, keys 1 2 3): Close, Iso, Wide; remembered in `stimming.lathe.view` |
-| Actions | `Wood` (W): opens the shared ribbon tray of woods, grouped Real, Strange, Forbidden, each tile a drawn swatch; a pick puts a fresh blank of that wood on the lathe and is remembered in `stimming.lathe.wood`. The button shows the wood's name. `Motor` (Space): switches the motor on or off; the button shows it pressed while on. The lathe starts off. `Reset` (R): a fresh blank; the shavings and the dust go |
+| Actions | `Wood` (W): opens the shared ribbon tray of woods, grouped Real, Strange, Forbidden, each tile a drawn swatch; a pick puts a fresh blank of that wood on the lathe and is remembered in `stimming.lathe.wood`. The button shows the wood's name. `Tool` (T): the same tray for tools, each tile the groove its nose cuts and its bar end on; a pick puts that tool in hand, sets its nose, feed and share of curls and chips, and is remembered in `stimming.lathe.tool`. Built: spindle gouge, roughing gouge. `Motor` (Space): switches the motor on or off; the button shows it pressed while on. The lathe starts off. `Reset` (R): a fresh blank; the shavings and the dust go |
 | Slider | None |
-| How to play | W for a wood; Space for the motor; hold and move to cut; higher cuts deeper; 1 2 3 for the view; R for a fresh blank |
+| How to play | W for a wood; T for a tool; Space for the motor; hold and move to cut; higher cuts deeper; 1 2 3 for the view; R for a fresh blank |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Lathe: spin, run-up seconds, run-down seconds. Chisel: feed, nose half width, reach, shavings, dust. Wood: spin blur, old skin, relief, rings. Light: lamp power, lamp cone, lamp edge, room fill. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width; a View pick loads them. |
+| Dev (`?dev`) | Lathe: spin, run-up seconds, run-down seconds. Chisel: feed and nose half width (the tool sets them), reach, shavings, dust. Wood: spin blur, old skin, relief, rings. Light: lamp power, lamp cone, lamp edge, room fill. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width; a View pick loads them. |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -106,7 +106,8 @@ None copied.
 | `src/wood.ts` | | The grain shader, drawn in code |
 | `src/env.ts` | | A room environment for reflections, built at start |
 | `src/tool.ts` | | The pointer, the cut, and the gouge seated on the rest |
-| `src/chisel.ts` | | The spindle gouge: fluted bar, fingernail grind, brass ferrule, ash handle |
+| `src/chisel.ts` | | A gouge from its kind: fluted bar, grind, brass ferrule, ash handle |
+| `src/tools.ts` | | The tools: steel shape, nose width and cup, feed, curls and chips; the tray tile |
 | `src/scene/world.ts` | | Scene, camera, lights, the turning group |
 | `src/scene/rig.ts` | | The lathe: bed, headstock, tailstock, banjo, tool rest |
 | `src/woods.ts` | | The woods: name, group, colours, flecks, streaks, pores, rings; the tray swatch |
@@ -164,6 +165,7 @@ None yet. Each layer waits for Tom.
 | Key | Holds |
 |---|---|
 | `stimming.lathe.view` | The view: close, iso or wide |
+| `stimming.lathe.tool` | The tool in hand |
 | `stimming.lathe.*` | Dev rows that persist |
 
 ## Attributions

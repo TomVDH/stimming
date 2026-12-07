@@ -3,7 +3,8 @@ import { initPage } from '../../../shared/stim.js';
 import { renderer, TOY } from '../setup.ts';
 import { state } from '../state.ts';
 import { newBlank } from '../piece.ts';
-import { TOOL } from '../tool.ts';
+import { setTool, TOOL } from '../tool.ts';
+import { TOOLS, toolOf, toolSwatch } from '../tools.ts';
 import type { ToolKey } from '../tool.ts';
 import { aim, CAM, setView, VIEWS } from '../view.ts';
 import type { CamKey } from '../view.ts';
@@ -22,8 +23,9 @@ const camRow = (id: CamKey, label: string, min: number, max: number, step: numbe
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
   onInput: (v: number) => { CAM[id] = v; aim(); wake(); },
 });
+// The tool sets feed and nose width, so only reach persists.
 const toolRow = (id: ToolKey, label: string, min: number, max: number, step: number, group?: string) => ({
-  id, label, type: 'slider' as const, min, max, step, value: TOOL[id], persist: true, group,
+  id, label, type: 'slider' as const, min, max, step, value: TOOL[id], persist: id === 'reach', group,
   onInput: (v: number) => { TOOL[id] = v; wake(); },
 });
 
@@ -41,6 +43,20 @@ const pickWood = (id: string) => {
   const a = ui.action('wood');
   a.label = woodNow.name;
 };
+// The tool persists per browser, as the wood does.
+const TOOL_KEY = `stimming.${TOY}.tool`;
+let toolNow = toolOf((() => { try { return localStorage.getItem(TOOL_KEY); } catch { return null; } })());
+setTool(toolNow);
+const pickTool = (id: string) => {
+  toolNow = toolOf(id);
+  try { localStorage.setItem(TOOL_KEY, toolNow.id); } catch { /* storage is optional */ }
+  setTool(toolNow);
+  ui.action('tool').label = toolNow.name;
+  ui.setting?.('feed')?.set(TOOL.feed);
+  ui.setting?.('half')?.set(TOOL.half);
+  wake();
+};
+const TOOL_TRAY = TOOLS.map(k => ({ value: k.id, label: k.name, group: 'Gouges', about: k.about, preview: toolSwatch(k) }));
 const WOOD_TRAY = KINDS.map(k => ({ value: k.id, label: k.name, group: k.group, about: k.about, preview: swatch(k) }));
 
 // The view persists per browser; storage is optional.
@@ -67,10 +83,13 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     { verb: 'wood', label: woodNow.name, key: 'W', onPress: () => { const t = ui.action('wood').tray; t?.open(!t.isOpen); }, tray: {
       ribbon: true, title: 'Wood', closeKey: 'W', options: WOOD_TRAY, get: () => woodNow.id, onPick: pickWood,
     } },
+    { verb: 'tool', label: toolNow.name, key: 'T', onPress: () => { const t = ui.action('tool').tray; t?.open(!t.isOpen); }, tray: {
+      ribbon: true, title: 'Tool', closeKey: 'T', options: TOOL_TRAY, get: () => toolNow.id, onPick: pickTool,
+    } },
     { verb: 'motor', label: 'Motor', key: 'Space', onPress: () => setMotor(!state.motor) },
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: blank },
   ],
-  help: [['W', 'Pick a wood'], ['Space', 'Motor on or off'], ['hold + move', 'Cut the wood'], ['higher', 'Cut deeper'], ['1 2 3', 'Close, iso or wide view'], ['R', 'Fresh blank']],
+  help: [['W', 'Pick a wood'], ['T', 'Pick a tool'], ['Space', 'Motor on or off'], ['hold + move', 'Cut the wood'], ['higher', 'Cut deeper'], ['1 2 3', 'Close, iso or wide view'], ['R', 'Fresh blank']],
   quality: true,
   reset: blank,
   dev: [
