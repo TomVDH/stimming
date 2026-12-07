@@ -867,44 +867,99 @@ vec3 chPaddle(vec2 uv, float t) {
   vec3 bez = vec3(0.035, 0.035, 0.04) * (1.0 + 0.6 * uv.y);
   return mix(bez, col, fill(sdBox(c, vec2(0.488), 0.06), PX));
 }
-// A graphic equaliser jumps with peak caps.
-vec3 chEq(vec2 uv, float t) {
-  vec3 col = vec3(0.03, 0.02, 0.08);
-  float i = floor(uv.x * 16.0), x = fract(uv.x * 16.0);
-  float h = 0.15 + 0.7 * pow(vn(vec2(i * 1.7, t * 4.0)), 1.5) * (1.0 - i / 24.0);
-  float cell = step(0.15, x) * step(x, 0.85) * step(0.2, fract(uv.y * 20.0));
-  vec3 c = mix(vec3(0.2, 1.0, 0.4), vec3(1.0, 0.9, 0.2), smoothstep(0.4, 0.7, uv.y));
-  c = mix(c, vec3(1.0, 0.2, 0.2), smoothstep(0.75, 0.85, uv.y));
-  col = mix(col, c, cell * step(uv.y, h));
-  return mix(col, vec3(1.0), step(0.15, x) * step(x, 0.85) * step(abs(uv.y - h - 0.05 - 0.05 * vn(vec2(i, t))), 0.012));
+// One band's level: a kick drives the bass, a hat ticks the treble.
+float eqLevel(float i, float t) {
+  float b = i / 11.0, kick = exp(-fract(t * 2.0) * 6.0), hat = exp(-fract(t * 4.0 + 0.5) * 9.0);
+  return clamp(0.12 + 0.5 * vn(vec2(i * 1.7, t * 3.0)) * (1.0 - 0.4 * b) + 0.4 * kick * (1.0 - b) * (1.0 - b) + 0.25 * hat * b, 0.0, 1.0);
 }
-// A scope traces a slowly turning figure.
+// A hi-fi equaliser: twelve LED columns jump to the beat; peak caps fall back.
+// The columns glow and mirror in the gloss below.
+vec3 chEq(vec2 uv, float t) {
+  bool rf = uv.y < 0.2;
+  vec2 q = vec2(uv.x, rf ? 0.4 - uv.y : uv.y);
+  vec3 col = mix(vec3(0.02, 0.02, 0.04), vec3(0.07, 0.05, 0.11), uv.y);
+  float x = (q.x - 0.07) / 0.86 * 12.0, i = floor(x), fx = fract(x), yb = (q.y - 0.2) / 0.72;
+  if (i >= 0.0 && i < 12.0 && yb < 1.0) {
+    // The cap falls from the highest recent level.
+    float h = eqLevel(i, t), pk = h;
+    for (int k = 1; k < 6; k++) {
+      float tk = float(k) * 0.1;
+      pk = max(pk, eqLevel(i, t - tk) - 1.8 * tk * tk);
+    }
+    float row = floor(yb * 14.0), fy = fract(yb * 14.0), lv = (row + 0.5) / 14.0;
+    float cell = smoothstep(0.1, 0.17, fx) * smoothstep(0.9, 0.83, fx) * smoothstep(0.12, 0.22, fy) * smoothstep(0.88, 0.78, fy);
+    vec3 c = mix(vec3(0.15, 1.0, 0.35), vec3(1.0, 0.8, 0.1), smoothstep(0.5, 0.65, lv));
+    c = mix(c, vec3(1.0, 0.2, 0.15), smoothstep(0.78, 0.86, lv));
+    col += c * 0.14 * smoothstep(h + 0.08, h - 0.04, yb) * (1.0 - abs(fx - 0.5) * 1.5);
+    col = mix(col, c * 0.1, cell);
+    col = mix(col, c, cell * step(lv, h));
+    col = mix(col, vec3(1.0, 0.95, 0.9), cell * step(abs(row - floor(pk * 14.0)), 0.5) * step(h, lv));
+  }
+  // The gloss: the columns mirror below the line, fading away.
+  if (rf) col = mix(vec3(0.015, 0.015, 0.03), col * 0.45, uv.y / 0.2);
+  return col + vec3(0.25, 0.2, 0.35) * 0.15 * smoothstep(0.015, 0.0, abs(uv.y - 0.2));
+}
+// A scope traces a slowly turning figure; the beam's dot leads a fading trail.
+// A green graticule lies under the glass in a dark bezel.
 vec3 chScope(vec2 uv, float t) {
-  vec2 p = (uv - 0.5) * ASP, g = abs(fract(p * 6.0) - 0.5);
-  vec3 col = vec3(0.01, 0.05, 0.03) + vec3(0.0, 0.14, 0.07) * smoothstep(0.46, 0.5, max(g.x, g.y));
-  float dm = 1e9;
-  vec2 prev = vec2(0.0, 0.0);
-  for (int k = 0; k <= 48; k++) {
-    float u = float(k) / 48.0 * 2.0 * PI;
-    vec2 q = vec2(0.42 * sin(3.0 * u + t * 0.7), 0.36 * sin(2.0 * u));
-    if (k > 0) dm = min(dm, sdSeg(p, prev, q));
+  vec2 p = (uv - 0.5) * ASP;
+  float scr = sdBox(p, vec2(0.58, 0.43), 0.07);
+  vec3 col = vec3(0.07, 0.075, 0.08) * (0.7 + 0.5 * uv.y) * (1.0 - 0.5 * smoothstep(0.04, 0.0, scr));
+  vec2 g = abs(fract(p / 0.2 + 0.5) - 0.5) * 0.2;
+  vec3 s = vec3(0.01, 0.045, 0.03) + vec3(0.0, 0.1, 0.06) * fill(min(g.x, g.y) - 0.004, PX) + vec3(0.0, 0.06, 0.04) * fill(min(abs(p.x), abs(p.y)) - 0.006, PX);
+  // The trace is brightest just behind the beam.
+  float ub = fract(t * 0.6) * 6.2832, acc = 0.0;
+  vec2 prev = vec2(0.42 * sin(t * 0.7), 0.0);
+  for (int k = 1; k <= 48; k++) {
+    float u = float(k) / 48.0 * 6.2832;
+    vec2 q = vec2(0.42 * sin(3.0 * u + t * 0.7), 0.34 * sin(2.0 * u));
+    float d = sdSeg(p, prev, q);
+    acc = max(acc, (fill(d - 0.007, PX) + 0.35 * exp(-d * 45.0)) * (0.3 + 0.7 * exp(-mod(ub - u, 6.2832) * 0.5)));
     prev = q;
   }
-  return col + vec3(0.3, 1.0, 0.5) * (fill(dm - 0.004, PX) + 0.4 * exp(-dm * 50.0));
+  float bd = length(p - vec2(0.42 * sin(3.0 * ub + t * 0.7), 0.34 * sin(2.0 * ub)));
+  s += vec3(0.3, 1.0, 0.5) * acc + vec3(0.8, 1.0, 0.85) * (fill(bd - 0.014, PX) + 0.5 * exp(-bd * 25.0));
+  // The glass: a soft sheen up left, dark toward its corners.
+  s += vec3(0.08, 0.1, 0.1) * smoothstep(0.3, 0.0, length(p - vec2(-0.3, 0.25)));
+  s *= 1.0 - 0.4 * smoothstep(0.3, 0.75, length(p));
+  return mix(col, s, fill(scr, PX));
 }
-// Mirrored colour folds turn like a kaleidoscope.
+// A kaleidoscope seen through its eyepiece: six mirrors fold tumbling glass.
+// Light comes through from behind; the view turns slowly.
 vec3 chKaleido(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
-  float r = length(p), k = PI / 4.0, a = abs(mod(atan(p.y, p.x) + t * 0.2, 2.0 * k) - k);
-  float n = fbm(vec2(cos(a), sin(a)) * r * 3.0 + vec2(t * 0.3, -t * 0.2));
-  vec3 col = hue(fract(n * 1.5 + t * 0.05)) * (0.4 + 0.8 * smoothstep(0.3, 0.7, n));
-  return col * smoothstep(0.62, 0.5, r) + vec3(0.03);
+  float r = length(p), k = PI / 6.0;
+  float a = abs(mod(atan(p.y, p.x) + t * 0.15, 2.0 * k) - k);
+  vec2 f = r * vec2(cos(a), sin(a));
+  vec3 col = mix(vec3(0.35, 0.18, 0.4), vec3(0.08, 0.05, 0.15), smoothstep(0.0, 0.45, r));
+  // The glass: beads and shards, lit from behind, that tint what they cover.
+  for (int i = 0; i < 10; i++) {
+    float fi = float(i), h = h21(vec2(fi, 4.0)), sz = 0.05 + 0.06 * h21(vec2(fi, 6.0));
+    float rr = 0.04 + 0.42 * (0.5 + 0.5 * sin(t * 0.13 + h * 6.28 + fi)), th = 0.26 * (0.5 + 0.5 * sin(t * 0.4 + fi * 1.9));
+    vec2 c = rr * vec2(cos(th), sin(th));
+    float d = (i % 3 == 0) ? sdBox(rot(t * 0.5 + fi) * (f - c), vec2(sz, sz * 0.45), 0.006) : length(f - c) - sz;
+    vec3 gc = hue(fract(h * 1.7 + 0.05 * fi)) * (1.1 - 0.5 * smoothstep(0.1, 0.45, r));
+    col = mix(col, mix(gc, col + gc * 0.6, 0.35), fill(d, PX) * 0.9);
+    col = mix(col, vec3(0.06, 0.03, 0.08), fill(abs(d) - 0.006, 0.006) * 0.4);
+  }
+  // The eyepiece: a soft dark ring and the tube beyond it.
+  col *= smoothstep(0.47, 0.43, r) * (1.0 - 0.3 * smoothstep(0.2, 0.44, r));
+  return col + vec3(0.02, 0.015, 0.03);
 }
-// Old demo plasma.
+// The plasma's height at a point.
+float plV(vec2 p, float t) {
+  return sin(p.x + t) + sin(p.y * 1.3 - t * 0.7) + sin((p.x + p.y) * 0.7 + t * 0.5) + sin(length(p - vec2(2.6 + sin(t * 0.3) * 2.0, 2.0)) * 1.5);
+}
+// Old demo plasma, now a glossy rippled surface lit from up left.
+// Its colours cycle slowly through the palette.
 vec3 chPlasma(vec2 uv, float t) {
   vec2 p = uv * ASP * 4.0;
-  float v = sin(p.x + t) + sin(p.y * 1.3 - t * 0.7) + sin((p.x + p.y) * 0.7 + t * 0.5) + sin(length(p - vec2(2.6 + sin(t * 0.3) * 2.0, 2.0)) * 1.5);
-  return 0.5 + 0.5 * cos(v * 1.4 + vec3(0.0, 2.1, 4.2) + t * 0.2);
+  float v = plV(p, t), e = 0.06;
+  vec2 gr = vec2(plV(p + vec2(e, 0.0), t) - v, plV(p + vec2(0.0, e), t) - v) / e;
+  vec3 n = normalize(vec3(-gr * 0.35, 1.0)), L = normalize(vec3(-0.5, 0.6, 0.7));
+  vec3 base = 0.5 + 0.5 * cos(v * 1.4 + vec3(0.0, 2.1, 4.2) + t * 0.2);
+  float dif = max(dot(n, L), 0.0), spe = pow(max(reflect(-L, n).z, 0.0), 24.0);
+  return base * (0.45 + 0.7 * dif) + vec3(1.0, 0.97, 0.9) * spe * 0.5;
 }
 // Rain runs down a window over blurred city lights.
 vec3 chRain(vec2 uv, float t) {
@@ -3377,8 +3432,8 @@ export const groupOf = ch => (ch >= SNOW ? 0 : Math.floor(ch / GROUP));
 export const CH_LIGHT = [
   [0.4,  0.35,  0.37], [0.33,  0.21,  0.52], [0.95,  0.48,  0.41], [0.49,  0.1,  0.25], [0.41,  0.16,  0.56], [0.51,  0.5,  0.56],
   [0.15,  0.47,  0.61], [0.83,  0.64,  0.58], [0.07, 0.25, 0.13], [0.82, 0.38, 0.15], [0.27, 0.14, 0.36], [0.35, 0.51, 0.4],
-  [0.51, 0.5, 0.46], [0.47, 0.41, 0.36], [0.11, 0.14, 0.26], [0.15, 0.43, 0.22], [0.2,  0.4,  0.15], [0.05,  0.3,  0.15],
-  [0.5,  0.3,  0.5], [0.5,  0.5,  0.5], [0.15,  0.2,  0.3], [0.8,  0.35,  0.08], [0.3,  0.15,  0.4], [0.2,  0.2,  0.2],
+  [0.51, 0.5, 0.46], [0.47, 0.41, 0.36], [0.11, 0.14, 0.26], [0.15, 0.43, 0.22], [0.2, 0.35, 0.11], [0.06, 0.24, 0.14],
+  [0.11, 0.23, 0.59], [0.43, 0.44, 0.43], [0.15,  0.2,  0.3], [0.8,  0.35,  0.08], [0.3,  0.15,  0.4], [0.2,  0.2,  0.2],
   [0.3,  0.2,  0.12], [0.1,  0.4,  0.6], [0.2,  0.3,  0.1], [0.35,  0.3,  0.4], [0.6,  0.65,  0.8], [0.2,  0.12,  0.25],
   [0.2,  0.1,  0.25], [0.15,  0.15,  0.25], [0.25,  0.2,  0.3], [0.6,  0.35,  0.3], [0.7,  0.55,  0.35], [0.25,  0.15,  0.3],
   [0.75,  0.65,  0.55], [0.25,  0.2,  0.35], [0.55,  0.15,  0.4], [0.5,  0.5,  0.5], [0.8,  0.6,  0.5], [0.05,  0.2,  0.35],
