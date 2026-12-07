@@ -295,7 +295,12 @@ const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [12, 1.2], mira: [12, 1.2], r
 // It grows a little slower than the view, so it shrinks on screen to a patch (Tom, 2026-12-06).
 // Polaris's companions, in R from it: Ab, an F6 dwarf 18 AU out; B, an F3 dwarf 2,400 AU out.
 // Their light is set by their magnitudes, 9.2 and 8.7 against Polaris's 2.
-const COMPANIONS = { polaris: [{ r: 84, ang: 2.2, light: 0.6, ramp: 2.2 }, { r: 11150, ang: -0.5, light: 0.75, ramp: 2.4 }] };
+// Cygnus X-1's partner HDE 226868, in shadow radii: 0.2 AU out, 22 suns wide (Miller-Jones 2021).
+// size: a near giant's radius, drawn as a disc (Tom, 2026-12-06: true scale, far zoom).
+const COMPANIONS = {
+  polaris: [{ r: 84, ang: 2.2, light: 0.6, ramp: 2.2 }, { r: 11150, ang: -0.5, light: 0.75, ramp: 2.4 }],
+  cygx1: [{ r: 184000, ang: 2.5, light: 1, ramp: 2.4, size: 94000 }],
+};
 // Fomalhaut's: its main belt's radius, 140 AU.
 // A lens scene is the view from the earth, with no true size: it grows 2^16 times.
 // So it ends as a small patch of arcs and cluster galaxies (Tom, 2026-12-06).
@@ -1520,7 +1525,7 @@ function makeFrame() {
   // A partner star holds still in the star's frame: a contact twin is tidally locked.
   const pr = star.pair;
   f.pair.set(pr ? [...toView(pr.at), 1] : [0, 0, 0, 0]);
-  f.pair2.set(pr ? [pr.size, pr.neck, pr.cool, 0] : [0, 0, 0, 0]);
+  f.pair2.set(pr ? [pr.size, pr.neck, pr.cool, Math.hypot(...pr.at)] : [0, 0, 0, 0]);
   // The camera's turn, column-major and transposed: the shaders take view points back into it.
   f.camM.set([CAM[0][0], CAM[0][1], CAM[0][2], CAM[1][0], CAM[1][1], CAM[1][2], CAM[2][0], CAM[2][1], CAM[2][2]]);
   // A binary: the donor turns once per orbit, so its partner holds still in the star's frame.
@@ -1597,8 +1602,10 @@ function makeFrame() {
   // Far companions at their true distance, as points (Tom, 2026-12-06): they hang in the camera's turn.
   // Each fades in once it stands clear of the star's disk.
   const cs = COMPANIONS[shown] ?? [];
+  f.compR ??= new Float32Array(2);
   [f.comp, f.comp2].forEach((u, i) => {
     const k = cs[i];
+    f.compR[i] = k ? (k.size ?? 0) * R * ppm : 0;
     if (!k) return u.fill(0);
     const p = camView([Math.cos(k.ang) * k.r * R, Math.sin(k.ang) * k.r * R, 0]);
     const [x, y] = px(p[0], p[1]);

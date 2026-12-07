@@ -39,7 +39,7 @@ export function portraitFrame(id, data) {
   }
   if (B.pair) {
     const p = B.pair;
-    f.pair.set([...p.at, 1]); f.pair2.set([p.size, p.neck, p.cool, 0]);
+    f.pair.set([...p.at, 1]); f.pair2.set([p.size, p.neck, p.cool, Math.hypot(...p.at)]);
     if (!B.bow) { cx = p.at[0] * R * .5; cy = p.at[1] * R * .5; half = R * (1.5 + Math.hypot(...p.at.slice(0, 2)) * .5); }
   }
   if (B.bin) {

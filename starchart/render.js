@@ -757,7 +757,7 @@ uniform vec4 uRing, uRing2, uRing3;
 // WR 140's dust shells: their light, their spacing in R, the orbits counted.
 uniform vec4 uShell;
 // A partner star: its centre in R in the view, its z sign the near side; w on.
-// uPair2: its radius over R, a contact neck (1) or none, the cool channel (1) or the hot.
+// uPair2: its radius over R, a contact neck (1) or none, the cool channel (1) or the hot, the true separation in R.
 uniform vec4 uPair, uPair2;
 // Giant starspots: weight, the caps' edge latitude, the big spot's latitude and longitude.
 uniform vec4 uStarspot;
@@ -853,6 +853,15 @@ void main() {
   }
   // A pulsing star swells and shrinks: the plane scales, so the glow moves with the disk.
   if (uBeat.w > 0.0) P /= 1.0 + uBeat.x;
+  // A contact pair: the tides stretch both stars along the line between them.
+  // Seen end on, the stretch runs along the view and hides.
+  vec2 tAx = vec2(1.0, 0.0);
+  float tide = 0.0;
+  if (uPair.w > 0.0 && uPair2.y > 0.0) {
+    tAx = normalize(uPair.xy + 1e-4);
+    tide = 0.16 * clamp(length(uPair.xy) / max(uPair2.w, 1e-3), 0.0, 1.0);
+    P -= tAx * dot(P, tAx) * tide / (1.0 + tide);
+  }
   float r = length(P);
   float hot = 0.0, cool = 0.0;
   // The sunspots' shade, applied last so no later light fills them.
@@ -1409,7 +1418,9 @@ void main() {
   // A smooth union of the two disks draws the peanut; side on it shows, end on it hides.
   // Mothra: a small blue supergiant apart from the gold one, in the cool channel.
   if (uPair.w > 0.0) {
+    // The twin's centre in the stretched plane, so it stays where it stands.
     vec2 c2 = uPair.xy * R;
+    c2 -= tAx * dot(c2, tAx) * tide / (1.0 + tide);
     float r2 = length(P - c2);
     float Rt = R * uPair2.x;
     // The blend reaches across the gap between the twins, so a narrow waist forms.
@@ -1417,14 +1428,33 @@ void main() {
     float hm = clamp(0.5 + 0.5 * (r2 - r) / k, 0.0, 1.0);
     float du = mix(r2 - Rt, r - R, hm) - k * hm * (1.0 - hm);
     bool inTwin = r2 < Rt;
-    bool inNeck = uPair2.y > 0.0 && du < 0.0 && r >= R && !inTwin;
-    // The primary hides the partner behind it; the partner in front covers the primary.
-    if ((inTwin && (uPair.z > 0.0 || r >= R)) || inNeck) {
-      float mu2 = inTwin ? sqrt(max(1.0 - r2 * r2 / (Rt * Rt), 0.0)) : clamp(-du / (0.6 * R), 0.0, 1.0);
+    // The twin's face: the same granules and swirls as the primary's.
+    float mu2 = sqrt(max(1.0 - r2 * r2 / (Rt * Rt), 0.0));
+    vec3 n2 = normalize(vec3((P - c2) / Rt, max(mu2, 0.02)));
+    vec3 q2 = uToSun * n2 + vec3(3.7, 1.3, 5.1);
+    if (uPair2.y > 0.0) {
+      // A contact pair shares one envelope: the limb darkens to its outline only.
+      if (du < 0.0) {
+        float x = clamp(-du / R, 0.0, 1.0);
+        float limbE = pow(max(sqrt(max(2.0 * x - x * x, 0.0)), 0.02), uTex.w);
+        // Gravity darkens the waist, where the two stars meet.
+        float waist = 1.0 - 0.15 * (1.0 - abs(2.0 * hm - 1.0));
+        float g2 = smoothstep(-0.05, 0.9, cells(q2 * uTex.x + vec3(0.0, 0.0, tb * 7.5)));
+        float t2 = fbm(q2 * uTex.y + vec3(0.0, 0.0, tb * 1.2));
+        float L2 = uDisk.x * (1.0 + uDisk.y * ((g2 - 0.6) * 0.35 + (t2 - 0.5) * 1.6)) * limbE * waist;
+        if (r < R) {
+          // The primary's face takes the envelope's limb in place of its own.
+          float muP = sqrt(max(1.0 - r * r / (R * R), 0.0));
+          float hotP = hot * limbE / pow(max(muP, 0.02), uTex.w) * waist;
+          // A twin in front covers it, its edge feathered so no seam shows.
+          float wT = uPair.z > 0.0 ? smoothstep(Rt + 0.12 * R, Rt - 0.12 * R, r2) : 0.0;
+          hot = mix(hotP, L2, wT);
+        } else { hot = L2; cool *= 0.2; }
+      }
+    } else if (inTwin && (uPair.z > 0.0 || r >= R)) {
+      // A partner apart: the primary hides it behind; in front it covers the primary.
       float tex2 = 1.0 + uDisk.y * 0.6 * (fbm(vec3((P - c2) / Rt * 6.0, tb * 3.0)) - 0.5);
-      // Gravity darkens the neck, where the two stars meet.
-      float neck = inTwin ? 1.0 : 0.85;
-      float L2 = uDisk.x * tex2 * pow(max(mu2, 0.02), uTex.w) * neck;
+      float L2 = uDisk.x * tex2 * pow(max(mu2, 0.02), uTex.w);
       if (uPair2.z > 0.0) { cool = 1.3 * L2; hot = 0.0; } else { hot = L2; cool *= 0.2; }
     }
   }
@@ -2616,6 +2646,8 @@ uniform vec4 uShip, uShip2;
 uniform vec4 uDot;
 // Two far companions as points: x, y in pixels, light, then the colour's place on the ramp.
 uniform vec4 uComp, uComp2;
+// Their discs' radii in pixels; 0 for a point.
+uniform vec2 uCompR;
 // Sagittarius A*'s nuclear star cluster at true scale: light, toy units per parsec.
 uniform vec4 uCrowd;
 // Pōwehi's galaxy M87 at true scale: light, toy units per kpc, the near jet's screen direction.
@@ -3754,8 +3786,31 @@ vec3 m87(vec2 P) {
   return c * far;
 }
 // A far companion star: a hard point with a small glow, as a telescope sees it (Tom, 2026-12-06).
-vec3 compStar(vec3 c, vec2 fc, vec4 s) {
+// rad: its disc's radius in pixels; a near giant shows as a lit disc.
+vec3 compStar(vec3 c, vec2 fc, vec4 s, float rad) {
   if (s.z <= 0.0) return c;
+  if (rad > 1.5) {
+    // A blue supergiant: a white-hot face, dark to the limb, in a soft glow.
+    float d = length(fc - s.xy) / rad;
+    float disc = smoothstep(1.0, 1.0 - 1.5 / rad, d);
+    float limb = pow(max(1.0 - d * d, 0.0), 0.25);
+    vec3 bc = vec3(0.74, 0.85, 1.0);
+    float glow = exp(-max(d - 1.0, 0.0) * 5.0) * (1.0 - disc) * 0.35;
+    // Its wind falls on the hole in a focused stream (Gies and Bolton 1986).
+    // The stream trails the orbit, narrows as it falls, and heats near the hole.
+    vec2 hb = uC * uRes, ab = hb - s.xy;
+    float L = length(ab);
+    vec2 ax = ab / max(L, 1e-3), nx = vec2(-ax.y, ax.x);
+    vec2 e = fc - s.xy;
+    float t = dot(e, ax) / max(L, 1e-3);
+    float pe = dot(e, nx) - 0.22 * L * sin(3.14159 * clamp(t, 0.0, 1.0));
+    float w = mix(rad * 0.55, max(2.0 * uDpr, L * 0.012), smoothstep(0.0, 1.0, t));
+    float clump = 0.55 + 0.9 * vn(vec3(t * 14.0 - uTime * 0.4, pe / w * 1.5, 2.0));
+    float flow = exp(-pe * pe / (w * w)) * smoothstep(0.0, 0.25, t) * smoothstep(1.02, 0.94, t) * clump;
+    vec3 sc = mix(bc * 0.8, vec3(0.92, 0.95, 1.0), smoothstep(0.5, 1.0, t)) * (0.18 + 0.5 * t * t);
+    c += sc * flow * s.z * max(1.0 - c, 0.0);
+    return mix(c, bc * (0.6 + 0.6 * limb), disc * s.z) + bc * glow * s.z * max(1.0 - c, 0.0);
+  }
   vec2 q = (fc - s.xy) / max(1.0, uDpr);
   float d2 = dot(q, q);
   vec3 col = grade(vec2(s.w, 0.1));
@@ -3939,8 +3994,8 @@ void main() {
   c = body(c, fc, uBodyB, uBodyK.y);
   c = ship(c, fc);
   c = blueDot(c, fc);
-  c = compStar(c, fc, uComp);
-  c = compStar(c, fc, uComp2);
+  c = compStar(c, fc, uComp, uCompR.x);
+  c = compStar(c, fc, uComp2, uCompR.y);
   c = probe(c, fc);
   float sl = starLight(P);
   vec3 hc = grade(vec2(0.5 + 1.6 * sl + bll * 0.6, 0.1 + 0.3 * sl));
@@ -4708,6 +4763,7 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(f.u.uCrowd, v.crowd ?? [0, 0, 0, 0]);
     gl.uniform4fv(f.u.uGal, v.gal ?? [0, 0, 0, 0]);
     gl.uniform4fv(f.u.uComp2, v.comp2 ?? [0, 0, 0, 0]);
+    gl.uniform2fv(f.u.uCompR, v.compR ?? [0, 0]);
     if (v.probe) { gl.uniform4fv(f.u.uProbe, v.probe); gl.uniform4fv(f.u.uProbe2, v.probe2); }
     gl.uniform1f(f.u.uLens, v.lens);
     gl.uniform1f(f.u.uFull, v.full);
@@ -4802,7 +4858,9 @@ export function scenePortraitSky(on) {
   source = source.replace('o = vec4(max(hot, 0.0), max(cool, 0.0), 0.0, 1.0)', `
   float cover = clamp((R - r) / max(fwidth(r), 0.0001) + 0.5, 0.0, 1.0);
   if (uPair.w > 0.0) {
-    float r2 = length(P - uPair.xy * R), Rt = R * uPair2.x;
+    vec2 c2 = uPair.xy * R;
+    c2 -= tAx * dot(c2, tAx) * tide / (1.0 + tide);
+    float r2 = length(P - c2), Rt = R * uPair2.x;
     float h = clamp(0.5 + 0.5 * (r2 - r) / (1.1 * R), 0.0, 1.0);
     float d = mix(r2 - Rt, r - R, h) - 1.1 * R * h * (1.0 - h);
     cover = max(cover, max(step(r2, Rt), uPair2.y * step(d, 0.0)));
