@@ -48,7 +48,7 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 4 | `domino` | Scene | Map | `oklchLinear` | |
 | 5 | `pins` | Scene | Map | `detail()`, `fitRenderer` | |
 | 6 | `galaxy` | Compute | | `audioKit()`, `whenVisible`, `pixelRatio`; `voices.js` and `pointer.js` wait | Still frame without WebGPU |
-| 7 | `prism` | Scene, to **Shader** (after a check) | | | Bug `stimming-68g3` |
+| 7 | `prism` | Scene, to **Shader** (after a check) | | | Bug `stimming-68g3`. TypeScript in `src/` since 2026-12-07 (`stimming-1c21`) |
 | 8 | `kaleido` | Shader | | `gl.js`, `oklchLinear`, `output.js` | |
 | 9 | `ferro` | Scene | Map | `detail()` | |
 | 10 | `neon` | Shader | | `gl.js`, `output.js` | |

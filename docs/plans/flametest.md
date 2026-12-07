@@ -15,7 +15,7 @@ Status: done · Bean: `stimming-6znk`
 | | |
 |---|---|
 | Size, estimate | M · $20 to $30 |
-| Kits | none. The CIE fit comes from `prism/index.html` (`light: 24 wavelengths`), copied |
+| Kits | none. The CIE fit comes from `prism/src/main.ts` (`light: 24 wavelengths`), copied |
 | Before the build | nothing |
 
 ## The shot
@@ -89,7 +89,7 @@ Weights are drawn from published flame spectra and then tuned by eye. The table 
 
 **Wavelength to plate.** The prism uses the mean of `(1/λ² − 1/780²) / (1/390² − 1/780²)` (Cauchy) and `(780 − λ) / 390` (even); pure Cauchy crowds every salt into the plate's right third. The grating uses the even term alone. Violet lands at the plate's left, red at its right.
 
-**Line colour.** The CIE 1931 multi-lobe fit from `prism/index.html` (Wyman, Sloan and Shirley), in GLSL, gives linear sRGB per wavelength. A floor lifts the dim edges so 404 and 767 nm still read as violet and deep red.
+**Line colour.** The CIE 1931 multi-lobe fit from `prism/src/main.ts` (Wyman, Sloan and Shirley), in GLSL, gives linear sRGB per wavelength. A floor lifts the dim edges so 404 and 767 nm still read as violet and deep red.
 
 **Scene pass (one fragment shader).**
 
