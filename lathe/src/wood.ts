@@ -34,6 +34,8 @@ export const woodU = {
   // Amber heart: the resin colour, and the heart's radius from the spindle.
   uAmber: { value: new Color(kind.amber ?? '#000000') },
   uHeart: { value: kind.heart ?? 0 },
+  // Weeping heartwood: the sap colour.
+  uSap: { value: new Color(kind.sap ?? '#000000') },
   // Burl: how much the grain swirls, and the colour of its eyes.
   uBurl: { value: kind.burl ?? 0 },
   uEye: { value: new Color(kind.eye ?? kind.late) },
@@ -233,6 +235,31 @@ Wd wood(vec3 p, float fine) {
     glow = heart * (0.4 + 0.6 * cloud);
   }
 #endif
+#ifdef W_WEEP
+  // Weeping heartwood: a dark red heart that beads with sap where it is cut.
+  {
+    float wr = length(p.yz) + 0.03 * (wNoise(s * vec3(1.5, 5, 5)) * 2.0 - 1.0);
+    float ww = max(fwidth(wr), 0.002);
+    float heart = 1.0 - smoothstep(uHeart - ww, uHeart + ww, wr);
+    c = mix(c, mix(uSap * 0.3, uSap * 0.12, late), heart);
+    // Tears: thin runs of sap along the grain.
+    float tn = wNoise(s * vec3(0.8, 30.0, 30.0));
+    float tear = (1.0 - smoothstep(0.0, max(0.025, fwidth(tn) * 1.2), abs(tn - 0.5)))
+      * smoothstep(0.45, 0.7, wNoise(s * vec3(3, 6, 6) + 13.0));
+    // Beads: drops of sap stand in a few pores.
+    vec3 bc = s * vec3(12.0, 16.0, 16.0), bi = floor(bc);
+    vec3 bo = fract(bc) - 0.5 - (vec3(wHash(bi + 1.0), wHash(bi + 2.0), wHash(bi + 3.0)) - 0.5) * 0.4;
+    float bl = length(bo) / 0.3;
+    float bead = (1.0 - smoothstep(0.85, 1.0, bl)) * step(0.82, wHash(bi));
+    // A drop is a dome: dark at its rim, bright where it is thick.
+    float dome = sqrt(max(0.0, 1.0 - bl * bl));
+    float wet = max(tear, bead) * heart;
+    c = mix(c, uSap * mix(0.5, mix(0.3, 0.9, dome), bead), wet);
+    h += 1.2 * dome * bead * heart;
+    // The heart is damp all over; the sap itself is glass smooth.
+    r = mix(r, mix(0.3, 0.03, wet), heart);
+  }
+#endif
   return Wd(c, h, r, glow);
 }
 // The grain smeared over the blur angle; relief fades with the smear.
@@ -273,6 +300,7 @@ function features(k: Kind) {
   if (k.stone) d.W_STONE = '';
   if (k.glowAmt && !k.amber) d.W_EMBER = '';
   if (k.amber) d.W_AMBER = '';
+  if (k.sap) d.W_WEEP = '';
   return d;
 }
 
@@ -307,7 +335,7 @@ uniform vec3 uEarly, uLate, uFleck, uStreak;
 uniform float uFleckAmt, uStreakAmt, uStreakFreq, uPoreAmt, uBurl;
 uniform vec3 uEye, uLine, uStain;
 uniform float uSpalt, uGloss, uFleckSize;
-uniform vec3 uGlow, uAmber;
+uniform vec3 uGlow, uAmber, uSap;
 uniform float uHeart;
 varying vec3 vPP;
 varying float vCut;
@@ -376,6 +404,7 @@ export function setWood(k: Kind) {
   woodU.uPoreAmt.value = k.poreAmt;
   woodU.uAmber.value.set(k.amber ?? '#000000');
   woodU.uHeart.value = k.heart ?? 0;
+  woodU.uSap.value.set(k.sap ?? '#000000');
   woodU.uBurl.value = k.burl ?? 0;
   woodU.uEye.value.set(k.eye ?? k.late);
   woodU.uSpalt.value = k.spalt ?? 0;

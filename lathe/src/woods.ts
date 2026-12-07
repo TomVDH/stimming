@@ -22,6 +22,8 @@ export interface Kind {
   glow?: string; glowAmt?: number;
   // Amber heart: the resin colour, and the heart's radius from the spindle.
   amber?: string; heart?: number;
+  // Weeping heartwood: the sap colour; the heart's radius is heart.
+  sap?: string;
   // Rings per scene unit, and how much they wander.
   rings: number; wobble: number;
   // Burl: how much the grain swirls (0 to 1), and the colour of its eyes.
@@ -82,6 +84,12 @@ export const KINDS: Kind[] = [
     early: '#e3c393', late: '#b5824c', fleck: '#b5824c', streak: '#b5824c',
     fleckAmt: 0, streakAmt: 0, poreAmt: 0.06, rings: 9, wobble: 0.05,
     amber: '#c27408', heart: 0.27, glow: '#ff8a14', glowAmt: 0.15,
+  },
+  {
+    id: 'weeping', name: 'Weeping heartwood', group: 'Forbidden', about: 'Cut into its heart and it weeps red sap',
+    early: '#d6c0b0', late: '#b39484', fleck: '#b39484', streak: '#b39484',
+    fleckAmt: 0, streakAmt: 0, poreAmt: 0.1, rings: 14, wobble: 0.05,
+    sap: '#8a0e12', heart: 0.33,
   },
 ];
 
@@ -148,6 +156,20 @@ export function swatch(k: Kind) {
       g.stroke();
     }
     g.globalAlpha = 1;
+  }
+  if (k.sap) {
+    // The heart: dark red, with drops of sap.
+    g.fillStyle = k.sap;
+    g.beginPath(); g.arc(48, 48, 32, 0, Math.PI * 2); g.fill();
+    let s = 5;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 9; i++) {
+      const x = 48 + (r() - 0.5) * 44, y = 48 + (r() - 0.5) * 44;
+      g.fillStyle = '#c21a1e';
+      g.beginPath(); g.arc(x, y, 2.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,220,220,0.7)';
+      g.beginPath(); g.arc(x - 0.8, y - 0.8, 0.8, 0, Math.PI * 2); g.fill();
+    }
   }
   if (k.amber) {
     // The heart: a disc of resin, lit from inside.
