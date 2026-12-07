@@ -34,6 +34,8 @@ const paintOf = (color: number, rough: number, metal = 0.05) => new MeshPhysical
   color, roughness: rough, metalness: metal, map: grime.color, roughnessMap: grime.rough,
   normalMap: grime.peel, normalScale: new Vector2(0.12, 0.12), clearcoat: 0.25, clearcoatRoughness: 0.35,
 });
+// Cast concrete: pale, rough, dull.
+const concrete = new MeshStandardMaterial({ color: 0x8d8a84, roughness: 0.95, map: grime.color, roughnessMap: grime.rough });
 // Inside the housing it is dark, so the bowl reflects little of the sky.
 const chrome = new MeshStandardMaterial({ color: 0xdfe3e6, metalness: 1, roughness: 0.14, side: DoubleSide, envMapIntensity: 0.1 });
 
@@ -334,11 +336,22 @@ function pole(spec: Spec, g: Group, x: number, h: number, rad = 0.05, main = fal
   const skin = poleSkin(spec, h);
   put(mesh(new CylinderGeometry(rad, rad * 1.16, h, 32), skin), g, x, h / 2, 0);
   put(mesh(new SphereGeometry(rad * 1.02, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), new MeshStandardMaterial({ color: 0x1a1c1e, roughness: 0.6 })), g, x, h, 0);
-  put(mesh(new CylinderGeometry(rad * 2.6, rad * 2.6, 0.018, 32), zinc), g, x, 0.009, 0);
+  // A concrete footing, a square base plate and a weld at the root.
+  const B = rad * 1.16;
+  put(mesh(new RoundedBoxGeometry(B * 5.2, 0.06, B * 5.2, 2, 0.012), concrete), g, x, 0.03 - 0.02, 0);
+  put(mesh(new RoundedBoxGeometry(B * 3.4, 0.022, B * 3.4, 2, 0.004), zinc), g, x, 0.051, 0);
+  put(mesh(new TorusGeometry(B, 0.008, 6, 32).rotateX(Math.PI / 2), zinc), g, x, 0.064, 0);
+  // Four anchor bolts: threaded rod, washer and nut.
   for (let k = 0; k < 4; k++) {
-    const a = Math.PI / 4 + k * Math.PI / 2;
-    put(mesh(new CylinderGeometry(0.016, 0.016, 0.022, 6), zinc), g, x + Math.cos(a) * rad * 1.9, 0.029, Math.sin(a) * rad * 1.9);
+    const a = Math.PI / 4 + k * Math.PI / 2, bx = x + Math.cos(a) * B * 1.95, bz = Math.sin(a) * B * 1.95;
+    put(mesh(new CylinderGeometry(0.011, 0.011, 0.06, 10), zinc), g, bx, 0.085, bz);
+    put(mesh(new CylinderGeometry(0.026, 0.026, 0.004, 16), zinc), g, bx, 0.064, bz);
+    put(mesh(new CylinderGeometry(0.021, 0.021, 0.02, 6), zinc), g, bx, 0.076, bz);
   }
+  // A handhole cover low on the pole, away from the road; two screws close it.
+  const hy = 0.5, hr = rad * 1.16 + (rad - rad * 1.16) * hy / h + 0.003, arc = 0.075 / hr;
+  put(mesh(new CylinderGeometry(hr, hr, 0.2, 16, 1, true, Math.PI - arc / 2, arc), skin), g, x, hy, 0);
+  for (const sy of [-0.085, 0.085]) put(mesh(screw, zinc), g, x, hy + sy, -hr - 0.002).rotation.y = Math.PI;
   return skin;
 }
 
@@ -490,8 +503,25 @@ export function build(id: Region) {
     // A span wire from pole to pole; each head hangs from a hanger.
     const wireY = Math.max(...spec.heads.map(h => h.y + headSize(h).along / 2)) + 0.35;
     const far = -7.5;
-    pole(spec, g, 0.4, wireY + 1.2, 0.13, true);
-    pole(spec, g, far, wireY + 1.2, 0.13);
+    const PH = wireY + 1.2, PR = 0.13;
+    const rAt = (y: number) => PR * 1.16 - PR * 0.16 * y / PH;
+    // A clamp band and an eye bolt take a wire on the span side.
+    const clamp = (px: number, cy: number, out: number) => {
+      put(mesh(new CylinderGeometry(rAt(cy) + 0.012, rAt(cy) + 0.012, 0.06, 28), zinc), g, px, cy, 0);
+      put(mesh(new TorusGeometry(0.018, 0.005, 6, 16).rotateY(Math.PI / 2), zinc), g, px - out * (rAt(cy) + 0.03), cy, 0);
+    };
+    pole(spec, g, 0.4, PH, PR, true);
+    pole(spec, g, far, PH, PR);
+    for (const [px, out] of [[0.4, 1], [far, -1]]) {
+      clamp(px, wireY, out);
+      // A guy wire from the top pulls back against the span; a guard sleeve near the ground.
+      const top = new Vector3(px, PH - 0.3, 0), foot = new Vector3(px + out * 2.4, 0.04, -0.6);
+      put(mesh(new CylinderGeometry(rAt(PH - 0.3) + 0.012, rAt(PH - 0.3) + 0.012, 0.05, 28), zinc), g, px, PH - 0.3, 0);
+      put(mesh(new TubeGeometry(new CatmullRomCurve3([top, foot]), 2, 0.006, 6), zinc), g);
+      const guard = new CatmullRomCurve3([foot.clone().lerp(top, 0.02), foot.clone().lerp(top, 0.3)]);
+      put(mesh(new TubeGeometry(guard, 2, 0.022, 12), new MeshStandardMaterial({ color: 0xf2c200, roughness: 0.45 })), g);
+      put(mesh(new CylinderGeometry(0.06, 0.08, 0.06, 12), concrete), g, foot.x, 0.02, foot.z);
+    }
     // The wire sags 0.25 m at mid span.
     const mid = (0.4 + far) / 2, half = (0.4 - far) / 2;
     const sag = (x: number) => wireY - 0.25 * (1 - ((x - mid) / half) ** 2);
@@ -509,6 +539,8 @@ export function build(id: Region) {
     const low = Math.min(...spec.heads.map(h => h.y - headSize(h).along / 2)) - 0.18;
     const tie = [new Vector3(0.4, low + 0.05, 0), new Vector3(mid, low, 0), new Vector3(far, low + 0.05, 0)];
     put(mesh(new TubeGeometry(new CatmullRomCurve3(tie), 48, 0.005, 6), rubber), g);
+    clamp(0.4, low + 0.05, 1);
+    clamp(far, low + 0.05, -1);
     for (const h of spec.heads) {
       const bottom = h.y - headSize(h).along / 2;
       put(mesh(new CylinderGeometry(0.008, 0.008, bottom - low, 8), zinc), g, h.x, (bottom + low) / 2, 0);
