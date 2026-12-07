@@ -20,6 +20,8 @@ export interface Kind {
   stone?: boolean;
   // Ember: the glow colour in the cracks and its strength.
   glow?: string; glowAmt?: number;
+  // Amber heart: the resin colour, and the heart's radius from the spindle.
+  amber?: string; heart?: number;
   // Rings per scene unit, and how much they wander.
   rings: number; wobble: number;
   // Burl: how much the grain swirls (0 to 1), and the colour of its eyes.
@@ -74,6 +76,12 @@ export const KINDS: Kind[] = [
     id: 'ember', name: 'Ember wood', group: 'Strange', about: 'Charred black and still burning: the cracks glow',
     early: '#1d1512', late: '#100b09', fleck: '#100b09', streak: '#100b09',
     fleckAmt: 0, streakAmt: 0, poreAmt: 0.12, rings: 18, wobble: 0.05, glow: '#ff5a14', glowAmt: 3,
+  },
+  {
+    id: 'amber', name: 'Amber heart', group: 'Strange', about: 'Plain pine outside; turn it down to a heart of clear amber',
+    early: '#e3c393', late: '#b5824c', fleck: '#b5824c', streak: '#b5824c',
+    fleckAmt: 0, streakAmt: 0, poreAmt: 0.06, rings: 9, wobble: 0.05,
+    amber: '#c27408', heart: 0.27, glow: '#ff8a14', glowAmt: 0.15,
   },
 ];
 
@@ -140,6 +148,17 @@ export function swatch(k: Kind) {
       g.stroke();
     }
     g.globalAlpha = 1;
+  }
+  if (k.amber) {
+    // The heart: a disc of resin, lit from inside.
+    const a = g.createRadialGradient(48, 48, 4, 48, 48, 28);
+    a.addColorStop(0, '#ffc060');
+    a.addColorStop(1, k.amber);
+    g.fillStyle = a;
+    g.beginPath(); g.arc(48, 48, 28, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(70,40,15,0.6)';
+    g.lineWidth = 3;
+    g.stroke();
   }
   return c;
 }

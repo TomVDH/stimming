@@ -31,6 +31,9 @@ export const woodU = {
   // Ember glow, as light: colour times strength.
   uGlow: { value: new Color(kind.glow ?? '#000000').multiplyScalar(kind.glowAmt ?? 0) },
   uPoreAmt: { value: kind.poreAmt },
+  // Amber heart: the resin colour, and the heart's radius from the spindle.
+  uAmber: { value: new Color(kind.amber ?? '#000000') },
+  uHeart: { value: kind.heart ?? 0 },
   // Burl: how much the grain swirls, and the colour of its eyes.
   uBurl: { value: kind.burl ?? 0 },
   uEye: { value: new Color(kind.eye ?? kind.late) },
@@ -200,6 +203,36 @@ Wd wood(vec3 p, float fine) {
     h -= 0.6 * crack;
   }
 #endif
+#ifdef W_AMBER
+  // Amber heart: a core of clear resin round the spindle, found by cutting down.
+  {
+    float ar = length(p.yz) + 0.025 * (wNoise(s * vec3(1.5, 5, 5)) * 2.0 - 1.0);
+    float aw = max(fwidth(ar), 0.002);
+    float heart = 1.0 - smoothstep(uHeart - aw, uHeart + aw, ar);
+    // Resin soaks a dark band of wood round the heart.
+    float soak = (1.0 - smoothstep(uHeart, uHeart + 0.04, ar)) * (1.0 - heart);
+    c = mix(c, c * 0.5 + uAmber * 0.2, soak);
+    float cloud = 0.65 * wNoise(s * vec3(2, 4, 4)) + 0.35 * wNoise(s * vec3(5, 11, 11) + 5.0);
+    vec3 am = mix(uAmber * vec3(0.22, 0.12, 0.06), uAmber, smoothstep(0.35, 0.72, cloud));
+    // Flow layers: the resin ran in sheets, which show as pale lines.
+    float flow = wNoise(s * vec3(1.0, 14.0, 14.0));
+    am = mix(am, uAmber * 1.4, 0.5 * (1.0 - smoothstep(0.0, max(0.03, fwidth(flow)), abs(flow - 0.5))));
+    // Thick resin is darker: the core reads deeper than the rim.
+    am *= mix(0.5, 1.0, smoothstep(0.0, uHeart, ar));
+    // Trapped bits: a dark speck or a pale bubble in a few cells.
+    vec3 ac = s * 10.0, ai = floor(ac);
+    float an = wHash(ai);
+    vec3 ao = fract(ac) - 0.5 - (vec3(wHash(ai + 1.0), wHash(ai + 2.0), wHash(ai + 3.0)) - 0.5) * 0.5;
+    float dot1 = 1.0 - smoothstep(0.08, 0.13, length(ao));
+    am = mix(am, uLate * 0.2, dot1 * step(0.94, an));
+    am = mix(am, vec3(1.0, 0.93, 0.75), 0.6 * dot1 * step(an, 0.03));
+    c = mix(c, am, heart);
+    h *= 1.0 - heart;
+    r = mix(r, 0.05, heart);
+    // Light seems to come from inside the resin.
+    glow = heart * (0.4 + 0.6 * cloud);
+  }
+#endif
   return Wd(c, h, r, glow);
 }
 // The grain smeared over the blur angle; relief fades with the smear.
@@ -238,7 +271,8 @@ function features(k: Kind) {
   if (k.burl) d.W_BURL = '';
   if (k.spalt) d.W_SPALT = '';
   if (k.stone) d.W_STONE = '';
-  if (k.glowAmt) d.W_EMBER = '';
+  if (k.glowAmt && !k.amber) d.W_EMBER = '';
+  if (k.amber) d.W_AMBER = '';
   return d;
 }
 
@@ -273,7 +307,8 @@ uniform vec3 uEarly, uLate, uFleck, uStreak;
 uniform float uFleckAmt, uStreakAmt, uStreakFreq, uPoreAmt, uBurl;
 uniform vec3 uEye, uLine, uStain;
 uniform float uSpalt, uGloss, uFleckSize;
-uniform vec3 uGlow;
+uniform vec3 uGlow, uAmber;
+uniform float uHeart;
 varying vec3 vPP;
 varying float vCut;
 varying float vAO;
@@ -294,7 +329,7 @@ diffuseColor.rgb = wd.c * mix(uSkin, 1.0, vCut) * mix(1.0, vAO, 0.8);`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = ${end ? '0.95' : 'mix(0.9, wd.r * (1.0 - uGloss), vCut)'};`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-// Ember: a fresh cut opens hotter cracks than the old char.
+// Ember cracks and amber glow; a fresh cut glows more than the old skin.
 totalEmissiveRadiance += uGlow * wd.g * mix(0.5, 1.3, vCut);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 // Relief from the grain height, by screen derivatives: no normal map.
@@ -339,6 +374,8 @@ export function setWood(k: Kind) {
   woodU.uFleckSize.value = k.fleckSize ?? 1;
   woodU.uGlow.value.set(k.glow ?? '#000000').multiplyScalar(k.glowAmt ?? 0);
   woodU.uPoreAmt.value = k.poreAmt;
+  woodU.uAmber.value.set(k.amber ?? '#000000');
+  woodU.uHeart.value = k.heart ?? 0;
   woodU.uBurl.value = k.burl ?? 0;
   woodU.uEye.value.set(k.eye ?? k.late);
   woodU.uSpalt.value = k.spalt ?? 0;
