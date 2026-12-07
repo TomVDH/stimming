@@ -1,7 +1,7 @@
 // Moire veils: the shaders. Two passes: the veils in HDR, then bloom, grade and tone.
 // The bands come from a Fourier model of the weave, never from screen pixels.
 // Each cosine term fades by its own phase step per pixel and per frame.
-import { GRADE } from '../shared/grade.js';
+import { GRADE } from '../../shared/grade.js';
 
 // The state block: eight vec4 per frame, now at 0 and the frame before at 8.
 //   0: slide, twist (rad), breeze clock, gust

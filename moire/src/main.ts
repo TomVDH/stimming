@@ -1,27 +1,27 @@
 // Moire veils: two sheer veils hang one behind the other against low evening light.
 // Drag slides the front veil; the moire bands race, bend and bloom far faster than the cloth.
 // Plan: docs/plans/moire.md. Toy doc: docs/toys/moire.md.
-import { initPage, whenVisible, fitCanvas, reduced, onReducedChange, quality, onQuality, audioKit, stage as mark, pageReady } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-import { TRI_VS, program, linked, target, free, bind, tri, onContextLoss } from '../shared/gl.js';
-import { bloomChain } from '../shared/glow.js';
-import { VEIL_FS, FINAL_FS, STATE } from './veil.js';
+import { initPage, whenVisible, fitCanvas, reduced, onReducedChange, quality, onQuality, audioKit, stage as mark, pageReady } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { TRI_VS, program, linked, target, free, bind, tri, onContextLoss } from '../../shared/gl.js';
+import { bloomChain } from '../../shared/glow.js';
+import { VEIL_FS, FINAL_FS, STATE } from './veil.ts';
 mark('libs');
 playIntro({ ready: pageReady() });
 
 const ID = 'moire';
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const lerp = (a, b, t) => a + (b - a) * t;
-const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
 let reduce = reduced();
 
 /* ---------- settings ---------- */
 // Settings persist per browser; storage is optional.
-const saved = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
-const save = (k, v) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* storage is optional */ } };
-const num = (k, d, a, b) => { const v = Number(saved(k)); return saved(k) != null && Number.isFinite(v) && v >= a && v <= b ? v : d; };
-const opts = {
-  cloth: ['voile', 'silk', 'mesh'].includes(saved('cloth')) ? saved('cloth') : 'voile',
+const saved: (k: string) => string | null = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
+const save = (k: string, v: string | number) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* storage is optional */ } };
+const num = (k: string, d: number, a: number, b: number) => { const v = Number(saved(k)); return saved(k) != null && Number.isFinite(v) && v >= a && v <= b ? v : d; };
+const opts: { cloth: string, twist: number, weave: number } = {
+  cloth: ['voile', 'silk', 'mesh'].includes(saved('cloth')!) ? saved('cloth')! : 'voile',
   twist: num('twist', 1.2, 0, 8),
   weave: num('weave', 1, 0.7, 1.4),
 };
@@ -31,7 +31,8 @@ const opts = {
 // soft: how round and hairy a thread is. weft: weft pitch over warp pitch.
 // albF, albR: thread glow, front and rear. sheen: colour and sharpness.
 // fold: pleat depth. dif: diffraction gain. room: front light. tone: beat pitch in Hz.
-const CLOTHS = {
+type Cloth = { fill: number, clear: number, soft: number, weft: number, albF: number[], albR: number[], sheen: number[], fold: number, dif: number, room: number, glow: number, tone: number };
+const CLOTHS: Record<string, Cloth> = {
   voile: { fill: 0.46, clear: 0.08, soft: 0.92, weft: 1.05, albF: [0.13, 0.11, 0.09], albR: [0.12, 0.1, 0.085],
     sheen: [0.07, 0.075, 0.09, 22], fold: 1, dif: 0.05, room: 1, glow: 1, tone: 196 },
   silk: { fill: 0.5, clear: 0.12, soft: 0.9, weft: 1, albF: [0.22, 0.12, 0.04], albR: [0.04, 0.13, 0.16],
@@ -40,7 +41,7 @@ const CLOTHS = {
     sheen: [0.4, 0.27, 0.14, 40], fold: 0.32, dif: 0.11, room: 1.6, glow: 1, tone: 294 },
 };
 // The openness of one thread direction as a series: mean, first, second harmonic.
-function series(fill, clear, soft) {
+function series(fill: number, clear: number, soft: number) {
   const open = 1 - fill;
   const c1 = (2 / Math.PI) * Math.sin(Math.PI * open) * soft;
   const c2 = (1 / Math.PI) * Math.sin(2 * Math.PI * open) * soft ** 4;
@@ -74,29 +75,29 @@ const ui = initPage({ id: ID, bar: {
 } });
 
 /* ---------- WebGL2 ---------- */
-const stage = document.getElementById('stage');
+const stage = document.getElementById('stage')!;
 const canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
-const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' })!;
 let failed = false;
 // Without WebGL 2 and float targets the bar stays, but its controls take no input.
-function fail(err) {
+function fail(err?: unknown) {
   if (err) console.error(err);
   failed = true;
-  stage.querySelector('.fail').hidden = false;
-  ui.choice.disabled = ui.slider.disabled = true;
+  stage.querySelector<HTMLElement>('.fail')!.hidden = false;
+  ui.choice!.disabled = ui.slider!.disabled = true;
   ui.action('gust').disabled = true;
   mark('first-frame');
 }
 
-let P = null, scene = null, bloom = null, vao = null;
+let P: Awaited<ReturnType<typeof linked>> = null!, scene: ReturnType<typeof target> = null!, bloom: ReturnType<typeof bloomChain> = null!, vao: WebGLVertexArrayObject = null!;
 let W = 1, H = 1, rung = 0;
 const view = { w: 1, h: 1 };
 async function build() {
   P = await linked(gl, { veil: program(gl, TRI_VS, VEIL_FS), final: program(gl, TRI_VS, FINAL_FS) });
   bloom = bloomChain(gl, { max: 5 });
-  vao = gl.createVertexArray();
+  vao = gl.createVertexArray()!;
 }
 // The veils render at the canvas size, or at three quarters on the last rung.
 function alloc() {
@@ -108,7 +109,7 @@ function alloc() {
 /* ---------- the stage in cloth units ---------- */
 // The stage is 100 units tall; x runs from -50 asp to 50 asp.
 const asp = () => view.w / view.h;
-const toWorld = (cx, cy) => {
+const toWorld = (cx: number, cy: number) => {
   const r = canvas.getBoundingClientRect();
   return [((cx - r.left) / r.width - 0.5) * asp() * 100, (0.5 - (cy - r.top) / r.height) * 100];
 };
@@ -121,13 +122,14 @@ const PITCH = 0.3;
 const slide = { x: 0, v: 0, to: 0 };
 const blobs = Array.from({ length: 3 }, () => ({ c: [0, 0], a: [0, 0], v: [0, 0], to: [0, 0], held: false }));
 let nextBlob = 0;
-const rings = [];
+type Ring = { c: number[], r: number, age: number, k: number, k0: number };
+const rings: Ring[] = [];
 const gust = { held: false, g: 0 };
 let twist = opts.twist, breezeT = 0, rate = 1;
 const now = new Float32Array(STATE * 4), prev = new Float32Array(STATE * 4);
 
 // A damped spring, one axis. w is the angular rate, z the damping ratio.
-function spring(x, v, to, w, z, dt) {
+function spring(x: number, v: number, to: number, w: number, z: number, dt: number) {
   const a = w * w * (to - x) - 2 * z * w * v;
   v += a * dt;
   return [x + v * dt, v];
@@ -137,7 +139,7 @@ function slideBounds() {
   const half = asp() * 50, e = edge0();
   return [-half - 8 - e, half * 0.62 - e];
 }
-function writeState(dst) {
+function writeState(dst: Float32Array) {
   const sway = reduce ? 0 : 0.38 * rate;
   dst.set([slide.x, twist * Math.PI / 180, breezeT, gust.g, 1 + 0.55 * gust.g, sway + 0.9 * gust.g, 0.8 * gust.g, 0], 0);
   blobs.forEach((b, i) => dst.set([b.c[0], b.c[1], b.a[0], b.a[1]], 8 + i * 4));
@@ -184,7 +186,7 @@ function render() {
 }
 
 /* ---------- step ---------- */
-function step(dt) {
+function step(dt: number) {
   prev.set(now);
   const soft = reduce ? 1 : 0;
   // The slide lags the hand like a heavy curtain on rings.
@@ -221,9 +223,10 @@ function moving() {
 
 /* ---------- pointer ---------- */
 // A press becomes a drag after 8 px or a hold after 260 ms; else a tap.
-const ptr = new Map();
+type PointerState = { p0: number[], p: number[], s0: number, b: (typeof blobs)[number], x0: number, y0: number, t0: number, drag: boolean };
+const ptr = new Map<number, PointerState>();
 // The pull saturates: cloth gives a little, then the whole veil follows.
-const sat = (v, m) => v * m / (m + Math.abs(v));
+const sat = (v: number, m: number) => v * m / (m + Math.abs(v));
 canvas.addEventListener('pointerdown', e => {
   if (failed) return;
   try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointers have no capture */ }
@@ -250,7 +253,7 @@ canvas.addEventListener('pointermove', e => {
   }
   poke();
 });
-function release(e, cancel) {
+function release(e: PointerEvent, cancel: boolean) {
   const s = ptr.get(e.pointerId);
   if (!s) return;
   ptr.delete(e.pointerId);
@@ -264,13 +267,13 @@ canvas.addEventListener('pointercancel', e => release(e, true));
 canvas.addEventListener('lostpointercapture', e => release(e, true));
 
 // A tap pushes the cloth from the front: a ring of push runs outward.
-function push(p) {
+function push(p: number[]) {
   if (rings.length >= 3) rings.shift();
   rings.push({ c: [...p], r: 0, age: 0, k: 0, k0: reduce ? 0.35 : rand(0.6, 0.75) });
   lastHand = p[0];
   puff(p[0]);
 }
-function gustOn(on) {
+function gustOn(on: boolean) {
   gust.held = on;
   poke();
 }
@@ -283,7 +286,7 @@ stage.addEventListener('keydown', e => {
     lastHand = 0;
   } else if (k === 'ArrowUp' || k === 'ArrowDown') {
     const v = clamp(opts.twist + (k === 'ArrowUp' ? 0.25 : -0.25), 0, 8);
-    opts.twist = v; save('twist', v); ui.slider.set?.(v);
+    opts.twist = v; save('twist', v); ui.slider!.set?.(v);
   } else return;
   e.preventDefault();
   poke();
@@ -292,8 +295,9 @@ stage.addEventListener('keydown', e => {
 /* ---------- sound ---------- */
 // Arrows and G act on the veils, so they count as gestures.
 const kit = audioKit({ keys: new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'g', 'G']) });
-let V = null, lastHand = 0, ringAt = 0, motion = 0;
-const jit = x => 1 + (Math.random() * 2 - 1) * x;
+type Voice = { ac: AudioContext, pan: StereoPannerNode, rusG: GainNode, bp: BiquadFilterNode, windG: GainNode, lp: BiquadFilterNode, beatG: GainNode, osc: OscillatorNode[], grainT: number };
+let V: Voice | null = null, lastHand = 0, ringAt = 0, motion = 0;
+const jit: (x: number) => number = x => 1 + (Math.random() * 2 - 1) * x;
 function voices() {
   const ac = kit.live();
   if (!ac || !kit.out || !kit.noise) return null;
@@ -326,7 +330,7 @@ function voices() {
   V = { ac, pan, rusG, bp, windG, lp, beatG, osc, grainT: 0 };
   return V;
 }
-function soundTick(dt) {
+function soundTick(dt: number) {
   // Motion: how fast the cloth moves, in units per second.
   let speed = Math.abs(slide.v);
   for (const b of blobs) speed += Math.hypot(b.v[0], b.v[1]) * 0.8;
@@ -355,7 +359,7 @@ function soundTick(dt) {
   const ring = Math.floor(slide.x / 7);
   if (ring !== ringAt) { ringAt = ring; ringTick(v, t); }
 }
-function grain(v, t, mesh) {
+function grain(v: Voice, t: number, mesh: boolean) {
   const ac = v.ac, s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
   s.buffer = kit.noise;
   bp.type = 'bandpass'; bp.frequency.value = rand(mesh ? 4000 : 1800, mesh ? 9000 : 5200); bp.Q.value = mesh ? 6 : 1.6;
@@ -367,7 +371,7 @@ function grain(v, t, mesh) {
   s.start(t, Math.random() * 0.8, dur + 0.02);
 }
 // Brass rings on a rod: a short ring with two partials.
-function ringTick(v, t) {
+function ringTick(v: Voice, t: number) {
   const ac = v.ac, g = ac.createGain();
   const f = rand(2300, 2700);
   g.gain.setValueAtTime(0, t);
@@ -382,7 +386,7 @@ function ringTick(v, t) {
   g.connect(v.pan);
 }
 // A tap: the soft thump of a palm on cloth.
-function puff(x) {
+function puff(x: number) {
   const v = voices();
   if (!v) return;
   const ac = v.ac, t = ac.currentTime + 0.005, s = ac.createBufferSource(), lp = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner();
@@ -392,7 +396,7 @@ function puff(x) {
   g.gain.linearRampToValueAtTime(0.22 * jit(0.2), t + 0.006);
   g.gain.exponentialRampToValueAtTime(1e-4, t + 0.32);
   p.pan.value = clamp(x / (asp() * 50), -1, 1) * 0.6;
-  s.connect(lp).connect(g).connect(p).connect(kit.out);
+  s.connect(lp).connect(g).connect(p).connect(kit.out!);
   s.start(t, Math.random() * 0.5, 0.4);
 }
 function hush() {
@@ -406,13 +410,13 @@ let raf = 0, last = 0, visible = true, ready = false, lastInput = performance.no
 const lively = () => moving() || performance.now() - lastInput < 2500;
 // Drifting frames wait on a timer, so the page asks for 30 frames a second.
 let timer = 0;
-function schedule(live) {
+function schedule(live: boolean) {
   if (live) { raf = requestAnimationFrame(frame); return; }
   raf = -1;
   timer = setTimeout(() => { timer = 0; raf = requestAnimationFrame(frame); }, 28);
 }
 function halt() { if (raf > 0) cancelAnimationFrame(raf); clearTimeout(timer); raf = timer = 0; }
-function frame(t) {
+function frame(t: number) {
   raf = 0;
   const live = lively();
   const dt = last ? Math.min(1 / 20, (t - last) / 1000) : 1 / 60;
@@ -442,7 +446,7 @@ function poke() { lastInput = performance.now(); wake(); }
 // Slow frames step quality down one rung; it never steps back up.
 // Rungs: pixel ratio 1, bloom levels, veil resolution.
 let runT = 0, avg = 1 / 60, slowT = 0;
-function watchdog(dt) {
+function watchdog(dt: number) {
   if (!dt || rung >= 3) return;
   runT += dt;
   avg = lerp(avg, dt, 0.1);
@@ -504,7 +508,7 @@ async function start() {
   });
   onContextLoss(canvas, {
     lost: () => { failed = true; halt(); },
-    restored: async () => { failed = false; P = null; scene = null; await build(); alloc(); render(); wake(); },
+    restored: async () => { failed = false; P = null!; scene = null!; await build(); alloc(); render(); wake(); },
   });
   wake();
 }
