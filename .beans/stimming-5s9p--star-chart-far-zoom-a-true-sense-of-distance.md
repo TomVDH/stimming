@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:51:40Z
-updated_at: 2026-12-07T02:09:00Z
+updated_at: 2026-12-07T02:14:16Z
 parent: stimming-e35i
 ---
 
@@ -44,3 +44,5 @@ Tom (2026-12-06): far out we are really far from the star. A wiggle zooms out fu
 - 2026-12-06: Mira (A): one tail, bow 2.6 R to 8,100 R across the zoom; spans the frame about x3,700; deep slows round L 12. No object swaps two copies now.
 
 - 2026-12-06: Fomalhaut (Tom: good): the belt grows from 6 R to 16,000 R (140 AU) across the zoom; lost in the glare from about x30; clumps scale with the belt.
+
+- 2026-12-06: Polaris (Tom: good): Ab (18 AU, 84 R) and B (2,400 AU) as true-scale points, compStar. Every far stage in the list is done; the max-zoom check of the black holes, pulsar and lensed stars remains.

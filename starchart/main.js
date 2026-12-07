@@ -263,6 +263,9 @@ function deepTable(slow, at = HELIO_L, end = L_END) {
 const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [12, 1.2], mira: [12, 1.2], ring: [24, 0, 27], crab: [30, 0, 37] };
 // A nebula's or arc's true size in R: it grows from its toy size to this across the whole zoom.
 // It grows a little slower than the view, so it shrinks on screen to a patch (Tom, 2026-12-06).
+// Polaris's companions, in R from it: Ab, an F6 dwarf 18 AU out; B, an F3 dwarf 2,400 AU out.
+// Their light is set by their magnitudes, 9.2 and 8.7 against Polaris's 2.
+const COMPANIONS = { polaris: [{ r: 84, ang: 2.2, light: 0.6, ramp: 2.2 }, { r: 11150, ang: -0.5, light: 0.75, ramp: 2.4 }] };
 // Fomalhaut's: its main belt's radius, 140 AU.
 const TRUE_SIZE = { ring: 4.2e8, crab: 5.2e12, zetaoph: 850000, mira: 8100, fomalhaut: 16000 };
 const bowSize = (id, size) => {
@@ -1336,7 +1339,7 @@ const frameState = {
   regs: new Float32Array(4 * NR), spots: new Float32Array(4 * NR), sway: new Float32Array(2), fl: new Float32Array(4 * MAX_FLARES), flB: new Float32Array(4 * MAX_FLARES),
   hit: new Float32Array([0, 0, 99, 0]), hitCore: 1,
   sat: new Float32Array(4 * MAX_FLARES), time: 0, band: null, count: 0, data: null, bloomLevels: 5, frameNo: 0, sc: 1,
-  centre: new Float32Array(2), bodyA: new Float32Array(4), bodyB: new Float32Array(4), bodyK: new Float32Array(2), ship: new Float32Array(4), ship2: new Float32Array(4), dot: new Float32Array(4), probe: new Float32Array(4), probe2: new Float32Array(4), shimmer: 0, lens: 0,
+  centre: new Float32Array(2), bodyA: new Float32Array(4), bodyB: new Float32Array(4), bodyK: new Float32Array(2), comp: new Float32Array(4), comp2: new Float32Array(4), ship: new Float32Array(4), ship2: new Float32Array(4), dot: new Float32Array(4), probe: new Float32Array(4), probe2: new Float32Array(4), shimmer: 0, lens: 0,
   beam: new Float32Array(4), yso: new Float32Array(4), lump: new Float32Array(4), beat: new Float32Array(4), cam: new Float32Array(4), film: new Float32Array(4), volDens: 1, volLight: 0.4, full: 0, corona: 0, bend: 1, far: 0, off: 1,
   fx1: new Float32Array(4), fx2: new Float32Array(4), fx3: new Float32Array(4), fx4: new Float32Array(4), fx5: new Float32Array(4),
   egg: new Float32Array(16), dim: new Float32Array(8),
@@ -1541,6 +1544,17 @@ function makeFrame() {
     const nx = -Math.sin(a), ny = Math.cos(a), dx = Math.cos(a), dy = Math.sin(a);
     f.dot.set([ox + nx * 0.2 * H + dx * 0.16 * H, oy + ny * 0.2 * H + dy * 0.16 * H, b.ray, b.dot]);
   } else f.dot.fill(0);
+  // Far companions at their true distance, as points (Tom, 2026-12-06): they hang in the camera's turn.
+  // Each fades in once it stands clear of the star's disk.
+  const cs = COMPANIONS[shown] ?? [];
+  [f.comp, f.comp2].forEach((u, i) => {
+    const k = cs[i];
+    if (!k) return u.fill(0);
+    const p = camView([Math.cos(k.ang) * k.r * R, Math.sin(k.ang) * k.r * R, 0]);
+    const [x, y] = px(p[0], p[1]);
+    const clear = clamp((Math.hypot(p[0], p[1]) * ppm - 12 * view.H / cssH) / (24 * view.H / cssH));
+    u.set([x, y, k.light * clear, k.ramp]);
+  });
   // The probe at the horizon: its place and size in pixels, its weight; its redshift and blink.
   if (egg?.kind === 'probe') {
     const p = probe(egg), [x, y] = px(R * p.s * Math.cos(p.a), R * p.s * Math.sin(p.a));

@@ -2540,6 +2540,8 @@ uniform vec2 uBodyK;
 uniform vec4 uShip, uShip2;
 // The pale blue dot: its x and y in pixels, the ray's weight, the dot's weight.
 uniform vec4 uDot;
+// Two far companions as points: x, y in pixels, light, then the colour's place on the ramp.
+uniform vec4 uComp, uComp2;
 // The probe at the horizon: x, y and size in pixels, weight; redshift g and the beacon's blink.
 uniform vec4 uProbe, uProbe2;
 uniform vec3 uHal, uStreak;
@@ -3597,6 +3599,14 @@ vec3 ship(vec3 c, vec2 fc) {
   float star4 = uShip2.z * (exp(-abs(e.y) * 40.0) * exp(-abs(e.x) * 1.5) + exp(-abs(e.x) * 40.0) * exp(-abs(e.y) * 1.5));
   return c * (1.0 - cov * uShip.w) + gold * (rim * 0.5 + star4 * 1.5) * uShip.w;
 }
+// A far companion star: a hard point with a small glow, as a telescope sees it (Tom, 2026-12-06).
+vec3 compStar(vec3 c, vec2 fc, vec4 s) {
+  if (s.z <= 0.0) return c;
+  vec2 q = (fc - s.xy) / max(1.0, uDpr);
+  float d2 = dot(q, q);
+  vec3 col = grade(vec2(s.w, 0.1));
+  return c + col * (exp(-d2 / 1.2) * 1.4 + exp(-d2 / 30.0) * 0.18) * s.z * max(1.0 - c, 0.0);
+}
 // The pale blue dot: a long, soft band of scattered light at a slant, and one pale blue pixel in it.
 vec3 blueDot(vec3 c, vec2 fc) {
   if (uDot.z <= 0.0) return c;
@@ -3768,6 +3778,8 @@ void main() {
   c = body(c, fc, uBodyB, uBodyK.y);
   c = ship(c, fc);
   c = blueDot(c, fc);
+  c = compStar(c, fc, uComp);
+  c = compStar(c, fc, uComp2);
   c = probe(c, fc);
   float sl = starLight(P);
   vec3 hc = grade(vec2(0.5 + 1.6 * sl + bll * 0.6, 0.1 + 0.3 * sl));
@@ -4495,6 +4507,8 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform2fv(f.u.uBodyK, v.bodyK);
     if (v.ship) { gl.uniform4fv(f.u.uShip, v.ship); gl.uniform4fv(f.u.uShip2, v.ship2); }
     if (v.dot) gl.uniform4fv(f.u.uDot, v.dot);
+    gl.uniform4fv(f.u.uComp, v.comp ?? [0, 0, 0, 0]);
+    gl.uniform4fv(f.u.uComp2, v.comp2 ?? [0, 0, 0, 0]);
     if (v.probe) { gl.uniform4fv(f.u.uProbe, v.probe); gl.uniform4fv(f.u.uProbe2, v.probe2); }
     gl.uniform1f(f.u.uLens, v.lens);
     gl.uniform1f(f.u.uFull, v.full);
