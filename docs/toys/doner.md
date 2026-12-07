@@ -143,7 +143,7 @@ None yet. Each layer waits for Tom.
 | Idle | 60 s after the last input the spit runs down over 2 s, then the loop stops. A Pack step holds the loop until the camera is back |
 | Reduced motion | The spit stops 3 s after the hand stops. The camera jumps to the board and back, with no ease |
 | Start-up | Shell default |
-| Measured | Bundle 0.16 MB, no downloads. Idle stop checked with `?sleep=4000`, also after a Pack step. 1280 px, 375 x 812 and 812 x 375 frame the whole cone. Each slice is one draw call; 120 at most |
+| Measured | Bundle under 0.2 MB, no downloads. Idle stop checked with `?sleep=4000`, also after a Pack step. 1280 px, 375 x 812 and 812 x 375 frame the whole cone. Each slice is one draw call; 120 at most |
 
 ## State and storage
 
