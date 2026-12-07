@@ -53,12 +53,15 @@
 .cat-card .c-txt { min-width: 0; }
 /* The numbers: one line parted by space. */
 .cat-card .c-size { opacity: 0.85; }
+/* The readouts take the article's fact table (Tom, 2026-12-06: "article style"). */
 /* One readout a line: the labels in one column, the values in the next. */
-.cat-card .c-line { display: grid; grid-template-columns: auto 1fr; column-gap: 1em; row-gap: 0.15em; opacity: 0.9; }
+.cat-card .c-line { display: grid; grid-template-columns: max-content 1fr; align-items: baseline; column-gap: 1.8em; row-gap: 0.45em; }
 .cat-card .c-line > span { display: contents; }
-.cat-card .c-line [data-k="catalogue"] .c-v { opacity: 0.75; }
-/* Labels take Iosevka Term Slab, as the article's (Tom, 2026-12-06). */
-.cat-card .c-gl { font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); opacity: 0.6; }
+/* Label: Slab 400, first letter capital, in the label ink. */
+.cat-card .c-gl { font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: 0.95em; color: var(--label); }
+.cat-card .c-gl::first-letter { text-transform: uppercase; }
+/* Value: B612 700, a step larger. */
+.cat-card .c-v { font-family: var(--body); font-size: 1.12em; font-weight: 700; line-height: 1.3; }
 .cat-card :is(.c-line, .c-size) { text-shadow: var(--halo); }
 /* A line opens in three film frames, as the intro's lines do. */
 .cat-card :is(.c-name, .c-type, .c-latin, .c-line, .c-size) { clip-path: inset(-0.3em -0.3em -0.3em -0.3em); transition: clip-path 0.1s steps(3, end); }
@@ -67,6 +70,8 @@
 .cat-card .c-name.is-flash { width: fit-content; padding: 0.06em 0.22em 0.2em; margin: -0.06em -0.22em -0.2em; color: var(--ink); background: var(--fg); text-shadow: none; -webkit-text-stroke: 0; }
 /* The wipe: a line shows as a white bar for a beat before its text. */
 .cat-card .is-wipe, .cat-card .is-wipe > span { color: var(--ink); background: var(--fg); box-shadow: 0 0 0 0.18em var(--fg); text-shadow: none; -webkit-text-stroke: 0; opacity: 1; }
+/* A label keeps the dark ink on the bar. */
+.cat-card .is-wipe .c-gl { color: var(--ink); }
 
 /* ---- stamp: the name in a white box with a hard offset shadow ---- */
 .cat-card--stamp .c-name { width: fit-content; padding: 0.08em 0.24em 0.18em; color: var(--ink); background: var(--fg); text-shadow: none; -webkit-text-stroke: 0; box-shadow: 0.32em 0.32em 0 oklch(1 0 0 / 0.28); }

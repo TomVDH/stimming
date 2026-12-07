@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T06:04:42Z
-updated_at: 2026-12-07T06:32:25Z
+updated_at: 2026-12-07T06:56:51Z
 parent: stimming-f492
 ---
 
@@ -45,3 +45,7 @@ Star Chart ports first with no visible change. Planetarium, then Deep Field, fol
 
 - `planetarium/src/ui/info.ts` uses the kit card and article; the orbit mark is the figure on top, scaled to 72 and 88 px, its label as the aria-label.
 - `card-v1` and `article-v1` are gone; `Compare.glyph` is text only.
+
+## Card readouts (2026-12-06)
+
+Tom: the card's readouts read as console type. They take the article's fact table style in `shared/catalog/card.css`: label Slab 400, first letter capital, label ink; value B612 700 at 1.12 em; the article's spacing. Tom: "Good, commit".
