@@ -1,10 +1,11 @@
 ---
 # stimming-acsk
 title: 'Planetarium: a radio voice per world, synthesized'
-status: todo
+status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-07T09:06:44Z
-updated_at: 2026-12-07T09:06:44Z
+updated_at: 2026-12-07T09:10:36Z
 parent: stimming-g1wh
 ---
 
@@ -15,4 +16,4 @@ Tom: 'we need some sound per object here for planetarium', then 'sure the radio 
 - [ ] Saturn: warbling kilometric radiation
 - [ ] Uranus and Neptune: Voyager 2's hiss and tones
 - [ ] Other bodies: a proposal each, or silence; Tom picks
-- [ ] Crossfade on a world switch
+- [x] Crossfade on a world switch

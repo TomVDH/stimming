@@ -75,6 +75,73 @@ async function renderBed(ac: BaseAudioContext, root: number) {
   return seal(await c.startRendering(), ac);
 }
 
+// Each world's radio voice: a loop drawn into c, or none.
+type Voice = (c: OfflineAudioContext, len: number) => void;
+// The voice's level over the rumble, and its crossfade in seconds.
+const VOICE = 0.5, SWAP = 1.5;
+const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+
+// A short noise click through a high pass: a lightning stroke's sferic.
+function sferic(c: OfflineAudioContext, t: number, amp: number, pan: number) {
+  const n = Math.ceil(0.004 * c.sampleRate), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+  const s = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner();
+  s.buffer = b; hp.type = 'highpass'; hp.frequency.value = 1200; g.gain.value = amp; p.pan.value = pan;
+  s.connect(hp).connect(g).connect(p).connect(c.destination);
+  s.start(t);
+}
+
+// One sine tone along a frequency curve, with a soft attack and tail.
+function tone(c: OfflineAudioContext, t: number, curve: Float32Array, dur: number, amp: number, pan: number) {
+  const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner();
+  o.frequency.setValueCurveAtTime(curve, t, dur);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(amp, t + Math.min(0.03, dur / 4));
+  g.gain.setTargetAtTime(0, t + dur * 0.55, dur / 6);
+  p.pan.value = pan;
+  o.connect(g).connect(p).connect(c.destination);
+  o.start(t); o.stop(t + dur + 0.1);
+}
+
+// Earth, as a VLF receiver hears it: hiss, sferic crackle, dawn chorus, whistlers.
+const earth: Voice = (c, len) => {
+  // The band's hiss, centred near 3 kHz.
+  const n = len * c.sampleRate, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = 3000; bp.Q.value = 0.6; g.gain.value = 0.03;
+  s.connect(bp).connect(g).connect(c.destination);
+  s.start(0);
+  // Sferics: far lightning, a few clicks a second.
+  for (let t = rnd(0, 0.3); t < len; t += rnd(0.05, 0.6)) sferic(c, t, rnd(0.03, 0.25) ** 1.5, rnd(-0.6, 0.6));
+  // Dawn chorus: bursts of rising chirps, about 1 to 2.5 kHz.
+  for (let t = rnd(0.5, 2); t < len - 2; t += rnd(2.5, 5)) {
+    const end = t + rnd(1, 2.2), pan = rnd(-0.4, 0.4);
+    for (let u = t; u < end; u += rnd(0.08, 0.3)) {
+      const dur = rnd(0.12, 0.35), f0 = rnd(1000, 2000), k = rnd(1.4, 2);
+      const curve = Float32Array.from({ length: 32 }, (_, i) => f0 * k ** ((i / 31) ** 0.8));
+      tone(c, u, curve, dur, rnd(0.05, 0.12), pan + rnd(-0.15, 0.15));
+    }
+  }
+  // Whistlers: a stroke's click, then a tone falling from about 7 kHz.
+  for (let t = rnd(2, 6); t < len - 3; t += rnd(7, 12)) {
+    sferic(c, t, 0.3, 0);
+    const dur = rnd(1.4, 2.2), hi = rnd(6000, 8000), lo = rnd(600, 900);
+    // The fall follows dispersion: frequency against delay as 1 over the square.
+    const curve = Float32Array.from({ length: 64 }, (_, i) => { const x = i / 63; return lo + (hi - lo) / (1 + 6 * x) ** 2; });
+    tone(c, t + 0.05, curve, dur, 0.1, rnd(-0.2, 0.2));
+  }
+};
+const VOICES: Partial<Record<string, Voice>> = { earth };
+
+// Renders a world's voice into a sealed loop.
+async function renderVoice(ac: BaseAudioContext, v: Voice) {
+  const sr = ac.sampleRate, len = LOOP + FADE;
+  const c = new OfflineAudioContext(2, len * sr, sr);
+  v(c, len);
+  return seal(await c.startRendering(), ac);
+}
+
 // Star Chart's echo hall: three panned taps behind a low pass.
 function hallOf(ac: AudioContext, out: AudioNode) {
   const inp = ac.createGain(), lp = ac.createBiquadFilter();
@@ -89,12 +156,50 @@ function hallOf(ac: AudioContext, out: AudioNode) {
 }
 
 type Drone = { ac: AudioContext; g: GainNode; zoom: GainNode; s: AudioBufferSourceNode | null };
+type Radio = { id: string; g: GainNode; s: AudioBufferSourceNode | null };
 
 export function bindRumble(stage: HTMLElement) {
   const kit = audioKit({ gain: 0.385, sleepMs: 3000, noiseSeconds: 0 });
   let bed: { ac: AudioContext; b: Promise<AudioBuffer> } | null = null;
   let drone: Drone | null = null;
   let heardAt = performance.now(), timer = 0, shown = true, level = rumbleAt(2);
+  // The shown world, its voice playing, and each voice's loop once drawn.
+  let world = '', radio: Radio | null = null;
+  const loops = new Map<string, { ac: BaseAudioContext; b: Promise<AudioBuffer> }>();
+
+  // Fades the playing voice out and the world's voice in.
+  function tune() {
+    const d = drone;
+    if (!d || radio?.id === world) return;
+    const t = d.ac.currentTime;
+    if (radio) {
+      const old = radio;
+      old.g.gain.cancelScheduledValues(t);
+      old.g.gain.setTargetAtTime(0, t, SWAP / 3);
+      setTimeout(() => { try { old.s?.stop(); } catch { /* not started */ } old.g.disconnect(); }, SWAP * 1000 + 200);
+      radio = null;
+    }
+    const v = VOICES[world];
+    if (!v) return;
+    const g = d.ac.createGain();
+    g.gain.value = 0;
+    g.connect(d.g);
+    const r: Radio = { id: world, g, s: null };
+    radio = r;
+    let l = loops.get(world);
+    if (!l || l.ac !== d.ac) { l = { ac: d.ac, b: renderVoice(d.ac, v) }; loops.set(world, l); }
+    void l.b.then(b => {
+      // A newer world or a stop won the race.
+      if (radio !== r || drone !== d) return;
+      const src = d.ac.createBufferSource();
+      src.buffer = b;
+      src.loop = true;
+      src.connect(g);
+      src.start(d.ac.currentTime + 0.02, Math.random() * LOOP);
+      g.gain.setTargetAtTime(VOICE, d.ac.currentTime, SWAP / 3);
+      r.s = src;
+    });
+  }
 
   function start() {
     const ac = kit.live() as AudioContext | null;
@@ -124,12 +229,15 @@ export function bindRumble(stage: HTMLElement) {
       src.start(ac.currentTime + 0.02, Math.random() * LOOP);
       d.s = src;
     });
+    tune();
   }
   function quiet() {
     clearTimeout(timer);
     timer = 0;
     if (!drone) return;
     try { drone.s?.stop(); } catch { /* not started */ }
+    try { radio?.s?.stop(); } catch { /* not started */ }
+    radio = null;
     drone.g.disconnect();
     drone = null;
   }
@@ -170,8 +278,9 @@ export function bindRumble(stage: HTMLElement) {
   return {
     kit,
     get playing() { return !!drone?.s; },
-    // The zoom's level, once a frame; it eases over about a second.
-    mix(z: number) {
+    // The zoom's level and the world's voice, once a frame; both ease.
+    mix(z: number, id: string) {
+      if (id !== world) { world = id; tune(); }
       const r = rumbleAt(z);
       if (Math.abs(r - level) < 0.01) return;
       level = r;
