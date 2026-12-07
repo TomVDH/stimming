@@ -1,6 +1,6 @@
 // The city: Edge City, or the Megacity to compare, drawn in Albedo's white daylight.
 // Both share the Megacity's night shader; this file swaps in a day one.
-import { DoubleSide, Mesh, ShaderMaterial } from 'three';
+import { DoubleSide, FrontSide, Mesh, ShaderMaterial } from 'three';
 import type { Group } from 'three';
 import { makeMegacity } from '../../shared/megacity/city.js';
 import { makeEdgeCity } from '../../shared/edgecity/city.js';
@@ -70,6 +70,8 @@ export function makeCity(edge: boolean): { group: Group, free: () => void } {
   const night = meshes[0].material as ShaderMaterial;
   const mat = keep(new ShaderMaterial({ vertexShader: night.vertexShader, fragmentShader: FS, uniforms: { ...city.u, ...U }, side: DoubleSide }));
   for (const m of meshes) m.material = mat;
-  for (const g of landGeometry()) city.group.add(new Mesh(keep(g), mat));
+  // The land is one-sided: the mirror, seen from below the water, never shows its underside.
+  const landMat = keep(new ShaderMaterial({ vertexShader: mat.vertexShader, fragmentShader: FS, uniforms: mat.uniforms, side: FrontSide }));
+  for (const g of landGeometry()) city.group.add(new Mesh(keep(g), landMat));
   return { group: city.group, free: () => { kept.splice(0).forEach(o => o.dispose()); } };
 }

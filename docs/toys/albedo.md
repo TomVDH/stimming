@@ -37,7 +37,7 @@ A first look, a spike (Tom, 2026-12-06: plan approved). Scene type: three.js 0.1
 | `albedo/src/main.ts` | Boot, the bar and Dev rows, draw on demand |
 | `albedo/src/setup.ts` | Stage, canvas, renderer, intro, the shared uniforms `U` |
 | `albedo/src/sky.ts` | The day sky in two passes (one scatter, second bounce); `light()` sets sun, sky fill, bounce, glass and haze from `atmosphereAt` |
-| `albedo/src/city.ts` | `makeCity(edge)`: Edge City or the Megacity on the island, its meshes moved to the white day material (ribbon or full glazing), the two land slabs |
+| `albedo/src/city.ts` | `makeCity(edge)`: Edge City or the Megacity on the island, its meshes moved to the white day material (ribbon or full glazing), the two land slabs. The land is one-sided, so the mirror never shows its underside |
 | `albedo/src/island.ts` | `onIsland(u, v)`: an ellipse with capes and bays; `landGeometry()`: the island and our quay as flat land with a sea wall |
 | `albedo/src/water.ts` | The water: a ring mesh round the camera, shaped by the FFT; a `Reflector` for the city mirror; `runSea()` runs the FFT when the sea state changes |
 | `albedo/src/sea/spectrum.ts`, `sea/fft.ts` | Copies of Flare Stack's sea state and GPU FFT (`flarestack/src/sea/`); keep the copies the same. A move to `shared/` needs its own bean |
@@ -46,7 +46,6 @@ A first look, a spike (Tom, 2026-12-06: plan approved). Scene type: three.js 0.1
 ## Open
 
 - Tom's verdict on Edge City: heights, spacing, the kinds.
-- The water: ruffled patches read as dark blots close to the quay on a tall screen.
 - Later (Tom, 2026-12-06): aircraft, airships or carriers in the sky; atmospheric haze, distance, time of day.
 - Strict type check: `shared/megacity/*.js` fails strict mode, so the toy has no `tsconfig.json` yet. The fix is type shims in `shared/megacity/`, which needs its own bean and Tom's yes.
 - A finished-building kind, coral accents, the small animations.
