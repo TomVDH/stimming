@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T02:32:37Z
-updated_at: 2026-12-07T02:33:49Z
+updated_at: 2026-12-07T02:35:04Z
 parent: stimming-f492
 ---
 
@@ -18,3 +18,5 @@ A list to pick from, in `docs/plans/planetarium-roster.md`. Tom picks what joins
 - [x] Link from `docs/plans/planetarium.md`
 - [x] Commit and push
 - [ ] Tom picks what joins, the far-world groups, and fiction in or out
+
+Tom, 2026-12-06: "The extremes first". After the MVP, the far worlds start with The extremes.

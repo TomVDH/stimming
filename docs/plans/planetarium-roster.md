@@ -147,8 +147,12 @@ Fiction (each needs Tom's yes, as Gargantua had):
 | Mann's planet | Interstellar (2014): frozen clouds over an ice world |
 | Solaris | Stanisław Lem's novel (1961): a living ocean that covers a whole planet |
 
+## Order (Tom, 2026-12-06)
+
+After the MVP, the far worlds start with The extremes (Tom: "The extremes first").
+
 ## Questions for Tom
 
-1. Which far worlds and imagined worlds join, and in which order after the MVP.
+1. Which other far worlds and imagined worlds join, and in which order after The extremes.
 2. Their tray groups: one Far worlds group, or Firsts, Extremes, Weather, Shapes and Living as five.
 3. Fiction: in or out, and which.
