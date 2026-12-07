@@ -259,7 +259,7 @@ Tokens on `:root` in `shared/stim.css:13-24`. Signal Stim's control tokens (`--h
 
 ### Hierarchy
 
-No type scale exists as tokens. Each size is a literal in its rule. These are the sizes in use.
+Stage text has one role set: Text roles, below. Other sizes are literals in their rules. These are the sizes in use.
 
 - **Wordmark** (Iosevka Term Slab since 2026-11-25, mixed weights per letter, `clamp(48px, 9vw, 104px)`, line-height 1, -0.02em): the menu title (`index.html:44-50`, `:142`). In the Credits back link it is 22 px (`shared/stim.css:68`); in the way back's flash it follows `shared/signal.css`. Each letter rests white, tilted and lifted by its own amount.
 - **Display** (B612 700, `clamp(44px, 8vw, 96px)`, 0.9, -0.04em): the toy's name above the vignette (`shared/stim.css:115`). Hidden today with its section.
@@ -273,6 +273,23 @@ No type scale exists as tokens. Each size is a literal in its rule. These are th
 - **Keycap**: hairline keycaps in the toy's ink, in How to play. The bar's main controls are bare glyphs; pointing fills a diamond with the flash (`shared/signal.css`).
 
 Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its translation are set in B612 (`shared/intro.css:179-181`). Their size is `--copy`, `clamp(13px, min(3.6cqw, 1.9cqh), 18px)`.
+
+### Text roles
+
+One set of type for stage text in every toy (Tom, 2026-12-06): `shared/type.css`, benched at `accesslab/roles.html`. A toy links the sheet after `stim.css` and puts roles in a `.tx` block. Every line in the block wears `--tx-halo`, never a stroke. Sizes in `em` follow `--tx-base`, `clamp(12px, 0.5rem + 0.36vw + 0.2vh, 17px)`. A toy sets `--tx-acc` for the name and the key.
+
+| Role | Class | Family and weight | Size / line | Tracking, case | Edge |
+|---|---|---|---|---|---|
+| Name | `.tx-name` | B612 700 | `--tx-name` (24 to 60 px) / 1.05 | 0.02em, caps; `--tx-acc` | halo |
+| Kind | `.tx-kind` | B612 700 | 1.07em / 1.25 | first letter capital | halo |
+| Aside | `.tx-aside` | B612 400 | 1em / 1.3 | as written; 72% | halo |
+| Label | `.tx-label` | B612 400 | 0.95em / 1.3 | first letter capital (Tom, 2026-12-06); `--tx-label-ink` | halo |
+| Value | `.tx-value` | B612 700 | 1.12em / 1.3 | tabular figures | halo |
+| Head | `.tx-head` | Iosevka Term Slab 800 | 1.07em / 1.1 | 0.04em, caps | halo |
+| Read | `.tx-read` | Iosevka Term Slab 400 | `--tx-read` 15 px (14 px on a phone) / 1.6; 52ch | as written | none; a shade behind |
+| Hint | `.tx-hint` | B612 400 | 0.9em / 1.2 | `--tx-label-ink` | halo |
+| Key | `.tx-key` | Iosevka Term Slab 800 | 1em, a 1.75em hairline cap | `--tx-acc` | halo |
+| Note | `.tx-note` | B612 400 | 0.64em (9 px at least) / 1.3 | 0.03em; 42% | halo |
 
 ### Named Rules
 
@@ -462,7 +479,7 @@ Recorded as found. Nothing here is fixed.
 | 1 | Resolved: `AGENTS.md` no longer names skeleton v1. Every toy page passes a `bar` spec; the v1 header went on 2026-11-30. | `AGENTS.md` Layout; `*/index.html` |
 | 2 | One control language is live: the Signal Stim bar. Bar v2's square slab chips and the v1 round B612 pills are gone (2026-11-30). | `shared/signal.css` |
 | 3 | The menu does not link `stim.css`. It has its own token block with other values: `--fg` 0.95 (shell 0.94), `--muted` 0.6 (shell 0.64), body 16 px / 1.3 (shell 14 px / 1.35). It has no `--surface`, `--line` or `--stage`. | `index.html:13-28` |
-| 4 | No type scale. Sizes are literals: 9, 9.5, 10, 11, 12, 13, 14, 15, 16 and 22 px, plus clamps. | both stylesheets |
+| 4 | No type scale outside stage text. Stage text has Text roles (`shared/type.css`, 2026-12-06); no toy uses them yet. Other sizes are literals: 9, 9.5, 10, 11, 12, 13, 14, 15, 16 and 22 px, plus clamps. 315 rules ask B612 for 500, 600 or 800; it ships 400 and 700. | both stylesheets; `shared/type.css` |
 | 5 | No spacing scale and no radius tokens. Radii in use: 2, 4, 5, 6, 10, 12, 14, 16, 18 and 999 px. | both stylesheets |
 | 6 | Resolved (`stimming-knup`): removed `:focus, :focus-visible { outline: none !important; }` from `shared/stim.css` and `index.html`; `:focus-visible` now renders a 2 px `--focus` ring globally while Signal Stim controls keep their ink bar (`outline: none`). | `shared/stim.css`; `index.html`; `shared/signal.css` |
 | 7 | Resolved (`stimming-knup`): global `:focus-visible` rule no longer overrides `--focus` outlines. | `index.html` |
@@ -532,6 +549,7 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-12-02 | Tom: "from now on page 2 of help is all caps (keycap labels)" and approves typography unification (`stimming-as4a`): one `shared/fonts/fonts.css` sheet for B612 and Iosevka Term Slab, canonical `--sans` and `--slab` tokens on `:root`, no global heading `!important` override, B612 weights snapped to 400 and 700, and three tracking stops (`0.06em`, `0.14em`, `-0.02em`). | 11 |
 | 2026-12-06 | Tom: "Split by role" for text edges on the stage, after the Star Chart card read like a game UI ("drop shadow on the isoevka in star facts and thin black outline for the body font"). Iosevka control and label caps take the stroke; B612 reading text takes the halo (The Stage Text Edge Rule). | |
 | 2026-12-06 | Tom: "no black outlines for any of this text -- black outlines is ONLY for the signal bar and main menu bar". Star Chart's card and article lose the name's stroke and wear the halo; the card and article share one type set, the name in B612 700 caps. | |
+| 2026-12-06 | Tom: "we need reusable font and text components EVERYWHERE". Ten Text roles go to `shared/type.css` (`stimming-bard`). The label is B612 400 with a capital first letter (Tom: "B612, first cap"). | 4 |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
 - The redo is Signal Stim, the one bar since 2026-11-30.

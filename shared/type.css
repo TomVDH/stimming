@@ -1,7 +1,8 @@
-/* Text roles: one set of type for every toy (stimming-bard).
-   Lab draft. On Tom's yes it moves to shared/type.css.
+/* Text roles: one set of type for stage text in every toy (Tom, 2026-12-06).
+   Opt in: link this sheet after stim.css, then put roles in a .tx block.
    B612 sets names and writing; Iosevka Term Slab sets heads, keys and reading text.
-   B612 has 400 and 700 only. A role never asks B612 for another weight. */
+   B612 has 400 and 700 only. A role never asks B612 for another weight.
+   Bench: accesslab/roles.html. Rules: DESIGN.md, Text roles. */
 
 :root {
   /* One fluid base: 12 px on a phone, 14 px at 1280, 17 px on a large screen. */
