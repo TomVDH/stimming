@@ -18,7 +18,7 @@ const STYLE = `
 .ic-cards { display: flex; flex-wrap: wrap; gap: 18px; }
 .ic-round { display: block; width: 100%; height: 170px; border: 0; background: transparent; }
 .ic-round.wait { opacity: 0; height: 40px; }
-.ic-cell { position: relative; display: grid; gap: 8px; width: 128px; }
+.ic-cell { position: relative; display: grid; align-content: start; gap: 8px; width: 128px; }
 .ic-cell .box { position: relative; width: 128px; height: 128px; border-radius: var(--r-cell); overflow: hidden; background: oklch(0.12 0.01 275); }
 .ic-cell .box img { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* An earlier menu tile runs live in a snapshot of its day; the still shows until it loads. */
@@ -26,7 +26,7 @@ const STYLE = `
 .ic-cell .box.live .ic-past { opacity: 1; }
 .ic-cell .box.live img { visibility: hidden; }
 .ic-cell .box svg { width: 100%; height: 100%; }
-.ic-cell .lab { font: 700 var(--fs-label)/1.3 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ic-cell .lab { font: 700 var(--fs-label)/1.3 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 .ic-cell .lab b { font-weight: inherit; color: var(--fg); }
 .ic-cell.keep::after { content: ""; position: absolute; left: 0; top: 132px; width: 128px; height: 3px; background: var(--acc-ink); }
 .ic-cell.cut { display: none; }
@@ -59,9 +59,9 @@ html, body { background: transparent !important; }
 body { margin: 0 !important; padding: 0 0 8px !important; overflow: hidden; }
 body.every > :not(#every) { display: none !important; }
 #every { display: flex; flex-wrap: wrap; gap: 18px; align-items: start; }
-.pick2 { position: relative; display: grid; gap: 8px; width: 128px; }
+.pick2 { position: relative; display: grid; align-content: start; gap: 8px; width: 128px; }
 .pick2 > .t128, .pick2 > .t128 svg, .pick2 > .s128, .pick2 > .s128 svg { display: block !important; width: 128px !important; height: 128px !important; outline: none !important; border-radius: 14px; }
-.pick2 > p { margin: 0; color: oklch(0.64 0.02 275); font: 700 11px/1.3 "B612", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick2 > p { margin: 0; color: oklch(0.64 0.02 275); font: 700 11px/1.3 "B612", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
 .pick2 > p b { font-weight: inherit; color: oklch(0.94 0.008 275); }
 .pick2 .emb, .pick2 .embs { display: none !important; }
 .acts { display: flex; flex-wrap: wrap; align-items: center; white-space: nowrap; margin: -6px 0 0 -11px; font: 800 12px/1 "Iosevka Term Slab", monospace; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.94 0.008 275); }

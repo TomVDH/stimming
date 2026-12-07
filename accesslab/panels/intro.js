@@ -58,7 +58,9 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-more > .in { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; }
 .is-more > summary { grid-column: 1 / -1; display: flex; gap: 14px; align-items: baseline; padding: 10px 0; cursor: pointer; list-style: none; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 .is-more > summary::-webkit-details-marker { display: none; }
-.is-more > summary b { font-weight: inherit; color: var(--fg); }
+.is-more > summary b { flex: none; width: 12px; font-weight: inherit; color: var(--fg); }
+/* With room in the page margin, the marker hangs, so the title starts on the gutter. */
+@media (min-width: 960px) { .is-more > summary b { margin-left: -26px; } }
 .is-more > summary span { font: 500 11px/1 var(--slab); letter-spacing: 0.04em; text-transform: none; }
 .is-more > summary:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
 .is-more > .in > .lab { padding-top: 12px; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }

@@ -140,7 +140,6 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 
 /* Stack details under the top dock. */
 .inv .stackBox { border-top: 1px solid var(--line); }
-.inv .stackBox > summary { display: flex; gap: 12px; padding: 12px 0; cursor: pointer; }
 .inv .stackBox .sum { color: var(--muted); font: 500 11px/1.3 var(--slab); }
 .inv .stack { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0 0 14px; color: var(--muted); }
 .inv .stack b { color: var(--dim); font-weight: 500; margin-right: 5px; }
@@ -281,7 +280,9 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv details { border-top: 1px solid var(--line); }
 .inv details > summary { cursor: pointer; padding: 14px 0; list-style: none; display: flex; gap: 10px; align-items: baseline; }
 .inv details > summary::-webkit-details-marker { display: none; }
-.inv details > summary::before { content: "+"; color: var(--dim); width: 12px; font: 800 12px/1 var(--slab); }
+.inv details > summary::before { content: "+"; flex: none; color: var(--dim); width: 12px; font: 800 12px/1 var(--slab); }
+/* With room in the page margin, the marker hangs, so titles start on the gutter. */
+@media (min-width: 960px) { .inv details > summary::before { margin-left: -22px; } }
 .inv details[open] > summary::before { content: "–"; }
 .inv details > summary .sum { margin-left: auto; color: var(--muted); font: 500 11px/1.3 var(--slab); font-variant-numeric: tabular-nums; }
 .inv details > .body { display: grid; gap: 16px; padding: 4px 0 26px; }
