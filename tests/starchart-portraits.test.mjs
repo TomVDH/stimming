@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STARS, R } from '../starchart/sun.js';
-import { portraitFrame, portraitNeedsRoom, portraitSize, portraitBounds, portraitLoopState, turnPortraitFrame } from '../starchart/portrait-frame.js';
+import { STARS, R } from '../starchart/src/sun.ts';
+import { portraitFrame, portraitNeedsRoom, portraitSize, portraitBounds, portraitLoopState, turnPortraitFrame } from '../starchart/src/portrait-frame.ts';
 
 test('every catalog body produces finite portrait uniforms', () => {
   for (const id of Object.keys(STARS)) {

@@ -80,7 +80,7 @@ Schema-2 records upgrade in memory with empty observations and no edits. The col
 
 ### Star Chart example
 
-Current values come from `toys.json` and `starchart/main.js`. The edits below illustrate the format; they are not approved copy.
+Current values come from `toys.json` and `starchart/src/main.ts`. The edits below illustrate the format; they are not approved copy.
 
 ```yaml
 feedback:

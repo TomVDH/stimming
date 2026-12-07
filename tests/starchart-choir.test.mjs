@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STARS } from '../starchart/sun.js';
-import { VOICES, NORM, TAPNORM, GLOWNORM } from '../starchart/choir.js';
-import { ROOT } from '../starchart/sound.js';
+import { STARS } from '../starchart/src/sun.ts';
+import { VOICES, NORM, TAPNORM, GLOWNORM } from '../starchart/src/choir.ts';
+import { ROOT } from '../starchart/src/sound.ts';
 
 const ids = Object.keys(STARS);
 

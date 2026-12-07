@@ -3,13 +3,16 @@
 // Each object shows its kind as a shaded mono icon (Tom, 2026-11-24), from glyphs.js.
 // Inside a group, the objects run smallest to largest.
 
-import { glyph } from './glyphs.js';
+import { glyph } from './glyphs.ts';
 
 // Star data: the class or stage, and the surface temperature (K).
 // A black hole has no surface temperature: t is null.
 // kind: how the swatch draws the body; a plain star leaves it out (Tom, 2026-11-24).
 // brown, proto, wind, tzo, ringed, binary, dwarf, pulsar, hole, quasar.
-export const CHART = {
+export interface ChartEntry { kind?: string; t: number | null; cls: string; }
+export interface ChartStarInput { value: string; name: string; colour: string; rsun: number; }
+
+export const CHART: Record<string, ChartEntry> = {
   zetaoph: { t: 34000, cls: 'O9.5 V' },
   regulus: { t: 12000, cls: 'B8 IV' },
   vega: { t: 9600, cls: 'A0 V' },
@@ -63,7 +66,7 @@ export const CHART = {
   gargantua: { kind: 'hole', t: null, cls: 'supermassive black hole, Interstellar' },
 };
 
-const fmtR = (rsun, value) => {
+const fmtR = (rsun: number, value: string) => {
   if (value === 'neutron') return '24 km wide';
   if (value === 'magnetar') return 'about 20 km wide';
   if (value === 'crab') return 'nebula 11 ly wide';
@@ -77,14 +80,14 @@ const fmtR = (rsun, value) => {
   if (rsun === 1) return '1 sun wide';
   return `${rsun < 0.01 ? rsun.toFixed(4) : rsun} of the sun wide`;
 };
-const fmtT = t => t == null ? null : `${t.toLocaleString('en').replace(/,/g, ' ')} K`;
+const fmtT: (t: number | null | undefined) => string | null = t => t == null ? null : `${t.toLocaleString('en').replace(/,/g, ' ')} K`;
 
 // A body's size in the tray, 0 (the pulsar) to 1 (the quasi-star), on a log scale of radius.
 // The power spreads the large end, so a giant stands clearly over a dwarf (Tom, 2026-11-24).
-const sizeOf = rsun => Math.min(1, Math.max(0, (Math.log10(rsun) + 4.8) / 9.3)) ** 1.4;
+const sizeOf: (rsun: number) => number = rsun => Math.min(1, Math.max(0, (Math.log10(rsun) + 4.8) / 9.3)) ** 1.4;
 
 // The groups, by kind of body; an object in none of them joins "More".
-const GROUPS = [
+const GROUPS: [string, string[]][] = [
   ['Stars', ['proxima', 'epseri', 'j1407', 'sun', 'xxtri', 'procyon', 'przyb', 'sirius', 'fomalhaut', 's5hvs1', 'vega', 'regulus', 'zetaoph']],
   ['Giants', ['arcturus', 'polaris', 'hubblev1', 'rigel', 'mira', 'betelgeuse', 'rlep', 'tzo', 'vycma', 'wohg64', 'st218']],
   ['Newborn and failed', ['wise', 'luhman', 'ttauri']],
@@ -95,8 +98,8 @@ const GROUPS = [
 ];
 
 // The tile's picture holds the flat icon until its rendered portrait arrives.
-const PICTURES = new Map();
-function picture(id) {
+const PICTURES = new Map<string, HTMLSpanElement>();
+function picture(id: string) {
   const el = document.createElement('span');
   el.className = 'sl-pic';
   el.innerHTML = glyph(id);
@@ -106,13 +109,13 @@ function picture(id) {
 
 // The tray shows the scene's own alpha portraits (Tom, 2026-11-30).
 // They render once, on the tray's first opening, in a second WebGL context.
-let portraits = null;
+let portraits: Promise<void> | null = null;
 export function fillPortraits() {
   if (portraits) return portraits;
   portraits = (async () => {
-    const { renderScenePortraits } = await import('./scene-portrait.js');
+    const { renderScenePortraits } = await import('./scene-portrait.ts');
     const studio = await renderScenePortraits([...PICTURES.keys()], (id, blob) => {
-      const el = PICTURES.get(id);
+      const el = PICTURES.get(id)!;
       const img = new Image();
       img.alt = '';
       img.decoding = 'async';
@@ -129,17 +132,17 @@ export function fillPortraits() {
  * The star tray's tiles, group by group, smallest to largest in each.
  * @param {{ value: string, name: string, colour: string, rsun: number }[]} stars
  */
-export function chartItems(stars) {
+export function chartItems(stars: ChartStarInput[]) {
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = new URL('chart.css', import.meta.url).href;
+  link.href = new URL('../chart.css', import.meta.url).href;
   document.head.append(link);
   const byId = new Map(stars.map(s => [s.value, s]));
   const placed = new Set(GROUPS.flatMap(g => g[1]));
-  return [...GROUPS.map(([name, ids]) => [name, ids.filter(id => byId.has(id))]),
-    ['More', stars.filter(s => !placed.has(s.value)).map(s => s.value)]]
-    .flatMap(([name, ids]) => [...ids].sort((a, b) => byId.get(a).rsun - byId.get(b).rsun).map(id => {
-      const s = byId.get(id), c = CHART[id] || {};
+  return [...GROUPS.map(([name, ids]): [string, string[]] => [name, ids.filter(id => byId.has(id))]),
+    ['More', stars.filter(s => !placed.has(s.value)).map(s => s.value)] as [string, string[]]]
+    .flatMap(([name, ids]) => [...ids].sort((a, b) => byId.get(a)!.rsun - byId.get(b)!.rsun).map(id => {
+      const s = byId.get(id)!, c: Partial<ChartEntry> = CHART[id] || {};
       return {
         value: id, label: s.name, group: name, colour: s.colour,
         // Each body stands at its own size, smallest to largest (Tom, 2026-11-24).

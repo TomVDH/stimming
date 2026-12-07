@@ -3,7 +3,9 @@
 // Star positions: Hipparcos (van Leeuwen 2007), J2000 in degrees: right ascension, declination, then magnitude.
 // A key named after a neighbour (alphaand) is a star the figure borrows from it.
 
-export const FIGURES = {
+import type { SkyFigure } from '../../shared/catalog/marks.ts';
+
+export const FIGURES: Record<string, SkyFigure> = {
   andromeda: {
     name: 'Andromeda',
     stars: {
@@ -540,7 +542,9 @@ export const FIGURES = {
 // Each object: its figure and the figure star it is.
 // An object off the lines: its figure, null, then its own [ra, dec].
 // No entry: the Sun, a model or a fiction, with no place on the sky.
-export const IN_FIGURE = {
+export type FigurePlace = [figure: string, star: string] | [figure: string, star: null, own: [number, number]];
+
+export const IN_FIGURE: Record<string, FigurePlace> = {
   zetaoph: ['ophiuchus', 'zeta'],
   s5hvs1: ['grus', null, [343.7151, -51.1956]],
   regulus: ['leo', 'alpha'],

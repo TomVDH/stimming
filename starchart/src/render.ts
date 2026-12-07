@@ -2,19 +2,147 @@
 // Two light channels: red holds hot plasma, green holds cool plasma.
 // Passes: the disk and corona, the strands (additive, optically thin), bloom, light rays, the final.
 // The final pass bends the air at the limb, grades through the band's ramps and adds the lens.
-import { TRI_VS, program, linked, target, free, bind, tri, to, uniforms, nextFrame } from '../shared/gl.js';
-import { bloomChain } from '../shared/glow.js';
-import { idle } from '../shared/stim.js';
-import { R, BCRIT, STRIDE, MAX_STRANDS, NR, MAX_FLARES, STARS } from './sun.js';
+import { TRI_VS, program, linked, target, free, bind, tri, to, uniforms, nextFrame } from '../../shared/gl.js';
+import type { Prog, Target } from '../../shared/gl.js';
+import { bloomChain } from '../../shared/glow.js';
+import { idle } from '../../shared/stim.js';
+import { R, BCRIT, STRIDE, MAX_STRANDS, NR, MAX_FLARES, STARS } from './sun.ts';
+import type { StarSpec } from './sun.ts';
 // The most CMEs in flight at once.
 export const MAX_CME = 4;
-import { TDE_STRIDE, MAX_TDE } from './tde.js';
-import { MAX_INFALL } from './infall.js';
-import { VOL_NOISE } from '../shared/volnoise.js';
+import { TDE_STRIDE, MAX_TDE } from './tde.ts';
+import { MAX_INFALL } from './infall.ts';
+import { VOL_NOISE } from '../../shared/volnoise.js';
 // Each simulated swirl particle draws as this many dots.
 const SWIRL_COPIES = 6;
-import { fluidPrograms, makeFluid } from './fluid.js';
-import { FLARE } from '../shared/flare.js';
+import { fluidPrograms, makeFluid } from './fluid.ts';
+import type { FluidPrograms, FluidStep, FluidView } from './fluid.ts';
+import { FLARE } from '../../shared/flare.js';
+
+export interface RenderPost { mv: Float32Array | number[]; blur: number; blend: number; }
+export interface RenderOptions { step?: () => void; star?: string; portrait?: boolean; fluid?: boolean; }
+export interface RenderFrame {
+  band: StarSpec;
+  data: Float32Array;
+  count: number;
+  bloomLevels: number;
+  bloomKnee?: number;
+  bloomFall?: number;
+  march?: number;
+  frameNo: number;
+  time: number;
+  sc: number;
+  dpr: number;
+  dip?: number;
+  lens: number;
+  full: number;
+  far: number;
+  off: number;
+  shimmer: number;
+  volDens: number;
+  volLight: number;
+  corona: number;
+  bend: number;
+  volHold?: number;
+  jet: number;
+  pulse: number;
+  flashW: number;
+  post?: RenderPost | null;
+  fluid?: (FluidView & { step: FluidStep }) | null;
+  surfBake?: number;
+  windBake?: number;
+  gasBake?: number;
+  riaf?: number;
+  hot?: Float32Array;
+  holeHold?: number;
+  hit: Float32Array;
+  hitCore?: number;
+  swirlBuf?: Float32Array | null;
+  swirlCount?: number;
+  tdeBuf?: Float32Array | null;
+  tdeCount?: number;
+  veil?: Float32Array | null;
+  deep?: number;
+  helio?: number;
+  warble?: number;
+  farK?: number;
+  deepK?: number;
+  comp?: Float32Array | number[];
+  crowd?: Float32Array | number[];
+  gal?: Float32Array | number[];
+  comp2?: Float32Array | number[];
+  compR?: Float32Array | number[];
+  rot: Float32Array;
+  toSun: Float32Array;
+  camM: Float32Array;
+  view: Float32Array;
+  centre: Float32Array;
+  sway: Float32Array;
+  regs: Float32Array;
+  spots: Float32Array;
+  fl: Float32Array;
+  flB: Float32Array;
+  sat: Float32Array;
+  egg: Float32Array;
+  dim: Float32Array;
+  path: Float32Array;
+  pathD: Float32Array;
+  bodyA: Float32Array;
+  bodyB: Float32Array;
+  bodyK: Float32Array;
+  ship?: Float32Array;
+  ship2?: Float32Array;
+  dot?: Float32Array;
+  probe?: Float32Array;
+  probe2?: Float32Array;
+  beam: Float32Array;
+  yso: Float32Array;
+  lump: Float32Array;
+  beat: Float32Array;
+  cam: Float32Array;
+  film: Float32Array;
+  fx1: Float32Array;
+  fx2: Float32Array;
+  fx3: Float32Array;
+  fx4: Float32Array;
+  fx5: Float32Array;
+  hole: Float32Array;
+  holeV: Float32Array;
+  holeQ: Float32Array;
+  holeSky: Float32Array;
+  holeF: Float32Array;
+  ring: Float32Array;
+  ring2: Float32Array;
+  ring3: Float32Array;
+  shell: Float32Array;
+  pair: Float32Array;
+  pair2: Float32Array;
+  bow: Float32Array;
+  bowC: Float32Array;
+  lh: Float32Array;
+  quake: Float32Array;
+  ns: Float32Array;
+  nsU: Float32Array;
+  nsV: Float32Array;
+  nsBend: Float32Array;
+  bin: Float32Array;
+  binD: Float32Array;
+  binN: Float32Array;
+  gas: Float32Array;
+  cme: Float32Array;
+  cme2: Float32Array;
+  cmeW: Float32Array;
+  sup: Float32Array;
+  puff: Float32Array;
+  puffW: number;
+  clump: Float32Array;
+  clump2: Float32Array;
+  acc: Float32Array;
+  acc2: Float32Array;
+}
+export type Renderer = Awaited<ReturnType<typeof makeRender>>;
+interface ParticleGeo { vbo: WebGLBuffer | null; vao: WebGLVertexArrayObject | null; div: number; }
+interface ProgEntry { q: Prog; ready: boolean; }
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -26,7 +154,7 @@ const RAY_N = 40;
 
 /* ---------- colour ramps: two per star, hot then cool ---------- */
 // Each stop is an sRGB colour and its place on the tone axis.
-const LUTS = [
+const LUTS: [string, number][][] = [
   // Sun: warm black, ember, amber, gold, white.
   [['000000', 0], ['0c0503', 0.08], ['2e1004', 0.22], ['7a2f06', 0.4], ['cf6a0c', 0.58], ['ffa22c', 0.74], ['ffd47a', 0.87], ['fff3d6', 0.96], ['ffffff', 1]],
   [['000000', 0], ['140402', 0.1], ['4a0e03', 0.28], ['a8300a', 0.48], ['f2661a', 0.66], ['ffa04a', 0.8], ['ffd9a8', 0.92], ['fff8f0', 1]],
@@ -1510,14 +1638,14 @@ void main() {
 // Each entry: the uniform, its type, on in this frame's data, on for a star's data.
 // No flare: the hot spot's uniform when it is off.
 const HOT0 = new Float32Array(4);
-const SKY_FEATURES = [
+const SKY_FEATURES: [string, string, (v: RenderFrame) => boolean, (B: StarSpec) => boolean][] = [
   ['uHole', 'vec4', v => v.hole[0] > 0, B => !!B.hole],
   ['uBeam', 'vec4', v => v.beam[3] > 0, B => B.beam > 0],
   ['uCloud', 'vec4', v => v.band.clouds[0] > 0, B => B.clouds?.[0] > 0],
   ['uYso', 'vec4', v => v.yso[3] > 0, B => B.yso?.[3] > 0],
   ['uLump', 'vec4', v => v.lump[0] > 0, B => B.lump?.[0] > 0],
   ['uBeat', 'vec4', v => v.beat[3] > 0, B => !!B.beat],
-  ['uNebArc', 'float', v => (v.band.nebArc ?? 0) > 0, B => B.nebArc > 0],
+  ['uNebArc', 'float', v => (v.band.nebArc ?? 0) > 0, B => B.nebArc! > 0],
   ['uWind', 'vec4', v => v.band.wind[0] > 0 || v.band.wind[2] > 0, B => B.wind?.[0] > 0 || B.wind?.[2] > 0],
   ['uCore', 'float', v => v.band.core > 0, B => B.core > 0],
   ['uNs', 'vec4', v => v.ns[0] > 0, B => !!B.ns],
@@ -1530,17 +1658,17 @@ const SKY_FEATURES = [
   ['uBin', 'vec4', v => v.bin[3] > 0, B => !!B.bin],
 ];
 // The SKY source for one set of features that are on.
-function skySource(on) {
+function skySource(on: Set<string>) {
   // One uniform a line, so each can turn into a constant on its own.
-  let src = SKY.replace(/^uniform (vec4|float) ([^;[]+);/gm, (m, t, names) => names.split(',').map(n => `uniform ${t} ${n.trim()};`).join('\n'));
+  let src = SKY.replace(/^uniform (vec4|float) ([^;[]+);/gm, (m, t: string, names: string) => names.split(',').map(n => `uniform ${t} ${n.trim()};`).join('\n'));
   for (const [u, t] of SKY_FEATURES) if (!on.has(u)) src = src.replace(`uniform ${t} ${u};`, `const ${t} ${u} = ${t}(0.0);`);
   // A hole's version draws only the hole: the star's code after it is dead.
   if (on.has('uHole')) src = src.replace('if (uHole.x > 0.0) { o = holeTrace(P); return; }', 'o = holeTrace(P); return;');
   return src;
 }
 // The features a star's data turns on.
-const starOn = B => new Set(SKY_FEATURES.filter(f => f[3](B)).map(f => f[0]));
-const skyKey = on => SKY_FEATURES.filter(f => on.has(f[0])).map(f => f[0]).join(',');
+const starOn: (B: StarSpec) => Set<string> = B => new Set(SKY_FEATURES.filter(f => f[3](B)).map(f => f[0]));
+const skyKey: (on: Set<string>) => string = on => SKY_FEATURES.filter(f => on.has(f[0])).map(f => f[0]).join(',');
 
 /* ---------- strands: one camera-facing ribbon per thread ---------- */
 // Kinds: 0 loop, 1 ribbon, 2 rope, 3 prominence, 4 erupting prominence.
@@ -2447,12 +2575,12 @@ void main() {
 }`;
 
 // A tiling value-noise volume, smoothed once so its cells do not show.
-function noiseVolume(n) {
+function noiseVolume(n: number) {
   const raw = new Float32Array(n * n * n);
   let seed = 1234567;
   for (let i = 0; i < raw.length; i++) { seed = (seed * 1664525 + 1013904223) >>> 0; raw[i] = seed / 4294967296; }
   const out = new Uint8Array(n * n * n);
-  const at = (x, y, z) => raw[((z + n) % n) * n * n + ((y + n) % n) * n + ((x + n) % n)];
+  const at = (x: number, y: number, z: number) => raw[((z + n) % n) * n * n + ((y + n) % n) * n + ((x + n) % n)];
   for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     let sum = 0;
     for (let c = -1; c <= 1; c++) for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) sum += at(x + a, y + b, z + c);
@@ -4099,8 +4227,8 @@ void main() {
 
 // opts.fluid: the fluid probe (?fluid) builds its programs and grid.
 // Resolves when the GPU has run all work sent so far; the main thread stays free.
-async function settled(gl) {
-  const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+async function settled(gl: WebGL2RenderingContext) {
+  const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)!;
   gl.flush();
   try {
     while (!gl.isContextLost() && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED) await nextFrame();
@@ -4108,19 +4236,19 @@ async function settled(gl) {
 }
 
 // opts.step: called once per load phase, for the intro's load line.
-export async function makeRender(gl, opts = {}) {
+export async function makeRender(gl: WebGL2RenderingContext, opts: RenderOptions = {}) {
   const step = opts.step || (() => {});
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('no float targets');
   // The disk pass's versions: compiled on demand, the first star's before the first frame.
-  const par = gl.getExtension('KHR_parallel_shader_compile');
-  const skies = new Map();
-  function skyStart(on) {
+  const par: { COMPLETION_STATUS_KHR: number } | null = gl.getExtension('KHR_parallel_shader_compile');
+  const skies = new Map<string, ProgEntry>();
+  function skyStart(on: Set<string>): ProgEntry {
     const k = skyKey(on);
     if (!skies.has(k)) skies.set(k, { q: program(gl, TRI_VS, opts.portrait ? scenePortraitSky(on) : skySource(on)), ready: false });
-    return skies.get(k);
+    return skies.get(k)!;
   }
   // True once a version links; it never blocks while the driver still compiles.
-  function skyReady(e) {
+  function skyReady(e: ProgEntry) {
     if (e.ready) return true;
     if (par && !gl.getProgramParameter(e.q.p, par.COMPLETION_STATUS_KHR)) return false;
     if (!gl.getProgramParameter(e.q.p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(e.q.f) || gl.getProgramInfoLog(e.q.p) || 'sky link failed');
@@ -4128,9 +4256,9 @@ export async function makeRender(gl, opts = {}) {
     return (e.ready = true);
   }
   // Each star's features; a feature its frame data turns on joins them for good.
-  const bandOn = new WeakMap();
-  const lastSky = new WeakMap();
-  function skyFor(v) {
+  const bandOn = new WeakMap<StarSpec, Set<string>>();
+  const lastSky = new WeakMap<StarSpec, ProgEntry>();
+  function skyFor(v: RenderFrame) {
     let on = bandOn.get(v.band);
     if (!on) bandOn.set(v.band, (on = starOn(v.band)));
     for (const f of SKY_FEATURES) if (!on.has(f[0]) && f[2](v)) on.add(f[0]);
@@ -4140,15 +4268,15 @@ export async function makeRender(gl, opts = {}) {
     const was = lastSky.get(v.band);
     return was && skyReady(was) ? was.q : null;
   }
-  const first = skyStart(starOn(STARS[opts.star] || STARS.sun));
+  const first = skyStart(starOn(STARS[opts.star!] || STARS.sun));
   // FINAL specialized by bow.kind: plain stars drop all 64-step 3D nebula marchers so D3D11 keeps high occupancy.
-  const finals = new Map();
-  const finalKindOf = B => B?.bow ? Math.round(B.bow.kind ?? 0) : -1;
-  function finalStart(kind) {
+  const finals = new Map<number, ProgEntry>();
+  const finalKindOf: (B: StarSpec) => number = B => B?.bow ? Math.round(B.bow.kind ?? 0) : -1;
+  function finalStart(kind: number): ProgEntry {
     if (!finals.has(kind)) finals.set(kind, { q: program(gl, TRI_VS, opts.portrait ? scenePortraitFinal(kind) : FINAL.replace('/*BOW_DEFINE*/', `#define BOW_KIND ${kind}`)), ready: false });
-    return finals.get(kind);
+    return finals.get(kind)!;
   }
-  function finalReady(e) {
+  function finalReady(e: ProgEntry) {
     if (e.ready) return true;
     if (par && !gl.getProgramParameter(e.q.p, par.COMPLETION_STATUS_KHR)) return false;
     if (!gl.getProgramParameter(e.q.p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(e.q.f) || gl.getProgramInfoLog(e.q.p) || 'final link failed');
@@ -4156,8 +4284,8 @@ export async function makeRender(gl, opts = {}) {
     return (e.ready = true);
   }
   const baseFinal = finalStart(-1);
-  const firstFinal = finalStart(finalKindOf(STARS[opts.star] || STARS.sun));
-  function finalFor(v) {
+  const firstFinal = finalStart(finalKindOf(STARS[opts.star!] || STARS.sun));
+  function finalFor(v: RenderFrame) {
     const kind = v.bow[0] > 0 ? Math.round(v.bow[3]) : -1;
     const e = finalStart(kind);
     if (finalReady(e)) return e.q;
@@ -4192,7 +4320,7 @@ export async function makeRender(gl, opts = {}) {
   const bloom = bloomChain(gl, { max: 5 });
   // A knee of 1 lifts the threshold by this share.
   const KNEE_LIFT = 0.12;
-  const fluid = opts.fluid ? makeFluid(gl, P, empty) : null;
+  const fluid = opts.fluid ? makeFluid(gl, P as unknown as FluidPrograms, empty) : null;
   // The strand data: four vec4 per instance.
   const data = new Float32Array(MAX_STRANDS * STRIDE);
   const vbo = gl.createBuffer();
@@ -4208,7 +4336,7 @@ export async function makeRender(gl, opts = {}) {
   gl.bindVertexArray(null);
   // Tidal-disruption particles for black holes and quasars: two vec4 per instance.
   // div > 1 repeats each particle as div instances.
-  const particles = (max, div = 1) => {
+  const particles = (max: number, div = 1): ParticleGeo => {
     const vbo = gl.createBuffer();
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
@@ -4233,7 +4361,7 @@ export async function makeRender(gl, opts = {}) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  const lutT = { tex: lut };
+  const lutT = { tex: lut } as Target;
   // The noise volume the march samples.
   const noise = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_3D, noise);
@@ -4254,7 +4382,7 @@ export async function makeRender(gl, opts = {}) {
   const bakeFb = gl.createFramebuffer();
   // The corona's bend is the one value the bake holds that can change.
   let bakedBend = NaN;
-  function rebake(v) {
+  function rebake(v: { bend: number }) {
     if (v.bend === bakedBend) return;
     bakedBend = v.bend;
     const b = P.bake;
@@ -4286,7 +4414,7 @@ export async function makeRender(gl, opts = {}) {
   gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   let surfY = NaN;
-  function surfBake(texY) {
+  function surfBake(texY: number) {
     if (texY === surfY) return;
     surfY = texY;
     const b = P.sbake;
@@ -4303,10 +4431,10 @@ export async function makeRender(gl, opts = {}) {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X, null, 0);
   }
   // A binary's stream tube in the donor's frame, baked when its path first shows.
-  let gasT = null, gasPath = null;
+  let gasT: WebGLTexture | null = null, gasPath: Float32Array | null = null;
   const gasBox = new Float32Array(4), gasSize = new Float32Array(4);
-  function gasBake(pathD) {
-    if (gasPath && pathD.every((x, i) => x === gasPath[i])) return;
+  function gasBake(pathD: Float32Array) {
+    if (gasPath && pathD.every((x, i) => x === gasPath![i])) return;
     gasPath = pathD.slice();
     const lo = [Infinity, -SG_PAD, Infinity], hi = [-Infinity, SG_PAD, -Infinity];
     for (let k = 0; k < 12; k++) for (const a of [0, 2]) {
@@ -4340,8 +4468,8 @@ export async function makeRender(gl, opts = {}) {
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, null, 0, 0);
   }
   // A pulsar's striped wind, baked when its light cylinder or tilt first shows.
-  let windT = null, windKey = '';
-  function windBake(rl, tilt) {
+  let windT: WebGLTexture | null = null, windKey = '';
+  function windBake(rl: number, tilt: number) {
     const key = `${rl}:${tilt}`;
     if (key === windKey) return;
     windKey = key;
@@ -4396,7 +4524,7 @@ export async function makeRender(gl, opts = {}) {
   await settled(gl); step();
 
   // The quasar's bakes: the band and the clouds, each made once at load.
-  function qbakeTex(depth, which) {
+  function qbakeTex(depth: number, which: number) {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_3D, t);
     gl.texStorage3D(gl.TEXTURE_3D, 1, gl.RG8, QB_W, QB_H, depth);
@@ -4424,17 +4552,17 @@ export async function makeRender(gl, opts = {}) {
   }
   const bandB = qbakeTex(QB.d, 0), blrB = qbakeTex(QC.d, 1);
   // Epsilon Aurigae's polar Worley disc bakes lazily on first show.
-  let epsB = null;
+  let epsB: WebGLTexture | null = null;
   // T Tauri's disk bakes lazily on first show.
-  let ysoB = null;
+  let ysoB: WebGLTexture | null = null;
   await settled(gl); step();
 
-  let hdr = null, rays = null, volA = null, volB = null, volH = null, volO = null, W = 0, H = 0;
+  let hdr: Target | null = null, rays: Target | null = null, volA: Target | null = null, volB: Target | null = null, volH: Target | null = null, volO: Target | null = null, W = 0, H = 0;
   // Black hole detail: below 1 the holes' sky pass draws to holeT, made on first use.
   // A nebula's dust bakes in idle slices or on first show: 4 Crab, 5 Ring, 6 Eta Carinae, 7 V838, 8 Gaia BH1.
-  const NEB_KIND = { 6: 0, 7: 1, 4: 2, 5: 3, 8: 4 };
-  const nebT = {}, nebProg = {};
-  function nebStep(nk, slices) {
+  const NEB_KIND: Record<number, number> = { 6: 0, 7: 1, 4: 2, 5: 3, 8: 4 };
+  const nebT: Record<number, WebGLTexture> = {}, nebProg: Record<number, { t: WebGLTexture | null; which: number; next: number }> = {};
+  function nebStep(nk: number, slices: number) {
     if (nebT[nk]) return nebT[nk];
     let p = nebProg[nk];
     if (!p) {
@@ -4463,11 +4591,11 @@ export async function makeRender(gl, opts = {}) {
     }
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, null, 0, 0);
     p.next = end;
-    if (p.next >= NB_N) { nebT[nk] = p.t; delete nebProg[nk]; return p.t; }
+    if (p.next >= NB_N) { nebT[nk] = p.t!; delete nebProg[nk]; return p.t; }
     return null;
   }
   // The puffs' noise bakes once, on the first star that has puffs.
-  let veilT = null;
+  let veilT: WebGLTexture | null = null;
   function veilTex() {
     if (veilT) return veilT;
     veilT = gl.createTexture();
@@ -4490,18 +4618,19 @@ export async function makeRender(gl, opts = {}) {
     return veilT;
   }
   // Lazy on-demand compilation/baking only: eager background warming saturated Windows D3D11 FXC and 3D Worley bakes.
+  function warm(order?: string[], wait?: () => boolean): Promise<void>;
   function warm() { return Promise.resolve(); }
-  let holeS = 1, holeT = null;
+  let holeS = 1, holeT: Target | null = null;
   // The holes' frame blend: two history frames at the hole pass's size.
-  let holeH = null, holeOk = false;
+  let holeH: [Target, Target] | null = null, holeOk = false;
   // On a hole, the light rays read the frame before the tap's particles draw.
-  let raySrc = null;
+  let raySrc: Target | null = null;
   // The haze history is empty until a first frame fills it.
   let histOk = false;
   // The post targets: the final picture and two history frames, made only while a post option is on.
-  let post = null;
+  let post: { src: Target; h: [Target, Target]; i: number; fresh: boolean } | null = null;
   // The post programs compile on first use: an option at 0 costs nothing, not even a compile.
-  let postP = null;
+  let postP: { post: Prog; copy: Prog } | null = null;
   function postProgs() {
     if (!postP) {
       postP = { post: program(gl, TRI_VS, POST), copy: program(gl, TRI_VS, COPY) };
@@ -4519,7 +4648,7 @@ export async function makeRender(gl, opts = {}) {
   }
   // shift: the volume's size as a power of two below the frame; 1 is half size.
   // hs: the holes' sky pass size against the frame; 1 draws straight to the frame.
-  function resize(w, h, shift = 1, hs = 1) {
+  function resize(w: number, h: number, shift = 1, hs = 1) {
     W = Math.max(2, w); H = Math.max(2, h);
     holeS = hs;
     free(gl, holeT);
@@ -4541,14 +4670,14 @@ export async function makeRender(gl, opts = {}) {
   }
   function freeHoleH() { if (holeH) { free(gl, holeH[0]); free(gl, holeH[1]); holeH = null; } holeOk = false; }
   // Clears a target to one colour: a skipped pass leaves it neutral.
-  function clearTo(t, r, g, b, a) {
+  function clearTo(t: Target, r: number, g: number, b: number, a: number) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
     gl.viewport(0, 0, t.w ?? W, t.h ?? H);
     gl.clearColor(r, g, b, a);
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
   // v: view, rot, toSun, time, band (the star), regs, flares, sat, count, bloom, frame, centre, bodies, lens.
-  function frame(v) {
+  function frame(v: RenderFrame) {
     if (!hdr) return;
     // A nebula's dust bakes once, the first time its star shows.
     if (v.band.discE[0] > 0 && !epsB) epsB = qbakeTex(32, 2);
@@ -4658,7 +4787,7 @@ export async function makeRender(gl, opts = {}) {
         gl.useProgram(ap.p);
         bind(gl, ap, 'uCur', 0, holeT);
         bind(gl, ap, 'uHist', 1, holeH[0]);
-        gl.uniform1f(ap.u.uW, holeOk ? v.holeHold : 0);
+        gl.uniform1f(ap.u.uW, holeOk ? v.holeHold! : 0);
         tri(gl, holeH[1], empty);
         holeH.reverse();
         holeOk = true;
@@ -4707,8 +4836,8 @@ export async function makeRender(gl, opts = {}) {
 
     // Tidal-disruption breakup particles draw into hdr before bloom, so they glow and lens.
     // The swirl draws first, so a falling star's debris reads over it.
-    for (const [geo, buf, n, fine] of [[swirlGeo, v.swirlBuf, v.swirlCount, 1.1 * (v.dpr ?? 1)], [tdeGeo, v.tdeBuf, v.tdeCount, 0]]) {
-      if (!(n > 0 && buf)) continue;
+    for (const [geo, buf, n, fine] of [[swirlGeo, v.swirlBuf, v.swirlCount, 1.1 * (v.dpr ?? 1)], [tdeGeo, v.tdeBuf, v.tdeCount, 0]] as [ParticleGeo, Float32Array | null | undefined, number | undefined, number][]) {
+      if (!(n! > 0 && buf)) continue;
       const p = P.tde;
       gl.useProgram(p.p);
       gl.uniformMatrix3fv(p.u.uRot, false, v.rot);
@@ -4718,12 +4847,12 @@ export async function makeRender(gl, opts = {}) {
       gl.uniform1f(p.u.uGain, Math.max(0.15, 1 - 0.85 * v.far));
       gl.uniform1f(p.u.uFine, fine);
       gl.bindBuffer(gl.ARRAY_BUFFER, geo.vbo);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf, 0, n * TDE_STRIDE);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, buf, 0, n! * TDE_STRIDE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.bindVertexArray(geo.vao);
       to(gl, hdr);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n * geo.div);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n! * geo.div);
       gl.bindVertexArray(null);
       gl.disable(gl.BLEND);
     }
@@ -4738,15 +4867,15 @@ export async function makeRender(gl, opts = {}) {
     const r = P.rays;
     if (v.band.rays > 0) {
       gl.useProgram(r.p);
-      bind(gl, r, 'uSrc', 0, holeRays ? raySrc : hdr);
+      bind(gl, r, 'uSrc', 0, holeRays ? raySrc! : hdr);
       gl.uniform2fv(r.u.uC, v.centre);
       gl.uniform1f(r.u.uThr, 0.45);
       gl.uniform1i(r.u.uRayN, Math.round(RAY_N * (v.march ?? 1)));
       tri(gl, rays, empty);
-    } else clearTo(rays, 0, 0, 0, 0);
+    } else clearTo(rays!, 0, 0, 0, 0);
 
     // The volume only when something lives in it: haze, corona, gas or beams.
-    const veilOn = v.veil?.[0] > 0;
+    const veilOn = v.veil?.[0]! > 0;
     const volOn = v.volDens > 0 || v.corona > 0 || v.gas[0] > 0 || v.lh[3] > 0 || veilOn;
     const vp = P.vol;
     if (volOn) {
@@ -4786,7 +4915,7 @@ export async function makeRender(gl, opts = {}) {
     }
     gl.uniform4fv(vp.u.uLh, v.lh);
     gl.uniform1f(vp.u.uFlashW, v.flashW);
-    gl.uniform4fv(vp.u.uVeil, veilOn ? v.veil : NO_VEIL);
+    gl.uniform4fv(vp.u.uVeil, veilOn ? v.veil! : NO_VEIL);
     if (veilOn) {
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_3D, veilTex());
@@ -4796,31 +4925,31 @@ export async function makeRender(gl, opts = {}) {
     tri(gl, volA, empty);
     const bp = P.blur;
     gl.useProgram(bp.p);
-    bind(gl, bp, 'uSrc', 0, volA);
+    bind(gl, bp, 'uSrc', 0, volA!);
     gl.uniform2f(bp.u.uStep, 1, 0);
     tri(gl, volB, empty);
-    bind(gl, bp, 'uSrc', 0, volB);
+    bind(gl, bp, 'uSrc', 0, volB!);
     gl.uniform2f(bp.u.uStep, 0, 1);
     tri(gl, volA, empty);
     // Blend this frame with the haze's history; the result becomes the new history.
     const ap = P.acc;
     gl.useProgram(ap.p);
-    bind(gl, ap, 'uCur', 0, volA);
-    bind(gl, ap, 'uHist', 1, volH);
+    bind(gl, ap, 'uCur', 0, volA!);
+    bind(gl, ap, 'uHist', 1, volH!);
     gl.uniform1f(ap.u.uW, histOk ? v.volHold ?? 0 : 0);
     tri(gl, volO, empty);
     [volH, volO] = [volO, volH];
     histOk = true;
-    } else { clearTo(volH, 0, 0, 0, 1); histOk = false; }
+    } else { clearTo(volH!, 0, 0, 0, 1); histOk = false; }
 
     const f = finalFor(v);
     if (!f) return false;
     gl.useProgram(f.p);
     bind(gl, f, 'uHdr', 0, hdr);
     bind(gl, f, 'uBloom', 1, bt);
-    bind(gl, f, 'uRays', 2, rays);
+    bind(gl, f, 'uRays', 2, rays!);
     bind(gl, f, 'uLut', 3, lutT);
-    bind(gl, f, 'uVol', 4, volH);
+    bind(gl, f, 'uVol', 4, volH!);
     if (f.u.uNeb) {
       gl.activeTexture(gl.TEXTURE5);
       gl.bindTexture(gl.TEXTURE_3D, nebT[nk] || noise);
@@ -4834,17 +4963,17 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(f.u.uBodyA, v.bodyA);
     gl.uniform4fv(f.u.uBodyB, v.bodyB);
     gl.uniform2fv(f.u.uBodyK, v.bodyK);
-    if (v.ship) { gl.uniform4fv(f.u.uShip, v.ship); gl.uniform4fv(f.u.uShip2, v.ship2); }
+    if (v.ship) { gl.uniform4fv(f.u.uShip, v.ship); gl.uniform4fv(f.u.uShip2, v.ship2!); }
     if (v.dot) gl.uniform4fv(f.u.uDot, v.dot);
     gl.uniform4fv(f.u.uComp, v.comp ?? [0, 0, 0, 0]);
     gl.uniform4fv(f.u.uCrowd, v.crowd ?? [0, 0, 0, 0]);
     gl.uniform4fv(f.u.uGal, v.gal ?? [0, 0, 0, 0]);
     gl.uniform4fv(f.u.uComp2, v.comp2 ?? [0, 0, 0, 0]);
     gl.uniform2fv(f.u.uCompR, v.compR ?? [0, 0]);
-    if (v.probe) { gl.uniform4fv(f.u.uProbe, v.probe); gl.uniform4fv(f.u.uProbe2, v.probe2); }
+    if (v.probe) { gl.uniform4fv(f.u.uProbe, v.probe); gl.uniform4fv(f.u.uProbe2, v.probe2!); }
     gl.uniform1f(f.u.uLens, v.lens);
     gl.uniform1f(f.u.uFull, v.full);
-    gl.uniform1f(f.u.uVeilF, v.veil?.[0] > 0 ? 1 : 0);
+    gl.uniform1f(f.u.uVeilF, v.veil?.[0]! > 0 ? 1 : 0);
     gl.uniform1f(f.u.uPearlF, v.band.pearl ?? 0);
     gl.uniform4fv(f.u.uCam, v.cam);
     gl.uniform1f(f.u.uDeep, v.deep ?? 1);
@@ -4897,10 +5026,10 @@ export async function makeRender(gl, opts = {}) {
     gl.useProgram(q.p);
     bind(gl, q, 'uSrc', 0, pp.src);
     bind(gl, q, 'uPrev', 1, prev);
-    gl.uniform4fv(q.u.uMv, v.post.mv);
-    gl.uniform1f(q.u.uBlur, v.post.blur);
+    gl.uniform4fv(q.u.uMv, v.post!.mv);
+    gl.uniform1f(q.u.uBlur, v.post!.blur);
     // The first frame has no history to blend.
-    gl.uniform1f(q.u.uBlend, pp.fresh ? 0 : v.post.blend);
+    gl.uniform1f(q.u.uBlend, pp.fresh ? 0 : v.post!.blend);
     tri(gl, next, empty);
     const c = PP.copy;
     gl.useProgram(c.p);
@@ -4916,7 +5045,7 @@ export async function makeRender(gl, opts = {}) {
 }
 
 // Replace one shader block without changing the live scene source.
-function portraitBlock(source, signature, body) {
+function portraitBlock(source: string, signature: string, body: string) {
   const start = source.indexOf(signature);
   if (start < 0) throw new Error(`Missing portrait shader block: ${signature}`);
   const open = source.indexOf('{', start);
@@ -4929,7 +5058,7 @@ function portraitBlock(source, signature, body) {
   return source.slice(0, open + 1) + body + source.slice(end - 1);
 }
 
-export function scenePortraitSky(on) {
+export function scenePortraitSky(on: Set<string>) {
   let source = skySource(on);
   source = portraitBlock(source, '} else {\n    float h = r - R;', ' hot = 0.0; cool = 0.0; ');
   source = source.replace('return vec4(hot, cool, st.x, st.y / max(st.x, 1e-6));', 'return vec4(hot, cool, 1.0 - tr, gone);');
@@ -4953,7 +5082,7 @@ export function scenePortraitSky(on) {
   return source;
 }
 
-export function scenePortraitFinal(kind) {
+export function scenePortraitFinal(kind: number) {
   let source = FINAL.replace('/*BOW_DEFINE*/', `#define BOW_KIND ${kind}`);
   source = portraitBlock(source, 'vec3 starfield(vec2 fc)', ' return vec3(0.0); ');
   source = portraitBlock(source, 'vec3 deepField(vec2 b, float k, vec3 ctr)', ' return vec3(0.0); ');

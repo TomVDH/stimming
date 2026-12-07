@@ -2,23 +2,70 @@
 // Loops rise and drain; giant prominences stand over the limb.
 // A tap flares a region or lifts a prominence off; a drag turns the sun.
 // Plan: docs/plans/starchart.md. Toy doc: docs/toys/starchart.md.
-import { initPage, whenVisible, pageReady, buildSteps, later, stage as mark, reduced, onReducedChange, audioKit, sound, pixelRatio } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-import { onContextLoss } from '../shared/gl.js';
-import { detail } from '../shared/detail.js';
-import { R, BCRIT, SPIN_UP, STARS, streamPath, NR, promPhase, bodySize, BODIES, magAxis, SPIN, SPIN_PERIOD, makeSun, strands, startFlare, stepFlares, MAX_FLARES, makeSite, flarePace, flareView, flareCurve, ARCADE, startEruption, stepProms, promApex, LIT_GAIN } from './sun.js';
-import { makeRender, MAX_CME } from './render.js';
-import { makeSound } from './sound.js';
-import { chartItems, fillPortraits } from './chart.js';
-import { glyph } from './glyphs.js';
-import { HOLD, CUE, RARE, EGGS, makeCarrington, carrington, CARR_END, makeDimming, dimming, DIM_END, SOUTH, makeVoice, stepVoice, makeSunshine, sunshine, SHIP_END, makeBlueDot, blueDot, DOT_END, DOT_FAR, makePrimes, primes, PULSES, PRIME_END, makeProbe, probe, stepProbe, PROBE_END, makeNotYet, notYet, stepNotYet, NY_PEAK, NY_END } from './eggs.js';
-import { makeRail } from './rail.js';
-import { makeClock } from './clock.js';
-import { makeSStars, YEAR_S } from './sstars.js';
-import { makeTde, resetTde, dropStar, stepTde, packTde } from './tde.js';
-import { makeInfall, stepInfall, packInfall, MAX_INFALL } from './infall.js';
-import { makeCard, makeArticle, loadArticles, CARD_STYLES } from './info.js';
-import { cardLines } from './facts.js';
+import { initPage, whenVisible, pageReady, buildSteps, later, stage as mark, reduced, onReducedChange, audioKit, sound, pixelRatio } from '../../shared/stim.js';
+import type { SettingRow } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { onContextLoss } from '../../shared/gl.js';
+import { detail } from '../../shared/detail.js';
+import { R, BCRIT, SPIN_UP, STARS, streamPath, NR, promPhase, bodySize, BODIES, magAxis, SPIN, SPIN_PERIOD, makeSun, strands, startFlare, stepFlares, MAX_FLARES, makeSite, flarePace, flareView, flareCurve, ARCADE, startEruption, stepProms, promApex, LIT_GAIN } from './sun.ts';
+import type { FlareSite, Prominence, Region, StarSpec } from './sun.ts';
+import { makeRender, MAX_CME } from './render.ts';
+import type { Renderer, RenderFrame } from './render.ts';
+import { makeSound } from './sound.ts';
+import { chartItems, fillPortraits } from './chart.ts';
+import { glyph } from './glyphs.ts';
+import { HOLD, CUE, RARE, EGGS, makeCarrington, carrington, CARR_END, makeDimming, dimming, DIM_END, SOUTH, makeVoice, stepVoice, makeSunshine, sunshine, SHIP_END, makeBlueDot, blueDot, DOT_END, DOT_FAR, makePrimes, primes, PULSES, PRIME_END, makeProbe, probe, stepProbe, PROBE_END, makeNotYet, notYet, stepNotYet, NY_PEAK, NY_END } from './eggs.ts';
+import type { EggState, VoiceEgg } from './eggs.ts';
+import { makeRail } from './rail.ts';
+import { makeClock } from './clock.ts';
+import { makeSStars, YEAR_S } from './sstars.ts';
+import { makeTde, resetTde, dropStar, stepTde, packTde } from './tde.ts';
+import { makeInfall, stepInfall, packInfall, MAX_INFALL } from './infall.ts';
+import { makeCard, makeArticle, loadArticles, CARD_STYLES } from './info.ts';
+import type { CardStyle } from '../../shared/catalog/types.ts';
+import { cardLines } from './facts.ts';
+
+type Vec3 = [number, number, number];
+type Mat3 = [Vec3, Vec3, Vec3];
+type Wide<T> = T extends string ? string : T extends number ? number : T extends boolean ? boolean : T;
+interface DeepEntry { Ls: number[]; zs: number[]; end: number; }
+interface CompanionSpec { r: number; ang: number; light: number; ramp: number; size?: number; }
+interface FitFrame { cx: number; cy: number; hw: number; psi?: number; }
+interface CmeState { c: number[]; t: number; k: number; sp: number; wide: number; fail: boolean; core: number; seed: number; }
+interface BurstState { c: number[]; t: number; k: number; seed: number; }
+interface FluidRun { t: number; dt: number; owner: Prominence; first: boolean; mode: string; }
+interface StarTray { open(on?: boolean): void; readonly isOpen: boolean; toggle(): void; sync(): void; }
+interface SolarQAHandle {
+  st: typeof st; sun: typeof sun; view: typeof view; cam: typeof cam; toggleLens: typeof toggleLens;
+  flare: (i?: number) => void; erupt: (i?: number) => void;
+  readonly loop: { raf: number; timer: number; drifting: number };
+  readonly zoom: number[];
+  readonly rate: (string | number)[];
+  place: (z: number) => typeof view;
+  readonly ui: typeof ui;
+  snap: () => Uint8Array;
+  readonly shown: (string | number)[];
+  readonly egg: EggState | null;
+  readonly rung: number;
+  readonly sound: { state: string; rest: number; gains: unknown; ac: AudioContextState | undefined };
+  readonly frameTime: number;
+  readonly load: (string | number)[][];
+}
+type MainFrame = RenderFrame & {
+  glare: number;
+  lift: number;
+  ship: Float32Array;
+  ship2: Float32Array;
+  dot: Float32Array;
+  probe: Float32Array;
+  probe2: Float32Array;
+  comp: Float32Array;
+  comp2: Float32Array;
+  compR?: Float32Array;
+  crowd?: Float32Array;
+  gal?: Float32Array;
+  veil: Float32Array;
+};
 
 // Dev rows show only when ?dev is added manually to the address.
 mark('libs');
@@ -28,7 +75,7 @@ const ID = 'starchart';
 try {
   const was = 'stimming.solarloop.', now = `stimming.${ID}.`;
   for (const k of Object.keys(localStorage)) {
-    if (k.startsWith(was) && localStorage.getItem(now + k.slice(was.length)) == null) localStorage.setItem(now + k.slice(was.length), localStorage.getItem(k));
+    if (k.startsWith(was) && localStorage.getItem(now + k.slice(was.length)) == null) localStorage.setItem(now + k.slice(was.length), localStorage.getItem(k)!);
   }
 } catch { /* private mode */ }
 // A stored Choir or Rumble off moves once into its slider, at 0 (stimming-40vn).
@@ -46,24 +93,24 @@ try {
   // Detail takes the old Volume detail, else Hole detail, else the site's Quality.
   const d = `stimming.${ID}.detail`, vd = `stimming.${ID}.volDetail`, hr = `stimming.${ID}.holeRes`;
   if (localStorage.getItem(d) == null) {
-    const was = localStorage.getItem(vd) ?? { 50: 'low', 75: 'std', 100: 'high' }[localStorage.getItem(hr)] ?? (localStorage.getItem('stimming.quality') === 'high' ? 'high' : null);
+    const was = localStorage.getItem(vd) ?? ({ 50: 'low', 75: 'std', 100: 'high' } as Record<string, string>)[localStorage.getItem(hr)!] ?? (localStorage.getItem('stimming.quality') === 'high' ? 'high' : null);
     if (was) localStorage.setItem(d, was);
   }
   localStorage.removeItem(vd); localStorage.removeItem(hr);
 } catch { /* private mode */ }
-const stage = document.getElementById('stage');
-const fail = stage.querySelector('.fail');
+const stage = document.getElementById('stage')!;
+const fail = stage.querySelector('.fail')!;
 const store = {
-  get(k) { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* private mode */ } },
+  get(k: string) { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } },
+  set(k: string, v: unknown) { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* private mode */ } },
 };
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 /* ---------- state ---------- */
 const savedStar = store.get('star');
 const savedAct = Number(store.get('activity'));
 const st = {
-  star: STARS[savedStar] ? savedStar : 'sun',
+  star: STARS[savedStar!] ? savedStar! : 'sun',
   activity: savedAct >= 0 && savedAct <= 100 && store.get('activity') !== null ? savedAct : 60,
   // The ambient clock: it runs while the toy drifts and stops asleep.
   time: 34,
@@ -85,33 +132,33 @@ const VELA_S = 0.0893;
  * The clock that a star shows, or null when nothing on it keeps time.
  * kind: rot, orb, s2 or spin; days: the true period; fit: the rate at 10x.
  */
-function clockOf(key) {
+function clockOf(key: string) {
   const B = STARS[key];
-  if (key === 'sgra') return { kind: 's2', days: S2_DAYS, fit: S_RATE };
-  if (B.ns) { const s = B.ns.real ?? VELA_S; return { kind: 'spin', days: s / 86400, fit: s / spinOf(B) }; }
+  if (key === 'sgra') return { kind: 's2' as const, days: S2_DAYS, fit: S_RATE };
+  if (B.ns) { const s = B.ns.real ?? VELA_S; return { kind: 'spin' as const, days: s / 86400, fit: s / spinOf(B) }; }
   // A tidally locked pair turns once per orbit.
   const days = B.day || B.shells?.orbit || B.beat?.days || 0;
   if (!days) return null;
   const f = clamp(Math.log(days / TURN_P[0]) / Math.log(TURN_P[1] / TURN_P[0]));
-  const kind = B.day && !B.bin && !B.pair ? 'rot' : 'orb';
+  const kind: 'rot' | 'orb' = B.day && !B.bin && !B.pair ? 'rot' : 'orb';
   return { kind, days, fit: days * 86400 / (TURN_S[0] + f * (TURN_S[1] - TURN_S[0])) };
 }
 // id, bar label, times the star's base; real time has none. Unknown stored speeds fall back to x10.
-const RATES = [['real', 'Real time', 0], ['x5', '×5', 5], ['x10', '×10', 10], ['x25', '×25', 25], ['x100', '×100', 100]];
+const RATES: [string, string, number][] = [['real', 'Real time', 0], ['x5', '×5', 5], ['x10', '×10', 10], ['x25', '×25', 25], ['x100', '×100', 100]];
 const savedRate = RATES.find(r => r[0] === store.get('rate'));
 const turn = { pick: savedRate ? savedRate[0] : 'x10', lr: 0, vr: 0, of: '' };
 // Activity in words (Tom, 2026-11-24): each step and the strength it sets, 0 to 100.
-const ACT_STEPS = [['quiet', 'Quiet', 25], ['active', 'Active', 60], ['stormy', 'Stormy', 95]];
+const ACT_STEPS: [string, string, number][] = [['quiet', 'Quiet', 25], ['active', 'Active', 60], ['stormy', 'Stormy', 95]];
 // The nearest step to a stored strength.
-const actStep = a => ACT_STEPS.reduce((b, x) => Math.abs(x[2] - a) < Math.abs(b[2] - a) ? x : b)[0];
+const actStep: (a: number) => string = a => ACT_STEPS.reduce((b, x) => Math.abs(x[2] - a) < Math.abs(b[2] - a) ? x : b)[0];
 /* ---------- weather: tap storms and quiet spells (Tom, 2026-12-06) ---------- */
 // Six taps on the surface inside 6 s bring a storm for 40 s.
 const STORM = { taps: 6, win: 6, len: 40, act: 95 };
 // A quiet spell comes every 45 to 60 s and lasts up to 30 s.
-const QUIET = { gap: [45, 60], len: [12, 30], act: 25 };
-const span = ([a, b]) => a + (b - a) * Math.random();
+const QUIET: { gap: [number, number]; len: [number, number]; act: number } = { gap: [45, 60], len: [12, 30], act: 25 };
+const span = ([a, b]: [number, number]) => a + (b - a) * Math.random();
 // The frame draws mood.act, the eased activity.
-const mood = { kind: '', left: 0, next: span(QUIET.gap), taps: [], act: -1 };
+const mood: { kind: string; left: number; next: number; taps: number[]; act: number } = { kind: '', left: 0, next: span(QUIET.gap), taps: [], act: -1 };
 // A tap on the surface counts toward a storm; a new storm restarts the 40 s.
 function stormTap() {
   const t = performance.now() / 1000;
@@ -121,7 +168,7 @@ function stormTap() {
   Object.assign(mood, { kind: 'storm', left: STORM.len, taps: [] });
 }
 // Steps the weather clock; returns true while the activity still eases.
-function stepMood(dt, drifting) {
+function stepMood(dt: number, drifting: number) {
   if (mood.act < 0) mood.act = st.activity;
   if (mood.kind) {
     // A storm counts down in real time; a quiet spell only while the star drifts.
@@ -137,13 +184,13 @@ function stepMood(dt, drifting) {
 // Settings > Motion: Slow slows the drift and draws it at 15 frames a second.
 const calmMotion = () => gv('motion', 'lively') === 'slow';
 // The turn button: a circular arrow, then the rate in words (Tom, 2026-11-24).
-const rateText = () => RATES.find(r => r[0] === turn.pick)[1];
+const rateText = () => RATES.find(r => r[0] === turn.pick)![1];
 const TURN_ICON = '<svg class="sl-turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.8v3.4h-3.4"/></svg>';
 const rateLabel = () => `${TURN_ICON}<span>${rateText()}</span>`;
 // The log of a star's rate at 10x; 4 when the star keeps no time.
-const fitLog = key => Math.log10(clockOf(key)?.fit ?? 1e4);
-const rateLog = key => {
-  const k = RATES.find(r => r[0] === turn.pick)[2];
+const fitLog: (key: string) => number = key => Math.log10(clockOf(key)?.fit ?? 1e4);
+const rateLog: (key: string) => number = key => {
+  const k = RATES.find(r => r[0] === turn.pick)![2];
   return k ? fitLog(key) + Math.log10(k / 10) : 0;
 };
 const sun = makeSun();
@@ -151,7 +198,7 @@ const sun = makeSun();
 let shown = st.star;
 sizeProms();
 // The switch dip: the frame darkens, the star swaps, the light returns.
-let dip = null;
+let dip: { t: number } | null = null;
 // Down 0.4 s and up 1.1 s: a little longer, so the choir crossfade has room (Tom, 2026-11-24).
 const DIP_DOWN = 0.4, DIP_UP = 1.1;
 // The dip's light, from 1 down to full black and back (Tom, 2026-11-24).
@@ -167,24 +214,24 @@ let cardAfter = 0;
 // Tidal-disruption star drops for black holes and quasars (stimming-qhnp).
 const tde = makeTde();
 // Gas that swirls into a black hole from the full view inward (stimming-840x).
-let infall = null;
+let infall: ReturnType<typeof makeInfall> | null = null;
 // The last tapped star's hit on the disc: tear point and age in seconds.
-let hit = null;
+let hit: { x: number; z: number; age: number } | null = null;
 const HIT_LIFE = 4;
 // The swirl fades in from z 1.4, past the full view, to full light at z 0.5.
 const swirlIn = () => { const t = clamp((1.4 - cam.z) / 0.9); return t * t * (3 - 2 * t); };
 // How many swirl particles live: Calm halves them.
 const swirlCount = () => Math.round(MAX_INFALL * Math.min(1, fxv('fxSwirl')) * (calmMotion() ? 0.5 : 1));
 // The CMEs in flight: a direction in the camera's frame, an age, a light and a seed.
-const cmes = [];
+const cmes: CmeState[] = [];
 // A flare star's superflare: its region, age and strength, or null.
-let sup = null;
+let sup: { rg: FlareSite; t: number; k: number } | null = null;
 // A supergiant's dust puff: its region, age and weight, or null.
-let puff = null;
+let puff: { rg: FlareSite; t: number; k: number } | null = null;
 // Bursts of wind clumps, at most two: a camera-frame direction, age, weight and seed each.
-const bursts = [];
+const bursts: BurstState[] = [];
 // A young star's accretion burst: the tapped side in the star's frame, age and weight, or null.
-let accr = null;
+let accr: { c: number[]; t: number; k: number } | null = null;
 // A new star starts calm: no flare, eruption or falling star carries over unseen.
 function clearActivity() {
   sun.flares.length = 0;
@@ -206,7 +253,7 @@ function sizeProms() {
   for (const p of sun.proms) { p.h0 ??= p.h; p.len0 ??= p.len; p.h = p.h0 * z; p.len = p.len0 * z; }
 }
 // Steps the dip; the star swaps at the dark point. True while it runs.
-function stepDip(dt) {
+function stepDip(dt: number) {
   if (shown !== st.star && !dip) {
     // Reduced motion and the first frame swap at once.
     if (calm || !started) { shown = st.star; clearActivity(); applyView(); return false; }
@@ -237,7 +284,7 @@ function glideIn() {
 }
 // Steps the glide: no jolt at either end, an even pace between.
 function stepGlide() {
-  const { from, t0 } = cam.glide, k = clamp((performance.now() - t0) / GLIDE_MS);
+  const { from, t0 } = cam.glide as { from: number; t0: number }, k = clamp((performance.now() - t0) / GLIDE_MS);
   const s = k * k * k * (k * (6 * k - 15) + 10), ds = 30 * k * k * (k - 1) * (k - 1);
   cam.z = cam.aim = from + (cam.to - from) * s;
   // The followers take over at this speed if a hand zoom interrupts.
@@ -253,13 +300,13 @@ function toQuarter() {
 // The fluid probe (spike stimming-8gez): Fire's fluid as the haze round a prominence, only with ?fluid.
 const FLUID = new URLSearchParams(location.search).has('fluid');
 // The fluid's run: its clock and the prominence it lives on, or null.
-let fluidRun = null;
-function startFluid(p) {
+let fluidRun: FluidRun | null = null;
+function startFluid(p: Prominence) {
   fluidRun = { t: 0, dt: 0, owner: p, first: true, mode: cam.mode };
 }
 // The prominence nearest the middle of the stage that stands in view.
 function promInView() {
-  let best = null, bd = Infinity;
+  let best: Prominence | null = null, bd = Infinity;
   for (const p of sun.proms) {
     const v = toView(p.c.map(x => x * (R + p.h * 0.5)));
     const [x, y] = toCss(v);
@@ -270,7 +317,7 @@ function promInView() {
   return best;
 }
 
-let gl = null, ren = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
+let gl: WebGL2RenderingContext | null = null, ren: Renderer | null = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
 let cssW = 1, cssH = 1, started = false, lastInput = 0, drifting = 1;
 // True while the last frame moved by input or an event; idle work waits on it.
 let busy = false;
@@ -281,7 +328,7 @@ const view = { cx: 0, cy: R, hw: 280, hh: 175, W: 1, H: 1, asp: 1.6 };
 // z is 0 on the long lens, 1 on the wide view, 2 on the full star.
 // Past 2 the full view pulls back: z 6 is 32 times farther (Tom, 2026-11-24).
 // The pull-back moves about as fast per step as the views before it.
-const VIEWS = ['long', 'wide', 'full'];
+const VIEWS: readonly ['long', 'wide', 'full'] = ['long', 'wide', 'full'];
 const Z_MAX = 6;
 // Past x32 a second push goes on into the deep (Tom, 2026-12-06).
 // z 10 stands about a million times back.
@@ -293,12 +340,12 @@ const DEEP_RATE = 3.75;
 // On the Sun it slows round the heliopause, so the crossing takes several ticks (Tom, 2026-12-06).
 const L_END = 20, HELIO_L = 14;
 // A star whose true size outgrows the frame runs on to its own end.
-function deepTable(slow, at = HELIO_L, end = L_END) {
+function deepTable(slow: number, at = HELIO_L, end = L_END): DeepEntry {
   const N = 600, h = (end - 5) / N, g0 = 1 / 1.875;
-  const G = L => Math.exp(-((L - at) ** 2));
-  const k = L => Math.exp(-(L - 5) / 1.5);
+  const G: (L: number) => number = L => Math.exp(-((L - at) ** 2));
+  const k: (L: number) => number = L => Math.exp(-(L - 5) / 1.5);
   // Steps of z per doubling: c, the slow bump, and the start's pace fading out.
-  const a = L => g0 * k(L), b = L => 1 + slow * G(L) - k(L);
+  const a: (L: number) => number = L => g0 * k(L), b: (L: number) => number = L => 1 + slow * G(L) - k(L);
   let A = 0, B = 0;
   for (let i = 0; i < N; i++) { const L = 5 + (i + 0.5) * h; A += a(L) * h; B += b(L) * h; }
   const c = (Z_DEEP - Z_MAX - A) / B;
@@ -309,7 +356,7 @@ function deepTable(slow, at = HELIO_L, end = L_END) {
 // A star with a far stage slows the deep round it: the doublings, how much, and the deep's end (Tom, 2026-12-06).
 // The Sun's heliopause; Zeta Ophiuchi's bow shock as it sweeps in; Mira's tail as it spans the frame.
 // The Ring runs on to 27 doublings and the Crab to 37, so each true nebula ends as a patch.
-const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [12, 1.2], mira: [12, 1.2], ring: [24, 0, 27], crab: [30, 0, 37] };
+const DEEP_STAGE: Record<string, [number, number, number?]> = { sun: [HELIO_L, 1.2], zetaoph: [12, 1.2], mira: [12, 1.2], ring: [24, 0, 27], crab: [30, 0, 37] };
 // A nebula's or arc's true size in R: it grows from its toy size to this across the whole zoom.
 // It grows a little slower than the view, so it shrinks on screen to a patch (Tom, 2026-12-06).
 // Polaris's companions, in R from it: Ab, an F6 dwarf 18 AU out; B, an F3 dwarf 2,400 AU out.
@@ -319,7 +366,7 @@ const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [12, 1.2], mira: [12, 1.2], r
 // Luhman 16B: a T dwarf as bright as A, 3.5 AU out.
 // Procyon B: a white dwarf 15 AU out, ten magnitudes fainter than A.
 // WR 140's Wolf-Rayet star beside the O star; close in, as the shells are not to scale.
-const COMPANIONS = {
+const COMPANIONS: Record<string, CompanionSpec[]> = {
   polaris: [{ r: 84, ang: 2.2, light: 0.6, ramp: 2.2 }, { r: 11150, ang: -0.5, light: 0.75, ramp: 2.4 }],
   cygx1: [{ r: 184000, ang: 2.5, light: 1, ramp: 2.4, size: 94000 }],
   luhman: [{ r: 7500, ang: 0.8, light: 3, ramp: 5 }],
@@ -329,19 +376,19 @@ const COMPANIONS = {
 // Fomalhaut's: its main belt's radius, 140 AU.
 // A lens scene is the view from the earth, with no true size: it grows 2^16 times.
 // So it ends as a small patch of arcs and cluster galaxies (Tom, 2026-12-06).
-const TRUE_SIZE = { ring: 4.2e8, crab: 5.2e12, zetaoph: 850000, mira: 8100, fomalhaut: 16000, earendel: 520 * 2 ** 16, mothra: 460 * 2 ** 16, uhz1: 520 * 2 ** 16, momz14: 520 * 2 ** 16, eincross: 820 * 2 ** 16 };
-const bowSize = (id, size) => {
+const TRUE_SIZE: Record<string, number> = { ring: 4.2e8, crab: 5.2e12, zetaoph: 850000, mira: 8100, fomalhaut: 16000, earendel: 520 * 2 ** 16, mothra: 460 * 2 ** 16, uhz1: 520 * 2 ** 16, momz14: 520 * 2 ** 16, eincross: 820 * 2 ** 16 };
+const bowSize = (id: string, size: number) => {
   const T = TRUE_SIZE[id];
   return T ? size * (T / size) ** clamp(Math.log2(pullBack(cam.z)) / deepEnd()) : size;
 };
-const DEEP = { base: deepTable(0) };
+const DEEP: Record<string, DeepEntry> = { base: deepTable(0) };
 for (const [id, [L, k, end]] of Object.entries(DEEP_STAGE)) DEEP[id] = deepTable(k, L, end);
 // The z at L doublings on a deep table.
-const zAtL = (t, L) => t.zs[Math.round((L - 5) / (t.end - 5) * (t.zs.length - 1))];
+const zAtL = (t: DeepEntry, L: number) => t.zs[Math.round((L - 5) / (t.end - 5) * (t.zs.length - 1))];
 // The shown star's deep end.
 const deepEnd = () => (DEEP[shown] ?? DEEP.base).end;
 // Doublings from the full star at a deep z, read off the shown star's table.
-function deepL(z) {
+function deepL(z: number) {
   const { Ls, zs } = DEEP[shown] ?? DEEP.base;
   if (z <= Z_MAX) return 5;
   let lo = 0, hi = zs.length - 1;
@@ -349,12 +396,15 @@ function deepL(z) {
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (zs[m] <= z) lo = m; else hi = m; }
   return Ls[lo] + (Ls[hi] - Ls[lo]) * (z - zs[lo]) / (zs[hi] - zs[lo]);
 }
-const fit = { long: { cx: 0, cy: 0, hw: 280, psi: 0 }, longH: { cx: 0, cy: 0, hw: 280 }, wide: { cx: 0, cy: R, hw: 520 }, full: { cx: 0, cy: 0, hw: 1100 } };
+const fit: Record<string, FitFrame> = { long: { cx: 0, cy: 0, hw: 280, psi: 0 }, longH: { cx: 0, cy: 0, hw: 280 }, wide: { cx: 0, cy: R, hw: 520 }, full: { cx: 0, cy: 0, hw: 1100 } };
 // Every visit opens far out and glides in to the full star (Tom, 2026-11-24).
 const z0 = Z_MAX;
 // The zoom rides two critically damped followers: aim follows to, z follows aim.
 // Every input sets to; the camera never overshoots and never jolts.
-const cam = {
+const cam: {
+  z: number; aim: number; to: number; from: number; v: number; va: number; moving: boolean;
+  glide: false | { from: number; t0: number }; snap: boolean; arrived?: boolean; readonly mode: 'long' | 'wide' | 'full';
+} = {
   z: z0, aim: z0, to: z0,
   // Where the current move began.
   from: z0,
@@ -367,24 +417,24 @@ const cam = {
   // The nearest stop names the framing.
   get mode() { return VIEWS[Math.min(2, Math.round(this.z))]; },
 };
-const ease = t => t * t * (3 - 2 * t);
+const ease: (t: number) => number = t => t * t * (3 - 2 * t);
 // How much of a framing is in the current view, from 0 to 1; the weights add to 1.
-const weight = name => {
+const weight: (name: 'long' | 'wide' | 'full') => number = name => {
   const z = Math.min(cam.z, 2), i = VIEWS.indexOf(name);
   if (i === 0) return 1 - ease(clamp(z));
   if (i === 2) return ease(clamp(z - 1));
   return z <= 1 ? ease(clamp(z)) : 1 - ease(clamp(z - 1));
 };
 // How far the full view pulls back at z.
-const pullBack = z => 2 ** (z <= Z_MAX ? Math.max(0, z - 2) * 1.25 : deepL(z));
+const pullBack: (z: number) => number = z => 2 ** (z <= Z_MAX ? Math.max(0, z - 2) * 1.25 : deepL(z));
 // The stops' pull-back: one stop past x32 on the even deep rate, for the curve's slope there.
-const pullStop = i => 2 ** (Math.max(0, Math.min(i, Z_MAX) - 2) * 1.25 + Math.max(0, i - Z_MAX) * DEEP_RATE);
+const pullStop: (i: number) => number = i => 2 ** (Math.max(0, Math.min(i, Z_MAX) - 2) * 1.25 + Math.max(0, i - Z_MAX) * DEEP_RATE);
 // A far galaxy has no near view: its zoom stops at the full view (Tom, 2026-11-25).
 const zLo = () => STARS[shown]?.far ? 2 : 0;
 // How far out the view is: 0 on the full star, 1 at x32.
-const farAt = z => ease(clamp((z - 2) / 4));
+const farAt: (z: number) => number = z => ease(clamp((z - 2) / 4));
 // Real light: 0 up close, where the star is masked; full by x16.
-const realAt = z => ease(clamp((z - 1.2) / 4));
+const realAt: (z: number) => number = z => ease(clamp((z - 1.2) / 4));
 // Far out the drag no longer turns the star; the mouse sways the lens instead.
 const canTurn = () => cam.mode !== 'long' && farAt(cam.z) < 0.5;
 // The far glare's radius, a share of the frame's height, by brightness (Tom, 2026-12-06).
@@ -394,16 +444,16 @@ const GLARE_A = 0.039, GLARE_END = 21;
 // A star faint beside its own nebula keeps a smaller glare (Tom, 2026-12-06).
 // The Ring's white dwarf is magnitude 15 in a nebula of magnitude 9; the Crab's pulsar 16 in one of 8.4.
 // A lensed star shows only through the lens's magnification, so its glare stays small.
-const GLARE_STAR = { ring: 0.3, crab: 0.3, earendel: 0.1, mothra: 0.1, uhz1: 0.1, momz14: 0.1, eincross: 0.1 };
+const GLARE_STAR: Record<string, number> = { ring: 0.3, crab: 0.3, earendel: 0.1, mothra: 0.1, uhz1: 0.1, momz14: 0.1, eincross: 0.1 };
 // Its far flare and lens streak dim too, so the scene reads round it.
-const FAR_LIGHT = { earendel: 0.25, mothra: 0.25, uhz1: 0.25, momz14: 0.25, eincross: 0.25 };
-const glareAt = z => GLARE_A * fxv('fxFarSize') * (GLARE_STAR[shown] ?? 1) * Math.max(0, 1 - Math.log2(pullBack(z)) / (GLARE_END + deepEnd() - L_END));
+const FAR_LIGHT: Record<string, number> = { earendel: 0.25, mothra: 0.25, uhz1: 0.25, momz14: 0.25, eincross: 0.25 };
+const glareAt: (z: number) => number = z => GLARE_A * fxv('fxFarSize') * (GLARE_STAR[shown] ?? 1) * Math.max(0, 1 - Math.log2(pullBack(z)) / (GLARE_END + deepEnd() - L_END));
 // The deep: 1 up to x32, 0 at the farthest zoom (Tom, 2026-12-06).
 // Past x32 the flare dims and shrinks until the star is a dot among the stars.
-const deepAt = z => 1 - clamp((deepL(z) - 5) / (deepEnd() - 5));
+const deepAt: (z: number) => number = z => 1 - clamp((deepL(z) - 5) / (deepEnd() - 5));
 // A pull-back as words: x5.7, x32.
-const pullText = z => { const k = pullBack(z); return `×${k < 9.95 ? k.toFixed(1) : Math.round(k).toLocaleString('en')}`; };
-function fitView(w, h, top = 0, bottom = 0) {
+const pullText: (z: number) => string = z => { const k = pullBack(z); return `×${k < 9.95 ? k.toFixed(1) : Math.round(k).toLocaleString('en')}`; };
+function fitView(w: number, h: number, top = 0, bottom = 0) {
   const asp = w / h;
   const narrow = asp < 0.8;
   view.asp = asp;
@@ -446,11 +496,11 @@ function stops() {
 }
 // A monotone cubic (Fritsch and Carlson): smooth through every stop, never past one.
 // The camera keeps its speed through a stop, so no stop is a detent.
-function pchip(ys, z) {
+function pchip(ys: number[], z: number) {
   const n = ys.length - 1, i = Math.min(n - 1, Math.floor(z)), t = z - i;
   const d = ys.slice(1).map((y, k) => y - ys[k]);
   // The end stops are left and reached at rest, so the long lens never snaps away (Tom, 2026-11-24).
-  const m = k => {
+  const m: (k: number) => number = k => {
     if (k === 0 || k === n) return 0;
     const a = d[k - 1], b = d[k];
     return a * b <= 0 ? 0 : 2 * a * b / (a + b);
@@ -483,14 +533,14 @@ function applyView() {
 // So the drift carries it on to the right, never back: no left-right jiggle.
 const OFF = { x: -0.18, y: 0.18 };
 // Zero at the full star, whole by 3.6, back to zero over the deep's last doublings.
-const offAt = z => ease(clamp((z - 2) / 1.6)) * (1 - ease(clamp((deepL(z) - deepEnd() + 7) / 6)));
+const offAt: (z: number) => number = z => ease(clamp((z - 2) / 1.6)) * (1 - ease(clamp((deepL(z) - deepEnd() + 7) / 6)));
 // The camera's sway (Tom, 2026-11-24): a slow drift of the view, as a share of its half width.
 const drift = { x: 0, y: 0, t: 0 };
 // Its size at the quarter cut; it halves by the half view and fades out by the full star.
 const DRIFT_A = 0.006;
-const driftWeight = z => z <= 1 ? 1 - 0.5 * ease(clamp(z)) : 0.5 * (1 - ease(clamp(z - 1)));
+const driftWeight: (z: number) => number = z => z <= 1 ? 1 - 0.5 * ease(clamp(z)) : 0.5 * (1 - ease(clamp(z - 1)));
 // Steps the sway with the drift clock; true while it moves.
-function stepDrift(dt) {
+function stepDrift(dt: number) {
   const a = calm ? 0 : DRIFT_A * driftWeight(cam.z);
   if (a <= 0 && !drift.x && !drift.y) return false;
   drift.t += dt * drifting;
@@ -518,9 +568,9 @@ const GAP = 220, PUSH = 0.06;
 // A hand gesture leads the view by one stop at most.
 // A fling cannot run the target to the end, so the view stops close to the hand.
 const LEAD = 1;
-const stick = { at: null, dir: 0, armed: false, push: 0, last: 0 };
+const stick: { at: number | null; dir: number; armed: boolean; push: number; last: number } = { at: null, dir: 0, armed: false, push: 0, last: 0 };
 let settle = 0;
-function zoomBy(dz) {
+function zoomBy(dz: number) {
   if (starTray()?.isOpen || !dz) return;
   const now = performance.now(), fresh = now - stick.last > GAP, dir = Math.sign(dz);
   stick.last = now;
@@ -549,7 +599,7 @@ function zoomBy(dz) {
   }, 160);
 }
 // Every zoom input sets the target here; the followers carry the view.
-function springTo(z) {
+function springTo(z: number) {
   z = clamp(z, zLo(), Z_DEEP);
   // A glide-in ends at any new target, and so does a magnet's quick catch.
   cam.glide = false;
@@ -574,7 +624,7 @@ function springTo(z) {
 }
 // One critically damped step toward x (the SmoothDamp integral); T is its time constant.
 // Firm: the step never passes X.
-function follow(x, X, v, T, dt, firm = false) {
+function follow(x: number, X: number, v: number, T: number, dt: number, firm = false): [number, number] {
   const w = 2 / T, k = w * dt, e = 1 / (1 + k + 0.48 * k * k + 0.235 * k * k * k);
   const c = x - X;
   // Faster than w|c| toward X runs past it; firm caps the speed there.
@@ -591,7 +641,7 @@ const ZOOM_T = 0.19;
 const ZOOM_IN = 1.18;
 // Steps both followers; true while the zoom moves.
 // Steps the two followers toward the target.
-function stepFollow(dt) {
+function stepFollow(dt: number) {
   const T = ZOOM_T * gv('zoomWeight', 2) * (cam.to < cam.z ? ZOOM_IN : 1) * (cam.snap ? 0.85 : 1);
   [cam.aim, cam.va] = follow(cam.aim, cam.to, cam.va, T, dt, true);
   [cam.z, cam.v] = follow(cam.z, cam.aim, cam.v, T, dt, true);
@@ -600,7 +650,7 @@ function stepFollow(dt) {
     cam.z = cam.aim = cam.to; cam.v = cam.va = 0; cam.moving = false;
   }
 }
-function stepZoom(dt) {
+function stepZoom(dt: number) {
   if (!cam.moving) return false;
   if (cam.glide) stepGlide(); else stepFollow(dt);
   arrive();
@@ -608,11 +658,11 @@ function stepZoom(dt) {
   rail.show(cam.z, cam.to);
   return true;
 }
-const mul = (A, B) => A.map(row => [0, 1, 2].map(c => row[0] * B[0][c] + row[1] * B[1][c] + row[2] * B[2][c]));
+const mul = (A: number[][], B: number[][]): Mat3 => A.map(row => [0, 1, 2].map(c => row[0] * B[0][c] + row[1] * B[1][c] + row[2] * B[2][c])) as Mat3;
 // Rotation, star frame to view frame: a pitch about x after a yaw about y.
-let M = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+let M: Mat3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 // The camera's own turn (the drag), without the star's spin: far things hang in it.
-let CAM = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+let CAM: Mat3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 function setRot() {
   const cp = Math.cos(st.pitch), sp = Math.sin(st.pitch), cy = Math.cos(st.yaw), sy = Math.sin(st.yaw);
   const rx = [[1, 0, 0], [0, cp, -sp], [0, sp, cp]];
@@ -632,13 +682,13 @@ function setRot() {
   }
 }
 // True for the pulsar: its whole body turns in M.
-const pulsarTurns = B => !!B.ns;
+const pulsarTurns: (B: StarSpec) => boolean = B => !!B.ns;
 // One turn on screen, in s: the Vela pulsar's is slowed; a magnetar's is true.
-function spinOf(B) { return B.ns?.spin ?? SPIN_PERIOD; }
+function spinOf(B: StarSpec) { return B.ns?.spin ?? SPIN_PERIOD; }
 // The magnetic axis in the star's frame: fixed on the body, which turns in M.
 const magNow = () => magAxis(0);
 // A turn by angle a about the axis u (Rodrigues).
-function axisTurn(u, a) {
+function axisTurn(u: number[], a: number): Mat3 {
   const l = Math.hypot(u[0], u[1], u[2]), x = u[0] / l, y = u[1] / l, z = u[2] / l;
   const c = Math.cos(a), s = Math.sin(a), t = 1 - c;
   return [[t * x * x + c, t * x * y - s * z, t * x * z + s * y],
@@ -646,38 +696,38 @@ function axisTurn(u, a) {
     [t * x * z - s * y, t * y * z + s * x, t * z * z + c]];
 }
 // A point in the camera's frame to the view, without the star's spin.
-const camView = p => [0, 1, 2].map(r => CAM[r][0] * p[0] + CAM[r][1] * p[1] + CAM[r][2] * p[2]);
-const toView = p => [0, 1, 2].map(r => M[r][0] * p[0] + M[r][1] * p[1] + M[r][2] * p[2]);
+const camView: (p: number[]) => Vec3 = p => [0, 1, 2].map(r => CAM[r][0] * p[0] + CAM[r][1] * p[1] + CAM[r][2] * p[2]) as Vec3;
+const toView: (p: number[]) => Vec3 = p => [0, 1, 2].map(r => M[r][0] * p[0] + M[r][1] * p[1] + M[r][2] * p[2]) as Vec3;
 // A view point to stage CSS pixels, y down.
 // The pulsar bends its own light: a point psi round the star shows at angle a on screen,
 // with cos a = 1 - (1 - cos psi)(1 - u) (Beloborodov 2002), as the shader draws its crust.
 // The bent point keeps its distance; z is negative only where the light cannot reach the eye.
-function bendV(v) {
+function bendV(v: Vec3): Vec3 {
   const B = STARS[shown];
   if (!pulsarTurns(B)) return v;
   const rho = Math.hypot(v[0], v[1], v[2]), q = Math.hypot(v[0], v[1]);
   if (rho < 1e-6 || q < 1e-9) return v;
-  const ca = 1 - (1 - v[2] / rho) * (1 - B.ns.u);
+  const ca = 1 - (1 - v[2] / rho) * (1 - B.ns!.u);
   const k = rho * Math.sqrt(Math.max(0, 1 - ca * ca)) / q;
   return [v[0] * k, v[1] * k, ca * rho];
 }
-const toCss = v0 => { const v = bendV(v0); return [((v[0] - view.cx) / view.hw * 0.5 + 0.5) * cssW, (0.5 - (v[1] - view.cy) / view.hh * 0.5) * cssH]; };
+const toCss: (v0: Vec3) => [number, number] = v0 => { const v = bendV(v0); return [((v[0] - view.cx) / view.hw * 0.5 + 0.5) * cssW, (0.5 - (v[1] - view.cy) / view.hh * 0.5) * cssH]; };
 // The sun hides a point behind it.
-const hidden = v0 => { const v = bendV(v0); return Math.hypot(v[0], v[1]) < R && v[2] < 0; };
+const hidden: (v0: Vec3) => boolean = v0 => { const v = bendV(v0); return Math.hypot(v[0], v[1]) < R && v[2] < 0; };
 // The point a region shows: its centre on the near side, its loop tops behind the limb.
-function regionPoint(rg) {
+function regionPoint(rg: FlareSite) {
   const c = toView(rg.c.map(x => x * R));
   if (!hidden(c)) return { v: c, front: true };
   return { v: toView(rg.c.map(x => x * (R + rg.span[1] * 0.9))), front: false };
 }
 
-if (new URLSearchParams(location.search).has('qa')) globalThis.__solar = { st, sun, view, cam, toggleLens, flare: i => flareAt(sun.regions[i ?? 0]), erupt: i => eruptAt(sun.proms[i ?? 0]), get loop() { return { raf, timer, drifting } }, get zoom() { return [cam.z, cam.to]; }, get rate() { return [turn.pick, 10 ** turn.lr]; }, place: z => { cam.z = z; applyView(); return { ...view }; }, get ui() { return ui; }, snap: () => { draw(); const px = new Uint8Array(view.W * view.H * 4); gl.readPixels(0, 0, view.W, view.H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; }, get shown() { return [shown, dip?.t ?? -1]; }, get egg() { return egg; }, get rung() { return D.rung; }, get sound() { return { state: soundState, rest: snd.rest, gains: snd.restGains, ac: kit.ac?.state }; }, get frameTime() { return D.frameTime; }, get load() { return performance.getEntriesByType('mark').filter(m => m.name.startsWith('stim:')).map(m => [m.name, Math.round(m.startTime)]); } };
+if (new URLSearchParams(location.search).has('qa')) (globalThis as { __solar?: SolarQAHandle }).__solar = { st, sun, view, cam, toggleLens, flare: i => flareAt(sun.regions[i ?? 0]), erupt: i => eruptAt(sun.proms[i ?? 0]), get loop() { return { raf, timer, drifting } }, get zoom() { return [cam.z, cam.to]; }, get rate() { return [turn.pick, 10 ** turn.lr]; }, place: z => { cam.z = z; applyView(); return { ...view }; }, get ui() { return ui; }, snap: () => { draw(); const px = new Uint8Array(view.W * view.H * 4); gl!.readPixels(0, 0, view.W, view.H, gl!.RGBA, gl!.UNSIGNED_BYTE, px); return px; }, get shown() { return [shown, dip?.t ?? -1]; }, get egg() { return egg; }, get rung() { return D.rung; }, get sound() { return { state: soundState, rest: snd.rest, gains: snd.restGains, ac: kit.ac?.state }; }, get frameTime() { return D.frameTime; }, get load() { return performance.getEntriesByType('mark').filter(m => m.name.startsWith('stim:')).map(m => [m.name, Math.round(m.startTime)]); } };
 
 /* ---------- dev: post effect knobs, 1 is the house default ---------- */
 // id, group, label, min, max, default.
 // id, group, label, min, max, default, reach, hint.
 // reach stretches the range above 1, so a subtle effect shows at the top; 1 stays the house look.
-const FX = [
+const FX: [string, string, string, number, number, number, number, string][] = [
   ['fxExpo', 'Post', 'Exposure', 0.3, 2, 1, 1, 'Overall brightness, before the tone curve.'],
   ['fxBloom', 'Post', 'Bloom', 0, 3, 1, 6, 'The soft glow bright light spills into its surroundings.'],
   // A share from 0 to 1, not a multiplier; 0.4 is the house look.
@@ -721,34 +771,34 @@ const FX = [
 // The grade rows: a tone curve, a sun-glare look, and three sliders.
 const TONES = [['0', 'Film'], ['1', 'ACES'], ['2', 'AgX']];
 const LOOKS = [['0', 'None'], ['1', 'Furnace'], ['2', 'Viewing glass'], ['3', 'Bleach'], ['4', 'Gold haze']];
-const GRADE = [['fxContrast', 'Contrast', 0.3, 2, 1], ['fxSat', 'Saturation', 0, 2, 1], ['fxWarm', 'Warmth', -1, 1, 0]];
-const gradeRows = () => [
+const GRADE: [string, string, number, number, number][] = [['fxContrast', 'Contrast', 0.3, 2, 1], ['fxSat', 'Saturation', 0, 2, 1], ['fxWarm', 'Warmth', -1, 1, 0]];
+const gradeRows = (): SettingRow[] => [
   { type: 'choice', id: 'fxTone', group: 'Grade', label: 'Tone map', value: '1', options: TONES.map(([value, label]) => ({ value, label })), persist: true, onPick: () => poke() },
   { type: 'choice', id: 'fxLook', group: 'Grade', label: 'Look', value: '0', display: 'stepper', options: LOOKS.map(([value, label]) => ({ value, label })), persist: true, onPick: () => poke() },
-  ...GRADE.map(([id, label, min, max, value]) => ({ type: 'slider', id, group: 'Grade', label, min, max, step: 0.05, value, persist: true, onInput: () => poke() })),
+  ...GRADE.map(([id, label, min, max, value]): SettingRow => ({ type: 'slider', id, group: 'Grade', label, min, max, step: 0.05, value, persist: true, onInput: () => poke() })),
   { type: 'button', id: 'gradeReset', group: 'Grade', label: 'Defaults', text: 'Reset', onClick: () => {
     ui.setting?.('fxTone')?.set('1', true); ui.setting?.('fxLook')?.set('0', true);
     for (const [id, , , , d] of GRADE) ui.setting?.(id)?.set(d, true);
     poke();
   } },
 ];
-const gv = (id, d) => ui?.setting?.(id)?.value ?? d;
+const gv = <T extends string | number | boolean>(id: string, d: T): Wide<T> => (ui?.setting?.(id)?.value as Wide<T> | undefined) ?? d as Wide<T>;
 // Settings > Motion > Film: the frame cap, frame blending and motion blur it locks.
-const CINEMA = { fpsCap: '30', frameBlend: 0.15, motionBlur: 0.55 };
+const CINEMA: { fpsCap: string; frameBlend: number; motionBlur: number } = { fpsCap: '30', frameBlend: 0.15, motionBlur: 0.55 };
 // Reads a Frames row; Motion Film overrides it.
-const fv = (id, d) => (gv('motion', 'lively') === 'film' ? CINEMA[id] : gv(id, d));
+const fv = <K extends keyof typeof CINEMA>(id: K, d: (typeof CINEMA)[K]): (typeof CINEMA)[K] => (gv('motion', 'lively') === 'film' ? CINEMA[id] : gv(id, d) as (typeof CINEMA)[K]);
 // A knob's value: its Dev row, else the default.
 // The Dev rows that act on the object in view; the others grey out.
 let devKind = '';
 // The haze is baked, so only a live march (a binary's gas, a pulsar's beams) needs Haze denoise.
-function devRows(star) {
+function devRows(star: StarSpec) {
   const hole = star.hole;
   const k = hole ? (hole.qso ? 'qso' : 'hole') : star.bin || star.ns ? 'live' : 'star';
   // The puff rows follow the star, not only its kind.
   const key = k + (star.veil ? '+veil' : '');
   if (key === devKind || !ui?.setting) return;
   devKind = key;
-  const on = (ids, yes) => { for (const id of ids) { const h = ui.setting(id); if (h) h.disabled = !yes; } };
+  const on = (ids: string[], yes: boolean) => { for (const id of ids) { const h = ui.setting(id); if (h) h.disabled = !yes; } };
   on(['fxVol', 'fxVolLight', 'fxCorona', 'fxBend'], !hole);
   on(['fxDenoise'], k === 'live');
   on(['fxVeil', 'fxVeilSpeed'], !!star.veil);
@@ -758,9 +808,9 @@ function devRows(star) {
   on(['fxHTorus', 'fxHBlr', 'fxHWinds', 'fxHJet'], k === 'qso');
   on(['fxSwirl', 'fxSwirlLight'], k === 'hole' || k === 'qso');
 }
-const fxv = id => {
-  const [, , , , , d, reach] = FX.find(f => f[0] === id);
-  const v = ui?.setting?.(id)?.value ?? d;
+const fxv: (id: string) => number = id => {
+  const [, , , , , d, reach] = FX.find(f => f[0] === id)!;
+  const v = (ui?.setting?.(id)?.value as number | undefined) ?? d;
   return v <= 1 ? v : 1 + (v - 1) * reach;
 };
 
@@ -786,18 +836,18 @@ const DIGITS = '1234567890';
 const TRAY = chartItems(PICKS);
 const ORDER = TRAY.map(x => x.value);
 // The tray's handle comes with the Signal bar; before then there is none.
-function starTray() {
-  try { return ui.action('star')?.tray ?? null; } catch { return null; }
+function starTray(): StarTray | null {
+  try { return ui.action('star')?.tray as StarTray | null ?? null; } catch { return null; }
 }
 // The bar's label: the star with its swatch.
 // The star button: the star's own tray icon in its colour, then its name (Tom, 2026-11-24: no square).
 const starLabel = () => {
-  const p = PICKS.find(x => x.value === st.star);
+  const p = PICKS.find(x => x.value === st.star)!;
   return glyph(p.value).replace('<svg class="sl-glyph"', `<svg class="sl-glyph sl-bar-glyph" style="color: color-mix(in oklch, ${p.colour}, white 25%)"`) + `<span>${p.name}</span>`;
 };
 // i shows the card in any view; again, while the card stands, the article; again, it shuts.
 // The star whose card the user opened with i; its own card then stays back.
-let handCard = null;
+let handCard: string | null = null;
 function infoPress() {
   try {
     if (article.isOpen()) article.close();
@@ -820,8 +870,8 @@ function infoPress() {
     console.warn('Star Chart: info', err);
   }
 }
-const zoomText = z => z > 2.02 ? `full ${pullText(z)}` : VIEWS[Math.round(z)];
-function pickStar(v) {
+const zoomText: (z: number) => string = z => z > 2.02 ? `full ${pullText(z)}` : VIEWS[Math.round(z)];
+function pickStar(v: string) {
   if (!STARS[v] || v === st.star) return;
   st.star = v;
   egg?.stop?.();
@@ -843,9 +893,9 @@ function pickStar(v) {
 }
 // The bar's accent follows the picked star, lifted so dark text on it keeps 4.5:1.
 function barTint() {
-  const el = (stage.closest('.stim-frame') || stage.parentElement).querySelector('.sg-ui');
+  const el = (stage.closest('.stim-frame') || stage.parentElement)!.querySelector<HTMLElement>('.sg-ui');
   if (!el) return;
-  const [, L, C, H] = PICKS.find(x => x.value === st.star).colour.match(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)/);
+  const [, L, C, H] = PICKS.find(x => x.value === st.star)!.colour.match(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)/)!;
   el.style.setProperty('--sc-acc', `oklch(${Math.max(+L, 0.8)} ${Math.min(+C, 0.14)} ${H})`);
   el.style.setProperty('--acc-ink', 'var(--sc-acc)');
   el.style.setProperty('--acc-img', 'linear-gradient(var(--sc-acc), var(--sc-acc))');
@@ -871,7 +921,7 @@ const ui = initPage({ id: ID, bar: {
     // Activity in words: each step sets the loops, spots and flares' strength.
     { type: 'choice', id: 'activityStep', group: 'Picture', label: 'Activity', hint: 'How many loops, spots and flares the star shows.', value: actStep(st.activity),
       options: ACT_STEPS.map(([value, label]) => ({ value, label })),
-      onPick: v => { st.activity = ACT_STEPS.find(a => a[0] === v)[2]; store.set('activity', st.activity); poke(); } },
+      onPick: v => { st.activity = ACT_STEPS.find(a => a[0] === v)![2]; store.set('activity', st.activity); poke(); } },
     // Motion (Tom, 2026-12-06): Film is the old Cinematic mode, Slow the old Calm.
     { type: 'choice', id: 'motion', group: 'Picture', label: 'Motion', hint: 'Film: 30 frames a second and a light blur. Slow: a slower drift at 15 frames a second.', value: 'lively', persist: true,
       options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }, { value: 'slow', label: 'Slow' }], onPick: () => poke() },
@@ -889,7 +939,7 @@ const ui = initPage({ id: ID, bar: {
   quality: false,
   // Tuning for the people who build the toy; the Dev button always shows here.
   dev: [
-    ...FX.map(([id, group, label, min, max, value, , hint]) => ({ type: 'slider', id, group, label, hint, min, max, step: 0.05, value, persist: true, onInput: () => poke() })),
+    ...FX.map(([id, group, label, min, max, value, , hint]): SettingRow => ({ type: 'slider', id, group, label, hint, min, max, step: 0.05, value, persist: true, onInput: () => poke() })),
     { type: 'button', id: 'fxReset', group: 'Post', label: 'Defaults', text: 'Reset', onClick: () => { for (const [id, , , , , d] of FX) ui.setting?.(id)?.set(d, true); poke(); } },
     ...gradeRows(),
     // Weight 2 is the house zoom: heavy, about 3.5 s a stop (Tom, 2026-11-24).
@@ -905,8 +955,8 @@ const ui = initPage({ id: ID, bar: {
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the star card looks when the zoom settles on the full star.', value: 'intro', options: CARD_STYLES.map(([value, label]) => ({ value, label })), persist: true, onPick: () => replayCard() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Star card', hint: 'Plays the star card now, at any zoom.', text: 'Show', onClick: () => showCard() },
     // The choir and rumble sliders live in Settings (Tom, 2026-12-06).
-    ...[['sndFxLvl', 'Interaction level']].map(([id, label]) => ({ type: 'slider', id, group: 'Sound', label, min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() })),
-    ...[['sndBlast', 'Tap: brass blast'], ['sndGlow', 'Tap: glow chord'], ['sndLift', 'Prominence lift'], ['sndDim', 'Egg: Great Dimming'], ['sndPrime', 'Egg: primes'], ['sndProbe', 'Egg: probe beacon'], ['sndTick', 'Egg: neutrino ticks']].map(([id, label]) => ({ type: 'toggle', id, group: 'Sound', label, value: true, persist: true })),
+    ...[['sndFxLvl', 'Interaction level']].map(([id, label]): SettingRow => ({ type: 'slider', id, group: 'Sound', label, min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() })),
+    ...[['sndBlast', 'Tap: brass blast'], ['sndGlow', 'Tap: glow chord'], ['sndLift', 'Prominence lift'], ['sndDim', 'Egg: Great Dimming'], ['sndPrime', 'Egg: primes'], ['sndProbe', 'Egg: probe beacon'], ['sndTick', 'Egg: neutrino ticks']].map(([id, label]): SettingRow => ({ type: 'toggle', id, group: 'Sound', label, value: true, persist: true })),
   ],
   keys: [['click', 'flare'], ['drag', 'turn'], ['L', 'long, wide or full view']],
   help: [
@@ -934,12 +984,12 @@ function cycleRate() {
   showClock();
   poke();
 }
-function setLabel(act, html) { if (act) act.label = html; }
+function setLabel(act: { label: string } | null | undefined, html: string) { if (act) act.label = html; }
 // Each bar draw sets the toy's accent again, so the star's colour follows it.
-(stage.closest('.stim-frame') || stage.parentElement).addEventListener('stim:bar', barTint);
+(stage.closest('.stim-frame') || stage.parentElement)!.addEventListener('stim:bar', barTint);
 // The time clock: the star's own period, rate and elapsed time, for a while (Tom, 2026-11-24).
 const clock = makeClock({
-  frame: stage.closest('.stim-frame') || stage.parentElement,
+  frame: stage.closest<HTMLElement>('.stim-frame') || stage.parentElement!,
   cover: () => ui.cover?.() || { top: 58, bottom: 56 },
 });
 // The S stars' years since this visit began.
@@ -949,7 +999,7 @@ let sYears = 0;
 let sVis = 0;
 const S_IN = 0.8, S_OUT = 3;
 // Steps the fade; true while it moves.
-function stepSVis(dt) {
+function stepSVis(dt: number) {
   const want = shown === 'sgra' && (card.isOpen() || article.isOpen()) ? 1 : 0;
   if (sVis === want) return false;
   // Reduced motion shows or hides them at once.
@@ -970,7 +1020,7 @@ function clockRead() {
 // Reduced motion stops the turn, so the clock has nothing to count.
 function showClock() { if (!calm) clock.show(shown, clockRead()); }
 const rail = makeRail({
-  frame: stage.closest('.stim-frame') || stage.parentElement,
+  frame: stage.closest<HTMLElement>('.stim-frame') || stage.parentElement!,
   mid: NOTCH,
   notches: [0, 1],
   max: Z_MAX,
@@ -988,7 +1038,7 @@ const card = makeCard({ stage, shade });
 // The article: the second i opens it over the card (Tom, 2026-11-24).
 const article = makeArticle({ stage, shade });
 later(loadArticles);
-let cardStar = null;
+let cardStar: string | null = null;
 // The card plays once the view is within a hair of the full star, once per arrival (Tom, 2026-11-24).
 // A heavy zoom creeps for seconds at the end; the card need not wait for the creep.
 const ARRIVE_NEAR = 0.02;
@@ -1023,7 +1073,7 @@ function showCard(again = false) {
     // A black hole's rsun is its horizon's radius.
     const rsun = STARS[st.star]?.rsun;
     const sun = st.star === 'sun' || !(rsun > 0) ? null : { k: rsun };
-    card.show(cardLines(st.star, pick.name), gv('cardStyle', 'intro'), sun, again);
+    card.show(cardLines(st.star, pick.name), gv('cardStyle', 'intro') as CardStyle, sun, again);
   } catch (err) {
     card.clear();
     console.warn('Star Chart: card', err);
@@ -1041,7 +1091,7 @@ function replayCard() {
 }
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented || starTray()?.isOpen) return;
-  if (e.target.closest?.('input, textarea, select, .sg-sheet')) return;
+  if ((e.target as Element).closest?.('input, textarea, select, .sg-sheet')) return;
   const i = DIGITS.indexOf(e.key);
   const step = e.key === ']' ? 1 : e.key === '[' ? -1 : 0;
   if (i >= 0) pickStar(PICKS[i].value);
@@ -1063,7 +1113,7 @@ const introDone = playIntro({ ready: pageReady(15000) });
 // Any key is a gesture here: I, L, S and the zoom keys wake the sound too.
 // The mix sits 30% under the shell's 0.55 (Tom, 2026-12-06).
 const kit = audioKit({ gain: 0.385, sleepMs: 3000 });
-const snd = makeSound(kit, id => ui?.setting?.(id)?.value);
+const snd = makeSound(kit, id => ui?.setting?.(id)?.value as boolean | number | undefined);
 
 /* ---------- GL ---------- */
 const canvas = document.createElement('canvas');
@@ -1077,7 +1127,7 @@ const pinned = PIN !== null && PIN !== '';
 // Each new rung is stored, so this device's next visit starts there.
 const D = detail({ maxDpr: 2, budget: 2.6e6, steps: 3, settle: 2, onChange: (lv, rung) => { if (!pinned) store.set('rung', rung); resize(true); } });
 // Steps the ladder down to n before the first frame.
-const seedRung = n => { for (let i = 0; i < n && D.rung < n; i++) D.drop(); };
+const seedRung: (n: number) => void = n => { for (let i = 0; i < n && D.rung < n; i++) D.drop(); };
 const savedRung = store.get('rung');
 seedRung(clamp(Math.round(Number(pinned ? PIN : savedRung) || 0), 0, 3));
 // Fast frames at a stored rung lower the next visit's rung by one; never live.
@@ -1094,10 +1144,10 @@ function resize(force = false) {
   const c = ui.cover?.() || { top: 0, bottom: 0 };
   // Detail sets the volumes' size: a quarter, half or the full frame.
   // A slow machine steps the volumes and the holes down one more.
-  const shift = Math.min(3, ({ low: 2, std: 1, high: 0 }[det] ?? 1) + (D.rung >= 1 ? 1 : 0));
+  const shift = Math.min(3, (({ low: 2, std: 1, high: 0 } as Record<string, number>)[det] ?? 1) + (D.rung >= 1 ? 1 : 0));
   // Detail sets the holes' share of the frame: half, three quarters or all.
   const HS = [0.5, 0.75, 1];
-  const hs = HS[Math.max(0, ({ low: 0, std: 1, high: 2 }[det] ?? 1) - (D.rung >= 1 ? 1 : 0))];
+  const hs = HS[Math.max(0, (({ low: 0, std: 1, high: 2 } as Record<string, number>)[det] ?? 1) - (D.rung >= 1 ? 1 : 0))];
   const key = [cssW, cssH, dpr, c.top || 0, c.bottom || 0, D.rung, shift, hs].map(v => Math.round(v * 100)).join();
   if (!force && key === sizeKey) return;
   sizeKey = key;
@@ -1108,7 +1158,7 @@ function resize(force = false) {
 }
 
 /* ---------- acts ---------- */
-function flareAt(rg) {
+function flareAt(rg: FlareSite | null | undefined) {
   if (!rg) return;
   const fl = startFlare(sun, rg, st.time, calm ? 0.7 : 1);
   // Sixteen flares already run: this tap waits, silent.
@@ -1116,10 +1166,10 @@ function flareAt(rg) {
   const p = regionPoint(rg);
   snd.flare(clamp(toCss(p.v)[0] / cssW * 2 - 1, -1, 1), st.star, fl.k);
   launchCme(rg, fl.k);
-  if (STARS[shown].superflare) sup = { rg, t: 0, k: fl.k * STARS[shown].superflare };
-  if (STARS[shown].puff) puff = { rg, t: 0, k: fl.k * STARS[shown].puff };
-  if (STARS[shown].burst && STARS[shown].yso) accr = { c: rg.c, t: 0, k: fl.k * STARS[shown].burst };
-  if (STARS[shown].clumps) { if (bursts.length >= 2) bursts.shift(); const v = toView(rg.c); bursts.push({ c: [0, 1, 2].map(i => CAM[0][i] * v[0] + CAM[1][i] * v[1] + CAM[2][i] * v[2]), t: 0, k: fl.k * STARS[shown].clumps, seed: Math.random() * 97 }); }
+  if (STARS[shown].superflare) sup = { rg, t: 0, k: fl.k * STARS[shown].superflare! };
+  if (STARS[shown].puff) puff = { rg, t: 0, k: fl.k * STARS[shown].puff! };
+  if (STARS[shown].burst && STARS[shown].yso) accr = { c: rg.c, t: 0, k: fl.k * STARS[shown].burst! };
+  if (STARS[shown].clumps) { if (bursts.length >= 2) bursts.shift(); const v = toView(rg.c); bursts.push({ c: [0, 1, 2].map(i => CAM[0][i] * v[0] + CAM[1][i] * v[1] + CAM[2][i] * v[2]), t: 0, k: fl.k * STARS[shown].clumps!, seed: Math.random() * 97 }); }
   // A magnetar's tap sets off its giant flare now, once the last flash has died.
   if (STARS[shown].quake && quakeOf === shown && quakeAge() > 3) quakeFrom = st.time - 8;
   poke();
@@ -1127,7 +1177,7 @@ function flareAt(rg) {
 // A tap's flare throws a CME out into space.
 // Its direction stays in the camera's frame, so the star's spin does not bend it.
 // sp scales its speed; core adds to its core's light.
-function launchCme(rg, k, sp = 1, core = 0) {
+function launchCme(rg: { c: number[] }, k: number, sp = 1, core = 0) {
   const K = STARS[shown].cme;
   if (!K || cmes.length >= MAX_CME) return;
   const v = toView(rg.c);
@@ -1140,8 +1190,8 @@ function launchCme(rg, k, sp = 1, core = 0) {
 const CME_END = 26;
 // The superflare rises in 0.25 s, falls fast, then leaves a long faint tail.
 const SUPER_END = 40;
-const superLight = m => m.k * (m.t < 0.25 ? m.t / 0.25 : 0.75 * Math.exp(-(m.t - 0.25) / 2.5) + 0.25 * Math.exp(-(m.t - 0.25) / 12)) * (1 - clamp((m.t - 30) / (SUPER_END - 30)));
-function stepCmes(dt) {
+const superLight: (m: { t: number; k: number }) => number = m => m.k * (m.t < 0.25 ? m.t / 0.25 : 0.75 * Math.exp(-(m.t - 0.25) / 2.5) + 0.25 * Math.exp(-(m.t - 0.25) / 12)) * (1 - clamp((m.t - 30) / (SUPER_END - 30)));
+function stepCmes(dt: number) {
   if (sup && (sup.t += dt) >= SUPER_END) sup = null;
   // The dust clears by 32 s.
   if (puff && (puff.t += dt) >= 32) puff = null;
@@ -1159,11 +1209,11 @@ function stepCmes(dt) {
 }
 // The front's distance from the star's centre, in radii: a slow lift, then a coast.
 // It coasts at 0.2 R a second (Tom, 2026-12-06: the rings ran out too fast).
-const cmeFront = t => 1.04 + 0.2 * (t - 2.4 * (1 - Math.exp(-t / 2.4)));
+const cmeFront: (t: number) => number = t => 1.04 + 0.2 * (t - 2.4 * (1 - Math.exp(-t / 2.4)));
 // The light rises in 0.6 s, holds, and fades from 14 s.
-const cmeLight = m => m.k * clamp(m.t / 0.6) * (m.fail ? 1 - clamp((m.t - 6) / 5) : 1 - clamp((m.t - 14) / (CME_END - 14)));
+const cmeLight: (m: CmeState) => number = m => m.k * clamp(m.t / 0.6) * (m.fail ? 1 - clamp((m.t - 6) / 5) : 1 - clamp((m.t - 14) / (CME_END - 14)));
 // A held CME climbs to about 2 R in 2.5 s, then sinks back.
-const cmeAt = m => { const t = m.t * m.sp; return m.fail ? 1.04 + (t / 2.5) * Math.exp(1 - t / 2.5) : cmeFront(t); };
+const cmeAt: (m: CmeState) => number = m => { const t = m.t * m.sp; return m.fail ? 1.04 + (t / 2.5) * Math.exp(1 - t / 2.5) : cmeFront(t); };
 // Space flares each region in view in turn, or drops a star into a black hole.
 function flareNext() {
   if (canHoleTap()) { dropAt(cssW * (0.25 + 0.5 * Math.random()), cssH * (0.25 + 0.5 * Math.random())); return; }
@@ -1183,7 +1233,7 @@ function flareNext() {
   }
 }
 // A tap on a giant prominence lifts it off into space.
-function eruptAt(p) {
+function eruptAt(p: Prominence | null | undefined) {
   if (!p || p.erupt >= 0) return;
   startEruption(p);
   if (FLUID && fluidRun?.owner !== p) startFluid(p);
@@ -1192,21 +1242,21 @@ function eruptAt(p) {
 }
 // The target under a stage point: a region or a prominence, and its distance.
 // Only the near side answers the hand: the visible disk and its rim (Tom, 2026-11-23).
-const near = u => bendV(toView(u))[2] >= 0;
+const near: (u: number[]) => boolean = u => bendV(toView(u))[2] >= 0;
 // Taps answer only from the full star inward; far out the star is too small (Tom, 2026-11-24).
 // A black hole has no regions to flare.
 // Taps answer from the full star inward, and during a glide in to it, so the first tap counts.
 const canTap = () => (cam.z <= NOTCH + 0.05 || (cam.glide && cam.to <= NOTCH)) && !STARS[shown].hole;
 // Black holes and quasars accept star drops from slightly past full view inward.
 const canHoleTap = () => (cam.z <= NOTCH + 0.6 || (cam.glide && cam.to <= NOTCH)) && !!STARS[shown].hole;
-function dropAt(x, y) {
+function dropAt(x: number, y: number) {
   if (!canHoleTap()) return;
   const B = STARS[shown];
   const ux = (view.cx + (x / cssW * 2 - 1) * view.hw) / R * BCRIT;
   const uy = (view.cy + (1 - y / cssH * 2) * view.hh) / R * BCRIT;
   // Undo the disc's roll round the line of sight.
-  const rl = B.hole.roll ?? 0, vx = Math.cos(rl) * ux + Math.sin(rl) * uy, vy = -Math.sin(rl) * ux + Math.cos(rl) * uy;
-  const sy = Math.max(Math.abs(Math.sin(B.hole.tilt || 0.2)), 0.25);
+  const rl = B.hole!.roll ?? 0, vx = Math.cos(rl) * ux + Math.sin(rl) * uy, vy = -Math.sin(rl) * ux + Math.cos(rl) * uy;
+  const sy = Math.max(Math.abs(Math.sin(B.hole!.tilt || 0.2)), 0.25);
   const dz = -vy / sy;
   const phi = Math.atan2(dz, vx);
   const r0 = Math.hypot(vx, dz);
@@ -1214,8 +1264,8 @@ function dropAt(x, y) {
   snd.plunge?.(clamp(x / cssW * 2 - 1, -1, 1), st.star);
   poke();
 }
-function pickAt(x, y) {
-  let best = null, bd = Infinity, prom = false;
+function pickAt(x: number, y: number) {
+  let best: Region | Prominence | null = null, bd = Infinity, prom = false;
   if (!canTap()) return { t: best, prom, d: bd };
   for (const rg of sun.regions) {
     if (!near(rg.c)) continue;
@@ -1241,7 +1291,7 @@ const reach = () => {
   return cam.z > NOTCH ? Math.min(r, 0.4 * R / view.hw * cssW / 2) : r;
 };
 // The point of the near disk under a stage point, in the star's frame, or null.
-function diskAt(x, y) {
+function diskAt(x: number, y: number): Vec3 | null {
   if (!canTap()) return null;
   const vx = view.cx + (x / cssW * 2 - 1) * view.hw, vy = view.cy + (1 - y / cssH * 2) * view.hh;
   const rr = (vx * vx + vy * vy) / (R * R);
@@ -1250,17 +1300,17 @@ function diskAt(x, y) {
   // On the pulsar the tap undoes the bend: the screen angle a gives the point psi round.
   const B = STARS[shown];
   if (pulsarTurns(B)) {
-    const cpsi = 1 - (1 - Math.sqrt(1 - rr)) / (1 - B.ns.u), q = Math.sqrt(rr), sp = Math.sqrt(Math.max(0, 1 - cpsi * cpsi));
+    const cpsi = 1 - (1 - Math.sqrt(1 - rr)) / (1 - B.ns!.u), q = Math.sqrt(rr), sp = Math.sqrt(Math.max(0, 1 - cpsi * cpsi));
     v = [vx / R / q * sp, vy / R / q * sp, cpsi];
   }
   // M is a rotation, so its transpose takes the view frame back to the star's.
-  return [0, 1, 2].map(c => M[0][c] * v[0] + M[1][c] * v[1] + M[2][c] * v[2]);
+  return [0, 1, 2].map(c => M[0][c] * v[0] + M[1][c] * v[1] + M[2][c] * v[2]) as Vec3;
 }
 // A tap near a region or a prominence answers there; on a black hole it drops a star in.
-function flareNear(x, y) {
+function flareNear(x: number, y: number) {
   if (STARS[shown].hole) { dropAt(x, y); return; }
   const { t, prom, d } = pickAt(x, y);
-  if (t && d < reach()) { stormTap(); if (prom) eruptAt(t); else flareAt(t); return; }
+  if (t && d < reach()) { stormTap(); if (prom) eruptAt(t as Prominence); else flareAt(t as Region); return; }
   const s = diskAt(x, y);
   if (s) stormTap();
   // The eye's direction in the star's frame: M's third row.
@@ -1270,7 +1320,7 @@ function flareNear(x, y) {
 
 /* ---------- hover: the cursor reads the region under it ---------- */
 // The mouse over the stage, or null; touch and pen never hover.
-let hoverAt = null, cursor = '';
+let hoverAt: [number, number] | null = null, cursor = '';
 // From the frame loop it only updates: a target turning under a still mouse is not input.
 function readHover(fromFrame = false) {
   let c = 'default';
@@ -1278,16 +1328,16 @@ function readHover(fromFrame = false) {
   else if (hoverAt && pointer.id === null && (canHoleTap() || pickAt(hoverAt[0], hoverAt[1]).d < reach() || diskAt(hoverAt[0], hoverAt[1]))) c = 'pointer';
   else if (canTurn()) c = 'grab';
   if (c !== cursor) { cursor = c; stage.style.cursor = c; }
-  const near = c === 'pointer' ? pickAt(hoverAt[0], hoverAt[1]) : null;
+  const near = c === 'pointer' ? pickAt(hoverAt![0], hoverAt![1]) : null;
   const t = near && near.d < reach() ? near.t : null;
   if (t !== aimed) { aimed = t; if (!fromFrame) poke(); }
 }
 // The target the mouse points at; it glows a little.
-let aimed = null;
+let aimed: Region | Prominence | null = null;
 // The target a press holds; it charges with light until release.
-let pressed = null;
+let pressed: Region | Prominence | null = null;
 // Eases each target's light toward its aim; true while any still moves.
-function stepLit(dt) {
+function stepLit(dt: number) {
   let moving = false;
   const k = 1 - Math.exp(-dt / 0.22);
   for (const o of [...sun.regions, ...sun.proms]) {
@@ -1302,17 +1352,17 @@ function stepLit(dt) {
 
 /* ---------- eggs: a long hold on a star plays its real famous event ---------- */
 // The egg in play, or null. Its clock t reaches 0 at the end of the hold.
-let egg = null;
+let egg: EggState | null = null;
 // The pulsar's sound: the last flash counted, and true while the voice egg spins it up.
-let lastFlash = null, spinning = false;
+let lastFlash: number | null = null, spinning = false;
 // A view point under the stage point x, y, as a unit vector in the star's frame.
-function surfaceAt(x, y) {
+function surfaceAt(x: number, y: number): Vec3 {
   let vx = view.cx + (x / cssW * 2 - 1) * view.hw, vy = view.cy + (1 - y / cssH * 2) * view.hh;
   // A point off the disk moves in onto it.
   const r = Math.hypot(vx, vy), lim = 0.9 * R;
   if (r > lim) { vx *= lim / r; vy *= lim / r; }
   const v = [vx, vy, Math.sqrt(Math.max(0, R * R - vx * vx - vy * vy))];
-  return [0, 1, 2].map(c => (M[0][c] * v[0] + M[1][c] * v[1] + M[2][c] * v[2]) / R);
+  return [0, 1, 2].map(c => (M[0][c] * v[0] + M[1][c] * v[1] + M[2][c] * v[2]) / R) as Vec3;
 }
 // Mercury's transit: its x and y in star units, and whether it stands on the disk.
 function mercury() {
@@ -1321,10 +1371,10 @@ function mercury() {
   return { x: bx, y: by, on: STARS[st.star].long === 'mercury' && Math.hypot(bx, by) < R };
 }
 // A star point in CSS pixels.
-const cssAt = (x, y) => [((x - view.cx) / view.hw * 0.5 + 0.5) * cssW, (0.5 - (y - view.cy) / view.hh * 0.5) * cssH];
+const cssAt = (x: number, y: number): [number, number] => [((x - view.cx) / view.hw * 0.5 + 0.5) * cssW, (0.5 - (y - view.cy) / view.hh * 0.5) * cssH];
 // A hold this near Mercury, in CSS pixels, plays the ship instead of Carrington.
 const MERCURY_REACH = 70;
-function startEgg(x, y, rare = false) {
+function startEgg(x: number, y: number, rare = false) {
   let kind = EGGS[st.star];
   // Far out, the Sun's hold plays the pale blue dot.
   if (kind === 'carrington' && farAt(cam.z) > DOT_FAR) { egg = makeBlueDot(); return true; }
@@ -1355,7 +1405,7 @@ function startEgg(x, y, rare = false) {
   return !!egg;
 }
 // One step of the egg's clock; a hold let go early runs it back out.
-function stepEgg(dt, holding) {
+function stepEgg(dt: number, holding: boolean) {
   if (!egg) return;
   if (egg.kind === 'voice') {
     egg.t += dt;
@@ -1400,7 +1450,7 @@ function stepEgg(dt, holding) {
 }
 // The egg's uniforms. Carrington: two spots, two kernels, each a view point and a weight.
 // The dimming: south in the view frame and the veil, then the cool patch.
-function eggFrame(out, dim) {
+function eggFrame(out: Float32Array, dim: Float32Array) {
   out.fill(0); dim.fill(0);
   if (egg?.kind === 'carrington') {
     const c = carrington(egg);
@@ -1424,7 +1474,7 @@ const frameState = {
   hole: new Float32Array(4), holeSky: new Float32Array(2), holeF: new Float32Array(2), holeV: new Float32Array(4), holeQ: new Float32Array(4),
   ring: new Float32Array(4), ring2: new Float32Array(4), ring3: new Float32Array(4), shell: new Float32Array(4), pair: new Float32Array(4), pair2: new Float32Array(4), bow: new Float32Array(4), bowC: new Float32Array(3), camM: new Float32Array(9), lh: new Float32Array(4), pulse: -1, quake: new Float32Array(4), cme: new Float32Array(4 * MAX_CME), cme2: new Float32Array(4 * MAX_CME), cmeW: new Float32Array(MAX_CME), sup: new Float32Array(4), puff: new Float32Array(4), puffW: 0, veil: new Float32Array(4), clump: new Float32Array(8), clump2: new Float32Array(8), acc: new Float32Array(4), acc2: new Float32Array(4), flashW: 1, nsBend: new Float32Array(2), ns: new Float32Array(4), nsU: new Float32Array(4), nsV: new Float32Array(4),
   bin: new Float32Array(4), binD: new Float32Array(4), binN: new Float32Array(4), gas: new Float32Array(4), path: new Float32Array(48), pathD: new Float32Array(48),
-};
+} as unknown as MainFrame;
 // The view on the last frame: motion blur maps each pixel to where it stood then.
 const was = { cx: 0, cy: 0, hw: 1, hh: 1, ok: false };
 // The move map for a frame with no blur: each pixel stays where it is.
@@ -1484,7 +1534,7 @@ function makeFrame() {
   // A black hole: the trace replaces the disk; no loops, haze, corona or glare.
   const hole = star.hole;
   devRows(star);
-  f.count = hole ? 0 : strands(sun, st.time, { star: shown, activity: act, spin: pulsarTurns(STARS[shown]) ? 0 : st.spin }, ren.data);
+  f.count = hole ? 0 : strands(sun, st.time, { star: shown, activity: act, spin: pulsarTurns(STARS[shown]) ? 0 : st.spin }, ren!.data);
   const hd = fxv('fxHDisc');
   const tdeBoost = hole && tde.flare > 0 ? 1 + 0.55 * tde.flare : 1;
   f.hole.set(hole ? [1 + (hole.roll ?? 0), hole.tilt, hole.light * hd * tdeBoost, hole.heat] : [0, 0, 0, 0]);
@@ -1506,7 +1556,7 @@ function makeFrame() {
   else { f.swirlCount = 0; f.swirlBuf = null; }
   // Calm halves the hit; reduced motion keeps a gentle ring and no flash.
   const hs = hole && hit && hit.age < HIT_LIFE ? (calm ? 0.35 : calmMotion() ? 0.5 : 1) : 0;
-  f.hit.set(hs > 0 ? [hit.x, hit.z, hit.age, hs] : [0, 0, 99, 0]);
+  f.hit.set(hs > 0 ? [hit!.x, hit!.z, hit!.age, hs] : [0, 0, 99, 0]);
   f.hitCore = calm ? 0 : 1;
   // A giant ring system drifts slowly across the star, so its bands sweep the disk.
   const rg = star.ring;
@@ -1570,7 +1620,7 @@ function makeFrame() {
     f.gas.set([1, 2.5 * bn.light * fxv('fxVolLight'), 3 * bn.heat, 4.5 * bn.heat]);
     streamPath(bn).forEach((q, k) => { f.path.set([...toView(q.slice(0, 3)), q[3]], k * 4); f.pathD.set(q, k * 4); });
   } else { f.bin.fill(0); f.binD.fill(0); f.binN.fill(0); f.gas.fill(0); }
-  f.data = ren.data;
+  f.data = ren!.data;
   f.bloomLevels = D.rung >= 2 ? 3 : 5;
   f.bloomFall = fxv('fxBloomFall');
   f.surfBake = gv('bakeSurf', true) ? 1 : 0;
@@ -1597,7 +1647,7 @@ function makeFrame() {
   f.centre.set([0.5 - view.cx / view.hw * 0.5, 0.5 - view.cy / view.hh * 0.5]);
   // Mercury at true size, in transit on the long lens; nothing beside the limb.
   const ppm = view.H / (2 * view.hh);
-  const px = (x, y) => [((x - view.cx) / view.hw * 0.5 + 0.5) * view.W, ((y - view.cy) / view.hh * 0.5 + 0.5) * view.H];
+  const px = (x: number, y: number): [number, number] => [((x - view.cx) / view.hw * 0.5 + 0.5) * view.W, ((y - view.cy) / view.hh * 0.5 + 0.5) * view.H];
   const w = fit.wide, wh = w.hw / view.asp;
   const rA = bodySize(star, star.wide) * 0.5;
   let ex = w.cx + w.hw * 0.42, ey = R + (w.cy + wh - R) * 0.24;
@@ -1636,7 +1686,7 @@ function makeFrame() {
   f.compR ??= new Float32Array(2);
   [f.comp, f.comp2].forEach((u, i) => {
     const k = cs[i];
-    f.compR[i] = k ? (k.size ?? 0) * R * ppm : 0;
+    f.compR![i] = k ? (k.size ?? 0) * R * ppm : 0;
     if (!k) return u.fill(0);
     const p = camView([Math.cos(k.ang) * k.r * R, Math.sin(k.ang) * k.r * R, 0]);
     const [x, y] = px(p[0], p[1]);
@@ -1650,7 +1700,7 @@ function makeFrame() {
   // Its jet leaves along the hole's spin axis, on the side toward the eye.
   f.gal ??= new Float32Array(4);
   if (shown === 'powehi') {
-    const { tilt: t, roll: rl = 0 } = STARS.powehi.hole, a = toView([-Math.sin(rl) * Math.cos(t), Math.cos(rl) * Math.cos(t), Math.sin(t)]);
+    const { tilt: t, roll: rl = 0 } = STARS.powehi.hole!, a = toView([-Math.sin(rl) * Math.cos(t), Math.cos(rl) * Math.cos(t), Math.sin(t)]);
     const k = (a[2] < 0 ? -1 : 1) / Math.max(1e-6, Math.hypot(a[0], a[1]));
     f.gal.set([1, R * 6.17e5, a[0] * k, a[1] * k]);
   } else f.gal.fill(0);
@@ -1767,7 +1817,7 @@ function makeFrame() {
   // One turn of the inner layer takes about six minutes on the scene clock.
   const vl = hole ? null : star.veil;
   const vw = vl ? veilIn.k * fxv('fxVeil') : 0;
-  if (vw > 0) f.veil.set([vl.dens * vw, st.time * 2 * Math.PI / 360 * fxv('fxVeilSpeed'), 1.1 * star.disk[0] * vl.light * fxv('fxVolLight') * f.off, vl.cool ?? 0]);
+  if (vw > 0) f.veil.set([vl!.dens * vw, st.time * 2 * Math.PI / 360 * fxv('fxVeilSpeed'), 1.1 * star.disk[0] * vl!.light * fxv('fxVolLight') * f.off, vl!.cool ?? 0]);
   else f.veil.fill(0);
   // The 3D corona shows in the full view; its light follows the star's own corona.
   f.corona = hole ? 0 : weight('full') * fxv('fxCorona') * star.disk[3] * 6 * f.off * star.crown;
@@ -1802,7 +1852,7 @@ function makeFrame() {
 // The magnetar's flare clock: the star it runs for, and when it started.
 let quakeOf = '', quakeFrom = 0;
 // Seconds since the magnetar's last giant flare began.
-function quakeAge() { const gap = STARS[shown].quake.gap; return ((st.time - quakeFrom - 8) % gap + gap) % gap; }
+function quakeAge() { const gap = STARS[shown].quake!.gap; return ((st.time - quakeFrom - 8) % gap + gap) % gap; }
 // The view the card and the article last stood in.
 let infoView = '';
 function draw() {
@@ -1817,7 +1867,7 @@ function draw() {
 
 // The fluid's step and draw for this frame: the box stands under the prominence, radial up.
 // Its guide follows the prominence's own size, growing as the threads do in an eruption.
-function fluidFrame(r) {
+function fluidFrame(r: FluidRun) {
   const p = r.owner;
   const { c, e, f: g } = p;
   const t = r.t;
@@ -1839,7 +1889,7 @@ function fluidFrame(r) {
 
 /* ---------- frame loop ---------- */
 // Vsync-paced on requestAnimationFrame while awake; Calm mode paces to 15 fps on rAF; asleep after 60 s.
-function frame(now) {
+function frame(now: number) {
   raf = 0;
   if (!visible || !gl || !started) return;
   // A Dev frame cap or Calm idle drift: pace cleanly on rAF without setTimeout timer jitter.
@@ -1906,7 +1956,7 @@ function frame(now) {
     if (holding && egg?.kind === 'dimming' && egg.t > 0 && !pointer.egg && (t0 - pointer.t0) / 1000 >= CUE) { egg = makeNotYet(dimming(egg)); pointer.egg = true; }
     // Now and then an egg comes on its own, near the middle of the view.
     if (!egg && !calm && drifting > 0 && EGGS[st.star] && Math.random() < dt / RARE) {
-      if (startEgg(cssW * (0.3 + 0.4 * Math.random()), cssH * (0.3 + 0.4 * Math.random()), true)) egg.rare = true;
+      if (startEgg(cssW * (0.3 + 0.4 * Math.random()), cssH * (0.3 + 0.4 * Math.random()), true)) egg!.rare = true;
     }
     stepEgg(dt, holding && pointer.egg);
     // The pulsar pings as a beam crosses the eye: st.spin mod 1.6 passes 1.2.
@@ -1918,7 +1968,7 @@ function frame(now) {
     } else lastFlash = null;
     // The voice egg's fast spin hums; one call with 0 ends it.
     const voice = egg?.kind === 'voice';
-    if (voice) snd.spin?.(egg.rate / SPIN_PERIOD, shown); else if (spinning) snd.spin?.(0, shown);
+    if (voice) snd.spin?.((egg as VoiceEgg).rate / SPIN_PERIOD, shown); else if (spinning) snd.spin?.(0, shown);
     spinning = voice;
     draw();
     // Watch all unthrottled frames (both active moves and steady full-star drift) so slow GPUs step down reliably.
@@ -2010,8 +2060,8 @@ function soundTick() {
 
 /* ---------- pointer: tap flares, drag turns ---------- */
 // A press becomes a drag after 8 px; otherwise a tap.
-const pointer = { id: null, x0: 0, y0: 0, x: 0, y: 0, at: 0, t0: 0, drag: false, egg: false, p0: 0, w0: 0 };
-const local = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const pointer: { id: number | null; x0: number; y0: number; x: number; y: number; at: number; t0: number; drag: boolean; egg: boolean; p0: number; w0: number } = { id: null, x0: 0, y0: 0, x: 0, y: 0, at: 0, t0: 0, drag: false, egg: false, p0: 0, w0: 0 };
+const local: (e: PointerEvent) => [number, number] = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !ren || pointer.id !== null || (e.target !== canvas && e.target !== stage)) return;
   try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
@@ -2038,7 +2088,7 @@ stage.addEventListener('pointermove', e => {
   if (calm) { st.pitch = dragGoal.pitch; st.yaw = dragGoal.yaw; setRot(); }
   poke();
 });
-function endPointer(e) {
+function endPointer(e: PointerEvent) {
   if (e.pointerId !== pointer.id) return;
   // A press that started an egg is not a tap.
   const tap = e.type === 'pointerup' && !pointer.drag && !pointer.egg;
@@ -2047,7 +2097,7 @@ function endPointer(e) {
   readHover();
   poke();
 }
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, endPointer));
+(['pointerup', 'pointercancel', 'lostpointercapture'] as const).forEach(t => stage.addEventListener(t, endPointer));
 stage.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse') return;
   hoverAt = e.target === canvas || e.target === stage ? local(e) : null;
@@ -2057,14 +2107,14 @@ stage.addEventListener('pointermove', e => {
 stage.addEventListener('pointerleave', () => { hoverAt = null; readHover(); poke(false); });
 
 // The view as it stood on the last frame, for the haze's history weight.
-const hold = { z: 0, yaw: 0, pitch: 0, star: null };
+const hold: { z: number; yaw: number; pitch: number; star: string | null } = { z: 0, yaw: 0, pitch: 0, star: null };
 
 /* ---------- the star's turn ---------- */
 // Advances the star's own turn at its eased rate; true while the rate still eases.
 // Reduced motion jumps to the new rate.
 // The giant cells' churn phase (Tom, 2026-11-24).
 let churn = 0;
-function stepTurn(dt) {
+function stepTurn(dt: number) {
   const target = rateLog(shown);
   let easing = false;
   // A new star takes its own rate at once, behind the switch's black.
@@ -2084,7 +2134,7 @@ const dragGoal = { pitch: 0, yaw: 0 };
 const back = { vp: 0, vy: 0 };
 const DRAG_T = 0.08, BACK_T = 0.65;
 // Steps drag smoothing or return home; true while the star still turns.
-function stepTurnBack(dt) {
+function stepTurnBack(dt: number) {
   const dragging = pointer.drag && canTurn();
   const tp = dragging ? dragGoal.pitch : 0, ty = dragging ? dragGoal.yaw : 0;
   if (!dragging && st.pitch === 0 && st.yaw === 0) return false;
@@ -2102,8 +2152,8 @@ function stepTurnBack(dt) {
 // A flare lights a hot spot 3.6 Schwarzschild radii out (GRAVITY 2018: 7 to 10 gravitational radii).
 // It rises over 4 s and fades over about 40 s; the next comes 45 to 120 s after.
 const HOT_R = 3.6, HOT_OFF = new Float32Array(4);
-const hot = { start: -1e9, next: null, phi: 0, out: new Float32Array(4) };
-function hotSpot(t) {
+const hot: { start: number; next: number | null; phi: number; out: Float32Array } = { start: -1e9, next: null, phi: 0, out: new Float32Array(4) };
+function hotSpot(t: number) {
   // A new visit, or the star's clock went back: the first flare comes 8 s on.
   if (hot.next === null || t < hot.start) { hot.start = -1e9; hot.next = t + 8; }
   if (t >= hot.next) { hot.start = t; hot.phi = Math.random() * Math.PI * 2; hot.next = t + 45 + Math.random() * 75; }
@@ -2122,7 +2172,7 @@ const eye = { real: 0, far: 0, vr: 0, vf: 0 };
 // Each value's time constant: it lingers bright on the way in and adapts faster on the way out.
 const EYE_IN = 0.6, EYE_OUT = 0.2;
 // Steps the eye; true while it adapts.
-function stepEye(dt) {
+function stepEye(dt: number) {
   const real = realAt(cam.z), far = farAt(cam.z);
   if (calm || !started) { Object.assign(eye, { real, far, vr: 0, vf: 0 }); return false; }
   [eye.real, eye.vr] = follow(eye.real, real, eye.vr, real < eye.real ? EYE_IN : EYE_OUT, dt);
@@ -2133,12 +2183,12 @@ function stepEye(dt) {
 }
 
 /* ---------- puffs: they gather slowly, never pop in ---------- */
-const veilIn = { k: 0, v: 0, star: -1 };
+const veilIn: { k: number; v: number; star: string | number } = { k: 0, v: 0, star: -1 };
 // The time constant: the puffs gather in about five seconds.
 const VEIL_T = 2;
 // Steps the puffs' presence; true while it moves.
 // A new star starts with no puffs.
-function stepPuffs(dt) {
+function stepPuffs(dt: number) {
   const to = weight('full') * (1 - ease(clamp(eye.far / 0.35)));
   if (veilIn.star !== shown) Object.assign(veilIn, { k: 0, v: 0, star: shown });
   if (calm || !started || !STARS[shown].veil) { Object.assign(veilIn, { k: to, v: 0 }); return false; }
@@ -2154,7 +2204,7 @@ const sway = { x: 0, y: 0, vx: 0, vy: 0 };
 const SWAY_T = 0.6;
 // Steps the follow; true while it moves.
 // A lensed far star sways from the full view on: its full view is already far out (Tom, 2026-11-24).
-function stepSway(dt) {
+function stepSway(dt: number) {
   const lensed = STARS[shown]?.bow?.kind === 2;
   const on = calm ? 0 : lensed ? Math.max(farAt(cam.z), clamp(cam.z - NOTCH + 1, 0, 1)) : farAt(cam.z);
   const tx = hoverAt && on ? (hoverAt[0] / cssW * 2 - 1) * on : 0;
@@ -2172,7 +2222,7 @@ stage.addEventListener('wheel', e => {
   const px = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
   zoomBy(-clamp(e.deltaY * px, -120, 120) * 0.0025);
 }, { passive: false });
-const touches = new Map();
+const touches = new Map<number, [number, number]>();
 let pinch0 = 0;
 const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
 stage.addEventListener('pointerdown', e => {
@@ -2189,9 +2239,9 @@ stage.addEventListener('pointermove', e => {
   zoomBy(Math.log2(pinch0 / Math.max(d, 1)));
   pinch0 = d;
 });
-['pointerup', 'pointercancel'].forEach(t => stage.addEventListener(t, e => { touches.delete(e.pointerId); if (touches.size < 2) pinch0 = 0; }));
+(['pointerup', 'pointercancel'] as const).forEach(t => stage.addEventListener(t, e => { touches.delete(e.pointerId); if (touches.size < 2) pinch0 = 0; }));
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || (e.target as Element).closest?.('input, textarea')) return;
   if (e.key === '-' || e.key === '_') zoomBy(0.25);
   else if (e.key === '=' || e.key === '+') zoomBy(-0.25);
 });
@@ -2230,12 +2280,12 @@ try {
   // The first frame is a picture: loops at every stage of their lives.
   resize(true);
   draw();
-  gl.finish();
+  gl!.finish();
   // No stored rung: a second, timed frame guesses where this machine starts.
   if (!pinned && savedRung === null) {
     const t0 = performance.now();
     draw();
-    gl.finish();
+    gl!.finish();
     const ms = performance.now() - t0;
     seedRung(ms > 150 ? 2 : ms > 60 ? 1 : 0);
   }
@@ -2250,7 +2300,7 @@ try {
   // The other stars' disk passes compile in idle time, nearest in the list first.
   // They start after the glide in and wait while the star moves, so no compile hitches it.
   const at = ORDER.indexOf(st.star);
-  const order = ORDER.map((v, i) => [v, Math.min(Math.abs(i - at), ORDER.length - Math.abs(i - at))]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  const order = ORDER.map((v, i): [string, number] => [v, Math.min(Math.abs(i - at), ORDER.length - Math.abs(i - at))]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   setTimeout(() => ren?.warm?.(order, () => busy || !visible), 400 + GLIDE_MS);
 } catch (err) {
   console.error(err);

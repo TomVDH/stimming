@@ -10,7 +10,15 @@
 // GR22: GRAVITY Collaboration 2022, A&A 657, L12, table 1 (arXiv:2112.07478).
 // a in arcsec (G17, GR22) or mpc (P20, P22); angles in degrees; tp in years.
 // sp: e early type (hot, blue white), l late type (cool, orange), u unknown.
-const ELEMENTS = [
+type SStarElem = [string, number, '"' | 'mpc', number, number, number, number, number, number | null, 'e' | 'l' | 'u', string];
+interface SStar { name: string; e: number; tp: number; a: number; P: number; ci: number; si: number; cO: number; sO: number; w: number; light: number; col: [number, number, number]; }
+export interface SStarsDrawOptions {
+  on: boolean; light: number; view: { cx: number; cy: number; hw: number; hh: number };
+  w: number; h: number; dpr: number; R: number; cam: (p: number[]) => number[];
+  rot: number[][]; tilt: number; far: number;
+}
+
+const ELEMENTS: SStarElem[] = [
   // name, a, unit, e, i, Omega, omega, tp, mK, sp, source
   ['S1', 0.595, '"', 0.556, 119.14, 342.04, 122.3, 2001.80, 14.7, 'e', 'G17'],
   ['S2', 0.12495, '"', 0.88441, 134.70, 228.19, 66.25, 2018.3789, 13.95, 'e', 'GR22'],
@@ -40,7 +48,7 @@ const ELEMENTS = [
 // GR22: the hole's mass in suns and the distance in parsecs.
 const MASS = 4.297e6, R0 = 8277;
 // One arcsec at R0, and one mpc, in AU.
-const AU = { '"': R0, mpc: 206.265 };
+const AU: Record<'"' | 'mpc', number> = { '"': R0, mpc: 206.265 };
 // The toy's clock: one year of orbit in seconds; S2 laps in about 24 s.
 export const YEAR_S = 1.5;
 // The visit's clock starts here, so S2 swings past the hole soon after the glide.
@@ -52,7 +60,7 @@ const AU_R = 20 / (0.12495 * R0 * 1.88441);
 const SOFT = 1.15;
 
 const rad = Math.PI / 180;
-const STARS = ELEMENTS.map(([name, a, unit, e, i, O, w, tp, mK, sp]) => {
+const STARS: SStar[] = ELEMENTS.map(([name, a, unit, e, i, O, w, tp, mK, sp]) => {
   const aAU = a * AU[unit];
   return {
     name, e, tp,
@@ -67,7 +75,7 @@ const STARS = ELEMENTS.map(([name, a, unit, e, i, O, w, tp, mK, sp]) => {
 });
 
 // The eccentric anomaly from the mean anomaly: Newton on Kepler's equation.
-function anomaly(M, e) {
+function anomaly(M: number, e: number) {
   let E = e > 0.8 ? Math.PI : M;
   for (let k = 0; k < 12; k++) {
     const d = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
@@ -77,7 +85,7 @@ function anomaly(M, e) {
   return E;
 }
 // A star's place at year t, in hole radii: x west, y north, z toward the eye.
-function place(s, t) {
+function place(s: SStar, t: number): [number, number, number] {
   const M = 2 * Math.PI * ((((t - s.tp) / s.P) % 1 + 1) % 1);
   const E = anomaly(M, s.e);
   const nu = 2 * Math.atan2(Math.sqrt(1 + s.e) * Math.sin(E / 2), Math.sqrt(1 - s.e) * Math.cos(E / 2));
@@ -96,20 +104,19 @@ function place(s, t) {
 const TRAIL = 120;
 // The disc runs from the ISCO to 20 Schwarzschild radii; a hole radius is 2.6.
 const DISC = [3 / 2.6, 20 / 2.6];
-const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /**
  * Builds the S stars' layer over the stage's GL canvas.
- * @param {HTMLCanvasElement} after The GL canvas; the layer sits just above it.
  */
-export function makeSStars(after) {
+export function makeSStars(after: HTMLCanvasElement) {
   const cv = document.createElement('canvas');
   cv.className = 'on';
   cv.setAttribute('aria-hidden', 'true');
   // Light adds to the frame, as the star's own glow does.
   cv.style.cssText = 'pointer-events: none; mix-blend-mode: screen;';
   after.after(cv);
-  const g = cv.getContext('2d');
+  const g = cv.getContext('2d')!;
   let t = T0, drawn = false, W = 0, H = 0;
   const pts = new Float32Array(TRAIL * 3);
 
@@ -121,15 +128,8 @@ export function makeSStars(after) {
   return {
     // A new visit starts the clock again.
     reset() { t = T0; },
-    step(dt) { t += dt / YEAR_S; },
-    /**
-     * Draws the stars, or clears the layer when off.
-     * @param {{ on: boolean, light: number, view: { cx: number, cy: number, hw: number, hh: number },
-     *   w: number, h: number, dpr: number, R: number, cam: (p: number[]) => number[],
-     *   rot: number[][], tilt: number, far: number }} o
-     * rot turns the star's frame to the view; tilt leans the disc; far is 0 at the full view, 1 at x32.
-     */
-    draw(o) {
+    step(dt: number) { t += dt / YEAR_S; },
+    draw(o: SStarsDrawOptions) {
       if (!o.on || o.light <= 0.001) { clear(); return; }
       const dpr = Math.min(2, o.dpr);
       const w = Math.round(o.w * dpr), h = Math.round(o.h * dpr);
@@ -139,19 +139,19 @@ export function makeSStars(after) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.globalCompositeOperation = 'lighter';
       const v = o.view, R = o.R;
-      const sx = x => ((x - v.cx) / v.hw * 0.5 + 0.5) * o.w;
-      const sy = y => (0.5 - (y - v.cy) / v.hh * 0.5) * o.h;
+      const sx: (x: number) => number = x => ((x - v.cx) / v.hw * 0.5 + 0.5) * o.w;
+      const sy: (y: number) => number = y => (0.5 - (y - v.cy) / v.hh * 0.5) * o.h;
       // CSS pixels per hole radius.
       const ppr = R * o.h / (2 * v.hh);
       // The view frame to the hole's frame, as the GL pass does: the disc lies in y = 0.
       const ct = Math.cos(o.tilt), st = Math.sin(o.tilt), M = o.rot;
-      const hole = p => {
+      const hole: (p: number[]) => number[] = p => {
         const q = [0, 1, 2].map(c => M[0][c] * p[0] + M[1][c] * p[1] + M[2][c] * p[2]);
         return [q[0], ct * q[1] + st * q[2], -st * q[1] + ct * q[2]];
       };
       const eye = hole([0, 0, 1]);
       // How much light reaches the eye: the shadow hides, the disc's gas dims.
-      const seen = p => {
+      const seen: (p: number[]) => number = p => {
         if (p[2] < 0 && Math.hypot(p[0], p[1]) < 1.08) return 0;
         const q = hole(p), s = -q[1] / eye[1];
         if (!(s > 0)) return 1;

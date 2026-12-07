@@ -16,21 +16,62 @@ export const MAX_FLARES = 16;
 // A flare runs this long, then the region is calm again.
 export const FLARE_END = 50;
 
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const scale = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
-const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const gauss = (x, m, w) => Math.exp(-(((x - m) / w) ** 2));
+type Vec3 = [number, number, number];
+type Vec4 = [number, number, number, number];
+export interface StarNs { u: number; rl: number; wind: number; beam: number; spin?: number; real?: number; }
+export interface StarHoleVol { dens: number; light: number; reach?: number; }
+export interface StarHoleQso { torus: number; clouds: number; winds: number; }
+export interface StarHole { tilt: number; roll?: number; light: number; heat: number; stars: number; riaf?: number; hot?: number; vol: StarHoleVol; qso?: StarHoleQso; }
+export interface StarRing { tau: number; ratio: number; angle: number; glow: number; cx: number; cy: number; cz?: number; inner: number; outer: number; bands?: number; cloud?: number; width?: number; clump?: number; }
+export interface StarBin { a: number; rd: number; th: number; q: number; tilt: number; jet: number; light: number; heat: number; }
+export interface StarBow { kind: number; style?: number; heading: number; orbit?: number; size: number; col: Vec3; }
+export interface StarPair { at: Vec3; size: number; neck: number; cool: number; }
+export interface StarSpec {
+  crown: number; starspot: Vec4; discE: Vec4; ns: StarNs | null; hole: StarHole | null; reach: number; jet: number;
+  wind: Vec4; core: number; ring: StarRing | null; bin: StarBin | null; bow: StarBow | null; day: number; spots: number;
+  flare: number; promSz: [number, number]; rope: number; ribbon: number; rain: number; sat: number; bubble: number;
+  field: number; beam: number; oblate: number; grav: Vec4; clouds: Vec4; yso: Vec4; lump: Vec4;
+  row: number; rsun: number; expo: number; hotW: number; coolW: number; loop: number; prom: number; dust: number; rays: number;
+  hal: Vec3; streak: Vec3; disk: Vec4; disk2: Vec4; tex: Vec4; wide: string; long: string; root: number;
+  twist?: number; quake?: { gap: number; light: number }; puff?: number; veil?: { dens: number; light: number; cool?: number };
+  clumps?: number; burst?: number; cme?: Vec4; superflare?: number; pearl?: number;
+  beat?: { days: number; swell: number; light: number }; nebArc?: number; shells?: { light: number; gap: number; orbit: number };
+  pair?: StarPair; spotSz?: number; far?: boolean;
+}
+export interface Bundle {
+  id: number; rank: number; a: number; off: number; shear: number; tilt: number; period: number; phase: number;
+  lt: number; threads: number; tall: number; faint?: number; turn: number; mid: number;
+}
+export interface FlareSite {
+  c: Vec3; e: Vec3; f: Vec3; span: [number, number]; len: number; sz?: number; hk: number; lastFlare: number;
+  site?: boolean; ropeTurn?: number; lit?: number;
+}
+export interface Region extends FlareSite {
+  psi: number; beta: number; theta: number; n: number; lt: number; ri: number; bundles: Bundle[]; spot: number;
+}
+export interface Prominence {
+  type: 'hedge' | 'arch'; psi: number; beta: number; theta: number; len: number; h: number; n: number;
+  c: Vec3; e: Vec3; f: Vec3; id: number; erupt: number; lit?: number;
+  h0?: number; len0?: number; cmed?: boolean;
+}
+export interface Flare { rg: FlareSite; t: number; k: number; seed: number; face?: number; }
+export interface SunState { regions: Region[]; proms: Prominence[]; flares: Flare[]; }
+
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const sstep = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const scale = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
+const norm: (a: Vec3) => Vec3 = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const gauss = (x: number, m: number, w: number) => Math.exp(-(((x - m) / w) ** 2));
 // A hash in 0 to 1 for integer keys.
-function hash(a, b = 0, c = 0) {
+function hash(a: number, b = 0, c = 0) {
   let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1) ^ Math.imul(c | 0, 0x9e3779b1);
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
-const sphere = (psi, beta) => [Math.sin(psi) * Math.cos(beta), Math.cos(psi) * Math.cos(beta), Math.sin(beta)];
+const sphere = (psi: number, beta: number): Vec3 => [Math.sin(psi) * Math.cos(beta), Math.cos(psi) * Math.cos(beta), Math.sin(beta)];
 
 /* ---------- stars ---------- */
 // The model runs in star units: the star's radius is always R.
@@ -78,8 +119,8 @@ const sphere = (psi, beta) => [Math.sin(psi) * Math.cos(beta), Math.cos(psi) * M
 // crown: the full view's streamer corona; 0 on hot, brown and dead stars.
 // pearl: the share of haze and corona light drawn pale, as the white-light corona is.
 // Only a star with a convecting surface holds a streamer corona.
-const FLARE = { crown: 1, starspot: [0, 0, 0, 0], discE: [0, 0, 0, 0], ns: null, hole: null, reach: 1, jet: 0, wind: [0, 0, 0, 0], core: 0, ring: null, bin: null, bow: null, day: 0, spots: 0, flare: 1, promSz: [1, 1], rope: 1, ribbon: 1.6, rain: 0.9, sat: 1, bubble: 0.22, field: 0, beam: 0, oblate: 0, grav: [0, 1, 0, 0], clouds: [0, 0, 0, 0], yso: [0, 1, 0, 0], lump: [0, 0, 0, 0] };
-export const STARS = {
+const FLARE = { crown: 1, starspot: [0, 0, 0, 0] as Vec4, discE: [0, 0, 0, 0] as Vec4, ns: null as StarNs | null, hole: null as StarHole | null, reach: 1, jet: 0, wind: [0, 0, 0, 0] as Vec4, core: 0, ring: null as StarRing | null, bin: null as StarBin | null, bow: null as StarBow | null, day: 0, spots: 0, flare: 1, promSz: [1, 1] as [number, number], rope: 1, ribbon: 1.6, rain: 0.9, sat: 1, bubble: 0.22, field: 0, beam: 0, oblate: 0, grav: [0, 1, 0, 0] as Vec4, clouds: [0, 0, 0, 0] as Vec4, yso: [0, 1, 0, 0] as Vec4, lump: [0, 0, 0, 0] as Vec4 };
+export const STARS: Record<string, StarSpec> = {
   // The Vela pulsar: a neutron star 24 km across, a city's width, spinning.
   // Field lines, two beam cones, bent light, and a wind nebula round it.
   neutron: {
@@ -617,21 +658,21 @@ export const STARS = {
 // The restricted three-body problem: two point masses, Coriolis, the spin's pull.
 // Units: the separation is 1, the pair's mass is 1, the orbit's rate is 1.
 // Returns 12 points in the donor's frame, in donor radii: x, y, z and the stream's width.
-const paths = new WeakMap();
-export function streamPath(bin) {
-  if (paths.has(bin)) return paths.get(bin);
+const paths = new WeakMap<StarBin, Vec4[]>();
+export function streamPath(bin: StarBin): Vec4[] {
+  if (paths.has(bin)) return paths.get(bin)!;
   const q = bin.q, md = q / (1 + q), mg = 1 / (1 + q), xd = -mg, xg = md;
   // L1: where the pulls and the spin balance on the line between the stars.
-  const f = x => x - md * (x - xd) / Math.abs(x - xd) ** 3 - mg * (x - xg) / Math.abs(x - xg) ** 3;
+  const f: (x: number) => number = x => x - md * (x - xd) / Math.abs(x - xd) ** 3 - mg * (x - xg) / Math.abs(x - xg) ** 3;
   let lo = xd + 0.01, hi = xg - 0.01;
   for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (f(lo) * f(m) <= 0) hi = m; else lo = m; }
-  const acc = (x, y, vx, vy) => {
+  const acc = (x: number, y: number, vx: number, vy: number): [number, number] => {
     const r1 = Math.hypot(x - xd, y) ** 3, r2 = Math.hypot(x - xg, y) ** 3;
     return [2 * vy + x - md * (x - xd) / r1 - mg * (x - xg) / r2, -2 * vx + y - md * y / r1 - mg * y / r2];
   };
-  const d = st => { const a = acc(...st); return [st[2], st[3], a[0], a[1]]; };
-  let s = [(lo + hi) / 2 + 0.003, 0, 0.01, 0];
-  const pts = [[s[0], s[1]]];
+  const d: (st: number[]) => number[] = st => { const a = acc(...(st as Vec4)); return [st[2], st[3], a[0], a[1]]; };
+  let s: number[] = [(lo + hi) / 2 + 0.003, 0, 0.01, 0];
+  const pts: [number, number][] = [[s[0], s[1]]];
   const rdA = bin.rd / bin.a, dt = 0.0005;
   // RK4 until the parcel strikes the disc's rim.
   for (let n = 0; n < 40000 && Math.hypot(s[0] - xg, s[1]) > rdA; n++) {
@@ -644,14 +685,14 @@ export function streamPath(bin) {
   const R3 = [[1, 0], ...pts.map(q => [(q[0] - xd) * bin.a, -q[1] * bin.a])];
   const cum = [0];
   for (let i = 1; i < R3.length; i++) cum.push(cum[i - 1] + Math.hypot(R3[i][0] - R3[i - 1][0], R3[i][1] - R3[i - 1][1]));
-  const at = u => {
+  const at: (u: number) => Vec3 = u => {
     const L = u * cum[cum.length - 1];
     let k = 1;
     while (k < cum.length - 1 && cum[k] < L) k++;
     const f = (L - cum[k - 1]) / Math.max(cum[k] - cum[k - 1], 1e-9);
     return [R3[k - 1][0] + (R3[k][0] - R3[k - 1][0]) * f, 0, R3[k - 1][1] + (R3[k][1] - R3[k - 1][1]) * f];
   };
-  const out = [];
+  const out: Vec4[] = [];
   for (let i = 0; i < 12; i++) {
     const p = at(i / 11);
     // A broad neck at the donor, narrowing, then spreading as it meets the disc.
@@ -662,22 +703,22 @@ export function streamPath(bin) {
 }
 
 // Every star weights its loops by one temperature response.
-export const resp = lt => gauss(lt, 5.95, 0.2) + 0.04 * gauss(lt, 7.0, 0.3);
+export const resp: (lt: number) => number = lt => gauss(lt, 5.95, 0.2) + 0.04 * gauss(lt, 7.0, 0.3);
 // Scale bodies: diameter in km; bright bodies shine, dark ones block light.
 // kind: 0 bare rock. No body beside a star: only Mercury crosses the sun.
-export const BODIES = {
+export const BODIES: Record<string, { km: number; kind: number }> = {
   mercury: { km: 4879, kind: 0 },
   none: { km: 0, kind: 0 },
 };
 // A body's diameter in star units, where the star's radius is R.
-export const bodySize = (star, body) => BODIES[body].km / 1000 / star.rsun;
+export const bodySize = (star: StarSpec, body: string) => BODIES[body].km / 1000 / star.rsun;
 
 /* ---------- a neutron star's spin ---------- */
 // The magnetic axis turns about the spin axis on a cone that crosses the line of sight.
 // Halfway between up and the eye: a beam rises overhead, then sweeps past the eye.
 export const SPIN = norm([0.1, 0.7, 0.7]);
 export const SPIN_PERIOD = 1.6;
-export function magAxis(time) {
+export function magAxis(time: number): Vec3 {
   const a = 2 * Math.PI * time / SPIN_PERIOD;
   const u = norm(cross(SPIN, [0, 0, 1])), v = cross(SPIN, u);
   // The cone's half angle equals the spin axis's angle from the eye, so a beam sweeps past it.
@@ -690,7 +731,7 @@ export function magAxis(time) {
 // theta: the bipole axis, 0 along the limb. span: half the footpoint gap.
 // psi runs clockwise round the limb from the north pole; the spin axis points up.
 // Every region sits in a belt 5 to 35 degrees from the equator, as on the sun.
-const REGION_DEFS = [
+const REGION_DEFS: { psi: number; beta: number; theta: number; span: [number, number]; len: number; hk: number; n: number; lt: number }[] = [
   // The west limb's northern belt, on the right: the wide view.
   { psi: 1.12, beta: 0.03, theta: 0.12, span: [12, 69], len: 96, hk: 1.05, n: 16, lt: 5.95 },
   { psi: 1.44, beta: -0.07, theta: -0.35, span: [21, 96], len: 84, hk: 1.15, n: 14, lt: 6.0 },
@@ -715,7 +756,7 @@ export const NR = REGION_DEFS.length;
 /* ---------- giant prominences ---------- */
 // Cool plasma held high in the corona: far larger than the loops.
 // len: the footprint along the limb; h: the height, both in Mm.
-const PROM_DEFS = [
+const PROM_DEFS: { type: 'hedge' | 'arch'; psi: number; beta: number; theta: number; len: number; h: number; n: number }[] = [
   // A hedgerow: a curtain of fine upright threads.
   { type: 'hedge', psi: 0.99, beta: 0.015, theta: 0, len: 260, h: 165, n: 80 },
   // An arch: a twisted rope that rises from behind the limb.
@@ -735,7 +776,7 @@ const PROM_DEFS = [
 export const PROM_END = 46;
 
 // A frame on the sphere: centre c, axis e along the bipole, f across it.
-function basis(psi, beta, theta) {
+function basis(psi: number, beta: number, theta: number) {
   const c = sphere(psi, beta);
   const t1 = norm(cross(c, [0, 0, 1]));
   const t2 = cross(t1, c);
@@ -743,13 +784,13 @@ function basis(psi, beta, theta) {
   return { c, e, f: cross(c, e) };
 }
 
-export function makeSun() {
-  const proms = PROM_DEFS.map((d, pi) => ({ ...d, ...basis(d.psi, d.beta, d.theta), id: pi + 1, erupt: -1 }));
-  const regions = REGION_DEFS.map((d, ri) => {
+export function makeSun(): SunState {
+  const proms: Prominence[] = PROM_DEFS.map((d, pi) => ({ ...d, ...basis(d.psi, d.beta, d.theta), id: pi + 1, erupt: -1 }));
+  const regions: Region[] = REGION_DEFS.map((d, ri) => {
     const { c, e, f } = basis(d.psi, d.beta, d.theta);
-    const bundles = [];
+    const bundles: Bundle[] = [];
     for (let i = 0; i < d.n; i++) {
-      const h = k => hash(ri * 97 + i, k, 3);
+      const h: (k: number) => number = k => hash(ri * 97 + i, k, 3);
       bundles.push({
         id: ri * 100 + i,
         rank: h(1),
@@ -771,7 +812,7 @@ export function makeSun() {
     }
     // Long loops and open fans: faint threads that climb out of the frame.
     for (let i = 0; i < 2; i++) {
-      const h = k => hash(ri * 97 + i, k, 9);
+      const h: (k: number) => number = k => hash(ri * 97 + i, k, 9);
       bundles.push({
         id: ri * 100 + 50 + i, rank: 0.2 + 0.7 * h(1),
         a: d.span[1] * (1.6 + 1.6 * h(2)), off: (h(3) - 0.5) * d.len, shear: (h(4) - 0.5) * 30,
@@ -788,7 +829,7 @@ export function makeSun() {
 /* ---------- strands ---------- */
 // One strand: footpoints A and B (unit vectors), apex height, tilt, width, light, flow phase,
 // drain, twist radius, twist turns, twist phase, kind (0 loop, 1 ribbon on the surface, 2 rope).
-function put(out, n, A, h, B, tilt, w, I, ph, drain, twR = 0, twN = 0, twP = 0, kind = 0) {
+function put(out: Float32Array, n: number, A: Vec3, h: number, B: Vec3, tilt: number, w: number, I: number, ph: number, drain: number, twR = 0, twN = 0, twP = 0, kind = 0) {
   if (n >= MAX_STRANDS || I < 1e-4) return n;
   const o = n * STRIDE;
   out[o] = A[0]; out[o + 1] = A[1]; out[o + 2] = A[2]; out[o + 3] = h;
@@ -798,22 +839,29 @@ function put(out, n, A, h, B, tilt, w, I, ph, drain, twR = 0, twN = 0, twP = 0, 
   return n + 1;
 }
 // A point on the surface: the region's centre, moved by e and f in Mm.
-const foot = (rg, de, df) => norm(add(add(scale(rg.c, R), rg.e, de), rg.f, df));
+const foot = (rg: { c: Vec3; e: Vec3; f: Vec3 }, de: number, df: number) => norm(add(add(scale(rg.c, R), rg.e, de), rg.f, df));
 // A foot on a bundle's own axis, turned by ang from the region's axis.
-function footT(rg, ang, de, df) {
+function footT(rg: { c: Vec3; e: Vec3; f: Vec3 }, ang: number, de: number, df: number) {
   const c = Math.cos(ang), s = Math.sin(ang);
   return foot(rg, de * c - df * s, de * s + df * c);
 }
 
 // The life of one ambient loop over its period: rise, shine, drain, fade.
-function life(l) {
+function life(l: number) {
   const vis = sstep(0, 0.12, l) * (1 - sstep(0.84, 0.97, l));
   const drain = clamp((l - 0.56) / 0.3);
   return { vis, drain, rise: 0.8 + 0.2 * sstep(0, 0.35, l) };
 }
 
 // A flare's parts over its own clock t.
-export const flareCurve = {
+export const flareCurve: {
+  sep: (t: number, rg: FlareSite) => number;
+  ribbon: (t: number) => number;
+  kernel: (t: number) => number;
+  ropeH: (t: number, h0: number, sz?: number) => number;
+  ambient: (t: number) => number;
+  born: (j: number) => number;
+} = {
   sep: (t, rg) => (0.12 + 0.5 * (1 - Math.exp(-t / 9))) * rg.span[1],
   ribbon: t => sstep(0, 0.1, t) * (0.3 + 0.7 * Math.exp(-t / 2.2)) * Math.exp(-t / 16) * (1 - sstep(30, 42, t)),
   kernel: t => sstep(0, 0.05, t) * Math.exp(-t / 1.5),
@@ -832,7 +880,7 @@ const ROPE_TUBES = 3;
 const ROPE_TURN = 0.85;
 
 // Light of the region's filament rope at rest: it forms again after a flare.
-function ropeRest(rg, time) {
+function ropeRest(rg: FlareSite, time: number) {
   return sstep(32, 52, time - rg.lastFlare);
 }
 
@@ -842,9 +890,9 @@ function ropeRest(rg, time) {
  */
 // The hand lights a region or prominence: lit runs from 0 to 1.
 export const LIT_GAIN = 0.15;
-const glow = o => 1 + LIT_GAIN * (o.lit || 0);
+const glow: (o: { lit?: number }) => number = o => 1 + LIT_GAIN * (o.lit || 0);
 // spin: the pulsar's own clock, which an egg can speed up.
-export function strands(sun, time, { star, activity, spin = time }, out) {
+export function strands(sun: SunState, time: number, { star, activity, spin = time }: { star: string; activity: number; spin?: number }, out: Float32Array) {
   const B = STARS[star];
   let n = 0;
   const act = clamp(activity);
@@ -861,7 +909,7 @@ export function strands(sun, time, { star, activity, spin = time }, out) {
       const L = life(l);
       if (L.vis <= 0) continue;
       // Each new cycle draws the loop with a new shape.
-      const j = k => hash(b.id, cyc, k);
+      const j: (k: number) => number = k => hash(b.id, cyc, k);
       const a = b.a * (0.82 + 0.36 * j(1));
       const off = b.off + (j(2) - 0.5) * 14;
       const sh = b.shear + (j(3) - 0.5) * 10;
@@ -870,7 +918,7 @@ export function strands(sun, time, { star, activity, spin = time }, out) {
       const I0 = resp(lt) * B.loop * L.vis * alive * amb * (0.55 + 0.45 * act) * (0.6 + 0.8 * j(6) * j(6)) * (b.faint || 1) * glow(rg);
       const h = a * rg.hk * b.tall * L.rise;
       for (let k = 0; k < b.threads; k++) {
-        const q = m => hash(b.id * 7 + k, cyc, m + 10);
+        const q: (m: number) => number = m => hash(b.id * 7 + k, cyc, m + 10);
         // Threads of one bundle share their feet and part a little at the top.
         const da = (q(1) - 0.5) * 2.4, dof = (q(2) - 0.5) * 7;
         const m = b.mid * a + (j(7) - 0.5) * 8;
@@ -898,11 +946,11 @@ export function strands(sun, time, { star, activity, spin = time }, out) {
 // Dipole field lines: each leaves near one magnetic pole and returns near the other.
 // Closed shells nest round the star; the outer ones reach the edge of the frame.
 const FIELD_N = 56;
-function fieldStrands(time, B, out, n) {
+function fieldStrands(time: number, B: StarSpec, out: Float32Array, n: number) {
   const m = magAxis(time);
   const u = norm(cross(m, [0.3, 0.2, 0.93])), v = cross(m, u);
   for (let i = 0; i < FIELD_N; i++) {
-    const q = k => hash(i, k, 41);
+    const q: (k: number) => number = k => hash(i, k, 41);
     const ph = (i / FIELD_N) * 2 * Math.PI + q(1) * 0.25;
     // Three shells: low and bright, middle, and tall and faint.
     // A twisted field stands taller, so its loops rise clear of the limb.
@@ -922,7 +970,7 @@ function fieldStrands(time, B, out, n) {
 }
 
 // The prominence's growth, light and kind over its eruption clock.
-export function promPhase(p) {
+export function promPhase(p: Prominence) {
   const t = p.erupt;
   if (t < 0) return { grow: 0, fade: 1, kind: 3 };
   // It lifts with growing speed, fades as it leaves, then forms again.
@@ -930,13 +978,13 @@ export function promPhase(p) {
   return { grow: 0, fade: sstep(24, PROM_END - 2, t), kind: 3 };
 }
 
-function promStrands(p, B, time, out, n) {
+function promStrands(p: Prominence, B: StarSpec, time: number, out: Float32Array, n: number) {
   const { grow, fade, kind } = promPhase(p);
   if (fade <= 0.002) return n;
   const I0 = B.prom * fade * glow(p);
-  const fp = (de, df) => foot(p, de, df);
+  const fp = (de: number, df: number) => foot(p, de, df);
   for (let i = 0; i < p.n; i++) {
-    const q = m => hash(p.id * 131 + i, m, 5);
+    const q: (m: number) => number = m => hash(p.id * 131 + i, m, 5);
     if (p.type === 'hedge') {
       const u = (i / (p.n - 1) - 0.5) * p.len + (q(1) - 0.5) * 4;
       const prof = Math.pow(Math.max(0, 1 - (2 * u / p.len) ** 2), 0.6);
@@ -960,14 +1008,14 @@ function promStrands(p, B, time, out, n) {
 }
 
 /* ---------- prominence eruptions ---------- */
-export function startEruption(p) { p.erupt = 0; }
-export function stepProms(sun, dt) {
+export function startEruption(p: Prominence) { p.erupt = 0; }
+export function stepProms(sun: SunState, dt: number) {
   for (const p of sun.proms) if (p.erupt >= 0) { p.erupt += dt; if (p.erupt >= PROM_END) p.erupt = -1; }
 }
 // The point a prominence shows to a tap: part way up its body.
-export const promApex = p => scale(p.c, R + p.h * 0.6);
+export const promApex: (p: Prominence) => Vec3 = p => scale(p.c, R + p.h * 0.6);
 
-function flareStrands(fl, B, out, n) {
+function flareStrands(fl: Flare, B: StarSpec, out: Float32Array, n: number) {
   const { rg, t } = fl;
   const C = flareCurve;
   const sep = C.sep(t, rg);
@@ -986,7 +1034,7 @@ function flareStrands(fl, B, out, n) {
       // Each ribbon wanders at its own rate, starts at its own point and parts by its own amount.
       const fq = 5 + 4 * hash(fl.seed, s + 3, 23), ph = hash(fl.seed, s + 3, 17) * 6.3;
       const st0 = -len / 2 + len * 0.3 * hash(fl.seed, s + 3, 29), gap = sep * (0.8 + 0.4 * hash(fl.seed, s + 3, 37));
-      const pt = (u, k) => {
+      const pt = (u: number, k: number): [number, number] => {
         const m = (Math.sin(u * fq + ph) + 0.5 * Math.sin(u * fq * 2.3 + ph * 1.7)) * 0.4 * gap * (1.1 - u);
         if (u < 0.74) return [s * (gap + 3 * k + m), s * (st0 + u / 0.74 * (len / 2 - st0))];
         // The hook: an arc of 160 degrees round a point inside the ribbon's end.
@@ -1019,7 +1067,7 @@ function flareStrands(fl, B, out, n) {
     const tube = 7 + 0.1 * lift, fray = sstep(20, 160, lift);
     const turn = rg.ropeTurn ?? ROPE_TURN;
     for (let k = 0; k < ROPE_TUBES; k++) {
-      const q = m => hash(fl.seed * 17 + k, m, 91);
+      const q: (m: number) => number = m => hash(fl.seed * 17 + k, m, 91);
       const A = footT(rg, turn, (q(3) - 0.5) * 8, -rg.len * (0.5 + 0.1 * q(4)));
       const Bf = footT(rg, turn, (q(5) - 0.5) * 8, rg.len * (0.5 + 0.1 * q(6)));
       const I = ropeI * 0.5 * (0.7 + 0.6 * q(7)) * (1 - 0.4 * fray);
@@ -1032,7 +1080,7 @@ function flareStrands(fl, B, out, n) {
     const tj = C.born(j);
     const tau = t - tj;
     if (tau <= 0) break;
-    const q = m => hash(fl.seed * 31 + j, m, 77);
+    const q: (m: number) => number = m => hash(fl.seed * 31 + j, m, 77);
     const a = C.sep(tj, rg) * (0.95 + 0.15 * q(1));
     const lt = Math.log10(0.9e6 + 21e6 * Math.exp(-tau / 1.6));
     const em = sstep(0, 0.25, tau) * Math.exp(-tau / 30) * (1 - sstep(30, 40, tau));
@@ -1058,7 +1106,7 @@ function flareStrands(fl, B, out, n) {
 // c is the tapped point in the star's frame; the bipole runs east to west.
 // view: the direction to the eye in the star's frame; the arcade then faces the eye.
 // sz: the site's scale; a tap at a far view makes a larger flare, so it reads there.
-export function makeSite(c, view = null, sz = 1) {
+export function makeSite(c: Vec3, view: Vec3 | null = null, sz = 1): FlareSite {
   // Loops lie across e; with e square to the eye, they stand side-on at the limb.
   let e = view ? cross(view, c) : cross([0, 1, 0], c);
   if (Math.hypot(e[0], e[1], e[2]) < 0.05) e = cross([0, 1, 0], c);
@@ -1070,16 +1118,16 @@ export function makeSite(c, view = null, sz = 1) {
 }
 // The flare's pace: slower on every star, and slower still on a large one.
 // The sun runs at 0.75; a supergiant takes about four times as long.
-export const flarePace = B => 0.75 / clamp(Math.pow(B.rsun, 0.18), 0.8, 3.5);
-export function startFlare(sun, rg, time, k = 1) {
+export const flarePace: (B: StarSpec) => number = B => 0.75 / clamp(Math.pow(B.rsun, 0.18), 0.8, 3.5);
+export function startFlare(sun: SunState, rg: FlareSite, time: number, k = 1): Flare | null {
   // A new flare never cuts a running one short; at the limit the tap does nothing.
   if (sun.flares.length >= MAX_FLARES) return null;
-  const fl = { rg, t: 0, k, seed: Math.floor(Math.random() * 1e6) };
+  const fl: Flare = { rg, t: 0, k, seed: Math.floor(Math.random() * 1e6) };
   sun.flares.push(fl);
   rg.lastFlare = time;
   return fl;
 }
-export function stepFlares(sun, dt) {
+export function stepFlares(sun: SunState, dt: number) {
   for (const f of sun.flares) f.t += dt;
   sun.flares = sun.flares.filter(f => f.t < FLARE_END);
 }
@@ -1089,7 +1137,7 @@ export function stepFlares(sun, dt) {
  * bubble: centre height, radius, light.
  * kernel: the saturating core, at a point just above the surface.
  */
-export function flareView(fl, star) {
+export function flareView(fl: Flare, star: string): { c: Vec3; bubble: Vec3; kernel: [number, number] } {
   const B = STARS[star], C = flareCurve, rg = fl.rg, t = fl.t;
   const h0 = rg.span[1] * 0.42;
   const hr = C.ropeH(t, h0, rg.sz || 1);

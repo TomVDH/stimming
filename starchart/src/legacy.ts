@@ -1,15 +1,16 @@
 // Solar loop choir: the older sounds of each star, as full presets.
 // The choir lab loads them to compare and to start new work from them.
 // None of these plays in the toy.
-import { SUN, FX } from './choir.js';
+import { SUN, FX } from './choir.ts';
+import type { FxKey, FxMap, VoicePatch, VoicePreset } from './choir.ts';
 
-const fxs = o => Object.fromEntries(FX.map(([k]) => [k, o && o[k] != null ? { on: true, amt: o[k] } : { on: false, amt: 0.5 }]));
+const fxs: (o?: Partial<Record<FxKey, number>>) => FxMap = o => Object.fromEntries(FX.map(([k]) => [k, o && o[k] != null ? { on: true, amt: o[k]! } : { on: false, amt: 0.5 }])) as FxMap;
 // The tap as it was before 24 November: a long glow, no limit on taps.
-const OLD_TAP = { glowStyle: 'chord', glowRise: 6.5, glowHold: 8, glowFade: 18, stack: true };
-const P = o => ({ ...SUN, ...OLD_TAP, ...o, oct: o.oct || SUN.oct, fx: fxs(o.fx) });
+const OLD_TAP: VoicePatch = { glowStyle: 'chord', glowRise: 6.5, glowHold: 8, glowFade: 18, stack: true };
+const P: (o: VoicePatch) => VoicePreset = o => ({ ...SUN, ...OLD_TAP, ...o, oct: o.oct || SUN.oct, fx: fxs(o.fx) });
 
 // The synth draft (2026-11-24, inline player): synths for the giants, no loudness match.
-const SYNTH = {
+const SYNTH: Record<string, VoicePreset> = {
   sun: P({}),
   zetaoph: P({ chord: 'overtone', det: 12, res: 5, fmot: 0.45, voice: 0.35, vowel: 1.3, metal: 0.3, bright: 1.4, step: 9, dist: 0.5, rev: 10, mix: 1.3, width: 1.5, oct: [1, 0.6, 0.6], swR: 0.07, swD: 0.12, fx: { sweep: 0.45, screech: 0.2 }, gain: 1 }),
   regulus: P({ wave: 'square', voice: 0.75, vowel: 1.2, metal: 0.1, bright: 1.3, step: 6, dist: 0.1, width: 1.4, swR: 0.18, gain: 1 }),
@@ -30,7 +31,7 @@ const SYNTH = {
 };
 
 // The first draft (2026-11-24, inline player): choirs, organs, reeds and flutes; no synths.
-const DRAFT = {
+const DRAFT: Record<string, VoicePreset> = {
   sun: P({}),
   zetaoph: P({ voice: 0.5, vowel: 1.3, metal: 0.3, bright: 1.4, step: 9, dist: 0.5, rev: 10, mix: 1.3, width: 1.5, oct: [1, 0.6, 0.6], swR: 0.07, swD: 0.12, fx: { sweep: 0.45, screech: 0.2 } }),
   regulus: P({ wave: 'square', voice: 0.75, vowel: 1.2, metal: 0.1, bright: 1.3, step: 6, dist: 0.1, width: 1.4, swR: 0.18 }),
@@ -66,13 +67,15 @@ const ORGAN = P({
 
 // Star Init: the first sound of a new body, frozen as Tom approved it (2026-11-24).
 // Full settings, written out, so later changes to VOICES never move them.
-const INIT = {
+const INIT: Record<string, Partial<VoicePreset>> = {
   cygx1: {"wave": "fm", "voice": 0.1, "vowel": 1, "metal": 0.35, "bright": 1.1, "det": 8, "res": 6, "fmot": 0.4, "step": 10, "swD": 0.12, "swR": 0.05, "dist": 0.75, "rev": 13, "mix": 1.7, "width": 1.8, "oct": [0.9, 0.7, 0.8], "gain": 0.27, "key": 0, "harmony": 3, "prog": [{"deg": 0, "kind": "seventh", "len": 14}, {"deg": 4, "kind": "triad", "len": 14}], "voicing": "sun", "melody": "step", "move": "fade", "echo": "reverb", "slowed": true, "aDrift": 0, "chorus": 0, "swellA": 3, "swellAmt": 0, "blastWave": "sawtooth", "glowWave": "sine", "chord": "current", "blastLvl": 1, "glowLvl": 1, "glowStyle": "arp", "arpGap": 0.5, "glowRise": 4.5, "glowHold": 2, "glowFade": 23, "stack": false, "leadOct": 0, "blastMix": [1, 1, 1, 1, 1, 1], "glowMix": [1, 1, 1, 1, 1], "fx": {"machine": {"on": false, "amt": 0.5}, "sweep": {"on": true, "amt": 0.35}, "screech": {"on": false, "amt": 0.5}, "dark": {"on": true, "amt": 0.3}, "radio": {"on": false, "amt": 0.5}, "echo": {"on": true, "amt": 0.35}}},
   sgra: {"wave": "analog", "voice": 0, "vowel": 1, "metal": 0, "bright": 0.5, "det": 14, "res": 5, "fmot": 0.5, "step": 16, "swD": 0.2, "swR": 0.03, "dist": 0.85, "rev": 14, "mix": 1.8, "width": 1.9, "oct": [0.6, 0.8, 1.1], "gain": 0.16, "key": 0, "harmony": 2, "prog": [{"deg": 0, "kind": "minor", "len": 12}, {"deg": 1, "kind": "major", "len": 12, "shift": -1}], "voicing": "sun", "melody": "step", "move": "fade", "echo": "reverb", "slowed": true, "aDrift": 6, "chorus": 0.5, "swellA": 3, "swellAmt": 0.7, "blastWave": "sawtooth", "glowWave": "sawtooth", "chord": "current", "blastLvl": 1, "glowLvl": 1, "glowStyle": "arp", "arpGap": 0.5, "glowRise": 4.5, "glowHold": 2, "glowFade": 23, "stack": false, "leadOct": 0, "blastMix": [1, 1, 1, 1, 1, 1], "glowMix": [1, 1, 1, 1, 1], "fx": {"machine": {"on": false, "amt": 0.5}, "sweep": {"on": false, "amt": 0.5}, "screech": {"on": false, "amt": 0.5}, "dark": {"on": true, "amt": 0.5}, "radio": {"on": false, "amt": 0.5}, "echo": {"on": true, "amt": 0.45}}},
   qso: {"wave": "pulse", "voice": 0, "vowel": 1, "metal": 0, "bright": 1.3, "det": 10, "res": 4, "fmot": 0.45, "step": 11, "swD": 0.15, "swR": 0.04, "dist": 0.95, "rev": 14, "mix": 1.9, "width": 1.9, "oct": [1, 0.7, 0.8], "gain": 0.08, "key": 0, "harmony": 0, "prog": [{"deg": 0, "kind": "sus2", "len": 10}, {"deg": 3, "kind": "sus2", "len": 10}, {"deg": 4, "kind": "sus4", "len": 10}, {"deg": 0, "kind": "sus2", "len": 10}], "voicing": "sun", "melody": "step", "move": "fade", "echo": "reverb", "slowed": true, "aDrift": 6, "chorus": 0.5, "swellA": 3, "swellAmt": 0.7, "blastWave": "sawtooth", "glowWave": "sine", "chord": "current", "blastLvl": 1, "glowLvl": 1, "glowStyle": "arp", "arpGap": 0.5, "glowRise": 4.5, "glowHold": 2, "glowFade": 23, "stack": false, "leadOct": 0, "blastMix": [1, 1, 1, 1, 1, 1], "glowMix": [1, 1, 1, 1, 1], "fx": {"machine": {"on": false, "amt": 0.5}, "sweep": {"on": true, "amt": 0.3}, "screech": {"on": false, "amt": 0.5}, "dark": {"on": false, "amt": 0.5}, "radio": {"on": true, "amt": 0.35}, "echo": {"on": true, "amt": 0.4}}},
 };
 
-export const VERSIONS = {
+export interface LegacyVersion { name: string; desc: string; of: (id: string) => Partial<VoicePreset> | undefined; }
+
+export const VERSIONS: Record<string, LegacyVersion> = {
   init: { name: 'Star Init', desc: 'The first sound Tom approved for this body. Taps as now.', of: id => INIT[id] },
   synth: { name: 'Synth draft', desc: 'The current synths, with no loudness match. Taps use the old sound.', of: id => SYNTH[id] },
   draft: { name: 'First draft', desc: 'Choirs, organs, reeds and flutes. No synths. No loudness match. Taps use the old sound.', of: id => DRAFT[id] },

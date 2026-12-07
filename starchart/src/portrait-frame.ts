@@ -1,19 +1,23 @@
-import { STARS, R, BCRIT, NR, MAX_FLARES, magAxis, SPIN, streamPath } from './sun.js';
-import { MAX_CME } from './render.js';
+import { STARS, R, BCRIT, NR, MAX_FLARES, magAxis, SPIN, streamPath } from './sun.ts';
+import { MAX_CME } from './render.ts';
+import type { RenderFrame } from './render.ts';
+
+export interface PortraitBounds { x: number; y: number; width: number; height: number; }
+export interface PortraitLoopState { phase: number; angle: number; blend: number; timeA: number; timeB: number; }
 
 const identity = () => new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 const four = () => new Float32Array(4);
 
 // Match the live tray's logarithmic radius scale.
-export function portraitSize(rsun) {
+export function portraitSize(rsun: number) {
   const f = Math.min(1, Math.max(0, (Math.log10(rsun) + 4.8) / 9.3)) ** 1.4;
   return 24 + f * 76;
 }
 
-export function portraitFrame(id, data) {
+export function portraitFrame(id: string, data: Float32Array): RenderFrame {
   const B = STARS[id];
-  const f = { band: B, data, count: 0, bloomLevels: 3, march: 1, frameNo: 0, time: 34, sc: 1, dpr: 1, dip: 1, lens: 0, full: .5, far: 1, off: 1, shimmer: 0, volDens: 0, volLight: 1.3 * B.disk[0], corona: 0, bend: 0, volHold: 0, jet: B.jet, pulse: -1, flashW: .25, post: null, fluid: null };
-  for (const key of ['bodyA', 'bodyB', 'ship', 'ship2', 'dot', 'probe', 'probe2', 'beam', 'yso', 'lump', 'beat', 'cam', 'film', 'fx1', 'fx2', 'fx3', 'fx4', 'fx5', 'hole', 'holeV', 'holeQ', 'ring', 'ring2', 'ring3', 'shell', 'pair', 'pair2', 'bow', 'lh', 'quake', 'ns', 'nsU', 'nsV', 'bin', 'binD', 'binN', 'gas']) f[key] = four();
+  const f = { band: B, data, count: 0, bloomLevels: 3, march: 1, frameNo: 0, time: 34, sc: 1, dpr: 1, dip: 1, lens: 0, full: .5, far: 1, off: 1, shimmer: 0, volDens: 0, volLight: 1.3 * B.disk[0], corona: 0, bend: 0, volHold: 0, jet: B.jet, pulse: -1, flashW: .25, post: null, fluid: null } as unknown as RenderFrame;
+  for (const key of ['bodyA', 'bodyB', 'ship', 'ship2', 'dot', 'probe', 'probe2', 'beam', 'yso', 'lump', 'beat', 'cam', 'film', 'fx1', 'fx2', 'fx3', 'fx4', 'fx5', 'hole', 'holeV', 'holeQ', 'ring', 'ring2', 'ring3', 'shell', 'pair', 'pair2', 'bow', 'lh', 'quake', 'ns', 'nsU', 'nsV', 'bin', 'binD', 'binN', 'gas'] as const) f[key] = four();
   f.rot = identity(); f.toSun = identity(); f.camM = identity();
   f.view = four(); f.centre = new Float32Array(2); f.sway = new Float32Array(2);
   f.regs = new Float32Array(NR * 4); f.spots = new Float32Array(NR * 4);
@@ -55,7 +59,7 @@ export function portraitFrame(id, data) {
     const b = B.bow;
     f.bow.set([1 + (b.style || 0), b.heading, b.size, b.kind]); f.bowC.set(b.col);
     if ([4, 5, 6, 7, 8].includes(b.kind)) half = Math.max(half, b.size * R * 1.8);
-    if (b.kind === 2 && b.style >= 2) half = b.size * R * .045;
+    if (b.kind === 2 && b.style! >= 2) half = b.size * R * .045;
     if (b.kind === 2 && (b.style || 0) < 2) {
       cx = Math.cos(b.heading) * b.size * R * .85;
       cy = Math.sin(b.heading) * b.size * R * .85;
@@ -89,7 +93,7 @@ export function portraitFrame(id, data) {
 
 
 // Reframe the render when visible emission reaches its capture boundary.
-export function portraitNeedsRoom(pixels, width, height, pad = 3) {
+export function portraitNeedsRoom(pixels: Uint8ClampedArray, width: number, height: number, pad = 3) {
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     if (x >= pad && x < width - pad && y >= pad && y < height - pad) continue;
     if (pixels[(y * width + x) * 4 + 3] > 3) return true;
@@ -98,7 +102,7 @@ export function portraitNeedsRoom(pixels, width, height, pad = 3) {
 }
 
 // Bounds follow actual alpha, including feathered edges and narrow objects.
-export function portraitBounds(pixels, width, height, pad = 3) {
+export function portraitBounds(pixels: Uint8ClampedArray, width: number, height: number, pad = 3): PortraitBounds | null {
   let left = width, right = -1, top = height, bottom = -1;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     if (!pixels[(y * width + x) * 4 + 3]) continue;
@@ -111,13 +115,13 @@ export function portraitBounds(pixels, width, height, pad = 3) {
   return { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
 }
 
-export function portraitLoopState(elapsedMs) {
+export function portraitLoopState(elapsedMs: number): PortraitLoopState {
   const phase = ((elapsedMs % 120000) + 120000) % 120000 / 120000;
   return { phase, angle: phase * Math.PI * 2, blend: phase * phase * (3 - 2 * phase), timeA: 34 + phase * 8, timeB: 26 + phase * 8 };
 }
 
 // The paired times blend into the same state at either loop end.
-export function turnPortraitFrame(frame, loop, second = false) {
+export function turnPortraitFrame(frame: RenderFrame, loop: PortraitLoopState, second = false) {
   frame.time = second ? loop.timeB : loop.timeA;
   const axis = frame.band.ns ? SPIN : [0, 1, 0];
   const length = Math.hypot(...axis), [x, y, z] = axis.map(v => v / length);
@@ -130,7 +134,7 @@ export function turnPortraitFrame(frame, loop, second = false) {
     const spinLength = Math.hypot(SPIN[0], SPIN[1]);
     const u = [SPIN[1] / spinLength, -SPIN[0] / spinLength, 0];
     const v = [SPIN[1]*u[2]-SPIN[2]*u[1], SPIN[2]*u[0]-SPIN[0]*u[2], SPIN[0]*u[1]-SPIN[1]*u[0]];
-    const rotate = q => [m[0]*q[0]+m[3]*q[1]+m[6]*q[2], m[1]*q[0]+m[4]*q[1]+m[7]*q[2], m[2]*q[0]+m[5]*q[1]+m[8]*q[2]];
+    const rotate: (q: number[]) => [number, number, number] = q => [m[0]*q[0]+m[3]*q[1]+m[6]*q[2], m[1]*q[0]+m[4]*q[1]+m[7]*q[2], m[2]*q[0]+m[5]*q[1]+m[8]*q[2]];
     frame.nsU.set([...rotate(u), 0]); frame.nsV.set([...rotate(v), Math.acos(SPIN[2])]);
     frame.beam.set([...rotate(magAxis(0)), frame.band.beam]);
     frame.lh.set([...frame.beam.slice(0, 3), frame.band.ns.beam * .5]);

@@ -7,35 +7,35 @@ let uid = 0;
 
 /* ---------- the primitives ---------- */
 // A body: a pale disc, a mid disc and a bright cap, lit from the top left.
-const body = (x, y, r, o = {}) => {
+const body = (x: number, y: number, r: number, o: { rx?: number; dim?: number } = {}) => {
   const rx = o.rx || r, d = o.dim ? [0.18, 0.3, 0.5] : [0.28, 0.5, 0.9];
   return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${r}" fill="${I}" opacity="${d[0]}"/>`
     + `<ellipse cx="${x - r * 0.18}" cy="${y - r * 0.18}" rx="${rx * 0.7}" ry="${r * 0.7}" fill="${I}" opacity="${d[1]}"/>`
     + `<circle cx="${x - r * 0.3}" cy="${y - r * 0.3}" r="${r * 0.38}" fill="${I}" opacity="${d[2]}"/>`;
 };
 // Half a tilted ellipse: the far half draws before the body, the near half after it.
-const ring = (x, y, rx, ry, rot, near) =>
+const ring = (x: number, y: number, rx: number, ry: number, rot: number, near: number) =>
   `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M${-rx} 0 A${rx} ${ry} 0 0 ${near ? 0 : 1} ${rx} 0" stroke="${I}" stroke-width="2.4" opacity="${near ? 0.8 : 0.35}"/></g>`;
 // A soft envelope in two faint tones.
-const halo = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${I}" opacity="0.08"/><circle cx="${x}" cy="${y}" r="${r * 0.66}" fill="${I}" opacity="0.12"/>`;
+const halo = (x: number, y: number, r: number) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${I}" opacity="0.08"/><circle cx="${x}" cy="${y}" r="${r * 0.66}" fill="${I}" opacity="0.12"/>`;
 // Cloud bands across a disc.
-const bands = (x, y, r) => {
+const bands = (x: number, y: number, r: number) => {
   const id = `sl-g${uid++}`;
   let s = '';
   for (let i = 0; i < 7; i++) s += `<rect x="${x - r}" y="${y - r + i * r * 2 / 7}" width="${2 * r}" height="${r * 2 / 7}" fill="${I}" opacity="${i % 2 ? 0.25 : 0.55}"/>`;
   return `<clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><g clip-path="url(#${id})">${s}</g>`;
 };
-const dot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${I}"/>`;
-const line = (d, w = 2) => `<path d="${d}" stroke="${I}" stroke-width="${w}" opacity="0.45"/>`;
+const dot = (x: number, y: number, r: number) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${I}"/>`;
+const line = (d: string, w = 2) => `<path d="${d}" stroke="${I}" stroke-width="${w}" opacity="0.45"/>`;
 // A shadow with its bright edge.
-const hole = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${B}" stroke="${I}" stroke-width="3" stroke-opacity="0.9"/>`;
+const hole = (x: number, y: number, r: number) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${B}" stroke="${I}" stroke-width="3" stroke-opacity="0.9"/>`;
 // A dark patch on a disc.
-const spot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${B}" opacity="0.4"/>`;
+const spot = (x: number, y: number, r: number) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${B}" opacity="0.4"/>`;
 
 /* ---------- the kinds ---------- */
 // Every kind draws its main body at about radius 20 of 64, so the box's size is the body's size.
 // Rings, discs, winds and jets reach past it toward the box's edge.
-const DRAW = {
+const DRAW: Record<string, () => string> = {
   main: () => body(32, 32, 20),
   spinner: () => body(32, 32, 17, { rx: 22 }),
   spotted: () => body(32, 32, 20) + spot(25, 30, 4) + spot(37, 40, 3) + spot(41, 26, 2),
@@ -81,7 +81,7 @@ const DRAW = {
 };
 
 // Each object's kind; an object not listed draws as a main sequence star.
-export const KIND = {
+export const KIND: Record<string, string> = {
   sun: 'main', proxima: 'main', epseri: 'main', procyon: 'main', przyb: 'main', sirius: 'main',
   vega: 'spinner', regulus: 'spinner', zetaoph: 'runaway', xxtri: 'spotted', fomalhaut: 'belt', j1407: 'belt', s5hvs1: 'hyper',
   arcturus: 'giant', rigel: 'giant', etacar: 'bipolar', betelgeuse: 'giant', mira: 'tail', polaris: 'cepheid', hubblev1: 'cepheid', gaiabh1: 'dormant', rlep: 'giant', vycma: 'giant', st218: 'giant',
@@ -96,7 +96,7 @@ export const KIND = {
  * Returns an object's icon as an SVG string on a 64 unit square.
  * @param {string} id The object's key.
  */
-export function glyph(id) {
+export function glyph(id: string) {
   const draw = DRAW[KIND[id]] || DRAW.main;
   return `<svg class="sl-glyph" viewBox="0 0 64 64" fill="none" stroke-linecap="round" aria-hidden="true" focusable="false">${draw()}</svg>`;
 }

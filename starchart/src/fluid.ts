@@ -6,8 +6,13 @@
 // The method follows Fire: advect, buoyancy, turbulence, vorticity confinement,
 // a Jacobi pressure solve, dye transport.
 // The grid packs its y slices as tiles in one 2D atlas.
-import { TRI_VS, program, target, free, bind, tri } from '../shared/gl.js';
-import { R } from './sun.js';
+import type { Prog, Target } from '../../shared/gl.js';
+import { TRI_VS, program, target, free, bind, tri } from '../../shared/gl.js';
+import { R } from './sun.ts';
+
+export interface FluidStep { dt: number; t: number; reset?: boolean; warm?: number; emit: number; lift: number; guide: Float32Array | number[]; }
+export interface FluidView { view: Float32Array | number[]; toSun: Float32Array | number[]; box: Float32Array | number[]; boxT: Float32Array | number[]; origin: Float32Array | number[]; gain: number; }
+export interface FluidPrograms { fCurl: Prog; fVel: Prog; fDiv: Prog; fJac: Prog; fProj: Prog; fDye: Prog; fDraw: Prog; fAdd: Prog; }
 
 // Grid size in cells, and tiles per atlas row.
 const NX = 32, NY = 48, NZ = 32, TC = 8;
@@ -18,7 +23,7 @@ const BMIN = [-NX * CELL / 2, 0, -NZ * CELL / 2];
 // An even count leaves the pressure in slot 0.
 const JACOBI = 20;
 
-const f = n => n.toFixed(5);
+const f: (n: number) => string = n => n.toFixed(5);
 const ATLAS = `
 const int NX = ${NX}, NY = ${NY}, NZ = ${NZ}, TC = ${TC};
 const vec3 NF = vec3(${f(NX)}, ${f(NY)}, ${f(NZ)});
@@ -249,7 +254,7 @@ out vec4 o;
 void main() { o = texture(uSrc, vUv); }`;
 
 /** The probe's programs, for one linked() call with the renderer's. */
-export function fluidPrograms(gl) {
+export function fluidPrograms(gl: WebGL2RenderingContext): FluidPrograms {
   return {
     fCurl: program(gl, TRI_VS, CURL),
     fVel: program(gl, TRI_VS, ADVECT_VEL),
@@ -263,25 +268,25 @@ export function fluidPrograms(gl) {
 }
 
 /** The fluid on linked programs: step() advances it, draw() adds it to the light. */
-export function makeFluid(gl, P, empty) {
+export function makeFluid(gl: WebGL2RenderingContext, P: FluidPrograms, empty: WebGLVertexArrayObject | null) {
   const grid = () => target(gl, AW, AH, { clear: true });
-  let vel = [grid(), grid()], dye = [grid(), grid()];
-  const pr = [grid(), grid()], div = grid(), curl = grid();
-  let img = null;
-  const swap = a => { const t = a[0]; a[0] = a[1]; a[1] = t; };
-  const set = (p, name, v) => { if (p.u[name] != null) gl.uniform1f(p.u[name], v); };
-  const clear = t => { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
+  let vel: [Target, Target] = [grid(), grid()], dye: [Target, Target] = [grid(), grid()];
+  const pr: [Target, Target] = [grid(), grid()], div = grid(), curl = grid();
+  let img: Target | null = null;
+  const swap: (a: [Target, Target]) => void = a => { const t = a[0]; a[0] = a[1]; a[1] = t; };
+  const set = (p: Prog, name: string, v: number) => { if (p.u[name] != null) gl.uniform1f(p.u[name], v); };
+  const clear: (t: Target) => void = t => { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); };
 
   // s: dt, t, reset, warm (extra steps to build the haze), emit, lift, guide.
-  function step(s) {
+  function step(s: FluidStep) {
     gl.disable(gl.BLEND);
     if (s.reset) [...vel, ...dye, ...pr].forEach(clear);
     for (let i = 0; i < (s.warm || 0); i++) once({ ...s, dt: 1 / 30, warm: 0 });
     once(s);
   }
-  function once(s) {
+  function once(s: FluidStep) {
     const dt = s.dt;
-    const guide = (p) => { if (p.u.uGuide != null) gl.uniform4fv(p.u.uGuide, s.guide); };
+    const guide = (p: Prog) => { if (p.u.uGuide != null) gl.uniform4fv(p.u.uGuide, s.guide); };
     if (dt > 0) {
       let p = P.fCurl;
       gl.useProgram(p.p);
@@ -334,7 +339,7 @@ export function makeFluid(gl, P, empty) {
   }
 
   // v: view, toSun, box (local to star), boxT (star to local), origin, gain; dst: the light target.
-  function draw(v, W, H, dst) {
+  function draw(v: FluidView, W: number, H: number, dst: Target) {
     const w = Math.max(2, W >> 1), h = Math.max(2, H >> 1);
     if (!img || img.w !== w || img.h !== h) { free(gl, img); img = target(gl, w, h); }
     gl.disable(gl.BLEND);

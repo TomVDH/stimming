@@ -3,29 +3,161 @@
 // The choir lab (lab.html) tunes presets live; the toy plays them.
 // A preset can carry a song: a chord progression in the star's own harmony.
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const R = st => 2 ** (st / 12);
+export type FxKey = 'machine' | 'sweep' | 'screech' | 'dark' | 'radio' | 'echo';
+export type WaveKey = 'sawtooth' | 'analog' | 'organ' | 'organAh' | 'square' | 'triangle' | 'pulse' | 'fm';
+export type TapWaveKey = 'sawtooth' | 'square' | 'triangle' | 'sine';
+export type ChordKey = 'major' | 'minor' | 'overtone';
+export type GlowChordKey = ChordKey | 'current';
+export type VoicingKey = 'sun' | 'organ' | 'open' | 'close';
+export type MelodyKey = 'step' | 'glide' | 'arp' | 'off';
+export type EchoKey = 'reverb' | 'hall' | 'both';
+export type MoveKey = 'fade' | 'glide';
+export type ChordKind = 'triad' | 'major' | 'minor' | 'sus2' | 'sus4' | 'add9' | 'seventh' | 'power' | 'cluster';
+export type ScaleKey = 0 | 1 | 2 | 3;
+export type HarmonyKey = 'cross' | ScaleKey;
+export type GlowStyle = 'chord' | 'arp';
+export type TapRunKey = 'arp' | 'triad' | 'fifths';
+
+export interface ChordStep { deg: number; kind: ChordKind; len: number; shift?: number; }
+export interface FxSetting { on: boolean; amt: number; }
+export type FxMap = Record<FxKey, FxSetting>;
+export interface ProgressionSpec { name: string; desc: string; harmony?: HarmonyKey; chords: ChordStep[] | null; }
+export interface VoicePreset {
+  wave: WaveKey; voice: number; vowel: number; metal: number; bright: number; det: number; res: number; fmot: number;
+  step: number; swD: number; swR: number; dist: number; rev: number; mix: number; width: number;
+  oct: [number, number, number]; gain: number; norm: number; key: number;
+  harmony: HarmonyKey; prog: ChordStep[] | null; voicing: VoicingKey; melody: MelodyKey; move: MoveKey; echo: EchoKey; slowed: boolean;
+  aDrift: number; chorus: number; swellA: number; swellAmt: number;
+  blastWave: TapWaveKey; glowWave: TapWaveKey; chord: GlowChordKey; blastLvl: number; glowLvl: number;
+  glowStyle: GlowStyle; arpGap: number; glowRise: number; glowHold: number; glowFade: number; stack: boolean; leadOct: number;
+  blastMix: number[]; glowMix: number[]; swTurn: boolean;
+  wob: number; wobBend: number; wobOpen: number; wobTail: number; tapNorm: number; glowNorm: number;
+  fx: FxMap;
+  tapRun?: TapRunKey;
+}
+export type VoicePatch = Partial<Omit<VoicePreset, 'fx'>> & { fx?: Partial<Record<FxKey, number>> };
+export type ZoomKey = 'choir' | 'rumble' | 'low' | 'mid' | 'high' | 'melody' | 'fx';
+export interface ZoomStop { stop: string; near: number; choir: number; rumble: number; low: number; mid: number; high: number; melody: number; fx: number; }
+export type ZoomMix = Record<ZoomKey, number>;
+export type RestKey = 'low' | 'mid' | 'high' | 'melody';
+export interface ChordInfo { root: number; N: number; third: number | null; fifth: number; ext: number | null; tones: number[]; }
+export interface TimelineChord { t: number; root: number; tones: number[]; label: string; len: number; N?: number; third?: number | null; fifth?: number | null; ext?: number | null; }
+export interface ChoirEvent { t: number; mode?: string; lead?: number; chord?: string; len?: number; }
+export interface ChoirOptions {
+  t: number; base: number; p: VoicePreset; out: AudioNode; hall?: AudioNode | null;
+  motion?: typeof MOTION; os?: AudioScheduledSourceNode[];
+  track?: <T extends AudioScheduledSourceNode>(n: T) => T;
+  onEvent?: (e: ChoirEvent) => void; live?: boolean; rand?: () => number;
+}
+interface NoteGain extends GainNode {
+  level: number;
+  waves: ((fl: number, at: number, slide?: number) => void)[];
+  sh: number;
+  amp: number;
+}
+interface LfoNode { o: OscillatorNode; g: GainNode; }
+interface LayerSpec { lp: number; amp: number; parts: [number, number][]; }
+interface ChoirLayer {
+  L: LayerSpec; oi: number; soft: BiquadFilterNode;
+  forms: { bp: BiquadFilterNode; ga: GainNode; f: number; a: number }[];
+  sweepG?: GainNode; bus: GainNode; rest: GainNode; direct?: GainNode; cut: number;
+}
+interface ChoirNodes {
+  pans: { pn: StereoPannerNode; pan: number }[];
+  layers: ChoirLayer[];
+  unison: { o: OscillatorNode; u: number }[];
+  leadG: GainNode[];
+  leadR: GainNode[];
+  air?: BiquadFilterNode;
+  side?: GainNode;
+  dry: GainNode;
+  wet?: GainNode;
+  hallS?: GainNode;
+  pre?: DelayNode;
+  mDry: GainNode;
+  mWet?: GainNode;
+  fxDry?: GainNode;
+  fxWet?: GainNode;
+  swell?: LfoNode;
+  aDrift?: LfoNode[];
+  chorus?: GainNode;
+}
+interface WobbleNodes {
+  bend: ConstantSourceNode; open: ConstantSourceNode; tail: ConstantSourceNode; air: ConstantSourceNode;
+  trem: GainNode; vibG: GainNode; tremG: GainNode; lvl: GainNode;
+  vibO: OscillatorNode; tremO: OscillatorNode;
+}
+export interface ChoirVoice {
+  cv: ConvolverNode | GainNode;
+  g: GainNode;
+  sw: GainNode;
+  ion: NoteGain[];
+  pen: NoteGain[];
+  leads: [NoteGain[], NoteGain[]];
+  slots: NoteGain[][];
+  li: number;
+  mode: number;
+  step: number;
+  until: number;
+  line: number[] | null;
+  tl: TimelineChord[];
+  dir?: number;
+  voices: () => number;
+  set: (np: VoicePreset) => void;
+  setTurn: (k: number) => void;
+  pulse: (at?: number, k?: number) => void;
+  spin: (rate: number) => void;
+  setLayers: (z: Partial<Record<'low' | 'mid' | 'high' | 'melody' | 'fx', number>>) => void;
+  rest: (k: number, at: number, dur: number) => void;
+  restGains: () => { high: number | undefined; mid: number | undefined; low: number | undefined; melody: number | undefined };
+  chordAt: (at: number) => TimelineChord;
+  sing: (until: number) => number;
+}
+interface AudioKitCache {
+  wave: (N: number, f: (h: number) => number) => PeriodicWave;
+  organ: PeriodicWave;
+  pulse: PeriodicWave;
+  curve: Float32Array<ArrayBuffer>;
+  irs: Map<number, AudioBuffer>;
+  ah: Map<number, PeriodicWave>;
+  clip?: Float32Array<ArrayBuffer>;
+}
+export interface BlastOptions {
+  t: number; root: number; K: number; len?: number; p?: VoicePreset; out: AudioNode;
+  track?: <T extends AudioScheduledSourceNode>(n: T) => T;
+}
+export interface BlastHandle { out: GainNode; lv: GainNode; oscs: OscillatorNode[]; vgs: GainNode[]; end: number; t0: number; len: number; K: number; }
+export interface GlowOptions {
+  t: number; root: number; K: number; p?: VoicePreset; out: AudioNode; notes?: number[] | null;
+  track?: <T extends AudioScheduledSourceNode>(n: T) => T;
+}
+export interface GlowOsc { o: OscillatorNode; m: number; vg: GainNode; }
+export interface GlowHandle { out: GainNode; lv: GainNode; env: GainNode; K: number; t0: number; oscs: GlowOsc[]; root: number; end: number; }
+export interface TapBusOptions { out: AudioNode; hall: AudioNode; track?: <T extends AudioScheduledSourceNode>(n: T) => T; }
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const R: (st: number) => number = st => 2 ** (st / 12);
 
 // Sci-fi filters, in chain order.
-export const FX = [['machine', 'Machine'], ['sweep', 'Sweep'], ['screech', 'Screech'], ['dark', 'Dark'], ['radio', 'Transmission'], ['echo', 'Deep echo']];
-export const WAVES = { sawtooth: 'Saw (choir)', analog: 'Analog pad (raw saw)', organ: 'Organ', organAh: 'Organ choir (before 24 November)', square: 'Square (reed)', triangle: 'Triangle (flute)', pulse: 'Pulse (analog synth)', fm: 'FM (glass synth)' };
+export const FX: [FxKey, string][] = [['machine', 'Machine'], ['sweep', 'Sweep'], ['screech', 'Screech'], ['dark', 'Dark'], ['radio', 'Transmission'], ['echo', 'Deep echo']];
+export const WAVES: Record<WaveKey, string> = { sawtooth: 'Saw (choir)', analog: 'Analog pad (raw saw)', organ: 'Organ', organAh: 'Organ choir (before 24 November)', square: 'Square (reed)', triangle: 'Triangle (flute)', pulse: 'Pulse (analog synth)', fm: 'FM (glass synth)' };
 export const MODES = ['Ionian', 'pentatonic', 'harmonic minor', 'harmonic series'];
-export const HARMONIES = [['cross', 'Ionian and pentatonic, alternating'], ['1', 'Pentatonic: 5 notes, open'], ['0', 'Ionian: major scale, bright'], ['2', 'Harmonic minor: raised 7th, dark'], ['3', 'Harmonic series: overtones, not tempered']];
-export const TAP_WAVES = { sawtooth: 'Saw (brass)', square: 'Square (hollow)', triangle: 'Triangle (soft)', sine: 'Sine (pure)' };
+export const HARMONIES: [string, string][] = [['cross', 'Ionian and pentatonic, alternating'], ['1', 'Pentatonic: 5 notes, open'], ['0', 'Ionian: major scale, bright'], ['2', 'Harmonic minor: raised 7th, dark'], ['3', 'Harmonic series: overtones, not tempered']];
+export const TAP_WAVES: Record<TapWaveKey, string> = { sawtooth: 'Saw (brass)', square: 'Square (hollow)', triangle: 'Triangle (soft)', sine: 'Sine (pure)' };
 // The glow chord as ratios: major, minor, or overtones with the 7th.
 // 'current' plays the chord the choir sings at the tap.
-export const CHORDS = { major: [1, 1.4983, 2, 2.9966], minor: [1, 1.1892, 1.4983, 2], overtone: [1, 1.5, 1.75, 2.25] };
-export const VOICINGS = { sun: 'Sun: root, fifth below, ninth, third', organ: 'Organ: bass, root, fifth, octave, tenth', open: 'Open: wide, two octaves', close: 'Close: inside one octave' };
-export const MELODIES = { step: 'Step: one note fades into the next', glide: 'Glide: the voice slides to the next note', arp: 'Arpeggio: walks up and down the chord', off: 'Off: no melody' };
-export const ECHOES = { reverb: 'Reverb: the star\'s own room', hall: 'Hall: three long echoes', both: 'Reverb and hall' };
-export const MOVES = { fade: 'Fade: changed notes dip and return', glide: 'Glide: changed notes slide' };
-export const KINDS = { triad: 'Triad', major: 'Major', minor: 'Minor', sus2: 'Sus 2', sus4: 'Sus 4', add9: 'Add 9', seventh: '7th', power: 'Power: root and fifth', cluster: 'Cluster' };
+export const CHORDS: Record<ChordKey, number[]> = { major: [1, 1.4983, 2, 2.9966], minor: [1, 1.1892, 1.4983, 2], overtone: [1, 1.5, 1.75, 2.25] };
+export const VOICINGS: Record<VoicingKey, string> = { sun: 'Sun: root, fifth below, ninth, third', organ: 'Organ: bass, root, fifth, octave, tenth', open: 'Open: wide, two octaves', close: 'Close: inside one octave' };
+export const MELODIES: Record<MelodyKey, string> = { step: 'Step: one note fades into the next', glide: 'Glide: the voice slides to the next note', arp: 'Arpeggio: walks up and down the chord', off: 'Off: no melody' };
+export const ECHOES: Record<EchoKey, string> = { reverb: 'Reverb: the star\'s own room', hall: 'Hall: three long echoes', both: 'Reverb and hall' };
+export const MOVES: Record<MoveKey, string> = { fade: 'Fade: changed notes dip and return', glide: 'Glide: changed notes slide' };
+export const KINDS: Record<ChordKind, string> = { triad: 'Triad', major: 'Major', minor: 'Minor', sus2: 'Sus 2', sus4: 'Sus 4', add9: 'Add 9', seventh: '7th', power: 'Power: root and fifth', cluster: 'Cluster' };
 // The lab may switch drift and swell off for all stars.
 export const MOTION = { drift: true, swell: true };
 
 // A progression: chords on scale degrees (0 is home), each held `len` s.
 // `shift` moves a chord's root by semitones, for chords outside the scale.
-export const PROGRESSIONS = {
+export const PROGRESSIONS: Record<string, ProgressionSpec> = {
   sun: { name: 'Sun blend', desc: 'One chord. The scale changes between Ionian and pentatonic.', harmony: 'cross', chords: null },
   hold: { name: 'Hold', desc: 'One chord. It does not change.', chords: [{ deg: 0, kind: 'triad', len: 16 }] },
   rise: { name: 'Slow rise', desc: 'Home, then the fourth. Calm and open.', harmony: 0, chords: [{ deg: 0, kind: 'add9', len: 12 }, { deg: 3, kind: 'add9', len: 12 }] },
@@ -38,8 +170,8 @@ export const PROGRESSIONS = {
   overtones: { name: 'Overtones', desc: 'Chords from the natural overtones of one note, with the flat 7th.', harmony: 3, chords: [{ deg: 0, kind: 'seventh', len: 14 }, { deg: 4, kind: 'triad', len: 14 }] },
 };
 
-const fx0 = () => Object.fromEntries(FX.map(([k]) => [k, { on: false, amt: 0.5 }]));
-const fxOn = o => { const f = fx0(); for (const k in o) f[k] = { on: true, amt: o[k] }; return f; };
+const fx0 = (): FxMap => Object.fromEntries(FX.map(([k]) => [k, { on: false, amt: 0.5 }])) as FxMap;
+const fxOn: (o: Partial<Record<FxKey, number>>) => FxMap = o => { const f = fx0(); for (const k in o) f[k as FxKey] = { on: true, amt: o[k as FxKey]! }; return f; };
 // wave: the source. voice: 1 is a full choir, 0 the bare instrument.
 // vowel scales the formants: below 1 is "oo", above 1 is "ee".
 // metal: ring modulation mix. det: unison detune in cents.
@@ -57,7 +189,7 @@ const fxOn = o => { const f = fx0(); for (const k in o) f[k] = { on: true, amt: 
 // swTurn: the swell keeps pace with the toy's Turn speed; swR is its speed at x10k.
 // wob, wobBend, wobOpen, wobTail: a pulsar's choir wobbles with each beam flash (Tom, 2026-11-24).
 // Tom: no ping, no notes; a subdued highlight inside the pad that swells and releases in about 0.3 s.
-export const SUN = {
+export const SUN: VoicePreset = {
   wave: 'sawtooth', voice: 1, vowel: 1, metal: 0, bright: 1, det: 0, res: 0.5, fmot: 0, step: 8, swD: 0.2, swR: 0.12,
   dist: 0, rev: 7, mix: 1, width: 1, oct: [1, 0.5, 0.6], gain: 1, norm: 1, key: 0,
   harmony: 'cross', prog: null, voicing: 'sun', melody: 'step', move: 'fade', echo: 'reverb', slowed: true,
@@ -68,16 +200,16 @@ export const SUN = {
   wob: 0, wobBend: 8, wobOpen: 0.8, wobTail: 0.8, tapNorm: 1, glowNorm: 1,
   fx: fx0(),
 };
-const P = o => ({ ...SUN, ...o, oct: o.oct || SUN.oct, fx: o.fx ? fxOn(o.fx) : fx0() });
+const P: (o: VoicePatch) => VoicePreset = o => ({ ...SUN, ...o, oct: o.oct || SUN.oct, fx: o.fx ? fxOn(o.fx) : fx0() });
 // A song from the library, with its harmony.
-const song = id => ({ prog: PROGRESSIONS[id].chords, harmony: PROGRESSIONS[id].harmony ?? 0 });
+const song: (id: string) => { prog: ChordStep[] | null; harmony: HarmonyKey } = id => ({ prog: PROGRESSIONS[id].chords, harmony: PROGRESSIONS[id].harmony ?? 0 });
 // The analog pad: raw detuned saws, a filter swell on each chord, chorus and drift.
-const ANALOG = { wave: 'analog', voice: 0, det: 12, res: 3, aDrift: 6, chorus: 0.5, swellA: 3, swellAmt: 0.7 };
+const ANALOG: VoicePatch = { wave: 'analog', voice: 0, det: 12, res: 3, aDrift: 6, chorus: 0.5, swellA: 3, swellAmt: 0.7 };
 // Glows on songs play the current chord as an arpeggio.
-const ARP = { glowStyle: 'arp', chord: 'current' };
+const ARP: VoicePatch = { glowStyle: 'arp', chord: 'current' };
 // First presets (2026-11-24): giants and odd stars are synths, far and cold.
 // Each star's level: NORM matches it to the Sun; gain is Tom's trim on top.
-export const VOICES = {
+export const VOICES: Record<string, VoicePreset> = {
   sun: SUN,
   zetaoph: P({ ...song('lydian'), ...ARP, det: 12, res: 5, fmot: 0.45, voice: 0.35, vowel: 1.3, metal: 0.3, bright: 1.4, step: 9, dist: 0.5, rev: 10, mix: 1.3, width: 1.5, oct: [1, 0.6, 0.6], swR: 0.07, swD: 0.12, fx: { sweep: 0.45, screech: 0.2 }, gain: 1 }),
   regulus: P({ ...song('sus'), ...ARP, wave: 'square', voice: 0.75, vowel: 1.2, metal: 0.1, bright: 1.3, step: 6, dist: 0.1, width: 1.4, swR: 0.18, gain: 1 }),
@@ -127,7 +259,7 @@ export const VOICES = {
 // K-weighted as in ITU-R BS.1770, at 44.1 kHz, swell off, a fixed seed, 6 to 22 s of a 22 s render.
 // All 51 bodies carry measured values (2026-11-24 and 2026-11-26).
 // The lab's Normalize every star measures them again and writes this table out.
-export const NORM = {
+export const NORM: Record<string, number> = {
   sun: 1,
   zetaoph: 0.76,
   regulus: 0.75,
@@ -182,7 +314,7 @@ export const NORM = {
 };
 // Tap normalization: each star's blast and glow against the Sun's, measured the same way.
 // K-weighted, blast and glow on the star's key and first chord, 0.1 to 14 s.
-export const TAPNORM = {
+export const TAPNORM: Record<string, number> = {
   sun: 1,
   zetaoph: 1.08,
   regulus: 1.05,
@@ -238,7 +370,7 @@ export const TAPNORM = {
 // Glow trim: the glow lifts each star's mix by 1.5 dB at most.
 // K-weighted, glow alone in the star's choir and room, 2 s windows.
 // A star under 1.5 dB keeps 1: the trim never makes a glow louder.
-export const GLOWNORM = {
+export const GLOWNORM: Record<string, number> = {
   zetaoph: 0.84,
   regulus: 0.78,
   vega: 0.95,
@@ -256,7 +388,7 @@ export const GLOWNORM = {
   ring: 0.4,
 };
 // A preset from a relative's: its sound, with changes; fx lists only the effects to turn on.
-const from = (id, o = {}) => ({ ...VOICES[id], ...o, oct: o.oct || VOICES[id].oct, fx: o.fx ? fxOn(o.fx) : VOICES[id].fx });
+const from = (id: string, o: VoicePatch = {}): VoicePreset => ({ ...VOICES[id], ...o, oct: o.oct || VOICES[id].oct, fx: o.fx ? fxOn(o.fx) : VOICES[id].fx });
 // Presets for the newer bodies, each shaped from a relative.
 Object.assign(VOICES, {
   // Stephenson 2-18: the largest known star, thick dust. VY CMa's pad, deeper, farther and wider.
@@ -311,35 +443,35 @@ Object.assign(VOICES, {
   j1407: from('fomalhaut'),
 });
 for (const id in VOICES) VOICES[id] = { ...VOICES[id], norm: NORM[id] ?? 1, tapNorm: TAPNORM[id] ?? 1, glowNorm: GLOWNORM[id] ?? 1 };
-export const preset = band => VOICES[band] || SUN;
+export const preset: (band: string) => VoicePreset = band => VOICES[band] || SUN;
 
 // The zoom mix, one for all stars: a level and layer gains at each zoom stop.
 // near: 1 on the long lens, 0 on the full star, below 0 zoomed out (x4 at -0.7, x32 at -1.75).
 // choir and rumble are in dB; low, mid, high, melody and fx are gains.
-export const ZOOM = [
+export const ZOOM: ZoomStop[] = [
   { stop: 'far', near: -1.75, choir: -9, rumble: -9, low: 1, mid: 0, high: 0, melody: 0, fx: 1 },
   { stop: 'out', near: -0.7, choir: -3, rumble: 0, low: 1, mid: 1, high: 0.3, melody: 0.3, fx: 1 },
   { stop: 'full', near: 0, choir: 0, rumble: 0, low: 1, mid: 1, high: 1, melody: 1, fx: 1 },
   { stop: 'wide', near: 0.69, choir: 0, rumble: 1, low: 1, mid: 1, high: 1, melody: 1.25, fx: 1 },
   { stop: 'long', near: 1, choir: 0, rumble: 2.3, low: 1, mid: 1, high: 1, melody: 1, fx: 1.3 },
 ];
-export const ZOOM_KEYS = ['choir', 'rumble', 'low', 'mid', 'high', 'melody', 'fx'];
+export const ZOOM_KEYS: ZoomKey[] = ['choir', 'rumble', 'low', 'mid', 'high', 'melody', 'fx'];
 // The rest mix for an idle toy: layer gains (Tom, 2026-11-25).
 // The low singers hold, so the bass comes forward.
-export const REST = { low: 1, mid: 0.45, high: 0.12, melody: 0.1 };
+export const REST: Record<RestKey, number> = { low: 1, mid: 0.45, high: 0.12, melody: 0.1 };
 // The mix at a nearness, interpolated between stops.
-export function zoomAt(near, keys = ZOOM) {
+export function zoomAt(near: number, keys: ZoomStop[] = ZOOM): ZoomMix {
   const x = clamp(near, keys[0].near, keys[keys.length - 1].near);
   let i = 1;
   while (i < keys.length - 1 && x > keys[i].near) i++;
   const a = keys[i - 1], b = keys[i], k = (x - a.near) / (b.near - a.near || 1);
-  return Object.fromEntries(ZOOM_KEYS.map(z => [z, a[z] + (b[z] - a[z]) * k]));
+  return Object.fromEntries(ZOOM_KEYS.map(z => [z, a[z] + (b[z] - a[z]) * k])) as ZoomMix;
 }
 
 // Level per wave against the saw, measured through the formants.
-const WG = { sawtooth: 1, analog: 1, square: 0.62, triangle: 1, organ: 0.95, organAh: 1, pulse: 1.9, fm: 0.68 };
+const WG: Record<WaveKey, number> = { sawtooth: 1, analog: 1, square: 0.62, triangle: 1, organ: 0.95, organAh: 1, pulse: 1.9, fm: 0.68 };
 // Organ drawbars by harmonic: 8', 4', 2 2/3', 2', 1 3/5', 1 1/3', 1'.
-const BARS = { 1: 1, 2: 0.7, 3: 0.42, 4: 0.5, 5: 0.12, 6: 0.22, 8: 0.18 };
+const BARS: Record<number, number> = { 1: 1, 2: 0.7, 3: 0.42, 4: 0.5, 5: 0.12, 6: 0.22, 8: 0.18 };
 // "Ah" formants of the old organ choir: centre in Hz, width, weight.
 const AH = [[700, 130, 1], [1150, 160, 0.6], [2600, 260, 0.28], [3300, 300, 0.12]];
 // Sawtooth waves pass a low pass, then four "ooh" and "ah" band passes.
@@ -351,51 +483,51 @@ const ION = [-1, 0.6, 0], PEN = [9, 0.4, 0];
 const LINES = [[0, 2, 4, 5, 7, 9, 11, 12].map(R), [0, 2, 4, 7, 9, 12].map(R)];
 // A held scale: its chord as frequency ratios, and its top voice line.
 // The harmonic series sits on the overtones of a note two octaves down.
-const HELD = {
+const HELD: Partial<Record<ScaleKey, { chord: [number, number, number][]; line: number[] }>> = {
   2: { chord: [[R(-12), 1, -0.4], [R(-5), 0.8, 0.4], [R(2), 0.6, -0.2], [R(3), 0.55, 0.2], [R(-1), 0.6, 0], [R(8), 0.4, 0]], line: [0, 2, 3, 5, 7, 8, 11, 12].map(R) },
   3: { chord: [[0.5, 1, -0.4], [0.75, 0.8, 0.4], [1.25, 0.55, -0.2], [1.5, 0.5, 0.2], [1.75, 0.45, 0], [2.75, 0.2, 0]], line: [1, 1.125, 1.25, 1.375, 1.5, 1.625, 1.75, 1.875, 2] },
 };
 // Scales as ratios inside one octave.
-const SCALES = { 0: [0, 2, 4, 5, 7, 9, 11].map(R), 1: [0, 2, 4, 7, 9].map(R), 2: [0, 2, 3, 5, 7, 8, 11].map(R), 3: [1, 9 / 8, 5 / 4, 11 / 8, 3 / 2, 13 / 8, 7 / 4, 15 / 8] };
+const SCALES: Record<ScaleKey, number[]> = { 0: [0, 2, 4, 5, 7, 9, 11].map(R), 1: [0, 2, 4, 7, 9].map(R), 2: [0, 2, 3, 5, 7, 8, 11].map(R), 3: [1, 9 / 8, 5 / 4, 11 / 8, 3 / 2, 13 / 8, 7 / 4, 15 / 8] };
 // Chords stack thirds; pentatonic and the blend build chords on Ionian.
-const chordScale = h => SCALES[h === 'cross' || h === 1 ? 0 : h];
-const melodyScale = h => SCALES[h === 'cross' ? 0 : h];
+const chordScale: (h: HarmonyKey) => number[] = h => SCALES[h === 'cross' || h === 1 ? 0 : h];
+const melodyScale: (h: HarmonyKey) => number[] = h => SCALES[h === 'cross' ? 0 : h];
 // The scale a harmony's melody uses, and the one its chords stack on, as ratios.
-export const scaleOf = h => ({ melody: melodyScale(h), chords: chordScale(h) });
-const stepOf = (sc, i) => sc[((i % sc.length) + sc.length) % sc.length] * 2 ** Math.floor(i / sc.length);
+export const scaleOf: (h: HarmonyKey) => { melody: number[]; chords: number[] } = h => ({ melody: melodyScale(h), chords: chordScale(h) });
+const stepOf = (sc: number[], i: number) => sc[((i % sc.length) + sc.length) % sc.length] * 2 ** Math.floor(i / sc.length);
 // One chord: its root as a ratio over the base, and its roles over the root.
-export function chordOf(c, harmony) {
-  const sc = chordScale(harmony), d = c.deg, r0 = stepOf(sc, d), at = k => stepOf(sc, d + k) / r0;
+export function chordOf(c: Pick<ChordStep, 'deg' | 'kind' | 'shift'>, harmony: HarmonyKey): ChordInfo {
+  const sc = chordScale(harmony), d = c.deg, r0 = stepOf(sc, d), at: (k: number) => number = k => stepOf(sc, d + k) / r0;
   const root = r0 * R(c.shift || 0), N = at(1), T = at(2), F = at(4), Q = at(3), S = at(6);
-  const roles = {
+  const roles: [number | null, number, number | null] = ({
     triad: [T, F, null], major: [R(4), R(7), null], minor: [R(3), R(7), null], sus2: [N, F, null], sus4: [Q, F, null],
     add9: [T, F, 2 * N], seventh: [T, F, S], power: [null, F, null], cluster: [N, T, Q],
-  }[c.kind] || [T, F, null];
+  } as Record<ChordKind, [number | null, number, number | null]>)[c.kind] || [T, F, null];
   const [third, fifth, ext] = roles;
-  return { root, N, third, fifth, ext, tones: [1, third, fifth, ext].filter(Boolean) };
+  return { root, N, third, fifth, ext, tones: [1, third, fifth, ext].filter(Boolean) as number[] };
 }
 // A chord's notes for a voicing: [ratio over the base, level, pan].
-function voiced(ch, voicing) {
+function voiced(ch: ChordInfo, voicing: VoicingKey): [number, number, number][] {
   const { root: r, N, third, fifth, ext } = ch;
-  const out = {
+  const out: ([number, number, number] | number | null | false)[] = ({
     sun: [[r / 2, 1, -0.4], [r * fifth / 2, 0.8, 0.4], [r * N, 0.6, -0.2], third && [r * third, 0.55, 0.2], ext && [r * ext, 0.45, 0]],
     organ: [[r / 8, 0.55, 0], [r / 4, 1, -0.2], [r * fifth / 4, 0.7, 0.2], [r / 2, 0.6, -0.1], third && [r * third / 2, 0.4, 0.1]],
     open: [[r / 4, 1, -0.3], [r * fifth / 2, 0.8, 0.3], third && [r * third, 0.6, -0.15], [ext ? r * ext : r, 0.45, 0.15]],
     close: [[r / 2, 1, -0.3], third && [r * third / 2, 0.8, 0.3], [r * fifth / 2, 0.7, -0.1], ext && [r * ext / 2, 0.5, 0.1]],
-  }[voicing] || [];
-  return out.filter(Boolean);
+  } as Record<VoicingKey, ([number, number, number] | number | null | false)[]>)[voicing] || [];
+  return out.filter(Boolean) as [number, number, number][];
 }
 const SLOTS = 5;
 // Octave voices and their levels: middle, tenor and bass (Tom).
 // The plain choir, then the slowed choir with a wave an octave down.
-const LAYERS = [{ lp: 3000, amp: 0.7, parts: [[1, 1]] }, { lp: 1800, amp: 0.4, parts: [[1, 1.41], [0.5, 1]] }];
+const LAYERS: LayerSpec[] = [{ lp: 3000, amp: 0.7, parts: [[1, 1]] }, { lp: 1800, amp: 0.4, parts: [[1, 1.41], [0.5, 1]] }];
 
 // Waves, curves and reverbs, made once per audio context.
-const kits = new WeakMap();
-function kitOf(ac) {
+const kits = new WeakMap<BaseAudioContext, AudioKitCache>();
+function kitOf(ac: BaseAudioContext): AudioKitCache {
   let k = kits.get(ac);
   if (k) return k;
-  const wave = (N, f) => {
+  const wave = (N: number, f: (h: number) => number) => {
     const re = new Float32Array(N + 1), im = new Float32Array(N + 1);
     for (let h = 1; h <= N; h++) im[h] = f(h);
     return ac.createPeriodicWave(re, im);
@@ -409,9 +541,9 @@ function kitOf(ac) {
 }
 // The old organ choir's wave: drawbars plus an "ah" shape, made per note.
 // Harmonics reach 11 kHz; a tail falls 6 dB an octave above the vowel.
-function organAh(ac, f) {
+function organAh(ac: BaseAudioContext, f: number): PeriodicWave {
   const k = kitOf(ac), key = Math.round(f);
-  if (k.ah.has(key)) return k.ah.get(key);
+  if (k.ah.has(key)) return k.ah.get(key)!;
   const N = clamp(Math.floor(11000 / f), 8, 200);
   const w = k.wave(N, h => {
     let vow = 0;
@@ -423,9 +555,9 @@ function organAh(ac, f) {
 }
 // A reverb: decaying noise that darkens as it fades.
 // The Sun's 7 s reverb has a 1.8 s decay; others scale with length.
-function irOf(ac, rev, rand = Math.random) {
+function irOf(ac: BaseAudioContext, rev: number, rand = Math.random): AudioBuffer {
   const k = kitOf(ac);
-  if (k.irs.has(rev)) return k.irs.get(rev);
+  if (k.irs.has(rev)) return k.irs.get(rev)!;
   const sr = ac.sampleRate, n = Math.floor(sr * (rev + 0.5)), b = ac.createBuffer(2, n, sr), tau = 1.8 * rev / 7;
   for (let ch = 0; ch < 2; ch++) {
     const d = b.getChannelData(ch);
@@ -450,7 +582,7 @@ export function seeded(seed = 1) {
 export const LOOP = 24;
 const FADE = 3;
 // Folds the tail past LOOP back over the head with an equal-power fade, so the loop has no seam.
-function seal(buf, ac) {
+function seal(buf: AudioBuffer, ac: BaseAudioContext) {
   const sr = buf.sampleRate, n = LOOP * sr, f = FADE * sr;
   const out = ac.createBuffer(2, n, sr);
   for (let ch = 0; ch < 2; ch++) {
@@ -464,7 +596,7 @@ function seal(buf, ac) {
   return out;
 }
 // Two independent deep noise beds, one per side, and a cluster of low sines spread wide.
-export async function renderBed(ac, root) {
+export async function renderBed(ac: BaseAudioContext, root: number) {
   const sr = ac.sampleRate, len = LOOP + FADE;
   const c = new OfflineAudioContext(2, len * sr, sr);
   const merge = c.createChannelMerger(2);
@@ -505,14 +637,14 @@ export async function renderBed(ac, root) {
 // o.onEvent: scale, chord and melody steps. o.rand: a random source.
 // o.live: builds every optional stage, so v.set changes them without a rebuild.
 // Returns the voice: v.cv takes a send into its echo; v.sing(until) queues moves.
-export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = [], track = n => n, onEvent = () => {}, live = false, rand = Math.random }) {
+export function choir(ac: BaseAudioContext, { t, base, p, out, hall = null, motion = MOTION, os = [], track = n => n, onEvent = () => {}, live = false, rand = Math.random }: ChoirOptions): ChoirVoice {
   p = { ...SUN, ...p, oct: [...p.oct] };
   const k = kitOf(ac);
-  const G = v => { const g = ac.createGain(); g.gain.value = v; return g; };
-  const filt = (type, f, q) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
-  const src = (o, at) => { o.start(at); os.push(o); return track(o); };
-  const lfo = (rate, depth, param) => { const o = ac.createOscillator(); o.frequency.value = rate; const g = G(depth); src(o, t).connect(g).connect(param); return { o, g }; };
-  const n = { pans: [], layers: [], unison: [], leadG: [], leadR: [] };
+  const G: (v: number) => GainNode = v => { const g = ac.createGain(); g.gain.value = v; return g; };
+  const filt = (type: BiquadFilterType, f: number, q: number) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+  const src = <T extends AudioScheduledSourceNode>(o: T, at: number) => { o.start(at); os.push(o); return track(o); };
+  const lfo = (rate: number, depth: number, param: AudioParam): LfoNode => { const o = ac.createOscillator(); o.frequency.value = rate; const g = G(depth); src(o, t).connect(g).connect(param); return { o, g }; };
+  const n = { pans: [], layers: [], unison: [], leadG: [], leadR: [] } as unknown as ChoirNodes;
   const layer = { low: 1, mid: 1, high: 1, melody: 1, fx: 1 };
   // The Turn speed against x10k: 1 at x10k, 0.5 at x5k, 0.0001 in real time.
   let turnK = 1;
@@ -521,7 +653,7 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
   // Output: the distance lifts the level so a far star stays as loud.
   const g = G(1);
   g.connect(out);
-  let tail = g;
+  let tail: AudioNode = g;
   // Air absorbs the top on far stars.
   if (live || p.dist > 0 || p.wob > 0) { n.air = filt('lowpass', 20000, 0.5); n.air.connect(tail); tail = n.air; }
   // Width: mid and side, with the side scaled.
@@ -538,7 +670,7 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
   n.dry = G(0.5);
   n.dry.connect(tail);
   // The echo: the star's reverb, the toy's hall, or both.
-  let cv, wetIn;
+  let cv: ConvolverNode | GainNode, wetIn: AudioNode;
   if (useCv) {
     cv = ac.createConvolver();
     cv.buffer = irOf(ac, p.rev, rand);
@@ -589,14 +721,14 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
   // The pulsar wobble: the choir itself bends, opens, dips and shimmers with each flash.
   // bend (cents), open (filter and vowel) and tail (reverb) are offsets that a flash swells.
   // At a fast spin two waves at the flash rate make it a vibrato and a tremolo.
-  let wob = null;
+  let wob: WobbleNodes | null = null;
   if (live || p.wob > 0) {
     const cs = () => { const c = ac.createConstantSource(); c.offset.value = 0; src(c, t); return c; };
-    wob = { bend: cs(), open: cs(), tail: cs(), air: cs(), trem: G(1), vibG: G(0), tremG: G(0), lvl: G(1) };
+    wob = { bend: cs(), open: cs(), tail: cs(), air: cs(), trem: G(1), vibG: G(0), tremG: G(0), lvl: G(1) } as WobbleNodes;
     // After the reverb, where it is heard: the level swells and the air opens.
     g.disconnect();
     g.connect(wob.lvl).connect(out);
-    wob.air.connect(n.air.frequency);
+    wob.air.connect(n.air!.frequency);
     wob.vibO = lfo(1, 1, wob.vibG.gain).o;
     wob.vibO.disconnect();
     wob.vibO.connect(wob.vibG);
@@ -608,13 +740,13 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
   // Each of the three waves feeds the detune of one unison voice.
   if (live || p.aDrift > 0) n.aDrift = [0.07, 0.11, 0.13].map(r => lfo(r, 0, G(0).gain));
   // The synth filter sweeps once every 20 s.
-  let sweep = null;
+  let sweep: OscillatorNode | null = null;
   if (live || p.fmot > 0) { sweep = ac.createOscillator(); sweep.frequency.value = 0.05; src(sweep, t); }
 
   const prog = p.prog && p.prog.length ? p.prog : null;
   const harmony = p.harmony;
-  const mode0 = harmony === 'cross' ? 1 : harmony, held = prog ? null : HELD[mode0];
-  const v = { cv, g, sw, ion: [], pen: [], leads: [[], []], slots: [], li: 0, mode: mode0, step: 0, until: t, line: held ? held.line : null, tl: [] };
+  const mode0: ScaleKey = harmony === 'cross' ? 1 : harmony, held = prog ? null : HELD[mode0];
+  const v = { cv, g, sw, ion: [], pen: [], leads: [[], []], slots: [], li: 0, mode: mode0, step: 0, until: t, line: held ? held.line : null, tl: [] } as unknown as ChoirVoice;
   const kk = () => p.step / 8;
   let nextMode = !prog && harmony === 'cross' ? t + (10 + rand() * 2) * kk() : Infinity;
   let nextLead = p.melody === 'off' ? Infinity : t + (p.melody === 'arp' ? arpGap() : p.step);
@@ -622,8 +754,8 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
 
   // Voices per note: one, or three a few cents apart.
   const spread = p.det > 0 ? [-1, 0, 1] : [0], ug = p.det > 0 ? 1 / Math.sqrt(3) : 1;
-  function osc(f, amp, dest) {
-    const sets = [];
+  function osc(f: number, amp: number, dest: AudioNode) {
+    const sets: ((nf: number, at: number, slide?: number) => void)[] = [];
     spread.forEach((u, ui) => {
       const o = ac.createOscillator();
       if (p.wave === 'organ') o.setPeriodicWave(k.organ);
@@ -637,7 +769,7 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
       if (wob) { wob.bend.connect(o.detune); wob.vibG.connect(o.detune); }
       if (n.aDrift) n.aDrift[ui % 3].g.connect(o.detune);
       // FM: a modulator a fifth up, index 2.2, gives the glassy synth.
-      let m = null, mg = null;
+      let m: OscillatorNode | null = null, mg: GainNode | null = null;
       if (p.wave === 'fm') {
         m = ac.createOscillator();
         m.frequency.value = f * 1.5;
@@ -648,24 +780,24 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
       src(o, t).connect(G(amp * ug)).connect(dest);
       sets.push((nf, at, slide) => {
         if (slide) o.frequency.setTargetAtTime(nf, at, slide); else o.frequency.setValueAtTime(nf, at);
-        if (m) { m.frequency.setValueAtTime(nf * 1.5, at); mg.gain.setValueAtTime(nf * 1.5 * 2.2, at); }
+        if (m) { m.frequency.setValueAtTime(nf * 1.5, at); mg!.gain.setValueAtTime(nf * 1.5 * 2.2, at); }
       });
     });
-    return (nf, at, slide) => { for (const s of sets) s(nf, at, slide); };
+    return (nf: number, at: number, slide?: number) => { for (const s of sets) s(nf, at, slide); };
   }
   const first = prog ? chordOf(prog[0], harmony) : null;
   const firstV = first ? voiced(first, p.voicing) : null;
   // Allocate only the note slots this progression uses (unless live-editing).
   const usedSlots = prog ? (live ? SLOTS : Math.max(1, ...prog.map(c => voiced(chordOf(c, harmony), p.voicing).length))) : 0;
   const layers = p.slowed ? LAYERS : [LAYERS[0]];
-  const cut0 = L => clamp(L.lp * p.bright, 500, 11000);
+  const cut0: (L: LayerSpec) => number = L => clamp(L.lp * p.bright, 500, 11000);
   for (let oi = 0; oi < 3; oi++) {
     if (!live && p.oct[oi] <= 0) continue;
     const sh = 2 ** -oi;
     for (const L of layers) {
       const mix = ac.createGain(), soft = filt('lowpass', 1000, 0.5);
       mix.connect(soft);
-      const lay = { L, oi, soft, forms: [] };
+      const lay = { L, oi, soft, forms: [] } as unknown as ChoirLayer;
       if (sweep) { lay.sweepG = G(0); sweep.connect(lay.sweepG).connect(soft.frequency); }
       lay.bus = G(0);
       // The rest gain sits after the bus, so apply() never sets it.
@@ -691,8 +823,8 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
       leadG.connect(leadR).connect(mix);
       n.leadG.push(leadG);
       n.leadR.push(leadR);
-      const note = (f, a, pan, on = true, dest = mix) => {
-        const ng = ac.createGain();
+      const note = (f: number, a: number, pan: number, on = true, dest: AudioNode = mix) => {
+        const ng = ac.createGain() as NoteGain;
         ng.level = a * L.amp;
         ng.gain.value = on ? ng.level : 0;
         const pn = ac.createStereoPanner();
@@ -703,9 +835,9 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
         return ng;
       };
       if (prog) {
-        const row = [];
+        const row: NoteGain[] = [];
         for (let i = 0; i < usedSlots; i++) {
-          const nv = firstV[i];
+          const nv = firstV![i];
           const ng = note(base * (nv ? nv[0] : 1) * sh, nv ? nv[1] : 0, nv ? nv[2] : 0, !!nv);
           row.push(ng);
         }
@@ -732,9 +864,9 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
   v.voices = () => (chordN() + (p.melody === 'off' ? 0 : 1)) * layers.reduce((s, L) => s + L.parts.length, 0) * p.oct.filter(x => x > 0).length * spread.length;
 
   // Sets every level and filter from the preset; smooth unless first.
-  function apply(first) {
+  function apply(first: boolean) {
     const at = ac.currentTime;
-    const set = (prm, x) => first ? (prm.value = x) : prm.setTargetAtTime(x, at, 0.05);
+    const set = (prm: AudioParam, x: number) => first ? (prm.value = x) : prm.setTargetAtTime(x, at, 0.05);
     const d = p.dist, rc = 1 / (1 + 0.09 * (p.res - 0.5));
     set(g.gain, (1 + 0.35 * d) * (p.norm ?? 1) * p.gain);
     if (n.air) set(n.air.frequency, d > 0 ? Math.max(2500, 14000 * (1 - 0.78 * d)) : 20000);
@@ -747,7 +879,7 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
     for (const { pn, pan } of n.pans) set(pn.pan, clamp(pan * p.width, -1, 1));
     set(n.mDry.gain, 1 - 0.7 * p.metal);
     if (n.mWet) set(n.mWet.gain, p.metal);
-    if (n.fxWet) { set(n.fxWet.gain, layer.fx); set(n.fxDry.gain, Math.max(0, 1 - layer.fx)); }
+    if (n.fxWet) { set(n.fxWet.gain, layer.fx); set(n.fxDry!.gain, Math.max(0, 1 - layer.fx)); }
     if (n.chorus) set(n.chorus.gain, p.chorus);
     if (n.swell) { set(n.swell.o.frequency, p.swR * (p.swTurn ? turnK : 1)); set(n.swell.g.gain, p.swD); }
     if (n.aDrift) for (const d2 of n.aDrift) set(d2.g.gain, p.aDrift);
@@ -773,8 +905,8 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
   v.setTurn = k => { if (Math.abs(k - turnK) > turnK * 0.01) { turnK = k; apply(false); } };
   // A flash: the choir bends down and back, opens, dips, and leaves a shimmer in the reverb.
   // Each offset gets an anchor at the flash, so a ramp never starts from an older event.
-  const anchor = (prm, at) => { prm.cancelScheduledValues(at); prm.setValueAtTime(prm.value, at); };
-  const swell1 = (prm, at, peak, rise, tau) => { anchor(prm, at); prm.linearRampToValueAtTime(peak, at + rise); prm.setTargetAtTime(0, at + rise, tau); };
+  const anchor = (prm: AudioParam, at: number) => { prm.cancelScheduledValues(at); prm.setValueAtTime(prm.value, at); };
+  const swell1 = (prm: AudioParam, at: number, peak: number, rise: number, tau: number) => { anchor(prm, at); prm.linearRampToValueAtTime(peak, at + rise); prm.setTargetAtTime(0, at + rise, tau); };
   v.pulse = (at = ac.currentTime, k = 1) => {
     if (!wob || !(p.wob > 0)) return;
     const w = p.wob * k;
@@ -807,17 +939,17 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
   // Moves toward the rest mix: k 1 is rest, 0 is awake.
   // dur 0 sets the gains at once.
   v.rest = (k, at, dur) => {
-    const to = (prm, x) => {
+    const to = (prm: AudioParam, x: number) => {
       if (prm.cancelAndHoldAtTime) prm.cancelAndHoldAtTime(at); else { prm.cancelScheduledValues(at); prm.setValueAtTime(prm.value, at); }
       if (dur > 0) prm.setTargetAtTime(x, at, dur / 3); else prm.setValueAtTime(x, at);
     };
-    for (const lay of n.layers) to(lay.rest.gain, 1 + (REST[['high', 'mid', 'low'][lay.oi]] - 1) * k);
+    for (const lay of n.layers) to(lay.rest.gain, 1 + (REST[(['high', 'mid', 'low'] as RestKey[])[lay.oi]] - 1) * k);
     for (const lr of n.leadR) to(lr.gain, 1 + (REST.melody - 1) * k);
   };
   // The rest gains now, by layer, for QA.
   v.restGains = () => ({ high: n.layers.find(l => l.oi === 0)?.rest.gain.value, mid: n.layers.find(l => l.oi === 1)?.rest.gain.value, low: n.layers.find(l => l.oi === 2)?.rest.gain.value, melody: n.leadR[0]?.gain.value });
   // A filter swell: the low pass dips, then opens over swellA s.
-  const swell = at => {
+  const swell: (at: number) => void = at => {
     if (!(p.swellAmt > 0)) return;
     for (const lay of n.layers) {
       lay.soft.frequency.setValueAtTime(lay.cut * (1 - 0.85 * p.swellAmt), at);
@@ -826,7 +958,7 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
   };
 
   // The chord that sounds at a time: its root over the base and its tones.
-  if (prog) v.tl.push({ t, ...first, label: chordLabel(prog[0], harmony), len: prog[0].len });
+  if (prog) v.tl.push({ t, ...first!, label: chordLabel(prog[0], harmony), len: prog[0].len });
   else {
     const tones = held ? (mode0 === 3 ? [1, 1.25, 1.5, 1.75] : [1, R(3), R(7), R(14)]) : [1, R(4), R(7), R(14)];
     v.tl.push({ t, root: 1, tones, label: MODES[mode0], len: Infinity });
@@ -835,17 +967,17 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
   onEvent({ t, mode: prog ? MODES[harmony === 'cross' ? 0 : harmony] : MODES[mode0], lead: base, chord: v.tl[0].label, len: v.tl[0].len });
   swell(t);
 
-  const fade = (gn, at, a, b, len) => { gn.gain.setValueAtTime(a, at); gn.gain.linearRampToValueAtTime(b, at + len); };
+  const fade = (gn: GainNode, at: number, a: number, b: number, len: number) => { gn.gain.setValueAtTime(a, at); gn.gain.linearRampToValueAtTime(b, at + len); };
   // The song: chord changes, each held for its length, round and round.
   let ci = 0, nextChord = prog ? t + prog[0].len : Infinity;
-  let slotState = prog ? Array.from({ length: usedSlots }, (_, i) => firstV[i] ? { r: firstV[i][0], a: firstV[i][1] } : { r: 1, a: 0 }) : null;
-  function changeChord(at) {
-    ci = (ci + 1) % prog.length;
-    const c = prog[ci], ch = chordOf(c, harmony), nv = voiced(ch, p.voicing);
+  let slotState = prog ? Array.from({ length: usedSlots }, (_, i) => firstV![i] ? { r: firstV![i][0], a: firstV![i][1] } : { r: 1, a: 0 }) : null;
+  function changeChord(at: number) {
+    ci = (ci + 1) % prog!.length;
+    const c = prog![ci], ch = chordOf(c, harmony), nv = voiced(ch, p.voicing);
     const xf = clamp(c.len / 3, 1, 4);
     for (let i = 0; i < usedSlots; i++) {
-      const want = nv[i] ? { r: nv[i][0], a: nv[i][1] } : { r: slotState[i].r, a: 0 };
-      const was = slotState[i];
+      const want = nv[i] ? { r: nv[i][0], a: nv[i][1] } : { r: slotState![i].r, a: 0 };
+      const was = slotState![i];
       // A note the next chord keeps holds still.
       if (Math.abs(want.r / was.r - 1) < 0.001 && Math.abs(want.a - was.a) < 0.001) continue;
       const st = at + i * 0.12;
@@ -861,7 +993,7 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
           fade(ng, st + xf / 2, 0, lvB, xf / 2);
         }
       }
-      slotState[i] = want;
+      slotState![i] = want;
     }
     v.tl.push({ t: at, ...ch, label: chordLabel(c, harmony), len: c.len });
     if (v.tl.length > 32) v.tl.splice(0, v.tl.length - 32);
@@ -870,9 +1002,9 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
     return at + c.len;
   }
   // The melody's notes: the chord's tones near the base, plus scale steps between them.
-  function line(at) {
+  function line(at: number) {
     if (!prog) return v.line || LINES[v.mode];
-    const c = v.chordAt(at), sc = melodyScale(harmony), out = new Set();
+    const c = v.chordAt(at), sc = melodyScale(harmony), out = new Set<number>();
     for (const tn of c.tones) { let r = c.root * tn; while (r < 1) r *= 2; while (r >= 2) r /= 2; out.add(+r.toFixed(5)); }
     if (p.melody !== 'arp') for (const s of sc) if (rand() < 0.35) out.add(+s.toFixed(5));
     return [...out].sort((a, b) => a - b);
@@ -922,7 +1054,7 @@ export function choir(ac, { t, base, p, out, hall = null, motion = MOTION, os = 
 }
 // A chord's name: its scale degree in Roman numerals, then its kind.
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
-export function chordLabel(c, harmony) {
+export function chordLabel(c: Pick<ChordStep, 'deg' | 'kind' | 'shift'>, harmony: HarmonyKey) {
   const ch = chordOf(c, harmony);
   // Only chords with a real third read as minor; sus and cluster chords keep capitals.
   const minor = ['triad', 'minor', 'add9', 'seventh'].includes(c.kind) && ch.third && Math.log2(ch.third) * 12 < 3.5;
@@ -932,27 +1064,34 @@ export function chordLabel(c, harmony) {
   return ['triad', 'major', 'minor'].includes(c.kind) ? name : `${name} ${KINDS[c.kind].split(':')[0].toLowerCase()}`;
 }
 // The degrees a progression can use in a harmony, with their names.
-export function degrees(harmony) {
+export function degrees(harmony: HarmonyKey) {
   const sc = chordScale(harmony);
   return sc.map((_, d) => ({ deg: d, label: chordLabel({ deg: d, kind: 'triad' }, harmony) }));
 }
 // Settings that need a new choir when they change.
-export function structural(a, b) {
-  if (['wave', 'rev', 'key', 'harmony', 'voicing', 'melody', 'echo', 'slowed', 'move', 'leadOct'].some(x => a[x] !== b[x])) return true;
+export function structural(a: VoicePreset, b: VoicePreset) {
+  if ((['wave', 'rev', 'key', 'harmony', 'voicing', 'melody', 'echo', 'slowed', 'move', 'leadOct'] as (keyof VoicePreset)[]).some(x => a[x] !== b[x])) return true;
   if (JSON.stringify(a.prog) !== JSON.stringify(b.prog)) return true;
   if ((a.det > 0) !== (b.det > 0)) return true;
   return FX.some(([x]) => a.fx[x].on !== b.fx[x].on || (a.fx[x].on && a.fx[x].amt !== b.fx[x].amt));
 }
 // The star's key: its home root, moved by the preset's key in semitones.
-export const keyed = (root, p) => root * 2 ** ((p.key || 0) / 12);
+export const keyed = (root: number, p: Pick<VoicePreset, 'key'>) => root * 2 ** ((p.key || 0) / 12);
 
 // The sci-fi filters, each on its own switch, in a fixed order.
 // The analog pad's chorus comes first: two delays that sway apart.
-function sciFi(ac, p, base, t, inp, { G, filt, lfo, curve, n: h, live }) {
+function sciFi(ac: BaseAudioContext, p: VoicePreset, base: number, t: number, inp: AudioNode, { G, filt, lfo, curve, n: h, live }: {
+  G: (v: number) => GainNode;
+  filt: (type: BiquadFilterType, f: number, q: number) => BiquadFilterNode;
+  lfo: (rate: number, depth: number, param: AudioParam) => LfoNode;
+  curve: Float32Array<ArrayBuffer>;
+  n: ChoirNodes;
+  live: boolean;
+}) {
   const F = p.fx;
   let n = inp;
   // A parallel stage: dry and processed, mixed.
-  const par = (a, proc, dryAmt = 1 - a) => { const o = G(1); n.connect(G(dryAmt)).connect(o); proc(n).connect(G(a)).connect(o); n = o; };
+  const par = (a: number, proc: (x: AudioNode) => AudioNode, dryAmt = 1 - a) => { const o = G(1); n.connect(G(dryAmt)).connect(o); proc(n).connect(G(a)).connect(o); n = o; };
   if (live || p.chorus > 0) {
     const o = G(1), mg = ac.createChannelMerger(2);
     n.connect(o);
@@ -1031,16 +1170,16 @@ function sciFi(ac, p, base, t, inp, { G, filt, lfo, curve, n: h, live }) {
 
 const jit = (k = 0.1) => 1 + (Math.random() * 2 - 1) * k;
 // The blast's six voices: ratios over its root, and their names.
-export const BLAST_VOICES = [[0.5, 'Sub octave'], [1, 'Root'], [1.004, 'Root, 7 cents up'], [1.498, 'Fifth'], [2, 'Octave'], [2.996, 'Octave and fifth']];
+export const BLAST_VOICES: [number, string][] = [[0.5, 'Sub octave'], [1, 'Root'], [1.004, 'Root, 7 cents up'], [1.498, 'Fifth'], [2, 'Octave'], [2.996, 'Octave and fifth']];
 // Tap source levels against the saw blast and the triangle glow, set by ear.
-const BLAST_LVL = { sawtooth: 1, square: 0.6, triangle: 1.4, sine: 1.6 };
-const GLOW_LVL = { triangle: 1, sine: 0.85, sawtooth: 0.7, square: 0.6 };
+const BLAST_LVL: Record<TapWaveKey, number> = { sawtooth: 1, square: 0.6, triangle: 1.4, sine: 1.6 };
+const GLOW_LVL: Record<TapWaveKey, number> = { triangle: 1, sine: 0.85, sawtooth: 0.7, square: 0.6 };
 // The brass blast: six sawtooth voices an octave and a fifth apart, through a soft clip.
 // A resonant low pass opens in 0.45 s and closes over `len`: the brass "braam".
 // The 1.004 voice beats slowly against the root, so the blast sounds like many.
 // o.root: the chord's root two octaves down. o.K: the tap strength, 0.3 to 1.
 // Returns a handle: its output gain, its level gain and its oscillators.
-export function blast(ac, { t, root, K, len = 6, p = SUN, out, track = n => n }) {
+export function blast(ac: BaseAudioContext, { t, root, K, len = 6, p = SUN, out, track = n => n }: BlastOptions): BlastHandle {
   const k = kitOf(ac);
   const env = ac.createGain();
   env.gain.setValueAtTime(0, t);
@@ -1063,7 +1202,7 @@ export function blast(ac, { t, root, K, len = 6, p = SUN, out, track = n => n })
   const ws = ac.createWaveShaper();
   ws.curve = k.clip;
   sh.connect(ws).connect(lp).connect(env);
-  const oscs = [], vgs = [];
+  const oscs: OscillatorNode[] = [], vgs: GainNode[] = [];
   BLAST_VOICES.forEach(([m], i) => {
     const o = ac.createOscillator();
     o.type = p.blastWave;
@@ -1081,12 +1220,12 @@ export function blast(ac, { t, root, K, len = 6, p = SUN, out, track = n => n })
 // As an arpeggio, the notes enter one by one, arpGap s apart.
 // o.root: the chord's root one octave down. o.notes: ratios over the root.
 // Returns a handle: its output gain, level, envelope, oscillators and timing.
-export function glow(ac, { t, root, K, p = SUN, out, notes, track = n => n }) {
-  const ns = (p.chord === 'current' && notes) ? notes : CHORDS[p.chord] || CHORDS.major;
+export function glow(ac: BaseAudioContext, { t, root, K, p = SUN, out, notes, track = n => n }: GlowOptions): GlowHandle {
+  const ns = (p.chord === 'current' && notes) ? notes : CHORDS[p.chord as ChordKey] || CHORDS.major;
   const env = ac.createGain(), lv = ac.createGain();
   lv.gain.value = p.glowLvl * GLOW_LVL[p.glowWave] * (p.tapNorm ?? 1) * (p.glowNorm ?? 1);
   env.connect(lv).connect(out);
-  const h = { out: lv, lv, env, K, t0: t + 1.5, oscs: [], root };
+  const h = { out: lv, lv, env, K, t0: t + 1.5, oscs: [], root } as unknown as GlowHandle;
   shapeGlow(h, p, t + 1.5);
   const plp = ac.createBiquadFilter();
   plp.type = 'lowpass'; plp.frequency.value = 900; plp.Q.value = 0.5;
@@ -1097,7 +1236,7 @@ export function glow(ac, { t, root, K, p = SUN, out, notes, track = n => n }) {
     o.type = p.glowWave;
     o.frequency.value = root * m * jit(0.004);
     o.detune.value = (Math.random() - 0.5) * 12;
-    let into = plp;
+    let into: AudioNode = plp;
     if (p.glowStyle === 'arp') {
       // Each arpeggio note opens its own gate in turn.
       const gate = ac.createGain(), at = t + 1.5 + i * p.arpGap;
@@ -1121,8 +1260,8 @@ export function glow(ac, { t, root, K, p = SUN, out, notes, track = n => n }) {
 // The glow sits under the choir: at its peak it lifts the Sun's mix 1.5 dB (Tom: taper in, blend).
 const GLOW_PEAK = 0.015;
 // A rise on an S-curve: it starts and lands softly, with no audible edge.
-const sCurve = (peak, n = 64) => Float32Array.from({ length: n }, (_, i) => peak * Math.sin(i / (n - 1) * Math.PI / 2) ** 2);
-function shapeGlow(h, p, from) {
+const sCurve = (peak: number, n = 64) => Float32Array.from({ length: n }, (_, i) => peak * Math.sin(i / (n - 1) * Math.PI / 2) ** 2);
+function shapeGlow(h: GlowHandle, p: VoicePreset, from: number) {
   const g = h.env.gain, peak = GLOW_PEAK * h.K, rise = h.t0 + p.glowRise, hold = rise + p.glowHold;
   if (from <= h.t0) {
     g.setValueAtTime(0, h.t0 - 0.01);
@@ -1141,24 +1280,24 @@ function shapeGlow(h, p, from) {
 // The one-glow and one-blast rule keeps a burst near one tap's level.
 // With stack on, taps pile up with no limit, as before 24 November.
 // o.out: the dry path. o.hall: the echo hall send. o.track: registers sources.
-export function tapBus(ac, { out, hall, track = n => n }) {
+export function tapBus(ac: BaseAudioContext, { out, hall, track = n => n }: TapBusOptions) {
   const bus = ac.createGain(), raw = ac.createGain();
   bus.connect(out);
   raw.connect(out);
-  const live = { blast: [], glow: [] };
-  const prune = (list, t) => { for (let i = list.length - 1; i >= 0; i--) if (list[i].end < t) list.splice(i, 1); };
+  const live: { blast: { g: GainNode; h: BlastHandle; end: number }[]; glow: { g: GainNode; h: GlowHandle; end: number }[] } = { blast: [], glow: [] };
+  const prune = (list: { end: number }[], t: number) => { for (let i = list.length - 1; i >= 0; i--) if (list[i].end < t) list.splice(i, 1); };
   // Fades out the oldest sounds until there is room for one more.
-  function steal(list, max, t, len) {
+  function steal(list: { g: GainNode; end: number }[], max: number, t: number, len: number) {
     prune(list, t);
     while (list.length >= max) {
       // A shell holds 1 until stolen; the fade must start at t, so it gets an anchor there.
-      const { g } = list.shift();
+      const { g } = list.shift()!;
       g.gain.setValueAtTime(1, t);
       g.gain.linearRampToValueAtTime(0, t + len);
     }
   }
   // One tap sound: a shell, a panner, the hall and the star's room.
-  function route(g, pan, hallAmt, room, roomAmt, stack, dry = 1) {
+  function route(g: GainNode, pan: number, hallAmt: number, room: AudioNode | null, roomAmt: number, stack: boolean, dry = 1) {
     const pn = ac.createStereoPanner();
     pn.pan.value = clamp(pan, -1, 1);
     const dg = ac.createGain();
@@ -1171,11 +1310,11 @@ export function tapBus(ac, { out, hall, track = n => n }) {
   }
   // A shell keeps each envelope apart from the steal fade.
   const shell = () => { const g = ac.createGain(); g.gain.value = 1; return g; };
-  const fold = r => { while (r >= 2) r /= 2; while (r < 1) r *= 2; return r; };
+  const fold: (r: number) => number = r => { while (r >= 2) r /= 2; while (r < 1) r *= 2; return r; };
   return {
     // A blast: root is the star's key two octaves down; chordRoot moves it to the chord.
     // max: how many blasts may ring at once; a tap run's triad keeps three.
-    blast({ t, root, K, len = 6, p = SUN, pan = 0, room = null, chordRoot = 1, max = 1 }) {
+    blast({ t, root, K, len = 6, p = SUN, pan = 0, room = null, chordRoot = 1, max = 1 }: { t: number; root: number; K: number; len?: number; p?: VoicePreset; pan?: number; room?: AudioNode | null; chordRoot?: number; max?: number }) {
       if (!p.stack) steal(live.blast, max, t, 0.5); else prune(live.blast, t);
       const sh = shell();
       const h = blast(ac, { t, root: root * fold(chordRoot), K, len, p, out: sh, track });
@@ -1183,7 +1322,7 @@ export function tapBus(ac, { out, hall, track = n => n }) {
       live.blast.push({ g: sh, h, end: h.end });
     },
     // A glow: root is the star's key one octave down; notes are the chord's tones.
-    glow({ t, root, K, p = SUN, pan = 0, room = null, chordRoot = 1, notes = null }) {
+    glow({ t, root, K, p = SUN, pan = 0, room = null, chordRoot = 1, notes = null }: { t: number; root: number; K: number; p?: VoicePreset; pan?: number; room?: AudioNode | null; chordRoot?: number; notes?: number[] | null }) {
       if (!p.stack) steal(live.glow, 1, t, 2.5); else prune(live.glow, t);
       const sh = shell();
       const h = glow(ac, { t, root: root * fold(chordRoot), K, p, out: sh, notes, track });
@@ -1199,7 +1338,7 @@ export function tapBus(ac, { out, hall, track = n => n }) {
           g.gain.cancelScheduledValues(at);
           g.gain.setValueAtTime(g.gain.value, at);
           g.gain.linearRampToValueAtTime(0, at + len);
-          for (const o of h.oscs) { try { (o.o || o).stop(at + len + 0.1); } catch { /* stopped */ } }
+          for (const o of h.oscs) { try { ((o as GlowOsc).o || (o as OscillatorNode)).stop(at + len + 0.1); } catch { /* stopped */ } }
         }
         list.length = 0;
       }
@@ -1207,7 +1346,7 @@ export function tapBus(ac, { out, hall, track = n => n }) {
     // The newest blast and glow, for the lab's graph.
     get last() { return { blast: live.blast.at(-1)?.h, glow: live.glow.at(-1)?.h }; },
     // Changes the taps that sound now: levels, sources, the glow's notes and shape.
-    set(p, notes = null) {
+    set(p: VoicePreset, notes: number[] | null = null) {
       const at = ac.currentTime;
       for (const { h } of live.blast) {
         h.lv.gain.setTargetAtTime(p.blastLvl * BLAST_LVL[p.blastWave] * (p.tapNorm ?? 1), at, 0.05);

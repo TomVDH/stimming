@@ -1,16 +1,24 @@
-import { makeRender } from './render.js';
-import { STARS, R, BCRIT } from './sun.js';
-import { portraitFrame, portraitNeedsRoom, portraitBounds, portraitLoopState, turnPortraitFrame } from './portrait-frame.js';
+import { makeRender } from './render.ts';
+import type { RenderFrame } from './render.ts';
+import { STARS, R, BCRIT } from './sun.ts';
+import { portraitFrame, portraitNeedsRoom, portraitBounds, portraitLoopState, turnPortraitFrame } from './portrait-frame.ts';
+import type { PortraitBounds } from './portrait-frame.ts';
+
+export interface PortraitStudio {
+  canvas: HTMLCanvasElement;
+  draw: (id: string, elapsed: number) => boolean;
+  dispose: () => void;
+}
 
 const visible = async () => {
   if (!document.hidden) return;
-  await new Promise(resolve => {
+  await new Promise<void>(resolve => {
     const resume = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', resume); resolve(); } };
     document.addEventListener('visibilitychange', resume);
   });
 };
 
-export async function renderScenePortraits(ids, onPortrait) {
+export async function renderScenePortraits(ids: string[], onPortrait: (id: string, blob: Blob) => void): Promise<PortraitStudio | null> {
   if (!ids.length) return null;
   const source = document.createElement('canvas'); source.width = source.height = 288;
   const gl = source.getContext('webgl2', { alpha: true, premultipliedAlpha: false, antialias: false, depth: false, preserveDrawingBuffer: true });
@@ -20,9 +28,9 @@ export async function renderScenePortraits(ids, onPortrait) {
     const renderer = await makeRender(gl, { star: ids[0], portrait: true });
     renderer.resize(288, 288, 1, 1);
     const sample = document.createElement('canvas'); sample.width = sample.height = 144;
-    const sampleCtx = sample.getContext('2d');
-    const metadata = new Map();
-    const readyFrame = async frame => {
+    const sampleCtx = sample.getContext('2d')!;
+    const metadata = new Map<string, { frame: RenderFrame; bounds: PortraitBounds; width: number; height: number }>();
+    const readyFrame: (frame: RenderFrame) => Promise<void> = async frame => {
       for (let attempt = 0; attempt < 1200; attempt++) {
         await visible();
         if (gl.isContextLost()) throw new Error('Portrait context was lost');
@@ -33,7 +41,7 @@ export async function renderScenePortraits(ids, onPortrait) {
     };
     for (const id of ids) {
       const frame = portraitFrame(id, renderer.data);
-      let bounds;
+      let bounds: PortraitBounds | null | undefined;
       for (let fit = 0; fit < 6; fit++) {
         let edge = false;
         bounds = null;
@@ -47,9 +55,9 @@ export async function renderScenePortraits(ids, onPortrait) {
           const b = portraitBounds(pixels, 144, 144, 6);
           if (b && !bounds) bounds = b;
           else if (b) {
-            const right = Math.max(bounds.x + bounds.width, b.x + b.width), bottom = Math.max(bounds.y + bounds.height, b.y + b.height);
-            bounds.x = Math.min(bounds.x, b.x); bounds.y = Math.min(bounds.y, b.y);
-            bounds.width = right - bounds.x; bounds.height = bottom - bounds.y;
+            const right = Math.max(bounds!.x + bounds!.width, b.x + b.width), bottom = Math.max(bounds!.y + bounds!.height, b.y + b.height);
+            bounds!.x = Math.min(bounds!.x, b.x); bounds!.y = Math.min(bounds!.y, b.y);
+            bounds!.width = right - bounds!.x; bounds!.height = bottom - bounds!.y;
           }
         }
         if (!edge || fit === 5) break;
@@ -61,17 +69,17 @@ export async function renderScenePortraits(ids, onPortrait) {
       turnPortraitFrame(frame, portraitLoopState(0)); await readyFrame(frame);
       const crop = document.createElement('canvas'), scale = 144 / Math.max(bounds.width, bounds.height);
       crop.width = Math.max(1, Math.round(bounds.width * scale)); crop.height = Math.max(1, Math.round(bounds.height * scale));
-      crop.getContext('2d').drawImage(source, bounds.x * 2, bounds.y * 2, bounds.width * 2, bounds.height * 2, 0, 0, crop.width, crop.height);
-      const blob = await new Promise(resolve => crop.toBlob(resolve, 'image/webp', .92));
+      crop.getContext('2d')!.drawImage(source, bounds.x * 2, bounds.y * 2, bounds.width * 2, bounds.height * 2, 0, 0, crop.width, crop.height);
+      const blob = await new Promise<Blob | null>(resolve => crop.toBlob(resolve, 'image/webp', .92));
       if (!blob) throw new Error(`Could not encode ${id}`);
       metadata.set(id, { frame, bounds, width: crop.width, height: crop.height });
       onPortrait(id, blob);
       await new Promise(resolve => setTimeout(resolve, 0));
     }
     const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d')!;
     let hoverSize = false;
-    const draw = (id, elapsed) => {
+    const draw = (id: string, elapsed: number) => {
       if (gl.isContextLost()) throw new Error('Portrait context was lost');
       const m = metadata.get(id);
       if (!m || STARS[id].hole) return false;
@@ -80,7 +88,7 @@ export async function renderScenePortraits(ids, onPortrait) {
       const loop = portraitLoopState(elapsed);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.globalCompositeOperation = 'lighter';
-      for (const [second, weight] of [[false, 1 - loop.blend], [true, loop.blend]]) {
+      for (const [second, weight] of [[false, 1 - loop.blend], [true, loop.blend]] as [boolean, number][]) {
         if (weight < .000001) continue;
         turnPortraitFrame(m.frame, loop, second);
         if (renderer.frame(m.frame) !== true) return false;

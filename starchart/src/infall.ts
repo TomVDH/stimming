@@ -2,7 +2,7 @@
 // Paczynski-Wiita orbits from tde.js; the TDE pass draws them, so they lens and beam.
 // Units: one Schwarzschild radius (GM = 0.5, ISCO at r = 3).
 
-import { pull, vCirc, TDE_STRIDE } from './tde.js';
+import { pull, vCirc, TDE_STRIDE } from './tde.ts';
 
 // One sim unit per second keeps the swirl on the disc clouds' clock.
 const SIM = 1;
@@ -11,13 +11,20 @@ export const MAX_INFALL = 6000;
 const R_IN = 2.6, R_OUT = 30;
 // The tangential drag, per sim unit: about four minutes from the rim to the hole.
 const DRAG = 0.01;
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export interface InfallPool {
+  x: Float32Array; y: Float32Array; z: Float32Array;
+  vx: Float32Array; vy: Float32Array; vz: Float32Array;
+  age: Float32Array; k: Float32Array; seed: Float32Array; size: Float32Array;
+  buf: Float32Array;
+}
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 /** Creates the swirl pool; its first frame already holds a full swirl. */
-export function makeInfall() {
+export function makeInfall(): InfallPool {
   const N = MAX_INFALL;
-  const S = {
+  const S: InfallPool = {
     x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N),
     vx: new Float32Array(N), vy: new Float32Array(N), vz: new Float32Array(N),
     age: new Float32Array(N), k: new Float32Array(N), seed: new Float32Array(N), size: new Float32Array(N),
@@ -28,7 +35,7 @@ export function makeInfall() {
 }
 
 // Sets particle i on a bent, slightly sub-circular orbit at radius r.
-function born(S, i, r, age = 0) {
+function born(S: InfallPool, i: number, r: number, age = 0) {
   const a = Math.random() * Math.PI * 2;
   const c = Math.cos(a), s = Math.sin(a);
   // The layer flares with the radius, so the outer gas is thicker.
@@ -50,7 +57,7 @@ function born(S, i, r, age = 0) {
  * @param {number} dt Frame time in seconds, already slowed by Calm or sleep.
  * @param {number} n How many particles live.
  */
-export function stepInfall(S, dt, n) {
+export function stepInfall(S: InfallPool, dt: number, n: number) {
   const d = Math.min(dt, 1 / 20) * SIM;
   if (d <= 0) return;
   const sub = Math.max(1, Math.ceil(d / 0.14));
@@ -82,7 +89,7 @@ export function stepInfall(S, dt, n) {
  * @param {number} inner The hot inner ring's light: 0 at the full view, 1 at the long lens.
  * @returns {number} Instance count.
  */
-export function packInfall(S, n, gain, inner = 1) {
+export function packInfall(S: InfallPool, n: number, gain: number, inner = 1) {
   const b = S.buf;
   let m = 0;
   for (let i = 0; i < n; i++) {

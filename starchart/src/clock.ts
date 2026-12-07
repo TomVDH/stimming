@@ -6,22 +6,21 @@
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const SHOW = 12000;
 const NS = 'http://www.w3.org/2000/svg';
-const h = (tag, cls) => {
+const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string): HTMLElementTagNameMap[K] => {
   const el = document.createElement(tag);
   if (cls) el.className = cls;
   return el;
 };
 const MIN = 60, HOUR = 3600, DAY = 86400, YEAR = 365.25 * DAY;
 // Three significant figures, no trailing zeros.
-const sig = v => String(+v.toPrecision(3));
+const sig: (v: number) => string = v => String(+v.toPrecision(3));
 // A value and its unit in words, plural past one.
-const unit = (v, w) => `${sig(v)} ${w}${sig(v) === '1' ? '' : 's'}`;
+const unit = (v: number, w: string) => `${sig(v)} ${w}${sig(v) === '1' ? '' : 's'}`;
 
 /**
  * A span of time in one unit, three figures.
- * @param {number} s Seconds.
  */
-export function span(s) {
+export function span(s: number) {
   if (s < 1) return `${sig(s * 1000)} ms`;
   if (s < MIN) return unit(s, 'second');
   if (s < HOUR) return unit(s / MIN, 'minute');
@@ -32,10 +31,9 @@ export function span(s) {
 
 /**
  * Elapsed time, two units, in short form.
- * @param {number} s Seconds.
  */
-export function elapsed(s) {
-  const two = (u1, w1, u2, w2) => {
+export function elapsed(s: number) {
+  const two = (u1: number, w1: string, u2: number, w2: string) => {
     const a = Math.floor(s / u1), b = Math.floor(s % u1 / u2);
     return `${a} ${w1} ${String(b).padStart(2, '0')} ${w2}`;
   };
@@ -46,14 +44,16 @@ export function elapsed(s) {
   return `${(s / YEAR).toFixed(2)} yr`;
 }
 
+export interface ClockSample { kind?: string; days?: number; rate: number; t: number; phase: number; }
+export interface ClockOptions { frame: HTMLElement; cover: () => { top: number; bottom: number }; }
+
 /**
  * Builds the clock on the stage's frame.
- * @param {{ frame: HTMLElement, cover: () => { top: number, bottom: number } }} o
  */
-export function makeClock(o) {
+export function makeClock(o: ClockOptions) {
   const link = h('link');
   link.rel = 'stylesheet';
-  link.href = new URL('clock.css', import.meta.url).href;
+  link.href = new URL('../clock.css', import.meta.url).href;
   document.head.append(link);
 
   const el = h('div', 'sl-clock');
@@ -75,7 +75,7 @@ export function makeClock(o) {
   o.frame.append(el);
 
   let key = '', t0 = 0, until = 0, timer = 0;
-  const text = (node, s) => { if (node.textContent !== s) node.textContent = s; };
+  const text = (node: HTMLElement, s: string) => { if (node.textContent !== s) node.textContent = s; };
   function hide() {
     if (el.hidden) return;
     el.classList.add('is-leaving');
@@ -83,12 +83,7 @@ export function makeClock(o) {
     timer = setTimeout(() => { el.hidden = true; el.classList.remove('is-leaving'); }, RM.matches ? 0 : 100);
   }
   const api = {
-    /**
-     * Starts the count from the star's time now; a star with no clock hides it.
-     * @param {string} k The star's key.
-     * @param {{ kind: string, days: number, rate: number, t: number, phase: number } | null} c
-     */
-    show(k, c) {
+    show(k: string, c: ClockSample | null) {
       if (!c) { hide(); return; }
       key = k; t0 = c.t;
       until = performance.now() + SHOW;
@@ -99,7 +94,7 @@ export function makeClock(o) {
       api.tick(k, c);
     },
     /** Updates the line; true while the clock stands. */
-    tick(k, c) {
+    tick(k: string, c: ClockSample | null) {
       if (el.hidden || el.classList.contains('is-leaving')) return false;
       if (!c) { hide(); return false; }
       // A new star restarts the count.

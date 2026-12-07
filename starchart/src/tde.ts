@@ -2,7 +2,27 @@
 // Paczynski-Wiita orbital physics (after Event horizon) with Galaxy-style breakup streaks and sparks.
 // Units: one Schwarzschild radius (GM = 0.5, ISCO at r = 3, tidal radius RT = 6.4).
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export interface TdeStar {
+  x: number; y: number; z: number;
+  vx: number; vy: number; vz: number;
+  age: number; torn: boolean; gone: boolean; slot: number; stretch: number; tearAge: number; temp: number;
+}
+export interface TdeEvent { kind: string; x: number; z: number; }
+export interface TdePool {
+  x: Float32Array; y: Float32Array; z: Float32Array;
+  vx: Float32Array; vy: Float32Array; vz: Float32Array;
+  heat: Float32Array; age: Float32Array; seed: Float32Array;
+  size: Float32Array; vr: Float32Array;
+  peri: Uint8Array; on: Uint8Array;
+  jx: Float32Array; jy: Float32Array; jz: Float32Array;
+  jvx: Float32Array; jvy: Float32Array; jvz: Float32Array;
+  jAge: Float32Array; jLife: Float32Array; jOn: Uint8Array;
+  jCur: number; jLive: number;
+  buf: Float32Array;
+  stars: TdeStar[]; events: TdeEvent[]; flare: number; live: number;
+}
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const GM = 0.5;
 const SIM = 30;
 const RT = 6.4;
@@ -13,16 +33,16 @@ export const TDE_STRIDE = 8;
 export const MAX_TDE = MAX_STARS * (PER + 24) + JET_CAP;
 
 // Pseudo-Newtonian pull gives an ISCO at r = 3 and rapid pericentre precession inside r = 10.
-export const pull = r => GM / ((r - 1) * (r - 1));
-export const vCirc = r => Math.sqrt(GM * r) / (r - 1);
+export const pull: (r: number) => number = r => GM / ((r - 1) * (r - 1));
+export const vCirc: (r: number) => number = r => Math.sqrt(GM * r) / (r - 1);
 
 /**
  * Creates the tidal-disruption particle pool for black holes and quasars.
  * Zero work runs while no star or jet particle is live.
  */
-export function makeTde() {
+export function makeTde(): TdePool {
   const N = MAX_STARS * PER;
-  const S = {
+  const S: TdePool = {
     x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N),
     vx: new Float32Array(N), vy: new Float32Array(N), vz: new Float32Array(N),
     heat: new Float32Array(N), age: new Float32Array(N), seed: new Float32Array(N),
@@ -40,7 +60,7 @@ export function makeTde() {
 }
 
 /** Clears every star and particle on a star switch or reset. */
-export function resetTde(S) {
+export function resetTde(S: TdePool) {
   S.stars.length = 0;
   S.events.length = 0;
   S.on.fill(0);
@@ -54,14 +74,14 @@ export function resetTde(S) {
  * Drops a new star into the hole's tilted disc plane at azimuth phi and radius r0.
  * Returns the star object, or null when three stars are already in flight.
  */
-export function dropStar(S, phi, r0 = 15) {
+export function dropStar(S: TdePool, phi: number, r0 = 15): TdeStar | null {
   if (S.stars.length >= MAX_STARS) return null;
   const r = clamp(r0, 10.5, 19);
   // Eccentric prograde orbit whose pericentre plunges inside the tidal radius RT.
   const k = Math.sqrt(15 / r);
   const vt = 0.152 * k, vr = -0.142 * k;
   const c = Math.cos(phi), s = Math.sin(phi);
-  const star = {
+  const star: TdeStar = {
     x: r * c, y: (Math.random() - 0.5) * 0.4, z: r * s,
     vx: vr * c - vt * s, vy: 0, vz: vr * s + vt * c,
     age: 0, torn: false, gone: false, slot: -1, stretch: 1, tearAge: 0,
@@ -74,7 +94,7 @@ export function dropStar(S, phi, r0 = 15) {
 }
 
 // Tears an infalling star into Galaxy-style clumpy stream particles and hot breakup sparks.
-function tear(S, st) {
+function tear(S: TdePool, st: TdeStar) {
   let slot = 0;
   const used = new Set(S.stars.filter(o => o.slot >= 0).map(o => o.slot));
   while (used.has(slot)) slot++;
@@ -114,7 +134,7 @@ function tear(S, st) {
 }
 
 // Fires relativistic jet sparks along both spin poles when a jetted hole swallows debris.
-function spawnJet(S, count) {
+function spawnJet(S: TdePool, count: number) {
   for (let k = 0; k < count; k++) {
     const i = S.jCur;
     S.jCur = (S.jCur + 1) % JET_CAP;
@@ -141,7 +161,7 @@ function spawnJet(S, count) {
  * @param {boolean} calm Reduced motion flag.
  * @param {boolean} hasJet True on jetted holes (3C 273, Powehi).
  */
-export function stepTde(S, realDt, calm = false, hasJet = false) {
+export function stepTde(S: TdePool, realDt: number, calm = false, hasJet = false) {
   S.events.length = 0;
   if (S.stars.length === 0 && S.jLive === 0) { S.live = 0; return; }
   const dt = Math.min(realDt, 1 / 20) * SIM * (calm ? 0.55 : 1);
@@ -237,10 +257,10 @@ export function stepTde(S, realDt, calm = false, hasJet = false) {
  * Negative size flags a polar jet spark (extra cool blue-white beaming).
  * @returns {number} Instance count.
  */
-export function packTde(S, gain = 1) {
+export function packTde(S: TdePool, gain = 1) {
   let n = 0;
   const b = S.buf;
-  const put = (x, y, z, sz, vx, vy, vz, I) => {
+  const put = (x: number, y: number, z: number, sz: number, vx: number, vy: number, vz: number, I: number) => {
     if (n >= MAX_TDE) return;
     const o = n * TDE_STRIDE;
     b[o] = x; b[o + 1] = y; b[o + 2] = z; b[o + 3] = sz;

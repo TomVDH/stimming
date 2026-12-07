@@ -21,7 +21,36 @@
 // Years: Innes 1915, Luhman 2013 and 2014, Hind 1852, Lalande 1801, Merrill 1938, Mamajek 2012,
 // Goodricke 1784, Clark 1862, Bowyer 1964, Balick and Brown 1974, Schmidt 1963, Large 1968.
 
-export const FACTS = {
+export interface FactRow {
+  type: string;
+  name?: string;
+  latin: string | null;
+  cat: string | null;
+  turn: string | null;
+  mag: number | string | null;
+  wide: string | null;
+  dist: string | null;
+  age: string | null;
+  found: string | null;
+  mass?: string | null;
+  status?: string;
+  core?: string;
+  rings?: string;
+  orbit?: string;
+  speed?: string;
+  wiki: string | null;
+}
+
+export interface CardLineData {
+  id: string;
+  name: string;
+  type: string;
+  latin: string | null;
+  wiki: string | null;
+  rows: [string, string][];
+}
+
+export const FACTS: Record<string, FactRow> = {
   zetaoph: { type: 'blue main-sequence star · O9.5 V', latin: null, cat: 'HIP 81377', turn: 'about 1 d', mag: 2.57, wide: '9.1 R☉', dist: '440 ly', age: 'at least 6 Myr', found: 'known since antiquity', mass: 'about 19 to 20 M☉', wiki: 'https://en.wikipedia.org/wiki/Zeta_Ophiuchi' },
   s5hvs1: { name: 'S5-HVS1', type: 'hypervelocity star · A-type main sequence', latin: null, cat: 'HE 2251−5127', status: 'thrown out by Sagittarius A* 4.8 million years ago', mass: 'about 2.35 M☉', speed: 'about 1,755 km/s, leaving the galaxy', turn: null, mag: null, wide: null, dist: 'about 29,000 ly', age: null, found: '2019', wiki: 'https://en.wikipedia.org/wiki/S5-HVS1' },
   regulus: { type: 'blue-white subgiant · B8 IV', latin: 'Alpha Leonis', cat: 'HIP 49669', turn: '15.9 h', mag: 1.4, wide: '4.2 R☉', dist: '79 ly', age: 'at least 1 Gyr', found: 'known since antiquity', mass: 'about 4.15 M☉', wiki: 'https://en.wikipedia.org/wiki/Regulus' },
@@ -76,14 +105,12 @@ export const FACTS = {
 };
 
 // A magnitude with a true minus sign.
-const fmtMag = m => `${m < 0 ? '−' : ''}${Math.abs(m)}`;
+const fmtMag: (m: number) => string = m => `${m < 0 ? '−' : ''}${Math.abs(m)}`;
 
 /**
  * The card for an object: its name, its type and formal name, then one fact per row.
- * @param {string} id The object's id. @param {string} name Its common name.
- * @returns {{ name: string, type: string, latin: string | null, wiki: string | null, rows: [string, string][] }}
  */
-export function cardLines(id, name) {
+export function cardLines(id: string, name: string): CardLineData {
   const f = FACTS[id];
   const mag = f.mag == null ? null : typeof f.mag === 'string' ? f.mag : fmtMag(f.mag);
   // The type carries the spectral class after a dot; the card shows it as its own row (Tom, 2026-11-24).
@@ -91,8 +118,8 @@ export function cardLines(id, name) {
   return {
     id, name: f.name ?? name, type: kind, latin: f.latin, wiki: f.wiki ?? null,
     // The order reads for a visitor first (Tom, 2026-12-06): the story, then the numbers, the catalogue last.
-    rows: [['spectral class', spec], ['discovered', f.found], ['distance', f.dist], ['rotation', f.turn], ['mass', f.mass], ['age', f.age],
+    rows: ([['spectral class', spec], ['discovered', f.found], ['distance', f.dist], ['rotation', f.turn], ['mass', f.mass], ['age', f.age],
       ['status', f.status], ['core', f.core], ['rings', f.rings], ['orbit', f.orbit], ['speed', f.speed], ['magnitude', mag], ['radius', f.wide],
-      ['catalogue', f.cat]].filter(([, v]) => v != null),
+      ['catalogue', f.cat]] as [string, string | null | undefined][]).filter(([, v]) => v != null) as [string, string][],
   };
 }

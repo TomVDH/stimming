@@ -1,31 +1,47 @@
 // Solar loop sound in Web Audio. Muted by default; the kit holds the context.
-import { choir, tapBus, preset, keyed, zoomAt, renderBed, LOOP } from './choir.js';
-import { STARS } from './sun.js';
+import { choir, tapBus, preset, keyed, zoomAt, renderBed, LOOP } from './choir.ts';
+import type { ChoirVoice, TapRunKey, TimelineChord, VoicePreset } from './choir.ts';
+import type { audioKit } from '../../shared/stim.ts';
+import { STARS } from './sun.ts';
 // Space is silent, so the sound is a sonification: each part has a visible cause.
 // A flare: the deep synth, then a slow glow chord. A lifting prominence: the synth only. A drag is silent.
 // Awake: a voice over a constant deep surround rumble.
 // Every star's voice is the choir in choir.js, shaped by its preset.
 
+type AudioKit = ReturnType<typeof audioKit>;
+interface DroneState {
+  ac: AudioContext;
+  band: string;
+  g: GainNode;
+  gc: GainNode;
+  os: AudioScheduledSourceNode[];
+  voice: ChoirVoice;
+  humOn: GainNode;
+  rumOn: GainNode;
+  restC: GainNode;
+  restLP: BiquadFilterNode;
+}
+
 const jit = (k = 0.1) => 1 + (Math.random() * 2 - 1) * k;
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 // The key falls as the star grows: the hypergiant hums lowest.
 // The Sun sits in A sharp (Tom, 2026-11-24), set by ear with its choir.
 // The holes, the quasar and the bodies added after them take the roots set in sun.js (2026-11-24).
-export const ROOT = { s5hvs1: 311.13, betalyr: 130.81, fomalhaut: 196, j1407: 207.65, tzo: 103.83, wr124: 155.56, uhz1: 116.54, momz14: 103.83, eincross: 98, v838: 130.81, cygx1: 98, sgra: 82.41, qso: 73.42, neutron: 440, siriusb: 392, wise: 329.63, luhman: 293.66, proxima: 261.63, epseri: 233.08, sun: 233.08, procyon: 207.65, przyb: 220, sirius: 196, vega: 185, ttauri: 185, regulus: 174.61, zetaoph: 164.81, rigel: 146.83, hubblev1: 174.61, gaiabh1: 246.94, etacar: 110, arcturus: 138.59, betelgeuse: 123.47, vycma: 110, st218: 98, wohg64: 103.83, quasi: 87.31, wr140: 146.83, mira: 130.81, rlep: 116.54, polaris: 185, magnetar: 349.23, crab: 415.3, ring: 369.99, vfts352: 174.61, xxtri: 196, epsaur: 138.59, mothra: 130.81, earendel: 155.56, powehi: 65.41, gargantua: 69.3 };
+export const ROOT: Record<string, number> = { s5hvs1: 311.13, betalyr: 130.81, fomalhaut: 196, j1407: 207.65, tzo: 103.83, wr124: 155.56, uhz1: 116.54, momz14: 103.83, eincross: 98, v838: 130.81, cygx1: 98, sgra: 82.41, qso: 73.42, neutron: 440, siriusb: 392, wise: 329.63, luhman: 293.66, proxima: 261.63, epseri: 233.08, sun: 233.08, procyon: 207.65, przyb: 220, sirius: 196, vega: 185, ttauri: 185, regulus: 174.61, zetaoph: 164.81, rigel: 146.83, hubblev1: 174.61, gaiabh1: 246.94, etacar: 110, arcturus: 138.59, betelgeuse: 123.47, vycma: 110, st218: 98, wohg64: 103.83, quasi: 87.31, wr140: 146.83, mira: 130.81, rlep: 116.54, polaris: 185, magnetar: 349.23, crab: 415.3, ring: 369.99, vfts352: 174.61, xxtri: 196, epsaur: 138.59, mothra: 130.81, earendel: 155.56, powehi: 65.41, gargantua: 69.3 };
 
 // A hole's full view stands `reach` times farther back, so its nearness reads low.
 // The shift puts its full view back on the full-star stop: x16 sits at -1.4.
 const NEAR_LN = Math.log(16) / 1.4;
-export const nearOf = (near, band) => near + Math.log(STARS[band]?.reach || 1) / NEAR_LN;
+export const nearOf = (near: number, band?: string) => near + Math.log(STARS[band as string]?.reach || 1) / NEAR_LN;
 
 // `opt(id)` reads a Dev row; a missing row means on, at level 1.
-export function makeSound(kit, opt = () => undefined) {
-  const on = id => opt(id) ?? true;
-  const lvl = id => opt(id) ?? 1;
+export function makeSound(kit: AudioKit, opt: (id: string) => boolean | number | undefined = () => undefined) {
+  const on: (id: string) => boolean = id => (opt(id) as boolean | undefined) ?? true;
+  const lvl: (id: string) => number = id => (opt(id) as number | undefined) ?? 1;
   let pending = 0;
   // Every scheduled source, so mute or a hidden tab can stop them.
-  const live = new Set();
-  const track = node => {
+  const live = new Set<AudioScheduledSourceNode>();
+  const track: <T extends AudioScheduledSourceNode>(node: T) => T = node => {
     pending++;
     live.add(node);
     node.onended = () => { pending--; live.delete(node); };
@@ -33,18 +49,18 @@ export function makeSound(kit, opt = () => undefined) {
   };
 
   // Interaction sounds share one bus, so one Dev level sets them all.
-  let fx = null;
-  function fxOf(ac) {
+  let fx: { ac: AudioContext; dry: GainNode; wet: GainNode } | null = null;
+  function fxOf(ac: AudioContext) {
     if (!fx || fx.ac !== ac) {
       const dry = ac.createGain(), wet = ac.createGain();
-      dry.connect(kit.out);
+      dry.connect(kit.out!);
       wet.connect(hallOf(ac));
       fx = { ac, dry, wet };
     }
     fx.dry.gain.value = fx.wet.gain.value = lvl('sndFxLvl');
     return fx;
   }
-  function voice(ac, pan, dest = fxOf(ac).dry) {
+  function voice(ac: AudioContext, pan: number, dest: AudioNode = fxOf(ac).dry) {
     const g = ac.createGain();
     g.gain.value = 0;
     const p = ac.createStereoPanner();
@@ -52,7 +68,7 @@ export function makeSound(kit, opt = () => undefined) {
     g.connect(p).connect(dest);
     return g;
   }
-  function noise(ac, t, len, rate = 1) {
+  function noise(ac: AudioContext, t: number, len: number, rate = 1) {
     const src = ac.createBufferSource();
     src.buffer = kit.noise;
     src.loop = true;
@@ -61,26 +77,26 @@ export function makeSound(kit, opt = () => undefined) {
     src.stop(t + len);
     return track(src);
   }
-  function osc(ac, type, f, t, len) {
+  function osc(ac: AudioContext, type: OscillatorType, f: number, t: number, len: number) {
     const o = ac.createOscillator();
     o.type = type;
     o.frequency.value = f;
     o.start(t); o.stop(t + len);
     return track(o);
   }
-  function filt(ac, type, f, q = 0.7) {
+  function filt(ac: AudioContext, type: BiquadFilterType, f: number, q = 0.7) {
     const b = ac.createBiquadFilter();
     b.type = type; b.frequency.value = f; b.Q.value = q;
     return b;
   }
-  function env(g, t, peak, rise, fall) {
+  function env(g: GainNode, t: number, peak: number, rise: number, fall: number) {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(peak, t + rise);
     g.gain.exponentialRampToValueAtTime(0.0002, t + rise + fall);
   }
   // A wide hall: three long echoes, low passed.
-  let hall = null;
-  function hallOf(ac) {
+  let hall: { ac: AudioContext; in: GainNode } | null = null;
+  function hallOf(ac: AudioContext) {
     if (hall && hall.ac === ac) return hall.in;
     const inp = ac.createGain();
     const lp = filt(ac, 'lowpass', 3200);
@@ -92,12 +108,12 @@ export function makeSound(kit, opt = () => undefined) {
       gn.gain.value = g;
       const pn = ac.createStereoPanner();
       pn.pan.value = p;
-      lp.connect(dl).connect(gn).connect(pn).connect(kit.out);
+      lp.connect(dl).connect(gn).connect(pn).connect(kit.out!);
     }
     hall = { ac, in: inp };
     return inp;
   }
-  function send(ac, g, amt, to = fxOf(ac).wet) {
+  function send(ac: AudioContext, g: AudioNode, amt: number, to: AudioNode = fxOf(ac).wet) {
     const s = ac.createGain();
     s.gain.value = amt;
     g.connect(s).connect(to);
@@ -106,19 +122,19 @@ export function makeSound(kit, opt = () => undefined) {
   // The blast and glow come from choir.js, shaped by the star's preset.
   // They share one tap bus, so repeated taps never pile up.
   // The star's key, moved by its preset.
-  const keyOf = band => keyed(ROOT[band] || 220, preset(band));
-  let taps = null;
-  function tapsOf(ac) {
+  const keyOf: (band: string) => number = band => keyed(ROOT[band] || 220, preset(band));
+  let taps: { ac: AudioContext; bus: ReturnType<typeof tapBus> } | null = null;
+  function tapsOf(ac: AudioContext) {
     fxOf(ac);
     if (!taps || taps.ac !== ac) taps = { ac, bus: tapBus(ac, { out: fxOf(ac).dry, hall: fxOf(ac).wet, track }) };
     return taps.bus;
   }
   // A far star sends its taps into its choir's reverb too.
-  const roomOf = (ac, band) => drone && drone.ac === ac && drone.band === band ? drone.voice.cv : null;
+  const roomOf = (ac: AudioContext, band: string) => drone && drone.ac === ac && drone.band === band ? drone.voice.cv : null;
   // Taps play in the chord the choir sings now.
-  const chordOf = (ac, band, t) => drone && drone.ac === ac && drone.band === band ? drone.voice.chordAt(t) : null;
+  const chordOf = (ac: AudioContext, band: string, t: number) => drone && drone.ac === ac && drone.band === band ? drone.voice.chordAt(t) : null;
   // up: a ratio over the chord's root, for a tap run. max: blasts that may ring at once.
-  function braam(ac, t, pan, band, K, len = 6, up = 1, max = 1) {
+  function braam(ac: AudioContext, t: number, pan: number, band: string, K: number, len = 6, up = 1, max = 1) {
     const ch = chordOf(ac, band, t);
     tapsOf(ac).blast({ t, root: keyOf(band) / 4 * up, K, len, p: preset(band), pan, room: roomOf(ac, band), chordRoot: ch ? ch.root : 1, max });
   }
@@ -126,46 +142,46 @@ export function makeSound(kit, opt = () => undefined) {
   // A tap within RUN_GAP s of the last one takes the next step; a pause starts at the root again.
   const RUN_GAP = 1.6;
   const run = { n: -1, at: -Infinity };
-  const octave = r => { while (r >= 2) r /= 2; while (r < 1) r *= 2; return r; };
+  const octave: (r: number) => number = r => { while (r >= 2) r /= 2; while (r < 1) r *= 2; return r; };
   // The chord's tones inside one octave, low to high.
   // Tones within 30 cents of one another, or of the octave, count once.
   const CLOSE = 2 ** (30 / 1200);
-  const tonesOf = ch => (ch ? ch.tones : [1, 1.2599, 1.4983]).map(octave).sort((a, b) => a - b)
+  const tonesOf: (ch: TimelineChord | null) => number[] = ch => (ch ? ch.tones : [1, 1.2599, 1.4983]).map(octave).sort((a, b) => a - b)
     .filter((r, i, a) => (i === 0 || r / a[i - 1] > CLOSE) && (i === 0 || 2 / r > CLOSE));
   // Steps up a list for two octaves, then back down.
-  const bounce = (list, n) => { const L = list.length, span = 2 * L, i = n % (2 * span), k = i <= span ? i : 2 * span - i; return list[k % L] * 2 ** Math.floor(k / L); };
+  const bounce = (list: number[], n: number) => { const L = list.length, span = 2 * L, i = n % (2 * span), k = i <= span ? i : 2 * span - i; return list[k % L] * 2 ** Math.floor(k / L); };
   // How a star's tap run moves (Tom: it follows the choir).
   // arp: one note at a time up and down the chord. Bright songs take it.
   // triad: each tap adds a voice of an open triad (root, fifth, third an octave up), three ringing. Minor songs take it.
   // fifths: root, fifth, octave, with no third.
-  const TAP_RUNS = {
+  const TAP_RUNS: Record<TapRunKey, (ch: TimelineChord | null, n: number) => [number, number]> = {
     arp: (ch, n) => [bounce(tonesOf(ch), n), 1],
     triad: (ch, n) => {
-      const ts = tonesOf(ch), near = x => ts.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a);
+      const ts = tonesOf(ch), near: (x: number) => number = x => ts.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a);
       // The fifth, and the third: the tone nearest a minor or major third.
       return [bounce([1, near(1.4983), 2 * near(1.22)], n), 3];
     },
     fifths: (ch, n) => [bounce([1, 1.4983], n), 1],
   };
-  const runOf = p => p.tapRun || (p.harmony === 2 || p.chord === 'minor' ? 'triad' : 'arp');
+  const runOf: (p: VoicePreset) => TapRunKey = p => p.tapRun || (p.harmony === 2 || p.chord === 'minor' ? 'triad' : 'arp');
 
   // The star's voice while the toy is awake, in two layers.
   // The space rumble: a constant, dense, deep surround drone, a seamless loop.
   // The hum: the star's choir from choir.js, in its own reverb.
   // The rumble feeds the choir's reverb a little, so both share one room.
   const GLUE = 0.6;
-  let bed = null;
-  let drone = null;
+  let bed: { ac: AudioContext; root: number; b: AudioBuffer } | null = null;
+  let drone: DroneState | null = null;
   // Voices that fade out after a star switch.
-  const leaving = new Set();
+  const leaving = new Set<DroneState>();
   // A stopped choir that stays connected costs as much as a live one.
   // Each old voice disconnects when its fade ends.
-  function drop(d) {
+  function drop(d: DroneState) {
     leaving.delete(d);
     for (const x of [d.g, d.gc]) x.disconnect();
   }
   // Runs fn when the audio clock passes `at`; a suspended context waits.
-  function when(ac, at, fn) {
+  function when(ac: AudioContext, at: number, fn: () => void) {
     const tick = () => ac.state === 'closed' || ac.currentTime >= at ? fn() : setTimeout(tick, Math.max(50, (at - ac.currentTime) * 1000));
     tick();
   }
@@ -173,14 +189,14 @@ export function makeSound(kit, opt = () => undefined) {
   const layers = { hum: true, rumble: true, h: 1, lvl: 1, near: 0, z: zoomAt(0) };
   // The toy's Turn speed against x10k: an orbit swell (swTurn) keeps pace with it.
   let turnK = 1;
-  function setTurn(rate) { turnK = rate / 1e4; drone?.voice.setTurn(turnK); }
+  function setTurn(rate: number) { turnK = rate / 1e4; drone?.voice.setTurn(turnK); }
   // The zoom mix (choir.js ZOOM): choir and rumble levels and the layer gains by nearness.
   // `near` is 1 on the long lens, 0 on the full star, below 0 zoomed out.
-  const dB = x => 10 ** (x / 20);
+  const dB: (x: number) => number = x => 10 ** (x / 20);
   // The choir's base level: 15 percent down, the rumble unchanged (Tom, 2026-11-25).
   const CHOIR = 0.85;
   // rate: the toy's eased Turn rate (1, 5000 or 10000), from main.js mixSound().
-  function mixLayers(hum, rumble, near = 0, rate) {
+  function mixLayers(hum: boolean, rumble: boolean, near = 0, rate?: number) {
     if (rate !== undefined) setTurn(rate);
     near = nearOf(near, drone?.band);
     const z = zoomAt(near);
@@ -200,7 +216,7 @@ export function makeSound(kit, opt = () => undefined) {
   // 5 s out keeps two dense choirs from piling up (Tom: careful with bleed).
   const XOUT = 5, XIN = 6, XWAIT = 0.4;
   // A quarter sine in, a quarter cosine out: the two powers sum to one.
-  function ease(prm, at, dur, up, ac) {
+  function ease(prm: AudioParam, at: number, dur: number, up: boolean, ac?: AudioContext) {
     const n = 96, c = new Float32Array(n), from = up ? 0 : prm.value;
     for (let i = 0; i < n; i++) { const x = i / (n - 1) * Math.PI / 2; c[i] = up ? Math.sin(x) : from * Math.cos(x); }
     const now = ac ? ac.currentTime : 0;
@@ -226,11 +242,11 @@ export function makeSound(kit, opt = () => undefined) {
     const r = rest, x = t - r.at;
     return r.dur > 0 && x < r.dur * 3 ? r.to + (r.from - r.to) * Math.exp(-3 * x / r.dur) : r.to;
   }
-  const restGain = k => 1 + (dB(REST_DB) - 1) * k;
+  const restGain: (k: number) => number = k => 1 + (dB(REST_DB) - 1) * k;
   // Sets one drone on the running ramp; a new drone starts where the ramp is.
-  function restDrone(d) {
+  function restDrone(d: DroneState) {
     const at = d.ac.currentTime, cur = restAt();
-    const ps = [[d.restC.gain, restGain], [d.restLP.detune, k => REST_CENTS * k]];
+    const ps: [AudioParam, (k: number) => number][] = [[d.restC.gain, restGain], [d.restLP.detune, k => REST_CENTS * k]];
     for (const [p, f] of ps) {
       if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(at); else p.cancelScheduledValues(at);
       p.setValueAtTime(f(cur), at);
@@ -240,7 +256,7 @@ export function makeSound(kit, opt = () => undefined) {
     for (const [p, f] of ps) p.setTargetAtTime(f(rest.to), at, rest.dur / 3);
     d.voice.rest(rest.to, at, rest.dur);
   }
-  function restTo(k, dur) {
+  function restTo(k: number, dur: number) {
     if (rest.to === k) return;
     rest = { from: restAt(), to: k, at: nowS(), dur };
     if (drone) restDrone(drone);
@@ -250,7 +266,7 @@ export function makeSound(kit, opt = () => undefined) {
   // The choir comes back over STIR s.
   const stir = () => restTo(0, STIR);
   // Fades the voice out over dur s, before a stop.
-  function fade(dur) {
+  function fade(dur: number) {
     if (!drone) return;
     const t = drone.ac.currentTime;
     for (const x of [drone.g, drone.gc]) ease(x.gain, t, dur, false, drone.ac);
@@ -266,7 +282,7 @@ export function makeSound(kit, opt = () => undefined) {
     }
   }
 
-  function hum(band) {
+  function hum(band: string) {
     const ac = kit.live();
     if (!ac) return;
     if (drone && drone.ac === ac && drone.band === band) {
@@ -293,10 +309,10 @@ export function makeSound(kit, opt = () => undefined) {
       when(ac, t + XOUT + 0.5, () => drop(old));
     }
     const root = keyOf(band) / 2;
-    const os = [];
+    const os: AudioScheduledSourceNode[] = [];
     const g = ac.createGain();
     ease(g.gain, t + XWAIT, XIN, true, ac);
-    g.connect(kit.out);
+    g.connect(kit.out!);
     send(ac, g, 0.8, hallOf(ac));
 
     // The choir skips the echo hall: its own reverb carries it.
@@ -309,7 +325,7 @@ export function makeSound(kit, opt = () => undefined) {
     restLP.type = 'lowpass';
     restLP.frequency.value = OPEN_HZ;
     restLP.Q.value = 0;
-    humOn.connect(restC).connect(restLP).connect(gc).connect(kit.out);
+    humOn.connect(restC).connect(restLP).connect(gc).connect(kit.out!);
     // Start new oscillators at t + XWAIT so they stay silent during the wipe darkening.
     const tIn = t + XWAIT;
     const voice = choir(ac, { t: tIn, base: root * 4, p: preset(band), out: humOn, hall: hallOf(ac), os, track });
@@ -324,7 +340,7 @@ export function makeSound(kit, opt = () => undefined) {
     const glue = ac.createGain();
     glue.gain.value = GLUE;
     rumOn.connect(glue).connect(voice.cv);
-    const me = { ac, band };
+    const me: { ac: AudioContext; band: string; d?: DroneState } = { ac, band };
     const bedP = bed && bed.ac === ac && bed.root === root ? Promise.resolve(bed.b) : renderBed(ac, root).then(b => (bed = { ac, root, b }).b);
     bedP.then(b => {
       // A newer star, mute, or a hidden tab won the race: drop this one.
@@ -344,14 +360,14 @@ export function makeSound(kit, opt = () => undefined) {
   }
 
   // A prominence lifts off: the brass blast only (Tom).
-  function rise(pan, band, k = 1) {
+  function rise(pan: number, band: string, k = 1) {
     const ac = kit.live();
     if (!ac || !on('sndLift')) return;
     braam(ac, ac.currentTime + 0.005, pan, band, clamp(k, 0.3, 1), 9);
   }
 
   // A tap: the brass blast, then the glow chord (Tom: only these two).
-  function flare(pan, band, k = 1) {
+  function flare(pan: number, band: string, k = 1) {
     const ac = kit.live();
     if (!ac) return;
     const t = ac.currentTime + 0.005;
@@ -371,14 +387,14 @@ export function makeSound(kit, opt = () => undefined) {
   // The choir bends, opens, dips and shimmers for about 0.3 s; choir.js holds the shape (wob).
   let spinRate = 0;
   // main.js calls this once per flash; pan is where the beam meets the eye, -1 to 1.
-  function ping(pan, band) {
+  function ping(pan: number, band: string) {
     const ac = kit.live();
     if (!ac || !on('sndPing') || spinRate > 2.5) return;
     if (drone && drone.ac === ac && drone.band === band) drone.voice.pulse(ac.currentTime + 0.003);
   }
   // main.js calls this each frame while the spin runs fast (flashes a second), and 0 at the end.
   // The flashes then fuse into a vibrato and tremolo at the spin rate.
-  function spin(rate, band) {
+  function spin(rate: number, band: string) {
     const ac = kit.live();
     spinRate = rate;
     if (!ac || !on('sndPing')) return;
@@ -386,7 +402,7 @@ export function makeSound(kit, opt = () => undefined) {
   }
 
   // Vega's primes: one soft note per pulse, a step of the pentatonic per group.
-  function prime(band, group) {
+  function prime(band: string, group: number) {
     const ac = kit.live();
     if (!ac || !on('sndPrime')) return;
     const t = ac.currentTime + 0.01;
@@ -400,7 +416,7 @@ export function makeSound(kit, opt = () => undefined) {
   }
 
   // The probe's beacon: a short pip at the shifted pitch, quieter as it reddens.
-  function pip(f, level) {
+  function pip(f: number, level: number) {
     const ac = kit.live();
     if (!ac || !on('sndProbe') || !(level > 0.01)) return;
     const t = ac.currentTime + 0.01;
@@ -411,7 +427,7 @@ export function makeSound(kit, opt = () => undefined) {
   }
 
   // A neutrino tick: a dry, short click.
-  function tick(level) {
+  function tick(level: number) {
     const ac = kit.live();
     if (!ac || !on('sndTick')) return;
     const t = ac.currentTime + 0.01;
@@ -423,7 +439,7 @@ export function makeSound(kit, opt = () => undefined) {
   }
 
   // The Great Dimming: a chord that falls and muffles as the light goes.
-  function dim(band) {
+  function dim(band: string) {
     const ac = kit.live();
     if (!ac || !on('sndDim')) return;
     const t = ac.currentTime + 0.01;
@@ -446,7 +462,7 @@ export function makeSound(kit, opt = () => undefined) {
   // The Sun's egg: a ship's distress beacon, three pips and a pause on a radio hiss (Tom, 2026-11-24).
   // It runs len s from now and pans to Mercury; the returned function ends it early.
   const BEACON_HZ = 1180, BEACON_EVERY = 2.6, BEACON_LVL = 0.035;
-  function beacon(pan, len) {
+  function beacon(pan: number, len: number) {
     const ac = kit.live();
     if (!ac) return null;
     const t = ac.currentTime + 0.02, end = t + len;
@@ -487,7 +503,7 @@ export function makeSound(kit, opt = () => undefined) {
   }
 
   // Black hole star drop: soft falling harmonic chime in the hole's own key.
-  function plunge(pan, band) {
+  function plunge(pan: number, band: string) {
     const ac = kit.live();
     if (!ac) return;
     const t = ac.currentTime + 0.008;
@@ -501,7 +517,7 @@ export function makeSound(kit, opt = () => undefined) {
     send(ac, g, 0.65, rm || fxOf(ac).wet);
   }
   // Tidal breakup: filtered rip that falls in pitch, plus a resonant swell in the hole's chord.
-  function tear(pan, band) {
+  function tear(pan: number, band: string) {
     const ac = kit.live();
     if (!ac) return;
     const t = ac.currentTime + 0.008;

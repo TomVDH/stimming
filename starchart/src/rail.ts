@@ -4,31 +4,35 @@
 // A tap on the line glides the zoom there.
 
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
-const h = (tag, cls) => {
+const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string): HTMLElementTagNameMap[K] => {
   const el = document.createElement(tag);
   if (cls) el.className = cls;
   return el;
 };
 
-/**
- * Builds the zoom rail on the stage's frame.
- * @param {{ frame: HTMLElement, mid: number, max: number, notches?: number[], text: (z: number) => string,
- *   cover: () => { top: number, bottom: number }, onPick: (z: number) => void,
- *   deep?: number, ticks?: () => number[] }} o
- * mid is the zoom at the pip; notches are the smaller magnet marks; text names a zoom for screen readers.
- * deep is the farthest zoom past max; ticks names marks on the deep stretch.
- */
-export function makeRail(o) {
+export interface RailOptions {
+  frame: HTMLElement;
+  mid: number;
+  max: number;
+  notches?: number[];
+  text: (z: number) => string;
+  cover: () => { top: number; bottom: number };
+  onPick: (z: number) => void;
+  deep?: number;
+  ticks?: () => number[];
+}
+
+export function makeRail(o: RailOptions) {
   const link = h('link');
   link.rel = 'stylesheet';
-  link.href = new URL('rail.css', import.meta.url).href;
+  link.href = new URL('../rail.css', import.meta.url).href;
   document.head.append(link);
 
   // The pip sits at the middle: each half holds its own stretch of the zoom.
   // The deep stretch hangs past the right end, DEEP_W of the rail wide (Tom, 2026-12-06).
   const DEEP_W = 0.45, deep = o.deep ?? o.max;
-  const at = z => z <= o.mid ? 0.5 * z / o.mid : z <= o.max ? 0.5 + 0.5 * (z - o.mid) / (o.max - o.mid) : 1 + DEEP_W * (z - o.max) / (deep - o.max);
-  const zAt = p => p <= 0.5 ? 2 * p * o.mid : p <= 1 ? o.mid + (2 * p - 1) * (o.max - o.mid) : o.max + (p - 1) / DEEP_W * (deep - o.max);
+  const at: (z: number) => number = z => z <= o.mid ? 0.5 * z / o.mid : z <= o.max ? 0.5 + 0.5 * (z - o.mid) / (o.max - o.mid) : 1 + DEEP_W * (z - o.max) / (deep - o.max);
+  const zAt: (p: number) => number = p => p <= 0.5 ? 2 * p * o.mid : p <= 1 ? o.mid + (2 * p - 1) * (o.max - o.mid) : o.max + (p - 1) / DEEP_W * (deep - o.max);
 
   const el = h('div', 'sl-rail');
   el.hidden = true;
@@ -83,7 +87,7 @@ export function makeRail(o) {
   }
   return {
     // The mark stands at z; screen readers hear where the zoom is going.
-    show(z, to) {
+    show(z: number, to: number) {
       el.style.setProperty('--foot', `${o.cover().bottom}px`);
       // Past max, or headed there, the deep stretch shows.
       el.classList.toggle('is-deep', z > o.max + 1e-3 || to > o.max + 1e-3);

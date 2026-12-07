@@ -1,14 +1,26 @@
 // Star catalog: bakes the tray's flipbooks from the toy itself (Tom, 2026-11-24).
 // A dev tool, not loaded by the page. Run it in the browser pane on `?qa`:
-//   const B = await import('./bake.js'); await B.bakeAll(['sun', 'sgra']);
+//   const B = await import('./bake.ts'); await B.bakeAll(['sun', 'sgra']);
 // The local preview server takes the PUT and writes `tray/<id>.webp`.
 // Each flipbook is one strip of frames: the body's full view through one turn.
 // The sky keys out to alpha, so the body stands on the tray's glass.
 // The strip holds two rows: colour on top, its alpha as grey below, for a luminance mask.
 
-import { STARS, SPIN_PERIOD } from './sun.js';
+import { STARS, SPIN_PERIOD } from './sun.ts';
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+interface SolarQA {
+  view: { W: number; H: number; cx: number; cy: number; hw: number; hh: number };
+  snap: () => Uint8Array;
+  st: { star: string; time: number; spin: number; turn: number };
+  shown: [string, number];
+  cam: { glide: boolean; to: number; aim: number; z: number; v: number; va: number };
+  place: (z: number) => void;
+  ui: { setting: (k: string) => { value: number; set: (v: number, silent?: boolean) => void } | undefined };
+}
+interface BakeLog { done: string[]; failed: string[]; end?: boolean; }
+type SolarGlobal = typeof globalThis & { __solar?: SolarQA; bakeLog?: BakeLog };
+
+const sleep: (ms: number) => Promise<void> = ms => new Promise(r => setTimeout(r, ms));
 // Frames per loop, the frame's side in pixels, and the frames that blend the seam.
 export const OPT = { frames: 12, size: 64, seam: 3, q: 0.75 };
 // Dev rows that add screen noise or edges; the bake turns them off, then back.
@@ -17,11 +29,11 @@ const QUIET = { fxGrain: 0, fxDirt: 0, fxVig: 0, fxDenoise: 0, fxStreak: 0, fxGh
 const STEP = 0.25;
 
 /** Reads the GL frame as a 2D canvas, top row first. */
-function grab(S) {
+function grab(S: SolarQA) {
   const v = S.view, W = v.W, H = v.H, px = S.snap();
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
-  const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
+  const g = ((c.getContext('2d')) as CanvasRenderingContext2D);
   const img = g.createImageData(W, H);
   for (let y = 0; y < H; y++) img.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
   g.putImageData(img, 0, 0);
@@ -32,14 +44,14 @@ function grab(S) {
  * Renders one object through a turn and returns its strip as a WebP data URL.
  * @param {string} id The object's key in STARS.
  */
-export async function bake(id) {
+export async function bake(id: string) {
   const { frames: FRAMES, size: SIZE, seam: SEAM, q } = OPT;
-  const S = /** @type {any} */ (globalThis).__solar;
+  const S = ((globalThis) as SolarGlobal).__solar;
   if (!S) throw new Error('bake needs ?qa');
-  const stage = /** @type {HTMLElement} */ (document.getElementById('stage'));
+  const stage = ((document.getElementById('stage')) as HTMLElement);
   const wake = () => stage.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
   // Real frames, not just time: a hidden pane slows the toy's loop.
-  const frames = n => new Promise(r => { const f = () => (--n > 0 ? (wake(), requestAnimationFrame(f)) : r()); requestAnimationFrame(f); });
+  const frames: (n: number) => Promise<void> = n => new Promise(r => { const f = () => (--n > 0 ? (wake(), requestAnimationFrame(f)) : r()); requestAnimationFrame(f); });
   S.st.star = id; wake();
   // The switch's dip runs to its end before the still.
   for (let i = 0; i < 300 && (S.shown[0] !== id || S.shown[1] >= 0); i++) { wake(); await sleep(50); }
@@ -56,20 +68,20 @@ export async function bake(id) {
   const t0 = S.st.time, spin0 = S.st.spin, turn0 = S.st.turn;
   // One loop is one turn, so frame k and frame FRAMES + k stand at the same angle.
   const turnLoop = B.day ? B.day * 86400 : 0;
-  const shots = [];
+  const shots: Uint8ClampedArray[] = [];
   for (let k = 0; k < FRAMES + SEAM; k++) {
     S.st.time = t0 + k * STEP;
     if (turnLoop) S.st.turn = turn0 + turnLoop * k / FRAMES;
     if (B.ns) S.st.spin = spin0 + SPIN_PERIOD * k / FRAMES;
     const f = document.createElement('canvas');
     f.width = f.height = SIZE;
-    /** @type {CanvasRenderingContext2D} */ (f.getContext('2d')).drawImage(grab(S), cx - side / 2, cy - side / 2, side, side, 0, 0, SIZE, SIZE);
-    shots.push(f.getContext('2d').getImageData(0, 0, SIZE, SIZE).data);
+    ((f.getContext('2d')) as CanvasRenderingContext2D).drawImage(grab(S), cx - side / 2, cy - side / 2, side, side, 0, 0, SIZE, SIZE);
+    shots.push(f.getContext('2d')!.getImageData(0, 0, SIZE, SIZE).data);
   }
   S.st.time = t0; S.st.spin = spin0; S.st.turn = turn0;
   const strip = document.createElement('canvas');
   strip.width = SIZE * FRAMES; strip.height = SIZE * 2;
-  const sg = /** @type {CanvasRenderingContext2D} */ (strip.getContext('2d'));
+  const sg = ((strip.getContext('2d')) as CanvasRenderingContext2D);
   for (let k = 0; k < FRAMES; k++) {
     const out = sg.createImageData(SIZE, SIZE), o = out.data, a = shots[k];
     const msk = sg.createImageData(SIZE, SIZE), md = msk.data;
@@ -97,10 +109,9 @@ export async function bake(id) {
 
 /**
  * Runs fn with the noisy Dev rows off, then puts them back.
- * @param {() => Promise<any>} fn
  */
-export async function quiet(fn) {
-  const S = /** @type {any} */ (globalThis).__solar;
+export async function quiet<T>(fn: () => Promise<T>): Promise<T> {
+  const S = ((globalThis) as SolarGlobal).__solar!;
   const before = Object.fromEntries(Object.keys(QUIET).map(k => [k, S.ui.setting(k)?.value]));
   for (const [k, val] of Object.entries(QUIET)) S.ui.setting(k)?.set(val, true);
   try { return await fn(); }
@@ -112,8 +123,8 @@ export async function quiet(fn) {
  * Progress lands in `globalThis.bakeLog`.
  * @param {string[]} ids
  */
-export async function bakeAll(ids) {
-  const log = /** @type {any} */ (globalThis).bakeLog = { done: [], failed: [] };
+export async function bakeAll(ids: string[]) {
+  const log: BakeLog = ((globalThis) as SolarGlobal).bakeLog = { done: [], failed: [] };
   await quiet(async () => {
     for (const id of ids) {
       try {

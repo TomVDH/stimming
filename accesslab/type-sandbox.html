@@ -123,14 +123,14 @@ if (toyId === 'starchart') {
     { makeRail },
     { makeClock },
   ] = await Promise.all([
-    import('../starchart/sun.js'),
-    import('../starchart/chart.js'),
-    import('../starchart/glyphs.js'),
-    import('../starchart/facts.js'),
-    import('../starchart/info.js'),
-    import('../starchart/info.js'),
-    import('../starchart/rail.js'),
-    import('../starchart/clock.js'),
+    import('../starchart/dist/sun.js'),
+    import('../starchart/dist/chart.js'),
+    import('../starchart/dist/glyphs.js'),
+    import('../starchart/dist/facts.js'),
+    import('../starchart/dist/info.js'),
+    import('../starchart/dist/info.js'),
+    import('../starchart/dist/rail.js'),
+    import('../starchart/dist/clock.js'),
   ]);
 
   const PICKS = [
