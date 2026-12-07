@@ -14,6 +14,11 @@ const SLEEP = +(qs.get('sleep') ?? '') || 60000;
 const CALM = 3000;
 // Seconds from rest to full speed, and from full speed to rest.
 export const MOTOR = { up: 3.5, down: 5 };
+// The cut loads the motor: sag is the most speed it can lose, k how fast load reaches it.
+// bog: seconds to fall from full speed under load.
+export const LOAD = { sag: 0.7, k: 8, bog: 0.5 };
+// Wood removed a second, eased.
+let load = 0;
 let lastDraw = 0, lastInput = performance.now();
 
 // The bar sets this hook, so the button follows the switch.
@@ -38,8 +43,11 @@ function loop(now: number) {
   const idle = now - lastInput;
   // A long idle switches the motor off.
   if (state.motor && idle >= (reduced() ? CALM : SLEEP)) setMotor(false);
-  const goal = state.motor && !held ? state.rps : 0;
-  const rate = state.rps / Math.max(0.1, goal > state.spin ? MOTOR.up : MOTOR.down);
+  // A heavy cut drags the spin down; it recovers on the run-up rate.
+  const sag = LOAD.sag * (1 - Math.exp(-load * LOAD.k));
+  const goal = state.motor && !held ? state.rps * (1 - sag) : 0;
+  const fall = state.motor && goal > 0 ? LOAD.bog : MOTOR.down;
+  const rate = state.rps / Math.max(0.1, goal > state.spin ? MOTOR.up : fall);
   state.spin = goal > state.spin ? Math.min(goal, state.spin + rate * dt) : Math.max(goal, state.spin - rate * dt);
   const lively = state.pressed || idle < 1500 || toolMoving() || shavingsFlying();
   // Dust in the air keeps the loop at 30 fps until it settles.
@@ -54,6 +62,7 @@ function loop(now: number) {
       // Spin blur follows the speed: streaks in the run-up, a full smear at speed.
       woodU.uBlur.value = Math.min(Math.PI * 2, 0.4 * state.spin * GRAIN.shutter);
       const vol = stepTool(step);
+      load += (vol / step - load) * (1 - Math.exp(-step * 6));
       shave(vol, cutAt.x, cutAt.r, cutAt.side);
       puff(vol, cutAt.x, cutAt.r);
       stepShavings(step);
