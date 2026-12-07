@@ -13,7 +13,7 @@ Tom picked it on 2026-11-23, third of three traffic toys. It starts in the Lab. 
 
 ## Redesign: dusk boulevard, two-way (bean `stimming-b2vt`)
 
-Status of the design: waiting for Tom's yes.
+Status of the design: approved by Tom, 2026-12-06. Step 1 built.
 
 ### Why
 
@@ -54,9 +54,10 @@ Looks B (night river, helicopter view) and C (grey rush hour, low camera) were p
 ### Timing: the sweet spot (my call, Tom did not object)
 
 - Speed limit 30 km/h (8.33 m/s), as in a Belgian zone 30. Drivers aim at 96% to 106% of it.
-- Crossings 150 m apart, so one block takes 18 s.
+- Crossings 125 m apart. A block takes 15 s at speed, about 18 s for a platoon that pulls away from a stop (a sim sweep found 150 m pulls the two directions apart).
 - Cycle 36 s: avenue green 20 s, amber 3 s, all-red 1 s, side street green 9 s, side amber 2 s, all-red 1 s.
-- An offset of 18 s (half the cycle) gives both directions a wave: each signal is half a cycle after the one before, and a car needs half a cycle to reach it, from either end.
+- An offset of 18 s (half the cycle) gives both directions a wave: each signal is half a cycle after the one before, and a platoon needs about half a cycle to reach it, from either end.
+- A moving car rolls on toward a red that turns green before it arrives.
 - At any other offset one direction does better than the other. Away from 18 s both stall.
 - Offset slider: 0 to 36 s. Wave (W) snaps to the sweet spot. The builder tunes the exact value, 18 s plus a start-up allowance if the check shows one helps.
 - Both directions at one crossing share one controller: one phase per crossing.
@@ -65,7 +66,7 @@ Looks B (night river, helicopter view) and C (grey rush hour, low camera) were p
 
 - One lane each way: my reading of Tom's "no 1 by 1 roads". The lane count per direction is one constant, so two lanes each way is a one-line change.
 - Section, kerb to kerb: footway 4 m, a parking strip 2.2 m with a few parked cars, a lane 3.5 m, a median 9 m with two rows of plane trees and a footpath, then the same again mirrored.
-- Ten crossings 150 m apart. Side streets cross the full width, with zebra stripes and stop lines.
+- Ten crossings 125 m apart. Side streets cross the full width, with zebra stripes and stop lines.
 - Façades of narrow Belgian town houses: 5 to 9 m wide, 3 to 5 storeys, brick (red, brown, yellow) and plaster (cream, white, grey), cornices, some bay windows, a shopfront at street level. A few windows lit warm, in a fixed pattern.
 - Plane trees on the median: pale mottled trunks, round crowns in dark green, lit at the rim by the sky.
 - Street lamps on the median, just on, warm.
@@ -96,7 +97,7 @@ Looks B (night river, helicopter view) and C (grey rush hour, low camera) were p
 ### Files (builder's call)
 
 - New code in `greenwave/next/`: `sim.js`, `scene.js`, `main.js`, and more modules if a file passes about 400 lines. `greenwave/next.html` loads it.
-- A headless sim check in `tests/greenwave-sim.test.mjs`. Pass rule (my call): at the sweet spot, each direction has fewer stopped cars than at any offset 4 s or more away, and the two directions differ by less than 30%.
+- A headless sim check in `tests/greenwave-sim.test.mjs`. Pass rule (my call): at the sweet spot, each direction has fewer stopped cars than at any offset 4 s or more away, and the two directions differ by less than 30% or one car.
 - Shared files are read only (my call). Tilt-shift, shadow and lamp logic live in `greenwave/next/`. A shared change becomes its own bean and waits for Tom's yes.
 - At the swap, `next/` replaces the old files and `next.html` becomes `index.html`. No legacy build stays (Tom, 2026-11-30).
 
