@@ -46,8 +46,12 @@ export interface Spec {
   extra?: 'countdown' | 'waitRing';
   // The countdown sits left of the first head, or right of the last.
   counter?: 'left' | 'right';
+  // The countdown box size; 1 is 360 by 300 mm.
+  counterScale?: number;
   // A fixed sign beside the head.
   sign?: 'greenArrow';
+  // A yellow push-button box for people on foot, on the pole.
+  callBox?: boolean;
 }
 
 const RED = { red: 0xff2008, ared: 0xff2008 };
@@ -56,8 +60,10 @@ const GREEN = { green: 0x14ffb4, agreen: 0x14ffb4 };
 const TINT_RED = { red: 0xff1a0c, ared: 0xff1a0c };
 const TINT_AMBER = { amber: 0xff9208, aamber: 0xff9a10, afya: 0xff9a10 };
 const TINT_GREEN = { green: 0x18ffc4, agreen: 0x18ffc4 };
-const LIGHT = { ...RED, ...AMBER, ...GREEN };
-const TINT = { ...TINT_RED, ...TINT_AMBER, ...TINT_GREEN };
+// Tram aspects are white.
+const WHITE = { tstop: 0xfff2dc, tprep: 0xfff2dc, tgo: 0xfff2dc };
+const LIGHT = { ...RED, ...AMBER, ...GREEN, ...WHITE };
+const TINT = { ...TINT_RED, ...TINT_AMBER, ...TINT_GREEN, ...WHITE };
 
 const col = (r: number, lamps: LampId[], glyph?: Glyph): Section[] => lamps.map(lamp => ({ lamp, r, glyph }));
 const RAG: LampId[] = ['red', 'amber', 'green'];
@@ -170,6 +176,125 @@ export const SPECS: Spec[] = [
     visor: 'hood', visorLen: 0.15, plate: null,
     pole: { color: 0x3a4044, metal: 0.1 },
     light: LIGHT, tint: TINT,
+  },
+  {
+    id: 'at', name: 'Austrian', about: 'The green flashes four times before amber; red and amber before green',
+    mount: 'side', heads: [{ x: 0, y: 2.65, sections: col(0.1, RAG) }],
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x111213, rough: 0.5, depth: 0.2,
+    visor: 'hood', visorLen: 0.15,
+    plate: { color: 0x0c0d0e, border: 0xf2f2ee, borderW: 0.02, margin: [0.1, 0.1], corner: 0.03 },
+    pole: { color: 0x383e42, metal: 0.1 },
+    light: LIGHT, tint: TINT, smoked: true,
+  },
+  {
+    id: 'ch', name: 'Swiss', about: 'Red and amber before green; tunnel visors; amber blinks at night',
+    mount: 'side', heads: [{ x: 0, y: 2.7, sections: col(0.1, RAG) }],
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x161718, rough: 0.48, depth: 0.2,
+    visor: 'tunnel', visorLen: 0.16,
+    plate: { color: 0x141516, border: 0xf2c200, borderW: 0.02, margin: [0.1, 0.1], corner: 0.03 },
+    pole: { color: 0x9ea3a8, metal: 0.7 },
+    light: LIGHT, tint: TINT, smoked: true,
+  },
+  {
+    id: 'ie', name: 'Irish', about: 'British in look, but red goes straight to green',
+    mount: 'side', heads: [{ x: 0, y: 2.7, sections: col(0.1, RAG) }],
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x141414, rough: 0.48, depth: 0.2,
+    visor: 'cut', visorLen: 0.15,
+    plate: { color: 0x0c0d0e, border: 0xf4f4ee, borderW: 0.05, margin: [0.12, 0.1], corner: 0.03 },
+    pole: { color: 0x1a1a1a, metal: 0.05 },
+    light: LIGHT, tint: TINT,
+  },
+  {
+    id: 'hk', name: 'Hong Kong', about: 'Red and amber before green; a yellow push-button box on the pole',
+    mount: 'side', heads: [{ x: 0, y: 2.75, sections: col(0.1, RAG) }],
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x141414, rough: 0.46, depth: 0.2,
+    visor: 'cut', visorLen: 0.16,
+    plate: { color: 0x0c0d0e, border: 0xf4f4ee, borderW: 0.05, margin: [0.12, 0.1], corner: 0.03 },
+    pole: { color: 0x8e9398, metal: 0.7 },
+    light: LIGHT, tint: TINT, callBox: true,
+  },
+  {
+    id: 'mx', name: 'Mexico City', about: 'A black head on a mast arm with a plain black board; amber blinks late at night',
+    mount: 'arm', heads: [{ x: -2.1, y: 5.4, sections: col(0.15, RAG) }],
+    source: 'led', pattern: 'ledSquare', body: 'box', housing: 0x141414, rough: 0.52, depth: 0.22,
+    visor: 'cut', visorLen: 0.16,
+    plate: { color: 0x141414, border: 0x141414, borderW: 0, margin: [0.11, 0.11], corner: 0.02 },
+    pole: { color: 0x8e9398, metal: 0.7 },
+    light: LIGHT, tint: TINT,
+  },
+  {
+    id: 'on', name: 'Toronto', about: 'Yellow heads, a yellow-edged board; a flashing green opens the left turn',
+    mount: 'arm', heads: [{ x: -2.1, y: 5.2, sections: col(0.15, RAG) }],
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0xf2a900, rough: 0.42, depth: 0.24,
+    visor: 'tunnel', visorLen: 0.2,
+    plate: { color: 0x141414, border: 0xffd100, borderW: 0.05, margin: [0.115, 0.115], corner: 0.03 },
+    pole: { color: 0x969b9f, metal: 0.7 },
+    light: LIGHT, tint: TINT,
+  },
+  {
+    id: 'qc', name: 'Quebec', about: 'A level head shaped for colour-blind drivers: square red, diamond amber, round green, square red',
+    mount: 'arm', heads: [{ x: -2.4, y: 5.3, horizontal: true, sections: [
+      { lamp: 'red', r: 0.15, glyph: 'square' }, { lamp: 'amber', r: 0.15, glyph: 'diamond' }, { lamp: 'green', r: 0.15 }, { lamp: 'red', r: 0.15, glyph: 'square' },
+    ] }],
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x141414, rough: 0.5, depth: 0.22,
+    visor: 'cut', visorLen: 0.16,
+    plate: { color: 0x141414, border: 0x141414, borderW: 0, margin: [0.11, 0.11], corner: 0.02 },
+    pole: { color: 0x969b9f, metal: 0.7 },
+    light: LIGHT, tint: TINT,
+  },
+  {
+    id: 'is', name: 'Akureyri', about: 'An Icelandic town where the red lamps are hearts, since 2008',
+    mount: 'side', heads: [{ x: 0, y: 2.7, sections: [{ lamp: 'red', r: 0.1, glyph: 'heart' }, { lamp: 'amber', r: 0.1 }, { lamp: 'green', r: 0.1 }] }],
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x1a1a1a, rough: 0.5, depth: 0.2,
+    visor: 'hood', visorLen: 0.15, plate: null,
+    pole: { color: 0x8c9296, metal: 0.6 },
+    light: LIGHT, tint: TINT,
+  },
+  {
+    id: 'au', name: 'Sydney', about: 'A right-turn arrow head beside the main head; a red arrow bans the turn',
+    mount: 'arm', heads: [
+      { x: -2.75, y: 5.3, sections: col(0.15, ['ared', 'aamber', 'agreen'], 'right') },
+      { x: -2.0, y: 5.3, sections: col(0.15, RAG) },
+    ],
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x141414, rough: 0.5, depth: 0.22,
+    visor: 'tunnel', visorLen: 0.18,
+    plate: { color: 0x141414, border: 0xf4f4ee, borderW: 0.04, margin: [0.11, 0.11], corner: 0.03 },
+    pole: { color: 0x9ea3a8, metal: 0.7 },
+    light: LIGHT, tint: TINT,
+  },
+  {
+    id: 'es', name: 'Spanish', about: 'A small repeater lower on the pole; red goes straight to green',
+    mount: 'side', heads: [{ x: 0, y: 2.7, sections: col(0.1, RAG) }, { x: 0, y: 1.55, sections: col(0.05, RAG) }],
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x36393c, rough: 0.5, depth: 0.2,
+    visor: 'cut', visorLen: 0.14,
+    plate: { color: 0x141414, border: 0x141414, borderW: 0, margin: [0.09, 0.09], corner: 0.03 },
+    pole: { color: 0x3e4246, metal: 0.1 },
+    light: LIGHT, tint: TINT,
+  },
+  {
+    id: 'vn', name: 'Hanoi', about: 'Rings of LED dots; a big countdown in red, then in green',
+    mount: 'side', heads: [{ x: 0, y: 2.8, sections: col(0.15, RAG) }],
+    source: 'led', pattern: 'ledRings', body: 'box', housing: 0x141414, rough: 0.55, depth: 0.22,
+    visor: 'cut', visorLen: 0.15, plate: null,
+    pole: { color: 0x969b9f, metal: 0.6 },
+    light: LIGHT, tint: TINT, extra: 'countdown', counterScale: 1.4,
+  },
+  {
+    id: 'in', name: 'Delhi', about: 'A yellow board, a black and yellow pole, a large countdown timer',
+    mount: 'side', heads: [{ x: 0, y: 2.7, sections: col(0.1, RAG) }],
+    source: 'led', pattern: 'ledHex', body: 'box', housing: 0x141414, rough: 0.55, depth: 0.2,
+    visor: 'hood', visorLen: 0.15,
+    plate: { color: 0xf2c300, border: 0xf2c300, borderW: 0, margin: [0.11, 0.1], corner: 0.03 },
+    pole: { color: 0x141414, metal: 0.1, bands: [0xf2c300, 0x141414], band: 0.25, bandFrom: 0, bandTo: 2.25 },
+    light: LIGHT, tint: TINT, extra: 'countdown', counterScale: 1.6,
+  },
+  {
+    id: 'tram', name: 'Brussels tram', about: 'White bars for trams: an upright bar goes, the dot prepares, a level bar stops',
+    mount: 'side', heads: [{ x: 0, y: 2.6, sections: [{ lamp: 'tstop', r: 0.1, glyph: 'barH' }, { lamp: 'tprep', r: 0.1, glyph: 'dot' }, { lamp: 'tgo', r: 0.1, glyph: 'barV' }] }],
+    source: 'led', pattern: 'fresnel', body: 'box', housing: 0x141414, rough: 0.5, depth: 0.2,
+    visor: 'cut', visorLen: 0.12, plate: null,
+    pole: { color: 0x9ea3a8, metal: 0.7 },
+    light: LIGHT, tint: TINT, smoked: true,
   },
 ];
 

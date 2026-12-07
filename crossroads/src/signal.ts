@@ -1,9 +1,12 @@
 // The signal's sequence: pure maths, no three.js.
 // Each region runs its own program of phases over the same base cycle.
 
-export type Region = 'be' | 'nl' | 'uk' | 'van' | 'jp' | 'tw' | 'tx' | 'ru' | 'cn' | 'kr' | 'de' | 'fr';
+export type Region = 'be' | 'nl' | 'uk' | 'van' | 'jp' | 'tw' | 'tx' | 'ru' | 'cn' | 'kr' | 'de' | 'fr'
+  | 'at' | 'ch' | 'ie' | 'hk' | 'mx' | 'on' | 'qc' | 'is' | 'au' | 'es' | 'vn' | 'in' | 'tram';
 // Round lamps, then the arrow lamps of a turn head.
-export type LampId = 'red' | 'amber' | 'green' | 'ared' | 'aamber' | 'afya' | 'agreen';
+export type LampId = 'red' | 'amber' | 'green' | 'ared' | 'aamber' | 'afya' | 'agreen'
+  // Tram aspects: stop bar, prepare dot, go bar.
+  | 'tstop' | 'tprep' | 'tgo';
 export type Lamps = Partial<Record<LampId, number>>;
 // Kept for the Belgian code paths and the tests.
 export type Lamp = 'red' | 'amber' | 'green';
@@ -11,7 +14,7 @@ export type Lamp = 'red' | 'amber' | 'green';
 // Phase lengths in seconds. The Dev sheet edits them.
 export const CYCLE = { green: 20, amber: 3, red: 25 };
 // Regional extras in seconds.
-export const EXTRA = { redAmber: 2, redAmberShort: 1, flashGreen: 3, arrow: 7, arrowAmber: 3 };
+export const EXTRA = { redAmber: 2, redAmberShort: 1, flashGreen: 3, flashGreenLong: 4, arrow: 7, arrowAmber: 3, advance: 7 };
 // At night the blink lamp flashes with this period in seconds.
 export const BLINK = { from: 0, to: 6, period: 1 };
 
@@ -73,6 +76,42 @@ export const PROGRAMS: Record<Region, Program> = {
     ph(() => EXTRA.redAmberShort, { red: 'on', amber: 'on' }),
   ] },
   fr: { lamps: RAG, night: 'amber', phases: [ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(R, { red: 'on' })] },
+  // The green flashes four times, then amber; red and amber before green.
+  at: { lamps: RAG, night: 'amber', phases: [
+    ph(() => Math.max(1, CYCLE.green - EXTRA.flashGreenLong), { green: 'on' }), ph(() => EXTRA.flashGreenLong, { green: 'blink' }),
+    ph(A, { amber: 'on' }), ph(() => CYCLE.red - EXTRA.redAmber, { red: 'on' }), ph(() => EXTRA.redAmber, { red: 'on', amber: 'on' }),
+  ] },
+  ch: { lamps: RAG, night: 'amber', phases: [
+    ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(() => CYCLE.red - EXTRA.redAmber, { red: 'on' }), ph(() => EXTRA.redAmber, { red: 'on', amber: 'on' }),
+  ] },
+  // Red goes straight to green, unlike Britain.
+  ie: { lamps: RAG, night: null, phases: [ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(R, { red: 'on' })] },
+  hk: { lamps: RAG, night: null, phases: [
+    ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(() => CYCLE.red - EXTRA.redAmber, { red: 'on' }), ph(() => EXTRA.redAmber, { red: 'on', amber: 'on' }),
+  ] },
+  mx: { lamps: RAG, night: 'amber', phases: [ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(R, { red: 'on' })] },
+  // A flashing green ball opens the green: the left turn is protected.
+  on: { lamps: RAG, night: null, phases: [
+    ph(() => EXTRA.advance, { green: 'blink' }), ph(() => Math.max(1, CYCLE.green - EXTRA.advance), { green: 'on' }),
+    ph(A, { amber: 'on' }), ph(R, { red: 'on' }),
+  ] },
+  qc: { lamps: RAG, night: null, phases: [ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(R, { red: 'on' })] },
+  is: { lamps: RAG, night: null, phases: [
+    ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(() => CYCLE.red - EXTRA.redAmber, { red: 'on' }), ph(() => EXTRA.redAmber, { red: 'on', amber: 'on' }),
+  ] },
+  // A leading green arrow for the right turn; a red arrow bans the turn.
+  au: { lamps: [...RAG, 'ared', 'aamber', 'agreen'], night: null, phases: [
+    ph(() => EXTRA.arrow, { green: 'on', agreen: 'on' }),
+    ph(() => EXTRA.arrowAmber, { green: 'on', aamber: 'on' }),
+    ph(() => Math.max(1, CYCLE.green - EXTRA.arrow - EXTRA.arrowAmber), { green: 'on' }),
+    ph(() => CYCLE.amber + 1, { amber: 'on', ared: 'on' }),
+    ph(R, { red: 'on', ared: 'on' }),
+  ] },
+  es: { lamps: RAG, night: 'amber', phases: [ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(R, { red: 'on' })] },
+  vn: { lamps: RAG, night: null, countdown: true, phases: [ph(G, { green: 'on' }, 'green'), ph(A, { amber: 'on' }), ph(R, { red: 'on' }, 'red')] },
+  in: { lamps: RAG, night: 'amber', countdown: true, phases: [ph(G, { green: 'on' }, 'green'), ph(A, { amber: 'on' }), ph(R, { red: 'on' }, 'red')] },
+  // White bars: an upright bar goes, the dot prepares, a level bar stops.
+  tram: { lamps: ['tstop', 'tprep', 'tgo'], night: null, phases: [ph(G, { tgo: 'on' }), ph(A, { tprep: 'on' }), ph(R, { tstop: 'on' })] },
 };
 
 const wrap = (h: number) => ((h % 24) + 24) % 24;
@@ -132,6 +171,18 @@ function stretchLeft(t: number, p: Program) {
 
 // Seconds from t to the next change of any lamp or countdown digit; always above 0.
 export function nextChange(t: number, hour: number, region: Region = 'be'): number {
+  // A phase edge where nothing shows a change, such as steady into blinking green, is skipped.
+  let d = step(t, hour, region);
+  for (let k = 0; k < 8; k++) {
+    const a = t + d - 1e-6, b = t + d + 1e-6;
+    if (JSON.stringify([lampsAt(a, hour, region), countdown(a, hour, region)]) !== JSON.stringify([lampsAt(b, hour, region), countdown(b, hour, region)])) break;
+    d += step(t + d + 1e-6, hour, region) + 1e-6;
+  }
+  return d;
+}
+
+// Seconds to the next phase edge, blink edge or digit change.
+function step(t: number, hour: number, region: Region): number {
   const p = PROGRAMS[region];
   const half = BLINK.period / 2;
   if (isNight(hour, region)) return half - mod(t, half) || half;

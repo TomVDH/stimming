@@ -38,7 +38,7 @@ test('nextChange lands on the next lamp change', () => {
   }
 });
 
-const REGIONS = ['be', 'nl', 'uk', 'van', 'jp', 'tw', 'tx', 'ru', 'cn', 'kr', 'de', 'fr'];
+const REGIONS = ['be', 'nl', 'uk', 'van', 'jp', 'tw', 'tx', 'ru', 'cn', 'kr', 'de', 'fr', 'at', 'ch', 'ie', 'hk', 'mx', 'on', 'qc', 'is', 'au', 'es', 'vn', 'in', 'tram'];
 
 test('the British light shows red and amber together before green', () => {
   const c = CYCLE.green + CYCLE.amber + CYCLE.red;
@@ -95,6 +95,32 @@ test('the German red and amber last one second; the French never show together',
   assert.deepEqual(lampsAt(c - 0.5, 14, 'de'), { red: 1, amber: 1, green: 0 });
   assert.deepEqual(lampsAt(c - 1.5, 14, 'de'), { red: 1, amber: 0, green: 0 });
   for (let t = 0; t < 100; t += 0.37) { const l = lampsAt(t, 14, 'fr'); assert.equal(l.red + l.amber + l.green, 1); }
+});
+
+test('the Austrian green flashes four times before amber', () => {
+  let ons = 0, prev = 1;
+  for (let t = CYCLE.green - 4; t < CYCLE.green; t += 0.05) {
+    const g = lampsAt(t, 14, 'at').green;
+    if (g && !prev) ons++;
+    prev = g;
+  }
+  assert.equal(ons, 3, 'three rises after the steady green: four flashes in all');
+});
+
+test('the Irish light never shows red and amber; Ontario opens on a flashing green', () => {
+  for (let t = 0; t < 100; t += 0.37) { const l = lampsAt(t, 14, 'ie'); assert.equal(l.red + l.amber + l.green, 1); }
+  assert.equal(lampsAt(0.2, 14, 'on').green, 1);
+  assert.equal(lampsAt(0.7, 14, 'on').green, 0);
+  assert.equal(lampsAt(8.2, 14, 'on').green, 1);
+});
+
+test('the Australian red arrow shows with red and amber; the tram shows one bar', () => {
+  for (let t = 0; t < 100; t += 0.37) {
+    const a = lampsAt(t, 14, 'au');
+    if (a.red || a.amber) assert.equal(a.ared, 1);
+    const m = lampsAt(t, 14, 'tram');
+    assert.equal(m.tstop + m.tprep + m.tgo, 1);
+  }
 });
 
 test('nextChange lands on a change of lamps or digits in every region', () => {

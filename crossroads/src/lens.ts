@@ -12,7 +12,11 @@ export type Pattern =
   | 'ledHex' | 'ledSquare' | 'ledRings'
   // A flat diffuser with a fine cell grid over the LEDs.
   | 'cells';
-export type Glyph = 'ball' | 'left' | 'right' | 'up';
+export type Glyph = 'ball' | 'left' | 'right' | 'up'
+  // Shaped lamps for colour-blind drivers, and a heart.
+  | 'square' | 'diamond' | 'heart'
+  // Tram aspects: white bars and a dot.
+  | 'barH' | 'barV' | 'dot';
 
 // A canvas texture from a per-pixel function of (u, v) in -1..1.
 export function texture(size: number, px: (u: number, v: number) => [number, number, number], srgb: boolean) {
@@ -95,6 +99,16 @@ function relief(p: Pattern, pts: [number, number][], u: number, v: number) {
 // An arrow or a full disc, as a mask: 1 inside.
 function glyphMask(g: Glyph, u: number, v: number) {
   if (g === 'ball') return 1;
+  if (g === 'square') return Math.max(Math.abs(u), Math.abs(v)) < 0.68 ? 1 : 0;
+  if (g === 'diamond') return Math.abs(u) + Math.abs(v) < 0.9 ? 1 : 0;
+  if (g === 'heart') {
+    // The classic heart curve, filled inside.
+    const x = u * 1.3, y = v * 1.3 + 0.25;
+    return (x * x + y * y - 1) ** 3 - x * x * y ** 3 < 0 ? 1 : 0;
+  }
+  if (g === 'barH') return Math.abs(v) < 0.15 && Math.abs(u) < 0.72 ? 1 : 0;
+  if (g === 'barV') return Math.abs(u) < 0.15 && Math.abs(v) < 0.72 ? 1 : 0;
+  if (g === 'dot') return Math.hypot(u, v) < 0.3 ? 1 : 0;
   // Turn the plane so the arrow points along +x.
   const [x, y] = g === 'left' ? [-u, v] : g === 'up' ? [v, -u] : [u, v];
   const head = x > 0.05 && x < 0.62 && Math.abs(y) < 0.62 - x + 0.05;

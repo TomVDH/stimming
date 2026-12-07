@@ -25,6 +25,20 @@ const camRow = (id: CamKey, label: string, min: number, max: number, step: numbe
 });
 const wide = () => { setGoal(WIDE.az, WIDE.el, WIDE.dist); wake(); };
 
+// One lamp in a tile: a disc, or the lamp's own shape.
+function mark(g: string, x: number, y: number, f: string) {
+  const dark = `<circle cx="${x}" cy="${y}" r="8" fill="#0c0d0e"/>`;
+  switch (g) {
+    case 'square': return `<rect x="${x - 6}" y="${y - 6}" width="12" height="12" fill="${f}"/>`;
+    case 'diamond': return `<path d="M${x} ${y - 8}L${x + 8} ${y}L${x} ${y + 8}L${x - 8} ${y}Z" fill="${f}"/>`;
+    case 'heart': return `<path d="M${x} ${y + 7}C${x - 11} ${y - 1} ${x - 5} ${y - 9} ${x} ${y - 3}C${x + 5} ${y - 9} ${x + 11} ${y - 1} ${x} ${y + 7}Z" fill="${f}"/>`;
+    case 'barH': return dark + `<rect x="${x - 6}" y="${y - 1.5}" width="12" height="3" fill="${f}"/>`;
+    case 'barV': return dark + `<rect x="${x - 1.5}" y="${y - 6}" width="3" height="12" fill="${f}"/>`;
+    case 'dot': return dark + `<circle cx="${x}" cy="${y}" r="3" fill="${f}"/>`;
+    default: return `<circle cx="${x}" cy="${y}" r="8" fill="${f}"/>`;
+  }
+}
+
 // A small head drawing for each region's tile.
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 function glyph(s: Spec) {
@@ -32,7 +46,7 @@ function glyph(s: Spec) {
   const [w, hh] = h.horizontal ? [n * 22 + 6, 28] : [28, n * 22 + 6];
   const dots = h.sections.map((sec, i) => {
     const c = h.horizontal ? [17 + i * 22, 14] : [14, 17 + i * 22];
-    return `<circle cx="${c[0]}" cy="${c[1]}" r="8" fill="${hex(s.light[sec.lamp] ?? 0xffffff)}"/>`;
+    return mark(sec.glyph ?? 'ball', c[0], c[1], hex(s.light[sec.lamp] ?? 0xffffff));
   }).join('');
   const plate = s.plate ? `<rect x="-5" y="-5" width="${w + 10}" height="${hh + 10}" rx="5" fill="${hex(s.plate.color)}" stroke="${hex(s.plate.border)}" stroke-width="3"/>` : '';
   return `<svg viewBox="-8 -8 ${w + 16} ${hh + 16}" width="100%" height="100%">${plate}<rect width="${w}" height="${hh}" rx="5" fill="${hex(s.housing)}"/>${dots}</svg>`;

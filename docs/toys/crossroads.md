@@ -52,7 +52,7 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 - Bloom stays a trace: strength 0.22, threshold 2.2, no lens dirt.
 - Tom, 2026-12-06: "do some serious PBR and high fidelity photo passes". The studio has three softboxes for reflections and one shadow key. Paint carries dust streaks, dirt and orange peel under a thin clear coat; zinc shows spangle; border sheeting has a prism relief; lens glass has dust. Colours and finishes follow a Gemini web search of photos and specs (2026-12-06).
 - The viewer shoots like a street photographer: a 24 degree lens from 6.2 m. Grain 2.5 percent, vignette 0.2, faint fringes.
-- Tom, 2026-12-06: "go ahead with the regional variants for now -- incl their unique lens patterns". Tom, 2026-12-06: "can we get some more light nationalities -- china -- other". The Signal tray holds twelve lights:
+- Tom, 2026-12-06: "go ahead with the regional variants for now -- incl their unique lens patterns". Tom, 2026-12-06: "can we get some more light nationalities -- china -- other". Tom, 2026-12-06: "all of them" (13 more; facts from a Gemini search, 2026-12-06). The Signal tray holds 25 lights:
 
 | Light | Mount | Head | Lens | Sequence and extras |
 |---|---|---|---|---|
@@ -68,9 +68,22 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 | Korean | Galvanised mast arm | Black, 300 mm, one level head of four lamps | Smoked Fresnel | Red, amber, left arrow, green, left to right; straight first, then the arrow with red; amber ends each |
 | German | Side of a galvanised pole | Black, 200 mm, no board; a green arrow plate beside the red | Smoked Fresnel | Red and amber together for one second; the plate allows a right turn on red |
 | French | Side of an anthracite pole | Black, 200 mm, hoods, no board; a 90 mm repeater at eye level | Clear Fresnel | Green, amber, red; red and amber never show together |
+| Austrian | Side of an anthracite pole | Black, 200 mm, hoods, black board with a thin white edge | Smoked Fresnel | The green flashes four times before amber; red and amber for 2 s |
+| Swiss | Side of a galvanised pole | Black, 200 mm, tunnel visors, black board with a thin yellow edge | Smoked Fresnel | Red and amber for 2 s; amber blinks at night |
+| Irish | Side of a black pole | Black, 200 mm, black board with a white edge | Fresnel | Red goes straight to green |
+| Hong Kong | Side of a galvanised pole; a yellow push-button box | Black, 200 mm, black board with a white edge | Fresnel | Red and amber for 2 s |
+| Mexico City | Galvanised mast arm | Black, 300 mm, a plain black board | LEDs in a square grid | Green, amber, red; amber blinks late at night |
+| Toronto | Galvanised mast arm | Yellow, 300 mm, tunnel visors, black board with a yellow edge | Fresnel | A flashing green ball opens the green: a protected left turn |
+| Quebec | Galvanised mast arm | Black, 300 mm, one level head, a plain black board | Shaped lamps: square red, diamond amber, round green, square red | For colour-blind drivers; both reds light together |
+| Akureyri | Side of a grey pole | Black, 200 mm, hoods | The red lamp is a heart (since 2008) | Red and amber before green |
+| Sydney | Galvanised mast arm | Black, 300 mm, tunnel visors, black board with a white edge; a right-turn arrow head | Fresnel; arrows on the turn head | A leading green arrow; the red arrow shows with amber and red and bans the turn; amber 4 s |
+| Spanish | Side of an anthracite pole | Anthracite, 200 mm, a plain black board; a 100 mm repeater lower on the pole | Fresnel | Red goes straight to green; amber blinks at night |
+| Hanoi | Side of a galvanised pole | Black, 300 mm | LEDs in rings | A large countdown, red in the red, green in the green |
+| Delhi | Side of a black and yellow banded pole | Black, 200 mm, hoods, a yellow board | LEDs in a hex grid | A larger countdown; amber blinks at night |
+| Brussels tram | Side of a galvanised pole | Black, 200 mm | White bars on black: level bar, dot, upright bar | The upright bar goes, the dot prepares, the level bar stops |
 
 - ID plates at eye height on the main pole: Belgian `K 214` black on yellow, Dutch `VRI 102 / 02`, British `J 1734 / P3` black on yellow, Russian a stencilled `№ 47`. The numbers are made up.
-- `?region=<id>` opens one light without changing the stored pick: `be`, `nl`, `uk`, `van`, `jp`, `tw`, `tx`, `ru`, `cn`, `kr`, `de`, `fr`.
+- `?region=<id>` opens one light without changing the stored pick: `be`, `nl`, `uk`, `van`, `jp`, `tw`, `tx`, `ru`, `cn`, `kr`, `de`, `fr`, `at`, `ch`, `ie`, `hk`, `mx`, `on`, `qc`, `is`, `au`, `es`, `vn`, `in`, `tram`.
 - Weather, Fog and Hour sliders; a rare car. Plan steps 2 to 7 add them.
 
 ## Controls

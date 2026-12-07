@@ -136,6 +136,8 @@ function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitc
   let bowl: MeshStandardMaterial | null = null, bulb: MeshBasicMaterial | null = null, coil: MeshBasicMaterial | null = null, board: MeshStandardMaterial | null = null;
   // An arrow module has a smooth lens; the arrow shows on the board behind.
   const glyph = s.glyph ?? 'ball';
+  // A thin bar or a dot lights a small area, so its glow is weaker.
+  const small = glyph === 'barH' || glyph === 'barV' || glyph === 'dot';
   if (spec.source === 'bulb') {
     // The reflector: a parabolic bowl; the filament sits at its focus.
     const focus = r * 0.34, pts: Vector2[] = [];
@@ -213,7 +215,7 @@ function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitc
   head.add(pool.target);
   return {
     lamp: s.lamp, glass, inner, bowl, bulb, coil, board, pool, r, head,
-    at: new Vector3(x, y, front + 0.012), tint: new Color(light).lerp(new Color(0xffffff), 0.3),
+    at: new Vector3(x, y, front + 0.012), tint: new Color(light).lerp(new Color(0xffffff), 0.3).multiplyScalar(small ? 0.3 : 1),
   } satisfies LampPart;
 }
 
@@ -340,6 +342,13 @@ function tag(spec: Spec, g: Group, x: number, h: number, rad: number) {
 // A pole at x, with a base flange and a cap.
 function pole(spec: Spec, g: Group, x: number, h: number, rad = 0.05, main = false) {
   if (main && spec.tag) tag(spec, g, x, h, rad);
+  if (main && spec.callBox) {
+    // A yellow push-button box on the pole: a button and a speaker grille.
+    const bx = x + rad * 1.1 + 0.05;
+    put(mesh(new RoundedBoxGeometry(0.1, 0.24, 0.1, 3, 0.012), paintOf(0xf2c300, 0.45)), g, bx, 1.1, 0);
+    put(mesh(new CylinderGeometry(0.022, 0.022, 0.012, 24).rotateX(Math.PI / 2), paintOf(0x2a2c2e, 0.4)), g, bx, 1.06, 0.054);
+    put(mesh(new CylinderGeometry(0.026, 0.026, 0.004, 24).rotateX(Math.PI / 2), rubber), g, bx, 1.16, 0.051);
+  }
   const skin = poleSkin(spec, h);
   put(mesh(new CylinderGeometry(rad, rad * 1.16, h, 32), skin), g, x, h / 2, 0);
   put(mesh(new SphereGeometry(rad * 1.02, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), new MeshStandardMaterial({ color: 0x1a1c1e, roughness: 0.6 })), g, x, h, 0);
@@ -363,15 +372,18 @@ function pole(spec: Spec, g: Group, x: number, h: number, rad = 0.05, main = fal
 }
 
 // The countdown: a dark box of two lit digits beside the head.
-function counter(g: Group, x: number, y: number, z: number) {
+function counter(g: Group, x: number, y: number, z: number, k = 1) {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 96;
   const ctx = c.getContext('2d')!;
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
   const mat = new MeshBasicMaterial({ map: tex, color: new Color(1, 1, 1) });
-  put(mesh(new RoundedBoxGeometry(0.36, 0.3, 0.12, 3, 0.02), new MeshStandardMaterial({ color: 0x15171a, roughness: 0.6 })), g, x, y, z);
-  put(mesh(new RoundedBoxGeometry(0.3, 0.22, 0.004, 2, 0.002).translate(0, 0, 0), mat), g, x, y, z + 0.061);
+  // k scales the box; a big timer is k 1.5.
+  const box = put(new Group(), g, x, y, z);
+  box.scale.setScalar(k);
+  put(mesh(new RoundedBoxGeometry(0.36, 0.3, 0.12, 3, 0.02), new MeshStandardMaterial({ color: 0x15171a, roughness: 0.6 })), box);
+  put(mesh(new RoundedBoxGeometry(0.3, 0.22, 0.004, 2, 0.002), mat), box, 0, 0, 0.061);
   rig.counter = { mat, ctx, tex, shown: '' };
 }
 
@@ -592,14 +604,14 @@ export function build(id: Region) {
   }
   if (spec.extra === 'countdown') {
     const right = spec.counter === 'right';
-    const h0 = right ? spec.heads[spec.heads.length - 1] : spec.heads[0], s0 = headSize(h0);
+    const h0 = right ? spec.heads[spec.heads.length - 1] : spec.heads[0], s0 = headSize(h0), ck = spec.counterScale ?? 1;
     if (h0.horizontal) {
       const sd = right ? 1 : -1, cz = spec.mount === 'side' ? z : 0;
-      counter(g, h0.x + sd * (s0.along / 2 + 0.25), h0.y, cz);
+      counter(g, h0.x + sd * (s0.along / 2 + 0.07 + 0.18 * ck), h0.y, cz, ck);
       // Two straps tie the counter to the end of the head.
       for (const dy of [-0.09, 0.09]) put(mesh(new RoundedBoxGeometry(0.09, 0.025, 0.06, 2, 0.004), zinc), g, h0.x + sd * (s0.along / 2 + 0.035), h0.y + dy, cz);
     }
-    else counter(g, h0.x + s0.across / 2 + 0.28, h0.y - s0.along / 2 + 0.15, z);
+    else counter(g, h0.x + s0.across / 2 + 0.1 + 0.18 * ck, h0.y - s0.along / 2 + 0.15 * ck, z, ck);
   }
 
   // Every solid part casts and takes shadow; glass and lamps do not cast.
