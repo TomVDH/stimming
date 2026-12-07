@@ -26,6 +26,16 @@ const SOUTH_CAP = { lat: -87, lon: 315, r: 3.5 };
 // Dusty ice, linear colour.
 const ICE = vec3(0.62, 0.57, 0.5);
 
+// Local dust storms, each about 1,000 to 1,500 km across.
+// Acidalia's front at the cap edge, Utopia, and Solis Planum in the south.
+const STORMS = [
+  { lat: 56, lon: 330, r: 9 },
+  { lat: 44, lon: 115, r: 6 },
+  { lat: -26, lon: 268, r: 9 },
+];
+// Lifted dust, linear colour: paler and yellower than the ground.
+const DUST = vec3(0.58, 0.4, 0.24);
+
 // A unit vector from a latitude and longitude in degrees.
 const dir = (lat: number, lon: number) =>
   vec3(Math.cos(lat * DEG) * Math.cos(lon * DEG), Math.cos(lat * DEG) * Math.sin(lon * DEG), Math.sin(lat * DEG));
@@ -51,8 +61,16 @@ export function marsMaterial(maps: MarsMaps, sun: Vector3) {
   const n = texture(maps.normal).xy.mul(2).sub(1);
   const bare = smoothstep(0.2, 0.5, length(n));
   const ice = max(cap(NORTH_CAP), cap(SOUTH_CAP)).mul(float(1).sub(bare.mul(0.8)));
-  const ground = mix(texture(maps.colour).rgb, ICE, ice);
+  // Each storm: a soft disc, broken into billows by two noise scales.
+  const billow = mx_noise_float(p.mul(9)).mul(0.5).add(mx_noise_float(p.mul(27)).mul(0.25)).add(0.5);
+  const storm = STORMS.map(s => {
+    const d = dot(p, dir(s.lat, s.lon));
+    return smoothstep(Math.cos(s.r * DEG), Math.cos(s.r * 0.3 * DEG), d);
+  }).reduce((a, b) => max(a, b));
+  const dust = storm.mul(billow).clamp(0, 1).mul(0.75);
+  const ground = mix(mix(texture(maps.colour).rgb, ICE, ice), DUST, dust);
   material.colorNode = ground.mul(mix(float(1), float(2).div(mu0.add(mu)), 0.5));
-  material.normalNode = normalMap(texture(maps.normal), relief.div(SLOPE_GAIN));
+  // The dust hides the relief under it.
+  material.normalNode = normalMap(texture(maps.normal), relief.div(SLOPE_GAIN).mul(float(1).sub(dust)));
   return { material, relief };
 }
