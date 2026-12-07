@@ -26,8 +26,9 @@ export type Edge = { mesh: Mesh; U: Record<string, { value: number }> };
 
 // R: the ball's radius in Mpc, centred on the web's origin.
 export function createEdge(R: number, noise: Data3DTexture): Edge {
-  // dip: the warm side, 0 until the hall of mirrors. skin: the skin alone, once the eye is outside.
-  const U = { fade: uniform(0), dip: uniform(0), skin: uniform(0) };
+  // dip: the warm side, 0 until the hall of mirrors.
+  // The skin shows with the foam, so no flat face fills the screen.
+  const U = { fade: uniform(0), dip: uniform(0) };
   const ro = cameraPosition, rd = positionWorld.sub(cameraPosition).normalize();
   // The ray's nearest approach to the centre, squared.
   const tc = dot(ro, rd).negate(), b2 = max(dot(ro, ro).sub(tc.mul(tc)), 0);
@@ -50,7 +51,7 @@ export function createEdge(R: number, noise: Data3DTexture): Edge {
   const skin = dipole(onScreen, vec2(1, 0), U.dip).mul(shell.mul(mottle).mul(0.018));
 
   const mat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, side: FrontSide, blending: AdditiveBlending });
-  mat.colorNode = vec4(web.mul(U.fade).add(skin.mul(max(U.fade, U.skin))), 1);
+  mat.colorNode = vec4(web.add(skin).mul(U.fade), 1);
   // Facets sit inside the true sphere, so the mesh runs a little larger.
   const mesh = new Mesh(new SphereGeometry(R * 1.01, 96, 48), mat);
   mesh.frustumCulled = false;

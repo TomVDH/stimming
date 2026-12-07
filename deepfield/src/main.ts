@@ -182,7 +182,6 @@ try {
       web.update(view.camera, { d1: 0.08 * d3, d2: 0.7 * d3, d3 }, 2 * half / Math.max(1, canvas.clientHeight));
     }
     edge.U.fade.value = ball;
-    edge.U.skin.value = clamp(camOut / 0.15);
     sky.U.veil.value = isWeb ? Math.exp(-((camOut / 0.04) ** 2)) : 0;
     // Past the edge the ball repeats on every side, each copy turned.
     // Past the mirrors a threshold shows, picked at random.
