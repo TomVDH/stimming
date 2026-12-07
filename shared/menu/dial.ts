@@ -6,8 +6,8 @@ import { SHOWCASE_IDS, createRerollLimiter } from './controls.js';
 // Default view: twelve toys on a circular dial over an unblurred WebGL2 CRT, with top-left
 // interactive Stimmings wordmark + subtle OKLCH mesh, bottom convex OKLab rainbow cloud,
 // and a full-viewport All Toys page (with password-gated Lab under Signal/CRT styling).
-// The visitor's reduced motion choice applies before the menu reads motion.
-import { motionToggle } from '../motion.js';
+// The Access switch's reduced motion applies before the menu reads motion.
+import { accessToggle } from '../motion.js';
 import { TRI_VS, program, linked, tri, target, free, bind, onContextLoss } from '../gl.js';
 import { injectSprite, flagsHTML, glyph, inkOf } from '../access.js';
 import { shotIcon } from '../series/shots.js';
@@ -1468,7 +1468,7 @@ async function boot() {
           <a class="w sm-attr" href="${rootUrl('credits/')}">Attributions</a>
         </div>
       </div>
-      <div class="bar sm-foot-meta sm-foot-motion"><button class="w sm-attr" type="button" data-motion>Reduced motion</button></div>
+      <div class="bar sm-foot-meta sm-foot-motion"><button class="w sm-attr" type="button" data-access>Access</button></div>
     </footer>
 
     <section class="sm-sheet" id="sm-sheet" hidden aria-label="All toys">
@@ -1490,10 +1490,10 @@ async function boot() {
         document.getElementById('sm-brand')?.prepend(liveTitleEl);
     if (onnoEl)
         document.getElementById('sm-sig-mark')?.append(onnoEl);
-    // The site's reduced motion toggle (Tom, 2026-11-30).
-    const motionBtn =  document.querySelector('.sm-foot [data-motion]') as HTMLButtonElement | null;
-    if (motionBtn)
-        motionToggle(motionBtn);
+    // The site's Access switch (Tom, 2026-12-06).
+    const accessBtn =  document.querySelector('.sm-foot [data-access]') as HTMLButtonElement | null;
+    if (accessBtn)
+        accessToggle(accessBtn);
     const dialWrap =  document.getElementById('sm-dial-wrap') as HTMLElement;
     const handNeedle =  document.getElementById('sm-hand') as HTMLElement;
     const deckEl =  document.getElementById('sm-deck') as HTMLElement;

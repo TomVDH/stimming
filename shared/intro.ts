@@ -669,13 +669,18 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
         const resolvedId = id || toyId();
         const prevGate = resolvedId ? gateChoice(resolvedId) : null;
         let explicitCalmOff = false;
-        try { explicitCalmOff = localStorage.getItem('stimming.calm') === '0'; } catch { }
+        let explicitCalmOn = false;
+        try {
+            explicitCalmOff = localStorage.getItem('stimming.calm') === '0';
+            explicitCalmOn = localStorage.getItem('stimming.calm') === '1';
+        } catch { }
         // Session Calm persists per toy unless site Calm is explicitly off.
         if (prevGate === 'calm' && !calm() && !explicitCalmOff)
             setSessionCalm(true);
         // A ?dev page skips the gate.
         const dev = new URLSearchParams(location.search).has('dev');
-        if (gatesOn() && !calm() && shouldGate(info.access) && !prevGate && !dev)
+        // Only a stored Calm skips the gate; Access's reduced motion does not.
+        if (gatesOn() && !explicitCalmOn && shouldGate(info.access) && !prevGate && !dev)
             await askGate(root, info.access, resolvedId);
     }
     if (RM.matches || (access && calm())) {

@@ -58,6 +58,7 @@ Code every toy uses. A change here reaches every page.
 - Settings holds what a player may want. Builder tuning goes in `dev: [...]` rows, shown with `?dev`.
 - `?dev` also skips the pre-play gate and the phone notice; `?phone` still forces the notice (Tom, 2026-12-06).
 - The pre-play gate opens only when `stimming.access` is `on` (`gatesOn()` in `access.js`); gates are off by default (Tom, 2026-12-06).
+- The footer's Access switch (`accessToggle()` in `motion.js`) writes that key. On, it also means reduced motion. Only a stored Calm skips the gate.
 - The bar has no workbench (the bar lab went on 2026-11-30). A change of look is tried on a small toy, such as Pop field.
 
 ## Intro

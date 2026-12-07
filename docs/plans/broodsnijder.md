@@ -468,7 +468,7 @@ Tom, 2026-12-06: "an elegant way for me to review all the cuts and ensure they c
 2. With camera cuts off or with reduced motion, the drawer says so and plays nothing.
 3. Wrap and clip needs no Dev row: each special wrap belongs to one special, so it plays with that special; the plain wrap plays with none.
 4. Three plays, then the toy goes back to a loaf at rest, so an open drawer does not run forever and the toy is ready for play by hand.
-5. With reduced motion on, the drawer plays nothing. The site's own Motion setting counts too (`stimming.motion`).
+5. With reduced motion on, the drawer plays nothing. The site's Access switch counts too (`stimming.access`).
 
 Added on Tom's word after the first look: a Full motion button on the drawer's last line when the site's Motion choice blocks the cuts ("Yes, add it"); a gold star on each cut that belongs to a special ("mark special / high fi cuts with a star").
 
