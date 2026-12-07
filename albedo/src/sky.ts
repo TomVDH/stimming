@@ -60,6 +60,9 @@ const pass = (fs: string, add: boolean, order: number) => {
 // The cloud deck: the shared volume (shared/clouddeck.js), marched before the scene draws.
 // Cover comes from the weather; the deck drifts on the sea's clock.
 export const deck = makeCloudDeck(THREE);
+// Albedo draws raw light, so the deck takes its own curve.
+// At 2.5 a cloud as bright as a white wall stays as bright.
+deck.u.uCdTone.value = 2.5;
 // The water's mirror cannot read the march: it takes a flat sheet with the same cover.
 export const CLOUD = {
   uCover: { value: 0 }, uCloudT: { value: 0 }, uMirror: { value: 0 },

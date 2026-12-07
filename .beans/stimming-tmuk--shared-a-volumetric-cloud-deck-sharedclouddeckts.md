@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T00:36:41Z
-updated_at: 2026-12-07T01:59:53Z
+updated_at: 2026-12-07T02:04:30Z
 ---
 
 Tom, 2026-12-06: "weather looks kind of waful -- how do we do it in window seat and train ride and railgun and calaeno etc", then "Shared module".
@@ -23,6 +23,7 @@ Sources, from the cloud survey (2026-12-06):
 - [x] Step 2: the city under the deck: cover dims the sun; cloud shadows on the walls
 - [x] Colour blending try (bluer shade, flat creases) went back: flat white blobs that popped (Tom: "we had better before")
 - [x] Denoise: the history averages about twenty frames; the first frames take an even share (Tom: "cloud denoising etc")
+- [x] Tone curve (uCdTone) for hosts with no frame curve; Albedo 2.5: no clipped cream, no black cores (Tom: "blending SO off")
 - [ ] Step 3: the storm end: a low ragged deck from below (with stimming-ficy W1)
 - [ ] Flare Stack and Tarp wrap take the module, each in its own chat
 - [ ] Tom's verdict

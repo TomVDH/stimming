@@ -9,6 +9,7 @@
 //   const deck = makeCloudDeck(THREE);
 //   deck.cover(weather(k).clouds);            // 0 is a clear sky, 1 a full deck
 //   deck.u.uCdSunC.value.set(...);            // and uCdSun, uCdSkyC, uCdFogC, uCdHaze: the host's light and air
+//   deck.u.uCdTone.value = 2.5;               // only for a host with no frame curve
 //   deck.render(renderer, camera);            // each frame, before the scene draws
 //   // The sky shader reads deck.texture() at gl_FragCoord.xy / drawing size:
 //   //   vec4 cl = texture(uCdTex, uv);  c = sky * cl.a + cl.rgb;
@@ -44,7 +45,7 @@ export const DECK_GLSL = /* glsl */`
 precision highp sampler3D;
 uniform sampler3D uVol;
 uniform vec3 uCdSun, uCdSunC, uCdSkyC, uCdFogC;
-uniform float uCdCut, uCdTime, uCdBase, uCdTop, uCdHaze, uCdHazeH;
+uniform float uCdCut, uCdTime, uCdBase, uCdTop, uCdHaze, uCdHazeH, uCdTone;
 uniform int uCdSteps, uCdLightSteps;
 const float CD_R = 6371.0, CD_SIG = 9.0;
 // The sun's gain: a thick cloud's lit face nearly matches a white wall in the sun.
@@ -162,6 +163,9 @@ vec4 cdMarch(vec3 o, vec3 d, float j) {
       float crease = clamp(0.7 - 1.4 * dSh / max(dA, 0.05), 0.15, 1.2);
       float open = exp(-3.0 * max(dFb, 0.0)) * crease;
       S += uCdSkyC * (0.5 + 0.5 * h01) * (0.4 + 0.8 * open);
+      // A host with no frame curve sets uCdTone: the white rolls off and the shade lifts.
+      // Window seat's frame curve does the same: 1 - exp(-3.2c).
+      if (uCdTone > 0.0) S = 1.0 - exp(-S * uCdTone);
       S = mix(S, uCdFogC, cdAir(t, o.y, p.y));
       float a = 1.0 - exp(-CD_SIG * dn * st);
       col += T * S * a;
@@ -252,6 +256,8 @@ export function makeCloudDeck(three: DeckThree, opts: DeckOptions = {}) {
     uCdSun: v3(), uCdSunC: v3(),
     /** The sky's light, the haze colour, the haze per metre at sea level, and its scale height in metres. */
     uCdSkyC: v3(), uCdFogC: v3(), uCdHaze: { value: 1 / 20000 }, uCdHazeH: { value: 600 },
+    /** The tone curve's strength: 0 is off, for a host with its own curve. */
+    uCdTone: { value: 0 },
     /** The cover map's cut: high is a clear sky, low a full deck. cover() sets it. */
     uCdCut: { value: 0.8 },
     /** The clock in seconds; the deck drifts with it. */

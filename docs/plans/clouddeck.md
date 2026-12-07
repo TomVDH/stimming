@@ -23,6 +23,7 @@ import * as THREE from 'three';
 const deck = makeCloudDeck(THREE);          // base 1400 m, top 3600 m, 40 steps, half size
 deck.cover(weather(k).clouds);              // 0 clear, 1 overcast
 deck.u.uCdSunC.value.copy(keyLight);        // and uCdSun, uCdSkyC, uCdFogC, uCdHaze
+deck.u.uCdTone.value = 2.5;                 // only for a host with no frame curve
 deck.render(renderer, camera);              // each frame, before the scene
 // The sky pass reads deck.texture() at gl_FragCoord.xy / drawing size: c = sky * cl.a + cl.rgb
 deck.shadeBox(cx, cz, 26000);               // the shadow map's square, in metres
@@ -51,6 +52,7 @@ flowchart LR
 7. The host blends the deck so the canvas keeps its alpha of 1. A low alpha lets the white page show through.
 8. The cloud shadow is a 256 texel map. Each texel marches 10 steps up the sun's ray from the deck's base. A shader reads it where its own sun ray meets the base, so a roof and a street read the same map. It redraws each fourth frame.
 9. In shadow, the city loses its sun and part of the street bounce; the sea loses its glints and the green glow in the crests.
+10. A host with no frame curve sets `uCdTone`. Each sample's light goes through `1 - exp(-k c)`, as Window seat's frame does: the white rolls off and the shade lifts. Albedo draws raw light and sets 2.5: a cloud as bright as a white wall stays as bright. With no curve, the lit side clipped to flat cream and the cores went black. Tom, 2026-12-06: "blending SO off".
 
 ### Cost
 
