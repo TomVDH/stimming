@@ -162,7 +162,8 @@ A change here checks: 1280 x 800, 375 x 812, 812 x 375, rest with no frames, con
 - The drag is the only way to turn the pencil; no keyboard turn.
 - On a tall phone a fallen curl can lie partly off the left edge.
 - Not tried on a real phone.
-- No favicon and no menu tile yet.
+- No favicon yet: Tom runs `tools/favicons.mjs`.
+- The menu tile is in Slate (`shared/menu/icons/sharpener.js`); Tom has not judged the icon.
 
 ## Legacy build
 
