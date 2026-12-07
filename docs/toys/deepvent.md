@@ -125,7 +125,7 @@ None. The noise is a 64³ periodic gradient-noise volume, baked at load.
 | Idle | Lively while input is recent, the lure moves or a flash fades. Drifting at 30 fps for plume and snow. 60 s after the last input the plume and snow ease to a stop and the loop stops. |
 | Reduced motion | The plume and snow stand still. The lure still follows, on a stiffer spring. A flash is half as bright. |
 | Start-up | Noise bake, shader link, one frame and `gl.finish()` behind the intro |
-| Measured | 2026-11-22, Tom's PC, headless Chromium with ANGLE GL: median frame 16.7 ms (60 fps) at 1280 x 800 while the lure moves. Not yet checked on a phone. |
+| Measured | 2026-12-06, Tom's Mac, in-app browser, 1280 x 800, quality High: one scene draw takes a median 9.0 ms with the lure at home, 8.5 ms at the plume, 10.2 ms right of the vent. Before the shafts: 4.4 ms. Not yet checked on a phone. |
 
 ## State and storage
 
@@ -142,14 +142,15 @@ None. The noise is a 64³ periodic gradient-noise volume, baked at load.
 
 ## Tests and QA
 
-QA captures: `docs/qa/deepvent/`. A change must pass Q1 to Q10 in `docs/plans/README.md`.
+QA captures: none in the repo; the old set is archived (`stimming-fmqk`). A change must pass Q1 to Q10 in `docs/plans/README.md`.
 
-QA on 2026-11-22: Q1 to Q10 pass. Drifting asks for 30.5 frames a second; hidden and asleep ask for none; the audio context runs after a gesture and is suspended once asleep; reduced motion settles to no frames.
+QA on 2026-12-06, in the in-app browser: Q1 to Q10 pass. Drifting asks for 28.8 frames a second; hidden and asleep ask for none; the audio context runs after a gesture and is suspended once asleep; reduced motion stands the plume and snow still, halves a flash and settles to no frames. Q7: the bar has 2 controls; How to play has 6 rows, 3 for the pointer and 3 for keys.
 
 ## Known issues
 
 - The plume does not shadow the rock. A test on 2026-12-06 showed no visible gain: the lure plane is in front of the plume.
 - Snow flakes in a shadow shaft still catch the lure light.
+- A frame can start before the shaders link, on a first load in a hidden tab. The console then logs "reading 'scene'" errors until the link ends.
 - Headless capture on Tom's PC needs `--use-angle=gl`.
 
 ## Legacy build
