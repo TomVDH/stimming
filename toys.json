@@ -2263,7 +2263,8 @@
       "webgpu": false
     },
     "tier": "S",
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "aquarium": {
     "name": "Aquarium",
