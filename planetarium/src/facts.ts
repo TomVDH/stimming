@@ -2,9 +2,9 @@
 // Sources: NASA planetary fact sheets (nssdc.gsfc.nasa.gov/planetary/factsheet), checked against Wikipedia.
 // Saturn's moon count: NASA, August 2026.
 // Uranus's day: Lamy and others (2025); its moon count: NASA, August 2025.
+// Jupiter's radius and moon count: Wikipedia, December 2026.
 // Far worlds: the NASA Exoplanet Archive's composite table, checked against Wikipedia.
 // KELT-9b's numbers are Borsa and others (2019); its temperatures are Wikipedia's.
-// Jupiter's radius and moon count: Wikipedia, December 2026.
 // Titan: Wikipedia, December 2026.
 // Phobos: Wikipedia, December 2026; the radius row gives its three radii.
 // Io: Wikipedia, December 2026; the radius and air rows are its infobox's.

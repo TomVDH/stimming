@@ -168,6 +168,8 @@ export function filtersOff() {
 }
 // A camera's or a band's numbers with its saved Dev values, for First light.
 export const probeOf = (cam: string): ProbeNumbers | null => { const l = probeLook(cam); return l ? probeUniforms(l, knobStore()[cam] ?? {}) : null; };
+// A camera's own preset, with no Dev edits: First light shows the camera as it was.
+export const probePreset = (cam: string): ProbeNumbers | null => { const l = probeLook(cam); return l ? probeUniforms(l, {}) : null; };
 export const bandOf = (id: string): BandNumbers | null => { const b = probeBand(id); return b ? bandUniforms(b, bandStore()[id] ?? {}) : null; };
 const BAND_OPTIONS = [{ value: 'off', label: 'Off' }, ...PROBE_BANDS.map(b => ({ value: b.id, label: b.name }))];
 
