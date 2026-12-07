@@ -181,10 +181,13 @@ try {
     edge.U.skin.value = clamp(camOut / 0.15);
     sky.U.veil.value = isWeb ? Math.exp(-((camOut / 0.04) ** 2)) : 0;
     // Past the edge the ball repeats on every side, each copy turned.
-    mirror.U.fade.value = edge.U.dip.value = isWeb ? clamp((zoom.cam.z - EDGE) / 0.6) : 0;
     // Past the mirrors a threshold shows, picked at random.
     view.camera.updateMatrixWorld();
-    beyond.set(isWeb ? clamp((zoom.cam.z - MIRROR - 0.2) / 1.3) : 0, beyT, 2 * half / Math.max(1, canvas.clientHeight), view.camera);
+    const by = isWeb ? clamp((zoom.cam.z - MIRROR - 0.2) / 1.3) : 0;
+    beyond.set(by, beyT, 2 * half / Math.max(1, canvas.clientHeight), view.camera);
+    edge.U.dip.value = isWeb ? clamp((zoom.cam.z - EDGE) / 0.6) : 0;
+    // Some thresholds take the hall's place; the hall gives way to them.
+    mirror.U.fade.value = edge.U.dip.value * (beyond.hidesMirror() ? 1 - clamp(by / 0.2) : 1);
     sky.U.pxDeg.value = view.pxDeg;
     // Far out the web turns to an even speckle of galaxies.
     // The web fills its own sky; the galaxies have the deep field.

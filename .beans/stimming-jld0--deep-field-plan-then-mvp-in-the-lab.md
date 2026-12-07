@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T00:17:43Z
+updated_at: 2026-12-07T01:05:03Z
 parent: stimming-f492
 blocked_by:
     - stimming-aenj
@@ -52,7 +52,7 @@ The plan checks overlap with Star Chart's quasar and Sagittarius A*, and with Ga
   - [ ] Fix: from x16 to about x45 the edge ball's face fills the screen as a wall; each visit opens there
   - [ ] Step 3: fifteen thresholds at random, built two at a time (Tom: "All of them -- 2 by 2"); the list is in the plan
     - [x] Pair 1: bubble multiverse, render distance (Tom: "Good, commit")
-    - [ ] Pair 2: quantum foam, hollow universe
+    - [x] Pair 2: quantum foam, hollow universe (Tom: "Good, commit")
     - [ ] Pair 3: branes, the firmament
     - [ ] Pair 4: inside a black hole, snow globe
     - [ ] Pair 5: cycles of aeons, the zoo

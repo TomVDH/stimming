@@ -4,6 +4,8 @@ import { Group } from 'three/webgpu';
 import type { Camera, Data3DTexture, Vector3 } from 'three/webgpu';
 import { createBubbles } from './beyond/bubbles.ts';
 import { createRender } from './beyond/render.ts';
+import { createFoam } from './beyond/foam.ts';
+import { createHollow } from './beyond/hollow.ts';
 
 // R: our ball's radius; S: the hall's radius, both in Mpc. Scenes scale to S.
 export type Ctx = { R: number; S: number; basis: { rt: Vector3; u: Vector3; d: Vector3 }; noise: Data3DTexture };
@@ -14,9 +16,11 @@ export type Threshold = {
   U: { fade: { value: number }; t: { value: number }; px: { value: number } };
   // Optional work once a frame, while the scene shows.
   frame?: (cam: Camera) => void;
+  // True: the hall of mirrors gives way as the scene comes in.
+  hideMirror?: boolean;
 };
 
-const MAKERS = [createBubbles, createRender];
+const MAKERS = [createBubbles, createRender, createFoam, createHollow];
 
 export type Bag = { load: () => string; save: (v: string) => void };
 
@@ -54,5 +58,5 @@ export function createBeyond(ctx: Ctx, bag: Bag, force?: string | null) {
   };
   // Every scene shows for the first compile.
   const showAll = (on: boolean) => { for (const s of all) s.group.visible = on; };
-  return { group, set, showAll, current: () => cur?.id ?? null, ids: all.map(s => s.id) };
+  return { group, set, showAll, current: () => cur?.id ?? null, hidesMirror: () => !!cur?.hideMirror, ids: all.map(s => s.id) };
 }
