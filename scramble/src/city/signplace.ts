@@ -24,6 +24,8 @@ export interface Sign {
 const SCREENS = 6, SCREEN_NEAR = 130, SCREEN_SEEN = 0.25, BLADES = 90, BLADE_NEAR = 260;
 // One blade spot every BLADE_GAP metres of wall; about this share gets a sign.
 const BLADE_GAP = 9, BLADE_SHARE = 0.35;
+// A blade's reach from the wall and its shortest height, in metres.
+const BLADE_W = 1.6, BLADE_H = 5;
 export const SCREEN_DESIGNS = 8, BLADE_DESIGNS = 12;
 
 // view: the unit ground direction to the Iso eye; screens that face it score more.
@@ -61,9 +63,9 @@ export function findSigns(site: Site, surface: Surface, hMin: number, hMax: numb
         for (let s = 1.5; s < len - 1.5; s += BLADE_GAP) {
           const seed = bi * 31.7 + k * 7.3 + s;
           if (rand(seed) > BLADE_SHARE) continue;
-          const y0 = 3.5 + rand(seed + 0.3) * 2, y1 = Math.min(h - 1, y0 + 3 + rand(seed + 0.6) * 4);
-          if (y1 - y0 < 2.5) continue;
-          blades.push({ kind: BLADE, x: ax + tx * s, z: az + tz * s, nx, nz, y0, y1, w: 0.9, design: Math.floor(rand(seed + 0.9) * BLADE_DESIGNS) });
+          const y0 = 3.5 + rand(seed + 0.3) * 2, y1 = Math.min(h - 1, y0 + BLADE_H + rand(seed + 0.6) * 4);
+          if (y1 - y0 < 4) continue;
+          blades.push({ kind: BLADE, x: ax + tx * s, z: az + tz * s, nx, nz, y0, y1, w: BLADE_W, design: Math.floor(rand(seed + 0.9) * BLADE_DESIGNS) });
         }
       }
     }

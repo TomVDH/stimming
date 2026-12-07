@@ -33,6 +33,7 @@ An ambient junction seen from above: walk lights go green at once, crowds stream
 - [x] Refine: calmer night windows, in runs and lit office floors (built; Tom judges)
 - [x] Refine: more real cars; five kinds with glass, wheels, taxi signs (built; Tom judges)
 - [x] Refine: signs and neon on the corner buildings, made-up names (Tom, 2026-12-06)
+- [x] Refine: bigger blade signs (Tom, 2026-12-06)
 - [ ] Refine: crossing textures (Tom, later)
 - [x] No idle sleep: the crowd keeps moving (Tom, 2026-12-06: "Yes, keep moving")
 - [ ] 8 Hardening: reduced motion, phone sizes
