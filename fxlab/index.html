@@ -196,7 +196,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     <div class="r" id="benchGlass" hidden><span class="lab">Runs</span><div class="seg"><button id="glassPlay" aria-pressed="false">Play</button></div></div>
     <div class="r" id="benchGobo" hidden><span class="lab">Wind</span><div class="seg"><button id="goboPlay" aria-pressed="false">Play</button><button id="goboGust">Gust</button></div></div>
     <div class="r" id="benchPf" hidden><span class="lab">Drops</span>
-      <div class="seg" id="pfSeg"><button id="pfPlay" aria-pressed="false">Play</button><button data-p="PF_SNOW">PF_SNOW</button><button data-p="PF_RAIN">PF_RAIN</button></div>
+      <div class="seg" id="pfSeg"><button id="pfPlay" aria-pressed="false">Play</button></div>
     </div>
     </div>
     <div id="benchCard"></div>
@@ -1593,6 +1593,9 @@ bval.output.curve = 'ouFilm'; bval.flare.call = 'flare'; bval.guard.call = 'on';
 bval.glow.call = 'roots';
 bval.noise.call = 'all';
 bval.gobo.call = 'shadow';
+bval.precip.call = 'snow';
+// A call sets the module's call; a preset card also loads that call's values.
+const pickCall = k => { bval[benchId].call = k; Object.assign(bval[benchId], BENCH[benchId].presets?.[k]); benchPanel(); touch(); };
 // Semantic values live per call; the roots stay in bval[id].
 for (const [id, b] of Object.entries(BENCH)) if (b.wires) bval[id].sem = Object.fromEntries(Object.entries(DEV_WIRES[b.wires]).map(([c, w]) => [c, Object.fromEntries(w.rows.map(([k, , , , , d]) => [k, d]))]));
 // The post cards switch each part of the chain on the picture.
@@ -1762,8 +1765,8 @@ function benchPanel() {
   if (m.calls?.length > 4) {
     const row = document.createElement('label');
     row.className = 'row wide';
-    row.innerHTML = `<span>Toy</span><select>${m.calls.map(([k, l]) => `<option value="${k}"${k === bval[benchId].call ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
-    row.querySelector('select').addEventListener('change', e => { bval[benchId].call = e.target.value; benchPanel(); touch(); });
+    row.innerHTML = `<span>${m.callLabel ?? 'Toy'}</span><select>${m.calls.map(([k, l]) => `<option value="${k}"${k === bval[benchId].call ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+    row.querySelector('select').addEventListener('change', e => pickCall(e.target.value));
     card.append(row);
   } else if (m.calls) {
     const seg = document.createElement('div');
@@ -1771,7 +1774,7 @@ function benchPanel() {
     seg.replaceChildren(...m.calls.map(([k, l]) => {
       const b = document.createElement('button');
       b.textContent = l; b.setAttribute('aria-pressed', String(bval[benchId].call === k));
-      b.addEventListener('click', () => { bval[benchId].call = k; benchPanel(); touch(); });
+      b.addEventListener('click', () => pickCall(k));
       return b;
     }));
     card.append(seg);
@@ -1945,9 +1948,8 @@ function postShow() {
 function fireButton() { $('firePlay').textContent = F?.playing ? 'Pause' : 'Play'; $('firePlay').setAttribute('aria-pressed', String(!!F?.playing)); }
 $('firePlay').addEventListener('click', () => { if (!F) return; F.play(!F.playing); fireButton(); });
 $('fireClear').addEventListener('click', () => F?.clear());
-// The module's presets also mark the knobs.
+// The module's presets also mark the knobs; the Kind pick loads them.
 const PF = { PF_SNOW, PF_RAIN };
-for (const b of $('pfSeg').querySelectorAll('[data-p]')) b.addEventListener('click', () => { Object.assign(bval.precip, PF[b.dataset.p]); benchPanel(); touch(); });
 // The Clouds readout, and the lab's phase lobes against the shipped curve.
 const hgJs = (mu, g) => (1 - g * g) / Math.pow(1 + g * g - 2 * g * mu, 1.5);
 function cloudPanel() {

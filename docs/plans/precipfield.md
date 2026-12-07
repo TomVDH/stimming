@@ -56,7 +56,7 @@ GLSL in `PRECIPFIELD`:
 | `pfCover(q, len, w)` | The fragment: a capsule with a soft edge |
 | `pfOff` | A vertex the rasteriser drops |
 
-JS: `PF_SNOW` (Whiteout's numbers), `PF_RAIN` (start values for Frietkot), and `pfFloat(x)`, which writes a preset number into GLSL.
+JS: `PF_SNOW` (Whiteout's numbers), `PF_RAIN` (start values for Frietkot), and `pfFloat(x)`, which writes a preset number into GLSL. `PF_KINDS` (Tom, 2026-12-07) adds the kinds of fall that Tarp wrap and Flare stack use: each a preset, a count and a light gain.
 A count per quality level (`pfDetail`) was dropped: crowd sizes belong to each toy.
 
 What stays in each toy:

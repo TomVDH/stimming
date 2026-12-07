@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T06:57:59Z
-updated_at: 2026-12-07T09:12:21Z
+updated_at: 2026-12-07T09:14:58Z
 parent: stimming-3s8z
 ---
 
@@ -19,7 +19,7 @@ The module says Frietkot sets the rain values on its move. No toy uses PF_RAIN y
 - [x] Tarp wrap takes PF_KINDS: same values, same frame
 - [x] Flare stack takes PF_KINDS: same values, same frame
 - [ ] Albedo takes PF_KINDS: its drizzle gains flutter 0.05 and rate 2 (visible; Tom's yes)
-- [ ] FX lab Precip card: a Kind pick and a toy light gain (Tom's yes)
+- [x] FX lab Precip card: a Kind pick loads each PF_KINDS preset; Light 1 is the toys' scale (Tom: 'FX lab card')
 
 ## Findings (2026-12-06)
 

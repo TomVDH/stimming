@@ -11,6 +11,7 @@ Workbench for the shared shader bundles (`docs/plans/shared-shaders.md`). `noind
 - The Gobo card draws the clean filter. Compare, Original filter puts `'v1'` on the left. A card's `compare` lists such entries: key, name, values, right name.
 - Compare (Tune): a toy's values on the left of a split, the knobs on the right; drag the line. The toy list is the card's pickable toys.
 - Precip, Glass rain and Gobo share one Play clock.
+- Precip's Kind loads a `PF_KINDS` preset with its Drops and Light; Light 1 is the toys' light scale (`PF_TOY`).
 - Weather draws a road to the hills through `weather(storm, { fog })`: haze and fog by `skHaze()`, cloud greys the sky, fog dims the sun.
 - A WebGPU card loads on first open. Its loop runs only on Play, while its module is open.
 - Each module has two tabs, three with `?dev`. Tune: its own test scene and knobs, with a tick per toy value. Toys: each toy that loads it and the values it passes (a wired toy shows its numbers per setting, as levels 5 · Low: 3; a run-time value reads "varies", with its code in the tooltip); a click on a row picks the toy on the card and opens Tune, the ↗ opens the toy. Copies, with `?dev` only (Tom, 2026-12-06): side-by-side checks (Compare) and own copies found in toys.

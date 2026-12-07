@@ -7,7 +7,7 @@ import { OUTPUT } from '../shared/output.js';
 import { dayAt, photocell } from '../shared/daytime.js';
 import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
 import { SMOKE } from '../shared/smoke.js';
-import { PRECIPFIELD } from '../shared/precipfield.js';
+import { PRECIPFIELD, PF_KINDS } from '../shared/precipfield.js';
 import { FLARE } from '../shared/flare.js';
 import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 import { FLASHGUARD } from '../shared/flashguard.js';
@@ -30,6 +30,8 @@ export const POST = { threshold: 0.8, cap: 6, levels: 5, falloff: 0, knee: 0, st
 // A knob keeps its call at index 7, so the call switch still works.
 const bare = mod => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d, , c]) => (c ? [k, l, lo, hi, st, d, '', c] : [k, l, lo, hi, st, d]));
 const row = (mod, key) => bare(mod).find(([k]) => k === key);
+// Drops at a kind's count 1; snow's 1.5 gives the card's first 6000.
+const PF_N = 4000;
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
@@ -114,10 +116,15 @@ export const BENCH = {
     ['wHour', 'Hour', 4, 21, 0.01, 8.5], ['yaw', 'Look', -1.5, 1.5, 0.01, 0],
   ] },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
-  precip: { name: 'Precip', file: 'precipfield.js', anim: true, knobs: [
-    ...bare('precip'),
-    ['count', 'Drops', 500, 20000, 100, 6000], ['focus', 'Focus (m)', 1, 12, 0.1, 4], ['aper', 'Lens blur', 0, 0.03, 0.0005, 0.008],
-  ] },
+  // A kind loads its PF_KINDS preset; Drops and Light take its count and gain.
+  precip: { name: 'Precip', file: 'precipfield.js', anim: true, callLabel: 'Kind',
+    calls: Object.keys(PF_KINDS).filter(k => k !== 'none').map(k => [k, k[0].toUpperCase() + k.slice(1)]),
+    presets: Object.fromEntries(Object.entries(PF_KINDS).map(([k, p]) => [k, { ...p, count: Math.round(PF_N * p.count) }])),
+    knobs: [
+      ...bare('precip'),
+      ['count', 'Drops', 500, 20000, 100, PF_N * PF_KINDS.snow.count], ['gain', 'Light', 0, 3, 0.01, PF_KINDS.snow.gain],
+      ['focus', 'Focus (m)', 1, 12, 0.1, 4], ['aper', 'Lens blur', 0, 0.03, 0.0005, 0.008],
+    ] },
 };
 
 const SCENE_FS = `#version 300 es
@@ -332,7 +339,7 @@ void main() {
 const PF_VS = `#version 300 es
 precision highp float;
 uniform vec2 uRes;
-uniform float uT, uF, uFall, uRadius, uRadVar, uFlutter, uRate, uRateVar, uLobe, uExpo, uFocus, uAper;
+uniform float uT, uF, uFall, uRadius, uRadVar, uFlutter, uRate, uRateVar, uLobe, uExpo, uFocus, uAper, uGain;
 uniform vec3 uLampP, uLampC, uSky;
 out vec3 vCol; out vec2 vQ; out float vLen, vW;
 ${PRECIPFIELD}
@@ -354,7 +361,7 @@ void main() {
   // The lamp's cone points down.
   float beam = smoothstep(0.55, 0.85, -l.y);
   vec3 lit = uLampC * pfPoint(beam, d2, 0.3, 0.02) * pfPhase(dot(l, v), uLobe) + uSky;
-  vCol = lit * pfSpread(rad * pxm, s.len, s.w);
+  vCol = lit * pfSpread(rad * pxm, s.len, s.w) * uGain;
   vQ = s.q; vLen = s.len; vW = s.w;
   gl_Position = s.pos;
 }`;
@@ -366,6 +373,8 @@ ${PRECIPFIELD}
 void main() { o = vec4(vCol * pfCover(vQ, vLen, vW), 1.0); }`;
 // The lamp, in metres; the view looks down -z with focal length F.
 const LAMP = [0.8, 2.0, -4.5], LAMP_C = [300, 210, 120], PF_F = 1.6;
+// The toys' drop light against this lamp: 2600 × 2 / 300.
+const PF_TOY = 17;
 
 // The Glass rain card: the roots in, then one toy's blend, over the Daytime test scene.
 // Cabin light, reflections and scratches are the toys' scenery; the card leaves them out.
@@ -704,6 +713,8 @@ export async function bench(gl) {
         gl.uniform2f(w.uRes, sw, sh);
         gl.uniform1f(w.uT, t); gl.uniform1f(w.uF, PF_F);
         for (const [n, key] of [['uFall', 'fall'], ['uRadius', 'radius'], ['uRadVar', 'radiusVar'], ['uFlutter', 'flutter'], ['uRate', 'rate'], ['uRateVar', 'rateVar'], ['uLobe', 'lobe'], ['uExpo', 'expo'], ['uFocus', 'focus'], ['uAper', 'aper']]) gl.uniform1f(w[n], v[key]);
+        // Light 1 is the toys' scale: their gain 2600 on a lamp of about 2.
+        gl.uniform1f(w.uGain, v.gain * PF_TOY);
         gl.uniform3fv(w.uLampP, LAMP); gl.uniform3fv(w.uLampC, LAMP_C); gl.uniform3f(w.uSky, 0.0004, 0.0005, 0.0008);
         gl.bindFramebuffer(gl.FRAMEBUFFER, sceneT.fb);
         gl.viewport(0, 0, sw, sh);
