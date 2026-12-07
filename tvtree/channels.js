@@ -1577,34 +1577,74 @@ vec3 chVinyl(vec2 uv, float t) {
   col = mix(col, vec3(0.75, 0.76, 0.8) * (0.7 + 0.4 * smoothstep(-0.011, 0.011, dot(p - pv, nn))), fill(tube, PX));
   return mix(col, vec3(0.2, 0.2, 0.22), fill(sdBox(rot(-atan(an.y, an.x)) * (p - hd), vec2(0.035, 0.02), 0.005), PX));
 }
-// A metronome ticks once a second.
+// A wooden metronome on a piano lid ticks once a second.
+// The brass weight swings; the panel glows softly on each tick.
 vec3 chMetro(vec2 uv, float t) {
   vec2 p = (uv - vec2(0.5, 0.12)) * ASP;
-  vec3 col = vec3(0.86, 0.8, 0.7);
-  col = mix(col, vec3(0.45, 0.25, 0.15), step(abs(p.x), 0.25 - p.y * 0.25) * step(0.0, p.y) * step(p.y, 0.72));
-  float ang = 0.45 * sin(t * PI);
+  vec3 col = mix(vec3(0.55, 0.42, 0.32), vec3(0.3, 0.22, 0.2), uv.y) * (1.0 - 0.3 * length(uv - vec2(0.4, 0.6)));
+  // The lid: dark gloss with the body's reflection.
+  if (p.y < 0.0) col = vec3(0.04, 0.03, 0.03) + vec3(0.25, 0.14, 0.08) * 0.5 * fill(abs(p.x) - 0.25 - p.y * 0.25, 0.03) * smoothstep(-0.12, 0.0, p.y);
+  float ang = 0.45 * sin(t * PI), tick = exp(-abs(cos(t * PI)) * 12.0);
+  // The shadow on the wall, then the body: a lit side and a shaded side.
+  float body = max(abs(p.x) - 0.25 + p.y * 0.25, max(-p.y, p.y - 0.72));
+  col *= 1.0 - 0.4 * fill(max(abs(p.x - 0.05) - 0.27 + p.y * 0.25, max(-p.y, p.y - 0.75)), 0.05);
+  vec3 wood = mix(vec3(0.5, 0.27, 0.13), vec3(0.6, 0.34, 0.17), 0.5 + 0.5 * sin(p.y * 40.0 + 3.0 * sin(p.x * 8.0)));
+  wood *= p.x < 0.0 ? 1.1 : 0.75;
+  col = mix(col, wood, fill(body, PX));
+  // The front panel, lit warm on each tick.
+  float pan = max(abs(p.x) - 0.12 + p.y * 0.12, max(0.08 - p.y, p.y - 0.62));
+  col = mix(col, vec3(0.86, 0.8, 0.66) * (0.8 + 0.12 * tick) + vec3(0.25, 0.15, 0.03) * tick, fill(pan, PX));
+  col = mix(col, vec3(0.35, 0.2, 0.1), fill(length(p - vec2(0.0, 0.05)) - 0.02, PX));
+  // The rod and its brass weight.
   vec2 dir = vec2(sin(ang), cos(ang));
-  col = mix(col, vec3(0.9, 0.85, 0.6), fill(sdSeg(p, vec2(0.0, 0.04), dir * 0.62) - 0.008, PX));
-  return mix(col, vec3(0.2), fill(sdBox(rot(ang) * (p - dir * 0.42), vec2(0.04, 0.025), 0.005), PX));
+  col = mix(col, vec3(0.8, 0.8, 0.85), fill(sdSeg(p, vec2(0.0, 0.05), dir * 0.66) - 0.009, PX));
+  vec2 wq = rot(ang) * (p - dir * 0.44);
+  float wd = sdBox(wq, vec2(0.05, 0.032), 0.008);
+  vec3 br = vec3(0.85, 0.65, 0.25) * (0.6 + 0.6 * smoothstep(0.03, -0.03, wq.x - wq.y * 0.3));
+  return mix(col, br + vec3(1.0) * 0.4 * exp(-length(wq - vec2(-0.02, 0.012)) * 60.0), fill(wd, PX));
 }
-// Five sine waves weave in rainbow colours.
+// Five ribbons of light weave and twist in rainbow colours.
+// Each turns as it goes: wide when face on, thin on edge.
 vec3 chWaves(vec2 uv, float t) {
-  vec3 col = vec3(0.03, 0.02, 0.1);
+  vec3 col = mix(vec3(0.02, 0.01, 0.08), vec3(0.06, 0.03, 0.14), 1.0 - abs(uv.y - 0.5) * 2.0);
   for (int i = 0; i < 5; i++) {
-    float fi = float(i), y = 0.5 + 0.25 * sin(uv.x * (4.0 + fi * 2.0) + t * (1.0 + fi * 0.3) + fi);
-    col = mix(col, hue(fi / 5.0 + t * 0.05), smoothstep(0.02, 0.0, abs(uv.y - y) - 0.01));
+    float fi = float(i), ph = uv.x * (4.0 + fi * 2.0) + t * (1.0 + fi * 0.3) + fi;
+    float y = 0.5 + 0.25 * sin(ph), tw = cos(ph * 0.5 + t * 0.7 + fi * 2.0);
+    float w = 0.012 + 0.03 * abs(tw), d = abs(uv.y - y);
+    vec3 hc = hue(fi / 5.0 + t * 0.05);
+    float face = sqrt(max(0.0, 1.0 - (d / w) * (d / w)));
+    col += hc * 0.18 * exp(-d * 30.0);
+    col = mix(col, hc * (0.45 + 0.75 * face) * (0.7 + 0.3 * tw) + vec3(1.0) * 0.25 * face * face, fill(d - w, 0.006));
   }
   return col;
 }
-// A checkerboard spins and zooms.
+// A checker floor turns below a glowing horizon.
+// The camera rises and dips; far tiles fade into the haze.
 vec3 chRoto(vec2 uv, float t) {
-  vec2 p = rot(t * 0.4) * ((uv - 0.5) * ASP) * (2.0 + 1.5 * sin(t * 0.5)) * 4.0;
-  return mix(vec3(0.95, 0.2, 0.5), vec3(0.1, 0.05, 0.3), mod(floor(p.x) + floor(p.y), 2.0));
+  const float hz = 0.6;
+  vec3 col = mix(vec3(0.95, 0.35, 0.55), vec3(0.08, 0.03, 0.25), smoothstep(hz, 1.0, uv.y));
+  col += vec3(1.0, 0.7, 0.8) * 0.4 * exp(-abs(uv.y - hz) * 18.0);
+  if (uv.y < hz) {
+    float cam = 0.6 + 0.35 * sin(t * 0.5), z = cam / (hz - uv.y);
+    vec2 w = rot(t * 0.4) * vec2((uv.x - 0.5) * ASP.x * z, z + t * 0.3) * 2.5;
+    vec2 f = abs(fract(w) - 0.5);
+    float chk = mod(floor(w.x) + floor(w.y), 2.0), edge = smoothstep(0.5, 0.46, max(f.x, f.y));
+    vec3 tile = mix(vec3(0.95, 0.2, 0.5), vec3(0.1, 0.05, 0.3), chk) * (0.75 + 0.25 * edge);
+    // A gloss: the bright horizon shines in the near tiles.
+    tile += vec3(1.0, 0.75, 0.85) * 0.3 * exp(-abs(uv.x - 0.5) * 5.0) * (1.0 - chk * 0.6) * smoothstep(0.0, hz, uv.y);
+    col = mix(tile, mix(vec3(0.55, 0.15, 0.45), col, 0.4), smoothstep(2.0, 9.0, z));
+  }
+  return col;
 }
-// A black and white spiral turns inward.
+// A black and white spiral turns inward, down a deep well.
+// The bands are ridged; the middle fades into a soft glow.
 vec3 chHypno(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
-  return mix(vec3(0.05), vec3(0.95), step(0.5, fract(length(p) * 8.0 - atan(p.y, p.x) / (2.0 * PI) - t * 0.6)));
+  float r = length(p) + 1e-3, v = fract(log(r) * 1.6 - atan(p.y, p.x) / (2.0 * PI) * 2.0 - t * 0.6);
+  float band = smoothstep(0.46, 0.5, v) * smoothstep(1.0, 0.96, v) + smoothstep(0.04, 0.0, v);
+  vec3 col = mix(vec3(0.04), vec3(0.95, 0.94, 0.92) * (0.8 + 0.25 * sin((v - 0.5) * 2.0 * PI * 1.0 + 1.6)), band);
+  col *= 0.35 + 0.65 * smoothstep(0.0, 0.3, r);
+  return mix(vec3(0.5), col, smoothstep(0.02, 0.09, r)) + vec3(0.9, 0.9, 1.0) * 0.25 * exp(-r * 18.0);
 }
 // The sun climbs over two mountain ranges.
 vec3 chSunrise(vec2 uv, float t) {
@@ -3785,7 +3825,7 @@ export const CH_LIGHT = [
   [0.11, 0.23, 0.59], [0.43, 0.44, 0.43], [0.15, 0.15, 0.27], [0.41, 0.13, 0.03], [0.36, 0.16, 0.4], [0.2, 0.21, 0.21],
   [0.25, 0.18, 0.12], [0.2, 0.21, 0.51], [0.29, 0.57, 0.16], [0.28, 0.34, 0.35], [0.6, 0.58, 0.7], [0.3, 0.19, 0.32],
   [0.32, 0.14, 0.26], [0.17, 0.17, 0.27], [0.42, 0.49, 0.42], [0.45, 0.3, 0.29], [0.61, 0.46, 0.33], [0.21, 0.13, 0.11],
-  [0.75,  0.65,  0.55], [0.25,  0.2,  0.35], [0.55,  0.15,  0.4], [0.5,  0.5,  0.5], [0.8,  0.6,  0.5], [0.05,  0.2,  0.35],
+  [0.33, 0.25, 0.19], [0.36, 0.28, 0.43], [0.61, 0.23, 0.44], [0.41, 0.41, 0.4], [0.8,  0.6,  0.5], [0.05,  0.2,  0.35],
   [0.1,  0.3,  0.3], [0.2,  0.25,  0.2], [0.05,  0.2,  0.1], [0.2,  0.25,  0.5], [0.4,  0.25,  0.45], [0.35,  0.12,  0.06],
   [0.6,  0.8,  0.65], [0.15,  0.25,  0.2], [0.15,  0.45,  0.15], [0.6,  0.4,  0.3], [0.45,  0.42,  0.38], [0.15,  0.15,  0.22],
   [0.4,  0.45,  0.5], [0.7,  0.6,  0.45], [0.8,  0.5,  0.35], [0.35,  0.15,  0.4], [0.85,  0.7,  0.8], [0.3,  0.28,  0.25],
