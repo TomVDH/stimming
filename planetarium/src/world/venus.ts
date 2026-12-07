@@ -2,13 +2,25 @@
 // Venus's cloud deck: cream haze, the dark Y, streaks, white polar hoods.
 // The globe turns with the equator's cloud tops; streaks drift on the rest.
 // Two streak phases cross-fade, as Uranus's do.
-import { ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, MeshStandardNodeMaterial, RGBAFormat } from 'three/webgpu';
-import { abs, asin, atan, cos, exp, float, floor, fract, max, min, mix, mx_fractal_noise_float, normalize, positionLocal, pow, sin, smoothstep, texture, uniform, vec2, vec3 } from 'three/tsl';
+// In the near infrared the hot ground glows through the night side.
+import { ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, MeshStandardNodeMaterial, RGBAFormat, RepeatWrapping, TextureLoader, type Vector3 } from 'three/webgpu';
+import { abs, asin, atan, cameraPosition, cos, dot, exp, float, floor, fract, max, min, mix, mx_fractal_noise_float, normalWorld, normalize, positionLocal, positionWorld, pow, sin, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { WORLDS } from './bodies.ts';
 import { PHASE_S, PROFILE_N, Y_ARM, Y_LEN, Y_STEM, Y_W, profileData } from './venusclouds.ts';
 
 const DEG = 180 / Math.PI;
 // The ochre of the dark markings, in linear light.
 const OCHRE = [0.62, 0.48, 0.27];
+// Magellan's heights: the map's grey runs from H0 to H1 metres over 6051 km.
+const H0 = -3000, H1 = 11800;
+// The ground at the mean radius, 6051.8 km, is near 737 K; it cools 8 K a kilometre.
+const T0 = 737, LAPSE = 8;
+// Planck's law at 1.01 µm: c2 over the wavelength, in kelvin.
+const C2L = 14246;
+// The ground turns once in 243.02 days; the globe turns with the cloud tops.
+const GROUND_D = 243.0226;
+// The night glow's strength at the mean radius.
+const GLOW = 0.025;
 
 function profileTexture() {
   const data = profileData(), u = new Uint16Array(data.length);
@@ -24,7 +36,8 @@ function profileTexture() {
 export type Venus = ReturnType<typeof makeVenus>;
 
 // turn: 1 or -1, the way the world turns about its north pole.
-export function makeVenus(turn: number) {
+// sun: the Sun's direction.
+export function makeVenus(turn: number, sun: Vector3) {
   const profile = profileTexture();
   // t: Venus's true clock, in seconds; contrast scales the markings.
   const t = uniform(0), contrast = uniform(1);
@@ -70,11 +83,34 @@ export function makeVenus(turn: number) {
   const deck = mix(row.rgb, row.rgb.mul(vec3(...OCHRE)).mul(1.35), dark.mul(0.55));
   material.colorNode = mix(deck, vec3(0.86, 0.82, 0.72), light.mul(0.3));
 
+  // The ground's heights, blurred as the clouds blur its glow.
+  const relief = new TextureLoader().load('./maps/venus-relief.webp');
+  relief.wrapS = RepeatWrapping;
+  const see = uniform(0), glow = uniform(GLOW), shift = uniform(0);
+  // The ground lags the globe; its map turns back by the shift.
+  // A fixed level keeps the wrap of the map from a seam.
+  const g = texture(relief, vec2(fract(uv().x.sub(shift.div(2 * Math.PI))), uv().y), 1);
+  const km = g.r.mul((H1 - H0) / 1000).add(H0 / 1000);
+  // Highlands are cooler, so they glow less: Planck's law at 1.01 µm.
+  const T = float(T0).sub(km.sub(0.8).mul(LAPSE));
+  const heat = exp(float(C2L).mul(float(1 / T0).sub(float(1).div(T))));
+  // Sunlit cloud outshines the glow a thousandfold: only the night side shows it.
+  // The glow holds full to the terminator, so no dark seam shows.
+  const night = float(1).sub(smoothstep(0, 0.25, dot(normalWorld, uniform(sun))));
+  // A slant path through the clouds dims the glow toward the limb.
+  const mu = max(dot(normalWorld, normalize(cameraPosition.sub(positionWorld))), 0);
+  material.emissiveNode = vec3(1, 0.35, 0.1).mul(see.mul(glow).mul(heat).mul(night).mul(mu.mul(0.6).add(0.4)));
+  // The rates of the globe and the ground, in radians a second, the way they turn.
+  const globe = turn * 2 * Math.PI / (Math.abs(WORLDS.venus.dayH) * 3600);
+  const ground = turn * 2 * Math.PI / (GROUND_D * 86400);
+
   return {
-    material, u: { t, contrast },
-    // Moves the clouds on to true time s, in seconds.
-    update(s: number) { t.value = s; },
-    dispose() { profile.dispose(); material.dispose(); },
+    material, u: { t, contrast, glow },
+    // Moves the clouds on to true time s, in seconds; the ground lags.
+    update(s: number) { t.value = s; shift.value = ((ground - globe) * s) % (2 * Math.PI); },
+    // The ground glows only in the near-infrared band.
+    see: (band: string) => { see.value = band === 'nir' ? 1 : 0; },
+    dispose() { profile.dispose(); relief.dispose(); material.dispose(); },
   };
 }
 

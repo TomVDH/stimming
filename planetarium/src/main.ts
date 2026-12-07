@@ -72,7 +72,7 @@ try {
   // Saturn's clouds need no maps: a fluid paints them.
   const saturn = makeSaturn(SUN, WORLDS.saturn);
   const uranus = makeUranus(Math.sign(WORLDS.uranus.dayH));
-  const venus = makeVenus(Math.sign(WORLDS.venus.dayH));
+  const venus = makeVenus(Math.sign(WORLDS.venus.dayH), SUN);
   // Titan's haze hides its ground in visible light.
   const titan = makeTitan(SUN);
   // The far worlds glow by their own heat; their stars light them.
@@ -203,6 +203,8 @@ try {
     turnWorldOf(globes, state.world, sec);
     // Titan's ground shows through its haze in the near infrared.
     titan.see(String(ui.setting('band')?.value ?? 'off'));
+    // Venus's hot ground glows through its night side in the near infrared.
+    venus.see(String(ui.setting('band')?.value ?? 'off'));
     system();
     clockOn = info.clock.tick(state.world, clockState());
     rig.step(dt, pace);
