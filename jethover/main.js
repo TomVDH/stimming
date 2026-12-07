@@ -235,7 +235,7 @@ async function setup() {
   planeScene = new THREE.Scene();
   volLamps = [0, 1, 2, 3, 4].map(() => { const l = new THREE.PointLight(0xff7a30, 0, 40, 2); volScene.add(l); return l; });
   post = makePost({ renderer, scene: S.scene, camera, volScene, heatScene, planeScene });
-  gas = createFire({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: [112, 56, 112], size: BOX, center: CENTER, pressure: 12, emitMax: 1 });
+  gas = createFire({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: [96, 48, 96], size: BOX, center: CENTER, pressure: 12, emitMax: 1 });
   const u = gas.u;
   // No point emitters: the jets and the damp floor feed the gas.
   u.emitTemperature.value = 0;

@@ -148,4 +148,8 @@ Fault: the drift loop runs at 30 fps and feeds every frame to the detail driver,
 - [x] Flight scene, a far lens (Tom, 2026-12-06: "allow me to zoom out so i an see trail and whle afterhurner"): in flight the L key gives a frame 38 m across, with the eye 8 m aft, so the jet sits right of its trail. Tom to judge live
 - [x] Dev rows moved to the bar's standard Dev popover (Tom, 2026-12-06: "clean up this toys controsl deve menu bring in standard style"); stored values kept
 - [ ] Performance pass before more flight work (Tom, 2026-12-06: "focus on performance before we continue")
+  - Baseline, hover scene, held, 1296 x 1228, rung 2: about 25 ms a frame. Marches: pad smoke 4 to 5 ms, exhaust smoke 3.5 to 5, exhaust heat 2 to 4, pad heat 0 to 2. Scene and post 3 ms. Pad fluid step 3 to 7 ms, exhaust fluid 2.5 ms
+  - [x] Cut 2 (Tom: "Cut 2 next"): pad fluid grid 96 x 48 x 96 for 112 x 56 x 112. Gain not measured (hidden pane). Tom to judge live
+  - [ ] Cut 1: heat marches at fewer steps; they are 36 and 32 now, so about 1 ms
+  - [ ] Cut 3: one march for smoke and heat
 - [ ] Flight scene, next: shock diamonds in the afterburner, flight sound, speed feel
