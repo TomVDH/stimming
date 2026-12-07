@@ -4,9 +4,13 @@
 // The field goes A, then B, then back to A: A holds the result.
 // main.js gives GLASS_STEP and PANE_HEAD to environment(), and calls pass() in before.
 
-import { GLASS_RAIN } from '../shared/glassrain.js';
-import { WET_GLASS } from '../shared/wetglass.js';
-import { program, linked, target, free, TRI_VS } from '../shared/gl.js';
+import { GLASS_RAIN } from '../../shared/glassrain.js';
+import { WET_GLASS } from '../../shared/wetglass.js';
+import { program, linked, target, free, TRI_VS } from '../../shared/gl.js';
+
+interface Prog { p: WebGLProgram; v: WebGLShader; f: WebGLShader; u: Record<string, WebGLUniformLocation> }
+interface Target { tex: WebGLTexture; fb: WebGLFramebuffer; depth: WebGLRenderbuffer | null; w: number; h: number }
+interface PanePrograms { drop: Prog; blur: Prog }
 
 // The pane pass's own uniforms, before its main.
 export const PANE_HEAD = /* glsl */`
@@ -63,11 +67,9 @@ void main() {
  * The soft-pane passes on the runner's context.
  * @param {WebGL2RenderingContext} gl
  */
-export function paneBlur(gl) {
-  /** @type {{ drop: any, blur: any } | null} */
-  let P = null;
-  /** @type {any} */
-  let A = null, B = null;
+export function paneBlur(gl: WebGL2RenderingContext) {
+  let P: PanePrograms | null = null;
+  let A: Target | null = null, B: Target | null = null;
   const vao = gl.createVertexArray();
   linked(gl, { drop: program(gl, TRI_VS, DROP_FS), blur: program(gl, TRI_VS, BLUR_FS) })
     .then(set => { P = set; })
@@ -85,7 +87,7 @@ export function paneBlur(gl) {
      * @param {{ wet: number, zoom: number }} S The runner's state.
      * @param {number} blur The disc radius in frame heights.
      */
-    pass(w, h, motion, S, blur) {
+    pass(w: number, h: number, motion: { m: number[]; flow: number; speed: number }, S: { wet: number; zoom: number }, blur: number) {
       if (!P) return;
       const rw = Math.max(16, Math.round(w / 4)), rh = Math.max(16, Math.round(h / 4));
       if (!A || A.w !== rw || A.h !== rh) {
@@ -106,10 +108,10 @@ export function paneBlur(gl) {
       // Unit 7 is free of the runner's and the funnel pass's units.
       gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, A.tex); gl.uniform1i(u.tSrc, 7);
       gl.uniform2f(u.uR, blur * h / w, blur);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, B.fb);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, (B as Target).fb);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       // A small second gather hides the taps of a wide disc.
-      gl.bindTexture(gl.TEXTURE_2D, B.tex);
+      gl.bindTexture(gl.TEXTURE_2D, (B as Target).tex);
       gl.uniform2f(u.uR, 0.3 * blur * h / w, 0.3 * blur);
       gl.bindFramebuffer(gl.FRAMEBUFFER, A.fb);
       gl.drawArrays(gl.TRIANGLES, 0, 3);

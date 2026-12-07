@@ -4,17 +4,21 @@
 
 const MP = 1.5e6, WARM = 8, FRAMES = 30;
 
-/**
- * @param {object} api
- * @param {HTMLCanvasElement} api.canvas
- * @param {WebGL2RenderingContext} api.gl
- * @param {(w: number, h: number) => void} api.frame Draws one running frame at that size.
- * @param {Set<string>} api.off The parts switched off.
- * @param {(v: number) => void} api.res Sets the storm pass's share of the frame.
- * @param {Record<string, (v: any, w?: any) => void>} api.act
- * @param {() => number[]} api.stormSize
- */
-export async function run(api) {
+interface BenchApi {
+  canvas: HTMLCanvasElement; gl: WebGL2RenderingContext;
+  frame: (w: number, h: number) => void;
+  off: Set<string>; res: (v: number) => void;
+  act: {
+    funnel: (v: string) => void;
+    lens: (v: number) => void;
+    look: (v: string, w: boolean) => void;
+  };
+  stormSize: () => number[];
+}
+interface BenchRow { name: string; med: number; min: number; storm: string; text?: string }
+declare global { var __bench: unknown }
+
+export async function run(api: BenchApi) {
   const { canvas, gl, frame, off, res, act, stormSize } = api;
   const k = Math.sqrt(MP / (canvas.clientWidth * canvas.clientHeight));
   const W = Math.round(canvas.clientWidth * k), H = Math.round(canvas.clientHeight * k);
@@ -30,26 +34,26 @@ export async function run(api) {
   ];
   const pix = new Uint8Array(4);
   const one = () => { frame(W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pix); };
-  const wait = ms => new Promise(r => setTimeout(r, ms));
-  const rows = [];
-  const show = note => { box.textContent = [...head, '', 'Part                      median    min   vs base', ...rows.map(r => r.text), '', note].join('\n'); };
-  async function part(name, on, undo) {
+  const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+  const rows: BenchRow[] = [];
+  const show = (note: string) => { box.textContent = [...head, '', 'Part                      median    min   vs base', ...rows.map(r => r.text), '', note].join('\n'); };
+  async function part(name: string, on?: () => void, undo?: () => void) {
     show('Running: ' + name);
     await wait(60);
     on?.();
     // A new program links in the background: give it time, then warm up.
     await wait(400);
     for (let i = 0; i < WARM; i++) one();
-    const ms = [];
+    const ms: number[] = [];
     for (let i = 0; i < FRAMES; i++) { const t0 = performance.now(); one(); ms.push(performance.now() - t0); }
     undo?.();
     ms.sort((a, b) => a - b);
     const med = ms[FRAMES >> 1], base = rows[0]?.med ?? med;
-    const r = { name, med: +med.toFixed(2), min: +ms[0].toFixed(2), storm: stormSize().join(' x ') };
+    const r: BenchRow = { name, med: +med.toFixed(2), min: +ms[0].toFixed(2), storm: stormSize().join(' x ') };
     r.text = name.padEnd(24) + med.toFixed(1).padStart(8) + ms[0].toFixed(1).padStart(7) + ((med - base >= 0 ? '+' : '') + (med - base).toFixed(1)).padStart(10);
     rows.push(r);
   }
-  const sw = id => [() => off.add(id), () => off.delete(id)];
+  const sw = (id: string): [() => void, () => void] => [() => off.add(id), () => off.delete(id)];
   await part('All (base)');
   await part('No storm draw', ...sw('storm'));
   await part('No far-bake slice', ...sw('bake'));

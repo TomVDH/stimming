@@ -1,19 +1,25 @@
 // Tornado alley: the vehicles' shapes, as data.
 // traffic.js traces them; vmesh.js builds meshes from them.
 // Pure: no browser and no GL, so node tests can read it.
+export type Vec3 = number[];
+export type Vec4 = number[];
+export interface Hull { c: Vec3; h: Vec3; e: number; id: number; pl: Vec4[]; cut: number }
+export interface Box { c: Vec3; h: Vec3; e: number; id: number }
+export interface Cup { c: Vec3; r: number; s: number }
+
 // A plane with normal n through q: its unit normal and offset.
-export const pq = (n, q) => { const l = Math.hypot(...n), u = n.map(v => v / l); return [...u, u[0] * q[0] + u[1] * q[1] + u[2] * q[2]]; };
+export const pq = (n: Vec3, q: Vec3): Vec4 => { const l = Math.hypot(...n), u = n.map(v => v / l); return [...u, u[0] * q[0] + u[1] * q[1] + u[2] * q[2]]; };
 // The plane and its mirror across the vehicle's middle.
-export const pqm = (n, q) => [pq(n, q), pq([-n[0], n[1], n[2]], [-q[0], q[1], q[2]])];
+export const pqm = (n: Vec3, q: Vec3) => [pq(n, q), pq([-n[0], n[1], n[2]], [-q[0], q[1], q[2]])];
 // The windshield: a plane through the hood's back edge (y, z) with normal (0, ny, nz).
-export const WS = [[1.32, 0.92, 0.802, 0.597], [1.08, 1.07, 0.75, 0.66], [1.15, 1.77, 0.55, 0.83]];
-export const ws = k => pq([0, WS[k][2], WS[k][3]], [0, WS[k][0], WS[k][1]]);
+export const WS: Vec4[] = [[1.32, 0.92, 0.802, 0.597], [1.08, 1.07, 0.75, 0.66], [1.15, 1.77, 0.55, 0.83]];
+export const ws = (k: number) => pq([0, WS[k][2], WS[k][3]], [0, WS[k][0], WS[k][1]]);
 // Each kind's wheel arches: centre height, front z, rear z, radius; and the well's inner wall x.
 export const ARCH = [[0.4, 1.8, -1.88, 0.52, 0.6], [0.38, 1.45, -1.45, 0.48, 0.58], [0.38, 1.8, -1.8, 0.49, 0.62]];
 // A hull: box centre, half size, edge cut, id, planes, arch cuts (1 front, 2 rear).
-export const H = (c, h, e, id, pl, cut = 0) => ({ c, h, e, id, pl, cut });
-export const B = (c, h, e, id) => ({ c, h, e, id });
-export const mirrorB = b => B([-b.c[0], b.c[1], b.c[2]], b.h, b.e, b.id);
+export const H = (c: Vec3, h: Vec3, e: number, id: number, pl: Vec4[], cut = 0): Hull => ({ c, h, e, id, pl, cut });
+export const B = (c: Vec3, h: Vec3, e: number, id: number): Box => ({ c, h, e, id });
+export const mirrorB = (b: Box) => B([-b.c[0], b.c[1], b.c[2]], b.h, b.e, b.id);
 export const HULLS = [
   [
     // The pickup's front end: a tall face, a hood that falls a little to the nose.
@@ -53,7 +59,7 @@ export const HULLS = [
   ],
 ];
 // Small parts: plain boxes. ids as vHit's list.
-export const pair = b => [b, mirrorB(b)];
+export const pair = (b: Box) => [b, mirrorB(b)];
 export const BOXES = [
   [
     // The bed's bulkhead, tailgate, liner floor and wheel housings.
@@ -104,7 +110,7 @@ export const RODS = [
 ];
 // The cup anemometer on kinds 1 and 2: hub, arm, cup half size.
 // The cups turn with spin.
-export const CUPS = [null, { c: [0.55, 2.63, -2.0], r: 0.11, s: 0.025 }, { c: [0.46, 3.74, -2.2], r: 0.12, s: 0.028 }];
+export const CUPS: (Cup | null)[] = [null, { c: [0.55, 2.63, -2.0], r: 0.11, s: 0.025 }, { c: [0.46, 3.74, -2.2], r: 0.12, s: 0.028 }];
 // The van's dish: vertex, axis, rim radius, sphere radius.
 // Its post is a box, id 3.
 export const DISH = { v: [0.0, 2.8, -1.6], ax: [0.55, 0.8, 0.15], rr: 0.42, rs: 0.9, post: { c: [0.0, 2.72, -1.6], h: [0.08, 0.06, 0.08], e: 0.02, id: 3 } };

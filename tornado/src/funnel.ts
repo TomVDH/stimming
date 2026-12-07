@@ -4,12 +4,19 @@
 // Each layer of the onion is a thin surface round the axis.
 // The march takes coarse segments and integrates each layer in closed form.
 
-const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+export interface Tor {
+  x: number; z: number; f: number; fT: number; cond: number; dust: number;
+  form: number; low: number; desc: number; turn: number; rope: number; roping: boolean;
+  age: number; life: number; seed: number; ph: Float32Array; zs: number; ds: number;
+  goal?: { x: number; z: number } | null; v?: number;
+}
+
+const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
 /* ---------- the F-scale table ---------- */
 // Each look value per F level, F0 to F5; a level between reads on a curve.
 // It matches TABLE in tornado/lab.js.
-export const TABLE = {
+export const TABLE: Record<string, number[]> = {
   r0: [10, 30, 75, 150, 290, 540],        // ground radius of the funnel, m
   flare: [6.0, 4.4, 3.0, 1.85, 1.3, 1.1],  // radius at the base over radius at the ground
   prof: [3.0, 2.3, 1.5, 1.15, 1.0, 0.9],  // where the flare starts: high is late, low is early
@@ -25,7 +32,7 @@ export const TABLE = {
 // The scene's knobs, each a Dev row: group, id, label, range, step and default.
 // The defaults start from the lab's approved set (Tom, 2026-11-16).
 // The scene is denser, brighter and less dark (Tom: "poppier and more reflective", "a lot more opaque").
-export const KNOBS = [
+export const KNOBS: [string, string, string, number, number, number, number][] = [
   ['Funnel', 'dens', 'Opacity', 0.1, 6, 0.05, 2.4],
   ['Funnel', 'sheath', 'Sheaths', 0, 2, 0.01, 0.35],
   ['Funnel', 'edge', 'Core edge', 0, 1.6, 0.01, 0.8],
@@ -59,11 +66,11 @@ export const KNOBS = [
   ['Tube', 'tbStretch', 'Stretch', 0.2, 1.5, 0.01, 0.6],
 ];
 // The live values, by id. main.js sets them from Dev, the address or the defaults.
-export const KNOB = Object.fromEntries(KNOBS.map(k => [k[1], k[6]]));
+export const KNOB: Record<string, number> = Object.fromEntries(KNOBS.map(k => [k[1], k[6]]));
 // Opacity grows with the log of F: half at F0, 2.4 times at F2, 3.6 times at F5.
-export const densAt = f => KNOB.dens * (0.5 + 1.75 * Math.log(1 + f));
+export const densAt = (f: number) => KNOB.dens * (0.5 + 1.75 * Math.log(1 + f));
 // A smooth curve through the table (Catmull-Rom), held inside each step's two values.
-export const at = (k, f) => {
+export const at = (k: string, f: number) => {
   const t = TABLE[k], i = Math.min(4, Math.floor(f)), u = clamp(f - i);
   const p0 = t[Math.max(0, i - 1)], p1 = t[i], p2 = t[i + 1], p3 = t[Math.min(5, i + 2)];
   const v = 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u);
@@ -71,10 +78,10 @@ export const at = (k, f) => {
 };
 // The lab's metres per storm km at an F level: its deck and rotating zone scale by it.
 // The lab frames each F from its own distance; this keeps the horn's proportions.
-export const labM = f => 560 * (0.76 + 0.24 * Math.min(1, Math.max(0, f / 3.5)) ** 1.5);
+export const labM = (f: number) => 560 * (0.76 + 0.24 * Math.min(1, Math.max(0, f / 3.5)) ** 1.5);
 
 // The bands' height scale: it grows gently with the funnel, so a change of F barely stretches them.
-const zScale = rRef => 28 * Math.sqrt(Math.max(rRef, 8) / 20);
+const zScale = (rRef: number) => 28 * Math.sqrt(Math.max(rRef, 8) / 20);
 /**
  * Sums each layer's spin angle and climb for one tornado: 0 is the core, 1 to 5 the sheaths, 6 the dust.
  * @param {Float32Array} phase  14 values, two per layer.
@@ -82,7 +89,7 @@ const zScale = rRef => 28 * Math.sqrt(Math.max(rRef, 8) / 20);
  * @param {number} f
  * @returns {{ zs: number, ds: number }}
  */
-export function spinLayers(phase, dt, f) {
+export function spinLayers(phase: Float32Array, dt: number, f: number) {
   const r0 = at('r0', f), vmax = at('vmax', f), spin = KNOB.spin;
   // The radius at mid height sets every layer's rate.
   const rRef = Math.max(4, r0 * (1 + (at('flare', f) - 1) * Math.pow(0.5, at('prof', f))));
@@ -103,12 +110,12 @@ export function spinLayers(phase, dt, f) {
 /* ---------- the noise volume ---------- */
 // A 64 cube that tiles: value noise, smoothed twice, so trilinear lookups read as soft noise.
 // Green: tiling Worley cells, for the lumps under the deck. It matches noiseVolume() in tornado/lab.js.
-export function noiseVolume(gl) {
+export function noiseVolume(gl: WebGL2RenderingContext) {
   const S = 64, n = S * S * S;
   let a = new Float32Array(n), b = new Float32Array(n);
   let seed = 1234567;
   for (let i = 0; i < n; i++) { seed = (seed * 1664525 + 1013904223) >>> 0; a[i] = seed / 4294967296; }
-  const idx = (x, y, z) => ((z & 63) * S + (y & 63)) * S + (x & 63);
+  const idx = (x: number, y: number, z: number) => ((z & 63) * S + (y & 63)) * S + (x & 63);
   for (let pass = 0; pass < 2; pass++) for (const axis of [0, 1, 2]) {
     const dx = axis === 0 ? 1 : 0, dy = axis === 1 ? 1 : 0, dz = axis === 2 ? 1 : 0;
     for (let z = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
@@ -122,7 +129,7 @@ export function noiseVolume(gl) {
   // Worley cells eight voxels wide, one seed each: 1 at a seed, 0 far from all.
   const G = 8, C = S / G, seeds = new Float32Array(C * C * C * 3);
   for (let i = 0; i < C * C * C * 3; i++) { seed = (seed * 1664525 + 1013904223) >>> 0; seeds[i] = seed / 4294967296; }
-  const wrap = v => ((v % C) + C) % C;
+  const wrap = (v: number) => ((v % C) + C) % C;
   const bytes = new Uint8Array(n * 2);
   for (let z = 0; z < S; z++) for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const cx = Math.floor(x / G), cy = Math.floor(y / G), cz = Math.floor(z / G);
@@ -157,7 +164,7 @@ export const MAX_FUNNELS = 4;
  * @param {'' | 'march' | 'post'} [part]  The march alone, the rest alone, or both.
  *   D3D11 compiles the two halves far faster than the whole.
  */
-export const funnelFS = (sky, storm, tube = false, part = '') => /* glsl */`#version 300 es
+export const funnelFS = (sky: string, storm: string, tube = false, part: '' | 'march' | 'post' = '') => /* glsl */`#version 300 es
 ${tube ? '#define TUBE' : ''}
 ${part === 'march' ? '#define FUN_MARCH' : part === 'post' ? '#define FUN_POST' : ''}
 precision highp float;

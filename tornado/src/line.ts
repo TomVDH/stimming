@@ -1,10 +1,18 @@
 // Tornado alley: the power line along the road, and what a tornado does to it.
 // The CPU part keeps each pole's lean, each span's break and the spark events.
 // The GLSL part draws the poles, the wires and the sparks into the scene pass.
-import { at, KNOB } from './funnel.js';
+import { at, KNOB, type Tor } from './funnel.js';
 
-const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
-const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+interface Arc { x: number; y: number; z: number; t0: number; k: number; seed: number; kind: number }
+export interface LineState {
+  lean: Float32Array; vel: Float32Array; down: Uint8Array; span: Float32Array; arcs: Arc[];
+  charge: number; quiet: number; casc: { i0: number; t0: number; k: number }; ph: number[];
+  uPole: Float32Array; uSpan: Float32Array; uArc: Float32Array; uArcK: Float32Array;
+  uFoot: Float32Array; uCasc: Float32Array; uSwayPh: Float32Array;
+}
+
+const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const hash = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
 /* ---------- the line ---------- */
 // The poles stand 9 m right of the road's centre, 55 m apart, the first in view 30 m out.
@@ -21,8 +29,8 @@ export const MAX_ARCS = 4;
 const CASC_STEP = 0.11;
 
 /* ---------- state ---------- */
-export function lineState() {
-  const L = {
+export function lineState(): LineState {
+  const L: LineState = {
     // Each pole's lean in radians: positive leans toward +x, across the road.
     lean: new Float32Array(POLES), vel: new Float32Array(POLES), down: new Uint8Array(POLES),
     // Each span: break time (-1e4 when whole), wire mask, break place, its end's landing time.
@@ -47,7 +55,7 @@ export function lineState() {
   return L;
 }
 // Mends the line: every pole stands, every wire is whole, the line is live.
-export function lineReset(L) {
+export function lineReset(L: LineState) {
   L.lean.fill(0); L.vel.fill(0); L.down.fill(0); L.arcs.length = 0; L.charge = 4; L.quiet = 0;
   L.casc.i0 = -1; L.casc.t0 = -1e4;
   for (let i = 0; i < POLES; i++) L.span[i * 4] = -1e4;
@@ -55,17 +63,17 @@ export function lineReset(L) {
 
 /* ---------- the tornado's wind ---------- */
 // The wind speed, m/s, at distance d from a tornado's axis: a Rankine vortex.
-function windAt(t, d) {
+function windAt(t: Tor, d: number) {
   const r = Math.max(8, at('r0', t.f) * KNOB.width), v = at('vmax', t.f) * (1 - clamp(t.rope)) * clamp(t.dust * 1.5);
   // Past the core the wind falls as 1/d, and dies out past the dust.
   const R = dustR(t), edge = clamp((1.6 * R - d) / (0.6 * R));
   return (d < r ? v * d / r : v * r / d) * edge;
 }
 // The dust's ground radius, m: funnel.js debrisR() at the ground.
-const dustR = t => { const r0 = at('r0', t.f) * KNOB.width; return r0 * (2.2 + (1.18 - 2.2) * t.f / 5) + 20; };
+const dustR = (t: Tor) => { const r0 = at('r0', t.f) * KNOB.width; return r0 * (2.2 + (1.18 - 2.2) * t.f / 5) + 20; };
 
 // A fault: an arc at a world point, with sparks. kind 0 is in the air, 1 on the ground.
-function fault(L, simT, x, y, z, k, kind) {
+function fault(L: LineState, simT: number, x: number, y: number, z: number, k: number, kind: number) {
   if (L.charge < 1 || simT < L.quiet) return;
   L.charge -= 1;
   L.quiet = simT + 0.6 + 1.4 * Math.random();
@@ -77,7 +85,7 @@ function fault(L, simT, x, y, z, k, kind) {
 }
 
 // One step of the line: wind loads, leans, falls, breaks and faults.
-export function lineStep(L, tors, dt, simT, wind = 0.85, storm = 0.85) {
+export function lineStep(L: LineState, tors: Tor[], dt: number, simT: number, wind = 0.85, storm = 0.85) {
   // The swing's speed follows the wind and the storm; a near strong tornado drives it harder.
   let nearF = 0;
   for (const t of tors) nearF = Math.max(nearF, t.f / 5 * clamp(1 - (Math.abs(t.x - POLE_X) - dustR(t)) / 1500) * clamp(t.dust * 2));
@@ -148,7 +156,7 @@ export function lineStep(L, tors, dt, simT, wind = 0.85, storm = 0.85) {
 }
 
 // Packs the line's state and the tornadoes' feet for the scene pass.
-export function lineUniforms(L, tors) {
+export function lineUniforms(L: LineState, tors: Tor[]) {
   L.uPole.set(L.lean);
   L.uSpan.set(L.span);
   L.uArc.fill(0); L.uArcK.fill(0);

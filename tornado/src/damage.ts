@@ -3,15 +3,23 @@
 // Sites (a barn, a bin, a sign) keep their own exact peak, the time it rose, and its direction.
 // The GLSL part reads the grid: dmgAt(xz) returns the peak in m/s and its direction.
 // Debris: a failing thing throws pieces that spiral up into the nearest funnel, fly out and fall back.
-import { at, KNOB } from './funnel.js';
+import { at, KNOB, type Tor } from './funnel.js';
 
-const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+export interface DamageSite { x: number; z: number; peak: number; dx: number; dz: number; t: number }
+interface Debris { x: number; z: number; t: number; k: number; seed: number }
+export interface DamageState {
+  px: Uint8Array; lo: number; hi: number;
+  tex: WebGLTexture | null; gl: WebGL2RenderingContext | null;
+  sites: DamageSite[]; deb: Debris[]; uDeb: Float32Array; uDebB: Float32Array;
+}
+
+const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
 /* ---------- the tornado's wind ---------- */
 // The dust's ground radius, m: funnel.js debrisR() at the ground; line.js uses the same.
-export const dustR = t => { const r0 = at('r0', t.f) * KNOB.width; return r0 * (2.2 + (1.18 - 2.2) * t.f / 5) + 20; };
+export const dustR = (t: Tor) => { const r0 = at('r0', t.f) * KNOB.width; return r0 * (2.2 + (1.18 - 2.2) * t.f / 5) + 20; };
 // The wind speed, m/s, at distance d from a tornado's axis: a Rankine vortex, as line.js windAt().
-export function windAt(t, d) {
+export function windAt(t: Tor, d: number) {
   const r = Math.max(8, at('r0', t.f) * KNOB.width), v = at('vmax', t.f) * (1 - clamp(t.rope)) * clamp(t.dust * 1.5);
   // Past the core the wind falls as 1/d, and dies out past the dust.
   const R = dustR(t), edge = clamp((1.6 * R - d) / (0.6 * R));
@@ -19,14 +27,14 @@ export function windAt(t, d) {
 }
 // The wind's direction at a point: it turns anticlockwise seen from above, and spirals in.
 // Returns the unit direction in x and z.
-export function windDir(dx, dz, d) {
+export function windDir(dx: number, dz: number, d: number) {
   const tx = dz / d, tz = -dx / d;
   const x = tx - 0.35 * dx / d, z = tz - 0.35 * dz / d, n = Math.hypot(x, z) || 1;
   return [x / n, z / n];
 }
 
 // The wind now at (x, z) from every tornado, as a vector in m/s.
-export function windNow(tors, x, z) {
+export function windNow(tors: Tor[], x: number, z: number) {
   let wx = 0, wz = 0;
   for (const t of tors) {
     if (t.dust <= 0.05) continue;
@@ -45,8 +53,8 @@ export const DMG_N = 512, DMG_X0 = -12800, DMG_Z0 = -25600, DMG_CELL = 50;
 export const MAX_DEB = 6;
 const DEB_LIFE = 16;
 
-export function damageState() {
-  const D = {
+export function damageState(): DamageState {
+  const D: DamageState = {
     // RGBA8 per cell: peak wind over 128 m/s, its direction x and z as 0.5 +- 0.5, and a spare byte.
     px: new Uint8Array(DMG_N * DMG_N * 4),
     // The rows changed since the last upload.
@@ -61,31 +69,31 @@ export function damageState() {
   return D;
 }
 // Mends everything: the grid holds no wind, every site its rest.
-export function damageReset(D) {
+export function damageReset(D: DamageState) {
   for (let i = 0; i < D.px.length; i += 4) { D.px[i] = 0; D.px[i + 1] = 128; D.px[i + 2] = 128; D.px[i + 3] = 0; }
   D.lo = 0; D.hi = DMG_N - 1;
   for (const s of D.sites) Object.assign(s, { peak: 0, dx: 0, dz: 0, t: -1e4 });
   if (D.deb) D.deb.length = 0;
 }
 // A throw of debris from (x, z) at time t; k from 0 to 1 sets how much.
-export function debrisThrow(D, x, z, t, k) {
+export function debrisThrow(D: DamageState, x: number, z: number, t: number, k: number) {
   D.deb.push({ x, z, t, k, seed: Math.random() * 100 });
   if (D.deb.length > MAX_DEB) D.deb.shift();
 }
 // Packs the throws still in the air: place and start time and seed; then how much.
-export function debrisUniforms(D, simT) {
+export function debrisUniforms(D: DamageState, simT: number) {
   D.deb = D.deb.filter(d => simT - d.t < DEB_LIFE);
   D.uDeb.fill(0); D.uDebB.fill(0);
   D.deb.forEach((d, i) => { D.uDeb.set([d.x, d.z, d.t, d.seed], i * 4); D.uDebB[i * 4] = d.k; });
 }
 // Adds a site at (x, z); returns it, so its owner can read its peak.
-export function damageSite(D, x, z) {
+export function damageSite(D: DamageState, x: number, z: number): DamageSite {
   const s = { x, z, peak: 0, dx: 0, dz: 0, t: -1e4 };
   D.sites.push(s);
   return s;
 }
 // One step: every working tornado raises the peak in its reach.
-export function damageStep(D, tors, simT) {
+export function damageStep(D: DamageState, tors: Tor[], simT: number) {
   for (const t of tors) {
     if (t.dust <= 0.05 || t.rope >= 1) continue;
     const R = 1.6 * dustR(t);
@@ -118,7 +126,7 @@ export function damageStep(D, tors, simT) {
   }
 }
 // The grid's texture: made on first use, then only the changed rows go up.
-export function damageTex(D, gl) {
+export function damageTex(D: DamageState, gl: WebGL2RenderingContext) {
   if (!D.tex) {
     D.tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, D.tex);

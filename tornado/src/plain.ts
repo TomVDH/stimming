@@ -5,8 +5,12 @@
 // It reads main.js's proj(), depthOf(), vn(), th(), hazeCol(), sunCover(), shadeK(), gust() and CAMH,
 // line.js's swayAmp() and segCover(), and damage.js's dmgAt().
 
-import { damageSite } from './damage.js';
+import { damageSite, type DamageState, type DamageSite } from './damage.js';
 import { FX, FZ } from './farm.js';
+
+interface Tree { x: number; z: number; r: number; h: number; seed: number; site: DamageSite; gone: boolean }
+interface TreeFly { x: number; z: number; t: number; seed: number; r: number; h: number }
+export interface TreesState { trees: Tree[]; fly: TreeFly[]; uFly: Float32Array; uFlyB: Float32Array }
 
 /* ---------- uprooted trees ---------- */
 // A near tree that a tornado uproots leaves its spot whole: it rides the inflow to the funnel,
@@ -14,9 +18,9 @@ import { FX, FZ } from './farm.js';
 export const MAX_FLY = 8;
 // How long a flight lasts, in seconds.
 const FLY_LIFE = 9;
-const fr = x => x - Math.floor(x), f32 = Math.fround;
+const fr = (x: number) => x - Math.floor(x), f32 = Math.fround;
 // main.js's th() in single precision: a seed picks the same spot and kind here as in the GLSL.
-function th(a, b) {
+function th(a: number, b: number) {
   let x = f32(fr(f32(a * 233.34))), y = f32(fr(f32(b * 851.73)));
   const d = f32(f32(x * f32(x + 23.45)) + f32(y * f32(y + 23.45)));
   x = f32(x + d); y = f32(y + d);
@@ -38,14 +42,14 @@ function nearTrees() {
   }
   return T;
 }
-export function treesState(D) {
+export function treesState(D: DamageState): TreesState {
   return {
     trees: nearTrees().map(([x, z, r, h, seed]) => ({ x, z, r, h, seed, site: damageSite(D, x, z), gone: false })),
     fly: [], uFly: new Float32Array(MAX_FLY * 4), uFlyB: new Float32Array(MAX_FLY * 4),
   };
 }
 // A tree goes at its own strength: about 84 m/s, as the GLSL's treeDmg() takes it.
-export function treesStep(T, simT) {
+export function treesStep(T: TreesState, simT: number) {
   for (const t of T.trees) {
     // Clear mends the field: the tree stands again.
     if (t.site.peak <= 0) { if (t.gone) T.fly.length = 0; t.gone = false; continue; }
@@ -56,7 +60,7 @@ export function treesStep(T, simT) {
   }
 }
 // Packs the flights still under way: place, start time, seed; then crown radius and height.
-export function treesUniforms(T, simT) {
+export function treesUniforms(T: TreesState, simT: number) {
   T.fly = T.fly.filter(f => simT - f.t < FLY_LIFE);
   T.uFly.fill(0); T.uFlyB.fill(0);
   T.fly.forEach((f, i) => { T.uFly.set([f.x, f.z, f.t, f.seed], i * 4); T.uFlyB.set([f.r, f.h, 0, 0], i * 4); });

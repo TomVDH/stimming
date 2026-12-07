@@ -3,16 +3,30 @@
 // First its share behind the funnels, then its share in front.
 // The layer passes passCarsFar and passCarsNear lay the pictures in (main.js).
 // Every program here has one output: D3D11 compiles a multi-output program twice.
-import { ENV_UNIFORMS } from '../shared/environment.js';
-import { GLASS_RAIN } from '../shared/glassrain.js';
-import { WATER } from '../shared/water.js';
-import { SKY, skyAt } from '../shared/sky.js';
-import { PRECIP } from '../shared/precip.js';
-import { GLOW } from '../shared/glow.js';
-import { pruneGLSL } from '../shared/glsl-prune.js';
-import { program, linked, target, free } from '../shared/gl.js';
-import { HULLS } from './vshape.js';
+import { ENV_UNIFORMS } from '../../shared/environment.js';
+import { GLASS_RAIN } from '../../shared/glassrain.js';
+import { WATER } from '../../shared/water.js';
+import { SKY, skyAt } from '../../shared/sky.js';
+import { PRECIP } from '../../shared/precip.js';
+import { GLOW } from '../../shared/glow.js';
+import { pruneGLSL } from '../../shared/glsl-prune.js';
+import { program, linked, target, free } from '../../shared/gl.js';
+import { HULLS, type Hull } from './vshape.js';
 import { vehicleMesh, hullPlanes } from './vmesh.js';
+import type { TrafficState } from './traffic.js';
+
+interface Prog { p: WebGLProgram; v: WebGLShader; f: WebGLShader; u: Record<string, WebGLUniformLocation>; s2?: string[] }
+interface Target { tex: WebGLTexture; fb: WebGLFramebuffer; depth: WebGLRenderbuffer | null; w: number; h: number }
+interface MsTarget { fb: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer; w: number; h: number }
+type Group = 'far' | 'near';
+type UniformValue = number | number[] | Float32Array;
+interface DrawOptions {
+  scene: string;
+  uniforms: Record<string, () => UniformValue>;
+  textures: Record<string, () => WebGLTexture | null>;
+  hour: () => number;
+}
+interface LightBasis { lx: number[]; ly: number[]; lz: number[]; lb: number[] }
 
 // uVA: x, z, heading, kind. uVB: seed, brake, speed, age.
 // uVC: shutter offset in metres, spin, group (1 far). uVD: pitch, roll.
@@ -265,18 +279,18 @@ const SM_R = 4.5;
  * @param {WebGL2RenderingContext} gl
  * @param {{ scene: string, uniforms: Record<string, () => number | ArrayLike<number>>, textures: Record<string, () => WebGLTexture | null>, hour: () => number }} opts
  */
-export function vehDraw(gl, { scene, uniforms, textures, hour }) {
-  const fs = main => pruneGLSL(FS_HEAD + ENV_UNIFORMS + BUNDLES + scene + main.replace('${SM_FS}', SM_FS));
-  const set = { body: program(gl, BODY_VS, fs(BODY_MAIN)), smap: program(gl, SMAP_VS, SMAP_FS), gnd: program(gl, GND_VS, fs(GND_MAIN)) };
-  const st = { ready: false, failed: null };
+export function vehDraw(gl: WebGL2RenderingContext, { scene, uniforms, textures, hour }: DrawOptions) {
+  const fs = (main: string) => pruneGLSL(FS_HEAD + ENV_UNIFORMS + BUNDLES + scene + main.replace('${SM_FS}', SM_FS));
+  const set: { body: Prog; smap: Prog; gnd: Prog } = { body: program(gl, BODY_VS, fs(BODY_MAIN)), smap: program(gl, SMAP_VS, SMAP_FS), gnd: program(gl, GND_VS, fs(GND_MAIN)) };
+  const st: { ready: boolean; failed: unknown | null } = { ready: false, failed: null };
   linked(gl, set, { wait: () => new Promise(r => setTimeout(r, 30)) })
     .then(() => { st.ready = true; })
     .catch(err => { st.failed = err; console.error('vehicle meshes:', err); });
   // One VAO per kind; the road's square.
-  const vaos = [0, 1, 2].map(kind => {
+  const vaos = ([0, 1, 2] as const).map(kind => {
     const m = vehicleMesh(kind), vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
-    [[m.pos, 3], [m.nrm, 3], [m.id, 1], [m.cup, 3]].forEach(([data, n], i) => {
+    ([[m.pos, 3], [m.nrm, 3], [m.id, 1], [m.cup, 3]] as [Float32Array, number][]).forEach(([data, n], i) => {
       const b = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, b);
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -294,7 +308,7 @@ export function vehDraw(gl, { scene, uniforms, textures, hour }) {
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.bindVertexArray(null);
   // The cab's planes per kind: the hull with id 2.
-  const cab = [0, 1, 2].map(k => { const h = HULLS[k].find(x => x.id === 2); return hullPlanes(h.c, h.h, h.e, h.pl).flat(); });
+  const cab = [0, 1, 2].map(k => { const h = HULLS[k].find(x => x.id === 2) as Hull; return hullPlanes(h.c, h.h, h.e, h.pl).flat(); });
   // A shadow map per vehicle slot: depth, and the cab's flag.
   const smaps = [0, 1, 2].map(() => {
     const d = gl.createTexture(), c = gl.createTexture(), fb = gl.createFramebuffer();
@@ -316,17 +330,17 @@ export function vehDraw(gl, { scene, uniforms, textures, hour }) {
   gl.bindTexture(gl.TEXTURE_2D, null);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   // The groups' pictures: far and near, each behind and in front.
-  const out = { far: [null, null], near: [null, null] };
+  const out: Record<Group, (Target | null)[]> = { far: [null, null], near: [null, null] };
   // A group with no vehicle this frame reads as the blank: no clear, no target.
-  const has = { far: false, near: false };
-  let ms = null, w0 = 0, h0 = 0;
+  const has: Record<Group, boolean> = { far: false, near: false };
+  let ms: MsTarget | null = null, w0 = 0, h0 = 0;
   const blank = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, blank);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   gl.bindTexture(gl.TEXTURE_2D, null);
 
   // A multisampled colour target with depth and stencil.
-  function msPair(w, h, samples, fmt) {
+  function msPair(w: number, h: number, samples: number, fmt: number): MsTarget {
     const fb = gl.createFramebuffer(), color = gl.createRenderbuffer(), depth = gl.createRenderbuffer();
     gl.bindRenderbuffer(gl.RENDERBUFFER, color);
     gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, fmt, w, h);
@@ -339,10 +353,10 @@ export function vehDraw(gl, { scene, uniforms, textures, hour }) {
     return { fb, color, depth, w, h };
   }
   // A program's active 2D samplers, read once.
-  const samplers2D = P => P.s2 || (P.s2 = Array.from({ length: gl.getProgramParameter(P.p, gl.ACTIVE_UNIFORMS) }, (_, i) => gl.getActiveUniform(P.p, i))
+  const samplers2D = (P: Prog) => P.s2 || (P.s2 = Array.from({ length: gl.getProgramParameter(P.p, gl.ACTIVE_UNIFORMS) }, (_, i) => gl.getActiveUniform(P.p, i) as WebGLActiveInfo)
     .filter(a => a.type === gl.SAMPLER_2D).map(a => a.name));
   // Sets the toy's uniforms, the sky's, and every sampler on one program.
-  function sceneUniforms(P, w, h) {
+  function sceneUniforms(P: Prog, w: number, h: number) {
     const u = P.u, sk = skyAt(hour());
     gl.useProgram(P.p);
     gl.uniform2f(u.uRes, w, h);
@@ -369,7 +383,7 @@ export function vehDraw(gl, { scene, uniforms, textures, hour }) {
     gl.activeTexture(gl.TEXTURE0);
   }
   // Sets one vehicle's uniforms; false when its slot is empty.
-  function vehUniforms(P, traf, i, shut, spin, far) {
+  function vehUniforms(P: Prog, traf: TrafficState, i: number, shut: number, spin: (seed: number) => number, far: boolean) {
     const a = traf.u, b = traf.uB, c = traf.uC, k = i * 4;
     if (b[k] <= 0) return false;
     const u = P.u;
@@ -380,8 +394,8 @@ export function vehDraw(gl, { scene, uniforms, textures, hour }) {
     return true;
   }
   // The sun's view of one vehicle, in its body frame.
-  function lightBasis(traf, i) {
-    const a = traf.u, b = traf.uB, c = traf.uC, k = i * 4, sun = uniforms.uSun();
+  function lightBasis(traf: TrafficState, i: number): LightBasis {
+    const a = traf.u, b = traf.uB, c = traf.uC, k = i * 4, sun = uniforms.uSun() as number[] | Float32Array;
     const hd = b[k + 3], f = [Math.sin(hd), 0, Math.cos(hd)], rt = [-f[2], 0, f[0]];
     const l = Math.hypot(sun[0], sun[1] + 1e-3, sun[2]), L = [sun[0] / l, (sun[1] + 1e-3) / l, sun[2] / l];
     let ls = [L[0] * rt[0] + L[2] * rt[2], L[1], L[0] * f[0] + L[2] * f[2]];
@@ -392,14 +406,14 @@ export function vehDraw(gl, { scene, uniforms, textures, hour }) {
     ls = [Math.cos(roll) * ls[0] - Math.sin(roll) * ls[1], Math.sin(roll) * ls[0] + Math.cos(roll) * ls[1], ls[2]];
     ls = [ls[0], Math.cos(pitch) * ls[1] + Math.sin(pitch) * ls[2], -Math.sin(pitch) * ls[1] + Math.cos(pitch) * ls[2]];
     const lz = ls, up = Math.abs(lz[1]) < 0.99 ? [0, 1, 0] : [1, 0, 0];
-    const cr = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
-    const n = v => { const m = Math.hypot(...v); return v.map(x => x / m); };
+    const cr = (p: number[], q: number[]) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+    const n = (v: number[]) => { const m = Math.hypot(...v); return v.map(x => x / m); };
     const lx = n(cr(up, lz)), ly = cr(lz, lx), ctr = [0, 1.5, 0];
-    const d = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    const d = (p: number[], q: number[]) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
     return { lx, ly, lz, lb: [d(ctr, lx), d(ctr, ly), SM_R, d(ctr, lz)] };
   }
-  const setLight = (P, Lb) => { gl.uniform3fv(P.u.uLX, Lb.lx); gl.uniform3fv(P.u.uLY, Lb.ly); gl.uniform3fv(P.u.uLZ, Lb.lz); gl.uniform4fv(P.u.uLB, Lb.lb); };
-  const bindSmap = (P, i) => {
+  const setLight = (P: Prog, Lb: LightBasis) => { gl.uniform3fv(P.u.uLX, Lb.lx); gl.uniform3fv(P.u.uLY, Lb.ly); gl.uniform3fv(P.u.uLZ, Lb.lz); gl.uniform4fv(P.u.uLB, Lb.lb); };
+  const bindSmap = (P: Prog, i: number) => {
     gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, smaps[i].d); gl.uniform1i(P.u.tSMD, 13);
     gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, smaps[i].c); gl.uniform1i(P.u.tSMF, 14);
     gl.activeTexture(gl.TEXTURE0);
@@ -409,32 +423,32 @@ export function vehDraw(gl, { scene, uniforms, textures, hour }) {
    * Draws both groups. Call it in before(), after the funnel pass; it leaves the context in its default state.
    * @param {number} w @param {number} h @param {{ u: Float32Array, uB: Float32Array, uC: Float32Array }} traf @param {number} simT
    */
-  function draw(w, h, traf, simT) {
+  function draw(w: number, h: number, traf: TrafficState, simT: number) {
     if (!st.ready) return;
     const n = traf.u.length / 4, kinds = Array.from({ length: n }, (_, i) => Math.round(traf.u[i * 4 + 3]));
     const live = kinds.map((_, i) => traf.uB[i * 4] > 0);
     // With no live vehicle the targets are not made, cleared or read.
     if (!live.some(Boolean)) { has.far = has.near = false; return; }
-    const spin = seed => simT * 9 + seed * 6;
+    const spin = (seed: number) => simT * 9 + seed * 6;
     if (w !== w0 || h !== h0) {
-      free(gl, ms); for (const g of ['far', 'near']) out[g].forEach(t => free(gl, t));
+      free(gl, ms as Parameters<typeof free>[1]); for (const g of ['far', 'near'] as const) out[g].forEach(t => free(gl, t));
       // The resolve keeps the multisampled format: a blit cannot change it.
       // Half floats when the driver allows; up to 4 samples.
       const half = !!gl.getExtension('EXT_color_buffer_float'), fmt = half ? gl.RGBA16F : gl.RGBA8;
       const allowed = gl.getInternalformatParameter(gl.RENDERBUFFER, fmt, gl.SAMPLES);
       const samples = allowed && allowed.length ? Math.min(4, allowed[0]) : 0;
       ms = msPair(w, h, samples, fmt);
-      for (const g of ['far', 'near']) out[g] = [0, 1].map(() => target(gl, w, h, { format: fmt, filter: gl.NEAREST }));
+      for (const g of ['far', 'near'] as const) out[g] = [0, 1].map(() => target(gl, w, h, { format: fmt, filter: gl.NEAREST }));
       w0 = w; h0 = h;
     }
     gl.disable(gl.BLEND);
     // The shadow maps: one per live vehicle, from the sun.
-    const lights = [];
+    const lights: LightBasis[] = [];
     gl.useProgram(set.smap.p);
     gl.enable(gl.DEPTH_TEST);
     gl.viewport(0, 0, SM, SM);
     // No shadow map with the sun down: nothing reads one.
-    const sunUp = uniforms.uSun()[1] > 0;
+    const sunUp = (uniforms.uSun() as number[] | Float32Array)[1] > 0;
     for (let i = 0; i < n; i++) {
       if (!live[i]) continue;
       lights[i] = lightBasis(traf, i);
@@ -451,12 +465,12 @@ export function vehDraw(gl, { scene, uniforms, textures, hour }) {
     sceneUniforms(set.gnd, w, h);
     gl.viewport(0, 0, w, h);
     // Each live vehicle's group, as inGroup() decides it; a group with none reads as the blank.
-    const yaw = uniforms.uYaw(), zs = kinds.map((_, i) => -(traf.u[i * 4] * Math.sin(yaw) + traf.u[i * 4 + 1] * Math.cos(yaw)));
-    for (const [g, far] of [['far', true], ['near', false]]) {
+    const yaw = uniforms.uYaw() as number, zs = kinds.map((_, i) => -(traf.u[i * 4] * Math.sin(yaw) + traf.u[i * 4 + 1] * Math.cos(yaw)));
+    for (const [g, far] of [['far', true], ['near', false]] as const) {
       has[g] = zs.some((z, i) => live[i] && z >= 0.3 && (z > 60) === far);
       if (!has[g]) continue;
       for (let share = 0; share < 2; share++) {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, ms.fb);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, (ms as MsTarget).fb);
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         // The bodies: four moments in the shutter, each depth-sorted, summed.
@@ -508,8 +522,8 @@ export function vehDraw(gl, { scene, uniforms, textures, hour }) {
         }
         gl.disable(gl.BLEND);
         // The multisampled picture into its texture.
-        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, ms.fb);
-        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, out[g][share].fb);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, (ms as MsTarget).fb);
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, (out[g][share] as Target).fb);
         gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
         gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
@@ -527,6 +541,6 @@ export function vehDraw(gl, { scene, uniforms, textures, hour }) {
     /** The group's picture: far or near, behind (0) or in front (1). @param {'far' | 'near'} g @param {0 | 1} share */
     // With no vehicle in the group, a clear picture.
     // An unbound texture reads as opaque black.
-    tex: (g, share) => (has[g] && out[g][share] ? out[g][share].tex : blank),
+    tex: (g: Group, share: 0 | 1) => (has[g] && out[g][share] ? (out[g][share] as Target).tex : blank),
   };
 }

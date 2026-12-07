@@ -2,7 +2,9 @@
 // A house, a barn and two grain bins ray-traced as lit solids; a windmill and a windbreak of trees.
 // The CPU part keeps each building's peak wind (damage.js sites) and throws debris as it fails.
 // The GLSL part draws each building by its damage: shingles and siding, the roof, the walls, the slab.
-import { damageSite, debrisThrow } from './damage.js';
+import { damageSite, debrisThrow, type DamageState, type DamageSite } from './damage.js';
+
+export interface FarmState { sites: DamageSite[]; done: number[]; u: Float32Array }
 
 /* ---------- the farm ---------- */
 // The farm's place in world metres: main.js drew it here first.
@@ -15,11 +17,11 @@ const STEPS = [[40, 50, 58, 68, 82], [36, 46, 54, 64, 76], [40, 56, 64], [50, 60
 const LOAD = [0.5, 0.6, 0.3, 0.5, 0.4];
 export const FARM_N = SITES.length;
 
-export function farmState(D) {
+export function farmState(D: DamageState): FarmState {
   return { sites: SITES.map(([x, z]) => damageSite(D, x, z)), done: SITES.map(() => 0), u: new Float32Array(8 * 4) };
 }
 // One step: a site that passes a stage throws its debris into the wind.
-export function farmStep(F, D, simT) {
+export function farmStep(F: FarmState, D: DamageState, simT: number) {
   F.sites.forEach((s, i) => {
     // Clear mends the site: its stages start again.
     if (s.peak <= 0) F.done[i] = 0;
@@ -30,7 +32,7 @@ export function farmStep(F, D, simT) {
   });
 }
 // Packs each site: peak wind, its direction x and z, and the time it last rose.
-export function farmUniforms(F) {
+export function farmUniforms(F: FarmState) {
   F.u.fill(0);
   F.sites.forEach((s, i) => F.u.set([s.peak, s.dx, s.dz, s.t], i * 4));
   return F.u;

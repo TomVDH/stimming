@@ -1,12 +1,12 @@
 // Tornado alley: the toy's module, loaded by index.html.
 // The shot, the bar, the supercell, and the lab's tornado (funnel.js) in its own pass.
 import './benchmode.js';
-import { initPage, whenVisible, reduced, stage as mark, pageReady, buildSteps, idle } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-import { environmentReady } from '../shared/environment.js';
-import { loadWatch } from '../shared/loadwatch.js';
-import { program, linked, target as glTarget, free, TRI_VS } from '../shared/gl.js';
-import { SKY, skyAt } from '../shared/sky.js';
+import { initPage, whenVisible, reduced, stage as mark, pageReady, buildSteps, idle } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { environmentReady } from '../../shared/environment.js';
+import { loadWatch } from '../../shared/loadwatch.js';
+import { program, linked, target as glTarget, free, TRI_VS } from '../../shared/gl.js';
+import { SKY, skyAt } from '../../shared/sky.js';
 import { paneBlur, GLASS_STEP, PANE_HEAD } from './pane.js';
 import { funnelFS, noiseVolume, spinLayers, at, densAt, labM, KNOB, KNOBS, MAX_FUNNELS } from './funnel.js';
 import { WHEAT_GLSL } from './wheat.js';
@@ -18,13 +18,48 @@ import { LINE_GLSL, lineState, lineReset, lineStep, lineUniforms } from './line.
 import { DAMAGE_GLSL, damageState, damageStep, damageReset, damageTex, debrisUniforms } from './damage.js';
 import { FARM_GLSL, farmState, farmStep, farmUniforms } from './farm.js';
 import { INFRA_GLSL, infraState, infraStep, infraReset, infraUniforms } from './infra.js';
+import type { Tor } from './funnel.js';
+
+interface Prog { p: WebGLProgram; v: WebGLShader; f: WebGLShader; u: Record<string, WebGLUniformLocation> }
+interface Target { tex: WebGLTexture; fb: WebGLFramebuffer; depth: WebGLRenderbuffer | null; w: number; h: number }
+type UniformBinding = [WebGLProgram, WebGLUniformLocation];
+type UniformArg = number | number[] | Float32Array;
+interface FunPair { m: Prog; r: Prog; u: Record<string, UniformBinding[]> }
+interface FunState {
+  n: number; prog: FunPair | null; progs: Record<string, FunPair | null | undefined>; mode: string;
+  noise: WebGLTexture | null; A: Target | null; B: Target | null; M?: Target | null;
+  farA: Target | null; farB: Target | null; farC: Target | null;
+  w: number; h: number; on: boolean; loopT: number; frame: number; fresh: boolean; farT: number; farDur: number;
+  farKey: string; farRow: number; farBusy: boolean; farHold: boolean; farReady: boolean; farLens: number[];
+  farFocA: number; farFocC: number;
+  [key: string]: unknown;
+}
+interface EnvState {
+  on: Record<string, boolean>; hour: number; tone: string; wind: number; fog: number; wet: number; zoom: number;
+  glass?: number | boolean; defocus?: number; grain?: number;
+  light: number[]; lightColor: number[];
+  [key: string]: string | number | boolean | number[] | Record<string, boolean> | undefined;
+}
+interface Env {
+  gl: WebGL2RenderingContext; state: EnvState; motion: { m: number[]; flow: number; speed: number };
+  paused: boolean; draw: (w?: number, h?: number) => void; touch: () => void;
+}
+interface QueryParams { has: (name: string) => boolean; get: (name: string) => string; set: (name: string, value: string) => void }
+interface EnvPass { fn: string; layers?: string[]; box?: boolean; on?: () => boolean }
+interface PackedFunnel { t: Tor; d: number; rb: number; nr: number[]; horn: number[]; dep: number; v: number[][] }
+interface PackState {
+  Z: Float32Array; NR: Float32Array; H: Float32Array; A: Float32Array; B: Float32Array; C: Float32Array;
+  D: Float32Array; E: Float32Array; F: Float32Array; ph: Float32Array; box?: number[];
+  [key: string]: Float32Array | number[] | undefined;
+}
+declare global { interface Window { __qa: unknown } }
 mark('libs');
 
-const stage = document.getElementById('stage');
+const stage = document.getElementById('stage')!;
 // ?bench: the timing run in bench.js. benchOff names the parts it switches off.
 const BENCH = new URLSearchParams(location.search).has('bench');
-const benchOff = new Set();
-const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const benchOff = new Set<string>();
+const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
 // The load watch shows each step, and the step a past load died in.
 const watch = loadWatch('tornado');
@@ -40,13 +75,22 @@ const F_SPEED = [6, 8, 10, 12, 14, 16];
 const F_LIFE = [55, 70, 85, 100, 115, 130];
 const MAX_TOR = 4;
 // Linear lookup in a per-level table at an eased level.
-const fAt = (tab, f) => { const i = Math.min(4, Math.floor(f)), u = clamp(f - i); return tab[i] + (tab[i + 1] - tab[i]) * u; };
+const fAt = (tab: number[], f: number) => { const i = Math.min(4, Math.floor(f)), u = clamp(f - i); return tab[i] + (tab[i + 1] - tab[i]) * u; };
 
 /* ---------- bar ---------- */
 // The hour for each Time choice. The sun stands behind the camera.
-const HOURS = { afternoon: 16, golden: 18.3, dusk: 19.4 };
-/** @type {{ rise: () => void, riseDur: (v: number) => void, riseTop: (v: number) => void, vehicles: () => void, f: (v: string) => void, add: () => void, clear: () => void, storm: (v: number) => void, time: (v: string) => void, lens: (v: string) => void, expo: (v: number) => void, tone: (v: string) => void, preset: (v: string, keepGrain?: boolean) => void, look: (k: string, v: number | boolean) => void, sunAz: (v: number) => void, base: (v: number) => void, tod: (v: number) => void, wind: (v: number) => void, windDir: (v: number) => void, god: (v: number) => void, buildUp: (v: number) => void, bakeFrom: (v: number) => void, deckReach: (v: number) => void, front: (v: number) => void, knob: (id: string, v: number) => void, knobCopy: () => void, knobReset: () => void, eye: (v: number) => void, funnel: (v: string) => void }} */
-const act = { rise() {}, riseDur() {}, riseTop() {}, vehicles() {}, f() {}, add() {}, clear() {}, storm() {}, time() {}, lens() {}, expo() {}, tone() {}, preset() {}, look() {}, sunAz() {}, base() {}, tod() {}, wind() {}, windDir() {}, god() {}, buildUp() {}, bakeFrom() {}, deckReach() {}, front() {}, knob() {}, knobCopy() {}, knobReset() {}, eye() {}, funnel() {} };
+const HOURS: Record<string, number> = { afternoon: 16, golden: 18.3, dusk: 19.4 };
+interface Actions {
+  rise: () => void; riseDur: (v: number) => void; riseTop: (v: number) => void; vehicles: () => void;
+  f: (v: string) => void; add: () => void; clear: () => void; storm: (v: number) => void;
+  time: (v: string) => void; lens: (v: string | number) => void; expo: (v: number) => void;
+  tone: (v: string) => void; preset: (v: string, keepGrain?: boolean) => void;
+  look: (k: string, v: number | boolean | string) => void; sunAz: (v: number) => void; base: (v: number) => void;
+  tod: (v: number) => void; wind: (v: number) => void; windDir: (v: number) => void; god: (v: number) => void;
+  buildUp: (v: number) => void; bakeFrom: (v: number) => void; deckReach: (v: number) => void; front: (v: number) => void;
+  knob: (id: string, v: number) => void; knobCopy: () => void; knobReset: () => void; eye: (v: number) => void; funnel: (v: string) => void;
+}
+const act: Actions = { rise() {}, riseDur() {}, riseTop() {}, vehicles() {}, f() {}, add() {}, clear() {}, storm() {}, time() {}, lens() {}, expo() {}, tone() {}, preset() {}, look() {}, sunAz() {}, base() {}, tod() {}, wind() {}, windDir() {}, god() {}, buildUp() {}, bakeFrom() {}, deckReach() {}, front() {}, knob() {}, knobCopy() {}, knobReset() {}, eye() {}, funnel() {} };
 const ui = initPage({ id: 'tornado', bar: {
   choice: { label: 'F-scale', display: 'stepper', value: 'F2', options: [0, 1, 2, 3, 4, 5].map(n => ({ value: `F${n}`, label: `F${n}`, key: String(n) })), onPick: v => act.f(v) },
   actions: [
@@ -113,11 +157,11 @@ const ui = initPage({ id: 'tornado', bar: {
     // The Tube group opens with the funnel's mode: the deck's cloud as a tube (Tom's default) or the analytic shells.
     // The key is new, so an old saved Shells gives way to the new default.
     ...KNOBS.flatMap(([group, id, label, min, max, step, value]) => [
-      ...(id === 'tbBands' ? [{ type: 'choice', group, id: 'funnelMode', label: 'Funnel', value: 'tube', persist: true, options: [
+      ...(id === 'tbBands' ? [{ type: 'choice' as const, group, id: 'funnelMode', label: 'Funnel', value: 'tube', persist: true, options: [
         { value: 'tube', label: 'Cloud tube' },
         { value: 'shells', label: 'Shells' },
-      ], onPick: v => act.funnel(v) }] : []),
-      { type: 'slider', group, id: 'k_' + id, label, min, max, step, value, persist: true, onInput: v => act.knob(id, v) },
+      ], onPick: (v: string) => act.funnel(v) }] : []),
+      { type: 'slider' as const, group, id: 'k_' + id, label, min, max, step, value, persist: true, onInput: (v: number) => act.knob(id, v) },
     ]),
     // The road scene: a pickup flees the storm, then two chasers rush in. Key V.
     { type: 'button', group: 'Road', id: 'vehicles', label: 'Vehicles', text: 'Run', onClick: () => act.vehicles() },
@@ -1416,12 +1460,10 @@ const rise = { u: 0, dir: 0, dur: 15, top: 35, hold: 0 };
 // The lens widens by this share at the top of the Rise.
 const RISE_WIDEN = 0.3;
 // A soft ease with flat ends.
-const easeRise = x => x * x * x * (x * (6 * x - 15) + 10);
+const easeRise = (x: number) => x * x * x * (x * (6 * x - 15) + 10);
 let storm = 0.85, fLevel = 2, visible = true, simT = 0, lastInput = 0, asleep = false;
 // Each tornado: its foot in metres, the eased and the set F level, its life state.
-/** @typedef {{ x: number, z: number, f: number, fT: number, cond: number, dust: number, form: number, low: number, desc: number, turn: number, rope: number, roping: boolean, age: number, life: number, seed: number, ph: Float32Array, zs: number, ds: number }} Tor */
-/** @type {Tor[]} */
-const tors = [];
+const tors: Tor[] = [];
 // The wind: its strength, 0 to 1, and its bearing as a world direction.
 // 0 degrees blows to the right; positive turns it toward the eye. The storm drifts with it.
 let wind = 0.85;
@@ -1444,7 +1486,7 @@ function torFeet() {
 const sun = [0, 0, 0], sunCol = [0, 0, 0], amb = [0, 0, 0];
 // The sun's bearing in radians: 0 is straight behind the eye. Dev sets it in degrees.
 let sunAz = 0.35;
-function setSun(hour) {
+function setSun(hour: number) {
   // Elevation in degrees: 25 in the afternoon, 1 at dusk, and on down below the horizon after 19:40.
   const el = clamp((19.6 - hour) / 3.6, -0.3, 1) * 25 * Math.PI / 180 + 0.015;
   const az = sunAz;
@@ -1471,7 +1513,7 @@ const ROAD_VP = 1 - GOLD;
 // The eye turns left until the road's vanishing point lies there.
 const yaw = () => Math.atan((ROAD_VP - 0.5) * aspect() / focal());
 // Camera space to world space, and back, about the vertical axis.
-const toWorld = (x, z, a = yaw()) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
+const toWorld = (x: number, z: number, a = yaw()) => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)];
 
 // The power line's state: leans, breaks and spark events.
 const line = lineState();
@@ -1490,22 +1532,22 @@ stage.prepend(canvas);
 // A GPU reset shows as a failure, during the compile or later.
 canvas.addEventListener('webglcontextlost', e => { watch.fail('the GPU reset (WebGL context lost)'); e.preventDefault(); });
 // An object pass fills the layers behind and in front of the funnels.
-const OBJ = fn => ({ fn, layers: ['tLayB', 'tLayF'], on: () => !benchOff.has('obj') });
+const OBJ = (fn: string): EnvPass => ({ fn, layers: ['tLayB', 'tLayF'], on: () => !benchOff.has('obj') });
 // The farm and the plain stand still, so each could draw only over its measured box.
 // The boxes stay off: the runner's box read stalls the loop (stimming-3p2g).
 const BOX = OBJ;
 // A pass that has nothing to draw skips its full-screen draws.
 // ?qa: __qa.passAll(true) draws every pass, to compare.
 let qaAll = false;
-const when = (pass, f) => ({ ...pass, on: () => (qaAll || f()) && (!pass.on || pass.on()) });
+const when = (pass: EnvPass, f: () => boolean): EnvPass => ({ ...pass, on: () => (qaAll || f()) && (!pass.on || pass.on()) });
 const anyVeh = () => { for (let i = 0; i < traf.uB.length; i += 4) if (traf.uB[i] > 0) return true; return false; };
 // The funnel pass: its program, the noise volume, two targets for the history, and its state.
-const fun = { n: 0, prog: null, progs: {}, mode: 'tube', noise: null, A: null, B: null, w: 0, h: 0, on: false, loopT: 0, frame: 0, fresh: true, farT: 0, farDur: 0 };
+const fun = { n: 0, prog: null, progs: {}, mode: 'tube', noise: null, A: null, B: null, w: 0, h: 0, on: false, loopT: 0, frame: 0, fresh: true, farT: 0, farDur: 0 } as FunState;
 // The load line: the scene link and the noise volume; the first frame ends it.
 const loadStep = buildSteps(2);
 // The build waits twice; no frame draws until the whole module has run.
 let booted = false;
-let env = null;
+let env: Env = null as unknown as Env;
 // The scene's uniforms: the passes and the vehicles' meshes both read them.
 const envU = {
   uSun: () => sun, uSunCol: () => sunCol, uAmb: () => amb,
@@ -1518,7 +1560,7 @@ const envU = {
   uPole: () => line.uPole, uSpan: () => line.uSpan, uArc: () => line.uArc, uArcK: () => line.uArcK, uFoot: () => line.uFoot, uCasc: () => line.uCasc, uVeh: () => traf.u, uVehB: () => traf.uB, uVehC: () => traf.uC, uFarm: () => farmUniforms(farmS), uDeb: () => dmg.uDeb, uDebB: () => dmg.uDebB, uFly: () => trees.uFly, uFlyB: () => trees.uFlyB, uInfra: () => inf.uInfra, uBale: () => inf.uBale, uBaleB: () => inf.uBaleB, uSwayPh: () => line.uSwayPh,
 };
 // The vehicles' mesh renderer (vdraw.js); it builds once the context exists.
-let vd = null;
+let vd: ReturnType<typeof vehDraw> | null = null;
 try {
   // The scene shader is large: the driver links it while the intro plays.
   watch.step('Compiling shaders');
@@ -1546,12 +1588,12 @@ try {
     active: () => booted && visible && !qaHold,
     onFrame: raw => { fun.loopT = performance.now(); step(Math.min(raw, 0.05)); },
     before: (w, h) => { damageTex(dmg, env.gl); debrisUniforms(dmg, simT); treesUniforms(trees, simT); infraUniforms(inf); lineUniforms(line, tors); trafficUniforms(traf, simT); funnelPass(w, h); bindNoise(); vd?.draw(w, h, traf, simT); sunFlare(); if (S.on.glass && nearBlur > 0) drops?.pass(w, h, env.motion, S, nearBlur); },
-    textures: { tTor: () => (fun.on ? fun.A.tex : null), tDmg: () => dmg.tex, tCarFB: () => vd?.tex('far', 0) ?? null, tCarFF: () => vd?.tex('far', 1) ?? null, tCarNB: () => vd?.tex('near', 0) ?? null, tCarNF: () => vd?.tex('near', 1) ?? null },
-    uniforms: envU,
-  });
+    textures: { tTor: () => (fun.on ? (fun.A as Target).tex : null), tDmg: () => dmg.tex, tCarFB: () => vd?.tex('far', 0) ?? null, tCarFF: () => vd?.tex('far', 1) ?? null, tCarNB: () => vd?.tex('near', 0) ?? null, tCarNF: () => vd?.tex('near', 1) ?? null },
+    uniforms: envU as unknown as Record<string, () => number | number[]>,
+  }) as unknown as Env;
 } catch (err) {
   watch.fail(err);
-  /** @type {HTMLElement} */ (stage.querySelector('.fail')).hidden = false;
+  stage.querySelector<HTMLElement>('.fail')!.hidden = false;
   ui.hideControls?.();
   mark('first-frame');
   throw err;
@@ -1567,7 +1609,8 @@ S.frame = false;
 // Stimmings is the tuned shot. Photoreal reads as a camera on the plain:
 // a harder sun over a dimmer sky, a daylight white balance, a camera's saturation,
 // more contrast, a faint wide lens glare, a natural lens falloff and fine grain.
-const LOOKS = {
+interface LookPreset { sunK: number; skyK: number; expoK: number; wb: number[]; sat: number; con: number; bloom: number; thr: number; vig: number; grain: number; tintK: number }
+const LOOKS: Record<string, LookPreset> = {
   stimming: { sunK: 1, skyK: 1, expoK: 1, wb: [1, 1, 1], sat: 1, con: 1, bloom: 0.18, thr: 1.4, vig: 0.38, grain: 0.035, tintK: 0 },
   photoreal: { sunK: 1.3, skyK: 0.85, expoK: 1, wb: [0.92, 1, 1.12], sat: 0.85, con: 1.15, bloom: 0.07, thr: 0.6, vig: 0.22, grain: 0.02, tintK: 3 },
 };
@@ -1600,10 +1643,10 @@ function rainAim() {
 
 /* ---------- the sun's flare ---------- */
 // The storm's shape in camera km, as the scene's GLSL has it, with no noise: for the sun's cover.
-const sstep = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
-const smin = (a, b, k) => { const h = clamp(0.5 + 0.5 * (b - a) / k); return b + (a - b) * h - k * h * (1 - h); };
-const mixN = (a, b, t) => a + (b - a) * t;
-function stormShapeJS(x, y, z) {
+const sstep = (a: number, b: number, x: number) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+const smin = (a: number, b: number, k: number) => { const h = clamp(0.5 + 0.5 * (b - a) / k); return b + (a - b) * h - k * h * (1 - h); };
+const mixN = (a: number, b: number, t: number) => a + (b - a) * t;
+function stormShapeJS(x: number, y: number, z: number) {
   const g = storm, gT = Math.max(g, 0.6), B = baseNow(), top = mixN(8, 12.5, gT);
   const T = [-4.3, -23], SH = [1, -13], SR = [15, 9];
   const qx = x - T[0] - 0.28 * (y - B), qz = z - T[1] + 0.12 * (y - B);
@@ -1660,19 +1703,19 @@ const FUN_RES = 0.35;
 // ?bench sets another share for one part; 0 gives FUN_RES back.
 let benchRes = 0;
 const gl = env.gl;
-vd = vehDraw(gl, { scene: SCENE, uniforms: envU, textures: { tTor: () => (fun.on ? fun.A.tex : null), tDmg: () => dmg.tex }, hour: () => S.hour });
+vd = vehDraw(gl, { scene: SCENE, uniforms: envU, textures: { tTor: () => (fun.on ? (fun.A as Target).tex : null), tDmg: () => dmg.tex }, hour: () => S.hour });
 // The pane's drops, out of focus: the focus is on the far plain.
 const drops = paneBlur(gl);
 // The pass compiles beside the first frames; until then the plain shows no funnel.
 // The poll waits on a timer, so a background tab still finishes the link.
 // Each funnel mode has its own program; the Cloud tube compiles when first picked.
-function useFunnel(mode) {
+function useFunnel(mode: string) {
   fun.mode = mode;
   if (fun.progs[mode]) { fun.prog = fun.progs[mode]; fun.fresh = true; env.touch(); return; }
   if (fun.progs[mode] === null) return;
   fun.progs[mode] = null;
   // D3D11 compiles the march and the rest far faster apart; an integer target carries the march's result.
-  const fs = part => program(gl, TRI_VS, funnelFS(SKY, SHARED, mode === 'tube', part));
+  const fs = (part: '' | 'march' | 'post') => program(gl, TRI_VS, funnelFS(SKY, SHARED, mode === 'tube', part));
   const set = { m: fs('march'), r: fs('post') };
   linked(gl, set, { wait: () => new Promise(r => setTimeout(r, 30)) })
     .then(set => { const P = funPair(set); fun.progs[mode] = P; if (fun.mode === mode) { fun.prog = P; fun.fresh = true; } env.touch(); })
@@ -1680,19 +1723,19 @@ function useFunnel(mode) {
 }
 // The funnel's programs: the march (m) and the rest (r).
 // P.u maps a uniform's name to its place in each program that has it.
-function funPair({ m, r }) {
-  const u = new Proxy({}, { get: (_, name) => [m, r].filter(q => q.u[name] != null).map(q => [q.p, q.u[name]]) });
+function funPair({ m, r }: { m: Prog; r: Prog }): FunPair {
+  const u = new Proxy({} as Record<string, UniformBinding[]>, { get: (_, name) => [m, r].filter(q => q.u[name as string] != null).map(q => [q.p, q.u[name as string]]) });
   // The march's result sits on unit 9.
   gl.useProgram(r.p);
   gl.uniform1i(r.u.tMarch, 9);
   return { m, r, u };
 }
 // Sets one uniform in each funnel program that has it: funU.uniform1f(u.uT, simT).
-const funU = new Proxy({}, { get: (_, fn) => (at, ...v) => { for (const [prog, loc] of at) { gl.useProgram(prog); gl[fn](loc, ...v); } } });
+const funU = new Proxy({} as Record<string, (at: UniformBinding[], ...v: UniformArg[]) => void>, { get: (_, fn) => (at: UniformBinding[], ...v: UniformArg[]) => { for (const [prog, loc] of at) { gl.useProgram(prog); (gl as unknown as Record<string, (loc: WebGLUniformLocation, ...v: UniformArg[]) => void>)[fn as string](loc, ...v); } } });
 // Draws the funnel into fb, at the viewport already set.
 // The march draws into its own target first; the rest reads it.
-function funDraw(fb) {
-  const P = fun.prog;
+function funDraw(fb: WebGLFramebuffer | null) {
+  const P = fun.prog as FunPair;
   // The target is made on unit 9, its own: it must not unbind a picture the draw reads.
   gl.activeTexture(gl.TEXTURE9);
   if (!fun.M || fun.M.w !== fun.w || fun.M.h !== fun.h) { free(gl, fun.M); fun.M = glTarget(gl, fun.w, fun.h, { format: gl.RGBA32UI, filter: gl.NEAREST }); }
@@ -1708,7 +1751,7 @@ act.funnel = v => useFunnel(v === 'shells' ? 'shells' : 'tube');
 // The old key held the old default; it goes.
 try { localStorage.removeItem('stimming.tornado.funnel'); } catch { /* no storage */ }
 // QA: ?funnel=shells picks the Shells for one load.
-act.funnel(new URLSearchParams(location.search).get('funnel') || ui.setting('funnelMode')?.value || 'tube');
+act.funnel((new URLSearchParams(location.search).get('funnel') || ui.setting('funnelMode')?.value || 'tube') as string);
 // The storm's noise volume: the scene pass reads it from the first frame.
 // It is a CPU build; the wait lets the intro paint a frame first.
 watch.step('Building the storm');
@@ -1722,25 +1765,25 @@ function bindNoise() {
 }
 // The cloud base over a point in camera metres, lower in each tornado's pit. baseAt() in the GLSL holds the same curve.
 // pits holds each pit's centre in camera km, radius and depth in km.
-function deckAt(cx, cz, pits) {
+function deckAt(cx: number, cz: number, pits: number[][]) {
   let b = baseNow();
   for (const [px, pz, R, dep] of pits) b = Math.min(b, baseNow() - dep * (1 - sstep(R * 0.57, R * 1.33, Math.hypot(cx * 0.001 - px, cz * 0.001 - pz))));
   return b * 1000;
 }
 // A tornado's pit: it deepens as its whirl forms, to 0.55 km under the base.
-const pitOf = t => {
+const pitOf = (t: Tor) => {
   const f = t.f, reachF = (1.5 + 3 * f / 5) * KNOB.spR;
   // A young storm's thin deck has no pits.
   return [(0.6 + 0.35 * reachF) * (0.6 + 0.4 * storm), 0.55 * sstep(0, 1, t.low) * sstep(0.15, 0.7, storm)];
 };
-const pk = { Z: new Float32Array(MAX_FUNNELS * 4), NR: new Float32Array(MAX_FUNNELS * 4), H: new Float32Array(MAX_FUNNELS * 4), A: new Float32Array(16), B: new Float32Array(16), C: new Float32Array(16), D: new Float32Array(16), E: new Float32Array(16), F: new Float32Array(16), ph: new Float32Array(MAX_FUNNELS * 14) };
+const pk: PackState = { Z: new Float32Array(MAX_FUNNELS * 4), NR: new Float32Array(MAX_FUNNELS * 4), H: new Float32Array(MAX_FUNNELS * 4), A: new Float32Array(16), B: new Float32Array(16), C: new Float32Array(16), D: new Float32Array(16), E: new Float32Array(16), F: new Float32Array(16), ph: new Float32Array(MAX_FUNNELS * 14) };
 // Packs the tornadoes nearest first and finds their box on the target. Returns the count.
 // The wind's direction in camera space, for the funnels' lean and bow.
 const windC = [1, 0];
-function packFunnels(rw, rh) {
+function packFunnels(rw: number, rh: number) {
   const a = yaw(), co = Math.cos(a), si = Math.sin(a), foc = focal(), asp = rw / rh, hz = horizon();
   windC[0] = windDir[0] * co - windDir[1] * si; windC[1] = windDir[0] * si + windDir[1] * co;
-  const list = [];
+  const list: PackedFunnel[] = [];
   let x0 = rw, y0 = rh, x1 = 0, y1 = 0;
   // Each tornado's top and pit first: a funnel's height hangs from the pits round it.
   const tops = tors.map(t => {
@@ -1763,7 +1806,7 @@ function packFunnels(rw, rh) {
     const bow = wind * (350 + (50 - 350) * f / 5) * (0.7 + 0.6 * gust) * (1 - clamp(t.rope));
     const Rb = Math.max(r * Math.max(flare * 2, 2.6), (rTop * 1.9 + 20) * 1.3) + lean + bow + at('sway', f) * KNOB.sway * 2 + 140 + 1300 * clamp(t.rope);
     // The horn's top radius and the near deck's reach, in km, as funnel.js finds them.
-    const ss = (e0, e1, x) => { const k = clamp((x - e0) / (e1 - e0)); return k * k * (3 - 2 * k); };
+    const ss = (e0: number, e1: number, x: number) => { const k = clamp((x - e0) / (e1 - e0)); return k * k * (3 - 2 * k); };
     const fs = ss(0, 1, f / 5), wallRad = Math.max((0.9 + 1.5 * fs) * lm, rTop * 1.7);
     const hornA = clamp(rTop * (0.9 - 0.4 * fs) + 20, rTop * 0.25, Math.max(wallRad * 0.85 - rTop, rTop * 0.25));
     const rTopKm = (rTop + hornA) * 0.001, nearR = Math.max(rTopKm * 1.6 + 0.4, 0.9);
@@ -1806,7 +1849,7 @@ function packFunnels(rw, rh) {
   pk.NR.fill(0);
   pk.H.fill(0);
   list.slice(0, MAX_FUNNELS).forEach(({ t, v, rb, nr, horn, dep }, i) => {
-    ['A', 'B', 'C', 'D', 'E', 'F'].forEach((k, j) => pk[k].set(v[j], i * 4));
+    ['A', 'B', 'C', 'D', 'E', 'F'].forEach((k, j) => (pk[k] as Float32Array).set(v[j], i * 4));
     pk.ph.set(t.ph, i * 14);
     pk.Z.set([t.seed * 37.1, t.seed * 53.7, KNOB.spTwist, 0.01 + dep], i * 4);
     pk.NR.set(nr, i * 4);
@@ -1853,11 +1896,10 @@ const plainLit = () => 1 - 0.92 * sstep(0.05, 0.85, storm);
 const greenK = () => sstep(0.3, 0.5, storm) * (1 - sstep(0.62, 0.85, storm));
 // The opening build-up: the storm grows from nothing to its set level on a gentle in-out sine ease.
 // Touching Storm stops it. Past 0.67 the first tornado touches down on its own.
-/** @type {{ t: number, dur: number, to: number, spawned: boolean } | null} */
-let build = null;
+let build: { t: number; dur: number; to: number; spawned: boolean } | null = null;
 // Long, soft ends and no fast middle.
-const easeSine = x => 0.5 - 0.5 * Math.cos(Math.PI * x);
-function bakeFar(u, rw, rh, n) {
+const easeSine = (x: number) => 0.5 - 0.5 * Math.cos(Math.PI * x);
+function bakeFar(u: Record<string, UniformBinding[]>, rw: number, rh: number, n: number) {
   // The key holds the whole projection: a new aspect with the same buffer moves the deck on screen.
   // Storm counts in steps of 0.02: the build-up moves it every frame.
   // During the Rise the eye and the lens leave the key: the far field is read through its own lens.
@@ -1884,14 +1926,14 @@ function bakeFar(u, rw, rh, n) {
   funU.uniform2f(u.uJit, 0, 0);
   // tFar points away from the target: on unit 0 it could meet farB and make a feedback loop.
   // That loop drops the draw, and the far field came out empty on the first load.
-  gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, fun.farA.tex); funU.uniform1i(u.tFar, 7);
-  gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, fun.farC.tex); funU.uniform1i(u.tFarPrev, 8);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, fun.farB.fb);
+  gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, (fun.farA as Target).tex); funU.uniform1i(u.tFar, 7);
+  gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, (fun.farC as Target).tex); funU.uniform1i(u.tFarPrev, 8);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, (fun.farB as Target).fb);
   gl.viewport(0, 0, rw, rh);
   // The first bake, or a still page, bakes whole; a running page bakes one slice a frame.
   // A slice is every eighth row, not a band: a band across the horizon cost far more and hitched.
-  if (whole) { funU.uniform1i(u.uSlice, -1); funDraw(fun.farB.fb); fun.farRow = FAR_STRIPS; }
-  else { funU.uniform1i(u.uSlice, fun.farRow); funDraw(fun.farB.fb); fun.farRow++; }
+  if (whole) { funU.uniform1i(u.uSlice, -1); funDraw((fun.farB as Target).fb); fun.farRow = FAR_STRIPS; }
+  else { funU.uniform1i(u.uSlice, fun.farRow); funDraw((fun.farB as Target).fb); fun.farRow++; }
   // A finished bake fades in over the last one: no step shows, during the build-up or a drag.
   if (fun.farRow >= FAR_STRIPS) {
     [fun.farC, fun.farA, fun.farB] = [fun.farA, fun.farB, fun.farC];
@@ -1907,13 +1949,13 @@ function bakeFar(u, rw, rh, n) {
   funU.uniform1f(u.uTorOn, n ? 1 : 0);
 }
 // Draws every tornado into the funnel target. The runner calls it before its passes.
-function funnelPass(w, h) {
+function funnelPass(w: number, h: number) {
   fun.on = false;
   if (!fun.prog || !visible) return;
   fun.noise ||= noiseVolume(gl);
   const rw = Math.max(32, Math.round(w * (benchRes || FUN_RES))), rh = Math.max(32, Math.round(h * (benchRes || FUN_RES)));
   if (rw !== fun.w || rh !== fun.h) {
-    for (const k of ['A', 'B', 'farA', 'farB', 'farC']) free(gl, fun[k]);
+    for (const k of ['A', 'B', 'farA', 'farB', 'farC']) free(gl, fun[k] as Target | null);
     fun.A = glTarget(gl, rw, rh, { clear: true }); fun.B = glTarget(gl, rw, rh, { clear: true });
     fun.farA = glTarget(gl, rw, rh, { clear: true }); fun.farB = glTarget(gl, rw, rh, { clear: true }); fun.farC = glTarget(gl, rw, rh, { clear: true });
     fun.w = rw; fun.h = rh; fun.fresh = true; fun.farKey = '';
@@ -1924,12 +1966,12 @@ function funnelPass(w, h) {
   // A still page bakes the far field whole, at once.
   fun.farHold = !hist;
   const P = fun.prog, u = P.u;
-  gl.bindFramebuffer(gl.FRAMEBUFFER, fun.B.fb);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, (fun.B as Target).fb);
   gl.viewport(0, 0, rw, rh);
   gl.disable(gl.BLEND);
   gl.disable(gl.SCISSOR_TEST);
   // Units 0 to 4 belong to the runner; the pass uses 5 and 6.
-  gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, fun.A.tex); funU.uniform1i(u.tPrev, 5);
+  gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, (fun.A as Target).tex); funU.uniform1i(u.tPrev, 5);
   gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_3D, fun.noise); funU.uniform1i(u.tNoise, 6);
   const sk = skyAt(S.hour);
   funU.uniform2f(u.uRes, rw, rh);
@@ -1957,7 +1999,7 @@ function funnelPass(w, h) {
   funU.uniform1f(u.uCamH, camH);
   funU.uniform2f(u.uWindC, windC[0], windC[1]);
   funU.uniform1f(u.uWind, wind);
-  for (const k of ['A', 'B', 'C', 'D', 'E', 'F']) funU.uniform4fv(u['uT' + k], pk[k]);
+  for (const k of ['A', 'B', 'C', 'D', 'E', 'F']) funU.uniform4fv(u['uT' + k], pk[k] as Float32Array);
   funU.uniform2fv(u.uPhs, pk.ph);
   // The storm GLSL reads every tornado too: the horns' calm and shade.
   funU.uniform1f(u.uTorOn, n ? 1 : 0); funU.uniform4fv(u.uTorZ, pk.Z); funU.uniform4fv(u.uTorN, pk.NR); funU.uniform4fv(u.uTorH, pk.H);
@@ -1967,23 +2009,23 @@ function funnelPass(w, h) {
   bakeFar(u, rw, rh, n);
   funU.uniform1i(u.uMode, 0);
   funU.uniform1f(u.uFarD, farD);
-  gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, fun.farA.tex); funU.uniform1i(u.tFar, 7);
-  gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, fun.farC.tex); funU.uniform1i(u.tFarPrev, 8);
+  gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, (fun.farA as Target).tex); funU.uniform1i(u.tFar, 7);
+  gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, (fun.farC as Target).tex); funU.uniform1i(u.tFarPrev, 8);
   funU.uniform1f(u.uFarK, fun.farDur > 0 ? clamp((performance.now() - fun.farT) / fun.farDur) : 1);
   funU.uniform2f(u.uFarFoc, fun.farFocA ?? focal(), fun.farFocC ?? fun.farFocA ?? focal());
   // A running page blends each frame into a long history: the march's grain averages out.
   // A still frame has no history: it averages four jittered draws of its own.
   const subs = hist || first ? 1 : 4;
   for (let k = 0; k < subs; k++) {
-    if (k) { [fun.A, fun.B] = [fun.B, fun.A]; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, fun.A.tex); }
+    if (k) { [fun.A, fun.B] = [fun.B, fun.A]; gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, (fun.A as Target).tex); }
     const j = hist ? fr : k, on = hist || k > 0;
     // The R2 sequence spreads the sub-pixel offsets over both axes.
     // The old pair (0.618, 0.382) sums to 1: every offset lay on one diagonal.
     funU.uniform2f(u.uJit, on ? ((j * 0.7548776662) % 1) - 0.5 : 0, on ? ((j * 0.5698402910) % 1) - 0.5 : 0);
     funU.uniform1f(u.uBlend, hist ? 0.35 : 1 / (k + 1));
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fun.B.fb);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, (fun.B as Target).fb);
     gl.viewport(0, 0, rw, rh);
-    if (!benchOff.has('storm')) funDraw(fun.B.fb);
+    if (!benchOff.has('storm')) funDraw((fun.B as Target).fb);
   }
   // The runner wants the context in its default state.
   gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_3D, null);
@@ -1996,7 +2038,7 @@ function funnelPass(w, h) {
 }
 
 // One tornado's life: dust spins up, the funnel lowers, it travels, then ropes out.
-function live(t, dt) {
+function live(t: Tor, dt: number) {
   t.age += dt;
   // A new F level eases in over several seconds.
   t.f += (t.fT - t.f) * (1 - Math.exp(-dt / 5));
@@ -2037,11 +2079,11 @@ function live(t, dt) {
   keepOff(t);
 }
 // A tornado comes as near as 500 m; a big one stops 100 m past its dust.
-const nearMin = t => { const r0 = at('r0', t.f) * KNOB.width; return Math.max(500, r0 * (2.2 - 1.02 * t.f / 5) + 120); };
+const nearMin = (t: Tor) => { const r0 = at('r0', t.f) * KNOB.width; return Math.max(500, r0 * (2.2 - 1.02 * t.f / 5) + 120); };
 // A held tornado walks to its goal, slow and heavy: 12 to 45 m/s with F.
 // It eases in over 2 s and slows over its last 150 m.
-function walkTo(t, dt) {
-  const g = t.goal, dx = g.x - t.x, dz = g.z - t.z, d = Math.hypot(dx, dz);
+function walkTo(t: Tor, dt: number) {
+  const g = t.goal as { x: number; z: number }, dx = g.x - t.x, dz = g.z - t.z, d = Math.hypot(dx, dz);
   const top = 12 + 6.6 * t.f, want = Math.min(top, top * d / 150);
   t.v = (t.v || 0) + (want - (t.v || 0)) * (1 - Math.exp(-dt / 2));
   const k = Math.min(1, t.v * dt / Math.max(d, 1e-3));
@@ -2052,7 +2094,7 @@ function walkTo(t, dt) {
 // The farthest a tornado stands, in metres: inside the live march.
 // It stays half a kilometre short of the crossover to the baked far field.
 const farMax = () => Math.max(1500, farD * 1000 - Math.max(750, 125 * farD) - 500);
-function keepOff(t) {
+function keepOff(t: Tor) {
   const d = Math.hypot(t.x, t.z), m = nearMin(t), M = Math.max(m, farMax());
   if (d < m) { t.x *= m / Math.max(d, 1); t.z *= m / Math.max(d, 1); }
   else if (d > M) { t.x *= M / d; t.z *= M / d; }
@@ -2061,7 +2103,7 @@ function keepOff(t) {
 // The Rise moves the eye and the lens; reduced motion jumps to the end.
 // Lightning far off: rare bursts 15 to 50 km out, every 8 to 30 s, never near the eye.
 // Most strike the ground; some flash inside the cloud. A burst is two or three strokes over 0.4 s.
-const bolt = { next: 8 + 14 * Math.random(), t0: -9, strokes: [], top: new Float32Array(3), foot: new Float32Array(3), u: new Float32Array(4) };
+const bolt: { next: number; t0: number; strokes: number[][]; top: Float32Array; foot: Float32Array; u: Float32Array } = { next: 8 + 14 * Math.random(), t0: -9, strokes: [], top: new Float32Array(3), foot: new Float32Array(3), u: new Float32Array(4) };
 function boltStep() {
   if (reduced()) { bolt.u[0] = 0; return; }
   if (simT >= bolt.next && storm > 0.5) {
@@ -2086,7 +2128,7 @@ function boltStep() {
   for (const [t, L] of bolt.strokes) { const x = age - t; if (x >= 0) k = Math.max(k, L * Math.exp(-x / 0.06) * (0.8 + 0.2 * Math.sin(x * 150))); }
   bolt.u[0] = k > 0.01 ? k * Math.min(1, (storm - 0.5) * 4) : 0;
 }
-function riseStep(dt) {
+function riseStep(dt: number) {
   if (!rise.dir) return;
   if (rise.dir > 0 && rise.u >= 1) {
     // At the top it holds 4 s, then eases back.
@@ -2099,18 +2141,18 @@ function riseStep(dt) {
 // A close pass shakes the whole frame, as a hand-held camera; reduced motion keeps it still.
 // The frame moves as one, so the baked far field and the funnels stay in register.
 // It zooms in a little while it shakes: the stage clips, so no edge shows.
-function shakeFrame(dt) {
+function shakeFrame(dt: number) {
   const k = reduced() ? 0 : Math.min(trafficShake(traf, simT, dt, camH), 1.2);
   if (k < 1e-3) { if (canvas.style.transform) canvas.style.transform = ''; return; }
   // Three detuned sines per axis: buffeting at 5 to 11 Hz over a slower sway.
-  const n = (a, b, c) => 0.5 * Math.sin(simT * a + c) + 0.35 * Math.sin(simT * b + c * 1.7) + 0.15 * Math.sin(simT * 13 + c * 2.3);
+  const n = (a: number, b: number, c: number) => 0.5 * Math.sin(simT * a + c) + 0.35 * Math.sin(simT * b + c * 1.7) + 0.15 * Math.sin(simT * 13 + c * 2.3);
   const amp = k * 7, rot = k * 0.35;
   const x = n(41, 67, 1) * amp, y = n(53, 29, 4) * amp, r = n(37, 23, 9) * rot;
   const W = canvas.clientWidth, H = canvas.clientHeight, m = Math.max(1, Math.min(W, H));
   const sc = 1 + (2 * amp) / m + Math.sin((rot * Math.PI) / 180) * (Math.max(W, H) / m + 1);
   canvas.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${r.toFixed(3)}deg) scale(${sc.toFixed(4)})`;
 }
-function step(dt) {
+function step(dt: number) {
   simT += dt;
   riseStep(dt);
   boltStep();
@@ -2146,7 +2188,7 @@ function wake() {
 
 /* ---------- placing funnels ---------- */
 // The ground point under a screen point, kept under the storm's reach.
-function groundAt(clientX, clientY) {
+function groundAt(clientX: number, clientY: number) {
   const r = canvas.getBoundingClientRect();
   const asp = r.width / r.height, foc = focal();
   const sx = ((clientX - r.left) / r.width - 0.5) * asp, sy = (1 - (clientY - r.top) / r.height) - horizon();
@@ -2175,7 +2217,7 @@ function capUI() {
   const c = drag ? 'grabbing' : hover && !hover.roping ? 'grab' : full() ? 'not-allowed' : '';
   if (canvas.style.cursor !== c) canvas.style.cursor = c;
 }
-function touchDown(x, z) {
+function touchDown(x: number, z: number) {
   if (full()) return;
   const still = reduced();
   tors.push({ x, z, f: fLevel, fT: fLevel, cond: still ? at('cond', fLevel) : 0, dust: still ? 1 : 0, form: still ? 1 : 0, low: still ? 1 : 0, desc: still ? 1 : 0, turn: 0, rope: 0, roping: false, age: 0, life: F_LIFE[Math.round(fLevel)] * (0.85 + 0.3 * Math.random()), seed: Math.random(), ph: new Float32Array(14), zs: 28, ds: 20 });
@@ -2183,24 +2225,24 @@ function touchDown(x, z) {
   wake();
 }
 // The tornado nearest a screen point, if the point is near enough.
-function tornadoAt(clientX, clientY) {
+function tornadoAt(clientX: number, clientY: number) {
   const g = groundAt(clientX, clientY);
-  let best = null, bd = Infinity;
+  let best: Tor | null = null, bd = Infinity;
   for (const t of tors) {
     const d = Math.hypot(t.x - g.x, t.z - g.z);
     if (d < bd && d < Math.max(300, at('r0', t.fT) * KNOB.width * 3.2, Math.hypot(t.x, t.z) * 0.09)) { bd = d; best = t; }
   }
   return best;
 }
-function ropeOut(t) { if (t && !t.roping) { t.roping = true; if (reduced()) { t.rope = 2; t.desc = 0; t.low = 0; t.form = 0; } wake(); } }
-function setF(t, f) {
+function ropeOut(t: Tor | null) { if (t && !t.roping) { t.roping = true; if (reduced()) { t.rope = 2; t.desc = 0; t.low = 0; t.form = 0; } wake(); } }
+function setF(t: Tor | null | undefined, f: number) {
   if (!t || t.roping) return;
   t.fT = clamp(f, 0, 5);
   if (reduced()) t.f = t.fT;
   wake();
 }
-let hover = null;
-let drag = null;
+let hover: Tor | null = null;
+let drag: Tor | null = null;
 canvas.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
   const g = groundAt(e.clientX, e.clientY);
@@ -2267,12 +2309,12 @@ act.time = v => { act.tod(HOURS[v] ?? HOURS.golden); ui.setting('tod')?.set(S.ho
 act.tod = v => { S.hour = clamp(+v || HOURS.golden, 14, 21); setSun(S.hour); wake(); };
 act.lens = v => { lensMM = +v || 35; wake(); };
 // Each curve's own gain sets the scene's level; Exposure trims both.
-const TONE_GAIN = { film: 1, aces: 1.1 };
+const TONE_GAIN: Record<string, number> = { film: 1, aces: 1.1 };
 let expoTrim = 1;
 act.expo = v => { expoTrim = +v || 1; S.expo = expoTrim * TONE_GAIN[S.tone] * LOOK_NOW.expoK; wake(); };
 act.tone = v => { S.tone = v === 'film' ? 'film' : 'aces'; act.expo(expoTrim); };
 // Each Window row and the runner value it sets. The scene draws the rain itself.
-const LOOK = { glass: 'glass', wet: 'wet', fog: 'fog', bokeh: 'defocus', grain: 'grain' };
+const LOOK: Record<string, 'glass' | 'wet' | 'fog' | 'defocus' | 'grain'> = { glass: 'glass', wet: 'wet', fog: 'fog', bokeh: 'defocus', grain: 'grain' };
 act.look = (id, v) => {
   if (id === 'glass') S.on.glass = v === true || v === '1' || v === 1;
   else if (id === 'rain') rain = clamp(+v || 0);
@@ -2308,7 +2350,7 @@ act.sunAz = v => { sunAz = v * Math.PI / 180; setSun(S.hour); wake(); };
 
 /* ---------- start ---------- */
 // QA: ?lens=85 picks the lens for one load.
-const qs0 = new URLSearchParams(location.search);
+const qs0 = new URLSearchParams(location.search) as QueryParams;
 storm = ui.slider?.value ?? storm;
 // QA: ?time=golden picks the time for one load; Settings keep Tom's choice.
 // The hour: ?tod for one load, else Dev's saved Time of day, else the Time choice's hour.
@@ -2346,7 +2388,7 @@ if (qs0.has('storm')) act.storm(clamp(+qs0.get('storm'), 0, 1));
 // QA: ?sunaz=20 sets the sun's bearing for one load.
 act.sunAz(qs0.has('sunaz') ? +qs0.get('sunaz') : ui.setting('sunAz')?.value ?? 20);
 // QA can start with funnels down: ?tor=F3,F5 places them under the wall cloud.
-const qs = new URLSearchParams(location.search);
+const qs = new URLSearchParams(location.search) as QueryParams;
 // ?bench places three F4.5 and runs them 50 s on, unless the address says otherwise.
 if (BENCH && !qs.has('tor')) { qs.set('tor', 'F4.5,F4.5,F4.5'); if (!qs.has('age')) qs.set('age', '50'); }
 if (qs.has('tor')) for (const f of qs.get('tor').split(',')) { fLevel = clamp(parseFloat(f.replace(/[^\d.]/g, '')) || 0, 0, 5); act.add(); }
@@ -2354,7 +2396,7 @@ if (qs.has('tor')) for (const f of qs.get('tor').split(',')) { fLevel = clamp(pa
 if (qs.has('near') && tors.length) { const [x, z] = toWorld(-900, -1000 * +qs.get('near')); Object.assign(tors[tors.length - 1], { x, z }); }
 // QA: ?line=1.6 puts the newest tornado 1.6 km out, left of the power line, drifting into it.
 if (qs.has('line') && tors.length) Object.assign(tors[tors.length - 1], { x: -400, z: -1000 * +qs.get('line') });
-const qaRun = sec => { for (let k = 0, n = sec * 20; k < n; k++) { simT += 0.05; tors.forEach(t => live(t, 0.05)); lineStep(line, tors, 0.05, simT, wind, storm); damageStep(dmg, tors, simT); treesStep(trees, simT); farmStep(farmS, dmg, simT); infraStep(inf, dmg, tors, 0.05, simT, traf); } };
+const qaRun = (sec: number) => { for (let k = 0, n = sec * 20; k < n; k++) { simT += 0.05; tors.forEach(t => live(t, 0.05)); lineStep(line, tors, 0.05, simT, wind, storm); damageStep(dmg, tors, simT); treesStep(trees, simT); farmStep(farmS, dmg, simT); infraStep(inf, dmg, tors, 0.05, simT, traf); } };
 if (qs.has('age')) qaRun(+qs.get('age'));
 // QA: ?rope=6 starts the rope-out, then runs 6 s on.
 if (qs.has('rope')) { tors.forEach(t => { t.roping = true; }); qaRun(+qs.get('rope')); }
@@ -2370,7 +2412,7 @@ if (qs.has('rope')) { tors.forEach(t => { t.roping = true; }); qaRun(+qs.get('ro
 }
 // QA: GPU time per frame, or of the funnel pass alone, from timer queries.
 // The frame holds px pixels at the canvas's own shape, so runs compare at one size.
-async function gpuTime(n = 20, part = 'frame', px = 1.8e6) {
+async function gpuTime(n = 20, part: string = 'frame', px = 1.8e6) {
   const k = Math.sqrt(px / (canvas.clientWidth * canvas.clientHeight));
   const fw = Math.round(canvas.clientWidth * k), fh = Math.round(canvas.clientHeight * k);
   // The loop stops while the queries run, so no other frame shares the GPU.
@@ -2380,9 +2422,9 @@ async function gpuTime(n = 20, part = 'frame', px = 1.8e6) {
   if (part === 'pass') funnelPass(fw, fh); else env.draw(fw, fh);
   const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
   if (!ext) return null;
-  const list = [];
+  const list: WebGLQuery[] = [];
   for (let i = 0; i < n; i++) {
-    const q = gl.createQuery();
+    const q = gl.createQuery() as WebGLQuery;
     // Each timed frame counts as a running one: one draw with history, not a still's four.
     fun.loopT = performance.now();
     gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
@@ -2393,7 +2435,7 @@ async function gpuTime(n = 20, part = 'frame', px = 1.8e6) {
     await new Promise(r => setTimeout(r, 20));
   }
   // A hidden pane can leave queries pending: wait for each, and drop the ones that never land.
-  const avail = q => gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE);
+  const avail = (q: WebGLQuery) => gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE);
   for (let k = 0; k < 300 && !list.every(avail); k++) await new Promise(r => setTimeout(r, 20));
   qaHold = false;
   env.touch();
@@ -2406,7 +2448,7 @@ async function gpuTime(n = 20, part = 'frame', px = 1.8e6) {
 }
 // QA: the same timing by the wall clock, each frame waited out with a pixel read.
 // It counts the CPU's share too; timer queries can stall in a hidden pane.
-async function syncTime(n = 20, part = 'frame', px = 1.8e6) {
+async function syncTime(n = 20, part: string = 'frame', px = 1.8e6) {
   const k = Math.sqrt(px / (canvas.clientWidth * canvas.clientHeight));
   const fw = Math.round(canvas.clientWidth * k), fh = Math.round(canvas.clientHeight * k);
   qaHold = true;
@@ -2414,19 +2456,19 @@ async function syncTime(n = 20, part = 'frame', px = 1.8e6) {
   // The pass is read back from its own target: the read waits for it to finish.
   const pix = new Float32Array(4), run = () => {
     if (part === 'pass') funnelPass(fw, fh); else env.draw(fw, fh);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fun.A.fb);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, (fun.A as Target).fb);
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, pix);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   };
   run();
-  const ms = [];
+  const ms: number[] = [];
   for (let i = 0; i < n; i++) { const t0 = performance.now(); run(); ms.push(performance.now() - t0); }
   qaHold = false;
   env.touch();
   ms.sort((p, q) => p - q);
   return { median: +ms[n >> 1].toFixed(2), min: +ms[0].toFixed(2), size: [fw, fh, fun.w, fun.h] };
 }
-if (qs.has('qa')) window.__qa = { vd, tod: act.tod, bolt, preset: act.preset, traf, trees, trafficRun, line, lineReset, dmg, farmS, inf, hold: v => { qaHold = !!v; }, passAll: v => { qaAll = !!v; }, syncTime, tors, live, ropeOut, setF, step, gpuTime, fun, env, canvas, funnel: act.funnel, pass: funnelPass };
+if (qs.has('qa')) window.__qa = { vd, tod: act.tod, bolt, preset: act.preset, traf, trees, trafficRun, line, lineReset, dmg, farmS, inf, hold: (v: unknown) => { qaHold = !!v; }, passAll: (v: unknown) => { qaAll = !!v; }, syncTime, tors, live, ropeOut, setF, step, gpuTime, fun, env, canvas, funnel: act.funnel, pass: funnelPass };
 lastInput = performance.now();
 booted = true;
 watch.step('Drawing the first frames', true);

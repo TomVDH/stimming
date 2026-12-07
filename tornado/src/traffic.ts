@@ -2,11 +2,22 @@
 // A pickup flees the storm toward the eye and races past; then two storm chasers rush in from behind.
 // The CPU part drives each vehicle: it brakes, follows, and swerves round what lies on the road.
 // The GLSL part ray-traces each vehicle as faceted hulls, wheels, glass, lamps and spray.
-import { POLE_X, POLE_Z0, POLE_GAP, POLES } from './line.js';
-import { reduced } from '../shared/stim.js';
+import { POLE_X, POLE_Z0, POLE_GAP, POLES, type LineState } from './line.js';
+import { reduced } from '../../shared/stim.js';
 import { HULLS, BOXES, ARCH } from './vshape.js';
+import type { Tor } from './funnel.js';
 
-const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+export interface Obstacle { z: number; x0: number; x1: number }
+export interface Vehicle {
+  kind: 0 | 1 | 2; lane: number; x: number; z: number; dir: number; v: number; vSet: number; t0: number; seed: number;
+  xT: number; xv: number; acc: number; lat: number; brake: number; pitch: number; roll: number;
+}
+export interface TrafficState {
+  veh: Vehicle[]; obs: Obstacle[]; extra: Obstacle[]; auto: boolean; autoAt: number; shk: number;
+  u: Float32Array; uB: Float32Array; uC: Float32Array;
+}
+
+const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
 /* ---------- the scene ---------- */
 // The road's centre, as main.js ROAD_X; lanes are 3.7 m wide, traffic keeps right.
@@ -25,18 +36,18 @@ const BRAKE = 7.5, ACCEL = 2.6;
 // A downed pole's length over the ground, in metres.
 const POLE_LEN = 10.4;
 
-export function trafficState() {
+export function trafficState(): TrafficState {
   return {
     veh: [], obs: [], extra: [], auto: false, autoAt: -1, shk: 0,
     u: new Float32Array(MAX_VEH * 4), uB: new Float32Array(MAX_VEH * 4), uC: new Float32Array(MAX_VEH * 4),
   };
 }
 // One vehicle: its lane, place, direction (+1 toward the eye) and cruise speed.
-function car(kind, x, z, dir, v, t0) {
+function car(kind: 0 | 1 | 2, x: number, z: number, dir: number, v: number, t0: number): Vehicle {
   return { kind, lane: x, x, z, dir, v, vSet: v, t0, seed: Math.random(), xT: x, xv: 0, acc: 0, lat: 0, brake: 0, pitch: 0, roll: 0 };
 }
 // Starts the scene at simT: the pickup first, the chasers when it has passed the eye.
-export function trafficRun(T, simT) {
+export function trafficRun(T: TrafficState, simT: number) {
   T.veh.length = 0;
   // The pickup: 1.1 km out on the eye's lane, heading for the eye at 34 m/s.
   const vp = 34, z0 = -1100;
@@ -50,7 +61,7 @@ export function trafficRun(T, simT) {
 /* ---------- what lies on the road ---------- */
 // Each obstacle: its place along the road, and the span across it it blocks.
 // A pole that falls toward the road lies across it; other modules add theirs to T.extra.
-function obstacles(T, line) {
+function obstacles(T: TrafficState, line: LineState | null) {
   T.obs.length = 0;
   if (line) {
     for (let i = 0; i < POLES; i++) {
@@ -65,13 +76,13 @@ function obstacles(T, line) {
 
 /* ---------- driving ---------- */
 // One vehicle's step: pick a free line round what lies ahead, then steer and brake to it.
-function drive(T, v, dt, simT) {
+function drive(T: TrafficState, v: Vehicle, dt: number, simT: number) {
   const hl = HALF_L[v.kind], hw = HALF_W[v.kind];
-  const ahead = o => (o.z - v.z) * v.dir;
+  const ahead = (o: Obstacle) => (o.z - v.z) * v.dir;
   // It looks as far as it needs to stop, and a little more.
   const look = 25 + v.v * v.v / (2 * 5) + v.v;
   const near = T.obs.filter(o => { const a = ahead(o); return a > -hl - 2 && a < look; });
-  const free = x => near.every(o => x + hw + 0.35 < o.x0 || x - hw - 0.35 > o.x1);
+  const free = (x: number) => near.every(o => x + hw + 0.35 < o.x0 || x - hw - 0.35 > o.x1);
   // The lines it may take, in the order a driver would: its lane, its shoulder, the other lane, the far shoulder, the field.
   const out = v.lane < ROAD_X ? -1 : 1;
   const lines = [
@@ -109,7 +120,7 @@ function drive(T, v, dt, simT) {
   v.roll = clamp(v.lat * 0.012 * v.dir, -0.05, 0.05);
 }
 // One step: the scene runs once by itself, 8 s after the first tornado's dust is up.
-export function trafficStep(T, tors, simT, dt = 0.016, line = null) {
+export function trafficStep(T: TrafficState, tors: Tor[], simT: number, dt = 0.016, line: LineState | null = null) {
   if (!T.auto && T.autoAt < 0 && tors.some(t => t.dust > 0.9)) T.autoAt = simT + 8;
   if (!T.auto && T.autoAt >= 0 && simT >= T.autoAt) { T.auto = true; trafficRun(T, simT); }
   obstacles(T, line);
@@ -118,11 +129,11 @@ export function trafficStep(T, tors, simT, dt = 0.016, line = null) {
   T.veh = T.veh.filter(v => (v.dir > 0 ? v.z < 80 : v.z > -7000));
 }
 // True while any vehicle still drives: the page keeps its loop.
-export const trafficBusy = T => T.veh.length > 0;
+export const trafficBusy = (T: TrafficState) => T.veh.length > 0;
 // How hard a close pass shakes the eye: its wind and the road's tremor.
 // It grows with speed and nearness, and with a low eye.
 // It rises in a blink and settles over half a second.
-export function trafficShake(T, simT, dt, camH) {
+export function trafficShake(T: TrafficState, simT: number, dt: number, camH: number) {
   let want = 0;
   for (const v of T.veh) {
     if (simT < v.t0) continue;
@@ -135,7 +146,7 @@ export function trafficShake(T, simT, dt, camH) {
 }
 // Packs each vehicle for the scene pass: x, z, signed speed, kind; alive, seed, age, heading;
 // brake, pitch, roll, twinkle (0 under reduced motion).
-export function trafficUniforms(T, simT) {
+export function trafficUniforms(T: TrafficState, simT: number) {
   T.u.fill(0); T.uB.fill(0); T.uC.fill(0);
   T.veh.slice(0, MAX_VEH).forEach((v, i) => {
     const age = simT - v.t0;
@@ -149,10 +160,10 @@ export function trafficUniforms(T, simT) {
 /* ---------- the vehicles' shapes, as data ---------- */
 // Hulls and small parts live in tables (vshape.js): one loop traces them all.
 // So each traced call site stays small, and the shader compiles fast.
-const f5 = v => (Math.round(v * 1e5) / 1e5).toString().replace(/^(-?\d+)$/, '$1.0');
-const v4 = a => `vec4(${a.map(f5).join(', ')})`;
+const f5 = (v: number) => (Math.round(v * 1e5) / 1e5).toString().replace(/^(-?\d+)$/, '$1.0');
+const v4 = (a: number[]) => `vec4(${a.map(f5).join(', ')})`;
 // Per hull: (centre, edge cut), (half size, id), (first plane, plane count, arch cuts, 0).
-const VH = [], VP = [], VB = [], VK = [];
+const VH: string[] = [], VP: string[] = [], VB: string[] = [], VK: string[] = [];
 HULLS.forEach((hs, k) => {
   const h0 = VH.length / 3, b0 = VB.length / 2;
   hs.forEach(h => {

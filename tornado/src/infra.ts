@@ -2,9 +2,17 @@
 // A water tower far off to the right, a billboard past the poles, a centre-pivot irrigator, round bales.
 // The CPU part keeps the tower's and the board's peak wind, and rolls and throws the bales.
 // The GLSL part draws each one by its damage, flat on the screen in the scene pass.
-import { damageSite, debrisThrow, windNow } from './damage.js';
+import { damageSite, debrisThrow, windNow, type DamageState, type DamageSite } from './damage.js';
+import type { Tor } from './funnel.js';
 
-const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+interface Bale { x: number; z: number; y: number; vx: number; vz: number; vy: number; roll: number; head: number; on: number }
+export interface InfraState {
+  tower: DamageSite; board: DamageSite; thrown: { tower: number; board: number };
+  bales: Bale[]; uInfra: Float32Array; uBale: Float32Array; uBaleB: Float32Array;
+}
+interface TrafficObstacles { extra: { z: number; x0: number; x1: number }[] }
+
+const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
 /* ---------- places ---------- */
 // The water tower, right of the road, 5 km out: clear of the road's vanishing point.
@@ -21,8 +29,8 @@ const BALE_HOME = Array.from({ length: BALES }, (_, i) => (i < 11
 // A bale: radius and mass; its drag over mass for a 1.5 m by 1.2 m face.
 const BALE_R = 0.75, BALE_K = 0.5 * 1.2 * 1.0 * 1.8 / 400;
 
-export function infraState(D) {
-  const I = {
+export function infraState(D: DamageState): InfraState {
+  const I: InfraState = {
     tower: damageSite(D, WTOWER[0], WTOWER[1]), board: damageSite(D, BILLB[0], BILLB[1]),
     thrown: { tower: 0, board: 0 },
     bales: [],
@@ -32,13 +40,13 @@ export function infraState(D) {
   return I;
 }
 // Puts every bale back where it was baled.
-export function infraReset(I) {
+export function infraReset(I: InfraState) {
   I.bales = BALE_HOME.map(([x, z], i) => ({ x, z, y: 0, vx: 0, vz: 0, vy: 0, roll: 0, head: (i * 0.9) % Math.PI, on: 1 }));
   I.thrown.tower = 0; I.thrown.board = 0;
 }
 // One step: the bales roll and fly in the tornadoes' wind; a failing tower or board throws debris.
 // A bale on the road becomes an obstacle for the traffic.
-export function infraStep(I, D, tors, dt, simT, traf) {
+export function infraStep(I: InfraState, D: DamageState, tors: Tor[], dt: number, simT: number, traf?: TrafficObstacles) {
   const t = I.tower, b = I.board;
   if (t.peak <= 0) I.thrown.tower = 0;
   if (b.peak <= 0) I.thrown.board = 0;
@@ -73,7 +81,7 @@ export function infraStep(I, D, tors, dt, simT, traf) {
   }
 }
 // Packs the tower's and the board's damage, and each bale's place, lift, roll and heading.
-export function infraUniforms(I) {
+export function infraUniforms(I: InfraState) {
   I.uInfra.set([I.tower.peak, I.tower.dx, I.tower.dz, I.tower.t, I.board.peak, I.board.dx, I.board.dz, I.board.t]);
   I.uBale.fill(0); I.uBaleB.fill(0);
   I.bales.forEach((p, i) => { I.uBale.set([p.x, p.z, p.y, p.roll], i * 4); I.uBaleB.set([p.on, p.head, 0, 0], i * 4); });
