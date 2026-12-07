@@ -46,20 +46,18 @@ h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em
 </head>
 <body>
 <h1>Icon spike: Galaxy 2</h1>
-<p class="lede">Galaxy is a sandbox: stars, wells and throws (Tom, 2026-12-06: "give it a better logo though -- with what you've done here"). Four candidates in Galaxy's violet to cyan, in the craft of the Star Chart sheet. One module each, in <code>icons/spike/galaxy-2/</code>. Current is the live menu icon.</p>
+<p class="lede">Galaxy is a sandbox: stars, wells and throws (Tom, 2026-12-06: "give it a better logo though -- with what you've done here"). Four candidates in Galaxy's violet to cyan, in the craft of the Star Chart sheet. One module each, in <code>icons/spike/galaxy-2/</code>. Current is the live menu icon. Tom found these four weak and gave Galaxy Horizon instead.</p>
 <section><div class="row" id="out"></div></section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
 <script type="module">
-import { DEFS } from '../shared/menu/icons/defs.js';
+import { mountIcon } from '../shared/menu/icons/mount.js';
 import { reduce } from '../shared/menu/icons/kit.js';
 
 // Menu motion runs at 30 fps.
 window.gsap.ticker.fps(30);
-// The live icon reads the menu's shared defs.
-document.body.insertAdjacentHTML('afterbegin', `<svg class="icon-defs" aria-hidden="true" style="position: absolute; width: 0; height: 0; overflow: hidden;">${DEFS}</svg>`);
 
 const CARDS = [
-  { l: 'Current', file: null, idea: 'The live menu icon: the spiral from the MENU 6 tile.' },
+  { l: 'Current', file: null, idea: 'The live menu icon: Horizon, the black hole from the Star Chart sheet (Tom, 2026-12-06).' },
   { l: 'Wells', file: 'wells', idea: 'Two heavy wells, one violet, one cyan, each with its own swarm, and a wide ring of stars round both. Hover sets the swarms running and draws the wells together as they circle; the pointer is a third well that pulls the near stars.' },
   { l: 'Fling', file: 'fling', idea: 'A flung cluster of stars whips round a heavy well and spreads as it leaves. Hover sets the throw flowing, slow far out and fast at the pass; the pointer drags the well and the throw bends round it.' },
   { l: 'Swarm', file: 'swarm', idea: 'A spiral made of loose stars, gold at the core, violet then cyan out along two arms. Hover turns it slowly; the pointer drags its well, and the outer stars trail behind, so the spiral shears.' },
@@ -80,20 +78,8 @@ const local = (svg, e) => {
 // Each tile gets its own ids, so three sizes of one icon never share a gradient.
 let n = 0;
 const own = (markup, k) => markup.replace(/id="([^"]+)"/g, `id="$1-${k}"`).replace(/url\(#([^)]+)\)/g, `url(#$1-${k})`);
-// Galaxy's live icon draws into the menu tile's own markup, so the page borrows it.
-let live = null;
-const current = async svg => {
-  live ??= fetch('../index.html').then(r => r.text()).then(t => new DOMParser().parseFromString(t, 'text/html').querySelector('#galaxy svg.art'));
-  const art = await live, m = await import('../shared/menu/icons/galaxy.js');
-  for (const a of art.attributes) if (a.name !== 'class') svg.setAttribute(a.name, a.value);
-  svg.innerHTML = art.innerHTML;
-  svg.parentElement.classList.add('toy');
-  const t = m.draw(svg);
-  fit(svg);
-  return t.enter ? t : { enter: () => t.play?.(), move() {}, leave: () => t.rest?.() };
-};
 const mount = async (svg, file) => {
-  if (!file) return current(svg);
+  if (!file) return mountIcon(svg, 'galaxy');
   const m = await import(`./spike/galaxy-2/${file}.js`);
   for (const [k, v] of Object.entries(m.attrs)) svg.setAttribute(k, v);
   svg.innerHTML = own(m.markup, ++n);
