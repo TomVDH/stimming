@@ -8,7 +8,7 @@ import { glyph } from './glyphs.ts';
 import { CARD_STYLES } from '../../../shared/catalog/card.js';
 import { CUTS } from '../view/cuts.ts';
 import { DEV_ROWS, readRows } from '../../../shared/devrows.js';
-import { PROBE_LOOKS, probeLook, probeUniforms, type ProbeNumbers } from '../../../shared/probecam.js';
+import { PROBE_LOOKS, probeExport, probeLook, probeUniforms, type ProbeNumbers } from '../../../shared/probecam.js';
 
 // A world's size in the tray, on a log scale of its radius.
 const sizeOf = (rKm: number) => Math.min(1, Math.max(0, 0.25 + 0.75 * (Math.log10(rKm / 6378) + 1.15) / 2.2));
@@ -60,6 +60,19 @@ export function probeNow(): ProbeNumbers | null {
   return look ? probeUniforms(look, probeKnobs) : null;
 }
 
+// Copies the picked camera's parameters, then saves them as a file.
+function exportProbe() {
+  readRows(ui, 'probe', probeKnobs);
+  const look = probeLook(String(ui.setting('probe')?.value ?? 'off')) ?? PROBE_LOOKS[0];
+  const text = JSON.stringify(probeExport(look, probeKnobs), null, 2) + '\n';
+  navigator.clipboard?.writeText(text).catch(() => {});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = `probe-${look.id}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 export const ui = initPage({ id: TOY, bar: {
   actions: [
     { verb: 'world', label: worldLabel(), onPress: () => tray()?.toggle(), tray: {
@@ -107,6 +120,7 @@ export const ui = initPage({ id: TOY, bar: {
     // The module's own rows, as moduleRows() builds them, typed for the bar.
     ...DEV_ROWS.probe.rows.map(([id, label, min, max, step, value, hint]) => ({
       type: 'slider' as const, id: `probe.${id}`, group: DEV_ROWS.probe.group, label, hint, min, max, step, value, persist: true, onInput: () => H.post() })),
+    { type: 'button', id: 'probeJson', group: DEV_ROWS.probe.group, label: 'Export', hint: 'Copies and saves the camera\u2019s parameters as JSON.', text: 'JSON', onClick: () => exportProbe() },
     // Each world's camera cuts; C steps the shown world's.
     ...(Object.keys(CUTS) as WorldId[]).map(w => ({
       type: 'choice' as const, id: `cut_${w}`, group: 'Cameras', label: WORLDS[w].name, value: 'free',

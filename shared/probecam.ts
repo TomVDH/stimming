@@ -107,3 +107,18 @@ export function probeUniforms(look: ProbeLook, o: ProbeKnobs): ProbeNumbers {
 }
 
 export const probeLook = (id: string): ProbeLook | undefined => PROBE_LOOKS.find(l => l.id === id);
+
+// The Dev export: the look with the knobs folded in, ready to paste as new defaults.
+// view keeps the knobs that are not part of a look: mix, frame and the marks' weight.
+export function probeExport(look: ProbeLook, o: ProbeKnobs) {
+  const n = probeUniforms(look, o);
+  const r = (v: number) => Math.round(v * 1e4) / 1e4;
+  const folded: ProbeLook = {
+    ...look,
+    lines: n.lines, bits: Math.round(Math.log2(n.levels + 1)), gain: r(n.gain), colour: r(n.colour),
+    register: n.register.map(r) as ProbeLook['register'],
+    shade: r(n.shade), warp: r(n.warp), noise: r(n.noise), coherent: r(n.coherent),
+    lost: r(n.lost), ghost: r(n.ghost), expo: r(n.expo),
+  };
+  return { camera: look.id, look: folded, view: { mix: n.mix, frame: n.frame, marks: n.marks }, knobs: { ...o } };
+}

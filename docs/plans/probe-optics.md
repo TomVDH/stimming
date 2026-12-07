@@ -147,7 +147,7 @@ Two passes, plus one history target for ghosts and Scan; Galileo adds four small
 | Planetarium | The output node of `src/view/post.ts` renders to a texture while a filter is on; `probeNode` draws it to the screen. The exact three.js call is checked at build time. |
 | Deep Field | The same, after `finalNode` in `src/post.ts`. |
 
-The camera is a player's setting (Tom, 2026-12-06: "the space probe camera fitlers shoudl be in user settings"): Settings › Camera. Its tuning rows stay in Dev.
+The camera is a player's setting (Tom, 2026-12-06: "the space probe camera fitlers shoudl be in user settings"): Settings › Camera. Its tuning rows stay in Dev, for Tom and the builders only (Tom, 2026-12-06: "we will not expose these settins t ot he users"). Dev › Probe camera › Export copies and saves the tuned look as JSON; paste it into `PROBE_LOOKS` as the new defaults.
 
 ## 4. Build order (after Tom's yes)
 
