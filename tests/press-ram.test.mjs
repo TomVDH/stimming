@@ -344,3 +344,26 @@ test('toaster: a held ram snaps the lever, shoots the tray, then stalls', () => 
   assert.ok(st.F > 0.95, `F ${st.F}`);
   assert.ok(st.dmax >= TOAST.h - TOAST.solid - 1e-3, `dmax ${st.dmax}`);
 });
+
+import { KEYS, BOTTOM, keysElastic, keysLoad, isCracked as keysCracked, isSnapped as feetSnapped } from '../press/src/keyboard.ts';
+
+const keyboard = () => ({ h: KEYS.h, load: keysLoad, spring: 0.006, elastic: keysElastic });
+
+test('keyboard: the feet snap, the caps pop, the case cracks', () => {
+  const f = KEYS.feet, c = KEYS.crack;
+  assert.ok(keysLoad(f - 1e-4) > keysLoad(f + 1e-4, f + 1e-4) + 0.2);
+  assert.equal(keysLoad((f + KEYS.tilt) / 2, f), 0);
+  assert.ok(keysLoad(BOTTOM + 0.0099, BOTTOM + 0.0099) > keysLoad(BOTTOM + 0.0101, BOTTOM + 0.0101) + 0.05);
+  assert.ok(keysLoad(c - 1e-4, c - 1e-4) > 0.8);
+  assert.ok(keysLoad(c + 1e-4, c + 1e-4) < 0.2);
+});
+
+test('keyboard: a held ram snaps the feet, cracks the case, then stalls', () => {
+  const st = makePress(), t = keyboard();
+  let gave = 0;
+  for (let i = 0; i < 60 * 40; i++) { stepPress(st, t, true, 1 / 60); if (keysCracked(st.dmax)) gave = Math.max(gave, st.give); }
+  assert.ok(feetSnapped(st.dmax));
+  assert.ok(gave > 0.02, `give ${gave}`);
+  assert.ok(st.F > 0.95, `F ${st.F}`);
+  assert.ok(st.dmax >= KEYS.h - KEYS.solid - 1e-3, `dmax ${st.dmax}`);
+});

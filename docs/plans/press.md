@@ -79,7 +79,7 @@ Then a list of 20 (Tom, 2026-12-06: "do all sorts of objects, not just simple, l
 15. **Smartphone.** Built. A spider-web crack spreads, the frame bends, the battery swells and smokes.
 16. **Alarm clock with twin bells.** Built. The bells crumple, the face glass pops, gears and the spring spill.
 17. **Toaster.** Built. The chrome shell folds, the lever snaps, the crumb tray shoots out.
-18. **Keyboard.** Keycaps pop off and scatter; the board bends.
+18. **Keyboard.** Built. The feet snap, the caps pop off and skid away, the case cracks and bends.
 19. **Snow globe.** The glass holds, then bursts with water and snow over the bed.
 20. **Film camera.** The lens barrel collapses, the back pops open, the film spills.
 21. **Cassette tape.** The case cracks, the reels pop out, the tape spills in loops.

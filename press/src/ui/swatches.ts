@@ -194,3 +194,21 @@ export const toasterSwatch = () => pad(g => {
   g.beginPath(); g.arc(66.5, 70, 4, 0, Math.PI * 2); g.fill();
   g.fillRect(20, 80, 6, 3); g.fillRect(70, 80, 6, 3);
 });
+// A beige keyboard: a slab with rows of cream keys and grey ends.
+export const keyboardSwatch = () => pad(g => {
+  g.fillStyle = '#b9ad93';
+  g.beginPath(); g.roundRect(6, 30, 84, 40, 5); g.fill();
+  g.fillStyle = '#d2c7ad';
+  g.beginPath(); g.roundRect(6, 28, 84, 38, 5); g.fill();
+  const rows = [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2], [1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5], [1.75, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.25], [2.25, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.75], [1.25, 1.25, 1.25, 6.25, 1.25, 1.25, 1.25, 1.25]];
+  const u = 5.2;
+  rows.forEach((row, r) => {
+    let x = 9;
+    row.forEach((w, i) => {
+      const end = i === 0 || i === row.length - 1 || (r === 4 && w !== 6.25);
+      g.fillStyle = r === 0 && i === 0 ? '#b8573a' : end ? '#8d887e' : '#ece3cc';
+      g.fillRect(x + 0.5, 31 + r * 6.8, w * u - 1, 5.6);
+      x += w * u;
+    });
+  });
+});

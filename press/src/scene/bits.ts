@@ -6,7 +6,7 @@ import { reduced } from '../../../shared/stim.js';
 
 // Gravity in scene units a second squared, a little under true for a readable arc.
 const G = 60;
-interface Bit { p: Vector3; v: Vector3; q: Quaternion; w: Vector3; s: number; rest: boolean; flat: boolean }
+interface Bit { p: Vector3; v: Vector3; q: Quaternion; w: Vector3; s: number; rest: boolean; flat: boolean; slide: number }
 
 export interface Spray {
   // Where they come from, the outward push, and the speed range.
@@ -18,6 +18,8 @@ export interface Spray {
   keep?: boolean;
   // flat: the bit flies level, barely turns, and keeps its heading.
   flat?: boolean;
+  // slide: the bit skids on the ground, slowed at this rate in units a second squared.
+  slide?: number;
 }
 
 // lift: the rest height over the ground, half the bit's thickness.
@@ -40,7 +42,7 @@ export function makeBits(geo: BufferGeometry, mat: Material, max: number, lift =
         p: s.from(), v: s.out().multiplyScalar(sp),
         q: new Quaternion().setFromAxisAngle(new Vector3(Math.random(), Math.random(), Math.random()).normalize(), Math.random() * 6),
         w: new Vector3((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30),
-        s: s.size[0] + Math.random() * (s.size[1] - s.size[0]), rest: false, flat: !!s.flat,
+        s: s.size[0] + Math.random() * (s.size[1] - s.size[0]), rest: false, flat: !!s.flat, slide: s.slide ?? 0,
       };
       if (b.flat) {
         tmp.rotation.set(Math.PI / 2, 0, 0);
@@ -79,7 +81,15 @@ export function makeBits(geo: BufferGeometry, mat: Material, max: number, lift =
       const ground = (onBed ? 0 : -0.9) + lift * b.s;
       if (b.p.y < ground) {
         b.p.y = ground;
-        b.v.y *= -0.25; b.v.x *= 0.5; b.v.z *= 0.5; b.w.multiplyScalar(0.4);
+        b.v.y *= -0.25;
+        if (b.slide) {
+          // A sliding bit loses speed to friction, not at each bounce.
+          const h = Math.hypot(b.v.x, b.v.z), k = Math.max(0, h - b.slide * dt) / (h || 1);
+          b.v.x *= k; b.v.z *= k; b.w.multiplyScalar(0.9);
+          if (h < 0.08 && Math.abs(b.v.y) < 0.3) lie(b);
+          continue;
+        }
+        b.v.x *= 0.5; b.v.z *= 0.5; b.w.multiplyScalar(0.4);
         // A slow bit lies down flat at a random heading.
         if (b.v.lengthSq() < 0.5) lie(b);
       }
