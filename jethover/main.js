@@ -41,6 +41,8 @@ const otherCraft = () => CRAFTS[(CRAFTS.indexOf(craftOf(veh)) + 1) % CRAFTS.leng
 // Move: a drag steers the craft. Off, the stage takes no drag.
 // In flight the drag range grows with the craft's distance from the eye.
 const moveK = () => (FLY ? Math.max(1.6, V.distK) : 1);
+// The drag reaches further than the exhaust box is tall.
+const reachK = () => (FLY ? Math.max(2.5, V.distK * 1.5) : 1);
 let moveOn = saved('move') !== 'off';
 const baseSaved = Number(saved('throttle'));
 let frozen = reduced();
@@ -510,14 +512,13 @@ function step(dt) {
   // The craft: extra thrust climbs, and it rides a soft spring.
   // In flight the thrust pushes forward, so it lifts nothing.
   const ty = FLY ? craft.ty : craft.ty + (eng.rpm - BASE0) * 5;
-  // A big craft climbs slowly, so its trail has time to curve.
-  const hk = 1 / moveK();
-  craft.vy += ((ty - craft.y) * 2.2 * hk * hk - craft.vy * 2.4 * hk) * live;
+  // In flight the craft answers the hand fast (Tom, 2026-12-06: "far more responsive").
+  craft.vy += FLY ? ((ty - craft.y) * 14 - craft.vy * 6) * live : ((ty - craft.y) * 2.2 - craft.vy * 2.4) * live;
   craft.y += craft.vy * live;
   // The climb asks for more power: 2 m/s up is full climb.
   const cl = clamp(craft.vy / 2, 0, 1);
   eng.climb += (cl - eng.climb) * (1 - Math.exp(-live / (cl > eng.climb ? 0.25 : 0.9)));
-  const push = (craft.tx - craft.x) * 0.9 - craft.vx * 1.6;
+  const push = FLY ? (craft.tx - craft.x) * 12 - craft.vx * 5.5 : (craft.tx - craft.x) * 0.9 - craft.vx * 1.6;
   craft.vx += push * live;
   craft.x += craft.vx * live;
   // The nozzles lean against the push, 8 degrees at most.
@@ -637,7 +638,8 @@ function pose() {
   const bob = frozen ? 0 : Math.sin(clock * 0.9) * 0.05 + Math.sin(clock * 2.3 + 1) * 0.02;
   g.position.set(craft.x, craft.y + bob, 0);
   const roll = clamp(-craft.vx * 0.05, -0.12, 0.12) + (frozen ? 0 : Math.sin(clock * 0.7) * 0.006);
-  const pitch = 0.035 + (frozen ? 0 : Math.sin(clock * 0.53 + 2) * 0.006);
+  // In flight the nose follows the climb.
+  const pitch = 0.035 + (frozen ? 0 : Math.sin(clock * 0.53 + 2) * 0.006) + (FLY ? clamp(craft.vy * 0.012, -0.3, 0.3) : 0);
   g.rotation.set(roll, YAW0 + craft.yaw, pitch, 'YZX');
   // The swivel nozzles take the lean, plus a slow trim fore and aft.
   invQ.copy(g.quaternion).invert();
@@ -824,9 +826,9 @@ function steer(x, y) {
   ndc.set((x / cssW) * 2 - 1, 1 - (y / cssH) * 2);
   ray.setFromCamera(ndc, camera);
   if (!ray.ray.intersectPlane(nozPlane, hit)) return;
-  craft.tx = clamp(hit.x + 1.0, -5 * moveK(), 5 * moveK());
+  craft.tx = clamp(hit.x + 1.0, -5 * reachK(), 5 * reachK());
   // The nozzles run from 2 m to 14 m over the pad.
-  craft.ty = FLY ? clamp(hit.y + NOZ_DY, HOVER_Y - 4 * moveK(), HOVER_Y + 5 * moveK()) : clamp(hit.y + NOZ_DY, 2 + NOZ_DY, FBOX[1] - 1 + NOZ_DY);
+  craft.ty = FLY ? clamp(hit.y + NOZ_DY, HOVER_Y - 4 * reachK(), HOVER_Y + 5 * reachK()) : clamp(hit.y + NOZ_DY, 2 + NOZ_DY, FBOX[1] - 1 + NOZ_DY);
 }
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !ready || (e.target !== renderer.domElement && e.target !== stage)) return;
