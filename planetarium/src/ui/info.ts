@@ -17,7 +17,8 @@ export function makeInfo(o: { style: () => string; cover: () => { top: number; b
   const card = makeCard({
     stage, rows: CARD_ROWS, place: 'slash',
     compare: { glyph: '⊕', name: 'Earth' },
-    figure: id => isWorld(id) ? worldOrbit(WORLDS[id].au, WORLDS[id].colour) : id === 'moon' ? moonOrbit([384400], 0, FACTS.moon.colour ?? '#fff') : null,
+    // The Moon is a world too, so its check comes first.
+    figure: id => id === 'moon' ? moonOrbit([384400], 0, FACTS.moon.colour ?? '#fff') : isWorld(id) ? worldOrbit(WORLDS[id].au, WORLDS[id].colour) : null,
   });
   const article = makeArticle({ stage, toy: 'Planetarium', place: 'slash', base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
   const clock = makeClock({ frame, cover: o.cover });

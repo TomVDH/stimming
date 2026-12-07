@@ -13,7 +13,7 @@ export const SUN = new Vector3(-Math.sin(P), 0, Math.cos(P));
 
 // The box round each world that the full view holds, in its radii.
 // Saturn's box leaves room for the rings.
-const FRAME: Record<WorldId, [number, number]> = { earth: [1, 1], saturn: [2.35, 1.05] };
+const FRAME: Record<WorldId, [number, number]> = { earth: [1, 1], saturn: [2.35, 1.05], moon: [1, 1] };
 // The box fills this share of the open stage.
 const FILL = 0.66;
 // The full view's lens, in degrees.

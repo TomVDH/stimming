@@ -8,13 +8,15 @@ import { state } from './state.ts';
 import { createView, FULL_LENS, PHASE, SUN } from './view/view.ts';
 import { earthMaterial, loadEarthMaps, seasonOf } from './world/earth.ts';
 import { makeAir } from './world/air.ts';
+import { loadMoonMaps, moonMaterial } from './world/moon.ts';
+import { angleOf, moonAngle, moonDir, placeSystem } from './world/system.ts';
 import { makeSun } from './world/sun.ts';
 import { makeRig, type Stops } from './view/rig.ts';
 import { bindInput } from './view/input.ts';
 import { NOTCH, Z_MAX, orbitText, zoomText } from './view/zoom.ts';
 import { createLoop } from './loop.ts';
 import { makeGlobe, type Globe } from './world/globe.ts';
-import { WORLDS, axisOf, type WorldId } from './world/bodies.ts';
+import { WORLDS, axisOf, homeOf, type WorldId } from './world/bodies.ts';
 import { speed, spinRate } from './turn.ts';
 import { makeInfo } from './ui/info.ts';
 import { exposeQA } from './qa.ts';
@@ -40,16 +42,18 @@ const stops = (): Stops => ({
 try {
   // The maps load while the renderer starts; without them Earth stays grey.
   const mapsP = loadEarthMaps().catch(err => { console.warn('Planetarium: Earth maps', err); return null; });
+  const moonP = loadMoonMaps().catch(err => { console.warn('Planetarium: Moon maps', err); return null; });
   const view = await createView(canvas, cover);
-  const maps = await mapsP;
+  const [maps, moonMaps] = await Promise.all([mapsP, moonP]);
   const earth = maps ? earthMaterial(maps, SUN) : null;
-  // The globes stand ready in one group; only the picked one shows.
+  const moon = moonMaps ? moonMaterial(moonMaps, SUN) : null;
+  // The globes stand ready in one group; the picked world and its moons show.
   const turner = new Group();
   view.scene.add(turner);
   const globes = {} as Record<WorldId, Globe>;
   for (const id of Object.keys(WORLDS) as WorldId[]) {
-    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : undefined);
-    globes[id].group.visible = id === state.world;
+    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : undefined);
+    globes[id].group.visible = homeOf(id) === homeOf(state.world);
     turner.add(globes[id].group);
   }
   // Earth's air: the shell holds the limb; Earth's material, the ground.
@@ -63,13 +67,26 @@ try {
   // The turn rate eases to a new pick on a log scale, as Star Chart's.
   const target = () => Math.abs(spinRate(days(), state.rate));
   let rate = target();
-  // Each world keeps its own true time, in seconds.
+  // Each world keeps its own true time, in seconds; a moon keeps its world's.
   const time = {} as Record<WorldId, number>;
   for (const id of Object.keys(WORLDS) as WorldId[]) time[id] = 0;
   let clockOn = false;
   const clockState = () => {
     const g = globes[state.world], period = Math.abs(days()) * 86400;
-    return { rate: rate * period / (2 * Math.PI), t: time[state.world], phase: ((g.spin.rotation.y / (2 * Math.PI)) % 1 + 1) % 1 };
+    return { rate: rate * period / (2 * Math.PI), t: time[homeOf(state.world)], phase: ((g.spin.rotation.y / (2 * Math.PI)) % 1 + 1) % 1 };
+  };
+  // Earth and the Moon stand where today's phase puts them, then move on Earth's clock.
+  const day0 = Date.now();
+  const system = () => {
+    if (homeOf(state.world) !== 'earth') return;
+    const a = moonAngle(angleOf([SUN.x, SUN.y, SUN.z]), day0, time.earth);
+    const p = placeSystem(state.world === 'moon' ? 'moon' : 'earth', moonDir(a));
+    for (const id of ['earth', 'moon'] as const) {
+      globes[id].group.position.set(...p[id].at);
+      globes[id].group.scale.setScalar(p[id].scale);
+    }
+    // The Moon keeps one face to Earth.
+    globes.moon.spin.rotation.y = a + Math.PI;
   };
 
   const frame = (stage.closest('.stim-frame') || stage.parentElement) as HTMLElement;
@@ -99,15 +116,20 @@ try {
   const step = (dt: number, pace: number) => {
     rate = Math.exp(Math.log(rate) + (Math.log(target()) - Math.log(rate)) * (1 - Math.exp(-dt * 2.5)));
     const g = globes[state.world], turn = rate * dt * pace;
+    const sec = turn * Math.abs(days()) * 86400 / (2 * Math.PI);
     g.spin.rotation.y += Math.sign(days()) * turn;
-    time[state.world] += turn * Math.abs(days()) * 86400 / (2 * Math.PI);
+    time[homeOf(state.world)] += sec;
+    // On the Moon, Earth turns on in the sky.
+    if (state.world === 'moon') globes.earth.spin.rotation.y += 2 * Math.PI * sec / (WORLDS.earth.dayH * 3600);
+    system();
     clockOn = info.clock.tick(state.world, clockState());
     rig.step(dt, pace);
     sun.update(view.camera, g.spin, WORLDS[state.world].au, state.world === 'earth' ? air : null, n('sun'));
   };
   const loop = createLoop(view, step, () => rig.busy(), () => clockOn);
   H.world = id => {
-    for (const k of Object.keys(globes) as WorldId[]) globes[k].group.visible = k === id;
+    for (const k of Object.keys(globes) as WorldId[]) globes[k].group.visible = homeOf(k) === homeOf(id);
+    system();
     rate = target();
     view.frameOn(id);
     info.clear();
@@ -140,7 +162,10 @@ try {
     earth.clouds.amount.value = n('clouds');
     loop.request();
   };
+  H.moon = () => { if (moon) moon.relief.value = n('moonRelief'); loop.request(); };
   H.earth();
+  H.moon();
+  system();
   view.frameOn(state.world);
   view.resize();
   rig.step(0, 0);
@@ -151,7 +176,7 @@ try {
   onReducedChange(() => loop.wake());
   bindInput(stage, canvas, rig, () => loop.wake(), () => !!tray()?.isOpen);
   for (const ev of ['pointerdown', 'keydown', 'wheel'] as const) stage.addEventListener(ev, () => loop.wake(), { passive: true });
-  exposeQA({ view, globes, loop, info, rig, earth, sun });
+  exposeQA({ view, globes, loop, info, rig, earth, moon, sun });
   loop.wake();
   state.ready = true;
   requestAnimationFrame(() => {

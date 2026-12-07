@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T01:37:57Z
+updated_at: 2026-12-07T01:56:20Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
@@ -62,3 +62,5 @@ The reference toy for the catalog kit.
 - 2026-12-06: coasts (Tom: 'alpha blending between continents and ocean not so good'). The relief grey was inverted (sea 255), so the bump put a rim on every coast and read mountains as pits; the sea mask marked shelves (Persian Gulf, India's west coast) as land. New relief map: GEBCO the right way up; land mask from GEBCO height 0 plus the July colour, box-averaged to 4096. 225 KB, was 545 KB.
 
 - 2026-12-06: the sea's glint is mottled: wind noise scales the sea's roughness 0.45 to 2 in patches. Tom: 'ocean lets improve a little bit'.
+
+- 2026-12-06, step 5 in part (Tom: 'lets get the moon in here', 'Yes, get both'): the Moon from NASA's CGI Moon Kit, LROC colour and a LOLA normal map; Lommel-Seeliger dust; Earth and the Moon at true scale, today's phase, near side to Earth; Moons ribbon on M; Moon Relief Dev row. Tom kept both bodies in each other's sky ('Keep both, true sky'). Open in step 5: the tap on the Moon's point.

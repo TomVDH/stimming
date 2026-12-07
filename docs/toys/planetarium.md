@@ -41,11 +41,11 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | `world` (tray, W opens, W closes): the world tray, one ribbon in groups. `turn` (T): Real time, ×5, ×10, ×25, ×100; each press shows the turn clock for 12 s. `info` (I): the card; again, the article |
+| Actions | `world` (tray, W opens, W closes): the world tray, one ribbon in groups; on a moon it marks the moon's world. `moons` (tray, M opens, M closes): the world and its moons, one ribbon; shows only on a world with moons (Earth). `turn` (T): Real time, ×5, ×10, ×25, ×100; each press shows the turn clock for 12 s. `info` (I): the card; again, the article |
 | Slider | None |
-| How to play | W, [ and ], T, L, scroll, drag, I |
+| How to play | W, [ and ], M, T, L, scroll, drag, I |
 | Settings | Quality |
-| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Air, Clouds, Relief. Zoom: Views (Orbit, Crest). Sun: Flare. Card: Card style, Card (plays the card now). All rows but Card persist |
+| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Air, Clouds, Relief. Moon: Relief. Zoom: Views (Orbit, Crest). Sun: Flare. Card: Card style, Card (plays the card now). All rows but Card persist |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -54,7 +54,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Drag | Orbits the eye round the world; the Sun stays put, so the eye can go round to the night side. Half a turn per stage height, slower close in so the ground keeps up with the hand. The eye stays within 83° of the orbit plane, 63° at the nearest zoom. Crest views: the height stays near the stop's eye, ±20° wide, ±11° at the long lens. Released, the view stays where it is left |
 | Wheel, pinch | Zoom, the wheel inverted as Star Chart's: in to about 700 km above the ground, out to ×32. Crest views: the full view and wide hold a push (sticky stops); near a stop a magnet pulls to it |
 | Rail | A click springs to that zoom and brings back the stop's own eye |
-| Keys | W opens the world tray; [ and ] step worlds; T steps the turn speed; L goes back to the full view (crest views: steps full, wide, long lens and brings back the stop's own eye); - and = zoom out and in; I shows the card, then the article; Escape shuts the article |
+| Keys | W opens the world tray; [ and ] step worlds (from a moon, from its world); M opens the Moons tray; T steps the turn speed; L goes back to the full view (crest views: steps full, wide, long lens and brings back the stop's own eye); - and = zoom out and in; I shows the card, then the article; Escape shuts the article |
 | Tilt | Nothing |
 
 ## Camera
@@ -113,7 +113,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 69 | The page |
-| `src/main.ts` | 172 | Boot: the view, the globes, the rig, the rail, the loop, the bar's handlers, the card and the clock |
+| `src/main.ts` | 197 | Boot: the view, the globes, the Earth and Moon system, the rig, the rail, the loop, the bar's handlers, the card and the clock |
 | `src/setup.ts` | 23 | The stage, the canvas, storage, the intro and its end |
 | `src/state.ts` | 15 | The picked world and turn speed |
 | `src/backend.ts` | 28 | WebGPU or WebGL2, and the start deadline |
@@ -124,18 +124,20 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/view/zoom.ts` | 83 | The zoom's maths: stop weights, pull back, the orbit's scale, followers, glide, swing, lens distance |
 | `src/view/rig.ts` | 253 | The camera rig: the plain orbit and zoom, or the crest views' stops, swing and sway; glide in |
 | `src/view/input.ts` | 66 | Drag, wheel and pinch on the stage |
-| `src/world/bodies.ts` | 45 | The worlds' sizes, shapes, tilts, days, distances and axes |
+| `src/world/bodies.ts` | 54 | The worlds' sizes, shapes, tilts, days, distances and axes; each world's moons |
 | `src/world/globe.ts` | 31 | A world's globe: shape, tilt, turn; the grey test globe until it has a surface |
 | `src/world/earth.ts` | 52 | Earth's maps and material: season blend, relief, sea glint, night lights, clouds |
 | `src/world/clouds.ts` | 35 | Earth's clouds from the cloud map: reflectance, thickness, the shadow's step on the map |
+| `src/world/moon.ts` | 27 | The Moon's maps and material: LROC colour, LOLA normal map, Lommel-Seeliger dust |
+| `src/world/system.ts` | 35 | Earth and the Moon as one system: the Moon's phase today, its orbit, both bodies' places and sizes |
 | `src/world/air.ts` | 128 | Earth's air in TSL: the ray march, the limb shell, the air on Earth's material, and the Sun's light along a sight line |
 | `src/world/airtables.ts` | 128 | Earth's air as numbers: constants, the transmittance and multiple-scatter tables |
 | `src/world/sun.ts` | 114 | The Sun: the disc in the scene and the flare pass over the frame |
 | `src/world/sunmath.ts` | 32 | The Sun's size, glare and gain by distance; its light past the world, strip by strip |
-| `maps/` | 1.9 MB | Earth's maps, 4096 × 2048 WebP; the clouds 2048 × 1024 (`CREDITS.md`) |
-| `src/ui/bar.ts` | 125 | The bar, the keys, the camera's and the card's Dev rows |
-| `src/ui/glyphs.ts` | 32 | The tray icons |
-| `src/ui/info.ts` | 46 | The card, the article and the turn clock from the catalog kit |
+| `maps/` | 3.6 MB | Earth's and the Moon's maps, 4096 × 2048 WebP; Earth's clouds 2048 × 1024 (`CREDITS.md`) |
+| `src/ui/bar.ts` | 145 | The bar, the Moons tray, the keys, the camera's and the card's Dev rows |
+| `src/ui/glyphs.ts` | 37 | The tray icons |
+| `src/ui/info.ts` | 47 | The card, the article and the turn clock from the catalog kit |
 | `src/ui/orbit.ts` | 51 | The card's orbit mark: the planets' orbits on a log scale, this body's lit |
 | `src/facts.ts` | 34 | What the card and the article say: Earth, Saturn, the Moon |
 | `src/articles.ts` | 6 | The article texts; empty until step 9 |
@@ -145,7 +147,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Scene | Screen | Earth: `MeshPhysicalNodeMaterial`; Saturn: `MeshStandardNodeMaterial`, a TSL grid | One globe in the Sun's directional light |
+| Scene | Screen | Earth: `MeshPhysicalNodeMaterial`; the Moon: `MeshStandardNodeMaterial`, Lommel-Seeliger; Saturn: `MeshStandardNodeMaterial`, a TSL grid | The picked world and its moons, or its world, in the Sun's directional light |
 | Air shell | Screen, over Earth | `MeshBasicNodeMaterial`, a TSL ray march, 20 samples | A shell 100 km high, in the globe's own space; draws only the rays that miss the ground (the limb); premultiplied blend |
 | Sun disc | Screen | `MeshBasicNodeMaterial`, a billboard 1500 radii out, depth tested | The Sun at its true size, never under 1.5 px; the world hides it; tinted by the air |
 | Flare | Screen, last | A full-frame TSL pass, screen blend | Star Chart's lens: glow, orb, streak and ring ghosts round the Sun |
@@ -168,6 +170,8 @@ The Sun (Tom, 2026-12-06: a nice flare, as Star Chart's, commensurate with the d
 
 The clouds (Tom, 2026-12-06: clouds next; the noise clouds looked fake, so NASA's map) come from the Blue Marble (2002) cloud map: real MODIS clouds, two days in visible light and thermal infrared over the poles. Its grey decodes from sRGB to the clouds' reflectance R. The Clouds row scales their optical depth τ, for a slab that reflects R = τ(1 - g) / (2 + τ(1 - g)), g 0.85; at 1 the map shows as it is. Each cloud's shadow is the map one step toward the Sun: the step 6 km up, turned into longitude and latitude on the map. The clouds turn with Earth and do not change.
 
+The Moon (Tom, 2026-12-06: 'lets get the moon in here', then the two maps) comes from NASA's CGI Moon Kit. LROC's colour map is the albedo. The normal map comes from LOLA's heights (16 px a degree): central differences on the sphere, scaled to 4096 × 2048. The Relief row scales it. Dust scatters as Lommel-Seeliger: the colour times 2 / (μ0 + μ), on the smooth sphere, so the full Moon stays bright to the limb. Earth and the Moon stand as one system at true scale. The Moon is 384,400 km out on an orbit tilted 5.145° to the ecliptic. It goes round once a sidereal month (27.32 d) on Earth's clock. It starts at today's phase, from the synodic age (new moon 2000-01-06 18:14 UTC). It keeps its near side, longitude 0, toward Earth. The picked body stands at the origin at unit size; the other stands at its true place and size in those radii. From the Moon, Earth turns on in the sky. Tom kept both bodies in each other's sky (2026-12-06, 'Keep both, true sky').
+
 The card, the article and the clock are DOM over the stage.
 
 ### Uniforms
@@ -177,6 +181,7 @@ The card, the article and the clock are DOM over the stage.
 | Earth `season` | Today's date, or the Dev Season row |
 | Earth `glint`, `relief` | The Dev rows |
 | Clouds `amount` | The Dev Clouds row |
+| Moon `relief` | The Dev Moon Relief row |
 | Air `strength` | 3 (the Sun's light) times the Dev Air row |
 | Sun `src`, `glare`, `gain`, `light`, `tint` | Each frame, from the camera, the world's distance and the air |
 
@@ -192,18 +197,19 @@ None. Muted by default; no layers until Tom names them.
 | Slow-frame step | `detail()`, one rung |
 | Idle | The loop and three's frame clock stop 60 s after the last input, after a 2 s ease; hidden, at once. The turn clock holds drift frames while it shows |
 | Reduced motion | No turn, no sway; the world stands still; T shows no clock; the zoom jumps; a visit opens on the full view |
-| Start-up | The renderer starts (20 s deadline on drawn frames), the scene compiles; shell default load line. Earth's maps load beside the renderer start; without them Earth stays grey. 400 ms after the intro the view glides in from ×32 |
+| Start-up | The renderer starts (20 s deadline on drawn frames), the scene compiles; shell default load line. Earth's and the Moon's maps load beside the renderer start; without them that globe stays grey. 400 ms after the intro the view glides in from ×32 |
 | Measured | Not yet |
 
 ## State and storage
 
 | Key | Holds |
 |---|---|
-| `stimming.planetarium.world` | The picked world |
+| `stimming.planetarium.world` | The picked world or moon |
 | `stimming.planetarium.rate` | The turn speed |
 | `stimming.planetarium.cardStyle` | The Dev card style |
 | `stimming.planetarium.season`, `.glint`, `.air`, `.clouds`, `.relief` | The Dev Earth rows |
 | `stimming.planetarium.views` | The Dev Views row |
+| `stimming.planetarium.moonRelief` | The Dev Moon Relief row |
 | `stimming.planetarium.sun` | The Dev Flare row |
 | `stimming.planetarium.zoomWeight`, `.long*`, `.wide*`, `.blade` | The Dev camera rows |
 | `stimming.quality` | The shell's Quality pick, site-wide |
@@ -221,6 +227,7 @@ None. Muted by default; no layers until Tom names them.
 | Black Marble 2016 (NASA Earth Observatory, Suomi NPP VIIRS) | Map: Earth's night lights | Public domain (NASA) | `CREDITS.md`, credits page |
 | Topography (Jesse Allen, NASA Earth Observatory; GEBCO data) | Map: Earth's relief | Public domain (NASA) | `CREDITS.md`, credits page |
 | The Blue Marble (2002) clouds (Reto Stöckli, Robert Simmon, NASA Goddard; MODIS) | Map: Earth's clouds | Public domain (NASA) | `CREDITS.md`, credits page |
+| CGI Moon Kit (Ernie Wright, NASA SVS; LRO LROC and LOLA) | Maps: the Moon's colour; its normal map from the heights | Public domain (NASA) | `CREDITS.md`, credits page |
 | Hillaire (2020), A scalable and production ready sky and atmosphere rendering technique; Bruneton (2017), precomputed atmospheric scattering | Method: the air's tables, constants and march | Published method; no code copied | Not needed |
 | Star Chart's lens flare; `shared/flare.js`, after Buoy Business | Code: the flare's glow, orb, streak and ghosts, ported to TSL in `sun.ts` | This repo | Not needed |
 
@@ -231,6 +238,7 @@ None. Muted by default; no layers until Tom names them.
 - `tests/planetarium-zoom.test.mjs`: stop weights, pull back, the orbit's scale and words, followers, glide, the swing's blade, lens distance.
 - `tests/planetarium-air.test.mjs`: transmittance against the optical depths, the table's mapping, the multiple-scatter table.
 - `tests/planetarium-sun.test.mjs`: the Sun's size by distance, glare and gain, its light past the limb strip by strip.
+- `tests/planetarium-moon.test.mjs`: the Moon's age by date, its angle at new and full moon, its tilted orbit, the system's places and sizes.
 - `npm run build`, `npm run check`; the pane at `/planetarium/`, `?gl`, `?gpu`; 1280 px, 375 x 812, 812 x 375.
 
 ## Known issues
@@ -241,7 +249,9 @@ None. Muted by default; no layers until Tom names them.
 - On the full view the eye sees Saturn's rings from the north; the Sun lights their south face. Step 7 decides.
 - With no tone map yet, the sea glint's core clips to white.
 - Close in, below about 2,000 km, the 4096 px maps go soft (about 10 km a texel).
-- The five maps take about 190 MB of GPU memory with their mipmaps.
+- The seven maps take about 270 MB of GPU memory with their mipmaps.
+- The maps are 3.6 MB: over the 2.5 MB mark, inside the 5 MB comfortable maximum.
+- The Moon has no libration, and Earth casts no shadow on it: no eclipses, no earthshine.
 - Earth's season blends the colour only; the tilt toward the Sun stays fixed.
 - The cloud map is 2048 px: about 20 km a texel, soft close in. No larger copy has a working link.
 - The clouds have no relief of their own; they are a layer on the ground, so they show no parallax close in. They do not move or change.

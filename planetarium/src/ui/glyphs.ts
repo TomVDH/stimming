@@ -21,9 +21,14 @@ const bands = (x: number, y: number, r: number) => {
   return `<clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath>${body(x, y, r)}<g clip-path="url(#${id})">${s}</g>`;
 };
 
+// Crater rims on the shaded side of a body.
+const craters = (c: [number, number, number][]) =>
+  c.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" stroke="${I}" stroke-width="1.8" opacity="0.55"/>`).join('');
+
 const DRAW: Record<WorldId, () => string> = {
   earth: () => body(32, 32, 21),
   saturn: () => ring(32, 32, 30, 8, -14, false) + bands(32, 32, 15) + ring(32, 32, 30, 8, -14, true),
+  moon: () => body(32, 32, 19) + craters([[40, 38, 4.5], [30, 45, 3], [45, 27, 2.5]]),
 };
 
 // A world's icon as an SVG string.

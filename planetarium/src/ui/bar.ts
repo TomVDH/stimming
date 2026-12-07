@@ -1,8 +1,8 @@
-// The bar: World (the tray), Turn, Info, Settings, How to play; the camera and card rows under Dev.
+// The bar: World (the tray), Moons, Turn, Info, Settings, How to play; the camera and card rows under Dev.
 import { initPage } from '../../../shared/stim.js';
 import { TOY, save } from '../setup.ts';
 import { state } from '../state.ts';
-import { ORDER, WORLDS, type WorldId } from '../world/bodies.ts';
+import { MOONS, ORDER, WORLDS, homeOf, type WorldId } from '../world/bodies.ts';
 import { RATES } from '../turn.ts';
 import { glyph } from './glyphs.ts';
 import { CARD_STYLES } from '../../../shared/catalog/card.js';
@@ -10,10 +10,13 @@ import { CARD_STYLES } from '../../../shared/catalog/card.js';
 // A world's size in the tray, on a log scale of its radius.
 const sizeOf = (rKm: number) => Math.min(1, Math.max(0, 0.25 + 0.75 * (Math.log10(rKm / 6378) + 1.15) / 2.2));
 
-const TRAY = ORDER.map(id => {
+const item = (id: WorldId, group = WORLDS[id].group) => {
   const w = WORLDS[id];
-  return { value: id, label: w.name, group: w.group, colour: w.colour, size: sizeOf(w.rKm), preview: glyph(id), aria: w.name };
-});
+  return { value: id, label: w.name, group, colour: w.colour, size: sizeOf(w.rKm), preview: glyph(id), aria: w.name };
+};
+const TRAY = ORDER.map(id => item(id));
+// The ribbon's items stand from the start: Earth is the one world with moons yet.
+const MOON_TRAY = [item('earth', 'World'), ...(MOONS.earth ?? []).map(id => item(id, 'Moons'))];
 
 const TURN_ICON = '<svg class="pl-turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.8v3.4h-3.4"/></svg>';
 const rateLabel = () => `${TURN_ICON}<span>${RATES.find(r => r[0] === state.rate)?.[1] ?? ''}</span>`;
@@ -23,7 +26,7 @@ const worldLabel = () => {
 };
 
 // The scene binds these once it stands.
-export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, views() {}, zoom(_dz: number) {}, camera() {}, earth() {}, sun() {} };
+export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, views() {}, zoom(_dz: number) {}, camera() {}, earth() {}, moon() {}, sun() {} };
 
 // The camera's point of view per stop, for Tom to tune under ?dev.
 // Each entry: id, label, min, max, step, value.
@@ -48,7 +51,12 @@ const HINTS: Record<string, string> = {
 export const ui = initPage({ id: TOY, bar: {
   actions: [
     { verb: 'world', label: worldLabel(), onPress: () => tray()?.toggle(), tray: {
-      ribbon: true, title: 'World', options: TRAY, closeKey: 'W', get: () => state.world, onPick: (v: string) => pickWorld(v as WorldId),
+      ribbon: true, title: 'World', options: TRAY, closeKey: 'W', get: () => homeOf(state.world), onPick: (v: string) => pickWorld(v as WorldId),
+      onOpen: (on: boolean) => H.tray(on),
+    } },
+    // A world with moons shows this; the ribbon holds the world and its moons.
+    { verb: 'moons', label: 'Moons', key: 'M', onPress: () => trayOf('moons')?.toggle(), tray: {
+      ribbon: true, title: 'Moons', options: MOON_TRAY, closeKey: 'M', get: () => state.world, onPick: (v: string) => pickWorld(v as WorldId),
       onOpen: (on: boolean) => H.tray(on),
     } },
     { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate() },
@@ -68,6 +76,7 @@ export const ui = initPage({ id: TOY, bar: {
     { type: 'slider', id: 'air', group: 'Earth', label: 'Air', hint: "The air's light: 1 matches the Sun's.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'clouds', group: 'Earth', label: 'Clouds', hint: "The clouds' thickness: 0 clears the sky; 1 is NASA's map.", min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'relief', group: 'Earth', label: 'Relief', hint: 'How strongly the mountains shade the light.', min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
+    { type: 'slider', id: 'moonRelief', group: 'Moon', label: 'Relief', hint: 'How strongly the craters and mountains shade the light.', min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.moon() },
     { type: 'slider', id: 'sun', group: 'Sun', label: 'Flare', hint: "The flare's strength round the Sun; 0 hides the Sun.", min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.sun() },
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
       options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => H.card() },
@@ -76,6 +85,7 @@ export const ui = initPage({ id: TOY, bar: {
   help: [
     ['W', 'World'],
     ['[', 'Previous or next world, [ and ]'],
+    ['M', 'Moons of this world'],
     ['T', 'Turn speed'],
     ['L', 'Back to the full view; Crest views: long lens, full or wide'],
     ['scroll', 'Zoom; - and = too'],
@@ -86,9 +96,17 @@ export const ui = initPage({ id: TOY, bar: {
 
 type Tray = { open(on?: boolean): void; toggle(): void; sync(): void; readonly isOpen: boolean };
 // The tray's handle comes with the Signal bar; before then there is none.
+const trayOf = (verb: string): Tray | null => {
+  try { return (ui.action(verb)?.tray ?? null) as Tray | null; } catch { return null; }
+};
+// The open tray, else the world tray.
 export function tray(): Tray | null {
-  try { return (ui.action('world')?.tray ?? null) as Tray | null; } catch { return null; }
+  const m = trayOf('moons');
+  return m?.isOpen ? m : trayOf('world');
 }
+// Moons shows only on a world that has moons.
+const syncMoons = () => { const a = ui.action('moons'); if (a) a.hidden = !MOONS[homeOf(state.world)]; };
+syncMoons();
 const setLabel = (verb: string, html: string) => { const a = ui.action(verb); if (a) a.label = html; };
 
 export function pickWorld(id: WorldId) {
@@ -96,7 +114,9 @@ export function pickWorld(id: WorldId) {
   state.world = id;
   save('world', id);
   setLabel('world', worldLabel());
-  tray()?.sync();
+  syncMoons();
+  trayOf('world')?.sync();
+  trayOf('moons')?.sync();
   H.world(id);
 }
 
@@ -116,7 +136,7 @@ addEventListener('keydown', e => {
   const step = e.key === ']' ? 1 : e.key === '[' ? -1 : 0;
   if (e.key === 'w' || e.key === 'W') tray()?.open(true);
   else if (e.key === 'Escape' && H.escape()) { /* The article shut. */ }
-  else if (step) pickWorld(ORDER[(ORDER.indexOf(state.world) + step + ORDER.length) % ORDER.length]);
+  else if (step) pickWorld(ORDER[(ORDER.indexOf(homeOf(state.world)) + step + ORDER.length) % ORDER.length]);
   else if (e.key === 'l' || e.key === 'L') H.lens();
   else if (e.key === '-' || e.key === '_') H.zoom(0.25);
   else if (e.key === '=' || e.key === '+') H.zoom(-0.25);
