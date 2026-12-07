@@ -215,3 +215,47 @@ Tom, 2026-12-06: Voyager first, in Planetarium.
 | MGS MOC | <https://photojournal.jpl.nasa.gov/catalog/PIA02653> · <https://photojournal.jpl.nasa.gov/catalog/PIA03467> |
 | New Horizons LORRI (photos) | <https://photojournal.jpl.nasa.gov/catalog/PIA09248> · <https://photojournal.jpl.nasa.gov/catalog/PIA19947> |
 | DSCOVR EPIC | <https://commons.wikimedia.org/wiki/File:Earth-DSCOVR-20150706.png> · <https://epic.gsfc.nasa.gov/galleries/2016/lunar_transit> |
+
+## 7. Wavelength filters
+
+Tom, 2026-12-06: "can we also get a wavelenght filter for all commonly imaged wavelengths as well -- serate control".
+
+A band filter is its own pick (Settings › Filter), apart from the camera. It sits in front of the camera, as a filter wheel does, and works with the camera off.
+The toy's frame holds three broad bins (red near 610, green 545, blue 465 nm). A band weighs them in linear light, so each band is an estimate, not a spectrum.
+The frame shows grey, as a probe sent it. Dev › Probe filter › Tint gives the band's own colour.
+
+| Band | Weights R, G, B | Gain | Curve | Who imaged in it |
+|---|---|---|---|---|
+| Clear | 0.21, 0.72, 0.07 | 1 | 1 | LORRI, every clear filter |
+| UV 350 nm | 0, 0.15, 0.85 | 1.1 | 1.5 | Mariner 10 and Pioneer Venus: Venus's cloud markings |
+| Violet 410 nm | 0, 0.05, 0.95 | 1 | 1.15 | Voyager, Galileo, Viking |
+| Blue 450 nm | 0, 0.1, 0.9 | 1 | 1 | Voyager, Cassini, JunoCam |
+| Green 550 nm | 0.1, 0.85, 0.05 | 1 | 1 | Nearly every colour camera |
+| Orange 615 nm | 0.75, 0.25, 0 | 1 | 1 | Voyager, Mariner 10 |
+| Red 650 nm | 1, 0, 0 | 1 | 1 | Galileo, Cassini, JunoCam, Pioneer |
+| H-alpha 656 nm | 1.05, -0.1, 0.05 | 1 | 1.25 | Cassini, solar telescopes |
+| Methane 619 nm | 0.85, 0.15, 0 | 0.9 | 1.25 | Cassini MT1: weak band |
+| Methane 727 nm | 0.95, 0.05, 0 | 0.75 | 1.6 | Cassini MT2, Galileo |
+| Methane 889 nm | 1.1, -0.1, 0 | 0.5 | 2.4 | Cassini MT3, Galileo, JunoCam: high haze only |
+| Near IR 750 to 1000 nm | 0.9, 0.5, -0.4 | 1 | 1 | Cassini CB3 at 938 nm through Titan's haze; plants shine, water goes black |
+
+Curve above 1 darkens mid tones: a methane band keeps only high cloud. UV and violet take no weight below 0: that blacked out warm worlds (checked on Venus).
+Not built: thermal infrared. It needs heat from the scene, and the night side and space are both black in the frame.
+
+## 8. Next: each world's first image in its intro
+
+Tom, 2026-12-06: "as part of every intro anim for every planet here -- we will emulate the first good image made of it with the probe that made it (or the msot famous one)".
+
+A draft map, for Tom to pick from. Each row is a camera and a band the module has now.
+
+| World | First good image | Most famous | Camera and band |
+|---|---|---|---|
+| Moon | Luna 3, 1959: the far side | Lunar Orbiter, 1966: Earthrise over the Moon | Luna 3, Clear |
+| Earth | Explorer 6, 1959 | ATS-3, 1967, the first colour disc; DSCOVR EPIC | Explorer 6, Clear |
+| Venus | Mariner 10, 1974: the cloud markings in UV | The same | Mariner 10, UV 350 nm |
+| Jupiter | Pioneer 10, 1973 | Voyager 1, 1979 | Pioneer IPP |
+| Saturn | Pioneer 11, 1979 | Voyager 1, 1980; Cassini | Pioneer IPP |
+| Uranus | Voyager 2, 1986 | The same | Voyager ISS |
+| Titan | Voyager 1, 1980: an orange haze ball | Cassini, 2004, through the haze | Cassini ISS, Near IR |
+| KELT-9b | No probe has seen it | None | None |
+

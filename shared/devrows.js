@@ -200,6 +200,14 @@ export const DEV_ROWS = {
     ['undershoot', 'Edge tail', 0, 2, 0.01, 0, 'A dark tail after bright edges, along the line.'],
     ['blocks', 'Blocks', 0, 60, 0.5, 0, 'Block compression: the step on each 8 x 8 block\u2019s detail, in counts.'],
   ] },
+  probeBand: { group: 'Probe filter', rows: [
+    ['wR', 'Red weight', -1, 2, 0.01, 0, 'How much of the frame\u2019s red the band takes.'],
+    ['wG', 'Green weight', -1, 2, 0.01, 0, 'How much of the frame\u2019s green the band takes.'],
+    ['wB', 'Blue weight', -1, 2, 0.01, 0, 'How much of the frame\u2019s blue the band takes.'],
+    ['gain', 'Gain', 0.1, 3, 0.01, 1, 'The band\u2019s light.'],
+    ['curve', 'Curve', 0.3, 4, 0.01, 1, 'Above 1 darkens mid tones: a methane band keeps only high cloud.'],
+    ['tint', 'Tint', 0, 1, 0.01, 0, '0 is grey, as a probe sent it; 1 is the band\u2019s own colour.'],
+  ] },
 };
 
 /**

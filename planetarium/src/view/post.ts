@@ -7,8 +7,8 @@ import { NodeMaterial, QuadMesh, RenderPipeline, RenderTarget, Vector2, Vector3,
 import * as TSL from 'three/tsl';
 import * as GPU from 'three/webgpu';
 import { reduced } from '../../../shared/stim.js';
-import { makeProbeCam } from '../../../shared/probecam-tsl.js';
-import type { ProbeNumbers } from '../../../shared/probecam.js';
+import { makeBand, makeProbeCam } from '../../../shared/probecam-tsl.js';
+import type { BandNumbers, ProbeNumbers } from '../../../shared/probecam.js';
 import { makeGlow } from './glow.ts';
 
 // Star Chart's film grain, 0.018, times 0.9 in its final pass.
@@ -68,6 +68,8 @@ export type Post = {
   setSplit(v: number): void; setDirt(v: number): void; useSun(sun: SunLike): void; render(): void;
   // A probe camera's look over the final image; null is off.
   probe(n: ProbeNumbers | null): void;
+  // The wavelength filter; null is off.
+  band(n: BandNumbers | null): void;
 };
 
 export function makePost(renderer: WebGPURenderer, scene: Scene, camera: PerspectiveCamera): Post {
@@ -77,6 +79,8 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
   // The probe camera builds on first use.
   let cam: ReturnType<typeof makeProbeCam> | null = null, look: ProbeNumbers | null = null;
   const buf = new Vector2(), camSize = new Vector2();
+  // The wavelength filter sits before the grain, as a filter before film.
+  const band = makeBand(TSL, GPU);
   // Under ?dev, a counter shows the camera's frame rate against its cap.
   const dev = new URLSearchParams(location.search).has('dev');
   let meter: HTMLElement | null = null, frames = 0, shots = 0, since = 0;
@@ -124,7 +128,7 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
     const s = screenUV, asp = screenSize.x.div(screenSize.y), d = texture(dirtRT.texture);
     const smudge = d.sample(vec2(s.x.mul(min(asp, 2)).mul(0.5), s.y)).r.add(d.sample(s).g);
     const sl = exp(length(s.sub(sunAt).mul(vec2(asp, 1))).div(-FALL)).mul(0.8).add(0.05).mul(sunK);
-    const c = ch.add(sunCol.mul(smudge).mul(float(1).sub(exp(sl.mul(-0.8)))).mul(dirt.mul(DIRT)));
+    const c = band.node(ch.add(sunCol.mul(smudge).mul(float(1).sub(exp(sl.mul(-0.8)))).mul(dirt.mul(DIRT))));
     // One CSS pixel a grain; an integer hash per grain and frame never repeats.
     const gi = floor(screenCoordinate.xy.div(max(dpr, 1)));
     const [gx, gy] = pcg3(uint(gi.x), uint(gi.y), uint(floor(time.mul(FPS))));
@@ -143,6 +147,7 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
     setSplit(v) { split.value = reach(v, 3); },
     setDirt(v) { dirt.value = reach(v, 4); },
     useSun(s) { sun = s; },
+    band(n) { band.set(n); },
     probe(next) {
       look = next;
       if (meter) meter.hidden = !next;
@@ -151,7 +156,7 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
       cam.set(next);
     },
     render() {
-      if (!look && grain.value <= 0 && split.value <= 0 && hal.value <= 0 && dirt.value <= 0) { renderer.render(scene, camera); return; }
+      if (!look && !band.on && grain.value <= 0 && split.value <= 0 && hal.value <= 0 && dirt.value <= 0) { renderer.render(scene, camera); return; }
       if (!baked) {
         renderer.setRenderTarget(dirtRT);
         bakeQ.render(renderer);

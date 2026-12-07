@@ -13,7 +13,7 @@
 // Passes. Sense: the frame on the camera's square sensor, at its own lines.
 // Blocks, for block compression only: each 8 x 8 block's mean.
 // Show: the sensor's frame scaled to the screen.
-import type { ProbeNumbers } from './probecam.js';
+import type { BandNumbers, ProbeNumbers } from './probecam.js';
 
 // Voyager's reseau on its 800-line frame: 23 rows, 26 px from each edge.
 // Even rows hold 12 marks; odd rows hold 11, set half a step over.
@@ -400,5 +400,36 @@ export function makeProbeCam(T, G, renderer): ProbeCam {
       renderer.outputColorSpace = cs;
       pipe.render();
     },
+  };
+}
+
+// A wavelength filter on a frame in display colour, for the toy's last pass.
+// Use: const band = makeBand(TSL, GPU); out = band.node(c); band.set(n or null).
+// Off, it passes the colour through; on, it shows one band in grey.
+export function makeBand(T, G) {
+  const { uniform, vec3, float, mix, max, pow, dot } = T;
+  const U = {
+    on: uniform(0), w: uniform(new G.Vector3(1, 1, 1)), gain: uniform(1), curve: uniform(1),
+    hue: uniform(new G.Vector3(1, 1, 1)), tint: uniform(0),
+  };
+  return {
+    node(c) {
+      // The band weighs linear light; 2.2 is near enough to sRGB here.
+      const lin = pow(max(c, 1e-6), vec3(2.2));
+      const m = pow(max(dot(lin, U.w).mul(U.gain), 1e-6), U.curve);
+      const grey = vec3(pow(m, float(1 / 2.2)));
+      const own = pow(max(U.hue.mul(m), 1e-6), vec3(1 / 2.2));
+      return mix(c, mix(grey, own, U.tint), U.on);
+    },
+    set(n: BandNumbers | null) {
+      U.on.value = n ? 1 : 0;
+      if (!n) return;
+      U.w.value.set(...n.w);
+      U.gain.value = n.gain;
+      U.curve.value = n.curve;
+      U.hue.value.set(...n.hue);
+      U.tint.value = n.tint;
+    },
+    get on() { return U.on.value > 0; },
   };
 }

@@ -492,3 +492,40 @@ export function probeExport(look: ProbeLook, o: ProbeKnobs) {
   const rows = Object.fromEntries(Object.entries({ ...probeFlat(look), ...o }).map(([k, v]) => [k, r(v)]));
   return { camera: look.id, rows, look: folded };
 }
+
+// Wavelength filters (Tom, 2026-12-06): one band in front of the sensor.
+// The frame holds three broad bins: red near 610, green 545, blue 465 nm.
+// A band weighs the bins in linear light; weights below 0 reach past them.
+// UV and violet take no weight below 0: it blacks out warm worlds.
+// Curve above 1 darkens mid tones: a methane band keeps only high cloud.
+// Hue is the band's own colour, for Tint only; a probe sent grey.
+export type ProbeBand = { id: string; name: string; w: Vec3; gain: number; curve: number; hue: Vec3 };
+
+export const PROBE_BANDS: ProbeBand[] = [
+  { id: 'clear', name: 'Clear', w: [0.2126, 0.7152, 0.0722], gain: 1, curve: 1, hue: [1, 1, 1] },
+  { id: 'uv', name: 'UV 350 nm', w: [0, 0.15, 0.85], gain: 1.1, curve: 1.5, hue: [0.55, 0.35, 1] },
+  { id: 'violet', name: 'Violet 410 nm', w: [0, 0.05, 0.95], gain: 1, curve: 1.15, hue: [0.6, 0.4, 1] },
+  { id: 'blue', name: 'Blue 450 nm', w: [0, 0.1, 0.9], gain: 1, curve: 1, hue: [0.3, 0.5, 1] },
+  { id: 'green', name: 'Green 550 nm', w: [0.1, 0.85, 0.05], gain: 1, curve: 1, hue: [0.4, 1, 0.4] },
+  { id: 'orange', name: 'Orange 615 nm', w: [0.75, 0.25, 0], gain: 1, curve: 1, hue: [1, 0.6, 0.2] },
+  { id: 'red', name: 'Red 650 nm', w: [1, 0, 0], gain: 1, curve: 1, hue: [1, 0.25, 0.2] },
+  { id: 'halpha', name: 'H-alpha 656 nm', w: [1.05, -0.1, 0.05], gain: 1, curve: 1.25, hue: [1, 0.15, 0.2] },
+  { id: 'ch4w', name: 'Methane 619 nm', w: [0.85, 0.15, 0], gain: 0.9, curve: 1.25, hue: [1, 0.55, 0.25] },
+  { id: 'ch4m', name: 'Methane 727 nm', w: [0.95, 0.05, 0], gain: 0.75, curve: 1.6, hue: [0.9, 0.2, 0.2] },
+  { id: 'ch4s', name: 'Methane 889 nm', w: [1.1, -0.1, 0], gain: 0.5, curve: 2.4, hue: [0.8, 0.15, 0.3] },
+  // Plants shine and water goes black in the near infrared.
+  { id: 'nir', name: 'Near IR 750 to 1000 nm', w: [0.9, 0.5, -0.4], gain: 1, curve: 1, hue: [0.85, 0.2, 0.35] },
+];
+
+export type BandNumbers = { w: Vec3; gain: number; curve: number; hue: Vec3; tint: number };
+
+export const probeBand = (id: string): ProbeBand | undefined => PROBE_BANDS.find(b => b.id === id);
+
+// A band as Dev row values.
+export const bandFlat = (b: ProbeBand): ProbeKnobs =>
+  ({ wR: b.w[0], wG: b.w[1], wB: b.w[2], gain: b.gain, curve: b.curve, tint: 0 });
+
+export function bandUniforms(b: ProbeBand, o: ProbeKnobs): BandNumbers {
+  const p = { ...bandFlat(b), ...o };
+  return { w: [p.wR, p.wG, p.wB], gain: p.gain, curve: Math.max(0.05, p.curve), hue: b.hue, tint: p.tint };
+}

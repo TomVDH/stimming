@@ -8,7 +8,7 @@ import { glyph } from './glyphs.ts';
 import { CARD_STYLES } from '../../../shared/catalog/card.js';
 import { CUTS } from '../view/cuts.ts';
 import { DEV_ROWS, readRows } from '../../../shared/devrows.js';
-import { PROBE_LOOKS, probeExport, probeFlat, probeLook, probeUniforms, type ProbeNumbers } from '../../../shared/probecam.js';
+import { PROBE_BANDS, PROBE_LOOKS, bandFlat, bandUniforms, probeBand, probeExport, probeFlat, probeLook, probeUniforms, type BandNumbers, type ProbeNumbers } from '../../../shared/probecam.js';
 
 // A world's size in the tray, on a log scale of its radius.
 const sizeOf = (rKm: number) => Math.min(1, Math.max(0, 0.25 + 0.75 * (Math.log10(rKm / 6378) + 1.15) / 2.2));
@@ -112,6 +112,43 @@ function exportProbe() {
 
 const PROBE_OPTIONS = [{ value: 'off', label: 'Off' }, ...PROBE_LOOKS.map(l => ({ value: l.id, label: l.name }))];
 
+// The wavelength filter (Tom, 2026-12-06): its own pick, apart from the camera.
+const bandKnobs: Record<string, number> = {};
+// The picked band's numbers; null is off.
+export function bandNow(): BandNumbers | null {
+  readRows(ui, 'probeBand', bandKnobs);
+  const b = probeBand(String(ui.setting('band')?.value ?? 'off'));
+  return b ? bandUniforms(b, bandKnobs) : null;
+}
+// Each band keeps its own Dev values, as each camera does.
+const BANDS_KEY = `stimming.${TOY}.probe.bands`;
+const bandStore = (): Record<string, Record<string, number>> => {
+  try { return JSON.parse(localStorage.getItem(BANDS_KEY) ?? '{}'); } catch { return {}; }
+};
+let bandShown = 'off';
+function keepBand() {
+  if (bandShown === 'off') return;
+  readRows(ui, 'probeBand', bandKnobs);
+  const all = bandStore();
+  all[bandShown] = { ...bandKnobs };
+  try { localStorage.setItem(BANDS_KEY, JSON.stringify(all)); } catch { /* storage is optional */ }
+}
+function loadBand(id: string) {
+  const b = probeBand(id);
+  if (!b) return;
+  const own = { ...bandFlat(b), ...bandStore()[id] };
+  for (const [k, , , , , value] of DEV_ROWS.probeBand.rows) row(`probeBand.${k}`)?.set(own[k] ?? value);
+}
+function pickBand(id: string) {
+  keepBand();
+  bandShown = id;
+  row('band')?.set(id);
+  row('bandPick')?.set(id);
+  loadBand(id);
+  H.post();
+}
+const BAND_OPTIONS = [{ value: 'off', label: 'Off' }, ...PROBE_BANDS.map(b => ({ value: b.id, label: b.name }))];
+
 export const ui = initPage({ id: TOY, bar: {
   actions: [
     { verb: 'world', label: worldLabel(), onPress: () => tray()?.toggle(), tray: {
@@ -131,6 +168,8 @@ export const ui = initPage({ id: TOY, bar: {
   settings: [
     { type: 'choice', id: 'probe', label: 'Camera', hint: 'See the world through a space probe\u2019s camera.', value: 'off', persist: true,
       options: PROBE_OPTIONS, onPick: (v: string) => pickProbe(v) },
+    { type: 'choice', id: 'band', label: 'Filter', hint: 'See the world in one wavelength band.', value: 'off', persist: true,
+      options: BAND_OPTIONS, onPick: (v: string) => pickBand(v) },
   ],
   dev: [
     { type: 'choice', id: 'views', group: 'Zoom', label: 'Views', hint: 'Orbit: a plain orbit and zoom. Crest: the long lens, wide and full stops.', value: 'orbit', persist: true,
@@ -163,6 +202,12 @@ export const ui = initPage({ id: TOY, bar: {
     ...PROBE_MODS.flatMap(m => DEV_ROWS[m].rows.map(([id, label, min, max, step, value, hint]) => ({
       type: 'slider' as const, id: `${m}.${id}`, group: DEV_ROWS[m].group, label, hint, min, max, step, value, persist: true,
       onInput: () => { keepKnobs(); H.post(); } }))),
+    // The same pick as Settings › Filter: step the bands here to tune each.
+    { type: 'choice', id: 'bandPick', group: DEV_ROWS.probeBand.group, label: 'Filter', hint: 'The band these rows tune; each band keeps its own.', value: 'off',
+      options: BAND_OPTIONS, onPick: (v: string) => pickBand(v) },
+    ...DEV_ROWS.probeBand.rows.map(([id, label, min, max, step, value, hint]) => ({
+      type: 'slider' as const, id: `probeBand.${id}`, group: DEV_ROWS.probeBand.group, label, hint, min, max, step, value, persist: true,
+      onInput: () => { keepBand(); H.post(); } })),
     { type: 'button', id: 'probeJson', group: DEV_ROWS.probe.group, label: 'Export', hint: 'Copies and saves the camera\u2019s parameters as JSON.', text: 'JSON', onClick: () => exportProbe() },
     // Each world's camera cuts; C steps the shown world's.
     ...(Object.keys(CUTS) as WorldId[]).map(w => ({
@@ -187,6 +232,9 @@ export const ui = initPage({ id: TOY, bar: {
 shown = String(row('probe')?.value ?? 'off');
 row('probeCam')?.set(shown);
 loadKnobs(shown);
+bandShown = String(row('band')?.value ?? 'off');
+row('bandPick')?.set(bandShown);
+loadBand(bandShown);
 
 type Tray = { open(on?: boolean): void; toggle(): void; sync(): void; readonly isOpen: boolean };
 // The tray's handle comes with the Signal bar; before then there is none.
