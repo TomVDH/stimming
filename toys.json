@@ -6070,5 +6070,37 @@
     "tier": null,
     "sub": "Stimmings Lab",
     "slate": true
+  },
+  "carpark": {
+    "name": "Robot car park",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": "Tap a car and the tower brings it down.",
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.80 0.15 95)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
   }
 }
