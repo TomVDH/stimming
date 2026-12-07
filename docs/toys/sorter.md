@@ -1,0 +1,162 @@
+# Parcel sorter (`sorter/`)
+
+<!-- gen:identity -->
+| | |
+|---|---|
+| Dutch | None |
+| Motto | None |
+| Shelf | Slate, tag "Stimmings Lab" |
+| Stage | None |
+| Series | None |
+| Accent | `oklch(0.72 0.12 60)` |
+| Sound | No |
+| Legacy build | No (Classic builds are gone, 2026-11-30) |
+| Signed off | No |
+<!-- /gen:identity -->
+
+## Idea
+
+A small parcel hub at night. Parcels ride a belt past two gates to three cages.
+You flip the gates, so each parcel lands in the cage of its label colour.
+
+## Rules
+
+- The belt logic stays pure in `src/belts.ts`, with no three.js import.
+- A gate decides at the moment a parcel reaches it. A later flip does not move it.
+- This toy is about flow and timing. It is not a tile puzzle (Robot car park).
+- No sound without Tom's yes.
+
+## Direction
+
+A hub at night, seen at an angle from above. Belts, two gates, three cages, work lamps. No neon.
+
+## Controls
+
+<!-- gen:bar -->
+Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+
+| Group | Holds |
+|---|---|
+| Choice | Pace (segments): Calm, Busy, Rush |
+| Actions | `Reset` (R): empties the hub and opens both gates straight |
+| Slider | None |
+| How to play | Tap a gate, 1 2, colours, R |
+| Settings | Quality and Reset |
+| Dev (`?dev`) | Gates: snap, bounce. Light: key, fill, exposure. Camera: bearing, elevation, distance, look, lens, fit |
+<!-- /gen:bar -->
+
+| Gesture | Does |
+|---|---|
+| Click or tap | Near a gate: flips it, on the press |
+| Drag | None |
+| Keys | 1 far gate, 2 near gate, R reset |
+| Wheel, pinch, tilt | None |
+
+## Renderer and libraries
+
+<!-- gen:stack -->
+| | |
+|---|---|
+| Stack type | Scene |
+| Tier | three.js |
+| Libraries | three |
+| Importmap | Word for word |
+<!-- /gen:stack -->
+
+A lit 3D hub seen by a camera, so three.js.
+
+## Shared modules
+
+<!-- gen:shared -->
+| Module | Imports |
+|---|---|
+| `shared/stim.js` | `initPage`, `onQuality`, `onReducedChange`, `pageReady`, `pixelRatio`, `reduced`, `stage`, `whenVisible` |
+| `shared/intro.js` | `intro` |
+<!-- /gen:shared -->
+
+None.
+
+## Files
+
+<!-- gen:files -->
+| File | Lines | Role |
+|---|---|---|
+| `index.html` | 60 | The page |
+| `src/main.ts` | 35 | Boot |
+| `src/setup.ts` | 36 | Stage, renderer, intro |
+| `src/state.ts` | 14 | Shared values |
+| `src/belts.ts` | 146 | Pure belts, gates, parcels, cages |
+| `src/loop.ts` | 53 | Frame loop, sleep, reset |
+| `src/view.ts` | 42 | Camera, size, slow-frame step |
+| `src/input.ts` | 46 | Tap and key input |
+| `src/ui/bar.ts` | 63 | Bar spec |
+| `src/scene/world.ts` | 40 | Scene, lights, floor, box helper |
+| `src/scene/belt.ts` | 84 | Belts, rails, legs, feed hatch |
+| `src/scene/gates.ts` | 58 | Gate arms and their spring |
+| `src/scene/cages.ts` | 43 | Roll cages and label colours |
+| `src/scene/lamps.ts` | 30 | Work lamps |
+| `src/scene/parcels.ts` | 112 | Parcels on the belt and the drop |
+<!-- /gen:files -->
+
+## Render pipeline
+
+| Pass | Target | Shader or material | Does |
+|---|---|---|---|
+| Shadow | 2048 depth | PCF | Key light shadows |
+| Scene | Screen | Standard materials, ACES | Everything |
+
+### Uniforms
+
+None.
+
+## Sound
+
+None.
+
+## Quality and performance
+
+| | |
+|---|---|
+| Pixel ratio | `pixelRatio` |
+| Slow-frame step | Own watch: over 1/38 s for 2 s after 4 s drops the pixel ratio |
+| Idle | 60 s after the last input the belts ease to a stop and the loop ends |
+| Reduced motion | The gates do not overshoot; parcels do not bounce and turn little |
+| Start-up | Shell default |
+| Measured | Not measured |
+
+`?sleep=<ms>` shortens the sleep for QA.
+
+## State and storage
+
+| Key | Holds |
+|---|---|
+| `stimming.sorter.pace` | `calm`, `busy` or `rush` |
+
+## Attributions
+
+| Source | Kind | Licence | Credit shows |
+|---|---|---|---|
+| three.js 0.170 | Library | MIT | No |
+
+## Tests and QA
+
+`tests/sorter-belts.test.mjs`: routing for each gate state, late flip, right or wrong cage, spawn gap and pace ramp.
+
+## Known issues
+
+- No jam, score or feedback yet: step 3 (`stimming-rhu6`).
+- An arm flipped onto a passing parcel clips through it.
+- Colour is the only mark on a label and a cage.
+- No favicon yet.
+
+## Legacy build
+
+None. Classic builds are gone (Tom, 2026-11-30).
+
+## History
+
+| | |
+|---|---|
+| Epic | `stimming-p0bu` |
+| Plans | `docs/plans/band8-interactive.md`, section 12 |
+| Version | None |
