@@ -83,7 +83,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 .toys .u.pick:hover, .toys .u.pick:focus-visible { background: oklch(1 0 0 / 0.04); outline: none; }
 .toys .u small { color: var(--muted); text-align: right; font: 500 11px/1 var(--slab); }
 .toys .v { grid-column: 1 / -1; font: 10.5px/1.4 var(--slab); color: var(--muted); }
-.toys .v i { font-style: normal; color: var(--acc); }
+.toys .v .vy { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 .toys h3 { margin: 10px 0 4px; font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 /* A wired module: semantic rows with their formulas, then the roots they drive. */
 .card h3.wires { margin: 12px 0 6px; font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
@@ -1222,8 +1222,46 @@ const TOYS = DATA.files ?? {};
 // A grade site's tint is three numbers; the knobs take them one by one.
 for (const x of TOYS['grade.js']?.sites ?? []) if (Array.isArray(x.values.tint)) ['tintR', 'tintG', 'tintB'].forEach((n, i) => { x.values[n] = x.values.tint[i]; });
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-// A read value prints as is; a run-time one prints its expression in amber.
-const show = v => (v && typeof v === 'object' && !Array.isArray(v) ? (v.expr ? `<i>${esc(v.expr)}</i>` : Object.entries(v).map(([k, x]) => `${k} ${show(x)}`).join(', ')) : Array.isArray(v) ? `(${v.map(show).join(', ')})` : esc(typeof v === 'number' ? +v.toFixed(4) : v));
+// A read value prints as is.
+// A run-time value prints "varies"; its code sits in the tooltip.
+const num = x => +(+x).toFixed(4);
+const show = v => (v && typeof v === 'object' && !Array.isArray(v) ? (v.expr ? `<span class="vy" title="${esc(v.expr)}">varies</span>` : Object.entries(v).map(([k, x]) => `${k} ${show(x)}`).join(', ')) : Array.isArray(v) ? `(${v.map(show).join(', ')})` : esc(typeof v === 'number' ? num(v) : v));
+// The wired module of a shared file, as glow.js gives glow.
+const wiresOf = file => Object.values(BENCH).find(b => b.file === file)?.wires;
+const QUALITY = ['Low', 'Medium', 'High'];
+// One value of a semantic row, as a short name.
+function rowWord([k, label, lo, hi], v, last) {
+  if (label === 'Quality') return QUALITY[v] ?? `Quality ${v}`;
+  if (lo === 0 && hi === 1) return v ? label.toLowerCase() : `no ${label.toLowerCase()}`;
+  return `${label.toLowerCase()} ${v}${last && v < hi ? '+' : ''}`;
+}
+// A toy's call as numbers: each root's value, then what changes it.
+// Example: levels 5 · Low: 3.
+function callValues(c) {
+  const sem = Object.fromEntries(c.rows.map(r => [r[0], r[5]]));
+  const base = { ...c.fixed, ...c.drive(sem, 0, {}) }, alt = {};
+  for (const r of c.rows) {
+    const [k, label, lo, hi, step, d] = r;
+    // A slider with many stops: name the row only.
+    if ((hi - lo) / step > 6) { for (const root of Object.keys(c.drive(sem, 0, {}))) if (c.drive({ ...sem, [k]: hi }, 0, {})[root] !== base[root]) (alt[root] ??= []).push(`by ${label.toLowerCase()}`); continue; }
+    // Steps that give the same values run together.
+    let run = null;
+    const flush = () => { if (!run) return; for (const [root, x] of Object.entries(run.out)) if (x !== base[root]) (alt[root] ??= []).push(`${rowWord(r, run.from, run.to === hi && run.to > run.from)}: ${num(x)}`); run = null; };
+    for (let v = lo; v <= hi; v += step) {
+      if (v === d) { flush(); continue; }
+      const out = c.drive({ ...sem, [k]: v }, 0, {}), key = JSON.stringify(out);
+      if (run && run.key === key) run.to = v; else { flush(); run = { key, out, from: v, to: v }; }
+    }
+    flush();
+  }
+  return { base, alt };
+}
+// A site's values, with numbers from the toy's call where one exists.
+function siteLine(file, x) {
+  const w = wiresOf(file), c = w && DEV_WIRES[w][CALL_OF[x.id] ?? x.id];
+  const cv = c && callValues(c);
+  return Object.entries(x.values).map(([k, v]) => cv && k in cv.base ? `${k} ${num(cv.base[k])}${(cv.alt[k] ?? []).map(a => ` · ${esc(a)}`).join('')}` : `${k} ${show(v)}`).join(' · ');
+}
 // A site loads when one of its values is a number an FX knob takes.
 const loadable = (site, arg) => Object.values(arg).some(([a]) => typeof site.values[a] === 'number');
 // The fold under a card: toys first, main shelf on top, then own copies.
@@ -1234,7 +1272,7 @@ function toysFold(file, ctx = STACK) {
   d.className = 'toys';
   const main = t.users.filter(u => u.shelf === 'main').length;
   d.innerHTML = `<summary><b>${t.users.length}</b> toy${t.users.length === 1 ? '' : 's'} · <b>${main}</b> main shelf · <b>${t.hand.length}</b> own copies</summary>`
-    + toyHtml(t, ctx) + (t.hand.length ? '<h3>Own copies</h3>' + copyHtml(t.hand) : '');
+    + toyHtml(t, ctx, file) + (t.hand.length ? '<h3>Own copies</h3>' + copyHtml(t.hand) : '');
   onPick(d, t, ctx);
   // The open state stays across a rebuild.
   d.open = !!openToys[file];
@@ -1246,11 +1284,11 @@ const openToys = {};
 const nameHtml = u => `<span><span class="nm ${u.shelf}">${esc(u.name)}</span><a class="go" href="../${u.id}/" target="_blank" aria-label="Open ${esc(u.name)}" title="Open the toy">\u2197</a></span>`;
 // One row per toy: its calls and the values each passes.
 // A row the card can pick takes a click.
-function toyHtml(t, ctx) {
+function toyHtml(t, ctx, file) {
   return t.users.map(u => {
     const mine = t.sites.filter(x => x.id === u.id), pick = ctx.can(u.id, t);
     return `<div class="u${pick ? ' pick' : ''}"${pick ? ` data-pick="${u.id}" tabindex="0" role="button"` : ''}>${nameHtml(u)}<small>${mine.length ? mine.length + ' call' + (mine.length > 1 ? 's' : '') : 'no call read'}</small>`
-      + mine.map(x => `<div class="v">${esc(x.file.slice(x.id.length + 1))}:${x.line} · ${Object.entries(x.values).map(([k, v]) => `${k} ${show(v)}`).join(' · ')}</div>`).join('') + '</div>';
+      + mine.map(x => `<div class="v">${esc(x.file.slice(x.id.length + 1))}:${x.line} · ${siteLine(file, x)}</div>`).join('') + '</div>';
   }).join('');
 }
 // A click or Enter on a row picks its toy; the arrow still opens it.
@@ -1631,7 +1669,7 @@ function benchList() {
     box.innerHTML = Object.entries(DATA.plain ?? {}).map(([file, x]) => `<h3>shared/${esc(file)}</h3>` + x.users.map(u => `<div class="u">${nameHtml(u)}<small>${u.calls.length ? esc(u.calls.join(', ')) : 'through another module'}</small></div>`).join('')).join('');
   } else {
     const t = TOYS[BENCH[benchId].file], ctx = benchCtx(benchId);
-    box.innerHTML = t ? toyHtml(t, ctx) : '<p class="note">No toy uses it.</p>';
+    box.innerHTML = t ? toyHtml(t, ctx, BENCH[benchId].file) : '<p class="note">No toy uses it.</p>';
     // A toy with a bloom and no guard: the audit lists it as a skip.
     if (t?.skip?.length) box.insertAdjacentHTML('afterbegin', '<h3>Bloom with no guard</h3>' + t.skip.map(u => `<div class="u">${nameHtml(u)}<small>loads no flash guard</small></div>`).join('') + '<h3>Toys that load it</h3>');
     if (t) onPick(box, t, ctx);
