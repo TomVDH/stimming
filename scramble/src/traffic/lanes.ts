@@ -29,33 +29,50 @@ export function findLanes(cs: Crossing[], plan: Layout, surface: Surface): Lane[
     while (k < REACH && surface.has(x + dx * (k + 1), z + dz * (k + 1))) k += 1;
     return k;
   };
-  for (const s of plan.sides) {
-    // The far road: the side whose outward direction most opposes this one.
-    let far = null, best = OPPOSED;
-    for (const t of plan.sides) {
-      const d = s.ox * t.ox + s.oz * t.oz;
-      if (t !== s && d < best) { best = d; far = t; }
-    }
-    if (!far) continue;
-    const c = cs[s.i], f = cs[far.i];
+  // The lanes in over zebra c along -o and out over zebra f along fo.
+  const through = (c: Crossing, f: Crossing, [ox, oz]: [number, number], [fox, foz]: [number, number], group: 0 | 1) => {
+    const lanes: Lane[] = [];
     const [cx, cz] = mid(c), [fx, fz] = mid(f);
-    // Drivers come in along -o; their left is (-oz, ox). Out along o', their left is (o'z, -o'x).
-    const lx = -s.oz, lz = s.ox, rx = far.oz, rz = -far.ox;
-    const lanes = Math.max(1, Math.min(MAX_LANES, Math.floor(c.len / 2 / LANE_W)));
-    const lanesOut = Math.max(1, Math.min(MAX_LANES, Math.floor(f.len / 2 / LANE_W)));
-    for (let k = 0; k < lanes; k++) {
-      const off = (k + 0.5) * c.len / 2 / lanes;
-      const offOut = (Math.min(k, lanesOut - 1) + 0.5) * f.len / 2 / lanesOut;
-      const sx = cx + s.ox * (HALF_ZEBRA + STOP) + lx * off, sz = cz + s.oz * (HALF_ZEBRA + STOP) + lz * off;
-      const din = run(sx, sz, s.ox, s.oz);
-      const ex = fx + far.ox * (HALF_ZEBRA + 1) + rx * offOut, ez = fz + far.oz * (HALF_ZEBRA + 1) + rz * offOut;
-      const dout = run(ex, ez, far.ox, far.oz);
+    // Drivers come in along -o; their left is (-oz, ox). Out along fo, their left is (foz, -fox).
+    const lx = -oz, lz = ox, rx = foz, rz = -fox;
+    const n = Math.max(1, Math.min(MAX_LANES, Math.floor(c.len / 2 / LANE_W)));
+    const nOut = Math.max(1, Math.min(MAX_LANES, Math.floor(f.len / 2 / LANE_W)));
+    for (let k = 0; k < n; k++) {
+      const off = (k + 0.5) * c.len / 2 / n;
+      const offOut = (Math.min(k, nOut - 1) + 0.5) * f.len / 2 / nOut;
+      const sx = cx + ox * (HALF_ZEBRA + STOP) + lx * off, sz = cz + oz * (HALF_ZEBRA + STOP) + lz * off;
+      const din = run(sx, sz, ox, oz);
+      const ex = fx + fox * (HALF_ZEBRA + 1) + rx * offOut, ez = fz + foz * (HALF_ZEBRA + 1) + rz * offOut;
+      const dout = run(ex, ez, fox, foz);
       if (din < 20 || dout < 20) continue;
-      const p = [sx + s.ox * din, sz + s.oz * din, sx, sz, ex, ez, ex + far.ox * dout, ez + far.oz * dout];
+      const p = [sx + ox * din, sz + oz * din, sx, sz, ex, ez, ex + fox * dout, ez + foz * dout];
       const at = new Float32Array(4);
       for (let i = 1; i < 4; i++) at[i] = at[i - 1] + Math.hypot(p[2 * i] - p[2 * i - 2], p[2 * i + 1] - p[2 * i - 1]);
-      out.push({ pts: new Float32Array(p), at, len: at[3], stop: at[1], group: s.group });
+      lanes.push({ pts: new Float32Array(p), at, len: at[3], stop: at[1], group });
     }
-  }
+    return lanes;
+  };
+  // A zebra's own normal, turned to point away from the centre.
+  const normal = (k: Crossing, ox: number, oz: number): [number, number] => {
+    const nx = -k.dz, nz = k.dx;
+    return nx * ox + nz * oz < 0 ? [-nx, -nz] : [nx, nz];
+  };
+  // The heading from the centre fails where the centre lies off the road; the zebras' normals then lead.
+  const heads = [plan.sides.map(s => [s.ox, s.oz] as [number, number]), plan.sides.map(s => normal(cs[s.i], s.ox, s.oz))];
+  plan.sides.forEach((s, si) => {
+    for (const o of heads) {
+      // The far road: the side whose outward direction most opposes this one.
+      let far = -1, best = OPPOSED;
+      o.forEach((t, ti) => {
+        const d = o[si][0] * t[0] + o[si][1] * t[1];
+        if (ti !== si && d < best) { best = d; far = ti; }
+      });
+      if (far < 0) continue;
+      const lanes = through(cs[s.i], cs[plan.sides[far].i], o[si], o[far], s.group);
+      if (!lanes.length) continue;
+      out.push(...lanes);
+      return;
+    }
+  });
   return out;
 }

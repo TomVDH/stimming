@@ -1,7 +1,6 @@
 // The crossings of the central junction, cut to the kerbs.
 import type { Site } from '../city/site.ts';
-import { toKerbs } from '../city/surface.ts';
-import type { Surface } from '../city/surface.ts';
+import { Surface, toKerbs } from '../city/surface.ts';
 
 export interface Crossing {
   // Kerb ends, in metres: x east, z south.
@@ -75,10 +74,165 @@ export function findCrossings(site: Site, surface: Surface): Crossing[] {
   return onArm.filter(c => !onArm.some(o => o !== c && o.len > c.len && crossDist(o, c.a[0], c.a[1]) < SAME && crossDist(o, c.b[0], c.b[1]) < SAME));
 }
 
+// Arm zebras: OSM leaves out some zebras, so each wide arm without one gets one.
+// The first set-back, the last, and the step, in metres.
+const FILL_MIN = 12, FILL_MAX = 40, FILL_STEP = 1;
+// The street's width comes from cuts past this set-back.
+const FILL_FAR = 15;
+// A cut this much wider than the street still lies in the junction box.
+const FILL_SLACK = 2.5;
+// The zebra stands this far out past the junction box.
+const FILL_GAP = 2;
+// A zebra covers an arm when its middle lies this near, in metres, and this near the arm's heading, as a cosine.
+const COVER_FAR = 45, COVER_DOT = 0.75;
+// A parallel zebra, as a cosine, this near in metres, stands beside the new one.
+const PARALLEL = 0.9, BESIDE = 8;
+// The run along a road that gives an arm's heading, in metres.
+const ARM_RUN = 25;
+// Two arms closer than about 25 degrees are one arm.
+const ARM_SAME = 0.9;
+// The longest march from the road middle to a kerb.
+const KERB_MAX = 30;
+// A median strip narrower than this, in metres, lies inside the zebra.
+const MEDIAN = 3;
+// A cut counts only where the road runs within about 35 degrees of the arm's heading.
+const ALONG = 0.8;
+// A zebra more than about 24 degrees off square to its road is slanted.
+const SLANT = 0.4;
+
+// The road surface of a site, from its roads alone.
+export function surfaceOf(site: Site): Surface {
+  const s = new Surface();
+  for (const r of roadsOf(site)) s.add(r.p, r.w / 2);
+  return s;
+}
+
+// The arc length of each vertex.
+const arcs = (p: P[]) => p.reduce<number[]>((a, q, i) => (a.push(i ? a[i - 1] + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0), a), []);
+// The nearest point on a polyline: its arc length, the point and the unit tangent.
+function nearest(p: P[], x: number, z: number) {
+  const s = arcs(p);
+  let best = { d: Infinity, s: 0, x: p[0][0], z: p[0][1], tx: 1, tz: 0 };
+  for (let i = 0; i + 1 < p.length; i++) {
+    const [ax, az] = p[i], [bx, bz] = p[i + 1], ex = bx - ax, ez = bz - az, L = Math.hypot(ex, ez) || 1;
+    const t = Math.max(0, Math.min(L, ((x - ax) * ex + (z - az) * ez) / L));
+    const qx = ax + ex / L * t, qz = az + ez / L * t, d = Math.hypot(x - qx, z - qz);
+    if (d < best.d) best = { d, s: s[i] + t, x: qx, z: qz, tx: ex / L, tz: ez / L };
+  }
+  return best;
+}
+// The point at arc length s, clamped to the ends.
+function along(p: P[], s: number): P {
+  const a = arcs(p);
+  if (s <= 0) return p[0];
+  for (let i = 0; i + 1 < p.length; i++) if (s <= a[i + 1]) {
+    const k = (s - a[i]) / (a[i + 1] - a[i] || 1);
+    return [p[i][0] + (p[i + 1][0] - p[i][0]) * k, p[i][1] + (p[i + 1][1] - p[i][1]) * k];
+  }
+  return p[p.length - 1];
+}
+// The last road point on a march from (x, z) along (nx, nz).
+// The march steps over a median narrower than MEDIAN.
+function kerb(surface: Surface, x: number, z: number, nx: number, nz: number): P {
+  const on = (k: number) => surface.has(x + nx * k, z + nz * k);
+  let k = 0;
+  for (;;) {
+    while (k < KERB_MAX && on(k + STEP)) k += STEP;
+    let j = k + STEP;
+    while (j - k < MEDIAN && !on(j)) j += STEP;
+    if (k >= KERB_MAX || j - k >= MEDIAN) break;
+    k = j;
+  }
+  return [x + nx * k, z + nz * k];
+}
+
+// The missing arm zebras, as kerb-to-kerb lines in metres.
+export function armZebras(site: Site, surface: Surface): P[][] {
+  const [cx, cz] = junctionCentre(site);
+  const roads = roadsOf(site).filter(r => r.w >= WIDE && lineDist(r.p, cx, cz) < ARM).sort((a, b) => b.w - a.w);
+  // Each road gives up to two arms: one each way from its nearest point to the centre.
+  const arms: { ux: number; uz: number; p: P[]; w: number }[] = [];
+  for (const r of roads) {
+    const s0 = nearest(r.p, cx, cz).s;
+    for (const dir of [-1, 1]) {
+      const [ex, ez] = along(r.p, s0 + dir * ARM_RUN), L = Math.hypot(ex - cx, ez - cz);
+      if (L < 10) continue;
+      const ux = (ex - cx) / L, uz = (ez - cz) / L;
+      // The widest road on a heading stands for the arm.
+      if (!arms.some(a => a.ux * ux + a.uz * uz > ARM_SAME)) arms.push({ ux, uz, p: r.p, w: r.w });
+    }
+  }
+  const have = cutCrossings(site, surface), out: P[][] = [];
+  for (const arm of arms) {
+    // The cut across the arm at set-back s, square to the road.
+    const cut = (s: number) => {
+      const q = nearest(arm.p, cx + arm.ux * s, cz + arm.uz * s), nx = -q.tz, nz = q.tx;
+      const a = kerb(surface, q.x, q.z, -nx, -nz), b = kerb(surface, q.x, q.z, nx, nz);
+      const ok = Math.abs(q.tx * arm.ux + q.tz * arm.uz) >= ALONG;
+      return { a, b, len: ok ? Math.hypot(b[0] - a[0], b[1] - a[1]) : Infinity };
+    };
+    // The street's own width: the narrowest cut out along the arm.
+    let street = Infinity;
+    for (let s = FILL_FAR; s <= FILL_MAX; s += FILL_STEP) { const n = cut(s).len; if (n >= 4 && n < Infinity) street = Math.min(street, n); }
+    if (street === Infinity) continue;
+    // The first cut near the street's width lies past the junction box.
+    let s = FILL_MIN;
+    while (s <= FILL_MAX && cut(s).len > street + FILL_SLACK) s += FILL_STEP;
+    if (s > FILL_MAX) continue;
+    const c = cut(s + FILL_GAP);
+    if (c.len < 4 || c.len === Infinity) continue;
+    // A zebra out along this arm, across its road, already covers it.
+    const covers = (k: Crossing) => {
+      const mx = (k.a[0] + k.b[0]) / 2 - cx, mz = (k.a[1] + k.b[1]) / 2 - cz, L = Math.hypot(mx, mz);
+      if (L > COVER_FAR || (mx * arm.ux + mz * arm.uz) < COVER_DOT * L) return false;
+      for (let t = 0; t <= k.len; t += 1) if (lineDist(arm.p, k.a[0] + k.dx * t, k.a[1] + k.dz * t) < arm.w / 2) return true;
+      return false;
+    };
+    // A zebra side by side with the new one, near and parallel, covers it too.
+    const cl = c.len, cdx = (c.b[0] - c.a[0]) / cl, cdz = (c.b[1] - c.a[1]) / cl, mx = (c.a[0] + c.b[0]) / 2, mz = (c.a[1] + c.b[1]) / 2;
+    const beside = (k: Crossing) => Math.abs(k.dx * cdx + k.dz * cdz) > PARALLEL && crossDist(k, mx, mz) < BESIDE;
+    if (have.some(k => covers(k) || beside(k))) continue;
+    const k: Crossing = { a: c.a, b: c.b, dx: cdx, dz: cdz, len: cl };
+    have.push(k);
+    out.push([c.a, c.b]);
+  }
+  return out;
+}
+
+// The indices in site.cross of zebras that cross an arm at a slant.
+// A diagonal through the centre is not slanted.
+export function slantZebras(site: Site, surface: Surface): number[] {
+  const [cx, cz] = junctionCentre(site);
+  const roads = roadsOf(site).filter(r => r.w >= WIDE && lineDist(r.p, cx, cz) < ARM).sort((a, b) => b.w - a.w);
+  return cutWithSource(site, surface).filter(({ k }) => {
+    if (crossDist(k, cx, cz) < DIAG_NEAR) return false;
+    // The widest arm road the zebra crosses decides.
+    for (const r of roads) for (let t = 0; t <= k.len; t += 1) {
+      const x = k.a[0] + k.dx * t, z = k.a[1] + k.dz * t;
+      if (lineDist(r.p, x, z) >= r.w / 2) continue;
+      const q = nearest(r.p, x, z);
+      return Math.abs(k.dx * q.tx + k.dz * q.tz) >= SLANT;
+    }
+    return false;
+  }).map(x => x.i);
+}
+
+// The site with slanted arm zebras dropped and missing ones filled in.
+export function withArmZebras(site: Site): Site {
+  const u = site.unit, surface = surfaceOf(site), slant = new Set(slantZebras(site, surface));
+  const kept = { ...site, cross: site.cross.filter((_, i) => !slant.has(i)) };
+  const add = armZebras(kept, surface);
+  return { ...kept, cross: [...kept.cross, ...add.map(l => l.flatMap(([x, z]) => [Math.round(x / u), Math.round(z / u)]))] };
+}
+
 // Every crossing near the site centre, cut to the kerbs.
 function cutCrossings(site: Site, surface: Surface): Crossing[] {
-  const u = site.unit, out: Crossing[] = [];
-  for (const c of site.cross) {
+  return cutWithSource(site, surface).map(x => x.k);
+}
+// As cutCrossings, with each crossing's index in site.cross.
+function cutWithSource(site: Site, surface: Surface) {
+  const u = site.unit, out: { k: Crossing; i: number }[] = [];
+  for (const [i, c] of site.cross.entries()) {
     let pts: [number, number][] = [];
     for (let i = 0; i + 1 < c.length; i += 2) pts.push([c[i] * u, c[i + 1] * u]);
     if (!pts.some(([x, z]) => Math.hypot(x, z) < NEAR)) continue;
@@ -98,7 +252,7 @@ function cutCrossings(site: Site, surface: Surface): Crossing[] {
     if (!a || !b) continue;
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (len < 4) continue;
-    out.push({ a, b, dx: (b[0] - a[0]) / len, dz: (b[1] - a[1]) / len, len });
+    out.push({ k: { a, b, dx: (b[0] - a[0]) / len, dz: (b[1] - a[1]) / len, len }, i });
   }
   return out;
 }

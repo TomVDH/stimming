@@ -49,3 +49,21 @@ test('Shibuya: five sides and one diagonal, each piece of zebra once', async () 
   assert.equal(L.diags.length, 1);
   assert.ok(c[L.diags[0]].len > 15, 'the diagonal spans the junction');
 });
+
+test('arm zebras: Ginza and Shibuya need none; Causeway Bay gets square ones west and east', async () => {
+  const { findCrossings, surfaceOf, withArmZebras } = await import('../scramble/src/crowd/junction.ts');
+  const load = id => JSON.parse(readFileSync(new URL(`../scramble/sites/${id}.json`, import.meta.url), 'utf8'));
+  for (const id of ['ginza', 'shibuya']) {
+    const s = load(id), f = withArmZebras(s);
+    assert.equal(findCrossings(f, surfaceOf(f)).length, findCrossings(s, surfaceOf(s)).length, id);
+  }
+  const cw = withArmZebras(load('causeway')), cs = findCrossings(cw, surfaceOf(cw));
+  assert.equal(cs.length, 2);
+  // Both span the tram road, one each side of the centre, close to north-south.
+  const mids = cs.map(k => (k.a[0] + k.b[0]) / 2).sort((a, b) => a - b);
+  assert.ok(mids[0] < 0 && mids[1] > 10, `middles ${mids}`);
+  for (const k of cs) {
+    assert.ok(k.len > 18 && k.len < 30, `length ${k.len}`);
+    assert.ok(Math.abs(k.dz) > 0.9, 'square to the road');
+  }
+});

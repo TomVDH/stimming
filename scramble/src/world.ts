@@ -8,7 +8,7 @@ import { WET } from './city/wet.ts';
 import { Haze } from './city/haze.ts';
 import type { City } from './city/build.ts';
 import type { Site } from './city/site.ts';
-import { findCrossings, junctionCentre, layout } from './crowd/junction.ts';
+import { findCrossings, junctionCentre, layout, withArmZebras } from './crowd/junction.ts';
 import { Signals } from './city/signals.ts';
 import { Crowd } from './crowd/crowd.ts';
 import { Cycle } from './crowd/cycle.ts';
@@ -103,7 +103,8 @@ let signals: Signals | null = null;
 // The sim runs in fixed steps of 1/30 s, so its feel never hangs on the frame rate.
 const DT = 1 / 30;
 let acc = 0, tick = 0;
-export function showSite(site: Site) {
+export function showSite(raw: Site) {
+  const site = withArmZebras(raw);
   if (city) { scene.remove(city.group); city.dispose(); }
   if (crowd) { scene.remove(crowd.mesh); crowd.dispose(); }
   if (street) { scene.remove(street.mesh); street.dispose(); }
