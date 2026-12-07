@@ -10,9 +10,9 @@ const STYLE = `
 
 // The kitchen sink's sections, in page order; one shows at a time.
 /** @type {[string, string][]} */
-const VIEWS = [['beats', 'Beats'], ['parts', 'Parts'], ['sheets', 'Sheets'], ['gates', 'Gates'], ['annex', 'Annex'], ['type', 'Type and ink']];
+const VIEWS = [['parts', 'Parts'], ['live', 'Live'], ['sheets', 'Sheets'], ['gates', 'Gates'], ['annex', 'Annex'], ['type', 'Type and ink']];
 const isView = (/** @type {any} */ v) => VIEWS.some(([id]) => id === v);
-let view = 'beats';
+let view = 'parts';
 
 /** @type {HTMLIFrameElement | null} */
 let frame = null;
@@ -41,11 +41,12 @@ export default {
     const st = document.createElement('style');
     st.textContent = STYLE;
     document.head.append(st);
-    // Ink merged into Type; an old ?view=ink opens Type and ink.
-    const raw = new URLSearchParams(location.search).get('view');
-    const q = raw === 'ink' ? 'type' : raw;
-    view = isView(q) ? /** @type {string} */ (q) : desk.keep.get('signal.view', 'beats');
-    if (!isView(view)) view = 'beats';
+    // Old view names open their new views: ink is in Type, Beats is Live.
+    const OLD = /** @type {Record<string, string>} */ ({ ink: 'type', beats: 'live' });
+    const raw = new URLSearchParams(location.search).get('view') ?? '';
+    const kept = desk.keep.get('signal.view', 'parts');
+    view = OLD[raw] ?? (isView(raw) ? raw : OLD[kept] ?? kept);
+    if (!isView(view)) view = 'parts';
   },
   mount(/** @type {HTMLElement} */ host, /** @type {any} */ it, /** @type {any} */ desk) {
     const row = document.createElement('div');

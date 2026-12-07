@@ -112,12 +112,12 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
   <nav class="ks-row" aria-label="Sections">
     <a class="sg-btn" href="./"><span>‹ Toy desk</span></a>
     <span class="ks-sl">/</span>
-    <a class="sg-btn" href="#beats"><span>Beats</span></a>
     <a class="sg-btn" href="#parts"><span>Parts</span></a>
+    <a class="sg-btn" href="#live"><span>Live</span></a>
+    <a class="sg-btn" href="#sheets"><span>Sheets</span></a>
     <a class="sg-btn" href="#gates"><span>Gates</span></a>
     <a class="sg-btn" href="#annex"><span>Annex</span></a>
-    <a class="sg-btn" href="#type"><span>Type</span></a>
-    <a class="sg-btn" href="#ink"><span>Ink</span></a>
+    <a class="sg-btn" href="#type"><span>Type and ink</span></a>
   </nav>
   <div class="ks-row" aria-label="Toy ink">
     <i class="ks-dot" aria-hidden="true"></i>
@@ -130,25 +130,8 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
 <main>
   <h1>Signal Stim</h1>
 
-  <section id="beats">
-    <p class="ks-hd">01 Beats</p>
-    <div class="ks-row">
-      <button class="sg-btn" type="button" id="ks-land"><span>Land</span></button>
-      <span class="sg-btn" aria-disabled="true" style="cursor:default;color:var(--muted);"><span>Leave · 8 s idle</span></span>
-      <span class="ks-sl">/</span>
-      <button class="sg-btn" type="button" data-open="settings"><span>Settings</span></button>
-      <button class="sg-btn" type="button" data-open="help"><span>How to play</span></button>
-      <button class="sg-btn" type="button" data-open="tray"><span>Tray</span></button>
-      <button class="sg-btn" type="button" data-open="dev"><span>Dev</span></button>
-      <button class="sg-btn" type="button" data-open="close"><span>Close</span></button>
-      <span class="ks-sl">/</span>
-      <span class="sg-btn" style="cursor:default;color:var(--muted);"><span>Way back ↑</span></span>
-    </div>
-    <div id="ks-live-host"></div>
-  </section>
-
   <section id="parts">
-    <p class="ks-hd">02 Parts</p>
+    <p class="ks-hd">01 Parts</p>
     <div class="ks-rows">
       <div class="ks-r"><span class="ks-lab">Button · rest, held</span><div class="ks-row"><button class="sg-btn" type="button"><span>Clear</span></button><button class="sg-btn" type="button"><span>Shuffle</span></button><span class="ks-sl">/</span><button class="sg-btn sg-act" type="button" aria-pressed="true"><span>Held</span></button></div></div>
       <div class="ks-r"><span class="ks-lab">Button · hover flash, 3 frames</span><div class="ks-row"><button class="sg-btn" type="button"><span>Pulse</span></button><button class="sg-btn" type="button"><span>Drop</span></button><button class="sg-btn" type="button"><span>Reset</span></button><span class="ks-sl">/</span><button class="sg-btn" type="button" id="ks-replay-flash"><span>Replay</span></button></div></div>
@@ -163,6 +146,23 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
       <div class="ks-r"><span class="ks-lab">Icon plate · ?hoverentry</span><div class="ks-mini" data-shape="squircle" data-entry></div></div>
       <div class="ks-r"><span class="ks-lab">Focus · ink bar</span><div class="ks-mini" data-shape="squircle" data-focus></div></div>
     </div>
+  </section>
+
+  <section id="live">
+    <p class="ks-hd">02 Live</p>
+    <div class="ks-row">
+      <button class="sg-btn" type="button" id="ks-land"><span>Land</span></button>
+      <span class="sg-btn" aria-disabled="true" style="cursor:default;color:var(--muted);"><span>Leave · 8 s idle</span></span>
+      <span class="ks-sl">/</span>
+      <button class="sg-btn" type="button" data-open="settings"><span>Settings</span></button>
+      <button class="sg-btn" type="button" data-open="help"><span>How to play</span></button>
+      <button class="sg-btn" type="button" data-open="tray"><span>Tray</span></button>
+      <button class="sg-btn" type="button" data-open="dev"><span>Dev</span></button>
+      <button class="sg-btn" type="button" data-open="close"><span>Close</span></button>
+      <span class="ks-sl">/</span>
+      <span class="sg-btn" style="cursor:default;color:var(--muted);"><span>Way back ↑</span></span>
+    </div>
+    <div id="ks-live-host"></div>
   </section>
 
   <section id="sheets">
@@ -501,6 +501,7 @@ const step = n => {
 };
 // One section shows at a time; ?view= picks it, the desk changes it.
 const showView = id => {
+  if (id === 'beats') id = 'live';
   const all = [...document.querySelectorAll('main > section')];
   const pick = all.some(s => s.id === id) ? id : all[0].id;
   for (const s of all) s.classList.toggle('ks-off', s.id !== pick);
