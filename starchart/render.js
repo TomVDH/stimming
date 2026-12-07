@@ -1434,11 +1434,11 @@ void main() {
           // Blazing supergiant at (0,0,0) backlights wispy dust rims and eclipsing edges.
           float rS = max(length(w), 0.35);
           float rim = smoothstep(0.28, 1.15, abs(yu)) * 0.9 + 0.5 * smoothstep(0.66, 1.02, rf);
-          float superL = uDiscE.x * uDisk.x * (0.52 / (0.28 + rS * rS * 0.42)) * (0.25 + rim) * selfSh;
+          float superL = uDiscE.x * uDisk.x * (0.8 / (0.28 + rS * rS * 0.25)) * (0.25 + rim) * selfSh;
           // Hidden B5V companion at C lights the inner dust cavity in pearly blue-white.
           float bCav = uDiscE.x * uDisk.x * (0.95 / (0.08 + rf * rf * 5.2)) * exp(-yu * yu * 0.7) * selfSh;
           // Subtle warm-umber dust scatter keeps the brooding left wing readable in space.
-          float amb = uDiscE.x * uDisk.x * 0.055 * (0.35 + 0.65 * smoothstep(-0.3, 0.9, yu)) * selfSh;
+          float amb = uDiscE.x * uDisk.x * 0.45 * (0.35 + 0.65 * smoothstep(-0.3, 0.9, yu)) * selfSh;
           float sw = T * dd * dt * 1.45;
           scHot += sw * (superL * 0.95 + amb * 0.9 + bCav * 0.25);
           scCool += sw * (superL * 0.2 + amb * 0.25 + bCav * 0.95);
@@ -2238,19 +2238,20 @@ float gas(vec3 p) {
   float ta = gn(vec3(cos(pa) * 3.0, sin(pa) * 3.0, s * 5.0 + h * 2.0));
   float tb = gn(vec3(cos(pb) * 3.0, sin(pb) * 3.0, s * 5.0 + h * 2.0 + 21.0));
   float tur = mix(tb, ta, wa);
-  disc *= (0.2 + 1.6 * tur * tur) * (0.45 + 1.1 * arms(s, phi));
+  // The arms only ripple the disc, so it never reads as a spiral galaxy.
+  disc *= (0.2 + 1.6 * tur * tur) * (0.8 + 0.4 * arms(s, phi));
   // A raised rim where the stream piles in: thicker and denser near the edge.
   float rim = exp(-pow((s - 0.86 * rd) / (0.1 * rd), 2.0)) * exp(-h * h / (2.0 * pow(H * 1.3, 2.0))) * (0.5 + tur);
-  return disc + 0.35 * rim + 1.3 * stream(p);
+  return disc + 0.9 * rim + 1.3 * stream(p);
 }
 // The gas's own heat: the inner disc burns hotter, brightest along the arms;
 // the band glows along its length; the hot spot where it strikes the rim.
 float gasHeat(vec3 p) {
   vec3 g = discAt(p);
   vec3 e = p - uPath[11].xyz;
-  float inner = exp(-g.y / (0.28 * uBinD.x)) * (0.5 + arms(g.y, g.z));
+  float inner = exp(-g.y / (0.28 * uBinD.x)) * (0.7 + 0.3 * arms(g.y, g.z));
   // The hot spot spreads along the rim: a brightening, not a glob.
-  return 0.9 * inner + 0.7 * stream(p) + 0.45 * exp(-dot(e, e) / 0.18);
+  return 0.5 * inner + 0.7 * stream(p) + 0.45 * exp(-dot(e, e) / 0.18);
 }
 
 // The self-shadow toward the star: three lite taps, then the K3 shading.
