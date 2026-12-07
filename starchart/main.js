@@ -2,7 +2,7 @@
 // Loops rise and drain; giant prominences stand over the limb.
 // A tap flares a region or lifts a prominence off; a drag turns the sun.
 // Plan: docs/plans/starchart.md. Toy doc: docs/toys/starchart.md.
-import { initPage, whenVisible, pageReady, buildSteps, later, stage as mark, reduced, onReducedChange, audioKit, sound } from '../shared/stim.js';
+import { initPage, whenVisible, pageReady, buildSteps, later, stage as mark, reduced, onReducedChange, audioKit, sound, pixelRatio } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
@@ -44,6 +44,13 @@ try {
   if (localStorage.getItem(c) === '1') localStorage.setItem(m, 'film');
   else if (localStorage.getItem(m) === 'calm') localStorage.setItem(m, 'slow');
   localStorage.removeItem(c);
+  // Detail takes the old Volume detail, else Hole detail, else the site's Quality.
+  const d = `stimming.${ID}.detail`, vd = `stimming.${ID}.volDetail`, hr = `stimming.${ID}.holeRes`;
+  if (localStorage.getItem(d) == null) {
+    const was = localStorage.getItem(vd) ?? { 50: 'low', 75: 'std', 100: 'high' }[localStorage.getItem(hr)] ?? (localStorage.getItem('stimming.quality') === 'high' ? 'high' : null);
+    if (was) localStorage.setItem(d, was);
+  }
+  localStorage.removeItem(vd); localStorage.removeItem(hr);
 } catch { /* private mode */ }
 const stage = document.getElementById('stage');
 const fail = stage.querySelector('.fail');
@@ -860,12 +867,9 @@ const ui = initPage({ id: ID, bar: {
     { type: 'choice', id: 'activityStep', group: 'Star', label: 'Activity', value: actStep(st.activity),
       options: ACT_STEPS.map(([value, label]) => ({ value, label })),
       onPick: v => { st.activity = ACT_STEPS.find(a => a[0] === v)[2]; store.set('activity', st.activity); poke(); } },
-    // The volumes' size: a quarter, half or the full frame (Tom, 2026-11-24).
-    { type: 'choice', id: 'volDetail', group: 'Picture', label: 'Volume detail', hint: 'The haze, corona and cloud volumes: a quarter, half or the full frame size.', value: 'std', persist: true,
+    // One row sets the volumes, the holes and the pixel ratio (Tom, 2026-12-06).
+    { type: 'choice', id: 'detail', group: 'Picture', label: 'Detail', hint: 'The gas, the black holes and the pixels, all at once.', value: 'std', persist: true,
       options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }], onPick: () => resize(true) },
-    // The black holes and the quasar draw at this share of the frame (Tom, 2026-11-24: start at 75).
-    { type: 'choice', id: 'holeRes', group: 'Picture', label: 'Hole detail', hint: 'The black holes and the quasar: half, three quarters or the full frame size. Full draws straight to the frame.', value: '75', persist: true,
-      options: [{ value: '50', label: '50%' }, { value: '75', label: '75%' }, { value: '100', label: '100%' }], onPick: () => resize(true) },
     // Motion (Tom, 2026-12-06): Film is the old Cinematic mode, Slow the old Calm.
     { type: 'choice', id: 'motion', group: 'Picture', label: 'Motion', hint: 'Film: 30 frames a second and a light blur. Slow: a slower drift at 15 frames a second.', value: 'lively', persist: true,
       options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }, { value: 'slow', label: 'Slow' }], onPick: () => poke() },
@@ -873,7 +877,8 @@ const ui = initPage({ id: ID, bar: {
     { type: 'slider', id: 'sndHumLvl', group: 'Sound', label: 'Choir', hint: 'All the way left is off.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
     { type: 'slider', id: 'sndRumbleLvl', group: 'Sound', label: 'Rumble', hint: 'All the way left is off.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
   ],
-  quality: true,
+  // Settings > Detail replaces the site's Quality row here.
+  quality: false,
   // Tuning for the people who build the toy; the Dev button always shows here.
   dev: [
     ...FX.map(([id, group, label, min, max, value, , hint]) => ({ type: 'slider', id, group, label, hint, min, max, step: 0.05, value, persist: true, onInput: () => poke() })),
@@ -1074,13 +1079,16 @@ function resize(force = false) {
   if (!gl || !ren) return;
   const r = stage.getBoundingClientRect();
   cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
-  const dpr = D.dpr(cssW, cssH);
+  // Settings > Detail: Low draws at ratio 1, High at the screen's own ratio.
+  const det = gv('detail', 'std');
+  const dpr = pixelRatio(cssW, cssH, { maxDpr: 2, budget: 2.6e6, low: D.rung > 0 || det === 'low', quality: det === 'high' ? 'high' : 'standard' });
   const c = ui.cover?.() || { top: 0, bottom: 0 };
-  // Settings > Volume detail sets the volumes' size; a slow machine still steps it down one more.
-  const shift = Math.min(3, ({ low: 2, std: 1, high: 0 }[gv('volDetail', 'std')] ?? 1) + (D.rung >= 1 ? 1 : 0));
-  // Black hole detail; a slow machine steps it down one more, to half at the least.
+  // Detail sets the volumes' size: a quarter, half or the full frame.
+  // A slow machine steps the volumes and the holes down one more.
+  const shift = Math.min(3, ({ low: 2, std: 1, high: 0 }[det] ?? 1) + (D.rung >= 1 ? 1 : 0));
+  // Detail sets the holes' share of the frame: half, three quarters or all.
   const HS = [0.5, 0.75, 1];
-  const hs = HS[Math.max(0, HS.indexOf(Number(gv('holeRes', '75')) / 100) - (D.rung >= 1 ? 1 : 0))] ?? 0.75;
+  const hs = HS[Math.max(0, ({ low: 0, std: 1, high: 2 }[det] ?? 1) - (D.rung >= 1 ? 1 : 0))];
   const key = [cssW, cssH, dpr, c.top || 0, c.bottom || 0, D.rung, shift, hs].map(v => Math.round(v * 100)).join();
   if (!force && key === sizeKey) return;
   sizeKey = key;

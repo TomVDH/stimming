@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T04:42:47Z
-updated_at: 2026-12-07T06:05:15Z
+updated_at: 2026-12-07T06:07:44Z
 parent: stimming-e35i
 ---
 
@@ -17,7 +17,7 @@ Star Chart only. The shell's Settings in shared/ does not change.
 - [x] Propose merges, labels and layout; Tom says yes (2026-12-06: "Yes, build it")
 - [x] Sound: one slider per layer, 0 is off
 - [x] Motion and Cinematic in one row
-- [ ] Detail: one row for volume, hole and pixel detail
+- [x] Detail: one row for volume, hole and pixel detail
 - [ ] Old stored keys map to the new rows
 - [ ] Doc lines in docs/toys/starchart.md
 - [ ] Tom approves live; commit and push
