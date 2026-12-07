@@ -13,7 +13,8 @@ Tom picked it on 2026-11-23, third of three traffic toys. It starts in the Lab. 
 
 ## Redesign: dusk boulevard, two-way (bean `stimming-b2vt`)
 
-Status of the design: approved by Tom, 2026-12-06. Steps 1 and 2 built and judged good.
+Status of the design: parked by Tom, 2026-12-06. Steps 1 and 2 built and judged good.
+Step 3 (dusk light) was built and rejected. Tom, 2026-12-06: "nighttime better -- park this toy". The redesign keeps the night look; the dusk parts of this design no longer hold. The dusk build is kept as a patch in the band 8 notes folder, not in the repo.
 
 ### Why
 

@@ -1,11 +1,11 @@
 ---
 # stimming-b2vt
 title: 'Green wave: dusk boulevard redesign, two-way'
-status: in-progress
+status: todo
 type: task
 priority: normal
 created_at: 2026-12-07T02:04:33Z
-updated_at: 2026-12-07T02:24:13Z
+updated_at: 2026-12-07T02:28:29Z
 parent: stimming-ke8w
 ---
 
@@ -22,3 +22,7 @@ Tom, 2026-12-06: a new look and feel. One road to, one road fro; lights, buildin
 - [ ] Step 8: tilt-shift
 - [ ] Step 9: sound, phone, reduced motion, QA
 - [ ] Swap on Tom's word; toy doc current
+
+## Parked
+
+Tom, 2026-12-06: "nighttime better -- park this toy". Steps 1 and 2 are on main at greenwave/next.html. Step 3 (dusk light) was built, rejected and not committed. Next time: the night look stays; plan the remaining steps (facades, trees, cars, signals) for night, then the swap.
