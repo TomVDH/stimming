@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-12-07T07:09:57Z
-updated_at: 2026-12-07T09:51:50Z
+updated_at: 2026-12-07T10:05:48Z
 parent: stimming-f492
 ---
 
@@ -38,3 +38,5 @@ Tom (2026-12-07): 'also the moon that wobbles on oe saturns rings -- also': Daph
 - 2026-12-07: Daphnis cut: the moonlet, the Keeler gap drawn sharp, in-plane edge waves (Tom: 'Yes, Daphnis', 'Yes, commit'). Not built: the gap's vertical waves and their shadows.
 
 - Daphnis ridges: the edge waves rise 1.5 km, tilt the lit face and cast shadows (Tom: 'ok'). Next: a wider Daphnis cut, orbit round it, a time-driven warble, the full ring division.
+
+- Orbit in cuts: a drag swings the eye round a cut's aim, the wheel moves it in or out; L, C or a world change leave (Tom: 'Yes, commit').

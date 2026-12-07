@@ -303,7 +303,7 @@ export const ui = initPage({ id: TOY, bar: {
     // Each world's camera cuts; C steps the shown world's.
     ...(Object.keys(CUTS) as WorldId[]).map(w => ({
       type: 'choice' as const, id: `cut_${w}`, group: 'Cameras', label: WORLDS[w].name, value: 'free',
-      hint: `${WORLDS[w].name}'s fixed shots. C steps them; L, a drag or the wheel goes back to Free.`,
+      hint: `${WORLDS[w].name}'s fixed shots. C steps them; a drag orbits, the wheel moves in or out; L goes back to Free.`,
       options: [{ value: 'free', label: 'Free' }, ...(CUTS[w] ?? []).map(c => ({ value: c.id, label: c.label }))], onPick: (v: string) => H.cut(w, v) })),
   ],
   help: [

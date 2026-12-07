@@ -1,5 +1,5 @@
 // Planetarium: boot. The bar loads first, so stored picks set the scene.
-import { Group } from 'three/webgpu';
+import { Group, Vector3 } from 'three/webgpu';
 import { H, ui, tray, pickWorld, probeNow, bandNow, bandId, probeOf, probePreset, bandOf, filtersOff } from './ui/bar.ts';
 import { onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
 import { makeRail } from '../../shared/catalog/rail.js';
@@ -196,8 +196,12 @@ try {
     },
   });
 
-  // A camera cut holds its shot until L, a drag, the wheel or a world change.
+  // A camera cut holds its shot until L, C or a world change.
   let cut: Cut | ProbeCut | null = null;
+  // In a cut a drag swings the eye round the aim; the wheel moves it in and out.
+  // y, p: the rig's turn as the cut began; d: the distance's scale.
+  const swing = { y: 0, p: 0, d: 1 };
+  const swingV = new Vector3(), swingAxis = new Vector3(), swingSide = new Vector3();
   // A probe cut moves the rig; leaving puts its zoom and turn back.
   let held: { cam: Partial<typeof rig.cam>; turn: Partial<typeof rig.turn> } | null = null;
   const unhold = () => {
@@ -218,7 +222,14 @@ try {
   // The cut's eye and aim replace the rig's; its body is the Sun or a world.
   const placeCut = (c: Cut) => {
     const p = c.ref && c.ref !== 'sun' ? globes[c.ref].group.position : null, ref = p ?? SUN;
-    const { eye, at } = poseOf(c, axisOf(WORLDS[state.world]), [ref.x, ref.y, ref.z], p ? [p.x, p.y, p.z] : undefined);
+    const pose = poseOf(c, axisOf(WORLDS[state.world]), [ref.x, ref.y, ref.z], p ? [p.x, p.y, p.z] : undefined), at = pose.at;
+    // The swing: round the world's axis, then over the aim, then in or out.
+    swingAxis.set(...axisOf(WORLDS[state.world]));
+    swingV.set(pose.eye[0] - at[0], pose.eye[1] - at[1], pose.eye[2] - at[2]).applyAxisAngle(swingAxis, rig.turn.yaw - swing.y);
+    swingSide.crossVectors(swingV, swingAxis).normalize();
+    if (swingSide.lengthSq() > 0.5) swingV.applyAxisAngle(swingSide, swing.p - rig.turn.pitch);
+    swingV.multiplyScalar(swing.d);
+    const eye: [number, number, number] = [at[0] + swingV.x, at[1] + swingV.y, at[2] + swingV.z];
     const { w, open, offset } = view.frame();
     view.place({ eye, lens: c.lens, shift: [(c.across ?? 0) * w / 2, (c.up ?? 0) * open / 2 + offset] });
     // A flipped cut stands the world's south pole up.
@@ -269,8 +280,8 @@ try {
     rumble?.mix(rig.cam.z);
     // On a moon the eye rides the orbit, so its world holds its place.
     rideOrbit(view.camera, globes, state.world, orbit() ? rig.cam.tele || n('lens') : FULL_LENS);
-    // A drag hands the view back from a cut.
-    if (cut && rig.turn.dragging) leaveCut();
+    // A drag hands the view back from a probe cut.
+    if (cut && 'probe' in cut && rig.turn.dragging) leaveCut();
     if (cut && !('probe' in cut)) placeCut(cut);
     const hw = homeOf(state.world), { w, h } = view.frame();
     // The names stay off in a cut and while a visit's intro glides in.
@@ -351,6 +362,7 @@ try {
     }
     unhold();
     cut = c;
+    Object.assign(swing, { y: rig.turn.yaw, p: rig.turn.pitch, d: 1 });
     // A probe cut holds the intro's photo: home zoom, its pose, its probe.
     if ('probe' in c) {
       const { z, aim, to } = rig.cam, { yaw, goalY, pitch, goalP, roll } = rig.turn;
@@ -414,8 +426,13 @@ try {
   onReducedChange(() => loop.wake());
   bindInput(stage, canvas, rig, () => loop.wake(), () => !!tray()?.isOpen);
   for (const ev of ['pointerdown', 'keydown', 'wheel'] as const) stage.addEventListener(ev, () => loop.wake(), { passive: true });
-  // The wheel hands the view back from a cut.
-  stage.addEventListener('wheel', () => leaveCut(), { passive: true });
+  // In a cut the wheel moves the eye in or out; a probe cut hands the view back.
+  stage.addEventListener('wheel', e => {
+    if (!cut) return;
+    if ('probe' in cut) { leaveCut(); return; }
+    swing.d = Math.min(20, Math.max(0.02, swing.d * Math.exp(e.deltaY * 0.002)));
+    loop.wake();
+  }, { passive: true });
   // The space rumble, muted until the sound button turns it on.
   rumble = bindRumble(stage);
   exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble, saturn, uranus, neptune, pluto, venus, mars, mercury, shells, jupiter, far });
