@@ -51,7 +51,10 @@ export function createElliptical(e: Ell, count: number, seed: number, noise: Dat
   // A Hernquist body, softened at the centre, and a faint cD envelope.
   const rho = (m) => {
     const ms = sqrt(m.mul(m).add(e.core * e.core)).div(e.a);
-    const hq = float(1).div(ms.mul(ms.add(1)).mul(ms.add(1)).mul(ms.add(1)));
+    const hq = e.cored
+      // A cored body: flat inside the core, a sharp edge past it.
+      ? float(1).div(m.div(e.core).mul(m.div(e.core)).add(1).mul(m.div(e.a).add(1)).mul(m.div(e.a).add(1)))
+      : float(1).div(ms.mul(ms.add(1)).mul(ms.add(1)).mul(ms.add(1)));
     const env = float(e.env.L).div(m.div(e.env.a).mul(m.div(e.env.a)).add(1).mul(sqrt(m.div(e.env.a).mul(m.div(e.env.a)).add(1))));
     return hq.add(env).mul(sstep(e.R, e.R * 0.75, m));
   };
@@ -131,7 +134,7 @@ export function createElliptical(e: Ell, count: number, seed: number, noise: Dat
 
   // Resolved stars show as the zoom closes in; the clusters and the core show at every stop.
   const showS = sstep(float(1).sub(U.zoomK.mul(0.95)), float(1.08).sub(U.zoomK.mul(0.95)), lum.mul(0.5).add(0.5));
-  const bright = isC.mul(6).add(isG.mul(lum).mul(U.gcL).mul(0.9)).add(isS.mul(showS).mul(lum.mul(2).add(0.15)));
+  const bright = isC.mul(6 * (e.point ?? 1)).add(isG.mul(lum).mul(U.gcL).mul(0.9)).add(isS.mul(showS).mul(lum.mul(2).add(0.15)));
   const tint = mix(vec3(1.0, 0.88, 0.74), C_GLOB, isG).mul(float(1).sub(isC)).add(vec3(1.0, 0.92, 0.82).mul(isC));
   const vCol = varying(tint.mul(bright).mul(U.fade.max(isC.mul(0.25))));
 

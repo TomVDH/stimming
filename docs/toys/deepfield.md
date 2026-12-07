@@ -23,7 +23,7 @@ A section marked (gen) comes from toys.json, series.json or the page source.
 
 A catalog of galaxies and larger, stranger things, seen from Earth. Star Chart's sister in the Out there band.
 A hand zooms from x32 down to one stretch of a spiral arm, tilts the object, and steps through the objects.
-The MVP holds three: the Milky Way, the Sombrero and the cosmic web. The Pinwheel (M101), Andromeda (M31) and M87 are the first of the next ten (`stimming-nps0`).
+The MVP holds three: the Milky Way, the Sombrero and the cosmic web. The Pinwheel (M101), Andromeda (M31), M87 and IC 1101 are the first of the next ten (`stimming-nps0`). 3C 273 is skipped: Star Chart has it (Tom, 2026-12-06).
 
 ## Rules
 
@@ -102,7 +102,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `index.html` | 61 | The page |
 | `src/README.md` | 26 | The source map; how to add a threshold |
 | `src/main.ts` | 369 | Boot, camera, turn, input |
-| `src/objects.ts` | 187 | The objects' specs and stops |
+| `src/objects.ts` | 217 | The objects' specs and stops |
 | `src/backend.ts` | 29 | WebGPU or WebGL2, the start deadline |
 | `src/post.ts` | 128 | Bloom, grade, grain, film curve |
 | `src/view/view.ts` | 97 | Renderer, camera, frame loop, sleep |
@@ -110,7 +110,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/objects/noise.ts` | 74 | The tiling noise bake |
 | `src/objects/galaxy.ts` | 380 | The disc galaxy's dust and arm bakes and volume march |
 | `src/objects/stars.ts` | 175 | Resolved stars, young clusters, knots |
-| `src/objects/elliptical.ts` | 159 | An elliptical galaxy: the marched body, globular clusters, resolved stars, the core point |
+| `src/objects/elliptical.ts` | 162 | An elliptical galaxy: the marched body, globular clusters, resolved stars, the core point |
 | `src/objects/jet.ts` | 84 | A galaxy's jet and counter-jet: a column of light solved per pixel, with knots and strands |
 | `src/objects/web.ts` | 189 | The cosmic web's particles as splats; the sub-boxes the camera sees, thinned by distance |
 | `src/objects/webfield.ts` | 228 | The web's matter: the Zel'dovich bake in a worker, the void cut, the sort by sub-box |
@@ -133,7 +133,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/objects/beyond/copy.ts` | 25 | One copy of our ball as the hall draws it, for scenes that carry the hall on |
 | `src/objects/beyond/kit.ts` | 99 | Parts for the prop scenes: one mesh from tubes, boxes, discs and quads, each with its kind |
 | `src/objects/sky.ts` | 60 | The sky: near stars, far galaxies, the first-light veil at the edge |
-| `src/ui/bar.ts` | 54 | The bar and the tray glyphs |
+| `src/ui/bar.ts` | 55 | The bar and the tray glyphs |
 | `src/sound.ts` | 229 | The space rumble: Star Chart's bed, the zoom mix, the idle cut |
 <!-- /gen:files -->
 
@@ -145,7 +145,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | Galaxy | HDR | `MeshBasicNodeMaterial`, back faces of a box (`galaxy.ts`) | Marches starlight and dust; premultiplied over the sky. 12 steps above the dust layer, 48 to 144 in it by the path's length (edge-on rays cross it the long way), 12 below. Lit dust glows by the light that reaches it, as 3C 273's band; its far side shades. Each spec may set the disc's gain and tints, the dust's light and tint, and the billow softness; the Milky Way takes white and lavender arms from the ESO and Hubble pictures |
 | Galaxy dust bake | RGBA8 | Two `QuadMesh` passes into a 768 x 8192 atlas at load, read back into a 768 x 512 x 16 `Data3DTexture` (`galaxy.ts`) | In the flow frame (angle, radius, height): R the billow field (two Worley scales stretched along the orbit, eroded by value noise), G the dust six steps toward the core, B the knot sites, A the dust above and below. The march turns it by its lookup angle. Close in, three octaves of fine noise (cells of R / 100, R / 260, R / 680) wear the billow edges and open holes, in the flow frame; each fades in once its cell spans six pixels. There the edges sharpen, the dust thickens and its glow dims, so the rifts read |
 | Galaxy arm bake | RGBA16F | One `QuadMesh` pass into a 2048 x 1024 target at load, read in the march (`galaxy.ts`) | In the arm pattern's frame (angle, radius to 1.15 R): R arm light, G young light, B the dust envelope, A pink or blue knots. Each lane is sharp on its arm side and fades slowly inward; its edge ruffles at about 0.3 kpc; feathered spurs cross the arm in groups |
-| Elliptical | HDR | `MeshBasicNodeMaterial`, back faces of a sphere (`elliptical.ts`) | A Hernquist body and a faint cD envelope, marched along each ray with steps crowded at the closest point (u = b sinh s). No dust. The exposure falls with the frame inside the full view |
+| Elliptical | HDR | `MeshBasicNodeMaterial`, back faces of a sphere (`elliptical.ts`) | A Hernquist body and a faint cD envelope, marched along each ray with steps crowded at the closest point (u = b sinh s). No dust. A cored body (IC 1101) is flat inside its core, then falls as r^-2 and r^-4. The exposure falls with the frame inside the full view |
 | Jet | HDR | `MeshBasicNodeMaterial`, back faces of an open cylinder, additive (`jet.ts`) | Each ray's closest approach to the jet's axis, in closed form: a core and a sheath that widen out, the named knots, two strands that wind and travel out, a slow grain. The counter-jet keeps 3 percent. M87's jet draws at 70 degrees to the eye, not its true 17: the eye is near |
 | Stars | HDR | `SpriteNodeMaterial`, additive (`stars.ts`) | Resolved stars, clusters and knots. Two samples of the galaxy's dust bake, along each sight line inside the dust layer, dim and redden them. A knot is patchy pink gas from two noise octaves, with dim gaps, a broken rim and a white cluster core |
 | Web | HDR | One `SpriteNodeMaterial` set, additive (`web.ts`) | The particles as soft splats of fixed size in space, with a sharp core for galaxies. A 500 Mpc tile splits into 512 sub-boxes; each instance finds its sub-box by a binary search with step masks. Up to 3 million on WebGPU, 1 million on WebGL2 |

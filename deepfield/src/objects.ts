@@ -56,6 +56,11 @@ export type Ell = {
   // Globular clusters: how many, and their Plummer scale.
   gc: { n: number; a: number };
   jet?: Jet;
+  // The core point's light against the default; 0 hides it.
+  point?: number;
+  // A cored body: flat inside core, then the light falls steeply.
+  // The density falls as r^-2 out to a, and r^-4 past it.
+  cored?: boolean;
   view: { inc: number; pa: number };
   stops: { long: Frame; wide: Frame; full: Frame };
 };
@@ -165,6 +170,30 @@ const M87: Ell = {
   },
 };
 
+// IC 1101: Abell 2029's central galaxy, a supergiant elliptical or lenticular.
+// Half-light radius 65 kpc: the toy's body and envelope sum to it.
+// Apparent size 1.2 by 0.6 arcminutes.
+// The core's radius is 4.2 kpc, the largest known.
+// The major axis runs north-east; the halo reaches about 600 kpc across.
+// No nuclear light shows in the visible.
+// Source: https://en.wikipedia.org/wiki/IC_1101
+const IC1101: Ell = {
+  kind: 'ell', a: 60, q: 0.5, R: 300, core: 4.2, L: 0.2, gcL: 0.22, rhl: 65, rt: 6,
+  cored: true,
+  env: { a: 150, L: 0.0002 },
+  // The article gives no cluster count: this one is the toy's choice.
+  gc: { n: 20000, a: 60 },
+  point: 0,
+  // Sky position angle 45: the spec's pa is 90 minus it.
+  view: { inc: 90, pa: 45 },
+  stops: {
+    // The flat core, 4.2 kpc in radius, and its edge.
+    long: { at: [0, 0, 0], hw: 9 },
+    wide: { at: [0, 0, 0], hw: 45 },
+    full: { at: [0, 0, 0], hw: 170 },
+  },
+};
+
 // The cosmic web fills space, with no edge.
 const WEB: Web = {
   kind: 'web', L: 1000, edge: 14300,
@@ -181,6 +210,7 @@ export const OBJECTS: Obj[] = [
   { id: 'm31', name: 'Andromeda', group: 'Spirals', colour: 'oklch(0.86 0.05 60)', spec: ANDROMEDA },
   { id: 'm101', name: 'Pinwheel', group: 'Spirals', colour: 'oklch(0.84 0.06 250)', spec: PINWHEEL },
   { id: 'm87', name: 'M87', group: 'Ellipticals and lenticulars', colour: 'oklch(0.88 0.05 75)', spec: M87 },
+  { id: 'ic1101', name: 'IC 1101', group: 'Ellipticals and lenticulars', colour: 'oklch(0.86 0.07 85)', spec: IC1101 },
   { id: 'sombrero', name: 'Sombrero', group: 'Odd shapes', colour: 'oklch(0.84 0.08 70)', spec: SOMBRERO },
   { id: 'web', name: 'Cosmic web', group: 'The largest and farthest', colour: 'oklch(0.8 0.08 280)', spec: WEB },
 ];
