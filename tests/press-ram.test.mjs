@@ -323,3 +323,24 @@ test('alarm clock: a held ram pops the glass, spills the works, then stalls', ()
   assert.ok(st.F > 0.95, `F ${st.F}`);
   assert.ok(st.dmax >= ALARM.h - ALARM.solid - 1e-3, `dmax ${st.dmax}`);
 });
+
+import { TOAST, toastElastic, toastLoad, isShot, isSnapped } from '../press/src/toaster.ts';
+
+const toaster = () => ({ h: TOAST.h, load: toastLoad, spring: 0.006, elastic: toastElastic });
+
+test('toaster: the buckle and the tray shot drop the load', () => {
+  const b = TOAST.buckle, s = TOAST.shoot;
+  assert.ok(toastLoad(b - 1e-4) > toastLoad(b + 1e-4, b + 1e-4) + 0.2);
+  assert.ok(toastLoad(s - 1e-4, s - 1e-4) > 0.7);
+  assert.equal(toastLoad(s + 1e-3, s + 1e-3), 0);
+});
+
+test('toaster: a held ram snaps the lever, shoots the tray, then stalls', () => {
+  const st = makePress(), t = toaster();
+  let gave = 0;
+  for (let i = 0; i < 60 * 40; i++) { stepPress(st, t, true, 1 / 60); if (isShot(st.dmax)) gave = Math.max(gave, st.give); }
+  assert.ok(isSnapped(st.dmax));
+  assert.ok(gave > 0.02, `give ${gave}`);
+  assert.ok(st.F > 0.95, `F ${st.F}`);
+  assert.ok(st.dmax >= TOAST.h - TOAST.solid - 1e-3, `dmax ${st.dmax}`);
+});

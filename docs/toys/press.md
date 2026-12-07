@@ -29,6 +29,8 @@ A transistor radio flexes, then its two shells split apart: the dial glass pops 
 A smartphone stands on end in a steel jig. It bows; the glass cracks in a spreading web, and the display glitches and dies. Then the frame kinks and folds in half backward, the battery swells at the crease, and smoke squeezes out from under the ram.
 A twin-bell alarm clock: the chrome bells crumple flat first. The enamel drum then squashes into an oval at full length; the face glass pops off. When the ram meets the works, brass gears, pins and the mainspring burst out, and the drum crunches flat.
 
+A chrome toaster: the shell folds in big sharp creases and the lever knob snaps off. When the frame inside gives, the crumb tray shoots out with crumbs and mica flakes, and the shell crunches flat.
+
 ## Rules
 
 - The ram is slow and heavy. It slows under load, lurches when a thing gives, and stalls when the thing is solid.
@@ -102,7 +104,7 @@ A lit 3D machine and a deforming metal mesh need three.js; WebGL is enough.
 | `src/input.ts` | 31 | The hold: pointers, Space and Down |
 | `src/view.ts` | 34 | The camera and the canvas size |
 | `src/ram.ts` | 65 | Ram travel against a load; frame stretch and the give |
-| `src/thing.ts` | 132 | The things (`Kind`), the one on the bed, and the press state |
+| `src/thing.ts` | 139 | The things (`Kind`), the one on the bed, and the press state |
 | `src/can.ts` | 86 | Can load curve and fold layout |
 | `src/wood.ts` | 75 | Wood load curve, cracks, pieces and the kink |
 | `src/ball.ts` | 52 | Ball load curve, the burst, the squash and the burst skin shapes |
@@ -114,6 +116,7 @@ A lit 3D machine and a deforming metal mesh need three.js; WebGL is enough.
 | `src/radio.ts` | 35 | Radio load: case flex, the split, creasing shells, the battery hold and pop, the wreck crunch |
 | `src/phone.ts` | 33 | Phone load: the buckle, the bow, the glass crack, the kink, the fold, the stack crunch |
 | `src/alarm.ts` | 37 | Alarm clock load: soft bells, the drum ring to the glass pop, the oval squash, the works, the spill |
+| `src/toaster.ts` | 35 | Toaster load: the shell folds, the frame peak, the tray shot, the flat crunch |
 | `src/crt.ts` | 35 | CRT load: case flex, crack, cave, the tube hold and implosion, the wreck crunch |
 | `src/scene/world.ts` | 16 | Scene, camera, fog, fill and rim light |
 | `src/scene/frame.ts` | 79 | The press: base, bed, columns, crown, cylinder, ram, gauge hose |
@@ -134,10 +137,11 @@ A lit 3D machine and a deforming metal mesh need three.js; WebGL is enough.
 | `src/scene/radiomesh.ts` | 254 | The radio: two shells that split and fold, grille, dial and label faces, the battery and its pop |
 | `src/scene/phonemesh.ts` | 384 | The phone: a slab in a jig that bows and folds on a solved centre line; crack web, display, smoke |
 | `src/scene/alarmmesh.ts` | 250 | The alarm clock: bells that flatten, a drum that squashes to a stadium, the dial, gears and the mainspring |
+| `src/scene/toastermesh.ts` | 131 | The toaster: a chrome shell that folds, the lever knob, the crumb tray, crumbs and mica |
 | `src/scene/crumple.ts` | 65 | Shared fold tools: crumple noise, the fold wave, bent geometry, a fine rounded box |
-| `src/scene/bits.ts` | 86 | Small flying bits: splinters, scraps, shards and dust, with a bounce and rest |
+| `src/scene/bits.ts` | 94 | Small flying bits: splinters, scraps, shards and dust, with a bounce and rest; a flat bit flies level |
 | `src/ui/bar.ts` | 94 | Bar spec: Thing tray, Reset, help, Dev rows; the stage label |
-| `src/ui/swatches.ts` | 182 | Tray swatches drawn in a canvas |
+| `src/ui/swatches.ts` | 196 | Tray swatches drawn in a canvas |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -163,7 +167,7 @@ None.
 | Pixel ratio | `pixelRatio` |
 | Slow-frame step | None |
 | Idle | The loop stops when the ram and the gauge needle are still |
-| Reduced motion | The gauge needle is critically damped: no overshoot. No splinters or scraps fly; split pieces and the burst skin take their new shape at once. Glass shards, brick chunks, rubble and dust lie on the bed at once. The CRT bits lie on the bed at once; it shows no flash and no puff. The radio shells jump apart at once; its bits lie on the bed. The phone crack web and display bleed show whole, with no flicker; the battery swells at once, with no smoke or glow. The alarm clock glass and works lie on the bed at once |
+| Reduced motion | The gauge needle is critically damped: no overshoot. No splinters or scraps fly; split pieces and the burst skin take their new shape at once. Glass shards, brick chunks, rubble and dust lie on the bed at once. The CRT bits lie on the bed at once; it shows no flash and no puff. The radio shells jump apart at once; its bits lie on the bed. The phone crack web and display bleed show whole, with no flicker; the battery swells at once, with no smoke or glow. The alarm clock glass and works lie on the bed at once. The toaster knob, tray and crumbs lie on the bed at once |
 | Start-up | The PBR maps draw per pixel before the first frame (about 0.64 s); first frame about 1.4 s in the pane (2026-12-06), budget 3 s |
 | Measured | 2026-12-06 in the pane: no frames while still; 375 x 812, 812 x 375 and 1280 x 800 frame the bed, the thing and the ram face; console clean but the favicon |
 
@@ -182,7 +186,7 @@ None.
 
 ## Tests and QA
 
-`tests/press-ram.test.mjs`: ram travel, the give, the stall, spring-back, can fold layout, wood cracks, pieces and kink, the ball spring-back, burst and squash bounds, the glass hold and shatter, the brick crack and crumble, the slug's smooth climb and its volume, the clay's soft climb, plan shape and volume, the cake's foam load and half spring-back, the CRT crack, hold, implosion and stall, the radio split, battery pop and stall, the phone crack and kink drops and stall, the alarm clock glass pop, spill and stall.
+`tests/press-ram.test.mjs`: ram travel, the give, the stall, spring-back, can fold layout, wood cracks, pieces and kink, the ball spring-back, burst and squash bounds, the glass hold and shatter, the brick crack and crumble, the slug's smooth climb and its volume, the clay's soft climb, plan shape and volume, the cake's foam load and half spring-back, the CRT crack, hold, implosion and stall, the radio split, battery pop and stall, the phone crack and kink drops and stall, the alarm clock glass pop, spill and stall, the toaster buckle, snap, shot and stall.
 
 ## Known issues
 

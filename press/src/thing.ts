@@ -14,6 +14,7 @@ import { CASE, crtElastic, crtLoad } from './crt.ts';
 import { RADIO, radioElastic, radioLoad } from './radio.ts';
 import { PHONE, phoneElastic, phoneLoad } from './phone.ts';
 import { ALARM, alarmElastic, alarmLoad } from './alarm.ts';
+import { TOAST, toastElastic, toastLoad } from './toaster.ts';
 import { canMesh, newCan, shape } from './scene/canmesh.ts';
 import { newWood, shapeWood, stepWood, woodGroup } from './scene/woodmesh.ts';
 import { ballMesh, newBall, shapeBall, stepBall } from './scene/ballmesh.ts';
@@ -26,7 +27,8 @@ import { crtGroup, newCrt, shapeCrt, stepCrt } from './scene/crtmesh.ts';
 import { newRadio, radioGroup, shapeRadio, stepRadio } from './scene/radiomesh.ts';
 import { newPhone, phoneGroup, shapePhone, stepPhone } from './scene/phonemesh.ts';
 import { alarmGroup, newAlarm, shapeAlarm, stepAlarm } from './scene/alarmmesh.ts';
-import { alarmSwatch, ballSwatch, brickSwatch, cakeSwatch, canSwatch, claySwatch, crtSwatch, glassSwatch, phoneSwatch, radioSwatch, slugSwatch, woodSwatch } from './ui/swatches.ts';
+import { newToaster, shapeToaster, stepToaster, toasterGroup } from './scene/toastermesh.ts';
+import { alarmSwatch, ballSwatch, brickSwatch, cakeSwatch, canSwatch, claySwatch, crtSwatch, glassSwatch, phoneSwatch, radioSwatch, slugSwatch, toasterSwatch, woodSwatch } from './ui/swatches.ts';
 
 // A thing: its load model, its mesh, and how it shows a crush.
 export interface Kind extends Thing {
@@ -101,7 +103,12 @@ const alarm: Kind = {
   h: ALARM.h, load: alarmLoad, spring: 0.006, elastic: alarmElastic,
   mesh: alarmGroup, preview: alarmSwatch, fresh: newAlarm, show: shapeAlarm, step: stepAlarm,
 };
-export const KINDS: Kind[] = [can, wood, ball, glass, brick, slug, clay, cake, crt, radio, phone, alarm];
+const toaster: Kind = {
+  id: 'toaster', name: 'Toaster', about: 'The shell dents, the lever snaps, the crumb tray shoots out.',
+  h: TOAST.h, load: toastLoad, spring: 0.006, elastic: toastElastic,
+  mesh: toasterGroup, preview: toasterSwatch, fresh: newToaster, show: shapeToaster, step: stepToaster,
+};
+export const KINDS: Kind[] = [can, wood, ball, glass, brick, slug, clay, cake, crt, radio, phone, alarm, toaster];
 export const kindOf = (id: string | null) => KINDS.find(k => k.id === id) ?? KINDS[0];
 
 export const press = makePress();

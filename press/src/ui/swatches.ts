@@ -180,3 +180,17 @@ export const alarmSwatch = () => pad(g => {
   g.strokeStyle = '#1a1610'; g.lineWidth = 2.5; g.lineCap = 'round';
   g.beginPath(); g.moveTo(48, 54); g.lineTo(38, 47); g.moveTo(48, 54); g.lineTo(55, 37); g.stroke();
 });
+// A chrome toaster: a lit shell, two slots, a black lever and dial.
+export const toasterSwatch = () => pad(g => {
+  const c = g.createLinearGradient(0, 26, 0, 80);
+  c.addColorStop(0, '#f2f4f7'); c.addColorStop(0.45, '#9aa0a8'); c.addColorStop(0.55, '#d8dce2'); c.addColorStop(1, '#5d636b');
+  g.fillStyle = c;
+  g.beginPath(); g.roundRect(10, 26, 76, 54, 10); g.fill();
+  g.fillStyle = '#0a0a0b';
+  g.fillRect(22, 28, 52, 3); g.fillRect(22, 33, 52, 3);
+  g.fillRect(65, 40, 3, 22);
+  g.fillStyle = '#141518';
+  g.beginPath(); g.roundRect(60, 38, 14, 6, 2); g.fill();
+  g.beginPath(); g.arc(66.5, 70, 4, 0, Math.PI * 2); g.fill();
+  g.fillRect(20, 80, 6, 3); g.fillRect(70, 80, 6, 3);
+});

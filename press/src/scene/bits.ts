@@ -6,7 +6,7 @@ import { reduced } from '../../../shared/stim.js';
 
 // Gravity in scene units a second squared, a little under true for a readable arc.
 const G = 60;
-interface Bit { p: Vector3; v: Vector3; q: Quaternion; w: Vector3; s: number; rest: boolean }
+interface Bit { p: Vector3; v: Vector3; q: Quaternion; w: Vector3; s: number; rest: boolean; flat: boolean }
 
 export interface Spray {
   // Where they come from, the outward push, and the speed range.
@@ -16,6 +16,8 @@ export interface Spray {
   size: [number, number];
   // keep: under reduced motion the bits lie on the bed at once.
   keep?: boolean;
+  // flat: the bit flies level, barely turns, and keeps its heading.
+  flat?: boolean;
 }
 
 // lift: the rest height over the ground, half the bit's thickness.
@@ -38,8 +40,13 @@ export function makeBits(geo: BufferGeometry, mat: Material, max: number, lift =
         p: s.from(), v: s.out().multiplyScalar(sp),
         q: new Quaternion().setFromAxisAngle(new Vector3(Math.random(), Math.random(), Math.random()).normalize(), Math.random() * 6),
         w: new Vector3((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30),
-        s: s.size[0] + Math.random() * (s.size[1] - s.size[0]), rest: false,
+        s: s.size[0] + Math.random() * (s.size[1] - s.size[0]), rest: false, flat: !!s.flat,
       };
+      if (b.flat) {
+        tmp.rotation.set(Math.PI / 2, 0, 0);
+        b.q.copy(tmp.quaternion);
+        b.w.multiplyScalar(0.03);
+      }
       if (still) {
         b.p.addScaledVector(b.v, 0.04).setY(lift * b.s);
         lie(b);
@@ -50,6 +57,7 @@ export function makeBits(geo: BufferGeometry, mat: Material, max: number, lift =
   // A bit at rest lies flat at a random heading.
   function lie(b: Bit) {
     b.rest = true;
+    if (b.flat) return;
     tmp.rotation.set(Math.PI / 2, 0, Math.random() * Math.PI * 2);
     b.q.copy(tmp.quaternion);
   }
