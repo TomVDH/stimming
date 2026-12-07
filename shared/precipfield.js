@@ -121,8 +121,29 @@ float pfCover(vec2 q, float len, float w) {
 /** Snow: Whiteout's flakes. @type {PfPreset} */
 export const PF_SNOW = Object.freeze({ fall: 1.1, radius: 0.0018, radiusVar: 0.0016, flutter: 0.35, rate: 1.3, rateVar: 2.1, lobe: 0.55, expo: 1 / 60 });
 
-/** Rain: thin, fast and sharp forward. Start values; Frietkot sets them on its move. @type {PfPreset} */
+/** Rain: thin, fast and sharp forward; a toy lights it with its own gain. @type {PfPreset} */
 export const PF_RAIN = Object.freeze({ fall: 8.5, radius: 0.001, radiusVar: 0.001, flutter: 0, rate: 0, rateVar: 0, lobe: 0.8, expo: 1.6 / 30 });
+
+/**
+ * A kind of fall: a preset, a crowd and a light gain.
+ * @typedef {Readonly<PfPreset & { count: number, gain: number }>} PfKind
+ * count scales the toy's drop count; gain scales the toy's own light gain.
+ */
+
+/**
+ * The kinds of fall, from Tarp wrap's table (Tom, 2026-12-07: 'Yes, PF_KINDS').
+ * none keeps the rain preset with no drops and no light.
+ * @type {Readonly<Record<'rain' | 'drizzle' | 'downpour' | 'sleet' | 'snow' | 'hail' | 'none', PfKind>>}
+ */
+export const PF_KINDS = Object.freeze({
+  rain: Object.freeze({ ...PF_RAIN, count: 1, gain: 1 }),
+  drizzle: Object.freeze({ ...PF_RAIN, fall: 3.2, radius: 0.0004, radiusVar: 0.0003, flutter: 0.05, rate: 2, lobe: 0.85, count: 1.7, gain: 0.8 }),
+  downpour: Object.freeze({ ...PF_RAIN, fall: 9.6, radius: 0.0016, radiusVar: 0.0014, lobe: 0.78, count: 2.6, gain: 1.1 }),
+  sleet: Object.freeze({ ...PF_RAIN, fall: 5.5, radius: 0.0014, radiusVar: 0.001, flutter: 0.08, rate: 3, lobe: 0.6, expo: 1 / 40, count: 1.2, gain: 1.2 }),
+  snow: Object.freeze({ ...PF_SNOW, count: 1.5, gain: 1.5 }),
+  hail: Object.freeze({ ...PF_RAIN, fall: 14, radius: 0.004, radiusVar: 0.003, lobe: 0.3, expo: 1 / 90, count: 0.35, gain: 1.3 }),
+  none: Object.freeze({ ...PF_RAIN, count: 0, gain: 0 }),
+});
 
 /**
  * A number as a GLSL float literal.

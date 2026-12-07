@@ -49,3 +49,18 @@ test('pfFloat writes a GLSL float literal for every number', () => {
   assert.throws(() => pfFloat(NaN));
   assert.throws(() => pfFloat(Infinity));
 });
+
+test('PF_KINDS holds Tarp wrap and Flare stack\'s table, frozen', async () => {
+  const { PF_KINDS } = await import('../shared/precipfield.js');
+  assert.deepEqual(Object.keys(PF_KINDS), ['rain', 'drizzle', 'downpour', 'sleet', 'snow', 'hail', 'none']);
+  assert.ok(Object.isFrozen(PF_KINDS));
+  for (const [id, k] of Object.entries(PF_KINDS)) {
+    assert.ok(Object.isFrozen(k), id);
+    for (const [key, v] of Object.entries(k)) assert.ok(Number.isFinite(v) && v >= 0, `${id}.${key} ${v}`);
+  }
+  assert.deepEqual(PF_KINDS.rain, { ...PF_RAIN, count: 1, gain: 1 });
+  assert.deepEqual(PF_KINDS.snow, { ...PF_SNOW, count: 1.5, gain: 1.5 });
+  assert.equal(PF_KINDS.none.count, 0);
+  assert.equal(PF_KINDS.none.gain, 0);
+  assert.equal(PF_KINDS.sleet.expo, 1 / 40);
+});
