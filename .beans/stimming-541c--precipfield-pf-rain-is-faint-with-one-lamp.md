@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T06:57:59Z
-updated_at: 2026-12-07T06:55:23Z
+updated_at: 2026-12-07T09:12:21Z
 parent: stimming-3s8z
 ---
 
@@ -15,7 +15,11 @@ PF_RAIN (start values) draws 1 mm drops over long streaks. pfSpread() spreads th
 The module says Frietkot sets the rain values on its move. No toy uses PF_RAIN yet.
 
 - [x] Record the values the adopting toys pick (2026-12-06, below)
-- [ ] Tom's pick: PF_KINDS in the module, then one toy at a time, then the FX lab card
+- [x] PF_KINDS in shared/precipfield.js, with a test (Tom: 'Yes, PF_KINDS')
+- [x] Tarp wrap takes PF_KINDS: same values, same frame
+- [x] Flare stack takes PF_KINDS: same values, same frame
+- [ ] Albedo takes PF_KINDS: its drizzle gains flutter 0.05 and rate 2 (visible; Tom's yes)
+- [ ] FX lab Precip card: a Kind pick and a toy light gain (Tom's yes)
 
 ## Findings (2026-12-06)
 
