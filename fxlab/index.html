@@ -1505,7 +1505,7 @@ const B = await makeBench(gl);
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
 // The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo']], ['Weather', ['precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire', 'noise']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo']], ['Weather', ['weather', 'precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire', 'noise']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);

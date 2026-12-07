@@ -15,6 +15,8 @@ import { GLASS_RAIN } from '../shared/glassrain.js';
 import { BOKEH } from '../shared/bokeh.js';
 import { VOL_NOISE } from '../shared/volnoise.js';
 import { GOBO, goboSun, growLeaves, goboWind, goboRenderer } from '../shared/gobo.js';
+import { SKY } from '../shared/sky.js';
+import { weather } from '../shared/weather.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
@@ -106,6 +108,11 @@ export const BENCH = {
       ['breeze', 'Breeze', 0, 1, 0.01, 0.35],
       ['span', 'Wall width (m)', 0.6, 4.4, 0.05, 2.4], ['taps', 'Blur taps', 0.25, 1, 0.05, 1],
     ] },
+  // A road to the hills: weather()'s haze, cloud and fog, by the hour.
+  weather: { name: 'Weather', file: 'weather.js', knobs: [
+    ['storm', 'Storm', 0, 1, 0.01, 0.2], ['fog', 'Fog', 0, 1, 0.01, 0.6],
+    ['wHour', 'Hour', 4, 21, 0.01, 8.5], ['yaw', 'Look', -1.5, 1.5, 0.01, 0],
+  ] },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   precip: { name: 'Precip', file: 'precipfield.js', anim: true, knobs: [
     ...bare('precip'),
@@ -426,6 +433,67 @@ uniform vec2 uRad;
 ${BOKEH}
 void main() { o = vec4(bokeh(uSrc, vUv, uRad, 0.0, 0.015, 500.0, 0.3), 1.0); }`;
 
+// The Weather card: a road to the hills, posts down it, haze and fog.
+// The fog is skHaze() with weather()'s fogD and fogH.
+const WX_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform vec2 uRes;
+uniform vec3 uZen, uMid, uBand, uSunD, uKey, uAmb;
+uniform float uSunUp, uYaw;
+uniform float uHazeD, uFogD, uFogH, uSunK, uCloud;
+${SKY}
+float wxH(float x) { return fract(sin(x * 127.1) * 43758.5453); }
+float wxN(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(wxH(i), wxH(i + 1.0), f); }
+void main() {
+  float asp = uRes.x / uRes.y;
+  vec2 q = (vUv - 0.5) * 2.0 * vec2(asp, 1.0);
+  vec3 cam = vec3(0.0, 1.7, 0.0);
+  vec3 fw = normalize(vec3(sin(uYaw), -0.03, cos(uYaw))), rt = normalize(cross(vec3(0, 1, 0), fw)), up = cross(fw, rt);
+  vec3 rd = normalize(fw + (q.x * rt + q.y * up) * 0.6);
+  float mu = dot(rd, uSunD), ty = clamp(rd.y, 0.0, 1.0);
+  // The sky greys under the cloud cover.
+  vec3 sky = mix(uBand, uMid, smoothstep(0.0, 0.15, ty));
+  sky = mix(sky, uZen, smoothstep(0.1, 0.7, ty));
+  sky = mix(sky, vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722)) * 1.1), 0.75 * uCloud);
+  float sunK = uSunK * (1.0 - 0.8 * uCloud);
+  vec3 c = sky + uKey * uSunUp * sunK * (40.0 * smoothstep(0.9996, 0.9998, mu) + 0.3 * pow(max(mu, 0.0), 48.0));
+  // The ground, with a road and its dashed centre line.
+  float t = 1e6;
+  vec3 alb = vec3(0.0), n = vec3(0.0, 1.0, 0.0);
+  if (rd.y < 0.0) {
+    t = -cam.y / rd.y;
+    vec3 P = cam + rd * t;
+    alb = abs(P.x) < 3.0 ? vec3(0.035) + 0.2 * step(abs(P.x), 0.08) * step(fract(P.z / 6.0), 0.5) : vec3(0.06, 0.075, 0.045);
+  }
+  // Two ridges, at 1.5 km and 4 km.
+  float hz = length(rd.xz), az = atan(rd.x, rd.z);
+  for (int i = 1; i >= 0; i--) {
+    float R = i == 0 ? 1500.0 : 4000.0, tr = R / hz;
+    float h = i == 0 ? 15.0 + 70.0 * wxN(az * 9.0 + 3.0) : 60.0 + 200.0 * wxN(az * 5.0);
+    if (cam.y + rd.y * tr < h && tr < t) { t = tr; alb = vec3(0.06, 0.08, 0.05); n = normalize(vec3(0.0, 1.0, -0.4)); }
+  }
+  // Posts down both sides of the road, farther and farther apart.
+  for (int i = 0; i < 14; i++) {
+    float z = 10.0 * pow(1.4, float(i)), x = mod(float(i), 2.0) < 0.5 ? -4.5 : 4.5;
+    vec2 oc = cam.xz - vec2(x, z);
+    float a = dot(rd.xz, rd.xz), b = dot(oc, rd.xz), cc = dot(oc, oc) - 0.014, dk = b * b - a * cc;
+    if (dk < 0.0) continue;
+    float tp = (-b - sqrt(dk)) / a, y = cam.y + rd.y * tp;
+    if (tp > 0.0 && tp < t && y > 0.0 && y < 5.0) { t = tp; alb = vec3(0.04); n = normalize(vec3((cam.xz + rd.xz * tp - vec2(x, z)), 0.0).xzy); }
+  }
+  // Under fog and cloud the sky light turns grey.
+  vec3 amb = mix(vec3(dot(uAmb, vec3(0.2126, 0.7152, 0.0722))), uAmb, sunK);
+  if (t < 1e5) c = alb * (uKey * max(dot(n, uSunD), 0.0) * 3.0 * sunK + amb * 3.0);
+  // The haze, then the fog layer; the fog takes the horizon's light.
+  vec3 P = cam + rd * min(t, 20000.0);
+  vec3 hzC = mix(uBand, uMid, 0.5);
+  vec3 fogC = mix(hzC, vec3(dot(hzC, vec3(0.2126, 0.7152, 0.0722))), 0.6) * (1.0 + 1.2 * uSunUp * sunK * pow(max(mu, 0.0), 8.0));
+  c = mix(c, hzC, skHaze(cam, P, uHazeD, 1500.0));
+  c = mix(c, fogC, skHaze(cam, P, uFogD, uFogH));
+  o = vec4(c, 1.0);
+}`;
+
 // The post chain: bloom, grade, then one output curve; each part can switch off.
 // The Gobo card: the shadow alone, or plaster lit by Leaf shadows' sun, sky and bounce.
 // The wall is flat and faces you, so only the dapple changes with the sun.
@@ -497,7 +565,7 @@ void main() {
  * @param {WebGL2RenderingContext} gl
  */
 export async function bench(gl) {
-  const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), gr: program(gl, TRI_VS, GR_FS), bkDown: program(gl, TRI_VS, BK_DOWN), bk: program(gl, TRI_VS, BK_FS), pf: program(gl, PF_VS, PF_FS), down: program(gl, TRI_VS, LAB_DOWN), up: program(gl, TRI_VS, LAB_UP), gobo: program(gl, TRI_VS, GOBO_FS) });
+  const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), gr: program(gl, TRI_VS, GR_FS), bkDown: program(gl, TRI_VS, BK_DOWN), bk: program(gl, TRI_VS, BK_FS), pf: program(gl, PF_VS, PF_FS), down: program(gl, TRI_VS, LAB_DOWN), up: program(gl, TRI_VS, LAB_UP), gobo: program(gl, TRI_VS, GOBO_FS), wx: program(gl, TRI_VS, WX_FS) });
   // The Gobo card: Leaf shadows' tree, already swaying, as the toy starts it.
   let tree = growLeaves(7), wind = goboWind(tree), cover = 1;
   const gobo = await goboRenderer(gl, { tree });
@@ -590,7 +658,18 @@ export async function bench(gl) {
       gl.uniform3fv(u.uKey, d.light.map(x => x * d.level)); gl.uniform3fv(u.uAmb, d.ambient);
       gl.uniform1f(u.uStars, d.stars); gl.uniform1f(u.uSunUp, d.sunUp); gl.uniform1f(u.uMoonUp, d.moonUp);
       gl.uniform1fv(u.uLamp, MARKS.map(m => photocell(d.lamps, m, v.cell ?? 0.025)));
-      if (id !== 'gobo') tri(gl, sceneT, vao);
+      if (id === 'weather') {
+        const x = P.wx.u, wd = dayAt(v.wHour), w = weather(v.storm, { fog: v.fog });
+        gl.useProgram(P.wx.p);
+        gl.uniform2f(x.uRes, sw, sh);
+        gl.uniform3fv(x.uZen, wd.sky.zen); gl.uniform3fv(x.uMid, wd.sky.mid); gl.uniform3fv(x.uBand, wd.sky.band);
+        gl.uniform3fv(x.uSunD, wd.sun); gl.uniform3fv(x.uKey, wd.light.map(c => c * wd.level)); gl.uniform3fv(x.uAmb, wd.ambient);
+        gl.uniform1f(x.uSunUp, wd.sunUp); gl.uniform1f(x.uYaw, v.yaw);
+        // The haze as the toys pass it to skHaze().
+        gl.uniform1f(x.uHazeD, w.haze * 0.0008); gl.uniform1f(x.uFogD, w.fogD); gl.uniform1f(x.uFogH, w.fogH);
+        gl.uniform1f(x.uSunK, w.sunK); gl.uniform1f(x.uCloud, w.clouds);
+        tri(gl, sceneT, vao);
+      } else if (id !== 'gobo') tri(gl, sceneT, vao);
       else {
         // The wall in metres, centred; its width is the knob.
         const span = v.span;

@@ -1,19 +1,32 @@
 // One weather value drives the bundled shaders together.
 // 0 is dry and still; 1 is a storm. A toy eases k and passes the values on.
+// Fog is a second input, 0 to 1, apart from the storm (Tom, 2026-12-06).
 //
-//   const w = weather(k);
+//   const w = weather(k, { fog });
 //   wgPane(..., w.rain, speed + w.wind, 0.4, w.fog, w.patches, edge)   // wetglass.js
 //   wtWaves(p, t, foot, w.swell, w.chop, w.sets, sig2)                 // water.js
 //   wtRings(p, t, foot, w.rings, 0.6, sig2)
 //   skHaze(cam, P, w.haze * 0.0008, 150.0)                             // sky.js
+//   skHaze(cam, P, w.fogD, w.fogH)                                     // sky.js: the fog layer
 //   ppRain(uv, asp, t, w.air, dir, 3)                                  // precip.js
 // Every value is a plain number, so a toy can override any one of them.
 
 const ramp = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export function weather(k) {
+// Fog's visibility in metres: mist at the start, 60 m when thick.
+const VIS_MIST = 5000, VIS_THICK = 60;
+
+/**
+ * @param {number} k The storm, 0 to 1.
+ * @param {{ fog?: number }} [o] fog: 0 to 1; 0 gives the values a storm alone gives.
+ */
+export function weather(k, { fog = 0 } = {}) {
   k = Math.min(1, Math.max(0, k));
-  return {
+  const f = Math.min(1, Math.max(0, fog));
+  // Fog comes in still air: the wind and the chop drop.
+  const still = 1 - 0.8 * f;
+  const vis = VIS_MIST * (VIS_THICK / VIS_MIST) ** f;
+  const w = {
     // Rain starts after the first tenth, so 0 stays fully dry.
     rain: 1.4 * ramp(0.08, 1, k),
     // Air speed over the glass, in m/s: it slants the runs.
@@ -33,5 +46,21 @@ export function weather(k) {
     clouds: 0.15 + 0.8 * k,
     // The air thickens: 0 to 1 for the sky's haze.
     haze: 0.25 + 0.6 * k,
+    // Fog: density per metre at the ground, for skHaze(); 0 with no fog.
+    // Visibility is about 3 / density.
+    fogD: f > 0 ? 3 / vis - 3 / VIS_MIST : 0,
+    // The fog layer's height in metres: thick fog lies low.
+    fogH: 200 - 150 * f,
+    // Visibility in metres, as 3 / density; 100 km with no fog.
+    vis: f > 0 ? Math.min(100000, 3 / (3 / vis - 3 / VIS_MIST)) : 100000,
+    // The share of direct sun that reaches the ground.
+    sunK: 1 - 0.85 * f,
   };
+  if (f > 0) {
+    w.wind *= still;
+    w.chop *= 1 - 0.6 * f;
+    w.swell *= 1 - 0.3 * f;
+    w.haze = Math.min(1, w.haze + 0.3 * f);
+  }
+  return w;
 }

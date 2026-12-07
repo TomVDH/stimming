@@ -5864,6 +5864,37 @@
    ],
    "sites": [],
    "hand": []
+  },
+  "weather.js": {
+   "users": [
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "main"
+    },
+    {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "lab"
+    },
+    {
+     "id": "foghorn",
+     "name": "Fog horn",
+     "shelf": "lab"
+    },
+    {
+     "id": "lanterns",
+     "name": "Lantern lake",
+     "shelf": "lab"
+    },
+    {
+     "id": "terrarium",
+     "name": "Terrarium",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
   }
  },
  "plain": {
