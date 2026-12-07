@@ -1,12 +1,15 @@
 // The day sky by physics, and the lights it gives the city.
 // Two passes: one scatter, then its second bounce, added.
 // The Windows shader compiler chokes on both in one program.
-import { AdditiveBlending, BackSide, Mesh, NormalBlending, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { AdditiveBlending, BackSide, CustomBlending, Mesh, NormalBlending, OneFactor, ShaderMaterial, SphereGeometry, SrcAlphaFactor, Vector2, Vector3, ZeroFactor } from 'three';
+import * as THREE from 'three';
+import type { Camera, Texture } from 'three';
 import { AIR } from '../../shared/air.js';
 import { ATMOSPHERE, atmosphereAt, skyLight } from '../../shared/atmosphere.js';
 import { PLACES } from '../../shared/sunmoon.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { SKY as SKY_GLSL } from '../../shared/sky.js';
+import { makeCloudDeck } from '../../shared/clouddeck.js';
 import { AHEAD } from '../../shared/megacity/roads.js';
 import { U } from './setup.ts';
 
@@ -54,25 +57,43 @@ const pass = (fs: string, add: boolean, order: number) => {
   return m;
 };
 
-// The cloud deck: shared/sky.js clouds over the physical sky.
+// The cloud deck: the shared volume (shared/clouddeck.js), marched before the scene draws.
 // Cover comes from the weather; the deck drifts on the sea's clock.
+export const deck = makeCloudDeck(THREE);
+// The water's mirror cannot read the march: it takes a flat sheet with the same cover.
 export const CLOUD = {
-  uCover: { value: 0 }, uCloudT: { value: 0 },
+  uCover: { value: 0 }, uCloudT: { value: 0 }, uMirror: { value: 0 },
   uCloudLit: { value: new Vector3() }, uCloudShade: { value: new Vector3() },
+  uCdTex: { value: null as Texture | null }, uCdRes: { value: new Vector2(1, 1) },
 };
 const DECK = pruneGLSL(/* glsl */`
 uniform vec3 uSunD, uCloudLit, uCloudShade;
-uniform float uCover, uCloudT;
+uniform float uCover, uCloudT, uMirror;
+uniform sampler2D uCdTex;
+uniform vec2 uCdRes;
 varying vec3 vD;
 ${SKY_GLSL}
-void main() { gl_FragColor = skClouds(normalize(vD), uSunD, uCloudT, uCover, uCloudLit, uCloudShade); }`);
-// The deck blends over the sky; the depth test keeps it behind the city.
-const deck = new Mesh(ball, new ShaderMaterial({
-  vertexShader: VS, fragmentShader: DECK, uniforms: { ...U, ...CLOUD }, side: BackSide,
-  depthWrite: false, transparent: true,
+void main() {
+  if (uMirror > 0.5) {
+    vec4 cl = skClouds(normalize(vD), uSunD, uCloudT, uCover, uCloudLit, uCloudShade);
+    gl_FragColor = vec4(cl.rgb * cl.a, 1.0 - cl.a);
+    return;
+  }
+  gl_FragColor = texture2D(uCdTex, gl_FragCoord.xy / uCdRes);
+}`);
+// The deck goes over the sky as its light plus the sky times what passes: dst * a + rgb.
+// The canvas keeps its alpha of 1; a low alpha lets the white page show through.
+const deckPass = new Mesh(ball, new ShaderMaterial({
+  vertexShader: VS, fragmentShader: DECK, uniforms: { ...U, ...CLOUD }, side: BackSide, depthTest: false, depthWrite: false,
+  blending: CustomBlending, blendSrc: OneFactor, blendDst: SrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor,
 }));
-deck.frustumCulled = false;
-export const sky = [pass(ONE, false, -2), pass(TWO, true, -1), deck];
+deckPass.frustumCulled = false;
+deckPass.renderOrder = -0.5;
+// Marks the mirror's draws: any camera but the main one.
+export function watchMirror(main: Camera) {
+  deckPass.onBeforeRender = (_r, _s, cam) => { CLOUD.uMirror.value = cam === main ? 0 : 1; };
+}
+export const sky = [pass(ONE, false, -2), pass(TWO, true, -1), deckPass];
 
 // Brussels clock in summer: UTC plus two hours.
 const dateAt = (hour: number) => new Date(Date.UTC(2026, 5, 21) + (hour - 2) * 3600e3);
@@ -106,4 +127,12 @@ export function light() {
   const dim = 1 - 0.55 * CLOUD.uCover.value, amb = lum(a.ambient), sun = lum(a.sunLight) * 0.3 + amb * 0.8;
   CLOUD.uCloudLit.value.set(...v3([sun * 1.03, sun, sun * 0.96], e * dim));
   CLOUD.uCloudShade.value.set(...v3([amb, amb, amb * 1.04], 0.5 * e * dim * dim));
+  // The volume takes the sun as it falls on a white wall, and the sky's grey light.
+  // Under a heavy deck, cloud far off shades the sun: the storm goes slate.
+  const cov = CLOUD.uCover.value, shade = 1 - 0.7 * cov * cov;
+  deck.u.uCdSun.value.set(d[0], d[1], d[2]);
+  deck.u.uCdSunC.value.copy(U.uKeyC.value).multiplyScalar(shade);
+  deck.u.uCdSkyC.value.set(...v3([amb, amb, amb * 1.04], e * 0.5 * (1 - 0.5 * cov * cov)));
+  deck.u.uCdFogC.value.copy(U.uFogC.value);
+  deck.u.uCdHaze.value = U.uHaze.value;
 }

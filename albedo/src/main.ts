@@ -2,9 +2,9 @@
 // The sea moves for a minute after the last input, then the page sleeps.
 import { Scene } from 'three';
 import type { Group } from 'three';
-import { buildSteps, initPage, onQuality, onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
+import { buildSteps, initPage, onQuality, onReducedChange, quality, reduced, whenVisible } from '../../shared/stim.js';
 import { canvas, fail, markReady, renderer, stage, TOY, wait } from './setup.ts';
-import { CLOUD, light, sky, SKY, THICK } from './sky.ts';
+import { CLOUD, deck, light, sky, SKY, THICK, watchMirror } from './sky.ts';
 import { weather } from '../../shared/weather.js';
 import { makeCity } from './city.ts';
 import { MAP, streetsOnIsland } from './island.ts';
@@ -17,7 +17,18 @@ const scene = new Scene();
 scene.add(...sky, water);
 let city: { group: Group, free: () => void } | null = null, edge = true, roads: number[][] | undefined, ready = false, visible = true, raf = 0;
 
-const draw = () => { runSea(renderer); CLOUD.uCloudT.value = SEA.time; renderer.render(scene, camera); };
+const draw = () => {
+  runSea(renderer);
+  CLOUD.uCloudT.value = deck.u.uCdTime.value = SEA.time;
+  deck.render(renderer, camera);
+  CLOUD.uCdTex.value = deck.texture();
+  renderer.getDrawingBufferSize(CLOUD.uCdRes.value);
+  renderer.render(scene, camera);
+};
+watchMirror(camera);
+// High quality marches at half size with 40 steps; Standard at a third with 28.
+const deckQuality = () => { if (quality() === 'high') deck.quality(0.5, 40); else deck.quality(0.34, 28); };
+deckQuality();
 // The loop draws 30 frames a second.
 // Motion eases out over 2 s, a minute after the last input; reduced motion keeps it off.
 const SLEEP = 60000, FRAME = 1000 / 30;
@@ -55,6 +66,7 @@ const setWeather = (k: number) => {
   const w = weather(k);
   THICK.k = w.haze / weather(WEATHER0).haze;
   CLOUD.uCover.value = w.clouds;
+  deck.cover(w.clouds);
   light();
 };
 const build = () => {
@@ -115,11 +127,11 @@ onReducedChange(wake);
 // The reflection keeps the canvas's size.
 const fit = () => { resize(); sizeWater(canvas.width, canvas.height); };
 new ResizeObserver(() => { fit(); redraw(); }).observe(stage);
-onQuality(() => { fit(); redraw(); });
+onQuality(() => { fit(); deckQuality(); redraw(); });
 // A lost context waits; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); });
 canvas.addEventListener('webglcontextrestored', () => { retuneSea(); redraw(); });
-addEventListener('pagehide', () => { city?.free(); water.dispose(); renderer.dispose(); });
+addEventListener('pagehide', () => { city?.free(); deck.dispose(); water.dispose(); renderer.dispose(); });
 
 (async () => {
   const step = buildSteps(3, ['The city', 'The shaders', 'The first frame']);

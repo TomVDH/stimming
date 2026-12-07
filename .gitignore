@@ -54,6 +54,7 @@ __pycache__/
 
 # Shared FX modules build from their sibling TypeScript sources.
 /shared/volnoise.js
+/shared/clouddeck.js
 /shared/three-post.js
 
 # The catalog kit builds from its sibling TypeScript sources.

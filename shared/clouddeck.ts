@@ -1,0 +1,268 @@
+// Shared cloud deck: a layer of cloud as a volume, marched along each view ray.
+// The shapes and light follow Window seat's deck: dome cells on a cover map, billows, a short light march.
+// The march draws at part size and blends with its last frames, so few steps read smooth.
+// The shader works in kilometres; the host gives metres and its own light.
+// Testbeds: Albedo first, then Flare Stack and Tarp wrap. Plan: docs/plans/clouddeck.md.
+//
+// Use:
+//   import * as THREE from 'three';
+//   const deck = makeCloudDeck(THREE);
+//   deck.cover(weather(k).clouds);            // 0 is a clear sky, 1 a full deck
+//   deck.u.uCdSunC.value.set(...);            // and uCdSun, uCdSkyC, uCdFogC, uCdHaze: the host's light and air
+//   deck.render(renderer, camera);            // each frame, before the scene draws
+//   // The sky shader reads deck.texture() at gl_FragCoord.xy / drawing size:
+//   //   vec4 cl = texture(uCdTex, uv);  c = sky * cl.a + cl.rgb;
+import type * as Three from 'three';
+import type { Camera, Mesh, Texture, WebGLRenderer, WebGLRenderTarget } from 'three';
+import { volTex } from './volnoise.js';
+import type { VolThree } from './volnoise.js';
+
+/** The three.js classes that makeCloudDeck() needs. Pass the three.js namespace. */
+export type DeckThree = VolThree & Pick<typeof Three, 'BackSide' | 'HalfFloatType' | 'Matrix4' | 'Mesh' | 'RGBAFormat' | 'Scene' | 'ShaderMaterial' | 'SphereGeometry' | 'Vector2' | 'Vector3' | 'WebGLRenderTarget'>;
+
+/** The deck's shape in metres, and its cost. */
+export interface DeckOptions {
+  /** The flat base of the cells, in metres above the sea. */
+  base?: number;
+  /** The highest a dome can stand, in metres. */
+  top?: number;
+  /** Steps along a ray. */
+  steps?: number;
+  /** Steps toward the sun, at each cloud sample. */
+  lightSteps?: number;
+  /** The march's size, as a share of the drawing buffer. */
+  scale?: number;
+  /** The new frame's share in the blend with the last frames. */
+  blend?: number;
+}
+
+/** The deck as GLSL. It declares its uniforms; the march's main() comes after it. */
+export const DECK_GLSL = /* glsl */`
+precision highp sampler3D;
+uniform sampler3D uVol;
+uniform vec3 uCdSun, uCdSunC, uCdSkyC, uCdFogC;
+uniform float uCdCut, uCdTime, uCdBase, uCdTop, uCdHaze, uCdHazeH;
+uniform int uCdSteps, uCdLightSteps;
+const float CD_R = 6371.0, CD_SIG = 9.0;
+// The sun's gain: a thick cloud's lit face nearly matches a white wall in the sun.
+const float CD_SUN = 1.0;
+// The shared noise sits high; these stretch it to Window seat's spread.
+float cdR(float x) { return clamp((x - 0.56) / 0.35, 0.0, 1.0); }
+vec4 cdN(vec3 p, float tile) { return texture(uVol, p / tile); }
+// A smooth read: plain linear reads show the texels as flat facets.
+vec4 cdS(vec3 uv) {
+  vec3 q = uv * 64.0 + 0.5, i = floor(q), f = fract(q);
+  return texture(uVol, (i + f * f * (3.0 - 2.0 * f) - 0.5) / 64.0);
+}
+// Cover on the map, about 0.2 to 0.8, from two slices turned at odd angles and scales.
+float cdCover(vec2 w) {
+  vec2 a = mat2(0.825, -0.565, 0.565, 0.825) * w / 70.0, b = mat2(-0.32, -0.947, 0.947, -0.32) * w / 27.2;
+  float c = cdS(vec3(a, 0.13)).r * 0.65 + cdS(vec3(b, 0.44)).r * 0.35;
+  return 0.2 + (c - 0.6) * 2.4;
+}
+// Round lumps at three sizes; they rise slowly, so the tops boil.
+// The big lumps bulge the sides, so a cell seen from the ground is no flat wall.
+float cdBillow(vec2 w, float y) {
+  vec4 m = cdN(vec3(w.x * 0.8 - w.y * 0.6, y - uCdTime * 0.008, w.x * 0.6 + w.y * 0.8), 2.6);
+  return smoothstep(0.3, 0.7, m.b) * 0.8 + m.g * 0.4 - 0.58;
+}
+float cdBillowFine(vec2 w, float y) {
+  vec4 m = cdN(vec3(w.x * 0.47 + w.y * 0.88, y * 1.1 - uCdTime * 0.014, w.y * 0.47 - w.x * 0.88) + 3.7, 0.8);
+  return m.g * 0.6 + m.b * 0.4 - 0.48;
+}
+// The last main sample's shape, for the crease light: depth in the dome, lump size, depth with lumps.
+float gCdSh = 0.0, gCdA = 1.0, gCdFb = 0.0;
+// Density at p (map x, height, map z, in km), 0 to 1.
+// Each cell is a dome with a flat base; billows break its surface.
+float cdDens(vec3 p, bool fine, float soft) {
+  vec2 w = p.xz + vec2(uCdTime * 0.012, uCdTime * 0.004);
+  float c = smoothstep(uCdCut - 0.1, uCdCut + 0.14, cdCover(w));
+  if (c <= 0.0) return 0.0;
+  // More cover makes bigger, closer cells.
+  float loc = clamp((cdR(cdS(vec3(w.x, 3.1, w.y) / 7.0).r) - (1.0 - c)) / max(c, 0.05), 0.0, 1.0);
+  // A round dome: loc falls in a straight line from the cell's middle.
+  // The depth is measured round the dome, not straight down.
+  // So the billows bulge the sides too, and the walls do not stand as flat curtains.
+  float H = (uCdTop - uCdBase) * (0.27 + 0.6 * c), hz = 1.0 - loc, v = (p.y - uCdBase + 0.1) / max(H, 0.05);
+  // Depth inside, in km: the dome above, the flat base below.
+  float sh = min((1.0 - sqrt(hz * hz + v * v)) * H, (p.y - uCdBase) * 1.5);
+  float A = 0.25 + 0.45 * loc;
+  if (sh < -A * 0.55) return 0.0;
+  float fb = sh + A * cdBillow(w, p.y);
+  if (fine) fb += A * 0.4 * cdBillowFine(w, p.y);
+  gCdSh = sh; gCdA = A; gCdFb = fb;
+  // The base stays flat: no billow hangs below it.
+  return smoothstep(0.0, soft, fb) * smoothstep(uCdBase - 0.04, uCdBase + 0.06, p.y);
+}
+// Optical depth toward the sun, in growing steps.
+float cdLight(vec3 p) {
+  float od = 0.0, st = 0.15;
+  for (int j = 0; j < 6; j++) {
+    if (j >= uCdLightSteps) break;
+    p += uCdSun * st;
+    od += cdDens(p, false, 0.2) * st;
+    st *= 1.9;
+  }
+  return od;
+}
+// Two Henyey-Greenstein lobes: a strong forward one and a soft back one.
+float cdHg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }
+// Where a ray from height e reaches height h on the curved earth, in km.
+float cdReach(float dy, float e, float h) { return CD_R * (-dy + sqrt(dy * dy + 2.0 * (h - e) / CD_R)); }
+// The haze between the eye at height e and a point at height y, t km away: what share it covers.
+float cdAir(float t, float e, float y) {
+  float H = uCdHazeH, dh = (y - e) * 1000.0;
+  float dense = abs(dh) > 1.0 ? H * (exp(-e * 1000.0 / H) - exp(-y * 1000.0 / H)) / dh : exp(-e * 1000.0 / H);
+  return 1.0 - exp(-uCdHaze * t * 1000.0 * dense);
+}
+float cdHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+// The deck along ray d from eye o (km). rgb is the light it sends; a is what passes through.
+// j is this frame's jitter, 0 to 1.
+vec4 cdMarch(vec3 o, vec3 d, float j) {
+  if (d.y < -0.005) return vec4(0.0, 0.0, 0.0, 1.0);
+  float t0 = cdReach(d.y, o.y, uCdBase), t1 = cdReach(d.y, o.y, uCdTop + 0.4);
+  // Past 160 km the haze has the deck.
+  if (t0 > 160.0) return vec4(0.0, 0.0, 0.0, 1.0);
+  t1 = min(t1, t0 + 60.0);
+  int N = uCdSteps;
+  // Steps start short and grow, so far cloud reaches the horizon.
+  float len = t1 - t0, ds = min(len / float(N), 0.3);
+  float grow = clamp(pow(max(len / (ds * float(N)), 1.0), 1.7 / float(N)), 1.0, 1.3);
+  float t = t0 + ds * fract(cdHash(gl_FragCoord.xy) + j);
+  float mu = dot(d, uCdSun), phase = mix(cdHg(mu, 0.72), cdHg(mu, -0.2), 0.35) + 1.5;
+  vec3 col = vec3(0.0), last = vec3(0.0);
+  float T = 1.0;
+  // Near cloud, the march backs up and takes short steps, so edges come out sharp.
+  // Only long steps count against N; short ones end soon, as T falls.
+  int near = 0, k = 0;
+  for (int i = 0; i < 96; i++) {
+    if (k >= N || t > t1) break;
+    float st = near > 0 ? ds * 0.3 : ds;
+    vec3 p = o + d * t;
+    p.y += t * t / (2.0 * CD_R);
+    // Near edges are crisp; far ones soften with the pixel.
+    float dn = cdDens(p, t < 20.0, 0.1 + 0.012 * t);
+    float dSh = gCdSh, dA = gCdA, dFb = gCdFb;
+    if (dn > 0.002) {
+      if (near == 0) { near = 6; t -= ds * 0.7; continue; }
+      near = 6;
+      float h01 = clamp((p.y - uCdBase) / max(uCdTop - uCdBase, 0.1), 0.0, 1.0);
+      // Beer's law, with a slower tail for light that scatters many times.
+      float od = cdLight(p), Tl = max(exp(-CD_SIG * od), 0.5 * exp(-CD_SIG * od * 0.2));
+      // Powder: thin edges facing away from the light look dark.
+      float powder = 1.0 - exp(-CD_SIG * dn * 0.6);
+      vec3 S = uCdSunC * Tl * phase * mix(1.0, powder, 0.55) * CD_SUN;
+      // Lump crowns catch the sky; creases deep in a dome do not. The base sees less sky.
+      float crease = clamp(0.7 - 1.4 * dSh / max(dA, 0.05), 0.15, 1.2);
+      float open = exp(-3.0 * max(dFb, 0.0)) * crease;
+      S += uCdSkyC * (0.3 + 0.7 * h01) * (0.3 + 0.9 * open);
+      S = mix(S, uCdFogC, cdAir(t, o.y, p.y));
+      float a = 1.0 - exp(-CD_SIG * dn * st);
+      col += T * S * a;
+      T *= 1.0 - a;
+      last = S;
+      if (T < 0.02) break;
+    } else if (near > 0) near--;
+    t += st;
+    if (near == 0) { ds *= grow; k++; }
+  }
+  // The rest of a long path takes a soft density and the last light.
+  if (T >= 0.02 && t < t1) {
+    float tm = 0.5 * (t + t1);
+    vec3 p = o + d * tm;
+    p.y += tm * tm / (2.0 * CD_R);
+    float a = 1.0 - exp(-CD_SIG * 0.35 * cdDens(p, false, 0.6) * (t1 - t));
+    col += T * last * a;
+    T *= 1.0 - a;
+  }
+  return vec4(col, T);
+}`;
+
+// The ball sits on the far plane, so no near plane clips it.
+const VS = /* glsl */`
+varying vec3 vDir;
+void main() {
+  vDir = position;
+  gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0);
+  gl_Position.z = gl_Position.w;
+}`;
+// The march blends with the last frames: a moving jitter, so the steps' noise averages out.
+const FS = /* glsl */`
+precision highp float;
+varying vec3 vDir;
+uniform sampler2D uCdLast;
+uniform vec2 uCdRes;
+uniform float uCdBlend, uCdJit;
+${DECK_GLSL}
+void main() {
+  vec4 now = cdMarch(cameraPosition / 1000.0, normalize(vDir), uCdJit);
+  gl_FragColor = mix(texture(uCdLast, gl_FragCoord.xy / uCdRes), now, uCdBlend);
+}`;
+
+/**
+ * Makes a cloud deck. The host sets the light and air in `u`, the cover with cover(),
+ * and calls render() once a frame before the scene draws.
+ */
+export function makeCloudDeck(three: DeckThree, opts: DeckOptions = {}) {
+  const { base = 1400, top = 3600, steps = 40, lightSteps = 4, scale = 0.5, blend = 0.25 } = opts;
+  const v3 = () => ({ value: new three.Vector3() });
+  const u = {
+    uVol: { value: null as Texture | null },
+    /** The direction to the sun, and the sun's light on a white wall that faces it. */
+    uCdSun: v3(), uCdSunC: v3(),
+    /** The sky's light, the haze colour, the haze per metre at sea level, and its scale height in metres. */
+    uCdSkyC: v3(), uCdFogC: v3(), uCdHaze: { value: 1 / 20000 }, uCdHazeH: { value: 600 },
+    /** The cover map's cut: high is a clear sky, low a full deck. cover() sets it. */
+    uCdCut: { value: 0.8 },
+    /** The clock in seconds; the deck drifts with it. */
+    uCdTime: { value: 0 },
+    uCdBase: { value: base / 1000 }, uCdTop: { value: top / 1000 },
+    uCdSteps: { value: steps }, uCdLightSteps: { value: lightSteps },
+    uCdLast: { value: null as Texture | null }, uCdRes: { value: new three.Vector2(1, 1) },
+    uCdBlend: { value: 1 }, uCdJit: { value: 0 },
+  };
+  const mesh: Mesh = new three.Mesh(new three.SphereGeometry(1, 32, 16), new three.ShaderMaterial({
+    vertexShader: VS, fragmentShader: FS, uniforms: u, side: three.BackSide, depthTest: false, depthWrite: false,
+  }));
+  mesh.frustumCulled = false;
+  const scene = new three.Scene();
+  scene.add(mesh);
+  // Two targets: one holds the last frames, the march writes the other.
+  let a: WebGLRenderTarget | null = null, b: WebGLRenderTarget | null = null, frame = 0, part = scale;
+  const size = new three.Vector2(), seen = new three.Matrix4(), seenP = new three.Matrix4();
+  const make = (w: number, h: number) => new three.WebGLRenderTarget(w, h, { type: three.HalfFloatType, format: three.RGBAFormat, depthBuffer: false });
+  return {
+    u,
+    /** Sets the cover: 0 is a clear sky, 1 a full deck. */
+    // Seen from the ground, the cut runs from about 0.84, clear, to 0.6, overcast.
+    cover(c: number) { u.uCdCut.value = 0.86 - 0.27 * Math.min(1, Math.max(0, c)); },
+    /** Sets the march's size, as a share of the drawing buffer, and its steps. */
+    quality(share: number, n: number) { part = share; u.uCdSteps.value = n; frame = 0; },
+    /** Starts the blend again, as after a cut or a jump in the weather. */
+    reset() { frame = 0; },
+    /** The deck for this frame: rgb is its light, a what passes through. */
+    texture(): Texture | null { return b ? b.texture : null; },
+    /** Marches the deck for this frame. Call it before the scene draws. */
+    render(renderer: WebGLRenderer, camera: Camera) {
+      if (!u.uVol.value) u.uVol.value = volTex(three, renderer);
+      renderer.getDrawingBufferSize(size);
+      const w = Math.max(1, Math.round(size.x * part)), h = Math.max(1, Math.round(size.y * part));
+      if (!a || !b || a.width !== w || a.height !== h) { a?.dispose(); b?.dispose(); a = make(w, h); b = make(w, h); frame = 0; }
+      // A moved camera starts the blend again.
+      if (!seen.equals(camera.matrixWorld) || !seenP.equals(camera.projectionMatrix)) { seen.copy(camera.matrixWorld); seenP.copy(camera.projectionMatrix); frame = 0; }
+      [a, b] = [b, a];
+      u.uCdLast.value = a.texture;
+      u.uCdRes.value.set(w, h);
+      u.uCdBlend.value = frame === 0 ? 1 : blend;
+      // The golden ratio walks the jitter evenly over the step.
+      u.uCdJit.value = (frame * 0.618034) % 1;
+      frame++;
+      const keep = renderer.getRenderTarget();
+      renderer.setRenderTarget(b);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(keep);
+    },
+    dispose() { a?.dispose(); b?.dispose(); mesh.geometry.dispose(); (mesh.material as Three.Material).dispose(); },
+  };
+}
+export type CloudDeck = ReturnType<typeof makeCloudDeck>;

@@ -12,6 +12,7 @@
     "signal-tray.ts",
     "intro.ts",
     "volnoise.ts",
+    "clouddeck.ts",
     "three-post.ts",
     "catalog/*.ts",
     "types/*.d.ts",
