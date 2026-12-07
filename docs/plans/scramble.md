@@ -36,7 +36,7 @@ Baked by `scramble/bake/bake.mjs` into `scramble/sites/<id>.json`. The toy never
 | `causeway` | Yee Wo Street | Hong Kong |
 | `ximen` | Hanzhong Street and Chengdu Road | Taipei |
 | `antwerp` | Frankrijklei and De Keyserlei | Antwerp |
-| `brussels` | De Brouckère | Brussels |
+| `brussels` | Flagey (De Brouckère is a pedestrian zone now: Tom, 2026-12-06, "Pick another junction") | Brussels |
 | `ghent` | Zuid, Woodrow Wilsonplein | Ghent |
 | `liege` | Place Saint-Lambert | Liège |
 
@@ -84,7 +84,7 @@ All under `scramble/`:
 4. **Signal cycle.** Walk lights and car lights. Walk 40 s, its last 6 s flashing; then all red 3 s, one road axis green 10 s and amber 3 s, all red 3 s, the other axis the same, all red 3 s (75 s in all; step 6 lengthened the car phases so queues clear and amber runners leave the junction). A tap on a corner sends a bigger crowd at the next green.
 5. **Time of day.** An Hour setting on the shared clock (`daytime.js`), in Settings because the bar's one choice holds View; street lamps and lit windows; dusk by default.
 6. **Cars.** Simple cars in the car phase: straight through on the drivers' kept side (left in Tokyo and Hong Kong, right in Taipei and Belgium), queues on red, and they wait while walkers are on the road.
-7. **The other seven junctions.** One at a time, each judged; a Junction choice in Settings. Shibuya, Causeway Bay, Ximending and Keyserlei are in; Keyserlei's zebras are placed by hand (Tom, 2026-12-06: "Place them by hand"); OSM leaves out zebras, so arm zebras fill them in (Tom, 2026-12-06: "Fill in arm zebras"). Three to bake.
+7. **The other seven junctions.** One at a time, each judged; a Junction choice in Settings. Shibuya, Causeway Bay, Ximending, Keyserlei and Flagey are in; Keyserlei's zebras are placed by hand (Tom, 2026-12-06: "Place them by hand"); OSM leaves out zebras, so arm zebras fill them in (Tom, 2026-12-06: "Fill in arm zebras"). Two to bake.
 8. **Hardening.** The frame loop states (drifting at 30 fps, no sleep: Tom, 2026-12-06), reduced motion, phone sizes, the console.
 
 Look pass (Tom, 2026-12-06: "this is not stylistically very strong sadly.."; he picked "B: Real night city" over a miniature-model look). Step 7 waits until this lands. One change at a time, each judged:

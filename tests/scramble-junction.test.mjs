@@ -79,3 +79,16 @@ test('Antwerp: four hand-placed zebras, each cut to its kerbs', async () => {
     for (const [e, s] of [[k.a, -1], [k.b, 1]]) assert.ok(!sf.has(e[0] + s * k.dx * 0.6, e[1] + s * k.dz * 0.6), 'just past the end is off the road');
   }
 });
+
+test('Flagey: four hand-placed zebras, one per arm, and cars both ways', async () => {
+  const J = await import('../scramble/src/crowd/junction.ts');
+  const { findLanes } = await import('../scramble/src/traffic/lanes.ts');
+  const { keepSide } = await import('../scramble/src/city/site.ts');
+  const site = J.withArmZebras(JSON.parse(readFileSync(new URL('../scramble/sites/brussels.json', import.meta.url), 'utf8')));
+  const sf = J.surfaceOf(site), cs = J.findCrossings(site, sf), plan = J.layout(cs, J.junctionCentre(site));
+  assert.equal(cs.length, 4);
+  assert.equal(plan.diags.length, 0);
+  assert.deepEqual([...new Set(plan.sides.map(s => s.group))].sort(), [0, 1]);
+  const lanes = findLanes(cs, plan, sf, keepSide(site));
+  assert.ok(lanes.some(l => l.group === 0) && lanes.some(l => l.group === 1), 'lanes on both axes');
+});

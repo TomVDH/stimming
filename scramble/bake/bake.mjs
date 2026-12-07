@@ -20,14 +20,16 @@ export const SITES = {
   causeway: { name: 'Causeway Bay', city: 'Hong Kong', lat: 22.280155, lon: 114.184685 },
   ximen: { name: 'Ximending', city: 'Taipei', lat: 25.042435, lon: 121.507496 },
   antwerp: { name: 'Keyserlei', city: 'Antwerp', lat: 51.217979, lon: 4.415356 },
-  brussels: { name: 'De Brouckère', city: 'Brussels', lat: 50.851, lon: 4.3526 },
+  // De Brouckère is a pedestrian zone now; Flagey replaced it (Tom, 2026-12-06).
+  brussels: { name: 'Flagey', city: 'Brussels', lat: 50.827607, lon: 4.373539 },
   ghent: { name: 'Zuid', city: 'Ghent', lat: 51.0479, lon: 3.7301 },
   liege: { name: 'Saint-Lambert', city: 'Liège', lat: 50.645645, lon: 5.572592 },
 };
 
 // Road width in metres by class, when the way has no lanes or width tag.
 const WIDTH = { motorway: 22, trunk: 20, primary: 18, secondary: 15, tertiary: 12, unclassified: 8, residential: 7, living_street: 6, service: 5, pedestrian: 8 };
-const FOOT = new Set(['footway', 'path', 'steps', 'cycleway', 'corridor', 'elevator', 'bridleway', 'track']);
+// Ways no car drives: a pedestrian street is a walk, not a road.
+const FOOT = new Set(['footway', 'path', 'steps', 'cycleway', 'corridor', 'elevator', 'bridleway', 'track', 'pedestrian']);
 const RAIL = new Set(['tram', 'rail', 'light_rail']);
 const DUAL = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary']);
 

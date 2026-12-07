@@ -225,9 +225,12 @@ export function slantZebras(site: Site, surface: Surface): number[] {
 // The site with slanted arm zebras dropped and missing ones filled in.
 export function withArmZebras(site: Site): Site {
   const u = site.unit, flat = (l: P[]) => l.flatMap(([x, z]) => [Math.round(x / u), Math.round(z / u)]);
-  // A hand-placed junction takes its own zebras and no fill.
+  // A hand-placed junction swaps OSM's zebras near the centre for its own, with no fill.
   const hand = HAND[site.id];
-  if (hand) return { ...site, cross: [...site.cross, ...hand.zebras.map(flat)] };
+  if (hand) {
+    const far = site.cross.filter(c => { for (let i = 0; i + 1 < c.length; i += 2) if (Math.hypot(c[i] * u, c[i + 1] * u) < NEAR) return false; return true; });
+    return { ...site, cross: [...far, ...hand.zebras.map(flat)] };
+  }
   const surface = surfaceOf(site), slant = new Set(slantZebras(site, surface));
   const kept = { ...site, cross: site.cross.filter((_, i) => !slant.has(i)) };
   const add = armZebras(kept, surface);

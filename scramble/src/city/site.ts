@@ -44,6 +44,16 @@ export const HAND: Record<string, { centre: HandP; zebras: [HandP, HandP][] }> =
       [[-25.4, -3.3], [-6.6, 3.3]],
     ],
   },
+  // Flagey: OSM's zebras on three arms; the north-west one moves out of the junction box.
+  brussels: {
+    centre: [0.1, -0.3],
+    zebras: [
+      [[-11.6, -21.6], [-19.2, -15.2]],
+      [[13.1, -12.6], [18.0, 1.1]],
+      [[16.2, 9.5], [12.0, 14.8]],
+      [[-14.2, 25.2], [-23.8, 9.3]],
+    ],
+  },
 };
 
 export async function loadSite(id: string): Promise<Site> {
