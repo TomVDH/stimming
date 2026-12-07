@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T03:34:12Z
-updated_at: 2026-12-07T03:55:13Z
+updated_at: 2026-12-07T04:02:03Z
 parent: stimming-3s8z
 ---
 
@@ -23,4 +23,5 @@ Plan:
 - [x] tests/weather.test.mjs: fog 0 gives today's values exactly
 - [x] FX lab: a Fog knob on a card that draws skHaze with fogD and fogH (the Weather card: Storm, Fog, Hour, Look)
 - [x] Albedo takes fog first (Tom: 'A Fog slider on the bar'; then 'Keep it in Settings')
-- [ ] Flare stack, then Tarp wrap, move to weather.js: one toy at a time, each after Tom's yes
+- [x] Flare stack takes fog through weather(k, { fog }): a Fog slider in Settings (Tom: 'Yes, Flare stack')
+- [ ] Tarp wrap moves to weather.js, after Tom's yes

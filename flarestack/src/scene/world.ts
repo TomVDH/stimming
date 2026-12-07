@@ -3,7 +3,7 @@ import { Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene
 import { dayClock, HOURS, photocell } from '../../../shared/daytime.js';
 import { qs, saved } from '../setup.ts';
 import { buildRig, lampLevel, LEG } from './rig.ts';
-import { sea, seaLegs, seaU, windSpeed } from '../sea/sea.ts';
+import { FOG, sea, seaLegs, seaU, windSpeed } from '../sea/sea.ts';
 import { sky, skyU } from './sky.ts';
 import { flames } from './flame.ts';
 import { grain } from '../post/grain.ts';
@@ -90,9 +90,16 @@ export function applyDay() {
   // The horizon: the palette's band, greyed by the cloud cover. Fog, sky and sea share it.
   const cover = skyU.uSCover.value, grey = (0.2126 * s.band[0] + 0.7152 * s.band[1] + 0.0722 * s.band[2]) * 0.6;
   const hor = skyU.uSHor.value.fromArray(s.band).lerp(GREY.setScalar(grey), cover * 0.7);
+  // Fog greys the horizon further.
+  if (FOG.k > 0) hor.lerp(GREY.setScalar(0.2126 * hor.x + 0.7152 * hor.y + 0.0722 * hor.z), 0.6 * FOG.k);
   fog.color.setRGB(hor.x, hor.y, hor.z);
   // The Dev haze row pulls the fog's end in or out.
-  fog.far = seaU.uFogFar.value = 15000 / Math.max(0.2, TUNE.haze);
+  const clear = seaU.uFogFar.value = 15000 / Math.max(0.2, TUNE.haze);
+  // The weather's fog pulls it in to the visibility.
+  fog.near = FOG.vis < clear ? 0.02 * FOG.vis : 300;
+  fog.far = Math.min(clear, FOG.vis);
+  skyU.uSFogD.value = FOG.d;
+  skyU.uSFogH.value = FOG.h;
   skyU.uSLight.value = TUNE.cloudLight;
   // Cloud takes most of the direct light.
   const veil = 1 - 0.65 * cover;
@@ -100,7 +107,7 @@ export function applyDay() {
   const from = d.sunUp >= d.moonUp ? d.sun : d.moon;
   key.position.set(from[0], Math.max(0.05, from[1]), from[2]).multiplyScalar(1000);
   key.color.setRGB(d.light[0], d.light[1], d.light[2]);
-  key.intensity = 3 * d.level * veil;
+  key.intensity = 3 * d.level * veil * FOG.sunK;
   fill.color.setRGB(d.ambient[0], d.ambient[1], d.ambient[2]);
   fill.intensity = 1.2;
   // The sea mirrors the same palette and the same key light.
@@ -108,7 +115,7 @@ export function applyDay() {
   seaU.uMid.value.fromArray(s.mid);
   seaU.uBand.value.copy(hor);
   seaU.uKeyDir.value.set(from[0], from[1], from[2]).normalize();
-  seaU.uKey.value.fromArray(d.light).multiplyScalar(KEY_GAIN * d.level * veil);
+  seaU.uKey.value.fromArray(d.light).multiplyScalar(KEY_GAIN * d.level * veil * FOG.sunK);
   // Foam is matt white: it takes the sky's light and the key light.
   seaU.uFoamCol.value.fromArray(d.ambient).multiplyScalar(0.9).addScaledVector(seaU.uKey.value, 1.6 / KEY_GAIN);
   // The water body: near black, with a cold green cast.

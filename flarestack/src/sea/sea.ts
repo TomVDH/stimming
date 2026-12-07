@@ -7,6 +7,7 @@ import { createFFT } from './fft.ts';
 import { createFoamFluid, FLUID_L } from './foamfluid.ts';
 import { SKYFN, skyU } from '../scene/sky.ts';
 import { TUNE } from '../tune.ts';
+import { weather as air } from '../../../shared/weather.js';
 import { CASCADES, fillH0, seaAt } from './spectrum.ts';
 
 // Rings grow by GROW per step, so triangles stay about one size on screen.
@@ -253,6 +254,8 @@ void main() {
   // Grazing rays blur the line where the sea meets the sky.
   haze = max(haze, exp(-abs(d.y) * 120.0) * smoothstep(1500.0, 6000.0, dist) * 0.9);
   // The haze takes the glow of the flames and the blast, as the sky above it does.
+  // Fog: the weather's fog layer between the eye and the sea.
+  haze = max(haze, skHaze(cameraPosition, vW, uSFogD, uSFogH));
   col = mix(col, uBand + skyAir(normalize(vec3(d.x, 0.0, d.z))), haze);
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -278,10 +281,21 @@ export const WEATHER0 = 0.35;
 let weather = WEATHER0, stale = true, foamLife = 3, lastT = 0;
 export function setWeather(k: number) { weather = k; stale = true; }
 export const seaWeather = () => weather;
+// Fog, 0 to 1 on the Settings slider; the top gives about 1 km of sight.
+export const FOG_MAX = 0.4;
+// k: the slider; d, h, vis and sunK: the shared weather() fog values.
+export const FOG = { k: 0, d: 0, h: 200, vis: 1e5, sunK: 1 };
+// Fog comes in still air: calm is the share of the wind that stays.
+let calm = 1;
+export function setFog(k: number) {
+  const w = air(weather, { fog: FOG_MAX * k });
+  Object.assign(FOG, { k, d: w.fogD, h: w.fogH, vis: w.vis, sunK: w.sunK });
+  stale = true;
+}
 // Code red, 0 to 1: the top quarter of the Weather slider turns the sea brutal (Tom, 2026-12-06).
 export const codeRed = () => { const k = Math.min(1, Math.max(0, (weather - 0.75) / 0.25)); return k * k * (3 - 2 * k); };
 // The wind in m/s: a breeze to a gale, then a hurricane in code red.
-export const windSpeed = () => 4 + 16 * weather + 18 * codeRed();
+export const windSpeed = () => (4 + 16 * weather + 18 * codeRed()) * calm;
 // A Dev row changed: the next frame works the sea state out again.
 export function retune() { stale = true; }
 // Heavy water moves slower than real waves of the same size.
@@ -379,18 +393,21 @@ export function runSea(renderer: WebGLRenderer) {
     const s = seaAt(weather);
     fft.cascades.forEach((c, i) => { fillH0(c.data, i, s.systems); c.h0.needsUpdate = true; });
     seaU.uChopK.value = s.chop;
+    // Fog stills the sea through the shared weather(): 1 with no fog.
+    const w0 = air(weather), wf = air(weather, { fog: FOG_MAX * FOG.k });
+    calm = w0.wind > 0 ? wf.wind / w0.wind : 1;
     // Heavy weather: the rollers grow and the FFT drops to detail.
     const sm = Math.min(1, Math.max(0, (weather - 0.3) / 0.7)), ease = sm * sm * (3 - 2 * sm);
     const red = seaU.uRed.value = codeRed();
-    seaU.uHero.value = 4.5 * weather ** 1.4 * TUNE.waves * (1 + 0.4 * red);
+    seaU.uHero.value = 4.5 * weather ** 1.4 * TUNE.waves * (1 + 0.4 * red) * (wf.swell / w0.swell);
     seaU.uFft.value = 1 - 0.5 * ease;
     seaU.uHs.value = s.hs * seaU.uFft.value + seaU.uHero.value * 1.2;
     // Rollers start to break in a strong wind; the small whitecaps follow the FFT's share.
     const br = Math.min(1, Math.max(0, (weather - 0.3) / 0.5));
-    seaU.uBreak.value = br * br * (3 - 2 * br) * TUNE.foam;
+    seaU.uBreak.value = br * br * (3 - 2 * br) * TUNE.foam * calm;
     seaU.uFoam.value = 0.8 * seaU.uFft.value * TUNE.foam;
     foamLife = s.foamLife;
-    seaU.uChop.value = 0.03 + 0.08 * weather + 0.06 * red;
+    seaU.uChop.value = (0.03 + 0.08 * weather + 0.06 * red) * (wf.chop / w0.chop);
     // The sky is never clear here: broken cloud in a breeze, a full deck in a storm.
     skyU.uSCover.value = (0.55 + 0.45 * weather) * (1 - TUNE.clear);
     stale = false;
@@ -412,7 +429,7 @@ export function runSea(renderer: WebGLRenderer) {
     f.climb.setComponent(i, Math.min(1, Math.max(0, (h - 0.35) / 0.5)));
   });
   // Wind and waves drift the surface slowly down the wind.
-  f.drift.set(0.939, 0.343).multiplyScalar(0.15 + 0.5 * weather + 0.8 * codeRed());
+  f.drift.set(0.939, 0.343).multiplyScalar((0.15 + 0.5 * weather + 0.8 * codeRed()) * calm);
   f.step(dt, seaU.uBreak.value);
   seaU.uFluid.value = fluid!.texture();
 }

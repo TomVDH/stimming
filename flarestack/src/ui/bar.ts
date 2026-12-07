@@ -6,7 +6,7 @@ import { TUNE } from '../tune.ts';
 import type { TuneKey } from '../tune.ts';
 import { clock, far0, FAR_KM, hour0, setFar, setHour } from '../scene/world.ts';
 import type { FarKey, HourKey } from '../scene/world.ts';
-import { retune, sendRogue, setWeather, WEATHER0 } from '../sea/sea.ts';
+import { retune, sendRogue, setFog, setWeather, WEATHER0 } from '../sea/sea.ts';
 import { aim, CAM, CUTS, setCut } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { setFps, wake } from '../loop.ts';
@@ -64,6 +64,10 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     id: 'far', label: 'Far rig', type: 'choice' as const, value: far0, persist: true,
     options: (Object.keys(FAR_KM) as FarKey[]).map(value => ({ value, label: `${FAR_KM[value]} km` })),
     onPick: (v: string) => { setFar(v as FarKey); wake(); },
+  }, {
+    // Fog through the shared weather(k, { fog }); the page opens with none.
+    id: 'fog', label: 'Fog', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: 0,
+    onInput: (v: number) => { setFog(v); wake(); },
   }],
   quality: true,
   reset: () => { ui.choice?.set('now', true); ui.slider?.set(WEATHER0, true); },
