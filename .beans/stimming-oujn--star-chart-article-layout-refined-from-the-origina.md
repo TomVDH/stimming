@@ -1,11 +1,11 @@
 ---
 # stimming-oujn
 title: 'Star Chart: article layout, refined from the original'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T01:58:07Z
-updated_at: 2026-12-07T06:01:39Z
+updated_at: 2026-12-07T07:12:03Z
 ---
 
 Tom, 2026-12-06: 'we have not decided on layout -- our original was a good starting point'. The on-stage article as of d34fd822 is the base. One change at a time, each judged live on Vega. The settled layout later goes to shared/catalog (own bean, Tom's yes).
@@ -37,7 +37,7 @@ Tom, 2026-12-06: 'we have not decided on layout -- our original was a good start
 - [x] Keycap smaller (1.6em) and on the gutter's left line, with the Sun dot (Tom, 2026-12-06)
 - [x] All possible info first (Tom, 2026-12-06): fun facts for every object, more other names, a constellation chart for every object with a sky place
 - [x] Test every article part in the pane before the commit
-- [ ] Later, own beans: the card and article become one shared module for Planetarium and Deep Field (Tom, 2026-12-06: 'this info and article card is a shared module'). shared/catalog/ already holds Planetarium's card and article: merge into it. A shared/ change needs its own bean and Tom's yes.
+- [x] Later, own beans: the card and article become one shared module for Planetarium and Deep Field (Tom, 2026-12-06: 'this info and article card is a shared module'). shared/catalog/ already holds Planetarium's card and article: merge into it. A shared/ change needs its own bean and Tom's yes.
 
 - [x] Card on one left edge, no gutter; the size ratio back as ☉ 1 : k (Tom, 2026-12-06)
 
@@ -45,7 +45,7 @@ Tom, 2026-12-06: 'we have not decided on layout -- our original was a good start
 - [x] Credits row for the figure data (Stellarium modern_iau lines, CC BY-SA 4.0; Hipparcos): Tom: 'Good, commit'
 
 - [x] Fun facts for all 51 objects (95 facts; sources in the notes folder)
-- [ ] Follow-up: Gaia BH1 may no longer be the nearest black hole (Gaia DR4, Dec 2026); Hubble V1's wiki link is a dead page
+- [x] Follow-up: Gaia BH1 may no longer be the nearest black hole (Gaia DR4, Dec 2026); Hubble V1's wiki link is a dead page. Done 2026-12-07: Gaia BH21 (ESA, about 650 ly) is now the nearest; Gaia BH1 reads the first sure dormant black hole round a sun-like star, the nearest known until 2026. Hubble V1 has no Wikipedia article: the link goes to NASA, and the shared article names a link by its site.
 
 - [x] Other names widened: 38 of 51 objects; designations last; the card shows only real names
 - [x] Constellation on top of the card (Tom, 2026-12-06); article chart no longer clipped
@@ -57,3 +57,7 @@ Tom, 2026-12-06: 'we have not decided on layout -- our original was a good start
 - [x] The article reads the size out in full (radius, diameter, × the Sun's width); the graph stays on the intro card only (Tom, 2026-12-06)
 
 - [x] Card: the size graph under the name and class (Tom, 2026-12-06)
+
+## Summary of Changes
+
+Card and article finished in 225caa38. The shared module landed in 06b40f7f under stimming-0gb2. Gaia BH1 and Hubble V1 facts fixed 2026-12-07 (Tom: ok).

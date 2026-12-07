@@ -21,6 +21,14 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string | null, t
   return el;
 }
 
+// The source link names its site: Wikipedia, NASA, else the bare host.
+function sourceName(url: string) {
+  const host = new URL(url).hostname.replace(/^www\./, '');
+  if (host.endsWith('wikipedia.org')) return 'Wikipedia';
+  if (host.endsWith('nasa.gov')) return 'NASA';
+  return host;
+}
+
 // A photo in the article: dithered until a pointer or focus reaches it.
 // The dots take the object's colour. A tap toggles it on touch.
 // The dither is drawn once, when the image loads.
@@ -239,10 +247,10 @@ export function makeArticle(o: ArticleOptions) {
       }
       body.append(list);
     }
-    // The Wikipedia link always stands last.
+    // The source link always stands last.
     if (c.wiki) {
       const src = h('p', 'a-src');
-      const at = h('a', null, 'Wikipedia ↗');
+      const at = h('a', null, `${sourceName(c.wiki)} ↗`);
       at.href = c.wiki; at.target = '_blank'; at.rel = 'noopener';
       src.append(at);
       body.append(src);
