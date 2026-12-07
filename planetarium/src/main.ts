@@ -5,7 +5,8 @@ import { onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
 import { makeRail } from '../../shared/catalog/rail.js';
 import { canvas, fail, introDone, markReady, stage } from './setup.ts';
 import { state } from './state.ts';
-import { createView, FULL_LENS, PHASE } from './view/view.ts';
+import { createView, FULL_LENS, PHASE, SUN } from './view/view.ts';
+import { earthMaterial, loadEarthMaps, seasonOf } from './world/earth.ts';
 import { makeRig, type Stops } from './view/rig.ts';
 import { bindInput } from './view/input.ts';
 import { NOTCH, Z_MAX, zoomText } from './view/zoom.ts';
@@ -35,13 +36,17 @@ const stops = (): Stops => ({
 });
 
 try {
+  // The maps load while the renderer starts; without them Earth stays grey.
+  const mapsP = loadEarthMaps().catch(err => { console.warn('Planetarium: Earth maps', err); return null; });
   const view = await createView(canvas, cover);
+  const maps = await mapsP;
+  const earth = maps ? earthMaterial(maps, SUN) : null;
   // The globes stand ready in one group the drag turns; only the picked one shows.
   const turner = new Group();
   view.scene.add(turner);
   const globes = {} as Record<WorldId, Globe>;
   for (const id of Object.keys(WORLDS) as WorldId[]) {
-    globes[id] = makeGlobe(WORLDS[id]);
+    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : undefined);
     globes[id].group.visible = id === state.world;
     turner.add(globes[id].group);
   }
@@ -106,6 +111,15 @@ try {
   H.lens = () => { rig.lens(); loop.wake(); };
   H.zoom = dz => { if (!tray()?.isOpen) { rig.zoomBy(dz); loop.wake(); } };
   H.camera = () => loop.request();
+  H.earth = () => {
+    if (!earth) return;
+    const pick = String(ui.setting('season').value);
+    earth.season.value = pick === 'jan' ? 0 : pick === 'jul' ? 1 : seasonOf(new Date());
+    earth.relief.value = n('relief');
+    earth.glint.value = n('glint');
+    loop.request();
+  };
+  H.earth();
   view.frameOn(state.world);
   view.resize();
   rig.step(0, 0);
@@ -116,7 +130,7 @@ try {
   onReducedChange(() => loop.wake());
   bindInput(stage, canvas, rig, () => loop.wake(), () => !!tray()?.isOpen);
   for (const ev of ['pointerdown', 'keydown', 'wheel'] as const) stage.addEventListener(ev, () => loop.wake(), { passive: true });
-  exposeQA({ view, globes, loop, info, rig });
+  exposeQA({ view, globes, loop, info, rig, earth });
   loop.wake();
   state.ready = true;
   requestAnimationFrame(() => {

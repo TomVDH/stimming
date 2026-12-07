@@ -23,7 +23,7 @@ const worldLabel = () => {
 };
 
 // The scene binds these once it stands.
-export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, zoom(_dz: number) {}, camera() {} };
+export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, zoom(_dz: number) {}, camera() {}, earth() {} };
 
 // The camera's point of view per stop, for Tom to tune under ?dev.
 // Each entry: id, label, min, max, step, value.
@@ -60,6 +60,10 @@ export const ui = initPage({ id: TOY, bar: {
     { type: 'slider', id: 'zoomWeight', group: 'Zoom', label: 'Zoom weight', hint: 'How heavy the zoom feels: each step settles over about 1.1 s times this.', min: 0.3, max: 3, step: 0.05, value: 2, persist: true },
     ...CAM.flatMap(([group, rows]) => rows.map(([id, label, min, max, step, value]) => ({
       type: 'slider' as const, id, group, label, hint: HINTS[label.split(' ')[0]], min, max, step, value, persist: true, onInput: () => H.camera() }))),
+    { type: 'choice', id: 'season', group: 'Earth', label: 'Season', hint: "The land's colour: Today blends January and July by the date.", value: 'today', persist: true,
+      options: [{ value: 'today', label: 'Today' }, { value: 'jan', label: 'January' }, { value: 'jul', label: 'July' }], onPick: () => H.earth() },
+    { type: 'slider', id: 'glint', group: 'Earth', label: 'Glint', hint: "The sea's roughness: smaller gives a tighter, brighter glint.", min: 0.05, max: 0.6, step: 0.01, value: 0.25, persist: true, onInput: () => H.earth() },
+    { type: 'slider', id: 'relief', group: 'Earth', label: 'Relief', hint: 'How strongly the mountains shade the light.', min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
       options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => H.card() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Card', hint: 'Plays the card now.', text: 'Show', onClick: () => H.card() },

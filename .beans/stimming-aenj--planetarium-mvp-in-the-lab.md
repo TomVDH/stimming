@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-06T23:55:40Z
+updated_at: 2026-12-07T00:14:00Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
@@ -20,7 +20,7 @@ The reference toy for the catalog kit.
 
 - [x] 1. Scaffold and kit: page, backend pick, bar (World, Turn, Info), tray with Earth and Saturn, grey spheres in side light; the kit (stimming-2gks); Tom judges the card, the ⊕ mark and the orbit mark
 - [x] 2. The camera: four stops, night-side swing, sway, glide in, rail, L; Tom judges in motion on grey spheres
-- [ ] 3. Earth's surface: guide maps (Tom's yes per file), relief, oceans with sun glint, night lights
+- [x] 3. Earth's surface: guide maps (Tom's yes per file), relief, oceans with sun glint, night lights
 - [ ] 4. Earth's air and clouds: air rim, cloud shell and its shadows, backlit crescent at the long lens
 - [ ] 5. The Moon: sub-view, map, crater relief at the terminator, true distance on Earth's pull back, Moons ribbon, tap on its point
 - [ ] 6. Saturn's bands and storm: flow map, jets, storm, turn
@@ -40,3 +40,7 @@ The reference toy for the catalog kit.
 - 2026-12-06: step 10 part: the Lab entry and the Limb icon (stimming-6ke7), Tom's picks. The favicon waits for Tom's tools/favicons.mjs run.
 
 - 2026-12-06: step 2 committed (Tom: yes): Star Chart's zoom ported (followers, sticky stops, magnets, rail, L, wheel, pinch), four stops with the night-side swing, the sway, the glide in after the intro, a small drag turn. Stop framing is in Dev rows. Saturn's ring face on the full view waits for step 7.
+
+- 2026-12-06: step 3 built, waiting for Tom's look: four NASA maps (Tom: yes to all; both January and July, blended by season), 616 KB. Sea mask from the July map's flat deep-ocean blue, in the relief map's alpha. Dev rows: Season, Glint, Relief. Tom asked for free rotation round the world (not Star Chart's small drag); that follows step 3.
+
+- 2026-12-06: step 3 committed (Tom: 'Yes, commit it'). Next: free rotation, the camera orbits the world, the Sun stays put, the view stays where left (Tom's picks).

@@ -45,7 +45,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | W, [ and ], T, L, scroll, drag, I |
 | Settings | Quality |
-| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Card: Card style, Card (plays the card now). All rows but Card persist |
+| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Relief. Card: Card style, Card (plays the card now). All rows but Card persist |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -109,7 +109,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 69 | The page |
-| `src/main.ts` | 137 | Boot: the view, the globes, the rig, the rail, the loop, the bar's handlers, the card and the clock |
+| `src/main.ts` | 151 | Boot: the view, the globes, the rig, the rail, the loop, the bar's handlers, the card and the clock |
 | `src/setup.ts` | 23 | The stage, the canvas, storage, the intro and its end |
 | `src/state.ts` | 15 | The picked world and turn speed |
 | `src/backend.ts` | 28 | WebGPU or WebGL2, and the start deadline |
@@ -121,8 +121,10 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/view/rig.ts` | 216 | The camera rig: zoom, stops, swing, sway, glide in, drag |
 | `src/view/input.ts` | 66 | Drag, wheel and pinch on the stage |
 | `src/world/bodies.ts` | 45 | The worlds' sizes, shapes, tilts, days, distances and axes |
-| `src/world/globe.ts` | 31 | The grey test globe |
-| `src/ui/bar.ts` | 116 | The bar, the keys, the camera's and the card's Dev rows |
+| `src/world/globe.ts` | 31 | A world's globe: shape, tilt, turn; the grey test globe until it has a surface |
+| `src/world/earth.ts` | 39 | Earth's maps and material: season blend, relief, sea glint, night lights |
+| `maps/` | 616 KB | Earth's guide maps (`CREDITS.md`) |
+| `src/ui/bar.ts` | 120 | The bar, the keys, the camera's and the card's Dev rows |
 | `src/ui/glyphs.ts` | 32 | The tray icons |
 | `src/ui/info.ts` | 46 | The card, the article and the turn clock from the catalog kit |
 | `src/ui/orbit.ts` | 51 | The card's orbit mark: the planets' orbits on a log scale, this body's lit |
@@ -134,13 +136,25 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Scene | Screen | `MeshStandardNodeMaterial`, a TSL grid | One grey globe in the Sun's directional light |
+| Scene | Screen | Earth: `MeshPhysicalNodeMaterial`; Saturn: `MeshStandardNodeMaterial`, a TSL grid | One globe in the Sun's directional light |
+
+Earth's material:
+
+| Part | Source | Does |
+|---|---|---|
+| Colour | `earth-jan.webp`, `earth-jul.webp` | Blended by the season: 0 in mid-January, 1 in mid-July, by today's date |
+| Relief | `earth-relief.webp`, grey | A bump map; mountains shade the light at the terminator |
+| Sea | `earth-relief.webp`, alpha (0 is sea) | Sea roughness 0.25 (Glint), land 0.95; water's IOR 1.333 |
+| Night lights | `earth-night.webp` | Warm sodium light past the terminator, on the geometric normal |
 
 The card, the article and the clock are DOM over the stage.
 
 ### Uniforms
 
-None.
+| Uniform | Set by |
+|---|---|
+| Earth `season` | Today's date, or the Dev Season row |
+| Earth `glint`, `relief` | The Dev rows |
 
 ## Sound
 
@@ -154,7 +168,7 @@ None. Muted by default; no layers until Tom names them.
 | Slow-frame step | `detail()`, one rung |
 | Idle | The loop and three's frame clock stop 60 s after the last input, after a 2 s ease; hidden, at once. The turn clock holds drift frames while it shows |
 | Reduced motion | No turn, no sway; the world stands still; T shows no clock; the zoom jumps; a visit opens on the full view |
-| Start-up | The renderer starts (20 s deadline on drawn frames), the scene compiles; shell default load line. 400 ms after the intro the view glides in from ×32 |
+| Start-up | The renderer starts (20 s deadline on drawn frames), the scene compiles; shell default load line. Earth's maps load beside the renderer start; without them Earth stays grey. 400 ms after the intro the view glides in from ×32 |
 | Measured | Not yet |
 
 ## State and storage
@@ -164,6 +178,7 @@ None. Muted by default; no layers until Tom names them.
 | `stimming.planetarium.world` | The picked world |
 | `stimming.planetarium.rate` | The turn speed |
 | `stimming.planetarium.cardStyle` | The Dev card style |
+| `stimming.planetarium.season`, `.glint`, `.relief` | The Dev Earth rows |
 | `stimming.planetarium.zoomWeight`, `.long*`, `.wide*`, `.blade` | The Dev camera rows |
 | `stimming.quality` | The shell's Quality pick, site-wide |
 
@@ -176,6 +191,9 @@ None. Muted by default; no layers until Tom names them.
 | IAU Minor Planet Center (March 2025) | Data: Saturn's moon count | Published result | Not yet |
 | Wikipedia | Each body's source link in the article | A link only; no text is copied | The article's source line |
 | Mankovich and others (2019), Saturn's rotation from ring seismology | Data: Saturn's day | Published result | Not yet |
+| Blue Marble: Next Generation, January and July 2004 (Reto Stöckli, NASA Earth Observatory) | Map: Earth's colour, the sea mask | Public domain (NASA) | `CREDITS.md`, credits page |
+| Black Marble 2016 (NASA Earth Observatory, Suomi NPP VIIRS) | Map: Earth's night lights | Public domain (NASA) | `CREDITS.md`, credits page |
+| Topography (Jesse Allen, NASA Earth Observatory; GEBCO data) | Map: Earth's relief | Public domain (NASA) | `CREDITS.md`, credits page |
 
 ## Tests and QA
 
@@ -191,6 +209,9 @@ None. Muted by default; no layers until Tom names them.
 - On a phone, the card's rows cross the centred globe (Star Chart's phone placement).
 - On a phone, the glide in runs under the shell's mobile notice, as Star Chart's (`stimming-g1jb`).
 - On the full view the eye sees Saturn's rings from the north; the Sun lights their south face. Step 7 decides.
+- With no tone map yet, the sea glint's core clips to white.
+- The sea is near black until the air comes (step 4).
+- Earth's season blends the colour only; the tilt toward the Sun stays fixed.
 
 ## Legacy build
 
