@@ -53,6 +53,8 @@ export const CUTS: Partial<Record<WorldId, (Cut | ProbeCut)[]>> = {
     { id: 'dawn', label: 'Dawn line', eye: [-75, 10, 2.4], at: [-90, 5, 1], lens: 22 },
   ],
   earth: [
+    // Apollo 17, 7 December 1972 (AS17-148-22727): the intro's photo, held.
+    { id: 'probe', label: 'Apollo 17', probe: true },
     // Apollo 17, 1972: the full disc, the Sun behind the camera.
     { id: 'marble', label: 'Blue Marble', eye: [0, -15, 5.6], lens: 30 },
     // A thin day crescent; the city lights fill the night side.
