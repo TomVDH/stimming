@@ -166,6 +166,7 @@ import * as i_press from './press.js';
 import * as i_lathe from './lathe.js';
 import * as i_sharpener from './sharpener.js';
 import * as i_tiltmaze from './tiltmaze.js';
+import * as i_sorter from './sorter.js';
 import * as i_kintsugi from './kintsugi.js';
 import * as i_honey from './honey.js';
 import * as i_bowl from './bowl.js';
@@ -343,6 +344,7 @@ export const icons = {
   "lathe": i_lathe,
   "sharpener": i_sharpener,
   "tiltmaze": i_tiltmaze,
+  "sorter": i_sorter,
   "kintsugi": i_kintsugi,
   "honey": i_honey,
   "bowl": i_bowl,

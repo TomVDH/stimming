@@ -5,7 +5,7 @@
 |---|---|
 | Dutch | None |
 | Motto | None |
-| Shelf | Slate, tag "Stimmings Lab" |
+| Shelf | Slate, tag "Stimmings Lab"; icon `shared/menu/icons/sorter.js` |
 | Stage | None |
 | Series | None |
 | Accent | `oklch(0.72 0.12 60)` |
