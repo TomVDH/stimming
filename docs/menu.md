@@ -10,7 +10,7 @@ Terms follow `GLOSSARY.md`. Prose: ASD-STE100, double density.
 
   | Address | `data-view` | Shows |
   |---|---|---|
-  | `./` | `dial` | Signal Dial: twelve main-shelf toys on a dial (a trio deal adds Lab Planetarium, below) over an unblurred WebGL2 CRT, with top-left fidget wordmark + OKLCH mesh, top-right Re-roll `[R]`, and bottom Copyleft / AI / Attributions + stacked `onnøzelaer` chip over the convex OKLab rainbow cloud. The default. |
+  | `./` | `dial` | Signal Dial: twelve main-shelf toys on a dial (a trio deal adds Planetarium and Lab Deep Field, below) over an unblurred WebGL2 CRT, with top-left fidget wordmark + OKLCH mesh, top-right Re-roll `[R]`, and bottom Copyleft / AI / Attributions + stacked `onnøzelaer` chip over the convex OKLab rainbow cloud. The default. |
   | `./?all` | `all` | Opens directly into the full-viewport All Toys page (floating dark blurred transparent-gradient header, `All`, a tab per open series, the dashed `More series soon` chip, `Lab`, and `×` close). |
   | `./?lab` | `lab` | Opens directly into the Lab password gate (`celestible`, bare monochrome Signal flashes over crusty CRT grain). `lab/` redirects here. |
   | `./?raw` | `raw` | Leaves the fallback HTML shelf for local workbenches (`menulab/`). |
@@ -24,7 +24,7 @@ Sources: `shared/menu/dial.css`, `shared/menu/dial.ts`. `npm run build` emits `d
 When nothing is selected (after load, on Re-roll, after the pointer leaves the dial, or after 15 s of inactivity), the readout and picture smoothly fade to black while gentle CRT grain stays softly alive in the center of the dial.
 
 - The deal uses 24 curated main-shelf toys: two dials with no repeated toy. A trio deal adds Planetarium and Deep Field (below). The selection balances simple, early and science toys with larger toys that have meaningful context or annex content.
-- The Out there trio (Star Chart, Planetarium, Deep Field) shares one deal 60% of the time, each at a random slot, until 2026-12-21 local time (Tom, 2026-12-07). In a trio deal its members show no rare glow, and a real rare can still be drawn. Planetarium deals from its Lab tile; after the window, `?toy=planetarium` no longer pins it. A toy with no still shows standby grain on the CRT, and its still is asked for once. The rule is `spaceTrioDue()` in `shared/menu/controls.ts`.
+- The Out there trio (Star Chart, Planetarium, Deep Field) shares one deal 60% of the time, each at a random slot, until 2026-12-21 local time (Tom, 2026-12-07). In a trio deal its members show no rare glow, and a real rare can still be drawn. Deep Field deals from its Lab tile; after the window, `?toy=deepfield` no longer pins it. A toy with no still shows standby grain on the CRT, and its still is asked for once. The rule is `spaceTrioDue()` in `shared/menu/controls.ts`.
 - The first deal is free. Re-roll works once per local calendar day, then its button and `R` shortcut wait until the next day. `stimming.reroll.day` stores the last used local date.
 - `?godmode` restores the All Toys button and `A` shortcut, and permits unlimited Re-rolls. Direct `?all` and `?lab` addresses still work.
 

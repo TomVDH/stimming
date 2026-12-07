@@ -130,4 +130,6 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Tablecloth yank](https://tomvdh.github.io/stimming/tablecloth/) | Tafelkleedtruc | The dishes are feeling surprisingly optimistic. |
 | [Wafer hunt](https://tomvdh.github.io/stimming/wafer/) | Wafeljacht | Someone hid doodles where the transistors live. |
 | [Albedo](https://tomvdh.github.io/stimming/albedo/) | Albedo |  |
+| [Planetarium](https://tomvdh.github.io/stimming/planetarium/) | Planetarium | Every world keeps its own hours. |
+| [Ice breach](https://tomvdh.github.io/stimming/icebreach/) | IJsdoorbraak | Something big is coming through. |
 <!-- /gen:toys -->

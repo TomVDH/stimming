@@ -3481,10 +3481,10 @@
     "tag": "Something big is coming through.",
     "tagNl": null,
     "helpQuip": null,
-    "number": null,
+    "number": 111,
     "series": null,
-    "stage": null,
-    "version": null,
+    "stage": "alpha",
+    "version": "1.5",
     "emblem": "shared/emblems/icebreach.svg",
     "accent": "oklch(0.72 0.08 230)",
     "sound": false,
@@ -3503,8 +3503,7 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null
   },
   "ice": {
     "name": "Ice tray",
@@ -4083,10 +4082,10 @@
     "tag": "Every world keeps its own hours.",
     "tagNl": null,
     "helpQuip": null,
-    "number": null,
+    "number": 110,
     "series": "outthere",
     "stage": "beta",
-    "version": null,
+    "version": "1.5",
     "emblem": "shared/emblems/planetarium.svg",
     "accent": "oklch(0.74 0.1 240)",
     "sound": false,
@@ -4105,8 +4104,7 @@
       "webgpu": true
     },
     "tier": "S",
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null
   },
   "deepfield": {
     "name": "Deep Field",
@@ -4812,7 +4810,7 @@
     "helpQuip": null,
     "number": null,
     "series": null,
-    "stage": null,
+    "stage": "concept",
     "version": null,
     "emblem": "shared/emblems/volcano.svg",
     "accent": "oklch(0.72 0.17 45)",
@@ -4832,7 +4830,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "washline": {
     "name": "Washing line",

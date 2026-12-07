@@ -1404,7 +1404,7 @@ async function boot() {
         return fail();
     const byId = Object.fromEntries(CATALOGUE.map(t => [t.id, t]));
     // The Out there trio can share a deal while its window is open.
-    // Planetarium deals from its Lab tile.
+    // A Lab member deals from its Lab tile.
     const TRIO: MenuToy[] = [];
     for (const id of spaceTrioOpen(new Date()) ? SPACE_TRIO_IDS : []) {
         const t = toysData[id];
