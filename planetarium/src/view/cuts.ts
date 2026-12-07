@@ -121,9 +121,9 @@ export const CUTS: Partial<Record<WorldId, (Cut | ProbeCut)[]>> = {
     // Just over the A ring's lit face: the blocks below, the layer to the horizon.
     // The Sun is south of the rings, so the south stands up.
     { id: 'over', label: 'Over the A ring', eye: [-50, 0, 2.15], lens: 50, near: 1e-4, field: true, lift: 15, flip: true },
-    // Cassini, 2009: Daphnis in the Keeler gap, its waves on the gap's edges.
-    // 360 km ahead of it and 60 km over the lit face, looking back along the gap.
-    { id: 'daphnis', label: 'Daphnis', eye: [-59.85, -0.0252, 2.264983], at: [-60, 0, 2.264983], lens: 20, near: 1e-5, flip: true },
+    // Cassini, 16 January 2017 (PIA21056): Daphnis in the Keeler gap, its waves on the edges.
+    // 28,000 km off, 35 degrees over the lit face; a 1 degree field, three times the narrow-angle camera's.
+    { id: 'daphnis', label: 'Daphnis', eye: [-53.9382, -5.9697, 2.562215], at: [-60, 0, 2.264983], lens: 1, flip: true },
   ],
   uranus: [
     // High over the summer pole: the bright cap in the middle of the disc.
