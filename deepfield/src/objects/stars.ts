@@ -139,6 +139,8 @@ export function createStars(g: Disc, noise: Data3DTexture, omegaP: number, omK: 
     .add(mix(mix(vec3(0.55, 0.7, 1.0), vec3(0.95, 0.95, 1.0), age.mul(0.7)), vec3(1.0, 0.42, 0.55), isK).mul(isY));
   const vCol = varying(tint.mul(bright).mul(dim).mul(U.fade).mul(U.gain));
   const vSoft = varying(isK);
+  // Each knot reads its own patch of the noise volume.
+  const vSeed = varying(b.z.mul(5.3));
 
   const mat = new SpriteNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending });
   mat.sizeAttenuation = false;
@@ -149,9 +151,22 @@ export function createStars(g: Disc, noise: Data3DTexture, omegaP: number, omK: 
   const knotSize = b.z.mul(b.z).mul(0.1).add(0.03);
   mat.scaleNode = max(px, isK.mul(knotSize).div(depth)).mul(step(1e-4, U.fade));
   mat.colorNode = (() => {
-    const d = uv().sub(0.5).length().mul(2), d2 = d.mul(d);
-    const prof = mix(exp(d2.mul(-10)).add(exp(d2.mul(-2.5)).mul(0.12)), exp(d2.mul(-4)).mul(0.6), vSoft);
-    return vec4(vCol, prof);
+    const q = uv().sub(0.5), d = q.length().mul(2), d2 = d.mul(d);
+    const star = exp(d2.mul(-10)).add(exp(d2.mul(-2.5)).mul(0.12));
+    // A knot: clumpy hydrogen round a hot young cluster.
+    // The R and G channels give clumps of about a third and a tenth of the knot.
+    const at = (k, o) => texture3D(noise, vec3(q.mul(k), 0).add(vSeed).add(o)).level(0);
+    const n1 = at(0.4, 0), n2 = at(1.2, 0.31);
+    const clump = n1.r.mul(0.45).add(n1.g.mul(0.25)).add(n2.r.mul(0.3));
+    // The clumps thin out toward the rim, so the edge breaks up.
+    const gas = sstep(0.24, 0.72, clump.add(float(0.5).sub(d).mul(0.8))).mul(exp(d2.mul(-2.5))).mul(sstep(1, 0.8, d))
+      // Bright and dim patches inside, so the knot is not one flat blob.
+      .mul(n2.g.mul(1.4).add(n1.b.mul(0.6)).sub(0.35).max(0.1));
+    const core = exp(d2.mul(-90)).mul(1.6);
+    const prof = mix(star, gas.mul(0.8), vSoft);
+    // The cluster at the centre shines white through the pink.
+    const rgb = vCol.mul(prof).add(vec3(dot(vCol, vec3(0.4))).mul(core).mul(vSoft));
+    return vec4(rgb, 1);
   })();
   const sprite = new Sprite(mat);
   sprite.count = count;

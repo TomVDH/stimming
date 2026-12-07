@@ -73,6 +73,7 @@ The plan checks overlap with Star Chart's quasar and Sagittarius A*, and with Ga
 - [x] 3b. Milky Way retune: lit clouds, white and lavender arms, soft billows, from ESO and Hubble pictures (Tom: "Good, commit")
 - [x] 3c. Swivel: drag a galaxy to edge-on and round its axis; it stays put; more dust steps on long paths (Tom: "Good, commit")
 - [x] 3d. Close-zoom detail: three finer octaves, holes and sharper edges; denser, dimmer dust close in (Tom: "this is looking good for now")
+- [x] 3e. Knots as patchy pink nebulae round a white cluster core (Tom: "Good, commit")
 - [ ] 4. The Sombrero ring on the bake
 - [ ] 5. Stars dimmed by the baked lanes
 
