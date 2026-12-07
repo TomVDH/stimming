@@ -260,7 +260,7 @@ async function setup() {
   u.skyShadow.value = 1.2;
   // Pale steam sends most sunlight back; its billows are metres across.
   u.sunAlbedo.value.setRGB(0.85, 0.82, 0.78); u.sunStep.value = 0.8;
-  vol = gas.volume({ steps: 72, lift: 0, sceneZ: post.sceneZ });
+  vol = gas.volume({ steps: 16, lift: 0, sceneZ: post.sceneZ });
   volScene.add(vol.mesh);
   heatScene.add(vol.heatMesh);
   // Flight: no pad gas, and the gear is up.
@@ -308,7 +308,7 @@ async function setup() {
   f.ambient.value.copy(u.ambient.value);
   f.shadowAbsorption.value = 2.2; f.shadowAmbient.value = 0.15; f.asymmetry.value = 0.35;
   f.heatGain.value = 5;
-  volF = gasF.volume({ steps: 56, lift: 0, sceneZ: post.sceneZ, flowHaze: true });
+  volF = gasF.volume({ steps: 14, lift: 0, sceneZ: post.sceneZ, flowHaze: true });
   volScene.add(volF.mesh);
   heatScene.add(volF.heatMesh);
   // The hot air: a 2D sim in the nozzle plane, after Schlieren candle.
@@ -352,8 +352,9 @@ function frame3() {
   const rs = lens.k > 0.5 ? 1 : 0;
   if (gasScale !== rs) {
     gasScale = rs;
-    gas.setSteps(rs ? 40 : D.rung >= 3 ? 44 : 72);
-    gasF.setSteps(rs ? 40 : D.rung >= 3 ? 40 : 64);
+    // The marches step only inside their boxes, so few steps do.
+    gas.setSteps(D.rung >= 3 ? 12 : 16);
+    gasF.setSteps(D.rung >= 3 ? 10 : 14);
   }
   camera.aspect = asp;
   camera.updateProjectionMatrix();

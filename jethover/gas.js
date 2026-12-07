@@ -158,6 +158,7 @@ export function createFire({
     vec3, vec4, uvec3, float, Fn, uniform, texture3D, textureStore, instanceIndex,
     screenCoordinate, smoothstep, mix, min, max, floor, mx_noise_float, storage, storageTexture, If,
     cameraPosition, Loop, positionWorld, interleavedGradientNoise, frameId, fract, cameraViewMatrix,
+    property, modelWorldMatrix,
   } = TSL;
 
   const [GX, GY, GZ] = grid;
@@ -695,6 +696,57 @@ export function createFire({
   /** @param {{ steps?: number, lift?: number }} [o] */
   // Jet hover: sceneZ gives the scene's view z at the pixel; gas behind it stays hidden.
   /** @param {{ steps?: number, lift?: number, sceneZ?: () => Node }} [o] */
+  // Jet hover: a march that steps only inside the box.
+  // three's own model steps from the camera to the far face.
+  // From 150 m, most of its steps fall in empty air before the box.
+  const VLM = new THREE.VolumeNodeMaterial().setupLightingModel().constructor;
+  const marchDensity = property('vec3'), marchLight = property('vec3');
+  class BoxMarch extends Object.getPrototypeOf(VLM) {
+    start(builder) {
+      const { material } = builder;
+      const centre = modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz;
+      const half = vec3(SX / 2, SY / 2, SZ / 2);
+      const toFar = positionWorld.sub(cameraPosition);
+      const far = toFar.length();
+      const rayDir = toFar.div(far).toVar();
+      // The slab test finds where the ray enters the box.
+      const inv = vec3(1).div(rayDir.add(vec3(1e-6)));
+      const ta = centre.sub(half).sub(cameraPosition).mul(inv), tb = centre.add(half).sub(cameraPosition).mul(inv);
+      const lo = min(ta, tb);
+      const near = max(max(lo.x, max(lo.y, lo.z)), 0.0).min(far).toVar();
+      const steps = uniform('int').onRenderUpdate(({ material: m }) => m.steps);
+      const stepSize = far.sub(near).div(steps).toVar();
+      const distTravelled = near.toVar();
+      const transmittance = vec3(1).toVar();
+      if (material.offsetNode) distTravelled.addAssign(material.offsetNode.mul(stepSize));
+      Loop(steps, () => {
+        const positionRay = cameraPosition.add(rayDir.mul(distTravelled));
+        const positionViewRay = cameraViewMatrix.mul(vec4(positionRay, 1)).xyz;
+        builder.context.positionWorld = positionRay;
+        builder.context.shadowPositionWorld = positionRay;
+        builder.context.positionView = positionViewRay;
+        marchDensity.assign(0);
+        const scat = material.scatteringNode ? material.scatteringNode({ positionRay }) : null;
+        const emit = material.scatteringEmissiveNode ? material.scatteringEmissiveNode({ positionRay }) : null;
+        super.start(builder);
+        if (scat) marchDensity.mulAssign(scat);
+        const stepLight = marchDensity.mul(0.01).toVar();
+        if (emit) stepLight.addAssign(emit.mul(0.01));
+        const falloff = marchDensity.mul(0.01).negate().mul(stepSize).exp();
+        marchLight.addAssign(stepLight.mul(transmittance).mul(stepSize));
+        transmittance.mulAssign(falloff);
+        distTravelled.addAssign(stepSize);
+      });
+    }
+    direct({ lightNode, lightColor }) {
+      if (lightNode.isAnalyticLightNode !== true || lightNode.light.distance === undefined) return;
+      const directLight = lightColor.xyz.toVar();
+      if (lightNode.shadowNode !== null) directLight.mulAssign(lightNode.shadowNode);
+      marchDensity.addAssign(directLight);
+    }
+    finish(builder) { builder.context.outgoingLight.assign(marchLight); }
+  }
+
   // flowHaze: the shimmer cells ride the gas, and the hot jet cores get ribs.
   function volume({ steps = 22, lift = 0.4, sceneZ, flowHaze = false } = {}) {
     // Jet hover: 1 where the ray sample lies in front of the scene, else 0.
@@ -702,6 +754,7 @@ export function createFire({
     if (vol) return vol;
     // The volume ray marches the dye texture.
     const material = new THREE.VolumeNodeMaterial();
+    material.setupLightingModel = () => new BoxMarch();
     material.steps = steps;
     material.transparent = true;
     material.blending = THREE.AdditiveBlending;
@@ -836,7 +889,8 @@ export function createFire({
     // r holds heat times rising noise cells; g holds the plain heat; b holds the smoke.
     // The smoke sum dims the scene behind it, so smoke can hide what it covers.
     const heatMaterial = new THREE.VolumeNodeMaterial();
-    heatMaterial.steps = Math.max(12, Math.round(steps / 2));
+    heatMaterial.setupLightingModel = () => new BoxMarch();
+    heatMaterial.steps = Math.max(6, Math.round(steps / 2));
     heatMaterial.transparent = true;
     heatMaterial.blending = THREE.AdditiveBlending;
     heatMaterial.depthWrite = false;
@@ -911,7 +965,7 @@ export function createFire({
     setSteps(n) {
       if (!vol) return;
       vol.material.steps = vol.shadowMaterial.steps = n;
-      vol.heatMaterial.steps = Math.max(12, Math.round(n / 2));
+      vol.heatMaterial.steps = Math.max(6, Math.round(n / 2));
     },
     async compile(extra = []) {
       // Kernels compile off the critical path, so loading never freezes.

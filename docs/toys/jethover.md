@@ -149,7 +149,7 @@ flowchart LR
 The first frame is a picture: five seconds of gas run before it, so the steam is up.
 Sound follows the hand: it plays while the throttle is worked and through the spool-down, then fades and the audio context sleeps while the hover drifts on.
 
-Slow frames step down: pixel ratio, then the volume march from 72 to 44 steps. Only lively frames count: the 30 fps drift never steps down.
+The gas marches step only inside their boxes (`gas.js` `BoxMarch`, 2026-12-06): three's own march steps from the camera, 150 m off, so most of its steps fell in empty air. The pad gas takes 16 steps and the exhaust 14; before, 72 and 64 gave about 12 and 3 inside the boxes. Slow frames step down: pixel ratio, then the marches to 12 and 10 steps. Only lively frames count: the 30 fps drift never steps down.
 
 ## QA (2026-11-23, WebGPU build)
 
