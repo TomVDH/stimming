@@ -39,6 +39,11 @@ try {
     if (localStorage.getItem(k) === '0') localStorage.setItem(`${k}Lvl`, '0');
     localStorage.removeItem(k);
   }
+  // Cinematic on moves into Motion Film; Motion Calm reads Slow.
+  const m = `stimming.${ID}.motion`, c = `stimming.${ID}.cinematic`;
+  if (localStorage.getItem(c) === '1') localStorage.setItem(m, 'film');
+  else if (localStorage.getItem(m) === 'calm') localStorage.setItem(m, 'slow');
+  localStorage.removeItem(c);
 } catch { /* private mode */ }
 const stage = document.getElementById('stage');
 const fail = stage.querySelector('.fail');
@@ -123,8 +128,8 @@ function stepMood(dt, drifting) {
   if (Math.abs(goal - mood.act) < 0.3) mood.act = goal;
   return mood.act !== goal;
 }
-// Settings > Motion: Calm slows the drift and draws it at half the frame rate.
-const calmMotion = () => gv('motion', 'lively') === 'calm';
+// Settings > Motion: Slow slows the drift and draws it at 15 frames a second.
+const calmMotion = () => gv('motion', 'lively') === 'slow';
 // The turn button: a circular arrow, then the rate in words (Tom, 2026-11-24).
 const rateText = () => RATES.find(r => r[0] === turn.pick)[1];
 const TURN_ICON = '<svg class="sl-turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.8v3.4h-3.4"/></svg>';
@@ -716,10 +721,10 @@ const gradeRows = () => [
   } },
 ];
 const gv = (id, d) => ui?.setting?.(id)?.value ?? d;
-// Cinematic mode: the frame cap, frame blending and motion blur it locks.
+// Settings > Motion > Film: the frame cap, frame blending and motion blur it locks.
 const CINEMA = { fpsCap: '30', frameBlend: 0.15, motionBlur: 0.55 };
-// Reads a Frames row; Cinematic mode overrides it.
-const fv = (id, d) => (gv('cinematic', false) ? CINEMA[id] : gv(id, d));
+// Reads a Frames row; Motion Film overrides it.
+const fv = (id, d) => (gv('motion', 'lively') === 'film' ? CINEMA[id] : gv(id, d));
 // A knob's value: its Dev row, else the default.
 // The Dev rows that act on the object in view; the others grey out.
 let devKind = '';
@@ -861,11 +866,9 @@ const ui = initPage({ id: ID, bar: {
     // The black holes and the quasar draw at this share of the frame (Tom, 2026-11-24: start at 75).
     { type: 'choice', id: 'holeRes', group: 'Picture', label: 'Hole detail', hint: 'The black holes and the quasar: half, three quarters or the full frame size. Full draws straight to the frame.', value: '75', persist: true,
       options: [{ value: '50', label: '50%' }, { value: '75', label: '75%' }, { value: '100', label: '100%' }], onPick: () => resize(true) },
-    // Calm slows the drift and halves its frame rate (Tom, 2026-11-24).
-    { type: 'choice', id: 'motion', group: 'Picture', label: 'Motion', hint: 'Calm slows the surface, loops and prominences, and draws the drift at 15 frames a second.', value: 'lively', persist: true,
-      options: [{ value: 'lively', label: 'Lively' }, { value: 'calm', label: 'Calm' }], onPick: () => poke() },
-    // Cinematic mode locks the Frames rows (Tom, 2026-12-06).
-    { type: 'toggle', id: 'cinematic', group: 'Picture', label: 'Cinematic mode', hint: 'Locks 30 frames a second, light frame blending and motion blur.', value: false, persist: true, onToggle: () => poke() },
+    // Motion (Tom, 2026-12-06): Film is the old Cinematic mode, Slow the old Calm.
+    { type: 'choice', id: 'motion', group: 'Picture', label: 'Motion', hint: 'Film: 30 frames a second and a light blur. Slow: a slower drift at 15 frames a second.', value: 'lively', persist: true,
+      options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }, { value: 'slow', label: 'Slow' }], onPick: () => poke() },
     // One slider per layer; all the way left is off (Tom, 2026-12-06).
     { type: 'slider', id: 'sndHumLvl', group: 'Sound', label: 'Choir', hint: 'All the way left is off.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
     { type: 'slider', id: 'sndRumbleLvl', group: 'Sound', label: 'Rumble', hint: 'All the way left is off.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
