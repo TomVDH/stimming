@@ -41,6 +41,13 @@ for (const [name, L] of Object.entries(LIBS)) {
     });
   });
 
+  // A reserved word as a name fails the whole group's compile.
+  test(`${name}: no GLSL reserved word names a variable`, () => {
+    const words = 'out|in|inout|input|output|sample|filter|common|partition|active|smooth|flat|centroid|patch|half|fixed|superp|noise|sizeof|cast|namespace|using|class|union|enum|typedef|template|this|goto|inline|volatile|public|static|extern|external|interface|long|short|double|unsigned|resource';
+    const decl = new RegExp(`(?:\\b(?:float|int|bool|vec[234]|ivec[234]|mat[234])\\s+|,\\s*)(${words})\\s*[=,;)]`, 'g');
+    for (const code of [L.LIB, L.BIG, ...L.GROUPS]) assert.deepEqual([...code.matchAll(decl)].map(m => m[1]), []);
+  });
+
   test(`${name}: static draws with the first group`, () => {
     assert.equal(L.groupOf(L.SNOW), 0);
     assert.equal(L.groupOf(L.GROUP), 1);

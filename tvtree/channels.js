@@ -334,83 +334,232 @@ vec3 chHeart(vec2 uv, float t) {
   }
   return mix(col, vec3(0.13, 0.0, 0.08), step(0.0, d) * step(d, 0.05));
 }
-// A neon wire cube spins over a scrolling grid.
+// A cube corner seen from four units back.
+vec2 cubeP(vec3 v) { return v.xy * 0.62 / (4.0 - v.z); }
+// A neon wire cube turns over a synth grid, below wire mountains.
+// Near edges burn bright, far edges dim; the cube lights the floor.
 vec3 chCube(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.03, 0.01, 0.1), vec3(0.32, 0.06, 0.36), smoothstep(0.3, 1.0, uv.y));
-  if (uv.y < 0.34) {
-    float z = 0.12 / (0.345 - uv.y);
-    float x = (uv.x - 0.5) * z * 2.4;
+  const float HZ = 0.34;
+  vec3 col = mix(vec3(0.02, 0.01, 0.08), vec3(0.3, 0.05, 0.34), smoothstep(0.3, 1.0, uv.y));
+  vec2 sc = floor(uv * vec2(160.0, 120.0));
+  col += vec3(0.8, 0.85, 1.0) * step(0.993, h21(sc)) * (0.5 + 0.5 * sin(t * 3.0 + h21(sc + 3.0) * 6.283)) * smoothstep(0.5, 0.9, uv.y);
+  // Wire mountains stand low in the middle, higher at the sides.
+  float ridge = HZ + (0.09 * pow(vn(vec2(uv.x * 5.0 + 3.0, 0.5)), 1.5) + 0.025 * vn(vec2(uv.x * 17.0, 2.5))) * (0.35 + 1.3 * abs(uv.x - 0.5));
+  if (uv.y < ridge && uv.y > HZ) {
+    col = mix(vec3(0.05, 0.01, 0.12), vec3(0.13, 0.02, 0.2), (uv.y - HZ) / 0.12);
+    col += vec3(0.9, 0.2, 0.8) * 0.3 * smoothstep(0.12, 0.0, abs(fract(uv.y * 55.0) - 0.5) - 0.3);
+  }
+  col += vec3(1.0, 0.3, 0.85) * exp(-abs(uv.y - ridge) * 260.0) * step(HZ, uv.y);
+  col += vec3(1.0, 0.35, 0.55) * exp(-abs(uv.y - HZ) * 28.0) * 0.5;
+  // The floor grid scrolls toward the viewer and fades into haze.
+  if (uv.y < HZ) {
+    float z = 0.12 / (HZ + 0.005 - uv.y), x = (uv.x - 0.5) * z * 2.4;
     float gz = abs(fract(z - t * 0.9) - 0.5), gx = abs(fract(x) - 0.5);
     float line = max(smoothstep(0.08 * z, 0.0, 0.5 - gz), smoothstep(0.06 * z, 0.0, 0.5 - gx));
-    col = mix(vec3(0.05, 0.0, 0.1), vec3(1.0, 0.25, 0.8), line * smoothstep(0.0, 0.3, uv.y));
+    float near = smoothstep(0.0, 0.25, HZ - uv.y);
+    col = mix(vec3(0.4, 0.1, 0.38), vec3(0.04, 0.0, 0.09), near);
+    col += mix(vec3(1.0, 0.45, 0.6), vec3(1.0, 0.2, 0.85), near) * line * (0.35 + 0.65 * near);
+    col += vec3(0.3, 0.9, 1.0) * 0.3 * exp(-length((uv - vec2(0.5, 0.2)) * vec2(1.5, 4.0)) * 2.5);
   }
-  vec2 p = (uv - vec2(0.5, 0.6)) * ASP;
+  vec2 p = (uv - vec2(0.5, 0.62 + 0.025 * sin(t * 1.1))) * ASP;
   float a = t * 0.9, b = t * 0.53;
   mat3 R = mat3(cos(a), 0.0, -sin(a), 0.0, 1.0, 0.0, sin(a), 0.0, cos(a)) * mat3(1.0, 0.0, 0.0, 0.0, cos(b), sin(b), 0.0, -sin(b), cos(b));
-  float dm = 1e9;
-  for (int k = 0; k < 8; k++) for (int ax = 0; ax < 3; ax++) {
-    if (((k >> ax) & 1) == 1) continue;
-    int k2 = k | (1 << ax);
+  vec3 glow = vec3(0.0);
+  for (int k = 0; k < 8; k++) {
     vec3 v1 = R * (vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1)) * 2.0 - 1.0);
-    vec3 v2 = R * (vec3(float(k2 & 1), float((k2 >> 1) & 1), float((k2 >> 2) & 1)) * 2.0 - 1.0);
-    dm = min(dm, sdSeg(p, v1.xy * 0.62 / (4.0 - v1.z), v2.xy * 0.62 / (4.0 - v2.z)));
+    // Each corner glints, brighter when near.
+    glow += vec3(1.0) * fill(length(p - cubeP(v1)) - 0.008, PX) * (0.4 + 0.3 * v1.z);
+    for (int ax = 0; ax < 3; ax++) {
+      if (((k >> ax) & 1) == 1) continue;
+      int k2 = k | (1 << ax);
+      vec3 v2 = R * (vec3(float(k2 & 1), float((k2 >> 1) & 1), float((k2 >> 2) & 1)) * 2.0 - 1.0);
+      float d = sdSeg(p, cubeP(v1), cubeP(v2)), zf = clamp((v1.z + v2.z) * 0.25 + 0.5, 0.0, 1.0);
+      vec3 ec = mix(vec3(0.25, 0.95, 1.0), vec3(1.0, 0.35, 0.95), 0.5 + 0.5 * sin(t * 0.8 + (v1.y + v2.y) * 0.8));
+      glow += ec * mix(0.3, 1.0, zf) * (fill(d - 0.003 - 0.003 * zf, PX) * 1.2 + 0.45 * exp(-d * 40.0));
+    }
   }
-  col += vec3(0.35, 1.0, 1.0) * (fill(dm - 0.004, PX) + 0.5 * exp(-dm * 45.0));
-  return col;
+  return col + glow;
 }
-// An original test card: grid, ring, ramps and colour checks.
+// The test card's mascot: a small TV with a face.
+vec3 cardTV(vec2 p, vec3 col, float t) {
+  vec2 c = p - vec2(0.0, -0.137);
+  col = mix(col, vec3(0.9, 0.85, 0.7), fill(min(sdSeg(c, vec2(0.0, 0.04), vec2(-0.04, 0.072)), sdSeg(c, vec2(0.0, 0.04), vec2(0.045, 0.07))) - 0.003, 0.003));
+  col = mix(col, vec3(0.86, 0.5, 0.22), fill(sdBox(c, vec2(0.075, 0.046), 0.012), 0.003));
+  col = mix(col, vec3(0.55, 0.28, 0.1), fill(abs(sdBox(c, vec2(0.075, 0.046), 0.012)) - 0.003, 0.003));
+  vec2 sc = c - vec2(-0.014, 0.0);
+  float scr = fill(sdBox(sc, vec2(0.048, 0.032), 0.008), 0.003);
+  vec3 face = mix(vec3(0.2, 0.7, 0.75), vec3(0.35, 0.85, 0.6), sc.y * 8.0 + 0.5);
+  float bl = step(0.12, mod(t, 3.7));
+  float ink = max(fill(length((sc - vec2(-0.016, 0.008) * vec2(1.0, 1.0)) * vec2(1.0, 1.0 / max(bl, 0.2))) - 0.006, 0.003), fill(length((sc - vec2(0.016, 0.008)) * vec2(1.0, 1.0 / max(bl, 0.2))) - 0.006, 0.003));
+  ink = max(ink, fill(abs(length(sc - vec2(0.0, 0.004)) - 0.018) - 0.003, 0.003) * step(sc.y, -0.004));
+  col = mix(col, mix(face, vec3(0.04, 0.1, 0.12), ink), scr);
+  col = mix(col, vec3(0.3, 0.14, 0.05), fill(length(c - vec2(0.057, 0.014)) - 0.007, 0.003));
+  return mix(col, vec3(0.3, 0.14, 0.05), fill(length(c - vec2(0.057, -0.014)) - 0.007, 0.003));
+}
+// An original test card: castellations, wedges, bars, steps, multiburst and a zone plate.
+// A small TV mascot smiles in the lower band; the on-air dot breathes.
 vec3 chCard(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
-  vec3 col = vec3(0.36, 0.38, 0.46);
+  vec3 col = mix(vec3(0.36, 0.38, 0.46), vec3(0.44, 0.46, 0.54), uv.y);
   vec2 g = abs(fract(p * 9.0 + 0.5) - 0.5);
-  col = mix(col, vec3(0.88), smoothstep(0.06, 0.02, min(g.x, g.y)));
+  col = mix(col, vec3(0.9), smoothstep(0.06, 0.02, min(g.x, g.y)));
+  // Resolution wedges fan out left and right of the ring.
+  vec2 w = vec2(abs(p.x) - 0.41, p.y);
+  if (w.x > 0.0 && w.x < 0.17 && abs(w.y) < 0.004 + 0.1 * w.x / 0.17) col = vec3(0.06 + 0.88 * step(0.0, sin(atan(w.y, w.x + 0.015) * 70.0)));
+  // Corner squares, each split on its diagonal.
+  vec2 q = abs(p) - vec2(0.56, 0.4);
+  if (q.x > -0.06 && q.y > -0.06) col = hue(step(0.0, p.x) * 0.5 + step(0.0, p.y) * 0.25) * (q.x > q.y ? 0.95 : 0.7);
   float r = length(p);
   if (r < 0.4) {
-    if (p.y > 0.13) col = hue(floor((p.x + 0.4) * 7.5) / 7.0 + 0.02) * 0.9;
-    else if (p.y > -0.03) col = vec3(floor((p.x + 0.4) / 0.8 * 7.0) / 6.0);
-    else if (p.y > -0.2) col = vec3(step(0.0, sin(p.x * (40.0 + 140.0 * (p.x + 0.4)))));
-    else col = mix(vec3(0.95, 0.75, 0.2), vec3(0.2, 0.25, 0.7), step(0.0, sin(r * 70.0 - t * 2.0)));
+    if (p.y > 0.2) col = hue(floor((p.x + 0.4) * 7.5) / 7.0 + 0.02) * 0.9;
+    else if (p.y > 0.08) col = vec3(floor((p.x + 0.4) / 0.8 * 7.0) / 6.0);
+    else if (p.y > -0.06) {
+      // Multiburst: five boxes, each a finer grating than the last.
+      float bx = clamp(floor((p.x + 0.4) / 0.8 * 5.0), 0.0, 4.0);
+      col = vec3(0.5 + 0.42 * sin(p.x * 6.283 * 9.0 * pow(1.55, bx)));
+    } else if (p.y > -0.21) col = cardTV(p, mix(vec3(0.05, 0.07, 0.2), vec3(0.1, 0.12, 0.3), (p.y + 0.21) / 0.15), t);
+    // A zone plate: rings tighten outward and drift.
+    else col = mix(vec3(0.15, 0.22, 0.65), vec3(0.98, 0.8, 0.25), 0.5 + 0.5 * sin(r * r * 520.0 - t * 2.0));
+    col = mix(col, vec3(0.05), smoothstep(0.006, 0.0, min(abs(p.x), abs(p.y))) * step(-0.06, p.y));
   }
   col = mix(col, vec3(1.0), smoothstep(0.012, 0.0, abs(r - 0.4)));
-  col = mix(col, vec3(0.05), smoothstep(0.006, 0.0, min(abs(p.x), abs(p.y))) * step(r, 0.4));
-  vec2 q = abs(p) - vec2(0.56, 0.4);
-  if (q.x > -0.06 && q.y > -0.06) col = hue(step(0.0, p.x) * 0.5 + step(0.0, p.y) * 0.25);
-  col = mix(col, vec3(1.0, 0.3, 0.3), step(length(p - vec2(0.0, 0.45)), 0.03) * step(0.5, fract(t)));
-  return col;
+  // Castellations ring the edge in black and white blocks.
+  vec2 e = min(uv, 1.0 - uv);
+  if (min(e.x, e.y) < 0.035) col = vec3(mod(e.x < e.y ? floor(uv.y * 12.0) : floor(uv.x * 16.0), 2.0) < 0.5 ? 0.92 : 0.04);
+  col = mix(col, vec3(1.0, 0.25, 0.25), fill(length(p - vec2(0.0, 0.43)) - 0.026, 0.004) * (0.45 + 0.55 * (0.5 + 0.5 * sin(t * 3.0))));
+  vec2 c = uv - 0.5;
+  return col * (1.0 - 0.25 * dot(c, c));
 }
-// A pixel fish turns at each edge.
-// Bubbles rise from its mouth.
+// A pixel clownfish patrols a lit aquarium and turns off-screen.
+// Weed sways, rays drift, a school passes and a chest burps a bubble.
 vec3 chFish(vec2 uv, float t, float s) {
-  vec2 res = vec2(64.0, 48.0), q = (floor(uv * res) + 0.5) / res;
-  vec3 col = mix(vec3(0.02, 0.16, 0.38), vec3(0.08, 0.56, 0.72), q.y);
-  col += 0.05 * step(0.7, sin(q.x * 18.0 + q.y * 7.0 + t * 0.5));
-  float sand = 0.1 + 0.025 * sin(q.x * 13.0 + 1.0);
-  if (q.y < sand) col = vec3(0.9, 0.74, 0.42) * (0.85 + 0.15 * h21(floor(uv * res)));
-  for (int i = 0; i < 3; i++) {
-    float fi = float(i), x0 = 0.14 + 0.36 * fi + 0.04 * s;
-    float sw = 0.035 * sin(t * 1.3 + fi * 2.0 + q.y * 7.0) * q.y;
-    if (abs(q.x - x0 - sw) < 0.02 && q.y < 0.42 + 0.12 * mod(fi, 2.0)) col = vec3(0.16, 0.62, 0.32) * (0.8 + 0.2 * step(0.5, fract(q.y * 12.0)));
+  vec2 G = vec2(80.0, 60.0), cell = floor(uv * G), q = (cell + 0.5) / G;
+  float th = bayer4(cell);
+  vec3 col = tone3(q.y * 0.9 + 0.05, 0.5 + (th - 0.5) * 0.5, vec3(0.03, 0.13, 0.32), vec3(0.05, 0.3, 0.52), vec3(0.12, 0.5, 0.7));
+  // Light rays slant down from the surface and drift.
+  float ray = smoothstep(0.6, 1.0, 0.5 + 0.5 * sin((q.x + q.y * 0.35) * 14.0 + t * 0.3) + 0.25 * sin(q.x * 7.0 - t * 0.2));
+  col = mix(col, vec3(0.3, 0.7, 0.85), step(0.5 + (th - 0.5) * 0.3, ray * q.y * 1.1));
+  float surf = 0.93 + 0.012 * sin(q.x * 20.0 + t * 2.0);
+  if (q.y > surf) col = mix(vec3(0.4, 0.75, 0.9), vec3(0.85, 0.97, 1.0), step(q.y, surf + 0.02));
+  // A school of small dark fish crosses far back.
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i);
+    vec2 d = (q - vec2(fract(-t * 0.045 + fi * 0.06 + floor(fi / 2.0) * 0.03) * 1.5 - 0.25, 0.74 + 0.05 * fi - 0.09 * floor(fi / 2.0))) * ASP;
+    float f = max(step(length(d / vec2(0.028, 0.013)), 1.0), step(abs(d.y), (d.x - 0.02) * 0.8) * step(d.x, 0.045) * step(0.02, d.x));
+    col = mix(col, vec3(0.03, 0.15, 0.3), f);
   }
+  // Weed sways from the sand in two greens.
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i), x0 = fi < 1.5 ? 0.08 + 0.1 * fi : 0.54 + 0.1 * fi;
+    float sw = 0.035 * sin(t * 1.3 + fi * 2.0 + q.y * 7.0) * q.y;
+    if (abs(q.x - x0 - sw) < 0.016 && q.y < 0.4 + 0.14 * mod(fi, 2.0)) col = mix(vec3(0.1, 0.45, 0.25), vec3(0.25, 0.7, 0.35), step(0.5, fract(q.y * 10.0 + fi * 0.3)));
+  }
+  // Sand: three tones, with drifting caustics and a few pebbles.
+  float sand = 0.13 + 0.03 * sin(q.x * 9.0 + 1.0) + 0.01 * sin(q.x * 23.0);
+  if (q.y < sand) {
+    float cs = abs(sin(q.x * 31.0 + sin(q.y * 40.0 + t) * 1.5 + t * 0.7) * sin(q.x * 19.0 - t * 0.5 + q.y * 30.0));
+    col = tone3(0.25 + 0.5 * q.y / sand + 0.35 * cs, th, vec3(0.55, 0.4, 0.25), vec3(0.84, 0.66, 0.4), vec3(0.98, 0.88, 0.6));
+    col = mix(col, vec3(0.45, 0.42, 0.5), step(0.94, h21(cell)));
+  }
+  // A chest lifts its lid every seven seconds and lets out a bubble.
+  float cp = fract(t / 7.0 + s), lid = 0.035 * smoothstep(0.0, 0.06, cp) * smoothstep(0.4, 0.3, cp);
+  vec2 ch = q - vec2(0.82, 0.13);
+  if (abs(ch.x) < 0.065 && ch.y > 0.0 && ch.y < 0.07) col = mix(vec3(0.45, 0.24, 0.1), vec3(0.6, 0.36, 0.15), step(0.035, ch.y)) * (abs(ch.x) > 0.055 || abs(ch.y - 0.035) < 0.006 ? 0.6 : 1.0);
+  if (lid > 0.002 && abs(ch.x) < 0.06 && ch.y >= 0.07 && ch.y < 0.07 + lid) col = vec3(1.0, 0.82, 0.3);
+  if (abs(ch.x) < 0.07 && ch.y >= 0.07 + lid && ch.y < 0.1 + lid) col = vec3(0.55, 0.3, 0.12) * (abs(ch.x) > 0.06 ? 0.6 : 1.0);
+  if (abs(ch.x) < 0.012 && abs(ch.y - 0.055) < 0.013) col = vec3(1.0, 0.85, 0.35);
+  float bb = cp - 0.06;
+  if (bb > 0.0 && bb < 0.55) col = mix(col, vec3(0.85, 0.97, 1.0), step(abs(length((q - vec2(0.82 + 0.02 * sin(bb * 20.0), 0.22 + bb * 1.4)) * ASP) - 0.03), 0.01));
+  // The clownfish: shaded orange, white bands with ink edges, an eye.
   float T = t * 0.16 + s, ph = fract(T), dir = mod(floor(T), 2.0) < 0.5 ? 1.0 : -1.0;
-  float fx = mix(-0.2, 1.2, dir > 0.0 ? ph : 1.0 - ph), fy = 0.56 + 0.12 * sin(t * 0.9 + s * 5.0);
+  float fx = mix(-0.25, 1.25, dir > 0.0 ? ph : 1.0 - ph), fy = 0.52 + 0.1 * sin(t * 0.9 + s * 5.0);
   vec2 d = (q - vec2(fx, fy)) * ASP;
   d.x *= dir;
-  float body = step(length(d / vec2(0.15, 0.085)), 1.0);
-  vec2 td = d - vec2(-0.15, sin(t * 9.0) * 0.015);
-  float tail = step(abs(td.y), (0.07 + td.x) * 0.9) * step(td.x, 0.0) * step(-0.07, td.x);
-  vec3 fc = vec3(1.0, 0.48, 0.12);
-  if (abs(d.x - 0.03) < 0.02 || abs(d.x + 0.07) < 0.016) fc = vec3(1.0, 0.95, 0.9);
-  col = mix(col, fc, max(body, tail));
-  col = mix(col, vec3(0.05), step(length(d - vec2(0.085, 0.02)), 0.022));
+  float e = length(d / vec2(0.13, 0.075));
+  vec2 td = d - vec2(-0.13, sin(t * 9.0) * 0.012);
+  float tail = step(abs(td.y), (0.065 + td.x) * 0.9) * step(td.x, 0.0) * step(-0.065, td.x);
+  float fin = step(length((d - vec2(-0.015, 0.068)) / vec2(0.05, 0.028)), 1.0) * step(0.05, d.y);
+  float pec = step(length((d - vec2(0.02, -0.035)) / vec2(0.03, 0.014 + 0.01 * sin(t * 8.0))), 1.0);
+  vec3 fc = d.y > 0.03 ? vec3(1.0, 0.68, 0.28) : (d.y < -0.04 ? vec3(0.86, 0.32, 0.05) : vec3(1.0, 0.5, 0.12));
+  float band = max(step(abs(d.x - 0.04), 0.018), step(abs(d.x + 0.07), 0.015));
+  float bandInk = max(step(abs(abs(d.x - 0.04) - 0.022), 0.007), step(abs(abs(d.x + 0.07) - 0.019), 0.007));
+  fc = mix(fc, vec3(1.0, 0.97, 0.94), band);
+  fc = mix(fc, vec3(0.08, 0.03, 0.03), bandInk);
+  col = mix(col, vec3(0.08, 0.03, 0.03), max(step(e, 1.16), max(tail, fin)));
+  col = mix(col, vec3(1.0, 0.5, 0.12), max(tail * step(-0.055, td.x) * step(abs(td.y), (0.05 + td.x) * 0.8), fin * step(length((d - vec2(-0.015, 0.068)) / vec2(0.04, 0.02)), 1.0)));
+  col = mix(col, fc, step(e, 1.0));
+  col = mix(col, vec3(1.0, 0.6, 0.2), pec * step(e, 1.0));
+  col = mix(col, vec3(0.05), step(length(d - vec2(0.078, 0.018)), 0.02));
+  col = mix(col, vec3(1.0), step(length(d - vec2(0.084, 0.026)), 0.008));
+  // Bubbles rise from the mouth, wobble and pop at the surface.
   for (int i = 0; i < 4; i++) {
     float fi = float(i), bt = fract(t * 0.5 + fi * 0.25);
-    vec2 bp = vec2(fx + dir * 0.13 / 1.333 + 0.02 * sin(bt * 12.0 + fi), fy + bt * 0.5);
-    float rr = length((q - bp) * ASP);
-    col = mix(col, vec3(0.8, 0.95, 1.0), step(abs(rr - 0.016 - 0.008 * fi), 0.008) * (1.0 - bt));
+    vec2 bp = vec2(fx + dir * 0.12 / 1.333 + 0.02 * sin(bt * 12.0 + fi), fy + bt * 0.45);
+    if (bp.y < surf) col = mix(col, vec3(0.8, 0.95, 1.0), step(abs(length((q - bp) * ASP) - 0.014 - 0.006 * fi), 0.008) * step(th, 1.0 - bt * 0.8));
   }
   return col;
 }
-vec3 chEye(vec2 uv, float t, vec2 look, float s) { return eyeArt((uv - 0.5) * ASP / 0.85, look, t, s); }
+// An eye in close-up: wet, lashed, with a fibred iris.
+// It follows the look point, darts by itself, blinks and now and then widens.
+vec3 chEye(vec2 uv, float t, vec2 look, float s) {
+  vec2 p = (uv - vec2(0.5, 0.47)) * ASP / 0.85;
+  // The gaze darts to a new point, then holds.
+  float k = floor(t / 1.4 + s * 3.0), f = fract(t / 1.4 + s * 3.0);
+  vec2 s0 = vec2(h21(vec2(k - 1.0, s)), h21(vec2(k - 1.0, s + 2.0))) * 2.0 - 1.0;
+  vec2 s1 = vec2(h21(vec2(k, s)), h21(vec2(k, s + 2.0))) * 2.0 - 1.0;
+  vec2 gz = clamp(look * 0.85 + mix(s0, s1, smoothstep(0.0, 0.08, f)) * 0.3, -1.0, 1.0);
+  // The lid falls fast and lifts slower.
+  float bt = mod(t + s * 3.7, 4.6), open = bt < 0.08 ? 1.0 - bt / 0.08 : smoothstep(0.08, 0.3, bt);
+  float wide = smoothstep(0.0, 0.25, sin(t * 0.37 + s * 5.0) - 0.75);
+  float xx = p.x / 0.56, env = max(1.0 - xx * xx, 0.0);
+  float lidH = 0.3 + 0.05 * wide;
+  float up = lidH * env * mix(0.02, 1.0, open) - 0.02 * (1.0 - open), lo = -0.22 * env * (1.0 - 0.1 * (1.0 - open));
+  float inEye = fill(p.y - up, 0.008) * fill(lo - p.y, 0.008) * step(abs(xx), 1.0);
+  // Skin: warm, deeper in the socket, a crease above the lid, then the brow.
+  vec3 skin = mix(vec3(0.96, 0.68, 0.6), vec3(0.9, 0.5, 0.58), p.y * 0.6 + 0.5);
+  skin *= 1.0 - 0.2 * exp(-pow(length(p * vec2(0.9, 1.6)) / 0.55, 2.0));
+  skin += vec3(0.07, 0.05, 0.04) * smoothstep(0.22, 0.42, p.y) * smoothstep(0.7, 0.45, p.y);
+  skin = mix(skin, skin * 0.75, fill(abs(p.y - (lidH + 0.09) * env - 0.015) - 0.01, 0.01) * step(abs(xx), 0.95));
+  // The brow arches past the middle: a soft head, a thin tail.
+  float browY = 0.5 + 0.06 * wide - 0.35 * (p.x - 0.12) * (p.x - 0.12);
+  float browW = mix(0.05, 0.008, smoothstep(-0.5, 0.62, p.x));
+  float brow = fill(abs(p.y - browY) - browW, 0.012) * smoothstep(-0.62, -0.46, p.x) * step(p.x, 0.62);
+  skin = mix(skin, vec3(0.3, 0.16, 0.12) * (0.7 + 0.3 * sin(p.x * 160.0 + p.y * 260.0)), brow * 0.92);
+  // The white: rounded by shade, pink at the corners.
+  vec3 col = vec3(0.97, 0.95, 0.93) * (1.0 - 0.28 * pow(abs(xx), 3.0));
+  col = mix(col, vec3(0.95, 0.6, 0.6), smoothstep(0.75, 1.0, -xx) * 0.6);
+  col = mix(col, vec3(0.93, 0.7, 0.7), smoothstep(0.8, 1.0, xx) * 0.35);
+  // The iris: fibres, gold flecks at the pupil, a dark rim.
+  vec2 ic = gz * vec2(0.22, 0.07);
+  float ir = length(p - ic), a = atan(p.y - ic.y, p.x - ic.x);
+  float pr = 0.06 + 0.02 * (0.5 + 0.5 * sin(t * 0.5 + s * 9.0)) + 0.012 * (1.0 - open);
+  vec3 iris = mix(vec3(0.04, 0.3, 0.36), vec3(0.3, 0.78, 0.56), smoothstep(pr, 0.17, ir));
+  iris = mix(iris, vec3(0.75, 0.55, 0.2), smoothstep(pr + 0.045, pr + 0.01, ir) * 0.55);
+  iris *= 0.7 + 0.45 * (0.55 + 0.45 * sin(a * 31.0 + 4.0 * vn(vec2(a * 4.0, ir * 12.0 + s * 9.0))));
+  iris *= 1.0 - 0.5 * smoothstep(0.135, 0.17, ir);
+  col = mix(col, iris, fill(ir - 0.17, 0.006));
+  col = mix(col, vec3(0.015, 0.02, 0.03), fill(ir - pr, 0.005));
+  col *= 1.0 - 0.4 * smoothstep(0.12, 0.0, up - p.y);
+  // Wet highlights: a window up left, a glint low right.
+  col = mix(col, vec3(1.0), fill(sdBox(p - ic - vec2(-0.055, 0.055), vec2(0.022, 0.018), 0.006), 0.004) * 0.95);
+  col = mix(col, vec3(1.0), fill(length(p - ic - vec2(0.06, -0.06)) - 0.01, 0.004) * 0.7);
+  col = mix(skin, col, inEye);
+  col = mix(col, vec3(0.16, 0.05, 0.1), fill(abs(p.y - up) - 0.013, 0.006) * step(abs(xx), 1.02));
+  col = mix(col, vec3(1.0, 0.85, 0.85), fill(abs(p.y - lo + 0.008) - 0.005, 0.005) * step(abs(xx), 0.9) * 0.6);
+  // Lashes taper and curl; the outer ones are longer and sweep out.
+  // Shut, they point down.
+  float lash = 1e9;
+  for (int i = 0; i < 15; i++) {
+    float u = float(i) / 14.0 * 1.8 - 0.9, sw = smoothstep(-0.6, 0.9, u);
+    vec2 base = vec2(u * 0.56, lidH * max(1.0 - u * u, 0.0) * mix(0.02, 1.0, open) - 0.02 * (1.0 - open));
+    vec2 d1 = normalize(mix(vec2(u * 0.3, -0.9), vec2(u * 0.5 + sw * 0.5, 1.0), open));
+    vec2 d2 = normalize(mix(vec2(u * 0.3, -0.9), vec2(u * 0.9 + sw * 0.9, 0.7), open));
+    float L = 0.045 + 0.045 * sw * (1.0 - 0.3 * abs(u));
+    vec2 m = base + d1 * L * 0.55;
+    lash = min(lash, min(sdSeg(p, base, m) - 0.006, sdSeg(p, m, m + d2 * L * 0.5) - 0.0035));
+  }
+  return mix(col, vec3(0.08, 0.03, 0.06), fill(lash, 0.005));
+}
 // A radar sweep paints drifting rain as it passes.
 vec3 chRadar(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
@@ -3035,8 +3184,8 @@ export const groupOf = ch => (ch >= SNOW ? 0 : Math.floor(ch / GROUP));
 
 // Each channel's average colour tints the light on the tree.
 export const CH_LIGHT = [
-  [0.4,  0.35,  0.37], [0.33,  0.21,  0.52], [0.95,  0.48,  0.41], [0.49,  0.1,  0.25], [0.3,  0.12,  0.45], [0.55,  0.55,  0.6],
-  [0.1,  0.45,  0.6], [0.9,  0.68,  0.64], [0.1,  0.38,  0.16], [0.75,  0.25,  0.2], [0.2,  0.1,  0.32], [0.3,  0.45,  0.35],
+  [0.4,  0.35,  0.37], [0.33,  0.21,  0.52], [0.95,  0.48,  0.41], [0.49,  0.1,  0.25], [0.41,  0.16,  0.56], [0.51,  0.5,  0.56],
+  [0.15,  0.47,  0.61], [0.83,  0.64,  0.58], [0.1,  0.38,  0.16], [0.75,  0.25,  0.2], [0.2,  0.1,  0.32], [0.3,  0.45,  0.35],
   [0.7,  0.7,  0.65], [0.45,  0.4,  0.35], [0.1,  0.1,  0.2], [0.1,  0.3,  0.15], [0.2,  0.4,  0.15], [0.05,  0.3,  0.15],
   [0.5,  0.3,  0.5], [0.5,  0.5,  0.5], [0.15,  0.2,  0.3], [0.8,  0.35,  0.08], [0.3,  0.15,  0.4], [0.2,  0.2,  0.2],
   [0.3,  0.2,  0.12], [0.1,  0.4,  0.6], [0.2,  0.3,  0.1], [0.35,  0.3,  0.4], [0.6,  0.65,  0.8], [0.2,  0.12,  0.25],
