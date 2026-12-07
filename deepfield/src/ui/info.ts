@@ -3,7 +3,7 @@
 import { makeCard, CARD_STYLES } from '../../../shared/catalog/card.js';
 import { makeArticle } from '../../../shared/catalog/article.js';
 import type { CardStyle } from '../../../shared/catalog/types.js';
-import { CARD_ROWS, factOf, lightOf } from '../facts.ts';
+import { CARD_ROWS, factOf, isShort, lightOf } from '../facts.ts';
 import { lookbackMark } from './lookback.ts';
 
 export { CARD_STYLES };
@@ -37,14 +37,17 @@ export function makeInfo(o: { stage: HTMLElement; style: () => string; shade: ()
     show(id: string, again = false) {
       const f = factOf(id);
       article.close();
+      // A short card has no article, so its i hint stays off.
+      stage.classList.toggle('df-short', isShort(id));
       if (f) card.show(f, style(), again);
     },
     press(id: string) {
       const f = factOf(id);
       if (!f) return;
       try {
+        stage.classList.toggle('df-short', isShort(id));
         if (article.isOpen()) article.close();
-        else if (card.isOpen()) { article.open(f); card.clear(); }
+        else if (card.isOpen()) { if (isShort(id)) card.fade(); else { article.open(f); card.clear(); } }
         else card.show(f, style(), true);
       } catch (err) {
         // A broken fact never blocks the keys; the card and the article shut.

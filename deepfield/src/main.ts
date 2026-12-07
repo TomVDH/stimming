@@ -156,7 +156,17 @@ try {
   const rails = { disc: railOf(OUT, [LONG, WIDE]), web: railOf(BEYOND, [LONG, WIDE, OUT, EDGE, MIRROR]) };
   const railFor = () => (obj.spec.kind === 'web' ? rails.web : rails.disc);
 
-  // carded: the object whose card has played at this rest.
+  // The card for the view at z: the object at the full view.
+  // Past it, the web's edge, its mirrors and its threshold have short cards.
+  const cardAt = (z: number): string | null => {
+    if (Math.abs(z - FULL) < 0.02) return obj.id;
+    if (obj.id !== webObj.id) return null;
+    if (z > EDGE - 0.7 && z < EDGE + 0.3) return 'edge';
+    if (z > EDGE + 0.8 && z < MIRROR + 0.2) return 'mirror';
+    if (z > MIRROR + 1.3) return beyond.current();
+    return null;
+  };
+  // carded: the view whose card has played at this rest.
   let carded: string | null = null, cardT: ReturnType<typeof setTimeout> | 0 = 0;
   const show = (id: string, glide = true) => {
     obj = byId(id);
@@ -180,8 +190,8 @@ try {
   H.poke = () => view.poke();
   applyProbe = () => { view.post.probe(probe.probeNow()); view.post.band(probe.bandNow()); view.poke(); };
   applyProbe();
-  H.info = () => info.press(obj.id);
-  H.card = () => info.show(obj.id);
+  H.info = () => info.press(cardAt(zoom.cam.z) ?? obj.id);
+  H.card = () => info.show(cardAt(zoom.cam.z) ?? obj.id);
 
   // The arm pattern's angle in turns; the long lens and wide stops ride with it.
   const patOf = () => {
@@ -300,12 +310,12 @@ try {
   view.setLively(() => zoom.cam.moving || tilt.held || Math.abs(tilt.x - tilt.tx) + Math.abs(tilt.y - tilt.ty) > 1e-4);
   view.onFrame(dt => {
     if (zoom.step(dt)) railFor().show(zoom.cam.z - CLOSE, zoom.cam.to - CLOSE);
-    // The card plays 2 s after the zoom rests on the full view.
-    const rest = !zoom.cam.moving && Math.abs(zoom.cam.z - FULL) < 0.02;
-    if (rest && carded !== obj.id && !cardT) cardT = setTimeout(() => { cardT = 0; carded = obj.id; info.show(obj.id); }, 2000);
-    else if (!rest && cardT) { clearTimeout(cardT); cardT = 0; }
-    // A zoom away from the full view fades the card; a return replays it.
-    if (zoom.cam.moving && Math.abs(zoom.cam.to - FULL) > 0.02) { info.card.fade(); carded = null; }
+    // The card plays 2 s after the zoom rests on a view with a card.
+    const here = zoom.cam.moving ? null : cardAt(zoom.cam.z);
+    if (here && carded !== here && !cardT) cardT = setTimeout(() => { cardT = 0; carded = here; info.show(here); }, 2000);
+    else if (!here && cardT) { clearTimeout(cardT); cardT = 0; }
+    // A zoom away from the card's view fades the card; a return replays it.
+    if (zoom.cam.moving && carded && cardAt(zoom.cam.to) !== carded) { info.card.fade(); carded = null; }
     const cv = zoom.cam.z < LONG + 0.5 ? 'long' : zoom.cam.z < WIDE + 0.5 ? 'wide' : zoom.cam.z < FULL + 0.5 ? 'full' : 'far';
     info.card.setView(cv);
     info.article.setView(cv);

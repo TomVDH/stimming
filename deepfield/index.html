@@ -25,6 +25,8 @@
 /* A registered colour eases; the words keep half white. */
 @property --df-acc { syntax: "<color>"; inherits: true; initial-value: oklch(0.94 0.008 275); }
 .sg-ui.df-ease { transition: --df-acc 3s ease-in-out; }
+/* A short card, for a view past the web, has no article. */
+.df-short .cat-card .c-hint { display: none; }
 .sg-ui .sg-bar { color: color-mix(in oklch, var(--df-acc), white 50%); }
 @media (prefers-reduced-motion: reduce) { .sg-ui.df-ease { transition: none; } }
 </style>

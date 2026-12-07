@@ -38,6 +38,7 @@ The MVP holds three: the Milky Way, the Sombrero and the cosmic web. The Pinwhee
 ## Direction
 
 - Each article matches Star Chart's length and plain voice (Tom, 2026-12-07).
+- Each view past the web's full view has a short card (Tom, 2026-12-07): the edge, the mirrors and each threshold. It plays 2 s after the zoom rests there. A name, a type line, an idea and a source line, from the idea's Wikipedia article (`SHORT` in `src/facts.ts`). It has no article, so its I hint is off.
 - Each object has its own colour, from its look (`src/ui/tint.ts`). The bar, the card, the article and the photo dither take it, as in Star Chart (Tom, 2026-12-07).
 - Each object stands at its true tilt as seen from Earth. The Milky Way stands at a 30 degree tilt, as the Gaia maps draw it.
 - Every visit opens at x32 and glides in to the full view, after the intro.

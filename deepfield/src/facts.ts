@@ -71,10 +71,100 @@ const ENTRIES: Record<string, Entry> = {
 };
 
 // The card keeps these rows; the article holds them all.
-export const CARD_ROWS = ['size', 'mass', 'distance'];
+// idea, from: a short card's lines on a view past the web.
+export const CARD_ROWS = ['size', 'mass', 'distance', 'idea', 'from'];
+
+// The short cards for the web's zoom-out views: no article, no size chart.
+// Keys: edge, mirror, or a threshold's id. Source: each wiki URL.
+type Short = { name: string; type: string; rows: [string, string][]; wiki: string | null; light: Lookback | null; ago: string | null };
+const SHORT: Record<string, Short> = {
+  edge: {
+    name: 'Observable universe', type: 'all we can see: a ball round the Earth',
+    rows: [['size', 'about 93 billion ly across'], ['idea', 'light from farther away has not had time to reach us']],
+    wiki: W + 'Observable_universe', light: AGE, ago: '13.8 billion years ago',
+  },
+  mirror: {
+    name: 'A wraparound universe', type: 'an idea: space may close on itself',
+    rows: [['idea', 'light could reach us by more than one path, so a far galaxy would show more than once'], ['from', 'the shape of the universe; a 3-torus is flat but finite']],
+    wiki: W + 'Shape_of_the_universe', light: null, ago: null,
+  },
+  bubbles: {
+    name: 'Bubble universes', type: 'an idea: eternal inflation',
+    rows: [['idea', 'inflation never stops everywhere; new universes form as bubbles, far out of reach'], ['from', 'a claimed mark of a collision in WMAP data did not hold up in Planck data']],
+    wiki: W + 'Eternal_inflation', light: null, ago: null,
+  },
+  render: {
+    name: 'Render distance', type: 'a joke on the simulation hypothesis',
+    rows: [['idea', 'if the world is a computer simulation, what lies past the view may not be loaded'], ['from', 'Nick Bostrom’s simulation argument, 2003']],
+    wiki: W + 'Simulation_hypothesis', light: null, ago: null,
+  },
+  foam: {
+    name: 'Quantum foam', type: 'an idea: spacetime churns at the smallest scale',
+    rows: [['idea', 'pairs of particles and antiparticles form and vanish all the time'], ['from', 'John Wheeler, 1955']],
+    wiki: W + 'Quantum_foam', light: null, ago: null,
+  },
+  hollow: {
+    name: 'The hollow universe', type: 'an old idea, turned inside out',
+    rows: [['idea', 'a concave Hollow Earth: we live on the inside of a shell, with the sky at its centre'], ['from', 'Cyrus Teed, 1869']],
+    wiki: W + 'Hollow_Earth', light: null, ago: null,
+  },
+  branes: {
+    name: 'Colliding branes', type: 'an idea: the ekpyrotic universe',
+    rows: [['idea', 'our universe rides a membrane; when it hits another, a Big Bang begins'], ['from', 'Khoury, Ovrut, Steinhardt and Turok, 2001']],
+    wiki: W + 'Ekpyrotic_universe', light: null, ago: null,
+  },
+  firmament: {
+    name: 'The firmament', type: 'an old idea: a solid dome over the world',
+    rows: [['idea', 'a vault that holds back the waters above from the Earth below'], ['from', 'Ancient Near Eastern and Biblical cosmology']],
+    wiki: W + 'Firmament', light: null, ago: null,
+  },
+  hole: {
+    name: 'Inside a black hole', type: 'an idea: black hole cosmology',
+    rows: [['idea', 'the observable universe could be the inside of a black hole'], ['from', 'Raj Pathria, 1972']],
+    wiki: W + 'Black_hole_cosmology', light: null, ago: null,
+  },
+  globe: {
+    name: 'The snow globe', type: 'a joke: the universe as a souvenir',
+    rows: [['idea', 'shake it and the galaxies lift like snow, then settle'], ['from', 'snow globes date back to at least 1878, in Paris']],
+    wiki: W + 'Snow_globe', light: null, ago: null,
+  },
+  aeons: {
+    name: 'Cycles of aeons', type: 'an idea: conformal cyclic cosmology',
+    rows: [['idea', 'each universe’s far future becomes the Big Bang of the next, without end'], ['from', 'Roger Penrose; not accepted by most cosmologists']],
+    wiki: W + 'Conformal_cyclic_cosmology', light: null, ago: null,
+  },
+  zoo: {
+    name: 'The zoo', type: 'an idea: the zoo hypothesis',
+    rows: [['idea', 'aliens may watch us and keep quiet, as people watch animals in a zoo'], ['from', 'one answer to the Fermi paradox']],
+    wiki: W + 'Zoo_hypothesis', light: null, ago: null,
+  },
+  studio: {
+    name: 'The studio set', type: 'a joke: the universe as a stage',
+    rows: [['idea', 'the sky is a painted drop; our universe hangs on a wire as a prop']],
+    wiki: null, light: null, ago: null,
+  },
+  dragons: {
+    name: 'Here be dragons', type: 'an old phrase for the unknown',
+    rows: [['idea', 'old maps drew monsters where no one had been'], ['from', 'the Hunt-Lenox Globe, 1508, the only known use: HIC SUNT DRACONES']],
+    wiki: W + 'Here_be_dragons', light: null, ago: null,
+  },
+  desk: {
+    name: 'The desk toy', type: 'a joke: the universe as this toy',
+    rows: [['idea', 'our universe is one icon on this menu, on a monitor on a desk at night']],
+    wiki: null, light: null, ago: null,
+  },
+};
+
+// True for a view past the web: its card has no article.
+export const isShort = (id: string) => id in SHORT;
 
 // The kit's record for one object; an object with no entry yet gives null.
 export function factOf(id: string): CatalogFact | null {
+  const sh = SHORT[id];
+  if (sh) {
+    return { id, name: sh.name, type: sh.type, place: null, latin: null, rows: sh.rows, wiki: sh.wiki,
+      colour: colourOf('web', byId('web').colour), compare: null };
+  }
   const e = ENTRIES[id];
   if (!e) return null;
   const o = byId(id);
@@ -86,6 +176,6 @@ export function factOf(id: string): CatalogFact | null {
 
 // When the object's light left it, and its words.
 export function lightOf(id: string): { light: Lookback; ago: string | null } | null {
-  const e = ENTRIES[id];
-  return e ? { light: e.light, ago: e.ago } : null;
+  const e = ENTRIES[id] ?? SHORT[id];
+  return e && e.light != null ? { light: e.light, ago: e.ago } : null;
 }
