@@ -24,20 +24,35 @@ test('an uneven hand does not break the curl', () => {
   assert.equal(run([...ramp(0, 0.8, 0.3), ...wobble]).off.length, 0);
 });
 
+test('a quick hand still gets one long curl', () => {
+  for (const v of [1.4, 2]) {
+    const { c, off } = run([...ramp(0, v, 0.1), ...hold(v, 3)]);
+    assert.equal(off.length, 0);
+    assert.ok(c.cm > 7);
+  }
+});
+
+test('a hand far too fast drops pieces you can see, never nothing', () => {
+  const { off } = run([...ramp(0, 4, 0.1), ...hold(4, 2)]);
+  assert.ok(off.length > 2);
+  assert.ok(off.every(o => o.why === 'broke' && o.cm >= 2));
+});
+
 test('a sudden jerk breaks the curl once', () => {
-  const { off } = run([...ramp(0, 0.4, 0.3), ...hold(0.4, 2), ...hold(1.5, 0.5)]);
+  const { off } = run([...ramp(0, 0.4, 0.3), ...hold(0.4, 6), ...hold(2.4, 0.5)]);
   assert.equal(off.length, 1);
   assert.equal(off[0].why, 'broke');
-  assert.ok(off[0].cm > 1);
+  assert.ok(off[0].cm > 4);
 });
 
 test('a smooth turn that gets too fast breaks the curl', () => {
-  const { off } = run([...ramp(0, 2.2, 5), ...hold(2.2, 1)]);
+  const { off } = run([...ramp(0, 3.4, 5), ...hold(3.4, 1)]);
   assert.equal(off[0].why, 'broke');
 });
 
 test('after a break, a calm hand starts a new curl', () => {
-  const { c } = run([...hold(0.5, 2), ...hold(2, 0.3), ...hold(0.6, 3)]);
+  const { c, off } = run([...hold(0.5, 4), ...hold(3, 0.2), ...hold(0.6, 3)]);
+  assert.equal(off.length, 1);
   assert.ok(c.cm > 2);
 });
 

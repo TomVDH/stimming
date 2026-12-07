@@ -24,7 +24,8 @@ A slow, even hand makes it long. A jerk or a rush breaks it.
 
 - A circle drag turns the pencil wherever the circle is.
 - Either way round cuts. The other way, mid curl, cuts nothing.
-- The curl breaks on speed only: too fast, or a sudden leap.
+- The curl breaks on speed only: over 2.6 turns a second, or a sudden leap.
+- A curl under 2 cm cannot snap, so every hand sees wood.
 - A sharp point drops the whole curl and a fresh pencil comes in.
 - The best is the longest curl of one pencil. It stays through Reset.
 - A new colour is a new pencil: the curl in hand comes off.

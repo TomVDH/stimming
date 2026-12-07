@@ -5,11 +5,11 @@
 // quick, calm: seconds of smoothing for the speed and its average.
 // perTurn: centimetres of curl for one turn.
 // turns: turns from a blunt pencil to a sharp point.
-export const RULE = { max: 1.6, jump: 0.6, quick: 0.06, calm: 0.35, perTurn: 2, turns: 14 };
-// A shorter scrap crumbles away unseen.
-const CRUMB = 0.4;
-// After a break, a new curl starts under this strain.
-const EASED = 0.75;
+export const RULE = { max: 2.6, jump: 1.1, quick: 0.06, calm: 0.35, perTurn: 2, turns: 14 };
+// A curl shorter than this cannot snap, so every hand sees wood.
+const SNAP = 2;
+// A curl shorter than this may still change its way round.
+const LOOSE = 0.4;
 
 export interface Curl {
   // The length in hand, and the turns cut on this pencil.
@@ -18,11 +18,10 @@ export interface Curl {
   dir: number;
   // The turn speed, and its recent average, in turns a second.
   quick: number; calm: number;
-  torn: boolean;
 }
-export const newCurl = (): Curl => ({ cm: 0, cut: 0, dir: 0, quick: 0, calm: 0, torn: false });
+export const newCurl = (): Curl => ({ cm: 0, cut: 0, dir: 0, quick: 0, calm: 0 });
 // A hand that comes back starts from rest.
-export function settle(c: Curl) { c.quick = 0; c.calm = 0; c.torn = false; }
+export function settle(c: Curl) { c.quick = 0; c.calm = 0; }
 
 // How near the curl is to a break: 1 breaks it.
 export function strain(c: Curl): number {
@@ -40,17 +39,11 @@ export function step(c: Curl, turned: number, dt: number, judge = true): Off {
   const v = turned / dt;
   c.quick += (v - c.quick) * (1 - Math.exp(-dt / RULE.quick));
   c.calm += (v - c.calm) * (1 - Math.exp(-dt / RULE.calm));
-  // A scrap this short may still change its way round.
-  if (c.cm < CRUMB && Math.abs(c.quick) > 0.1) c.dir = Math.sign(c.quick);
-  const s = strain(c);
-  if (c.torn) {
-    if (s >= EASED) return null;
-    c.torn = false;
-  }
-  if (judge && s >= 1) {
+  if (c.cm < LOOSE && Math.abs(c.quick) > 0.1) c.dir = Math.sign(c.quick);
+  if (judge && c.cm >= SNAP && strain(c) >= 1) {
     const cm = c.cm;
-    c.cm = 0; c.dir = 0; c.torn = true;
-    return cm >= CRUMB ? { cm, why: 'broke' } : null;
+    c.cm = 0; c.dir = 0;
+    return { cm, why: 'broke' };
   }
   // The other way turns the pencil but cuts nothing.
   const add = Math.min(turned * c.dir, RULE.turns - c.cut);
