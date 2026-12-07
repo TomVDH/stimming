@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-07T05:27:15Z
-updated_at: 2026-12-07T05:57:30Z
+updated_at: 2026-12-07T06:41:48Z
 parent: stimming-f492
 ---
 
@@ -21,3 +21,5 @@ Io: the most volcanic body known, sulphur plains and plumes. Tom, 2026-12-06: 'i
 - [ ] Tom judges it live
 - [ ] Toy doc current
 - [ ] Committed and pushed
+
+- Tom, 2026-12-06: 'io with the volcanos and spray etc'. Io's look takes volcanic plumes: Pele's and Prometheus's umbrella plumes, lit on the limb, after Galileo's and New Horizons' photographs.
