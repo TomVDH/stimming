@@ -15,17 +15,22 @@ const DEG = Math.PI / 180;
 
 // A photo's framing, in degrees: the eye's azimuth, elevation and roll, then the facing longitude.
 // yaw counts from the full view's eye; the Sun is at -60.
-export type Pose = { yaw: number; pitch: number; roll: number; lon: number };
+// lens is the glide's lens in degrees, where it is not the default.
+export type Pose = { yaw: number; pitch: number; roll: number; lon: number; lens?: number };
 
 // Each world's first good image: a camera and a band from the shared module.
 // glide is the glide in's time in ms, where it differs.
-export const FIRST: Partial<Record<WorldId, { camera: string; band: string | null; pose?: Pose; glide?: number }>> = {
+export const FIRST: Partial<Record<WorldId, { camera: string | null; band: string | null; pose?: Pose; glide?: number }>> = {
   // Mariner 10, 5 February 1974: Venus's cloud markings, first seen in UV.
   venus: { camera: 'mariner10', band: 'uv' },
   // Luna 3, 7 October 1959: the first picture of the far side, on film.
   moon: { camera: 'luna3', band: null },
   // Voyager 1, 9 January 1979 (PIA01509): a 26 degree phase, the Sun to the right.
   // The eye sits 5 degrees south; the Great Red Spot sits below the centre.
+  // Apollo 17, 7 December 1972 (AS17-148-22727): the Blue Marble, the Sun behind the camera.
+  // The crew stood about 5.5 radii out; a 21 degree lens puts the eye there.
+  // No camera look yet: a Hasselblad and film look needs Tom's yes.
+  earth: { camera: null, band: null, pose: { yaw: -60, pitch: -24, roll: 0, lon: 220, lens: 21 }, glide: 10000 },
   jupiter: { camera: 'voyager', band: null, pose: { yaw: -86, pitch: 3, roll: -13, lon: 131 }, glide: 10000 },
 };
 
@@ -36,7 +41,7 @@ const FADE_MS = 2500;
 const POSE_FADE_MS = 4000;
 // After the fade, a posed eye turns back to the full view's over 8 s.
 const RETURN_MS = 8000;
-// A posed world's lens, in degrees: the eye stands about 750 radii out.
+// A posed world's lens by default, in degrees: the eye stands about 750 radii out.
 // Tom, 2026-12-07: "realistic sizes here and camera behaviour".
 const TELE = 0.2;
 // Reduced motion has no glide: the picture holds longer instead.
@@ -109,7 +114,7 @@ export function makeFirstLight(o: {
       const k = Math.min(1, (performance.now() - t0) / RETURN_MS);
       const r = 1 - ease(k);
       // The lens opens to the player's as the eye comes in; the size holds.
-      o.lens(Math.exp(r * Math.log(TELE) + (1 - r) * Math.log(o.open() || FULL_LENS)));
+      o.lens(Math.exp(r * Math.log(FIRST[id]?.pose?.lens ?? TELE) + (1 - r) * Math.log(o.open() || FULL_LENS)));
       // A drag frees the eye; the lens still opens.
       if (!free && !o.aim(yaw * r, pitch * r, roll * r)) { free = true; posed.on = false; }
       if (!free) spin.rotation.y = a0 + yaw * r - yaw;
@@ -133,14 +138,14 @@ export function makeFirstLight(o: {
   };
   // Puts the probe's picture and the pose on, with no timer.
   const prime = (id: WorldId) => {
-    const f = FIRST[id], cam = f ? o.probeOf(f.camera) : null;
-    if (!f || !cam) return null;
+    const f = FIRST[id], cam = f?.camera ? o.probeOf(f.camera) : null;
+    if (!f || (f.camera && !cam)) return null;
     on = id;
     cancelAnimationFrame(back);
     posed.on = false;
     o.lens(0);
     // The eye and the globe stand as the photo saw them.
-    if (f.pose) { o.lens(TELE); o.aim(f.pose.yaw * DEG, f.pose.pitch * DEG, f.pose.roll * DEG); face(o.spin(id), f.pose); posed.on = true; }
+    if (f.pose) { o.lens(f.pose.lens ?? TELE); o.aim(f.pose.yaw * DEG, f.pose.pitch * DEG, f.pose.roll * DEG); face(o.spin(id), f.pose); posed.on = true; }
     o.post.probe(cam);
     o.post.band(f.band ? o.bandOf(f.band) : null);
     o.post.fade(1);
