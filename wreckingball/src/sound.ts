@@ -1,16 +1,24 @@
 // Wrecking ball: sound. Raw Web Audio on the shared kit, muted by default.
-import { BALL } from './sim.js';
+import { BALL, type Sim, type SimEvent } from './sim.js';
+import type { audioKit } from '../../shared/stim.js';
 // Short banks are rendered once; each hit picks one and jitters pitch and level.
 
+type AudioKit = ReturnType<typeof audioKit>;
+type SoundBank = ReturnType<typeof bank>;
+interface Voices {
+  ac: AudioContext; B: SoundBank; verb: ConvolverNode;
+  bp: BiquadFilterNode; air: GainNode; airPan: StereoPannerNode; sp0: number; dir: number;
+}
+
 const TAU = Math.PI * 2;
-const jit = x => 1 + (Math.random() * 2 - 1) * x;
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const jit = (x: number) => 1 + (Math.random() * 2 - 1) * x;
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const LEAD = 0.012;      // schedule a little ahead of the audio clock
 const PER_FRAME = 7;     // most brick hits voiced in one frame
 
-function bank(ac) {
+function bank(ac: AudioContext) {
   const sr = ac.sampleRate;
-  const make = (ms, fill) => {
+  const make = (ms: number, fill: (d: Float32Array, sr: number) => void) => {
     const n = Math.round(sr * ms / 1000), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
     fill(d, sr);
     let pk = 1e-6;
@@ -99,8 +107,8 @@ function bank(ac) {
   return { thumps, cracks, clacks, thuds, tocks, clinks, ir };
 }
 
-export function wallSound(kit) {
-  let V = null, knocks = 0, lastLay = 0;
+export function wallSound(kit: AudioKit) {
+  let V: Voices | null = null, knocks = 0, lastLay = 0;
   function voices() {
     const ac = kit.live();
     if (!ac || !kit.out || !kit.noise) return null;
@@ -121,22 +129,23 @@ export function wallSound(kit) {
     V = { ac, B, verb, bp, air, airPan, sp0: 0, dir: 0 };
     return V;
   }
-  function shot(v, buf, t, rate, gain, pan, send = 0.2) {
+  function shot(v: Voices, buf: AudioBuffer, t: number, rate: number, gain: number, pan: number, send = 0.2) {
+    if (!kit.out) return;
     const s = v.ac.createBufferSource(), g = v.ac.createGain(), p = v.ac.createStereoPanner();
     s.buffer = buf;
     s.playbackRate.value = rate;
     g.gain.value = gain;
     p.pan.value = pan;
     s.connect(g).connect(p).connect(kit.out);
-    let sg = null;
+    let sg: GainNode | null = null;
     if (send > 0) { sg = v.ac.createGain(); sg.gain.value = send; p.connect(sg).connect(v.verb); }
     s.start(t);
     s.onended = () => { g.disconnect(); p.disconnect(); sg?.disconnect(); };
   }
-  const pick = a => a[(Math.random() * a.length) | 0];
+  const pick = <T>(a: T[]): T => a[(Math.random() * a.length) | 0];
 
   // Called once a frame with the frame's events.
-  function tick(dt, sim, events, panOf) {
+  function tick(dt: number, sim: Sim, events: SimEvent[], panOf: (x: number, y: number, z: number) => number) {
     const v = voices();
     if (!v) return;
     const now = v.ac.currentTime, t0 = now + LEAD;

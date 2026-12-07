@@ -4,13 +4,17 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import '../shared/flashguard-three.js';
+import '../../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { W, BALL } from './sim.js';
+import { W, BALL, type Sim, type Ball } from './sim.js';
 import { createDust } from './dust.js';
 
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+interface Disposable { dispose?: () => void }
+export interface SceneOptions { onLost?: () => void }
+export interface ResizeOptions { bloomScale?: number; samples?: number; shadow?: number; dustScale?: number }
+
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
 // The sun is low at the wall's far end, a little to the ball's side.
 export const SUN = new THREE.Vector3(-0.42, 0.3, -1).normalize();
@@ -27,7 +31,7 @@ const NOISE = /* glsl */`
   }
 `;
 
-export function createScene(canvas, { onLost } = {}) {
+export function createScene(canvas: HTMLCanvasElement, { onLost }: SceneOptions = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -39,8 +43,8 @@ export function createScene(canvas, { onLost } = {}) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(HAZE, 0.034);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 400);
-  const disposables = [];
-  const keep = x => (disposables.push(x), x);
+  const disposables: Disposable[] = [];
+  const keep = <T extends Disposable>(x: T): T => (disposables.push(x), x);
 
   /* ---------- sky ---------- */
   // Dusk: deep blue overhead, a warm band low down, the glow round the sun.
@@ -161,7 +165,7 @@ export function createScene(canvas, { onLost } = {}) {
     scene.add(m);
   }
   // Each brick keeps its own clay: a few tones of red and orange.
-  const brickCol = (seed) => {
+  const brickCol = (seed: number) => {
     const t = (Math.sin(seed * 91.7) * 0.5 + 0.5), u = Math.sin(seed * 37.1) * 0.5 + 0.5;
     const c = new THREE.Color().setRGB(0.44 + 0.12 * t, 0.15 + 0.06 * u, 0.085 + 0.03 * t, THREE.SRGBColorSpace);
     // One brick in nine fired darker, one in twelve paler.
@@ -192,7 +196,7 @@ export function createScene(canvas, { onLost } = {}) {
       .replace('void main() {', 'float vRust = 0.0;\nvoid main() {');
   };
   const R = BALL.r;
-  const prof = [];
+  const prof: THREE.Vector2[] = [];
   for (let i = 0; i <= 24; i++) {
     const a = -Math.PI / 2 + (i / 24) * Math.PI * 0.72;
     prof.push(new THREE.Vector2(Math.cos(a) * R, Math.sin(a) * R));
@@ -273,7 +277,7 @@ export function createScene(canvas, { onLost } = {}) {
   let aspect = 1, shakeX = 0, shakeY = 0;
   const base = new THREE.Vector3();
   // The camera stands at the ball's side, a little above, off the wall's face.
-  function frame(w, h, cov = 0) {
+  function frame(w: number, h: number, cov = 0) {
     aspect = w / h;
     const tall = aspect < 0.9;
     camera.aspect = aspect;
@@ -291,7 +295,7 @@ export function createScene(canvas, { onLost } = {}) {
     grade.uniforms.uAspect.value = aspect;
   }
 
-  function resize(w, h, dpr, { bloomScale = 0.5, samples = 4, shadow = 2048, dustScale = 0.5 } = {}) {
+  function resize(w: number, h: number, dpr: number, { bloomScale = 0.5, samples = 4, shadow = 2048, dustScale = 0.5 }: ResizeOptions = {}) {
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     composer.setPixelRatio(dpr);
@@ -313,18 +317,18 @@ export function createScene(canvas, { onLost } = {}) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
   const swingPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -BALL.pivot[2]);
   // The pointer on the ball's swing plane.
-  function pick(nx, ny) {
+  function pick(nx: number, ny: number) {
     ndc.set(nx * 2 - 1, 1 - ny * 2);
     ray.setFromCamera(ndc, camera);
     return ray.ray.intersectPlane(swingPlane, hit) ? { x: hit.x, y: hit.y } : null;
   }
   const sp = new THREE.Vector3();
-  function toScreen(x, y, z) {
+  function toScreen(x: number, y: number, z: number): [number, number] {
     sp.set(x, y, z).project(camera);
     return [(sp.x + 1) / 2, (1 - sp.y) / 2];
   }
   // The ball's radius on screen, in stage pixels.
-  function ballPx(b, hpx) {
+  function ballPx(b: Ball, hpx: number) {
     const d = camera.position.distanceTo(sp.set(b.x, b.y, b.z));
     return (R / d) / Math.tan(camera.fov * Math.PI / 360) * hpx / 2;
   }
@@ -332,7 +336,7 @@ export function createScene(canvas, { onLost } = {}) {
   /* ---------- sync ---------- */
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), o3 = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
-  function update(sim) {
+  function update(sim: Sim) {
     let nf = 0, nh = 0, nm = 0;
     for (const p of sim.bricks) {
       q4.set(p.qx, p.qy, p.qz, p.qw);
@@ -353,7 +357,7 @@ export function createScene(canvas, { onLost } = {}) {
     }
     fulls.count = nf; halves.count = nh; mortar.count = nm;
     for (const m of [fulls, halves, mortar]) m.instanceMatrix.needsUpdate = true;
-    if (!painted) { fulls.instanceColor.needsUpdate = true; halves.instanceColor.needsUpdate = true; painted = true; }
+    if (!painted) { if (fulls.instanceColor) fulls.instanceColor.needsUpdate = true; if (halves.instanceColor) halves.instanceColor.needsUpdate = true; painted = true; }
 
     // The ball hangs along its rope; the chain lead runs up from the lug.
     const b = sim.ball, [px, py, pz] = BALL.pivot;
@@ -391,7 +395,7 @@ export function createScene(canvas, { onLost } = {}) {
     if (composer.readBuffer !== composer.renderTarget1) composer.swapBuffers();
     composer.render();
   }
-  async function warm(sim) {
+  async function warm(sim: Sim) {
     update(sim);
     await renderer.compileAsync(scene, camera);
     dust.warm(scene, camera);

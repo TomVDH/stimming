@@ -4,29 +4,41 @@
 import * as THREE from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import type { SimEvent } from './sim.js';
+
+interface Disposable { dispose?: () => void }
+interface Puff {
+  x: number; y: number; z: number; r0: number; r1: number; r: number;
+  d0: number; d: number; life: number; age: number; squash: number; rise: number; sx: number; sz: number;
+}
+export interface DustOptions {
+  sun: THREE.Vector3;
+  sunCol: THREE.Color;
+  keep: <T extends Disposable>(x: T) => T;
+}
 
 const MAXP = 12;
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
 // A tileable 3D value noise, two channels, made once.
 function noiseTex(n = 32) {
   const data = new Uint8Array(n * n * n * 2);
-  const lat = (s, g) => {
+  const lat = (s: number, g: number) => {
     const v = new Float32Array(g * g * g);
     let x = s * 9301 + 49297;
     for (let i = 0; i < v.length; i++) { x = (x * 9301 + 49297) % 233280; v[i] = x / 233280; }
     return v;
   };
-  const octs = [[4, 0.5, 1], [8, 0.3, 2], [16, 0.2, 3]].map(([g, w, s]) => [g, w, lat(s, g), lat(s + 7, g)]);
-  const sm = t => t * t * (3 - 2 * t);
+  const octs: [number, number, Float32Array, Float32Array][] = [[4, 0.5, 1], [8, 0.3, 2], [16, 0.2, 3]].map(([g, w, s]) => [g, w, lat(s, g), lat(s + 7, g)]);
+  const sm = (t: number) => t * t * (3 - 2 * t);
   for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     let a = 0, b = 0;
     for (const [g, w, va, vb] of octs) {
       const fx = x / n * g, fy = y / n * g, fz = z / n * g;
       const ix = Math.floor(fx), iy = Math.floor(fy), iz = Math.floor(fz);
       const tx = sm(fx - ix), ty = sm(fy - iy), tz = sm(fz - iz);
-      const at = (v, i, j, k) => v[((i % g) + ((j % g) * g) + ((k % g) * g * g))];
-      for (const [v, add] of [[va, 0], [vb, 1]]) {
+      const at = (v: Float32Array, i: number, j: number, k: number) => v[((i % g) + ((j % g) * g) + ((k % g) * g * g))];
+      for (const [v, add] of [[va, 0], [vb, 1]] as const) {
         const c00 = at(v, ix, iy, iz) * (1 - tx) + at(v, ix + 1, iy, iz) * tx;
         const c10 = at(v, ix, iy + 1, iz) * (1 - tx) + at(v, ix + 1, iy + 1, iz) * tx;
         const c01 = at(v, ix, iy, iz + 1) * (1 - tx) + at(v, ix + 1, iy, iz + 1) * tx;
@@ -159,8 +171,8 @@ void main() {
 }`;
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
-export function createDust(renderer, { sun, sunCol, keep }) {
-  const P = [];
+export function createDust(renderer: THREE.WebGLRenderer, { sun, sunCol, keep }: DustOptions) {
+  const P: Puff[] = [];
   const noise = keep(noiseTex());
   const opts = { type: THREE.HalfFloatType, depthBuffer: false };
   let w = 2, h = 2;
@@ -198,7 +210,7 @@ export function createDust(renderer, { sun, sunCol, keep }) {
 
   /* ---------- puffs ---------- */
   // A puff: centre, start and end radius, density, life, squash, drift.
-  function puff(x, y, z, r0, r1, d0, life, squash = 1, rise = 0.12) {
+  function puff(x: number, y: number, z: number, r0: number, r1: number, d0: number, life: number, squash = 1, rise = 0.12) {
     // A young puff close by takes the new dust instead.
     for (const p of P) {
       if (p.age < 0.4 && Math.hypot(p.x - x, p.y - y, p.z - z) < p.r * 0.6) {
@@ -212,7 +224,7 @@ export function createDust(renderer, { sun, sunCol, keep }) {
     }
     P.push({ x, y, z, r0, r1, r: r0, d0, d: 0, life, age: 0, squash, rise, sx: (Math.random() - 0.5) * 0.1, sz: 0.06 + Math.random() * 0.06 });
   }
-  function add(e, calm) {
+  function add(e: SimEvent, calm: boolean) {
     const L = calm ? 0.5 : 1;
     switch (e.type) {
       case 'hit': {
@@ -233,7 +245,7 @@ export function createDust(renderer, { sun, sunCol, keep }) {
     }
   }
   // Ages the puffs. Returns true while any dust shows.
-  function step(dt) {
+  function step(dt: number) {
     clock += dt;
     for (let i = P.length - 1; i >= 0; i--) {
       const p = P[i];
@@ -249,7 +261,7 @@ export function createDust(renderer, { sun, sunCol, keep }) {
     return P.length > 0;
   }
 
-  function prepare(scene, camera, t) {
+  function prepare(scene: THREE.Scene, camera: THREE.Camera, t: number) {
     const on = P.length > 0;
     pass.uniforms.uOn.value = on ? 1 : 0;
     if (!on) return;
@@ -294,12 +306,12 @@ export function createDust(renderer, { sun, sunCol, keep }) {
     renderer.setRenderTarget(null);
     pass.uniforms.uDust.value = a.texture;
   }
-  function resize(nw, nh) {
+  function resize(nw: number, nh: number) {
     w = Math.max(2, nw); h = Math.max(2, nh);
     depthRT.setSize(w, h); a.setSize(w, h); b.setSize(w, h);
   }
   // Compiles the march with one puff, so the first hit does not stall.
-  function warm(scene, camera) {
+  function warm(scene: THREE.Scene, camera: THREE.Camera) {
     puff(0, -5, 0, 0.1, 0.1, 0.001, 0.05);
     prepare(scene, camera, 0);
     P.length = 0;

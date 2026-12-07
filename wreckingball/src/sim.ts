@@ -2,8 +2,50 @@
 // Units are metres and seconds. Y is up; the wall runs along z; the ball swings along x.
 // Contact physics follows Domino's finale tower: sphere sets and impulses.
 
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const lerp = (a, b, t) => a + (b - a) * t;
+export type Vec3 = [number, number, number];
+export type Pose7 = [number, number, number, number, number, number, number];
+export interface WallDim {
+  bl: number; bh: number; bw: number; joint: number;
+  mx: number; my: number; n: number; courses: number;
+  face: number; len: number; top: number;
+}
+export interface BallDim { r: number; mass: number; pivot: Vec3; len: number; rest: Vec3 }
+export interface Spot { c: number; y: number; z: number; half: boolean; end: boolean }
+export interface Fly { t0: number; from: Pose7; dur: number; spin: number }
+export interface Brick {
+  i: number; c: number; half: boolean; end: boolean;
+  hx: number; hy: number; hz: number; m: number; im: number; IX: number; IY: number; IZ: number; br: number;
+  home: Pose7;
+  x: number; y: number; z: number; qx: number; qy: number; qz: number; qw: number;
+  vx: number; vy: number; vz: number; wx: number; wy: number; wz: number;
+  st: number; still: number; age: number; touch: boolean; landed: number;
+  L: Vec3[]; rs: number; S: Float64Array; R: Float64Array;
+  under: Brick[]; fly: Fly | null; seed: number; snap?: Float64Array;
+}
+export interface Ball {
+  x: number; y: number; z: number; px: number; py: number; pz: number;
+  vx: number; vy: number; vz: number;
+  held: Vec3 | null; drag: number; hit: boolean; lift: { at: Vec3; t: number } | null; hitT: number; swing: number;
+}
+export type SimEvent =
+  | { type: 'hit'; v: number; x: number; y: number; z: number }
+  | { type: 'knock'; v: number; x: number; y: number; z: number; half: boolean }
+  | { type: 'land'; v: number; x: number; y: number; z: number; half: boolean; first: boolean }
+  | { type: 'loose'; x: number; y: number; z: number; half: boolean; v?: undefined }
+  | { type: 'lay'; x: number; y: number; z: number; c: number; half: boolean; v?: undefined }
+  | { type: 'lift'; x: number; y: number; z: number; v?: undefined }
+  | { type: 'grab'; v?: undefined; x?: undefined; y?: undefined; z?: undefined }
+  | { type: 'release'; v: number; x?: undefined; y?: undefined; z?: undefined };
+export interface Rebuild { q: Brick[]; next: number; gap: number }
+export interface Sim {
+  bricks: Brick[]; ball: Ball; events: SimEvent[];
+  t: number; n: number; acc: number; calm: boolean;
+  loose: number; out: number; quiet: number; rebuild: Rebuild | null;
+  grid: Map<number, Brick[]>; shake: number;
+}
+
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const G = 9.81;
 
 /* ---------- dimensions ---------- */
@@ -14,7 +56,7 @@ export const W = {
   mx: 0.225, my: 0.075,          // the module: length and course height
   n: 14, courses: 16,            // bricks along a course, and courses
   face: 0,                       // the wall's front face, x
-};
+} as WallDim;
 W.len = W.n * W.mx;
 W.top = W.courses * W.my;
 export const BALL = {
@@ -22,7 +64,7 @@ export const BALL = {
   mass: 1000,                    // kg; a full brick is 2.6 kg
   pivot: [-0.37, 7.5, 0],
   len: 6.85,
-};
+} as BallDim;
 BALL.rest = [BALL.pivot[0], BALL.pivot[1] - BALL.len, BALL.pivot[2]];
 const BRICK_KG = 2.6;
 
@@ -35,12 +77,12 @@ export const H = 1 / 240;
 /* ---------- wall layout ---------- */
 // Stretcher bond: every second course starts with a half brick.
 function layout() {
-  const out = [];
+  const out: Spot[] = [];
   for (let c = 0; c < W.courses; c++) {
     const odd = c & 1;
     const y = c * W.my + W.my / 2;
     let z = -W.len / 2;
-    const parts = odd ? [0.5, ...Array(W.n - 1).fill(1), 0.5] : Array(W.n).fill(1);
+    const parts: number[] = odd ? [0.5, ...Array(W.n - 1).fill(1), 0.5] : Array(W.n).fill(1);
     parts.forEach((p, k) => {
       const L = p * W.mx;
       out.push({ c, y, z: z + L / 2, half: p < 1, end: k === parts.length - 1 });
@@ -51,19 +93,19 @@ function layout() {
 }
 
 // A quaternion that turns the brick's length (local x) onto world z.
-const QWALL = [0, -Math.SQRT1_2, 0, Math.SQRT1_2];
+const QWALL: [number, number, number, number] = [0, -Math.SQRT1_2, 0, Math.SQRT1_2];
 
-function makeBrick(i, s) {
+function makeBrick(i: number, s: Spot): Brick {
   const hx = (s.half ? W.mx / 2 : W.mx) / 2, hy = W.my / 2, hz = W.bw / 2;
   const m = s.half ? 0.5 : 1;
   // Inverse inertia of a box, times the inverse mass.
   const IX = 12 / (m * (4 * hy * hy + 4 * hz * hz)), IY = 12 / (m * (4 * hx * hx + 4 * hz * hz)), IZ = 12 / (m * (4 * hx * hx + 4 * hy * hy));
   // Spheres fill the box: four along a full brick, two along a half, two across.
   const r = hy, sx = s.half ? [-hx + r, hx - r] : [-0.075, -0.025, 0.025, 0.075];
-  const L = [];
+  const L: Vec3[] = [];
   for (const x of sx) for (const z of [-(hz - r), hz - r]) L.push([x, 0, z]);
   const hx0 = W.face + hz;
-  const b = {
+  const b: Brick = {
     i, c: s.c, half: s.half, end: s.end, hx, hy, hz, m, im: 1 / m, IX, IY, IZ, br: Math.hypot(hx, hy, hz),
     home: [hx0, s.y, s.z, ...QWALL],
     x: hx0, y: s.y, z: s.z, qx: QWALL[0], qy: QWALL[1], qz: QWALL[2], qw: QWALL[3],
@@ -78,7 +120,7 @@ function makeBrick(i, s) {
   return b;
 }
 
-export function makeSim() {
+export function makeSim(): Sim {
   const spots = layout();
   const bricks = spots.map((s, i) => makeBrick(i, s));
   // Each brick rests on the bricks of the course below that it overlaps.
@@ -90,7 +132,7 @@ export function makeSim() {
       if (ov > 0.02) a.under.push(b);
     }
   }
-  const ball = {
+  const ball: Ball = {
     x: BALL.rest[0], y: BALL.rest[1], z: BALL.rest[2], px: BALL.rest[0], py: BALL.rest[1], pz: BALL.rest[2],
     vx: 0, vy: 0, vz: 0, held: null, drag: 12, hit: false, lift: null, hitT: -1, swing: 0,
   };
@@ -102,21 +144,21 @@ export function makeSim() {
 
 /* ---------- rigid body helpers ---------- */
 const IA = new Float64Array(3), IB = new Float64Array(3);
-function rotOf(p, M) {
+function rotOf(p: Brick, M: Float64Array) {
   const x = p.qx, y = p.qy, z = p.qz, w = p.qw;
   M[0] = 1 - 2 * (y * y + z * z); M[1] = 2 * (x * y - z * w); M[2] = 2 * (x * z + y * w);
   M[3] = 2 * (x * y + z * w); M[4] = 1 - 2 * (x * x + z * z); M[5] = 2 * (y * z - x * w);
   M[6] = 2 * (x * z - y * w); M[7] = 2 * (y * z + x * w); M[8] = 1 - 2 * (x * x + y * y);
 }
 // World inverse inertia times a vector: R I⁻¹ Rᵀ v.
-function iw(p, a, b, c, out) {
+function iw(p: Brick, a: number, b: number, c: number, out: Float64Array) {
   const R = p.R;
   const u = (R[0] * a + R[3] * b + R[6] * c) * p.IX, v = (R[1] * a + R[4] * b + R[7] * c) * p.IY, w = (R[2] * a + R[5] * b + R[8] * c) * p.IZ;
   out[0] = R[0] * u + R[1] * v + R[2] * w;
   out[1] = R[3] * u + R[4] * v + R[5] * w;
   out[2] = R[6] * u + R[7] * v + R[8] * w;
 }
-function spheres(p) {
+function spheres(p: Brick) {
   const M = p.R, S = p.S, L = p.L;
   for (let k = 0; k < L.length; k++) {
     const [lx, ly, lz] = L[k];
@@ -125,18 +167,18 @@ function spheres(p) {
     S[k * 3 + 2] = p.z + M[6] * lx + M[7] * ly + M[8] * lz;
   }
 }
-function wake(p) {
+function wake(p: Brick) {
   if (p.st === 1) return;
   p.st = 1; p.still = 0; p.age = 0; p.landed = 0;
   if (p.snap) p.snap.fill(0);
 }
-function rest(p) {
+function rest(p: Brick) {
   p.st = 2; p.vx = p.vy = p.vz = p.wx = p.wy = p.wz = 0;
 }
 
 // One impulse at a contact point, normal n from b to a. A null b is fixed.
 // Friction caps at mu times the normal impulse. Returns the closing speed.
-function impulse(a, b, cx, cy, cz, nx, ny, nz, e, mu) {
+function impulse(a: Brick, b: Brick | null, cx: number, cy: number, cz: number, nx: number, ny: number, nz: number, e: number, mu: number) {
   const rax = cx - a.x, ray = cy - a.y, raz = cz - a.z;
   let vx = a.vx + a.wy * raz - a.wz * ray, vy = a.vy + a.wz * rax - a.wx * raz, vz = a.vz + a.wx * ray - a.wy * rax;
   let rbx = 0, rby = 0, rbz = 0;
@@ -171,7 +213,7 @@ function impulse(a, b, cx, cy, cz, nx, ny, nz, e, mu) {
   }
   return -vn;
 }
-function apply(a, b, jx, jy, jz, rax, ray, raz, rbx, rby, rbz) {
+function apply(a: Brick, b: Brick | null, jx: number, jy: number, jz: number, rax: number, ray: number, raz: number, rbx: number, rby: number, rbz: number) {
   a.vx += jx * a.im; a.vy += jy * a.im; a.vz += jz * a.im;
   iw(a, ray * jz - raz * jy, raz * jx - rax * jz, rax * jy - ray * jx, IA);
   a.wx += IA[0]; a.wy += IA[1]; a.wz += IA[2];
@@ -183,8 +225,8 @@ function apply(a, b, jx, jy, jz, rax, ray, raz, rbx, rby, rbz) {
 
 /* ---------- broad phase ---------- */
 const CELL = 0.3;
-const key = (i, j, k) => (i + 512) * 1048576 + (j + 512) * 1024 + (k + 512);
-function hash(sim) {
+const key = (i: number, j: number, k: number) => (i + 512) * 1048576 + (j + 512) * 1024 + (k + 512);
+function hash(sim: Sim) {
   const g = sim.grid;
   for (const v of g.values()) v.length = 0;
   for (const b of sim.bricks) {
@@ -195,7 +237,7 @@ function hash(sim) {
     l.push(b);
   }
 }
-function near(sim, x, y, z, fn) {
+function near(sim: Sim, x: number, y: number, z: number, fn: (b: Brick) => void) {
   const i0 = Math.floor(x / CELL), j0 = Math.floor(y / CELL), k0 = Math.floor(z / CELL);
   for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (let k = k0 - 1; k <= k0 + 1; k++) {
     const l = sim.grid.get(key(i, j, k));
@@ -207,7 +249,7 @@ function near(sim, x, y, z, fn) {
 // Two bricks meet: every overlapping sphere pair is one contact.
 // The deepest pair pushes them apart; each pair trades impulses.
 const CPS = new Float64Array(8 * 7);
-function meet(sim, a, b) {
+function meet(sim: Sim, a: Brick, b: Brick) {
   const dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z, rr = a.br + b.br;
   if (dx * dx + dy * dy + dz * dz > rr * rr) return;
   const A = a.S, B = b.S, ra = a.rs, rb = b.rs, d0 = ra + rb;
@@ -254,7 +296,7 @@ function meet(sim, a, b) {
 }
 
 // The ground: each corner of the box below y = 0 kicks back.
-function ground(sim, p) {
+function ground(sim: Sim, p: Brick) {
   const M = p.R;
   let low = 0, hit = 0, lx = 0, lz = 0;
   for (let c = 0; c < 8; c++) {
@@ -280,7 +322,7 @@ function ground(sim, p) {
 
 // The ball meets a brick: the ball is heavy, so the brick takes the hit.
 // Returns the brick's closing speed.
-function ballMeets(sim, p) {
+function ballMeets(sim: Sim, p: Brick) {
   const b = sim.ball, S = p.S, d0 = BALL.r + p.rs;
   const dx = p.x - b.x, dy = p.y - b.y, dz = p.z - b.z, rr = BALL.r + p.br;
   if (dx * dx + dy * dy + dz * dz > rr * rr) return 0;
@@ -310,16 +352,17 @@ function ballMeets(sim, p) {
 }
 
 // A brick breaks out of the wall: mortar dust and a crack.
-function loosen(sim, p) {
+function loosen(sim: Sim, p: Brick) {
   sim.events.push({ type: 'loose', x: p.x, y: p.y, z: p.z, half: p.half });
 }
 
 /* ---------- the ball ---------- */
-function ballStep(sim, h) {
+function ballStep(sim: Sim, h: number) {
   const b = sim.ball, [px, py, pz] = BALL.pivot;
   if (b.held || b.lift) {
     // The hand or the crane holds the ball: it chases its target, heavy.
-    const t = b.held || b.lift.at;
+    const t = b.held || b.lift?.at;
+    if (!t) return;
     const k = 1 - Math.exp(-h * (b.held ? 22 : 9));
     const nx = lerp(b.x, t[0], k), ny = lerp(b.y, t[1], k), nz = lerp(b.z, t[2], k);
     b.vx = (nx - b.x) / h; b.vy = (ny - b.y) / h; b.vz = (nz - b.z) / h;
@@ -343,7 +386,7 @@ function ballStep(sim, h) {
 }
 
 /* ---------- step ---------- */
-function substep(sim) {
+function substep(sim: Sim) {
   const h = H, b = sim.ball;
   ballStep(sim, h);
   hash(sim);
@@ -390,7 +433,7 @@ function substep(sim) {
 }
 
 // A hard hit cracks the mortar round the contact; nearby bricks break loose.
-function shock(sim, x, y, z, v) {
+function shock(sim: Sim, x: number, y: number, z: number, v: number) {
   const b = sim.ball, r = 0.14 + 0.07 * v;
   const sp = Math.hypot(b.vx, b.vy, b.vz) || 1, dx = b.vx / sp, dy = b.vy / sp, dz = b.vz / sp;
   for (const p of sim.bricks) {
@@ -410,7 +453,7 @@ function shock(sim, x, y, z, v) {
 }
 
 // A brick in the wall with no brick in place under it drops.
-function support(sim) {
+function support(sim: Sim) {
   for (const p of sim.bricks) {
     if (p.st !== 0 || p.c === 0) continue;
     let held = false;
@@ -424,7 +467,7 @@ function support(sim) {
   }
 }
 
-function settle(sim, tick) {
+function settle(sim: Sim, tick: boolean) {
   sim.loose = 0;
   sim.out = 0;
   for (const p of sim.bricks) {
@@ -451,13 +494,13 @@ function settle(sim, tick) {
 /* ---------- the rebuild ---------- */
 // Loose bricks lay back into their courses, bottom course first.
 const FLY = 0.62, GAPT = 0.055;
-export function startRebuild(sim, fast = false) {
+export function startRebuild(sim: Sim, fast = false) {
   if (sim.rebuild || !sim.bricks.some(p => p.st === 2 || p.st === 1)) return false;
   const q = sim.bricks.filter(p => p.st !== 0).sort((a, b) => a.c - b.c || Math.abs(a.z) - Math.abs(b.z));
   sim.rebuild = { q, next: sim.t + 0.1, gap: fast ? GAPT * 0.6 : GAPT };
   return true;
 }
-function rebuildStep(sim) {
+function rebuildStep(sim: Sim) {
   const r = sim.rebuild;
   if (!r) return;
   // Launch the next brick once it rests; a brick still moving waits its turn.
@@ -472,7 +515,7 @@ function rebuildStep(sim) {
   }
   if (!r.q.length && !sim.bricks.some(p => p.st === 3)) sim.rebuild = null;
 }
-function launch(sim, p) {
+function launch(sim: Sim, p: Brick) {
   p.st = 3;
   p.fly = { t0: sim.t, from: [p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw], dur: sim.calm ? 0.4 : FLY * (0.9 + Math.random() * 0.2), spin: (Math.random() - 0.5) * 2 };
   sim.events.push({ type: 'lift', x: p.x, y: p.y, z: p.z });
@@ -482,10 +525,10 @@ function launch(sim, p) {
     if (Math.abs(q.x - p.x) < 0.3 && Math.abs(q.z - p.z) < 0.3 && q.y - p.y < 0.2) wake(q);
   }
 }
-const ease = u => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-function flights(sim) {
+const ease = (u: number) => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+function flights(sim: Sim) {
   for (const p of sim.bricks) {
-    if (p.st !== 3) continue;
+    if (p.st !== 3 || !p.fly) continue;
     const f = p.fly, u = clamp((sim.t - f.t0) / f.dur), h = p.home, a = f.from;
     const e = ease(u);
     // The path rises over the wall's line and drops into its slot.
@@ -509,7 +552,7 @@ function flights(sim) {
 }
 
 /* ---------- public ---------- */
-export function step(sim, dt) {
+export function step(sim: Sim, dt: number) {
   sim.acc = Math.min(sim.acc + dt, H * 10);
   let ran = 0;
   while (sim.acc >= H) {
@@ -535,7 +578,7 @@ export function step(sim, dt) {
 }
 
 // The hand takes the ball. The target lies on the swing plane.
-export function hold(sim, x, y) {
+export function hold(sim: Sim, x: number, y: number) {
   const b = sim.ball;
   b.lift = null;
   const [px, py] = BALL.pivot;
@@ -545,7 +588,7 @@ export function hold(sim, x, y) {
   dx = Math.sin(a) * BALL.len; dy = -Math.cos(a) * BALL.len;
   b.held = [px + dx, py + dy, BALL.pivot[2]];
 }
-export function letGo(sim) {
+export function letGo(sim: Sim) {
   const b = sim.ball;
   if (!b.held) return;
   b.held = null;
@@ -557,7 +600,7 @@ export function letGo(sim) {
   sim.events.push({ type: 'release', v: s });
 }
 // The crane pulls the ball back by an angle, then lets it go.
-export function lift(sim, ang) {
+export function lift(sim: Sim, ang: number) {
   const b = sim.ball;
   if (b.held) return;
   const [px, py, pz] = BALL.pivot;
@@ -565,7 +608,7 @@ export function lift(sim, ang) {
   b.hit = false;
   b.drag = 12;
 }
-export function liftTick(sim, dt) {
+export function liftTick(sim: Sim, dt: number) {
   const b = sim.ball;
   if (!b.lift) return;
   b.lift.t += dt;
@@ -576,13 +619,13 @@ export function liftTick(sim, dt) {
     sim.events.push({ type: 'release', v: 0 });
   }
 }
-export function busy(sim) {
+export function busy(sim: Sim) {
   const b = sim.ball;
   const sp = Math.hypot(b.vx, b.vy, b.vz), off = Math.hypot(b.x - BALL.rest[0], b.y - BALL.rest[1]);
   return !!(b.held || b.lift || sim.loose || sim.rebuild || sp > 0.004 || off > 0.002 || sim.shake > 0 || (sim.out && !sim.rebuild));
 }
 // A frozen ball: a tiny residual swing comes to rest.
-export function park(sim) {
+export function park(sim: Sim) {
   const b = sim.ball, sp = Math.hypot(b.vx, b.vy, b.vz), off = Math.hypot(b.x - BALL.rest[0], b.y - BALL.rest[1], b.z - BALL.rest[2]);
   if (!b.held && !b.lift && sp < 0.004 && off < 0.002) { b.vx = b.vy = b.vz = 0; [b.x, b.y, b.z] = BALL.rest; }
 }
