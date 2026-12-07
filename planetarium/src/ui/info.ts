@@ -8,6 +8,7 @@ import { TOY, stage } from '../setup.ts';
 import { CARD_ROWS, FACTS, type BodyKey } from '../facts.ts';
 import { WORLDS, isWorld } from '../world/bodies.ts';
 import { worldOrbit, moonOrbit } from './orbit.ts';
+import { orbitsOf } from '../world/moons.ts';
 import { farOrbit } from './farorbit.ts';
 import { starOf } from '../world/far.ts';
 
@@ -23,6 +24,9 @@ export function makeInfo(o: { style: () => string; cover: () => { top: number; b
       // A far world shows its own star and orbit.
       const star = isWorld(id) ? starOf(id) : null;
       if (star && isWorld(id)) return farOrbit(star, WORLDS[id].au, WORLDS[id].colour);
+      // A moon past the Moon shows its world's moons, this one lit.
+      const orb = isWorld(id) ? orbitsOf(id) : null;
+      if (orb && isWorld(id)) return moonOrbit(orb.km, orb.lit, WORLDS[id].colour);
       // The Moon is a world too, so its check comes first.
       return id === 'moon' ? moonOrbit([384400], 0, FACTS.moon.colour ?? '#fff') : isWorld(id) ? worldOrbit(WORLDS[id].au, WORLDS[id].colour) : null;
     },

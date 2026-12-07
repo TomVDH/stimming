@@ -16,6 +16,8 @@ import { makeUranus } from './world/uranus.ts';
 import { makeJupiter } from './world/jupiter.ts';
 import { makeVenus } from './world/venus.ts';
 import { angleOf, moonAngle, moonDir, placeSystem } from './world/system.ts';
+import { makeTitan } from './world/titan.ts';
+import { placeMoonGlobes, rideOrbit, turnWorldOf } from './world/moonview.ts';
 import { makeSun } from './world/sun.ts';
 import { makeFar, starOf } from './world/far.ts';
 import { GLIDE_MS, makeRig, type Stops } from './view/rig.ts';
@@ -63,6 +65,8 @@ try {
   const saturn = makeSaturn(SUN, WORLDS.saturn);
   const uranus = makeUranus(Math.sign(WORLDS.uranus.dayH));
   const venus = makeVenus(Math.sign(WORLDS.venus.dayH));
+  // Titan's haze hides its ground in visible light.
+  const titan = makeTitan(SUN);
   // The far worlds glow by their own heat; their stars light them.
   const far = makeFar(SUN);
   const jupiter = makeJupiter();
@@ -71,7 +75,7 @@ try {
   view.scene.add(turner);
   const globes = {} as Record<WorldId, Globe>;
   for (const id of Object.keys(WORLDS) as WorldId[]) {
-    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'uranus' ? uranus.material : id === 'venus' ? venus.material : far.material(id));
+    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'titan' ? titan.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'uranus' ? uranus.material : id === 'venus' ? venus.material : far.material(id));
     globes[id].group.visible = homeOf(id) === homeOf(state.world);
     turner.add(globes[id].group);
   }
@@ -109,7 +113,8 @@ try {
   // Earth and the Moon stand where today's phase puts them, then move on Earth's clock.
   const day0 = Date.now();
   const system = () => {
-    if (homeOf(state.world) !== 'earth') return;
+    // Other worlds' moons stand on their orbits, on the world's clock.
+    if (homeOf(state.world) !== 'earth') { placeMoonGlobes(globes, homeOf(state.world), state.world, time[homeOf(state.world)]); return; }
     const a = moonAngle(angleOf([SUN.x, SUN.y, SUN.z]), day0, time.earth);
     const p = placeSystem(state.world === 'moon' ? 'moon' : 'earth', moonDir(a));
     for (const id of ['earth', 'moon'] as const) {
@@ -179,16 +184,18 @@ try {
     venus.update(time.venus);
     // A far world's winds blow on its own true clock.
     far.update(state.world, time[state.world]);
-    // On the Moon, Earth turns on in the sky.
-    if (state.world === 'moon') globes.earth.spin.rotation.y += 2 * Math.PI * sec / (WORLDS.earth.dayH * 3600);
+    // On a moon, its world turns on in the sky.
+    turnWorldOf(globes, state.world, sec);
     system();
     clockOn = info.clock.tick(state.world, clockState());
     rig.step(dt, pace);
+    // On a moon the eye rides the orbit, so its world holds its place.
+    rideOrbit(view.camera, globes, state.world, FULL_LENS);
     // A drag hands the view back from a cut.
     if (cut && rig.turn.dragging) leaveCut();
     if (cut) placeCut(cut);
     const hw = homeOf(state.world), { w, h } = view.frame();
-    points.update({ list: SATS[hw], worldKm: WORLDS[hw].rKm, group: globes[hw].group, camera: view.camera, sun: SUN, t: time[hw], z: rig.cam.z, w, h, off: cut !== null });
+    points.update({ list: WORLDS[state.world].parent ? undefined : SATS[hw], worldKm: WORLDS[hw].rKm, group: globes[hw].group, camera: view.camera, sun: SUN, t: time[hw], z: rig.cam.z, w, h, off: cut !== null });
     sun.update(view.camera, g.spin, WORLDS[state.world].au, state.world === 'earth' ? air : null, n('sun'), starOf(state.world));
   };
   const loop = createLoop(view, step, () => rig.busy(), () => clockOn);

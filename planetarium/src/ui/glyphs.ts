@@ -35,6 +35,8 @@ const DRAW: Record<WorldId, () => string> = {
   // The ring stands near upright: the world lies on its side.
   uranus: () => ring(32, 32, 28, 10, 76, false) + body(32, 32, 16) + ring(32, 32, 28, 10, 76, true),
   moon: () => body(32, 32, 19) + craters([[40, 38, 4.5], [30, 45, 3], [45, 27, 2.5]]),
+  // A thin haze shell stands off the disc.
+  titan: () => `<circle cx="32" cy="32" r="23" stroke="${I}" stroke-width="1.6" opacity="0.45"/>` + body(32, 32, 19),
   // A glow round the world: it shines by its own heat.
   kelt9b: () => `<circle cx="32" cy="32" r="27" stroke="${I}" stroke-width="3" opacity="0.3"/>` + body(32, 32, 20),
   // A coal-dark disc in outline; a dim ember where its star stands.

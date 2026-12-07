@@ -5,7 +5,7 @@
 // Jupiter's radii are Wikipedia's: 71,488 km by 66,842 km.
 // Distances are the semi-major axes Wikipedia gives.
 
-export type WorldId = 'venus' | 'earth' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'kelt9b' | 'tres2b';
+export type WorldId = 'venus' | 'earth' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b';
 
 export interface World {
   id: WorldId;
@@ -40,6 +40,9 @@ export const WORLDS: Record<WorldId, World> = {
   uranus: { id: 'uranus', name: 'Uranus', group: 'Ice giants', colour: 'oklch(0.85 0.06 205)', rKm: 25559, flat: 0.97707, tilt: 82.23, dayH: -17.247864, au: 19.191 },
   // The Moon's day is its sidereal month; its tilt is to the ecliptic.
   moon: { id: 'moon', name: 'Moon', group: 'Rocky', colour: 'oklch(0.86 0.01 90)', rKm: 1738.1, flat: 0.99879, tilt: 1.54, dayH: 655.72, au: 1, parent: 'earth' },
+  // Titan keeps one face to Saturn: its day is its orbit.
+  // Its axis is Saturn's, within 0.35 degrees.
+  titan: { id: 'titan', name: 'Titan', group: 'Giants', colour: 'oklch(0.8 0.1 70)', rKm: 2575.1, flat: 0.9997, tilt: 26.73, dayH: 382.69, au: 9.583, parent: 'saturn' },
   // Far worlds: the NASA Exoplanet Archive's composite table, December 2026.
   // A world locked to its star turns once a year; its tilt is taken as 0.
   kelt9b: { id: 'kelt9b', name: 'KELT-9b', group: 'Far worlds', colour: 'oklch(0.8 0.13 55)', rKm: 138409, flat: 1, tilt: 0, dayH: 35.547, au: 0.03368 },
@@ -52,7 +55,7 @@ export const ORDER: WorldId[] = ['venus', 'earth', 'jupiter', 'saturn', 'uranus'
 export const isWorld = (v: string | null): v is WorldId => v !== null && v in WORLDS;
 
 // Each world's moons, in order out from it.
-export const MOONS: Partial<Record<WorldId, WorldId[]>> = { earth: ['moon'] };
+export const MOONS: Partial<Record<WorldId, WorldId[]>> = { earth: ['moon'], saturn: ['titan'] };
 // The tray entry a body sits under: a moon's world, or itself.
 export const homeOf = (id: WorldId): WorldId => WORLDS[id].parent ?? id;
 

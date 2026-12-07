@@ -5,11 +5,12 @@
 // Far worlds: the NASA Exoplanet Archive's composite table, checked against Wikipedia.
 // KELT-9b's numbers are Borsa and others (2019); its temperatures are Wikipedia's.
 // Jupiter's radius and moon count: Wikipedia, December 2026.
+// Titan: Wikipedia, December 2026.
 // compare: the body's equatorial radius in Earth's.
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'venus' | 'earth' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'kelt9b' | 'tres2b';
+export type BodyKey = 'venus' | 'earth' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -50,6 +51,13 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
     rows: [['radius', '0.27 R⊕, 1,738 km at the equator'], ['mass', '0.0123 M⊕'], ['distance', '384,400 km from Earth'],
       ['orbit', '27.3 d, one face to Earth'], ['tilt', '6.7° to its orbit']],
     wiki: 'https://en.wikipedia.org/wiki/Moon', colour: 'oklch(0.86 0.01 90)', compare: 1738.1 / R_EARTH,
+  },
+  titan: {
+    id: 'titan', name: 'Titan', type: 'moon of Saturn', place: 'Saturn VI', latin: null,
+    rows: [['radius', '0.40 R⊕, 2,575 km'], ['mass', '0.0225 M⊕'], ['distance', '1,221,870 km from Saturn'],
+      ['orbit', '15.9 d, one face to Saturn'], ['air', '1.45 bar, nitrogen with a little methane'],
+      ['surface', '−179.5 °C'], ['found', '1655, by Christiaan Huygens']],
+    wiki: 'https://en.wikipedia.org/wiki/Titan_(moon)', colour: WORLDS.titan.colour, compare: WORLDS.titan.rKm / R_EARTH,
   },
   kelt9b: {
     id: 'kelt9b', name: 'KELT-9b', type: 'ultra-hot Jupiter', place: 'round KELT-9', latin: null,

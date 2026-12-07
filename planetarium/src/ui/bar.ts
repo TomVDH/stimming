@@ -18,8 +18,11 @@ const item = (id: WorldId, group = WORLDS[id].group) => {
   return { value: id, label: w.name, group, colour: w.colour, size: sizeOf(w.rKm), preview: glyph(id), aria: w.name };
 };
 const TRAY = ORDER.map(id => item(id));
-// The ribbon's items stand from the start: Earth is the one world with moons yet.
-const MOON_TRAY = [item('earth', 'World'), ...(MOONS.earth ?? []).map(id => item(id, 'Moons'))];
+// A tray fixes its items when the bar is built, so each world with moons has its own.
+// Earth's keeps the verb 'moons'; another world's is 'moons_<id>'.
+const MOON_WORLDS = Object.keys(MOONS) as WorldId[];
+const moonVerb = (w: WorldId) => w === 'earth' ? 'moons' : `moons_${w}`;
+const moonTray = (w: WorldId) => [item(w, 'World'), ...(MOONS[w] ?? []).map(id => item(id, 'Moons'))];
 
 const TURN_ICON = '<svg class="pl-turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.8v3.4h-3.4"/></svg>';
 const rateLabel = () => `${TURN_ICON}<span>${RATES.find(r => r[0] === state.rate)?.[1] ?? ''}</span>`;
@@ -159,10 +162,15 @@ export const ui = initPage({ id: TOY, bar: {
       onOpen: (on: boolean) => H.tray(on),
     } },
     // A world with moons shows this; the ribbon holds the world and its moons.
-    { verb: 'moons', label: 'Moons', key: 'M', onPress: () => trayOf('moons')?.toggle(), tray: {
-      ribbon: true, title: 'Moons', options: MOON_TRAY, closeKey: 'M', get: () => state.world, onPick: (v: string) => pickWorld(v as WorldId),
+    // M opens the shown world's ribbon.
+    { verb: 'moons', label: 'Moons', key: 'M', onPress: () => trayOf(moonVerb(homeOf(state.world)))?.toggle(), tray: {
+      ribbon: true, title: 'Moons', options: moonTray('earth'), closeKey: 'M', get: () => state.world, onPick: (v: string) => pickWorld(v as WorldId),
       onOpen: (on: boolean) => H.tray(on),
     } },
+    ...MOON_WORLDS.filter(w => w !== 'earth').map(w => ({ verb: moonVerb(w), label: 'Moons', onPress: () => trayOf(moonVerb(w))?.toggle(), tray: {
+      ribbon: true, title: 'Moons', options: moonTray(w), closeKey: 'M', get: () => state.world, onPick: (v: string) => pickWorld(v as WorldId),
+      onOpen: (on: boolean) => H.tray(on),
+    } })),
     { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate() },
     { verb: 'info', label: 'Info', key: 'I', onPress: () => H.info() },
   ],
@@ -246,11 +254,11 @@ const trayOf = (verb: string): Tray | null => {
 };
 // The open tray, else the world tray.
 export function tray(): Tray | null {
-  const m = trayOf('moons');
+  const m = trayOf(moonVerb(homeOf(state.world)));
   return m?.isOpen ? m : trayOf('world');
 }
-// Moons shows only on a world that has moons.
-const syncMoons = () => { const a = ui.action('moons'); if (a) a.hidden = !MOONS[homeOf(state.world)]; };
+// Each world's Moons shows only on that world and its moons.
+const syncMoons = () => { for (const w of MOON_WORLDS) { const a = ui.action(moonVerb(w)); if (a) a.hidden = homeOf(state.world) !== w; } };
 syncMoons();
 const setLabel = (verb: string, html: string) => { const a = ui.action(verb); if (a) a.label = html; };
 
@@ -261,7 +269,7 @@ export function pickWorld(id: WorldId) {
   setLabel('world', worldLabel());
   syncMoons();
   trayOf('world')?.sync();
-  trayOf('moons')?.sync();
+  for (const w of MOON_WORLDS) trayOf(moonVerb(w))?.sync();
   H.world(id);
 }
 
