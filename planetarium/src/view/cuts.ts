@@ -99,6 +99,12 @@ export const CUTS: Partial<Record<WorldId, Cut[]>> = {
     // Behind it, 6.4 degrees off its star, as its orbit's tilt to Earth: it grazes the star's edge.
     { id: 'graze', label: 'Grazing its star', eye: [180, 6.43, 14], lens: 44 },
   ],
+  ltt9779b: [
+    // The bright day side head on, LTT 9779 behind the camera.
+    { id: 'day', label: 'Day side', eye: [10, 12, 4.2], lens: 32 },
+    // Near its star's line: a bright crescent beside the star's wide disc.
+    { id: 'crescent', label: 'Crescent by its star', eye: [150, 8, 5], lens: 36 },
+  ],
 };
 
 const DEG = Math.PI / 180;

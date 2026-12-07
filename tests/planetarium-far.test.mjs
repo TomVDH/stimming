@@ -29,6 +29,10 @@ test('starAngle: TrES-2 spans about 17 degrees from TrES-2b', () => {
   near(2 * starAngle(STARS.tres2, 0.03568) / DEG, 16.8, 0.1);
 });
 
+test('starAngle: LTT 9779 spans about 30 degrees from LTT 9779b', () => {
+  near(2 * starAngle(STARS.ltt9779, 0.01679) / DEG, 30.5, 0.2);
+});
+
 test("exposure: a white card's unit keeps KELT-9b's approved look within 0.3%", () => {
   // Before: light times 1.45 times L^-0.4. Now: light over W, times 1.12, times (L over W)^-0.4.
   const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];

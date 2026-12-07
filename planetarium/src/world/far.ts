@@ -6,7 +6,7 @@ import { WORLDS, axisOf, type WorldId } from './bodies.ts';
 import { STARS, type Star, type StarId } from './stars.ts';
 import { makeLocked, type Locked } from './locked.ts';
 
-export type FarId = 'kelt9b' | 'tres2b';
+export type FarId = 'kelt9b' | 'tres2b' | 'ltt9779b';
 
 type Far = { star: StarId; day: number; night: number; albedo: number; jet: number };
 
@@ -19,6 +19,8 @@ export const FAR: Record<FarId, Far> = {
   // Night side: not measured; a hot Jupiter's usual.
   // Albedo: the best fit is 0.04%, the limit under 1% (Kipping and Spiegel, 2011).
   tres2b: { star: 'tres2', day: 1873, night: 1000, albedo: 0.0004, jet: 4 },
+  // Day side 2,260 K; night side under 1,330 K. Albedo 0.73: silicate clouds (CHEOPS, 2025).
+  ltt9779b: { star: 'ltt9779', day: 2260, night: 1000, albedo: 0.73, jet: 4 },
 };
 
 export const isFar = (id: WorldId): id is FarId & WorldId => id in FAR;

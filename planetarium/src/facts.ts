@@ -12,7 +12,7 @@
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b';
+export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'moon' | 'titan' | 'kelt9b' | 'tres2b' | 'ltt9779b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -90,6 +90,14 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
       ['star', 'TrES-2: Sun-like, about 5,850 K, 1.12 times the Sun\'s width'], ['from Earth', '704 light years, in Draco'],
       ['found', '2006, by the TrES survey\'s small telescopes']],
     wiki: 'https://en.wikipedia.org/wiki/TrES-2b', colour: WORLDS.tres2b.colour, compare: WORLDS.tres2b.rKm / R_EARTH,
+  },
+  ltt9779b: {
+    id: 'ltt9779b', name: 'LTT 9779b', type: 'ultra-hot Neptune', place: 'round LTT 9779', latin: null,
+    rows: [['radius', '4.72 R⊕, 30,105 km'], ['mass', '29.3 M⊕'], ['distance', '0.0168 AU from LTT 9779, 2.51 million km'],
+      ['year', '0.792 d, 19 h'], ['day', '0.792 d, one face to its star'], ['heat', 'day side 2,260 K, night side under 1,330 K'],
+      ['star', 'LTT 9779: Sun-like, about 5,440 K, a little smaller than the Sun'], ['from Earth', '264 light years, in Sculptor'],
+      ['found', '2020, by NASA\'s TESS satellite']],
+    wiki: 'https://en.wikipedia.org/wiki/LTT_9779_b', colour: WORLDS.ltt9779b.colour, compare: WORLDS.ltt9779b.rKm / R_EARTH,
   },
 };
 
