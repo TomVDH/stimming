@@ -10,6 +10,7 @@ import { SHADE_GLSL } from '../../shared/clouddeck.js';
 import { SHORE } from './island.ts';
 import { U } from './setup.ts';
 import { deck } from './sky.ts';
+import { camera } from './view.ts';
 
 // The calm sea stands below the quay tops.
 export const WATER_Y = -1.5;
@@ -70,7 +71,7 @@ const FS = /* glsl */`
 uniform sampler2D tDiffuse;
 uniform mat4 textureMatrix;
 uniform vec3 uFogC, uCam, uSky, uKeyC, uKeyD;
-uniform float uHaze, uHs, uReach, uFogD, uFogH;
+uniform float uHaze, uHs, uReach, uFogD, uFogH, uRain, uSeaT, uFocal;
 uniform vec3 uFogL;
 varying vec4 vUv;
 varying vec3 vW;
@@ -108,7 +109,13 @@ void main() {
   vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
   float rough = smoothstep(0.35, 0.7, vn(wq * vec2(0.006, 0.02)) * 0.6 + vn(wq * vec2(0.02, 0.07)) * 0.4);
   rough = mix(0.5, rough, far1);
+  // Rain dimples the slick water, so the mirror goes soft.
+  rough = max(rough, uRain * 0.7);
   float sig2 = 0.0004 + rough * 0.006 + ((1.0 - far2) * 0.004 + (1.0 - far1) * 0.006) * uHs;
+  // Rain rings show near a low eye; far off they only roughen the water.
+  vec2 rs = wtRings(vP, uSeaT, wtFoot(dist, max(-d.y, 0.0), uFocal), uRain, 0.6, sig2);
+  n = normalize(n + vec3(-rs.x, 0.0, -rs.y));
+  nF = normalize(nF + vec3(-rs.x, 0.0, -rs.y));
   // Slick water mirrors at a low angle; ruffled water mirrors less, and wider.
   float F = (0.02 + 0.98 * pow(1.0 - max(dot(-d, n), 0.0), 5.0)) * mix(1.0, 0.55, rough);
   vec3 r = reflect(d, n);
@@ -159,6 +166,7 @@ const seaU = {
   uC0: { value: null as unknown }, uC1: { value: null as unknown }, uC2: { value: null as unknown },
   uSizes: { value: new Vector3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size) },
   uChopK: { value: 1 }, uHs: { value: 1 }, uReach: { value: SEA.reach },
+  uRain: { value: 0 }, uSeaT: { value: 0 }, uFocal: { value: 1000 },
 };
 Object.assign(mat.uniforms, seaU, { uFogC: U.uFogC, uCam: U.uCam, uSky: U.uSky, uHaze: U.uHaze, uFogD: U.uFogD, uFogH: U.uFogH, uFogL: U.uFogL, uKeyC: U.uKeyC, uKeyD: U.uKeyD }, deck.shadeU);
 
@@ -182,10 +190,16 @@ export function runSea(renderer: WebGLRenderer) {
     stale = false;
     ranAt = NaN;
   }
+  // The rings need the focal length in pixels: half the frame over tan of half the view.
+  mat.uniforms.uSeaT.value = SEA.time;
+  mat.uniforms.uFocal.value = renderer.getContext().drawingBufferHeight * 0.5 / Math.tan(camera.fov * Math.PI / 360);
   if (SEA.time === ranAt) return;
   fft.run(SEA.time, Number.isNaN(ranAt) ? 0 : Math.max(0, SEA.time - ranAt), mat.uniforms.uChopK.value, foamLife);
   ranAt = SEA.time;
 }
+
+// Rain on the sea, 0 to 1: weather()'s rings.
+export const rainSea = (k: number) => { mat.uniforms.uRain.value = k; };
 
 // The reflection keeps the canvas's own size.
 export const sizeWater = (w: number, h: number) => { water.getRenderTarget().setSize(w, h); };

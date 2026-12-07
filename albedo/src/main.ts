@@ -10,7 +10,8 @@ import { makeCity } from './city.ts';
 import { MAP, streetsOnIsland } from './island.ts';
 import type { MapKey } from './island.ts';
 import { aim, CAM, camera, resize, setTop, viewJSON } from './view.ts';
-import { retuneSea, runSea, SEA, sizeWater, water } from './water.ts';
+import { drawRain, freeRain, setRain } from './rain.ts';
+import { retuneSea, rainSea, runSea, SEA, sizeWater, water } from './water.ts';
 import type { CamKey } from './view.ts';
 
 const scene = new Scene();
@@ -24,6 +25,7 @@ const draw = () => {
   CLOUD.uCdTex.value = deck.texture();
   renderer.getDrawingBufferSize(CLOUD.uCdRes.value);
   renderer.render(scene, camera);
+  drawRain(renderer, camera, SEA.time, CLOUD.uCdRes.value.x / CLOUD.uCdRes.value.y);
 };
 watchMirror(camera);
 // High quality marches at half size with 40 steps; Standard at a third with 28.
@@ -72,6 +74,10 @@ const setWeather = (k: number, fog = AIR_NOW.fog) => {
   FOG.d = w.fogD; FOG.h = w.fogH; FOG.sunK = w.sunK;
   THICK.k = w.haze / weather(WEATHER0).haze;
   CLOUD.uCover.value = w.clouds;
+  // The calm opening stays dry: rain starts above it.
+  const w0 = weather(WEATHER0), dry = (v: number, v0: number) => Math.max(0, (v - v0) / (1 - v0));
+  setRain(dry(w.air, w0.air), w.wind);
+  rainSea(dry(w.rings, w0.rings));
   deck.cover(w.clouds);
   light();
 };
@@ -143,7 +149,7 @@ onQuality(() => { fit(); deckQuality(); redraw(); });
 // A lost context waits; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); });
 canvas.addEventListener('webglcontextrestored', () => { retuneSea(); redraw(); });
-addEventListener('pagehide', () => { city?.free(); deck.dispose(); water.dispose(); renderer.dispose(); });
+addEventListener('pagehide', () => { city?.free(); freeRain(); deck.dispose(); water.dispose(); renderer.dispose(); });
 
 (async () => {
   const step = buildSteps(3, ['The city', 'The shaders', 'The first frame']);
