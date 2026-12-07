@@ -8,7 +8,7 @@ import { glyph } from './glyphs.ts';
 import { CARD_STYLES } from '../../../shared/catalog/card.js';
 import { CUTS } from '../view/cuts.ts';
 import { DEV_ROWS, readRows } from '../../../shared/devrows.js';
-import { PROBE_LOOKS, probeExport, probeLook, probeUniforms, type ProbeNumbers } from '../../../shared/probecam.js';
+import { PROBE_LOOKS, probeExport, probeFlat, probeLook, probeUniforms, type ProbeNumbers } from '../../../shared/probecam.js';
 
 // A world's size in the tray, on a log scale of its radius.
 const sizeOf = (rKm: number) => Math.min(1, Math.max(0, 0.25 + 0.75 * (Math.log10(rKm / 6378) + 1.15) / 2.2));
@@ -51,17 +51,20 @@ const HINTS: Record<string, string> = {
 };
 
 
-// The probe camera's Dev knobs, as readRows() fills them.
+// The probe camera's Dev rows: four groups, each a DEV_ROWS module.
+const PROBE_MODS = ['probe', 'probeTone', 'probeFilm', 'probeFaults'] as const;
+// The rows' values, as readRows() fills them.
 const probeKnobs: Record<string, number> = {};
+const readProbe = () => { for (const m of PROBE_MODS) readRows(ui, m, probeKnobs); };
 // The picked probe camera's numbers; null is off.
 export function probeNow(): ProbeNumbers | null {
-  readRows(ui, 'probe', probeKnobs);
+  readProbe();
   const look = probeLook(String(ui.setting('probe')?.value ?? 'off'));
   return look ? probeUniforms(look, probeKnobs) : null;
 }
 
 // Each camera keeps its own Dev knobs (Tom, 2026-12-06): "edit per preset".
-const KNOBS_KEY = `stimming.${TOY}.probe.cameras`;
+const KNOBS_KEY = `stimming.${TOY}.probe.presets`;
 const knobStore = (): Record<string, Record<string, number>> => {
   try { return JSON.parse(localStorage.getItem(KNOBS_KEY) ?? '{}'); } catch { return {}; }
 };
@@ -72,28 +75,31 @@ let shown = 'off';
 // Saves the sliders under the camera they show.
 function keepKnobs() {
   if (shown === 'off') return;
-  readRows(ui, 'probe', probeKnobs);
+  readProbe();
   const all = knobStore();
   all[shown] = { ...probeKnobs };
   try { localStorage.setItem(KNOBS_KEY, JSON.stringify(all)); } catch { /* storage is optional */ }
 }
-// Picks a camera from Settings or Dev; its own knobs fill the sliders.
-// A camera with no saved knobs gets the defaults.
+// Fills the rows with the camera's saved values, else its preset.
+function loadKnobs(cam: string) {
+  const look = probeLook(cam);
+  if (!look) return;
+  const own = { ...probeFlat(look), ...knobStore()[cam] };
+  for (const m of PROBE_MODS) for (const [id, , , , , value] of DEV_ROWS[m].rows) row(`${m}.${id}`)?.set(own[id] ?? value);
+}
+// Picks a camera from Settings or Dev; its own values fill the rows.
 function pickProbe(cam: string) {
   keepKnobs();
   shown = cam;
   row('probe')?.set(cam);
   row('probeCam')?.set(cam);
-  if (cam !== 'off') {
-    const own = knobStore()[cam] ?? {};
-    for (const [id, , , , , value] of DEV_ROWS.probe.rows) row(`probe.${id}`)?.set(own[id] ?? value);
-  }
+  loadKnobs(cam);
   H.post();
 }
 
 // Copies the picked camera's parameters, then saves them as a file.
 function exportProbe() {
-  readRows(ui, 'probe', probeKnobs);
+  readProbe();
   const look = probeLook(String(ui.setting('probe')?.value ?? 'off')) ?? PROBE_LOOKS[0];
   const text = JSON.stringify(probeExport(look, probeKnobs), null, 2) + '\n';
   navigator.clipboard?.writeText(text).catch(() => {});
@@ -154,9 +160,9 @@ export const ui = initPage({ id: TOY, bar: {
     { type: 'choice', id: 'probeCam', group: DEV_ROWS.probe.group, label: 'Camera', hint: 'The camera these rows tune; each camera keeps its own.', value: 'off',
       options: PROBE_OPTIONS, onPick: (v: string) => pickProbe(v) },
     // The module's own rows, as moduleRows() builds them, typed for the bar.
-    ...DEV_ROWS.probe.rows.map(([id, label, min, max, step, value, hint]) => ({
-      type: 'slider' as const, id: `probe.${id}`, group: DEV_ROWS.probe.group, label, hint, min, max, step, value, persist: true,
-      onInput: () => { keepKnobs(); H.post(); } })),
+    ...PROBE_MODS.flatMap(m => DEV_ROWS[m].rows.map(([id, label, min, max, step, value, hint]) => ({
+      type: 'slider' as const, id: `${m}.${id}`, group: DEV_ROWS[m].group, label, hint, min, max, step, value, persist: true,
+      onInput: () => { keepKnobs(); H.post(); } }))),
     { type: 'button', id: 'probeJson', group: DEV_ROWS.probe.group, label: 'Export', hint: 'Copies and saves the camera\u2019s parameters as JSON.', text: 'JSON', onClick: () => exportProbe() },
     // Each world's camera cuts; C steps the shown world's.
     ...(Object.keys(CUTS) as WorldId[]).map(w => ({
@@ -177,9 +183,10 @@ export const ui = initPage({ id: TOY, bar: {
   ],
 } });
 
-// The Dev row starts on the stored pick; the sliders already hold its knobs.
+// The Dev row starts on the stored pick; the rows take its values.
 shown = String(row('probe')?.value ?? 'off');
 row('probeCam')?.set(shown);
+loadKnobs(shown);
 
 type Tray = { open(on?: boolean): void; toggle(): void; sync(): void; readonly isOpen: boolean };
 // The tray's handle comes with the Signal bar; before then there is none.

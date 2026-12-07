@@ -2,7 +2,7 @@
 // Plan: docs/plans/probe-optics.md.
 // probecam-tsl.ts draws them on WebGPURenderer.
 // A GLSL twin for raw WebGL2 reads the same table.
-// probeUniforms() turns a look and the Dev knobs into the shader's numbers.
+// probeFlat() turns a preset into Dev row values; probeUniforms() turns them into the shader's numbers.
 // Both paths read it, so both get the same numbers.
 // Counts are steps of an 8-bit frame. Sensor pixels are on the camera's own lines.
 
@@ -238,8 +238,8 @@ const JUNOCAM: ProbeLook = {
 // In time order; the Settings list follows it.
 export const PROBE_LOOKS: ProbeLook[] = [LUNA3, RANGER, ORBITER, MARINER4, MARINER10, PIONEER, VOYAGER, GALILEO, CASSINI, JUNOCAM];
 
-// The Dev knobs: 1 keeps the look's own value; 0 lines, bits or frame rate keeps the look's.
-// Lost lines, bit errors, hits and animation start off (Tom, 2026-12-06): each is a slider.
+// The Dev rows' values: every part of a look, flat, by row id.
+// probeFlat(look) fills them from a preset; probeUniforms reads them back.
 export type ProbeKnobs = Record<string, number>;
 
 // The numbers the shader takes.
@@ -254,64 +254,80 @@ export type ProbeNumbers = {
   fx: ProbeFx;
 };
 
-const k = (o: ProbeKnobs, key: string, d = 1) => o[key] ?? d;
+// A preset as Dev row values. Faults are in %, as the rows show them.
+export function probeFlat(l: ProbeLook): ProbeKnobs {
+  const f = { ...FX0, ...l.fx };
+  const [regRx, regRy, regBx, regBy] = l.register;
+  return {
+    mix: 1, frame: 0, fps: l.fps, animate: 0, expo: l.expo,
+    lines: l.lines, bits: l.bits, gain: l.gain, colour: l.colour, regRx, regRy, regBx, regBy,
+    shade: l.shade, warp: l.warp, noise: l.noise, coherent: l.coherent,
+    humR: f.humMask[0], humG: f.humMask[1], humB: f.humMask[2],
+    ghost: l.ghost, fade: l.fade, marks: l.marks === 'none' ? 0 : 1,
+    gamma: f.gamma, rangeLo: f.range[0], rangeHi: f.range[1], contrast: f.contrast, lift: f.lift, ceil: f.ceil,
+    sat: f.sat, tintR: f.tint[0], tintG: f.tint[1], tintB: f.tint[2],
+    grain: f.grain, grainSize: f.grainSize, lineNoise: f.lineNoise, streak: f.streak, streakLen: f.streakLen, jitter: f.jitter,
+    raster: f.raster, square: f.square, band: f.band, bandFreq: f.bandFreq,
+    stripes: f.stripes, stripeW: f.stripeW, stripeDir: f.stripeDir, seam: f.seam, slip: f.slip,
+    water: f.water, dust: f.dust, edge: f.edge, bend: f.bend, wobble: f.wobble,
+    // Faults start off (Tom, 2026-12-06); the look keeps each camera's own.
+    lost: 0, errors: 0, hits: 0, hitLen: f.hitLen, hot: f.hot * 100, blocks: f.blocks,
+  };
+}
+
+// The look with the Dev row values in place: the frame on screen, as data.
+export function probeApply(look: ProbeLook, o: ProbeKnobs): ProbeLook {
+  const p = { ...probeFlat(look), ...o };
+  const pct = (k: string) => p[k] / 100;
+  const fx: ProbeFx = {
+    gamma: p.gamma, range: [p.rangeLo, p.rangeHi], contrast: p.contrast, lift: p.lift, ceil: p.ceil,
+    sat: p.sat, tint: [p.tintR, p.tintG, p.tintB],
+    grain: p.grain, grainSize: p.grainSize, lineNoise: p.lineNoise, streak: p.streak, streakLen: p.streakLen, jitter: p.jitter,
+    humMask: [p.humR, p.humG, p.humB], band: p.band, bandFreq: p.bandFreq, raster: p.raster, square: p.square,
+    stripes: p.stripes, stripeW: p.stripeW, stripeDir: p.stripeDir, seam: p.seam, slip: p.slip,
+    water: p.water, dust: p.dust, edge: p.edge, bend: p.bend, wobble: p.wobble,
+    blocks: p.blocks, errors: pct('errors'), hits: pct('hits'), hitLen: p.hitLen, hot: pct('hot'),
+  };
+  return {
+    ...look,
+    lines: Math.round(p.lines), bits: Math.round(p.bits), gain: p.gain, colour: p.colour,
+    register: [p.regRx, p.regRy, p.regBx, p.regBy],
+    shade: p.shade, warp: p.warp, noise: p.noise, coherent: p.coherent, lost: pct('lost'),
+    ghost: p.ghost, fade: p.fade, expo: p.expo, fps: p.fps, fx,
+  };
+}
 
 export function probeUniforms(look: ProbeLook, o: ProbeKnobs): ProbeNumbers {
-  const reg = k(o, 'register');
-  const bits = k(o, 'bits', 0) || look.bits;
-  const f = { ...FX0, ...look.fx };
-  const marks = k(o, 'marks');
+  const l = probeApply(look, o);
+  const p = { ...probeFlat(look), ...o };
   return {
-    lines: Math.round(k(o, 'lines', 0) || look.lines),
+    lines: Math.max(8, l.lines),
     // 0 levels: an analogue signal, no steps.
-    levels: bits > 0 ? 2 ** bits - 1 : 0,
-    gain: look.gain * k(o, 'gain'),
-    colour: look.colour * k(o, 'colour'),
-    bandR: look.bands[0], bandG: look.bands[1], bandB: look.bands[2], clear: look.clear,
-    register: look.register.map(v => v * reg) as [number, number, number, number],
-    shade: look.shade * k(o, 'shade'),
-    warp: look.warp * k(o, 'warp'),
-    noise: look.noise * k(o, 'noise'),
-    coherent: look.coherent * k(o, 'noise'),
-    lost: look.lost * k(o, 'lost', 0),
-    ghost: look.ghost * k(o, 'ghost'),
-    fade: look.fade,
-    marks: (look.marks === 'reseau' ? 1 : 0) * marks,
-    cross: (look.marks === 'crosses' ? 1 : 0) * marks,
-    expo: look.expo * k(o, 'expo'),
-    animate: k(o, 'animate', 0),
-    fps: k(o, 'fps', 0) || look.fps,
-    mix: k(o, 'mix'),
-    frame: k(o, 'frame', 0),
-    fx: {
-      ...f,
-      grain: f.grain * k(o, 'grain'),
-      lineNoise: f.lineNoise * k(o, 'noise'),
-      streak: f.streak * k(o, 'noise'),
-      raster: f.raster * k(o, 'raster'),
-      stripes: f.stripes * k(o, 'stripes'),
-      seam: f.seam * k(o, 'stripes'),
-      blocks: f.blocks * k(o, 'blocks'),
-      errors: f.errors * k(o, 'errors', 0),
-      hits: f.hits * k(o, 'hits', 0),
-    },
+    levels: l.bits > 0 ? 2 ** l.bits - 1 : 0,
+    gain: l.gain, colour: l.colour,
+    bandR: l.bands[0], bandG: l.bands[1], bandB: l.bands[2], clear: l.clear,
+    register: l.register,
+    shade: l.shade, warp: l.warp, noise: l.noise, coherent: l.coherent,
+    lost: l.lost, ghost: l.ghost, fade: l.fade,
+    marks: l.marks === 'reseau' ? p.marks : 0,
+    cross: l.marks === 'crosses' ? p.marks : 0,
+    expo: l.expo, animate: p.animate, fps: Math.max(1, l.fps),
+    mix: p.mix, frame: p.frame,
+    fx: { ...FX0, ...l.fx },
   };
 }
 
 export const probeLook = (id: string): ProbeLook | undefined => PROBE_LOOKS.find(l => l.id === id);
 
-// The Dev export: the look with the knobs folded in, ready to paste as new defaults.
-// view keeps the knobs that are not part of a look: mix, frame, the marks' weight, animation.
+// The Dev export: the rows' values, and the look they make, ready to paste as a preset.
 export function probeExport(look: ProbeLook, o: ProbeKnobs) {
-  const n = probeUniforms(look, o);
-  const r = (v: number) => Math.round(v * 1e4) / 1e4;
-  const folded: ProbeLook = {
-    ...look,
-    lines: n.lines, bits: Math.round(Math.log2(n.levels + 1)), gain: r(n.gain), colour: r(n.colour),
-    register: n.register.map(r) as ProbeLook['register'],
-    shade: r(n.shade), warp: r(n.warp), noise: r(n.noise), coherent: r(n.coherent),
-    lost: r(n.lost), ghost: r(n.ghost), expo: r(n.expo), fps: n.fps,
-    fx: Object.fromEntries(Object.entries(n.fx).filter(([key, v]) => JSON.stringify(v) !== JSON.stringify(FX0[key as keyof ProbeFx]))),
-  };
-  return { camera: look.id, look: folded, view: { mix: n.mix, frame: n.frame, marks: n.marks + n.cross, animate: n.animate }, knobs: { ...o } };
+  const r = (v: number) => Math.round(v * 1e5) / 1e5;
+  const rr = (v: unknown): unknown => (typeof v === 'number' ? r(v) : Array.isArray(v) ? v.map(rr) : v);
+  const l = probeApply(look, o);
+  const fx = Object.fromEntries(Object.entries(l.fx ?? {})
+    .filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(FX0[k as keyof ProbeFx]))
+    .map(([k, v]) => [k, rr(v)]));
+  const folded = Object.fromEntries(Object.entries({ ...l, fx }).map(([k, v]) => [k, k === 'fx' ? v : rr(v)]));
+  const rows = Object.fromEntries(Object.entries({ ...probeFlat(look), ...o }).map(([k, v]) => [k, r(v)]));
+  return { camera: look.id, rows, look: folded };
 }
