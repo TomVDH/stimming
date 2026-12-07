@@ -150,14 +150,18 @@ lantern.glass.material.color.setRGB(WARM[0] * 2.8, WARM[1] * 2.8, WARM[2] * 2.8,
 spark.group.visible = true;
 
 const label = (k: string) => k[0].toUpperCase() + k.slice(1);
-const MODELS: { id: string; label: string; tv?: string; row?: string[]; make?: () => Object3D }[] = [
-  { id: 'all', label: 'Tree sets', row: TREE_KINDS },
-  { id: 'new', label: 'New sets', row: NEW_KINDS },
-  ...KIND_NAMES.map(k => ({ id: k, label: label(k), tv: k })),
-  { id: 'tree', label: 'Tree', make: () => tree },
-  { id: 'shrubs', label: 'Shrubs', make: () => shrubs },
-  { id: 'lantern', label: 'Lantern', make: () => lantern.group },
-  { id: 'spark', label: 'Spark', make: () => spark.group },
+// The list runs in three groups; each set group opens on its lineup.
+// Trials go in name order, so a set is quick to find.
+const TRIAL_ORDER = [...NEW_KINDS].sort();
+const MODELS: { id: string; label: string; group: string; tv?: string; row?: string[]; make?: () => Object3D }[] = [
+  { id: 'all', label: 'All tree sets', group: 'Tree sets', row: TREE_KINDS },
+  ...TREE_KINDS.map(k => ({ id: k, label: label(k), group: 'Tree sets', tv: k })),
+  { id: 'new', label: 'All trial sets', group: 'Trial sets', row: TRIAL_ORDER },
+  ...TRIAL_ORDER.map(k => ({ id: k, label: label(k), group: 'Trial sets', tv: k })),
+  { id: 'tree', label: 'Tree', group: 'Scenery', make: () => tree },
+  { id: 'shrubs', label: 'Shrubs', group: 'Scenery', make: () => shrubs },
+  { id: 'lantern', label: 'Lantern', group: 'Scenery', make: () => lantern.group },
+  { id: 'spark', label: 'Spark', group: 'Scenery', make: () => spark.group },
 ];
 // Built models stay cached, so a switch back is instant.
 const cache = new Map<string, Object3D>();
@@ -208,7 +212,7 @@ new ResizeObserver(() => {
 
 /* ---------- the bar ---------- */
 initPage({ id: 'tvtree', silent: true, bar: {
-  choice: { label: 'Model', display: 'stepper', value: pick, options: MODELS.map(m => ({ value: m.id, label: m.label })), onPick: v => { pick = v; show(); } },
+  choice: { label: 'Model', display: 'stepper', value: pick, options: MODELS.map(m => ({ value: m.id, label: m.label, group: m.group })), onPick: v => { pick = v; show(); } },
   actions: [
     { verb: 'seat', label: 'Seat', key: 'T', onPress: () => { seated = !seated; show(); } },
     { verb: 'channel', label: 'Channel', key: 'C', onPress: () => { chans.forEach((c, i) => { chans[i] = (c + 1) % (NCH - 1); }); draw(); } },
