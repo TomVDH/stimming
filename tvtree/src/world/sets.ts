@@ -1,6 +1,6 @@
 import { BufferGeometry, Group, Mesh, type ShaderMaterial } from 'three';
 import { rng, type Vec3 } from '../util.ts';
-import { buildSet, isHang, type SetDef, type SetInfo } from '../models/tv/set.ts';
+import { ALL_KINDS, KINDS, TREE_POOL, buildSet, isHang, type SetDef, type SetInfo } from '../models/tv/set.ts';
 import { caseMaterials, screenMaterial, setMaterials, type ScreenUniforms, type SetMats } from '../models/tv/materials.ts';
 import { ringGeometry } from '../models/tv/ring.ts';
 import { cordGeometry } from '../models/cord.ts';
@@ -28,6 +28,17 @@ export const SETS: SetDef[] = [
   { b: -1, seat: [-0.46, 1.27, 0.06], w: 1, al: 0.3, kind: 'wide', s: 0.8, yaw: 0.16 },
 ];
 
+// Each visit deals every place its own kind from the pool, no two alike.
+// A kind bigger than the tree's own sets shrinks to their size.
+const MAX_W = Math.max(...Object.values(KINDS).map(k => k.spec.w)), MAX_H = Math.max(...Object.values(KINDS).map(k => k.spec.h));
+function deal(defs: SetDef[]): SetDef[] {
+  const pool = [...TREE_POOL];
+  return defs.map(def => {
+    const kind = pool.splice(Math.floor(Math.random() * pool.length), 1)[0], K = ALL_KINDS[kind].spec;
+    return { ...def, kind, s: def.s * Math.min(1, MAX_W / K.w, MAX_H / K.h) };
+  });
+}
+
 // One live set: its build, its meshes, its motion and its picture.
 export interface TvSet extends SetInfo {
   i: number; def: SetDef; hang: boolean; group: Group; sm: ShaderMaterial; su: ScreenUniforms; ring: Mesh; cord: Mesh | null; knot: Mesh | null;
@@ -53,7 +64,7 @@ export function initSetMaterials() {
 export function makeSets() {
   // Each visit opens on a fresh deal of channels.
   const R = rng(20261102);
-  SETS.forEach((def, i) => {
+  deal(SETS).forEach((def, i) => {
     const info = buildSet(def), { body, bezel } = caseMaterials(i);
     const group = new Group();
     for (const k of Object.keys(info.geo) as (keyof SetInfo['geo'])[]) {

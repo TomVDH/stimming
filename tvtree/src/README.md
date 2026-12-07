@@ -21,7 +21,7 @@ A new module that does work on load goes into the chain at its place.
 | `util.ts`, `colour.ts` | Maths helpers; the palette and the set colours |
 | `models/` | Geometry only: the tree and its surface, the lantern, shrubs, ground, backdrop, spark, cords |
 | `models/tv/` | The sets: shared parts, one module per kind, materials, the focus ring |
-| `models/tv/trials/` | Trial kinds; only the viewer loads them |
+| `models/tv/trials/` | Trial kinds; the viewer shows all, the tree deals all but the tall ones |
 | `shaders/` | Every shader; plain chunks are `.glsl` files |
 | `world/` | Physics, the layout on the branches, the sets in the scene, the scenery and its lights |
 | `screens/` | Channels and power, the big picture, the eyes, the passed picture |
@@ -40,8 +40,8 @@ A new module that does work on load goes into the chain at its place.
 - The backdrop, ground and shrubs take their shader material from `world/scenery.ts`.
 - The set materials take a faint roughness grain from `shaders/grain.ts`; the sets carry no UVs.
 - A TV kind is a `TvKind` in `models/tv/<kind>.ts`: a spec, a body, a topper, and optional details, legs and round.
-- `buildSet(def)` builds any kind from a `SetDef`. The viewer builds each kind with it.
-- A trial kind that Tom picks moves from `models/tv/trials/` into `KINDS`.
+- `buildSet(def)` builds any kind in `ALL_KINDS` from a `SetDef`. The viewer builds each kind with it.
+- `ALL_KINDS` holds the tree's kinds and the trials. The tree deals from `TREE_POOL`: every kind except the `TALL` trials.
 - The viewer imports no chain module except `lib.ts`: the toy's bar, sound and input stay out.
 
 ## Types and shaders

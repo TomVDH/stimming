@@ -7,15 +7,21 @@ import { wide } from './wide.ts';
 import { orb } from './orb.ts';
 import { cube } from './cube.ts';
 import { cabinet } from './cabinet.ts';
+import { TRIALS } from './trials/index.ts';
 import type { Vec3 } from '../../util.ts';
 
 /* ---------- the sets: cheerful little televisions ---------- */
 export const KINDS = { classic, portable, wide, orb, cube, cabinet } satisfies Record<string, TvKind>;
-export type KindName = keyof typeof KINDS;
+// Every kind the toy can build: the tree's own, then the trials.
+export const ALL_KINDS: Record<string, TvKind> = { ...KINDS, ...TRIALS };
+// The tall trials stay off the tree for now (Tom, 2026-12-06).
+export const TALL = ['tower', 'radio', 'arch', 'deck', 'tripod', 'cart', 'doors'];
+// The tree deals its sets from this pool.
+export const TREE_POOL = Object.keys(ALL_KINDS).filter(k => !TALL.includes(k));
 
 // A set hangs from a branch, or sits in a fork (branch -1).
-export interface HangDef { b: number; t: number; L: number; kind: KindName; s: number; yaw: number }
-export interface SeatDef { b: -1; seat: Vec3; wedge?: [number, number]; roll?: number; w: number; al: number; kind: KindName; s: number; yaw: number }
+export interface HangDef { b: number; t: number; L: number; kind: string; s: number; yaw: number }
+export interface SeatDef { b: -1; seat: Vec3; wedge?: [number, number]; roll?: number; w: number; al: number; kind: string; s: number; yaw: number }
 export type SetDef = HangDef | SeatDef;
 export const isHang = (def: SetDef): def is HangDef => def.b >= 0;
 
@@ -30,8 +36,8 @@ export interface SetInfo {
   hx: number; rc: number;
 }
 
-// A trial kind comes in by itself; a tree set names its kind.
-export function buildSet(def: SetDef, kind: TvKind = KINDS[def.kind]): SetInfo {
+// The def names its kind; the viewer can pass a kind in by itself.
+export function buildSet(def: SetDef, kind: TvKind = ALL_KINDS[def.kind]): SetInfo {
   const b = new SetBuild(kind.spec, def.s);
   kind.body(b);
   const screen = face(b);

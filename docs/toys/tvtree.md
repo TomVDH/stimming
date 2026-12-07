@@ -30,6 +30,8 @@ A tree hung with old TV sets on a night stage, each set on its own channel. Clic
 - `channels.html?dev` adds `tvLight(ch)`. It gives a light value for `CH_LIGHT`: the classic light, scaled by the new mean over the classic mean.
 - `tests/tvtree-channels.test.mjs` checks that both libraries keep one shape.
 - `tvtree/lab.html` is the older four-tree lab, `noindex`.
+- Each visit deals the eleven places on the tree eleven different kinds at random, from the tree's six kinds and thirteen trial kinds (Tom, 2026-12-06). A kind bigger than the tree's own sets shrinks to their size.
+- The seven tall trial kinds stay off the tree for now: tower, radio, arch, deck, tripod, cart and doors (`TALL` in `src/models/tv/set.ts`).
 - Strict TypeScript in `src/`, bundled by esbuild to `dist/main.js` (`tools/build.mjs`). The module map: `src/README.md`.
 
 ## Direction
