@@ -6334,40 +6334,127 @@ vec3 chGolf(vec2 uv, float t) {
   col = mix(col, vec3(0.3, 0.3, 0.32), fill(sdBox(hp - vec2(0.0, 0.08), vec2(0.016, 0.045), 0.006), PX) * (1.0 - smoothstep(1.2, 1.5, T)));
   return col;
 }
-// Two ring fields drift into moiré.
+// Two ring screens on clear film drift over a light box.
+// Where they cross, slow moiré flowers open and close.
 vec3 chMoire(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
-  float a = step(0.5, fract(length(p - vec2(0.15 * sin(t * 0.3), 0.0)) * 40.0));
-  float b = step(0.5, fract(length(p + vec2(0.15 * sin(t * 0.3), 0.1 * cos(t * 0.2))) * 40.0));
-  return vec3(mod(a + b, 2.0)) * vec3(0.92, 0.89, 0.82) + vec3(0.03);
+  vec2 c1 = vec2(0.22 * sin(t * 0.3), 0.06 * sin(t * 0.21));
+  vec2 c2 = vec2(-0.2 * sin(t * 0.3 + 0.6), 0.1 * cos(t * 0.2));
+  // Soft rings: a smooth sine edge, about four tile pixels wide.
+  float f = 15.0 * 2.0 * PI;
+  float r1 = smoothstep(-0.25, 0.25, sin(length(p - c1) * f));
+  float r2 = smoothstep(-0.25, 0.25, sin(length(p - c2) * f + t * 0.5));
+  // A third film of straight lines that turns slowly.
+  vec2 lp = rot(0.3 * sin(t * 0.15)) * p;
+  float r3 = smoothstep(-0.25, 0.25, sin(lp.x * f * 0.9));
+  // The light box: warm white, brightest in the middle.
+  vec3 col = vec3(1.0, 0.97, 0.9) * (0.75 + 0.3 * smoothstep(0.9, 0.0, length(p)));
+  col *= mix(vec3(1.0), vec3(0.1, 0.75, 0.9), r1 * 0.85);
+  col *= mix(vec3(1.0), vec3(0.95, 0.2, 0.55), r2 * 0.85);
+  col *= mix(vec3(1.0), vec3(0.95, 0.85, 0.2), r3 * 0.6 * smoothstep(0.6, 0.3, length(p)));
+  return col;
 }
-// Primary colour blocks slide and regroup between black lines.
+// Primary colour blocks slide and regroup between thick black lines.
+// Oil paint on canvas, under a gallery light.
 vec3 chPrimary(vec2 uv, float t) {
-  float k = floor(t * 0.4), f = smoothstep(0.0, 0.3, fract(t * 0.4));
-  float x1 = mix(0.3 + 0.3 * h21(vec2(k, 1.0)), 0.3 + 0.3 * h21(vec2(k + 1.0, 1.0)), f);
-  float y1 = mix(0.3 + 0.4 * h21(vec2(k, 2.0)), 0.3 + 0.4 * h21(vec2(k + 1.0, 2.0)), f);
-  float x2 = mix(0.65 + 0.2 * h21(vec2(k, 3.0)), 0.65 + 0.2 * h21(vec2(k + 1.0, 3.0)), f);
-  vec3 col = vec3(0.95, 0.93, 0.88);
+  float k = floor(t * 0.4), f = fract(t * 0.4);
+  // Eased slide with a small overshoot.
+  float e = smoothstep(0.0, 0.3, f);
+  e += 0.06 * sin(clamp((f - 0.3) / 0.25, 0.0, 1.0) * PI) * step(0.3, f);
+  float x1 = mix(0.25 + 0.3 * h21(vec2(k, 1.0)), 0.25 + 0.3 * h21(vec2(k + 1.0, 1.0)), e);
+  float y1 = mix(0.35 + 0.35 * h21(vec2(k, 2.0)), 0.35 + 0.35 * h21(vec2(k + 1.0, 2.0)), e);
+  float x2 = mix(0.65 + 0.2 * h21(vec2(k, 3.0)), 0.65 + 0.2 * h21(vec2(k + 1.0, 3.0)), e);
+  float y2 = mix(0.12 + 0.1 * h21(vec2(k, 4.0)), 0.12 + 0.1 * h21(vec2(k + 1.0, 4.0)), e);
+  vec2 a = uv * ASP;
+  // Canvas weave and brush strokes in each field.
+  float weave = 0.95 + 0.05 * vn(a * 60.0);
+  float brush = 0.92 + 0.08 * vn(vec2(a.x * 4.0, a.y * 40.0));
+  vec3 col = vec3(0.95, 0.93, 0.87);
   if (uv.x < x1 && uv.y > y1) col = vec3(0.85, 0.1, 0.1);
-  if (uv.x > x2 && uv.y < y1) col = vec3(0.1, 0.2, 0.7);
-  if (uv.x > x1 && uv.x < x2 && uv.y < 0.18) col = vec3(0.95, 0.8, 0.1);
-  float lines = step(abs(uv.x - x1), 0.01) + step(abs(uv.x - x2), 0.01) * step(uv.y, y1 + 0.3) + step(abs(uv.y - y1), 0.012) + step(abs(uv.y - 0.18), 0.01) * step(x1, uv.x);
-  return mix(col, vec3(0.05), min(lines, 1.0));
+  if (uv.x > x2 && uv.y < y1) col = vec3(0.1, 0.22, 0.7);
+  if (uv.x > x1 && uv.x < x2 && uv.y < y2) col = vec3(0.98, 0.8, 0.1);
+  if (uv.x > x2 && uv.y > 0.85) col = vec3(0.12);
+  col *= weave * brush;
+  // Thick black lines: they meet and stop as on the painting.
+  float lw = 0.018;
+  float lines = step(abs(uv.x - x1), lw) + step(abs(uv.x - x2), lw) + step(abs(uv.y - y1), lw * 1.2);
+  lines += step(abs(uv.y - y2), lw * 1.2) * step(x1, uv.x) * step(uv.x, x2);
+  lines += step(abs(uv.y - 0.85), lw * 1.2) * step(x2, uv.x);
+  col = mix(col, vec3(0.06), min(lines, 1.0));
+  // Gallery light: a warm pool, a soft falloff to the corners.
+  vec2 g = (uv - vec2(0.5, 0.65)) * ASP;
+  return col * (0.7 + 0.4 * smoothstep(0.9, 0.0, length(g))) * vec3(1.0, 0.97, 0.9);
 }
-// Ink blooms down through water.
+// A drop of ink falls into a glass tank and blooms down through the water.
+// Curling tendrils spread; a second colour follows.
 vec3 chInk(vec2 uv, float t) {
-  float age = fract(t / 12.0) * 12.0;
-  vec2 q = (uv - vec2(0.5, 0.8)) * ASP + vec2(0.0, age * 0.05);
-  float n = fbm(q * 4.0 + vec2(0.0, t * 0.1)) + fbm(q * 9.0 - t * 0.15) * 0.5;
-  float plume = smoothstep(0.1 + age * 0.05, 0.0, length(q * vec2(1.0 + 0.5 * sin(q.y * 10.0 + t), 0.6)) - n * 0.03 * age);
-  return mix(vec3(0.95, 0.96, 0.98), mix(vec3(0.1, 0.1, 0.5), vec3(0.6, 0.1, 0.5), n), plume);
+  vec2 a = uv * ASP;
+  float age = fract(t / 12.0 + 0.25) * 12.0;
+  // The water: pale, a little blue, brighter at the top.
+  vec3 col = mix(vec3(0.72, 0.8, 0.86), vec3(0.95, 0.97, 0.98), uv.y);
+  col += vec3(0.08) * smoothstep(0.1, 0.0, abs(uv.x - 0.2 - uv.y * 0.1)) * 0.6;
+  // The drop falls, then the cloud grows and sinks.
+  float hit = 0.4;
+  vec2 dp = a - vec2(0.667, 1.05 - min(age / hit, 1.0) * 0.3);
+  col = mix(col, vec3(0.1, 0.1, 0.4), fill(length(dp / vec2(1.0, 1.4)) - 0.025, PX) * step(age, hit));
+  float g = max(age - hit, 0.0);
+  vec3 ink = vec3(0.0);
+  float dens = 0.0;
+  for (int i = 0; i < 2; i++) {
+    float fi = float(i);
+    float gi = max(g - fi * 2.5, 0.0);
+    vec2 q = a - vec2(0.667 + 0.1 * fi * sin(fi + t * 0.2), 0.75 - gi * 0.05);
+    // Curl the cloud: a warp that grows with age.
+    vec2 w = vec2(fbm(q * 3.0 + vec2(t * 0.05, fi * 5.0)), fbm(q * 3.0 + vec2(4.0 + fi, -t * 0.05))) - 0.5;
+    q += w * (0.08 + gi * 0.03);
+    float rad = 0.05 + gi * 0.04;
+    // A mushroom shape: a round cap over a thin trailing stem.
+    float cap = length(q * vec2(0.8, 1.2)) - rad;
+    float stem = length(vec2(q.x * 3.0, max(q.y, 0.0) * 0.5)) - rad * 0.4;
+    float d = min(cap, stem);
+    float n = fbm(q * 6.0 - vec2(0.0, t * 0.2) + fi * 3.0);
+    float dd = smoothstep(0.06, -0.06, d + (n - 0.5) * 0.15) * smoothstep(0.0, 0.3, gi) * (1.0 - smoothstep(8.0, 11.5, gi + hit + fi * 2.5));
+    vec3 ic = i == 0 ? vec3(0.12, 0.15, 0.55) : vec3(0.7, 0.1, 0.45);
+    ink = mix(ink, ic * (0.6 + 0.6 * n), dd * (1.0 - dens * 0.4));
+    dens = max(dens, dd);
+  }
+  col = mix(col, ink, dens * 0.92);
+  // The glass edges and the water line.
+  col = mix(col, vec3(0.5, 0.65, 0.7), step(abs(uv.y - 0.94), 0.012));
+  col = mix(col, vec3(0.98), step(0.94, uv.y) * 0.5);
+  return col * (0.8 + 0.2 * smoothstep(0.0, 0.1, min(uv.x, 1.0 - uv.x)));
 }
-// Oil-wheel colours swirl like a sixties light show.
+// Oil-wheel colours swirl on the wall, a sixties light show.
+// Big dye blobs merge and part inside the projector's circle.
 vec3 chLiquid(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP, q = p;
-  for (int i = 0; i < 3; i++) q += 0.15 * vec2(sin(q.y * 4.0 + t * 0.7 + float(i)), cos(q.x * 4.0 - t * 0.5 + float(i)));
-  float v = fbm(q * 3.0 + t * 0.1);
-  return mix(hue(fract(v * 1.5 + t * 0.05)), vec3(1.0, 0.95, 0.8), smoothstep(0.7, 0.75, v)) * smoothstep(0.65, 0.45, length(p));
+  for (int i = 0; i < 3; i++) q += 0.15 * vec2(sin(q.y * 3.0 + t * 0.5 + float(i)), cos(q.x * 3.0 - t * 0.4 + float(i)));
+  // Two dye layers in different oils.
+  float v1 = fbm(q * 2.2 + t * 0.08);
+  float v2 = fbm(rot(t * 0.1) * q * 1.8 - t * 0.06 + 5.0);
+  vec3 c1 = hue(fract(0.85 + t * 0.02));
+  vec3 c2 = hue(fract(0.15 + t * 0.02));
+  vec3 col = vec3(0.1, 0.02, 0.12);
+  col = mix(col, c1, smoothstep(0.45, 0.55, v1));
+  col = mix(col, c2, smoothstep(0.5, 0.6, v2) * 0.85);
+  col = mix(col, c1 * c2 * 2.0, smoothstep(0.5, 0.6, v2) * smoothstep(0.45, 0.55, v1) * 0.6);
+  float v3 = fbm(q * 2.6 + vec2(-t * 0.07, 2.0));
+  col = mix(col, hue(fract(0.55 + t * 0.02)), smoothstep(0.56, 0.64, v3) * 0.9);
+  // Hot white edges where the oils meet.
+  col += vec3(1.0, 0.95, 0.8) * smoothstep(0.03, 0.0, abs(v1 - 0.5)) * 0.4;
+  // Big air bubbles drifting in the oil.
+  for (int i = 0; i < 4; i++) {
+    float fi = float(i);
+    vec2 bc = 0.3 * vec2(sin(t * 0.13 + fi * 1.7), cos(t * 0.11 + fi * 2.3));
+    float bd = length(p - bc) - 0.04 - 0.02 * h21(vec2(fi, 1.0));
+    col = mix(col, col * 0.4 + vec3(0.3), fill(abs(bd) - 0.008, PX));
+    col = mix(col, col * 1.3 + 0.1, fill(bd, PX) * 0.4);
+  }
+  // The projector circle with a warm edge and a dark wall.
+  float r = length(p);
+  col *= smoothstep(0.5, 0.46, r);
+  col += vec3(1.0, 0.6, 0.2) * smoothstep(0.03, 0.0, abs(r - 0.47)) * 0.35;
+  return col + vec3(0.05, 0.02, 0.06) * smoothstep(0.46, 0.7, r);
 }
 // A modem screeches through its handshake.
 vec3 chDialup(vec2 uv, float t) {
@@ -6620,7 +6707,7 @@ export const CH_LIGHT = [
   [0.12, 0.36, 0.5], [0.55, 0.69, 0.84], [0.69, 0.48, 0.19], [0.18, 0.22, 0.16], [0.81, 0.59, 0.49], [0.15, 0.31, 0.15],
   [0.53, 0.56, 0.52], [0.86, 0.55, 0.57], [0.56, 0.72, 0.87], [0.19, 0.11, 0.26], [0.4, 0.22, 0.36], [0.28, 0.23, 0.47],
   [0.5, 0.37, 0.51], [0.33, 0.42, 0.3], [0.25, 0.21, 0.15], [0.32, 0.26, 0.31], [0.28, 0.64, 0.86], [0.32, 0.6, 0.28],
-  [0.5,  0.5,  0.45], [0.7,  0.6,  0.55], [0.7,  0.7,  0.8], [0.6,  0.4,  0.5], [0.6,  0.65,  0.6], [0.1,  0.35,  0.75],
+  [0.55, 0.53, 0.56], [0.53, 0.45, 0.38], [0.57, 0.63, 0.72], [0.45, 0.29, 0.49], [0.6,  0.65,  0.6], [0.1,  0.35,  0.75],
   [0.05,  0.04,  0.03], [0.6,  0.65,  0.62], [0.25,  0.15,  0.12], [0.25,  0.22,  0.22], [0.4,  0.35,  0.3], [0.5,  0.5,  0.5],
 ];
 
