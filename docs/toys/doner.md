@@ -35,7 +35,8 @@ The shaving carries the toy. Packing the meat into a dürüm is a short finish o
 - The crust goes from pale (a fresh cut) to golden to roast brown. One pass of the heater brings a cut back golden; more passes take it to roast brown.
 - The meat is stacked slices pressed on the spit, drawn in code. Outside: a lumpy crust, golden to roast, with small burnt bits and a dark rim beside a fresh cut. Inside: pale wavy layers with thin broken fat lines between them.
 - The spit turns at real speed or slower: one turn in 20 s.
-- The grill is still grey blocks; the slices are plain strips in the colour of a fresh cut.
+- A slice keeps the crust it had on the cone. On the knife it hangs from the blade and its top curls away from the meat. On release it falls, flops down and crumples into the tray; a long slice folds more. Most land crust up, some show the fresh cut. The slices pile up until Reset.
+- The grill is still grey blocks.
 
 ## Controls
 
@@ -49,7 +50,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | PRESS + DRAG DOWN to shave a slice; DRIFT IN to cut thicker; R for fresh meat |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Spit: seconds a turn, stop seconds. Heat: browning, heat width, burner glow, burner light. Meat: layers, fat, char, relief, shine. Knife: slice, drift to thick. Light: fill. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width |
+| Dev (`?dev`) | Spit: seconds a turn, stop seconds. Heat: browning, heat width, burner glow, burner light. Meat: layers, fat, char, relief, shine. Knife: slice, drift to thick. Slices: curl. Light: fill. Picture: exposure. Camera: bearing, distance, height, look along, look-at height, lens, fit width |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -96,7 +97,7 @@ None copied. The boot, loop, view and bar follow Lathe's files.
 | `src/meat.ts` | | The meat mesh from the grid, rebuilt where a cut touched it |
 | `src/flesh.ts` | | The meat shader: crust, layers, fat and relief, drawn in code |
 | `src/knife.ts` | | The pointer, the stroke and the long knife |
-| `src/slices.ts` | | The sheet on the knife; slices that fall and lie in the tray |
+| `src/slices.ts` | | The sheet on the knife, curled; slices that fall, crumple and pile in the tray |
 | `src/env.ts` | | A room for steel reflections, built at start |
 | `src/view.ts`, `src/loop.ts` | | Camera and frame loop |
 | `src/scene/world.ts` | | Scene, camera, lights, the turning group, sizes |
@@ -112,6 +113,8 @@ None copied. The boot, loop, view and bar follow Lathe's files.
 | Scene | Screen | `MeshStandardMaterial`; the meat patches it (`onBeforeCompile`) with noise in spit space and a per-vertex crust brown (`aBrown`); the burners use `MeshBasicMaterial` with a drawn map, not tone mapped | The grill, the meat, the knife and the slices, ACES tone map. Two warm point lights in front of the burners |
 
 The meat shader draws colour, relief height and roughness from the spit-space position and the crust brown. Relief comes from screen derivatives of the height: no normal map. A steep change in brown marks a cut edge.
+
+The slices use the same shader, two-sided. Each point reads its place on the cone from `aSpit`, so a slice shows the crust it was cut from. The front face is the crust; the back face is the fresh cut.
 
 ### Uniforms
 

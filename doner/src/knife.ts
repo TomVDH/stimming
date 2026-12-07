@@ -1,11 +1,11 @@
 // The long knife: a drag down the meat shaves a sheet.
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Plane, Raycaster, Vector2, Vector3 } from 'three';
-import { cutRow, radiusAt, rowAt, rowY } from './cone.ts';
+import { cutRow, radiusAt, rowAt } from './cone.ts';
 import { cone } from './meat.ts';
 import { camera, MEAT_H, MEAT_Y0, scene, spinning } from './scene/world.ts';
 import { canvas } from './setup.ts';
 import { state } from './state.ts';
-import { drop, peel } from './slices.ts';
+import { drop, keep, peel, sample } from './slices.ts';
 import { room } from './env.ts';
 
 // Tuning, edited by the Dev sheet.
@@ -63,7 +63,7 @@ function read(e: PointerEvent) {
 }
 
 // The stroke: its angle, where it began across, the rows it cut.
-const stroke = { on: false, phi: 0, u0: 0, row: 0, lo: 0, hi: 0, area: 0, width: 0, n: 0 };
+const stroke = { on: false, phi: 0, u0: 0, row: 0, lo: 0, hi: 0, area: 0, n: 0 };
 // The knife edge per row for this stroke; NaN until reached.
 const edges = new Float32Array(cone.nh);
 // The knife pose now: angle, height, distance out.
@@ -78,7 +78,7 @@ export function bindPointer(wake: () => void) {
     state.pressed = true;
     if (aim.over) {
       const i = rowAt(cone, aim.y);
-      Object.assign(stroke, { on: true, phi: contact(aim.u, i).phi, u0: aim.u, row: i, lo: i, hi: i, area: 0, width: 0, n: 0 });
+      Object.assign(stroke, { on: true, phi: contact(aim.u, i).phi, u0: aim.u, row: i, lo: i, hi: i, area: 0, n: 0 });
       edges.fill(NaN);
       pose.y = aim.y;
       canvas.classList.add('cutting');
@@ -113,10 +113,12 @@ function shave() {
     const th = stroke.phi - psi;
     const r = radiusAt(cone, i, th);
     if (Number.isNaN(edges[i])) edges[i] = r - depth;
+    // The slice takes the crust of the row before the cut.
+    sample(cone, i, th, edges[i]);
     const a = cutRow(cone, i, th, edges[i]);
     if (a > 0) {
+      keep(a);
       stroke.area += a * cone.dy;
-      stroke.width += 2 * Math.sqrt(Math.max(0, r * r - edges[i] * edges[i]));
       stroke.n++;
       stroke.lo = Math.min(stroke.lo, i);
       stroke.hi = Math.max(stroke.hi, i);
@@ -125,7 +127,7 @@ function shave() {
   stroke.row = to;
   const i = Math.max(0, Math.min(cone.nh - 1, to));
   const edge = Number.isNaN(edges[i]) ? radiusAt(cone, i, stroke.phi - psi) - depth : edges[i];
-  if (stroke.n) peel(stroke.phi, rowY(cone, stroke.hi), Math.max(MEAT_Y0, pose.y), edge, stroke.width / stroke.n, depth);
+  if (stroke.n) peel(stroke.phi, Math.max(MEAT_Y0, pose.y), edge, depth);
   return edge;
 }
 

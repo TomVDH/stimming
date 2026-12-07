@@ -10,7 +10,7 @@ import type { KnifeKey } from '../knife.ts';
 import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { SPIN, wake } from '../loop.ts';
-import { sweep } from '../slices.ts';
+import { SLICE, sweep } from '../slices.ts';
 import { fill } from '../scene/world.ts';
 import { HEAT, setHeat } from '../scene/heater.ts';
 import type { HeatKey } from '../scene/heater.ts';
@@ -59,6 +59,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     meatRow('shine', 'Shine', 0, 1.5, 0.01),
     knifeRow('thin', 'Slice', 0.002, 0.04, 0.001, 'Knife'),
     knifeRow('drift', 'Drift to thick', 0, 1.5, 0.01),
+    { id: 'curl', label: 'Curl', type: 'slider' as const, min: 0, max: 3, step: 0.01, value: SLICE.curl, persist: true, group: 'Slices',
+      onInput: (v: number) => { SLICE.curl = v; } },
     { id: 'fill', label: 'Fill', type: 'slider' as const, min: 0, max: 1.5, step: 0.01, value: fill.intensity, persist: true, group: 'Light',
       onInput: (v: number) => { fill.intensity = v; wake(); } },
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true, group: 'Picture',

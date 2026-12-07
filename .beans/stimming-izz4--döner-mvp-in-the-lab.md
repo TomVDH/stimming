@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:50:31Z
-updated_at: 2026-12-07T02:22:49Z
+updated_at: 2026-12-07T02:41:41Z
 parent: stimming-p0bu
 ---
 
@@ -15,7 +15,7 @@ Shave a turning döner spit with a long knife; pack the meat in a dürüm. Stack
 - [x] 1 Scaffold and the cut (built; Tom judges)
 - [x] 2 The heat (built; Tom judges)
 - [x] 3 The meat (built; Tom judges)
-- [ ] 4 The slices
+- [x] 4 The slices (built; Tom judges)
 - [ ] 5 The dürüm
 - [ ] 6 The grill
 - [ ] 7 Hardening

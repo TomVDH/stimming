@@ -1,5 +1,5 @@
 // The meat shader: crust, stacked layers, fat and relief, drawn in code.
-import { Color, MeshStandardMaterial } from 'three';
+import { Color, DoubleSide, FrontSide, MeshStandardMaterial } from 'three';
 import type { WebGLProgramParametersWithUniforms } from 'three';
 import { room } from './env.ts';
 
@@ -94,18 +94,23 @@ Mt meat(vec3 p, float b, float edge) {
 
 const mats: MeshStandardMaterial[] = [];
 
-export function fleshMaterial() {
-  const m = new MeshStandardMaterial({ roughness: 0.5, metalness: 0, envMap: room, envMapIntensity: MEAT.shine });
+// The cone, or a slice with crust on its front only.
+// A slice reads its place on the cone from aSpit.
+export function fleshMaterial(slice = false) {
+  const m = new MeshStandardMaterial({ roughness: 0.5, metalness: 0, envMap: room, envMapIntensity: MEAT.shine, side: slice ? DoubleSide : FrontSide });
+  // The two kinds need their own shader programs.
+  m.customProgramCacheKey = () => slice ? 'doner-slice' : 'doner-cone';
   mats.push(m);
   m.onBeforeCompile = (sh: WebGLProgramParametersWithUniforms) => {
     Object.assign(sh.uniforms, fleshU);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute float aBrown;
+${slice ? 'attribute vec3 aSpit;' : ''}
 varying vec3 vSpit;
 varying float vBrown;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-vSpit = transformed;
+vSpit = ${slice ? 'aSpit' : 'transformed'};
 vBrown = aBrown;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -115,12 +120,14 @@ varying vec3 vSpit;
 varying float vBrown;
 ${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-// A steep change in brown marks the edge of a cut.
+${slice ? `// The back of a slice is the fresh cut.
+Mt mt = meat(vSpit, gl_FrontFacing ? vBrown : 0.0, 0.0);` : `// A steep change in brown marks the edge of a cut.
 float edge = smoothstep(25.0, 70.0, fwidth(vBrown) / max(length(fwidth(vSpit)), 1e-5)) * step(0.3, vBrown);
-Mt mt = meat(vSpit, vBrown, edge);
+Mt mt = meat(vSpit, vBrown, edge);`}
 diffuseColor.rgb = mt.c;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-roughnessFactor = mt.r;`)
+${slice ? '// A slice lies under the key light; keep it matt.' : ''}
+roughnessFactor = ${slice ? 'max(mt.r, 0.62)' : 'mt.r'};`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 // Relief from the meat height, by screen derivatives: no normal map.
 {
