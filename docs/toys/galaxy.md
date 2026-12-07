@@ -7,7 +7,7 @@
 | Motto | A lot of stars for a Tuesday afternoon. |
 | Shelf | Main, number 6 |
 | Stage | None |
-| Series | None |
+| Series | Out there (`outthere`, Tom, 2026-12-06); was After dark |
 | Accent | `linear-gradient(100deg, oklch(0.8 0.16 305), oklch(0.87 0.13 200))` |
 | Sound | Yes |
 | Legacy build | No |

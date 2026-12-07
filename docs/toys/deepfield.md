@@ -12,7 +12,7 @@ A section marked (gen) comes from toys.json, series.json or the page source.
 | Motto | Every smudge is a city of suns. |
 | Shelf | Main, number 99, alpha, toy version 1.5 (Tom, 2026-12-07); on Slate |
 | Stage | Alpha (Tom, 2026-12-07) |
-| Series | None yet (Out there, `outthere`, after `stimming-gy43`) |
+| Series | Out there (`outthere`, Tom, 2026-12-06) |
 | Accent | `oklch(0.82 0.08 75)`, bulge gold |
 | Sound | The space rumble from Star Chart; muted by default |
 | Legacy build | No (Classic builds are gone, 2026-11-30) |
