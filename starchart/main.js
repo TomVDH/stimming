@@ -317,9 +317,13 @@ const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [12, 1.2], mira: [12, 1.2], r
 // Their light is set by their magnitudes, 9.2 and 8.7 against Polaris's 2.
 // Cygnus X-1's partner HDE 226868, in shadow radii: 0.2 AU out, 22 suns wide (Miller-Jones 2021).
 // size: a near giant's radius, drawn as a disc (Tom, 2026-12-06: true scale, far zoom).
+// Luhman 16B: a T dwarf as bright as A, 3.5 AU out.
+// Procyon B: a white dwarf 15 AU out, ten magnitudes fainter than A.
 const COMPANIONS = {
   polaris: [{ r: 84, ang: 2.2, light: 0.6, ramp: 2.2 }, { r: 11150, ang: -0.5, light: 0.75, ramp: 2.4 }],
   cygx1: [{ r: 184000, ang: 2.5, light: 1, ramp: 2.4, size: 94000 }],
+  luhman: [{ r: 7500, ang: 0.8, light: 3, ramp: 5 }],
+  procyon: [{ r: 1570, ang: 2.8, light: 0.4, ramp: 2.6 }],
 };
 // Fomalhaut's: its main belt's radius, 140 AU.
 // A lens scene is the view from the earth, with no true size: it grows 2^16 times.
