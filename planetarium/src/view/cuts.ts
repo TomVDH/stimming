@@ -30,8 +30,8 @@ export const CUTS: Partial<Record<WorldId, Cut[]>> = {
   venus: [
     // Mariner 10, 1974: the first close look at the cloud deck, nearly full.
     { id: 'mariner', label: 'Mariner 10', eye: [25, 8, 6], lens: 26 },
-    // Near the Sun's line: a thin crescent, its air lit all round.
-    { id: 'crescent', label: 'Thin crescent', eye: [168, 4, 5], lens: 34 },
+    // Far behind it, the Sun just hidden: its air lights a ring all round.
+    { id: 'crescent', label: 'Ring of light', eye: [179.4, 0.3, 30], lens: 6 },
   ],
   earth: [
     // Apollo 17, 1972: the full disc, the Sun behind the camera.

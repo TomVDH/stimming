@@ -9,6 +9,7 @@ import { createView, FULL_LENS, PHASE, SUN } from './view/view.ts';
 import { earthMaterial, loadEarthMaps, seasonOf } from './world/earth.ts';
 import { makeAir } from './world/air.ts';
 import { makeAurora } from './world/aurora.ts';
+import { makeAirShells } from './world/airshell.ts';
 import { loadMoonMaps, moonMaterial } from './world/moon.ts';
 import { makeSaturn } from './world/saturn.ts';
 import { makeUranus } from './world/uranus.ts';
@@ -86,6 +87,9 @@ try {
   // The aurora's shell, over the air.
   const aurora = makeAurora(SUN);
   globes.earth.spin.add(aurora.mesh);
+  // Thin air on the other worlds: Rayleigh and Mie, one shell each.
+  const shells = makeAirShells(SUN);
+  for (const [id, s] of shells) globes[id].spin.add(s.mesh);
   // The Sun and its flare, over the frame.
   const sun = makeSun(SUN, () => view.renderer.domElement.height);
   view.scene.add(sun.mesh);
@@ -268,7 +272,7 @@ try {
   stage.addEventListener('wheel', () => leaveCut(), { passive: true });
   // The space rumble, muted until the sound button turns it on.
   const rumble = bindRumble(stage);
-  exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble, saturn, uranus, venus, jupiter, far });
+  exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble, saturn, uranus, venus, shells, jupiter, far });
   loop.wake();
   state.ready = true;
   requestAnimationFrame(() => {
