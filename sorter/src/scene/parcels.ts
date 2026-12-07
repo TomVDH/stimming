@@ -1,15 +1,17 @@
 // The parcels: riding the belt, then falling into a cage.
-import { Group } from 'three';
+import { Group, MeshStandardMaterial } from 'three';
 import { posAt } from '../belts.ts';
 import type { Arrival, Parcel } from '../belts.ts';
 import { BELT_Y, block, mat, scene } from './world.ts';
-import { CAGE_FLOOR, CAGES, INK } from './cages.ts';
+import { CAGE_FLOOR, CAGES, INK, INK_CSS } from './cages.ts';
+import { kraft, label } from './tex.ts';
 
-const card = [0xb98a57, 0xa97c4c, 0xc59a66].map(c => mat(c, 0.9));
-const tape = mat(0x8d6a42, 0.5);
-const inks = INK.map(c => {
-  const m = mat(c, 0.6);
-  m.emissive.setHex(c).multiplyScalar(0.12);
+const card = ['#b98a57', '#a97c4c', '#c59a66'].map(c => new MeshStandardMaterial({ map: kraft(c), roughness: 0.86 }));
+const tape = mat(0x94713f, 0.28, 0.1);
+// Matte and faintly lit: lamp glare never hides a colour.
+const inks = INK.map((c, i) => {
+  const map = label(INK_CSS[i]);
+  const m = new MeshStandardMaterial({ map, roughness: 0.92, envMapIntensity: 0.4, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.2 });
   return m;
 });
 
@@ -23,7 +25,7 @@ function make(p: Parcel): Box {
     block(w, h, d, card[p.id % card.length]),
     block(w * 1.012, h * 1.012, 0.09, tape),
     // The label covers much of the lid and wraps the front.
-    block(w * 0.66, 0.025, d * 0.66, inks[p.colour], 0, h / 2 + 0.008, 0),
+    block(w * 0.7, 0.025, d * 0.7, inks[p.colour], 0, h / 2 + 0.008, 0),
     block(w * 0.66, h * 0.45, 0.02, inks[p.colour], 0, h * 0.1, d / 2 + 0.006),
   );
   scene.add(g);

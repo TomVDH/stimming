@@ -4,12 +4,15 @@ import { onReducedChange, whenVisible } from '../../shared/stim.js';
 import { state } from './state.ts';
 import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
+import './scene/floor.ts';
+import './scene/hub.ts';
 import './scene/belt.ts';
 import './scene/cages.ts';
 import './scene/lamps.ts';
 import { bindInput } from './input.ts';
 import { resize } from './view.ts';
 import { draw, wake } from './loop.ts';
+import { lightRoom } from './env.ts';
 
 onReducedChange(() => wake());
 whenVisible(stage, (v: boolean) => {
@@ -19,7 +22,7 @@ whenVisible(stage, (v: boolean) => {
 new ResizeObserver(() => { resize(); if (state.ready) draw(); }).observe(stage);
 // A lost context stops the loop; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(state.raf); state.raf = 0; });
-canvas.addEventListener('webglcontextrestored', () => { draw(); wake(); });
+canvas.addEventListener('webglcontextrestored', () => { lightRoom(scene); draw(); wake(); });
 bindInput(wake);
 stage.addEventListener('keydown', () => wake());
 

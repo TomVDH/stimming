@@ -205,6 +205,7 @@ Each section: the one action, the scene, the input, the physics, the bar, and wh
 - **Bar:** Pace choice (Calm, Busy, Rush), Reset. Sorted in a row persists.
 - **Keep apart:** Robot car park shuffles pallets in place. This toy is about flow and timing, not a tile puzzle.
 - **Test:** the routing for each gate state.
+- **Later (Tom, 2026-12-06: "we want the scale to be greater later -- to hyper-industrali shenzen style -- like insane scale"):** a far bigger hub. Not part of steps 1 to 4 until Tom says so.
 
 ### 13. Marble run (`marblerun`, idea 281)
 

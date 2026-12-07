@@ -2,31 +2,46 @@
 import { CylinderGeometry, Group, Mesh } from 'three';
 import { GATE_SIDE, GATE_Z } from '../belts.ts';
 import type { GateState } from '../belts.ts';
-import { BELT_Y, block, mat, scene } from './world.ts';
+import { BELT_Y, block, mat, rod, scene } from './world.ts';
 import { BELT_W } from './belt.ts';
+import { bake } from './merge.ts';
 
 const ARM = BELT_W * Math.SQRT2;
 const SWING = Math.PI / 4;
 // Spring rate and damping of the arm; reduced motion damps it fully.
 export const SPRING = { rate: 28, damp: 0.45 };
 
+const dark = mat(0x1d1f23, 0.55, 0.5);
+const steel = mat(0xb9c0c7, 0.3, 0.9);
+const rubberFace = mat(0x101113, 0.85);
+
 export const GATES = ([0, 1] as const).map(g => {
   const side = GATE_SIDE[g];
-  const paint = mat(0xe8e4da, 0.5, 0.1);
-  const stripe = mat(0x1d1e22, 0.6, 0.2);
+  const paint = mat(0xf1ede2, 0.45, 0.15);
   const arm = new Group();
-  // The pivot stands on the far rail, level with the gate.
+  // The pivot stands on the far wall, level with the gate.
   arm.position.set(-side * (BELT_W / 2), BELT_Y, GATE_Z[g]);
-  arm.add(block(0.14, 0.34, ARM, paint, 0, 0.2, ARM / 2));
-  // A dark band and a dark tip mark the free end.
-  arm.add(block(0.15, 0.35, 0.1, stripe, 0, 0.2, ARM - 0.22), block(0.15, 0.35, 0.08, stripe, 0, 0.2, ARM - 0.04));
-  const post = new Mesh(new CylinderGeometry(0.15, 0.17, 0.5, 20), stripe);
-  post.position.y = 0.2;
-  post.castShadow = true;
-  const cap = new Mesh(new CylinderGeometry(0.09, 0.09, 0.06, 20), paint);
-  cap.position.y = 0.48;
-  arm.add(post, cap);
-  scene.add(arm);
+  const parts = new Group();
+  parts.add(
+    block(0.11, 0.26, ARM, paint, 0, 0.2, ARM / 2),
+    // The pale top is what the high camera sees.
+    block(0.15, 0.06, ARM, paint, 0, 0.36, ARM / 2),
+    block(0.12, 0.08, ARM, rubberFace, 0, 0.07, ARM / 2),
+    block(0.14, 0.37, 0.1, dark, 0, 0.2, ARM - 0.22),
+    block(0.14, 0.37, 0.07, dark, 0, 0.2, ARM - 0.035),
+    rod([0, -0.05, 0], [0, 0.45, 0], 0.15, dark),
+    rod([0, 0.45, 0], [0, 0.5, 0], 0.115, steel),
+  );
+  for (let k = 0; k < 6; k++) {
+    const a = k * Math.PI / 3;
+    parts.add(rod([Math.cos(a) * 0.075, 0.5, Math.sin(a) * 0.075], [Math.cos(a) * 0.075, 0.525, Math.sin(a) * 0.075], 0.016, dark));
+  }
+  bake(parts, arm);
+  // The actuator box sits under the pivot, outside the belt.
+  const box = new Mesh(new CylinderGeometry(0.19, 0.19, 0.28, 20), dark);
+  box.position.set(arm.position.x, BELT_Y - 0.2, GATE_Z[g]);
+  box.castShadow = true;
+  scene.add(arm, box);
   // The point a tap aims at: the middle of the junction.
   return { arm, paint, side, angle: 0, vel: 0, goal: 0, at: { x: 0, z: GATE_Z[g] + BELT_W / 2 } };
 });
@@ -54,5 +69,5 @@ export function stepGates(dt: number, calm: boolean): boolean {
   return moving;
 }
 export function lightGate(i: number) {
-  GATES.forEach((g, k) => g.paint.emissive.setHex(k === i ? 0x332c1c : 0));
+  GATES.forEach((g, k) => g.paint.emissive.setHex(k === i ? 0x3a3220 : 0));
 }

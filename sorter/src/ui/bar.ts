@@ -8,6 +8,7 @@ import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { SPRING } from '../scene/gates.ts';
 import { fill, key } from '../scene/world.ts';
+import { hazeAmount, LAMP, setLampPower } from '../scene/lamps.ts';
 import { reset, wake } from '../loop.ts';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
@@ -50,6 +51,10 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       onInput: (v: number) => { key.intensity = v; wake(); } },
     { id: 'fill', label: 'Room fill', type: 'slider' as const, min: 0, max: 2, step: 0.05, value: fill.intensity, persist: true,
       onInput: (v: number) => { fill.intensity = v; wake(); } },
+    { id: 'lamps', label: 'Work lamps', type: 'slider' as const, min: 0, max: 2.5, step: 0.05, value: LAMP.power, persist: true,
+      onInput: (v: number) => { setLampPower(v); wake(); } },
+    { id: 'haze', label: 'Haze in the beams', type: 'slider' as const, min: 0, max: 0.3, step: 0.005, value: LAMP.haze, persist: true,
+      onInput: (v: number) => { LAMP.haze = hazeAmount.value = v; wake(); } },
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1, persist: true,
       onInput: (v: number) => { renderer.toneMappingExposure = v; wake(); } },
     camRow('az', 'Camera bearing', -60, 60, 1, 'Camera'),

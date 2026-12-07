@@ -29,6 +29,8 @@ You flip the gates, so each parcel lands in the cage of its label colour.
 ## Direction
 
 A hub at night, seen at an angle from above. Belts, two gates, three cages, work lamps. No neon.
+Later the scale grows a lot (Tom, 2026-12-06: "to hyper-industrali shenzen style -- like insane scale"). Not built.
+The dock wall, floor paint, racks and pallets are quiet: no clutter box carries a colour label.
 
 ## Controls
 
@@ -42,7 +44,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Tap a gate, 1 2, colours, R |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Gates: snap, bounce. Light: key, fill, exposure. Camera: bearing, elevation, distance, look, lens, fit |
+| Dev (`?dev`) | Gates: snap, bounce. Light: key, fill, work lamps, haze, exposure. Camera: bearing, elevation, distance, look, lens, fit |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -59,7 +61,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 |---|---|
 | Stack type | Scene |
 | Tier | three.js |
-| Libraries | three |
+| Libraries | three; addons `RoomEnvironment`, `BufferGeometryUtils` |
 | Importmap | Word for word |
 <!-- /gen:stack -->
 
@@ -82,32 +84,40 @@ None.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 60 | The page |
-| `src/main.ts` | 35 | Boot |
+| `src/main.ts` | 38 | Boot |
 | `src/setup.ts` | 36 | Stage, renderer, intro |
 | `src/state.ts` | 14 | Shared values |
 | `src/belts.ts` | 146 | Pure belts, gates, parcels, cages |
 | `src/loop.ts` | 53 | Frame loop, sleep, reset |
 | `src/view.ts` | 42 | Camera, size, slow-frame step |
 | `src/input.ts` | 46 | Tap and key input |
-| `src/ui/bar.ts` | 63 | Bar spec |
-| `src/scene/world.ts` | 40 | Scene, lights, floor, box helper |
-| `src/scene/belt.ts` | 84 | Belts, rails, legs, feed hatch |
-| `src/scene/gates.ts` | 58 | Gate arms and their spring |
-| `src/scene/cages.ts` | 43 | Roll cages and label colours |
-| `src/scene/lamps.ts` | 30 | Work lamps |
-| `src/scene/parcels.ts` | 112 | Parcels on the belt and the drop |
+| `src/env.ts` | 15 | Reflection room |
+| `src/ui/bar.ts` | 68 | Bar spec |
+| `src/scene/world.ts` | 56 | Scene, night light, shared shapes |
+| `src/scene/tex.ts` | 53 | Canvas textures |
+| `src/scene/merge.ts` | 23 | Joins still parts per material |
+| `src/scene/floor.ts` | 55 | Concrete and floor paint |
+| `src/scene/hub.ts` | 111 | Dock wall and clutter |
+| `src/scene/belt.ts` | 114 | Belts, frames, drums, feed hatch |
+| `src/scene/gates.ts` | 73 | Gate arms and their spring |
+| `src/scene/cages.ts` | 58 | Roll cages and label colours |
+| `src/scene/lamps.ts` | 88 | Work lamps and haze |
+| `src/scene/parcels.ts` | 114 | Parcels on the belt and the drop |
 <!-- /gen:files -->
 
 ## Render pipeline
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Shadow | 2048 depth | PCF | Key light shadows |
+| Shadow | 2048 and two 1024 depth | PCF | Key and two work lamp shadows |
 | Scene | Screen | Standard materials, ACES | Everything |
+| Haze | Screen | Additive cone shader | A soft beam under each lamp |
 
 ### Uniforms
 
-None.
+| Uniform | Type | Meaning | Range or default |
+|---|---|---|---|
+| `uAmount` | float | Haze strength in the lamp beams | 0 to 0.3, 0.11 |
 
 ## Sound
 
@@ -122,7 +132,7 @@ None.
 | Idle | 60 s after the last input the belts ease to a stop and the loop ends |
 | Reduced motion | The gates do not overshoot; parcels do not bounce and turn little |
 | Start-up | Shell default |
-| Measured | Not measured |
+| Measured | 2026-12-06, desktop pane: first frame 1.1 s warm, 4.4 s once on first compile |
 
 `?sleep=<ms>` shortens the sleep for QA.
 
@@ -136,7 +146,7 @@ None.
 
 | Source | Kind | Licence | Credit shows |
 |---|---|---|---|
-| three.js 0.170 | Library | MIT | No |
+| three.js 0.170 and addons | Library | MIT | No |
 
 ## Tests and QA
 
@@ -148,6 +158,7 @@ None.
 - An arm flipped onto a passing parcel clips through it.
 - Colour is the only mark on a label and a cage.
 - No favicon yet.
+- A first visit can pass the 3 s first-frame budget: step 4.
 
 ## Legacy build
 
