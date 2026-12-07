@@ -1,20 +1,23 @@
 // Earth's surface: two months' colour, relief, sea glint, night lights and clouds.
-// Maps: NASA Blue Marble Next Generation, Black Marble 2016, GEBCO relief.
-import { MeshPhysicalNodeMaterial, SRGBColorSpace, TextureLoader, type Texture, type Vector3 } from 'three/webgpu';
+// Maps: NASA Blue Marble Next Generation, Black Marble 2016, GEBCO relief, Blue Marble clouds.
+import { MeshPhysicalNodeMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, type Texture, type Vector3 } from 'three/webgpu';
 import { bumpMap, dot, float, mix, modelWorldMatrixInverse, normalWorld, normalize, positionLocal, smoothstep, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { makeClouds } from './clouds.ts';
 
-export type EarthMaps = { jan: Texture; jul: Texture; night: Texture; relief: Texture };
+export type EarthMaps = { jan: Texture; jul: Texture; night: Texture; relief: Texture; clouds: Texture };
 
 // The relief map holds height in grey and land in alpha.
-const FILES = ['earth-jan', 'earth-jul', 'earth-night', 'earth-relief'];
+const FILES = ['earth-jan', 'earth-jul', 'earth-night', 'earth-relief', 'earth-clouds'];
 
 export async function loadEarthMaps(): Promise<EarthMaps> {
   const ld = new TextureLoader();
-  const [jan, jul, night, relief] = await Promise.all(FILES.map(f => ld.loadAsync(`./maps/${f}.webp`)));
-  jan.colorSpace = jul.colorSpace = SRGBColorSpace;
-  for (const t of [jan, jul, night, relief]) t.anisotropy = 8;
-  return { jan, jul, night, relief };
+  const [jan, jul, night, relief, clouds] = await Promise.all(FILES.map(f => ld.loadAsync(`./maps/${f}.webp`)));
+  // The cloud map is a photograph: its grey decodes to reflectance.
+  jan.colorSpace = jul.colorSpace = clouds.colorSpace = SRGBColorSpace;
+  // Cloud shadows can cross the date line.
+  clouds.wrapS = RepeatWrapping;
+  for (const t of [jan, jul, night, relief, clouds]) t.anisotropy = 8;
+  return { jan, jul, night, relief, clouds };
 }
 
 // Mid-January gives 0 and mid-July gives 1, on a cosine.
@@ -28,11 +31,10 @@ export function earthMaterial(maps: EarthMaps, sun: Vector3) {
   // Water reflects 2 % head on.
   const material = new MeshPhysicalNodeMaterial({ metalness: 0, ior: 1.333 });
   const height = texture(maps.relief);
-  // Clouds work in the globe's own space; land comes from a blurred mip.
-  const clouds = makeClouds(season);
+  // The shadows work in the globe's own space.
+  const clouds = makeClouds(maps.clouds);
   const p = normalize(positionLocal), sunL = normalize(modelWorldMatrixInverse.mul(vec4(uniform(sun), 0)).xyz);
-  const land = texture(maps.relief).level(5).a;
-  const cover = clouds.cover(p, land), shade = clouds.shadow(p, sunL, land);
+  const cover = clouds.cover(), shade = clouds.shadow(p, sunL);
   // A cloud passes 1 - R of the light, down to the ground and up again.
   const ground = mix(texture(maps.jan).rgb, texture(maps.jul).rgb, season).mul(float(1).sub(shade));
   material.colorNode = mix(ground.mul(float(1).sub(cover)), vec3(1), cover);

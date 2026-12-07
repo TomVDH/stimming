@@ -66,7 +66,7 @@ export const ui = initPage({ id: TOY, bar: {
       options: [{ value: 'today', label: 'Today' }, { value: 'jan', label: 'January' }, { value: 'jul', label: 'July' }], onPick: () => H.earth() },
     { type: 'slider', id: 'glint', group: 'Earth', label: 'Glint', hint: "The sea's roughness: smaller gives a tighter, brighter glint.", min: 0.05, max: 0.6, step: 0.01, value: 0.25, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'air', group: 'Earth', label: 'Air', hint: "The air's light: 1 matches the Sun's.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
-    { type: 'slider', id: 'clouds', group: 'Earth', label: 'Clouds', hint: 'The cloud cover: 0 clears the sky; 1 is a mean day.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
+    { type: 'slider', id: 'clouds', group: 'Earth', label: 'Clouds', hint: "The clouds' thickness: 0 clears the sky; 1 is NASA's map.", min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'relief', group: 'Earth', label: 'Relief', hint: 'How strongly the mountains shade the light.', min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'sun', group: 'Sun', label: 'Flare', hint: "The flare's strength round the Sun; 0 hides the Sun.", min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.sun() },
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,

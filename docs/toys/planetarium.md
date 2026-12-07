@@ -113,7 +113,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 69 | The page |
-| `src/main.ts` | 175 | Boot: the view, the globes, the rig, the rail, the loop, the bar's handlers, the card and the clock |
+| `src/main.ts` | 172 | Boot: the view, the globes, the rig, the rail, the loop, the bar's handlers, the card and the clock |
 | `src/setup.ts` | 23 | The stage, the canvas, storage, the intro and its end |
 | `src/state.ts` | 15 | The picked world and turn speed |
 | `src/backend.ts` | 28 | WebGPU or WebGL2, and the start deadline |
@@ -126,14 +126,13 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/view/input.ts` | 66 | Drag, wheel and pinch on the stage |
 | `src/world/bodies.ts` | 45 | The worlds' sizes, shapes, tilts, days, distances and axes |
 | `src/world/globe.ts` | 31 | A world's globe: shape, tilt, turn; the grey test globe until it has a surface |
-| `src/world/earth.ts` | 48 | Earth's maps and material: season blend, relief, sea glint, night lights, clouds |
-| `src/world/clouds.ts` | 95 | Earth's clouds in TSL: the cover, its shadow, the winds and the storms |
-| `src/world/cloudmath.ts` | 48 | The clouds' two fields and their cross-fade; the storms' places, lives and turns |
+| `src/world/earth.ts` | 50 | Earth's maps and material: season blend, relief, sea glint, night lights, clouds |
+| `src/world/clouds.ts` | 35 | Earth's clouds from the cloud map: reflectance, thickness, the shadow's step on the map |
 | `src/world/air.ts` | 128 | Earth's air in TSL: the ray march, the limb shell, the air on Earth's material, and the Sun's light along a sight line |
 | `src/world/airtables.ts` | 128 | Earth's air as numbers: constants, the transmittance and multiple-scatter tables |
 | `src/world/sun.ts` | 114 | The Sun: the disc in the scene and the flare pass over the frame |
 | `src/world/sunmath.ts` | 32 | The Sun's size, glare and gain by distance; its light past the world, strip by strip |
-| `maps/` | 1.8 MB | Earth's maps, 4096 × 2048 WebP (`CREDITS.md`) |
+| `maps/` | 2.2 MB | Earth's maps, 4096 × 2048 WebP; the clouds 2048 × 1024 (`CREDITS.md`) |
 | `src/ui/bar.ts` | 125 | The bar, the keys, the camera's and the card's Dev rows |
 | `src/ui/glyphs.ts` | 32 | The tray icons |
 | `src/ui/info.ts` | 46 | The card, the article and the turn clock from the catalog kit |
@@ -159,7 +158,7 @@ Earth's material:
 | Relief | `earth-relief.webp`, grey | A bump map; mountains shade the light at the terminator |
 | Sea | `earth-relief.webp`, alpha (0 is sea) | Sea roughness 0.25 (Glint), land 0.95; water's IOR 1.333 |
 | Night lights | `earth-night.webp` | Warm sodium light past the terminator, on the geometric normal; clouds hide up to 72 % |
-| Clouds | Noise, `clouds.ts` | A cloud's reflectance R; the ground shows through at 1 - R, down and up. Each cloud's shadow falls 6 km below it, away from the Sun. Under clouds: no glint, no relief, roughness 1 |
+| Clouds | `earth-clouds.webp`, grey | The map decodes to the clouds' reflectance R; the ground shows through at 1 - R, down and up. Each cloud's shadow falls 6 km below it, away from the Sun. Under clouds: no glint, no relief, roughness 1 |
 | Sunlight | The transmittance table | The Sun's light crosses the air down to the ground: it reddens and dims toward the terminator. Scales the colour and the glint. Cloud tops take it 6 km up |
 | Air | `outputNode`, the same ray march | The view crosses the air up: colour times the transmittance per channel, plus the air's light. Cloud tops take about 40 % of the haze |
 
@@ -167,7 +166,7 @@ The air follows Hillaire (2020). Rayleigh, Mie (g 0.8) and ozone, with Hillaire'
 
 The Sun (Tom, 2026-12-06: a nice flare, as Star Chart's, commensurate with the distance) stands in the scene at its true size: 0.27° across from Earth, 0.028° from Saturn. Its glare falls with the world's distance as d^-0.6 (0.05 frame heights from Earth), the flare's gain as d^-0.5. The world hides the disc by depth. The flare takes the light that passes the world: 24 strips across the disc, each at its own height, each through Earth's air from the transmittance table. So the Sun dims and reddens as it sets behind the limb, more the closer the eye. Star Chart's numbers are display values; the pass decodes them before three encodes the output. The flare fades out a quarter frame past the edge.
 
-The clouds (Tom, 2026-12-06: clouds next) come from noise, with no map. Two fields of domain-warped fractal noise cross-fade: each lives 3 days, and one is at full weight while the other changes seed, so the clouds change without limit. The two weights divide by their root sum of squares, so the cover's spread holds through the fade. Latitude sets the mean cover: the rain belt near the equator (it follows the Sun, 3° S in January to 8° N in July), the dry subtropics, the storm tracks near 55°; land in the subtropics clears further (the deserts). Winds carry each field through its life: east in the middle latitudes, west in the trades. Six storms twist the coarse octaves only: tropical ones small and tight, the others wide. Each lives 6 days, grows and dies away, and turns counterclockwise in the north. Noise past the threshold is optical depth τ; a slab reflects R = τ(1 - g) / (2 + τ(1 - g)), g 0.85. The clouds follow Earth's own time from today's date, so they move only when the world turns fast.
+The clouds (Tom, 2026-12-06: clouds next; the noise clouds looked fake, so NASA's map) come from the Blue Marble (2002) cloud map: real MODIS clouds, two days in visible light and thermal infrared over the poles. Its grey decodes from sRGB to the clouds' reflectance R. The Clouds row scales their optical depth τ, for a slab that reflects R = τ(1 - g) / (2 + τ(1 - g)), g 0.85; at 1 the map shows as it is. Each cloud's shadow is the map one step toward the Sun: the step 6 km up, turned into longitude and latitude on the map. The clouds turn with Earth and do not change.
 
 The card, the article and the clock are DOM over the stage.
 
@@ -178,7 +177,6 @@ The card, the article and the clock are DOM over the stage.
 | Earth `season` | Today's date, or the Dev Season row |
 | Earth `glint`, `relief` | The Dev rows |
 | Clouds `amount` | The Dev Clouds row |
-| Clouds: the fields' seeds, days and weights; the storms' centres, turns and radii | Each frame on Earth, from Earth's time (`cloudmath.ts`) |
 | Air `strength` | 3 (the Sun's light) times the Dev Air row |
 | Sun `src`, `glare`, `gain`, `light`, `tint` | Each frame, from the camera, the world's distance and the air |
 
@@ -222,6 +220,7 @@ None. Muted by default; no layers until Tom names them.
 | Blue Marble: Next Generation, January and July 2004 (Reto Stöckli, NASA Earth Observatory) | Map: Earth's colour, the sea mask | Public domain (NASA) | `CREDITS.md`, credits page |
 | Black Marble 2016 (NASA Earth Observatory, Suomi NPP VIIRS) | Map: Earth's night lights | Public domain (NASA) | `CREDITS.md`, credits page |
 | Topography (Jesse Allen, NASA Earth Observatory; GEBCO data) | Map: Earth's relief | Public domain (NASA) | `CREDITS.md`, credits page |
+| The Blue Marble (2002) clouds (Reto Stöckli, Robert Simmon, NASA Goddard; MODIS) | Map: Earth's clouds | Public domain (NASA) | `CREDITS.md`, credits page |
 | Hillaire (2020), A scalable and production ready sky and atmosphere rendering technique; Bruneton (2017), precomputed atmospheric scattering | Method: the air's tables, constants and march | Published method; no code copied | Not needed |
 | Star Chart's lens flare; `shared/flare.js`, after Buoy Business | Code: the flare's glow, orb, streak and ghosts, ported to TSL in `sun.ts` | This repo | Not needed |
 
@@ -232,7 +231,6 @@ None. Muted by default; no layers until Tom names them.
 - `tests/planetarium-zoom.test.mjs`: stop weights, pull back, the orbit's scale and words, followers, glide, the swing's blade, lens distance.
 - `tests/planetarium-air.test.mjs`: transmittance against the optical depths, the table's mapping, the multiple-scatter table.
 - `tests/planetarium-sun.test.mjs`: the Sun's size by distance, glare and gain, its light past the limb strip by strip.
-- `tests/planetarium-clouds.test.mjs`: the two fields' weights and seeds; the storms' centres, lives and turns.
 - `npm run build`, `npm run check`; the pane at `/planetarium/`, `?gl`, `?gpu`; 1280 px, 375 x 812, 812 x 375.
 
 ## Known issues
@@ -244,10 +242,10 @@ None. Muted by default; no layers until Tom names them.
 - On the full view the eye sees Saturn's rings from the north; the Sun lights their south face. Step 7 decides.
 - With no tone map yet, the sea glint's core clips to white.
 - Close in, below about 2,000 km, the 4096 px maps go soft (about 10 km a texel).
-- The four maps take about 180 MB of GPU memory with their mipmaps.
+- The five maps take about 190 MB of GPU memory with their mipmaps.
 - Earth's season blends the colour only; the tilt toward the Sun stays fixed.
-- The clouds cost 6 fractal noise calls a pixel on Earth (4 for the cloud, 2 for its shadow). Not yet measured on a slow GPU.
-- The clouds have no relief of their own; they are a layer on the ground, so they show no parallax close in.
+- The cloud map is 2048 px: about 20 km a texel, soft close in. No larger copy has a working link.
+- The clouds have no relief of their own; they are a layer on the ground, so they show no parallax close in. They do not move or change.
 
 ## Legacy build
 

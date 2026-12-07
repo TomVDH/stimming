@@ -60,7 +60,6 @@ try {
   const sun = makeSun(SUN, () => view.renderer.domElement.height);
   view.scene.add(sun.mesh);
   const days = () => WORLDS[state.world].dayH / 24;
-  const DAY0 = Date.now() / 864e5;
   // The turn rate eases to a new pick on a log scale, as Star Chart's.
   const target = () => Math.abs(spinRate(days(), state.rate));
   let rate = target();
@@ -104,8 +103,6 @@ try {
     time[state.world] += turn * Math.abs(days()) * 86400 / (2 * Math.PI);
     clockOn = info.clock.tick(state.world, clockState());
     rig.step(dt, pace);
-    // The clouds follow Earth's own days, from today.
-    if (earth && state.world === 'earth') earth.clouds.update(DAY0 + time.earth / 86400);
     sun.update(view.camera, g.spin, WORLDS[state.world].au, state.world === 'earth' ? air : null, n('sun'));
   };
   const loop = createLoop(view, step, () => rig.busy(), () => clockOn);
