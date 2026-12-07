@@ -23,6 +23,11 @@ export interface Site {
   blds: number[][];
 }
 
+// The sites where traffic keeps right; the others keep left.
+const RIGHT = new Set(['ximen', 'antwerp', 'brussels', 'ghent', 'liege']);
+// The side drivers keep to: 1 for the left, -1 for the right.
+export const keepSide = (site: Site) => RIGHT.has(site.id) ? -1 : 1;
+
 export async function loadSite(id: string): Promise<Site> {
   const res = await fetch(`./sites/${id}.json`);
   if (!res.ok) throw new Error(`Site ${id}: ${res.status}`);

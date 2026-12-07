@@ -21,7 +21,8 @@ const BOX = 34;
 export interface Road { pts: [number, number][]; w: number }
 
 // Strips as flat runs of six: x0, z0, x1, z1, width, colour.
-export function findMarks(roads: Road[], cross: [number, number][][], surface: Surface): number[] {
+// side: 1 where traffic keeps left, -1 where it keeps right.
+export function findMarks(roads: Road[], cross: [number, number][][], surface: Surface, side = 1): number[] {
   const out: number[] = [];
   // Lane lines end at the outer edge of each stop line.
   const zebras = new Surface();
@@ -107,8 +108,8 @@ export function findMarks(roads: Road[], cross: [number, number][][], surface: S
       let inner = false;
       for (let k = STOP_AT; k <= OUTSIDE; k += 3) inner ||= junction(mx + ox * k, mz + oz * k, ox, oz, len / 2);
       if (inner || !surface.has(cx + ox * 8, cz + oz * 8)) continue;
-      // The drivers' left is (-oz, ox); Tokyo keeps left.
-      const g = Math.sign(dx * -oz + dz * ox) || 1;
+      // The drivers' left is (-oz, ox); traffic comes in on the kept side.
+      const g = (Math.sign(dx * -oz + dz * ox) || 1) * side;
       let s0 = -1, s1 = -1;
       for (let s = LINE; s < len / 2; s += STEP) {
         const m = s + STEP / 2;

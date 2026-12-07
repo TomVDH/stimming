@@ -67,3 +67,23 @@ test('Ginza car lanes stay on the road and stop before the zebra', async () => {
     }
   }
 });
+
+test('Ximending keeps right: every lane runs on the other side from Ginza\'s', async () => {
+  const J = await import('../scramble/src/crowd/junction.ts');
+  const { findLanes } = await import('../scramble/src/traffic/lanes.ts');
+  const { keepSide } = await import('../scramble/src/city/site.ts');
+  // 1 when the lane's stop point lies left of its zebra's middle, as the driver sees it.
+  const sides = id => {
+    const site = J.withArmZebras(JSON.parse(readFileSync(new URL(`../scramble/sites/${id}.json`, import.meta.url), 'utf8')));
+    const sf = J.surfaceOf(site), cs = J.findCrossings(site, sf), lanes = findLanes(cs, J.layout(cs, J.junctionCentre(site)), sf, keepSide(site));
+    assert.ok(lanes.length > 3, `${id} lanes ${lanes.length}`);
+    return lanes.map(l => {
+      const p = l.pts, hx = p[2] - p[0], hz = p[3] - p[1];
+      const m = cs.map(c => [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2]).sort((a, b) => Math.hypot(a[0] - p[2], a[1] - p[3]) - Math.hypot(b[0] - p[2], b[1] - p[3]))[0];
+      return Math.sign((p[2] - m[0]) * hz - (p[3] - m[1]) * hx);
+    });
+  };
+  assert.equal(keepSide({ id: 'ximen' }), -1);
+  assert.ok(sides('ginza').every(s => s === 1), 'Ginza keeps left');
+  assert.ok(sides('ximen').every(s => s === -1), 'Ximending keeps right');
+});

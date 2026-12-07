@@ -1,5 +1,5 @@
 // Car lanes through the junction: in along one road, straight across, out along the far road.
-// Tokyo drives on the left, so a lane keeps to its driver's left.
+// A lane keeps to its driver's left in Tokyo, and to the right where side is -1.
 import type { Surface } from '../city/surface.ts';
 import type { Crossing, Layout } from '../crowd/junction.ts';
 
@@ -20,7 +20,8 @@ const HALF_ZEBRA = 2.25, STOP = 1.5, REACH = 180, LANE_W = 3.2, MAX_LANES = 3;
 // Roads meet head on when their outward directions point this far apart.
 const OPPOSED = -0.8;
 
-export function findLanes(cs: Crossing[], plan: Layout, surface: Surface): Lane[] {
+// side: 1 where traffic keeps left, -1 where it keeps right.
+export function findLanes(cs: Crossing[], plan: Layout, surface: Surface, side = 1): Lane[] {
   const out: Lane[] = [];
   const mid = (c: Crossing) => [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2];
   // How far the road runs out from p along d, by the road surface.
@@ -34,7 +35,7 @@ export function findLanes(cs: Crossing[], plan: Layout, surface: Surface): Lane[
     const lanes: Lane[] = [];
     const [cx, cz] = mid(c), [fx, fz] = mid(f);
     // Drivers come in along -o; their left is (-oz, ox). Out along fo, their left is (foz, -fox).
-    const lx = -oz, lz = ox, rx = foz, rz = -fox;
+    const lx = -oz * side, lz = ox * side, rx = foz * side, rz = -fox * side;
     const n = Math.max(1, Math.min(MAX_LANES, Math.floor(c.len / 2 / LANE_W)));
     const nOut = Math.max(1, Math.min(MAX_LANES, Math.floor(f.len / 2 / LANE_W)));
     for (let k = 0; k < n; k++) {

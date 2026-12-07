@@ -1,6 +1,7 @@
 // The city from one baked site: ground, roads, zebras, rails and buildings.
 // Every part is one merged mesh, so the scene draws in a few calls.
 import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, ShapeUtils, Vector2 } from 'three';
+import { keepSide } from './site.ts';
 import type { Site } from './site.ts';
 import { Surface, toKerbs } from './surface.ts';
 import { findMarks, WHITE } from './marks.ts';
@@ -352,7 +353,7 @@ export function buildCity(site: Site, pal: Palette): City {
 
   const paint = new Tris().colour(pal.paint);
   for (const c of site.cross) zebra(paint, toKerbs(pairs(c, u), surface), 0.05, surface);
-  const marks = findMarks(site.roads.map(r => ({ pts: pairs(r, u, 1), w: r[0] * u })), site.cross.map(c => pairs(c, u)), surface);
+  const marks = findMarks(site.roads.map(r => ({ pts: pairs(r, u, 1), w: r[0] * u })), site.cross.map(c => pairs(c, u)), surface, keepSide(site));
   for (let i = 0; i < marks.length; i += 6) {
     paint.colour(marks[i + 5] === WHITE ? pal.paint : pal.centre);
     strip(paint, marks[i], marks[i + 1], marks[i + 2], marks[i + 3], marks[i + 4], 0.045);

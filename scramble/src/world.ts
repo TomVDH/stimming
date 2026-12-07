@@ -7,6 +7,7 @@ import { buildCity, TOKYO, WINDOWS } from './city/build.ts';
 import { WET } from './city/wet.ts';
 import { Haze } from './city/haze.ts';
 import type { City } from './city/build.ts';
+import { keepSide } from './city/site.ts';
 import type { Site } from './city/site.ts';
 import { findCrossings, junctionCentre, layout, withArmZebras } from './crowd/junction.ts';
 import { Signals } from './city/signals.ts';
@@ -125,8 +126,8 @@ export function showSite(raw: Site) {
   crowd = new Crowd(crossings);
   cycle = new Cycle(crowd);
   const plan = layout(crossings, junctionCentre(site));
-  signals = new Signals(crossings, plan);
-  cars = new Cars(findLanes(crossings, plan, city.surface));
+  signals = new Signals(crossings, plan, keepSide(site));
+  cars = new Cars(findLanes(crossings, plan, city.surface, keepSide(site)));
   cars.setNight(clock.at().lamps);
   scene.add(cars.mesh);
   scene.add(signals.group);
