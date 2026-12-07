@@ -152,7 +152,29 @@ const jupiter: Voice = (c, len) => {
     for (let u = t; u < end; u += rnd(0.004, 0.035)) sferic(c, u, rnd(0.05, 0.22), pan + rnd(-0.2, 0.2));
   }
 };
-const VOICES: Partial<Record<string, Voice>> = { earth, jupiter };
+// Saturn's kilometric radiation, sped into hearing: warbling tones that drift and wind.
+const saturn: Voice = (c, len) => {
+  // A faint hiss under the tones.
+  const n = len * c.sampleRate, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.7; g.gain.value = 0.015;
+  s.connect(bp).connect(g).connect(c.destination);
+  s.start(0);
+  // Each tone winds on a smooth random walk with a fast warble on top.
+  for (let t = rnd(0, 1); t < len - 1; t += rnd(0.6, 1.8)) {
+    const dur = Math.min(rnd(2, 5.5), len - t), k = 96;
+    let f = rnd(350, 1100), v = 0;
+    const rate = rnd(5, 11), depth = rnd(0.02, 0.06), ph = rnd(0, 6.3);
+    const curve = Float32Array.from({ length: k }, (_, i) => {
+      v = 0.85 * v + rnd(-1, 1) * 0.02;
+      f = Math.min(1600, Math.max(250, f * (1 + v)));
+      return f * (1 + depth * Math.sin(ph + rate * dur * i / (k - 1) * 2 * Math.PI));
+    });
+    tone(c, t, curve, dur, rnd(0.03, 0.08), rnd(-0.6, 0.6));
+  }
+};
+const VOICES: Partial<Record<string, Voice>> = { earth, jupiter, saturn };
 
 // Renders a world's voice into a sealed loop.
 async function renderVoice(ac: BaseAudioContext, v: Voice) {

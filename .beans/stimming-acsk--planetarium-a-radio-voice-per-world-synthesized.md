@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T09:06:44Z
-updated_at: 2026-12-07T09:13:17Z
+updated_at: 2026-12-07T09:15:20Z
 parent: stimming-g1wh
 ---
 
@@ -13,7 +13,7 @@ Tom: 'we need some sound per object here for planetarium', then 'sure the radio 
 
 - [ ] Earth: dawn-chorus chirps and lightning whistlers
 - [x] Jupiter: crackling decametric bursts (Tom: 'Sounds right, commit')
-- [ ] Saturn: warbling kilometric radiation
+- [x] Saturn: warbling kilometric radiation (Tom: 'Sounds right, commit')
 - [ ] Uranus and Neptune: Voyager 2's hiss and tones
 - [x] Other bodies: Tom picked 'Yes, as proposed': Mercury a thin fast chorus; Venus a low wavering hum; Io Jupiter's voice louder; Titan Saturn's voice softer; Mars, Moon, Phobos, Pluto and the exoplanets silent
 - [ ] Mercury, Venus, Io, Titan
