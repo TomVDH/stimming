@@ -80,12 +80,23 @@ const EASE = 0.22;
 // Spin in radians a second.
 const SPIN = 38;
 
+// A catch kicks the hand back; the kick dies in this many seconds.
+const KICK = 0.45;
+let kick = 0, force = 0;
+export function jolt(calm: boolean) { kick = KICK; force = calm ? 0.3 : 1; }
+export const jolting = () => kick > 0;
+
 export function seatHand() {
   const { x, y } = state.pull;
   // A narrow screen moves the hand toward the middle.
   const side = Math.max(0, Math.min(0.24, camera.aspect * 0.3 - 0.1));
   hand.position.set(side + x * 0.18, -0.21 - y * 0.1, -0.72 + y * 0.14);
   hand.rotation.set(0.9 - y * 0.6, 0.35, -0.55 - x * 0.5);
+  // The kick is one dip and a settle.
+  const k = kick > 0 ? Math.sin((1 - kick / KICK) * Math.PI * 2) * (kick / KICK) * force : 0;
+  hand.position.y -= k * 0.07;
+  hand.position.z += k * 0.1;
+  hand.rotation.z += k * 0.5;
 }
 
 export function release() {
@@ -95,6 +106,7 @@ export function release() {
 }
 
 export function syncBoomerang(dt: number, calm: boolean) {
+  kick = Math.max(0, kick - dt);
   const held = state.phase === 'hand' || state.phase === 'drag';
   hand.visible = held;
   flyer.visible = !held;

@@ -34,7 +34,21 @@
   opacity: 0; transition: opacity 0.9s ease; touch-action: none; cursor: grab;
 }
 .stage--boomerang canvas.on { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .stage--boomerang canvas { transition: none; } }
+/* The tally, the wind and the call word; none takes the pointer. */
+.hud, .call {
+  position: absolute; pointer-events: none; font-family: var(--slab);
+  color: oklch(0.96 0.03 85); text-shadow: 0 1px 3px oklch(0.2 0.03 60 / 0.75);
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.hud { left: max(16px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); font-size: 14px; font-weight: 500; line-height: 1.6; }
+.hud div + div { font-size: 20px; font-weight: 800; }
+.call { left: 0; right: 0; top: 24%; text-align: center; font-size: 28px; font-weight: 800; opacity: 0; }
+.call.say { animation: say 1.4s ease-out; }
+@keyframes say { 0% { opacity: 0; transform: translateY(8px); } 12%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .stage--boomerang canvas { transition: none; }
+  @keyframes say { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+}
 </style>
 </head>
 <body>

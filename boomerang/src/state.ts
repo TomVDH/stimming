@@ -1,5 +1,5 @@
 // Values that more than one module writes.
-import type { Body } from './flight.ts';
+import type { Body, Wind, WindKind } from './flight.ts';
 
 export interface State {
   // The frame loop: page visible, the pending frame, the last frame time, the first frame drawn.
@@ -14,5 +14,13 @@ export interface State {
   age: number;
   // The wind-up pull: sideways and back, in stage heights.
   pull: { x: number, y: number };
+  // The wind pick, and the wind of the next or current throw.
+  kind: WindKind;
+  wind: Wind;
+  // Catches in a row, and the best run.
+  streak: number;
+  best: number;
+  // The one try of this pass is used up.
+  tried: boolean;
 }
-export const state: State = { visible: true, raf: 0, lastT: 0, ready: false, phase: 'hand', body: null, age: 0, pull: { x: 0, y: 0 } };
+export const state: State = { visible: true, raf: 0, lastT: 0, ready: false, phase: 'hand', body: null, age: 0, pull: { x: 0, y: 0 }, kind: 'off', wind: { side: 1, level: 0 }, streak: 0, best: 0, tried: false };

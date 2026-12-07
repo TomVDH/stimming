@@ -23,6 +23,10 @@ Idea 300. Throw a boomerang across a field. It curves home. Catch it.
 - `flight.ts` holds all flight maths and imports no three.js.
 - Drag is 0.001 v², not the plan's 0.02 v². At 0.02 the boomerang falls before the loop closes.
 - The flick curve is flat in the middle, so a normal flick comes home.
+- One try each pass. A tap within 10 m that fails uses it up and says why.
+- The wind always crosses the view. Aim into it to cancel it; more wind needs more aim.
+- Light wind: one level, and the side holds for a few throws. Gusty: three levels, a new side each throw.
+- A miss, a Reset in flight or a new wind pick ends the run.
 
 ## Direction
 
@@ -38,10 +42,10 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 
 | Group | Holds |
 |---|---|
-| Choice | None (Wind comes in step 3) |
+| Choice | `Wind` segments (1 2 3): Off, Light, Gusty |
 | Actions | `Reset` (R): the boomerang is back in the hand, the head faces front |
 | Slider | None |
-| How to play | Drag down, flick up; flick sideways; tap; R |
+| How to play | Drag down, flick up; flick sideways; tap; into the wind; 1 2 3; R |
 | Settings | Quality and Reset |
 | Dev (`?dev`) | Flight: turn radius, drag, climb. Camera: eye height, lens, rest tilt, head speed |
 <!-- /gen:bar -->
@@ -50,11 +54,16 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 |---|---|
 | Click or tap | In flight: catches, if it is within 1.5 m of the eye and under 2.5 m |
 | Drag | Drag down, flick up: throws. Flick speed sets speed, flick angle sets heading |
-| Keys | R: reset |
+| Keys | 1 2 3: wind. R: reset |
 | Wheel, pinch, tilt | None |
 
 The head follows the boomerang. The next throw goes where the head faces.
-A missed boomerang lands, skids, and is back in the hand after 2.5 s.
+A missed boomerang lands with a puff of grass, skids, and is back in the hand after 2.5 s.
+A catch kicks the hand.
+
+The stage shows the run, the best and the wind arrows at the top left.
+A word shows for a moment: Caught, Missed, Too early, Too late, Too high, Out of reach.
+Type: Iosevka Term Slab. Tally 500; wind and word 800.
 
 ## Renderer and libraries
 
@@ -91,7 +100,7 @@ Local copies of shared code: none.
 | `src/state.ts` | Shared values |
 | `src/flight.ts` | Flight, catch window, flick maths |
 | `src/input.ts` | Pointer: wind-up, flick, catch tap |
-| `src/loop.ts` | Frame loop and the throw, catch and fetch |
+| `src/loop.ts` | Frame loop, throw, catch, score and wind |
 | `src/view.ts` | Head and canvas size |
 | `src/scene/world.ts` | Scene, camera, sun |
 | `src/scene/sky.ts` | Sky, cloud, far tree lines |
@@ -102,7 +111,9 @@ Local copies of shared code: none.
 | `src/scene/foliage.ts` | Leaf and blade shading |
 | `src/scene/rand.ts` | The fixed seed |
 | `src/scene/boomerang.ts` | The flying and the held boomerang |
+| `src/scene/puff.ts` | Grass bits at a landing |
 | `src/ui/bar.ts` | The bar |
+| `src/ui/hud.ts` | The tally, the wind and the word |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -130,8 +141,8 @@ None.
 |---|---|
 | Pixel ratio | `pixelRatio` |
 | Slow-frame step | None (step 4) |
-| Idle | The loop stops when no wind-up, flight or head turn is in motion |
-| Reduced motion | The spin is slower |
+| Idle | The loop stops when no wind-up, flight, head turn, kick or puff is in motion |
+| Reduced motion | Slower spin, softer kick, fewer grass bits, no word movement |
 | Start-up | Shell default |
 | Measured | 62 fps in flight at 2016 x 1504, in-app pane, 2026-12-06 |
 
@@ -139,7 +150,10 @@ None.
 
 | Key | Holds |
 |---|---|
-| None | Dev rows persist through the shell |
+| `stimming.boomerang.best` | The best run of catches |
+| `stimming.boomerang.wind` | The wind pick |
+
+Dev rows persist through the shell.
 
 ## Attributions
 
@@ -149,7 +163,7 @@ None.
 
 ## Tests and QA
 
-`tests/boomerang-flight.test.mjs`: return, catch window, weak and wild throws, flick.
+`tests/boomerang-flight.test.mjs`: return, catch window, weak and wild throws, flick, wind, aim, tap results.
 
 ## Known issues
 

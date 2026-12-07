@@ -11,6 +11,7 @@ import './scene/grass.ts';
 import './scene/fence.ts';
 import './scene/trees.ts';
 import './scene/boomerang.ts';
+import './scene/puff.ts';
 import { bindPointer } from './input.ts';
 import { resize } from './view.ts';
 import { draw, wake } from './loop.ts';

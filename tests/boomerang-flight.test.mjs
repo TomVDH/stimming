@@ -1,7 +1,7 @@
 // Boomerang: the flight loop, the catch window and the flick.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { catchable, FLIGHT, launch, step, throwFrom, velocity } from '../boomerang/src/flight.ts';
+import { attempt, catchable, drift, FLIGHT, launch, nextWind, step, throwFrom, velocity } from '../boomerang/src/flight.ts';
 
 const DT = 1 / 240;
 const EYE = 1.7;
@@ -63,4 +63,49 @@ test('the flick speed uses the last 80 ms only', () => {
   const s = [{ x: 0, y: 900, t: 0 }, { x: 0, y: 500, t: 940 }, { x: 0, y: 300, t: 1000 }];
   assert.ok(Math.abs(velocity(s, 1000).y + 200 / 0.06) < 1);
   assert.equal(velocity(s, 1200).y, 0);
+});
+
+// The miss distance from the eye on the way home, over the ground.
+function pass(wind, aim) {
+  const b = launch(aim, FLIGHT.ideal, drift(wind, 0, aim, 'light'));
+  while (b.mode === 'air' && b.turned < Math.PI * 2) step(b, DT);
+  return Math.hypot(b.x, b.z);
+}
+
+test('a wind pushes the return aside, and aim into it brings it back', () => {
+  for (const level of [1, 2, 3]) {
+    for (const side of [1, -1]) {
+      const wind = { side, level };
+      const straight = pass(wind, 0);
+      const into = pass(wind, -side * [0, 0.265, 0.458, 0.65][level]);
+      assert.ok(straight > 1, `straight ${straight}`);
+      assert.ok(into < 0.4, `into ${into}`);
+    }
+  }
+});
+
+test('no wind gives no drift', () => {
+  assert.deepEqual(drift({ side: 1, level: 0 }, 1, 0.5, 'off'), { x: 0, z: 0, gust: 0 });
+});
+
+test('each wind kind gives its own levels', () => {
+  const last = { side: 1, level: 1 };
+  assert.equal(nextWind('off', last, () => 0.5).level, 0);
+  assert.equal(nextWind('light', last, () => 0.9).level, 1);
+  assert.equal(nextWind('light', last, () => 0.9).side, 1);
+  assert.equal(nextWind('gusty', last, () => 0.99).level, 3);
+  assert.equal(nextWind('gusty', last, () => 0).level, 1);
+});
+
+test('a tap says why it fails', () => {
+  const seen = new Set();
+  const b = launch(0, FLIGHT.ideal);
+  assert.equal(attempt(b, EYE), 'far');
+  while (b.mode === 'air') { step(b, DT); seen.add(attempt(b, EYE)); }
+  for (const r of ['far', 'early', 'catch', 'late']) assert.ok(seen.has(r), r);
+  const high = launch(0, 15);
+  const calls = new Set();
+  while (high.mode === 'air' && high.turned < Math.PI * 2.2) { step(high, DT); calls.add(attempt(high, EYE)); }
+  assert.ok(calls.has('high'));
+  assert.ok(!calls.has('catch'));
 });

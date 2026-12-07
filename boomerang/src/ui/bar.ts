@@ -4,7 +4,8 @@ import { TOY } from '../setup.ts';
 import { FLIGHT } from '../flight.ts';
 import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
-import { draw, reset, wake } from '../loop.ts';
+import { draw, reset, setWind, wake } from '../loop.ts';
+import type { WindKind } from '../flight.ts';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
@@ -16,11 +17,27 @@ const flightRow = (id: keyof typeof FLIGHT, label: string, min: number, max: num
   onInput: (v: number) => { FLIGHT[id] = v; wake(); },
 });
 
+// The wind pick persists per browser; storage is optional.
+const WIND_KEY = `stimming.${TOY}.wind`;
+const WINDS: [WindKind, string][] = [['off', 'Off'], ['light', 'Light'], ['gusty', 'Gusty']];
+const saved = (() => { try { return localStorage.getItem(WIND_KEY); } catch { return null; } })();
+const wind0 = WINDS.find(w => w[0] === saved)?.[0] ?? 'off';
+const pickWind = (v: string) => {
+  const kind = WINDS.find(w => w[0] === v)?.[0] ?? 'off';
+  setWind(kind);
+  try { localStorage.setItem(WIND_KEY, kind); } catch { /* storage is optional */ }
+};
+
 initPage({ id: TOY, silent: true, bar: {
+  choice: {
+    label: 'Wind', value: wind0, display: 'segments',
+    options: WINDS.map(([value, label], i) => ({ value, label, key: String(i + 1) })),
+    onPick: pickWind,
+  },
   actions: [
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: reset },
   ],
-  help: [['drag down, flick up', 'Throw'], ['flick sideways', 'Aim left or right'], ['tap', 'Catch it as it comes by'], ['R', 'Boomerang back in the hand']],
+  help: [['drag down, flick up', 'Throw'], ['flick sideways', 'Aim left or right'], ['tap', 'Catch: one try each pass'], ['into the wind', 'Aim there to bring it home'], ['1 2 3', 'Wind off, light or gusty'], ['R', 'Boomerang back in the hand']],
   quality: true,
   reset,
   dev: [
@@ -33,3 +50,4 @@ initPage({ id: TOY, silent: true, bar: {
     camRow('follow', 'Head speed', 1, 12, 0.5),
   ],
 } });
+setWind(wind0);
