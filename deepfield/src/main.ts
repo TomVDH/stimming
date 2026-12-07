@@ -87,7 +87,7 @@ try {
   OBJECTS.filter(o => o.spec.kind === 'disc').forEach((o, i) => {
     // Each galaxy bakes on its first pick, not at load.
     const g = createGalaxy(o.spec as Disc, noise);
-    const s = createStars(o.spec as Disc, noise, g.omegaP, g.omK, gl ? 60000 : 160000, 101 + i * 7919);
+    const s = createStars(o.spec as Disc, noise, g, gl ? 60000 : 160000, 101 + i * 7919);
     galaxies.set(o.id, g);
     stars.set(o.id, s);
     view.scene.add(g.mesh, s.sprite);

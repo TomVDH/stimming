@@ -108,8 +108,8 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/view/view.ts` | 97 | Renderer, camera, frame loop, sleep |
 | `src/view/zoom.ts` | 144 | Zoom maths: followers, stops, frames |
 | `src/objects/noise.ts` | 74 | The tiling noise bake |
-| `src/objects/galaxy.ts` | 367 | The disc galaxy's dust and arm bakes and volume march |
-| `src/objects/stars.ts` | 176 | Resolved stars, young clusters, knots |
+| `src/objects/galaxy.ts` | 380 | The disc galaxy's dust and arm bakes and volume march |
+| `src/objects/stars.ts` | 175 | Resolved stars, young clusters, knots |
 | `src/objects/elliptical.ts` | 159 | An elliptical galaxy: the marched body, globular clusters, resolved stars, the core point |
 | `src/objects/jet.ts` | 84 | A galaxy's jet and counter-jet: a column of light solved per pixel, with knots and strands |
 | `src/objects/web.ts` | 189 | The cosmic web's particles as splats; the sub-boxes the camera sees, thinned by distance |
@@ -147,7 +147,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | Galaxy arm bake | RGBA16F | One `QuadMesh` pass into a 2048 x 1024 target at load, read in the march (`galaxy.ts`) | In the arm pattern's frame (angle, radius to 1.15 R): R arm light, G young light, B the dust envelope, A pink or blue knots. Each lane is sharp on its arm side and fades slowly inward; its edge ruffles at about 0.3 kpc; feathered spurs cross the arm in groups |
 | Elliptical | HDR | `MeshBasicNodeMaterial`, back faces of a sphere (`elliptical.ts`) | A Hernquist body and a faint cD envelope, marched along each ray with steps crowded at the closest point (u = b sinh s). No dust. The exposure falls with the frame inside the full view |
 | Jet | HDR | `MeshBasicNodeMaterial`, back faces of an open cylinder, additive (`jet.ts`) | Each ray's closest approach to the jet's axis, in closed form: a core and a sheath that widen out, the named knots, two strands that wind and travel out, a slow grain. The counter-jet keeps 3 percent. M87's jet draws at 70 degrees to the eye, not its true 17: the eye is near |
-| Stars | HDR | `SpriteNodeMaterial`, additive (`stars.ts`) | Resolved stars, clusters and knots, dimmed by the dust column. A knot is patchy pink gas from two noise octaves, with dim gaps, a broken rim and a white cluster core |
+| Stars | HDR | `SpriteNodeMaterial`, additive (`stars.ts`) | Resolved stars, clusters and knots. Two samples of the galaxy's dust bake, along each sight line inside the dust layer, dim and redden them. A knot is patchy pink gas from two noise octaves, with dim gaps, a broken rim and a white cluster core |
 | Web | HDR | One `SpriteNodeMaterial` set, additive (`web.ts`) | The particles as soft splats of fixed size in space, with a sharp core for galaxies. A 500 Mpc tile splits into 512 sub-boxes; each instance finds its sub-box by a binary search with step masks. Up to 3 million on WebGPU, 1 million on WebGL2 |
 | Edge | HDR | `MeshBasicNodeMaterial`, front faces of a sphere, additive (`edge.ts`) | Past the web's x32: the ball's foam and its limb-bright skin, solved per pixel |
 | Mirror | HDR | `SpriteNodeMaterial`, additive (`mirror.ts`) | Past x128: the ball's copies, each solved per pixel on its sprite |

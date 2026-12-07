@@ -4,19 +4,23 @@
 // Each star's place is a function of time, so both backends draw them with no compute.
 import {
   float, vec3, vec4, uniform, uv, varying, instancedBufferAttribute, texture3D, cameraPosition,
-  cos, sin, exp, log, pow, max, abs, clamp, fract, step, mix, dot,
+  cos, sin, exp, log, pow, max, min, abs, clamp, fract, step, mix, dot, length,
 } from 'three/tsl';
 import { AdditiveBlending, InstancedBufferAttribute, Sprite, SpriteNodeMaterial, Vector3 } from 'three/webgpu';
 import type { Data3DTexture } from 'three/webgpu';
 import type { Disc } from '../objects.ts';
+import type { Galaxy } from './galaxy.ts';
 
 const TAU = Math.PI * 2;
 // Kinds: bulge, old disc, young, knot, globular cluster.
 const BULGE = 0, OLD = 1, YOUNG = 2, KNOT = 3, GLOB = 4;
 // A young star lives 0.12 base turns; a knot 0.05.
 const LIFE_Y = 0.12, LIFE_K = 0.05;
+// Dust samples along each star's sight line.
+const NCOL = 2;
+// Dust dims blue more than red, as in the galaxy's march.
+const KAPPA = vec3(0.72, 1.0, 1.38);
 
-const sq = (x) => x.mul(x);
 const sstep = (a, b, x) => { const t = clamp(x.sub(a).div(float(b).sub(a)), 0, 1); return t.mul(t).mul(t.mul(-2).add(3)); };
 
 // A seeded random source, so a galaxy draws the same stars each visit.
@@ -27,7 +31,8 @@ function rng(seed: number) {
 
 export type Stars = { sprite: Sprite; U: Record<string, { value: number }>; fwd: Vector3 };
 
-export function createStars(g: Disc, noise: Data3DTexture, omegaP: number, omK: number, count: number, seed: number): Stars {
+export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: number, seed: number): Stars {
+  const { omegaP, omK } = gal;
   const rand = rng(seed);
   const gauss = () => Math.sqrt(-2 * Math.log(rand() + 1e-9)) * Math.cos(TAU * rand());
   const tanP = Math.tan(g.arms.pitch * Math.PI / 180);
@@ -108,22 +113,16 @@ export function createStars(g: Disc, noise: Data3DTexture, omegaP: number, omK: 
   const th = mix(thOld, thY, isY);
   const pos = vec3(r.mul(cos(th)), h, r.mul(sin(th)));
 
-  // The dust column between the star and the eye dims it.
-  const rf = r.div(g.R);
-  const thp = th.sub(U.pat.mul(TAU));
-  const lr = log(max(rf, 0.02).div(g.arms.start));
-  const psiD = thp.sub(lr.div(tanP)).mul(g.arms.m).add(wobAt(thp)).sub(0.55);
-  const env = sstep(g.arms.start, g.arms.start + 0.14, rf).mul(sstep(1.15, 0.8, rf));
-  const armD = pow(max(cos(psiD).mul(0.5).add(0.5), 0), g.arms.sharp * 2.2)
-    .add(pow(max(cos(psiD.add(Math.PI)).mul(0.5).add(0.5), 0), g.arms.sharp * 2.2).mul(g.arms.minor)).mul(env);
-  const radial = sstep(g.dust.inner, g.dust.inner + 0.1, rf).mul(sstep(g.dust.edge + 0.12, g.dust.edge - 0.15, rf));
-  const ring = exp(sq(rf.sub(g.dust.ring[0]).div(g.dust.ring[1])).negate()).mul(g.dust.ring[2]);
-  const col = armD.mul(1 - g.dust.floor).add(g.dust.floor).mul(g.dust.arm).add(ring).mul(radial);
-  const rd = pos.sub(cameraPosition).normalize();
-  const side = step(0, cameraPosition.y).mul(2).sub(1);
-  const behind = sstep(0.6 * g.hd, -0.6 * g.hd, h.mul(side));
-  const tau = col.mul(U.dustK).mul(0.5 * g.hd * 1.77).div(max(abs(rd.y), 0.08)).mul(behind);
-  const dim = exp(tau.negate());
+  // The galaxy's own baked dust, between the star and the eye, dims and reddens it.
+  // The sight line's part inside the dust layer, as fractions of it.
+  const dv = cameraPosition.sub(pos);
+  const dy = step(0, dv.y).mul(2).sub(1).mul(max(abs(dv.y), 1e-5));
+  const t1 = float(-gal.HD).sub(h).div(dy), t2 = float(gal.HD).sub(h).div(dy);
+  const tIn = clamp(min(t1, t2), 0, 1), tOut = clamp(max(t1, t2), 0, 1);
+  let col = float(0);
+  for (let k = 0; k < NCOL; k++) col = col.add(gal.rhoAt(pos.add(dv.mul(mix(tIn, tOut, (k + 0.5) / NCOL)))));
+  const tau = col.mul(tOut.sub(tIn).mul(length(dv)).div(NCOL)).mul(U.dustK);
+  const dim = exp(KAPPA.mul(tau).negate());
 
   // Old stars show as the zoom closes in; young stars, knots and clusters show at every stop.
   const lum = b.y;

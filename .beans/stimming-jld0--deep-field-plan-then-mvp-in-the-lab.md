@@ -75,7 +75,7 @@ The plan checks overlap with Star Chart's quasar and Sagittarius A*, and with Ga
 - [x] 3d. Close-zoom detail: three finer octaves, holes and sharper edges; denser, dimmer dust close in (Tom: "this is looking good for now")
 - [x] 3e. Knots as patchy pink nebulae round a white cluster core (Tom: "Good, commit")
 - [ ] 4. The Sombrero ring on the bake
-- [ ] 5. Stars dimmed by the baked lanes
+- [x] 5. Stars dimmed by the baked lanes: two samples of the galaxy's bake along each sight line (Tom: "Good, commit")
 
 ## Cosmic web refactor (Tom: "all of this looks bad", 2026-12-06)
 

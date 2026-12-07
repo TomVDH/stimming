@@ -71,7 +71,7 @@ const worA = Fn(([q, rh]) => {
   return sqrt(d);
 });
 
-export type Galaxy = { mesh: Mesh; U: Record<string, { value: number }>; omegaP: number; omK: number; bake: (r: WebGPURenderer) => Promise<void>; dust: Data3DTexture };
+export type Galaxy = { mesh: Mesh; U: Record<string, { value: number }>; omegaP: number; omK: number; bake: (r: WebGPURenderer) => Promise<void>; dust: Data3DTexture; rhoAt: (p: any) => any; HD: number };
 
 export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
   const R = g.R, HD = g.hd * 2.5, RB = R * 1.15, H = g.H;
@@ -221,6 +221,19 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
     const dEnv = armD.mul(1 - g.dust.floor).add(g.dust.floor).mul(g.dust.arm).add(ring).mul(radial);
     return vec4(arm, pow(arm, 2.5), dEnv, step(0, wob));
   });
+  // The dust density at p, with no close-in detail; the stars' sight lines read it.
+  const rhoAt = (p) => {
+    const r = length(p.xz), rf = r.div(R), h = p.y, phi = atan(p.z, p.x);
+    const dEnv = texture(rtArms.texture, vec2(phi.div(TAU).sub(U.pat), min(rf, RMAX).div(RMAX))).level(0).b;
+    const fill = clamp(dEnv.mul(1.2).sub(0.2), -0.4, 1);
+    const om = float(1).sub(exp(r.div(-g.rt))).div(max(r, 0.05)).mul(omK).sub(omegaP);
+    const angA = phi.div(TAU).sub(U.pat).sub(om.mul(U.tA)).sub(U.offA);
+    const angB = phi.div(TAU).sub(U.pat).sub(om.mul(U.tB)).sub(U.offB);
+    const yu = clamp(h.div(HD), -1, 1);
+    const soft = (w) => sstep(U.edge.add(0.525), U.edge.negate().add(0.525), w.sub(fill.mul(0.12)));
+    const d = soft(look3(angA, rf, yu).r).mul(U.wA).add(soft(look3(angB, rf, yu).r).mul(float(1).sub(U.wA)));
+    return d.mul(dEnv).mul(exp(sq(h.div(g.hd)).negate())).mul(step(rf, 1.15));
+  };
   const armQuad = (() => { const m = new NodeMaterial(); m.fragmentNode = arms(); return new QuadMesh(m); })();
   const passes = [raw, shaded].map((f) => { const m = new NodeMaterial(); m.fragmentNode = f(); return new QuadMesh(m); });
   const bake = async (renderer: WebGPURenderer) => {
@@ -363,5 +376,5 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
   const mesh = new Mesh(new BoxGeometry(RB * 2, H * 2, RB * 2), mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 1;
-  return { mesh, U, omegaP, omK, bake, dust };
+  return { mesh, U, omegaP, omK, bake, dust, rhoAt, HD };
 }
