@@ -4,7 +4,7 @@ import { Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { canvas } from './setup.ts';
 import { camera, spinning } from './world.ts';
 import { state } from './state.ts';
-import { clay, clayHeight } from './pot.ts';
+import { clay, clayHeight, newLump } from './pot.ts';
 import { centre, pull, push, WOBBLE } from './clay.ts';
 
 const ray = new Raycaster();
@@ -14,6 +14,8 @@ const hit = new Vector3();
 const normal = new Vector3();
 const right = new Vector3();
 let lastY = 0, lastT = 0;
+// Where a press began, to tell a tap from a drag.
+let downX = 0, downY = 0;
 // The push direction, fixed in the clay frame for one pull.
 let base = 0;
 
@@ -43,6 +45,8 @@ export function bindPointer(wake: () => void) {
     // A synthetic or lost pointer cannot be captured; the pull still works.
     try { canvas.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
     state.pressed = true;
+    downX = e.clientX;
+    downY = e.clientY;
     lastY = h.y;
     lastT = e.timeStamp;
     base = sideAngle();
@@ -79,6 +83,11 @@ export function bindPointer(wake: () => void) {
     wake();
   });
   const up = () => { state.pressed = false; canvas.classList.remove('pulling'); wake(); };
-  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointerup', e => {
+    // After a fold, a tap puts a fresh lump on the wheel.
+    const tap = Math.hypot(e.clientX - downX, e.clientY - downY) < 12;
+    if (state.pressed && tap && clay.fold > 0.3) newLump();
+    up();
+  });
   canvas.addEventListener('pointercancel', up);
 }

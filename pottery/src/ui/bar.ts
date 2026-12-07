@@ -3,7 +3,7 @@ import { initPage } from '../../../shared/stim.js';
 import { renderer, TOY } from '../setup.ts';
 import { state } from '../state.ts';
 import { newLump } from '../pot.ts';
-import { PULL, WOBBLE } from '../clay.ts';
+import { FOLD, PULL, WOBBLE } from '../clay.ts';
 import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { WHEEL, wake } from '../loop.ts';
@@ -24,7 +24,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   actions: [
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: lump },
   ],
-  help: [['hold + drag up', 'Pull the clay taller'], ['R', 'Fresh lump']],
+  help: [['hold + drag up', 'Pull the clay taller'], ['tap', 'Fresh lump after a fold'], ['R', 'Fresh lump']],
   quality: true,
   reset: lump,
   dev: [
@@ -42,6 +42,10 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     slider('tip', 'Slenderness that starts it', 1, 5, 0.05, WOBBLE.tip, v => { WOBBLE.tip = v; }),
     slider('centre', 'Centring', 0, 10, 0.1, WOBBLE.centre, v => { WOBBLE.centre = v; }),
     slider('max', 'Largest rim shift', 0.05, 1, 0.01, WOBBLE.max, v => { WOBBLE.max = v; }),
+    slider('buckle', 'Flop, seconds', 0.2, 3, 0.05, FOLD.buckle, v => { FOLD.buckle = v; }, 'Fold'),
+    slider('slump', 'Slump, seconds', 0.3, 5, 0.05, FOLD.slump, v => { FOLD.slump = v; }),
+    slider('angle', 'Flop angle', 0.5, 2.6, 0.05, FOLD.angle, v => { FOLD.angle = v; }),
+    slider('heap', 'Heap height', 0.1, 0.5, 0.01, FOLD.heap, v => { FOLD.heap = v; }),
     slider('key', 'Key light', 0, 5, 0.05, key.intensity, v => { key.intensity = v; }, 'Light'),
     slider('sky', 'Soft fill', 0, 3, 0.05, sky.intensity, v => { sky.intensity = v; }),
     slider('expo', 'Exposure', 0.3, 3, 0.01, 1, v => { renderer.toneMappingExposure = v; }),

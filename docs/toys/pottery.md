@@ -19,7 +19,7 @@
 Idea 291. A lump of clay spins on a potter's wheel. Hold and drag up to pull the wall taller and thinner.
 A drift off the centre line or a fast pull bends the clay off-centre, and the rim swings round with the wheel.
 A tall, thin wall feeds its own wobble. A steady pull on the centre line takes the wobble out.
-A later step: past a limit the wall folds and slumps.
+Past a limit the top flops over toward its lean and the wall sinks into a wet heap. A tap puts a fresh lump on the wheel.
 
 ## Rules
 
@@ -42,14 +42,14 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Choice | None |
 | Actions | `reset` (R): a fresh lump |
 | Slider | None |
-| How to play | HOLD + DRAG UP: pull the clay taller. R: fresh lump |
+| How to play | HOLD + DRAG UP: pull the clay taller. TAP: fresh lump after a fold. R: fresh lump |
 | Settings | Quality, Reset |
-| Dev (`?dev`) | Wheel: spin, run-up, run-down. Pull: strength, hand reach, thinnest wall. Wobble: safe drift, drift push, safe pull speed, yank push, growth, slenderness that starts it, centring, largest rim shift. Light: key, fill, exposure. Camera: bearing, distance, height, look-at height, lens, fit width, rise and step back with the clay |
+| Dev (`?dev`) | Wheel: spin, run-up, run-down. Pull: strength, hand reach, thinnest wall. Wobble: safe drift, drift push, safe pull speed, yank push, growth, slenderness that starts it, centring, largest rim shift. Fold: flop and slump seconds, flop angle, heap height. Light: key, fill, exposure. Camera: bearing, distance, height, look-at height, lens, fit width, rise and step back with the clay |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
-| Click or tap | Wakes the wheel |
+| Click or tap | Wakes the wheel. After a fold: a fresh lump |
 | Drag | Up over the wall: pulls the clay taller and thinner. Off the centre line or fast: bends it off-centre. On the centre line: takes the wobble out. Down: nothing |
 | Keys | R: a fresh lump |
 | Wheel, pinch, tilt | None |
@@ -136,7 +136,7 @@ None.
 
 ## Tests and QA
 
-`tests/pottery-clay.test.mjs`: the pull raises the wall, keeps the volume and keeps a thick foot. A push shifts the rim, a centred pull takes it back, only a tall thin wall feeds its wobble, and the rim shift has a limit.
+`tests/pottery-clay.test.mjs`: the pull raises the wall, keeps the volume and keeps a thick foot. A push shifts the rim, a centred pull takes it back, only a tall thin wall feeds its wobble, and the rim shift has a limit. A rim past the limit folds the wall toward its lean; the fold sinks to a heap that takes no more pulls.
 
 ## Known issues
 

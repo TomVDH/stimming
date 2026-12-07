@@ -1,7 +1,7 @@
 // Pottery wheel: the clay wall and the pull.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { centre, grow, height, makeClay, pull, push, rimShift, slender, volume, PULL, WOBBLE } from '../pottery/src/clay.ts';
+import { centre, flopAt, grow, height, makeClay, pull, push, rimShift, slender, stepFold, volume, FOLD, PULL, WOBBLE } from '../pottery/src/clay.ts';
 
 test('a fresh lump is squat and thick', () => {
   const c = makeClay();
@@ -76,4 +76,23 @@ test('the rim never shifts past the limit', () => {
   push(c, 0.3, 50, 2);
   for (let k = 0; k < 100; k++) grow(c, 0.1);
   assert.ok(rimShift(c) <= WOBBLE.max + 1e-9);
+});
+
+test('a rim past the limit folds the wall toward its lean', () => {
+  const c = tall();
+  push(c, 0.3, 50, 1);
+  assert.ok(c.fold >= 0);
+  assert.ok(Math.abs(c.dir - 1) < 1e-6);
+  for (let k = 0; k < 10; k++) stepFold(c, 0.1);
+  assert.ok(flopAt(c, 1) > 1);
+  assert.ok(flopAt(c, 1 + Math.PI) < 0);
+});
+
+test('the folded wall sinks into a low heap, and takes no more pulls', () => {
+  const c = tall();
+  push(c, 0.3, 50, 0);
+  while (stepFold(c, 0.05));
+  assert.ok(Math.abs(height(c) - FOLD.heap) < 1e-6);
+  assert.equal(pull(c, 0.1, 0.05), 0);
+  for (let i = 0; i < c.n; i++) assert.ok(c.t[i] <= 1.5 * c.r[i] + 1e-9);
 });
