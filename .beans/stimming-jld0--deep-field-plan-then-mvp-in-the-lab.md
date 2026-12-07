@@ -56,7 +56,7 @@ The plan checks overlap with Star Chart's quasar and Sagittarius A*, and with Ga
     - [x] Pair 3: branes, the firmament (the zoom flies in through the hatch; Tom: 'Good, commit')
     - [x] Pair 4: inside a black hole (Star Chart's Gargantua, ported), snow globe (no hand: Tom); with Star Chart's space rumble (Tom: 'Good, commit')
     - [x] Pair 5: cycles of aeons (Penrose), the zoo (a jar on a lab shelf, an eye behind one-way glass) (Tom: 'Good, commit')
-    - [ ] Pair 6: the studio set, here be dragons
+    - [x] Pair 6: the studio set (the hall painted on a canvas drop, our ball a prop on a wire), here be dragons (the known world on an old sea chart, serpents in the margin, a lantern over the chart table) (Tom: 'Good, commit')
     - [ ] Pair 7: turtles all the way down, under construction
     - [ ] Last: the desk toy
 

@@ -14,7 +14,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/deepfield
 | `view/` | The renderer and frame loop; the zoom maths |
 | `objects/` | The noise bake, the disc galaxy, its stars, the sky, the cosmic web, the edge ball, the hall of mirrors |
 | `objects/beyond.ts` | The thresholds past the mirrors: the random pick, the bag |
-| `objects/beyond/` | One file per threshold |
+| `objects/beyond/` | One file per threshold; `kit.ts` builds the prop meshes |
 | `ui/` | The bar and the tray glyphs |
 | `sound.ts` | The space rumble, from Star Chart; muted by default |
 
