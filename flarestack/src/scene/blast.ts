@@ -7,6 +7,7 @@ import type { Texture, WebGLRenderer } from 'three';
 import * as THREE from 'three';
 import { volTex } from '../../../shared/volnoise.js';
 import { OIL_BODY, OIL_FIRE } from '../fx/oilfire.ts';
+import { PLUME } from '../fx/plume.ts';
 
 // The card's width and height in metres; it bounds what the march can show.
 const W = 5600, H = 2300;
@@ -36,7 +37,7 @@ const fireEnv = (a: number) => 0.8 * Math.exp(-a / 0.6) + 0.9 * Math.exp(-a / 8)
 // Oil burns on the water from the first seconds until about four minutes.
 export const poolFire = (t: number) => Math.min(1, Math.max(0, (t - 4) / 8)) * (1 - Math.min(1, Math.max(0, (t - 170) / 80)));
 // The blast is over after this many seconds; the far rig stays gone.
-export const BLAST_END = 270;
+export const BLAST_END = 420;
 export const blastLight = (t: number) => t < 0 || t > BLAST_END ? 0 : 30 * Math.exp(-t * 3) + 16 * fireEnv(t / 2.5) * (1 - Math.min(1, Math.max(0, (t - 50) / 60))) + 1.4 * poolFire(t);
 // How far the rig is gone, 0 to 1: it lists and sinks after the first seconds.
 export const sink = (t: number) => t < 3 ? 0 : 1 - Math.exp(-(t - 3) / 25);
@@ -80,10 +81,11 @@ vec3 bbody(float T) {
 }
 ${OIL_BODY}
 ${OIL_FIRE}
+${PLUME}
 // The soot cloud: a cap that rises on a column. Worley cells shape every billow.
 float soot(vec3 p) {
   float t = uBT;
-  vec3 q = p - uBAt, q0 = q;
+  vec3 q = p - uBAt;
   if (q.y < 0.0) return 0.0;
   // The wind leans the cloud over: the higher the smoke, the farther it goes.
   q.xz -= uBWind * min(t, 90.0) * 0.5 * clamp(q.y / 700.0, 0.0, 1.3);
@@ -119,21 +121,6 @@ float soot(vec3 p) {
     d = max(d, 0.9 * smoothstep(1.0, 0.6, rs + (0.5 - sn) * 1.1) * smoothstep(0.0, 1.5, t) * foot);
   }
   d *= gMain;
-  // The burning water sends a long trail of smoke down the wind; it climbs and widens as it goes.
-  float wl = length(uBWind);
-  if (wl > 0.5 && t > 6.0) {
-    vec2 wd = uBWind / wl;
-    float along = dot(q0.xz, wd), across = dot(q0.xz, vec2(-wd.y, wd.x));
-    float len = min((t - 6.0) * wl, 2600.0);
-    if (along > 0.0 && along < len) {
-      float rr = length(vec2(across, q0.y - 25.0 - 9.0 * sqrt(along))) / (28.0 + 0.11 * along);
-      if (rr < 1.5) {
-        vec3 tw = vec3(along - t * wl * 0.6, q0.y, across) / 260.0;
-        float tn = 0.65 * texture(uVol, tw).b + 0.35 * texture(uVol, tw * 2.4).g;
-        d = max(d, 0.7 * smoothstep(1.0, 0.5, rr + (0.5 - tn) * 1.2) * smoothstep(len, len * 0.6, along) * smoothstep(0.0, 60.0, along) * gPool);
-      }
-    }
-  }
   return d;
 }
 // The fire ball: it forms at the rig, then rides up in the cap. em is its light per metre; fd says where fire clears the soot; vd is its dark veins.
@@ -199,7 +186,7 @@ void main() {
   float t = uBT;
   gAge = t / 2.5;
   gPool = smoothstep(4.0, 12.0, t) * (1.0 - smoothstep(170.0, 250.0, t));
-  // The blast's own soot thins out; the water fire and its trail go on.
+  // The blast's own soot thins out; the water fire and its plume go on.
   gMain = 1.0 - smoothstep(80.0, 170.0, t);
   gC = 60.0 + 640.0 * (1.0 - exp(-t / 14.0));
   gR = 300.0 * (1.0 - exp(-t / 3.5)) * (1.0 + 0.25 * (1.0 - exp(-t / 20.0))) + 1.0;
@@ -214,11 +201,11 @@ void main() {
   gF.xz += uBWind * min(t, 90.0) * 0.5 * clamp(fy / 700.0, 0.0, 1.3);
   vec3 ro = cameraPosition, rd = normalize(vP - ro);
   // One sphere bounds the cap, the column and the fire; a ray that misses it does no work.
-  // The sphere also takes in the cloud's lean, the burning water and the smoke trail.
-  float wl0 = length(uBWind), trail = min(max(t - 6.0, 0.0) * wl0, 2600.0) * step(0.001, gPool);
+  // The sphere also takes in the cloud's lean and the burning water as it drifts.
+  float wl0 = length(uBWind), drift = min(t, 200.0) * 0.25 * wl0;
   vec2 wd0 = uBWind / max(wl0, 0.01);
-  vec3 bc = uBAt + vec3(wd0.x, 0.0, wd0.y) * trail * 0.5 + vec3(0.0, gC * 0.5, 0.0);
-  float br = max(max(gC * 0.5 + gR * 1.45 + 60.0 + min(t, 90.0) * 0.5 * wl0, length(gF - bc) + gRf * 1.3), trail * 0.5 + 520.0);
+  vec3 bc = uBAt + vec3(wd0.x, 0.0, wd0.y) * drift * 0.5 + vec3(0.0, gC * 0.5, 0.0);
+  float br = max(max(gC * 0.5 + gR * 1.45 + 60.0 + min(t, 90.0) * 0.5 * wl0, length(gF - bc) + gRf * 1.3), drift * 0.5 + 520.0);
   float tb = dot(bc - ro, rd), h2 = br * br - dot(bc - ro, bc - ro) + tb * tb;
   // The fire lights its own soot from the fire's middle.
   vec3 c0 = gF;
@@ -235,6 +222,12 @@ void main() {
   float wz;
   vec4 wf = oilFire(ro, rd, uBAt, wH, 45.0, t, uBWind, wEnv * 0.6, jit, uVol, wz);
   vec3 wc = uBAt + vec3(0.0, wH * 0.4, 0.0);
+  // The wreck fire's black plume drags down the wind for minutes, then drifts off.
+  float pz, fogFar = length(uBAt - ro) / max(uBFog, 0.001);
+  vec4 pf = smokePlume(ro, rd, uBAt, uBWind, t, wH * 0.75, 870.0, vec2(8.0, 250.0), 6000.0,
+                       uBKey, uBHaze, vec3(1.0, 0.3, 0.05) * 0.25 * wEnv, 0.05, fogFar, jit, uVol, pz);
+  float gone = 1.0 - smoothstep(330.0, 420.0, t);
+  pf = vec4(pf.rgb * gone, mix(1.0, pf.a, gone));
   if (h2 > 0.0) {
     float hw = sqrt(h2);
     const int STEPS = 44;
@@ -249,6 +242,7 @@ void main() {
       if (T < 0.02) break;
       // The wreck fire joins the march at its own depth.
       if (wz >= 0.0 && tt >= wz) { col += T * wf.rgb; T *= wf.a; wz = -1.0; }
+      if (pz >= 0.0 && tt >= pz) { col += T * pf.rgb; T *= pf.a; pz = -1.0; }
       vec3 p = ro + rd * tt;
       vec3 em; float fd, vd, fb;
       fireAt(p, em, fd, vd, fb);
@@ -272,7 +266,10 @@ void main() {
       tt += dt;
     }
   }
+  // What the march did not reach joins last, the nearer first.
+  if (pz >= 0.0 && (wz < 0.0 || pz < wz)) { col += T * pf.rgb; T *= pf.a; pz = -1.0; }
   if (wz >= 0.0) { col += T * wf.rgb; T *= wf.a; }
+  if (pz >= 0.0) { col += T * pf.rgb; T *= pf.a; }
   // Premultiplied: fire light adds to what lies behind; only soot covers it.
   float alpha = 1.0 - T;
   if (alpha < 0.003 && max(col.r, max(col.g, col.b)) < 0.003) discard;

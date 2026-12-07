@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:40:32Z
-updated_at: 2026-12-06T22:30:40Z
+updated_at: 2026-12-07T00:44:07Z
 parent: stimming-6iu3
 ---
 
@@ -15,7 +15,7 @@ Today: 0 to 20 s reads as a setting sun (white disc, flat glow stripe on the clo
 
 - [x] B1 The blast reads as a blast, not a sun: shorter flash, no white disc, fire colours stay orange-red, the cloud light does not band; the fire rides up in the cap and the stem stays dark (Tom: "looks much better")
 - [x] B2 The oil fire: a fire 100 to 200 m tall burns at the wreck for minutes after the fireball (fx/oilfire.ts, its own 20-step march; the stem smoke starts at the flame tips)
-- [ ] B3 The black plume replaces the mushroom cap (Calaeno's bent cone march, shared/smoke.js light); it climbs into the deck and smears down the wind
+- [x] B3 The wreck fire's long black plume (fx/plume.ts, its own 32-step march): it climbs, bends down the wind and levels out under the deck; a gale drags it low. The mushroom stays (Tom: "mushroom does look good and massive from the distance"; "Yes, push it")
 - [ ] Lift to shared/oilfire.ts after Tom's yes (own bean)
 
 Tom, 2026-12-06, after B1: "fire ejecta and depris -- better dynamic lighting and glow in the sky -- perhaps a shockwave reaching the camera -- and of course burning fires with long black smoke draggig n responsive to weather". One step each, after B3:

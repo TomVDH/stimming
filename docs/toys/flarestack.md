@@ -99,7 +99,8 @@ Local copies of shared code: none.
 | `src/loop.ts` | Frame loop and sleep |
 | `src/view.ts` | Camera and canvas size |
 | `src/fx/oilfire.ts` | The oil fire at a wreck, a free module in GLSL: flame tongues that climb and lean down the wind, and a short march of 20 steps through them; the oil fire palette. To lift to `shared/oilfire.ts` after Tom's yes |
-| `src/scene/blast.ts` | The far rig's explosion: a marched smoke volume on the shared volume noise (recipe after Railgun's blast), a fire that rides up inside the rising cap and cools over a minute (the stem stays dark smoke: Tom, 2026-12-06), then the oil fire at the wreck for minutes (`fx/oilfire.ts`), a flash; it also gives the blast's light and the rig's sink |
+| `src/fx/plume.ts` | A black smoke plume, a free module in GLSL: it climbs, bends down the wind and levels out under a cap; a calm lets it climb steeply, a gale drags it low (Tom, 2026-12-06: long black smoke dragging, responsive to weather). Its own march of 32 steps in a box along the wind |
+| `src/scene/blast.ts` | The far rig's explosion: a marched smoke volume on the shared volume noise (recipe after Railgun's blast), a fire that rides up inside the rising cap and cools over a minute (the stem stays dark smoke: Tom, 2026-12-06), then the oil fire at the wreck for minutes (`fx/oilfire.ts`) and its long black plume (`fx/plume.ts`), a flash; it also gives the blast's light and the rig's sink |
 | `src/tune.ts` | `TUNE`: the Dev gains on sky, sea and haze |
 | `src/post/flare.ts` | The blast's lens flare: the shared `FLARE` veil, streak and ghosts on a sheet that screens over the frame, just before the grain (Tom, 2026-12-06: lens flare; the camera filled with glow) |
 | `src/post/grain.ts` | Film grain: a sheet that multiplies the finished frame, drawn last |
