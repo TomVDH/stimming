@@ -26,6 +26,8 @@ export interface Kind {
   sap?: string;
   // Watching burl: the iris colour; the eyes need burl.
   iris?: string;
+  // Star wood: stars and nebula; streak and fleck colour the nebula.
+  stars?: boolean;
   // Rings per scene unit, and how much they wander.
   rings: number; wobble: number;
   // Burl: how much the grain swirls (0 to 1), and the colour of its eyes.
@@ -98,6 +100,12 @@ export const KINDS: Kind[] = [
     early: '#6e3a22', late: '#40190d', fleck: '#40190d', streak: '#40190d',
     fleckAmt: 0, streakAmt: 0, poreAmt: 0.18, rings: 30, wobble: 0.05, burl: 1, eye: '#1a0c06', iris: '#b39a3a',
   },
+  {
+    id: 'star', name: 'Star wood', group: 'Forbidden', about: 'Night sky all the way through: every cut finds new stars',
+    early: '#0b1024', late: '#04060e', fleck: '#1e6a78', streak: '#5a2a7a',
+    fleckAmt: 0, streakAmt: 0, poreAmt: 0.05, rings: 12, wobble: 0.06, gloss: 0.5,
+    stars: true, glow: '#cfe0ff', glowAmt: 2.5,
+  },
 ];
 
 // A hex colour as sRGB bytes.
@@ -139,6 +147,21 @@ export function swatch(k: Kind) {
       g.moveTo(r() * 96, -4);
       g.bezierCurveTo(r() * 96, 30, r() * 96, 66, r() * 96, 100);
       g.stroke();
+    }
+  }
+  if (k.stars) {
+    // A nebula cloud and a scatter of stars.
+    const n = g.createRadialGradient(60, 40, 2, 60, 40, 40);
+    n.addColorStop(0, k.streak);
+    n.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = n;
+    g.fillRect(0, 0, 96, 96);
+    let s = 13;
+    const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 40; i++) {
+      const b = r();
+      g.fillStyle = `rgba(220,230,255,${0.3 + 0.7 * b})`;
+      g.fillRect(r() * 96, r() * 96, b > 0.85 ? 2 : 1, b > 0.85 ? 2 : 1);
     }
   }
   if (k.iris) {

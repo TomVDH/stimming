@@ -223,6 +223,31 @@ Wd wood(vec3 p, float fine) {
   h += 0.8 * ball;
   r = mix(r, 0.06, ball);
 #endif
+#ifdef W_STAR
+  // Star wood: night sky inside the wood, with stars at every depth.
+  {
+    // Nebula: faint clouds of streak and fleck colour, thicker in late wood.
+    float nb = wNoise(s * vec3(0.8, 3, 3) + 3.0), nb2 = wNoise(s * vec3(1.6, 6, 6) + 17.0);
+    float neb = smoothstep(0.55, 0.85, nb) * (0.6 + 0.4 * late);
+    c = mix(c, mix(uStreak, uFleck, nb2), 0.45 * neb);
+    // Small stars: a point in some cells; the slice through it is a dot.
+    vec3 sc = s * 40.0, si = floor(sc);
+    vec3 so = fract(sc) - 0.5 - (vec3(wHash(si + 1.0), wHash(si + 2.0), wHash(si + 3.0)) - 0.5) * 0.6;
+    float sl = length(so), sw = max(fwidth(sl), 0.03);
+    float b = wHash(si + 4.0);
+    float st = (1.0 - smoothstep(0.07, 0.07 + sw, sl)) * step(0.7, wHash(si)) * (0.25 + 0.75 * b * b * b);
+    // Bright stars: fewer and larger, each with a soft halo.
+    vec3 bc = s * 9.0, bi = floor(bc);
+    vec3 bo = fract(bc) - 0.5 - (vec3(wHash(bi + 5.0), wHash(bi + 6.0), wHash(bi + 7.0)) - 0.5) * 0.6;
+    float bl = length(bo), bw = max(fwidth(bl), 0.01);
+    float on = step(0.86, wHash(bi + 8.0));
+    float core = on * (1.0 - smoothstep(0.03, 0.03 + bw, bl));
+    float halo2 = on * exp(-bl * 28.0);
+    float star = max(st, core);
+    c = mix(c, vec3(0.85, 0.9, 1.0), star);
+    glow = star + 0.6 * halo2;
+  }
+#endif
 #ifdef W_EMBER
   // Ember: char splits into a crack network; the cracks glow from inside.
   {
@@ -338,7 +363,8 @@ function features(k: Kind) {
   if (k.burl) d.W_BURL = '';
   if (k.spalt) d.W_SPALT = '';
   if (k.stone) d.W_STONE = '';
-  if (k.glowAmt && !k.amber) d.W_EMBER = '';
+  if (k.glowAmt && !k.amber && !k.stars) d.W_EMBER = '';
+  if (k.stars) d.W_STAR = '';
   if (k.amber) d.W_AMBER = '';
   if (k.sap) d.W_WEEP = '';
   if (k.iris) d.W_WATCH = '';
@@ -400,7 +426,18 @@ diffuseColor.rgb = wd.c * mix(uSkin, 1.0, vCut) * mix(1.0, vAO, 0.8);`)
 roughnessFactor = ${end ? '0.95' : 'mix(0.9, wd.r * (1.0 - uGloss), vCut)'};`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 // Ember cracks and amber glow; a fresh cut glows more than the old skin.
-totalEmissiveRadiance += uGlow * wd.g * mix(0.5, 1.3, vCut);`)
+totalEmissiveRadiance += uGlow * wd.g * mix(0.5, 1.3, vCut);
+#ifdef W_STAR
+// The nebula gives its own faint coloured light.
+{
+  vec3 sN = vPP + uSeed;
+  float neb = smoothstep(0.5, 0.85, wNoise(sN * vec3(0.8, 3, 3) + 3.0));
+  // Wisps: finer noise tears the cloud into threads.
+  float wisp = wNoise(sN * vec3(3, 11, 11) + 31.0) * 0.6 + wNoise(sN * vec3(7, 26, 26) + 47.0) * 0.4;
+  neb *= smoothstep(0.35, 0.8, wisp);
+  totalEmissiveRadiance += mix(uStreak, uFleck, wNoise(sN * vec3(1.6, 6, 6) + 17.0)) * neb * 1.8;
+}
+#endif`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 // Relief from the grain height, by screen derivatives: no normal map.
 {
