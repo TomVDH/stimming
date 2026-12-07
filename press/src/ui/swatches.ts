@@ -36,3 +36,12 @@ export const woodSwatch = () => pad(g => {
   g.strokeStyle = 'rgba(120,80,40,0.45)'; g.lineWidth = 1;
   for (let i = 0; i < 6; i++) { const x = 24 + i * 4.5; g.beginPath(); g.moveTo(x, 36 + i * 2); g.lineTo(x, 76 + i * 2); g.stroke(); }
 });
+// A red rubber ball: a lit sphere with its seam.
+export const ballSwatch = () => pad(g => {
+  const b = g.createRadialGradient(38, 36, 4, 48, 50, 34);
+  b.addColorStop(0, '#f26a5a'); b.addColorStop(0.45, '#b8231b'); b.addColorStop(1, '#4d0c09');
+  g.fillStyle = b;
+  g.beginPath(); g.arc(48, 50, 32, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(60,10,8,0.6)'; g.lineWidth = 1.5;
+  g.beginPath(); g.ellipse(48, 50, 32, 8, 0, 0, Math.PI); g.stroke();
+});

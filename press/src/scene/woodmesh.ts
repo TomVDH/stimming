@@ -1,12 +1,11 @@
 // The wood block mesh: staves that split apart and bow, and splinters.
 // Stave faces share one map across the block, so the grain runs on unbroken.
-import {
-  BoxGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshPhysicalMaterial, Object3D, Quaternion, Vector3,
-} from 'three';
+import { BoxGeometry, Group, Mesh, MeshPhysicalMaterial, Vector3 } from 'three';
 import { reduced } from '../../../shared/stim.js';
 import { room } from '../env.ts';
 import { bowFor, crackOrder, cracksAt, kinkAt, pieces, staveEdges, WOOD } from '../wood.ts';
 import type { Piece } from '../wood.ts';
+import { makeBits } from './bits.ts';
 import { endMaps, grainMaps, splitMaps } from './finish.ts';
 import { scene } from './world.ts';
 
@@ -95,35 +94,20 @@ export function shapeWood(d: number) {
 }
 
 // Splinters: thin slivers flung from each new crack.
-const MAX = 90;
-const sliver = new InstancedMesh(new BoxGeometry(0.012, 0.11, 0.008), split, MAX);
-sliver.castShadow = true;
-sliver.count = 0;
-woodGroup.add(sliver);
-interface Bit { p: Vector3; v: Vector3; q: Quaternion; w: Vector3; s: number; rest: boolean }
-let bits: Bit[] = [];
-const G = 60;
-const m4 = new Matrix4(), dq = new Quaternion(), sc = new Vector3(), tmp = new Object3D();
-
+const slivers = makeBits(new BoxGeometry(0.012, 0.11, 0.008), split, 90);
+woodGroup.add(slivers.mesh);
+const up = new Vector3();
 function burst(k: number) {
-  if (reduced()) return;
   const edge = edges[order[k - 1]] ?? 0;
-  const n = 10 + Math.floor(Math.random() * 8);
-  for (let i = 0; i < n && bits.length < MAX; i++) {
-    const out = Math.random() < 0.5 ? -1 : 1;
-    bits.push({
-      p: new Vector3(edge, (0.3 + Math.random() * 0.6) * (H - 0.1), out * (D / 2) * Math.random()),
-      v: new Vector3((Math.random() - 0.5) * 4, 2 + Math.random() * 5, out * (2 + Math.random() * 4)),
-      q: new Quaternion().setFromAxisAngle(new Vector3(Math.random(), Math.random(), Math.random()).normalize(), Math.random() * 6),
-      w: new Vector3((Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30),
-      s: 0.4 + Math.random() * 0.9, rest: false,
-    });
-  }
+  slivers.fling(10 + Math.floor(Math.random() * 8), {
+    from: () => new Vector3(edge, (0.3 + Math.random() * 0.6) * (H - 0.1), (Math.random() - 0.5) * D),
+    out: () => up.set((Math.random() - 0.5) * 0.8, 0.5 + Math.random(), Math.random() < 0.5 ? -1 : 1).clone(),
+    speed: [2.5, 6], size: [0.4, 1.3],
+  });
 }
 
-// One frame of splinter flight. face: the ram face height. Returns true while any fly.
+// One frame of splinters and easing. face: the ram face height. Returns true while busy.
 export function stepWood(dt: number, face: number) {
-  let flying = false;
   // A new split eases each stave to its new bow, not in one jump.
   let easing = false;
   const t = reduced() ? 1 : Math.min(1, dt * 10);
@@ -134,37 +118,9 @@ export function stepWood(dt: number, face: number) {
     easing = true;
   }
   if (easing) shapeWood(shownD);
-  for (const b of bits) {
-    if (b.rest) {
-      // A ram face over a resting sliver presses it flat.
-      if (Math.abs(b.p.x) < 1.15 && Math.abs(b.p.z) < 0.6 && b.p.y > face) b.p.y = face;
-      continue;
-    }
-    flying = true;
-    b.v.y -= G * dt;
-    b.p.addScaledVector(b.v, dt);
-    dq.setFromAxisAngle(sc.copy(b.w).normalize(), b.w.length() * dt);
-    b.q.premultiply(dq);
-    // The bed top, or the floor off its edge.
-    const onBed = Math.abs(b.p.x) < 1.6 && Math.abs(b.p.z) < 0.75;
-    const ground = onBed ? 0.006 : -0.894;
-    if (b.p.y < ground) {
-      b.p.y = ground;
-      b.v.y *= -0.25; b.v.x *= 0.5; b.v.z *= 0.5; b.w.multiplyScalar(0.4);
-      // A slow sliver lies down flat at a random heading.
-      if (b.v.lengthSq() < 0.5) {
-        b.rest = true;
-        tmp.rotation.set(Math.PI / 2, 0, Math.random() * Math.PI * 2);
-        b.q.copy(tmp.quaternion);
-      }
-    }
-  }
-  sliver.count = bits.length;
-  bits.forEach((b, i) => sliver.setMatrixAt(i, m4.compose(b.p, b.q, sc.setScalar(b.s))));
-  sliver.instanceMatrix.needsUpdate = true;
-  return flying || easing;
+  return slivers.step(dt, face) || easing;
 }
 
 // A fresh block, new grain splits, no splinters.
-export function newWood() { bits = []; sliver.count = 0; build(); shapeWood(0); }
+export function newWood() { slivers.clear(); build(); shapeWood(0); }
 build();

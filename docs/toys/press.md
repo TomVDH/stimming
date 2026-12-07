@@ -18,6 +18,7 @@
 
 A slow, heavy hydraulic press crushes one thing at a time. Hold to drive the ram down; let go and it rises.
 Each thing fails its own way. A drink can folds ring by ring from the top. A wood block on end splits along the grain four times; each piece kinks outward and splinters fly.
+A rubber ball squashes flat and springs back. Near half its height it bursts: the ram drops, the skin lies flat, and scraps fly.
 
 ## Rules
 
@@ -91,10 +92,13 @@ None.
 | `src/thing.ts` | | The things (`Kind`), the one on the bed, and the press state |
 | `src/wood.ts` | | Wood load curve, cracks, pieces and the kink |
 | `src/scene/woodmesh.ts` | | The wood staves, their kinks, and the splinters |
+| `src/ball.ts` | | Ball load curve, the burst, the squash and the burst skin shapes |
+| `src/scene/ballmesh.ts` | | The ball mesh, its burst, and the rubber scraps |
+| `src/scene/bits.ts` | | Small flying bits: splinters and scraps, with a bounce and rest |
 | `src/ui/swatches.ts` | | Tray swatches drawn in a canvas |
 | `src/scene/canmesh.ts` | | The can mesh |
 | `src/scene/frame.ts` | | The press: base, bed, columns, crown, cylinder, ram, gauge hose |
-| `src/scene/finish.ts` | | PBR maps per face: paint, ground and chrome steel, the bed top, concrete, the block wall, sawn and split wood |
+| `src/scene/finish.ts` | | PBR maps per face: paint, ground and chrome steel, the bed top, concrete, the block wall, sawn and split wood, red rubber |
 | `src/scene/lamp.ts` | | The pendant lamp and its warm spot light, with shadows |
 | `src/scene/room.ts` | | Floor, wall and the safety line |
 | `src/scene/gauge.ts` | | The pressure gauge: dial face drawn in a canvas, needle on a damped spring |
@@ -122,7 +126,7 @@ None.
 | Pixel ratio | `pixelRatio` |
 | Slow-frame step | None |
 | Idle | The loop stops when the ram and the gauge needle are still |
-| Reduced motion | The gauge needle is critically damped: no overshoot. No splinters fly; split pieces take their new shape at once |
+| Reduced motion | The gauge needle is critically damped: no overshoot. No splinters or scraps fly; split pieces and the burst skin take their new shape at once |
 | Start-up | The PBR maps draw per pixel before the first frame (about 0.64 s); first frame about 1.4 s in the pane (2026-12-06), budget 3 s |
 | Measured | Not yet |
 
@@ -141,7 +145,7 @@ None.
 
 ## Tests and QA
 
-`tests/press-ram.test.mjs`: ram travel, the give, the stall, spring-back, can fold layout, wood cracks, pieces and kink.
+`tests/press-ram.test.mjs`: ram travel, the give, the stall, spring-back, can fold layout, wood cracks, pieces and kink, the ball spring-back, burst and squash bounds.
 
 ## Known issues
 

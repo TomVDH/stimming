@@ -4,9 +4,11 @@ import { canLoad, CAN, layout, LIP } from './can.ts';
 import { makePress } from './ram.ts';
 import type { Thing } from './ram.ts';
 import { WOOD, woodLoad } from './wood.ts';
+import { BALL, ballElastic, ballLoad } from './ball.ts';
 import { canMesh, newCan, shape } from './scene/canmesh.ts';
 import { newWood, shapeWood, stepWood, woodGroup } from './scene/woodmesh.ts';
-import { canSwatch, woodSwatch } from './ui/swatches.ts';
+import { ballMesh, newBall, shapeBall, stepBall } from './scene/ballmesh.ts';
+import { ballSwatch, canSwatch, woodSwatch } from './ui/swatches.ts';
 
 // A thing: its load model, its mesh, and how it shows a crush.
 export interface Kind extends Thing {
@@ -31,7 +33,12 @@ const wood: Kind = {
   h: WOOD.h, load: woodLoad, spring: 0.006,
   mesh: woodGroup, preview: woodSwatch, fresh: newWood, show: shapeWood, step: stepWood,
 };
-export const KINDS: Kind[] = [can, wood];
+const ball: Kind = {
+  id: 'ball', name: 'Rubber ball', about: 'Squashes flat and springs back, until it bursts.',
+  h: 2 * BALL.r, load: ballLoad, spring: 0.004, elastic: ballElastic,
+  mesh: ballMesh, preview: ballSwatch, fresh: newBall, show: shapeBall, step: stepBall,
+};
+export const KINDS: Kind[] = [can, wood, ball];
 export const kindOf = (id: string | null) => KINDS.find(k => k.id === id) ?? KINDS[0];
 
 export const press = makePress();

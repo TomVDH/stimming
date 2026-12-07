@@ -261,3 +261,19 @@ export function splitMaps(w: number, h: number, seed: number) {
     return 0.3 + 0.45 * t + 0.25 * l;
   });
 }
+
+// Ball rubber: a deep red with a pebbled grip, and a moulding seam round the middle.
+export function rubberMaps(w: number, h: number, seed: number) {
+  const peb = noise(fine(w, 45), fine(h, 45), seed), tone = noise(w * 2, h * 2, seed + 1);
+  return maps(w, h, (u, v, col, orm) => {
+    const p = peb(u, v), t = tone(u, v);
+    const bump = smooth(0.45, 0.7, p);
+    const seam = 1 - smooth(0.002, 0.008, Math.abs(v - 0.5) * h);
+    const k = (0.92 + 0.1 * t) * (1 - 0.12 * seam) * (0.94 + 0.08 * bump);
+    col[0] = 178 * k; col[1] = 34 * k; col[2] = 28 * k;
+    // Pebble tops wear smoother than the hollows.
+    orm[0] = 0.62 - 0.12 * bump;
+    orm[1] = 0;
+    return 0.4 + 0.35 * bump - 0.3 * seam;
+  });
+}

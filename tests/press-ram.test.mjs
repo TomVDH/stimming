@@ -98,3 +98,35 @@ test('wood: pieces cover every stave, and cracks add pieces', () => {
   assert.ok(bowFor(0.2) > bowFor(0.05));
   assert.equal(kinkAt(0.3, 0.6, 0.5), 1);
 });
+
+import { BALL, ballElastic, ballLoad, burstAt, isBurst, squash } from '../press/src/ball.ts';
+
+const ball = () => ({ h: 2 * BALL.r, load: ballLoad, spring: 0.004, elastic: ballElastic });
+
+test('ball: springs back before the burst', () => {
+  const s = makePress(), t = ball();
+  for (let i = 0; i < 60 * 3; i++) stepPress(s, t, true, 1 / 60);
+  assert.ok(s.dmax > 0.05 && !isBurst(s.dmax));
+  for (let i = 0; i < 60 * 5; i++) stepPress(s, t, false, 1 / 60);
+  assert.equal(shown(s, t), 0);
+});
+
+test('ball: bursts with a big drop, then the ram stalls on the flat skin', () => {
+  const s = makePress(), t = ball();
+  let most = 0, peak = 0;
+  for (let i = 0; i < 60 * 25; i++) { stepPress(s, t, true, 1 / 60); most = Math.max(most, s.give); if (!isBurst(s.dmax)) peak = Math.max(peak, s.F); }
+  assert.ok(isBurst(s.dmax));
+  assert.ok(peak > 0.8, `peak ${peak}`);
+  assert.ok(most > 0.02, `give ${most}`);
+  assert.ok(s.F > 0.95);
+  assert.ok(s.dmax > 2 * BALL.r - BALL.skin - 0.01);
+});
+
+test('ball: the squashed shape stays between the plates', () => {
+  const out = [0, 0];
+  for (const g of [1, 0.6, 0.42]) for (const y of [-1, -0.5, 0, 0.5, 1]) {
+    squash(y, g, out);
+    assert.ok(out[0] >= -1e-9 && out[0] <= g + 1e-9);
+  }
+  assert.ok(ballLoad(burstAt() - 1e-3) > 0.85 && ballLoad(burstAt() + 1e-3) === 0);
+});
