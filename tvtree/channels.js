@@ -4311,57 +4311,190 @@ vec3 chStrawberry(vec2 uv, float t) {
   }
   return col;
 }
-// A motel at night: the heart sign flickers, a car pulls in, a curtain closes.
+// A motel at night: the neon heart buzzes, a car pulls in, a curtain closes.
+// Wet asphalt mirrors the sign; lamps glow over each door.
 vec3 chMotel(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.03, 0.03, 0.1), vec3(0.12, 0.06, 0.2), uv.y);
-  col = mix(col, vec3(0.12, 0.1, 0.12), step(uv.y, 0.15));
-  col = mix(col, vec3(0.3, 0.22, 0.25), step(abs(uv.x - 0.55), 0.42) * step(0.15, uv.y) * step(uv.y, 0.45));
-  for (int i = 0; i < 5; i++) {
-    float fi = float(i), x = 0.2 + fi * 0.17, curtain = i == 2 ? smoothstep(0.0, 1.0, fract(t * 0.12)) : 0.0;
-    vec3 wc = mix(vec3(0.05), vec3(1.0, 0.8, 0.5), step(0.3, h21(vec2(fi, floor(t * 0.1)))));
-    wc = mix(wc, vec3(0.8, 0.2, 0.3), step(abs(uv.x - x), 0.05 * curtain));
-    col = mix(col, wc, step(abs(uv.x - x), 0.05) * step(abs(uv.y - 0.32), 0.05));
+  vec2 a = uv * ASP;
+  vec3 col = mix(vec3(0.14, 0.06, 0.2), vec3(0.02, 0.03, 0.1), smoothstep(0.3, 1.0, uv.y));
+  col = mix(col, vec3(0.05, 0.03, 0.09), step(uv.y, 0.4 + 0.05 * sin(uv.x * 4.0 + 1.0) + 0.02 * sin(uv.x * 11.0)));
+  float T = mod(t, 12.0);
+  // The neon buzzes off and on in short bursts, then holds steady.
+  float burst = step(0.7, h21(vec2(floor(t * 0.5), 7.0)));
+  float on = 1.0 - burst * step(h21(vec2(floor(t * 8.0), 4.0)), 0.45);
+  vec3 neon = vec3(1.0, 0.2, 0.5);
+  float curtain = smoothstep(6.5, 8.0, T) - smoothstep(10.5, 12.0, T);
+  float ri = floor((uv.x - 0.24) / 0.152), lx = uv.x - 0.24 - ri * 0.152;
+  float lit = max(step(0.35, h21(vec2(ri, floor(t / 12.0)))), step(abs(ri - 2.0), 0.1));
+  // The rooms: stucco, a door and a window each, a lamp over the door.
+  if (uv.x > 0.22 && uv.y > 0.2 && uv.y < 0.55) {
+    col = vec3(0.3, 0.2, 0.19) * (0.7 + 0.5 * smoothstep(0.55, 0.25, uv.y));
+    if (uv.x > 0.24 && ri < 5.0) {
+      col += vec3(0.5, 0.35, 0.18) * exp(-length((vec2(lx, uv.y) - vec2(0.04, 0.43)) * ASP) * 18.0) * 0.6;
+      col = mix(col, vec3(0.08, 0.25, 0.28), step(abs(lx - 0.04), 0.02) * step(uv.y, 0.39));
+      if (abs(lx - 0.11) < 0.032 && abs(uv.y - 0.315) < 0.045) {
+        vec3 wc = mix(vec3(0.05, 0.05, 0.1), vec3(1.0, 0.75, 0.42), lit);
+        float cx = (lx - 0.078) / 0.064;
+        if (ri == 2.0 && cx < curtain) wc = vec3(0.75, 0.1, 0.2) * (0.6 + 0.4 * step(0.5, fract(cx * 3.0))) * (0.8 + 0.3 * lit);
+        col = wc;
+      }
+    }
+    // The walkway roof, with a pink trim stripe.
+    col = mix(col, vec3(0.18, 0.1, 0.12), step(0.5, uv.y));
+    col = mix(col, vec3(0.85, 0.35, 0.45), step(abs(uv.y - 0.515), 0.012));
   }
-  col = mix(col, vec3(0.2), step(abs(uv.x - 0.08), 0.008) * step(uv.y, 0.75));
-  float on = step(0.08, h21(vec2(floor(t * 8.0), 4.0)));
-  col = mix(col, vec3(1.0, 0.2, 0.5) * (0.3 + 0.9 * on), smoothstep(0.12, 0.0, abs(sdHeart(((uv - vec2(0.08, 0.78)) * ASP) / 0.07 + vec2(0.0, 0.5)))));
-  vec2 c = (uv - vec2(mix(1.2, 0.6, smoothstep(0.0, 4.0, mod(t, 10.0))), 0.12)) * ASP;
-  col = mix(col, vec3(0.15, 0.2, 0.45), fill(min(sdBox(c, vec2(0.12, 0.025), 0.02), sdBox(c - vec2(0.02, 0.04), vec2(0.06, 0.025), 0.02)), PX));
-  return mix(col, vec3(1.0, 1.0, 0.7), fill(length(c - vec2(-0.12, 0.0)) - 0.012, PX));
+  // The lot: wet asphalt, painted bays, mirrored light.
+  if (uv.y < 0.2) {
+    col = vec3(0.06, 0.06, 0.09) + vec3(0.03) * vn(a * vec2(8.0, 30.0));
+    col = mix(col, vec3(0.55, 0.55, 0.5), step(fract((uv.x + uv.y * 0.8) * 6.0), 0.07) * step(0.04, uv.y) * step(uv.y, 0.17) * step(0.25, uv.x));
+    float wob = 0.006 * sin(uv.y * 70.0 + t * 2.0);
+    col += neon * on * exp(-pow((uv.x + wob - 0.1) / 0.035, 2.0)) * (0.2 + 0.4 * smoothstep(0.0, 0.2, uv.y));
+    if (uv.x > 0.24 && ri < 5.0) col += vec3(1.0, 0.75, 0.42) * lit * (1.0 - step(abs(ri - 2.0), 0.1) * curtain) * exp(-pow((lx + wob - 0.11) / 0.025, 2.0)) * 0.3 * smoothstep(0.0, 0.2, uv.y);
+  }
+  // The pole sign: a neon heart over a blinking arrow.
+  col = mix(col, vec3(0.25, 0.22, 0.25), step(abs(a.x - 0.133), 0.008) * step(0.2, uv.y) * step(uv.y, 0.66));
+  vec2 hp = (a - vec2(0.133, 0.74)) / 0.12 + vec2(0.0, 0.5);
+  float dh = sdHeart(hp);
+  col += neon * on * exp(-max(dh, 0.0) * 4.0) * 0.25;
+  col = mix(col, vec3(0.16, 0.03, 0.09), fill(dh, 0.03));
+  col = mix(col, mix(vec3(0.35, 0.1, 0.2), vec3(1.0, 0.75, 0.85), on), fill(abs(dh + 0.13) - 0.085, 0.03));
+  vec2 q = a - vec2(0.2, 0.56);
+  float arw = min(sdBox(q, vec2(0.06, 0.016), 0.0), max(abs(q.y) + q.x - 0.115, 0.05 - q.x));
+  col = mix(col, mix(vec3(0.3, 0.22, 0.08), vec3(1.0, 0.85, 0.3), step(0.5, fract(t * 0.7))), fill(arw, PX));
+  // The car pulls in, parks, goes dark, then drives off.
+  float cx0 = T < 10.5 ? mix(1.55, 0.8, 1.0 - pow(1.0 - clamp(T / 4.0, 0.0, 1.0), 3.0)) : mix(0.8, -0.45, pow((T - 10.5) / 1.5, 2.0));
+  float lamps = 1.0 - step(6.0, T) * step(T, 10.0);
+  vec2 c = a - vec2(cx0, 0.07);
+  float lb = -(c.x + 0.16);
+  if (lb > 0.0) col += vec3(1.0, 0.9, 0.6) * exp(-lb * 3.0) * smoothstep(0.03 + lb * 0.22, 0.0, abs(c.y + 0.01)) * 0.5 * lamps;
+  float body = sdBox(c - vec2(0.0, 0.035), vec2(0.16, 0.03), 0.02);
+  float cab = sdBox(c - vec2(0.02, 0.08), vec2(0.085, 0.026), 0.024);
+  col = mix(col, vec3(0.12, 0.2, 0.5) * (0.6 + 0.6 * smoothstep(0.0, 0.07, c.y)), fill(min(body, cab), PX));
+  col = mix(col, vec3(0.1, 0.12, 0.2) + vec3(0.25, 0.15, 0.1) * lamps, fill(cab + 0.012, PX));
+  col = mix(col, vec3(0.75, 0.8, 0.85), fill(abs(c.y - 0.038) - 0.005, PX) * fill(body, PX));
+  for (int i = 0; i < 2; i++) {
+    float wd = length(c - vec2(i == 0 ? -0.1 : 0.1, 0.005));
+    col = mix(col, vec3(0.03), fill(wd - 0.028, PX));
+    col = mix(col, vec3(0.5, 0.52, 0.55), fill(wd - 0.012, PX));
+  }
+  col = mix(col, vec3(1.0, 0.95, 0.7), fill(length(c - vec2(-0.16, 0.04)) - 0.014, PX) * (0.3 + 0.7 * lamps));
+  col += vec3(1.0, 0.1, 0.1) * exp(-length(c - vec2(0.165, 0.04)) * 50.0) * 0.8;
+  return col;
 }
-// A curvy hourglass pours its sand.
+// A curvy hourglass pours its sand, then turns over and starts again.
+// A lamp lights it from the left; its shadow falls across the desk.
 vec3 chHourglass(vec2 uv, float t) {
-  vec2 p = (uv - 0.5) * ASP;
-  vec3 col = mix(vec3(0.15, 0.08, 0.1), vec3(0.35, 0.18, 0.2), uv.y);
-  float ph = fract(t / 12.0), w = 0.02 + 0.2 * pow(abs(p.y) / 0.38, 1.4);
-  float glass = step(abs(p.x), w) * step(abs(p.y), 0.38);
-  col = mix(col, vec3(0.75, 0.8, 0.85), glass * 0.35);
-  float topL = 0.38 * (1.0 - ph), botL = -0.38 + 0.38 * ph;
-  float sand = glass * (step(0.0, p.y) * step(p.y, topL * 0.95) + step(p.y, botL));
-  sand = max(sand, step(abs(p.x), 0.006) * step(botL, p.y) * step(p.y, 0.0));
-  col = mix(col, vec3(0.95, 0.75, 0.4), min(sand, 1.0));
-  return mix(col, vec3(0.35, 0.2, 0.1), step(abs(abs(p.y) - 0.41), 0.025) * step(abs(p.x), 0.27));
+  vec2 a = uv * ASP;
+  vec3 col = mix(vec3(0.12, 0.07, 0.06), vec3(0.26, 0.16, 0.12), uv.y);
+  col += vec3(0.35, 0.22, 0.12) * exp(-length(a - vec2(0.2, 0.85)) * 2.5);
+  if (uv.y < 0.14) col = vec3(0.3, 0.16, 0.08) * (0.6 + 0.4 * vn(vec2(a.x * 3.0, a.y * 40.0))) * (0.7 + 2.0 * uv.y);
+  col *= 1.0 - 0.45 * exp(-pow(length((a - vec2(0.86, 0.12)) / vec2(0.26, 0.022)), 2.0));
+  float T = mod(t, 11.5);
+  float pr = clamp(T / 10.0, 0.0, 1.0);
+  vec2 p = rot(PI * smoothstep(10.0, 11.5, T)) * (a - vec2(0.667, 0.52));
+  // The glass: two round bulbs meet at a narrow neck.
+  float u = clamp(abs(p.y) / 0.34, 0.0, 1.0);
+  float w = 0.018 + 0.17 * smoothstep(0.0, 0.62, u) * (1.0 - 0.3 * smoothstep(0.75, 1.0, u));
+  float inG = fill(max(abs(p.x) - w, abs(p.y) - 0.34), PX);
+  col = mix(col, col * 0.7 + vec3(0.1, 0.12, 0.14), inG);
+  // The sand: a dipped top pile, a falling stream, a cone below.
+  float s0 = 0.04 * (1.0 - smoothstep(0.0, 0.4, T));
+  float hT = 0.3 * (1.0 - pr), hB = 0.3 * pr;
+  float dip = 0.05 * smoothstep(0.0, 0.05, hT) * step(T, 10.0) * (1.0 - abs(p.x) / max(w, 0.01));
+  float sand = step(s0, p.y) * step(p.y, s0 + hT - dip);
+  sand += step(p.y, -0.34 + hB + 0.05 * smoothstep(0.0, 0.05, hB) - abs(p.x) * 0.45);
+  float sc = min(sand, 1.0) * inG;
+  float flow = step(T, 10.0) * step(0.004, hT);
+  sc = max(sc, fill(abs(p.x) - 0.009, PX) * step(-0.34 + hB, p.y) * step(p.y, s0 + 0.01) * flow);
+  vec3 sandC = mix(vec3(0.7, 0.45, 0.2), vec3(1.0, 0.82, 0.5), smoothstep(w, -w, p.x)) * (0.9 + 0.2 * h21(floor(a * vec2(80.0, 60.0))));
+  col = mix(col, sandC, sc);
+  // Light on the glass: a bright stripe and lit edges.
+  col += vec3(0.45) * fill(abs(p.x + w * 0.55) - 0.009, PX) * inG * step(0.06, abs(p.y));
+  col += vec3(0.22) * smoothstep(0.012, 0.0, abs(abs(p.x) - w)) * step(abs(p.y), 0.34);
+  // The frame: turned posts and two caps.
+  float dp = max(abs(abs(p.x) - 0.215) - (0.014 + 0.007 * sin(p.y * 45.0)), abs(p.y) - 0.34);
+  vec3 wood = vec3(0.45, 0.22, 0.1);
+  col = mix(col, wood * (0.55 + 0.6 * smoothstep(0.02, -0.02, abs(p.x) - 0.215)), fill(dp, PX));
+  float dc = sdBox(vec2(p.x, abs(p.y) - 0.365), vec2(0.25, 0.026), 0.012);
+  col = mix(col, wood * (0.5 + 0.7 * smoothstep(-0.026, 0.026, sign(p.y) * (abs(p.y) - 0.365))), fill(dc, PX));
+  return col;
 }
-// A silk sheet slides from a marble statue's shoulder.
+// The marble statue's distance field: head, neck and torso.
+float statueD(vec2 p) {
+  float head = length((p - vec2(0.0, 0.74)) / vec2(0.8, 1.0)) - 0.085;
+  float neck = sdBox(p - vec2(0.0, 0.6), vec2(0.035, 0.07), 0.02);
+  float tor = sdBox(p - vec2(0.0, 0.3), vec2(0.21 - 0.07 * smoothstep(0.48, 0.12, p.y), 0.26), 0.11);
+  float h = clamp(0.5 + 0.5 * (tor - neck) / 0.04, 0.0, 1.0);
+  return min(mix(tor, neck, h) - 0.04 * h * (1.0 - h), head);
+}
+// A red silk sheet slips slowly from a marble statue's shoulder.
+// The statue stands in a lit niche; the silk shines along its folds.
 vec3 chStatue(vec2 uv, float t) {
   vec2 p = (uv - vec2(0.5, 0.0)) * ASP;
-  vec3 col = mix(vec3(0.08, 0.06, 0.1), vec3(0.2, 0.15, 0.2), uv.y) + vec3(0.25, 0.2, 0.15) * smoothstep(0.6, 0.0, length(p - vec2(0.0, 0.5)));
-  float body = min(min(length((p - vec2(0.0, 0.75)) / vec2(0.8, 1.0)) - 0.09, sdBox(p - vec2(0.0, 0.62), vec2(0.035, 0.06), 0.02)), sdBox(p - vec2(0.0, 0.3), vec2(0.2 - 0.05 * smoothstep(0.5, 0.2, p.y), 0.28), 0.12));
-  col = mix(col, mix(vec3(0.85, 0.83, 0.8), vec3(0.95, 0.94, 0.92), fbm(p * 12.0)) * (0.7 + 0.3 * smoothstep(-0.2, 0.2, -p.x)), fill(body, PX));
-  float edge = 0.55 - p.x * 0.6 - (0.5 + 0.5 * sin(t * 0.4)) * 0.2;
-  return mix(col, mix(vec3(0.6, 0.1, 0.2), vec3(0.85, 0.25, 0.35), 0.5 + 0.5 * sin(p.x * 30.0 + p.y * 10.0)), step(p.y, edge + 0.02 * sin(p.x * 20.0)) * step(body, 0.02));
+  float arch = p.y < 0.6 ? abs(p.x) - 0.34 : length(p - vec2(0.0, 0.6)) - 0.34;
+  vec3 col = mix(vec3(0.3, 0.24, 0.2), vec3(0.08, 0.09, 0.13), fill(arch, PX));
+  col += vec3(0.3, 0.24, 0.18) * exp(-length(p - vec2(-0.15, 0.7)) * 3.0) * fill(arch, PX);
+  col = mix(col, vec3(0.36, 0.33, 0.3), step(p.y, 0.05));
+  // The marble: lit from the upper left, veined, with soft eye shade.
+  float d = statueD(p);
+  vec2 g = vec2(statueD(p + vec2(0.004, 0.0)) - d, statueD(p + vec2(0.0, 0.004)) - d) / 0.004;
+  vec3 n = normalize(vec3(g * (1.0 - smoothstep(0.0, 0.07, -d)), 0.6));
+  float dif = max(dot(n, normalize(vec3(-0.6, 0.5, 0.6))), 0.0);
+  vec3 mb = mix(vec3(0.86, 0.84, 0.8), vec3(0.97, 0.95, 0.92), fbm(p * 5.0));
+  mb *= 1.0 - 0.25 * smoothstep(0.04, 0.0, abs(fbm(p * 4.0 + 3.0) - 0.5));
+  for (int i = 0; i < 2; i++) mb *= 1.0 - 0.35 * exp(-pow(length((p - vec2(i == 0 ? -0.03 : 0.03, 0.75)) / 0.02), 2.0));
+  mb *= 1.0 - 0.15 * step(0.775, p.y) * (0.5 + 0.5 * sin(p.x * 60.0 + p.y * 30.0));
+  col = mix(col, mb * (0.3 + 0.85 * dif) + vec3(0.08, 0.06, 0.05), fill(d, PX));
+  // The silk: its edge slides down the chest and back up.
+  float edge = 0.36 - p.x * 0.55 - 0.12 * (0.5 - 0.5 * cos(t * 0.35)) + 0.015 * sin(p.x * 25.0 + t * 0.5);
+  col *= 1.0 - 0.3 * smoothstep(0.035, 0.0, p.y - edge) * step(edge, p.y) * fill(d, PX);
+  float silk = step(p.y, edge) * max(fill(d - 0.03, PX), step(p.y, 0.15) * step(abs(p.x), 0.3 + 0.03 * sin(p.y * 20.0)));
+  float fo = 0.5 + 0.5 * sin(p.x * 16.0 + sin(p.y * 6.0 + p.x * 3.0) * 2.0 + t * 0.2);
+  vec3 sc = mix(vec3(0.45, 0.03, 0.08), vec3(0.9, 0.18, 0.26), fo) + vec3(1.0, 0.6, 0.6) * pow(fo, 8.0) * 0.45;
+  sc += vec3(0.35, 0.1, 0.12) * smoothstep(0.022, 0.0, edge - p.y);
+  return mix(col, sc, silk * step(0.05, p.y));
 }
-// A lipstick twists up out of its gold case.
+// The lipstick and its cap, with coverage in alpha.
+vec4 lipObj(vec2 a, float t) {
+  vec4 o = vec4(0.0);
+  float up = smoothstep(0.0, 1.0, 0.5 + 0.5 * sin(t * 0.5));
+  float sl = 0.55 * cos(up * 8.0);
+  float sleeve = 0.42 + 0.04 + 0.05 * up;
+  float u = (a.x - 0.52) / 0.075;
+  // The bullet: red wax with a slanted tip that turns as it rises.
+  float top = sleeve + 0.02 + 0.15 * up + sl * (a.x - 0.52);
+  float db = max(abs(a.x - 0.52) - 0.056, max(a.y - top, sleeve - 0.03 - a.y));
+  vec3 red = vec3(0.75, 0.02, 0.12) * (0.35 + 0.75 * cos(u * 1.2)) + vec3(1.0, 0.8, 0.8) * exp(-pow((u + 0.45) * 5.0, 2.0)) * 0.5;
+  red = mix(red, vec3(0.95, 0.25, 0.35) * (0.7 + 0.4 * cos(u)), smoothstep(0.03, 0.0, top - a.y) * smoothstep(-0.2, 0.2, sl));
+  o = mix(o, vec4(red, 1.0), fill(db, PX));
+  // Gold: a bright band and a dark band round each cylinder.
+  float gc = cos(u * 1.4 + 0.5);
+  vec3 gold = vec3(0.95, 0.72, 0.3) * (0.3 + 0.9 * gc * gc) + vec3(1.0, 0.95, 0.8) * pow(max(gc, 0.0), 30.0) * 0.8;
+  o = mix(o, vec4(gold * 0.85, 1.0), fill(sdBox(a - vec2(0.52, (sleeve + 0.42) * 0.5), vec2(0.066, (sleeve - 0.42) * 0.5), 0.004), PX));
+  o = mix(o, vec4(gold, 1.0), fill(sdBox(a - vec2(0.52, 0.31), vec2(0.075, 0.11), 0.012), PX));
+  o = mix(o, vec4(gold * 0.55, 1.0), fill(abs(a.y - 0.37) - 0.007, PX) * fill(abs(a.x - 0.52) - 0.075, PX));
+  // The cap lies on its side, open end toward the lipstick.
+  float v = (a.y - 0.26) / 0.06;
+  float cv = cos(v * 1.4 + 0.5);
+  vec3 capC = vec3(0.95, 0.72, 0.3) * (0.3 + 0.9 * cv * cv) + vec3(1.0, 0.95, 0.8) * pow(max(cv, 0.0), 30.0) * 0.8;
+  o = mix(o, vec4(capC, 1.0), fill(sdBox(a - vec2(0.98, 0.26), vec2(0.16, 0.06), 0.03), PX));
+  o = mix(o, vec4(0.15, 0.08, 0.04, 1.0), fill(length((a - vec2(0.83, 0.26)) / vec2(0.022, 0.05)) - 1.0, 0.1));
+  return o;
+}
+// A lipstick twists up out of its gold case; the slanted tip turns.
+// The cap lies beside it; both shine on a glossy pink floor.
 vec3 chLipstick(vec2 uv, float t) {
-  vec2 p = (uv - vec2(0.5, 0.1)) * ASP;
-  vec3 col = mix(vec3(0.95, 0.85, 0.85), vec3(0.8, 0.55, 0.6), uv.y);
-  float up = 0.5 + 0.5 * sin(t * 0.8);
-  vec2 s = p - vec2(0.0, 0.38 + up * 0.18);
-  col = mix(col, vec3(0.8, 0.0, 0.15), fill(max(sdBox(s, vec2(0.06, 0.1), 0.0), s.y - 0.06 + s.x * 0.8), PX));
-  col = mix(col, vec3(1.0, 0.5, 0.6), fill(sdBox(s - vec2(-0.035, -0.02), vec2(0.008, 0.06), 0.0), PX) * 0.5);
-  col = mix(col, vec3(0.7, 0.55, 0.2), fill(sdBox(p - vec2(0.0, 0.33 + up * 0.05), vec2(0.075, 0.05), 0.0), PX));
-  col = mix(col, vec3(0.85, 0.7, 0.3), fill(sdBox(p - vec2(0.0, 0.15), vec2(0.09, 0.15), 0.01), PX));
-  return mix(col, vec3(0.95, 0.85, 0.5), fill(sdBox(p - vec2(0.03, 0.15), vec2(0.015, 0.13), 0.0), PX) * 0.6);
+  vec2 a = uv * ASP;
+  vec3 col = mix(vec3(0.95, 0.72, 0.75), vec3(0.6, 0.28, 0.38), uv.y);
+  col += vec3(0.1, 0.05, 0.06) * sin(a.x * 5.0 + a.y * 3.0 + sin(a.y * 4.0) * 1.5);
+  col += vec3(0.25, 0.18, 0.18) * exp(-length(a - vec2(0.45, 0.7)) * 3.0);
+  if (uv.y < 0.2) {
+    col = mix(vec3(0.7, 0.36, 0.46), vec3(0.95, 0.66, 0.72), uv.y / 0.2);
+    vec4 r = lipObj((vec2(a.x, 0.4 - a.y) - vec2(0.667, 0.2)) / 1.4 + vec2(0.667, 0.2), t);
+    col = mix(col, r.rgb, r.a * 0.35 * smoothstep(0.0, 0.2, a.y));
+    col *= 1.0 - 0.3 * exp(-pow(length((a - vec2(0.8, 0.2)) / vec2(0.4, 0.015)), 2.0));
+  }
+  vec4 o = lipObj((a - vec2(0.667, 0.2)) / 1.4 + vec2(0.667, 0.2), t);
+  return mix(col, o.rgb, o.a);
 }
 // A face presses out of the static.
 vec3 chSnowFace(vec2 uv, float t) {
@@ -5213,7 +5346,7 @@ export const CH_LIGHT = [
   [0.78, 0.78, 0.75], [0.24, 0.49, 0.25], [0.3, 0.5, 0.42], [0.33, 0.24, 0.24], [0.72, 0.81, 0.86], [0.54, 0.62, 0.75],
   [0.66, 0.59, 0.65], [0.08, 0.45, 0.3], [0.36, 0.15, 0.37], [0.7, 0.39, 0.37], [0.09, 0.35, 0.11], [0.69, 0.49, 0.78],
   [0.1, 0.27, 0.36], [0.77, 0.43, 0.35], [0.68, 0.75, 0.88], [0.35, 0.25, 0.22], [0.38, 0.25, 0.3], [0.66, 0.21, 0.43],
-  [0.35, 0.19, 0.15], [0.83, 0.62, 0.63], [0.15,  0.1,  0.2], [0.3,  0.2,  0.18], [0.35,  0.25,  0.25], [0.85,  0.7,  0.7],
+  [0.35, 0.19, 0.15], [0.83, 0.62, 0.63], [0.16, 0.11, 0.18], [0.32, 0.22, 0.14], [0.46, 0.35, 0.28], [0.77, 0.51, 0.53],
   [0.5,  0.5,  0.5], [0.25,  0.2,  0.2], [0.08,  0.08,  0.1], [0.2,  0.05,  0.05], [0.06,  0.04,  0.05], [0.35,  0.1,  0.03],
   [0.3,  0.32,  0.38], [0.7,  0.8,  0.9], [0.9,  0.8,  0.5], [0.15,  0.2,  0.4], [0.15,  0.06,  0.07], [0.15,  0.1,  0.05],
   [0.05,  0.05,  0.06], [0.2,  0.4,  0.2], [0.05,  0.1,  0.2], [0.75,  0.45,  0.3], [0.25,  0.3,  0.7], [0.12,  0.12,  0.2],
