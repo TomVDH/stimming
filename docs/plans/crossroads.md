@@ -69,15 +69,27 @@ Also: `toys.json` entry with `"slate": true`, `docs/toys/crossroads.md` from `_t
 
 ## Steps (Tom judges each one)
 
-1. **Scaffold and the light.** Page, shell, bar, orbit and zoom camera, Dev POV rows. The signal head on its pole in high detail: housing, visors, ribbed lenses, reflectors, backplate with a white border, brackets and bolts. It runs the cycle. Plain dark ground, plain night light. Judged up close and wide.
-2. **The crossroads.** Two narrow roads with worn markings, verges, a ditch with still water, rows of poplars, flat fields into the dark, one far farm light.
-3. **Hour.** The Hour slider on `daytime.js`: sky, moon, key light, the farm lamp. The amber blink from 00:00 to 06:00.
-4. **Fog.** The Fog slider: clear to thick ground fog, the lamps' glow in it, the poplars fading into it.
-5. **Weather.** The Weather slider on `weather.js`: the wet road with the signal's colour smeared on it, drops on the visors, drizzle and rain in the light (`precipfield.js`).
-6. **The rare car.** A car from `cars.js`: headlights through the fog, a stop at red, away on green; slow through the blink. A Dev row calls one now.
-7. **The push box.** Tap it: a click of the box, and the next green comes sooner.
-8. **Hardening.** Sleep and the lamp-change timer, reduced motion, hidden tab, three pane sizes, perf budget, clean console.
-9. **Toy doc and tile.** `docs/toys/crossroads.md` complete. The Slate tile on its own bean with Tom's yes.
+Tom, 2026-12-06: "focus on the lights first -- we want lights from all over the world -- we want a belgian one, a dutch one, a british one, a vancouver one, a japanese one, a taiwanese one, a texan one, a russian one -- at the same min fidelity as what you produced here -- the lensing is impressive -- we want even mre impressive glass, flare or glow effects". He said "go" to the order below.
+
+1. **Scaffold and the light.** Done: the Belgian signal head on its pole, the cycle, orbit and zoom.
+2. **The crossroads.** Built: roads, paint, verges, ditches, poplars, fields, the far farm. Tom's look waits until the lights are done.
+3. **Glass and glow.** On the Belgian light: bloom with lens dirt (`shared/three-post.ts`), flare streaks when the eye is in a beam, lenses you see into (reflector, bulb and filament behind refracting ribbed glass).
+4. **Signal tray and the Dutch light.** A Signal tray in the bar picks the light. Dutch: black heads, a ring of dots that counts down the wait.
+5. **British.** Red and amber together before green.
+6. **Vancouver.** Yellow heads; green blinks when the crossing is on a button.
+7. **Japanese.** A horizontal LED head on an arm over the road; a blue-green go lamp.
+8. **Taiwanese.** A red countdown number beside the head.
+9. **Texan.** A yellow head hung from a span wire over the road; a blinking yellow turn arrow.
+10. **Russian.** Green blinks three times before amber; a countdown.
+11. **Hour.** The Hour slider on `daytime.js`: sky, moon, key light, the farm lamp. Each light's night mode.
+12. **Fog.** The Fog slider: clear to thick ground fog.
+13. **Weather.** The Weather slider on `weather.js`: wet road, drops on the visors, rain in the light.
+14. **The rare car.** A car from `cars.js`: headlights through the fog, a stop at red, away on green.
+15. **The push box.** Tap it: the next green comes sooner.
+16. **Hardening.** Sleep and the lamp-change timer, reduced motion, hidden tab, three pane sizes, perf budget, clean console.
+17. **Toy doc and tile.** `docs/toys/crossroads.md` complete. The Slate tile on its own bean with Tom's yes.
+
+Rules for the lights: each runs its home sequence and stands on its home mount (pole, arm or span wire). Modern lights are LED: the LED grid shows behind the lens up close. The Belgian light keeps its bulbs.
 
 Later, only when Tom names them: sound layers, the real name, the Dutch name.
 

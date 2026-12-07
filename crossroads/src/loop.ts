@@ -1,8 +1,8 @@
 // The frame loop: it runs only while something moves, then it stops.
 // A timer wakes it for each lamp change, so an idle page does no frame work.
 import { state } from './state.ts';
-import { renderer } from './setup.ts';
-import { camera, scene } from './world.ts';
+import { camera } from './world.ts';
+import { composer } from './post.ts';
 import { lampsAt, nextChange } from './signal.ts';
 import type { Lamp, Lamps } from './signal.ts';
 import { lightLamps } from './head.ts';
@@ -16,7 +16,7 @@ const LAMPS: Lamp[] = ['red', 'amber', 'green'];
 let lastInput = 0, timer = 0;
 
 export function draw() {
-  try { lightLamps(level, camera.position); } finally { renderer.render(scene, camera); }
+  try { lightLamps(level, camera.position); } finally { composer.render(); }
 }
 
 // Moves each lamp toward its goal; true while one still glows up or down.

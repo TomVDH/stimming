@@ -33,6 +33,8 @@ The hand walks round the pole and up to the lamps. "Lonely light" is a working n
 - From 00:00 to 06:00 the amber lamp blinks, 1 s period.
 - Filament lamps: a lamp fades on and off with a 25 ms time constant.
 - The signal clock stops while the tab is hidden.
+- A lens is transmissive ribbed glass. The bowl, the bulb and the filament sit behind it, so the glass bends the view of them.
+- The filament is the brightest thing in the scene. The bloom catches it.
 - Keep it apart from Green wave and Crossing button.
 
 ## Direction
@@ -70,7 +72,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 |---|---|
 | Stack type | Scene |
 | Tier | three.js |
-| Libraries | three, three/addons RoomEnvironment and RoundedBoxGeometry |
+| Libraries | three; three/addons RoomEnvironment, RoundedBoxGeometry, EffectComposer, RenderPass, UnrealBloomPass, OutputPass |
 | Importmap | Word for word |
 <!-- /gen:stack -->
 
@@ -83,6 +85,8 @@ A camera moves round lit 3D objects, so the Scene type fits (`docs/stack.md`).
 |---|---|
 | `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `reduced`, `pixelRatio`, `onQuality` |
 | `shared/intro.js` | `intro` |
+| `shared/three-post.js` | `bloomPass` |
+| `shared/flashguard-three.js` | The bloom flash guard |
 <!-- /gen:shared -->
 
 None copied.
@@ -100,10 +104,11 @@ None copied.
 | `src/signal.ts` | The sequence and the night blink. Pure |
 | `src/world.ts` | Scene, camera, night light |
 | `src/place.ts` | Roads, paint, verges, ditches and water, poplars, fields, the far farm |
-| `src/head.ts` | Pole, brackets, backplate, head, lenses, lamp glow |
+| `src/head.ts` | Pole, brackets, backplate, head; per lamp: reflector, bulb, filament, ribbed glass, visor, halo, flare |
 | `src/view.ts` | The orbit camera and the canvas size |
 | `src/input.ts` | Drag, wheel, pinch, keys |
 | `src/loop.ts` | The frame loop and the lamp-change timer |
+| `src/post.ts` | The post chain: bloom with lens dirt, then tone mapping |
 | `src/ui/bar.ts` | The bar spec |
 <!-- /gen:files -->
 
@@ -111,11 +116,13 @@ None copied.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Scene | Screen | three.js standard and physical materials, ACES tone mapping | The whole picture |
+| Scene | Float target, 4 samples | Standard and physical materials; the lenses use transmission | The whole picture |
+| Bloom | Half or full size | `bloomPass()`: soft knee, lens dirt, warm halation | Glow round lit glass and filaments |
+| Output | Screen | OutputPass, ACES | Tone mapping and colour space |
 
 ### Uniforms
 
-None. Dev rows tune lamp glow, halo, road light, visor glow and the filament.
+None. Dev rows tune lamp glow, halo, road light, visor, reflector, filament, flare streaks, bloom and lens dirt.
 
 ## Sound
 

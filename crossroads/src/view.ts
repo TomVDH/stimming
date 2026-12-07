@@ -5,6 +5,7 @@ import { onQuality, pixelRatio, reduced } from '../../shared/stim.js';
 import { renderer, stage } from './setup.ts';
 import { camera } from './world.ts';
 import { HEAD_Y, HEAD_Z } from './head.ts';
+import { postSize } from './post.ts';
 
 // Bearing and elevation in degrees, distance in metres, the narrowest lens.
 // The Dev sheet edits these.
@@ -59,6 +60,7 @@ export function resize() {
   const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
   renderer.setPixelRatio(pixelRatio(w, h));
   renderer.setSize(w, h, false);
+  postSize(w, h);
   camera.aspect = w / h;
   aim();
 }

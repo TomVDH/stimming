@@ -2,8 +2,8 @@
 // An old installation: filament lamps behind ribbed glass lenses.
 // Units are metres. The head faces +z, toward the approach road.
 import {
-  AdditiveBlending, BackSide, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, ExtrudeGeometry,
-  Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, NoColorSpace, Object3D, Path, Shape, SphereGeometry,
+  AdditiveBlending, BackSide, CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry,
+  Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NoColorSpace, Object3D, Path, Shape, SphereGeometry,
   SpotLight, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -17,12 +17,14 @@ export const HEAD_Z = 0.055 + 0.07 + D / 2;
 const POLE_H = 3.4;
 
 // Tuning for the lit lamps. The Dev sheet edits these.
-export const LOOK = { glow: 7, halo: 1, pool: 10, visor: 0.5 };
+export const LOOK = { glow: 4.5, halo: 0.6, pool: 10, visor: 0.5, bowl: 1.6, coil: 60, flare: 1 };
 
 const ORDER: Lamp[] = ['red', 'amber', 'green'];
 // The light each lamp gives, and the glass tint when it is dark.
 const LIGHT: Record<Lamp, number> = { red: 0xff2008, amber: 0xff7a00, green: 0x14ffb4 };
-const GLASS: Record<Lamp, number> = { red: 0x420806, amber: 0x4a2a06, green: 0x06322a };
+const TINT: Record<Lamp, number> = { red: 0xff1a0c, amber: 0xff9208, green: 0x18ffc4 };
+// A filament at about 2700 K.
+const WARM = 0xffc58a;
 
 const paint = new MeshStandardMaterial({ color: 0x24282b, roughness: 0.62, metalness: 0.15 });
 const door = new MeshStandardMaterial({ color: 0x272b2e, roughness: 0.5, metalness: 0.2 });
@@ -82,6 +84,15 @@ const glow = texture(128, (u, v) => {
   const b = Math.max(0, Math.exp(-r * r * 9) * 0.85 + Math.exp(-r * 3.2) * 0.3 - 0.04 * r);
   return [b, b, b];
 }, true);
+// The flare: a long level streak and six thin rays, as a camera sees a lamp.
+const star = texture(256, (u, v) => {
+  const r = Math.hypot(u, v), a = Math.atan2(v, u);
+  const streak = Math.exp(-v * v * 900) * Math.exp(-Math.abs(u) * 2.2);
+  const rays = Math.pow(Math.abs(Math.cos(a * 3)), 220) * Math.exp(-r * 4.5);
+  const core = Math.exp(-r * r * 60);
+  const b = Math.min(1, streak * 0.9 + rays * 0.7 + core * 0.6);
+  return [b, b, b];
+}, true);
 // The inside of the visor: lit near the lens, dark at the tip.
 const fade = texture(64, (_u, v) => { const b = Math.pow((1 - v) / 2, 2.2); return [b, b, b]; }, true);
 
@@ -104,7 +115,27 @@ const doorShape = roundedRect(0.286, 0.286, 0.03, new Shape());
 const hole = new Path(); hole.absarc(0, 0, R + 0.006, 0, Math.PI * 2, true);
 doorShape.holes.push(hole);
 const doorGeo = new ExtrudeGeometry(doorShape, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2, curveSegments: 32 });
-const boxGeo = new RoundedBoxGeometry(0.3, P - 0.004, D, 3, 0.024);
+// The housing stops short of the front; a throat holds the reflector.
+const CAV = 0.09;
+const boxGeo = new RoundedBoxGeometry(0.3, P - 0.004, D - CAV, 3, 0.024);
+const throatShape = roundedRect(0.3, P - 0.004, 0.024, new Shape());
+const throatHole = new Path(); throatHole.absarc(0, 0, R + 0.008, 0, Math.PI * 2, true);
+throatShape.holes.push(throatHole);
+const throatGeo = new ExtrudeGeometry(throatShape, { depth: CAV - 0.008, bevelEnabled: false, curveSegments: 32 });
+
+// The reflector: a parabolic bowl; the filament sits at its focus.
+const FOCUS = 0.034;
+const bowlPts: Vector2[] = [];
+for (let k = 0; k <= 24; k++) {
+  const r = 0.014 + (R + 0.006 - 0.014) * k / 24;
+  bowlPts.push(new Vector2(r, r * r / (4 * FOCUS)));
+}
+const BOWL = bowlPts[24].y;
+const bowlGeo = new LatheGeometry(bowlPts, 48).rotateX(Math.PI / 2);
+const bulbGeo = new SphereGeometry(0.017, 20, 12);
+const coilGeo = new TorusGeometry(0.0055, 0.0013, 6, 28);
+// Inside the housing it is dark, so the bowl reflects little of the sky.
+const chrome = new MeshStandardMaterial({ color: 0xdfe3e6, metalness: 1, roughness: 0.14, side: DoubleSide, envMapIntensity: 0.1 });
 
 // The lens: a shallow dome, with planar UVs for the relief.
 const DOME = 0.42, cap = Math.asin(R / DOME);
@@ -129,16 +160,31 @@ visorGeo.rotateX(Math.PI / 2);
 const hinge = new CylinderGeometry(0.007, 0.007, 0.034, 10);
 const screw = new CylinderGeometry(0.009, 0.009, 0.008, 12).rotateX(Math.PI / 2);
 
-interface LampParts { glass: MeshPhysicalMaterial; inner: MeshStandardMaterial; halo: Sprite; pool: SpotLight; at: Vector3 }
+interface LampParts {
+  glass: MeshPhysicalMaterial; inner: MeshStandardMaterial; bowl: MeshStandardMaterial; bulb: MeshBasicMaterial; coil: MeshBasicMaterial;
+  halo: Sprite; flare: Sprite; pool: SpotLight; at: Vector3;
+}
 export const LAMPS = {} as Record<Lamp, LampParts>;
 
 ORDER.forEach((lamp, i) => {
   const y = (1 - i) * P, front = D / 2;
-  put(new Mesh(boxGeo, paint), head, 0, y, 0);
+  put(new Mesh(boxGeo, paint), head, 0, y, -CAV / 2);
+  put(new Mesh(throatGeo, paint), head, 0, y, front - CAV);
   put(new Mesh(doorGeo, door), head, 0, y, front - 0.006);
+  // Behind the glass: the bowl, the bulb and its coil.
+  const mouth = front - 0.004;
+  const bowl = chrome.clone();
+  bowl.emissive = new Color(WARM);
+  bowl.emissiveIntensity = 0;
+  put(new Mesh(bowlGeo, bowl), head, 0, y, mouth - BOWL);
+  const bulb = new MeshBasicMaterial({ color: new Color(WARM).multiplyScalar(0.05), transparent: true, opacity: 0.55, depthWrite: false });
+  put(new Mesh(bulbGeo, bulb), head, 0, y, mouth - BOWL + FOCUS);
+  const coil = new MeshBasicMaterial({ color: new Color(0) });
+  put(new Mesh(coilGeo, coil), head, 0, y, mouth - BOWL + FOCUS);
+  // Ribbed glass: it bends the view of the bowl and tints what passes.
   const glass = new MeshPhysicalMaterial({
-    color: GLASS[lamp], roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04,
-    normalMap: normals, normalScale: new Vector2(1, 1),
+    color: TINT[lamp], transmission: 1, thickness: 0.006, ior: 1.52, roughness: 0.1, metalness: 0,
+    clearcoat: 1, clearcoatRoughness: 0.03, normalMap: normals, normalScale: new Vector2(1, 1),
     emissive: new Color(LIGHT[lamp]), emissiveMap: face, emissiveIntensity: 0,
   });
   put(new Mesh(lensGeo, glass), head, 0, y, front + 0.008);
@@ -151,12 +197,14 @@ ORDER.forEach((lamp, i) => {
   put(new Mesh(screw, zinc), head, 0.128, y, front + 0.016);
   const halo = new Sprite(new SpriteMaterial({ map: glow, color: LIGHT[lamp], blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
   put(halo, head, 0, y, front + 0.03);
+  const flare = new Sprite(new SpriteMaterial({ map: star, color: new Color(LIGHT[lamp]).lerp(new Color(0xffffff), 0.35), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+  put(flare, head, 0, y, front + 0.035);
   // A wide cone throws the lamp's colour onto the road ahead.
   const pool = new SpotLight(LIGHT[lamp], 0, 0, 0.55, 0.9, 2);
   put(pool, head, 0, y, front + 0.02);
   pool.target.position.set(0, -HEAD_Y, 9);
   head.add(pool.target);
-  LAMPS[lamp] = { glass, inner, halo, pool, at: new Vector3() };
+  LAMPS[lamp] = { glass, inner, bowl, bulb, coil, halo, flare, pool, at: new Vector3() };
 });
 
 // The backplate: black, with a white border, its back black too.
@@ -223,6 +271,15 @@ export function lightLamps(levels: Lamps, eye: Vector3) {
     // The halo keeps a size on screen far off, and shrinks up close.
     p.halo.scale.setScalar(LOOK.halo * Math.min(0.9, 0.12 + d * 0.05));
     p.halo.visible = k * face > 0.002;
+    // The coil is far brighter than anything else; the bloom catches it.
+    p.coil.color.set(WARM).multiplyScalar(k * LOOK.coil);
+    p.bulb.color.set(WARM).multiplyScalar(0.05 + k * LOOK.coil * 0.08);
+    p.bowl.emissiveIntensity = k * LOOK.bowl;
+    // The flare shows only when the eye sits in the beam.
+    const beam = Math.pow(face, 6);
+    p.flare.material.opacity = Math.min(1, k * beam * LOOK.flare);
+    p.flare.scale.set(LOOK.halo * Math.min(2.4, 0.3 + d * 0.12) * 3, LOOK.halo * Math.min(2.4, 0.3 + d * 0.12), 1);
+    p.flare.visible = k * beam > 0.004;
     p.pool.intensity = k * LOOK.pool;
   }
 }
