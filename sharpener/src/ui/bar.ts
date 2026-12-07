@@ -5,6 +5,7 @@ import { renderer, TOY } from '../setup.ts';
 import { state } from '../state.ts';
 import { reset, draw, wake } from '../loop.ts';
 import { aim, CAM, type CamKey } from '../view.ts';
+import { fill, lamp } from '../scene/world.ts';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
 const redraw = () => { if (state.ready) draw(); };
@@ -31,6 +32,10 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     ruleRow('turns', 'Turns to a point', 4, 24, 1),
     { id: 'expo', label: 'Exposure', type: 'slider' as const, min: 0.3, max: 3, step: 0.01, value: 1.05, persist: true, group: 'Picture',
       onInput: (v: number) => { renderer.toneMappingExposure = v; redraw(); } },
+    { id: 'power', label: 'Lamp power', type: 'slider' as const, min: 0, max: 900, step: 5, value: lamp.intensity, persist: true, group: 'Light',
+      onInput: (v: number) => { lamp.intensity = v; redraw(); } },
+    { id: 'fill', label: 'Room fill', type: 'slider' as const, min: 0, max: 1.5, step: 0.01, value: fill.intensity, persist: true,
+      onInput: (v: number) => { fill.intensity = v; redraw(); } },
     camRow('az', 'Camera bearing', -60, 60, 1, 'Camera'),
     camRow('dist', 'Camera distance', 5, 40, 0.5),
     camRow('y', 'Camera height', 3, 35, 0.5),

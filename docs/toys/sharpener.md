@@ -30,7 +30,9 @@ A slow, even hand makes it long. A jerk or a rush breaks it.
 ## Direction
 
 - A desk close up, one warm lamp, no neon.
-- Step 1 is blocked in with simple lit shapes. The look pass is step 2.
+- A walnut desk, a cloth book, a squared page, a mug and a brass lamp with a green shade.
+- A waisted metal sharpener and a lacquered pencil with a scalloped point.
+- Every texture is drawn in code.
 
 ## Controls
 
@@ -44,7 +46,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Drag in circles; slow and even; jerk or rush; R |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Curl: fastest, jerk limit, cm a turn, turns to a point. Picture: exposure. Camera: eight rows |
+| Dev (`?dev`) | Curl: fastest, jerk limit, cm a turn, turns to a point. Picture: exposure. Light: lamp power, room fill. Camera: eight rows |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -92,7 +94,7 @@ None.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Shadow | Lamp shadow map | Depth | Soft shadows |
-| Scene | Canvas | `MeshStandardMaterial` | Desk, sharpener, pencil, curl |
+| Scene | Canvas | `MeshStandardMaterial`, `MeshPhysicalMaterial` | The desk and all on it |
 
 ### Uniforms
 
