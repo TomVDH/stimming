@@ -212,6 +212,8 @@ try {
     view.camera.updateMatrixWorld();
   };
 
+  // Set once the stage is up; the first frames may come before it.
+  let rumble: ReturnType<typeof bindRumble> | null = null;
   const step = (dt: number, pace: number) => {
     rate = Math.exp(Math.log(rate) + (Math.log(target()) - Math.log(rate)) * (1 - Math.exp(-dt * 2.5)));
     // The curtains move in screen time; reduced motion holds them.
@@ -245,6 +247,7 @@ try {
     system();
     clockOn = info.clock.tick(state.world, clockState());
     rig.step(dt, pace);
+    rumble?.mix(rig.cam.z);
     // On a moon the eye rides the orbit, so its world holds its place.
     rideOrbit(view.camera, globes, state.world, orbit() ? rig.cam.tele || n('lens') : FULL_LENS);
     // A drag hands the view back from a cut.
@@ -395,7 +398,7 @@ try {
   // The wheel hands the view back from a cut.
   stage.addEventListener('wheel', () => leaveCut(), { passive: true });
   // The space rumble, muted until the sound button turns it on.
-  const rumble = bindRumble(stage);
+  rumble = bindRumble(stage);
   exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble, saturn, uranus, neptune, pluto, venus, mars, mercury, shells, jupiter, far });
   loop.wake();
   state.ready = true;

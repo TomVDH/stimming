@@ -11,6 +11,22 @@ const LOOP = 24, FADE = 3;
 const BED = 0.12, SEND = 0.8;
 // The fade in after a start, and the idle cut.
 const RISE = 6, CUT_AT = 90, CUT_FADE = 4;
+// choir.js ZOOM: the rumble's level in dB, by nearness.
+// Nearness is 1 on the long lens, 0 on the full view, -1.75 at x32.
+const ZOOM: [number, number][] = [[-1.75, -9], [-0.7, 0], [0, 0], [0.69, 1], [1, 2.3]];
+// The Planetarium's zoom to nearness: nearest stop, middle, full, x4, x32.
+const NEAR: [number, number][] = [[0, 1], [1, 0.69], [2, 0], [3.6, -0.7], [6, -1.75]];
+// A table's value at x, straight between rows, held past each end.
+const at = (tab: [number, number][], x: number) => {
+  if (x <= tab[0][0]) return tab[0][1];
+  for (let i = 1; i < tab.length; i++) {
+    const [x1, y1] = tab[i], [x0, y0] = tab[i - 1];
+    if (x <= x1) return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+  }
+  return tab[tab.length - 1][1];
+};
+// The rumble's gain at zoom z: louder as the eye nears the world.
+export const rumbleAt = (z: number) => 10 ** (at(ZOOM, at(NEAR, z)) / 20);
 
 // Folds the tail past LOOP back over the head with an equal-power fade.
 function seal(buf: AudioBuffer, ac: BaseAudioContext) {
@@ -72,13 +88,13 @@ function hallOf(ac: AudioContext, out: AudioNode) {
   return inp;
 }
 
-type Drone = { ac: AudioContext; g: GainNode; s: AudioBufferSourceNode | null };
+type Drone = { ac: AudioContext; g: GainNode; zoom: GainNode; s: AudioBufferSourceNode | null };
 
 export function bindRumble(stage: HTMLElement) {
   const kit = audioKit({ gain: 0.385, sleepMs: 3000, noiseSeconds: 0 });
   let bed: { ac: AudioContext; b: Promise<AudioBuffer> } | null = null;
   let drone: Drone | null = null;
-  let heardAt = performance.now(), timer = 0, shown = true;
+  let heardAt = performance.now(), timer = 0, shown = true, level = rumbleAt(2);
 
   function start() {
     const ac = kit.live() as AudioContext | null;
@@ -90,7 +106,10 @@ export function bindRumble(stage: HTMLElement) {
     const s = ac.createGain();
     s.gain.value = SEND;
     g.connect(s).connect(hallOf(ac, kit.out));
-    const d: Drone = { ac, g, s: null };
+    const zoom = ac.createGain();
+    zoom.gain.value = level;
+    zoom.connect(g);
+    const d: Drone = { ac, g, zoom, s: null };
     drone = d;
     if (!bed || bed.ac !== ac) bed = { ac, b: renderBed(ac, ROOT) };
     void bed.b.then(b => {
@@ -101,7 +120,7 @@ export function bindRumble(stage: HTMLElement) {
       src.loop = true;
       const a = ac.createGain();
       a.gain.value = BED;
-      src.connect(a).connect(g);
+      src.connect(a).connect(zoom);
       src.start(ac.currentTime + 0.02, Math.random() * LOOP);
       d.s = src;
     });
@@ -148,5 +167,15 @@ export function bindRumble(stage: HTMLElement) {
   addEventListener('keydown', hear);
   sound.onChange((on: boolean) => { if (on) hear(); else quiet(); });
   whenVisible(stage, (on: boolean) => { shown = on; if (on) hear(); else quiet(); });
-  return { kit, get playing() { return !!drone?.s; } };
+  return {
+    kit,
+    get playing() { return !!drone?.s; },
+    // The zoom's level, once a frame; it eases over about a second.
+    mix(z: number) {
+      const r = rumbleAt(z);
+      if (Math.abs(r - level) < 0.01) return;
+      level = r;
+      if (drone) drone.zoom.gain.setTargetAtTime(r, drone.ac.currentTime, 0.4);
+    },
+  };
 }
