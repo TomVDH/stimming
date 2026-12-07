@@ -25,11 +25,12 @@ const BASE0 = 0.45;
 // Flight is the jet in level flight: a scene of its own.
 // ?scene=flight picks a scene for one load and stores nothing.
 const vehSaved = new URLSearchParams(location.search).get('scene') || saved('vehicle');
-const veh = vehSaved === 'carry' || vehSaved === 'flight' ? vehSaved : 'jet';
-const V = VEHICLES[veh];
-const FLY = !!V.flight;
+// A switch swaps these in place: the page does not reload.
+let veh = vehSaved === 'carry' || vehSaved === 'flight' ? vehSaved : 'jet';
+let V = VEHICLES[veh];
+let FLY = !!V.flight;
 // The V key steps through the scenes.
-const NEXT = { jet: ['carry', 'Carryall'], carry: ['flight', 'Flight'], flight: ['jet', 'Jet'] }[veh];
+const NEXT = { jet: ['carry', 'Carryall'], carry: ['flight', 'Flight'], flight: ['jet', 'Jet'] };
 const baseSaved = Number(saved('throttle'));
 let frozen = reduced();
 
@@ -37,13 +38,14 @@ let frozen = reduced();
 // rpm lags the throttle: it spools up fast and runs down slow.
 const eng = { base: saved('throttle') != null && baseSaved >= 0.2 && baseSaved <= 0.75 ? baseSaved : BASE0, rpm: 0, hand: false, key: false, blip: 0, climb: 0 };
 eng.rpm = eng.base;
-const HOVER_Y = V.hoverY;
+let HOVER_Y = V.hoverY;
 // The nose points at the camera, turned a little off the axis.
 // In flight the craft is side-on: the nose points right.
-const YAW0 = FLY ? 0 : -Math.PI / 2 + 0.32;
+let YAW0 = FLY ? 0 : -Math.PI / 2 + 0.32;
 const craft = { y: HOVER_Y, vy: 0, x: 0, vx: 0, tx: 0, ty: HOVER_Y, yaw: 0, vec: 0 };
 // The nozzles stand under the craft's centre, near world z -3.1.
-const NOZ_DY = V.nozDY, NOZ_Z = -3.1;
+let NOZ_DY = V.nozDY;
+const NOZ_Z = -3.1;
 
 /* ---------- time of day ---------- */
 const timeSaved = saved('time');
@@ -71,35 +73,35 @@ function toggleLens() {
 
 /* ---------- dev tuning (?dev) ---------- */
 // Each row scales one value; 1 keeps today's look. The values persist.
-const tune = {
+const TUNE0 = {
   bendK: 2, capK: 1.5, heatBlur: 0.5, heatK: 1, hSpeed: 1, hFlow: 1, shim: 1, shimSize: 1, flute: 1, fluteW: 1, fluteLen: 0.4,
   gasBlur: 1, gasK: 1, occK: 1, exSmoke: 1, exHeat: 1, speedK: 1, sunK: 2,
   expo: 1, bloom: 1, grain: 1,
   reach: 3, feather: 0.5, fSwirl: 1, fLift: 1, fCool: 1, fDrag: 1, fJet: 1, fHeat: 1,
   sLife: 1.5, sDark: 1, sGlow: 1, viewHeat: false,
-  // The bench's exhaust rows, at Tom's bench values (2026-11-30: "lab defaults").
-  xLen: V.len, xR: veh === 'carry' ? V.r : 0.8, xSpread: 0, xFeather: 0.45, xBright: 1, xDia: 5, xTurb: 0.5, xSpeed: 3,
-  xSoot: 2.45, xSSpeed: 1, xLit: 1,
+  xBright: 1, xDia: 5, xTurb: 0.5, xLit: 1,
   // The first exhaust, the drawn plume, blended over the fluid flame.
   xRibbon: 0.5,
-  // The drawn plume's half width, in units of 4.5 nozzle radii.
-  xRibW: 1,
-};
-// The carryall's thrusters are filthy: more soot, darker, longer lived.
-if (veh === 'carry') Object.assign(tune, { xSoot: 4, sDark: 1.33, sLife: 2.4, xTurb: 0.8 });
-// The jet's defaults are Tom's Dev values (2026-12-06: "new defautl for jet").
-else Object.assign(tune, {
+  // Tom's Dev values for the jet (2026-12-06: "new defaults for jet").
   xLen: 3, xR: 0.53, xSpread: 0, xFeather: 1, xSpeed: 6, xRibW: 0.16,
   xSoot: 1.4, sDark: 0.4, sLife: 4.2, xSSpeed: 1.45, sGlow: 4.3,
   heatK: 5.65, bendK: 2.75, capK: 20, heatBlur: 0.9, shimSize: 0.1, flute: 3.2, fluteLen: 0.65,
-});
-// Flight burns clean: a longer flame and little soot.
-if (FLY) Object.assign(tune, { xLen: 9, xSoot: 0.25 });
-// Each vehicle keeps its own stored values: the row id carries its key.
-const DEV_KEY = veh === 'carry' ? 'dev3c' : FLY ? 'dev3f' : 'dev3';
+};
+// Every vehicle starts from the jet's values (Tom, 2026-12-06).
+function defaultsFor(v) {
+  const d = { ...TUNE0 };
+  // The carryall's flame fits its big thrusters.
+  if (v === 'carry') d.xR = VEHICLES.carry.r;
+  // Flight burns clean: a longer flame and little soot.
+  if (VEHICLES[v].flight) Object.assign(d, { xLen: 9, xSoot: 0.25 });
+  return d;
+}
+const tune = defaultsFor(veh);
+// Each vehicle keeps its own stored values, under its own key.
+const devKey = v => (v === 'carry' ? 'dev4c' : VEHICLES[v].flight ? 'dev3f' : 'dev3');
 const slider = (id, group, label, min, max, step) => ({
-  type: 'slider', id: `${DEV_KEY}.${id}`, group, label, min, max, step, value: tune[id], persist: true,
-  onInput: v => { tune[id] = v; applyTune(); touch(); },
+  type: 'slider', id, group, label, min, max, step, value: tune[id],
+  onInput: v => { tune[id] = v; save(`${devKey(veh)}.${id}`, v); applyTune(); touch(); },
 });
 // Each group holds what one part of the shot answers to.
 // The ids are the stored keys, so a regroup keeps Tom's values.
@@ -147,16 +149,16 @@ const DEV_ROWS = [
   slider('grain', 'Look', 'Grain', 0, 6, 0.05),
 ];
 // Reset puts every slider back to its default.
-const DEV_DEF = DEV_ROWS.filter(r => r.type === 'slider').map(r => [r.id, r.value]);
+const DEV_SLIDERS = DEV_ROWS.filter(r => r.type === 'slider');
 // Copy puts every row's value on the clipboard and in the console, as JSON.
 DEV_ROWS.push({ type: 'button', id: 'devCopy', group: 'Look', label: 'All rows', text: 'Copy JSON',
   onClick: () => {
-    const t = JSON.stringify({ scene: veh, ...Object.fromEntries(DEV_DEF.map(([id]) => [id.slice(DEV_KEY.length + 1), tune[id.slice(DEV_KEY.length + 1)]])) }, null, 2);
+    const t = JSON.stringify({ scene: veh, ...Object.fromEntries(DEV_SLIDERS.map(r => [r.id, tune[r.id]])) }, null, 2);
     console.info(t);
     navigator.clipboard?.writeText(t).catch(() => { /* the console copy stands */ });
   } });
 DEV_ROWS.push({ type: 'button', id: 'devReset', group: 'Look', label: 'All rows', text: 'Reset',
-  onClick: () => { for (const [id, v] of DEV_DEF) ui.setting(id)?.set(v, true); } });
+  onClick: () => { const d = defaultsFor(veh); for (const r of DEV_SLIDERS) ui.setting(r.id)?.set(d[r.id], true); } });
 
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, bar: {
@@ -169,8 +171,7 @@ const ui = initPage({ id: ID, bar: {
   actions: [
     { verb: 'reheat', label: 'Reheat', key: 'Space', hold: true, onDown: () => keyBurn(true), onUp: () => keyBurn(false) },
     { verb: 'lens', label: 'Lens', key: 'L', onPress: () => toggleLens() },
-    // The gas box and the camera fit one vehicle, so a change reloads the page.
-    { verb: 'vehicle', label: NEXT[1], key: 'V', onPress: () => { save('vehicle', NEXT[0]); location.reload(); } },
+    { verb: 'vehicle', label: NEXT[veh][1], key: 'V', onPress: () => switchVeh(NEXT[veh][0]) },
   ],
   slider: { label: 'Throttle', min: 0.2, max: 0.75, step: 0.01, value: eng.base, onInput: v => { eng.base = v; save('throttle', v); touch(); } },
   quality: true,
@@ -187,8 +188,16 @@ const ui = initPage({ id: ID, bar: {
     ['V', 'Switch between the jet, the carryall and level flight'],
   ],
 } });
-// Stored Dev values replace the defaults.
-for (const [id] of DEV_DEF) tune[id.slice(DEV_KEY.length + 1)] = ui.setting(id).value;
+// The vehicle's stored Dev values replace its defaults.
+function loadDev() {
+  const d = defaultsFor(veh);
+  for (const r of DEV_SLIDERS) {
+    const raw = saved(`${devKey(veh)}.${r.id}`), n = Number(raw);
+    tune[r.id] = raw != null && raw !== '' && Number.isFinite(n) && n >= r.min && n <= r.max ? n : d[r.id];
+    ui.setting(r.id)?.set(tune[r.id], false);
+  }
+}
+loadDev();
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set([' ']), sleepMs: 1500 });
 const snd = jetSound(kit);
@@ -210,7 +219,9 @@ const BOX = [28, 14, 28], CENTER = [0, 7, -2.5];
 // It follows the nozzles sideways, so its cells stay small.
 let FBOX = [7, 12, 5], FCENTER = [0, 6, 0];
 // The hot jet slots, and all four slots: [place, kind].
-const SLOTS = V.slots, HOT = SLOTS.map((sl, i) => (sl[1] === 'hot' ? i : -1)).filter(i => i >= 0);
+let SLOTS = V.slots, HOT = SLOTS.map((sl, i) => (sl[1] === 'hot' ? i : -1)).filter(i => i >= 0);
+// Each built craft, by its build function; a switch reuses it.
+const crafts = new Map();
 
 async function setup() {
   if (!navigator.gpu) throw new Error('no WebGPU');
@@ -227,15 +238,11 @@ async function setup() {
   stage.append(canvas);
   camera = new THREE.PerspectiveCamera(9, 1.6, 2, 40000);
   S = buildScene(veh);
-  PIV = SLOTS.map(([pt]) => S.craft.nozzles?.find(z => z.at === pt) || null);
+  crafts.set(V.build, S.craft);
   // Three jets: two hot nozzles and the cold lift fan.
   // One drawn plume per slot: the first exhaust, from the Lab build.
   P = makePlumes(4);
-  P.forEach((p, i) => {
-    S.scene.add(p.mesh);
-    p.mesh.visible = !!SLOTS[i][1];
-    if (SLOTS[i][1] === 'fan') { p.U.cold.value = 1; p.U.r.value = 0.6; }
-  });
+  P.forEach(p => S.scene.add(p.mesh));
   // The gas and its heat each draw in a scene of their own, at half size.
   volScene = new THREE.Scene();
   heatScene = new THREE.Scene();
@@ -263,8 +270,22 @@ async function setup() {
   vol = gas.volume({ steps: 16, lift: 0, sceneZ: post.sceneZ });
   volScene.add(vol.mesh);
   heatScene.add(vol.heatMesh);
-  // Flight: no pad gas, and the gear is up.
-  if (FLY) { vol.mesh.visible = false; vol.heatMesh.visible = false; S.craft.gear.visible = false; }
+  buildExhaust();
+  dress();
+  // The hot air: a 2D sim in the nozzle plane, after Schlieren candle.
+  // 18 x 15 m; 192 x 160 velocity cells, heat four times finer.
+  heat2 = createHeat2D({ THREE, TSL, renderer, size: [18, 15], origin: [-10.2, 0], z: NOZ_Z, grid: [192, 160] });
+  planeScene.add(heat2.mesh);
+  // The volume model runs only with a light in the scene; this one gives none.
+  heatScene.add(new THREE.PointLight(0x000000, 0, 1, 2));
+  await gas.compile();
+  await gasF.compile();
+  await heat2.compile();
+  await plateReady;
+}
+
+// Builds the exhaust gas for the vehicle; its box fits the hot nozzles.
+function buildExhaust() {
   // The exhaust: Fire's gas again, fine, fed at the nozzle exits.
   // The box spans the hot nozzles as the craft stands, plus three radii each side.
   const yawM = new THREE.Matrix4().makeRotationY(YAW0), q = new THREE.Vector3();
@@ -278,7 +299,7 @@ async function setup() {
   // About 420,000 cells, whatever the box: 0.12 m for the jet.
   const cell = Math.max(0.08, Math.cbrt(FBOX[0] * FBOX[1] * FBOX[2] / 420000));
   gasF = createFire({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: FBOX.map(m => Math.round(m / cell)), size: FBOX, center: FCENTER, pressure: 8, emitMax: 1, diaJets: HOT.length });
-  const f = gasF.u;
+  const f = gasF.u, u = gas.u;
   // The bench recipe (bench.js, stage 5): Fire's fluid makes the flame and the soot.
   // No point emitter: its gas piles up at the nozzle.
   f.emitTemperature.value = 0; f.emitDensity.value = 0; f.emitGain.value = 0;
@@ -311,23 +332,66 @@ async function setup() {
   volF = gasF.volume({ steps: 14, lift: 0, sceneZ: post.sceneZ, flowHaze: true });
   volScene.add(volF.mesh);
   heatScene.add(volF.heatMesh);
-  // The hot air: a 2D sim in the nozzle plane, after Schlieren candle.
-  // 18 x 15 m; 192 x 160 velocity cells, heat four times finer.
-  heat2 = createHeat2D({ THREE, TSL, renderer, size: [18, 15], origin: [-10.2, 0], z: NOZ_Z, grid: [192, 160] });
-  planeScene.add(heat2.mesh);
-  // The volume model runs only with a light in the scene; this one gives none.
-  heatScene.add(new THREE.PointLight(0x000000, 0, 1, 2));
-  await gas.compile();
-  await gasF.compile();
-  await heat2.compile();
-  await plateReady;
+}
+
+// Fits the craft, the plumes and the pad gas to the vehicle.
+function dress() {
+  PIV = SLOTS.map(([pt]) => S.craft.nozzles?.find(z => z.at === pt) || null);
+  P.forEach((p, i) => {
+    p.mesh.visible = !!SLOTS[i][1];
+    const fan = SLOTS[i][1] === 'fan';
+    p.U.cold.value = fan ? 1 : 0;
+    if (fan) p.U.r.value = 0.6;
+  });
+  // Flight: no pad gas, and the gear is up.
+  vol.mesh.visible = vol.heatMesh.visible = !FLY;
+  if (S.craft.gear) S.craft.gear.visible = !FLY;
+}
+
+// Swaps the vehicle in place: the craft, the exhaust box, the camera, the Dev values.
+let switching = false;
+async function switchVeh(v) {
+  if (!ready || switching || !VEHICLES[v]) return;
+  switching = true;
+  ready = false;
+  halt();
+  try {
+    save('vehicle', v);
+    S.scene.remove(S.craft.grp);
+    volScene.remove(volF.mesh); heatScene.remove(volF.heatMesh);
+    gasF.dispose();
+    veh = v; V = VEHICLES[v]; FLY = !!V.flight;
+    HOVER_Y = V.hoverY; NOZ_DY = V.nozDY; YAW0 = FLY ? 0 : -Math.PI / 2 + 0.32;
+    SLOTS = V.slots; HOT = SLOTS.map((sl, i) => (sl[1] === 'hot' ? i : -1)).filter(i => i >= 0);
+    AIM.y = V.aimY;
+    if (!crafts.has(V.build)) crafts.set(V.build, V.build());
+    S.craft = crafts.get(V.build);
+    S.scene.add(S.craft.grp);
+    Object.assign(craft, { y: HOVER_Y, vy: 0, x: 0, vx: 0, tx: 0, ty: HOVER_Y, yaw: 0, vec: 0 });
+    buildExhaust();
+    await gasF.compile();
+    dress();
+    gas.clear();
+    loadDev();
+    ui.action('vehicle').label = NEXT[veh][1];
+    gasScale = -1;
+    ready = true;
+    applyTune();
+    resize(true);
+    // The gas runs for two seconds, so the first frame is a picture.
+    for (let i = 0; i < 120; i++) step(1 / 60);
+    touch();
+  } catch (err) {
+    console.error(err);
+    fail.removeAttribute('hidden');
+    ui.hideControls?.();
+  }
+  switching = false;
 }
 
 // The lens: long, from a standing eye far out on the apron, as Villeneuve shoots scale.
 // Wide: the craft sits small in the middle; the far ranges loom behind it in the haze.
 // Tight: from the same place, the frame holds the plumes and the pad blast.
-// Flight: the second lens is far, 38 m across, for the jet and its trail.
-const TIGHT_W = FLY ? 38 : V.tightW;
 let gasScale = -1;
 function frame3() {
   const asp = cssW / cssH;
@@ -336,6 +400,8 @@ function frame3() {
   // Landscape stands 150 m off; a tall stage backs off until 30 m of width fits.
   const dist = (asp < 1 ? 15 / Math.tan(hHalf) : 150) * V.distK;
   // The tight frame is TIGHT_W metres across at the plumes, 6 m on a tall stage.
+  // Flight: the second lens is far, 38 m across, for the jet and its trail.
+  const TIGHT_W = FLY ? 38 : V.tightW;
   const tw = asp < 1 ? TIGHT_W * 0.6 : TIGHT_W;
   const tight = (2 * Math.atan(tw / 2 / dist / asp) * 180) / Math.PI;
   const vfov = wide + (tight - wide) * lens.k;
