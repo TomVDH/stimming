@@ -2,7 +2,7 @@
 // Leaves rustle left and right with the gusts in the crown.
 // Leaf ticks come faster as the leaves flutter; a low breath sits under them.
 // A gust swells from the left and runs to the right. No two ticks are alike.
-import { windAt } from './tree.js';
+import { windAt } from '../shared/gobo.js';
 
 const jit = (k = 0.1) => 1 + (Math.random() * 2 - 1) * k;
 
