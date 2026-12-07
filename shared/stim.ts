@@ -52,6 +52,8 @@ tray?: {
 onPress?: () => void;
 onDown?: () => void;
 onUp?: () => void;
+// A press of 500 ms; a plain action only.
+onLong?: () => void;
 }
 export interface SliderSpec {
 label: string;

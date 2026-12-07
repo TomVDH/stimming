@@ -236,7 +236,7 @@ export const ui = initPage({ id: TOY, bar: {
       ribbon: true, title: 'Filter', options: BAND_TRAY, closeKey: 'F', get: () => bandShown, onPick: (v: string) => pickBand(v),
       onOpen: (on: boolean) => H.tray(on),
     } },
-    { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate() },
+    { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate(), onLong: () => lockTurn() },
     { verb: 'info', label: 'Info', key: 'I', onPress: () => H.info() },
   ],
   quality: true,
@@ -255,7 +255,7 @@ export const ui = initPage({ id: TOY, bar: {
   ],
   dev: [
     { type: 'choice', id: 'spinHold', group: 'Turn', label: 'Globe', hint: "Held: the globe stands still; its clock, clouds and winds run on.", value: 'turns',
-      options: [{ value: 'turns', label: 'Turns' }, { value: 'held', label: 'Held' }], onPick: () => H.camera() },
+      options: [{ value: 'turns', label: 'Turns' }, { value: 'held', label: 'Held' }], onPick: () => { syncLock(); H.camera(); } },
     { type: 'choice', id: 'views', group: 'Zoom', label: 'Views', hint: 'Orbit: a plain orbit and zoom. Crest: the long lens, wide and full stops.', value: 'orbit', persist: true,
       options: [{ value: 'orbit', label: 'Orbit' }, { value: 'crest', label: 'Crest' }], onPick: () => H.views() },
     // Weight 2 is the house zoom, as Star Chart's.
@@ -306,6 +306,8 @@ export const ui = initPage({ id: TOY, bar: {
     ['M', 'Moons of this world'],
     ['F', 'Filter: one wavelength band'],
     ['T', 'Turn speed'],
+    ['H', 'Lock or free the turn'],
+    ['long-press Turn', 'Lock or free the turn'],
     ['L', 'Back to the full view; Crest views: long lens, full or wide'],
     ['C', 'Camera cuts of this world; L goes back'],
     ['scroll', 'Zoom; - and = too'],
@@ -357,8 +359,16 @@ function cycleRate() {
   H.rate();
 }
 
+// Locked, the globe stands still; its clock, clouds and winds run on.
+const syncLock = () => { const a = ui.action('turn'); if (a) a.pressed = ui.setting('spinHold').value === 'held' ? true : null; };
+function lockTurn() {
+  ui.setting('spinHold').set(ui.setting('spinHold').value === 'held' ? 'turns' : 'held');
+  syncLock();
+  H.camera();
+}
+
 // W opens the world tray; [ and ] step through the worlds; Escape shuts the article.
-// L steps the stops; C steps the cuts; - and = zoom.
+// L steps the stops; C steps the cuts; H locks the turn; - and = zoom.
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented || tray()?.isOpen) return;
   if ((e.target as Element | null)?.closest?.('input, textarea, select, .sg-sheet')) return;
@@ -368,6 +378,7 @@ addEventListener('keydown', e => {
   else if (step) pickWorld(ORDER[(ORDER.indexOf(homeOf(state.world)) + step + ORDER.length) % ORDER.length]);
   else if (e.key === 'l' || e.key === 'L') H.lens();
   else if (e.key === 'c' || e.key === 'C') H.cutStep();
+  else if (e.key === 'h' || e.key === 'H') lockTurn();
   else if (e.key === '-' || e.key === '_') H.zoom(0.25);
   else if (e.key === '=' || e.key === '+') H.zoom(-0.25);
   else return;

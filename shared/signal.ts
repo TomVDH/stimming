@@ -292,8 +292,26 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(t => b.addEventListener(t, up));
             b.addEventListener('contextmenu', e => e.preventDefault());
         }
-        else
-            b.addEventListener('click', () => { handle?.set(null, true); sync(); });
+        else {
+            // A press of 500 ms runs the long verb; its click then does nothing.
+            let timer = 0, long = false;
+            const stop = () => { clearTimeout(timer); timer = 0; };
+            if (a.onLong) {
+                b.addEventListener('pointerdown', e => {
+                    if (e.button !== 0 || handle?.disabled)
+                        return;
+                    long = false;
+                    stop();
+                    timer = window.setTimeout(() => { timer = 0; long = true; a.onLong!(); sync(); }, 500);
+                });
+                ['pointerup', 'pointercancel', 'pointerleave', 'blur'].forEach(t => b.addEventListener(t, stop));
+                b.addEventListener('contextmenu', e => e.preventDefault());
+            }
+            b.addEventListener('click', () => { if (long) {
+                long = false;
+                return;
+            } handle?.set(null, true); sync(); });
+        }
         // A toy may hide an action until it has a use.
         // Railgun shows Reset only after a kill.
         let shown: string | null = null;
