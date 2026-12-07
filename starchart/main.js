@@ -32,6 +32,14 @@ try {
     if (k.startsWith(was) && localStorage.getItem(now + k.slice(was.length)) == null) localStorage.setItem(now + k.slice(was.length), localStorage.getItem(k));
   }
 } catch { /* private mode */ }
+// A stored Choir or Rumble off moves once into its slider, at 0 (stimming-40vn).
+try {
+  for (const id of ['sndHum', 'sndRumble']) {
+    const k = `stimming.${ID}.${id}`;
+    if (localStorage.getItem(k) === '0') localStorage.setItem(`${k}Lvl`, '0');
+    localStorage.removeItem(k);
+  }
+} catch { /* private mode */ }
 const stage = document.getElementById('stage');
 const fail = stage.querySelector('.fail');
 const store = {
@@ -858,10 +866,9 @@ const ui = initPage({ id: ID, bar: {
       options: [{ value: 'lively', label: 'Lively' }, { value: 'calm', label: 'Calm' }], onPick: () => poke() },
     // Cinematic mode locks the Frames rows (Tom, 2026-12-06).
     { type: 'toggle', id: 'cinematic', group: 'Picture', label: 'Cinematic mode', hint: 'Locks 30 frames a second, light frame blending and motion blur.', value: false, persist: true, onToggle: () => poke() },
-    { type: 'toggle', id: 'sndHum', group: 'Sound', label: 'Choir', value: true, persist: true, onToggle: () => mixSound() },
-    { type: 'slider', id: 'sndHumLvl', group: 'Sound', label: 'Choir level', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
-    { type: 'toggle', id: 'sndRumble', group: 'Sound', label: 'Space rumble', value: true, persist: true, onToggle: () => mixSound() },
-    { type: 'slider', id: 'sndRumbleLvl', group: 'Sound', label: 'Rumble level', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
+    // One slider per layer; all the way left is off (Tom, 2026-12-06).
+    { type: 'slider', id: 'sndHumLvl', group: 'Sound', label: 'Choir', hint: 'All the way left is off.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
+    { type: 'slider', id: 'sndRumbleLvl', group: 'Sound', label: 'Rumble', hint: 'All the way left is off.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
   ],
   quality: true,
   // Tuning for the people who build the toy; the Dev button always shows here.
@@ -881,7 +888,7 @@ const ui = initPage({ id: ID, bar: {
     { type: 'slider', id: 'zoomWeight', group: 'Zoom', label: 'Zoom weight', hint: 'How heavy the zoom feels: each step settles over about 1.1 s times this.', min: 0.3, max: 3, step: 0.05, value: 2, persist: true },
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the star card looks when the zoom settles on the full star.', value: 'intro', options: CARD_STYLES.map(([value, label]) => ({ value, label })), persist: true, onPick: () => replayCard() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Star card', hint: 'Plays the star card now, at any zoom.', text: 'Show', onClick: () => showCard() },
-    // The choir and rumble switches and levels live in Settings (Tom, 2026-11-24).
+    // The choir and rumble sliders live in Settings (Tom, 2026-12-06).
     ...[['sndFxLvl', 'Interaction level']].map(([id, label]) => ({ type: 'slider', id, group: 'Sound', label, min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() })),
     ...[['sndBlast', 'Tap: brass blast'], ['sndGlow', 'Tap: glow chord'], ['sndLift', 'Prominence lift'], ['sndDim', 'Egg: Great Dimming'], ['sndPrime', 'Egg: primes'], ['sndProbe', 'Egg: probe beacon'], ['sndTick', 'Egg: neutrino ticks']].map(([id, label]) => ({ type: 'toggle', id, group: 'Sound', label, value: true, persist: true })),
   ],
@@ -1926,7 +1933,7 @@ function schedule(delay = 0) {
 // Closeness for the mix: 1 on the long lens, 0 on the full star, below 0 zoomed out.
 const nearness = () => Math.log(fit.full.hw / view.hw) / Math.log(fit.full.hw / fit.long.hw);
 // The eased turn rate goes along, so Beta Lyrae's swell keeps time with its orbit (Tom, 2026-11-24).
-function mixSound() { snd.mixLayers(ui?.setting?.('sndHum')?.value ?? true, ui?.setting?.('sndRumble')?.value ?? true, nearness(), 10 ** turn.lr); }
+function mixSound() { snd.mixLayers(gv('sndHumLvl', 1) > 0, gv('sndRumbleLvl', 1) > 0, nearness(), 10 ** turn.lr); }
 function poke(wakeSound = true) {
   if (wakeSound) hear();
   lastInput = performance.now();

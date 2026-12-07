@@ -1,0 +1,23 @@
+---
+# stimming-40vn
+title: 'Star Chart: redo the player Settings, merge rows and plain labels'
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-07T04:42:47Z
+updated_at: 2026-12-07T06:04:07Z
+parent: stimming-e35i
+---
+
+Tom, 2026-12-06: "we really need to redo the user settings -- merge a couple of settings -- for instance if a volume is set to 0 then it turns the sound off - thats several lines saved -- also quality etc labels and what not -- this may be an opportunity for a slight redesign of the user settings menu".
+
+Star Chart only. The shell's Settings in shared/ does not change.
+
+- [x] List every Settings row now
+- [x] Propose merges, labels and layout; Tom says yes (2026-12-06: "Yes, build it")
+- [x] Sound: one slider per layer, 0 is off
+- [ ] Motion and Cinematic in one row
+- [ ] Detail: one row for volume, hole and pixel detail
+- [ ] Old stored keys map to the new rows
+- [ ] Doc lines in docs/toys/starchart.md
+- [ ] Tom approves live; commit and push
