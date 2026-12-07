@@ -3,9 +3,12 @@
 title: 'Planetarium cuts: Titan crest'
 status: todo
 type: task
+priority: normal
 created_at: 2026-12-07T07:09:57Z
-updated_at: 2026-12-07T07:09:57Z
+updated_at: 2026-12-07T07:24:02Z
 parent: stimming-pgbj
 ---
 
 Crest: the orange haze limb, its layers lit from behind, Saturn's rings edge on beyond.
+
+Probe image cut: the same photo, camera and band as Titan's intro (FIRST). It waits for that pick.

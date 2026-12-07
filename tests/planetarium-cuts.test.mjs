@@ -16,7 +16,14 @@ test('every world has at least two cuts, each id once', () => {
     const cuts = CUTS[id] ?? [];
     assert.ok(cuts.length >= 2, `${id} has ${cuts.length} cuts`);
     assert.equal(new Set(cuts.map(c => c.id)).size, cuts.length);
-    for (const c of cuts) assert.ok(c.lens > 0 && c.lens < 120 && c.eye[2] > 1, `${id} ${c.id}`);
+    for (const c of cuts) assert.ok(c.probe || (c.lens > 0 && c.lens < 120 && c.eye[2] > 1), `${id} ${c.id}`);
+  }
+});
+
+test('a probe cut only stands on a world whose intro has a posed photo', async () => {
+  const src = await import('node:fs').then(fs => fs.readFileSync(new URL('../planetarium/src/view/firstlight.ts', import.meta.url), 'utf8'));
+  for (const [id, cuts] of Object.entries(CUTS)) for (const c of cuts.filter(k => k.probe)) {
+    assert.match(src, new RegExp(`^  ${id}: \\{[^\\n]*pose: \\{`, 'm'), `${id} has no posed FIRST entry`);
   }
 });
 

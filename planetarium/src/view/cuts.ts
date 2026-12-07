@@ -28,8 +28,12 @@ export type Cut = {
   noon?: [number, number];
 };
 
+// A probe cut holds the world's intro photo: First light, held (firstlight.ts).
+// FIRST gives its probe, band and pose, so it has no eye of its own.
+export type ProbeCut = { id: string; label: string; probe: true };
+
 // At least two cuts per world, after famous photographs.
-export const CUTS: Partial<Record<WorldId, Cut[]>> = {
+export const CUTS: Partial<Record<WorldId, (Cut | ProbeCut)[]>> = {
   mercury: [
     // MESSENGER, 2008: the first fly-by, the dawn side in relief.
     { id: 'messenger', label: 'MESSENGER', eye: [-35, 10, 5.6], lens: 28 },
@@ -81,6 +85,8 @@ export const CUTS: Partial<Record<WorldId, Cut[]>> = {
     { id: 'before', label: 'Before Mars', ref: 'mars', eye: [180, 4, 5], lens: 34, noon: [0, 155] },
   ],
   jupiter: [
+    // Voyager 1, 9 January 1979 (PIA01509): the intro's photo, held.
+    { id: 'probe', label: 'Voyager 1', probe: true },
     // Cassini, 2000: the full disc in daylight, the Sun behind the camera.
     { id: 'portrait', label: 'Cassini portrait', eye: [15, 0, 6], lens: 26 },
     // Juno, 2017: over the south pole, the terminator across the frame.

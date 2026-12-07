@@ -27,11 +27,11 @@ import { makeSun } from './world/sun.ts';
 import { makeFar, starOf } from './world/far.ts';
 import { makeRig, type Stops } from './view/rig.ts';
 import { glideOf, makeFirstLight, posed } from './view/firstlight.ts';
-import { CUTS, poseOf, type Cut } from './view/cuts.ts';
+import { CUTS, poseOf, type Cut, type ProbeCut } from './view/cuts.ts';
 import { makePoints } from './ui/points.ts';
 import { SATS } from './world/satellites.ts';
 import { bindInput } from './view/input.ts';
-import { NOTCH, Z_MAX, orbitText, zoomText } from './view/zoom.ts';
+import { HOME, NOTCH, Z_MAX, orbitText, zoomText } from './view/zoom.ts';
 import { createLoop } from './loop.ts';
 import { makeGlobe, type Globe } from './world/globe.ts';
 import { WORLDS, axisOf, homeOf, type WorldId } from './world/bodies.ts';
@@ -179,10 +179,20 @@ try {
   });
 
   // A camera cut holds its shot until L, a drag, the wheel or a world change.
-  let cut: Cut | null = null;
+  let cut: Cut | ProbeCut | null = null;
+  // A probe cut moves the rig; leaving puts its zoom and turn back.
+  let held: { cam: Partial<typeof rig.cam>; turn: Partial<typeof rig.turn> } | null = null;
+  const unhold = () => {
+    if (!held) return;
+    first.stop();
+    Object.assign(rig.cam, held.cam, { v: 0, va: 0, moving: false });
+    Object.assign(rig.turn, held.turn, { vy: 0, vp: 0 });
+    held = null;
+  };
   const leaveCut = () => {
     if (!cut) return;
     cut = null;
+    unhold();
     for (const w of Object.keys(CUTS)) if (ui.setting(`cut_${w}`).value !== 'free') ui.setting(`cut_${w}`).set('free', false);
     loop.wake();
   };
@@ -231,7 +241,7 @@ try {
     rideOrbit(view.camera, globes, state.world, orbit() ? rig.cam.tele || n('lens') : FULL_LENS);
     // A drag hands the view back from a cut.
     if (cut && rig.turn.dragging) leaveCut();
-    if (cut) placeCut(cut);
+    if (cut && !('probe' in cut)) placeCut(cut);
     const hw = homeOf(state.world), { w, h } = view.frame();
     points.update({ list: WORLDS[state.world].parent ? undefined : SATS[hw], worldKm: WORLDS[hw].rKm, group: globes[hw].group, camera: view.camera, sun: SUN, t: time[hw] + (ahead[hw] ?? 0), z: rig.cam.z, w, h, off: cut !== null });
     sun.update(view.camera, g.spin, WORLDS[state.world].au, state.world === 'earth' ? air : null, n('sun'), starOf(state.world));
@@ -271,7 +281,22 @@ try {
     const c = CUTS[w]?.find(k => k.id === id);
     if (!c) { leaveCut(); return; }
     if (state.world !== w) { pickWorld(w); ui.setting(`cut_${w}`).set(id, false); }
+    unhold();
     cut = c;
+    // A probe cut holds the intro's photo: home zoom, its pose, its probe.
+    if ('probe' in c) {
+      const { z, aim, to } = rig.cam, { yaw, goalY, pitch, goalP, roll } = rig.turn;
+      // Taken during the intro, leaving lands where the intro ends.
+      const intro = rig.cam.tele !== 0 || rig.cam.glide !== null;
+      held = intro
+        ? { cam: { z: HOME, aim: HOME, to: HOME }, turn: { yaw: 0, goalY: 0, pitch: 0, goalP: 0, roll: 0 } }
+        : { cam: { z, aim, to }, turn: { yaw, goalY, pitch, goalP, roll } };
+      Object.assign(rig.cam, { z: HOME, aim: HOME, to: HOME, v: 0, va: 0, moving: false, glide: null });
+      first.cancel();
+      first.prime(w);
+      loop.wake();
+      return;
+    }
     // The glint cut turns the moon till its sea's glint spot reaches noon.
     if (c.noon) ahead[homeOf(w)] = (ahead[homeOf(w)] ?? 0) + noonStepOf(globes, w, c.noon, SUN, time[homeOf(w)] + (ahead[homeOf(w)] ?? 0));
     loop.wake();
