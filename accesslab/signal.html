@@ -286,16 +286,33 @@ const spec = {
 
 // One real bar on a stage, with the Dev key on.
 // The Dev key mounts only under ?dev; the flag leaves the URL after the draw.
-function mountBar(stage) {
+// A bar adds listeners to window and document; off() takes them away again.
+// The bar draws one task after the mount, so the watch holds that long.
+// A bar with keys false gives its keys to the live bar.
+const GLOBALS = [globalThis, document];
+const KEYS = ['keydown', 'keyup'];
+async function mountBar(stage, { keys = true } = {}) {
   const had = new URLSearchParams(location.search).has('dev');
   if (!had) { const u = new URL(location.href); u.searchParams.set('dev', '1'); history.replaceState(null, '', u); }
-  const made = barCore(stage, spec, { id: cur(), home: '../index.html' });
-  mountSignal(cur(), spec, made.ui, made.core);
+  const added = [];
+  for (const t of GLOBALS) t.addEventListener = (type, fn, opt) => { added.push([t, type, fn, opt]); EventTarget.prototype.addEventListener.call(t, type, fn, opt); };
+  let made;
+  try {
+    made = barCore(stage, spec, { id: cur(), home: '../index.html' });
+    mountSignal(cur(), spec, made.ui, made.core);
+    await new Promise(r => setTimeout(r));
+  } finally {
+    for (const t of GLOBALS) delete t.addEventListener;
+  }
   if (!had) setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('dev'); history.replaceState(null, '', u); }, 60);
-  return made.ui;
+  const drop = list => { for (const [t, type, fn, opt] of list) t.removeEventListener(type, fn, opt); };
+  if (!keys) drop(added.filter(a => KEYS.includes(a[1])));
+  return { ui: made.ui, off: () => { drop(added); stage.remove(); } };
 }
 
-function mountLive() {
+let liveOff = () => {}, sheetsOff = [];
+async function mountLive() {
+  liveOff();
   const host = $('#ks-live-host');
   host.replaceChildren();
   const stage = document.createElement('div');
@@ -303,7 +320,7 @@ function mountLive() {
   stage.style.backgroundImage = `url(../shared/stills/${cur()}.webp)`;
   stage.append(out);
   host.append(stage);
-  ui = mountBar(stage);
+  ({ ui, off: liveOff } = await mountBar(stage));
   say('Live');
   setTimeout(() => { const sg = $('#ks-live-host .sg-ui'); if (sg) applyAccent(sg, toys[cur()].accent); }, 0);
 }
@@ -342,13 +359,16 @@ function openSheet(layer, kind) {
 }
 
 // Each sheet stage holds its own real bar, with its sheet open.
-function mountSheets() {
+// Only the live bar takes keys, so one open sheet holds them at a time.
+async function mountSheets() {
+  sheetsOff.forEach(f => f());
+  sheetsOff = [];
   for (const host of document.querySelectorAll('.ks-shost')) {
     const stage = document.createElement('div');
     stage.className = 'stage ks-sstage';
     stage.style.backgroundImage = `url(../shared/stills/${cur()}.webp)`;
     host.replaceChildren(stage);
-    mountBar(stage);
+    sheetsOff.push((await mountBar(stage, { keys: false })).off);
     const layer = stage.querySelector('.sg-ui');
     if (layer) applyAccent(layer, toys[cur()].accent);
   }
@@ -373,7 +393,7 @@ document.addEventListener('click', e => {
   }
   openSheet(layer, b.dataset.open);
 });
-$('#ks-land').addEventListener('click', () => { mountLive(); setTimeout(copyBars, 900); });
+$('#ks-land').addEventListener('click', () => queue(async () => { await mountLive(); setTimeout(copyBars, 900); }));
 $('#ks-replay-flash').addEventListener('click', e => {
   const row = e.currentTarget.parentElement;
   const bs = [...row.querySelectorAll('.sg-btn:not(#ks-replay-flash)')];
@@ -461,10 +481,23 @@ $('#ks-annex').addEventListener('load', e => {
   const go = () => { const ax = doc?.querySelector('section.about .ax-col'); if (ax && !doc.querySelector('.intro')) ax.scrollIntoView(); else if (--tries) setTimeout(go, 200); };
   go();
 });
+// A new toy remounts every real bar, so each one is that toy's own.
+// Mounts run one at a time; a pick that a later pick replaced is skipped.
+let chain = Promise.resolve();
+const queue = job => { chain = chain.then(job).catch(err => console.error(err)); };
+const follow = id => {
+  curId = id;
+  queue(async () => {
+    if (id !== curId) return;
+    await mountLive();
+    await mountSheets();
+    applyToy();
+    setTimeout(copyBars, 900);
+  });
+};
 const step = n => {
   const at = list.findIndex(([id]) => id === curId);
-  curId = list[(at + n + list.length) % list.length][0];
-  applyToy();
+  follow(list[(at + n + list.length) % list.length][0]);
 };
 // One section shows at a time; ?view= picks it, the desk changes it.
 const showView = id => {
@@ -478,9 +511,8 @@ showView(new URLSearchParams(location.search).get('view'));
 addEventListener('message', e => {
   if (e.origin !== location.origin) return;
   if (e.data?.ks === 'view') showView(e.data.id);
-  if (e.data?.ks !== 'toy' || !toys[e.data.id]) return;
-  curId = e.data.id;
-  applyToy();
+  if (e.data?.ks !== 'toy' || !toys[e.data.id] || e.data.id === curId) return;
+  follow(e.data.id);
 });
 $('#ks-prev').addEventListener('click', () => step(-1));
 $('#ks-next').addEventListener('click', () => step(1));
@@ -494,10 +526,8 @@ const pick = (mode) => {
 $('#ks-strobe').addEventListener('click', () => pick('strobe'));
 $('#ks-multi').addEventListener('click', () => pick('multi'));
 
-mountLive();
-mountSheets();
-applyToy();
-setTimeout(copyBars, 900);
+follow(curId);
+await chain;
 // The live bar folds at its own widths, so the copies follow it.
 let reclone = 0;
 new ResizeObserver(() => { clearTimeout(reclone); reclone = setTimeout(copyBars, 200); }).observe($('#ks-live-host'));
