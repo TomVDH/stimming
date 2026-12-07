@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T23:20:44Z
-updated_at: 2026-12-06T23:48:35Z
+updated_at: 2026-12-07T00:01:17Z
 parent: stimming-e35i
 ---
 
@@ -23,7 +23,9 @@ Soft volumetric puffs in a shell round the star, turning slowly, so they sometim
 - [x] Mira (0.35), judged live by Tom ("Good, commit")
 - [x] T Tauri (0.45), judged live by Tom ("they look great")
 - [x] R Leporis (0.5), judged live by Tom ("Good, commit")
-- [ ] Step 2: WR 124 (thin pink gas), judged live
+- [x] Step 2: WR 124 (thin pink gas), judged live by Tom ("Good, commit")
+- [x] Puffs gather in over about 5 s, never pop (Tom: "the spawn is sudden")
+- [x] Wind knots swell out of the surface over their first second
 - [x] Dev rows Puffs and Puff speed
 - [ ] Reduced motion and Calm checked live
 - [x] Doc lines in docs/toys/starchart.md (VY CMa)

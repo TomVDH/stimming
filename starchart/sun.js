@@ -45,7 +45,8 @@ const sphere = (psi, beta) => [Math.sin(psi) * Math.cos(beta), Math.cos(psi) * M
 // field, beam: a neutron star's field lines and pulsar beams. twist: the field's twist, in radians.
 // quake: a magnetar's giant flare: the gap between flares in s, its light.
 // puff: a red supergiant's tap lifts a plume that cools into dust; its weight.
-// veil: dust puffs round a star that truly sits in dust: density and light.
+// veil: dust puffs round a star that truly sits in dust: density, light,
+// and cool: the share of their light on the cool ramp, for glowing gas.
 // clumps: a hot star's tap throws a burst of wind clumps; its weight.
 // burst: a young star's tap lights its accretion funnels; its weight.
 // cme: a tap's CME: speed, width, light, and the chance its field holds it back.
@@ -127,6 +128,8 @@ export const STARS = {
   // The wind's clumps stream out; the nebula M1-67 shows as the view pulls back.
   wr124: {
     ...FLARE, flare: 0.25, clumps: 1.4, rain: 0, bubble: 0.3, wind: [1, 1, 2.4, 9],
+    // Thin clumps of its wind glow hydrogen pink.
+    veil: { dens: 0.25, light: 1, cool: 1 },
     row: 20, rsun: 11.93, expo: 1, hotW: 1, coolW: 1, loop: 0, prom: 0, dust: 0, rays: 1.2,
     hal: [0.6, 0.6, 1], streak: [0.6, 0.72, 1],
     disk: [1.4, 0.12, 0.3, 0.3], disk2: [260, 0, 0, 0], tex: [40, 4, 0, 0.3],

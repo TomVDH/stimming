@@ -1928,7 +1928,7 @@ uniform vec4 uBin, uBinD, uBinN, uGas, uPath[12];
 uniform vec4 uLh;
 // The same flash weight: a fast spin may not strobe the forward lobe.
 uniform float uFlashW;
-// Dust puffs: density, turn angle, light, and the billow noise.
+// Dust puffs: density, turn angle, light, the cool ramp's share; and the billow noise.
 uniform vec4 uVeil;
 uniform sampler3D uVeilN;
 // The camera's turn: the puffs hang in space.
@@ -2143,7 +2143,10 @@ void main() {
         float lit = exp(-tau) + 0.3 * exp(-tau * 0.25) + 0.06;
         float al = 1.0 - exp(-dp * 5.0 * dt / R);
         // Dust scatters forward, so puffs near the line to the star glow at their edges.
-        acc += T * al * uVeil.z * R * R / (rr * rr) * lit * hg(normalize(p).z, 0.45) * 12.56637;
+        float pl = T * al * uVeil.z * R * R / (rr * rr) * lit * hg(normalize(p).z, 0.45) * 12.56637;
+        // Glowing gas takes the cool ramp: hydrogen pink on WR 124.
+        acc += pl * (1.0 - uVeil.w);
+        accG += pl * uVeil.w;
         T *= 1.0 - al;
         Tp *= 1.0 - al;
         if (T < 0.02) break;
@@ -3393,7 +3396,9 @@ vec3 clumps(vec2 P, float r) {
       // A knot streaks along its path and grows as it spreads.
       float w = R * (0.025 + 0.02 * x);
       float k = exp(-(across * across) / (w * w) - (along * along) / (w * w * 6.0));
-      acc += tint * k * (0.5 + 0.8 * h2) * W / (x * x) * (1.0 - smoothstep(6.0, 9.0, tt));
+      // A knot swells out of the surface over its first second, never pops.
+      float rise = smoothstep(0.0, 1.1, tt);
+      acc += tint * k * (0.5 + 0.8 * h2) * W / (x * x) * rise * (1.0 - smoothstep(6.0, 9.0, tt));
     }
   }
   return acc;

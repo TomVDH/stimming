@@ -1618,11 +1618,11 @@ function makeFrame() {
   f.volDens = (1.3 + 0.6 * weight('long')) * (1 + 0.3 * star.dust) * fxv('fxVol');
   f.volDens *= (1 - 0.95 * far) * (hole ? 0 : 1) * (star.bin ? 0.3 : 1);
   f.volLight = 1.3 * star.disk[0] / (1 + star.dust) * fxv('fxVolLight') * f.off;
-  // Dust puffs on the full view: they fade in from the wide view and out by x4.
+  // Dust puffs on the full view: they gather slowly and fade out by x4.
   // One turn of the inner layer takes about six minutes on the scene clock.
   const vl = hole ? null : star.veil;
-  const vw = vl ? weight('full') * (1 - ease(clamp(far / 0.35))) * fxv('fxVeil') : 0;
-  if (vw > 0) f.veil.set([vl.dens * vw, st.time * 2 * Math.PI / 360 * fxv('fxVeilSpeed'), 1.1 * star.disk[0] * vl.light * fxv('fxVolLight') * f.off, 0]);
+  const vw = vl ? veilIn.k * fxv('fxVeil') : 0;
+  if (vw > 0) f.veil.set([vl.dens * vw, st.time * 2 * Math.PI / 360 * fxv('fxVeilSpeed'), 1.1 * star.disk[0] * vl.light * fxv('fxVolLight') * f.off, vl.cool ?? 0]);
   else f.veil.fill(0);
   // The 3D corona shows in the full view; its light follows the star's own corona.
   f.corona = hole ? 0 : weight('full') * fxv('fxCorona') * star.disk[3] * 6 * f.off;
@@ -1722,6 +1722,7 @@ function frame(now) {
     const swaying = stepSway(dt);
     const settling = stepTurnBack(dt);
     const adapting = stepEye(dt);
+    const gathering = stepPuffs(dt);
     stepFlares(sun, dt * flarePace(STARS[shown]) * (calm ? 0.8 : 1));
     stepProms(sun, dt * (calm ? 0.8 : 1) * (STARS[shown].promSz ?? [1, 1])[1]);
     stepCmes(dt * (calm ? 0.6 : 1));
@@ -1783,7 +1784,7 @@ function frame(now) {
       }
     }
     frameNo++;
-    lively = zooming || turning || swaying || settling || adapting || dipping || glowing || sFading || !!egg || holding || sun.flares.length > 0 || sun.proms.some(p => p.erupt >= 0) || tde.live > 0 || !!hit || pointer.drag;
+    lively = zooming || turning || swaying || settling || adapting || gathering || dipping || glowing || sFading || !!egg || holding || sun.flares.length > 0 || sun.proms.some(p => p.erupt >= 0) || tde.live > 0 || !!hit || pointer.drag;
     busy = lively;
     // A cut voice waits for input; the loop never restarts it.
     if (drifting > 0) { mixSound(); if (soundState !== 'cut') snd.hum(shown); }
@@ -1964,6 +1965,22 @@ function stepEye(dt) {
   [eye.far, eye.vf] = follow(eye.far, far, eye.vf, far < eye.far ? EYE_IN : EYE_OUT, dt);
   const still = Math.abs(real - eye.real) + Math.abs(far - eye.far) + Math.abs(eye.vr) + Math.abs(eye.vf) < 1e-4;
   if (still) Object.assign(eye, { real, far, vr: 0, vf: 0 });
+  return !still;
+}
+
+/* ---------- puffs: they gather slowly, never pop in ---------- */
+const veilIn = { k: 0, v: 0, star: -1 };
+// The time constant: the puffs gather in about five seconds.
+const VEIL_T = 2;
+// Steps the puffs' presence; true while it moves.
+// A new star starts with no puffs.
+function stepPuffs(dt) {
+  const to = weight('full') * (1 - ease(clamp(eye.far / 0.35)));
+  if (veilIn.star !== shown) Object.assign(veilIn, { k: 0, v: 0, star: shown });
+  if (calm || !started || !STARS[shown].veil) { Object.assign(veilIn, { k: to, v: 0 }); return false; }
+  [veilIn.k, veilIn.v] = follow(veilIn.k, to, veilIn.v, VEIL_T, dt, true);
+  const still = Math.abs(to - veilIn.k) + Math.abs(veilIn.v) < 1e-4;
+  if (still) Object.assign(veilIn, { k: to, v: 0 });
   return !still;
 }
 
