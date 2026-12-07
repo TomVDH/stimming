@@ -1,0 +1,38 @@
+// Tray swatches: a small drawing of each thing, made in a canvas.
+const S = 96;
+function pad(draw: (g: CanvasRenderingContext2D) => void) {
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  if (g) draw(g);
+  return c;
+}
+// A drink can: a lit aluminium side, a lid ellipse.
+export const canSwatch = () => pad(g => {
+  const x = 30, w = 36, y = 18, h = 62;
+  const side = g.createLinearGradient(x, 0, x + w, 0);
+  side.addColorStop(0, '#6d7177'); side.addColorStop(0.35, '#f2f4f6'); side.addColorStop(0.6, '#b9bdc2'); side.addColorStop(1, '#55595e');
+  g.fillStyle = side;
+  g.fillRect(x, y, w, h);
+  g.beginPath(); g.ellipse(x + w / 2, y + h, w / 2, 5, 0, 0, Math.PI); g.fill();
+  g.fillStyle = '#c9cdd2';
+  g.beginPath(); g.ellipse(x + w / 2, y, w / 2, 5, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#8d9197';
+  g.beginPath(); g.ellipse(x + w / 2, y, w / 2 - 4, 3, 0, 0, Math.PI * 2); g.fill();
+});
+// A wood block on end: the sawn top with rings, two lit sides.
+export const woodSwatch = () => pad(g => {
+  g.fillStyle = '#c99a62';
+  g.beginPath(); g.moveTo(20, 34); g.lineTo(48, 46); g.lineTo(48, 86); g.lineTo(20, 74); g.closePath(); g.fill();
+  g.fillStyle = '#a8784a';
+  g.beginPath(); g.moveTo(48, 46); g.lineTo(76, 34); g.lineTo(76, 74); g.lineTo(48, 86); g.closePath(); g.fill();
+  g.fillStyle = '#b88c5c';
+  g.beginPath(); g.moveTo(20, 34); g.lineTo(48, 22); g.lineTo(76, 34); g.lineTo(48, 46); g.closePath(); g.fill();
+  g.save();
+  g.beginPath(); g.moveTo(20, 34); g.lineTo(48, 22); g.lineTo(76, 34); g.lineTo(48, 46); g.closePath(); g.clip();
+  g.strokeStyle = 'rgba(110,70,36,0.6)'; g.lineWidth = 1.2;
+  for (let r = 6; r < 60; r += 5) { g.beginPath(); g.ellipse(10, 40, r * 1.4, r * 0.7, -0.4, 0, Math.PI * 2); g.stroke(); }
+  g.restore();
+  g.strokeStyle = 'rgba(120,80,40,0.45)'; g.lineWidth = 1;
+  for (let i = 0; i < 6; i++) { const x = 24 + i * 4.5; g.beginPath(); g.moveTo(x, 36 + i * 2); g.lineTo(x, 76 + i * 2); g.stroke(); }
+});

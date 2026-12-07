@@ -5,7 +5,8 @@ import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { RAM } from '../ram.ts';
 import { CAN } from '../can.ts';
-import { fresh, press } from '../thing.ts';
+import { fresh, KINDS, kindOf, press, setKind, thing } from '../thing.ts';
+import { WOOD } from '../wood.ts';
 import { fill, rim } from '../scene/world.ts';
 import { LAMP, setLamp } from '../scene/lamp.ts';
 import type { LampKey } from '../scene/lamp.ts';
@@ -13,8 +14,20 @@ import { NEEDLE, zeroGauge } from '../scene/gauge.ts';
 import { draw, wake } from '../loop.ts';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
-// Reset: the ram goes home and a fresh can stands on the bed.
+// Reset: the ram goes home and a fresh one stands on the bed.
 const reset = () => { press.p = press.face = RAM.top; fresh(); zeroGauge(); draw(); wake(); };
+
+// The thing on the bed persists per browser; storage is optional.
+const KIND_KEY = `stimming.${TOY}.thing`;
+setKind(kindOf((() => { try { return localStorage.getItem(KIND_KEY); } catch { return null; } })()));
+const pickKind = (id: string) => {
+  const k = kindOf(id);
+  try { localStorage.setItem(KIND_KEY, k.id); } catch { /* storage is optional */ }
+  setKind(k);
+  reset();
+  ui.action('thing').label = k.name;
+};
+const TRAY = KINDS.map(k => ({ value: k.id, label: k.name, about: k.about, preview: k.preview() }));
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
   onInput: (v: number) => { CAM[id] = v; aim(); draw(); },
@@ -33,9 +46,12 @@ const canRow = (id: CanKey, label: string, min: number, max: number, step: numbe
 
 export const ui = initPage({ id: TOY, silent: true, bar: {
   actions: [
+    { verb: 'thing', label: thing.name, key: 'T', onPress: () => { const t = ui.action('thing').tray; t?.open(!t.isOpen); }, tray: {
+      ribbon: true, title: 'Thing', closeKey: 'T', options: TRAY, get: () => thing.id, onPick: pickKind,
+    } },
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: reset },
   ],
-  help: [['hold', 'Drive the ram down'], ['let go', 'The ram rises'], ['Space', 'Hold to press'], ['R', 'Fresh can']],
+  help: [['hold', 'Drive the ram down'], ['let go', 'The ram rises'], ['Space', 'Hold to press'], ['T', 'Pick a thing'], ['R', 'A fresh one']],
   quality: true,
   reset,
   dev: [
@@ -46,6 +62,8 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     canRow('band', 'Fold size', 0.06, 0.4, 0.005, 'Can'),
     canRow('bulge', 'Fold reach', 0, 1.5, 0.01),
     canRow('lobes', 'Lobes round', 2, 7, 1),
+    { id: 'wood-bow', label: 'Wood bow', type: 'slider' as const, min: 0, max: 1.5, step: 0.01, value: WOOD.bow, persist: true, group: 'Wood',
+      onInput: (v: number) => { WOOD.bow = v; reset(); } },
     { id: 'spring', label: 'Needle spring', type: 'slider' as const, min: 10, max: 300, step: 1, value: NEEDLE.spring, persist: true, group: 'Gauge',
       onInput: (v: number) => { NEEDLE.spring = v; } },
     { id: 'damp', label: 'Needle damping', type: 'slider' as const, min: 0.1, max: 1.5, step: 0.01, value: NEEDLE.damp, persist: true,

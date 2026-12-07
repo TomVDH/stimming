@@ -214,3 +214,50 @@ export function wallMaps(w: number, h: number, seed: number) {
   cap = MAX;
   return m;
 }
+
+// Sawn spruce: pale early wood, darker late wood bands.
+const EARLY = [218, 182, 134], LATE = [168, 120, 74];
+// Growth rings a scene unit, across the block.
+const RINGS = 32;
+// Long grain on a sawn face: ring bands run up the face, wavering a little.
+// across: the face's width in scene units; offset shifts the bands per face.
+export function grainMaps(w: number, h: number, seed: number, offset: number) {
+  const warp = noise(w * 2, h * 1.2, seed), fibre = noise(fine(w, 90), h * 3, seed + 1), stain = noise(w * 2, h * 2, seed + 2);
+  return maps(w, h, (u, v, col, orm) => {
+    const x = u * w + offset + 0.05 * (warp(u, v) - 0.5);
+    const ring = (x * RINGS) % 1;
+    // Late wood: a hard narrow band at the end of each ring.
+    const late = smooth(0.6, 0.75, ring) * (1 - smooth(0.92, 1, ring));
+    const f = fibre(u, v), st = 0.9 + 0.12 * stain(u, v);
+    for (let k = 0; k < 3; k++) col[k] = (EARLY[k] + (LATE[k] - EARLY[k]) * late) * st * (0.95 + 0.07 * f);
+    orm[0] = 0.72 - 0.1 * late + 0.06 * f;
+    orm[1] = 0;
+    return 0.5 + 0.12 * late + 0.05 * f;
+  });
+}
+// End grain: rings round a pith off the block, saw marks across.
+export function endMaps(w: number, h: number, seed: number) {
+  const warp = noise(w * 3, h * 3, seed), saw = noise(w * 2, fine(h, 60), seed + 1);
+  return maps(w, h, (u, v, col, orm) => {
+    const r = Math.hypot(u * w + 0.35, v * h + 0.55) + 0.02 * (warp(u, v) - 0.5);
+    const ring = (r * RINGS) % 1;
+    const late = smooth(0.6, 0.75, ring) * (1 - smooth(0.92, 1, ring));
+    const s = saw(u, v);
+    // End grain drinks light: darker and duller than the sides.
+    for (let k = 0; k < 3; k++) col[k] = (EARLY[k] + (LATE[k] - EARLY[k]) * late) * 0.78 * (0.94 + 0.08 * s);
+    orm[0] = 0.86 + 0.06 * s;
+    orm[1] = 0;
+    return 0.5 + 0.08 * late + 0.1 * s;
+  });
+}
+// A fresh split: pale torn fibres running up the face.
+export function splitMaps(w: number, h: number, seed: number) {
+  const tear = noise(fine(w, 120), h * 4, seed), lump = noise(w * 6, h * 3, seed + 1);
+  return maps(w, h, (u, v, col, orm) => {
+    const t = tear(u, v), l = lump(u, v);
+    for (let k = 0; k < 3; k++) col[k] = EARLY[k] * (1.05 + 0.1 * t - 0.12 * l);
+    orm[0] = 0.92;
+    orm[1] = 0;
+    return 0.3 + 0.45 * t + 0.25 * l;
+  });
+}

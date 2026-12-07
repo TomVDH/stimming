@@ -1,26 +1,60 @@
-// The thing on the bed and the press state round it.
+// The things the press crushes, and the one on the bed now.
+import type { Object3D } from 'three';
 import { canLoad, CAN, layout, LIP } from './can.ts';
 import { makePress } from './ram.ts';
 import type { Thing } from './ram.ts';
+import { WOOD, woodLoad } from './wood.ts';
 import { canMesh, newCan, shape } from './scene/canmesh.ts';
+import { newWood, shapeWood, stepWood, woodGroup } from './scene/woodmesh.ts';
+import { canSwatch, woodSwatch } from './ui/swatches.ts';
+
+// A thing: its load model, its mesh, and how it shows a crush.
+export interface Kind extends Thing {
+  id: string;
+  name: string;
+  about: string;
+  mesh: Object3D;
+  preview: () => HTMLCanvasElement;
+  fresh: () => void;
+  show: (d: number) => void;
+  // Frame work of its own, such as flying bits. Returns true while busy.
+  step: (dt: number, face: number) => boolean;
+}
+
+const can: Kind = {
+  id: 'can', name: 'Drink can', about: 'Folds ring by ring from the top.',
+  h: CAN.h + LIP, load: d => canLoad(d, layout()), spring: 0.01,
+  mesh: canMesh, preview: canSwatch, fresh: newCan, show: shape, step: () => false,
+};
+const wood: Kind = {
+  id: 'wood', name: 'Wood block', about: 'Splits along the grain and bows apart.',
+  h: WOOD.h, load: woodLoad, spring: 0.006,
+  mesh: woodGroup, preview: woodSwatch, fresh: newWood, show: shapeWood, step: stepWood,
+};
+export const KINDS: Kind[] = [can, wood];
+export const kindOf = (id: string | null) => KINDS.find(k => k.id === id) ?? KINDS[0];
 
 export const press = makePress();
-// The can: lid lip to foot, its saw-tooth load, a small spring-back.
-export const thing: Thing = { h: CAN.h + LIP, load: d => canLoad(d, layout()), spring: 0.01 };
+export let thing: Kind = can;
 let drawn = -1;
 
-// A fresh can on the bed; the ram keeps its height.
+// A fresh one of the thing on the bed; the ram keeps its height.
 export function fresh() {
-  thing.h = CAN.h + LIP;
   press.dmax = 0;
   press.F = 0;
-  newCan();
+  thing.fresh();
   drawn = 0;
-  canMesh.visible = true;
+}
+// Put another kind of thing on the bed.
+export function setKind(k: Kind) {
+  thing.mesh.visible = false;
+  thing = k;
+  thing.mesh.visible = true;
+  fresh();
 }
 // Bend the mesh only when the crush depth changed.
 export function show(d: number) {
   if (Math.abs(d - drawn) < 1e-5) return;
   drawn = d;
-  shape(d);
+  thing.show(d);
 }

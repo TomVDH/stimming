@@ -17,7 +17,7 @@
 ## Idea
 
 A slow, heavy hydraulic press crushes one thing at a time. Hold to drive the ram down; let go and it rises.
-Each thing fails its own way. The first thing is a drink can: it folds ring by ring from the top.
+Each thing fails its own way. A drink can folds ring by ring from the top. A wood block on end splits along the grain four times; each piece kinks outward and splinters fly.
 
 ## Rules
 
@@ -42,18 +42,18 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | `Reset` (R): the ram goes home and a fresh can stands on the bed |
+| Actions | `Thing` (T): a ribbon tray of things, with canvas swatches. `Reset` (R): the ram goes home and a fresh one stands on the bed |
 | Slider | None |
-| How to play | Hold, let go, Space, R |
+| How to play | Hold, let go, Space, T, R |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Ram: approach, speed under load, return, frame give. Can: fold size, fold reach, lobes. Gauge: needle spring, needle damping. Light: lamp power, cone, edge, window rim, room fill. Picture. Camera. |
+| Dev (`?dev`) | Ram: approach, speed under load, return, frame give. Can: fold size, fold reach, lobes. Wood: wood bow. Gauge: needle spring, needle damping. Light: lamp power, cone, edge, window rim, room fill. Picture. Camera. |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
 | Click or tap | Hold: the ram comes down. Let go: it rises |
 | Drag | None |
-| Keys | Space or Down: hold to press. R: fresh can |
+| Keys | Space or Down: hold to press. T: things. R: a fresh one |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -88,10 +88,13 @@ None.
 | `index.html` | | The page |
 | `src/ram.ts` | | Ram travel against a load; frame stretch and the give |
 | `src/can.ts` | | Can load curve and fold layout |
-| `src/thing.ts` | | The thing on the bed and the press state |
+| `src/thing.ts` | | The things (`Kind`), the one on the bed, and the press state |
+| `src/wood.ts` | | Wood load curve, cracks, pieces and the kink |
+| `src/scene/woodmesh.ts` | | The wood staves, their kinks, and the splinters |
+| `src/ui/swatches.ts` | | Tray swatches drawn in a canvas |
 | `src/scene/canmesh.ts` | | The can mesh |
 | `src/scene/frame.ts` | | The press: base, bed, columns, crown, cylinder, ram, gauge hose |
-| `src/scene/finish.ts` | | PBR maps per face: paint, ground and chrome steel, the bed top, concrete, the block wall |
+| `src/scene/finish.ts` | | PBR maps per face: paint, ground and chrome steel, the bed top, concrete, the block wall, sawn and split wood |
 | `src/scene/lamp.ts` | | The pendant lamp and its warm spot light, with shadows |
 | `src/scene/room.ts` | | Floor, wall and the safety line |
 | `src/scene/gauge.ts` | | The pressure gauge: dial face drawn in a canvas, needle on a damped spring |
@@ -119,7 +122,7 @@ None.
 | Pixel ratio | `pixelRatio` |
 | Slow-frame step | None |
 | Idle | The loop stops when the ram and the gauge needle are still |
-| Reduced motion | The gauge needle is critically damped: no overshoot |
+| Reduced motion | The gauge needle is critically damped: no overshoot. No splinters fly; split pieces take their new shape at once |
 | Start-up | The PBR maps draw per pixel before the first frame (about 0.64 s); first frame about 1.4 s in the pane (2026-12-06), budget 3 s |
 | Measured | Not yet |
 
@@ -127,6 +130,7 @@ None.
 
 | Key | Holds |
 |---|---|
+| `stimming.press.thing` | The thing on the bed |
 | `stimming.press.*` | Dev rows that persist |
 
 ## Attributions
@@ -137,7 +141,7 @@ None.
 
 ## Tests and QA
 
-`tests/press-ram.test.mjs`: ram travel, the give, the stall, spring-back, fold layout.
+`tests/press-ram.test.mjs`: ram travel, the give, the stall, spring-back, can fold layout, wood cracks, pieces and kink.
 
 ## Known issues
 

@@ -22,6 +22,7 @@ function loop(now: number) {
   try {
     moved = stepPress(press, thing, state.pressed && !held, dt);
     moved = stepGauge(press.F, dt) || moved;
+    moved = thing.step(dt, press.face) || moved;
   } finally { draw(); }
   // A still ram and a still needle end the loop; a press or a release wakes it.
   if (moved || held) state.raf = requestAnimationFrame(loop);

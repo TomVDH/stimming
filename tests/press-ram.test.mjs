@@ -66,3 +66,35 @@ test('the top of the wall sits at the crushed height', () => {
     assert.equal(out[1], 0);
   }
 });
+
+import { CRACKS, SOLID, cracksAt, crackOrder, kinkAt, pieces, staveEdges, woodLoad, bowFor } from '../press/src/wood.ts';
+
+test('wood: each crack drops the load, then it climbs to solid', () => {
+  for (const c of CRACKS) assert.ok(woodLoad(c - 1e-4) > woodLoad(c + 1e-4) + 0.15, `crack ${c}`);
+  assert.ok(woodLoad(SOLID + 0.02) >= 1);
+});
+
+test('wood: a held ram splits the block four times, then stalls', () => {
+  const t = { h: 0.9, load: woodLoad, spring: 0.006 };
+  const s = makePress();
+  let gives = 0;
+  for (let i = 0; i < 60 * 30; i++) { stepPress(s, t, true, 1 / 60); if (s.give > 0.004) gives++; }
+  assert.equal(cracksAt(s.dmax), CRACKS.length);
+  assert.ok(s.F > 0.95);
+  assert.ok(gives >= CRACKS.length, `gives ${gives}`);
+});
+
+test('wood: pieces cover every stave, and cracks add pieces', () => {
+  const r = () => 0.5;
+  const e = staveEdges(6, 0.7, r), o = crackOrder(6, r);
+  assert.equal(e.length, 7);
+  for (let k = 0; k <= 4; k++) {
+    const p = pieces(e, o, k, 0.7);
+    assert.equal(p.length, k + 1);
+    assert.equal(p[0].from, 0);
+    assert.equal(p[p.length - 1].to, 6);
+  }
+  assert.ok(pieces(e, o, 0, 0.7).every(p => p.dir === 0));
+  assert.ok(bowFor(0.2) > bowFor(0.05));
+  assert.equal(kinkAt(0.3, 0.6, 0.5), 1);
+});
