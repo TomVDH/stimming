@@ -7,7 +7,7 @@ import { abs, cameraPosition, exp, float, length, max, modelWorldMatrixInverse, 
 // The floor's radius, in metres.
 const FAR = 60000;
 // The floor fades in over this band, where the blocks thin out, in metres.
-const IN0 = 50, IN1 = 115;
+const IN0 = 420, IN1 = 590;
 
 // tau: the layer's optical depth; albedo: the ring's colour.
 export function makeRingFloor(tau: number, albedo: [number, number, number]) {

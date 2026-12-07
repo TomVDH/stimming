@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-12-07T07:09:57Z
-updated_at: 2026-12-07T09:23:02Z
+updated_at: 2026-12-07T09:27:04Z
 parent: stimming-f492
 ---
 
@@ -30,3 +30,5 @@ Tom (2026-12-07): 'also the moon that wobbles on oe saturns rings -- also': Daph
 - 2026-12-07: step 3, glitter (Tom: 'Yes, commit glitter'). Next: the cut raised over the layer at a low, wide angle (Tom: 'slightly above the ring at a villeneuvian angle'), then baked volumetric wisps.
 
 - 2026-12-07: step 4, the cut Over the A ring with the slab floor (Tom: 'Yes, commit'). Next: baked volumetric wisps.
+
+- 2026-12-07: step 5, baked wisps, the far band to 600 m, the over cut lowered to 15 m (Tom: 'Yes, commit'). Open: Saturn's light on the blocks; Daphnis waits for Tom's go.

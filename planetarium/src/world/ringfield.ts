@@ -4,20 +4,22 @@
 import { Color, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { makeGlintMaterial } from './ringglint.ts';
 import { makeRingFloor } from './ringfloor.ts';
+import { makeRingWisps } from './ringwisps.ts';
 import { ringAt } from './ringdata.ts';
 import { R_KM } from './bands.ts';
 
-// The field's radius and the layer's half thickness, in metres.
-const REACH = 120, SIGMA = 5;
-// The smallest and largest blocks, radius in metres.
-const R_MIN = 0.3, R_MAX = 6;
-// No block comes nearer the eye than this, in metres.
-const CLEAR = 3;
-const MAX_N = 16000;
+// The layer's half thickness, in metres.
+const SIGMA = 5;
+// The near band: all sizes, out to 120 m. The far band: big blocks only, to 600 m.
+// Each: smallest and largest radius, inner and outer reach, in metres; the most blocks; the mesh's detail.
+const NEAR = { rMin: 0.3, rMax: 6, from: 3, to: 120, most: 16000, detail: 1 };
+const FAR = { rMin: 1.5, rMax: 6, from: 120, to: 600, most: 32000, detail: 0 };
 // The blocks' mean albedo, after Cuzzi and others (2009).
 const ALBEDO = 0.5;
 // The floor's light: the scene's Sun over pi, matched to the top blocks by eye.
 const FLOOR_GAIN = 3 / Math.PI * 0.5;
+// The wisps' light, set by eye.
+const WISP_GAIN = 3 / Math.PI;
 // The scale-up about the eye: a 1 m block at 10 m looks the same 10 km wide at 10,000 km.
 export const FIELD_S = 1e4;
 // The field's distance from Saturn's centre, in Saturn radii: the A ring's middle.
@@ -37,8 +39,8 @@ function rand(seed: number) {
 }
 
 // A lumpy block: an icosahedron pushed in and out a little.
-function blockGeometry(rnd: () => number) {
-  const g = new IcosahedronGeometry(1, 1), p = g.attributes.position, n = g.attributes.normal, v = new Vector3();
+function blockGeometry(rnd: () => number, detail: number) {
+  const g = new IcosahedronGeometry(1, detail), p = g.attributes.position, n = g.attributes.normal, v = new Vector3();
   const bumps = Array.from({ length: 5 }, () => new Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize());
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i).normalize();
@@ -52,29 +54,27 @@ function blockGeometry(rnd: () => number) {
 }
 
 export type RingField = ReturnType<typeof makeRingField>;
+type Band = typeof NEAR;
 
-// sun: the Sun's direction in the scene.
-export function makeRingField(sun: Vector3) {
-  const rnd = rand(1979);
-  const ring = ringAt(FIELD_AT * R_KM);
-  const A = Math.PI * REACH * REACH;
+// One band of blocks: sizes on the power law, spread over a ring of the layer.
+function makeBand(b: Band, rnd: () => number, sun: Vector3, tau: number, albedo: [number, number, number]) {
   // The mean face area of a block, pi r squared, over the size law.
-  const meanArea = Math.PI * Math.log(R_MAX / R_MIN) / ((R_MIN ** -2 - R_MAX ** -2) / 2);
-  const n = Math.min(MAX_N, Math.round(ring.tau * A / meanArea));
-  // Each block's share of the Sun's light; the glints read it.
+  const meanArea = Math.PI * Math.log(b.rMax / b.rMin) / ((b.rMin ** -2 - b.rMax ** -2) / 2);
+  const n = Math.min(b.most, Math.round(tau * Math.PI * (b.to ** 2 - b.from ** 2) / meanArea));
+  // Each block's share of the Sun's light and its radius; the glints read them.
   const lit = new InstancedBufferAttribute(new Float32Array(n), 1);
   const size = new InstancedBufferAttribute(new Float32Array(n), 1);
   const material = makeGlintMaterial(sun, lit, size);
-  const mesh = new InstancedMesh(blockGeometry(rnd), material, n);
+  const mesh = new InstancedMesh(blockGeometry(rnd, b.detail), material, n);
   const m = new Matrix4(), q = new Quaternion(), pos = new Vector3(), scale = new Vector3(), c = new Color(), axis = new Vector3();
-  const [ar, ag, ab] = ring.albedo, top = Math.max(ar, ag, ab) || 1;
+  const [ar, ag, ab] = albedo, top = Math.max(ar, ag, ab) || 1;
   // Each block's own colour and height, for the light through the layer.
   const base = new Float32Array(n * 3), height = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     // The radius by inverse transform of N(r) ~ r^-3.
-    const r = (R_MIN ** -2 - rnd() * (R_MIN ** -2 - R_MAX ** -2)) ** -0.5;
+    const r = (b.rMin ** -2 - rnd() * (b.rMin ** -2 - b.rMax ** -2)) ** -0.5;
     let x = 0, z = 0;
-    do { x = (rnd() * 2 - 1) * REACH; z = (rnd() * 2 - 1) * REACH; } while (x * x + z * z > REACH * REACH || x * x + z * z < CLEAR * CLEAR);
+    do { x = (rnd() * 2 - 1) * b.to; z = (rnd() * 2 - 1) * b.to; } while (x * x + z * z > b.to ** 2 || x * x + z * z < b.from ** 2);
     // A normal height by Box-Muller.
     const y = SIGMA * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
     pos.set(x, y, z);
@@ -90,35 +90,47 @@ export function makeRingField(sun: Vector3) {
   }
   mesh.instanceMatrix.needsUpdate = true;
   mesh.frustumCulled = false;
-  // After the ring disc, so the blocks stand in front of it.
+  // After the floor, so the blocks stand in front of it.
   mesh.renderOrder = 2;
+  return {
+    mesh, n,
+    // The blocks on the Sun's side of the layer shade the blocks behind them.
+    // sinB: the sine of the Sun's height over the ring plane.
+    shade(sinB: number) {
+      const mu = Math.max(Math.abs(sinB), 0.01);
+      for (let i = 0; i < n; i++) {
+        // The share of the layer between the block and the Sun.
+        const below = phi(height[i] / SIGMA), share = sinB < 0 ? below : 1 - below;
+        const t = Math.exp(-tau * share / mu);
+        mesh.setColorAt(i, c.setRGB(base[i * 3] * t, base[i * 3 + 1] * t, base[i * 3 + 2] * t));
+        lit.setX(i, t);
+      }
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      lit.needsUpdate = true;
+    },
+    dispose() { mesh.geometry.dispose(); material.dispose(); },
+  };
+}
 
+// sun: the Sun's direction in the scene.
+export function makeRingField(sun: Vector3) {
+  const rnd = rand(1979);
+  const ring = ringAt(FIELD_AT * R_KM);
+  const near = makeBand(NEAR, rnd, sun, ring.tau, ring.albedo);
+  const far = makeBand(FAR, rnd, sun, ring.tau, ring.albedo);
+  const top = Math.max(...ring.albedo) || 1;
   const floor = makeRingFloor(ring.tau, ring.albedo.map(v => v * ALBEDO / top) as [number, number, number]);
+  const wisps = makeRingWisps(ring.tau, [0.9, 0.92, 1]);
   const group = new Group();
-  group.add(mesh, floor.mesh);
+  group.add(near.mesh, far.mesh, floor.mesh, wisps.mesh);
   group.visible = false;
   // Metres to world radii, times the scale-up.
   group.scale.setScalar(FIELD_S / (R_KM * 1000));
   const local = new Vector3(), toSun = new Vector3(), turn = new Quaternion();
   let litFor = NaN;
-  // The blocks on the Sun's side of the layer shade the blocks behind them.
-  // sinB: the sine of the Sun's height over the ring plane.
-  const shade = (sinB: number) => {
-    const mu = Math.max(Math.abs(sinB), 0.01);
-    for (let i = 0; i < n; i++) {
-      // The share of the layer between the block and the Sun.
-      const below = phi(height[i] / SIGMA), share = sinB < 0 ? below : 1 - below;
-      const t = Math.exp(-ring.tau * share / mu);
-      mesh.setColorAt(i, c.setRGB(base[i * 3] * t, base[i * 3 + 1] * t, base[i * 3 + 2] * t));
-      lit.setX(i, t);
-    }
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    lit.needsUpdate = true;
-    litFor = sinB;
-  };
 
   return {
-    group, count: n,
+    group, count: near.n + far.n,
     // Puts the field at the eye, in the parent's frame; null hides it.
     // lift: the eye's height over the layer on the Sun's side, in metres.
     at(eye: Vector3 | null, lift = 0) {
@@ -130,15 +142,17 @@ export function makeRingField(sun: Vector3) {
       // The Sun's height over the ring plane, in the parent's frame.
       group.parent.getWorldQuaternion(turn);
       const sinB = toSun.copy(sun).normalize().applyQuaternion(turn.invert()).y;
-      if (!(Math.abs(sinB - litFor) < 1e-4)) shade(sinB);
+      if (!(Math.abs(sinB - litFor) < 1e-4)) { near.shade(sinB); far.shade(sinB); litFor = sinB; }
       // The layer moves down from a lifted eye; past the blocks, the floor shows.
       const side = Math.sign(sinB) || 1, eyeY = side * lift;
-      mesh.position.y = -eyeY;
-      floor.mesh.visible = lift > 0;
+      near.mesh.position.y = far.mesh.position.y = wisps.mesh.position.y = -eyeY;
+      // Only a lifted eye sees the far band and the floor.
+      far.mesh.visible = floor.mesh.visible = lift > 0;
       floor.mesh.position.y = side * 2 * SIGMA - eyeY;
       const h = Math.hypot(group.position.x, group.position.z) || 1;
       floor.light(toSun, FLOOR_GAIN, group.position.x / h, group.position.z / h);
+      wisps.light(toSun, WISP_GAIN, group.position.x / h, group.position.z / h);
     },
-    dispose() { mesh.geometry.dispose(); material.dispose(); floor.dispose(); },
+    dispose() { near.dispose(); far.dispose(); floor.dispose(); wisps.dispose(); },
   };
 }

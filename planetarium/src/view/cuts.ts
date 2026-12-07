@@ -120,7 +120,7 @@ export const CUTS: Partial<Record<WorldId, (Cut | ProbeCut)[]>> = {
     { id: 'inside', label: 'Inside the A ring', eye: [-50, 0, 2.15], lens: 70, near: 1e-4, field: true },
     // Just over the A ring's lit face: the blocks below, the layer to the horizon.
     // The Sun is south of the rings, so the south stands up.
-    { id: 'over', label: 'Over the A ring', eye: [-50, 0, 2.15], lens: 50, near: 1e-4, field: true, lift: 40, flip: true },
+    { id: 'over', label: 'Over the A ring', eye: [-50, 0, 2.15], lens: 50, near: 1e-4, field: true, lift: 15, flip: true },
   ],
   uranus: [
     // High over the summer pole: the bright cap in the middle of the disc.
