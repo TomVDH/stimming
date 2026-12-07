@@ -1337,7 +1337,7 @@ void main() {
       float penW = rp * (0.96 + 0.22 * max(along, 0.0));
       float pSh = 1.0 - 0.62 * smoothstep(0.0, rp * 0.7, along) * smoothstep(penW * 1.45, penW * 0.55, perp) * exp(-max(along, 0.0) * 0.9);
       // Dense rings eclipse the star while exomoon gaps transmit starlight.
-      float occ = clamp(tau * 0.82, 0.0, 0.92);
+      float occ = clamp(tau * 0.8, 0.0, 0.8);
       hot *= (1.0 - occ * step(r, R)) * (1.0 - plMask);
       cool *= (1.0 - occ * step(r, R)) * (1.0 - plMask);
       // Warm starlight lights the rings; near arcs cross over the planet.
@@ -1346,7 +1346,9 @@ void main() {
       // Thin sunlit crescent rim glows on the companion facing V1400 Centauri.
       float rim = exp(-pow((length(d) - rp * 0.98) / 0.025, 2.0)) * smoothstep(-0.1, 0.7, dot(normalize(d + 1e-4), toS));
       cool += uRing.x * uDisk.x * rim * 0.85 * (1.0 - occ * (1.0 - farSide));
-      cool += uRing.x * uRing2.y * uDisk.x * tau * lit * (1.0 - plHide) * (0.45 * uOff + 0.35 + 0.25 * uFar);
+      // Rings over the disk show backlit, so they glow less there.
+      float front = 1.0 - 0.75 * smoothstep(R * 1.02, R * 0.98, r);
+      cool += uRing.x * uRing2.y * uDisk.x * tau * lit * front * (1.0 - plHide) * (0.45 * uOff + 0.35 + 0.25 * uFar);
     } else {
       // Clumps along the belt, as Hubble and JWST show it.
       // The clumps scale with the belt, so they hold as it grows to its true size.
@@ -3430,7 +3432,7 @@ vec3 miraTail(vec2 q, float s) {
   // Knots drift back with the gas, very slowly; they grow as the stream ages.
   float kn = fbm(vec3(bk * 0.9 / (1.0 + 0.04 * bk) + uTime * 0.02, yc * 2.0 / s, 7.0));
   kn = 0.25 + 2.2 * kn * kn * (0.6 + 0.8 * fbm(vec3(bk * 2.5, yc * 4.0 / s, 3.0)));
-  return uBowC * (bow * 1.2 + core * kn * 0.9);
+  return uBowC * (bow * 1.8 + core * kn * 0.9);
 }
 // A runaway star's bow shock or wake, not to scale: the true arc stands millions of radii out.
 // The bow shock takes Wilkin's shape: r(t) = R0 sqrt(3 (1 - t cot t)) / sin t, t from the apex.
@@ -3995,7 +3997,7 @@ void main() {
   // A lensed arc shows at every zoom: the far star is a pip on it (Tom, 2026-11-24).
   // A lensed far star's scene comes in as the star shrinks to a pip, and draws over it with no seam.
 #if BOW_KIND >= 0
-  if (uBow.x > 0.0) c += runaway(P) * (uBow.w > 3.5 ? smoothstep(R, R * 1.5, r) : uBow.w > 1.5 && uBow.w < 2.5 ? 0.9 * smoothstep(24.0 * uSc, 5.0 * uSc, rp) : (uBow.w < 0.5 || uBow.w > 2.5 ? smoothstep(0.0, 0.35, uCam.w) * 0.8 : 0.25 + 0.35 * uCam.w) * smoothstep(R, R * 1.1, r));
+  if (uBow.x > 0.0) c += runaway(P) * (uBow.w > 3.5 ? smoothstep(R, R * 1.5, r) : uBow.w > 1.5 && uBow.w < 2.5 ? 0.9 * smoothstep(24.0 * uSc, 5.0 * uSc, rp) : (uBow.w > 2.5 ? mix(0.45, 0.8, smoothstep(0.0, 0.35, uCam.w)) : uBow.w < 0.5 ? smoothstep(0.0, 0.35, uCam.w) * 0.8 : 0.25 + 0.35 * uCam.w) * smoothstep(R, R * 1.1, r));
 #endif
   if (uQuake.x + uQuake.z + uQuake.w > 0.0) c += quake(P, r);
   c += cme(P, r);
