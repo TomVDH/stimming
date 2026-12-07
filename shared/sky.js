@@ -8,6 +8,8 @@
 //   vec3 c = skSky(dir, sun, zen, mid, band, anti, stars, time);
 //   float a = skHaze(cameraPosition, P, density, height);
 //   c = mix(c, skDusk(normalize(vec3(dir.x, 0.04, dir.z)), sun, zen, mid, band, anti) * 0.9, a);
+// The night, mixed in by dayAt()'s night (daytime.js):
+//   c = mix(c, skNight(dir, moon) + skStarField(dir, t) * stars * 0.12, night);
 // Clouds, over the sky and before the haze:
 //   vec4 cl = skClouds(dir, sun, time, cover, cloudLit, cloudShade);
 //   c = mix(c, cl.rgb, cl.a);
@@ -15,7 +17,7 @@
 // dir is the unit view ray; y is up. sun is the unit direction to the sun.
 // zen is the zenith. mid and band colour the sky toward the sun; anti is the far side.
 // density is haze per metre at sea level; height is where it thins to a third.
-// Sources: Coast and meteor (sky, palettes), the night-scene kit (stars, haze), Buoy Business (star field).
+// Sources: Coast and meteor (sky, palettes), the night-scene kit (stars, haze), Buoy Business (star field, night sky).
 
 export const SKY = /* glsl */`
 float skH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -56,6 +58,13 @@ vec3 skStarField(vec3 d, float t) {
   vec3 tint = mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.9, 0.75), skH(cell + 68.5));
   // Stars fade out at the horizon.
   return tint * on * core * mag * twinkle * 1.6 * smoothstep(0.02, 0.15, d.y);
+}
+// Buoy Business's night sky: a navy gradient, the moon's soft disc and its halo.
+// Linear RGB, before the exposure. moon is the unit direction to the moon.
+vec3 skNight(vec3 dir, vec3 moon) {
+  vec3 c = mix(vec3(0.010, 0.016, 0.034), vec3(0.020, 0.035, 0.075), pow(clamp(dir.y, 0.0, 1.0), 0.5));
+  float m = max(dot(dir, moon), 0.0);
+  return c + vec3(0.55, 0.6, 0.7) * (pow(m, 600.0) * 3.0 + pow(m, 12.0) * 0.04);
 }
 // The whole sky in one call. stars 0 to 1 brings the star field in.
 vec3 skSky(vec3 dir, vec3 sun, vec3 zen, vec3 mid, vec3 band, vec3 anti, float stars, float t) {

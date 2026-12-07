@@ -1,11 +1,11 @@
 ---
 # stimming-uo2p
 title: 'Shared: a true 24 h day in shared/daytime.js, with Buoy Business''s night'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T04:50:18Z
-updated_at: 2026-12-07T05:00:36Z
+updated_at: 2026-12-07T05:11:05Z
 parent: stimming-3s8z
 ---
 
@@ -32,14 +32,14 @@ Tom, 2026-12-06: "there is no true 24hr tod like we had in buoy business -- is t
 ## Checklist
 
 - [x] Plan: a revision section in `docs/plans/daytime.md`
-- [ ] Tom's yes on the plan before any edit in `shared/`
-- [ ] Night sky GLSL from `nightSky`: navy gradient, moon disc, halo (in `sky.js` or `atmosphere.js`)
-- [ ] Staged moon in `daytime.js`: opposite the sun, kept high; an option
+- [x] Tom's yes on the plan before any edit in `shared/` (Tom, 2026-12-06: "Approve the plan")
+- [x] Night sky GLSL from `nightSky`: navy gradient, moon disc, halo (in `sky.js` or `atmosphere.js`)
+- [x] Staged moon in `daytime.js`: opposite the sun, kept high; an option
 - [ ] Key light ramp to cool moonlight: compare Buoy Business's with the `light` in `daytime.js` (Tornado, Railgun); keep one
-- [ ] Night lifts (exposure, water floor, glass glow) as `dayAt()` values
-- [ ] Physics option: the sun's place from `sunmoon.js` for a toy at a real place
+- [x] Night lifts (exposure, water floor, glass glow) as `dayAt()` values; `night` and `key` too
+- [x] Physics option (`atmosphereFor()`): a physical sky lit from the clock's sun and moon
 - [ ] The water at night: the moon path and the body floor, as notes or values for `shared/water.js`
 - [ ] Settle stimming-57v0 (the golden preset sets the sun under the horizon)
-- [ ] Current `daytime.js` users keep their frame; `tests/daytime.test.mjs` passes
+- [x] Current `daytime.js` users keep their frame: 0 of 7,712 values differ; 23 of 23 tests pass
 - [ ] Albedo adopts it: one visual change at a time, judged live by Tom
 - [ ] Docs: the plan, the `shared/AGENTS.md` row, `docs/toys/albedo.md`

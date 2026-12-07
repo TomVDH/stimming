@@ -2,7 +2,7 @@
 // Run: node --test tests/atmosphere.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { skyLight, moonBright, atmosphereAt, SUN_E, MOON_RATIO, ATMOSPHERE } from '../shared/atmosphere.js';
+import { skyLight, moonBright, atmosphereAt, atmosphereFor, SUN_E, MOON_RATIO, ATMOSPHERE } from '../shared/atmosphere.js';
 import { AIR } from '../shared/air.js';
 import { PLACES } from '../shared/sunmoon.js';
 
@@ -69,4 +69,16 @@ test('noon, a moonlit night and a dark night differ by many stops', () => {
 test('the GLSL names what the docs say', () => {
   for (const name of ['atSky', 'atSun', 'atMoon', 'atCity']) assert.ok(ATMOSPHERE.includes(name + '('));
   for (const name of ['arScatter', 'arSphere', 'AR_R']) assert.ok(AIR.includes(name) && ATMOSPHERE.includes(name));
+});
+
+test('atmosphereFor gives the lights of atmosphereAt from the two directions', () => {
+  const [lat, lon] = PLACES.brussels;
+  for (const hr of [2, 12, 19.5, 22]) {
+    const a = atmosphereAt(new Date(Date.UTC(2026, 2, 15) + hr * 3600e3), lat, lon);
+    const b = atmosphereFor(a.sun.dir, a.moon.dir, { fraction: a.moon.fraction });
+    for (const k of ['sunLight', 'moonLight', 'zenith', 'ambient']) a[k].forEach((v, i) => assert.ok(Math.abs(v - b[k][i]) <= 1e-9 * Math.max(1, Math.abs(v)), k));
+    assert.equal(b.moonE, a.moonE);
+    assert.ok(Math.abs(b.night - a.night) < 1e-9);
+    assert.ok(Math.abs(b.exposure - a.exposure) <= 1e-9 * a.exposure);
+  }
 });
