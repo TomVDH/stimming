@@ -1,11 +1,11 @@
 ---
 # stimming-acsk
 title: 'Planetarium: a radio voice per world, synthesized'
-status: completed
+status: todo
 type: task
-priority: normal
+priority: deferred
 created_at: 2026-12-07T09:06:44Z
-updated_at: 2026-12-07T09:33:30Z
+updated_at: 2026-12-07T09:43:32Z
 parent: stimming-g1wh
 ---
 
@@ -23,3 +23,7 @@ Tom: 'we need some sound per object here for planetarium', then 'sure the radio 
 ## Summary of Changes
 
 Every world with a recorded radio voice sings it in code over the rumble: Earth, Jupiter, Saturn, Uranus, Neptune, Mercury and Venus; Io and Titan take their world's voice at their own level. A world switch crossfades over 1.5 s.
+
+## Parked
+
+Tom, 2026-12-07: 'lets take off the radio songs altogether for now -- just rumble'. The voice code left sound.ts; the rumble and its zoom curve stay. Every voice is in git history: sound.ts before the parking commit (parent 9a95bf0d).
