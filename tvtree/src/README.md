@@ -38,6 +38,7 @@ A new module that does work on load goes into the chain at its place.
 
 - A model builder returns geometry, a mesh or a group, and adds nothing to the scene.
 - The backdrop, ground and shrubs take their shader material from `world/scenery.ts`.
+- The set materials take a faint roughness grain from `shaders/grain.ts`; the sets carry no UVs.
 - A TV kind is a `TvKind` in `models/tv/<kind>.ts`: a spec, a body, a topper, and optional details, legs and round.
 - `buildSet(def)` builds any kind from a `SetDef`. The viewer builds each kind with it.
 - A trial kind that Tom picks moves from `models/tv/trials/` into `KINDS`.

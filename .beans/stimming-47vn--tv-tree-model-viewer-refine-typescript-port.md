@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T01:07:17Z
-updated_at: 2026-12-07T01:58:47Z
+updated_at: 2026-12-07T02:02:40Z
 ---
 
 Tom, 2026-12-06: "get a model viewer for all things in here -- and to seriously refine -- add new tv models etc etc -- and to clean up controls easter eggs and graphics and bring this into typescript and shared modules -- lets not change style yet".
@@ -32,3 +32,8 @@ Runs beside stimming-7i4b (programme overhaul). This bean never edits channels.j
 3. Audit list; Tom picks cleanups; one at a time.
 4. New TV models in today's style; Tom picks from viewer stills.
 5. Shared-module candidates, proposals only.
+
+## Touch-ups (Tom, 2026-12-06)
+
+- [x] Chrome lip round every bezel
+- [x] Slight PBR on every set: lacquer case, gloss bezel, sheen on trim and dark parts, polished chrome, roughness grain

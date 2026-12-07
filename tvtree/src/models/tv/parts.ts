@@ -113,6 +113,11 @@ export function face(b: SetBuild) {
   ring.holes.push(rrPath(sw, sh, 0.026 * s, new Path()));
   const dep = 0.02 * s, bev = 0.007 * s;
   b.add('bezel', new ExtrudeGeometry(ring, { depth: dep, bevelEnabled: true, bevelThickness: bev, bevelSize: bev * 0.8, bevelSegments: 3, curveSegments: 8 }), sx, sy, b.zf - dep * 0.5);
+  // A thin chrome lip rings the bezel where it meets the case.
+  const W = sw + 2 * m, H = sh + 2 * m, l = 0.007 * s;
+  const lip = rrPath(W + 2 * l, H + 2 * l, 0.04 * s + l, new Shape());
+  lip.holes.push(rrPath(W - 0.002 * s, H - 0.002 * s, 0.04 * s, new Path()));
+  b.add('metal', new ExtrudeGeometry(lip, { depth: 0.006 * s, bevelEnabled: true, bevelThickness: 0.003 * s, bevelSize: 0.002 * s, bevelSegments: 2, curveSegments: 8 }), sx, sy, b.zf - 0.004 * s);
   const sz = b.zf + dep * 0.5;
   const scr = new PlaneGeometry(sw, sh, 14, 10), sp = scr.attributes.position;
   // The glass domes out a little, like a real tube.
