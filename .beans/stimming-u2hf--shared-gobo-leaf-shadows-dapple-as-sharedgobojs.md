@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T00:09:33Z
-updated_at: 2026-12-07T00:16:15Z
+updated_at: 2026-12-07T00:20:47Z
 parent: stimming-3s8z
 ---
 
@@ -28,3 +28,7 @@ The module takes Leaf shadows' light mask: the tree of leaves and sticks in laye
 ## Summary of Changes
 
 shared/gobo.js holds Leaf shadows' dapple: goboSun, growLeaves, goboWind, goboRenderer and GOBO. Leaf shadows runs on it with pixel-identical frames. FX lab has a Gobo card (Light group): a plaster wall lit through the gobo, or the bare mask, with Breeze, Sun around, Sun height, Wall width and Blur taps. render() takes a per-frame sun for the card.
+
+## Shadow first (Tom, 2026-12-06)
+
+"the gobo is primarily about the shadowing". The module gains four shadow controls, each 1 at Leaf shadows' value: cover, soft, depth, size. The card opens on Shadow, with knobs grouped Shadow, Sun, Wind, View. Leaf shadows' three hashes stay the same.

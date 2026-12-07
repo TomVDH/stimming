@@ -1,6 +1,13 @@
-// Shared gobo: dappled sun through leaves, as a light mask for raw WebGL2.
+// Shared gobo: the shadow of leaves in the sun, as a mask for raw WebGL2.
 // It comes from Leaf shadows: the same tree, wind and sun-disc blur.
 // The mask is transmittance, 0 to 1 a channel: multiply it into the sun term.
+//
+// The shadow has four controls; 1 is Leaf shadows' own value:
+//   cover    growLeaves(seed, { cover }): how much of the crown holds leaves.
+//   soft     render({ soft }): the leaves' distance for the blur; high is softer.
+//   depth    render({ depth }): how much light a leaf or a stick stops.
+//   size     goboSun(az, el, size): the sun's disc; a big sun blurs more.
+// The sun's direction sets the slant: low sun stretches each dapple.
 //
 // Use, in a raw WebGL2 toy with float targets:
 //   const sun = goboSun(58, 28);              // azimuth and elevation, degrees
@@ -26,10 +33,12 @@ const SUN_R = 0.00465;
 /**
  * The sun on the surface, from the surface's normal.
  * az: degrees to the left of the normal. el: degrees up.
+ * size: the disc against the real sun's.
  * @param {number} az
  * @param {number} el
+ * @param {number} [size]
  */
-export function goboSun(az, el) {
+export function goboSun(az, el, size = 1) {
   const A = az * Math.PI / 180, E = el * Math.PI / 180;
   /** @type {[number, number, number]} */
   const dir = [-Math.sin(A) * Math.cos(E), Math.sin(E), Math.cos(A) * Math.cos(E)];
@@ -39,7 +48,8 @@ export function goboSun(az, el) {
   const slant = [-dir[0] / flat, -dir[1] / flat];
   // The sun's disc from distance d: minor and major radii in metres.
   /** @param {number} d @returns {[number, number]} */
-  const discAt = d => { const r = d * SUN_R / dir[2]; return [r, r / dir[2]]; };
+  const R = SUN_R * size;
+  const discAt = d => { const r = d * R / dir[2]; return [r, r / dir[2]]; };
   return { dir, slant, discAt };
 }
 /** Leaf shadows' late sun: 58 degrees left, 28 degrees up. */
@@ -99,10 +109,12 @@ export function vn2(x, y) {
 /**
  * Leaf shadows' tree: a crown in two layers, a mid branch, a near sprig.
  * The crown shades the upper left; the sun falls open to the lower right.
+ * cover scales the crown's density: 1 is Leaf shadows' crown.
  * @param {number} [seed]
+ * @param {{ cover?: number }} [o]
  * @returns {GoboTree}
  */
-export function growLeaves(seed = 7) {
+export function growLeaves(seed = 7, { cover = 1 } = {}) {
   const rnd = rng(seed);
   /** @type {GoboBranch[]} */
   const branches = [];
@@ -159,7 +171,7 @@ export function growLeaves(seed = 7) {
     for (let gy = -1.9; gy < 1.9; gy += space) for (let gx = -2.2; gx < 2.2; gx += space) {
       const x = gx + (rnd() - 0.5) * space * 0.9, y = gy + (rnd() - 0.5) * space * 0.9;
       const d = dens(x, y);
-      if (rnd() > d) continue;
+      if (rnd() > d * cover) continue;
       // Thin crown makes small rosettes; thick crown makes full ones.
       const r = radius * (0.55 + 0.55 * Math.min(1, d)) * (0.75 + 0.5 * rnd());
       let b = ids[0], best = 1e9;
@@ -389,6 +401,8 @@ in vec4 vS;
 // The edge width in metres: a pixel, or the near layer's penumbra.
 uniform float uAA;
 uniform vec3 uTau;
+// The share of light a stick stops.
+uniform float uStick;
 out vec4 o;
 void main() {
   float len = vS.x, hw = vS.y, u = vL.x, v = vL.y;
@@ -407,7 +421,7 @@ void main() {
     float r = mix(hw, vS.w, clamp(u / len, 0.0, 1.0));
     float d = length(vec2(u - clamp(u, 0.0, len), v)) - r;
     float cov = (1.0 - smoothstep(-uAA, uAA, d)) * min(1.0, 2.0 * r / uAA);
-    o = vec4(vec3(1.0 - cov), 1.0);
+    o = vec4(vec3(1.0 - cov * uStick), 1.0);
   }
 }`;
 
@@ -467,7 +481,8 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
   });
   const empty = gl.createVertexArray();
   // One vertex array a layer: twelve floats an instance.
-  const vaos = tree.layers.map(({ data, count }) => {
+  /** @param {GoboTree} t */
+  const build = t => t.layers.map(({ data, count }) => {
     const vao = gl.createVertexArray(), buf = gl.createBuffer();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -480,6 +495,8 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
     gl.bindVertexArray(null);
     return { vao, buf, count };
   });
+  let vaos = build(tree);
+  const drop = () => { for (const v of vaos) { gl.deleteVertexArray(v.vao); gl.deleteBuffer(v.buf); } };
 
   /** @type {any[]} */
   let masks = [], blurs = [];
@@ -516,12 +533,15 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
      * Draws the masks.
      * br: wind.pack(). pt, pf: the wind's phases. taps: 0 to 1 scales the blur taps.
      * sun: a goboSun() for this frame, in place of the one given at build.
+     * soft: scales each layer's distance for the blur. depth: 0 to 1, the light a leaf stops.
      * only: one layer index, for a check.
-     * @param {{ br: Float32Array, pt: number, pf: number, taps?: number, sun?: ReturnType<typeof goboSun>, only?: number }} s
+     * @param {{ br: Float32Array, pt: number, pf: number, taps?: number, sun?: ReturnType<typeof goboSun>, soft?: number, depth?: number, only?: number }} s
      */
     render(s) {
       if (!masks.length) return;
-      const sn = s.sun ?? sun;
+      const sn = s.sun ?? sun, soft = s.soft ?? 1, k = s.depth ?? 1;
+      // Depth 1 keeps the leaf colour exact.
+      const tauK = k === 1 ? tau : tau.map(x => 1 - (1 - x) * k);
       // The masks: clear to full light, then multiply each leaf in.
       const l = P.leaf;
       gl.useProgram(l.p);
@@ -529,7 +549,8 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
       gl.uniform4f(l.u.uView, rect.x, rect.y, rect.w, rect.h);
       gl.uniform1f(l.u.uPt, s.pt);
       gl.uniform1f(l.u.uPf, s.pf);
-      gl.uniform3fv(l.u.uTau, tau);
+      gl.uniform3fv(l.u.uTau, tauK);
+      gl.uniform1f(l.u.uStick, k);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ZERO, gl.SRC_COLOR);
       layers.forEach((L, i) => {
@@ -539,9 +560,9 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
         if (L.taps || i === nearAt) { gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
         const px = rect.w / t.w;
         // A near layer draws its own penumbra; the others blur later.
-        const soft = L.taps ? 0 : sn.discAt(L.d)[0];
-        gl.uniform1f(l.u.uAA, px * 0.75 + soft);
-        gl.uniform1f(l.u.uPad, px * 1.5 + soft);
+        const pen = L.taps ? 0 : sn.discAt(L.d * soft)[0];
+        gl.uniform1f(l.u.uAA, px * 0.75 + pen);
+        gl.uniform1f(l.u.uPad, px * 1.5 + pen);
         if (s.only !== undefined && s.only !== i) return;
         if (!vaos[i]) return;
         gl.bindVertexArray(vaos[i].vao);
@@ -554,7 +575,7 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
       gl.useProgram(b.p);
       gl.bindVertexArray(empty);
       far.forEach((li, k) => {
-        const [rn, rj] = sn.discAt(layers[li].d), sl = sn.slant;
+        const [rn, rj] = sn.discAt(layers[li].d * soft), sl = sn.slant;
         bind(gl, b, 'uSrc', 0, masks[li]);
         bind(gl, b, 'uPrev', 1, k ? blurs[k - 1] : masks[li]);
         gl.uniform1f(b.u.uPrevK, k ? 1 : 0);
@@ -564,12 +585,17 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
         tri(gl, blurs[k]);
       });
     },
+    /**
+     * Swaps in a new tree, as growLeaves() with another cover gives.
+     * @param {GoboTree} t
+     */
+    setTree(t) { drop(); vaos = build(t); },
     /** Frees the masks and the buffers. */
     dispose() {
       [...masks, ...blurs].forEach(t => t && free(gl, t));
       if (nearAt < 0 && near) free(gl, near);
       masks = []; blurs = []; near = null;
-      for (const v of vaos) { gl.deleteVertexArray(v.vao); gl.deleteBuffer(v.buf); }
+      drop();
       gl.deleteVertexArray(empty);
       gl.deleteProgram(P.leaf.p);
       gl.deleteProgram(P.blur.p);

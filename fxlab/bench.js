@@ -93,14 +93,17 @@ export const BENCH = {
     ...bare('glass'),
     ['hour', 'Hour', 0, 24, 0.05, 19.5],
   ] },
-  // Leaf shadows' dapple on a plain plaster wall; anim gives it the Play clock.
-  // The call shows the lit wall or the bare mask.
-  gobo: { name: 'Gobo', file: 'gobo.js', anim: true, calls: [['lit', 'Lit wall'], ['mask', 'Mask']], knobs: [
-    ['breeze', 'Breeze', 0, 1, 0.01, 0.35],
-    ['az', 'Sun around', 0, 80, 0.5, 58], ['el', 'Sun height', 5, 80, 0.5, 28],
-    ['span', 'Wall width (m)', 0.6, 4.4, 0.05, 2.4],
-    ['taps', 'Blur taps', 0.25, 1, 0.05, 1],
-  ] },
+  // Leaf shadows' shadow; anim gives it the Play clock.
+  // The call shows the shadow alone, or on a plaster wall.
+  // groups put a heading over each run of knobs.
+  gobo: { name: 'Gobo', file: 'gobo.js', anim: true, calls: [['shadow', 'Shadow'], ['lit', 'Lit wall']],
+    groups: [['Shadow', 'cover'], ['Sun', 'az'], ['Wind', 'breeze'], ['View', 'span']], knobs: [
+      ['cover', 'Leaf cover', 0.3, 1.6, 0.01, 1], ['soft', 'Softness', 0.2, 3, 0.01, 1],
+      ['depth', 'Depth', 0, 1, 0.01, 1], ['size', 'Sun size', 0.25, 4, 0.01, 1],
+      ['az', 'Sun around', 0, 80, 0.5, 58], ['el', 'Sun height', 5, 80, 0.5, 28],
+      ['breeze', 'Breeze', 0, 1, 0.01, 0.35],
+      ['span', 'Wall width (m)', 0.6, 4.4, 0.05, 2.4], ['taps', 'Blur taps', 0.25, 1, 0.05, 1],
+    ] },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   precip: { name: 'Precip', file: 'precipfield.js', anim: true, knobs: [
     ...bare('precip'),
@@ -422,7 +425,7 @@ ${BOKEH}
 void main() { o = vec4(bokeh(uSrc, vUv, uRad, 0.0, 0.015, 500.0, 0.3), 1.0); }`;
 
 // The post chain: bloom, grade, then one output curve; each part can switch off.
-// The Gobo card: plaster lit by Leaf shadows' sun, sky and bounce through the mask.
+// The Gobo card: the shadow alone, or plaster lit by Leaf shadows' sun, sky and bounce.
 // The wall is flat and faces you, so only the dapple changes with the sun.
 const GOBO_FS = `#version 300 es
 precision highp float;
@@ -494,7 +497,8 @@ void main() {
 export async function bench(gl) {
   const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), gr: program(gl, TRI_VS, GR_FS), bkDown: program(gl, TRI_VS, BK_DOWN), bk: program(gl, TRI_VS, BK_FS), pf: program(gl, PF_VS, PF_FS), down: program(gl, TRI_VS, LAB_DOWN), up: program(gl, TRI_VS, LAB_UP), gobo: program(gl, TRI_VS, GOBO_FS) });
   // The Gobo card: Leaf shadows' tree, already swaying, as the toy starts it.
-  const tree = growLeaves(7), wind = goboWind(tree), gobo = await goboRenderer(gl, { tree });
+  let tree = growLeaves(7), wind = goboWind(tree), cover = 1;
+  const gobo = await goboRenderer(gl, { tree });
   for (let i = 0; i < 90; i++) wind.springs(1 / 30, 0.35);
   let goboKey = '', goboClock = 0, goboWall = { x: -1.2, y: -0.75, w: 2.4, h: 1.5 };
   // Six levels: some toys run six.
@@ -590,17 +594,25 @@ export async function bench(gl) {
         goboWall = { x: -span / 2, y: -span * sh / sw / 2, w: span, h: span * sh / sw };
         const key = `${sw}x${sh}:${span}`;
         if (key !== goboKey) { goboKey = key; gobo.resize(goboWall, span / sw); }
+        // A new cover grows a new tree; its wind starts swaying, as the toy's does.
+        if (v.cover !== cover) {
+          cover = v.cover;
+          tree = growLeaves(7, { cover });
+          wind = goboWind(tree);
+          for (let i = 0; i < 90; i++) wind.springs(1 / 30, v.breeze);
+          gobo.setTree(tree);
+        }
         const dt = Math.min(0.1, Math.max(0, t - goboClock));
         goboClock = t;
         wind.advance(dt, { amb: v.breeze, right: goboWall.x + goboWall.w + 6 });
-        gobo.render({ br: wind.pack(), pt: wind.pt, pf: wind.pf, taps: v.taps, sun: goboSun(v.az, v.el) });
+        gobo.render({ br: wind.pack(), pt: wind.pt, pf: wind.pf, taps: v.taps, sun: goboSun(v.az, v.el, v.size), soft: v.soft, depth: v.depth });
         const g = P.gobo, r = gobo.rect;
         gl.useProgram(g.p);
         bind(gl, g, 'uFar', 0, gobo.far);
         bind(gl, g, 'uNear', 1, gobo.near);
         gl.uniform4f(g.u.uRect, r.x, r.y, r.w, r.h);
         gl.uniform4f(g.u.uWall, goboWall.x, goboWall.y, goboWall.w, goboWall.h);
-        gl.uniform1i(g.u.uMask, v.call === 'mask' ? 1 : 0);
+        gl.uniform1i(g.u.uMask, v.call === 'lit' ? 0 : 1);
         tri(gl, sceneT, vao);
       }
       // The drops add onto the scene target.

@@ -1586,6 +1586,7 @@ const bval = Object.fromEntries(Object.entries(BENCH).map(([id, m]) => [id, Obje
 bval.output.curve = 'ouFilm'; bval.flare.call = 'flare'; bval.guard.call = 'on'; bval.glass.call = 'train';
 bval.glow.call = 'roots';
 bval.noise.call = 'all';
+bval.gobo.call = 'shadow';
 // Semantic values live per call; the roots stay in bval[id].
 for (const [id, b] of Object.entries(BENCH)) if (b.wires) bval[id].sem = Object.fromEntries(Object.entries(DEV_WIRES[b.wires]).map(([c, w]) => [c, Object.fromEntries(w.rows.map(([k, , , , , d]) => [k, d]))]));
 // The post cards switch each part of the chain on the picture.
@@ -1772,6 +1773,9 @@ function benchPanel() {
   }
   for (const [k, label, lo, hi, step, , , only] of m.knobs) {
     if (only && only !== bval[benchId].call) continue;
+    // A group heading stands over its first knob.
+    const gh = m.groups?.find(g => g[1] === k);
+    if (gh) { const h = document.createElement('h3'); h.className = 'wires'; h.textContent = gh[0]; card.append(h); }
     const row = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
     row.className = 'row';
     nm.textContent = label;
