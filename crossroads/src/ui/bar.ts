@@ -1,6 +1,6 @@
 // The bar: How to play, Quality, and the tuning rows in the Dev sheet.
 import { initPage } from '../../../shared/stim.js';
-import { renderer, TOY } from '../setup.ts';
+import { qs, renderer, TOY } from '../setup.ts';
 import { state } from '../state.ts';
 import { CYCLE } from '../signal.ts';
 import { LOOK } from '../head.ts';
@@ -40,7 +40,9 @@ function glyph(s: Spec) {
 // The region persists per browser; storage is optional.
 const REGION_KEY = `stimming.${TOY}.region`;
 const stored = (() => { try { return localStorage.getItem(REGION_KEY); } catch { return null; } })();
-state.region = (SPECS.find(s => s.id === stored)?.id ?? 'be') as Region;
+// ?region=xx opens one region without touching the stored pick.
+const asked = qs.get('region');
+state.region = (SPECS.find(s => s.id === asked)?.id ?? SPECS.find(s => s.id === stored)?.id ?? 'be') as Region;
 const pick = (id: string) => {
   if (id === state.region && state.ready) return;
   try { localStorage.setItem(REGION_KEY, id); } catch { /* storage is optional */ }

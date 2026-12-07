@@ -8,7 +8,11 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { PerspectiveCamera } from 'three';
+import { CYCLE } from './signal.ts';
 import type { LampId, Lamps, Region } from './signal.ts';
+
+// Dots in the Dutch wait ring.
+const RING = 24;
 import { scene } from './world.ts';
 import { seen, setFlare, clearFlares } from './flare.ts';
 import { boardMaps, faceMap, glyphMap, normalMap, visorFade } from './lens.ts';
@@ -16,7 +20,7 @@ import { specOf } from './regions.ts';
 import type { HeadSpec, Section, Spec } from './regions.ts';
 
 // Tuning for the lit lamps. The Dev sheet edits these.
-export const LOOK = { glow: 4.5, halo: 0.35, pool: 10, visor: 0.5, bowl: 1.6, coil: 60, flare: 1, led: 14 };
+export const LOOK = { glow: 4.5, halo: 0.35, pool: 10, visor: 0.5, bowl: 1.6, coil: 60, flare: 1, led: 5 };
 // A filament at about 2700 K.
 const WARM = 0xffc58a;
 
@@ -63,6 +67,7 @@ export const rig = {
   look: new Vector3(0, 2.65, 0.26),
   far: new Vector3(0, 2.25, 0),
   counter: null as null | { mat: MeshBasicMaterial; ctx: CanvasRenderingContext2D; tex: CanvasTexture; shown: string },
+  ring: null as null | { dots: Mesh[]; on: MeshBasicMaterial; off: MeshStandardMaterial; shown: number },
 };
 
 // The lens dome: shallow, with planar UVs for the relief.
@@ -131,7 +136,7 @@ function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitc
   } else {
     // The LED board sits close behind the lens, in a dark cup.
     const maps = boardMaps(spec.pattern, glyph);
-    board = new MeshStandardMaterial({ color: new Color(tint).lerp(new Color(0xffffff), 0.5), map: maps.color, roughness: 0.35,
+    board = new MeshStandardMaterial({ color: spec.clear ? new Color(0xd8dadc) : new Color(tint).lerp(new Color(0xffffff), 0.15), map: maps.color, roughness: 0.35,
       emissive: new Color(light), emissiveMap: maps.lit, emissiveIntensity: 0 });
     put(mesh(new CircleGeometry(r * 0.97, 48), board), head, x, y, mouth - 0.02).userData.see = true;
     put(mesh(new CylinderGeometry(r + 0.004, r + 0.004, 0.024, 40, 1, true).rotateX(Math.PI / 2), rubber), head, x, y, mouth - 0.008);
@@ -141,10 +146,10 @@ function section(spec: Spec, head: Group, s: Section, x: number, y: number, pitc
   const bulbGlass = spec.source === 'bulb';
   const mask = glyph === 'ball' ? null : glyphMap(glyph);
   const glass = new MeshPhysicalMaterial({
-    color: bulbGlass ? new Color(tint).multiplyScalar(0.7) : new Color(tint).lerp(new Color(0xffffff), 0.55),
+    color: bulbGlass ? new Color(tint).multiplyScalar(0.7) : spec.clear ? new Color(0xf4f6f8) : new Color(tint).lerp(new Color(0xffffff), 0.2),
     transmission: bulbGlass ? 0.7 : 0.9, thickness: bulbGlass ? 0.03 : 0.006, ior: bulbGlass ? 1.52 : 1.58,
     roughness: bulbGlass ? 0.12 : 0.05, metalness: 0, dispersion: bulbGlass ? 0.3 : 0.1,
-    attenuationColor: new Color(tint), attenuationDistance: bulbGlass ? 0.035 : 0.2,
+    attenuationColor: spec.clear ? new Color(0xffffff) : new Color(tint), attenuationDistance: bulbGlass ? 0.035 : 0.05,
     clearcoat: 1, clearcoatRoughness: 0.03, normalMap: normalMap(spec.pattern), normalScale: new Vector2(1.4, 1.4),
     emissive: new Color(light), emissiveMap: faceMap(spec.pattern, glyph), emissiveIntensity: 0,
   });
@@ -291,6 +296,7 @@ export function build(id: Region) {
     if ((o as SpotLight).isSpotLight) (o as SpotLight).dispose();
   });
   rig.counter = null;
+  rig.ring = null;
   shown.length = 0;
   const spec = rig.spec = specOf(id);
   const g = rig.group = new Group();
@@ -357,6 +363,19 @@ export function build(id: Region) {
       put(mesh(new RoundedBoxGeometry(0.1, 0.07, 0.07, 2, 0.01), zinc), g, h.x, wy, 0);
     }
   }
+  if (spec.extra === 'waitRing') {
+    // The wait ring: white dots round the red lamp go out one by one.
+    const red = rig.lamps.find(l => l.lamp === 'red')!;
+    const on = new MeshBasicMaterial({ color: new Color(2.2, 2.2, 2.1) });
+    const off = new MeshStandardMaterial({ color: 0x2a2c2e, roughness: 0.3 });
+    const dot = new SphereGeometry(0.0055, 10, 6);
+    const dots: Mesh[] = [];
+    for (let k = 0; k < RING; k++) {
+      const a = Math.PI / 2 - k / RING * Math.PI * 2;
+      dots.push(put(mesh(dot, off), red.head, red.at.x + Math.cos(a) * (red.r + 0.034), red.at.y + Math.sin(a) * (red.r + 0.034), red.at.z - 0.003));
+    }
+    rig.ring = { dots, on, off, shown: -1 };
+  }
   if (spec.extra === 'countdown') {
     const h0 = spec.heads[0], s0 = headSize(h0);
     if (h0.horizontal) counter(g, h0.x - s0.along / 2 - 0.25, h0.y, spec.mount === 'side' ? z : 0);
@@ -407,6 +426,14 @@ export function lightLamps(levels: Lamps, cd: { lamp: 'red' | 'green'; secs: num
     const open = shown[i];
     setFlare(i, p.at, p.r, cam, p.tint, k * beam * open * LOOK.flare, k * face * face * open * LOOK.halo);
   });
+  if (rig.ring) {
+    // The dots left stand for the share of the red still to run.
+    const n = cd?.lamp === 'red' ? Math.min(RING, Math.ceil(cd.secs / Math.max(1, CYCLE.red) * RING)) : 0;
+    if (n !== rig.ring.shown) {
+      rig.ring.shown = n;
+      rig.ring.dots.forEach((d, k) => { d.material = k < n ? rig.ring!.on : rig.ring!.off; });
+    }
+  }
   if (rig.counter) {
     const text = cd ? String(Math.min(99, cd.secs)) : '';
     const key = text + (cd?.lamp ?? '');

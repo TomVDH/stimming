@@ -150,13 +150,23 @@ export function faceMap(p: Pattern, g: Glyph) {
 
 // The LED board behind a clear lens: colour map and lit map.
 export function boardMaps(p: Pattern, g: Glyph): { color: Texture; lit: Texture } {
-  const pts = ledCentres(p.startsWith('led') ? p : 'ledHex');
+  if (!p.startsWith('led')) {
+    // Behind a diffuser: one even glow, a little brighter in the centre.
+    return {
+      color: once(`bc:${p}:${g}`, () => texture(64, (u, v) => { const b = 0.08 + 0.1 * Math.exp(-(u * u + v * v) / 0.3); return [b, b, b]; }, true)),
+      lit: once(`bl:${p}:${g}`, () => texture(128, (u, v) => {
+        const b = Math.hypot(u, v) < 0.97 ? (0.6 + 0.4 * Math.exp(-(u * u + v * v) / 0.3)) * glyphMask(g, u, v) : 0;
+        return [b, b, b];
+      }, true)),
+    };
+  }
+  const pts = ledCentres(p);
   const dot = (u: number, v: number) => (nearest(u, v, pts) < 0.042 ? glyphMask(g, u, v) : 0);
   return {
     // Dark board, pale LED domes, a white ring of solder pads.
     color: once(`bc:${p}:${g}`, () => texture(256, (u, v) => {
       const d = nearest(u, v, pts);
-      const led = d < 0.042 && glyphMask(g, u, v) ? 0.55 : d < 0.05 ? 0.2 : 0.05;
+      const led = d < 0.042 && glyphMask(g, u, v) ? 0.22 : d < 0.05 ? 0.1 : 0.04;
       return [led, led, led];
     }, true)),
     lit: once(`bl:${p}:${g}`, () => texture(256, (u, v) => { const b = dot(u, v); return [b, b, b]; }, true)),

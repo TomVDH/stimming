@@ -26,7 +26,7 @@ const RAG: LampId[] = ['red', 'amber', 'green'];
 export const PROGRAMS: Record<Region, Program> = {
   // Green, amber, red. Red and amber never show together.
   be: { lamps: RAG, night: 'amber', phases: [ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(R, { red: 'on' })] },
-  nl: { lamps: RAG, night: 'amber', phases: [ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(R, { red: 'on' }, 'red')] },
+  nl: { lamps: RAG, night: 'amber', countdown: true, phases: [ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(R, { red: 'on' }, 'red')] },
   // Red and amber together before green.
   uk: { lamps: RAG, night: null, phases: [
     ph(G, { green: 'on' }), ph(A, { amber: 'on' }), ph(() => CYCLE.red - EXTRA.redAmber, { red: 'on' }),
