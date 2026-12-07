@@ -1,7 +1,25 @@
 // Wave machine: the sim. A discrete torsion chain, no three.js.
 // Rod 0 is the near end and turns free. The clamp holds the last rod.
 
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+export type LineEvent =
+  | { type: 'touch' | 'grab'; i: number }
+  | { type: 'release'; i: number; spin: number }
+  | { type: 'flick'; i: number; a: number }
+  | { type: 'clamp'; a: number; i?: number }
+  | { type: 'still'; i?: number };
+export interface Line {
+  th: Float64Array; w: Float64Array; lap: Float64Array;
+  s: number;
+  hand: { i: number; target: number; off: number } | null;
+  drive: { i: number; t: number; a: number; base: number }[];
+  still: number;
+  calm: boolean;
+  events: LineEvent[];
+  clampPeak: number; clampArmed: boolean;
+  acc: number; tail: number;
+}
 
 // Sizes in metres; angles in radians.
 export const M = {
@@ -18,9 +36,9 @@ const NU = 1.2;               // grid damping on the spin's Laplacian
 const FLICK = 0.34;           // a flick lasts this long, in seconds
 
 // Speed in rods per second for the weights slider, 0 to 1.
-export const speedOf = w => 40 * Math.sqrt(2.1 / (1 + 2.2 * w));
+export const speedOf: (w: number) => number = w => 40 * Math.sqrt(2.1 / (1 + 2.2 * w));
 
-export function makeLine() {
+export function makeLine(): Line {
   const n = M.n;
   return {
     th: new Float64Array(n), w: new Float64Array(n), lap: new Float64Array(n),
@@ -35,16 +53,16 @@ export function makeLine() {
   };
 }
 
-export function setWeights(L, w) { L.s = speedOf(clamp(w)); }
+export function setWeights(L: Line, w: number) { L.s = speedOf(clamp(w)); }
 
 // A held rod follows the hand. Off is the grip side: 0 or pi.
-export function grab(L, i, ang) {
+export function grab(L: Line, i: number, ang: number) {
   if (i >= M.n - 1) return;
   L.drive = L.drive.filter(d => d.i !== i);
   L.hand = { i, target: L.th[i], off: L.th[i] - ang };
   L.events.push({ type: 'grab', i });
 }
-export function moveHand(L, ang) {
+export function moveHand(L: Line, ang: number) {
   const h = L.hand;
   if (!h) return;
   // Unwrap the pointer angle near the rod's own angle.
@@ -53,7 +71,7 @@ export function moveHand(L, ang) {
   while (t - L.th[h.i] < -Math.PI) t += 2 * Math.PI;
   h.target = clamp(t, -M.maxTurn, M.maxTurn);
 }
-export function letGo(L) {
+export function letGo(L: Line) {
   const h = L.hand;
   if (!h) return;
   L.events.push({ type: 'release', i: h.i, spin: L.w[h.i] });
@@ -61,7 +79,7 @@ export function letGo(L) {
 }
 
 // A flick: the rod swings out and back once.
-export function flick(L, i, a) {
+export function flick(L: Line, i: number, a: number) {
   if (i >= M.n - 1) return;
   if (L.hand?.i === i) L.hand = null;
   L.drive = L.drive.filter(d => d.i !== i);
@@ -70,13 +88,13 @@ export function flick(L, i, a) {
 }
 
 // Still: a hand along the line damps it fast for a moment.
-export function still(L) {
+export function still(L: Line) {
   L.still = 1;
   L.drive.length = 0;
   L.events.push({ type: 'still' });
 }
 
-function sub(L, dt) {
+function sub(L: Line, dt: number) {
   const { th, w, lap } = L, n = M.n, last = n - 1;
   const k = L.s * L.s;            // stiffness over inertia, per rod squared
   const g = GAMMA * L.tail + 9 * L.still;
@@ -120,7 +138,7 @@ function sub(L, dt) {
 }
 
 // One frame of the line. Returns true while anything moves.
-export function step(L, dt) {
+export function step(L: Line, dt: number) {
   L.acc += dt;
   let steps = 0;
   while (L.acc >= SUB && steps < 40) { sub(L, SUB); L.acc -= SUB; steps++; }
@@ -145,7 +163,7 @@ export function step(L, dt) {
   return busy(L);
 }
 
-export function energy(L) {
+export function energy(L: Line) {
   const { th, w } = L, k = L.s * L.s;
   let e = 0;
   for (let i = 0; i < M.n - 1; i++) {
@@ -155,7 +173,7 @@ export function energy(L) {
   return e;
 }
 
-export function busy(L) {
+export function busy(L: Line) {
   if (L.hand || L.drive.length) return true;
   const { th, w } = L;
   for (let i = 0; i < M.n; i++) if (Math.abs(th[i]) > 0.0015 || Math.abs(w[i]) > 0.012) return true;
@@ -163,7 +181,7 @@ export function busy(L) {
 }
 
 // Spin-weighted centre of motion, 0 to 1 along the line.
-export function centre(L) {
+export function centre(L: Line) {
   let s = 0, sx = 0;
   for (let i = 0; i < M.n; i++) { const e = L.w[i] * L.w[i]; s += e; sx += e * i; }
   return s > 1e-9 ? sx / s / (M.n - 1) : 0.5;

@@ -5,12 +5,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import '../shared/flashguard-three.js';
+import '../../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { M } from './sim.js';
+import { M, type Line } from './sim.ts';
 
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const N = M.n, HALF = M.len / 2, SPAN = (N - 1) * M.gap;
 const RIB = 4;                 // ribbon sections per rod gap
 
@@ -23,7 +23,7 @@ const NOISE = /* glsl */`
   }
 `;
 
-export function createScene(canvas, { onLost } = {}) {
+export function createScene(canvas: HTMLCanvasElement, { onLost }: { onLost?: () => void } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
@@ -35,8 +35,8 @@ export function createScene(canvas, { onLost } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0, 0, 0);
   const camera = new THREE.PerspectiveCamera(28, 1, 0.05, 30);
-  const disposables = [];
-  const keep = x => (disposables.push(x), x);
+  const disposables: { dispose?: () => void }[] = [];
+  const keep: <T extends { dispose?: () => void }>(x: T) => T = x => (disposables.push(x), x);
 
   // A dim room gives the chrome and the brass something to reflect.
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -115,7 +115,7 @@ export function createScene(canvas, { onLost } = {}) {
   // Dark anodised rail, posts and end stands.
   const anod = keep(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.03, 0.03, 0.032), metalness: 0.6, roughness: 0.48 }));
   const steelDark = keep(new THREE.MeshStandardMaterial({ color: new THREE.Color(0.2, 0.2, 0.21), metalness: 1, roughness: 0.38 }));
-  const box = (w, h, d, mat, x, y, z) => {
+  const box = (w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number) => {
     const m = new THREE.Mesh(keep(new THREE.BoxGeometry(w, h, d)), mat);
     m.position.set(x, y, z);
     m.castShadow = true; m.receiveShadow = true;
@@ -178,9 +178,9 @@ export function createScene(canvas, { onLost } = {}) {
   scene.add(wire);
   const BAND = 0.0022;
 
-  function writeWire(th) {
+  function writeWire(th: Float64Array) {
     let v = 0;
-    const put = (x, a) => {
+    const put = (x: number, a: number) => {
       // The band's width lies across the rod: along y at rest.
       const c = Math.cos(a), s = Math.sin(a);
       const wy = c * BAND, wz = -s * BAND;
@@ -204,13 +204,13 @@ export function createScene(canvas, { onLost } = {}) {
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), ax = new THREE.Vector3(1, 0, 0);
   const pos = new THREE.Vector3(), scl = new THREE.Vector3(1, 1, 1), one = new THREE.Vector3(1, 1, 1);
   let capR = 0.006, capL = 0.022;
-  function setWeights(w) {
+  function setWeights(w: number) {
     capR = 0.0042 + 0.0036 * w;
     capL = 0.014 + 0.018 * w;
   }
   setWeights(0.5);
 
-  function writeRods(L, held) {
+  function writeRods(L: Line, held: number) {
     for (let i = 0; i < N; i++) {
       const a = L.th[i];
       q.setFromAxisAngle(ax, -a);
@@ -230,7 +230,7 @@ export function createScene(canvas, { onLost } = {}) {
     }
     rods.instanceMatrix.needsUpdate = true;
     caps.instanceMatrix.needsUpdate = true;
-    rods.instanceColor.needsUpdate = true;
+    rods.instanceColor!.needsUpdate = true;
   }
 
   /* ---------- post ---------- */
@@ -260,7 +260,7 @@ export function createScene(canvas, { onLost } = {}) {
   let aspect = 1;
   // Wide: a high three-quarter view from the near end, front left.
   // Tall: the line runs away up the frame.
-  function frame(w, h, cov = 0) {
+  function frame(w: number, h: number, cov = 0) {
     aspect = w / h;
     const tall = aspect < 0.9;
     camera.aspect = aspect;
@@ -283,7 +283,7 @@ export function createScene(canvas, { onLost } = {}) {
     grade.uniforms.uAspect.value = aspect;
   }
 
-  function resize(w, h, dpr, { bloomScale = 0.5, samples = 4, shadow = 2048 } = {}) {
+  function resize(w: number, h: number, dpr: number, { bloomScale = 0.5, samples = 4, shadow = 2048 }: { bloomScale?: number; samples?: number; shadow?: number } = {}) {
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     composer.setPixelRatio(dpr);
@@ -304,9 +304,9 @@ export function createScene(canvas, { onLost } = {}) {
   /* ---------- picking ---------- */
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
   const plane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0), sp = new THREE.Vector3();
-  const toScreen = (x, y, z) => { sp.set(x, y, z).project(camera); return [(sp.x + 1) / 2, (1 - sp.y) / 2]; };
+  const toScreen = (x: number, y: number, z: number): [number, number] => { sp.set(x, y, z).project(camera); return [(sp.x + 1) / 2, (1 - sp.y) / 2]; };
   // The rod nearest the pointer on screen, and the pointer's distance in pixels.
-  function pickRod(L, nx, ny, w, h) {
+  function pickRod(L: Line, nx: number, ny: number, w: number, h: number) {
     let best = -1, bd = Infinity;
     for (let i = 0; i < N - 1; i++) {
       const a = L.th[i], y = Math.sin(a) * HALF, z = Math.cos(a) * HALF;
@@ -320,7 +320,7 @@ export function createScene(canvas, { onLost } = {}) {
     return { i: best, d: bd };
   }
   // The pointer's angle about the wire, on the turning plane of rod i.
-  function angleAt(i, nx, ny) {
+  function angleAt(i: number, nx: number, ny: number) {
     ndc.set(nx * 2 - 1, 1 - ny * 2);
     ray.setFromCamera(ndc, camera);
     plane.constant = -i * M.gap;
@@ -328,12 +328,12 @@ export function createScene(canvas, { onLost } = {}) {
     return Math.atan2(hit.y - M.wireY, hit.z);
   }
   // Screen place of rod i's near end, 0 to 1, for a test script.
-  const tipAt = (L, i, f = 0.9) => toScreen(i * M.gap, M.wireY + Math.sin(L.th[i]) * HALF * f, Math.cos(L.th[i]) * HALF * f);
+  const tipAt = (L: Line, i: number, f = 0.9) => toScreen(i * M.gap, M.wireY + Math.sin(L.th[i]) * HALF * f, Math.cos(L.th[i]) * HALF * f);
   // Screen x of a point along the line, 0 to 1, for sound pan.
-  const screenX = u => toScreen(u * SPAN, M.wireY, 0)[0];
+  const screenX: (u: number) => number = u => toScreen(u * SPAN, M.wireY, 0)[0];
 
   /* ---------- sync ---------- */
-  function update(L, held = -1) {
+  function update(L: Line, held = -1) {
     writeRods(L, held);
     writeWire(L.th);
   }
@@ -341,7 +341,7 @@ export function createScene(canvas, { onLost } = {}) {
     grade.uniforms.uSeed.value = grain;
     composer.render();
   }
-  async function warm(L) { update(L); await renderer.compileAsync(scene, camera); }
+  async function warm(L: Line) { update(L); await renderer.compileAsync(scene, camera); }
   function dispose() {
     for (const d of disposables) d.dispose?.();
     rods.dispose(); caps.dispose();

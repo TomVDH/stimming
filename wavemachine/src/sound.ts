@@ -1,15 +1,23 @@
 // Wave machine: sound. Raw Web Audio on the shared kit, muted by default.
 // The moving rods swish; a flicked rod rings; the clamp knocks.
+import type { audioKit } from '../../shared/stim.js';
+import type { Line, LineEvent } from './sim.ts';
+
+type AudioKit = ReturnType<typeof audioKit>;
+type Voices = {
+  ac: AudioContext; bp: BiquadFilterNode; sw: GainNode; rb: GainNode; pan: StereoPannerNode;
+  bank: ReturnType<typeof bank>; e: number;
+};
 
 const TAU = Math.PI * 2;
-const jit = x => 1 + (Math.random() * 2 - 1) * x;
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const jit: (x: number) => number = x => 1 + (Math.random() * 2 - 1) * x;
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const LEAD = 0.01;       // schedule a little ahead of the audio clock
 
 // Short banks, made once and normalised.
-function bank(ac) {
+function bank(ac: AudioContext) {
   const sr = ac.sampleRate;
-  const make = (ms, fill) => {
+  const make = (ms: number, fill: (d: Float32Array, sr: number) => void) => {
     const n = Math.round(sr * ms / 1000), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
     fill(d, sr);
     let pk = 1e-6;
@@ -76,8 +84,8 @@ function bank(ac) {
   return { rings, ticks, knocks, whips };
 }
 
-export function machineSound(kit) {
-  let V = null;
+export function machineSound(kit: AudioKit) {
+  let V: Voices = null!;
   function voices() {
     const ac = kit.live();
     if (!ac || !kit.out || !kit.noise) return null;
@@ -97,20 +105,20 @@ export function machineSound(kit) {
     V = { ac, bp, sw, rb, pan, bank: bank(ac), e: 0 };
     return V;
   }
-  function shot(v, buf, t, rate, gain, p) {
+  function shot(v: Voices, buf: AudioBuffer, t: number, rate: number, gain: number, p: number) {
     const s = v.ac.createBufferSource(), g = v.ac.createGain(), pn = v.ac.createStereoPanner();
     s.buffer = buf;
     s.playbackRate.value = rate;
     g.gain.value = gain;
     pn.pan.value = p;
-    s.connect(g).connect(pn).connect(kit.out);
+    s.connect(g).connect(pn).connect(kit.out!);
     s.start(t);
     s.onended = () => { g.disconnect(); pn.disconnect(); };
   }
-  const pick = a => a[(Math.random() * a.length) | 0];
+  const pick: <T>(a: T[]) => T = a => a[(Math.random() * a.length) | 0];
 
   // Called once a frame with the frame's events and the line's state.
-  function tick(dt, L, events, panOf, { energy, centre }) {
+  function tick(dt: number, L: Line, events: LineEvent[], panOf: (u: number) => number, { energy, centre }: { energy: number; centre: number }) {
     const v = voices();
     if (!v) return;
     const now = v.ac.currentTime, t0 = now + LEAD;

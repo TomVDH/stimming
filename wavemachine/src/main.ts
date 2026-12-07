@@ -1,22 +1,27 @@
 // Wave machine: flick a rod; the twist wave runs out, reflects and runs back.
 // Plan: docs/plans/wavemachine.md. Toy doc: docs/toys/wavemachine.md.
-import { initPage, whenVisible, reduced, onReducedChange, onQuality, pixelRatio, audioKit, sound, stage as mark, pageReady } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-import { M, makeLine, step, grab, moveHand, letGo, flick, still, setWeights, busy, energy, centre } from './sim.js';
-import { createScene } from './scene.js';
-import { machineSound } from './sound.js';
+import { initPage, whenVisible, reduced, onReducedChange, onQuality, pixelRatio, audioKit, sound, stage as mark, pageReady } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { M, makeLine, step, grab, moveHand, letGo, flick, still, setWeights, busy, energy, centre } from './sim.ts';
+import { createScene } from './scene.ts';
+import { machineSound } from './sound.ts';
 mark('libs');
 const introDone = playIntro({ ready: pageReady() });
 
 const ID = 'wavemachine';
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const lerp = (a, b, t) => a + (b - a) * t;
+type Scene = ReturnType<typeof createScene>;
+type PointerState = {
+  id: number | null; mode: 'press' | 'turn' | null; x0: number; y0: number;
+  i: number; ang0: number; hold: number; side?: number;
+};
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 let reduce = reduced();
 
 /* ---------- settings ---------- */
 // Settings persist per browser; storage is optional.
-const saved = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
-const save = (k, v) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* storage is optional */ } };
+const saved: (k: string) => string | null = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
+const save = (k: string, v: string | number) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* storage is optional */ } };
 const wv = Number(saved('weights'));
 let weights = saved('weights') != null && wv >= 0 && wv <= 1 ? wv : 0.5;
 
@@ -46,15 +51,15 @@ const kit = audioKit({ keys: new Set([' ', 'r', 'R']), sleepMs: 1500 });
 const snd = machineSound(kit);
 
 /* ---------- scene ---------- */
-const stage = document.getElementById('stage');
+const stage = document.getElementById('stage') as HTMLElement;
 const canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
-let S = null, failed = false, ready = false;
-function fail(err) {
+let S: Scene = null!, failed = false, ready = false;
+function fail(err?: unknown) {
   if (err) console.error(err);
   failed = true;
-  stage.querySelector('.fail').hidden = false;
+  (stage.querySelector('.fail') as HTMLElement).hidden = false;
   ui.hideControls?.();
   mark('first-frame');
 }
@@ -63,16 +68,16 @@ function applyWeights() {
   if (S) { S.setWeights(weights); if (!raf) { S.update(L, heldRod()); S.render(clock % 100); } }
 }
 // Sound pans with the point's place on screen.
-const panOf = u => S ? clamp((S.screenX(u) - 0.5) * 1.6, -0.85, 0.85) : 0;
+const panOf: (u: number) => number = u => S ? clamp((S.screenX(u) - 0.5) * 1.6, -0.85, 0.85) : 0;
 // The flick angle: a firm turn, softer under reduced motion.
 const flickA = () => (reduce ? 0.32 : 0.52);
 
 /* ---------- input ---------- */
 // A press on a rod: a drag turns it, a hold grips it, a tap flicks it.
-const pointer = { id: null, mode: null, x0: 0, y0: 0, i: -1, ang0: 0, hold: 0 };
-const local = e => { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, r]; };
+const pointer: PointerState = { id: null, mode: null, x0: 0, y0: 0, i: -1, ang0: 0, hold: 0 };
+const local: (e: PointerEvent) => [number, number, DOMRect] = e => { const r = stage.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, r]; };
 const heldRod = () => (L.hand ? L.hand.i : pointer.mode === 'press' ? pointer.i : -1);
-function startTurn(nx, ny) {
+function startTurn(nx: number, ny: number) {
   const a = S.angleAt(pointer.i, nx, ny);
   if (a == null) return;
   grab(L, pointer.i, a);
@@ -109,18 +114,18 @@ stage.addEventListener('pointermove', e => {
   }
   poke();
 });
-function release(e) {
+function release(e: PointerEvent) {
   if (e.pointerId !== pointer.id) return;
   pointer.id = null;
   clearTimeout(pointer.hold);
   if (pointer.mode === 'turn') letGo(L);
   // A tap flicks the rod down on the side it was pressed.
-  else if (pointer.mode === 'press' && e.type === 'pointerup') flick(L, pointer.i, -pointer.side * flickA());
+  else if (pointer.mode === 'press' && e.type === 'pointerup') flick(L, pointer.i, -pointer.side! * flickA());
   pointer.mode = null;
   pointer.i = -1;
   poke();
 }
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, release));
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, release as EventListener));
 
 /* ---------- actions ---------- */
 function doFlick() { if (!ready || failed) return; flick(L, 0, flickA()); poke(); }
@@ -149,7 +154,7 @@ function fit(force = false) {
 /* ---------- loop ---------- */
 // Lively while the line moves. Nothing drifts, so the loop then stops.
 let raf = 0, last = 0, visible = true, clock = 0;
-function frame(now) {
+function frame(now: number) {
   raf = 0;
   // A frame stamp can predate the wake, so dt never goes below zero.
   const dt = last ? clamp((now - last) / 1000, 0, 1 / 20) : 1 / 60;
@@ -163,7 +168,7 @@ function frame(now) {
 }
 function wake() { if (visible && ready && !raf && !failed) { last = 0; raf = requestAnimationFrame(frame); } }
 function poke() { wake(); }
-function tick(dt) {
+function tick(dt: number) {
   clock += dt;
   L.calm = reduce;
   const more = step(L, dt);
@@ -181,7 +186,7 @@ function render() {
 // Slow frames step quality down one rung; it never steps back up.
 // Rungs: pixel ratio 1, then smaller bloom, no multisampling, smaller shadows.
 let runT = 0, avg = 1 / 60, slowT = 0;
-function watchdog(dt) {
+function watchdog(dt: number) {
   if (!dt || rung >= 2) return;
   runT += dt;
   avg = lerp(avg, dt, 0.1);
@@ -200,7 +205,7 @@ async function start() {
   probe.getExtension('WEBGL_lose_context')?.loseContext();
   mark('build');
   try {
-    S = createScene(canvas, { onLost: () => { failed = true; if (raf) cancelAnimationFrame(raf); raf = 0; stage.querySelector('.fail').hidden = false; } });
+    S = createScene(canvas, { onLost: () => { failed = true; if (raf) cancelAnimationFrame(raf); raf = 0; (stage.querySelector('.fail') as HTMLElement).hidden = false; } });
     S.setWeights(weights);
     fit(true);
     // The first frame is a picture: a pulse already in flight.
@@ -216,7 +221,7 @@ async function start() {
       L, S, M, grab, moveHand, letGo, flick, still, doFlick, doStill, poke, busy,
       halt: () => { visible = false; if (raf) cancelAnimationFrame(raf); raf = 0; },
       frame: dt => { tick(dt); render(); },
-    } });
+    } satisfies Record<string, unknown> & { frame: (dt: number) => void } });
   }
   mark('first-frame');
   requestAnimationFrame(() => canvas.classList.add('on'));
