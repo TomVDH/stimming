@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FLAT, launch, skipsOff, step } from '../stones/src/skip.ts';
-import { flick } from '../stones/src/flick.ts';
+import { aimAt, flick } from '../stones/src/flick.ts';
 
 const deg = d => d * Math.PI / 180;
 const run = (f, dt) => {
@@ -57,27 +57,35 @@ const path = (x1, y1, x2, y2, ms = 80) => [
 ];
 
 test('the flick speed sets the stone speed', () => {
-  const slow = flick(path(500, 860, 500, 740), 1000);
-  const fast = flick(path(500, 940, 500, 700), 1000);
+  const slow = flick(path(500, 860, 500, 740), 1000, 0);
+  const fast = flick(path(500, 940, 500, 700), 1000, 0);
   assert.ok(fast.speed > slow.speed);
 });
 
 test('where you let go does not change the launch angle', () => {
-  const low = flick(path(500, 940, 500, 700), 1000);
-  const high = flick(path(500, 300, 500, 60), 1000);
+  const low = flick(path(500, 940, 500, 700), 1000, 0);
+  const high = flick(path(500, 300, 500, 60), 1000, 0);
   assert.equal(low.pitch, high.pitch);
   const f = launch(high, 0, 0.6, 0);
   run(f, 1 / 60);
   assert.ok(f.skips >= 8);
 });
 
-test('the sideways part sets the heading', () => {
-  assert.ok(flick(path(450, 940, 550, 700), 1000).heading > 0);
-  assert.ok(flick(path(550, 940, 450, 700), 1000).heading < 0);
+test('the aim follows the pointer, at most 35 degrees', () => {
+  assert.equal(aimAt(500, 1000, 800, 48), 0);
+  // The lens puts 45 degrees this far from the centre.
+  const focal = 400 / Math.tan(deg(24));
+  assert.ok(Math.abs(aimAt(500 + focal * Math.tan(deg(10)), 1000, 800, 48) - deg(10)) < 1e-9);
+  assert.ok(Math.abs(aimAt(-4000, 1000, 800, 48) + deg(35)) < 1e-9);
+});
+
+test('the lean of the flick does not turn the stone', () => {
+  const t = flick(path(400, 940, 600, 700), 1000, deg(12));
+  assert.equal(t.heading, deg(12));
 });
 
 test('a hold before release, or a backward flick, throws nothing', () => {
   const held = [...path(500, 900, 500, 700), { t: 400, x: 500, y: 700 }];
-  assert.equal(flick(held, 1000), null);
-  assert.equal(flick(path(500, 700, 500, 940), 1000), null);
+  assert.equal(flick(held, 1000, 0), null);
+  assert.equal(flick(path(500, 700, 500, 940), 1000, 0), null);
 });

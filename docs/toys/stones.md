@@ -40,19 +40,20 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Choice | None (the stone choice comes later) |
 | Actions | `Reset` (R): calms the lake and puts the stone back in the hand |
 | Slider | None |
-| How to play | Flick up to throw; lean the flick to aim; R to calm the lake |
+| How to play | Point left or right to aim; flick up to throw; R to calm the lake |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Throw: flick strength, launch angle, speed kept, bounce. Light: sun bearing, sun height, exposure. Camera: height, tilt, lens, fit width. |
+| Dev (`?dev`) | Throw: flick strength, launch angle, speed kept, bounce, aim line. Light: sun bearing, sun height, exposure. Camera: height, tilt, lens, fit width. |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
-| Click or tap | None |
-| Drag | Press, flick up and release; a drag back first is free. Flick speed sets the stone speed. Each throw leaves 4 degrees up from level, wherever you let go. The lean of the flick sets the heading, 35 degrees each way. |
+| Click or tap | None. A mouse over the lake moves the aim. |
+| Drag | Press, flick up and release; a drag back first is free. Flick speed sets the stone speed. Each throw leaves 4 degrees up from level, wherever you let go. Where you press sets the heading: the stone heads for the far shore above that spot, 35 degrees each way at most. The lean of the flick does not turn it. |
 | Keys | R: Reset |
 | Wheel, pinch, tilt | None |
 
 A flick speed is the pointer velocity over its last 80 ms. A slow or backward flick throws nothing.
+A faint dotted line on the water shows the heading while a stone waits and the pointer is on the lake.
 One stone flies at a time. The next stone is in the hand 0.7 s after the last one sinks.
 
 ## Renderer and libraries
@@ -90,6 +91,7 @@ None.
 | `src/state.ts` | 17 | Shared values |
 | `src/loop.ts` | 43 | Frame loop |
 | `src/view.ts` | 32 | Camera and canvas size |
+| `src/scene/aim.ts` | 32 | Aim dots |
 | `src/skip.ts` | 63 | Pure flight and skip rule |
 | `src/flick.ts` | 47 | Pure flick reading |
 | `src/throw.ts` | 120 | Pointer, hand motion, touches |

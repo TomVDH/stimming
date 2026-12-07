@@ -16,6 +16,13 @@ export const FLICK = {
 };
 const MAX_HEADING = 35 * Math.PI / 180;
 
+// The stone heads for the far shore straight above x.
+// x and the sizes are in stage pixels; fov is the lens, top to bottom, in degrees.
+export function aimAt(x: number, width: number, height: number, fov: number) {
+  const focal = height / 2 / Math.tan(fov * Math.PI / 360);
+  return Math.max(-MAX_HEADING, Math.min(MAX_HEADING, Math.atan((x - width / 2) / focal)));
+}
+
 // Pointer velocity over the last window, in pixels a second.
 export function velocity(path: Sample[]) {
   const end = path[path.length - 1];
@@ -32,7 +39,7 @@ export function velocity(path: Sample[]) {
 
 // Up the screen is forward.
 // The release point does not matter, so a long swipe never lobs.
-export function flick(path: Sample[], height: number): Throw | null {
+export function flick(path: Sample[], height: number, heading: number): Throw | null {
   if (path.length < 2) return null;
   const v = velocity(path);
   const speed = Math.min(FLICK.max, Math.hypot(v.x, v.y) / height * FLICK.gain);
@@ -40,6 +47,6 @@ export function flick(path: Sample[], height: number): Throw | null {
   return {
     speed,
     pitch: FLICK.pitch * Math.PI / 180,
-    heading: Math.max(-MAX_HEADING, Math.min(MAX_HEADING, Math.atan2(v.x, -v.y))),
+    heading,
   };
 }
