@@ -16,7 +16,7 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - [x] 2 Wood grain (built; Tom judges)
 - [ ] 3 The bite
 - [x] 4 Shavings (curls and chips; Tom judges)
-- [ ] 5 Woods: fifteen on a tray, one per pass (picker, beech, walnut, burl, spalted maple, olive, ebony, bog oak, petrified wood, ember wood, amber heart, weeping heartwood, watching burl, star wood built)
+- [ ] 5 Woods: fifteen on a tray, one per pass (picker, beech, walnut, burl, spalted maple, olive, ebony, bog oak, petrified wood, ember wood, amber heart, weeping heartwood, watching burl, star wood, ringless wood built)
 - [x] 5b Tools: five on a tray, one per pass (all five built)
 - [x] 6 The lathe (rig fidelity pass; Tom judges)
 - [ ] 7 The workshop (lamp, shadows, room done; Tom cut the ambient dust as cheap; dust comes from the cut in step 4)
@@ -69,4 +69,5 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - 2026-12-06: amber heart: W_AMBER, pine outside, an amber core round the spindle (radius 0.27) with resin clouds, flow lines, specks, a soaked rim band, faint glow. Tom: "Good, next wood".
 - 2026-12-06: weeping heartwood: W_WEEP, pale sapwood, a wine red heart (radius 0.33), damp, sap drops as domes, tears along the grain. Tom: "Good, next wood".
 - 2026-12-06: watching burl: W_WATCH inside W_BURL, eyes on a 10-row grid round the spindle at any depth, pupils turn to the camera. 3D eyeballs in cells rarely met the surface, so the eyes sit on the surface. Tom: "Good, next wood".
-- 2026-12-06: star wood: W_STAR, small stars from 3D cell points, bright stars with halos (uGlow), wispy nebula as its own emission (streak and fleck colours). A white nebula glow lifted the base to grey; removed.
+- 2026-12-06: star wood: W_STAR, small stars from 3D cell points, bright stars with halos (uGlow), wispy nebula as its own emission (streak and fleck colours). A white nebula glow lifted the base to grey; removed. Tom: "Good, next wood".
+- 2026-12-06: ringless wood: W_RINGLESS, one bone tone #c4bdb0 with slow drift, flat relief, roughness 0.4, gloss 0.35.

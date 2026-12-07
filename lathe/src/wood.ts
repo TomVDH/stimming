@@ -223,6 +223,12 @@ Wd wood(vec3 p, float fine) {
   h += 0.8 * ball;
   r = mix(r, 0.06, ball);
 #endif
+#ifdef W_RINGLESS
+  // Ringless wood: no rings, no fibres, no pores; only a slow drift of tone.
+  c = uEarly * (0.95 + 0.1 * drift);
+  h = 0.5;
+  r = 0.4;
+#endif
 #ifdef W_STAR
   // Star wood: night sky inside the wood, with stars at every depth.
   {
@@ -365,6 +371,7 @@ function features(k: Kind) {
   if (k.stone) d.W_STONE = '';
   if (k.glowAmt && !k.amber && !k.stars) d.W_EMBER = '';
   if (k.stars) d.W_STAR = '';
+  if (k.ringless) d.W_RINGLESS = '';
   if (k.amber) d.W_AMBER = '';
   if (k.sap) d.W_WEEP = '';
   if (k.iris) d.W_WATCH = '';

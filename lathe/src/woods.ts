@@ -28,6 +28,8 @@ export interface Kind {
   iris?: string;
   // Star wood: stars and nebula; streak and fleck colour the nebula.
   stars?: boolean;
+  // Ringless wood: one even tone, no grain at all.
+  ringless?: boolean;
   // Rings per scene unit, and how much they wander.
   rings: number; wobble: number;
   // Burl: how much the grain swirls (0 to 1), and the colour of its eyes.
@@ -105,6 +107,11 @@ export const KINDS: Kind[] = [
     early: '#0b1024', late: '#04060e', fleck: '#1e6a78', streak: '#5a2a7a',
     fleckAmt: 0, streakAmt: 0, poreAmt: 0.05, rings: 12, wobble: 0.06, gloss: 0.5,
     stars: true, glow: '#cfe0ff', glowAmt: 2.5,
+  },
+  {
+    id: 'ringless', name: 'Ringless wood', group: 'Forbidden', about: 'A tree that never knew a season: no rings, no grain, nothing',
+    early: '#c4bdb0', late: '#c4bdb0', fleck: '#c4bdb0', streak: '#c4bdb0',
+    fleckAmt: 0, streakAmt: 0, poreAmt: 0, rings: 1, wobble: 0, gloss: 0.35, ringless: true,
   },
 ];
 
