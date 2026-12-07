@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-12-07T07:09:57Z
-updated_at: 2026-12-07T09:35:12Z
+updated_at: 2026-12-07T09:51:50Z
 parent: stimming-f492
 ---
 
@@ -36,3 +36,5 @@ Tom (2026-12-07): 'also the moon that wobbles on oe saturns rings -- also': Daph
 - 2026-12-07: step 6, Saturn's light on the blocks at true strength (Tom: 'Yes, commit'). The light steps are done. Daphnis in the Keeler gap waits for Tom's go.
 
 - 2026-12-07: Daphnis cut: the moonlet, the Keeler gap drawn sharp, in-plane edge waves (Tom: 'Yes, Daphnis', 'Yes, commit'). Not built: the gap's vertical waves and their shadows.
+
+- Daphnis ridges: the edge waves rise 1.5 km, tilt the lit face and cast shadows (Tom: 'ok'). Next: a wider Daphnis cut, orbit round it, a time-driven warble, the full ring division.

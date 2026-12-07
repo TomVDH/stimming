@@ -3,7 +3,7 @@
 // K: gasgiant/sky.js: light through a ring, forward scatter by dust, the planet's shadow on the rings.
 // A classical slab: single scatter, reflected on the lit face, passed through on the unlit face.
 import { ClampToEdgeWrapping, CustomBlending, DataTexture, DataUtils, DoubleSide, HalfFloatType, LinearFilter, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, RGBAFormat, RingGeometry, type Vector3 } from 'three/webgpu';
-import { abs, atan, cameraPosition, clamp, dot, exp, float, fract, fwidth, length, max, min, mix, modelWorldMatrixInverse, mx_noise_float, normalize, positionLocal, select, sin, smoothstep, sqrt, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, atan, cameraPosition, clamp, cos, dot, exp, float, fract, fwidth, length, max, min, mix, modelWorldMatrixInverse, mx_noise_float, normalize, positionLocal, select, sin, smoothstep, sqrt, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { RING_N, RING_R0, RING_R1, ringData } from './ringdata.ts';
 import { R_KM } from './bands.ts';
 
@@ -17,6 +17,13 @@ const KEELER = [136485, 136527], KEELER_EDGE = 136400;
 const DAPH_KM = 136505;
 // The edge waves: their height and their fade downstream, in km, after Weiss and others (2009).
 const WAVE_KM = 1.5, WAVE_FADE = 600;
+// The ridges: the edge waves rise out of the plane too, about as high.
+// Their height and their reach into the ring, in km.
+const RIDGE_KM = 1.5, RIDGE_W = 3;
+// The march toward the Sun for the ridges' shadows: its step in km, its steps.
+const STEP_KM = 2.5, STEPS = 8;
+// Light the ring scatters into a shadow.
+const FILL = 0.15;
 
 function ringTexture() {
   const data = ringData(), u = new Uint16Array(data.length);
@@ -79,6 +86,37 @@ export function makeRings(sunDir: Vector3, flat: number) {
   const keel = look(float(KEELER_EDGE / R_KM));
   const tau = select(band, keel.a.mul(grain).mul(float(1).sub(gap)), ring.a.mul(grain)).max(0);
 
+  // The ridges' height at q, in km, and its slopes across and along the orbit.
+  const dIn = DAPH_KM - KEELER[0], dOut = KEELER[1] - DAPH_KM, cIn = 2 / (3 * dIn), cOut = 2 / (3 * dOut);
+  const wave = (s, da) => select(s.greaterThan(0), exp(s.div(-WAVE_FADE)).mul(smoothstep(0, 3 * Math.PI * da * 0.25, s)), float(0));
+  const ridge = q => {
+    const k = length(q).mul(R_KM);
+    const s = atan(q.y, q.x).sub(daphnis).add(Math.PI).mod(2 * Math.PI).sub(Math.PI).mul(DAPH_KM), so = s.negate();
+    const aIn = wave(s, dIn).mul(exp(max(float(KEELER[0]).sub(k), 0).div(-RIDGE_W)));
+    const aOut = wave(so, dOut).mul(exp(max(k.sub(KEELER[1]), 0).div(-RIDGE_W)));
+    const hIn = aIn.mul(cos(s.mul(cIn))), hOut = aOut.mul(cos(so.mul(cOut)));
+    const dk = select(k.lessThan(KEELER[0]), hIn, float(0)).sub(select(k.greaterThan(KEELER[1]), hOut, float(0))).div(RIDGE_W);
+    const ds = aIn.mul(sin(s.mul(cIn))).mul(-cIn).add(aOut.mul(sin(so.mul(cOut))).mul(cOut));
+    return vec3(hIn.add(hOut), dk, ds).mul(RIDGE_KM);
+  };
+  const here = ridge(p.xy);
+  // The tilted face: across is the way out, along is the way of the orbit.
+  const ur = p.xy.div(max(r, 1e-3)), ut = vec2(ur.y.negate(), ur.x);
+  const n = normalize(vec3(ur.mul(here.y).add(ut.mul(here.z)).negate(), 1));
+  const s0 = m0.sign(), s1 = m1.sign();
+  const mu0t = dot(n, sun).mul(s0), mut = max(dot(n, eye).mul(s1), 1e-3);
+  const reflT = mu0t.max(1e-3).div(mu0t.max(1e-3).add(mut)).mul(float(1).sub(exp(tau.mul(float(1).div(mu0t.max(1e-3)).add(float(1).div(mut))).negate()))).mul(select(mu0t.greaterThan(0), float(1), float(0)));
+  // A ridge between this point and the Sun shades it.
+  const flatS = max(length(sun.xy), 1e-3), toward = sun.xy.div(flatS), rise = mu0.div(flatS);
+  const h0 = here.x.mul(s0);
+  let occ = float(0);
+  for (let i = 1; i <= STEPS; i++) {
+    const over = ridge(p.xy.add(toward.mul(i * STEP_KM / R_KM))).x.mul(s0).sub(h0).sub(rise.mul(i * STEP_KM));
+    occ = max(occ, smoothstep(0, 0.15, over));
+  }
+  // Only in the Keeler band, and only where a pixel is under a few km.
+  const ridged = select(band, float(1).sub(smoothstep(1, 4, px)), float(0));
+
   // The scatter angle: 0 is light straight on, out the far side.
   const cs = dot(sun, eye).negate();
   const phase = mix(hg(cs, -0.3), hg(cs, 0.75), dust);
@@ -89,7 +127,8 @@ export function makeRings(sunDir: Vector3, flat: number) {
   const tmu = exp(tau.div(mu).negate()), tmu0 = exp(tau.div(mu0).negate());
   const near = abs(mu.sub(mu0)).lessThan(1e-3);
   const pass = select(near, tau.mul(mu0).div(mu.mul(mu)).mul(tmu), mu0.div(mu.sub(mu0)).mul(tmu.sub(tmu0)));
-  const iof = ring.rgb.mul(phase).mul(0.25 * MULTI).mul(select(lit, refl, pass.max(0)));
+  const reflW = mix(refl, reflT.mul(mix(float(1), float(FILL), occ)), ridged);
+  const iof = ring.rgb.mul(phase).mul(0.25 * MULTI).mul(select(lit, reflW, pass.max(0)));
 
   // The planet's shadow: does the ray to the Sun meet the oblate planet?
   // Its axis is the mesh's z; scale z by 1 / flat to make it a unit sphere.
