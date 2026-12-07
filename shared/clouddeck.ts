@@ -154,14 +154,15 @@ vec4 cdMarch(vec3 o, vec3 d, float j) {
       // Beer's law in three scatter orders; each goes deeper at half the light.
       // The sum fades smoothly from the lit skin into the core, with no hard step.
       float od = cdLight(p) * CD_SIG;
-      float Tl = exp(-od) + 0.5 * exp(-od * 0.3) + 0.25 * exp(-od * 0.1);
+      float Tl = exp(-od) + 0.5 * exp(-od * 0.3) + 0.25 * exp(-od * 0.05);
       // Powder: thin edges facing away from the light look dark.
       float powder = 1.0 - exp(-CD_SIG * dn * 0.6);
       vec3 S = uCdSunC * Tl * phase * mix(1.0, powder, 0.4) * CD_SUN;
-      // Lump crowns catch the sky; creases deep in a dome do not. The base sees less sky.
+      // Lump crowns catch more sky than creases. The base sees less sky.
+      // A narrow range keeps the creases from showing as grey streaks.
       float crease = clamp(0.7 - 1.4 * dSh / max(dA, 0.05), 0.15, 1.2);
       float open = exp(-3.0 * max(dFb, 0.0)) * crease;
-      S += uCdSkyC * (0.5 + 0.5 * h01) * (0.4 + 0.8 * open);
+      S += uCdSkyC * (0.5 + 0.5 * h01) * (0.6 + 0.5 * open);
       S = mix(S, uCdFogC, cdAir(t, o.y, p.y));
       float a = 1.0 - exp(-CD_SIG * dn * st);
       col += T * S * a;
