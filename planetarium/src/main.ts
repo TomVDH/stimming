@@ -275,7 +275,8 @@ try {
       Object.assign(rig.turn, { yaw: 0, goalY: 0, vy: 0, pitch: 0, goalP: 0, vp: 0, roll: 0, moving: false, homing: false });
       const then = afterDip;
       afterDip = null;
-      if (then) then();
+      // A waiting cut leaves to the intro's end, not to far out.
+      if (then) { Object.assign(rig.cam, { z: HOME, aim: HOME, to: HOME }); then(); }
       else { const ms = glideOf(state.world); rig.glideIn(ms); first.start(state.world, ms); }
       fadeTo(true, DIP_UP);
       loop.wake();
