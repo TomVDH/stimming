@@ -21,6 +21,8 @@ import { party } from './screens/party.ts';
 interface Held {
   id: number; s: TvSet | null; x0: number; y0: number; drag: boolean; long: boolean; lx: number; t0: number;
   lantern: boolean; gx: number; gy: number; gk: number; s0: [number, number];
+  // The grab offset keeps the gripped spot under the hand.
+  ox: number; oy: number;
 }
 // A point on the page, from an event or a pinch centre.
 interface PointLike { clientX: number; clientY: number; pointerType?: string }
@@ -91,8 +93,10 @@ panel.addEventListener('pointerdown', e => {
   showRing();
   try { panel.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
   const s = pick(e);
-  held = { id: e.pointerId, s, x0: e.clientX, y0: e.clientY, drag: false, long: false, lx: e.clientX, t0: performance.now(), lantern: false, gx: 0, gy: 0, gk: 1, s0: [0, 0] };
+  held = { id: e.pointerId, s, x0: e.clientX, y0: e.clientY, drag: false, long: false, lx: e.clientX, t0: performance.now(), lantern: false, gx: 0, gy: 0, gk: 1, s0: [0, 0], ox: 0, oy: 0 };
   if (s) {
+    const g = planeHit(e, s.c[2]);
+    if (g) { held.ox = s.c[0] - g.x; held.oy = s.c[1] - g.y; }
     // Holding still long enough flips the power.
     holdT = window.setTimeout(() => {
       if (held && held.s === s && !held.drag) { held.long = true; powerSet(s, !s.power); }
@@ -136,7 +140,7 @@ panel.addEventListener('pointermove', e => {
     const h = pick(e, s);
     if (h !== hover) hover = h;
     const p = planeHit(e, s.c[2]);
-    if (p) s.drag = [p.x, p.y, s.c[2]];
+    if (p) s.drag = [p.x + held.ox, p.y + held.oy, s.c[2]];
     // A sideways flick spins the set on its cord.
     s.twv += clamp((e.clientX - held.lx) * 0.02, -0.6, 0.6);
     held.lx = e.clientX;

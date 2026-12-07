@@ -8,6 +8,8 @@ import { treeSegs } from './layout.ts';
 
 /* ---------- the world: sway, branch wobble, swinging sets ---------- */
 export const G = 9.8, H = 1 / 120;
+// A held set reaches this far past its cord; let go, the cord reels in.
+const REACH = 1.2, REEL = 1.5;
 type Pair = [number, number];
 export const sway: { p: Pair; v: Pair; a: Pair; tgt: Pair | null } = { p: [0, 0], v: [0, 0], a: [0, 0], tgt: null };
 // Each branch slot springs on its own.
@@ -170,8 +172,13 @@ export function physics(dt: number) {
     pushOut(s);
     const a = s.anchor;
     // The cord is a rope that can go slack.
+    // While held it pays out, so the set stays in the hand.
+    // Let go, it reels in only as fast as REEL.
     const dx = s.n[0] - a[0], dy = s.n[1] - a[1], dz = s.n[2] - a[2], L = Math.hypot(dx, dy, dz);
-    if (L > s.R) { const f = s.R / L; s.n[0] = a[0] + dx * f; s.n[1] = a[1] + dy * f; s.n[2] = a[2] + dz * f; }
+    s.slack = clamp(s.drag ? L - s.R : Math.min(s.slack - REEL * dt, L - s.R), 0, REACH);
+    const Rm = s.R + s.slack;
+    if (L > Rm) { const f = Rm / L; s.n[0] = a[0] + dx * f; s.n[1] = a[1] + dy * f; s.n[2] = a[2] + dz * f; }
+    s.grip += ((s.drag ? 1 : 0) - s.grip) * (1 - Math.exp(-8 * dt));
     // Sets never swing up past the branch or into the camera.
     s.n[1] = Math.min(s.n[1], a[1] - 0.45 * s.R);
     s.n[2] = clamp(s.n[2], a[2] - 0.9, a[2] + 0.9);

@@ -46,6 +46,8 @@ export interface TvSet extends SetInfo {
   rb: number; rest: Vec3; anchor: Vec3; along: number; slot: number; R: number; up: Vec3; hookR: number;
   // Motion: position, next position, velocity, width axis, turn and twist.
   c: Vec3; n: Vec3; v: Vec3; ax: Vec3; yaw: number; tw: number; twv: number;
+  // Slack is cord paid out to the hand; grip eases the held pose.
+  slack: number; grip: number;
   // A seated set rides its fork on a spring and rocks.
   o: Vec3; ov: Vec3; tilt: [number, number]; tiltV: [number, number]; seatP: Vec3; seatV: Vec3; seatA: Vec3;
   // The picture: channel, tuning, roll, signal loss and power.
@@ -99,7 +101,7 @@ export function makeSets() {
     sets.push({
       i, def, hang: def.b >= 0, group, sm, su, ring, cord, knot, ...info, rb: info.rc * 0.92,
       rest: [0, 0, 0], anchor: [0, 0, 0], along: 0, slot: 0, R: 1, up: [0, 1, 0], hookR: 0,
-      c: [0, 0, 0], n: [0, 0, 0], v: [0, 0, 0], ax: [1, 0, 0], yaw: def.yaw, tw: 0, twv: 0,
+      c: [0, 0, 0], n: [0, 0, 0], v: [0, 0, 0], ax: [1, 0, 0], yaw: def.yaw, tw: 0, twv: 0, slack: 0, grip: 0,
       o: [0, 0, 0], ov: [0, 0, 0], tilt: [0, 0], tiltV: [0, 0], seatP: [0, 0, 0], seatV: [0, 0, 0], seatA: [0, 0, 0],
       ch: fresh(), next: -1, hand: false, burst: 0, burstLen: 0, roll: 0, rollV: 0, lost: 0, jolt: 0, flash: 0,
       interf: 0, stat: 0, off: 0, power: true, sync: 0, syncOn: false, seed: R(), tOff: R() * 60, drag: null, look: [0, 0],
@@ -112,6 +114,8 @@ export function place(s: TvSet) {
   if (s.hang) {
     const a = s.anchor;
     tv3.set(a[0] - s.c[0], a[1] - s.c[1], a[2] - s.c[2]).normalize();
+    // A held set hangs from the hand, so it leans less.
+    if (s.grip > 0) { tv3.y += s.grip * 1.5; tv3.normalize(); }
     s.up[0] = tv3.x; s.up[1] = tv3.y; s.up[2] = tv3.z;
     tq.setFromUnitVectors(Y, tv3);
     tq2.setFromAxisAngle(Y, s.yaw + s.tw);
@@ -136,5 +140,5 @@ export function place(s: TvSet) {
   }
 }
 export const moving = (s: TvSet) => s.ea.some(e => Math.abs(e[2]) + Math.abs(e[3]) > 0.01) || (s.hang
-  ? Math.hypot(s.v[0], s.v[1], s.v[2]) > 0.004 || Math.abs(s.twv) > 0.004 || Math.abs(s.tw) > 0.002 || !!s.drag
+  ? Math.hypot(s.v[0], s.v[1], s.v[2]) > 0.004 || Math.abs(s.twv) > 0.004 || Math.abs(s.tw) > 0.002 || !!s.drag || s.slack > 0 || s.grip > 0.01
   : Math.hypot(s.ov[0], s.ov[1], s.ov[2]) > 0.004 || s.o[1] > 1e-4 || Math.abs(s.tiltV[0]) + Math.abs(s.tiltV[1]) > 0.004 || Math.abs(s.twv) > 0.004 || !!s.drag);

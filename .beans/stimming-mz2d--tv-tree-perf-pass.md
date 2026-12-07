@@ -43,7 +43,7 @@ The GPU is shared with other tabs, so medians swing 10 to 24 ms. Minimums are st
 - loop.ts: `lively = act || motion`. A set in motion runs at full rate until it settles. Programmes alone keep the calm pace.
 - Awaits Tom's live check.
 
-## Change 2: calmer springs (built, not committed)
+## Change 2: calmer springs (committed)
 
 Tom: 'stills feels ery elasticy -- smoother pls'. Damping is raised; stiffness stays.
 

@@ -60,6 +60,7 @@ function placeRest(s: TvSet) {
   s.c = s.hang ? [a[0], a[1] - s.R, a[2]] : [a[0], a[1] - s.low, a[2]];
   s.n = [...s.c];
   s.v = [0, 0, 0];
+  s.slack = 0;
   s.o = [0, 0, 0];
   s.ov = [0, 0, 0];
   s.seatP = [...a];
