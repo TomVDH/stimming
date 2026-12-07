@@ -18,6 +18,12 @@ const FAR = { rMin: 1.5, rMax: 6, from: 120, to: 600, most: 32000, detail: 0 };
 const ALBEDO = 0.5;
 // The floor's light: the scene's Sun over pi, matched to the top blocks by eye.
 const FLOOR_GAIN = 3 / Math.PI * 0.5;
+// The scene's Sun over pi: a white surface's light, face on.
+const SUN_K = 3 / Math.PI;
+// Saturn's albedo and colour, linear, read from Cassini's colour mosaics.
+const SAT_ALBEDO = 0.5, SAT_COLOUR = [1, 0.86, 0.62];
+// The sine of Saturn's mean height over the plane, seen from the A ring.
+const SAT_SIN = 0.2;
 // The wisps' light, set by eye.
 const WISP_GAIN = 3 / Math.PI;
 // The scale-up about the eye: a 1 m block at 10 m looks the same 10 km wide at 10,000 km.
@@ -64,12 +70,13 @@ function makeBand(b: Band, rnd: () => number, sun: Vector3, tau: number, albedo:
   // Each block's share of the Sun's light and its radius; the glints read them.
   const lit = new InstancedBufferAttribute(new Float32Array(n), 1);
   const size = new InstancedBufferAttribute(new Float32Array(n), 1);
-  const material = makeGlintMaterial(sun, lit, size);
+  const shine = new InstancedBufferAttribute(new Float32Array(n), 1);
+  const { material, saturn } = makeGlintMaterial(sun, lit, size, shine);
   const mesh = new InstancedMesh(blockGeometry(rnd, b.detail), material, n);
   const m = new Matrix4(), q = new Quaternion(), pos = new Vector3(), scale = new Vector3(), c = new Color(), axis = new Vector3();
   const [ar, ag, ab] = albedo, top = Math.max(ar, ag, ab) || 1;
   // Each block's own colour and height, for the light through the layer.
-  const base = new Float32Array(n * 3), height = new Float32Array(n);
+  const base = new Float32Array(n * 3), height = new Float32Array(n), tone = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     // The radius by inverse transform of N(r) ~ r^-3.
     const r = (b.rMin ** -2 - rnd() * (b.rMin ** -2 - b.rMax ** -2)) ** -0.5;
@@ -85,6 +92,7 @@ function makeBand(b: Band, rnd: () => number, sun: Vector3, tau: number, albedo:
     const k = ALBEDO * (0.8 + 0.4 * rnd()) / top;
     base.set([k * ar, k * ag, k * ab], i * 3);
     height[i] = y;
+    tone[i] = k;
     size.setX(i, r);
     mesh.setColorAt(i, c.setRGB(k * ar, k * ag, k * ab));
   }
@@ -104,10 +112,14 @@ function makeBand(b: Band, rnd: () => number, sun: Vector3, tau: number, albedo:
         const t = Math.exp(-tau * share / mu);
         mesh.setColorAt(i, c.setRGB(base[i * 3] * t, base[i * 3 + 1] * t, base[i * 3 + 2] * t));
         lit.setX(i, t);
+        // Saturn's light comes in near the plane: its upper half from one side, its lower from the other.
+        const p = phi(height[i] / SIGMA);
+        shine.setX(i, tone[i] * (Math.exp(-tau * (1 - p) / SAT_SIN) + Math.exp(-tau * p / SAT_SIN)) / 2);
       }
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      lit.needsUpdate = true;
+      lit.needsUpdate = shine.needsUpdate = true;
     },
+    saturn,
     dispose() { mesh.geometry.dispose(); material.dispose(); },
   };
 }
@@ -126,7 +138,7 @@ export function makeRingField(sun: Vector3) {
   group.visible = false;
   // Metres to world radii, times the scale-up.
   group.scale.setScalar(FIELD_S / (R_KM * 1000));
-  const local = new Vector3(), toSun = new Vector3(), turn = new Quaternion();
+  const local = new Vector3(), toSun = new Vector3(), toSat = new Vector3(), turn = new Quaternion();
   let litFor = NaN;
 
   return {
@@ -143,6 +155,12 @@ export function makeRingField(sun: Vector3) {
       group.parent.getWorldQuaternion(turn);
       const sinB = toSun.copy(sun).normalize().applyQuaternion(turn.invert()).y;
       if (!(Math.abs(sinB - litFor) < 1e-4)) { near.shade(sinB); far.shade(sinB); litFor = sinB; }
+      // Saturn's light: its lit share as seen from here, its albedo, its solid angle.
+      group.parent.getWorldPosition(toSat).sub(eye).normalize();
+      const lit = (1 - toSat.dot(local.copy(sun).normalize())) / 2;
+      const k = SUN_K * SAT_ALBEDO * lit * (1 / FIELD_AT) ** 2;
+      const [sr, sg, sb] = ring.albedo.map((v, i) => v * SAT_COLOUR[i] * k);
+      near.saturn(toSat, sr, sg, sb); far.saturn(toSat, sr, sg, sb);
       // The layer moves down from a lifted eye; past the blocks, the floor shows.
       const side = Math.sign(sinB) || 1, eyeY = side * lift;
       near.mesh.position.y = far.mesh.position.y = wisps.mesh.position.y = -eyeY;
