@@ -5,7 +5,7 @@
 import { Group, Mesh, Matrix4, Quaternion, Vector3, Vector2 } from 'three';
 import { makeGrid, drawRoads, GRID_YAW, AHEAD, RIGHT } from '../megacity/roads.js';
 import { builder, cityMaterial } from '../megacity/protos.js';
-import { KINDS, MEGAS, MEGA_KINDS, pickKind } from './models.js';
+import { FACING, KINDS, MEGAS, MEGA_KINDS, pickKind } from './models.js';
 import { makeWeb } from './web.js';
 
 /**
@@ -102,7 +102,8 @@ export function makeEdgeCity(U, keep, { seed = 2207, land = () => true, cores = 
   };
   const mega = (pu, pv, span, put) => {
     const id = /** @type {keyof typeof MEGAS} */ (kinds[placed.length]), [lo, hi] = MEGAS[id], lod = lodAt(pu, pv), t = Math.round(225 + 25 * r());
-    MEGA_KINDS[id](put(out[lod]), span, span, lo + (hi - lo) * r(), r, lod, [t, t, t]);
+    // A facing kind turns its long side to the camera.
+    MEGA_KINDS[id](FACING.has(id) ? turned(pu, pv, Math.atan2(pv, pu) + Math.PI / 2, out[lod]) : put(out[lod]), span, span, lo + (hi - lo) * r(), r, lod, [t, t, t]);
     placed.push([pu, pv, span * 0.8]);
     count++;
   };

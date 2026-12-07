@@ -147,17 +147,71 @@ function wall(put, w, d, h, r, lod, tone) {
   put(0, 0, h * 0.94, s, h * 0.06, wd, MASS, tone);
 }
 
-/** @type {Kind} An arcology: a terraced white mountain with glass on every step. */
-function arcology(put, w, d, h, r, lod, tone) {
-  const n = lod > 1 ? 3 : 6, step = h / n;
-  for (let i = 0; i < n; i++) {
-    const k = 1 - i / (n + 0.6), band = lod > 1 ? 0 : step * 0.3;
-    put(0, 0, i * step, w * 0.92 * k, step - band, d * 0.92 * k, MASS, tone);
-    if (band) put(0, 0, i * step + step - band, w * 0.92 * k, band, d * 0.92 * k, WALL, RIBBON);
+/**
+ * Cuts a wall into solid boxes round a grid of holes.
+ * Returns rectangles [a0, y0, a1, y1]: a along the wall, y up from the ground.
+ * @param {number} L The wall's length. @param {number} p Pier and band width.
+ * @param {number} n Columns. @param {number} m Rows. @param {number} rh Row height.
+ * @param {number[][]} hole Per column and row: 0 solid, else the void's id.
+ */
+function perforate(L, p, n, m, rh, hole) {
+  const ow = (L - (n + 1) * p) / n, xs = [0], ys = [0];
+  for (let k = 0; k < 2 * n + 1; k++) xs.push(xs[k] + (k % 2 ? ow : p));
+  for (let k = 0; k < 2 * m + 1; k++) ys.push(ys[k] + (k % 2 ? rh : p));
+  // A unit is open when every cell round it belongs to one void.
+  const at = (i, j) => (i >= 0 && i < n && j >= 0 && j < m ? hole[i][j] : 0);
+  const open = (kx, ky) => {
+    const i = kx >> 1, j = ky >> 1, cx = kx % 2 ? [i] : [i - 1, i], cy = ky % 2 ? [j] : [j - 1, j];
+    const ids = cx.flatMap(a => cy.map(b => at(a, b)));
+    return ids[0] > 0 && ids.every(id => id === ids[0]) && (ids.length === 1 || ids[0] > 1);
+  };
+  const nx = 2 * n + 1, ny = 2 * m + 1, used = new Uint8Array(nx * ny), out = [];
+  // Greedy rectangles: a run of solid units, grown up while the rows match.
+  for (let ky = 0; ky < ny; ky++) for (let kx = 0; kx < nx; kx++) {
+    if (used[ky * nx + kx] || open(kx, ky)) continue;
+    let x1 = kx;
+    while (x1 + 1 < nx && !used[ky * nx + x1 + 1] && !open(x1 + 1, ky)) x1++;
+    let y1 = ky;
+    for (;;) {
+      const y = y1 + 1;
+      if (y >= ny) break;
+      let ok = true;
+      for (let x = kx; x <= x1 && ok; x++) ok = !used[y * nx + x] && !open(x, y);
+      if (!ok) break;
+      y1 = y;
+    }
+    for (let y = ky; y <= y1; y++) for (let x = kx; x <= x1; x++) used[y * nx + x] = 1;
+    out.push([xs[kx] - L / 2, ys[ky], xs[x1 + 1] - L / 2, ys[y1 + 1]]);
   }
+  return out;
 }
 
+/** @type {Kind} A lattice: a hollow white tower, its four walls punched through. */
+function lattice(put, w, d, h, r, lod, tone) {
+  // Its own random stream: the city's stream stays as it was.
+  let s = Math.floor(h * 7919) >>> 0;
+  const q = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const W = w * 0.66, D = d * 0.66, p = W * 0.07, n = 4, ow = (W - (n + 1) * p) / n;
+  const m = Math.max(4, Math.round((h - p) / (ow + p))), rh = (h - (m + 1) * p) / m;
+  // A pattern of holes: the foot and the crown stay solid; two big voids cut through.
+  const pattern = cols => {
+    const g = Array.from({ length: cols }, () => Array.from({ length: m }, (_, j) => (j > 0 && j < m - 1 && q() < 0.55 ? 1 : 0)));
+    for (let v = 0; v < 2; v++) {
+      const i0 = Math.floor(q() * (cols - 1)), j0 = 1 + Math.floor(q() * (m - 4)), hj = 2 + Math.floor(q() * 2);
+      for (let i = i0; i < i0 + 2; i++) for (let j = j0; j < Math.min(m - 1, j0 + hj); j++) g[i][j] = 2 + v;
+    }
+    return g;
+  };
+  // Front and back share one pattern, so the sky shows through both.
+  const front = pattern(n), Ls = D - 2 * p, ns = Math.max(2, Math.round((Ls - p) / (ow + p))), side = pattern(ns);
+  for (const sz of [-1, 1]) for (const [a0, y0, a1, y1] of perforate(W, p, n, m, rh, front)) put((a0 + a1) / 2, sz * (D - p) / 2, y0, a1 - a0, y1 - y0, p, MASS, tone);
+  for (const sx of [-1, 1]) for (const [a0, y0, a1, y1] of perforate(Ls, p, ns, m, rh, side)) put(sx * (W - p) / 2, (a0 + a1) / 2, y0, p, y1 - y0, a1 - a0, MASS, tone);
+}
+
+/** Megastructures that turn their long side to the camera, so their holes line up. */
+export const FACING = new Set(['lattice']);
+
 /** Every megastructure, with its height range in metres. */
-export const MEGAS = { arch: [950, 1150], skyslab: [700, 850], wall: [750, 900], arcology: [500, 620] };
+export const MEGAS = { arch: [950, 1150], skyslab: [700, 850], wall: [750, 900], lattice: [640, 780] };
 /** @type {Record<keyof typeof MEGAS, Kind>} */
-export const MEGA_KINDS = { arch, skyslab, wall, arcology };
+export const MEGA_KINDS = { arch, skyslab, wall, lattice };
