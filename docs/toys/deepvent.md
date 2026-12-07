@@ -150,7 +150,6 @@ QA on 2026-12-06, in the in-app browser: Q1 to Q10 pass. Drifting asks for 28.8 
 
 - The plume does not shadow the rock. A test on 2026-12-06 showed no visible gain: the lure plane is in front of the plume.
 - Snow flakes in a shadow shaft still catch the lure light.
-- A frame can start before the shaders link, on a first load in a hidden tab. The console then logs "reading 'scene'" errors until the link ends.
 - Headless capture on Tom's PC needs `--use-angle=gl`.
 
 ## Legacy build

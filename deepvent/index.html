@@ -684,7 +684,8 @@ const lively = now => now - lastInput < 1200 || moving() || flash > 0.002;
 const asleep = now => now - lastInput > 60000;
 function frame(now) {
   raf = 0;
-  if (!visible || !gl) return;
+  // P is null until the shaders link, and after a context loss.
+  if (!visible || !P) return;
   const dt = Math.min(0.1, (now - lastT) / 1000);
   const live = lively(now);
   lastT = now;
@@ -721,7 +722,7 @@ function step(dt, now) {
 function wake() {
   // Input cuts a drifting wait short, so a gesture answers next frame.
   if (timer) { clearTimeout(timer); timer = 0; }
-  if (raf || !visible || !gl) return;
+  if (raf || !visible || !P) return;
   lastT = performance.now();
   raf = requestAnimationFrame(frame);
 }
@@ -861,9 +862,9 @@ whenVisible(stageEl, on => {
 });
 onReducedChange(v => { reduce = v; poke(); });
 onQuality(() => { if (gl) { buildSnow(); poke(); } });
-new ResizeObserver(() => { if (gl && !raf && !timer) draw(); }).observe(stageEl);
+new ResizeObserver(() => { if (P && !raf && !timer) draw(); }).observe(stageEl);
 onContextLoss(canvas, {
-  lost: () => { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer = 0; gl = null; },
+  lost: () => { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer = 0; gl = null; P = null; },
   restored: async () => { snowVao = null; flakeCount = 0; await setup(); poke(); },
   failed: () => fail.removeAttribute('hidden'),
 });
