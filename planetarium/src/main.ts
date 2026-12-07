@@ -193,6 +193,8 @@ try {
     far.update(state.world, time[state.world]);
     // On a moon, its world turns on in the sky.
     turnWorldOf(globes, state.world, sec);
+    // Titan's ground shows through its haze in the near infrared.
+    titan.see(String(ui.setting('band')?.value ?? 'off'));
     system();
     clockOn = info.clock.tick(state.world, clockState());
     rig.step(dt, pace);
