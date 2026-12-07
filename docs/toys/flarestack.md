@@ -78,7 +78,7 @@ The camera looks at lit 3D rigs, and the shared GLSL bundles run in three.js 0.1
 | `shared/daytime.js` | `dayClock`, `HOURS`, `photocell` |
 | `shared/water.js` | `WATER` (glint, noise) |
 | `shared/sky.js` | `SKY` |
-| `shared/precipfield.js` | `PRECIPFIELD`, `PF_RAIN`, `PF_SNOW` |
+| `shared/precipfield.js` | `PRECIPFIELD`, `PF_KINDS` (the Falling kinds) |
 | `shared/grade.js` | `GRADE` |
 | `shared/flare.js` | `FLARE` (veil, streak, ghosts), `flareEdge` |
 | `shared/volnoise.js` | `volTex` (built from `volnoise.ts`) |

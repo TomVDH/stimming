@@ -2,23 +2,17 @@
 // Ported from Tarp wrap's use of shared/precipfield.js.
 // The sky lights the drops; the flare lights them from far off.
 import { AdditiveBlending, HemisphereLight, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
-import { PRECIPFIELD, PF_RAIN, PF_SNOW } from '../../../shared/precipfield.js';
+import { PRECIPFIELD, PF_KINDS } from '../../../shared/precipfield.js';
 import { reduced } from '../../../shared/stim.js';
 import { flames } from './flame.ts';
 import { qs } from '../setup.ts';
 import { windAt } from './wind.ts';
 
 // What falls: each kind is a precipfield preset, a count and a light gain.
-const FALLS = {
-  rain: { ...PF_RAIN, count: 1, gain: 1 },
-  drizzle: { ...PF_RAIN, fall: 3.2, radius: 0.0004, radiusVar: 0.0003, flutter: 0.05, rate: 2, lobe: 0.85, count: 1.7, gain: 0.8 },
-  downpour: { ...PF_RAIN, fall: 9.6, radius: 0.0016, radiusVar: 0.0014, lobe: 0.78, count: 2.6, gain: 1.1 },
-  sleet: { ...PF_RAIN, fall: 5.5, radius: 0.0014, radiusVar: 0.001, flutter: 0.08, rate: 3, lobe: 0.6, expo: 1 / 40, count: 1.2, gain: 1.2 },
-  snow: { ...PF_SNOW, count: 1.5, gain: 1.5 },
-  hail: { ...PF_RAIN, fall: 14, radius: 0.004, radiusVar: 0.003, lobe: 0.3, expo: 1 / 90, count: 0.35, gain: 1.3 },
-};
-export type FallKey = keyof typeof FALLS | 'none';
-const isFall = (v: string): v is keyof typeof FALLS => v in FALLS;
+const FALLS = PF_KINDS;
+export type FallKey = keyof typeof FALLS;
+// none is no kind here: it hides the mesh.
+const isFall = (v: string): v is Exclude<FallKey, 'none'> => v !== 'none' && v in FALLS;
 
 // Every live setting; each one has a Dev row.
 // Nothing falls until Tom picks a kind.
