@@ -3,8 +3,9 @@
 title: 'Deep Field: the Cartwheel'
 status: todo
 type: task
+priority: normal
 created_at: 2026-12-07T06:37:16Z
-updated_at: 2026-12-07T06:37:16Z
+updated_at: 2026-12-07T06:46:18Z
 parent: stimming-nps0
 ---
 
@@ -24,3 +25,15 @@ Build notes: reuse ring.ts (Hoag's Object) for the outer ring; new parts for the
 - [ ] Outer ring, inner ring with dust, spokes
 - [ ] Tray glyph
 - [ ] Toy doc rows current
+
+## Tom's verdict (2026-12-06)
+
+The surface build looks bad. Tom: 'we want neat and fiercely impressive volumetrics, which we can bake after'.
+
+Direction:
+- March the ring as a volume: a thin, lopsided torus of gas and young stars, with knots and dust that have depth.
+- The spokes and the inner dust ring are volumes as well, not flat bands.
+- Bake the volume into a 3D texture after the look is approved.
+- Do not reuse the flat ring.ts surface for the Cartwheel. The Hoag ring stays as committed.
+
+The surface attempt is saved, not committed: side-session-notes/local_bc803592-6f73-404f-88c1-42502ebdd2b5/cartwheel-surface-v1.patch. It holds the spec (tilt 35, stops, offset ring, lop, 11 spokes) and the tray glyph, which can be reused.
