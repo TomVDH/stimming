@@ -31,6 +31,8 @@ const HOT: [number, number, number, number][] = [
 const HOT_C = [1, 0.32, 0.04], COOL_C = [0.55, 0.05, 0.005];
 // How fast the glow climbs its shoulder; higher fills more spots to full.
 const LAVA = 3;
+// How dark a full canopy's shadow falls on the ground.
+const SHADE = 0.45;
 // The plumes' overall brightness.
 const GLOW = 3;
 // Rayleigh's share of the plume's scatter: SO2 gas and the finest grains.
@@ -73,6 +75,9 @@ const density = (p, t, column, bend, now, then) => {
   return max(skin.add(curtain).add(haze).mul(then).add(stem).mul(curl.add(0.75)), 0).mul(edge);
 };
 
+// The vent erupts in spells; a slow noise of time turns it on and off.
+const spell = (s, seed: number, duty: number) => smoothstep(duty - 0.15, duty + 0.15, mx_noise_float(vec3(s.mul(0.015), seed, 0.5)).mul(0.5).add(0.5));
+
 // One plume: a ray march through its box, lit by the Sun.
 function plume(sun: Vector3, glow, time, colour: [number, number, number], strength: number, column: number, bend: number, seed: number, duty: number) {
   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending });
@@ -85,9 +90,7 @@ function plume(sun: Vector3, glow, time, colour: [number, number, number], stren
     const tf = max(t0, t1), far = min(min(tf.x, tf.y), min(tf.z, 4));
     const ds = far.div(STEPS).toVar();
     const t = ds.mul(ign(screenCoordinate)).toVar();
-    // The vent erupts in spells; a slow noise of time turns it on and off.
-    const spell = (s) => smoothstep(duty - 0.15, duty + 0.15, mx_noise_float(vec3(s.mul(0.015), seed, 0.5)).mul(0.5).add(0.5));
-    const now = spell(time), then = spell(time.sub(25));
+    const now = spell(time, seed, duty), then = spell(time.sub(25), seed, duty);
     // Fine dust scatters forward: Henyey-Greenstein, g 0.6.
     const c = dot(normalize(positionWorld.sub(cameraPosition)), l);
     const hg = float(0.64 * 0.5).div(pow(float(1.36).sub(c.mul(1.2)), 1.5)).add(0.5);
@@ -131,9 +134,25 @@ export function makeIo(sun: Vector3) {
   const mu0 = max(dot(normalWorld, uniform(sun)), 0.03);
   const mu = max(dot(normalWorld, normalize(cameraPosition.sub(positionWorld))), 0.03);
   const ground = texture(map, uv()).rgb;
-  material.colorNode = ground.mul(tint).mul(gain).mul(pow(mu0.mul(mu), k.sub(1)));
-  // Lava glows on the dark patera floors near each hot spot.
   const lava = uniform(LAVA), time = uniform(0), dir = normalize(positionLocal);
+  // Each canopy casts a shadow: trace toward the Sun to the canopy's mid height.
+  const sunL = normalize(modelWorldMatrixInverse.mul(vec4(uniform(sun), 0)).xyz);
+  let shade = float(1);
+  for (const [i, [la, lo, h, w, , k0, , duty]] of PLUMES.entries()) {
+    const u = vec3(Math.cos(la * DEG) * Math.cos(lo * DEG), Math.sin(la * DEG), -Math.cos(la * DEG) * Math.sin(lo * DEG));
+    const W = w / WORLDS.io.rKm, Hm = 0.55 * h / WORLDS.io.rKm;
+    const rise = dot(sunL, u);
+    const q = dir.add(sunL.mul(float(Hm).sub(dot(dir, u).sub(1)).div(max(rise, 0.05))));
+    const side = q.sub(u.mul(dot(q, u)));
+    const r = length(side).div(W);
+    // The canopy's rim casts the darkest band; its ribs break the shadow up.
+    const ring = smoothstep(0.3, 0.85, r).mul(0.5).add(0.5).mul(float(1).sub(smoothstep(0.75, 1.05, r)));
+    const ribs = mx_noise_float(side.div(W).mul(6).add(vec3(0, time.mul(-0.05), 0))).mul(0.4).add(0.8);
+    const up = smoothstep(0.02, 0.15, rise).mul(smoothstep(0.85, 1, dot(dir, u)));
+    shade = shade.mul(float(1).sub(ring.mul(ribs).mul(up).mul(spell(time.sub(25), i * 7.3 + 1.1, duty)).mul(SHADE * k0)));
+  }
+  material.colorNode = ground.mul(tint).mul(gain).mul(pow(mu0.mul(mu), k.sub(1))).mul(shade);
+  // Lava glows on the dark patera floors near each hot spot.
   // The map is linear here: dark floors read under 0.05, plains near 0.3.
   const floor = float(1).sub(smoothstep(0.02, 0.2, dot(ground, vec3(0.3, 0.55, 0.15))));
   // Io has hundreds of warm paterae: every dark floor glows a little.

@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T08:34:50Z
-updated_at: 2026-12-07T09:45:22Z
+updated_at: 2026-12-07T09:51:53Z
 parent: stimming-f492
 ---
 
@@ -27,3 +27,7 @@ A ray-marched volume per plume (Tom: volumetrics that animate): a rising stem, a
 ## Rayleigh (Tom, 2026-12-07)
 
 'proper rayleigh i nthe raymarched vplumes too', then 'Both good, commit'. Half the scatter is Rayleigh, per channel as wavelength to the -4, with its own phase; sunlight crossing the canopy loses blue.
+
+## Shadows (Tom, 2026-12-07)
+
+'add ashadows and massive scale haze to the plumes from above', then 'Shadows good, commit'. Each canopy shades the ground toward the anti-Sun side. The haze from above is next.
