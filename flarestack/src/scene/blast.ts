@@ -72,6 +72,8 @@ uniform sampler3D uVol;
 varying vec3 vP;
 float gC, gR, gRf, gAge, gPool, gMain, gRise, gWH, gWEnv;
 vec3 gF;
+// The cap's billow noise at the last soot sample; the risen fire reads it.
+vec2 gCapN;
 float fireEnv(float a) { return 0.8 * exp(-a / 0.6) + 0.9 * exp(-a / 8.0) + 0.12 * exp(-a / 40.0); }
 // Fire colour by heat: ember red, fire orange, then white hot.
 vec3 bbody(float T) {
@@ -82,8 +84,34 @@ vec3 bbody(float T) {
 ${OIL_BODY}
 ${OIL_FIRE}
 ${PLUME}
+// Hill's spherical vortex, in units of the cap radius.
+// The gas climbs the middle, rolls out over the top, sinks down the sides and comes back in below.
+vec3 capFlow(vec3 c) {
+  return 1.5 * vec3(c.x * c.y, 1.0 - 2.0 * dot(c.xz, c.xz) - c.y * c.y, c.z * c.y) * (1.0 - smoothstep(1.0, 1.4, length(c)));
+}
+// The billows at w: x is their Worley body, y the fine cells.
+vec2 billows(vec3 w) {
+  // A slow curl warp turns the ball into torn billows.
+  w += (texture(uVol, w * 0.6 + vec3(gAge * 0.006)).rgb - 0.5) * 0.4;
+  // Worley cells round each billow off, like a heap's turrets.
+  float n = 0.6 * texture(uVol, w * 0.26).b + 0.28 * texture(uVol, w * 0.6).b + 0.12 * texture(uVol, w * 1.4).r;
+  return vec2(n, texture(uVol, w * 2.6).g);
+}
+// The cap's billows roll with the flow.
+// Two noise phases ride it; each fades out before it starts again.
+vec2 capNoise(vec3 c, vec3 cs) {
+  // About 20 m/s on the surface at first; the roll slows as the cap cools.
+  vec3 v = capFlow(cs) * 0.22 * (0.4 + 0.6 * exp(-uBT / 40.0));
+  float f1 = fract(uBT / 5.0), f2 = fract(uBT / 5.0 + 0.5);
+  float wa = 1.0 - abs(2.0 * f1 - 1.0), wb = 1.0 - wa;
+  vec2 na = billows(c + vec3(0.37, 0.0, 0.11) - v * f1);
+  vec2 nb = billows(c + vec3(0.81, 0.43, 0.29) - v * f2);
+  // A plain mix flattens the noise; this blend keeps its contrast.
+  return 0.5 + ((na - 0.5) * wa + (nb - 0.5) * wb) * inversesqrt(wa * wa + wb * wb);
+}
 // The soot cloud: a cap that rises on a column. Worley cells shape every billow.
 float soot(vec3 p) {
+  gCapN = vec2(0.5);
   float t = uBT;
   vec3 q = p - uBAt;
   if (q.y < 0.0) return 0.0;
@@ -95,20 +123,17 @@ float soot(vec3 p) {
   b.xz /= 1.0 + 0.7 * spread;
   b.y *= 1.0 + 1.3 * spread;
   // The cap is flat below and round above.
-  float r = length(b * vec3(1.0, b.y < 0.0 ? 1.7 : 1.05, 1.0)) / gR;
+  vec3 cs = b * vec3(1.0, b.y < 0.0 ? 1.7 : 1.05, 1.0) / gR;
+  float r = length(cs);
   float d = 0.0;
   if (r < 1.45) {
     // Big lobes swell and sink round the ball, slowly changing.
     float lob = texture(uVol, normalize(b) * 0.33 + vec3(0.3, gAge * 0.008, 0.0)).r;
     r *= 1.0 + 0.6 * (0.55 - lob) * (0.5 + 0.5 * smoothstep(0.5, 6.0, gAge));
-    vec3 w = b / gR + vec3(0.37, -gAge * 0.02, 0.11);
-    // A slow curl warp turns the ball into torn billows.
-    w += (texture(uVol, w * 0.6 + vec3(gAge * 0.006)).rgb - 0.5) * 0.4;
-    // Worley cells round each billow off, like a heap's turrets.
-    float n = 0.6 * texture(uVol, w * 0.26).b + 0.28 * texture(uVol, w * 0.6).b + 0.12 * texture(uVol, w * 1.4).r;
-    float shape = smoothstep(0.95, 0.75, r + (0.48 - n) * 1.7) * smoothstep(1.3, 1.15, r);
+    gCapN = capNoise(b / gR, cs);
+    float shape = smoothstep(0.95, 0.75, r + (0.48 - gCapN.x) * 1.7) * smoothstep(1.3, 1.15, r);
     // Fine cells carve small lobes into each billow.
-    d = clamp(shape * (0.55 + 0.6 * texture(uVol, w * 2.6).g) - 0.12, 0.0, 1.0) * 1.4;
+    d = clamp(shape * (0.55 + 0.6 * gCapN.y) - 0.12, 0.0, 1.0) * 1.4;
   }
   // The column under the cap: Worley billows that climb.
   float ws = 50.0 + 55.0 * (1.0 - exp(-t / 6.0)) + 60.0 * exp(-q.y / 70.0);
@@ -142,7 +167,9 @@ void fireAt(vec3 p, out vec3 em, out float fd, out float vd, out float fb) {
   float cool = smoothstep(1.5, 12.0, age);
   // The noise scales with the ball, so every cell runs outward with it.
   vec3 u = qf / gRf;
-  float fn = 0.6 * texture(uVol, u * 0.9 + vec3(0.3, 0.0, age * 0.03)).r + 0.4 * texture(uVol, u * 2.3 + vec3(0.0, 0.3, age * 0.05)).g;
+  // Once risen, the fire burns in the cap's own billows, so fire and smoke roll together.
+  float fn = gCapN.x;
+  if (gRise < 1.0) fn = mix(0.6 * texture(uVol, u * 0.9 + vec3(0.3, 0.0, age * 0.03)).r + 0.4 * texture(uVol, u * 2.3 + vec3(0.0, 0.3, age * 0.05)).g, fn, gRise);
   float ball = smoothstep(1.0, 0.8, rs + (0.6 - fn) * 0.45);
   // The shock heats the outer shell at first; later the core stays hot and the skin cools.
   float front = smoothstep(0.55, 0.95, rs) * exp(-age / 0.7);
@@ -244,10 +271,12 @@ void main() {
       if (wz >= 0.0 && tt >= wz) { col += T * wf.rgb; T *= wf.a; wz = -1.0; }
       if (pz >= 0.0 && tt >= pz) { col += T * pf.rgb; T *= pf.a; pz = -1.0; }
       vec3 p = ro + rd * tt;
+      // The soot goes first: it leaves the billow noise for the fire.
+      float d = soot(p);
       vec3 em; float fd, vd, fb;
       fireAt(p, em, fd, vd, fb);
       em = em * uBFireK + poolAt(p);
-      float d = soot(p) * skin * (1.0 - 0.85 * fd);
+      d *= skin * (1.0 - 0.85 * fd);
       float ss = d * 0.014 + vd;
       float sig = (ss + fb) * mix(1.0, 1.0 - min(1.0, uBCover * 1.25), smoothstep(830.0, 980.0, p.y - uBAt.y));
       if (sig > 0.00002 || em.r > 0.0) {

@@ -2,7 +2,7 @@
 // The method follows Salmon run's fine fluid: carry, force, vorticity confinement,
 // a pressure solve, then a MacCormack step for the dye, so trails stay sharp.
 // It covers one square of sea round the close rig.
-import { ClampToEdgeWrapping, HalfFloatType, LinearFilter, Mesh, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, WebGLRenderTarget } from 'three';
+import { ClampToEdgeWrapping, HalfFloatType, LinearFilter, Mesh, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, Vector2, Vector4, WebGLRenderTarget } from 'three';
 import type { IUniform, Texture, WebGLRenderer } from 'three';
 
 // Cells per side, and the side in metres.
@@ -22,16 +22,33 @@ const HEAD = /* glsl */`
 precision highp float;
 varying vec2 vUv;
 uniform sampler2D uVel, uDye, uPrs, uDiv, uCurl, uHat;
-uniform float uDt, uBreak;
+uniform float uDt, uBreak, uLegR;
+// Each leg in the fluid's frame: xy its place, zw its speed. The waves sway it.
+uniform vec4 uLegs[4];
+// How high each wave climbs its leg, 0 to 1.
+uniform vec4 uLegC;
+// The surface drift down the wind, in m/s.
+uniform vec2 uDrift;
 const float L = ${FLUID_L.toFixed(1)}, PX = ${(1 / N).toFixed(8)}, DX = ${(FLUID_L / N).toFixed(6)};
 const int TOP = ${N - 1};
+// How open the water is at p: 0 inside a leg, 1 just off its skin. lv is that leg's speed.
+float openAt(vec2 p, out vec2 lv) {
+  float o = 1.0;
+  lv = vec2(0.0);
+  for (int i = 0; i < 4; i++) {
+    float k = smoothstep(uLegR, uLegR + 0.8, length(p - uLegs[i].xy));
+    if (k < o) { o = k; lv = uLegs[i].zw; }
+  }
+  return o;
+}
 `;
 // spill is the sea's own GLSL: spillAll(p, r) gives the breaking crest in x.
 const forceFS = (spill: string) => HEAD + spill + /* glsl */`
 void main() {
   vec2 p = (vUv - 0.5) * L;
-  // The flow carries itself, and slows down in time.
-  vec2 v = texture2D(uVel, vUv - texture2D(uVel, vUv).xy * uDt / L).xy * exp(-uDt * 0.35);
+  // The flow carries itself, and settles to the surface drift.
+  float keep = exp(-uDt * 0.35);
+  vec2 v = texture2D(uVel, vUv - texture2D(uVel, vUv).xy * uDt / L).xy * keep + uDrift * (1.0 - keep);
   // A breaking crest shoves the water forward, in uneven bursts.
   float core = spillAll(p, 0.0).x * uBreak;
   v += vec2(0.939, 0.343) * core * (0.3 + 1.7 * vn(p * 0.09 + uTime * 0.2)) * 5.0 * uDt;
@@ -57,7 +74,10 @@ const PROJECT_FS = HEAD + /* glsl */`
 void main() {
   float l = texture2D(uPrs, vUv - vec2(PX, 0.0)).r, r = texture2D(uPrs, vUv + vec2(PX, 0.0)).r;
   float b = texture2D(uPrs, vUv - vec2(0.0, PX)).r, t = texture2D(uPrs, vUv + vec2(0.0, PX)).r;
-  gl_FragColor = vec4(texture2D(uVel, vUv).xy - 0.5 * vec2(r - l, t - b), 0.0, 1.0);
+  vec2 v = texture2D(uVel, vUv).xy - 0.5 * vec2(r - l, t - b), lv;
+  // The water in a leg moves with the leg, so the flow parts round it and sheds eddies.
+  float o = openAt((vUv - 0.5) * L, lv);
+  gl_FragColor = vec4(mix(lv, v, o), 0.0, 1.0);
 }`;
 const CURL_FS = HEAD + /* glsl */`
 vec2 V(ivec2 p) { return texelFetch(uVel, clamp(p, ivec2(0), ivec2(TOP)), 0).xy; }
@@ -95,6 +115,18 @@ void main() {
   d = clamp(d, min(min(s0, s1), min(s2, s3)), max(max(s0, s1), max(s2, s3)));
   // A crest breaks in uneven patches, so the foam starts broken.
   float core = spillAll(p, 0.0).x * uBreak * (0.6 + 0.4 * vn(p * 0.11 + uTime * 0.15));
+  // The water breaks white round each leg.
+  for (int i = 0; i < 4; i++) {
+    vec2 o = p - uLegs[i].xy, rel = uLegs[i].zw - uDrift;
+    float r = length(o), sp = length(rel);
+    float ring = smoothstep(uLegR - 0.3, uLegR + 0.4, r) * smoothstep(uLegR + 5.5, uLegR + 1.0, r);
+    // The leg shoves the water on its leading face; a fast surge breaks it.
+    float surge = smoothstep(0.1, 0.8, sp) * (0.3 + 0.7 * max(dot(o / max(r, 0.01), rel / max(sp, 0.01)), 0.0));
+    // A crest climbs the leg and falls back as foam all round it; small waves always slap it.
+    float lap = max(max(surge, uLegC[i]), 0.3);
+    // The white comes in broken bursts, never as a clean ring.
+    core = max(core, ring * lap * smoothstep(0.35, 0.75, vn(o * 0.5 + vec2(uTime * 0.9, -uTime * 0.6))));
+  }
   // New streak dye from moving noise; a breaking crest renews it fast.
   float src = vn(p * 0.35 + vec2(uTime * 0.11, uTime * 0.07)) * 0.6 + vn(p * 1.1 - uTime * 0.23) * 0.4;
   d.g = mix(d.g, src, clamp(uDt * (0.05 + 2.0 * core), 0.0, 1.0));
@@ -115,6 +147,8 @@ export function createFoamFluid(renderer: WebGLRenderer, spill: string, uTime: I
     uPrs: { value: null as Texture | null }, uDiv: { value: div.texture as Texture },
     uCurl: { value: curl.texture as Texture }, uHat: { value: hat.texture as Texture },
     uDt: { value: 0 }, uBreak: { value: 0 }, uTime,
+    uLegs: { value: [0, 1, 2, 3].map(() => new Vector4(1e4, 1e4, 0, 0)) }, uLegC: { value: new Vector4() },
+    uLegR: { value: 0 }, uDrift: { value: new Vector2() },
   };
   const mat = (fragmentShader: string) => new ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms: u, depthTest: false, depthWrite: false });
   const force = mat(forceFS(spill)), diverge = mat(DIV_FS), jacobi = mat(JACOBI_FS), project = mat(PROJECT_FS), dye = mat(dyeFS(spill));
@@ -130,6 +164,9 @@ export function createFoamFluid(renderer: WebGLRenderer, spill: string, uTime: I
   };
   return {
     texture: () => dyeA.texture as Texture,
+    // The legs, their climb and the drift: the sea sets them before each step.
+    legs: u.uLegs.value, climb: u.uLegC.value, drift: u.uDrift.value,
+    setLegR(r: number) { u.uLegR.value = r; },
     // One step of sea time; breakK is how much the rollers break.
     step(dt: number, breakK: number) {
       if (dt <= 0) return;

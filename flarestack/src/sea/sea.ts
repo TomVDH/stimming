@@ -1,6 +1,6 @@
 // The sea: a ring mesh under the camera, shaped by a live FFT ocean.
 // The ocean follows Buoy Business; the mirror and the glint come from the shared water bundle.
-import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector3, Vector4 } from 'three';
 import type { Texture, WebGLRenderer } from 'three';
 import { WATER } from '../../../shared/water.js';
 import { createFFT } from './fft.ts';
@@ -245,6 +245,24 @@ export function rollerHeight(x: number, z: number) {
   return h;
 }
 
+// The near rig's legs on the sea: x and z in metres, and their radius.
+let legXZ: [number, number][] = [], legR = 0;
+export function seaLegs(xz: [number, number][], r: number) { legXZ = xz; legR = r; }
+// Where the rollers carry the water that stands at a leg, and how fast; it matches roller() in the shader.
+// The foam lives where the water rests, so the leg sways in the foam's frame.
+function legSway(x: number, z: number, t: number, out: Vector4) {
+  let sx = 0, sz = 0, vx = 0, vz = 0, h = 0;
+  for (const [dx, dz, len, rel] of ROLLERS) {
+    const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z, ph = k * run - om * t;
+    const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
+    const along = 0.75 + 0.25 * Math.sin(k * 0.21 * (dx * z - dz * x) + len * 1.7);
+    const a = seaU.uHero.value * rel * grp * along, side = -1.6 * a * Math.sin(ph), sv = 1.6 * a * om * Math.cos(ph);
+    sx += dx * side; sz += dz * side; vx += dx * sv; vz += dz * sv; h += a * Math.cos(ph);
+  }
+  out.set(x - sx, z - sz, -vx, -vz);
+  return h;
+}
+
 let fft: ReturnType<typeof createFFT> | null = null;
 let fluid: ReturnType<typeof createFoamFluid> | null = null;
 // Runs the wave transform for this frame; call it before the scene draws.
@@ -285,6 +303,15 @@ export function runSea(renderer: WebGLRenderer) {
   lastT = t;
   seaU.uFoamMap.value = fft.foam();
   const dt = Math.max(0, t - lastT0);
-  fluid!.step(dt, seaU.uBreak.value);
+  // The legs: a wave that climbs past half its height breaks white round the leg.
+  const f = fluid!;
+  f.setLegR(legR);
+  legXZ.forEach(([x, z], i) => {
+    const h = legSway(x, z, t, f.legs[i]) / Math.max(0.4, seaU.uHero.value);
+    f.climb.setComponent(i, Math.min(1, Math.max(0, (h - 0.35) / 0.5)));
+  });
+  // Wind and waves drift the surface slowly down the wind.
+  f.drift.set(0.939, 0.343).multiplyScalar(0.15 + 0.5 * weather);
+  f.step(dt, seaU.uBreak.value);
   seaU.uFluid.value = fluid!.texture();
 }

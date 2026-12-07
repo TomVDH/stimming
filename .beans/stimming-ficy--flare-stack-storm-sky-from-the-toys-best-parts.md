@@ -3,8 +3,9 @@
 title: 'Flare stack: storm sky from the toys'' best parts'
 status: todo
 type: task
+priority: normal
 created_at: 2026-12-06T21:40:33Z
-updated_at: 2026-12-06T21:40:33Z
+updated_at: 2026-12-07T00:58:04Z
 parent: stimming-dx20
 ---
 
@@ -15,5 +16,8 @@ Tom, 2026-12-06: the weather, the storm sky first. Other toys (Tornado alley, Wi
 - [ ] W3 Far rain shafts (Window seat rainShaft), slanted down the wind, lit by flashes and flares
 - [ ] W4 Near rain without scratches: deeper box, drops show where light falls (Frietkot)
 - [ ] W5 Lightning in the deck: Window seat's flash term, gasgiant bolts.js timing (two strokes at most), Wheat makeChannel bolt
+- [x] Foam breaks white round the near rig's legs; the legs part the foam flow (Tom: "foam breakage by where the pillars of the rig are in the water")
 - [ ] W6 Spray off the crests in high wind (Wind farm spray veil)
 - [ ] Lifts: shared/stormdeck.ts, shared/rainshaft.ts, shared/flash.ts, each its own bean after Tom's yes
+
+Tom, 2026-12-06: "we want seriously extreme weather -- water spray -- good water effects here".

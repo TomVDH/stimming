@@ -2,12 +2,12 @@
 import { Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { dayClock, HOURS, photocell } from '../../../shared/daytime.js';
 import { qs, saved } from '../setup.ts';
-import { buildRig, lampLevel } from './rig.ts';
-import { sea, seaU, seaWeather } from '../sea/sea.ts';
+import { buildRig, lampLevel, LEG } from './rig.ts';
+import { sea, seaLegs, seaU, seaWeather } from '../sea/sea.ts';
 import { sky, skyU } from './sky.ts';
 import { flames } from './flame.ts';
 import { grain } from '../post/grain.ts';
-import { flareU, lensFlare } from '../post/flare.ts';
+import { flareU, lensFlare, pilotFlare, pilotU } from '../post/flare.ts';
 import { flareEdge } from '../../../shared/flare.js';
 import { reduced } from '../../../shared/stim.js';
 import { TUNE } from '../tune.ts';
@@ -19,6 +19,8 @@ export const camera = new PerspectiveCamera(38, 1, 1, 30000);
 
 export const rig = buildRig();
 scene.add(rig.group);
+// The near rig's legs break the foam; the rig stands square to the world.
+seaLegs([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => [rig.group.position.x + sx * LEG.x, rig.group.position.z + sz * LEG.z]), LEG.r);
 // The far rig is always distant: 4.5 km at least (Tom, 2026-11-30).
 export const farRig = buildRig({ far: true });
 // Three distances in km, on one bearing; the Settings sheet picks one.
@@ -35,7 +37,7 @@ setFar(far0);
 farRig.group.rotation.y = 0.7;
 scene.add(farRig.group);
 
-scene.add(sea, sky, blastMesh, boltMesh, lensFlare, grain);
+scene.add(sea, sky, blastMesh, boltMesh, lensFlare, pilotFlare, grain);
 
 // How bright the sun or the moon stands in the sea's mirror.
 const KEY_GAIN = 6;
@@ -50,7 +52,10 @@ const WRECK_LIGHT = 10;
 const HAZE_GLOW = 0.026;
 // The lens flare's colour gain at the fire's steady light.
 const FLARE_GAIN = 0.35;
+// The pilot flare's colour gain; the dark brings it up.
+const PILOT_GAIN = 0.12;
 const aim = new Vector3();
+const smooth = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 const key = new DirectionalLight(0xffffff, 1);
 const fill = new HemisphereLight(0xffffff, 0x0a0d10, 1);
 scene.add(key, key.target, fill);
@@ -123,6 +128,20 @@ export function applyDay() {
     skyU.uSFlamePos.value[i].copy(f.pos);
     skyU.uSFlameCol.value[i].set(f.color.r, f.color.g, f.color.b).multiplyScalar(FLAME_GLOW * f.level);
   });
+  // The near rig's pilot flame puts a small flare on the lens.
+  const p = flames[0];
+  pilotFlare.visible = false;
+  if (p) {
+    aim.copy(p.pos).project(camera);
+    const u = aim.x * 0.5 + 0.5, v = aim.y * 0.5 + 0.5;
+    pilotU.uFSrc.value.set(u, v);
+    pilotU.uFAsp.value = camera.aspect;
+    pilotU.uFEdge.value = flareEdge(u, v);
+    pilotU.uFCol.value.set(p.color.r, p.color.g, p.color.b).multiplyScalar(PILOT_GAIN * p.level * (1 - 0.6 * Math.min(1, d.level)));
+    pilotU.uFSize.value = 0.25;
+    pilotU.uFK.value.set(1.5, 0.25, 0.6);
+    pilotFlare.visible = aim.z < 1;
+  }
   // The blast: the far rig lists and sinks, and the fireball takes its light slot.
   const bt = blast.t, gone = sink(bt), far = farRig.group;
   far.position.y = -130 * gone;
@@ -154,15 +173,16 @@ export function applyDay() {
     skyU.uSHazeCol.value.set(1, 0.4, 0.12).multiplyScalar(HAZE_GLOW * light);
     aim.copy(skyU.uSFlamePos.value[1]).project(camera);
     const u = aim.x * 0.5 + 0.5, v = aim.y * 0.5 + 0.5;
-    // Reduced motion keeps the flare at the fire's steady light: no flash.
-    const k = Math.min(reduced() ? 1.2 : 4, light / 16);
+    // The flare is the flash only; the fire under the smoke flares no more.
+    // Reduced motion has no flash, so no flare.
+    const k = reduced() ? 0 : Math.min(4, light / 16) * (1 - smooth(1, 5, bt));
     flareU.uFSrc.value.set(u, v);
     flareU.uFAsp.value = camera.aspect;
     flareU.uFEdge.value = flareEdge(u, v);
     flareU.uFCol.value.set(1, 0.55, 0.22).multiplyScalar(FLARE_GAIN * k);
     flareU.uFSize.value = 0.5 + 0.25 * k;
     flareU.uFK.value.set(4, 1.6, 2.5);
-    lensFlare.visible = aim.z < 1 && light > 0.05;
+    lensFlare.visible = aim.z < 1 && k > 0.01;
     // The fire warms the fill light on both rigs.
     fill.color.lerp(WARM, Math.min(0.6, blastLight(bt) * 0.05));
     fill.intensity = 1.2 + Math.min(1.5, blastLight(bt) * 0.08);

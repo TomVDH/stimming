@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:40:32Z
-updated_at: 2026-12-07T00:44:07Z
+updated_at: 2026-12-07T00:58:04Z
 parent: stimming-6iu3
 ---
 
@@ -22,4 +22,5 @@ Tom, 2026-12-06, after B1: "fire ejecta and depris -- better dynamic lighting an
 
 - [ ] B4 Fire ejecta and debris
 - [x] B5 Better dynamic light and glow in the sky: the cloud base at about a tenth of the fire's brightness, a haze glow that fills the sky, the shared lens flare (post/flare.ts); Tom: "Yes, push it"
+- [x] B7 The flare is the flash only; the cap rolls smoky and fiery Worley billows (Hill's vortex flow); a small flare on the near pilot flame (Tom: "the flare is too bright in the mushroom cloud", "the fire doesnt have a flare")
 - [ ] B6 A shockwave that reaches the camera (see stimming-6iu3 step 5)
