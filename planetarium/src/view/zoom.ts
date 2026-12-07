@@ -5,6 +5,8 @@
 // Past 2 the full view pulls back: z 6 is 32 times farther.
 export const NOTCH = 2;
 export const Z_MAX = 6;
+// The boot lands on the most zoomed-in stop for now (Tom, 2026-12-06).
+export const HOME = 0;
 export const VIEWS = ['long', 'wide', 'full'] as const;
 export type ViewName = typeof VIEWS[number];
 

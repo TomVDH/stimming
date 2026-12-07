@@ -2,7 +2,7 @@
 // The crest views zoom through four stops, with the night-side swing and the sway.
 // Every input sets a target; two critically damped followers carry the view, as Star Chart.
 import { reduced } from '../../../shared/stim.js';
-import { NOTCH, Z_MAX, clamp, distanceFor, ease, eyeDir, follow, glide, orbitScale, pullBack, sinkTo, weights } from './zoom.ts';
+import { HOME, NOTCH, Z_MAX, clamp, distanceFor, ease, eyeDir, follow, glide, orbitScale, pullBack, sinkTo, weights } from './zoom.ts';
 import type { View } from './view.ts';
 
 // One framing: the phase angle and lens in degrees.
@@ -59,7 +59,7 @@ export function makeRig(o: {
   onMove?: (z: number, to: number) => void;
   onArrive?: (from: number) => void;
 }) {
-  const z0 = reduced() ? NOTCH : Z_MAX;
+  const z0 = reduced() ? HOME : Z_MAX;
   const cam = {
     z: z0, aim: z0, to: z0, from: z0,
     v: 0, va: 0, moving: false,
@@ -223,9 +223,9 @@ export function makeRig(o: {
     // L steps long lens, full, wide, then round again, from the stop's own eye.
     // In the plain orbit, L goes back to the full view.
     lens() { home(); springTo(o.orbit() || cam.to < 0.5 ? NOTCH : cam.to > 1.5 ? 1 : 0); },
-    // Glides in to the full view on an even S-curve.
+    // Glides in to the home stop on an even S-curve.
     glideIn() {
-      springTo(NOTCH);
+      springTo(HOME);
       if (cam.moving) cam.glide = { from: cam.z, t0: performance.now() };
     },
     // Steps the rig; true while the zoom or the drag needs every frame.

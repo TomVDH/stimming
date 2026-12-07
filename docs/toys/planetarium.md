@@ -74,7 +74,7 @@ Two views, picked by Dev › Zoom › Views (Tom, 2026-12-06: plain controls for
 - Swing: between stops the eye swings round the world, away from the Sun, to the stop's phase angle. It sinks toward the equator plane on the full view's side, so Saturn's ring face does not flip.
 - Sizes and lenses blend on a log scale. A view offset places the world's centre.
 - Sway: a slow two-sine drift, full at the long lens, half at wide, none on the full view. Off under reduced motion.
-- Glide in: each visit opens at ×32 and glides in over 6.5 s on an S-curve, 400 ms after the intro. The card plays 2 s after it lands.
+- Glide in: each visit opens at ×32 and glides in over 6.5 s on an S-curve, 400 ms after the intro. It lands on the most zoomed-in stop for now, z 0 (Tom, 2026-12-06: 'default max zoom in for planetarium for now -- adjust on the bar'): near ×13.9 in the plain orbit, the long lens in the crest views. The rail's mark stands at its left end. Reduced motion starts there at once. The card plays only on the full view, so it does not play at start-up.
 - The card plays on each arrival at the full view, except the same world's card from far out or a small wobble.
 - Orbit: the drag adds an offset to the stop's eye, round the orbit plane's pole and toward it. The wheel and pinch keep it; L and the rail ease it home the short way in about 2 s.
 
@@ -123,7 +123,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/sound.ts` | 152 | The space rumble from Star Chart: the rendered loop, the echo hall, the idle cut |
 | `src/view/view.ts` | 92 | Renderer, scene, the Sun's light; places the camera from a pose |
 | `src/view/post.ts` | 66 | The final pass: the scene, three's output step, then Star Chart's colour split and film grain |
-| `src/view/zoom.ts` | 83 | The zoom's maths: stop weights, pull back, the orbit's scale, followers, glide, swing, lens distance |
+| `src/view/zoom.ts` | 85 | The zoom's maths: stop weights, pull back, the orbit's scale, followers, glide, swing, lens distance |
 | `src/view/rig.ts` | 253 | The camera rig: the plain orbit and zoom, or the crest views' stops, swing and sway; glide in |
 | `src/view/input.ts` | 66 | Drag, wheel and pinch on the stage |
 | `src/world/bodies.ts` | 54 | The worlds' sizes, shapes, tilts, days, distances and axes; each world's moons |
@@ -217,7 +217,7 @@ Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-
 | Slow-frame step | `detail()`, one rung |
 | Idle | The loop and three's frame clock stop 60 s after the last input, after a 2 s ease; hidden, at once. The turn clock holds drift frames while it shows |
 | Reduced motion | No turn, no sway; the world stands still; T shows no clock; the zoom jumps; a visit opens on the full view |
-| Start-up | The renderer starts (20 s deadline on drawn frames), the scene compiles; shell default load line. Earth's and the Moon's maps load beside the renderer start; without them that globe stays grey. 400 ms after the intro the view glides in from ×32 |
+| Start-up | The renderer starts (20 s deadline on drawn frames), the scene compiles; shell default load line. Earth's and the Moon's maps load beside the renderer start; without them that globe stays grey. 400 ms after the intro the view glides in from ×32 to the most zoomed-in stop |
 | Measured | Not yet |
 
 ## State and storage
