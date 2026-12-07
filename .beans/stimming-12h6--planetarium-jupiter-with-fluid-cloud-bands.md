@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T04:04:37Z
-updated_at: 2026-12-07T05:44:45Z
+updated_at: 2026-12-07T07:32:38Z
 parent: stimming-f492
 ---
 
@@ -36,4 +36,4 @@ Jupiter joins the tray's Giants group next to Saturn: true radius, tilt (3.13 de
 - [x] Tom judges the spinning ovals live
 
 - [x] Fluid steps blended (flow.last); paint every frame; Tom: 'smoothing is good i think'
-- [ ] Jupiter row in airlooks.ts once the shared air shell lands (Tom's Rayleigh and scattering ask)
+- [x] Jupiter row in airlooks.ts (Tom's Rayleigh and scattering ask); Tom: 'Looks right, commit'

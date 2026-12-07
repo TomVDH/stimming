@@ -22,11 +22,22 @@ export const EARTH_RAY: RGB = [0.0464, 0.108, 0.265];
 // CO2 scatters 2.45 times as much as air, per molecule.
 // The upper haze: sulfuric acid droplets near 0.25 um, white with a blue lean.
 const R_VENUS = 6051.8;
+// Jupiter over its ammonia cloud tops, near 0.6 bar of hydrogen and helium.
+// H2 scatters a fifth as much as air, per molecule.
+// A bar of H2 holds 5 times the molecules of a bar of air.
+// The scale height near 120 K is about 22 km.
+// The haze: small, faintly yellow particles over the clouds.
+const R_JUPITER = 71488;
 export const AIR_LOOKS: Partial<Record<WorldId, AirLook>> = {
   venus: {
     top: 40 / R_VENUS,
     ray: EARTH_RAY.map(v => v * 0.0625) as RGB, hRay: 5.5 / R_VENUS,
     mie: 0.15, mieColour: [0.86, 0.92, 1], g: 0.65, hMie: 4.5 / R_VENUS,
+  },
+  jupiter: {
+    top: 110 / R_JUPITER,
+    ray: EARTH_RAY.map(v => v * 0.6) as RGB, hRay: 22 / R_JUPITER,
+    mie: 0.12, mieColour: [1, 0.94, 0.84], g: 0.65, hMie: 25 / R_JUPITER,
   },
 };
 
