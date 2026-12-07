@@ -140,7 +140,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/ui/info.ts` | 48 | The card and the article, from the catalog kit |
 | `src/ui/lookback.ts` | 65 | The look-back line: the card's figure, from now to the Big Bang |
 | `src/facts.ts` | 90 | The card and article facts per object, with sources |
-| `src/articles.ts` | 5 | The article texts (none yet) |
+| `src/articles.ts` | 51 | The article texts: our own words from each Wikipedia article, fun facts, other names |
 | `src/sound.ts` | 229 | The space rumble: Star Chart's bed, the zoom mix, the idle cut |
 <!-- /gen:files -->
 

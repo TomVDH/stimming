@@ -22,7 +22,7 @@ const W = 'https://en.wikipedia.org/wiki/';
 const ENTRIES: Record<string, Entry> = {
   milkyway: {
     type: 'barred spiral galaxy', place: 'SB(rs)bc', latin: null, kpc: null, light: 0, ago: null,
-    rows: [['size', '87,400 ly across'], ['mass', '1.15 × 10¹² M☉'], ['distance', 'the Sun is about 26,000 ly from its centre'],
+    rows: [['size', '87,400 ly across'], ['mass', '1.15 × 10¹² M☉'], ['distance', 'the Sun is about 27,000 ly from its centre'],
       ['stars', '100 to 400 billion']],
     wiki: W + 'Milky_Way',
   },
@@ -37,12 +37,12 @@ const ENTRIES: Record<string, Entry> = {
     wiki: W + 'Pinwheel_Galaxy',
   },
   m87: {
-    type: 'giant elliptical galaxy', place: 'E0', latin: 'Virgo A, NGC 4486', kpc: 40.55, light: 53.5e6, ago: '53.5 million years ago',
+    type: 'supergiant elliptical galaxy', place: 'E0', latin: 'Virgo A, NGC 4486', kpc: 40.55, light: 53.5e6, ago: '53.5 million years ago',
     rows: [['size', '132,000 by 105,000 ly'], ['mass', '2.4 × 10¹² M☉ within 104,000 ly of its centre'], ['distance', '53.5 million ly']],
     wiki: W + 'Messier_87',
   },
   ic1101: {
-    type: 'supergiant elliptical galaxy', place: 'cD', latin: 'UGC 9752', kpc: 169.61, light: 1.07e9, ago: 'about 1.07 billion years ago',
+    type: 'supergiant lenticular galaxy', place: 'cD', latin: 'UGC 9752', kpc: 169.61, light: 1.07e9, ago: 'about 1.07 billion years ago',
     rows: [['size', '403,000 to 553,000 ly across'], ['distance', '1.13 billion ly, redshift 0.078']],
     wiki: W + 'IC_1101',
   },

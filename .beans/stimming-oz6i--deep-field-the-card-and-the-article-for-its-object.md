@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T06:44:06Z
-updated_at: 2026-12-07T06:49:37Z
+updated_at: 2026-12-07T06:53:48Z
 parent: stimming-f492
 ---
 
@@ -15,7 +15,7 @@ Deep Field adopts the catalog kit card and article (`stimming-0gb2`, last step).
 
 - [x] Card: the Milky Way as compare, rows size, mass, distance; the look-back line as the figure; Tom judges
 - [ ] Spiral glyph for the compare mark (kit change; Tom's yes first)
-- [ ] Article texts from each object's Wikipedia article; Tom judges
+- [x] Article texts from each object's Wikipedia article; Tom judges
 - [ ] Photos and charts: Tom's yes, licence and CREDITS.md row per file
 - [ ] I opens the card; a second I opens the article; Escape shuts it
 - [ ] Docs: docs/toys/deepfield.md; bean stimming-0gb2 ticked
