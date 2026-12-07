@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-06T22:01:02Z
+updated_at: 2026-12-07T05:19:53Z
 parent: stimming-f492
 ---
 
@@ -24,3 +24,5 @@ Worktree and PR, with `/code-review` before merge (`shared/AGENTS.md`).
 
 - Three shots drafted: Dish, Dome, Helmet. Tom picked Dish. Dome and Helmet stay in `SHOTS` as alternates, as other series keep theirs.
 - `docs/toys/starchart.md` line 5 names Vistas. Another session has edits in that file on main, so the fix goes in after the merge, as a hunk through `tools/commit.sh`.
+
+- Galaxy returns to After dark (Tom, 2026-12-06), in `stimming-ztl7`, on this branch.
