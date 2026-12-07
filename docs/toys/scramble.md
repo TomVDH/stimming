@@ -170,7 +170,7 @@ None.
 | Phone | The lens spans the narrow side, so the junction stays in the middle; the bar and its sheets fit 375 px |
 | Errors | A failed sim step still draws the frame and keeps the loop |
 | Start-up | Shell default |
-| Measured | Not yet |
+| Measured | 2026-12-06, in-app pane on the dev Mac, Ginza at dusk, 2016 x 1504 px: first frame at 0.6 s warm; one render 6.1 ms median, 12.2 ms p90; the loop holds its 30 fps. Own files 0.76 MB (code 124 KB, eight sites 632 KB). A phone is not measured |
 
 ## State and storage
 
@@ -195,7 +195,12 @@ None.
 ## Known issues
 
 - Buildings mapped as OSM relations are missing (`stimming-kdwr`).
-- No favicon yet: `shared/favicons/scramble.png` returns 404 until Tom runs `tools/favicons.mjs`.
+- No menu icon yet: `shared/menu/icons/scramble.js` returns 404 and the annex shows a blank emblem until the Slate tile lands (`stimming-kdwr`).
+- No favicon yet: `shared/favicons/scramble.png` returns 404 until Tom runs `tools/favicons.mjs` after the icon (`stimming-kdwr`).
+- Causeway Bay and Saint-Lambert get cars on one axis only; Keyserlei's Leien carry cars northbound only (`stimming-kdwr`).
+- Saint-Lambert has 3 zebras; OSM maps the junction box only in part (`stimming-kdwr`).
+- Walkers keep left at every junction, also where traffic keeps right (`stimming-kdwr`).
+- A `?site=` QA link opens the right junction, but the Junction row shows the stored one (`stimming-kdwr`).
 
 ## Legacy build
 
