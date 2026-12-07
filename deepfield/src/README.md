@@ -12,7 +12,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/deepfield
 | `objects.ts` | The objects' specs and stops |
 | `backend.ts`, `post.ts` | WebGPU or WebGL2; bloom, grade, grain, film curve |
 | `view/` | The renderer and frame loop; the zoom maths |
-| `objects/` | The noise bake, the disc galaxy, its stars, the elliptical galaxy, the sky, the cosmic web, the edge ball, the hall of mirrors |
+| `objects/` | The noise bake, the disc galaxy, its stars, the elliptical galaxy and its jet, the sky, the cosmic web, the edge ball, the hall of mirrors |
 | `objects/beyond.ts` | The thresholds past the mirrors: the random pick, the bag |
 | `objects/beyond/` | One file per threshold; `kit.ts` builds the prop meshes |
 | `ui/` | The bar and the tray glyphs |

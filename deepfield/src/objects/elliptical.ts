@@ -11,7 +11,9 @@ import {
   AdditiveBlending, BackSide, CustomBlending, Group, InstancedBufferAttribute, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor,
   SphereGeometry, Sprite, SpriteNodeMaterial, Vector3,
 } from 'three/webgpu';
+import type { Data3DTexture } from 'three/webgpu';
 import type { Ell } from '../objects.ts';
+import { createJet, type JetPart } from './jet.ts';
 
 const TAU = Math.PI * 2;
 // Steps along each ray.
@@ -29,9 +31,9 @@ function rng(seed: number) {
   return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-export type Elliptical = { group: Group; U: Record<string, { value: number }>; fwd: Vector3 };
+export type Elliptical = { group: Group; U: Record<string, { value: number }>; fwd: Vector3; jet: JetPart | null };
 
-export function createElliptical(e: Ell, count: number, seed: number): Elliptical {
+export function createElliptical(e: Ell, count: number, seed: number, noise: Data3DTexture): Elliptical {
   const U = {
     // tau: the turn so far, in base turns. px: radians per pixel.
     tau: uniform(0), px: uniform(0.001),
@@ -151,5 +153,7 @@ export function createElliptical(e: Ell, count: number, seed: number): Elliptica
 
   const group = new Group();
   group.add(mesh, points);
-  return { group, U, fwd };
+  const jet = e.jet ? createJet(e.view, e.jet, noise) : null;
+  if (jet) group.add(jet.mesh);
+  return { group, U, fwd, jet };
 }

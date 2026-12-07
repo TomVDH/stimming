@@ -95,7 +95,7 @@ try {
   // Ellipticals need no bake.
   const ells = new Map<string, Elliptical>();
   OBJECTS.filter(o => o.spec.kind === 'ell').forEach((o, i) => {
-    const e = createElliptical(o.spec as Ell, gl ? 30000 : 80000, 307 + i * 7919);
+    const e = createElliptical(o.spec as Ell, gl ? 30000 : 80000, 307 + i * 7919, noise);
     ells.set(o.id, e);
     view.scene.add(e.group);
   });
@@ -222,6 +222,7 @@ try {
       el.U.fade.value = clamp((FULL + 1.5 - zoom.cam.z) / 1.2);
       // Closer in, the exposure falls with the frame, so the core never burns white.
       el.U.expo.value = Math.min(1, (f.hw / spec.stops.full.hw) ** EXPO_K);
+      if (el.jet) { el.jet.U.px.value = el.U.px.value; el.jet.U.time.value = beyT; }
     }
     const out = clamp((zoom.cam.z - FULL) / (OUT - FULL));
     const isWeb = obj.id === webObj.id;

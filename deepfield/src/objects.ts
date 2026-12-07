@@ -38,6 +38,11 @@ export type Web = {
   stops: { long: Frame; wide: Frame; full: Frame };
 };
 
+// A jet from the core. view: its angle to the eye. pa: its sky position angle.
+// len, knots: as seen on the sky, in kpc; knots are [place, light].
+// w0, w1: the width at the core and its growth per kpc. counter: the counter-jet's light.
+export type Jet = { view: number; pa: number; len: number; w0: number; w1: number; knots: [number, number][]; L: number; counter: number };
+
 export type Ell = {
   kind: 'ell';
   // The body's Hernquist scale, its flattening and its outer bound, in kpc.
@@ -50,6 +55,7 @@ export type Ell = {
   env: { a: number; L: number };
   // Globular clusters: how many, and their Plummer scale.
   gc: { n: number; a: number };
+  jet?: Jet;
   view: { inc: number; pa: number };
   stops: { long: Frame; wide: Frame; full: Frame };
 };
@@ -146,9 +152,14 @@ const M87: Ell = {
   kind: 'ell', a: 4.2, q: 0.95, R: 60, core: 0.04, L: 0.15, gcL: 0.22, rhl: 7.7, rt: 1.5,
   env: { a: 25, L: 0.004 },
   gc: { n: 12000, a: 12 },
+  // The jet points 17 degrees from the eye (Walker and others, 2018); sky position angle 290.
+  // It draws at 70 degrees: the toy's eye is near, so 17 would run the jet past it.
+  // K: its knots HST-1, D, A, B, C as Star Chart draws them.
+  jet: { view: 70, pa: 290, len: 1.6, w0: 0.012, w1: 0.02, knots: [[0.07, 1.2], [0.25, 0.5], [0.85, 0.5], [1.0, 1.0], [1.15, 0.8], [1.45, 0.5]], L: 0.4, counter: 0.03 },
   view: { inc: 90, pa: 0 },
   stops: {
-    long: { at: [0, 0, 0], hw: 1.2 },
+    // The jet's middle on the sky: 0.75 kpc out at position angle 290.
+    long: { at: [0.705, 0.257, 0], hw: 1.1 },
     wide: { at: [0, 0, 0], hw: 6 },
     full: { at: [0, 0, 0], hw: 24 },
   },
