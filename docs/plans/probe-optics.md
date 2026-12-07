@@ -247,11 +247,11 @@ Not built: thermal infrared. It needs heat from the scene, and the night side an
 Tom, 2026-12-06: "as part of every intro anim for every planet here -- we will emulate the first good image made of it with the probe that made it (or the msot famous one)".
 
 A draft map, for Tom to pick from. Each row is a camera and a band the module has now.
-Built: Venus (Tom, 2026-12-06: 'Venus, Mariner 10 UV'). Planetarium's First light runs the glide in through the camera, holds, then dissolves into the live view (`planetarium/src/view/firstlight.ts`).
+Built: Venus (Tom, 2026-12-06: 'Venus, Mariner 10 UV'); the Moon, Luna 3 on film, no filter (Tom: 'Moon, Luna 3'). Planetarium's First light runs the glide in through the camera, holds, then dissolves into the live view (`planetarium/src/view/firstlight.ts`).
 
 | World | First good image | Most famous | Camera and band |
 |---|---|---|---|
-| Moon | Luna 3, 1959: the far side | Lunar Orbiter, 1966: Earthrise over the Moon | Luna 3, Clear |
+| Moon | Luna 3, 1959: the far side | Lunar Orbiter, 1966: Earthrise over the Moon | Luna 3, no filter |
 | Earth | Explorer 6, 1959 | ATS-3, 1967, the first colour disc; DSCOVR EPIC | Explorer 6, Clear |
 | Venus | Mariner 10, 1974: the cloud markings in UV | The same | Mariner 10, UV 350 nm |
 | Jupiter | Pioneer 10, 1973 | Voyager 1, 1979 | Pioneer IPP |
@@ -259,4 +259,13 @@ Built: Venus (Tom, 2026-12-06: 'Venus, Mariner 10 UV'). Planetarium's First ligh
 | Uranus | Voyager 2, 1986 | The same | Voyager ISS |
 | Titan | Voyager 1, 1980: an orange haze ball | Cassini, 2004, through the haze | Cassini ISS, Near IR |
 | KELT-9b | No probe has seen it | None | None |
+
+### Reference photos
+
+| World | Photo |
+|---|---|
+| Venus | Mariner 10's first close-up, 5 Feb 1974, UV, colour-enhanced: <https://www.nasa.gov/image-article/mariner-10s-first-close-up-photo-of-venus/> |
+| Venus | PIA23791, reprocessed in 2020 from orange and UV frames: <https://www.jpl.nasa.gov/images/pia23791-venus-from-mariner-10/> |
+| Moon | Luna 3's first far-side frame, 7 Oct 1959, 03:30 UT, 63,500 km: <https://nssdc.gsfc.nasa.gov/imgcat/html/object_page/lu3_phc7.html> |
+| Moon | Luna 3's wide view of the far side: <https://nssdc.gsfc.nasa.gov/imgcat/html/object_page/lu3_phc6.html> |
 

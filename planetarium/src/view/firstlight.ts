@@ -9,6 +9,8 @@ import type { Post } from './post.ts';
 export const FIRST: Partial<Record<WorldId, { camera: string; band: string | null }>> = {
   // Mariner 10, 5 February 1974: Venus's cloud markings, first seen in UV.
   venus: { camera: 'mariner10', band: 'uv' },
+  // Luna 3, 7 October 1959: the first picture of the far side, on film.
+  moon: { camera: 'luna3', band: null },
 };
 
 // After the glide, the old picture holds this long.
