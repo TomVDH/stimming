@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:48:12Z
-updated_at: 2026-12-07T02:47:15Z
+updated_at: 2026-12-07T03:36:09Z
 parent: stimming-p0bu
 ---
 
@@ -21,7 +21,7 @@ Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood 
 - [x] 6 The lathe (rig fidelity pass; Tom judges)
 - [ ] 7 The workshop (lamp, shadows, room done; Tom cut the ambient dust as cheap; dust comes from the cut in step 4)
 - [ ] 8 Hardening (checks done, context restore fixed, slow-frame step added; Tom judges live)
-- [ ] 9 Toy doc complete; Slate tile on its own bean with Tom's yes
+- [ ] 9 Toy doc complete; Slate tile done (stimming-9lup, icon A, Tom: "A is good")
 
 ## Tom's passes, 2026-12-06
 
