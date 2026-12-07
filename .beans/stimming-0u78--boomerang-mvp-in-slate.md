@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T23:59:58Z
-updated_at: 2026-12-07T00:16:53Z
+updated_at: 2026-12-07T00:22:15Z
 parent: stimming-p0bu
 ---
 
@@ -14,7 +14,7 @@ Boomerang (idea 300): one hands-on toy in Slate. Stack type: Scene (three.js 0.1
 - [x] 1 Scaffold and the core action (stop for Tom)
 - [x] 2 The look
 - [x] 3 The feel
-- [ ] 4 Hardening and toy doc
+- [x] 4 Hardening and toy doc
 - [ ] Slate tile on its own bean with Tom's yes
 
 ## Notes

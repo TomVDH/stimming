@@ -32,6 +32,7 @@
 .stage--boomerang canvas {
   position: absolute; inset: 0; display: block; width: 100%; height: 100%;
   opacity: 0; transition: opacity 0.9s ease; touch-action: none; cursor: grab;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .stage--boomerang canvas.on { opacity: 1; }
 /* The tally, the wind and the call word; none takes the pointer. */

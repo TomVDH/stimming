@@ -81,7 +81,7 @@ for (const [a, r, h, w] of [[-1.35, 40, 10, 4.2], [-0.82, 46, 11, 4.6], [0.55, 3
 const dummy = new Object3D();
 const tint = new Color();
 // Three crown shapes break the repeat.
-const crowns = [crownGeometry(300), crownGeometry(300), crownGeometry(300)];
+export const crowns = [crownGeometry(300), crownGeometry(300), crownGeometry(300)];
 for (let k = 0; k < crowns.length; k++) {
   const mine = trees.filter((_, i) => i % crowns.length === k);
   const mesh = new InstancedMesh(crowns[k], leafMaterial, mine.length);

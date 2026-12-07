@@ -89,8 +89,10 @@ export const jolting = () => kick > 0;
 export function seatHand() {
   const { x, y } = state.pull;
   // A narrow screen moves the hand toward the middle.
-  const side = Math.max(0, Math.min(0.24, camera.aspect * 0.3 - 0.1));
-  hand.position.set(side + x * 0.18, -0.21 - y * 0.1, -0.72 + y * 0.14);
+  // A short wide screen moves the hand clear of the bar.
+  const short = camera.aspect > 1.8;
+  const side = short ? 0.48 : Math.max(0, Math.min(0.24, camera.aspect * 0.3 - 0.1));
+  hand.position.set(side + x * 0.18, (short ? -0.17 : -0.21) - y * 0.1, -0.72 + y * 0.14);
   hand.rotation.set(0.9 - y * 0.6, 0.35, -0.55 - x * 0.5);
   // The kick is one dip and a settle.
   const k = kick > 0 ? Math.sin((1 - kick / KICK) * Math.PI * 2) * (kick / KICK) * force : 0;

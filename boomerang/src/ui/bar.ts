@@ -42,7 +42,7 @@ initPage({ id: TOY, silent: true, bar: {
   reset,
   dev: [
     flightRow('radius', 'Turn radius, m', 6, 20, 0.5, 'Flight'),
-    flightRow('drag', 'Drag', 0, 0.004, 0.0001),
+    flightRow('drag', 'Drag', 0.0004, 0.004, 0.0001),
     flightRow('climb', 'Climb', 0.06, 0.2, 0.001),
     camRow('eye', 'Eye height', 1, 2.4, 0.05, 'Camera'),
     camRow('fov', 'Lens', 35, 80, 1),

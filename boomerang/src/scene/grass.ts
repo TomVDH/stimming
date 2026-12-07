@@ -43,7 +43,7 @@ function scatter(mesh: InstancedMesh, reach: number, set: () => void) {
   scene.add(mesh);
 }
 
-const tufts = new InstancedMesh(tuftGeometry(), foliage(new MeshStandardMaterial({ vertexColors: true, roughness: 1, side: DoubleSide }), 0.12), 13000);
+export const tufts = new InstancedMesh(tuftGeometry(), foliage(new MeshStandardMaterial({ vertexColors: true, roughness: 1, side: DoubleSide }), 0.12), 13000);
 scatter(tufts, 34, () => {
   dummy.scale.setScalar(0.55 + rnd() * 0.85);
   tint.setHSL(0.15 + rnd() * 0.09, 0.5, 0.17 + rnd() * 0.12);

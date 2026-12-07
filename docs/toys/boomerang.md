@@ -3,11 +3,12 @@
 <!-- gen:identity -->
 | | |
 |---|---|
-| Dutch | See `toys.json` |
-| Shelf | Slate |
+| Dutch | None |
+| Motto | None |
+| Shelf | Slate, tag "Stimmings Lab" |
 | Stage | None |
 | Series | None |
-| Accent | See `toys.json` |
+| Accent | `oklch(0.76 0.12 75)` |
 | Sound | No |
 | Legacy build | No (Classic builds are gone, 2026-11-30) |
 | Signed off | No |
@@ -83,8 +84,9 @@ A camera turns through lit 3D objects, so three.js WebGL.
 <!-- gen:shared -->
 | Module | Imports |
 |---|---|
-| `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `reduced`, `pixelRatio`, `onQuality` |
+| `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `reduced`, `onQuality` |
 | `shared/intro.js` | `intro` |
+| `shared/detail.js` | `detail` |
 <!-- /gen:shared -->
 
 Local copies of shared code: none.
@@ -110,6 +112,7 @@ Local copies of shared code: none.
 | `src/scene/trees.ts` | Leaf-card crowns and trunks |
 | `src/scene/foliage.ts` | Leaf and blade shading |
 | `src/scene/rand.ts` | The fixed seed |
+| `src/scene/trim.ts` | The cuts for a slow device |
 | `src/scene/boomerang.ts` | The flying and the held boomerang |
 | `src/scene/puff.ts` | Grass bits at a landing |
 | `src/ui/bar.ts` | The bar |
@@ -120,7 +123,7 @@ Local copies of shared code: none.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Shadow | Shadow map 2048 | three.js; leaf depth material | Sun shadows, 120 m box |
+| Shadow | Shadow map 2048, or 1024 | three.js; leaf depth material | Sun shadows, 120 m box |
 | Main | Screen | Standard materials, sky shader | The field |
 
 ### Uniforms
@@ -139,11 +142,13 @@ None.
 
 | | |
 |---|---|
-| Pixel ratio | `pixelRatio` |
-| Slow-frame step | None (step 4) |
-| Idle | The loop stops when no wind-up, flight, head turn, kick or puff is in motion |
-| Reduced motion | Slower spin, softer kick, fewer grass bits, no word movement |
-| Start-up | Shell default |
+| Pixel ratio | `detail()`; shell caps |
+| Slow-frame step | `detail()`, 3 rungs: pixel ratio; shadow 1024; half the tufts, 60% of the leaves |
+| Idle | The loop stops when no flight, head turn, kick or puff is in motion. A still wind-up draws nothing |
+| Hidden | The loop stops; a wind-up is dropped |
+| Leave | The renderer is disposed, unless the page is kept |
+| Reduced motion | Slower spin, gentler head turn, softer kick, fewer grass bits, no word movement |
+| Start-up | Shell default; the field builds behind the intro |
 | Measured | 62 fps in flight at 2016 x 1504, in-app pane, 2026-12-06 |
 
 ## State and storage
@@ -165,9 +170,15 @@ Dev rows persist through the shell.
 
 `tests/boomerang-flight.test.mjs`: return, catch window, weak and wild throws, flick, wind, aim, tap results.
 
+A change must pass: the tests, `npm run check`, a throw, a catch and a miss in the in-app pane, 1280 px, 375 x 812 and 812 x 375.
+The scene modules share one seed. A new import order moves the trees: keep the order in `main.ts`.
+
 ## Known issues
 
 - No favicon yet: `tools/favicons.mjs` launches a browser, so Tom runs it. The page logs one 404.
+- Reduced motion is not checked on a device.
+- Far out, the boomerang is hard to see against dark trees.
+- No Slate tile yet: it needs its own bean and Tom's yes (`stimming-0u78`).
 
 ## Legacy build
 

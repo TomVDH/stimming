@@ -13,7 +13,7 @@ scene.add(camera);
 export const SUN = new Vector3(-0.82, 0.25, -0.42).normalize();
 
 scene.add(new HemisphereLight(0xa9c1ee, 0x6b5428, 0.85));
-const sun = new DirectionalLight(0xffb868, 5.8);
+export const sun = new DirectionalLight(0xffb868, 5.8);
 sun.position.copy(SUN).multiplyScalar(110);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);

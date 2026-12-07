@@ -1,8 +1,14 @@
 // The thrower's head: where it looks, and the canvas size.
-import { onQuality, pixelRatio } from '../../shared/stim.js';
+import { detail } from '../../shared/detail.js';
 import { renderer, stage } from './setup.ts';
 import { camera } from './scene/world.ts';
 import { state } from './state.ts';
+
+// Slow frames step down: pixel ratio, then shadow, then grass and leaves.
+// main.ts sets the scene cuts, so the scene keeps its load order.
+let cut: (rung: number) => void = () => {};
+export const onRung = (fn: (rung: number) => void) => { cut = fn; };
+export const quality = detail({ steps: 3, settle: 2, onChange: (_level: number, rung: number) => { cut(rung); resize(); } });
 
 // Eye height, lens, rest pitch and head speed; the Dev sheet (?dev) edits these.
 export const CAM = { eye: 1.7, fov: 58, pitch: 0.02, follow: 6 };
@@ -23,7 +29,7 @@ export function aim() {
 }
 
 // Follows the boomerang; returns true while the head still moves.
-export function follow(dt: number): boolean {
+export function follow(dt: number, calm: boolean): boolean {
   const b = state.body;
   let yaw = head.yaw, pitch = head.pitch;
   if (b && (state.phase === 'flight' || state.phase === 'down')) {
@@ -34,8 +40,10 @@ export function follow(dt: number): boolean {
     }
   } else pitch = CAM.pitch;
   const dy = Math.atan2(Math.sin(yaw - head.yaw), Math.cos(yaw - head.yaw));
-  const k = 1 - Math.exp(-dt * CAM.follow);
-  head.yaw += Math.max(-TURN * dt, Math.min(TURN * dt, dy * k));
+  // Reduced motion turns the head more gently.
+  const soft = calm ? 0.5 : 1;
+  const k = 1 - Math.exp(-dt * CAM.follow * soft);
+  head.yaw += Math.max(-TURN * soft * dt, Math.min(TURN * soft * dt, dy * k));
   head.pitch += (pitch - head.pitch) * k;
   aim();
   return Math.abs(dy) > 1e-3 || Math.abs(pitch - head.pitch) > 1e-3;
@@ -46,9 +54,8 @@ export function faceFront() { head.yaw = 0; head.pitch = CAM.pitch; aim(); }
 export function resize() {
   const r = stage.getBoundingClientRect();
   const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
-  renderer.setPixelRatio(pixelRatio(w, h));
+  renderer.setPixelRatio(quality.dpr(w, h));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   aim();
 }
-onQuality(() => resize());

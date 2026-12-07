@@ -8,7 +8,7 @@ import type { WindKind } from './flight.ts';
 import { call, showTally } from './ui/hud.ts';
 import { jolt, jolting, syncBoomerang } from './scene/boomerang.ts';
 import { burst, puffing, stepPuff } from './scene/puff.ts';
-import { CAM, faceFront, follow, head } from './view.ts';
+import { CAM, faceFront, follow, head, quality } from './view.ts';
 
 // The flight runs on short steps, so the frame rate cannot bend the loop.
 const TICK = 1 / 240;
@@ -43,8 +43,10 @@ export function draw() {
 function loop(now: number) {
   state.raf = 0;
   if (!state.visible) return;
-  const dt = Math.min(0.05, (now - (state.lastT || now)) / 1000);
+  const frame = (now - (state.lastT || now)) / 1000;
+  const dt = Math.min(0.05, frame);
   state.lastT = now;
+  quality.frame(frame);
   let turning = false;
   try {
     const b = state.body;
@@ -62,11 +64,12 @@ function loop(now: number) {
         fetchTimer = window.setTimeout(fetch, FETCH * 1000);
       }
     }
-    turning = follow(dt);
+    turning = follow(dt, reduced());
     stepPuff(dt);
     syncBoomerang(dt, reduced());
   } finally { renderer.render(scene, camera); }
-  if (state.phase === 'flight' || state.phase === 'drag' || turning || jolting() || puffing()) state.raf = requestAnimationFrame(loop);
+  // A still wind-up draws nothing; each pointer move wakes one frame.
+  if (state.phase === 'flight' || turning || jolting() || puffing()) state.raf = requestAnimationFrame(loop);
 }
 
 export function wake() {
