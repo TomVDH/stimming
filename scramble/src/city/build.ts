@@ -7,6 +7,8 @@ import { findMarks, WHITE } from './marks.ts';
 import { WET, WET_GLSL } from './wet.ts';
 import { heightOf, rand } from './heights.ts';
 import { FOOT, FOOT_GLSL, footMap } from './contact.ts';
+import { findRoofItems } from './roofplace.ts';
+import { roofClutter } from './roofs.ts';
 
 // The look of each city kind; colours are sRGB hex.
 export interface Palette {
@@ -375,9 +377,12 @@ export function buildCity(site: Site, pal: Palette): City {
     group.add(m);
     return m;
   });
+  // Huts, tanks and air-con units on the roofs.
+  const roofs = roofClutter(findRoofItems(site, pal.hMin, pal.hMax));
+  group.add(roofs.group);
   return {
     group,
     surface,
-    dispose: () => { for (const m of meshes) { m.geometry.dispose(); (m.material as MeshStandardMaterial).dispose(); } },
+    dispose: () => { for (const m of meshes) { m.geometry.dispose(); (m.material as MeshStandardMaterial).dispose(); } roofs.dispose(); },
   };
 }
