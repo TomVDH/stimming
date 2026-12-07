@@ -45,7 +45,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | W, [ and ], M, T, L, scroll, drag, I |
 | Settings | Quality |
-| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Air, Clouds, Aurora, Lightning, Relief. Moon: Relief. Zoom: Views (Orbit, Crest). Sun: Flare. Card: Card style, Card (plays the card now). Post: Colour split, Halation, Lens dirt, Grain. All rows but Card persist |
+| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Air, Clouds, Aurora, Lightning, Relief. Moon: Relief. Zoom: Views (Orbit, Crest). Sun: Flare. Card: Card style, Card (plays the card now). Cameras: one row per world, Free or a cut. Post: Colour split, Halation, Lens dirt, Grain. All rows but Card and Cameras persist |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -54,7 +54,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Drag | Orbits the eye round the world; the Sun stays put, so the eye can go round to the night side. Half a turn per stage height, slower close in so the ground keeps up with the hand. The eye stays within 83° of the orbit plane, 63° at the nearest zoom. Crest views: the height stays near the stop's eye, ±20° wide, ±11° at the long lens. Released, the view stays where it is left |
 | Wheel, pinch | Zoom, the wheel inverted as Star Chart's: in to about 700 km above the ground, out to ×32. Crest views: the full view and wide hold a push (sticky stops); near a stop a magnet pulls to it |
 | Rail | A click springs to that zoom and brings back the stop's own eye |
-| Keys | W opens the world tray; [ and ] step worlds (from a moon, from its world); M opens the Moons tray; T steps the turn speed; L goes back to the full view (crest views: steps full, wide, long lens and brings back the stop's own eye); - and = zoom out and in; I shows the card, then the article; Escape shuts the article |
+| Keys | W opens the world tray; [ and ] step worlds (from a moon, from its world); M opens the Moons tray; T steps the turn speed; L goes back to the full view (crest views: steps full, wide, long lens and brings back the stop's own eye); - and = zoom out and in; I shows the card, then the article; C steps the shown world's camera cuts, then Free; Escape shuts the article |
 | Tilt | Nothing |
 
 ## Camera
@@ -113,7 +113,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 69 | The page |
-| `src/main.ts` | 220 | Boot: the view, the globes, the Earth and Moon system, the rig, the rail, the loop, the bar's handlers, the card and the clock |
+| `src/main.ts` | 261 | Boot: the view, the globes, the Earth and Moon system, the rig, the rail, the loop, the bar's handlers, the card and the clock |
 | `src/setup.ts` | 23 | The stage, the canvas, storage, the intro and its end |
 | `src/state.ts` | 15 | The picked world and turn speed |
 | `src/backend.ts` | 28 | WebGPU or WebGL2, and the start deadline |
@@ -127,6 +127,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/view/zoom.ts` | 85 | The zoom's maths: stop weights, pull back, the orbit's scale, followers, glide, swing, lens distance |
 | `src/view/rig.ts` | 253 | The camera rig: the plain orbit and zoom, or the crest views' stops, swing and sway; glide in |
 | `src/view/input.ts` | 66 | Drag, wheel and pinch on the stage |
+| `src/view/cuts.ts` | 78 | Camera cuts: each world's fixed shots and where they place the eye |
 | `src/world/bodies.ts` | 54 | The worlds' sizes, shapes, tilts, days, distances and axes; each world's moons |
 | `src/world/globe.ts` | 31 | A world's globe: shape, tilt, turn; the grey test globe until it has a surface |
 | `src/world/earth.ts` | 56 | Earth's maps and material: season blend, relief, sea glint, night lights, clouds, lightning |
@@ -145,7 +146,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/rings.ts` | 114 | Saturn's rings in TSL: a lit slab, the planet's shadow, glitter; the rings' shadow on the clouds |
 | `src/world/ringdata.ts` | 95 | Saturn's rings as numbers: optical depth, colour and dust by radius |
 | `maps/` | 3.6 MB | Earth's and the Moon's maps, 4096 × 2048 WebP; Earth's clouds 2048 × 1024 (`CREDITS.md`) |
-| `src/ui/bar.ts` | 151 | The bar, the Moons tray, the keys, the camera's and the card's Dev rows |
+| `src/ui/bar.ts` | 159 | The bar, the Moons tray, the keys, the camera's, the cuts' and the card's Dev rows |
 | `src/ui/glyphs.ts` | 37 | The tray icons |
 | `src/ui/info.ts` | 47 | The card, the article and the turn clock from the catalog kit |
 | `src/ui/orbit.ts` | 51 | The card's orbit mark: the planets' orbits on a log scale, this body's lit |
@@ -274,6 +275,7 @@ Muted by default; the shell's sound button turns it on. One layer (Tom, 2026-12-
 
 - `tests/planetarium-turn.test.mjs`: the turn rule.
 - `tests/planetarium-card.test.mjs`: the kit's ratio, compare mark and time words; the orbit scale; the card rows.
+- `tests/planetarium-cuts.test.mjs`: every world's cuts, the world's frame, the eye and aim; Saturn's eclipse in the shadow; Earthrise over the horizon.
 - `tests/planetarium-zoom.test.mjs`: stop weights, pull back, the orbit's scale and words, followers, glide, the swing's blade, lens distance.
 - `tests/planetarium-air.test.mjs`: transmittance against the optical depths, the table's mapping, the multiple-scatter table.
 - `tests/planetarium-sun.test.mjs`: the Sun's size by distance, glare and gain, its light past the limb strip by strip.

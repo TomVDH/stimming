@@ -1,6 +1,6 @@
 // Planetarium: boot. The bar loads first, so stored picks set the scene.
 import { Group } from 'three/webgpu';
-import { H, ui, tray } from './ui/bar.ts';
+import { H, ui, tray, pickWorld } from './ui/bar.ts';
 import { onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
 import { makeRail } from '../../shared/catalog/rail.js';
 import { canvas, fail, introDone, markReady, stage } from './setup.ts';
@@ -14,6 +14,7 @@ import { makeSaturn } from './world/saturn.ts';
 import { angleOf, moonAngle, moonDir, placeSystem } from './world/system.ts';
 import { makeSun } from './world/sun.ts';
 import { makeRig, type Stops } from './view/rig.ts';
+import { CUTS, poseOf, type Cut } from './view/cuts.ts';
 import { bindInput } from './view/input.ts';
 import { NOTCH, Z_MAX, orbitText, zoomText } from './view/zoom.ts';
 import { createLoop } from './loop.ts';
@@ -122,6 +123,24 @@ try {
     },
   });
 
+  // A camera cut holds its shot until L, a drag, the wheel or a world change.
+  let cut: Cut | null = null;
+  const leaveCut = () => {
+    if (!cut) return;
+    cut = null;
+    for (const w of Object.keys(CUTS)) if (ui.setting(`cut_${w}`).value !== 'free') ui.setting(`cut_${w}`).set('free', false);
+    loop.wake();
+  };
+  // The cut's eye and aim replace the rig's; its body is the Sun or a world.
+  const placeCut = (c: Cut) => {
+    const p = c.ref && c.ref !== 'sun' ? globes[c.ref].group.position : null, ref = p ?? SUN;
+    const { eye, at } = poseOf(c, axisOf(WORLDS[state.world]), [ref.x, ref.y, ref.z], p ? [p.x, p.y, p.z] : undefined);
+    const { w, open, offset } = view.frame();
+    view.place({ eye, lens: c.lens, shift: [(c.across ?? 0) * w / 2, (c.up ?? 0) * open / 2 + offset] });
+    view.camera.lookAt(...at);
+    view.camera.updateMatrixWorld();
+  };
+
   const step = (dt: number, pace: number) => {
     rate = Math.exp(Math.log(rate) + (Math.log(target()) - Math.log(rate)) * (1 - Math.exp(-dt * 2.5)));
     // The curtains move in screen time; reduced motion holds them.
@@ -139,10 +158,14 @@ try {
     system();
     clockOn = info.clock.tick(state.world, clockState());
     rig.step(dt, pace);
+    // A drag hands the view back from a cut.
+    if (cut && rig.turn.dragging) leaveCut();
+    if (cut) placeCut(cut);
     sun.update(view.camera, g.spin, WORLDS[state.world].au, state.world === 'earth' ? air : null, n('sun'));
   };
   const loop = createLoop(view, step, () => rig.busy(), () => clockOn);
   H.world = id => {
+    leaveCut();
     for (const k of Object.keys(globes) as WorldId[]) globes[k].group.visible = homeOf(k) === homeOf(id);
     system();
     rate = target();
@@ -160,11 +183,27 @@ try {
     clockOn = true;
     loop.wake();
   };
-  H.lens = () => { rig.lens(); loop.wake(); };
+  // In a cut, L goes back to the free view.
+  H.lens = () => { if (cut) leaveCut(); else rig.lens(); loop.wake(); };
   // A change of views starts again from the full view.
-  H.views = () => { notches(); rig.home(); rig.springTo(NOTCH); loop.wake(); };
+  H.views = () => { leaveCut(); notches(); rig.home(); rig.springTo(NOTCH); loop.wake(); };
   H.zoom = dz => { if (!tray()?.isOpen) { rig.zoomBy(dz); loop.wake(); } };
   H.camera = () => loop.request();
+  // A cut of another world goes to that world first.
+  H.cut = (w, id) => {
+    const c = CUTS[w]?.find(k => k.id === id);
+    if (!c) { leaveCut(); return; }
+    if (state.world !== w) { pickWorld(w); ui.setting(`cut_${w}`).set(id, false); }
+    cut = c;
+    loop.wake();
+  };
+  // C steps the shown world's cuts, then back to the free view.
+  H.cutStep = () => {
+    const list = CUTS[state.world];
+    if (!list?.length) return;
+    const next = list[(cut ? list.indexOf(cut) : -1) + 1];
+    ui.setting(`cut_${state.world}`).set(next ? next.id : 'free', true);
+  };
   H.sun = () => loop.request();
   H.post = () => { view.post.grain.value = n('grain'); view.post.setSplit(n('split')); view.post.hal.value = n('halation'); view.post.setDirt(n('dirt')); loop.request(); };
   H.earth = () => {
@@ -197,6 +236,8 @@ try {
   onReducedChange(() => loop.wake());
   bindInput(stage, canvas, rig, () => loop.wake(), () => !!tray()?.isOpen);
   for (const ev of ['pointerdown', 'keydown', 'wheel'] as const) stage.addEventListener(ev, () => loop.wake(), { passive: true });
+  // The wheel hands the view back from a cut.
+  stage.addEventListener('wheel', () => leaveCut(), { passive: true });
   // The space rumble, muted until the sound button turns it on.
   const rumble = bindRumble(stage);
   exposeQA({ view, globes, loop, info, rig, earth, moon, sun, aurora, rumble, saturn });

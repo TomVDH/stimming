@@ -6,6 +6,7 @@ import { MOONS, ORDER, WORLDS, homeOf, type WorldId } from '../world/bodies.ts';
 import { RATES } from '../turn.ts';
 import { glyph } from './glyphs.ts';
 import { CARD_STYLES } from '../../../shared/catalog/card.js';
+import { CUTS } from '../view/cuts.ts';
 
 // A world's size in the tray, on a log scale of its radius.
 const sizeOf = (rKm: number) => Math.min(1, Math.max(0, 0.25 + 0.75 * (Math.log10(rKm / 6378) + 1.15) / 2.2));
@@ -26,7 +27,7 @@ const worldLabel = () => {
 };
 
 // The scene binds these once it stands.
-export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, views() {}, zoom(_dz: number) {}, camera() {}, earth() {}, moon() {}, sun() {}, post() {} };
+export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, views() {}, zoom(_dz: number) {}, camera() {}, cut(_w: WorldId, _id: string) {}, cutStep() {}, earth() {}, moon() {}, sun() {}, post() {} };
 
 // The camera's point of view per stop, for Tom to tune under ?dev.
 // Each entry: id, label, min, max, step, value.
@@ -87,6 +88,11 @@ export const ui = initPage({ id: TOY, bar: {
     { type: 'slider', id: 'halation', group: 'Post', label: 'Halation', hint: 'The red glow film gives round bright light.', min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
     { type: 'slider', id: 'dirt', group: 'Post', label: 'Lens dirt', hint: "Smudges on the glass that catch the Sun's light.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
     { type: 'slider', id: 'grain', group: 'Post', label: 'Grain', hint: 'Film grain, even over the whole frame, still while the toy sleeps.', min: 0, max: 5, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
+    // Each world's camera cuts; C steps the shown world's.
+    ...(Object.keys(CUTS) as WorldId[]).map(w => ({
+      type: 'choice' as const, id: `cut_${w}`, group: 'Cameras', label: WORLDS[w].name, value: 'free',
+      hint: `${WORLDS[w].name}'s fixed shots. C steps them; L, a drag or the wheel goes back to Free.`,
+      options: [{ value: 'free', label: 'Free' }, ...(CUTS[w] ?? []).map(c => ({ value: c.id, label: c.label }))], onPick: (v: string) => H.cut(w, v) })),
   ],
   help: [
     ['W', 'World'],
@@ -94,6 +100,7 @@ export const ui = initPage({ id: TOY, bar: {
     ['M', 'Moons of this world'],
     ['T', 'Turn speed'],
     ['L', 'Back to the full view; Crest views: long lens, full or wide'],
+    ['C', 'Camera cuts of this world; L goes back'],
     ['scroll', 'Zoom; - and = too'],
     ['drag', 'Orbit the world'],
     ['I', 'Card; again for the article'],
@@ -135,7 +142,7 @@ function cycleRate() {
 }
 
 // W opens the world tray; [ and ] step through the worlds; Escape shuts the article.
-// L steps the stops; - and = zoom.
+// L steps the stops; C steps the cuts; - and = zoom.
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented || tray()?.isOpen) return;
   if ((e.target as Element | null)?.closest?.('input, textarea, select, .sg-sheet')) return;
@@ -144,6 +151,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape' && H.escape()) { /* The article shut. */ }
   else if (step) pickWorld(ORDER[(ORDER.indexOf(homeOf(state.world)) + step + ORDER.length) % ORDER.length]);
   else if (e.key === 'l' || e.key === 'L') H.lens();
+  else if (e.key === 'c' || e.key === 'C') H.cutStep();
   else if (e.key === '-' || e.key === '_') H.zoom(0.25);
   else if (e.key === '=' || e.key === '+') H.zoom(-0.25);
   else return;
