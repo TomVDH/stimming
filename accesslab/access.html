@@ -247,11 +247,8 @@ body.is-theatre { overflow: hidden; }
     <!-- Grammar: the left half is the subject, the right half the modifier. -->
     <!-- Three ticks mean fast and repeated. The point is Bar v3's touch point. -->
     <symbol id="g-flash" viewBox="0 0 24 16"><rect fill="currentColor" stroke="none" x="2.5" y="4" width="8" height="8"/><path d="M15 4.5v7M18 4.5v7M21 4.5v7"/></symbol>
-    <symbol id="g-taps" viewBox="0 0 24 16"><circle fill="currentColor" stroke="none" cx="6.5" cy="8" r="2"/><circle cx="6.5" cy="8" r="4.5"/><path d="M15 4.5v7M18 4.5v7M21 4.5v7"/></symbol>
     <!-- Hold: Bar v3's long press, a bar that lasts. -->
     <symbol id="g-hold" viewBox="0 0 24 16"><circle fill="currentColor" stroke="none" cx="6.5" cy="8" r="2"/><circle cx="6.5" cy="8" r="4.5"/><path d="M13.5 5.5v5M13.5 8h7M20.5 5.5v5"/></symbol>
-    <!-- Drag: a dotted path to a small target. -->
-    <symbol id="g-drag" viewBox="0 0 24 16"><circle fill="currentColor" stroke="none" cx="6.5" cy="8" r="2"/><circle cx="6.5" cy="8" r="4.5"/><path d="M12.6 8h3.6" stroke-dasharray="0.01 1.8"/><circle cx="20" cy="8" r="2.4"/><circle fill="currentColor" stroke="none" cx="20" cy="8" r="0.7"/></symbol>
     <!-- Colour: two discs that differ only in hue. -->
     <symbol id="g-colour" viewBox="0 0 24 16"><circle fill="currentColor" stroke="none" cx="9" cy="8" r="4.5"/><circle cx="15" cy="8" r="4.5"/></symbol>
     <!-- Sound: the intro's headphones, in hairline. -->
@@ -321,13 +318,12 @@ body.is-theatre { overflow: hidden; }
 </main>
 
 <script type="module">
+// The five access categories: glyph and word (Tom, 2026-12-06).
 const G = [
-  ['flash', 'Flashing'],
-  ['taps', 'Fast taps'],
-  ['hold', 'Long hold'],
-  ['drag', 'Precise drag'],
+  ['flash', 'Light'],
+  ['motion', 'Motion'],
+  ['hold', 'Hands'],
   ['colour', 'Colour'],
-  ['motion', 'Strong motion'],
   ['sound', 'Sound'],
 ];
 const $ = id => document.getElementById(id);
@@ -393,8 +389,8 @@ words($('gpuPick'), [['auto', navigator.gpu ? 'This browser: WebGPU' : 'This bro
 const TOYS = [
   ['Fireworks', 'fireworks', 'linear-gradient(100deg, oklch(0.74 0.21 20), oklch(0.9 0.18 90), oklch(0.76 0.18 300))', ['flash']],
   ['Plasma', 'plasma', 'linear-gradient(100deg, oklch(0.76 0.22 335), oklch(0.74 0.17 275))', ['flash']],
-  ['Railgun', 'railgun', 'linear-gradient(100deg, oklch(0.76 0.08 320), oklch(0.86 0.16 68))', ['flash', 'hold', 'motion']],
-  ['Domino Day', 'domino', 'linear-gradient(100deg, oklch(0.74 0.2 28), oklch(0.9 0.18 100))', ['drag', 'motion']],
+  ['Railgun', 'railgun', 'linear-gradient(100deg, oklch(0.76 0.08 320), oklch(0.86 0.16 68))', ['flash', 'motion', 'hold']],
+  ['Domino Day', 'domino', 'linear-gradient(100deg, oklch(0.74 0.2 28), oklch(0.9 0.18 100))', ['motion', 'hold']],
   ['Prism', 'prism', 'linear-gradient(100deg, oklch(0.8 0.15 30), oklch(0.85 0.15 200))', []],
   ['Galaxy', 'galaxy', 'linear-gradient(100deg, oklch(0.8 0.16 305), oklch(0.87 0.13 200))', []],
 ];

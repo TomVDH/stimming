@@ -5,7 +5,7 @@ status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T04:15:53Z
-updated_at: 2026-12-07T04:23:09Z
+updated_at: 2026-12-07T04:29:01Z
 parent: stimming-0cau
 ---
 
@@ -28,3 +28,5 @@ Note tier, shown only: Hands (motor hold, drag, keys), Colour (colour needed), S
 - Bench: `access-data.js` reads the shell table; the Feedback editor and `inventory-model.js` follow. Tests follow.
 - Docs: `docs/plans/access.md` section 0, `docs/inventory/schema.md`.
 - Pane check: Railgun reads Light, Motion, Hands on the desk and in the intro row. Tom: "Yes, commit".
+
+Icons: Tom, 2026-12-06: "go with our old style". The categories keep the hairline glyphs: Light flash, Motion motion, Hands hold, Colour colour, Sound sound. The access kit lists the five; its taps and drag glyphs go.
