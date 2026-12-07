@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gestureLimits, isFlick } from '../fruit/gesture.js';
+import { gestureLimits, isFlick } from '../fruit/src/gesture.ts';
 
 test('Fruit gesture limits remain bounded across viewports', () => {
   const phone = gestureLimits(375, 812, 'touch');

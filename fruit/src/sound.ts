@@ -1,21 +1,32 @@
 // Fruit sound: squelch, boing, the knife and the juice, the thunk on a join.
 // Raw Web Audio on the shared kit; muted until the toy's sound is on.
-import { sound } from '../shared/stim.js';
+import { sound } from '../../shared/stim.js';
+import type { audioKit } from '../../shared/stim.js';
 
-const jit = (v, k) => v * (1 + (Math.random() * 2 - 1) * k);
+type AudioKit = ReturnType<typeof audioKit>;
+interface BurstOptions {
+  f: number; f1?: number; q?: number; dur: number; lvl: number; type?: BiquadFilterType;
+  at?: number; p?: number; atk?: number;
+}
+interface ToneOptions {
+  f: number; f1: number; dur: number; lvl: number; at?: number; p?: number;
+  type?: OscillatorType; vib?: number; vibF?: number;
+}
 
-export function fruitSound(kit) {
+const jit = (v: number, k: number): number => v * (1 + (Math.random() * 2 - 1) * k);
+
+export function fruitSound(kit: AudioKit) {
   const live = () => (sound.on ? kit.live() : null);
   // Every scheduled source, so a hidden tab can stop them all.
-  const nodes = new Set();
-  const keep = n => { nodes.add(n); n.onended = () => nodes.delete(n); return n; };
-  const gain = (ac, g = 0) => { const n = ac.createGain(); n.gain.value = g; return n; };
-  const filt = (ac, type, f, q = 0.7) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
-  const pan = (ac, p) => { const n = ac.createStereoPanner(); n.pan.value = Math.max(-1, Math.min(1, p)); return n; };
+  const nodes = new Set<AudioScheduledSourceNode>();
+  const keep = <T extends AudioScheduledSourceNode>(n: T): T => { nodes.add(n); n.onended = () => nodes.delete(n); return n; };
+  const gain = (ac: AudioContext, g = 0): GainNode => { const n = ac.createGain(); n.gain.value = g; return n; };
+  const filt = (ac: AudioContext, type: BiquadFilterType, f: number, q = 0.7): BiquadFilterNode => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
+  const pan = (ac: AudioContext, p: number): StereoPannerNode => { const n = ac.createStereoPanner(); n.pan.value = Math.max(-1, Math.min(1, p)); return n; };
 
   // A burst of filtered noise, with an optional sweep.
-  function burst(ac, { f, f1 = 0, q = 1, dur, lvl, type = 'bandpass', at = 0, p = 0, atk = 0.004 }) {
-    if (!kit.noise) return;
+  function burst(ac: AudioContext, { f, f1 = 0, q = 1, dur, lvl, type = 'bandpass', at = 0, p = 0, atk = 0.004 }: BurstOptions): void {
+    if (!kit.noise || !kit.out) return;
     const t = ac.currentTime + at, s = keep(ac.createBufferSource()), g = gain(ac), b = filt(ac, type, jit(f, 0.1), q), pn = pan(ac, p);
     s.buffer = kit.noise;
     if (f1) b.frequency.exponentialRampToValueAtTime(f1, t + dur);
@@ -26,7 +37,8 @@ export function fruitSound(kit) {
     s.start(t, Math.random() * 0.5, dur + 0.05);
   }
   // A sine that glides: thumps, plops, the boing.
-  function tone(ac, { f, f1, dur, lvl, at = 0, p = 0, type = 'sine', vib = 0, vibF = 0 }) {
+  function tone(ac: AudioContext, { f, f1, dur, lvl, at = 0, p = 0, type = 'sine', vib = 0, vibF = 0 }: ToneOptions): void {
+    if (!kit.out) return;
     const t = ac.currentTime + at, o = keep(ac.createOscillator()), g = gain(ac), pn = pan(ac, p);
     o.type = type;
     o.frequency.setValueAtTime(jit(f, 0.04), t);
@@ -49,7 +61,7 @@ export function fruitSound(kit) {
 
   return {
     get busy() { return nodes.size > 0; },
-    update() {},
+    update(_dt: number, _st: unknown): void {},
     // A wet squelch; k from a light press to a full squeeze.
     squish(k = 1) {
       const ac = live(); if (!ac) return;

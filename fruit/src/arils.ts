@@ -5,17 +5,28 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createNoise3D } from 'simplex-noise';
-import { LIGHT, DENT, BEAD } from './glsl.js';
-import { rng } from './half.js';
+import { LIGHT, DENT, BEAD } from './glsl.ts';
+import { rng } from './half.ts';
+import type { Random, Uniforms, Vec3 } from './half.ts';
 
-const f = x => x.toFixed(4);
-const v3 = c => `vec3(${c.map(f).join(', ')})`;
+export interface ArilSpec { c: THREE.Vector3; r: number; loose: boolean; stretch?: number }
+interface ArilOptions {
+  axis: (a: ArilSpec, R: Random) => THREE.Vector3;
+  color: (R: Random) => Vec3; sig: (R: Random) => number;
+  stretch: [number, number]; point: number; lumpy: number; soft: number;
+  seedK: number; rs: number; seedCol: Vec3; seedCut: [Vec3, Vec3];
+  cut: number | null; scale: number; scatter: number; behind: number; deep: [number, number]; deepShade: number;
+  detail: number; bound: number; nearK: number; aoMin: number;
+}
+
+const f = (x: number): string => x.toFixed(4);
+const v3 = (c: Vec3): string => `vec3(${c.map(f).join(', ')})`;
 
 // The defaults are the pomegranate's.
-const DEF = {
-  axis: (a, R) => new THREE.Vector3(0, a.c.y, a.c.z).normalize().multiplyScalar(R() < 0.5 ? 1 : -1).add(new THREE.Vector3((R() - 0.5) * 1.2, (R() - 0.5) * 0.9, (R() - 0.5) * 0.9)).normalize(),
-  color: R => { const t = R(); return [0.72 + t * 0.2, 0.004 + t * 0.02, 0.05 + t * 0.05]; },
-  sig: R => 0.9 + R() * 0.5,
+const DEF: ArilOptions = {
+  axis: (a: ArilSpec, R: Random): THREE.Vector3 => new THREE.Vector3(0, a.c.y, a.c.z).normalize().multiplyScalar(R() < 0.5 ? 1 : -1).add(new THREE.Vector3((R() - 0.5) * 1.2, (R() - 0.5) * 0.9, (R() - 0.5) * 0.9)).normalize(),
+  color: (R: Random): Vec3 => { const t = R(); return [0.72 + t * 0.2, 0.004 + t * 0.02, 0.05 + t * 0.05]; },
+  sig: (R: Random): number => 0.9 + R() * 0.5,
   stretch: [1.38, 0.86], point: 0.3, lumpy: 0.04, soft: 0.25,
   seedK: 0.3, rs: 0.2, seedCol: [0.7, 0.45, 0.4], seedCut: [[0.62, 0.55, 0.45], [0.42, 0.24, 0.18]],
   cut: 0.004, scale: 1.2, scatter: 0.45, behind: 1, deep: [-0.11, -0.01], deepShade: 0.45,
@@ -24,7 +35,7 @@ const DEF = {
 };
 
 // The aril shader: light through the juice, a seed seen inside, a sliced cap.
-const vert = o => /* glsl */`
+const vert = (o: ArilOptions): string => /* glsl */`
 ${DENT}
 attribute vec3 aC, aSeed, aCol;
 attribute float aR, aAo, aCut, aSig;
@@ -47,7 +58,7 @@ void main() {
   vCol = aCol; vAo = aAo; vCut = aCut; vSig = aSig;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
-const frag = o => /* glsl */`
+const frag = (o: ArilOptions): string => /* glsl */`
 ${LIGHT}
 ${BEAD}
 uniform float uGlow;
@@ -100,13 +111,15 @@ void main() {
 }`;
 
 // A smooth minimum: rounds the edge where two limits meet.
-const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+const smin = (a: number, b: number, k: number): number => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
 // Build the arils of list [{ c, r, loose }] as one mesh. o sets their look.
-export function makeArils(U, list, R, opts = {}) {
+export function makeArils(U: Uniforms, list: ArilSpec[], R: Random, opts: Partial<ArilOptions> = {}): THREE.Mesh {
   const o = { ...DEF, ...opts };
   const base = mergeVertices(new THREE.IcosahedronGeometry(1, o.detail).deleteAttribute('normal').deleteAttribute('uv'));
-  const BP = base.attributes.position, nv = BP.count, ni = base.index.count;
+  const baseIndex = base.index;
+  if (!baseIndex) throw new Error('Merged aril geometry needs an index.');
+  const BP = base.attributes.position, nv = BP.count, ni = baseIndex.count;
   const n = list.length;
   const pos = new Float32Array(n * nv * 3), cen = new Float32Array(n * nv * 3), sed = new Float32Array(n * nv * 3), col = new Float32Array(n * nv * 3);
   const rad = new Float32Array(n * nv), ao = new Float32Array(n * nv), cut = new Float32Array(n * nv), sig = new Float32Array(n * nv);
@@ -137,7 +150,7 @@ export function makeArils(U, list, R, opts = {}) {
         if (k > 0.05) rr = smin(rr, (dist * a.r / (a.r + q.r) - 0.0015) / k, a.r * o.soft);
       }
       let isCut = 0;
-      if (sliced && u.x > 0.02) {
+      if (sliced && o.cut !== null && u.x > 0.02) {
         const tc = (o.cut - a.c.x) / u.x;
         if (tc < rr) { rr = tc; isCut = 1; }
       }
@@ -152,7 +165,7 @@ export function makeArils(U, list, R, opts = {}) {
       cut[j] = isCut;
       sig[j] = sg;
     }
-    for (let q = 0; q < ni; q++) idx[i * ni + q] = base.index.array[q] + i * nv;
+    for (let q = 0; q < ni; q++) idx[i * ni + q] = baseIndex.array[q] + i * nv;
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -170,7 +183,7 @@ export function makeArils(U, list, R, opts = {}) {
   // The camera and the lights, in the half's own space, before each draw.
   // It reads the mesh it draws, so a clone of the mesh updates its own uniforms.
   const inv = new THREE.Matrix4(), m3 = new THREE.Matrix3();
-  mesh.onBeforeRender = function (r, s, cam) {
+  mesh.onBeforeRender = function (this: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>, r: THREE.WebGLRenderer, s: THREE.Scene, cam: THREE.Camera): void {
     const u = this.material.uniforms;
     inv.copy(this.matrixWorld).invert();
     u.uCamL.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv);

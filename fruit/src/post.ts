@@ -1,9 +1,15 @@
 // Fruit post: the lens finish.
 // Scene to a float target, then depth of field, bloom, then ACES, vignette and grain.
 import * as THREE from 'three';
-import '../shared/flashguard-three.js';
+import '../../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+
+declare module 'three/addons/postprocessing/Pass.js' {
+  interface Pass {
+    render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget | null, readBuffer: THREE.WebGLRenderTarget, deltaTime: number, maskActive: boolean): void;
+  }
+}
 
 // Depth of field: a disc gather. Each tap counts if its own blur reaches the centre.
 const DOF = /* glsl */`
@@ -76,8 +82,8 @@ void main() {
 
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
-export function makePost(renderer) {
-  let rt = null, rtB = null, level = 1, w = 2, h = 2;
+export function makePost(renderer: THREE.WebGLRenderer) {
+  let rt: THREE.WebGLRenderTarget | null = null, rtB: THREE.WebGLRenderTarget | null = null, level = 1, w = 2, h = 2;
   const dofM = new THREE.ShaderMaterial({
     uniforms: {
       tCol: { value: null }, tDepth: { value: null }, uRes: { value: new THREE.Vector2() },
@@ -104,7 +110,7 @@ export function makePost(renderer) {
 
   return {
     // The quality level sets the taps, the samples and the bloom size.
-    resize(W, H, lv, rung) {
+    resize(W: number, H: number, lv: number, rung: number): void {
       const re = !rt || W !== w || H !== h || level !== lv;
       w = W; h = H; level = lv;
       if (re) build();
@@ -116,12 +122,14 @@ export function makePost(renderer) {
       const bk = rung >= 2 || lv === 0 ? 0.25 : 0.5;
       bloom.setSize(Math.round(w * bk), Math.round(h * bk));
     },
-    render(scene, camera, { frame = 0, focus = 5, aperture = 0.012 } = {}) {
+    render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, { frame = 0, focus = 5, aperture = 0.012 }: { frame?: number; focus?: number; aperture?: number } = {}): void {
+      if (!rt) return;
       renderer.setRenderTarget(rt);
       renderer.clear(true, true, true);
       renderer.render(scene, camera);
       let src = rt;
       if (level >= 1) {
+        if (!rtB) return;
         dofM.uniforms.uNear.value = camera.near;
         dofM.uniforms.uFar.value = camera.far;
         dofM.uniforms.uFocus.value = focus;

@@ -2,9 +2,21 @@
 // Each hair is a cubic curve on four control points, rooted on the skin.
 import * as THREE from 'three';
 import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js';
-import { LIGHT, DENT } from './glsl.js';
+import { LIGHT, DENT } from './glsl.ts';
 import { createNoise3D } from 'simplex-noise';
-import { rng } from './half.js';
+import { rng } from './half.ts';
+
+declare module 'three/addons/math/MeshSurfaceSampler.js' {
+  interface MeshSurfaceSampler { setRandomGenerator(fn: () => number): this }
+}
+import type { FruitSpec, Uniforms, Vec3 } from './half.ts';
+
+interface FuzzState { fuzz: number; sqV: number; squeeze: boolean; keySqueeze: boolean }
+interface FuzzPart {
+  hf: THREE.Group; mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
+  U: Uniforms; g: THREE.InstancedBufferGeometry; prev: THREE.Vector3; vel: THREE.Vector3;
+  flow: THREE.Vector3; flowV: THREE.Vector3; first: boolean;
+}
 
 const SEG = 5;
 // Hair counts per half for Low, Standard and High.
@@ -102,7 +114,7 @@ void main() {
 
 function strip() {
   const g = new THREE.InstancedBufferGeometry();
-  const t = [], s = [], idx = [];
+  const t: number[] = [], s: number[] = [], idx: number[] = [];
   for (let i = 0; i <= SEG; i++) for (const k of [-1, 1]) { t.push(i / SEG); s.push(k); }
   for (let i = 0; i < SEG; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(t.length * 3), 3));
@@ -112,11 +124,11 @@ function strip() {
   return g;
 }
 
-export function makeFuzz(halves, L, F) {
+export function makeFuzz(halves: THREE.Group[], L: Uniforms, F: FruitSpec) {
   const Z = F.fuzz;
-  const v3 = a => ({ value: new THREE.Vector3(...a) });
+  const v3 = (a: Vec3) => ({ value: new THREE.Vector3(...a) });
   const n = COUNT[2];
-  const parts = halves.map((hf, hi) => {
+  const parts: FuzzPart[] = halves.map((hf, hi) => {
     const skin = hf.userData.skin;
     const sampler = new MeshSurfaceSampler(skin).setRandomGenerator(rng(91 + hi * 7)).build();
     const R = rng(5 + hi * 13);
@@ -161,10 +173,10 @@ export function makeFuzz(halves, L, F) {
   return {
     get busy() { return busy; },
     dispose() { for (const pt of parts) { pt.hf.remove(pt.mesh); pt.g.dispose(); pt.mesh.material.dispose(); } },
-    setLevel(lv, rung) { level = Math.max(0, lv - (rung >= 3 ? 1 : 0)); count(); },
+    setLevel(lv: number, rung: number): void { level = Math.max(0, lv - (rung >= 3 ? 1 : 0)); count(); },
     // The pixel size at one unit of distance, for the hair width floor.
-    setPx(px) { for (const pt of parts) pt.U.uPx.value = px; },
-    step(dt, st) {
+    setPx(px: number): void { for (const pt of parts) pt.U.uPx.value = px; },
+    step(dt: number, st: FuzzState): void {
       if (Math.abs(st.fuzz - fuzz) > 1e-4 || (fuzz < 0.02) !== (st.fuzz < 0.02)) { fuzz = st.fuzz; count(); }
       fuzz = st.fuzz;
       busy = false;

@@ -1,5 +1,5 @@
 // Fruit skins use separate relief and finish profiles.
-const profiles = {
+const profiles: Record<string, { coat: number; rough: number; bloom: number; velvet: number; height: string }> = {
   lemon: { coat: 0.22, rough: 0.52, bloom: 0.02, velvet: 0, height: '-0.004 * pow(vn(p * 90.0), 3.0)' },
   mango: { coat: 0.28, rough: 0.48, bloom: 0.08, velvet: 0, height: '0.001 * vn(p * 100.0) + 0.0015 * vn(p * 15.0)' },
   avocado: { coat: 0.04, rough: 0.76, bloom: 0.08, velvet: 0, height: '0.008 * vn(p * 42.0) + 0.003 * vn(p * 90.0)' },
@@ -17,7 +17,7 @@ const profiles = {
   fig: { coat: 0.07, rough: 0.72, bloom: 0.55, velvet: 0.15, height: '0.0015 * vn(p * 85.0) + 0.002 * vn(p * vec3(12.0, 35.0, 35.0))' },
 };
 
-export function skinSurface(id) {
+export function skinSurface(id: string): string {
   const s = profiles[id] || profiles.kiwi;
   return /* glsl */`
 float skinRelief(vec3 p) { return ${s.height}; }

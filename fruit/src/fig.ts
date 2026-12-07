@@ -1,7 +1,7 @@
 // Fig: a purple teardrop, green toward the stem, with a dusty bloom.
 // Inside: a white rind round a pink-red mass of fibres and tiny seeds.
 import * as THREE from 'three';
-import { bedMesh, solidMaterial } from './half.js';
+import { bedMesh, solidMaterial } from './half.ts';
 
 const A = 0.95, B = 0.72, C = 0.72;
 
@@ -59,7 +59,7 @@ vec3 bed(vec2 f, float r, float a, inout float glow) {
   return col;
 }`;
 
-export const fig = {
+export const fig: import('./half.ts').FruitSpec = {
   id: 'fig', label: 'Fig', A, B, C,
   // The stem half draws in to a neck; the other half stays round.
   shape: (t, ph, e) => Math.pow(Math.max(0, 1 - t * t), e > 0 ? 0.3 : 0.45) * (e > 0 ? 1 - 0.72 * Math.pow(t, 1.2) : 1 + 0.06 * t),

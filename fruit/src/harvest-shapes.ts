@@ -1,5 +1,5 @@
 // Both halves sample one continuous fruit-space surface.
-export function harvestShape(id, t, ph, e) {
+export function harvestShape(id: string, t: number, ph: number, e: number): number {
   const x = (e > 0 ? 1 : -1) * t;
   const a = e > 0 ? -ph : ph;
   const envelope = Math.sqrt(Math.max(0, 1 - t*t));

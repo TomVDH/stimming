@@ -1,10 +1,10 @@
 // Starfruit: long, waxy and golden, with five deep ridges; its slice is a star.
 import * as THREE from 'three';
-import { bedMesh, solidMaterial } from './half.js';
+import { bedMesh, solidMaterial } from './half.ts';
 
 const A = 1.05, B = 0.72, C = 0.72;
 // The star: a ridge at every fifth of a turn. Even in the angle, so the halves meet.
-const star = ph => 0.5 + 0.5 * Math.pow(0.5 + 0.5 * Math.cos(5 * ph), 1.5);
+const star = (ph: number): number => 0.5 + 0.5 * Math.pow(0.5 + 0.5 * Math.cos(5 * ph), 1.5);
 
 // The cut: translucent golden flesh at two depths, a pale star core with a vein
 // out along each arm, faint walls between the arms, small seeds round the core.
@@ -58,7 +58,7 @@ vec3 bed(vec2 f, float r, float a, inout float glow) {
   return col;
 }`;
 
-export const starfruit = {
+export const starfruit: import('./half.ts').FruitSpec = {
   id: 'starfruit', label: 'Starfruit', A, B, C,
   shape: (t, ph, e) => Math.pow(Math.max(0, 1 - t * t), 0.45) * (1 + e * t * 0.2) * star(ph),
   look: {

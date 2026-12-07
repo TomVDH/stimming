@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveCompoundPair } from '../fruit/piece-physics.js';
+import { resolveCompoundPair } from '../fruit/src/piece-physics.ts';
 
 const piece = (mass, vx = 0, vz = 0) => ({
   mass,

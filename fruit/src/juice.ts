@@ -1,9 +1,11 @@
 // Fruit juice: droplets thrown by the slice, in the fruit's own colour.
 // Each drop is a turbid bead, stretched along its flight, flattened where it lands.
 import * as THREE from 'three';
-import { LIGHT, BEAD } from './glsl.js';
+import { LIGHT, BEAD } from './glsl.ts';
+import type { Uniforms, Vec3 } from './half.ts';
 
 const MAX = 120;
+interface Drop { p: THREE.Vector3; v: THREE.Vector3; r: number; life: number; flat: number }
 
 const VERT = /* glsl */`
 uniform vec3 uKeyDir, uRimDir;
@@ -46,19 +48,19 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-export function makeJuice(L) {
+export function makeJuice(L: Uniforms) {
   const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), new THREE.ShaderMaterial({ uniforms: { ...L, uTint: { value: new THREE.Vector3(0.42, 0.88, 0.08) } }, vertexShader: VERT, fragmentShader: FRAG }), MAX);
   mesh.frustumCulled = false;
   mesh.count = 0;
-  const drops = [];
+  const drops: Drop[] = [];
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), D = new THREE.Vector3();
   const O = new THREE.Vector3();
   return {
     mesh,
     get busy() { return drops.length > 0; },
-    setTint(c) { mesh.material.uniforms.uTint.value.set(...c); },
+    setTint(c: Vec3): void { mesh.material.uniforms.uTint.value.set(...c); },
     // A burst from the cut plane; dir is the swipe's sign on screen.
-    burst(root, dir, k = 1) {
+    burst(root: THREE.Object3D, dir: number, k = 1): void {
       root.updateMatrixWorld();
       O.setFromMatrixPosition(root.matrixWorld);
       const n = Math.round(70 * k);
@@ -71,7 +73,7 @@ export function makeJuice(L) {
       }
     },
     // Juice from a cut face: n drops from a disc at O, of radius rad, facing N.
-    squirt(O, N, rad, n, speed = 1) {
+    squirt(O: THREE.Vector3, N: THREE.Vector3, rad: number, n: number, speed = 1): void {
       const S = new THREE.Vector3(), T = new THREE.Vector3();
       S.set(0, 1, 0).cross(N);
       if (S.lengthSq() < 1e-4) S.set(1, 0, 0);
@@ -88,7 +90,7 @@ export function makeJuice(L) {
       }
     },
     // onLand(p, r) hears each drop that reaches the floor; the puddle takes it in.
-    step(dt, floorY, onLand = null) {
+    step(dt: number, floorY: number, onLand: ((p: THREE.Vector3, r: number) => void) | null = null): void {
       if (!drops.length) { mesh.count = 0; return; }
       for (let i = drops.length - 1; i >= 0; i--) {
         const d = drops[i];

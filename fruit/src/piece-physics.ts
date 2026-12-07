@@ -1,7 +1,15 @@
 // Fruit-piece contacts on the table. A piece supplies a few circles sampled from
 // its rendered hull, so long wedges do not collapse into one undersized proxy.
 
-function resolveCircleContact(a, b, dx, dz, distance, penetration, fallback) {
+interface Piece {
+  mass: number;
+  slide: { x: number; y: number };
+  slideV: { x: number; y: number };
+  turnV: number;
+}
+interface ContactCircle { x: number; z: number; r: number }
+
+function resolveCircleContact(a: Piece, b: Piece, dx: number, dz: number, distance: number, penetration: number, fallback: number): void {
   const push = Math.max(0, penetration + 0.006);
   if (distance < 1e-6) {
     dx = fallback < 0 ? -1 : 1;
@@ -42,7 +50,7 @@ function resolveCircleContact(a, b, dx, dz, distance, penetration, fallback) {
 
 // Resolve the deepest overlap between two small compound footprints. The caller
 // rebuilds the transformed circles and repeats, keeping the solver cheap and stable.
-export function resolveCompoundPair(a, b, ac, bc, fallback = 1) {
+export function resolveCompoundPair(a: Piece, b: Piece, ac: ContactCircle[], bc: ContactCircle[], fallback = 1): boolean {
   let bestPen = 0, bestDx = 0, bestDz = 0, bestDistance = 0;
   for (const x of ac) for (const y of bc) {
     const dx = y.x - x.x, dz = y.z - x.z;

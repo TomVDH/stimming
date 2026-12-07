@@ -2,9 +2,15 @@
 // Each bit is a juice bead (the same optics as the cut faces), shaped as a teardrop.
 // They fall, bounce with friction, roll, push each other apart and off the fruit, then rest.
 import * as THREE from 'three';
-import { beadMesh } from './half.js';
+import { beadMesh } from './half.ts';
+import type { BeadSpec, FruitSpec, Uniforms, Vec3 } from './half.ts';
 
 const MAX = 90;
+interface Bit {
+  slot: number; p: THREE.Vector3; v: THREE.Vector3; q: THREE.Quaternion; w: THREE.Vector3;
+  k: number; rest: boolean; hit: number;
+}
+interface Sphere { c: THREE.Vector3; r: number; v: THREE.Vector3 }
 
 // A teardrop: a sphere drawn out at one end.
 function teardrop() {
@@ -18,14 +24,14 @@ function teardrop() {
   return g;
 }
 
-export function makeBits(U, F, onBounce = null) {
+export function makeBits(U: Uniforms, F: FruitSpec, onBounce: ((speed: number) => void) | null = null) {
   const cfg = F.bits;
   if (!cfg) return { mesh: null, spawn() {}, step() {}, clear() {}, get busy() { return false; }, dispose() {} };
   const R = Math.random;
-  const proto = Array.from({ length: MAX }, () => ({ p: [0, -99, 0], ph: 0, s: cfg.s, col: cfg.color(R), sig: cfg.sig, seed: cfg.seed }));
+  const proto: BeadSpec[] = Array.from({ length: MAX }, () => ({ p: [0, -99, 0], ph: 0, s: cfg.s, col: cfg.color(R), sig: cfg.sig, seed: cfg.seed }));
   const mesh = beadMesh(U, proto, { seedCol: cfg.seedCol, scale: cfg.scale ?? 12, wet: cfg.wet ?? 1.2, geo: teardrop() });
   mesh.count = 0;
-  const bits = [];
+  const bits: Bit[] = [];
   // The bit's own size for contact: its widest half-axis.
   const rad = Math.max(...cfg.s);
   const M = new THREE.Matrix4(), S = new THREE.Vector3(), dq = new THREE.Quaternion();
@@ -35,14 +41,21 @@ export function makeBits(U, F, onBounce = null) {
     mesh,
     get busy() { return moving; },
     // n bits from a disc of radius r round O, facing N, thrown along dir.
-    spawn(O, N, r, dir, n) {
+    spawn(O: THREE.Vector3, N: THREE.Vector3, r: number, dir: THREE.Vector3, n: number): void {
       t1.set(0, 1, 0).cross(N);
       if (t1.lengthSq() < 1e-4) t1.set(1, 0, 0);
       t1.normalize();
       t2.crossVectors(N, t1);
       for (let i = 0; i < n; i++) {
         // Past the limit the oldest bit is reused.
-        const b = bits.length < MAX ? { slot: bits.length } : bits.shift();
+        let b: Bit;
+        if (bits.length < MAX) {
+          b = { slot: bits.length, p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), w: new THREE.Vector3(), k: 1, rest: false, hit: 0 };
+        } else {
+          const old = bits.shift();
+          if (!old) continue;
+          b = old;
+        }
         const a = R() * Math.PI * 2, rr = Math.sqrt(R()) * r;
         b.p = O.clone().addScaledVector(t1, Math.cos(a) * rr).addScaledVector(t2, Math.sin(a) * rr).addScaledVector(N, 0.03);
         b.v = N.clone().multiplyScalar(0.6 + R() * 1.1).addScaledVector(dir, 0.8 + R() * 1.2);
@@ -59,7 +72,7 @@ export function makeBits(U, F, onBounce = null) {
       moving = true;
     },
     // spheres: [{ c, r }] the fruit's pieces, to bounce off.
-    step(dt, floorY, spheres) {
+    step(dt: number, floorY: number, spheres: Sphere[]): void {
       if (!bits.length) { mesh.count = 0; return; }
       const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = Math.min(dt, 0.05) / n;
       moving = false;

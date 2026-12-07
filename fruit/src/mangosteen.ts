@@ -1,7 +1,7 @@
 // Mangosteen: a near-black purple ball under an olive cap.
 // Cut: a thick wine-red rind, a dark gap, white segments as soft pillows.
 import * as THREE from 'three';
-import { bedMesh, solidMaterial } from './half.js';
+import { bedMesh, solidMaterial } from './half.ts';
 
 const A = 0.68, B = 0.82, C = 0.82;
 // The segments: six, of uneven size. JS writes their walls into the GLSL.
@@ -64,7 +64,7 @@ vec3 bed(vec2 f, float r, float a, inout float glow) {
   return col;
 }`;
 
-export const mangosteen = {
+export const mangosteen: import('./half.ts').FruitSpec = {
   id: 'mangosteen', label: 'Mangosteen', A, B, C,
   shape: (t, ph, e) => Math.pow(Math.max(0, 1 - t * t), 0.55) * (1 + e * t * 0.15),
   look: {

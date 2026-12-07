@@ -4,7 +4,7 @@
 // Segment walls are faint; a white star at the core; a narrow pink-white albedo; a thick rind.
 import * as THREE from 'three';
 import { createNoise3D } from 'simplex-noise';
-import { bedMesh, solidMaterial, rng } from './half.js';
+import { bedMesh, solidMaterial, rng } from './half.ts';
 
 const A = 0.84, B = 0.88, C = 0.88;
 const NS = 10;
@@ -75,7 +75,7 @@ vec3 bed(vec2 f, float r, float a, inout float glow) {
   return col;
 }`;
 
-export const orange = {
+export const orange: import('./half.ts').FruitSpec = {
   id: 'orange', label: 'Blood orange', A, B, C,
   shape: (() => {
     const nz = createNoise3D(rng(13));

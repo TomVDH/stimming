@@ -4,8 +4,8 @@
 // are sliced flat and show their juice and a white seed in section.
 import * as THREE from 'three';
 import { createNoise3D } from 'simplex-noise';
-import { bedMesh, solidMaterial, rng } from './half.js';
-import { makeArils } from './arils.js';
+import { bedMesh, solidMaterial, rng } from './half.ts';
+import { makeArils } from './arils.ts';
 
 const A = 0.8, B = 0.86, C = 0.86;
 const CH = 6;
@@ -14,10 +14,10 @@ const CUT = 0.004;
 
 // The pith: a lumpy middle and six wavy walls out to the rind.
 // JS and GLSL share these numbers, so the arils keep off the pith.
-const pithR = a => 0.13 + 0.03 * Math.sin(3 * a + 0.7);
-const wallA = (i, r) => (i / CH) * Math.PI * 2 + 0.16 * Math.sin(r * 4.5 + i * 1.7);
-const rindR = a => 0.875 + 0.012 * Math.sin(a * 7 + 1) + 0.008 * Math.sin(a * 17);
-function inPith(r, a, pad) {
+const pithR = (a: number): number => 0.13 + 0.03 * Math.sin(3 * a + 0.7);
+const wallA = (i: number, r: number): number => (i / CH) * Math.PI * 2 + 0.16 * Math.sin(r * 4.5 + i * 1.7);
+const rindR = (a: number): number => 0.875 + 0.012 * Math.sin(a * 7 + 1) + 0.008 * Math.sin(a * 17);
+function inPith(r: number, a: number, pad: number): boolean {
   if (r < pithR(a) + pad || r > rindR(a) - pad) return true;
   for (let i = 0; i < CH; i++) {
     const d = Math.abs(((a - wallA(i, r)) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI);
@@ -92,8 +92,8 @@ float relief(vec2 f) { return 0.0; }
 vec3 bed(vec2 f, float r, float a, inout float glow) { glow = 0.2; return vec3(0.05, 0.003, 0.006); }`;
 
 // The arils, packed into the chambers in a slab below the cut.
-function arils(U, R) {
-  const list = [];
+function arils(U: import('./half.ts').Uniforms, R: import('./half.ts').Random): THREE.Mesh {
+  const list: import('./arils.ts').ArilSpec[] = [];
   for (let k = 0; k < 80000 && list.length < 380; k++) {
     const fr = Math.sqrt(R()) * 0.9, a = R() * Math.PI * 2;
     const r = (0.05 + R() * 0.022) * B;
@@ -108,8 +108,8 @@ function arils(U, R) {
 }
 
 // The crown: a flared tube whose rim splits into six sepals; dry stamens inside.
-function crown(U, x0) {
-  const NU = 14, NT = 96, pos = [], tip = [], idx = [];
+function crown(U: import('./half.ts').Uniforms, x0: number): THREE.Group {
+  const NU = 14, NT = 96, pos: number[] = [], tip: number[] = [], idx: number[] = [];
   for (let i = 0; i <= NU; i++) for (let j = 0; j <= NT; j++) {
     const uu = i / NU, th = (j / NT) * Math.PI * 2;
     const tooth = Math.pow(0.5 + 0.5 * Math.cos(6 * th), 2.2);
@@ -158,7 +158,7 @@ function crown(U, x0) {
   return grp;
 }
 
-export const pomegranate = {
+export const pomegranate: import('./half.ts').FruitSpec = {
   id: 'pomegranate', label: 'Pomegranate', A, B, C,
   // A globe with five soft flats and slow bumps, a little flat at the ends.
   // The flats are even in the angle, and the bumps fade at the cut, so the halves meet.

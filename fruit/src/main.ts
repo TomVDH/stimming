@@ -1,26 +1,54 @@
 // Fruit slice: ten studio-lit fruits to cut, squeeze and throw.
 // three.js 0.170: custom toon shaders, juice beads, fuzz ribbons, a lens finish.
 import * as THREE from 'three';
-import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-import { detail } from '../shared/detail.js';
-import { makeHalf, longFaceMesh } from './half.js';
-import { FRUITS } from './fruits.js';
-import { makeFuzz } from './fuzz.js';
-import { makeJuice } from './juice.js';
-import { makeBits } from './bits.js';
-import { makePost } from './post.js';
-import { makePuddle, makeMirror, RECT } from './puddle.js';
-import { LIGHT } from './glsl.js';
-import { fruitSound } from './sound.js';
-import { gestureLimits, isFlick } from './gesture.js';
-import { resolveCompoundPair } from './piece-physics.js';
-import { fruitPreview } from './tray.js';
+import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { detail } from '../../shared/detail.js';
+import { makeHalf, longFaceMesh } from './half.ts';
+import { FRUITS } from './fruits.ts';
+import { makeFuzz } from './fuzz.ts';
+import { makeJuice } from './juice.ts';
+import { makeBits } from './bits.ts';
+import { makePost } from './post.ts';
+import { makePuddle, makeMirror, RECT } from './puddle.ts';
+import { LIGHT } from './glsl.ts';
+import { fruitSound } from './sound.ts';
+import { gestureLimits, isFlick } from './gesture.ts';
+import { resolveCompoundPair } from './piece-physics.ts';
+import { fruitPreview } from './tray.ts';
+import type { FruitSpec, Uniforms } from './half.ts';
+
+type Half = THREE.Group;
+type Point = [number, number];
+interface Hit { half: Half; w: THREE.Vector3; p: THREE.Vector3 }
+interface Core {
+  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  source: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  r: number; v: THREE.Vector3; w: THREE.Vector3; rest: boolean;
+}
+interface ToyState {
+  fuzz: number; rollX: number; rollV: number; swapTo: string | null;
+  open: number; openV: number; openTo: number; sq: number; sqV: number; sqTo: number;
+  hop: number; hopV: number; tilt: THREE.Vector2; tiltV: THREE.Vector2;
+  squeeze: boolean; keySqueeze: boolean; sliceT: number;
+}
+interface PieceSpec {
+  side: number; s0: number; span: number;
+  off: number; offV: number; offTo: number; rot: number; rotV: number; rotTo: number;
+  slide: THREE.Vector2; slideV: THREE.Vector2; lift: number; liftV: number;
+  turn: number; turnV: number; free: boolean; squeezes: number; taps: number; spent: number;
+  radius: number; mass: number; contacts: { x: number; z: number; r: number }[];
+  bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
+}
+type FruitNode = THREE.Group | THREE.Mesh | THREE.InstancedMesh;
+declare global {
+  var __fruit: Record<string, unknown> & { preview?: () => Promise<string> };
+}
 mark('libs');
 
 const ID = 'fruit';
-const stage = document.getElementById('stage');
-const fail = stage.querySelector('.fail');
+const stage = document.getElementById('stage')!;
+const fail = stage.querySelector<HTMLElement>('.fail')!;
 stage.setAttribute('role', 'group');
 stage.setAttribute('aria-label', 'Fruit Slice. Pick a fruit from the ribbon. Swipe through fruit to cut it. Hold still to squeeze. Flick an open piece to throw it. Space slices or joins and cleans the table. Keys 1 to 0 pick the first ten fruits.');
 const live = document.createElement('span');
@@ -36,19 +64,25 @@ Object.assign(cue.style, {
   boxShadow: '0 0 10px oklch(0.88 0.12 80 / 0.55)', transition: 'opacity 100ms ease-out',
 });
 stage.append(cue);
-const announce = text => { live.textContent = ''; requestAnimationFrame(() => { live.textContent = text; }); };
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const saved = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
-const save = (k, v) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* storage is optional */ } };
+const announce = (text: string): void => { live.textContent = ''; requestAnimationFrame(() => { live.textContent = text; }); };
+const clamp = (x: number, a: number, b: number): number => Math.max(a, Math.min(b, x));
+const saved = (k: string): string | null => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
+const save = (k: string, v: unknown): void => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* storage is optional */ } };
 const qa = new URLSearchParams(location.search);
 let frozen = reduced();
-let activePiece = null, keyPiece = null;
+let activePiece: Half | null = null, keyPiece: Half | null = null;
 
 /* ---------- state ---------- */
+function fruitById(id: string | null): FruitSpec {
+  const fruit = FRUITS.find(f => f.id === id);
+  if (!fruit) throw new Error(`Unknown fruit: ${id}`);
+  return fruit;
+}
+if (!FRUITS[0]) throw new Error('Fruit registry is empty.');
 const pick0 = FRUITS.some(f => f.id === saved('pick')) ? saved('pick') : FRUITS[0].id;
-let F = FRUITS.find(f => f.id === pick0);
+let F = fruitById(pick0);
 // Each fruit keeps its own fuzz; a fuzzy orange is allowed.
-const st = {
+const st: ToyState = {
   fuzz: F.fuzz.k,
   // The swap: the old fruit rolls out, the new one rolls in.
   rollX: 0, rollV: 0, swapTo: null,
@@ -118,12 +152,15 @@ const kit = audioKit({ keys: new Set([' ', 's', 'S', 'f', 'F', ...'1234567890'])
 const snd = fruitSound(kit);
 
 /* ---------- three ---------- */
-let renderer = null, scene = null, camera = null, post = null, fuzz = null, juice = null, puddle = null, mirror = null, bits = null;
-let root = null, halves = [], floor = null, sky = null;
+let renderer!: THREE.WebGLRenderer, scene!: THREE.Scene, camera!: THREE.PerspectiveCamera;
+let post!: ReturnType<typeof makePost>, fuzz!: ReturnType<typeof makeFuzz>, juice!: ReturnType<typeof makeJuice>;
+let puddle!: ReturnType<typeof makePuddle>, mirror!: ReturnType<typeof makeMirror>, bits!: ReturnType<typeof makeBits>;
+let root!: THREE.Group, halves: Half[] = [];
+let floor!: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>, sky!: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
 const D = detail({ maxDpr: 1.5, budget: 2.4e6, steps: 3, settle: 2, onChange: () => resize(true) });
 
 // The studio light rig stays fixed.
-const L = {
+const L: Uniforms = {
   uKeyDir: { value: new THREE.Vector3(-0.55, 0.78, 0.62).normalize() },
   uKeyCol: { value: new THREE.Color(1.0, 0.93, 0.80).multiplyScalar(1.55) },
   uRimDir: { value: new THREE.Vector3(0.45, 0.5, -0.78).normalize() },
@@ -134,7 +171,7 @@ const L = {
   uFuzz: { value: st.fuzz },
   uGlow: { value: 0.55 },
 };
-const halfU = side => ({ ...L, uSide: { value: side }, uAbc: { value: new THREE.Vector3(1, 1, 1) }, uCut: { value: 0 }, uSec: { value: new THREE.Vector4(0, 6.2832, 0, 0) }, uDent: { value: new THREE.Vector4(0, 0, 0, 0) }, uJig: { value: new THREE.Vector4(0, 0, 0, 0) }, uJigT: { value: 9 } });
+const halfU = (side: number): Uniforms => ({ ...L, uSide: { value: side }, uAbc: { value: new THREE.Vector3(1, 1, 1) }, uCut: { value: 0 }, uSec: { value: new THREE.Vector4(0, 6.2832, 0, 0) }, uDent: { value: new THREE.Vector4(0, 0, 0, 0) }, uJig: { value: new THREE.Vector4(0, 0, 0, 0) }, uJigT: { value: 9 } });
 const FLOOR_Y = -0.815;
 
 function makeFloor() {
@@ -260,19 +297,19 @@ async function setup() {
   puddle = makePuddle(renderer);
   mirror = makeMirror(renderer);
   floor.material.uniforms.uRefl.value = mirror.texture;
-  post = makePost(renderer, L);
+  post = makePost(renderer);
   build(F);
 }
 
 // Build fruit f in place of the old one.
-function build(f) {
+function build(f: FruitSpec): void {
   if (cores.length) clearCores();
   if (halves.length) {
     fuzz.dispose();
     for (const h of halves) if (!base.includes(h)) dropPiece(h);
     for (const h of base) {
       root.remove(h);
-      h.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+      h.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
     }
   }
   F = f;
@@ -285,7 +322,7 @@ function build(f) {
     // Each half's own body: a squash, a hop, a squeeze, and juice to drip.
     h.userData.body = { sq: 1, sqV: 0, hop: 0, hopV: 0, squeeze: false, drip: 0 };
     // A hull: every third skin point, and the whole join ring, to find what touches the floor.
-    const P = h.userData.skin.geometry.attributes.position, hull = [];
+    const P = h.userData.skin.geometry.attributes.position, hull: number[] = [];
     for (let k = 0; k < P.count; k++) if (k % 3 === 0 || k <= 96) hull.push(P.getX(k), P.getY(k), P.getZ(k));
     h.userData.hull = new Float32Array(hull);
     h.userData.piece = newPiece(i, 0, Math.PI * 2);
@@ -317,27 +354,27 @@ function build(f) {
 }
 
 // Pick a fruit: the one on stage rolls out, the new one rolls in.
-function swap(id) {
+function swap(id: string): void {
   if (id === (st.swapTo ?? F.id)) return;
   st.swapTo = id;
   save('pick', id);
   ui.choice?.set(id);
-  if (frozen || !started) { build(FRUITS.find(f => f.id === id)); st.swapTo = null; st.rollX = st.rollV = 0; return; }
+  if (frozen || !started) { build(fruitById(id)); st.swapTo = null; st.rollX = st.rollV = 0; return; }
   st.rollV = Math.min(st.rollV, -2);
 }
 
 /* ---------- motion ---------- */
 // A damped spring: k stiffness, z damping ratio.
-function spring(x, v, to, k, z, dt) {
+function spring(x: number, v: number, to: number, k: number, z: number, dt: number): [number, number] {
   const w = Math.sqrt(k), a = -k * (x - to) - 2 * z * w * v;
   v += a * dt;
   return [x + v * dt, v];
 }
 let openX = 0.78, restY = 0.8;
 // The two halves as built; halves holds the pieces on stage, the halves themselves at first.
-let base = [];
+let base: Half[] = [];
 // A piece opens artfully, then slides, bounces and collides on the table.
-const newPiece = (side, s0, span) => ({
+const newPiece = (side: number, s0: number, span: number): PieceSpec => ({
   side, s0, span,
   off: 0, offV: 0, offTo: 0,
   rot: 0, rotV: 0, rotTo: 0,
@@ -360,7 +397,7 @@ const FULL_RADIAL = [0], WEDGE_RADIAL = [0.22, 0.7];
 // Six circles follow the rendered wedge: three along its length and two across
 // its sector. Full halves use three wider circles. This is intentionally local,
 // bounded physics rather than a general rigid-body engine.
-function fillPieceContacts(hf) {
+function fillPieceContacts(hf: Half): void {
   const pc = hf.userData.piece, b = hf.userData.body, c = clamp(st.open, 0, 1.3);
   const mid = pc.s0 + pc.span / 2, hs = b.sq, hw = 1 / Math.sqrt(hs);
   CE.set(0, (pc.side ? Math.PI + OPEN_YAW * st.open : -OPEN_YAW * st.open) + pc.turn, OPEN_TILT * c);
@@ -396,7 +433,7 @@ function fillPieceContacts(hf) {
 }
 
 let arenaX = 2, arenaZ = 1.25;
-function containPiece(pc) {
+function containPiece(pc: ReturnType<typeof newPiece>): boolean {
   const b = pc.bounds;
   let dx = 0, dz = 0;
   if (b.minX < -arenaX) dx = -arenaX - b.minX;
@@ -438,7 +475,7 @@ function solvePieceContacts() {
   }
 }
 
-function step(dt) {
+function step(dt: number): { lively: boolean } {
   const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = dt / n;
   const squeezing = st.squeeze || st.keySqueeze;
   for (let i = 0; i < n; i++) {
@@ -456,7 +493,7 @@ function step(dt) {
     const sqTo = squeezing ? 0.72 : 1;
     [st.sq, st.sqV] = spring(st.sq, st.sqV, sqTo, squeezing ? 90 : 160, squeezing ? 0.7 : 0.16, h);
     [st.hop, st.hopV] = spring(st.hop, st.hopV, 0, 120, 0.3, h);
-    for (const ax of ['x', 'y']) {
+    for (const ax of ['x', 'y'] satisfies ('x' | 'y')[]) {
       const r = spring(st.tilt[ax], st.tiltV[ax], 0, 110, 0.22, h);
       st.tilt[ax] = r[0]; st.tiltV[ax] = r[1];
     }
@@ -508,7 +545,7 @@ function step(dt) {
     st.rollV -= 26 * dt;
     st.rollX += st.rollV * dt;
     if (st.rollX < -6) {
-      build(FRUITS.find(f => f.id === st.swapTo));
+      build(fruitById(st.swapTo));
       st.swapTo = null;
       st.rollX = 6; st.rollV = -9;
     }
@@ -650,7 +687,7 @@ function place() {
 
 /* ---------- framing ---------- */
 const eye = new THREE.Vector3(), aim = new THREE.Vector3();
-const vq = k => qa.get(k)?.split(',').map(Number);
+const vq = (k: string): number[] | undefined => qa.get(k)?.split(',').map(Number);
 // The eye's distance for the whole fruit, and for the open halves.
 const dist = { whole: 6, open: 6 };
 function frame3() {
@@ -659,7 +696,7 @@ function frame3() {
   camera.fov = 30;
   const t = Math.tan(THREE.MathUtils.degToRad(15));
   // Fit a width and a height in the frame, with a margin.
-  const fit = (w, h) => Math.max(h / (2 * t), w / (2 * t * asp)) * 1.12;
+  const fit = (w: number, h: number): number => Math.max(h / (2 * t), w / (2 * t * asp)) * 1.12;
   openX = asp < 1 ? 0.6 : 0.78;
   dist.whole = Math.max(5.0, fit(2.3, 2.0));
   dist.open = Math.max(5.0, fit(2 * (openX + 0.85), 2.0));
@@ -697,7 +734,8 @@ function render() {
   // The eye steps back as the halves open, so both stay in frame.
   const d = dist.whole + (dist.open - dist.whole) * clamp(st.open, 0, 1);
   eye.set(0, 0.22 * d, d);
-  if (vq('eye')?.length === 3) eye.fromArray(vq('eye'));
+  const qEye = vq('eye');
+  if (qEye?.length === 3) eye.fromArray(qEye);
   camera.position.set(eye.x + look.x * 0.35, eye.y + look.y * 0.2, eye.z);
   camera.lookAt(aim);
   camera.updateMatrixWorld();
@@ -711,7 +749,7 @@ function render() {
 
 /* ---------- frame loop ---------- */
 let raf = 0, timer = 0, last = 0, lastDt = 0, visible = true, lastInput = 0, timeK = 1, frameNo = 0;
-function frame(now) {
+function frame(now: number): void {
   raf = 0;
   const t0 = performance.now();
   if (!visible || !renderer) return;
@@ -735,7 +773,7 @@ function frame(now) {
     else schedule(lively ? 0 : Math.max(0, 31 - (performance.now() - t0)));
   }
 }
-function schedule(delay) {
+function schedule(delay: number): void {
   if (raf || timer || !visible || !renderer || !started) return;
   if (delay > 0) timer = setTimeout(() => { timer = 0; raf = requestAnimationFrame(frame); }, delay);
   else raf = requestAnimationFrame(frame);
@@ -791,19 +829,19 @@ function resetFruit() {
 /* ---------- gestures ---------- */
 // Press squishes; a fast swipe across the fruit slices it; a tap wobbles.
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-const local = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const local = (e: PointerEvent): Point => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 // Juice out of a half's cut face.
 const FO = new THREE.Vector3(), FN = new THREE.Vector3(), FD = new THREE.Vector3(), M3 = new THREE.Matrix3();
-function faceFrame(hf) {
+function faceFrame(hf: Half): void {
   hf.updateMatrixWorld(true);
   FO.set(0.02, 0, 0).applyMatrix4(hf.matrixWorld);
   FN.set(1, 0, 0).applyMatrix3(M3.getNormalMatrix(hf.matrixWorld)).normalize();
 }
-function squirtFrom(hf, n, speed) {
+function squirtFrom(hf: Half, n: number, speed: number): void {
   faceFrame(hf);
   juice.squirt(FO, FN, F.B * 0.55, n, speed);
 }
-function spillContents(hf, share, dir = null) {
+function spillContents(hf: Half, share: number, dir: THREE.Vector3 | null = null): number {
   const cfg = F.bits, pc = hf.userData.piece;
   if (!cfg || pc.spent >= 1) return 0;
   const total = Math.max(1, Math.round(cfg.n * Math.min(1, pc.span / Math.PI) * (frozen ? 0.5 : 1)));
@@ -821,7 +859,7 @@ function spillContents(hf, share, dir = null) {
   pc.spent = Math.min(1, pc.spent + count / total);
   return count;
 }
-function finishPieceSqueeze(hf) {
+function finishPieceSqueeze(hf: Half): void {
   if (!hf?.parent) return;
   const b = hf.userData.body, pc = hf.userData.piece;
   b.squeeze = false;
@@ -835,12 +873,12 @@ function finishPieceSqueeze(hf) {
   announce(core ? `${F.label} piece squeezed; its stone came loose.` : loose ? `${F.label} piece squeezed; its contents came loose.` : `${F.label} piece squeezed.`);
 }
 const whole = () => !st.openTo && st.open < 0.05;
-const spheres = [];
-const cores = [];
+const spheres: { c: THREE.Vector3; v: THREE.Vector3; r: number }[] = [];
+const cores: Core[] = [];
 const CORE_AXIS = new THREE.Vector3(), CORE_DQ = new THREE.Quaternion();
 
-function ejectCore(hf) {
-  const source = hf.userData.faceParts.find(p => p.userData.ejectable && !p.userData.cutHidden && !p.userData.ejected);
+function ejectCore(hf: Half): boolean {
+  const source = hf.userData.faceParts.find((p: THREE.Mesh) => p.userData.ejectable && !p.userData.cutHidden && !p.userData.ejected);
   if (!source) return false;
   source.updateMatrixWorld(true);
   const material = source.material.clone();
@@ -872,7 +910,7 @@ function clearCores() {
   cores.length = 0;
 }
 
-function stepCores(dt) {
+function stepCores(dt: number): boolean {
   if (!cores.length) return false;
   const n = Math.max(1, Math.ceil(dt / (1 / 120))), h = Math.min(dt, 0.05) / n;
   let moving = false;
@@ -910,7 +948,7 @@ function stepCores(dt) {
   return moving;
 }
 // A flick: the piece jolts, and its loose bits tumble out of its face along dir.
-function flickPiece(hf, dir, speak = true) {
+function flickPiece(hf: Half, dir: THREE.Vector3, speak = true): void {
   const b = hf.userData.body, pc = hf.userData.piece;
   pc.free = true;
   b.hopV += 2.6; b.sqV -= 1.4;
@@ -937,7 +975,7 @@ function flickSelected() {
   flickPiece(hf, dir.normalize());
 }
 // A screen drag as a direction across the floor.
-function floorDir(dx, dy) {
+function floorDir(dx: number, dy: number): THREE.Vector3 {
   const r = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
   const fw = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 2).negate();
   r.y = 0; fw.y = 0;
@@ -947,17 +985,21 @@ const TAU = Math.PI * 2;
 
 /* ---------- wedges ---------- */
 // A copy of a node with its own materials; their shared uniforms relink to the rig and to U.
-function cloneNode(o, U, map) {
-  let n;
-  if (o.isInstancedMesh) {
-    n = new THREE.InstancedMesh(o.geometry, o.material.clone(), o.count);
-    n.instanceMatrix = o.instanceMatrix;
-  } else if (o.isMesh) n = new THREE.Mesh(o.geometry, o.material.clone());
+function cloneNode(o: THREE.Group, U: Uniforms, map: Map<THREE.Object3D, FruitNode>): THREE.Group;
+function cloneNode(o: THREE.Object3D, U: Uniforms, map: Map<THREE.Object3D, FruitNode>): FruitNode;
+function cloneNode(o: THREE.Object3D, U: Uniforms, map: Map<THREE.Object3D, FruitNode>): FruitNode {
+  let n: FruitNode;
+  if (o instanceof THREE.InstancedMesh) {
+    const copy = new THREE.InstancedMesh(o.geometry, o.material.clone(), o.count);
+    copy.instanceMatrix = o.instanceMatrix;
+    n = copy;
+  } else if (o instanceof THREE.Mesh) n = new THREE.Mesh(o.geometry, o.material.clone());
   else n = new THREE.Group();
-  if (n.material) {
-    for (const k in n.material.uniforms) {
-      if (k in L) n.material.uniforms[k] = L[k];
-      else if (k in U) n.material.uniforms[k] = U[k];
+  if (n instanceof THREE.Mesh) {
+    const material = n.material as THREE.ShaderMaterial;
+    for (const k in material.uniforms) {
+      if (k in L) material.uniforms[k] = L[k];
+      else if (k in U) material.uniforms[k] = U[k];
     }
     n.onBeforeRender = o.onBeforeRender;
   }
@@ -965,11 +1007,11 @@ function cloneNode(o, U, map) {
   n.userData = { ...o.userData };
   n.frustumCulled = o.frustumCulled;
   map.set(o, n);
-  for (const c of o.children) if (!(c.isMesh && c.material?.uniforms?.uLen)) n.add(cloneNode(c, U, map));
+  for (const c of o.children) if (!(c instanceof THREE.Mesh && c.material instanceof THREE.ShaderMaterial && c.material.uniforms.uLen)) n.add(cloneNode(c, U, map));
   return n;
 }
 // A piece of side half bh: the sector from s0 across span, with lengthwise faces at its edges.
-function makePiece(bh, s0, span, from) {
+function makePiece(bh: Half, s0: number, span: number, from: PieceSpec): Half {
   const side = bh.userData.piece.side;
   const U = halfU(side ? -1 : 1);
   U.uAbc.value.set(F.A, F.B, F.C);
@@ -979,7 +1021,7 @@ function makePiece(bh, s0, span, from) {
   g.matrixAutoUpdate = false;
   g.userData = {
     skin: map.get(bh.userData.skin), bed: map.get(bh.userData.bed),
-    faceParts: bh.userData.faceParts.map(p => map.get(p)),
+    faceParts: bh.userData.faceParts.map((p: THREE.Mesh) => map.get(p)),
     dent: { depth: 0, v: 0, to: 0 }, body: { sq: 1, sqV: 0, hop: 0, hopV: 0, squeeze: false, drip: 0 },
     uni: U, longs: [],
     piece: {
@@ -1001,22 +1043,22 @@ function makePiece(bh, s0, span, from) {
     g.userData.faceParts.push(lf);
   }
   // Its hull: the half's hull inside the sector, and the axis it now shows.
-  const a = bh.userData.hull, hull = [];
+  const a = bh.userData.hull, hull: number[] = [];
   for (let k = 0; k < a.length; k += 3) if (((Math.atan2(a[k + 2], a[k + 1]) - s0) % TAU + TAU) % TAU <= span) hull.push(a[k], a[k + 1], a[k + 2]);
   for (let t = 0; t <= 1; t += 0.1) hull.push(-F.A * t, 0, 0);
   g.userData.hull = new Float32Array(hull);
   root.add(g);
   return g;
 }
-function dropPiece(g) {
+function dropPiece(g: Half): void {
   root.remove(g);
-  g.traverse(o => { if (o.material) o.material.dispose(); });
+  g.traverse(o => { if ('material' in o && o.material) (o.material as THREE.Material).dispose(); });
   for (const lf of g.userData.longs) lf.geometry.dispose();
 }
 // Cut piece hf along the lengthwise plane at angle phi (its own space).
-function splitPiece(hf, phi) {
+function splitPiece(hf: Half, phi: number): void {
   const pc = hf.userData.piece, bh = base[pc.side];
-  const hadCore = hf.userData.faceParts.some(p => p.userData.ejectable && !p.userData.cutHidden && !p.userData.ejected);
+  const hadCore = hf.userData.faceParts.some((p: THREE.Mesh) => p.userData.ejectable && !p.userData.cutHidden && !p.userData.ejected);
   let parts;
   if (pc.span > 6.2) parts = [[phi, Math.PI], [phi + Math.PI, Math.PI]];
   else {
@@ -1075,7 +1117,7 @@ function mergeBack() {
 }
 // The cut plane a swipe makes across a piece: through the axis, along the swipe.
 const PL = new THREE.Plane(), NR3 = new THREE.Matrix3();
-function cutAngle(hf, a, b) {
+function cutAngle(hf: Half, a: Point, b: Point): number {
   hf.updateMatrixWorld(true);
   const o = new THREE.Vector3(0, 0, 0).applyMatrix4(hf.matrixWorld);
   const n = new THREE.Vector3(1, 0, 0).applyMatrix3(NR3.getNormalMatrix(hf.matrixWorld)).normalize();
@@ -1086,19 +1128,20 @@ function cutAngle(hf, a, b) {
   const am = Math.atan2(pts[1].z - pts[0].z, pts[1].y - pts[0].y);
   if (pc.span > 6.2) return am;
   // Of the line's two angles, take the one inside the sector, nearest its middle.
-  let best = null;
+  let best: { c: number; d: number } | null = null;
   for (const c of [am, am + Math.PI]) {
     const d = ((c - pc.s0) % TAU + TAU) % TAU;
     if (d > 0.18 && d < pc.span - 0.18 && (best === null || Math.abs(d - pc.span / 2) < Math.abs(best.d - pc.span / 2))) best = { c, d };
   }
   return best ? best.c : mid;
 }
-function hitAt(x, y) {
+function hitAt(x: number, y: number): Hit | null {
   ndc.set((x / cssW) * 2 - 1, -(y / cssH) * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  const hs = ray.intersectObjects(halves.flatMap(h => [h.userData.skin, ...h.userData.faceParts.filter(p => p.isMesh && p.visible)]), false);
+  const hs = ray.intersectObjects(halves.flatMap(h => [h.userData.skin, ...h.userData.faceParts.filter((p: THREE.Mesh) => p.isMesh && p.visible)]), false);
   for (const x of hs) {
     const hf = halves.find(h => h.userData.skin === x.object || h.userData.faceParts.includes(x.object));
+    if (!hf) continue;
     const p = hf.worldToLocal(x.point.clone()), pc = hf.userData.piece;
     // A hit on the part of a mesh its sector clips away does not count.
     if (pc.span < 6.2 && !hf.userData.longs.includes(x.object) && ((Math.atan2(p.z, p.y) - pc.s0) % TAU + TAU) % TAU > pc.span) continue;
@@ -1107,16 +1150,16 @@ function hitAt(x, y) {
   return null;
 }
 // The halves a press reaches: both while the fruit is whole, so the seam never shows.
-const reach = hit => (whole() ? halves : [hit.half]);
+const reach = (hit: Hit): Half[] => (whole() ? halves : [hit.half]);
 // A dent at a point on a half; depth in half units.
-function press(hit, depth) {
+function press(hit: Hit, depth: number): void {
   for (const hf of reach(hit)) {
     const d = hf.userData.dent, p = hf.worldToLocal(hit.w.clone());
     hf.userData.skin.material.uniforms.uDent.value.set(p.x, p.y, p.z, d.depth);
     d.to = depth;
   }
 }
-function release(hit) {
+function release(hit: Hit | null): void {
   for (const hf of halves) hf.userData.dent.to = 0;
   if (hit) {
     for (const hf of reach(hit)) {
@@ -1126,7 +1169,7 @@ function release(hit) {
     }
   }
 }
-function cueLine(a, b) {
+function cueLine(a: Point, b: Point): void {
   const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
   Object.assign(cue.style, {
     left: `${a[0]}px`, top: `${a[1]}px`, width: `${len}px`, height: '2px',
@@ -1134,7 +1177,7 @@ function cueLine(a, b) {
     transform: `translateY(-1px) rotate(${Math.atan2(dy, dx)}rad)`, opacity: len > 8 ? '0.9' : '0',
   });
 }
-function cueHold(p) {
+function cueHold(p: Point): void {
   Object.assign(cue.style, {
     left: `${p[0]}px`, top: `${p[1]}px`, width: '30px', height: '30px',
     border: '1px solid oklch(0.96 0.01 90 / 0.88)', background: 'transparent',
@@ -1143,26 +1186,27 @@ function cueHold(p) {
 }
 function hideCue() { cue.style.opacity = '0'; }
 
-let down = false, pid = null, at0 = null, atN = null, tN = 0, moved = false, held = false, holdT = 0;
-let hit0 = null, crossed = 0, path = [], cutFrom = null, t0 = 0, gesture = 'idle', limits = gestureLimits(1, 1);
+let down = false, pid: number | null = null, at0: Point | null = null, atN: Point | null = null, tN = 0, moved = false, held = false, holdT = 0;
+let hit0: Hit | null = null, crossed = 0, path: Point[] = [], cutFrom: { hf: Half; p: Point } | null = null, t0 = 0, gesture = 'idle', limits = gestureLimits(1, 1);
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !renderer || !started || (e.target !== renderer.domElement && e.target !== stage)) return;
   try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
-  pid = e.pointerId; at0 = local(e); atN = at0; tN = performance.now(); moved = false; held = false; down = true;
+  const start = local(e);
+  pid = e.pointerId; at0 = start; atN = start; tN = performance.now(); moved = false; held = false; down = true;
   hit0 = hitAt(at0[0], at0[1]);
   if (hit0 && st.openTo) activePiece = hit0.half;
   limits = gestureLimits(cssW, cssH, e.pointerType);
   gesture = hit0 ? 'press' : 'idle';
-  path = [at0];
+  path = [start];
   crossed = 0;
-  cutFrom = st.openTo && hit0 ? { hf: hit0.half, p: at0 } : null;
+  cutFrom = st.openTo && hit0 ? { hf: hit0.half, p: start } : null;
   t0 = performance.now();
   clearTimeout(holdT);
   if (hit0) { press(hit0, 0.05); snd.squish(0.4); }
   // A hold on the fruit squeezes it flat.
   if (hit0) holdT = setTimeout(() => {
     if (!down || moved) return;
-    held = true; gesture = 'squeeze'; cueHold(at0);
+    held = true; gesture = 'squeeze'; cueHold(start);
     if (hit0 && !st.openTo) { st.squeeze = true; press(hit0, 0.16); snd.squish(1); }
     else if (hit0 && st.openTo) { hit0.half.userData.body.squeeze = true; press(hit0, 0.12); snd.squish(1); }
     touch();
@@ -1171,7 +1215,7 @@ stage.addEventListener('pointerdown', e => {
 });
 stage.addEventListener('pointermove', e => {
   const p = local(e);
-  if (!down || e.pointerId !== pid) { wake(); return; }
+  if (!down || !at0 || !atN || e.pointerId !== pid) { wake(); return; }
   if (!moved && !held && Math.hypot(p[0] - at0[0], p[1] - at0[1]) >= limits.slop) {
     moved = true;
     clearTimeout(holdT);
@@ -1207,8 +1251,8 @@ function swipeLong() {
   const a = path[0], b = path[path.length - 1];
   return Math.hypot(b[0] - a[0], b[1] - a[1]) >= limits.slice;
 }
-function end(e, cancelled = false) {
-  if (!down || (e && e.pointerId !== pid)) return;
+function end(e: Event | { pointerId: number } | null, cancelled = false): void {
+  if (!down || (e && (!('pointerId' in e) || e.pointerId !== pid))) return;
   clearTimeout(holdT);
   down = false; pid = null;
   stage.classList.remove('drag');
@@ -1276,7 +1320,7 @@ if (qa.has('qa')) globalThis.__fruit = { st, puddle: () => puddle, mirror: () =>
 
 mark('build');
 if (qa.has('qa')) globalThis.__fruit.preview = async () => {
-  const { previewStrip } = await import('./preview.js');
+  const { previewStrip } = await import('./preview.ts');
   halt();
   const open = st.open, openTo = st.openTo;
   st.open = st.openTo = 1;

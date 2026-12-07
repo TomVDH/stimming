@@ -2,7 +2,7 @@
 // One half keeps the stone; the other shows the empty pit.
 import * as THREE from 'three';
 import { createNoise3D } from 'simplex-noise';
-import { bedMesh, solidMaterial, rng } from './half.js';
+import { bedMesh, solidMaterial, rng } from './half.ts';
 
 const A = 0.82, B = 0.86, C = 0.84;
 // The stone, in face units: half its height and width.
@@ -10,7 +10,7 @@ const SY = 0.38, SZ = 0.29;
 
 // The flesh: pale cream, wet and fibrous; dark red threads run out from the stone.
 // Reference: a halved red peach, Commons "Autumn_Red_peaches.jpg".
-const bedGLSL = pit => /* glsl */`
+const bedGLSL = (pit: boolean): string => /* glsl */`
 // e: the distance from the stone, 1 at its edge.
 float stoneE(vec2 f) { return length(f / vec2(${SY.toFixed(2)}, ${SZ.toFixed(2)})); }
 // How far the red reaches out along angle a, in stone units.
@@ -60,7 +60,7 @@ vec3 bed(vec2 f, float r, float a, inout float glow) {
   return col;
 }`;
 
-export const peach = {
+export const peach: import('./half.ts').FruitSpec = {
   id: 'peach', label: 'Peach', A, B, C,
   // A round body; a crease runs down one side, and the tip comes to a small point.
   shape: (t, ph, e) => {
@@ -122,7 +122,7 @@ export const peach = {
       // The stone: an almond, deep furrows and pits, red flesh caught in them.
       const sg = new THREE.SphereGeometry(1, 128, 96);
       const noise = createNoise3D(rng(7));
-      const P = sg.attributes.position, v = new THREE.Vector3(), tip = [];
+      const P = sg.attributes.position, v = new THREE.Vector3(), tip: number[] = [];
       for (let i = 0; i < P.count; i++) {
         v.fromBufferAttribute(P, i);
         // Furrows where the noise crosses zero; smaller pits between them.

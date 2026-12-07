@@ -1,14 +1,14 @@
 // Rambutan: a red shell with long soft spines; glassy white flesh round a brown seed.
 // The spines are the fuzz ribbons, few and long, standing up with hooked tips.
 import * as THREE from 'three';
-import { bedMesh, solidMaterial } from './half.js';
+import { bedMesh, solidMaterial } from './half.ts';
 
 const A = 0.82, B = 0.7, C = 0.7;
 // The seed, in face units: half its height and width.
 const SY = 0.36, SZ = 0.28;
 
 // The flesh: glassy and grey-white, lit from within, wet; reference Commons "Rambutan_white_background_alt.jpg".
-const bedGLSL = pit => /* glsl */`
+const bedGLSL = (pit: boolean): string => /* glsl */`
 float stoneE(vec2 f) { return length(f / vec2(${SY.toFixed(2)}, ${SZ.toFixed(2)})); }
 // Milky fibres: soft radial bands of denser flesh, warped.
 float milk(vec2 f) {
@@ -46,7 +46,7 @@ vec3 bed(vec2 f, float r, float a, inout float glow) {
   return col;
 }`;
 
-export const rambutan = {
+export const rambutan: import('./half.ts').FruitSpec = {
   id: 'rambutan', label: 'Rambutan', A, B, C,
   shape: (t, ph, e) => Math.pow(Math.max(0, 1 - t * t), 0.5) * (1 + e * t * 0.25),
   look: {

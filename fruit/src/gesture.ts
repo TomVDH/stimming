@@ -1,7 +1,7 @@
 // Fruit gesture thresholds stay stable across stage sizes and pointer types.
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const clamp = (x: number, a: number, b: number): number => Math.max(a, Math.min(b, x));
 
-export function gestureLimits(width, height, pointerType = 'mouse') {
+export function gestureLimits(width: number, height: number, pointerType = 'mouse') {
   const short = Math.max(1, Math.min(width, height));
   const touch = pointerType === 'touch' || pointerType === 'pen';
   return {
@@ -14,7 +14,7 @@ export function gestureLimits(width, height, pointerType = 'mouse') {
   };
 }
 
-export function isFlick(distance, elapsedMs, speed, limits) {
+export function isFlick(distance: number, elapsedMs: number, speed: number, limits: ReturnType<typeof gestureLimits>): boolean {
   return distance >= limits.slop
     && distance <= limits.flickMax
     && elapsedMs <= limits.flickMs

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Bake transparent portraits using the toy's existing WebGL context.
-export function previewStrip(renderer, scene, root, centre, radius) {
+export function previewStrip(renderer: THREE.WebGLRenderer, scene: THREE.Scene, root: THREE.Object3D, centre: THREE.Vector3, radius: number): string {
   const size = 96, frames = 49;
   const target = new THREE.WebGLRenderTarget(size, size, { depthBuffer: true });
   target.texture.colorSpace = THREE.SRGBColorSpace;
@@ -20,6 +20,7 @@ export function previewStrip(renderer, scene, root, centre, radius) {
   const ctx = strip.getContext('2d');
   const tile = document.createElement('canvas'); tile.width = tile.height = size;
   const tc = tile.getContext('2d');
+  if (!ctx || !tc) throw new Error('A 2D canvas is required to bake fruit previews.');
   try {
     for (let i = 0; i < frames; i++) {
       const angle = (i / (frames - 1) - 0.5) * Math.PI / 3;

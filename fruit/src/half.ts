@@ -2,11 +2,59 @@
 // A half lives in its own space: the body toward -x, the cut face at x = 0.
 // Each fruit module gives the shape, the skin look and its cut face.
 import * as THREE from 'three';
-import { LIGHT, DENT, BEAD } from './glsl.js';
-import { skinSurface } from './skin-surface.js';
+import { LIGHT, DENT, BEAD } from './glsl.ts';
+import { skinSurface } from './skin-surface.ts';
+
+export type Vec3 = [number, number, number];
+export type Random = () => number;
+export type Uniforms = Record<string, THREE.IUniform>;
+
+export interface SkinLook {
+  skinA?: Vec3; skinB?: Vec3; mottle?: number;
+  blush?: Vec3; blushK?: number; blushDir?: Vec3;
+  pores?: number; poreScale?: number; rough?: number; f0?: number; wrap?: number; sss?: Vec3;
+  speck?: Vec3; speckCol?: Vec3; thru?: Vec3; thruK?: number;
+  sheen?: Vec3; tipDark?: number; glsl?: string;
+}
+
+export interface FuzzSpec {
+  k: number; root: [Vec3, Vec3]; tip: Vec3; trans: Vec3; len: number; width: number;
+  count?: number; lift?: number; curl?: number; patch?: number;
+}
+
+export interface BitsSpec {
+  s: Vec3; color: (R: Random) => Vec3; sig: number; seed: number; seedCol: Vec3;
+  scale?: number; wet?: number; n: number;
+}
+
+export interface FaceResult { bed: THREE.Mesh; parts: THREE.Mesh[] }
+export interface FruitSpec {
+  id: string; label: string; A: number; B: number; C: number;
+  shape: (t: number, ph: number, e: number) => number;
+  look: SkinLook; fuzz: FuzzSpec; bits?: BitsSpec; juice: Vec3; glow: number;
+  tip?: (this: FruitSpec, U: Uniforms, g: THREE.Group, mat: THREE.Material, e: number) => void;
+  face: (this: FruitSpec, U: Uniforms, g: THREE.Group, R: Random, e: number) => FaceResult;
+}
+
+export interface BedOptions {
+  depth?: number; hole?: [number, number] | null; wet?: number; rough?: number; wrap?: number;
+  bumpK?: number; scatter?: number; scatterDepth?: number;
+}
+export interface BedSource { bed: string; opts: BedOptions }
+export interface BeadSpec {
+  p: Vec3; ph: number; s: Vec3; col: Vec3; sig: number; seed?: number;
+  yaw?: number; roll?: number;
+}
+export interface BeadOptions {
+  seedCol?: Vec3; scale?: number; wet?: number; behind?: number; geo?: THREE.BufferGeometry | null;
+}
+export interface SolidOptions {
+  col?: string; rough?: number; f0?: number; wrap?: number; sss?: string;
+  bump?: number; bumpScale?: number; side?: THREE.Side;
+}
 
 // A fixed-seed random stream, so each load lays the same fruit.
-export function rng(seed) {
+export function rng(seed: number): Random {
   let s = seed >>> 0;
   return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
@@ -36,9 +84,9 @@ gl_Position = projectionMatrix * viewMatrix * wp;
 
 // The skin: a lathe from the cut edge to the tip.
 // shape(t, ph) gives the radius share at axis share t and angle ph.
-export function skinGeometry(F, e) {
+export function skinGeometry(F: FruitSpec, e: number): THREE.BufferGeometry {
   const NR = 48, NC = 96;
-  const pos = [], idx = [];
+  const pos: number[] = [], idx: number[] = [];
   for (let i = 0; i <= NR; i++) {
     const t = Math.sin((i / NR) * Math.PI / 2);
     for (let j = 0; j <= NC; j++) {
@@ -66,7 +114,7 @@ export function skinGeometry(F, e) {
   for (let j = 0; j <= NC; j++) {
     if (['lemon', 'mango', 'avocado', 'papaya', 'coconut'].includes(F.id)) {
       const ph = j / NC * Math.PI * 2, d = 0.0001;
-      const point = (t, a, side) => {
+      const point = (t: number, a: number, side: number): THREE.Vector3 => {
         const r = F.shape(Math.abs(t), a, side);
         return new THREE.Vector3(-F.A*t, F.B*r*Math.cos(a), F.C*r*Math.sin(a));
       };
@@ -83,7 +131,7 @@ export function skinGeometry(F, e) {
 }
 
 // The skin look, as uniforms. Every field has a default.
-const LOOK = {
+const LOOK: Omit<Required<SkinLook>, 'glsl'> = {
   skinA: [0.045, 0.022, 0.009], skinB: [0.11, 0.058, 0.022], mottle: 7,
   blush: [0, 0, 0], blushK: 0, blushDir: [0, 1, 0],
   pores: 0, poreScale: 60, rough: 0.7, f0: 0.04, wrap: 0.25, sss: [0, 0, 0],
@@ -92,9 +140,9 @@ const LOOK = {
   thru: [0.9, 0.35, 0.1], thruK: 3,
   sheen: [0.22, 0.14, 0.06], tipDark: 0.25,
 };
-export function skinMaterial(U, look, id = 'kiwi') {
+export function skinMaterial(U: Uniforms, look: SkinLook, id = 'kiwi'): THREE.ShaderMaterial {
   const L = { ...LOOK, ...look };
-  const v3 = a => ({ value: new THREE.Vector3(...a) });
+  const v3 = (a: Vec3) => ({ value: new THREE.Vector3(...a) });
   return new THREE.ShaderMaterial({
     uniforms: {
       ...U,
@@ -169,8 +217,8 @@ export function skinMaterial(U, look, id = 'kiwi') {
 }
 
 // A disc with an oval hole: rings from the hole's edge out to the rim.
-function ringGeometry([hy, hz]) {
-  const N = 128, M = 10, pos = [], idx = [];
+function ringGeometry([hy, hz]: [number, number]): THREE.BufferGeometry {
+  const N = 128, M = 10, pos: number[] = [], idx: number[] = [];
   for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) {
     const th = (i / N) * Math.PI * 2, t = j / M;
     // The circle's x runs to -z in half space; the hole is set in face units.
@@ -192,7 +240,7 @@ function ringGeometry([hy, hz]) {
 // bed is GLSL: vec3 bed(vec2 f, float r, float a, inout float glow).
 // The GLSL also gives float relief(vec2 f): the cut's height, for the wet film.
 // vert sets vF (the face pattern's point) and vTy, vTz (its two directions, in world space).
-function bedMaterial(U, bed, vert, { wet = 1, rough = 0.5, wrap = 0.6, bumpK = 1, scatter = 0, scatterDepth = 0.06 } = {}, defines = {}) {
+function bedMaterial(U: Uniforms, bed: string, vert: string, { wet = 1, rough = 0.5, wrap = 0.6, bumpK = 1, scatter = 0, scatterDepth = 0.06 }: BedOptions = {}, defines: Record<string, number> = {}): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: U, defines,
     side: defines.LONGFACE ? THREE.DoubleSide : THREE.FrontSide,
@@ -255,7 +303,7 @@ function bedMaterial(U, bed, vert, { wet = 1, rough = 0.5, wrap = 0.6, bumpK = 1
 }
 
 // The cut face's bed: a disc in the cut plane, a hair under the beads.
-export function bedMesh(U, F, bed, opts = {}) {
+export function bedMesh(U: Uniforms, F: FruitSpec, bed: string, opts: BedOptions = {}): THREE.Mesh {
   const { depth = 0.012, hole = null } = opts;
   const g = hole ? ringGeometry(hole) : new THREE.CircleGeometry(1, 128);
   // The rim follows the fruit's own outline at the cut, crease and all.
@@ -277,8 +325,8 @@ export function bedMesh(U, F, bed, opts = {}) {
 // A lengthwise cut face: the plane through the axis at angle phi, in a half of fruit F.
 // Its flesh is the fruit's own cross-section pattern, read by depth toward the skin;
 // the pattern turns slowly along the length, so the cut is not one long streak.
-export function longFaceMesh(U, F, src, phi, e, edge = 1) {
-  const NT = 40, NR = 24, pos = [], uvF = [], nrm = [], idx = [];
+export function longFaceMesh(U: Uniforms, F: FruitSpec, src: BedSource, phi: number, e: number, edge = 1): THREE.Mesh {
+  const NT = 40, NR = 24, pos: number[] = [], uvF: number[] = [], nrm: number[] = [], idx: number[] = [];
   const c = Math.cos(phi), s = Math.sin(phi);
   for (let i = 0; i <= NT; i++) {
     const t = Math.sin((i / NT) * Math.PI / 2) * 0.999;
@@ -313,7 +361,7 @@ export function longFaceMesh(U, F, src, phi, e, edge = 1) {
 // Juice beads: instanced turbid ellipsoids, lit through their chords.
 // Each bead: { p: [x, y, z], ph (turn about x), s: [sx, sy, sz], col, sig, seed }.
 // geo replaces the unit sphere, for a bead of another shape.
-export function beadMesh(U, beads, { seedCol = [0.9, 0.82, 0.7], scale = 12, wet = 0.9, behind = 1, geo = null } = {}) {
+export function beadMesh(U: Uniforms, beads: BeadSpec[], { seedCol = [0.9, 0.82, 0.7], scale = 12, wet = 0.9, behind = 1, geo = null }: BeadOptions = {}): THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
   const m = new THREE.ShaderMaterial({
     uniforms: { ...U, uSeedCol: { value: new THREE.Vector3(...seedCol) } },
     vertexShader: /* glsl */`
@@ -408,7 +456,7 @@ export function beadMesh(U, beads, { seedCol = [0.9, 0.82, 0.7], scale = 12, wet
 
 // A plain toon solid for small parts: seeds, a stone, a crown.
 // col is GLSL for the base colour; it may read vL, the half-space point.
-export function solidMaterial(U, { col = 'vec3(0.03)', rough = 0.3, f0 = 0.04, wrap = 0.2, sss = 'vec3(0.0)', bump = 0, bumpScale = 30, side = THREE.FrontSide } = {}) {
+export function solidMaterial(U: Uniforms, { col = 'vec3(0.03)', rough = 0.3, f0 = 0.04, wrap = 0.2, sss = 'vec3(0.0)', bump = 0, bumpScale = 30, side = THREE.FrontSide }: SolidOptions = {}): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: U, side,
     vertexShader: /* glsl */`
@@ -461,7 +509,7 @@ export function solidMaterial(U, { col = 'vec3(0.03)', rough = 0.3, f0 = 0.04, w
 
 // One half of a fruit def F. e skews the body: the two halves differ.
 // F.face(U, g, R, e) adds the cut face and returns its parts.
-export function makeHalf(F, U, e, seed) {
+export function makeHalf(F: FruitSpec, U: Uniforms, e: number, seed: number): THREE.Group {
   const g = new THREE.Group();
   const skinMat = skinMaterial(U, F.look, F.id);
   const skin = new THREE.Mesh(skinGeometry(F, e), skinMat);

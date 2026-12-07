@@ -1,8 +1,11 @@
 import * as THREE from 'three';
-import { bedMesh, solidMaterial, beadMesh } from './half.js';
-import { harvestShape } from './harvest-shapes.js';
+import { bedMesh, solidMaterial, beadMesh } from './half.ts';
+import { harvestShape } from './harvest-shapes.ts';
+import type { BedOptions, BeadSpec, FruitSpec, FuzzSpec, Random, Uniforms, Vec3 } from './half.ts';
 
-const fuzz = (k = 0) => ({ k, root: [[0.08, 0.035, 0.012], [0.18, 0.09, 0.025]], tip: [0.32, 0.22, 0.1], trans: [0.5, 0.3, 0.12], len: 0.035, width: 0.6 });
+interface PitSpec { scale: Vec3; hollowDepth: number; hollowCol: string; col: string }
+
+const fuzz = (k = 0): FuzzSpec => ({ k, root: [[0.08, 0.035, 0.012], [0.18, 0.09, 0.025]], tip: [0.32, 0.22, 0.1], trans: [0.5, 0.3, 0.12], len: 0.035, width: 0.6 });
 const grain = /* glsl */`
 float relief(vec2 f) {
   vec2 c = cellEdge(f * 48.0 + vn(vec3(f * 9.0, 1.0)) * 1.3);
@@ -10,14 +13,14 @@ float relief(vec2 f) {
 }
 `;
 
-function stem(U, g, mat, e) {
+function stem(this: FruitSpec, U: Uniforms, g: THREE.Group, mat: THREE.Material, e: number): void {
   if (e < 0) return;
   const geo = new THREE.CylinderGeometry(0.024, 0.04, 0.09, 12);
   geo.rotateZ(Math.PI / 2); geo.translate(-this.A - 0.02, 0, 0);
   g.add(new THREE.Mesh(geo, solidMaterial(U, { col: 'vec3(0.1, 0.08, 0.025)', rough: 0.7 })));
 }
 
-function face(bedCode, opts = {}, pit = null) {
+function face(bedCode: string, opts: BedOptions = {}, pit: PitSpec | null = null): FruitSpec['face'] {
   return function(U, g, R, e) {
     const bed = bedMesh(U, this, grain + bedCode, opts);
     const parts = [bed]; g.add(bed);
@@ -30,7 +33,7 @@ function face(bedCode, opts = {}, pit = null) {
         rough: 0.4, side: THREE.BackSide,
       }));
       g.add(cavity); parts.push(cavity);
-      const seeds = Array.from({ length: 85 }, () => {
+      const seeds: BeadSpec[] = Array.from({ length: 85 }, () => {
         const a = R() * Math.PI * 2, r = Math.sqrt(R()) * 0.3;
         return { p: [-0.18 * (1-r/0.3) + R()*0.035, Math.cos(a)*r, Math.sin(a)*r], ph: R()*6.28,
           s: [0.022, 0.026, 0.023], col: [0.018, 0.014, 0.009], sig: 4, seed: 0 };
@@ -67,7 +70,7 @@ function face(bedCode, opts = {}, pit = null) {
   };
 }
 
-export const lemon = {
+export const lemon: import('./half.ts').FruitSpec = {
   id: 'lemon', label: 'Lemon', A: 1.03, B: 0.69, C: 0.69,
   shape: (t, ph, e) => harvestShape('lemon', t, ph, e),
   look: {
@@ -94,7 +97,7 @@ vec3 bed(vec2 f, float r, float a, inout float glow) {
 }`, { bumpK: 1.1, wet: 0.8, scatter: 0.45, scatterDepth: 0.045 }),
 };
 
-export const mango = {
+export const mango: import('./half.ts').FruitSpec = {
   id: 'mango', label: 'Mango', A: 1.08, B: 0.8, C: 0.64,
   shape: (t, ph, e) => harvestShape('mango', t, ph, e),
   look: {
@@ -116,7 +119,7 @@ vec3 bed(vec2 f, float r, float a, inout float glow) {
 }`, { wet: 1.0, bumpK: 0.8, hole: [0.49, 0.25], scatter: 0.32, scatterDepth: 0.04 }, { scale: [0.11, 0.37, 0.14], hollowDepth: 0.16, hollowCol: 'vec3(0.57, 0.32, 0.06) * (0.7 + 0.3 * vn(vL * vec3(20.0, 80.0, 40.0)))', col: 'vec3(0.65, 0.43, 0.12) * (0.8 + 0.2 * vn(vL * vec3(30.0, 80.0, 30.0)))' }),
 };
 
-export const avocado = {
+export const avocado: import('./half.ts').FruitSpec = {
   id: 'avocado', label: 'Avocado', A: 1.0, B: 0.8, C: 0.76,
   shape: (t, ph, e) => harvestShape('avocado', t, ph, e),
   look: {
@@ -136,7 +139,7 @@ vec3 bed(vec2 f, float r, float a, inout float glow) {
 }`, { wet: 0.35, rough: 0.65, hole: [0.4, 0.4], scatter: 0.16, scatterDepth: 0.025 }, { scale: [0.24, 0.3, 0.29], hollowDepth: 0.24, hollowCol: 'vec3(0.55, 0.55, 0.2) * (0.62 + 0.38 * smoothstep(-0.24, 0.0, vL.x))', col: 'mix(vec3(0.14, 0.045, 0.012), vec3(0.37, 0.15, 0.045), vn(vL * 35.0))' }),
 };
 
-export const papaya = {
+export const papaya: import('./half.ts').FruitSpec = {
   id: 'papaya', label: 'Papaya', A: 1.15, B: 0.76, C: 0.73,
   shape: (t, ph, e) => harvestShape('papaya', t, ph, e),
   look: {
@@ -159,7 +162,7 @@ vec3 bed(vec2 f, float r, float a, inout float glow) {
 }`, { wet: 0.9, bumpK: 1.2, hole: [0.43, 0.43], scatter: 0.3, scatterDepth: 0.045 }),
 };
 
-export const coconut = {
+export const coconut: import('./half.ts').FruitSpec = {
   id: 'coconut', label: 'Coconut', A: 0.93, B: 0.83, C: 0.8,
   shape: (t, ph, e) => harvestShape('coconut', t, ph, e),
   look: {

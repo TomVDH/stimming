@@ -6,8 +6,8 @@
  * A visitor who asks the browser to save data keeps the lazy fetch.
  * @param {string} url
  */
-function preload(url) {
-  if (/** @type {any} */ (navigator).connection?.saveData) return;
+function preload(url: string): void {
+  if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
   const fetchIt = () => { const img = new Image(); img.src = url; };
   const whenIdle = () => ('requestIdleCallback' in window ? requestIdleCallback(fetchIt, { timeout: 4000 }) : setTimeout(fetchIt, 800));
   if (document.readyState === 'complete') whenIdle();
@@ -18,17 +18,17 @@ function preload(url) {
  * A flipbook preview for one fruit.
  * @param {string} id
  */
-export function fruitPreview(id) {
+export function fruitPreview(id: string): HTMLSpanElement {
   if (!document.querySelector('link[data-fruit-tray]')) {
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = new URL('tray.css', import.meta.url).href;
+    style.href = new URL('../tray.css', import.meta.url).href;
     style.dataset.fruitTray = '';
     document.head.append(style);
   }
   const portrait = document.createElement('span');
   portrait.className = 'fruit-portrait';
-  const picture = new URL(`previews/${id}.webp`, import.meta.url).href;
+  const picture = new URL(`../previews/${id}.webp`, import.meta.url).href;
   portrait.style.backgroundImage = `url(${picture})`;
   preload(picture);
   portrait.setAttribute('aria-hidden', 'true');

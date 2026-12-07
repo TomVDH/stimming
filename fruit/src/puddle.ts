@@ -5,6 +5,7 @@
 // A mirror camera renders the scene upside down for the puddle's reflection.
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import type { Vec3 } from './half.ts';
 
 const N = 320;
 // The floor area the puddle covers, in world units: x, z of one corner, then its size.
@@ -51,7 +52,7 @@ void main() {
   gl_FragColor = vJuice * k;
 }`;
 
-export function makePuddle(renderer) {
+export function makePuddle(renderer: THREE.WebGLRenderer) {
   const opt = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
   let a = new THREE.WebGLRenderTarget(N, N, opt), b = new THREE.WebGLRenderTarget(N, N, opt);
   const flowM = new THREE.ShaderMaterial({ uniforms: { tPrev: { value: null }, uTx: { value: 1 / N }, uFilm: { value: 0.0011 }, uKeep: { value: 1 } }, vertexShader: VERT, fragmentShader: FLOW, depthTest: false, depthWrite: false });
@@ -87,7 +88,7 @@ export function makePuddle(renderer) {
     get juicy() { return juicy; },
     get busy() { return ns > 0 || flowT > 0 || fade > 0; },
     // A drop lands at world x, z: r its radius, c its colour.
-    splat(x, z, r, c) {
+    splat(x: number, z: number, r: number, c: Vec3): void {
       if (ns >= MAXS) return;
       const u = (x - RECT.x) / RECT.z, v = (z - RECT.y) / RECT.w;
       if (u < 0 || u > 1 || v < 0 || v > 1) return;
@@ -103,7 +104,7 @@ export function makePuddle(renderer) {
     },
     // The fruit changes: the old juice drains away.
     wipe() { if (juicy) fade = 0.8; },
-    step(dt) {
+    step(dt: number): void {
       if (ns > 0) {
         sg.setDrawRange(0, ns);
         for (const k of ['aUv', 'aSize', 'aJuice']) sg.attributes[k].needsUpdate = true;
@@ -141,7 +142,7 @@ export function makePuddle(renderer) {
 }
 
 // The mirror: the scene seen from below the floor, for the puddle's reflection.
-export function makeMirror(renderer) {
+export function makeMirror(renderer: THREE.WebGLRenderer) {
   const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
   const cam = new THREE.PerspectiveCamera();
   const tm = new THREE.Matrix4();
@@ -150,9 +151,9 @@ export function makeMirror(renderer) {
   return {
     texture: rt.texture,
     matrix: tm,
-    resize(w, h) { rt.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1)); },
+    resize(w: number, h: number): void { rt.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1)); },
     // Render the scene mirrored in the plane y = fy, hiding the floor itself.
-    render(scene, camera, fy, aim, hide) {
+    render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, fy: number, aim: THREE.Vector3, hide: THREE.Object3D[]): void {
       cam.copy(camera);
       p.copy(camera.position);
       p.y = 2 * fy - p.y;

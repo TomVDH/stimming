@@ -3,7 +3,7 @@
 // seeds spread through it, each in a faint clear halo; a thick magenta rind that blushes inward.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { bedMesh, solidMaterial } from './half.js';
+import { bedMesh, solidMaterial } from './half.ts';
 
 const A = 1.0, B = 0.76, C = 0.76;
 const GOLD = Math.PI * (3 - Math.sqrt(5));
@@ -61,9 +61,9 @@ vec3 bed(vec2 f, float r, float a, inout float glow) {
 
 // One bract: a thick, fleshy, pointed leaf lying on the skin at P, lifting at its tip.
 // Two surfaces that meet at the edges and the tip, so it reads solid.
-function bract(P, N, T, len, wid, thick, curl) {
+function bract(P: THREE.Vector3, N: THREE.Vector3, T: THREE.Vector3, len: number, wid: number, thick: number, curl: number): THREE.BufferGeometry {
   const S = new THREE.Vector3().crossVectors(N, T);
-  const U = 14, V = 8, pos = [], tip = [], idx = [];
+  const U = 14, V = 8, pos: number[] = [], tip: number[] = [], idx: number[] = [];
   for (const side of [1, -1]) {
     const o = pos.length / 3;
     for (let i = 0; i <= U; i++) for (let j = 0; j <= V; j++) {
@@ -90,8 +90,8 @@ function bract(P, N, T, len, wid, thick, curl) {
 }
 
 // The bracts of one half, set in a spiral; the crowned half ends in a ring of them.
-function bracts(F, e, R) {
-  const parts = [];
+function bracts(F: import('./half.ts').FruitSpec, e: number, R: import('./half.ts').Random): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
   const crown = e > 0;
   const n = crown ? 12 : 10;
   for (let k = 0; k < n; k++) {
@@ -122,7 +122,7 @@ function bracts(F, e, R) {
   return g;
 }
 
-export const dragon = {
+export const dragon: import('./half.ts').FruitSpec = {
   id: 'dragon', label: 'Dragon fruit', A, B, C,
   // An egg, the crowned end a little narrower.
   shape: (t, ph, e) => Math.pow(Math.max(0, 1 - t * t), 0.5) * (1 + e * t * 0.4),

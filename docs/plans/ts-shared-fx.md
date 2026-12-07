@@ -81,7 +81,7 @@ Main shelf and Slate toys only. Rank weighs four things: FX families the kit lac
 |---|---|---|---|
 | 1 | launch + fireworks (Main, S and A), as one pair | 2.6k + 3.4k lines, one inline script each | K2 sky, stars and haze; K6 sparks and the star shader (`shells`); water mirror; smoke train; 2D fluid; bicubic bloom; letterbox grade; depth of field |
 | 2 | window (Main, S) | 6.6k lines, 7 files | Open sea reference; two-lobe HG cloud volumes; sky bake and hour table; wet-glass flow and wipe. Calaeno, Railgun's lab and Ascent already import its files |
-| 3 | fruit (Main, A) | 4.8k lines, 28 files | Depth of field; translucency (`BEAD`); fibres (`fuzz.js`); mirror. Already split. Port step in progress: `stimming-stbf` |
+| 3 | fruit (Main, A) | 4.8k lines, 28 files | Depth of field; translucency (`BEAD`); fibres (`fuzz.js`); mirror. Port step done 2026-12-06 (`stimming-stbf`); the split and lift steps are next |
 | 4 | jethover (Slate, S) | 3.3k lines, TSL | `fire.js` plus marked additions: the hooks `fire.js` needs; `heat2d`; TSL heat bend |
 | 5 | starchart (Main, S) | 11.5k lines, 24 files, XL | Raw WebGL2 K3 fluid; K3 lighting; lens dirt; AgX curve; the grain that Tarp wrap and Bread Machine copied. The largest port; a Star Chart chat is active now |
 | 6 | frietkot (Main, A) | 4.0k lines | Light-shaft march; lit steam; rain curtains; SDF figures (Train Ride imports them) |

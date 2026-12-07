@@ -2,8 +2,8 @@
 // Inside, a thick cream pith lined with a thin yellow skin holds a mound of pulp:
 // jelly sacs, golden and soft, a black seed in each, glistening in their juice.
 import * as THREE from 'three';
-import { bedMesh, solidMaterial } from './half.js';
-import { makeArils } from './arils.js';
+import { bedMesh, solidMaterial } from './half.ts';
+import { makeArils } from './arils.ts';
 
 const A = 0.8, B = 0.74, C = 0.74;
 // The cavity, in face units.
@@ -47,7 +47,7 @@ const FLOOR = /* glsl */`
 float relief(vec2 f) { return 0.0; }
 vec3 bed(vec2 f, float r, float a, inout float glow) { glow = 0.6; return vec3(0.22, 0.1, 0.004); }`;
 
-export const passion = {
+export const passion: import('./half.ts').FruitSpec = {
   id: 'passion', label: 'Passion fruit', A, B, C,
   shape: (t, ph, e) => Math.pow(Math.max(0, 1 - t * t), 0.5) * (1 + e * t * 0.2),
   look: {
@@ -94,7 +94,7 @@ export const passion = {
     const bed = bedMesh(U, this, BED, { bumpK: 1, wet: 0.9, depth: 0.004 });
     const floor = bedMesh(U, this, FLOOR, { depth: 0.17, wet: 0.6 });
     // The pulp: sacs packed in a mound that rises above the cut in the middle.
-    const list = [];
+    const list: import('./arils.ts').ArilSpec[] = [];
     for (let k = 0; k < 90000 && list.length < 300; k++) {
       const fr = Math.sqrt(R()) * (CAV - 0.03), a = R() * Math.PI * 2;
       const r = (0.05 + R() ** 2 * 0.05) * B;

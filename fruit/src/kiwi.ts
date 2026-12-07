@@ -2,16 +2,16 @@
 // a ring of black seeds each in its own jelly cell, and a raised cream core.
 import * as THREE from 'three';
 import { createNoise3D } from 'simplex-noise';
-import { LIGHT } from './glsl.js';
-import { VERT_HEAD, DENTED, bedMesh, beadMesh, solidMaterial, rng } from './half.js';
+import { LIGHT } from './glsl.ts';
+import { VERT_HEAD, DENTED, bedMesh, beadMesh, solidMaterial, rng } from './half.ts';
 
 const A = 1.0, B = 0.8, C = 0.76;
 // The cut face, in units of the face radius.
 const FACE = { core: 0.23, ring0: 0.26, ring1: 0.47, peri: 0.965 };
 // The seed spokes: each a radial row of jelly cells. JS and GLSL share the angles.
 const NK = 38;
-const spokeA = k => ((k + 0.32 * Math.sin(k * 2.7)) / NK) * Math.PI * 2;
-const f3 = x => x.toFixed(3);
+const spokeA = (k: number): number => ((k + 0.32 * Math.sin(k * 2.7)) / NK) * Math.PI * 2;
+const f3 = (x: number): string => x.toFixed(3);
 
 const BED = /* glsl */`
 float spokeA(float k) { return (k + 0.32 * sin(k * 2.7)) / ${NK}.0 * 6.2832; }
@@ -77,7 +77,7 @@ vec3 bed(vec2 f, float r, float a, inout float glow) {
 }`;
 
 // The core: a cream dome, fibres out from its middle, glassy where it meets the ring.
-function coreMaterial(U) {
+function coreMaterial(U: import('./half.ts').Uniforms): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: U,
     vertexShader: `${VERT_HEAD}\nvoid main() {\n${DENTED}\n}`,
@@ -106,7 +106,7 @@ function coreMaterial(U) {
   });
 }
 
-export const kiwi = {
+export const kiwi: import('./half.ts').FruitSpec = {
   id: 'kiwi', label: 'Kiwi', A, B, C,
   // An egg; e skews it, the tip flattens a little, and slow bumps fade at the cut.
   shape: (() => {
@@ -152,7 +152,7 @@ export const kiwi = {
     const core = new THREE.Mesh(coreG, coreMaterial(U));
     g.add(core);
     // The seed ring: along each spoke a row of jelly cells, a black seed in each.
-    const beads = [];
+    const beads: import('./half.ts').BeadSpec[] = [];
     for (let k = 0; k < NK; k++) {
       const a0 = spokeA(k);
       const n = 3 + Math.floor(R() * 3);
