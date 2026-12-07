@@ -68,6 +68,6 @@ Also: `toys.json` entry with `"slate": true`, `docs/toys/lathe.md` from `_templa
 6. **The lathe.** Headstock, tailstock, tool rest, bed and chisel in real materials.
 7. **The workshop.** The room, one warm lamp, dust in its light.
 8. **Hardening.** Spin-down and sleep, reduced motion, hidden tab, three pane sizes, perf budget, clean console. Checked 2026-12-06: idle sleep stops the loop; hidden tab stops it; reduced motion by code (the pane cannot set it); 1280, 375x812 and 812x375 fit; context restore lost the reflection room, fixed; slow-frame step added; the 5 s run-down stays (Tom: "Keep 5 s"). Open: the favicon 404 (no menu icon yet, step 9); cold load and live frame rate for Tom.
-9. **Toy doc and tile.** `docs/toys/lathe.md` complete. The Slate tile on its own bean with Tom's yes. Tile on the Slate with icon round 1, A live until Tom picks (stimming-9lup).
+9. **Toy doc and tile.** `docs/toys/lathe.md` complete. The Slate tile on its own bean with Tom's yes. Tile on the Slate with icon A of round 1; Tom: "A is good" (stimming-9lup).
 
 Later, only when Tom names them: sound layers.
