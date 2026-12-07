@@ -1,5 +1,6 @@
-// Parcel sorter: ?hall opens the huge automated hall.
+// Parcel sorter: the huge automated hall.
+// ?station opens the small station that you work by hand.
 import { qs } from './setup.ts';
 
-if (qs.has('hall')) await import('./hall/run.ts');
-else await import('./station.ts');
+if (qs.has('station')) await import('./station.ts');
+else await import('./hall/run.ts');

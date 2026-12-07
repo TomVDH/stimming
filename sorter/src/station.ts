@@ -15,6 +15,8 @@ import { draw, wake } from './loop.ts';
 import { showTags } from './ui/hud.ts';
 import { lightRoom } from './env.ts';
 
+stage.setAttribute('aria-label', 'Parcels ride a belt toward three cages. Tap a gate, or press 1 or 2, to flip it and send each parcel to the cage of its label colour.');
+
 onReducedChange(() => wake());
 whenVisible(stage, (v: boolean) => {
   state.visible = v;

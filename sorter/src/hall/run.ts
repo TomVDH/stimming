@@ -14,7 +14,6 @@ import { boxAt, buildRide, endRide, ride, startRide, stepRide } from './ride.ts'
 
 // The hall's shadows are still, so they draw on a change only.
 renderer.shadowMap.autoUpdate = false;
-stage.setAttribute('aria-label', 'A huge automated sorting hall. Thousands of parcels ride belts and gates send them into cages by colour. Tap a box, or press F, to ride it.');
 
 const camera = new PerspectiveCamera(54, 16 / 9, 1, 600);
 
@@ -52,7 +51,9 @@ window.addEventListener('keydown', e => {
 if (qs.get('view')) pickCut(qs.get('view')!);
 // Metres of belt so far; a large start fills every lane.
 let belt = 4000;
-let pace: keyof typeof SPEEDS = 'busy';
+// The bar restores a saved pace but does not call back, so read it here.
+const savedPace = (() => { try { return localStorage.getItem(`stimming.${TOY}.beltPace`); } catch { return null; } })();
+let pace: keyof typeof SPEEDS = savedPace && savedPace in SPEEDS ? savedPace as keyof typeof SPEEDS : 'busy';
 
 // The time of day and the pace persist per browser; storage is optional.
 const TIME_KEY = `stimming.${TOY}.time`;
@@ -158,7 +159,7 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     options: [{ value: 'auto', label: 'Cuts' }, ...SHOTS.map(s => ({ value: s.id, label: s.name }))],
     onPick: (id: string) => { pickCut(id); show(); },
   }, {
-    id: 'pace', label: 'Pace', type: 'choice' as const, display: 'stepper' as const, value: pace, persist: true,
+    id: 'beltPace', label: 'Pace', type: 'choice' as const, display: 'stepper' as const, value: pace, persist: true,
     options: [{ value: 'calm', label: 'Calm' }, { value: 'busy', label: 'Busy' }, { value: 'rush', label: 'Rush' }],
     onPick: (id: string) => { pace = id as keyof typeof SPEEDS; wake(); },
   }],
