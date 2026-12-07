@@ -137,7 +137,7 @@ void main() {
   if (vK.z < 0.5) {
     // A drop shows the sky and glints with the light behind it.
     a = smoothstep(1.0, 0.3, abs(vQ.x)) * 0.45 * fade;
-    col = uSky * 0.7 + uSunCol * 0.25 * hg(cs, 0.75) * 12.566 + lamp * 0.6;
+    col = mix(uSky, uFog, 0.5) * 0.8 + uSunCol * 0.25 * hg(cs, 0.75) * 12.566 + lamp * 0.6;
   } else {
     // Dense spray tears into strands as it ages.
     float r = length(vQ);
@@ -146,16 +146,20 @@ void main() {
     float body = smoothstep(1.0, 0.0, r);
     float tear = smoothstep(0.45 + 0.3 * vK.y, 0.7 + 0.25 * vK.y, P + 0.25 * body);
     a = body * tear * fade * mix(0.4, 0.1, vK.y);
-    // The thick core stays in shade; thin edges glow against the light.
+    // The thick core is white water in its own shade.
+    // Thin spray takes the colour of the air round it.
     float ph = mix(hg(cs, 0.6), hg(cs, -0.2), 0.3) * 12.566;
     float thin = 1.0 - body * (0.55 + 0.45 * P);
-    col = uSky * (0.45 + 0.3 * thin) + uSunCol * 0.3 * ph * thin + lamp * (0.5 + 0.5 * thin);
+    vec3 white = mix(uSky, vec3(dot(uSky, vec3(0.2126, 0.7152, 0.0722))), 0.5);
+    col = mix(white * 0.78, mix(white, uFog, 0.65) * 0.9, thin) + uSunCol * 0.3 * ph * thin + lamp * (0.5 + 0.5 * thin);
   }
   // The haze matches the sea's.
   col = mix(col, uFog, 1.0 - exp(-length(vW - cameraPosition) / uFogL));
-  gl_FragColor = vec4(col * a, a);
+  gl_FragColor = vec4(col, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  // Premultiply after the tone map, so thin spray does not glow.
+  gl_FragColor.rgb *= a;
 }`;
 
 // One instanced quad per particle; upload() copies the store in.
