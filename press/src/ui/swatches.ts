@@ -83,3 +83,14 @@ export const slugSwatch = () => pad(g => {
   g.strokeStyle = 'rgba(120,56,30,0.45)'; g.lineWidth = 1;
   for (const r of [6, 11, 16]) { g.beginPath(); g.ellipse(48, 34, r, r * 0.32, 0, 0, Math.PI * 2); g.stroke(); }
 });
+// A clay block: soft edges, a lit top, a thumb smear.
+export const claySwatch = () => pad(g => {
+  const side = g.createLinearGradient(0, 40, 0, 78);
+  side.addColorStop(0, '#8f8072'); side.addColorStop(1, '#5e5348');
+  g.fillStyle = side;
+  g.beginPath(); g.roundRect(18, 38, 60, 40, 9); g.fill();
+  g.fillStyle = '#a69686';
+  g.beginPath(); g.ellipse(48, 40, 30, 9, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.12)';
+  g.beginPath(); g.ellipse(40, 39, 12, 3, -0.2, 0, Math.PI * 2); g.fill();
+});

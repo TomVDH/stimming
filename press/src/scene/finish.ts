@@ -325,3 +325,17 @@ export function copperMaps(seed: number) {
     return 0.5 + 0.35 * (t - 0.5) + 0.1 * f;
   });
 }
+
+// Wet clay: warm grey-brown, thumb smears, a fine grit.
+export function clayMaps(seed: number) {
+  const mot = noise(4, 4, seed), smear = noise(12, 3, seed + 1), grit = noise(fine(1, 140), fine(1, 140), seed + 2);
+  return maps(1, 1, (u, v, col, orm) => {
+    const a = mot(u, v), s = smear(u, v), g = grit(u, v);
+    const k = 0.88 + 0.16 * a + 0.05 * (g - 0.5);
+    col[0] = 118 * k; col[1] = 108 * k; col[2] = 99 * k;
+    // The smears are wetter and smoother.
+    orm[0] = 0.62 - 0.22 * smooth(0.5, 0.75, s) + 0.08 * g;
+    orm[1] = 0;
+    return 0.5 + 0.3 * (s - 0.5) + 0.15 * (g - 0.5);
+  });
+}

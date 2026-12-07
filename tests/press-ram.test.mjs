@@ -194,3 +194,24 @@ test('copper slug: the volume stays as it flattens', () => {
   const v0 = Math.PI * SLUG.r ** 2 * SLUG.h;
   for (const d of [0, 0.2, 0.4]) assert.ok(Math.abs(vol(d) - v0) / v0 < 0.01, `d ${d}`);
 });
+
+import { CLAY, clayLoad, clayShape, superArea, superR } from '../press/src/clay.ts';
+
+test('clay: soft most of the way, then stalls as a thin cake', () => {
+  assert.ok(clayLoad(0.2) < 0.15, `load ${clayLoad(0.2)}`);
+  assert.ok(Math.abs(clayLoad(CLAY.h - CLAY.end + 0.004) - 1) < 1e-6);
+  const s = makePress(), t = { h: CLAY.h, load: clayLoad, spring: 0.002 };
+  for (let i = 0; i < 60 * 40; i++) stepPress(s, t, true, 1 / 60);
+  assert.ok(s.F > 0.95 && Math.abs(s.face - CLAY.end) < 0.03, `face ${s.face}`);
+});
+
+test('clay: the plan shape starts as the block and keeps the volume', () => {
+  assert.ok(Math.abs(superArea(2) - Math.PI) < 1e-9);
+  const s0 = clayShape(0);
+  assert.ok(Math.abs(s0.a - CLAY.w / 2) < 1e-9 && Math.abs(s0.b - CLAY.d / 2) < 1e-9);
+  assert.ok(Math.abs(superR(0, 2, 1, 4) - 2) < 1e-9);
+  const v = d => { const s = clayShape(d); return superArea(s.n) * s.a * s.b * s.h * (1 + 4 * s.lip / 3 + 8 * s.lip ** 2 / 15); };
+  for (const d of [0.1, 0.3, 0.38]) assert.ok(Math.abs(v(d) - v(0)) / v(0) < 1e-6);
+  const end = clayShape(CLAY.h - CLAY.end);
+  assert.ok(end.b * (1 + end.lip) < 0.6, `half depth ${end.b * (1 + end.lip)}`);
+});
