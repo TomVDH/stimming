@@ -1,9 +1,10 @@
 // The worlds: true sizes, shapes, tilts and turns.
 // Sources: NASA planetary fact sheets (nssdc.gsfc.nasa.gov/planetary/factsheet).
 // Saturn's day is Mankovich and others (2019), from its ring waves.
+// Jupiter's radii are Wikipedia's: 71,488 km by 66,842 km.
 // Distances are the semi-major axes Wikipedia gives.
 
-export type WorldId = 'venus' | 'earth' | 'saturn' | 'moon';
+export type WorldId = 'venus' | 'earth' | 'jupiter' | 'saturn' | 'moon';
 
 export interface World {
   id: WorldId;
@@ -31,13 +32,14 @@ export const WORLDS: Record<WorldId, World> = {
   // The ground under them turns in 243 days; the card says so.
   venus: { id: 'venus', name: 'Venus', group: 'Rocky', colour: 'oklch(0.9 0.05 90)', rKm: 6051.8, flat: 1, tilt: 2.64, dayH: -106.85, au: 0.723 },
   earth: { id: 'earth', name: 'Earth', group: 'Rocky', colour: 'oklch(0.74 0.1 240)', rKm: 6378.137, flat: 0.99665, tilt: 23.44, dayH: 23.9345, au: 1 },
+  jupiter: { id: 'jupiter', name: 'Jupiter', group: 'Giants', colour: 'oklch(0.82 0.09 60)', rKm: 71488, flat: 0.93501, tilt: 3.13, dayH: 9.925, au: 5.204 },
   saturn: { id: 'saturn', name: 'Saturn', group: 'Giants', colour: 'oklch(0.86 0.08 85)', rKm: 60268, flat: 0.90204, tilt: 26.73, dayH: 10.5606, au: 9.583 },
   // The Moon's day is its sidereal month; its tilt is to the ecliptic.
   moon: { id: 'moon', name: 'Moon', group: 'Rocky', colour: 'oklch(0.86 0.01 90)', rKm: 1738.1, flat: 0.99879, tilt: 1.54, dayH: 655.72, au: 1, parent: 'earth' },
 };
 
 // The tray order; [ and ] step through it.
-export const ORDER: WorldId[] = ['venus', 'earth', 'saturn'];
+export const ORDER: WorldId[] = ['venus', 'earth', 'jupiter', 'saturn'];
 
 export const isWorld = (v: string | null): v is WorldId => v !== null && v in WORLDS;
 

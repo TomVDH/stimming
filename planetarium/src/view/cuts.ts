@@ -45,6 +45,12 @@ export const CUTS: Partial<Record<WorldId, Cut[]>> = {
     // Apollo 8, 1968: Earth over the limb, from 110 km up.
     { id: 'earthrise', label: 'Earthrise', ref: 'earth', eye: [108, 0, 1.063], at: 'ref', lens: 8, up: -0.3 },
   ],
+  jupiter: [
+    // Cassini, 2000: the full disc in daylight, the Sun behind the camera.
+    { id: 'portrait', label: 'Cassini portrait', eye: [15, 0, 6], lens: 26 },
+    // Juno, 2017: over the south pole, the terminator across the frame.
+    { id: 'pole', label: 'Juno south pole', eye: [-40, -75, 3], lens: 46 },
+  ],
   saturn: [
     // Cassini, 2013: in Saturn's shadow, the rings lit from behind.
     { id: 'eclipse', label: 'Eclipse', eye: [180, 4.7, 10], lens: 30 },

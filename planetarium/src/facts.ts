@@ -1,11 +1,12 @@
 // What the card and the article say about each body.
 // Sources: NASA planetary fact sheets (nssdc.gsfc.nasa.gov/planetary/factsheet), checked against Wikipedia.
 // Saturn's moon count: the IAU Minor Planet Center, March 2025.
+// Jupiter's radius and moon count: Wikipedia, December 2026.
 // compare: the body's equatorial radius in Earth's.
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'venus' | 'earth' | 'saturn' | 'moon';
+export type BodyKey = 'venus' | 'earth' | 'jupiter' | 'saturn' | 'moon';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -22,6 +23,12 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
     rows: [['radius', '6,378 km at the equator'], ['mass', '5.97 × 10²⁴ kg'], ['distance', '1 AU from the Sun, 150 million km'],
       ['day', '23 h 56 min'], ['year', '365.26 d'], ['tilt', '23.4°'], ['moons', '1']],
     wiki: 'https://en.wikipedia.org/wiki/Earth', colour: WORLDS.earth.colour, compare: null,
+  },
+  jupiter: {
+    id: 'jupiter', name: 'Jupiter', type: 'gas giant', place: '5th from the Sun', latin: 'Iuppiter',
+    rows: [['radius', '11.21 R⊕, 71,488 km at the equator'], ['mass', '317.8 M⊕'], ['distance', '5.20 AU from the Sun'],
+      ['day', '9 h 56 min'], ['year', '11.9 yr'], ['tilt', '3.1°'], ['moons', '115 known']],
+    wiki: 'https://en.wikipedia.org/wiki/Jupiter', colour: WORLDS.jupiter.colour, compare: WORLDS.jupiter.rKm / R_EARTH,
   },
   saturn: {
     id: 'saturn', name: 'Saturn', type: 'gas giant', place: '6th from the Sun', latin: 'Saturnus',
