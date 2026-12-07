@@ -5,6 +5,7 @@ import { camera, scene } from './scene/world.ts';
 import { ram } from './scene/frame.ts';
 import { shown, stepPress } from './ram.ts';
 import { press, show, thing } from './thing.ts';
+import { stepGauge } from './scene/gauge.ts';
 
 export function draw() {
   try {
@@ -18,8 +19,11 @@ function loop(now: number) {
   const dt = Math.min(0.05, (now - (state.lastT || now)) / 1000);
   state.lastT = now;
   let moved = false;
-  try { moved = stepPress(press, thing, state.pressed && !held, dt); } finally { draw(); }
-  // A still ram ends the loop; a press or a release wakes it.
+  try {
+    moved = stepPress(press, thing, state.pressed && !held, dt);
+    moved = stepGauge(press.F, dt) || moved;
+  } finally { draw(); }
+  // A still ram and a still needle end the loop; a press or a release wakes it.
   if (moved || held) state.raf = requestAnimationFrame(loop);
 }
 export function wake() {

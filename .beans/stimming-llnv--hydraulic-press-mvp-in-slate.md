@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:15:51Z
-updated_at: 2026-12-07T01:22:27Z
+updated_at: 2026-12-07T01:25:23Z
 parent: stimming-p0bu
 ---
 
@@ -13,7 +13,7 @@ Crush one thing at a time under a slow, heavy hydraulic press; each thing fails 
 
 - [x] Tom says go (2026-12-06)
 - [x] 1 Scaffold and the can (built; Tom judges)
-- [ ] 2 The gauge
+- [x] 2 The gauge (built; Tom judges)
 - [ ] 3 The press
 - [ ] 4 The tray and the wood block
 - [ ] 5 The rubber ball

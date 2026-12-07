@@ -5,14 +5,15 @@ import { state } from './state.ts';
 import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import './scene/frame.ts';
+import './scene/gauge.ts';
 import { Mesh } from 'three';
 import { bindInput } from './input.ts';
 import { resize } from './view.ts';
 import { draw, wake } from './loop.ts';
 
-// Every solid part casts and takes shadow.
+// Every solid part casts and takes shadow, except the gauge glass.
 scene.traverse(o => {
-  if (!(o instanceof Mesh)) return;
+  if (!(o instanceof Mesh) || o.userData.noShadow) return;
   o.castShadow = true;
   o.receiveShadow = true;
 });

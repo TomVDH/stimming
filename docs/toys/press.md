@@ -28,6 +28,7 @@ Each thing fails its own way. The first thing is a drink can: it folds ring by r
 ## Direction
 
 - Front on, a little from above. The bed, the thing and the ram face fill the frame.
+- The gauge reads 0 to 400 bar; the press limit is 350 bar, in the red. The needle kicks back when a thing gives.
 - Plan: `docs/plans/press.md`. Step 1 is grey blocks; real materials come in step 3.
 
 ## Controls
@@ -42,7 +43,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Hold, let go, Space, R |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Ram: approach, speed under load, return, frame give. Can: fold size, fold reach, lobes. Light. Picture. Camera. |
+| Dev (`?dev`) | Ram: approach, speed under load, return, frame give. Can: fold size, fold reach, lobes. Gauge: needle spring, needle damping. Light. Picture. Camera. |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -87,6 +88,7 @@ None.
 | `src/thing.ts` | | The thing on the bed and the press state |
 | `src/scene/canmesh.ts` | | The can mesh |
 | `src/scene/frame.ts` | | The press in grey blocks |
+| `src/scene/gauge.ts` | | The pressure gauge: dial face drawn in a canvas, needle on a damped spring |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -110,8 +112,8 @@ None.
 |---|---|
 | Pixel ratio | `pixelRatio` |
 | Slow-frame step | None |
-| Idle | The loop stops when the ram is still |
-| Reduced motion | No change; the ram moves slowly in any case |
+| Idle | The loop stops when the ram and the gauge needle are still |
+| Reduced motion | The gauge needle is critically damped: no overshoot |
 | Start-up | Shell default |
 | Measured | Not yet |
 

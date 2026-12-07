@@ -7,11 +7,12 @@ import { RAM } from '../ram.ts';
 import { CAN } from '../can.ts';
 import { fresh, press } from '../thing.ts';
 import { fill, key } from '../scene/world.ts';
+import { NEEDLE, zeroGauge } from '../scene/gauge.ts';
 import { draw, wake } from '../loop.ts';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
 // Reset: the ram goes home and a fresh can stands on the bed.
-const reset = () => { press.p = press.face = RAM.top; fresh(); draw(); wake(); };
+const reset = () => { press.p = press.face = RAM.top; fresh(); zeroGauge(); draw(); wake(); };
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
   id, label, type: 'slider' as const, min, max, step, value: CAM[id], group,
   onInput: (v: number) => { CAM[id] = v; aim(); draw(); },
@@ -43,6 +44,10 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     canRow('band', 'Fold size', 0.06, 0.4, 0.005, 'Can'),
     canRow('bulge', 'Fold reach', 0, 1.5, 0.01),
     canRow('lobes', 'Lobes round', 2, 7, 1),
+    { id: 'spring', label: 'Needle spring', type: 'slider' as const, min: 10, max: 300, step: 1, value: NEEDLE.spring, persist: true, group: 'Gauge',
+      onInput: (v: number) => { NEEDLE.spring = v; } },
+    { id: 'damp', label: 'Needle damping', type: 'slider' as const, min: 0.1, max: 1.5, step: 0.01, value: NEEDLE.damp, persist: true,
+      onInput: (v: number) => { NEEDLE.damp = v; } },
     { id: 'key', label: 'Key light', type: 'slider' as const, min: 0, max: 6, step: 0.05, value: key.intensity, persist: true, group: 'Light',
       onInput: (v: number) => { key.intensity = v; draw(); } },
     { id: 'fill', label: 'Room fill', type: 'slider' as const, min: 0, max: 2, step: 0.01, value: fill.intensity, persist: true,
