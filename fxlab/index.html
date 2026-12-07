@@ -999,10 +999,11 @@ function usePreset(p) {
   touch();
 }
 function tags() {
-  $('tagA').textContent = 'Toy · ' + preset.a;
-  $('tagB').textContent = 'Shared · ' + (bMode === 'three' ? (preset.pass ? 'gradePass()' : preset.b) + ' · three.js' : preset.b);
+  const cmp = mode === 'bench' && tab === 'tune' ? cmpNow() : null;
+  $('tagA').textContent = cmp ? nameOf(BENCH[benchId].file, cmp) : 'Toy · ' + preset.a;
+  $('tagB').textContent = cmp ? rightName() : 'Shared · ' + (bMode === 'three' ? (preset.pass ? 'gradePass()' : preset.b) + ' · three.js' : preset.b);
   $('split').style.left = split * 100 + '%';
-  const off = vMode !== 0 || mode !== 'check';
+  const off = cmp ? false : vMode !== 0 || mode !== 'check';
   $('split').hidden = $('tagA').hidden = $('tagB').hidden = off;
 }
 function seg(id, on) {
@@ -1613,6 +1614,31 @@ const benchCtx = id => {
     },
   };
 };
+// Compare: a toy's values on the left of the split, the knobs on the right.
+// One toy per module; null is off.
+const cmpOf = {};
+const cmpNow = () => { const m = BENCH[benchId]; return m && !m.gpu && !m.own ? cmpOf[benchId] ?? null : null; };
+// The right side's name: the card's toy call, or the knobs.
+function rightName() {
+  const m = BENCH[benchId], c = bval[benchId].call;
+  return m.wires && c && c !== 'roots' ? m.calls.find(x => x[0] === c)?.[1] ?? 'Knobs' : 'Knobs';
+}
+// A copy of the card's values, set to one toy, as a row click would set them.
+function valuesFor(id, toy) {
+  const m = BENCH[id], v = structuredClone(bval[id]), k = callOf(id, toy);
+  if (k) v.call = k;
+  else {
+    if (m.wires) v.call = 'roots';
+    const site = firstSite(TOYS[m.file], toy, Object.fromEntries(m.knobs.map(([x]) => [x, [x, 1]])));
+    if (site) {
+      for (const [x] of m.knobs) if (typeof site.values[x] === 'number') v[x] = site.values[x];
+      if (id === 'flare' && site.values.mode) v.call = site.values.mode;
+    }
+  }
+  const wc = m.post && m.wires ? DEV_WIRES[m.wires][v.call] : null;
+  if (wc) Object.assign(v, wc.fixed, wc.drive(v.sem[v.call], 0, {}));
+  return v;
+}
 function drawBench() {
   dirty = false;
   // Plain modules have no picture.
@@ -1625,7 +1651,13 @@ function drawBench() {
   // A wired post card sets its roots here; Glass rain drives its own, with time.
   const pm = BENCH[benchId];
   if (pm?.post && pm.wires) { const v = bval[benchId], wc = DEV_WIRES[pm.wires][v.call]; if (wc) Object.assign(v, wc.fixed, wc.drive(v.sem[v.call], 0, {})); }
-  B.draw(benchId, bval[benchId], w, h, pfT, postNow(), src);
+  const cmp = cmpNow();
+  if (cmp) {
+    const vA = valuesFor(benchId, cmp);
+    const postA = pm.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...vA, ...postOn } : POST;
+    B.draw(benchId, vA, w, h, pfT, postA, src);
+  }
+  B.draw(benchId, bval[benchId], w, h, pfT, postNow(), src, cmp ? Math.round(split * w) : 0);
   // Driven roots move with the toy's call: the knobs show the values the shader got.
   if (BENCH[benchId].wires) for (const inp of document.querySelectorAll('#benchCard input[disabled][data-k]')) {
     const x = bval[benchId][inp.dataset.k];
@@ -1694,6 +1726,16 @@ function benchPanel() {
   const card = document.createElement('section');
   card.className = 'card';
   card.innerHTML = `<div class="head"><span>${m.name}</span><small>shared/${m.file}</small></div>`;
+  // Compare: pick a toy for the left of the split.
+  const cmpToys = (TOYS[m.file]?.users ?? []).filter(u => ctx.can(u.id, TOYS[m.file]));
+  if (!m.gpu && !m.own && cmpToys.length) {
+    const row = document.createElement('label');
+    row.className = 'row wide';
+    const cur = cmpOf[benchId] ?? '';
+    row.innerHTML = `<span>Compare</span><select><option value="">Off</option>${cmpToys.map(u => `<option value="${u.id}"${u.id === cur ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}</select>`;
+    row.querySelector('select').addEventListener('change', e => { cmpOf[benchId] = e.target.value || null; tags(); touch(); });
+    card.append(row);
+  }
   // The post cards: which parts run, and the output curve.
   if (m.post) {
     const on = document.createElement('div');

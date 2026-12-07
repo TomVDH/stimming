@@ -8,6 +8,7 @@ Workbench for the shared shader bundles (`docs/plans/shared-shaders.md`). `noind
 - Glow has a toy picker in place of the pips: one call per main-shelf and Slate toy (`DEV_WIRES.glow`). Its rows are the toy's own: Quality, Slow-frame step, and the like. Strength stays free: each toy mixes its own, not mapped yet. The bench chain runs six levels, as some toys do.
 - No prose on the page: no tab intros, no knob notes, no help lines (Tom, 2026-12-06). Labels, numbers and errors only.
 - Gobo is about the shadow (Tom, 2026-12-06). Shadow (the mask, first) or Lit wall (plaster in the toy's sun, sky and bounce). Knobs in groups: Shadow (Leaf cover, Softness, Depth, Sun size), Sun, Wind, View. Play runs the wind, Gust sends a front. A card's `groups` puts a heading over its first knob.
+- Compare (Tune): a toy's values on the left of a split, the knobs on the right; drag the line. The toy list is the card's pickable toys.
 - Precip, Glass rain and Gobo share one Play clock.
 - A WebGPU card loads on first open. Its loop runs only on Play, while its module is open.
 - Each module has three tabs. Tune: its own test scene and knobs, with a tick per toy value. Toys: each toy that loads it and the values it passes (a wired toy shows its numbers per setting, as levels 5 · Low: 3; a run-time value reads "varies", with its code in the tooltip); a click on a row picks the toy on the card and opens Tune, the ↗ opens the toy. Copies: side-by-side checks (Compare) and own copies found in toys.

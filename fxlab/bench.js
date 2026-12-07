@@ -548,8 +548,9 @@ export async function bench(gl) {
      * @param {number} [t] The drops' clock, in seconds.
      * @param {Record<string, any>} [post] The post chain's values; module defaults when left out.
      * @param {number[]} [torch] The test card's light, 0 to 1 on the frame.
+     * @param {number} [clip] The last pass draws only right of this pixel column.
      */
-    draw(id, v, W, H, t = 0, post = POST, torch = [0.82, 0.88]) {
+    draw(id, v, W, H, t = 0, post = POST, torch = [0.82, 0.88], clip = 0) {
       // The cloud march runs at half size; the final pass scales it up.
       const k = BENCH[id].half ? 0.5 : 1, sw = Math.max(1, Math.round(W * k)), sh = Math.max(1, Math.round(H * k));
       if (!sceneT || sceneT.w !== sw || sceneT.h !== sh) { if (sceneT) free(gl, sceneT); sceneT = target(gl, sw, sh); }
@@ -688,7 +689,10 @@ export async function bench(gl) {
       // With output off, the frame shows linear light clipped to sRGB.
       gl.uniform1f(f.uExpo, q.output ? q.exposure : 1);
       gl.uniform1i(f.uCurve, q.output ? Math.max(0, CURVES.findIndex(c => c[0] === q.curve)) : 3);
+      // A compare draws its right side over the left with a scissor.
+      if (clip > 0) { gl.enable(gl.SCISSOR_TEST); gl.scissor(clip, 0, W - clip, H); }
       tri(gl, null);
+      gl.disable(gl.SCISSOR_TEST);
     },
   };
 }
