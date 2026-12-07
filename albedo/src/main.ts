@@ -106,7 +106,7 @@ initPage({ id: TOY, silent: true, bar: {
   help: [],
   quality: true,
   slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: WEATHER0, onInput: (v: number) => { setWeather(v); wake(); } },
-  // The whole of 21 June in Brussels; the lamps light the night.
+  // A staged 24 h day from shared/daytime.js; a full moon stands high every night.
   settings: [
     { id: 'tod', label: 'Time of day', type: 'slider' as const, min: 0, max: 24, step: 0.05, value: SKY.hour,
       onInput: (v: number) => { SKY.hour = v; light(); wake(); } },

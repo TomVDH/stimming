@@ -5,8 +5,8 @@ import { AdditiveBlending, BackSide, CustomBlending, Mesh, NormalBlending, OneFa
 import * as THREE from 'three';
 import type { Camera, Texture } from 'three';
 import { AIR } from '../../shared/air.js';
-import { ATMOSPHERE, atmosphereAt, skyLight } from '../../shared/atmosphere.js';
-import { daysEvents, PLACES } from '../../shared/sunmoon.js';
+import { ATMOSPHERE, atmosphereFor, skyLight } from '../../shared/atmosphere.js';
+import { dayAt } from '../../shared/daytime.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { SKY as SKY_GLSL } from '../../shared/sky.js';
 import { makeCloudDeck } from '../../shared/clouddeck.js';
@@ -14,11 +14,11 @@ import { AHEAD } from '../../shared/megacity/roads.js';
 import { U } from './setup.ts';
 
 // The sky's look, set by the Dev rows.
-// At 17:00 the sun stands behind the camera, to the left: the walls ahead go white.
+// At 14:39 the sun stands behind the camera, to the left: the walls ahead go white.
 // The suggested exposure sets sky-lit walls to mid grey; sunlit white needs less.
 // White is the haze's share of grey: dust whitens the horizon.
 // Fill scales the light that white streets throw onto shaded walls.
-export const SKY = { hour: 17, expo: 0.42, haze: 7, white: 0.45, fill: 0.8 };
+export const SKY = { hour: 14.65, expo: 0.42, haze: 7, white: 0.45, fill: 0.8 };
 // The weather thickens the haze: 1 is the calm air, 2 halves the seeing.
 // The fog layer from the eye up and out: 0 clear, 1 white out.
 const SKY_FOG = /* glsl */`
@@ -108,8 +108,16 @@ export function watchMirror(main: Camera) {
 }
 export const sky = [pass(ONE, false, -2), pass(TWO, true, -1), deckPass];
 
-// Brussels clock in summer: UTC plus two hours.
-const dateAt = (hour: number) => new Date(Date.UTC(2026, 5, 21) + (hour - 2) * 3600e3);
+// The clock is daytime.js's staged day: the sun is up from 6 to 18, the moon high every night.
+// The arc turns 208.6 degrees: the opening sun stands where Brussels's 17:00 sun in June stood.
+const TURN = 208.62 * Math.PI / 180, CT = Math.cos(TURN), ST = Math.sin(TURN);
+const turned = (v: number[]) => [v[0] * CT - v[2] * ST, v[1], v[0] * ST + v[2] * CT];
+// The sun stands 6 degrees down, civil dusk, at 18.40.
+const DUSK = 18.4007;
+const airAt = (hour: number) => {
+  const d = dayAt(hour, { moon: 'high' });
+  return atmosphereFor(turned(d.sun), turned(d.moon), { eyeKm: U.uEye.value });
+};
 const v3 = (a: number[], k: number) => [a[0] * k, a[1] * k, a[2] * k] as const;
 const lum = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
@@ -125,9 +133,8 @@ let duskE = 0;
 
 // Sets the sun, the sky and the city's lights for SKY.
 export function light() {
-  const [lat, lon] = PLACES.brussels;
-  const a = atmosphereAt(dateAt(SKY.hour), lat, lon, { eyeKm: U.uEye.value });
-  if (!duskE) duskE = atmosphereAt(daysEvents(dateAt(12), lat, lon).dusk, lat, lon, { eyeKm: U.uEye.value }).exposure;
+  const a = airAt(SKY.hour);
+  if (!duskE) duskE = airAt(DUSK).exposure;
   const E = Math.min(a.exposure, duskE);
   const gain = Math.min(NIGHT_GAIN, Math.max(1, NIGHT / Math.max(lum(a.ambient) * E, 1e-12)));
   const e = E * gain * SKY.expo, d = a.sun.dir;
