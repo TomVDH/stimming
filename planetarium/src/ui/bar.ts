@@ -23,7 +23,7 @@ const worldLabel = () => {
 };
 
 // The scene binds these once it stands.
-export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, zoom(_dz: number) {}, camera() {}, earth() {} };
+export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, views() {}, zoom(_dz: number) {}, camera() {}, earth() {} };
 
 // The camera's point of view per stop, for Tom to tune under ?dev.
 // Each entry: id, label, min, max, step, value.
@@ -56,6 +56,8 @@ export const ui = initPage({ id: TOY, bar: {
   ],
   quality: true,
   dev: [
+    { type: 'choice', id: 'views', group: 'Zoom', label: 'Views', hint: 'Orbit: a plain orbit and zoom. Crest: the long lens, wide and full stops.', value: 'orbit', persist: true,
+      options: [{ value: 'orbit', label: 'Orbit' }, { value: 'crest', label: 'Crest' }], onPick: () => H.views() },
     // Weight 2 is the house zoom, as Star Chart's.
     { type: 'slider', id: 'zoomWeight', group: 'Zoom', label: 'Zoom weight', hint: 'How heavy the zoom feels: each step settles over about 1.1 s times this.', min: 0.3, max: 3, step: 0.05, value: 2, persist: true },
     ...CAM.flatMap(([group, rows]) => rows.map(([id, label, min, max, step, value]) => ({
@@ -72,7 +74,7 @@ export const ui = initPage({ id: TOY, bar: {
     ['W', 'World'],
     ['[', 'Previous or next world, [ and ]'],
     ['T', 'Turn speed'],
-    ['L', 'Long lens, full or wide'],
+    ['L', 'Back to the full view; Crest views: long lens, full or wide'],
     ['scroll', 'Zoom; - and = too'],
     ['drag', 'Orbit the world'],
     ['I', 'Card; again for the article'],

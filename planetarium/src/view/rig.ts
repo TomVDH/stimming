@@ -1,7 +1,8 @@
-// The camera rig: one zoom through four stops, the night-side swing, the sway, the orbit.
+// The camera rig: a plain orbit and zoom, or the crest views.
+// The crest views zoom through four stops, with the night-side swing and the sway.
 // Every input sets a target; two critically damped followers carry the view, as Star Chart.
 import { reduced } from '../../../shared/stim.js';
-import { NOTCH, Z_MAX, clamp, distanceFor, ease, eyeDir, follow, glide, pullBack, sinkTo, weights } from './zoom.ts';
+import { NOTCH, Z_MAX, clamp, distanceFor, ease, eyeDir, follow, glide, orbitScale, pullBack, sinkTo, weights } from './zoom.ts';
 import type { View } from './view.ts';
 
 // One framing: the phase angle and lens in degrees.
@@ -31,7 +32,13 @@ const ZOOM_IN = 1.18;
 const ORBIT_K = Math.PI, PITCH_MAX = 1.45, DRAG_T = 0.08, HOME_T = 0.65;
 // Zoomed in, the orbit's height stays near the stop's eye, clear of the poles.
 // The limit in radians: 0.2 at the long lens, 0.35 wide, free from the full view.
-const pitchLimit = (z: number) => z >= NOTCH ? PITCH_MAX : z >= 1 ? 0.35 + (PITCH_MAX - 0.35) * ease(z - 1) : 0.2 + 0.15 * z;
+const crestLimit = (z: number) => z >= NOTCH ? PITCH_MAX : z >= 1 ? 0.35 + (PITCH_MAX - 0.35) * ease(z - 1) : 0.2 + 0.15 * z;
+// The plain orbit keeps 63 degrees of height at the nearest zoom.
+const orbitLimit = (z: number) => z >= NOTCH ? PITCH_MAX : 1.1 + (PITCH_MAX - 1.1) * ease(z / NOTCH);
+// The plain zoom's follower time constant, in seconds.
+const ORBIT_ZOOM_T = 0.12;
+// Close in, a drag turns slower, so the ground keeps up with the hand.
+const ORBIT_SLOW = 0.04;
 // The sway: a slow drift of the view, a share of the short half-side.
 // Full on the long lens, half on the wide view, none from the full view out.
 const SWAY_A = 0.006;
@@ -47,6 +54,8 @@ export function makeRig(o: {
   axis: () => [number, number, number];
   // The full view's world radius in pixels, from the world's box.
   fullRadius: () => number;
+  // True for the plain orbit and zoom; false for the crest views.
+  orbit: () => boolean;
   onMove?: (z: number, to: number) => void;
   onArrive?: (from: number) => void;
 }) {
@@ -56,7 +65,10 @@ export function makeRig(o: {
     v: 0, va: 0, moving: false,
     glide: null as null | { from: number; t0: number },
     snap: false, arrived: true,
+    // The eye's distance and the full view's, in radii.
+    d: 2, dFull: 2,
   };
+  const pitchLimit = (z: number) => o.orbit() ? orbitLimit(z) : crestLimit(z);
   // The orbit's offsets from the stop's own eye, in radians.
   const turn = { pitch: 0, yaw: 0, vp: 0, vy: 0, goalP: 0, goalY: 0, goalP0: 0, goalY0: 0, dragging: false, homing: false, moving: false, e: 0 };
   const sway = { t: 0, x: 0, y: 0 };
@@ -86,6 +98,8 @@ export function makeRig(o: {
   // The wheel, a pinch and the - and = keys move the zoom by dz.
   function zoomBy(dz: number) {
     if (!dz) return;
+    // The plain zoom has no stops, magnets or sticky views.
+    if (o.orbit()) { springTo(cam.to + dz); return; }
     const now = performance.now(), fresh = now - stick.last > GAP, dir = Math.sign(dz);
     stick.last = now;
     if (stick.at === cam.to && stick.dir === dir) {
@@ -128,7 +142,7 @@ export function makeRig(o: {
       cam.v = cam.va = (cam.to - from) * ds / (GLIDE_MS / 1000);
       if (performance.now() - cam.glide.t0 >= GLIDE_MS) { cam.z = cam.aim = cam.to; cam.v = cam.va = 0; cam.moving = false; cam.glide = null; }
     } else {
-      const T = ZOOM_T * o.stops().weight * (cam.to < cam.z ? ZOOM_IN : 1) * (cam.snap ? 0.5 : 1);
+      const T = o.orbit() ? ORBIT_ZOOM_T : ZOOM_T * o.stops().weight * (cam.to < cam.z ? ZOOM_IN : 1) * (cam.snap ? 0.5 : 1);
       [cam.aim, cam.va] = follow(cam.aim, cam.to, cam.va, T, dt, true);
       [cam.z, cam.v] = follow(cam.z, cam.aim, cam.v, T, dt, true);
       if (Math.abs(cam.to - cam.z) < 2e-4 && Math.abs(cam.v) < 2e-3 && Math.abs(cam.va) < 2e-3) {
@@ -165,7 +179,7 @@ export function makeRig(o: {
 
   // The sway runs with the drift clock; pace eases it out asleep.
   function stepSway(dt: number, pace: number) {
-    const a = reduced() ? 0 : SWAY_A * swayWeight(cam.z) * pace;
+    const a = reduced() || o.orbit() ? 0 : SWAY_A * swayWeight(cam.z) * pace;
     sway.t += dt;
     const T = sway.t * 2 * Math.PI;
     sway.x = a * (0.6 * Math.sin(T / 13.7) + 0.4 * Math.sin(T / 7.9 + 1.3));
@@ -175,6 +189,16 @@ export function makeRig(o: {
   // Stands the camera for the zoom, the swing, the sway and the orbit.
   function place() {
     const S = o.stops(), [wl, ww, wf] = weights(cam.z);
+    if (o.orbit()) {
+      // The plain orbit: the full view's eye and lens, nearer or farther.
+      const { h, offset } = o.view.frame();
+      cam.dFull = distanceFor(o.fullRadius(), h, S.full.lens);
+      cam.d = distanceFor(o.fullRadius() * orbitScale(cam.z), h, S.full.lens);
+      turn.e = 0;
+      const dir = eyeDir(turn.yaw, clamp(turn.pitch, -PITCH_MAX, PITCH_MAX));
+      o.view.place({ eye: [dir[0] * cam.d, dir[1] * cam.d, dir[2] * cam.d], lens: S.full.lens, shift: [0, offset] });
+      return;
+    }
     const mix = (k: keyof Stop) => wl * S.long[k] + ww * S.wide[k] + wf * S.full[k];
     const { w, h, open, offset } = o.view.frame();
     const W = w / 2, H = open / 2, side = Math.min(W * 1.25, H);
@@ -197,7 +221,8 @@ export function makeRig(o: {
     canTurn,
     springTo, zoomBy, home,
     // L steps long lens, full, wide, then round again, from the stop's own eye.
-    lens() { home(); springTo(cam.to < 0.5 ? NOTCH : cam.to > 1.5 ? 1 : 0); },
+    // In the plain orbit, L goes back to the full view.
+    lens() { home(); springTo(o.orbit() || cam.to < 0.5 ? NOTCH : cam.to > 1.5 ? 1 : 0); },
     // Glides in to the full view on an even S-curve.
     glideIn() {
       springTo(NOTCH);
@@ -213,7 +238,8 @@ export function makeRig(o: {
     busy: () => cam.moving || turn.dragging || turn.moving,
     // A drag right swings the eye left, so the world turns with the hand.
     drag(dxPx: number, dyPx: number, cssH: number) {
-      const k = ORBIT_K / Math.max(320, cssH);
+      const near = o.orbit() ? clamp((cam.d - 1) / (cam.dFull - 1), ORBIT_SLOW, 1) : 1;
+      const k = ORBIT_K * near / Math.max(320, cssH);
       const lim = pitchLimit(cam.z);
       turn.goalP = clamp(turn.goalP0 + dyPx * k, Math.max(-lim, -PITCH_MAX - turn.e), Math.min(lim, PITCH_MAX - turn.e));
       turn.goalY = turn.goalY0 - dxPx * k;

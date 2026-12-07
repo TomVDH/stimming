@@ -17,7 +17,7 @@
 ## Idea
 
 The worlds of the Solar System, one at a time, in true 3D. Each world turns at its true rate, sped up, with its true tilt, lit by the Sun from the side.
-A tap starts the world's own weather. Zooming in swings the camera to the night side, to a backlit crescent at the long lens.
+A tap starts the world's own weather. A drag orbits the world and the wheel zooms. The crest views, a swing to a backlit crescent, wait under Dev until each world has its own.
 
 ## Rules
 
@@ -45,21 +45,24 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | W, [ and ], T, L, scroll, drag, I |
 | Settings | Quality |
-| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Relief. Card: Card style, Card (plays the card now). All rows but Card persist |
+| Dev (`?dev`) | Zoom: Zoom weight. Long lens: Phase angle, Lens, Size, Across, Up, Blade. Wide: Phase angle, Lens, Size, Across, Up, Sink. Earth: Season (Today, January, July), Glint, Relief. Zoom: Views (Orbit, Crest). Card: Card style, Card (plays the card now). All rows but Card persist |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
 | Click or tap | Nothing yet (step 8) |
-| Drag | Orbits the eye round the world at every zoom; the Sun stays put, so the eye can go round to the night side. Half a turn per stage height; the eye stays within 83° of the orbit plane. Zoomed in, the height stays near the stop's eye: ±20° wide, ±11° at the long lens, so the view never swivels round a pole. Released, the view stays where it is left |
-| Wheel, pinch | Zoom, the wheel inverted as Star Chart's. The full view and wide hold a push (sticky stops); near a stop a magnet pulls to it |
+| Drag | Orbits the eye round the world; the Sun stays put, so the eye can go round to the night side. Half a turn per stage height, slower close in so the ground keeps up with the hand. The eye stays within 83° of the orbit plane, 63° at the nearest zoom. Crest views: the height stays near the stop's eye, ±20° wide, ±11° at the long lens. Released, the view stays where it is left |
+| Wheel, pinch | Zoom, the wheel inverted as Star Chart's: in to about 700 km above the ground, out to ×32. Crest views: the full view and wide hold a push (sticky stops); near a stop a magnet pulls to it |
 | Rail | A click springs to that zoom and brings back the stop's own eye |
-| Keys | W opens the world tray; [ and ] step worlds; T steps the turn speed; L steps full, wide, long lens and brings back the stop's own eye; - and = zoom out and in; I shows the card, then the article; Escape shuts the article |
+| Keys | W opens the world tray; [ and ] step worlds; T steps the turn speed; L goes back to the full view (crest views: steps full, wide, long lens and brings back the stop's own eye); - and = zoom out and in; I shows the card, then the article; Escape shuts the article |
 | Tilt | Nothing |
 
 ## Camera
 
-Star Chart's zoom, ported: two critically damped followers, sticky stops, magnets, the rail.
+Two views, picked by Dev › Zoom › Views (Tom, 2026-12-06: plain controls for now; each world gets its own crest views later).
+
+- Orbit (default): the full view's eye and lens, nearer or farther. z 2 is the full view; below it the eye closes in, ×3.7 a step, to ×14 at z 0; past it the view pulls back to ×32. One follower pair with a 0.12 s time constant, no stops. The rail reads `near ×N` or `full ×N` and hides the stop notches.
+- Crest: Star Chart's zoom, ported: two critically damped followers, sticky stops, magnets, the rail, as below.
 
 | Stop | z | Framing (Dev rows) |
 |---|---|---|
@@ -110,7 +113,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 69 | The page |
-| `src/main.ts` | 151 | Boot: the view, the globes, the rig, the rail, the loop, the bar's handlers, the card and the clock |
+| `src/main.ts` | 158 | Boot: the view, the globes, the rig, the rail, the loop, the bar's handlers, the card and the clock |
 | `src/setup.ts` | 23 | The stage, the canvas, storage, the intro and its end |
 | `src/state.ts` | 15 | The picked world and turn speed |
 | `src/backend.ts` | 28 | WebGPU or WebGL2, and the start deadline |
@@ -118,14 +121,14 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/loop.ts` | 59 | The frame loop; a hold keeps drift frames while the clock shows |
 | `src/qa.ts` | 6 | `window.__planetarium` |
 | `src/view/view.ts` | 88 | Renderer, scene, the Sun's light; places the camera from a pose |
-| `src/view/zoom.ts` | 74 | The zoom's maths: stop weights, pull back, followers, glide, swing, lens distance |
-| `src/view/rig.ts` | 227 | The camera rig: zoom, stops, swing, sway, glide in, orbit |
+| `src/view/zoom.ts` | 83 | The zoom's maths: stop weights, pull back, the orbit's scale, followers, glide, swing, lens distance |
+| `src/view/rig.ts` | 253 | The camera rig: the plain orbit and zoom, or the crest views' stops, swing and sway; glide in |
 | `src/view/input.ts` | 66 | Drag, wheel and pinch on the stage |
 | `src/world/bodies.ts` | 45 | The worlds' sizes, shapes, tilts, days, distances and axes |
 | `src/world/globe.ts` | 31 | A world's globe: shape, tilt, turn; the grey test globe until it has a surface |
 | `src/world/earth.ts` | 39 | Earth's maps and material: season blend, relief, sea glint, night lights |
 | `maps/` | 616 KB | Earth's guide maps (`CREDITS.md`) |
-| `src/ui/bar.ts` | 120 | The bar, the keys, the camera's and the card's Dev rows |
+| `src/ui/bar.ts` | 122 | The bar, the keys, the camera's and the card's Dev rows |
 | `src/ui/glyphs.ts` | 32 | The tray icons |
 | `src/ui/info.ts` | 46 | The card, the article and the turn clock from the catalog kit |
 | `src/ui/orbit.ts` | 51 | The card's orbit mark: the planets' orbits on a log scale, this body's lit |
@@ -180,6 +183,7 @@ None. Muted by default; no layers until Tom names them.
 | `stimming.planetarium.rate` | The turn speed |
 | `stimming.planetarium.cardStyle` | The Dev card style |
 | `stimming.planetarium.season`, `.glint`, `.relief` | The Dev Earth rows |
+| `stimming.planetarium.views` | The Dev Views row |
 | `stimming.planetarium.zoomWeight`, `.long*`, `.wide*`, `.blade` | The Dev camera rows |
 | `stimming.quality` | The shell's Quality pick, site-wide |
 
@@ -200,7 +204,7 @@ None. Muted by default; no layers until Tom names them.
 
 - `tests/planetarium-turn.test.mjs`: the turn rule.
 - `tests/planetarium-card.test.mjs`: the kit's ratio, compare mark and time words; the orbit scale; the card rows.
-- `tests/planetarium-zoom.test.mjs`: stop weights, pull back, followers, glide, the swing's blade, lens distance.
+- `tests/planetarium-zoom.test.mjs`: stop weights, pull back, the orbit's scale and words, followers, glide, the swing's blade, lens distance.
 - `npm run build`, `npm run check`; the pane at `/planetarium/`, `?gl`, `?gpu`; 1280 px, 375 x 812, 812 x 375.
 
 ## Known issues

@@ -28,6 +28,15 @@ export function pullText(z: number) {
 }
 export const zoomText = (z: number) => z > NOTCH + 0.02 ? `full ${pullText(z)}` : VIEWS[Math.round(clamp(z, 0, 2))];
 
+// The orbit view's world size against the full view's, at z.
+// Past the full view it pulls back as the stops do; below it, the eye closes in.
+export const orbitScale = (z: number) => z >= NOTCH ? 1 / pullBack(z) : 2 ** ((NOTCH - Math.max(0, z)) * 1.9);
+export function orbitText(z: number) {
+  if (z >= NOTCH - 0.02) return zoomText(Math.max(z, NOTCH));
+  const k = orbitScale(z);
+  return `near ×${k < 9.95 ? k.toFixed(1) : Math.round(k)}`;
+}
+
 // One critically damped step toward X (the SmoothDamp integral); T is its time constant.
 // Firm: the step never passes X.
 export function follow(x: number, X: number, v: number, T: number, dt: number, firm = false): [number, number] {

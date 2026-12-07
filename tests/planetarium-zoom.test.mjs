@@ -2,7 +2,7 @@
 // Run: node --test tests/planetarium-zoom.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { weights, pullBack, follow, glide, eyeDir, sinkTo, distanceFor, zoomText, NOTCH, Z_MAX } from '../planetarium/src/view/zoom.ts';
+import { weights, pullBack, follow, glide, eyeDir, sinkTo, distanceFor, zoomText, orbitScale, orbitText, NOTCH, Z_MAX } from '../planetarium/src/view/zoom.ts';
 import { WORLDS, axisOf } from '../planetarium/src/world/bodies.ts';
 
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
@@ -23,6 +23,18 @@ test('pullBack: none to the full view, x32 at the far end', () => {
   near(pullBack(Z_MAX), 32);
   assert.equal(zoomText(Z_MAX), 'full ×32');
   assert.equal(zoomText(0), 'long');
+});
+
+test('orbitScale: the full view at the notch, near below it, far past it', () => {
+  near(orbitScale(NOTCH), 1);
+  near(orbitScale(Z_MAX), 1 / 32);
+  near(orbitScale(0), 2 ** 3.8);
+  // The eye stays above the ground at the nearest zoom, on a tall stage.
+  assert.ok(distanceFor(0.66 * 400 * orbitScale(0), 800, 25) > 1.1);
+  assert.equal(orbitText(NOTCH), 'full');
+  assert.equal(orbitText(Z_MAX), 'full ×32');
+  assert.equal(orbitText(0), 'near ×14');
+  assert.equal(orbitText(1.5), 'near ×1.9');
 });
 
 test('follow: firm followers land on the target and never pass it', () => {

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T00:23:03Z
+updated_at: 2026-12-07T00:47:13Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
@@ -46,3 +46,5 @@ The reference toy for the catalog kit.
 - 2026-12-06: step 3 committed (Tom: 'Yes, commit it'). Next: free rotation, the camera orbits the world, the Sun stays put, the view stays where left (Tom's picks).
 
 - 2026-12-06: free orbit committed (Tom: 'Yes, commit it'): the drag orbits the eye at every zoom, the Sun stays put, the view stays where left; L and the rail ease it home. Zoomed in, the height stays within ±20° wide and ±11° at the long lens (Tom: no swivel round the poles). Next: step 4, air (Rayleigh) then clouds.
+
+- 2026-12-06: plain orbit and zoom by default (Tom: 'more traditional zoom and orbit controls for now'); the crest views wait under Dev › Zoom › Views. Next: Earth's air.

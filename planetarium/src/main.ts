@@ -9,7 +9,7 @@ import { createView, FULL_LENS, PHASE, SUN } from './view/view.ts';
 import { earthMaterial, loadEarthMaps, seasonOf } from './world/earth.ts';
 import { makeRig, type Stops } from './view/rig.ts';
 import { bindInput } from './view/input.ts';
-import { NOTCH, Z_MAX, zoomText } from './view/zoom.ts';
+import { NOTCH, Z_MAX, orbitText, zoomText } from './view/zoom.ts';
 import { createLoop } from './loop.ts';
 import { makeGlobe, type Globe } from './world/globe.ts';
 import { WORLDS, axisOf, type WorldId } from './world/bodies.ts';
@@ -64,11 +64,16 @@ try {
   };
 
   const frame = (stage.closest('.stim-frame') || stage.parentElement) as HTMLElement;
-  const rail = makeRail({ frame, mid: NOTCH, max: Z_MAX, notches: [0, 1], text: zoomText, cover, onPick: z => { rig.home(); rig.springTo(z); loop.wake(); } });
+  // The plain orbit and zoom, unless the Dev Views row picks the crest views.
+  const orbit = () => String(ui.setting('views').value) !== 'crest';
+  const rail = makeRail({ frame, mid: NOTCH, max: Z_MAX, notches: [0, 1], text: z => orbit() ? orbitText(z) : zoomText(z), cover, onPick: z => { rig.home(); rig.springTo(z); loop.wake(); } });
+  // The long lens and wide notches mark nothing in the plain orbit.
+  const notches = () => { for (const el of frame.querySelectorAll<HTMLElement>('.cat-rail-notch')) el.style.display = orbit() ? 'none' : ''; };
+  notches();
   // The card plays on the full view: after the glide in, or zoomed out to it.
   let carded: WorldId | null = null;
   const rig = makeRig({
-    view, stops,
+    view, stops, orbit,
     axis: () => axisOf(WORLDS[state.world]),
     fullRadius: () => view.fullRadius(),
     onMove: (z, to) => { rail.show(z, to); if (to !== NOTCH) { clearTimeout(cardTimer); info.card.fade(); } },
@@ -109,6 +114,8 @@ try {
     loop.wake();
   };
   H.lens = () => { rig.lens(); loop.wake(); };
+  // A change of views starts again from the full view.
+  H.views = () => { notches(); rig.home(); rig.springTo(NOTCH); loop.wake(); };
   H.zoom = dz => { if (!tray()?.isOpen) { rig.zoomBy(dz); loop.wake(); } };
   H.camera = () => loop.request();
   H.earth = () => {
