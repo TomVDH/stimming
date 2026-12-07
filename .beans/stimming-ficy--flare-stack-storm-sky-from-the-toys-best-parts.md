@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-06T21:40:33Z
-updated_at: 2026-12-07T01:04:53Z
+updated_at: 2026-12-07T01:13:45Z
 parent: stimming-dx20
 ---
 
@@ -18,6 +18,7 @@ Tom, 2026-12-06: the weather, the storm sky first. Other toys (Tornado alley, Wi
 - [ ] W5 Lightning in the deck: Window seat's flash term, gasgiant bolts.js timing (two strokes at most), Wheat makeChannel bolt
 - [x] Foam breaks white round the near rig's legs; the legs part the foam flow (Tom: "foam breakage by where the pillars of the rig are in the water")
 - [x] Code red at the top of the Weather slider: taller, short-crested seas, breaking crests, spume streaks, a low spray veil, a 38 m/s hurricane wind (Tom: "extremely brutal and hostile at max weather -- like insane")
+- [x] Realistic horizon haze: the sea fades out along the eye ray and the line where sea meets sky blurs (Tom: "horizon haze and blur make realistic pls")
 - [ ] W6 Spray off the crests in high wind (Wind farm spray veil)
 - [ ] Lifts: shared/stormdeck.ts, shared/rainshaft.ts, shared/flash.ts, each its own bean after Tom's yes
 
