@@ -3663,70 +3663,177 @@ vec3 chAurora(vec2 uv, float t) {
   col = mix(col, vec3(0.01, 0.02, 0.03), max(tree, step(abs(uv.y - base + 0.01), 0.012)));
   return col;
 }
-// A mirror ball throws beams over a lit floor.
+// A faceted mirror ball turns; beams cut the haze; spots wheel over the walls.
+// The floor lights up in squares; dancers bob on it.
 vec3 chDisco(vec2 uv, float t) {
   vec2 p = (uv - vec2(0.5, 0.7)) * ASP;
-  vec3 col = vec3(0.05, 0.02, 0.08);
+  vec3 col = mix(vec3(0.04, 0.02, 0.08), vec3(0.1, 0.03, 0.14), uv.y);
+  for (int i = 0; i < 8; i++) {
+    float fi = float(i), a = t * 0.5 + fi * 0.785;
+    vec2 sp = vec2(0.5 + 0.55 * cos(a), 0.55 + 0.22 * sin(a * 1.3 + fi)) * ASP;
+    col += hue(fi / 8.0) * 0.5 * fill(length(uv * ASP - sp) - 0.018, 0.012);
+  }
   for (int i = 0; i < 6; i++) {
     float fi = float(i), a = t * 0.8 + fi * 1.05;
     vec2 d = normalize(vec2(cos(a), sin(a) * 0.5 - 0.6));
     float along = dot(p, d), across = abs(p.x * d.y - p.y * d.x);
-    col += hue(fi / 6.0 + t * 0.1) * 0.35 * smoothstep(0.03 + along * 0.08, 0.0, across) * step(0.0, along);
+    col += hue(fi / 6.0 + t * 0.1) * 0.3 * smoothstep(0.035 + along * 0.08, 0.0, across) * step(0.0, along);
   }
+  col = mix(col, vec3(0.45), fill(abs(uv.x - 0.5) - 0.003, PX) * step(0.84, uv.y));
+  // The ball: square facets on a sphere, each its own shade, some flashing.
+  const float R = 0.14;
   float r = length(p);
-  if (r < 0.14) col = vec3(0.6 + 0.4 * h21(floor(vec2(atan(p.y, p.x) * 3.0 + t * 2.0, r * 40.0)) + floor(t * 4.0))) * (0.5 + 0.5 * (1.0 - r / 0.14));
-  col = mix(col, vec3(0.5), step(abs(uv.x - 0.5), 0.003) * step(0.84, uv.y));
-  if (uv.y < 0.25) col = hue(h21(floor(uv * vec2(10.0, 4.0)) + floor(t * 2.0))) * 0.7 * step(0.06, fract(uv.x * 10.0)) * step(0.1, fract(uv.y * 16.0));
+  if (r < R) {
+    vec3 n = vec3(p / R, sqrt(1.0 - r * r / (R * R)));
+    vec2 ll = vec2(atan(n.x, n.z) + t * 0.8, asin(n.y));
+    vec2 cell = floor(ll * vec2(8.0, 8.0) / PI);
+    float lit = 0.35 + 0.5 * h21(cell) * (0.4 + 0.6 * n.z) + 0.3 * smoothstep(0.3, 0.0, length(n.xy - vec2(-0.35, 0.4)));
+    vec3 fc = vec3(lit) * mix(vec3(1.0), hue(h21(cell + 5.0)), 0.25);
+    fc += vec3(1.0) * step(0.93, h21(cell + floor(t * 4.0))) * 0.8;
+    col = mix(col, fc * (1.0 - 0.3 * step(0.86, max(fract(ll.x * 8.0 / PI), fract(ll.y * 8.0 / PI)))), fill(r - R, PX));
+  }
+  // The floor: big squares in perspective, lighting up two at a time.
+  if (uv.y < 0.28) {
+    float z = 0.12 / (0.3 - uv.y), x = (uv.x - 0.5) * ASP.x * z;
+    vec2 id = floor(vec2(x * 2.0, z * 2.0)), f = fract(vec2(x * 2.0, z * 2.0));
+    vec3 fl = hue(h21(id + floor(t * 2.0))) * (0.35 + 0.5 * step(0.6, h21(id * 3.0 + floor(t * 2.0))));
+    col = fl * step(0.06, min(min(f.x, f.y), min(1.0 - f.x, 1.0 - f.y))) * smoothstep(3.0, 0.5, z) + vec3(0.03, 0.01, 0.05);
+  }
+  // Three dancers bob on the floor.
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i), b = abs(sin(t * 4.0 + fi * 1.3)) * 0.02;
+    vec2 q = (uv - vec2(0.22 + fi * 0.28, 0.12 + b)) * ASP;
+    float d = min(length(q - vec2(0.0, 0.2)) - 0.035, sdBox(q - vec2(0.0, 0.07), vec2(0.035, 0.09), 0.03));
+    d = min(d, sdSeg(q, vec2(0.0, 0.14), vec2(0.07 * sign(sin(t * 2.0 + fi)), 0.24 + 0.03 * sin(t * 4.0))) - 0.012);
+    col = mix(col, vec3(0.02, 0.01, 0.03), fill(d, PX));
+  }
   return col;
 }
-// Three reels spin and stop; every other pull lands three sevens.
+// One reel symbol: cherries, a bell, a bar or a seven.
+vec3 slotSym(float k, vec2 s, vec3 bg) {
+  vec3 c = bg;
+  if (k < 0.5) {
+    c = mix(c, vec3(0.2, 0.55, 0.15), fill(min(sdSeg(s, vec2(-0.4, -0.2), vec2(0.1, 0.6)), sdSeg(s, vec2(0.4, -0.2), vec2(0.1, 0.6))) - 0.08, 0.03));
+    c = mix(c, vec3(0.85, 0.08, 0.1), fill(min(length(s - vec2(-0.4, -0.3)), length(s - vec2(0.4, -0.3))) - 0.38, 0.03));
+    c = mix(c, vec3(1.0, 0.7, 0.7), fill(length(s - vec2(-0.5, -0.15)) - 0.1, 0.03));
+  } else if (k < 1.5) {
+    float bell = max(length(s / vec2(1.0, 1.2) - vec2(0.0, 0.1)) - 0.65, -s.y - 0.55);
+    c = mix(c, mix(vec3(0.8, 0.5, 0.0), vec3(1.0, 0.82, 0.2), smoothstep(0.3, -0.4, s.x)), fill(bell, 0.03));
+    c = mix(c, vec3(0.6, 0.4, 0.05), fill(length(s - vec2(0.0, -0.65)) - 0.15, 0.03));
+  } else if (k < 2.5) {
+    c = mix(c, vec3(0.95, 0.75, 0.2), fill(sdBox(s, vec2(0.85, 0.35), 0.1), 0.03));
+    c = mix(c, vec3(0.08), fill(sdBox(s, vec2(0.75, 0.25), 0.06), 0.03));
+  } else {
+    c = mix(c, vec3(0.9, 0.08, 0.1), seg7(s * 0.5 + vec2(0.5, 1.0), 7));
+  }
+  return c;
+}
+// A slot machine: three reels spin and stop; every other pull lands sevens.
+// Bulbs chase round the cabinet; on a win, coins pour down.
 vec3 chSlots(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.5, 0.05, 0.1), vec3(0.8, 0.15, 0.15), uv.y);
-  float ph = mod(t, 6.0), win = mod(floor(t / 6.0), 2.0);
+  vec3 col = mix(vec3(0.45, 0.04, 0.08), vec3(0.75, 0.12, 0.14), uv.y);
+  float ph = mod(t, 6.0), win = mod(floor(t / 6.0), 2.0), party = win * step(4.0, ph);
+  // Bulbs along the top and bottom chase round.
+  for (int r = 0; r < 2; r++) {
+    float y = r == 0 ? 0.9 : 0.1, cx = uv.x * 12.0, k = floor(cx);
+    vec2 bq = vec2((fract(cx) - 0.5) / 12.0, uv.y - y) * ASP;
+    float on = step(0.5, fract(k * 0.25 - t * (1.5 + 3.0 * party)));
+    col = mix(col, mix(vec3(0.4, 0.3, 0.1), vec3(1.0, 0.92, 0.5), on), fill(length(bq) - 0.022, PX));
+    col += vec3(1.0, 0.8, 0.3) * 0.25 * on * exp(-length(bq) * 30.0);
+  }
+  // The chrome bezel round the reel window.
+  vec2 wq = (uv - vec2(0.5, 0.5)) * ASP;
+  col = mix(col, mix(vec3(0.5, 0.5, 0.55), vec3(0.95), smoothstep(-0.25, 0.25, wq.y)), fill(sdBox(wq, vec2(0.55, 0.27), 0.03), PX));
   for (int i = 0; i < 3; i++) {
     float fi = float(i), stopT = 2.0 + fi * 0.7;
     vec2 q = uv - vec2(0.2 + fi * 0.3, 0.5);
     if (abs(q.x) < 0.12 && abs(q.y) < 0.22) {
       float fin = win > 0.5 ? 3.0 : floor(h21(vec2(fi, floor(t / 6.0))) * 3.0);
-      vec3 rc = vec3(0.95);
-      if (ph < stopT) rc = mix(vec3(0.95), hue(mod(floor(q.y / 0.15 + ph * 20.0), 4.0) / 4.0), 0.5);
-      else {
-        vec2 s = q * ASP / 0.09;
-        if (fin < 0.5) rc = mix(rc, vec3(0.85, 0.1, 0.1), step(min(length(s - vec2(-0.4, -0.3)), length(s - vec2(0.4, -0.3))), 0.45));
-        else if (fin < 1.5) rc = mix(rc, vec3(1.0, 0.8, 0.1), step(length(s / vec2(1.0, 1.2) - vec2(0.0, 0.1)), 0.7) * step(-0.6, s.y));
-        else if (fin < 2.5) rc = mix(rc, vec3(0.1), step(abs(s.x), 0.8) * step(abs(s.y), 0.3));
-        else rc = mix(rc, vec3(0.9, 0.1, 0.1), seg7(s * 0.5 + vec2(0.5, 1.0), 7));
+      vec3 rc = vec3(0.96);
+      if (ph < stopT) {
+        // Spinning: symbols stream past, smeared top to bottom.
+        float sy = q.y / 0.15 + ph * 20.0, k = mod(floor(sy), 4.0);
+        rc = mix(rc, slotSym(k, vec2(q.x * ASP.x / 0.09, (fract(sy) - 0.5) * 2.0 * 0.6), rc), 0.6);
+      } else {
+        float bounce = 0.02 * exp(-(ph - stopT) * 8.0) * sin((ph - stopT) * 30.0);
+        rc = slotSym(fin, (q + vec2(0.0, bounce)) * ASP / 0.09, rc);
       }
-      col = rc;
+      // The reel is a drum: dark at top and bottom.
+      col = rc * (0.55 + 0.45 * cos(q.y / 0.22 * 1.2));
     }
   }
-  return col + vec3(1.0, 0.9, 0.3) * win * step(4.0, ph) * step(0.5, fract(t * 4.0 + uv.x * 5.0)) * step(0.85, uv.y) * 0.6;
+  // The lever on the right, pulled at the start of each go.
+  float pull = smoothstep(0.0, 0.15, ph) * (1.0 - smoothstep(0.3, 0.6, ph));
+  vec2 lv = vec2(0.96, 0.5 + 0.2 * (1.0 - 2.0 * pull));
+  col = mix(col, vec3(0.7), fill(sdSeg(uv * ASP, vec2(0.96, 0.5) * ASP, lv * ASP) - 0.01, PX));
+  col = mix(col, vec3(0.85, 0.1, 0.1), fill(length((uv - lv) * ASP) - 0.03, PX));
+  // On a win, coins tumble down the screen.
+  for (int i = 0; i < 8; i++) {
+    float fi = float(i), f = fract(t * 0.7 + fi * 0.13);
+    vec2 cq = (uv - vec2(0.08 + fi * 0.12, 1.05 - f * 1.2)) * ASP;
+    cq.x /= 0.3 + 0.7 * abs(sin(t * 6.0 + fi));
+    col = mix(col, mix(vec3(0.8, 0.55, 0.05), vec3(1.0, 0.9, 0.4), smoothstep(0.02, -0.02, cq.x + cq.y)), fill(length(cq) - 0.025, PX) * party);
+  }
+  return col;
 }
-// A green terminal scrolls lines of code.
+// A green terminal scrolls lines of code in bold word blocks.
+// Keywords glow amber; the cursor blinks; the glass bulges.
 vec3 chHack(vec2 uv, float t) {
-  vec2 g = floor(uv * vec2(40.0, 20.0)), f = fract(uv * vec2(40.0, 20.0));
-  float scroll = floor(t * 4.0), len = 6.0 + 30.0 * h21(vec2(19.0 - g.y + scroll, 1.0));
-  float ch = step(g.x, len) * step(0.15, f.x) * step(f.x, 0.85) * step(0.2, f.y) * step(f.y, 0.85) * step(0.4, h21(g * 7.0 + floor(f * vec2(3.0, 4.0)) + scroll));
-  ch = max(ch, step(g.y, 0.0) * step(abs(g.x - mod(t * 8.0, 30.0)), 0.5) * step(0.5, fract(t * 2.0)));
-  return mix(vec3(0.0, 0.03, 0.0), vec3(0.2, 1.0, 0.3), ch) * (0.9 + 0.1 * sin(uv.y * 240.0));
+  vec2 c = uv - 0.5, q = 0.5 + c * (1.0 + 0.1 * dot(c, c));
+  float cy = q.y * 10.0 + t * 0.8, row = floor(cy), fy = fract(cy);
+  float indent = floor(h21(vec2(row, 1.0)) * 4.0) * 0.04 + 0.04, x = indent, word = 0.0, kw = 0.0;
+  bool blank = h21(vec2(row, 30.0)) < 0.15, note = h21(vec2(row, 20.0)) > 0.85;
+  for (int k = 0; k < 5; k++) {
+    float fk = float(k), w = 0.04 + 0.12 * h21(vec2(row, fk + 2.0));
+    if (q.x > x && q.x < x + w && x + w < 0.92) { word = 1.0; kw = step(0.78, h21(vec2(row, fk + 10.0))); }
+    x += w + 0.03;
+  }
+  float glyph = word * step(0.3, fy) * step(fy, 0.72) * (blank ? 0.0 : 1.0);
+  vec3 ink = note ? vec3(0.1, 0.45, 0.15) : mix(vec3(0.25, 1.0, 0.35), vec3(1.0, 0.75, 0.2), kw);
+  vec3 col = mix(vec3(0.0, 0.04, 0.01), ink, glyph);
+  col += vec3(0.1, 0.4, 0.12) * 0.12 * (1.0 - abs(fy - 0.5) * 2.0) * word * (blank ? 0.0 : 1.0);
+  // The cursor blinks on the bottom line.
+  col = mix(col, vec3(0.3, 1.0, 0.4), step(abs(q.x - 0.1 - 0.02 * floor(mod(t * 6.0, 20.0))), 0.015) * step(abs(q.y - 0.06), 0.025) * step(0.5, fract(t * 2.0)));
+  col *= 0.9 + 0.1 * step(0.5, fract(uv.y * 60.0));
+  col *= 1.0 - 0.5 * smoothstep(0.3, 0.75, length(c * vec2(1.2, 1.0)));
+  return col * step(abs(q.x - 0.5), 0.5) * step(abs(q.y - 0.5), 0.5);
 }
-// Aerobics: a figure in a leotard jumps to the beat.
+// Aerobics in a bright studio: a dancer jumps to the beat.
+// Headband, ponytail, leg warmers; shapes spin behind; the grid floor glows.
 vec3 chAerobics(vec2 uv, float t) {
   vec3 col = mix(vec3(1.0, 0.4, 0.7), vec3(0.3, 0.9, 1.0), clamp(uv.x + 0.2 * sin(t), 0.0, 1.0));
-  col = mix(col, vec3(0.95, 0.85, 0.2), step(0.5, fract((uv.x - uv.y) * 6.0 + t * 0.5)) * 0.25);
+  vec2 s1 = rot(t * 0.5) * ((uv - vec2(0.15, 0.75)) * ASP);
+  col = mix(col, vec3(1.0, 0.9, 0.2), fill(max(abs(s1.x) * 1.73 + s1.y - 0.1, -s1.y - 0.05), PX));
+  col = mix(col, vec3(0.1, 0.3, 0.5), fill(abs(length((uv - vec2(0.85, 0.72)) * ASP) - 0.08) - 0.018, PX));
+  vec2 zz = (uv - vec2(0.82, 0.38)) * ASP;
+  col = mix(col, vec3(0.95), fill(abs(zz.y - 0.03 * (abs(fract(zz.x * 8.0 - t) - 0.5) * 4.0 - 1.0)) - 0.01, PX) * step(abs(zz.x), 0.12));
+  // The floor: a glowing grid in perspective.
+  if (uv.y < 0.22) {
+    float z = 0.1 / (0.24 - uv.y), x = (uv.x - 0.5) * ASP.x * z;
+    float g = max(step(0.42, abs(fract(x * 2.0 + 0.5) - 0.5)), step(0.42, abs(fract(z * 2.0 - t) - 0.5)));
+    col = mix(vec3(0.25, 0.05, 0.3), vec3(1.0, 0.35, 0.8), g * smoothstep(3.0, 0.5, z));
+  }
   float b = sin(t * 4.0);
   vec2 p = (uv - vec2(0.5, 0.15 + abs(b) * 0.03)) * ASP;
-  float d = length(p - vec2(0.0, 0.62)) - 0.05;
-  d = min(d, sdSeg(p, vec2(0.0, 0.56), vec2(0.0, 0.3)) - 0.03);
+  // The dancer: skin limbs, leotard, leg warmers, a swinging ponytail.
+  vec3 skin = vec3(0.82, 0.52, 0.4);
+  col = mix(col, vec3(0.45, 0.25, 0.1), fill(sdSeg(p, vec2(0.02, 0.66), vec2(0.07 + 0.03 * b, 0.6 - 0.04 * abs(b))) - 0.018, PX));
+  float limbs = 1e3, warm = 1e3;
   for (int i = 0; i < 2; i++) {
     float sx = i == 0 ? -1.0 : 1.0;
-    d = min(d, sdSeg(p, vec2(0.0, 0.52), vec2(sx * 0.12, 0.52 + 0.12 * b)) - 0.015);
-    d = min(d, sdSeg(p, vec2(sx * 0.12, 0.52 + 0.12 * b), vec2(sx * 0.16, 0.66 + 0.06 * b)) - 0.013);
-    d = min(d, sdSeg(p, vec2(0.0, 0.3), vec2(sx * (0.08 + 0.04 * b), 0.0)) - 0.02);
+    limbs = min(limbs, sdSeg(p, vec2(0.0, 0.52), vec2(sx * 0.12, 0.52 + 0.12 * b)) - 0.016);
+    limbs = min(limbs, sdSeg(p, vec2(sx * 0.12, 0.52 + 0.12 * b), vec2(sx * 0.16, 0.66 + 0.06 * b)) - 0.014);
+    vec2 ft = vec2(sx * (0.08 + 0.04 * b), 0.0);
+    limbs = min(limbs, sdSeg(p, vec2(0.0, 0.3), ft) - 0.022);
+    warm = min(warm, sdSeg(p, mix(vec2(0.0, 0.3), ft, 0.6), ft) - 0.03);
+    col = mix(col, vec3(0.95), fill(sdBox(p - ft - vec2(sx * 0.015, -0.005), vec2(0.035, 0.015), 0.008), PX));
   }
-  col = mix(col, vec3(0.15, 0.05, 0.2), fill(d, PX));
-  col = mix(col, vec3(1.0, 0.2, 0.5), fill(sdBox(p - vec2(0.0, 0.62), vec2(0.06, 0.012), 0.004), PX));
-  return mix(col, vec3(0.2, 1.0, 0.6), fill(sdBox(p - vec2(0.0, 0.4), vec2(0.045, 0.1), 0.02), PX));
+  col = mix(col, skin * 0.9, fill(limbs, PX));
+  col = mix(col, mix(vec3(1.0, 0.85, 0.2), vec3(0.95, 0.6, 0.1), step(0.5, fract(p.y * 25.0))), fill(warm, PX));
+  col = mix(col, skin, fill(length(p - vec2(0.0, 0.62)) - 0.05, PX));
+  col = mix(col, vec3(1.0, 0.2, 0.5), fill(sdBox(p - vec2(0.0, 0.64), vec2(0.055, 0.012), 0.004), PX));
+  vec3 leo = mix(vec3(0.05, 0.55, 0.45), vec3(0.2, 0.85, 0.65), smoothstep(0.03, -0.03, p.x));
+  return mix(col, leo, fill(max(sdBox(p - vec2(0.0, 0.42), vec2(0.045, 0.12), 0.02), p.y - 0.53), PX));
 }
 // An octopus drifts, its arms curling.
 vec3 chOcto(vec2 uv, float t) {
@@ -4808,7 +4915,7 @@ export const CH_LIGHT = [
   [0.11, 0.11, 0.22], [0.44, 0.15, 0.21], [0.29, 0.12, 0.19], [0.65, 0.39, 0.25], [0.39, 0.22, 0.22], [0.52, 0.07, 0.16],
   [0.42, 0.26, 0.23], [0.69, 0.7, 0.69], [0.36, 0.21, 0.12], [0.69, 0.69, 0.69], [0.12, 0.2, 0.16], [0.23, 0.5, 0.51],
   [0.78, 0.78, 0.75], [0.24, 0.49, 0.25], [0.3, 0.5, 0.42], [0.33, 0.24, 0.24], [0.72, 0.81, 0.86], [0.54, 0.62, 0.75],
-  [0.66, 0.59, 0.65], [0.08, 0.45, 0.3], [0.35,  0.2,  0.4], [0.7,  0.3,  0.3], [0.05,  0.3,  0.08], [0.75,  0.6,  0.8],
+  [0.66, 0.59, 0.65], [0.08, 0.45, 0.3], [0.36, 0.15, 0.37], [0.7, 0.39, 0.37], [0.09, 0.35, 0.11], [0.69, 0.49, 0.78],
   [0.1,  0.25,  0.35], [0.75,  0.4,  0.35], [0.75,  0.82,  0.95], [0.35,  0.2,  0.1], [0.3,  0.25,  0.4], [0.75,  0.2,  0.45],
   [0.35,  0.15,  0.35], [0.9,  0.75,  0.75], [0.15,  0.1,  0.2], [0.3,  0.2,  0.18], [0.35,  0.25,  0.25], [0.85,  0.7,  0.7],
   [0.5,  0.5,  0.5], [0.25,  0.2,  0.2], [0.08,  0.08,  0.1], [0.2,  0.05,  0.05], [0.06,  0.04,  0.05], [0.35,  0.1,  0.03],
