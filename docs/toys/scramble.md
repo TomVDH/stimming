@@ -195,7 +195,6 @@ None.
 ## Known issues
 
 - Buildings mapped as OSM relations are missing (`stimming-kdwr`).
-- No favicon yet: `shared/favicons/scramble.png` returns 404 until Tom runs `tools/favicons.mjs` after the icon (`stimming-kdwr`).
 - Causeway Bay and Saint-Lambert get cars on one axis only; Keyserlei's Leien carry cars northbound only (`stimming-kdwr`).
 - Saint-Lambert has 3 zebras; OSM maps the junction box only in part (`stimming-kdwr`).
 - Walkers keep left at every junction, also where traffic keeps right (`stimming-kdwr`).

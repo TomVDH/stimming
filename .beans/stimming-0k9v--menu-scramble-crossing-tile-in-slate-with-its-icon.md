@@ -1,11 +1,11 @@
 ---
 # stimming-0k9v
 title: 'Menu: Scramble crossing tile in Slate with its icon'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T03:52:52Z
-updated_at: 2026-12-07T03:59:56Z
+updated_at: 2026-12-07T04:01:45Z
 parent: stimming-kdwr
 ---
 
@@ -13,6 +13,10 @@ Tom, 2026-12-06: 'Zebra X tile'. The icon is a block of junction at 30 degrees: 
 
 - [x] Tile in Slate
 - [x] Icon in the menu's language, live under the pointer
-- [ ] Tom runs tools/favicons.mjs for the favicon
+- [x] Favicon: drawn from the icon at 64 px in the pane; tools/favicons.mjs skips Lab tiles, as ?raw no longer shows them
 
 Tom, 2026-12-06, on the icon: 'Keep it'.
+
+## Summary of Changes
+
+Slate tile, the Zebra X icon (shared/menu/icons/scramble.js) and its 64 px favicon. Tom kept the icon.
