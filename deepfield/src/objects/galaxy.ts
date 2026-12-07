@@ -5,7 +5,7 @@
 // Front to back, interleaved gradient noise jitter, Beer-Lambert, baked self-shade.
 import {
   Fn, Loop, If, Break, float, int, vec2, vec3, vec4, uniform, texture, texture3D, uv, positionWorld, cameraPosition, cameraProjectionMatrix, screenCoordinate, screenSize,
-  normalize, length, atan, cos, sin, exp, log, pow, sqrt, max, min, abs, clamp, fract, floor, dot, step, mix,
+  normalize, length, atan, cos, sin, exp, log, pow, sqrt, max, min, abs, clamp, fract, floor, ceil, dot, step, mix,
 } from 'three/tsl';
 import {
   BackSide, BoxGeometry, ClampToEdgeWrapping, CustomBlending, Data3DTexture, HalfFloatType, LinearFilter, Mesh, MeshBasicNodeMaterial, NodeMaterial,
@@ -16,7 +16,10 @@ import type { Disc } from '../objects.ts';
 
 const TAU = Math.PI * 2;
 // Steps above the dust layer, in it, and below it.
-const N1 = 12, N2 = 48, N3 = 12;
+// A long path through the dust takes up to N2X steps, half a billow cell apart.
+const N1 = 12, N2 = 48, N2X = 144, N3 = 12;
+// A uniform loop bound, so Metal does not unroll the march.
+const NT = uniform(N1 + N2X + N3, 'int');
 // The billow bake: angle, radius and height layers.
 // The GPU bakes them as rows of one 2D atlas, then they move to a 3D texture.
 // The height of the atlas stays at 8192, the WebGPU default limit.
@@ -249,15 +252,17 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
       // The dust layer splits the march: most steps go where the dust is.
       const td1 = float(-HD).sub(ro.y).div(ry), td2 = float(HD).sub(ro.y).div(ry);
       const sIn = clamp(min(td1, td2), tLo, tHi), sOut = clamp(max(td1, td2), tLo, tHi);
-      const dt1 = sIn.sub(tLo).div(N1), dt2 = sOut.sub(sIn).div(N2), dt3 = tHi.sub(sOut).div(N3);
+      // An edge-on ray crosses the dust the long way and takes more steps.
+      const n2 = clamp(ceil(sOut.sub(sIn).div(R / CELLS * 0.5)), N2, N2X).toVar();
+      const dt1 = sIn.sub(tLo).div(N1), dt2 = sOut.sub(sIn).div(n2), dt3 = tHi.sub(sOut).div(N3);
       // K: interleaved gradient noise breaks step bands cleanly, as in 3C 273.
       const jq = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189)).sub(0.5);
-      Loop(N1 + N2 + N3, ({ i }) => {
-        If(T.g.lessThan(0.004), () => { Break(); });
+      Loop({ start: int(0), end: NT, type: 'int', condition: '<' }, ({ i }) => {
+        If(T.g.lessThan(0.004).or(float(i).greaterThanEqual(n2.add(N1 + N3))), () => { Break(); });
         // Step masks pick the segment; select() would hide shared maths in one branch.
         const ii = float(i), fi = ii.add(0.5).add(jq);
-        const m1 = step(ii, N1 - 0.5), m2 = step(ii, N1 + N2 - 0.5).sub(m1), m3 = float(1).sub(m1).sub(m2);
-        const t = m1.mul(tLo.add(fi.mul(dt1))).add(m2.mul(sIn.add(fi.sub(N1).mul(dt2)))).add(m3.mul(sOut.add(fi.sub(N1 + N2).mul(dt3))));
+        const m1 = step(ii, N1 - 0.5), m2 = step(ii, n2.add(N1 - 0.5)).sub(m1), m3 = float(1).sub(m1).sub(m2);
+        const t = m1.mul(tLo.add(fi.mul(dt1))).add(m2.mul(sIn.add(fi.sub(N1).mul(dt2)))).add(m3.mul(sOut.add(fi.sub(n2.add(N1)).mul(dt3))));
         const dt = m1.mul(dt1).add(m2.mul(dt2)).add(m3.mul(dt3));
         const p = ro.add(rd.mul(t)).toVar();
         const r = length(p.xz).toVar(), rf = r.div(R).toVar(), h = p.y;

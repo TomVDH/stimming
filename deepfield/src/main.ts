@@ -28,8 +28,10 @@ const BASE_S = 900;
 const REAL_S = 230e6 * 3.156e7;
 // A flow phase lasts 0.15 of a base turn, then resets unseen.
 const FLOW_P = 0.15;
-// The drag tilts the object up to 18 degrees each way.
+// The drag tilts the web up to 18 degrees each way.
 const TILT_MAX = 18 * Math.PI / 180;
+// A galaxy swivels 90 degrees each way: to edge-on and past it.
+const SWIVEL_MAX = Math.PI / 2;
 // The long lens sways by half a percent of the view.
 const SWAY = 0.005;
 const Y_AXIS = new Vector3(0, 1, 0);
@@ -173,9 +175,12 @@ try {
     const yaw = 'yaw' in spec.view ? spec.view.yaw * Math.PI / 180 : 0;
     if (yaw) { q.setFromAxisAngle(Y_AXIS, yaw); d.applyQuaternion(q); u.applyQuaternion(q); }
     // The drag turns the eye round the object: yaw about up, then pitch about right.
-    q.setFromAxisAngle(u, tilt.x); d.applyQuaternion(q);
+    // A galaxy pitches first, then turns about its own axis.
+    const disc = spec.kind === 'disc';
+    if (!disc) { q.setFromAxisAngle(u, tilt.x); d.applyQuaternion(q); }
     rt.crossVectors(u, d).normalize();
     q.setFromAxisAngle(rt, tilt.y); d.applyQuaternion(q); u.applyQuaternion(q);
+    if (disc) { q.setFromAxisAngle(Y_AXIS, tilt.x); d.applyQuaternion(q); u.applyQuaternion(q); }
     q.setFromAxisAngle(d, pa); u.applyQuaternion(q);
     rt.crossVectors(u, d).normalize();
     at.set(...f.at);
@@ -278,7 +283,7 @@ try {
   canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pts.size === 2) { pinch = spread(); tilt.held = false; tilt.tx = tilt.ty = 0; }
+    if (pts.size === 2) { pinch = spread(); tilt.held = false; if (obj.spec.kind !== 'disc') tilt.tx = tilt.ty = 0; }
     else if (pts.size === 1) { tilt.held = true; stageEl.classList.add('is-tilting'); }
     view.poke();
   });
@@ -292,9 +297,11 @@ try {
       if (pinch > 0 && s > 0) zoomBy(Math.log2(pinch / s));
       pinch = s;
     } else if (tilt.held) {
-      const k = 2.2 * TILT_MAX / Math.min(r.width, r.height);
-      tilt.tx = clamp(tilt.tx - dx * k, -TILT_MAX, TILT_MAX);
-      tilt.ty = clamp(tilt.ty - dy * k, -TILT_MAX, TILT_MAX);
+      // A drag across the stage's short side swivels a galaxy half a turn.
+      const disc = obj.spec.kind === 'disc', lim = disc ? SWIVEL_MAX : TILT_MAX;
+      const k = (disc ? Math.PI : 2.2 * TILT_MAX) / Math.min(r.width, r.height);
+      tilt.tx = disc ? tilt.tx - dx * k : clamp(tilt.tx - dx * k, -TILT_MAX, TILT_MAX);
+      tilt.ty = clamp(tilt.ty - dy * k, -lim, lim);
     }
     view.poke();
   });
@@ -302,14 +309,17 @@ try {
     pts.delete(e.pointerId);
     if (pts.size < 2) pinch = 0;
     if (pts.size === 0) {
-      // The tilt eases home in about 2 s, with no overshoot.
-      tilt.held = false; tilt.tx = tilt.ty = 0;
+      // The web's tilt eases home in about 2 s; a galaxy stays where it is left.
+      tilt.held = false;
+      if (obj.spec.kind !== 'disc') tilt.tx = tilt.ty = 0;
       stageEl.classList.remove('is-tilting');
     }
     view.poke();
   };
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
+  // A double click eases a galaxy back to its catalog view.
+  canvas.addEventListener('dblclick', () => { tilt.tx = tilt.ty = 0; view.poke(); });
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement)?.closest?.('input, textarea, select')) return;
     const step = (k: number) => { const i = OBJECTS.findIndex(o => o.id === obj.id); show(OBJECTS[(i + k + OBJECTS.length) % OBJECTS.length].id); };

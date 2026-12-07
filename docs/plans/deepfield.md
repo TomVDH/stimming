@@ -49,7 +49,7 @@ Calls in the roster (Tom can change them):
 | Input | Does |
 |---|---|
 | Tap | From the full view inward only, on the object only; empty sky does nothing; far out a tap does nothing. The event for the object's kind starts where the hand is (table below). Up to 8 events at once; one more tap does nothing until one ends. Hover brightens the target; press and hold swells it; the event goes on release, as Star Chart |
-| Drag | Tilts the object up to 18 degrees each way through a critically damped follower; it eases home in about 2 s, with no overshoot. The long lens holds still |
+| Drag | A galaxy swivels to edge-on and past it, 90 degrees each way, and turns about its own axis; it stays where it is left, and a double click brings back the catalog view (Tom: "allow us to swivel to their sides too", 2026-12-06). The cosmic web tilts up to 18 degrees each way through a critically damped follower and eases home in about 2 s, with no overshoot. The long lens holds still |
 | Zoom (wheel, pinch, - and =) | One zoom through four stops: long lens, wide, full, pull back to x32. Star Chart's followers, magnet notches, sticky stops and the house Zoom weight. The wheel direction is inverted, as Star Chart |
 | L | Glides to the next stop: long lens, full, wide |
 | Object (bar, O) | Opens the tray: one ribbon on `shared/signal-tray.ts`, the groups above. The button shows the object's glyph and name. `[` and `]` step objects |
