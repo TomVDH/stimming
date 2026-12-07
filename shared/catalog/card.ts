@@ -41,6 +41,8 @@ export interface CardOptions {
   figure?: (id: string, S: number) => Element | null;
   // The name's colour when the fact gives none.
   ink?: () => string;
+  // A mark before the name, such as a planet's symbol, in the name's colour.
+  symbol?: (id: string) => Element | null;
 }
 
 type Parts = { name: HTMLElement; lines: HTMLElement[] };
@@ -66,11 +68,23 @@ export function makeCard(o: CardOptions) {
     later(() => { if (box === el) clear(); }, 1400);
   }
 
+  // Puts the object's symbol in the name line, when it has one.
+  // Returns the node the name's text goes in.
+  function named(p: HTMLElement, c: CatalogFact): HTMLElement {
+    const s = o.symbol?.(c.id);
+    if (!s) return p;
+    s.classList.add('c-sym');
+    s.setAttribute('aria-hidden', 'true');
+    p.append(s);
+    return p.appendChild(h('span'));
+  }
+
   // The intro and stamp parts: few lines, no box.
   // One left edge: the figure, the name and type, the size chart, then the numbers.
   function build(root: HTMLElement, c: CatalogFact): Parts {
     const names = h('div', 'c-txt');
-    const name = h('p', 'c-name', c.name);
+    const name = h('p', 'c-name');
+    named(name, c).append(c.name);
     const type = h('p', 'c-type', c.type);
     if (c.place) type.append(' ', h('i', null, o.place === 'slash' ? `/ ${c.place}` : `(${c.place})`));
     const latin = c.latin ? h('p', 'c-latin', c.latin) : null;
@@ -144,7 +158,8 @@ export function makeCard(o: CardOptions) {
   // done runs when the last line has typed on.
   function caption(root: HTMLElement, c: CatalogFact, done: () => void) {
     const cl = captionLines(c), text = cl.map(([t]) => t);
-    const lines = cl.map(([, cls]) => root.appendChild(h('p', cls)));
+    // The name types on after its symbol.
+    const lines = cl.map(([, cls], i) => { const p = root.appendChild(h('p', cls)); return i ? p : named(p, c); });
     const cur = h('span', 'cur', '█');
     let li = 0, ci = 0;
     const type = (): void => {
@@ -179,7 +194,10 @@ export function makeCard(o: CardOptions) {
       tip.append(h('kbd', null, 'I'), h('span', null, again ? 'again for the article' : 'for the article'));
       const open = () => tip.classList.remove('is-shut');
       if (style === 'caption') {
-        if (RM.matches) { for (const [t, cls] of captionLines(c)) root.append(h('p', cls, t)); later(fade, HOLD); }
+        if (RM.matches) {
+          captionLines(c).forEach(([t, cls], i) => { const p = root.appendChild(h('p', cls)); (i ? p : named(p, c)).append(t); });
+          later(fade, HOLD);
+        }
         else caption(root, c, open);
         root.append(tip);
       } else {
