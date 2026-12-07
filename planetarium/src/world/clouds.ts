@@ -1,23 +1,26 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
 // Earth's clouds from NASA's Blue Marble cloud map, in Earth's own material.
 // The map's grey is the clouds' brightness as MODIS saw them.
+// The winds carry the map: cloud gives the moved map's grey at a map point.
 // p is a point on the unit sphere in the globe's own space.
-import { PI2, dot, float, max, min, sqrt, texture, uniform, uv, vec2 } from 'three/tsl';
-import type { Texture } from 'three/webgpu';
+import { PI2, dot, float, max, min, sqrt, uniform, uv, vec2 } from 'three/tsl';
+import type { EarthFlow } from './earthflow.ts';
 
 // The droplets' forward lobe: a slab reflects tau (1 - g) / (2 + tau (1 - g)).
 const K = 1 - 0.85;
+// The clouds stand twice as thick as NASA's map: thicker and whiter.
+const THICK = 2;
 // The cloud deck for the shadows: 6 km up, on a unit Earth.
 const HEIGHT = 6 / 6371;
 
-export function makeClouds(map: Texture) {
-  // amount scales the clouds' optical depth; 1 keeps the map.
+export function makeClouds(cloud: EarthFlow['cloud']) {
+  // amount scales the clouds' optical depth; 1 is the house depth.
   const amount = uniform(1);
 
   // The clouds' reflectance at map point q, 0 to 0.9.
   const at = q => {
-    const R = min(texture(map, q).r, 0.9);
-    const tau = R.mul(2).div(float(1).sub(R).mul(K)).mul(amount);
+    const R = min(cloud(q), 0.9);
+    const tau = R.mul(2).div(float(1).sub(R).mul(K)).mul(amount).mul(THICK);
     return tau.mul(K).div(tau.mul(K).add(2));
   };
 

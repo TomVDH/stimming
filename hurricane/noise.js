@@ -1,5 +1,5 @@
 // Hurricane eye cloud noise: one tiling 3D texture, baked once in JS.
-// A copy of Window seat's baker (window/noise3d.js).
+// A copy of Window seat's baker (shared/cloudnoise.js).
 // R: value noise mixed with Worley, for the base cloud shape.
 // G, B, A: inverted Worley at three rising frequencies, for erosion.
 

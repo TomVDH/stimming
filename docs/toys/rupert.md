@@ -24,7 +24,7 @@ The look follows real drops and real high-speed footage (Tom, 2026-11-16: the fi
 ## Controls
 
 <!-- gen:bar -->
-Bar: v3 (`rupert/index.html:101`).
+Bar: v3 (`rupert/src/main.ts:33`).
 
 | Slot | Holds |
 |---|---|
@@ -79,7 +79,8 @@ Drift: none known. The page keeps its own `spectral()` (also in Worry stone) and
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 2277 | The page: CSS, markup, vignette, one module script |
+| `index.html` | 95 | The page: CSS, markup, vignette; it loads `dist/main.js` |
+| `src/main.ts` | 2208 | The module: the drop, the cutter, the burst, the passes, the sound |
 | `stagelab.html` | 2321 | Lab (`noindex`): the same toy with a switch between stage B (the toy's) and the backlit stage A |
 <!-- /gen:files -->
 

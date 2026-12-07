@@ -1,9 +1,13 @@
 // The scene: the two rigs, the sea, the sky, the key light and the clock.
 import { Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { dayClock, HOURS, photocell } from '../../../shared/daytime.js';
-import { qs, saved } from '../setup.ts';
+import { qs, renderer, saved } from '../setup.ts';
 import { buildRig, lampLevel, LEG } from './rig.ts';
-import { FOG, sea, seaLegs, seaU, windSpeed } from '../sea/sea.ts';
+import { FOG, sea, seaLegs, seaU, seaWeather, windSpeed } from '../sea/sea.ts';
+import { makeEnv } from './env.ts';
+import { wearU } from './wear.ts';
+import { impactMesh, impactU } from '../sea/impact.ts';
+import { crestMesh, crestU } from '../sea/crestspray.ts';
 import { sky, skyU } from './sky.ts';
 import { flames } from './flame.ts';
 import { grain } from '../post/grain.ts';
@@ -37,7 +41,7 @@ setFar(far0);
 farRig.group.rotation.y = 0.7;
 scene.add(farRig.group);
 
-scene.add(sea, sky, blastMesh, boltMesh, lensFlare, pilotFlare, grain);
+scene.add(sea, sky, blastMesh, boltMesh, impactMesh, crestMesh, lensFlare, pilotFlare, grain);
 
 // How bright the sun or the moon stands in the sea's mirror.
 const KEY_GAIN = 6;
@@ -63,11 +67,16 @@ const back = new Color();
 const GREY = new Vector3();
 const WARM = new Color(1, 0.5, 0.18);
 const COLD = new Color(0.74, 0.82, 1);
+const GREY_C = new Color();
 scene.background = back;
 // The fog carries the horizon colour, so the far rig sits in the air.
 // The fog ends past the farthest rig, so that rig never vanishes.
 const fog = new Fog(0x000000, 300, 15000);
 scene.fog = fog;
+// The sky as the rig's environment: baked again when the light changes.
+const env = makeEnv(renderer);
+const LOOK = { zen: new Color(), mid: new Color(), band: new Color(), cloud: new Color(), sea: new Color(), sun: new Vector3(), sunCol: new Color(), cover: 0 };
+let envSig = -1, envAt = -1e9;
 
 /* ---------- hour ---------- */
 // 'now' follows the device clock; every other value is a preset in HOURS.
@@ -109,7 +118,8 @@ export function applyDay() {
   key.color.setRGB(d.light[0], d.light[1], d.light[2]);
   key.intensity = 3 * d.level * veil * FOG.sunK;
   fill.color.setRGB(d.ambient[0], d.ambient[1], d.ambient[2]);
-  fill.intensity = 1.2;
+  // The sky's environment map gives most of the ambient light now.
+  fill.intensity = 0.5;
   // The sea mirrors the same palette and the same key light.
   seaU.uZen.value.fromArray(s.zen);
   seaU.uMid.value.fromArray(s.mid);
@@ -129,12 +139,39 @@ export function applyDay() {
   skyU.uSLit.value.fromArray(s.cloudLit);
   skyU.uSShade.value.fromArray(s.cloudShade);
   skyU.uSStars.value = s.stars;
+  // The environment follows the sky; it bakes at most four times a second.
+  const sig = s.zen[0] + 2 * s.mid[1] + 3 * hor.z + 4 * s.cloudLit[0] + 5 * cover + 6 * seaU.uKey.value.y / KEY_GAIN;
+  const now = performance.now();
+  if (Math.abs(sig - envSig) > 0.002 && now - envAt > 250) {
+    LOOK.zen.fromArray(s.zen); LOOK.mid.fromArray(s.mid); LOOK.band.setRGB(hor.x, hor.y, hor.z);
+    LOOK.cloud.fromArray(s.cloudShade).lerp(GREY_C.fromArray(s.cloudLit), 0.5);
+    LOOK.sea.setRGB(seaU.uDeep.value.x, seaU.uDeep.value.y, seaU.uDeep.value.z);
+    LOOK.sun.copy(seaU.uKeyDir.value);
+    LOOK.sunCol.setRGB(seaU.uKey.value.x, seaU.uKey.value.y, seaU.uKey.value.z).multiplyScalar(1 / KEY_GAIN);
+    LOOK.cover = cover;
+    scene.environment = env.update(LOOK);
+    envSig = sig; envAt = now;
+  }
+  // Steel goes wet and glossy in heavy weather.
+  wearU.uWet.value = smooth(0.4, 0.85, seaWeather());
   // Each flare lights the cloud base and the air round it.
   flames.forEach((f, i) => {
     if (i > 1) return;
     skyU.uSFlamePos.value[i].copy(f.pos);
     skyU.uSFlameCol.value[i].set(f.color.r, f.color.g, f.color.b).multiplyScalar(FLAME_GLOW * f.level);
   });
+  // Both sprays take the key, the sky light, the haze and the pilot flame.
+  for (const U of [impactU, crestU]) {
+    U.uSun.value.copy(seaU.uKeyDir.value);
+    U.uSunCol.value.setRGB(seaU.uKey.value.x, seaU.uKey.value.y, seaU.uKey.value.z).multiplyScalar(1 / KEY_GAIN);
+    U.uSky.value.setRGB(seaU.uFoamCol.value.x, seaU.uFoamCol.value.y, seaU.uFoamCol.value.z);
+    U.uFog.value.setRGB(hor.x, hor.y, hor.z);
+    U.uFogL.value = 0.62 * fog.far;
+    if (flames[0]) {
+      U.uLampPos.value.copy(flames[0].pos);
+      U.uLampCol.value.copy(flames[0].color).multiplyScalar(1.5 * flames[0].level * (1 - 0.8 * Math.min(1, d.level)));
+    }
+  }
   // The near rig's pilot flame puts a small flare on the lens.
   const p = flames[0];
   pilotFlare.visible = false;

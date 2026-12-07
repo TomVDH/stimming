@@ -397,7 +397,7 @@ Batch 2, 2026-11-16 (Tom):
 | Q | Answer | What follows |
 |---|---|---|
 | G2 | Find each licence | Window seat's and Train ride's chats trace each clip to its page and record the licence. A clip that asks for credit gets it in the annex (G8) |
-| G3 | Keep all four | The Strangereal egg (`window/ode.js`), the flyby nod, ShadyOS's OS names and TV tree's "Claude" channel stay. The traced map still needs an attribution row; its licence is unknown |
+| G3 | Keep all four | The Strangereal egg (`window/src/ode.ts`), the flyby nod, ShadyOS's OS names and TV tree's "Claude" channel stay. The traced map still needs an attribution row; its licence is unknown |
 | G7 | Keep, `noindex` | Lab and probe pages in toy folders stay public with `noindex` and no link. Each toy's chat adds the tag |
 | G8 | The annex | Credits show in the annex under the stage, its Credits block ([annex.md](annex.md); Tom picked A, Recede, 2026-11-09). Tom: "remember we had an area for below (content) to the toys on their toy pages". A toy whose source asks for credit needs its annex before approval |
 

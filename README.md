@@ -113,6 +113,11 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Rose window](https://tomvdh.github.io/stimming/rosewindow/) | Roosvenster | A lot of glass showing off at once. |
 | [Leaky condo](https://tomvdh.github.io/stimming/tarpwrap/) | Lekke flat |  |
 | [Flare stack](https://tomvdh.github.io/stimming/flarestack/) |  |  |
-| [Tablecloth yank](https://tomvdh.github.io/stimming/tablecloth/) | Tafelkleedtruc | The dishes are feeling surprisingly optimistic. |
 | [Gas giant dive](https://tomvdh.github.io/stimming/gasgiant/) | Duik in een gasreus | There's a lot more down there. |
+| [Glowworm cave](https://tomvdh.github.io/stimming/glowworm/) | Glimwormgrot | The ceiling has its own little stars. |
+| [Music box](https://tomvdh.github.io/stimming/musicbox/) | Speeldoos | A little tune with a lot of turning. |
+| [Ten seconds](https://tomvdh.github.io/stimming/launch/) | Hemelvaart | The last ten seconds take the longest. |
+| [Tesseract](https://tomvdh.github.io/stimming/tesseract/) | Hyperkubus | A cube with more going on than it can explain. |
+| [Turing skin](https://tomvdh.github.io/stimming/turing/) |  | Spots and stripes figuring themselves out. |
+| [Deep Field](https://tomvdh.github.io/stimming/deepfield/) | Heelal | Every smudge is a city of suns. |
 <!-- /gen:toys -->

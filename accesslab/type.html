@@ -354,7 +354,7 @@ function frameCSS() {
 .sg-ui { --slab: ${M} !important; }
 .stim-annex .about { --ax-slab: ${M} !important; }
 .sl-card--caption p, .cat-card--caption p, .sl-clock, .cat-clock { font-family: ${M} !important; }
-${state.handel ? `.tx-value, .sg-step-now, .sg-dev-v, .sl-clock, .sl-card .c-line, .sl-card .c-size, .sl-art .a-facts dd, .sl-art .a-size { font-family: "Handel Gothic D Narrow", ${W} !important; }` : ''}
+${state.handel ? `.tx-value, .sg-step-now, .sg-dev-v, .sl-clock, .sl-card .c-line, .sl-card .c-size, .sl-art .a-facts dd, .sl-art .a-size, .cat-card .c-line, .cat-card .c-size, .cat-art .a-facts dd { font-family: "Handel Gothic D Narrow", ${W} !important; }` : ''}
 ${state.textEdge ? '' : `.sg-bar :is(.sg-btn > span, .sg-slider > span), .sg-tip, .sg-grp::before, .sg-home .mark span, .sgt-tray :is(.sgt-info, .sgt-name, .sgt-seg-name, .sgt-page) { -webkit-text-stroke: 0 !important; }`}
 ${state.iconEdge ? '' : `.sg-ui .sg-bar .sg-btn svg { filter: none !important; } .sg-ui .sg-bar .sg-cap { -webkit-text-stroke: 0 !important; }`}
 ${state.regCase ? '*, *::before, *::after { text-transform: none !important; }' : ''}`;

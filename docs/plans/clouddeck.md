@@ -9,7 +9,7 @@ Albedo is the first host. Flare Stack and Tarp wrap are the next testbeds, each 
 
 | Toy | Its clouds | What the module takes |
 |---|---|---|
-| Window seat (`window/shader.js`) | A true-scale deck, marched: dome cells on a cover map, billows, a short light march | The shapes and the light: `deckDens`, `deckLight`, Beer with a slow tail, powder, two HG lobes, crease sky light |
+| Window seat (`window/src/shader.ts`) | A true-scale deck, marched: dome cells on a cover map, billows, a short light march | The shapes and the light: `deckDens`, `deckLight`, Beer with a slow tail, powder, two HG lobes, crease sky light |
 | Tornado alley | A distance-field deck seen from below, at a third of the size, with history | The part-size march with history |
 | Flare Stack (`flarestack/src/scene/sky.ts`) | A volume slab, 900 to 2600 m | The composite: `sky * a + rgb` |
 | Railgun, Calaeno, Train Ride | Cards, a Window seat port, a 2D sheet | Nothing |

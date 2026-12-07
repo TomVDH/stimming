@@ -37,14 +37,18 @@
 .sgt-tray .pl-glyph { color: color-mix(in oklch, var(--c), white 25%); }
 /* The bar's World button wears the same icon, small. */
 .pl-bar-glyph { flex: none; width: 18px; height: 18px; overflow: visible; filter: none !important; }
-/* The Turn button's circular arrow, in the bar's ink. */
+/* The bar's line icons, Turn's arrow and the Moons crescent, in the bar's ink. */
 .pl-turn { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-/* The card's orbit mark: hairline orbits, this body's lit in its colour. */
-.cat-card .c-fig .pl-orb-case { fill: none; stroke: oklch(0 0 0 / 0.5); stroke-width: 2.6; }
-.cat-card .c-fig .pl-orb { fill: none; stroke: oklch(1 0 0 / 0.32); stroke-width: 0.8; }
-.cat-card .c-fig .pl-orb-lit { fill: none; stroke: var(--cat-acc, white); stroke-width: 1.4; }
-.cat-card .c-fig .pl-orb-centre { fill: oklch(0.95 0.06 90); stroke: none; }
-.cat-card .c-fig .pl-orb-me { stroke: oklch(0 0 0 / 0.6); stroke-width: 1; }
+/* The Turn word: all speeds in one cell, only the picked one shows. */
+.pl-rate { display: inline-grid; justify-items: start; }
+.pl-rate > span { grid-area: 1 / 1; }
+.pl-rate > [aria-hidden] { visibility: hidden; }
+/* The orbit mark on the card and the article: hairline orbits, this body's lit in its colour. */
+:is(.cat-card, .cat-art) .pl-orb-case { fill: none; stroke: oklch(0 0 0 / 0.5); stroke-width: 2.6; }
+:is(.cat-card, .cat-art) .pl-orb { fill: none; stroke: oklch(1 0 0 / 0.32); stroke-width: 0.8; }
+:is(.cat-card, .cat-art) .pl-orb-lit { fill: none; stroke: var(--cat-acc, white); stroke-width: 1.4; }
+:is(.cat-card, .cat-art) .pl-orb-centre { fill: oklch(0.95 0.06 90); stroke: none; }
+:is(.cat-card, .cat-art) .pl-orb-me { stroke: oklch(0 0 0 / 0.6); stroke-width: 1; }
 </style>
 </head>
 <body>

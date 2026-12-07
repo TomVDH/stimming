@@ -1,10 +1,10 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
-// Saturn's winds as a 2D fluid on a longitude-latitude grid, in texture passes.
+// A giant's winds as a 2D fluid on a longitude-latitude grid, in texture passes.
 // K: shared/fire.js: advection, curl, vorticity confinement, projection, curl-noise stir; 3D compute ported to 2D passes.
 // The jets drive it; the shear between them rolls up into eddies.
 // Two displacement maps carry the clouds; each resets while the other shows.
 // Velocity is east and north, in km/s. Angles are radians. Time is true seconds.
-import { ClampToEdgeWrapping, HalfFloatType, LinearFilter, NodeMaterial, QuadMesh, RGBAFormat, RenderTarget, RepeatWrapping, type WebGPURenderer } from 'three/webgpu';
+import { ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, NodeMaterial, QuadMesh, RGBAFormat, RenderTarget, RepeatWrapping, type WebGPURenderer } from 'three/webgpu';
 import { Fn, abs, cos, exp, float, fract, length, max, min, mix, mod, mx_noise_float, normalize, select, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { PHASE_S, R_KM } from './bands.ts';
 
@@ -43,15 +43,54 @@ export const hexBand = (latD, w = 5) => {
 export const jitter = p => mx_noise_float(p.mul(1.5)).mul(0.25);
 
 // The jets' own turn at a latitude, in radians a true second.
-export const omega = (prof, lat) => prof.sample(vec2(lat.div(Math.PI).add(0.5), 0.5)).a.div(max(cos(lat), 0.05).mul(R_KM));
+export const omega = (prof, lat, rKm = R_KM) => prof.sample(vec2(lat.div(Math.PI).add(0.5), 0.5)).a.div(max(cos(lat), 0.05).mul(rKm));
 
-const target = (prof, lon, lat) => {
+// A giant's fluid: its size, its band lines, where it stays calm, its eddies.
+export type FlowWorld = {
+  // Equatorial radius in km.
+  rKm: number;
+  // One flow phase, in true seconds.
+  phaseS: number;
+  // The colatitude the bands follow, in degrees, at a longitude and latitude.
+  colat: (lon, latD) => unknown;
+  // 1 where eddies run, 0 where the shapes stay crisp.
+  quiet: (latD) => unknown;
+  // The stir's noise scale on the unit sphere, and how much finer it runs north.
+  eddy: number;
+  squash: number;
+  // Optional: 1 where the jets blow, 0 inside a vortex that holds its place.
+  calm?: (lon, lat) => unknown;
+  // Optional: the vortices' own wind, east and north, in km/s.
+  swirl?: (lon, lat) => unknown;
+};
+
+// Saturn: the hexagon bends the bands; the hexagon and the polar caps stay calm.
+export const SATURN_FLOW: FlowWorld = {
+  rKm: R_KM, phaseS: PHASE_S, colat: bandColat,
+  quiet: latD => float(1).sub(hexBand(latD)).mul(smoothstep(4, 9, float(90).sub(abs(latD)))),
+  // Saturn's eddies are small: about 3 degrees east, 1 north.
+  eddy: 18, squash: 3,
+};
+
+// A profile as a texture: albedo in RGB, the east wind in km/s in A.
+export function profileTexture(data: Float32Array) {
+  const u = new Uint16Array(data.length);
+  for (let i = 0; i < data.length; i++) u[i] = DataUtils.toHalfFloat(data[i]);
+  const t = new DataTexture(u, data.length / 4, 1, RGBAFormat, HalfFloatType);
+  t.minFilter = t.magFilter = LinearFilter;
+  t.wrapS = t.wrapT = ClampToEdgeWrapping;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
+}
+
+const target = (prof, lon, lat, colat = bandColat) => {
   // The target wind runs along the band lines, at the band's own speed.
   const latD = lat.mul(DEG), e = 0.002;
-  const ce = bandColat(lon, latD);
+  const ce = colat(lon, latD);
   const wind = prof.sample(vec2(float(90).sub(ce).div(180).add(0.5), 0.5)).a;
-  const gEast = bandColat(lon.add(float(e).div(max(cos(lat), 0.05))), latD).sub(ce);
-  const gNorth = bandColat(lon, latD.add(e * DEG)).sub(ce);
+  const gEast = colat(lon.add(float(e).div(max(cos(lat), 0.05))), latD).sub(ce);
+  const gNorth = colat(lon, latD.add(e * DEG)).sub(ce);
   // Colatitude falls to the north; east lies square to its gradient.
   const t = normalize(vec2(gNorth.negate(), gEast).add(vec2(1e-6, 0)));
   return t.mul(wind);
@@ -59,8 +98,15 @@ const target = (prof, lon, lat) => {
 
 export type Flow = ReturnType<typeof makeFlow>;
 
-// prof: the profile texture node, wind in A.
-export function makeFlow(prof) {
+// prof: the profile texture node, wind in A. giant: the world; Saturn by default.
+export function makeFlow(prof, giant: FlowWorld = SATURN_FLOW) {
+  // The wind the fluid relaxes to: the jets, calmed in the vortices, plus their swirl.
+  const goal = (lon, lat) => {
+    const t = target(prof, lon, lat, giant.colat), c = giant.calm ? t.mul(giant.calm(lon, lat)) : t;
+    return giant.swirl ? c.add(giant.swirl(lon, lat)) : c;
+  };
+  // The jets' turn, calmed in the vortices.
+  const jet = (lon, lat) => giant.calm ? omega(prof, lat, giant.rKm).mul(giant.calm(lon, lat)) : omega(prof, lat, giant.rKm);
   const rt = (w: number, h: number) => {
     const r = new RenderTarget(w, h, { type: HalfFloatType, format: RGBAFormat, depthBuffer: false });
     r.texture.minFilter = r.texture.magFilter = LinearFilter;
@@ -71,6 +117,8 @@ export function makeFlow(prof) {
   const vel = [rt(NX, NY), rt(NX, NY)], pre = [rt(NX, NY), rt(NX, NY)], curlT = rt(NX, NY), divT = rt(NX, NY), dis = [rt(MX, MY), rt(MX, MY)];
   let v = 0, p = 0, d = 0;
   const tV = texture(vel[0].texture), tP = texture(pre[0].texture), tC = texture(curlT.texture), tD = texture(divT.texture), tM = texture(dis[0].texture);
+  // The displacement one step back, for a smooth blend between steps.
+  const tL = texture(dis[1].texture);
   // relax: the share of the gap to the target closed this step.
   const U = { dt: uniform(0), time: uniform(0), relax: uniform(0), eps: uniform(3e-4), stir: uniform(1.5e-8), phase: uniform(0), prev: uniform(0) };
 
@@ -80,16 +128,14 @@ export function makeFlow(prof) {
   // cos at the rows above and below, never 0.
   const cosAt = lat => max(cos(lat), 0.02);
 
-  // The hexagon and the polar caps stay calm, so their shapes stay crisp.
-  const quiet = latD => float(1).sub(hexBand(latD)).mul(smoothstep(4, 9, float(90).sub(abs(latD))));
+  const quiet = giant.quiet;
   // The stir: a streamfunction from noise, strongest where the jets shear.
   const psi = (lon, lat) => {
     const latD = lat.mul(DEG);
     const a = prof.sample(vec2(latD.add(1.5).div(180).add(0.5), 0.5)).a, b = prof.sample(vec2(latD.sub(1.5).div(180).add(0.5), 0.5)).a;
     const shear = abs(a.sub(b)).mul(8).add(0.15);
     const s = sph(lon, lat);
-    // Saturn's eddies are small: about 3 degrees east, 1 north.
-    return mx_noise_float(vec3(s.x, s.y.mul(3), s.z).mul(18).add(vec3(0.3, 1, 0.7).mul(U.time.mul(2e-5)))).mul(shear).mul(quiet(latD));
+    return mx_noise_float(vec3(s.x, s.y.mul(giant.squash), s.z).mul(giant.eddy).add(vec3(0.3, 1, 0.7).mul(U.time.mul(2e-5)))).mul(shear).mul(quiet(latD));
   };
   // The stir's velocity: east is d psi north, north is minus d psi east, per radian.
   const stirAt = (lon, lat) => {
@@ -111,9 +157,9 @@ export function makeFlow(prof) {
   const velPass = Fn(() => {
     const q = here(), lon = lonOf(q), lat = latOf(q), c = cosAt(lat);
     const v0 = tV.sample(q).xy;
-    const back = vec2(v0.x.div(c.mul(R_KM * 2 * Math.PI)), v0.y.div(R_KM * Math.PI)).mul(U.dt);
+    const back = vec2(v0.x.div(c.mul(giant.rKm * 2 * Math.PI)), v0.y.div(giant.rKm * Math.PI)).mul(U.dt);
     const nv = tV.sample(q.sub(back)).xy.toVar();
-    const tgt = target(prof, lon, lat);
+    const tgt = goal(lon, lat);
     nv.addAssign(tgt.sub(nv).mul(U.relax));
     // Confinement spins small eddies back up, across the gradient of the curl's size.
     const w = tC.sample(q).x;
@@ -153,7 +199,7 @@ export function makeFlow(prof) {
     const gx = tP.sample(q.add(ex)).x.sub(tP.sample(q.sub(ex)).x).div(c.mul(2));
     const gy = tP.sample(q.add(ey)).x.sub(tP.sample(q.sub(ey)).x).div(2);
     const nv = tV.sample(q).xy.sub(vec2(gx, gy));
-    return vec4(select(abs(lat).greaterThan(LIM), target(prof, lon, lat), nv), 0, 1);
+    return vec4(select(abs(lat).greaterThan(LIM), goal(lon, lat), nv), 0, 1);
   });
 
   // The two maps: RG for one, BA for the other, in radians.
@@ -161,15 +207,15 @@ export function makeFlow(prof) {
   const disPass = Fn(() => {
     const q = here(), lat = latOf(q), c = cosAt(lat);
     const v0 = tV.sample(q).xy;
-    const step = vec2(v0.x.div(c.mul(R_KM)), v0.y.div(R_KM)).mul(U.dt);
+    const step = vec2(v0.x.div(c.mul(giant.rKm)), v0.y.div(giant.rKm)).mul(U.dt);
     const qd = q.sub(step.div(vec2(2 * Math.PI, Math.PI)));
     const old = tM.sample(qd);
     // The jets' turn here and where the cloud came from, in radians a second.
-    const om = omega(prof, lat), omD = omega(prof, latOf(qd));
+    const om = jet(lonOf(q), lat), omD = jet(lonOf(qd), latOf(qd));
     const j = jitter(sph(lonOf(q), lat));
     const carry = (e, k) => {
       const f = fract(U.phase.add(j).add(k)), f0 = fract(U.prev.add(j).add(k));
-      const age = f0.mul(PHASE_S);
+      const age = f0.mul(giant.phaseS);
       // A map that passed its reset this step starts again from 0.
       const next = e.add(step).sub(vec2(om.mul(age.add(U.dt)).sub(omD.mul(age)), 0));
       return select(f.lessThan(f0), vec2(0), next);
@@ -180,7 +226,7 @@ export function makeFlow(prof) {
   // The start: the target wind with eddies, no pressure, no displacement.
   const initPass = Fn(() => {
     const q = here(), lon = lonOf(q), lat = latOf(q);
-    return vec4(target(prof, lon, lat).add(stirAt(lon, lat).mul(0.0012)), 0, 1);
+    return vec4(goal(lon, lat).add(stirAt(lon, lat).mul(0.0012)), 0, 1);
   });
   const zeroPass = Fn(() => vec4(0));
 
@@ -209,16 +255,17 @@ export function makeFlow(prof) {
     tM.value = dis[d].texture;
     run(renderer, M.dis, dis[1 - d]); d = 1 - d;
     tM.value = dis[d].texture;
+    tL.value = dis[1 - d].texture;
   }
 
   return {
-    U, maps: tM,
+    U, maps: tM, last: tL,
     // Starts the fluid: the target wind with eddies.
     init(renderer: WebGPURenderer) {
       run(renderer, M.init, vel[0]); v = 0;
       for (const r of [...pre, ...dis]) run(renderer, M.zero, r);
       p = 0; d = 0;
-      tV.value = vel[0].texture; tM.value = dis[0].texture;
+      tV.value = vel[0].texture; tM.value = dis[0].texture; tL.value = dis[1].texture;
       renderer.setRenderTarget(null);
     },
     // Moves the fluid on by dt true seconds; phase is the maps' phase after it.

@@ -15,6 +15,9 @@ const MAP_W = 2048, MAP_H = 1024;
 const VORTEX = 2 * Math.PI / (12 * 3600);
 // The map redraws at most this often, in ms.
 const EVERY = 50;
+// The fluid moves on in steps of this many true seconds.
+// Half floats lose smaller steps, and the eddies stall.
+const CHUNK = 1800;
 const DEG = 180 / Math.PI;
 
 function profileTexture() {
@@ -37,7 +40,8 @@ export function makeSaturn(sun: Vector3, world: World) {
   const prof = texture(profile);
   const flow = makeFlow(prof);
   // phase: the maps' phase, 0 to 1. spin: the vortex's angle.
-  const phase = uniform(0), spin = uniform(0);
+  // blend: how far the shown eddies are from the last step to this one.
+  const phase = uniform(0), spin = uniform(0), blend = uniform(0);
 
   // The clouds at a carried point: latitude shift, brightness, tint.
   // lon and lat are where the cloud started; latD is the texel's own latitude.
@@ -63,7 +67,7 @@ export function makeSaturn(sun: Vector3, world: World) {
     const lon = q.x.mul(2 * Math.PI), lat = q.y.sub(0.5).mul(Math.PI), latD = lat.mul(DEG);
     // Two carried maps, half a cycle apart, cross-faded.
     // Each map holds its eddies; the jets add their turn times the map's age.
-    const dm = flow.maps.sample(q), j = jitter(sph(lon, lat)), om = omega(prof, lat).mul(PHASE_S);
+    const dm = mix(flow.last.sample(q), flow.maps.sample(q), blend), j = jitter(sph(lon, lat)), om = omega(prof, lat).mul(PHASE_S);
     const f1 = fract(phase.add(j)), f2 = fract(phase.add(j).add(0.5));
     const m1 = field(lon.sub(dm.x).sub(om.mul(f1)), lat.sub(dm.y), lon, latD, vec3(0));
     const m2 = field(lon.sub(dm.z).sub(om.mul(f2)), lat.sub(dm.w), lon, latD, vec3(17.3, 5.1, 9.7));
@@ -120,17 +124,22 @@ export function makeSaturn(sun: Vector3, world: World) {
     map.value = back.texture;
   };
 
-  let last = -1, lastT = 0;
+  let last = -1, lastT = 0, flowT = 0;
   return {
-    material, rings, flow, map: () => maps[front], u: { phase, spin },
+    material, rings, flow, map: () => maps[front], u: { phase, spin, blend },
     // Starts the fluid and paints the first map.
     start(renderer: WebGPURenderer) { flow.init(renderer); paint(renderer); },
     // Moves the clouds on to true time t, in seconds.
     update(renderer: WebGPURenderer, t: number) {
       const now = performance.now();
       if (t === lastT || now - last < EVERY) return;
-      const prev = (lastT / PHASE_S) % 1, ph = (t / PHASE_S) % 1;
-      flow.advance(renderer, t - lastT, t, ph, prev);
+      const frac = (s: number) => (s / PHASE_S) % 1;
+      // Whole steps only: each advance then runs one exact step.
+      const k = Math.floor((t - flowT) / CHUNK);
+      if (k >= 1) { const to = flowT + k * CHUNK; flow.advance(renderer, to - flowT, to, frac(to), frac(flowT)); flowT = to; }
+      // The shown eddies run one step behind, blended, so they never jump.
+      blend.value = Math.min(1, (t - flowT) / CHUNK);
+      const ph = frac(t);
       last = now; lastT = t;
       phase.value = ph;
       spin.value = (t * VORTEX) % (2 * Math.PI);

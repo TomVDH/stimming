@@ -3,7 +3,7 @@
 import { Scene } from 'three';
 import type { Group } from 'three';
 import { buildSteps, initPage, onQuality, onReducedChange, quality, reduced, whenVisible } from '../../shared/stim.js';
-import { canvas, fail, markReady, renderer, stage, TOY, wait } from './setup.ts';
+import { canvas, fail, markReady, renderer, stage, TOY, U, wait } from './setup.ts';
 import { CLOUD, deck, FOG, light, sky, SKY, THICK, watchMirror } from './sky.ts';
 import { weather } from '../../shared/weather.js';
 import { makeCity } from './city.ts';
@@ -20,7 +20,7 @@ let city: { group: Group, free: () => void } | null = null, edge = true, roads: 
 
 const draw = () => {
   runSea(renderer);
-  CLOUD.uCloudT.value = deck.u.uCdTime.value = SEA.time;
+  CLOUD.uCloudT.value = deck.u.uCdTime.value = U.uStarT.value = SEA.time;
   deck.render(renderer, camera);
   CLOUD.uCdTex.value = deck.texture();
   renderer.getDrawingBufferSize(CLOUD.uCdRes.value);
@@ -106,7 +106,7 @@ initPage({ id: TOY, silent: true, bar: {
   help: [],
   quality: true,
   slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: WEATHER0, onInput: (v: number) => { setWeather(v); wake(); } },
-  // The whole of 21 June in Brussels; the lamps light the night.
+  // A staged 24 h day from shared/daytime.js; a full moon stands high every night.
   settings: [
     { id: 'tod', label: 'Time of day', type: 'slider' as const, min: 0, max: 24, step: 0.05, value: SKY.hour,
       onInput: (v: number) => { SKY.hour = v; light(); wake(); } },

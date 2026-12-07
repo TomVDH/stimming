@@ -337,6 +337,48 @@ function rogueAt(x: number, z: number, sv = SV) {
   return a * Math.cos(ph);
 }
 
+// How hard the rogue's breaking face strikes a point now, 0 to 1.
+// The face runs just ahead of the crest, so each leg takes its hit in turn.
+export function rogueStrike(x: number, z: number) {
+  const r = seaU.uRogue.value;
+  if (r.y <= 0 || r.w <= 0) return 0;
+  const ph = r.z * (0.939 * x + 0.343 * z - r.x), across = -0.343 * x + 0.939 * z;
+  const a = r.y * Math.exp(-((ph / 3.46) ** 2) - (across / 350) ** 2);
+  return Math.max(0, 1 - Math.abs(ph - 0.3) / 0.55) * r.w * Math.min(1, a / 15);
+}
+
+// The shared water noise, as wtH and wtNoised in shared/water.js.
+const fr = (v: number) => v - Math.floor(v);
+function wtH(x: number, y: number) {
+  let qx = fr(x * 0.1031), qy = fr(y * 0.1031), qz = fr(x * 0.1031);
+  const d = qx * (qy + 33.33) + qy * (qz + 33.33) + qz * (qx + 33.33);
+  qx += d; qy += d; qz += d;
+  return fr((qx + qy) * qz);
+}
+function vn(x: number, y: number) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const a = wtH(ix, iy), b = wtH(ix + 1, iy), c = wtH(ix, iy + 1), d = wtH(ix + 1, iy + 1);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+const ss = (e0: number, e1: number, x: number) => { const k = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+// How white the breaking crests stand at a point; r is its distance from the camera.
+// It matches spill() in the shader, so spray leaves the white caps.
+export function crestCap(x: number, z: number, r: number) {
+  const t = seaU.uTime.value, red = seaU.uRed.value;
+  let c = 0;
+  for (const [dx, dz, len, rel] of ROLLERS) {
+    const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z, ph = k * run - om * t;
+    const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
+    const along = alongK(k, dx * z - dz * x, len), m = mix(0.015, 0.035, red);
+    let big = ss(mix(0.45, 0.3, red), mix(0.85, 0.7, red), grp * along) * ss(14 * len, 7 * len, r) * Math.sqrt(rel);
+    big *= ss(mix(0.3, 0.25, red), mix(0.6, 0.5, red), vn(x * m + len, z * m + len));
+    c += big * ss(mix(0.93, 0.6, red), 1, Math.cos(ph + 0.2 - 0.55 * red));
+  }
+  return c * seaU.uBreak.value;
+}
+
 // How tall a roller stands along its crest; it matches roller() in the shader.
 function alongK(k: number, across: number, len: number) {
   const red = seaU.uRed.value;
@@ -344,9 +386,13 @@ function alongK(k: number, across: number, len: number) {
 }
 // The rollers' height at a point, for the camera; it matches roller() in the shader.
 export function rollerHeight(x: number, z: number) {
-  const t = seaU.uTime.value;
   // The clouds keep their own clock, so their speed can change with no jump.
-  skyU.uST.value += Math.max(0, t - lastT) * TUNE.cloudSpeed;
+  skyU.uST.value += Math.max(0, seaU.uTime.value - lastT) * TUNE.cloudSpeed;
+  return seaHeight(x, z);
+}
+// The rollers and the rogue at a point; it touches no clock.
+export function seaHeight(x: number, z: number) {
+  const t = seaU.uTime.value;
   let h = 0;
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z;
@@ -360,6 +406,7 @@ export function rollerHeight(x: number, z: number) {
 // The near rig's legs on the sea: x and z in metres, and their radius.
 let legXZ: [number, number][] = [], legR = 0;
 export function seaLegs(xz: [number, number][], r: number) { legXZ = xz; legR = r; }
+export const legsOnSea = () => ({ xz: legXZ, r: legR });
 // Where the rollers carry the water that stands at a leg, and how fast; it matches roller() in the shader.
 // The foam lives where the water rests, so the leg sways in the foam's frame.
 function legSway(x: number, z: number, t: number, out: Vector4) {

@@ -112,12 +112,12 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
   <nav class="ks-row" aria-label="Sections">
     <a class="sg-btn" href="./"><span>‹ Toy desk</span></a>
     <span class="ks-sl">/</span>
-    <a class="sg-btn" href="#beats"><span>Beats</span></a>
     <a class="sg-btn" href="#parts"><span>Parts</span></a>
+    <a class="sg-btn" href="#live"><span>Live</span></a>
+    <a class="sg-btn" href="#sheets"><span>Sheets</span></a>
     <a class="sg-btn" href="#gates"><span>Gates</span></a>
     <a class="sg-btn" href="#annex"><span>Annex</span></a>
-    <a class="sg-btn" href="#type"><span>Type</span></a>
-    <a class="sg-btn" href="#ink"><span>Ink</span></a>
+    <a class="sg-btn" href="#type"><span>Type and ink</span></a>
   </nav>
   <div class="ks-row" aria-label="Toy ink">
     <i class="ks-dot" aria-hidden="true"></i>
@@ -130,25 +130,8 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
 <main>
   <h1>Signal Stim</h1>
 
-  <section id="beats">
-    <p class="ks-hd">01 Beats</p>
-    <div class="ks-row">
-      <button class="sg-btn" type="button" id="ks-land"><span>Land</span></button>
-      <span class="sg-btn" aria-disabled="true" style="cursor:default;color:var(--muted);"><span>Leave · 8 s idle</span></span>
-      <span class="ks-sl">/</span>
-      <button class="sg-btn" type="button" data-open="settings"><span>Settings</span></button>
-      <button class="sg-btn" type="button" data-open="help"><span>How to play</span></button>
-      <button class="sg-btn" type="button" data-open="tray"><span>Tray</span></button>
-      <button class="sg-btn" type="button" data-open="dev"><span>Dev</span></button>
-      <button class="sg-btn" type="button" data-open="close"><span>Close</span></button>
-      <span class="ks-sl">/</span>
-      <span class="sg-btn" style="cursor:default;color:var(--muted);"><span>Way back ↑</span></span>
-    </div>
-    <div id="ks-live-host"></div>
-  </section>
-
   <section id="parts">
-    <p class="ks-hd">02 Parts</p>
+    <p class="ks-hd">01 Parts</p>
     <div class="ks-rows">
       <div class="ks-r"><span class="ks-lab">Button · rest, held</span><div class="ks-row"><button class="sg-btn" type="button"><span>Clear</span></button><button class="sg-btn" type="button"><span>Shuffle</span></button><span class="ks-sl">/</span><button class="sg-btn sg-act" type="button" aria-pressed="true"><span>Held</span></button></div></div>
       <div class="ks-r"><span class="ks-lab">Button · hover flash, 3 frames</span><div class="ks-row"><button class="sg-btn" type="button"><span>Pulse</span></button><button class="sg-btn" type="button"><span>Drop</span></button><button class="sg-btn" type="button"><span>Reset</span></button><span class="ks-sl">/</span><button class="sg-btn" type="button" id="ks-replay-flash"><span>Replay</span></button></div></div>
@@ -163,6 +146,23 @@ h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spac
       <div class="ks-r"><span class="ks-lab">Icon plate · ?hoverentry</span><div class="ks-mini" data-shape="squircle" data-entry></div></div>
       <div class="ks-r"><span class="ks-lab">Focus · ink bar</span><div class="ks-mini" data-shape="squircle" data-focus></div></div>
     </div>
+  </section>
+
+  <section id="live">
+    <p class="ks-hd">02 Live</p>
+    <div class="ks-row">
+      <button class="sg-btn" type="button" id="ks-land"><span>Land</span></button>
+      <span class="sg-btn" aria-disabled="true" style="cursor:default;color:var(--muted);"><span>Leave · 8 s idle</span></span>
+      <span class="ks-sl">/</span>
+      <button class="sg-btn" type="button" data-open="settings"><span>Settings</span></button>
+      <button class="sg-btn" type="button" data-open="help"><span>How to play</span></button>
+      <button class="sg-btn" type="button" data-open="tray"><span>Tray</span></button>
+      <button class="sg-btn" type="button" data-open="dev"><span>Dev</span></button>
+      <button class="sg-btn" type="button" data-open="close"><span>Close</span></button>
+      <span class="ks-sl">/</span>
+      <span class="sg-btn" style="cursor:default;color:var(--muted);"><span>Way back ↑</span></span>
+    </div>
+    <div id="ks-live-host"></div>
   </section>
 
   <section id="sheets">
@@ -286,16 +286,33 @@ const spec = {
 
 // One real bar on a stage, with the Dev key on.
 // The Dev key mounts only under ?dev; the flag leaves the URL after the draw.
-function mountBar(stage) {
+// A bar adds listeners to window and document; off() takes them away again.
+// The bar draws one task after the mount, so the watch holds that long.
+// A bar with keys false gives its keys to the live bar.
+const GLOBALS = [globalThis, document];
+const KEYS = ['keydown', 'keyup'];
+async function mountBar(stage, { keys = true } = {}) {
   const had = new URLSearchParams(location.search).has('dev');
   if (!had) { const u = new URL(location.href); u.searchParams.set('dev', '1'); history.replaceState(null, '', u); }
-  const made = barCore(stage, spec, { id: cur(), home: '../index.html' });
-  mountSignal(cur(), spec, made.ui, made.core);
+  const added = [];
+  for (const t of GLOBALS) t.addEventListener = (type, fn, opt) => { added.push([t, type, fn, opt]); EventTarget.prototype.addEventListener.call(t, type, fn, opt); };
+  let made;
+  try {
+    made = barCore(stage, spec, { id: cur(), home: '../index.html' });
+    mountSignal(cur(), spec, made.ui, made.core);
+    await new Promise(r => setTimeout(r));
+  } finally {
+    for (const t of GLOBALS) delete t.addEventListener;
+  }
   if (!had) setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('dev'); history.replaceState(null, '', u); }, 60);
-  return made.ui;
+  const drop = list => { for (const [t, type, fn, opt] of list) t.removeEventListener(type, fn, opt); };
+  if (!keys) drop(added.filter(a => KEYS.includes(a[1])));
+  return { ui: made.ui, off: () => { drop(added); stage.remove(); } };
 }
 
-function mountLive() {
+let liveOff = () => {}, sheetsOff = [];
+async function mountLive() {
+  liveOff();
   const host = $('#ks-live-host');
   host.replaceChildren();
   const stage = document.createElement('div');
@@ -303,7 +320,7 @@ function mountLive() {
   stage.style.backgroundImage = `url(../shared/stills/${cur()}.webp)`;
   stage.append(out);
   host.append(stage);
-  ui = mountBar(stage);
+  ({ ui, off: liveOff } = await mountBar(stage));
   say('Live');
   setTimeout(() => { const sg = $('#ks-live-host .sg-ui'); if (sg) applyAccent(sg, toys[cur()].accent); }, 0);
 }
@@ -342,13 +359,16 @@ function openSheet(layer, kind) {
 }
 
 // Each sheet stage holds its own real bar, with its sheet open.
-function mountSheets() {
+// Only the live bar takes keys, so one open sheet holds them at a time.
+async function mountSheets() {
+  sheetsOff.forEach(f => f());
+  sheetsOff = [];
   for (const host of document.querySelectorAll('.ks-shost')) {
     const stage = document.createElement('div');
     stage.className = 'stage ks-sstage';
     stage.style.backgroundImage = `url(../shared/stills/${cur()}.webp)`;
     host.replaceChildren(stage);
-    mountBar(stage);
+    sheetsOff.push((await mountBar(stage, { keys: false })).off);
     const layer = stage.querySelector('.sg-ui');
     if (layer) applyAccent(layer, toys[cur()].accent);
   }
@@ -373,7 +393,7 @@ document.addEventListener('click', e => {
   }
   openSheet(layer, b.dataset.open);
 });
-$('#ks-land').addEventListener('click', () => { mountLive(); setTimeout(copyBars, 900); });
+$('#ks-land').addEventListener('click', () => queue(async () => { await mountLive(); setTimeout(copyBars, 900); }));
 $('#ks-replay-flash').addEventListener('click', e => {
   const row = e.currentTarget.parentElement;
   const bs = [...row.querySelectorAll('.sg-btn:not(#ks-replay-flash)')];
@@ -461,13 +481,27 @@ $('#ks-annex').addEventListener('load', e => {
   const go = () => { const ax = doc?.querySelector('section.about .ax-col'); if (ax && !doc.querySelector('.intro')) ax.scrollIntoView(); else if (--tries) setTimeout(go, 200); };
   go();
 });
+// A new toy remounts every real bar, so each one is that toy's own.
+// Mounts run one at a time; a pick that a later pick replaced is skipped.
+let chain = Promise.resolve();
+const queue = job => { chain = chain.then(job).catch(err => console.error(err)); };
+const follow = id => {
+  curId = id;
+  queue(async () => {
+    if (id !== curId) return;
+    await mountLive();
+    await mountSheets();
+    applyToy();
+    setTimeout(copyBars, 900);
+  });
+};
 const step = n => {
   const at = list.findIndex(([id]) => id === curId);
-  curId = list[(at + n + list.length) % list.length][0];
-  applyToy();
+  follow(list[(at + n + list.length) % list.length][0]);
 };
 // One section shows at a time; ?view= picks it, the desk changes it.
 const showView = id => {
+  if (id === 'beats') id = 'live';
   const all = [...document.querySelectorAll('main > section')];
   const pick = all.some(s => s.id === id) ? id : all[0].id;
   for (const s of all) s.classList.toggle('ks-off', s.id !== pick);
@@ -478,9 +512,8 @@ showView(new URLSearchParams(location.search).get('view'));
 addEventListener('message', e => {
   if (e.origin !== location.origin) return;
   if (e.data?.ks === 'view') showView(e.data.id);
-  if (e.data?.ks !== 'toy' || !toys[e.data.id]) return;
-  curId = e.data.id;
-  applyToy();
+  if (e.data?.ks !== 'toy' || !toys[e.data.id] || e.data.id === curId) return;
+  follow(e.data.id);
 });
 $('#ks-prev').addEventListener('click', () => step(-1));
 $('#ks-next').addEventListener('click', () => step(1));
@@ -494,10 +527,8 @@ const pick = (mode) => {
 $('#ks-strobe').addEventListener('click', () => pick('strobe'));
 $('#ks-multi').addEventListener('click', () => pick('multi'));
 
-mountLive();
-mountSheets();
-applyToy();
-setTimeout(copyBars, 900);
+follow(curId);
+await chain;
 // The live bar folds at its own widths, so the copies follow it.
 let reclone = 0;
 new ResizeObserver(() => { clearTimeout(reclone); reclone = setTimeout(copyBars, 200); }).observe($('#ks-live-host'));

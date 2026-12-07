@@ -78,6 +78,7 @@ import * as i_hookloop from './hookloop.js';
 import * as i_geoboard from './geoboard.js';
 import * as i_wavemachine from './wavemachine.js';
 import * as i_epicycles from './epicycles.js';
+import * as i_albedo from './albedo.js';
 import * as i_jethover from './jethover.js';
 import * as i_volcano from './volcano.js';
 import * as i_calving from './calving.js';
@@ -158,6 +159,7 @@ import * as i_cauldron from './cauldron.js';
 import * as i_rupert from './rupert.js';
 import * as i_calaeno from './calaeno.js';
 import * as i_planetarium from './planetarium.js';
+import * as i_deepfield from './deepfield.js';
 import * as i_doner from './doner.js';
 import * as i_ladder from './ladder.js';
 import * as i_boomerang from './boomerang.js';
@@ -166,6 +168,7 @@ import * as i_press from './press.js';
 import * as i_lathe from './lathe.js';
 import * as i_sharpener from './sharpener.js';
 import * as i_tiltmaze from './tiltmaze.js';
+import * as i_crossroads from './crossroads.js';
 import * as i_sorter from './sorter.js';
 import * as i_scramble from './scramble.js';
 import * as i_kintsugi from './kintsugi.js';
@@ -257,6 +260,7 @@ export const icons = {
   "geoboard": i_geoboard,
   "wavemachine": i_wavemachine,
   "epicycles": i_epicycles,
+  "albedo": i_albedo,
   "jethover": i_jethover,
   "volcano": i_volcano,
   "calving": i_calving,
@@ -337,6 +341,7 @@ export const icons = {
   "rupert": i_rupert,
   "calaeno": i_calaeno,
   "planetarium": i_planetarium,
+  "deepfield": i_deepfield,
   "doner": i_doner,
   "ladder": i_ladder,
   "boomerang": i_boomerang,
@@ -345,6 +350,7 @@ export const icons = {
   "lathe": i_lathe,
   "sharpener": i_sharpener,
   "tiltmaze": i_tiltmaze,
+  "crossroads": i_crossroads,
   "sorter": i_sorter,
   "scramble": i_scramble,
   "kintsugi": i_kintsugi,

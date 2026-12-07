@@ -64,7 +64,7 @@ import { detail } from '../shared/detail.js';
 import { AIR, AIR_U, setTime } from './air.js';
 import { bakeVol, makeTrail } from './trail.js';
 // The cloud noise is Window seat's own: its deck is ported below.
-import { bakeNoise } from '../window/noise3d.js';
+import { bakeNoise } from '../shared/cloudnoise.js';
 import { CRAFT, makeCraft, makeEscort } from './craft.js';
 
 const rad = THREE.MathUtils.degToRad, deg = THREE.MathUtils.radToDeg, clamp = THREE.MathUtils.clamp, sstep = THREE.MathUtils.smoothstep;
@@ -427,7 +427,7 @@ const escorts = WING.map((_, i) => {
 const vol = bakeVol(renderer);
 
 /* ---------- clouds: a raymarched deck with towers ---------- */
-// Ported from Window seat's deck (window/shader.js, "The deck").
+// Ported from Window seat's deck (window/src/shader.ts, "The deck").
 // Each cell is a dome with a flat base; Worley billows break its surface.
 // The edge is crisp near and softens with the pixel's footprint.
 // Here the deck is three times the size, and a wide mask lifts some cells into towers.

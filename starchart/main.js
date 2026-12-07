@@ -2,7 +2,7 @@
 // Loops rise and drain; giant prominences stand over the limb.
 // A tap flares a region or lifts a prominence off; a drag turns the sun.
 // Plan: docs/plans/starchart.md. Toy doc: docs/toys/starchart.md.
-import { initPage, whenVisible, pageReady, buildSteps, later, stage as mark, reduced, onReducedChange, audioKit, sound } from '../shared/stim.js';
+import { initPage, whenVisible, pageReady, buildSteps, later, stage as mark, reduced, onReducedChange, audioKit, sound, pixelRatio } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
@@ -17,8 +17,7 @@ import { makeClock } from './clock.js';
 import { makeSStars, YEAR_S } from './sstars.js';
 import { makeTde, resetTde, dropStar, stepTde, packTde } from './tde.js';
 import { makeInfall, stepInfall, packInfall, MAX_INFALL } from './infall.js';
-import { makeCard, CARD_STYLES } from './card.js';
-import { makeArticle, loadArticles } from './article.js';
+import { makeCard, makeArticle, loadArticles, CARD_STYLES } from './info.js';
 import { cardLines } from './facts.js';
 
 // Dev rows show only when ?dev is added manually to the address.
@@ -31,6 +30,26 @@ try {
   for (const k of Object.keys(localStorage)) {
     if (k.startsWith(was) && localStorage.getItem(now + k.slice(was.length)) == null) localStorage.setItem(now + k.slice(was.length), localStorage.getItem(k));
   }
+} catch { /* private mode */ }
+// A stored Choir or Rumble off moves once into its slider, at 0 (stimming-40vn).
+try {
+  for (const id of ['sndHum', 'sndRumble']) {
+    const k = `stimming.${ID}.${id}`;
+    if (localStorage.getItem(k) === '0') localStorage.setItem(`${k}Lvl`, '0');
+    localStorage.removeItem(k);
+  }
+  // Cinematic on moves into Motion Film; Motion Calm reads Slow.
+  const m = `stimming.${ID}.motion`, c = `stimming.${ID}.cinematic`;
+  if (localStorage.getItem(c) === '1') localStorage.setItem(m, 'film');
+  else if (localStorage.getItem(m) === 'calm') localStorage.setItem(m, 'slow');
+  localStorage.removeItem(c);
+  // Detail takes the old Volume detail, else Hole detail, else the site's Quality.
+  const d = `stimming.${ID}.detail`, vd = `stimming.${ID}.volDetail`, hr = `stimming.${ID}.holeRes`;
+  if (localStorage.getItem(d) == null) {
+    const was = localStorage.getItem(vd) ?? { 50: 'low', 75: 'std', 100: 'high' }[localStorage.getItem(hr)] ?? (localStorage.getItem('stimming.quality') === 'high' ? 'high' : null);
+    if (was) localStorage.setItem(d, was);
+  }
+  localStorage.removeItem(vd); localStorage.removeItem(hr);
 } catch { /* private mode */ }
 const stage = document.getElementById('stage');
 const fail = stage.querySelector('.fail');
@@ -115,8 +134,8 @@ function stepMood(dt, drifting) {
   if (Math.abs(goal - mood.act) < 0.3) mood.act = goal;
   return mood.act !== goal;
 }
-// Settings > Motion: Calm slows the drift and draws it at half the frame rate.
-const calmMotion = () => gv('motion', 'lively') === 'calm';
+// Settings > Motion: Slow slows the drift and draws it at 15 frames a second.
+const calmMotion = () => gv('motion', 'lively') === 'slow';
 // The turn button: a circular arrow, then the rate in words (Tom, 2026-11-24).
 const rateText = () => RATES.find(r => r[0] === turn.pick)[1];
 const TURN_ICON = '<svg class="sl-turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.8v3.4h-3.4"/></svg>';
@@ -295,7 +314,18 @@ const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [12, 1.2], mira: [12, 1.2], r
 // It grows a little slower than the view, so it shrinks on screen to a patch (Tom, 2026-12-06).
 // Polaris's companions, in R from it: Ab, an F6 dwarf 18 AU out; B, an F3 dwarf 2,400 AU out.
 // Their light is set by their magnitudes, 9.2 and 8.7 against Polaris's 2.
-const COMPANIONS = { polaris: [{ r: 84, ang: 2.2, light: 0.6, ramp: 2.2 }, { r: 11150, ang: -0.5, light: 0.75, ramp: 2.4 }] };
+// Cygnus X-1's partner HDE 226868, in shadow radii: 0.2 AU out, 22 suns wide (Miller-Jones 2021).
+// size: a near giant's radius, drawn as a disc (Tom, 2026-12-06: true scale, far zoom).
+// Luhman 16B: a T dwarf as bright as A, 3.5 AU out.
+// Procyon B: a white dwarf 15 AU out, ten magnitudes fainter than A.
+// WR 140's Wolf-Rayet star beside the O star; close in, as the shells are not to scale.
+const COMPANIONS = {
+  polaris: [{ r: 84, ang: 2.2, light: 0.6, ramp: 2.2 }, { r: 11150, ang: -0.5, light: 0.75, ramp: 2.4 }],
+  cygx1: [{ r: 184000, ang: 2.5, light: 1, ramp: 2.4, size: 94000 }],
+  luhman: [{ r: 7500, ang: 0.8, light: 3, ramp: 5 }],
+  procyon: [{ r: 1570, ang: 2.8, light: 0.4, ramp: 2.6 }],
+  wr140: [{ r: 1.6, ang: 0.6, light: 3, ramp: 2.6, size: 0.2 }],
+};
 // Fomalhaut's: its main belt's radius, 140 AU.
 // A lens scene is the view from the earth, with no true size: it grows 2^16 times.
 // So it ends as a small patch of arcs and cluster galaxies (Tom, 2026-12-06).
@@ -703,10 +733,10 @@ const gradeRows = () => [
   } },
 ];
 const gv = (id, d) => ui?.setting?.(id)?.value ?? d;
-// Cinematic mode: the frame cap, frame blending and motion blur it locks.
+// Settings > Motion > Film: the frame cap, frame blending and motion blur it locks.
 const CINEMA = { fpsCap: '30', frameBlend: 0.15, motionBlur: 0.55 };
-// Reads a Frames row; Cinematic mode overrides it.
-const fv = (id, d) => (gv('cinematic', false) ? CINEMA[id] : gv(id, d));
+// Reads a Frames row; Motion Film overrides it.
+const fv = (id, d) => (gv('motion', 'lively') === 'film' ? CINEMA[id] : gv(id, d));
 // A knob's value: its Dev row, else the default.
 // The Dev rows that act on the object in view; the others grey out.
 let devKind = '';
@@ -724,7 +754,7 @@ function devRows(star) {
   on(['fxVeil', 'fxVeilSpeed'], !!star.veil);
   on(['fxHCloud', 'fxHCLight', 'fxHDisc'], k !== 'star');
   on(['fxHSmooth'], !!hole);
-  on(['fxHotSpot'], !!hole?.riaf);
+  on(['fxHotSpot'], !!hole?.riaf && hole.hot !== 0);
   on(['fxHTorus', 'fxHBlr', 'fxHWinds', 'fxHJet'], k === 'qso');
   on(['fxSwirl', 'fxSwirlLight'], k === 'hole' || k === 'qso');
 }
@@ -774,7 +804,9 @@ function infoPress() {
     else if (card.isOpen()) {
       const p = PICKS.find(x => x.value === st.star);
       if (!p) return;
-      article.open(st.star, cardLines(st.star, p.name));
+      // The article draws our Sun beside the object, as the card does.
+      const rsun = STARS[st.star]?.rsun;
+      article.open(st.star, cardLines(st.star, p.name), st.star === 'sun' || !(rsun > 0) ? null : { k: rsun });
       // The card goes at once, so a quick second i shows no ghost under the article (Tom, 2026-11-25).
       card.clear();
     } else {
@@ -834,29 +866,24 @@ const ui = initPage({ id: ID, bar: {
     { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate() },
     { verb: 'info', label: 'Info', key: 'I', onPress: () => infoPress() },
   ],
-  // Settings in three groups (Tom, 2026-11-24): the star, the picture, the sound.
+  // Settings in two groups (Tom, 2026-12-06): the picture, then the sound.
   settings: [
     // Activity in words: each step sets the loops, spots and flares' strength.
-    { type: 'choice', id: 'activityStep', group: 'Star', label: 'Activity', value: actStep(st.activity),
+    { type: 'choice', id: 'activityStep', group: 'Picture', label: 'Activity', hint: 'How many loops, spots and flares the star shows.', value: actStep(st.activity),
       options: ACT_STEPS.map(([value, label]) => ({ value, label })),
       onPick: v => { st.activity = ACT_STEPS.find(a => a[0] === v)[2]; store.set('activity', st.activity); poke(); } },
-    // The volumes' size: a quarter, half or the full frame (Tom, 2026-11-24).
-    { type: 'choice', id: 'volDetail', group: 'Picture', label: 'Volume detail', hint: 'The haze, corona and cloud volumes: a quarter, half or the full frame size.', value: 'std', persist: true,
+    // Motion (Tom, 2026-12-06): Film is the old Cinematic mode, Slow the old Calm.
+    { type: 'choice', id: 'motion', group: 'Picture', label: 'Motion', hint: 'Film: 30 frames a second and a light blur. Slow: a slower drift at 15 frames a second.', value: 'lively', persist: true,
+      options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }, { value: 'slow', label: 'Slow' }], onPick: () => poke() },
+    // One row sets the volumes, the holes and the pixel ratio (Tom, 2026-12-06).
+    { type: 'choice', id: 'detail', group: 'Picture', label: 'Detail', hint: 'The gas, the black holes and the pixels, all at once.', value: 'std', persist: true,
       options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }], onPick: () => resize(true) },
-    // The black holes and the quasar draw at this share of the frame (Tom, 2026-11-24: start at 75).
-    { type: 'choice', id: 'holeRes', group: 'Picture', label: 'Hole detail', hint: 'The black holes and the quasar: half, three quarters or the full frame size. Full draws straight to the frame.', value: '75', persist: true,
-      options: [{ value: '50', label: '50%' }, { value: '75', label: '75%' }, { value: '100', label: '100%' }], onPick: () => resize(true) },
-    // Calm slows the drift and halves its frame rate (Tom, 2026-11-24).
-    { type: 'choice', id: 'motion', group: 'Picture', label: 'Motion', hint: 'Calm slows the surface, loops and prominences, and draws the drift at 15 frames a second.', value: 'lively', persist: true,
-      options: [{ value: 'lively', label: 'Lively' }, { value: 'calm', label: 'Calm' }], onPick: () => poke() },
-    // Cinematic mode locks the Frames rows (Tom, 2026-12-06).
-    { type: 'toggle', id: 'cinematic', group: 'Picture', label: 'Cinematic mode', hint: 'Locks 30 frames a second, light frame blending and motion blur.', value: false, persist: true, onToggle: () => poke() },
-    { type: 'toggle', id: 'sndHum', group: 'Sound', label: 'Choir', value: true, persist: true, onToggle: () => mixSound() },
-    { type: 'slider', id: 'sndHumLvl', group: 'Sound', label: 'Choir level', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
-    { type: 'toggle', id: 'sndRumble', group: 'Sound', label: 'Space rumble', value: true, persist: true, onToggle: () => mixSound() },
-    { type: 'slider', id: 'sndRumbleLvl', group: 'Sound', label: 'Rumble level', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
+    // One slider per layer; all the way left is off (Tom, 2026-12-06).
+    { type: 'slider', id: 'sndHumLvl', group: 'Sound', label: 'Choir', hint: 'All the way left is off.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
+    { type: 'slider', id: 'sndRumbleLvl', group: 'Sound', label: 'Rumble', hint: 'All the way left is off.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
   ],
-  quality: true,
+  // Settings > Detail replaces the site's Quality row here.
+  quality: false,
   // Tuning for the people who build the toy; the Dev button always shows here.
   dev: [
     ...FX.map(([id, group, label, min, max, value, , hint]) => ({ type: 'slider', id, group, label, hint, min, max, step: 0.05, value, persist: true, onInput: () => poke() })),
@@ -874,7 +901,7 @@ const ui = initPage({ id: ID, bar: {
     { type: 'slider', id: 'zoomWeight', group: 'Zoom', label: 'Zoom weight', hint: 'How heavy the zoom feels: each step settles over about 1.1 s times this.', min: 0.3, max: 3, step: 0.05, value: 2, persist: true },
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the star card looks when the zoom settles on the full star.', value: 'intro', options: CARD_STYLES.map(([value, label]) => ({ value, label })), persist: true, onPick: () => replayCard() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Star card', hint: 'Plays the star card now, at any zoom.', text: 'Show', onClick: () => showCard() },
-    // The choir and rumble switches and levels live in Settings (Tom, 2026-11-24).
+    // The choir and rumble sliders live in Settings (Tom, 2026-12-06).
     ...[['sndFxLvl', 'Interaction level']].map(([id, label]) => ({ type: 'slider', id, group: 'Sound', label, min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() })),
     ...[['sndBlast', 'Tap: brass blast'], ['sndGlow', 'Tap: glow chord'], ['sndLift', 'Prominence lift'], ['sndDim', 'Egg: Great Dimming'], ['sndPrime', 'Egg: primes'], ['sndProbe', 'Egg: probe beacon'], ['sndTick', 'Egg: neutrino ticks']].map(([id, label]) => ({ type: 'toggle', id, group: 'Sound', label, value: true, persist: true })),
   ],
@@ -1057,13 +1084,16 @@ function resize(force = false) {
   if (!gl || !ren) return;
   const r = stage.getBoundingClientRect();
   cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
-  const dpr = D.dpr(cssW, cssH);
+  // Settings > Detail: Low draws at ratio 1, High at the screen's own ratio.
+  const det = gv('detail', 'std');
+  const dpr = pixelRatio(cssW, cssH, { maxDpr: 2, budget: 2.6e6, low: D.rung > 0 || det === 'low', quality: det === 'high' ? 'high' : 'standard' });
   const c = ui.cover?.() || { top: 0, bottom: 0 };
-  // Settings > Volume detail sets the volumes' size; a slow machine still steps it down one more.
-  const shift = Math.min(3, ({ low: 2, std: 1, high: 0 }[gv('volDetail', 'std')] ?? 1) + (D.rung >= 1 ? 1 : 0));
-  // Black hole detail; a slow machine steps it down one more, to half at the least.
+  // Detail sets the volumes' size: a quarter, half or the full frame.
+  // A slow machine steps the volumes and the holes down one more.
+  const shift = Math.min(3, ({ low: 2, std: 1, high: 0 }[det] ?? 1) + (D.rung >= 1 ? 1 : 0));
+  // Detail sets the holes' share of the frame: half, three quarters or all.
   const HS = [0.5, 0.75, 1];
-  const hs = HS[Math.max(0, HS.indexOf(Number(gv('holeRes', '75')) / 100) - (D.rung >= 1 ? 1 : 0))] ?? 0.75;
+  const hs = HS[Math.max(0, ({ low: 0, std: 1, high: 2 }[det] ?? 1) - (D.rung >= 1 ? 1 : 0))];
   const key = [cssW, cssH, dpr, c.top || 0, c.bottom || 0, D.rung, shift, hs].map(v => Math.round(v * 100)).join();
   if (!force && key === sizeKey) return;
   sizeKey = key;
@@ -1168,8 +1198,10 @@ const canHoleTap = () => (cam.z <= NOTCH + 0.6 || (cam.glide && cam.to <= NOTCH)
 function dropAt(x, y) {
   if (!canHoleTap()) return;
   const B = STARS[shown];
-  const vx = (view.cx + (x / cssW * 2 - 1) * view.hw) / R * BCRIT;
-  const vy = (view.cy + (1 - y / cssH * 2) * view.hh) / R * BCRIT;
+  const ux = (view.cx + (x / cssW * 2 - 1) * view.hw) / R * BCRIT;
+  const uy = (view.cy + (1 - y / cssH * 2) * view.hh) / R * BCRIT;
+  // Undo the disc's roll round the line of sight.
+  const rl = B.hole.roll ?? 0, vx = Math.cos(rl) * ux + Math.sin(rl) * uy, vy = -Math.sin(rl) * ux + Math.cos(rl) * uy;
   const sy = Math.max(Math.abs(Math.sin(B.hole.tilt || 0.2)), 0.25);
   const dz = -vy / sy;
   const phi = Math.atan2(dz, vx);
@@ -1451,16 +1483,16 @@ function makeFrame() {
   f.count = hole ? 0 : strands(sun, st.time, { star: shown, activity: act, spin: pulsarTurns(STARS[shown]) ? 0 : st.spin }, ren.data);
   const hd = fxv('fxHDisc');
   const tdeBoost = hole && tde.flare > 0 ? 1 + 0.55 * tde.flare : 1;
-  f.hole.set(hole ? [1, hole.tilt, hole.light * hd * tdeBoost, hole.heat] : [0, 0, 0, 0]);
+  f.hole.set(hole ? [1 + (hole.roll ?? 0), hole.tilt, hole.light * hd * tdeBoost, hole.heat] : [0, 0, 0, 0]);
   f.holeSky.set([2 * view.hh / view.H * BCRIT / R, hole ? hole.stars : 0]);
   f.holeF.set([hole ? 1 : 0, hole ? hole.stars : 0]);
   // The volumetric layer over a hole's disc, and a quasar's torus, clouds and winds.
   const hv = hole?.vol, hq = hole?.qso;
   // The clouds take the disc's light too, so Disc light divides out of theirs.
-  f.holeV.set(hv ? [1, hv.dens * fxv('fxHCloud'), hv.light * fxv('fxHCLight') / Math.max(hd, 1e-3), hq ? 40 : 18] : [0, 0, 0, 0]);
+  f.holeV.set(hv ? [1, hv.dens * fxv('fxHCloud'), hv.light * fxv('fxHCLight') / Math.max(hd, 1e-3), hq ? 40 : hv.reach ?? 18] : [0, 0, 0, 0]);
   f.riaf = hole?.riaf ? 1 : 0;
   // A hot flow flares: a hot spot orbits just outside the ISCO and fades; none under reduced motion.
-  f.hot = hole?.riaf && !calm ? hotSpot(st.time) : (hot.next = null, HOT_OFF);
+  f.hot = hole?.riaf && hole.hot !== 0 && !calm ? hotSpot(st.time) : (hot.next = null, HOT_OFF);
   f.holeQ.set(hq ? [1, hq.torus * fxv('fxHTorus'), hq.clouds * fxv('fxHBlr'), hq.winds * fxv('fxHWinds')] : [0, 0, 0, 0]);
   f.jet = star.jet * (hole ? fxv('fxHJet') * (1 + 0.85 * tde.flare) : 1);
   if (hole && tde.live > 0) { f.tdeCount = packTde(tde, calm ? 0.75 : 1); f.tdeBuf = tde.buf; }
@@ -1520,7 +1552,7 @@ function makeFrame() {
   // A partner star holds still in the star's frame: a contact twin is tidally locked.
   const pr = star.pair;
   f.pair.set(pr ? [...toView(pr.at), 1] : [0, 0, 0, 0]);
-  f.pair2.set(pr ? [pr.size, pr.neck, pr.cool, 0] : [0, 0, 0, 0]);
+  f.pair2.set(pr ? [pr.size, pr.neck, pr.cool, Math.hypot(...pr.at)] : [0, 0, 0, 0]);
   // The camera's turn, column-major and transposed: the shaders take view points back into it.
   f.camM.set([CAM[0][0], CAM[0][1], CAM[0][2], CAM[1][0], CAM[1][1], CAM[1][2], CAM[2][0], CAM[2][1], CAM[2][2]]);
   // A binary: the donor turns once per orbit, so its partner holds still in the star's frame.
@@ -1597,8 +1629,10 @@ function makeFrame() {
   // Far companions at their true distance, as points (Tom, 2026-12-06): they hang in the camera's turn.
   // Each fades in once it stands clear of the star's disk.
   const cs = COMPANIONS[shown] ?? [];
+  f.compR ??= new Float32Array(2);
   [f.comp, f.comp2].forEach((u, i) => {
     const k = cs[i];
+    f.compR[i] = k ? (k.size ?? 0) * R * ppm : 0;
     if (!k) return u.fill(0);
     const p = camView([Math.cos(k.ang) * k.r * R, Math.sin(k.ang) * k.r * R, 0]);
     const [x, y] = px(p[0], p[1]);
@@ -1612,7 +1646,7 @@ function makeFrame() {
   // Its jet leaves along the hole's spin axis, on the side toward the eye.
   f.gal ??= new Float32Array(4);
   if (shown === 'powehi') {
-    const t = STARS.powehi.hole.tilt, a = toView([0, Math.cos(t), Math.sin(t)]);
+    const { tilt: t, roll: rl = 0 } = STARS.powehi.hole, a = toView([-Math.sin(rl) * Math.cos(t), Math.cos(rl) * Math.cos(t), Math.sin(t)]);
     const k = (a[2] < 0 ? -1 : 1) / Math.max(1e-6, Math.hypot(a[0], a[1]));
     f.gal.set([1, R * 6.17e5, a[0] * k, a[1] * k]);
   } else f.gal.fill(0);
@@ -1732,7 +1766,7 @@ function makeFrame() {
   if (vw > 0) f.veil.set([vl.dens * vw, st.time * 2 * Math.PI / 360 * fxv('fxVeilSpeed'), 1.1 * star.disk[0] * vl.light * fxv('fxVolLight') * f.off, vl.cool ?? 0]);
   else f.veil.fill(0);
   // The 3D corona shows in the full view; its light follows the star's own corona.
-  f.corona = hole ? 0 : weight('full') * fxv('fxCorona') * star.disk[3] * 6 * f.off;
+  f.corona = hole ? 0 : weight('full') * fxv('fxCorona') * star.disk[3] * 6 * f.off * star.crown;
   f.bend = fxv('fxBend');
   // A hit's flash dims the light rays, so it throws no shafts.
   const hitRays = hit && STARS[shown].hole ? 1 - 0.85 * Math.exp(-hit.age / 1.1) : 1;
@@ -1915,7 +1949,7 @@ function schedule(delay = 0) {
 // Closeness for the mix: 1 on the long lens, 0 on the full star, below 0 zoomed out.
 const nearness = () => Math.log(fit.full.hw / view.hw) / Math.log(fit.full.hw / fit.long.hw);
 // The eased turn rate goes along, so Beta Lyrae's swell keeps time with its orbit (Tom, 2026-11-24).
-function mixSound() { snd.mixLayers(ui?.setting?.('sndHum')?.value ?? true, ui?.setting?.('sndRumble')?.value ?? true, nearness(), 10 ** turn.lr); }
+function mixSound() { snd.mixLayers(gv('sndHumLvl', 1) > 0, gv('sndRumbleLvl', 1) > 0, nearness(), 10 ** turn.lr); }
 function poke(wakeSound = true) {
   if (wakeSound) hear();
   lastInput = performance.now();

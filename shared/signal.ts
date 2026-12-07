@@ -14,6 +14,7 @@ import { UI_STEP } from './ui-motion.js';
 // Tom's rulings, 2026-11-16 and 2026-11-17: DESIGN.md (Rulings).
 import { sound, quality, setQuality, calm, setCalm, onCalm, keyWord, onTouch, SOUND_SVG, SLIDERS } from './stim.js';
 import { wayBack } from './wayback.js';
+import { ACCESS_GLYPH, motionChosen, setAccess } from './motion.js';
 import { makeTray } from './signal-tray.js';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const COARSE = matchMedia('(pointer: coarse)');
@@ -507,7 +508,17 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         rows.append(text('div', 'sg-group', 'Site'));
         if (spec.quality)
             rows.append(box('sg-row', text('span', '', 'Quality'), segPart([{ value: 'standard', label: 'Standard' }, { value: 'high', label: 'High' }], quality, setQuality)));
-        rows.append(box('sg-row', text('span', '', 'Calm'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], calm, setCalm)));
+        // Access stands apart from Site, under the access figure (Tom, 2026-12-07).
+        // It starts collapsed; its head opens it (Tom, 2026-12-07).
+        const accHead = btn('sg-dev-gh sg-group--access', `${ACCESS_GLYPH}<span>Access</span>${CARET}`);
+        const accRows = [
+            box('sg-row', text('span', '', 'Access'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], motionChosen, setAccess)),
+            box('sg-row', text('span', '', 'Calm'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], calm, setCalm)),
+        ];
+        const accOpen = (on: boolean) => { accHead.setAttribute('aria-expanded', String(on)); accRows.forEach(r => { r.hidden = !on; }); };
+        accOpen(false);
+        accHead.addEventListener('click', () => accOpen(accHead.getAttribute('aria-expanded') !== 'true'));
+        rows.append(accHead, ...accRows);
         sheet.el.append(rows);
         sys.push(settingsBtn);
         // Dev rows show only with ?dev.

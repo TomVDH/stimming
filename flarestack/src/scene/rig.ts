@@ -9,6 +9,7 @@ import { BAY, LIFT, disposeTarp, tarpGlow, tarpMesh } from './tarp.ts';
 import { disposeLamps, haloLevel, lampSet } from './lamps.ts';
 import type { LampSet } from './lamps.ts';
 import { addFlame, disposeFlames } from './flame.ts';
+import { wear } from './wear.ts';
 import { disposePrecip, precipMesh } from './precip.ts';
 
 // Each instance carries its own colour, so the materials stay white.
@@ -17,12 +18,17 @@ const steel = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.48, metal
 // Paint, rust and cladding: matt.
 const paint = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0.05 });
 const pad = new MeshStandardMaterial({ color: 0x2f3d36, roughness: 0.85, metalness: 0.05 });
+// Both weather: steel rusts more; paint takes grime and some rust.
+wear(steel, 'steel', 0.35, 0.35);
+wear(paint, 'paint', 0.3, 0.25);
 const padGeo = new CylinderGeometry(11.9, 11.9, 0.5, 8);
 const pillarGeo = new CylinderGeometry(1, 1, 1, 28);
 // Lamp glass: unlit, and brighter than white, for the tone map and a later bloom.
 const LAMP_GAIN = 1.8;
 // The four legs: x and z of the corners from the rig's middle, and the radius, in metres.
 export const LEG = { x: 26, z: 20, r: 3.6 };
+// The three decks: their heights, and their half widths in x and z.
+export const DECK = { y: [20, 28, 36], x: 35, z: 30 };
 const lamp = new MeshBasicMaterial({ color: 0xffffff });
 lamp.color.setScalar(LAMP_GAIN);
 haloLevel(LAMP_GAIN);
@@ -167,7 +173,7 @@ export function buildRig({ far = false }: { far?: boolean } = {}): Rig {
 
   /* ---------- decks ---------- */
   // Three open decks; the frame shows from below.
-  const DY = [20, 28, 36], HX = 35, HZ = 30;
+  const DY = DECK.y, HX = DECK.x, HZ = DECK.z;
   for (const [x, iz] of LX.flatMap(x => [[x, 0], [x, 1]])) ss.add([x, JT, LZ[iz]], [x, 36, LZ[iz]], 0.9);
   DY.forEach((y, d) => {
     sb.add(0, y, 0, 2 * HX, 0.25, 2 * HZ);

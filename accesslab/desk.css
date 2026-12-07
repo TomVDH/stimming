@@ -26,11 +26,11 @@
   --fs-body: 15px;
   --fs-mark: 18px;
   --fs-title: 20px;
-  /* Control heights. */
+  /* Control heights: every control 44 px, 46 on touch (Tom, 2026-12-06). */
   --h-chip: 18px;
   --h-key: 24px;
-  --h-compact: 34px;
-  --h-control: 40px;
+  --h-compact: 44px;
+  --h-control: 44px;
   --h-touch: 46px;
   /* Spacing steps. */
   --s-1: 4px;
@@ -48,6 +48,7 @@
   --r-stage: 18px;
   color-scheme: dark;
 }
+@media (pointer: coarse) { :root { --h-compact: 46px; --h-control: 46px; } }
 /* Load every shipped Iosevka Term Slab weight so slab controls, keycaps and tags never faux-bold. */
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 400; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-Regular.woff2) format("woff2"); }
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 500; font-display: swap; src: url(../shared/fonts/IosevkaTermSlab-Medium.woff2) format("woff2"); }

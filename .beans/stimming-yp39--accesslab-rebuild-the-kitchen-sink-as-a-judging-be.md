@@ -1,11 +1,11 @@
 ---
 # stimming-yp39
 title: 'Accesslab: rebuild the kitchen sink as a judging bench'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-06T05:14:42Z
-updated_at: 2026-12-06T20:08:03Z
+updated_at: 2026-12-07T06:56:31Z
 parent: stimming-wr49
 ---
 
@@ -20,13 +20,13 @@ Tom, 2026-12-05: the kitchen sink (accesslab/signal.html) needs a large overhaul
 - [x] Phone: check thin vertical lines seen in the header at 375 px (not seen again at 375 on the real bar rows; shared/signal.css untouched)
 - [x] Phone pass: the frame never scrolls on its own (idle views take no height, minis clip their bar, tiles fit, the brand hugs its mark, frame height rounds up)
 - [x] Show the real annex: Pop field's own page in an iframe, scrolled to its annex (the hand-made sample looked wrong, Tom 2026-12-05)
-- [ ] Organize by part (Tom, 2026-12-06): 1 Parts section (hover minis, controls, keycaps; then segments, stepper, slider, settings rows, choice tiles: done); 2 Live; 3 Sheets; 4 Gates tightened; 5 Annex; 6 Type and ink
-- [ ] Live bar follows the toy: remount with teardown, one sheet at a time, ?toy=
+- [x] Organize by part (Tom, 2026-12-06): 1 Parts section (hover minis, controls, keycaps; then segments, stepper, slider, settings rows, choice tiles: done); 2 Live; 3 Sheets; 4 Gates tightened; 5 Annex; 6 Type and ink
+- [x] Live bar follows the toy: remount with teardown, one sheet at a time, ?toy=
 - [x] Phone header: the desk's tab row centres the held tab, clear of the edge fade (the kitchen sink's own header is hidden in the desk); the toy line keeps one row and scrolls across with the same fade
 - [x] Display sample and label to B612 700 (800 was a faked bold)
 - [x] Visible --bg swatch (hairline, from the Type and ink merge)
 - [x] Way back label: the Annex row names the Credits brand link; the way back is the stage-top diamond
-- [ ] Tom signs off the bench
+- [x] Tom signs off the bench (Tom, 2026-12-06: "Signed off")
 
 ## Parked
 
@@ -45,3 +45,9 @@ Sheets view done (2026-12-06): four stages, each with its own real bar and one s
 Gates tightened (2026-12-06): Approved and Live side by side; the candidate cell shows only with ?vs=. Gates view 2,573 px to 1,076 px at 1280 px.
 
 Type and ink merged (2026-12-06): one view; tokens as a swatch grid with a hairline on each swatch, so --bg and --ink show. ?view=ink opens it.
+
+Organized by part (2026-12-06): Parts, Live (was Beats), Sheets, Gates, Annex, Type and ink. Parts opens first; an old ?view=beats opens Live.
+
+## Summary of Changes
+
+The kitchen sink is the desk's Signal tab, a judging bench in six views: Parts, Live, Sheets, Gates, Annex, Type and ink. It uses the real sg- parts and shared/signal.css. The live bar and the sheet bars remount for each toy and take their listeners off; only the live bar takes keys. The phone pass, the tag line, the real annex embed and the ?vs candidate slot are in. Tom signed it off on 2026-12-06.

@@ -23,10 +23,31 @@ export type Cut = {
   // Moves the aim right and up, in half-widths and half-heights.
   across?: number;
   up?: number;
+  // On a locked moon: the spot that taking the cut turns to noon.
+  // [latitude, east longitude] in degrees; the moon's clock runs ahead (main.ts).
+  noon?: [number, number];
 };
 
 // At least two cuts per world, after famous photographs.
 export const CUTS: Partial<Record<WorldId, Cut[]>> = {
+  mercury: [
+    // MESSENGER, 2008: the first fly-by, the dawn side in relief.
+    { id: 'messenger', label: 'MESSENGER', eye: [-35, 10, 5.6], lens: 28 },
+    // Toward the pole the Sun only grazes; crater floors there hold ice.
+    { id: 'pole', label: 'Toward the pole', eye: [-30, 35, 2.6], at: [-80, 66, 1], lens: 24 },
+  ],
+  venus: [
+    // Mariner 10, 1974: the first close look at the cloud deck, nearly full.
+    { id: 'mariner', label: 'Mariner 10', eye: [25, 8, 6], lens: 26 },
+    // Far behind it, the Sun just hidden: its air lights a ring all round.
+    { id: 'crescent', label: 'Ring of light', eye: [179.4, 0.3, 30], lens: 6 },
+  ],
+  mars: [
+    // Viking 1, 1976: the full disc on the way in, the Sun behind the camera.
+    { id: 'approach', label: 'Viking approach', eye: [10, 5, 6.2], lens: 26 },
+    // Long shadows on the dawn line: volcanoes and canyons in relief.
+    { id: 'dawn', label: 'Dawn line', eye: [-75, 10, 2.4], at: [-90, 5, 1], lens: 22 },
+  ],
   earth: [
     // Apollo 17, 1972: the full disc, the Sun behind the camera.
     { id: 'marble', label: 'Blue Marble', eye: [0, -15, 5.6], lens: 30 },
@@ -39,11 +60,79 @@ export const CUTS: Partial<Record<WorldId, Cut[]>> = {
     // Apollo 8, 1968: Earth over the limb, from 110 km up.
     { id: 'earthrise', label: 'Earthrise', ref: 'earth', eye: [108, 0, 1.063], at: 'ref', lens: 8, up: -0.3 },
   ],
+  titan: [
+    // Cassini, 2012: Titan before Saturn, the rings edge on behind it.
+    { id: 'before', label: 'Before Saturn', ref: 'saturn', eye: [180, 0.8, 40], lens: 10 },
+    // After Cassini's portraits: the full haze disc, the Sun behind the camera.
+    { id: 'portrait', label: 'Cassini portrait', eye: [15, 10, 5.5], lens: 26 },
+    // Cassini, 2014: the Sun's glint on Kraken Mare, at high phase, in the near infrared.
+    // From behind the north pole, the glint falls at 71 degrees north on the Sun's meridian.
+    // The elevation holds for Titan's season here: the Sun 4.7 degrees south.
+    // The aim is the glint spot; the long lens fills the frame with the sea.
+    // Taking the cut turns Titan till Kraken Mare's spot reaches noon.
+    { id: 'glint', label: 'Sun glint', ref: 'sun', eye: [180, 44.47, 5], at: [0, 71, 1], lens: 12, noon: [71, 55] },
+  ],
+  phobos: [
+    // Mars's frame holds Phobos's faces: azimuth is east longitude, 0 faces Mars.
+    // HiRISE, 2008: from Mars's side, Stickney toward the limb.
+    // The Sun stands over the leading apex, so Stickney's walls cast shade.
+    { id: 'hirise', label: 'HiRISE', ref: 'mars', eye: [-25, 8, 7], lens: 22, noon: [0, -90] },
+    // The far face before Mars's lit disc, the Sun behind the camera.
+    { id: 'before', label: 'Before Mars', ref: 'mars', eye: [180, 4, 5], lens: 34, noon: [0, 155] },
+  ],
+  jupiter: [
+    // Cassini, 2000: the full disc in daylight, the Sun behind the camera.
+    { id: 'portrait', label: 'Cassini portrait', eye: [15, 0, 6], lens: 26 },
+    // Juno, 2017: over the south pole, the terminator across the frame.
+    { id: 'pole', label: 'Juno south pole', eye: [-40, -75, 3], lens: 46 },
+  ],
   saturn: [
     // Cassini, 2013: in Saturn's shadow, the rings lit from behind.
     { id: 'eclipse', label: 'Eclipse', eye: [180, 4.7, 10], lens: 30 },
     // High over the lit face: the planet's shadow across the rings.
     { id: 'shadow', label: 'Ring shadow', eye: [100, -45, 8], lens: 32 },
+  ],
+  uranus: [
+    // High over the summer pole: the bright cap in the middle of the disc.
+    { id: 'pole', label: 'Pole on', eye: [0, 70, 6], lens: 26 },
+    // Voyager 2, 1986: the crescent on the way out.
+    { id: 'crescent', label: 'Departing crescent', eye: [160, 10, 5], lens: 36 },
+  ],
+  neptune: [
+    // Voyager 2, 1989: the disc on the way in, from over the dark spot's latitude.
+    { id: 'voyager', label: 'Voyager 2', eye: [20, -22, 6], lens: 26 },
+    // Voyager 2's last look: a thin crescent from below the south.
+    { id: 'farewell', label: 'Farewell crescent', eye: [155, -30, 9], lens: 24 },
+  ],
+  pluto: [
+    // New Horizons, 2015: the lit disc on the way in, from the north.
+    { id: 'approach', label: 'New Horizons', eye: [-20, 25, 5.5], lens: 28 },
+    // New Horizons looking back: a thin crescent, the Sun behind Pluto.
+    { id: 'lookback', label: 'Looking back', eye: [165, 5, 6], lens: 30 },
+  ],
+  kelt9b: [
+    // The hot face head on, KELT-9 behind the camera.
+    { id: 'day', label: 'Day side', eye: [10, 12, 4.2], lens: 32 },
+    // Behind the world: its glowing night side against its star's disc.
+    { id: 'eclipse', label: 'Before its star', eye: [180, 6, 14], lens: 44 },
+  ],
+  tres2b: [
+    // The day side head on: its faint red heat, TrES-2 behind the camera.
+    { id: 'day', label: 'Day side', eye: [10, 12, 4.2], lens: 32 },
+    // Behind it, 6.4 degrees off its star, as its orbit's tilt to Earth: it grazes the star's edge.
+    { id: 'graze', label: 'Grazing its star', eye: [180, 6.43, 14], lens: 44 },
+  ],
+  ltt9779b: [
+    // The bright day side head on, LTT 9779 behind the camera.
+    { id: 'day', label: 'Day side', eye: [10, 12, 4.2], lens: 32 },
+    // Near its star's line: a bright crescent beside the star's wide disc.
+    { id: 'crescent', label: 'Crescent by its star', eye: [150, 8, 5], lens: 36 },
+  ],
+  wasp12b: [
+    // The hot day side head on, WASP-12 behind the camera.
+    { id: 'day', label: 'Day side', eye: [10, 12, 4.2], lens: 32 },
+    // Side on: the egg's long axis across the frame, WASP-12 off to the left.
+    { id: 'side', label: 'Side on to its star', eye: [95, 6, 4.6], lens: 36 },
   ],
 };
 

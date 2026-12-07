@@ -39,6 +39,10 @@ const craftOf = v => CRAFTS.find(c => SCENE[c].includes(v)) ?? 'jet';
 // The V button names the craft it switches to.
 const otherCraft = () => CRAFTS[(CRAFTS.indexOf(craftOf(veh)) + 1) % CRAFTS.length];
 // Move: a drag steers the craft. Off, the stage takes no drag.
+// In flight the drag range grows with the craft's distance from the eye.
+const moveK = () => (FLY ? Math.max(1.6, V.distK) : 1);
+// The drag reaches further than the exhaust box is tall.
+const reachK = () => (FLY ? Math.max(2.5, V.distK * 1.5) : 1);
 let moveOn = saved('move') !== 'off';
 const baseSaved = Number(saved('throttle'));
 let frozen = reduced();
@@ -73,6 +77,16 @@ function pickTime(v) {
 // Wide: the long shot of the craft. Tight: the plumes against the far country.
 const lens = { tight: saved('lens') === 'tight', k: 0 };
 lens.k = lens.tight ? 1 : 0;
+// Top: the eye stands over the craft and looks straight down.
+const topView = { on: saved('top') === 'on', k: 0 };
+topView.k = topView.on ? 1 : 0;
+function toggleTop() {
+  topView.on = !topView.on;
+  save('top', topView.on ? 'on' : 'off');
+  if (frozen) topView.k = topView.on ? 1 : 0;
+  ui.action('top').pressed = topView.on;
+  touch();
+}
 function toggleLens() {
   lens.tight = !lens.tight;
   save('lens', lens.tight ? 'tight' : 'wide');
@@ -193,19 +207,21 @@ const ui = initPage({ id: ID, bar: {
     { verb: 'lens', label: 'Lens', key: 'L', onPress: () => toggleLens() },
     { verb: 'vehicle', label: CRAFT_NAME[otherCraft()], key: 'V', onPress: () => switchVeh(SCENE[otherCraft()][FLY ? 1 : 0]) },
     { verb: 'flight', label: 'Flight', key: 'F', onPress: () => switchVeh(SCENE[craftOf(veh)][FLY ? 0 : 1]) },
+    { verb: 'top', label: 'Top', key: 'T', onPress: () => toggleTop() },
     { verb: 'move', label: 'Move', key: 'M', onPress: () => { moveOn = !moveOn; save('move', moveOn ? 'on' : 'off'); ui.action('move').pressed = moveOn; touch(); } },
   ],
   slider: { label: 'Throttle', min: 0.2, max: 1, step: 0.01, value: eng.base, onInput: v => { eng.base = v; save('throttle', v); touch(); } },
   quality: true,
   dev: DEV_ROWS,
   reset: () => { eng.base = BASE0; save('throttle', BASE0); ui.slider?.set?.(BASE0); craft.tx = 0; craft.ty = HOVER_Y; touch(); },
-  keys: [['drag', 'move the craft'], ['1 2 3 4', 'change the time of day'], ['L', 'change the lens'], ['V', 'change the craft'], ['F', 'hover or flight'], ['M', 'move on or off']],
+  keys: [['drag', 'move the craft'], ['1 2 3 4', 'change the time of day'], ['L', 'change the lens'], ['T', 'side or top view'], ['V', 'change the craft'], ['F', 'hover or flight'], ['M', 'move on or off']],
   help: [
     ['drag', 'Drag to move the craft, while Move is on'],
     ['1 2 3 4', 'Change the time of day'],
     ['L', 'Change the lens: tight in the hover, far in flight'],
     ['V', 'Change the craft: jet, carryall, bomber'],
     ['F', 'Switch between the hover and level flight'],
+    ['T', 'Switch between the side view and the top view'],
     ['M', 'Turn Move on or off'],
   ],
 } });
@@ -221,6 +237,7 @@ function loadDev() {
 loadDev();
 ui.action('flight').pressed = FLY;
 ui.action('move').pressed = moveOn;
+ui.action('top').pressed = topView.on;
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set([' ']), sleepMs: 1500 });
 const snd = jetSound(kit);
@@ -319,10 +336,12 @@ function buildExhaust() {
   FBOX = [ex + 19 * V.r + 2, fh, ez + 7 * V.r + 2]; FCENTER = [0, fh / 2, 0];
   // Flight: a long box along the fuselage, centred on the jets.
   // It is tall, so the trail can lag above or below the craft.
-  if (FLY) { FBOX = [ex + 56, 9 + 2 * V.r, ez + 4 + 2 * V.r]; FCENTER = [0, 0, 0]; }
+  // A craft that stands further off gets a longer trail and more room to move.
+  if (FLY) { FBOX = [ex + 56 * V.distK, 5 + 4 * moveK() + 2 * V.r, ez + 3 + 2 * V.r]; FCENTER = [0, 0, 0]; }
   // About 420,000 cells, whatever the box: 0.12 m for the jet.
   // Flight steps no pad gas, so its exhaust takes 800,000 cells.
-  const cell = Math.max(0.08, Math.cbrt(FBOX[0] * FBOX[1] * FBOX[2] / (FLY ? 800000 : 420000)));
+  // The long boxes of the big craft take 1,200,000.
+  const cell = Math.max(0.08, Math.cbrt(FBOX[0] * FBOX[1] * FBOX[2] / (FLY ? (V.distK > 1 ? 1200000 : 800000) : 420000)));
   gasF = createFire({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: FBOX.map(m => Math.round(m / cell)), size: FBOX, center: FCENTER, pressure: 8, emitMax: 1, diaJets: HOT.length });
   const f = gasF.u, u = gas.u;
   // The bench recipe (bench.js, stage 5): Fire's fluid makes the flame and the soot.
@@ -457,6 +476,7 @@ function frame3() {
   base.set(AIM.x + distL * 0.05, EYE, AIM.z + distL);
 }
 const base = new THREE.Vector3(0, EYE, 150);
+const look = new THREE.Vector3(), topEye = new THREE.Vector3();
 
 let W = 0, H = 0;
 function resize(force = false) {
@@ -506,12 +526,13 @@ function step(dt) {
   // The craft: extra thrust climbs, and it rides a soft spring.
   // In flight the thrust pushes forward, so it lifts nothing.
   const ty = FLY ? craft.ty : craft.ty + (eng.rpm - BASE0) * 5;
-  craft.vy += ((ty - craft.y) * 2.2 - craft.vy * 2.4) * live;
+  // In flight the craft answers the hand fast (Tom, 2026-12-06: "far more responsive").
+  craft.vy += FLY ? ((ty - craft.y) * 14 - craft.vy * 6) * live : ((ty - craft.y) * 2.2 - craft.vy * 2.4) * live;
   craft.y += craft.vy * live;
   // The climb asks for more power: 2 m/s up is full climb.
   const cl = clamp(craft.vy / 2, 0, 1);
   eng.climb += (cl - eng.climb) * (1 - Math.exp(-live / (cl > eng.climb ? 0.25 : 0.9)));
-  const push = (craft.tx - craft.x) * 0.9 - craft.vx * 1.6;
+  const push = FLY ? (craft.tx - craft.x) * 12 - craft.vx * 5.5 : (craft.tx - craft.x) * 0.9 - craft.vx * 1.6;
   craft.vx += push * live;
   craft.x += craft.vx * live;
   // The nozzles lean against the push, 8 degrees at most.
@@ -527,7 +548,11 @@ function step(dt) {
   const lt = lens.tight ? 1 : 0;
   const zooming = Math.abs(lt - lens.k) > 0.001;
   if (zooming) { lens.k += (lt - lens.k) * (1 - Math.exp(-live / 0.3)); if (Math.abs(lt - lens.k) <= 0.001) lens.k = lt; frame3(); }
-  const busy = dawning || zooming || eng.hand || Math.abs(tgt - eng.rpm) > 0.015 || Math.abs(craft.vx) + Math.abs(craft.vy) > 0.006;
+  // The eye swings to the top view over about a second.
+  const tt = topView.on ? 1 : 0;
+  const swinging = Math.abs(tt - topView.k) > 0.001;
+  if (swinging) { topView.k += (tt - topView.k) * (1 - Math.exp(-live / 0.35)); if (Math.abs(tt - topView.k) <= 0.001) topView.k = tt; }
+  const busy = dawning || zooming || swinging || eng.hand || Math.abs(tgt - eng.rpm) > 0.015 || Math.abs(craft.vx) + Math.abs(craft.vy) > 0.006;
   const tdt = busy ? live : amb;
   clock += tdt;
   flick = frozen && !busy ? 1 : 0.92 + 0.08 * Math.sin(clock * 37.0) * Math.sin(clock * 23.0 + 1.3) + 0.04 * Math.sin(clock * 61.0);
@@ -541,7 +566,7 @@ function step(dt) {
   // A climb leaves the trail below; a dive leaves it above.
   if (FLY) {
     const simK = Math.max(0.2, tune.speedK * tune.xSSpeed * flowK);
-    gasF.u.stream.value.set(-14 * (0.7 + 0.5 * eng.rpm) - boxV.x / simK, -boxV.y / simK, 0);
+    gasF.u.stream.value.set(-14 * (0.7 + 0.5 * eng.rpm) * Math.sqrt(V.distK) - boxV.x / simK, -boxV.y / simK, 0);
   }
   gasF.u.coreSoot.value = 2400 * tune.xSoot * (1 + 1.5 * over);
   // A fast exhaust takes two half steps, so its jets do not break into puffs.
@@ -631,7 +656,8 @@ function pose() {
   const bob = frozen ? 0 : Math.sin(clock * 0.9) * 0.05 + Math.sin(clock * 2.3 + 1) * 0.02;
   g.position.set(craft.x, craft.y + bob, 0);
   const roll = clamp(-craft.vx * 0.05, -0.12, 0.12) + (frozen ? 0 : Math.sin(clock * 0.7) * 0.006);
-  const pitch = 0.035 + (frozen ? 0 : Math.sin(clock * 0.53 + 2) * 0.006);
+  // In flight the nose follows the climb.
+  const pitch = 0.035 + (frozen ? 0 : Math.sin(clock * 0.53 + 2) * 0.006) + (FLY ? clamp(craft.vy * 0.012, -0.3, 0.3) : 0);
   g.rotation.set(roll, YAW0 + craft.yaw, pitch, 'YZX');
   // The swivel nozzles take the lean, plus a slow trim fore and aft.
   invQ.copy(g.quaternion).invert();
@@ -673,6 +699,8 @@ function pose() {
     p.U.time.value = clock;
     p.U.gain.value = plumeK * (fan ? 1 : tune.xRibbon);
     p.mesh.visible = fan || tune.xRibbon > 0;
+    // Flight: the Diamonds row also lifts the beads of the drawn plume.
+    p.U.dia.value = FLY && !fan ? Math.min(2, tune.xDia / 5) : 0;
     if (!fan) { p.U.fl.value = FL; p.U.r.value = JET_R; p.U.feather.value = tune.xFeather; p.U.spread.value = 0.11 + tune.xSpread; p.U.wide.value = 4.5 * tune.xRibW; }
     p.lay(j.n, j.a, fan ? len : Math.min(lenG, FL), camera.position);
     // The gas: each jet drives its core down; the hot ones heat it.
@@ -755,11 +783,22 @@ function render() {
   let px = 0, pz = 0;
   const k = FLY ? 0 : lens.k;
   for (const i of HOT) { px += S.U.hot[i].value.x / HOT.length; pz += S.U.hot[i].value.z / HOT.length; }
-  camera.lookAt(
+  look.set(
     AIM.x + craft.x * 0.7 - aft + (px - AIM.x - craft.x * 0.7) * k,
     AIM.y + (craft.y - HOVER_Y) * 0.5 + (2.4 - AIM.y - (craft.y - HOVER_Y) * 0.5) * k,
     AIM.z + (pz - AIM.z) * k,
   );
+  // The top view: the eye swings up over the craft, as far off as the side eye.
+  // Screen up turns to the far side, so the nose still points right.
+  const tk = topView.k * topView.k * (3 - 2 * topView.k);
+  if (tk > 0) {
+    const far = camera.position.distanceTo(look);
+    look.y += (craft.y - look.y) * tk; look.z *= 1 - tk;
+    topEye.set(look.x, look.y + far, look.z + 0.01);
+    camera.position.lerp(topEye, tk);
+  }
+  camera.up.set(0, 1 - tk, -tk).normalize();
+  camera.lookAt(look);
   post.U.time.value = clock;
   post.U.seed.value = frozen ? 0 : frameNo % 97;
   post.U.grain.value = frozen ? 0 : tune.grain;
@@ -814,13 +853,20 @@ const local = e => { const r = stage.getBoundingClientRect(); return [e.clientX 
 // The emitter follows the pointer in the plane of the nozzles.
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
 const nozPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -NOZ_Z);
+const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 function steer(x, y) {
   ndc.set((x / cssW) * 2 - 1, 1 - (y / cssH) * 2);
   ray.setFromCamera(ndc, camera);
+  // From above the drag moves the craft fore and aft only.
+  if (topView.on) {
+    floorPlane.constant = -craft.y;
+    if (ray.ray.intersectPlane(floorPlane, hit)) craft.tx = clamp(hit.x + 1.0, -5 * reachK(), 5 * reachK());
+    return;
+  }
   if (!ray.ray.intersectPlane(nozPlane, hit)) return;
-  craft.tx = clamp(hit.x + 1.0, -5, 5);
+  craft.tx = clamp(hit.x + 1.0, -5 * reachK(), 5 * reachK());
   // The nozzles run from 2 m to 14 m over the pad.
-  craft.ty = FLY ? clamp(hit.y + NOZ_DY, HOVER_Y - 4, HOVER_Y + 5) : clamp(hit.y + NOZ_DY, 2 + NOZ_DY, FBOX[1] - 1 + NOZ_DY);
+  craft.ty = FLY ? clamp(hit.y + NOZ_DY, HOVER_Y - 4 * reachK(), HOVER_Y + 5 * reachK()) : clamp(hit.y + NOZ_DY, 2 + NOZ_DY, FBOX[1] - 1 + NOZ_DY);
 }
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !ready || (e.target !== renderer.domElement && e.target !== stage)) return;

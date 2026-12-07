@@ -127,7 +127,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .logos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .inv .logoMenu { grid-column: 1 / -1; }
 .inv .logos figure { margin: 0; min-width: 0; display: grid; gap: 5px; justify-items: start; }
-.inv .logos figcaption { font: 700 10px/1.2 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.inv .logos figcaption { font: 700 var(--fs-label)/1.2 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 .inv .tile { width: 92px; height: 92px; position: relative; overflow: hidden; background: oklch(0.12 0.008 275); border-radius: var(--r-cell); display: grid; place-items: center; }
 .inv .logoMenu .tile { width: 204px; height: 204px; }
 .inv .iconDock.expanded .logoMenu .tile { width: 100%; height: auto; aspect-ratio: 1; }
@@ -140,7 +140,6 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 
 /* Stack details under the top dock. */
 .inv .stackBox { border-top: 1px solid var(--line); }
-.inv .stackBox > summary { display: flex; gap: 12px; padding: 12px 0; cursor: pointer; }
 .inv .stackBox .sum { color: var(--muted); font: 500 11px/1.3 var(--slab); }
 .inv .stack { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0 0 14px; color: var(--muted); }
 .inv .stack b { color: var(--dim); font-weight: 500; margin-right: 5px; }
@@ -185,7 +184,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 
 /* Form controls use Stimming's 2 px slab radius and auto-grow cleanly. */
 .inv :is(input[type="text"], textarea, select) {
-  width: 100%; min-width: 0; min-height: 36px; box-sizing: border-box;
+  width: 100%; min-width: 0; min-height: var(--h-control); box-sizing: border-box;
   background: var(--panel-deep); border: 1px solid var(--line); border-radius: 2px;
   padding: 7px 10px; color: var(--fg); caret-color: var(--acc-ink, var(--fg)); line-height: 1.45;
 }
@@ -194,7 +193,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv select option { background: var(--bg); }
 .inv textarea { resize: vertical; min-height: 54px; max-height: 360px; field-sizing: content; }
 .inv .field { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: start; }
-.inv .field > span { padding-top: 10px; color: var(--muted); font: 700 10.5px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; }
+.inv .field > span { padding-top: 10px; color: var(--muted); font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; }
 .inv .field .seg { margin-left: -11px; }
 .inv .fieldPair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 28px; align-items: start; }
 .inv .field :is(input, select)[data-changed="true"], .inv .copyGrid :is(input, textarea)[data-changed="true"] { border-color: var(--draft); }
@@ -209,7 +208,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .area:first-child { border-top: 0; padding-top: 4px; }
 .inv .area.needsFix { border-top-color: var(--flag); }
 .inv .areaSide { display: flex; align-items: center; gap: 6px; min-height: 36px; }
-.inv .areaName { font: 700 11.5px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg); min-width: 78px; }
+.inv .areaName { font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg); min-width: 78px; }
 .inv .areaSide .flag[aria-pressed="true"] { color: var(--bg); }
 .inv .areaSide .flag[aria-pressed="true"]::before { background: var(--flag); clip-path: inset(0 0); }
 .inv .areaMain { display: grid; gap: 8px; min-width: 0; }
@@ -220,7 +219,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .item { display: grid; grid-template-columns: 82px 96px minmax(0, 1fr) 34px; gap: 6px; align-items: start; }
 .inv .item .tag { align-self: center; color: var(--muted); }
 .inv .item.bug .tag { color: var(--flag); }
-.inv .item textarea { min-height: 36px; }
+.inv .item textarea { min-height: var(--h-control); }
 
 /* Accessibility markers: 2-column matrix for compact choices, full width for motor & note. */
 .inv .accFields { display: grid; gap: 14px; }
@@ -234,7 +233,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .copyGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; margin: 0; }
 .inv .copyGrid > div { display: grid; gap: 6px; }
 .inv .copyGrid > .spanAll { grid-column: 1 / -1; }
-.inv .copyGrid dt { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 700 10.5px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; }
+.inv .copyGrid dt { display: flex; align-items: center; gap: 8px; color: var(--muted); font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; }
 .inv .copyGrid dt .editMark { color: var(--draft); font-weight: 800; }
 .inv .copyGrid dd { margin: 0; color: var(--fg); }
 .inv .copyGrid .accentEdit { grid-column: 1 / -1; padding-top: 14px; margin-top: 4px; border-top: 1px solid var(--line); }
@@ -242,7 +241,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .accentBase { display: grid; grid-template-columns: 40px minmax(180px, 340px) auto auto; gap: 8px 10px; align-items: center; justify-content: start; }
 .inv .accentBase input[type="text"], .inv .accentEdit > dd > input { font: 500 12px/1.4 var(--slab); }
 .inv .accentPreview { display: block; width: 100%; height: 32px; border-radius: 2px; }
-.inv .accentPicker { appearance: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 2px; background: none; cursor: pointer; }
+.inv .accentPicker { appearance: none; width: var(--h-control); height: var(--h-control); padding: 0; border: 1px solid var(--line); border-radius: 2px; background: none; cursor: pointer; }
 .inv .accentPicker::-webkit-color-swatch-wrapper { padding: 3px; }
 .inv .accentPicker::-webkit-color-swatch { border: 0; border-radius: 1px; }
 .inv .accentActions { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; }
@@ -281,7 +280,9 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv details { border-top: 1px solid var(--line); }
 .inv details > summary { cursor: pointer; padding: 14px 0; list-style: none; display: flex; gap: 10px; align-items: baseline; }
 .inv details > summary::-webkit-details-marker { display: none; }
-.inv details > summary::before { content: "+"; color: var(--dim); width: 12px; font: 800 12px/1 var(--slab); }
+.inv details > summary::before { content: "+"; flex: none; color: var(--dim); width: 12px; font: 800 12px/1 var(--slab); }
+/* With room in the page margin, the marker hangs, so titles start on the gutter. */
+@media (min-width: 960px) { .inv details > summary::before { margin-left: -22px; } }
 .inv details[open] > summary::before { content: "–"; }
 .inv details > summary .sum { margin-left: auto; color: var(--muted); font: 500 11px/1.3 var(--slab); font-variant-numeric: tabular-nums; }
 .inv details > .body { display: grid; gap: 16px; padding: 4px 0 26px; }
@@ -452,7 +453,6 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 @media (pointer: coarse) {
   .inv button, .inv .invHead a { min-height: var(--h-control); }
   .inv .invHead :is(button, a), .inv .ctl-bar .w { min-height: var(--h-touch); }
-  .inv :is(input[type="text"], select) { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .inv button::before, .inv .invHead a::before { transition: none; }

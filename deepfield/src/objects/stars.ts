@@ -4,19 +4,23 @@
 // Each star's place is a function of time, so both backends draw them with no compute.
 import {
   float, vec3, vec4, uniform, uv, varying, instancedBufferAttribute, texture3D, cameraPosition,
-  cos, sin, exp, log, pow, max, abs, clamp, fract, step, mix, dot,
+  cos, sin, exp, log, pow, max, min, abs, clamp, fract, step, mix, dot, length,
 } from 'three/tsl';
 import { AdditiveBlending, InstancedBufferAttribute, Sprite, SpriteNodeMaterial, Vector3 } from 'three/webgpu';
 import type { Data3DTexture } from 'three/webgpu';
 import type { Disc } from '../objects.ts';
+import type { Galaxy } from './galaxy.ts';
 
 const TAU = Math.PI * 2;
 // Kinds: bulge, old disc, young, knot, globular cluster.
 const BULGE = 0, OLD = 1, YOUNG = 2, KNOT = 3, GLOB = 4;
 // A young star lives 0.12 base turns; a knot 0.05.
 const LIFE_Y = 0.12, LIFE_K = 0.05;
+// Dust samples along each star's sight line.
+const NCOL = 2;
+// Dust dims blue more than red, as in the galaxy's march.
+const KAPPA = vec3(0.72, 1.0, 1.38);
 
-const sq = (x) => x.mul(x);
 const sstep = (a, b, x) => { const t = clamp(x.sub(a).div(float(b).sub(a)), 0, 1); return t.mul(t).mul(t.mul(-2).add(3)); };
 
 // A seeded random source, so a galaxy draws the same stars each visit.
@@ -27,7 +31,8 @@ function rng(seed: number) {
 
 export type Stars = { sprite: Sprite; U: Record<string, { value: number }>; fwd: Vector3 };
 
-export function createStars(g: Disc, noise: Data3DTexture, omegaP: number, omK: number, count: number, seed: number): Stars {
+export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: number, seed: number): Stars {
+  const { omegaP, omK } = gal;
   const rand = rng(seed);
   const gauss = () => Math.sqrt(-2 * Math.log(rand() + 1e-9)) * Math.cos(TAU * rand());
   const tanP = Math.tan(g.arms.pitch * Math.PI / 180);
@@ -108,22 +113,16 @@ export function createStars(g: Disc, noise: Data3DTexture, omegaP: number, omK: 
   const th = mix(thOld, thY, isY);
   const pos = vec3(r.mul(cos(th)), h, r.mul(sin(th)));
 
-  // The dust column between the star and the eye dims it.
-  const rf = r.div(g.R);
-  const thp = th.sub(U.pat.mul(TAU));
-  const lr = log(max(rf, 0.02).div(g.arms.start));
-  const psiD = thp.sub(lr.div(tanP)).mul(g.arms.m).add(wobAt(thp)).sub(0.55);
-  const env = sstep(g.arms.start, g.arms.start + 0.14, rf).mul(sstep(1.15, 0.8, rf));
-  const armD = pow(max(cos(psiD).mul(0.5).add(0.5), 0), g.arms.sharp * 2.2)
-    .add(pow(max(cos(psiD.add(Math.PI)).mul(0.5).add(0.5), 0), g.arms.sharp * 2.2).mul(g.arms.minor)).mul(env);
-  const radial = sstep(g.dust.inner, g.dust.inner + 0.1, rf).mul(sstep(g.dust.edge + 0.12, g.dust.edge - 0.15, rf));
-  const ring = exp(sq(rf.sub(g.dust.ring[0]).div(g.dust.ring[1])).negate()).mul(g.dust.ring[2]);
-  const col = armD.mul(1 - g.dust.floor).add(g.dust.floor).mul(g.dust.arm).add(ring).mul(radial);
-  const rd = pos.sub(cameraPosition).normalize();
-  const side = step(0, cameraPosition.y).mul(2).sub(1);
-  const behind = sstep(0.6 * g.hd, -0.6 * g.hd, h.mul(side));
-  const tau = col.mul(U.dustK).mul(0.5 * g.hd * 1.77).div(max(abs(rd.y), 0.08)).mul(behind);
-  const dim = exp(tau.negate());
+  // The galaxy's own baked dust, between the star and the eye, dims and reddens it.
+  // The sight line's part inside the dust layer, as fractions of it.
+  const dv = cameraPosition.sub(pos);
+  const dy = step(0, dv.y).mul(2).sub(1).mul(max(abs(dv.y), 1e-5));
+  const t1 = float(-gal.HD).sub(h).div(dy), t2 = float(gal.HD).sub(h).div(dy);
+  const tIn = clamp(min(t1, t2), 0, 1), tOut = clamp(max(t1, t2), 0, 1);
+  let col = float(0);
+  for (let k = 0; k < NCOL; k++) col = col.add(gal.rhoAt(pos.add(dv.mul(mix(tIn, tOut, (k + 0.5) / NCOL)))));
+  const tau = col.mul(tOut.sub(tIn).mul(length(dv)).div(NCOL)).mul(U.dustK);
+  const dim = exp(KAPPA.mul(tau).negate());
 
   // Old stars show as the zoom closes in; young stars, knots and clusters show at every stop.
   const lum = b.y;
@@ -139,6 +138,8 @@ export function createStars(g: Disc, noise: Data3DTexture, omegaP: number, omK: 
     .add(mix(mix(vec3(0.55, 0.7, 1.0), vec3(0.95, 0.95, 1.0), age.mul(0.7)), vec3(1.0, 0.42, 0.55), isK).mul(isY));
   const vCol = varying(tint.mul(bright).mul(dim).mul(U.fade).mul(U.gain));
   const vSoft = varying(isK);
+  // Each knot reads its own patch of the noise volume.
+  const vSeed = varying(b.z.mul(5.3));
 
   const mat = new SpriteNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending });
   mat.sizeAttenuation = false;
@@ -149,9 +150,22 @@ export function createStars(g: Disc, noise: Data3DTexture, omegaP: number, omK: 
   const knotSize = b.z.mul(b.z).mul(0.1).add(0.03);
   mat.scaleNode = max(px, isK.mul(knotSize).div(depth)).mul(step(1e-4, U.fade));
   mat.colorNode = (() => {
-    const d = uv().sub(0.5).length().mul(2), d2 = d.mul(d);
-    const prof = mix(exp(d2.mul(-10)).add(exp(d2.mul(-2.5)).mul(0.12)), exp(d2.mul(-4)).mul(0.6), vSoft);
-    return vec4(vCol, prof);
+    const q = uv().sub(0.5), d = q.length().mul(2), d2 = d.mul(d);
+    const star = exp(d2.mul(-10)).add(exp(d2.mul(-2.5)).mul(0.12));
+    // A knot: clumpy hydrogen round a hot young cluster.
+    // The R and G channels give clumps of about a third and a tenth of the knot.
+    const at = (k, o) => texture3D(noise, vec3(q.mul(k), 0).add(vSeed).add(o)).level(0);
+    const n1 = at(0.4, 0), n2 = at(1.2, 0.31);
+    const clump = n1.r.mul(0.45).add(n1.g.mul(0.25)).add(n2.r.mul(0.3));
+    // The clumps thin out toward the rim, so the edge breaks up.
+    const gas = sstep(0.24, 0.72, clump.add(float(0.5).sub(d).mul(0.8))).mul(exp(d2.mul(-2.5))).mul(sstep(1, 0.8, d))
+      // Bright and dim patches inside, so the knot is not one flat blob.
+      .mul(n2.g.mul(1.4).add(n1.b.mul(0.6)).sub(0.35).max(0.1));
+    const core = exp(d2.mul(-90)).mul(1.6);
+    const prof = mix(star, gas.mul(0.8), vSoft);
+    // The cluster at the centre shines white through the pink.
+    const rgb = vCol.mul(prof).add(vec3(dot(vCol, vec3(0.4))).mul(core).mul(vSoft));
+    return vec4(rgb, 1);
   })();
   const sprite = new Sprite(mat);
   sprite.count = count;

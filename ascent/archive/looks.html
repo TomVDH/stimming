@@ -56,7 +56,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FLARE } from '../../shared/flare.js';
 import { GRADE } from '../../shared/grade.js';
-import { bake, NU, NV } from '../../window/sky.js';
+import { bake, NU, NV } from '../../shared/skybake.js';
 import { initPage, whenVisible, pixelRatio, onQuality, reduced } from '../../shared/stim.js';
 
 /* ---------- looks and shots ---------- */
@@ -160,7 +160,7 @@ const bgMat = new THREE.ShaderMaterial({
     float t = -b - sqrt(h);
     return t > 0.0 ? t : -1.0;
   }
-  // The baked sky: rows crowd near the eye's horizon, as in window/sky.js.
+  // The baked sky: rows crowd near the eye's horizon, as in shared/skybake.js.
   float elToV(float el, float hor) {
     return el >= hor ? 0.5 + 0.5 * sqrt((el - hor) / (PI * 0.5 - hor)) : 0.5 - 0.5 * sqrt((hor - el) / (PI * 0.5 + hor));
   }

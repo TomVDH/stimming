@@ -56,13 +56,16 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 /* A details box hides its content from subgrid, so both grids fix the label column. */
 .is-more { grid-column: 1 / -1; }
 .is-more > .in { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; }
-.is-more > summary { grid-column: 1 / -1; display: flex; gap: 14px; align-items: baseline; padding: 10px 0; cursor: pointer; list-style: none; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.is-more > summary { grid-column: 1 / -1; display: flex; gap: 14px; align-items: baseline; padding: 10px 0; cursor: pointer; list-style: none; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 .is-more > summary::-webkit-details-marker { display: none; }
-.is-more > summary b { font-weight: 800; color: var(--fg); }
+.is-more > summary b { flex: none; width: 12px; font-weight: inherit; color: var(--fg); }
+/* With room in the page margin, the marker hangs, so the title starts on the gutter. */
+@media (min-width: 960px) { .is-more > summary b { margin-left: -26px; } }
 .is-more > summary span { font: 500 11px/1 var(--slab); letter-spacing: 0.04em; text-transform: none; }
 .is-more > summary:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
 .is-more > .in > .lab { padding-top: 12px; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 .is-more > .in > .bar .w { height: var(--h-compact); font-size: var(--fs-fact); }
+.is-more > .in > .bar .sl { font-size: var(--fs-fact); }
 /* Load simulation: the shell's five stages, read out in the stage's top-right corner. */
 .is-load { position: absolute; right: 14px; top: 12px; z-index: 5; display: flex; gap: 2px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); filter: drop-shadow(0 0 2px var(--ink)); }
 .is-load span { padding: 5px 7px; }
@@ -89,10 +92,11 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-gate-empty, .is-gate-calm { margin: 0; font: 400 13px/1.4 var(--sans); color: var(--muted); }
 .is-gate label { display: inline-flex; gap: 10px; align-items: center; font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
 .is-judge { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding-top: 4px; }
-.is-judge input { flex: 1 1 320px; min-width: 0; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--fg); font: 500 15px/1.4 var(--sans); padding: 6px 0; }
+.is-judge input { flex: 1 1 320px; min-width: 0; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--fg); font: 500 15px/1.4 var(--sans); padding: 6px 0; min-height: var(--h-control); box-sizing: border-box; }
 .is-judge input:focus { outline: none; border-color: var(--focus); }
 .is-judge .w[data-j="bad"][aria-pressed="true"]::before { background: var(--warn); }
 .is-judge .w { height: var(--h-compact); font-size: var(--fs-fact); }
+.is-judge .sl { font-size: var(--fs-fact); }
 /* The access row rides the audio notice's place and beat. */
 .intro .acc { display: grid; justify-items: start; gap: 0.5em; margin-top: var(--g-m); opacity: 1; text-align: left; font: 800 calc(0.8em * var(--snd-k, 1))/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; }
 .intro .acc .g { width: 1.6em; height: 1.07em; stroke-width: 1.3; color: var(--acc-ink); }

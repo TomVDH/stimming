@@ -1,15 +1,16 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
-// The final image: the scene, three's own output step, colour split, halation, lens dirt, film grain.
+// The final image: the scene, depth of field on a moon, three's own output step, colour split, halation, lens dirt, film grain.
 // K: Star Chart's colour split, halation, lens dirt and grain, ported from starchart/render.js (the final pass).
 // With every part at 0 the scene renders straight to the screen, as before.
 import { Fn, clamp, cos, dot, exp, float, floor, fract, length, log, max, min, mix, pass, renderOutput, screenCoordinate, screenSize, screenUV, smoothstep, sqrt, texture, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
-import { NodeMaterial, QuadMesh, RenderPipeline, RenderTarget, Vector2, Vector3, type Object3D, type PerspectiveCamera, type Scene, type WebGPURenderer } from 'three/webgpu';
+import { Frustum, Matrix4, NodeMaterial, QuadMesh, RenderPipeline, RenderTarget, Sphere, Vector2, Vector3, type Object3D, type PerspectiveCamera, type Scene, type WebGPURenderer } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import * as GPU from 'three/webgpu';
 import { reduced } from '../../../shared/stim.js';
-import { makeProbeCam } from '../../../shared/probecam-tsl.js';
-import type { ProbeNumbers } from '../../../shared/probecam.js';
+import { makeBand, makeProbeCam } from '../../../shared/probecam-tsl.js';
+import type { BandNumbers, ProbeNumbers } from '../../../shared/probecam.js';
 import { makeGlow } from './glow.ts';
+import { makeDof } from './dof.ts';
 
 // Star Chart's film grain, 0.018, times 0.9 in its final pass.
 const GRAIN = 0.018 * 0.9;
@@ -31,6 +32,10 @@ const FALL = 0.12;
 const WARM = new Vector3(1, 0.93, 0.82);
 // Star Chart's rows reach further above 1: k times as far.
 const reach = (v: number, k: number) => v <= 1 ? v : 1 + (v - 1) * k;
+// The widest blur at Depth of field 1: 3 CSS pixels.
+const BLUR = 3;
+// Rings reach 2.5 radii: the frame test takes the world that wide.
+const RING = 2.5;
 
 // PCG3D (Jarzynski and Olano 2020): three independent 32-bit draws.
 // The last z step is left out: only x and y are read.
@@ -63,20 +68,29 @@ const fbm = p0 => {
 
 // The Sun's flare: its place, gain, light past the world and tint.
 type SunLike = { mesh: Object3D; u: { src: { value: Vector3 }; gain: { value: number }; light: { value: Vector3 }; tint: { value: Vector3 } } };
+// On a moon: the moon and its world, each a unit globe scaled; else null.
+type Focus = () => { moon: Object3D; world: Object3D } | null;
 export type Post = {
-  grain: { value: number }; split: { value: number }; hal: { value: number }; dirt: { value: number };
-  setSplit(v: number): void; setDirt(v: number): void; useSun(sun: SunLike): void; render(): void;
+  grain: { value: number }; split: { value: number }; hal: { value: number }; dirt: { value: number }; dof: { value: number };
+  setSplit(v: number): void; setDirt(v: number): void; useSun(sun: SunLike): void; useFocus(f: Focus): void; render(): void;
   // A probe camera's look over the final image; null is off.
   probe(n: ProbeNumbers | null): void;
+  // The wavelength filter; null is off.
+  band(n: BandNumbers | null): void;
+  // The camera's and the band's share of the frame, 0 to 1.
+  fade(k: number): void;
 };
 
 export function makePost(renderer: WebGPURenderer, scene: Scene, camera: PerspectiveCamera): Post {
   const grain = uniform(1), split = uniform(1), hal = uniform(1), dirt = uniform(1), time = uniform(0), dpr = uniform(1);
   const sunAt = uniform(new Vector2(-9, -9)), sunK = uniform(0), sunCol = uniform(new Vector3());
-  let sun: SunLike | null = null;
+  let sun: SunLike | null = null, focusOf: Focus | null = null;
+  const dof = uniform(1), deep = uniform(0);
   // The probe camera builds on first use.
   let cam: ReturnType<typeof makeProbeCam> | null = null, look: ProbeNumbers | null = null;
   const buf = new Vector2(), camSize = new Vector2();
+  // The wavelength filter sits before the grain, as a filter before film.
+  const band = makeBand(TSL, GPU);
   // Under ?dev, a counter shows the camera's frame rate against its cap.
   const dev = new URLSearchParams(location.search).has('dev');
   let meter: HTMLElement | null = null, frames = 0, shots = 0, since = 0;
@@ -112,11 +126,34 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
   const scenePass = pass(scene, camera, { samples: renderer.samples });
   // The bloom chain runs only while the halation shows.
   const glow = makeGlow(scenePass.getTextureNode(), () => hal.value > 0);
+  // The depth of field runs only on a moon with its world in frame.
+  const lens = makeDof(scenePass.getTextureNode(), scenePass.getTextureNode('depth'), () => deep.value > 0);
+  // The parts below find the world in frame and the moon's far side.
+  const frustum = new Frustum(), pm = new Matrix4(), ball = new Sphere(), at = new Vector3(), ahead = new Vector3(), eye = new Vector3();
+  const aim = () => {
+    const f = focusOf?.();
+    if (!f) return false;
+    camera.updateMatrixWorld();
+    pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(pm, camera.coordinateSystem, camera.reversedDepth);
+    f.world.getWorldPosition(ball.center);
+    ball.radius = f.world.getWorldScale(at).x * RING;
+    if (!frustum.intersectsSphere(ball)) return false;
+    // The sharp band ends at the moon's far side, along the view axis.
+    camera.getWorldPosition(eye);
+    camera.getWorldDirection(ahead);
+    lens.focus.value = f.moon.getWorldPosition(at).sub(eye).dot(ahead) + f.moon.getWorldScale(at).x;
+    lens.near.value = camera.near;
+    lens.far.value = camera.far;
+    lens.blur.value = dof.value * BLUR * renderer.getPixelRatio();
+    return true;
+  };
   const out = Fn(() => {
     // The lens splits colour toward the frame's edge: red out, blue in, 1.4 times as far.
     const t = scenePass.getTextureNode(), u = uv();
+    const src = p => deep.greaterThan(0.5).select(lens.out.sample(p), t.sample(p));
     const ca = u.sub(0.5).mul(split.mul(SPLIT));
-    const r = renderOutput(t.sample(u.add(ca))), g = renderOutput(t.sample(u)), b = renderOutput(t.sample(u.sub(ca.mul(1.4))));
+    const r = renderOutput(src(u.add(ca))), g = renderOutput(src(u)), b = renderOutput(src(u.sub(ca.mul(1.4))));
     // Halation: the film's red glow round bright light.
     const bll = dot(glow.out.sample(u).rgb, LUMA);
     const ch = vec3(r.r, g.g, b.b).add(uniform(HAL).mul(float(1).sub(exp(bll.mul(-0.8)))).mul(hal.mul(HAL_K)));
@@ -124,7 +161,7 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
     const s = screenUV, asp = screenSize.x.div(screenSize.y), d = texture(dirtRT.texture);
     const smudge = d.sample(vec2(s.x.mul(min(asp, 2)).mul(0.5), s.y)).r.add(d.sample(s).g);
     const sl = exp(length(s.sub(sunAt).mul(vec2(asp, 1))).div(-FALL)).mul(0.8).add(0.05).mul(sunK);
-    const c = ch.add(sunCol.mul(smudge).mul(float(1).sub(exp(sl.mul(-0.8)))).mul(dirt.mul(DIRT)));
+    const c = band.node(ch.add(sunCol.mul(smudge).mul(float(1).sub(exp(sl.mul(-0.8)))).mul(dirt.mul(DIRT))));
     // One CSS pixel a grain; an integer hash per grain and frame never repeats.
     const gi = floor(screenCoordinate.xy.div(max(dpr, 1)));
     const [gx, gy] = pcg3(uint(gi.x), uint(gi.y), uint(floor(time.mul(FPS))));
@@ -139,10 +176,16 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
   pipe.outputColorTransform = false;
 
   return {
-    grain, split, hal, dirt,
+    grain, split, hal, dirt, dof,
     setSplit(v) { split.value = reach(v, 3); },
     setDirt(v) { dirt.value = reach(v, 4); },
     useSun(s) { sun = s; },
+    useFocus(f) { focusOf = f; },
+    band(n) { band.set(n); },
+    fade(k) {
+      band.strength(k);
+      if (look && cam) cam.setMix(look.mix * k);
+    },
     probe(next) {
       look = next;
       if (meter) meter.hidden = !next;
@@ -151,7 +194,8 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
       cam.set(next);
     },
     render() {
-      if (!look && grain.value <= 0 && split.value <= 0 && hal.value <= 0 && dirt.value <= 0) { renderer.render(scene, camera); return; }
+      deep.value = dof.value > 0 && aim() ? 1 : 0;
+      if (!look && !band.on && !deep.value && grain.value <= 0 && split.value <= 0 && hal.value <= 0 && dirt.value <= 0) { renderer.render(scene, camera); return; }
       if (!baked) {
         renderer.setRenderTarget(dirtRT);
         bakeQ.render(renderer);

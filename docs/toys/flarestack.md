@@ -45,7 +45,7 @@ Bar: v2.
 | Bottom right (slider) | Weather: calm to storm; it sets the sea state: wave height, period, chop and whitecaps |
 | Key strip | None |
 | Settings | Camera cut: ten cuts (V1 to V4 after Villeneuve, C1 to C4 after the Coens, K after Kojima, T after Tarkovsky), each wide, with the far rig small and distant behind the close rig; Far rig: 4.5 km, 7 km or 10 km; Fog: none to about 1 km of sight, not kept; Quality, Reset |
-| Dev (`?dev`) | Time: Hour (any hour, 0 to 24). Sky: Clear sky, Cloud light, Cloud speed. Weather: Wave height, Foam, Haze, Rogue wave (Send one), then the precipitation rows (Falling, Drops, Drop light, Drop wind). Picture: Exposure. Camera: bearing, distance, height, look-at height, lens, pan, roll (a cut loads its values into these rows). Grain. FPS: 24, 30 or 75. Flame: the mode and the fluid rows. Blast: one button that blows the far rig up, and puts it back on the next press (Dev only: Tom, 2026-11-30); Fire light (the fire's glow), Fire body (how much the fire hides what is behind it) and Wreck fire (the wreck fire's gain), not kept |
+| Dev (`?dev`) | Time: Hour (any hour, 0 to 24). Sky: Clear sky, Cloud light, Cloud speed. Weather: Wave height, Foam, Haze, then the precipitation rows (Falling, Drops, Drop light, Drop wind). Picture: Exposure. Camera: bearing, distance, height, look-at height, lens, pan, roll (a cut loads its values into these rows). Grain. FPS: 24, 30 or 75. Flame: the mode and the fluid rows. Blast: one button that blows the far rig up, and puts it back on the next press (Dev only: Tom, 2026-11-30); the event buttons under it (Tom, 2026-12-06): Rogue wave (Send one) and Lightning (Strike now: a bolt in any weather); Fire light (the fire's glow), Fire body (how much the fire hides what is behind it) and Wreck fire (the wreck fire's gain), not kept |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -105,13 +105,18 @@ Local copies of shared code: none.
 | `src/post/flare.ts` | Two lens flares: the shared `FLARE` veil, streak and ghosts on sheets that screen over the frame, just before the grain. The blast's flare is the flash only, gone by 5 s (Tom, 2026-12-06: the fire has no flare); the near pilot flame has a small one, stronger in the dark (Tom, 2026-12-06) |
 | `src/post/grain.ts` | Film grain: a sheet that multiplies the finished frame, drawn last |
 | `src/scene/sky.ts` | The sky dome: the hour's palette and a cloud volume, a slab from 900 m to 2,600 m marched in 40 steps at two thirds size in its own target; the shape comes from the baked Perlin-Worley volume with fine Worley erosion; three light steps toward the key and one upward for light that leaks through thin cloud; the flares light it from below; `skyColor()` gives the sea's mirror a flat sheet with the same cover |
-| `src/scene/lightning.ts` | Far lightning above Weather 0.5: strikes 6 to 14 km out in front of the camera, most inside the cloud, some as a bolt to the sea; two strokes at most, 0.4 s apart; none with reduced motion |
+| `src/scene/lightning.ts` | Far lightning above Weather 0.5: strikes 6 to 14 km out in front of the camera, most inside the cloud, some as a bolt to the sea; two strokes at most, 0.4 s apart; none with reduced motion. `sendStrike()` (the Dev button) sends a bolt now, in any weather |
 | `src/scene/world.ts` | Scene, lights, clock |
-| `src/sea/sea.ts` | The sea's ring mesh and its shader |
+| `src/sea/sea.ts` | The sea's ring mesh and its shader; `seaHeight()` (rollers and rogue, no clock) and `rogueStrike()` (how hard the rogue's face hits a point) |
+| `src/sea/impact.ts` | The rogue's impact (Tom, 2026-12-06): spray explodes up the outside of the cellar deck's two sea edges, green water runs over the deck, and white water climbs each leg until the water reaches the deck. Up to 6000 particles, in sea time; the cellar deck is a slab the spray stops under and runs across |
+| `src/sea/crestspray.ts` | Spindrift (Tom, 2026-12-06: airborne crest spray): above 17 m/s of wind, and full at 32 m/s, the gale tears a thin veil of spray off the breaking crests in view, 80 to 980 m from the camera. `crestCap()` in `sea.ts` finds the crests with the same maths as the white caps. Up to 5000 particles at 55% opacity, in sea time |
+| `src/fx/spray.ts` | Spray, a free module: a port of Ship launch's `spray.js` (that file stays as it is; kinds after Ponlai's Spray.ts, MIT). Drops draw as streaks; dense spray flies as a mass of water, then breaks into torn clouds that ride the wind. Lit by the key, white water's colour, the haze and one lamp |
 | `src/sea/spectrum.ts` | The sea state: JONSWAP wave systems over three cascades |
 | `src/sea/fft.ts` | The live inverse FFT on the GPU |
 | `src/sea/foamfluid.ts` | The foam fluid: a flat 2D fluid (768 cells, 512 m round the close rig) that carries roller foam and a streak dye; the method follows Salmon run's fine fluid (`salmonrun/src/sim/fine.ts`): carry, force, vorticity confinement, 16 pressure sweeps, a MacCormack dye step. The near rig's four legs stand in it: the waves sway them in the foam's frame, the flow parts round them, and white water breaks on their leading faces and when a crest climbs them (Tom, 2026-12-06: foam breakage at the pillars). The surface drifts slowly down the wind |
-| `src/scene/rig.ts` | One rig: `buildRig({ far })` returns `{ group, parts }` |
+| `src/scene/rig.ts` | One rig: `buildRig({ far })` returns `{ group, parts }`; `LEG` and `DECK` give the legs and the three decks |
+| `src/scene/env.ts` | The sky as an environment map (Tom, 2026-12-06: PBR the rig): a gradient dome on the day's palette, cloud cover and sea, prefiltered by `PMREMGenerator`. `applyDay` bakes it again when the light changes, four times a second at most; the hemisphere fill drops to 0.5 |
+| `src/scene/wear.ts` | Weathering patched into the rig's steel and paint: rust streaks that run down, grime, a dark splash zone below 15 m with weed at the waterline, and wet, glossy steel in heavy weather (`wearU.uWet`) |
 | `src/scene/struts.ts` | Instanced tubes and boxes, a colour per instance; a seeded generator |
 | `src/scene/lattice.ts` | A lattice box boom and a square lattice tower |
 | `src/scene/flame.ts` | The flare flame and its soot: a gas sim and its ray march; exports `flames` |
@@ -158,7 +163,7 @@ The geometry is a first pass (plan step 4, and the geometry of step 5). Tom has 
 | Waves, 3 cascades | 128 x 128 float target each | `WAVES_FS` | The wave amplitudes at this time |
 | FFT, 14 stages per cascade | Two 128 x 128 float targets, in turn | `STAGE_FS` | Turns amplitudes into shift and height |
 | Foam memory | Two 512 x 512 float targets, in turn | `FOAM_FS` | A fold lays foam; the foam fades over 2 to 6 s |
-| Scene | Screen | `MeshStandardMaterial`; the sea's `ShaderMaterial`; ACES tone map | Rigs, sea, fog |
+| Scene | Screen | `MeshStandardMaterial` with the sky as its environment map (`scene/env.ts`) and weathering (`scene/wear.ts`); the sea's `ShaderMaterial`; ACES tone map | Rigs, sea, fog |
 
 ### Uniforms
 

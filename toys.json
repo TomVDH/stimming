@@ -2245,7 +2245,7 @@
     "series": null,
     "stage": null,
     "version": null,
-    "emblem": null,
+    "emblem": "shared/emblems/albedo.svg",
     "accent": "oklch(0.92 0.04 230)",
     "sound": false,
     "access": {
@@ -2263,7 +2263,8 @@
       "webgpu": false
     },
     "tier": "S",
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "aquarium": {
     "name": "Aquarium",
@@ -4107,6 +4108,38 @@
     "sub": "Stimmings Lab",
     "slate": true
   },
+  "deepfield": {
+    "name": "Deep Field",
+    "nl": "Heelal",
+    "ipa": "ˈɦeːlɑl",
+    "tag": "Every smudge is a city of suns.",
+    "tagNl": null,
+    "helpQuip": null,
+    "number": 99,
+    "series": null,
+    "stage": "alpha",
+    "version": "1.5",
+    "emblem": "shared/emblems/deepfield.svg",
+    "accent": "oklch(0.82 0.08 75)",
+    "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": false,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
+    "tier": "S",
+    "sub": null,
+    "slate": true
+  },
   "purr": {
     "name": "Purr",
     "nl": null,
@@ -5063,7 +5096,7 @@
     "series": "vistas",
     "stage": "alpha",
     "version": "1.5",
-    "emblem": null,
+    "emblem": "shared/emblems/flarestack.svg",
     "accent": "oklch(0.8 0.16 60)",
     "sound": false,
     "access": {

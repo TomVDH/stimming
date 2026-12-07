@@ -3,17 +3,22 @@ import { pageReady, stage as mark, buildSteps, reduced } from '../../shared/stim
 import { intro as playIntro } from '../../shared/intro.js';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import { createView, FOV } from './view/view.ts';
-import { createZoom, frameAt, follow, clamp, FULL, OUT, EDGE, MIRROR, BEYOND, type Frame } from './view/zoom.ts';
+import { createZoom, frameAt, follow, clamp, CLOSE, LONG, WIDE, FULL, OUT, EDGE, MIRROR, BEYOND, type Frame } from './view/zoom.ts';
+import { makeRail } from '../../shared/catalog/rail.js';
 import { bakeNoise } from './objects/noise.ts';
 import { createGalaxy, type Galaxy } from './objects/galaxy.ts';
 import { createSky } from './objects/sky.ts';
 import { createStars, type Stars } from './objects/stars.ts';
+import { createElliptical, type Elliptical } from './objects/elliptical.ts';
 import { createWeb } from './objects/web.ts';
 import { createEdge } from './objects/edge.ts';
 import { createMirror } from './objects/mirror.ts';
 import { createBeyond } from './objects/beyond.ts';
-import { OBJECTS, byId, type Disc, type Obj, type Web } from './objects.ts';
+import { OBJECTS, byId, type Disc, type Ell, type Obj, type Web } from './objects.ts';
 import { createBar, RATES } from './ui/bar.ts';
+import { probeRows } from '../../shared/probeui.js';
+import { makeInfo } from './ui/info.ts';
+import { barTint, colourOf } from './ui/tint.ts';
 import { createSound } from './sound.ts';
 
 // The intro plays on the full page; it holds until the first frame.
@@ -27,13 +32,17 @@ const BASE_S = 900;
 const REAL_S = 230e6 * 3.156e7;
 // A flow phase lasts 0.15 of a base turn, then resets unseen.
 const FLOW_P = 0.15;
-// The drag tilts the object up to 18 degrees each way.
+// The drag tilts the web up to 18 degrees each way.
 const TILT_MAX = 18 * Math.PI / 180;
+// A galaxy swivels 90 degrees each way: to edge-on and past it.
+const SWIVEL_MAX = Math.PI / 2;
 // The long lens sways by half a percent of the view.
 const SWAY = 0.005;
 const Y_AXIS = new Vector3(0, 1, 0);
 // The web's band ends at this part of the eye's distance to the aim point, up to BAND_MAX Mpc.
 const BAND = 1.3, BAND_MAX = 1350;
+// An elliptical's exposure falls as the frame's width to this power.
+const EXPO_K = 0.8;
 
 const KEY = 'stimming.deepfield.';
 const load = (k: string, d: string) => { try { return localStorage.getItem(KEY + k) ?? d; } catch { return d; } };
@@ -48,12 +57,19 @@ const st = {
 };
 const calm = () => st.motion === 'calm' || reduced();
 
-const H = { pick: (_id: string) => {}, poke: () => {} };
+const H = { pick: (_id: string) => {}, poke: () => {}, info: () => {}, card: () => {} };
+// The probe camera and the filter; the view applies them once it stands.
+let applyProbe = () => {};
+const probe = probeRows('deepfield', () => applyProbe());
 const bar = createBar({
+  probe,
   objects: OBJECTS, get: () => st.id, pick: id => H.pick(id), rate: () => st.rate,
   cycleRate: () => { const i = RATES.findIndex(r => r[0] === st.rate); st.rate = RATES[(i + 1) % RATES.length][0]; save('rate', st.rate); H.poke(); },
   motion: st.motion, onMotion: v => { st.motion = v; H.poke(); },
+  info: () => H.info(), card: () => H.card(),
 });
+// The card and the article, from the catalog kit.
+const info = makeInfo({ stage: stageEl, style: () => String(bar.ui.setting('cardStyle')?.value ?? 'intro') });
 
 try {
   const view = await createView(canvas);
@@ -79,16 +95,39 @@ try {
     { load: () => load('beyond', ''), save: v => save('beyond', v) }, new URLSearchParams(location.search).get('beyond'));
   view.scene.add(beyond.group);
   OBJECTS.filter(o => o.spec.kind === 'disc').forEach((o, i) => {
+    // Each galaxy bakes on its first pick, not at load.
     const g = createGalaxy(o.spec as Disc, noise);
-    g.bake(view.renderer);
-    const s = createStars(o.spec as Disc, noise, g.omegaP, g.omK, gl ? 60000 : 160000, 101 + i * 7919);
+    const s = createStars(o.spec as Disc, noise, g, gl ? 60000 : 160000, 101 + i * 7919);
     galaxies.set(o.id, g);
     stars.set(o.id, s);
     view.scene.add(g.mesh, s.sprite);
   });
+  // Ellipticals need no bake.
+  const ells = new Map<string, Elliptical>();
+  OBJECTS.filter(o => o.spec.kind === 'ell').forEach((o, i) => {
+    const e = createElliptical(o.spec as Ell, gl ? 30000 : 80000, 307 + i * 7919, noise);
+    ells.set(o.id, e);
+    view.scene.add(e.group);
+  });
   steps();
-  // Every galaxy compiles before the first frame.
-  for (const g of galaxies.values()) g.mesh.visible = true;
+  // A galaxy stays hidden until its dust bake lands; the texture is empty before.
+  const baked = new Set<string>(), baking = new Set<string>();
+  const bakeOf = (id: string) => {
+    const g = galaxies.get(id);
+    if (!g || baking.has(id)) return;
+    baking.add(id);
+    g.bake(view.renderer).then(() => {
+      baked.add(id);
+      if (st.id !== id) return;
+      g.mesh.visible = true;
+      const s = stars.get(id);
+      if (s) s.sprite.visible = true;
+      view.poke();
+    });
+  };
+  // The first galaxy bakes before the compile; a galaxy compiles only after its bake starts.
+  bakeOf(st.id);
+  for (const [k, g] of galaxies) g.mesh.visible = baking.has(k);
   web.group.visible = edge.mesh.visible = mirror.sprite.visible = true;
   for (const s of stars.values()) s.sprite.visible = true;
   beyond.showAll(true);
@@ -103,20 +142,46 @@ try {
   const zoom = createZoom({ calm, max: () => (obj.spec.kind === 'web' ? BEYOND : OUT) });
   const tilt = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, held: false };
 
+  // The zoom rail, as Star Chart and Planetarium: the close half left, the full view at the pip.
+  // The rail counts from CLOSE; the web's rail reaches on to the threshold.
+  const cover = () => (bar.ui as { cover?: () => { top: number; bottom: number } }).cover?.() ?? { top: 0, bottom: 0 };
+  const frameEl = (stageEl.closest('.stim-frame') || stageEl.parentElement) as HTMLElement;
+  const zText = (z: number) => z < LONG - 0.05 ? `close ×${(2 ** (LONG - z)).toFixed(1)}`
+    : z <= FULL + 0.02 ? ['long', 'wide', 'full'][Math.round(clamp(z, LONG, FULL))] : `full ×${Math.round(2 ** (z - FULL))}`;
+  const railOf = (max: number, marks: number[]) => makeRail({
+    frame: frameEl, mid: FULL - CLOSE, max: max - CLOSE, notches: marks.map(z => z - CLOSE),
+    text: r => zText(r + CLOSE), cover, onPick: r => { zoom.springTo(r + CLOSE); view.poke(); },
+  });
+  // The web's rail marks its catches: x32, the edge, the mirrors.
+  const rails = { disc: railOf(OUT, [LONG, WIDE]), web: railOf(BEYOND, [LONG, WIDE, OUT, EDGE, MIRROR]) };
+  const railFor = () => (obj.spec.kind === 'web' ? rails.web : rails.disc);
+
+  // carded: the object whose card has played at this rest.
+  let carded: string | null = null, cardT: ReturnType<typeof setTimeout> | 0 = 0;
   const show = (id: string, glide = true) => {
     obj = byId(id);
+    info.clear();
+    carded = null;
     st.id = obj.id;
     save('object', obj.id);
-    for (const [k, g] of galaxies) g.mesh.visible = k === obj.id;
-    for (const [k, s] of stars) s.sprite.visible = k === obj.id;
+    bakeOf(obj.id);
+    (obj.spec.kind === 'web' ? rails.disc : rails.web).hide();
+    for (const [k, g] of galaxies) g.mesh.visible = k === obj.id && baked.has(k);
+    for (const [k, s] of stars) s.sprite.visible = k === obj.id && baked.has(k);
+    for (const [k, e] of ells) e.group.visible = k === obj.id;
     web.group.visible = edge.mesh.visible = mirror.sprite.visible = obj.id === webObj.id;
     tilt.x = tilt.y = tilt.vx = tilt.vy = tilt.tx = tilt.ty = 0;
     if (glide) zoom.glideIn();
     bar.refresh();
+    barTint(stageEl, colourOf(obj.id, obj.colour));
     view.poke();
   };
   H.pick = id => { if (id !== obj.id) show(id); };
   H.poke = () => view.poke();
+  applyProbe = () => { view.post.probe(probe.probeNow()); view.post.band(probe.bandNow()); view.poke(); };
+  applyProbe();
+  H.info = () => info.press(obj.id);
+  H.card = () => info.show(obj.id);
 
   // The arm pattern's angle in turns; the long lens and wide stops ride with it.
   const patOf = () => {
@@ -140,9 +205,12 @@ try {
     const yaw = 'yaw' in spec.view ? spec.view.yaw * Math.PI / 180 : 0;
     if (yaw) { q.setFromAxisAngle(Y_AXIS, yaw); d.applyQuaternion(q); u.applyQuaternion(q); }
     // The drag turns the eye round the object: yaw about up, then pitch about right.
-    q.setFromAxisAngle(u, tilt.x); d.applyQuaternion(q);
+    // A galaxy pitches first, then turns about its own axis.
+    const disc = spec.kind === 'disc';
+    if (!disc) { q.setFromAxisAngle(u, tilt.x); d.applyQuaternion(q); }
     rt.crossVectors(u, d).normalize();
     q.setFromAxisAngle(rt, tilt.y); d.applyQuaternion(q); u.applyQuaternion(q);
+    if (disc) { q.setFromAxisAngle(Y_AXIS, tilt.x); d.applyQuaternion(q); u.applyQuaternion(q); }
     q.setFromAxisAngle(d, pa); u.applyQuaternion(q);
     rt.crossVectors(u, d).normalize();
     at.set(...f.at);
@@ -165,6 +233,15 @@ try {
       s.U.px.value = 2 * half / Math.max(1, canvas.clientHeight);
       s.U.zoomK.value = clamp(1 - zoom.cam.z / FULL);
       s.U.fade.value = clamp((FULL + 1.5 - zoom.cam.z) / 1.2);
+    }
+    const el = ells.get(obj.id);
+    if (el) {
+      el.U.px.value = 2 * half / Math.max(1, canvas.clientHeight);
+      el.U.zoomK.value = clamp(1 - zoom.cam.z / FULL);
+      el.U.fade.value = clamp((FULL + 1.5 - zoom.cam.z) / 1.2);
+      // Closer in, the exposure falls with the frame, so the core never burns white.
+      el.U.expo.value = Math.min(1, (f.hw / spec.stops.full.hw) ** EXPO_K);
+      if (el.jet) { el.jet.U.px.value = el.U.px.value; el.jet.U.time.value = beyT; }
     }
     const out = clamp((zoom.cam.z - FULL) / (OUT - FULL));
     const isWeb = obj.id === webObj.id;
@@ -205,6 +282,8 @@ try {
     const mult = RATES.find(r => r[0] === st.rate)?.[2] ?? 10;
     const rate = mult > 0 ? mult / BASE_S : 1 / REAL_S;
     tau += dt * rate * view.awake();
+    const el = ells.get(obj.id);
+    if (el) el.U.tau.value = tau % 600;
     const g = galaxies.get(obj.id);
     if (!g) return;
     const c = tau / FLOW_P, fA = c % 1, fB = (c + 0.5) % 1;
@@ -220,7 +299,16 @@ try {
 
   view.setLively(() => zoom.cam.moving || tilt.held || Math.abs(tilt.x - tilt.tx) + Math.abs(tilt.y - tilt.ty) > 1e-4);
   view.onFrame(dt => {
-    zoom.step(dt);
+    if (zoom.step(dt)) railFor().show(zoom.cam.z - CLOSE, zoom.cam.to - CLOSE);
+    // The card plays 2 s after the zoom rests on the full view.
+    const rest = !zoom.cam.moving && Math.abs(zoom.cam.z - FULL) < 0.02;
+    if (rest && carded !== obj.id && !cardT) cardT = setTimeout(() => { cardT = 0; carded = obj.id; info.show(obj.id); }, 2000);
+    else if (!rest && cardT) { clearTimeout(cardT); cardT = 0; }
+    // A zoom away from the full view fades the card; a return replays it.
+    if (zoom.cam.moving && Math.abs(zoom.cam.to - FULL) > 0.02) { info.card.fade(); carded = null; }
+    const cv = zoom.cam.z < LONG + 0.5 ? 'long' : zoom.cam.z < WIDE + 0.5 ? 'wide' : zoom.cam.z < FULL + 0.5 ? 'full' : 'far';
+    info.card.setView(cv);
+    info.article.setView(cv);
     const T = tilt.held ? 0.08 : 0.45;
     [tilt.x, tilt.vx] = follow(tilt.x, tilt.tx, tilt.vx, T, dt);
     [tilt.y, tilt.vy] = follow(tilt.y, tilt.ty, tilt.vy, T, dt);
@@ -245,7 +333,7 @@ try {
   canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pts.size === 2) { pinch = spread(); tilt.held = false; tilt.tx = tilt.ty = 0; }
+    if (pts.size === 2) { pinch = spread(); tilt.held = false; if (obj.spec.kind !== 'disc') tilt.tx = tilt.ty = 0; }
     else if (pts.size === 1) { tilt.held = true; stageEl.classList.add('is-tilting'); }
     view.poke();
   });
@@ -259,9 +347,11 @@ try {
       if (pinch > 0 && s > 0) zoomBy(Math.log2(pinch / s));
       pinch = s;
     } else if (tilt.held) {
-      const k = 2.2 * TILT_MAX / Math.min(r.width, r.height);
-      tilt.tx = clamp(tilt.tx - dx * k, -TILT_MAX, TILT_MAX);
-      tilt.ty = clamp(tilt.ty - dy * k, -TILT_MAX, TILT_MAX);
+      // A drag across the stage's short side swivels a galaxy half a turn.
+      const disc = obj.spec.kind === 'disc', lim = disc ? SWIVEL_MAX : TILT_MAX;
+      const k = (disc ? Math.PI : 2.2 * TILT_MAX) / Math.min(r.width, r.height);
+      tilt.tx = disc ? tilt.tx - dx * k : clamp(tilt.tx - dx * k, -TILT_MAX, TILT_MAX);
+      tilt.ty = clamp(tilt.ty - dy * k, -lim, lim);
     }
     view.poke();
   });
@@ -269,14 +359,17 @@ try {
     pts.delete(e.pointerId);
     if (pts.size < 2) pinch = 0;
     if (pts.size === 0) {
-      // The tilt eases home in about 2 s, with no overshoot.
-      tilt.held = false; tilt.tx = tilt.ty = 0;
+      // The web's tilt eases home in about 2 s; a galaxy stays where it is left.
+      tilt.held = false;
+      if (obj.spec.kind !== 'disc') tilt.tx = tilt.ty = 0;
       stageEl.classList.remove('is-tilting');
     }
     view.poke();
   };
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
+  // A double click eases a galaxy back to its catalog view.
+  canvas.addEventListener('dblclick', () => { tilt.tx = tilt.ty = 0; view.poke(); });
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement)?.closest?.('input, textarea, select')) return;
     const step = (k: number) => { const i = OBJECTS.findIndex(o => o.id === obj.id); show(OBJECTS[(i + k + OBJECTS.length) % OBJECTS.length].id); };
@@ -285,18 +378,21 @@ try {
     else if (e.key === 'l' || e.key === 'L') { zoom.toggleLens(); view.poke(); }
     else if (e.key === '[') step(-1);
     else if (e.key === ']') step(1);
+    else if (e.key === 'Escape' && info.article.isOpen()) info.article.close();
     else return;
     e.preventDefault();
   });
 
   // Test hooks for ?dev: the view, the galaxies, the sky and the zoom.
-  if (new URLSearchParams(location.search).has('dev')) Object.assign(globalThis, { deepfield: { view, galaxies, stars, web, edge, mirror, beyond, sky, zoom, st } });
+  if (new URLSearchParams(location.search).has('dev')) Object.assign(globalThis, { deepfield: { view, galaxies, stars, ells, web, edge, mirror, beyond, sky, zoom, st } });
   // The first view waits at x32 until the intro has gone, then glides in.
   show(obj.id, false);
   canvas.classList.add('on');
   mark('first-frame');
   await introDone;
   setTimeout(() => { zoom.glideIn(); view.poke(); }, 400);
+  // The article text loads off the cold load.
+  setTimeout(() => { void info.article.load(); }, 1500);
 } catch (err) {
   // No WebGPU, no WebGL2 or no float targets: the stage says so.
   console.error(err);

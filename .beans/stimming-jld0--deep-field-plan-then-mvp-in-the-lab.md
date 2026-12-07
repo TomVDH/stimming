@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T04:29:00Z
+updated_at: 2026-12-07T06:12:09Z
 parent: stimming-f492
 blocked_by:
     - stimming-aenj
@@ -56,9 +56,9 @@ The plan checks overlap with Star Chart's quasar and Sagittarius A*, and with Ga
     - [x] Pair 3: branes, the firmament (the zoom flies in through the hatch; Tom: 'Good, commit')
     - [x] Pair 4: inside a black hole (Star Chart's Gargantua, ported), snow globe (no hand: Tom); with Star Chart's space rumble (Tom: 'Good, commit')
     - [x] Pair 5: cycles of aeons (Penrose), the zoo (a jar on a lab shelf, an eye behind one-way glass) (Tom: 'Good, commit')
-    - [ ] Pair 6: the studio set, here be dragons
-    - [ ] Pair 7: turtles all the way down, under construction
-    - [ ] Last: the desk toy
+    - [x] Pair 6: the studio set (the hall painted on a canvas drop, our ball a prop on a wire), here be dragons (the known world on an old sea chart, serpents in the margin, a lantern over the chart table) (Tom: 'Good, commit')
+    - [ ] Pair 7: turtles all the way down, under construction: not built (Tom: "do toy desk -- not turtles")
+    - [x] Last: the desk toy (the menu's Signal Dial on a monitor; our ball at six o'clock; a cursor taps it) (Tom: 'Good, commit')
 
 ## Later (Tom, 2026-12-06)
 
@@ -70,8 +70,12 @@ The plan checks overlap with Star Chart's quasar and Sagittarius A*, and with Ga
 - [x] 1. The Milky Way's dust on the bake and the new march (Tom: "Good, commit")
 - [x] 2. Lane shape and spurs in a 2D pattern bake (Tom: "Good, commit")
 - [x] 3. Long-lens detail octave (Tom: "Good, commit")
-- [ ] 4. The Sombrero ring on the bake
-- [ ] 5. Stars dimmed by the baked lanes
+- [x] 3b. Milky Way retune: lit clouds, white and lavender arms, soft billows, from ESO and Hubble pictures (Tom: "Good, commit")
+- [x] 3c. Swivel: drag a galaxy to edge-on and round its axis; it stays put; more dust steps on long paths (Tom: "Good, commit")
+- [x] 3d. Close-zoom detail: three finer octaves, holes and sharper edges; denser, dimmer dust close in (Tom: "this is looking good for now")
+- [x] 3e. Knots as patchy pink nebulae round a white cluster core (Tom: "Good, commit")
+- [x] 4. The Sombrero ring on the bake: sharp inner edge, soft outer edge, a faint band each side; its main band closes its billows (Tom: "Good, commit")
+- [x] 5. Stars dimmed by the baked lanes: two samples of the galaxy's bake along each sight line (Tom: "Good, commit")
 
 ## Cosmic web refactor (Tom: "all of this looks bad", 2026-12-06)
 

@@ -4,9 +4,11 @@
 // Its size and glare follow the world's distance; the world and its air cover it.
 // The disc stands far behind the world, so the depth test hides it.
 import { AdditiveBlending, CustomBlending, Group, Matrix4, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusDstColorFactor, PlaneGeometry, Vector3, ZeroFactor, type Object3D, type PerspectiveCamera } from 'three/webgpu';
-import { Fn, abs, dot, exp, float, fwidth, length, max, min, mix, positionGeometry, sRGBTransferEOTF, screenSize, screenUV, smoothstep, uniform, uv as uvOf, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, dot, exp, float, fwidth, length, max, min, mix, positionGeometry, sRGBTransferEOTF, screenSize, screenUV, smoothstep, sqrt, uniform, uv as uvOf, vec2, vec3, vec4 } from 'three/tsl';
 import { gainOf, glareOf, sunAngle, sunLight } from './sunmath.ts';
 import { RG } from './airtables.ts';
+import { hue as starHue, starAngle, starAu, type Star } from './stars.ts';
+import { makeStarFace } from './star/surface.ts';
 
 // Star Chart's gains: orb, streak, ghosts.
 const SL = [0.32, 0.55, 0.18];
@@ -15,6 +17,10 @@ const THIN = 209, LEN = 0.22;
 // The Sun's light in the lens: white with a warm cast.
 const WARM = vec3(1, 0.93, 0.82), ORANGE = vec3(1, 0.42, 0.1);
 const ONE = [1, 1, 1];
+// A far star's glare and gain stop here: its disc, not its flare, fills the sky.
+const GLARE_MAX = 0.12, GAIN_MAX = 1.2;
+// A far star's disc dims toward its edge; the Sun's is too small to show it.
+const LIMB = 0.6;
 
 // One ghost: a soft disc of radius r at a frame point.
 const ghost = (uv, at, asp, r) => { const g = uv.sub(at).mul(vec2(asp, 1)); return exp(dot(g, g).div(-(r * r))); };
@@ -31,7 +37,7 @@ const DIST = 1500;
 export function makeSun(sunDir: Vector3, H: () => number) {
   // src is the Sun on the frame, 0 to 1 from the top left.
   // disc and glare are radii in frame heights.
-  const src = uniform(new Vector3()), glare = uniform(0.05), gain = uniform(1), light = uniform(new Vector3(1, 1, 1)), tint = uniform(new Vector3(1, 1, 1));
+  const src = uniform(new Vector3()), glare = uniform(0.05), gain = uniform(1), light = uniform(new Vector3(1, 1, 1)), tint = uniform(new Vector3(1, 1, 1)), limb = uniform(0);
   const shade = Fn(() => {
     const s = src.xy, asp = screenSize.x.div(screenSize.y), uv = screenUV;
     const d = uv.sub(s).mul(vec2(asp, 1)).toVar(), r = length(d).toVar();
@@ -71,7 +77,10 @@ export function makeSun(sunDir: Vector3, H: () => number) {
   const dm = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending });
   const q = length(uvOf().mul(2).sub(1));
   const w = fwidth(q);
-  dm.colorNode = vec4(tint.mul(float(1).sub(smoothstep(w.negate().add(1), 1, q))), 1);
+  const dim = float(1).sub(limb.mul(float(1).sub(sqrt(max(float(1).sub(q.mul(q)), 0)))));
+  dm.colorNode = vec4(tint.mul(dim).mul(float(1).sub(smoothstep(w.negate().add(1), 1, q))), 1);
+  // A far star's disc takes Star Chart's face (bean stimming-m52e).
+  const face = makeStarFace();
   const disc = new Mesh(geometry, dm);
   disc.frustumCulled = false;
   const mesh = new Group();
@@ -79,8 +88,10 @@ export function makeSun(sunDir: Vector3, H: () => number) {
 
   const p = new Vector3(), fwd = new Vector3(), c = new Vector3(), s = new Vector3(), inv = new Matrix4();
   // Places the Sun for this frame; k is the Dev flare strength.
-  function update(camera: PerspectiveCamera, world: Object3D, au: number, air: SunAir, k: number) {
-    const a = sunAngle(au);
+  // star: a far world's own star, null for the Sun; au is the distance from it.
+  function update(camera: PerspectiveCamera, world: Object3D, au: number, air: SunAir, k: number, star: Star | null = null) {
+    const a = star ? starAngle(star, au) : sunAngle(au);
+    const h = star ? starHue(star.tK) : ONE, d = star ? starAu(star, au) : au;
     camera.getWorldDirection(fwd);
     p.copy(camera.position).addScaledVector(sunDir, 1000).project(camera);
     const x = p.x * 0.5 + 0.5, y = 0.5 - p.y * 0.5, asp = camera.aspect;
@@ -98,17 +109,24 @@ export function makeSun(sunDir: Vector3, H: () => number) {
     // The disc stands DIST away, past every world; never under 1.5 pixels.
     const px = 2 * DIST * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, H());
     disc.position.copy(camera.position).addScaledVector(sunDir, DIST);
-    disc.quaternion.copy(camera.quaternion);
+    disc.material = star ? face.material : dm;
+    if (star) {
+      // The face stands square to its own sight line, so it maps the sphere exactly.
+      disc.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+      disc.lookAt(camera.position);
+      face.update(star, au, disc.quaternion, world, sunDir);
+    } else disc.quaternion.copy(camera.quaternion);
     disc.scale.setScalar(Math.max(DIST * Math.tan(a), 1.5 * px));
     const top = Math.max(L[0], L[1], L[2], 1e-6);
-    tint.value.set(L[0] / top, L[1] / top, L[2] / top);
+    tint.value.set(h[0] * L[0] / top, h[1] * L[1] / top, h[2] * L[2] / top);
+    limb.value = star ? LIMB : 0;
     flare.visible = top > 1e-4;
     src.value.set(x, y, 0);
-    glare.value = glareOf(au);
-    gain.value = gainOf(au) * k * fade;
-    light.value.set(...L);
+    glare.value = star ? Math.min(glareOf(d), GLARE_MAX) : glareOf(au);
+    gain.value = (star ? Math.min(gainOf(d), GAIN_MAX) : gainOf(au)) * k * fade;
+    light.value.set(h[0] * L[0], h[1] * L[1], h[2] * L[2]);
   }
 
   // u is for QA.
-  return { mesh, update, u: { src, glare, gain, light, tint }, dispose: () => { material.dispose(); dm.dispose(); geometry.dispose(); } };
+  return { mesh, update, u: { src, glare, gain, light, tint, limb, face: face.u }, dispose: () => { material.dispose(); dm.dispose(); face.dispose(); geometry.dispose(); } };
 }

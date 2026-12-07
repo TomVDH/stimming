@@ -10,7 +10,8 @@ const GAP = 6, NAME_H = 13;
 // The rings' outer edge, in the world's radii: no name sits over them.
 const RING_R = 2.35;
 // Titan's haze is orange; the icy moons are near white.
-const TINT: Record<string, string> = { Titan: 'oklch(0.86 0.07 70)' };
+// Mars's moons are dark grey.
+const TINT: Record<string, string> = { Titan: 'oklch(0.86 0.07 70)', Phobos: 'oklch(0.72 0.015 55)', Deimos: 'oklch(0.72 0.015 55)' };
 const ICE = 'oklch(0.95 0.01 250)';
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

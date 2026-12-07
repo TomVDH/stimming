@@ -32,14 +32,17 @@ function plumeMaterial(U) {
     const S = r.mul(2.0).mul(thr.mul(0.55).add(0.7));
     const dk = t.div(S).sub(0.55), kc = floor(dk.add(0.5)), f = dk.sub(kc);
     const dsh = float(1.0).sub(abs(f).mul(2.6)).sub(abs(xn).mul(2.3));
-    const dia = smoothstep(0.0, 0.7, dsh).mul(smoothstep(-0.51, -0.49, kc)).mul(exp(max(kc, 0.0).mul(thr.mul(0.4).sub(0.85))))
+    // Flight (U.dia over 0): the beads fade slower down the jet.
+    const dia = smoothstep(0.0, 0.7, dsh).mul(smoothstep(-0.51, -0.49, kc)).mul(exp(max(kc, 0.0).mul(thr.mul(0.4).sub(0.85).add(U.dia.min(1.0).mul(0.3)))))
       .mul(smoothstep(0.1, 0.55, thr)).mul(tb.mul(0.5).add(0.75));
     const mouth = exp(t.div(k).mul(-3.2)).mul(core);
     // Hot yellow at the throat, orange, then violet blue down the jet.
     const cBody = mix(mix(vec3(1.0, 0.36, 0.1), vec3(0.75, 0.22, 0.5), smoothstep(0.3, 1.4, t.div(k))), vec3(0.3, 0.26, 0.95), smoothstep(1.2, 3.2, t.div(k)));
-    const col = vec3(1.0, 0.55, 0.2).mul(mouth).mul(thr.mul(1.4).add(0.8))
-      .add(cBody.mul(body).mul(along).mul(thr.mul(1.3).add(0.45)))
-      .add(vec3(1.0, 0.55, 0.28).mul(dia).mul(thr.mul(1.9).add(0.55)))
+    // Flight: a dimmer body and brighter beads, so the diamonds read.
+    const dim = float(1.0).sub(U.dia.min(1.0).mul(0.6));
+    const col = vec3(1.0, 0.55, 0.2).mul(mouth).mul(thr.mul(1.4).add(0.8)).mul(dim)
+      .add(cBody.mul(body).mul(along).mul(thr.mul(1.3).add(0.45)).mul(dim))
+      .add(vec3(1.0, 0.55, 0.28).mul(dia).mul(thr.mul(1.9).add(0.55)).mul(U.dia.mul(2.5).add(1.0)))
       .add(vec3(1.0, 0.32, 0.08).mul(exp(xn.mul(xn).mul(-0.1))).mul(0.05).mul(thr.add(0.3)).mul(exp(t.div(flame.mul(1.6)).negate())));
     // The cold lift-fan jet shows only as a faint grey sheet.
     const cold = vec3(0.05, 0.06, 0.08).mul(body).mul(thr.mul(0.7).add(0.3)).mul(0.25);
@@ -57,7 +60,7 @@ export function makePlumes(count) {
   for (let i = 0; i < count; i++) {
     const U = {
       len: uniform(4), fl: uniform(3.8), r: uniform(0.4), spread: uniform(0.11), wide: uniform(4.5), feather: uniform(0.5),
-      thr: uniform(0.5), time: uniform(0), seed: uniform(i * 17.3), cold: uniform(0), gain: uniform(1),
+      thr: uniform(0.5), time: uniform(0), seed: uniform(i * 17.3), cold: uniform(0), gain: uniform(1), dia: uniform(0),
     };
     const geo = new THREE.BufferGeometry();
     const pos = new THREE.BufferAttribute(new Float32Array((SEG + 1) * 2 * 3), 3);

@@ -54,12 +54,12 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 10 | `neon` | Shader | | `gl.js`, `output.js` | |
 | 11 | `magnet` | Scene | Map | `detail()` | |
 | 12 | `soap` | Scene | Map | `detail()`, `oklchLinear` | |
-| 13 | `glass` | Scene | | `detail()` | Bug `stimming-syu9` |
+| 13 | `glass` | Scene | | `detail()` | Bug `stimming-syu9`. TypeScript in `src/` since 2026-12-07 (`stimming-60ld`) |
 | 15 | `chladni` | Shader | | `gl.js`, `oklchLinear`, `output.js` | |
 | 16 | `pendulum` | Scene | Map | `detail()`, `oklchLinear` | |
 | 17 | `pool` | Shader | | `output.js` | TypeScript in `src/` since 2026-12-06 (`stimming-b411`) |
 | 18 | `putty` | Shader | | `noise.js` | TypeScript in `src/` since 2026-12-01 (`stimming-raux`) |
-| 19 | `scope` | Shader | | `gl.js`, `noise.js` | |
+| 19 | `scope` | Shader | | `gl.js`, `noise.js` | TypeScript in `src/` since 2026-12-06 (`stimming-00fb`) |
 | 20 | `walker` | Scene | Map | | |
 | 21 | `fire` | Compute | | | Still frame without WebGPU |
 | 22 | `rain` | Shader | | `gl.js`, `oklchLinear`, `output.js` | TypeScript in `src/` since 2026-11-30 (`stimming-c1cf`) |
@@ -73,7 +73,7 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 30 | `shadyos` | Shader | | | Docs and type check only |
 | 31 | `chamber` | Shader | | `gl.js` | Bug `stimming-yc2u` |
 | 32 | `ink` | Compute | | | Still frame without WebGPU |
-| 33 | `window` | Scene | | | |
+| 33 | `window` | Scene | | | TypeScript in `src/` since 2026-12-06 (`stimming-m93l`) |
 | 34 | `windmap` | Shader | | `gl.js`, `detail()` | |
 | 35 | `vortex` | Shader | | `gl.js`, `detail()`, `output.js`, `noise.js` | |
 | 36 | `dijkstra` | Shader | | `gl.js`, `output.js` | TypeScript in `src/` since 2026-11-30 (`stimming-i8bt`). Ported 2026-11-16 (`stimming-f4rc`): `gl.js`, `ouAces`, `ouSrgb`, `onContextLoss`, type check, toy doc. Reference port for `ouSrgb`. Bug `stimming-e94j` |

@@ -2,7 +2,7 @@
 // Run: node --test tests/deepfield-zoom.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { follow, frameAt, glideAt, createZoom, LONG, WIDE, FULL, OUT, EDGE, MIRROR, BEYOND } from '../deepfield/src/view/zoom.ts';
+import { follow, frameAt, glideAt, createZoom, CLOSE, LONG, WIDE, FULL, OUT, EDGE, MIRROR, BEYOND } from '../deepfield/src/view/zoom.ts';
 
 const stops = { long: { at: [8, 0, 0], hw: 1.4 }, wide: { at: [3, 0, 0], hw: 6.5 }, full: { at: [0, 0, 0], hw: 17.5 } };
 
@@ -84,4 +84,21 @@ test('x32, the edge and the mirrors catch the way out; a push goes on only where
   far = OUT;
   web.springTo(EDGE);
   assert.equal(web.cam.z, OUT);
+});
+
+test('past the long lens the width halves per step, down to four times closer', () => {
+  const f = frameAt(CLOSE, stops);
+  assert.deepEqual(f.at, stops.long.at);
+  assert.ok(Math.abs(stops.long.hw / f.hw - 4) < 1e-9);
+});
+
+test('the long lens catches the way in; a fresh push goes on, no closer than CLOSE', () => {
+  let t = 0;
+  const zoom = createZoom({ calm: () => true, now: () => t, later: () => 0, cancel: () => {} });
+  zoom.springTo(WIDE);
+  t += 1000;
+  zoom.zoomBy(-2);
+  assert.equal(zoom.cam.z, LONG);
+  for (let i = 0; i < 12; i++) { t += 1000; zoom.zoomBy(-1); }
+  assert.equal(zoom.cam.z, CLOSE);
 });

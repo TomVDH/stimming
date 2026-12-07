@@ -7,6 +7,8 @@
   ],
   "note": "Tom, 2026-11-15: a toy has Current, a Shaded object (A) and an Isometric block (D). Isometric block is the one alt style for any new icon. The sheet (icons/sheet.html) shows those three.",
   "toys": {
+    "albedo": { "pick": "A", "spike": "albedo-3", "note": "Tom picked A of spike albedo-3 (2026-12-06): \"A shaded object albedo 3\"." },
+    "flarestack": { "pick": "A", "spike": "flarestack-5", "note": "Tom picked A of spike flarestack-5 (2026-12-06: \"A\"): the rig at night, one dark steel silhouette lit by its own flare, on one wave. The pointer is the wind: the flare roars and leans to it. Its emblem is the intro logo." },
     "lathe": { "pick": "A", "spike": "lathe-1", "note": "Tom picked A of spike lathe-1 (2026-12-06: \"A is good\"): a beech spindle between the centres, half raw blank, half turned, a gouge from below. Hover runs it up; the gouge follows the pointer and cuts; curls fly." },
     "tiltmaze": { "pick": "A", "spike": "tiltmaze-1", "note": "Tom picked A of spike tiltmaze-1 (2026-12-06: \"Keep A\"): the wooden box from above with one steel ball. The pointer tilts the board." },
     "tarpwrap": { "pick": "A", "spike": "tarpwrap-1", "emblem": "A", "note": "Tom picked A of spike tarpwrap-1 (2026-11-30): the block in its white tarp, a work lamp behind it. The pointer is a gust: the sides belly, the hem waves, the lamp follows the pointer. The emblem is the white sheet with its tube bars, under the roof (Tom, 2026-11-30: \"cant see logo or intro logo yet\")." },

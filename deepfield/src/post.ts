@@ -6,12 +6,19 @@ import { Fn, float, vec2, vec3, vec4, uvec2, uint, uniform, texture, uv, screenC
 import { HalfFloatType, NodeMaterial, QuadMesh, RenderPipeline, RenderTarget, Vector2 } from 'three/webgpu';
 import type { PerspectiveCamera, Scene, WebGPURenderer } from 'three/webgpu';
 import { reduced } from '../../shared/stim.js';
+import * as TSL from 'three/tsl';
+import * as GPU from 'three/webgpu';
+import { makeBand, makeProbeCam } from '../../shared/probecam-tsl.js';
+import type { BandNumbers, ProbeNumbers } from '../../shared/probecam.js';
 
 export type Post = {
   U: Record<string, { value: number }>;
   render(): void;
   setSize(): void;
   compile(): Promise<void>;
+  // The probe camera and the wavelength filter; null is off.
+  probe(n: ProbeNumbers | null): void;
+  band(n: BandNumbers | null): void;
 };
 
 const LEVELS = 5;
@@ -23,6 +30,11 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
   const ups = Array.from({ length: LEVELS - 1 }, () => target());
   const U = { bloomK: uniform(0.4), bloomT: uniform(0.55), exposure: uniform(1.1), seed: uniform(0), asp: uniform(1) };
   const tColor = texture(hdr.texture), tBloom = texture(ups[0].texture);
+  // The filter sits on the finished colour; the camera looks at the result.
+  const band = makeBand(TSL, GPU);
+  // The probe camera builds on first use.
+  let cam: ReturnType<typeof makeProbeCam> | null = null, look: ProbeNumbers | null = null;
+  const buf = new Vector2(), camSize = new Vector2();
 
   // glow.js gwDown: a 13-tap downsample with no flicker and no squares.
   const gwDown = (t, texel) => {
@@ -85,7 +97,7 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
     const n = gdHash(px.add(vec2(U.seed.mul(37), U.seed.mul(91))));
     const c3 = max(c2.mul(float(1).add(n.sub(0.5).mul(0.035).mul(mix(0.6, 1, smoothstep(0, 0.3, gdLuma(c2)))).mul(2))), 0);
     // output.js ouFilm: exposure, the film curve, sRGB, then half a step of dither.
-    const c4 = ouSrgb(ouAces(c3.mul(U.exposure)));
+    const c4 = band.node(ouSrgb(ouAces(c3.mul(U.exposure))));
     return vec4(c4.add(ouHash(px).sub(0.5).div(255)), 1);
   })();
   const pipe = new RenderPipeline(renderer, finalNode);
@@ -96,14 +108,33 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
   let seedN = 0;
   return {
     U,
+    probe(n) {
+      look = n;
+      if (!n) return;
+      cam ??= makeProbeCam(TSL, GPU, renderer);
+      cam.set(n);
+    },
+    band(n) { band.set(n); },
     render() {
+      const shoot = look && cam;
+      const now = performance.now() / 1000;
+      if (shoot) {
+        renderer.getDrawingBufferSize(buf);
+        if (!buf.equals(camSize)) { camSize.copy(buf); cam.setSize(buf.x, buf.y); }
+        // Between the camera's frames the scene does not draw: the held frame shows.
+        if (!cam.due(now)) { cam.present(); return; }
+      }
       renderer.setRenderTarget(hdr);
       renderer.render(scene, camera);
       for (let i = 0; i < LEVELS; i++) draw(downQ[i], mips[i]);
       for (let i = LEVELS - 2; i >= 0; i--) draw(upQ[i], ups[i]);
       renderer.setRenderTarget(null);
       U.seed.value = reduced() ? 0 : (seedN = (seedN + 1) % 64);
+      if (!shoot) { pipe.render(); return; }
+      renderer.setRenderTarget(cam.input);
       pipe.render();
+      renderer.setRenderTarget(null);
+      cam.render(now, reduced());
     },
     setSize() {
       renderer.getDrawingBufferSize(size);

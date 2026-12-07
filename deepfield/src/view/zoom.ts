@@ -3,6 +3,8 @@
 // z counts doublings outward: 0 is the long lens, 7 is x32.
 
 export const LONG = 0, WIDE = 1, FULL = 2, OUT = 7;
+// A second push goes past the long lens, four times closer (Tom, 2026-12-06).
+export const CLOSE = -2;
 // The web goes on past x32 to x128: the edge of what we can see (Tom, 2026-12-06).
 export const EDGE = 9;
 // A third push goes on through the hall of mirrors to x1024.
@@ -17,9 +19,10 @@ const ZOOM_T = 0.22, WEIGHT = 2;
 const ZOOM_IN = 1.18;
 // A pause near a stop settles the zoom on it.
 const NOTCH_REACH = 0.4, MAGNETS = [LONG, WIDE, FULL];
-// Sticky stops: the full view both ways; x32, the edge and the mirrors on the way out.
+// Sticky stops: the full view both ways; the long lens on the way in.
+// x32, the edge and the mirrors catch the way out.
 // Each entry: the stop, then the travel it catches (-1 in, +1 out).
-const STICKY: [number, number][] = [[FULL, -1], [FULL, 1], [OUT, 1], [EDGE, 1], [MIRROR, 1]];
+const STICKY: [number, number][] = [[LONG, -1], [FULL, -1], [FULL, 1], [OUT, 1], [EDGE, 1], [MIRROR, 1]];
 // A pause of GAP ms ends a gesture; PUSH is the travel that leaves a stop.
 const GAP = 220, PUSH = 0.25;
 // A hand gesture leads the view by three quarters of a stop at most.
@@ -59,7 +62,7 @@ export function createZoom(opts: { calm: () => boolean; max?: () => number; now?
   let settle: unknown = null;
 
   function springTo(z: number) {
-    z = clamp(z, LONG, max());
+    z = clamp(z, CLOSE, max());
     cam.glide = null;
     cam.snap = false;
     cam.to = z;
@@ -120,7 +123,7 @@ export function createZoom(opts: { calm: () => boolean; max?: () => number; now?
     const T = ZOOM_T * WEIGHT * (cam.to < cam.z ? ZOOM_IN : 1) * (cam.snap ? 0.5 : 1);
     [cam.aim, cam.va] = follow(cam.aim, cam.to, cam.va, T, dt, true);
     [cam.z, cam.v] = follow(cam.z, cam.aim, cam.v, T, dt, true);
-    cam.z = clamp(cam.z, LONG, max());
+    cam.z = clamp(cam.z, CLOSE, max());
     if (Math.abs(cam.to - cam.z) < 2e-4 && Math.abs(cam.v) < 2e-3 && Math.abs(cam.va) < 2e-3) {
       cam.z = cam.aim = cam.to; cam.v = cam.va = 0; cam.moving = false;
     }
@@ -132,12 +135,14 @@ export function createZoom(opts: { calm: () => boolean; max?: () => number; now?
 // A frame: the point the camera aims at, in the object's frame, and the half width it shows.
 export type Frame = { at: [number, number, number]; hw: number };
 
-// The frame at z: the stops blend in log width; past the full view the width doubles per step.
+// The frame at z: the stops blend in log width.
+// Past the full view and inside the long lens, the width doubles per step.
 export function frameAt(z: number, stops: { long: Frame; wide: Frame; full: Frame }): Frame {
   const seg = (a: Frame, b: Frame, k: number): Frame => ({
     at: [a.at[0] + (b.at[0] - a.at[0]) * k, a.at[1] + (b.at[1] - a.at[1]) * k, a.at[2] + (b.at[2] - a.at[2]) * k],
     hw: a.hw * Math.pow(b.hw / a.hw, k),
   });
+  if (z < LONG) return { at: stops.long.at, hw: stops.long.hw * Math.pow(2, z - LONG) };
   if (z <= WIDE) return seg(stops.long, stops.wide, clamp(z - LONG, 0, 1));
   if (z <= FULL) return seg(stops.wide, stops.full, clamp(z - WIDE, 0, 1));
   return { at: stops.full.at, hw: stops.full.hw * Math.pow(2, z - FULL) };

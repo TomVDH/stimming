@@ -8,7 +8,7 @@ import { glyph } from './glyphs.ts';
 import { CARD_STYLES } from '../../../shared/catalog/card.js';
 import { CUTS } from '../view/cuts.ts';
 import { DEV_ROWS, readRows } from '../../../shared/devrows.js';
-import { PROBE_LOOKS, probeExport, probeFlat, probeLook, probeUniforms, type ProbeNumbers } from '../../../shared/probecam.js';
+import { PROBE_BANDS, PROBE_LOOKS, bandFlat, bandUniforms, probeBand, probeExport, probeFlat, probeLook, probeUniforms, type BandNumbers, type ProbeNumbers } from '../../../shared/probecam.js';
 
 // A world's size in the tray, on a log scale of its radius.
 const sizeOf = (rKm: number) => Math.min(1, Math.max(0, 0.25 + 0.75 * (Math.log10(rKm / 6378) + 1.15) / 2.2));
@@ -18,15 +18,24 @@ const item = (id: WorldId, group = WORLDS[id].group) => {
   return { value: id, label: w.name, group, colour: w.colour, size: sizeOf(w.rKm), preview: glyph(id), aria: w.name };
 };
 const TRAY = ORDER.map(id => item(id));
-// The ribbon's items stand from the start: Earth is the one world with moons yet.
-const MOON_TRAY = [item('earth', 'World'), ...(MOONS.earth ?? []).map(id => item(id, 'Moons'))];
+// A tray fixes its items when the bar is built, so each world with moons has its own.
+// Earth's keeps the verb 'moons'; another world's is 'moons_<id>'.
+const MOON_WORLDS = Object.keys(MOONS) as WorldId[];
+const moonVerb = (w: WorldId) => w === 'earth' ? 'moons' : `moons_${w}`;
+const moonTray = (w: WorldId) => [item(w, 'World'), ...(MOONS[w] ?? []).map(id => item(id, 'Moons'))];
 
 const TURN_ICON = '<svg class="pl-turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.8v3.4h-3.4"/></svg>';
-const rateLabel = () => `${TURN_ICON}<span>${RATES.find(r => r[0] === state.rate)?.[1] ?? ''}</span>`;
-const worldLabel = () => {
-  const w = WORLDS[state.world];
+// Every speed's word stands in one cell, so the button keeps the widest's width.
+// A narrower word would re-centre the bar under the pointer.
+const rateLabel = () => `${TURN_ICON}<span class="pl-rate">${RATES.map(([id, label]) => `<span${id === state.rate ? '' : ' aria-hidden="true"'}>${label}</span>`).join('')}</span>`;
+const bodyLabel = (id: WorldId) => {
+  const w = WORLDS[id];
   return glyph(w.id, 'pl-glyph pl-bar-glyph').replace('<svg ', `<svg style="color: color-mix(in oklch, ${w.colour}, white 25%)" `) + `<span>${w.name}</span>`;
 };
+// On a moon the World word names its world, and the Moons word the moon.
+const worldLabel = () => bodyLabel(homeOf(state.world));
+const MOONS_ICON = '<svg class="pl-turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.8a8.5 8.5 0 1 0 4.7 15.4A7 7 0 0 1 15.5 3.8z"/></svg>';
+const moonsLabel = () => WORLDS[state.world].parent ? bodyLabel(state.world) : `${MOONS_ICON}<span>Moons</span>`;
 
 // The scene binds these once it stands.
 export const H = { world(_id: WorldId) {}, rate() {}, info() {}, card() {}, tray(_on: boolean) {}, escape() { return false; }, lens() {}, views() {}, zoom(_dz: number) {}, camera() {}, cut(_w: WorldId, _id: string) {}, cutStep() {}, earth() {}, moon() {}, sun() {}, post() {} };
@@ -112,6 +121,46 @@ function exportProbe() {
 
 const PROBE_OPTIONS = [{ value: 'off', label: 'Off' }, ...PROBE_LOOKS.map(l => ({ value: l.id, label: l.name }))];
 
+// The wavelength filter (Tom, 2026-12-06): its own pick, apart from the camera.
+const bandKnobs: Record<string, number> = {};
+// The picked band's numbers; null is off.
+export function bandNow(): BandNumbers | null {
+  readRows(ui, 'probeBand', bandKnobs);
+  const b = probeBand(String(ui.setting('band')?.value ?? 'off'));
+  return b ? bandUniforms(b, bandKnobs) : null;
+}
+// Each band keeps its own Dev values, as each camera does.
+const BANDS_KEY = `stimming.${TOY}.probe.bands`;
+const bandStore = (): Record<string, Record<string, number>> => {
+  try { return JSON.parse(localStorage.getItem(BANDS_KEY) ?? '{}'); } catch { return {}; }
+};
+let bandShown = 'off';
+function keepBand() {
+  if (bandShown === 'off') return;
+  readRows(ui, 'probeBand', bandKnobs);
+  const all = bandStore();
+  all[bandShown] = { ...bandKnobs };
+  try { localStorage.setItem(BANDS_KEY, JSON.stringify(all)); } catch { /* storage is optional */ }
+}
+function loadBand(id: string) {
+  const b = probeBand(id);
+  if (!b) return;
+  const own = { ...bandFlat(b), ...bandStore()[id] };
+  for (const [k, , , , , value] of DEV_ROWS.probeBand.rows) row(`probeBand.${k}`)?.set(own[k] ?? value);
+}
+function pickBand(id: string) {
+  keepBand();
+  bandShown = id;
+  row('band')?.set(id);
+  row('bandPick')?.set(id);
+  loadBand(id);
+  H.post();
+}
+// A camera's or a band's numbers with its saved Dev values, for First light.
+export const probeOf = (cam: string): ProbeNumbers | null => { const l = probeLook(cam); return l ? probeUniforms(l, knobStore()[cam] ?? {}) : null; };
+export const bandOf = (id: string): BandNumbers | null => { const b = probeBand(id); return b ? bandUniforms(b, bandStore()[id] ?? {}) : null; };
+const BAND_OPTIONS = [{ value: 'off', label: 'Off' }, ...PROBE_BANDS.map(b => ({ value: b.id, label: b.name }))];
+
 export const ui = initPage({ id: TOY, bar: {
   actions: [
     { verb: 'world', label: worldLabel(), onPress: () => tray()?.toggle(), tray: {
@@ -119,20 +168,30 @@ export const ui = initPage({ id: TOY, bar: {
       onOpen: (on: boolean) => H.tray(on),
     } },
     // A world with moons shows this; the ribbon holds the world and its moons.
-    { verb: 'moons', label: 'Moons', key: 'M', onPress: () => trayOf('moons')?.toggle(), tray: {
-      ribbon: true, title: 'Moons', options: MOON_TRAY, closeKey: 'M', get: () => state.world, onPick: (v: string) => pickWorld(v as WorldId),
+    // M opens the shown world's ribbon.
+    { verb: 'moons', label: moonsLabel(), key: 'M', onPress: () => trayOf(moonVerb(homeOf(state.world)))?.toggle(), tray: {
+      ribbon: true, title: 'Moons', options: moonTray('earth'), closeKey: 'M', get: () => state.world, onPick: (v: string) => pickWorld(v as WorldId),
       onOpen: (on: boolean) => H.tray(on),
     } },
+    ...MOON_WORLDS.filter(w => w !== 'earth').map(w => ({ verb: moonVerb(w), label: moonsLabel(), onPress: () => trayOf(moonVerb(w))?.toggle(), tray: {
+      ribbon: true, title: 'Moons', options: moonTray(w), closeKey: 'M', get: () => state.world, onPick: (v: string) => pickWorld(v as WorldId),
+      onOpen: (on: boolean) => H.tray(on),
+    } })),
     { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate() },
     { verb: 'info', label: 'Info', key: 'I', onPress: () => H.info() },
   ],
   quality: true,
   // Tom, 2026-12-06: the probe cameras are a player's setting.
+  // Tom, 2026-12-07: camera and filter start off and do not persist.
   settings: [
-    { type: 'choice', id: 'probe', label: 'Camera', hint: 'See the world through a space probe\u2019s camera.', value: 'off', persist: true,
+    { type: 'choice', id: 'probe', label: 'Camera', hint: 'See the world through a space probe\u2019s camera.', value: 'off', persist: false,
       options: PROBE_OPTIONS, onPick: (v: string) => pickProbe(v) },
+    { type: 'choice', id: 'band', label: 'Filter', hint: 'See the world in one wavelength band.', value: 'off', persist: false,
+      options: BAND_OPTIONS, onPick: (v: string) => pickBand(v) },
   ],
   dev: [
+    { type: 'choice', id: 'spinHold', group: 'Turn', label: 'Globe', hint: "Held: the globe stands still; its clock, clouds and winds run on.", value: 'turns',
+      options: [{ value: 'turns', label: 'Turns' }, { value: 'held', label: 'Held' }], onPick: () => H.camera() },
     { type: 'choice', id: 'views', group: 'Zoom', label: 'Views', hint: 'Orbit: a plain orbit and zoom. Crest: the long lens, wide and full stops.', value: 'orbit', persist: true,
       options: [{ value: 'orbit', label: 'Orbit' }, { value: 'crest', label: 'Crest' }], onPick: () => H.views() },
     // Weight 2 is the house zoom, as Star Chart's.
@@ -143,7 +202,7 @@ export const ui = initPage({ id: TOY, bar: {
       options: [{ value: 'today', label: 'Today' }, { value: 'jan', label: 'January' }, { value: 'jul', label: 'July' }], onPick: () => H.earth() },
     { type: 'slider', id: 'glint', group: 'Earth', label: 'Glint', hint: "The sea's roughness: smaller gives a tighter, brighter glint.", min: 0.05, max: 0.6, step: 0.01, value: 0.25, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'air', group: 'Earth', label: 'Air', hint: "The air's light: 1 matches the Sun's.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
-    { type: 'slider', id: 'clouds', group: 'Earth', label: 'Clouds', hint: "The clouds' thickness: 0 clears the sky; 1 is NASA's map.", min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
+    { type: 'slider', id: 'clouds', group: 'Earth', label: 'Clouds', hint: "The clouds' thickness: 0 clears the sky; 1 is twice NASA's map.", min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'aurora', group: 'Earth', label: 'Aurora', hint: "The aurora's brightness: 0 hides it.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'lightning', group: 'Earth', label: 'Lightning', hint: "The flashes' brightness: 0 hides them.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
     { type: 'slider', id: 'relief', group: 'Earth', label: 'Relief', hint: 'How strongly the mountains shade the light.', min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.earth() },
@@ -152,6 +211,7 @@ export const ui = initPage({ id: TOY, bar: {
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
       options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => H.card() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Card', hint: 'Plays the card now.', text: 'Show', onClick: () => H.card() },
+    { type: 'slider', id: 'dof', group: 'Post', label: 'Depth of field', hint: 'On a moon, its world behind goes soft; bright points open into bokeh.', min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
     { type: 'slider', id: 'split', group: 'Post', label: 'Colour split', hint: "Red and blue fringes toward the frame's edge, as a lens splits colour.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
     { type: 'slider', id: 'halation', group: 'Post', label: 'Halation', hint: 'The red glow film gives round bright light.', min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
     { type: 'slider', id: 'dirt', group: 'Post', label: 'Lens dirt', hint: "Smudges on the glass that catch the Sun's light.", min: 0, max: 4, step: 0.05, value: 1, persist: true, onInput: () => H.post() },
@@ -163,6 +223,12 @@ export const ui = initPage({ id: TOY, bar: {
     ...PROBE_MODS.flatMap(m => DEV_ROWS[m].rows.map(([id, label, min, max, step, value, hint]) => ({
       type: 'slider' as const, id: `${m}.${id}`, group: DEV_ROWS[m].group, label, hint, min, max, step, value, persist: true,
       onInput: () => { keepKnobs(); H.post(); } }))),
+    // The same pick as Settings › Filter: step the bands here to tune each.
+    { type: 'choice', id: 'bandPick', group: DEV_ROWS.probeBand.group, label: 'Filter', hint: 'The band these rows tune; each band keeps its own.', value: 'off',
+      options: BAND_OPTIONS, onPick: (v: string) => pickBand(v) },
+    ...DEV_ROWS.probeBand.rows.map(([id, label, min, max, step, value, hint]) => ({
+      type: 'slider' as const, id: `probeBand.${id}`, group: DEV_ROWS.probeBand.group, label, hint, min, max, step, value, persist: true,
+      onInput: () => { keepBand(); H.post(); } })),
     { type: 'button', id: 'probeJson', group: DEV_ROWS.probe.group, label: 'Export', hint: 'Copies and saves the camera\u2019s parameters as JSON.', text: 'JSON', onClick: () => exportProbe() },
     // Each world's camera cuts; C steps the shown world's.
     ...(Object.keys(CUTS) as WorldId[]).map(w => ({
@@ -187,6 +253,9 @@ export const ui = initPage({ id: TOY, bar: {
 shown = String(row('probe')?.value ?? 'off');
 row('probeCam')?.set(shown);
 loadKnobs(shown);
+bandShown = String(row('band')?.value ?? 'off');
+row('bandPick')?.set(bandShown);
+loadBand(bandShown);
 
 type Tray = { open(on?: boolean): void; toggle(): void; sync(): void; readonly isOpen: boolean };
 // The tray's handle comes with the Signal bar; before then there is none.
@@ -195,13 +264,16 @@ const trayOf = (verb: string): Tray | null => {
 };
 // The open tray, else the world tray.
 export function tray(): Tray | null {
-  const m = trayOf('moons');
+  const m = trayOf(moonVerb(homeOf(state.world)));
   return m?.isOpen ? m : trayOf('world');
 }
-// Moons shows only on a world that has moons.
-const syncMoons = () => { const a = ui.action('moons'); if (a) a.hidden = !MOONS[homeOf(state.world)]; };
-syncMoons();
+// Each world's Moons shows only on that world and its moons.
 const setLabel = (verb: string, html: string) => { const a = ui.action(verb); if (a) a.label = html; };
+const syncMoons = () => {
+  for (const w of MOON_WORLDS) { const a = ui.action(moonVerb(w)); if (a) a.hidden = homeOf(state.world) !== w; }
+  setLabel(moonVerb(homeOf(state.world)), moonsLabel());
+};
+syncMoons();
 
 export function pickWorld(id: WorldId) {
   if (id === state.world) return;
@@ -210,7 +282,7 @@ export function pickWorld(id: WorldId) {
   setLabel('world', worldLabel());
   syncMoons();
   trayOf('world')?.sync();
-  trayOf('moons')?.sync();
+  for (const w of MOON_WORLDS) trayOf(moonVerb(w))?.sync();
   H.world(id);
 }
 

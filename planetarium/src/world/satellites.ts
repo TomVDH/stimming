@@ -18,6 +18,11 @@ export type Sat = {
 };
 
 export const SATS: Partial<Record<WorldId, Sat[]>> = {
+  // Mars's two moons: Wikipedia, December 2026.
+  mars: [
+    { name: 'Phobos', aKm: 9375, rKm: 11.08, days: 0.31891023, inc: 1.093, albedo: 0.071, at0: 0.8 },
+    { name: 'Deimos', aKm: 23458, rKm: 6.27, days: 1.26244, inc: 0.93, albedo: 0.068, at0: 2.6 },
+  ],
   saturn: [
     { name: 'Mimas', aKm: 185539, rKm: 198.2, days: 0.942422, inc: 1.574, albedo: 0.962, at0: 0.4 },
     { name: 'Enceladus', aKm: 237948, rKm: 252.1, days: 1.370218, inc: 0.009, albedo: 1.375, at0: 2.1 },

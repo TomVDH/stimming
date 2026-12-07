@@ -26,9 +26,35 @@ const craters = (c: [number, number, number][]) =>
   c.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" stroke="${I}" stroke-width="1.8" opacity="0.55"/>`).join('');
 
 const DRAW: Record<WorldId, () => string> = {
+  // A small cratered body, a long cliff across it.
+  mercury: () => body(32, 32, 17) + craters([[39, 38, 4], [29, 44, 2.6], [43, 28, 2.2]]) + `<path d="M21 27 Q29 33 25 44" stroke="${I}" stroke-width="2" opacity="0.45"/>`,
+  // The dark Y lies on its side in the cloud deck.
+  venus: () => body(32, 32, 20) + `<path d="M17 33 H30 Q38 32 45 23 M30 33 Q38 34 45 43" stroke="${I}" stroke-width="3" opacity="0.4"/>`,
   earth: () => body(32, 32, 21),
+  // The north cap, and Valles Marineris across the middle.
+  mars: () => body(32, 32, 19) + `<ellipse cx="31" cy="15.5" rx="6.5" ry="2.4" fill="${I}" opacity="0.95"/>` + `<path d="M20 35 Q29 31.5 41 34.5" stroke="${I}" stroke-width="2.4" opacity="0.5"/>`,
+  // The Great Red Spot sits below the bands' middle.
+  jupiter: () => bands(32, 32, 22) + `<ellipse cx="38" cy="40" rx="5.5" ry="3.2" fill="${I}" opacity="0.7"/>`,
   saturn: () => ring(32, 32, 30, 8, -14, false) + bands(32, 32, 15) + ring(32, 32, 30, 8, -14, true),
+  // The ring stands near upright: the world lies on its side.
+  uranus: () => ring(32, 32, 28, 10, 76, false) + body(32, 32, 16) + ring(32, 32, 28, 10, 76, true),
+  // The dark spot, a bright cloud along its south edge.
+  neptune: () => bands(32, 32, 19) + `<ellipse cx=\"26\" cy=\"36\" rx=\"5.5\" ry=\"3\" stroke=\"${I}\" stroke-width=\"2\" opacity=\"0.85\"/>` + `<path d=\"M22 41.5 H31\" stroke=\"${I}\" stroke-width=\"1.8\" opacity=\"0.9\"/>`,
+  // The pale heart on a small dark body.
+  pluto: () => body(32, 32, 16) + `<path d="M33 40 C27 36 25 32 28 29.5 C30 28 32.5 29 33 31 C33.5 29 36 28 38 29.5 C41 32 39 36 33 40 Z" fill="${I}" opacity="0.9"/>`,
   moon: () => body(32, 32, 19) + craters([[40, 38, 4.5], [30, 45, 3], [45, 27, 2.5]]),
+  // A thin haze shell stands off the disc.
+  titan: () => `<circle cx="32" cy="32" r="23" stroke="${I}" stroke-width="1.6" opacity="0.45"/>` + body(32, 32, 19),
+  // A lump, longer than wide, with Stickney's crater at one end.
+  phobos: () => `<g transform="rotate(-24 32 32) translate(32 32) scale(1.18 0.82) translate(-32 -32)">${body(32, 32, 18)}</g>` + craters([[18.5, 38, 6.5]]),
+  // A glow round the world: it shines by its own heat.
+  kelt9b: () => `<circle cx="32" cy="32" r="27" stroke="${I}" stroke-width="3" opacity="0.3"/>` + body(32, 32, 20),
+  // A coal-dark disc in outline; a dim ember where its star stands.
+  tres2b: () => `<circle cx="32" cy="32" r="21" fill="${I}" opacity="0.1" stroke="${I}" stroke-width="2.5" stroke-opacity="0.6"/><circle cx="25" cy="27" r="6" fill="${I}" opacity="0.4"/>`,
+  // A bright disc with a glint: its clouds mirror its star.
+  ltt9779b: () => body(32, 32, 20) + `<circle cx="25" cy="25" r="3.5" fill="${I}"/>`,
+  // An egg drawn long toward its star.
+  wasp12b: () => `<ellipse cx="34" cy="32" rx="23" ry="18" fill="${I}" opacity="0.85"/><circle cx="7" cy="32" r="3" fill="${I}" opacity="0.5"/>`,
 };
 
 // A world's icon as an SVG string.

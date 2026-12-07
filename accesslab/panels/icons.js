@@ -18,7 +18,7 @@ const STYLE = `
 .ic-cards { display: flex; flex-wrap: wrap; gap: 18px; }
 .ic-round { display: block; width: 100%; height: 170px; border: 0; background: transparent; }
 .ic-round.wait { opacity: 0; height: 40px; }
-.ic-cell { position: relative; display: grid; gap: 8px; width: 128px; }
+.ic-cell { position: relative; display: grid; align-content: start; gap: 8px; width: 128px; }
 .ic-cell .box { position: relative; width: 128px; height: 128px; border-radius: var(--r-cell); overflow: hidden; background: oklch(0.12 0.01 275); }
 .ic-cell .box img { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* An earlier menu tile runs live in a snapshot of its day; the still shows until it loads. */
@@ -26,8 +26,8 @@ const STYLE = `
 .ic-cell .box.live .ic-past { opacity: 1; }
 .ic-cell .box.live img { visibility: hidden; }
 .ic-cell .box svg { width: 100%; height: 100%; }
-.ic-cell .lab { font: 800 10px/1.3 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ic-cell .lab b { color: var(--fg); }
+.ic-cell .lab { font: 700 var(--fs-label)/1.3 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
+.ic-cell .lab b { font-weight: inherit; color: var(--fg); }
 .ic-cell.keep::after { content: ""; position: absolute; left: 0; top: 132px; width: 128px; height: 3px; background: var(--acc-ink); }
 .ic-cell.cut { display: none; }
 .showcut .ic-cell.cut { display: grid; opacity: 0.35; }
@@ -41,7 +41,7 @@ const STYLE = `
 .acts .w[data-act="cut"]:hover, .acts .w[data-act="yes"] { color: var(--warn); }
 .acts .w[data-act="yes"]:hover { color: var(--bg); }
 .acts .ask { padding: 0 2px 0 11px; }
-.acts .sl { padding: 0 2px; }
+.acts .sl { padding: 0 6px; }
 /* A card shows its actions on hover or focus, or once it has a vote. */
 /* Opacity, not visibility: the keys can still reach them. */
 .ic-cell .acts { opacity: 0; }
@@ -51,33 +51,35 @@ const STYLE = `
 
 // Inside a round's frame: only this toy's cards, in one row, on no ground.
 const FONT = new URL('../../shared/fonts/IosevkaTermSlab-ExtraBold.woff2', import.meta.url).href;
+const LABEL_FONT = new URL('../../shared/fonts/B612-Bold.woff2', import.meta.url).href;
 const FRAME_CSS = `
 @font-face { font-family: "Iosevka Term Slab"; font-weight: 800; src: url(${FONT}) format("woff2"); }
+@font-face { font-family: "B612"; font-weight: 700; src: url(${LABEL_FONT}) format("woff2"); }
 html, body { background: transparent !important; }
 body { margin: 0 !important; padding: 0 0 8px !important; overflow: hidden; }
 body.every > :not(#every) { display: none !important; }
 #every { display: flex; flex-wrap: wrap; gap: 18px; align-items: start; }
-.pick2 { position: relative; display: grid; gap: 8px; width: 128px; }
+.pick2 { position: relative; display: grid; align-content: start; gap: 8px; width: 128px; }
 .pick2 > .t128, .pick2 > .t128 svg, .pick2 > .s128, .pick2 > .s128 svg { display: block !important; width: 128px !important; height: 128px !important; outline: none !important; border-radius: 14px; }
-.pick2 > p { margin: 0; color: oklch(0.64 0.02 275); font: 800 10px/1.3 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pick2 > p b { color: oklch(0.94 0.008 275); }
+.pick2 > p { margin: 0; color: oklch(0.64 0.02 275); font: 700 11px/1.3 "B612", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
+.pick2 > p b { font-weight: inherit; color: oklch(0.94 0.008 275); }
 .pick2 .emb, .pick2 .embs { display: none !important; }
 .acts { display: flex; flex-wrap: wrap; align-items: center; white-space: nowrap; margin: -6px 0 0 -11px; font: 800 12px/1 "Iosevka Term Slab", monospace; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.94 0.008 275); }
-.acts .w { appearance: none; position: relative; isolation: isolate; height: 34px; padding: 0 11px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.acts .w { appearance: none; position: relative; isolation: isolate; height: 44px; padding: 0 11px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 .acts .w::before { content: ""; position: absolute; inset: 5px 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
 .acts .w:hover::before, .acts .w[aria-pressed="true"]::before { clip-path: inset(0 0); }
 .acts .w:hover, .acts .w[aria-pressed="true"] { color: oklch(0.16 0.012 275); }
 .acts .w[data-act="cut"]:hover, .acts .w[data-act="yes"] { color: oklch(0.72 0.19 25); }
 .acts .w[data-act="yes"]:hover { color: oklch(0.16 0.012 275); }
 .acts .ask { padding: 0 2px 0 11px; }
-.acts .sl { color: oklch(0.64 0.02 275); padding: 0 2px; }
+.acts .sl { color: oklch(0.64 0.02 275); padding: 0 6px; }
 .pick2.keep::after { content: ""; position: absolute; left: 0; top: 132px; width: 128px; height: 3px; background: var(--hub-ink, #fff); }
 .pick2.cut { display: none; }
 body.showcut .pick2.cut { display: grid; opacity: 0.35; }
 .pick2 .acts { opacity: 0; }
 .pick2:is(:hover, :focus-within) .acts, .pick2 .acts:is(:has([aria-pressed="true"]), :has(.ask)), body.showcut .pick2 .acts { opacity: 1; }
 @media (hover: none) { .pick2 .acts { opacity: 1; } }
-@media (pointer: coarse) { .acts .w { height: 40px; } }
+@media (pointer: coarse) { .acts .w { height: 46px; } }
 .pick2 .pk { position: absolute; right: -2px; top: -2px; z-index: 3; padding: 4px 6px; background: var(--hub-ink, #fff); color: oklch(0.16 0.012 275); font: 800 10px/1 "Iosevka Term Slab", monospace; letter-spacing: 0.08em; text-transform: uppercase; }
 `;
 
@@ -341,6 +343,23 @@ function cutMenu() {
     ${sel} .obj { width: 100% !important; height: 100% !important; max-width: none !important; }
     ${sel} .obj svg { width: 90% !important; height: 90% !important; }
     ${sel} .obj .series, ${sel} .obj::after { display: none !important; }`;
+  if (!doc.documentElement.dataset.redraw) { doc.documentElement.dataset.redraw = '0'; redraw(doc, sel); }
+}
+// On a cold load the menu's icon import can drop, and the tile stays blank.
+// A blank tile asks for the icons again, three times at most.
+const ICON_BOOT = new URL('../shared/menu/icons-menu.js', IC).href;
+/** @param {Document} doc @param {string} sel */
+function redraw(doc, sel) {
+  setTimeout(() => {
+    const n = Number(doc.documentElement.dataset.redraw);
+    if (menuFrame?.contentDocument !== doc || doc.querySelector(`${sel} .obj svg`)?.childElementCount || n >= 3) return;
+    doc.documentElement.dataset.redraw = String(n + 1);
+    const s = doc.createElement('script');
+    s.type = 'module';
+    s.textContent = `import '${ICON_BOOT}?again=${n + 1}';`;
+    doc.head.append(s);
+    redraw(doc, sel);
+  }, 2500);
 }
 
 /** @param {string} key @param {string} inner @param {string} label @param {boolean} [picked] */

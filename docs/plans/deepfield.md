@@ -49,7 +49,7 @@ Calls in the roster (Tom can change them):
 | Input | Does |
 |---|---|
 | Tap | From the full view inward only, on the object only; empty sky does nothing; far out a tap does nothing. The event for the object's kind starts where the hand is (table below). Up to 8 events at once; one more tap does nothing until one ends. Hover brightens the target; press and hold swells it; the event goes on release, as Star Chart |
-| Drag | Tilts the object up to 18 degrees each way through a critically damped follower; it eases home in about 2 s, with no overshoot. The long lens holds still |
+| Drag | A galaxy swivels to edge-on and past it, 90 degrees each way, and turns about its own axis; it stays where it is left, and a double click brings back the catalog view (Tom: "allow us to swivel to their sides too", 2026-12-06). The cosmic web tilts up to 18 degrees each way through a critically damped follower and eases home in about 2 s, with no overshoot. The long lens holds still |
 | Zoom (wheel, pinch, - and =) | One zoom through four stops: long lens, wide, full, pull back to x32. Star Chart's followers, magnet notches, sticky stops and the house Zoom weight. The wheel direction is inverted, as Star Chart |
 | L | Glides to the next stop: long lens, full, wide |
 | Object (bar, O) | Opens the tray: one ribbon on `shared/signal-tray.ts`, the groups above. The button shows the object's glyph and name. `[` and `]` step objects |
@@ -241,7 +241,7 @@ Tom: "have the cosmic web zoom out a little more -- after -- go to zany, interpr
 | 14 | Deep science | Inside a black hole | Our ball sits inside the horizon of a black hole in a larger universe |
 | 15 | Deep science | Cycles of aeons | An older, faded universe behind ours; its warm rings print on our first light (Penrose) |
 
-Pairs, in build order (a call): 11 and 6, 13 and 9, 12 and 7, 14 and 2, 15 and 10, 8 and 4, 1 and 5, then 3.
+Pairs, in build order (a call): 11 and 6, 13 and 9, 12 and 7, 14 and 2, 15 and 10, 8 and 4, then 3. Tom held 1 and 5 back ("do toy desk -- not turtles"); they are not built.
 - It is an ultra egg of the cosmic web only.
 
 ## Later: First Light (Tom, 2026-12-06)
