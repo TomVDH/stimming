@@ -1000,7 +1000,7 @@ function usePreset(p) {
 }
 function tags() {
   const cmp = mode === 'bench' && tab === 'tune' ? cmpNow() : null;
-  $('tagA').textContent = cmp ? nameOf(BENCH[benchId].file, cmp) : 'Toy · ' + preset.a;
+  $('tagA').textContent = cmp ? BENCH[benchId].compare?.find(c => c[0] === cmp)?.[1] ?? nameOf(BENCH[benchId].file, cmp) : 'Toy · ' + preset.a;
   $('tagB').textContent = cmp ? rightName() : 'Shared · ' + (bMode === 'three' ? (preset.pass ? 'gradePass()' : preset.b) + ' · three.js' : preset.b);
   $('split').style.left = split * 100 + '%';
   const off = cmp ? false : vMode !== 0 || mode !== 'check';
@@ -1592,7 +1592,7 @@ bval.gobo.call = 'shadow';
 for (const [id, b] of Object.entries(BENCH)) if (b.wires) bval[id].sem = Object.fromEntries(Object.entries(DEV_WIRES[b.wires]).map(([c, w]) => [c, Object.fromEntries(w.rows.map(([k, , , , , d]) => [k, d]))]));
 // The post cards switch each part of the chain on the picture.
 const postOn = { glow: true, grade: true, output: true };
-const postNow = () => (BENCH[benchId]?.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...postOn } : POST);
+const postNow = () => (BENCH[benchId]?.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...postOn } : { ...POST, ...BENCH[benchId]?.postK });
 // A bench knob carries the toys' value under its own name.
 // A toy id whose card call has another name.
 const CALL_OF = { trainride: 'train' };
@@ -1620,12 +1620,15 @@ const cmpOf = {};
 const cmpNow = () => { const m = BENCH[benchId]; return m && !m.gpu && !m.own ? cmpOf[benchId] ?? null : null; };
 // The right side's name: the card's toy call, or the knobs.
 function rightName() {
-  const m = BENCH[benchId], c = bval[benchId].call;
+  const m = BENCH[benchId], c = bval[benchId].call, pc = m.compare?.find(x => x[0] === cmpNow());
+  if (pc?.[3]) return pc[3];
   return m.wires && c && c !== 'roots' ? m.calls.find(x => x[0] === c)?.[1] ?? 'Knobs' : 'Knobs';
 }
 // A copy of the card's values, set to one toy, as a row click would set them.
 function valuesFor(id, toy) {
-  const m = BENCH[id], v = structuredClone(bval[id]), k = callOf(id, toy);
+  const m = BENCH[id], v = structuredClone(bval[id]), pc = m.compare?.find(c => c[0] === toy);
+  if (pc) return Object.assign(v, pc[2]);
+  const k = callOf(id, toy);
   if (k) v.call = k;
   else {
     if (m.wires) v.call = 'roots';
@@ -1654,7 +1657,7 @@ function drawBench() {
   const cmp = cmpNow();
   if (cmp) {
     const vA = valuesFor(benchId, cmp);
-    const postA = pm.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...vA, ...postOn } : POST;
+    const postA = pm.post ? { ...bval.glow, ...bval.grade, ...bval.output, ...vA, ...postOn } : postNow();
     B.draw(benchId, vA, w, h, pfT, postA, src);
   }
   B.draw(benchId, bval[benchId], w, h, pfT, postNow(), src, cmp ? Math.round(split * w) : 0);
@@ -1728,11 +1731,12 @@ function benchPanel() {
   card.innerHTML = `<div class="head"><span>${m.name}</span><small>shared/${m.file}</small></div>`;
   // Compare: pick a toy for the left of the split.
   const cmpToys = (TOYS[m.file]?.users ?? []).filter(u => ctx.can(u.id, TOYS[m.file]));
-  if (!m.gpu && !m.own && cmpToys.length) {
+  const cmpOwn = m.compare ?? [];
+  if (!m.gpu && !m.own && (cmpToys.length || cmpOwn.length)) {
     const row = document.createElement('label');
     row.className = 'row wide';
     const cur = cmpOf[benchId] ?? '';
-    row.innerHTML = `<span>Compare</span><select><option value="">Off</option>${cmpToys.map(u => `<option value="${u.id}"${u.id === cur ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}</select>`;
+    row.innerHTML = `<span>Compare</span><select><option value="">Off</option>${cmpOwn.map(([k, n]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}${cmpToys.map(u => `<option value="${u.id}"${u.id === cur ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}</select>`;
     row.querySelector('select').addEventListener('change', e => { cmpOf[benchId] = e.target.value || null; tags(); touch(); });
     card.append(row);
   }

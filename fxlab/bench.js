@@ -97,6 +97,8 @@ export const BENCH = {
   // The call shows the shadow alone, or on a plaster wall.
   // groups put a heading over each run of knobs.
   gobo: { name: 'Gobo', file: 'gobo.js', anim: true, calls: [['shadow', 'Shadow'], ['lit', 'Lit wall']],
+    // The card draws the clean filter; Compare puts the toy's own on the left.
+    compare: [['orig', 'Original filter', { filter: 'v1' }, 'Clean filter']], postK: { grain: 0.004 },
     groups: [['Shadow', 'cover'], ['Sun', 'az'], ['Wind', 'breeze'], ['View', 'span']], knobs: [
       ['cover', 'Leaf cover', 0.3, 1.6, 0.01, 1], ['soft', 'Softness', 0.2, 3, 0.01, 1],
       ['depth', 'Depth', 0, 1, 0.01, 1], ['size', 'Sun size', 0.25, 4, 0.01, 1],
@@ -606,7 +608,7 @@ export async function bench(gl) {
         const dt = Math.min(0.1, Math.max(0, t - goboClock));
         goboClock = t;
         wind.advance(dt, { amb: v.breeze, right: goboWall.x + goboWall.w + 6 });
-        gobo.render({ br: wind.pack(), pt: wind.pt, pf: wind.pf, taps: v.taps, sun: goboSun(v.az, v.el, v.size), soft: v.soft, depth: v.depth });
+        gobo.render({ br: wind.pack(), pt: wind.pt, pf: wind.pf, taps: v.taps, sun: goboSun(v.az, v.el, v.size), soft: v.soft, depth: v.depth, filter: v.filter ?? 'clean' });
         const g = P.gobo, r = gobo.rect;
         gl.useProgram(g.p);
         bind(gl, g, 'uFar', 0, gobo.far);

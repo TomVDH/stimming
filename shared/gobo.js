@@ -427,12 +427,13 @@ void main() {
 
 // The sun's disc on the surface, an ellipse, with limb darkening.
 // Equal-area taps on a golden-angle spiral.
+// uLod above 0 reads each tap from a mip as wide as the gap between taps.
 const BLUR_FS = `${HEAD}
 in vec2 vUv;
 uniform sampler2D uSrc, uPrev;
 uniform vec2 uMaj, uMin;
 uniform int uN;
-uniform float uPrevK;
+uniform float uPrevK, uLod;
 out vec4 o;
 void main() {
   vec3 acc = vec3(0.0);
@@ -442,7 +443,7 @@ void main() {
     float r = sqrt((float(i) + 0.5) / float(uN)), a = float(i) * 2.39996323;
     vec2 d = uMaj * (r * cos(a)) + uMin * (r * sin(a));
     float w = 1.0 - 0.6 * (1.0 - sqrt(max(0.0, 1.0 - r * r)));
-    acc += texture(uSrc, vUv + d).rgb * w;
+    acc += (uLod > 0.0 ? textureLod(uSrc, vUv + d, uLod) : texture(uSrc, vUv + d)).rgb * w;
     ws += w;
   }
   vec3 T = acc / ws;
@@ -465,7 +466,9 @@ vec3 goboT(sampler2D far, sampler2D near, vec4 rect, vec2 p) {
 const MARGIN = 0.16;
 
 /**
- * The leaf pass and the sun-disc blur, on RGBA8 masks.
+ * The leaf pass and the sun-disc blur.
+ * Filter 'v1' is Leaf shadows' own: RGBA8 masks, taps at full detail.
+ * Filter 'clean': half-float masks, and taps from mips, so a soft shadow has no speckle.
  * Far layers (taps above 0) blur and multiply in order into gobo.far.
  * Near layers (taps 0) draw their own penumbra into gobo.near.
  * @param {WebGL2RenderingContext} gl
@@ -498,47 +501,67 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
   let vaos = build(tree);
   const drop = () => { for (const v of vaos) { gl.deleteVertexArray(v.vao); gl.deleteBuffer(v.buf); } };
 
-  /** @type {any[]} */
-  let masks = [], blurs = [];
-  /** @type {any} */
-  let near = null;
-  let rect = { x: 0, y: 0, w: 1, h: 1 };
+  /** @typedef {{ masks: any[], blurs: any[], near: any }} GoboSet */
+  /** @type {Record<string, GoboSet>} One set of masks per filter, made on first use. */
+  let sets = {};
+  /** @type {GoboSet | null} The set the last render() drew. */
+  let last = null;
+  let rect = { x: 0, y: 0, w: 1, h: 1 }, pxM = 0;
   // A white 4 x 4 mask stands in when no layer is near.
-  const white = () => { const t = target(gl, 4, 4, { format: gl.RGBA8 }); to(gl, t); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); return t; };
+  /** @param {number} format */
+  const white = format => { const t = target(gl, 4, 4, { format }); to(gl, t); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); return t; };
+  /** @param {string} f */
+  const make = f => {
+    const clean = f === 'clean', format = clean ? gl.RGBA16F : gl.RGBA8;
+    const masks = layers.map(L => {
+      const mw = Math.max(4, Math.round(rect.w / pxM * L.scale)), mh = Math.max(4, Math.round(rect.h / pxM * L.scale));
+      return target(gl, mw, mh, { format, mips: clean && L.taps > 0 });
+    });
+    const blurs = far.map(i => target(gl, masks[i].w, masks[i].h, { format }));
+    return { masks, blurs, near: nearAt < 0 ? white(format) : masks[nearAt] };
+  };
+  const freeAll = () => {
+    for (const st of Object.values(sets)) {
+      [...st.masks, ...st.blurs].forEach(t => t && free(gl, t));
+      if (nearAt < 0 && st.near) free(gl, st.near);
+    }
+    sets = {}; last = null;
+  };
 
   const g = {
     /** The far mask, blurred and multiplied. */
-    get far() { return blurs[blurs.length - 1]; },
+    get far() { return last && last.blurs[last.blurs.length - 1]; },
     /** The near mask, crisp to its own penumbra. */
-    get near() { return near; },
+    get near() { return last && last.near; },
     /** The masks' lower-left corner and size, in metres. */
     get rect() { return rect; },
     /**
      * Sizes the masks to the view.
      * @param {{ x: number, y: number, w: number, h: number }} v The view in metres.
-     * @param {number} pxM Metres a canvas pixel.
+     * @param {number} m Metres a canvas pixel.
      */
-    resize(v, pxM) {
-      [...masks, ...blurs].forEach(t => t && free(gl, t));
-      if (nearAt < 0 && near) free(gl, near);
+    resize(v, m) {
+      freeAll();
       rect = { x: v.x - MARGIN, y: v.y - MARGIN, w: v.w + 2 * MARGIN, h: v.h + 2 * MARGIN };
-      masks = layers.map(L => {
-        const mw = Math.max(4, Math.round(rect.w / pxM * L.scale)), mh = Math.max(4, Math.round(rect.h / pxM * L.scale));
-        return target(gl, mw, mh, { format: gl.RGBA8 });
-      });
-      blurs = far.map(i => target(gl, masks[i].w, masks[i].h, { format: gl.RGBA8 }));
-      near = nearAt < 0 ? white() : masks[nearAt];
+      pxM = m;
+      // The first set: so far and near are bound before the first render().
+      sets.v1 = make('v1');
+      last = sets.v1;
     },
     /**
      * Draws the masks.
      * br: wind.pack(). pt, pf: the wind's phases. taps: 0 to 1 scales the blur taps.
      * sun: a goboSun() for this frame, in place of the one given at build.
      * soft: scales each layer's distance for the blur. depth: 0 to 1, the light a leaf stops.
+     * filter: 'v1' (the default) or 'clean'.
      * only: one layer index, for a check.
-     * @param {{ br: Float32Array, pt: number, pf: number, taps?: number, sun?: ReturnType<typeof goboSun>, soft?: number, depth?: number, only?: number }} s
+     * @param {{ br: Float32Array, pt: number, pf: number, taps?: number, sun?: ReturnType<typeof goboSun>, soft?: number, depth?: number, filter?: string, only?: number }} s
      */
     render(s) {
-      if (!masks.length) return;
+      if (!pxM) return;
+      const f = s.filter === 'clean' ? 'clean' : 'v1', clean = f === 'clean';
+      const st = sets[f] ??= make(f), { masks, blurs, near } = st;
+      last = st;
       const sn = s.sun ?? sun, soft = s.soft ?? 1, k = s.depth ?? 1;
       // Depth 1 keeps the leaf colour exact.
       const tauK = k === 1 ? tau : tau.map(x => 1 - (1 - x) * k);
@@ -569,6 +592,8 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, vaos[i].count);
       });
       gl.disable(gl.BLEND);
+      // Clean: each far mask gets its mips, so a tap can read an average.
+      if (clean) for (const i of far) { gl.bindTexture(gl.TEXTURE_2D, masks[i].tex); gl.generateMipmap(gl.TEXTURE_2D); }
 
       // The far layers: each blurs by its disc, times the one before.
       const b = P.blur;
@@ -581,7 +606,11 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
         gl.uniform1f(b.u.uPrevK, k ? 1 : 0);
         gl.uniform2f(b.u.uMaj, sl[0] * rj / rect.w, sl[1] * rj / rect.h);
         gl.uniform2f(b.u.uMin, -sl[1] * rn / rect.w, sl[0] * rn / rect.h);
-        gl.uniform1i(b.u.uN, Math.max(8, Math.round(layers[li].taps * (s.taps ?? 1))));
+        const n = Math.max(8, Math.round(layers[li].taps * (s.taps ?? 1)));
+        gl.uniform1i(b.u.uN, n);
+        // The gap between taps, in mask texels, sets the mip.
+        const mw = masks[li].w / rect.w, gap = Math.sqrt(rn * mw * rj * mw * Math.PI / n);
+        gl.uniform1f(b.u.uLod, clean ? Math.max(0, Math.log2(gap)) : 0);
         tri(gl, blurs[k]);
       });
     },
@@ -592,9 +621,7 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
     setTree(t) { drop(); vaos = build(t); },
     /** Frees the masks and the buffers. */
     dispose() {
-      [...masks, ...blurs].forEach(t => t && free(gl, t));
-      if (nearAt < 0 && near) free(gl, near);
-      masks = []; blurs = []; near = null;
+      freeAll();
       drop();
       gl.deleteVertexArray(empty);
       gl.deleteProgram(P.leaf.p);
