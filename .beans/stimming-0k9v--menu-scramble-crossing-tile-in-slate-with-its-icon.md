@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T03:52:52Z
-updated_at: 2026-12-07T03:59:17Z
+updated_at: 2026-12-07T03:59:56Z
 parent: stimming-kdwr
 ---
 
@@ -14,3 +14,5 @@ Tom, 2026-12-06: 'Zebra X tile'. The icon is a block of junction at 30 degrees: 
 - [x] Tile in Slate
 - [x] Icon in the menu's language, live under the pointer
 - [ ] Tom runs tools/favicons.mjs for the favicon
+
+Tom, 2026-12-06, on the icon: 'Keep it'.
