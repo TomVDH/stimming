@@ -253,6 +253,8 @@ try {
   // Tom, 2026-12-07: "just like with star chart -- there is a fade to black".
   const DIP_DOWN = 400, DIP_UP = 1100;
   let dip: ReturnType<typeof setTimeout> | undefined;
+  // A cut on another world waits for the swap and takes the intro's place.
+  let afterDip: (() => void) | null = null;
   const fadeTo = (on: boolean, ms: number) => {
     canvas.style.transition = `opacity ${ms}ms ${on ? 'ease-out' : 'ease-in'}`;
     canvas.style.opacity = on ? '' : '0';
@@ -262,16 +264,19 @@ try {
     first.stop();
     fadeTo(false, DIP_DOWN);
     clearTimeout(dip);
+    afterDip = null;
     dip = setTimeout(() => {
+      dip = undefined;
       swap(state.world);
       // The world's own intro, if any, puts its camera and filter back on.
       filtersOff();
       // The eye starts far out and square, as at boot.
       Object.assign(rig.cam, { z: Z_MAX, aim: Z_MAX, to: Z_MAX, v: 0, va: 0, moving: false, glide: null });
       Object.assign(rig.turn, { yaw: 0, goalY: 0, vy: 0, pitch: 0, goalP: 0, vp: 0, roll: 0, moving: false, homing: false });
-      const ms = glideOf(state.world);
-      rig.glideIn(ms);
-      first.start(state.world, ms);
+      const then = afterDip;
+      afterDip = null;
+      if (then) then();
+      else { const ms = glideOf(state.world); rig.glideIn(ms); first.start(state.world, ms); }
       fadeTo(true, DIP_UP);
       loop.wake();
     }, DIP_DOWN);
@@ -307,7 +312,11 @@ try {
   H.cut = (w, id) => {
     const c = CUTS[w]?.find(k => k.id === id);
     if (!c) { leaveCut(); return; }
-    if (state.world !== w) { pickWorld(w); ui.setting(`cut_${w}`).set(id, false); }
+    if (state.world !== w) {
+      pickWorld(w);
+      ui.setting(`cut_${w}`).set(id, false);
+      if (dip !== undefined) { afterDip = () => H.cut(w, id); return; }
+    }
     unhold();
     cut = c;
     // A probe cut holds the intro's photo: home zoom, its pose, its probe.
