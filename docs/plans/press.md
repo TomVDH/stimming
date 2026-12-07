@@ -56,7 +56,9 @@ Also: `toys.json` entry with `"slate": true`, `docs/toys/press.md` from `_templa
 
 1. **Scaffold and the can.** Page, shell, bar, camera, Dev POV rows. A grey block press. Hold to drive the ram; a plain can resists, folds ring by ring and stays crushed.
 2. **The gauge.** A pressure gauge on the press: the needle climbs, drops when the thing gives, pegs when it is solid.
-3. **The press.** Steel frame, the cylinder and rod, a chrome ram face, a worn bed plate. One lamp, a dim shop.
+3. **The press.** PBR like Bread Machine and Lathe (Tom, 2026-12-06). Two passes:
+   - 3a. Painted frame, hard-chrome columns and rod, ground ram face, a worn bed plate, the gauge hose.
+   - 3b. One lamp, a dim shop.
 4. **The tray and the wood block.** A tray of things in the bar. A wood block splits along its grain with a crack line and splinters.
 5. **The rubber ball.** It squashes flat, holds, then bursts.
 6. **The glass.** It holds, then shatters to shards and dust on the bed.

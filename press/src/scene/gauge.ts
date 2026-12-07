@@ -2,7 +2,7 @@
 // The needle follows the force on a damped spring, so it kicks when a thing gives.
 import {
   BoxGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, Group, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, TorusGeometry,
+  MeshPhysicalMaterial, MeshStandardMaterial, SRGBColorSpace, TorusGeometry,
 } from 'three';
 import { reduced } from '../../../shared/stim.js';
 import { room } from '../env.ts';
@@ -53,7 +53,7 @@ function face() {
 }
 
 const R = 0.26;
-const steel = new MeshStandardMaterial({ color: 0x3c4046, roughness: 0.35, metalness: 0.9, envMap: room });
+const steel = new MeshPhysicalMaterial({ color: 0x3c4046, roughness: 0.3, metalness: 0.9, clearcoat: 0.3, envMap: room, envMapIntensity: 0.8 });
 export const gauge = new Group();
 // The case, its bezel and the dial face.
 const shell = new Mesh(new CylinderGeometry(R + 0.03, R + 0.03, 0.1, 48), steel);
@@ -71,8 +71,8 @@ blade.position.y = R * 0.32;
 const hub = new Mesh(new CylinderGeometry(0.025, 0.025, 0.02, 20), new MeshStandardMaterial({ color: 0x1c1c1c, roughness: 0.5 }));
 hub.rotation.x = Math.PI / 2;
 needle.add(blade, hub);
-// The glass: a faint reflection only.
-const glass = new Mesh(new CircleGeometry(R + 0.01, 64), new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.06, depthWrite: false }));
+// The glass: clear, with a soft reflection of the room.
+const glass = new Mesh(new CircleGeometry(R + 0.01, 64), new MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, roughness: 0.04, metalness: 0, clearcoat: 1, envMap: room, envMapIntensity: 1.2, depthWrite: false }));
 glass.position.z = 0.075;
 glass.userData.noShadow = true;
 // The strap ties the case to the column behind it.

@@ -29,7 +29,9 @@ Each thing fails its own way. The first thing is a drink can: it folds ring by r
 
 - Front on, a little from above. The bed, the thing and the ram face fill the frame.
 - The gauge reads 0 to 400 bar; the press limit is 350 bar, in the red. The needle kicks back when a thing gives.
-- Plan: `docs/plans/press.md`. Step 1 is grey blocks; real materials come in step 3.
+- PBR like Bread Machine and Lathe (Tom, 2026-12-06): maps drawn per pixel, physical materials, clear coat on the paint.
+- Paint: a deep worn blue, chipped to bare steel on the edges. Columns and rod: hard chrome. Bed: ground steel, an oil ring in the middle, rust at the rim.
+- Plan: `docs/plans/press.md`.
 
 ## Controls
 
@@ -87,7 +89,8 @@ None.
 | `src/can.ts` | | Can load curve and fold layout |
 | `src/thing.ts` | | The thing on the bed and the press state |
 | `src/scene/canmesh.ts` | | The can mesh |
-| `src/scene/frame.ts` | | The press in grey blocks |
+| `src/scene/frame.ts` | | The press: base, bed, columns, crown, cylinder, ram, gauge hose |
+| `src/scene/finish.ts` | | PBR maps per face: paint, ground and chrome steel, the bed top |
 | `src/scene/gauge.ts` | | The pressure gauge: dial face drawn in a canvas, needle on a damped spring |
 <!-- /gen:files -->
 
@@ -96,7 +99,7 @@ None.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Shadow | Key light map | Depth | Shadows of the press and the can |
-| Main | Canvas | `MeshStandardMaterial` | The scene, ACES tone mapping |
+| Main | Canvas | `MeshPhysicalMaterial` with colour, ORM and bump maps from `finish.ts` | The scene, ACES tone mapping |
 
 ### Uniforms
 
@@ -114,7 +117,7 @@ None.
 | Slow-frame step | None |
 | Idle | The loop stops when the ram and the gauge needle are still |
 | Reduced motion | The gauge needle is critically damped: no overshoot |
-| Start-up | Shell default |
+| Start-up | The PBR maps draw per pixel before the first frame; first frame about 0.9 s in the pane |
 | Measured | Not yet |
 
 ## State and storage
