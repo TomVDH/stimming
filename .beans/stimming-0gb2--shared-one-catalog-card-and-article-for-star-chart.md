@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T06:04:42Z
-updated_at: 2026-12-07T06:26:00Z
+updated_at: 2026-12-07T06:32:25Z
 parent: stimming-f492
 ---
 
@@ -19,7 +19,7 @@ Star Chart ports first with no visible change. Planetarium, then Deep Field, fol
 - [x] Kit: the size chart and the constellation chart
 - [x] Star Chart runs on the kit; DOM and computed styles match the old build
 - [x] Docs: `shared/AGENTS.md`, `docs/toys/starchart.md`
-- [ ] Planetarium ports; Tom judges
+- [x] Planetarium ports; Tom judges (2026-12-06: "Good, commit")
 - [ ] Deep Field adopts; Tom judges
 
 ## Plan
@@ -40,3 +40,8 @@ Star Chart ports first with no visible change. Planetarium, then Deep Field, fol
 - Proof: old and new side by side in one page, every element compared (tag, attributes, text, box, every computed style). 12 cards (Vega, the Sun, Sagittarius A*, Betelgeuse in three styles) and 8 articles match; the only difference is the stamp keyframe name.
 - `starchart/info.js` gives the star values and keeps the toy calls; `card.js`, `article.js`, `marks.js` and their CSS are gone.
 - The type trials in `accesslab/` follow the move.
+
+## Planetarium port (2026-12-06)
+
+- `planetarium/src/ui/info.ts` uses the kit card and article; the orbit mark is the figure on top, scaled to 72 and 88 px, its label as the aria-label.
+- `card-v1` and `article-v1` are gone; `Compare.glyph` is text only.

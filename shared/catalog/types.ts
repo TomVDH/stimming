@@ -24,8 +24,8 @@ export interface CatalogFact {
 
 // The body every object stands beside on the card: the Sun, Earth, the Milky Way.
 export interface Compare {
-  // A text character, or a small drawn mark.
-  glyph: string | SVGElement;
+  // A text character, such as ☉ or ⊕.
+  glyph: string;
   name: string;
 }
 

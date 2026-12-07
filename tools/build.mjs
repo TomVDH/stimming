@@ -98,7 +98,7 @@ const menuEntries = ['shared/menu/icons/kit.ts', 'shared/menu/icons/mount.ts', '
 // Shared FX modules in TypeScript build with the menu sources.
 menuEntries.push('shared/volnoise.ts', 'shared/three-post.ts', 'shared/clouddeck.ts', 'shared/probecam.ts', 'shared/probecam-tsl.ts');
 // The catalog kit for the space band builds with them too.
-menuEntries.push('shared/catalog/format.ts', 'shared/catalog/marks.ts', 'shared/catalog/card.ts', 'shared/catalog/article.ts', 'shared/catalog/card-v1.ts', 'shared/catalog/article-v1.ts', 'shared/catalog/rail.ts', 'shared/catalog/clock.ts');
+menuEntries.push('shared/catalog/format.ts', 'shared/catalog/marks.ts', 'shared/catalog/card.ts', 'shared/catalog/article.ts', 'shared/catalog/rail.ts', 'shared/catalog/clock.ts');
 const builds = [
   { entryPoints: menuEntries.map(p => join(root, p)), outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,

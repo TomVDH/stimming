@@ -24,7 +24,7 @@ A tap starts the world's own weather. A drag orbits the world and the wheel zoom
 - The MVP is Earth with the Moon as its sub-view, and Saturn. Plan: `docs/plans/planetarium.md`.
 - Moons are sub-views of their world, never tray entries.
 - Both backends draw the same picture: check `?gl` and `?gpu`. No compute in the MVP.
-- The card, article, zoom rail and turn clock come from `shared/catalog/` (bean `stimming-2gks`). The renderer, weather, tray glyphs and orbit mark stay in the toy.
+- The card, article, zoom rail and turn clock come from `shared/catalog/` (bean `stimming-2gks`). The card and the article are Star Chart's (bean `stimming-0gb2`; Tom, 2026-12-06: "Good, commit"): the orbit mark on top (72 px on the card, 88 in the article, its distance as its label for screen readers), the name, the type and place ("Hot Jupiter / round TrES-2"), the ⊕ size chart under them with the radius row left out, the readouts; the article in Star Chart's order. The renderer, weather, tray glyphs and orbit mark stay in the toy.
 - Each downloaded map needs Tom's yes (file, source, size, licence) and a `CREDITS.md` row.
 - S tier: the S tier size budget applies (`AGENTS.md`, hard rule 12).
 
@@ -100,8 +100,8 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `shared/stim.js` | `initPage`, `whenVisible`, `reduced`, `onReducedChange`, `oklchLinear`, `stage`, `pageReady` |
 | `shared/intro.js` | `intro` |
 | `shared/detail.js` | `detail` |
-| `shared/catalog/card-v1.js` | `makeCard`, `CARD_STYLES` (the older card, until Planetarium moves to `card.js`) |
-| `shared/catalog/article-v1.js` | `makeArticle` (the older article, until Planetarium moves to `article.js`) |
+| `shared/catalog/card.js` | `makeCard`, `CARD_STYLES` |
+| `shared/catalog/article.js` | `makeArticle` |
 | `shared/catalog/clock.js` | `makeClock` |
 | `shared/catalog/rail.js` | `makeRail` |
 <!-- /gen:shared -->
@@ -169,8 +169,8 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `maps/` | 6.6 MB | Earth's, the Moon's and Mars's maps, 4096 × 2048 WebP; Earth's clouds 2048 × 1024; Jupiter's 3600 × 1800; Titan's 2048 × 1024 (`CREDITS.md`) |
 | `src/ui/bar.ts` | 159 | The bar, the Moons tray, the keys, the camera's, the cuts' and the card's Dev rows |
 | `src/ui/glyphs.ts` | 37 | The tray icons |
-| `src/ui/info.ts` | 47 | The card, the article and the turn clock from the catalog kit |
-| `src/ui/orbit.ts` | 51 | The card's orbit mark: the planets' orbits on a log scale, this body's lit |
+| `src/ui/info.ts` | 66 | The card, the article and the turn clock from the catalog kit |
+| `src/ui/orbit.ts` | 51 | The orbit mark on the card and the article: the planets' orbits on a log scale, this body's lit |
 | `src/ui/farorbit.ts` | 36 | A far world's orbit mark: its star at true scale, its one orbit |
 | `src/ui/points.ts` | 112 | Moons as lit dots with small names over the stage, on the pull back only |
 | `src/facts.ts` | 41 | What the card and the article say: Earth, Jupiter, Saturn, Uranus, the Moon |
