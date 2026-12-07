@@ -170,6 +170,26 @@ float cells(vec3 p) {
 }
 `;
 
+/* ---------- the star surface's still fields, baked per star ---------- */
+// Four fbm fields hang on the surface point alone: two warp axes, two filament fields.
+// A 512 cube map in half floats holds them; the sky pass reads it.
+const SB_N = 512;
+const SBAKE = `${HEAD}
+uniform int uFace;
+uniform float uTexY;
+out vec4 o;
+${NOISE}
+void main() {
+  vec2 st = gl_FragCoord.xy / ${SB_N}.0 * 2.0 - 1.0;
+  // The GL cube faces in order: +X, -X, +Y, -Y, +Z, -Z.
+  vec3 d = uFace == 0 ? vec3(1.0, -st.y, -st.x) : uFace == 1 ? vec3(-1.0, -st.y, st.x)
+         : uFace == 2 ? vec3(st.x, 1.0, st.y) : uFace == 3 ? vec3(st.x, -1.0, -st.y)
+         : uFace == 4 ? vec3(st.x, -st.y, 1.0) : vec3(-st.x, -st.y, -1.0);
+  vec3 q = normalize(d);
+  vec3 wq = q * uTexY * 1.6;
+  o = vec4(fbm(wq + 5.1), fbm(wq + 9.3), fbm(q * 5.0 + 3.1), fbm(q * 3.0 + 8.0));
+}`;
+
 /* ---------- a black hole: Event horizon's trace, seen from far away ---------- */
 // Units: one Schwarzschild radius; the shadow's edge stands at R.
 // Each pixel traces one ray backward, parallel to the others: a far observer.
@@ -611,6 +631,9 @@ uniform vec4 uView;
 uniform mat3 uToSun;
 uniform float uTime;
 uniform vec4 uDisk, uDisk2, uTex, uBeam, uGrav, uCloud, uYso;
+// The surface bake, and 1 when it holds this star; 0 runs the fields live.
+uniform highp samplerCube uSurf;
+uniform float uSurfOn;
 // A cool giant's giant cells: limb heave, lobe scale, churn phase, cell light.
 uniform vec4 uLump;
 // A pulsing star's beat: radius swell, light swell, unused, on.
@@ -760,14 +783,18 @@ void main() {
     float gran = smoothstep(-0.05, 0.9, cells(gq)) * (0.7 + 0.3 * vn(gq * 2.3));
     // Swirls of plasma: noise bent by noise; they writhe over about a minute.
     vec3 wq = q * uTex.y * 1.6;
-    vec3 warp = vec3(fbm(wq + tb * 0.8), fbm(wq + 5.1), fbm(wq + 9.3));
+    // The still fields come from the bake; the moving ones stay live.
+    vec4 sb;
+    if (uSurfOn > 0.0) sb = texture(uSurf, q);
+    else sb = vec4(fbm(wq + 5.1), fbm(wq + 9.3), fbm(q * 5.0 + 3.1), fbm(q * 3.0 + 8.0));
+    vec3 warp = vec3(fbm(wq + tb * 0.8), sb.r, sb.g);
     float turb = fbm(q * uTex.y + warp * 1.7 + vec3(0.0, 0.0, tb * 1.2));
     // The supergranule network, warped so it never reads as tiles.
     vec3 w = q * 22.0 + 0.8 * vec3(vn(q * 9.0), vn(q * 9.0 + 5.2), vn(q * 9.0 + 9.7));
     float net = smoothstep(0.25, 0.0, cells(w + tb * 0.5));
     float mot = fbm(q * 14.0 + vec3(0.0, tb * 1.0, 0.0));
     // Filaments: dark sinuous lanes of cool plasma seen from above.
-    float fil = smoothstep(0.035, 0.0, abs(fbm(q * 5.0 + 3.1) - 0.5)) * smoothstep(0.45, 0.65, fbm(q * 3.0 + 8.0));
+    float fil = smoothstep(0.035, 0.0, abs(sb.b - 0.5)) * smoothstep(0.45, 0.65, sb.a);
     float tex = 1.0 + uDisk.y * ((gran - 0.6) * 0.35 + (turb - 0.5) * 1.6 + (mot - 0.5) * 0.5 + net * uTex.z) - 0.55 * fil * min(uDisk2.y, 1.0);
     // A rising giant cell is hot and bulges; a sinking one is cool and falls back.
     tex *= 1.0 + 2.0 * uLump.w * lumpAt(q);
@@ -3827,6 +3854,7 @@ export async function makeRender(gl, opts = {}) {
     dirt: program(gl, TRI_VS, DIRT),
     blur: program(gl, TRI_VS, BLUR),
     acc: program(gl, TRI_VS, ACC),
+    sbake: program(gl, TRI_VS, SBAKE),
     ...(opts.fluid ? fluidPrograms(gl) : {}),
   });
   step();
@@ -3930,6 +3958,31 @@ export async function makeRender(gl, opts = {}) {
   gl.bindTexture(gl.TEXTURE_3D, holeB);
   gl.texStorage3D(gl.TEXTURE_3D, 1, gl.RG16F, HB_W, HB_H, HB_D);
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  // The star surface's still fields: one cube map, baked again for each star's scale.
+  const surfT = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_CUBE_MAP, surfT);
+  gl.texStorage2D(gl.TEXTURE_CUBE_MAP, 1, gl.RGBA16F, SB_N, SB_N);
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  let surfY = NaN;
+  function surfBake(texY) {
+    if (texY === surfY) return;
+    surfY = texY;
+    const b = P.sbake;
+    gl.useProgram(b.p);
+    gl.uniform1f(b.u.uTexY, texY);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, bakeFb);
+    gl.viewport(0, 0, SB_N, SB_N);
+    gl.bindVertexArray(empty);
+    for (let f = 0; f < 6; f++) {
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, surfT, 0);
+      gl.uniform1i(b.u.uFace, f);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X, null, 0);
+  }
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -4127,6 +4180,8 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(s.u.uDisk, v.band.disk);
     gl.uniform4fv(s.u.uDisk2, v.band.disk2);
     gl.uniform4fv(s.u.uTex, v.band.tex);
+    const surfOn = v.surfBake ?? 1;
+    if (surfOn) surfBake(v.band.tex[1]);
     gl.uniform1f(s.u.uDust, v.band.dust);
     gl.uniform1f(s.u.uFull, v.full);
     gl.uniform4fv(s.u.uBeam, v.beam);
@@ -4167,6 +4222,10 @@ export async function makeRender(gl, opts = {}) {
     gl.uniform4fv(s.u.uNsU, v.nsU);
     gl.uniform4fv(s.u.uNsV, v.nsV);
     gl.uniform1f(s.u.uFlashW, v.flashW);
+    gl.activeTexture(gl.TEXTURE9);
+    gl.bindTexture(gl.TEXTURE_CUBE_MAP, surfT);
+    gl.uniform1i(s.u.uSurf, 9);
+    gl.uniform1f(s.u.uSurfOn, surfOn);
     gl.uniform4fv(s.u.uRing, v.ring);
     gl.uniform4fv(s.u.uRing2, v.ring2);
     gl.uniform4fv(s.u.uRing3, v.ring3);

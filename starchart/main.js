@@ -813,6 +813,8 @@ const ui = initPage({ id: ID, bar: {
     { type: 'slider', id: 'zoomWeight', group: 'Zoom', label: 'Zoom weight', hint: 'How heavy the zoom feels: each step settles over about 1.1 s times this.', min: 0.3, max: 3, step: 0.05, value: 2, persist: true },
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the star card looks when the zoom settles on the full star.', value: 'intro', options: CARD_STYLES.map(([value, label]) => ({ value, label })), persist: true, onPick: () => replayCard() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Star card', hint: 'Plays the star card now, at any zoom.', text: 'Show', onClick: () => showCard() },
+    // Bakes: off runs a baked part live, for an A/B (stimming-r8gv).
+    { type: 'toggle', id: 'bakeSurf', group: 'Bake', label: 'Star surface', hint: 'The surface\'s still fields from a per-star bake. Off draws them live.', value: true, onToggle: () => poke() },
     // The choir and rumble switches and levels live in Settings (Tom, 2026-11-24).
     ...[['sndFxLvl', 'Interaction level']].map(([id, label]) => ({ type: 'slider', id, group: 'Sound', label, min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() })),
     ...[['sndBlast', 'Tap: brass blast'], ['sndGlow', 'Tap: glow chord'], ['sndLift', 'Prominence lift'], ['sndDim', 'Egg: Great Dimming'], ['sndPrime', 'Egg: primes'], ['sndProbe', 'Egg: probe beacon'], ['sndTick', 'Egg: neutrino ticks']].map(([id, label]) => ({ type: 'toggle', id, group: 'Sound', label, value: true, persist: true })),
@@ -1468,6 +1470,7 @@ function makeFrame() {
   // The slowest rung marches the haze and the light rays in fewer steps.
   f.march = D.rung >= 3 ? 0.56 : 1;
   f.frameNo = calm ? 0 : frameNo;
+  f.surfBake = gv('bakeSurf', true) ? 1 : 0;
   f.sc = Math.max(1, view.H / 900);
   // The detail ladder can drop the resolution mid-zoom; the grain follows CSS pixels.
   f.dpr = view.H / Math.max(1, cssH);
