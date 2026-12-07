@@ -16,6 +16,8 @@ const MENU_FPS = UI_FPS;
 const MENU_STEP = 1000 / MENU_FPS;
 const LAB_PASS = 'celestible';
 const HEX_PREVIEW_KEYS = ['eastvan', 'goo', 'science', 'maths', 'dark'];
+// These series open as tabs in All Toys (Tom, 2026-12-06).
+const OPEN_SERIES = ['outthere'];
 const root = document.documentElement;
 const initView = root.dataset.view;
 const urlParams = new URLSearchParams(location.search);
@@ -1392,6 +1394,11 @@ async function boot() {
     if (ALL.length < SIZE)
         return fail();
     const byId = Object.fromEntries(CATALOGUE.map(t => [t.id, t]));
+    // An open series lists main-shelf toys by number, then Lab toys by name.
+    const seriesToys = (k: string): MenuToy[] => [
+        ...CATALOGUE.filter(t => t.series === k),
+        ...LAB.filter(t => t.series === k).sort((a, b) => a.name.localeCompare(b.name)),
+    ];
     // The chance a toy is dealt when its turn comes, by tier (Tom, 2026-11-30).
     // A and B lead; C and untiered toys come less; S comes least.
     const TIER_ODDS = { S: 0.33, A: 1, B: 1, C: 0.35 };
@@ -1969,9 +1976,18 @@ async function boot() {
     }
     function renderSheet() {
         clearSheetTiles();
+        const seriesTabs = OPEN_SERIES.map(k => {
+            const s = seriesData[k];
+            const n = s ? seriesToys(k).length : 0;
+            if (!n)
+                return '';
+            const hex = s.icon ? `<span class="sm-hex-chip" aria-hidden="true">${shotIcon(k, s.icon, { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c: s.color })}</span>` : '';
+            return `<button type="button" class="w sm-ser-tab" data-ser="${k}" aria-pressed="${seriesFilter === k}">${hex}<span>${s.name} ${n}</span></button>`;
+        }).join('');
         sheetHd.innerHTML = `<button type="button" class="w" data-ser="all" aria-pressed="${seriesFilter === 'all'}">All ${CATALOGUE.length}</button>`
             + `<span class="sl">/</span>`
-            + `<span class="sm-series-soon" aria-disabled="true"><span class="sm-hex-stack" aria-hidden="true">${getHexStackHTML()}</span><span>Series coming soon</span></span>`
+            + seriesTabs
+            + `<span class="sm-series-soon" aria-disabled="true"><span class="sm-hex-stack" aria-hidden="true">${getHexStackHTML()}</span><span>More series soon</span></span>`
             + `<span class="sl sm-div">|</span>`
             + `<button type="button" class="w" data-ser="lab" aria-pressed="${seriesFilter === 'lab'}">Lab${labUnlocked ? ` ${LAB.length}` : ''}</button>`;
         if (seriesFilter === 'lab' && !labUnlocked) {
@@ -2046,6 +2062,11 @@ async function boot() {
             }
             sheetGrid.append(frag);
             mountSheetObserver(labTiles);
+        }
+        else if (OPEN_SERIES.includes(seriesFilter)) {
+            seriesToys(seriesFilter).forEach(t => frag.append(makeSheetCard(t)));
+            sheetGrid.append(frag);
+            mountSheetObserver(new Map([...liveTiles, ...labTiles]));
         }
         else {
             CATALOGUE.forEach(t => frag.append(makeSheetCard(t)));
