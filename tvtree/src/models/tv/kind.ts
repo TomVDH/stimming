@@ -13,4 +13,6 @@ export interface TvKind {
   legs?: boolean;
   // A round set collides as a ball, not a capsule.
   round?: boolean;
+  // Its own stand replaces the fork runners.
+  stand?: boolean;
 }

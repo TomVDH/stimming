@@ -7,7 +7,9 @@ import { initPage } from '../../shared/stim.js';
 import { GROUPS, NCH, groupOf } from './lib.ts';
 import { PAL, WARM, col3 } from './colour.ts';
 import { QUAD_VS, TC, TH, TW, atlasFS } from './shaders/atlas.ts';
-import { KINDS, buildSet, type KindName, type SetDef } from './models/tv/set.ts';
+import { KINDS, buildSet, type SetDef } from './models/tv/set.ts';
+import type { TvKind } from './models/tv/kind.ts';
+import { TRIALS } from './models/tv/trials/index.ts';
 import { caseMaterials, screenMaterial, setMaterials } from './models/tv/materials.ts';
 import { cordGeometry, hookGeometry } from './models/cord.ts';
 import { buildLantern } from './models/lantern.ts';
@@ -56,7 +58,9 @@ function setLight() {
 }
 
 /* ---------- screens: one atlas tile per kind, drawn once per change ---------- */
-const KIND_NAMES = Object.keys(KINDS) as KindName[];
+// The tree's kinds first, then the trials: sixteen kinds, sixteen tiles.
+const KIND_MAP: Record<string, TvKind> = { ...KINDS, ...TRIALS };
+const KIND_NAMES = Object.keys(KIND_MAP), TREE_KINDS = Object.keys(KINDS), NEW_KINDS = Object.keys(TRIALS);
 const atlasRT = new WebGLRenderTarget(TW * TC, TH * TC, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false });
 const v4 = () => Array.from({ length: 16 }, () => new Vector4());
 const atlasU = { uTime: { value: 7.3 }, uA: { value: v4() }, uB: { value: v4() }, uC: { value: v4() }, uD: { value: v4() }, uBig: { value: new Vector4() } };
@@ -83,10 +87,11 @@ function drawAtlas() {
 const mats = setMaterials(), cordGeo = cordGeometry();
 // A hung set shows its cord and the hook on its branch.
 const CORD = 0.32, HOOK = 0.045;
-function tvGroup(kind: KindName, seated: boolean) {
-  const k = KIND_NAMES.indexOf(kind);
-  const def: SetDef = seated ? { b: -1, seat: [0, 0, 0], w: 0, al: 0, kind, s: 1, yaw: 0 } : { b: 0, t: 0, L: CORD, kind, s: 1, yaw: 0 };
-  const info = buildSet(def), { body, bezel } = caseMaterials(k), g = new Group();
+function tvGroup(name: string, seated: boolean) {
+  const k = KIND_NAMES.indexOf(name);
+  // The def names a tree kind; buildSet takes the real kind beside it.
+  const def: SetDef = seated ? { b: -1, seat: [0, 0, 0], w: 0, al: 0, kind: 'classic', s: 1, yaw: 0 } : { b: 0, t: 0, L: CORD, kind: 'classic', s: 1, yaw: 0 };
+  const info = buildSet(def, KIND_MAP[name]), { body, bezel } = caseMaterials(k), g = new Group();
   for (const p of Object.keys(info.geo) as (keyof typeof info.geo)[]) {
     const geo = info.geo[p];
     if (geo) g.add(new Mesh(geo, p === 'body' ? body : p === 'bezel' ? bezel : mats[p]));
@@ -108,16 +113,19 @@ function tvGroup(kind: KindName, seated: boolean) {
   }
   return { g, w: info.w };
 }
-// Every kind in one row, with a gap between sets.
-function lineup(seated: boolean) {
-  const row = new Group(), built = KIND_NAMES.map(k => tvGroup(k, seated)), gap = 0.18;
-  let x = -(built.reduce((a, b) => a + b.w, 0) + gap * (built.length - 1)) / 2;
-  for (const { g, w } of built) {
-    g.position.x = x + w / 2;
-    x += w + gap;
-    row.add(g);
+// Kinds in rows of at most `per`, with a gap between sets.
+function lineup(names: string[], seated: boolean, per: number) {
+  const all = new Group(), gap = 0.18;
+  for (let r = 0; r * per < names.length; r++) {
+    const built = names.slice(r * per, r * per + per).map(k => tvGroup(k, seated));
+    let x = -(built.reduce((a, b) => a + b.w, 0) + gap * (built.length - 1)) / 2;
+    for (const { g, w } of built) {
+      g.position.set(x + w / 2, -r * 1.05, 0);
+      x += w + gap;
+      all.add(g);
+    }
   }
-  return row;
+  return all;
 }
 const [, tree, , shrubs] = buildScenery();
 setShape(1.42, 1);
@@ -128,9 +136,11 @@ lantern.light.intensity = 1.6;
 lantern.glass.material.color.setRGB(WARM[0] * 2.8, WARM[1] * 2.8, WARM[2] * 2.8, LinearSRGBColorSpace);
 spark.group.visible = true;
 
-const MODELS: { id: string; label: string; tv?: KindName | 'all'; make?: () => Object3D }[] = [
-  { id: 'all', label: 'All sets', tv: 'all' },
-  ...KIND_NAMES.map(k => ({ id: k, label: k[0].toUpperCase() + k.slice(1), tv: k })),
+const label = (k: string) => k[0].toUpperCase() + k.slice(1);
+const MODELS: { id: string; label: string; tv?: string; row?: string[]; make?: () => Object3D }[] = [
+  { id: 'all', label: 'Tree sets', row: TREE_KINDS },
+  { id: 'new', label: 'New sets', row: NEW_KINDS },
+  ...KIND_NAMES.map(k => ({ id: k, label: label(k), tv: k })),
   { id: 'tree', label: 'Tree', make: () => tree },
   { id: 'shrubs', label: 'Shrubs', make: () => shrubs },
   { id: 'lantern', label: 'Lantern', make: () => lantern.group },
@@ -141,10 +151,10 @@ const cache = new Map<string, Object3D>();
 let pick = 'all', seated = false, shown: Object3D | null = null;
 function show() {
   const m = MODELS.find(x => x.id === pick) ?? MODELS[0];
-  const id = m.tv ? `${m.id}:${seated}` : m.id;
+  const id = m.tv || m.row ? `${m.id}:${seated}` : m.id;
   let o = cache.get(id);
   if (!o) {
-    o = m.tv === 'all' ? lineup(seated) : m.tv ? tvGroup(m.tv, seated).g : (m.make as () => Object3D)();
+    o = m.row ? lineup(m.row, seated, m.row.length > 6 ? 5 : 6) : m.tv ? tvGroup(m.tv, seated).g : (m.make as () => Object3D)();
     cache.set(id, o);
   }
   if (shown) scene.remove(shown);

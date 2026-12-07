@@ -30,15 +30,16 @@ export interface SetInfo {
   hx: number; rc: number;
 }
 
-export function buildSet(def: SetDef): SetInfo {
-  const kind: TvKind = KINDS[def.kind], b = new SetBuild(kind.spec, def.s);
+// A trial kind comes in by itself; a tree set names its kind.
+export function buildSet(def: SetDef, kind: TvKind = KINDS[def.kind]): SetInfo {
+  const b = new SetBuild(kind.spec, def.s);
   kind.body(b);
   const screen = face(b);
   kind.top(b);
   kind.details?.(b);
   const wedged = 'wedge' in def && !!def.wedge;
   if (kind.legs && !wedged) legs(b);
-  else if (def.b < 0 && !wedged) skids(b);
+  else if (def.b < 0 && !wedged && !kind.stand) skids(b);
   const geo: Partial<Record<PartKey, BufferGeometry>> = {};
   for (const k of PART_KEYS) if (b.parts[k].length) geo[k] = merge(b.parts[k]);
   const { w, h, d } = b;
