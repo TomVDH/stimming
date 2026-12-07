@@ -84,7 +84,7 @@ All under `scramble/`:
 4. **Signal cycle.** Walk lights and car lights. Walk 40 s, its last 6 s flashing; then all red 3 s, one road axis green 10 s and amber 3 s, all red 3 s, the other axis the same, all red 3 s (75 s in all; step 6 lengthened the car phases so queues clear and amber runners leave the junction). A tap on a corner sends a bigger crowd at the next green.
 5. **Time of day.** An Hour setting on the shared clock (`daytime.js`), in Settings because the bar's one choice holds View; street lamps and lit windows; dusk by default.
 6. **Cars.** Simple cars in the car phase: straight through on the drivers' left, queues on red, and they wait while walkers are on the road.
-7. **The other seven junctions.** One at a time, each judged; a Junction choice in the bar.
+7. **The other seven junctions.** One at a time, each judged; a Junction choice in Settings. Shibuya is in; six to bake.
 8. **Hardening.** The frame loop states (drifting at 30 fps, no sleep: Tom, 2026-12-06), reduced motion, phone sizes, the console.
 
 Look pass (Tom, 2026-12-06: "this is not stylistically very strong sadly.."; he picked "B: Real night city" over a miniature-model look). Step 7 waits until this lands. One change at a time, each judged:

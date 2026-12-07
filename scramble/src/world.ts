@@ -8,7 +8,7 @@ import { WET } from './city/wet.ts';
 import { Haze } from './city/haze.ts';
 import type { City } from './city/build.ts';
 import type { Site } from './city/site.ts';
-import { findCrossings, layout } from './crowd/junction.ts';
+import { findCrossings, junctionCentre, layout } from './crowd/junction.ts';
 import { Signals } from './city/signals.ts';
 import { Crowd } from './crowd/crowd.ts';
 import { Cycle } from './crowd/cycle.ts';
@@ -123,7 +123,7 @@ export function showSite(site: Site) {
   const crossings = findCrossings(site, city.surface);
   crowd = new Crowd(crossings);
   cycle = new Cycle(crowd);
-  const plan = layout(crossings);
+  const plan = layout(crossings, junctionCentre(site));
   signals = new Signals(crossings, plan);
   cars = new Cars(findLanes(crossings, plan, city.surface));
   cars.setNight(clock.at().lamps);

@@ -34,3 +34,18 @@ test('toKerbs stops at the edge and never runs past the cap', () => {
   const out = toKerbs([[0, -2], [0, 2]], s, 8);
   assert.ok(Math.abs(out[0][1] + 5) < 0.3 && Math.abs(out[1][1] - 5) < 0.3);
 });
+
+test('Shibuya: five sides and one diagonal, each piece of zebra once', async () => {
+  const { junctionCentre, layout } = await import('../scramble/src/crowd/junction.ts');
+  const sh = JSON.parse(readFileSync(new URL('../scramble/sites/shibuya.json', import.meta.url), 'utf8'));
+  const s = new Surface();
+  for (const r of sh.roads) {
+    const p = [];
+    for (let i = 1; i + 1 < r.length; i += 2) p.push([r[i] * sh.unit, r[i + 1] * sh.unit]);
+    s.add(p, r[0] * sh.unit / 2);
+  }
+  const c = findCrossings(sh, s), L = layout(c, junctionCentre(sh));
+  assert.equal(L.sides.length, 5);
+  assert.equal(L.diags.length, 1);
+  assert.ok(c[L.diags[0]].len > 15, 'the diagonal spans the junction');
+});

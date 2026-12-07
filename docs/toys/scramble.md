@@ -47,7 +47,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Actions | None |
 | Slider | None |
 | How to play | 1 2: top or iso view. Scroll, pinch, + -: zoom. Drag: look around. 0: back to the whole view. Tap a corner: a bigger crowd at the next green |
-| Settings | Hour (stepper: Now, Dawn, Day, Afternoon, Golden, Dusk, Blue, Night; Dusk by default), Quality, then Reset (also zooms home) |
+| Settings | Junction (Ginza, Shibuya; Ginza by default; `?site=<id>` opens one for QA), Hour (stepper: Now, Dawn, Day, Afternoon, Golden, Dusk, Blue, Night; Dusk by default), Quality, then Reset (also zooms home) |
 | Dev (`?dev`) | Time: Hour. Top camera: height, lens, bearing, east, south. Iso camera: span, height, bearing, east, south. Lock in: Copy view JSON |
 <!-- /gen:bar -->
 
@@ -111,7 +111,7 @@ None.
 | `src/city/heights.ts` | The seeded random and the building height both the city and the signs use |
 | `src/city/signplace.ts` | Sign spots: up to six screens on tall street walls that face the Iso eye, and up to 90 blade signs on street walls |
 | `src/city/signs.ts` | Sign faces from one canvas atlas with made-up words, their glints and coloured light pools on the street |
-| `src/crowd/junction.ts` | The central junction's crossings |
+| `src/crowd/junction.ts` | The junction centre (the road vertex where most wide roads meet), its crossings on the arms, split pieces merged |
 | `src/crowd/crowd.ts` | Walkers: steering, keep-left lanes, a hurry while the walk light flashes, tap boosts, instanced bodies |
 | `src/crowd/cycle.ts` | Signal cycle: walk 40 s (last 6 s flash), all red 3 s, then each road axis green 10 s and amber 3 s with all red 3 s after; 75 s in all |
 | `src/traffic/lanes.ts` | Car lanes: in along a road on the drivers' left, straight across, out along the far road; each ends where the road surface ends, up to 180 m |
@@ -176,6 +176,7 @@ None.
 |---|---|
 | `stimming.scramble.view` | Top or iso |
 | `stimming.scramble.hour` | The Hour setting |
+| `stimming.scramble.site` | The Junction setting |
 | `stimming.scramble.*` | Shell settings and Dev rows |
 
 ## Attributions
@@ -187,7 +188,7 @@ None.
 
 ## Tests and QA
 
-`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch. `tests/scramble-signals.test.mjs`: no car green with a walk green, each axis gets a green, the Ginza plan (four sides in two groups, two diagonals), car lanes stay on the road. `__qa.crowd().carsIn` counts cars inside the junction; QA over 4 cycles found none during a walk. `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre; lamps stand off the road and face it. `tests/scramble-marks.test.mjs`: Ginza markings lie on the road, lane lines stay off the zebras, stop lines are many. `tests/scramble-signs.test.mjs`: Ginza gets three to six screens and over 30 blades, each sign faces out of its building with a wall behind, screens face the Iso eye. `tests/scramble-roofs.test.mjs`: Ginza roofs get huts, tanks and units, each inside one roof and clear of its edge, none overlapping. `?qa` adds `__qa.run(s)`, `__qa.crowd()` and `__qa.boost(x, z)` to step the sim in a hidden pane.
+`tests/scramble-junction.test.mjs`: the Ginza crossings and the kerb stretch; Shibuya gets five sides and one diagonal, each piece of zebra once. `tests/scramble-signals.test.mjs`: no car green with a walk green, each axis gets a green, the Ginza plan (four sides in two groups, two diagonals), car lanes stay on the road. `__qa.crowd().carsIn` counts cars inside the junction; QA over 4 cycles found none during a walk. `tests/scramble-pavement.test.mjs`: pavement runs stay off roads, out of buildings and 40 m clear of the centre; lamps stand off the road and face it. `tests/scramble-marks.test.mjs`: Ginza markings lie on the road, lane lines stay off the zebras, stop lines are many. `tests/scramble-signs.test.mjs`: Ginza gets three to six screens and over 30 blades, each sign faces out of its building with a wall behind, screens face the Iso eye. `tests/scramble-roofs.test.mjs`: Ginza roofs get huts, tanks and units, each inside one roof and clear of its edge, none overlapping. `?qa` adds `__qa.run(s)`, `__qa.crowd()` and `__qa.boost(x, z)` to step the sim in a hidden pane.
 
 ## Known issues
 
