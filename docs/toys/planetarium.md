@@ -132,7 +132,7 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/airtables.ts` | 128 | Earth's air as numbers: constants, the transmittance and multiple-scatter tables |
 | `src/world/sun.ts` | 114 | The Sun: the disc in the scene and the flare pass over the frame |
 | `src/world/sunmath.ts` | 32 | The Sun's size, glare and gain by distance; its light past the world, strip by strip |
-| `maps/` | 2.2 MB | Earth's maps, 4096 × 2048 WebP; the clouds 2048 × 1024 (`CREDITS.md`) |
+| `maps/` | 1.9 MB | Earth's maps, 4096 × 2048 WebP; the clouds 2048 × 1024 (`CREDITS.md`) |
 | `src/ui/bar.ts` | 125 | The bar, the keys, the camera's and the card's Dev rows |
 | `src/ui/glyphs.ts` | 32 | The tray icons |
 | `src/ui/info.ts` | 46 | The card, the article and the turn clock from the catalog kit |
@@ -155,8 +155,8 @@ Earth's material:
 | Part | Source | Does |
 |---|---|---|
 | Colour | `earth-jan.webp`, `earth-jul.webp` | Blended by the season: 0 in mid-January, 1 in mid-July, by today's date |
-| Relief | `earth-relief.webp`, grey | A bump map; mountains shade the light at the terminator |
-| Sea | `earth-relief.webp`, alpha (0 is sea) | Sea roughness 0.25 (Glint), land 0.95; water's IOR 1.333 |
+| Relief | `earth-relief.webp`, grey | A bump map, 0 at sea level; mountains shade the light at the terminator |
+| Sea | `earth-relief.webp`, alpha (0 is sea) | Sea roughness 0.25 (Glint), land 0.95; water's IOR 1.333. The mask is water where GEBCO's height is 0 and the July colour is water (blue not under red, red under 110 of 255), at 5400 px, box-averaged to 4096, so coasts blend over a texel. Shallow shelves and lakes are water; sea ice is land |
 | Night lights | `earth-night.webp` | Warm sodium light past the terminator, on the geometric normal; clouds hide up to 72 % |
 | Clouds | `earth-clouds.webp`, grey | The map decodes to the clouds' reflectance R; the ground shows through at 1 - R, down and up. Each cloud's shadow falls 6 km below it, away from the Sun. Under clouds: no glint, no relief, roughness 1 |
 | Sunlight | The transmittance table | The Sun's light crosses the air down to the ground: it reddens and dims toward the terminator. Scales the colour and the glint. Cloud tops take it 6 km up |
@@ -217,7 +217,7 @@ None. Muted by default; no layers until Tom names them.
 | IAU Minor Planet Center (March 2025) | Data: Saturn's moon count | Published result | Not yet |
 | Wikipedia | Each body's source link in the article | A link only; no text is copied | The article's source line |
 | Mankovich and others (2019), Saturn's rotation from ring seismology | Data: Saturn's day | Published result | Not yet |
-| Blue Marble: Next Generation, January and July 2004 (Reto Stöckli, NASA Earth Observatory) | Map: Earth's colour, the sea mask | Public domain (NASA) | `CREDITS.md`, credits page |
+| Blue Marble: Next Generation, January and July 2004 (Reto Stöckli, NASA Earth Observatory) | Map: Earth's colour; with the relief, the land mask | Public domain (NASA) | `CREDITS.md`, credits page |
 | Black Marble 2016 (NASA Earth Observatory, Suomi NPP VIIRS) | Map: Earth's night lights | Public domain (NASA) | `CREDITS.md`, credits page |
 | Topography (Jesse Allen, NASA Earth Observatory; GEBCO data) | Map: Earth's relief | Public domain (NASA) | `CREDITS.md`, credits page |
 | The Blue Marble (2002) clouds (Reto Stöckli, Robert Simmon, NASA Goddard; MODIS) | Map: Earth's clouds | Public domain (NASA) | `CREDITS.md`, credits page |

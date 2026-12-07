@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T01:26:58Z
+updated_at: 2026-12-07T01:33:41Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
@@ -58,3 +58,5 @@ The reference toy for the catalog kit.
 - 2026-12-06: Earth's clouds from noise, no map: two domain-warped fields cross-fade every 3 days; latitude sets the mean cover (rain belt by season, dry subtropics and deserts, storm tracks); winds carry the fields; six storms twist the coarse octaves. Optical depth to reflectance; shadows 6 km down; glint, relief and city lights hide under cloud; cloud tops take less haze. Dev › Earth › Clouds. Step 4 stays open: a cloud shell with parallax and the backlit crescent at the long lens. Tom: 'Yes, clouds next'.
 
 - 2026-12-06: the noise clouds looked fake (Tom: 'clouds look fake and weird'). NASA's Blue Marble (2002) cloud map replaces them, with Tom's yes: 2048 × 1024, 430 KB as WebP; maps now 2.2 MB. Reflectance, shadows, glint and lights under cloud, and the haze over cloud tops stay. The storms and the drift go.
+
+- 2026-12-06: coasts (Tom: 'alpha blending between continents and ocean not so good'). The relief grey was inverted (sea 255), so the bump put a rim on every coast and read mountains as pits; the sea mask marked shelves (Persian Gulf, India's west coast) as land. New relief map: GEBCO the right way up; land mask from GEBCO height 0 plus the July colour, box-averaged to 4096. 225 KB, was 545 KB.
