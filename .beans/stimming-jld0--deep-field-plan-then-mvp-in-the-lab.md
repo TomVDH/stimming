@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-06T23:42:59Z
+updated_at: 2026-12-07T00:17:43Z
 parent: stimming-f492
 blocked_by:
     - stimming-aenj
@@ -47,5 +47,19 @@ The plan checks overlap with Star Chart's quasar and Sagittarius A*, and with Ga
 - Waits: the kit card, rail and clock; the Sombrero guide image (Tom's yes); the deep field lens craft; the taps; Dev rows; phone checks; the Lab entry.
 - [ ] Easter egg past the web's x32: an interpretive beyond, then string universes, quantum foam or the multiverse at random (Tom, 2026-12-06)
   - [x] Step 1: the web pulls back to x128; the observable universe shows as a ball (Tom: "Good, commit")
-  - [ ] Step 2: the interpretive beyond
-  - [ ] Step 3: string universes, quantum foam or the multiverse, at random
+  - [x] Step 2: the interpretive beyond: the hall of mirrors (Tom's pick; "Good, commit" with pair 1)
+  - [x] Fix: the web ended in a cube, then went flat; it is now a 3D fly-through out to the edge, with redshift, a band that fades galaxies in and out, a first-light crossing, and the first web's soft light (Tom: "Good, commit")
+  - [ ] Fix: from x16 to about x45 the edge ball's face fills the screen as a wall; each visit opens there
+  - [ ] Step 3: fifteen thresholds at random, built two at a time (Tom: "All of them -- 2 by 2"); the list is in the plan
+    - [x] Pair 1: bubble multiverse, render distance (Tom: "Good, commit")
+    - [ ] Pair 2: quantum foam, hollow universe
+    - [ ] Pair 3: branes, the firmament
+    - [ ] Pair 4: inside a black hole, snow globe
+    - [ ] Pair 5: cycles of aeons, the zoo
+    - [ ] Pair 6: the studio set, here be dragons
+    - [ ] Pair 7: turtles all the way down, under construction
+    - [ ] Last: the desk toy
+
+## Later (Tom, 2026-12-06)
+
+- [ ] First Light: the young universe as a dark fog; the first star burns a clear bubble, shafts leak through gaps (Tom: "we want a scene later on like this")

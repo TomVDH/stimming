@@ -5,6 +5,10 @@
 export const LONG = 0, WIDE = 1, FULL = 2, OUT = 7;
 // The web goes on past x32 to x128: the edge of what we can see (Tom, 2026-12-06).
 export const EDGE = 9;
+// A third push goes on through the hall of mirrors to x1024.
+export const MIRROR = 12;
+// A fourth push goes on to a threshold beyond, at x8192.
+export const BEYOND = 15;
 // The glide in from x32 to the full view, as Star Chart.
 export const GLIDE_MS = 6500;
 // Each follower's time constant at Zoom weight 1; the house weight is 2.
@@ -13,9 +17,9 @@ const ZOOM_T = 0.22, WEIGHT = 2;
 const ZOOM_IN = 1.18;
 // A pause near a stop settles the zoom on it.
 const NOTCH_REACH = 0.4, MAGNETS = [LONG, WIDE, FULL];
-// Sticky stops: the full view both ways, x32 on the way out.
+// Sticky stops: the full view both ways; x32, the edge and the mirrors on the way out.
 // Each entry: the stop, then the travel it catches (-1 in, +1 out).
-const STICKY: [number, number][] = [[FULL, -1], [FULL, 1], [OUT, 1]];
+const STICKY: [number, number][] = [[FULL, -1], [FULL, 1], [OUT, 1], [EDGE, 1], [MIRROR, 1]];
 // A pause of GAP ms ends a gesture; PUSH is the travel that leaves a stop.
 const GAP = 220, PUSH = 0.25;
 // A hand gesture leads the view by three quarters of a stop at most.

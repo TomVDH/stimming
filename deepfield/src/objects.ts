@@ -32,7 +32,8 @@ export type Web = {
   L: number;
   // The observable universe's radius, in Mpc.
   edge: number;
-  view: { inc: number; pa: number };
+  // yaw: a turn about the box's y axis, so the box's repeat runs off the screen's axes.
+  view: { inc: number; pa: number; yaw: number };
   stops: { long: Frame; wide: Frame; full: Frame };
 };
 
@@ -77,7 +78,7 @@ const SOMBRERO: Disc = {
 // The cosmic web fills space, with no edge.
 const WEB: Web = {
   kind: 'web', L: 1000, edge: 14300,
-  view: { inc: 60, pa: 0 },
+  view: { inc: 60, pa: 0, yaw: 21 },
   stops: {
     long: { at: [0, 0, 0], hw: 16 },
     wide: { at: [0, 0, 0], hw: 70 },

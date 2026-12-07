@@ -21,7 +21,7 @@ Deep Field is the second sister. It builds on the catalog kit (`shared/catalog/`
 | 6b | Size | Tom, in the Planetarium chat: "star chart as well as deep field can benefit from our most generous space allowances". The S tier budget applies; the `tier` field stays Tom's to set |
 | 6c | Icon | Edge (`icons/spike/starchart-1/edge.js`, the edge-on spiral), picked by Tom in the Planetarium chat ("for deepfield the galaxy one"). It lands with the Lab entry |
 | 7 | Likeness | Hybrid, as Planetarium's surfaces: a small real image guides each galaxy (where stars and dust go); procedural stars, dust and all motion on top. Each file needs Tom's yes, its licence and a `CREDITS.md` row |
-| 8 | The cosmic web | It fills space, with no edge. The full view frames about 2 Gly of it; at x32 it smooths into an even glow. Its card size is the observable universe, about 93 Gly |
+| 8 | The cosmic web | It fills space in 3D out to the edge of the observable universe (Tom, 2026-12-06: "keep going until the edge"). The full view frames about 2 Gly of it; near x16 the eye flies out through the edge. Its card size is the observable universe, about 93 Gly |
 
 ## The roster (full toy)
 
@@ -82,7 +82,7 @@ Every visit opens at x32 and glides in to the full view (6.5 s, even S-curve), a
 | Long lens | A stretch of one arm: dust lanes, pink star-forming knots, blue young clusters, single stars resolved. On the Milky Way, the Sun's stretch of the Orion Arm, with no label. A slow sway, half a percent of the view | One knot where threads meet: a cluster of galaxy points |
 | Wide | The core and one arm | A few threads and the voids between |
 | Full | The whole object, sky round it. The card plays here | About 2 Gly of the web, running out of frame on every side. The card plays here |
-| Out (x32) | The object shrinks into a deep field of thousands of galaxies: specks, small galaxies and a few large ones | The web smooths into an even glow: past about 300 Mly the universe looks the same everywhere |
+| Out (x32) | The object shrinks into a deep field of thousands of galaxies: specks, small galaxies and a few large ones | The eye is outside the edge: the observable universe shows as a ball |
 
 ### Turn at galaxy scale
 
@@ -208,7 +208,7 @@ The Milky Way (the default), the Sombrero, the cosmic web. Each step is one thin
 4. **The Milky Way's dust and gas.** The baked volume, dark lanes, pink knots, the core point.
 5. **The Sombrero.** Its guide image (Tom's yes on the file, its licence, a `CREDITS.md` row). Edge-on: the dust ring, the bulge, the halo, globular clusters.
 6. **The deep field.** The x32 backdrop behind both galaxies.
-7. **The cosmic web.** Threads, knots, voids; the even glow at x32.
+7. **The cosmic web.** Threads, knots, voids; the flight out to the edge.
 8. **The taps.** The supernova and its echo on the two galaxies; the sound ring on the web.
 9. **Finish.** The turn clock; the article for the three objects (text only; photos wait for Tom's yes per file); Dev rows; the frame loop, reduced motion, the ladder; both backends; the phone sizes.
 10. **Docs and Lab entry.** The toy doc. The `toys.json` entry, the Lab tile and the Edge icon are a menu change: their own bean and Tom's yes. Series `outthere` after the menu session's work (`stimming-gy43`).
@@ -220,9 +220,33 @@ Waits: the other 29 objects, the lens and cluster taps, eggs, sound, photos.
 Tom: "have the cosmic web zoom out a little more -- after -- go to zany, interpretative, the theorized of what is out side of that -- and then if you keep zooming out we coud allude to string univeres, quantum or multiverse -- at random -- let's go with that as an ulta easter egg to this one".
 
 - The cosmic web's zoom runs a little past x32. Built: a second push goes on to x128, where the observable universe shows as a ball (14.3 Gpc radius), the web a fine foam inside, the first light a warm skin at its limb.
-- Past that, a zany, interpretive view of what theory puts outside the universe.
-- A further push alludes to one of three, picked at random each time: string universes, quantum foam, the multiverse.
+- Past that, a zany, interpretive view of what theory puts outside the universe. Tom picked the hall of mirrors (2026-12-06): a third push goes on to x1024, and the ball repeats on every side as in a wraparound universe, each copy turned 36 degrees (the dodecahedral space idea, Luminet 2003). The turn shows as a warm side on each skin.
+- A further push goes on to a threshold: one of fifteen, picked at random. None repeats until all fifteen are seen. Tom asked for five tongue in cheek, five from edge-case conspiracy and five from deep science, then: "All of them -- 2 by 2" (2026-12-06). They are built two at a time; the order is a call.
+
+| # | Family | Threshold | What shows |
+|---|---|---|---|
+| 1 | Tongue in cheek | Turtles all the way down | The ball rests on a turtle, on a turtle, on a turtle |
+| 2 | Tongue in cheek | Snow globe | The ball is a snow globe on a desk; a hand shakes it and the galaxies swirl like snow |
+| 3 | Tongue in cheek | The desk toy | The universe is one toy on this menu; a cursor taps it |
+| 4 | Tongue in cheek | Here be dragons | The edge of an old sea chart, sea serpents in the margin |
+| 5 | Tongue in cheek | Under construction | Cones, tape and a sign: more universe coming soon |
+| 6 | Conspiracy | Render distance | Past the edge the world stops loading: a wireframe grid, coarse blocks, a spinning load mark |
+| 7 | Conspiracy | The firmament | The edge is a hard dome: painted stars, rivets, seams, a service hatch |
+| 8 | Conspiracy | The studio set | The edge is a painted backdrop; behind it scaffolding, lamps and an empty director's chair |
+| 9 | Conspiracy | Hollow universe | The view turns inside out: we lived on the inner skin of a shell |
+| 10 | Conspiracy | The zoo | The ball sits in a lab jar on a shelf, labelled, behind one-way glass; an eye blinks |
+| 11 | Deep science | Bubble multiverse | Our ball is one bubble in a boiling sea; a bruise marks where a neighbour touched it (eternal inflation) |
+| 12 | Deep science | Branes | Our universe is a glowing sheet, a second sheet close by; they clap together: a new Big Bang (string theory) |
+| 13 | Deep science | Quantum foam | Space itself fizzes; tiny wormholes open and close |
+| 14 | Deep science | Inside a black hole | Our ball sits inside the horizon of a black hole in a larger universe |
+| 15 | Deep science | Cycles of aeons | An older, faded universe behind ours; its warm rings print on our first light (Penrose) |
+
+Pairs, in build order (a call): 11 and 6, 13 and 9, 12 and 7, 14 and 2, 15 and 10, 8 and 4, 1 and 5, then 3.
 - It is an ultra egg of the cosmic web only.
+
+## Later: First Light (Tom, 2026-12-06)
+
+Tom: "we want a scene later on like this", showing the First Light icon (`firstlight.js`). The young universe is a dark fog. The first star burns a clear bubble in it. The fog glows where the light meets it, and shafts of light leak out through gaps. One more first star burns far off. A later object, not in the MVP.
 
 ## Calls in this plan (Tom can change them)
 

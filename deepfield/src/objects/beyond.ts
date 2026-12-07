@@ -1,0 +1,58 @@
+// The thresholds past the hall of mirrors: one shows at a time, picked at random.
+// None repeats until all are seen; the bag keeps between visits.
+import { Group } from 'three/webgpu';
+import type { Camera, Data3DTexture, Vector3 } from 'three/webgpu';
+import { createBubbles } from './beyond/bubbles.ts';
+import { createRender } from './beyond/render.ts';
+
+// R: our ball's radius; S: the hall's radius, both in Mpc. Scenes scale to S.
+export type Ctx = { R: number; S: number; basis: { rt: Vector3; u: Vector3; d: Vector3 }; noise: Data3DTexture };
+// fade: 0 to 1 past the mirrors. t: the scene clock in s. px: a pixel's angle in radians.
+export type Threshold = {
+  id: string;
+  group: Group;
+  U: { fade: { value: number }; t: { value: number }; px: { value: number } };
+  // Optional work once a frame, while the scene shows.
+  frame?: (cam: Camera) => void;
+};
+
+const MAKERS = [createBubbles, createRender];
+
+export type Bag = { load: () => string; save: (v: string) => void };
+
+// force: a threshold id from ?beyond, for checks.
+export function createBeyond(ctx: Ctx, bag: Bag, force?: string | null) {
+  const all: Threshold[] = MAKERS.map(m => m(ctx));
+  const group = new Group();
+  for (const s of all) group.add(s.group);
+  let cur: Threshold | null = null, armed = true, last = '';
+  const byId = (id: string) => all.find(s => s.id === id);
+  const next = (): Threshold => {
+    if (force && byId(force)) return byId(force)!;
+    let left = bag.load().split(',').filter(id => byId(id));
+    if (!left.length) {
+      // A fresh bag: a shuffle that does not start with the last one shown.
+      left = all.map(s => s.id);
+      for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [left[i], left[j]] = [left[j], left[i]]; }
+      if (left.length > 1 && left[0] === last) left.push(left.shift()!);
+    }
+    const id = left.shift()!;
+    bag.save(left.join(','));
+    last = id;
+    return byId(id)!;
+  };
+  // Each push past the mirrors picks again; the pick holds until the zoom comes back.
+  const set = (fade: number, t: number, px: number, cam: Camera) => {
+    if (fade <= 0) armed = true;
+    else if (armed) { armed = false; cur = next(); }
+    for (const s of all) s.group.visible = s === cur && fade > 0;
+    if (!cur || fade <= 0) return;
+    cur.U.fade.value = fade;
+    cur.U.t.value = t;
+    cur.U.px.value = px;
+    cur.frame?.(cam);
+  };
+  // Every scene shows for the first compile.
+  const showAll = (on: boolean) => { for (const s of all) s.group.visible = on; };
+  return { group, set, showAll, current: () => cur?.id ?? null, ids: all.map(s => s.id) };
+}

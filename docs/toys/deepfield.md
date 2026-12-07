@@ -40,9 +40,11 @@ The MVP holds three: the Milky Way, the Sombrero and the cosmic web.
 - Each object stands at its true tilt as seen from Earth. The Milky Way stands at a 30 degree tilt, as the Gaia maps draw it.
 - Every visit opens at x32 and glides in to the full view, after the intro.
 - Turn is the galaxy's own spin on a flat rotation curve. The arm pattern turns rigid; stars and dust flow through it and never wind up.
-- The cosmic web fills space with no edge. Far out it turns to an even speckle.
+- The cosmic web fills all space in 3D, out to the edge of the observable universe (14.3 Gpc). A pull-back flies backward through it: galaxies fade in as they pass the eye and fade out in a band ahead of it, so near threads stream past and the far web never turns to noise. Far galaxies redden. Far boxes draw a thinner share of points by distance squared, so the light per pixel holds, and are turned and shifted at random so no lattice shows. Galaxies stay dim and fine, so the gas glow carries the threads. Near x16 the eye flies out through the edge in a wash of first light; the ball's foam fades in once the ball nearly fits the frame.
 - Easter egg (Tom, 2026-12-06): past the web's x32, an interpretive view of what lies outside; a further push alludes, at random, to string universes, quantum foam or the multiverse. See the plan.
 - Its first step is built: from x32 to x128 the web pulls back to the edge of what we can see. The observable universe shows as a ball, 14.3 Gpc in radius, with nothing round it.
+- Its second step: from x128 to x1024 the ball repeats on every side, a hall of mirrors (a wraparound universe), each copy turned 36 degrees. The copies line up with the view, so the layers behind shrink toward the middle as in two facing mirrors.
+- Its third step: from x1024 to x8192 a threshold shows, one of fifteen, picked at random; none repeats until all are seen. Built so far: the bubble multiverse (other bubbles boil round ours; a neighbour left a warm bruise) and render distance (past the hall the world has not loaded: wireframes, blocks, a grid floor, a load mark).
 
 ## Controls
 
@@ -56,7 +58,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Zoom, tilt, L, O, [ ], T |
 | Settings | Motion (Lively, Calm), then Quality |
-| Dev (`?dev`) | None yet. `?dev` sets `globalThis.deepfield` for checks |
+| Dev (`?dev`) | None yet. `?dev` sets `globalThis.deepfield` for checks; `?beyond=<id>` holds one threshold |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -64,7 +66,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Click or tap | Nothing yet (the taps are step 8) |
 | Drag | Tilts the object up to 18 degrees each way; it eases home in about 2 s |
 | Keys | `-` and `=` zoom; L glides to the next stop; `[` and `]` step objects; O opens the tray; T steps the turn |
-| Wheel, pinch, tilt | One zoom through four stops: long lens, wide, full, x32. Star Chart's followers, magnets and sticky stops. On the cosmic web a second push past x32 goes on to x128 |
+| Wheel, pinch, tilt | One zoom through four stops: long lens, wide, full, x32. Star Chart's followers, magnets and sticky stops. On the cosmic web x32, x128 and x1024 each catch the way out; further pushes go on to x128, x1024, then x8192 |
 
 ## Renderer and libraries
 
@@ -97,18 +99,23 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 61 | The page |
-| `src/main.ts` | 267 | Boot, camera, turn, input |
-| `src/objects.ts` | 93 | The three objects' specs and stops |
+| `src/README.md` | 24 | The source map; how to add a threshold |
+| `src/main.ts` | 296 | Boot, camera, turn, input |
+| `src/objects.ts` | 94 | The three objects' specs and stops |
 | `src/backend.ts` | 29 | WebGPU or WebGL2, the start deadline |
 | `src/post.ts` | 128 | Bloom, grade, grain, film curve |
 | `src/view/view.ts` | 97 | Renderer, camera, frame loop, sleep |
-| `src/view/zoom.ts` | 140 | Zoom maths: followers, stops, frames |
+| `src/view/zoom.ts` | 144 | Zoom maths: followers, stops, frames |
 | `src/objects/noise.ts` | 74 | The tiling noise bake |
 | `src/objects/galaxy.ts` | 167 | The disc galaxy's volume march |
 | `src/objects/stars.ts` | 161 | Resolved stars, young clusters, knots |
-| `src/objects/web.ts` | 122 | The cosmic web's points and gas |
-| `src/objects/edge.ts` | 48 | The observable universe as a ball, past the web's x32 |
-| `src/objects/sky.ts` | 58 | The sky: near stars, far galaxies |
+| `src/objects/web.ts` | 247 | The cosmic web's points and gas; the boxes the camera sees, by distance tier |
+| `src/objects/edge.ts` | 59 | The observable universe as a ball, past the web's x32 |
+| `src/objects/mirror.ts` | 76 | The hall of mirrors: copies of the ball, past x128 |
+| `src/objects/beyond.ts` | 58 | The thresholds past x1024: the random pick and the bag |
+| `src/objects/beyond/bubbles.ts` | 140 | Threshold: the bubble multiverse |
+| `src/objects/beyond/render.ts` | 169 | Threshold: render distance |
+| `src/objects/sky.ts` | 60 | The sky: near stars, far galaxies, the first-light veil at the edge |
 | `src/ui/bar.ts` | 51 | The bar and the tray glyphs |
 <!-- /gen:files -->
 
@@ -119,8 +126,10 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | Sky | HDR (half float) | `scene.backgroundNode` (`sky.ts`) | Near stars and far galaxies, hashed on cube faces |
 | Galaxy | HDR | `MeshBasicNodeMaterial`, back faces of a box (`galaxy.ts`) | Marches starlight and dust; premultiplied over the sky |
 | Stars | HDR | `SpriteNodeMaterial`, additive (`stars.ts`) | Resolved stars, clusters and knots, dimmed by the dust column |
-| Web | HDR | Two `SpriteNodeMaterial` sets, additive (`web.ts`) | Gas glow, then galaxy points |
+| Web | HDR | Two `SpriteNodeMaterial` sets, additive (`web.ts`) | Gas glow (nearest tier only), then galaxy points. Each instance finds its tier, box and point in float textures; up to 1.5 million on WebGPU, 0.5 million on WebGL2 |
 | Edge | HDR | `MeshBasicNodeMaterial`, front faces of a sphere, additive (`edge.ts`) | Past the web's x32: the ball's foam and its limb-bright skin, solved per pixel |
+| Mirror | HDR | `SpriteNodeMaterial`, additive (`mirror.ts`) | Past x128: the ball's copies, each solved per pixel on its sprite |
+| Beyond | HDR | Sprites, lines and boxes (`beyond/`) | Past x1024: one threshold at a time |
 | Bloom | 5 levels down, 4 up | `post.ts` | Threshold 0.55, cap 8 |
 | Final | Screen | `RenderPipeline` (`post.ts`) | Bloom at 0.4, vignette, grain, film curve, sRGB, dither |
 
@@ -162,6 +171,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `stimming.deepfield.object` | The last object |
 | `stimming.deepfield.rate` | The turn speed |
 | `stimming.deepfield.motion` | Lively or Calm |
+| `stimming.deepfield.beyond` | The thresholds not yet seen |
 
 ## Attributions
 
@@ -173,7 +183,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 
 ## Tests and QA
 
-- `tests/deepfield-zoom.test.mjs`: the followers, the glide, the stops, L, the sticky full view, the web's far limit.
+- `tests/deepfield-zoom.test.mjs`: the followers, the glide, the stops, L, the sticky full view, the web's catches and far limit.
 - Check both backends: `?gpu` and `?gl`. The console stays clean.
 
 ## Known issues

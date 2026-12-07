@@ -3,13 +3,15 @@ import { pageReady, stage as mark, buildSteps, reduced } from '../../shared/stim
 import { intro as playIntro } from '../../shared/intro.js';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import { createView, FOV } from './view/view.ts';
-import { createZoom, frameAt, follow, clamp, FULL, OUT, EDGE, type Frame } from './view/zoom.ts';
+import { createZoom, frameAt, follow, clamp, FULL, OUT, EDGE, MIRROR, BEYOND, type Frame } from './view/zoom.ts';
 import { bakeNoise } from './objects/noise.ts';
 import { createGalaxy, type Galaxy } from './objects/galaxy.ts';
 import { createSky } from './objects/sky.ts';
 import { createStars, type Stars } from './objects/stars.ts';
 import { createWeb } from './objects/web.ts';
 import { createEdge } from './objects/edge.ts';
+import { createMirror } from './objects/mirror.ts';
+import { createBeyond } from './objects/beyond.ts';
 import { OBJECTS, byId, type Disc, type Obj, type Web } from './objects.ts';
 import { createBar, RATES } from './ui/bar.ts';
 
@@ -28,6 +30,9 @@ const FLOW_P = 0.15;
 const TILT_MAX = 18 * Math.PI / 180;
 // The long lens sways by half a percent of the view.
 const SWAY = 0.005;
+const Y_AXIS = new Vector3(0, 1, 0);
+// The web's band ends at this part of the eye's distance to the aim point, up to BAND_MAX Mpc.
+const BAND = 1.3, BAND_MAX = 1350;
 
 const KEY = 'stimming.deepfield.';
 const load = (k: string, d: string) => { try { return localStorage.getItem(KEY + k) ?? d; } catch { return d; } };
@@ -58,11 +63,18 @@ try {
   const galaxies = new Map<string, Galaxy>(), stars = new Map<string, Stars>();
   // WebGL2 draws fewer stars.
   const gl = !(view.renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend;
-  const webObj = OBJECTS.find(o => o.spec.kind === 'web')!;
-  const web = createWeb(webObj.spec as Web, gl ? 100000 : 260000, 777);
+  const webObj = OBJECTS.find(o => o.spec.kind === 'web')!, R_EDGE = (webObj.spec as Web).edge;
+  const nWeb = gl ? 100000 : 260000;
+  // The web draws up to one and a half million sprites on WebGPU.
+  const web = createWeb(webObj.spec as Web, nWeb, 777, gl ? 500000 : 1500000);
   view.scene.add(web.group);
   const edge = createEdge((webObj.spec as Web).edge, noise);
-  view.scene.add(edge.mesh);
+  const mirror = createMirror((webObj.spec as Web).edge, noise, (webObj.spec as Web).view);
+  view.scene.add(edge.mesh, mirror.sprite);
+  // ?beyond=<id> holds one threshold, for checks.
+  const beyond = createBeyond({ R: R_EDGE, S: mirror.reach, basis: mirror.basis, noise },
+    { load: () => load('beyond', ''), save: v => save('beyond', v) }, new URLSearchParams(location.search).get('beyond'));
+  view.scene.add(beyond.group);
   OBJECTS.filter(o => o.spec.kind === 'disc').forEach((o, i) => {
     const g = createGalaxy(o.spec as Disc, noise);
     const s = createStars(o.spec as Disc, noise, g.omegaP, g.omK, gl ? 60000 : 160000, 101 + i * 7919);
@@ -73,15 +85,18 @@ try {
   steps();
   // Every galaxy compiles before the first frame.
   for (const g of galaxies.values()) g.mesh.visible = true;
-  web.group.visible = edge.mesh.visible = true;
+  web.group.visible = edge.mesh.visible = mirror.sprite.visible = true;
   for (const s of stars.values()) s.sprite.visible = true;
+  beyond.showAll(true);
   await view.start();
+  beyond.showAll(false);
   steps();
 
   // tau: the turn so far, in base turns at the half-light radius.
-  let obj: Obj = byId(st.id), tau = 0, swayT = 0;
+  // beyT: the threshold's clock; calm slows it.
+  let obj: Obj = byId(st.id), tau = 0, swayT = 0, beyT = 0;
   // Only the web goes on past x32.
-  const zoom = createZoom({ calm, max: () => (obj.spec.kind === 'web' ? EDGE : OUT) });
+  const zoom = createZoom({ calm, max: () => (obj.spec.kind === 'web' ? BEYOND : OUT) });
   const tilt = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, held: false };
 
   const show = (id: string, glide = true) => {
@@ -90,7 +105,7 @@ try {
     save('object', obj.id);
     for (const [k, g] of galaxies) g.mesh.visible = k === obj.id;
     for (const [k, s] of stars) s.sprite.visible = k === obj.id;
-    web.group.visible = edge.mesh.visible = obj.id === webObj.id;
+    web.group.visible = edge.mesh.visible = mirror.sprite.visible = obj.id === webObj.id;
     tilt.x = tilt.y = tilt.vx = tilt.vy = tilt.tx = tilt.ty = 0;
     if (glide) zoom.glideIn();
     bar.refresh();
@@ -118,6 +133,8 @@ try {
     // From the object toward the eye; up runs along the sky's north.
     d.set(0, Math.cos(inc), Math.sin(inc));
     u.set(0, Math.sin(inc), -Math.cos(inc));
+    const yaw = 'yaw' in spec.view ? spec.view.yaw * Math.PI / 180 : 0;
+    if (yaw) { q.setFromAxisAngle(Y_AXIS, yaw); d.applyQuaternion(q); u.applyQuaternion(q); }
     // The drag turns the eye round the object: yaw about up, then pitch about right.
     q.setFromAxisAngle(u, tilt.x); d.applyQuaternion(q);
     rt.crossVectors(u, d).normalize();
@@ -146,23 +163,34 @@ try {
       s.U.fade.value = clamp((FULL + 1.5 - zoom.cam.z) / 1.2);
     }
     const out = clamp((zoom.cam.z - FULL) / (OUT - FULL));
-    if (obj.id === webObj.id) {
-      web.target.copy(at);
-      view.camera.getWorldDirection(web.fwd);
-      web.U.dist.value = dist;
-      web.U.hw.value = f.hw;
-      web.U.px.value = 2 * half / Math.max(1, canvas.clientHeight);
-      web.U.fade.value = clamp((FULL + 2.6 - zoom.cam.z) / 2);
-    }
     const isWeb = obj.id === webObj.id;
-    // Past x32 the observable universe shows as a ball; nothing lies round it.
-    const ball = isWeb ? clamp((zoom.cam.z - OUT) / 0.4) : 0;
+    // The eye flies out through the edge near x16: first light washes round it.
+    const camR = view.camera.position.length(), camOut = isWeb ? (camR - R_EDGE) / R_EDGE : -1;
+    // The ball's radius on screen, in half frames.
+    const onScreen = camOut > 0 ? Math.tan(Math.asin(R_EDGE / camR)) / fit : Infinity;
+    // The ball's foam fades in once the ball nearly fits the frame, so no wall fills the screen.
+    const ball = clamp((1.4 - onScreen) / 0.5);
+    if (isWeb) {
+      // The points fill all space out to the edge; a band in front of the eye shows them.
+      // Galaxies fade in as they pass the eye, and fade out before the far web turns to noise.
+      web.U.fade.value = 1 - ball;
+      const d3 = Math.min(BAND * dist, BAND_MAX);
+      web.update(view.camera, { d1: 0.08 * d3, d2: 0.7 * d3, d3 }, 2 * half / Math.max(1, canvas.clientHeight));
+    }
     edge.U.fade.value = ball;
+    edge.U.skin.value = clamp(camOut / 0.15);
+    sky.U.veil.value = isWeb ? Math.exp(-((camOut / 0.04) ** 2)) : 0;
+    // Past the edge the ball repeats on every side, each copy turned.
+    mirror.U.fade.value = edge.U.dip.value = isWeb ? clamp((zoom.cam.z - EDGE) / 0.6) : 0;
+    // Past the mirrors a threshold shows, picked at random.
+    view.camera.updateMatrixWorld();
+    beyond.set(isWeb ? clamp((zoom.cam.z - MIRROR - 0.2) / 1.3) : 0, beyT, 2 * half / Math.max(1, canvas.clientHeight), view.camera);
     sky.U.pxDeg.value = view.pxDeg;
     // Far out the web turns to an even speckle of galaxies.
-    sky.U.deep.value = isWeb ? 0.8 * clamp((zoom.cam.z - FULL - 1.5) / 2.5) * (1 - ball) : 0.35 + 0.65 * out;
+    // The web fills its own sky; the galaxies have the deep field.
+    sky.U.deep.value = isWeb ? 0 : 0.35 + 0.65 * out;
     sky.U.stars.value = isWeb ? 0 : 1;
-    sky.U.even.value = isWeb ? 0.5 * clamp((zoom.cam.z - FULL - 1) / 3) * (1 - ball) : 0;
+    sky.U.even.value = 0;
   };
 
   // The turn: each galaxy's own spin; two flow phases carry the dust.
@@ -190,6 +218,7 @@ try {
     [tilt.x, tilt.vx] = follow(tilt.x, tilt.tx, tilt.vx, T, dt);
     [tilt.y, tilt.vy] = follow(tilt.y, tilt.ty, tilt.vy, T, dt);
     swayT += dt * view.awake();
+    beyT += dt * view.awake() * (calm() ? 0.25 : 1);
     turn(dt);
     place();
   });
@@ -253,7 +282,7 @@ try {
   });
 
   // Test hooks for ?dev: the view, the galaxies, the sky and the zoom.
-  if (new URLSearchParams(location.search).has('dev')) Object.assign(globalThis, { deepfield: { view, galaxies, stars, web, edge, sky, zoom, st } });
+  if (new URLSearchParams(location.search).has('dev')) Object.assign(globalThis, { deepfield: { view, galaxies, stars, web, edge, mirror, beyond, sky, zoom, st } });
   // The first view waits at x32 until the intro has gone, then glides in.
   show(obj.id, false);
   canvas.classList.add('on');

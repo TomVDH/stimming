@@ -15,7 +15,8 @@ const hash = (p) => {
 export function createSky() {
   // pxDeg: pixels per degree. deep: the far galaxies' light. stars: the near stars' light.
   // even: the cosmic web's even glow far out, 0 to 1.
-  const U = { pxDeg: uniform(30), deep: uniform(0.4), stars: uniform(1), even: uniform(0) };
+  // veil: the first light round the eye as it crosses the edge, 0 to 1.
+  const U = { pxDeg: uniform(30), deep: uniform(0.4), stars: uniform(1), even: uniform(0), veil: uniform(0) };
   const node = Fn(() => {
     const d = normalize(positionWorldDirection), ad = abs(d);
     // The cube face the direction falls on, picked with step masks.
@@ -52,6 +53,7 @@ export function createSky() {
     }
     // Past about 300 Mpc the universe looks the same everywhere: an even, faint glow.
     col.addAssign(vec3(0.62, 0.58, 0.86).mul(U.even.mul(0.028)));
+    col.addAssign(vec3(1.0, 0.62, 0.32).mul(U.veil.mul(0.07)));
     return col;
   })();
   return { node, U };
