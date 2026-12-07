@@ -48,7 +48,8 @@ uniform float uCdCut, uCdTime, uCdBase, uCdTop, uCdHaze, uCdHazeH;
 uniform int uCdSteps, uCdLightSteps;
 const float CD_R = 6371.0, CD_SIG = 9.0;
 // The sun's gain: a thick cloud's lit face nearly matches a white wall in the sun.
-const float CD_SUN = 1.0;
+// The three scatter orders sum to 1.75 at the surface.
+const float CD_SUN = 0.6;
 // The shared noise sits high; these stretch it to Window seat's spread.
 float cdR(float x) { return clamp((x - 0.56) / 0.35, 0.0, 1.0); }
 vec4 cdN(vec3 p, float tile) { return texture(uVol, p / tile); }
@@ -144,21 +145,23 @@ vec4 cdMarch(vec3 o, vec3 d, float j) {
     vec3 p = o + d * t;
     p.y += t * t / (2.0 * CD_R);
     // Near edges are crisp; far ones soften with the pixel.
-    float dn = cdDens(p, t < 20.0, 0.1 + 0.012 * t);
+    float dn = cdDens(p, t < 20.0, 0.18 + 0.012 * t);
     float dSh = gCdSh, dA = gCdA, dFb = gCdFb;
     if (dn > 0.002) {
       if (near == 0) { near = 6; t -= ds * 0.7; continue; }
       near = 6;
       float h01 = clamp((p.y - uCdBase) / max(uCdTop - uCdBase, 0.1), 0.0, 1.0);
-      // Beer's law, with a slower tail for light that scatters many times.
-      float od = cdLight(p), Tl = max(exp(-CD_SIG * od), 0.5 * exp(-CD_SIG * od * 0.2));
+      // Beer's law in three scatter orders; each goes deeper at half the light.
+      // The sum fades smoothly from the lit skin into the core, with no hard step.
+      float od = cdLight(p) * CD_SIG;
+      float Tl = exp(-od) + 0.5 * exp(-od * 0.3) + 0.25 * exp(-od * 0.1);
       // Powder: thin edges facing away from the light look dark.
       float powder = 1.0 - exp(-CD_SIG * dn * 0.6);
-      vec3 S = uCdSunC * Tl * phase * mix(1.0, powder, 0.55) * CD_SUN;
+      vec3 S = uCdSunC * Tl * phase * mix(1.0, powder, 0.4) * CD_SUN;
       // Lump crowns catch the sky; creases deep in a dome do not. The base sees less sky.
       float crease = clamp(0.7 - 1.4 * dSh / max(dA, 0.05), 0.15, 1.2);
       float open = exp(-3.0 * max(dFb, 0.0)) * crease;
-      S += uCdSkyC * (0.3 + 0.7 * h01) * (0.3 + 0.9 * open);
+      S += uCdSkyC * (0.5 + 0.5 * h01) * (0.4 + 0.8 * open);
       S = mix(S, uCdFogC, cdAir(t, o.y, p.y));
       float a = 1.0 - exp(-CD_SIG * dn * st);
       col += T * S * a;

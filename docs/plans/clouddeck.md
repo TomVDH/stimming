@@ -46,7 +46,7 @@ flowchart LR
 2. The march draws at part size: half with 40 steps on High, a third with 28 on Standard. It blends a quarter of each new frame with the last frames; a moved camera starts the blend again.
 3. Near cloud, the march backs up and takes short steps. Edges come out sharp, and steps do not show.
 4. The dome depth is measured round the dome, not straight down. The billows bulge the sides, so a cell seen from the ground is no flat wall.
-5. A thick cloud's lit face nearly matches a white wall in the sun (`CD_SUN`).
+5. A thick cloud's lit face nearly matches a white wall in the sun (`CD_SUN`). The sun's light goes in three scatter orders, each deeper at half the light, so the lit skin fades smoothly into the core. The shaded parts take four tenths of the sky's blue. Tom, 2026-12-06: "a lil les cackey -- bit better colour blending".
 6. `cover()` maps 0 to 1 onto a cut of 0.86 to 0.34. Past 0.6 the low sky already looks overcast, but four tenths of the ground still gets sun; the last part of the curve closes the gaps overhead.
 7. The host blends the deck so the canvas keeps its alpha of 1. A low alpha lets the white page show through.
 8. The cloud shadow is a 256 texel map. Each texel marches 10 steps up the sun's ray from the deck's base. A shader reads it where its own sun ray meets the base, so a roof and a street read the same map. It redraws each fourth frame.
