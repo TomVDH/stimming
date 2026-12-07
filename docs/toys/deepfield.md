@@ -10,8 +10,8 @@ A section marked (gen) comes from toys.json, series.json or the page source.
 |---|---|
 | Dutch | Heelal |
 | Motto | Every smudge is a city of suns. |
-| Shelf | Lab, Other, on Slate, until `stimming-gy43` adds the Out there series |
-| Stage | Alpha |
+| Shelf | Main, number 99, alpha, toy version 1.5 (Tom, 2026-12-07); on Slate |
+| Stage | Alpha (Tom, 2026-12-07) |
 | Series | None yet (Out there, `outthere`, after `stimming-gy43`) |
 | Accent | `oklch(0.82 0.08 75)`, bulge gold |
 | Sound | The space rumble from Star Chart; muted by default |

@@ -4115,10 +4115,10 @@
     "tag": "Every smudge is a city of suns.",
     "tagNl": null,
     "helpQuip": null,
-    "number": null,
+    "number": 99,
     "series": null,
     "stage": "alpha",
-    "version": null,
+    "version": "1.5",
     "emblem": "shared/emblems/deepfield.svg",
     "accent": "oklch(0.82 0.08 75)",
     "sound": true,
@@ -4137,7 +4137,7 @@
       "webgpu": true
     },
     "tier": "S",
-    "sub": "Stimmings Lab",
+    "sub": null,
     "slate": true
   },
   "purr": {
