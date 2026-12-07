@@ -1646,51 +1646,112 @@ vec3 chHypno(vec2 uv, float t) {
   col *= 0.35 + 0.65 * smoothstep(0.0, 0.3, r);
   return mix(vec3(0.5), col, smoothstep(0.02, 0.09, r)) + vec3(0.9, 0.9, 1.0) * 0.25 * exp(-r * 18.0);
 }
-// The sun climbs over two mountain ranges.
+// The sun climbs over three mountain ranges, night to morning.
+// The sky warms, mist lies in the valleys, and the ridges catch the light.
 vec3 chSunrise(vec2 uv, float t) {
-  float ph = fract(t * 0.04), sy = -0.1 + ph * 0.9;
-  vec3 col = mix(vec3(1.0, 0.55, 0.3), vec3(0.3, 0.5, 0.9), smoothstep(0.2, 1.0, uv.y + ph * 0.3));
-  col = mix(col, vec3(1.0, 0.9, 0.5), step(length((uv - vec2(0.5, sy)) * ASP), 0.12));
-  col = mix(col, vec3(0.35, 0.2, 0.45), step(uv.y, 0.35 + 0.12 * abs(fract(uv.x * 2.0) - 0.5) * 2.0 - 0.08 * sin(uv.x * 9.0)));
-  return mix(col, vec3(0.15, 0.1, 0.25), step(uv.y, 0.22 + 0.08 * sin(uv.x * 6.0 + 1.0)));
-}
-// Bubbles rise and wobble.
-vec3 chBubbles(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.0, 0.25, 0.4), vec3(0.0, 0.08, 0.2), uv.y);
-  vec2 p = uv * ASP;
-  for (int i = 0; i < 10; i++) {
-    float fi = float(i), y = fract(h21(vec2(fi, 2.0)) + t * (0.08 + 0.1 * h21(vec2(fi, 1.0)))) * 1.2 - 0.1;
-    vec2 c = vec2(h21(vec2(fi, 3.0)) * 1.33 + 0.03 * sin(t * 2.0 + fi), y);
-    float r = 0.02 + 0.04 * h21(vec2(fi, 4.0));
-    col = mix(col, vec3(0.7, 0.9, 1.0), smoothstep(0.006, 0.0, abs(length(p - c) - r)));
-    col = mix(col, vec3(1.0), step(length(p - c - vec2(-0.35, 0.35) * r), r * 0.22));
+  float ph = fract(t * 0.04 + 0.48), sy = -0.1 + ph * 0.9, day = smoothstep(0.2, 0.8, sy);
+  vec2 sp = (uv - vec2(0.5, sy)) * ASP;
+  vec3 col = mix(mix(vec3(0.08, 0.06, 0.2), vec3(1.0, 0.5, 0.3), smoothstep(-0.1, 0.25, sy)), vec3(0.35, 0.6, 0.95), day);
+  col = mix(col, mix(vec3(0.05, 0.05, 0.18), vec3(0.2, 0.4, 0.85), day), smoothstep(0.3, 1.0, uv.y));
+  // The sun: deep orange low down, white when high; a wide glow.
+  vec3 sc = mix(vec3(1.0, 0.45, 0.15), vec3(1.0, 0.97, 0.85), smoothstep(0.1, 0.5, sy));
+  col += sc * 0.45 * exp(-length(sp) * 4.0) * (1.0 - 0.5 * day);
+  col = mix(col, sc, fill(length(sp) - 0.09, PX));
+  // Thin cloud, lit pink from below at dawn.
+  float cl = smoothstep(0.6, 0.78, fbm(vec2(uv.x * 2.5 + t * 0.02, uv.y * 8.0)));
+  col = mix(col, mix(vec3(1.0, 0.6, 0.6), vec3(1.0), day), cl * 0.45 * smoothstep(0.6, 0.8, uv.y));
+  // Three ranges, far to near; the near ones are broader and darker.
+  for (int k = 0; k < 3; k++) {
+    float fk = float(k), x = uv.x * (2.2 - fk * 0.5) + fk * 2.1;
+    float h = 0.36 - fk * 0.08 + (0.07 + 0.04 * fk) * (0.65 * (1.0 - abs(sin(x * 3.1416))) + 0.35 * vn(vec2(x * 3.0, fk)));
+    vec3 mc = mix(vec3(0.42, 0.32, 0.55), vec3(0.12, 0.08, 0.2), fk / 2.0) * mix(0.6, 1.0, day);
+    mc += sc * 0.18 * (1.0 - fk * 0.3) * smoothstep(h - 0.05, h, uv.y) * smoothstep(-0.05, 0.3, sy);
+    // Mist fills the foot of each range.
+    mc = mix(mc, mix(vec3(0.85, 0.65, 0.7), vec3(0.85, 0.9, 1.0), day), smoothstep(h - 0.06, h - 0.2, uv.y) * (0.55 - fk * 0.15));
+    col = mix(col, mc, fill((uv.y - h) * 0.9, PX));
   }
   return col;
 }
-// A wire globe turns.
+// Bubbles rise through sunlit water and wobble as they go.
+// Their rims shine in film colours; far bubbles are small and soft.
+vec3 chBubbles(vec2 uv, float t) {
+  vec2 p = uv * ASP;
+  vec3 col = mix(vec3(0.0, 0.12, 0.25), vec3(0.05, 0.4, 0.55), uv.y);
+  col += vec3(0.3, 0.6, 0.6) * 0.12 * smoothstep(0.3, 1.0, uv.y) * (0.5 + 0.5 * sin(p.x * 9.0 - p.y * 3.0 + t * 0.3));
+  for (int i = 0; i < 12; i++) {
+    float fi = float(i), sz = h21(vec2(fi, 4.0)), sp = 0.06 + 0.12 * sz;
+    float y = fract(h21(vec2(fi, 2.0)) + t * sp) * 1.3 - 0.15;
+    vec2 c = vec2(h21(vec2(fi, 3.0)) * 1.33 + 0.03 * sin(t * 2.0 + fi), y);
+    float r = 0.02 + 0.055 * sz, soft = 0.004 + 0.01 * (1.0 - sz);
+    // A big bubble squashes as it wobbles.
+    vec2 q = (p - c) / vec2(1.0 + 0.08 * sin(t * 6.0 + fi) * sz, 1.0 - 0.08 * sin(t * 6.0 + fi) * sz);
+    float d = length(q), inb = 1.0 - smoothstep(r - soft, r + soft, d);
+    vec3 film = hue(fract(atan(q.y, q.x) / 6.2832 + d * 8.0 + t * 0.1)) * 0.5 + 0.5;
+    col = mix(col, col * 1.15 + film * 0.4 * smoothstep(r * 0.65, r, d), inb * (0.5 + 0.5 * sz));
+    col += vec3(1.0) * 0.7 * fill(length(q - vec2(-0.38, 0.38) * r) - r * 0.22, soft) * (0.4 + 0.6 * sz);
+  }
+  return col;
+}
+// A hologram globe turns: land glows, the grid runs over it.
+// A ring circles it with a satellite; the far side shows through faint.
 vec3 chGlobe(vec2 uv, float t) {
   vec2 p = (uv - 0.5) * ASP;
-  vec3 col = vec3(0.02, 0.03, 0.08);
-  float R = 0.38, r = length(p);
+  vec3 col = vec3(0.01, 0.02, 0.06) + vec3(0.1, 0.4, 0.4) * 0.15 * exp(-length(p) * 3.0);
+  const float R = 0.34;
+  float r = length(p);
   if (r < R) {
-    vec3 n = vec3(p / R, sqrt(1.0 - r * r / (R * R)));
-    float lon = atan(n.x, n.z) + t * 0.4, lat = asin(clamp(n.y, -1.0, 1.0));
-    float gl = min(abs(fract(lon * 4.0 / PI + 0.5) - 0.5), abs(fract(lat * 6.0 / PI + 0.5) - 0.5));
-    col = mix(vec3(0.05, 0.15, 0.3) * n.z, vec3(0.3, 1.0, 0.8), smoothstep(0.06, 0.02, gl) * n.z);
+    float z = sqrt(1.0 - r * r / (R * R));
+    // Front and back faces: the back is faint and seen through.
+    for (int s = 0; s < 2; s++) {
+      vec3 n = vec3(p / R, s == 0 ? -z : z);
+      float lon = atan(n.x, n.z) + t * 0.4, lat = asin(clamp(n.y, -1.0, 1.0));
+      float land = smoothstep(0.5, 0.56, fbm(vec2(lon * 1.5, lat * 2.5) + 3.0));
+      float gl = min(abs(fract(lon * 3.0 / PI + 0.5) - 0.5) * (PI / 3.0) * cos(lat), abs(fract(lat * 4.0 / PI + 0.5) - 0.5) * (PI / 4.0)) * R;
+      float k = s == 0 ? 0.3 : 1.0;
+      col += k * (vec3(0.1, 0.6, 0.5) * land * 0.6 + vec3(0.3, 1.0, 0.8) * fill(gl - 0.004, PX) * 0.7) * (0.4 + 0.6 * abs(n.z));
+    }
+    col += vec3(0.3, 1.0, 0.85) * 0.5 * pow(1.0 - z, 3.0);
   }
-  return mix(col, vec3(0.3, 1.0, 0.8), smoothstep(0.01, 0.0, abs(r - R)));
+  col += vec3(0.3, 1.0, 0.8) * fill(abs(r - R) - 0.004, PX) * 0.6;
+  // The ring: tilted, with a satellite riding it; its far half is hidden.
+  vec2 rq = rot(0.3) * p;
+  float ring = abs(length(rq / vec2(1.0, 0.25)) - 0.46) * 0.25, a = t * 0.6;
+  float hide = step(rq.y, 0.0) + step(R, r);
+  col += vec3(0.4, 0.8, 1.0) * fill(ring - 0.003, PX) * 0.7 * min(hide, 1.0);
+  vec2 sat = rot(-0.3) * vec2(cos(a) * 0.46, sin(a) * 0.115);
+  float sv = max(step(sin(a), 0.0), step(R, length(sat)));
+  return col + vec3(1.0, 0.95, 0.7) * (fill(length(p - sat) - 0.014, PX) + 0.3 * exp(-length(p - sat) * 40.0)) * sv;
 }
-// A traffic light cycles.
+// A traffic light on a wet night street cycles through its colours.
+// Each lamp fades up and down; its colour lights the hoods and the road.
 vec3 chTraffic(vec2 uv, float t) {
-  vec2 p = (uv - 0.5) * ASP;
-  vec3 col = vec3(0.12, 0.14, 0.2);
-  col = mix(col, vec3(0.08), step(abs(p.x), 0.025) * step(p.y, -0.2));
-  col = mix(col, vec3(0.15, 0.15, 0.12), fill(sdBox(p, vec2(0.12, 0.34), 0.05), PX));
+  vec2 p = (uv - vec2(0.5, 0.55)) * ASP;
   float ph = mod(t, 8.0);
+  vec3 on = vec3(smoothstep(4.5, 4.7, ph) * (1.0 - smoothstep(7.8, 8.0, ph)), smoothstep(3.5, 3.7, ph) * (1.0 - smoothstep(4.5, 4.7, ph)), smoothstep(0.0, 0.2, ph) * (1.0 - smoothstep(3.5, 3.7, ph)));
+  vec3 lc[3] = vec3[3](vec3(1.0, 0.15, 0.1), vec3(1.0, 0.65, 0.1), vec3(0.2, 1.0, 0.45));
+  vec3 glow = lc[0] * on.x + lc[1] * on.y + lc[2] * on.z;
+  // The street: blurred lamps and a wet road that mirrors the light.
+  vec3 col = mix(vec3(0.03, 0.03, 0.08), vec3(0.08, 0.07, 0.16), uv.y);
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    vec2 b = vec2(h21(vec2(fi, 1.0)) * 1.33, 0.25 + 0.4 * h21(vec2(fi, 2.0)));
+    col += hue(0.08 + 0.1 * h21(vec2(fi, 3.0))) * 0.25 * smoothstep(0.07, 0.05, length(uv * ASP - b));
+  }
+  if (uv.y < 0.2) col = vec3(0.03, 0.03, 0.05) + glow * 0.35 * exp(-abs(uv.x - 0.5) * 9.0) * (0.6 + 0.4 * sin(uv.y * 90.0 + t * 2.0));
+  col += glow * 0.12 * exp(-length(p) * 3.0);
+  // The pole and the housing.
+  col = mix(col, vec3(0.06), fill(abs(p.x) - 0.022, PX) * step(p.y, -0.3));
+  col = mix(col, vec3(0.13, 0.14, 0.12) * (0.7 + 0.5 * smoothstep(0.1, -0.1, p.x)), fill(sdBox(p, vec2(0.11, 0.33), 0.04), PX));
   for (int i = 0; i < 3; i++) {
-    vec3 lc = i == 0 ? vec3(1.0, 0.15, 0.1) : i == 1 ? vec3(1.0, 0.7, 0.1) : vec3(0.2, 1.0, 0.4);
-    float on = (i == 2 && ph < 3.5) || (i == 1 && ph >= 3.5 && ph < 4.5) || (i == 0 && ph >= 4.5) ? 1.0 : 0.15;
-    col = mix(col, lc * on, fill(length(p - vec2(0.0, 0.22 - float(i) * 0.22)) - 0.08, PX));
+    vec2 q = p - vec2(0.0, 0.21 - float(i) * 0.21);
+    float o = i == 0 ? on.x : i == 1 ? on.y : on.z;
+    vec3 lamp = lc[i] * (0.12 + 0.95 * o) + vec3(1.0) * 0.35 * o * exp(-length(q - vec2(-0.02, 0.02)) * 30.0);
+    col = mix(col, vec3(0.02), fill(length(q) - 0.078, PX));
+    col = mix(col, lamp, fill(length(q) - 0.07, PX));
+    // The hood: its underside takes the lamp's colour.
+    float hood = max(abs(q.x) - 0.085, abs(q.y - 0.085) - 0.012);
+    col = mix(col, vec3(0.1, 0.11, 0.1) + lc[i] * o * 0.35, fill(hood, PX));
+    col += lc[i] * o * 0.35 * exp(-max(length(q) - 0.07, 0.0) * 25.0);
   }
   return col;
 }
@@ -3825,8 +3886,8 @@ export const CH_LIGHT = [
   [0.11, 0.23, 0.59], [0.43, 0.44, 0.43], [0.15, 0.15, 0.27], [0.41, 0.13, 0.03], [0.36, 0.16, 0.4], [0.2, 0.21, 0.21],
   [0.25, 0.18, 0.12], [0.2, 0.21, 0.51], [0.29, 0.57, 0.16], [0.28, 0.34, 0.35], [0.6, 0.58, 0.7], [0.3, 0.19, 0.32],
   [0.32, 0.14, 0.26], [0.17, 0.17, 0.27], [0.42, 0.49, 0.42], [0.45, 0.3, 0.29], [0.61, 0.46, 0.33], [0.21, 0.13, 0.11],
-  [0.33, 0.25, 0.19], [0.36, 0.28, 0.43], [0.61, 0.23, 0.44], [0.41, 0.41, 0.4], [0.8,  0.6,  0.5], [0.05,  0.2,  0.35],
-  [0.1,  0.3,  0.3], [0.2,  0.25,  0.2], [0.05,  0.2,  0.1], [0.2,  0.25,  0.5], [0.4,  0.25,  0.45], [0.35,  0.12,  0.06],
+  [0.33, 0.25, 0.19], [0.36, 0.28, 0.43], [0.61, 0.23, 0.44], [0.41, 0.41, 0.4], [0.74, 0.53, 0.4], [0.13, 0.32, 0.48],
+  [0.09, 0.35, 0.29], [0.16, 0.18, 0.14], [0.05,  0.2,  0.1], [0.2,  0.25,  0.5], [0.4,  0.25,  0.45], [0.35,  0.12,  0.06],
   [0.6,  0.8,  0.65], [0.15,  0.25,  0.2], [0.15,  0.45,  0.15], [0.6,  0.4,  0.3], [0.45,  0.42,  0.38], [0.15,  0.15,  0.22],
   [0.4,  0.45,  0.5], [0.7,  0.6,  0.45], [0.8,  0.5,  0.35], [0.35,  0.15,  0.4], [0.85,  0.7,  0.8], [0.3,  0.28,  0.25],
   [0.05,  0.06,  0.07], [0.3,  0.38,  0.25], [0.6,  0.58,  0.55], [0.55,  0.6,  0.65], [0.4,  0.08,  0.08], [0.6,  0.5,  0.25],

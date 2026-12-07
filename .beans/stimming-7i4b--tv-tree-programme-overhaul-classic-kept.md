@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T00:49:22Z
-updated_at: 2026-12-07T01:49:44Z
+updated_at: 2026-12-07T01:51:51Z
 ---
 
 Tom (2026-12-06): "give all of them an opus 5.5 upgrade or make over -- keep the current as classic -- work 4 by 4".
@@ -25,7 +25,7 @@ Picks: a Settings switch (Programmes: New / Classic); same idea, richer; a compa
 - [x] Batch 8: 28-31 Snowy hills, Skyline, Highway, Lighthouse
 - [x] Batch 9: 32-35 Fireworks, Mandala, Cat, Record
 - [x] Batch 10: 36-39 Metronome, Waves, Checkers, Spiral
-- [ ] Batch 11: 40-43 Sunrise, Bubbles, Globe, Traffic light
+- [x] Batch 11: 40-43 Sunrise, Bubbles, Globe, Traffic light
 - [ ] Batch 12: 44-47 Heart monitor, News, Lottery, Volcano
 - [ ] Batch 13: 48-51 Butterfly, Saucer, Night raid, Bombers
 - [ ] Batch 14: 52-55 Barrage, Searchlights, Battleship, Late film
