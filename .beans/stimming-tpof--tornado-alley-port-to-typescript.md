@@ -1,11 +1,11 @@
 ---
 # stimming-tpof
 title: 'Tornado alley: port to TypeScript'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T04:35:31Z
-updated_at: 2026-12-07T05:28:37Z
+updated_at: 2026-12-07T05:30:19Z
 parent: stimming-3s8z
 ---
 
@@ -14,9 +14,9 @@ Tom, 2026-12-06: "Yes, start them" (Gas giant, Tornado, Pool). Kimi 1 ports it. 
 - [x] main.js and the fifteen modules it imports move to src/*.ts; index.html loads ./dist/main.js
 - [x] tornado/tsconfig.json and src/README.md
 - [x] npm run build and npm run check: 0 errors for the toy
-- [ ] Logic check (Claude): type-stripped src matches HEAD's files
-- [ ] Frame check in the in-app pane (Claude)
-- [ ] Review (Gemini), then commit (Claude)
+- [x] Logic check (Claude): type-stripped src matches HEAD's files
+- [x] Frame check in the in-app pane (Claude): first frame, 0 script errors (pane hidden: no still)
+- [x] Review (Claude, after Gemini finished the port), then commit (Claude)
 
 Hand-over, 2026-12-06: Kimi 1 hit its usage limit with 6 type errors left; all 16 files match HEAD after type stripping. Gemini finishes the port (Tom: "gemini has usage still").
 
@@ -79,3 +79,12 @@ Non-null assertions (`!`, 2 total):
 
 ### Catch outside allowed files (for Claude)
 - `tests/vhit.mjs:4-5` and `tests/vmesh.test.mjs:3-4` still import `../tornado/vshape.js` and `../tornado/vmesh.js`, which were moved to `tornado/src/` and deleted. Updating them to `../tornado/src/vshape.ts` and `../tornado/src/vmesh.ts` will also require `tornado/src/vmesh.ts:4` to import `'./vshape.ts'` (matching `fruit/src/` and `doner/src/`, already enabled by `allowImportingTsExtensions: true` in `tornado/tsconfig.json`) so Node's native TS runner can resolve it.
+
+## Summary of Changes
+
+- Sixteen modules moved to tornado/src/*.ts under strict; lab.js and the spike pages stay JavaScript; index.html loads ./dist/main.js; tsconfig.json and src/README.md added. Kimi 1 did the port; Gemini fixed the last 6 errors after Kimi 1's usage ran out.
+- Logic check: all 16 files match HEAD after type stripping. No guards.
+- tests/vhit.mjs and tests/vmesh.test.mjs now import tornado/src/*.ts; vmesh.ts imports ./vshape.ts so Node runs it; 5 of 5 tests pass (Gemini's catch).
+- Frame check: first frame, 0 script errors (pane hidden, no still).
+- Left as is: docs/plans/render-assessment.md cites old tornado/*.js lines as dated findings; docs/inventory-stack.json updates on the next audit run.
+- Commit: 38 files, pushed.
