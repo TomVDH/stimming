@@ -1755,53 +1755,143 @@ vec3 chTraffic(vec2 uv, float t) {
   }
   return col;
 }
-// A heart monitor sweeps its trace.
-vec3 chEcg(vec2 uv, float t) {
-  vec2 g = abs(fract(uv * vec2(16.0, 12.0)) - 0.5);
-  vec3 col = vec3(0.0, 0.05, 0.03) + vec3(0.0, 0.1, 0.05) * smoothstep(0.45, 0.5, max(g.x, g.y));
-  float b = fract(uv.x * 1.5);
-  float y = 0.45 + 0.35 * exp(-pow((b - 0.5) * 40.0, 2.0)) - 0.12 * exp(-pow((b - 0.53) * 40.0, 2.0)) + 0.05 * exp(-pow((b - 0.75) * 15.0, 2.0)) + 0.03 * exp(-pow((b - 0.3) * 20.0, 2.0));
-  col += vec3(0.3, 1.0, 0.5) * smoothstep(0.015, 0.0, abs(uv.y - y)) * (1.0 - fract(fract(t * 0.35) - uv.x));
-  return mix(col, vec3(0.3, 1.0, 0.5), seg7((uv * ASP - vec2(1.12, 0.8)) / 0.05, int(mod(floor(t * 0.7) * 7.0, 10.0))));
+// The heart trace's height at a place along the beat.
+float ecgY(float b) {
+  return 0.35 * exp(-pow((b - 0.5) * 40.0, 2.0)) - 0.12 * exp(-pow((b - 0.53) * 40.0, 2.0)) + 0.05 * exp(-pow((b - 0.75) * 15.0, 2.0)) + 0.03 * exp(-pow((b - 0.3) * 20.0, 2.0));
 }
-// A newsreader talks over a scrolling ticker.
+// A bedside monitor: the heart trace sweeps, a pulse wave runs under it.
+// The rate shows large; a heart beats with each spike.
+vec3 chEcg(vec2 uv, float t) {
+  vec2 p = uv * ASP;
+  vec3 col = vec3(0.01, 0.03, 0.03);
+  vec2 g = abs(fract(uv * vec2(12.0, 9.0)) - 0.5);
+  col += vec3(0.0, 0.05, 0.04) * smoothstep(0.44, 0.5, max(g.x, g.y)) * step(uv.x, 0.74);
+  // The sweep: fresh trace ahead of a gap, fading behind.
+  float sw = fract(t * 0.35), x = uv.x / 0.74, age = fract(sw - x), on = step(x, 1.0) * smoothstep(0.0, 0.03, age);
+  float fade = on * (1.0 - age * 0.85);
+  float y1 = 0.62 + ecgY(fract(x * 1.5)) * 0.75, d1 = abs(uv.y - y1);
+  col += vec3(0.3, 1.0, 0.5) * (fill(d1 - 0.007, 0.006) + 0.3 * exp(-d1 * 40.0)) * fade;
+  float y2 = 0.3 + 0.07 * pow(0.5 + 0.5 * sin((x * 1.5 - 0.1) * 6.2832), 2.0), d2 = abs(uv.y - y2);
+  col += vec3(0.3, 0.75, 1.0) * (fill(d2 - 0.006, 0.006) + 0.25 * exp(-d2 * 40.0)) * fade;
+  // The pen: a bright dot at the head of each trace.
+  for (int k = 0; k < 2; k++) {
+    float py = k == 0 ? 0.62 + ecgY(fract(sw * 1.5)) * 0.75 : 0.3 + 0.07 * pow(0.5 + 0.5 * sin((sw * 1.5 - 0.1) * 6.2832), 2.0);
+    vec2 dq = (uv - vec2(sw * 0.74, py)) * ASP;
+    col += vec3(0.8, 1.0, 0.85) * (fill(length(dq) - 0.012, PX) + 0.4 * exp(-length(dq) * 30.0));
+  }
+  // The side panel: the rate and a beating heart.
+  float beat = exp(-fract(sw * 1.5 - 0.5) * 8.0);
+  col = mix(col, vec3(0.02, 0.05, 0.05), step(0.75, uv.x));
+  int bpm = 70 + int(mod(floor(t * 0.3), 5.0));
+  vec2 dq = (p - vec2(1.04, 0.5)) / 0.11;
+  float dg = max(seg7(dq, bpm / 10), seg7(dq - vec2(1.3, 0.0), int(mod(float(bpm), 10.0))));
+  col = mix(col, vec3(0.3, 1.0, 0.5), dg);
+  vec2 hq = (p - vec2(1.15, 0.22)) / (0.08 * (1.0 + 0.2 * beat));
+  col = mix(col, vec3(1.0, 0.25, 0.3) * (0.6 + 0.5 * beat), fill(sdHeart(hq), 0.04));
+  return col + vec3(1.0, 0.25, 0.3) * 0.15 * beat * exp(-length(p - vec2(1.15, 0.27)) * 12.0);
+}
+// A newsreader talks at a glossy desk before a blue studio wall.
+// A red bar and a ticker run along the foot; a live badge sits up left.
 vec3 chNews(vec2 uv, float t) {
   vec2 p = uv * ASP;
-  vec3 col = mix(vec3(0.1, 0.2, 0.5), vec3(0.05, 0.1, 0.3), uv.y) + vec3(0.06, 0.1, 0.2) * step(0.5, fract(uv.x * 6.0 + uv.y * 2.0));
+  vec3 col = mix(vec3(0.12, 0.25, 0.6), vec3(0.04, 0.08, 0.28), uv.y);
+  col += vec3(0.2, 0.4, 0.9) * 0.25 * smoothstep(0.03, 0.0, abs(length(p - vec2(0.3, 0.55)) - 0.32)) * step(0.25, uv.y);
+  col += vec3(0.2, 0.4, 0.9) * 0.15 * smoothstep(0.03, 0.0, abs(length(p - vec2(0.3, 0.55)) - 0.2)) * step(0.25, uv.y);
+  // The reader: suit, shirt and tie, then the head with hair.
+  vec2 a = p - vec2(0.85, 0.0);
+  float body = length((a - vec2(0.0, 0.2)) / vec2(1.0, 0.75)) - 0.26;
+  col = mix(col, vec3(0.08, 0.08, 0.14) * (0.8 + 0.5 * smoothstep(0.1, -0.1, a.x)), fill(body, PX));
+  col = mix(col, vec3(0.92), fill(max(abs(a.x) * 1.8 + (a.y - 0.42) * 1.0, -a.y + 0.2), PX) * step(a.y, 0.42));
+  col = mix(col, vec3(0.75, 0.12, 0.15), fill(max(abs(a.x) * 3.5 + (a.y - 0.4) * 0.5, -a.y + 0.22), PX) * step(a.y, 0.4));
+  vec2 hq = a - vec2(0.0, 0.56);
+  col = mix(col, vec3(0.85, 0.62, 0.48) * (0.75 + 0.4 * smoothstep(0.06, -0.06, hq.x)), fill(length(hq / vec2(1.0, 1.15)) - 0.1, PX));
+  col = mix(col, vec3(0.18, 0.1, 0.08), fill(max(length((hq - vec2(0.0, 0.03)) / vec2(1.0, 1.0)) - 0.11, -(hq.y - 0.04 + 0.03 * hq.x * hq.x * 50.0)), PX));
+  float blink = step(0.06, mod(t, 4.1));
+  col = mix(col, vec3(0.1), fill(length((vec2(abs(hq.x) - 0.04, hq.y - 0.01)) / vec2(1.0, max(blink, 0.15))) - 0.012, PX));
   float mouth = step(0.5, sin(t * 14.0)) * step(0.0, sin(t * 2.3));
-  col = mix(col, vec3(0.08, 0.06, 0.1), fill(min(length((p - vec2(0.67, 0.2)) / vec2(1.0, 0.7)) - 0.25, length(p - vec2(0.67, 0.56)) - 0.11), PX));
-  col = mix(col, vec3(0.9, 0.3, 0.3), fill(sdBox(p - vec2(0.67, 0.51), vec2(0.03, 0.004 + 0.012 * mouth), 0.003), PX));
-  if (uv.y < 0.14) {
-    float x = uv.x + t * 0.15;
-    col = mix(vec3(0.85, 0.12, 0.15), vec3(1.0), step(0.25, h21(vec2(floor(x * 6.0), 2.0))) * step(0.3, fract(x * 30.0)) * step(abs(uv.y - 0.07), 0.025) * step(0.35, h21(vec2(floor(x * 30.0), 0.0))));
+  col = mix(col, vec3(0.55, 0.2, 0.2), fill(sdBox(hq - vec2(0.0, -0.05), vec2(0.025, 0.004 + 0.01 * mouth), 0.004), PX));
+  // The desk, with a gloss along its top.
+  if (uv.y < 0.25) col = mix(vec3(0.05, 0.06, 0.12), vec3(0.18, 0.2, 0.32), smoothstep(0.1, 0.25, uv.y)) + vec3(0.5, 0.6, 0.9) * 0.3 * smoothstep(0.02, 0.0, abs(uv.y - 0.235));
+  // The red bar with headline blocks, and the ticker under it.
+  if (uv.y < 0.2 && uv.y > 0.11) {
+    col = mix(vec3(0.75, 0.08, 0.1), vec3(0.95, 0.15, 0.15), (uv.y - 0.11) / 0.09);
+    col = mix(col, vec3(1.0), fill(sdBox(p - vec2(0.42, 0.155), vec2(0.3, 0.017), 0.004), PX));
   }
-  return col;
+  if (uv.y < 0.11) {
+    float x = uv.x + t * 0.12;
+    col = vec3(0.95, 0.95, 0.97);
+    col = mix(col, vec3(0.1, 0.12, 0.3), step(0.3, fract(x * 4.0)) * step(abs(uv.y - 0.055), 0.022) * step(0.25, h21(vec2(floor(x * 4.0), 2.0))));
+  }
+  // The live badge.
+  col = mix(col, vec3(0.9, 0.1, 0.1), fill(sdBox(p - vec2(0.13, 0.9), vec2(0.08, 0.04), 0.01), PX));
+  return mix(col, vec3(1.0), fill(sdBox(p - vec2(0.13, 0.9), vec2(0.05, 0.012), 0.004), PX) * (0.7 + 0.3 * step(0.5, fract(t))));
 }
-// Lottery balls tumble in a drum.
+// Lottery balls tumble in a glass drum under studio lights.
+// Now and then one drops out and rolls down the chute.
 vec3 chLotto(vec2 uv, float t) {
-  vec2 p = (uv - 0.5) * ASP;
-  vec3 col = mix(vec3(0.3, 0.05, 0.4), vec3(0.2, 0.24, 0.32), step(length(p), 0.4));
+  vec2 p = (uv - vec2(0.5, 0.56)) * ASP;
+  vec3 col = mix(vec3(0.25, 0.04, 0.35), vec3(0.05, 0.02, 0.15), uv.y);
+  col += vec3(0.6, 0.3, 0.9) * 0.18 * smoothstep(0.25, 0.0, abs(uv.x - 0.2 - 0.1 * (1.0 - uv.y))) * uv.y;
+  col += vec3(0.3, 0.5, 1.0) * 0.18 * smoothstep(0.25, 0.0, abs(uv.x - 0.8 + 0.1 * (1.0 - uv.y))) * uv.y;
+  const float R = 0.36;
+  float r = length(p);
+  col = mix(col, col * 0.7 + vec3(0.1, 0.1, 0.18), fill(r - R, PX));
+  // The balls, each lit from up left.
   for (int i = 0; i < 9; i++) {
     float fi = float(i);
-    vec2 c = vec2(sin(t * (2.0 + fi * 0.37) + fi * 2.1), cos(t * (1.7 + fi * 0.29) + fi)) * 0.28;
-    col = mix(col, hue(fi / 9.0), fill(length(p - c) - 0.06, PX));
-    col = mix(col, vec3(1.0), fill(length(p - c) - 0.025, PX));
+    vec2 c = vec2(sin(t * (2.0 + fi * 0.37) + fi * 2.1), cos(t * (1.7 + fi * 0.29) + fi)) * 0.25;
+    vec2 q = (p - c) / 0.065;
+    float d = length(q), z = sqrt(max(0.0, 1.0 - d * d));
+    float dif = max(dot(vec3(q, z), normalize(vec3(-0.5, 0.6, 0.6))), 0.0);
+    vec3 bc = hue(fi / 9.0) * (0.3 + 0.8 * dif) + vec3(1.0) * 0.5 * pow(dif, 12.0);
+    bc = mix(bc, vec3(0.95) * (0.6 + 0.4 * dif), fill(length(q - vec2(0.15, 0.1)) - 0.4, 0.05));
+    col = mix(col, bc, fill((d - 1.0) * 0.065, PX));
   }
-  return mix(col, vec3(0.9), smoothstep(0.01, 0.0, abs(length(p) - 0.4)));
+  // The glass: a rim and two reflections.
+  col += vec3(0.8, 0.85, 1.0) * (fill(abs(r - R) - 0.006, PX) * 0.6 + 0.25 * fill(length((p - vec2(-0.16, 0.18)) * vec2(1.0, 2.2)) - 0.08, 0.02));
+  // The chute: a rail down to the right; a ball rolls along it.
+  vec2 a0 = vec2(0.2, -0.33), a1 = vec2(0.6, -0.48);
+  col = mix(col, vec3(0.55, 0.55, 0.62), fill(sdSeg(p, a0, a1) - 0.012, PX));
+  float rl = fract(t * 0.2), u = smoothstep(0.0, 0.5, rl);
+  vec2 bp = mix(a0, a1, u) + vec2(0.0, 0.07), bq = (p - bp) / 0.06;
+  float bd = length(bq);
+  vec3 rb = hue(fract(floor(t * 0.2) * 0.37)) * (0.35 + 0.8 * max(dot(vec3(bq, sqrt(max(0.0, 1.0 - bd * bd))), normalize(vec3(-0.5, 0.6, 0.6))), 0.0));
+  return mix(col, rb, fill((bd - 1.0) * 0.06, PX) * step(0.05, rl) * step(rl, 0.7));
 }
-// A volcano spits sparks under its smoke.
+// A volcano erupts at night: a lava fountain, bombs and an ash cloud.
+// Lava rivers run down its flanks; the fire lights the ash from below.
 vec3 chVolcano(vec2 uv, float t) {
-  vec3 col = mix(vec3(0.3, 0.08, 0.05), vec3(0.08, 0.02, 0.06), uv.y);
+  vec3 col = mix(vec3(0.35, 0.08, 0.04), vec3(0.04, 0.02, 0.06), smoothstep(0.3, 1.0, uv.y));
   float px = uv.x - 0.5;
-  col = mix(col, vec3(0.12, 0.08, 0.08), step(uv.y, 0.55 - abs(px) * 1.1) * step(uv.y, 0.5));
-  float lava = smoothstep(0.02, 0.0, abs(px + 0.03 * sin(uv.y * 20.0)) - (0.5 - uv.y) * 0.08) * step(uv.y, 0.5);
-  col = mix(col, vec3(1.0, 0.4, 0.05), lava * step(fract(uv.y * 3.0 + t), 0.8));
-  for (int i = 0; i < 12; i++) {
-    float fi = float(i), f = fract(t * 0.6 + fi / 12.0);
-    vec2 c = vec2(0.5 + (h21(vec2(fi, floor(t * 0.6 + fi / 12.0))) - 0.5) * f * 0.8, 0.5 + f * 0.6 - f * f * 0.7);
-    col = mix(col, vec3(1.0, 0.6 - f * 0.4, 0.1), step(length((uv - c) * ASP), 0.015 * (1.0 - f) + 0.004));
+  // The ash cloud billows up, lit orange underneath.
+  float ash = fbm(vec2(uv.x * 3.0 + sin(t * 0.1), uv.y * 2.5 - t * 0.25)) + (uv.y - 0.5) * 0.2 - abs(px) * (1.2 - uv.y);
+  col = mix(col, mix(vec3(0.35, 0.12, 0.06), vec3(0.12, 0.1, 0.11), smoothstep(0.5, 0.9, uv.y)), smoothstep(0.35, 0.5, ash) * step(0.5, uv.y));
+  // The cone: rock lit by its own lava.
+  float cone = 0.55 - abs(px) * 1.1 + 0.02 * sin(uv.x * 25.0);
+  if (uv.y < min(cone, 0.52)) {
+    col = vec3(0.1, 0.07, 0.07) * (0.6 + 0.6 * smoothstep(0.3, -0.1, px)) + vec3(0.5, 0.12, 0.02) * 0.4 * exp(-length(vec2(px, uv.y - 0.5)) * 5.0);
+    // Two lava rivers wind down; their crust breaks as it moves.
+    for (int k = 0; k < 2; k++) {
+      float sg = k == 0 ? -1.0 : 1.0, cx = sg * (0.52 - uv.y) * 0.5 + 0.03 * sin(uv.y * 18.0 + float(k) * 2.0);
+      float w = 0.012 + (0.52 - uv.y) * 0.05, dl = abs(px - cx) - w;
+      vec3 lv = mix(vec3(1.0, 0.75, 0.2), vec3(0.8, 0.15, 0.02), smoothstep(0.4, 0.7, fbm(vec2(px * 30.0, uv.y * 12.0 + t * 0.8))));
+      col = mix(col, lv, fill(dl, PX * 1.5));
+      col += vec3(1.0, 0.3, 0.05) * 0.25 * exp(-max(dl, 0.0) * 50.0);
+    }
   }
-  return mix(col, vec3(0.2), smoothstep(0.55, 0.75, fbm(vec2(uv.x * 4.0, uv.y * 3.0 - t * 0.4))) * step(0.5, uv.y) * 0.6);
+  // The fountain at the crater.
+  float fh = 0.08 + 0.04 * vn(vec2(t * 3.0, 0.0));
+  col = mix(col, vec3(1.0, 0.8, 0.3), fill(max(abs(px) * 2.5 - (fh - (uv.y - 0.52)) * 0.4, -(uv.y - 0.5)) * 0.5, PX) * step(uv.y, 0.52 + fh));
+  col += vec3(1.0, 0.45, 0.1) * 0.4 * exp(-length(vec2(px, uv.y - 0.54) * ASP) * 9.0);
+  // Lava bombs arc out on glowing trails.
+  for (int i = 0; i < 9; i++) {
+    float fi = float(i), f = fract(t * 0.5 + fi / 9.0), k = floor(t * 0.5 + fi / 9.0);
+    float vx = (h21(vec2(fi, k)) - 0.5) * 0.9;
+    vec2 c = vec2(0.5 + vx * f, 0.53 + f * 0.75 - f * f * 0.85), c0 = vec2(0.5 + vx * max(f - 0.05, 0.0), 0.53 + max(f - 0.05, 0.0) * 0.75 - max(f - 0.05, 0.0) * max(f - 0.05, 0.0) * 0.85);
+    float d = sdSeg(uv * ASP, c0 * ASP, c * ASP);
+    col += vec3(1.0, 0.65 - f * 0.4, 0.15) * (fill(d - 0.012 * (1.0 - f * 0.5), PX) + 0.3 * exp(-d * 35.0)) * (1.0 - f * 0.6);
+  }
+  return col;
 }
 // A butterfly flaps across a meadow sky.
 vec3 chFly(vec2 uv, float t) {
@@ -3887,7 +3977,7 @@ export const CH_LIGHT = [
   [0.25, 0.18, 0.12], [0.2, 0.21, 0.51], [0.29, 0.57, 0.16], [0.28, 0.34, 0.35], [0.6, 0.58, 0.7], [0.3, 0.19, 0.32],
   [0.32, 0.14, 0.26], [0.17, 0.17, 0.27], [0.42, 0.49, 0.42], [0.45, 0.3, 0.29], [0.61, 0.46, 0.33], [0.21, 0.13, 0.11],
   [0.33, 0.25, 0.19], [0.36, 0.28, 0.43], [0.61, 0.23, 0.44], [0.41, 0.41, 0.4], [0.74, 0.53, 0.4], [0.13, 0.32, 0.48],
-  [0.09, 0.35, 0.29], [0.16, 0.18, 0.14], [0.05,  0.2,  0.1], [0.2,  0.25,  0.5], [0.4,  0.25,  0.45], [0.35,  0.12,  0.06],
+  [0.09, 0.35, 0.29], [0.16, 0.18, 0.14], [0.15, 0.24, 0.16], [0.25, 0.33, 0.52], [0.29, 0.18, 0.39], [0.56, 0.2, 0.07],
   [0.6,  0.8,  0.65], [0.15,  0.25,  0.2], [0.15,  0.45,  0.15], [0.6,  0.4,  0.3], [0.45,  0.42,  0.38], [0.15,  0.15,  0.22],
   [0.4,  0.45,  0.5], [0.7,  0.6,  0.45], [0.8,  0.5,  0.35], [0.35,  0.15,  0.4], [0.85,  0.7,  0.8], [0.3,  0.28,  0.25],
   [0.05,  0.06,  0.07], [0.3,  0.38,  0.25], [0.6,  0.58,  0.55], [0.55,  0.6,  0.65], [0.4,  0.08,  0.08], [0.6,  0.5,  0.25],
