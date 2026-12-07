@@ -54,13 +54,14 @@ function texture(size: number, px: (u: number, v: number) => [number, number, nu
   return t;
 }
 
-// The lens relief: a pillow array in the centre, stepped rings outside.
+// The lens relief: diamond knurls in the centre, stepped rings outside.
 const fract = (x: number) => x - Math.floor(x);
 function relief(u: number, v: number) {
   const r = Math.hypot(u, v);
   if (r > 0.96) return 0;
   if (r < 0.42) {
-    const fx = fract(u / 0.13) - 0.5, fy = fract(v / 0.13) - 0.5;
+    // The knurl grid turns 45 degrees, so each knurl stands as a diamond.
+    const fx = fract((u + v) / Math.SQRT2 / 0.13) - 0.5, fy = fract((u - v) / Math.SQRT2 / 0.13) - 0.5;
     return Math.cos(Math.PI * fx) * Math.cos(Math.PI * fy);
   }
   return fract((r - 0.42) / 0.075);
