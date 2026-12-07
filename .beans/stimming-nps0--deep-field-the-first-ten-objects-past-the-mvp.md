@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T05:27:00Z
-updated_at: 2026-12-07T05:47:40Z
+updated_at: 2026-12-07T05:54:45Z
 parent: stimming-f492
 ---
 
@@ -14,7 +14,7 @@ Tom, 2026-12-06: "start a subsession for the first 10 objects". The next ten in 
 - [x] Proposal: spec fields, new renderer parts, guide images, order (Tom's yes)
 - [ ] Triangulum (M33)
 - [ ] The Whirlpool (M51, with NGC 5195)
-- [ ] Andromeda (M31)
+- [x] Andromeda (M31): spec, tilt, dust ring, glyph (M32 and M110 wait for the companion part)
 - [ ] The Pinwheel (M101): spec, tilt and glyph in; broken lopsided arms wait for arms.flocc in galaxy.ts
 - [ ] Centaurus A
 - [ ] M87 (with its jet)

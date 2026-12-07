@@ -23,7 +23,7 @@ A section marked (gen) comes from toys.json, series.json or the page source.
 
 A catalog of galaxies and larger, stranger things, seen from Earth. Star Chart's sister in the Out there band.
 A hand zooms from x32 down to one stretch of a spiral arm, tilts the object, and steps through the objects.
-The MVP holds three: the Milky Way, the Sombrero and the cosmic web. The Pinwheel (M101) is the first of the next ten (`stimming-nps0`).
+The MVP holds three: the Milky Way, the Sombrero and the cosmic web. The Pinwheel (M101) and Andromeda (M31) are the first of the next ten (`stimming-nps0`).
 
 ## Rules
 
@@ -102,7 +102,7 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `index.html` | 61 | The page |
 | `src/README.md` | 26 | The source map; how to add a threshold |
 | `src/main.ts` | 347 | Boot, camera, turn, input |
-| `src/objects.ts` | 119 | The objects' specs and stops |
+| `src/objects.ts` | 143 | The objects' specs and stops |
 | `src/backend.ts` | 29 | WebGPU or WebGL2, the start deadline |
 | `src/post.ts` | 128 | Bloom, grade, grain, film curve |
 | `src/view/view.ts` | 97 | Renderer, camera, frame loop, sleep |

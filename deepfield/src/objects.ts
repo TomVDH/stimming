@@ -21,7 +21,7 @@ export type Disc = {
   disc: { L: number; young: number; knots: number; k?: number; tint?: [number, number, number]; youngTint?: [number, number, number] };
   // arm: how much dust follows the arms; ring: centre, width and weight, in R.
   dust: { k: number; arm: number; floor: number; ring: [number, number, number]; inner: number; edge: number; lit?: number; tint?: [number, number, number]; soft?: number; erode?: number };
-  // inc: 0 is face-on. pa: the major axis's turn on the sky.
+  // inc: 0 is face-on. pa: 90 minus the sky position angle; 0 lies flat.
   view: { inc: number; pa: number };
   // The long lens and the wide stop aim in the arm pattern's frame, so an arm stays in view.
   stops: { long: Frame; wide: Frame; full: Frame };
@@ -78,6 +78,28 @@ const SOMBRERO: Disc = {
   },
 };
 
+// Andromeda (M31): a big barred spiral at 77 degrees, its dust in a ring.
+// The dust ring lies 9.8 kpc out; the D25 diameter is 46.6 kpc.
+// Source: https://en.wikipedia.org/wiki/Andromeda_Galaxy
+const ANDROMEDA: Disc = {
+  kind: 'disc', R: 22, Rd: 5.3, hz: 0.6, hd: 0.15, H: 5, rhl: 8, rt: 1.4, rco: 12,
+  arms: { m: 2, pitch: 8, sharp: 3, minor: 0.5, start: 0.2, amp: 0.6 },
+  bulge: { a: 1.0, q: 0.65, L: 0.4 },
+  bar: { len: 3, w: 1.2, L: 0.12 },
+  halo: { a: 8, L: 0.02 },
+  disc: { L: 0.8, young: 1.5, knots: 0 },
+  // Most dust sits in the ring; little follows the arms.
+  dust: { k: 36, arm: 0.6, floor: 0.08, ring: [0.45, 0.06, 1.2], inner: 0.1, edge: 0.85 },
+  // Sky position angle 38: the spec's pa is 90 minus it.
+  view: { inc: 77, pa: 52 },
+  stops: {
+    // The dust ring where it crosses the near side.
+    long: { at: [0, 0, 9.8], hw: 2 },
+    wide: { at: [0, 0, 3], hw: 9 },
+    full: { at: [0, 0, 0], hw: 26 },
+  },
+};
+
 // The Pinwheel (M101): nearly face-on, many lopsided arms, rich in star birth.
 // Inclination 18 and position angle 39: Bosma and others (1981).
 // Diameter 77 kpc at its isophote: https://en.wikipedia.org/wiki/Pinwheel_Galaxy
@@ -90,7 +112,8 @@ const PINWHEEL: Disc = {
   disc: { L: 0.7, young: 6, knots: 0 },
   // Thin lanes, little dust between the arms.
   dust: { k: 16, arm: 1, floor: 0.03, ring: [0.5, 0.1, 0], inner: 0.06, edge: 0.9 },
-  view: { inc: 18, pa: 39 },
+  // Sky position angle 39: the spec's pa is 90 minus it.
+  view: { inc: 18, pa: 51 },
   stops: {
     // A stretch of arm 14 kpc out, rich in hydrogen knots.
     long: { at: [14 * Math.cos(1.5), 0, 14 * Math.sin(1.5)], hw: 2.6 },
@@ -112,6 +135,7 @@ const WEB: Web = {
 
 export const OBJECTS: Obj[] = [
   { id: 'milkyway', name: 'Milky Way', group: 'Spirals', colour: 'oklch(0.86 0.06 80)', spec: MILKY_WAY },
+  { id: 'm31', name: 'Andromeda', group: 'Spirals', colour: 'oklch(0.86 0.05 60)', spec: ANDROMEDA },
   { id: 'm101', name: 'Pinwheel', group: 'Spirals', colour: 'oklch(0.84 0.06 250)', spec: PINWHEEL },
   { id: 'sombrero', name: 'Sombrero', group: 'Odd shapes', colour: 'oklch(0.84 0.08 70)', spec: SOMBRERO },
   { id: 'web', name: 'Cosmic web', group: 'The largest and farthest', colour: 'oklch(0.8 0.08 280)', spec: WEB },
