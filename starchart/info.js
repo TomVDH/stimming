@@ -65,10 +65,10 @@ const inkOf = stage => () => /** @type {HTMLElement | null} */ ((stage.closest('
 
 /**
  * Builds the star card on the stage.
- * @param {{ stage: HTMLElement }} o
+ * @param {{ stage: HTMLElement, shade?: () => boolean }} o
  */
 export function makeCard(o) {
-  const card = kitCard({ stage: o.stage, rows: CARD_ROWS, place: 'bracket', compare: { glyph: '☉', name: 'the Sun' }, compareRow: 'radius', figure, ink: inkOf(o.stage) });
+  const card = kitCard({ stage: o.stage, rows: CARD_ROWS, place: 'bracket', compare: { glyph: '☉', name: 'the Sun' }, compareRow: 'radius', figure, ink: inkOf(o.stage), shade: o.shade });
   return {
     ...card,
     /**
@@ -87,11 +87,11 @@ export const loadArticles = () => article?.load();
 
 /**
  * Builds the article on the stage.
- * @param {{ stage: HTMLElement }} o
+ * @param {{ stage: HTMLElement, shade?: () => boolean }} o
  */
 export function makeArticle(o) {
   const art = kitArticle({
-    stage: o.stage, toy: 'Star Chart', place: 'bracket', figure, ink: inkOf(o.stage),
+    stage: o.stage, toy: 'Star Chart', place: 'bracket', figure, ink: inkOf(o.stage), shade: o.shade,
     base: new URL('./', import.meta.url).href,
     load: () => import('./articles.js'),
   });

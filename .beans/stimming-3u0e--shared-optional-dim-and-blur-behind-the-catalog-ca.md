@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T09:05:23Z
-updated_at: 2026-12-07T09:10:36Z
+updated_at: 2026-12-07T09:17:27Z
 parent: stimming-0gb2
 ---
 
@@ -17,4 +17,5 @@ A veil on the stage under the card and the article, off by default; a Settings s
 - [x] Card and article take a `shade` option
 - [x] Planetarium: Settings switch
 - [x] Tom judges; commit (Planetarium)
-- [ ] Star Chart and Deep Field, one at a time
+- [x] Star Chart (Tom, 2026-12-07: 'Commit both')
+- [ ] Deep Field

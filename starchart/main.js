@@ -878,6 +878,9 @@ const ui = initPage({ id: ID, bar: {
     // One row sets the volumes, the holes and the pixel ratio (Tom, 2026-12-06).
     { type: 'choice', id: 'detail', group: 'Picture', label: 'Detail', hint: 'The gas, the black holes and the pixels, all at once.', value: 'std', persist: true,
       options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }], onPick: () => resize(true) },
+    // Tom, 2026-12-07: optional darkening under the card and the article, with a blur.
+    { type: 'choice', id: 'cardShade', group: 'Picture', label: 'Card backdrop', hint: 'Dims and blurs the star behind the card and the article.', value: 'off', persist: true,
+      options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'Dim + blur' }] },
     // One slider per layer; all the way left is off (Tom, 2026-12-06).
     { type: 'slider', id: 'sndHumLvl', group: 'Sound', label: 'Choir', hint: 'All the way left is off.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
     { type: 'slider', id: 'sndRumbleLvl', group: 'Sound', label: 'Rumble', hint: 'All the way left is off.', min: 0, max: 2, step: 0.05, value: 1, persist: true, onInput: () => mixSound() },
@@ -980,9 +983,10 @@ const rail = makeRail({
 });
 // The star card: the star's name and facts type on, then fade (Tom, 2026-11-24).
 // It shows only on the full star: zoomed out to it, glided there by a pick, or opened there.
-const card = makeCard({ stage });
+const shade = () => gv('cardShade', 'off') === 'on';
+const card = makeCard({ stage, shade });
 // The article: the second i opens it over the card (Tom, 2026-11-24).
-const article = makeArticle({ stage });
+const article = makeArticle({ stage, shade });
 later(loadArticles);
 let cardStar = null;
 // The card plays once the view is within a hair of the full star, once per arrival (Tom, 2026-11-24).
