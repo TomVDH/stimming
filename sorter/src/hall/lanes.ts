@@ -1,5 +1,5 @@
 // The lanes: belts, side belts, cages, stock, scan arches and decks.
-import { type BufferGeometry, type Scene } from 'three';
+import { PlaneGeometry, type BufferGeometry, type Scene } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rnd } from '../scene/tex.ts';
 import { BOX, copies, type Copy } from './parts.ts';
@@ -26,11 +26,13 @@ export function buildLanes(scene: Scene) {
   const belts: Copy[] = [], rails: Copy[] = [], legs: Copy[] = [], spurs: Copy[] = [], lips: Copy[] = [];
   const near: Copy[] = [], far: Copy[] = [], stock: Copy[] = [], tags: Copy[] = [];
   const decks: Copy[] = [], edges: Copy[] = [], posts: Copy[] = [], heads: Copy[] = [], scans: Copy[] = [];
+  const underBelt: Copy[] = [], underCage: Copy[] = [];
   const mid = Z0 + LOOP / 2;
   for (const l of LANES) {
     // The outer block sits behind the inner one, so it gets less.
     const inner = Math.abs(l.x) < 55;
     belts.push({ x: l.x, y: l.y + BELT_Y - 0.06, z: mid, sx: 0.86, sy: 0.1, sz: LOOP });
+    underBelt.push({ x: l.x, y: l.y + 0.012, z: mid, sx: 2.6, sz: LOOP });
     for (const e of [-1, 1]) rails.push({ x: l.x + e * 0.47, y: l.y + BELT_Y - 0.08, z: mid, sx: 0.09, sy: 0.2, sz: LOOP });
     for (let z = Z0 + 2; z < Z1; z += inner && z > FAR ? 5 : 15) legs.push({ x: l.x, y: l.y + (BELT_Y - 0.14) / 2, z, sx: 0.8, sy: BELT_Y - 0.14, sz: 0.12 });
     for (let k = 0; k < GATES; k++) {
@@ -42,6 +44,7 @@ export function buildLanes(scene: Scene) {
       const close = inner && z > FAR;
       (close ? near : far).push({ x: cx, y: l.y, z, color: colour });
       if (!close) continue;
+      underCage.push({ x: cx, y: l.y + 0.014, z, sx: 2.2, sz: 2.2 });
       const n = 2 + Math.floor(rnd() * 5);
       for (let i = 0; i < n; i++) {
         const at = { x: cx + (i % 2 ? 0.24 : -0.24), y: l.y + 0.2 + Math.floor(i / 4) * 0.32, z: z + (i % 4 < 2 ? -0.24 : 0.24), ry: (rnd() - 0.5) * 0.5 };
@@ -78,4 +81,7 @@ export function buildLanes(scene: Scene) {
   copies(scene, BOX, mats.steel, posts, both);
   copies(scene, BOX, mats.frame, heads, both);
   copies(scene, BOX, mats.scan, scans);
+  const flat = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  copies(scene, flat, mats.shadeLine, underBelt, { receive: false });
+  copies(scene, flat, mats.shadeSpot, underCage, { receive: false });
 }

@@ -1,6 +1,6 @@
 // Every parcel, placed by the vertex shader: the CPU sends distances only.
-import { Color, InstancedBufferAttribute, InstancedMesh, MeshLambertMaterial, type Scene } from 'three';
-import { kraft } from '../scene/tex.ts';
+import { Color, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, type Scene } from 'three';
+import { taped } from './surfaces.ts';
 import { BOX } from './parts.ts';
 import { BELT_Y, INK } from './lanes.ts';
 import {
@@ -91,7 +91,7 @@ export function buildParcels(scene: Scene) {
   const geo = BOX.clone().scale(0.6, H, 0.6);
   geo.setAttribute('aPath', new InstancedBufferAttribute(new Float32Array(path), 4));
   geo.setAttribute('aKind', new InstancedBufferAttribute(new Float32Array(kind), 2));
-  const mat = new MeshLambertMaterial({ map: kraft('#c0905c') });
+  const mat = new MeshStandardMaterial({ map: taped('#c0905c'), roughness: 0.84 });
   mat.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, runs);
     shader.vertexShader = shader.vertexShader
@@ -100,8 +100,10 @@ export function buildParcels(scene: Scene) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xz = pTurn * transformed.xz;\ntransformed += pAt;');
     // The instance colour inks a label on the lid only.
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vTop;')
-      .replace('#include <color_fragment>', 'vec2 inLabel = step(vec2(0.16), vMapUv) * step(vMapUv, vec2(0.84));\ndiffuseColor.rgb = mix(diffuseColor.rgb, vColor, vTop * inLabel.x * inLabel.y);');
+      .replace('#include <common>', '#include <common>\nvarying float vTop;\nfloat gLabel;')
+      .replace('#include <color_fragment>', 'vec2 inLabel = step(vec2(0.16), vMapUv) * step(vMapUv, vec2(0.84));\ngLabel = vTop * inLabel.x * inLabel.y;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vColor, gLabel);')
+      // The label paper is smoother than the card.
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.4, gLabel);');
   };
   mat.customProgramCacheKey = () => 'sorter-parcel';
   const mesh = new InstancedMesh(geo, mat, COUNT);
