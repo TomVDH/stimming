@@ -96,7 +96,8 @@ export const STARS = {
     bow: { kind: 5, heading: 0, size: 24, col: [0.3, 0.85, 0.75] },
     row: 6, rsun: 0.02, expo: 1, hotW: 1, coolW: 1, loop: 0, prom: 0, dust: 0, rays: 1,
     hal: [0.55, 0.85, 1], streak: [0.55, 0.85, 1],
-    disk: [1.2, 0.3, 0.2, 0.4], disk2: [40, 0.1, 0, 0], tex: [80, 6, 0, 0.6],
+    // A white dwarf: a smooth face, no granules, no corona.
+    disk: [1.2, 0.06, 0.2, 0], disk2: [40, 0, 0, 0], tex: [80, 6, 0, 0.6],
     wide: 'none', long: 'none', root: 369.99,
   },
   // The Crab Nebula: the remnant of the supernova of 1054, round the Crab pulsar.
@@ -149,7 +150,8 @@ export const STARS = {
     ...FLARE, flare: 0.4, day: 1, rain: 0, bubble: 0.1,
     row: 6, rsun: 0.0084, expo: 1, hotW: 1, coolW: 1, loop: 0, prom: 0, dust: 0, rays: 1,
     hal: [0.6, 0.85, 0.95], streak: [0.6, 0.85, 1],
-    disk: [1.2, 0.3, 0.2, 0.4], disk2: [40, 0.1, 0, 0], tex: [80, 6, 0, 0.6],
+    // A smooth face, no granules, no corona.
+    disk: [1.2, 0.06, 0.2, 0], disk2: [40, 0, 0, 0], tex: [80, 6, 0, 0.6],
     wide: 'none', long: 'none', root: 392,
   },
   // Our sun: a yellow dwarf, the furnace in gold and white.
@@ -189,22 +191,24 @@ export const STARS = {
     wide: 'none', long: 'none', root: 311.13,
   },
   // Regulus: a B star, four suns wide, spun almost to breaking.
-  // Seen side-on: its equator is a third wider than its poles, and darker.
+  // Seen side-on: its equator is a third wider than its poles.
+  // The equator is about half as bright as the poles.
   regulus: {
-    ...FLARE, flare: 0.25, day: 0.66, rain: 0.3, oblate: 0.32, grav: [0, 1, 0, 0.5],
+    ...FLARE, flare: 0.25, day: 0.66, rain: 0.3, oblate: 0.32, grav: [0, 1, 0, 0.32],
     row: 9, rsun: 4.2, expo: 1, hotW: 1, coolW: 0.85, loop: 0.5, prom: 0.5, dust: 0, rays: 1.1,
     hal: [0.6, 0.72, 1], streak: [0.55, 0.75, 1],
-    disk: [1.45, 0.5, 0.06, 0.42], disk2: [85, 0.3, 0.3, 0.07], tex: [100, 9, 0.08, 0.45],
+    disk: [1.45, 0.1, 0.06, 0.42], disk2: [85, 0.3, 0.3, 0.07], tex: [100, 9, 0.08, 0.45],
     wide: 'none', long: 'none', root: 174.61,
   },
   // Vega: an A star, near three suns wide, pure white, spinning fast.
   // Shown side-on (Tom), not pole-on as from the earth.
   // Its equator is a fifth wider than its poles, and 2000 K cooler.
+  // The equator is about half as bright as the poles.
   vega: {
-    ...FLARE, flare: 0.25, day: 0.52, oblate: 0.19, grav: [0, 1, 0, 0.45],
+    ...FLARE, flare: 0.25, day: 0.52, oblate: 0.19, grav: [0, 1, 0, 0.3],
     row: 10, rsun: 2.7, expo: 1, hotW: 1, coolW: 1, loop: 0.4, prom: 0.45, dust: 0, rays: 1,
     hal: [0.8, 0.85, 1], streak: [0.75, 0.82, 1],
-    disk: [1.4, 0.4, 0.1, 0.4], disk2: [70, 0.35, 0.3, 0.06], tex: [120, 10, 0.05, 0.5],
+    disk: [1.4, 0.08, 0.1, 0.4], disk2: [70, 0.35, 0.3, 0.06], tex: [120, 10, 0.05, 0.5],
     wide: 'none', long: 'none', root: 185,
   },
   // Sirius: a white star, near twice the sun's width.
