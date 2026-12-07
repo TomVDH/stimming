@@ -230,3 +230,31 @@ test('sponge cake: soft a long way, then packs and stalls', () => {
   const l = cakeLayers(deep);
   assert.ok(Math.abs(2 * l.sponge + l.dome + CAKE.fill - (CAKE.h - deep)) < 1e-6);
 });
+
+import { CRT, CASE, crtElastic, crtLoad, isCracked as crtCracked, isImploded } from '../press/src/crt.ts';
+
+const crt = () => ({ h: CASE.h, load: crtLoad, spring: 0.004, elastic: crtElastic });
+
+test('crt: the case cracks with a drop, the tube holds, then fails to nothing', () => {
+  assert.ok(crtLoad(CRT.crack - 1e-4) > crtLoad(CRT.crack + 1e-4, CRT.crack + 1e-4) + 0.15);
+  assert.ok(crtLoad(CRT.implode - 1e-4, CRT.implode - 1e-4) > 0.9);
+  assert.equal(crtLoad(CRT.implode + 1e-3, CRT.implode + 1e-3), 0);
+});
+
+test('crt: before the crack the case springs back whole', () => {
+  const s = makePress(), t = crt();
+  while (s.dmax < 0.02) stepPress(s, t, true, 1 / 60);
+  assert.ok(!crtCracked(s.dmax));
+  run(s, t, false, 6);
+  assert.equal(shown(s, t), 0);
+});
+
+test('crt: a held ram implodes the tube, drops hard, then stalls on the wreck', () => {
+  const s = makePress(), t = crt();
+  let most = 0;
+  for (let i = 0; i < 60 * 40; i++) { stepPress(s, t, true, 1 / 60); most = Math.max(most, s.give); }
+  assert.ok(isImploded(s.dmax));
+  assert.ok(most > 0.02, `give ${most}`);
+  assert.ok(s.F > 0.95, `F ${s.F}`);
+  assert.ok(s.dmax >= CASE.h - CRT.solid - 1e-3, `dmax ${s.dmax}`);
+});

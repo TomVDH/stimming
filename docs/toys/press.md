@@ -24,6 +24,7 @@ A brick on edge takes a big load and cracks. Then it crumbles: the ends fall awa
 A copper slug never breaks. It yields, barrels out and flattens to a disc, harder and harder to press.
 A clay block is soft most of the way. It flows out into a round cake; its side swells into a lip, and the lip splits at the edge.
 A sponge cake with cream and jam squashes a long way at a soft load, the cream oozing out. It packs hard at the end, and when the ram lifts only half of the crush slowly comes back.
+A CRT television (the TV tree classic set) flexes, then its case cracks and caves. The tube holds near the press limit, then implodes with a flash and a puff of phosphor: the ram falls, and glass, case chips and board bits fly. The ram crushes the wreck flat.
 
 ## Rules
 
@@ -98,7 +99,7 @@ A lit 3D machine and a deforming metal mesh need three.js; WebGL is enough.
 | `src/input.ts` | 31 | The hold: pointers, Space and Down |
 | `src/view.ts` | 34 | The camera and the canvas size |
 | `src/ram.ts` | 65 | Ram travel against a load; frame stretch and the give |
-| `src/thing.ts` | 104 | The things (`Kind`), the one on the bed, and the press state |
+| `src/thing.ts` | 111 | The things (`Kind`), the one on the bed, and the press state |
 | `src/can.ts` | 86 | Can load curve and fold layout |
 | `src/wood.ts` | 75 | Wood load curve, cracks, pieces and the kink |
 | `src/ball.ts` | 52 | Ball load curve, the burst, the squash and the burst skin shapes |
@@ -107,6 +108,7 @@ A lit 3D machine and a deforming metal mesh need three.js; WebGL is enough.
 | `src/clay.ts` | 54 | Clay load and the cake shape: plan superellipse, lip, one volume |
 | `src/cake.ts` | 32 | Cake load as foam: stiff, a soft plateau, packing; the layers; half spring-back |
 | `src/glass.ts` | 28 | Glass load curve: the hold, the shatter, the shard crunch |
+| `src/crt.ts` | 35 | CRT load: case flex, crack, cave, the tube hold and implosion, the wreck crunch |
 | `src/scene/world.ts` | 16 | Scene, camera, fog, fill and rim light |
 | `src/scene/frame.ts` | 79 | The press: base, bed, columns, crown, cylinder, ram, gauge hose |
 | `src/scene/finish.ts` | 378 | PBR maps per face: paint, ground and chrome steel, the bed top, concrete, the block wall, sawn and split wood, red rubber, fired and broken clay, turned copper, wet clay, sponge, cream and jam |
@@ -121,9 +123,11 @@ A lit 3D machine and a deforming metal mesh need three.js; WebGL is enough.
 | `src/scene/coppermesh.ts` | 60 | The slug: a turned profile that barrels and flattens |
 | `src/scene/claymesh.ts` | 77 | The clay: a soft-edged block that flows into a cake, the lip splits |
 | `src/scene/cakemesh.ts` | 82 | The cake: a turned profile; the dome flattens, cream oozes, the crumb creeps back |
+| `src/scene/tvset.ts` | 111 | The TV tree classic set, copied in: a fine rounded case, bezel, screen, knobs |
+| `src/scene/crtmesh.ts` | 331 | The CRT: the case folds and crumples, the tube implodes; shards, dust, chips, puff and flash |
 | `src/scene/bits.ts` | 86 | Small flying bits: splinters, scraps, shards and dust, with a bounce and rest |
 | `src/ui/bar.ts` | 94 | Bar spec: Thing tray, Reset, help, Dev rows; the stage label |
-| `src/ui/swatches.ts` | 107 | Tray swatches drawn in a canvas |
+| `src/ui/swatches.ts` | 124 | Tray swatches drawn in a canvas |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -131,7 +135,7 @@ A lit 3D machine and a deforming metal mesh need three.js; WebGL is enough.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Shadow | Lamp spot map, 2048 | Depth | Shadows of the press and the thing on the bed |
-| Transmission | Three's own target | `MeshPhysicalMaterial` with transmission | The glass and its shards, only while the glass is on the bed |
+| Transmission | Three's own target | `MeshPhysicalMaterial` with transmission | The glass and its shards, the CRT glass shards and rim, only while that thing is on the bed |
 | Main | Canvas | `MeshPhysicalMaterial` with colour, ORM and bump maps from `finish.ts` | The scene, ACES tone mapping |
 
 ### Uniforms
@@ -149,7 +153,7 @@ None.
 | Pixel ratio | `pixelRatio` |
 | Slow-frame step | None |
 | Idle | The loop stops when the ram and the gauge needle are still |
-| Reduced motion | The gauge needle is critically damped: no overshoot. No splinters or scraps fly; split pieces and the burst skin take their new shape at once. Glass shards, brick chunks, rubble and dust lie on the bed at once |
+| Reduced motion | The gauge needle is critically damped: no overshoot. No splinters or scraps fly; split pieces and the burst skin take their new shape at once. Glass shards, brick chunks, rubble and dust lie on the bed at once. The CRT bits lie on the bed at once; it shows no flash and no puff |
 | Start-up | The PBR maps draw per pixel before the first frame (about 0.64 s); first frame about 1.4 s in the pane (2026-12-06), budget 3 s |
 | Measured | 2026-12-06 in the pane: no frames while still; 375 x 812, 812 x 375 and 1280 x 800 frame the bed, the thing and the ram face; console clean but the favicon |
 
@@ -168,7 +172,7 @@ None.
 
 ## Tests and QA
 
-`tests/press-ram.test.mjs`: ram travel, the give, the stall, spring-back, can fold layout, wood cracks, pieces and kink, the ball spring-back, burst and squash bounds, the glass hold and shatter, the brick crack and crumble, the slug's smooth climb and its volume, the clay's soft climb, plan shape and volume, the cake's foam load and half spring-back.
+`tests/press-ram.test.mjs`: ram travel, the give, the stall, spring-back, can fold layout, wood cracks, pieces and kink, the ball spring-back, burst and squash bounds, the glass hold and shatter, the brick crack and crumble, the slug's smooth climb and its volume, the clay's soft climb, plan shape and volume, the cake's foam load and half spring-back, the CRT crack, hold, implosion and stall.
 
 ## Known issues
 

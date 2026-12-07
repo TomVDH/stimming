@@ -65,15 +65,30 @@ Also: `toys.json` entry with `"slate": true`, `docs/toys/press.md` from `_templa
 7. **Hardening.** Reduced motion, hidden tab, idle sleep, three pane sizes, perf budget, clean console.
 8. **Toy doc and tile.** `docs/toys/press.md` complete. The Slate tile on its own bean with Tom's yes.
 
-More things (Tom, 2026-12-06: "we need more items with their cursing simulation"; he picked all eight below). One per step, each judged live:
+More things (Tom, 2026-12-06: "we need more items with their cursing simulation"). Built one per step, each judged live:
 
-9. **Brick.** On edge. It holds a big load, cracks, then crumbles: chunks fall away, the ram grinds the rest to rubble and red dust.
-10. **Copper slug.** A short solid cylinder. It barrels out and flattens to a smooth disc.
-11. **Clay block.** It flows out flat like dough, with a lip at the edge.
-12. **Sponge cake.** It squashes a long way and only half springs back.
-13. **Stack of coins.** Each coin thins and spreads; the stack splays and slides apart.
-14. **Steel ball.** It never gives: the press stalls, and the ball dents the ram face and the bed.
-15. **Egg.** It holds a moment, cracks, and the yolk and white spill on the bed.
-16. **Capped bottle.** A clear plastic bottle of water bulges, then the cap shoots off with a spray.
+9. **Brick.** Built.
+10. **Copper slug.** Built.
+11. **Clay block.** Built.
+12. **Sponge cake.** Built.
+
+Then a list of 20 (Tom, 2026-12-06: "do all sorts of objects, not just simple, like a radio or a CRT television"; "ok" on the list). The eight built things stay; twelve new ones, in this order:
+
+13. **CRT television.** Built. A TV tree set, copied in. The case cracks, the tube implodes with a flash and a puff of glass, the front caves in.
+14. **Transistor radio.** The case splits, the grille bends, the dial glass pops, batteries and the board spill.
+15. **Smartphone.** A spider-web crack spreads, the frame bends, the battery swells and smokes.
+16. **Alarm clock with twin bells.** The bells crumple, the face glass pops, gears and the spring spill.
+17. **Toaster.** The chrome shell crumples, the crumb tray shoots out, the lever snaps.
+18. **Keyboard.** Keycaps pop off and scatter; the board bends.
+19. **Snow globe.** The glass holds, then bursts with water and snow over the bed.
+20. **Film camera.** The lens barrel collapses, the back pops open, the film spills.
+21. **Cassette tape.** The case cracks, the reels pop out, the tape spills in loops.
+22. **Game controller.** Buttons pop, the shell splits, the rumble motors fall out.
+23. **Fire extinguisher.** The body dents, then the valve blows a cloud of powder.
+24. **Stack of dinner plates.** They crack one by one from the top.
+
+Then one pass per thing, all 20, for the most satisfying, realistic crush. Tom judges each pass live.
+
+Spares: stack of coins, steel ball, egg, capped bottle (Tom's earlier picks); tin toy robot, typewriter, teapot, light bulb, watermelon, ceramic mug, bubble wrap, bowling ball.
 
 Later, only when Tom names them: sound layers.

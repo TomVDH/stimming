@@ -105,3 +105,20 @@ export const cakeSwatch = () => pad(g => {
   g.fillStyle = 'rgba(255,250,240,0.55)';
   for (let i = 0; i < 24; i++) g.fillRect(20 + (i * 29) % 56, 30 + (i * 7) % 6, 1.5, 1.5);
 });
+// A CRT set: a red lacquer case, a dark domed screen, cream knobs.
+export const crtSwatch = () => pad(g => {
+  const c = g.createLinearGradient(0, 22, 0, 78);
+  c.addColorStop(0, '#a6443a'); c.addColorStop(1, '#5e1f19');
+  g.fillStyle = c;
+  g.beginPath(); g.roundRect(12, 22, 72, 56, 8); g.fill();
+  g.fillStyle = '#2b1613';
+  g.beginPath(); g.roundRect(17, 28, 48, 42, 6); g.fill();
+  const s = g.createRadialGradient(34, 42, 2, 41, 49, 26);
+  s.addColorStop(0, '#4c5a54'); s.addColorStop(1, '#141a18');
+  g.fillStyle = s;
+  g.beginPath(); g.roundRect(21, 32, 40, 34, 5); g.fill();
+  g.fillStyle = '#d6cab0';
+  for (const [y, r] of [[38, 4.5], [51, 3.5]]) { g.beginPath(); g.arc(74, y, r, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = '#161618';
+  for (let i = 0; i < 3; i++) g.fillRect(69, 60 + i * 4, 10, 1.6);
+});

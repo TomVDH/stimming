@@ -10,6 +10,7 @@ import { BRICK, brickElastic, brickLoad } from './brick.ts';
 import { SLUG, slugLoad } from './copper.ts';
 import { CLAY, clayLoad } from './clay.ts';
 import { CAKE, cakeBack, cakeLoad } from './cake.ts';
+import { CASE, crtElastic, crtLoad } from './crt.ts';
 import { canMesh, newCan, shape } from './scene/canmesh.ts';
 import { newWood, shapeWood, stepWood, woodGroup } from './scene/woodmesh.ts';
 import { ballMesh, newBall, shapeBall, stepBall } from './scene/ballmesh.ts';
@@ -18,7 +19,8 @@ import { brickGroup, newBrick, shapeBrick, stepBrick } from './scene/brickmesh.t
 import { newSlug, shapeSlug, slugMesh } from './scene/coppermesh.ts';
 import { clayMesh, newClay, shapeClay } from './scene/claymesh.ts';
 import { cakeMesh, newCake, shapeCake, stepCake } from './scene/cakemesh.ts';
-import { ballSwatch, brickSwatch, cakeSwatch, canSwatch, claySwatch, glassSwatch, slugSwatch, woodSwatch } from './ui/swatches.ts';
+import { crtGroup, newCrt, shapeCrt, stepCrt } from './scene/crtmesh.ts';
+import { ballSwatch, brickSwatch, cakeSwatch, canSwatch, claySwatch, crtSwatch, glassSwatch, slugSwatch, woodSwatch } from './ui/swatches.ts';
 
 // A thing: its load model, its mesh, and how it shows a crush.
 export interface Kind extends Thing {
@@ -73,7 +75,12 @@ const cake: Kind = {
   h: CAKE.h, load: cakeLoad, spring: 0, back: cakeBack,
   mesh: cakeMesh, preview: cakeSwatch, fresh: newCake, show: shapeCake, step: stepCake,
 };
-export const KINDS: Kind[] = [can, wood, ball, glass, brick, slug, clay, cake];
+const crt: Kind = {
+  id: 'crt', name: 'CRT television', about: 'The case cracks, then the tube implodes.',
+  h: CASE.h, load: crtLoad, spring: 0.004, elastic: crtElastic,
+  mesh: crtGroup, preview: crtSwatch, fresh: newCrt, show: shapeCrt, step: stepCrt,
+};
+export const KINDS: Kind[] = [can, wood, ball, glass, brick, slug, clay, cake, crt];
 export const kindOf = (id: string | null) => KINDS.find(k => k.id === id) ?? KINDS[0];
 
 export const press = makePress();

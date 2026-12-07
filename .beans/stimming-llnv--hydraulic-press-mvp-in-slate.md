@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-07T01:15:51Z
-updated_at: 2026-12-07T03:08:03Z
+updated_at: 2026-12-07T03:24:05Z
 parent: stimming-p0bu
 ---
 
@@ -24,9 +24,18 @@ Crush one thing at a time under a slow, heavy hydraulic press; each thing fails 
 - [x] 10 Copper slug: yields, barrels and flattens to a disc at one volume; about 7 s under the ram
 - [x] 11 Clay block: soft, flows into a round cake at one volume; the lip swells and splits at the edge
 - [x] 12 Sponge cake: foam load, cream oozes, half the crush slowly comes back (Thing.back)
-- [ ] 13 Stack of coins
-- [ ] 14 Steel ball
-- [ ] 15 Egg
-- [ ] 16 Capped bottle
+- [x] 13 CRT television
+- [ ] 14 Transistor radio
+- [ ] 15 Smartphone
+- [ ] 16 Alarm clock
+- [ ] 17 Toaster
+- [ ] 18 Keyboard
+- [ ] 19 Snow globe
+- [ ] 20 Film camera
+- [ ] 21 Cassette tape
+- [ ] 22 Game controller
+- [ ] 23 Fire extinguisher
+- [ ] 24 Stack of dinner plates
+- [ ] 25 One pass per thing, all 20
 
 - Step 8 built and pushed: all eight steps are in. Waits on Tom's verdicts on the ball, the glass, the hardening and the icon.
