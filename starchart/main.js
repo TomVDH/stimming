@@ -263,7 +263,8 @@ function deepTable(slow, at = HELIO_L, end = L_END) {
 const DEEP_STAGE = { sun: [HELIO_L, 1.2], zetaoph: [12, 1.2], mira: [12, 1.2], ring: [24, 0, 27], crab: [30, 0, 37] };
 // A nebula's or arc's true size in R: it grows from its toy size to this across the whole zoom.
 // It grows a little slower than the view, so it shrinks on screen to a patch (Tom, 2026-12-06).
-const TRUE_SIZE = { ring: 4.2e8, crab: 5.2e12, zetaoph: 850000, mira: 8100 };
+// Fomalhaut's: its main belt's radius, 140 AU.
+const TRUE_SIZE = { ring: 4.2e8, crab: 5.2e12, zetaoph: 850000, mira: 8100, fomalhaut: 16000 };
 const bowSize = (id, size) => {
   const T = TRUE_SIZE[id];
   return T ? size * (T / size) ** clamp(Math.log2(pullBack(cam.z)) / deepEnd()) : size;
@@ -1429,7 +1430,9 @@ function makeFrame() {
     // The rings hang in space: the camera's turn carries their centre and their tilt.
     // Rings round the star stay centred on it; a companion's drift slowly across.
     const sway = rg.outer ? 0 : 1;
-    const c = camView([rg.cx + 7 * sway * Math.sin(st.time * 0.03), rg.cy + 2 * sway * Math.cos(st.time * 0.021), rg.cz ?? 0]);
+    // A belt round the star grows to its true size across the zoom (Tom, 2026-12-06).
+    const g = rg.outer ? bowSize(shown, rg.outer) / rg.outer : 1;
+    const c = camView([(rg.cx + 7 * sway * Math.sin(st.time * 0.03)) * g, (rg.cy + 2 * sway * Math.cos(st.time * 0.021)) * g, (rg.cz ?? 0) * g]);
     // The ring plane in 3D: its normal leans so the rings draw at the axis ratio, then the drag turns it.
     // On screen the ellipse's major axis lies across the normal; its minor ratio is the normal's depth.
     const sq = Math.sqrt(1 - rg.ratio * rg.ratio);
@@ -1441,7 +1444,7 @@ function makeFrame() {
     // Positive when the half above the major axis leans away: that half is the far one.
     const side = -Math.sign((w[0] * -ey + w[1] * ex) * w[2]) || 1;
     f.ring.set([rg.tau, c[0], c[1], Math.max(Math.abs(nrm[2]), 0.02) * side]);
-    f.ring2.set([Math.atan2(ey, ex), rg.glow, rg.inner ?? 0, rg.outer ?? 0]);
+    f.ring2.set([Math.atan2(ey, ex), rg.glow, (rg.inner ?? 0) * g, (rg.outer ?? 0) * g]);
     // Fomalhaut's belt by default; w = 1 switches to J1407b's 37+ banded eclipsing rings.
     f.ring3.set([rg.cloud ?? 1, rg.width ?? 0.1, rg.clump ?? 0.9, rg.bands ? 1 : 0]);
   } else { f.ring.fill(0); f.ring2.fill(0); f.ring3.fill(0); }

@@ -88,7 +88,7 @@ Beta Lyrae (Sheliak), about 1,000 light years away (Tom, 2026-11-24): a blue-whi
 Fomalhaut (Alpha Piscis Austrini), a white A3 V star 25 light years away, about 1.8 suns wide and 440 million years old, ringed by a belt of icy dust (Tom, 2026-11-24: "do we have an actual ring star we can pick", then swap it in). Hubble imaged the belt in 2008 and JWST in 2023.
 
 - A narrow main belt, 133 to 158 AU out in nature, with a sharp inner edge and clumps along it; its centre sits a little off the star, as the real belt's does. A faint inner belt lies about halfway in, and a soft dust cloud, the object once called Fomalhaut b, sits just inside the main belt.
-- Scaled: the true belt lies about 15,000 star radii out; here the main belt runs at 6 radii, so the whole system frames. Tilted about 66 degrees, as we see it, so it draws as an ellipse.
+- One belt across the whole zoom (Tom, 2026-12-06): at the full view the main belt runs at 6 radii, so the whole system frames; as the view pulls back it grows to its true 16,000 radii (140 AU), a little slower than the view, so on screen it shrinks round the star, is lost in the star's glare from about x30, as a telescope needs a coronagraph to see it, and Fomalhaut ends as a dot. The clumps scale with the belt. Tilted about 66 degrees, as we see it, so it draws as an ellipse.
 - The dust is thin: it glows with scattered starlight, a little brighter on the near half, and dims the star only faintly. The star hides the far half. The belt hangs in space: a drag turns its plane in 3D with the camera.
 - The full view stands 2.4 times farther back. The star takes a white ramp with a breath of blue; the belt a warm grey.
 

@@ -1228,7 +1228,8 @@ void main() {
       cool += uRing.x * uRing2.y * uDisk.x * tau * lit * (1.0 - plHide) * (0.45 * uOff + 0.35 + 0.25 * uFar);
     } else {
       // Clumps along the belt, as Hubble and JWST show it.
-      float clump = 0.55 + uRing3.z * fbm(vec3(cos(ang) * 3.0, sin(ang) * 3.0, rho * 1.5));
+      // The clumps scale with the belt, so they hold as it grows to its true size.
+      float clump = 0.55 + uRing3.z * fbm(vec3(cos(ang) * 3.0, sin(ang) * 3.0, rho * 9.0 / rb));
       float belt = smoothstep(rb * 0.9, rb * 0.97, rho) * exp(-max(rho - rb * 0.97, 0.0) / (rb * uRing3.y));
       float inner = uRing2.z <= 0.0 ? 0.0 : 0.22 * exp(-pow((rho - uRing2.z) / (0.08 * rb), 2.0));
       vec2 cp = vec2(-0.45, 0.72) * rb;
