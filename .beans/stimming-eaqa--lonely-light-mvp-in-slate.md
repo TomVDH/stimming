@@ -15,7 +15,7 @@ Idea 385, Lonely light (working name). One old signal at a Flemish polder crossr
 - [x] 1. Scaffold and the light
 - [ ] 2. The crossroads (built, awaits Tom's look)
 - [ ] 3. Glass and glow (Belgian) (built, awaits Tom's look)
-- [ ] 4. Signal tray and the Dutch light
+- [ ] 4. Signal tray and the Dutch light (built, awaits Tom's look)
 - [ ] 5. British
 - [ ] 6. Vancouver
 - [ ] 7. Japanese

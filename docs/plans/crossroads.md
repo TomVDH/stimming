@@ -89,6 +89,8 @@ Tom, 2026-12-06: "focus on the lights first -- we want lights from all over the 
 16. **Hardening.** Sleep and the lamp-change timer, reduced motion, hidden tab, three pane sizes, perf budget, clean console.
 17. **Toy doc and tile.** `docs/toys/crossroads.md` complete. The Slate tile on its own bean with Tom's yes.
 
+Built on 2026-12-06 (Tom: "go ahead with the regional variants for now -- incl their unique lens patterns"): steps 4 to 10 in one pass, each light a spec in `src/regions.ts`. Then Tom: "do some serious PBR and high fidelity photo passes here - invoke gemini to search the internet". Done the same day. Each awaits Tom's look.
+
 Rules for the lights: each runs its home sequence and stands on its home mount (pole, arm or span wire). Modern lights are LED: the LED grid shows behind the lens up close. The Belgian light keeps its bulbs.
 
 Later, only when Tom names them: sound layers, the real name, the Dutch name.
