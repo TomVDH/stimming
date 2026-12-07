@@ -44,6 +44,7 @@ Clean.
 - **Why it matters:** A click a little right of the glyph's spot, where the hand already is, does nothing.
 - **Breaks:** error prevention.
 - **Change:** Split the gap between the two links, so every point in the row is a target.
+- **Done 2026-12-06:** each link takes its half of the divider.
 
 ## Positive Findings
 
