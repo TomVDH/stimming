@@ -1,6 +1,7 @@
 // @ts-nocheck: ported from the preview sheet's JavaScript, as starchart/src/drawings.ts is; types follow with stimming-0j7i's.
-// Planetarium: filmic drawings of the worlds, one per world, for the tray and the bar (bean stimming-fneg; Tom, 2026-12-07: "put the planetarium ones in as well").
-// planetarium/icons-preview.html shows them at 320, 72 and 18 px; its drawing code is a copy of this file.
+// Planetarium: the worlds in Signal Brut, one drawing per world, for the tray and the bar (Tom, 2026-12-08: "Planetarium icons are approved",
+// "get planetarium w/o air arcs in the toy"). Each in three tones of its world's own colour; no air arcs, no corner ticks.
+// planetarium/icons-preview.html shows them (?tone) beside the filmic set; its drawing code is a copy of this file.
 
 /* ---------- the kit ---------- */
 const D = Math.PI / 180;
@@ -322,663 +323,246 @@ function ringShadow(S, L, r1, r2) {
   return S.poly([...top, ...bot]);
 }
 
-const W = {
-  mercury: {
-    R: 47, lat0: 6, lon0: 30, night: ok(0.075, 0.006, 60),
-    base: [ok(0.66, 0.018, 70), ok(0.6, 0.02, 64), ok(0.52, 0.018, 58)],
-    surf: (c, S, r) => mottle(c, 11, 0.075, 0.4, 0.22)
-      + [[32, 0, 15], [-18, 52, 12], [52, 40, 11], [8, -35, 9]].map(([la, lo, rad]) => fillp(blot(S, r, la, lo, rad), ok(0.42, 0.02, 60), 0.22, ` filter="${c.blur('pl', 1)}"`)).join('')
-      + craters(c, S, r, { n: [4, 34, 140], rmin: 0.6, rmax: 6, ejecta: 0.08 })
-      + rays(c, S, r, 24, 2, { n: [4, 12, 24], len: 38, op: 0.36 })
-      + rays(c, S, r, -28, -18, { n: [0, 6, 12], len: 22, op: 0.26 })
-      + cliff(c, S.line(S.walk(-48, 30, 28, 80, 30, -0.5, i => Math.sin(i * 0.8) * 4)), 1.1, 0.5),
-    note: 'Craters and bright rays; a long cliff runs across the lit face.',
-  },
-  venus: {
-    R: 46, lat0: 0, lon0: 0, shade: 'air', night: ok(0.07, 0.012, 70), ambient: 0.02,
-    base: [ok(0.9, 0.045, 88), ok(0.84, 0.06, 82), ok(0.72, 0.07, 72)],
-    rim: ok(0.97, 0.04, 88), dusk: ok(0.6, 0.12, 50),
-    air: { col: ok(0.93, 0.06, 85), w: [1.6, 3.6, 7], op: [0.6, 0.3, 0.12], ring: [1.4, 1.2, 0.35, 0.6] },
-    surf: (c, S, r) => {
-      const cloud = c.blur('cl', c.pick(1.6, 2, 2.2));
-      let s = '';
-      // The dark Y lies on its side: an equatorial band and two arms toward the west.
-      s += strk(S.line(S.walk(-4, 70, 268, 120, 40, 0, i => Math.sin(i * 0.5) * 1.5)), ok(0.6, 0.06, 70), 10, 0.3, ` filter="${cloud}"`);
-      s += strk(S.line(S.walk(4, 10, 300, 75, 30, -0.4)), ok(0.62, 0.06, 70), 8, 0.28, ` filter="${cloud}"`);
-      s += strk(S.line(S.walk(-6, 10, 245, 75, 30, 0.4)), ok(0.62, 0.06, 70), 8, 0.28, ` filter="${cloud}"`);
-      // Fine streaks: the clouds run round the world in four days.
-      let st = '';
-      for (let i = 0; i < c.pick(0, 6, 14); i++) {
-        const la = (r() - 0.5) * 120;
-        st += strk(S.line(S.walk(la, 90, 270 + (la > 0 ? 8 : -8) * r(), 120 + r() * 60, 30, (la > 0 ? -0.25 : 0.25) * r())), r() < 0.5 ? ok(0.97, 0.03, 90) : ok(0.62, 0.06, 65), c.lw(2 + r() * 3, 1.5), 0.08 + r() * 0.1);
-      }
-      s += `<g filter="${c.blur('st', 1.6)}">${st}</g>`;
-      // The bright polar collars.
-      s += fillp(S.band(58, 72, wobble(r, 2)), ok(0.97, 0.03, 90), 0.3, ` filter="${cloud}"`) + fillp(S.band(-72, -58, wobble(r, 2)), ok(0.97, 0.03, 90), 0.3, ` filter="${cloud}"`);
-      return s;
-    },
-    note: 'All cloud: the dark Y on its side, and a thick, glowing limb.',
-  },
-  earth: {
-    R: 46, lat0: 14, lon0: -24, flat: 0.997, shade: 'air', night: ok(0.06, 0.02, 255), ambient: 0.06,
-    base: [ok(0.42, 0.1, 248), ok(0.36, 0.1, 252), ok(0.3, 0.09, 256)],
-    rim: ok(0.9, 0.06, 235), dusk: ok(0.62, 0.14, 45),
-    air: { col: ok(0.76, 0.1, 240), w: [1.2, 2.8, 5.5], op: [0.5, 0.22, 0.08], ring: [0.8, 0.7, 0.2, 0.3] },
-    surf: (c, S, r, L) => {
-      let s = '';
-      const land = ['africa', 'madagascar', 'arabia', 'europe', 'scandinavia', 'britain', 'ireland', 'iceland', 'namerica', 'cuba', 'hispaniola', 'samerica'];
-      const desert = ok(0.6, 0.06, 70), green = ok(0.42, 0.05, 135), ice = ok(0.93, 0.01, 230);
-      s += `<g filter="${c.blur('coast', c.pick(0.5, 0.35, 0.25))}">` + land.map(k => fillp(S.poly(dense(latlon(LAND[k]))), desert)).join('');
-      s += fillp(S.poly(dense(latlon(LAND.hudson))), ok(0.34, 0.1, 252));
-      // Green where the rain falls: the Congo, the Amazon, the forests of the north.
-      s += `<g filter="${c.blur('veg', 1.6)}">` + [[0, 22, 13], [7, -6, 8], [-6, -60, 16], [-18, -50, 9], [52, 12, 10], [58, 28, 10], [48, -80, 12], [38, -82, 7], [-24, 29, 6]].map(([la, lo, rad]) => fillp(blot(S, r, la, lo, rad, 1.4), green, 0.75)).join('') + '</g>';
-      s += fillp(S.poly(dense(latlon(LAND.greenland))), ice, 0.95) + '</g>';
-      s += fillp(S.band(72, 90, wobble(r, 3)), ice, 0.9, ` filter="${c.blur('cap', 1)}"`);
-      // The glint of the sun on the sea.
-      const H = [Math.sin(L.al * D) * Math.cos(L.th * D), Math.sin(L.al * D) * Math.sin(L.th * D), 1 + Math.cos(L.al * D)], hl = Math.hypot(...H);
-      c.defs.push(`<radialGradient id="${c.u}gl">${stops([[0, ok(0.95, 0.04, 85, 0.55)], [0.4, ok(0.85, 0.05, 230, 0.18)], [1, ok(0.8, 0.05, 230, 0)]])}</radialGradient>`);
-      s += `<circle cx="${f(S.cx + S.R * H[0] / hl)}" cy="${f(S.cy + S.R * H[1] / hl)}" r="${f(S.R * 0.32)}" fill="${c.url('gl')}"/>`;
-      // Clouds: storm tracks in the middle latitudes, puffs along the equator, two cyclones.
-      let cl = '';
-      const n = c.pick(6, 30, 90);
-      for (let i = 0; i < n; i++) {
-        const band = r(), la = band < 0.35 ? 35 + r() * 25 : band < 0.7 ? -(35 + r() * 25) : (r() - 0.4) * 14;
-        const lo = S.lon0 + (r() - 0.5) * 190, eq = band >= 0.7;
-        const pts = S.walk(la, lo, eq ? 90 + (r() - 0.5) * 50 : 75 + (r() - 0.5) * 30, eq ? 3 + r() * 6 : 10 + r() * 28, 10, (r() - 0.5) * 3);
-        cl += strk(S.line(pts), '#fff', c.lw((eq ? 1.6 : 0.6) + r() * 1.4, 0.9), 0.3 + r() * 0.45);
-      }
-      s += `<g filter="${c.blur('cl', c.pick(1.2, 0.75, 0.7))}">${cl}</g>`;
-      // Cyclones: soft comma clouds, the arms thinning outward.
-      let cy = '';
-      if (c.lod) for (const [la, lo, dir] of [[54, -30, 1], [-46, -12, -1]]) {
-        for (let k = 0; k < 3; k++) {
-          const pts = Array.from({ length: 18 }, (_, i) => { const t = i / 17; return S.dest(la, lo, k * 120 + dir * t * 220, 1.5 + t * 10); });
-          cy += strk(S.line(pts.slice(0, 10)), '#fff', c.lw(2.2, 1.2), 0.4) + strk(S.line(pts.slice(9)), '#fff', c.lw(1.2, 1), 0.25);
-        }
-      }
-      s += `<g filter="${c.blur('cy', c.pick(1, 1, 1.1))}">${cy}</g>`;
-      return s;
-    },
-    // City lights on the night side, warm and sparse.
-    dark: (c, S, r, L) => {
-      if (!c.lod) return '';
-      const Lb = S.Lb(L), spots = [[40.5, -74, 4, 60], [42, -83, 5, 30], [48, 8, 9, 140], [52, -1.5, 2.5, 30], [41, 15, 5, 40], [6.5, 1, 6, 40], [29, 31.2, 1, 25], [24, 46, 5, 30], [-23, -45, 4, 40], [-34.6, -58.4, 1.6, 14], [-8, -36, 2, 14], [14, -17, 2, 8], [33, -7, 3, 14], [-26, 28, 2.5, 14], [37, 36, 4, 30]];
-      let s = '';
-      for (const [la, lo, sp, n] of spots) for (let i = 0; i < c.pick(0, n * 0.25, n); i++) {
-        const p = [la + (r() - 0.5) * sp * 2 * r(), lo + (r() - 0.5) * sp * 2.6 * r()];
-        const dk = S.dot(p[0], p[1], Lb), m = S.mu(p[0], p[1]);
-        if (dk > -0.03 || m < 0.06) continue;
-        const [x, y] = S.P(p[0], p[1]);
-        s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(c.lw(0.22 + r() * 0.35, 0.45))}" fill="${ok(0.9, 0.12, 75)}" opacity="${f(Math.min(1, -dk * 4) * (0.5 + 0.5 * r()))}"/>`;
-      }
-      return `<g filter="${c.blur('city', 0.18)}">${s}</g>`;
-    },
-    note: 'The Atlantic in daylight, cloud over the storm tracks, city lights past the dusk line.',
-  },
-  mars: {
-    R: 46, lat0: 14, lon0: -70, flat: 0.994, night: ok(0.07, 0.015, 40), shade: 'airless',
-    base: [ok(0.66, 0.12, 48), ok(0.6, 0.125, 44), ok(0.52, 0.11, 40)],
-    rim: ok(0.92, 0.06, 60), dusk: ok(0.55, 0.06, 240),
-    air: { col: ok(0.82, 0.07, 60), w: [1.2, 2.8], op: [0.35, 0.12] },
-    surf: (c, S, r) => {
-      let s = mottle(c, 23, 0.07, 0.32, 0.16);
-      const dark = ok(0.32, 0.06, 38), soft = ` filter="${c.blur('alb', c.pick(1.4, 1.2, 1.1))}"`;
-      // The dark albedo: Acidalium, Erythraeum, Margaritifer, Aurorae, and the Eye at Solis Lacus.
-      s += `<g opacity="0.78"${soft}>` + [[46, -28, 13, 1.6], [-25, -42, 13, 1.5], [-12, -24, 8, 1.4], [-14, -50, 6, 1.3], [-5, -8, 6, 1.4], [-26, -86, 4.5, 1], [-30, -64, 6, 1.6], [30, -10, 7, 1.5]].map(([la, lo, rad, amp]) => fillp(blot(S, r, la, lo, rad, amp), dark)).join('') + '</g>';
-      // Argyre, a pale basin.
-      s += fillp(S.poly(S.cap(-50, -43, 7, 24)), ok(0.8, 0.06, 60), 0.28, soft);
-      s += craters(c, S, r, { n: [0, 14, 60], rmin: 0.6, rmax: 4, latMax: 10 });
-      // Tharsis: three shield volcanoes in a row, Olympus Mons to the north west.
-      if (c.lod) for (const [la, lo, rad] of [[-9, -121, 3.6], [1, -113, 3.4], [11, -104, 3.6], [18.6, -134, 5.6]]) {
-        s += fillp(S.poly(S.cap(la, lo, rad * 1.6, 24)), ok(0.7, 0.09, 50), 0.22, ` filter="${c.blur('volc', 0.8)}"`) + crater(c, S, la, lo, rad * 0.3);
-      }
-      // Valles Marineris: a canyon a fifth of the way round the world.
-      // A wide dark trough, parallel chasms inside it, the lit north wall.
-      const VM = [[-7, -102], [-8, -94], [-10, -86], [-11, -78], [-12, -70], [-13, -62], [-12, -54], [-9, -46], [-5, -40]];
-      const off = dl => S.line(VM.map(([la, lo]) => [la + dl, lo]));
-      s += strk(off(0), ok(0.3, 0.06, 36), c.lw(3.4, 1.6), 0.6, ` filter="${c.blur('vm', c.pick(0.8, 0.9, 1))}"`);
-      if (c.lod) s += `<g filter="${c.blur('vmc', 0.3)}">` + strk(off(-0.8), ok(0.18, 0.04, 36), c.lw(0.6, 0.6), 0.7) + strk(off(0.9), ok(0.2, 0.04, 36), c.lw(0.5, 0.5), 0.6) + strk(off(2.2), ok(0.9, 0.04, 60), c.lw(0.45, 0.5), 0.5) + strk(S.line([[-3.5, -92], [-4.5, -84], [-5.5, -76]]), ok(0.2, 0.04, 36), c.lw(0.45, 0.5), 0.5) + '</g>';
-      // Morning cloud on the volcanoes' west flanks.
-      if (c.lod === 2) s += [[-9, -128], [2, -120], [12, -112], [19, -142]].map(([la, lo]) => strk(S.line(S.walk(la, lo, 330, 9, 6, 3)), ok(0.97, 0.02, 230), 1.6, 0.4, ` filter="${c.blur('wisp', 0.8)}"`)).join('');
-      // The north polar cap.
-      s += fillp(S.band(79, 90, wobble(r, 2.2)), ok(0.9, 0.02, 80), 0.8, ` filter="${c.blur('cap', c.pick(0.8, 0.7, 0.6))}"`);
-      s += fillp(S.band(72, 80, wobble(r, 3)), ok(0.84, 0.04, 70), 0.25, ` filter="${c.blur('cap', 0.6)}"`);
-      return s;
-    },
-    note: 'Valles Marineris across the middle, the Tharsis volcanoes and the north cap.',
-  },
-  jupiter: {
-    R: 49, lat0: 3, lon0: 0, flat: 0.935, roll: -8, shade: 'giant', night: ok(0.07, 0.012, 50), ambient: 0.03,
-    base: [ok(0.88, 0.045, 82), ok(0.85, 0.05, 78), ok(0.76, 0.05, 70)],
-    rim: ok(0.95, 0.04, 80), rimOp: 0.4,
-    air: { col: ok(0.85, 0.05, 75), w: [1.2, 2.6], op: [0.25, 0.08] },
-    surf: (c, S, r) => {
-      const belt = ok(0.6, 0.09, 50), rust = ok(0.55, 0.1, 42), blue = ok(0.55, 0.03, 245);
-      const edge = wobble(r, c.pick(0.4, 0.8, 1.1));
-      const soft = ` filter="${c.blur('band', c.pick(0.9, 0.7, 0.5))}"`;
-      let s = `<g${soft}>`;
-      s += fillp(S.band(46, 90, edge), blue, 0.55) + fillp(S.band(-90, -46, edge), blue, 0.55);
-      for (const [a0, a1, col, o] of [[35, 38.5, belt, 0.4], [23, 28, belt, 0.6], [7, 17.5, rust, 0.85], [-19.5, -7.5, rust, 0.8], [-31, -27, belt, 0.55], [-41, -38, belt, 0.35], [0, 7, ok(0.72, 0.08, 62), 0.22]]) s += fillp(S.band(a0, a1, edge), col, o);
-      // The rift in the south belt, and the north belt's darker south edge.
-      s += fillp(S.band(-15, -12, wobble(r, 1.4)), ok(0.86, 0.05, 75), 0.45) + fillp(S.band(7, 10, wobble(r, 0.8)), ok(0.42, 0.08, 40), 0.5);
-      s += '</g>';
-      // Fine streaks along the bands.
-      for (let i = 0; i < c.pick(0, 10, 48); i++) {
-        const la = (r() - 0.5) * 100, wb = wobble(r, 0.4);
-        const pts = Array.from({ length: 50 }, (_, k) => { const lo = S.lon0 - 95 + k * 4; return [la + wb(la, lo), lo]; });
-        s += strk(S.line(pts), r() < 0.5 ? ok(0.95, 0.03, 85) : ok(0.45, 0.08, 45), c.lw(0.3 + r() * 0.5, 0.5), 0.12 + r() * 0.16);
-      }
-      // Festoons: blue-grey plumes off the north belt into the zone.
-      for (let i = 0; i < c.pick(0, 4, 8); i++) s += strk(S.line(S.walk(7.5, S.lon0 - 70 + i * 140 / 8 + r() * 6, 235, 9, 8, -4)), ok(0.4, 0.04, 245), c.lw(1.1, 0.8), 0.45, ` filter="${c.blur('fest', 0.4)}"`);
-      // White ovals in the south.
-      for (const [la, lo, rr] of [[-33, -38, 2.4], [-33, 30, 2], [-40, -5, 1.4], [-40, 18, 1.3], [-40, 52, 1.3], [24.5, 40, 1.1]]) if (c.lod || rr > 2) s += fillp(S.poly(S.cap(la, lo, rr, 18)), ok(0.97, 0.02, 85), 0.8);
-      // The Great Red Spot, its pale hollow and its swirl.
-      const L0 = -24, oval = (k, n = 40) => S.poly(Array.from({ length: n }, (_, i) => { const t = i / n * 2 * Math.PI; return [-22.5 + 5.6 * k * Math.sin(t), L0 + 12 * k * Math.cos(t)]; }));
-      s += fillp(oval(1.4), ok(0.93, 0.04, 80), 0.6, ` filter="${c.blur('grs', 0.6)}"`);
-      s += fillp(oval(1), ok(0.62, 0.14, 38), 0.92) + fillp(oval(0.62), ok(0.68, 0.13, 45), 0.6) + strk(oval(0.8), ok(0.5, 0.12, 35), c.lw(0.5, 0.5), 0.45) + fillp(oval(0.3), ok(0.58, 0.13, 36), 0.6);
-      return s;
-    },
-    note: 'Belts and zones in true curvature; the Great Red Spot in the south belt.',
-  },
-  saturn: {
-    R: 25.5, lat0: 20, lon0: 0, flat: 0.902, roll: 24, shade: 'giant', night: ok(0.06, 0.01, 60), ambient: 0.03,
-    base: [ok(0.88, 0.06, 85), ok(0.84, 0.065, 80), ok(0.74, 0.06, 70)],
-    rim: ok(0.95, 0.04, 85), rimOp: 0.45,
-    air: { col: ok(0.88, 0.05, 80), w: [0.8], op: [0.2] },
-    ring: [[1.24, 1.53, ok(0.6, 0.03, 70), 0.3, 8], [1.53, 1.95, ok(0.88, 0.05, 82), 0.92, 14], [1.95, 2.03, ok(0.4, 0.02, 70), 0.08, 1], [2.03, 2.2, ok(0.78, 0.04, 78), 0.72, 6], [2.2, 2.225, ok(0.3, 0.02, 70), 0.1, 1], [2.225, 2.27, ok(0.76, 0.04, 78), 0.66, 1], [2.32, 2.335, ok(0.85, 0.03, 80), 0.5, 1]],
-    surf: (c, S, r, L) => {
-      const edge = wobble(r, 0.5);
-      let s = `<g filter="${c.blur('band', c.pick(0.5, 0.45, 0.35))}">`;
-      for (const [a0, a1, col, o] of [[-6, 6, ok(0.94, 0.04, 90), 0.5], [12, 22, ok(0.66, 0.07, 65), 0.4], [-22, -12, ok(0.66, 0.07, 65), 0.35], [28, 34, ok(0.7, 0.06, 70), 0.3], [-36, -30, ok(0.7, 0.06, 70), 0.3]]) s += fillp(S.band(a0, a1, edge), col, o);
-      s += fillp(S.band(56, 90, edge), ok(0.62, 0.04, 235), 0.45) + '</g>';
-      // The hexagon round the north pole.
-      if (c.lod) {
-        const hex = []; for (let i = 0; i < 6; i++) for (let k = 0; k < 8; k++) {
-          const a0 = i * 60 * D, a1 = (i + 1) * 60 * D, t = k / 8, rr = 14;
-          const x = rr * Math.cos(a0) * (1 - t) + rr * Math.cos(a1) * t, y = rr * Math.sin(a0) * (1 - t) + rr * Math.sin(a1) * t;
-          hex.push([90 - Math.hypot(x, y), Math.atan2(y, x) / D]);
-        }
-        s += strk(S.poly(hex), ok(0.5, 0.04, 240), c.lw(0.5, 0.5), 0.6);
-      }
-      for (let i = 0; i < c.pick(0, 6, 22); i++) { const la = (r() - 0.5) * 100; s += strk(S.line(Array.from({ length: 40 }, (_, k) => [la, S.lon0 - 95 + k * 5])), r() < 0.5 ? ok(0.95, 0.03, 88) : ok(0.55, 0.06, 60), c.lw(0.25, 0.4), 0.15); }
-      // The rings' shadow on the globe.
-      s += fillp(ringShadow(S, L, 1.24, 1.53), ok(0.05, 0.01, 60), 0.4, ` filter="${c.blur('rs', 0.3)}"`) + fillp(ringShadow(S, L, 1.53, 2.27), ok(0.05, 0.01, 60), 0.82, ` filter="${c.blur('rs', 0.3)}"`);
-      return s;
-    },
-    back: (c, S, r, L) => rings(c, S, L, W.saturn.ring).back,
-    front: (c, S, r, L) => rings(c, S, L, W.saturn.ring).front,
-    note: 'Rings open, the globe\u2019s shadow across them, their shadow on the globe.',
-  },
-  uranus: {
-    R: 28.5, lat0: 34, lon0: 0, flat: 0.977, roll: -78, shade: 'giant', night: ok(0.06, 0.015, 220), ambient: 0.04,
-    base: [ok(0.84, 0.055, 200), ok(0.8, 0.06, 205), ok(0.7, 0.06, 215)],
-    rim: ok(0.93, 0.04, 200), rimOp: 0.45,
-    air: { col: ok(0.86, 0.06, 205), w: [1, 2.4], op: [0.35, 0.12] },
-    ring: [[1.635, 1.645, ok(0.72, 0.02, 230), 0.35], [1.665, 1.675, ok(0.72, 0.02, 230), 0.35], [1.695, 1.705, ok(0.72, 0.02, 230), 0.35], [1.745, 1.755, ok(0.74, 0.02, 230), 0.45], [1.775, 1.785, ok(0.74, 0.02, 230), 0.45], [1.835, 1.845, ok(0.72, 0.02, 230), 0.3], [1.855, 1.865, ok(0.76, 0.02, 230), 0.5], [1.885, 1.895, ok(0.76, 0.02, 230), 0.5], [1.97, 2.0, ok(0.86, 0.02, 220), 0.85]],
-    surf: (c, S, r) => {
-      let s = `<g filter="${c.blur('band', 0.6)}">` + fillp(S.band(55, 90, wobble(r, 1.2)), ok(0.93, 0.04, 195), 0.5) + fillp(S.band(40, 55, wobble(r, 1)), ok(0.88, 0.05, 198), 0.25) + fillp(S.band(-25, 15, wobble(r, 1)), ok(0.72, 0.06, 215), 0.18) + '</g>';
-      if (c.lod === 2) for (const [la, lo] of [[32, -20], [26, 15], [-12, -30]]) s += strk(S.line(S.walk(la, lo, 90, 8, 6)), ok(0.97, 0.03, 200), 0.9, 0.55, ` filter="${c.blur('cl', 0.4)}"`);
-      return s;
-    },
-    back: (c, S, r, L) => rings(c, S, L, W.uranus.ring, { op: c.pick(0.8, 0.5, 0.42) }).back,
-    front: (c, S, r, L) => rings(c, S, L, W.uranus.ring, { op: c.pick(0.8, 0.5, 0.42) }).front,
-    note: 'On its side: thin rings stand upright round a pale, near-blank globe.',
-  },
-  neptune: {
-    R: 46, lat0: -12, lon0: 0, flat: 0.983, roll: -6, shade: 'giant', night: ok(0.05, 0.02, 260), ambient: 0.04,
-    base: [ok(0.56, 0.13, 255), ok(0.5, 0.13, 258), ok(0.42, 0.12, 262)],
-    rim: ok(0.88, 0.07, 240), rimOp: 0.5,
-    air: { col: ok(0.75, 0.1, 245), w: [1.2, 2.8], op: [0.4, 0.14] },
-    surf: (c, S, r) => {
-      let s = `<g filter="${c.blur('band', 0.8)}">` + fillp(S.band(-62, -48, wobble(r, 1.5)), ok(0.34, 0.11, 262), 0.55) + fillp(S.band(-12, 8, wobble(r, 1.2)), ok(0.6, 0.11, 250), 0.25) + fillp(S.band(25, 45, wobble(r, 1.2)), ok(0.6, 0.1, 248), 0.2) + '</g>';
-      // The Great Dark Spot, its bright cloud along the south edge.
-      const L0 = -20, oval = (k, la = -22, n = 36) => S.poly(Array.from({ length: n }, (_, i) => { const t = i / n * 2 * Math.PI; return [la + 5 * k * Math.sin(t), L0 + 13 * k * Math.cos(t)]; }));
-      s += fillp(oval(1.25), ok(0.4, 0.12, 262), 0.5, ` filter="${c.blur('gds', 0.8)}"`) + fillp(oval(1), ok(0.26, 0.11, 265), 0.9);
-      const cloud = ` filter="${c.blur('cl', c.pick(0.5, 0.45, 0.35))}"`;
-      s += strk(S.line(Array.from({ length: 14 }, (_, i) => [-27.5 + Math.sin(i / 13 * Math.PI) * -1, L0 - 13 + i * 2])), ok(0.97, 0.02, 230), c.lw(1.4, 1), 0.9, cloud);
-      if (c.lod) {
-        // Scooter, and the second dark spot with its bright core.
-        s += fillp(S.poly(S.cap(-42, -48, 2.4, 14)), ok(0.95, 0.02, 230), 0.8, cloud);
-        s += fillp(S.poly(S.cap(-54, 10, 3.6, 18)), ok(0.3, 0.1, 262), 0.7) + fillp(S.poly(S.cap(-54, 10, 1.1, 12)), ok(0.95, 0.02, 230), 0.8);
-        // High cirrus in the north, each with its shadow on the deck below.
-        let ci = '';
-        for (let i = 0; i < c.pick(0, 3, 7); i++) {
-          const la = 20 + r() * 18, lo = -70 + r() * 70, pts = S.walk(la, lo, 90, 10 + r() * 14, 12, (r() - 0.5) * 0.8), d = S.line(pts);
-          ci += strk(d, ok(0.15, 0.06, 262), c.lw(0.6, 0.6), 0.35, ' transform="translate(1.1 1.4)"') + strk(S.line(pts.slice(2, 10)), ok(0.97, 0.02, 220), c.lw(0.7, 0.7), 0.6) + strk(d, ok(0.9, 0.04, 230), c.lw(0.4, 0.5), 0.35);
-        }
-        s += `<g filter="${c.blur('ci', 0.5)}">${ci}</g>`;
-      }
-      return s;
-    },
-    note: 'Deep blue; the Great Dark Spot with its white cloud, cirrus casting shadows.',
-  },
-  pluto: {
-    R: 45, lat0: 18, lon0: 178, shade: 'airless', night: ok(0.065, 0.01, 50),
-    base: [ok(0.74, 0.05, 58), ok(0.7, 0.055, 55), ok(0.6, 0.05, 50)],
-    rim: ok(0.94, 0.03, 70), rimOp: 0.5,
-    air: { col: ok(0.72, 0.1, 240), w: [0.9, 2, 3.4], op: [0.55, 0.3, 0.14], ring: [1.6, 0.5, 0.3, 0.45] },
-    surf: (c, S, r) => {
-      let s = mottle(c, 41, 0.08, 0.25, 0.14);
-      const soft = ` filter="${c.blur('reg', c.pick(1.1, 1, 0.9))}"`;
-      // Cthulhu: the long dark whale along the equator, west of the heart.
-      s += fillp(S.poly(dense([[12, 160], [6, 150], [4, 138], [-2, 124], [-6, 108], [-10, 92], [-20, 76], [-30, 70], [-36, 84], [-32, 104], [-26, 122], [-22, 138], [-16, 150], [-8, 158], [2, 163]], 3)), ok(0.33, 0.055, 35), 0.85, soft);
-      s += fillp(S.poly(dense([[-6, 232], [0, 244], [-4, 262], [-14, 258], [-16, 240]], 3)), ok(0.34, 0.055, 35), 0.8, soft);
-      // The heart: Sputnik's smooth ice on the left, the east lobe paler.
-      s += fillp(S.poly(dense([[38, 186], [34, 200], [26, 214], [14, 224], [2, 226], [-8, 216], [-10, 202], [-4, 190], [8, 186], [22, 184]], 2)), ok(0.86, 0.025, 75), 0.5, soft);
-      const sp = dense([[42, 176], [40, 168], [32, 160], [20, 158], [8, 162], [-2, 168], [-10, 175], [-6, 182], [4, 186], [18, 188], [32, 186]], 2);
-      s += fillp(S.poly(sp), ok(0.9, 0.025, 78), 0.85, soft);
-      // Sputnik's convection cells, faint troughs in the ice.
-      if (c.lod === 2) { let cells = ''; for (let i = 0; i < 30; i++) { const la = -6 + r() * 44, lo = 160 + r() * 26; if (inside(sp, la, lo)) cells += strk(S.poly(S.cap(la, lo, 2 + r() * 1.4, 7, ragged(r, 2))), ok(0.66, 0.03, 60), 0.35, 0.22); } s += `<g filter="${c.blur('cell', 0.25)}">${cells}</g>`; }
-      // The north pole's muted cap.
-      s += fillp(S.band(58, 90, wobble(r, 3)), ok(0.6, 0.04, 70), 0.4, soft);
-      s += craters(c, S, r, { n: [0, 8, 30], rmin: 0.6, rmax: 3, lonMin: -90, lonMax: -10 });
-      return s;
-    },
-    note: 'The pale heart beside the dark whale; blue haze hangs off the limb.',
-  },
-  moon: {
-    R: 47, lat0: -3, lon0: 4, shade: 'airless', night: ok(0.06, 0.006, 250), ambient: 0.09,
-    base: [ok(0.8, 0.01, 85), ok(0.76, 0.01, 85), ok(0.7, 0.01, 80)],
-    rim: ok(0.97, 0.01, 85),
-    surf: (c, S, r) => {
-      let s = mottle(c, 5, 0.07, 0.25, 0.18);
-      const mare = ok(0.46, 0.014, 75);
-      const M = [[33, -16, 16], [28, 17, 9.5], [8, 30, 11], [3, 38, 7], [17, 59, 7.5], [-8, 51, 10], [-15, 35, 5.5], [-21, -17, 10], [-24, -39, 6], [15, -50, 14], [30, -45, 10], [0, -55, 12], [-10, -45, 9], [22, -62, 9], [13, 4, 4.5], [8, -30, 6], [-10, -23, 5], [56, -30, 4], [56, -15, 4], [56, 0, 4.5], [56, 15, 4], [56, 30, 3.5], [-2, 87, 5]];
-      s += `<g opacity="0.72" filter="${c.blur('mare', c.pick(1, 0.8, 0.6))}">${M.map(([la, lo, rad]) => fillp(blot(S, r, la, lo, rad, 1.3), mare)).join('')}</g>`;
-      s += craters(c, S, r, { n: [0, 26, 130], rmin: 0.5, rmax: 6, latMax: 10, ejecta: 0.05 });
-      // Named craters: Copernicus, Kepler, Aristarchus, Plato, Grimaldi, Clavius.
-      s += crater(c, S, 9.6, -20, 2.6) + crater(c, S, -58, -14, 5.5) + crater(c, S, -5, -68.6, 3.4, ' opacity="0.9"');
-      s += fillp(S.poly(S.cap(51.6, -9.3, 2.4, 16)), ok(0.38, 0.01, 75), 0.85) + fillp(S.poly(S.cap(-5, -68.6, 3.2, 16)), ok(0.38, 0.01, 75), 0.7);
-      s += fillp(S.poly(S.cap(23.7, -47.4, 1.1, 12)), ok(0.98, 0.01, 85), 0.95) + fillp(S.poly(S.cap(8.1, -38, 0.9, 12)), ok(0.96, 0.01, 85), 0.8);
-      // Tycho's rays reach half way across the near side.
-      s += rays(c, S, r, -43.3, -11.2, { n: [5, 14, 26], len: 55, op: 0.42, w: 0.6 }) + crater(c, S, -43.3, -11.2, 2.2);
-      s += rays(c, S, r, 9.6, -20, { n: [0, 6, 14], len: 18, op: 0.3 });
-      return s;
-    },
-    note: 'The near side: maria, Tycho\u2019s rays, earthshine on the night side.',
-  },
-  phobos: {
-    R: 50, lat0: 0, lon0: 0, flat: 0.7, roll: -22, shade: 'airless', night: ok(0.05, 0.01, 40), ambient: 0.07, soft: 0.06,
-    base: [ok(0.5, 0.02, 52), ok(0.45, 0.02, 50), ok(0.38, 0.02, 45)],
-    rim: ok(0.9, 0.02, 60), rimOp: 0.5,
-    // A lump, not a ball: the outline wanders off the ellipse.
-    outline: S => {
-      const pts = [];
-      for (let i = 0; i < 72; i++) {
-        const t = i / 72 * 2 * Math.PI, k = 1 + 0.05 * Math.sin(2 * t + 0.6) + 0.035 * Math.sin(3 * t + 2.1) + 0.02 * Math.sin(5 * t + 0.4) - 0.05 * Math.exp(-((((t - 3.3 + Math.PI) % (2 * Math.PI)) - Math.PI) ** 2) * 6);
-        pts.push(S.xy(Math.cos(t) * k, Math.sin(t) * k));
-      }
-      return 'M' + pts.map(p => `${f(p[0])} ${f(p[1])}`).join('L') + 'Z';
-    },
-    surf: (c, S, r) => {
-      let s = mottle(c, 61, 0.09, 0.35, 0.18);
-      // Grooves: chains of pits in parallel lines, out from Stickney.
-      for (let i = 0; i < c.pick(0, 7, 16); i++) {
-        const la = -30 + i * (60 / c.pick(1, 7, 16)) + r() * 2;
-        const d = S.line(Array.from({ length: 30 }, (_, k) => [la + Math.sin(k * 0.2 + i) * 1.5, -70 + k * 5]));
-        s += strk(d, ok(0.15, 0.01, 40), c.lw(0.9, 0.6), 0.32) + strk(d, ok(0.9, 0.01, 60), c.lw(0.35, 0.4), 0.2, ' transform="translate(-0.4 -0.5)"');
-      }
-      s += craters(c, S, r, { n: [0, 12, 50], rmin: 0.8, rmax: 5 });
-      // Stickney, a third of the moon across.
-      s += crater(c, S, 4, -52, 18) + fillp(S.poly(S.cap(4, -52, 8, 20)), ok(0.3, 0.02, 45), 0.25);
-      return s;
-    },
-    // Marsshine: the night side holds a little red.
-    dark: (c, S) => S.disc(` fill="${ok(0.35, 0.08, 40)}" opacity="0.07"`),
-    note: 'A lump, not a ball: grooves run out from the great crater Stickney.',
-  },
-  io: {
-    R: 44, cy: 68, lat0: 2, lon0: -30, flat: 0.995, shade: 'airless', night: ok(0.06, 0.012, 60),
-    base: [ok(0.84, 0.11, 96), ok(0.8, 0.12, 90), ok(0.7, 0.11, 78)],
-    rim: ok(0.96, 0.06, 95),
-    surf: (c, S, r) => {
-      let s = mottle(c, 71, 0.06, 0.25, 0.25);
-      const soft = ` filter="${c.blur('reg', c.pick(1.2, 0.9, 0.6))}"`;
-      s += fillp(S.band(52, 90, wobble(r, 5)), ok(0.5, 0.08, 45), 0.55, soft) + fillp(S.band(-90, -50, wobble(r, 5)), ok(0.5, 0.08, 45), 0.55, soft);
-      for (let i = 0; i < c.pick(2, 6, 9); i++) s += fillp(blot(S, r, (r() - 0.5) * 70, S.lon0 + (r() - 0.5) * 160, 5 + r() * 9, 1.6), ok(0.96, 0.03, 100), 0.4, soft);
-      for (let i = 0; i < c.pick(1, 5, 8); i++) s += fillp(blot(S, r, (r() - 0.5) * 70, S.lon0 + (r() - 0.5) * 160, 4 + r() * 7, 1.6), ok(0.64, 0.14, 45), 0.4, soft);
-      // Pele: a red ring of fallout round a dark vent.
-      s += fillp(`${S.poly(S.cap(-19, -55, 19, 48, ragged(r, 1.2)))}${S.poly(S.cap(-19, -55, 14.5, 48, ragged(r, 1.2)).reverse())}`, ok(0.55, 0.16, 32), 0.6, `${soft} fill-rule="evenodd"`) + fillp(S.poly(S.cap(-19, -55, 1.8, 14)), ok(0.15, 0.02, 40), 0.95);
-      // Loki: a black lava lake shaped like a horseshoe.
-      s += strk(S.line(S.cap(13, -10, 4.5, 30).slice(0, 25)), ok(0.14, 0.02, 40), c.lw(2.4, 1.2), 0.95);
-      // Paterae: dark calderas, each in an orange stain.
-      for (let i = 0; i < c.pick(3, 16, 42); i++) {
-        const la = (r() - 0.5) * 120, lo = S.lon0 + (r() - 0.5) * 170, rad = 0.8 + r() * 2.2;
-        if (S.mu(la, lo) < 0.15) continue;
-        s += fillp(S.poly(S.cap(la, lo, rad * 2.4, 14)), ok(0.62, 0.15, 48), 0.3) + fillp(S.poly(S.cap(la, lo, rad, 12, ragged(r, 2))), ok(0.18, 0.03, 40), 0.85);
-      }
-      return s;
-    },
-    // Lava glows on the night side.
-    dark: (c, S, r, L) => {
-      const Lb = S.Lb(L); let s = '';
-      for (const [la, lo, k] of [[13, -10, 1.4], [-10, 18, 1], [24, 26, 0.8], [-30, 10, 0.9], [5, 40, 0.8]]) {
-        if (S.dot(la, lo, Lb) > -0.05 || S.mu(la, lo) < 0.1) continue;
-        const [x, y] = S.P(la, lo);
-        s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(c.lw(1.6 * k, 1.2))}" fill="${ok(0.7, 0.18, 40)}" opacity="0.7" filter="${c.blur('lava', 0.8)}"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(c.lw(0.45 * k, 0.6))}" fill="${ok(0.88, 0.14, 70)}"/>`;
-      }
-      return s;
-    },
-    // Two plumes: a tall umbrella over the night limb, its top in sunlight, and a small one on the day side.
-    // The canopy is brightest at its shell, where the falling dust is thickest.
-    front: (c, S, r, L) => {
-      c.defs.push(`<radialGradient id="${c.u}pl" cx="0.5" cy="1" r="1">${stops([[0, ok(0.85, 0.05, 230, 0.05)], [0.6, ok(0.88, 0.05, 228, 0.16)], [0.88, ok(0.95, 0.04, 220, 0.7)], [1, ok(0.95, 0.04, 220, 0)]])}</radialGradient>`);
-      const plume = (ang, h, wd, op) => {
-        const x = S.cx + S.R * 0.985 * Math.cos(ang * D), y = S.cy + S.R * 0.985 * Math.sin(ang * D);
-        const p = `<path d="M${f(-wd)} 0A${f(wd)} ${f(h)} 0 0 1 ${f(wd)} 0Z" fill="url(#${c.u}pl)" filter="${c.blur('plb', c.pick(0.5, 0.45, 0.4))}"/>`
-          + (c.lod ? strk(`M${f(-wd * 0.15)} 0L0 ${f(-h * 0.55)}L${f(wd * 0.15)} 0`, ok(0.92, 0.04, 225), c.lw(0.5, 0.6), 0.25, ` filter="${c.blur('plb', 0.45)}"`) : '');
-        return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(ang + 90)})" opacity="${op}">${p}</g>`;
-      };
-      return plume(-56, S.R * 0.32, S.R * 0.3, 1) + (c.lod ? plume(-176, S.R * 0.11, S.R * 0.12, 0.85) : '');
-    },
-    note: 'Sulphur, Pele\u2019s red ring, black calderas, and a plume over the night limb.',
-  },
-  europa: {
-    R: 46, lat0: 0, lon0: 0, flat: 0.999, shade: 'airless', night: ok(0.07, 0.008, 70), ambient: 0.06,
-    base: [ok(0.92, 0.03, 82), ok(0.89, 0.035, 78), ok(0.82, 0.04, 70)],
-    rim: ok(0.98, 0.015, 85),
-    surf: (c, S, r) => {
-      let s = mottle(c, 83, 0.07, 0.16, 0.14);
-      const soft = ` filter="${c.blur('reg', 1.2)}"`;
-      // Chaos terrain: rust stains where the ice broke up.
-      for (let i = 0; i < c.pick(2, 6, 9); i++) s += fillp(blot(S, r, (r() - 0.5) * 80, (r() - 0.5) * 160, 5 + r() * 11, 1.8), ok(0.62, 0.07, 50), 0.35, soft);
-      // Lineae: long cracks, each a dark band with a bright stripe down its middle.
-      const brown = ok(0.5, 0.08, 45);
-      for (let i = 0; i < c.pick(4, 9, 16); i++) {
-        const pts = S.walk((r() - 0.5) * 120, (r() - 0.5) * 180, r() * 180, 70 + r() * 110, 36, (r() - 0.5) * 0.6, k => Math.sin(k * 0.7 + i) * 0.4);
-        const d = S.line(pts);
-        s += strk(d, brown, c.lw(1.6 + r() * 1.4, 1), 0.4, ` filter="${c.blur('lin', 0.5)}"`) + (c.lod ? strk(d, ok(0.96, 0.02, 85), c.lw(0.35, 0.4), 0.55) : '');
-      }
-      for (let i = 0; i < c.pick(0, 14, 70); i++) s += strk(S.line(S.walk((r() - 0.5) * 140, (r() - 0.5) * 180, r() * 180, 15 + r() * 50, 12, (r() - 0.5) * 2)), brown, c.lw(0.3 + r() * 0.4, 0.45), 0.3);
-      // Cycloids: chains of arcs, cracked by the tide.
-      if (c.lod === 2) for (const [la, lo, b] of [[-38, -30, 80], [30, 20, 110]]) {
-        let p = [la, lo];
-        for (let k = 0; k < 6; k++) { const pts = S.walk(p[0], p[1], b - 40, 9, 8, 10); s += strk(S.line(pts), brown, 0.6, 0.55); p = pts.at(-1); }
-      }
-      // Pwyll: a young crater with bright rays.
-      s += rays(c, S, r, -25, -18, { n: [0, 8, 18], len: 30, op: 0.5, col: ok(0.99, 0.01, 230) });
-      return s;
-    },
-    note: 'Bright ice webbed with rust-brown cracks; Pwyll\u2019s rays in the south.',
-  },
-  ganymede: {
-    R: 47, lat0: 6, lon0: 160, flat: 0.998, shade: 'airless', night: ok(0.065, 0.008, 60), ambient: 0.06,
-    base: [ok(0.74, 0.025, 78), ok(0.7, 0.025, 75), ok(0.62, 0.025, 70)],
-    rim: ok(0.95, 0.015, 80),
-    surf: (c, S, r) => {
-      let s = mottle(c, 97, 0.07, 0.25, 0.2);
-      // Grooved terrain: bundles of parallel ridges in the pale ground.
-      for (let b = 0; b < c.pick(0, 6, 12); b++) {
-        const la = (r() - 0.5) * 100, lo = S.lon0 + (r() - 0.5) * 150, brg = r() * 180;
-        for (let k = 0; k < c.pick(0, 4, 9); k++) { const p = S.dest(la, lo, brg + 90, k * 1.4); s += strk(S.line(S.walk(p[0], p[1], brg, 22 + r() * 18, 10, 0.4)), k % 2 ? ok(0.9, 0.015, 80) : ok(0.45, 0.02, 60), c.lw(0.35, 0.45), 0.3); }
-      }
-      // Dark ancient ground: Galileo Regio and Marius Regio, scored by furrows.
-      const dark = ok(0.42, 0.03, 58), soft = ` filter="${c.blur('reg', c.pick(1.1, 1, 0.9))}"`;
-      s += `<g opacity="0.82"${soft}>` + [[38, 140, 20, 1.6], [22, 125, 12, 1.4], [-10, 190, 18, 1.6], [6, 205, 12, 1.4], [-38, 150, 12, 1.5], [50, 195, 10, 1.6]].map(([la, lo, rad, amp]) => fillp(blot(S, r, la, lo, rad, amp), dark)).join('') + '</g>';
-      if (c.lod === 2) for (let k = 0; k < 7; k++) s += strk(S.line(S.cap(70, 100, 32 + k * 3.2, 60).slice(30, 52)), ok(0.8, 0.02, 75), 0.45, 0.25);
-      s += fillp(S.band(55, 90, wobble(r, 4)), ok(0.93, 0.01, 230), 0.4, soft) + fillp(S.band(-90, -55, wobble(r, 4)), ok(0.93, 0.01, 230), 0.35, soft);
-      s += craters(c, S, r, { n: [0, 10, 45], rmin: 0.6, rmax: 3, ejecta: 0.3 });
-      // Osiris: a bright young crater and its rays.
-      s += rays(c, S, r, -38, 166, { n: [3, 10, 18], len: 30, op: 0.5 });
-      return s;
-    },
-    note: 'Dark old ground cut by pale grooved belts, frost at the poles, Osiris\u2019s rays.',
-  },
-  callisto: {
-    R: 46, lat0: 4, lon0: -40, shade: 'airless', night: ok(0.055, 0.008, 55), ambient: 0.06,
-    base: [ok(0.47, 0.022, 62), ok(0.44, 0.022, 60), ok(0.38, 0.02, 56)],
-    rim: ok(0.9, 0.015, 75),
-    surf: (c, S, r) => {
-      let s = mottle(c, 101, 0.08, 0.3, 0.12);
-      // Valhalla: a bright heart in rings that spread a third of the way round.
-      const V = [18, -66];
-      s += fillp(blot(S, r, V[0], V[1], 7, 1.2), ok(0.74, 0.02, 75), 0.55, ` filter="${c.blur('val', 1.4)}"`);
-      // The rings: broken arcs of scarps, never whole circles.
-      let rg = '';
-      for (let k = 0; k < c.pick(2, 5, 9); k++) {
-        const pts = S.cap(V[0], V[1], 11 + k * 4.6 + r() * 1.5, 72, ragged(r, 0.5));
-        for (let j = 0; j < 72; j += 9) if (r() < 0.75) rg += strk(S.line(pts.slice(j, j + 6 + Math.floor(r() * 4))), ok(0.8, 0.02, 75), c.lw(0.6, 0.7), 0.4 - k * 0.03);
-      }
-      s += `<g filter="${c.blur('vr', 0.35)}">${rg}</g>`;
-      // Bright pocks: the most cratered ground in the solar system.
-      let dots = '';
-      for (let i = 0; i < c.pick(10, 60, 300); i++) {
-        const la = Math.asin(2 * r() - 1) / D, lo = S.lon0 + (r() - 0.5) * 180;
-        if (S.mu(la, lo) < 0.1) continue;
-        dots += fillp(S.poly(S.cap(la, lo, 0.25 + r() ** 4 * 2, 8)), ok(0.88, 0.012, 80), 0.3 + r() * 0.5);
-      }
-      s += `<g filter="${c.blur('dot', c.pick(0.3, 0.25, 0.2))}">${dots}</g>` + craters(c, S, r, { n: [0, 8, 34], rmin: 1, rmax: 4.5 });
-      return s;
-    },
-    note: 'Dark and pocked with bright craters; Valhalla\u2019s rings on the lit side.',
-  },
-  rhea: {
-    R: 46, lat0: 4, lon0: 0, flat: 0.998, shade: 'airless', night: ok(0.065, 0.006, 250), ambient: 0.06,
-    base: [ok(0.84, 0.01, 90), ok(0.8, 0.01, 88), ok(0.72, 0.01, 85)],
-    rim: ok(0.98, 0.01, 90),
-    surf: (c, S, r) => {
-      let s = mottle(c, 113, 0.08, 0.24, 0.16);
-      s += craters(c, S, r, { n: [3, 34, 150], rmin: 0.6, rmax: 8 });
-      s += crater(c, S, 30, -40, 9) + crater(c, S, -40, 20, 7);
-      // Inktomi: a young crater, its bright splash spread like wings.
-      s += fillp(S.poly(S.cap(-14, -26, 9, 40, b => 1 + 0.55 * Math.cos(2 * (b - 70) * D))), ok(0.99, 0.01, 230), 0.4, ` filter="${c.blur('ink', 1)}"`);
-      s += rays(c, S, r, -14, -26, { n: [3, 10, 20], len: 32, op: 0.5 }) + crater(c, S, -14, -26, 1.8);
-      // Wisps on the trailing side.
-      for (let i = 0; i < c.pick(0, 3, 6); i++) s += strk(S.line(S.walk(-10 + r() * 30, 40 + r() * 20, 170 + r() * 30, 40, 16, 0.6)), ok(0.98, 0.01, 230), c.lw(0.6, 0.5), 0.45);
-      return s;
-    },
-    note: 'Bright, crowded with craters; Inktomi\u2019s fresh splash in the south.',
-  },
-  dione: {
-    R: 46, lat0: 0, lon0: 250, flat: 0.995, shade: 'airless', night: ok(0.065, 0.006, 250), ambient: 0.06,
-    base: [ok(0.84, 0.01, 90), ok(0.78, 0.01, 88), ok(0.68, 0.012, 85)],
-    rim: ok(0.98, 0.01, 90),
-    surf: (c, S, r) => {
-      let s = mottle(c, 127, 0.08, 0.22, 0.14);
-      s += S.disc(` fill="${ok(0.45, 0.01, 80)}" opacity="0.18"`);
-      s += craters(c, S, r, { n: [2, 20, 70], rmin: 0.6, rmax: 6 });
-      // The wisps: bright ice cliffs that wander and fork, on a pale wash.
-      s += fillp(blot(S, r, 5, S.lon0 - 30, 32, 1.4), ok(0.95, 0.01, 230), 0.14, ` filter="${c.blur('wash', 3)}"`);
-      let wp = '', sh = '';
-      for (let b = 0; b < c.pick(2, 5, 9); b++) {
-        const la = 50 - r() * 100, lo = S.lon0 - 75 + r() * 85, brg = 150 + r() * 40;
-        for (let k = 0; k < c.pick(1, 2, 3); k++) {
-          const p = S.dest(la, lo, brg + 90, k * (1.6 + r() * 2.4));
-          const d = S.line(S.walk(p[0], p[1], brg + (r() - 0.5) * 14, 35 + r() * 55, 30, (r() - 0.5) * 1.2, i => Math.sin(i * 0.45 + k * 2) * 1.4));
-          sh += strk(d, ok(0.15, 0.01, 60), c.lw(0.8, 0.6), 0.25);
-          wp += strk(d, ok(0.99, 0.01, 230), c.lw(0.45 + r() * 0.8, 0.7), 0.35 + r() * 0.4);
-        }
-      }
-      return s + `<g filter="${c.blur('wisp', c.pick(0.4, 0.4, 0.35))}"><g transform="translate(0.9 0.7)">${sh}</g>${wp}</g>`;
-    },
-    note: 'Braided ice cliffs, the wisps, sweep across the darker trailing side.',
-  },
-  enceladus: {
-    R: 33, cx: 66, cy: 50, lat0: -24, lon0: 0, flat: 0.98, roll: 34, shade: 'airless', night: ok(0.07, 0.01, 230), ambient: 0.08,
-    base: [ok(0.97, 0.012, 220), ok(0.94, 0.015, 220), ok(0.86, 0.02, 225)],
-    rim: ok(0.99, 0.01, 220),
-    surf: (c, S, r) => {
-      let s = mottle(c, 131, 0.1, 0.12, 0.1);
-      s += craters(c, S, r, { n: [0, 14, 60], rmin: 0.8, rmax: 4, latMin: 10 });
-      // Grooved plains in the middle latitudes.
-      for (let i = 0; i < c.pick(0, 6, 16); i++) s += strk(S.line(S.walk(-20 + r() * 40, (r() - 0.5) * 140, 60 + r() * 60, 30, 12, 0.8)), ok(0.7, 0.03, 225), c.lw(0.4, 0.5), 0.35);
-      // The tiger stripes: four blue fractures across the south pole.
-      for (let k = 0; k < 4; k++) { const p = S.dest(-90, 0, 60, -12 + k * 8); s += strk(S.line(S.walk(p[0], p[1], 150, 34, 14, 0.4)), ok(0.62, 0.08, 225), c.lw(1.3, 1), 0.8); }
-      return s;
-    },
-    // The plumes rise from the south pole, lit against the dark.
-    back: (c, S, r) => {
-      const R = S.R, base = 90 + S.roll + 8, bx = S.cx + R * Math.cos(base * D), by = S.cy + R * Math.sin(base * D);
-      c.defs.push(`<radialGradient id="${c.u}jet" gradientUnits="userSpaceOnUse" cx="${f(bx)}" cy="${f(by)}" r="${f(R * 1.7)}">${stops([[0, ok(0.98, 0.02, 220, 0.95)], [0.35, ok(0.9, 0.04, 225, 0.45)], [1, ok(0.8, 0.05, 230, 0)]])}</radialGradient>`);
-      const ex = bx + Math.cos(base * D) * R * 0.7, ey = by + Math.sin(base * D) * R * 0.7;
-      let s = `<ellipse cx="${f(ex)}" cy="${f(ey)}" rx="${f(R * 1.1)}" ry="${f(R * 0.75)}" transform="rotate(${f(base)} ${f(ex)} ${f(ey)})" fill="url(#${c.u}jet)" opacity="0.55" filter="${c.blur('plume', c.pick(2.5, 4, 4.5))}"/>`;
-      // The jets: fine, faint and many; a few stand brighter.
-      let j = '';
-      for (let i = 0; i < c.pick(3, 16, 40); i++) {
-        const b0 = base + (r() - 0.5) * 46, x = S.cx + R * 0.92 * Math.cos(b0 * D), y = S.cy + R * 0.92 * Math.sin(b0 * D), dir = b0 + (r() - 0.5) * 22, len = R * (0.5 + r() * 0.9);
-        j += strk(`M${f(x)} ${f(y)}L${f(x + len * Math.cos(dir * D))} ${f(y + len * Math.sin(dir * D))}`, `url(#${c.u}jet)`, c.lw(0.3 + r() * 0.5, c.pick(1, 0.6, 0.5)), r() < 0.2 ? 0.75 : 0.25 + r() * 0.25);
-      }
-      return s + `<g filter="${c.blur('jets', c.pick(0.5, 0.45, 0.4))}">${j}</g>`;
-    },
-    note: 'Brilliant ice; jets of water climb from the tiger stripes at the south pole.',
-  },
-  titan: {
-    R: 43, lat0: 6, lon0: 0, shade: 'air', night: ok(0.06, 0.02, 55), ambient: 0.02,
-    base: [ok(0.74, 0.1, 68), ok(0.7, 0.11, 64), ok(0.6, 0.1, 58)],
-    rim: ok(0.88, 0.1, 75), dusk: ok(0.5, 0.12, 45),
-    air: { col: ok(0.82, 0.11, 70), w: [1.6, 3.8, 7.5], op: [0.6, 0.3, 0.12], ring: [2.6, 1.1, 0.45, 0.9] },
-    surf: (c, S, r) => {
-      const soft = ` filter="${c.blur('hz', c.pick(1.5, 1.8, 2.2))}"`;
-      let s = fillp(S.band(50, 90, wobble(r, 3)), ok(0.48, 0.08, 50), 0.5, soft) + fillp(S.band(-25, 10, wobble(r, 3)), ok(0.82, 0.09, 75), 0.18, soft);
-      // The dunes of Shangri-La, faint through the haze.
-      if (c.lod) s += fillp(blot(S, r, -5, -20, 22, 1.4), ok(0.4, 0.06, 50), 0.12, soft);
-      return s;
-    },
-    // A detached haze layer: a violet shell round the whole moon.
-    front: (c, S, r, L) => {
-      const a = L.th * D;
-      c.defs.push(`<linearGradient id="${c.u}shell" gradientUnits="userSpaceOnUse" x1="${f(S.cx + S.R * Math.cos(a))}" y1="${f(S.cy + S.R * Math.sin(a))}" x2="${f(S.cx - S.R * Math.cos(a))}" y2="${f(S.cy - S.R * Math.sin(a))}">${stops([[0, ok(0.82, 0.08, 275, 0.9)], [0.6, ok(0.7, 0.08, 275, 0.35)], [1, ok(0.6, 0.08, 275, 0.2)]])}</linearGradient>`);
-      return `<circle cx="${S.cx}" cy="${S.cy}" r="${f(S.R + c.lw(4.6, 1.6))}" fill="none" stroke="url(#${c.u}shell)" stroke-width="${f(c.lw(0.7, 0.6))}" opacity="${c.pick(0.6, 0.75, 1)}"/>`;
-    },
-    note: 'A world in orange haze; a thin violet shell floats above the limb.',
-  },
-  triton: {
-    R: 46, lat0: -38, lon0: 0, flat: 0.999, shade: 'airless', night: ok(0.065, 0.008, 20), ambient: 0.06,
-    base: [ok(0.76, 0.025, 110), ok(0.72, 0.025, 100), ok(0.64, 0.02, 80)],
-    rim: ok(0.97, 0.02, 30),
-    air: { col: ok(0.9, 0.03, 230), w: [1], op: [0.2] },
-    surf: (c, S, r) => {
-      let s = mottle(c, 139, 0.08, 0.2, 0.12);
-      // Cantaloupe terrain: dimples in the north.
-      if (c.lod) for (let i = 0; i < c.pick(0, 40, 170); i++) { const la = -8 + r() * 50, lo = (r() - 0.5) * 170; if (S.mu(la, lo) > 0.15) s += strk(S.poly(S.cap(la, lo, 1.2 + r() * 1.2, 10, ragged(r, 1.5))), ok(0.4, 0.03, 100), c.lw(0.3, 0.45), 0.3); }
-      // The south cap: pale pink ice with a bright, bluish fringe.
-      const cap = S.band(-90, -14, wobble(r, 4, [4, 9, 17, 29]));
-      s += fillp(S.band(-18, -8, wobble(r, 4, [4, 9, 17, 29])), ok(0.95, 0.02, 230), 0.4, ` filter="${c.blur('fr', 1)}"`);
-      s += fillp(cap, ok(0.86, 0.028, 28), 0.9, ` filter="${c.blur('cap', c.pick(0.9, 0.8, 0.7))}"`);
-      // Plume streaks: dark fans all blown the same way.
-      let fan = '';
-      for (let i = 0; i < c.pick(4, 22, 70); i++) {
-        const la = -20 - r() * 55, lo = (r() - 0.5) * 160;
-        if (S.mu(la, lo) < 0.12) continue;
-        const pts = S.walk(la, lo, 52 + (r() - 0.5) * 12, 3 + r() * 7, 6), a = S.P(...pts[0]), b = S.P(...pts.at(-1));
-        const nx = -(b[1] - a[1]), ny = b[0] - a[0], nl = Math.hypot(nx, ny) || 1, wd = c.lw(0.5 + r() * 0.7, 0.7) / nl;
-        // A fan: narrow at its vent, widest two thirds along.
-        const m = [a[0] + (b[0] - a[0]) * 0.66, a[1] + (b[1] - a[1]) * 0.66];
-        fan += fillp(`M${f(a[0])} ${f(a[1])}Q${f(m[0] + nx * wd)} ${f(m[1] + ny * wd)} ${f(b[0])} ${f(b[1])}Q${f(m[0] - nx * wd)} ${f(m[1] - ny * wd)} ${f(a[0])} ${f(a[1])}Z`, ok(0.36, 0.025, 40), 0.3 + r() * 0.35);
-      }
-      return s + `<g filter="${c.blur('fan', c.pick(0.3, 0.3, 0.28))}">${fan}</g>`;
-    },
-    note: 'The pink south cap toward us, dark plume streaks blown one way across it.',
-  },
-  kelt9b: {
-    R: 40, lat0: 0, lon0: 0, shade: 'glow', night: ok(0.3, 0.13, 32), ambient: 0.25, star: ok(0.92, 0.05, 245), haze: 0.28,
-    base: [ok(0.97, 0.05, 85), ok(0.85, 0.12, 65), ok(0.66, 0.16, 45)],
-    rim: ok(0.95, 0.04, 245), rimOp: 0.75,
-    air: { col: ok(0.88, 0.06, 245), w: [1.4, 3.2], op: [0.45, 0.16] },
-    surf: (c, S, r) => {
-      let s = '';
-      for (let i = 0; i < c.pick(0, 4, 10); i++) { const la = (r() - 0.5) * 100; s += fillp(S.band(la, la + 3 + r() * 5, wobble(r, 1)), r() < 0.5 ? ok(0.98, 0.04, 85) : ok(0.6, 0.15, 42), 0.15, ` filter="${c.blur('band', 1)}"`); }
-      return s;
-    },
-    // It glows by its own heat: the night side still burns red.
-    dark: (c, S, r, L) => {
-      const a = L.th * D;
-      c.defs.push(`<radialGradient id="${c.u}ember" gradientUnits="userSpaceOnUse" cx="${f(S.cx + S.R * 0.3 * Math.cos(a))}" cy="${f(S.cy + S.R * 0.3 * Math.sin(a))}" r="${f(S.R * 1.3)}">${stops([[0, ok(0.62, 0.17, 45, 0.9)], [0.6, ok(0.45, 0.16, 35, 0.6)], [1, ok(0.25, 0.1, 30, 0)]])}</radialGradient>`);
-      return S.disc(` fill="${c.url('ember')}"`);
-    },
-    // Its air boils off into a wide glowing envelope that trails away from the star.
-    back: (c, S, r, L) => {
-      const a = L.th * D;
-      c.defs.push(`<radialGradient id="${c.u}env">${stops([[0, ok(0.75, 0.14, 45, 0.5)], [0.55, ok(0.6, 0.14, 40, 0.18)], [1, ok(0.5, 0.12, 35, 0)]])}</radialGradient>`);
-      const tx = S.cx - Math.cos(a) * S.R * 0.55, ty = S.cy - Math.sin(a) * S.R * 0.55;
-      return `<circle cx="${S.cx}" cy="${S.cy}" r="${f(S.R * 1.45)}" fill="${c.url('env')}"/>` + (c.lod ? `<ellipse cx="${f(tx)}" cy="${f(ty)}" rx="${f(S.R * 1.35)}" ry="${f(S.R * 0.9)}" transform="rotate(${f(L.th)} ${f(tx)} ${f(ty)})" fill="${c.url('env')}" opacity="0.6"/>` : '');
-    },
-    note: 'Hotter than most stars: it burns on its night side; a blue-white star lights its rim.',
-  },
-  tres2b: {
-    R: 44, lat0: 0, lon0: 0, shade: 'air', night: ok(0.035, 0.008, 30), ambient: 0, star: ok(0.93, 0.07, 85), haze: 0.24,
-    light: { th: -132, al: 150 },
-    base: [ok(0.2, 0.03, 35), ok(0.15, 0.03, 32), ok(0.1, 0.02, 30)],
-    rim: ok(0.97, 0.06, 80), rimOp: 0.95, rimW: 1.4,
-    air: { col: ok(0.88, 0.1, 70), w: [1.4, 3.2, 6.5], op: [0.75, 0.35, 0.14] },
-    // A deep red heat, faint, from the whole disc.
-    dark: (c, S) => {
-      c.defs.push(`<radialGradient id="${c.u}heat" cx="0.38" cy="0.34" r="0.75">${stops([[0, ok(0.3, 0.1, 30, 0.7)], [0.7, ok(0.18, 0.07, 28, 0.35)], [1, ok(0.1, 0.04, 28, 0)]])}</radialGradient>`);
-      return S.disc(` fill="${c.url('heat')}"`);
-    },
-    // Its star sits just behind the limb.
-    back: (c, S, r, L) => star(c, S.cx + (S.R + 1.5) * Math.cos(L.th * D), S.cy + (S.R + 1.5) * Math.sin(L.th * D), c.pick(3.2, 2.6, 2.4), ok(0.9, 0.08, 80), 0),
-    front: (c, S, r, L) => {
-      const x = S.cx + (S.R + 1.5) * Math.cos(L.th * D), y = S.cy + (S.R + 1.5) * Math.sin(L.th * D);
-      c.defs.push(`<radialGradient id="${c.u}fl">${stops([[0, ok(0.99, 0.03, 85, 0.95)], [0.3, ok(0.92, 0.08, 80, 0.4)], [1, ok(0.85, 0.1, 70, 0)]])}</radialGradient>`);
-      return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(c.pick(14, 34, 46))}" ry="${f(c.lw(0.7, 0.9))}" fill="${c.url('fl')}"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(c.lw(1, 1.2))}" fill="#fff"/>`;
-    },
-    note: 'Darker than coal; its star breaks round the limb in a thin crescent.',
-  },
-  ltt9779b: {
-    R: 44, lat0: 0, lon0: 0, shade: 'air', night: ok(0.06, 0.01, 250), ambient: 0.04, star: ok(0.93, 0.05, 80),
-    base: [ok(0.95, 0.012, 250), ok(0.88, 0.015, 250), ok(0.74, 0.02, 252)],
-    rim: ok(0.99, 0.01, 250), rimOp: 0.7,
-    air: { col: ok(0.9, 0.03, 240), w: [1.2, 2.8], op: [0.4, 0.14] },
-    surf: (c, S, r) => {
-      let s = `<g filter="${c.blur('band', 0.8)}">`;
-      for (let i = 0; i < c.pick(0, 5, 12); i++) { const la = (r() - 0.5) * 120; s += fillp(S.band(la, la + 2 + r() * 6, wobble(r, 1.2)), r() < 0.5 ? ok(1, 0, 0) : ok(0.62, 0.02, 250), 0.22); }
-      return s + '</g>';
-    },
-    // Its metal clouds mirror the star: a hard glint and a flat flare.
-    over: (c, S, r, L) => {
-      const H = [Math.sin(L.al * D) * Math.cos(L.th * D), Math.sin(L.al * D) * Math.sin(L.th * D), 1 + Math.cos(L.al * D)], hl = Math.hypot(...H);
-      const x = S.cx + S.R * H[0] / hl, y = S.cy + S.R * H[1] / hl;
-      c.defs.push(`<radialGradient id="${c.u}gl">${stops([[0, ok(1, 0, 0, 0.95)], [0.2, ok(0.98, 0.02, 85, 0.55)], [1, ok(0.95, 0.02, 85, 0)]])}</radialGradient>`);
-      return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(S.R * 0.42)}" fill="${c.url('gl')}"/>`;
-    },
-    front: (c, S, r, L) => {
-      const H = [Math.sin(L.al * D) * Math.cos(L.th * D), Math.sin(L.al * D) * Math.sin(L.th * D), 1 + Math.cos(L.al * D)], hl = Math.hypot(...H);
-      const x = S.cx + S.R * H[0] / hl, y = S.cy + S.R * H[1] / hl;
-      return star(c, x, y, c.pick(2.4, 1.8, 1.6), ok(0.95, 0.03, 80), c.pick(0.9, 1.6, 1.8));
-    },
-    note: 'The most mirror-like world known: its clouds throw back the star in one glint.',
-  },
-  wasp12b: {
-    R: 34, cx: 84, cy: 64, lat0: 0, lon0: 0, flat: 0.76, shade: 'glow', night: ok(0.07, 0.02, 35), ambient: 0.08, haze: 0,
-    light: { th: 180, al: 74 },
-    base: [ok(0.62, 0.15, 45), ok(0.48, 0.14, 40), ok(0.34, 0.11, 35)],
-    rim: ok(0.95, 0.07, 80), rimOp: 0.8,
-    air: { col: ok(0.85, 0.12, 60), w: [1.4, 3.4], op: [0.5, 0.18] },
-    surf: (c, S, r) => {
-      // The hot spot faces the star.
-      c.defs.push(`<radialGradient id="${c.u}hot" cx="0.08" cy="0.5" r="0.7">${stops([[0, ok(0.9, 0.12, 75, 0.85)], [0.45, ok(0.72, 0.16, 50, 0.4)], [1, ok(0.5, 0.14, 40, 0)]])}</radialGradient>`);
-      let s = S.disc(` fill="${c.url('hot')}"`);
-      for (let i = 0; i < c.pick(0, 4, 9); i++) { const la = (r() - 0.5) * 90; s += fillp(S.band(la, la + 2 + r() * 5, wobble(r, 1.5)), ok(0.3, 0.08, 35), 0.25, ` filter="${c.blur('band', 0.8)}"`); }
-      return s;
-    },
-    // The star fills the left of the frame; the planet's air streams down onto it.
-    back: (c, S, r) => {
-      c.defs.push(`<radialGradient id="${c.u}star" cx="0.5" cy="0.5" r="0.5">${stops([[0, ok(0.99, 0.02, 90)], [0.82, ok(0.95, 0.07, 82)], [0.96, ok(0.82, 0.12, 65)], [1, ok(0.7, 0.14, 50)]])}</radialGradient>`);
-      c.defs.push(`<radialGradient id="${c.u}cor">${stops([[0.8, ok(0.9, 0.1, 75, 0.5)], [0.88, ok(0.8, 0.12, 65, 0.18)], [1, ok(0.7, 0.12, 55, 0)]])}</radialGradient>`);
-      c.defs.push(`<linearGradient id="${c.u}str" x1="1" y1="0" x2="0" y2="1">${stops([[0, ok(0.85, 0.13, 60, 0.85)], [1, ok(0.95, 0.08, 80, 0.2)]])}</linearGradient>`);
-      const sx = -46, sr = 64;
-      let s = `<circle cx="${sx}" cy="64" r="${f(sr * 1.25)}" fill="${c.url('cor')}"/><circle cx="${sx}" cy="64" r="${sr}" fill="${c.url('star')}"/>`;
-      const tip = S.cx - S.R + 1;
-      s += fillp(`M${f(tip)} 61.6C${f(tip - 12)} 61 ${f(tip - 18)} 70 ${f(sx + sr * 0.93)} 88C${f(tip - 16)} 74 ${f(tip - 10)} 66 ${f(tip)} 66.4Z`, c.url('str'), 0.9, c.lod ? ` filter="${c.blur('str', 0.5)}"` : '');
-      s += strk(`M${f(tip)} 64C${f(tip - 13)} 64 ${f(tip - 17)} 72 ${f(sx + sr * 0.92)} 87`, ok(0.98, 0.05, 85), c.lw(0.6, 0.8), 0.7);
-      c.defs.push(`<radialGradient id="${c.u}env">${stops([[0, ok(0.7, 0.13, 45, 0.3)], [1, ok(0.5, 0.12, 40, 0)]])}</radialGradient>`);
-      return s + `<ellipse cx="${S.cx}" cy="${S.cy}" rx="${f(S.R * 1.3)}" ry="${f(S.R * S.fl * 1.4)}" fill="${c.url('env')}"/>`;
-    },
-    note: 'Pulled into an egg by its star; its air streams down onto the star\u2019s face.',
-  },
+
+/* ---------- Signal Brut ---------- */
+// Signal Brut (Tom, 2026-12-07: "brut is a complete redesign -- in line with the signal stim design style"):
+// the flash box's language on objects. Flat white and one ink on the dark ground, hard edges, hairlines,
+// hatching for shade, flat diamonds for spikes. No blur, no gradient, no glow.
+const BRUT = new URLSearchParams(location.search).has('brut');
+const BW = '#fff', BG1 = 'oklch(0.66 0.01 275)', BG2 = 'oklch(0.4 0.014 275)', BGD = 'oklch(0.16 0.012 275)';
+// The weights: a hairline, a line and a bold line, never thinner than a device pixel.
+const bw = c => ({ hair: c.lw(0.7, 1), line: c.lw(1.4, 1.3), bold: c.lw(2.6, 2) });
+// Hatching: parallel lines gap apart at an angle; at chip size a flat tone stands in.
+function hatch(c, gap, rot, col = BW, w) {
+  if (!c.lod) return BG2;
+  const id = `${c.u}h${String(gap).replace('.', '_')}_${rot}_${col.length}`;
+  const wd = w ?? c.lw(0.55, 0.9);
+  if (!c.defs.some(d => d.includes(`id="${id}"`))) c.defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${gap}" height="${gap}" patternTransform="rotate(${rot})"><rect width="${f4(wd)}" height="${gap}" fill="${col}"/></pattern>`);
+  return `url(#${id})`;
+}
+// Halftone: dots on a grid, for a face that is neither lit nor dark.
+function halftone(c, gap, r, col = BW) {
+  if (!c.lod) return BG1;
+  const id = `${c.u}d${String(gap).replace('.', '_')}_${String(r).replace('.', '_')}`;
+  if (!c.defs.some(d => d.includes(`id="${id}"`))) c.defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${gap}" height="${gap}" patternTransform="rotate(45)"><circle cx="${gap / 2}" cy="${gap / 2}" r="${f4(c.lw(r, 0.6))}" fill="${col}"/></pattern>`);
+  return `url(#${id})`;
+}
+// A flat diamond spike through a point, as the bar's main controls are diamonds.
+const bspike = (x, y, L, w, a) => { const dx = Math.cos(a * D), dy = Math.sin(a * D), p = (u, v) => `${f(x + dx * u - dy * v)} ${f(y + dy * u + dx * v)}`; return `M${p(L, 0)}L${p(0, w)}L${p(-L, 0)}L${p(0, -w)}Z`; };
+const bstar = (c, x, y, L, angs = [0, 90], col = BW) => angs.map(a => fillp(bspike(x, y, L, c.lw(Math.min(L * 0.07, 1.8), 1), a), col)).join('') + `<rect x="${f(x - c.lw(1.2, 1.5))}" y="${f(y - c.lw(1.2, 1.5))}" width="${f(c.lw(2.4, 3))}" height="${f(c.lw(2.4, 3))}" fill="${col}" transform="rotate(45 ${f(x)} ${f(y)})"/>`;
+// Corner ticks: the frame the flash box draws, at hero and tile size only.
+// Sheet chrome only (Tom, 2026-12-08: "take off the corner notches for any actual export"): a drawing gets them only when the sheet sets c.frame.
+const bframe = c => c.frame && c.lod ? [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => strk(`M${64 - sx * 56} ${64 - sy * 48}L${64 - sx * 56} ${64 - sy * 56}L${64 - sx * 48} ${64 - sy * 56}`, BG2, bw(c).hair)).join('') : '';
+const bring = (c, x, y, rx, ry, rot, col = BW, w) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" transform="rotate(${f(rot)} ${f(x)} ${f(y)})" fill="none" stroke="${col}" stroke-width="${f4(w ?? bw(c).hair)}"/>`;
+let BPK = 0;
+// A lit body: flat white where lit, hatched through the dusk, a hairline round the night side.
+// marks(S, w) cut the features out of the white in dark ink; night(S, w) draws on the dark side.
+function bplanet(c, o) {
+  const S = sphere(o), w = bw(c), id = `${c.u}bp${BPK++}`;
+  const a = ((o.th ?? KEY.th) - (o.roll ?? 0)) * D, al = (o.al ?? KEY.al) * D;
+  c.defs.push(`<clipPath id="${id}d">${S.disc()}</clipPath><clipPath id="${id}l"><path d="${litPath(a, al)}" transform="${S.T}"/></clipPath><clipPath id="${id}k"><path d="${litPath(a, Math.min(al + 0.45, 3.1))}" transform="${S.T}"/></clipPath>`);
+  let s = (o.back ? o.back(S, w) : '') + S.disc(` fill="${BGD}"`) + `<g clip-path="url(#${id}d)">`;
+  // The night side first, so the dusk and the lit side lie over it.
+  if (o.night) s += o.night(S, w);
+  s += `<g clip-path="url(#${id}k)"><rect width="128" height="128" fill="${BGD}"/><rect width="128" height="128" fill="${hatch(c, c.pick(3, 2.6, 2.1), o.th ?? KEY.th)}"/></g>`;
+  s += `<g clip-path="url(#${id}l)"><rect width="128" height="128" fill="${o.lit ?? BW}"/>${o.marks ? o.marks(S, w) : ''}</g>`;
+  s += '</g>' + S.disc(` fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}"`);
+  return s + (o.front ? o.front(S, w) : '');
+}
+// An arc just off the limb, on the lit side: air, or a halo's edge.
+const limbArc = (S, off, span, col, wd, th = KEY.th) => { const r = S.R + off, a0 = (th - span) * D, a1 = (th + span) * D; return '<g class="air">' + strk(`M${f(S.cx + r * Math.cos(a0))} ${f(S.cy + r * Math.sin(a0))}A${f(r)} ${f(r)} 0 0 1 ${f(S.cx + r * Math.cos(a1))} ${f(S.cy + r * Math.sin(a1))}`, col, wd) + '</g>'; };
+// A star's face in brut: a flat white disc, its limb engraved in halftone, the corona as hairline rings, a flat flare line.
+function bsun(c, o) {
+  const { cx = 64, cy = 64, R } = o, w = bw(c), id = `${c.u}bs${BPK++}`;
+  c.defs.push(`<clipPath id="${id}">${`<circle cx="${cx}" cy="${cy}" r="${R}"/>`}</clipPath>`);
+  let s = '';
+  for (let i = 0; i < (o.rings ?? 3); i++) s += `<circle cx="${cx}" cy="${cy}" r="${f(R * (1.18 + i * 0.2 + i * i * 0.04))}" fill="none" stroke="${i ? BG2 : BG1}" stroke-width="${f4(w.hair)}"${i === 2 ? ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"` : ''}/>`;
+  if (o.flare !== 0) s += strk(`M${f(cx - R * 2.2)} ${cy}L${f(cx + R * 2.2)} ${cy}`, BG1, w.hair);
+  if (o.back) s += o.back(w);
+  s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${o.face ?? BW}"/>`;
+  s += `<g clip-path="url(#${id})">`;
+  if (o.limb !== 0) s += `<path fill-rule="evenodd" d="M${cx - R} ${cy}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0ZM${f(cx - R * 0.8)} ${cy}a${f(R * 0.8)} ${f(R * 0.8)} 0 1 1 ${f(R * 1.6)} 0a${f(R * 0.8)} ${f(R * 0.8)} 0 1 1 ${f(-R * 1.6)} 0Z" fill="${halftone(c, c.pick(3, 2.4, 2), 0.55, BGD)}"/>`;
+  if (o.marks) s += o.marks(w);
+  s += '</g>';
+  if (o.ink) s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${o.ink}" stroke-width="${f4(w.line)}"/>`;
+  return s + (o.front ? o.front(w) : '');
+}
+// The pilot: one object of each kind, drawn in brut.
+const BR = {
+  // Triton: the pink south cap toward us left white, the green-grey cantaloupe ground in grey with dimples, dark plume fans all blown one way.
+  triton: c => { const r = rng(55); return bplanet(c, { R: 46, lat0: -38, flat: 0.999,
+    marks: (S, w) => { let s = `<rect width="128" height="128" fill="${BG1}"/>`;
+      if (c.lod) for (let i = 0; i < c.pick(0, 24, 80); i++) { const la = -6 + r() * 50, lo = (r() - 0.5) * 170; if (S.mu(la, lo) > 0.15) s += strk(S.poly(S.cap(la, lo, 1.2 + r() * 1.2, 8, ragged(r, 1.4))), BG2, w.hair); }
+      s += fillp(S.band(-90, -14, wobble(r, 4, [4, 9, 17, 29])), BW) + strk(S.line(Array.from({ length: 61 }, (_, k) => [-14 + wobble(r, 4, [4, 9, 17, 29])(-14, -90 + k * 3), -90 + k * 3])), ok(0.82, 0.06, 20), w.line);
+      for (let i = 0; i < c.pick(4, 18, 50); i++) { const la = -20 - r() * 55, lo = (r() - 0.5) * 160; if (S.mu(la, lo) < 0.12) continue; const pts = S.walk(la, lo, 52 + (r() - 0.5) * 12, 3 + r() * 7, 6), a = S.P(...pts[0]), b = S.P(...pts.at(-1)); const nx = -(b[1] - a[1]), ny = b[0] - a[0], nl = Math.hypot(nx, ny) || 1, wd = c.lw(0.6 + r() * 0.6, 0.8) / nl, m = [a[0] + (b[0] - a[0]) * 0.66, a[1] + (b[1] - a[1]) * 0.66]; s += fillp(`M${f(a[0])} ${f(a[1])}L${f(m[0] + nx * wd)} ${f(m[1] + ny * wd)}L${f(b[0])} ${f(b[1])}L${f(m[0] - nx * wd)} ${f(m[1] - ny * wd)}Z`, BGD); }
+      return s; } }); },
+  // KELT-9b: hotter than most stars. Its own heat as nested rings round the day side, its night side in hatch, a blue-white star's rim.
+  kelt9b: c => { const S0 = { cx: 64, cy: 64, R: 40 }, w = bw(c); let rings = '';
+    for (let k = 1; k <= c.pick(1, 3, 4); k++) rings += `<circle cx="64" cy="64" r="${f(40 + k * 5)}" fill="none" stroke="${k === 1 ? BW : BG1}" stroke-width="${f4(k === 1 ? w.line : w.hair)}"${k > 2 ? ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"` : ''}/>`;
+    return rings + bplanet(c, { R: 40, al: 80, marks: (S, w2) => [-30, -12, 8, 26].map(la => strk(S.line(Array.from({ length: 61 }, (_, k) => [la, -90 + k * 3])), BG1, w2.hair)).join(''),
+      night: (S, w2) => S.disc(` fill="${hatch(c, c.pick(3, 2.4, 2), 45, ok(0.62, 0.18, 35))}"`) }) + limbArc(S0, 2, 70, ok(0.9, 0.06, 245), w.line); },
+  // LTT 9779b: the mirror world. White, banded in hairlines, one hard glint as a flat four-point star with its flare line.
+  ltt9779b: c => { const w = bw(c), al = KEY.al * D, th = KEY.th * D, H = [Math.sin(al) * Math.cos(th), Math.sin(al) * Math.sin(th), 1 + Math.cos(al)], hl = Math.hypot(...H), gx = 64 + 44 * H[0] / hl, gy = 64 + 44 * H[1] / hl;
+    return bplanet(c, { R: 44, marks: (S, w2) => [-36, -20, -6, 10, 24, 40].map((la, i) => strk(S.line(Array.from({ length: 61 }, (_, k) => [la, -90 + k * 3])), i % 2 ? BG1 : BG2, w2.hair)).join('') })
+      + `<circle cx="${f(gx)}" cy="${f(gy)}" r="${f(c.lw(9, 4))}" fill="${BGD}"/>` + strk(`M${f(gx - 36)} ${f(gy)}L${f(gx + 36)} ${f(gy)}`, BGD, w.line) + bstar(c, gx, gy, c.lw(8, 3.5), [0, 90], BW); },
+  // WASP-12b: an egg pulled toward its star. The star's limb a white arc at the left, the stream a white curve onto it.
+  wasp12b: c => { const w = bw(c), S0 = sphere({ cx: 84, cy: 64, R: 34, flat: 0.76 });
+    const star = `<circle cx="-46" cy="64" r="64" fill="${BW}"/>` + [70, 76].map((rr, i) => `<circle cx="-46" cy="64" r="${rr}" fill="none" stroke="${i ? BG2 : BG1}" stroke-width="${f4(w.hair)}"/>`).join('') + `<circle cx="-46" cy="64" r="${f(64 * 0.82)}" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/>`;
+    const tip = 84 - 34 + 1;
+    return star + strk(`M${tip} 64C${tip - 13} 64 ${tip - 17} 72 ${f(-46 + 64 * 0.92)} 87`, BW, w.line) + strk(`M${tip} 61.5C${tip - 12} 61 ${tip - 18} 70 ${f(-46 + 64 * 0.95)} 85`, BG1, w.hair)
+      + bplanet(c, { cx: 84, cy: 64, R: 34, flat: 0.76, th: 180, al: 74, marks: (S, w2) => [-24, -8, 8, 24].map(la => strk(S.line(Array.from({ length: 61 }, (_, k) => [la, -90 + k * 3])), BG2, w2.hair)).join('') + fillp(S.poly(S.cap(0, -72, 14, 24)), ok(0.7, 0.16, 50)) }); },
+  // Callisto: a dark face (grey), saturated with bright pocks left white, Valhalla's broken rings in white.
+  callisto: c => { const r = rng(50); return bplanet(c, { R: 46, lat0: 4, lon0: -40,
+    marks: (S, w) => { let s = `<rect width="128" height="128" fill="${BG2}"/>` + fillp(blot(S, r, 18, -66, 7, 1.2), BW);
+      for (let k = 0; k < c.pick(2, 5, 8); k++) { const pts = S.cap(18, -66, 11 + k * 4.6 + r() * 1.5, 72, ragged(r, 0.5)); for (let j = 0; j < 72; j += 9) if (r() < 0.75) s += strk(S.line(pts.slice(j, j + 6 + Math.floor(r() * 4))), BW, k < 2 ? w.line : w.hair); }
+      for (let i = 0; i < c.pick(8, 40, 150); i++) { const la = Math.asin(2 * r() - 1) / D, lo = -40 + (r() - 0.5) * 180; if (S.mu(la, lo) < 0.12) continue; const rad = 0.4 + r() ** 3 * 2; s += r() < 0.7 ? fillp(S.poly(S.cap(la, lo, rad, 8)), BW) : strk(S.poly(S.cap(la, lo, rad * 1.6, 12)), BW, w.hair); }
+      return s; } }); },
+  // Rhea: bright and crowded with craters as dark rings; Inktomi's splash cut as a white butterfly with dark rays.
+  rhea: c => { const r = rng(51); return bplanet(c, { R: 46, lat0: 4, flat: 0.998,
+    marks: (S, w) => { let s = '';
+      for (let i = 0; i < c.pick(4, 30, 110); i++) { const la = Math.asin(2 * r() - 1) / D, lo = (r() - 0.5) * 180, rad = 0.8 + r() ** 3 * 8; if (S.mu(la, lo) < 0.14) continue; s += strk(S.poly(S.cap(la, lo, rad, 20)), BG2, rad > 4 ? w.line : w.hair); }
+      s += strk(S.poly(S.cap(30, -40, 9, 30)), BGD, w.line) + strk(S.poly(S.cap(-40, 20, 7, 28)), BGD, w.line);
+      s += fillp(S.poly(S.cap(-14, -26, 9, 40, b => 1 + 0.55 * Math.cos(2 * (b - 70) * D))), BG1) + fillp(S.poly(S.cap(-14, -26, 7, 40, b => 1 + 0.55 * Math.cos(2 * (b - 70) * D))), BW);
+      for (let k = 0; k < c.pick(3, 8, 14); k++) s += strk(S.line(S.walk(-14, -26, k * (360 / c.pick(3, 8, 14)) + r() * 10, 14 + r() * 16, 6)), BG2, w.hair);
+      return s + fillp(S.poly(S.cap(-14, -26, 1.8, 12)), BGD); } }); },
+  // Dione: the trailing side, a shade darker (grey), the wisps as braided white cliffs, each with its dark face.
+  dione: c => { const r = rng(52); return bplanet(c, { R: 46, lon0: 250, flat: 0.995,
+    marks: (S, w) => { let s = `<rect width="128" height="128" fill="${BG1}"/>`, sh = '', wp = '';
+      for (let i = 0; i < c.pick(2, 14, 40); i++) { const la = Math.asin(2 * r() - 1) / D, lo = 250 + (r() - 0.5) * 180, rad = 0.8 + r() ** 3 * 5; if (S.mu(la, lo) > 0.14) s += strk(S.poly(S.cap(la, lo, rad, 18)), BG2, w.hair); }
+      for (let b = 0; b < c.pick(2, 5, 9); b++) { const la = 50 - r() * 100, lo = 175 + r() * 85, brg = 150 + r() * 40; for (let k = 0; k < c.pick(1, 2, 3); k++) { const p = S.dest(la, lo, brg + 90, k * (1.8 + r() * 2.4)), d = S.line(S.walk(p[0], p[1], brg + (r() - 0.5) * 14, 35 + r() * 55, 30, (r() - 0.5) * 1.2, i => Math.sin(i * 0.45 + k * 2) * 1.4)); sh += strk(d, BGD, w.hair); wp += strk(d, BW, k ? w.hair : w.line); } }
+      return s + `<g transform="translate(1.2 0.9)">${sh}</g>` + wp; } }); },
+  // Enceladus: brilliant white, blue tiger stripes at the south pole, the jets a hatched fan off the limb, every jet a hairline.
+  enceladus: c => { const r = rng(53); return bplanet(c, { R: 33, cx: 66, cy: 50, lat0: -24, roll: 34, flat: 0.98,
+    back: (S, w) => { const base = 90 + 34 + 8, bx = S.cx + S.R * Math.cos(base * D), by = S.cy + S.R * Math.sin(base * D), L = S.R * 1.05, h = 20 * D;
+      const fan = `M${f(bx)} ${f(by)}L${f(bx + L * Math.cos(base * D - h))} ${f(by + L * Math.sin(base * D - h))}L${f(bx + L * Math.cos(base * D + h))} ${f(by + L * Math.sin(base * D + h))}Z`;
+      let s = fillp(fan, hatch(c, c.pick(3, 2.6, 2.2), base + 90, BG1));
+      for (let i = 0; i < c.pick(3, 7, 12); i++) { const b0 = base + (r() - 0.5) * 36, x = S.cx + S.R * 0.97 * Math.cos(b0 * D), y = S.cy + S.R * 0.97 * Math.sin(b0 * D), dir = b0 + (r() - 0.5) * 16, len = S.R * (0.45 + r() * 0.6); s += strk(`M${f(x)} ${f(y)}L${f(x + len * Math.cos(dir * D))} ${f(y + len * Math.sin(dir * D))}`, BW, i % 4 ? w.hair : w.line); }
+      return s; },
+    marks: (S, w) => { let s = '';
+      for (let i = 0; i < c.pick(0, 10, 30); i++) { const la = 10 + r() * 70, lo = (r() - 0.5) * 160; if (S.mu(la, lo) > 0.15) s += strk(S.poly(S.cap(la, lo, 1 + r() * 3, 14)), BG1, w.hair); }
+      for (let k = 0; k < 4; k++) { const p = S.dest(-90, 0, 60, -12 + k * 8); s += strk(S.line(S.walk(p[0], p[1], 150, 34, 14, 0.4)), ok(0.62, 0.12, 225), c.lw(2.4, 1.4)); }
+      return s; } }); },
+  // Titan: an orange haze world with no ground in sight; the haze as banded grey, the detached layer a white ring all round.
+  titan: c => { const r = rng(54); return bplanet(c, { R: 43, lat0: 6,
+    marks: (S, w) => fillp(S.band(50, 90, wobble(r, 3)), BG1) + fillp(S.band(36, 50, wobble(r, 3)), hatch(c, c.pick(3, 2.4, 2), 0, BG1)) + [-30, -10, 12].map(la => strk(S.line(Array.from({ length: 61 }, (_, k) => [la, -90 + k * 3])), BG1, w.hair)).join(''),
+    front: (S, w) => `<circle cx="${S.cx}" cy="${S.cy}" r="${f(S.R + 3.5)}" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><circle cx="${S.cx}" cy="${S.cy}" r="${f(S.R + 6.5)}" fill="none" stroke="${ok(0.7, 0.1, 275)}" stroke-width="${f4(w.hair)}"/>` + limbArc(S, 1.5, 80, ok(0.78, 0.12, 65), w.line) }); },
+  // Pluto: the heart left white, Cthulhu cut out dark beside it, Sputnik's cells as hairlines, blue haze as arcs off the limb.
+  pluto: c => { const r = rng(45); return bplanet(c, { R: 45, lat0: 18, lon0: 206,
+    marks: (S, w) => { const sp = dense([[42, 176], [40, 168], [32, 160], [20, 158], [8, 162], [-2, 168], [-10, 175], [-6, 182], [4, 186], [18, 188], [32, 186]], 2);
+      // The heart as a true heart curve on the sphere, Tombaugh Regio, its west lobe Sputnik.
+      const heart = Array.from({ length: 72 }, (_, i) => { const t = i / 72 * 2 * Math.PI, x = 16 * Math.sin(t) ** 3, y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t), q = -14 * D; return [16 + 1.5 * (x * Math.sin(q) + y * Math.cos(q)), 181 + 1.7 * (x * Math.cos(q) - y * Math.sin(q))]; });
+      let s = `<rect width="128" height="128" fill="${BG1}"/>` + fillp(S.poly(heart), BW);
+      s += fillp(S.poly(dense([[12, 160], [6, 150], [4, 138], [-2, 124], [-6, 108], [-10, 92], [-20, 76], [-30, 70], [-36, 84], [-32, 104], [-26, 122], [-22, 138], [-16, 150], [-8, 158], [2, 163]], 3)), BGD);
+      s += fillp(S.poly(dense([[-6, 232], [0, 244], [-4, 262], [-14, 258], [-16, 240]], 3)), BGD) + fillp(S.band(60, 90, wobble(r, 3)), hatch(c, c.pick(3, 2.4, 2), 0, BGD));
+      if (c.lod === 2) for (let i = 0; i < 40; i++) { const la = -4 + r() * 40, lo = 156 + r() * 24; if (inside(heart, la, lo) && lo < 179) s += strk(S.poly(S.cap(la, lo, 1.1 + r() * 0.8, 6, ragged(r, 1.4))), BG1, w.hair); }
+      return s; },
+    front: (S, w) => limbArc(S, 2, 74, ok(0.72, 0.1, 240), w.line) + limbArc(S, 4.5, 58, ok(0.72, 0.1, 240), w.hair) + limbArc(S, 7, 40, ok(0.72, 0.1, 240), w.hair) }); },
+  // Phobos: a lump, grooves in parallel hairlines, Stickney a great ring at one end.
+  phobos: c => { const r = rng(46); const spec = { R: 50, flat: 0.7, roll: -22,
+    marks: (S, w) => { let s = `<rect width="128" height="128" fill="${BG1}"/>`;
+      for (let i = 0; i < c.pick(0, 7, 14); i++) { const la = -30 + i * (60 / c.pick(1, 7, 14)); s += strk(S.line(Array.from({ length: 30 }, (_, k) => [la + Math.sin(k * 0.2 + i) * 1.5, -70 + k * 5])), BGD, w.hair); }
+      for (let i = 0; i < c.pick(0, 8, 20); i++) { const la = (r() - 0.5) * 120, lo = (r() - 0.5) * 160; if (S.mu(la, lo) > 0.2) s += strk(S.poly(S.cap(la, lo, 1 + r() * 3, 14)), BGD, w.hair); }
+      return s + fillp(S.poly(S.cap(4, -52, 18, 36)), BW) + strk(S.poly(S.cap(4, -52, 18, 36)), BGD, w.bold) + strk(S.poly(S.cap(4, -52, 10, 28)), BG2, w.hair); } };
+    return bplanet(c, spec); },
+  // Io: white sulphur, black calderas, Pele's ring in ink, a plume over the night limb drawn as a hatched dome.
+  io: c => { const r = rng(47); return bplanet(c, { R: 44, cy: 68, lat0: 2, lon0: -30, flat: 0.995,
+    marks: (S, w) => { let s = fillp(S.band(52, 90, wobble(r, 5)), BG1) + fillp(S.band(-90, -50, wobble(r, 5)), BG1);
+      s += strk(S.poly(S.cap(-19, -55, 17, 48, ragged(r, 1.2))), ok(0.62, 0.18, 32), c.lw(3, 1.6)) + fillp(S.poly(S.cap(-19, -55, 1.8, 10)), BGD);
+      s += strk(S.line(S.cap(13, -10, 4.5, 30).slice(0, 25)), BGD, c.lw(2.4, 1.4));
+      for (let i = 0; i < c.pick(3, 14, 34); i++) { const la = (r() - 0.5) * 110, lo = -30 + (r() - 0.5) * 160; if (S.mu(la, lo) > 0.18) s += fillp(S.poly(S.cap(la, lo, 0.8 + r() * 2, 8, ragged(r, 2))), BGD); }
+      return s; },
+    night: (S, w) => [[-10, 18], [24, 26], [-30, 10], [5, 40]].map(([la, lo]) => { if (S.mu(la, lo) < 0.1 || S.dot(la, lo, S.Lb(KEY)) > -0.05) return ''; const [x, y] = S.P(la, lo), z = c.lw(1.6, 1.4); return `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${ok(0.75, 0.18, 40)}" transform="rotate(45 ${f(x)} ${f(y)})"/>`; }).join(''),
+    front: (S, w) => { const a = -56, x = S.cx + S.R * Math.cos(a * D), y = S.cy + S.R * Math.sin(a * D), h = S.R * 0.32, wd = S.R * 0.3;
+      return `<g transform="translate(${f(x)} ${f(y)}) rotate(${a + 90})"><path d="M${f(-wd)} 0A${f(wd)} ${f(h)} 0 0 1 ${f(wd)} 0Z" fill="${hatch(c, c.pick(3, 2.2, 1.8), a + 90)}"/>${strk(`M${f(-wd)} 0A${f(wd)} ${f(h)} 0 0 1 ${f(wd)} 0`, BW, w.line)}</g>`; } }); },
+  // Europa: white ice, the lineae as long dark cuts, doubled; chaos in grey; Pwyll a dark pit with its spokes.
+  europa: c => { const r = rng(48); return bplanet(c, { R: 46,
+    marks: (S, w) => { let s = '';
+      for (let i = 0; i < c.pick(2, 5, 8); i++) s += fillp(blot(S, r, (r() - 0.5) * 80, (r() - 0.5) * 160, 5 + r() * 9, 1.8), BG1);
+      for (let i = 0; i < c.pick(3, 7, 11); i++) { const d = S.line(S.walk((r() - 0.5) * 120, (r() - 0.5) * 180, r() * 180, 70 + r() * 110, 36, (r() - 0.5) * 0.6)); s += strk(d, i < 2 ? BGD : BG2, i < 2 ? w.line : w.hair) + (c.lod && i < 2 ? strk(d, BG2, w.hair, 1, ' transform="translate(1.6 1)"') : ''); }
+      if (c.lod === 2) for (const [la, lo, b] of [[-38, -30, 80], [30, 20, 110]]) { let p = [la, lo]; for (let k = 0; k < 6; k++) { const pts = S.walk(p[0], p[1], b - 40, 9, 8, 10); s += strk(S.line(pts), BGD, w.hair); p = pts.at(-1); } }
+      for (let k = 0; k < c.pick(0, 6, 10); k++) s += strk(S.line(S.walk(-25, -18, k * 36 + 8, 14, 6).slice(2)), BG1, w.hair);
+      return s + fillp(S.poly(S.cap(-25, -18, 1.8, 12)), BGD); } }); },
+  // Ganymede: old dark ground cut out, the pale grooved belts as parallel hairlines, frost at the poles in hatch, Osiris a pit with spokes.
+  ganymede: c => { const r = rng(49); return bplanet(c, { R: 47, lat0: 6, lon0: 160, flat: 0.998,
+    marks: (S, w) => { let s = '';
+      for (let b = 0; b < c.pick(0, 5, 10); b++) { const la = (r() - 0.5) * 100, lo = 160 + (r() - 0.5) * 150, brg = r() * 180; for (let k = 0; k < c.pick(0, 3, 6); k++) { const p = S.dest(la, lo, brg + 90, k * 1.6); s += strk(S.line(S.walk(p[0], p[1], brg, 22 + r() * 16, 10, 0.4)), BG1, w.hair); } }
+      s += [[38, 140, 20, 1.6], [22, 125, 12, 1.4], [-10, 190, 18, 1.6], [6, 205, 12, 1.4], [-38, 150, 12, 1.5], [50, 195, 10, 1.6]].map(([la, lo, rad, amp]) => fillp(blot(S, r, la, lo, rad, amp), BG2)).join('');
+      if (c.lod === 2) for (let k = 0; k < 6; k++) s += strk(S.line(S.cap(70, 100, 32 + k * 3.2, 60).slice(30, 52)), BG1, w.hair);
+      s += fillp(S.band(58, 90, wobble(r, 4)), hatch(c, c.pick(3, 2.4, 2), 0, BG1)) + fillp(S.band(-90, -58, wobble(r, 4)), hatch(c, c.pick(3, 2.4, 2), 0, BG1));
+      for (let k = 0; k < c.pick(0, 7, 12); k++) s += strk(S.line(S.walk(-38, 166, k * 30 + 5, 26, 6)), BG2, w.hair);
+      return s + fillp(S.poly(S.cap(-38, 166, 2, 12)), BGD); } }); },
+  // Mercury: craters as dark rings in the white, a few fresh pits, the long cliff Discovery Rupes.
+  mercury: c => { const r = rng(41); return bplanet(c, { R: 47, lat0: 6, lon0: 30,
+    marks: (S, w) => { let s = [[32, 0, 15], [-18, 52, 12], [52, 40, 11]].map(([la, lo, rad]) => fillp(blot(S, r, la, lo, rad), BG1)).join('');
+      for (let i = 0; i < c.pick(4, 22, 60); i++) { const la = Math.asin(2 * r() - 1) / D, lo = 30 + (r() - 0.5) * 180, rad = 1 + r() ** 3 * 7; if (S.mu(la, lo) < 0.15) continue; s += r() < 0.2 ? fillp(S.poly(S.cap(la, lo, rad * 0.5, 12)), BGD) : strk(S.poly(S.cap(la, lo, rad, 20)), BGD, rad > 4 ? w.line : w.hair); }
+      const rupes = S.line(S.walk(-48, 30, 28, 80, 30, -0.5, i => Math.sin(i * 0.8) * 4));
+      return s + strk(rupes, BGD, w.line) + strk(rupes, BG1, w.hair, 1, ' transform="translate(1.2 0.8)"'); } }); },
+  // Venus: all cloud. The dark Y on its side in grey, streaks in hairlines, the thick air as three arcs off the limb.
+  venus: c => { const r = rng(42); return bplanet(c, { R: 46,
+    marks: (S, w) => strk(S.line(S.walk(-4, 70, 268, 120, 40, 0, i => Math.sin(i * 0.5) * 1.5)), BG1, c.lw(9, 3)) + strk(S.line(S.walk(4, 10, 300, 75, 30, -0.4)), BG1, c.lw(6, 2)) + strk(S.line(S.walk(-6, 10, 245, 75, 30, 0.4)), BG1, c.lw(6, 2))
+      + Array.from({ length: c.pick(0, 5, 10) }, () => { const la = (r() - 0.5) * 110; return strk(S.line(S.walk(la, 90, 270 + (la > 0 ? 6 : -6), 150, 30, la > 0 ? -0.2 : 0.2)), BG2, w.hair); }).join(''),
+    front: (S, w) => limbArc(S, 2.5, 80, BW, w.line) + limbArc(S, 5.5, 64, BW, w.hair) + limbArc(S, 8.5, 44, BG1, w.hair) + `<circle class="air" cx="${S.cx}" cy="${S.cy}" r="${f(S.R + 2.5)}" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(1.5, 2))} ${f(c.lw(2.5, 3))}"/>` }); },
+  // Mars: the dark albedo cut out, Valles Marineris a bold cut across, Tharsis as rings, the north cap outlined in hatch.
+  mars: c => { const r = rng(43); return bplanet(c, { R: 46, lat0: 14, lon0: -52, flat: 0.994,
+    marks: (S, w) => [[46, -28, 15, 1.6], [-25, -42, 15, 1.5], [-12, -24, 10, 1.4], [-14, -50, 7, 1.3], [-5, -8, 7, 1.4], [-26, -86, 5.5, 1], [-30, -64, 8, 1.6], [30, -10, 8, 1.5], [52, -60, 9, 1.6]].map(([la, lo, rad, amp]) => fillp(blot(S, r, la, lo, rad, amp), BG2)).join('')
+      + strk(S.line([[-7, -102], [-8, -94], [-10, -86], [-11, -78], [-12, -70], [-13, -62], [-12, -54], [-9, -46], [-5, -40]]), BGD, c.lw(2.6, 1.6))
+      + [[-9, -121, 3.6], [1, -113, 3.4], [11, -104, 3.6], [18.6, -134, 5.6]].map(([la, lo, rad]) => strk(S.poly(S.cap(la, lo, rad, 20)), BGD, w.line) + fillp(S.poly(S.cap(la, lo, rad * 0.3, 10)), BGD)).join('')
+      + fillp(S.band(78, 90, wobble(r, 2.2)), hatch(c, c.pick(3, 2.2, 1.8), 0, BGD)) + strk(S.line(Array.from({ length: 61 }, (_, k) => [78, -160 + k * 3])), BGD, w.hair),
+    front: (S, w) => limbArc(S, 2.5, 60, ok(0.7, 0.13, 42), w.line) }); },
+  // Uranus: on its side; a pale collar round the pole, thin rings standing upright, the epsilon ring bold.
+  uranus: c => { const R = 28.5, lat0 = 34, roll = -78, si = Math.sin(lat0 * D), w = bw(c), id = `${c.u}ur`;
+    c.defs.push(`<clipPath id="${id}b"><rect x="-200" y="-200" width="400" height="200"/></clipPath><clipPath id="${id}f"><rect x="-200" y="0" width="400" height="200"/></clipPath>`);
+    const lines = [1.64, 1.67, 1.7, 1.75, 1.78, 1.84, 1.86, 1.89].slice(0, c.pick(2, 5, 8)).map(k => `<circle r="${f(k * R)}" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}" vector-effect="non-scaling-stroke"/>`).join('') + `<circle r="${f(2 * R)}" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}" vector-effect="non-scaling-stroke"/>`;
+    const half = h => `<g transform="translate(64 64) rotate(${roll}) scale(1 ${f4(si)})" clip-path="url(#${id}${h})">${lines}</g>`;
+    return bplanet(c, { R, flat: 0.977, roll, lat0, back: () => half('b'), front: () => half('f'),
+      marks: (S, w2) => fillp(S.band(40, 56), BG1) + strk(S.line(Array.from({ length: 61 }, (_, k) => [56, -90 + k * 3])), BGD, w2.hair) + strk(S.line(Array.from({ length: 61 }, (_, k) => [-20, -90 + k * 3])), BG1, w2.hair) }); },
+  // Neptune: the Great Dark Spot cut out with its white cloud kept bright, a dark southern band, cirrus as hairlines.
+  neptune: c => { const r = rng(44); return bplanet(c, { R: 46, lat0: -12, roll: -6, flat: 0.983,
+    marks: (S, w) => { const oval = (k, la = -22) => S.poly(Array.from({ length: 36 }, (_, i) => { const t = i / 36 * 2 * Math.PI; return [la + 5 * k * Math.sin(t), -20 + 13 * k * Math.cos(t)]; }));
+      return fillp(S.band(-62, -48, wobble(r, 1.5)), BG2) + fillp(S.band(-12, 8, wobble(r, 1.2)), BG1)
+        + fillp(oval(1), BGD) + strk(oval(1.35), BGD, w.hair) + strk(S.line(Array.from({ length: 14 }, (_, i) => [-28 - Math.sin(i / 13 * Math.PI), -33 + i * 2])), BG2, w.line)
+        + fillp(S.poly(S.cap(-54, 10, 3.4, 16)), BGD) + fillp(S.poly(S.cap(-42, -48, 2.2, 3)), BG2)
+        + Array.from({ length: c.pick(0, 3, 6) }, () => strk(S.line(S.walk(22 + r() * 14, -70 + r() * 70, 90, 12 + r() * 14, 10)), BG1, w.hair)).join(''); },
+    front: (S, w) => limbArc(S, 2.5, 60, BG1, w.hair) }); },
+  earth: c => { const r = rng(11); return bplanet(c, { R: 46, lat0: 14, lon0: -24,
+    marks: S => ['africa', 'madagascar', 'arabia', 'europe', 'scandinavia', 'britain', 'ireland', 'iceland', 'namerica', 'cuba', 'hispaniola', 'samerica', 'greenland'].map(k => fillp(S.poly(dense(latlon(LAND[k]))), BGD)).join('') + fillp(S.band(76, 90, wobble(r, 2)), BG1),
+    night: (S, w) => { const Lb = S.Lb(KEY); let s = ''; for (const [la, lo, sp, n] of [[48, 8, 9, 40], [40.5, -74, 4, 20], [6.5, 1, 6, 16], [-23, -45, 4, 14], [29, 31.2, 1, 8], [37, 36, 4, 12]]) for (let i = 0; i < c.pick(0, n / 3, n); i++) { const la2 = la + (r() - 0.5) * sp * 2, lo2 = lo + (r() - 0.5) * sp * 2.6; if (S.dot(la2, lo2, Lb) > -0.03 || S.mu(la2, lo2) < 0.06) continue; const [x, y] = S.P(la2, lo2), z = c.lw(0.9, 1.2); s += `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${ok(0.86, 0.14, 75)}"/>`; } return s; },
+    front: (S, w) => limbArc(S, 3, 70, ok(0.74, 0.12, 240), w.line) + limbArc(S, 6.5, 46, ok(0.74, 0.12, 240), w.hair) }); },
+  jupiter: c => { const r = rng(12); return bplanet(c, { R: 49, flat: 0.935, roll: -8, lat0: 3,
+    marks: (S, w) => { const e = wobble(r, c.pick(0.3, 0.6, 0.9)); const oval = k => S.poly(Array.from({ length: 36 }, (_, i) => { const t = i / 36 * 2 * Math.PI; return [-22.5 + 5.6 * k * Math.sin(t), -24 + 12 * k * Math.cos(t)]; }));
+      return [[35, 38.5, BG2], [23, 28, BG2], [7, 17.5, BGD], [-19.5, -7.5, BGD], [-31, -27, BG2], [-41, -38, BG2]].map(([a, b, col]) => fillp(S.band(a, b, e), col)).join('')
+        + fillp(S.band(46, 90, e), hatch(c, c.pick(3, 2.4, 2), 0, BGD)) + fillp(S.band(-90, -46, e), hatch(c, c.pick(3, 2.4, 2), 0, BGD))
+        + fillp(oval(1), ok(0.62, 0.17, 35)) + strk(oval(1.25), BGD, w.hair); } }); },
+  saturn: c => { const R = 25.5, lat0 = 20, roll = 24, si = Math.sin(lat0 * D), w = bw(c), id = `${c.u}sr`;
+    c.defs.push(`<clipPath id="${id}b"><rect x="-200" y="-200" width="400" height="200"/></clipPath><clipPath id="${id}f"><rect x="-200" y="0" width="400" height="200"/></clipPath>`);
+    let lines = '';
+    for (const [r0, r1, n, col] of [[1.24, 1.53, c.pick(1, 3, 5), BG1], [1.53, 1.95, c.pick(2, 5, 9), BW], [2.03, 2.21, c.pick(1, 3, 4), BW], [2.23, 2.27, 1, BW], [2.33, 2.33, 1, BG1]]) for (let i = 0; i < n; i++) lines += `<circle r="${f((r0 + (r1 - r0) * (n > 1 ? i / (n - 1) : 0.5)) * R)}" fill="none" stroke="${col}" stroke-width="${f4(i === 0 && col === BW ? w.line : w.hair)}" vector-effect="non-scaling-stroke"/>`;
+    const half = h => `<g transform="translate(64 64) rotate(${roll}) scale(1 ${f4(si)})" clip-path="url(#${id}${h})">${lines}</g>`;
+    return bplanet(c, { R, flat: 0.902, roll, lat0, back: () => half('b'), front: () => half('f'),
+      marks: (S, w) => [-30, -16, -6, 8, 18, 34, 52, 66].map((la, i) => strk(S.line(Array.from({ length: 61 }, (_, k) => [la, S.lon0 - 90 + k * 3])), i === 2 || i === 4 ? BGD : BG1, i === 2 || i === 4 ? w.line : w.hair)).join('') }); },
+  moon: c => { const r = rng(13), w = bw(c); const M = [[33, -16, 16], [28, 17, 9.5], [8, 30, 11], [17, 59, 7.5], [-8, 51, 10], [-15, 35, 5.5], [-21, -17, 10], [-24, -39, 6], [15, -50, 14], [30, -45, 10], [0, -55, 12], [-10, -45, 9], [13, 4, 4.5], [56, 0, 5]];
+    return bplanet(c, { R: 47, lat0: -3, lon0: 4,
+      marks: S => M.map(([la, lo, rad]) => fillp(blot(S, r, la, lo, rad, 1.3), BG1)).join('') + [[-43.3, -11.2, 2.4], [9.6, -20, 2.6], [-58, -14, 5.5], [51.6, -9.3, 2.4], [-5, -68.6, 3.2]].map(([la, lo, rad]) => strk(S.poly(S.cap(la, lo, rad, 24)), BGD, w.line)).join('') }); },
+  tres2b: c => { const th = -132, x = 64 + 46.5 * Math.cos(th * D), y = 64 + 46.5 * Math.sin(th * D);
+    return bplanet(c, { R: 44, th, al: 150, back: () => bstar(c, x, y, 34, [0, 90]), front: (S, w) => limbArc(S, 3, 42, ok(0.86, 0.12, 70), w.line, th) }); },
 };
-for (const k in W) W[k].key = k;
+
+// Own colours (Tom, 2026-12-08: "do one in the full appropriate colour range"): a brut drawing in three tones of its object's
+// own colour, from the toys' data: white to a light tone, the greys to a mid and a dark tone of the same hue.
+const TONE = new URLSearchParams(location.search).has('tone');
+const OWN = { mercury: 'oklch(0.74 0.02 70)', venus: 'oklch(0.9 0.05 90)', earth: 'oklch(0.74 0.1 240)', mars: 'oklch(0.7 0.13 42)', jupiter: 'oklch(0.82 0.09 60)', saturn: 'oklch(0.86 0.08 85)', uranus: 'oklch(0.85 0.06 205)', neptune: 'oklch(0.68 0.1 250)', pluto: 'oklch(0.8 0.05 60)', moon: 'oklch(0.86 0.01 90)', titan: 'oklch(0.8 0.1 70)', phobos: 'oklch(0.62 0.02 55)', io: 'oklch(0.86 0.1 95)', europa: 'oklch(0.92 0.03 80)', ganymede: 'oklch(0.76 0.025 75)', callisto: 'oklch(0.58 0.02 70)', rhea: 'oklch(0.86 0.01 90)', dione: 'oklch(0.88 0.01 90)', enceladus: 'oklch(0.97 0.01 220)', triton: 'oklch(0.86 0.03 20)', kelt9b: 'oklch(0.8 0.13 55)', tres2b: 'oklch(0.45 0.08 35)', ltt9779b: 'oklch(0.93 0.02 250)', wasp12b: 'oklch(0.62 0.14 42)' };
+const toneOf = id => { const m = (OWN[id] ?? 'oklch(0.9 0 0)').match(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)/), L = +m[1], C = Math.min(0.17, +m[2] * 1.35 + 0.02), H = +m[3]; return [ok(f(Math.min(0.95, Math.max(0.72, L + 0.06))), f4(C), H), ok(f(Math.max(0.46, L * 0.7)), f4(C * 0.9), H), ok(f(Math.max(0.3, L * 0.44)), f4(C * 0.75), H)]; };
+const toned = (id, s) => { const [a, b, d] = toneOf(id); return s.replaceAll('"#fff"', `"${a}"`).replaceAll(BG1, b).replaceAll(BG2, d); };
 
 /* ---------- the exports ---------- */
-export const hasDrawing = (id: string) => id in W;
-// Every drawing fades out before its box edge, so any tile mask, round or square, never cuts a glow.
-const edgeMask = c => `<filter id="${c.u}edgeb" filterUnits="userSpaceOnUse" x="-20" y="-20" width="168" height="168"><feGaussianBlur stdDeviation="4.5"/></filter><mask id="${c.u}edge" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128"><rect x="7" y="7" width="114" height="114" rx="22" fill="#fff" filter="url(#${c.u}edgeb)"/></mask>`;
+export const hasDrawing = (id: string) => id in BR;
+// The toy shows no air arcs (Tom, 2026-12-08): the sheet's Air switch, held off.
+const noAir = (s: string) => s.replace(/<g class="air">[\s\S]*?<\/g>/g, '').replace(/<circle class="air"[^>]*\/>/g, '');
 /**
- * Returns a world's drawing as an SVG string on a 128 unit square.
+ * Returns a world's brut drawing as an SVG string on a 128 unit square, in its own colours.
  * size is the size it shows at, in CSS pixels: it picks the level of detail.
  */
 export function drawing(id: string, size: number, cls = 'pl-glyph pl-draw') {
-  const c = context(id, size);
-  return `<svg class="${cls}" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><defs>${edgeMask(c)}</defs><g mask="url(#${c.u}edge)">${world(c, W[id])}</g></svg>`;
+  const c = context(id, size), body = noAir(toned(id, BR[id](c)));
+  return `<svg class="${cls}" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><defs>${toned(id, c.defs.join(''))}</defs>${body}</svg>`;
 }

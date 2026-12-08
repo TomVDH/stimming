@@ -71,4 +71,4 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 
 - [x] Air arcs: brut's atmosphere arcs (limb arcs, Venus's dashed ring) behind an Air switch, off by default, on the Planetarium sheet and the master sheet; Titan's full haze rings stay
 - [x] Planetarium's 24 brut drawings approved
-- [ ] Into the toy: Tom picks the colour view; the drawings go into planetarium/src/drawings.ts with no arcs and no ticks
+- [x] In the toy (Tom, 2026-12-08: "get planetarium w/o air arcs in the toy"): planetarium/src/drawings.ts is the brut set in own colours, no air arcs, no ticks; the tray and the bar draw it
