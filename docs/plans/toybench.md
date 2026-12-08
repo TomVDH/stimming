@@ -101,7 +101,7 @@ One step, one visible change, one look from Tom. Each step gets its own task bea
 | 8b | One page gutter and standard spacing across the desk (Tom, 2026-12-08; `stimming-xzes`) | Yes |
 | 9 | More lists the other labs; the Inventory link goes (done, `stimming-m9yi`) | Yes |
 | 10 | fxlab on the kit's Bench layout; the Run row pins while the knobs scroll, and `--top-h` keeps the popovers under a wrapped header (Tom's look, 2026-12-08; `stimming-1wy7`) | Yes |
-| 11 | glasslab on the Bench layout | Yes |
+| 11 | glasslab on the Bench layout: kit tokens, the header with More, the facts line, the `.bench` grid, the kit's words, labels only (`stimming-4ojs`) | Yes |
 | 12 | introlab retired: the desk's Intro tab carries the tuning (effect picker, the five knob groups, a font per line, the step strip with a stop at any beat, the simulated load); the wide font catalogue, static hold, loop, Copy table and accents sheet stay in git history (Tom, 2026-12-08: question B; `stimming-q036`) | Yes |
 | 13 | serieslab gets the header; its four rejected pages go. menulab is archived and redirects to the desk, its stale `signal.html` deleted (Tom, 2026-12-08: questions A and C, and "we are not doing menu probe"; `stimming-anth`) | Yes |
 | 14 | Retire what Tom names (question C): inventorylab and annexlab redirect to the desk (Tom, 2026-12-06; `stimming-fywh`) | Yes |
