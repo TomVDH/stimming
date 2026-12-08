@@ -6,13 +6,18 @@ export const N = 512;
 // Bins of the rebuilt path, per loop.
 export const M = 2048;
 
+export type Point = number[];
+export type Term = { k: number; re: number; im: number; r: number };
+export type Spectrum = { c0: number[]; terms: Term[]; rms?: number };
+type Sample = { name: string; d: string; star?: never; heart?: never } | { name: string; star: number; d?: never; heart?: never } | { name: string; heart: true; d?: never; star?: never };
+
 /**
  * Resamples a stroke to n points, evenly spaced by arc length.
  * The stroke closes with a straight line back to its start.
  * @param {number[][]} pts [x, y] pairs
  * @returns {Float64Array} x, y interleaved
  */
-export function resample(pts, n = N) {
+export function resample(pts: Point[], n = N) {
   const m = pts.length;
   const cum = new Float64Array(m + 1);
   for (let i = 0; i < m; i++) {
@@ -40,9 +45,9 @@ export function resample(pts, n = N) {
  * @param {Float64Array} z x, y interleaved, n points
  * @returns {{ c0: number[], terms: { k: number, re: number, im: number, r: number }[] }}
  */
-export function spectrum(z) {
+export function spectrum(z: Float64Array): Spectrum {
   const n = z.length / 2;
-  const terms = [];
+  const terms: Term[] = [];
   let c0 = [0, 0];
   for (let k = -n / 2 + 1; k <= n / 2; k++) {
     let re = 0, im = 0;
@@ -62,7 +67,7 @@ export function spectrum(z) {
 }
 
 // One in-place radix-2 FFT. sign +1 is the inverse, unscaled.
-function fft(re, im, sign) {
+function fft(re: Float64Array, im: Float64Array, sign: number) {
   const n = re.length;
   for (let i = 1, j = 0; i < n; i++) {
     let bit = n >> 1;
@@ -92,13 +97,13 @@ function fft(re, im, sign) {
  * @param {number} j
  * @param {number} count A real number of circles.
  */
-export const weight = (j, count) => Math.max(0, Math.min(1, count - j));
+export const weight: (j: number, count: number) => number = (j, count) => Math.max(0, Math.min(1, count - j));
 
 /**
  * The pen's path over one loop for a count of circles, in M bins.
  * @returns {Float64Array} x, y interleaved, M points
  */
-export function path(spec, count, out = new Float64Array(2 * M)) {
+export function path(spec: Spectrum, count: number, out = new Float64Array(2 * M)) {
   const re = new Float64Array(M), im = new Float64Array(M);
   re[0] = spec.c0[0]; im[0] = spec.c0[1];
   const n = Math.min(spec.terms.length, Math.ceil(count));
@@ -116,7 +121,7 @@ export function path(spec, count, out = new Float64Array(2 * M)) {
  * Walks the chain at angle theta. Calls fn(cx, cy, r, x1, y1, j, w) per circle.
  * @returns {number[]} The pen's point.
  */
-export function chain(spec, count, theta, fn) {
+export function chain(spec: Spectrum, count: number, theta: number, fn?: (cx: number, cy: number, r: number, x1: number, y1: number, j: number, w: number) => void) {
   let x = spec.c0[0], y = spec.c0[1];
   const n = Math.min(spec.terms.length, Math.ceil(count));
   for (let j = 0; j < n; j++) {
@@ -134,7 +139,7 @@ export function chain(spec, count, theta, fn) {
  * Harmonic h joins the terms k = h and k = -h.
  * @returns {{ xr: Float32Array, xi: Float32Array, yr: Float32Array, yi: Float32Array }}
  */
-export function harmonics(spec, count, H = 128) {
+export function harmonics(spec: Spectrum, count: number, H = 128) {
   const xr = new Float32Array(H + 1), xi = new Float32Array(H + 1);
   const yr = new Float32Array(H + 1), yi = new Float32Array(H + 1);
   const n = Math.min(spec.terms.length, Math.ceil(count));
@@ -152,7 +157,7 @@ export function harmonics(spec, count, H = 128) {
 
 /* ---------- samples ---------- */
 // SVG paths in a box of -100 to 100, y down.
-export const SAMPLES = [
+export const SAMPLES: Sample[] = [
   { name: 'fish', d: 'M-86 4 C-80 -26 -40 -46 4 -42 C34 -39 52 -22 60 -8 L94 -40 Q78 0 94 40 L60 8 C50 24 30 40 2 42 C-30 44 -66 34 -80 18 L-70 10 L-86 4 Z' },
   { name: 'cat', d: 'M-60 -14 L-64 -82 L-22 -52 C-8 -56 8 -56 22 -52 L64 -82 L60 -14 C76 8 74 44 44 58 C26 66 -26 66 -44 58 C-74 44 -76 8 -60 -14 Z' },
   { name: 'star', star: 5 },
@@ -161,7 +166,7 @@ export const SAMPLES = [
 ];
 
 // Points along one sample, in shape units.
-export function samplePoints(s, n = 600) {
+export function samplePoints(s: Sample, n = 600) {
   if (s.star) {
     const pts = [];
     for (let i = 0; i < 2 * s.star; i++) {
@@ -185,7 +190,7 @@ export function samplePoints(s, n = 600) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('style', 'position:absolute;width:0;height:0;visibility:hidden');
   const el = document.createElementNS(NS, 'path');
-  el.setAttribute('d', s.d);
+  el.setAttribute('d', s.d!);
   svg.append(el);
   document.body.append(svg);
   const len = el.getTotalLength(), pts = [];

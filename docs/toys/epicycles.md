@@ -79,10 +79,11 @@ Web Audio, muted by default.
 
 | File | Holds |
 |---|---|
-| `main.js` | State, bar, the rebuild, the pointer, the frame loop |
-| `fourier.js` | Resample, DFT, the FFT path, the chain, the harmonics, the samples |
-| `render.js` | Raw WebGL2: strips and shapes of light into one float target, bloom, the grade |
-| `sound.js` | The tone, the stroke, the chime |
+| `src/main.ts` | State, bar, the rebuild, the pointer, the frame loop |
+| `src/fourier.ts` | Resample, DFT, the FFT path, the chain, the harmonics, the samples |
+| `src/render.ts` | Raw WebGL2: strips and shapes of light into one float target, bloom, the grade |
+| `src/sound.ts` | The tone, the stroke, the chime |
+| `tsconfig.json` | Strict TypeScript config |
 | `tests/epicycles-fourier.test.mjs` | `node --test`: the circles redraw their shape |
 
 ## Icons

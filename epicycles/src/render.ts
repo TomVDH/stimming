@@ -1,7 +1,7 @@
 // Epicycles renderer: raw WebGL2.
 // Lines of light add into one float target; bloom and a grade follow.
-import { program, linked, target, free, bind, tri, TRI_VS } from '../shared/gl.js';
-import { bloomChain } from '../shared/glow.js';
+import { program, linked, target, free, bind, tri, TRI_VS } from '../../shared/gl.js';
+import { bloomChain } from '../../shared/glow.js';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -96,7 +96,7 @@ export const SHAPE_FLOATS = 12;
 const MAX_SHAPES = 2048;
 const MAX_STRIP = 16384;
 
-export async function makeRenderer(gl) {
+export async function makeRenderer(gl: WebGL2RenderingContext) {
   const P = await linked(gl, {
     strip: program(gl, STRIP_VS, STRIP_FS, ['aV']),
     shape: program(gl, SHAPE_VS, SHAPE_FS, ['aCorner', 'aA', 'aB', 'aC']),
@@ -131,8 +131,9 @@ export async function makeRenderer(gl) {
   }
   gl.bindVertexArray(null);
 
-  let hdr = null, W = 0, H = 0;
-  function resize(w, h) {
+  type Target = { tex: WebGLTexture; fb: WebGLFramebuffer; depth: WebGLRenderbuffer | null; w: number; h: number };
+  let hdr: Target = null!, W = 0, H = 0;
+  function resize(w: number, h: number) {
     W = Math.max(2, w); H = Math.max(2, h);
     gl.canvas.width = W; gl.canvas.height = H;
     free(gl, hdr);
@@ -150,7 +151,7 @@ export async function makeRenderer(gl) {
   }
 
   // Draws one strip. data holds count vec4 vertices.
-  function strip(data, count, { heat = 0, col = [1, 1, 1], e = 1 } = {}) {
+  function strip(data: Float32Array, count: number, { heat = 0, col = [1, 1, 1], e = 1 }: { heat?: number; col?: number[]; e?: number } = {}) {
     if (count < 4) return;
     count = Math.min(count, MAX_STRIP);
     const s = P.strip;
@@ -166,7 +167,7 @@ export async function makeRenderer(gl) {
   }
 
   // Draws shapes. pen: x, y and the reach of its light, in device pixels.
-  function shapes(data, count, pen) {
+  function shapes(data: Float32Array, count: number, pen: number[]) {
     if (!count) return;
     count = Math.min(count, MAX_SHAPES);
     const s = P.shape;
@@ -181,7 +182,7 @@ export async function makeRenderer(gl) {
 
   // Ends a frame: bloom, then the grade to the screen.
   // pen: x, y, reach in device pixels, and its light level.
-  function end(pen, { frameNo = 0, bloomLevels = 6 } = {}) {
+  function end(pen: number[], { frameNo = 0, bloomLevels = 6 }: { frameNo?: number; bloomLevels?: number } = {}) {
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
     const bt = bloom.render(hdr.tex, W, H, { threshold: 0.35, cap: 10, levels: bloomLevels });

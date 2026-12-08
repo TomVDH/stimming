@@ -1,46 +1,48 @@
 // Epicycles: draw a closed shape; spinning circles redraw it.
 // The circles are the shape's Fourier series, largest first.
-import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-import { onContextLoss } from '../shared/gl.js';
-import { detail } from '../shared/detail.js';
-import { M, resample, spectrum, path, chain, SAMPLES, samplePoints } from './fourier.js';
-import { makeRenderer, SHAPE_FLOATS } from './render.js';
-import { makeSound } from './sound.js';
+import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { onContextLoss } from '../../shared/gl.js';
+import { detail } from '../../shared/detail.js';
+import { M, resample, spectrum, path, chain, SAMPLES, samplePoints } from './fourier.ts';
+import type { Point, Spectrum } from './fourier.ts';
+import { makeRenderer, SHAPE_FLOATS } from './render.ts';
+import { makeSound } from './sound.ts';
 mark('libs');
 
 const ID = 'epicycles';
-const stage = document.getElementById('stage');
-const fail = stage.querySelector('.fail');
+const stage = document.getElementById('stage') as HTMLElement;
+const fail = stage.querySelector('.fail') as HTMLElement;
 const store = {
-  get(k) { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* private mode */ } },
+  get(k: string) { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } },
+  set(k: string, v: number) { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* private mode */ } },
 };
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clamp: (v: number, a: number, b: number) => number = (v, a, b) => Math.min(b, Math.max(a, v));
 const TAU = Math.PI * 2;
 
 /* ---------- state ---------- */
 // The slider runs 0 to 1; the count is 300 to that power.
 const MAX_CIRCLES = 300;
-const toCount = v => Math.max(1, MAX_CIRCLES ** clamp(v, 0, 1));
+const toCount: (v: number) => number = v => Math.max(1, MAX_CIRCLES ** clamp(v, 0, 1));
 const savedV = Number(store.get('circles'));
 let sliderV = store.get('circles') != null && Number.isFinite(savedV) ? clamp(savedV, 0, 1) : 0.89;
 // One loop of the pen, in seconds.
 const LOOP = 12;
 // The rebuild: the first circle grows, then the rest join on a log scale.
 const GROW = 0.35, SWEEP = 4.6;
-let spec = null, guide = null, sampleIdx = 0;
+let spec: Spectrum | null = null, guide: Float64Array | null = null, sampleIdx = 0;
 let theta = 0, drawn = 0, closed = false, rebuild = -1;
 let pathBuf = new Float64Array(2 * M), pathCount = -1;
 // Light levels that ease: the chain and trail, the guide line.
 const lv = { chain: 1, chainTo: 1, guide: 0.1, guideTo: 0.1 };
-let gl = null, R = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
+let gl: WebGL2RenderingContext | null = null, R: Awaited<ReturnType<typeof makeRenderer>> | null = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
 let cssW = 1, cssH = 1, dpr = 1, started = false, lastInput = 0, spin = 1, whirl = 1, heard = false, penX = 0;
 let view = { cx: 0, cy: 0, s: 1 };
 // The stroke the hand draws now, in stage pixels.
-let stroke = null;
+let stroke: Point[] | null = null;
 // ?qa hands the state to a test script.
-if (new URLSearchParams(location.search).has('qa')) globalThis.__ep = { get count() { return countNow(); }, get theta() { return theta; }, get spin() { return spin; }, draw: pts => { setShape(pts, true); poke(); } };
+type EpQA = { readonly count: number; readonly theta: number; readonly spin: number; draw: (pts: Point[]) => void };
+if (new URLSearchParams(location.search).has('qa')) (globalThis as { __ep?: EpQA }).__ep = { get count() { return countNow(); }, get theta() { return theta; }, get spin() { return spin; }, draw: pts => { setShape(pts, true); poke(); } };
 
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, bar: {
@@ -92,8 +94,8 @@ function resize(force = false) {
   draw();
 }
 // Shape units to device pixels; GL's y points up.
-const DX = u => (view.cx + u * view.s) * dpr;
-const DY = v => (cssH - (view.cy + v * view.s)) * dpr;
+const DX: (u: number) => number = u => (view.cx + u * view.s) * dpr;
+const DY: (v: number) => number = v => (cssH - (view.cy + v * view.s)) * dpr;
 
 /* ---------- the shape ---------- */
 function countNow() {
@@ -108,7 +110,7 @@ function countNow() {
 }
 
 // pts: [x, y] in shape units.
-function setShape(pts, fromHand = false) {
+function setShape(pts: Point[], fromHand = false) {
   const z = resample(pts);
   spec = spectrum(z);
   guide = z;
@@ -131,7 +133,7 @@ function nextSample() {
   sampleIdx = (sampleIdx + 1) % SAMPLES.length;
   setShape(samplePoints(SAMPLES[sampleIdx]));
 }
-function setCircles(v) {
+function setCircles(v: number) {
   sliderV = v;
   store.set('circles', v);
   if (rebuild >= 0) rebuild = -1;
@@ -142,9 +144,9 @@ function setCircles(v) {
 /* ---------- drawing ---------- */
 const shapeBuf = new Float32Array(2048 * SHAPE_FLOATS);
 let stripBuf = new Float32Array(4 * 4400);
-function stripRoom(n) { if (stripBuf.length < n * 8) stripBuf = new Float32Array(n * 8 + 64); }
+function stripRoom(n: number) { if (stripBuf.length < n * 8) stripBuf = new Float32Array(n * 8 + 64); }
 // Puts one strip in stripBuf from device points and ages; returns the vertex count.
-function buildStrip(px, ages, n, hw, loop) {
+function buildStrip(px: Float32Array, ages: Float32Array, n: number, hw: number, loop: boolean) {
   stripRoom(n + 2);
   let o = 0;
   const m = loop ? n + 1 : n;
@@ -162,17 +164,17 @@ function buildStrip(px, ages, n, hw, loop) {
   return o / 4;
 }
 let ptsBuf = new Float32Array(2 * (M + 8)), ageBuf = new Float32Array(M + 8);
-function room(n) { if (ageBuf.length < n) { ptsBuf = new Float32Array(2 * n + 16); ageBuf = new Float32Array(n + 8); } }
+function room(n: number) { if (ageBuf.length < n) { ptsBuf = new Float32Array(2 * n + 16); ageBuf = new Float32Array(n + 8); } }
 
 // The trail: the path for this count, from its tail to the pen.
-function trail(pen) {
+function trail(pen: Point) {
   const full = calm || drawn >= TAU;
   const span = (full ? 0.985 : drawn / TAU) * M;
   const uh = (((theta / TAU) % 1) + 1) % 1 * M;
   let n = 0;
   room(M + 8);
-  const put = (x, y, a) => { ptsBuf[2 * n] = DX(x); ptsBuf[2 * n + 1] = DY(y); ageBuf[n] = calm ? 0.3 : a; n++; };
-  const at = u => {
+  const put: (x: number, y: number, a: number) => void = (x, y, a) => { ptsBuf[2 * n] = DX(x); ptsBuf[2 * n + 1] = DY(y); ageBuf[n] = calm ? 0.3 : a; n++; };
+  const at: (u: number) => number[] = u => {
     const k = Math.floor(u), f = u - k;
     const i = ((k % M) + M) % M, j = (i + 1) % M;
     return [pathBuf[2 * i] + (pathBuf[2 * j] - pathBuf[2 * i]) * f, pathBuf[2 * i + 1] + (pathBuf[2 * j + 1] - pathBuf[2 * i + 1]) * f];
@@ -192,7 +194,7 @@ function trail(pen) {
   return buildStrip(ptsBuf, ageBuf, n, 2.6 * dpr, false);
 }
 
-function putShape(i, x0, y0, x1, y1, r, sigma, e, c, glint) {
+function putShape(i: number, x0: number, y0: number, x1: number, y1: number, r: number, sigma: number, e: number, c: number[], glint: number) {
   const o = i * SHAPE_FLOATS;
   shapeBuf[o] = x0; shapeBuf[o + 1] = y0; shapeBuf[o + 2] = x1; shapeBuf[o + 3] = y1;
   shapeBuf[o + 4] = r; shapeBuf[o + 5] = sigma; shapeBuf[o + 6] = e; shapeBuf[o + 7] = 0;
@@ -207,9 +209,9 @@ function draw() {
   R.begin();
   // The guide: the line that was drawn, faint and cool.
   if (lv.guide > 0.004) {
-    const n = guide.length / 2;
+    const n = guide!.length / 2;
     room(n + 2);
-    for (let i = 0; i < n; i++) { ptsBuf[2 * i] = DX(guide[2 * i]); ptsBuf[2 * i + 1] = DY(guide[2 * i + 1]); ageBuf[i] = 1; }
+    for (let i = 0; i < n; i++) { ptsBuf[2 * i] = DX(guide![2 * i]); ptsBuf[2 * i + 1] = DY(guide![2 * i + 1]); ageBuf[i] = 1; }
     const k = buildStrip(ptsBuf, ageBuf, n, 2.4 * dpr, true);
     R.strip(stripBuf, k, { col: [0.42, 0.55, 0.95], e: lv.guide });
   }
@@ -251,7 +253,7 @@ function draw() {
 
 /* ---------- frame loop ---------- */
 // Lively during a stroke, a rebuild or a fade; drifting at 30 fps; asleep after 60 s idle.
-function frame(now) {
+function frame(now: number) {
   raf = 0;
   if (!visible || !gl || !started) return;
   const t0 = performance.now();
@@ -311,8 +313,8 @@ function poke() {
 function halt() { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer = 0; }
 
 /* ---------- pointer: drag draws, tap replays ---------- */
-const pointer = { id: null, x0: 0, y0: 0, t0: 0, moved: false, lx: 0, ly: 0, lt: 0 };
-const local = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const pointer: { id: number | null; x0: number; y0: number; t0: number; moved: boolean; lx: number; ly: number; lt: number } = { id: null, x0: 0, y0: 0, t0: 0, moved: false, lx: 0, ly: 0, lt: 0 };
+const local: (e: PointerEvent) => number[] = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !R || pointer.id !== null || (e.target !== canvas && e.target !== stage)) return;
   try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
@@ -332,8 +334,8 @@ stage.addEventListener('pointermove', e => {
       stroke = [[pointer.x0, pointer.y0]];
       lv.chainTo = 0.16; lv.guideTo = 0;
     }
-    const l = stroke[stroke.length - 1];
-    if (Math.hypot(x - l[0], y - l[1]) >= 1.5) stroke.push([x, y]);
+    const l = stroke![stroke!.length - 1];
+    if (Math.hypot(x - l[0], y - l[1]) >= 1.5) stroke!.push([x, y]);
   }
   if (pointer.moved) {
     const [x, y] = local(e), now = performance.now();
@@ -343,13 +345,13 @@ stage.addEventListener('pointermove', e => {
   }
   poke();
 });
-function endPointer(e) {
+function endPointer(e: PointerEvent) {
   if (e.pointerId !== pointer.id) return;
   const wasStroke = pointer.moved, quick = performance.now() - pointer.t0 < 260;
   pointer.id = null;
   snd.lift();
   if (wasStroke) {
-    const pts = stroke;
+    const pts = stroke!;
     stroke = null;
     let len = 0;
     for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
@@ -359,7 +361,7 @@ function endPointer(e) {
   } else if (quick && e.type === 'pointerup') replay();
   poke();
 }
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, endPointer));
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, endPointer as EventListener));
 
 /* ---------- life cycle ---------- */
 whenVisible(stage, on => {
@@ -399,7 +401,7 @@ try {
   prewarm();
   resize(true);
   draw();
-  gl.finish();
+  gl!.finish();
   canvas.classList.add('on');
   mark('first-frame');
   await introDone;

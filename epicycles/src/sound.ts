@@ -1,20 +1,26 @@
 // Epicycles sound in Web Audio. Muted by default; the kit holds the context.
 // The shape sounds as its own Fourier series: x on the left, y on the right.
 // On a scope in XY mode, the tone draws the shape.
-import { harmonics } from './fourier.js';
+import { harmonics } from './fourier.ts';
+import type { Spectrum } from './fourier.ts';
+import type { audioKit } from '../../shared/stim.js';
 
-const jit = (k = 0.1) => 1 + (Math.random() * 2 - 1) * k;
+type Kit = ReturnType<typeof audioKit>;
+type Tone = { oscs: OscillatorNode[]; g: GainNode; lp: BiquadFilterNode };
+type Pen = { src: AudioBufferSourceNode; bp: BiquadFilterNode; g: GainNode; p: StereoPannerNode };
+
+const jit: (k?: number) => number = (k = 0.1) => 1 + (Math.random() * 2 - 1) * k;
 // The tone's pitch: one loop of the pen per cycle.
 const BASE = 110;
 // Harmonics that sound; 96 of 110 Hz reach 10.5 kHz.
 const H = 96;
 const LEVEL = 0.16;
 
-export function makeSound(kit) {
-  let tone = null, pen = null, pending = 0, lastWave = 0, lastCount = -1, releaseT = 0;
+export function makeSound(kit: Kit) {
+  let tone: Tone | null = null, pen: Pen | null = null, pending = 0, lastWave = 0, lastCount = -1, releaseT = 0;
 
   // Builds one PeriodicWave per channel from the kept circles.
-  function waves(ac, spec, count) {
+  function waves(ac: AudioContext, spec: Spectrum, count: number) {
     const h = harmonics(spec, count, H);
     // The shape's own size sets no level: its RMS radius scales to 0.8.
     if (!spec.rms) spec.rms = Math.sqrt(spec.terms.reduce((s, t) => s + t.r * t.r, 0)) || 1;
@@ -25,7 +31,7 @@ export function makeSound(kit) {
     return [ac.createPeriodicWave(h.xr, h.xi, o), ac.createPeriodicWave(h.yr, h.yi, o)];
   }
 
-  function startTone(ac) {
+  function startTone(ac: AudioContext) {
     const t = ac.currentTime + 0.01;
     const merge = ac.createChannelMerger(2);
     const lp = ac.createBiquadFilter();
@@ -34,7 +40,7 @@ export function makeSound(kit) {
     lp.Q.value = 0.4;
     const g = ac.createGain();
     g.gain.value = 0;
-    merge.connect(lp).connect(g).connect(kit.out);
+    merge.connect(lp).connect(g).connect(kit.out!);
     // Both channels start together, so their phases stay locked.
     const oscs = [0, 1].map(ch => {
       const o = ac.createOscillator();
@@ -65,7 +71,7 @@ export function makeSound(kit) {
    * Keeps the shape's tone sounding with the circles of this count.
    * It fades out after hold seconds with no new call.
    */
-  function sing(spec, count, hold = 1.2) {
+  function sing(spec: Spectrum | null, count: number, hold = 1.2) {
     const ac = kit.live();
     if (!ac || !spec) return;
     if (!tone) startTone(ac);
@@ -73,13 +79,13 @@ export function makeSound(kit) {
     // A new wave at most 15 times a second, and only when the count moves.
     if (Math.abs(count - lastCount) > 0.02 && now - lastWave > 66) {
       const [wx, wy] = waves(ac, spec, count);
-      tone.oscs[0].setPeriodicWave(wx);
-      tone.oscs[1].setPeriodicWave(wy);
+      tone!.oscs[0].setPeriodicWave(wx);
+      tone!.oscs[1].setPeriodicWave(wy);
       lastWave = now; lastCount = count;
     }
     const t = ac.currentTime;
-    tone.g.gain.cancelScheduledValues(t);
-    tone.g.gain.setTargetAtTime(LEVEL, t, 0.18);
+    tone!.g.gain.cancelScheduledValues(t);
+    tone!.g.gain.setTargetAtTime(LEVEL, t, 0.18);
     clearTimeout(releaseT);
     releaseT = setTimeout(release, hold * 1000);
   }
@@ -94,7 +100,7 @@ export function makeSound(kit) {
 
   // The stroke: band-passed noise that follows the pen's speed.
   // speed is in stage widths per second; x is -1 to 1.
-  function stroke(speed, x) {
+  function stroke(speed: number, x: number) {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
     if (!pen) {
@@ -108,7 +114,7 @@ export function makeSound(kit) {
       const g = ac.createGain();
       g.gain.value = 0;
       const p = ac.createStereoPanner();
-      src.connect(bp).connect(g).connect(p).connect(kit.out);
+      src.connect(bp).connect(g).connect(p).connect(kit.out!);
       src.start();
       pen = { src, bp, g, p };
     }
@@ -132,14 +138,14 @@ export function makeSound(kit) {
   }
 
   // The pen closes its loop: a small glass chime, never the same twice.
-  function chime(x) {
+  function chime(x: number) {
     const ac = kit.live();
     if (!ac) return;
     const t = ac.currentTime + 0.01;
     const f = 1318.5 * jit(0.025), level = 0.09 * jit(0.25);
     const p = ac.createStereoPanner();
     p.pan.value = Math.max(-0.7, Math.min(0.7, x * 0.7));
-    p.connect(kit.out);
+    p.connect(kit.out!);
     // A glass rod rings at partials near 1, 2.76 and 5.4.
     [[1, 1, 1.9], [2.76, 0.32, 0.9], [5.4, 0.12, 0.45]].forEach(([m, a, len], i) => {
       const o = ac.createOscillator();
