@@ -1046,13 +1046,95 @@ const GROUPS = [
 // One drawing as an svg string, drawn for its size.
 // Every drawing fades out before its box edge, so any tile mask, round or square, never cuts a glow.
 const edgeMask = c => `<filter id="${c.u}edgeb" filterUnits="userSpaceOnUse" x="-20" y="-20" width="168" height="168"><feGaussianBlur stdDeviation="4.5"/></filter><mask id="${c.u}edge" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128"><rect x="7" y="7" width="114" height="114" rx="22" fill="#fff" filter="url(#${c.u}edgeb)"/></mask>`;
-// Brut (Tom, 2026-12-07: "villeneuvian brut style -- possible monochrome"): one ink, crushed blacks, a hard curve, grain.
+/* ---------- Signal Brut ---------- */
+// Signal Brut (Tom, 2026-12-07: "brut is a complete redesign -- in line with the signal stim design style"):
+// the flash box's language on objects. Flat white and one ink on the dark ground, hard edges, hairlines,
+// hatching for shade, flat diamonds for spikes. No blur, no gradient, no glow.
 const BRUT = new URLSearchParams(location.search).has('brut');
-const brutFilter = c => `<filter id="${c.u}brut" filterUnits="userSpaceOnUse" x="0" y="0" width="128" height="128" color-interpolation-filters="sRGB"><feColorMatrix values="0.3 0.48 0.32 0 0  0.3 0.48 0.32 0 0  0.3 0.48 0.32 0 0  0 0 0 1 0"/><feComponentTransfer result="t"><feFuncR type="table" tableValues="0 0.006 0.035 0.12 0.31 0.6 0.87 1"/><feFuncG type="table" tableValues="0 0.006 0.034 0.118 0.305 0.59 0.86 0.99"/><feFuncB type="table" tableValues="0 0.006 0.032 0.11 0.29 0.56 0.83 0.96"/></feComponentTransfer>${c.lod ? `<feTurbulence type="fractalNoise" baseFrequency="${c.lod === 2 ? 1.2 : 0.9}" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="saturate" values="0" result="ng"/><feComposite in="t" in2="ng" operator="arithmetic" k1="0" k2="1" k3="0.14" k4="-0.07" result="g"/><feComposite in="g" in2="t" operator="in"/>` : ''}</filter>`;
-const brut = (c, body) => BRUT ? `<g filter="url(#${c.u}brut)">${body}</g>` : body;
+const BW = '#fff', BG1 = 'oklch(0.66 0.01 275)', BG2 = 'oklch(0.4 0.014 275)', BGD = 'oklch(0.16 0.012 275)';
+// The weights: a hairline, a line and a bold line, never thinner than a device pixel.
+const bw = c => ({ hair: c.lw(0.7, 1), line: c.lw(1.4, 1.3), bold: c.lw(2.6, 2) });
+// Hatching: parallel lines gap apart at an angle; at chip size a flat tone stands in.
+function hatch(c, gap, rot, col = BW, w) {
+  if (!c.lod) return BG2;
+  const id = `${c.u}h${String(gap).replace('.', '_')}_${rot}_${col.length}`;
+  const wd = w ?? c.lw(0.55, 0.9);
+  if (!c.defs.some(d => d.includes(`id="${id}"`))) c.defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${gap}" height="${gap}" patternTransform="rotate(${rot})"><rect width="${f4(wd)}" height="${gap}" fill="${col}"/></pattern>`);
+  return `url(#${id})`;
+}
+// Halftone: dots on a grid, for a face that is neither lit nor dark.
+function halftone(c, gap, r, col = BW) {
+  if (!c.lod) return BG1;
+  const id = `${c.u}d${String(gap).replace('.', '_')}_${String(r).replace('.', '_')}`;
+  if (!c.defs.some(d => d.includes(`id="${id}"`))) c.defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${gap}" height="${gap}" patternTransform="rotate(45)"><circle cx="${gap / 2}" cy="${gap / 2}" r="${f4(c.lw(r, 0.6))}" fill="${col}"/></pattern>`);
+  return `url(#${id})`;
+}
+// A flat diamond spike through a point, as the bar's main controls are diamonds.
+const bspike = (x, y, L, w, a) => { const dx = Math.cos(a * D), dy = Math.sin(a * D), p = (u, v) => `${f(x + dx * u - dy * v)} ${f(y + dy * u + dx * v)}`; return `M${p(L, 0)}L${p(0, w)}L${p(-L, 0)}L${p(0, -w)}Z`; };
+const bstar = (c, x, y, L, angs = [0, 90], col = BW) => angs.map(a => fillp(bspike(x, y, L, c.lw(L * 0.07, 1), a), col)).join('') + `<rect x="${f(x - c.lw(1.2, 1.5))}" y="${f(y - c.lw(1.2, 1.5))}" width="${f(c.lw(2.4, 3))}" height="${f(c.lw(2.4, 3))}" fill="${col}" transform="rotate(45 ${f(x)} ${f(y)})"/>`;
+// Corner ticks: the frame the flash box draws, at hero and tile size only.
+const bframe = c => c.lod ? [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => strk(`M${64 - sx * 56} ${64 - sy * 48}L${64 - sx * 56} ${64 - sy * 56}L${64 - sx * 48} ${64 - sy * 56}`, BG2, bw(c).hair)).join('') : '';
+const bring = (c, x, y, rx, ry, rot, col = BW, w) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" transform="rotate(${f(rot)} ${f(x)} ${f(y)})" fill="none" stroke="${col}" stroke-width="${f4(w ?? bw(c).hair)}"/>`;
+let BPK = 0;
+// A lit body: flat white where lit, hatched through the dusk, a hairline round the night side.
+// marks(S, w) cut the features out of the white in dark ink; night(S, w) draws on the dark side.
+function bplanet(c, o) {
+  const S = sphere(o), w = bw(c), id = `${c.u}bp${BPK++}`;
+  const a = ((o.th ?? KEY.th) - (o.roll ?? 0)) * D, al = (o.al ?? KEY.al) * D;
+  c.defs.push(`<clipPath id="${id}d">${S.disc()}</clipPath><clipPath id="${id}l"><path d="${litPath(a, al)}" transform="${S.T}"/></clipPath><clipPath id="${id}k"><path d="${litPath(a, Math.min(al + 0.45, 3.1))}" transform="${S.T}"/></clipPath>`);
+  let s = (o.back ? o.back(S, w) : '') + S.disc(` fill="${BGD}"`) + `<g clip-path="url(#${id}d)">`;
+  s += `<g clip-path="url(#${id}k)"><rect width="128" height="128" fill="${hatch(c, c.pick(3, 2.6, 2.1), o.th ?? KEY.th)}"/></g>`;
+  s += `<g clip-path="url(#${id}l)"><rect width="128" height="128" fill="${o.lit ?? BW}"/>${o.marks ? o.marks(S, w) : ''}</g>`;
+  if (o.night) s += o.night(S, w);
+  s += '</g>' + S.disc(` fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}"`);
+  return s + (o.front ? o.front(S, w) : '');
+}
+// An arc just off the limb, on the lit side: air, or a halo's edge.
+const limbArc = (S, off, span, col, wd, th = KEY.th) => { const r = S.R + off, a0 = (th - span) * D, a1 = (th + span) * D; return strk(`M${f(S.cx + r * Math.cos(a0))} ${f(S.cy + r * Math.sin(a0))}A${f(r)} ${f(r)} 0 0 1 ${f(S.cx + r * Math.cos(a1))} ${f(S.cy + r * Math.sin(a1))}`, col, wd); };
+// A star's face in brut: a flat white disc, its limb engraved in halftone, the corona as hairline rings, a flat flare line.
+function bsun(c, o) {
+  const { cx = 64, cy = 64, R } = o, w = bw(c), id = `${c.u}bs${BPK++}`;
+  c.defs.push(`<clipPath id="${id}">${`<circle cx="${cx}" cy="${cy}" r="${R}"/>`}</clipPath>`);
+  let s = '';
+  for (let i = 0; i < (o.rings ?? 3); i++) s += `<circle cx="${cx}" cy="${cy}" r="${f(R * (1.18 + i * 0.2 + i * i * 0.04))}" fill="none" stroke="${i ? BG2 : BG1}" stroke-width="${f4(w.hair)}"${i === 2 ? ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"` : ''}/>`;
+  if (o.flare !== 0) s += strk(`M${f(cx - R * 2.2)} ${cy}L${f(cx + R * 2.2)} ${cy}`, BG1, w.hair);
+  if (o.back) s += o.back(w);
+  s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${o.face ?? BW}"/>`;
+  s += `<g clip-path="url(#${id})">`;
+  if (o.limb !== 0) s += `<path fill-rule="evenodd" d="M${cx - R} ${cy}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0ZM${f(cx - R * 0.8)} ${cy}a${f(R * 0.8)} ${f(R * 0.8)} 0 1 1 ${f(R * 1.6)} 0a${f(R * 0.8)} ${f(R * 0.8)} 0 1 1 ${f(-R * 1.6)} 0Z" fill="${halftone(c, c.pick(3, 2.4, 2), 0.55, BGD)}"/>`;
+  if (o.marks) s += o.marks(w);
+  s += '</g>';
+  if (o.ink) s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${o.ink}" stroke-width="${f4(w.line)}"/>`;
+  return s + (o.front ? o.front(w) : '');
+}
+// The pilot: one object of each kind, drawn in brut.
+const BR = {
+  earth: c => { const r = rng(11); return bframe(c) + bplanet(c, { R: 46, lat0: 14, lon0: -24,
+    marks: S => ['africa', 'madagascar', 'arabia', 'europe', 'scandinavia', 'britain', 'ireland', 'iceland', 'namerica', 'cuba', 'hispaniola', 'samerica', 'greenland'].map(k => fillp(S.poly(dense(latlon(LAND[k]))), BGD)).join('') + fillp(S.band(76, 90, wobble(r, 2)), BG1),
+    night: (S, w) => { const Lb = S.Lb(KEY); let s = ''; for (const [la, lo, sp, n] of [[48, 8, 9, 40], [40.5, -74, 4, 20], [6.5, 1, 6, 16], [-23, -45, 4, 14], [29, 31.2, 1, 8], [37, 36, 4, 12]]) for (let i = 0; i < c.pick(0, n / 3, n); i++) { const la2 = la + (r() - 0.5) * sp * 2, lo2 = lo + (r() - 0.5) * sp * 2.6; if (S.dot(la2, lo2, Lb) > -0.03 || S.mu(la2, lo2) < 0.06) continue; const [x, y] = S.P(la2, lo2), z = c.lw(0.9, 1.2); s += `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${ok(0.86, 0.14, 75)}"/>`; } return s; },
+    front: (S, w) => limbArc(S, 3, 70, ok(0.74, 0.12, 240), w.line) + limbArc(S, 6.5, 46, ok(0.74, 0.12, 240), w.hair) }); },
+  jupiter: c => { const r = rng(12); return bframe(c) + bplanet(c, { R: 49, flat: 0.935, roll: -8, lat0: 3,
+    marks: (S, w) => { const e = wobble(r, c.pick(0.3, 0.6, 0.9)); const oval = k => S.poly(Array.from({ length: 36 }, (_, i) => { const t = i / 36 * 2 * Math.PI; return [-22.5 + 5.6 * k * Math.sin(t), -24 + 12 * k * Math.cos(t)]; }));
+      return [[35, 38.5, BG2], [23, 28, BG2], [7, 17.5, BGD], [-19.5, -7.5, BGD], [-31, -27, BG2], [-41, -38, BG2]].map(([a, b, col]) => fillp(S.band(a, b, e), col)).join('')
+        + fillp(S.band(46, 90, e), hatch(c, c.pick(3, 2.4, 2), 0, BGD)) + fillp(S.band(-90, -46, e), hatch(c, c.pick(3, 2.4, 2), 0, BGD))
+        + fillp(oval(1), ok(0.62, 0.17, 35)) + strk(oval(1.25), BGD, w.hair); } }); },
+  saturn: c => { const R = 25.5, lat0 = 20, roll = 24, si = Math.sin(lat0 * D), w = bw(c), id = `${c.u}sr`;
+    c.defs.push(`<clipPath id="${id}b"><rect x="-200" y="-200" width="400" height="200"/></clipPath><clipPath id="${id}f"><rect x="-200" y="0" width="400" height="200"/></clipPath>`);
+    let lines = '';
+    for (const [r0, r1, n, col] of [[1.24, 1.53, c.pick(1, 3, 5), BG1], [1.53, 1.95, c.pick(2, 5, 9), BW], [2.03, 2.21, c.pick(1, 3, 4), BW], [2.23, 2.27, 1, BW], [2.33, 2.33, 1, BG1]]) for (let i = 0; i < n; i++) lines += `<circle r="${f((r0 + (r1 - r0) * (n > 1 ? i / (n - 1) : 0.5)) * R)}" fill="none" stroke="${col}" stroke-width="${f4(i === 0 && col === BW ? w.line : w.hair)}" vector-effect="non-scaling-stroke"/>`;
+    const half = h => `<g transform="translate(64 64) rotate(${roll}) scale(1 ${f4(si)})" clip-path="url(#${id}${h})">${lines}</g>`;
+    return bframe(c) + bplanet(c, { R, flat: 0.902, roll, lat0, back: () => half('b'), front: () => half('f'),
+      marks: (S, w) => [-30, -16, -6, 8, 18, 34, 52, 66].map((la, i) => strk(S.line(Array.from({ length: 61 }, (_, k) => [la, S.lon0 - 90 + k * 3])), i === 2 || i === 4 ? BGD : BG1, i === 2 || i === 4 ? w.line : w.hair)).join('') }); },
+  moon: c => { const r = rng(13), w = bw(c); const M = [[33, -16, 16], [28, 17, 9.5], [8, 30, 11], [17, 59, 7.5], [-8, 51, 10], [-15, 35, 5.5], [-21, -17, 10], [-24, -39, 6], [15, -50, 14], [30, -45, 10], [0, -55, 12], [-10, -45, 9], [13, 4, 4.5], [56, 0, 5]];
+    return bframe(c) + bplanet(c, { R: 47, lat0: -3, lon0: 4,
+      marks: S => M.map(([la, lo, rad]) => fillp(blot(S, r, la, lo, rad, 1.3), BG1)).join('') + [[-43.3, -11.2, 2.4], [9.6, -20, 2.6], [-58, -14, 5.5], [51.6, -9.3, 2.4], [-5, -68.6, 3.2]].map(([la, lo, rad]) => strk(S.poly(S.cap(la, lo, rad, 24)), BGD, w.line)).join('') }); },
+  tres2b: c => { const th = -132, x = 64 + 46.5 * Math.cos(th * D), y = 64 + 46.5 * Math.sin(th * D);
+    return bframe(c) + bplanet(c, { R: 44, th, al: 150, back: () => bstar(c, x, y, 34, [0, 90]), front: (S, w) => limbArc(S, 3, 42, ok(0.86, 0.12, 70), w.line, th) }); },
+};
 export function drawing(id, size) {
   const c = context(id, size);
-  return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${edgeMask(c)}${BRUT ? brutFilter(c) : ''}</defs><g mask="url(#${c.u}edge)">${brut(c, world(c, W[id]))}</g></svg>`;
+  if (BRUT) { const b = BR[id] ? BR[id](c) : bframe(c); return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${c.defs.join('')}</defs>${b}</svg>`; }
+  return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${edgeMask(c)}</defs><g mask="url(#${c.u}edge)">${world(c, W[id])}</g></svg>`;
 }
 const ALL = GROUPS.flatMap(g => g[1]);
 document.getElementById('tray').innerHTML = ALL.map(id => `<div class="tile">${drawing(id, 72)}<span>${NAMES[id]}</span></div>`).join('');

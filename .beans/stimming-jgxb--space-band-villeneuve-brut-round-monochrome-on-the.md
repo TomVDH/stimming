@@ -15,3 +15,10 @@ Files: planetarium/icons-preview.html, starchart/drawings-preview.html, deepfiel
 
 - [x] The brut filter and the Colour / Brut links on the three sheets
 - [ ] Tom reviews; if a set goes brut, per-object exposure so stars of different colours stay apart
+
+## Redirect (Tom, 2026-12-07: "these are just black and white versions -- brut is a complete redesign -- in line with the signal stim design style")
+
+The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's flash box: flat white and one ink on the dark ground, the lit part of a body flat white with its features cut out in dark, hatching for the dusk, halftone for a glowing face, hairlines for rings, corona and fields, flat diamonds for spikes, corner ticks for the frame. No blur, no gradient, no glow. One accent per object in its own colour.
+
+- [x] Brut kit and a pilot of 14: Earth, Jupiter, Saturn, Moon, TrES-2b; Sun, Sirius, Betelgeuse, Gargantua, Pulsar, Crab; Milky Way, Hoag's Object, Sombrero. The rest show an empty frame under ?brut.
+- [ ] Tom reviews the pilot; then the other 70
