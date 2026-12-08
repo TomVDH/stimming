@@ -818,7 +818,7 @@ function halftone(c, gap, r, col = BW) {
 }
 // A flat diamond spike through a point, as the bar's main controls are diamonds.
 const bspike = (x, y, L, w, a) => { const dx = Math.cos(a * D), dy = Math.sin(a * D), p = (u, v) => `${f(x + dx * u - dy * v)} ${f(y + dy * u + dx * v)}`; return `M${p(L, 0)}L${p(0, w)}L${p(-L, 0)}L${p(0, -w)}Z`; };
-const bstar = (c, x, y, L, angs = [0, 90], col = BW) => angs.map(a => fillp(bspike(x, y, L, c.lw(L * 0.07, 1), a), col)).join('') + `<rect x="${f(x - c.lw(1.2, 1.5))}" y="${f(y - c.lw(1.2, 1.5))}" width="${f(c.lw(2.4, 3))}" height="${f(c.lw(2.4, 3))}" fill="${col}" transform="rotate(45 ${f(x)} ${f(y)})"/>`;
+const bstar = (c, x, y, L, angs = [0, 90], col = BW) => angs.map(a => fillp(bspike(x, y, L, c.lw(Math.min(L * 0.07, 1.8), 1), a), col)).join('') + `<rect x="${f(x - c.lw(1.2, 1.5))}" y="${f(y - c.lw(1.2, 1.5))}" width="${f(c.lw(2.4, 3))}" height="${f(c.lw(2.4, 3))}" fill="${col}" transform="rotate(45 ${f(x)} ${f(y)})"/>`;
 // Corner ticks: the frame the flash box draws, at hero and tile size only.
 // Sheet chrome only (Tom, 2026-12-08: "take off the corner notches for any actual export"): a drawing gets them only when the sheet sets c.frame.
 const bframe = c => c.frame && c.lod ? [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => strk(`M${64 - sx * 56} ${64 - sy * 48}L${64 - sx * 56} ${64 - sy * 56}L${64 - sx * 48} ${64 - sy * 56}`, BG2, bw(c).hair)).join('') : '';
@@ -857,6 +857,24 @@ function bsun(c, o) {
 }
 // The pilot: one object of each kind, drawn in brut.
 const BR = {
+  // WR 124: a Wolf-Rayet star blowing off clumps; the clumps as flat diamonds combed outward, the glare split into JWST's six spikes.
+  wr124: c => { const r = rng(69), w = bw(c); let s = '';
+    for (let i = 0; i < c.pick(10, 34, 80); i++) { const a = r() * 360, d = 18 + r() * 32, x = 64 + d * Math.cos(a * D), y = 64 + d * Math.sin(a * D) * 0.9, L = c.lw(1.4 + r() * 2.6, 1.6); s += fillp(bspike(x, y, L, L * 0.45, a), r() < 0.6 ? ok(0.62, 0.17, 15) : BG1); }
+    return bring(c, 64, 64, 52, 47, 0, BG2, w.hair) + bring(c, 64, 64, 18, 16, 0, BG2, w.hair) + s + bstar(c, 64, 64, 56, [90, 30, 150]) + bstar(c, 64, 64, 22, [0]); },
+  // WR 140: two stars whose winds collide every eight years, each pass leaving a shell; the shells as nested rounded squares.
+  wr140: c => { const r = rng(70), w = bw(c); let s = ''; const n = c.pick(4, 8, 11);
+    for (let i = 0; i < n; i++) { const sz = 9 + i * (52 / n); s += strk(squircle(64, 64, sz, sz * 0.94, 3.4, 18), i % 3 ? BG1 : BW, i % 3 ? w.hair : w.line, 1, r() < 0.35 ? ` stroke-dasharray="${f(sz * 2)} ${f(sz * 0.4)}"` : ''); }
+    return s + bstar(c, 64, 64, 30, [90, 30, 150]) + bstar(c, 64, 64, 12, [0]); },
+  // Epsilon Aurigae: a vast dark disc slides across the star; the star white with a halftone limb, the disc a black bar lit along its top edge.
+  epsaur: c => { const w = bw(c); return bsun(c, { cx: 58, cy: 56, R: 38, rings: 2, flare: 0, ink: ok(0.9, 0.07, 90) })
+    + `<g transform="rotate(-9 70 72)"><rect x="8" y="62" width="124" height="20" rx="10" fill="${BGD}"/><rect x="8" y="62" width="124" height="20" rx="10" fill="${hatch(c, c.pick(3, 2.6, 2.2), 0, BG2)}"/>${strk('M18 62L122 62', BW, w.line)}${strk('M18 82L122 82', BG2, w.hair)}</g>`; },
+  // Eta Carinae: the Homunculus, two lobes from an eruption in the 1840s; the lobes in halftone, outlined, the skirt ruled across, the star a flat burst.
+  etacar: c => { const w = bw(c), G = 'translate(64 64) rotate(-50)'; let skirt = ''; for (let i = -3; i <= 3; i++) skirt += strk(`M${f(64 + 8 * Math.cos(40 * D) + i * 2)} ${f(64 + 8 * Math.sin(40 * D) - i * 2)}L${f(64 + 44 * Math.cos(40 * D) + i * 3)} ${f(64 + 44 * Math.sin(40 * D) - i * 3)}M${f(64 - 8 * Math.cos(40 * D) + i * 2)} ${f(64 - 8 * Math.sin(40 * D) - i * 2)}L${f(64 - 44 * Math.cos(40 * D) + i * 3)} ${f(64 - 44 * Math.sin(40 * D) - i * 3)}`, BG2, w.hair);
+    return skirt + `<g transform="${G}"><ellipse cy="-27" rx="22" ry="28" fill="${halftone(c, c.pick(3, 2.6, 2.2), 0.85, BW)}"/><ellipse cy="27" rx="22" ry="28" fill="${halftone(c, c.pick(3, 2.6, 2.2), 0.85, BW)}"/><ellipse cy="-27" rx="22" ry="28" fill="none" stroke="${ok(0.74, 0.11, 60)}" stroke-width="${f4(w.line)}"/><ellipse cy="27" rx="22" ry="28" fill="none" stroke="${ok(0.74, 0.11, 60)}" stroke-width="${f4(w.line)}"/></g>` + bstar(c, 64, 64, 28, [45, 135]); },
+  // Gaia BH1: a sunlike star circling a black hole that eats nothing; the hole a black disc in a white ring, background stars bent round it.
+  gaiabh1: c => { const r = rng(71), w = bw(c); let s = ''; for (let i = 0; i < c.pick(0, 14, 40); i++) { const x = 8 + r() * 112, y = 8 + r() * 112; if (Math.hypot(x - 90, y - 84) < 16 || Math.hypot(x - 38, y - 46) < 26) continue; const z = c.lw(0.6 + r() ** 3, 1); s += `<rect x="${f(x)}" y="${f(y)}" width="${f(z)}" height="${f(z)}" fill="${BG1}"/>`; }
+    return s + bsun(c, { cx: 38, cy: 46, R: 20, rings: 2, flare: 0, ink: ok(0.84, 0.13, 80) }) + strk('M38 46L90 84', BG2, w.hair, 1, ` stroke-dasharray="${f(c.lw(1.5, 2))} ${f(c.lw(2.5, 3))}"`)
+      + `<circle cx="90" cy="84" r="13" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/>` + strk('M78 80A13 13 0 0 1 86 72', BW, w.line) + strk('M101 90A13 13 0 0 1 96 96', BW, w.line) + `<circle cx="90" cy="84" r="7" fill="${BGD}" stroke="${BW}" stroke-width="${f4(w.line)}"/>`; },
   // WISE 0855: the coldest brown dwarf, lit by nothing; a dark world drawn only in hairline bands and a faint lit edge.
   wise: c => { const w = bw(c), S = sphere({ cx: 64, cy: 64, R: 44, lat0: 6 }); let s = `<circle cx="64" cy="64" r="44" fill="${BGD}" stroke="${BG1}" stroke-width="${f4(w.line)}"/>`;
     for (const [la, k] of [[-40, 0], [-24, 1], [-10, 0], [6, 1], [20, 0], [36, 1], [52, 0]]) s += strk(S.line(Array.from({ length: 61 }, (_, i) => [la, -90 + i * 3])), k ? BG1 : BG2, k ? w.line : w.hair);

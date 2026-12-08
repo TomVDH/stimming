@@ -58,3 +58,4 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 - [x] Star Chart batch 3: Arcturus, Polaris, Hubble V1, Rigel, Mira
 - [x] Star Chart batch 4: R Leporis, Thorne-Zytkow, VY CMa, WOH G64, Stephenson 2-18
 - [x] Star Chart batch 5: WISE 0855, Luhman 16, T Tauri, Beta Lyrae, VFTS 352
+- [x] Star Chart batch 6: WR 124, WR 140, Epsilon Aurigae, Eta Carinae, Gaia BH1; long spikes keep a slim width
