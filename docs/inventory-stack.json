@@ -1,5 +1,5 @@
 {
- "date": "2026-12-07",
+ "date": "2026-12-08",
  "bands": {
   "recommendedMB": 2.5,
   "comfortableMB": 5,
@@ -46,25 +46,25 @@
    "wayback.js",
    "toys.json"
   ],
-  "bytes": 836738,
-  "gzip": 368357
+  "bytes": 1460660,
+  "gzip": 558016
  },
  "totals": {
-  "toys": 178,
+  "toys": 189,
   "bands": {
-   "recommended": 168,
-   "comfortable": 5,
-   "s-tier": 3,
-   "over": 2
+   "recommended": 176,
+   "comfortable": 7,
+   "over": 3,
+   "s-tier": 3
   },
   "libraries": {
-   "culori": 158,
-   "three": 76,
+   "culori": 168,
+   "three": 86,
    "tone": 16,
    "simplex-noise": 11,
-   "three/webgpu": 8,
-   "three/tsl": 8,
-   "gsap": 5,
+   "three/webgpu": 10,
+   "three/tsl": 10,
+   "gsap": 6,
    "js-yaml": 1,
    "zzfx": 1
   },
@@ -75,56 +75,64 @@
    "OES_texture_float_linear": 13,
    "WEBGL_lose_context": 9,
    "WEBGL_debug_renderer_info": 3,
-   "EXT_disjoint_timer_query_webgl2": 2,
+   "EXT_disjoint_timer_query_webgl2": 3,
    "EXT_texture_compression_rgtc": 1
   },
   "modules": {
-   "access.js": 178,
-   "annex-content.js": 178,
-   "annex-lorem.js": 178,
-   "annex.js": 178,
-   "control-inspect.js": 178,
-   "favicon.js": 178,
-   "gl.js": 178,
-   "glyphs.js": 178,
-   "intro.js": 178,
-   "mark.js": 178,
-   "menu/dial.js": 178,
-   "menu/icons/defs.js": 178,
-   "menu/icons/mount.js": 178,
-   "mobile.js": 178,
-   "motion.js": 178,
-   "pagefoot.js": 178,
-   "series/shots.js": 178,
-   "signal-core.js": 178,
-   "signal-tray.js": 178,
-   "signal.js": 178,
-   "stim.js": 178,
-   "ui-motion.js": 178,
-   "wayback.js": 178,
-   "flashguard.js": 104,
-   "detail.js": 71,
+   "access.js": 189,
+   "annex-content.js": 189,
+   "annex-lorem.js": 189,
+   "annex.js": 189,
+   "control-inspect.js": 189,
+   "favicon.js": 189,
+   "gl.js": 189,
+   "glyphs.js": 189,
+   "intro.js": 189,
+   "mark.js": 189,
+   "menu/dial.js": 189,
+   "menu/icons/defs.js": 189,
+   "menu/icons/mount.js": 189,
+   "mobile.js": 189,
+   "motion.js": 189,
+   "pagefoot.js": 189,
+   "series/shots.js": 189,
+   "signal-core.js": 189,
+   "signal-tray.js": 189,
+   "signal.js": 189,
+   "stim.js": 189,
+   "ui-motion.js": 189,
+   "wayback.js": 189,
+   "flashguard.js": 105,
+   "detail.js": 73,
    "glow.js": 45,
-   "flashguard-three.js": 42,
+   "flashguard-three.js": 43,
    "grade.js": 32,
    "output.js": 29,
-   "sky.js": 15,
+   "sky.js": 16,
    "flare.js": 13,
+   "smoke.js": 12,
    "glassrain.js": 11,
-   "smoke.js": 10,
    "water.js": 9,
+   "daytime.js": 9,
    "bokeh.js": 8,
    "glsl-prune.js": 7,
+   "weather.js": 7,
    "wetglass.js": 7,
-   "daytime.js": 7,
+   "precipfield.js": 7,
    "clouds.js": 5,
    "precip.js": 5,
-   "weather.js": 5,
    "environment.js": 4,
-   "precipfield.js": 4,
    "air.js": 4,
    "loadwatch.js": 3,
-   "volnoise.js": 2,
+   "devrows.js": 3,
+   "catalog/article.js": 3,
+   "catalog/card.js": 3,
+   "catalog/format.js": 3,
+   "catalog/marks.js": 3,
+   "catalog/veil.js": 3,
+   "volnoise.js": 3,
+   "cloudnoise.js": 2,
+   "three-post.js": 2,
    "atmosphere.js": 2,
    "megacity/atmos.js": 2,
    "megacity/city.js": 2,
@@ -139,20 +147,21 @@
    "megacity/works.js": 2,
    "sunmoon.js": 2,
    "rocket.js": 2,
+   "catalog/rail.js": 2,
+   "probecam-tsl.js": 2,
+   "probecam.js": 2,
    "fire.js": 1,
-   "three-post.js": 1,
-   "devrows.js": 1,
+   "skybake.js": 1,
+   "clouddeck.js": 1,
    "edgecity/city.js": 1,
    "edgecity/models.js": 1,
    "edgecity/web.js": 1,
    "gobo.js": 1,
-   "catalog/article.js": 1,
-   "catalog/card.js": 1,
    "catalog/clock.js": 1,
-   "catalog/format.js": 1,
-   "catalog/rail.js": 1,
+   "probeui.js": 1,
    "cars.js": 1,
    "megacity/near/block.js": 1,
+   "megacity/near/cones.js": 1,
    "megacity/near/facade.js": 1,
    "megacity/near/lot.js": 1,
    "megacity/near/street.js": 1,
@@ -162,14 +171,14 @@
   "handRolled": {
    "output.js": 50,
    "gl.js": 42,
-   "stim.js oklchLinear()": 36,
+   "stim.js oklchLinear()": 37,
    "stim.js whenVisible()": 33,
    "sky.js": 26,
-   "smoke.js / fire.js": 16,
+   "smoke.js / fire.js": 17,
    "stim.js fitCanvas()/pixelRatio()": 15,
    "daytime.js": 9,
+   "precip.js / precipfield.js": 5,
    "flashguard.js": 5,
-   "precip.js / precipfield.js": 4,
    "water.js": 4,
    "glow.js bloomChain": 4,
    "bokeh.js": 4,
@@ -177,42 +186,42 @@
    "flare.js": 1
   },
   "gaps": {
-   "voices.js (synth voices)": 117,
-   "pointer.js (tap, drag, hold)": 106,
-   "noise.js (GLSL noise)": 90,
-   "dispose kit (three.js leave)": 72,
-   "bloomPass (three.js bloom)": 49,
-   "composer (three.js post)": 44,
-   "envmap (three.js room light)": 34,
+   "voices.js (synth voices)": 119,
+   "pointer.js (tap, drag, hold)": 111,
+   "noise.js (GLSL noise)": 96,
+   "dispose kit (three.js leave)": 82,
+   "bloomPass (three.js bloom)": 51,
+   "composer (three.js post)": 45,
+   "envmap (three.js room light)": 43,
+   "fluid.js (grid fluid solver)": 33,
    "sdf.js (shape helpers)": 31,
-   "fluid.js (grid fluid solver)": 31,
    "pbr (Fresnel, GGX)": 16,
    "volume kit (3D grid fluid on an atlas)": 16,
    "sample loader (sound files)": 7,
    "bicubic bloom (B-spline upsample)": 5,
-   "orbit rig (three.js camera)": 2
+   "orbit rig (three.js camera)": 3
   },
   "addons": {
-   "postprocessing/EffectComposer": 43,
-   "postprocessing/UnrealBloomPass": 43,
-   "postprocessing/ShaderPass": 41,
-   "postprocessing/RenderPass": 40,
-   "postprocessing/OutputPass": 39,
-   "utils/BufferGeometryUtils": 23,
-   "geometries/RoundedBoxGeometry": 18,
-   "environments/RoomEnvironment": 17,
+   "postprocessing/EffectComposer": 44,
+   "postprocessing/UnrealBloomPass": 44,
+   "postprocessing/ShaderPass": 42,
+   "postprocessing/RenderPass": 41,
+   "postprocessing/OutputPass": 40,
+   "utils/BufferGeometryUtils": 25,
+   "environments/RoomEnvironment": 23,
+   "geometries/RoundedBoxGeometry": 22,
    "postprocessing/Pass": 12,
-   "tsl/display/BloomNode": 5,
-   "tsl/math/curlNoise": 5,
+   "tsl/display/BloomNode": 6,
+   "tsl/math/curlNoise": 6,
+   "tsl/display/GaussianBlurNode": 4,
    "objects/Reflector": 4,
-   "tsl/display/GaussianBlurNode": 3,
+   "controls/OrbitControls": 3,
+   "loaders/GLTFLoader": 3,
+   "shaders/CopyShader": 2,
    "capabilities/WebGPU": 2,
-   "controls/OrbitControls": 2,
-   "loaders/GLTFLoader": 2,
    "math/MeshSurfaceSampler": 2,
    "lights/RectAreaLightUniformsLib": 2,
    "postprocessing/GTAOPass": 2,
-   "shaders/CopyShader": 1,
    "tsl/display/AfterImageNode": 1,
    "controls/DragControls": 1,
    "math/ImprovedNoise": 1,
@@ -220,6 +229,7 @@
    "lines/LineGeometry": 1,
    "lines/LineMaterial": 1,
    "shaders/FXAAShader": 1,
+   "libs/meshopt_decoder.module": 1,
    "shaders/BokehShader2": 1,
    "loaders/RGBELoader": 1
   }
@@ -730,8 +740,8 @@
    "size": {
     "own": 103549,
     "ownGzip": 33152,
-    "sharedExtra": 1131,
-    "total": 104680,
+    "sharedExtra": 2120,
+    "total": 105669,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -833,19 +843,23 @@
    "number": 7,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 119260,
-    "ownGzip": 38946,
+    "own": 109037,
+    "ownGzip": 33644,
     "sharedExtra": 1667,
-    "total": 120927,
+    "total": 110704,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      100397
+     ],
+     [
       "index.html",
-      119257
+      8637
      ],
      [
       "annex.json",
@@ -907,8 +921,8 @@
     {
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
-     "file": "prism/index.html",
-     "line": 2386,
+     "file": "prism/src/main.ts",
+     "line": 2310,
      "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\n// Long gaps between close frames drop the pixel ratio."
     }
    ],
@@ -919,8 +933,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "prism/index.html",
-     "line": 136,
+     "file": "prism/src/main.ts",
+     "line": 5,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
@@ -1357,19 +1371,23 @@
    "number": 12,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 123210,
-    "ownGzip": 41662,
+    "own": 110456,
+    "ownGzip": 34940,
     "sharedExtra": 1569,
-    "total": 124779,
+    "total": 112025,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      106686
+     ],
+     [
       "index.html",
-      123207
+      3767
      ],
      [
       "annex.json",
@@ -1430,16 +1448,16 @@
     {
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
-     "file": "soap/index.html",
-     "line": 2579,
-     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
+     "file": "soap/src/main.ts",
+     "line": 2582,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms: number) {"
     },
     {
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
-     "file": "soap/index.html",
+     "file": "soap/src/main.ts",
      "line": 75,
-     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
+     "code": "function lin(L: number, C: number, h: number): Vec3 {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -1459,12 +1477,12 @@
    "number": 13,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 340222,
-    "ownGzip": 248377,
+    "own": 328053,
+    "ownGzip": 242115,
     "sharedExtra": 11096,
-    "total": 351318,
+    "total": 339149,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -1474,8 +1492,12 @@
       202938
      ],
      [
+      "dist/main.js",
+      120790
+     ],
+     [
       "index.html",
-      137281
+      4322
      ],
      [
       "annex.json",
@@ -1545,16 +1567,16 @@
     {
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
-     "file": "glass/index.html",
-     "line": 2524,
+     "file": "glass/src/main.ts",
+     "line": 2492,
      "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\n// Use sets the city drifting for a while."
     },
     {
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
-     "file": "glass/index.html",
-     "line": 1632,
-     "code": "const lin = (L, C, h, k = 1) => linFit(L, C, h).map(v => v * k);\nlet cseed = 11;\nconst crand = () => (cseed = (cseed * 16807) % 2147483647) / 2147483647;"
+     "file": "glass/src/main.ts",
+     "line": 1600,
+     "code": "const lin = (L: number, C: number, h: number, k = 1): Vec3 => linFit(L, C, h).map(v => v * k) as Vec3;\nlet cseed = 11;\nconst crand = () => (cseed = (cseed * 16807) % 2147483647) / 2147483647;"
     }
    ],
    "gaps": [
@@ -1568,8 +1590,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "glass/index.html",
-     "line": 2668,
+     "file": "glass/src/main.ts",
+     "line": 2636,
      "values": {
       "via": "flashguard-three"
      }
@@ -1586,19 +1608,23 @@
    "number": 15,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 55146,
-    "ownGzip": 19883,
+    "own": 52179,
+    "ownGzip": 18243,
     "sharedExtra": 7679,
-    "total": 62825,
+    "total": 59858,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      46942
+     ],
+     [
       "index.html",
-      55143
+      5234
      ],
      [
       "annex.json",
@@ -1659,29 +1685,29 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "chladni/index.html",
-     "line": 751,
-     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+     "file": "chladni/src/main.ts",
+     "line": 663,
+     "code": "const s = gl.createShader(type)!;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
-     "file": "chladni/index.html",
-     "line": 1042,
-     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(now) {"
+     "file": "chladni/src/main.ts",
+     "line": 954,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(now: number) {"
     },
     {
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
-     "file": "chladni/index.html",
-     "line": 170,
-     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
+     "file": "chladni/src/main.ts",
+     "line": 76,
+     "code": "function lin(L: number, C: number, h: number) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     },
     {
      "module": "output.js",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "chladni/index.html",
-     "line": 449,
+     "file": "chladni/src/main.ts",
+     "line": 357,
      "code": "vec3 knee(vec3 c) { return mix(c, 0.8 + 0.2 * (1.0 - exp(-(c - 0.8) * 5.0)), step(0.8, c)); }\nvec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);"
     }
    ],
@@ -1703,19 +1729,23 @@
    "number": 16,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 50999,
-    "ownGzip": 18966,
+    "own": 44298,
+    "ownGzip": 15760,
     "sharedExtra": 1240,
-    "total": 52239,
+    "total": 45538,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      39446
+     ],
+     [
       "index.html",
-      50996
+      4849
      ],
      [
       "annex.json",
@@ -1774,9 +1804,9 @@
     {
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
-     "file": "pendulum/index.html",
-     "line": 419,
-     "code": "function lin(L, C, h) {\nconst a = C * Math.cos((h * Math.PI) / 180), b = C * Math.sin((h * Math.PI) / 180);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
+     "file": "pendulum/src/main.ts",
+     "line": 346,
+     "code": "function lin(L: number, C: number, h: number): Vec3Tuple {\nconst a = C * Math.cos((h * Math.PI) / 180), b = C * Math.sin((h * Math.PI) / 180);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -1796,19 +1826,23 @@
    "number": 17,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 108697,
-    "ownGzip": 37768,
+    "own": 99972,
+    "ownGzip": 33531,
     "sharedExtra": 706,
-    "total": 109403,
+    "total": 100678,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      95822
+     ],
+     [
       "index.html",
-      108694
+      4147
      ],
      [
       "annex.json",
@@ -1872,43 +1906,43 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "pool/index.html",
-     "line": 1355,
-     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+     "file": "pool/src/main.ts",
+     "line": 1326,
+     "code": "const s = gl.createShader(type);\nif (!s) throw new Error('shader failed');\ngl.shaderSource(s, src);"
     },
     {
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
-     "file": "pool/index.html",
-     "line": 2341,
+     "file": "pool/src/main.ts",
+     "line": 2322,
      "code": "const run = ready && onScreen && !document.hidden;\nif (run === running) return;\nrunning = run;"
     },
     {
      "module": "output.js",
      "note": "copies an ACES curve in GLSL",
-     "file": "pool/index.html",
-     "line": 731,
+     "file": "pool/src/main.ts",
+     "line": 690,
      "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }`;\nconst HEAD = `#version 300 es"
     },
     {
      "module": "water.js",
      "note": "copies a swell or Gerstner wave",
-     "file": "pool/index.html",
-     "line": 530,
+     "file": "pool/src/main.ts",
+     "line": 489,
      "code": "vec3 swell(vec2 p) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 6; i++) {"
     },
     {
      "module": "output.js",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "pool/index.html",
-     "line": 732,
+     "file": "pool/src/main.ts",
+     "line": 691,
      "code": "vec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }`;\nconst HEAD = `#version 300 es\nprecision highp float;"
     },
     {
      "module": "sky.js",
      "note": "draws its own sky or stars",
-     "file": "pool/index.html",
-     "line": 953,
+     "file": "pool/src/main.ts",
+     "line": 912,
      "code": "vec3 sky(vec3 d) {\nfloat up = pow(clamp(d.y, 0.0, 1.0), 0.55);\nvec3 day = mix(HOR, ZEN, up) + HALO * pow(max(dot(d, uSun), 0.0), 7.0) * 0.5;"
     }
    ],
@@ -2028,12 +2062,12 @@
    "number": 19,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 32905663,
-    "ownGzip": 32740069,
+    "own": 32888257,
+    "ownGzip": 32731105,
     "sharedExtra": 3791,
-    "total": 32909454,
+    "total": 32892048,
     "band": "over",
     "legacy": 0,
     "dev": 0,
@@ -2110,9 +2144,9 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "scope/index.html",
-     "line": 2011,
-     "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+     "file": "scope/src/main.ts",
+     "line": 1988,
+     "code": "const sh = gl.createShader(type)!; gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
    "gaps": [
@@ -2123,8 +2157,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "scope/index.html",
-     "line": 88,
+     "file": "scope/src/main.ts",
+     "line": 2,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 3
@@ -2273,19 +2307,23 @@
    "number": 21,
    "renderer": "three",
    "webgpu": true,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 69063,
-    "ownGzip": 21998,
+    "own": 59388,
+    "ownGzip": 17617,
     "sharedExtra": 33114,
-    "total": 102177,
+    "total": 92502,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      54647
+     ],
+     [
       "index.html",
-      69060
+      4738
      ],
      [
       "annex.json",
@@ -2354,6 +2392,7 @@
    },
    "handRolled": [],
    "gaps": [
+    "noise.js (GLSL noise)",
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
     "dispose kit (three.js leave)"
@@ -2483,27 +2522,31 @@
    "number": 23,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 300932,
-    "ownGzip": 83813,
+    "own": 841600,
+    "ownGzip": 234972,
     "sharedExtra": 3432,
-    "total": 304364,
+    "total": 845032,
     "band": "recommended",
     "legacy": 0,
-    "dev": 142913,
+    "dev": 147520,
     "top": [
      [
       "channels.js",
+      436146
+     ],
+     [
+      "channels-classic.js",
       180087
      ],
      [
-      "index.html",
-      120842
+      "dist/main.js",
+      142817
      ],
      [
-      "annex.json",
-      3
+      "dist/viewer.js",
+      77598
      ]
     ]
    },
@@ -2513,17 +2556,21 @@
    ],
    "three": "0.170.0",
    "addons": [
+    "controls/OrbitControls",
     "environments/RoomEnvironment",
     "geometries/RoundedBoxGeometry",
     "postprocessing/EffectComposer",
     "postprocessing/RenderPass",
     "postprocessing/ShaderPass",
     "postprocessing/UnrealBloomPass",
+    "shaders/CopyShader",
     "utils/BufferGeometryUtils"
    ],
    "offPin": [],
    "otherCdn": [],
-   "extensions": [],
+   "extensions": [
+    "EXT_disjoint_timer_query_webgl2"
+   ],
    "shared": {
     "direct": [
      "stim.css",
@@ -2569,23 +2616,25 @@
     {
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
-     "file": "tvtree/index.html",
-     "line": 2142,
-     "code": "const v = ready && onScreen && !document.hidden;\nif (v === visible) return;\nvisible = v;"
+     "file": "tvtree/src/loop.ts",
+     "line": 95,
+     "code": "const v = state.ready && state.onScreen && !document.hidden;\nif (v === state.visible) return;\nstate.visible = v;"
     },
     {
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
-     "file": "tvtree/index.html",
-     "line": 114,
-     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
+     "file": "tvtree/src/colour.ts",
+     "line": 5,
+     "code": "function lin(L: number, C: number, h: number): Vec3 {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
     "noise.js (GLSL noise)",
+    "pointer.js (tap, drag, hold)",
     "voices.js (synth voices)",
     "bloomPass (three.js bloom)",
     "envmap (three.js room light)",
+    "orbit rig (three.js camera)",
     "composer (three.js post)",
     "sdf.js (shape helpers)",
     "dispose kit (three.js leave)"
@@ -2593,8 +2642,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "tvtree/index.html",
-     "line": 2482,
+     "file": "tvtree/src/view/render.ts",
+     "line": 4,
      "values": {
       "via": "flashguard-three"
      }
@@ -2711,19 +2760,23 @@
    "number": 25,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 55240,
-    "ownGzip": 19975,
+    "own": 50875,
+    "ownGzip": 17671,
     "sharedExtra": 1232,
-    "total": 56472,
+    "total": 52107,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      47411
+     ],
+     [
       "index.html",
-      55237
+      3461
      ],
      [
       "annex.json",
@@ -2784,8 +2837,8 @@
     {
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
-     "file": "bubbles/index.html",
-     "line": 1065,
+     "file": "bubbles/src/main.ts",
+     "line": 1011,
      "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction still() {"
     }
    ],
@@ -3361,19 +3414,23 @@
    "number": 31,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 33371,
-    "ownGzip": 12651,
+    "own": 30006,
+    "ownGzip": 10968,
     "sharedExtra": 0,
-    "total": 33371,
+    "total": 30006,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      26814
+     ],
+     [
       "index.html",
-      33368
+      3189
      ],
      [
       "annex.json",
@@ -3430,9 +3487,9 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "chamber/index.html",
-     "line": 280,
-     "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+     "file": "chamber/src/main.ts",
+     "line": 213,
+     "code": "const sh = gl.createShader(type) as WebGLShader; gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
    "gaps": [
@@ -3453,19 +3510,23 @@
    "number": 32,
    "renderer": "three",
    "webgpu": true,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 51006,
-    "ownGzip": 16834,
+    "own": 41610,
+    "ownGzip": 12658,
     "sharedExtra": 0,
-    "total": 51006,
+    "total": 41610,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      37971
+     ],
+     [
       "index.html",
-      51003
+      3636
      ],
      [
       "annex.json",
@@ -3524,9 +3585,9 @@
     {
      "module": "smoke.js / fire.js",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "ink/index.html",
-     "line": 722,
-     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]) => {\nconst g2 = g.mul(g);"
+     "file": "ink/src/main.ts",
+     "line": 679,
+     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]: [TSLNode, TSLNode]) => {\nconst g2 = g.mul(g);"
     }
    ],
    "gaps": [
@@ -3546,12 +3607,12 @@
    "number": 33,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 2840463,
-    "ownGzip": 2613138,
-    "sharedExtra": 6835,
-    "total": 2847298,
+    "own": 2795036,
+    "ownGzip": 2590745,
+    "sharedExtra": 15491,
+    "total": 2810527,
     "band": "comfortable",
     "legacy": 0,
     "dev": 0,
@@ -3565,8 +3626,8 @@
       478629
      ],
      [
-      "shader.js",
-      168744
+      "dist/main.js",
+      299281
      ],
      [
       "van-coast.png",
@@ -3594,6 +3655,8 @@
      "stim.js",
      "intro.js",
      "glassrain.js",
+     "skybake.js",
+     "cloudnoise.js",
      "emblems/window.svg"
     ],
     "modules": [
@@ -3601,6 +3664,7 @@
      "annex-content.js",
      "annex-lorem.js",
      "annex.js",
+     "cloudnoise.js",
      "control-inspect.js",
      "favicon.js",
      "gl.js",
@@ -3618,6 +3682,7 @@
      "signal-core.js",
      "signal-tray.js",
      "signal.js",
+     "skybake.js",
      "stim.js",
      "ui-motion.js",
      "wayback.js"
@@ -3629,45 +3694,38 @@
    },
    "handRolled": [
     {
-     "module": "sky.js",
-     "note": "copies Rayleigh or Mie sky maths",
-     "file": "window/sky.js",
-     "line": 2,
-     "code": "// Rayleigh, Mie and ozone; the Earth casts its shadow into the air.\n// The bake runs in JS, once per light change, into two float tables.\n// L holds the light scattered toward the eye along each view ray."
-    },
-    {
      "module": "smoke.js / fire.js",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "window/shader.js",
-     "line": 1347,
+     "file": "window/src/shader.ts",
+     "line": 1352,
      "code": "// Two Henyey-Greenstein lobes: a strong forward one and a soft back one.\nfloat hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }"
     },
     {
      "module": "precip.js / precipfield.js",
      "note": "draws its own rain or snow",
-     "file": "window/shader.js",
-     "line": 2766,
+     "file": "window/src/shader.ts",
+     "line": 2771,
      "code": "float rainStreaks(vec2 px, float amt) {\nif (amt <= 0.05) return 0.0;\nvec2 q = px / uDpr;"
     },
     {
      "module": "flare.js",
      "note": "draws its own lens flare",
-     "file": "window/shader.js",
-     "line": 3016,
+     "file": "window/src/shader.ts",
+     "line": 3021,
      "code": "vec3 ghosts(vec2 px) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 10; i++) {"
     },
     {
      "module": "sky.js",
      "note": "draws its own sky or stars",
-     "file": "window/shader.js",
-     "line": 2654,
+     "file": "window/src/shader.ts",
+     "line": 2659,
      "code": "vec3 stars(vec3 d) {\nvec2 sp = vec2(atan(d.x, d.z) * 160.0, d.y * 160.0);\nvec2 si = floor(sp), sf = fract(sp) - 0.5;"
     },
     {
      "module": "smoke.js / fire.js",
      "note": "defines its own hg() phase",
-     "file": "window/shader.js",
-     "line": 1348,
+     "file": "window/src/shader.ts",
+     "line": 1353,
      "code": "float hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }\n// Light scattered many times leaves a thick cloud evenly in all directions."
     }
    ],
@@ -3806,19 +3864,23 @@
    "number": 35,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 63782,
-    "ownGzip": 21817,
+    "own": 58039,
+    "ownGzip": 19104,
     "sharedExtra": 48965,
-    "total": 112747,
+    "total": 107004,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      54664
+     ],
+     [
       "index.html",
-      63779
+      3372
      ],
      [
       "annex.json",
@@ -3881,29 +3943,29 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "vortex/index.html",
-     "line": 826,
-     "code": "const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };\nconst p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);\ngl.attachShader(p, v);"
+     "file": "vortex/src/main.ts",
+     "line": 776,
+     "code": "const sh = (type: number, src: string) => { const s = gl.createShader(type) as WebGLShader; gl.shaderSource(s, src); gl.compileShader(s); re\nconst p = gl.createProgram() as WebGLProgram, v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);\ngl.attachShader(p, v);"
     },
     {
      "module": "output.js",
      "note": "copies an ACES curve in GLSL",
-     "file": "vortex/index.html",
-     "line": 807,
+     "file": "vortex/src/main.ts",
+     "line": 757,
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nfloat hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid main() {"
     },
     {
      "module": "smoke.js / fire.js",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "vortex/index.html",
-     "line": 352,
+     "file": "vortex/src/main.ts",
+     "line": 302,
      "code": "// Henyey-Greenstein phase, normalized to 1 at g = 0.\nconst PHASE = `\nfloat hg(float c, float g) {"
     },
     {
      "module": "smoke.js / fire.js",
      "note": "defines its own hg() phase",
-     "file": "vortex/index.html",
-     "line": 354,
+     "file": "vortex/src/main.ts",
+     "line": 304,
      "code": "float hg(float c, float g) {\nfloat d = 1.0 + g * g - 2.0 * g * c;\nreturn (1.0 - g * g) / (d * sqrt(d));"
     }
    ],
@@ -3916,8 +3978,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "vortex/index.html",
-     "line": 72,
+     "file": "vortex/src/main.ts",
+     "line": 3,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
@@ -4068,19 +4130,19 @@
    "number": 37,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 655960,
-    "ownGzip": 531499,
+    "own": 636144,
+    "ownGzip": 522286,
     "sharedExtra": 14781,
-    "total": 670741,
+    "total": 650925,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
-      "index.html",
-      185074
+      "dist/main.js",
+      159776
      ],
      [
       "sfx/cake.mp3",
@@ -4159,15 +4221,15 @@
     {
      "module": "precip.js / precipfield.js",
      "note": "draws its own rain or snow",
-     "file": "fireworks/index.html",
-     "line": 208,
+     "file": "fireworks/src/main.ts",
+     "line": 151,
      "code": "// Snowfall follows the cloud: none under a clear sky.\nconst snowAmt = { value: 0 };\n// The island's night is colder and brighter: moonlight on snow."
     },
     {
      "module": "sky.js",
      "note": "draws its own sky or stars",
-     "file": "fireworks/index.html",
-     "line": 342,
+     "file": "fireworks/src/main.ts",
+     "line": 285,
      "code": "vec3 k2sky(vec3 dir) {\nfloat up = max(dir.y, 0.0);\nvec3 col = vec3(0.0016, 0.0021, 0.0045) + uCool * 0.016 * exp(-up * 9.0);"
     }
    ],
@@ -4183,8 +4245,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "fireworks/index.html",
-     "line": 98,
+     "file": "fireworks/src/main.ts",
+     "line": 6,
      "values": {
       "via": "flashguard-three"
      }
@@ -4201,31 +4263,31 @@
    "number": 39,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 206999,
-    "ownGzip": 66477,
+    "own": 187402,
+    "ownGzip": 56947,
     "sharedExtra": 4842,
-    "total": 211841,
+    "total": 192244,
     "band": "recommended",
     "legacy": 0,
     "dev": 72678,
     "top": [
      [
-      "index.html",
-      192398
+      "dist/main.js",
+      167120
      ],
      [
       "figures.js",
       14393
      ],
      [
-      "annex.json",
-      190
+      "index.html",
+      5681
      ],
      [
-      "voices/voices.json",
-      18
+      "annex.json",
+      190
      ]
     ]
    },
@@ -4287,8 +4349,8 @@
     {
      "module": "flashguard.js",
      "note": "scrubs NaN or Inf in its own code",
-     "file": "frietkot/index.html",
-     "line": 3228,
+     "file": "frietkot/src/main.ts",
+     "line": 3197,
      "code": "if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0);\nfloat z = lin(vUv);\nif (z < 30.0) {"
     }
    ],
@@ -4314,13 +4376,13 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 2014461,
-    "ownGzip": 1541882,
+    "own": 2014468,
+    "ownGzip": 1541890,
     "sharedExtra": 22584,
-    "total": 2037045,
+    "total": 2037052,
     "band": "recommended",
     "legacy": 0,
-    "dev": 98414,
+    "dev": 98417,
     "top": [
      [
       "shot.mp3",
@@ -4548,13 +4610,13 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 7669747,
-    "ownGzip": 7331416,
+    "own": 7672905,
+    "ownGzip": 7332456,
     "sharedExtra": 15797,
-    "total": 7685544,
+    "total": 7688702,
     "band": "s-tier",
     "legacy": 0,
-    "dev": 2913915,
+    "dev": 2915006,
     "top": [
      [
       "woods.png",
@@ -4635,7 +4697,7 @@
      "module": "sky.js",
      "note": "draws its own sky or stars",
      "file": "trainride/src/sky/haze.ts",
-     "line": 19,
+     "line": 34,
      "code": "vec3 skyCol(vec3 d) {\nfloat up = max(d.y, 0.0);\n// Night: deep blue, a glow round the moon, a far town low on the left."
     }
    ],
@@ -4766,19 +4828,23 @@
    "number": 45,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 48973,
-    "ownGzip": 17643,
+    "own": 44625,
+    "ownGzip": 16016,
     "sharedExtra": 19735,
-    "total": 68708,
+    "total": 64360,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      39574
+     ],
+     [
       "index.html",
-      48970
+      5048
      ],
      [
       "annex.json",
@@ -4844,9 +4910,9 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "meshball/index.html",
-     "line": 158,
-     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+     "file": "meshball/src/main.ts",
+     "line": 89,
+     "code": "const s = gl.createShader(type) as WebGLShader;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     }
    ],
    "gaps": [
@@ -4856,8 +4922,8 @@
    "sites": [
     {
      "module": "glow",
-     "file": "meshball/index.html",
-     "line": 962,
+     "file": "meshball/src/main.ts",
+     "line": 895,
      "values": {
       "threshold": {
        "expr": "hdrOK ? 1.0 : 0.8"
@@ -4869,8 +4935,8 @@
     },
     {
      "module": "grade",
-     "file": "meshball/index.html",
-     "line": 518,
+     "file": "meshball/src/main.ts",
+     "line": 449,
      "values": {
       "tint": [
        0,
@@ -4884,15 +4950,15 @@
     },
     {
      "module": "guard",
-     "file": "meshball/index.html",
-     "line": 523,
+     "file": "meshball/src/main.ts",
+     "line": 454,
      "values": {
       "via": "bloomChain"
      }
     },
     {
      "module": "output",
-     "file": "meshball/index.html",
+     "file": "meshball/src/main.ts",
      "line": 0,
      "values": {
       "curve": "parts",
@@ -5068,19 +5134,23 @@
    "number": 47,
    "renderer": "three",
    "webgpu": true,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 95971,
-    "ownGzip": 31935,
+    "own": 76192,
+    "ownGzip": 23258,
     "sharedExtra": 0,
-    "total": 95971,
+    "total": 76192,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      72331
+     ],
+     [
       "index.html",
-      95968
+      3858
      ],
      [
       "annex.json",
@@ -5141,9 +5211,9 @@
     {
      "module": "flashguard.js",
      "note": "scrubs NaN or Inf in its own code",
-     "file": "spark/index.html",
-     "line": 1522,
-     "code": "const fgCh = (x) => TSL.select(TSL.floatBitsToUint(x).bitAnd(TSL.uint(0x7fffffff)).greaterThan(TSL.uint(0x7f800000)),\nTSL.float(0), TSL.clamp(x, 0, 60000));\nconst fgSafe = (c) => vec3(fgCh(c.x), fgCh(c.y), fgCh(c.z));"
+     "file": "spark/src/main.ts",
+     "line": 1485,
+     "code": "const fgCh = (x: NodeRepresentation) => TSL.select((TSL as unknown as { floatBitsToUint: typeof TSL.uint }).floatBitsToUint(x).bitAnd(TSL.ui\nTSL.float(0), TSL.clamp(x, 0, 60000));\nconst fgSafe = (c: TSLNode) => vec3(fgCh(c.x), fgCh(c.y), fgCh(c.z));"
     }
    ],
    "gaps": [
@@ -5425,19 +5495,23 @@
    "number": 50,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 58666,
-    "ownGzip": 20201,
+    "own": 53501,
+    "ownGzip": 17916,
     "sharedExtra": 5563,
-    "total": 64229,
+    "total": 59064,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      48270
+     ],
+     [
       "index.html",
-      58663
+      5228
      ],
      [
       "annex.json",
@@ -5498,15 +5572,15 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "windtunnel/index.html",
-     "line": 153,
-     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+     "file": "windtunnel/src/main.ts",
+     "line": 77,
+     "code": "const s = gl.createShader(type)!;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "grade.js",
      "note": "grades or vignettes in its own shader",
-     "file": "windtunnel/index.html",
-     "line": 552,
+     "file": "windtunnel/src/main.ts",
+     "line": 476,
      "code": "float grain(vec2 p) {\nuvec2 q = uvec2(p);\nuint n = (q.x * 1597334677u) ^ (q.y * 3812015801u) ^ (uint(uFrame) * 2654435769u);"
     }
    ],
@@ -5517,8 +5591,8 @@
    "sites": [
     {
      "module": "output",
-     "file": "windtunnel/index.html",
-     "line": 604,
+     "file": "windtunnel/src/main.ts",
+     "line": 528,
      "values": {
       "curve": "ouFilm",
       "exposure": 1
@@ -5539,19 +5613,23 @@
    "number": 51,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 53571,
-    "ownGzip": 18069,
+    "own": 49716,
+    "ownGzip": 16488,
     "sharedExtra": 5563,
-    "total": 59134,
+    "total": 55279,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      43602
+     ],
+     [
       "index.html",
-      53568
+      6111
      ],
      [
       "annex.json",
@@ -5612,9 +5690,9 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "schlieren/index.html",
-     "line": 162,
-     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, text);\ngl.compileShader(s);"
+     "file": "schlieren/src/main.ts",
+     "line": 77,
+     "code": "const s = gl.createShader(type) as WebGLShader;\ngl.shaderSource(s, text);\ngl.compileShader(s);"
     }
    ],
    "gaps": [
@@ -5625,7 +5703,7 @@
    "sites": [
     {
      "module": "output",
-     "file": "schlieren/index.html",
+     "file": "schlieren/src/main.ts",
      "line": 0,
      "values": {
       "curve": "parts",
@@ -5651,19 +5729,23 @@
    "number": 52,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 56845,
-    "ownGzip": 19881,
+    "own": 51488,
+    "ownGzip": 17305,
     "sharedExtra": 1018,
-    "total": 57863,
+    "total": 52506,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      48591
+     ],
+     [
       "index.html",
-      56842
+      2894
      ],
      [
       "annex.json",
@@ -5724,29 +5806,29 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "lichtenberg/index.html",
-     "line": 686,
-     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+     "file": "lichtenberg/src/main.ts",
+     "line": 635,
+     "code": "const s = gl.createShader(type)!;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "output.js",
      "note": "copies an ACES curve in GLSL",
-     "file": "lichtenberg/index.html",
-     "line": 568,
+     "file": "lichtenberg/src/main.ts",
+     "line": 517,
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvec4 charAt(vec2 b) { return b.x < uSweep ? vec4(0.0) : texture(uCharT, texAt(b)); }"
     },
     {
      "module": "glow.js bloomChain",
      "note": "builds its own bloom (raw WebGL2)",
-     "file": "lichtenberg/index.html",
-     "line": 1000,
+     "file": "lichtenberg/src/main.ts",
+     "line": 949,
      "code": "function bloomPass() {\nconst d = P.down;\ngl.useProgram(d.p);"
     },
     {
      "module": "output.js",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "lichtenberg/index.html",
-     "line": 569,
+     "file": "lichtenberg/src/main.ts",
+     "line": 518,
      "code": "vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvec4 charAt(vec2 b) { return b.x < uSweep ? vec4(0.0) : texture(uCharT, texAt(b)); }\n// The burn's depth: the char core cuts deepest, the scorch a little."
     }
    ],
@@ -5757,8 +5839,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "lichtenberg/index.html",
-     "line": 68,
+     "file": "lichtenberg/src/main.ts",
+     "line": 3,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
@@ -5776,19 +5858,23 @@
    "number": 53,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 57492,
-    "ownGzip": 20353,
+    "own": 53003,
+    "ownGzip": 18082,
     "sharedExtra": 19735,
-    "total": 77227,
+    "total": 72738,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      47491
+     ],
+     [
       "index.html",
-      57489
+      5509
      ],
      [
       "annex.json",
@@ -5854,16 +5940,9 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "steelwool/index.html",
-     "line": 159,
-     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
-    },
-    {
-     "module": "stim.js oklchLinear()",
-     "note": "copies the sRGB to linear lin()",
-     "file": "steelwool/index.html",
-     "line": 208,
-     "code": "const lin = t => linFit(t[0], t[1], t[2]);\nconst flat = list => new Float32Array(list.flatMap(lin));\n"
+     "file": "steelwool/src/main.ts",
+     "line": 72,
+     "code": "const s = gl.createShader(type) as WebGLShader;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     }
    ],
    "gaps": [
@@ -5874,8 +5953,8 @@
    "sites": [
     {
      "module": "glow",
-     "file": "steelwool/index.html",
-     "line": 1020,
+     "file": "steelwool/src/main.ts",
+     "line": 937,
      "values": {
       "threshold": 1,
       "cap": 16,
@@ -5886,8 +5965,8 @@
     },
     {
      "module": "grade",
-     "file": "steelwool/index.html",
-     "line": 690,
+     "file": "steelwool/src/main.ts",
+     "line": 607,
      "values": {
       "tint": {
        "expr": "uTint"
@@ -5899,8 +5978,8 @@
     },
     {
      "module": "output",
-     "file": "steelwool/index.html",
-     "line": 691,
+     "file": "steelwool/src/main.ts",
+     "line": 608,
      "values": {
       "curve": "ouFilm",
       "exposure": {
@@ -5910,8 +5989,8 @@
     },
     {
      "module": "guard",
-     "file": "steelwool/index.html",
-     "line": 696,
+     "file": "steelwool/src/main.ts",
+     "line": 613,
      "values": {
       "via": "bloomChain"
      }
@@ -5931,12 +6010,12 @@
    "number": 55,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 939393,
-    "ownGzip": 340220,
+    "own": 927451,
+    "ownGzip": 333712,
     "sharedExtra": 1018,
-    "total": 940411,
+    "total": 928469,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -5946,8 +6025,12 @@
       799603
      ],
      [
+      "dist/main.js",
+      120152
+     ],
+     [
       "index.html",
-      139790
+      7696
      ]
     ]
    },
@@ -6014,8 +6097,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "motorway/index.html",
-     "line": 135,
+     "file": "motorway/src/main.ts",
+     "line": 10,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
@@ -6255,19 +6338,23 @@
    "number": 59,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 56712,
-    "ownGzip": 19803,
+    "own": 52822,
+    "ownGzip": 17757,
     "sharedExtra": 0,
-    "total": 56712,
+    "total": 52822,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      49951
+     ],
+     [
       "index.html",
-      56712
+      2871
      ]
     ]
    },
@@ -6286,8 +6373,8 @@
     "direct": [
      "stim.css",
      "intro.css",
-     "stim.js",
-     "intro.js"
+     "intro.js",
+     "stim.js"
     ],
     "modules": [
      "access.js",
@@ -6321,36 +6408,36 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "marble/index.html",
-     "line": 812,
-     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+     "file": "marble/src/main.ts",
+     "line": 772,
+     "code": "const s = gl.createShader(type)!;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
      "note": "reads devicePixelRatio itself",
-     "file": "marble/index.html",
-     "line": 1369,
+     "file": "marble/src/main.ts",
+     "line": 1330,
      "code": "const p = Math.min(devicePixelRatio || 1, 2, Math.sqrt(1.4e6 / (w * h))) * QS[quality];\nconst cw = Math.round(w * p), ch = Math.round(h * p);\nif (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }"
     },
     {
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
-     "file": "marble/index.html",
-     "line": 1351,
+     "file": "marble/src/main.ts",
+     "line": 1312,
      "code": "const run = ready && onScreen && !document.hidden;\nif (run === running) return;\nrunning = run;"
     },
     {
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
-     "file": "marble/index.html",
-     "line": 85,
-     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
+     "file": "marble/src/main.ts",
+     "line": 33,
+     "code": "function lin(L: number, C: number, h: number) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     },
     {
      "module": "output.js",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "marble/index.html",
-     "line": 671,
+     "file": "marble/src/main.ts",
+     "line": 628,
      "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
     }
    ],
@@ -6371,19 +6458,23 @@
    "number": 60,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 96504,
-    "ownGzip": 32735,
+    "own": 89771,
+    "ownGzip": 29774,
     "sharedExtra": 19735,
-    "total": 116239,
+    "total": 109506,
     "band": "recommended",
     "legacy": 0,
     "dev": 97399,
     "top": [
      [
+      "dist/main.js",
+      83164
+     ],
+     [
       "index.html",
-      96504
+      6607
      ]
     ]
    },
@@ -6445,15 +6536,15 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "rupert/index.html",
-     "line": 150,
-     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+     "file": "rupert/src/main.ts",
+     "line": 70,
+     "code": "const s = gl.createShader(type)!;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "sky.js",
      "note": "draws its own sky or stars",
-     "file": "rupert/index.html",
-     "line": 536,
+     "file": "rupert/src/main.ts",
+     "line": 456,
      "code": "vec3 sky(vec3 ro, vec3 rd) { return wall(ro, rd) * (1.0 - DARK * uPolar); }\n// Light along a ray that leaves the glass or the steel.\n// It sees the floor or the studio."
     }
    ],
@@ -6465,8 +6556,8 @@
    "sites": [
     {
      "module": "glow",
-     "file": "rupert/index.html",
-     "line": 1835,
+     "file": "rupert/src/main.ts",
+     "line": 1756,
      "values": {
       "threshold": 1,
       "levels": {
@@ -6476,8 +6567,8 @@
     },
     {
      "module": "grade",
-     "file": "rupert/index.html",
-     "line": 1151,
+     "file": "rupert/src/main.ts",
+     "line": 1071,
      "values": {
       "tint": [
        0.0012,
@@ -6495,8 +6586,8 @@
     },
     {
      "module": "output",
-     "file": "rupert/index.html",
-     "line": 1152,
+     "file": "rupert/src/main.ts",
+     "line": 1072,
      "values": {
       "curve": "ouFilm",
       "exposure": {
@@ -6506,8 +6597,8 @@
     },
     {
      "module": "guard",
-     "file": "rupert/index.html",
-     "line": 1156,
+     "file": "rupert/src/main.ts",
+     "line": 1076,
      "values": {
       "via": "bloomChain"
      }
@@ -6664,8 +6755,8 @@
    "size": {
     "own": 1045473,
     "ownGzip": 549715,
-    "sharedExtra": 12848,
-    "total": 1058321,
+    "sharedExtra": 38851,
+    "total": 1084324,
     "band": "recommended",
     "legacy": 0,
     "dev": 12596,
@@ -6850,31 +6941,31 @@
    "number": 63,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 142736,
-    "ownGzip": 49187,
+    "own": 135791,
+    "ownGzip": 40946,
     "sharedExtra": 16734,
-    "total": 159470,
+    "total": 152525,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
-      "harbour.js",
-      29557
+      "dist/main.js",
+      108144
      ],
      [
       "tube.js",
       24670
      ],
      [
-      "field.js",
-      21997
+      "index.html",
+      2810
      ],
      [
-      "apartment.js",
-      19662
+      "annex.json",
+      167
      ]
     ]
    },
@@ -6956,19 +7047,23 @@
    "number": 64,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 57667,
-    "ownGzip": 20595,
+    "own": 54960,
+    "ownGzip": 18949,
     "sharedExtra": 1018,
-    "total": 58685,
+    "total": 55978,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      52069
+     ],
+     [
       "index.html",
-      57664
+      2888
      ],
      [
       "annex.json",
@@ -6989,9 +7084,9 @@
     "direct": [
      "stim.css",
      "intro.css",
+     "intro.js",
      "stim.js",
-     "flashguard.js",
-     "intro.js"
+     "flashguard.js"
     ],
     "modules": [
      "access.js",
@@ -7026,36 +7121,36 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "plasma/index.html",
-     "line": 1000,
-     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+     "file": "plasma/src/main.ts",
+     "line": 958,
+     "code": "const s = gl.createShader(type) as WebGLShader;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
      "note": "reads devicePixelRatio itself",
-     "file": "plasma/index.html",
-     "line": 1113,
+     "file": "plasma/src/main.ts",
+     "line": 1071,
      "code": "const p = Math.min(devicePixelRatio || 1, lowDpr ? 1 : 2, Math.sqrt(1.4e6 / (w * h)));\nconst nw = Math.round(w * p), nh = Math.round(h * p);\nW = w;"
     },
     {
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
-     "file": "plasma/index.html",
-     "line": 1230,
+     "file": "plasma/src/main.ts",
+     "line": 1188,
      "code": "const v = ready && onScreen && !document.hidden;\nif (v === visible) return;\nvisible = v;"
     },
     {
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
-     "file": "plasma/index.html",
-     "line": 81,
-     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
+     "file": "plasma/src/main.ts",
+     "line": 29,
+     "code": "function lin(L: number, C: number, h: number): Triple {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     },
     {
      "module": "output.js",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "plasma/index.html",
-     "line": 982,
+     "file": "plasma/src/main.ts",
+     "line": 937,
      "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
     }
    ],
@@ -7066,8 +7161,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "plasma/index.html",
-     "line": 54,
+     "file": "plasma/src/main.ts",
+     "line": 2,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
@@ -7085,19 +7180,23 @@
    "number": 66,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 56680,
-    "ownGzip": 20538,
+    "own": 52467,
+    "ownGzip": 18267,
     "sharedExtra": 2097,
-    "total": 58777,
+    "total": 54564,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      49492
+     ],
+     [
       "index.html",
-      56677
+      2972
      ],
      [
       "annex.json",
@@ -7123,9 +7222,9 @@
     "direct": [
      "stim.css",
      "intro.css",
+     "intro.js",
      "stim.js",
-     "flashguard-three.js",
-     "intro.js"
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
@@ -7161,16 +7260,16 @@
     {
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
-     "file": "snow/index.html",
-     "line": 1079,
-     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
+     "file": "snow/src/main.ts",
+     "line": 1031,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms: number) {"
     },
     {
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
-     "file": "snow/index.html",
-     "line": 102,
-     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
+     "file": "snow/src/main.ts",
+     "line": 49,
+     "code": "function lin(L: number, C: number, h: number) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -7184,8 +7283,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "snow/index.html",
-     "line": 1194,
+     "file": "snow/src/main.ts",
+     "line": 1147,
      "values": {
       "via": "flashguard-three"
      }
@@ -7202,12 +7301,12 @@
    "number": 67,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 4663737,
-    "ownGzip": 4341544,
-    "sharedExtra": 107063,
-    "total": 4770800,
+    "own": 4620879,
+    "ownGzip": 4316921,
+    "sharedExtra": 108871,
+    "total": 4729750,
     "band": "comfortable",
     "legacy": 0,
     "dev": 211571,
@@ -7313,30 +7412,30 @@
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
      "note": "reads devicePixelRatio itself",
-     "file": "tornado/bench.js",
-     "line": 28,
-     "code": "`Frame: ${W} x ${H} (${(W * H / 1e6).toFixed(2)} MP), screen ratio ${devicePixelRatio}`,\n'Three F4.5 down, clock held, default settings. ' + FRAMES + ' forced frames a part.',\n];"
+     "file": "tornado/lab.js",
+     "line": 1097,
+     "code": "const dpr = Math.min(devicePixelRatio || 1, 2);\nconst cw = Math.round(canvas.clientWidth * dpr), ch = Math.round(canvas.clientHeight * dpr);\nif (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }"
     },
     {
      "module": "smoke.js / fire.js",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "tornado/funnel.js",
-     "line": 378,
+     "file": "tornado/lab.js",
+     "line": 243,
      "code": "// Henyey-Greenstein phase, scaled so that isotropic is 1.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n"
     },
     {
      "module": "daytime.js",
      "note": "runs its own time of day, or skyAt() alone",
-     "file": "tornado/main.js",
-     "line": 1934,
+     "file": "tornado/src/main.ts",
+     "line": 1976,
      "code": "const sk = skyAt(S.hour);\nfunU.uniform2f(u.uRes, rw, rh);\nconst fr = fun.frame++;"
     },
     {
      "module": "smoke.js / fire.js",
      "note": "defines its own hg() phase",
-     "file": "tornado/funnel.js",
-     "line": 379,
-     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n\n// Debris and dust, and rain, as volumes. oct: the dust's noise detail."
+     "file": "tornado/lab.js",
+     "line": 244,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n\n// Debris and dust, and rain, as volumes."
     }
    ],
    "gaps": [
@@ -7372,8 +7471,8 @@
     },
     {
      "module": "sky",
-     "file": "tornado/main.js",
-     "line": 1934,
+     "file": "tornado/src/main.ts",
+     "line": 1976,
      "values": {
       "skHour": {
        "expr": "S.hour"
@@ -7382,8 +7481,8 @@
     },
     {
      "module": "sky",
-     "file": "tornado/vdraw.js",
-     "line": 346,
+     "file": "tornado/src/vdraw.ts",
+     "line": 360,
      "values": {
       "skHour": {
        "expr": "hour()"
@@ -7417,19 +7516,23 @@
    "number": 69,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 54071,
-    "ownGzip": 19430,
+    "own": 51045,
+    "ownGzip": 17973,
     "sharedExtra": 5313,
-    "total": 59384,
+    "total": 56358,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      48119
+     ],
+     [
       "index.html",
-      54071
+      2926
      ]
     ]
    },
@@ -7500,8 +7603,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "subway/index.html",
-     "line": 69,
+     "file": "subway/src/main.ts",
+     "line": 4,
      "values": {
       "via": "flashguard-three"
      }
@@ -7521,19 +7624,23 @@
    "number": 70,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 195862,
-    "ownGzip": 65038,
-    "sharedExtra": 44111,
-    "total": 239973,
+    "own": 186368,
+    "ownGzip": 60396,
+    "sharedExtra": 44678,
+    "total": 231046,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      180139
+     ],
+     [
       "index.html",
-      195699
+      6066
      ],
      [
       "annex.json",
@@ -7556,18 +7663,18 @@
     "direct": [
      "stim.css",
      "intro.css",
-     "stim.js",
      "intro.js",
-     "detail.js",
+     "stim.js",
+     "sky.js",
+     "precip.js",
+     "glow.js",
      "glassrain.js",
      "wetglass.js",
      "bokeh.js",
-     "precip.js",
-     "glow.js",
      "grade.js",
      "output.js",
      "flashguard.js",
-     "sky.js"
+     "detail.js"
     ],
     "modules": [
      "access.js",
@@ -7611,16 +7718,16 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "carwash/index.html",
-     "line": 199,
-     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+     "file": "carwash/src/gl.ts",
+     "line": 27,
+     "code": "const s = gl.createShader(type) as WebGLShader;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "daytime.js",
      "note": "runs its own time of day, or skyAt() alone",
-     "file": "carwash/index.html",
-     "line": 3195,
-     "code": "const sky = skyAt(1.5);\nfor (const k of ['zen', 'mid', 'band', 'anti']) sky[k] = sky[k].map(x => x * 1.0);\nconst noon = skyAt(12.5);"
+     "file": "carwash/src/draw.ts",
+     "line": 24,
+     "code": "const sky = skyAt(1.5);\nfor (const k of ['zen', 'mid', 'band', 'anti'] as const) sky[k] = sky[k].map(x => x * 1.0);\nconst noon = skyAt(12.5);"
     }
    ],
    "gaps": [
@@ -7631,8 +7738,8 @@
    "sites": [
     {
      "module": "glow",
-     "file": "carwash/index.html",
-     "line": 3316,
+     "file": "carwash/src/draw.ts",
+     "line": 142,
      "values": {
       "threshold": 0,
       "levels": {
@@ -7641,9 +7748,33 @@
      }
     },
     {
+     "module": "sky",
+     "file": "carwash/src/draw.ts",
+     "line": 24,
+     "values": {
+      "skHour": 1.5
+     }
+    },
+    {
+     "module": "sky",
+     "file": "carwash/src/draw.ts",
+     "line": 26,
+     "values": {
+      "skHour": 12.5
+     }
+    },
+    {
+     "module": "guard",
+     "file": "carwash/src/gpu.ts",
+     "line": 18,
+     "values": {
+      "via": "bloomChain"
+     }
+    },
+    {
      "module": "grade",
-     "file": "carwash/index.html",
-     "line": 2582,
+     "file": "carwash/src/post/shaders.ts",
+     "line": 66,
      "values": {
       "tint": {
        "expr": "uTint"
@@ -7658,33 +7789,8 @@
      }
     },
     {
-     "module": "sky",
-     "file": "carwash/index.html",
-     "line": 3195,
-     "values": {
-      "skHour": 1.5
-     }
-    },
-    {
-     "module": "sky",
-     "file": "carwash/index.html",
-     "line": 3197,
-     "values": {
-      "skHour": 12.5
-     }
-    },
-    {
-     "module": "guard",
-     "file": "carwash/index.html",
-     "line": 104,
-     "values": {
-      "via": "FLASHGUARD + bloomChain",
-      "fgSafe": 2
-     }
-    },
-    {
      "module": "output",
-     "file": "carwash/index.html",
+     "file": "carwash/src/post/shaders.ts",
      "line": 0,
      "values": {
       "curve": "parts",
@@ -7692,6 +7798,15 @@
        "ouSrgb",
        "ouAces"
       ]
+     }
+    },
+    {
+     "module": "guard",
+     "file": "carwash/src/scene/common.ts",
+     "line": 3,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 0
      }
     }
    ],
@@ -7709,19 +7824,23 @@
    "number": 71,
    "renderer": "canvas2d",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 40660,
-    "ownGzip": 14455,
+    "own": 37389,
+    "ownGzip": 12748,
     "sharedExtra": 0,
-    "total": 40660,
+    "total": 37389,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      34589
+     ],
+     [
       "index.html",
-      40657
+      2797
      ],
      [
       "annex.json",
@@ -7739,8 +7858,8 @@
     "direct": [
      "stim.css",
      "intro.css",
-     "stim.js",
-     "intro.js"
+     "intro.js",
+     "stim.js"
     ],
     "modules": [
      "access.js",
@@ -7774,23 +7893,23 @@
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
      "note": "reads devicePixelRatio itself",
-     "file": "harmono/index.html",
-     "line": 1010,
+     "file": "harmono/src/main.ts",
+     "line": 973,
      "code": "const npr = Math.min(devicePixelRatio || 1, lowDpr ? 1 : 2, Math.sqrt(1.4e6 / (w * h)));\nif (w === W && h === H && npr === pr && bgC) return true;\nW = w;"
     },
     {
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
-     "file": "harmono/index.html",
-     "line": 857,
-     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
+     "file": "harmono/src/main.ts",
+     "line": 820,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms: number) {"
     },
     {
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
-     "file": "harmono/index.html",
-     "line": 67,
-     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
+     "file": "harmono/src/main.ts",
+     "line": 17,
+     "code": "function lin(L: number, C: number, h: number) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -7814,8 +7933,8 @@
    "size": {
     "own": 125166,
     "ownGzip": 44014,
-    "sharedExtra": 68125,
-    "total": 193291,
+    "sharedExtra": 80638,
+    "total": 205804,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -8239,31 +8358,31 @@
    "number": 75,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 2027968,
-    "ownGzip": 1446193,
-    "sharedExtra": 28776,
-    "total": 2056744,
-    "band": "recommended",
+    "own": 3368201,
+    "ownGzip": 1844236,
+    "sharedExtra": 159577,
+    "total": 3527778,
+    "band": "comfortable",
     "legacy": 0,
-    "dev": 118378,
+    "dev": 118417,
     "top": [
      [
-      "render.js",
-      236516
+      "dist/main.js",
+      795178
      ],
      [
-      "articles.js",
-      162335
+      "dist/identity.js",
+      370316
      ],
      [
-      "main.js",
-      119599
+      "dist/chart.js",
+      341497
      ],
      [
-      "choir.js",
-      68931
+      "dist/info.js",
+      214719
      ]
     ]
    },
@@ -8282,13 +8401,17 @@
    ],
    "shared": {
     "direct": [
-     "gl.js",
      "stim.css",
      "intro.css",
      "stim.js",
      "intro.js",
+     "gl.js",
      "glow.js",
      "emblems/starchart.svg",
+     "catalog/card.js",
+     "catalog/article.js",
+     "catalog/marks.js",
+     "catalog/format.js",
      "detail.js",
      "volnoise.js",
      "flare.js"
@@ -8298,6 +8421,11 @@
      "annex-content.js",
      "annex-lorem.js",
      "annex.js",
+     "catalog/article.js",
+     "catalog/card.js",
+     "catalog/format.js",
+     "catalog/marks.js",
+     "catalog/veil.js",
      "control-inspect.js",
      "detail.js",
      "favicon.js",
@@ -8332,9 +8460,9 @@
     {
      "module": "grade.js",
      "note": "grades or vignettes in its own shader",
-     "file": "starchart/render.js",
-     "line": 2579,
-     "code": "vec3 grade(vec2 s) {\nfloat I = s.x + s.y;\n// The full view shows the whole bright disk, so it takes less exposure."
+     "file": "starchart/src/render.ts",
+     "line": 2932,
+     "code": "vec3 grade(vec3 s) {\nfloat I = s.x + s.y + s.z;\n// The full view shows the whole bright disk, so it takes less exposure."
     }
    ],
    "gaps": [
@@ -8349,8 +8477,8 @@
    "sites": [
     {
      "module": "glow",
-     "file": "starchart/render.js",
-     "line": 4275,
+     "file": "starchart/src/render.ts",
+     "line": 4865,
      "values": {
       "threshold": {
        "expr": "0.9 * (1 + KNEE_LIFT * knee)"
@@ -8366,8 +8494,8 @@
     },
     {
      "module": "guard",
-     "file": "starchart/render.js",
-     "line": 3836,
+     "file": "starchart/src/render.ts",
+     "line": 4320,
      "values": {
       "via": "bloomChain"
      }
@@ -8500,31 +8628,27 @@
    "number": 77,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 41070,
-    "ownGzip": 16594,
+    "own": 36290,
+    "ownGzip": 13396,
     "sharedExtra": 13955,
-    "total": 55025,
+    "total": 50245,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
-      "main.js",
-      13400
+      "dist/main.js",
+      32527
      ],
      [
-      "shaders.js",
-      11321
+      "index.html",
+      3760
      ],
      [
-      "sound.js",
-      4646
-     ],
-     [
-      "render.js",
-      4477
+      "annex.json",
+      3
      ]
     ]
    },
@@ -8586,7 +8710,7 @@
     {
      "module": "output.js",
      "note": "copies an ACES curve in GLSL",
-     "file": "dichroic/shaders.js",
+     "file": "dichroic/src/shaders.ts",
      "line": 293,
      "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     }
@@ -8598,8 +8722,8 @@
    "sites": [
     {
      "module": "glow",
-     "file": "dichroic/render.js",
-     "line": 102,
+     "file": "dichroic/src/render.ts",
+     "line": 110,
      "values": {
       "threshold": 1.2,
       "cap": 12,
@@ -8610,8 +8734,8 @@
     },
     {
      "module": "guard",
-     "file": "dichroic/render.js",
-     "line": 19,
+     "file": "dichroic/src/render.ts",
+     "line": 27,
      "values": {
       "via": "bloomChain"
      }
@@ -8766,31 +8890,27 @@
    "number": 79,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 38579,
-    "ownGzip": 15941,
+    "own": 34430,
+    "ownGzip": 12957,
     "sharedExtra": 14200,
-    "total": 52779,
+    "total": 48630,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
-      "main.js",
-      14139
+      "dist/main.js",
+      30837
      ],
      [
-      "shaders.js",
-      9768
+      "index.html",
+      3590
      ],
      [
-      "domains.js",
-      4299
-     ],
-     [
-      "sound.js",
-      3879
+      "annex.json",
+      3
      ]
     ]
    },
@@ -8852,14 +8972,14 @@
     {
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
-     "file": "opal/domains.js",
-     "line": 87,
+     "file": "opal/src/domains.ts",
+     "line": 108,
      "code": "const lin = refract([-light[0], -light[1], -light[2]], N, 1 / N_OPAL);\nconst h = norm([-din[0] - lin[0], -din[1] - lin[1], -din[2] - lin[2]]);\nconst se = c.sig * c.sig + BOX_SIGMA * BOX_SIGMA;"
     },
     {
      "module": "output.js",
      "note": "copies an ACES curve in GLSL",
-     "file": "opal/shaders.js",
+     "file": "opal/src/shaders.ts",
      "line": 223,
      "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     }
@@ -8871,8 +8991,8 @@
    "sites": [
     {
      "module": "glow",
-     "file": "opal/render.js",
-     "line": 65,
+     "file": "opal/src/render.ts",
+     "line": 79,
      "values": {
       "threshold": 1.1,
       "cap": 14,
@@ -8883,8 +9003,8 @@
     },
     {
      "module": "guard",
-     "file": "opal/render.js",
-     "line": 15,
+     "file": "opal/src/render.ts",
+     "line": 29,
      "values": {
       "via": "bloomChain"
      }
@@ -8909,16 +9029,16 @@
   {
    "id": "albedo",
    "name": "Albedo",
-   "shelf": "lab",
-   "number": null,
+   "shelf": "main",
+   "number": 109,
    "renderer": "three",
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 618392,
-    "ownGzip": 233727,
-    "sharedExtra": 346158,
-    "total": 964550,
+    "own": 633419,
+    "ownGzip": 238764,
+    "sharedExtra": 422151,
+    "total": 1055570,
     "band": "recommended",
     "legacy": 0,
     "dev": 2855,
@@ -8929,7 +9049,7 @@
      ],
      [
       "dist/main.js",
-      38096
+      53123
      ],
      [
       "index.html",
@@ -8954,13 +9074,15 @@
      "intro.css",
      "megacity/city.js",
      "edgecity/city.js",
+     "clouddeck.js",
      "megacity/roads.js",
      "stim.js",
      "weather.js",
+     "precipfield.js",
      "intro.js",
      "air.js",
      "atmosphere.js",
-     "sunmoon.js",
+     "daytime.js",
      "glsl-prune.js",
      "sky.js",
      "water.js"
@@ -8972,7 +9094,9 @@
      "annex-lorem.js",
      "annex.js",
      "atmosphere.js",
+     "clouddeck.js",
      "control-inspect.js",
+     "daytime.js",
      "edgecity/city.js",
      "edgecity/models.js",
      "edgecity/web.js",
@@ -8999,6 +9123,7 @@
      "mobile.js",
      "motion.js",
      "pagefoot.js",
+     "precipfield.js",
      "series/shots.js",
      "signal-core.js",
      "signal-tray.js",
@@ -9007,6 +9132,7 @@
      "stim.js",
      "sunmoon.js",
      "ui-motion.js",
+     "volnoise.js",
      "water.js",
      "wayback.js",
      "weather.js"
@@ -9020,9 +9146,21 @@
    ],
    "sites": [
     {
+     "module": "daytime",
+     "file": "albedo/src/sky.ts",
+     "line": 9,
+     "values": {
+      "clock": false,
+      "presets": [],
+      "local": false,
+      "dayAt": true,
+      "photocell": false
+     }
+    },
+    {
      "module": "sky",
      "file": "albedo/src/sky.ts",
-     "line": 68,
+     "line": 93,
      "values": {
       "skCover": {
        "expr": "uCover"
@@ -9167,7 +9305,7 @@
     "total": 121718,
     "band": "recommended",
     "legacy": 0,
-    "dev": 116517,
+    "dev": 116533,
     "top": [
      [
       "index.html",
@@ -9639,17 +9777,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 96609,
-    "ownGzip": 35062,
-    "sharedExtra": 29622,
-    "total": 126231,
+    "own": 96616,
+    "ownGzip": 35064,
+    "sharedExtra": 32989,
+    "total": 129605,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "index.html",
-      57373
+      57380
      ],
      [
       "craft.js",
@@ -9691,13 +9829,15 @@
      "grade.js",
      "stim.js",
      "intro.js",
-     "detail.js"
+     "detail.js",
+     "cloudnoise.js"
     ],
     "modules": [
      "access.js",
      "annex-content.js",
      "annex-lorem.js",
      "annex.js",
+     "cloudnoise.js",
      "control-inspect.js",
      "detail.js",
      "favicon.js",
@@ -10810,19 +10950,23 @@
    "number": null,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 54398,
-    "ownGzip": 19286,
+    "own": 51646,
+    "ownGzip": 17689,
     "sharedExtra": 2097,
-    "total": 56495,
+    "total": 53743,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      49326
+     ],
+     [
       "index.html",
-      54395
+      2317
      ],
      [
       "annex.json",
@@ -10847,9 +10991,9 @@
     "direct": [
      "stim.css",
      "intro.css",
+     "intro.js",
      "stim.js",
-     "flashguard-three.js",
-     "intro.js"
+     "flashguard-three.js"
     ],
     "modules": [
      "access.js",
@@ -10885,16 +11029,16 @@
     {
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
-     "file": "dandelion/index.html",
-     "line": 1041,
-     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms) {"
+     "file": "dandelion/src/main.ts",
+     "line": 1011,
+     "code": "if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }\n}\nfunction frame(ms: number) {"
     },
     {
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
-     "file": "dandelion/index.html",
-     "line": 81,
-     "code": "function lin(L, C, h) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
+     "file": "dandelion/src/main.ts",
+     "line": 37,
+     "code": "function lin(L: number, C: number, h: number) {\nconst a = C * Math.cos(h * D2R), b = C * Math.sin(h * D2R);\nconst l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;"
     }
    ],
    "gaps": [
@@ -10907,8 +11051,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "dandelion/index.html",
-     "line": 1117,
+     "file": "dandelion/src/main.ts",
+     "line": 1087,
      "values": {
       "via": "flashguard-three"
      }
@@ -10925,19 +11069,23 @@
    "number": null,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 34956,
-    "ownGzip": 12941,
+    "own": 41144,
+    "ownGzip": 14446,
     "sharedExtra": 1570,
-    "total": 36526,
+    "total": 42714,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      38113
+     ],
+     [
       "index.html",
-      34953
+      3028
      ],
      [
       "annex.json",
@@ -11000,8 +11148,8 @@
     {
      "module": "smoke.js / fire.js",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "deepvent/index.html",
-     "line": 279,
+     "file": "deepvent/src/main.ts",
+     "line": 309,
      "code": "// Henyey-Greenstein: smoke scatters forward, so a light behind it rims the billows.\nfloat g = 0.45, c = dot(ln, rd);\nfloat ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);"
     }
    ],
@@ -11014,8 +11162,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "deepvent/index.html",
-     "line": 63,
+     "file": "deepvent/src/main.ts",
+     "line": 3,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 2
@@ -11330,31 +11478,27 @@
    "number": null,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 33879,
-    "ownGzip": 13307,
+    "own": 29287,
+    "ownGzip": 10334,
     "sharedExtra": 13584,
-    "total": 47463,
+    "total": 42871,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
-      "main.js",
-      12981
+      "dist/main.js",
+      26457
      ],
      [
-      "plate.js",
-      8927
+      "index.html",
+      2827
      ],
      [
-      "sound.js",
-      5441
-     ],
-     [
-      "optics.js",
-      3705
+      "annex.json",
+      3
      ]
     ]
    },
@@ -11414,7 +11558,7 @@
     {
      "module": "output.js",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "doubleslit/plate.js",
+     "file": "doubleslit/src/plate.ts",
      "line": 107,
      "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
     }
@@ -11426,8 +11570,8 @@
    "sites": [
     {
      "module": "glow",
-     "file": "doubleslit/plate.js",
-     "line": 218,
+     "file": "doubleslit/src/plate.ts",
+     "line": 220,
      "values": {
       "threshold": 0.55,
       "cap": 8,
@@ -11438,7 +11582,7 @@
     },
     {
      "module": "guard",
-     "file": "doubleslit/plate.js",
+     "file": "doubleslit/src/plate.ts",
      "line": 131,
      "values": {
       "via": "bloomChain"
@@ -11579,31 +11723,27 @@
    "number": null,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 40334,
-    "ownGzip": 15393,
+    "own": 34753,
+    "ownGzip": 11839,
     "sharedExtra": 13584,
-    "total": 53918,
+    "total": 48337,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
-      "main.js",
-      17402
+      "dist/main.js",
+      31741
      ],
      [
-      "render.js",
-      7061
+      "index.html",
+      3009
      ],
      [
-      "fourier.js",
-      7021
-     ],
-     [
-      "sound.js",
-      5843
+      "annex.json",
+      3
      ]
     ]
    },
@@ -11663,7 +11803,7 @@
     {
      "module": "output.js",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "epicycles/render.js",
+     "file": "epicycles/src/render.ts",
      "line": 78,
      "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
     }
@@ -11675,8 +11815,8 @@
    "sites": [
     {
      "module": "glow",
-     "file": "epicycles/render.js",
-     "line": 187,
+     "file": "epicycles/src/render.ts",
+     "line": 188,
      "values": {
       "threshold": 0.35,
       "cap": 10,
@@ -11687,7 +11827,7 @@
     },
     {
      "module": "guard",
-     "file": "epicycles/render.js",
+     "file": "epicycles/src/render.ts",
      "line": 106,
      "values": {
       "via": "bloomChain"
@@ -12279,8 +12419,8 @@
    "size": {
     "own": 65207,
     "ownGzip": 48918,
-    "sharedExtra": 110642,
-    "total": 175849,
+    "sharedExtra": 114200,
+    "total": 179407,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -12795,19 +12935,23 @@
    "number": null,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 31500,
-    "ownGzip": 11373,
+    "own": 28180,
+    "ownGzip": 9741,
     "sharedExtra": 1018,
-    "total": 32518,
+    "total": 29198,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      26093
+     ],
+     [
       "index.html",
-      31497
+      2084
      ],
      [
       "annex.json",
@@ -12867,9 +13011,9 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "glow/index.html",
-     "line": 183,
-     "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+     "file": "glow/src/main.ts",
+     "line": 131,
+     "code": "const sh = gl.createShader(type) as WebGLShader; gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
     }
    ],
    "gaps": [
@@ -12879,8 +13023,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "glow/index.html",
-     "line": 56,
+     "file": "glow/src/main.ts",
+     "line": 3,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
@@ -12898,31 +13042,27 @@
    "number": null,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 41916,
-    "ownGzip": 16394,
+    "own": 37622,
+    "ownGzip": 13440,
     "sharedExtra": 13584,
-    "total": 55500,
+    "total": 51206,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
-      "scene.js",
-      16340
+      "dist/main.js",
+      34867
      ],
      [
-      "main.js",
-      11621
+      "index.html",
+      2752
      ],
      [
-      "sound.js",
-      5953
-     ],
-     [
-      "waves.js",
-      5252
+      "annex.json",
+      3
      ]
     ]
    },
@@ -12982,14 +13122,14 @@
     {
      "module": "output.js",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "tide/scene.js",
+     "file": "tide/src/scene.ts",
      "line": 302,
      "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
     },
     {
      "module": "sky.js",
      "note": "draws its own sky or stars",
-     "file": "tide/scene.js",
+     "file": "tide/src/scene.ts",
      "line": 68,
      "code": "vec3 sky(vec3 d) {\nfloat e = max(d.y, 0.0);\nvec3 c = mix(vec3(0.0075, 0.0108, 0.0195), vec3(0.002, 0.0031, 0.0078), pow(e, 0.45));"
     }
@@ -13003,8 +13143,8 @@
    "sites": [
     {
      "module": "glow",
-     "file": "tide/scene.js",
-     "line": 392,
+     "file": "tide/src/scene.ts",
+     "line": 400,
      "values": {
       "threshold": 0.45,
       "cap": 6,
@@ -13015,8 +13155,8 @@
     },
     {
      "module": "guard",
-     "file": "tide/scene.js",
-     "line": 326,
+     "file": "tide/src/scene.ts",
+     "line": 334,
      "values": {
       "via": "bloomChain"
      }
@@ -13189,31 +13329,31 @@
    "number": null,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 45979,
-    "ownGzip": 17022,
+    "own": 80525,
+    "ownGzip": 28242,
     "sharedExtra": 5313,
-    "total": 51292,
+    "total": 85838,
     "band": "recommended",
     "legacy": 0,
-    "dev": 0,
+    "dev": 2930,
     "top": [
      [
-      "main.js",
-      14468
+      "dist/main.js",
+      38964
      ],
      [
-      "scene.js",
-      12600
+      "next/main.js",
+      14969
      ],
      [
-      "sound.js",
-      8082
+      "next/scene.js",
+      14655
      ],
      [
-      "sim.js",
-      7735
+      "next/sim.js",
+      8833
      ]
     ]
    },
@@ -13284,7 +13424,15 @@
    "sites": [
     {
      "module": "guard",
-     "file": "greenwave/main.js",
+     "file": "greenwave/next/main.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "module": "guard",
+     "file": "greenwave/src/main.ts",
      "line": 7,
      "values": {
       "via": "flashguard-three"
@@ -13731,10 +13879,10 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 63228,
-    "ownGzip": 24003,
+    "own": 63231,
+    "ownGzip": 24005,
     "sharedExtra": 33128,
-    "total": 96356,
+    "total": 96359,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -13910,8 +14058,8 @@
   {
    "id": "icebreach",
    "name": "Ice breach",
-   "shelf": "lab",
-   "number": null,
+   "shelf": "main",
+   "number": 111,
    "renderer": "three",
    "webgpu": false,
    "typescript": false,
@@ -14043,19 +14191,23 @@
    "number": null,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 55258,
-    "ownGzip": 19129,
+    "own": 47716,
+    "ownGzip": 15733,
     "sharedExtra": 2097,
-    "total": 57355,
+    "total": 49813,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      45364
+     ],
+     [
       "index.html",
-      55255
+      2349
      ],
      [
       "annex.json",
@@ -14132,8 +14284,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "ice/index.html",
-     "line": 60,
+     "file": "ice/src/main.ts",
+     "line": 6,
      "values": {
       "via": "flashguard-three"
      }
@@ -14403,10 +14555,10 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 947351,
-    "ownGzip": 734009,
-    "sharedExtra": 19557,
-    "total": 966908,
+    "own": 967262,
+    "ownGzip": 739494,
+    "sharedExtra": 21874,
+    "total": 989136,
     "band": "recommended",
     "legacy": 0,
     "dev": 2644,
@@ -14417,15 +14569,15 @@
      ],
      [
       "gas.js",
-      51611
+      54967
+     ],
+     [
+      "main.js",
+      46368
      ],
      [
       "stages/4/gas.js",
       44464
-     ],
-     [
-      "stages/1/gas.js",
-      44163
      ]
     ]
    },
@@ -14642,8 +14794,8 @@
    "size": {
     "own": 49250,
     "ownGzip": 17794,
-    "sharedExtra": 103033,
-    "total": 152283,
+    "sharedExtra": 104841,
+    "total": 154091,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -14961,31 +15113,27 @@
    "number": 83,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 31278,
-    "ownGzip": 12538,
+    "own": 40885,
+    "ownGzip": 13846,
     "sharedExtra": 41821,
-    "total": 73099,
+    "total": 82706,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
-      "main.js",
-      11766
-     ],
-     [
-      "shaders.js",
-      7305
-     ],
-     [
-      "sound.js",
-      5426
+      "dist/main.js",
+      37061
      ],
      [
       "index.html",
-      3569
+      3611
+     ],
+     [
+      "annex.json",
+      213
      ]
     ]
    },
@@ -15046,8 +15194,8 @@
     {
      "module": "output.js",
      "note": "copies an ACES curve in GLSL",
-     "file": "leafshadows/shaders.js",
-     "line": 144,
+     "file": "leafshadows/src/shaders.ts",
+     "line": 103,
      "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     }
    ],
@@ -15058,8 +15206,8 @@
    "sites": [
     {
      "module": "glow",
-     "file": "leafshadows/render.js",
-     "line": 67,
+     "file": "leafshadows/src/render.ts",
+     "line": 74,
      "values": {
       "threshold": 1.6,
       "cap": 20,
@@ -15070,8 +15218,8 @@
     },
     {
      "module": "guard",
-     "file": "leafshadows/render.js",
-     "line": 18,
+     "file": "leafshadows/src/render.ts",
+     "line": 25,
      "values": {
       "via": "bloomChain"
      }
@@ -15460,37 +15608,136 @@
    }
   },
   {
+   "id": "catapult",
+   "name": "Night catapult",
+   "shelf": "lab",
+   "number": null,
+   "renderer": "three",
+   "webgpu": true,
+   "typescript": true,
+   "size": {
+    "own": 2648812,
+    "ownGzip": 2590780,
+    "sharedExtra": 3216,
+    "total": 2652028,
+    "band": "comfortable",
+    "legacy": 0,
+    "dev": 0,
+    "top": [
+     [
+      "carrier.glb",
+      2564292
+     ],
+     [
+      "gas.js",
+      51784
+     ],
+     [
+      "dist/main.js",
+      19853
+     ],
+     [
+      "fx.js",
+      9725
+     ]
+    ]
+   },
+   "libraries": [
+    "three",
+    "three/webgpu",
+    "three/tsl"
+   ],
+   "three": "0.186.1",
+   "addons": [
+    "libs/meshopt_decoder.module",
+    "loaders/GLTFLoader",
+    "tsl/display/BloomNode",
+    "tsl/display/GaussianBlurNode",
+    "tsl/math/curlNoise"
+   ],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js",
+     "detail.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex-content.js",
+     "annex-lorem.js",
+     "annex.js",
+     "control-inspect.js",
+     "detail.js",
+     "favicon.js",
+     "gl.js",
+     "glyphs.js",
+     "intro.js",
+     "mark.js",
+     "menu/dial.js",
+     "menu/icons/defs.js",
+     "menu/icons/mount.js",
+     "mobile.js",
+     "motion.js",
+     "pagefoot.js",
+     "series/shots.js",
+     "signal-core.js",
+     "signal-tray.js",
+     "signal.js",
+     "stim.js",
+     "ui-motion.js",
+     "wayback.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [
+    "noise.js (GLSL noise)",
+    "bloomPass (three.js bloom)",
+    "fluid.js (grid fluid solver)",
+    "dispose kit (three.js leave)"
+   ],
+   "sites": [],
+   "calls": {
+    "gl.js": [],
+    "detail.js": [
+     "detail"
+    ]
+   }
+  },
+  {
    "id": "viaduct",
    "name": "Night viaduct",
    "shelf": "lab",
    "number": null,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 176374,
-    "ownGzip": 58120,
+    "own": 164413,
+    "ownGzip": 48148,
     "sharedExtra": 2097,
-    "total": 178471,
+    "total": 166510,
     "band": "recommended",
     "legacy": 0,
     "dev": 1481950,
     "top": [
      [
-      "port.js",
-      93464
-     ],
-     [
-      "pass.js",
-      55438
+      "dist/main.js",
+      160870
      ],
      [
       "index.html",
-      22413
+      3540
      ],
      [
-      "train.js",
-      5056
+      "annex.json",
+      3
      ]
     ]
    },
@@ -15553,15 +15800,15 @@
     {
      "module": "precip.js / precipfield.js",
      "note": "draws its own rain or snow",
-     "file": "viaduct/pass.js",
-     "line": 1088,
+     "file": "viaduct/src/pass.ts",
+     "line": 1129,
      "code": "knob('Snow', 'snowK', 'Snowfall', 0, 3, 0.01, uni(S.uSnowK));\nknob('Snow', 'curtK', 'Far curtains', 0, 3, 0.01, { get: () => curtK, set: v => { curtK = v; U.uCurtK.value = v; } });\nknob('Snow', 'sprayK', 'Plough spray', 0, 3, 0.01, uni(S.uSprayK));"
     },
     {
      "module": "sky.js",
      "note": "draws its own sky or stars",
-     "file": "viaduct/pass.js",
-     "line": 54,
+     "file": "viaduct/src/pass.ts",
+     "line": 95,
      "code": "float k2hazeAmount(vec3 P) {\nvec3 v = P - cameraPosition;\nfloat dist = length(v), k = 1.0 / uHazeH;"
     }
    ],
@@ -15575,8 +15822,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "viaduct/index.html",
-     "line": 77,
+     "file": "viaduct/src/main.ts",
+     "line": 4,
      "values": {
       "via": "flashguard-three"
      }
@@ -16199,35 +16446,35 @@
   {
    "id": "planetarium",
    "name": "Planetarium",
-   "shelf": "lab",
-   "number": null,
+   "shelf": "main",
+   "number": 110,
    "renderer": "three",
    "webgpu": true,
    "typescript": true,
    "size": {
-    "own": 673630,
-    "ownGzip": 640759,
-    "sharedExtra": 50833,
-    "total": 724463,
-    "band": "recommended",
+    "own": 12527917,
+    "ownGzip": 12193593,
+    "sharedExtra": 375522,
+    "total": 12903439,
+    "band": "over",
     "legacy": 0,
-    "dev": 0,
+    "dev": 16960,
     "top": [
      [
-      "maps/earth-relief.webp",
-      211740
+      "maps/mars-colour.webp",
+      1918432
      ],
      [
-      "maps/earth-jan.webp",
-      196724
+      "maps/mercury-colour.webp",
+      1508614
      ],
      [
-      "maps/earth-jul.webp",
-      159744
+      "maps/mercury-normal.webp",
+      1084130
      ],
      [
-      "maps/earth-night.webp",
-      55386
+      "maps/moon-normal.webp",
+      818434
      ]
     ]
    },
@@ -16248,8 +16495,11 @@
      "intro.js",
      "catalog/rail.js",
      "catalog/card.js",
+     "devrows.js",
+     "probecam.js",
      "catalog/article.js",
      "catalog/clock.js",
+     "probecam-tsl.js",
      "detail.js"
     ],
     "modules": [
@@ -16261,9 +16511,12 @@
      "catalog/card.js",
      "catalog/clock.js",
      "catalog/format.js",
+     "catalog/marks.js",
      "catalog/rail.js",
+     "catalog/veil.js",
      "control-inspect.js",
      "detail.js",
+     "devrows.js",
      "favicon.js",
      "gl.js",
      "glyphs.js",
@@ -16275,10 +16528,14 @@
      "mobile.js",
      "motion.js",
      "pagefoot.js",
+     "precipfield.js",
+     "probecam-tsl.js",
+     "probecam.js",
      "series/shots.js",
      "signal-core.js",
      "signal-tray.js",
      "signal.js",
+     "smoke.js",
      "stim.js",
      "ui-motion.js",
      "wayback.js"
@@ -16286,9 +16543,151 @@
     "assets": [],
     "shell": true
    },
-   "handRolled": [],
+   "handRolled": [
+    {
+     "module": "sky.js",
+     "note": "copies Rayleigh or Mie sky maths",
+     "file": "planetarium/src/main.ts",
+     "line": 156,
+     "code": "// Thin air on the other worlds: Rayleigh and Mie, one shell each.\nconst shells = makeAirShells(SUN);\nfor (const [id, s] of shells) globes[id].spin.add(s.mesh);"
+    }
+   ],
    "gaps": [
+    "noise.js (GLSL noise)",
     "pointer.js (tap, drag, hold)",
+    "voices.js (synth voices)",
+    "fluid.js (grid fluid solver)",
+    "dispose kit (three.js leave)"
+   ],
+   "sites": [],
+   "calls": {
+    "gl.js": [],
+    "detail.js": [
+     "detail"
+    ]
+   }
+  },
+  {
+   "id": "deepfield",
+   "name": "Deep Field",
+   "shelf": "main",
+   "number": 99,
+   "renderer": "three",
+   "webgpu": true,
+   "typescript": true,
+   "size": {
+    "own": 805284,
+    "ownGzip": 485195,
+    "sharedExtra": 370666,
+    "total": 1175950,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 0,
+    "top": [
+     [
+      "dist/main.js",
+      447583
+     ],
+     [
+      "photos/web-2.webp",
+      62432
+     ],
+     [
+      "photos/m31.webp",
+      42212
+     ],
+     [
+      "photos/web.webp",
+      28304
+     ]
+    ]
+   },
+   "libraries": [
+    "three/webgpu",
+    "three/tsl",
+    "culori",
+    "gsap"
+   ],
+   "three": "0.186.1",
+   "addons": [],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js",
+     "catalog/rail.js",
+     "probeui.js",
+     "probecam-tsl.js",
+     "probecam.js",
+     "catalog/card.js",
+     "catalog/article.js",
+     "detail.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex-content.js",
+     "annex-lorem.js",
+     "annex.js",
+     "catalog/article.js",
+     "catalog/card.js",
+     "catalog/format.js",
+     "catalog/marks.js",
+     "catalog/rail.js",
+     "catalog/veil.js",
+     "control-inspect.js",
+     "detail.js",
+     "devrows.js",
+     "favicon.js",
+     "gl.js",
+     "glyphs.js",
+     "intro.js",
+     "mark.js",
+     "menu/dial.js",
+     "menu/icons/defs.js",
+     "menu/icons/mount.js",
+     "mobile.js",
+     "motion.js",
+     "pagefoot.js",
+     "precipfield.js",
+     "probecam-tsl.js",
+     "probecam.js",
+     "probeui.js",
+     "series/shots.js",
+     "signal-core.js",
+     "signal-tray.js",
+     "signal.js",
+     "smoke.js",
+     "stim.js",
+     "ui-motion.js",
+     "wayback.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [
+    {
+     "module": "stim.js oklchLinear()",
+     "note": "copies the sRGB to linear lin()",
+     "file": "deepfield/src/objects/beyond/hole.ts",
+     "line": 387,
+     "code": "const lin = toLinear(col);\nreturn vec4(vec3(acesInv(lin.x), acesInv(lin.y), acesInv(lin.z)).div(EXPO), U.fade);\n})();"
+    },
+    {
+     "module": "precip.js / precipfield.js",
+     "note": "draws its own rain or snow",
+     "file": "deepfield/src/objects/beyond/globe.ts",
+     "line": 19,
+     "code": "// Snowflakes: each one a small galaxy.\nconst SNOW = 900;\n// One shake every CYCLE s; the snow takes UP s to rise."
+    }
+   ],
+   "gaps": [
+    "noise.js (GLSL noise)",
+    "pointer.js (tap, drag, hold)",
+    "voices.js (synth voices)",
     "dispose kit (three.js leave)"
    ],
    "sites": [],
@@ -16306,19 +16705,23 @@
    "number": null,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 60368,
-    "ownGzip": 20622,
+    "own": 54800,
+    "ownGzip": 18195,
     "sharedExtra": 19735,
-    "total": 80103,
+    "total": 74535,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      49852
+     ],
+     [
       "index.html",
-      60365
+      4945
      ],
      [
       "annex.json",
@@ -16384,9 +16787,9 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "purr/index.html",
-     "line": 180,
-     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+     "file": "purr/src/main.ts",
+     "line": 106,
+     "code": "const s = gl.createShader(type) as WebGLShader;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     }
    ],
    "gaps": [
@@ -16395,8 +16798,8 @@
    "sites": [
     {
      "module": "glow",
-     "file": "purr/index.html",
-     "line": 833,
+     "file": "purr/src/main.ts",
+     "line": 773,
      "values": {
       "threshold": 0.85,
       "levels": {
@@ -16406,8 +16809,8 @@
     },
     {
      "module": "output",
-     "file": "purr/index.html",
-     "line": 586,
+     "file": "purr/src/main.ts",
+     "line": 512,
      "values": {
       "curve": "ouFilm",
       "exposure": {
@@ -16417,8 +16820,8 @@
     },
     {
      "module": "guard",
-     "file": "purr/index.html",
-     "line": 602,
+     "file": "purr/src/main.ts",
+     "line": 528,
      "values": {
       "via": "bloomChain"
      }
@@ -16668,8 +17071,8 @@
    "size": {
     "own": 94987,
     "ownGzip": 29896,
-    "sharedExtra": 24378,
-    "total": 119365,
+    "sharedExtra": 26695,
+    "total": 121682,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -16875,8 +17278,8 @@
    "size": {
     "own": 138808,
     "ownGzip": 51245,
-    "sharedExtra": 40424,
-    "total": 179232,
+    "sharedExtra": 40991,
+    "total": 179799,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -17074,8 +17477,8 @@
    "size": {
     "own": 53514,
     "ownGzip": 20029,
-    "sharedExtra": 28467,
-    "total": 81981,
+    "sharedExtra": 29034,
+    "total": 82548,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -17700,8 +18103,8 @@
   {
    "id": "stirbar",
    "name": "Stir vortex",
-   "shelf": "lab",
-   "number": null,
+   "shelf": "main",
+   "number": 100,
    "renderer": "webgl2",
    "webgpu": false,
    "typescript": false,
@@ -17944,27 +18347,23 @@
    "number": null,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 34112,
-    "ownGzip": 13182,
+    "own": 30589,
+    "ownGzip": 11258,
     "sharedExtra": 14172,
-    "total": 48284,
+    "total": 44761,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
-      "main.js",
-      21881
-     ],
-     [
-      "veil.js",
-      9490
+      "dist/main.js",
+      27838
      ],
      [
       "index.html",
-      2738
+      2748
      ],
      [
       "annex.json",
@@ -18032,8 +18431,8 @@
    "sites": [
     {
      "module": "glow",
-     "file": "moire/main.js",
-     "line": 173,
+     "file": "moire/src/main.ts",
+     "line": 175,
      "values": {
       "threshold": 1,
       "cap": 8
@@ -18041,15 +18440,15 @@
     },
     {
      "module": "guard",
-     "file": "moire/main.js",
-     "line": 98,
+     "file": "moire/src/main.ts",
+     "line": 99,
      "values": {
       "via": "bloomChain"
      }
     },
     {
      "module": "grade",
-     "file": "moire/veil.js",
+     "file": "moire/src/veil.ts",
      "line": 202,
      "values": {
       "tint": [
@@ -18079,35 +18478,31 @@
   {
    "id": "tablecloth",
    "name": "Tablecloth yank",
-   "shelf": "lab",
-   "number": null,
+   "shelf": "main",
+   "number": 107,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 188124,
-    "ownGzip": 61967,
+    "own": 172767,
+    "ownGzip": 50605,
     "sharedExtra": 2097,
-    "total": 190221,
+    "total": 174864,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
-      "sim.js",
-      70799
+      "dist/main.js",
+      169116
      ],
      [
-      "scene.js",
-      41436
+      "index.html",
+      3648
      ],
      [
-      "fire.js",
-      21502
-     ],
-     [
-      "ware.js",
-      16904
+      "annex.json",
+      3
      ]
     ]
    },
@@ -18182,7 +18577,7 @@
    "sites": [
     {
      "module": "guard",
-     "file": "tablecloth/scene.js",
+     "file": "tablecloth/src/scene.ts",
      "line": 7,
      "values": {
       "via": "flashguard-three"
@@ -18200,31 +18595,31 @@
    "number": 93,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 197389,
-    "ownGzip": 71276,
+    "own": 182315,
+    "ownGzip": 61149,
     "sharedExtra": 42955,
-    "total": 240344,
+    "total": 225270,
     "band": "recommended",
     "legacy": 0,
     "dev": 19755,
     "top": [
      [
-      "clouds.js",
-      53522
-     ],
-     [
-      "main.js",
-      49341
+      "dist/main.js",
+      138110
      ],
      [
       "twisters.js",
       41692
      ],
      [
-      "cabin.js",
-      18534
+      "index.html",
+      2510
+     ],
+     [
+      "annex.json",
+      3
      ]
     ]
    },
@@ -18243,13 +18638,13 @@
    ],
    "shared": {
     "direct": [
-     "glassrain.js",
-     "wetglass.js",
-     "clouds.js",
      "stim.css",
      "intro.css",
      "stim.js",
      "intro.js",
+     "glassrain.js",
+     "wetglass.js",
+     "clouds.js",
      "detail.js",
      "gl.js",
      "glow.js",
@@ -18302,21 +18697,21 @@
     {
      "module": "stim.js fitCanvas()/pixelRatio()",
      "note": "reads devicePixelRatio itself",
-     "file": "gasgiant/bench.js",
-     "line": 25,
+     "file": "gasgiant/src/bench.ts",
+     "line": 32,
      "code": "`Frame: ${canvas.width} x ${canvas.height} (${(canvas.width * canvas.height / 1e6).toFixed(2)} MP), screen ratio ${devicePixelRatio}`,\n'Default settings. ' + FRAMES + ' forced frames a part. Dive: the capsule moves. Still: it hangs.',\n];"
     },
     {
      "module": "daytime.js",
      "note": "runs its own time of day, or skyAt() alone",
-     "file": "gasgiant/post.js",
+     "file": "gasgiant/src/post.ts",
      "line": 21,
      "code": "vec3 sky = skyAt(uCam, rd, altOf(uCam));\no = vec4(sky * (1.0 - cl.a) + cl.rgb, 1.0);\n}`;"
     },
     {
      "module": "sky.js",
      "note": "draws its own sky or stars",
-     "file": "gasgiant/sky.js",
+     "file": "gasgiant/src/sky.ts",
      "line": 11,
      "code": "float stars(vec3 rd) {\nvec3 q = rd * 260.0, i = floor(q), f = fract(q) - 0.5;\nfloat h = skHash(i);"
     }
@@ -18331,7 +18726,16 @@
    "sites": [
     {
      "module": "clouds",
-     "file": "gasgiant/clouds.js",
+     "file": "gasgiant/twisters.js",
+     "line": 198,
+     "values": {
+      "phase": true,
+      "shafts": false
+     }
+    },
+    {
+     "module": "clouds",
+     "file": "gasgiant/src/clouds.ts",
      "line": 748,
      "values": {
       "phase": true,
@@ -18340,8 +18744,8 @@
     },
     {
      "module": "glow",
-     "file": "gasgiant/main.js",
-     "line": 729,
+     "file": "gasgiant/src/main.ts",
+     "line": 751,
      "values": {
       "threshold": 1.1,
       "cap": 8,
@@ -18352,15 +18756,15 @@
     },
     {
      "module": "guard",
-     "file": "gasgiant/main.js",
-     "line": 345,
+     "file": "gasgiant/src/main.ts",
+     "line": 367,
      "values": {
       "via": "bloomChain"
      }
     },
     {
      "module": "grade",
-     "file": "gasgiant/post.js",
+     "file": "gasgiant/src/post.ts",
      "line": 39,
      "values": {
       "tint": [
@@ -18375,20 +18779,11 @@
     },
     {
      "module": "output",
-     "file": "gasgiant/post.js",
+     "file": "gasgiant/src/post.ts",
      "line": 40,
      "values": {
       "curve": "ouFilmAces",
       "exposure": 1
-     }
-    },
-    {
-     "module": "clouds",
-     "file": "gasgiant/twisters.js",
-     "line": 198,
-     "values": {
-      "phase": true,
-      "shafts": false
      }
     }
    ],
@@ -18421,23 +18816,27 @@
    "number": 96,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 257331,
-    "ownGzip": 166972,
+    "own": 240127,
+    "ownGzip": 159539,
     "sharedExtra": 36714,
-    "total": 294045,
+    "total": 276841,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
-      "index.html",
-      135888
-     ],
-     [
       "thrust.mp3",
       121440
+     ],
+     [
+      "dist/main.js",
+      112787
+     ],
+     [
+      "index.html",
+      5897
      ],
      [
       "annex.json",
@@ -18511,15 +18910,15 @@
     {
      "module": "sky.js",
      "note": "draws its own sky or stars",
-     "file": "launch/index.html",
-     "line": 311,
+     "file": "launch/src/main.ts",
+     "line": 246,
      "code": "vec3 k2sky(vec3 dir) {\nfloat t = uDawn, up = max(dir.y, 0.0);\nvec2 sh = normalize(uSun.xz), dh = normalize(dir.xz + vec2(1e-5));"
     },
     {
      "module": "smoke.js / fire.js",
      "note": "defines its own hg() phase",
-     "file": "launch/index.html",
-     "line": 1295,
+     "file": "launch/src/main.ts",
+     "line": 1230,
      "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }\nvec3 sD, sS, sU; float sL;\n// The smoke's density at P. g: share along, radius, age, radial place."
     }
    ],
@@ -18537,8 +18936,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "launch/index.html",
-     "line": 103,
+     "file": "launch/src/main.ts",
+     "line": 3,
      "values": {
       "via": "flashguard-three"
      }
@@ -18559,8 +18958,8 @@
    "size": {
     "own": 90397,
     "ownGzip": 30513,
-    "sharedExtra": 103033,
-    "total": 193430,
+    "sharedExtra": 104841,
+    "total": 195238,
     "band": "recommended",
     "legacy": 0,
     "dev": 29035,
@@ -18921,19 +19320,23 @@
    "number": 98,
    "renderer": "webgl2",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 54008,
-    "ownGzip": 19434,
+    "own": 47715,
+    "ownGzip": 16701,
     "sharedExtra": 3216,
-    "total": 57224,
+    "total": 50931,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
+      "dist/main.js",
+      39534
+     ],
+     [
       "index.html",
-      54005
+      8178
      ],
      [
       "annex.json",
@@ -18993,15 +19396,15 @@
     {
      "module": "gl.js",
      "note": "compiles its own shaders",
-     "file": "turing/index.html",
-     "line": 199,
-     "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+     "file": "turing/src/main.ts",
+     "line": 140,
+     "code": "const s = gl.createShader(type)!;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
     },
     {
      "module": "output.js",
      "note": "copies an ACES curve in GLSL",
-     "file": "turing/index.html",
-     "line": 452,
+     "file": "turing/src/main.ts",
+     "line": 393,
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 pc = gl_FragCoord.xy / uPx;"
     }
    ],
@@ -19420,31 +19823,27 @@
    "number": 85,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 41692,
-    "ownGzip": 15426,
+    "own": 36755,
+    "ownGzip": 12189,
     "sharedExtra": 2097,
-    "total": 43789,
+    "total": 38852,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
-      "scene.js",
-      16279
+      "dist/main.js",
+      33147
      ],
      [
-      "main.js",
-      9773
+      "index.html",
+      3605
      ],
      [
-      "sound.js",
-      6460
-     ],
-     [
-      "sim.js",
-      5577
+      "annex.json",
+      3
      ]
     ]
    },
@@ -19515,7 +19914,7 @@
    "sites": [
     {
      "module": "guard",
-     "file": "wavemachine/scene.js",
+     "file": "wavemachine/src/scene.ts",
      "line": 8,
      "values": {
       "via": "flashguard-three"
@@ -19693,13 +20092,13 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 9229322,
-    "ownGzip": 8972111,
+    "own": 9249426,
+    "ownGzip": 8992135,
     "sharedExtra": 7760,
-    "total": 9237082,
+    "total": 9257186,
     "band": "s-tier",
     "legacy": 0,
-    "dev": 4847,
+    "dev": 4952,
     "top": [
      [
       "route.png",
@@ -19782,31 +20181,27 @@
    "number": 88,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 344387,
-    "ownGzip": 104883,
+    "own": 301270,
+    "ownGzip": 80101,
     "sharedExtra": 0,
-    "total": 344387,
+    "total": 301270,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
-      "main.js",
-      192136
+      "dist/main.js",
+      292035
      ],
      [
-      "loaf.js",
-      45420
+      "index.html",
+      9089
      ],
      [
-      "finishes.js",
-      32411
-     ],
-     [
-      "review.js",
-      12268
+      "annex.json",
+      146
      ]
     ]
    },
@@ -19880,8 +20275,8 @@
    "size": {
     "own": 56649,
     "ownGzip": 20992,
-    "sharedExtra": 29925,
-    "total": 86574,
+    "sharedExtra": 32242,
+    "total": 88891,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -20040,17 +20435,17 @@
    "webgpu": false,
    "typescript": false,
    "size": {
-    "own": 72001,
-    "ownGzip": 26187,
-    "sharedExtra": 421437,
-    "total": 493438,
+    "own": 73086,
+    "ownGzip": 26576,
+    "sharedExtra": 432623,
+    "total": 505709,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "main.js",
-      58873
+      59891
      ],
      [
       "sim.js",
@@ -20058,7 +20453,7 @@
      ],
      [
       "index.html",
-      3308
+      3375
      ],
      [
       "city.js",
@@ -20098,9 +20493,11 @@
      "megacity/near/street.js",
      "megacity/near/lot.js",
      "cars.js",
+     "megacity/near/cones.js",
      "flashguard-three.js",
      "glsl-prune.js",
      "loadwatch.js",
+     "weather.js",
      "air.js",
      "atmosphere.js",
      "sunmoon.js"
@@ -20131,6 +20528,7 @@
      "megacity/midrises.js",
      "megacity/models.js",
      "megacity/near/block.js",
+     "megacity/near/cones.js",
      "megacity/near/facade.js",
      "megacity/near/lot.js",
      "megacity/near/street.js",
@@ -20156,7 +20554,8 @@
      "sunmoon.js",
      "tarp.js",
      "ui-motion.js",
-     "wayback.js"
+     "wayback.js",
+     "weather.js"
     ],
     "assets": [],
     "shell": true
@@ -20170,41 +20569,9 @@
    ],
    "sites": [
     {
-     "module": "precip",
-     "file": "tarpwrap/main.js",
-     "line": 21,
-     "values": {
-      "via": "PF_SNOW",
-      "fall": 1.1,
-      "radius": 0.0018,
-      "radiusVar": 0.0016,
-      "flutter": 0.35,
-      "rate": 1.3,
-      "rateVar": 2.1,
-      "lobe": 0.55,
-      "expo": 0.016666666666666666
-     }
-    },
-    {
-     "module": "precip",
-     "file": "tarpwrap/main.js",
-     "line": 21,
-     "values": {
-      "via": "PF_RAIN",
-      "fall": 8.5,
-      "radius": 0.001,
-      "radiusVar": 0.001,
-      "flutter": 0,
-      "rate": 0,
-      "rateVar": 0,
-      "lobe": 0.8,
-      "expo": 0.05333333333333334
-     }
-    },
-    {
      "module": "clouds",
      "file": "tarpwrap/main.js",
-     "line": 316,
+     "line": 327,
      "values": {
       "phase": true,
       "shafts": false
@@ -20238,17 +20605,17 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 152553,
-    "ownGzip": 49432,
-    "sharedExtra": 54049,
-    "total": 206602,
+    "own": 192050,
+    "ownGzip": 61930,
+    "sharedExtra": 68291,
+    "total": 260341,
     "band": "recommended",
     "legacy": 0,
-    "dev": 49610,
+    "dev": 54552,
     "top": [
      [
       "dist/main.js",
-      150013
+      189510
      ],
      [
       "index.html",
@@ -20280,6 +20647,7 @@
      "sky.js",
      "precipfield.js",
      "water.js",
+     "weather.js",
      "air.js"
     ],
     "modules": [
@@ -20313,14 +20681,24 @@
      "ui-motion.js",
      "volnoise.js",
      "water.js",
-     "wayback.js"
+     "wayback.js",
+     "weather.js"
     ],
     "assets": [],
     "shell": true
    },
-   "handRolled": [],
+   "handRolled": [
+    {
+     "module": "smoke.js / fire.js",
+     "note": "defines its own hg() phase",
+     "file": "flarestack/src/fx/spray.ts",
+     "line": 122,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5) * 0.0796; }\nfloat sh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat vn(vec2 p) {"
+    }
+   ],
    "gaps": [
     "noise.js (GLSL noise)",
+    "envmap (three.js room light)",
     "orbit rig (three.js camera)",
     "volume kit (3D grid fluid on an atlas)",
     "fluid.js (grid fluid solver)",
@@ -20328,47 +20706,28 @@
    ],
    "sites": [
     {
-     "module": "precip",
-     "file": "flarestack/src/scene/precip.ts",
-     "line": 5,
-     "values": {
-      "via": "PF_SNOW",
-      "fall": 1.1,
-      "radius": 0.0018,
-      "radiusVar": 0.0016,
-      "flutter": 0.35,
-      "rate": 1.3,
-      "rateVar": 2.1,
-      "lobe": 0.55,
-      "expo": 0.016666666666666666
-     }
-    },
-    {
-     "module": "precip",
-     "file": "flarestack/src/scene/precip.ts",
-     "line": 5,
-     "values": {
-      "via": "PF_RAIN",
-      "fall": 8.5,
-      "radius": 0.001,
-      "radiusVar": 0.001,
-      "flutter": 0,
-      "rate": 0,
-      "rateVar": 0,
-      "lobe": 0.8,
-      "expo": 0.05333333333333334
-     }
-    },
-    {
      "module": "sky",
      "file": "flarestack/src/scene/sky.ts",
-     "line": 52,
+     "line": 57,
      "values": {
       "skCover": {
        "expr": "uSCover"
       },
       "octaves": {
        "expr": "octaves"
+      }
+     }
+    },
+    {
+     "module": "sky",
+     "file": "flarestack/src/scene/sky.ts",
+     "line": 34,
+     "values": {
+      "hazeD": {
+       "expr": "uSFogD"
+      },
+      "hazeH": {
+       "expr": "uSFogH"
       }
      }
     },
@@ -20388,6 +20747,19 @@
       "local": false,
       "dayAt": false,
       "photocell": true
+     }
+    },
+    {
+     "module": "sky",
+     "file": "flarestack/src/sea/sea.ts",
+     "line": 258,
+     "values": {
+      "hazeD": {
+       "expr": "uSFogD"
+      },
+      "hazeH": {
+       "expr": "uSFogH"
+      }
      }
     }
    ],
@@ -20826,8 +21198,8 @@
    "size": {
     "own": 60529,
     "ownGzip": 22515,
-    "sharedExtra": 38256,
-    "total": 98785,
+    "sharedExtra": 39494,
+    "total": 100023,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -21029,19 +21401,23 @@
    "number": null,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 79556,
-    "ownGzip": 27600,
+    "own": 71828,
+    "ownGzip": 24129,
     "sharedExtra": 2097,
-    "total": 81653,
+    "total": 73925,
     "band": "recommended",
     "legacy": 0,
     "dev": 35338,
     "top": [
      [
+      "dist/main.js",
+      68319
+     ],
+     [
       "index.html",
-      79553
+      3506
      ],
      [
       "annex.json",
@@ -21105,22 +21481,22 @@
     {
      "module": "water.js",
      "note": "copies a swell or Gerstner wave",
-     "file": "windfarm/index.html",
-     "line": 353,
+     "file": "windfarm/src/main.ts",
+     "line": 286,
      "code": "vec3 swell(vec2 p, float fp, float amp) {\nvec3 g = vec3(0.0);\nconst vec3 W[5] = vec3[5](vec3(0.9, 0.42, 0.05), vec3(-0.5, 0.86, 0.08), vec3(0.2, 0.98, 0.13), vec3(0.95, -0.3, 0.21), vec3(-0.75, 0.66, 0."
     },
     {
      "module": "sky.js",
      "note": "draws its own sky or stars",
-     "file": "windfarm/index.html",
-     "line": 342,
+     "file": "windfarm/src/main.ts",
+     "line": 275,
      "code": "vec3 sky(vec3 d) {\nfloat e = max(d.y, 0.0);\nvec2 P = d.xz / (e + 0.03) * 600.0 - uDrift * 0.6;"
     },
     {
      "module": "bokeh.js",
      "note": "computes its own depth-of-field blur",
-     "file": "windfarm/index.html",
-     "line": 928,
+     "file": "windfarm/src/main.ts",
+     "line": 861,
      "code": "float coc(float d) { return min(uAperture * abs(1.0 - uFocus / max(d, 1.0)), uAperture * 1.6); }\nfloat P;\n// A strike swells the blur nearby, so the discs there open and pulse."
     }
    ],
@@ -21134,8 +21510,8 @@
    "sites": [
     {
      "module": "guard",
-     "file": "windfarm/index.html",
-     "line": 79,
+     "file": "windfarm/src/main.ts",
+     "line": 5,
      "values": {
       "via": "flashguard-three"
      }
@@ -21400,31 +21776,27 @@
    "number": null,
    "renderer": "three",
    "webgpu": false,
-   "typescript": false,
+   "typescript": true,
    "size": {
-    "own": 81134,
-    "ownGzip": 28788,
+    "own": 72783,
+    "ownGzip": 22966,
     "sharedExtra": 2097,
-    "total": 83231,
+    "total": 74880,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
-      "sim.js",
-      24643
+      "dist/main.js",
+      69985
      ],
      [
-      "scene.js",
-      21494
+      "index.html",
+      2795
      ],
      [
-      "dust.js",
-      13730
-     ],
-     [
-      "sound.js",
-      9408
+      "annex.json",
+      3
      ]
     ]
    },
@@ -21496,7 +21868,7 @@
    "sites": [
     {
      "module": "guard",
-     "file": "wreckingball/scene.js",
+     "file": "wreckingball/src/scene.ts",
      "line": 7,
      "values": {
       "via": "flashguard-three"
@@ -21719,8 +22091,8 @@
   {
    "id": "wafer",
    "name": "Wafer hunt",
-   "shelf": "lab",
-   "number": null,
+   "shelf": "main",
+   "number": 108,
    "renderer": "webgl2",
    "webgpu": false,
    "typescript": false,
@@ -21932,23 +22304,23 @@
   {
    "id": "lathe",
    "name": "Lathe",
-   "shelf": "lab",
-   "number": null,
+   "shelf": "main",
+   "number": 101,
    "renderer": "three",
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 73305,
-    "ownGzip": 23118,
+    "own": 102630,
+    "ownGzip": 31633,
     "sharedExtra": 0,
-    "total": 73305,
+    "total": 102630,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "dist/main.js",
-      70165
+      99490
      ],
      [
       "index.html",
@@ -22023,25 +22395,29 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 136697,
-    "ownGzip": 48184,
-    "sharedExtra": 16341,
-    "total": 153038,
+    "own": 752779,
+    "ownGzip": 279175,
+    "sharedExtra": 18658,
+    "total": 771437,
     "band": "recommended",
     "legacy": 0,
-    "dev": 6772,
+    "dev": 8815,
     "top": [
      [
+      "sites/brussels.json",
+      137401
+     ],
+     [
       "dist/main.js",
-      81189
+      124034
      ],
      [
-      "sites/ginza.json",
-      52959
+      "sites/ghent.json",
+      100217
      ],
      [
-      "index.html",
-      2549
+      "sites/liege.json",
+      95923
      ]
     ]
    },
@@ -22092,8 +22468,17 @@
     "assets": [],
     "shell": true
    },
-   "handRolled": [],
+   "handRolled": [
+    {
+     "module": "stim.js oklchLinear()",
+     "note": "copies the sRGB to linear lin()",
+     "file": "scramble/src/city/signs.ts",
+     "line": 77,
+     "code": "const lin = (h: string, k: number) => { const v = parseInt(h.slice(1 + 2 * k, 3 + 2 * k), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v +\nreturn [0, 1, 2].map(k => (lin(a, k) + lin(b, k)) / 2);\n}"
+    }
+   ],
    "gaps": [
+    "pointer.js (tap, drag, hold)",
     "dispose kit (three.js leave)"
    ],
    "sites": [
@@ -22143,17 +22528,17 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 28058,
-    "ownGzip": 10160,
+    "own": 41998,
+    "ownGzip": 14573,
     "sharedExtra": 0,
-    "total": 28058,
+    "total": 41998,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "dist/main.js",
-      24910
+      38850
      ],
      [
       "index.html",
@@ -22315,17 +22700,17 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 20785,
-    "ownGzip": 7744,
+    "own": 36289,
+    "ownGzip": 12245,
     "sharedExtra": 0,
-    "total": 20785,
+    "total": 36289,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "dist/main.js",
-      18304
+      33808
      ],
      [
       "index.html",
@@ -22378,7 +22763,11 @@
     "shell": true
    },
    "handRolled": [],
-   "gaps": [],
+   "gaps": [
+    "pointer.js (tap, drag, hold)",
+    "envmap (three.js room light)",
+    "dispose kit (three.js leave)"
+   ],
    "sites": [],
    "calls": {
     "gl.js": []
@@ -22460,6 +22849,791 @@
    "handRolled": [],
    "gaps": [
     "pointer.js (tap, drag, hold)",
+    "envmap (three.js room light)",
+    "dispose kit (three.js leave)"
+   ],
+   "sites": [],
+   "calls": {
+    "gl.js": []
+   }
+  },
+  {
+   "id": "juggler",
+   "name": "Juggler",
+   "shelf": "lab",
+   "number": null,
+   "renderer": "three",
+   "webgpu": false,
+   "typescript": true,
+   "size": {
+    "own": 19442,
+    "ownGzip": 7040,
+    "sharedExtra": 0,
+    "total": 19442,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 0,
+    "top": [
+     [
+      "dist/main.js",
+      16964
+     ],
+     [
+      "index.html",
+      2478
+     ]
+    ]
+   },
+   "libraries": [
+    "three",
+    "culori"
+   ],
+   "three": "0.170.0",
+   "addons": [],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex-content.js",
+     "annex-lorem.js",
+     "annex.js",
+     "control-inspect.js",
+     "favicon.js",
+     "gl.js",
+     "glyphs.js",
+     "intro.js",
+     "mark.js",
+     "menu/dial.js",
+     "menu/icons/defs.js",
+     "menu/icons/mount.js",
+     "mobile.js",
+     "motion.js",
+     "pagefoot.js",
+     "series/shots.js",
+     "signal-core.js",
+     "signal-tray.js",
+     "signal.js",
+     "stim.js",
+     "ui-motion.js",
+     "wayback.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [],
+   "sites": [],
+   "calls": {
+    "gl.js": []
+   }
+  },
+  {
+   "id": "tiltmaze",
+   "name": "Tilt maze",
+   "shelf": "lab",
+   "number": null,
+   "renderer": "three",
+   "webgpu": false,
+   "typescript": true,
+   "size": {
+    "own": 39941,
+    "ownGzip": 13892,
+    "sharedExtra": 0,
+    "total": 39941,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 0,
+    "top": [
+     [
+      "dist/main.js",
+      36203
+     ],
+     [
+      "index.html",
+      3738
+     ]
+    ]
+   },
+   "libraries": [
+    "three",
+    "culori"
+   ],
+   "three": "0.170.0",
+   "addons": [
+    "geometries/RoundedBoxGeometry"
+   ],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex-content.js",
+     "annex-lorem.js",
+     "annex.js",
+     "control-inspect.js",
+     "favicon.js",
+     "gl.js",
+     "glyphs.js",
+     "intro.js",
+     "mark.js",
+     "menu/dial.js",
+     "menu/icons/defs.js",
+     "menu/icons/mount.js",
+     "mobile.js",
+     "motion.js",
+     "pagefoot.js",
+     "series/shots.js",
+     "signal-core.js",
+     "signal-tray.js",
+     "signal.js",
+     "stim.js",
+     "ui-motion.js",
+     "wayback.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [
+    "envmap (three.js room light)",
+    "dispose kit (three.js leave)"
+   ],
+   "sites": [],
+   "calls": {
+    "gl.js": []
+   }
+  },
+  {
+   "id": "sharpener",
+   "name": "Pencil sharpener",
+   "shelf": "lab",
+   "number": null,
+   "renderer": "three",
+   "webgpu": false,
+   "typescript": true,
+   "size": {
+    "own": 44008,
+    "ownGzip": 14616,
+    "sharedExtra": 0,
+    "total": 44008,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 0,
+    "top": [
+     [
+      "dist/main.js",
+      39878
+     ],
+     [
+      "index.html",
+      4130
+     ]
+    ]
+   },
+   "libraries": [
+    "three",
+    "culori"
+   ],
+   "three": "0.170.0",
+   "addons": [
+    "environments/RoomEnvironment",
+    "geometries/RoundedBoxGeometry"
+   ],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex-content.js",
+     "annex-lorem.js",
+     "annex.js",
+     "control-inspect.js",
+     "favicon.js",
+     "gl.js",
+     "glyphs.js",
+     "intro.js",
+     "mark.js",
+     "menu/dial.js",
+     "menu/icons/defs.js",
+     "menu/icons/mount.js",
+     "mobile.js",
+     "motion.js",
+     "pagefoot.js",
+     "series/shots.js",
+     "signal-core.js",
+     "signal-tray.js",
+     "signal.js",
+     "stim.js",
+     "ui-motion.js",
+     "wayback.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [
+    "envmap (three.js room light)",
+    "dispose kit (three.js leave)"
+   ],
+   "sites": [],
+   "calls": {
+    "gl.js": []
+   }
+  },
+  {
+   "id": "sorter",
+   "name": "Parcel sorter",
+   "shelf": "main",
+   "number": 106,
+   "renderer": "three",
+   "webgpu": false,
+   "typescript": true,
+   "size": {
+    "own": 128788,
+    "ownGzip": 38877,
+    "sharedExtra": 18658,
+    "total": 147446,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 0,
+    "top": [
+     [
+      "dist/main.js",
+      124279
+     ],
+     [
+      "index.html",
+      4509
+     ]
+    ]
+   },
+   "libraries": [
+    "three",
+    "culori"
+   ],
+   "three": "0.170.0",
+   "addons": [
+    "environments/RoomEnvironment",
+    "utils/BufferGeometryUtils"
+   ],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js",
+     "daytime.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex-content.js",
+     "annex-lorem.js",
+     "annex.js",
+     "control-inspect.js",
+     "daytime.js",
+     "favicon.js",
+     "gl.js",
+     "glyphs.js",
+     "intro.js",
+     "mark.js",
+     "menu/dial.js",
+     "menu/icons/defs.js",
+     "menu/icons/mount.js",
+     "mobile.js",
+     "motion.js",
+     "pagefoot.js",
+     "series/shots.js",
+     "signal-core.js",
+     "signal-tray.js",
+     "signal.js",
+     "sky.js",
+     "stim.js",
+     "ui-motion.js",
+     "wayback.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [
+    "envmap (three.js room light)",
+    "dispose kit (three.js leave)"
+   ],
+   "sites": [
+    {
+     "module": "daytime",
+     "file": "sorter/src/hall/daylight.ts",
+     "line": 3,
+     "values": {
+      "clock": true,
+      "hour": {
+       "expr": "TIMES.dusk"
+      },
+      "presets": [],
+      "local": false,
+      "dayAt": false,
+      "photocell": false
+     }
+    }
+   ],
+   "calls": {
+    "gl.js": []
+   }
+  },
+  {
+   "id": "pottery",
+   "name": "Pottery wheel",
+   "shelf": "main",
+   "number": 103,
+   "renderer": "three",
+   "webgpu": false,
+   "typescript": true,
+   "size": {
+    "own": 34580,
+    "ownGzip": 11268,
+    "sharedExtra": 0,
+    "total": 34580,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 0,
+    "top": [
+     [
+      "dist/main.js",
+      32050
+     ],
+     [
+      "index.html",
+      2530
+     ]
+    ]
+   },
+   "libraries": [
+    "three",
+    "culori"
+   ],
+   "three": "0.170.0",
+   "addons": [
+    "environments/RoomEnvironment"
+   ],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex-content.js",
+     "annex-lorem.js",
+     "annex.js",
+     "control-inspect.js",
+     "favicon.js",
+     "gl.js",
+     "glyphs.js",
+     "intro.js",
+     "mark.js",
+     "menu/dial.js",
+     "menu/icons/defs.js",
+     "menu/icons/mount.js",
+     "mobile.js",
+     "motion.js",
+     "pagefoot.js",
+     "series/shots.js",
+     "signal-core.js",
+     "signal-tray.js",
+     "signal.js",
+     "stim.js",
+     "ui-motion.js",
+     "wayback.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [
+    "envmap (three.js room light)",
+    "dispose kit (three.js leave)"
+   ],
+   "sites": [],
+   "calls": {
+    "gl.js": []
+   }
+  },
+  {
+   "id": "press",
+   "name": "Hydraulic press",
+   "shelf": "main",
+   "number": 104,
+   "renderer": "three",
+   "webgpu": false,
+   "typescript": true,
+   "size": {
+    "own": 172174,
+    "ownGzip": 48654,
+    "sharedExtra": 0,
+    "total": 172174,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 0,
+    "top": [
+     [
+      "dist/main.js",
+      169634
+     ],
+     [
+      "index.html",
+      2540
+     ]
+    ]
+   },
+   "libraries": [
+    "three",
+    "culori"
+   ],
+   "three": "0.170.0",
+   "addons": [
+    "environments/RoomEnvironment",
+    "geometries/RoundedBoxGeometry",
+    "utils/BufferGeometryUtils"
+   ],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex-content.js",
+     "annex-lorem.js",
+     "annex.js",
+     "control-inspect.js",
+     "favicon.js",
+     "gl.js",
+     "glyphs.js",
+     "intro.js",
+     "mark.js",
+     "menu/dial.js",
+     "menu/icons/defs.js",
+     "menu/icons/mount.js",
+     "mobile.js",
+     "motion.js",
+     "pagefoot.js",
+     "series/shots.js",
+     "signal-core.js",
+     "signal-tray.js",
+     "signal.js",
+     "stim.js",
+     "ui-motion.js",
+     "wayback.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [
+    "noise.js (GLSL noise)",
+    "pointer.js (tap, drag, hold)",
+    "envmap (three.js room light)",
+    "dispose kit (three.js leave)"
+   ],
+   "sites": [],
+   "calls": {
+    "gl.js": []
+   }
+  },
+  {
+   "id": "crossroads",
+   "name": "Lonely light",
+   "shelf": "main",
+   "number": 105,
+   "renderer": "three",
+   "webgpu": false,
+   "typescript": true,
+   "size": {
+    "own": 104848,
+    "ownGzip": 29511,
+    "sharedExtra": 37661,
+    "total": 142509,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 0,
+    "top": [
+     [
+      "dist/main.js",
+      102299
+     ],
+     [
+      "index.html",
+      2549
+     ]
+    ]
+   },
+   "libraries": [
+    "three",
+    "culori"
+   ],
+   "three": "0.170.0",
+   "addons": [
+    "environments/RoomEnvironment",
+    "geometries/RoundedBoxGeometry",
+    "postprocessing/EffectComposer",
+    "postprocessing/OutputPass",
+    "postprocessing/RenderPass",
+    "postprocessing/ShaderPass",
+    "postprocessing/UnrealBloomPass"
+   ],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js",
+     "flashguard-three.js",
+     "three-post.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex-content.js",
+     "annex-lorem.js",
+     "annex.js",
+     "control-inspect.js",
+     "favicon.js",
+     "flashguard-three.js",
+     "flashguard.js",
+     "gl.js",
+     "glyphs.js",
+     "intro.js",
+     "mark.js",
+     "menu/dial.js",
+     "menu/icons/defs.js",
+     "menu/icons/mount.js",
+     "mobile.js",
+     "motion.js",
+     "pagefoot.js",
+     "series/shots.js",
+     "signal-core.js",
+     "signal-tray.js",
+     "signal.js",
+     "stim.js",
+     "three-post.js",
+     "ui-motion.js",
+     "wayback.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [
+    "noise.js (GLSL noise)",
+    "bloomPass (three.js bloom)",
+    "envmap (three.js room light)",
+    "composer (three.js post)",
+    "dispose kit (three.js leave)"
+   ],
+   "sites": [
+    {
+     "module": "guard",
+     "file": "crossroads/src/post.ts",
+     "line": 6,
+     "values": {
+      "via": "flashguard-three"
+     }
+    }
+   ],
+   "calls": {
+    "gl.js": []
+   }
+  },
+  {
+   "id": "carpark",
+   "name": "Robot car park",
+   "shelf": "lab",
+   "number": null,
+   "renderer": "three",
+   "webgpu": false,
+   "typescript": true,
+   "size": {
+    "own": 21943,
+    "ownGzip": 8082,
+    "sharedExtra": 0,
+    "total": 21943,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 0,
+    "top": [
+     [
+      "dist/main.js",
+      19335
+     ],
+     [
+      "index.html",
+      2608
+     ]
+    ]
+   },
+   "libraries": [
+    "three",
+    "culori"
+   ],
+   "three": "0.170.0",
+   "addons": [],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex-content.js",
+     "annex-lorem.js",
+     "annex.js",
+     "control-inspect.js",
+     "favicon.js",
+     "gl.js",
+     "glyphs.js",
+     "intro.js",
+     "mark.js",
+     "menu/dial.js",
+     "menu/icons/defs.js",
+     "menu/icons/mount.js",
+     "mobile.js",
+     "motion.js",
+     "pagefoot.js",
+     "series/shots.js",
+     "signal-core.js",
+     "signal-tray.js",
+     "signal.js",
+     "stim.js",
+     "ui-motion.js",
+     "wayback.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [],
+   "sites": [],
+   "calls": {
+    "gl.js": []
+   }
+  },
+  {
+   "id": "doner",
+   "name": "Döner",
+   "shelf": "main",
+   "number": 102,
+   "renderer": "three",
+   "webgpu": false,
+   "typescript": true,
+   "size": {
+    "own": 56949,
+    "ownGzip": 18575,
+    "sharedExtra": 0,
+    "total": 56949,
+    "band": "recommended",
+    "legacy": 0,
+    "dev": 0,
+    "top": [
+     [
+      "dist/main.js",
+      53782
+     ],
+     [
+      "index.html",
+      3167
+     ]
+    ]
+   },
+   "libraries": [
+    "three",
+    "culori"
+   ],
+   "three": "0.170.0",
+   "addons": [
+    "environments/RoomEnvironment"
+   ],
+   "offPin": [],
+   "otherCdn": [],
+   "extensions": [],
+   "shared": {
+    "direct": [
+     "stim.css",
+     "intro.css",
+     "stim.js",
+     "intro.js"
+    ],
+    "modules": [
+     "access.js",
+     "annex-content.js",
+     "annex-lorem.js",
+     "annex.js",
+     "control-inspect.js",
+     "favicon.js",
+     "gl.js",
+     "glyphs.js",
+     "intro.js",
+     "mark.js",
+     "menu/dial.js",
+     "menu/icons/defs.js",
+     "menu/icons/mount.js",
+     "mobile.js",
+     "motion.js",
+     "pagefoot.js",
+     "series/shots.js",
+     "signal-core.js",
+     "signal-tray.js",
+     "signal.js",
+     "stim.js",
+     "ui-motion.js",
+     "wayback.js"
+    ],
+    "assets": [],
+    "shell": true
+   },
+   "handRolled": [],
+   "gaps": [
     "envmap (three.js room light)",
     "dispose kit (three.js leave)"
    ],
