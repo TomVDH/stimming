@@ -4,7 +4,7 @@ Status: active · bean `stimming-9ex4` (spike). Built: data, glyphs, and intro r
 
 Tom, 2026-11-24: "we also need a system of smart icons and accessibility ... we want epilepsy, motor and accessibility issues -- colorsym can be useful here".
 
-This plan proposes the glyphs, the data, and the shell's use of the data. Nothing here is built yet. Each build step below needs its own bean and Tom's yes.
+This plan proposes the glyphs, the data, and the shell's use of the data. The toy desk (`accesslab/`, bean `stimming-9ex4`) is built: Feedback, Intro, Share, Icon and Signal tabs plus the YAML tab. Remaining plan items — menu glyphs, flash meter, ColorSym — each need their own bean and Tom's yes.
 Workbenches, `noindex`, over <http://localhost:8000/accesslab/>:
 
 | Page | What |

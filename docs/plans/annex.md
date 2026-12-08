@@ -3,7 +3,7 @@
 Status: active · Bean: `stimming-z0il`
 
 The annex is the page under a toy's stage. It replaces the parked `section.about`.
-Workbench: the toy desk's Annex tab, `accesslab/panels/annex.js` (<http://localhost:8000/accesslab/?tab=annex>). `annexlab/` is retired (Tom, 2026-12-06); it redirects to the desk.
+Workbench: the shell annex on each toy page (`section.about`, `shared/annex.js`); the toy desk's Annex tab was retired (2026-12-01). `annexlab/` is retired (Tom, 2026-12-06); it redirects to the desk.
 Tom's transition pick, for now: W · Flash wave (2026-11-30). His first pick was H · Flash cut (2026-11-16). Recede, Drum and Tide are scrapped (2026-11-27). Placard and Lead figure stay parked on the tab.
 Transition and title are two free choices on the tab: every title works under every transition (Tom, 2026-11-29). The full-screen Signal bar picks both.
 S · Switch off (Tom: keep it, 2026-11-29): the live picture squeezes to a bright line at mid height, the line shrinks to a dot, the dot runs to the place of the title's emblem and goes out; then the title lands in the flash beats. M · Monogram was tried and dropped the same day: too plain.
