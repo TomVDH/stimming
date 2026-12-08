@@ -57,3 +57,4 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 - [x] Corner ticks are sheet chrome only: a drawing draws them only when the sheet sets c.frame; an exported icon never has them (Tom, 2026-12-08)
 - [x] Star Chart batch 3: Arcturus, Polaris, Hubble V1, Rigel, Mira
 - [x] Star Chart batch 4: R Leporis, Thorne-Zytkow, VY CMa, WOH G64, Stephenson 2-18
+- [x] Star Chart batch 5: WISE 0855, Luhman 16, T Tauri, Beta Lyrae, VFTS 352
