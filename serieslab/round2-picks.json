@@ -2,18 +2,118 @@
   "saved": "2026-12-08",
   "by": "Tom",
   "picks": {
-    "vistas": ["Island", "Layers", "Pier"],
-    "eastvan": ["Wires", "Specials", "Guideway"],
-    "belgian": ["Flag", "Mussels"],
-    "poke": ["Press", "Spring", "Button"],
-    "light": ["Prism", "Lens", "Bulb", "Rainbow"],
-    "goo": ["Drip", "Blob"],
-    "science": ["Flask", "Atom"],
-    "maths": ["Dice", "Solid", "Shell", "Compass"],
-    "dark": ["Moon", "Lamp", "Moonpath", "Bat", "Midnight"],
-    "wild": ["Fern", "Toadstool", "Dandelion", "Pines"],
-    "odd": ["Door", "Saucer", "Floating isle", "Eye"],
-    "workshop": ["Gears"],
-    "throw": ["Disc"]
+    "eastvan": [
+      "Wires",
+      "Specials",
+      "Guideway"
+    ],
+    "poke": [
+      "Press",
+      "Spring",
+      "Button",
+      "Soda can"
+    ],
+    "science": [
+      "Flask",
+      "Atom",
+      "Prism",
+      "Helix"
+    ],
+    "dark": [
+      "Moon",
+      "Lamp",
+      "Moonpath",
+      "Bat",
+      "Midnight",
+      "Rooftop cat"
+    ],
+    "wild": [
+      "Fern",
+      "Toadstool",
+      "Dandelion",
+      "Pines",
+      "Peak",
+      "Oak",
+      "Sunflower"
+    ],
+    "odd": [
+      "Door",
+      "Saucer",
+      "Floating isle",
+      "Eye",
+      "Fish balloon",
+      "Bubble",
+      "Ladder",
+      "Top hat"
+    ],
+    "throw": [
+      "Disc",
+      "Wishing well",
+      "Float"
+    ],
+    "belgian": [
+      "Flag",
+      "Mussels"
+    ],
+    "light": [
+      "Prism",
+      "Lens",
+      "Bulb",
+      "Rainbow",
+      "Chandelier"
+    ],
+    "goo": [
+      "Drip",
+      "Blob"
+    ],
+    "maths": [
+      "Dice",
+      "Solid",
+      "Shell",
+      "Compass",
+      "Fractal tree"
+    ],
+    "workshop": [
+      "Gears"
+    ],
+    "vistas": [
+      "Island",
+      "Layers",
+      "Pier"
+    ],
+    "water": [
+      "Diver",
+      "Porthole"
+    ],
+    "valves": [
+      "Valve"
+    ],
+    "rock": [
+      "Fissure"
+    ],
+    "kitchen": [
+      "Whisk",
+      "Fried egg",
+      "Knife",
+      "Coffee pot",
+      "Oven"
+    ],
+    "atlas": [
+      "Map",
+      "Pole",
+      "Compass",
+      "Signpost",
+      "Summit"
+    ],
+    "desk": [
+      "Paper clip"
+    ],
+    "rail": [
+      "Semaphore",
+      "Cone"
+    ],
+    "weather": [
+      "Windsock"
+    ]
   }
 }
