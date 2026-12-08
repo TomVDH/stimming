@@ -1,7 +1,7 @@
 ---
 # stimming-bynk
 title: 'Shared tray: tile hover flashes, then settles to a border; never inverts the preview'
-status: in-progress
+status: completed
 type: task
 created_at: 2026-12-08T06:31:15Z
 updated_at: 2026-12-08T06:31:15Z
@@ -17,3 +17,5 @@ Files: shared/signal-tray.css, DESIGN.md, docs/plans/bar-v3.md. Shared change: w
 - [x] Reduced motion: the border at once, no flash
 - [x] DESIGN.md and bar-v3.md: the tile hover rows
 - [ ] PR
+
+Merged (Tom, 2026-12-08: "merge all so that we got all of what we done here online on gh -- go go"): PR #136.
