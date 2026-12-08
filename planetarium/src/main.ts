@@ -202,8 +202,11 @@ try {
     view, stops, orbit, lens: () => n('lens'),
     axis: () => axisOf(WORLDS[state.world]),
     fullRadius: () => view.fullRadius(),
-    onMove: (z, to) => { rail.show(z, to); if (to !== NOTCH) { clearTimeout(cardTimer); info.card.fade(); } },
+    onMove: (z, to) => { rail.show(z, to); if (to !== NOTCH && to !== landOf(state.world)) { clearTimeout(cardTimer); info.card.fade(); } },
     onArrive: from => {
+      // The glide in lands on the whole disc: the card plays while First light holds its last frame.
+      // Tom, 2026-12-07: 'the info card to display when the probe filter has settled on the final image -- but is yet to release'.
+      if (rig.cam.to === landOf(state.world) && from > NOTCH) { carded = state.world; playCard(0); return; }
       if (rig.cam.to !== NOTCH) return;
       // From far out or a small wobble, the same world's card does not play again.
       if (from > NOTCH - 0.05 && carded === state.world) return;
