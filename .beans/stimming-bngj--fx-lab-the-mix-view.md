@@ -5,11 +5,12 @@ status: todo
 type: task
 priority: low
 tags:
+    - strand:fx
+    - cheap:ui
     - lane:claude
     - score:9
-    - strand:fx
 created_at: 2026-12-08T05:06:24Z
-updated_at: 2026-12-08T05:06:24Z
+updated_at: 2026-12-08T06:27:46Z
 parent: stimming-xrhw
 blocked_by:
     - stimming-gi8g

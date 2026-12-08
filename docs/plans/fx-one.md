@@ -1,6 +1,6 @@
 # FX ONE: r187, the FX lab standard, three vs ours
 
-Status: active · Ultra epic: `stimming-vmj5` (milestone `stimming-ft0e`) · Team B, tmux session `teamb`
+Status: paused (Tom, 2026-12-07: "Can't do this right now") · Ultra epic: `stimming-vmj5` (milestone `stimming-ft0e`) · Team B, tmux session `teamb`
 
 Tom, 2026-12-07:
 
@@ -135,3 +135,20 @@ New, with no version of ours: SSGI, screen-space shadows, TRAA, HDR output, retr
 1. Lane quotas, 2026-12-07: agy Gemini 4 is out until about 2026-12-13 (all Gemini models share it); Kimi hit its 5-hour window (both lanes and the `crew` Kimis share it). Gemini CLI has no login.
 2. Kimi 3.5 Pro: not in `~/.kimi-code/config.toml`; lanes run `k3.1-pro` until it is.
 3. Gemini writes: read only for now.
+
+## Resume
+
+Paused on 2026-12-07 for cheaper HTML, web, UI and bar work. The FX lab beans that are HTML and UI work carry the tag `cheap:ui`: `beans list --tag cheap:ui`.
+
+| Order | Bean | Why first |
+|---|---|---|
+| 1 | The 11 shared kit beans (one sweep) | The modules take `THREE` as an argument or resolve `three` from the page; each bean is a check and a doc line. About 2 to 3 h. |
+| 2 | `zuvz` foundation PR | Puts the r187 standard and types on `main` |
+| 3 | `eceg` re-tier 13 S-tier toys | 5 minutes; cuts the estimate |
+| 4 | `cfyu` look sheet (`cheap:ui`) | Makes Tom's looks short |
+| 5 | The 10 WebGPU toys, then the 18 T1 toys | WebGPU toys already import from `three/webgpu` and `three/tsl`; T1 is an importmap swap |
+| 6 | `fav6` pilot, `fj6w` real cost | Measures the T3 cost and the money before the rest |
+
+Estimate when paused: about 125 to 240 Claude hours for all four strands, before Sonnet task sessions and the Kimi lanes; about 110 looks from Tom.
+The foundation work sits on `feature/stimming-b8fm` (worktree `.worktrees/stimming-b8fm`).
+Small module bugs to take with the cards: `57v0` (Daytime golden preset under the horizon), `bslt` (Clouds dawn rays), `7j45` (Smoke comment sign). Mechanical, no visible change: `nudv` (16 local `ouAces` copies).

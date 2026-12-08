@@ -5,11 +5,12 @@ status: todo
 type: task
 priority: high
 tags:
+    - cheap:ui
     - lane:kimi-b
     - score:20
     - strand:fx
 created_at: 2026-12-08T05:06:21Z
-updated_at: 2026-12-08T05:06:21Z
+updated_at: 2026-12-08T06:27:46Z
 parent: stimming-gtgt
 blocked_by:
     - stimming-7xke

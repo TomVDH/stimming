@@ -1,15 +1,16 @@
 ---
 # stimming-vmj5
 title: FX ONE · r187, the FX lab standard, three vs ours
-status: in-progress
+status: todo
 type: epic
 priority: normal
 tags:
     - strand:fx
     - strand:r187
     - strand:vs
+    - paused
 created_at: 2026-12-08T05:05:33Z
-updated_at: 2026-12-08T05:06:28Z
+updated_at: 2026-12-08T06:27:47Z
 parent: stimming-ft0e
 ---
 
@@ -40,3 +41,8 @@ Per-toy migration beans score on tier and shelf (T1 K0 C3, T2 K1 C2, T3 K2 C1); 
 - [ ] 2 FX lab standard (groundwork, master controls, layout and compare, stage, cards, links and mixes)
 - [ ] 3 Three vs ours
 - [ ] 4 r187 migration (WebGPU, Main, Slate, Lab)
+
+
+## Paused, 2026-12-07
+
+Tom: "Can't do this right now -- we will focus on cheaper, HTML / web and ui / bar related things in our modular work which comserves energy". Resume order: docs/plans/fx-one.md, section Resume. Cheap HTML and UI beans carry the tag cheap:ui.
