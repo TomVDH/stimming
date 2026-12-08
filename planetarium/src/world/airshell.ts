@@ -15,7 +15,17 @@ const EDGE = 0.005;
 // The scene's Sun gives 3; one scatter spreads it over 4 pi.
 const SUN_I = 3 / (4 * Math.PI);
 
-export type AirShell = { mesh: Mesh; strength: ReturnType<typeof uniform>; dispose(): void };
+export type AirShell = { mesh: Mesh; strength: ReturnType<typeof uniform>; top: number; dispose(): void };
+
+// The shell's share, 0 to 1, by whether the depth buffer can part it from the ground.
+// thick: the shell's depth in scene units; d: the eye's distance; near: the near plane.
+// A far world behind a moon gets steps of about d² / near · 2⁻²³; thinner than a few steps, the shell z-fights.
+// Tom, 2026-12-07: 'haze flickering has now come for jupiter again when looking at calisto with it in the bg'.
+export function shellFade(thick: number, d: number, near: number) {
+  const k = thick / (d * d / near * 2 ** -23);
+  const t = Math.min(1, Math.max(0, (k - 4) / 4));
+  return t * t * (3 - 2 * t);
+}
 
 // The Sun's path out of the air, in vertical columns, as airmass() in airlooks.ts.
 const airmass = (mu, h: number) => {
@@ -77,7 +87,7 @@ export function makeAirShell(sunDir: Vector3, look: AirLook): AirShell {
   const geometry = new SphereGeometry(rt, 128, 64);
   const mesh = new Mesh(geometry, material);
   mesh.renderOrder = 1;
-  return { mesh, strength, dispose: () => { material.dispose(); geometry.dispose(); } };
+  return { mesh, strength, top: look.top, dispose: () => { material.dispose(); geometry.dispose(); } };
 }
 
 // A shell for each world with a look.

@@ -9,7 +9,7 @@ import { createView, FULL_LENS, PHASE, SUN } from './view/view.ts';
 import { earthMaterial, loadEarthMaps, seasonOf } from './world/earth.ts';
 import { makeAir } from './world/air.ts';
 import { makeAurora } from './world/aurora.ts';
-import { makeAirShells } from './world/airshell.ts';
+import { makeAirShells, shellFade } from './world/airshell.ts';
 import { loadMoonMaps, moonMaterial } from './world/moon.ts';
 import { loadMarsMaps, marsMaterial } from './world/mars.ts';
 import { loadMercuryMaps, mercuryMaterial } from './world/mercury.ts';
@@ -270,6 +270,11 @@ try {
     aurora.time.value += dt * pace;
     // Io's plumes billow in screen time.
     io.time.value += dt * pace;
+    // A far world's air shell fades where the depth cannot part it from the ground.
+    for (const [id, sh] of shells) {
+      const g = globes[id].group;
+      if (g.visible) sh.strength.value = shellFade(sh.top * g.scale.x, view.camera.position.distanceTo(g.position), view.camera.near);
+    }
     // The flashes run in screen time and fade out with the pace.
     if (earth) { earth.storms.time.value += dt * pace; earth.storms.pace.value = pace; }
     const g = globes[state.world], turn = rate * dt * pace;
