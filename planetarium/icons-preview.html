@@ -1086,9 +1086,10 @@ function bplanet(c, o) {
   const a = ((o.th ?? KEY.th) - (o.roll ?? 0)) * D, al = (o.al ?? KEY.al) * D;
   c.defs.push(`<clipPath id="${id}d">${S.disc()}</clipPath><clipPath id="${id}l"><path d="${litPath(a, al)}" transform="${S.T}"/></clipPath><clipPath id="${id}k"><path d="${litPath(a, Math.min(al + 0.45, 3.1))}" transform="${S.T}"/></clipPath>`);
   let s = (o.back ? o.back(S, w) : '') + S.disc(` fill="${BGD}"`) + `<g clip-path="url(#${id}d)">`;
-  s += `<g clip-path="url(#${id}k)"><rect width="128" height="128" fill="${hatch(c, c.pick(3, 2.6, 2.1), o.th ?? KEY.th)}"/></g>`;
-  s += `<g clip-path="url(#${id}l)"><rect width="128" height="128" fill="${o.lit ?? BW}"/>${o.marks ? o.marks(S, w) : ''}</g>`;
+  // The night side first, so the dusk and the lit side lie over it.
   if (o.night) s += o.night(S, w);
+  s += `<g clip-path="url(#${id}k)"><rect width="128" height="128" fill="${BGD}"/><rect width="128" height="128" fill="${hatch(c, c.pick(3, 2.6, 2.1), o.th ?? KEY.th)}"/></g>`;
+  s += `<g clip-path="url(#${id}l)"><rect width="128" height="128" fill="${o.lit ?? BW}"/>${o.marks ? o.marks(S, w) : ''}</g>`;
   s += '</g>' + S.disc(` fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}"`);
   return s + (o.front ? o.front(S, w) : '');
 }
@@ -1112,6 +1113,28 @@ function bsun(c, o) {
 }
 // The pilot: one object of each kind, drawn in brut.
 const BR = {
+  // Triton: the pink south cap toward us left white, the green-grey cantaloupe ground in grey with dimples, dark plume fans all blown one way.
+  triton: c => { const r = rng(55); return bframe(c) + bplanet(c, { R: 46, lat0: -38, flat: 0.999,
+    marks: (S, w) => { let s = `<rect width="128" height="128" fill="${BG1}"/>`;
+      if (c.lod) for (let i = 0; i < c.pick(0, 24, 80); i++) { const la = -6 + r() * 50, lo = (r() - 0.5) * 170; if (S.mu(la, lo) > 0.15) s += strk(S.poly(S.cap(la, lo, 1.2 + r() * 1.2, 8, ragged(r, 1.4))), BG2, w.hair); }
+      s += fillp(S.band(-90, -14, wobble(r, 4, [4, 9, 17, 29])), BW) + strk(S.line(Array.from({ length: 61 }, (_, k) => [-14 + wobble(r, 4, [4, 9, 17, 29])(-14, -90 + k * 3), -90 + k * 3])), ok(0.82, 0.06, 20), w.line);
+      for (let i = 0; i < c.pick(4, 18, 50); i++) { const la = -20 - r() * 55, lo = (r() - 0.5) * 160; if (S.mu(la, lo) < 0.12) continue; const pts = S.walk(la, lo, 52 + (r() - 0.5) * 12, 3 + r() * 7, 6), a = S.P(...pts[0]), b = S.P(...pts.at(-1)); const nx = -(b[1] - a[1]), ny = b[0] - a[0], nl = Math.hypot(nx, ny) || 1, wd = c.lw(0.6 + r() * 0.6, 0.8) / nl, m = [a[0] + (b[0] - a[0]) * 0.66, a[1] + (b[1] - a[1]) * 0.66]; s += fillp(`M${f(a[0])} ${f(a[1])}L${f(m[0] + nx * wd)} ${f(m[1] + ny * wd)}L${f(b[0])} ${f(b[1])}L${f(m[0] - nx * wd)} ${f(m[1] - ny * wd)}Z`, BGD); }
+      return s; } }); },
+  // KELT-9b: hotter than most stars. Its own heat as nested rings round the day side, its night side in hatch, a blue-white star's rim.
+  kelt9b: c => { const S0 = { cx: 64, cy: 64, R: 40 }, w = bw(c); let rings = '';
+    for (let k = 1; k <= c.pick(1, 3, 4); k++) rings += `<circle cx="64" cy="64" r="${f(40 + k * 5)}" fill="none" stroke="${k === 1 ? BW : BG1}" stroke-width="${f4(k === 1 ? w.line : w.hair)}"${k > 2 ? ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"` : ''}/>`;
+    return bframe(c) + rings + bplanet(c, { R: 40, al: 80, marks: (S, w2) => [-30, -12, 8, 26].map(la => strk(S.line(Array.from({ length: 61 }, (_, k) => [la, -90 + k * 3])), BG1, w2.hair)).join(''),
+      night: (S, w2) => S.disc(` fill="${hatch(c, c.pick(3, 2.4, 2), 45, ok(0.62, 0.18, 35))}"`) }) + limbArc(S0, 2, 70, ok(0.9, 0.06, 245), w.line); },
+  // LTT 9779b: the mirror world. White, banded in hairlines, one hard glint as a flat four-point star with its flare line.
+  ltt9779b: c => { const w = bw(c), al = KEY.al * D, th = KEY.th * D, H = [Math.sin(al) * Math.cos(th), Math.sin(al) * Math.sin(th), 1 + Math.cos(al)], hl = Math.hypot(...H), gx = 64 + 44 * H[0] / hl, gy = 64 + 44 * H[1] / hl;
+    return bframe(c) + bplanet(c, { R: 44, marks: (S, w2) => [-36, -20, -6, 10, 24, 40].map((la, i) => strk(S.line(Array.from({ length: 61 }, (_, k) => [la, -90 + k * 3])), i % 2 ? BG1 : BG2, w2.hair)).join('') })
+      + `<circle cx="${f(gx)}" cy="${f(gy)}" r="${f(c.lw(9, 4))}" fill="${BGD}"/>` + strk(`M${f(gx - 36)} ${f(gy)}L${f(gx + 36)} ${f(gy)}`, BGD, w.line) + bstar(c, gx, gy, c.lw(8, 3.5), [0, 90], BW); },
+  // WASP-12b: an egg pulled toward its star. The star's limb a white arc at the left, the stream a white curve onto it.
+  wasp12b: c => { const w = bw(c), S0 = sphere({ cx: 84, cy: 64, R: 34, flat: 0.76 });
+    const star = `<circle cx="-46" cy="64" r="64" fill="${BW}"/>` + [70, 76].map((rr, i) => `<circle cx="-46" cy="64" r="${rr}" fill="none" stroke="${i ? BG2 : BG1}" stroke-width="${f4(w.hair)}"/>`).join('') + `<circle cx="-46" cy="64" r="${f(64 * 0.82)}" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/>`;
+    const tip = 84 - 34 + 1;
+    return bframe(c) + star + strk(`M${tip} 64C${tip - 13} 64 ${tip - 17} 72 ${f(-46 + 64 * 0.92)} 87`, BW, w.line) + strk(`M${tip} 61.5C${tip - 12} 61 ${tip - 18} 70 ${f(-46 + 64 * 0.95)} 85`, BG1, w.hair)
+      + bplanet(c, { cx: 84, cy: 64, R: 34, flat: 0.76, th: 180, al: 74, marks: (S, w2) => [-24, -8, 8, 24].map(la => strk(S.line(Array.from({ length: 61 }, (_, k) => [la, -90 + k * 3])), BG2, w2.hair)).join('') + fillp(S.poly(S.cap(0, -72, 14, 24)), ok(0.7, 0.16, 50)) }); },
   // Callisto: a dark face (grey), saturated with bright pocks left white, Valhalla's broken rings in white.
   callisto: c => { const r = rng(50); return bframe(c) + bplanet(c, { R: 46, lat0: 4, lon0: -40,
     marks: (S, w) => { let s = `<rect width="128" height="128" fill="${BG2}"/>` + fillp(blot(S, r, 18, -66, 7, 1.2), BW);

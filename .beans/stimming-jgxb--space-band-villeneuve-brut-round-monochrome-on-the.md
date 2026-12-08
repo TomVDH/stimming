@@ -46,3 +46,4 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 - [x] Planetarium batch 1: Mercury, Venus, Mars, Uranus, Neptune
 - [x] Planetarium batch 2: Pluto (a true heart curve), Phobos, Io, Europa, Ganymede
 - [x] Planetarium batch 3: Callisto, Rhea, Dione, Enceladus, Titan
+- [x] Planetarium batch 4: Triton, KELT-9b, LTT 9779b, WASP-12b. Planetarium: all 24 in brut
