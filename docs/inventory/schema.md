@@ -1,7 +1,7 @@
 # Toy inventory (schema 3)
 
 Tom's verdict on each toy, in one fixed format. The master improvement plan reads it.
-Capture: Feedback Lab (`accesslab/`). Records: `docs/inventory/<id>.json`. Collate: `node tools/inventory.mjs` writes `docs/inventory.json`. Apply data edits: `node tools/apply-inventory.mjs [--dry] [paths...]` populates `toys.json` and `<id>/annex.json` from saved records, exported `inventory-export.json`, or exported YAML (`<id>.yaml` / `stimmings-desk.yaml`).
+Capture: Feedback Lab (`accesslab/`). Records: `docs/inventory/<id>.json`. Collate: `node tools/inventory.mjs` writes `docs/inventory.json`. Apply data edits: `node tools/apply-inventory.mjs [--dry] [paths...]` populates `toys.json` and `<id>/annex.json` from saved records, or from YAML: one toy's `<id>.yaml` (diff style), or the desk's one Export all bundle (`<project>-inventory.yaml`, full records under `toys:`).
 `docs/toys/<id>.md` says how a toy works. This record says what Tom thinks of it.
 
 ## Record

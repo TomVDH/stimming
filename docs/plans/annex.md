@@ -1,6 +1,6 @@
 # Toy annex
 
-Status: active · Bean: `stimming-z0il`
+Status: active, in the shell · Bean: `stimming-z0il`
 
 The annex is the page under a toy's stage. It replaces the parked `section.about`.
 Workbench: the shell annex on each toy page (`section.about`, `shared/annex.js`); the toy desk's Annex tab was retired (2026-12-01). `annexlab/` is retired (Tom, 2026-12-06); it redirects to the desk.
@@ -201,7 +201,7 @@ One kit for every toy, in this order (Tom, 2026-11-16: making-of, idea, notes, a
 
 A part has its heading in a left rail and its matter in a reading column of 66 characters. Under 900 px the rail goes on top.
 The project has no stills yet, so the tab shows no picture blocks (Tom, 2026-11-29: the empty slots went).
-The Annex tab reads `toys.json` and `<id>/annex.json`: `idea` feeds The idea, `how` feeds Making of, `notes` feed Notes, `credits` head the Credits table. Pilot: Train Ride; test copy: Pop field. Glass has no `annex.json`; its draft copy stays in the panel.
+The shell's annex (`shared/annex.js`, `section.about`) reads `toys.json` and `<id>/annex.json`: `idea` feeds The idea, `how` feeds Making of, `notes` feed Notes, `credits` head the Credits table. The desk's Feedback tab composes that Markdown per toy and saves it in the record's `annex` area; `apply-inventory` merges it into `<id>/annex.json`. Pilot: Train Ride; test copy: Pop field. Glass has no `annex.json`; its draft copy stays in the panel.
 
 ### Structures not built
 

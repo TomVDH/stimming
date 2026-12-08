@@ -23,6 +23,12 @@ export function parseInputFile(filePath) {
   const rawText = readFileSync(filePath, 'utf8');
   if (ext === '.yaml' || ext === '.yml') {
     const doc = parseYAML(rawText);
+    // The desk's one Export all: full records under `toys:`, the same shape the JSON export held.
+    if (doc && Array.isArray(doc.toys)) {
+      return doc.toys
+        .filter((/** @type {any} */ item) => item?.id)
+        .map((/** @type {any} */ item) => ({ source: filePath, format: 'json', id: String(item.id), payload: item }));
+    }
     if (doc && Array.isArray(doc.items)) {
       return doc.items
         .filter((/** @type {any} */ item) => item?.id && item?.feedback)

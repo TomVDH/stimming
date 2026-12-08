@@ -28,8 +28,8 @@ flowchart LR
   tabs --> p1[panels/icons.js]
   tabs --> p2[panels/feedback.js]
   tabs --> p3[panels/intro.js]
-  p1 & p2 & p3 -->|yaml| y[item.yaml]
-  y --> all[Export all YAML]
+  p1 & p2 & p3 -->|yaml| y[item YAML]
+  y --> all[Export all: full records]
 ```
 
 ## The config
@@ -38,7 +38,7 @@ flowchart LR
 
 | Key | Holds |
 |---|---|
-| `project`, `title` | Names. The export file is `<project>-desk.yaml`. |
+| `project`, `title` | Names. The export file is `<project>-inventory.yaml`. |
 | `storage` | The key prefix for the desk's own state: item, tab, filter, panel state. |
 | `root` | The path from the desk to the site root. |
 | `links` | Pages beside the desk: `[label, href]`. |
@@ -63,6 +63,7 @@ export default {
   step(item, desk) {},    // optional: switch to the next item in place; false asks for a full mount
   status(item, desk) {},  // a short word on the tab, or ''
   yaml(item, desk) {},    // this panel's part of the item's YAML; null when untouched
+  allRecords() {},        // optional: every full record it holds, for the desk's one Export all
 };
 ```
 
@@ -122,7 +123,7 @@ intro:
   seenWith: { effect: signal, layout: stack, calm: false }
 ```
 
-Export all writes `project`, `date` and `items:`, one entry per touched item. Hand the file to the agent that makes the fixes; it is the brief, not runtime configuration. Feedback separates `observed` toy data and implementation facts from requested `edits` and review-only findings.
+Export all, in More, writes `project`, `date` and `toys:`, one full record per saved item, the same record Save writes; `tools/apply-inventory.mjs` reads it as JSON. Cleared fields go out as `null` (`keepNull`), so an applied export clears them. Hand the file to the agent that makes the fixes; it is the brief, not runtime configuration. Feedback separates `observed` toy data and implementation facts from requested `edits` and review-only findings.
 
 ## Stimming's panels
 

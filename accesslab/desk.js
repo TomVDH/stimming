@@ -259,7 +259,8 @@ document.addEventListener('click', async e => {
     const feedback = panels.find(p => p.id === 'feedback');
     const toys = feedback?.allRecords ? await feedback.allRecords() : items.filter(i => desk.touched(i.id)).map(i => desk.yamlOf(i.id));
     if (!toys.length) { toast('Nothing saved to export yet'); $('more').hidePopover(); return; }
-    download(`${config.project.toLowerCase()}-inventory.yaml`, toYAML({ project: config.project, date: new Date().toISOString().slice(0, 10), toys }));
+    // keepNull: a full record, so a cleared field exports as null and applies as a clear.
+    download(`${config.project.toLowerCase()}-inventory.yaml`, toYAML({ project: config.project, date: new Date().toISOString().slice(0, 10), toys }, { keepNull: true }));
     toast(`${toys.length} toy${toys.length === 1 ? '' : 's'} exported`);
     $('more').hidePopover();
   }

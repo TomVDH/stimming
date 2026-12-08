@@ -105,7 +105,7 @@ One step, one visible change, one look from Tom. Each step gets its own task bea
 | 12 | introlab: see question B | Yes |
 | 13 | serieslab and menulab get the header | Yes |
 | 14 | Retire what Tom names (question C): inventorylab and annexlab redirect to the desk (Tom, 2026-12-06; `stimming-fywh`) | Yes |
-| 15 | Docs: `TEMPLATE.md`, `accesslab/AGENTS.md`, the AGENTS.md lab list, DESIGN.md's Lab Voice Rule (it names the deleted `panels/annex.js`), `docs/plans/annex.md` status | No |
+| 15 | Docs: `TEMPLATE.md`, `accesslab/AGENTS.md`, the AGENTS.md lab list, DESIGN.md's Lab Voice Rule (it names the deleted `panels/annex.js`), `docs/plans/annex.md` status (done, `stimming-9me5`) | No |
 
 ## Questions for Tom
 

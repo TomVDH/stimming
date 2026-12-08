@@ -286,7 +286,7 @@ test('applyInventory populates all 19 toys.json fields and merges annex.json fro
         },
       }],
     });
-    const yamlPath = join(dir, 'stimmings-desk.yaml');
+    const yamlPath = join(dir, 'legacy-items.yaml');
     writeFileSync(yamlPath, deskYaml);
 
     const yamlRes = applyInventory({ root: dir, inputs: [yamlPath] });
@@ -308,6 +308,34 @@ test('applyInventory populates all 19 toys.json fields and merges annex.json fro
       credits: [{ label: 'Sound', text: 'Custom synth' }],
       notes: [{ date: '2026-11-09', kind: 'change', title: 'Old', text: 'Kept.' }],
     });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("applyInventory reads the desk's one Export all: a YAML bundle with a toys list", () => {
+  const dir = mkdtempSync(join(tmpdir(), 'stim-bundle-'));
+  try {
+    const toy = makeToyFixture();
+    writeFileSync(join(dir, 'toys.json'), JSON.stringify({ pop: toy }, null, 2) + '\n');
+    const record = makeBaseRecord(toy);
+    record.meta.tier = 'A';
+    record.meta.number = null;
+    record.controls.edits.panel.helpQuip = '';
+    const yamlPath = join(dir, 'stimmings-inventory.yaml');
+    const bundle = toYAML({ project: 'Stimmings', date: '2026-12-08', toys: [record] }, { keepNull: true });
+    // A full record keeps a cleared field as null, which is what applies the clear.
+    assert.match(bundle, /number: null/);
+    assert.match(bundle, /tier: A/);
+    writeFileSync(yamlPath, bundle);
+
+    const res = applyInventory({ root: dir, inputs: [yamlPath] });
+    assert.deepEqual(res.updatedToys, ['pop']);
+
+    const updated = JSON.parse(readFileSync(join(dir, 'toys.json'), 'utf8')).pop;
+    assert.equal(updated.tier, 'A');
+    assert.equal(updated.number, null);
+    assert.equal(updated.helpQuip, null);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

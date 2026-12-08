@@ -1,6 +1,6 @@
 # accesslab/
 
-Two workbench pages, `noindex`. Plan: `docs/plans/access.md`. Bean: `stimming-9ex4`.
+Five workbench pages, `noindex`. Plan: `docs/plans/access.md`. Bean: `stimming-9ex4`.
 
 | Page | What |
 |---|---|
@@ -16,4 +16,5 @@ Two workbench pages, `noindex`. Plan: `docs/plans/access.md`. Bean: `stimming-9e
 - Refresh the data with `node tools/hubdata.mjs` when a toy folder or a renderer changes.
 - `share-card.js` draws a toy's 1200 x 630 share card; the Share tab and `docs/qa/share-cards/preview.html` use it.
 - Check in the in-app browser pane at <http://localhost:8000/accesslab/>.
+- `?` opens the desk's keys sheet; ←/→, `/` and Esc work on every lab.
 - Controls are the real Signal Stim `sg-` parts from `shared/signal.css`, 44 px tall, inside `.sg-ui`. Never a hand copy (`DESIGN.md`, The Lab Voice Rule).

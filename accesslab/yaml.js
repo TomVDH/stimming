@@ -27,17 +27,18 @@ const isEmpty = (/** @type {any} */ v, edits = false, key = '', keepNull = false
   return false;
 };
 /**
- * Writes data as YAML. Empty values drop outside edits when `prune` is on.
- * @param {any} data @param {{ prune?: boolean, _edits?: boolean, _keepNull?: boolean }} [opts]
+ * Writes data as YAML. Empty values drop outside edits when `prune` is on;
+ * `keepNull` writes cleared values as `null` instead (a full record, for a round trip).
+ * @param {any} data @param {{ prune?: boolean, _edits?: boolean, keepNull?: boolean }} [opts]
  */
-export function toYAML(data, { prune = true, _edits = false, _keepNull = false } = {}) {
+export function toYAML(data, { prune = true, _edits = false, keepNull = false } = {}) {
   const out = /** @type {string[]} */ ([]);
   const walk = (/** @type {any} */ v, /** @type {number} */ depth, /** @type {string} */ lead, edits = false, keepNull = false, parentKey = '') => {
     const pad = '  '.repeat(depth);
     if (Array.isArray(v)) {
       for (const item of v) {
         if (item && typeof item === 'object') {
-          const text = toYAML(item, { prune, _edits: edits, _keepNull: keepNull }).trimEnd();
+          const text = toYAML(item, { prune, _edits: edits, keepNull }).trimEnd();
           if (!text) {
             out.push(`${pad}- ${Array.isArray(item) ? '[]' : '{}'}`);
           } else {
@@ -62,7 +63,7 @@ export function toYAML(data, { prune = true, _edits = false, _keepNull = false }
     }
     void lead;
   };
-  walk(data, 0, '', _edits, _keepNull, '');
+  walk(data, 0, '', _edits, keepNull, '');
   return out.join('\n') + '\n';
 }
 
