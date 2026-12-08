@@ -302,3 +302,9 @@ export function drawing(id: string, size: number, cls = 'df-glyph sl-glyph df-dr
   const c = context(id, size), body = noAir(tone(BR[id](c)));
   return `<svg class="${cls}" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><defs>${tone(c.defs.join(''))}</defs>${body}</svg>`;
 }
+
+/**
+ * A tray tile's picture (Tom, 2026-12-08: "have the mono brut icons and upon hover they fill out with the colour"):
+ * the drawing in black and white, with its own colours over it, which the flash brings in on hover and the pick holds.
+ */
+export const duo = (id: string, size: number) => `<span class="df-duo">${drawing(id, size, 'df-duo-w', true)}${drawing(id, size, 'df-duo-c')}</span>`;

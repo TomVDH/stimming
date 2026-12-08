@@ -3,7 +3,7 @@
 import { initPage } from '../../../shared/stim.js';
 import { OBJECTS, type Obj } from '../objects.ts';
 import { CARD_STYLES } from '../../../shared/catalog/card.js';
-import { drawing, hasDrawing } from '../drawings.ts';
+import { drawing, duo, hasDrawing } from '../drawings.ts';
 
 // Turn: each object's base rate times these; real time stands nearly still.
 export const RATES: [string, string, number][] = [['real', 'Real time', 0], ['x5', '×5', 5], ['x10', '×10', 10], ['x25', '×25', 25], ['x100', '×100', 100]];
@@ -48,7 +48,7 @@ export function createBar(h: {
       // The object tray is the shared Bar v3 ribbon.
       { verb: 'object', label: label(), key: 'O', onPress: () => ui.action('object')?.tray?.toggle(), tray: {
         ribbon: true, title: 'Object', closeKey: 'O', get: () => h.get(),
-        options: h.objects.map(o => ({ value: o.id, label: o.name, group: o.group, colour: o.colour, preview: icon(o.id, 72), size: 0.6, aria: o.name })),
+        options: h.objects.map(o => ({ value: o.id, label: o.name, group: o.group, colour: o.colour, preview: hasDrawing(o.id) ? duo(o.id, 72) : glyph(o.id), size: 0.6, aria: o.name })),
         onPick: (v: string) => { h.pick(v); document.getElementById('stage')?.focus?.({ preventScroll: true }); },
       } },
       { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => { h.cycleRate(); ui.action('turn').label = rateLabel(); } },
