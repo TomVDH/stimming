@@ -1,6 +1,7 @@
-// FX lab's Film card: shared/film.js on its own WebGPU canvas.
+// FX lab's Film shutter card: shared/film.js on its own WebGPU canvas.
 // The page maps three 0.186.1 in a scope, apart from the bench's three 0.170.
 // Two Films read one frame: the left of the split runs a look, the right runs the knobs.
+// The knobs side then runs the gate: rolling shutter, weave, flicker, exposure, Bulb.
 import { FILM, filmDue } from '../shared/film.js';
 import { makeFilm } from '../shared/film-tsl.js';
 import { oklchRgb } from '../shared/stim.js';
@@ -8,18 +9,28 @@ import { oklchRgb } from '../shared/stim.js';
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
 // Pillars on a dark yard: thin, high contrast, at many depths, so the move shows.
 const ROWS = [-4, -7, -11, -16, -22, -30, -40], SIDES = [-5.5, -2.8, 2.8, 5.5];
-// The camera sweeps 55 degrees each way and strafes 3 m, once in 14 s at speed 1.
-const SWEEP = 0.96, STRAFE = 3, PERIOD = 14;
+// Pan and Sweep turn 55 degrees each way; Sweep also strafes 3 m. Track slides 6 m each way.
+// Orbit circles the wheel at 11 m. The ball rounds its ring once in 14 s at scene speed 1.
+const TURN = 55, STRAFE = 3, SLIDE = 6, RING = 11, PERIOD = 14, DEG = Math.PI / 180;
+// The car crosses 32 m on wheels of 0.32 m.
+const LANE = 16, TYRE = 0.32;
+/** A triangle wave from -a to a: p is the distance run, so its slope is 1. */
+const tri = (p, a) => { const f = ((p % (4 * a)) + 4 * a) % (4 * a); return f < 2 * a ? f - a : 3 * a - f; };
+// Pulldown counts the screen in 60 Hz ticks.
+const HZ = 60;
 
 /**
- * Builds the Film card on a new canvas, placed after the bench canvas.
+ * Builds the Film shutter card on a new canvas, placed after the bench canvas.
  * Resolves to null when the browser has no WebGPU.
  * @param {HTMLElement} after
  * @param {(r: { drawn: number }) => void} [onRead] Called twice a second while it plays.
  */
 export async function filmBench(after, onRead) {
   if (!('gpu' in navigator)) return null;
-  const [THREE, TSL] = await Promise.all([import(R + 'build/three.webgpu.min.js'), import(R + 'build/three.tsl.min.js')]);
+  const [THREE, TSL, { motionBlur }, { traa }] = await Promise.all([
+    import(R + 'build/three.webgpu.min.js'), import(R + 'build/three.tsl.min.js'),
+    import(R + 'examples/jsm/tsl/display/MotionBlur.js'), import(R + 'examples/jsm/tsl/display/TRAANode.js'),
+  ]);
   const renderer = new THREE.WebGPURenderer();
   await renderer.init();
   if (!renderer.backend.isWebGPUBackend) { renderer.dispose(); return null; }
@@ -28,18 +39,19 @@ export async function filmBench(after, onRead) {
   canvas.style.display = 'none';
   after.after(canvas);
   const ok = (L, C, h, k = 1) => new THREE.Color().setRGB(...oklchRgb(L, C, h), THREE.SRGBColorSpace).multiplyScalar(k);
+  const flat = c => new THREE.MeshBasicMaterial({ color: c });
 
   const scene = new THREE.Scene();
   scene.background = ok(0.14, 0.02, 265);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshBasicMaterial({ color: ok(0.2, 0.01, 260) }));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), flat(ok(0.2, 0.01, 260)));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.02;
   scene.add(ground);
   const grid = new THREE.GridHelper(300, 150, ok(0.45, 0.04, 250), ok(0.3, 0.03, 255));
   grid.position.y = 0.01;
   scene.add(grid);
-  const white = new THREE.MeshBasicMaterial({ color: ok(0.9, 0.01, 90) });
-  const cap = [new THREE.MeshBasicMaterial({ color: ok(0.8, 0.15, 60) }), new THREE.MeshBasicMaterial({ color: ok(0.8, 0.12, 200) })];
+  const white = flat(ok(0.9, 0.01, 90));
+  const cap = [flat(ok(0.8, 0.15, 60)), flat(ok(0.8, 0.12, 200))];
   const post = new THREE.BoxGeometry(0.28, 3.4, 0.28), tip = new THREE.BoxGeometry(0.4, 0.4, 0.4);
   ROWS.forEach((z, i) => SIDES.forEach((x, j) => {
     const p = new THREE.Mesh(post, white), c = new THREE.Mesh(tip, cap[(i + j) % 2]);
@@ -47,45 +59,168 @@ export async function filmBench(after, onRead) {
     c.position.set(p.position.x, 3.6, z);
     scene.add(p, c);
   }));
-  // A bright ball on a ring: it moves on its own, so only the blend shows it.
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.35, 24, 16), new THREE.MeshBasicMaterial({ color: ok(0.97, 0.06, 90) }));
+  // A bright ball on a ring: it moves on its own, so the blend and Object blur show it.
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.35, 24, 16), flat(ok(0.97, 0.06, 90)));
   scene.add(ball);
+  // A spoked wheel faces the camera: at a low frame rate its spokes stand still or turn back.
+  /** @param {number} r @param {number} n @param {number} w */
+  const wheelOf = (r, n, w) => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.TorusGeometry(r, w, 8, 48), white));
+    g.add(new THREE.Mesh(new THREE.CircleGeometry(w * 2.2, 16), cap[0]));
+    const spoke = new THREE.BoxGeometry(w * 1.1, r * 2, w * 0.6);
+    for (let i = 0; i < n / 2; i++) { const s = new THREE.Mesh(spoke, white); s.rotation.z = i * Math.PI * 2 / n; g.add(s); }
+    return g;
+  };
+  const wheel = wheelOf(1.1, 8, 0.06);
+  wheel.position.set(0, 2.1, -13);
+  scene.add(wheel);
+  // A car crosses between the first two rows of pillars, its wheels rolling.
+  const car = new THREE.Group();
+  const paint = flat(ok(0.62, 0.17, 25));
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.5, 1.1), paint);
+  body.position.y = 0.55;
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.42, 1), flat(ok(0.35, 0.05, 250)));
+  cabin.position.set(-0.15, 1.01, 0);
+  car.add(body, cabin);
+  const tyres = [-0.8, 0.8].map(x => { const t = wheelOf(TYRE, 6, 0.04); t.position.set(x, TYRE, 0.56); car.add(t); return t; });
+  car.position.z = -5.5;
+  scene.add(car);
   const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 400);
   camera.position.set(0, 1.6, 0);
+  camera.rotation.order = 'YXZ';
 
+  // The frame: the scene, with three's object blur and TRAA on a switch each.
   const scenePass = TSL.pass(scene, camera);
+  scenePass.setMRT(TSL.mrt({ output: TSL.output, velocity: TSL.velocity }));
+  const color = scenePass.getTextureNode('output'), depth = scenePass.getTextureNode('depth'), vel = scenePass.getTextureNode('velocity');
+  // Velocity is in NDC, y up: half of it, y flipped, is the move in uv over one frame.
+  const move = u => vel.sample(u).xy.mul(TSL.vec2(0.5, -0.5));
+  const blurBy = TSL.uniform(0);
   const frame = new THREE.RenderPipeline(renderer, TSL.renderOutput(scenePass));
   frame.outputColorTransform = false;
-  const depth = scenePass.getTextureNode('depth');
+  const outs = new Map();
+  /** @param {boolean} mb @param {boolean} aa */
+  const frameNode = (mb, aa) => {
+    const key = `${mb}${aa}`;
+    if (!outs.has(key)) {
+      let c = mb ? motionBlur(color, move(TSL.uv()).mul(blurBy)) : color;
+      if (aa) c = traa(c, depth, vel, camera);
+      outs.set(key, TSL.renderOutput(c));
+    }
+    return outs.get(key);
+  };
   const A = makeFilm(TSL, THREE, renderer, { camera, depth });
   const B = makeFilm(TSL, THREE, renderer, { camera, depth, input: A.frame() });
   A.set({ ...FILM });
+
+  // The gate, on the knobs side only: one pass per film frame, into two targets in turn.
+  const { Fn, uniform, texture, uv, vec4, max } = TSL;
+  const rt = () => new THREE.RenderTarget(1, 1, { depthBuffer: false, type: THREE.HalfFloatType });
+  const gates = [rt(), rt()];
+  const gateLast = texture(gates[1].texture), gateShown = texture(gates[0].texture);
+  const roll = uniform(0), weave = uniform(new THREE.Vector2()), gain = uniform(1), keep = uniform(0);
+  const gateNode = Fn(() => {
+    const u = uv();
+    // Rolling shutter: the top row reads first, so each row lower sees the scene later.
+    // The bottom row reads at the frame's time; a row above reads earlier by its share of roll frames,
+    // so it shows each thing where it stood then: back along the frame's move.
+    const back = move(u).mul(roll).mul(u.y.oneMinus());
+    const c = B.shown.sample(u.add(back).add(weave)).rgb.mul(gain);
+    // Bulb: the brightest light stays, fading by keep each frame.
+    return vec4(max(c, gateLast.sample(u).rgb.mul(keep)), 1);
+  })();
+  const gatePipe = new THREE.RenderPipeline(renderer, gateNode);
+  gatePipe.outputColorTransform = false;
+  let gk = 0, gateOn = false;
   // The split: pixels left of it take the A look, the rest take the knobs.
   const cut = TSL.uniform(0);
-  const both = new THREE.RenderPipeline(renderer, TSL.vec4(TSL.mix(B.shown.sample(TSL.uv()).rgb, A.shown.sample(TSL.uv()).rgb, TSL.step(TSL.uv().x, cut)), 1));
+  const both = new THREE.RenderPipeline(renderer, vec4(TSL.mix(gateShown.sample(uv()).rgb, A.shown.sample(uv()).rgb, TSL.step(uv().x, cut)), 1));
   both.outputColorTransform = false;
+  const buf = new THREE.Vector2();
+  const gate = () => {
+    renderer.getDrawingBufferSize(buf);
+    for (const t of gates) if (t.width !== buf.x || t.height !== buf.y) { t.setSize(buf.x, buf.y); gateOn = false; }
+    // Weave drifts, flicker jumps: a new draw each film frame, eased a little.
+    const px = gw.weave / Math.max(1, buf.x / renderer.getPixelRatio()), flicker = gw.flicker / 100;
+    wx = wx * 0.55 + (Math.random() * 2 - 1) * px;
+    wy = wy * 0.55 + (Math.random() * 2 - 1) * px * 0.6 * buf.x / buf.y;
+    weave.value.set(wx, wy);
+    fl = fl * 0.3 + (Math.random() * 2 - 1) * flicker;
+    gain.value = exposure(gw) * (1 + fl);
+    // Roll in ms is a share of the frame; Bulb in s keeps 5 % of a light after that long.
+    roll.value = gw.roll * look.fps / 1000;
+    keep.value = gateOn && gw.bulb > 0 ? 0.05 ** (1 / (gw.bulb * look.fps)) : 0;
+    gateLast.value = gates[gk ^ 1].texture;
+    renderer.setRenderTarget(gates[gk]);
+    gatePipe.render();
+    gateShown.value = gates[gk].texture;
+    renderer.setRenderTarget(null);
+    gk ^= 1;
+    gateOn = true;
+  };
 
-  let look = { ...FILM }, versus = null, at = 0, lastA = 0, lastB = 0, speed = 1;
-  let simT = 0, raf = 0, playing = false, shown = false, lastNow = 0, drawn = 0, since = 0;
+  /**
+   * The knobs in their own units: shutter a share of the frame, blend a share, roll ms, bulb s, weave px,
+   * flicker %, pan, sweep and orbit degrees a second, track m/s, car km/h, wheel turns a second.
+   * call is the move: pan, sweep, track, orbit, still or hand.
+   * @typedef {{ call: string, fps: number, blend: number, shutter: number, roll: number, bulb: number, weave: number, flicker: number,
+   *   pan: number, sweep: number, track: number, orbit: number, scene: number, car: number, wheel: number,
+   *   expose: boolean, pulldown: boolean, oblur: boolean, traa: boolean }} Knobs
+   */
+  /** @type {Knobs} */
+  let gw = { ...FILM, call: 'sweep', roll: 0, bulb: 0, weave: 0, flicker: 0, pan: 30, sweep: 25, track: 3, orbit: 12, scene: 1, car: 32, wheel: 2.9, expose: false, pulldown: false, oblur: false, traa: false };
+  let look = { ...FILM }, versus = null, at = 0, lastA = 0, lastB = 0, wx = 0, wy = 0, fl = 0;
+  let raf = 0, playing = false, shown = false, lastNow = 0, drawn = 0, since = 0, held = 0, frames = 0, mode = '';
+  // Each clock runs in its own units, so a new speed never jumps the picture.
+  let path = 0, sceneT = 0, carRun = 0, spin = 0, handYaw = 0, handPitch = 0;
+  /** Moves the camera and the scene on by dt seconds. */
+  const advance = dt => {
+    path += dt * ({ pan: gw.pan, sweep: gw.sweep, track: gw.track, orbit: gw.orbit }[gw.call] ?? 0);
+    const k = dt * gw.scene;
+    sceneT += k;
+    carRun += k * gw.car / 3.6;
+    spin += k * gw.wheel * Math.PI * 2;
+  };
   const pose = () => {
-    const a = simT * Math.PI * 2 / PERIOD;
-    camera.position.set(Math.sin(a * 0.5) * STRAFE, 1.6, 0);
-    camera.rotation.set(0, Math.sin(a) * SWEEP, 0);
+    let x = 0, z = 0, yaw = 0, pitch = 0;
+    if (gw.call === 'pan') yaw = tri(path, TURN) * DEG;
+    // Sweep: a sine whose fastest turn is the knob's degrees a second.
+    else if (gw.call === 'sweep') { yaw = TURN * Math.sin(path / TURN) * DEG; x = STRAFE * Math.sin(path / TURN / 2); }
+    else if (gw.call === 'track') x = tri(path, SLIDE);
+    else if (gw.call === 'orbit') {
+      const t = path * DEG;
+      x = wheel.position.x + Math.sin(t) * RING;
+      z = wheel.position.z + Math.cos(t) * RING;
+      yaw = t;
+    } else if (gw.call === 'hand') { yaw = handYaw; pitch = handPitch; }
+    camera.position.set(x, 1.6, z);
+    camera.rotation.set(pitch, yaw, 0);
     camera.updateMatrixWorld();
     camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+    const a = sceneT * Math.PI * 2 / PERIOD;
     ball.position.set(Math.cos(a * 3) * 2.2, 1.6 + Math.sin(a * 3) * 0.5, -9 + Math.sin(a * 3) * 0.1);
+    wheel.rotation.z = -spin;
+    car.position.x = ((carRun % (LANE * 2)) + LANE * 2) % (LANE * 2) - LANE;
+    for (const t of tyres) t.rotation.z = -carRun / TYRE;
   };
   // One frame of the lab: draws the scene when either Film is due, then both halves.
-  const draw = now => {
+  // stepB forces the knobs' Film due or not due: Step and Pulldown pick its frames.
+  /** @param {number} now @param {boolean} [stepB] */
+  const draw = (now, stepB) => {
     pose();
-    const dueA = versus && filmDue(now, lastA, versus.fps), dueB = filmDue(now, lastB, look.fps);
+    const want = `${gw.oblur}${gw.traa}`;
+    if (want !== mode) { mode = want; frame.outputNode = frameNode(gw.oblur, gw.traa); frame.needsUpdate = true; }
+    // Object blur spans the shutter's share of the frame's move; Film's own blur stands down.
+    blurBy.value = gw.oblur ? gw.shutter : 0;
+    const dueA = versus && filmDue(now, lastA, versus.fps), dueB = stepB ?? filmDue(now, lastB, look.fps);
     if (dueA || dueB) {
       renderer.setRenderTarget(A.frame());
       B.frame();
       frame.render();
       renderer.setRenderTarget(null);
       if (dueA) { A.render(now, false); lastA = now; }
-      if (dueB) { B.render(now, false); lastB = now; drawn++; }
+      if (dueB) { B.render(now, false); gate(); lastB = now; drawn++; }
     }
     cut.value = versus ? at : 0;
     both.render();
@@ -93,17 +228,47 @@ export async function filmBench(after, onRead) {
   const run = now => {
     raf = 0;
     if (!playing || !shown || document.hidden) { lastNow = 0; return; }
-    simT += lastNow ? Math.min(0.1, (now - lastNow) / 1000) * speed : 0;
+    const dt = lastNow ? Math.min(0.1, (now - lastNow) / 1000) : 0;
     lastNow = now;
-    draw(now);
+    let stepB;
+    if (gw.pulldown) {
+      // 3:2 pulldown: film frame n holds for its share of 60 Hz ticks (24 fps: 2, 3, 2, 3),
+      // while the scene moves on by one even film frame.
+      const tick = Math.round(now * HZ / 1000);
+      stepB = !held || tick >= held;
+      if (stepB) {
+        held = tick + Math.floor((frames + 1) * HZ / look.fps) - Math.floor(frames * HZ / look.fps);
+        frames++;
+        advance(1 / look.fps);
+      }
+    } else advance(dt);
+    draw(now, stepB);
     if (!since) since = now;
     if (now - since >= 500) { onRead?.({ drawn: drawn * 1000 / (now - since) }); drawn = 0; since = now; }
     raf = requestAnimationFrame(run);
   };
+  // Hand: a drag on the picture turns the camera; paused, each due film frame still draws.
+  let grab = null;
+  canvas.addEventListener('pointerdown', e => {
+    if (gw.call !== 'hand') return;
+    grab = [e.clientX, e.clientY];
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* a pointer the browser no longer tracks */ }
+    e.preventDefault();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!grab) return;
+    const k = camera.fov * DEG / Math.max(1, canvas.clientHeight);
+    handYaw += (e.clientX - grab[0]) * k;
+    handPitch = Math.max(-0.6, Math.min(0.6, handPitch + (e.clientY - grab[1]) * k));
+    grab = [e.clientX, e.clientY];
+    if (!playing && shown) draw(performance.now());
+  });
+  for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => { grab = null; });
   const kick = () => { if (!raf && playing && shown && !document.hidden) raf = requestAnimationFrame(run); };
+  const fresh = () => { A.reset(); B.reset(); gateOn = false; held = 0; frames = 0; };
   // A held frame must not trail into the next one, and a pause keeps the last frame.
-  document.addEventListener('visibilitychange', () => { A.reset(); B.reset(); kick(); });
-  const still = () => { if (shown && !playing) { A.reset(); B.reset(); lastA = lastB = 0; draw(performance.now()); } };
+  document.addEventListener('visibilitychange', () => { fresh(); kick(); });
+  const still = () => { if (shown && !playing) { fresh(); lastA = lastB = 0; draw(performance.now()); } };
   return {
     canvas,
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */
@@ -116,22 +281,32 @@ export async function filmBench(after, onRead) {
     },
     /**
      * Sets the knobs, the look on the left (null for none), and where the split stands, 0 to 1.
-     * @param {{ fps: number, blend: number, shutter: number, speed: number }} v
+     * @param {Knobs} v
      * @param {{ fps: number, blend: number, shutter: number } | null} vs
      * @param {number} split
      */
     set(v, vs, split) {
-      const { speed: s, ...next } = v;
-      speed = s;
-      look = next;
-      B.set(next);
+      gw = { ...gw, ...v };
+      canvas.style.cursor = gw.call === 'hand' ? 'grab' : '';
+      canvas.style.touchAction = gw.call === 'hand' ? 'none' : '';
+      look = { fps: v.fps, blend: v.blend, shutter: v.oblur ? 0 : v.shutter };
+      B.set(look);
       versus = vs;
       if (vs) A.set(vs);
       at = split;
       still();
     },
+    /** One film frame on, while paused: the blend and Bulb carry over. */
+    step() {
+      if (playing || !shown) return;
+      advance(1 / look.fps);
+      draw((lastB || performance.now()) + 1000 / look.fps, true);
+    },
     show(on) { const was = shown; shown = on; canvas.style.display = on ? '' : 'none'; if (on && !was) { lastNow = 0; still(); } kick(); },
-    play(on) { playing = on; lastNow = 0; since = 0; drawn = 0; kick(); },
+    play(on) { playing = on; lastNow = 0; since = 0; drawn = 0; held = 0; kick(); },
     get playing() { return playing; },
   };
 }
+
+/** The gain from the shutter when Expose is on: 180 degrees (0.5) is 1. */
+export function exposure(v) { return v.expose ? Math.max(1 / 16, v.shutter / 0.5) : 1; }

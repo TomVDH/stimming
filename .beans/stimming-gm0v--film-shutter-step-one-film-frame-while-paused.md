@@ -1,7 +1,7 @@
 ---
 # stimming-gm0v
 title: 'Film shutter: Step, one film frame while paused'
-status: todo
+status: in-progress
 type: task
 priority: normal
 tags:
@@ -10,7 +10,7 @@ tags:
     - score:13
     - cheap:ui
 created_at: 2026-12-08T06:55:00Z
-updated_at: 2026-12-08T06:55:00Z
+updated_at: 2026-12-08T07:10:40Z
 parent: stimming-h0i6
 ---
 
@@ -18,5 +18,5 @@ Tom, 2026-12-07: "Add all possible things" (Film shutter). Card: fxlab/filmbench
 
 A Step button beside Play: advances one film frame to inspect blur and blend.
 
-- [ ] Build
+- [x] Build (2026-12-08, fxlab/filmbench.js)
 - [ ] Tom looks

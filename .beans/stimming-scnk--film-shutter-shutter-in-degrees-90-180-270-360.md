@@ -1,7 +1,7 @@
 ---
 # stimming-scnk
 title: 'Film shutter: shutter in degrees (90, 180, 270, 360)'
-status: todo
+status: in-progress
 type: task
 priority: normal
 tags:
@@ -10,7 +10,7 @@ tags:
     - score:14
     - cheap:ui
 created_at: 2026-12-08T06:55:00Z
-updated_at: 2026-12-08T06:55:00Z
+updated_at: 2026-12-08T07:10:39Z
 parent: stimming-h0i6
 ---
 
@@ -18,5 +18,5 @@ Tom, 2026-12-07: "Add all possible things" (Film shutter). Card: fxlab/filmbench
 
 Show and set the shutter as an angle; 180 degrees is the classic film look. Same value as shutter (angle / 360).
 
-- [ ] Build
+- [x] Build (2026-12-08, fxlab/filmbench.js)
 - [ ] Tom looks

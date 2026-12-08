@@ -83,11 +83,29 @@ export const BENCH = {
   ] },
   // Film on a WebGPU canvas: fxlab/filmbench.js draws it, not this bench.
   // Compare puts Planetarium's look on the left of the split.
-  film: { name: 'Film shutter', file: 'film.js', gpu: true, film: true, compare: [['planetarium', 'Planetarium', { ...FILM }, 'Knobs']], knobs: [
-    ['fps', 'Frame rate', ...FILM_RANGE.fps, 1, FILM.fps],
+  // Frame rate reaches down to 6, under Film's range, for hand-cranked 8 fps.
+  // Shutter and Frame blend keep Film's units and show as degrees and %; the card's own knobs are in their units.
+  // Move picks the camera's path; each path has its own speed. Scene speed runs the car, ball and wheel.
+  // The switches (Expose, Pulldown, Object blur, TRAA) are buttons on the card's Extra row.
+  film: { name: 'Film shutter', file: 'film.js', gpu: true, film: true, compare: [['planetarium', 'Planetarium', { ...FILM }, 'Knobs']],
+    callLabel: 'Move', calls: [['pan', 'Pan'], ['sweep', 'Sweep'], ['track', 'Track'], ['orbit', 'Orbit'], ['still', 'Still'], ['hand', 'Hand (drag)']],
+    units: { shutter: [360, '°', 0], blend: [100, '%', 0], roll: [1, ' ms', 1], bulb: [1, ' s', 1], weave: [1, ' px', 1], flicker: [1, '%', 0],
+      pan: [1, '°/s', 0], sweep: [1, '°/s', 0], track: [1, ' m/s', 1], orbit: [1, '°/s', 0], scene: [1, '×', 2], car: [1, ' km/h', 0], wheel: [1, '/s', 1], fps: [1, ' fps', 0] },
+    groups: [['Shutter', 'fps'], ['Gate', 'weave'], ['Camera', ['pan', 'sweep', 'track', 'orbit']], ['Scene', 'scene']], knobs: [
+    ['fps', 'Frame rate', 6, FILM_RANGE.fps[1], 1, FILM.fps],
+    ['shutter', 'Shutter', ...FILM_RANGE.shutter, 1 / 360, FILM.shutter],
     ['blend', 'Frame blend', ...FILM_RANGE.blend, 0.01, FILM.blend],
-    ['shutter', 'Shutter', ...FILM_RANGE.shutter, 0.01, FILM.shutter],
-    ['speed', 'Camera speed', 0, 3, 0.05, 1],
+    ['roll', 'Rolling shutter', 0, 40, 0.5, 0],
+    ['bulb', 'Bulb', 0, 4, 0.1, 0],
+    ['weave', 'Gate weave', 0, 4, 0.1, 0],
+    ['flicker', 'Flicker', 0, 30, 1, 0],
+    ['pan', 'Camera speed', 0, 120, 1, 30, undefined, 'pan'],
+    ['sweep', 'Camera speed', 0, 120, 1, 25, undefined, 'sweep'],
+    ['track', 'Camera speed', 0, 10, 0.1, 3, undefined, 'track'],
+    ['orbit', 'Camera speed', 0, 60, 1, 12, undefined, 'orbit'],
+    ['scene', 'Scene speed', 0, 3, 0.05, 1],
+    ['car', 'Car', 0, 120, 1, 32],
+    ['wheel', 'Wheel turns', 0, 12, 0.1, 2.9],
   ] },
   // Probe cameras on a WebGPU canvas: fxlab/probebench.js draws them, not this bench.
   // Camera picks a look and loads its preset; Filter picks a band and loads its rows.

@@ -1,7 +1,7 @@
 ---
 # stimming-ihkv
 title: 'Film shutter: 3:2 pulldown judder'
-status: todo
+status: in-progress
 type: task
 priority: low
 tags:
@@ -9,7 +9,7 @@ tags:
     - lane:claude
     - score:9
 created_at: 2026-12-08T06:55:01Z
-updated_at: 2026-12-08T06:55:01Z
+updated_at: 2026-12-08T07:10:41Z
 parent: stimming-h0i6
 ---
 
@@ -17,5 +17,5 @@ Tom, 2026-12-07: "Add all possible things" (Film shutter). Card: fxlab/filmbench
 
 24 fps on a 60 Hz screen: the uneven 3-2 cadence of film on TV. A switch.
 
-- [ ] Build
+- [x] Build (2026-12-08, fxlab/filmbench.js)
 - [ ] Tom looks
