@@ -113,21 +113,34 @@
   --cell: 112px; --well: 96px; --small: 24px;
   /* The preview's side: --small at size 0, the full well at size 1, so sizes still compare inside the slot. */
   --s: calc(var(--small) + var(--f, 0.5) * (var(--well) - var(--small)));
-  position: relative; appearance: none; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: var(--cell);
+  position: relative; isolation: isolate; appearance: none; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: var(--cell);
   margin: 0; padding: 4px 0; border: 0; background: none; color: inherit; cursor: pointer;
   font: inherit; text-transform: inherit; -webkit-user-drag: none;
 }
 .sgt-tile--child { --cell: 84px; --well: 68px; --small: 18px; }
 .sgt-tile:focus { outline: none; }
-/* The white flash opens from the centre in three film frames.
-   Difference blending keeps the name and preview dark on white. */
+/* Hover: the white flash opens from the centre in three film frames, holds two, then lets go to a hairline border
+   that stays while the pointer rests (Tom, 2026-12-07). It sits behind the preview and the name, with no blend,
+   so a colour preview never turns negative; the name takes dark ink for the flash beat only. */
 .sgt-tile::after {
-  content: ""; position: absolute; inset: 2px 1px; pointer-events: none; mix-blend-mode: difference;
-  background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end);
+  content: ""; position: absolute; inset: 2px 1px; z-index: -1; pointer-events: none;
+  border: 1px solid transparent; clip-path: inset(0 50%);
 }
 @media (hover: hover) {
-  .sgt-tile:hover::after { clip-path: inset(0 0); }
+  .sgt-tile:hover::after { animation: sgt-flash 0.4s forwards; }
+  .sgt-tile:hover .sgt-name { animation: sgt-flash-ink 0.2s; }
 }
+/* 12 frames at 30 fps: open in three, hold to the fifth, fade in three, then the border alone. */
+@keyframes sgt-flash {
+  0% { clip-path: inset(0 33%); background: #fff; border-color: #fff; animation-timing-function: steps(1, end); }
+  8.33% { clip-path: inset(0 16%); animation-timing-function: steps(1, end); }
+  16.67% { clip-path: inset(0 0); animation-timing-function: steps(1, end); }
+  41.67% { background: #fff; animation-timing-function: steps(1, end); }
+  50% { background: oklch(1 0 0 / 0.4); animation-timing-function: steps(1, end); }
+  58.33% { background: oklch(1 0 0 / 0.12); border-color: oklch(1 0 0 / 0.7); animation-timing-function: steps(1, end); }
+  66.67%, 100% { clip-path: inset(0 0); background: transparent; border-color: oklch(1 0 0 / 0.5); }
+}
+@keyframes sgt-flash-ink { from, to { color: var(--ink, oklch(0.12 0.01 275)); -webkit-text-stroke: 0; } }
 /* The picked tile keeps a quieter frame and its accent name tab. */
 .sgt-tile[aria-pressed="true"]::after { clip-path: inset(0 0); border: 1px solid oklch(1 0 0 / 0.28); background: none; }
 /* The preview slot: an SVG glyph, a webp flipbook or a canvas swatch. */
@@ -163,6 +176,11 @@
   .sgt-tile--child { --cell: 64px; --well: 52px; --small: 14px; }
   .sgt-ladder { padding: 0 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .sgt-glass, .sgt-tile::after, .sgt-expand::after { transition: none; } .sgt-well > * { animation: none !important; } }
-/* While the pick's box flashes, the hover fill stands down, so the two never cancel. */
-.sgt-tile.is-boxed::after { clip-path: inset(0 50%); transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .sgt-glass, .sgt-tile::after, .sgt-expand::after { transition: none; } .sgt-well > * { animation: none !important; }
+  /* No flash: the hover border stands at once. */
+  .sgt-tile:hover::after { animation: none; clip-path: inset(0 0); border-color: oklch(1 0 0 / 0.5); }
+  .sgt-tile:hover .sgt-name { animation: none; }
+}
+/* While the pick's box flashes, the hover stands down, so the two never cancel. */
+.sgt-tile.is-boxed::after { clip-path: inset(0 50%); animation: none; }
