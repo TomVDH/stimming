@@ -361,14 +361,28 @@ const bframe = c => c.frame && c.lod ? [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(
 const bring = (c, x, y, rx, ry, rot, col = BW, w) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" transform="rotate(${f(rot)} ${f(x)} ${f(y)})" fill="none" stroke="${col}" stroke-width="${f4(w ?? bw(c).hair)}"/>`;
 // The pilot: one object of each kind, drawn in brut.
 const BR = {
-  // The cosmic web: galaxies strung along filaments, clusters where they meet, voids between; filaments as lines of three weights, nodes as flat diamonds.
-  web: c => { const r = rng(35), w = bw(c), nodes = [[30, 34], [64, 26], [98, 38], [22, 74], [56, 62], [94, 76], [40, 102], [76, 100], [108, 106]].map(([x, y]) => [x + (r() - 0.5) * 8, y + (r() - 0.5) * 8]);
-    const edges = new Set(); nodes.forEach((a, i) => nodes.map((b, j) => [j, Math.hypot(a[0] - b[0], a[1] - b[1])]).filter(([j]) => j !== i).sort((p, q) => p[1] - q[1]).slice(0, 3).forEach(([j]) => edges.add(i < j ? `${i}-${j}` : `${j}-${i}`)));
-    let s = '', g = '';
-    for (const e of edges) { const [i, j] = e.split('-').map(Number), [a, b] = [nodes[i], nodes[j]], mx = (a[0] + b[0]) / 2 + (r() - 0.5) * 14, my = (a[1] + b[1]) / 2 + (r() - 0.5) * 14, d = `M${f(a[0])} ${f(a[1])}Q${f(mx)} ${f(my)} ${f(b[0])} ${f(b[1])}`, k = r();
-      s += strk(d, k < 0.3 ? BW : k < 0.7 ? BG1 : BG2, k < 0.3 ? w.line : w.hair);
-      for (let q = 0; q < c.pick(0, 2, 5); q++) { const t = r(), x = (1 - t) ** 2 * a[0] + 2 * (1 - t) * t * mx + t * t * b[0], y = (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * my + t * t * b[1], z = c.lw(1.2, 1.2); g += `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${BG1}"/>`; } }
-    return s + g + nodes.map(([x, y], i) => (i % 3 === 0 ? `<circle cx="${f(x)}" cy="${f(y)}" r="7" fill="none" stroke="${ok(0.8, 0.08, 280)}" stroke-width="${f4(w.hair)}"/>` : '') + bstar(c, x, y, 5 + (i % 3) * 2, [0, 90])).join(''); },
+  // The cosmic web: voids as empty cells, galaxies strung along their walls, clusters where walls meet (Tom, 2026-12-08: "brut cosmic web has to be redone").
+  // The cells are a Voronoi cut of a jittered grid inside a circle; filaments in three weights, galaxies as squares along them, clusters as halftone knots.
+  web: c => { const r = rng(36), w = bw(c), R = 56, seeds = [];
+    for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 4; gx++) seeds.push([16 + gx * 32 + (r() - 0.5) * 22, 16 + gy * 32 + (r() - 0.5) * 22]);
+    const clip = (poly, a, b, k) => { const out = []; const side = p => p[0] * a + p[1] * b - k; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length], sp = side(p), sq = side(q); if (sp <= 0) out.push(p); if (sp * sq < 0) { const t = sp / (sp - sq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } return out; };
+    const disc = Array.from({ length: 48 }, (_, i) => [64 + R * Math.cos(i / 48 * 2 * Math.PI), 64 + R * Math.sin(i / 48 * 2 * Math.PI)]);
+    const cells = seeds.map((s, i) => { let poly = disc; seeds.forEach((o, j) => { if (j === i || poly.length < 3) return; const a = o[0] - s[0], b = o[1] - s[1]; poly = clip(poly, a, b, (o[0] * o[0] + o[1] * o[1] - s[0] * s[0] - s[1] * s[1]) / 2); }); return poly; }).filter(p => p.length > 2);
+    const onRim = p => Math.hypot(p[0] - 64, p[1] - 64) > R - 0.5, pts = [], snap = p => { const h = pts.find(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2); if (h) return h; pts.push(p); return p; }, key = p => pts.indexOf(p);
+    for (const poly of cells) for (let i = 0; i < poly.length; i++) poly[i] = snap(poly[i]);
+    const edges = new Map(), deg = new Map();
+    for (const poly of cells) for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; if (onRim(p) && onRim(q)) continue; if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.5) continue; if (p === q) continue; const k = [key(p), key(q)].sort((a, b) => a - b).join('|'); if (!edges.has(k)) { edges.set(k, [p, q]); for (const v of [p, q]) if (!onRim(v)) deg.set(key(v), [v, (deg.get(key(v))?.[1] ?? 0) + 1]); } }
+    const area = p => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2);
+    const big = cells.filter(p => !p.some(onRim)).sort((a, b) => area(b) - area(a))[0];
+    let fil = '', gal = '', knots = '';
+    for (const [p, q] of edges.values()) { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), k = r(), out = onRim(p) || onRim(q), strong = !out && k < 0.22;
+      fil += strk(`M${f(p[0])} ${f(p[1])}L${f(q[0])} ${f(q[1])}`, strong ? BW : out ? BG2 : BG1, strong ? w.line : w.hair);
+      for (let i = 0; i < c.pick(0, Math.round(L / (out ? 12 : 6)), Math.round(L / (out ? 5 : 2.4))); i++) { const t = r(), n = (r() - 0.5) * 3, x = p[0] + (q[0] - p[0]) * t - (q[1] - p[1]) / L * n, y = p[1] + (q[1] - p[1]) * t + (q[0] - p[0]) / L * n, z = c.lw(0.8 + r() * 0.9, 1); gal += `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${r() < 0.4 ? BW : BG1}"/>`; } }
+    const ks = [...deg.values()].filter(([v]) => Math.hypot(v[0] - 64, v[1] - 64) < R - 6).map(([v, d]) => [v, 1.2 + Math.min(d, 4) * 0.4 + r() * 2]).sort((a, b) => b[1] - a[1]);
+    for (const [i, [v, s]] of ks.entries()) {
+      knots += `<circle cx="${f(v[0])}" cy="${f(v[1])}" r="${f(s)}" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.8, BW)}"/>` + (i < 3 ? `<circle cx="${f(v[0])}" cy="${f(v[1])}" r="${f(s + 2.4)}" fill="none" stroke="${ok(0.8, 0.08, 280)}" stroke-width="${f4(w.hair)}"/>` + bstar(c, v[0], v[1], s * 1.6, [0, 90]) : `<circle cx="${f(v[0])}" cy="${f(v[1])}" r="${f(c.lw(1.4, 1.2))}" fill="${BW}"/>`); }
+    const vo = big ? (() => { const cx = big.reduce((s, p) => s + p[0], 0) / big.length, cy = big.reduce((s, p) => s + p[1], 0) / big.length; return `<path d="M${big.map(p => `${f(cx + (p[0] - cx) * 0.62)} ${f(cy + (p[1] - cy) * 0.62)}`).join('L')}Z" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"/>`; })() : '';
+    return vo + fil + gal + knots; },
   // Andromeda: a spiral tilted near edge on; its arms nested ellipses, the dust as dark rings between, a white core, M32 and M110 beside it.
   m31: c => { const w = bw(c), G = 'translate(64 64) rotate(-36)'; let s = '';
     for (const [rr, k] of [[56, 0], [48, 1], [40, 0], [32, 1], [24, 0], [17, 1]]) s += `<ellipse rx="${rr}" ry="${f(rr * 0.32)}" fill="none" stroke="${k ? BGD : rr > 44 ? BG1 : BW}" stroke-width="${f4(k ? c.lw(1.8, 1) : rr > 44 ? w.hair : w.line)}"/>`;
