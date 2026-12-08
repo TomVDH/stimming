@@ -639,11 +639,14 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             const sheet = sheetPart('sg-sheet--rows sg-sheet--how', 'How to play', info);
             const how = h('div', 'sg-how');
             // One row: the drawing of the input, then what it does. The words name it for a screen reader.
+            // Pointer and touch rows list first; the rows of keycaps alone follow, after a gap (Tom, 2026-12-08).
+            const gestures: HTMLElement[] = [], keycaps: HTMLElement[] = [];
             const row = (word: string, verb: string) => {
-                const input = h('span', 'sg-input', inputHTML(word, touch()));
+                const html = inputHTML(word, touch());
+                const input = h('span', 'sg-input', html);
                 input.setAttribute('role', 'img');
                 input.setAttribute('aria-label', keyWord(word, touch()).toLowerCase());
-                how.append(box('sg-how-row', input, text('span', '', verb)));
+                (html.includes('<svg') ? gestures : keycaps).push(box('sg-how-row', input, text('span', '', verb)));
             };
             // A toy may give help rows: one instruction per row, as many as it needs.
             // Without them the key strip's entries and the action keys make the list.
@@ -659,6 +662,10 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                 options.forEach(o => { if (o.key)
                     row(String(o.key), String(o.label).toLowerCase()); });
             }
+            // The gap spans the grid, so the keycaps start on a new line.
+            const gap = gestures.length && keycaps.length ? h('span', 'sg-how-gap') : null;
+            gap?.setAttribute('aria-hidden', 'true');
+            how.append(...gestures, ...(gap ? [gap] : []), ...keycaps);
             sheet.el.append(how);
             // Two taps (Tom, 2026-11-30): the first opens on the toy's help quip, the second lands the controls, the third closes.
             // The help quip is the toy's `helpQuip` in toys.json; a toy with none opens on its controls.

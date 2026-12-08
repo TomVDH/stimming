@@ -87,7 +87,7 @@ typography:
     letterSpacing: "0.06em"
   keycap:
     fontFamily: "Iosevka Term Slab, ui-monospace, monospace"
-    fontSize: "12px"
+    fontSize: "11px"
     fontWeight: 700
     lineHeight: 1
     letterSpacing: "0.06em"
@@ -133,8 +133,8 @@ components:
     textColor: "{colors.fg}"
     typography: "{typography.keycap}"
     rounded: "{rounded.keycap}"
-    padding: "0 6px"
-    height: "26px"
+    padding: "0 5px"
+    height: "22px"
   flash-box:
     backgroundColor: "{colors.flash}"
     textColor: "{colors.bg}"
@@ -270,7 +270,7 @@ Stage text has one role set: Text roles, below. Other sizes are literals in thei
 - **Prose** (B612, 15 px, 1.6, `--muted`, 58ch at most): vignette paragraphs (`shared/stim.css:138`). `em` is not italic; it turns `--fg`.
 - **Label** (Iosevka Term Slab ExtraBold, 14 px, caps): all bar control text (`shared/signal.css`).
 - **Toy label** (B612 500, 13 px, 0.06em, caps): the name under each menu icon (`index.html:202`). The Series switch and the Lab link use Iosevka Term Slab at 12 px and 0.12em.
-- **Keycap**: hairline keycaps in the toy's ink, in How to play. The bar's main controls are bare glyphs; pointing fills a diamond with the flash (`shared/signal.css`).
+- **Keycap**: hairline keycaps in the toy's ink, in How to play, 22 px high (Tom, 2026-12-08). The pointer and touch rows list first, then a gap, then the rows of keycaps alone. The bar's main controls are bare glyphs; pointing fills a diamond with the flash (`shared/signal.css`).
 
 Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its translation are set in B612 (`shared/intro.css:179-181`). Their size is `--copy`, `clamp(13px, min(3.6cqw, 1.9cqh), 18px)`.
 
