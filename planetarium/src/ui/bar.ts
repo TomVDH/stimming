@@ -336,6 +336,8 @@ export const ui = initPage({ id: TOY, bar: {
     { type: 'slider', id: 'sun', group: 'Sun', label: 'Flare', hint: "The flare's strength round the Sun; 0 hides the Sun.", min: 0, max: 3, step: 0.05, value: 1, persist: true, onInput: () => H.sun() },
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
       options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => H.card() },
+    { type: 'choice', id: 'cardLayout', group: 'Card', label: 'Layout', hint: 'A: the orbit under the title. C: each chart in its row. E: two columns.', value: 'a', persist: true,
+      options: [{ value: 'a', label: 'A' }, { value: 'c', label: 'C' }, { value: 'e', label: 'E' }], onPick: () => H.card() },
     // Tom, 2026-12-08: a readout of the view against the world, to copy as a starting camera.
     { type: 'button', id: 'poseJson', group: 'Card', label: 'View', hint: 'Copies the view against the world as JSON: a First light pose or a starting camera.', text: 'Copy', onClick: () => H.pose() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Card', hint: 'Plays the card now.', text: 'Show', onClick: () => H.card() },
