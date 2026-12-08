@@ -961,15 +961,15 @@ const ui = initPage({ id: ID, bar: {
   ],
   keys: [['click', 'flare'], ['drag', 'turn'], ['L', 'long, wide or full view']],
   help: [
-    ['click', 'Flare a region or lift a prominence'],
+    ['click', 'Flare or lift'],
     ['drag', 'Turn the star'],
     ['scroll', 'Zoom'],
     ['L', 'Next view'],
     ['S', 'Star chart'],
-    ['1', 'Main sequence and brown dwarfs, 1 to 0'],
-    ['[', 'Previous or next star, [ and ]'],
+    ['1-0', 'Pick a star class'],
+    ['[/]', 'Previous or next star'],
     ['T', 'Turn speed'],
-    ['I', 'Star card; again for the article'],
+    ['I', 'Card, then article'],
   ],
 } });
 // Star Chart plays by default (Tom, 2026-11-25); a stored mute holds.
