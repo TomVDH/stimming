@@ -1,10 +1,11 @@
 ---
 # stimming-o9nf
 title: 'Planetarium: the probe filter''s way from First light back to the player''s view'
-status: draft
+status: scrapped
 type: task
+priority: normal
 created_at: 2026-12-08T02:36:15Z
-updated_at: 2026-12-08T02:36:15Z
+updated_at: 2026-12-08T03:14:30Z
 parent: stimming-aenj
 ---
 
@@ -30,3 +31,5 @@ Known rough edges to address:
 - [ ] One phase state (priming, gliding, holding, releasing, returning, ready) others can read
 - [ ] Build; Tom judges live
 - [ ] Committed and pushed
+
+Superseded by stimming-ku32 (APOAPSIS IV B1).
