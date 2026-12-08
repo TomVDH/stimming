@@ -14,6 +14,7 @@ The detail lives in the plans; this page links them and does not repeat them.
 | Release readiness | What must a toy pass before Tom gives it the approved label? | [release-ready.md](plans/release-ready.md) |
 | Inventory | How big is each toy, and which libraries, extensions and shared modules does it use? | [inventory-stack.md](inventory-stack.md), [modulelab.md](plans/modulelab.md) |
 | Query flags | Which URL query parameters exist in the shell and toys? | [query-flags.md](query-flags.md) |
+| Prod Pages | What gets published to GitHub Pages vs excluded from `_site`? | [pages-prod-strip.md](plans/pages-prod-strip.md) |
 
 ## The site today
 
