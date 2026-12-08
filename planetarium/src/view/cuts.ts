@@ -102,6 +102,13 @@ export const CUTS: Partial<Record<WorldId, (Cut | ProbeCut)[]>> = {
     // The Sun stands near the camera, so both faces are lit.
     { id: 'before', label: 'Before Jupiter', ref: 'jupiter', eye: [180, 2, 60], lens: 14, noon: [0, 165] },
   ],
+  europa: [
+    // Jupiter's frame holds Europa's faces: azimuth is east longitude, 0 faces Jupiter.
+    // Galileo, 7 September 1996 (PIA00502): the trailing face, 270° W, the Sun behind the camera.
+    { id: 'portrait', label: 'Galileo portrait', ref: 'jupiter', eye: [90, 0, 7], lens: 24, noon: [0, 90] },
+    // Voyager 2, 1979: Europa small before Jupiter's clouds.
+    { id: 'before', label: 'Before Jupiter', ref: 'jupiter', eye: [180, 2, 60], lens: 14, noon: [0, 165] },
+  ],
   jupiter: [
     // Voyager 1, 9 January 1979 (PIA01509): the intro's photo, held.
     { id: 'probe', label: 'Voyager 1', probe: true },

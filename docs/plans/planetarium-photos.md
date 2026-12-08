@@ -114,6 +114,15 @@ Licences: NASA photos are public domain. "JPL image policy" means free use with 
 | 34 | `io-2.webp` | [Voyager 1, the Loki plume on the limb, 5 Mar 1979, PIA00010](https://commons.wikimedia.org/wiki/File:Io_with_Loki_Plume_on_Bright_Limb_%28cropped%29.jpg) | Public domain | NASA/JPL/USGS / Voyager 1, public domain | 631 × 526, 0.2 MB | 4 |
 | 35 | Alt | [New Horizons, the Tvashtar plume, 28 Feb 2007](https://commons.wikimedia.org/wiki/File:Tvashtar_volcano_on_Io_from_New_Horizons.jpg) | Public domain | NASA/JHUAPL/SwRI / New Horizons, public domain | 420 × 420, 0.1 MB | 2 |
 
+### Europa
+
+Tom, 2026-12-07: 'Go to all'. NASA images, letterboxed to 16:10 so the whole disc shows.
+
+| # | Our file | Photo | Licence | Credit line | Source size | After |
+|---|---|---|---|---|---|---|
+| 56 | ★ `europa.webp` | [Galileo colour, reprocessed 2014, PIA19048](https://images.nasa.gov/details/PIA19048) | Public domain | NASA/JPL-Caltech/SETI Institute / Galileo, public domain | 2300 × 1700 | 0 |
+| 57 | `europa-2.webp` | [Voyager 2, closest approach, 9 Jul 1979, PIA00459](https://images.nasa.gov/details/PIA00459) | Public domain | NASA/JPL / Voyager 2, public domain | 704 × 680 | 3 |
+
 ### Miranda
 
 | # | Our file | Photo (Commons) | Licence | Credit line | Commons size | After |
