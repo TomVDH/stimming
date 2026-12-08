@@ -76,4 +76,4 @@ Code every toy uses. A change here reaches every page.
 - The logo's centre (`--origin`) never moves at any intro beat.
 - Reduced motion: no creep, no sheen; a still line and "Loading" after 1.2 s.
 - The overlay's failsafe is 10 s.
-- A look is a variety with `look`, `style`, optional `stack` and `fonts`. Every look shares the base beats. `introlab/` tunes them.
+- A look is a variety with `look`, `style`, optional `stack` and `fonts`. Every look shares the base beats. The desk's Intro tab tunes them (`introlab/` is retired, 2026-12-08).

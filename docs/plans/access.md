@@ -30,7 +30,7 @@ The desk is that template: a project-free core (`desk.js`), one config (`desk.co
 - `node tools/hubdata.mjs` refreshes the unlisted list and the tech tags.
 - `?toy=<id>&tab=<tab>` opens a toy at a tab. Arrow keys step toys.
 - The icon-masks session owns `icons/`; the desk only reads it and keeps its vote keys.
-- Not merged from `introlab/`: the font slots, the timeline, the phase pauses, Copy table, the audio notice words and the number place.
+- `introlab/` is retired (Tom, 2026-12-08). The desk's Intro tab keeps the effect picker, the five knob groups, a font per line, the step strip with a stop at any beat and the simulated load. Not carried: the wide font catalogue, the static hold, the loop, the Copy table, the audio notice words and the number place.
 - Gaps: Galleries take the sheet's emblem fix, so no emblem file 404s. The saved-record list and the folder list need the dev server.
 
 ## 0. The categories

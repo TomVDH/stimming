@@ -10,7 +10,7 @@ Tom tunes each shared module's look live. He sees, for every toy that uses the m
 ## Where it lives
 
 A new lab, `modlab/` (Tom, 2026-11-28: "New modlab instead"). `fxlab/` keeps its cards and "Check a copy".
-`glasslab/` stays the rain-on-glass A/B bench. `introlab/` stays the shell bench. No file in `shared/` changes.
+`glasslab/` stays the rain-on-glass A/B bench. `introlab/` is retired (2026-12-08); the desk's Intro tab is the shell's bench. No file in `shared/` changes.
 
 ## What it adds
 
@@ -71,7 +71,7 @@ Users from `docs/inventory-stack.json`.
 | `fire.js` | 1 | three.js WebGPU fluid volume | Row only: it needs three.js; the row links Fire |
 | `rocket.js` | 2 | three.js model and flame | Row only, same reason |
 | `glsl-prune.js` | 5 | No picture | Row |
-| `stim.js`, `intro.js`, `signal.js`, `signal-tray.js`, `access.js`, `favicon.js` | 176 | The shell | Rows; each links its bench (`introlab/`, `accesslab/access.html`) |
+| `stim.js`, `intro.js`, `signal.js`, `signal-tray.js`, `access.js`, `favicon.js` | 176 | The shell | Rows; each links its bench (the desk's Intro tab, `accesslab/access.html`) |
 
 Covered today: glow, grade, output, daytime, clouds, smoke, precipfield; rows for `gl.js`, `detail.js`, `loadwatch.js`.
 

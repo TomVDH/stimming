@@ -1,10 +1,7 @@
 # introlab/
 
-Workbench for the intro (`shared/intro.js`). `noindex`.
+Retired (Tom, 2026-12-08: question B, "fold the leftovers into the desk's Intro tab, then retire it"). The page redirects to the desk's Intro tab.
 
-- `?v=<variety>` loads a variety. Signal ships; the others are proposals.
-- Knobs: Layout, Type, Box, Glass, Timing. Timing stays locked to the variety's table until Tom unticks it.
-- Static mode holds every line on screen. No knob moves the logo.
-- Slow load shows the load line.
-- A look takes no breathing or pulsing parts.
-- Controls are the real Signal Stim `sg-` parts from `shared/signal.css`, 44 px tall, inside `.sg-ui`. Never a hand copy (`DESIGN.md`, The Lab Voice Rule).
+The desk's Intro tab carries the tuning: the effect picker, the Layout, Type, Box, Glass and Timing knobs, a font per line, the step strip (Glass, Pop, Flash, Lines, Rest, Exit) with a stop at any beat, the simulated load, and the look it was judged in.
+
+Left in git history, not carried: the wide Google-font catalogue, the static hold, the loop, the Copy table, and the toy-accent sheet (`accents.html`).

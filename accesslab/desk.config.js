@@ -24,7 +24,7 @@ export default {
   // The pages beside the desk.
   links: [
     ['Access kit', 'access.html'], ['Type trials', 'type.html'],
-    ['FX lab', '../fxlab/'], ['Intro lab', '../introlab/'], ['Glass lab', '../glasslab/'],
+    ['FX lab', '../fxlab/'], ['Glass lab', '../glasslab/'],
     ['Series lab', '../serieslab/'], ['City lab', '../citylab/'],
     ['Icon lab', '../icons/'], ['Icon sheet', '../icons/sheet.html'],
   ],
