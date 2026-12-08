@@ -15,6 +15,7 @@ import { toYAML } from './yaml.js';
  * @property {(item: any, desk: Desk) => boolean} [step]  Switches item in place, so live frames stay; false asks for a mount.
  * @property {(item: any, desk: Desk) => string} [status]  A short word for the tab.
  * @property {(item: any, desk: Desk) => any} [yaml]  This panel's part of the item's YAML; null when untouched.
+ * @property {() => Promise<any[]>} [allRecords]  Every record this panel holds, for the desk's one Export all.
  */
 
 const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -246,18 +247,20 @@ const setTopH = () => document.documentElement.style.setProperty('--top-h', `${t
 new ResizeObserver(setTopH).observe(topBar);
 setTopH();
 $('tabs').addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target).closest('[data-tab]'); if (b) { state.tab = /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.tab); draw(); } });
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const b = /** @type {HTMLElement} */ (e.target).closest('[data-step], [data-x]');
   if (!b) return;
   const step = /** @type {HTMLElement} */ (b).dataset.step, x = /** @type {HTMLElement} */ (b).dataset.x;
   if (step) { const i = items.indexOf(desk.item); desk.go(items[(i + +step + items.length) % items.length].id); }
   if (x === 'copy') navigator.clipboard?.writeText(toYAML(desk.yamlOf(state.id))).then(() => toast('YAML copied'));
   if (x === 'save') download(`${state.id}.yaml`, toYAML(desk.yamlOf(state.id)));
-  // Export all: every item with work, in one file.
+  // Export all: one YAML bundle of every record the Save button writes. Feedback owns those records.
   if (x === 'all') {
-    const done = items.filter(i => desk.touched(i.id));
-    download(`${config.project.toLowerCase()}-desk.yaml`, toYAML({ project: config.project, date: new Date().toISOString().slice(0, 10), items: done.map(i => desk.yamlOf(i.id)) }));
-    toast(`${done.length} item${done.length === 1 ? '' : 's'} exported`);
+    const feedback = panels.find(p => p.id === 'feedback');
+    const toys = feedback?.allRecords ? await feedback.allRecords() : items.filter(i => desk.touched(i.id)).map(i => desk.yamlOf(i.id));
+    if (!toys.length) { toast('Nothing saved to export yet'); $('more').hidePopover(); return; }
+    download(`${config.project.toLowerCase()}-inventory.yaml`, toYAML({ project: config.project, date: new Date().toISOString().slice(0, 10), toys }));
+    toast(`${toys.length} toy${toys.length === 1 ? '' : 's'} exported`);
     $('more').hidePopover();
   }
 });

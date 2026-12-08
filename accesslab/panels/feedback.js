@@ -480,7 +480,6 @@ const MARKUP = `<div class="inv" id="inv">
     </div>
     <div class="actions">
       <button type="button" id="save" class="primary">Save toy JSON</button>
-      <button type="button" id="exportAll">Export all JSON</button>
       <button type="button" id="clear">Clear</button>
       <span class="status" id="status" data-state="none"></span>
       <span class="count" id="count"></span>
@@ -1261,9 +1260,14 @@ function renderAnnexPairings() {
     remove.textContent = '×';
     remove.setAttribute('aria-label', `Remove song ${idx + 1}`);
     remove.onclick = () => {
-      annexPairings.splice(idx, 1);
+      const [gone] = annexPairings.splice(idx, 1);
       renderAnnexPairings();
       syncAnnexRecord();
+      desk?.toast('Song removed', () => {
+        annexPairings.splice(idx, 0, gone);
+        renderAnnexPairings();
+        syncAnnexRecord();
+      });
     };
     row.append(
       makeInput('title', 'Title *'),
@@ -1403,13 +1407,16 @@ function check(/** @type {boolean} */ on, /** @type {string} */ label, /** @type
   return b;
 }
 
-function del(/** @type {() => void} */ fn, /** @type {() => void} */ redraw) {
+function del(/** @type {() => void} */ fn, /** @type {() => void} */ redraw, /** @type {(() => void) | undefined} */ undo) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'del';
   b.textContent = '×';
   b.setAttribute('aria-label', 'Remove row');
-  b.onclick = () => { fn(); redraw(); summaries(); touch(); };
+  b.onclick = () => {
+    fn(); redraw(); summaries(); touch();
+    if (undo) desk?.toast('Row removed', () => { undo(); redraw(); summaries(); touch(); });
+  };
   return b;
 }
 
@@ -1424,7 +1431,7 @@ function item(/** @type {'bug'|'idea'} */ kind, /** @type {any} */ x, /** @type 
     kind === 'bug' ? pickList(KINDS, x.kind, v => { x.kind = v; }) : Object.assign(document.createElement('span'), { className: 'tag mono', textContent: 'idea' }),
     kind === 'bug' ? pickList(SEVERITIES, x.severity, v => { x.severity = v; }) : pickList(SIZES, x.size, v => { x.size = v; }),
     text(x.text, kind === 'bug' ? 'What goes wrong' : 'What it adds', v => { x.text = v; }, false, 1),
-    del(() => list.splice(i, 1), redraw));
+    del(() => list.splice(i, 1), redraw, () => list.splice(i, 0, x)));
   return row;
 }
 
@@ -2063,6 +2070,12 @@ async function finished(/** @type {any} */ r = rec) {
   return out;
 }
 
+// Every toy with a record, as the full JSON Save writes: the desk's one Export all asks for these.
+async function allRecords() {
+  await saving;
+  return Promise.all(ids.filter(id => state[id]).map(id => finished(id === current && $('inv') ? rec : recordFor(id))));
+}
+
 function download(/** @type {string} */ name, /** @type {any} */ data) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' }));
@@ -2122,11 +2135,10 @@ function wire() {
     headerActions.setAttribute('aria-label', 'Feedback actions');
     const icons = {
       save: '<path d="M4 3h13l3 3v15H4zM8 3v7h9V3M8 21v-7h11v7"/>',
-      exportAll: '<path d="M12 14V3m-4 4 4-4 4 4M5 13v7h14v-7"/>',
       clear: '<path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/>',
     };
-    const labels = { save: 'Save toy JSON', exportAll: 'Export all JSON', clear: 'Clear draft' };
-    for (const id of ['save', 'exportAll', 'clear']) {
+    const labels = { save: 'Save toy JSON', clear: 'Clear draft' };
+    for (const id of ['save', 'clear']) {
       const button = /** @type {HTMLButtonElement|null} */ (actions.querySelector(`#${id}`));
       if (!button) continue;
       button.className = 'w feedbackAction';
@@ -2301,13 +2313,6 @@ function wire() {
   previewButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg><span>Preview</span>';
   previewButton.setAttribute('aria-label', 'Preview current changes in the toy viewport');
   previewButton.onclick = previewToy;
-  $('exportAll').onclick = async () => {
-    await saving;
-    const all = await Promise.all(ids.filter(id => state[id]).map(id => finished(id === current ? rec : recordFor(id))));
-    download('inventory-export.json', all);
-    desk.toast(`Downloaded inventory-export.json · ${all.length} toys`);
-    status(`Downloaded inventory-export.json with ${all.length} records`);
-  };
   let asking = 0;
   const clear = $('clear');
   const unask = () => {
@@ -2414,6 +2419,7 @@ export default {
     const s = state[it.id] === 'saved' ? 'saved' : store.get(it.id) ? 'draft' : '';
     return [VERDICT_WORD[r.verdict], s].filter(Boolean).join(' · ');
   },
+  allRecords,
   yaml(/** @type {any} */ it) {
     if (!toys[it.id] || !store.get(it.id) && !saved[it.id]) return null;
     const r = recordFor(it.id), snap = snapshot(it.id);
