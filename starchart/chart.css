@@ -16,3 +16,19 @@
 .sg-ui.sc-ease { transition: --sc-acc 3s ease-in-out; }
 .sg-ui .sg-bar { color: color-mix(in oklch, var(--sc-acc), white 50%); }
 @media (prefers-reduced-motion: reduce) { .sg-ui.sc-ease { transition: none; } }
+/* A tray tile's picture rests in black and white; on hover the flash opens from the centre in three frames as a white
+   silhouette, holds, then lets go to the drawing's own colours, as the tray's flash does (Tom, 2026-12-08). The pick holds colour. */
+.sl-duo { position: relative; display: block; }
+.sl-duo > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.sl-duo > .sl-duo-c { clip-path: inset(0 50%); }
+@media (hover: hover) { .sgt-tile:hover .sl-duo-c { animation: sl-duo-fill 0.4s forwards; } }
+.sgt-tile:is([aria-pressed="true"], :focus-visible) .sl-duo-c { clip-path: inset(0 0); animation: none; }
+/* 12 frames at 30 fps: open in three, white to the fifth, then the colour. */
+@keyframes sl-duo-fill {
+  0% { clip-path: inset(0 33%); filter: brightness(0) invert(1); animation-timing-function: steps(1, end); }
+  8.33% { clip-path: inset(0 16%); animation-timing-function: steps(1, end); }
+  16.67% { clip-path: inset(0 0); animation-timing-function: steps(1, end); }
+  41.67% { filter: brightness(0) invert(1); animation-timing-function: steps(1, end); }
+  50%, 100% { clip-path: inset(0 0); filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { .sgt-tile:hover .sl-duo-c { animation: none; clip-path: inset(0 0); } }

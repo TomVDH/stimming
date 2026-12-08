@@ -4,7 +4,7 @@
 // Inside a group, the objects run smallest to largest.
 
 import { glyph } from './glyphs.ts';
-import { drawing, hasDrawing } from './drawings.ts';
+import { duo, hasDrawing } from './drawings.ts';
 
 // Star data: the class or stage, and the surface temperature (K).
 // A black hole has no surface temperature: t is null.
@@ -94,12 +94,12 @@ const GROUPS: [string, string[]][] = [
   ['Far and strange', ['v838', 'quasi', 'earendel', 'mothra', 'uhz1', 'momz14', 'eincross']],
 ];
 
-// The tile's picture: the object's drawing, at the well's full 96 px.
+// The tile's picture: the object's drawing, at the well's full 96 px, in black and white until hovered or picked.
 // An object with no drawing yet keeps its mono icon.
 function picture(id: string) {
   const el = document.createElement('span');
   el.className = 'sl-pic';
-  el.innerHTML = hasDrawing(id) ? drawing(id, 96) : glyph(id);
+  el.innerHTML = hasDrawing(id) ? duo(id, 96) : glyph(id);
   return el;
 }
 
