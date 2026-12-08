@@ -24,6 +24,28 @@ export const FORMATS = {
   analog: [['s8', 'Super 8', 5.79, 2.4], ['16', '16 mm', 10.26, 1.6], ['s35', '35 mm', 24.89, 1]],
   digital: [['phone', 'Phone', 9.8, 1.8], ['apsc', 'APS-C', 23.5, 1], ['ff', 'Full frame', 36, 0.7]],
 };
+/**
+ * Kinds by medium (Tom, 2026-12-08: "expand both film and digital (ccd, cmos etc etc)"): film stocks, sensor types.
+ * id, name, traits, tooltip. sat and con are colour and contrast; grain, halo and noise scale those knobs;
+ * tint is the stock's cast; roll keeps the rolling shutter; band is CMOS row banding; smear is a CCD's streak.
+ * @typedef {{ sat?: number, con?: number, grain?: number, halo?: number, noise?: number, tint?: [number, number, number], roll?: boolean, band?: number, smear?: boolean }} Traits
+ * @type {Record<'analog' | 'digital', [string, string, Traits, string][]>}
+ */
+export const KINDS = {
+  analog: [
+    ['neg', 'Colour negative', { sat: 0.95, con: 0.92 }, 'Cinema\'s usual stock: soft highlights, gentle colour, some grain.'],
+    ['slide', 'Slide', { sat: 1.3, con: 1.18, grain: 0.6, halo: 0.6 }, 'Reversal film, as for slides: punchy colour and contrast, fine grain, little room in the highlights.'],
+    ['bw', 'Black and white', { sat: 0, con: 1.12, grain: 1.35, halo: 0.4 }, 'Silver only: no colour, strong grain.'],
+    ['night', 'Night', { grain: 1.2, halo: 3, tint: [0.93, 1, 1.1] }, 'Tungsten stock with its anti-halation layer taken off: a cool cast and big red halos round lights.'],
+  ],
+  digital: [
+    ['cmos', 'CMOS', { roll: true, band: 1 }, 'Most cameras and phones: the rows read one after another (rolling shutter), with faint row banding in deep shadow.'],
+    ['global', 'Global shutter', { noise: 1.25 }, 'A CMOS sensor that reads every row at once: no lean, a little more noise.'],
+    ['ccd', 'CCD', { sat: 1.12, noise: 0.8, smear: true }, 'Older video and still cameras: the whole frame at once, rich colour, and a bright light bleeds a vertical streak (smear).'],
+  ],
+};
+/** The kind's traits by id; the medium's first kind when unknown. */
+export const kindOf = (medium, id) => { const l = KINDS[medium === 'digital' ? 'digital' : 'analog']; return (l.find(k => k[0] === id) ?? l[0])[2]; };
 /** The format by id, 35 mm when unknown. */
 export const formatOf = id => [...FORMATS.analog, ...FORMATS.digital].find(f => f[0] === id) ?? FORMATS.analog[2];
 /** A lens that gives each format the view of a 28 mm lens on full frame, to the half mm. */
@@ -153,6 +175,8 @@ export async function filmBench(after, onRead) {
   const cut = TSL.uniform(0);
   const seed = uniform(0), res = uniform(new THREE.Vector2(1, 1)), grainK = uniform(0), grainPx = uniform(1), noiseK = uniform(0);
   const haloK = uniform(0), haloR = uniform(new THREE.Vector2());
+  const satK = uniform(1), conK = uniform(1), tintK = uniform(new THREE.Vector3(1, 1, 1)), bandK = uniform(0), smearK = uniform(0);
+  const luma = TSL.vec3(0.2126, 0.7152, 0.0722);
   const hash = p => TSL.fract(TSL.sin(TSL.dot(p, TSL.vec2(12.9898, 78.233))).mul(43758.5453));
   // The finish, on the knobs side: light first (halation), then the medium's own speckle.
   const finish = Fn(() => {
@@ -167,15 +191,25 @@ export async function filmBench(after, onRead) {
     // Only the spread past the pixel's own light shows: a red rim round bright things, not a red cast on them.
     const rim = max(TSL.dot(h, TSL.vec3(0.33)).div(12).sub(TSL.dot(max(c.sub(0.62), 0), TSL.vec3(0.33))), 0);
     c = c.add(TSL.vec3(1, 0.3, 0.12).mul(rim).mul(haloK).mul(4));
-    const L = TSL.dot(c, TSL.vec3(0.2126, 0.7152, 0.0722)).clamp(0, 1);
+    // CCD smear: a bright light's charge spills down its whole column as the frame shifts out.
+    // The streak takes the column's brightest light past 0.85, so one small light streaks the whole column.
+    let col = TSL.float(0);
+    for (let i = 0; i < 48; i++) col = max(col, TSL.dot(gateShown.sample(TSL.vec2(u.x, (i + 0.5) / 48)).rgb, luma));
+    c = c.add(TSL.vec3(0.95, 0.97, 1).mul(TSL.smoothstep(0.85, 1, col)).mul(smearK).mul(0.55));
+    // The stock or sensor's colour: saturation, contrast round mid-grey, a cast.
+    c = TSL.mix(TSL.vec3(TSL.dot(c, luma)), c, satK).sub(0.5).mul(conK).add(0.5).mul(tintK);
+    const L = TSL.dot(c, luma).clamp(0, 1);
     const px = u.mul(res);
     // Film grain: soft clumps, new each frame, strongest in the mid-tones.
     const g = TSL.mx_noise_float(TSL.vec3(px.div(grainPx), seed));
-    c = c.add(g.mul(grainK).mul(0.16).mul(L.mul(L.oneMinus()).mul(2.8).add(0.3)));
+    c = c.add(TSL.mix(TSL.vec3(g), TSL.vec3(g, TSL.mx_noise_float(TSL.vec3(px.div(grainPx), seed.add(9))), TSL.mx_noise_float(TSL.vec3(px.div(grainPx), seed.add(19)))), satK.min(1).mul(0.35)).mul(grainK).mul(0.16).mul(L.mul(L.oneMinus()).mul(2.8).add(0.3)));
     // Sensor noise: one pixel each, in colour, strongest in the shadows.
     const q = TSL.floor(px).add(seed.mul(37));
     const n = TSL.vec3(hash(q), hash(q.add(17.3)), hash(q.add(41.9))).sub(0.5);
-    c = c.add(n.mul(noiseK).mul(0.3).mul(L.oneMinus().pow(2).mul(0.85).add(0.15)));
+    const dark = L.oneMinus().pow(2);
+    c = c.add(n.mul(noiseK).mul(0.3).mul(dark.mul(0.85).add(0.15)));
+    // CMOS row banding: each row's readout is a touch off, the same in every frame.
+    c = c.add(hash(TSL.vec2(3.1, TSL.floor(px.y))).sub(0.5).mul(bandK).mul(0.06).mul(dark));
     return max(c, 0);
   })();
   const both = new THREE.RenderPipeline(renderer, vec4(TSL.mix(finish, A.shown.sample(uv()).rgb, TSL.step(uv().x, cut)), 1));
@@ -194,7 +228,7 @@ export async function filmBench(after, onRead) {
     fl = fl * 0.3 + (Math.random() * 2 - 1) * flicker;
     gain.value = exposure(gw) * (1 + fl);
     // Roll in ms is a share of the frame; Bulb in s keeps 5 % of a light after that long.
-    roll.value = film ? 0 : gw.roll * look.fps / 1000;
+    roll.value = film || !kindOf(gw.medium, gw.kind).roll ? 0 : gw.roll * look.fps / 1000;
     seed.value = Math.random() * 100;
     finishSet();
     keep.value = gateOn && gw.bulb > 0 ? 0.05 ** (1 / (gw.bulb * look.fps)) : 0;
@@ -211,13 +245,13 @@ export async function filmBench(after, onRead) {
    * The knobs in their own units: shutter a share of the frame, blend a share, roll ms, bulb s, weave px,
    * flicker %, pan, sweep and orbit degrees a second, track m/s, car km/h, wheel turns a second.
    * call is the move: pan, sweep, track, orbit, still or hand. medium is analog or digital; format an id in FORMATS;
-   * focal mm; grain, halation and noise %.
-   * @typedef {{ call: string, medium: string, format: string, focal: number, grain: number, halation: number, noise: number, fps: number, blend: number, shutter: number, roll: number, bulb: number, weave: number, flicker: number,
+   * kind an id in KINDS; focal mm; grain, halation, noise and smear %.
+   * @typedef {{ call: string, medium: string, kind: string, smear: number, format: string, focal: number, grain: number, halation: number, noise: number, fps: number, blend: number, shutter: number, roll: number, bulb: number, weave: number, flicker: number,
    *   pan: number, sweep: number, track: number, orbit: number, scene: number, car: number, wheel: number,
    *   expose: boolean, pulldown: boolean, oblur: boolean, traa: boolean }} Knobs
    */
   /** @type {Knobs} */
-  let gw = { ...FILM, call: 'sweep', medium: 'analog', format: 's35', focal: lensFor('s35'), grain: 25, halation: 20, noise: 15, roll: 0, bulb: 0, weave: 0, flicker: 0, pan: 30, sweep: 25, track: 3, orbit: 12, scene: 1, car: 32, wheel: 2.9, expose: false, pulldown: false, oblur: false, traa: false };
+  let gw = { ...FILM, call: 'sweep', medium: 'analog', kind: 'neg', format: 's35', smear: 40, focal: lensFor('s35'), grain: 25, halation: 20, noise: 15, roll: 0, bulb: 0, weave: 0, flicker: 0, pan: 30, sweep: 25, track: 3, orbit: 12, scene: 1, car: 32, wheel: 2.9, expose: false, pulldown: false, oblur: false, traa: false };
   let look = { ...FILM }, versus = null, at = 0, lastA = 0, lastB = 0, wx = 0, wy = 0, fl = 0;
   let raf = 0, playing = false, shown = false, lastNow = 0, drawn = 0, since = 0, held = 0, frames = 0, mode = '';
   // Each clock runs in its own units, so a new speed never jumps the picture.
@@ -319,12 +353,17 @@ export async function filmBench(after, onRead) {
   };
   const finishSet = () => {
     renderer.getDrawingBufferSize(buf);
-    const film = gw.medium !== 'digital', f = formatOf(gw.format), pr = renderer.getPixelRatio();
+    const film = gw.medium !== 'digital', f = formatOf(gw.format), pr = renderer.getPixelRatio(), t = kindOf(gw.medium, gw.kind);
     res.value.set(buf.x, buf.y);
-    grainK.value = film ? gw.grain / 100 : 0;
+    grainK.value = film ? gw.grain / 100 * (t.grain ?? 1) : 0;
     grainPx.value = f[3] * 1.3 * pr;
-    noiseK.value = film ? 0 : gw.noise / 100 * f[3];
-    haloK.value = film ? gw.halation / 100 : 0;
+    noiseK.value = film ? 0 : gw.noise / 100 * f[3] * (t.noise ?? 1);
+    haloK.value = film ? gw.halation / 100 * (t.halo ?? 1) : 0;
+    satK.value = t.sat ?? 1;
+    conK.value = t.con ?? 1;
+    tintK.value.set(...(t.tint ?? [1, 1, 1]));
+    bandK.value = film ? 0 : (t.band ?? 0) * gw.noise / 100 * f[3];
+    smearK.value = t.smear ? gw.smear / 100 : 0;
     haloR.value.set(7 * pr / Math.max(1, buf.x), 7 * pr / Math.max(1, buf.y));
   };
   const kick = () => { if (!raf && playing && shown && !document.hidden) raf = requestAnimationFrame(run); };

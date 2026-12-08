@@ -35,7 +35,7 @@ const row = (mod, key) => bare(mod).find(([k]) => k === key);
 // Drops at a kind's count 1; snow's 1.5 gives the card's first 6000.
 const PF_N = 4000;
 // The Camera card's rows that belong to one medium.
-const FILM_ONLY = new Set(['grain', 'halation', 'weave', 'flicker']), SENSOR_ONLY = new Set(['noise', 'roll']);
+const FILM_ONLY = new Set(['grain', 'halation', 'weave', 'flicker']), SENSOR_ONLY = new Set(['noise', 'roll', 'smear']);
 
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
@@ -94,8 +94,9 @@ export const BENCH = {
   // grain, halation, weave and flicker show on film, sensor noise and rolling shutter on a sensor.
   film: { name: 'Camera', file: 'film.js', gpu: true, film: true, compare: [['planetarium', 'Planetarium', { ...FILM }, 'Knobs']],
     callLabel: 'Move', calls: [['pan', 'Pan'], ['sweep', 'Sweep'], ['track', 'Track'], ['orbit', 'Orbit'], ['still', 'Still'], ['hand', 'Hand (drag)']],
-    hide: (k, v) => (v.medium === 'digital' ? FILM_ONLY.has(k) : SENSOR_ONLY.has(k)),
-    units: { focal: [1, ' mm', 1], grain: [1, '%', 0], halation: [1, '%', 0], noise: [1, '%', 0], shutter: [360, '°', 0], blend: [100, '%', 0], roll: [1, ' ms', 1], bulb: [1, ' s', 1], weave: [1, ' px', 1], flicker: [1, '%', 0],
+    // Rolling shutter shows on a CMOS sensor only, Smear on a CCD only.
+    hide: (k, v) => (v.medium === 'digital' ? FILM_ONLY.has(k) || (k === 'roll' && v.kind !== 'cmos') || (k === 'smear' && v.kind !== 'ccd') : SENSOR_ONLY.has(k)),
+    units: { focal: [1, ' mm', 1], grain: [1, '%', 0], halation: [1, '%', 0], noise: [1, '%', 0], smear: [1, '%', 0], shutter: [360, '°', 0], blend: [100, '%', 0], roll: [1, ' ms', 1], bulb: [1, ' s', 1], weave: [1, ' px', 1], flicker: [1, '%', 0],
       pan: [1, '°/s', 0], sweep: [1, '°/s', 0], track: [1, ' m/s', 1], orbit: [1, '°/s', 0], scene: [1, '×', 2], car: [1, ' km/h', 0], wheel: [1, '/s', 1], fps: [1, ' fps', 0] },
     // Tooltips (Tom, 2026-12-08: "quick tool tips for the controls for film shutter").
     tips: {
@@ -103,18 +104,27 @@ export const BENCH = {
       grain: 'Film grain: soft clumps, new each frame, strongest in the mid-tones. Bigger on a smaller gate.',
       halation: 'Light bounces off the back of the film and comes back red, round bright things.',
       noise: 'Sensor noise: colour speckle, strongest in the shadows. More on a smaller sensor.',
+      smear: 'A CCD shifts its charge out down each column, so a bright light leaves a vertical streak through the frame.',
+      compare: 'Another look on the left of the split; drag the line.',
+      call: 'How the test camera moves.',
       fps: 'Frames the camera takes each second. 24 is cinema, 12 is animation on twos, 8 is hand-cranked.',
       shutter: 'How long the shutter stays open in each frame, as an angle. 180° is film\'s standard; wider smears more.',
       blend: 'How much of the last frame stays in the new one: a soft trail.',
       roll: 'Time to read the sensor from top to bottom. Phones take 10 to 30 ms: fast pans lean.',
       bulb: 'How long bright light lingers: light trails, as in a long exposure.',
-      weave: 'How far the picture drifts each frame, as film moving through a projector gate.',
-      flicker: 'How much each frame\'s brightness may change, as an old shutter or lamp.',
+      weave: 'Film is pulled through the camera and projector a frame at a time and held in a metal gate. It never lands in quite the same place, so the picture drifts a hair each frame.',
+      flicker: 'Each frame a little brighter or darker than the last: a hand-cranked camera\'s uneven speed, an uneven shutter, an old projector lamp, uneven developing.',
       pan: 'How fast the camera turns.', sweep: 'How fast the camera turns at its fastest.',
       track: 'How fast the camera slides.', orbit: 'How fast the camera circles the wheel.',
       scene: 'Runs the car, the ball and the wheel. 0 freezes them, so only the camera moves.',
       car: 'How fast the car passes.',
       wheel: 'The wheel has 8 spokes: at the frame rate ÷ 8 turns a second it seems to stand still; a little under, it turns back.',
+    },
+    // A heading's tooltip, by its name.
+    groupTips: {
+      Shutter: 'How each frame is taken in time.', Lens: 'The glass: the same on film or a sensor.',
+      Film: 'What the film stock adds.', Sensor: 'What the sensor adds.',
+      Camera: 'How the test camera moves.', Scene: 'The things in front of the camera.',
     },
     callTips: {
       pan: 'Turns at a steady speed: the classic judder test.', sweep: 'Turns and slides, easing at each end.',
@@ -133,6 +143,7 @@ export const BENCH = {
     ['flicker', 'Flicker', 0, 30, 1, 0],
     ['noise', 'Noise', 0, 100, 1, 15],
     ['roll', 'Rolling shutter', 0, 40, 0.5, 8],
+    ['smear', 'Smear', 0, 100, 1, 40],
     ['pan', 'Camera speed', 0, 120, 1, 30, undefined, 'pan'],
     ['sweep', 'Camera speed', 0, 120, 1, 25, undefined, 'sweep'],
     ['track', 'Camera speed', 0, 10, 0.1, 3, undefined, 'track'],

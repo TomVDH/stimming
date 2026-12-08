@@ -57,6 +57,9 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 .ctl .row { margin: 6px 0; }
 .ctl .note { margin: 2px 0 6px; font-size: 12px; }
 .ctl .read { margin: 4px 0 6px; }
+.tip { position: fixed; z-index: 60; max-width: 280px; padding: 7px 9px; background: var(--well); color: var(--fg); border: 1px solid var(--line); font: 400 12px/1.4 var(--sans); pointer-events: none; }
+.tip[hidden] { display: none; }
+#pBench .row > span[title], #pBench .row > span[data-tip], #pBench h3[title], #pBench h3[data-tip], #pBench .lab[title], #pBench .lab[data-tip] { text-decoration: underline dotted var(--muted); text-underline-offset: 3px; cursor: help; }
 pre { white-space: pre-wrap; font: 500 11px/1.45 var(--slab); color: var(--muted); background: var(--well); padding: 8px; border-radius: 6px; margin: 0; }
 .diff { margin-top: 8px; font: 500 12px/1.3 var(--slab); }
 .diff.ok { color: var(--good); } .diff.off { color: var(--warn); }
@@ -193,16 +196,17 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <div class="seg"><button id="firePlay" aria-pressed="false">Play</button><button id="fireClear">Clear</button></div>
       <p class="note" id="fireNote"></p>
     </div></div>
-    <div class="r" id="benchFilm" hidden><span class="lab">Run</span><div>
-      <div class="seg"><button id="filmPlay" aria-pressed="false">Play</button><button id="filmStep">Step</button></div>
+    <div class="r" id="benchFilm" hidden><span class="lab" title="Play, pause, or step one frame; the numbers below read the camera.">Run</span><div>
+      <div class="seg"><button id="filmPlay" aria-pressed="false" title="Run the camera and the scene.">Play</button><button id="filmStep">Step</button></div>
       <div class="read" id="filmRead"></div>
       <p class="note" id="filmNote"></p>
     </div></div>
-    <div class="r" data-film hidden><span class="lab">Medium</span><div class="seg" id="filmMedium"></div></div>
-    <div class="r" data-film hidden><span class="lab">Format</span><div class="seg" id="filmFormat"></div></div>
-    <div class="r" data-film hidden><span class="lab">Rate</span><div class="seg" id="filmFps"></div></div>
-    <div class="r" data-film hidden><span class="lab">Angle</span><div class="seg" id="filmAngle"></div></div>
-    <div class="r" data-film hidden><span class="lab">Extra</span><div class="seg" id="filmSw"></div></div>
+    <div class="r" data-film hidden><span class="lab" title="What takes the picture: film or a sensor. The lens is the same for both.">Medium</span><div class="seg" id="filmMedium"></div></div>
+    <div class="r" data-film hidden><span class="lab" id="filmKindLab"></span><div class="seg" id="filmKind"></div></div>
+    <div class="r" data-film hidden><span class="lab" title="The size of the film gate or the sensor. Each picks a lens with the same view.">Format</span><div class="seg" id="filmFormat"></div></div>
+    <div class="r" data-film hidden><span class="lab" title="Frames a second.">Rate</span><div class="seg" id="filmFps"></div></div>
+    <div class="r" data-film hidden><span class="lab" title="The shutter angle: how much of each frame the shutter stays open.">Angle</span><div class="seg" id="filmAngle"></div></div>
+    <div class="r" data-film hidden><span class="lab" title="Switches: each adds one more thing a real camera or screen does.">Extra</span><div class="seg" id="filmSw"></div></div>
     <div class="r" id="benchProbe" hidden><span class="lab">Run</span><div>
       <div class="seg"><button id="probePlay" aria-pressed="false">Play</button></div>
       <div class="read" id="probeRead"></div>
@@ -255,7 +259,7 @@ import { BENCH, CURVES, POST, bench as makeBench } from './bench.js';
 import { DEV_WIRES } from '../shared/devrows.js';
 import { fireBench } from './firebench.js';
 import { postBench } from './postbench.js';
-import { filmBench, exposure, FORMATS, formatOf, lensFor, fullFrame } from './filmbench.js';
+import { filmBench, exposure, FORMATS, KINDS, formatOf, lensFor, fullFrame } from './filmbench.js';
 import { probeBench } from './probebench.js';
 import { filmTrail } from '../shared/film.js';
 import { clShaftGate } from '../shared/clouds.js';
@@ -1615,7 +1619,7 @@ bval.noise.call = 'all';
 bval.gobo.call = 'shadow';
 bval.precip.call = 'snow';
 bval.probe.call = 'off'; bval.probe.filter = 'off';
-Object.assign(bval.film, { call: 'sweep', medium: 'analog', format: 's35', expose: false, pulldown: false, oblur: false, traa: false });
+Object.assign(bval.film, { call: 'sweep', medium: 'analog', kind: 'neg', format: 's35', expose: false, pulldown: false, oblur: false, traa: false });
 // A call sets the module's call; a preset card also loads that call's values.
 const pickCall = k => { bval[benchId].call = k; Object.assign(bval[benchId], BENCH[benchId].presets?.[k]); benchPanel(); touch(); };
 // Semantic values live per call; the roots stay in bval[id].
@@ -1770,7 +1774,7 @@ function benchPanel() {
     const row = document.createElement('label');
     row.className = 'row wide';
     const cur = cmpOf[benchId] ?? '';
-    row.innerHTML = `<span>Compare</span><select><option value="">Off</option>${cmpOwn.map(([k, n]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}${cmpToys.map(u => `<option value="${u.id}"${u.id === cur ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}</select>`;
+    row.innerHTML = `<span${m.tips?.compare ? ` title="${esc(m.tips.compare)}"` : ''}>Compare</span><select><option value="">Off</option>${cmpOwn.map(([k, n]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}${cmpToys.map(u => `<option value="${u.id}"${u.id === cur ? ' selected' : ''}>${esc(u.name)}</option>`).join('')}</select>`;
     row.querySelector('select').addEventListener('change', e => { cmpOf[benchId] = e.target.value || null; tags(); touch(); });
     card.append(row);
   }
@@ -1792,7 +1796,7 @@ function benchPanel() {
     const row = document.createElement('label');
     row.className = 'row wide';
     const tip = k => (m.callTips?.[k] ? ` title="${esc(m.callTips[k])}"` : '');
-    row.innerHTML = `<span>${m.callLabel ?? 'Toy'}</span><select${tip(bval[benchId].call)}>${m.calls.map(([k, l]) => `<option value="${k}"${k === bval[benchId].call ? ' selected' : ''}${tip(k)}>${esc(l)}</option>`).join('')}</select>`;
+    row.innerHTML = `<span${m.tips?.call ? ` title="${esc(m.tips.call)}"` : ''}>${m.callLabel ?? 'Toy'}</span><select${tip(bval[benchId].call)}>${m.calls.map(([k, l]) => `<option value="${k}"${k === bval[benchId].call ? ' selected' : ''}${tip(k)}>${esc(l)}</option>`).join('')}</select>`;
     row.querySelector('select').addEventListener('change', e => pickCall(e.target.value));
     card.append(row);
   } else if (m.calls) {
@@ -1865,7 +1869,7 @@ function benchPanel() {
     if (m.hide?.(k, bval[benchId])) continue;
     // A group heading stands over its first knob.
     const gh = m.groups?.find(g => [g[1]].flat().includes(k));
-    if (gh) { const h = document.createElement('h3'); h.className = 'wires'; h.textContent = gh[0]; card.append(h); }
+    if (gh) { const h = document.createElement('h3'); h.className = 'wires'; h.textContent = gh[0]; if (m.groupTips?.[gh[0]]) h.title = m.groupTips[gh[0]]; card.append(h); }
     const row = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
     row.className = 'row';
     nm.textContent = label;
@@ -2024,12 +2028,20 @@ $('filmMedium').replaceChildren(...[
 ].map(([k, l, t]) => filmChip(l, { v: k }, () => {
   if (bval.film.medium === k) return;
   const f = k === 'digital' ? 'ff' : 's35';
-  Object.assign(bval.film, { medium: k, format: f, focal: lensFor(f) });
+  Object.assign(bval.film, { medium: k, kind: KINDS[k][0][0], format: f, focal: lensFor(f) });
 }, t)));
 // Format: the medium's gates or sensors; each picks a lens with the same view.
 const FORMAT_TIP = { s8: 'Home movies: a tiny gate, big grain', 16: 'Documentary and TV film', s35: 'Cinema', phone: 'A small sensor: more noise', apsc: 'Most system cameras', ff: 'The 35 mm still frame: least noise' };
 function filmFormats() {
-  const v = bval.film, list = FORMATS[v.medium === 'digital' ? 'digital' : 'analog'];
+  const v = bval.film, md = v.medium === 'digital' ? 'digital' : 'analog', list = FORMATS[md];
+  // Stock on film, Sensor on digital: the kinds of each.
+  if ($('filmKind').dataset.m !== v.medium) {
+    $('filmKind').dataset.m = v.medium;
+    $('filmKindLab').textContent = md === 'digital' ? 'Sensor' : 'Stock';
+    $('filmKindLab').title = md === 'digital' ? 'The type of sensor: how it reads the light out.' : 'The film stock: its colour, contrast, grain and halation.';
+    $('filmKind').replaceChildren(...KINDS[md].map(([id, name, , t]) => filmChip(name, { v: id }, () => { bval.film.kind = id; }, t)));
+  }
+  for (const b of $('filmKind').children) b.setAttribute('aria-pressed', String(b.dataset.v === v.kind));
   if ($('filmFormat').dataset.m !== v.medium) {
     $('filmFormat').dataset.m = v.medium;
     $('filmFormat').replaceChildren(...list.map(([id, name, mm]) => filmChip(name, { v: id }, () => { Object.assign(bval.film, { format: id, focal: lensFor(id) }); }, `${FORMAT_TIP[id]}. ${mm} mm wide.`)));
@@ -2141,6 +2153,31 @@ function readout() {
   $('dread').innerHTML = [['day', f(d.day)], ['stars', f(d.stars)], ['lamps', f(d.lamps)], ['level', f(d.level)], ['sunUp', f(d.sunUp)], ['moonUp', f(d.moonUp)], ['elevation', deg(d.elevation)], ['light', d.light.map(f).join(' ')], ['ambient', d.ambient.map(x => x.toFixed(3)).join(' ')]]
     .map(([n, v]) => `<span>${n} <b>${v}</b></span>`).join('');
 }
+
+/* ---------- tips ---------- */
+// A quick tip for anything in the bench panel with a title (Tom, 2026-12-08: "pls add little tooltips for all").
+// The title moves to data-tip, so the browser's slow tooltip does not show as well.
+const tipBox = Object.assign(document.createElement('div'), { className: 'tip', hidden: true, role: 'tooltip' });
+document.body.append(tipBox);
+let tipAt = 0;
+function tipShow(el) {
+  if (el.title) { el.dataset.tip = el.title; el.removeAttribute('title'); }
+  clearTimeout(tipAt);
+  tipAt = setTimeout(() => {
+    tipBox.textContent = el.dataset.tip;
+    tipBox.hidden = false;
+    const r = el.getBoundingClientRect(), w = tipBox.offsetWidth, h = tipBox.offsetHeight;
+    const x = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+    tipBox.style.left = `${x}px`;
+    tipBox.style.top = `${r.bottom + 6 + h > innerHeight ? r.top - h - 6 : r.bottom + 6}px`;
+  }, 180);
+}
+function tipHide() { clearTimeout(tipAt); tipBox.hidden = true; }
+const tipOf = e => e.target.closest?.('#pBench [title], #pBench [data-tip]');
+document.addEventListener('pointerover', e => { const el = tipOf(e); if (el) tipShow(el); else tipHide(); });
+document.addEventListener('focusin', e => { const el = tipOf(e); if (el) tipShow(el); else tipHide(); });
+document.addEventListener('pointerdown', tipHide);
+document.addEventListener('focusout', tipHide);
 
 /* ---------- pointer ---------- */
 function drag(el, move) {
