@@ -60,7 +60,8 @@
 .cat-card .c-size { opacity: 0.85; }
 /* A chart in the readouts: the size chart beside its ratio, a figure under its row's value. */
 .cat-card .c-v--size .c-tier--size { display: flex; align-items: center; gap: 0.6em; }
-.cat-card .c-mark--row { display: block; margin-top: 0.35em; }
+.cat-card .c-line > span:has(.c-v--size) > .c-gl { align-self: center; }
+.cat-card .c-mark--row { display: block; margin-top: 0.35em; margin-left: -2px; }
 /* The readouts take the article's fact table (Tom, 2026-12-06: "article style"). */
 /* One readout a line: the labels in one column, the values in the next. */
 .cat-card .c-line { display: grid; grid-template-columns: max-content 1fr; align-items: baseline; column-gap: 1.2em; row-gap: 0.5em; }
