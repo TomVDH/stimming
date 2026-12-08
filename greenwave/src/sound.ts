@@ -2,24 +2,60 @@
 // The bed: the avenue's roar and engine drone follow the mean speed.
 // Near brake lights coming on make soft tyre scrubs, panned to the car.
 
+interface AudioKit {
+  out: AudioNode | null;
+  noise: AudioBuffer | null;
+  ac: AudioContext | null;
+  live(): AudioContext | null;
+}
+
+interface Bed {
+  src: AudioBufferSourceNode;
+  bp: BiquadFilterNode;
+  roar: GainNode;
+  hum: GainNode;
+  oscs: { o: OscillatorNode; m: number }[];
+  lid: BiquadFilterNode;
+}
+
+interface Track {
+  src: AudioScheduledSourceNode;
+  nodes: AudioNode[];
+}
+
+interface Scrub {
+  f: number;
+  q: number;
+  dur: number;
+  level: number;
+  pan: number;
+}
+
+interface Squeal {
+  f: number;
+  dur: number;
+  level: number;
+  pan: number;
+}
+
 const jit = (k = 0.1) => 1 + (Math.random() * 2 - 1) * k;
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clamp: (v: number, a: number, b: number) => number = (v, a, b) => Math.min(b, Math.max(a, v));
 // Above this rate, brake scrubs thin out.
 const MAX_RATE = 9;
 
-export function makeSound(kit) {
-  let bus = null, bed = null, bedOn = false, pending = 0, gateAt = 0, onQuiet = null;
+export function makeSound(kit: AudioKit) {
+  let bus: { dry: GainNode } | null = null, bed: Bed | null = null, bedOn = false, pending = 0, gateAt = 0, onQuiet: (() => void) | null = null;
   // The last sound in flight tells the toy, so the context can sleep.
   const done = () => { pending--; if (pending <= 0 && !bed) onQuiet?.(); };
-  const live = new Set();
+  const live = new Set<Track>();
 
   // The bus: dry, and a dark slap off the open lot, into a limiter.
-  function ensureBus(ac) {
+  function ensureBus(ac: AudioContext) {
     if (bus) return bus;
     const lim = ac.createDynamicsCompressor();
     lim.threshold.value = -6; lim.knee.value = 0; lim.ratio.value = 20;
     lim.attack.value = 0.002; lim.release.value = 0.15;
-    lim.connect(kit.out);
+    lim.connect(kit.out as AudioNode);
     const dry = ac.createGain();
     dry.gain.value = 0.9;
     dry.connect(lim);
@@ -34,7 +70,7 @@ export function makeSound(kit) {
     return bus;
   }
 
-  function track(src, stopAt, nodes) {
+  function track(src: AudioScheduledSourceNode, stopAt: number, nodes: AudioNode[]) {
     pending++;
     const v = { src, nodes };
     live.add(v);
@@ -43,7 +79,7 @@ export function makeSound(kit) {
   }
 
   // A burst of filtered noise: tyre on stone.
-  function scrub(ac, t, { f, q, dur, level, pan }) {
+  function scrub(ac: AudioContext, t: number, { f, q, dur, level, pan }: Scrub) {
     const b = ensureBus(ac);
     const src = ac.createBufferSource();
     src.buffer = kit.noise;
@@ -62,7 +98,7 @@ export function makeSound(kit) {
   }
 
   // A pad squeal: a sine that wavers and slides down.
-  function squeal(ac, t, { f, dur, level, pan }) {
+  function squeal(ac: AudioContext, t: number, { f, dur, level, pan }: Squeal) {
     const b = ensureBus(ac);
     const o = ac.createOscillator();
     o.type = 'sine';
@@ -89,7 +125,7 @@ export function makeSound(kit) {
    * Brake lights that came on this frame.
    * Each: { pan: -1 to 1, hard: 0 to 1 }.
    */
-  function brakes(list) {
+  function brakes(list: { pan: number; hard: number }[]) {
     const ac = kit.live();
     if (!ac || !kit.noise || !list.length) return;
     const t0 = ac.currentTime + 0.02;
@@ -103,7 +139,7 @@ export function makeSound(kit) {
   }
 
   // The tapped car: a firm stop, a short squeal and a scrub.
-  function stop(pan) {
+  function stop(pan: number) {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
     const t = ac.currentTime + 0.01;
@@ -136,7 +172,7 @@ export function makeSound(kit) {
   }
 
   // The bed follows the mean speed in m/s; level is 0 to 1.
-  function drive(mean, crowd, level) {
+  function drive(mean: number, crowd: number, level: number) {
     const ac = kit.live();
     if (!ac || !kit.noise) { bedOn = false; return; }
     const want = level > 0.01;
@@ -212,6 +248,6 @@ export function makeSound(kit) {
   return {
     brakes, stop, swell, drive, quiet,
     get busy() { return pending > 0 || bedOn || !!bed; },
-    set onQuiet(fn) { onQuiet = fn; },
+    set onQuiet(fn: (() => void) | null) { onQuiet = fn; },
   };
 }

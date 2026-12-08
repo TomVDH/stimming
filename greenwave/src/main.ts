@@ -4,24 +4,29 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import '../shared/flashguard-three.js';
+import '../../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-import { detail } from '../shared/detail.js';
-import { makeSim, IDEAL, CYCLE, LANES, LANE_W, CROSS_W, stopZ, MAX_CARS, MAX_SIDE } from './sim.js';
-import { buildScene, MAX_STREAKS } from './scene.js';
-import { makeSound } from './sound.js';
+import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { detail } from '../../shared/detail.js';
+import { makeSim, IDEAL, CYCLE, LANES, LANE_W, CROSS_W, stopZ, MAX_CARS, MAX_SIDE } from './sim.ts';
+import type { Car } from './sim.ts';
+import { buildScene, MAX_STREAKS } from './scene.ts';
+import { makeSound } from './sound.ts';
 mark('libs');
 
+declare global {
+  var __gw: { sim: ReturnType<typeof makeSim>; S: ReturnType<typeof buildScene>; camera: THREE.PerspectiveCamera; run: (s: number) => void };
+}
+
 const ID = 'greenwave';
-const stage = document.getElementById('stage');
-const fail = stage.querySelector('.fail');
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const saved = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
-const save = (k, v) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* storage is optional */ } };
+const stage = document.getElementById('stage') as HTMLElement;
+const fail = stage.querySelector('.fail') as HTMLElement;
+const clamp: (x: number, a: number, b: number) => number = (x, a, b) => Math.max(a, Math.min(b, x));
+const saved: (k: string) => string | null = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
+const save: (k: string, v: string | number | boolean) => void = (k, v) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* storage is optional */ } };
 const qa = new URLSearchParams(location.search).has('qa');
 let calm = reduced();
 
@@ -31,7 +36,7 @@ const offSaved = Number(saved('offset')), flowSaved = Number(saved('flow'));
 sim.offset = saved('offset') != null && Number.isFinite(offSaved) ? clamp(offSaved, 0, CYCLE) : IDEAL;
 if (saved('flow') != null && Number.isFinite(flowSaved)) sim.flow = clamp(flowSaved, 0, 1);
 const HALF = LANES * LANE_W / 2;
-const laneX = l => -HALF + (l + 0.5) * LANE_W;
+const laneX: (l: number) => number = l => -HALF + (l + 0.5) * LANE_W;
 
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, bar: {
@@ -54,7 +59,7 @@ const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set(['w', 'W']), sleepMs: 1500 });
 const snd = makeSound(kit);
 snd.onQuiet = () => { if (!raf && !timer) kit.rest(() => !raf && !timer && !snd.busy); };
-function setOffset(v, fromKey) {
+function setOffset(v: number, fromKey: boolean) {
   sim.offset = v;
   save('offset', v);
   if (fromKey) { ui.slider?.set(v); snd.swell(); }
@@ -62,7 +67,7 @@ function setOffset(v, fromKey) {
 }
 
 /* ---------- three ---------- */
-let renderer = null, composer = null, bloom = null, grade = null, S = null, camera = null;
+let renderer: THREE.WebGLRenderer = null!, composer: EffectComposer = null!, bloom: UnrealBloomPass = null!, grade: ShaderPass = null!, S: ReturnType<typeof buildScene> = null!, camera: THREE.PerspectiveCamera = null!;
 let cssW = 1, cssH = 1;
 const D = detail({ maxDpr: 1.5, budget: 2.2e6, steps: 3, settle: 2, onChange: () => resize(true) });
 const GRADE = {
@@ -144,14 +149,14 @@ const C = new THREE.Color();
 const RED = new THREE.Color(1, 0.04, 0.02), WARM = new THREE.Color(1, 0.88, 0.7);
 const LIGHT = [new THREE.Color(1, 0.09, 0.03), new THREE.Color(1, 0.5, 0.02), new THREE.Color(0.15, 1, 0.45)];
 let frameNo = 0, nStreak = 0, nPool = 0;
-const streak = (x, z, w, len, c, k) => {
+const streak: (x: number, z: number, w: number, len: number, c: THREE.Color, k: number) => void = (x, z, w, len, c, k) => {
   if (nStreak >= MAX_STREAKS) return;
   M.compose(V.set(x, 0.015, z), Q.identity(), SC.set(w, 1, len));
   S.streaks.setMatrixAt(nStreak, M);
   S.streaks.setColorAt(nStreak, C.copy(c).multiplyScalar(k));
   nStreak++;
 };
-const pool = (x, z, w, d, c, k) => {
+const pool: (x: number, z: number, w: number, d: number, c: THREE.Color, k: number) => void = (x, z, w, d, c, k) => {
   if (nPool >= 400) return;
   M.compose(V.set(x, 0.012, z), Q.identity(), SC.set(w, 1, d));
   S.pools.setMatrixAt(nPool, M);
@@ -167,19 +172,19 @@ function upload() {
     sig.mats.forEach((m, k) => m.color.copy(LIGHT[k]).multiplyScalar(k === L ? 5 : 0.04));
     for (let l = 0; l < LANES; l++) {
       sig.sprites[l].material.color.copy(LIGHT[L]).multiplyScalar(0.9);
-      sig.sprites[l].position.y = 6.15 + [0.38, 0, -0.38][L];
+      sig.sprites[l].position.y = 6.15 + [0.38, 0, -0.38][L]!;
       streak(laneX(l), stopZ(sig.i) - CROSS_W - 2.3, 0.9, 42, LIGHT[L], 0.75);
     }
   }
   let n = 0, t = 0;
-  const putCar = (x, z, yaw, c) => {
+  const putCar: (x: number, z: number, yaw: number, c: Car | ReturnType<typeof makeSim>['side'][number]) => void = (x, z, yaw, c) => {
     Q.setFromAxisAngle(UP, yaw);
     M.compose(V.set(x, 0, z), Q, SC.set(1, 1, c.len / 4.4));
     S.cars.setMatrixAt(n, M);
     S.cars.setColorAt(n, S.PAINT[c.paint]);
     n++;
   };
-  const putTail = (x, y, z, yaw, k) => {
+  const putTail: (x: number, y: number, z: number, yaw: number, k: number) => void = (x, y, z, yaw, k) => {
     Q.setFromAxisAngle(UP, yaw);
     M.compose(V.set(x, y, z), Q, SC.set(1, 1, 1));
     S.tails.setMatrixAt(t, M);
@@ -218,8 +223,8 @@ function render() {
 /* ---------- simulation ---------- */
 let lastInput = performance.now(), timeK = 1;
 const tmp = new THREE.Vector3();
-const panX = (x, y, z) => { tmp.set(x, y, z).project(camera); return clamp(tmp.x, -1, 1); };
-function step(dt) {
+const panX: (x: number, y: number, z: number) => number = (x, y, z) => { tmp.set(x, y, z).project(camera); return clamp(tmp.x, -1, 1); };
+function step(dt: number) {
   sim.step(dt);
   const ev = sim.takeEvents().filter(e => e.z > -360 && e.hard > 0.2).slice(0, 3);
   if (ev.length) snd.brakes(ev.map(e => ({ pan: panX(laneX(e.lane), 0, e.z), hard: e.hard * clamp(1 - (90 - e.z) / 500, 0.2, 1) })));
@@ -230,7 +235,7 @@ function step(dt) {
 
 /* ---------- frame loop ---------- */
 let visible = true, raf = 0, timer = 0, last = 0, started = false;
-function frame(now) {
+function frame(now: number) {
   raf = 0;
   if (!visible || !renderer || !started) return;
   const entry = performance.now();
@@ -254,7 +259,7 @@ function frame(now) {
     else schedule(lively ? 0 : Math.max(0, 31 - (performance.now() - entry)));
   }
 }
-function schedule(delay) {
+function schedule(delay: number) {
   if (raf || timer || !visible || !renderer || !started) return;
   if (delay > 0) timer = setTimeout(() => { timer = 0; raf = requestAnimationFrame(frame); }, delay);
   else raf = requestAnimationFrame(frame);
@@ -269,7 +274,7 @@ function touch() { lastInput = performance.now(); timeK = 1; wake(); }
 
 /* ---------- pointer: tap brakes a car, hold keeps it stopped ---------- */
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-function carAt(clientX, clientY) {
+function carAt(clientX: number, clientY: number): Car | null {
   const r = stage.getBoundingClientRect();
   ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
@@ -284,7 +289,7 @@ function carAt(clientX, clientY) {
   }
   return best;
 }
-const pointer = { id: null, car: -1, held: false, timer: 0 };
+const pointer: { id: number | null; car: number; held: boolean; timer: number } = { id: null, car: -1, held: false, timer: 0 };
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !renderer || pointer.id !== null || (e.target !== renderer.domElement && e.target !== stage)) return;
   const c = carAt(e.clientX, e.clientY);
@@ -296,8 +301,8 @@ stage.addEventListener('pointerdown', e => {
   snd.stop(panX(laneX(c.lane), 0, c.z));
   pointer.timer = setTimeout(() => { pointer.timer = 0; if (pointer.id !== null) pointer.held = true; }, 260);
 });
-function endPointer(e) {
-  if (e.pointerId !== pointer.id) return;
+function endPointer(e: Event) {
+  if ((e as PointerEvent).pointerId !== pointer.id) return;
   clearTimeout(pointer.timer);
   sim.release(pointer.car);
   pointer.id = null; pointer.car = -1; pointer.held = false;

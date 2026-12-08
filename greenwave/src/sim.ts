@@ -3,6 +3,45 @@
 // Each signal runs the same cycle, shifted by the offset times its place in the row.
 // Metres; the avenue runs away from the camera along -z.
 
+export interface Car {
+  id: number;
+  lane: number;
+  z: number;
+  v: number;
+  acc: number;
+  len: number;
+  T: number;
+  a: number;
+  v0: number;
+  paint: number;
+  lamp: number;
+  braking: boolean;
+  stop: number;
+  held: boolean;
+  fade: number;
+  go: number;
+}
+
+export interface SideCar {
+  id: number;
+  i: number;
+  dir: number;
+  x: number;
+  v: number;
+  len: number;
+  paint: number;
+  lamp: number;
+  fade: number;
+}
+
+interface BrakeEvent {
+  type: string;
+  id: number;
+  z: number;
+  lane: number;
+  hard: number;
+}
+
 export const LANES = 3;
 export const LANE_W = 3.3;
 export const CROSSINGS = 10;
@@ -19,11 +58,11 @@ export const IDEAL = (SPACING / V_WAVE + 2) % CYCLE;
 export const MAX_CARS = 420, MAX_SIDE = 80;
 const P = { T: 1.2, s0: 2.0, a: 1.6, b: 2.4 };
 const SUB = 1 / 60;
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clamp: (v: number, a: number, b: number) => number = (v, a, b) => Math.min(b, Math.max(a, v));
 // Stop line of crossing i.
-export const stopZ = i => Z0 - i * SPACING;
+export const stopZ: (i: number) => number = i => Z0 - i * SPACING;
 
-function rng(seed) {
+function rng(seed: number) {
   let s = seed >>> 0;
   return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
@@ -31,25 +70,25 @@ function rng(seed) {
 export function makeSim() {
   const rand = rng(375);
   // Each lane: cars sorted front first (most negative z first).
-  const lanes = Array.from({ length: LANES }, () => []);
-  const side = [];
+  const lanes = Array.from({ length: LANES }, (): Car[] => []);
+  const side: SideCar[] = [];
   let t = 0, nextId = 0, offset = IDEAL, flow = 0.55;
   const gates = Array.from({ length: LANES }, () => ({ acc: rand() }));
   const sideGates = Array.from({ length: CROSSINGS }, () => ({ acc: rand(), dir: rand() < 0.5 ? 1 : -1 }));
-  const events = [];
+  const events: BrakeEvent[] = [];
 
   // The avenue's light at crossing i at time tt: 0 green, 1 amber, 2 red.
-  function light(i, tt = t) {
+  function light(i: number, tt = t): 0 | 1 | 2 {
     const ph = (((tt - i * offset) % CYCLE) + CYCLE) % CYCLE;
     return ph < GREEN ? 0 : ph < GREEN + AMBER ? 1 : 2;
   }
   // The side street runs while the avenue is red, after one second all-red.
-  function sideLight(i, tt = t) {
+  function sideLight(i: number, tt = t): 0 | 1 | 2 {
     const ph = (((tt - i * offset) % CYCLE) + CYCLE) % CYCLE;
     return ph >= GREEN + AMBER + 1 && ph < CYCLE - AMBER - 1 ? 0 : ph >= CYCLE - AMBER - 1 && ph < CYCLE - 1 ? 1 : 2;
   }
 
-  function makeCar(lane, z, v) {
+  function makeCar(lane: number, z: number, v: number): Car {
     return {
       id: nextId++, lane, z, v, acc: 0,
       len: 4.2 + 0.7 * rand(),
@@ -61,7 +100,7 @@ export function makeSim() {
   }
 
   // The next red stop line ahead of a car, as a gap; amber stops only a car that can stop.
-  function stopGap(c) {
+  function stopGap(c: Car) {
     for (let i = 0; i < CROSSINGS; i++) {
       const zs = stopZ(i);
       const d = c.z - c.len / 2 - zs;
@@ -86,7 +125,7 @@ export function makeSim() {
     return 1e9;
   }
 
-  function sub(dt) {
+  function sub(dt: number) {
     for (const lane of lanes) {
       for (let k = 0; k < lane.length; k++) {
         const c = lane[k], lead = lane[k - 1];
@@ -166,12 +205,12 @@ export function makeSim() {
     light, sideLight,
     *cars() { for (const l of lanes) yield* l; },
     get stopped() { let n = 0; for (const l of lanes) for (const c of l) if (c.v < 1) n++; return n; },
-    step(dt) { let left = dt; while (left > 1e-6) { const h = Math.min(SUB, left); sub(h); left -= h; } },
-    brake(id, held) {
+    step(dt: number) { let left = dt; while (left > 1e-6) { const h = Math.min(SUB, left); sub(h); left -= h; } },
+    brake(id: number, held: boolean) {
       for (const l of lanes) for (const c of l) if (c.id === id) { c.stop = 1; c.held = !!held; return c; }
       return null;
     },
-    release(id) { for (const l of lanes) for (const c of l) if (c.id === id) { c.held = false; c.stop = Math.max(c.stop, 0.01); } },
+    release(id: number) { for (const l of lanes) for (const c of l) if (c.id === id) { c.held = false; c.stop = Math.max(c.stop, 0.01); } },
     takeEvents() { return events.splice(0); },
   };
 }

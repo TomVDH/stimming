@@ -70,10 +70,11 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 | File | Holds |
 |---|---|
-| `sim.js` | Lanes, signals, the driver model, side streets |
-| `scene.js` | Road, paint, buildings and windows, lamps, signals, cars, wet-road streaks and pools |
-| `sound.js` | A copy of Traffic wave's sound |
-| `main.js` | Bar, camera, uploads, gestures, frame loop |
+| `src/sim.ts` | Lanes, signals, the driver model, side streets |
+| `src/scene.ts` | Road, paint, buildings and windows, lamps, signals, cars, wet-road streaks and pools |
+| `src/sound.ts` | A copy of Traffic wave's sound |
+| `src/main.ts` | Bar, camera, uploads, gestures, frame loop |
+| `tsconfig.json` | Strict TypeScript config |
 
 ## Sound
 
