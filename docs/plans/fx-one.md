@@ -121,7 +121,17 @@ The inventory (`azwb`) confirms each row against the r187 source first.
 
 New, with no version of ours: SSGI, screen-space shadows, TRAA, HDR output, retroreflection, EON diffuse.
 
+## Results so far
+
+| Bean | Result |
+|---|---|
+| `3gal` importmap spike | One core, both renderers: a `cars.js` car draws in `WebGLRenderer` and `WebGPURenderer` unchanged. The r187 WebGPU build imports `./three.tsl.js` by URL, so the standard block remaps it, or TSL loads twice. |
+| `hzu3` TSL on WebGL | Works in part: `WebGLNodesHandler` runs TSL materials and Film's pipeline on `WebGLRenderer`. Limits: no MRT, storage textures, VSM shadows or transmission. Each TSL module proves itself on both renderers. |
+| `385u` tier audit | 84 toys to move (9 `toys.json` entries have no page): T3 50, T2 16, T1 18, 10 WebGPU. Table: [fx-one-audit.md](fx-one-audit.md). |
+| `mk2z` types | `@types/three` 0.187.0 leaves 63 type errors in 12 toys; `shared/` is clean. |
+
 ## Open
 
-1. Kimi 3.5 Pro: not in `~/.kimi-code/config.toml`; lanes run `k3.1-pro` until it is.
-2. Gemini writes: read only for now.
+1. Lane quotas, 2026-12-07: agy Gemini 4 is out until about 2026-12-13 (all Gemini models share it); Kimi hit its 5-hour window (both lanes and the `crew` Kimis share it). Gemini CLI has no login.
+2. Kimi 3.5 Pro: not in `~/.kimi-code/config.toml`; lanes run `k3.1-pro` until it is.
+3. Gemini writes: read only for now.
