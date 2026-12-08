@@ -94,13 +94,18 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv.splitLayout #stageRatio [data-ratio="desktop"] { display: none; }
 .inv .stageWrap { display: grid; gap: 0; min-width: 0; }
 .inv .stageWell { container-type: size; height: clamp(340px, 42vh, 420px); display: grid; place-items: center; }
+/* The frame is a real device viewport (1280x720, 375x812, 800x800), scaled to fit the well. */
+.inv .stageWell[data-ratio="desktop"] { --frame-w: 1280px; --frame-h: 720px; }
+.inv .stageWell[data-ratio="phone"] { --frame-w: 375px; --frame-h: 812px; }
+.inv .stageWell[data-ratio="square"] { --frame-w: 800px; --frame-h: 800px; }
 .inv .frameBox { position: relative; width: 100%; height: 100%; border-radius: var(--r-stage); overflow: hidden; background: #000 var(--still, none) center / cover no-repeat; }
 /* The Desktop well takes the full width at 16:9, under a height cap. */
 .inv:not(.splitLayout) .reviewDock:not(.pinned) .stageWell[data-ratio="desktop"] { height: auto; aspect-ratio: 16 / 9; max-height: 78vh; }
 .inv .stageWell[data-ratio="desktop"] .frameBox { width: min(100cqw, calc(100cqh * 16 / 9)); height: min(100cqh, calc(100cqw * 9 / 16)); }
 .inv .stageWell[data-ratio="phone"] .frameBox { width: min(100cqw, calc(100cqh * 375 / 812)); height: min(100cqh, calc(100cqw * 812 / 375)); }
 .inv .stageWell[data-ratio="square"] .frameBox { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); }
-.inv #frame { border: 0; width: 100%; height: 100%; background: #000; border-radius: inherit; display: block; }
+/* Scale, not shrink: the toy lays out at the device's own width, so its type stays true. */
+.inv #frame { position: absolute; left: 50%; top: 50%; width: var(--frame-w, 100%); height: var(--frame-h, 100%); transform: translate(-50%, -50%) scale(var(--frame-s, 1)); transform-origin: center; border: 0; background: #000; border-radius: inherit; display: block; }
 .inv .frameBox.idle #frame { visibility: hidden; }
 .inv .playToy {
   appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; display: grid; place-items: center;
@@ -672,6 +677,8 @@ let placeActions = () => {};
 /** @type {{ update(): void, stop(): void } | null} */
 let headFade = null;
 let previewTimer = 0;
+/** The stage's frame scale follows the well. @type {ResizeObserver|null} */
+let stageFit = null;
 /** @type {any} */
 let liveBarInspect = null;
 /** @type {Set<number>} */
@@ -2175,13 +2182,30 @@ function wire() {
     stopBarPreview();
   };
 
-  const stageWell = $('stageWell');
+  const stageWell = /** @type {HTMLElement} */ ($('stageWell'));
   const stageRatio = $('stageRatio');
+  // The frame keeps the device's own width and is scaled into the well, so the toy's type is true.
+  const fitFrame = () => {
+    const box = $('frameBox');
+    if (!box) return;
+    const cs = getComputedStyle(stageWell);
+    const w = parseFloat(cs.getPropertyValue('--frame-w')) || 1280;
+    const h = parseFloat(cs.getPropertyValue('--frame-h')) || 720;
+    const k = Math.min(box.clientWidth / w, box.clientHeight / h);
+    if (k > 0 && Number.isFinite(k)) box.style.setProperty('--frame-s', k.toFixed(4));
+  };
+  stageFit?.disconnect();
+  stageFit = new ResizeObserver(fitFrame);
+  stageFit.observe(stageWell);
   const setStageRatio = (/** @type {string} */ ratio) => {
     const next = ['desktop', 'phone', 'square'].includes(ratio) ? ratio : 'desktop';
+    // A new viewport needs a fresh layout; the intro sizes once, at load.
+    const running = previewActiveId === current && !$('frameBox')?.classList.contains('idle');
     stageWell.dataset.ratio = next;
     desk.keep.set('stageRatio', next);
     for (const b of stageRatio.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.ratio === next));
+    fitFrame();
+    if (running) previewToy();
   };
   setStageRatio(desk.keep.get('stageRatio', 'desktop'));
   stageRatio.addEventListener('click', e => {
@@ -2407,6 +2431,8 @@ export default {
     phone.removeEventListener('change', placeActions);
     previewObserver?.disconnect();
     previewObserver = null;
+    stageFit?.disconnect();
+    stageFit = null;
     clearTimeout(previewTimer);
     stopBarPreview();
     const f = /** @type {HTMLIFrameElement | null} */ (document.getElementById('frame'));
