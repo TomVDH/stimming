@@ -1112,6 +1112,41 @@ function bsun(c, o) {
 }
 // The pilot: one object of each kind, drawn in brut.
 const BR = {
+  // Callisto: a dark face (grey), saturated with bright pocks left white, Valhalla's broken rings in white.
+  callisto: c => { const r = rng(50); return bframe(c) + bplanet(c, { R: 46, lat0: 4, lon0: -40,
+    marks: (S, w) => { let s = `<rect width="128" height="128" fill="${BG2}"/>` + fillp(blot(S, r, 18, -66, 7, 1.2), BW);
+      for (let k = 0; k < c.pick(2, 5, 8); k++) { const pts = S.cap(18, -66, 11 + k * 4.6 + r() * 1.5, 72, ragged(r, 0.5)); for (let j = 0; j < 72; j += 9) if (r() < 0.75) s += strk(S.line(pts.slice(j, j + 6 + Math.floor(r() * 4))), BW, k < 2 ? w.line : w.hair); }
+      for (let i = 0; i < c.pick(8, 40, 150); i++) { const la = Math.asin(2 * r() - 1) / D, lo = -40 + (r() - 0.5) * 180; if (S.mu(la, lo) < 0.12) continue; const rad = 0.4 + r() ** 3 * 2; s += r() < 0.7 ? fillp(S.poly(S.cap(la, lo, rad, 8)), BW) : strk(S.poly(S.cap(la, lo, rad * 1.6, 12)), BW, w.hair); }
+      return s; } }); },
+  // Rhea: bright and crowded with craters as dark rings; Inktomi's splash cut as a white butterfly with dark rays.
+  rhea: c => { const r = rng(51); return bframe(c) + bplanet(c, { R: 46, lat0: 4, flat: 0.998,
+    marks: (S, w) => { let s = '';
+      for (let i = 0; i < c.pick(4, 30, 110); i++) { const la = Math.asin(2 * r() - 1) / D, lo = (r() - 0.5) * 180, rad = 0.8 + r() ** 3 * 8; if (S.mu(la, lo) < 0.14) continue; s += strk(S.poly(S.cap(la, lo, rad, 20)), BG2, rad > 4 ? w.line : w.hair); }
+      s += strk(S.poly(S.cap(30, -40, 9, 30)), BGD, w.line) + strk(S.poly(S.cap(-40, 20, 7, 28)), BGD, w.line);
+      s += fillp(S.poly(S.cap(-14, -26, 9, 40, b => 1 + 0.55 * Math.cos(2 * (b - 70) * D))), BG1) + fillp(S.poly(S.cap(-14, -26, 7, 40, b => 1 + 0.55 * Math.cos(2 * (b - 70) * D))), BW);
+      for (let k = 0; k < c.pick(3, 8, 14); k++) s += strk(S.line(S.walk(-14, -26, k * (360 / c.pick(3, 8, 14)) + r() * 10, 14 + r() * 16, 6)), BG2, w.hair);
+      return s + fillp(S.poly(S.cap(-14, -26, 1.8, 12)), BGD); } }); },
+  // Dione: the trailing side, a shade darker (grey), the wisps as braided white cliffs, each with its dark face.
+  dione: c => { const r = rng(52); return bframe(c) + bplanet(c, { R: 46, lon0: 250, flat: 0.995,
+    marks: (S, w) => { let s = `<rect width="128" height="128" fill="${BG1}"/>`, sh = '', wp = '';
+      for (let i = 0; i < c.pick(2, 14, 40); i++) { const la = Math.asin(2 * r() - 1) / D, lo = 250 + (r() - 0.5) * 180, rad = 0.8 + r() ** 3 * 5; if (S.mu(la, lo) > 0.14) s += strk(S.poly(S.cap(la, lo, rad, 18)), BG2, w.hair); }
+      for (let b = 0; b < c.pick(2, 5, 9); b++) { const la = 50 - r() * 100, lo = 175 + r() * 85, brg = 150 + r() * 40; for (let k = 0; k < c.pick(1, 2, 3); k++) { const p = S.dest(la, lo, brg + 90, k * (1.8 + r() * 2.4)), d = S.line(S.walk(p[0], p[1], brg + (r() - 0.5) * 14, 35 + r() * 55, 30, (r() - 0.5) * 1.2, i => Math.sin(i * 0.45 + k * 2) * 1.4)); sh += strk(d, BGD, w.hair); wp += strk(d, BW, k ? w.hair : w.line); } }
+      return s + `<g transform="translate(1.2 0.9)">${sh}</g>` + wp; } }); },
+  // Enceladus: brilliant white, blue tiger stripes at the south pole, the jets a hatched fan off the limb, every jet a hairline.
+  enceladus: c => { const r = rng(53); return bframe(c) + bplanet(c, { R: 33, cx: 66, cy: 50, lat0: -24, roll: 34, flat: 0.98,
+    back: (S, w) => { const base = 90 + 34 + 8, bx = S.cx + S.R * Math.cos(base * D), by = S.cy + S.R * Math.sin(base * D), L = S.R * 1.05, h = 20 * D;
+      const fan = `M${f(bx)} ${f(by)}L${f(bx + L * Math.cos(base * D - h))} ${f(by + L * Math.sin(base * D - h))}L${f(bx + L * Math.cos(base * D + h))} ${f(by + L * Math.sin(base * D + h))}Z`;
+      let s = fillp(fan, hatch(c, c.pick(3, 2.6, 2.2), base + 90, BG1));
+      for (let i = 0; i < c.pick(3, 7, 12); i++) { const b0 = base + (r() - 0.5) * 36, x = S.cx + S.R * 0.97 * Math.cos(b0 * D), y = S.cy + S.R * 0.97 * Math.sin(b0 * D), dir = b0 + (r() - 0.5) * 16, len = S.R * (0.45 + r() * 0.6); s += strk(`M${f(x)} ${f(y)}L${f(x + len * Math.cos(dir * D))} ${f(y + len * Math.sin(dir * D))}`, BW, i % 4 ? w.hair : w.line); }
+      return s; },
+    marks: (S, w) => { let s = '';
+      for (let i = 0; i < c.pick(0, 10, 30); i++) { const la = 10 + r() * 70, lo = (r() - 0.5) * 160; if (S.mu(la, lo) > 0.15) s += strk(S.poly(S.cap(la, lo, 1 + r() * 3, 14)), BG1, w.hair); }
+      for (let k = 0; k < 4; k++) { const p = S.dest(-90, 0, 60, -12 + k * 8); s += strk(S.line(S.walk(p[0], p[1], 150, 34, 14, 0.4)), ok(0.62, 0.12, 225), c.lw(2.4, 1.4)); }
+      return s; } }); },
+  // Titan: an orange haze world with no ground in sight; the haze as banded grey, the detached layer a white ring all round.
+  titan: c => { const r = rng(54); return bframe(c) + bplanet(c, { R: 43, lat0: 6,
+    marks: (S, w) => fillp(S.band(50, 90, wobble(r, 3)), BG1) + fillp(S.band(36, 50, wobble(r, 3)), hatch(c, c.pick(3, 2.4, 2), 0, BG1)) + [-30, -10, 12].map(la => strk(S.line(Array.from({ length: 61 }, (_, k) => [la, -90 + k * 3])), BG1, w.hair)).join(''),
+    front: (S, w) => `<circle cx="${S.cx}" cy="${S.cy}" r="${f(S.R + 3.5)}" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><circle cx="${S.cx}" cy="${S.cy}" r="${f(S.R + 6.5)}" fill="none" stroke="${ok(0.7, 0.1, 275)}" stroke-width="${f4(w.hair)}"/>` + limbArc(S, 1.5, 80, ok(0.78, 0.12, 65), w.line) }); },
   // Pluto: the heart left white, Cthulhu cut out dark beside it, Sputnik's cells as hairlines, blue haze as arcs off the limb.
   pluto: c => { const r = rng(45); return bframe(c) + bplanet(c, { R: 45, lat0: 18, lon0: 206,
     marks: (S, w) => { const sp = dense([[42, 176], [40, 168], [32, 160], [20, 158], [8, 162], [-2, 168], [-10, 175], [-6, 182], [4, 186], [18, 188], [32, 186]], 2);
