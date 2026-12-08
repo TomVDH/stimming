@@ -68,7 +68,7 @@ export function createBar(h: {
     dev: h.probe.dev,
     keys: [['scroll', 'zoom'], ['drag', 'tilt'], ['L', 'next stop'], ['[ ]', 'step objects'], ['I', 'card']],
     help: [['scroll', 'Zoom in and out'], ['pinch', 'Zoom in and out'], ['drag', 'Tilt the object'], ['- =', 'Zoom out and in'],
-      ['L', 'Glide to the next stop'], ['O', 'Pick an object'], ['[ ]', 'Step through the objects'], ['T', 'Change the turn speed'], ['I', 'The card; again, the article']],
+      ['L', 'Glide to the next stop'], ['O', 'Pick an object'], ['[ ]', 'Step through objects'], ['T', 'Change the turn speed'], ['I', 'Card, then article']],
   } });
   h.probe.bind(ui);
   return { ui, refresh() { const a = ui.action('object'); if (a) a.label = label(); } };
