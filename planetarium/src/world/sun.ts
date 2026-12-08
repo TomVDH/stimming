@@ -5,6 +5,7 @@
 // The disc stands far behind the world, so the depth test hides it.
 import { AdditiveBlending, CustomBlending, Group, Matrix4, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusDstColorFactor, PlaneGeometry, Vector3, ZeroFactor, type Object3D, type PerspectiveCamera } from 'three/webgpu';
 import { Fn, abs, dot, exp, float, fwidth, length, max, min, mix, positionGeometry, sRGBTransferEOTF, screenSize, screenUV, smoothstep, sqrt, uniform, uv as uvOf, vec2, vec3, vec4 } from 'three/tsl';
+import { reachTan } from './star/rim.ts';
 import { gainOf, glareOf, sunAngle, sunLight } from './sunmath.ts';
 import { RG } from './airtables.ts';
 import { hue as starHue, starAngle, starAu, type Star } from './stars.ts';
@@ -104,7 +105,11 @@ export function makeSun(sunDir: Vector3, H: () => number) {
     c.copy(camera.position).applyMatrix4(inv);
     s.copy(sunDir).transformDirection(inv);
     const L = sunLight([c.x, c.y, c.z], [s.x, s.y, s.z], a, air ? r => air.through(r * RG) : () => ONE);
-    mesh.visible = fwd.dot(sunDir) > 0 && fade > 0 && k > 0;
+    // A far star's disc and corona span tens of degrees: it stays while any of it can reach the frame.
+    // Tom, 2026-12-07: on far worlds the star vanished as its centre crested out of view (stimming-3glm).
+    const edge = star ? Math.atan(reachTan(Math.sin(a), star.rSun)) + Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.hypot(1, asp)) : 0;
+    const near = star ? Math.acos(Math.max(-1, Math.min(1, fwd.dot(sunDir)))) < edge : fwd.dot(sunDir) > 0 && fade > 0;
+    mesh.visible = near && k > 0;
     if (!mesh.visible) return;
     // The disc stands DIST away, past every world; never under 1.5 pixels.
     const px = 2 * DIST * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, H());
