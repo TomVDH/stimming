@@ -10,6 +10,7 @@ When a guide and a standard disagree, the standard wins: fix the guide in the sa
 | Make a new toy | [new-toy.md](new-toy.md) |
 | Change a toy that exists | [update-toy.md](update-toy.md) |
 | Move a toy to a new base: TypeScript, a shared module, a renderer | [port-toy.md](port-toy.md) |
+| Add a moon to Planetarium | [planetarium-moon.md](planetarium-moon.md) |
 
 ## Every job, every time
 
