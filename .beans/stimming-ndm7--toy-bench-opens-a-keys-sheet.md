@@ -1,11 +1,11 @@
 ---
 # stimming-ndm7
 title: 'Toy bench: ? opens a keys sheet'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-08T19:14:13Z
-updated_at: 2026-12-08T19:17:13Z
+updated_at: 2026-12-08T19:17:47Z
 parent: stimming-ls6f
 ---
 
@@ -18,3 +18,10 @@ Built:
 - accesslab/desk.js: `?` (e.key '?' or Shift+Slash) toggles the sheet; Esc closes it natively.
 
 Verified in the pane: opens, aligns, Esc closes. Keypress via the automation tool normalises Shift+/ to '/', so the live key path is Tom's to confirm.
+
+
+## Summary of Changes
+- `accesslab/index.html`: a `.pop.keys` popover: a Keys head, five rows (←/→, /, Alt+J/Alt+K, ?, Esc), and a note that no key fires in a text field.
+- `accesslab/desk.css`: styled on the bench kit — slab-caps head, keycaps at `--h-key` on `var(--well)`, a two-column grid so keys and descriptions align, width clamped for phones.
+- `accesslab/desk.js`: `?` (`e.key === '?'` or Shift+Slash) toggles the sheet; Esc closes it natively.
+- Checked in the pane and styled; type check 98 projects, 0 errors. The live `?` keypress is Tom's to confirm (the automation tool normalises Shift+/ to /).
