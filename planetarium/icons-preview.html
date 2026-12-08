@@ -1318,7 +1318,7 @@ if (MONO) {
 // The Air switch: brut's atmosphere arcs, off by default; one value kept in the browser for every sheet.
 {
   const key = 'stim.spaceSheet.air', p = document.querySelector('.key'), box = document.createElement('label');
-  box.className = 'airsw'; box.innerHTML = '<input type="checkbox"> Air arcs';
+  box.className = 'airsw'; box.innerHTML = '<input type="checkbox"> Air and extras';
   p.append(box);
   const input = box.querySelector('input'), set = on => document.body.classList.toggle('air-on', on);
   input.checked = localStorage.getItem(key) === '1'; set(input.checked);

@@ -47,6 +47,9 @@
   .name { font: 700 15px/1.2 "B612", sans-serif; }
   .note { grid-column: 1 / -1; color: var(--muted); margin-top: -4px; }
   .mode { color: var(--ink); text-underline-offset: 3px; }
+  /* Brut's air (atmosphere arcs, corona rings, side objects) hide unless the Air switch is on (Tom, 2026-12-08). */
+  body:not(.air-on) .air { display: none; }
+  .airsw { display: inline-flex; gap: 6px; align-items: center; margin-left: 10px; }
   /* Mono: the boost slider (Tom, 2026-12-08: "a lot are too dark"). */
   .boost { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; }
   .boost input { width: 140px; accent-color: var(--ink); }
@@ -838,14 +841,16 @@ function bplanet(c, o) {
   return s + (o.front ? o.front(S, w) : '');
 }
 // An arc just off the limb, on the lit side: air, or a halo's edge.
-const limbArc = (S, off, span, col, wd, th = KEY.th) => { const r = S.R + off, a0 = (th - span) * D, a1 = (th + span) * D; return strk(`M${f(S.cx + r * Math.cos(a0))} ${f(S.cy + r * Math.sin(a0))}A${f(r)} ${f(r)} 0 0 1 ${f(S.cx + r * Math.cos(a1))} ${f(S.cy + r * Math.sin(a1))}`, col, wd); };
+const limbArc = (S, off, span, col, wd, th = KEY.th) => { const r = S.R + off, a0 = (th - span) * D, a1 = (th + span) * D; return (off > 0 ? '<g class="air">' : '<g>') + strk(`M${f(S.cx + r * Math.cos(a0))} ${f(S.cy + r * Math.sin(a0))}A${f(r)} ${f(r)} 0 0 1 ${f(S.cx + r * Math.cos(a1))} ${f(S.cy + r * Math.sin(a1))}`, col, wd) + '</g>'; };
 // A star's face in brut: a flat white disc, its limb engraved in halftone, the corona as hairline rings, a flat flare line.
 function bsun(c, o) {
   const { cx = 64, cy = 64, R } = o, w = bw(c), id = `${c.u}bs${BPK++}`;
   c.defs.push(`<clipPath id="${id}">${`<circle cx="${cx}" cy="${cy}" r="${R}"/>`}</clipPath>`);
-  let s = '';
-  for (let i = 0; i < (o.rings ?? 3); i++) s += `<circle cx="${cx}" cy="${cy}" r="${f(R * (1.18 + i * 0.2 + i * i * 0.04))}" fill="none" stroke="${i ? BG2 : BG1}" stroke-width="${f4(w.hair)}"${i === 2 ? ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"` : ''}/>`;
-  if (o.flare !== 0) s += strk(`M${f(cx - R * 2.2)} ${cy}L${f(cx + R * 2.2)} ${cy}`, BG1, w.hair);
+  let s = '', a = '';
+  for (let i = 0; i < (o.rings ?? 3); i++) a += `<circle cx="${cx}" cy="${cy}" r="${f(R * (1.18 + i * 0.2 + i * i * 0.04))}" fill="none" stroke="${i ? BG2 : BG1}" stroke-width="${f4(w.hair)}"${i === 2 ? ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"` : ''}/>`;
+  if (o.flare !== 0) a += strk(`M${f(cx - R * 2.2)} ${cy}L${f(cx + R * 2.2)} ${cy}`, BG1, w.hair);
+  // The corona rings and the flare line are air: the Air switch shows them (Tom, 2026-12-08: "no air arcs for the suns too").
+  if (a) s += `<g class="air">${a}</g>`;
   if (o.back) s += o.back(w);
   s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${o.face ?? BW}"/>`;
   s += `<g clip-path="url(#${id})">`;
@@ -910,7 +915,7 @@ const BR = {
   ring: c => { const w = bw(c), G = 'translate(64 64) rotate(30)';
     return `<g transform="${G}"><ellipse rx="56" ry="48" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(4, 3))} ${f(c.lw(3, 3))}"/><path fill-rule="evenodd" fill="${hatch(c, c.pick(3, 2.2, 1.8), 30, ok(0.66, 0.15, 32))}" d="M-48 0A48 40 0 1 1 48 0A48 40 0 1 1 -48 0ZM-26 0A26 21 0 1 0 26 0A26 21 0 1 0 -26 0Z"/><ellipse rx="48" ry="40" fill="none" stroke="${ok(0.66, 0.15, 32)}" stroke-width="${f4(w.line)}"/><ellipse rx="26" ry="21" fill="${halftone(c, c.pick(3, 2.6, 2.2), 0.7, BW)}" stroke="${BW}" stroke-width="${f4(w.line)}"/></g>` + bstar(c, 64, 64, 6, [0, 90]); },
   // Sirius B: a white dwarf the size of Earth beside Sirius A's glare; the dwarf a hard white disc, A a slim-spiked star in the corner.
-  siriusb: c => { const w = bw(c); return bstar(c, 100, 30, 24, [0, 90]) + [8, 12].map(rr => `<circle cx="100" cy="30" r="${rr}" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/>`).join('') + `<circle cx="100" cy="30" r="${f(c.lw(4, 2.4))}" fill="${BW}"/>`
+  siriusb: c => { const w = bw(c); return bstar(c, 100, 30, 24, [0, 90]) + '<g class="air">' + [8, 12].map(rr => `<circle cx="100" cy="30" r="${rr}" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/>`).join('') + '</g>' + `<circle cx="100" cy="30" r="${f(c.lw(4, 2.4))}" fill="${BW}"/>`
     + bsun(c, { cx: 52, cy: 74, R: 24, rings: 2, flare: 0, limb: 0, ink: ok(0.88, 0.06, 210) }); },
   // Cygnus X-1: a black hole strips a blue supergiant; the star a white teardrop, the stream a line, the disc and hole flat, jets ruled.
   cygx1: c => { const w = bw(c), x = 98, y = 68, id = `${c.u}cx`; c.defs.push(`<clipPath id="${id}"><path d="${drop(32, 58, 26, 8, 0.3, 4)}"/></clipPath>`);
@@ -984,14 +989,14 @@ const BR = {
     return bsun(c, { R: 46, rings: 2, ink: ok(0.7, 0.15, 50), marks: () => cells }); },
   // Polaris: the pole star, a pulsing supergiant; its beat as rings going out, its close partner a flat diamond.
   polaris: c => { const w = bw(c); return [42, 49, 56].map((rr, i) => `<circle cx="60" cy="66" r="${rr}" fill="none" stroke="${i ? BG2 : BG1}" stroke-width="${f4(i ? w.hair : w.line)}"${i === 2 ? ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"` : ''}/>`).join('')
-    + bsun(c, { cx: 60, cy: 66, R: 32, rings: 0, ink: ok(0.92, 0.06, 95) }) + bstar(c, 104, 28, 10, [0, 90]) + strk('M60 66L104 28', BG2, w.hair, 1, ` stroke-dasharray="${f(c.lw(1.5, 2))} ${f(c.lw(2.5, 3))}"`); },
+    + bsun(c, { cx: 60, cy: 66, R: 32, rings: 0, ink: ok(0.92, 0.06, 95) }) + '<g class="air">' + bstar(c, 104, 28, 10, [0, 90]) + strk('M60 66L104 28', BG2, w.hair, 1, ` stroke-dasharray="${f(c.lw(1.5, 2))} ${f(c.lw(2.5, 3))}"`) + '</g>'; },
   // Hubble V1: one pulsing star in Andromeda's crowd; the crowd a field of tiny squares, the star ringed by its beat.
   hubblev1: c => { const r = rng(64), w = bw(c); let s = '';
     for (let i = 0; i < c.pick(0, 50, 220); i++) { const x = 8 + r() * 112, y = 8 + r() * 112; if (Math.hypot(x - 64, y - 64) < 14) continue; const z = c.lw(0.6 + r() ** 3 * 1.4, 1); s += `<rect x="${f(x)}" y="${f(y)}" width="${f(z)}" height="${f(z)}" fill="${r() < 0.7 ? BG1 : BW}"/>`; }
     return s + [30, 23, 17].map((rr, i) => `<circle cx="64" cy="64" r="${rr}" fill="none" stroke="${i === 2 ? BW : BG1}" stroke-width="${f4(w.hair)}"/>`).join('') + bsun(c, { R: 9, rings: 0, flare: 0, limb: 0 }) + bstar(c, 64, 64, 14, [0, 90]); },
   // Rigel: a blue supergiant, long spikes, a far nebula as a hatched patch at the edge, its partner a small diamond.
-  rigel: c => { const w = bw(c); return fillp('M4 70C14 64 30 80 30 100C30 118 14 124 4 124Z', hatch(c, c.pick(3, 2.4, 2), 30, BG1)) + strk('M4 70C14 64 30 80 30 100C30 118 14 124 4 124', BG1, w.hair)
-    + bstar(c, 64, 60, 60, [0, 90]) + bsun(c, { cx: 64, cy: 60, R: 24, rings: 2, flare: 0, ink: ok(0.8, 0.1, 240) }) + bstar(c, 104, 100, 7, [0, 90]); },
+  rigel: c => { const w = bw(c); return '<g class="air">' + fillp('M4 70C14 64 30 80 30 100C30 118 14 124 4 124Z', hatch(c, c.pick(3, 2.4, 2), 30, BG1)) + strk('M4 70C14 64 30 80 30 100C30 118 14 124 4 124', BG1, w.hair) + '</g>'
+    + bstar(c, 64, 60, 60, [0, 90]) + bsun(c, { cx: 64, cy: 60, R: 24, rings: 2, flare: 0, ink: ok(0.8, 0.1, 240) }) + '<g class="air">' + bstar(c, 104, 100, 7, [0, 90]) + '</g>'; },
   // Mira: a red giant racing on, trailing a tail thirteen light years long; the tail ruled in hairlines, the bow an arc ahead.
   mira: c => { const r = rng(65), w = bw(c); let tail = ''; for (let i = 0; i < c.pick(3, 8, 14); i++) { const y0 = 56 + i * (16 / c.pick(3, 8, 14)), wob = (r() - 0.5) * 6; tail += strk(`M84 ${f(y0)}C60 ${f(y0 + wob)} 34 ${f(y0 - wob)} 6 ${f(y0 + wob * 1.5)}`, i % 3 ? BG1 : BW, i % 3 ? w.hair : w.line); }
     return tail + strk('M100 40Q118 64 100 88', BW, w.bold) + strk('M106 44Q120 64 106 84', BG1, w.hair) + bsun(c, { cx: 92, cy: 64, R: 14, rings: 1, flare: 0, ink: ok(0.62, 0.19, 30) }); },
@@ -1033,11 +1038,11 @@ const BR = {
   xxtri: c => { const r = rng(62); return bsun(c, { R: 44, ink: ok(0.7, 0.15, 55),
     marks: () => [[50, 42, 20, 1.6], [86, 66, 12, 1.4], [56, 84, 9, 1.3], [80, 34, 6, 1.2]].map(([x, y, rr, amp]) => { const pts = n => Array.from({ length: 36 }, (_, i) => { const t = i / 36 * 2 * Math.PI, k = n * (1 + 0.12 * amp * Math.sin(3 * t + rr) + 0.08 * amp * Math.sin(5 * t + x)); return [x + rr * k * Math.cos(t), y + rr * 0.8 * k * Math.sin(t)]; }); return fillp(shapePath(pts(1.35)), BG1) + fillp(shapePath(pts(1)), BGD); }).join('') }); },
   // Procyon: a yellow-white star, its white dwarf partner a small flat diamond off to the side.
-  procyon: c => bsun(c, { cx: 58, cy: 58, R: 34, ink: ok(0.9, 0.07, 90) }) + bstar(c, 106, 104, 9, [0, 90]),
+  procyon: c => bsun(c, { cx: 58, cy: 58, R: 34, ink: ok(0.9, 0.07, 90) }) + '<g class="air">' + bstar(c, 106, 104, 9, [0, 90]) + '</g>',
   sun: c => bsun(c, { R: 34, ink: ok(0.82, 0.15, 80),
     marks: w => [[56, 52, 3], [62, 50, 1.8], [70, 74, 2.4], [52, 78, 1.6]].map(([x, y, rr]) => `<circle cx="${x}" cy="${y}" r="${f(rr * 1.8)}" fill="${BG1}"/><circle cx="${x}" cy="${y}" r="${rr}" fill="${BGD}"/>`).join(''),
     front: w => [[-150, 9], [-30, 6], [150, 7]].map(([a, h]) => { const p = s => [64 + 34 * Math.cos((a + s * 7) * D), 64 + 34 * Math.sin((a + s * 7) * D)], o = [Math.cos(a * D) * h * 1.5, Math.sin(a * D) * h * 1.5], [p1, p2] = [p(-1), p(1)]; return strk(`M${f(p1[0])} ${f(p1[1])}C${f(p1[0] + o[0])} ${f(p1[1] + o[1])} ${f(p2[0] + o[0])} ${f(p2[1] + o[1])} ${f(p2[0])} ${f(p2[1])}`, ok(0.66, 0.2, 30), w.line); }).join('') }),
-  sirius: c => bstar(c, 60, 60, 58, [0, 90]) + bsun(c, { cx: 60, cy: 60, R: 18, rings: 2, flare: 0 }) + `<rect x="99" y="95" width="${f(c.lw(2.4, 2))}" height="${f(c.lw(2.4, 2))}" fill="${BW}" transform="rotate(45 100 96)"/>`,
+  sirius: c => bstar(c, 60, 60, 58, [0, 90]) + bsun(c, { cx: 60, cy: 60, R: 18, rings: 2, flare: 0 }) + `<rect class="air" x="99" y="95" width="${f(c.lw(2.4, 2))}" height="${f(c.lw(2.4, 2))}" fill="${BW}" transform="rotate(45 100 96)"/>`,
   betelgeuse: c => { const r = rng(17), w = bw(c); let cells = ''; for (let i = 0; i < c.pick(0, 5, 9); i++) { const a = r() * 2 * Math.PI, d = r() * 32; cells += `<circle cx="${f(64 + d * Math.cos(a))}" cy="${f(64 + d * Math.sin(a))}" r="${f(8 + r() * 10)}" fill="${BGD}" opacity="0.7"/>`; }
     return limbArc({ cx: 64, cy: 64, R: 50 }, 4, 30, BG1, w.hair, -130) + bsun(c, { R: 50, rings: 1, flare: 0, limb: 0, face: halftone(c, c.pick(3, 2.8, 2.6), 1, BW), ink: ok(0.68, 0.18, 45), marks: () => cells }); },
   gargantua: c => { const w = bw(c), rs = 15, ann = (r1, r2, t) => `M${-r2} 0A${r2} ${f(r2 * t)} 0 1 1 ${r2} 0A${r2} ${f(r2 * t)} 0 1 1 ${-r2} 0ZM${-r1} 0A${r1} ${f(r1 * t)} 0 1 0 ${r1} 0A${r1} ${f(r1 * t)} 0 1 0 ${-r1} 0Z`, id = `${c.u}g`;
@@ -1096,6 +1101,17 @@ if (MONO) {
   input.value = String(BOOST); set(input.value);
   input.addEventListener('input', () => { set(input.value); localStorage.setItem(key, input.value); });
   addEventListener('storage', e => { if (e.key === key && e.newValue) { input.value = e.newValue; set(e.newValue); } });
+}
+
+// The Air switch: brut's atmosphere arcs, off by default; one value kept in the browser for every sheet.
+{
+  const key = 'stim.spaceSheet.air', p = document.querySelector('.key'), box = document.createElement('label');
+  box.className = 'airsw'; box.innerHTML = '<input type="checkbox"> Air and extras';
+  p.append(box);
+  const input = box.querySelector('input'), set = on => document.body.classList.toggle('air-on', on);
+  input.checked = localStorage.getItem(key) === '1'; set(input.checked);
+  input.addEventListener('change', () => { set(input.checked); localStorage.setItem(key, input.checked ? '1' : '0'); });
+  addEventListener('storage', e => { if (e.key === key) { input.checked = e.newValue === '1'; set(input.checked); } });
 }
 </script>
 </body>

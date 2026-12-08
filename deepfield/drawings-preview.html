@@ -47,6 +47,9 @@
   .name { font: 700 15px/1.2 "B612", sans-serif; }
   .note { grid-column: 1 / -1; color: var(--muted); margin-top: -4px; }
   .mode { color: var(--ink); text-underline-offset: 3px; }
+  /* Brut's air (atmosphere arcs, corona rings, side objects) hide unless the Air switch is on (Tom, 2026-12-08). */
+  body:not(.air-on) .air { display: none; }
+  .airsw { display: inline-flex; gap: 6px; align-items: center; margin-left: 10px; }
   /* Mono: the boost slider (Tom, 2026-12-08: "a lot are too dark"). */
   .boost { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; }
   .boost input { width: 140px; accent-color: var(--ink); }
@@ -370,7 +373,7 @@ const BR = {
   m31: c => { const w = bw(c), G = 'translate(64 64) rotate(-36)'; let s = '';
     for (const [rr, k] of [[56, 0], [48, 1], [40, 0], [32, 1], [24, 0], [17, 1]]) s += `<ellipse rx="${rr}" ry="${f(rr * 0.32)}" fill="none" stroke="${k ? BGD : rr > 44 ? BG1 : BW}" stroke-width="${f4(k ? c.lw(1.8, 1) : rr > 44 ? w.hair : w.line)}"/>`;
     return `<g transform="${G}"><ellipse rx="56" ry="18" fill="${halftone(c, c.pick(3, 2.8, 2.4), 0.5, BG1)}"/>${s}<ellipse rx="13" ry="7" fill="${BW}"/></g>`
-      + `<ellipse cx="72" cy="80" rx="3.4" ry="3" fill="${BW}"/>` + `<ellipse cx="34" cy="30" rx="7" ry="4" transform="rotate(-60 34 30)" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.7, BW)}"/>` + bring(c, 34, 30, 7, 4, -60, BG1, w.hair); },
+      + `<g class="air"><ellipse cx="72" cy="80" rx="3.4" ry="3" fill="${BW}"/>` + `<ellipse cx="34" cy="30" rx="7" ry="4" transform="rotate(-60 34 30)" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.7, BW)}"/>` + bring(c, 34, 30, 7, 4, -60, BG1, w.hair) + '</g>'; },
   // The Pinwheel: a big face-on spiral, lopsided; four arms of unequal reach, pink knots of new stars as diamonds, a small white core.
   m101: c => { const r = rng(32), w = bw(c), P = tilt(62, 64, 0.96, 12); let s = '';
     for (let i = 0; i < 4; i++) { const pts = armPts(6, 54 * [1, 0.86, 0.94, 0.72][i], 0.95 * [1, 0.9, 1.05, 0.85][i], i * Math.PI / 2, 48, t => 0.04 * Math.sin(t * 17 + i)); s += strk(pathOf(P, pts), i % 2 ? BG1 : BW, i % 2 ? w.line : w.bold);
@@ -383,14 +386,14 @@ const BR = {
       + `<circle cx="64" cy="66" r="9" fill="${BW}"/>` + strk('M68 62L104 34', ok(0.86, 0.06, 245), w.line) + (c.lod ? [0.4, 0.6, 0.78].map(t => { const x = 68 + 36 * t, y = 62 - 28 * t, z = c.lw(2.2, 2); return `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${ok(0.86, 0.06, 245)}" transform="rotate(45 ${f(x)} ${f(y)})"/>`; }).join('') : ''); },
   // IC 1101: among the largest galaxies known; a vast stretched oval in three halftone grades, the cluster's other galaxies as small outlined ovals.
   ic1101: c => { const w = bw(c), G = 'translate(64 64) rotate(-22)';
-    return [[24, 30, 5, 3.5, 20], [104, 34, 4, 3, -40], [100, 98, 6, 4, 30], [30, 100, 3.5, 2.5, 0], [88, 112, 3, 2.4, 60], [16, 66, 3, 2, 80]].map(([x, y, rx, ry, rot]) => bring(c, x, y, rx, ry, rot, BG1, w.hair) + `<ellipse cx="${x}" cy="${y}" rx="${f(rx * 0.4)}" ry="${f(ry * 0.4)}" transform="rotate(${rot} ${x} ${y})" fill="${BG1}"/>`).join('')
+    return '<g class="air">' + [[24, 30, 5, 3.5, 20], [104, 34, 4, 3, -40], [100, 98, 6, 4, 30], [30, 100, 3.5, 2.5, 0], [88, 112, 3, 2.4, 60], [16, 66, 3, 2, 80]].map(([x, y, rx, ry, rot]) => bring(c, x, y, rx, ry, rot, BG1, w.hair) + `<ellipse cx="${x}" cy="${y}" rx="${f(rx * 0.4)}" ry="${f(ry * 0.4)}" transform="rotate(${rot} ${x} ${y})" fill="${BG1}"/>`).join('') + '</g>'
       + `<g transform="${G}"><ellipse rx="54" ry="27" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(3, 3))} ${f(c.lw(3, 3))}"/><ellipse rx="46" ry="23" fill="${halftone(c, c.pick(3, 3, 2.8), 0.5, BG1)}"/><ellipse rx="30" ry="15" fill="${halftone(c, c.pick(3, 2.4, 2), 0.75, BW)}"/><ellipse rx="12" ry="6" fill="${BW}"/></g>`; },
   // The Cartwheel: a galaxy punched through, its ring of new stars racing out; the ring in hatch with pink diamonds, spokes ruled, a small inner ring.
   cartwheel: c => { const r = rng(34), w = bw(c), cx = 58, cy = 62, rot = 18, cr = Math.cos(rot * D), sr = Math.sin(rot * D), P = (q, a, k = 0.72) => { const x = q * Math.cos(a), y = q * Math.sin(a) * k; return [cx + x * cr - y * sr, cy + x * sr + y * cr]; };
     let s = ''; for (let i = 0; i < c.pick(0, 8, 11); i++) { const a = i / 11 * 2 * Math.PI, [x1, y1] = P(14, a), [x2, y2] = P(38, a); s += strk(`M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`, BG1, w.hair); }
     let k = ''; for (let i = 0; i < c.pick(4, 14, 28); i++) { const [x, y] = P(44 + (r() - 0.5) * 6, r() * 2 * Math.PI); k += fillp(bspike(x, y, c.lw(2.4, 1.6), c.lw(1.5, 1.2), r() * 180), r() < 0.6 ? ok(0.72, 0.16, 350) : BW); }
     return s + `<g transform="translate(${cx} ${cy}) rotate(${rot})"><path fill-rule="evenodd" fill="${hatch(c, c.pick(3, 2.2, 1.8), 72)}" d="M-50 0A50 36 0 1 1 50 0A50 36 0 1 1 -50 0ZM-38 0A38 27.4 0 1 0 38 0A38 27.4 0 1 0 -38 0Z"/><ellipse rx="50" ry="36" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><ellipse rx="14" ry="10" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><ellipse rx="5" ry="3.6" fill="${BW}"/></g>` + k
-      + `<ellipse cx="104" cy="96" rx="6" ry="4" transform="rotate(30 104 96)" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.7, BG1)}"/>` + bring(c, 108, 74, 6, 3.6, -30, BG1, w.line); },
+      + `<g class="air"><ellipse cx="104" cy="96" rx="6" ry="4" transform="rotate(30 104 96)" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.7, BG1)}"/>` + bring(c, 108, 74, 6, 3.6, -30, BG1, w.line) + '</g>'; },
   milkyway: c => { const r = rng(31), w = bw(c), P = tilt(64, 64, 0.84, -24); let s = '';
     for (let i = 0; i < 4; i++) { const pts = armPts(9, 52 * (i % 2 ? 0.8 : 1), 1.05, 0.5 + i * Math.PI / 2, 48, t => 0.03 * Math.sin(t * 19 + i)), d = pathOf(P, pts);
       s += strk(d, i % 2 ? BG1 : BW, i % 2 ? w.line : w.bold) + (c.lod ? strk(pathOf(P, pts.slice(4, 40).map(p => [p[0] * 0.93, p[1] * 0.93])), BGD, w.hair) : '');
@@ -400,7 +403,7 @@ const BR = {
   hoag: c => { const w = bw(c);
     return `<path fill-rule="evenodd" d="M15 64a49 46 0 1 0 98 0a49 46 0 1 0 -98 0ZM31 64a33 31 0 1 1 66 0a33 31 0 1 1 -66 0Z" fill="${hatch(c, c.pick(3, 2.2, 1.8), 45)}"/>`
       + bring(c, 64, 64, 49, 46, 0, BW, w.line) + bring(c, 64, 64, 33, 31, 0, BW, w.hair)
-      + `<circle cx="64" cy="64" r="14" fill="${halftone(c, c.pick(3, 2.4, 2), 0.7, BW)}"/><circle cx="64" cy="64" r="8" fill="${BW}"/>` + bring(c, 82, 47, 3.4, 3, 30, ok(0.7, 0.14, 30), w.line); },
+      + `<circle cx="64" cy="64" r="14" fill="${halftone(c, c.pick(3, 2.4, 2), 0.7, BW)}"/><circle cx="64" cy="64" r="8" fill="${BW}"/>` + '<g class="air">' + bring(c, 82, 47, 3.4, 3, 30, ok(0.7, 0.14, 30), w.line) + '</g>'; },
   sombrero: c => { const w = bw(c), id = `${c.u}s`;
     c.defs.push(`<clipPath id="${id}f"><rect x="-80" y="0" width="160" height="80"/></clipPath>`);
     return bring(c, 64, 64, 56, 13, -7, BG1, w.hair) + `<ellipse cx="64" cy="64" rx="36" ry="24" transform="rotate(-7 64 64)" fill="${halftone(c, c.pick(3, 2.6, 2.2), 0.75, BW)}"/>` + `<ellipse cx="64" cy="64" rx="13" ry="9" transform="rotate(-7 64 64)" fill="${BW}"/>`
@@ -447,6 +450,17 @@ if (MONO) {
   input.value = String(BOOST); set(input.value);
   input.addEventListener('input', () => { set(input.value); localStorage.setItem(key, input.value); });
   addEventListener('storage', e => { if (e.key === key && e.newValue) { input.value = e.newValue; set(e.newValue); } });
+}
+
+// The Air switch: brut's atmosphere arcs, off by default; one value kept in the browser for every sheet.
+{
+  const key = 'stim.spaceSheet.air', p = document.querySelector('.key'), box = document.createElement('label');
+  box.className = 'airsw'; box.innerHTML = '<input type="checkbox"> Air and extras';
+  p.append(box);
+  const input = box.querySelector('input'), set = on => document.body.classList.toggle('air-on', on);
+  input.checked = localStorage.getItem(key) === '1'; set(input.checked);
+  input.addEventListener('change', () => { set(input.checked); localStorage.setItem(key, input.checked ? '1' : '0'); });
+  addEventListener('storage', e => { if (e.key === key) { input.checked = e.newValue === '1'; set(input.checked); } });
 }
 </script>
 </body>

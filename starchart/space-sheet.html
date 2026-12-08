@@ -46,7 +46,7 @@ for (const f of document.querySelectorAll('iframe')) {
 // The Air switch for brut's atmosphere arcs; each sheet reads the same stored value.
 {
   const key = 'stim.spaceSheet.air', box = document.createElement('label');
-  box.className = 'boost'; box.innerHTML = '<input type="checkbox"> Air arcs';
+  box.className = 'boost'; box.innerHTML = '<input type="checkbox"> Air and extras';
   document.querySelector('header').append(box);
   const input = box.querySelector('input'), set = on => { for (const f of document.querySelectorAll('iframe')) f.contentDocument?.body?.classList.toggle('air-on', on); };
   input.checked = localStorage.getItem(key) === '1';
