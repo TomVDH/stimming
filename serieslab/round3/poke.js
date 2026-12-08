@@ -16,21 +16,21 @@ export default [
     <path d="M58 32Q60 28 61 27M66 33Q67 30 66.6 28.6" stroke="oklch(1 0 0 / 0.6)" stroke-width="1.2" fill="none" stroke-linecap="round"/>`],
   // A bottle at midnight: the cork flies, the foam spills over the neck.
   ['Cork', -1, k => `${sky(k, 28, 0.14, 0.28, 0.48, 330)}${STARS}
-    <path d="M-70 86H170V170H-70Z" fill="${SIL}"/>
-    ${glow(k, 52, 30, 16, 'oklch(0.96 0.1 90)', 0.5)}
-    <path d="M34 92V66Q34 56 45 52V38H55V52Q66 56 66 66V92Z" fill="oklch(0.34 0.09 155)"/>
-    <rect x="37" y="68" width="26" height="14" rx="1.4" fill="oklch(0.94 0.04 85)"/><path d="M42 75H58" stroke="oklch(0.6 0.2 27)" stroke-width="2.4"/>
-    <rect x="44" y="37" width="12" height="11" rx="1.4" fill="oklch(0.6 0.2 27)"/>
-    <g fill="oklch(0.98 0.02 95)"><circle cx="46" cy="33" r="4.6"/><circle cx="52" cy="29" r="5"/><circle cx="57" cy="34" r="4"/><path d="M54 36Q56 42 55 46Q53.4 42 51 37Z"/></g>
-    <path d="M55 24Q58 20 61 18" stroke="oklch(1 0 0 / 0.6)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-    <g transform="rotate(30 66 13)"><rect x="61.6" y="8" width="8.8" height="10" rx="1.6" fill="oklch(0.74 0.08 70)"/><rect x="61.6" y="8" width="8.8" height="3" rx="1.4" fill="oklch(0.62 0.08 60)"/></g>
-    ${hl('M38 70V88', 1.6, 0.4)}`],
+    <path d="M-70 88H170V170H-70Z" fill="${SIL}"/>
+    ${glow(k, 50, 38, 16, 'oklch(0.96 0.1 90)', 0.5)}
+    <path d="M34 98V74Q34 64 45 60V46H55V60Q66 64 66 74V98Z" fill="oklch(0.34 0.09 155)"/>
+    <rect x="37" y="74" width="26" height="12" rx="1.4" fill="oklch(0.94 0.04 85)"/><path d="M42 80H58" stroke="oklch(0.6 0.2 27)" stroke-width="2.4"/>
+    <rect x="44" y="45" width="12" height="11" rx="1.4" fill="oklch(0.6 0.2 27)"/>
+    <g fill="oklch(0.98 0.02 95)"><circle cx="45" cy="42" r="4.6"/><circle cx="51" cy="38" r="5"/><circle cx="56.4" cy="42.6" r="4"/><path d="M53.4 44Q56 50 55 55Q53 51 50.6 45Z"/></g>
+    <path d="M53 32Q55 29 57 28M47 32Q46 29 44 27" stroke="oklch(1 0 0 / 0.65)" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <g transform="rotate(24 58 21)"><rect x="53.6" y="16" width="8.8" height="10" rx="1.6" fill="oklch(0.74 0.08 70)"/><rect x="53.6" y="16" width="8.8" height="3" rx="1.4" fill="oklch(0.62 0.08 60)"/></g>
+    ${hl('M38 76V92', 1.6, 0.4)}`],
   // A toaster in the morning; one slice has popped clean out.
   ['Toaster', 1, k => `${sky(k, 28, 0.5, 0.74, 0.94, 80)}${SUN(k, 80, 24, 5.6)}
     <path d="M-70 84H170V170H-70Z" fill="oklch(0.66 0.07 55)"/><path d="M-70 84H170" stroke="oklch(0.78 0.05 60)" stroke-width="1.4"/>
-    <path d="${toast(30, 30, 16, 26)}" fill="oklch(0.62 0.12 55)"/><path d="${toast(32, 32.4, 12, 24)}" fill="oklch(0.84 0.09 75)"/>
-    <g transform="rotate(10 62 26)"><path d="${toast(54, 12, 16, 26)}" fill="oklch(0.62 0.12 55)"/><path d="${toast(56, 14.4, 12, 24)}" fill="oklch(0.84 0.09 75)"/></g>
-    <path d="M56 44V50M62 45V52M68 44V50" stroke="oklch(1 0 0 / 0.7)" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="${toast(30, 34, 16, 22)}" fill="oklch(0.62 0.12 55)"/><path d="${toast(32, 36.4, 12, 19.6)}" fill="oklch(0.84 0.09 75)"/>
+    <g transform="rotate(10 60 30)"><path d="${toast(52, 18, 16, 24)}" fill="oklch(0.62 0.12 55)"/><path d="${toast(54, 20.4, 12, 21.6)}" fill="oklch(0.84 0.09 75)"/></g>
+    <path d="M56 45.6V50M61.6 46V51M67 46.6V50.6" stroke="oklch(1 0 0 / 0.7)" stroke-width="1.4" stroke-linecap="round"/>
     <rect x="22" y="50" width="56" height="34" rx="9" fill="oklch(0.62 0.2 28)"/><rect x="26" y="82" width="48" height="4" rx="1.4" fill="${SIL}"/>
     <rect x="76" y="60" width="6" height="4.4" rx="1.2" fill="${SIL}"/><circle cx="31" cy="70" r="3.2" fill="oklch(0.94 0.03 80)"/>
     ${hl('M27 60Q27 54 33 53', 1.8, 0.6)}`],
@@ -46,18 +46,19 @@ export default [
   // A bulb horn: a red rubber bulb on a brass bell, mid honk.
   ['Horn', 1, k => `${sky(k, 28, 0.42, 0.66, 0.9, 60)}${SUN(k, 24, 26, 6)}
     <path d="M-70 82Q10 74 50 80T170 76V170H-70Z" fill="oklch(0.44 0.1 40)"/>
+    <g transform="translate(54 59) scale(0.88) translate(-50 -59)">
     <path d="M42 56H58V62H42Z" fill="oklch(0.66 0.12 72)"/>
     <path d="M56 56L76 42V76L56 62Z" fill="oklch(0.76 0.13 80)"/><ellipse cx="76" cy="59" rx="4" ry="17" fill="oklch(0.4 0.08 55)"/><ellipse cx="76" cy="59" rx="4" ry="17" fill="none" stroke="oklch(0.84 0.12 85)" stroke-width="1.4"/>
     <rect x="39" y="54" width="5" height="10" rx="1" fill="oklch(0.5 0.08 60)"/>
-    <path d="M40 52Q36 50 34 54Q30 48 24 50Q16 54 18 62Q20 72 30 70Q36 68 40 64Z" fill="oklch(0.6 0.22 27)"/>
-    ${hl('M21 58Q22 53 27 52', 1.8, 0.7)}
+    <circle cx="30" cy="59" r="12" fill="oklch(0.6 0.22 27)"/><path d="M30 71Q24 70 21 64" stroke="oklch(0.48 0.2 26)" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    ${hl('M24 56Q25 50 30 49', 1.8, 0.7)}</g>
     <path d="M60 46Q64 40 70 38M62 36Q68 28 76 28" stroke="oklch(1 0 0 / 0.75)" stroke-width="1.6" fill="none" stroke-linecap="round"/>`],
   // A pinball flipper flicks the silver ball up towards a lit bumper.
   ['Flipper', -1, k => `${sky(k, 28, 0.14, 0.26, 0.42, 340)}
     <path d="M10 50L32 72M90 50L68 66" stroke="oklch(0.9 0.04 60 / 0.6)" stroke-width="1.6" stroke-linecap="round"/>
     ${glow(k, 32, 30, 16, 'oklch(0.85 0.18 40)', 0.6)}
     <circle cx="32" cy="30" r="9" fill="oklch(0.97 0.02 90)"/><circle cx="32" cy="30" r="6.4" fill="oklch(0.66 0.22 28)"/><circle cx="32" cy="30" r="2.6" fill="oklch(0.96 0.1 85)"/>
-    <path d="M58 64L60 48" stroke="oklch(1 0 0 / 0.3)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M54 56L56 50M60 58L61 52M66 56L65.4 50.6" stroke="oklch(1 0 0 / 0.55)" stroke-width="1.4" stroke-linecap="round"/>
     <circle cx="60" cy="42" r="6.4" fill="${k.rad([[0, 'oklch(0.98 0.01 250)'], [0.6, 'oklch(0.72 0.02 250)'], [1, 'oklch(0.46 0.03 260)']], 0.36, 0.32, 0.7)}"/>
     <g transform="rotate(-18 34 72)"><path d="M34 66.4L64 70.4A2.4 2.4 0 0 1 64 75.2L34 77.6A5.6 5.6 0 0 1 34 66.4Z" fill="oklch(0.97 0.01 90)" stroke="oklch(0.62 0.22 27)" stroke-width="1.4"/></g>
     <circle cx="34" cy="72" r="1.8" fill="${SIL}"/>`],
