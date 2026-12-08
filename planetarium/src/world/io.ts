@@ -28,7 +28,7 @@ const HOT: [number, number, number, number][] = [
   [-1.5, -153, 60, 0.45], [39, -133, 50, 0.3], [-45, -56, 60, 0.3],
 ];
 // Molten rock near 1,400 K glows orange; cooler crust glows red.
-const HOT_C = [1, 0.32, 0.04], COOL_C = [0.55, 0.05, 0.005];
+const HOT_C = [0.8, 0.1, 0.01], COOL_C = [0.45, 0.025, 0.003];
 // How fast the glow climbs its shoulder; higher fills more spots to full.
 const LAVA = 3;
 // How dark a full canopy's shadow falls on the ground.
@@ -173,7 +173,7 @@ export function makeIo(sun: Vector3) {
   const t2 = heat.mul(crack).mul(flicker);
   // A soft shoulder caps the glow, so no channel clips and the hue holds.
   const e = float(1).sub(exp(t2.mul(lava).negate()));
-  material.emissiveNode = vec3(...COOL_C).mix(vec3(...HOT_C), smoothstep(0.3, 0.9, e)).mul(e).mul(night).mul(1.4);
+  material.emissiveNode = vec3(...COOL_C).mix(vec3(...HOT_C), smoothstep(0.3, 0.9, e)).mul(e).mul(night).mul(1.1);
   // QA reaches the uniforms through the material.
   // The plumes stand on the globe; Io's spin carries them.
   const glow = uniform(GLOW), plumes = new Group(), boxes = [];
