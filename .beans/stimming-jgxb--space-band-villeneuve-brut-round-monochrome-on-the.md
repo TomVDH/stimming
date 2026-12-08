@@ -62,3 +62,4 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 - [x] Star Chart batch 7: SGR 1806-20, Ring Nebula, Sirius B, Cygnus X-1, Sagittarius A*
 - [x] Star Chart batch 8: 3C 273, Powehi, V838 Monocerotis, Quasi-star, Earendel
 - [x] Star Chart batch 9: Przybylski's star, Mothra, UHZ1, MoM-z14, Einstein Cross. Star Chart: all 51 in brut
+- [x] Deep Field batch 1: Andromeda, Pinwheel, M87, IC 1101, Cartwheel

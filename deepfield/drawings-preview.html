@@ -358,6 +358,31 @@ const bframe = c => c.frame && c.lod ? [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(
 const bring = (c, x, y, rx, ry, rot, col = BW, w) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" transform="rotate(${f(rot)} ${f(x)} ${f(y)})" fill="none" stroke="${col}" stroke-width="${f4(w ?? bw(c).hair)}"/>`;
 // The pilot: one object of each kind, drawn in brut.
 const BR = {
+  // Andromeda: a spiral tilted near edge on; its arms nested ellipses, the dust as dark rings between, a white core, M32 and M110 beside it.
+  m31: c => { const w = bw(c), G = 'translate(64 64) rotate(-36)'; let s = '';
+    for (const [rr, k] of [[56, 0], [48, 1], [40, 0], [32, 1], [24, 0], [17, 1]]) s += `<ellipse rx="${rr}" ry="${f(rr * 0.32)}" fill="none" stroke="${k ? BGD : rr > 44 ? BG1 : BW}" stroke-width="${f4(k ? c.lw(1.8, 1) : rr > 44 ? w.hair : w.line)}"/>`;
+    return `<g transform="${G}"><ellipse rx="56" ry="18" fill="${halftone(c, c.pick(3, 2.8, 2.4), 0.5, BG1)}"/>${s}<ellipse rx="13" ry="7" fill="${BW}"/></g>`
+      + `<ellipse cx="72" cy="80" rx="3.4" ry="3" fill="${BW}"/>` + `<ellipse cx="34" cy="30" rx="7" ry="4" transform="rotate(-60 34 30)" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.7, BW)}"/>` + bring(c, 34, 30, 7, 4, -60, BG1, w.hair); },
+  // The Pinwheel: a big face-on spiral, lopsided; four arms of unequal reach, pink knots of new stars as diamonds, a small white core.
+  m101: c => { const r = rng(32), w = bw(c), P = tilt(62, 64, 0.96, 12); let s = '';
+    for (let i = 0; i < 4; i++) { const pts = armPts(6, 54 * [1, 0.86, 0.94, 0.72][i], 0.95 * [1, 0.9, 1.05, 0.85][i], i * Math.PI / 2, 48, t => 0.04 * Math.sin(t * 17 + i)); s += strk(pathOf(P, pts), i % 2 ? BG1 : BW, i % 2 ? w.line : w.bold);
+      for (let q = 0; q < c.pick(0, 4, 9); q++) { const p = pts[8 + Math.floor(r() * 38)], [x, y] = P(p[0], p[1]); s += fillp(bspike(x, y, c.lw(2.2, 1.6), c.lw(1.4, 1.2), 0), ok(0.72, 0.16, 350)); } }
+    return `<circle cx="62" cy="64" r="20" fill="${halftone(c, c.pick(3, 2.6, 2.2), 0.6, BG1)}"/>` + s + `<circle cx="62" cy="64" r="5" fill="${BW}"/>`; },
+  // M87: a giant elliptical; nested halftone ovals, a swarm of old clusters as tiny squares, the black hole's jet a ruled line with knots.
+  m87: c => { const r = rng(33), w = bw(c); let gc = '';
+    for (let i = 0; i < c.pick(0, 40, 140); i++) { const a = r() * 2 * Math.PI, d = 14 + 44 * r() ** 1.6, x = 64 + d * Math.cos(a), y = 66 + d * Math.sin(a) * 0.92, z = c.lw(0.9, 1); gc += `<rect x="${f(x)}" y="${f(y)}" width="${f(z)}" height="${f(z)}" fill="${BG1}"/>`; }
+    return gc + `<ellipse cx="64" cy="66" rx="40" ry="37" fill="${halftone(c, c.pick(3, 3, 2.8), 0.55, BG1)}"/>` + `<ellipse cx="64" cy="66" rx="24" ry="22" fill="${halftone(c, c.pick(3, 2.4, 2), 0.75, BW)}"/>` + bring(c, 64, 66, 40, 37, 0, BG2, w.hair)
+      + `<circle cx="64" cy="66" r="9" fill="${BW}"/>` + strk('M68 62L104 34', ok(0.86, 0.06, 245), w.line) + (c.lod ? [0.4, 0.6, 0.78].map(t => { const x = 68 + 36 * t, y = 62 - 28 * t, z = c.lw(2.2, 2); return `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${ok(0.86, 0.06, 245)}" transform="rotate(45 ${f(x)} ${f(y)})"/>`; }).join('') : ''); },
+  // IC 1101: among the largest galaxies known; a vast stretched oval in three halftone grades, the cluster's other galaxies as small outlined ovals.
+  ic1101: c => { const w = bw(c), G = 'translate(64 64) rotate(-22)';
+    return [[24, 30, 5, 3.5, 20], [104, 34, 4, 3, -40], [100, 98, 6, 4, 30], [30, 100, 3.5, 2.5, 0], [88, 112, 3, 2.4, 60], [16, 66, 3, 2, 80]].map(([x, y, rx, ry, rot]) => bring(c, x, y, rx, ry, rot, BG1, w.hair) + `<ellipse cx="${x}" cy="${y}" rx="${f(rx * 0.4)}" ry="${f(ry * 0.4)}" transform="rotate(${rot} ${x} ${y})" fill="${BG1}"/>`).join('')
+      + `<g transform="${G}"><ellipse rx="54" ry="27" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(3, 3))} ${f(c.lw(3, 3))}"/><ellipse rx="46" ry="23" fill="${halftone(c, c.pick(3, 3, 2.8), 0.5, BG1)}"/><ellipse rx="30" ry="15" fill="${halftone(c, c.pick(3, 2.4, 2), 0.75, BW)}"/><ellipse rx="12" ry="6" fill="${BW}"/></g>`; },
+  // The Cartwheel: a galaxy punched through, its ring of new stars racing out; the ring in hatch with pink diamonds, spokes ruled, a small inner ring.
+  cartwheel: c => { const r = rng(34), w = bw(c), cx = 58, cy = 62, rot = 18, cr = Math.cos(rot * D), sr = Math.sin(rot * D), P = (q, a, k = 0.72) => { const x = q * Math.cos(a), y = q * Math.sin(a) * k; return [cx + x * cr - y * sr, cy + x * sr + y * cr]; };
+    let s = ''; for (let i = 0; i < c.pick(0, 8, 11); i++) { const a = i / 11 * 2 * Math.PI, [x1, y1] = P(14, a), [x2, y2] = P(38, a); s += strk(`M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`, BG1, w.hair); }
+    let k = ''; for (let i = 0; i < c.pick(4, 14, 28); i++) { const [x, y] = P(44 + (r() - 0.5) * 6, r() * 2 * Math.PI); k += fillp(bspike(x, y, c.lw(2.4, 1.6), c.lw(1.5, 1.2), r() * 180), r() < 0.6 ? ok(0.72, 0.16, 350) : BW); }
+    return s + `<g transform="translate(${cx} ${cy}) rotate(${rot})"><path fill-rule="evenodd" fill="${hatch(c, c.pick(3, 2.2, 1.8), 72)}" d="M-50 0A50 36 0 1 1 50 0A50 36 0 1 1 -50 0ZM-38 0A38 27.4 0 1 0 38 0A38 27.4 0 1 0 -38 0Z"/><ellipse rx="50" ry="36" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><ellipse rx="14" ry="10" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><ellipse rx="5" ry="3.6" fill="${BW}"/></g>` + k
+      + `<ellipse cx="104" cy="96" rx="6" ry="4" transform="rotate(30 104 96)" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.7, BG1)}"/>` + bring(c, 108, 74, 6, 3.6, -30, BG1, w.line); },
   milkyway: c => { const r = rng(31), w = bw(c), P = tilt(64, 64, 0.84, -24); let s = '';
     for (let i = 0; i < 4; i++) { const pts = armPts(9, 52 * (i % 2 ? 0.8 : 1), 1.05, 0.5 + i * Math.PI / 2, 48, t => 0.03 * Math.sin(t * 19 + i)), d = pathOf(P, pts);
       s += strk(d, i % 2 ? BG1 : BW, i % 2 ? w.line : w.bold) + (c.lod ? strk(pathOf(P, pts.slice(4, 40).map(p => [p[0] * 0.93, p[1] * 0.93])), BGD, w.hair) : '');
