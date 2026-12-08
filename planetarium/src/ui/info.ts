@@ -12,6 +12,7 @@ import { orbitsOf } from '../world/moons.ts';
 import { farOrbit } from './farorbit.ts';
 import { symbolOf } from './symbols.ts';
 import { starOf } from '../world/far.ts';
+import { hasDrawing, drawing } from '../drawings.ts';
 
 export { CARD_STYLES };
 const isStyle = (v: string): v is CardStyle => CARD_STYLES.some(s => s[0] === v);
@@ -39,8 +40,20 @@ export function makeInfo(o: { style: () => string; shade: () => boolean; cover: 
     if (f.label) f.node.setAttribute('aria-label', f.label);
     return f.node;
   };
+  // A test (Tom, 2026-12-08: "the black white brut icon will make an appearance on top of the article card view -- as a test"):
+  // the article shows the world's brut drawing in black and white beside its orbit mark; the card keeps the mark alone.
+  const artFigure = (id: string, S: number) => {
+    const mark = figure(id, S);
+    if (!hasDrawing(id)) return mark;
+    const row = document.createElement('div');
+    row.className = 'pl-art-top';
+    row.style.cssText = 'display: flex; gap: 12px; align-items: center;';
+    row.innerHTML = drawing(id, S, 'pl-art-icon', true).replace('<svg ', `<svg width="${S}" height="${S}" `);
+    if (mark) { mark.classList.add('pl-art-mark'); row.append(mark); }
+    return row;
+  };
   const card = makeCard({ stage, rows: CARD_ROWS, place: 'slash', compare: { glyph: '⊕', name: 'Earth' }, compareRow: 'radius', figure, shade: o.shade, symbol: symbolOf });
-  const article = makeArticle({ stage, toy: 'Planetarium', place: 'slash', figure, shade: o.shade, base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
+  const article = makeArticle({ stage, toy: 'Planetarium', place: 'slash', figure: artFigure, shade: o.shade, base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
   const clock = makeClock({ frame, cover: o.cover });
   const style = (): CardStyle => { const s = o.style(); return isStyle(s) ? s : 'intro'; };
 

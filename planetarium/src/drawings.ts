@@ -561,8 +561,10 @@ const noAir = (s: string) => s.replace(/<g class="air">[\s\S]*?<\/g>/g, '').repl
 /**
  * Returns a world's brut drawing as an SVG string on a 128 unit square, in its own colours.
  * size is the size it shows at, in CSS pixels: it picks the level of detail.
+ * white keeps brut's own black and white, as the article's test shows it.
  */
-export function drawing(id: string, size: number, cls = 'pl-glyph pl-draw') {
-  const c = context(id, size), body = noAir(toned(id, BR[id](c)));
-  return `<svg class="${cls}" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><defs>${toned(id, c.defs.join(''))}</defs>${body}</svg>`;
+export function drawing(id: string, size: number, cls = 'pl-glyph pl-draw', white = false) {
+  const tone = (s: string) => white ? s : toned(id, s);
+  const c = context(id, size), body = noAir(tone(BR[id](c)));
+  return `<svg class="${cls}" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><defs>${tone(c.defs.join(''))}</defs>${body}</svg>`;
 }
