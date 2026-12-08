@@ -22,3 +22,7 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 
 - [x] Brut kit and a pilot of 14: Earth, Jupiter, Saturn, Moon, TrES-2b; Sun, Sirius, Betelgeuse, Gargantua, Pulsar, Crab; Milky Way, Hoag's Object, Sombrero. The rest show an empty frame under ?brut.
 - [ ] Tom reviews the pilot; then the other 70
+
+## Mono kept (Tom, 2026-12-07: "keep the black white variants in the originals")
+
+- [x] Each sheet has three views: Colour, Mono (?mono, the filter treatment) and Brut (?brut, the redesign)

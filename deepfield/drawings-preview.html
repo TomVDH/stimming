@@ -56,7 +56,7 @@
       <h1>Deep Field: object drawings, round 1</h1>
       <p>The Star Chart look, carried out to the galaxies. Spirals are log-spiral arms in three widths that thin outward, dust on each arm's inner edge, pink knots of new stars; ellipticals are nested glows; rings are soft noise held to an annulus. Every drawing fades out before its box edge.</p>
     </div>
-    <p class="key">The toy's tray and bar show these.<br>Hero 320px · tray tile 72px · bar chip 18px<br><a class="mode" href="?">Colour</a> · <a class="mode" href="?brut">Brut</a></p>
+    <p class="key">The toy's tray and bar show these.<br>Hero 320px · tray tile 72px · bar chip 18px<br><a class="mode" href="?">Colour</a> · <a class="mode" href="?mono">Mono</a> · <a class="mode" href="?brut">Brut</a></p>
   </header>
   <h2>The tray, at tile scale</h2>
   <div class="tray" id="tray"></div>
@@ -370,11 +370,15 @@ const BR = {
       + bring(c, 64, 64, 53, 11.5, -7, BW, w.line)
       + `<g transform="translate(64 64) rotate(-7)" clip-path="url(#${id}f)"><ellipse rx="47" ry="9" fill="none" stroke="${BGD}" stroke-width="${f4(c.lw(5, 3))}"/><ellipse rx="50" ry="10.6" fill="none" stroke="${BW}" stroke-width="${f4(w.hair)}"/></g>`; },
 };
+// Mono (Tom, 2026-12-07: "keep the black white variants"): the colour drawing in one ink, crushed blacks, a hard curve, grain.
+const MONO = new URLSearchParams(location.search).has('mono');
+const monoFilter = c => `<filter id="${c.u}mono" filterUnits="userSpaceOnUse" x="0" y="0" width="128" height="128" color-interpolation-filters="sRGB"><feColorMatrix values="0.3 0.48 0.32 0 0  0.3 0.48 0.32 0 0  0.3 0.48 0.32 0 0  0 0 0 1 0"/><feComponentTransfer result="t"><feFuncR type="table" tableValues="0 0.006 0.035 0.12 0.31 0.6 0.87 1"/><feFuncG type="table" tableValues="0 0.006 0.034 0.118 0.305 0.59 0.86 0.99"/><feFuncB type="table" tableValues="0 0.006 0.032 0.11 0.29 0.56 0.83 0.96"/></feComponentTransfer>${c.lod ? `<feTurbulence type="fractalNoise" baseFrequency="${c.lod === 2 ? 1.2 : 0.9}" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="saturate" values="0" result="ng"/><feComposite in="t" in2="ng" operator="arithmetic" k1="0" k2="1" k3="0.14" k4="-0.07" result="g"/><feComposite in="g" in2="t" operator="in"/>` : ''}</filter>`;
+const mono = (c, body) => MONO ? `<g filter="url(#${c.u}mono)">${body}</g>` : body;
 export function drawing(id, size) {
   const c = context(id, size);
   if (BRUT) { const b = BR[id] ? BR[id](c) : bframe(c); return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${c.defs.join('')}</defs>${b}</svg>`; }
   const body = O[id].draw(c, rng(hash(id) + 3));
-  return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${c.defs.join('')}${edgeMask(c)}</defs><g mask="url(#${c.u}edge)">${body}</g></svg>`;
+  return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${c.defs.join('')}${edgeMask(c)}${MONO ? monoFilter(c) : ''}</defs><g mask="url(#${c.u}edge)">${mono(c, body)}</g></svg>`;
 }
 const ALL = GROUPS.flatMap(g => g[1]);
 document.getElementById('tray').innerHTML = ALL.map(id => `<div class="tile">${drawing(id, 72)}<span>${NAMES[id]}</span></div>`).join('');
