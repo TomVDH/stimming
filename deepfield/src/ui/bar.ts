@@ -3,6 +3,7 @@
 import { initPage } from '../../../shared/stim.js';
 import { OBJECTS, type Obj } from '../objects.ts';
 import { CARD_STYLES } from '../../../shared/catalog/card.js';
+import { drawing, hasDrawing } from '../drawings.ts';
 
 // Turn: each object's base rate times these; real time stands nearly still.
 export const RATES: [string, string, number][] = [['real', 'Real time', 0], ['x5', '×5', 5], ['x10', '×10', 10], ['x25', '×25', 25], ['x100', '×100', 100]];
@@ -20,6 +21,8 @@ const GLYPH: Record<string, string> = {
   web: '<svg class="df-glyph sl-glyph" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.7"><path d="M4 6l6 5 8-4M10 11l-2 8M10 11l9 6M18 7l1 10M4 6l-1 9 5 4"/></g><g fill="currentColor"><circle cx="10" cy="11" r="1.8"/><circle cx="18" cy="7" r="1.3"/><circle cx="4" cy="6" r="1.1"/><circle cx="8" cy="19" r="1.2"/><circle cx="19" cy="17" r="1.4"/></g></svg>',
 };
 export const glyph = (id: string) => GLYPH[id] ?? '';
+// The tray and the bar show each object's filmic drawing (Tom, 2026-12-07); the line glyph is the fallback.
+const icon = (id: string, size: number, cls?: string) => hasDrawing(id) ? drawing(id, size, cls) : glyph(id);
 
 export function createBar(h: {
   objects: Obj[];
@@ -36,6 +39,7 @@ export function createBar(h: {
 }) {
   const label = () => {
     const o = OBJECTS.find(x => x.id === h.get()) ?? OBJECTS[0];
+    if (hasDrawing(o.id)) return icon(o.id, 18, 'df-glyph sl-glyph sl-bar-glyph df-draw') + `<span>${o.name}</span>`;
     return glyph(o.id).replace('class="df-glyph sl-glyph"', `class="df-glyph sl-glyph sl-bar-glyph" style="color: ${o.colour}"`) + `<span>${o.name}</span>`;
   };
   const rateLabel = () => `Turn ${RATES.find(r => r[0] === h.rate())?.[1] ?? '×10'}`;
@@ -44,7 +48,7 @@ export function createBar(h: {
       // The object tray is the shared Bar v3 ribbon.
       { verb: 'object', label: label(), key: 'O', onPress: () => ui.action('object')?.tray?.toggle(), tray: {
         ribbon: true, title: 'Object', closeKey: 'O', get: () => h.get(),
-        options: h.objects.map(o => ({ value: o.id, label: o.name, group: o.group, colour: o.colour, preview: glyph(o.id), size: 0.6, aria: o.name })),
+        options: h.objects.map(o => ({ value: o.id, label: o.name, group: o.group, colour: o.colour, preview: icon(o.id, 72), size: 0.6, aria: o.name })),
         onPick: (v: string) => { h.pick(v); document.getElementById('stage')?.focus?.({ preventScroll: true }); },
       } },
       { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => { h.cycleRate(); ui.action('turn').label = rateLabel(); } },
