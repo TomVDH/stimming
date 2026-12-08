@@ -456,14 +456,15 @@ try {
   // The last frame stretches under a blur until the size holds still for 200 ms, then draws once.
   // Tom, 2026-12-07: 'pause/mask out with blur upon resize event'.
   let sized = 0, settle = 0;
+  let visible = true;
   new ResizeObserver(() => {
     if (!sized++) { view.resize(); rig.step(0, 0); view.render(); loop.request(); return; }
     canvas.style.filter = 'blur(12px)'; loop.show(false);
     clearTimeout(settle);
-    settle = window.setTimeout(() => { view.resize(); rig.step(0, 0); view.render(); loop.show(true); loop.request(); canvas.style.filter = ''; }, 200);
+    settle = window.setTimeout(() => { view.resize(); rig.step(0, 0); view.render(); if (visible) loop.show(true); loop.request(); canvas.style.filter = ''; }, 200);
   }).observe(stage);
   ui.onCover?.(() => { view.resize(); loop.request(); });
-  whenVisible(stage, on => loop.show(on));
+  whenVisible(stage, on => { visible = on; loop.show(on); });
   onReducedChange(() => loop.wake());
   bindInput(stage, canvas, rig, () => loop.wake(), () => !!tray()?.isOpen);
   for (const ev of ['pointerdown', 'keydown', 'wheel'] as const) stage.addEventListener(ev, () => loop.wake(), { passive: true });
