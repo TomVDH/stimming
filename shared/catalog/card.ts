@@ -43,11 +43,12 @@ export interface CardOptions {
   // A row the figure stands in instead, under that row's value (Tom, 2026-12-08); none keeps it on top.
   figureRow?: string;
   // 'title' stands the figure under the name block, a soft rule between it and the readouts (Tom, 2026-12-08).
-  figureAt?: 'top' | 'title';
-  // With figureAt 'title', a row whose value becomes the figure's caption and leaves the readouts.
+  // 'side' sets two columns: the words on the left, the figure and the size chart on the right.
+  figureAt?: 'top' | 'title' | 'side';
+  // With figureAt 'title' or 'side', a row whose value becomes the figure's caption and leaves the readouts.
   figureCaption?: string;
   // 'rows' puts the size chart in the compare row's place among the readouts; the default keeps it under the name.
-  sizeAt?: 'title' | 'rows';
+  sizeAt?: 'title' | 'rows' | 'side';
   // The name's colour when the fact gives none.
   ink?: () => string;
   // A mark before the name, such as a planet's symbol, in the name's colour.
@@ -120,8 +121,8 @@ export function makeCard(o: CardOptions) {
       size.append(` 1 : ${fmtRatio(c.compare)}`);
       rowS.append(chart, size);
     }
-    const sizeInRows = sizeOn && o.sizeAt === 'rows';
-    const stack: (HTMLElement | null)[] = [name, type, sizeOn && !sizeInRows ? rowS : null, latin];
+    const sizeInRows = sizeOn && o.sizeAt === 'rows', sizeSide = sizeOn && o.sizeAt === 'side';
+    const stack: (HTMLElement | null)[] = [name, type, sizeOn && !sizeInRows && !sizeSide ? rowS : null, latin];
     names.append(...stack.filter((el): el is HTMLElement => !!el));
     // A stack of readouts in their notation; a quiet label names each.
     const line = h('p', 'c-line');
@@ -138,7 +139,7 @@ export function makeCard(o: CardOptions) {
         line.append(s);
         continue;
       }
-      if (k === o.figureCaption && sky && o.figureAt === 'title') { caption = h('p', 'c-cap', v); continue; }
+      if (k === o.figureCaption && sky && (o.figureAt === 'title' || o.figureAt === 'side')) { caption = h('p', 'c-cap', v); continue; }
       const val = h('span', 'c-v', v);
       // The figure stands under its row's value.
       if (sky && k === o.figureRow) { sky.classList.add('c-mark--row'); val.append(sky); }
@@ -153,10 +154,19 @@ export function makeCard(o: CardOptions) {
     if (underTitle) sky.classList.add('c-mark--title');
     const rule = underTitle && line.childElementCount ? h('hr', 'c-rule') : null;
     const top: (Element | null)[] = [o.figureRow || underTitle ? null : sky, rowA, underTitle ? sky : null, underTitle ? caption : null, rule, line.childElementCount ? rowN : null];
-    root.append(...top.filter((el): el is Element => !!el));
+    if (o.figureAt === 'side' && !o.figureRow) {
+      // Two columns: the name block and the readouts, then the charts with their captions.
+      const main = h('div', 'c-col'), side = h('div', 'c-col c-col--charts');
+      main.append(rowA); if (line.childElementCount) main.append(rowN);
+      if (sky) { sky.classList.add('c-mark--side'); side.append(sky); }
+      if (caption) side.append(caption);
+      if (sizeSide) side.append(rowS);
+      root.classList.add('cat-card--cols');
+      root.append(main, side);
+    } else root.append(...top.filter((el): el is Element => !!el));
     // The charts fade in a beat after the card starts.
     for (const m of [sky, chart]) if (m && !RM.matches) { m.classList.add('is-shut'); later(() => m.classList.remove('is-shut'), 300); }
-    return { name, lines: [type, sizeInRows ? null : size, latin, caption, line.childElementCount ? line : null].filter((el): el is HTMLElement => !!el) };
+    return { name, lines: [type, sizeInRows || sizeSide ? null : size, latin, caption, sizeSide ? size : null, line.childElementCount ? line : null].filter((el): el is HTMLElement => !!el) };
   }
 
   // Intro: the name flashes white, then opens; each line wipes on behind a bar.
