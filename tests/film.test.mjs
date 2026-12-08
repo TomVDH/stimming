@@ -1,0 +1,92 @@
+// Tests for the maths in shared/film.ts. Run `npm run build` first: the test reads the built shared/film.js.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { FILM, FILM_GAP, FILM_RANGE, FILM_TAPS, filmLook, filmDue, filmStale, filmMove, filmTap, filmJitter, filmSmear, filmMix, filmTrail, filmSmearPx } from '../shared/film.js';
+
+test('the default look is Star Chart Cinema', () => {
+  assert.deepEqual({ ...FILM }, { fps: 30, blend: 0.15, shutter: 0.55 });
+  assert.deepEqual(filmLook(), { ...FILM });
+});
+
+test('filmLook fills missing values and clamps each to its range', () => {
+  assert.deepEqual(filmLook({ shutter: 0.2 }), { fps: 30, blend: 0.15, shutter: 0.2 });
+  const lo = filmLook({ fps: 1, blend: -1, shutter: -1 }), hi = filmLook({ fps: 500, blend: 5, shutter: 9 });
+  for (const k of ['fps', 'blend', 'shutter']) {
+    assert.equal(lo[k], FILM_RANGE[k][0]);
+    assert.equal(hi[k], FILM_RANGE[k][1]);
+  }
+});
+
+test('the frame cap lets a 60 Hz screen draw every other frame at 30 fps', () => {
+  assert.ok(filmDue(100, 0, 30));
+  let last = 1000, drawn = 0;
+  for (let i = 1; i <= 60; i++) {
+    const t = 1000 + i * (1000 / 60);
+    if (filmDue(t, last, 30)) { last = t; drawn++; }
+  }
+  assert.equal(drawn, 30);
+});
+
+test('the cap waits for the gap, less 2 ms', () => {
+  assert.equal(filmDue(1030, 1000, 30), false);
+  assert.equal(filmDue(1031.4, 1000, 30), true);
+  assert.equal(filmDue(1010, 1000, 60), false);
+  assert.equal(filmDue(1015, 1000, 60), true);
+});
+
+test('a frame older than the gap is stale; none yet is stale', () => {
+  assert.ok(filmStale(500, 0));
+  assert.equal(filmStale(1000 + FILM_GAP, 1000), false);
+  assert.ok(filmStale(1000 + FILM_GAP + 1, 1000));
+});
+
+test('the move scales with the shutter and keeps its sign', () => {
+  assert.ok(Math.abs(filmMove(0.6, 0.5, 0.5) - 0.05) < 1e-12);
+  assert.ok(filmMove(0.4, 0.5, 0.55) < 0);
+  assert.equal(filmMove(0.6, 0.5, 0), 0);
+});
+
+test('taps span one move, shifted by the jitter', () => {
+  assert.equal(filmTap(0, 0), 0);
+  assert.ok(filmTap(FILM_TAPS - 1, 0) < 1);
+  assert.ok(Math.abs(filmTap(FILM_TAPS - 1, 1) - 1) < 1e-12);
+  assert.ok(Math.abs(filmTap(3, 0.5) - 3.5 / FILM_TAPS) < 1e-12);
+});
+
+test('jitter stays inside 0 to 1 and varies by pixel', () => {
+  const seen = new Set();
+  for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) {
+    const j = filmJitter(x, y);
+    assert.ok(j >= 0 && j < 1);
+    seen.add(j.toFixed(4));
+  }
+  assert.ok(seen.size > 200);
+});
+
+test('smear of a flat field is the field; with no move it is the sample', () => {
+  assert.ok(Math.abs(filmSmear(() => 0.7, 0.3, 0.4) - 0.7) < 1e-12);
+  assert.equal(filmSmear(t => t, 0, 0.5), 0);
+});
+
+test('smear of a ramp is the ramp at the mean tap', () => {
+  const s = filmSmear(t => t, 0.2, 0.5);
+  assert.ok(Math.abs(s - 0.2 * 0.5) < 1e-12);
+});
+
+test('blend 0 gives the new frame and blend 1 the last', () => {
+  assert.equal(filmMix(0.8, 0.2, 0), 0.8);
+  assert.equal(filmMix(0.8, 0.2, 1), 0.2);
+  assert.ok(Math.abs(filmMix(1, 0, 0.15) - 0.85) < 1e-12);
+});
+
+test('trail counts the frames until a step falls under 5 %', () => {
+  assert.equal(filmTrail(0), 0);
+  assert.equal(filmTrail(0.15), 2);
+  assert.equal(filmTrail(0.5), 5);
+  assert.ok(filmTrail(0.9) > filmTrail(0.5));
+});
+
+test('the blur length is the move in pixels times the shutter', () => {
+  assert.equal(filmSmearPx(20, 0.55), 11);
+  assert.equal(filmSmearPx(-20, 0.55), 11);
+});

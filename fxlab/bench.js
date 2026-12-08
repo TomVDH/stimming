@@ -17,6 +17,7 @@ import { VOL_NOISE } from '../shared/volnoise.js';
 import { GOBO, goboSun, growLeaves, goboWind, goboRenderer } from '../shared/gobo.js';
 import { SKY } from '../shared/sky.js';
 import { weather } from '../shared/weather.js';
+import { FILM, FILM_RANGE } from '../shared/film.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
@@ -78,6 +79,14 @@ export const BENCH = {
     ['dirt', 'Lens dirt', 0, 4, 0.05, 1.6], ['vig', 'Vignette', 0, 1, 0.01, 0.6], ['grain', 'Grain', 0, 0.3, 0.005, 0.075],
     ['focus', 'Focus (m)', 1, 40, 0.1, 6.5], ['aperture', 'Lens blur', 0, 0.04, 0.0005, 0.006],
     ['exposure', 'Exposure', 0.2, 3, 0.01, 1.21],
+  ] },
+  // Film on a WebGPU canvas: fxlab/filmbench.js draws it, not this bench.
+  // Compare puts Planetarium's look on the left of the split.
+  film: { name: 'Film', file: 'film.js', gpu: true, film: true, compare: [['planetarium', 'Planetarium', { ...FILM }, 'Knobs']], knobs: [
+    ['fps', 'Frame rate', ...FILM_RANGE.fps, 1, FILM.fps],
+    ['blend', 'Frame blend', ...FILM_RANGE.blend, 0.01, FILM.blend],
+    ['shutter', 'Shutter', ...FILM_RANGE.shutter, 0.01, FILM.shutter],
+    ['speed', 'Camera speed', 0, 3, 0.05, 1],
   ] },
   // Fire's fluid on a WebGPU canvas: fxlab/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.

@@ -193,6 +193,11 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <div class="seg"><button id="firePlay" aria-pressed="false">Play</button><button id="fireClear">Clear</button></div>
       <p class="note" id="fireNote"></p>
     </div></div>
+    <div class="r" id="benchFilm" hidden><span class="lab">Run</span><div>
+      <div class="seg"><button id="filmPlay" aria-pressed="false">Play</button></div>
+      <div class="read" id="filmRead"></div>
+      <p class="note" id="filmNote"></p>
+    </div></div>
     <div class="r" id="benchGlass" hidden><span class="lab">Runs</span><div class="seg"><button id="glassPlay" aria-pressed="false">Play</button></div></div>
     <div class="r" id="benchGobo" hidden><span class="lab">Wind</span><div class="seg"><button id="goboPlay" aria-pressed="false">Play</button><button id="goboGust">Gust</button></div></div>
     <div class="r" id="benchPf" hidden><span class="lab">Drops</span>
@@ -240,6 +245,8 @@ import { BENCH, CURVES, POST, bench as makeBench } from './bench.js';
 import { DEV_WIRES } from '../shared/devrows.js';
 import { fireBench } from './firebench.js';
 import { postBench } from './postbench.js';
+import { filmBench } from './filmbench.js';
+import { filmTrail } from '../shared/film.js';
 import { clShaftGate } from '../shared/clouds.js';
 import { PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
 
@@ -1505,7 +1512,7 @@ const B = await makeBench(gl);
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
 // The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo']], ['Weather', ['weather', 'precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire', 'noise']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'film']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo']], ['Weather', ['weather', 'precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire', 'noise']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
@@ -1539,6 +1546,7 @@ function setMode(v, t = tab) {
   if (v === 'bench') benchPanel(); else bar();
   fireShow();
   postShow();
+  filmShow();
   tags(); touch();
 }
 const plural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
@@ -1625,7 +1633,7 @@ const benchCtx = id => {
 // Compare: a toy's values on the left of the split, the knobs on the right.
 // One toy per module; null is off.
 const cmpOf = {};
-const cmpNow = () => { const m = BENCH[benchId]; return m && !m.gpu && !m.own ? cmpOf[benchId] ?? null : null; };
+const cmpNow = () => { const m = BENCH[benchId]; return m && (!m.gpu && !m.own || m.film) ? cmpOf[benchId] ?? null : null; };
 // The right side's name: the card's toy call, or the knobs.
 function rightName() {
   const m = BENCH[benchId], c = bval[benchId].call, pc = m.compare?.find(x => x[0] === cmpNow());
@@ -1655,6 +1663,7 @@ function drawBench() {
   // Plain modules have no picture.
   fireShow();
   postShow();
+  filmShow();
   if (benchId === 'plain' || BENCH[benchId]?.gpu || BENCH[benchId]?.own) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0.02, 0.02, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(view.clientWidth * dpr)), h = Math.max(1, Math.round(view.clientHeight * dpr));
@@ -1724,12 +1733,12 @@ function benchList() {
 function benchPanel() {
   bar();
   if (tab !== 'tune') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchGlass', 'benchGobo']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchFilm', 'benchGlass', 'benchGobo']) $(id).hidden = true;
     $('benchCard').replaceChildren(benchList());
     return;
   }
   if (benchId === 'plain') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchGlass', 'benchGobo']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchFilm', 'benchGlass', 'benchGobo']) $(id).hidden = true;
     $('benchCard').replaceChildren(plainCard());
     return;
   }
@@ -1740,7 +1749,7 @@ function benchPanel() {
   // Compare: pick a toy for the left of the split.
   const cmpToys = (TOYS[m.file]?.users ?? []).filter(u => ctx.can(u.id, TOYS[m.file]));
   const cmpOwn = m.compare ?? [];
-  if (!m.gpu && !m.own && (cmpToys.length || cmpOwn.length)) {
+  if ((!m.gpu && !m.own || m.film) && (cmpToys.length || cmpOwn.length)) {
     const row = document.createElement('label');
     row.className = 'row wide';
     const cur = cmpOf[benchId] ?? '';
@@ -1865,6 +1874,7 @@ function benchPanel() {
   $('benchCloud').hidden = benchId !== 'clouds';
   $('benchPf').hidden = benchId !== 'precip';
   $('benchFire').hidden = benchId !== 'fire';
+  $('benchFilm').hidden = benchId !== 'film';
   $('benchGlass').hidden = benchId !== 'glass';
   $('benchGobo').hidden = benchId !== 'gobo';
   if (benchId === 'clouds') cloudPanel();
@@ -1945,6 +1955,37 @@ function postShow() {
   if (on) P.set(bval.post3);
   P.show(on);
 }
+// Film loads on first open; its loop runs only on Play, while Film is open.
+/** @type {Awaited<ReturnType<typeof filmBench>> | undefined} */
+let FB, filmLoad = null, filmSize = '', filmDrawn = null;
+function filmRead() {
+  const v = bval.film, n = (x, d) => `<b>${x.toFixed(d)}</b>`;
+  $('filmRead').innerHTML = [`frame ${n(1000 / v.fps, 1)} ms`, `trail ${n(filmTrail(v.blend), 0)} frames`, ...(filmDrawn == null ? [] : [`drawn ${n(filmDrawn, 1)} fps`])].map(t => `<span>${t}</span>`).join('');
+}
+function filmShow() {
+  const on = mode === 'bench' && benchId === 'film';
+  if (on && !filmLoad) {
+    $('filmNote').textContent = 'Loading three.js 0.186.1 on WebGPU…';
+    filmLoad = filmBench(cv, r => { filmDrawn = r.drawn; filmRead(); }).then(f => {
+      FB = f;
+      $('filmNote').textContent = f ? '' : 'Film needs WebGPU. This browser has none.';
+      if (!f) return;
+      filmSize = '';
+      if (!reducedMotion.matches) f.play(true);
+      filmButton();
+      filmShow();
+    }).catch(e => { $('filmNote').textContent = 'Film did not load: ' + e.message; });
+  }
+  if (on) filmRead();
+  if (!FB) return;
+  const s = `${view.clientWidth}x${view.clientHeight}`;
+  if (on && s !== filmSize) { filmSize = s; FB.size(view.clientWidth, view.clientHeight); }
+  // A toy's Load changes bval, so each draw passes the values on.
+  if (on) { const cmp = cmpNow(); FB.set(bval.film, cmp ? BENCH.film.compare.find(c => c[0] === cmp)?.[2] ?? null : null, split); }
+  FB.show(on);
+}
+function filmButton() { $('filmPlay').textContent = FB?.playing ? 'Pause' : 'Play'; $('filmPlay').setAttribute('aria-pressed', String(!!FB?.playing)); }
+$('filmPlay').addEventListener('click', () => { if (!FB) return; FB.play(!FB.playing); if (!FB.playing) filmDrawn = null; filmButton(); filmRead(); });
 function fireButton() { $('firePlay').textContent = F?.playing ? 'Pause' : 'Play'; $('firePlay').setAttribute('aria-pressed', String(!!F?.playing)); }
 $('firePlay').addEventListener('click', () => { if (!F) return; F.play(!F.playing); fireButton(); });
 $('fireClear').addEventListener('click', () => F?.clear());

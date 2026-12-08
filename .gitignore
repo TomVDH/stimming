@@ -58,6 +58,8 @@ __pycache__/
 /shared/three-post.js
 /shared/probecam.js
 /shared/probecam-tsl.js
+/shared/film.js
+/shared/film-tsl.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js

@@ -16,6 +16,8 @@
     "three-post.ts",
     "probecam.ts",
     "probecam-tsl.ts",
+    "film.ts",
+    "film-tsl.ts",
     "catalog/*.ts",
     "types/*.d.ts",
     "../tests/shell-types.ts"
