@@ -47,6 +47,10 @@
   .name { font: 700 15px/1.2 "B612", sans-serif; }
   .note { grid-column: 1 / -1; color: var(--muted); margin-top: -4px; }
   .mode { color: var(--ink); text-underline-offset: 3px; }
+  /* Mono: a brightness boost, set by the slider (Tom, 2026-12-08: "a lot are too dark"). */
+  body.mono svg { filter: brightness(var(--boost, 1)); }
+  .boost { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .boost input { width: 140px; accent-color: var(--ink); }
 </style>
 </head>
 <body>
@@ -389,6 +393,19 @@ const ALL = GROUPS.flatMap(g => g[1]);
 document.getElementById('tray').innerHTML = ALL.map(id => `<div class="tile">${drawing(id, 72)}<span>${NAMES[id]}</span></div>`).join('');
 document.getElementById('chips').innerHTML = ALL.map(id => `<span class="chip">${drawing(id, 18)}${NAMES[id]}</span>`).join('');
 document.getElementById('groups').innerHTML = GROUPS.map(([title, ids]) => `<h2>${title}</h2><div class="grid">${ids.map(id => `<article class="card"><div class="hero">${drawing(id, 320)}</div><div class="meta"><div class="tile">${drawing(id, 72)}</div><span class="chip">${drawing(id, 18)}${NAMES[id]}</span><span></span><div class="note">${O[id].note}</div></div></article>`).join('')}</div>`).join('');
+
+// Mono's brightness boost: one value, kept in the browser, shared by every sheet and the master sheet.
+if (MONO) {
+  document.body.classList.add('mono');
+  const key = 'stim.spaceSheet.boost', set = v => { document.documentElement.style.setProperty('--boost', v); out.textContent = `\u00d7${(+v).toFixed(2)}`; };
+  const p = document.querySelector('.key'), box = document.createElement('label');
+  box.className = 'boost'; box.innerHTML = 'Boost <input type="range" min="1" max="3" step="0.05"> <output></output>';
+  p.after(box);
+  const input = box.querySelector('input'), out = box.querySelector('output');
+  input.value = localStorage.getItem(key) ?? '1.6'; set(input.value);
+  input.addEventListener('input', () => { set(input.value); localStorage.setItem(key, input.value); });
+  addEventListener('storage', e => { if (e.key === key && e.newValue) { input.value = e.newValue; set(e.newValue); } });
+}
 </script>
 </body>
 </html>

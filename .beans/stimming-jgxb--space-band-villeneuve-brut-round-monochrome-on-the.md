@@ -35,3 +35,7 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 ## Master sheet (Tom, 2026-12-08: "lets also have a master sheet which loads all three toys")
 
 - [x] starchart/space-sheet.html: the three sheets in one page, one view switch for all
+
+## Mono boost (Tom, 2026-12-08: "give a slider for brightness boost when on mono bc a lot are too dark")
+
+- [x] A Boost slider (x1 to x3, default x1.6) in Mono on each sheet and on the master sheet; one value kept in the browser
