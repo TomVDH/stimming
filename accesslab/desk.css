@@ -65,6 +65,13 @@ body { font: 400 var(--fs-body)/1.4 var(--sans); -webkit-font-smoothing: antiali
 body > main { max-width: 2400px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
 body > main > * { min-width: 0; }
 
+/* ---------- Bench: picture left, a 340 px knob aside right; on a phone, picture on top ---------- */
+.bench { padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto auto minmax(0, 1fr); }
+.bench > .top, .bench > .facts { grid-column: 1 / -1; padding-inline: clamp(16px, 2.5vw, 48px); }
+.bench > .facts { padding-block: 10px; border-bottom: 1px solid var(--line); }
+.bench > aside { overflow: auto; border-left: 1px solid var(--line); }
+@media (max-width: 760px) { .bench { grid-template-columns: 1fr; grid-template-rows: auto auto 55vh auto; } .bench > aside { border-left: 0; border-top: 1px solid var(--line); } }
+
 /* ---------- Bar v3 words: no boxes, slab caps, a slash between groups ---------- */
 .bar { display: flex; flex-wrap: wrap; align-items: center; margin-left: -11px; font: 800 var(--fs-control)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
 .sl { color: var(--muted); padding: 0 6px; font-weight: 500; }

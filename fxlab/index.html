@@ -15,10 +15,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { padding: 0; font: 500 14px/1.35 var(--sans); }
-body { display: grid; grid-template-columns: 1fr 360px; grid-template-rows: auto auto minmax(0, 1fr); }
-/* The desk's bar and facts line span both columns. */
-body > .top, body > .facts { grid-column: 1 / -1; padding-inline: clamp(16px, 2.5vw, 48px); }
-body > .facts { padding-block: 10px; border-bottom: 1px solid var(--line); }
+/* The Bench grid (picture left, knob aside right) is a kit part: desk.css .bench. */
 .facts b { color: var(--fg); font-weight: 800; }
 .toy small { margin-left: 2px; }
 .who [data-step][hidden] { display: none; }
@@ -30,7 +27,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .side.a { left: 12px; } .side.b { right: 12px; }
 .split { position: absolute; top: 0; bottom: 0; width: 22px; margin-left: -11px; cursor: ew-resize; touch-action: none; }
 .split::after { content: ''; position: absolute; top: 0; bottom: 0; left: 10px; width: 2px; background: oklch(1 0 0 / 0.55); }
-aside { overflow: auto; border-left: 1px solid var(--line); padding: 8px 18px 24px; }
+aside { padding: 8px 18px 24px; }
 h1 { margin: 0 0 8px; font: 800 20px/1 "B612", var(--sans); letter-spacing: -0.01em; }
 h2 { margin: 20px 0 8px; font: 800 11px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 p.note { color: var(--muted); margin: 0 0 6px; }
@@ -117,7 +114,6 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 .ex output { text-align: right; color: var(--muted); font: 500 11px/1 var(--slab); }
 .skip { padding: 6px 0 6px 118px; border-bottom: 1px solid var(--line); font: 500 10.5px/1.4 var(--slab); color: var(--warn); }
 [hidden] { display: none !important; }
-@media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: auto auto 55vh auto; } aside { border-left: 0; border-top: 1px solid var(--line); } }
 </style>
 <script type="importmap">
 {
@@ -141,7 +137,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 }
 </script>
 </head>
-<body>
+<body class="bench">
 <!-- One bar, as on the toy desk: the module and its steps, the modes, then More. -->
 <header class="top">
   <div class="who">
