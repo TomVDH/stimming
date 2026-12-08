@@ -198,6 +198,8 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <div class="read" id="filmRead"></div>
       <p class="note" id="filmNote"></p>
     </div></div>
+    <div class="r" data-film hidden><span class="lab">Medium</span><div class="seg" id="filmMedium"></div></div>
+    <div class="r" data-film hidden><span class="lab">Format</span><div class="seg" id="filmFormat"></div></div>
     <div class="r" data-film hidden><span class="lab">Rate</span><div class="seg" id="filmFps"></div></div>
     <div class="r" data-film hidden><span class="lab">Angle</span><div class="seg" id="filmAngle"></div></div>
     <div class="r" data-film hidden><span class="lab">Extra</span><div class="seg" id="filmSw"></div></div>
@@ -253,7 +255,7 @@ import { BENCH, CURVES, POST, bench as makeBench } from './bench.js';
 import { DEV_WIRES } from '../shared/devrows.js';
 import { fireBench } from './firebench.js';
 import { postBench } from './postbench.js';
-import { filmBench, exposure } from './filmbench.js';
+import { filmBench, exposure, FORMATS, formatOf, lensFor, fullFrame } from './filmbench.js';
 import { probeBench } from './probebench.js';
 import { filmTrail } from '../shared/film.js';
 import { clShaftGate } from '../shared/clouds.js';
@@ -1613,7 +1615,7 @@ bval.noise.call = 'all';
 bval.gobo.call = 'shadow';
 bval.precip.call = 'snow';
 bval.probe.call = 'off'; bval.probe.filter = 'off';
-Object.assign(bval.film, { call: 'sweep', expose: false, pulldown: false, oblur: false, traa: false });
+Object.assign(bval.film, { call: 'sweep', medium: 'analog', format: 's35', expose: false, pulldown: false, oblur: false, traa: false });
 // A call sets the module's call; a preset card also loads that call's values.
 const pickCall = k => { bval[benchId].call = k; Object.assign(bval[benchId], BENCH[benchId].presets?.[k]); benchPanel(); touch(); };
 // Semantic values live per call; the roots stay in bval[id].
@@ -1997,6 +1999,8 @@ function filmRead() {
     tip(`trail ${n(filmTrail(v.blend), 0)} frames`, 'Frames until the blend\'s trail fades under 5 %'),
     tip(`shutter ${n(v.shutter * 360, 0)}°`, 'The shutter angle'),
     tip(`open ${open}`, 'How long the shutter stays open: angle ÷ 360 ÷ frame rate'),
+    tip(`view ${n(viewOf(v), 0)}°`, 'What the lens takes in, side to side'),
+    tip(`lens ${n(fullFrame(v.format, v.focal), 0)} mm`, 'The lens on full frame that sees the same'),
     ...(v.expose ? [tip(`${n(stops, 1)} stops`, 'Light against a 180° shutter')] : []),
     ...(filmDrawn == null ? [] : [tip(`drawn ${n(filmDrawn, 1)} fps`, 'Film frames drawn each second, measured')]),
   ].join('');
@@ -2004,6 +2008,33 @@ function filmRead() {
   for (const b of $('filmFps').children) on(b, +b.dataset.v === v.fps);
   for (const b of $('filmAngle').children) on(b, Math.abs(+b.dataset.v - v.shutter * 360) < 0.5);
   for (const b of $('filmSw').children) on(b, !!v[b.dataset.k]);
+  for (const b of $('filmMedium').children) on(b, b.dataset.v === v.medium);
+  filmFormats();
+}
+// The view side to side, as three's camera works it out: the gate's long side takes filmGauge.
+function viewOf(v) {
+  const a = view.clientWidth / Math.max(1, view.clientHeight), g = formatOf(v.format)[2];
+  const vv = 2 * Math.atan(g / Math.max(a, 1) / 2 / v.focal);
+  return 2 * Math.atan(Math.tan(vv / 2) * a) * 180 / Math.PI;
+}
+// Medium: the lens stays; the gate or sensor, and its rows, change.
+$('filmMedium').replaceChildren(...[
+  ['analog', 'Analog', 'Film: grain, halation, gate weave and flicker; a rotary shutter takes the whole frame at once.'],
+  ['digital', 'Digital', 'A sensor: noise in the shadows, and a rolling shutter that reads the rows top to bottom.'],
+].map(([k, l, t]) => filmChip(l, { v: k }, () => {
+  if (bval.film.medium === k) return;
+  const f = k === 'digital' ? 'ff' : 's35';
+  Object.assign(bval.film, { medium: k, format: f, focal: lensFor(f) });
+}, t)));
+// Format: the medium's gates or sensors; each picks a lens with the same view.
+const FORMAT_TIP = { s8: 'Home movies: a tiny gate, big grain', 16: 'Documentary and TV film', s35: 'Cinema', phone: 'A small sensor: more noise', apsc: 'Most system cameras', ff: 'The 35 mm still frame: least noise' };
+function filmFormats() {
+  const v = bval.film, list = FORMATS[v.medium === 'digital' ? 'digital' : 'analog'];
+  if ($('filmFormat').dataset.m !== v.medium) {
+    $('filmFormat').dataset.m = v.medium;
+    $('filmFormat').replaceChildren(...list.map(([id, name, mm]) => filmChip(name, { v: id }, () => { Object.assign(bval.film, { format: id, focal: lensFor(id) }); }, `${FORMAT_TIP[id]}. ${mm} mm wide.`)));
+  }
+  for (const b of $('filmFormat').children) b.setAttribute('aria-pressed', String(b.dataset.v === v.format));
 }
 // Frame rates: hand-cranked Super 8, animation on twos, cinema, PAL, video, the screen.
 const FPS_TIP = { 8: 'Hand-cranked Super 8', 12: 'Animation on twos', 24: 'Cinema', 25: 'PAL television', 30: 'Video', 60: 'Smooth video and games' };
@@ -2034,13 +2065,13 @@ function filmShow() {
     $('filmNote').textContent = 'Loading three.js 0.186.1 on WebGPU…';
     filmLoad = filmBench(cv, r => { filmDrawn = r.drawn; filmRead(); }).then(f => {
       FB = f;
-      $('filmNote').textContent = f ? '' : 'Film needs WebGPU. This browser has none.';
+      $('filmNote').textContent = f ? '' : 'Camera needs WebGPU. This browser has none.';
       if (!f) return;
       filmSize = '';
       if (!reducedMotion.matches) f.play(true);
       filmButton();
       filmShow();
-    }).catch(e => { $('filmNote').textContent = 'Film did not load: ' + e.message; });
+    }).catch(e => { $('filmNote').textContent = 'Camera did not load: ' + e.message; });
   }
   if (on) filmRead();
   if (!FB) return;

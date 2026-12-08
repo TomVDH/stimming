@@ -1,0 +1,23 @@
+---
+# stimming-mai9
+title: 'Camera card: Analog / Digital, grain, noise, halation'
+status: in-progress
+type: task
+priority: normal
+tags:
+    - strand:fx
+    - lane:claude
+    - score:14
+created_at: 2026-12-08T07:32:06Z
+updated_at: 2026-12-08T07:32:06Z
+parent: stimming-h0i6
+---
+
+Tom, 2026-12-08: "why not merge? can't we have a toggle between digital / analog -- optics are the same for either no??"; then "do it". Film shutter and the Lens and stock card become one Camera card.
+
+- [x] Rename Film shutter to Camera (card, docs)
+- [x] Medium row: Analog shows Film rows (Grain, Halation, Gate weave, Flicker), Digital shows Sensor rows (Noise, Rolling shutter)
+- [x] Grain: soft noise clumps, new each frame, strongest in mid-tones, bigger on a small gate
+- [x] Noise: one-pixel colour speckle, strongest in shadows, more on a small sensor
+- [x] Halation: a red rim round bright things
+- [ ] Tom looks

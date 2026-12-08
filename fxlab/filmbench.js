@@ -1,7 +1,8 @@
-// FX lab's Film shutter card: shared/film.js on its own WebGPU canvas.
+// FX lab's Camera card: shared/film.js on its own WebGPU canvas.
 // The page maps three 0.186.1 in a scope, apart from the bench's three 0.170.
 // Two Films read one frame: the left of the split runs a look, the right runs the knobs.
-// The knobs side then runs the gate: rolling shutter, weave, flicker, exposure, Bulb.
+// The knobs side then runs the gate: rolling shutter, weave, flicker, exposure, Bulb;
+// then the finish as it shows: halation and grain on film, noise on a sensor.
 import { FILM, filmDue } from '../shared/film.js';
 import { makeFilm } from '../shared/film-tsl.js';
 import { oklchRgb } from '../shared/stim.js';
@@ -14,13 +15,28 @@ const ROWS = [-4, -7, -11, -16, -22, -30, -40], SIDES = [-5.5, -2.8, 2.8, 5.5];
 const TURN = 55, STRAFE = 3, SLIDE = 6, RING = 11, PERIOD = 14, DEG = Math.PI / 180;
 // The car crosses 32 m on wheels of 0.32 m.
 const LANE = 16, TYRE = 0.32;
+/**
+ * Formats by medium (Tom, 2026-12-08: "can't we have a toggle between digital / analog -- optics are the same for either").
+ * id, name, width of the gate or sensor in mm, grain or noise scale. A small gate has big grain; a small sensor, more noise.
+ * @type {Record<'analog' | 'digital', [string, string, number, number][]>}
+ */
+export const FORMATS = {
+  analog: [['s8', 'Super 8', 5.79, 2.4], ['16', '16 mm', 10.26, 1.6], ['s35', '35 mm', 24.89, 1]],
+  digital: [['phone', 'Phone', 9.8, 1.8], ['apsc', 'APS-C', 23.5, 1], ['ff', 'Full frame', 36, 0.7]],
+};
+/** The format by id, 35 mm when unknown. */
+export const formatOf = id => [...FORMATS.analog, ...FORMATS.digital].find(f => f[0] === id) ?? FORMATS.analog[2];
+/** A lens that gives each format the view of a 28 mm lens on full frame, to the half mm. */
+export const lensFor = id => Math.round(28 * formatOf(id)[2] / 36 * 2) / 2;
+/** The lens's focal length on full frame with the same view. */
+export const fullFrame = (id, mm) => mm * 36 / formatOf(id)[2];
 /** A triangle wave from -a to a: p is the distance run, so its slope is 1. */
 const tri = (p, a) => { const f = ((p % (4 * a)) + 4 * a) % (4 * a); return f < 2 * a ? f - a : 3 * a - f; };
 // Pulldown counts the screen in 60 Hz ticks.
 const HZ = 60;
 
 /**
- * Builds the Film shutter card on a new canvas, placed after the bench canvas.
+ * Builds the Camera card on a new canvas, placed after the bench canvas.
  * Resolves to null when the browser has no WebGPU.
  * @param {HTMLElement} after
  * @param {(r: { drawn: number }) => void} [onRead] Called twice a second while it plays.
@@ -135,21 +151,52 @@ export async function filmBench(after, onRead) {
   let gk = 0, gateOn = false;
   // The split: pixels left of it take the A look, the rest take the knobs.
   const cut = TSL.uniform(0);
-  const both = new THREE.RenderPipeline(renderer, vec4(TSL.mix(gateShown.sample(uv()).rgb, A.shown.sample(uv()).rgb, TSL.step(uv().x, cut)), 1));
+  const seed = uniform(0), res = uniform(new THREE.Vector2(1, 1)), grainK = uniform(0), grainPx = uniform(1), noiseK = uniform(0);
+  const haloK = uniform(0), haloR = uniform(new THREE.Vector2());
+  const hash = p => TSL.fract(TSL.sin(TSL.dot(p, TSL.vec2(12.9898, 78.233))).mul(43758.5453));
+  // The finish, on the knobs side: light first (halation), then the medium's own speckle.
+  const finish = Fn(() => {
+    const u = uv();
+    let c = gateShown.sample(u).rgb;
+    // Halation: light through the film bounces off its back and comes back red, round bright things.
+    let h = TSL.vec3(0);
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6, r = i % 2 ? 1 : 0.55;
+      h = h.add(max(gateShown.sample(u.add(TSL.vec2(Math.cos(a) * r, Math.sin(a) * r).mul(haloR))).rgb.sub(0.62), 0));
+    }
+    // Only the spread past the pixel's own light shows: a red rim round bright things, not a red cast on them.
+    const rim = max(TSL.dot(h, TSL.vec3(0.33)).div(12).sub(TSL.dot(max(c.sub(0.62), 0), TSL.vec3(0.33))), 0);
+    c = c.add(TSL.vec3(1, 0.3, 0.12).mul(rim).mul(haloK).mul(4));
+    const L = TSL.dot(c, TSL.vec3(0.2126, 0.7152, 0.0722)).clamp(0, 1);
+    const px = u.mul(res);
+    // Film grain: soft clumps, new each frame, strongest in the mid-tones.
+    const g = TSL.mx_noise_float(TSL.vec3(px.div(grainPx), seed));
+    c = c.add(g.mul(grainK).mul(0.16).mul(L.mul(L.oneMinus()).mul(2.8).add(0.3)));
+    // Sensor noise: one pixel each, in colour, strongest in the shadows.
+    const q = TSL.floor(px).add(seed.mul(37));
+    const n = TSL.vec3(hash(q), hash(q.add(17.3)), hash(q.add(41.9))).sub(0.5);
+    c = c.add(n.mul(noiseK).mul(0.3).mul(L.oneMinus().pow(2).mul(0.85).add(0.15)));
+    return max(c, 0);
+  })();
+  const both = new THREE.RenderPipeline(renderer, vec4(TSL.mix(finish, A.shown.sample(uv()).rgb, TSL.step(uv().x, cut)), 1));
   both.outputColorTransform = false;
   const buf = new THREE.Vector2();
   const gate = () => {
     renderer.getDrawingBufferSize(buf);
     for (const t of gates) if (t.width !== buf.x || t.height !== buf.y) { t.setSize(buf.x, buf.y); gateOn = false; }
     // Weave drifts, flicker jumps: a new draw each film frame, eased a little.
-    const px = gw.weave / Math.max(1, buf.x / renderer.getPixelRatio()), flicker = gw.flicker / 100;
+    // Weave and flicker are film's; a rolling shutter is a sensor's.
+    const film = gw.medium !== 'digital';
+    const px = (film ? gw.weave : 0) / Math.max(1, buf.x / renderer.getPixelRatio()), flicker = film ? gw.flicker / 100 : 0;
     wx = wx * 0.55 + (Math.random() * 2 - 1) * px;
     wy = wy * 0.55 + (Math.random() * 2 - 1) * px * 0.6 * buf.x / buf.y;
     weave.value.set(wx, wy);
     fl = fl * 0.3 + (Math.random() * 2 - 1) * flicker;
     gain.value = exposure(gw) * (1 + fl);
     // Roll in ms is a share of the frame; Bulb in s keeps 5 % of a light after that long.
-    roll.value = gw.roll * look.fps / 1000;
+    roll.value = film ? 0 : gw.roll * look.fps / 1000;
+    seed.value = Math.random() * 100;
+    finishSet();
     keep.value = gateOn && gw.bulb > 0 ? 0.05 ** (1 / (gw.bulb * look.fps)) : 0;
     gateLast.value = gates[gk ^ 1].texture;
     renderer.setRenderTarget(gates[gk]);
@@ -163,13 +210,14 @@ export async function filmBench(after, onRead) {
   /**
    * The knobs in their own units: shutter a share of the frame, blend a share, roll ms, bulb s, weave px,
    * flicker %, pan, sweep and orbit degrees a second, track m/s, car km/h, wheel turns a second.
-   * call is the move: pan, sweep, track, orbit, still or hand.
-   * @typedef {{ call: string, fps: number, blend: number, shutter: number, roll: number, bulb: number, weave: number, flicker: number,
+   * call is the move: pan, sweep, track, orbit, still or hand. medium is analog or digital; format an id in FORMATS;
+   * focal mm; grain, halation and noise %.
+   * @typedef {{ call: string, medium: string, format: string, focal: number, grain: number, halation: number, noise: number, fps: number, blend: number, shutter: number, roll: number, bulb: number, weave: number, flicker: number,
    *   pan: number, sweep: number, track: number, orbit: number, scene: number, car: number, wheel: number,
    *   expose: boolean, pulldown: boolean, oblur: boolean, traa: boolean }} Knobs
    */
   /** @type {Knobs} */
-  let gw = { ...FILM, call: 'sweep', roll: 0, bulb: 0, weave: 0, flicker: 0, pan: 30, sweep: 25, track: 3, orbit: 12, scene: 1, car: 32, wheel: 2.9, expose: false, pulldown: false, oblur: false, traa: false };
+  let gw = { ...FILM, call: 'sweep', medium: 'analog', format: 's35', focal: lensFor('s35'), grain: 25, halation: 20, noise: 15, roll: 0, bulb: 0, weave: 0, flicker: 0, pan: 30, sweep: 25, track: 3, orbit: 12, scene: 1, car: 32, wheel: 2.9, expose: false, pulldown: false, oblur: false, traa: false };
   let look = { ...FILM }, versus = null, at = 0, lastA = 0, lastB = 0, wx = 0, wy = 0, fl = 0;
   let raf = 0, playing = false, shown = false, lastNow = 0, drawn = 0, since = 0, held = 0, frames = 0, mode = '';
   // Each clock runs in its own units, so a new speed never jumps the picture.
@@ -264,6 +312,21 @@ export async function filmBench(after, onRead) {
     if (!playing && shown) draw(performance.now());
   });
   for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => { grab = null; });
+  // The lens: the gate or sensor's width, and the focal length on it.
+  const lens = () => {
+    camera.filmGauge = formatOf(gw.format)[2];
+    camera.setFocalLength(gw.focal);
+  };
+  const finishSet = () => {
+    renderer.getDrawingBufferSize(buf);
+    const film = gw.medium !== 'digital', f = formatOf(gw.format), pr = renderer.getPixelRatio();
+    res.value.set(buf.x, buf.y);
+    grainK.value = film ? gw.grain / 100 : 0;
+    grainPx.value = f[3] * 1.3 * pr;
+    noiseK.value = film ? 0 : gw.noise / 100 * f[3];
+    haloK.value = film ? gw.halation / 100 : 0;
+    haloR.value.set(7 * pr / Math.max(1, buf.x), 7 * pr / Math.max(1, buf.y));
+  };
   const kick = () => { if (!raf && playing && shown && !document.hidden) raf = requestAnimationFrame(run); };
   const fresh = () => { A.reset(); B.reset(); gateOn = false; held = 0; frames = 0; };
   // A held frame must not trail into the next one, and a pause keeps the last frame.
@@ -276,7 +339,8 @@ export async function filmBench(after, onRead) {
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / (w * h))));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      lens();
+      finishSet();
       still();
     },
     /**
@@ -287,6 +351,8 @@ export async function filmBench(after, onRead) {
      */
     set(v, vs, split) {
       gw = { ...gw, ...v };
+      lens();
+      finishSet();
       canvas.style.cursor = gw.call === 'hand' ? 'grab' : '';
       canvas.style.touchAction = gw.call === 'hand' ? 'none' : '';
       look = { fps: v.fps, blend: v.blend, shutter: v.oblur ? 0 : v.shutter };

@@ -34,6 +34,9 @@ const bare = mod => DEV_ROWS[mod].rows.map(([k, l, lo, hi, st, d, , c]) => (c ? 
 const row = (mod, key) => bare(mod).find(([k]) => k === key);
 // Drops at a kind's count 1; snow's 1.5 gives the card's first 6000.
 const PF_N = 4000;
+// The Camera card's rows that belong to one medium.
+const FILM_ONLY = new Set(['grain', 'halation', 'weave', 'flicker']), SENSOR_ONLY = new Set(['noise', 'roll']);
+
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
@@ -87,12 +90,19 @@ export const BENCH = {
   // Shutter and Frame blend keep Film's units and show as degrees and %; the card's own knobs are in their units.
   // Move picks the camera's path; each path has its own speed. Scene speed runs the car, ball and wheel.
   // The switches (Expose, Pulldown, Object blur, TRAA) are buttons on the card's Extra row.
-  film: { name: 'Film shutter', file: 'film.js', gpu: true, film: true, compare: [['planetarium', 'Planetarium', { ...FILM }, 'Knobs']],
+  // Camera (Tom, 2026-12-08: "why not merge?"): Medium and Format are rows above; the lens is the same for both media,
+  // grain, halation, weave and flicker show on film, sensor noise and rolling shutter on a sensor.
+  film: { name: 'Camera', file: 'film.js', gpu: true, film: true, compare: [['planetarium', 'Planetarium', { ...FILM }, 'Knobs']],
     callLabel: 'Move', calls: [['pan', 'Pan'], ['sweep', 'Sweep'], ['track', 'Track'], ['orbit', 'Orbit'], ['still', 'Still'], ['hand', 'Hand (drag)']],
-    units: { shutter: [360, '°', 0], blend: [100, '%', 0], roll: [1, ' ms', 1], bulb: [1, ' s', 1], weave: [1, ' px', 1], flicker: [1, '%', 0],
+    hide: (k, v) => (v.medium === 'digital' ? FILM_ONLY.has(k) : SENSOR_ONLY.has(k)),
+    units: { focal: [1, ' mm', 1], grain: [1, '%', 0], halation: [1, '%', 0], noise: [1, '%', 0], shutter: [360, '°', 0], blend: [100, '%', 0], roll: [1, ' ms', 1], bulb: [1, ' s', 1], weave: [1, ' px', 1], flicker: [1, '%', 0],
       pan: [1, '°/s', 0], sweep: [1, '°/s', 0], track: [1, ' m/s', 1], orbit: [1, '°/s', 0], scene: [1, '×', 2], car: [1, ' km/h', 0], wheel: [1, '/s', 1], fps: [1, ' fps', 0] },
     // Tooltips (Tom, 2026-12-08: "quick tool tips for the controls for film shutter").
     tips: {
+      focal: 'The lens. On a smaller gate or sensor the same lens sees less: Format picks a lens with the same view.',
+      grain: 'Film grain: soft clumps, new each frame, strongest in the mid-tones. Bigger on a smaller gate.',
+      halation: 'Light bounces off the back of the film and comes back red, round bright things.',
+      noise: 'Sensor noise: colour speckle, strongest in the shadows. More on a smaller sensor.',
       fps: 'Frames the camera takes each second. 24 is cinema, 12 is animation on twos, 8 is hand-cranked.',
       shutter: 'How long the shutter stays open in each frame, as an angle. 180° is film\'s standard; wider smears more.',
       blend: 'How much of the last frame stays in the new one: a soft trail.',
@@ -111,14 +121,18 @@ export const BENCH = {
       track: 'Slides sideways past the pillars.', orbit: 'Circles the wheel.',
       still: 'The camera holds; only the scene moves.', hand: 'Drag the picture to turn the camera.',
     },
-    groups: [['Shutter', 'fps'], ['Gate', 'weave'], ['Camera', ['pan', 'sweep', 'track', 'orbit']], ['Scene', 'scene']], knobs: [
+    groups: [['Shutter', 'fps'], ['Lens', 'focal'], ['Film', 'grain'], ['Sensor', 'noise'], ['Camera', ['pan', 'sweep', 'track', 'orbit']], ['Scene', 'scene']], knobs: [
     ['fps', 'Frame rate', 6, FILM_RANGE.fps[1], 1, FILM.fps],
     ['shutter', 'Shutter', ...FILM_RANGE.shutter, 1 / 360, FILM.shutter],
     ['blend', 'Frame blend', ...FILM_RANGE.blend, 0.01, FILM.blend],
-    ['roll', 'Rolling shutter', 0, 40, 0.5, 0],
     ['bulb', 'Bulb', 0, 4, 0.1, 0],
+    ['focal', 'Focal length', 2, 200, 0.5, 19.5],
+    ['grain', 'Grain', 0, 100, 1, 25],
+    ['halation', 'Halation', 0, 100, 1, 20],
     ['weave', 'Gate weave', 0, 4, 0.1, 0],
     ['flicker', 'Flicker', 0, 30, 1, 0],
+    ['noise', 'Noise', 0, 100, 1, 15],
+    ['roll', 'Rolling shutter', 0, 40, 0.5, 8],
     ['pan', 'Camera speed', 0, 120, 1, 30, undefined, 'pan'],
     ['sweep', 'Camera speed', 0, 120, 1, 25, undefined, 'sweep'],
     ['track', 'Camera speed', 0, 10, 0.1, 3, undefined, 'track'],

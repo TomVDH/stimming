@@ -1,6 +1,6 @@
 ---
 # stimming-ellw
-title: 'Lens and stock card: tone curve, exposure and white balance'
+title: 'Camera card: white balance (Digital) and a stock curve (Analog)'
 status: todo
 type: task
 priority: normal
@@ -9,7 +9,7 @@ tags:
     - lane:claude
     - score:13
 created_at: 2026-12-08T06:40:30Z
-updated_at: 2026-12-08T06:40:30Z
+updated_at: 2026-12-08T07:32:05Z
 parent: stimming-h0i6
 ---
 
@@ -18,3 +18,8 @@ Renderer tone mapping (AgX, ACES, Neutral, Reinhard, Cineon) with exposure; whit
 - [ ] Curve pick and exposure
 - [ ] Kelvin knob
 - [ ] Tom looks
+
+
+## 2026-12-08
+
+Moves onto the Camera card, by medium: Kelvin on a sensor, daylight or tungsten stock on film. Tone mapping stays with the Output card.
