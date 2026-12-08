@@ -1,6 +1,8 @@
-/* ---------- K3: Fire's fluid, a copy for Jet hover ---------- */
-// Copy of shared/fire.js. Jet hover adds jets, a solid floor, steam and sky light.
-// Each addition carries the mark "Jet hover:".
+// @ts-nocheck: the pinned TSL types are 0.170; the runtime is 0.186.1. The JSDoc below documents the API.
+/* ---------- K3: Jet exhaust, Fire's fluid with jets ---------- */
+// Moved from jethover/gas.js (Tom, 2026-12-08: "can the jet hover be brought in the shared fx").
+// A copy of shared/fire.js. Jet hover adds jets, a solid floor, steam and sky light.
+// Each addition carries the mark "Jet hover:". Jet hover is the reference.
 // Shared fire and smoke: a 3D fluid on the GPU, drawn as a lit volume.
 // Fire is the reference port. The base is the three.js webgpu_volume_fire example (MIT).
 // It needs three.js 0.186.1, WebGPURenderer on the WebGPU backend, and TSL.
@@ -8,7 +10,7 @@
 // The module imports nothing. The toy passes the namespaces that it loads:
 //   const THREE = await import('three/webgpu'), TSL = await import('three/tsl');
 //   const curl = await import('three/addons/tsl/math/curlNoise.js');
-//   const fire = createFire({ THREE, TSL, curl, renderer });
+//   const fire = createJet({ THREE, TSL, curl, renderer });
 //   fire.setEmitters(points);            // flat x, y, z, in emitter space
 //   const vol = fire.volume({ steps });  // after the scene and the camera
 //   scene.add(vol.mesh, vol.shadowMesh);
@@ -146,7 +148,7 @@
  * @param {FireOptions} opts
  * @returns {Fire}
  */
-export function createFire({
+export function createJet({
   THREE, TSL, curl, renderer,
   grid = [100, 100, 200], size = [12, 12, 24], center, pressure = 2,
   emitMax = 24000, sourceRadius = 1.2, gustRadius = 1.8,

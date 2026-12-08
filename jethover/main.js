@@ -9,7 +9,7 @@ import { detail } from '../shared/detail.js';
 import { HOURS, dayClock } from '../shared/daytime.js';
 import { buildScene, VEHICLES, EYE, TIMES, plateReady } from './scene.js';
 import { makePlumes, makePost } from './fx.js';
-import { createFire } from './gas.js';
+import { createJet } from '../shared/jet.js';
 import { createHeat2D } from './heat2d.js';
 import { jetSound } from './sound.js';
 mark('libs');
@@ -289,7 +289,7 @@ async function setup() {
   planeScene = new THREE.Scene();
   volLamps = [0, 1, 2, 3, 4].map(() => { const l = new THREE.PointLight(0xff7a30, 0, 40, 2); volScene.add(l); return l; });
   post = makePost({ renderer, scene: S.scene, camera, volScene, heatScene, planeScene });
-  gas = createFire({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: [96, 48, 96], size: BOX, center: CENTER, pressure: 12, emitMax: 1 });
+  gas = createJet({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: [96, 48, 96], size: BOX, center: CENTER, pressure: 12, emitMax: 1 });
   const u = gas.u;
   // No point emitters: the jets and the damp floor feed the gas.
   u.emitTemperature.value = 0;
@@ -342,7 +342,7 @@ function buildExhaust() {
   // Flight steps no pad gas, so its exhaust takes 800,000 cells.
   // The long boxes of the big craft take 1,200,000.
   const cell = Math.max(0.08, Math.cbrt(FBOX[0] * FBOX[1] * FBOX[2] / (FLY ? (V.distK > 1 ? 1200000 : 800000) : 420000)));
-  gasF = createFire({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: FBOX.map(m => Math.round(m / cell)), size: FBOX, center: FCENTER, pressure: 8, emitMax: 1, diaJets: HOT.length });
+  gasF = createJet({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: FBOX.map(m => Math.round(m / cell)), size: FBOX, center: FCENTER, pressure: 8, emitMax: 1, diaJets: HOT.length });
   const f = gasF.u, u = gas.u;
   // The bench recipe (bench.js, stage 5): Fire's fluid makes the flame and the soot.
   // No point emitter: its gas piles up at the nozzle.

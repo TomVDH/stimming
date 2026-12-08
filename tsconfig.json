@@ -40,6 +40,7 @@
     "shared/probecam-tsl.js",
     "shared/film.js",
     "shared/film-tsl.js",
+    "shared/jet.js",
     "shared/catalog/*.js"
   ]
 }

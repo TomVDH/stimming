@@ -60,6 +60,7 @@ __pycache__/
 /shared/probecam-tsl.js
 /shared/film.js
 /shared/film-tsl.js
+/shared/jet.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js

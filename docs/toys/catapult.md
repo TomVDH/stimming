@@ -22,7 +22,7 @@ Hold to run the engines up to full afterburner. Let go at full power, and the ca
 ## Rules
 
 - The toy stays apart from Jet hover (366) and Apron at night (219).
-- `gas.js` and `fx.js` are copies of Jet hover's files. Jet hover's files are the source.
+- `gas.js` and `fx.js` are copies of Jet hover's files. Jet hover's gas is now `shared/jet.js`, the source; `gas.js` is an older copy (bean `stimming-jgog` swaps it).
 - The carrier model is Tom's choice (2026-12-06). Its credit stays in `CREDITS.md` and on the credits page.
 
 ## Direction
@@ -75,7 +75,7 @@ The exhaust is Fire's fluid on the GPU, which needs WebGPU compute.
 | `shared/detail.js` | `detail` |
 <!-- /gen:shared -->
 
-`gas.js` is a copy of `jethover/gas.js`, itself a copy of `shared/fire.js` with jets added. `fx.js` is a copy of `jethover/fx.js`.
+`gas.js` is an older copy of `shared/jet.js` (Jet hover's gas until 2026-12-08), itself a copy of `shared/fire.js` with jets added. `fx.js` is a copy of `jethover/fx.js`.
 
 ## Files
 
