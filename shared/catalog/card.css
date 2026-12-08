@@ -42,27 +42,28 @@
 /* The name holds the object's colour, as the article's does. */
 /* The name takes Iosevka Term Slab 800 in caps (Tom, 2026-12-06). */
 .cat-card .c-name { color: var(--cat-acc, var(--fg)); font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: var(--c-name); font-weight: 800; line-height: 1.05; letter-spacing: 0; text-transform: uppercase; }
+/* Spacing steps: 0.25, 0.5, 1 and 1.5em. Sizes: 0.9em labels, 1em text, 1.12em values and kind. */
 /* The kind: B612 bold in sentence case, the spectral class after the bar's slash. */
-.cat-card .c-type { margin-top: 0.55em; font-family: var(--sans, "B612", sans-serif); font-size: 1.07em; font-weight: 700; line-height: 1.25; }
+.cat-card .c-type { margin-top: 0.5em; font-family: var(--sans, "B612", sans-serif); font-size: 1.12em; font-weight: 700; line-height: 1.25; }
 .cat-card .c-type::first-letter { text-transform: uppercase; }
 .cat-card .c-type i { font-style: normal; font-weight: 400; opacity: 0.6; }
-.cat-card .c-latin { margin-top: 0.2em; font-family: var(--sans, "B612", sans-serif); font-size: 1em; font-weight: 400; opacity: 0.72; }
+.cat-card .c-latin { margin-top: 0.25em; font-family: var(--sans, "B612", sans-serif); font-size: 1em; font-weight: 400; opacity: 0.72; }
 /* One left edge: no gutter; every line and chart starts at it (Tom, 2026-12-06). */
 .cat-card .c-mark { display: block; }
 /* The compare body sits level with its ratio, under the name and class. */
-.cat-card .c-tier--size { display: flex; align-items: center; gap: 0.8em; margin: 0.6em 0 0.5em; }
+.cat-card .c-tier--size { display: flex; align-items: center; gap: 1em; margin: 0.5em 0; }
 /* The constellation stands on top, over the size. */
-.cat-card > .c-mark { margin-bottom: 0.9em; }
-.cat-card .c-tier--nums { margin-top: 0.9em; }
+.cat-card > .c-mark { margin-bottom: 1em; }
+.cat-card .c-tier--nums { margin-top: 1em; }
 .cat-card .c-txt { min-width: 0; }
 /* The numbers: one line parted by space. */
 .cat-card .c-size { opacity: 0.85; }
 /* The readouts take the article's fact table (Tom, 2026-12-06: "article style"). */
 /* One readout a line: the labels in one column, the values in the next. */
-.cat-card .c-line { display: grid; grid-template-columns: max-content 1fr; align-items: baseline; column-gap: 1.8em; row-gap: 0.45em; }
+.cat-card .c-line { display: grid; grid-template-columns: max-content 1fr; align-items: baseline; column-gap: 1.2em; row-gap: 0.5em; }
 .cat-card .c-line > span { display: contents; }
 /* Label: Slab 400, first letter capital, in the label ink. */
-.cat-card .c-gl { font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: 0.95em; color: var(--label); }
+.cat-card .c-gl { font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: 0.9em; color: var(--label); }
 .cat-card .c-gl::first-letter { text-transform: uppercase; }
 /* Value: B612 700, a step larger. */
 .cat-card .c-v { font-family: var(--body); font-size: 1.12em; font-weight: 700; line-height: 1.3; }
@@ -111,7 +112,7 @@
 .cat-card .mk-obj { fill: none; stroke: oklch(1 0 0 / 0.85); stroke-width: 1.5; }
 .cat-card .mk-obj.is-arc { fill: oklch(1 0 0 / 0.05); stroke: oklch(1 0 0 / 0.9); }
 
-.cat-card .c-hint { margin-top: 1.3em; align-items: center; font-family: var(--sans, "B612", sans-serif); font-size: 0.9em; font-weight: 400; line-height: 1.2; color: var(--label); transition: opacity 0.3s ease; }
+.cat-card .c-hint { margin-top: 1.5em; align-items: center; font-family: var(--sans, "B612", sans-serif); font-size: 0.9em; font-weight: 400; line-height: 1.2; color: var(--label); transition: opacity 0.3s ease; }
 .cat-card .c-hint.is-shut { opacity: 0; clip-path: none; }
 /* The keycap: a hairline key in the object's colour, as How to play's. */
 .cat-card .c-hint kbd {
