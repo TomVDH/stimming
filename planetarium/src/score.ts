@@ -8,19 +8,27 @@ import type { Mode } from './theory.ts';
 export type PadTone = 'warm' | 'glass' | 'organ' | 'hollow' | 'air';
 export type LeadTone = 'epiano' | 'bell' | 'flute' | 'horn' | 'glock';
 export type ArpTone = 'pluck' | 'bell' | 'marimba' | 'harp' | 'kalimba';
-export type ArpPattern = 'up' | 'down' | 'updown' | 'rise';
+export type ArpPattern = 'up' | 'down' | 'updown' | 'rise' | 'cascade' | 'alberti' | 'octave' | 'pulse';
+export type BassPattern = 'hold' | 'pulse' | 'octave' | 'walk';
+export type BeatPattern = 'motorik' | 'four' | 'half' | 'heart';
+// The parts of a song; a chord may leave some out, for a build or a breakdown.
+export type Part = 'pad' | 'bass' | 'arp' | 'lead' | 'chime' | 'beat';
+export const PARTS: Part[] = ['pad', 'bass', 'arp', 'lead', 'chime', 'beat'];
 
 // A chord: its name, its length in beats, the pad's notes and the bass note in semitones over the key,
 // and the lead's notes, spread evenly over the chord; null rests.
 // roman and colour: how the lab built it (theory.ts); the engine plays pad and bass alone.
-export interface Chord { name: string; beats: number; pad: number[]; bass: number; lead?: (number | null)[]; roman?: string; colour?: string }
+// off: the parts this chord leaves out.
+export interface Chord { name: string; beats: number; pad: number[]; bass: number; lead?: (number | null)[]; roman?: string; colour?: string; off?: Part[] }
 export interface Score {
   // Beats a minute, four beats a bar; mode: how the lab reads its numerals.
   bpm: number;
   mode?: Mode;
   chords: Chord[];
   pad: { tone: PadTone; level: number; attack: number; release: number; bright: number; swell: number; width: number };
-  bass: { level: number };
+  bass: { level: number; pattern?: BassPattern };
+  // A soft drum machine: kick, snare and hats, made in code.
+  beat?: { level: number; pattern: BeatPattern };
   // per: notes a beat: 1 quarters, 2 eighths, 3 triplets, 4 sixteenths.
   arp: { level: number; tone: ArpTone; pattern: ArpPattern; per: number; oct: number; decay: number; echo: number };
   lead: { level: number; tone: LeadTone; oct: number; glide: number };
@@ -29,16 +37,24 @@ export interface Score {
   gain: number;
   norm: number;
 }
-export const MAX_CHORDS = 5;
-// Eight bars of four beats at most (Tom, 2026-12-08: 'about 8 beats / measures max').
-export const MAX_BEATS = 32;
+// Up to 24 bars of four beats (Tom, 2026-12-08: 'Up to 24 bars -- more variation'), in up to sixteen chord steps:
+// up to five chords (Tom: 'up to 5 chords'), repeated in sections that bring parts in and out.
+export const MAX_CHORDS = 16;
+export const MAX_DISTINCT = 5;
+export const MAX_BEATS = 96;
 // The engine's base level: Earth sits at the older voices' loudness over the rumble, measured K-weighted.
 const LEVEL = 0.09;
 export const PAD_TONES: Record<PadTone, string> = { warm: 'Warm: round and soft', glass: 'Glass: a clear shimmer', organ: 'Organ: pipes, steady', hollow: 'Hollow: a woody clarinet tone', air: 'Air: breath over a soft tone' };
 export const LEAD_TONES: Record<LeadTone, string> = { epiano: 'Electric piano: a struck tine', bell: 'Bell: bright, it rings away', flute: 'Flute: breathy and pure', horn: 'Horn: a soft brass swell', glock: 'Glockenspiel: small metal bars' };
 export const ARP_TONES: Record<ArpTone, string> = { pluck: 'Pluck: a short string', bell: 'Bell: glassy', marimba: 'Marimba: wooden bars', harp: 'Harp: long, warm strings', kalimba: 'Kalimba: thumb piano' };
 export const ARP_SPEEDS: Record<number, string> = { 1: 'Quarter notes: one a beat', 2: 'Eighth notes: two a beat', 3: 'Triplets: three a beat', 4: 'Sixteenth notes: four a beat' };
-export const ARP_PATTERNS: Record<ArpPattern, string> = { up: 'Up', down: 'Down', updown: 'Up and down', rise: 'Rise over two octaves' };
+export const ARP_PATTERNS: Record<ArpPattern, string> = {
+  up: 'Up', down: 'Down', updown: 'Up and down', rise: 'Rise over two octaves',
+  cascade: 'Cascade: up two octaves and back, a Vangelis piano run', alberti: 'Alberti: low, high, middle, high, as Mozart\'s left hand',
+  octave: 'Octave: root and octave, the sequencer bounce of Kraftwerk', pulse: 'Pulse: the top note repeated, a Mass Effect sequencer',
+};
+export const BASS_PATTERNS: Record<BassPattern, string> = { hold: 'Hold: one long note', pulse: 'Pulse: eighth notes on the root, motorik', octave: 'Octave: root and octave in eighths, as Kraftwerk', walk: 'Walk: root and fifth on the beats' };
+export const BEAT_PATTERNS: Record<BeatPattern, string> = { motorik: 'Motorik: the steady Krautrock drive', four: 'Four on the floor: a kick on every beat, hats between', half: 'Half time: big and slow, a film score drum', heart: 'Heartbeat: two soft kicks a bar' };
 
 // The zoom's layer gains, as Star Chart's zoom mix gives them.
 export interface Layers { low: number; mid: number; high: number; melody: number }
@@ -127,9 +143,9 @@ export function score(ac: BaseAudioContext, { t, key, s, out, os = [], from = 0,
   bus.connect(cv);
   // The layers, each with its own level and its zoom gain.
   const layer = (lvl: number) => { const z = G(1), l = G(lvl); l.connect(z).connect(bus); return { z, l }; };
-  const padL = layer(s.pad.level), bassL = layer(s.bass.level), arpL = layer(s.arp.level), leadL = layer(s.lead.level), chimeL = layer(s.chime.level);
+  const padL = layer(s.pad.level), bassL = layer(s.bass.level), arpL = layer(s.arp.level), leadL = layer(s.lead.level), chimeL = layer(s.chime.level), beatL = layer(s.beat?.level ?? 0);
   // The arpeggio's echo: two cross-fed taps, a dotted step apart, darkening each pass.
-  if (s.arp.echo > 0 && on(s.arp.level)) {
+  if (s.arp.echo > 0 && (all || s.arp.level > 0)) {
     // A dotted eighth: three quarters of a beat.
     const d = Math.min(2.9, beat * 0.75), dl = ac.createDelay(3), dr = ac.createDelay(3), fl = G(s.arp.echo), fr = G(s.arp.echo), dk = lp(2600);
     dl.delayTime.value = dr.delayTime.value = d;
@@ -179,6 +195,50 @@ export function score(ac: BaseAudioContext, { t, key, s, out, os = [], from = 0,
     osc('sine', f, a, end).connect(fl);
     osc('triangle', f * 2, a, end).connect(G(0.12)).connect(fl);
   }
+  // A short bass note, for the bass patterns.
+  function bassHit(f: number, a: number, len: number) {
+    const env = G(0), end = a + len + 0.3;
+    env.gain.setValueAtTime(0, a);
+    env.gain.linearRampToValueAtTime(0.24, a + 0.01);
+    env.gain.setTargetAtTime(0, a + len * 0.7, 0.06);
+    const fl = lp(600, 0.8);
+    fl.frequency.setValueAtTime(900, a);
+    fl.frequency.setTargetAtTime(300, a, 0.12);
+    fl.connect(env).connect(bassL.l);
+    osc('sine', f, a, end).connect(fl);
+    osc('triangle', f * 2, a, end).connect(G(0.2)).connect(fl);
+  }
+  // The drum machine: a sine kick that drops, a snare of noise and a tone, a hat of high noise.
+  function drum(kind: 'kick' | 'snare' | 'hat', a: number, vel: number) {
+    const env = G(0);
+    env.connect(beatL.l);
+    if (kind === 'kick') {
+      const o = osc('sine', 120, a, a + 0.5);
+      o.frequency.setValueAtTime(120, a);
+      o.frequency.exponentialRampToValueAtTime(42, a + 0.12);
+      o.connect(env);
+      env.gain.setValueAtTime(0.5 * vel, a);
+      env.gain.setTargetAtTime(0, a + 0.02, 0.09);
+      return;
+    }
+    const n = ac.createBufferSource(), f = ac.createBiquadFilter();
+    n.buffer = k.noise; n.loop = true;
+    f.type = kind === 'hat' ? 'highpass' : 'bandpass';
+    f.frequency.value = kind === 'hat' ? 7000 : 1800;
+    f.Q.value = kind === 'hat' ? 0.7 : 0.8;
+    src(n, a, a + 0.3).connect(f).connect(env);
+    env.gain.setValueAtTime((kind === 'hat' ? 0.09 : 0.22) * vel, a);
+    env.gain.setTargetAtTime(0, a + 0.005, kind === 'hat' ? 0.02 : 0.06);
+    if (kind === 'snare') { osc('triangle', 190, a, a + 0.2).connect(G(0.6)).connect(env); }
+  }
+  // Each pattern as a bar of hits: the beat in the bar (0 to 4), the drum, the strength.
+  const BEATS: Record<BeatPattern, [number, 'kick' | 'snare' | 'hat', number][]> = {
+    motorik: [[0, 'kick', 1], [1, 'snare', 0.8], [2, 'kick', 1], [2.5, 'kick', 0.6], [3, 'snare', 0.8], ...[0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].map(x => [x, 'hat', x % 1 ? 0.6 : 1] as [number, 'hat', number])],
+    four: [[0, 'kick', 1], [1, 'kick', 1], [2, 'kick', 1], [3, 'kick', 1], ...[0.5, 1.5, 2.5, 3.5].map(x => [x, 'hat', 1] as [number, 'hat', number])],
+    half: [[0, 'kick', 1], [2, 'snare', 1], [3.5, 'kick', 0.5], ...[0, 1, 2, 3].map(x => [x, 'hat', 0.5] as [number, 'hat', number])],
+    heart: [[0, 'kick', 0.9], [0.35, 'kick', 0.6], [2, 'kick', 0.9], [2.35, 'kick', 0.6]],
+  };
+
   // A plucked note: a quick attack, a decay, a filter that closes.
   function pluck(f: number, a: number, x: number) {
     const A = s.arp, dec = A.decay, end = a + dec * 4, env = G(0);
@@ -292,6 +352,10 @@ export function score(ac: BaseAudioContext, { t, key, s, out, os = [], from = 0,
     if (s.arp.pattern === 'down') return [...up].reverse();
     if (s.arp.pattern === 'updown') return [...up, ...up.slice(1, -1).reverse()];
     if (s.arp.pattern === 'rise') return [...up, ...up.map(n => n + 12)];
+    if (s.arp.pattern === 'cascade') { const two = [...up, ...up.map(n => n + 12)]; return [...two, ...two.slice(1, -1).reverse()]; }
+    if (s.arp.pattern === 'alberti') return up.length > 2 ? [up[0], up[up.length - 1], up[1], up[up.length - 1]] : up;
+    if (s.arp.pattern === 'octave') return [up[0], up[0] + 12];
+    if (s.arp.pattern === 'pulse') return [up[up.length - 1]];
     return up;
   }
 
@@ -302,17 +366,33 @@ export function score(ac: BaseAudioContext, { t, key, s, out, os = [], from = 0,
   function play(c: Chord, a: number, index: number) {
     const len = lenOf(c), b = a + len;
     tl.push({ t: a, index, name: c.name, len });
-    if (tl.length > 16) tl.shift();
+    if (tl.length > 32) tl.shift();
     onEvent({ t: a, chord: c.name, index, len });
-    if (on(s.pad.level)) c.pad.forEach((n, i) => padNote(st(key, n), a, b, c.pad.length > 1 ? i / (c.pad.length - 1) * 2 - 1 : 0));
-    if (on(s.bass.level)) bassNote(st(key, c.bass), a, b);
-    if (on(s.chime.level) && c.pad.length) chime(st(key, Math.max(...c.pad) + 12), a + 0.05);
-    if (on(s.arp.level) && s.arp.per > 0) {
+    const has = (p: Part, lvl: number) => on(lvl) && !c.off?.includes(p);
+    if (has('pad', s.pad.level)) c.pad.forEach((n, i) => padNote(st(key, n), a, b, c.pad.length > 1 ? i / (c.pad.length - 1) * 2 - 1 : 0));
+    if (has('bass', s.bass.level)) {
+      const bp = s.bass.pattern || 'hold', f = st(key, c.bass);
+      if (bp === 'hold') bassNote(f, a, b);
+      else {
+        // Eighths for pulse and octave; quarters for the walk, root then fifth.
+        const step = bp === 'walk' ? beat : beat / 2;
+        for (let i = 0, at = a; at < b - 0.05; i++, at += step) {
+          const m = bp === 'octave' && i % 2 ? 2 : bp === 'walk' && i % 2 ? 1.4983 : 1;
+          bassHit(f * m, at, step * 0.8);
+        }
+      }
+    }
+    if (s.beat && has('beat', s.beat.level)) {
+      const hits = BEATS[s.beat.pattern] || [];
+      for (let bar = a; bar < b - 0.05; bar += 4 * beat) for (const [x, kind, vel] of hits) { const at = bar + x * beat; if (at < b - 0.01) drum(kind, at, vel); }
+    }
+    if (has('chime', s.chime.level) && c.pad.length) chime(st(key, Math.max(...c.pad) + 12), a + 0.05);
+    if (has('arp', s.arp.level) && s.arp.per > 0) {
       // The arpeggio waits a beat, then runs on the grid.
       const ns = arpNotes(c.pad), step = beat / s.arp.per, start = a + beat;
       for (let i = 0, at = start; at < b - 0.1; i++, at += step) pluck(st(key, ns[i % ns.length]), at, ((i % ns.length) / Math.max(1, ns.length - 1)) * 1.2 - 0.6);
     }
-    if (on(s.lead.level) && c.lead?.length) {
+    if (has('lead', s.lead.level) && c.lead?.length) {
       const per = len / c.lead.length;
       c.lead.forEach((n, i) => {
         if (n === null) { lastLead = null; return; }
@@ -335,12 +415,12 @@ export function score(ac: BaseAudioContext, { t, key, s, out, os = [], from = 0,
     },
     setLayers(z: Partial<Layers>) {
       const at = ac.currentTime, set = (n: GainNode, x: number | undefined) => { if (x !== undefined) n.gain.setTargetAtTime(x, at, 0.3); };
-      set(bassL.z, z.low); set(padL.z, z.mid); set(arpL.z, z.high); set(chimeL.z, z.high); set(leadL.z, z.melody);
+      set(bassL.z, z.low); set(beatL.z, z.low); set(padL.z, z.mid); set(arpL.z, z.high); set(chimeL.z, z.high); set(leadL.z, z.melody);
     },
     // The mix, live: each part's level and the room's, as faders.
-    mix(m: Partial<Record<'pad' | 'bass' | 'arp' | 'lead' | 'chime' | 'room', number>>) {
+    mix(m: Partial<Record<Part | 'room', number>>) {
       const at = ac.currentTime, set = (n: GainNode, x: number | undefined) => { if (x !== undefined) n.gain.setTargetAtTime(x, at, 0.05); };
-      set(padL.l, m.pad); set(bassL.l, m.bass); set(arpL.l, m.arp); set(leadL.l, m.lead); set(chimeL.l, m.chime); set(wet, m.room);
+      set(padL.l, m.pad); set(bassL.l, m.bass); set(arpL.l, m.arp); set(leadL.l, m.lead); set(chimeL.l, m.chime); set(beatL.l, m.beat); set(wet, m.room);
     },
     // The chord sounding at a time.
     chordAt(at: number) { let c = tl[0]; for (const e of tl) if (e.t <= at) c = e; return c; },

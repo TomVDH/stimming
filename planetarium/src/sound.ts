@@ -1,18 +1,17 @@
 // The space rumble, ported from Star Chart: a deep surround drone.
-// Over it, each world's voice on Star Chart's choir engine; presets in voices.ts.
+// Over it, each world's song on the score engine (score.ts); songs in voices.ts.
 // Muted by default; the shell's sound button turns it on.
 // Left alone 90 s, it fades over 4 s and stops; input brings it back.
 import { audioKit, sound, whenVisible } from '../../shared/stim.js';
-// The engine runs from Star Chart's build; its types come from the source.
+// Star Chart's zoom mix sets the song's level and layers; it runs from Star Chart's build, its types from the source.
 import * as engine from '../../starchart/dist/choir.js';
 import type * as Engine from '../../starchart/src/choir.ts';
-import type { ChoirEvent, ChoirVoice } from '../../starchart/src/choir.ts';
 import type { ScoreEvent } from './score.ts';
 import { singOf, type Sing } from './voices.ts';
 import { score } from './score.ts';
 import type { WorldId } from './world/bodies.ts';
 
-const { choir, zoomAt } = engine as unknown as typeof Engine;
+const { zoomAt } = engine as unknown as typeof Engine;
 
 // Star Chart's Sun sits in A sharp; the rumble takes its root, an octave down.
 const ROOT = 233.08 / 2;
@@ -104,10 +103,9 @@ function hallOf(ac: AudioContext, out: AudioNode) {
   return inp;
 }
 
-// What plays a world: Star Chart's choir, or the score engine. Both queue ahead, take the zoom's layers, and feed a room.
-export type Singer = Pick<ChoirVoice, 'until' | 'sing' | 'setLayers' | 'voices'> & { cv: AudioNode; chordAt?: (t: number) => unknown; mix?: (m: Record<string, number>) => void };
+export type Singer = ReturnType<typeof score>;
 export type Voice = { id: WorldId; v: Singer; sing: Sing; x: GainNode; glue: GainNode; os: AudioScheduledSourceNode[]; ahead: number; timer: number };
-export interface PlayOptions { live?: boolean; fadeIn?: number; fadeOut?: number; from?: number; onEvent?: (e: ChoirEvent | ScoreEvent) => void }
+export interface PlayOptions { live?: boolean; fadeIn?: number; fadeOut?: number; from?: number; onEvent?: (e: ScoreEvent) => void }
 // The Planetarium's zoom stops, as the lab names them.
 export const STOPS: [number, string][] = [[0, 'nearest stop'], [1, 'middle'], [2, 'full view'], [3.6, '×4'], [6, '×32']];
 export const nearAt = (z: number) => at(NEAR, z);
@@ -126,7 +124,7 @@ export function mixOf(ac: AudioContext, out: AudioNode, z = 2) {
   zoom.gain.value = level;
   zoom.connect(rum).connect(g);
   rum.connect(send).connect(hall);
-  // The choir skips the echo hall: its own reverb carries it.
+  // The song skips the echo hall: its own room carries it.
   const hum = ac.createGain();
   hum.gain.value = CHOIR * dB(zoomAt(near).choir);
   hum.connect(g);
@@ -162,24 +160,22 @@ export function mixOf(ac: AudioContext, out: AudioNode, z = 2) {
       x.gain.linearRampToValueAtTime(1, t + (o.fadeIn ?? (voice ? XIN : 0.1)));
       x.connect(hum);
       const os: AudioScheduledSourceNode[] = [];
-      const v: Singer = sing.kind === 'score'
-        ? score(ac, { t, key: sing.key, s: sing.s, out: x, os, from: o.from, onEvent: o.onEvent, all: o.live })
-        : choir(ac, { t, base: sing.key * 2, p: sing.p, out: x, hall, os, live: o.live, onEvent: o.onEvent });
+      const v: Singer = score(ac, { t, key: sing.key, s: sing.s, out: x, os, from: o.from, onEvent: o.onEvent, all: o.live });
       v.setLayers(zoomAt(near));
-      // The choir queues 240 s at once. The score queues 20 s, as each note is its own nodes,
-      // and a 4 s timer keeps it ahead, so the toy's idle frames need not.
-      const ahead = sing.kind === 'score' ? 20 : o.live ? 8 : 240;
+      // The song queues 20 s ahead, as each note is its own nodes; a 4 s timer keeps it ahead,
+      // so the toy's idle frames need not.
+      const ahead = 20;
       v.sing(t + ahead);
       const glue = ac.createGain();
       glue.gain.value = GLUE;
       rum.connect(glue).connect(v.cv);
       const me: Voice = { id, v, sing, x, glue, os, ahead, timer: 0 };
-      if (sing.kind === 'score') me.timer = window.setInterval(() => { if (ac.currentTime > v.until - ahead / 2) v.sing(ac.currentTime + ahead); }, 4000);
+      me.timer = window.setInterval(() => { if (ac.currentTime > v.until - ahead / 2) v.sing(ac.currentTime + ahead); }, 4000);
       voice = me;
       return voice;
     },
     // Keeps the voice's queue ahead of the clock by `ahead` s.
-    top(ahead = voice?.ahead ?? 240) { if (voice && ac.currentTime > voice.v.until - ahead / 6) voice.v.sing(ac.currentTime + ahead); },
+    top(ahead = voice?.ahead ?? 20) { if (voice && ac.currentTime > voice.v.until - ahead / 6) voice.v.sing(ac.currentTime + ahead); },
     // The zoom: the rumble and the voice ease to it.
     zoom(zz: number) {
       const r = rumbleAt(zz), nr = nearAt(zz);
