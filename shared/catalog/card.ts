@@ -40,6 +40,10 @@ export interface CardOptions {
   compareRow?: string;
   // The chart on top of the card, at a side of S px.
   figure?: (id: string, S: number) => Element | null;
+  // A row the figure stands in instead, under that row's value (Tom, 2026-12-08); none keeps it on top.
+  figureRow?: string;
+  // 'rows' puts the size chart in the compare row's place among the readouts; the default keeps it under the name.
+  sizeAt?: 'title' | 'rows';
   // The name's colour when the fact gives none.
   ink?: () => string;
   // A mark before the name, such as a planet's symbol, in the name's colour.
@@ -112,26 +116,38 @@ export function makeCard(o: CardOptions) {
       size.append(` 1 : ${fmtRatio(c.compare)}`);
       rowS.append(chart, size);
     }
-    const stack: (HTMLElement | null)[] = [name, type, sizeOn ? rowS : null, latin];
+    const sizeInRows = sizeOn && o.sizeAt === 'rows';
+    const stack: (HTMLElement | null)[] = [name, type, sizeOn && !sizeInRows ? rowS : null, latin];
     names.append(...stack.filter((el): el is HTMLElement => !!el));
     // A stack of readouts in their notation; a quiet label names each.
     const line = h('p', 'c-line');
     for (const [k, v] of c.rows) {
-      if (k === o.compareRow && sizeOn) continue;
       const s = h('span');
       s.dataset.k = k;
-      s.append(h('span', 'c-gl', k), h('span', 'c-v', v));
+      if (k === o.compareRow && sizeOn) {
+        if (!sizeInRows) continue;
+        // The size chart as a readout: the label, then the chart and the ratio.
+        const val = h('span', 'c-v c-v--size');
+        val.append(rowS);
+        s.append(h('span', 'c-gl', k), val);
+        line.append(s);
+        continue;
+      }
+      const val = h('span', 'c-v', v);
+      // The figure stands under its row's value.
+      if (sky && k === o.figureRow) { sky.classList.add('c-mark--row'); val.append(sky); }
+      s.append(h('span', 'c-gl', k), val);
       line.append(s);
     }
     const rowN = h('div', 'c-tier c-tier--nums');
     rowN.append(line);
 
     // The figure stands on top.
-    const top: (Element | null)[] = [sky, rowA, line.childElementCount ? rowN : null];
+    const top: (Element | null)[] = [o.figureRow ? null : sky, rowA, line.childElementCount ? rowN : null];
     root.append(...top.filter((el): el is Element => !!el));
     // The charts fade in a beat after the card starts.
     for (const m of [sky, chart]) if (m && !RM.matches) { m.classList.add('is-shut'); later(() => m.classList.remove('is-shut'), 300); }
-    return { name, lines: [type, size, latin, line.childElementCount ? line : null].filter((el): el is HTMLElement => !!el) };
+    return { name, lines: [type, sizeInRows ? null : size, latin, line.childElementCount ? line : null].filter((el): el is HTMLElement => !!el) };
   }
 
   // Intro: the name flashes white, then opens; each line wipes on behind a bar.
