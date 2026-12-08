@@ -53,7 +53,7 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 ## Own colours (Tom, 2026-12-08: "do one in the full appropriate colour range you would use for any of these icons")
 
 - [x] ?tone: each brut drawing in three tones of its object's own colour from the toys' data (light, mid, dark of one hue); accents stay. On every sheet and the master sheet
-- [ ] Star Chart: 35 objects still to draw in brut after batch 2 (16 done, not 21); Deep Field: 6
+- [x] All 84 objects drawn in brut (Planetarium 24, Star Chart 51, Deep Field 9)
 - [x] Corner ticks are sheet chrome only: a drawing draws them only when the sheet sets c.frame; an exported icon never has them (Tom, 2026-12-08)
 - [x] Star Chart batch 3: Arcturus, Polaris, Hubble V1, Rigel, Mira
 - [x] Star Chart batch 4: R Leporis, Thorne-Zytkow, VY CMa, WOH G64, Stephenson 2-18
@@ -63,3 +63,6 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 - [x] Star Chart batch 8: 3C 273, Powehi, V838 Monocerotis, Quasi-star, Earendel
 - [x] Star Chart batch 9: Przybylski's star, Mothra, UHZ1, MoM-z14, Einstein Cross. Star Chart: all 51 in brut
 - [x] Deep Field batch 1: Andromeda, Pinwheel, M87, IC 1101, Cartwheel
+- [x] Deep Field batch 2: the cosmic web. Corner ticks moved to the sheet: it frames every brut drawing; no drawing draws its own
+- [ ] Polish from the pilot: the Milky Way's bar and arms, the Sombrero's bulge
+- [ ] Tom picks the colour view (own colours, Stimming's colours, white) and whether brut goes into the toys

@@ -358,6 +358,14 @@ const bframe = c => c.frame && c.lod ? [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(
 const bring = (c, x, y, rx, ry, rot, col = BW, w) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" transform="rotate(${f(rot)} ${f(x)} ${f(y)})" fill="none" stroke="${col}" stroke-width="${f4(w ?? bw(c).hair)}"/>`;
 // The pilot: one object of each kind, drawn in brut.
 const BR = {
+  // The cosmic web: galaxies strung along filaments, clusters where they meet, voids between; filaments as lines of three weights, nodes as flat diamonds.
+  web: c => { const r = rng(35), w = bw(c), nodes = [[30, 34], [64, 26], [98, 38], [22, 74], [56, 62], [94, 76], [40, 102], [76, 100], [108, 106]].map(([x, y]) => [x + (r() - 0.5) * 8, y + (r() - 0.5) * 8]);
+    const edges = new Set(); nodes.forEach((a, i) => nodes.map((b, j) => [j, Math.hypot(a[0] - b[0], a[1] - b[1])]).filter(([j]) => j !== i).sort((p, q) => p[1] - q[1]).slice(0, 3).forEach(([j]) => edges.add(i < j ? `${i}-${j}` : `${j}-${i}`)));
+    let s = '', g = '';
+    for (const e of edges) { const [i, j] = e.split('-').map(Number), [a, b] = [nodes[i], nodes[j]], mx = (a[0] + b[0]) / 2 + (r() - 0.5) * 14, my = (a[1] + b[1]) / 2 + (r() - 0.5) * 14, d = `M${f(a[0])} ${f(a[1])}Q${f(mx)} ${f(my)} ${f(b[0])} ${f(b[1])}`, k = r();
+      s += strk(d, k < 0.3 ? BW : k < 0.7 ? BG1 : BG2, k < 0.3 ? w.line : w.hair);
+      for (let q = 0; q < c.pick(0, 2, 5); q++) { const t = r(), x = (1 - t) ** 2 * a[0] + 2 * (1 - t) * t * mx + t * t * b[0], y = (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * my + t * t * b[1], z = c.lw(1.2, 1.2); g += `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${BG1}"/>`; } }
+    return s + g + nodes.map(([x, y], i) => (i % 3 === 0 ? `<circle cx="${f(x)}" cy="${f(y)}" r="7" fill="none" stroke="${ok(0.8, 0.08, 280)}" stroke-width="${f4(w.hair)}"/>` : '') + bstar(c, x, y, 5 + (i % 3) * 2, [0, 90])).join(''); },
   // Andromeda: a spiral tilted near edge on; its arms nested ellipses, the dust as dark rings between, a white core, M32 and M110 beside it.
   m31: c => { const w = bw(c), G = 'translate(64 64) rotate(-36)'; let s = '';
     for (const [rr, k] of [[56, 0], [48, 1], [40, 0], [32, 1], [24, 0], [17, 1]]) s += `<ellipse rx="${rr}" ry="${f(rr * 0.32)}" fill="none" stroke="${k ? BGD : rr > 44 ? BG1 : BW}" stroke-width="${f4(k ? c.lw(1.8, 1) : rr > 44 ? w.hair : w.line)}"/>`;
@@ -388,14 +396,14 @@ const BR = {
       s += strk(d, i % 2 ? BG1 : BW, i % 2 ? w.line : w.bold) + (c.lod ? strk(pathOf(P, pts.slice(4, 40).map(p => [p[0] * 0.93, p[1] * 0.93])), BGD, w.hair) : '');
       for (let q = 0; q < c.pick(0, 3, 6); q++) { const p = pts[6 + Math.floor(r() * 40)], [x, y] = P(p[0], p[1]), z = c.lw(1.6, 1.4); s += `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${ok(0.72, 0.16, 350)}" transform="rotate(45 ${f(x)} ${f(y)})"/>`; } }
     const [x1, y1] = P(19 * Math.cos(0.5), 19 * Math.sin(0.5)), [x2, y2] = P(-19 * Math.cos(0.5), -19 * Math.sin(0.5));
-    return bframe(c) + `<circle cx="64" cy="64" r="15" fill="${halftone(c, c.pick(3, 2.4, 2), 0.7, BW)}"/>` + s + strk(`M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`, BW, c.lw(5, 3)) + `<circle cx="64" cy="64" r="6" fill="${BW}"/>`; },
+    return `<circle cx="64" cy="64" r="15" fill="${halftone(c, c.pick(3, 2.4, 2), 0.7, BW)}"/>` + s + strk(`M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`, BW, c.lw(5, 3)) + `<circle cx="64" cy="64" r="6" fill="${BW}"/>`; },
   hoag: c => { const w = bw(c);
-    return bframe(c) + `<path fill-rule="evenodd" d="M15 64a49 46 0 1 0 98 0a49 46 0 1 0 -98 0ZM31 64a33 31 0 1 1 66 0a33 31 0 1 1 -66 0Z" fill="${hatch(c, c.pick(3, 2.2, 1.8), 45)}"/>`
+    return `<path fill-rule="evenodd" d="M15 64a49 46 0 1 0 98 0a49 46 0 1 0 -98 0ZM31 64a33 31 0 1 1 66 0a33 31 0 1 1 -66 0Z" fill="${hatch(c, c.pick(3, 2.2, 1.8), 45)}"/>`
       + bring(c, 64, 64, 49, 46, 0, BW, w.line) + bring(c, 64, 64, 33, 31, 0, BW, w.hair)
       + `<circle cx="64" cy="64" r="14" fill="${halftone(c, c.pick(3, 2.4, 2), 0.7, BW)}"/><circle cx="64" cy="64" r="8" fill="${BW}"/>` + bring(c, 82, 47, 3.4, 3, 30, ok(0.7, 0.14, 30), w.line); },
   sombrero: c => { const w = bw(c), id = `${c.u}s`;
     c.defs.push(`<clipPath id="${id}f"><rect x="-80" y="0" width="160" height="80"/></clipPath>`);
-    return bframe(c) + bring(c, 64, 64, 56, 13, -7, BG1, w.hair) + `<ellipse cx="64" cy="64" rx="36" ry="24" transform="rotate(-7 64 64)" fill="${halftone(c, c.pick(3, 2.6, 2.2), 0.75, BW)}"/>` + `<ellipse cx="64" cy="64" rx="13" ry="9" transform="rotate(-7 64 64)" fill="${BW}"/>`
+    return bring(c, 64, 64, 56, 13, -7, BG1, w.hair) + `<ellipse cx="64" cy="64" rx="36" ry="24" transform="rotate(-7 64 64)" fill="${halftone(c, c.pick(3, 2.6, 2.2), 0.75, BW)}"/>` + `<ellipse cx="64" cy="64" rx="13" ry="9" transform="rotate(-7 64 64)" fill="${BW}"/>`
       + bring(c, 64, 64, 53, 11.5, -7, BW, w.line)
       + `<g transform="translate(64 64) rotate(-7)" clip-path="url(#${id}f)"><ellipse rx="47" ry="9" fill="none" stroke="${BGD}" stroke-width="${f4(c.lw(5, 3))}"/><ellipse rx="50" ry="10.6" fill="none" stroke="${BW}" stroke-width="${f4(w.hair)}"/></g>`; },
 };
@@ -419,7 +427,7 @@ const mono = (c, body) => MONO ? `<g filter="url(#${c.u}mono)">${body}</g>` : bo
 export function drawing(id, size) {
   const c = context(id, size);
   c.frame = true;
-  if (BRUT || MARKED || TONE) { const b0 = BR[id] ? BR[id](c) : bframe(c), b = MARKED ? b0.replaceAll('"#fff"', `"${markOf(id)}"`) : TONE ? toned(id, b0) : b0; return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${MARKED ? c.defs.join('').replaceAll('"#fff"', `"${markOf(id)}"`) : TONE ? toned(id, c.defs.join('')) : c.defs.join('')}</defs>${b}</svg>`; }
+  if (BRUT || MARKED || TONE) { const b0 = bframe(c) + (BR[id] ? BR[id](c) : ''), b = MARKED ? b0.replaceAll('"#fff"', `"${markOf(id)}"`) : TONE ? toned(id, b0) : b0; return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${MARKED ? c.defs.join('').replaceAll('"#fff"', `"${markOf(id)}"`) : TONE ? toned(id, c.defs.join('')) : c.defs.join('')}</defs>${b}</svg>`; }
   const body = O[id].draw(c, rng(hash(id) + 3));
   return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${c.defs.join('')}${edgeMask(c)}${MONO ? monoFilter(c) : ''}</defs><g mask="url(#${c.u}edge)">${mono(c, body)}</g></svg>`;
 }
