@@ -59,6 +59,8 @@ const DRAW: Record<WorldId, () => string> = {
   dione: () => body(32, 32, 19) + `<path d="M17 36 C25 28 38 30 47 22 M19 44 C28 38 38 41 46 35 M24 22 C30 26 29 32 36 34" stroke="${I}" stroke-width="1.5" opacity="0.6" fill="none"/><circle cx="40" cy="43" r="2.6" fill="${I}" opacity="0.9"/>`,
   // A bright disc with a fountain of jets from its south pole.
   enceladus: () => body(32, 26, 16) + `<path d="M32 44 L32 58 M27 44 L21 56 M37 44 L43 56 M24 42 L14 50 M40 42 L50 50" stroke="${I}" stroke-width="1.8" opacity="0.8"/>`,
+  // A bright disc with one big ring crater off centre: Herschel on Mimas.
+  mimas: () => body(32, 32, 19) + `<circle cx="38" cy="29" r="8" stroke="${I}" stroke-width="1.8" opacity="0.7" fill="none"/><circle cx="38" cy="29" r="1.8" fill="${I}" opacity="0.8"/><circle cx="24" cy="41" r="2" fill="${I}" opacity="0.8"/><circle cx="29" cy="46" r="1.4" fill="${I}" opacity="0.8"/>`,
   // A pale disc with a dark streak pair and a rounded cap: Triton's cantaloupe and its plume streaks.
   triton: () => body(32, 32, 19) + `<path d="M20 38 C24 33 28 36 31 31 C34 36 38 33 43 38" stroke="${I}" stroke-width="1.6" opacity="0.6" fill="none"/><path d="M28 22 L33 29 M38 20 L36 27" stroke="${I}" stroke-width="2" opacity="0.8"/><circle cx="25" cy="44" r="2" fill="${I}" opacity="0.9"/><circle cx="39" cy="45" r="2.4" fill="${I}" opacity="0.9"/>`,
   // A lump, longer than wide, with Stickney's crater at one end.

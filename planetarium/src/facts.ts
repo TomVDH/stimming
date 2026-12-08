@@ -14,6 +14,7 @@
 // Rhea: Wikipedia, December 2026; the radius, surface and air rows are its infobox's and text's.
 // Dione: Wikipedia, December 2026; the radius row is its infobox's, the air row its text's.
 // Enceladus: Wikipedia, December 2026; the radius, surface and air rows are its infobox's.
+// Mimas: Wikipedia, December 2026; the radius row is its mean, the surface row its text's.
 // Triton: Wikipedia, December 2026; the radius, surface and air rows are its infobox's and text's.
 // Mars: Wikipedia, December 2026; the air and surface rows are its infobox's.
 // Mercury: Wikipedia and NASA, December 2026; the surface row is Wikipedia's infobox's.
@@ -23,7 +24,7 @@
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'ganymede' | 'callisto' | 'rhea' | 'dione' | 'enceladus' | 'triton' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
+export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'ganymede' | 'callisto' | 'rhea' | 'dione' | 'enceladus' | 'triton' | 'mimas' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -154,6 +155,13 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
       ['orbit', '1.37 d, one face to Saturn'], ['surface', '−198 °C on average; geysers at the south pole'],
       ['air', 'a trace, mostly water vapour'], ['found', '1789, by William Herschel']],
     wiki: 'https://en.wikipedia.org/wiki/Enceladus', colour: WORLDS.enceladus.colour, compare: WORLDS.enceladus.rKm / R_EARTH,
+  },
+  mimas: {
+    id: 'mimas', name: 'Mimas', type: 'moon of Saturn', place: 'Saturn I', latin: null,
+    rows: [['radius', '0.031 R⊕, 197 km'], ['mass', '0.000006 M⊕'], ['distance', '185,539 km from Saturn'],
+      ['orbit', '0.94 d, one face to Saturn'], ['surface', 'water ice, saturated with craters; Herschel, 139 km'],
+      ['air', 'none'], ['found', '1789, by William Herschel']],
+    wiki: 'https://en.wikipedia.org/wiki/Mimas', colour: WORLDS.mimas.colour, compare: WORLDS.mimas.rKm / R_EARTH,
   },
   triton: {
     id: 'triton', name: 'Triton', type: 'moon of Neptune', place: 'Neptune I', latin: null,

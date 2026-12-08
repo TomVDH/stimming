@@ -168,6 +168,15 @@ Tom, 2026-12-07: 'Lets go to enceladus (with the geysers)'. NASA images, Cassini
 | 66 | ★ `enceladus.webp` | [Cassini, "Fountains of Enceladus", backlit, 2005, PIA07758](https://images.nasa.gov/details/PIA07758) | Public domain | NASA/JPL/Space Science Institute / Cassini, public domain | 1019 × 863 | 1 |
 | 67 | `enceladus-2.webp` | [Cassini, "Dichotomy", 2017, PIA20524](https://images.nasa.gov/details/PIA20524) | Public domain | NASA/JPL-Caltech/Space Science Institute / Cassini, public domain | 1020 × 1020 | 2 |
 
+### Mimas
+
+Tom, 2026-12-07: 'Triton, Mimas, Charon'. NASA images, Cassini black and white, letterboxed to 16:10.
+
+| # | Our file | Photo | Licence | Credit line | Source size | After |
+|---|---|---|---|---|---|---|
+| 68 | ★ `mimas.webp` | [Cassini, "Flying by the Death Star", 2010, PIA12570](https://images.nasa.gov/details/PIA12570) | Public domain | NASA/JPL-Caltech/Space Science Institute / Cassini, public domain | 2000 × 2000 | 2 |
+| 69 | `mimas-2.webp` | [Cassini, "Oblate Mimas", 2009, PIA11642](https://images.nasa.gov/details/PIA11642) | Public domain | NASA/JPL-Caltech/Space Science Institute / Cassini, public domain | 537 × 517 | 4 |
+
 ### Miranda
 
 | # | Our file | Photo (Commons) | Licence | Credit line | Commons size | After |

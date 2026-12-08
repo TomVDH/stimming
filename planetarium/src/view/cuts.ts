@@ -145,6 +145,13 @@ export const CUTS: Partial<Record<WorldId, (Cut | ProbeCut)[]>> = {
     // Cassini: Enceladus small before Saturn, the rings edge on behind it.
     { id: 'before', label: 'Before Saturn', ref: 'saturn', eye: [180, 0.8, 120], lens: 12, noon: [0, 165] },
   ],
+  mimas: [
+    // Saturn's frame holds Mimas's faces: azimuth is east longitude, 0 faces Saturn. Herschel stands near 112° W, 248° E.
+    // Cassini, 2010 (PIA12570): Herschel near the limb, the Sun behind the camera.
+    { id: 'portrait', label: 'Cassini portrait', ref: 'saturn', eye: [215, 0, 9], lens: 24, noon: [0, 215] },
+    // Cassini: Mimas small before Saturn, the rings edge on behind it.
+    { id: 'before', label: 'Before Saturn', ref: 'saturn', eye: [180, 0.8, 70], lens: 12, noon: [0, 165] },
+  ],
   triton: [
     // Neptune's frame holds Triton's faces: azimuth is east longitude, 0 faces Neptune.
     // Voyager 2, August 1989 (PIA00317): the south, its pink cap high, the Sun behind the camera.
