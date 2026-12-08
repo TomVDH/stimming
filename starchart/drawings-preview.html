@@ -856,6 +856,26 @@ function bsun(c, o) {
 }
 // The pilot: one object of each kind, drawn in brut.
 const BR = {
+  // Proxima: a small red flare star; dark spots, a flare as a flat diamond burst on the limb, a loop in ink.
+  proxima: c => { const w = bw(c), fx = 64 - 22, fy = 64 - 21; return bframe(c) + bsun(c, { R: 32, ink: ok(0.62, 0.19, 35),
+    marks: () => [[52, 70, 5], [74, 58, 3.6], [70, 82, 3], [58, 50, 2.4]].map(([x, y, rr]) => `<circle cx="${x}" cy="${y}" r="${f(rr * 1.7)}" fill="${BG1}"/><circle cx="${x}" cy="${y}" r="${rr}" fill="${BGD}"/>`).join(''),
+    front: () => strk(`M${f(64 + 32 * Math.cos(-150 * D))} ${f(64 + 32 * Math.sin(-150 * D))}C20 24 30 12 ${f(64 + 32 * Math.cos(-118 * D))} ${f(64 + 32 * Math.sin(-118 * D))}`, ok(0.62, 0.19, 35), w.line) + bstar(c, fx, fy, 14, [0, 90, 45, 135]) }); },
+  // Epsilon Eridani: an orange dwarf inside two dust belts, the belts as dashed hairline ellipses, far half behind.
+  epseri: c => { const w = bw(c), id = `${c.u}eb`;
+    c.defs.push(`<clipPath id="${id}b"><rect x="-80" y="-80" width="160" height="80"/></clipPath><clipPath id="${id}f"><rect x="-80" y="0" width="160" height="80"/></clipPath>`);
+    const belts = h => `<g transform="translate(64 64) rotate(-16)" clip-path="url(#${id}${h})"><ellipse rx="56" ry="13.4" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><ellipse rx="52" ry="12.4" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(1, 1.5))} ${f(c.lw(2, 2.5))}"/><ellipse rx="42" ry="10" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/></g>`;
+    return bframe(c) + belts('b') + bsun(c, { R: 26, rings: 0, flare: 0, ink: ok(0.7, 0.17, 50), marks: () => [[56, 56, 3], [70, 70, 2.2], [62, 76, 1.6]].map(([x, y, rr]) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="${BGD}"/>`).join('') }) + belts('f'); },
+  // J1407b: a ring system ninety million km wide crossing its star; the rings as many hairlines, dark where they cross the white disc.
+  j1407: c => { const r = rng(61), w = bw(c), id = `${c.u}jst`; c.defs.push(`<clipPath id="${id}"><circle cx="42" cy="44" r="25"/></clipPath>`);
+    let lit = '', dark = '';
+    for (let rr = 7; rr < 48;) { const g = 0.8 + r() * 2.4; lit += `<circle r="${f(rr)}" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}" vector-effect="non-scaling-stroke"/>`; dark += `<circle r="${f(rr)}" fill="none" stroke="${BGD}" stroke-width="${f4(r() < 0.3 ? w.line : w.hair)}" vector-effect="non-scaling-stroke"/>`; rr += g + (r() < 0.15 ? 3 : 0); }
+    const G = 'translate(76 77) rotate(43) scale(1 0.42)';
+    return bframe(c) + bsun(c, { cx: 42, cy: 44, R: 25, rings: 2, flare: 0 }) + `<g transform="${G}">${c.lod ? lit : `<circle r="40" fill="none" stroke="${BG1}" stroke-width="${f4(w.line)}" vector-effect="non-scaling-stroke"/>`}</g><g clip-path="url(#${id})"><g transform="${G}">${dark}</g></g>` + `<circle cx="76" cy="77" r="${f(c.lw(2.4, 1.6))}" fill="${BW}"/>`; },
+  // XX Trianguli: an orange giant with the largest starspots mapped; the spots cut out as huge dark shapes with grey penumbras.
+  xxtri: c => { const r = rng(62); return bframe(c) + bsun(c, { R: 44, ink: ok(0.7, 0.15, 55),
+    marks: () => [[50, 42, 20, 1.6], [86, 66, 12, 1.4], [56, 84, 9, 1.3], [80, 34, 6, 1.2]].map(([x, y, rr, amp]) => { const pts = n => Array.from({ length: 36 }, (_, i) => { const t = i / 36 * 2 * Math.PI, k = n * (1 + 0.12 * amp * Math.sin(3 * t + rr) + 0.08 * amp * Math.sin(5 * t + x)); return [x + rr * k * Math.cos(t), y + rr * 0.8 * k * Math.sin(t)]; }); return fillp(shapePath(pts(1.35)), BG1) + fillp(shapePath(pts(1)), BGD); }).join('') }); },
+  // Procyon: a yellow-white star, its white dwarf partner a small flat diamond off to the side.
+  procyon: c => bframe(c) + bsun(c, { cx: 58, cy: 58, R: 34, ink: ok(0.9, 0.07, 90) }) + bstar(c, 106, 104, 9, [0, 90]),
   sun: c => bframe(c) + bsun(c, { R: 34, ink: ok(0.82, 0.15, 80),
     marks: w => [[56, 52, 3], [62, 50, 1.8], [70, 74, 2.4], [52, 78, 1.6]].map(([x, y, rr]) => `<circle cx="${x}" cy="${y}" r="${f(rr * 1.8)}" fill="${BG1}"/><circle cx="${x}" cy="${y}" r="${rr}" fill="${BGD}"/>`).join(''),
     front: w => [[-150, 9], [-30, 6], [150, 7]].map(([a, h]) => { const p = s => [64 + 34 * Math.cos((a + s * 7) * D), 64 + 34 * Math.sin((a + s * 7) * D)], o = [Math.cos(a * D) * h * 1.5, Math.sin(a * D) * h * 1.5], [p1, p2] = [p(-1), p(1)]; return strk(`M${f(p1[0])} ${f(p1[1])}C${f(p1[0] + o[0])} ${f(p1[1] + o[1])} ${f(p2[0] + o[0])} ${f(p2[1] + o[1])} ${f(p2[0])} ${f(p2[1])}`, ok(0.66, 0.2, 30), w.line); }).join('') }),
