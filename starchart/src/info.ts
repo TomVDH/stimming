@@ -9,6 +9,7 @@ import { makeArticle as kitArticle } from '../../shared/catalog/article.js';
 import { skyMark } from '../../shared/catalog/marks.js';
 import { fmtRatio } from '../../shared/catalog/format.js';
 import { FIGURES, IN_FIGURE } from './sky.ts';
+import { hasDrawing, drawing } from './drawings.ts';
 
 export { CARD_STYLES };
 
@@ -60,6 +61,19 @@ function figure(id: string, S?: number) {
   return skyMark(FIGURES[at[0]], at[1], at[1] ? null : at[2]!, S);
 }
 
+// A test (Tom, 2026-12-08: "the black white brut icon will make an appearance on top of the article card view -- as a test";
+// "add star chart icons too -- deep field as well"): the article shows the object's brut drawing in black and white beside its mark.
+const artFigure = (id: string, S: number) => {
+  const mark = figure(id, S);
+  if (!hasDrawing(id)) return mark;
+  const row = document.createElement('div');
+  row.className = 'sl-art-top';
+  row.style.cssText = 'display: flex; gap: 12px; align-items: center;';
+  row.innerHTML = drawing(id, S, 'sl-art-icon', true).replace('<svg ', `<svg width="${S}" height="${S}" `);
+  if (mark) row.append(mark);
+  return row;
+};
+
 // The card and the article take the bar's star colour (Tom, 2026-11-25).
 const inkOf: (stage: HTMLElement) => () => string = stage => () => (((stage.closest('.stim-frame') || stage.parentElement)?.querySelector('.sg-ui')) as HTMLElement | null)?.style.getPropertyValue('--sc-acc') ?? '';
 
@@ -77,7 +91,7 @@ export const loadArticles = () => article?.load();
 
 export function makeArticle(o: { stage: HTMLElement; shade?: () => boolean }) {
   const art = kitArticle({
-    stage: o.stage, toy: 'Star Chart', place: 'bracket', figure, ink: inkOf(o.stage), shade: o.shade,
+    stage: o.stage, toy: 'Star Chart', place: 'bracket', figure: artFigure, ink: inkOf(o.stage), shade: o.shade,
     base: new URL('../', import.meta.url).href,
     load: () => import('./articles.ts'),
   });

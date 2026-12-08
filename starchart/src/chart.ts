@@ -1,6 +1,6 @@
 // Star catalog: the star tray's data, one ribbon through the groups of bodies (Tom, 2026-11-24).
 // The shared Bar v3 tray draws it: shared/signal-tray.js.
-// Each object shows its own filmic drawing, all at one size (Tom, 2026-12-07), from drawings.ts.
+// Each object shows its own brut drawing, all at one size (Tom, 2026-12-07; brut 2026-12-08), from drawings.ts.
 // Inside a group, the objects run smallest to largest.
 
 import { glyph } from './glyphs.ts';

@@ -1,6 +1,7 @@
-// @ts-nocheck: ported from the preview sheet's JavaScript; its types are their own bean (stimming-0j7i).
-// Star catalog: filmic drawings of the objects, one per object, for the tray and the bar (Tom, 2026-12-07: the standard icons).
-// starchart/drawings-preview.html shows them at 320, 72 and 18 px; its drawing code is a copy of this file.
+// @ts-nocheck: ported from the preview sheet's JavaScript, as planetarium/src/drawings.ts is; types follow with stimming-0j7i's.
+// Star catalog: the objects in Signal Brut, one drawing per object, for the tray and the bar (Tom, 2026-12-08: "add star chart icons too -- deep field as well").
+// Each in three tones of its object's own colour, or in black and white for the article; no air, no side objects, no corner ticks.
+// starchart/drawings-preview.html shows them (?tone) beside the filmic set; its drawing code is a copy of this file.
 
 /* ---------- the kit ---------- */
 const D = Math.PI / 180;
@@ -433,295 +434,287 @@ function body(c, spec) {
   return s;
 }
 
-/* ---------- the objects ---------- */
-const WARM = ok(0.92, 0.05, 80), BLUE = ok(0.9, 0.05, 245), RED = ok(0.7, 0.16, 32);
-const O = {
-  // Stars
-  proxima: { note: 'A small red flare star: dark spots, and a flare breaking out on the limb.', draw: (c, r) => starFace(c, {
-    R: 38, h: 32, ch: 0.18, L: 0.62, freq: c.pick(0.2, 0.28, 0.4), gran: 0.4, corona: 0.9, coronaOp: 0.45,
-    back: S => proms(c, S, [[-155, 6, 0.9]], ok(0.62, 0.2, 25)),
-    spots: S => `<g filter="${c.blur('spot', 0.4)}">` + [[30, -30, 8], [-22, 18, 6], [8, 42, 4], [-40, -12, 5]].map(([la, lo, rd]) => spot(S, la, lo, rd, ok(0.2, 0.08, 30), ok(0.4, 0.14, 32))).join('') + '</g>'
-      + fillp(S.poly(S.cap(28, -52, 7, 24, ragged(r, 2))), ok(0.99, 0.03, 20), 0.85, ` filter="${c.blur('fl', 1.4)}"`),
-    over: S => point(c, S.cx - S.R * 0.62, S.cy - S.R * 0.6, 1.6, ok(0.95, 0.05, 15), { glow: 9 }),
-  }) },
-  epseri: { note: 'An orange dwarf with spots, inside two thin belts of dust.', draw: (c, r) => {
-    const belt = (half) => `<g transform="translate(64 64) rotate(-16)"><g clip-path="url(#${c.u}eb${half})">` + [[56, 7, 0.22], [56, 1.2, 0.35], [43, 4, 0.18]].map(([rr, w, op]) => `<ellipse rx="${rr}" ry="${f(rr * 0.24)}" fill="none" stroke="${ok(0.72, 0.06, 60)}" stroke-width="${f(c.lw(w, 0.7))}" opacity="${op}" filter="${c.blur('belt', c.lw(w * 0.25, 0.4), 'ring')}"/>`).join('') + '</g></g>';
-    c.defs.push(`<clipPath id="${c.u}ebb"><rect x="-80" y="-80" width="160" height="80"/></clipPath><clipPath id="${c.u}ebf"><rect x="-80" y="0" width="160" height="80"/></clipPath>`);
-    return belt('b') + starFace(c, { R: 30, h: 55, ch: 0.15, L: 0.74, freq: c.pick(0.2, 0.34, 0.5), gran: 0.4, corona: 0.7,
-      spots: S => `<g filter="${c.blur('spot', 0.3)}">` + [[24, -20, 4], [-16, 10, 3], [30, 26, 2.4]].map(([la, lo, rd]) => spot(S, la, lo, rd)).join('') + '</g>' }) + belt('f');
-  } },
-  j1407: { note: 'A ring system ninety million km wide, crossing its star.', draw: (c, r) => {
-    let s = starFace(c, { cx: 42, cy: 44, R: 27, h: 70, ch: 0.13, L: 0.84, corona: 1, coronaOp: 0.45, streak: 0.3 });
-    const G = 'translate(80 80) rotate(-30) scale(1 0.5)';
-    c.defs.push(`<clipPath id="${c.u}jst"><circle cx="42" cy="44" r="27"/></clipPath>`);
+/* ---------- Signal Brut ---------- */
+// Signal Brut (Tom, 2026-12-07: "brut is a complete redesign -- in line with the signal stim design style"):
+// the flash box's language on objects. Flat white and one ink on the dark ground, hard edges, hairlines,
+// hatching for shade, flat diamonds for spikes. No blur, no gradient, no glow.
+const BW = '#fff', BG1 = 'oklch(0.66 0.01 275)', BG2 = 'oklch(0.4 0.014 275)', BGD = 'oklch(0.16 0.012 275)';
+// The weights: a hairline, a line and a bold line, never thinner than a device pixel.
+const bw = c => ({ hair: c.lw(0.7, 1), line: c.lw(1.4, 1.3), bold: c.lw(2.6, 2) });
+// Hatching: parallel lines gap apart at an angle; at chip size a flat tone stands in.
+function hatch(c, gap, rot, col = BW, w) {
+  if (!c.lod) return BG2;
+  const id = `${c.u}h${String(gap).replace('.', '_')}_${rot}_${col.length}`;
+  const wd = w ?? c.lw(0.55, 0.9);
+  if (!c.defs.some(d => d.includes(`id="${id}"`))) c.defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${gap}" height="${gap}" patternTransform="rotate(${rot})"><rect width="${f4(wd)}" height="${gap}" fill="${col}"/></pattern>`);
+  return `url(#${id})`;
+}
+// Halftone: dots on a grid, for a face that is neither lit nor dark.
+function halftone(c, gap, r, col = BW) {
+  if (!c.lod) return BG1;
+  const id = `${c.u}d${String(gap).replace('.', '_')}_${String(r).replace('.', '_')}`;
+  if (!c.defs.some(d => d.includes(`id="${id}"`))) c.defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${gap}" height="${gap}" patternTransform="rotate(45)"><circle cx="${gap / 2}" cy="${gap / 2}" r="${f4(c.lw(r, 0.6))}" fill="${col}"/></pattern>`);
+  return `url(#${id})`;
+}
+// A flat diamond spike through a point, as the bar's main controls are diamonds.
+const bspike = (x, y, L, w, a) => { const dx = Math.cos(a * D), dy = Math.sin(a * D), p = (u, v) => `${f(x + dx * u - dy * v)} ${f(y + dy * u + dx * v)}`; return `M${p(L, 0)}L${p(0, w)}L${p(-L, 0)}L${p(0, -w)}Z`; };
+const bstar = (c, x, y, L, angs = [0, 90], col = BW) => angs.map(a => fillp(bspike(x, y, L, c.lw(Math.min(L * 0.07, 1.8), 1), a), col)).join('') + `<rect x="${f(x - c.lw(1.2, 1.5))}" y="${f(y - c.lw(1.2, 1.5))}" width="${f(c.lw(2.4, 3))}" height="${f(c.lw(2.4, 3))}" fill="${col}" transform="rotate(45 ${f(x)} ${f(y)})"/>`;
+// Corner ticks: the frame the flash box draws, at hero and tile size only.
+// Sheet chrome only (Tom, 2026-12-08: "take off the corner notches for any actual export"): a drawing gets them only when the sheet sets c.frame.
+const bframe = c => c.frame && c.lod ? [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => strk(`M${64 - sx * 56} ${64 - sy * 48}L${64 - sx * 56} ${64 - sy * 56}L${64 - sx * 48} ${64 - sy * 56}`, BG2, bw(c).hair)).join('') : '';
+const bring = (c, x, y, rx, ry, rot, col = BW, w) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" transform="rotate(${f(rot)} ${f(x)} ${f(y)})" fill="none" stroke="${col}" stroke-width="${f4(w ?? bw(c).hair)}"/>`;
+let BPK = 0;
+// A lit body: flat white where lit, hatched through the dusk, a hairline round the night side.
+// marks(S, w) cut the features out of the white in dark ink; night(S, w) draws on the dark side.
+function bplanet(c, o) {
+  const S = sphere(o), w = bw(c), id = `${c.u}bp${BPK++}`;
+  const a = ((o.th ?? KEY.th) - (o.roll ?? 0)) * D, al = (o.al ?? KEY.al) * D;
+  c.defs.push(`<clipPath id="${id}d">${S.disc()}</clipPath><clipPath id="${id}l"><path d="${litPath(a, al)}" transform="${S.T}"/></clipPath><clipPath id="${id}k"><path d="${litPath(a, Math.min(al + 0.45, 3.1))}" transform="${S.T}"/></clipPath>`);
+  let s = (o.back ? o.back(S, w) : '') + S.disc(` fill="${BGD}"`) + `<g clip-path="url(#${id}d)">`;
+  s += `<g clip-path="url(#${id}k)"><rect width="128" height="128" fill="${hatch(c, c.pick(3, 2.6, 2.1), o.th ?? KEY.th)}"/></g>`;
+  s += `<g clip-path="url(#${id}l)"><rect width="128" height="128" fill="${o.lit ?? BW}"/>${o.marks ? o.marks(S, w) : ''}</g>`;
+  if (o.night) s += o.night(S, w);
+  s += '</g>' + S.disc(` fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}"`);
+  return s + (o.front ? o.front(S, w) : '');
+}
+// An arc just off the limb, on the lit side: air, or a halo's edge.
+const limbArc = (S, off, span, col, wd, th = KEY.th) => { const r = S.R + off, a0 = (th - span) * D, a1 = (th + span) * D; return (off > 0 ? '<g class="air">' : '<g>') + strk(`M${f(S.cx + r * Math.cos(a0))} ${f(S.cy + r * Math.sin(a0))}A${f(r)} ${f(r)} 0 0 1 ${f(S.cx + r * Math.cos(a1))} ${f(S.cy + r * Math.sin(a1))}`, col, wd) + '</g>'; };
+// A star's face in brut: a flat white disc, its limb engraved in halftone, the corona as hairline rings, a flat flare line.
+function bsun(c, o) {
+  const { cx = 64, cy = 64, R } = o, w = bw(c), id = `${c.u}bs${BPK++}`;
+  c.defs.push(`<clipPath id="${id}">${`<circle cx="${cx}" cy="${cy}" r="${R}"/>`}</clipPath>`);
+  let s = '', a = '';
+  for (let i = 0; i < (o.rings ?? 3); i++) a += `<circle cx="${cx}" cy="${cy}" r="${f(R * (1.18 + i * 0.2 + i * i * 0.04))}" fill="none" stroke="${i ? BG2 : BG1}" stroke-width="${f4(w.hair)}"${i === 2 ? ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"` : ''}/>`;
+  if (o.flare !== 0) a += strk(`M${f(cx - R * 2.2)} ${cy}L${f(cx + R * 2.2)} ${cy}`, BG1, w.hair);
+  // The corona rings and the flare line are air: the Air switch shows them (Tom, 2026-12-08: "no air arcs for the suns too").
+  if (a) s += `<g class="air">${a}</g>`;
+  if (o.back) s += o.back(w);
+  s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${o.face ?? BW}"/>`;
+  s += `<g clip-path="url(#${id})">`;
+  if (o.limb !== 0) s += `<path fill-rule="evenodd" d="M${cx - R} ${cy}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0ZM${f(cx - R * 0.8)} ${cy}a${f(R * 0.8)} ${f(R * 0.8)} 0 1 1 ${f(R * 1.6)} 0a${f(R * 0.8)} ${f(R * 0.8)} 0 1 1 ${f(-R * 1.6)} 0Z" fill="${halftone(c, c.pick(3, 2.4, 2), 0.55, BGD)}"/>`;
+  if (o.marks) s += o.marks(w);
+  s += '</g>';
+  if (o.ink) s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${o.ink}" stroke-width="${f4(w.line)}"/>`;
+  return s + (o.front ? o.front(w) : '');
+}
+// The pilot: one object of each kind, drawn in brut.
+const BR = {
+  // Przybylski's star: the strangest spectrum known; the star white, its light split below into a ruled spectrum barred with dark lines.
+  przyb: c => { const r = rng(74), w = bw(c), x0 = 14, x1 = 114, y = 96, h = c.pick(12, 10, 9); let bars = '';
+    for (let i = 0; i < c.pick(5, 22, 54); i++) { const x = x0 + (x1 - x0) * r(), wd = c.lw(0.3 + r() ** 2 * 1.6, 0.8); bars += `<rect x="${f(x)}" y="${y}" width="${f(wd)}" height="${h}" fill="${BGD}"/>`; }
+    const band = [290, 250, 200, 150, 105, 75, 45, 25].map((hh, i) => `<rect x="${f(x0 + i * (x1 - x0) / 8)}" y="${y}" width="${f((x1 - x0) / 8 + 0.2)}" height="${h}" fill="${ok(0.66, 0.12, hh)}"/>`).join('');
+    return bsun(c, { cy: 50, R: 30, rings: 2, flare: 0, ink: ok(0.9, 0.09, 100) }) + strk(`M64 80L64 ${y - 3}`, BG1, w.hair, 1, ` stroke-dasharray="${f(c.lw(1.5, 2))} ${f(c.lw(2, 2))}"`) + band + bars + `<rect x="${x0}" y="${y}" width="${x1 - x0}" height="${h}" fill="none" stroke="${BW}" stroke-width="${f4(w.hair)}"/>`; },
+  // Mothra: a pair of stars magnified on a lensed arc; the arc in hatch, the pair as two flat diamonds, the lensing cluster galaxy an oval.
+  mothra: c => { const w = bw(c), arc = (r1, r2) => `M${f(30 + r2 * Math.cos(-92 * D))} ${f(140 + r2 * Math.sin(-92 * D))}A${r2} ${r2} 0 0 1 ${f(30 + r2 * Math.cos(-40 * D))} ${f(140 + r2 * Math.sin(-40 * D))}L${f(30 + r1 * Math.cos(-40 * D))} ${f(140 + r1 * Math.sin(-40 * D))}A${r1} ${r1} 0 0 0 ${f(30 + r1 * Math.cos(-92 * D))} ${f(140 + r1 * Math.sin(-92 * D))}Z`;
+    return `<ellipse cx="30" cy="98" rx="16" ry="11" transform="rotate(-20 30 98)" fill="${halftone(c, c.pick(3, 2.4, 2), 0.7, BG1)}"/>` + bring(c, 30, 98, 16, 11, -20, BG1, w.hair) + bring(c, 58, 116, 7, 5, 10, BG1, w.hair)
+      + fillp(arc(100, 107), hatch(c, c.pick(3, 2.2, 1.8), 60, ok(0.86, 0.12, 85))) + strk(`M${f(30 + 107 * Math.cos(-92 * D))} ${f(140 + 107 * Math.sin(-92 * D))}A107 107 0 0 1 ${f(30 + 107 * Math.cos(-40 * D))} ${f(140 + 107 * Math.sin(-40 * D))}`, ok(0.86, 0.12, 85), w.line)
+      + bstar(c, 84, 50, 12, [0, 90]) + bstar(c, 90, 56, 8, [0, 90]); },
+  // UHZ1: a black hole already huge in the young universe; the galaxy a small halftone oval, its X-ray glow as dashed rings, the cluster round it.
+  uhz1: c => { const w = bw(c); return [[20, 30, 9, 6, 30], [104, 26, 7, 5, -10], [100, 104, 11, 8, 40], [28, 100, 6, 4, -20]].map(([x, y, rx, ry, rot]) => bring(c, x, y, rx, ry, rot, BG2, w.hair) + `<ellipse cx="${x}" cy="${y}" rx="${f(rx * 0.35)}" ry="${f(ry * 0.35)}" transform="rotate(${rot} ${x} ${y})" fill="${BG2}"/>`).join('')
+    + [30, 22].map((rr, i) => `<circle cx="66" cy="62" r="${rr}" fill="none" stroke="${i ? BW : BG1}" stroke-width="${f4(i ? w.line : w.hair)}" stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(i ? 2 : 3, 3))}"/>`).join('')
+    + `<ellipse cx="66" cy="62" rx="12" ry="8" transform="rotate(20 66 62)" fill="${halftone(c, c.pick(3, 2.4, 2), 0.75, ok(0.66, 0.16, 20))}"/>` + bstar(c, 66, 62, 9, [0, 90]); },
+  // MoM-z14: the farthest galaxy confirmed, a red speck from the dawn of time; the speck a red square in a targeting bracket among tiny ovals.
+  momz14: c => { const r = rng(75), w = bw(c); let s = '';
+    for (let i = 0; i < c.pick(3, 12, 26); i++) { const x = 8 + r() * 112, y = 8 + r() * 112; if (Math.hypot(x - 64, y - 64) < 20) continue; s += bring(c, x, y, 1.6 + r() * 3.4, 1 + r() * 2, r() * 180, BG1, w.hair); }
+    const t = 14, g = 5, br = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => strk(`M${64 + sx * t} ${64 + sy * (t - g)}L${64 + sx * t} ${64 + sy * t}L${64 + sx * (t - g)} ${64 + sy * t}`, BW, w.line)).join('');
+    const z = c.lw(4, 3.4);
+    return s + br + `<rect x="${f(64 - z / 2)}" y="${f(64 - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${ok(0.6, 0.18, 25)}" transform="rotate(45 64 64)"/>`; },
+  // The Einstein Cross: one quasar seen four times round the galaxy that bends its light; the galaxy a halftone oval, four flat diamonds round it.
+  eincross: c => { const w = bw(c); return `<circle cx="64" cy="64" r="22" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"/>`
+    + `<ellipse cx="64" cy="64" rx="18" ry="11" transform="rotate(32 64 64)" fill="${halftone(c, c.pick(3, 2.4, 2), 0.75, BG1)}"/><ellipse cx="64" cy="64" rx="6" ry="4" transform="rotate(32 64 64)" fill="${BG1}"/>`
+    + [[64, 42, 11], [64, 86, 10], [43, 66, 10], [85, 62, 8]].map(([x, y, L]) => bstar(c, x, y, L, [0, 90])).join(''); },
+  // 3C 273: the first quasar, a point like a star firing a jet across its galaxy; the jet a line with square knots, the host a halftone oval.
+  qso: c => { const w = bw(c); return `<ellipse cx="50" cy="50" rx="26" ry="18" transform="rotate(30 50 50)" fill="${halftone(c, c.pick(3, 2.8, 2.4), 0.5, BG1)}"/>` + bring(c, 50, 50, 26, 18, 30, BG2, w.hair)
+    + strk('M56 56L114 108', BW, w.line) + (c.lod ? [0.35, 0.5, 0.65, 0.8].map(t => { const x = 56 + 58 * t, y = 56 + 52 * t, z = c.lw(2.4, 2); return `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${ok(0.86, 0.06, 260)}" transform="rotate(42 ${f(x)} ${f(y)})"/>`; }).join('') : '')
+    + bstar(c, 50, 50, 40, [0, 90]) + `<circle cx="50" cy="50" r="${f(c.lw(3.2, 2))}" fill="${BW}"/>`; },
+  // Powehi, in M87: the first black hole ever pictured, a ring of fire; drawn as a thick ring brightest below, the shadow cut out, swirls ruled.
+  powehi: c => { const w = bw(c); let sw = ''; if (c.lod) for (let i = 0; i < 16; i++) { const a = i * 22.5; sw += strk(`M${f(64 + 22 * Math.cos(a * D))} ${f(64 + 22 * Math.sin(a * D))}Q${f(64 + 30 * Math.cos((a + 14) * D))} ${f(64 + 30 * Math.sin((a + 14) * D))} ${f(64 + 36 * Math.cos((a + 32) * D))} ${f(64 + 36 * Math.sin((a + 32) * D))}`, BGD, w.hair); }
+    return `<path fill-rule="evenodd" d="M24 64a40 40 0 1 0 80 0a40 40 0 1 0 -80 0ZM46 64a18 18 0 1 1 36 0a18 18 0 1 1 -36 0Z" fill="${halftone(c, c.pick(3, 2.4, 2), 0.75, BW)}"/>`
+      + `<path d="M24 64A40 40 0 0 0 104 64L82 64A18 18 0 0 1 46 64Z" fill="${BW}"/>` + sw
+      + `<circle cx="64" cy="64" r="40" fill="none" stroke="${ok(0.72, 0.16, 55)}" stroke-width="${f4(w.line)}"/><circle cx="64" cy="64" r="18" fill="${BGD}" stroke="${BG1}" stroke-width="${f4(w.hair)}"/>`; },
+  // V838 Monocerotis: a flash lit up shells of dust ring by ring; the shells as nested rings in three kinds of line, the star a red burst.
+  v838: c => { const r = rng(73), w = bw(c); let s = '';
+    for (const [rr, kind] of [[58, 0], [50, 1], [42, 2], [34, 1], [26, 0], [18, 2], [12, 1]]) { const k = 0.9 + r() * 0.06, rot = (r() - 0.5) * 30; s += kind === 0 ? bring(c, 64, 64, rr, rr * k, rot, BG2, w.hair) : kind === 1 ? bring(c, 64, 64, rr, rr * k, rot, BW, w.line) : `<ellipse cx="64" cy="64" rx="${rr}" ry="${f(rr * k)}" transform="rotate(${f(rot)} 64 64)" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"/>`; }
+    return `<path fill-rule="evenodd" d="M14 64a50 46 0 1 0 100 0a50 46 0 1 0 -100 0ZM22 64a42 38 0 1 1 84 0a42 38 0 1 1 -84 0Z" fill="${hatch(c, c.pick(3, 2.6, 2.2), 30, BG2)}"/>` + s + bstar(c, 64, 64, 20, [45, 135], ok(0.6, 0.17, 35)) + `<circle cx="64" cy="64" r="${f(c.lw(2.6, 2))}" fill="${ok(0.6, 0.17, 35)}"/>`; },
+  // Quasi-star: a black hole growing inside a vast young star; the envelope in halftone, the core burning through white, the hole a black dot.
+  quasi: c => { const w = bw(c); return bsun(c, { R: 50, rings: 1, flare: 0, limb: 0, face: halftone(c, c.pick(3, 3, 2.8), 0.85, BW), ink: ok(0.6, 0.19, 35),
+    marks: () => `<circle cx="64" cy="64" r="22" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.9, BW)}"/><circle cx="64" cy="64" r="14" fill="${BW}"/><circle cx="64" cy="64" r="${f(c.lw(3.4, 2))}" fill="${BGD}"/><circle cx="64" cy="64" r="${f(c.lw(5.4, 3))}" fill="none" stroke="${BGD}" stroke-width="${f4(w.hair)}"/>` }); },
+  // Earendel: one star, lensed into view on a cluster's arc; the arc a hatched crescent, the star a flat diamond on it, cluster galaxies as ovals.
+  earendel: c => { const w = bw(c), arc = (r1, r2) => `M${f(64 + r2 * Math.cos(-122 * D))} ${f(150 + r2 * Math.sin(-122 * D))}A${r2} ${r2} 0 0 1 ${f(64 + r2 * Math.cos(-58 * D))} ${f(150 + r2 * Math.sin(-58 * D))}L${f(64 + r1 * Math.cos(-58 * D))} ${f(150 + r1 * Math.sin(-58 * D))}A${r1} ${r1} 0 0 0 ${f(64 + r1 * Math.cos(-122 * D))} ${f(150 + r1 * Math.sin(-122 * D))}Z`;
+    return fillp(arc(104, 112), hatch(c, c.pick(3, 2.2, 1.8), 90, ok(0.66, 0.12, 40))) + strk(`M${f(64 + 112 * Math.cos(-122 * D))} ${f(150 + 112 * Math.sin(-122 * D))}A112 112 0 0 1 ${f(64 + 112 * Math.cos(-58 * D))} ${f(150 + 112 * Math.sin(-58 * D))}`, ok(0.66, 0.12, 40), w.line)
+      + [[30, 100, 7, 5, 20], [94, 108, 9, 6, -30], [70, 120, 5, 4, 0]].map(([x, y, rx, ry, rot]) => bring(c, x, y, rx, ry, rot, BG1, w.hair) + `<ellipse cx="${x}" cy="${y}" rx="${f(rx * 0.35)}" ry="${f(ry * 0.35)}" transform="rotate(${rot} ${x} ${y})" fill="${BG1}"/>`).join('')
+      + bstar(c, 64, 41, 16, [0, 90]) + `<circle cx="64" cy="41" r="${f(c.lw(2, 1.8))}" fill="${BW}"/>`; },
+  // SGR 1806-20, the magnetar: a city-sized star in twisted field loops; the loops as hairlines in ink, the flare's shock a dashed ring.
+  magnetar: c => { const w = bw(c); let s = '';
+    for (const [i, L] of c.pick([34, 54], [24, 38, 54], [18, 26, 36, 46, 58]).entries()) for (const side of [-1, 1]) s += strk(dipole(64, 64, L, -18 + side * 4, side), i % 2 ? BG1 : ok(0.74, 0.14, 295), i % 2 ? w.hair : w.line);
+    return `<circle cx="64" cy="64" r="58" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"/>` + s + `<circle cx="64" cy="64" r="${f(c.lw(4, 2.2))}" fill="${BW}"/>` + bstar(c, 64, 64, 14, [0, 90]); },
+  // The Ring Nebula: a dying star's shed shells; the ring in hatch with a hard white inner edge, the inside in halftone, outer arcs dashed.
+  ring: c => { const w = bw(c), G = 'translate(64 64) rotate(30)';
+    return `<g transform="${G}"><ellipse rx="56" ry="48" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(4, 3))} ${f(c.lw(3, 3))}"/><path fill-rule="evenodd" fill="${hatch(c, c.pick(3, 2.2, 1.8), 30, ok(0.66, 0.15, 32))}" d="M-48 0A48 40 0 1 1 48 0A48 40 0 1 1 -48 0ZM-26 0A26 21 0 1 0 26 0A26 21 0 1 0 -26 0Z"/><ellipse rx="48" ry="40" fill="none" stroke="${ok(0.66, 0.15, 32)}" stroke-width="${f4(w.line)}"/><ellipse rx="26" ry="21" fill="${halftone(c, c.pick(3, 2.6, 2.2), 0.7, BW)}" stroke="${BW}" stroke-width="${f4(w.line)}"/></g>` + bstar(c, 64, 64, 6, [0, 90]); },
+  // Sirius B: a white dwarf the size of Earth beside Sirius A's glare; the dwarf a hard white disc, A a slim-spiked star in the corner.
+  siriusb: c => { const w = bw(c); return bstar(c, 100, 30, 24, [0, 90]) + '<g class="air">' + [8, 12].map(rr => `<circle cx="100" cy="30" r="${rr}" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/>`).join('') + '</g>' + `<circle cx="100" cy="30" r="${f(c.lw(4, 2.4))}" fill="${BW}"/>`
+    + bsun(c, { cx: 52, cy: 74, R: 24, rings: 2, flare: 0, limb: 0, ink: ok(0.88, 0.06, 210) }); },
+  // Cygnus X-1: a black hole strips a blue supergiant; the star a white teardrop, the stream a line, the disc and hole flat, jets ruled.
+  cygx1: c => { const w = bw(c), x = 98, y = 68, id = `${c.u}cx`; c.defs.push(`<clipPath id="${id}"><path d="${drop(32, 58, 26, 8, 0.3, 4)}"/></clipPath>`);
+    return fillp(drop(32, 58, 26, 8, 0.3, 4), BW) + `<g clip-path="url(#${id})"><circle cx="32" cy="58" r="27" fill="none" stroke="${halftone(c, c.pick(3, 2.4, 2), 0.55, BGD)}" stroke-width="10"/></g>` + strk(drop(32, 58, 26, 8, 0.3, 4), ok(0.78, 0.1, 255), w.line)
+      + strk('M62 62C74 66 82 70 92 70', BW, w.line) + strk(`M${x} 58L${x + 6} 12M${x} 78L${x - 6} 122`, BG1, w.hair, 1, ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(2, 2))}"`)
+      + `<g transform="translate(${x} ${y}) rotate(-8)"><ellipse rx="22" ry="6.6" fill="${hatch(c, c.pick(3, 2.2, 1.8), 0)}"/><ellipse rx="22" ry="6.6" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><circle r="5" fill="${BGD}" stroke="${BW}" stroke-width="${f4(w.line)}"/></g>`; },
+  // Sagittarius A*: the black hole at our galaxy's centre, ringed by stars on tight, fast orbits; the ring bold with three knots, orbits as hairlines.
+  sgra: c => { const r = rng(72), w = bw(c); let s = '';
+    for (let i = 0; i < c.pick(2, 5, 8); i++) { const rx = 20 + r() * 18, e = 0.35 + r() * 0.4, ry = rx * Math.sqrt(1 - e * e), rot = r() * 180, fx = rx * e, cx = 64 - fx * Math.cos(rot * D), cy = 64 - fx * Math.sin(rot * D); s += bring(c, cx, cy, rx, ry, rot, i % 2 ? BG2 : BG1, w.hair); const t = r() * 2 * Math.PI, px = rx * Math.cos(t), py = ry * Math.sin(t); s += bstar(c, cx + px * Math.cos(rot * D) - py * Math.sin(rot * D), cy + px * Math.sin(rot * D) + py * Math.cos(rot * D), 4, [0, 90]); }
+    return s + `<circle cx="64" cy="64" r="13" fill="${BGD}"/><circle cx="64" cy="64" r="13" fill="none" stroke="${BW}" stroke-width="${f4(c.lw(4, 2.4))}"/>` + [30, 160, 270].map(a => fillp(bspike(64 + 13 * Math.cos(a * D), 64 + 13 * Math.sin(a * D), c.lw(4, 2.4), c.lw(4, 2.4), a), ok(0.75, 0.15, 60))).join(''); },
+  // WR 124: a Wolf-Rayet star blowing off clumps; the clumps as flat diamonds combed outward, the glare split into JWST's six spikes.
+  wr124: c => { const r = rng(69), w = bw(c); let s = '';
+    for (let i = 0; i < c.pick(10, 34, 80); i++) { const a = r() * 360, d = 18 + r() * 32, x = 64 + d * Math.cos(a * D), y = 64 + d * Math.sin(a * D) * 0.9, L = c.lw(1.4 + r() * 2.6, 1.6); s += fillp(bspike(x, y, L, L * 0.45, a), r() < 0.6 ? ok(0.62, 0.17, 15) : BG1); }
+    return bring(c, 64, 64, 52, 47, 0, BG2, w.hair) + bring(c, 64, 64, 18, 16, 0, BG2, w.hair) + s + bstar(c, 64, 64, 56, [90, 30, 150]) + bstar(c, 64, 64, 22, [0]); },
+  // WR 140: two stars whose winds collide every eight years, each pass leaving a shell; the shells as nested rounded squares.
+  wr140: c => { const r = rng(70), w = bw(c); let s = ''; const n = c.pick(4, 8, 11);
+    for (let i = 0; i < n; i++) { const sz = 9 + i * (52 / n); s += strk(squircle(64, 64, sz, sz * 0.94, 3.4, 18), i % 3 ? BG1 : BW, i % 3 ? w.hair : w.line, 1, r() < 0.35 ? ` stroke-dasharray="${f(sz * 2)} ${f(sz * 0.4)}"` : ''); }
+    return s + bstar(c, 64, 64, 30, [90, 30, 150]) + bstar(c, 64, 64, 12, [0]); },
+  // Epsilon Aurigae: a vast dark disc slides across the star; the star white with a halftone limb, the disc a black bar lit along its top edge.
+  epsaur: c => { const w = bw(c); return bsun(c, { cx: 58, cy: 56, R: 38, rings: 2, flare: 0, ink: ok(0.9, 0.07, 90) })
+    + `<g transform="rotate(-9 70 72)"><rect x="8" y="62" width="124" height="20" rx="10" fill="${BGD}"/><rect x="8" y="62" width="124" height="20" rx="10" fill="${hatch(c, c.pick(3, 2.6, 2.2), 0, BG2)}"/>${strk('M18 62L122 62', BW, w.line)}${strk('M18 82L122 82', BG2, w.hair)}</g>`; },
+  // Eta Carinae: the Homunculus, two lobes from an eruption in the 1840s; the lobes in halftone, outlined, the skirt ruled across, the star a flat burst.
+  etacar: c => { const w = bw(c), G = 'translate(64 64) rotate(-50)'; let skirt = ''; for (let i = -3; i <= 3; i++) skirt += strk(`M${f(64 + 8 * Math.cos(40 * D) + i * 2)} ${f(64 + 8 * Math.sin(40 * D) - i * 2)}L${f(64 + 44 * Math.cos(40 * D) + i * 3)} ${f(64 + 44 * Math.sin(40 * D) - i * 3)}M${f(64 - 8 * Math.cos(40 * D) + i * 2)} ${f(64 - 8 * Math.sin(40 * D) - i * 2)}L${f(64 - 44 * Math.cos(40 * D) + i * 3)} ${f(64 - 44 * Math.sin(40 * D) - i * 3)}`, BG2, w.hair);
+    return skirt + `<g transform="${G}"><ellipse cy="-27" rx="22" ry="28" fill="${halftone(c, c.pick(3, 2.6, 2.2), 0.85, BW)}"/><ellipse cy="27" rx="22" ry="28" fill="${halftone(c, c.pick(3, 2.6, 2.2), 0.85, BW)}"/><ellipse cy="-27" rx="22" ry="28" fill="none" stroke="${ok(0.74, 0.11, 60)}" stroke-width="${f4(w.line)}"/><ellipse cy="27" rx="22" ry="28" fill="none" stroke="${ok(0.74, 0.11, 60)}" stroke-width="${f4(w.line)}"/></g>` + bstar(c, 64, 64, 28, [45, 135]); },
+  // Gaia BH1: a sunlike star circling a black hole that eats nothing; the hole a black disc in a white ring, background stars bent round it.
+  gaiabh1: c => { const r = rng(71), w = bw(c); let s = ''; for (let i = 0; i < c.pick(0, 14, 40); i++) { const x = 8 + r() * 112, y = 8 + r() * 112; if (Math.hypot(x - 90, y - 84) < 16 || Math.hypot(x - 38, y - 46) < 26) continue; const z = c.lw(0.6 + r() ** 3, 1); s += `<rect x="${f(x)}" y="${f(y)}" width="${f(z)}" height="${f(z)}" fill="${BG1}"/>`; }
+    return s + bsun(c, { cx: 38, cy: 46, R: 20, rings: 2, flare: 0, ink: ok(0.84, 0.13, 80) }) + strk('M38 46L90 84', BG2, w.hair, 1, ` stroke-dasharray="${f(c.lw(1.5, 2))} ${f(c.lw(2.5, 3))}"`)
+      + `<circle cx="90" cy="84" r="13" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/>` + strk('M78 80A13 13 0 0 1 86 72', BW, w.line) + strk('M101 90A13 13 0 0 1 96 96', BW, w.line) + `<circle cx="90" cy="84" r="7" fill="${BGD}" stroke="${BW}" stroke-width="${f4(w.line)}"/>`; },
+  // WISE 0855: the coldest brown dwarf, lit by nothing; a dark world drawn only in hairline bands and a faint lit edge.
+  wise: c => { const w = bw(c), S = sphere({ cx: 64, cy: 64, R: 44, lat0: 6 }); let s = `<circle cx="64" cy="64" r="44" fill="${BGD}" stroke="${BG1}" stroke-width="${f4(w.line)}"/>`;
+    for (const [la, k] of [[-40, 0], [-24, 1], [-10, 0], [6, 1], [20, 0], [36, 1], [52, 0]]) s += strk(S.line(Array.from({ length: 61 }, (_, i) => [la, -90 + i * 3])), k ? BG1 : BG2, k ? w.line : w.hair);
+    return s + limbArc(S, 0, 60, BW, w.hair, -140); },
+  // Luhman 16: the nearest pair of brown dwarfs, banded, both lit by nothing but their own dull heat; the nearer one smaller and in front.
+  luhman: c => { const r = rng(68), w = bw(c), one = (cx, cy, R, seed) => { const S = sphere({ cx, cy, R, lat0: 8 }), rr = rng(seed); return bplanet(c, { cx, cy, R, lat0: 8, al: 70, lit: BG1,
+      marks: () => [-30, -14, 2, 18, 34].map((la, i) => fillp(S.band(la, la + 5 + rr() * 4, wobble(rr, 1.4)), i % 2 ? BGD : BW)).join('') + fillp(blot(S, rr, -6, -20, 8, 1.4), BGD) }); };
+    return one(46, 48, 32, 1) + one(96, 94, 22, 2); },
+  // T Tauri: a newborn star still in its disc; the disc a dark bar, lit dust as hatched fans above and below, jets as dashed lines.
+  ttauri: c => { const w = bw(c); return fillp('M64 60C42 50 32 24 36 8L92 8C96 24 86 50 64 60Z', hatch(c, c.pick(3, 2.4, 2), 90)) + strk('M64 60C42 50 32 24 36 8M64 60C86 50 96 24 92 8', BW, w.line)
+    + fillp('M64 68C48 76 42 96 44 114L84 114C86 96 80 76 64 68Z', hatch(c, c.pick(3, 2.6, 2.2), 90, BG1)) + strk('M64 68C48 76 42 96 44 114M64 68C80 76 86 96 84 114', BG1, w.hair)
+    + strk('M64 58L64 4M64 70L64 124', ok(0.72, 0.15, 60), w.line, 1, ` stroke-dasharray="${f(c.lw(3, 3))} ${f(c.lw(2, 2))}"`)
+    + `<rect x="14" y="60" width="100" height="8" rx="4" fill="${BGD}" stroke="${BG1}" stroke-width="${f4(w.hair)}"/>` + bstar(c, 64, 56, 8, [0, 90]); },
+  // Beta Lyrae: a star pulled into a teardrop, pouring gas onto a partner hidden in a thick disc; the disc in hatch, the jets ruled.
+  betalyr: c => { const w = bw(c), id = `${c.u}bl`; c.defs.push(`<clipPath id="${id}"><path d="${drop(38, 64, 24, 0, 0.42, 5)}"/></clipPath>`);
+    return fillp(drop(38, 64, 24, 0, 0.42, 5), BW) + `<g clip-path="url(#${id})"><circle cx="38" cy="64" r="24" fill="none" stroke="${halftone(c, c.pick(3, 2.4, 2), 0.55, BGD)}" stroke-width="10"/></g>` + strk(drop(38, 64, 24, 0, 0.42, 5), ok(0.84, 0.08, 240), w.line)
+      + strk('M72 64C80 64 84 70 92 70', BW, w.line) + strk('M98 50L98 10M98 78L98 118', BG1, w.hair, 1, ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(2, 2))}"`)
+      + `<ellipse cx="98" cy="64" rx="24" ry="8" fill="${hatch(c, c.pick(3, 2.2, 1.8), 0)}"/><ellipse cx="98" cy="64" rx="24" ry="8" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/>`; },
+  // VFTS 352: two blue stars so close they share one skin; the peanut white, each star's core a halftone glow, the neck a hairline.
+  vfts352: c => { const w = bw(c), shp = peanut(64, 64, 22, 23.6, -8), id = `${c.u}vf`; c.defs.push(`<clipPath id="${id}"><path d="${shp}"/></clipPath>`);
+    return [`<path d="${peanut(64, 64, 26, 27.4, -8)}" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/>`, `<path d="${peanut(64, 64, 30, 31.4, -8)}" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"/>`].join('')
+      + fillp(shp, BW) + `<g clip-path="url(#${id})"><path d="${shp}" fill="none" stroke="${halftone(c, c.pick(3, 2.4, 2), 0.55, BGD)}" stroke-width="9"/></g>` + strk(shp, ok(0.76, 0.13, 270), w.line)
+      + strk(`M${f(64 + 3 * Math.cos(-98 * D))} ${f(64 + 9 * Math.sin(-98 * D))}L${f(64 - 3 * Math.cos(-98 * D))} ${f(64 + 9)}`, BG1, w.hair); },
+  // R Leporis: a carbon star, its light coming through soot; a deep face in coarse halftone, the soot as hatched shells round it.
+  rlep: c => { const w = bw(c); return [52, 58].map((rr, i) => fillp(`M${64 - rr} 64a${rr} ${rr} 0 1 0 ${2 * rr} 0a${rr} ${rr} 0 1 0 ${-2 * rr} 0ZM${64 - rr + 4} 64a${rr - 4} ${rr - 4} 0 1 1 ${2 * rr - 8} 0a${rr - 4} ${rr - 4} 0 1 1 ${-2 * rr + 8} 0Z`, hatch(c, c.pick(3, 2.6, 2.2), i ? 30 : -30, BG2), ' fill-rule="evenodd"')).join('')
+    + bsun(c, { R: 40, rings: 0, flare: 0, limb: 0, face: halftone(c, c.pick(3, 3, 2.8), 0.85, BW), ink: ok(0.52, 0.2, 25) }) + `<circle cx="64" cy="64" r="14" fill="${BW}"/>`; },
+  // Thorne-Zytkow: a red supergiant with a neutron star at its heart; a cut-away wedge shows the shells down to the core.
+  tzo: c => { const w = bw(c); let shells = ''; for (const rr of [44, 34, 24, 14]) shells += `<path d="M64 64L${64 + rr} 64A${rr} ${rr} 0 0 1 64 ${64 + rr}Z" fill="${rr === 44 ? BGD : rr === 34 ? BG2 : rr === 24 ? BG1 : BW}"/>`;
+    return bsun(c, { R: 50, rings: 1, flare: 0, face: halftone(c, c.pick(3, 3, 2.8), 0.8, BW), limb: 0, ink: ok(0.58, 0.17, 35), front: () => `<path d="M64 64L114 64A50 50 0 0 1 64 114Z" fill="${BGD}"/>` + shells + strk('M114 64L64 64L64 114', BW, w.line) }) + bstar(c, 64, 64, 12, [0, 90]); },
+  // VY Canis Majoris: a red hypergiant buried in its own shed skin; the skin as broken arcs and knots, the star a small glare inside.
+  vycma: c => { const r = rng(66), w = bw(c); let s = '';
+    for (let i = 0; i < c.pick(4, 10, 16); i++) { const a = r() * 360, rr = 18 + r() * 34, span = 30 + r() * 60; s += strk(`M${f(60 + rr * Math.cos(a * D))} ${f(66 + rr * Math.sin(a * D))}A${f(rr)} ${f(rr)} 0 0 1 ${f(60 + rr * Math.cos((a + span) * D))} ${f(66 + rr * Math.sin((a + span) * D))}`, i % 3 ? BG1 : BW, i % 3 ? w.hair : w.line); }
+    for (let i = 0; i < c.pick(0, 8, 18); i++) { const a = r() * 2 * Math.PI, d = 14 + r() * 36, x = 60 + d * Math.cos(a), y = 66 + d * Math.sin(a); s += fillp(`M${f(x)} ${f(y - 2.4)}L${f(x + 2.4)} ${f(y)}L${f(x)} ${f(y + 2.4)}L${f(x - 2.4)} ${f(y)}Z`, r() < 0.5 ? BG1 : ok(0.62, 0.16, 35)); }
+    return `<circle cx="60" cy="66" r="22" fill="${hatch(c, c.pick(3, 2.4, 2), 45, BG2)}"/>` + s + bsun(c, { cx: 58, cy: 64, R: 8, rings: 1, flare: 0, limb: 0, ink: ok(0.6, 0.17, 30) }); },
+  // WOH G64: a dying supergiant in an egg-shaped cocoon of dust; the cocoon a hatched ring, its edges hairlines, the star a small disc.
+  wohg64: c => { const w = bw(c); return `<g transform="translate(64 64) rotate(32)"><path fill-rule="evenodd" fill="${hatch(c, c.pick(3, 2.2, 1.8), 58)}" d="M-44 0A44 32 0 1 1 44 0A44 32 0 1 1 -44 0ZM-22 0A22 15 0 1 0 22 0A22 15 0 1 0 -22 0Z"/><ellipse rx="44" ry="32" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><ellipse rx="22" ry="15" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/><ellipse rx="52" ry="38" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"/></g>`
+    + bsun(c, { R: 10, rings: 0, flare: 0, ink: ok(0.66, 0.15, 55) }); },
+  // Stephenson 2-18: among the largest stars known; the biggest disc in the tray, a cell structure in hairlines, a dark ring for its dim edge.
+  st218: c => { const r = rng(67), w = bw(c); let cells = ''; if (c.lod) for (const [q, d] of [[0, 0], ...[0, 1, 2, 3, 4, 5].map(k => [k * 60, 28]), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(k => [k * 30 + 15, 48])]) cells += `<circle cx="${f(64 + d * Math.cos(q * D))}" cy="${f(64 + d * Math.sin(q * D))}" r="${f(12 + r() * 2)}" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}"/>`;
+    return bsun(c, { R: 54, rings: 0, flare: 0, face: BG1, ink: ok(0.42, 0.15, 25), marks: () => cells + `<circle cx="64" cy="64" r="44" fill="none" stroke="${BW}" stroke-width="${f4(w.hair)}"/>` }); },
+  // Arcturus: an old orange giant; its slow convection as a few big cells, each a hairline ring in a halftone face.
+  arcturus: c => { const r = rng(63), w = bw(c); let cells = ''; if (c.lod) for (const [q, d] of [[0, 0], ...[0, 1, 2, 3, 4, 5].map(k => [k * 60 + 15, 25])]) cells += `<circle cx="${f(64 + d * Math.cos(q * D))}" cy="${f(64 + d * Math.sin(q * D))}" r="${f(11 + r() * 1.5)}" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/>`;
+    return bsun(c, { R: 46, rings: 2, ink: ok(0.7, 0.15, 50), marks: () => cells }); },
+  // Polaris: the pole star, a pulsing supergiant; its beat as rings going out, its close partner a flat diamond.
+  polaris: c => { const w = bw(c); return [42, 49, 56].map((rr, i) => `<circle cx="60" cy="66" r="${rr}" fill="none" stroke="${i ? BG2 : BG1}" stroke-width="${f4(i ? w.hair : w.line)}"${i === 2 ? ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"` : ''}/>`).join('')
+    + bsun(c, { cx: 60, cy: 66, R: 32, rings: 0, ink: ok(0.92, 0.06, 95) }) + '<g class="air">' + bstar(c, 104, 28, 10, [0, 90]) + strk('M60 66L104 28', BG2, w.hair, 1, ` stroke-dasharray="${f(c.lw(1.5, 2))} ${f(c.lw(2.5, 3))}"`) + '</g>'; },
+  // Hubble V1: one pulsing star in Andromeda's crowd; the crowd a field of tiny squares, the star ringed by its beat.
+  hubblev1: c => { const r = rng(64), w = bw(c); let s = '';
+    for (let i = 0; i < c.pick(0, 50, 220); i++) { const x = 8 + r() * 112, y = 8 + r() * 112; if (Math.hypot(x - 64, y - 64) < 14) continue; const z = c.lw(0.6 + r() ** 3 * 1.4, 1); s += `<rect x="${f(x)}" y="${f(y)}" width="${f(z)}" height="${f(z)}" fill="${r() < 0.7 ? BG1 : BW}"/>`; }
+    return s + [30, 23, 17].map((rr, i) => `<circle cx="64" cy="64" r="${rr}" fill="none" stroke="${i === 2 ? BW : BG1}" stroke-width="${f4(w.hair)}"/>`).join('') + bsun(c, { R: 9, rings: 0, flare: 0, limb: 0 }) + bstar(c, 64, 64, 14, [0, 90]); },
+  // Rigel: a blue supergiant, long spikes, a far nebula as a hatched patch at the edge, its partner a small diamond.
+  rigel: c => { const w = bw(c); return '<g class="air">' + fillp('M4 70C14 64 30 80 30 100C30 118 14 124 4 124Z', hatch(c, c.pick(3, 2.4, 2), 30, BG1)) + strk('M4 70C14 64 30 80 30 100C30 118 14 124 4 124', BG1, w.hair) + '</g>'
+    + bstar(c, 64, 60, 60, [0, 90]) + bsun(c, { cx: 64, cy: 60, R: 24, rings: 2, flare: 0, ink: ok(0.8, 0.1, 240) }) + '<g class="air">' + bstar(c, 104, 100, 7, [0, 90]) + '</g>'; },
+  // Mira: a red giant racing on, trailing a tail thirteen light years long; the tail ruled in hairlines, the bow an arc ahead.
+  mira: c => { const r = rng(65), w = bw(c); let tail = ''; for (let i = 0; i < c.pick(3, 8, 14); i++) { const y0 = 56 + i * (16 / c.pick(3, 8, 14)), wob = (r() - 0.5) * 6; tail += strk(`M84 ${f(y0)}C60 ${f(y0 + wob)} 34 ${f(y0 - wob)} 6 ${f(y0 + wob * 1.5)}`, i % 3 ? BG1 : BW, i % 3 ? w.hair : w.line); }
+    return tail + strk('M100 40Q118 64 100 88', BW, w.bold) + strk('M106 44Q120 64 106 84', BG1, w.hair) + bsun(c, { cx: 92, cy: 64, R: 14, rings: 1, flare: 0, ink: ok(0.62, 0.19, 30) }); },
+  // Fomalhaut: a young white star off-centre in a wide, sharp-edged ring of dust; the ring a hatched band with a hard inner edge.
+  fomalhaut: c => { const w = bw(c); return `<g transform="translate(66 62) rotate(-22)"><path fill-rule="evenodd" d="M-52 0A52 21 0 1 1 52 0A52 21 0 1 1 -52 0ZM-44 0A44 16.5 0 1 0 44 0A44 16.5 0 1 0 -44 0Z" fill="${hatch(c, c.pick(3, 2.2, 1.8), 68)}"/><ellipse rx="44" ry="16.5" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><ellipse rx="52" ry="21" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/></g>` + bstar(c, 58, 66, 16, [0, 90]); },
+  // S5-HVS1: flung from the galaxy's centre; the star a flat diamond, its wake a hatched wedge, speed lines ruled behind.
+  s5hvs1: c => { const w = bw(c), x = 86, y = 46; let lines = ''; for (let i = -2; i <= 2; i++) lines += strk(`M${f(x - 12 + i * 4)} ${f(y + 12 + i * 4)}L${f(24 + i * 9)} ${f(104 + i * 9)}`, BG1, w.hair);
+    return fillp(`M${x + 6} ${y - 6}L14 112L${x - 6} ${y + 6}Z`, hatch(c, c.pick(3, 2.4, 2), 45)) + lines + strk(`M${x - 6} ${y - 22}Q${x + 22} ${y - 22} ${x + 22} ${y + 6}`, BW, w.line) + bsun(c, { cx: x, cy: y, R: 10, rings: 1, flare: 0, limb: 0 }) + bstar(c, x, y, 22, [45, 135]); },
+  // Vega: a white star spun into an oval; its cooler equator a grey band, the poles white, the spin axis a hairline.
+  vega: c => { const w = bw(c), id = `${c.u}vg`; c.defs.push(`<clipPath id="${id}"><ellipse cx="64" cy="64" rx="40" ry="33" transform="rotate(-12 64 64)"/></clipPath>`);
+    return [46, 53].map((rr, i) => `<ellipse cx="64" cy="64" rx="${rr}" ry="${f(rr * 0.83)}" transform="rotate(-12 64 64)" fill="none" stroke="${i ? BG2 : BG1}" stroke-width="${f4(w.hair)}"/>`).join('')
+      + `<ellipse cx="64" cy="64" rx="40" ry="33" transform="rotate(-12 64 64)" fill="${BW}"/><g clip-path="url(#${id})" transform="rotate(-12 64 64)"><rect x="20" y="56" width="88" height="16" fill="${BG1}"/><rect x="20" y="52" width="88" height="4" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.55, BG1)}"/><rect x="20" y="72" width="88" height="4" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.55, BG1)}"/></g>`
+      + strk(`M${f(64 + 52 * Math.sin(12 * D))} ${f(64 - 52 * Math.cos(12 * D))}L${f(64 - 52 * Math.sin(12 * D))} ${f(64 + 52 * Math.cos(12 * D))}`, BG1, w.hair, 1, ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(2, 2))}"`); },
+  // Regulus: spun almost to breaking, flatter still; the equator dark, banded, the axis drawn through.
+  regulus: c => { const w = bw(c), id = `${c.u}rg`; c.defs.push(`<clipPath id="${id}"><ellipse cx="64" cy="64" rx="44" ry="31" transform="rotate(-20 64 64)"/></clipPath>`);
+    return [50, 57].map((rr, i) => `<ellipse cx="64" cy="64" rx="${rr}" ry="${f(rr * 0.7)}" transform="rotate(-20 64 64)" fill="none" stroke="${i ? BG2 : BG1}" stroke-width="${f4(w.hair)}"/>`).join('')
+      + `<ellipse cx="64" cy="64" rx="44" ry="31" transform="rotate(-20 64 64)" fill="${BW}"/><g clip-path="url(#${id})" transform="rotate(-20 64 64)"><rect x="18" y="54" width="92" height="20" fill="${BG2}"/><rect x="18" y="47" width="92" height="7" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.6, BG2)}"/><rect x="18" y="74" width="92" height="7" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.6, BG2)}"/><rect x="18" y="63.4" width="92" height="${f(c.lw(1, 1))}" fill="${BGD}"/></g>`
+      + strk(`M${f(64 + 50 * Math.sin(20 * D))} ${f(64 - 50 * Math.cos(20 * D))}L${f(64 - 50 * Math.sin(20 * D))} ${f(64 + 50 * Math.cos(20 * D))}`, BG1, w.hair, 1, ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(2, 2))}"`); },
+  // Zeta Ophiuchi: a hot runaway; its bow shock ahead as nested arcs, the outer in ink, hatched between.
+  zetaoph: c => { const w = bw(c), x = 78, y = 74, arc = (rr) => `M${f(x + rr * Math.cos(-225 * D))} ${f(y + rr * Math.sin(-225 * D))}A${rr} ${rr} 0 0 1 ${f(x + rr * Math.cos(-45 * D))} ${f(y + rr * Math.sin(-45 * D))}`;
+    return fillp(`${arc(48)}L${f(x + 34 * Math.cos(-45 * D))} ${f(y + 34 * Math.sin(-45 * D))}A34 34 0 0 0 ${f(x + 34 * Math.cos(-225 * D))} ${f(y + 34 * Math.sin(-225 * D))}Z`, hatch(c, c.pick(3, 2.4, 2), 45, ok(0.62, 0.15, 28)))
+      + strk(arc(48), ok(0.66, 0.16, 28), w.bold) + strk(arc(40), BG1, w.hair) + strk(arc(34), BG1, w.hair) + strk(`M${x + 30} ${y + 30}L${x + 44} ${y + 44}`, BG2, w.hair, 1, ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(2, 2))}"`) + bsun(c, { cx: x, cy: y, R: 16, rings: 2, flare: 0 }); },
+  // Proxima: a small red flare star; dark spots, a flare as a flat diamond burst on the limb, a loop in ink.
+  proxima: c => { const w = bw(c), fx = 64 - 22, fy = 64 - 21; return bsun(c, { R: 32, ink: ok(0.62, 0.19, 35),
+    marks: () => [[52, 70, 5], [74, 58, 3.6], [70, 82, 3], [58, 50, 2.4]].map(([x, y, rr]) => `<circle cx="${x}" cy="${y}" r="${f(rr * 1.7)}" fill="${BG1}"/><circle cx="${x}" cy="${y}" r="${rr}" fill="${BGD}"/>`).join(''),
+    front: () => strk(`M${f(64 + 32 * Math.cos(-150 * D))} ${f(64 + 32 * Math.sin(-150 * D))}C20 24 30 12 ${f(64 + 32 * Math.cos(-118 * D))} ${f(64 + 32 * Math.sin(-118 * D))}`, ok(0.62, 0.19, 35), w.line) + bstar(c, fx, fy, 14, [0, 90, 45, 135]) }); },
+  // Epsilon Eridani: an orange dwarf inside two dust belts, the belts as dashed hairline ellipses, far half behind.
+  epseri: c => { const w = bw(c), id = `${c.u}eb`;
+    c.defs.push(`<clipPath id="${id}b"><rect x="-80" y="-80" width="160" height="80"/></clipPath><clipPath id="${id}f"><rect x="-80" y="0" width="160" height="80"/></clipPath>`);
+    const belts = h => `<g transform="translate(64 64) rotate(-16)" clip-path="url(#${id}${h})"><ellipse rx="56" ry="13.4" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><ellipse rx="52" ry="12.4" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(1, 1.5))} ${f(c.lw(2, 2.5))}"/><ellipse rx="42" ry="10" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/></g>`;
+    return belts('b') + bsun(c, { R: 26, rings: 0, flare: 0, ink: ok(0.7, 0.17, 50), marks: () => [[56, 56, 3], [70, 70, 2.2], [62, 76, 1.6]].map(([x, y, rr]) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="${BGD}"/>`).join('') }) + belts('f'); },
+  // J1407b: a ring system ninety million km wide crossing its star; the rings as many hairlines, dark where they cross the white disc.
+  j1407: c => { const r = rng(61), w = bw(c), id = `${c.u}jst`; c.defs.push(`<clipPath id="${id}"><circle cx="42" cy="44" r="25"/></clipPath>`);
     let lit = '', dark = '';
-    for (let rr = 7, i = 0; rr < 60; i++) {
-      const w = 0.8 + r() * 3.5, gap = r() < 0.18 ? 2 + r() * 3 : 0.2;
-      lit += `<circle r="${f(rr + w / 2)}" fill="none" stroke="${ok(0.6, 0.07, 60)}" stroke-width="${f(w)}" opacity="${f(0.1 + r() * 0.2)}"/>`;
-      dark += `<circle r="${f(rr + w / 2)}" fill="none" stroke="${ok(0.12, 0.03, 50)}" stroke-width="${f(w)}" opacity="${f(0.35 + r() * 0.5)}"/>`;
-      rr += w + gap;
-    }
-    s += `<g transform="${G}">${lit}</g><g clip-path="url(#${c.u}jst)"><g transform="${G}">${dark}</g></g>`;
-    return s + `<circle cx="80" cy="80" r="${f(c.lw(2.4, 1.4))}" fill="${ok(0.08, 0.01, 40)}" stroke="${ok(0.8, 0.08, 70)}" stroke-width="${f(c.lw(0.3, 0.5))}"/>`;
-  } },
-  sun: { note: 'Our star: granules, a few spot groups, prominences and the corona\u2019s streamers.', draw: (c, r) => starFace(c, {
-    R: 40, h: 78, ch: 0.14, L: 0.86, freq: c.pick(0.2, 0.34, 0.55), gran: 0.5, corona: 1.2, coronaOp: 0.4,
-    back: S => streamers(c, r, S, ok(0.95, 0.04, 85), 6) + proms(c, S, [[-150, 5, 1], [-24, 3.5, 0.8], [160, 4, 0.7]], ok(0.64, 0.2, 30)),
-    spots: S => `<g filter="${c.blur('spot', 0.25)}">` + [[16, -24, 2.4], [15, -17, 1.4], [19, -30, 1.1], [-12, 6, 2], [-14, 12, 1.2], [24, 34, 1.5]].map(([la, lo, rd]) => spot(S, la, lo, rd)).join('') + '</g>',
-  }) },
-  xxtri: { note: 'An orange giant with the largest starspots ever mapped.', draw: (c, r) => starFace(c, {
-    R: 44, h: 50, ch: 0.15, L: 0.68, freq: c.pick(0.12, 0.18, 0.26), gran: 0.4, lat0: 24, corona: 0.6,
-    spots: S => `<g filter="${c.blur('spot', c.pick(1.2, 1.3, 1.4))}" opacity="0.8">` + [[38, -18, 20], [64, 40, 12], [-22, 14, 9], [4, -46, 6]].map(([la, lo, rd]) => spot(S, la, lo, rd, ok(0.2, 0.06, 35), ok(0.4, 0.12, 42))).join('') + '</g>',
-  }) },
-  procyon: { note: 'A yellow-white star; its white dwarf partner, Procyon B, a spark beside it.', draw: (c, r) => starFace(c, { R: 38, cx: 58, cy: 58, h: 95, ch: 0.06, L: 0.92, freq: c.pick(0.2, 0.32, 0.5), gran: 0.3, corona: 0.9, coronaOp: 0.4 })
-    + point(c, 106, 104, 1.3, BLUE, { spikes: 14, glow: 5 }) },
-  przyb: { note: 'The strangest spectrum known: its light, split, is full of odd dark lines.', draw: (c, r) => {
-    let s = starFace(c, { cy: 50, R: 32, h: 100, ch: 0.07, L: 0.9, freq: c.pick(0.2, 0.32, 0.5), gran: 0.25, corona: 0.8, coronaOp: 0.4,
-      spots: S => `<g filter="${c.blur('pat', 1.2)}">` + [[30, -30, 12, 0], [-20, 20, 10, 1], [10, 50, 8, 0]].map(([la, lo, rd, k]) => fillp(blot(S, r, la, lo, rd, 1.4), k ? ok(0.98, 0.05, 140) : ok(0.7, 0.08, 60), 0.18)).join('') + '</g>' });
-    const k = uid(c), x0 = 14, x1 = 114, y = 98, hgt = c.pick(10, 8, 7);
-    c.defs.push(`<linearGradient id="${k}">${stops([290, 260, 225, 180, 140, 105, 75, 45, 25].map((hh, i) => [f(i / 8), ok(0.62, 0.11, hh)]))}</linearGradient><linearGradient id="${k}m">${stops([[0, '#000'], [0.12, '#fff'], [0.88, '#fff'], [1, '#000']])}</linearGradient><mask id="${k}k"><rect x="${x0}" y="${y}" width="${x1 - x0}" height="${hgt}" fill="url(#${k}m)"/></mask>`);
-    let lines = '';
-    for (let i = 0; i < c.pick(6, 26, 70); i++) { const x = x0 + (x1 - x0) * r(), w = c.lw(0.25 + r() ** 2 * 1.6, 0.6); lines += `<rect x="${f(x)}" y="${y}" width="${f(w)}" height="${hgt}" fill="${ok(0.08, 0.01, 260)}" opacity="${f(0.45 + r() * 0.5)}"/>`; }
-    s += `<g mask="url(#${k}k)"><rect x="${x0}" y="${y}" width="${x1 - x0}" height="${hgt}" fill="url(#${k})" opacity="0.85"/>${lines}</g>`;
-    return s;
-  } },
-  sirius: { note: 'The brightest star in our sky, its spikes long; Sirius B a speck beside it.', draw: (c, r) => spikes(c, 60, 60, 62, [0, 90], ok(0.95, 0.03, 245), 0.75, 0.7) + glow(c, 60, 60, 44, 44, ok(0.95, 0.03, 245), 0.35)
-    + starFace(c, { cx: 60, cy: 60, R: 24, h: 245, ch: 0.03, L: 0.96, gran: 0.15, freq: 0.5, corona: 1, coronaOp: 0.6, streak: 0.4 })
-    + point(c, 102, 96, 1.1, BLUE, { glow: 4 }) },
-  fomalhaut: { note: 'A young white star off-centre in a wide, sharp-edged ring of dust.', draw: (c, r) => {
-    const ring = `<g transform="translate(66 62) rotate(-22)"><path fill-rule="evenodd" fill="#fff" d="M-52 0A52 21 0 1 1 52 0A52 21 0 1 1 -52 0ZM-44 0A44 16.5 0 1 0 44 0A44 16.5 0 1 0 -44 0Z"/></g>`;
-    return cloud(c, ring, [0.74, 0.05, 60], { freq: 0.09, gain: 3, bias: -0.85, soft: c.pick(1.2, 1, 0.8) })
-      + `<ellipse cx="66" cy="62" rx="44" ry="16.5" transform="rotate(-22 66 62)" fill="none" stroke="${ok(0.85, 0.05, 65)}" stroke-width="${f(c.lw(0.5, 0.7))}" opacity="0.35"/>`
-      + glow(c, 58, 66, 22, 22, ok(0.9, 0.04, 240), 0.35) + point(c, 58, 66, 2.6, ok(0.94, 0.03, 240), { spikes: 20, glow: 4, flare: 26 });
-  } },
-  s5hvs1: { note: 'Thrown out of the galaxy\u2019s centre at 1,755 km/s; a long wake trails behind.', draw: (c, r) => {
-    const k = uid(c), x = 86, y = 46;
-    c.defs.push(`<linearGradient id="${k}" x1="1" y1="0" x2="0" y2="1">${stops([[0, fade(BLUE, 0.55)], [1, fade(BLUE, 0)]])}</linearGradient>`);
-    let s = fillp(`M${x + 8} ${y - 8}L6 118L${x - 8} ${y + 8}Z`, `url(#${k})`, 0.7, ` filter="${c.blur('wake', 3)}"`);
-    for (let i = 0; i < c.pick(0, 3, 6); i++) { const o = (r() - 0.5) * 14; s += strk(`M${f(x - 10 + o)} ${f(y + 10 + o)}L${f(20 + o * 2)} ${f(108 + o * 2)}`, ok(0.9, 0.04, 245), c.lw(0.3, 0.5), 0.25); }
-    s += strk(`M${x - 6} ${y - 22}Q${x + 22} ${y - 22} ${x + 22} ${y + 6}`, ok(0.85, 0.06, 245), c.lw(1.2, 0.8), 0.3, ` filter="${c.blur('bow', 1)}"`);
-    return s + starFace(c, { cx: x, cy: y, R: 13, h: 245, ch: 0.05, L: 0.94, gran: 0, corona: 1.2, coronaOp: 0.6, streak: 0.4 }) + spikes(c, x, y, 30, HUBBLE, BLUE, 0.5, 0.5);
-  } },
-  vega: { note: 'A white star spun so fast it bulges; its equator runs darker than its poles.', draw: (c, r) => starFace(c, { R: 40, flat: 0.83, roll: -12, lat0: 0, h: 250, ch: 0.035, L: 0.95, gran: 0.12, freq: 0.5, grav: 0.35, corona: 0.8, coronaOp: 0.45, streak: 0.32 }) },
-  regulus: { note: 'Spun almost to breaking: a third wider at the equator than pole to pole.', draw: (c, r) => starFace(c, { R: 42, flat: 0.75, roll: -20, lat0: 0, h: 245, ch: 0.08, L: 0.87, gran: 0.12, freq: 0.5, grav: 0.5, corona: 0.8, coronaOp: 0.45, streak: 0.32 }) },
-  zetaoph: { note: 'A hot blue runaway; its wind piles up a glowing bow ahead of it.', draw: (c, r) => {
-    const x = 78, y = 74, cres = `<g transform="translate(${x} ${y}) rotate(-135)"><path fill="#fff" d="M0 -48A48 48 0 0 1 0 48A30 48 0 0 0 0 -48Z"/></g>`;
-    return cloud(c, cres, [0.6, 0.15, 28], { freq: 0.06, gain: 3.4, bias: -1, soft: 2.4 })
-      + `<g transform="translate(${x} ${y}) rotate(-135)"><path d="M0 -44A44 44 0 0 1 0 44" fill="none" stroke="${ok(0.72, 0.14, 35)}" stroke-width="${f(c.lw(1.4, 0.9))}" opacity="0.4" filter="${c.blur('bowl', 1.2, 'ring')}"/></g>`
-      + starFace(c, { cx: x, cy: y, R: 18, h: 275, ch: 0.15, L: 0.76, gran: 0.2, freq: 0.6, corona: 1.4, coronaOp: 0.55, streak: 0.4 });
-  } },
-  // Giants
-  arcturus: { note: 'An old orange giant, twenty-five suns wide, its face in slow convection.', draw: (c, r) => starFace(c, { R: 48, h: 55, ch: 0.14, L: 0.72, freq: c.pick(0.08, 0.1, 0.13), gran: 0.9, corona: 0.5, streak: 0.22 }) },
-  polaris: { note: 'The pole star, a pulsing supergiant; its close partner a spark at its side.', draw: (c, r) => [56, 49, 42].map((rr, i) => `<circle cx="60" cy="66" r="${rr}" fill="none" stroke="${ok(0.9, 0.07, 92)}" stroke-width="${f(c.lw(0.6, 0.6))}" opacity="${[0.08, 0.14, 0.22][i]}" filter="${c.blur('pul', 0.6)}"/>`).join('')
-    + starFace(c, { cx: 60, cy: 66, R: 32, h: 92, ch: 0.08, L: 0.9, freq: c.pick(0.2, 0.24, 0.32), gran: 0.35, corona: 0.6 }) + point(c, 102, 30, 1, WARM, { glow: 5 }) },
-  hubblev1: { note: 'The pulsing star in Andromeda that showed the galaxies lie beyond our own.', draw: (c, r) => glow(c, 64, 64, 90, 40, ok(0.75, 0.06, 70), 0.3, -30)
-    + field(c, r, [0, 70, 380], { col: ok(0.9, 0.05, 75), big: 0.6, avoid: [[64, 64, 9]] })
-    + [30, 23, 17].map((rr, i) => `<circle cx="64" cy="64" r="${rr}" fill="none" stroke="${ok(0.9, 0.08, 85)}" stroke-width="${f(c.lw(0.5, 0.6))}" opacity="${[0.12, 0.2, 0.3][i]}"/>`).join('')
-    + starFace(c, { R: 9, h: 82, ch: 0.1, L: 0.9, gran: 0, corona: 1.4, coronaOp: 0.6, streak: 0.4 }) },
-  rigel: { note: 'A blue supergiant, glaring; faint blue nebula hangs at the edge of the frame.', draw: (c, r) => cloud(c, `<ellipse cx="12" cy="98" rx="26" ry="40" transform="rotate(-25 12 98)" fill="#fff"/>`, [0.62, 0.08, 245], { freq: 0.04, gain: 3, bias: -1.05, soft: 6 })
-    + spikes(c, 64, 60, 62, [0, 90], ok(0.92, 0.05, 240), 0.7, 0.7) + glow(c, 64, 60, 46, 46, ok(0.85, 0.07, 240), 0.35)
-    + starFace(c, { cx: 64, cy: 60, R: 26, h: 240, ch: 0.08, L: 0.93, gran: 0.15, freq: 0.5, corona: 1, coronaOp: 0.55, streak: 0.38 }) + point(c, 104, 100, 1, BLUE, { glow: 5 }) },
-  mira: { note: 'A red giant racing through space, trailing a tail thirteen light years long.', draw: (c, r) => cloud(c, `<path fill="#fff" d="M92 56C60 50 30 46 -6 54L-6 76C30 80 60 76 92 72Z"/>`, [0.8, 0.06, 240], { freq: "0.012 0.08", gain: 3.4, bias: -1.1, soft: 3 })
-    + strk('M100 40Q118 64 100 88', ok(0.85, 0.06, 240), c.lw(2, 1), 0.35, ` filter="${c.blur('bow', 1.4)}"`)
-    + starFace(c, { cx: 92, cy: 64, R: 15, h: 30, ch: 0.19, L: 0.64, gran: 0.3, freq: 0.5, corona: 1.1, coronaOp: 0.5, streak: 0.35 }) },
-  betelgeuse: { note: 'A red supergiant, its face a few giant boiling cells; a plume of gas off one side.', draw: (c, r) => cloud(c, `<ellipse cx="22" cy="26" rx="26" ry="18" transform="rotate(30 22 26)" fill="#fff"/>`, [0.58, 0.15, 40], { freq: 0.06, gain: 3.2, bias: -1, soft: 4 })
-    + starFace(c, { R: 50, h: 45, ch: 0.17, L: 0.66, freq: c.pick(0.05, 0.06, 0.07), gran: 1.2, corona: 0.45, streak: 0.22,
-      spots: S => fillp(S.poly(S.cap(20, -30, 10, 30, ragged(r, 2))), ok(0.92, 0.1, 70), 0.35, ` filter="${c.blur('hot', 2.5)}"`) }) },
-  rlep: { note: 'Hind\u2019s Crimson Star: a carbon star so sooty its light comes through blood red.', draw: (c, r) => starFace(c, { R: 42, h: 25, ch: 0.2, L: 0.5, freq: c.pick(0.08, 0.1, 0.14), gran: 0.9, corona: 0.9, coronaOp: 0.5, streak: 0.2 })
-    + cloud(c, `<circle cx="64" cy="64" r="54" fill="#fff"/><circle cx="50" cy="46" r="26" fill="#000"/>`, [0.12, 0.03, 30], { freq: 0.05, gain: 3, bias: -0.8, soft: 6, op: 0.6 }) },
-  tzo: { note: 'A Thorne\u2013\u017bytkow object: a red supergiant with a neutron star at its heart.', draw: (c, r) => {
-    const k = uid(c);
-    c.defs.push(`<radialGradient id="${k}" gradientUnits="userSpaceOnUse" cx="64" cy="64" r="50">${stops([[0, '#fff'], [0.05, ok(0.92, 0.07, 250)], [0.1, ok(0.88, 0.1, 75)], [0.3, ok(0.74, 0.15, 55)], [0.55, ok(0.6, 0.16, 42)], [0.8, ok(0.48, 0.15, 35)], [1, ok(0.36, 0.13, 30)]])}</radialGradient>`);
-    let s = starFace(c, { R: 50, h: 35, ch: 0.17, L: 0.56, freq: c.pick(0.07, 0.08, 0.1), gran: 0.9, corona: 0.4, streak: 0.18 });
-    s += `<path d="M64 64L114 64A50 50 0 0 1 64 114Z" fill="url(#${k})"/>`;
-    for (const rr of [10, 18, 28, 38]) if (c.lod) s += strk(`M${64 + rr} 64A${rr} ${rr} 0 0 1 64 ${64 + rr}`, ok(0.2, 0.06, 35), c.lw(0.4, 0.5), 0.35);
-    s += strk('M114 64L64 64L64 114', ok(0.12, 0.03, 35), c.lw(0.7, 0.8), 0.6);
-    return s + point(c, 64, 64, 1.4, BLUE, { spikes: c.pick(8, 14, 16), glow: 4 });
-  } },
-  vycma: { note: 'A red hypergiant buried in the arcs and knots of its own shed skin.', draw: (c, r) => {
-    let shp = '<g fill="#fff">';
-    for (let i = 0; i < 9; i++) shp += `<ellipse cx="${f(60 + (r() - 0.5) * 50)}" cy="${f(66 + (r() - 0.5) * 50)}" rx="${f(10 + r() * 16)}" ry="${f(6 + r() * 10)}" transform="rotate(${f(r() * 180)} 60 66)"/>`;
-    shp += '</g>';
-    let arcs = '';
-    for (let i = 0; i < c.pick(0, 4, 7); i++) { const a = r() * 360, rr = 20 + r() * 26; arcs += strk(`M${f(60 + rr * Math.cos(a * D))} ${f(66 + rr * Math.sin(a * D))}A${f(rr)} ${f(rr)} 0 0 1 ${f(60 + rr * Math.cos((a + 50) * D))} ${f(66 + rr * Math.sin((a + 50) * D))}`, ok(0.72, 0.13, 45), c.lw(1.2, 0.8), 0.4); }
-    return cloud(c, shp, [0.5, 0.13, 35], { freq: 0.05, gain: 3.4, bias: -0.95, soft: 5 }) + `<g filter="${c.blur('arcs', 1)}">${arcs}</g>`
-      + cloud(c, `<circle cx="60" cy="66" r="26" fill="#fff"/>`, [0.75, 0.14, 55], { freq: 0.08, gain: 3.4, bias: -1.2, soft: 6 })
-      + point(c, 58, 64, 2.6, ok(0.75, 0.16, 40), { glow: 7, flare: 30 });
-  } },
-  wohg64: { note: 'A dying supergiant inside an egg-shaped cocoon of its own dust.', draw: (c, r) => glow(c, 64, 64, 60, 50, ok(0.6, 0.1, 55), 0.25)
-    + cloud(c, `<g transform="translate(64 64) rotate(32)"><path fill-rule="evenodd" fill="#fff" d="M-44 0A44 32 0 1 1 44 0A44 32 0 1 1 -44 0ZM-22 0A22 15 0 1 0 22 0A22 15 0 1 0 -22 0Z"/></g>`, [0.62, 0.12, 58], { freq: 0.07, gain: 3.4, bias: -0.9, soft: 3 })
-    + starFace(c, { R: 11, h: 78, ch: 0.12, L: 0.84, gran: 0, corona: 1.6, coronaOp: 0.6, streak: 0.35 }) },
-  st218: { note: 'Among the largest stars known: the biggest disc in the tray, dim and deep red.', draw: (c, r) => starFace(c, { R: 53, h: 28, ch: 0.16, L: 0.5, freq: c.pick(0.04, 0.05, 0.06), gran: 1.1, corona: 0.16, coronaOp: 0.55, streak: 0.18 }) },
-  // Newborn and failed
-  wise: { note: 'The coldest brown dwarf known: no star to light it, only its own faint heat.', draw: (c, r) => body(c, {
-    key: 'wise', R: 44, lat0: 6, shade: 'glow', night: ok(0.05, 0.015, 20), ambient: 0.3, haze: 0,
-    base: [ok(0.3, 0.06, 25), ok(0.24, 0.05, 22), ok(0.17, 0.04, 20)], rim: ok(0.7, 0.06, 30), rimOp: 0.35,
-    air: { col: ok(0.5, 0.08, 25), w: [1.2], op: [0.2] },
-    surf: (c2, S, rr) => { let s = ''; for (let i = 0; i < c2.pick(2, 6, 12); i++) { const la = (rr() - 0.5) * 120; s += fillp(S.band(la, la + 3 + rr() * 6, wobble(rr, 1.4)), rr() < 0.5 ? ok(0.4, 0.07, 30) : ok(0.12, 0.03, 20), 0.4); } return `<g filter="${c2.blur('band', 1)}">${s}</g>`; },
-  }) },
-  luhman: { note: 'The nearest brown dwarfs: a pair, their weather in bands and patches.', draw: (c, r) => {
-    const bands = (c2, S, rr) => { let s = ''; for (let i = 0; i < c2.pick(2, 6, 12); i++) { const la = (rr() - 0.5) * 120; s += fillp(S.band(la, la + 2 + rr() * 6, wobble(rr, 1.6)), rr() < 0.5 ? ok(0.68, 0.11, 45) : ok(0.32, 0.08, 30), 0.4); } for (let i = 0; i < c2.pick(0, 3, 6); i++) s += fillp(blot(S, rr, (rr() - 0.5) * 80, (rr() - 0.5) * 120, 6 + rr() * 8, 1.5), ok(0.25, 0.06, 30), 0.4); return `<g filter="${c2.blur('band', 0.9)}">${s}</g>`; };
-    const spec = (key, cx, cy, R) => ({ key, cx, cy, R, lat0: 8, shade: 'glow', night: ok(0.08, 0.03, 25), ambient: 0.35, haze: 0, base: [ok(0.56, 0.12, 42), ok(0.48, 0.11, 38), ok(0.36, 0.1, 32)], rim: ok(0.85, 0.08, 50), rimOp: 0.4, air: { col: ok(0.6, 0.1, 40), w: [1], op: [0.25] }, surf: bands });
-    return body(c, spec('luhA', 46, 48, 32)) + body(c, spec('luhB', 96, 94, 22));
-  } },
-  ttauri: { note: 'A newborn star still inside its disc; jets and lit dust fan out above and below.', draw: (c, r) => {
-    const up = `<path fill="#fff" d="M64 62C40 50 30 22 34 4L94 4C98 22 88 50 64 62Z"/>`, dn = `<path fill="#fff" d="M64 66C46 74 40 96 42 112L86 112C88 96 82 74 64 66Z"/>`;
-    return cloud(c, up, [0.78, 0.1, 70], { freq: 0.05, gain: 3, bias: -0.8, soft: 4 }) + cloud(c, dn, [0.62, 0.09, 60], { freq: 0.06, gain: 3, bias: -1, soft: 4, op: 0.75 })
-      + strk('M64 60L64 2', ok(0.9, 0.08, 30), c.lw(0.7, 0.8), 0.6, ` filter="${c.blur('jet', 0.5)}"`) + strk('M64 68L64 126', ok(0.85, 0.08, 30), c.lw(0.6, 0.7), 0.45, ` filter="${c.blur('jet', 0.5)}"`)
-      + (c.lod ? [14, 26, 40].map(y => point(c, 64, y, 0.6, ok(0.85, 0.12, 30), { glow: 4 })).join('') : '')
-      + glow(c, 64, 60, 26, 10, ok(0.9, 0.08, 75), 0.7)
-      + `<ellipse cx="64" cy="64" rx="48" ry="6.5" fill="${ok(0.06, 0.01, 40)}" filter="${c.blur('lane', 1.2)}"/>`;
-  } },
-  // Pairs and winds
-  betalyr: { note: 'A star pulled into a teardrop, pouring gas onto a partner hidden in a thick disc.', draw: (c, r) => {
-    const shp = drop(38, 64, 24, 0, 0.42, 5);
-    let s = starFace(c, { cx: 38, cy: 64, R: 24, shape: shp, h: 240, ch: 0.08, L: 0.9, gran: 0.15, freq: 0.5, corona: 0.8, coronaOp: 0.45, streak: 0.3 });
-    s += strk('M72 64C80 64 84 70 92 70', ok(0.92, 0.06, 230), c.lw(2.4, 1.2), 0.55, ` filter="${c.blur('str', 1)}"`);
-    s += strk('M98 52L98 10M98 76L98 118', ok(0.85, 0.06, 240), c.lw(1, 0.8), 0.35, ` filter="${c.blur('jet', 1.2)}"`);
-    s += glow(c, 98, 64, 30, 14, ok(0.85, 0.06, 240), 0.5) + `<ellipse cx="98" cy="64" rx="24" ry="8" fill="${ok(0.55, 0.06, 60)}" opacity="0.85" filter="${c.blur('disc', 0.6)}"/>` + `<ellipse cx="98" cy="62.5" rx="22" ry="4" fill="${ok(0.8, 0.06, 70)}" opacity="0.5" filter="${c.blur('disc', 0.6)}"/>`;
-    return s;
-  } },
-  vfts352: { note: 'Two blue stars so close they touch, sharing one skin.', draw: (c, r) => starFace(c, { R: 32, shape: peanut(64, 64, 22, 23.6, -8), h: 270, ch: 0.12, L: 0.84, gran: 0.15, freq: 0.5, corona: 0.9, coronaOp: 0.5, hx: 0.3, hy: 0.42, streak: 0.32 })
-    + glow(c, 86, 61, 14, 14, ok(0.98, 0.03, 260), 0.5) + glow(c, 42, 67, 14, 14, ok(0.98, 0.03, 260), 0.5) },
-  wr124: { note: 'A Wolf\u2013Rayet star blowing off clumps of gas, its glare split into six spikes.', draw: (c, r) => {
-    let k = '';
-    // Knots: elongated, pointing away from the star, as the wind combs them out.
-    for (let i = 0; i < c.pick(10, 40, 110); i++) { const a = r() * 360, rr = 16 + r() * 34, sz = 0.8 + r() ** 2 * 3, x = 64 + rr * Math.cos(a * D), y = 64 + rr * Math.sin(a * D) * 0.9; k += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(c.lw(sz * 1.8, 1.4))}" ry="${f(c.lw(sz * 0.8, 1))}" transform="rotate(${f(a)} ${f(x)} ${f(y)})" fill="${r() < 0.6 ? ok(0.58, 0.15, 15) : ok(0.7, 0.12, 50)}" opacity="${f(0.2 + r() * 0.45)}"/>`; }
-    return cloud(c, `<path fill-rule="evenodd" fill="#fff" d="M14 64A50 45 0 1 1 114 64A50 45 0 1 1 14 64ZM46 64A18 16 0 1 0 82 64A18 16 0 1 0 46 64Z"/>`, [0.5, 0.13, 15], { freq: 0.06, gain: 3, bias: -1.05, soft: 3 })
-      + `<g filter="${c.blur('knot', c.pick(0.8, 1, 1.1))}">${k}</g>` + point(c, 64, 64, 2.4, ok(0.95, 0.04, 240), { spikes: 62, angs: JWST, glow: 6 });
-  } },
-  wr140: { note: 'Two stars whose winds collide every eight years, each pass leaving a shell of dust.', draw: (c, r) => {
-    let s = '';
-    const n = c.pick(4, 8, 12);
-    for (let i = 0; i < n; i++) { const sz = 8 + i * (54 / n); s += strk(squircle(64, 64, sz, sz * 0.94, 3.4, 18), ok(0.62, 0.1, 55), c.lw(1.8 - i * 0.08, 0.8), 0.55 - i * 0.035, r() < 0.4 ? ` stroke-dasharray="${f(sz * 2)} ${f(sz * 0.5)}"` : ''); }
-    return `<g filter="${c.blur('shell', c.pick(0.6, 0.6, 0.5))}">${s}</g>` + point(c, 64, 64, 2, ok(0.95, 0.04, 240), { spikes: 42, angs: JWST, glow: 6 });
-  } },
-  epsaur: { note: 'Every 27 years a vast dark disc slides across this star for two years.', draw: (c, r) => {
-    const k = uid(c);
-    c.defs.push(`<linearGradient id="${k}" x1="0" y1="0" x2="0" y2="1">${stops([[0, ok(0.08, 0.01, 40, 0.4)], [0.35, ok(0.06, 0.01, 40, 0.95)], [0.65, ok(0.06, 0.01, 40, 0.95)], [1, ok(0.08, 0.01, 40, 0.4)]])}</linearGradient>`);
-    return starFace(c, { cx: 58, cy: 56, R: 38, h: 92, ch: 0.08, L: 0.9, freq: c.pick(0.2, 0.26, 0.36), gran: 0.3, corona: 0.8 })
-      + `<g transform="rotate(-9 70 72)"><rect x="8" y="60" width="124" height="24" rx="12" fill="url(#${k})" filter="${c.blur('disc', 1.4)}"/><path d="M14 61Q70 57 130 61" fill="none" stroke="${ok(0.8, 0.08, 70)}" stroke-width="${f(c.lw(0.6, 0.7))}" opacity="0.45" filter="${c.blur('edge', 0.5)}"/></g>`;
-  } },
-  etacar: { note: 'Eta Carinae and the Homunculus: two lobes of gas from an eruption in the 1840s.', draw: (c, r) => {
-    const lobes = `<g transform="translate(64 64) rotate(-50)" fill="#fff"><ellipse cx="0" cy="-27" rx="22" ry="28"/><ellipse cx="0" cy="27" rx="22" ry="28"/></g>`;
-    let skirt = '';
-    for (let i = 0; i < c.pick(0, 8, 18); i++) { const a = 40 + (r() - 0.5) * 30 + (r() < 0.5 ? 180 : 0), L = 20 + r() * 26; skirt += strk(`M${f(64 + 6 * Math.cos(a * D))} ${f(64 + 6 * Math.sin(a * D))}L${f(64 + L * Math.cos(a * D))} ${f(64 + L * Math.sin(a * D))}`, ok(0.8, 0.08, 60), c.lw(0.6, 0.6), 0.3); }
-    return cloud(c, lobes, [0.62, 0.11, 55], { freq: 0.08, gain: 3.4, bias: -0.75, soft: 2.4 }) + cloud(c, lobes, [0.3, 0.08, 40], { freq: 0.12, gain: 3.4, bias: -1.4, soft: 2.4, op: 0.8 })
-      + `<g filter="${c.blur('skirt', 0.6)}">${skirt}</g>` + point(c, 64, 64, 2.6, ok(0.95, 0.06, 70), { spikes: 34, angs: HUBBLE, glow: 5 });
-  } },
-  gaiabh1: { note: 'A sunlike star circling a black hole that eats nothing: dark, found by its pull.', draw: (c, r) => {
-    let s = field(c, r, [0, 20, 70], { avoid: [[90, 84, 14]] });
-    s += starFace(c, { cx: 38, cy: 46, R: 20, h: 82, ch: 0.13, L: 0.86, freq: 0.5, gran: 0.4, corona: 1, coronaOp: 0.45, streak: 0.3 });
-    s += `<circle cx="90" cy="84" r="12" fill="none" stroke="${ok(0.9, 0.03, 240)}" stroke-width="${f(c.lw(0.5, 0.6))}" opacity="0.22"/>` + lensArc(c, 90, 84, 12, -150, -95, 2, ok(0.95, 0.03, 240), 0.7) + lensArc(c, 90, 84, 12, 30, 70, 1.6, ok(0.95, 0.03, 240), 0.5);
-    return s + `<circle cx="90" cy="84" r="6.5" fill="${ok(0.02, 0.005, 280)}"/><circle cx="90" cy="84" r="6.9" fill="none" stroke="${ok(0.9, 0.04, 80)}" stroke-width="${f(c.lw(0.35, 0.6))}" opacity="0.6"/>`;
-  } },
-  // Dead stars
-  magnetar: { note: 'A magnetar: a city-sized star whose twisted field once flared across the galaxy.', draw: (c, r) => {
-    let s = '';
-    for (const L of c.pick([34, 54], [24, 38, 54], [18, 26, 36, 46, 58])) for (const side of [-1, 1]) s += strk(dipole(64, 64, L, -18 + (side * 4), side), ok(0.72, 0.17, 320), c.lw(0.9, 0.8), 0.55 - L / 160);
-    return `<circle cx="64" cy="64" r="56" fill="none" stroke="${ok(0.7, 0.14, 310)}" stroke-width="${f(c.lw(0.6, 0.6))}" opacity="0.15" filter="${c.blur('shock', 1.2)}"/><g filter="${c.blur('fld', 0.5)}">${s}</g>` + glow(c, 64, 64, 22, 22, ok(0.75, 0.15, 310), 0.5) + point(c, 64, 64, 2.6, ok(0.95, 0.06, 300), { glow: 5, spikes: 16 });
-  } },
-  neutron: { note: 'A pulsar: two beams from its magnetic poles sweep space like a lighthouse.', draw: (c, r) => {
-    const k = uid(c), beam = (a) => { const L = 72, w = 10 * D; return `M64 64L${f(64 + L * Math.cos(a * D - w))} ${f(64 + L * Math.sin(a * D - w))}L${f(64 + L * Math.cos(a * D + w))} ${f(64 + L * Math.sin(a * D + w))}Z`; };
-    c.defs.push(`<radialGradient id="${k}" gradientUnits="userSpaceOnUse" cx="64" cy="64" r="70">${stops([[0, ok(0.98, 0.03, 250, 0.95)], [0.3, ok(0.85, 0.1, 265, 0.45)], [1, ok(0.7, 0.12, 270, 0)]])}</radialGradient>`);
-    let s = '';
-    for (const L of c.pick([], [26], [20, 30])) for (const side of [-1, 1]) s += strk(dipole(64, 64, L, -30, side), ok(0.7, 0.12, 270), c.lw(0.5, 0.6), 0.3);
-    return `<g filter="${c.blur('fld', 0.5)}">${s}</g><g filter="${c.blur('beam', c.pick(1, 1.2, 1.4))}">${fillp(beam(-120), `url(#${k})`)}${fillp(beam(60), `url(#${k})`)}</g>` + point(c, 64, 64, 2.2, ok(0.92, 0.08, 265), { glow: 6, spikes: 12 });
-  } },
-  crab: { note: 'The Crab: what a star left when it blew apart in 1054, a pulsar at its heart.', draw: (c, r) => {
-    const shp = `<ellipse cx="64" cy="64" rx="52" ry="36" transform="rotate(-30 64 64)" fill="#fff"/>`;
-    return cloud(c, shp, [0.66, 0.1, 245], { freq: 0.04, gain: 2.6, bias: -0.7, soft: 6, op: 0.75 })
-      + cloud(c, shp, [0.64, 0.17, 35], { type: 'turbulence', freq: c.pick(0.05, 0.06, 0.07), oct: 4, gain: -6, bias: 1.15, soft: 3 })
-      + point(c, 64, 64, 1.4, ok(0.95, 0.04, 240), { glow: 5 });
-  } },
-  siriusb: { note: 'Sirius B: a white dwarf the size of Earth, beside the glare of Sirius A.', draw: (c, r) => glow(c, 100, 30, 36, 36, ok(0.95, 0.03, 245), 0.45)
-    + point(c, 100, 30, 2.8, ok(0.95, 0.03, 245), { glow: 7, spikes: 24, spW: 0.8 })
-    + starFace(c, { cx: 52, cy: 74, R: 24, h: 225, ch: 0.05, L: 0.95, gran: 0, corona: 0.4, coronaOp: 0.5, streak: 0.25 }) },
-  ring: { note: 'The Ring Nebula: a dying star\u2019s shed shells, a hot white dwarf at the centre.', draw: (c, r) => {
-    const ann = `<g transform="translate(64 64) rotate(30)"><path fill-rule="evenodd" fill="#fff" d="M-48 0A48 40 0 1 1 48 0A48 40 0 1 1 -48 0ZM-26 0A26 21 0 1 0 26 0A26 21 0 1 0 -26 0Z"/></g>`;
-    const inner = `<ellipse cx="64" cy="64" rx="30" ry="25" transform="rotate(30 64 64)" fill="#fff"/>`;
-    let arcs = '';
-    if (c.lod) for (let i = 0; i < c.pick(0, 3, 6); i++) arcs += `<ellipse cx="64" cy="64" rx="${52 + i * 2.2}" ry="${44 + i * 2}" transform="rotate(30 64 64)" fill="none" stroke="${ok(0.6, 0.12, 30)}" stroke-width="${f(c.lw(0.4, 0.5))}" opacity="${f(0.18 - i * 0.02)}" stroke-dasharray="${f(14 + r() * 20)} ${f(4 + r() * 8)}"/>`;
-    return arcs + cloud(c, inner, [0.72, 0.09, 190], { freq: 0.06, gain: 2.6, bias: -0.6, soft: 4 }) + cloud(c, ann, [0.6, 0.15, 32], { freq: 0.07, gain: 3.2, bias: -0.8, soft: 2 })
-      + point(c, 64, 64, 1, ok(0.96, 0.03, 220), { glow: 4 });
-  } },
-  // Black holes
-  cygx1: { note: 'The first black hole found: it strips a blue supergiant into a hot disc.', draw: (c, r) => {
-    let s = starFace(c, { cx: 32, cy: 58, R: 26, shape: drop(32, 58, 26, 8, 0.3, 4), h: 245, ch: 0.1, L: 0.9, gran: 0.15, freq: 0.5, corona: 0.8, coronaOp: 0.45, streak: 0.3 });
-    s += strk('M62 62C74 66 82 70 92 70', ok(0.9, 0.08, 240), c.lw(2, 1), 0.5, ` filter="${c.blur('str', 1)}"`);
-    s += strk('M98 60L104 12M98 76L92 120', ok(0.85, 0.08, 260), c.lw(0.8, 0.8), 0.4, ` filter="${c.blur('jet', 1)}"`);
-    return s + hole(c, { cx: 98, cy: 68, rs: 4, ri: 6, ro: 22, t: 0.3, roll: -8, hot: ok(0.98, 0.03, 250), warm: ok(0.8, 0.1, 262), cool: ok(0.5, 0.13, 280), arch: 0.3 });
-  } },
-  sgra: { note: 'The black hole at our galaxy\u2019s centre, ringed by stars on tight, fast orbits.', draw: (c, r) => {
-    let s = '';
-    for (let i = 0; i < c.pick(2, 5, 8); i++) {
-      const rx = 22 + r() * 36, e = 0.4 + r() * 0.5, ry = rx * Math.sqrt(1 - e * e), rot = r() * 180, fx = rx * e;
-      const cx = 64 - fx * Math.cos(rot * D), cy = 64 - fx * Math.sin(rot * D);
-      s += `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" transform="rotate(${f(rot)} ${f(cx)} ${f(cy)})" fill="none" stroke="${ok(0.85, 0.04, 240)}" stroke-width="${f(c.lw(0.35, 0.5))}" opacity="0.3"/>`;
-      const t = r() * 2 * Math.PI, px = rx * Math.cos(t), py = ry * Math.sin(t);
-      s += point(c, cx + px * Math.cos(rot * D) - py * Math.sin(rot * D), cy + px * Math.sin(rot * D) + py * Math.cos(rot * D), 0.7, BLUE, { glow: 4 });
-    }
-    return s + ehtRing(c, 64, 64, 13, c.lw(6, 2.6), 100, [30, 160, 270]);
-  } },
-  qso: { note: '3C 273, the first quasar: a point like a star, firing a jet across its galaxy.', draw: (c, r) => {
-    let s = glow(c, 50, 50, 30, 22, ok(0.75, 0.05, 70), 0.3, 30) + field(c, r, [0, 10, 30], { avoid: [[50, 50, 16]] });
-    const k = uid(c);
-    c.defs.push(`<linearGradient id="${k}" gradientUnits="userSpaceOnUse" x1="50" y1="50" x2="116" y2="110">${stops([[0, ok(0.9, 0.06, 250, 0.1)], [0.4, ok(0.88, 0.06, 250, 0.7)], [0.85, ok(0.85, 0.07, 255, 0.45)], [1, ok(0.8, 0.07, 255, 0)]])}</linearGradient>`);
-    s += strk('M54 54L116 110', `url(#${k})`, c.lw(1.6, 1.1), 1, ` filter="${c.blur('jet', 0.8)}"`);
-    if (c.lod) for (const t of [0.42, 0.55, 0.68, 0.8]) s += `<circle cx="${f(54 + 62 * t)}" cy="${f(54 + 56 * t)}" r="${f(c.lw(1.4, 1))}" fill="${ok(0.92, 0.06, 250)}" opacity="0.6" filter="${c.blur('knot', 0.6)}"/>`;
-    return s + point(c, 50, 50, 2.8, ok(0.92, 0.05, 255), { spikes: 50, glow: 6, flare: 40 });
-  } },
-  powehi: { note: 'P\u014dwehi, in M87: the first black hole ever pictured, a ring of fire.', draw: (c, r) => {
-    let s = glow(c, 64, 64, 56, 56, ok(0.55, 0.15, 40), 0.35) + ehtRing(c, 64, 64, 28, c.lw(14, 3), 100);
-    if (c.lod === 2) for (let i = 0; i < 16; i++) { const a = i * 22.5; s += strk(`M${f(64 + 22 * Math.cos(a * D))} ${f(64 + 22 * Math.sin(a * D))}Q${f(64 + 30 * Math.cos((a + 14) * D))} ${f(64 + 30 * Math.sin((a + 14) * D))} ${f(64 + 35 * Math.cos((a + 32) * D))} ${f(64 + 35 * Math.sin((a + 32) * D))}`, ok(0.95, 0.08, 80), 0.4, 0.25); }
-    return s;
-  } },
-  gargantua: { note: 'Gargantua: a thin bright disc, its far side lensed up and over the shadow.', draw: (c, r) => field(c, r, [0, 16, 60], { avoid: [[64, 64, 30]] })
-    + hole(c, { rs: 15, ri: 19, ro: 62, t: 0.06, roll: -4, sym: 1, hot: ok(0.99, 0.02, 88), warm: ok(0.86, 0.08, 75), arch: 0.32, archV: 0.98, under: 0.32, underOp: 0.85 }) },
-  // Far and strange
-  v838: { note: 'V838 Monocerotis: a flash in 2002 lit up shells of dust around it, ring by ring.', draw: (c, r) => {
-    const sh = (r1, r2, rot) => `<g transform="translate(64 64) rotate(${rot})"><path fill-rule="evenodd" fill="#fff" d="M${-r2} 0A${r2} ${r2 * 0.9} 0 1 1 ${r2} 0A${r2} ${r2 * 0.9} 0 1 1 ${-r2} 0ZM${-r1} 0A${r1} ${r1 * 0.9} 0 1 0 ${r1} 0A${r1} ${r1 * 0.9} 0 1 0 ${-r1} 0Z"/></g>`;
-    return cloud(c, sh(38, 60, 20), [0.48, 0.12, 35], { freq: 0.05, gain: 3.4, bias: -0.95, soft: 4 }) + cloud(c, sh(22, 40, -10), [0.66, 0.11, 55], { freq: 0.07, gain: 3.4, bias: -1, soft: 3 }) + cloud(c, sh(6, 24, 0), [0.8, 0.05, 230], { freq: 0.09, gain: 3.2, bias: -1.1, soft: 3 })
-      + point(c, 64, 64, 2.2, ok(0.72, 0.17, 30), { spikes: 28, angs: HUBBLE, glow: 5 });
-  } },
-  quasi: { note: 'A quasi-star: a black hole growing inside a vast star of the young universe.', draw: (c, r) => starFace(c, { R: 50, h: 35, ch: 0.17, L: 0.52, freq: c.pick(0.06, 0.07, 0.09), gran: 1, corona: 1.1, coronaOp: 0.45, streak: 0.2 })
-    // The core burns through the envelope; the hole at its heart is a soft dark knot, not a disc.
-    + glow(c, 64, 64, 28, 28, ok(0.92, 0.08, 75), 0.75) + glow(c, 64, 64, 9, 9, ok(0.99, 0.03, 90), 0.9)
-    + `<circle cx="64" cy="64" r="${f(c.lw(2.6, 1.4))}" fill="${ok(0.12, 0.04, 40)}" opacity="0.85" filter="${c.blur('core', c.lw(0.9, 0.5))}"/>` },
-  earendel: { note: 'Earendel: one star, lensed by a cluster into view, nearly 13 billion years back.', draw: (c, r) => field(c, r, [0, 10, 40], {})
-    + [[30, 100, 7, 5, 20], [94, 108, 9, 6, -30], [70, 122, 5, 4, 0]].map(([x, y, rx, ry, rot]) => galaxy(c, x, y, rx, ry, rot, ok(0.82, 0.08, 75), 0.8)).join('')
-    + lensArc(c, 64, 150, 108, -122, -58, c.pick(10, 8, 6), ok(0.6, 0.12, 40), 0.85) + lensArc(c, 64, 150, 108, -110, -70, c.pick(4, 3, 2.4), ok(0.75, 0.1, 50), 0.6)
-    + point(c, 64, 42, 1.6, ok(0.94, 0.04, 240), { spikes: 16, angs: JWST, glow: 6 }) },
-  mothra: { note: 'Mothra: a pair of stars magnified thousands of times on a lensed arc.', draw: (c, r) => field(c, r, [0, 10, 40], {})
-    + galaxy(c, 30, 98, 16, 11, -20, ok(0.85, 0.08, 78)) + galaxy(c, 58, 116, 7, 5, 10, ok(0.85, 0.08, 78), 0.7)
-    + lensArc(c, 30, 140, 104, -92, -40, c.pick(9, 7, 5.5), ok(0.78, 0.11, 80), 0.8)
-    + point(c, 84, 49, 1.2, ok(0.95, 0.06, 85), { glow: 6, spikes: 12, angs: JWST }) + point(c, 89, 53, 0.9, ok(0.95, 0.06, 85), { glow: 5 }) },
-  uhz1: { note: 'UHZ1: a black hole already huge when the universe was young, seen in X-rays.', draw: (c, r) => field(c, r, [0, 8, 30], {})
-    + [[20, 30, 9, 6, 30], [104, 26, 7, 5, -10], [100, 104, 11, 8, 40], [28, 100, 6, 4, -20]].map(([x, y, rx, ry, rot]) => galaxy(c, x, y, rx, ry, rot, ok(0.85, 0.08, 78), 0.7)).join('')
-    + glow(c, 66, 62, 30, 30, ok(0.65, 0.16, 300), 0.4) + galaxy(c, 66, 62, 9, 6, 20, ok(0.6, 0.16, 20)) + point(c, 66, 62, 1.2, ok(0.85, 0.12, 300), { glow: 5 }) },
-  momz14: { note: 'MoM-z14: the farthest galaxy confirmed, a red speck from 280 million years after the Big Bang.', draw: (c, r) => {
-    let s = field(c, r, [0, 10, 30], {});
-    for (let i = 0; i < c.pick(3, 12, 30); i++) { const x = 6 + r() * 116, y = 6 + r() * 116; if (Math.hypot(x - 64, y - 64) < 18) continue; s += galaxy(c, x, y, 1.5 + r() * 4, 1 + r() * 2.5, r() * 180, [ok(0.82, 0.08, 75), ok(0.75, 0.08, 240), ok(0.7, 0.12, 30)][i % 3], 0.5 + r() * 0.4); }
-    s += glow(c, 64, 64, c.pick(30, 12, 10), c.pick(30, 12, 10), ok(0.55, 0.18, 25), c.pick(0.9, 0.65, 0.6)) + galaxy(c, 64, 64, c.pick(8, 2.6, 2.4), c.pick(7, 2.2, 2), 0, ok(0.6, 0.18, 25));
-    const t = 13, g = 5;
-    if (c.lod) s += [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => strk(`M${64 + sx * t} ${64 + sy * (t - g)}L${64 + sx * t} ${64 + sy * t}L${64 + sx * (t - g)} ${64 + sy * t}`, ok(0.85, 0.03, 240), c.lw(0.4, 0.6), 0.5)).join('');
-    return s;
-  } },
-  eincross: { note: 'The Einstein Cross: one quasar, seen four times round the galaxy that bends its light.', draw: (c, r) => field(c, r, [0, 8, 24], {})
-    + galaxy(c, 64, 64, 20, 12, 32, ok(0.85, 0.07, 78)) + galaxy(c, 64, 64, 7, 5, 32, ok(0.9, 0.06, 80))
-    + `<circle cx="64" cy="64" r="21" fill="none" stroke="${ok(0.85, 0.05, 245)}" stroke-width="${f(c.lw(0.6, 0.6))}" opacity="0.12"/>`
-    + [[64, 42, 1.5], [64, 86, 1.3], [43, 66, 1.4], [85, 62, 1.1]].map(([x, y, s]) => point(c, x, y, s, ok(0.92, 0.05, 245), { glow: 5, spikes: c.pick(8, 10, 12) })).join('') },
+    for (let rr = 7; rr < 48;) { const g = 0.8 + r() * 2.4; lit += `<circle r="${f(rr)}" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}" vector-effect="non-scaling-stroke"/>`; dark += `<circle r="${f(rr)}" fill="none" stroke="${BGD}" stroke-width="${f4(r() < 0.3 ? w.line : w.hair)}" vector-effect="non-scaling-stroke"/>`; rr += g + (r() < 0.15 ? 3 : 0); }
+    const G = 'translate(76 77) rotate(43) scale(1 0.42)';
+    return bsun(c, { cx: 42, cy: 44, R: 25, rings: 2, flare: 0 }) + `<g transform="${G}">${c.lod ? lit : `<circle r="40" fill="none" stroke="${BG1}" stroke-width="${f4(w.line)}" vector-effect="non-scaling-stroke"/>`}</g><g clip-path="url(#${id})"><g transform="${G}">${dark}</g></g>` + `<circle cx="76" cy="77" r="${f(c.lw(2.4, 1.6))}" fill="${BW}"/>`; },
+  // XX Trianguli: an orange giant with the largest starspots mapped; the spots cut out as huge dark shapes with grey penumbras.
+  xxtri: c => { const r = rng(62); return bsun(c, { R: 44, ink: ok(0.7, 0.15, 55),
+    marks: () => [[50, 42, 20, 1.6], [86, 66, 12, 1.4], [56, 84, 9, 1.3], [80, 34, 6, 1.2]].map(([x, y, rr, amp]) => { const pts = n => Array.from({ length: 36 }, (_, i) => { const t = i / 36 * 2 * Math.PI, k = n * (1 + 0.12 * amp * Math.sin(3 * t + rr) + 0.08 * amp * Math.sin(5 * t + x)); return [x + rr * k * Math.cos(t), y + rr * 0.8 * k * Math.sin(t)]; }); return fillp(shapePath(pts(1.35)), BG1) + fillp(shapePath(pts(1)), BGD); }).join('') }); },
+  // Procyon: a yellow-white star, its white dwarf partner a small flat diamond off to the side.
+  procyon: c => bsun(c, { cx: 58, cy: 58, R: 34, ink: ok(0.9, 0.07, 90) }) + '<g class="air">' + bstar(c, 106, 104, 9, [0, 90]) + '</g>',
+  sun: c => bsun(c, { R: 34, ink: ok(0.82, 0.15, 80),
+    marks: w => [[56, 52, 3], [62, 50, 1.8], [70, 74, 2.4], [52, 78, 1.6]].map(([x, y, rr]) => `<circle cx="${x}" cy="${y}" r="${f(rr * 1.8)}" fill="${BG1}"/><circle cx="${x}" cy="${y}" r="${rr}" fill="${BGD}"/>`).join(''),
+    front: w => [[-150, 9], [-30, 6], [150, 7]].map(([a, h]) => { const p = s => [64 + 34 * Math.cos((a + s * 7) * D), 64 + 34 * Math.sin((a + s * 7) * D)], o = [Math.cos(a * D) * h * 1.5, Math.sin(a * D) * h * 1.5], [p1, p2] = [p(-1), p(1)]; return strk(`M${f(p1[0])} ${f(p1[1])}C${f(p1[0] + o[0])} ${f(p1[1] + o[1])} ${f(p2[0] + o[0])} ${f(p2[1] + o[1])} ${f(p2[0])} ${f(p2[1])}`, ok(0.66, 0.2, 30), w.line); }).join('') }),
+  sirius: c => bstar(c, 60, 60, 58, [0, 90]) + bsun(c, { cx: 60, cy: 60, R: 18, rings: 2, flare: 0 }) + `<rect class="air" x="99" y="95" width="${f(c.lw(2.4, 2))}" height="${f(c.lw(2.4, 2))}" fill="${BW}" transform="rotate(45 100 96)"/>`,
+  betelgeuse: c => { const r = rng(17), w = bw(c); let cells = ''; for (let i = 0; i < c.pick(0, 5, 9); i++) { const a = r() * 2 * Math.PI, d = r() * 32; cells += `<circle cx="${f(64 + d * Math.cos(a))}" cy="${f(64 + d * Math.sin(a))}" r="${f(8 + r() * 10)}" fill="${BGD}" opacity="0.7"/>`; }
+    return limbArc({ cx: 64, cy: 64, R: 50 }, 4, 30, BG1, w.hair, -130) + bsun(c, { R: 50, rings: 1, flare: 0, limb: 0, face: halftone(c, c.pick(3, 2.8, 2.6), 1, BW), ink: ok(0.68, 0.18, 45), marks: () => cells }); },
+  gargantua: c => { const w = bw(c), rs = 15, ann = (r1, r2, t) => `M${-r2} 0A${r2} ${f(r2 * t)} 0 1 1 ${r2} 0A${r2} ${f(r2 * t)} 0 1 1 ${-r2} 0ZM${-r1} 0A${r1} ${f(r1 * t)} 0 1 0 ${r1} 0A${r1} ${f(r1 * t)} 0 1 0 ${-r1} 0Z`, id = `${c.u}g`;
+    c.defs.push(`<clipPath id="${id}b"><rect x="-80" y="-80" width="160" height="80"/></clipPath><clipPath id="${id}f"><rect x="-80" y="0" width="160" height="80"/></clipPath>`);
+    const disc = `<path d="${ann(19, 58, 0.08)}" fill="${BW}" fill-rule="evenodd"/>` + (c.lod ? [28, 38, 48].map(rr => `<ellipse rx="${rr}" ry="${f(rr * 0.08)}" fill="none" stroke="${BGD}" stroke-width="${f4(w.hair)}"/>`).join('') : '');
+    const a1 = rs * 1.45, a2 = a1 + 14, b1 = rs * 1.12, b2 = rs * 1.4;
+    return `<g transform="translate(64 64) rotate(-4)"><g clip-path="url(#${id}b)">${disc}</g>`
+      + `<path d="M${-a2} 0A${a2} ${a2} 0 0 1 ${a2} 0L${f(a1)} 0A${f(a1)} ${f(a1)} 0 0 0 ${f(-a1)} 0Z" fill="${hatch(c, c.pick(3, 2.2, 1.8), 90)}"/>${strk(`M${-a2} 0A${a2} ${a2} 0 0 1 ${a2} 0`, BW, w.line)}`
+      + `<circle r="${rs}" fill="${BGD}"/><circle r="${f(rs * 1.05)}" fill="none" stroke="${BW}" stroke-width="${f4(w.bold)}"/>`
+      + `<path d="M${f(-b2)} 0A${f(b2)} ${f(b2)} 0 0 0 ${f(b2)} 0L${f(b1)} 0A${f(b1)} ${f(b1)} 0 0 1 ${f(-b1)} 0Z" fill="${BW}"/><g clip-path="url(#${id}f)">${disc}</g></g>`; },
+  neutron: c => { const w = bw(c), beam = a => { const L = 60, h = 9 * D; return `M64 64L${f(64 + L * Math.cos(a * D - h))} ${f(64 + L * Math.sin(a * D - h))}L${f(64 + L * Math.cos(a * D + h))} ${f(64 + L * Math.sin(a * D + h))}Z`; };
+    let s = ''; for (const L of c.pick([], [24], [16, 26, 36])) for (const side of [-1, 1]) s += strk(dipole(64, 64, L, -30, side), BG1, w.hair);
+    return s + fillp(beam(-120), hatch(c, c.pick(3, 2.2, 1.8), -30)) + fillp(beam(60), hatch(c, c.pick(3, 2.2, 1.8), -30)) + strk(beam(-120), BW, w.hair) + strk(beam(60), BW, w.hair) + bstar(c, 64, 64, 12, [0, 90]); },
+  crab: c => { const r = rng(21), w = bw(c); let fil = '';
+    const inside = (x, y) => ((x - 64) * Math.cos(-30 * D) + (y - 64) * Math.sin(-30 * D)) ** 2 / 48 ** 2 + (-(x - 64) * Math.sin(-30 * D) + (y - 64) * Math.cos(-30 * D)) ** 2 / 32 ** 2 < 1;
+    for (let i = 0; i < c.pick(6, 26, 60); i++) { let x = 64 + (r() - 0.5) * 80, y = 64 + (r() - 0.5) * 60, a = r() * 2 * Math.PI, d = `M${f(x)} ${f(y)}`; if (!inside(x, y)) continue; for (let k = 0; k < 6; k++) { a += (r() - 0.5) * 1.4; x += 4 * Math.cos(a); y += 4 * Math.sin(a); if (!inside(x, y)) break; d += `L${f(x)} ${f(y)}`; } fil += strk(d, ok(0.7, 0.17, 35), r() < 0.3 ? w.line : w.hair); }
+    return `<ellipse cx="64" cy="64" rx="32" ry="20" transform="rotate(-30 64 64)" fill="${halftone(c, c.pick(3, 2.6, 2.2), 0.6, BG1)}"/>` + bring(c, 64, 64, 50, 34, -30, BG1) + fil + bstar(c, 64, 64, 9, [0, 90]); },
 };
+// Own colours (Tom, 2026-12-08: "do one in the full appropriate colour range"): a brut drawing in three tones of its object's
+// own colour, from the toys' data: white to a light tone, the greys to a mid and a dark tone of the same hue.
+const OWN = { zetaoph: 'oklch(0.7 0.16 275)', regulus: 'oklch(0.82 0.09 245)', vega: 'oklch(0.94 0.02 250)', sirius: 'oklch(0.9 0.04 250)', procyon: 'oklch(0.9 0.07 90)', przyb: 'oklch(0.9 0.09 100)', sun: 'oklch(0.82 0.15 80)', epseri: 'oklch(0.7 0.17 50)', proxima: 'oklch(0.62 0.19 35)', luhman: 'oklch(0.5 0.12 10)', wise: 'oklch(0.4 0.04 10)', ttauri: 'oklch(0.72 0.15 60)', fomalhaut: 'oklch(0.93 0.03 240)', j1407: 'oklch(0.78 0.15 58)', arcturus: 'oklch(0.7 0.15 50)', polaris: 'oklch(0.92 0.06 95)', hubblev1: 'oklch(0.86 0.1 80)', gaiabh1: 'oklch(0.84 0.13 80)', betalyr: 'oklch(0.84 0.08 240)', s5hvs1: 'oklch(0.9 0.05 245)', rigel: 'oklch(0.8 0.1 240)', mira: 'oklch(0.62 0.19 30)', betelgeuse: 'oklch(0.68 0.18 45)', rlep: 'oklch(0.52 0.2 25)', vycma: 'oklch(0.5 0.17 28)', st218: 'oklch(0.42 0.15 25)', wohg64: 'oklch(0.66 0.15 55)', quasi: 'oklch(0.6 0.19 35)', wr140: 'oklch(0.84 0.07 255)', vfts352: 'oklch(0.76 0.13 270)', xxtri: 'oklch(0.7 0.15 55)', etacar: 'oklch(0.74 0.11 60)', v838: 'oklch(0.6 0.17 35)', epsaur: 'oklch(0.9 0.07 90)', mothra: 'oklch(0.86 0.12 85)', uhz1: 'oklch(0.65 0.18 305)', momz14: 'oklch(0.55 0.16 25)', eincross: 'oklch(0.86 0.06 250)', earendel: 'oklch(0.85 0.08 250)', powehi: 'oklch(0.72 0.16 55)', gargantua: 'oklch(0.82 0.11 70)', wr124: 'oklch(0.78 0.12 270)', siriusb: 'oklch(0.88 0.06 210)', neutron: 'oklch(0.72 0.15 270)', magnetar: 'oklch(0.74 0.14 295)', crab: 'oklch(0.72 0.14 40)', ring: 'oklch(0.8 0.11 175)', tzo: 'oklch(0.58 0.17 35)', cygx1: 'oklch(0.78 0.1 255)', sgra: 'oklch(0.75 0.15 60)', qso: 'oklch(0.86 0.06 260)' };
+const toneOf = id => { const m = (OWN[id] ?? 'oklch(0.9 0 0)').match(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)/), L = +m[1], C = Math.min(0.17, +m[2] * 1.35 + 0.02), H = +m[3]; return [ok(f(Math.min(0.95, Math.max(0.72, L + 0.06))), f4(C), H), ok(f(Math.max(0.46, L * 0.7)), f4(C * 0.9), H), ok(f(Math.max(0.3, L * 0.44)), f4(C * 0.75), H)]; };
+const toned = (id, s) => { const [a, b, d] = toneOf(id); return s.replaceAll('"#fff"', `"${a}"`).replaceAll(BG1, b).replaceAll(BG2, d); };
 
 /* ---------- the exports ---------- */
-export const hasDrawing = (id: string) => id in O;
-// Every drawing fades out before its box edge, so any tile mask, round or square, never cuts a glow.
-const edgeMask = c => `<filter id="${c.u}edgeb" filterUnits="userSpaceOnUse" x="-20" y="-20" width="168" height="168"><feGaussianBlur stdDeviation="4.5"/></filter><mask id="${c.u}edge" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128"><rect x="7" y="7" width="114" height="114" rx="22" fill="#fff" filter="url(#${c.u}edgeb)"/></mask>`;
+export const hasDrawing = (id: string) => id in BR;
+// The toy shows no air and no side objects (Tom, 2026-12-08): the sheet's Air and extras switch, held off.
+const noAir = (s: string) => s.replace(/<g class="air">[\s\S]*?<\/g>/g, '').replace(/<[a-z]+ class="air"[^>]*\/>/g, '');
 /**
- * Returns an object's drawing as an SVG string on a 128 unit square.
+ * Returns an object's brut drawing as an SVG string on a 128 unit square, in its own colours.
  * size is the size it shows at, in CSS pixels: it picks the level of detail.
+ * white keeps brut's own black and white, as the article's test shows it.
  */
-export function drawing(id: string, size: number, cls = 'sl-glyph sl-draw') {
-  const c = context(id, size), body = O[id].draw(c, rng(hash(id) + 3));
-  return `<svg class="${cls}" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><defs>${c.defs.join('')}${edgeMask(c)}</defs><g mask="url(#${c.u}edge)">${body}</g></svg>`;
+export function drawing(id: string, size: number, cls = 'sl-glyph sl-draw', white = false) {
+  const tone = (s: string) => white ? s : toned(id, s);
+  const c = context(id, size), body = noAir(tone(BR[id](c)));
+  return `<svg class="${cls}" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><defs>${tone(c.defs.join(''))}</defs>${body}</svg>`;
 }
