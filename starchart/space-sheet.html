@@ -43,6 +43,16 @@ for (const f of document.querySelectorAll('iframe')) {
   const fit = () => { const d = f.contentDocument?.documentElement; if (d) f.style.height = `${d.scrollHeight}px`; };
   f.addEventListener('load', () => { fit(); new ResizeObserver(fit).observe(f.contentDocument.body); });
 }
+// The Air switch for brut's atmosphere arcs; each sheet reads the same stored value.
+{
+  const key = 'stim.spaceSheet.air', box = document.createElement('label');
+  box.className = 'boost'; box.innerHTML = '<input type="checkbox"> Air arcs';
+  document.querySelector('header').append(box);
+  const input = box.querySelector('input'), set = on => { for (const f of document.querySelectorAll('iframe')) f.contentDocument?.body?.classList.toggle('air-on', on); };
+  input.checked = localStorage.getItem(key) === '1';
+  input.addEventListener('change', () => { set(input.checked); localStorage.setItem(key, input.checked ? '1' : '0'); });
+  for (const f of document.querySelectorAll('iframe')) f.addEventListener('load', () => set(input.checked));
+}
 // Mono: one boost slider for all three sheets; each sheet reads the same stored value.
 if (view === 'mono') {
   const key = 'stim.spaceSheet.boost', box = document.createElement('label');

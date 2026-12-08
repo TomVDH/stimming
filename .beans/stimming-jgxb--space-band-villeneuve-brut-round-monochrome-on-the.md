@@ -66,3 +66,9 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 - [x] Deep Field batch 2: the cosmic web. Corner ticks moved to the sheet: it frames every brut drawing; no drawing draws its own
 - [ ] Polish from the pilot: the Milky Way's bar and arms, the Sombrero's bulge
 - [ ] Tom picks the colour view (own colours, Stimming's colours, white) and whether brut goes into the toys
+
+## Planetarium approved (Tom, 2026-12-08: "can we take off the atmosphere semicircles behind a toggle here -- Planetarium icons are approved")
+
+- [x] Air arcs: brut's atmosphere arcs (limb arcs, Venus's dashed ring) behind an Air switch, off by default, on the Planetarium sheet and the master sheet; Titan's full haze rings stay
+- [x] Planetarium's 24 brut drawings approved
+- [ ] Into the toy: Tom picks the colour view; the drawings go into planetarium/src/drawings.ts with no arcs and no ticks
