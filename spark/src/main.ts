@@ -1,12 +1,16 @@
 import { initPage, whenVisible, pixelRatio, onQuality, quality, reduced, onReducedChange, linFit, audioKit, stage as mark, pageReady } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import type * as Three from 'three/webgpu';
-import type { ComputeNode, Node, NodeRepresentation, ShaderNodeObject } from 'three/tsl';
+import type { ComputeNode, Node } from 'three/webgpu';
 
 type Vec2 = [number, number];
 type Vec3 = [number, number, number];
 type Vec4 = [number, number, number, number];
-type TSLNode = ShaderNodeObject<Node>;
+// r187 types: a node carries its TSL methods itself, and a number stands in for a node.
+type TSLNode = Node;
+type NodeRepresentation = Node | number;
+// A texture level as a number: TSL takes it, r187 types want a node.
+const lod0 = 0 as unknown as Node;
 type ComputeFn = (fn: () => void) => () => { compute(count: number): ComputeNode };
 type Storage3D = Three.StorageTexture & { wrapR: Three.Wrapping };
 type Texture3D = ReturnType<typeof texture3D> & { sample(p: NodeRepresentation): ReturnType<typeof texture3D> };
@@ -399,7 +403,8 @@ const hazeMat = new THREE.MeshBasicNodeMaterial({ depthWrite: false, fog: false 
   const d = uv().sub(vec2(0.56, 0.6)).mul(vec2(1, 2.4));
   // The glow dies out toward the horizon, so the floor's far edge shows no line.
   const lift = smoothstep(0.53, 0.64, uv().y);
-  hazeMat.colorNode = vec4(uniform(BG).add(uniform(col(0.36, 0.07, 195)).mul(exp(d.dot(d).mul(-12))).mul(lift)), 1);
+  // A colour uniform is a vec3 at run time; r187 types do not add vec3 to color.
+  hazeMat.colorNode = vec4((uniform(BG) as unknown as Node<'vec3'>).add(uniform(col(0.36, 0.07, 195)).mul(exp(d.dot(d).mul(-12))).mul(lift)), 1);
 }
 const hazeGeo = new THREE.PlaneGeometry(120, 60);
 const haze = new THREE.Mesh(hazeGeo, hazeMat);
@@ -428,7 +433,7 @@ emberGeo.setAttribute('aP', ePosAt);
 emberGeo.setAttribute('aE', eAt);
 emberGeo.setAttribute('aC', eTintAt);
 emberGeo.instanceCount = 0;
-const body = (t: NodeRepresentation) => {
+const body = (t: Node<'float'>) => {
   let c = mix(vec3(0.35, 0.015, 0.0), vec3(1.0, 0.32, 0.04), smoothstep(0.0, 0.45, t));
   c = mix(c, vec3(1.0, 0.78, 0.5), smoothstep(0.45, 0.85, t));
   return mix(c, vec3(1.0, 0.95, 0.88), smoothstep(0.85, 1.0, t));
@@ -440,7 +445,7 @@ function additive<M extends Three.NodeMaterial>(m: M) {
   m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor;
   return m;
 }
-const clipOf = (p: NodeRepresentation) => cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(p, 1));
+const clipOf = (p: Node<'vec3'>) => cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(p, 1));
 const uEmberDpr = uniform(1);
 // The mirror copy flips about the floor in the shader.
 function emberMat(mirrored: boolean) {
@@ -529,7 +534,7 @@ sparkGeo.instanceCount = 0;
 const uDpr = uniform(1), uTrail = uniform(1), uG = uniform(G);
 function sparkMat(mirrored: boolean) {
   const A = attribute('aA', 'vec4'), B = attribute('aB', 'vec4'), C = attribute('aC', 'vec4'), D = attribute('aD', 'vec4'), E = attribute('aE', 'vec4');
-  const tinted = (h: NodeRepresentation) => mix(body(h), E.rgb, E.a);
+  const tinted = (h: Node<'float'>) => mix(body(h), E.rgb, E.a);
   // The wet floor mirrors the sparks at half strength.
   const gain = mirrored ? 0.5 : 1;
   const age = uTime.sub(A.w), life = C.y;
@@ -537,7 +542,7 @@ function sparkMat(mirrored: boolean) {
   // An empty slot has no drag; the floor value keeps the maths finite.
   const k = max(B.w, 1e-3), vt = uG.div(k);
   // Linear drag, a = G - k v, in closed form: no stored state.
-  const path = (t: NodeRepresentation) => {
+  const path = (t: Node<'float'>) => {
     const p = A.xyz.add(vt.mul(t)).add(B.xyz.sub(vt).mul(exp(k.negate().mul(t)).oneMinus()).div(k));
     // The mirror copy flips about the floor.
     return mirrored ? vec3(p.x, float(2 * FLOOR).sub(p.y), p.z) : p;
@@ -545,7 +550,7 @@ function sparkMat(mirrored: boolean) {
   // Three points on the true path, so the trail follows the fall.
   const c0 = clipOf(path(age.sub(tr))), c1 = clipOf(path(age.sub(tr.mul(0.5)))), c2 = clipOf(path(age));
   // Screen positions in pixels.
-  const scr = (c: TSLNode) => c.xy.div(c.w).mul(0.5).mul(uRes);
+  const scr = (c: Node<'vec4'>) => c.xy.div(c.w).mul(0.5).mul(uRes);
   const s0 = scr(c0), s1 = scr(c1), s2 = scr(c2);
   const L01 = s1.sub(s0).length(), len = L01.add(s2.sub(s1).length());
   // The core is w wide; the quad is wider to hold the head's halo.
@@ -1019,13 +1024,13 @@ function createK3(grid: Vec3) {
   const dyeWrite = storageTexture(dyeTexC).toWriteOnly();
   const curlNoiseNode = texture3D(curlNoiseTex) as Texture3D;
 
-  const voxel = (id: TSLNode) => uvec3(id.mod(GX), id.div(GX).mod(GY), id.div(GX * GY));
-  const uvwOf = (coord: TSLNode) => vec3(coord).add(0.5).div(DIMS);
-  const boxOf = (uvw: TSLNode) => uvw.mul(BOX_SIZE).add(BOX_MIN);
+  const voxel = (id: Node<'uint'>) => uvec3(id.mod(GX), id.div(GX).mod(GY), id.div(GX * GY));
+  const uvwOf = (coord: Node<'uvec3'>) => vec3(coord).add(0.5).div(DIMS);
+  const boxOf = (uvw: Node<'vec3'>) => uvw.mul(BOX_SIZE).add(BOX_MIN);
   // 1 inside the wheel's body, 0 outside; the wheel sits at the frame's origin.
-  const inWheel = (p: TSLNode) => smoothstep(0.94, 1.02, p.xy.length()).oneMinus().mul(step(p.z.abs(), 0.33));
+  const inWheel = (p: Node<'vec3'>) => smoothstep(0.94, 1.02, p.xy.length()).oneMinus().mul(step(p.z.abs(), 0.33));
   // 1 in a thin shell of air round the rim.
-  const atRim = (p: TSLNode) => smoothstep(0.94, 1.02, p.xy.length()).mul(smoothstep(1.06, 1.2, p.xy.length()).oneMinus()).mul(step(p.z.abs(), 0.33));
+  const atRim = (p: Node<'vec3'>) => smoothstep(0.94, 1.02, p.xy.length()).mul(smoothstep(1.06, 1.2, p.xy.length()).oneMinus()).mul(step(p.z.abs(), 0.33));
 
   // Curl noise is computed once into a 3D texture.
   const curlNoisePass = (Fn as unknown as ComputeFn)(() => {
@@ -1070,7 +1075,7 @@ function createK3(grid: Vec3) {
   })().compute(CELLS);
 
   // A sphere test for emitter i: 1 at the centre, 0 at the rim.
-  const emitWeight = (p: TSLNode, i: TSLNode) => {
+  const emitWeight = (p: Node<'vec3'>, i: Node<'int'>) => {
     const e0 = emitBuf.element(i.mul(3));
     return smoothstep(0, 1, p.distance(e0.xyz).div(e0.w).oneMinus().mul(1.6));
   };
@@ -1090,13 +1095,13 @@ function createK3(grid: Vec3) {
       .add(texture3D(velTexA, prevPos.add(vec3(0, 0, TZ)), 0).xyz)
       .add(texture3D(velTexA, prevPos.sub(vec3(0, 0, TZ)), 0).xyz);
     v.assign(mix(v, near.div(6), uViscosity));
-    const dye = dyeRead.sample(uvw).level(0);
+    const dye = dyeRead.sample(uvw).level(lod0);
     const smoky = dye.r.mul(2).clamp(0, 1);
 
     // Hot smoke rises.
     v.addAssign(vec3(0, dye.g.mul(uBuoyancy).add(dye.r.mul(uLift)), 0).mul(uDt));
     const noisePos = uvw.mul(0.8).add(vec3(0, uTime.mul(-0.03), uTime.mul(0.012)));
-    v.addAssign(curlNoiseNode.sample(noisePos).level(0).xyz.mul(uTurbulence.mul(smoky)).mul(uDt));
+    v.addAssign(curlNoiseNode.sample(noisePos).level(lod0).xyz.mul(uTurbulence.mul(smoky)).mul(uDt));
     v.mulAssign(max(float(1).sub(uVelDamping.mul(uDt)), 0));
 
     // Vorticity confinement keeps the fine curls; smoke weights it.
@@ -1112,7 +1117,7 @@ function createK3(grid: Vec3) {
     // Emitters pull velocity toward their own inside their spheres.
     // A var: a value first used inside a loop is undefined when the loop runs no pass.
     const p = boxOf(uvw).toVar();
-    Loop(uEmitCount, ({ i }: { i: TSLNode }) => {
+    Loop(uEmitCount, ({ i }: { i: Node<'int'> }) => {
       const e1 = emitBuf.element(i.mul(3).add(1));
       v.assign(mix(v, e1.xyz, emitWeight(p, i).mul(e1.w)));
     });
@@ -1178,7 +1183,7 @@ function createK3(grid: Vec3) {
     const uvw = uvwOf(coord);
     const vel = texture3D(velTexA, uvw, 0).xyz;
     const prevPos = uvw.sub(vel.div(BOX_SIZE).mul(uDt));
-    textureStore(dyeTexB, coord, dyeRead.sample(prevPos).level(0)).toWriteOnly();
+    textureStore(dyeTexB, coord, dyeRead.sample(prevPos).level(lod0)).toWriteOnly();
   })().compute(CELLS);
 
   // MacCormack, step 2: trace B back and correct by half the error.
@@ -1191,12 +1196,12 @@ function createK3(grid: Vec3) {
     const prevPos = uvw.sub(shift);
     const forward = texture3D(dyeTexB, uvw, 0);
     const back = texture3D(dyeTexB, uvw.add(shift), 0);
-    const now = dyeRead.sample(uvw).level(0);
+    const now = dyeRead.sample(uvw).level(lod0);
     const dye = forward.add(now.sub(back).mul(0.5)).toVar();
     const base = TSL.floor(prevPos.mul(DIMS).sub(0.5));
     const lo = vec4(1e4).toVar(), hi = vec4(-1e4).toVar();
     for (const o of [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]]) {
-      const near = dyeRead.sample(base.add(vec3(...o)).add(0.5).div(DIMS)).level(0);
+      const near = dyeRead.sample(base.add(vec3(...o)).add(0.5).div(DIMS)).level(lod0);
       lo.assign(min(lo, near));
       hi.assign(max(hi, near));
     }
@@ -1205,7 +1210,7 @@ function createK3(grid: Vec3) {
     // Emitters add smoke and heat; fine noise makes each puff uneven.
     // A var: a value first used inside a loop is undefined when the loop runs no pass.
     const p = boxOf(uvw).toVar();
-    Loop(uEmitCount, ({ i }: { i: TSLNode }) => {
+    Loop(uEmitCount, ({ i }: { i: Node<'int'> }) => {
       const e2 = emitBuf.element(i.mul(3).add(2));
       const lumpy = mx_noise_float(p.mul(9).add(e2.xyz.mul(7))).mul(0.45).add(0.8);
       dye.addAssign(e2.mul(emitWeight(p, i)).mul(lumpy));
@@ -1215,7 +1220,7 @@ function createK3(grid: Vec3) {
     // The sides thin the smoke out, so low fog shows no flat edge. The floor holds it.
     const side = min(min(uvw.x, uvw.x.oneMinus()), min(uvw.z, uvw.z.oneMinus()));
     dye.mulAssign(smoothstep(0.0, 0.08, side).mul(0.06).add(0.94));
-    textureStore(dyeWrite as unknown as Three.Texture, coord, max(dye, vec4(0))).toWriteOnly();
+    textureStore(dyeWrite as unknown as Three.StorageTexture, coord, max(dye, vec4(0))).toWriteOnly();
   })().compute(CELLS);
 
   const stepPasses = [curlPass, advectVelocityPass, divergencePass];
@@ -1264,7 +1269,7 @@ let sim = createK3(gridNow());
 // The volume draws in its own scene, at half size, then blends over the picture.
 // Its box turns with the wheel's yaw; the march runs in the box frame.
 const uCy = uniform(1), uSy = uniform(0);
-const toBox = (v: TSLNode) => vec3(v.x.mul(uCy).sub(v.z.mul(uSy)), v.y, v.x.mul(uSy).add(v.z.mul(uCy)));
+const toBox = (v: Node<'vec3'>) => vec3(v.x.mul(uCy).sub(v.z.mul(uSy)), v.y, v.x.mul(uSy).add(v.z.mul(uCy)));
 let boxCos = 1, boxSin = 0;
 const boxOfWorld = (p: Three.Vector3): Vec3 => [p.x * boxCos - p.z * boxSin, p.y, p.x * boxSin + p.z * boxCos];
 // The ladder sets the step count; the shader takes it as a loop bound.
@@ -1293,7 +1298,7 @@ const uTint = uniform(tones.ferro.fog.clone());
 const uRamp = tones.ferro.ramp.map(c => uniform(c.clone()));
 const uFlame = uniform(1);
 const dyeShow = texture3D(sim.dye) as Texture3D;
-const dyeAt = (p: TSLNode) => dyeShow.sample(p.sub(BOX_MIN).div(BOX_SIZE)).level(0);
+const dyeAt = (p: Node<'vec3'>) => dyeShow.sample(p.sub(BOX_MIN).div(BOX_SIZE)).level(lod0);
 // Extinction per unit of smoke and length.
 const SIGMA = 2.4;
 const volMat = new THREE.NodeMaterial();
@@ -1302,7 +1307,7 @@ volMat.depthTest = false;
 volMat.depthWrite = false;
 volMat.blending = THREE.NoBlending;
 volMat.fragmentNode = Fn(() => {
-  const ro = toBox(cameraPosition as unknown as TSLNode).toVar(), rd = toBox(positionWorld.sub(cameraPosition) as unknown as TSLNode).normalize().toVar();
+  const ro = toBox(cameraPosition as unknown as Node<'vec3'>).toVar(), rd = toBox(positionWorld.sub(cameraPosition) as unknown as Node<'vec3'>).normalize().toVar();
   const t0 = BOX_MIN.sub(ro).div(rd), t1 = BOX_MIN.add(BOX_SIZE).sub(ro).div(rd);
   const tmin = min(t0, t1), tmax = max(t0, t1);
   const tNear = max(max(tmin.x, tmin.y), max(tmin.z, 0)).toVar();
@@ -1482,9 +1487,9 @@ const volPass = pass(volScene, camera);
 const vol = gaussianBlur(volPass, 0.75, 1);
 const withSmoke = vec4(scenePass.rgb.mul(vol.a.oneMinus()).add(vol.rgb), 1);
 // The guard keeps broken light out of the bloom.
-const fgCh = (x: NodeRepresentation) => TSL.select((TSL as unknown as { floatBitsToUint: typeof TSL.uint }).floatBitsToUint(x).bitAnd(TSL.uint(0x7fffffff)).greaterThan(TSL.uint(0x7f800000)),
+const fgCh = (x: Node<'float'>) => TSL.select((TSL as unknown as { floatBitsToUint: typeof TSL.uint }).floatBitsToUint(x).bitAnd(TSL.uint(0x7fffffff)).greaterThan(TSL.uint(0x7f800000)),
   TSL.float(0), TSL.clamp(x, 0, 60000));
-const fgSafe = (c: TSLNode) => vec3(fgCh(c.x), fgCh(c.y), fgCh(c.z));
+const fgSafe = (c: Node<'vec3'>) => vec3(fgCh(c.x), fgCh(c.y), fgCh(c.z));
 const bloomPass = bloom(vec4(fgSafe(withSmoke.rgb), 1), ...POST.bloom);
 // Half size on High, 0.35 on Standard, a quarter on the ladder's rung 2.
 const bloomScale = () => 0.5 * (rung >= 2 ? 0.5 : quality() === 'high' ? 1 : 0.7);
@@ -1573,7 +1578,7 @@ function draw() {
   // The smoke takes the type's colour and flame; both glide.
   const tone = tones[pick];
   uTint.value.lerp(tone.fog, 0.08);
-  uRamp.forEach((u: ReturnType<typeof uniform<Three.Color>>, i: number) => u.value.lerp(tone.ramp[i], 0.08));
+  uRamp.forEach((u: { value: Three.Color }, i: number) => u.value.lerp(tone.ramp[i], 0.08));
   uFlame.value += (TYPES[pick].flame - uFlame.value) * 0.08;
   uLift.value += (TYPES[pick].lift - uLift.value) * 0.08;
   // The rim's glow runs through the type's three colours as the heat rises.
@@ -1601,7 +1606,8 @@ function draw() {
 /* ---------- frame loop ---------- */
 // Lively while the wheel turns, embers glow or smoke hangs.
 // The renderer's own frame loop runs only while the page is lively.
-const frameLoop = renderer._animation as unknown as { stop(): void; start(): void; _requestId: number | null; nodes: { nodeFrame: { update(): void } } };
+// The renderer's private animation loop: r187 types no longer list it.
+const frameLoop = (renderer as unknown as { _animation: unknown })._animation as { stop(): void; start(): void; _requestId: number | null; nodes: { nodeFrame: { update(): void } } };
 frameLoop.stop();
 let running = false, last = 0, visible = !document.hidden, dragging = false, odd = false;
 const live = () => wake();

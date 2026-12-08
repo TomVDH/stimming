@@ -590,7 +590,8 @@ function surface({ alb, inside = 0, gloss = 0, ribs = 0, tiles = 0, rim = 0 }: {
       if (uRim > 0.0) c += uRim * vec3(0.16, 0.11, 0.1) * pow(1.0 - max(dot(n, v), 0.0), 2.5) * smoothstep(0.2, 1.6, vP.y);
       gl_FragColor = vec4(haze(c, vP), 1.0);
     }`,
-    extensions: { derivatives: true } as THREE.ShaderMaterialParameters['extensions'],
+    // r187 types drop derivatives (WebGL2 always has them); the value stays as it was.
+    extensions: { derivatives: true } as unknown as THREE.ShaderMaterialParameters['extensions'],
   });
 }
 const lin = (L: number, C: number, h: number) => linFit(L, C, h);
@@ -3073,7 +3074,8 @@ function makeBloom(strength: number, radius: number, threshold: number) {
   bloom.setSize = (w, h) => { const m = rung >= 2 ? 0.5 : quality() === 'high' ? 1 : 0.7; full(Math.max(1, w * m), Math.max(1, h * m)); };
   // A sigma of radius / 2.5 gives each blur layer a round falloff.
   for (const m of bloom.separableBlurMaterials) {
-    const r = m.defines.KERNEL_RADIUS, sg = r / 2.5;
+    // r187 types defines as unknown; UnrealBloomPass sets KERNEL_RADIUS to a number.
+    const r = Number(m.defines.KERNEL_RADIUS), sg = r / 2.5;
     m.uniforms.gaussianCoefficients.value = Array.from({ length: r }, (_, i) => Math.exp(-0.5 * i * i / (sg * sg)));
   }
   // A wide knee: lights ease into the bloom, so glows feather and do not pop.

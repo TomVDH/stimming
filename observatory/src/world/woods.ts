@@ -240,7 +240,7 @@ async function loadPine(): Promise<Pine> {
   const geo = pineGeometry(gltf);
   const R = shadePine(geo);
   const src = (gltf.scene.getObjectByProperty('isMesh', true) as Mesh).material as MeshStandardMaterial;
-  const { map, mean } = pineTexture(src.map!.image);
+  const { map, mean } = pineTexture(src.map!.image as CanvasImageSource & { width: number; height: number });
   src.map!.dispose();
   src.dispose();
   return { geo, map, R, mean };

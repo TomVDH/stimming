@@ -2202,7 +2202,8 @@ function makeBloom(strength: number, radius: number, threshold: number): UnrealB
   // The stock blur has sigma equal to its radius: a near box, so bright stars bloom square.
   // A sigma of radius / 2.5 gives each layer a round falloff.
   for (const m of bloom.separableBlurMaterials) {
-    const r = m.defines.KERNEL_RADIUS, sg = r / 2.5;
+    // r187 types defines as unknown; UnrealBloomPass sets KERNEL_RADIUS to a number.
+    const r = Number(m.defines.KERNEL_RADIUS), sg = r / 2.5;
     m.uniforms.gaussianCoefficients.value = Array.from({ length: r }, (_, i) => Math.exp(-0.5 * i * i / (sg * sg)));
   }
   // Bilinear upsampling of the small mips draws square feathers.
@@ -2481,7 +2482,7 @@ function draw() {
   // The focus hunt opens the near blur only; the distance never softens.
   du.uK.value = dofK * zk * ap * (1 + cam.hunt * 1.5);
   du.uCapPx.value = dofCap * Math.sqrt(zk) * Math.max(0.2, Math.sqrt(ap)) * (1 + cam.hunt * 0.5);
-  du.maxblur.value = du.uCapPx.value / dofPass.material.defines.RINGS;
+  du.maxblur.value = du.uCapPx.value / Number(dofPass.material.defines.RINGS);
   du.gain.value = 2 * ui.setting('glow').value;
   // The grain reseeds every second drawn frame: alive, not fizzing.
   if (!reduced() && (++grainTick & 1)) grade.uniforms.uSeed.value = (grade.uniforms.uSeed.value % 997) + 1;

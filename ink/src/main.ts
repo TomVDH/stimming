@@ -1,12 +1,17 @@
 import { initPage, audioKit, linFit, pixelRatio, whenVisible, reduced, quality as siteQuality, setQuality as setSiteQuality, onQuality, stage, pageReady } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import type * as Three from 'three/webgpu';
-import type { ComputeNode, Node, NodeRepresentation, ShaderNodeObject, texture3D } from 'three/tsl';
+import type { ComputeNode, Node } from 'three/webgpu';
+import type { texture3D } from 'three/tsl';
 
 type Vec3 = [number, number, number];
 type Quality = 'low' | 'medium' | 'standard' | 'high';
 type InkId = 'indigo' | 'carmine' | 'sumi' | 'saffron';
-type TSLNode = ShaderNodeObject<Node>;
+// r187 types: a node carries its TSL methods itself, and a number stands in for a node.
+type TSLNode = Node;
+type NodeRepresentation = Node | number;
+// A texture level as a number: TSL takes it, r187 types want a node.
+const lod0 = 0 as unknown as Node;
 type ComputeFn = (fn: () => void) => () => { compute(count: number): ComputeNode };
 type Storage3D = Three.StorageTexture & { wrapR: Three.Wrapping };
 type Texture3D = ReturnType<typeof texture3D> & { sample(p: NodeRepresentation): ReturnType<typeof texture3D> };
@@ -368,11 +373,11 @@ async function start() {
     const dyeWrite = storageTexture(dyeTexC).toWriteOnly();
     const curlNoiseNode = texture3D(curlNoiseTex) as Texture3D;
 
-    const voxel = (id: TSLNode) => uvec3(id.mod(GX), id.div(GX).mod(GY), id.div(GX * GY));
-    const uvwOf = (coord: TSLNode) => vec3(coord).add(0.5).div(DIMS);
-    const inkVoxel = (id: TSLNode) => uvec3(id.mod(IX), id.div(IX).mod(IY), id.div(IX * IY));
-    const inkUvwOf = (coord: TSLNode) => vec3(coord).add(0.5).div(INK_DIMS);
-    const worldOf = (uvw: TSLNode) => uvw.sub(0.5).mul(WORLD);
+    const voxel = (id: Node<'uint'>) => uvec3(id.mod(GX), id.div(GX).mod(GY), id.div(GX * GY));
+    const uvwOf = (coord: Node<'uvec3'>) => vec3(coord).add(0.5).div(DIMS);
+    const inkVoxel = (id: Node<'uint'>) => uvec3(id.mod(IX), id.div(IX).mod(IY), id.div(IX * IY));
+    const inkUvwOf = (coord: Node<'uvec3'>) => vec3(coord).add(0.5).div(INK_DIMS);
+    const worldOf = (uvw: Node<'vec3'>) => uvw.sub(0.5).mul(WORLD);
 
     // Curl noise is computed once into a 3D texture.
     const curlNoisePass = (Fn as unknown as ComputeFn)(() => {
@@ -420,7 +425,7 @@ async function start() {
     })().compute(CELLS);
 
     // A sphere test for emitter i: 1 at the centre, 0 at the rim.
-    const emitWeight = (p: TSLNode, i: TSLNode) => {
+    const emitWeight = (p: Node<'vec3'>, i: Node<'int'>) => {
       const e0 = emitBuf.element(i.mul(3));
       return smoothstep(0, 1, p.distance(e0.xyz).div(e0.w).oneMinus().mul(1.6));
     };
@@ -440,13 +445,13 @@ async function start() {
         .add(texture3D(velTexA, prevPos.add(vec3(0, 0, TZ)), 0).xyz)
         .add(texture3D(velTexA, prevPos.sub(vec3(0, 0, TZ)), 0).xyz);
       v.assign(mix(v, near.div(6), uViscosity));
-      const mass = dyeRead.sample(uvw).level(0).a;
+      const mass = dyeRead.sample(uvw).level(lod0).a;
       const dyed = mass.clamp(0, 1);
 
       // Heavy dye sinks; Weight scales the pull.
       v.addAssign(vec3(0, mass.mul(uWeight).mul(uGravity).mul(BUOYANCY_SIGN), 0).mul(uDt));
       const noisePos = uvw.mul(0.8).add(vec3(0, uTime.mul(0.02), uTime.mul(0.01)));
-      v.addAssign(curlNoiseNode.sample(noisePos).level(0).xyz.mul(uTurbulence.mul(dyed).add(uWash)).mul(uDt));
+      v.addAssign(curlNoiseNode.sample(noisePos).level(lod0).xyz.mul(uTurbulence.mul(dyed).add(uWash)).mul(uDt));
       // The drift roll is divergence-free: it turns once through the tank.
       const a = uvw.x.mul(Math.PI), b = uvw.y.mul(Math.PI);
       v.addAssign(vec3(sin(a).mul(cos(b)), cos(a).mul(sin(b)).negate(), 0).mul(uDrift).mul(uDt));
@@ -464,7 +469,7 @@ async function start() {
 
       // Emitters pull velocity toward their own inside their spheres.
       const p = worldOf(uvw);
-      Loop(uEmitCount, ({ i }: { i: TSLNode }) => {
+      Loop(uEmitCount, ({ i }: { i: Node<'int'> }) => {
         const e1 = emitBuf.element(i.mul(3).add(1));
         v.assign(mix(v, e1.xyz, emitWeight(p, i).mul(e1.w)));
       });
@@ -526,7 +531,7 @@ async function start() {
       const uvw = inkUvwOf(coord);
       const vel = texture3D(velTexA, uvw, 0).xyz;
       const prevPos = uvw.sub(vel.div(WORLD).mul(uDt));
-      textureStore(dyeTexB, coord, dyeRead.sample(prevPos).level(0)).toWriteOnly();
+      textureStore(dyeTexB, coord, dyeRead.sample(prevPos).level(lod0)).toWriteOnly();
     })().compute(INK_CELLS);
 
     // MacCormack, step 2: trace B back and correct by half the error.
@@ -539,12 +544,12 @@ async function start() {
       const prevPos = uvw.sub(step);
       const forward = texture3D(dyeTexB, uvw, 0);
       const back = texture3D(dyeTexB, uvw.add(step), 0);
-      const now = dyeRead.sample(uvw).level(0);
+      const now = dyeRead.sample(uvw).level(lod0);
       const dye = forward.add(now.sub(back).mul(0.5)).toVar();
       const base = floor(prevPos.mul(INK_DIMS).sub(0.5));
       const lo = vec4(1e4).toVar(), hi = vec4(-1e4).toVar();
       for (const o of [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]]) {
-        const s = dyeRead.sample(base.add(vec3(...o)).add(0.5).div(INK_DIMS)).level(0);
+        const s = dyeRead.sample(base.add(vec3(...o)).add(0.5).div(INK_DIMS)).level(lod0);
         lo.assign(min(lo, s));
         hi.assign(max(hi, s));
       }
@@ -552,12 +557,12 @@ async function start() {
 
       // Emitters add ink; fine noise makes the drop uneven, so fingers grow.
       const p = worldOf(uvw);
-      Loop(uEmitCount, ({ i }: { i: TSLNode }) => {
+      Loop(uEmitCount, ({ i }: { i: Node<'int'> }) => {
         const e2 = emitBuf.element(i.mul(3).add(2));
         const lumpy = mx_noise_float(p.mul(90).add(e2.xyz.mul(7))).mul(0.45).add(0.8);
         dye.addAssign(e2.mul(emitWeight(p, i)).mul(lumpy));
       });
-      textureStore(dyeWrite as unknown as Three.Texture, coord, max(dye, vec4(0))).toWriteOnly();
+      textureStore(dyeWrite as unknown as Three.StorageTexture, coord, max(dye, vec4(0))).toWriteOnly();
     })().compute(INK_CELLS);
 
     const stepPasses = [curlPass, advectVelocityPass, divergencePass];
@@ -587,11 +592,11 @@ async function start() {
         renderer.compute([
           (Fn as unknown as ComputeFn)(() => {
             const coord = voxel(instanceIndex);
-            textureStore(velTexA, coord, oldVel.sample(uvwOf(coord)).level(0)).toWriteOnly();
+            textureStore(velTexA, coord, oldVel.sample(uvwOf(coord)).level(lod0)).toWriteOnly();
           })().compute(CELLS),
           (Fn as unknown as ComputeFn)(() => {
             const coord = inkVoxel(instanceIndex);
-            textureStore(dyeRead.value, coord, oldDye.sample(inkUvwOf(coord)).level(0)).toWriteOnly();
+            textureStore(dyeRead.value as unknown as Three.StorageTexture, coord, oldDye.sample(inkUvwOf(coord)).level(lod0)).toWriteOnly();
           })().compute(INK_CELLS),
         ]);
       },
@@ -669,15 +674,15 @@ async function start() {
   const uBoxTop = uniform(vec(0.96, 0.02, 85));
   const uBoxFoot = uniform(vec(0.94, 0.02, 235));
 
-  const extinction = (dye: TSLNode) => dye.rgb.add(dye.a.mul(SCATTER));
+  const extinction = (dye: Node<'vec4'>) => dye.rgb.add(dye.a.mul(SCATTER));
   // The ink's scattered colour follows its absorption per unit mass.
-  const albedoOf = (dye: TSLNode) => {
+  const albedoOf = (dye: Node<'vec4'>) => {
     const sig = dye.rgb.div(max(dye.a, 1e-4));
     return exp(sig.sub(min(sig.x, min(sig.y, sig.z))).mul(uTint).negate()).mul(0.9);
   };
 
   // Henyey-Greenstein phase; g leans the scatter forward.
-  const phase = Fn(([cosT, g]: [TSLNode, TSLNode]) => {
+  const phase = Fn(([cosT, g]: [Node<'float'>, Node<'float'>]) => {
     const g2 = g.mul(g);
     return g2.oneMinus().div(pow(g2.add(1).sub(g.mul(cosT).mul(2)), 1.5).mul(4 * Math.PI));
   });
@@ -689,14 +694,14 @@ async function start() {
     const BMIN = vec3(-W / 2, -H / 2, -D / 2), BMAX = vec3(W / 2, H / 2, D / 2), WORLD = vec3(W, H, D);
     // Shadow rays leave the tank through the walls the light faces.
     const LIGHT_EXIT = vec3(...(['x', 'y', 'z'] as const).map(k => (lightDir[k] > 0 ? 0.5 : -0.5) * { x: W, y: H, z: D }[k]));
-    const dyeAt = (p: TSLNode) => renderDye.sample(p.sub(BMIN).div(WORLD)).level(0);
+    const dyeAt = (p: Node<'vec3'>) => renderDye.sample(p.sub(BMIN).div(WORLD)).level(lod0);
     // The side light is a broad sheet, brightest in the middle plane.
-    const sheet = (p: TSLNode) => {
+    const sheet = (p: Node<'vec3'>) => {
       const zf = p.z.div(D * 0.42);
       return exp(zf.mul(zf).negate()).mul(0.75).add(0.25).mul(p.x.div(W).mul(-0.5).add(0.85));
     };
     // The lightbox behind the tank: brightest in the middle, 0.8 at the edges.
-    const lightbox = (p: TSLNode) => {
+    const lightbox = (p: Node<'vec3'>) => {
       const u = p.x.div(W), v = p.y.div(H);
       const cu = u.add(0.14), cv = v.sub(0.12);
       const core = exp(cu.mul(cu).mul(5).add(cv.mul(cv).mul(3)).negate());
@@ -732,7 +737,8 @@ async function start() {
               const exitT = LIGHT_EXIT.sub(p).div(uLightDir);
               const sds = min(min(exitT.x, exitT.y), exitT.z).div(SHADOW_STEPS).toVar();
               const od = vec3(0).toVar();
-              Loop({ start: int(0), end: int(SHADOW_STEPS), type: 'int', name: 'j' }, ({ j }: { j: TSLNode }) => {
+              // r187 types have no name in Loop's object; TSL names the counter j at run time.
+              (Loop as unknown as (o: object, f: (a: { j: Node<'int'> }) => void) => void)({ start: int(0), end: int(SHADOW_STEPS), type: 'int', name: 'j' }, ({ j }) => {
                 // The shadow ray shares the jitter, so its steps do not band.
                 od.addAssign(extinction(dyeAt(p.add(uLightDir.mul(sds.mul(float(j).add(jitter)))))));
               });
