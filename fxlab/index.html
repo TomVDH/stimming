@@ -49,6 +49,10 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 /* The desk's control grid: a 48 px label column, a row per concern. */
 .ctl { display: grid; margin-bottom: 8px; }
 .ctl > .r { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+/* Run pins under the top of the panel: Play stays reachable while the knobs scroll. */
+.ctl > .r.pin { position: sticky; top: 0; z-index: 2; background: var(--bg); }
+/* The panel's top padding scrolls too; an opaque band above the pinned row keeps cards from showing through it. */
+.ctl > .r.pin::after { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; background: var(--bg); }
 .ctl > .r[hidden] { display: none; }
 .ctl > .r > .lab { padding-top: 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .ctl .row { margin: 6px 0; }
@@ -188,18 +192,18 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <p class="note" style="font-size:10.5px"><span style="color:var(--acc)">Lab</span> · Shipped</p>
       <div class="read" id="cread"></div>
     </div></div>
-    <div class="r" id="benchFire" hidden><span class="lab">Run</span><div>
+    <div class="r pin" id="benchFire" hidden><span class="lab">Run</span><div>
       <div class="seg"><button id="firePlay" aria-pressed="false">Play</button><button id="fireClear">Clear</button></div>
       <p class="note" id="fireNote"></p>
     </div></div>
-    <div class="r" id="benchJet" hidden><span class="lab" title="Play or pause the gas; Clear empties it. Drag the picture to move the jet.">Run</span><div>
+    <div class="r pin" id="benchJet" hidden><span class="lab" title="Play or pause the gas; Clear empties it. Drag the picture to move the jet.">Run</span><div>
       <div class="seg"><button id="jetPlay" aria-pressed="false" title="Run the gas.">Play</button><button id="jetClear" title="Empty the gas: the jet starts again.">Clear</button></div>
       <p class="note" id="jetNote"></p>
     </div></div>
     <div class="r" data-jet hidden><span class="lab" title="What stands behind the jet. Lines show the heat haze best.">Backdrop</span><div class="seg" id="jetBoard"></div></div>
     <div class="r" data-jet hidden><span class="lab" title="The gas's cell size. High looks best and costs the most.">Grid</span><div class="seg" id="jetRes"></div></div>
     <div class="r" data-jet hidden><span class="lab" title="Switches.">Extra</span><div class="seg" id="jetSw"></div></div>
-    <div class="r" id="benchFilm" hidden><span class="lab" title="Play, pause, or step one frame; the numbers below read the camera.">Run</span><div>
+    <div class="r pin" id="benchFilm" hidden><span class="lab" title="Play, pause, or step one frame; the numbers below read the camera.">Run</span><div>
       <div class="seg"><button id="filmPlay" aria-pressed="false" title="Run the camera and the scene.">Play</button><button id="filmStep">Step</button></div>
       <div class="read" id="filmRead"></div>
       <p class="note" id="filmNote"></p>
@@ -210,18 +214,18 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     <div class="r" data-film hidden><span class="lab" title="Frames a second.">Rate</span><div class="seg" id="filmFps"></div></div>
     <div class="r" data-film hidden><span class="lab" title="The shutter angle: how much of each frame the shutter stays open.">Angle</span><div class="seg" id="filmAngle"></div></div>
     <div class="r" data-film hidden><span class="lab" title="Switches: each adds one more thing a real camera or screen does.">Extra</span><div class="seg" id="filmSw"></div></div>
-    <div class="r" id="benchProbe" hidden><span class="lab">Run</span><div>
+    <div class="r pin" id="benchProbe" hidden><span class="lab">Run</span><div>
       <div class="seg"><button id="probePlay" aria-pressed="false">Play</button></div>
       <div class="read" id="probeRead"></div>
       <p class="note" id="probeNote"></p>
     </div></div>
-    <div class="r" id="benchGlass" hidden><span class="lab">Runs</span><div class="seg"><button id="glassPlay" aria-pressed="false">Play</button></div></div>
-    <div class="r" id="benchGobo" hidden><span class="lab">Wind</span><div class="seg"><button id="goboPlay" aria-pressed="false">Play</button><button id="goboGust">Gust</button></div></div>
-    <div class="r" id="benchPf" hidden><span class="lab">Drops</span>
+    <div class="r pin" id="benchGlass" hidden><span class="lab">Runs</span><div class="seg"><button id="glassPlay" aria-pressed="false">Play</button></div></div>
+    <div class="r pin" id="benchGobo" hidden><span class="lab">Wind</span><div class="seg"><button id="goboPlay" aria-pressed="false">Play</button><button id="goboGust">Gust</button></div></div>
+    <div class="r pin" id="benchPf" hidden><span class="lab">Drops</span>
       <div class="seg" id="pfSeg"><button id="pfPlay" aria-pressed="false">Play</button></div>
     </div>
-    </div>
     <div id="benchCard"></div>
+    </div>
   </div>
   <div id="pCheck" hidden>
   <div class="seg" id="backCopies" hidden><button type="button">‹ Copies</button></div>
