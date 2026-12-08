@@ -25,12 +25,12 @@ const ui = initPage({
     },
     slider: { label: 'Speed', min: 0, max: 1, step: 0.01, value: opts.speed, onInput: v => { opts.speed = v; save('speed', v); S.setSpeed(cruise(v)); wake(); } },
     settings: [
-      { type: 'choice', id: 'time', label: 'Time of day', value: opts.time, options: HOUR_KEYS.map(k => ({ value: k, label: k[0].toUpperCase() + k.slice(1) })), onPick: setTime },
+      { type: 'choice', id: 'time', label: 'Time', value: opts.time, options: HOUR_KEYS.map(k => ({ value: k, label: k[0].toUpperCase() + k.slice(1) })), onPick: setTime },
       // Drift lets the weather wander to a neighbour every few minutes.
       { type: 'toggle', id: 'drift', label: 'Weather change', value: opts.drift, onToggle: on => { opts.drift = on; save('drift', on ? '1' : '0'); } },
       // Express runs through every station without stopping.
       { type: 'toggle', id: 'express', label: 'Express', value: opts.express, onToggle: on => { opts.express = on; save('express', on ? '1' : '0'); S.setExpress(on); wake(); } },
-      { type: 'choice', id: 'wet', label: 'Rain on glass', value: opts.wet, options: [{ value: '0.5', label: 'Less' }, { value: '1', label: 'Some' }, { value: '1.4', label: 'More' }], onPick: v => { opts.wet = v; save('wet', v); S.setWet(+v); wake(); } },
+      { type: 'choice', id: 'wet', label: 'Wet glass', value: opts.wet, options: [{ value: '0.5', label: 'Less' }, { value: '1', label: 'Some' }, { value: '1.4', label: 'More' }], onPick: v => { opts.wet = v; save('wet', v); S.setWet(+v); wake(); } },
     ],
     // The line: a strip that shows where the train is and jumps along the route.
     actions: [{ verb: 'line', label: 'Route', key: 'L', onPress: () => { lineUI.toggle(); lineShown(); } }],

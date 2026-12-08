@@ -1,4 +1,4 @@
-// The visitor's reduced motion choice, applied before any script reads motion.
+// The Access switch's reduced motion, applied before any script reads motion.
 // This file has no import or export, so it runs both as a plain script and as a module.
 // The menu page loads it as a plain script, ahead of its own inline script.
 // Toy pages get it through shared/motion.js, the first import of the shell.
@@ -9,7 +9,15 @@
   // shared/motion.js asks the system through this, past the override.
   w.__stimMotionReal = real;
   let chosen = false;
-  try { chosen = localStorage.getItem('stimming.motion') === 'reduce'; } catch { /* storage is optional */ }
+  try {
+    // The old Motion choice becomes the Access switch.
+    if (localStorage.getItem('stimming.motion') === 'reduce') {
+      localStorage.setItem('stimming.access', 'on');
+      localStorage.removeItem('stimming.motion');
+    }
+    // Access on also means reduced motion (Tom, 2026-12-06).
+    chosen = localStorage.getItem('stimming.access') === 'on';
+  } catch { /* storage is optional */ }
   if (!chosen || real('(prefers-reduced-motion: reduce)').matches) return;
   // Scripts that ask the browser hear "reduce".
   window.matchMedia = q => {

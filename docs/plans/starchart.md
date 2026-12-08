@@ -1,6 +1,6 @@
 # Solar loop, now Star Chart (`starchart`)
 
-Status: done; on the main shelf since 2026-11-24 as Star Chart, number 75, series Vistas (Tom). The MVP, the cinema pass, the long lens and the stars (below) were done 2026-11-23. Bean `stimming-e35i`. Toy doc: `docs/toys/starchart.md`. Idea 238, group C: "Plasma loops rise off the sun's edge; tap for a flare."
+Status: done; on the main shelf since 2026-11-24 as Star Chart, number 75, series Vistas (Tom), series Out there since 2026-12-06 (Tom). The MVP, the cinema pass, the long lens and the stars (below) were done 2026-11-23. Bean `stimming-e35i`. Toy doc: `docs/toys/starchart.md`. Idea 238, group C: "Plasma loops rise off the sun's edge; tap for a flare."
 
 ## The hero moment
 

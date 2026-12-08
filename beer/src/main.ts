@@ -46,8 +46,10 @@ let fizzDial = 0.65;
 
 const stage = document.getElementById('stage') as HTMLElement;
 // The shell's ChoiceSpec type has no ribbon field yet; the shell reads it.
+// Tray names that fit one slot; the full name stays the spoken label.
+const SHORT: Record<string, string> = { 'chimay-blue': 'Chimay Blue' };
 const choice = { label: 'Beer', value: beer.id, ribbon: true,
-  options: FIVE.map(byId).map(b => ({ value: b.id, label: b.name, size: 1, preview: beerPreview(b.id) })),
+  options: FIVE.map(byId).map(b => ({ value: b.id, label: SHORT[b.id] ?? b.name, aria: b.name, size: 1, preview: beerPreview(b.id) })),
   onPick: (v: string) => { setBeer(v); info.set(v); live(); } };
 // Glass dev rows: id, label, min, max, step, start value.
 // Today's Local rim, Dark room and Soft reflections rows are no-ops at their values; the port leaves them out.

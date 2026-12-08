@@ -6,8 +6,8 @@ Named by Claude, kept by Tom, 2026-11-30 ("Keep Albedo"). Bean `stimming-rdgr`.
 |---|---|
 | Dutch | Albedo /ɑlˈbeːdoː/ |
 | Motto | None |
-| Shelf | Lab |
-| Stage | None |
+| Shelf | Main, number 109, alpha, toy version 1.5 (Tom, 2026-12-07); on Slate |
+| Stage | Alpha (Tom, 2026-12-07) |
 | Series | None |
 | Accent | `oklch(0.92 0.04 230)` |
 | Sound | No |
@@ -21,12 +21,42 @@ Little interactivity: a couple of small animations. It is likely the last XXXXL 
 
 ## Now
 
-- The page is a still placeholder: a pale sky and three rows of white slabs in SVG, with one coral spire.
-- No per-frame work. No controls.
-- The Lab tile is icon D from `icons/spike-albedo-1.html`, still, with no pointer response yet.
+A first look, a spike (Tom, 2026-12-06: plan approved). Scene type: three.js 0.170, TypeScript.
+
+- The city is Edge City (`shared/edgecity/`, Tom, 2026-12-06: "Edge City first"): white slabs and monoliths, low on the shore, rising to a core 6.5 km out and a lower one to the right. Four megastructures stand clear of the cores, inside the frame: an arch, a sky slab, a wall and a lattice. The lattice replaced a stepped arcology (Tom, 2026-12-06: "ziggurath is cheap -- take off -- hollow or structure with perforations is cooler"): a hollow white tower, its walls punched through, turned to face the camera so the sky shows through. Tom, 2026-12-06: "way too dense and not very tall", then "a bit more sparse", then "a bit more empty space between buildings": the lots are wider with 16 to 37 m between them, 45 percent stay open, and the core peaks at about 1.3 km. The Dev toggle Edge City off shows the Megacity (mid to giant districts, seed 90210) to compare.
+- Colour accents (Tom, 2026-12-06: "colour accents on buildigns a la mirrors edge"): two building tones in eleven paint their white parts a strong flat red, orange, blue or yellow, and tint their glass the same colour, with a grey glint at a low angle. About one building in six. An accent takes only half the sky's blue, so a yellow does not go olive. The Megacity takes none. Tom, then: "Stronger".
+- The streets are central Singapore's, from OpenStreetMap (Tom, 2026-12-06: "can we get a street plan from singapore pls just a web of things -- this grid doesnt work"). Buildings line the streets and turn to face them. The first web spread 12 km of map over the island and read too dense, with needle towers; Tom, 2026-12-06: "zoom in and just take a crop of singapore". The map now shows a 5.6 km crop at zoom 2, and no tower stands more than seven times as tall as it is deep. About 1,900 buildings, 67,000 triangles, built in about 50 ms.
+- An island city state across the water, after Singapore's bay (Tom, 2026-12-06: "use an island city state layout so we can have water that the city is on the other side of"). Both cities take the island's `land(u, v)` test. Its coast is about 2.3 km out; its west end stands left in the frame, with open water past it.
+- The camera stands 60 m up on a bare quay on our shore. The quay edge runs 40 m ahead, out of frame on any screen (Tom, 2026-12-06: "ocean cuts off in front of camera").
+- The water is Flare Stack's FFT sea (Tom, 2026-12-06: "lets try and bring stack flare water in here"): a calm sea state, in motion (Tom, 2026-12-06: "water aint animated"). Broad and fine normals, slick and ruffled patches, a sun glint, Fresnel. Its mirror is the city: a `Reflector` render, read along the bent ray and blurred on ruffled water. The FFT runs once per drawn frame.
+- The look is Albedo's own day material in place of the Megacity's night shader.
+- The bar's Weather slider runs `weather(k)` from `shared/weather.js` (Tom, 2026-12-06: "weather.js slider"; Flare Stack, Albedo and Tarp wrap are its testbeds). 0 is calm, 1 a storm; the page opens at 0.13. It sets the sea state, 0.6 at most because the bay is sheltered, and thickens the haze by `weather(k).haze`. The sea lies flat under the land, so no crest pokes up through a quay. It sets the cloud cover by `weather(k).clouds` (Tom, 2026-12-06: "Yes, add clouds", then "Shared module"): a volume deck from `shared/clouddeck.js`, marched before the scene at half size with 40 steps on High, a third with 28 on Standard. It drifts on the sea's clock. Calm shows scattered cumulus, the middle broken cloud, a storm a slate deck. The water's mirror keeps the flat `skClouds` sheet from `shared/sky.js`. Cloud shadows drift over the city and the sea; a storm puts the whole city under the deck (Tom, 2026-12-06: "Yes, step 2"). Plan: `docs/plans/clouddeck.md`.
+- The sea moves at 30 frames a second. A minute after the last tap or key, the motion eases out over 2 s and the loop stops; a tap wakes it. Reduced motion keeps the sea still. A hidden page draws nothing. Each draw runs the FFT and renders the scene twice: once for the reflection.
+- The sky is `shared/atmosphere.js`, lit through `atmosphereFor()` from the staged clock of `shared/daytime.js` (Tom, 2026-12-06: "there is no true 24hr tod like we had in buoy business"; plan step A1, `stimming-uo2p`). The sun is up from 6 to 18; a full moon stands high every night (`moon: 'high'`). The arc turns 208.6 degrees, so the page opens at 14:39 with the sun where Brussels's 17:00 sun in June stood: 44 degrees up, behind the camera, to the left.
+- Settings holds a Time of day slider over the staged day, 00:00 to 24:00 (Tom, 2026-12-06: "TOD sldier", then the Settings slider). It moves the sun, the moon, the sky, the haze, the cloud light and the cloud shadows together.
+- Settings holds a Fog slider under Time of day (Tom, 2026-12-06: "Keep it in Settings"; the bar holds one main slider, Weather). It runs `weather(k, { fog })` to fog 0.4, about 1 km of sight, as the skyline stands kilometres off. The fog layer lies low: the city, the water and the sky fade into it, a tall tower stands out of it, and the cloud deck fades as the sky does. Fog stills the sea and dims the sun. The page opens with no fog.
+- City lights and night, after Tarp wrap (Tom, 2026-12-06: "city lights -- take cues fro what we did in tarp wrap"; picked warm). Past civil dusk the exposure holds, so the lamps keep their strength; they fade against the day sky. The night sky is Buoy Business's: `skNight()` and the star field from `shared/sky.js`, through ACES and the display curve, as Albedo writes display values (plan step A2). No lift remains: the sky's navy fills the walls, the clouds and the haze. At night a share of rooms glows, seven warm in eight; far rooms stay points of light. The glass dims, sodium pools lie on the streets, lamps show, the lower walls take a warm glow, and the haze takes the town's glow.
+- Rain on the Weather slider (Tom, 2026-12-06: "now we want weather -- precipication etc"; picked rain on Weather). The calm opening stays dry; rain starts above 0.13 and grows to a storm. The drops are `shared/precipfield.js` streaks in a box of air 15 m ahead of the camera, as Flare Stack draws them (Tom, 2026-12-06: "the one that flare stack uses"). The rain eases from drizzle through rain to a downpour with the shared `PF_KINDS`; the wind blows across the view. The sky and the haze light the drops, and the sun or the moon lights them on the forward lobe, except under a cloud's shadow. They draw in their own pass with a near camera, so the mirror never shows them and the 20 m near plane never cuts them. On the sea the rain softens the mirror. Rain rings from `wtRings` show only near a low eye; at 60 m they roughen the water.
+- Dev rows under `?dev`: Light (exposure, seeing, white haze, bounce fill), Camera (height, turn, tilt, lens; Top down, a plan view from 20 km up for Dev: Tom, 2026-12-06), Lock in (Copy view JSON), Water (the sea's clock in seconds, mirror reach), City (Edge City on, or the Megacity; Map zoom, Map east and Map north pick the crop of Singapore, and the city builds again when a slider rests).
+- The menu icon is round 3's A (`icons/spike-albedo-3.html`; Tom, 2026-12-06: "A shaded object albedo 3"): white towers seen from the roofs, their walls running up to one point, sky-blue glass, a red pipe. The pointer sweeps the view and a glare runs over the white. Module `shared/menu/icons/albedo.js`; the intro logo is `shared/emblems/albedo.svg`; the favicon `shared/favicons/albedo.png` is its tile.
+
+| File | What |
+|---|---|
+| `albedo/src/main.ts` | Boot, the bar and Dev rows, draw on demand |
+| `albedo/src/setup.ts` | Stage, canvas, renderer, intro, the shared uniforms `U` |
+| `albedo/src/sky.ts` | The day sky in two passes (one scatter, second bounce), then the cloud deck (`deck`, `CLOUD`: the march's texture over the sky, the sheet in the mirror), behind the city by the depth test; `light()` sets sun, sky fill, bounce, glass and haze from `atmosphereAt`; `THICK` scales the haze for the weather; `FOG` holds the fog layer, and `skyFog()` fades the sky and the deck |
+| `albedo/src/city.ts` | `makeCity(edge, streets)`: Edge City on the street web, or the Megacity on the island, its meshes moved to the white day material (ribbon or full glazing), the two land slabs. The land is one-sided, so the mirror never shows its underside |
+| `albedo/src/island.ts` | `onIsland(u, v)`: an ellipse with capes and bays; `landGeometry()`: the island and our quay as flat land with a sea wall; `MAP` and `streetsOnIsland()`: the crop of the street map, placed on the island; `SHORE`: the same land test in GLSL, for the sea |
+| `albedo/data/singapore.json` | Central Singapore's streets, 12.2 by 8.2 km: width and points in metres, x east and y north from the box's centre. © OpenStreetMap contributors, ODbL |
+| `albedo/tools/singapore.mjs` | Bakes the street file from Overpass: `node albedo/tools/singapore.mjs` from the repo root |
+| `albedo/src/water.ts` | The water: a ring mesh round the camera, shaped by the FFT; a `Reflector` for the city mirror; `runSea()` runs the FFT when the sea's clock or state changes; `rainSea()` sets the rain on the water |
+| `albedo/src/sea/spectrum.ts`, `sea/fft.ts` | Copies of Flare Stack's sea state and GPU FFT (`flarestack/src/sea/`); keep the copies the same. A move to `shared/` needs its own bean |
+| `albedo/src/rain.ts` | The rain: `precipfield.js` drops in their own pass after the scene; `setRain()` takes `weather()`'s air and wind |
+| `albedo/src/view.ts` | The roof camera on our quay; `CAM` holds height, turn, tilt, lens. The near plane stands at 20 m, for depth precision on the far city |
 
 ## Open
 
-- The build: renderer type, the city, the small animations. Each waits for Tom.
-- A live menu icon (icons react to the pointer).
-- A favicon: `shared/favicons/albedo.png` is missing, so the page logs one 404.
+- Tom's verdict on Edge City: heights, spacing, the kinds.
+- Later (Tom, 2026-12-06): aircraft, airships or carriers in the sky; atmospheric haze, distance, time of day.
+- Strict type check: `shared/megacity/*.js` fails strict mode, so the toy has no `tsconfig.json` yet. The fix is type shims in `shared/megacity/`, which needs its own bean and Tom's yes.
+- A finished-building kind, coral accents, the small animations.

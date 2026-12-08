@@ -38,7 +38,8 @@
 <link rel="modulepreload" href="../shared/intro.js">
 <link rel="modulepreload" href="./render.js">
 <link rel="modulepreload" href="./shaders.js">
-<link rel="modulepreload" href="./tree.js">
+<link rel="modulepreload" href="./casters.js">
+<link rel="modulepreload" href="../shared/gobo.js">
 <link rel="modulepreload" href="./sound.js">
 <link rel="modulepreload" href="../shared/gl.js">
 <style>
@@ -60,7 +61,7 @@
 
 <div class="wrap">
   <main>
-    <div class="stage stage--leafshadows" id="stage" tabindex="0" role="application" aria-label="Late afternoon sun through the leaves of a tree, dappled on a warm plaster wall. Each gap in the leaves throws a soft round spot of sun; near leaves cast crisp shadows. The Breeze slider sways the branches, from still to a gusty shiver. Move over the wall to cast your hand's shadow among the leaves. Tap or press Space to send a gust through.">
+    <div class="stage stage--leafshadows" id="stage" tabindex="0" role="application" aria-label="Late afternoon sun through the leaves of a tree, dappled on a warm plaster wall. Each gap in the leaves throws a soft round spot of sun; near leaves cast crisp shadows. The Breeze slider sways the branches, from still to a gusty shiver. Move over the wall to cast a shadow among the leaves. Tap or press Space to send a gust through.">
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2 with float targets.</p>
     </div>
   </main>
@@ -70,6 +71,6 @@
   </section>
 </div>
 
-<script type="module" src="./main.js"></script>
+<script type="module" src="./dist/main.js"></script>
 </body>
 </html>

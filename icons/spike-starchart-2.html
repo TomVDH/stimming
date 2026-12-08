@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Icon spike: Star Chart 2</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+/* The page copies the menu tokens; it is dark only. */
+:root {
+  --bg: oklch(0.16 0.012 275);
+  --fg: oklch(0.95 0.008 275);
+  --muted: oklch(0.6 0.02 275);
+  --line: oklch(0.26 0.014 275);
+  --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font: 500 14px/1.35 var(--sans);
+  padding: clamp(28px, 5vw, 56px) max(16px, 3vw) 72px; -webkit-font-smoothing: antialiased;
+}
+h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.lede { margin: 0 0 clamp(28px, 4vw, 44px); color: var(--muted); font-size: 13px; max-width: 70ch; }
+.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+.dir { display: grid; gap: 10px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.dir header { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }
+.dir header b { font-size: 15px; font-weight: 800; }
+.dir header span { color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+/* Icon tiles: 256, 128 and 64 on the menu ground; a hairline marks the square. */
+.icons { display: flex; align-items: end; gap: 12px; }
+.tile { display: grid; place-items: center; outline: 1px dashed oklch(0.3 0.015 275); cursor: pointer; touch-action: none; }
+.tile:focus-visible { outline: 2px solid oklch(0.84 0.13 205); }
+.tile svg { display: block; overflow: visible; }
+/* Only the square takes the pointer; art that spills out never does. */
+.tile svg { pointer-events: none; }
+.t128, .t128 svg { width: 128px; height: 128px; }
+.t64, .t64 svg { width: 64px; height: 64px; }
+.t256, .t256 svg { width: 256px; height: 256px; }
+.dir.cut { opacity: 0.45; }
+.idea { margin: 0; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Icon spike: Star Chart 2</h1>
+<p class="lede">Ten more candidates in a Villeneuve mood, made one at a time (Tom, 2026-12-06: "make ten more icons in the villeneuvian style for star chart -- one by one -- to preserve quality"). One module each, in <code>icons/spike/starchart-2/</code>. Current is the live menu icon. From icon 2 on, each is one of the chart's own objects (Tom: "let's focus on the objects we have in our star chart"); Ringed is cut. Round 1: <a href="spike-starchart-1.html" style="color: inherit">Star Chart 1</a>.</p>
+<section><div class="row" id="out"></div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script type="module">
+import { mountIcon } from '../shared/menu/icons/mount.js';
+import { reduce } from '../shared/menu/icons/kit.js';
+
+// Menu motion runs at 30 fps.
+window.gsap.ticker.fps(30);
+
+const CARDS = [
+  { l: 'Current', file: null, idea: 'The live menu icon: the black hole with its tilted disk.' },
+  { l: 'Epsilon Aurigae', file: 'epsaur', idea: 'A yellow-white supergiant held mid-eclipse: a vast dark dust disc slices across its lower half. A faint blue glow at the disc heart marks the hidden partner; the star lights the disc rim. The pointer slides the disc along its orbit and lifts it a little. While it stays, the billows turn and the star breathes.' },
+  { l: 'Zeta Ophiuchi', file: 'zetaoph', idea: 'A runaway: a small, hot violet-white star drives a vast red bow shock ahead of it, in Wilkin\'s shape, rippled with filaments, the swept gas glowing behind the front. The pointer turns its heading; the shock swings ahead of it and packs closer as the pointer nears. While it stays, waves run along the shock and it breathes.' },
+  { l: 'Crab Nebula', file: 'crab', idea: 'A tiny white pulsar at the heart of a vast remnant: a blue synchrotron glow inside, red filaments reaching to a ragged rim. The pointer turns the remnant a little, and the deep glow and the filaments part with it. While it stays, the remnant swells, slow wisps ripple out and the pulsar beats once for each.' },
+  { l: 'Beta Lyrae', file: 'betalyr', idea: 'A blue-white giant pours a stream of gas onto a heavier partner hidden in a thick disc that glows from within; a hot spot burns where the stream strikes the rim, faint jets rise from the disc. The pointer swings the pair on their orbit, the donor wide round the partner, and its height leans the orbit. While it stays, gas runs down the stream, the disc turns and the pair sway on their orbit.' },
+  { l: 'Eta Carinae', file: 'etacar', idea: 'A brilliant blue-white star at the waist of the two vast dust lobes it threw off, a faint skirt of dust across its middle. The pointer turns the axis and leans the near lobe toward the eye; on enter the star brightens, as in its great eruption, and the lobes swell a little. While it stays, the axis precesses slowly and the star throbs.' },
+  { l: 'VFTS 352', file: 'vfts352', idea: 'Two hot blue stars in contact, one bold shape: twin discs joined by a narrow, glowing waist. The pointer leads the pair on their orbit and tilts it. While it stays, they turn slowly round each other, closing into one disc end on; the nearer star shines over its partner.' },
+  { l: 'Earendel', file: 'earendel', idea: 'A giant gold elliptical bends a far galaxy into a long red arc; one tiny star rides the arc, magnified thousands of times. A faint counter-image sits across the lens. The pointer is the far galaxy: the arc swings to its side and wraps toward a ring as it nears alignment; on enter the star flares. While it stays, the knots shimmer along the arc and the star twinkles.' },
+  { l: 'V838 Monocerotis', file: 'v838', idea: 'A red star deep in a vast shell of swirled dust; the light of its outburst runs out through the dust as an echo, a bright band that lights the lanes it crosses. On enter the star flares; the echo reaches out to the pointer\'s distance from the star and follows it. While it stays, the dust swirls on and the star flickers.' },
+  { l: 'WR 124', file: 'wr124', idea: 'A hot, stripped violet-white star in its own wind, inside a shell of pink knots crowded along one axis. On enter the wind picks up: the knots stretch into streaks and stream outward while the pointer stays, and the wind gusts. The pointer turns the shell\'s crowded axis; a near pointer blows harder.' },
+  { l: 'XX Trianguli', file: 'xxtri', idea: 'An orange giant ten suns wide, blotched with starspots: a dark cap on the pole and, at high latitude, one spot far wider than the Sun, which sits beside it to scale. The pointer turns the star, so its spots roll into view and out, and leans the spotted pole. While it stays, the star keeps turning and its spots swell and shrink.' },
+  { l: 'Ringed', file: 'ringed', cut: true, idea: 'A vast ringed giant in a warm haze, half in night. The rings cut across it and throw a shadow band on its face; the planet throws its shadow on the far ring. One tiny moon for scale. The pointer is the sun: the day side and both shadows swing to it, and the rings open a little.' },
+  { l: 'Comet', file: 'comet', cut: true, idea: 'A heavy comet head in fog; a dust tail and a blue ion tail stream away from the sun. The pointer is the sun: the head turns to it, the dust tail lags behind the ion tail, and a nearer sun drives longer tails. While it stays, the ion tail flicks in the solar wind, the dust tail sways and the coma puffs.' },
+];
+
+// The box a module gives fills 110 of the 128 tile, as the menu fits it.
+const fit = svg => {
+  const box = svg.dataset.box?.split(' ').map(Number);
+  if (!box) return;
+  const side = Math.max(box[2], box[3]), size = side * 128 / 110, cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2;
+  svg.setAttribute('viewBox', `${(cx - size / 2).toFixed(2)} ${(cy - size / 2).toFixed(2)} ${size.toFixed(2)} ${size.toFixed(2)}`);
+};
+const local = (svg, e) => {
+  const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
+  return [v.x + (e.clientX - r.left) / r.width * v.width, v.y + (e.clientY - r.top) / r.height * v.height];
+};
+// Each tile gets its own ids, so three sizes of one icon never share a gradient.
+let n = 0;
+const own = (markup, k) => markup.replace(/id="([^"]+)"/g, `id="$1-${k}"`).replace(/url\(#([^)]+)\)/g, `url(#$1-${k})`);
+const mount = async (svg, file) => {
+  if (!file) return mountIcon(svg, 'starchart');
+  const m = await import(`./spike/starchart-2/${file}.js`);
+  for (const [k, v] of Object.entries(m.attrs)) svg.setAttribute(k, v);
+  svg.innerHTML = own(m.markup, ++n);
+  const t = m.draw(svg);
+  fit(svg);
+  return t;
+};
+
+const out = document.getElementById('out');
+for (const D of CARDS) {
+  const card = document.createElement('article');
+  card.className = D.cut ? 'dir cut' : 'dir';
+  card.id = `starchart-${D.file ?? 'current'}`;
+  card.innerHTML = `<header><b>${D.l}</b>${D.file ? `<span>· ${D.file}.js${D.cut ? ' · cut' : ''}</span>` : ''}</header>
+    <div class="tile t256" tabindex="0" aria-label="Star Chart ${D.l}, 256"></div>
+    <div class="icons"><div class="tile t128" tabindex="0" aria-label="Star Chart ${D.l}, 128"></div><div class="tile t64" tabindex="0" aria-label="Star Chart ${D.l}, 64"></div></div>
+    <p class="idea">${D.idea}</p>`;
+  out.append(card);
+  for (const tile of card.querySelectorAll('.tile')) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    tile.append(svg);
+    const c = await mount(svg, D.file);
+    if (reduce) continue;
+    tile.addEventListener('pointerenter', e => c.enter(local(svg, e)));
+    tile.addEventListener('pointermove', e => c.move(local(svg, e)));
+    tile.addEventListener('pointerleave', () => c.leave());
+    tile.addEventListener('focus', () => c.enter(null));
+    tile.addEventListener('blur', () => c.leave());
+  }
+}
+</script>
+</body>
+</html>

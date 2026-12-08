@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Signal Stim kitchen sink</title>
+<meta name="color-scheme" content="dark">
+<script>
+// The kitchen sink lives in the toy desk, as its Signal tab.
+// A bare visit goes there; ?embed keeps this page for the desk's frame.
+{
+  const q = new URLSearchParams(location.search);
+  if (!q.has('embed')) { q.set('tab', 'signal'); location.replace(`./?${q}`); }
+  else document.documentElement.classList.add('ks-embed');
+}
+</script>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/signal.css">
+<link rel="stylesheet" href="../shared/annex.css">
+<style id="ks-scope">
+/* Page controls are the real Signal Stim button from shared/signal.css. */
+.ks-row { --h: 44px; --ink: oklch(0.05 0.01 275); display: flex; flex-wrap: wrap; align-items: center; margin-left: -13px; font: 800 14px/1 var(--slab, "Iosevka Term Slab", monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; color: var(--fg); }
+@media (pointer: coarse) { .ks-row { --h: 46px; } }
+.ks-row .sg-btn:not(.sg-ico) { padding: 0 13px; }
+.ks-sl { padding: 0 6px; color: var(--muted); font-weight: 500; }
+.sg-ui.ks-part { position: relative; inset: auto; z-index: auto; overflow: visible; border-radius: 0; pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
+.ks-part .sg-rows, .ks-part .sg-grid { flex: 1 1 100%; max-width: 420px; padding: 0; }
+/* Without min-width 0, the grid counts columns from its max width. */
+.ks-part .sg-grid { max-width: 560px; min-width: 0; }
+</style>
+<style>
+:root {
+  --acc-ink: oklch(0.74 0.21 20);
+  --acc-img: linear-gradient(oklch(0.74 0.21 20), oklch(0.74 0.21 20));
+  --acc-fill: linear-gradient(oklch(0.74 0.21 20), oklch(0.74 0.21 20));
+  --acc-on: var(--bg);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body { font: 400 15px/1.45 var(--sans); padding: 0 clamp(16px, 2.5vw, 48px) 96px; overflow-x: clip; }
+.ks-top { position: sticky; top: 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.ks-top .ks-row:last-child { margin-left: auto; }
+.ks-dot { width: 10px; height: 10px; margin: 0 4px 0 13px; background: var(--acc-img); }
+.ks-now { min-width: 15ch; justify-content: center; }
+main { max-width: 1320px; margin: 32px auto 0; display: grid; gap: 64px; }
+section { display: grid; gap: 16px; min-width: 0; scroll-margin-top: 64px; }
+/* An idle view leaves the screen but keeps its layout. */
+/* So the live bar measures its real width while Parts shows. */
+main { position: relative; }
+/* Zero height keeps a long idle view from scrolling the page. */
+section.ks-off { position: absolute; top: 0; left: -200vw; width: 100%; height: 0; overflow: hidden; visibility: hidden; }
+.ks-hd { margin: 0; padding-bottom: 10px; border-bottom: 1px solid var(--line); font: 700 11px/1 var(--sans); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font: 700 clamp(26px, 3.6vw, 40px)/1.05 var(--sans); letter-spacing: -0.02em; }
+.ks-lab { font: 800 11px/1 var(--slab); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; color: var(--muted); }
+
+/* Rows: a label column, then the specimen. Hairlines part them. */
+.ks-rows { display: grid; }
+.ks-r { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 8px 24px; align-items: center; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 700px) { .ks-r { grid-template-columns: minmax(0, 1fr); } }
+/* The brand hugs its mark, as in a toy header. */
+.ks-r > .brand { justify-self: start; }
+/* Tokens: a grid of swatches, each with its name and value. */
+.ks-sws { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 20px 16px; padding: 8px 0 16px; border-bottom: 1px solid var(--line); }
+.ks-sw { display: grid; gap: 6px; min-width: 0; font: 400 12px/1.3 var(--slab); color: var(--muted); overflow-wrap: anywhere; }
+/* A hairline keeps the dark swatches visible on the dark ground. */
+.ks-sw i { height: 48px; box-shadow: inset 0 0 0 1px var(--line); }
+.ks-marks { display: flex; flex-wrap: wrap; gap: 6px; }
+.ks-marks i { width: 24px; height: 24px; }
+.ks-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.ks-acc .acc-i { display: inline-flex; align-items: center; gap: 8px; font: 800 12px/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; }
+.ks-acc .g { width: 24px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; color: var(--acc-ink); }
+.ks-acc .g .solid { fill: currentColor; stroke: none; }
+
+/* A small stage that holds a copy of the live bar. */
+/* The stage clips the bar, so a phone frame cannot slide sideways. */
+.ks-mini { position: relative; min-height: 92px; display: grid; align-items: end; padding: 24px 0 12px; border-radius: 18px; overflow: clip; background: oklch(0.11 0.01 275) center / cover no-repeat; }
+/* The copy sits in flow, so the stage grows to fit a bar on two rows. */
+.ks-mini .sg-ui { position: relative; inset: auto; overflow: visible; }
+.ks-mini .sg-bar { position: relative; left: auto; right: auto; bottom: auto; }
+/* The focus copy shows the ink bar that :focus-visible draws. */
+.ks-mini .sg-btn.ks-focus { background: var(--acc-img) 50% calc(100% - 3px) / calc(100% - 18px) 4px no-repeat, linear-gradient(var(--ink, oklch(0.05 0.01 275)), var(--ink, oklch(0.05 0.01 275))) 50% calc(100% - 1px) / calc(100% - 14px) 8px no-repeat; }
+.ks-mini::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: oklch(0.08 0.01 275 / 0.55); }
+
+/* Toy stages are 16:9 at full width, under a height cap. */
+.ks-live { height: auto !important; width: min(100%, calc(78 * var(--ks-vh, 1vh) * 16 / 9)); aspect-ratio: 16 / 9; margin-inline: auto; background: var(--stage) center / cover no-repeat; }
+/* A sheet stage is tall, so a whole sheet shows without its scroll. */
+.ks-sstage { height: 600px !important; width: 100%; background: var(--stage) center / cover no-repeat; }
+.ks-out { position: absolute; top: 18px; right: 18px; z-index: 2; pointer-events: none; font: 800 11px/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; color: oklch(0.94 0.008 275 / 0.72); text-shadow: 0 1px 4px oklch(0 0 0 / 0.8); }
+
+.ks-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; }
+@media (max-width: 960px) { .ks-pair { grid-template-columns: minmax(0, 1fr); } }
+.ks-pair > div { display: grid; gap: 10px; align-content: start; min-width: 0; }
+/* The candidate cell shows only with ?vs=. */
+.ks-pair > [hidden] { display: none; }
+.ks-surf { position: relative; width: min(100%, calc(78 * var(--ks-vh, 1vh) * 16 / 9)); aspect-ratio: 16 / 9; margin-inline: auto; border-radius: 18px; overflow: hidden; background: oklch(0.11 0.01 275) center / cover no-repeat; }
+/* A gate needs more height than 16:9 gives on a phone. */
+@media (max-width: 500px) { .ks-surf { aspect-ratio: auto; height: 460px; } }
+.ks-surf iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.ks-phone { display: grid; place-items: center; height: 520px; border-radius: 18px; background: oklch(0.11 0.01 275); }
+.ks-phone > div { position: relative; width: min(100%, 320px); height: 500px; border-radius: 22px; overflow: hidden; background: var(--bg); }
+
+/* In the desk's frame, the desk header replaces this page's header. */
+/* The desk sets --ks-vh: the frame's own vh grows with its page. */
+.ks-embed .ks-top, .ks-embed main > h1 { display: none; }
+.ks-embed body { padding: 0 0 48px; }
+.ks-embed main { margin-top: 0; }
+.ks-annex iframe { display: block; width: 100%; height: 900px; border: 0; border-radius: 18px; background: var(--bg); }
+</style>
+<body>
+<header class="ks-top">
+  <nav class="ks-row" aria-label="Sections">
+    <a class="sg-btn" href="./"><span>‹ Toy desk</span></a>
+    <span class="ks-sl">/</span>
+    <a class="sg-btn" href="#parts"><span>Parts</span></a>
+    <a class="sg-btn" href="#live"><span>Live</span></a>
+    <a class="sg-btn" href="#sheets"><span>Sheets</span></a>
+    <a class="sg-btn" href="#gates"><span>Gates</span></a>
+    <a class="sg-btn" href="#annex"><span>Annex</span></a>
+    <a class="sg-btn" href="#type"><span>Type and ink</span></a>
+  </nav>
+  <div class="ks-row" aria-label="Toy ink">
+    <i class="ks-dot" aria-hidden="true"></i>
+    <button class="sg-btn" type="button" id="ks-prev" aria-label="Previous toy"><span>‹</span></button>
+    <span class="sg-btn ks-now" id="ks-now" aria-live="polite"></span>
+    <button class="sg-btn" type="button" id="ks-next" aria-label="Next toy"><span>›</span></button>
+  </div>
+</header>
+
+<main>
+  <h1>Signal Stim</h1>
+
+  <section id="parts">
+    <p class="ks-hd">01 Parts</p>
+    <div class="ks-rows">
+      <div class="ks-r"><span class="ks-lab">Button · rest, held</span><div class="ks-row"><button class="sg-btn" type="button"><span>Clear</span></button><button class="sg-btn" type="button"><span>Shuffle</span></button><span class="ks-sl">/</span><button class="sg-btn sg-act" type="button" aria-pressed="true"><span>Held</span></button></div></div>
+      <div class="ks-r"><span class="ks-lab">Button · hover flash, 3 frames</span><div class="ks-row"><button class="sg-btn" type="button"><span>Pulse</span></button><button class="sg-btn" type="button"><span>Drop</span></button><button class="sg-btn" type="button"><span>Reset</span></button><span class="ks-sl">/</span><button class="sg-btn" type="button" id="ks-replay-flash"><span>Replay</span></button></div></div>
+      <div class="ks-r"><span class="ks-lab">Keycap</span><div class="ks-row" style="gap:8px;margin:0;"><span class="sg-input"><kbd>Space</kbd></span><span class="sg-input"><kbd>R</kbd></span><span class="sg-input"><kbd>Esc</kbd></span></div></div>
+      <div class="ks-r"><span class="ks-lab">Segments · sg-seg</span><div class="sg-ui ks-part"><div class="sg-seg" role="group"><button class="sg-btn" type="button" aria-pressed="false"><span>Low</span></button><button class="sg-btn" type="button" aria-pressed="true"><span>Medium</span></button><button class="sg-btn" type="button" aria-pressed="false"><span>High</span></button></div></div></div>
+      <div class="ks-r"><span class="ks-lab">Stepper · sg-step</span><div class="sg-ui ks-part"><div class="sg-step" data-ks-step="Starry night|Dusk|Noon"><button class="sg-btn sg-ico" type="button" aria-label="Previous">‹</button><span class="sg-step-now">Starry night</span><button class="sg-btn sg-ico" type="button" aria-label="Next">›</button></div></div></div>
+      <div class="ks-r"><span class="ks-lab">Slider · on, off</span><div class="sg-ui ks-part"><label class="sg-slider"><span>Gain</span><input type="range" min="0" max="1" step="0.01" value="0.6"></label><label class="sg-slider" data-disabled><span>Wind</span><input type="range" min="0" max="1" step="0.01" value="0.3" disabled></label></div></div>
+      <div class="ks-r"><span class="ks-lab">Settings rows · sg-rows</span><div class="sg-ui ks-part"><div class="sg-rows"><div class="sg-group">Site</div><div class="sg-row"><span>Quality</span><div class="sg-seg" role="group"><button class="sg-btn" type="button" aria-pressed="true"><span>Standard</span></button><button class="sg-btn" type="button" aria-pressed="false"><span>High</span></button></div></div><div class="sg-row"><span>Calm</span><div class="sg-seg" role="group"><button class="sg-btn" type="button" aria-pressed="true"><span>Off</span></button><button class="sg-btn" type="button" aria-pressed="false"><span>On</span></button></div></div><label class="sg-slider sg-row"><span>Smoke</span><input type="range" min="0" max="1" step="0.01" value="0.45"></label><div class="sg-row"><span>Toy</span><button class="sg-btn sg-word" type="button"><span>Reset</span></button></div></div></div></div>
+      <div class="ks-r"><span class="ks-lab">Choice tiles · sg-opt</span><div class="sg-ui ks-part"><div class="sg-grid"><div class="sg-group">Sights</div><button class="sg-btn sg-opt" type="button" aria-pressed="true"><span>Monolith</span></button><button class="sg-btn sg-opt" type="button" aria-pressed="false"><span>NVG</span></button><button class="sg-btn sg-opt" type="button" aria-pressed="false"><span>Bare</span></button></div></div></div>
+      <div class="ks-r"><span class="ks-lab">Icon plate · squircle</span><div class="ks-mini" data-shape="squircle" data-pin></div></div>
+      <div class="ks-r"><span class="ks-lab">Icon plate · diamond</span><div class="ks-mini" data-shape="diamond" data-pin></div></div>
+      <div class="ks-r"><span class="ks-lab">Icon plate · ?hoverentry</span><div class="ks-mini" data-shape="squircle" data-entry></div></div>
+      <div class="ks-r"><span class="ks-lab">Focus · ink bar</span><div class="ks-mini" data-shape="squircle" data-focus></div></div>
+    </div>
+  </section>
+
+  <section id="live">
+    <p class="ks-hd">02 Live</p>
+    <div class="ks-row">
+      <button class="sg-btn" type="button" id="ks-land"><span>Land</span></button>
+      <span class="sg-btn" aria-disabled="true" style="cursor:default;color:var(--muted);"><span>Leave · 8 s idle</span></span>
+      <span class="ks-sl">/</span>
+      <button class="sg-btn" type="button" data-open="settings"><span>Settings</span></button>
+      <button class="sg-btn" type="button" data-open="help"><span>How to play</span></button>
+      <button class="sg-btn" type="button" data-open="tray"><span>Tray</span></button>
+      <button class="sg-btn" type="button" data-open="dev"><span>Dev</span></button>
+      <button class="sg-btn" type="button" data-open="close"><span>Close</span></button>
+      <span class="ks-sl">/</span>
+      <span class="sg-btn" style="cursor:default;color:var(--muted);"><span>Way back ↑</span></span>
+    </div>
+    <div id="ks-live-host"></div>
+  </section>
+
+  <section id="sheets">
+    <p class="ks-hd">03 Sheets</p>
+    <div class="ks-row"><button class="sg-btn" type="button" id="ks-sheets-open"><span>Open all</span></button></div>
+    <div class="ks-pair">
+      <div><span class="ks-lab">Settings</span><div class="ks-shost" data-sheet="settings"></div></div>
+      <div><span class="ks-lab">How to play</span><div class="ks-shost" data-sheet="help"></div></div>
+      <div><span class="ks-lab">Tray</span><div class="ks-shost" data-sheet="tray"></div></div>
+      <div><span class="ks-lab">Dev</span><div class="ks-shost" data-sheet="dev"></div></div>
+    </div>
+  </section>
+
+  <section id="gates">
+    <p class="ks-hd">04 Gates</p>
+    <div class="ks-row">
+      <button class="sg-btn sg-act" type="button" id="ks-strobe" aria-pressed="true"><span>Strobe</span></button>
+      <button class="sg-btn sg-act" type="button" id="ks-multi" aria-pressed="false"><span>Many flags</span></button>
+    </div>
+    <div class="ks-pair">
+      <div><span class="ks-lab">Approved · first gate · access.html</span><div class="ks-surf" id="ks-g-orig"></div></div>
+      <div><span class="ks-lab">Live gate · intro.css</span><div class="ks-surf" id="ks-g-live"></div></div>
+      <div id="ks-vs-cell" hidden><span class="ks-lab" id="ks-vs-lab">Candidate · ?vs=</span><div class="ks-surf" id="ks-vs"></div></div>
+      <div><span class="ks-lab">Phone notice · mobile.css · <a href="../index.html?phone" style="color:var(--fg);">?phone</a></span><div class="ks-phone"><div id="ks-g-phone"></div></div></div>
+      <div><span class="ks-lab">Intro at rest · intro.css</span><div class="ks-surf" id="ks-g-intro"></div></div>
+    </div>
+  </section>
+
+
+  <section id="annex" class="ks-annex">
+    <p class="ks-hd">05 Annex</p>
+    <div class="ks-r" style="border-bottom:0;"><span class="ks-lab">Brand link · Credits</span><a class="brand" href="../index.html"><svg class="back" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 5 7.5 10l5 5"/></svg><span class="mark" id="ks-brand"></span></a></div>
+    <span class="ks-lab">Live page · pop/</span>
+    <iframe id="ks-annex" src="../pop/" title="Pop field annex" loading="lazy"></iframe>
+  </section>
+
+  <section id="type">
+    <p class="ks-hd">06 Type and ink</p>
+    <div class="ks-rows">
+      <div class="ks-r"><span class="ks-lab">Wordmark</span><a class="brand" href="#type" style="display:inline-flex;margin:0;padding:4px 0;"><span class="mark" id="ks-wordmark" style="font-size:clamp(32px,5vw,52px);"></span></a></div>
+      <div class="ks-r"><span class="ks-lab">Display · B612 700</span><div style="font:700 clamp(30px,5vw,56px)/1.02 var(--sans);letter-spacing:-0.035em;" id="ks-name"></div></div>
+      <div class="ks-r"><span class="ks-lab">Body · B612 400</span><div style="color:var(--muted);max-width:56ch;" id="ks-tag"></div></div>
+      <div class="ks-r"><span class="ks-lab">Access · tech</span><div class="ks-acc" id="ks-acc"></div></div>
+      <div class="ks-r"><span class="ks-lab">Wordmark letters</span><div class="ks-marks" id="ks-marks"></div></div>
+    </div>
+    <div class="ks-sws" id="ks-tokens"></div>
+  </section>
+</main>
+
+<script type="module">
+import { markLetters } from '../shared/mark.js';
+import { barCore } from '../shared/signal-core.js';
+import { mountSignal, setAcc as applyAccent } from '../shared/signal.js';
+import { SPRITE, injectSprite, flagsHTML, techHTML, gateHTML, glyph, inkOf } from '../shared/access.js';
+
+injectSprite();
+const $ = (s, r = document) => r.querySelector(s);
+$('#ks-wordmark').innerHTML = markLetters();
+$('#ks-brand').innerHTML = markLetters();
+
+const toys = await fetch('../toys.json', { cache: 'no-cache' }).then(r => r.json());
+globalThis.__stimToys = toys;
+const list = Object.entries(toys).filter(([, t]) => t.accent).sort((a, b) => (a[1].number ?? 9999) - (b[1].number ?? 9999));
+// ?toy= picks the toy; the desk frame always sends it.
+const want = new URLSearchParams(location.search).get('toy') ?? '';
+let curId = toys[want] ? want : 'fireworks';
+const cur = () => curId;
+
+
+const NEUTRALS = [
+  ['--bg', 'oklch(0.16 0.012 275)'], ['--surface', 'oklch(0.195 0.014 275)'], ['--stage', 'oklch(0.2 0.012 270)'],
+  ['--line', 'oklch(0.29 0.016 275)'], ['--muted', 'oklch(0.64 0.02 275)'], ['--fg', 'oklch(0.94 0.008 275)'],
+  ['--ink', 'oklch(0.05 0.01 275)'], ['flash', '#fff'],
+];
+const MARK = ['oklch(0.72 0.22 328)', 'oklch(0.68 0.2 300)', 'oklch(0.74 0.16 250)', 'oklch(0.82 0.13 205)', 'oklch(0.84 0.16 150)', 'oklch(0.88 0.16 110)', 'oklch(0.86 0.16 84)', 'oklch(0.74 0.2 28)', 'oklch(0.7 0.21 358)'];
+$('#ks-marks').innerHTML = MARK.map(c => `<i style="background:${c}"></i>`).join('');
+
+function renderTokens(id, toy) {
+  const row = (lab, bg, val) => `<div class="ks-sw"><i style="background:${bg}"></i><span class="ks-lab">${lab}</span>${val}</div>`;
+  $('#ks-tokens').innerHTML = [
+    row('--acc-ink', 'var(--acc-ink)', inkOf(toy.accent || '')),
+    row('--acc-fill', 'var(--acc-fill)', toy.accent || 'none'),
+    ...NEUTRALS.map(([n, v]) => row(n, v, v)),
+  ].join('');
+}
+
+// The live bar. Land remounts it, so the first arrival plays again.
+const out = document.createElement('div');
+out.className = 'ks-out';
+const say = s => { out.textContent = s; };
+let ui = null;
+const spec = {
+  choice: {
+    label: 'Look', display: 'stepper', value: 'signal', ribbon: true,
+    options: [
+      ['signal', 'Signal', 'Looks', 'oklch(0.78 0.17 205)'], ['punch', 'Punch', 'Looks', 'oklch(0.76 0.2 28)'],
+      ['prism', 'Prism', 'Looks', 'oklch(0.84 0.16 150)'], ['orbit', 'Orbit', 'Looks', 'oklch(0.86 0.16 84)'],
+      ['still', 'Still', 'Calm', 'oklch(0.64 0.02 275)'], ['drift', 'Drift', 'Calm', 'oklch(0.74 0.16 250)'],
+    ].map(([value, label, group, c]) => ({ value, label, group, size: 0.63, preview: `<svg viewBox="0 0 10 10" style="width:100%;height:100%"><circle cx="5" cy="5" r="4" fill="${c}"/></svg>` })),
+    onPick: v => say(`Look ${v}`),
+  },
+  actions: [
+    { verb: 'pulse', label: 'Pulse', onPress: () => say('Pulse') },
+    { verb: 'hold', label: 'Hold', onPress: () => { const a = ui?.action('hold'); if (a) { a.pressed = !a.pressed; say(`Hold ${a.pressed ? 'on' : 'off'}`); } } },
+  ],
+  slider: { label: 'Gain', min: 0, max: 1, step: 0.01, value: 0.68, onInput: v => say(`Gain ${v.toFixed(2)}`) },
+  help: [['click', 'Pulse'], ['drag', 'Sweep'], ['hold', 'Charge'], ['scroll', 'Zoom']],
+  helpQuip: 'A desk toy.',
+  settings: [
+    { id: 'pal', label: 'Palette', type: 'choice', value: 'warm', options: [{ value: 'warm', label: 'Warm' }, { value: 'cool', label: 'Cool' }, { value: 'mono', label: 'Mono' }], onPick: v => say(`Palette ${v}`) },
+    { id: 'den', label: 'Density', type: 'choice', value: 'med', options: [{ value: 'low', label: 'Sparse' }, { value: 'med', label: 'Balanced' }, { value: 'hi', label: 'Dense' }, { value: 'max', label: 'Full' }, { value: 'x', label: 'Overflow' }], onPick: v => say(`Density ${v}`) },
+    { id: 'bloom', label: 'Bloom', type: 'slider', min: 0, max: 2, step: 0.05, value: 1.1, onInput: v => say(`Bloom ${v.toFixed(2)}`) },
+    { id: 'trails', label: 'Trails', type: 'toggle', value: true, onToggle: v => say(`Trails ${v ? 'on' : 'off'}`) },
+  ],
+  dev: [
+    { id: 'exp', label: 'Exposure', group: 'Output', type: 'slider', min: 0.5, max: 2.5, step: 0.05, value: 1.2, onInput: v => say(`Exposure ${v.toFixed(2)}`) },
+    { id: 'wire', label: 'Wireframe', group: 'Debug', type: 'toggle', value: false, onToggle: v => say(`Wireframe ${v ? 'on' : 'off'}`) },
+  ],
+  annex: true,
+};
+
+// One real bar on a stage, with the Dev key on.
+// The Dev key mounts only under ?dev; the flag leaves the URL after the draw.
+// A bar adds listeners to window and document; off() takes them away again.
+// The bar draws one task after the mount, so the watch holds that long.
+// A bar with keys false gives its keys to the live bar.
+const GLOBALS = [globalThis, document];
+const KEYS = ['keydown', 'keyup'];
+async function mountBar(stage, { keys = true } = {}) {
+  const had = new URLSearchParams(location.search).has('dev');
+  if (!had) { const u = new URL(location.href); u.searchParams.set('dev', '1'); history.replaceState(null, '', u); }
+  const added = [];
+  for (const t of GLOBALS) t.addEventListener = (type, fn, opt) => { added.push([t, type, fn, opt]); EventTarget.prototype.addEventListener.call(t, type, fn, opt); };
+  let made;
+  try {
+    made = barCore(stage, spec, { id: cur(), home: '../index.html' });
+    mountSignal(cur(), spec, made.ui, made.core);
+    await new Promise(r => setTimeout(r));
+  } finally {
+    for (const t of GLOBALS) delete t.addEventListener;
+  }
+  if (!had) setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('dev'); history.replaceState(null, '', u); }, 60);
+  const drop = list => { for (const [t, type, fn, opt] of list) t.removeEventListener(type, fn, opt); };
+  if (!keys) drop(added.filter(a => KEYS.includes(a[1])));
+  return { ui: made.ui, off: () => { drop(added); stage.remove(); } };
+}
+
+let liveOff = () => {}, sheetsOff = [];
+async function mountLive() {
+  liveOff();
+  const host = $('#ks-live-host');
+  host.replaceChildren();
+  const stage = document.createElement('div');
+  stage.className = 'stage ks-live';
+  stage.style.backgroundImage = `url(../shared/stills/${cur()}.webp)`;
+  stage.append(out);
+  host.append(stage);
+  ({ ui, off: liveOff } = await mountBar(stage));
+  say('Live');
+  setTimeout(() => { const sg = $('#ks-live-host .sg-ui'); if (sg) applyAccent(sg, toys[cur()].accent); }, 0);
+}
+
+// Each small stage holds a static copy of the live bar: real classes, real CSS.
+function copyBars() {
+  const bar = $('#ks-live-host .sg-bar');
+  if (!bar) return;
+  for (const mini of document.querySelectorAll('.ks-mini')) {
+    const layer = document.createElement('div');
+    layer.className = 'sg-ui';
+    layer.dataset.barShape = mini.dataset.shape;
+    layer.toggleAttribute('data-hover-entry', mini.hasAttribute('data-entry'));
+    const copy = bar.cloneNode(true);
+    copy.removeAttribute('data-off');
+    copy.removeAttribute('style');
+    copy.inert = false;
+    copy.classList.remove('is-boxed');
+    [...copy.querySelectorAll('.sg-act')].find(x => x.textContent.trim() === 'Hold')?.setAttribute('aria-pressed', 'true');
+    layer.append(copy);
+    mini.replaceChildren(layer);
+    mini.style.backgroundImage = `url(../shared/stills/${cur()}.webp)`;
+    if (mini.hasAttribute('data-focus')) copy.querySelectorAll('.sg-act')[0]?.classList.add('ks-focus');
+    // The shape stages hold the first main control's fill on, as a hover does.
+    if (mini.hasAttribute('data-pin')) copy.querySelector('.sg-sys .sg-btn')?.classList.add('is-on');
+  }
+}
+
+// The button that opens each sheet on a bar.
+const OPENER = { settings: '.sg-btn[aria-label="Settings"]', help: '.sg-btn[aria-label="How to play"]', dev: '.sg-btn[aria-label="Dev"]', tray: '.sg-pick, .sg-bar .sg-btn[aria-haspopup="dialog"]' };
+function openSheet(layer, kind) {
+  const t = layer.querySelector(OPENER[kind]);
+  // The tray button has no aria-expanded; the tray itself says if it is open.
+  const shut = kind === 'tray' ? !layer.querySelector('.sgt-tray:not([hidden])') : t?.getAttribute('aria-expanded') !== 'true';
+  if (t && shut) t.click();
+}
+
+// Each sheet stage holds its own real bar, with its sheet open.
+// Only the live bar takes keys, so one open sheet holds them at a time.
+async function mountSheets() {
+  sheetsOff.forEach(f => f());
+  sheetsOff = [];
+  for (const host of document.querySelectorAll('.ks-shost')) {
+    const stage = document.createElement('div');
+    stage.className = 'stage ks-sstage';
+    stage.style.backgroundImage = `url(../shared/stills/${cur()}.webp)`;
+    host.replaceChildren(stage);
+    sheetsOff.push((await mountBar(stage, { keys: false })).off);
+    const layer = stage.querySelector('.sg-ui');
+    if (layer) applyAccent(layer, toys[cur()].accent);
+  }
+  setTimeout(openSheets, 600);
+}
+function openSheets() {
+  for (const host of document.querySelectorAll('.ks-shost')) {
+    const layer = host.querySelector('.sg-ui');
+    if (layer) openSheet(layer, host.dataset.sheet);
+  }
+}
+$('#ks-sheets-open').addEventListener('click', openSheets);
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-open]');
+  if (!b) return;
+  const layer = $('#ks-live-host .sg-ui');
+  if (!layer) return;
+  if (b.dataset.open === 'close') {
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    return;
+  }
+  openSheet(layer, b.dataset.open);
+});
+$('#ks-land').addEventListener('click', () => queue(async () => { await mountLive(); setTimeout(copyBars, 900); }));
+$('#ks-replay-flash').addEventListener('click', e => {
+  const row = e.currentTarget.parentElement;
+  const bs = [...row.querySelectorAll('.sg-btn:not(#ks-replay-flash)')];
+  bs.forEach((x, i) => setTimeout(() => { x.classList.add('is-on'); setTimeout(() => x.classList.remove('is-on'), 400); }, i * 200));
+});
+
+// The gates sit in shadow roots, so the live bar does not wait on an intro.
+const BTN = $('#ks-scope').textContent;
+// ?vs= loads a candidate page from this site into the slot beside the approved gate.
+const vs = new URLSearchParams(location.search).get('vs');
+if (vs) {
+  const u = new URL(vs, location.href);
+  if (u.origin === location.origin) {
+    const f = Object.assign(document.createElement('iframe'), { src: u.href, title: 'Candidate' });
+    $('#ks-vs').append(f);
+    $('#ks-vs-lab').textContent = `Candidate · ${vs}`;
+    $('#ks-vs-cell').hidden = false;
+  }
+}
+
+function shade(host, sheets, css, html) {
+  const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
+  root.innerHTML = `${sheets.map(s => `<link rel="stylesheet" href="../shared/${s}">`).join('')}<style>${BTN}${css}</style>${SPRITE}${html}`;
+}
+const INTRO_CSS = '.intro { position: absolute; inset: 0; z-index: 2; animation: none; pointer-events: auto; }';
+let gateMode = 'strobe';
+const STROBE = { flash: 'strobe', flashOn: 'input', colour: 'hint', calm: true };
+const MULTI = { flash: 'strobe', flashOn: 'auto', motion: 'strong', pattern: 'strong', motor: ['hold', 'drag'], soundRisk: ['sudden'], calm: true };
+
+function renderGates(id, toy) {
+  const still = `url(../shared/stills/${id}.webp)`;
+  for (const s of ['#ks-g-orig', '#ks-g-live', '#ks-g-intro']) $(s).style.backgroundImage = still;
+  const ink = `--ink:${toy.accent || '#fff'};--acc-ink:${inkOf(toy.accent || '')}`;
+  shade($('#ks-g-orig'), ['signal.css'], `
+    .gate { position: absolute; inset: 0; display: grid; align-content: center; justify-items: start; gap: 16px; padding: 40px 48px; background: oklch(0.1 0.01 275 / 0.42); backdrop-filter: blur(36px) brightness(0.45); -webkit-backdrop-filter: blur(36px) brightness(0.45); color: var(--fg); }
+    .g { width: 54px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; color: var(--acc-ink); }
+    .t { font: 800 34px/1.05 var(--sans); letter-spacing: -0.02em; }
+    label { display: inline-flex; gap: 10px; align-items: center; font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
+    input { accent-color: var(--fg); margin: 0; }`,
+    `<div class="gate">${glyph('flash')}<div class="t">Fast flashing light</div><div class="ks-row"><button class="sg-btn" type="button"><span>Play calm</span></button><span class="ks-sl">/</span><button class="sg-btn" type="button"><span>Play as made</span></button></div><label><input type="checkbox"> Always calm</label></div>`);
+  shade($('#ks-g-live'), ['intro.css'], INTRO_CSS,
+    `<div class="intro is-live" style="${ink}"><div class="intro-gate"><div class="intro-gate-body">${gateHTML(gateMode === 'strobe' ? STROBE : MULTI)}</div><div class="intro-gate-act"><button class="intro-gate-btn" type="button">Play calm</button><span class="intro-gate-sl" aria-hidden="true">/</span><button class="intro-gate-btn" type="button">Play as made</button></div><label class="intro-gate-always"><input type="checkbox"><span>Always calm</span></label></div></div>`);
+  const num = toy.number != null ? String(toy.number).padStart(2, '0') : '';
+  const em = toy.emblem ? `url(../${toy.emblem})` : '';
+  shade($('#ks-g-intro'), ['intro.css'], INTRO_CSS + `
+    .intro-text { opacity: 1; } .intro-badge { --box: 1; --split: 0%; --box-y: 1; --emblem-k: 1; }
+    .intro-load { opacity: 1; --load: 0.62; } .intro-note { opacity: 0.72; }`,
+    `<div class="intro is-live" data-loading data-look="signal" style="${ink}"><div class="intro-mark"><div class="intro-text">
+      ${em ? `<div class="intro-badge is-flash" data-num="${num}"><span class="intro-emblem" style="--emblem:${em}"></span></div>` : ''}
+      <div class="intro-name">${toy.name}</div>
+      ${toy.nl ? `<div class="intro-nl">${toy.nl}${toy.ipa ? ` <span class="ipa">/${toy.ipa}/</span>` : ''}</div>` : ''}
+      ${toy.tag ? `<span class="intro-tag" lang="en">${toy.tag}</span>` : ''}
+      ${toy.tagNl ? `<span class="intro-tag intro-tag--nl" lang="nl">${toy.tagNl}</span>` : ''}
+      <div class="acc"><div class="acc-flags">${flagsHTML(toy.access || STROBE)}</div></div>
+    </div></div>
+    <div class="intro-stage">${toy.stage || 'Beta'}</div>
+    <div class="intro-loader"><div class="intro-note" data-on><span data-t="Baking the haze"></span><span class="intro-note-n" data-t="2 / 4"></span></div><div class="intro-load"></div></div>
+    <div class="intro-tech">${techHTML(toy.tech || { tier: 'webgl2', webgpu: false })}</div></div>`);
+}
+// The phone notice copies the markup of shared/mobile.ts.
+shade($('#ks-g-phone'), ['mobile.css'], '.stim-phone { position: absolute; inset: 0; width: 100%; height: 100%; display: grid; place-items: center; }',
+  `<div class="stim-phone" open><div class="stim-phone-content"><div class="stim-phone-window" aria-hidden="true"><span>stimmings</span><i></i><i></i><i></i></div><h2>Mobile is<br>under construction.</h2><p>The mobile experience is still unpredictable and messy. Layouts and controls may break.</p><button type="button">Continue on mobile <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M4 16 16 4M5 4h11v11" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button></div></div>`);
+
+
+function applyToy() {
+  const id = cur(), toy = toys[id];
+  applyAccent(document.documentElement, toy.accent);
+  const sg = $('#ks-live-host .sg-ui');
+  if (sg) applyAccent(sg, toy.accent);
+  const stage = $('.ks-live');
+  if (stage) stage.style.backgroundImage = `url(../shared/stills/${id}.webp)`;
+  for (const m of document.querySelectorAll('.ks-mini, .ks-sstage')) m.style.backgroundImage = `url(../shared/stills/${id}.webp)`;
+  for (const l of document.querySelectorAll('.ks-shost .sg-ui')) applyAccent(l, toy.accent);
+  $('#ks-now').textContent = toy.name;
+  $('#ks-name').textContent = toy.name;
+  $('#ks-tag').textContent = toy.tag || '';
+  $('#ks-acc').innerHTML = flagsHTML(toy.access || MULTI) + techHTML(toy.tech || { tier: 'three', webgpu: true });
+  renderTokens(id, toy);
+  renderGates(id, toy);
+}
+// The annex is Pop field's own page, scrolled to the annex once the intro ends.
+$('#ks-annex').addEventListener('load', e => {
+  const doc = e.currentTarget.contentDocument;
+  let tries = 75;
+  const go = () => { const ax = doc?.querySelector('section.about .ax-col'); if (ax && !doc.querySelector('.intro')) ax.scrollIntoView(); else if (--tries) setTimeout(go, 200); };
+  go();
+});
+// A new toy remounts every real bar, so each one is that toy's own.
+// Mounts run one at a time; a pick that a later pick replaced is skipped.
+let chain = Promise.resolve();
+const queue = job => { chain = chain.then(job).catch(err => console.error(err)); };
+const follow = id => {
+  curId = id;
+  queue(async () => {
+    if (id !== curId) return;
+    await mountLive();
+    await mountSheets();
+    applyToy();
+    setTimeout(copyBars, 900);
+  });
+};
+const step = n => {
+  const at = list.findIndex(([id]) => id === curId);
+  follow(list[(at + n + list.length) % list.length][0]);
+};
+// One section shows at a time; ?view= picks it, the desk changes it.
+const showView = id => {
+  if (id === 'beats') id = 'live';
+  const all = [...document.querySelectorAll('main > section')];
+  const pick = all.some(s => s.id === id) ? id : all[0].id;
+  for (const s of all) s.classList.toggle('ks-off', s.id !== pick);
+};
+showView(new URLSearchParams(location.search).get('view'));
+// The desk frame sends each new toy and view.
+// A toy not in toys.json keeps the last one.
+addEventListener('message', e => {
+  if (e.origin !== location.origin) return;
+  if (e.data?.ks === 'view') showView(e.data.id);
+  if (e.data?.ks !== 'toy' || !toys[e.data.id] || e.data.id === curId) return;
+  follow(e.data.id);
+});
+$('#ks-prev').addEventListener('click', () => step(-1));
+$('#ks-next').addEventListener('click', () => step(1));
+
+const pick = (mode) => {
+  gateMode = mode;
+  $('#ks-strobe').setAttribute('aria-pressed', String(mode === 'strobe'));
+  $('#ks-multi').setAttribute('aria-pressed', String(mode === 'multi'));
+  renderGates(cur(), toys[cur()]);
+};
+$('#ks-strobe').addEventListener('click', () => pick('strobe'));
+$('#ks-multi').addEventListener('click', () => pick('multi'));
+
+follow(curId);
+await chain;
+// The live bar folds at its own widths, so the copies follow it.
+let reclone = 0;
+new ResizeObserver(() => { clearTimeout(reclone); reclone = setTimeout(copyBars, 200); }).observe($('#ks-live-host'));
+// The Parts samples answer a click, as the bar does.
+const parts = document.getElementById('parts');
+for (const grp of parts.querySelectorAll('.ks-part :is(.sg-seg, .sg-grid)')) {
+  grp.addEventListener('click', e => {
+    const b = e.target.closest('.sg-btn');
+    if (!b) return;
+    for (const o of grp.querySelectorAll('.sg-btn')) o.setAttribute('aria-pressed', String(o === b));
+  });
+}
+for (const st of parts.querySelectorAll('[data-ks-step]')) {
+  const names = st.dataset.ksStep.split('|');
+  const now = st.querySelector('.sg-step-now');
+  let at = 0;
+  st.querySelectorAll('.sg-ico').forEach((b, i) => b.addEventListener('click', () => {
+    at = (at + (i ? 1 : -1) + names.length) % names.length;
+    now.textContent = names[at];
+  }));
+}
+// The slider fill reads --v, as in the bar.
+for (const input of parts.querySelectorAll('.ks-part input[type="range"]')) {
+  const fill = () => input.parentElement.style.setProperty('--v', `${input.value * 100}%`);
+  input.addEventListener('input', fill);
+  fill();
+}
+</script>
+</body>
+</html>

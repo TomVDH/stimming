@@ -16,7 +16,7 @@ The decisions behind each column are in [code-health.md](../code-health.md).
 ## Rules
 
 - One toy at a time, in that toy's own chat, when Tom picks it.
-- A port must give the same frame and the same sound. Check it in headless Playwright at 1280 px and 375 px.
+- A port must give the same frame and the same sound. Check it in the in-app pane at 1280 px and 375 x 812 (`docs/standards/process.md`, QA).
 - Only approved modules: `audioKit()`, `oklchLinear`, `output.js`, `gl.js`, `detail()`, `fitRenderer`, `noise.js`, `daytime.js`. Rows marked "waits" need Tom first.
 - Tom sets the version after a port. Nothing raises it on its own.
 
@@ -48,24 +48,24 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 4 | `domino` | Scene | Map | `oklchLinear` | |
 | 5 | `pins` | Scene | Map | `detail()`, `fitRenderer` | |
 | 6 | `galaxy` | Compute | | `audioKit()`, `whenVisible`, `pixelRatio`; `voices.js` and `pointer.js` wait | Still frame without WebGPU |
-| 7 | `prism` | Scene, to **Shader** (after a check) | | | Bug `stimming-68g3` |
+| 7 | `prism` | Scene, to **Shader** (after a check) | | | Bug `stimming-68g3`. TypeScript in `src/` since 2026-12-07 (`stimming-1c21`) |
 | 8 | `kaleido` | Shader | | `gl.js`, `oklchLinear`, `output.js` | |
 | 9 | `ferro` | Scene | Map | `detail()` | |
 | 10 | `neon` | Shader | | `gl.js`, `output.js` | |
 | 11 | `magnet` | Scene | Map | `detail()` | |
-| 12 | `soap` | Scene | Map | `detail()`, `oklchLinear` | |
-| 13 | `glass` | Scene | | `detail()` | Bug `stimming-syu9` |
-| 15 | `chladni` | Shader | | `gl.js`, `oklchLinear`, `output.js` | |
-| 16 | `pendulum` | Scene | Map | `detail()`, `oklchLinear` | |
-| 17 | `pool` | Shader | | `output.js` | |
+| 12 | `soap` | Scene | Map | `detail()`, `oklchLinear` | TypeScript in `src/` since 2026-12-07 (`stimming-n7l4`) |
+| 13 | `glass` | Scene | | `detail()` | Bug `stimming-syu9`. TypeScript in `src/` since 2026-12-07 (`stimming-60ld`) |
+| 15 | `chladni` | Shader | | `gl.js`, `oklchLinear`, `output.js` | TypeScript in `src/` since 2026-12-07 (`stimming-85gn`) |
+| 16 | `pendulum` | Scene | Map | `detail()`, `oklchLinear` | TypeScript in `src/` since 2026-12-07 (`stimming-rrei`) |
+| 17 | `pool` | Shader | | `output.js` | TypeScript in `src/` since 2026-12-06 (`stimming-b411`) |
 | 18 | `putty` | Shader | | `noise.js` | TypeScript in `src/` since 2026-12-01 (`stimming-raux`) |
-| 19 | `scope` | Shader | | `gl.js`, `noise.js` | |
+| 19 | `scope` | Shader | | `gl.js`, `noise.js` | TypeScript in `src/` since 2026-12-06 (`stimming-00fb`) |
 | 20 | `walker` | Scene | Map | | |
-| 21 | `fire` | Compute | | | Still frame without WebGPU |
+| 21 | `fire` | Compute | | | Still frame without WebGPU. TypeScript in `src/` since 2026-12-07 (`stimming-62l2`) |
 | 22 | `rain` | Shader | | `gl.js`, `oklchLinear`, `output.js` | TypeScript in `src/` since 2026-11-30 (`stimming-c1cf`) |
-| 23 | `tvtree` | Scene | Map | `detail()`, `oklchLinear`, `noise.js` | |
+| 23 | `tvtree` | Scene | Map | `detail()`, `oklchLinear`, `noise.js` | TypeScript in `src/` since 2026-12-06 (`stimming-47vn`) |
 | 24 | `balloons` | Scene | Map | `audioKit()`, `detail()`, `oklchLinear`, `noise.js` | |
-| 25 | `bubbles` | Scene, to **Shader** (after a check) | Map | `detail()` | |
+| 25 | `bubbles` | Scene, to **Shader** (after a check) | Map | `detail()` | TypeScript in `src/` since 2026-12-07 (`stimming-jcyn`) |
 | 26 | `lava` | Shader | | `output.js` | |
 | 27 | `eyes` | Shader | | `audioKit()`, `gl.js`, `oklchLinear`, `output.js` | TypeScript in `src/` since 2026-11-30 (`stimming-nrlz`). Reference port for `audioKit()` |
 | 28 | `sonar` | Shader | | `gl.js`, `noise.js` | |
@@ -73,13 +73,13 @@ Key: **Type** is the stack type now, then the proposed one. **Map** means the im
 | 30 | `shadyos` | Shader | | | Docs and type check only |
 | 31 | `chamber` | Shader | | `gl.js` | Bug `stimming-yc2u` |
 | 32 | `ink` | Compute | | | Still frame without WebGPU |
-| 33 | `window` | Scene | | | |
+| 33 | `window` | Scene | | | TypeScript in `src/` since 2026-12-06 (`stimming-m93l`) |
 | 34 | `windmap` | Shader | | `gl.js`, `detail()` | |
-| 35 | `vortex` | Shader | | `gl.js`, `detail()`, `output.js`, `noise.js` | |
+| 35 | `vortex` | Shader | | `gl.js`, `detail()`, `output.js`, `noise.js` | TypeScript in `src/` since 2026-12-07 (`stimming-9zrg`) |
 | 36 | `dijkstra` | Shader | | `gl.js`, `output.js` | TypeScript in `src/` since 2026-11-30 (`stimming-i8bt`). Ported 2026-11-16 (`stimming-f4rc`): `gl.js`, `ouAces`, `ouSrgb`, `onContextLoss`, type check, toy doc. Reference port for `ouSrgb`. Bug `stimming-e94j` |
-| 37 | `fireworks` | Scene | | `detail()`; `bloomPass` waits | |
-| 38 | `launch` | Scene | | `detail()`; `bloomPass` waits | |
-| 39 | `frietkot` | Scene | | `detail()`; `bloomPass` waits | |
+| 37 | `fireworks` | Scene | | `detail()`; `bloomPass` waits | TypeScript in `src/` since 2026-12-06 (`stimming-es6t`) |
+| 38 | `launch` | Scene | | `detail()`; `bloomPass` waits | TypeScript in `src/` since 2026-12-06 (`stimming-83m4`) |
+| 39 | `frietkot` | Scene | | `detail()`; `bloomPass` waits | TypeScript in `src/` since 2026-12-06 (`stimming-atip`) |
 | 40 | `railgun` | Scene | | `bloomPass` waits | |
 | 41 | `trainride` | Scene | | `detail()`; `pointer.js` waits | TypeScript in `src/` since 2026-11-29 (`stimming-izlx`) |
 | 42 | `foghorn` | Environment | | `daytime.js` | TypeScript in `src/` since 2026-11-30 (`stimming-6r9n`). Reference port for `daytime.js` (2026-11-16, `stimming-5dol`) |

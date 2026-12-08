@@ -9,3 +9,7 @@ This file is for **Gemini / Antigravity-specific overrides only**:
 - Gemini-only tool guidance
 
 **If you're about to add generic project context here, move it to `AGENTS.md` instead.**
+
+## As a delegate
+
+Claude may run you headless through `tools/delegate.sh`. Then the brief and `docs/standards/delegation.md` rule: touch only the named files, run no git, end with `## Report`.

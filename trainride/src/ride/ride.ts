@@ -14,13 +14,14 @@ import type { Glint } from '../world/glints.ts';
 import { bakeTiles } from '../world/bake.ts';
 import { placers } from '../props/kit.ts';
 import { LAMPS, lampAttrs, lampK, lampX, parapet } from '../line/train.ts';
-import { CAN, HALF_HALT, HALT_W, PL, apron, clocks, fence, haltParts, house, openParts, platform, slabHalf } from '../station/platform.ts';
+import { CAN, HALF_HALT, HALT_W, PL, apron, benches, clocks, fence, haltParts, house, openParts, platform, slabHalf } from '../station/platform.ts';
 import { bed } from '../line/bed.ts';
 import { TUNS, mounds, portals, tube, tunNear } from '../line/tunnels.ts';
 import { LINE, brSpans, bridges, curveAt, ovGeo, ovSpans, overs, pierXs } from '../line/bridges.ts';
 import { LIVERIES, oppMesh } from '../trains/sides.ts';
 import { hall, yard } from '../station/hall.ts';
 import { shed } from '../station/shed.ts';
+import { rollStand, under } from '../station/under.ts';
 import { drawSign } from '../station/signs.ts';
 import { W, WIN, camera, scene } from '../cabin/window.ts';
 import { STN, drawPid } from '../cabin/pid.ts';
@@ -145,10 +146,15 @@ const proj = new THREE.Vector3();
 const MAJOR = new Set(ROUTE.ride.major);
 // Rural halts: the small stations on the upper lake, the Linth plain and the Walensee.
 const HALT = new Set(ROUTE.ride.halts);
+const CITIES = ROUTE.ride.cities ?? [];
 // The terminus at route metre 0 and the far end.
 const HB = ROUTE.ride.terminus, END = ROUTE.ride.end;
 // Stations under a train shed (ride.json): the town platform without its canopy.
 const SHEDS = new Set(ROUTE.ride.sheds ?? []);
+// Underground stations (ride.json): the platform stands in a lit concrete hall.
+const UNDER = new Set(ROUTE.ride.underground ?? []);
+// The station last nearest: a new underground visit rolls its standing train.
+let lastSn = '';
 // Under a shed the eye lifts to the vault, easing in and out over some 1.5 s.
 const SHED_LIFT = 0.15;
 let lift = 0, liftT = 0;
@@ -213,23 +219,28 @@ function place(dt = 0) {
   const pz = hb ? 0 : -5.95;
   platform.position.z = pz;
   OUTU.uPz.value = pz;
-  const sh = SHEDS.has(sn);
+  const sh = SHEDS.has(sn), ug = UNDER.has(sn);
   liftT = sh && Math.abs(camX - sx) < 110 ? SHED_LIFT : 0;
   // The trains in view take the livery of the country the line runs through here.
   if (LIVERIES.length) { const m = ((camX % TILE) + TILE) % TILE; let v = LIVERIES[0][1]; for (const [at, k] of LIVERIES) if (m >= at) v = k; (OUTU as Record<string, THREE.IUniform>).uLivery.value = v; }
   hall.visible = hb;
   shed.visible = sh;
-  house.visible = town && !sh;
-  for (const m of openParts) m.visible = !hb && !halt && !sh;
+  under.visible = ug;
+  if (ug && sn !== lastSn) rollStand();
+  lastSn = sn;
+  house.visible = town && !sh && !ug;
+  // Under ground the hall replaces the canopy, its columns and the masts.
+  for (const m of openParts) m.visible = !hb && !halt && !sh && (!ug || m === benches);
   for (const m of haltParts) m.visible = halt;
-  apron.visible = !hb;
-  clocks[0].visible = !hb && !halt && !sh;
+  apron.visible = !hb && !ug;
+  clocks[0].visible = !hb && !halt && !sh && !ug;
   clocks[1].visible = halt;
   slabHalf(half, halt);
   // A fence closes the back of a village platform and of a halt; a town has its station house there.
   fence.visible = !hb && !town;
   fence.position.z = halt ? 10.9 - 1.3 - 9.8 * HALT_W + 0.15 : 0;
   OUTU.uHall.value = hb || sh ? 1 : 0;
+  OUTU.uUnder.value = ug && platform.visible ? 1 : 0;
   OUTU.uIsl.value = 0;
   // A halt has no canopy: a negative length keeps canopyAt at zero.
   OUTU.uPlat.value.set(halt ? -10 : CAN, half, halt ? 36 : 24, halt ? -4 / 36 : 0.5);
@@ -241,11 +252,22 @@ function place(dt = 0) {
   // A passing train's saloon lights reach in while it is alongside; they waver as its windows go by.
   { const d = opp.x - camX, k = opp.on ? THREE.MathUtils.smoothstep(-d, 0, 8) * THREE.MathUtils.smoothstep(d + opp.len, 0, 8) : 0;
     W.uOppL.value = k * (1 - 0.8 * dayV) * (0.8 + 0.2 * Math.sin(time * 23)); }
-  W.uStnK.value = (1 - dayV) * (hb ? 1 : halt ? 0.25 : 0.55) * THREE.MathUtils.smoothstep(half + 30 - Math.abs(camX - sx), 0, 60) * (platform.visible ? 1 : 0);
+  // An underground hall is lit at any hour.
+  W.uStnK.value = (ug ? 1 : 1 - dayV) * (hb ? 1 : halt ? 0.25 : 0.55) * THREE.MathUtils.smoothstep(half + 30 - Math.abs(camX - sx), 0, 60) * (platform.visible ? 1 : 0);
   if (platform.visible) drawSign(sn);
   sky.position.copy(outCam.position);
   outCam.updateMatrixWorld();
   OUTU.uCamX.value = camX;
+  // The nearest city along the line lights the night sky.
+  {
+    const cx = ((camX % TILE) + TILE) % TILE;
+    let best = 1e9;
+    OUTU.uCity.value.set(0, 0, 0, 0);
+    for (const c of CITIES) {
+      const d = Math.max(c.from - cx, cx - c.to, 0);
+      if (d < best) { best = d; OUTU.uCity.value.set(c.from - cx, c.to - cx, 0, c.glow); }
+    }
+  }
   // Lamps sit every 28 m; the window sees the few round the camera.
   // One lamp in twenty is dead and one in twenty-five flickers.
   const base = Math.floor(camX / LAMP_GAP) * LAMP_GAP;

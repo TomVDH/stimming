@@ -1,10 +1,10 @@
 ---
 # stimming-mb9e
 title: 'Bismuth: port to TypeScript'
-status: in-progress
+status: completed
 type: task
 created_at: 2026-12-02T06:09:34Z
-updated_at: 2026-12-02T06:09:34Z
+updated_at: 2026-12-05T20:15:00Z
 parent: stimming-3s8z
 ---
 
@@ -18,3 +18,7 @@ Mechanically port the inline WebGL2 module to strict TypeScript without visual, 
 - [ ] Frame check in the in-app pane
 
 Strict TypeScript passes. No Bismuth toy doc exists. No shared modules or runtime assets changed.
+
+## Summary of Changes
+
+Closed in the 2026-12-05 bean audit: bismuth/src is on main. The frame check moved to stimming-wvhi.

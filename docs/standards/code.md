@@ -69,12 +69,14 @@ Every toy page that uses them carries this importmap, word for word:
 - A toy chat that needs a change in `shared/` opens its own bean and gets Tom's yes first.
 - A toy adopts a shared module in that toy's own chat, never from a workbench chat.
 - One module at a time. A reference toy proves it first. The audit order: `docs/code-health.md`.
+- Module controls (Tom, 2026-12-06: "a root list of master controls ... wire these root controls into semantic labels such as 'train speed' ... an info label as to which root settings are used"). `DEV_ROWS` in `shared/devrows.js` lists each module's roots: its arguments, once. `DEV_WIRES` lists each toy's semantic controls: its rows, the roots it fixes, and one formula per driven root. FX lab shows each semantic row with only the roots it moves; its formulas fold under Maths. No prose in the notes (Tom, 2026-12-06: "NO ... EXPLANATIONS IN THE INFO QUIPS"). The roots follow. Glass rain is the pilot; Glow is the second card. A call may leave a root free, with the reason. `tests/devwires.test.mjs` checks every call.
 - Small-scale volumetric smoke, fog, steam or cloud uses Fire's smoke shading (`shared/fire.js`, `volume()`). Tom, 2026-11-23: "whenever we use volumetric clouds or smoke etc on smaller scale -- that shader comes in". A raw WebGL2 toy copies the lighting as a marked `K3 lighting` section; start from `cloudbottle/scene.js`. Its fluid port is `cloudbottle/fluid.js`.
 
 ## Toy page
 
 - Controls: Signal Stim. The toy passes one `bar` spec to `initPage`; the shell builds every control. Spec: `docs/plans/bar-v3.md`.
 - Never build a new page on the old bar. Never restyle the shared bar from a toy.
+- A control outside the bar (a lab, a desk, an overlay) uses the real `sg-` parts from `shared/signal.css` inside `.sg-ui`: 44 px, slab caps, the hover flash, a held pick in the toy's ink. Never hand-copy a part. Rule: `DESIGN.md`, The Lab Voice Rule.
 - A heavy toy reports load progress: `stage(name)` and `buildSteps(n, notes)` in `shared/stim.js`. Notes name each step in plain words; the intro shows them above the load line.
 - Settings persist under `stimming.<id>.<key>`.
 - Never build a toy's own Quality chips. Size canvases with `fitCanvas()` or `pixelRatio()`; call `onQuality(resize)`.
@@ -84,6 +86,35 @@ Every toy page that uses them carries this importmap, word for word:
 - Pointer: a press becomes a drag after 8 px or a hold after 260 ms; otherwise a tap. Capture on press; `pointercancel` and `lostpointercapture` end every gesture.
 
 - Fonts: B612 and Iosevka Term Slab only (Gabarito retired, Tom, 2026-11-30). Font swapping and regular-case trials live in Font Forge (`accesslab/type.html`); `?fontflip` wiring was removed (Tom, 2026-12-01).
+
+## Controls
+
+Tom's rulings, 2026-12-06 (the controls audit, epic `stimming-a5rs`). Toys move to these rules one at a time, in their own beans.
+
+- How to play lists every input: each action key, each choice key, each key the toy binds itself. `node tools/helpcheck.mjs` reports a gap.
+- Help rows: one input and one instruction per row, verb first. The key is in the keycap, so the words do not repeat it. Input words come from the shell's list (`POINTER_WORD` in `shared/stim.ts`). Write click and drag; the shell gives the touch word.
+- Reserved keys:
+
+| Key | Means on every toy |
+|---|---|
+| Space | The toy's main verb, a press or a hold |
+| Enter | The same as Space, or picks the focused thing |
+| Esc | The shell's: it closes a sheet, the tray, Dev or the gate. A toy never binds it |
+| 1 to 9, 0 | Pick the bar's choice options, in order |
+| ← → ↑ ↓ | Move, aim or select inside the toy |
+| R | Reset: back to the start. Nothing else |
+| C | Clear: empty what the player added. Nothing else |
+| S | Shuffle. Nothing else |
+| Shift | A modifier: more, finer or faster |
+| Ctrl, Cmd, Alt | Never bound |
+
+- Any other action takes the first free letter of its label.
+- Verbs: Clear empties, Reset returns to the start, Shuffle randomizes, `+ Noun` adds. New, Restart and Rebuild become Reset or Shuffle.
+- Reset is always in Settings. The bar shows a Reset action only after the player changes the scene, last among the actions (`stimming-3gjv`).
+- A key that changes what the toy is has a bar action, a choice option or a Settings row. A small extra may stay keyboard-only; `access.motor` then lists `keys`.
+- A right-click verb has a long-press form. A double-click verb has a second way in. The wheel is for zoom only.
+- The intro's gate shows for `flash: "strobe"` and `gate: "on"` only, as `docs/plans/access.md` says. While it shows, it takes every key. The shell still gates `motion: "strong"` toys and lets keys through until `stimming-q5bo` and `stimming-k3yh` land.
+- Toy keys go through a shell key handle that skips modifiers, repeats, text fields, open sheets and the gate. The handle comes with `stimming-k3yh`; until then a toy's own `keydown` handler does these checks itself.
 
 ## Builds
 
@@ -129,9 +160,9 @@ Every toy page that uses them carries this importmap, word for word:
 ## Files and names
 
 - A toy id is its folder name and its `toys.json` key: lowercase, one word.
-- Script under about 800 lines stays inline in `index.html`. Past that, split into `<id>/main.js` and named modules. An old toy splits only when it is ported.
+- A new toy starts in `<id>/src/main.ts` (`docs/standards/typescript.md`, Scope). An old toy keeps its inline script until it is ported.
 - Dev pages: `spike-*.html`, `probe-*.html`, `lab.html`, all `noindex`. A probe page goes when its check ends. Pages does not publish them (`stimming-z9je` builds this).
-- Handwritten `shared/*.js` files carry `// @ts-check` and JSDoc on their exports. The core shell, live menu and UI timing build from sibling TypeScript sources without bundling. `npm run check` checks the site, strict shell and menu projects, and each TypeScript toy.
+- Handwritten `shared/*.js` files carry `// @ts-check` and JSDoc on their exports. The core shell, live menu and UI timing build from sibling TypeScript sources without bundling. A new shared FX module is TypeScript too (`docs/standards/typescript.md`, Shared FX modules). `npm run check` checks the site, strict shell and menu projects, and each TypeScript toy.
 - Prettier and ESLint (`stimming-chp1` sets them up) run only on files a chat creates or owns. Never reformat a shared or old file whole.
 
 ## Comments

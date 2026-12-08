@@ -15,7 +15,7 @@ Then open <http://localhost:8000/>. Libraries load from jsDelivr and cdnjs, so t
 
 | Address | View |
 |---|---|
-| `./` | The Clock: twelve toys on a dial. R deals twelve more. |
+| `./` | The Signal Dial: twelve toys on a dial. R deals twelve more. |
 | `./?all` | The whole main shelf |
 | `./?lab` | The Lab: toys that wait for their turn |
 
@@ -113,6 +113,23 @@ Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSA
 | [Rose window](https://tomvdh.github.io/stimming/rosewindow/) | Roosvenster | A lot of glass showing off at once. |
 | [Leaky condo](https://tomvdh.github.io/stimming/tarpwrap/) | Lekke flat |  |
 | [Flare stack](https://tomvdh.github.io/stimming/flarestack/) |  |  |
-| [Tablecloth yank](https://tomvdh.github.io/stimming/tablecloth/) | Tafelkleedtruc | The dishes are feeling surprisingly optimistic. |
 | [Gas giant dive](https://tomvdh.github.io/stimming/gasgiant/) | Duik in een gasreus | There's a lot more down there. |
+| [Glowworm cave](https://tomvdh.github.io/stimming/glowworm/) | Glimwormgrot | The ceiling has its own little stars. |
+| [Music box](https://tomvdh.github.io/stimming/musicbox/) | Speeldoos | A little tune with a lot of turning. |
+| [Ten seconds](https://tomvdh.github.io/stimming/launch/) | Hemelvaart | The last ten seconds take the longest. |
+| [Tesseract](https://tomvdh.github.io/stimming/tesseract/) | Hyperkubus | A cube with more going on than it can explain. |
+| [Turing skin](https://tomvdh.github.io/stimming/turing/) |  | Spots and stripes figuring themselves out. |
+| [Deep Field](https://tomvdh.github.io/stimming/deepfield/) | Heelal | Every smudge is a city of suns. |
+| [Stir vortex](https://tomvdh.github.io/stimming/stirbar/) | Roerkolk | A tiny whirlpool with a day job. |
+| [Lathe](https://tomvdh.github.io/stimming/lathe/) |  |  |
+| [Döner](https://tomvdh.github.io/stimming/doner/) |  |  |
+| [Pottery wheel](https://tomvdh.github.io/stimming/pottery/) |  |  |
+| [Hydraulic press](https://tomvdh.github.io/stimming/press/) |  |  |
+| [Lonely light](https://tomvdh.github.io/stimming/crossroads/) |  |  |
+| [Parcel sorter](https://tomvdh.github.io/stimming/sorter/) |  |  |
+| [Tablecloth yank](https://tomvdh.github.io/stimming/tablecloth/) | Tafelkleedtruc | The dishes are feeling surprisingly optimistic. |
+| [Wafer hunt](https://tomvdh.github.io/stimming/wafer/) | Wafeljacht | Someone hid doodles where the transistors live. |
+| [Albedo](https://tomvdh.github.io/stimming/albedo/) | Albedo |  |
+| [Planetarium](https://tomvdh.github.io/stimming/planetarium/) | Planetarium | Every world keeps its own hours. |
+| [Ice breach](https://tomvdh.github.io/stimming/icebreach/) | IJsdoorbraak | Something big is coming through. |
 <!-- /gen:toys -->

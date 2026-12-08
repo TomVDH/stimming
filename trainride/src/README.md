@@ -20,12 +20,12 @@ The chain runs: `state`, `setup`, `route/load`, then the outside, the line, the 
 | `state.ts` | `state`: the values that more than one module writes, with their types |
 | `setup.ts` | The intro, settings, URL switches, the stage, the canvas, the renderer |
 | `route/` | The route loader (every baked map and data file, and `ride.json`) and the file shapes |
-| `world/` | The seed, the outside scene and its camera, the land shader and its maps, land tiles and the tile bake, terrain, mapped roads, town lights, street lamps and cars, rain in the air |
-| `sky/` | Light, sky and haze for night and day; the PBR model; the sky dome |
+| `world/` | The seed, the outside scene and its camera, the land shader and its maps (a city's ground: `ride.json` `cities`), land tiles and the tile bake, terrain, mapped roads, town lights, street lamps and cars, rain in the air |
+| `sky/` | Light, sky and haze for night and day; a city's night glow (`ride.json` `cities`); the PBR model; the sky dome |
 | `props/` | The placer kit, trees and shrubs, OSM houses and churches, fences and roadside items, noise walls, trench walls and sign gantries (a line's `walls.json`, `trench.json`, `gantries.json`) |
 | `line/` | The carriage's light on the parapet, the track bed, tunnels, bridges and roads over the line |
 | `life/` | Boats, birds and a plane |
-| `station/` | Platforms, canopies, clocks, station houses, the terminus yard and hall, train sheds (`ride.json` `sheds`) with people (Frietkot's figures, `../../frietkot/figures.js`), benches and departure boards, name signs |
+| `station/` | Platforms, canopies, clocks, station houses, the terminus yard and hall, underground halls (`ride.json` `underground`), train sheds (`ride.json` `sheds`) with people (Frietkot's figures, `../../frietkot/figures.js`), benches and departure boards, name signs |
 | `trains/` | Train sides: the oncoming train and the trains standing at the terminus |
 | `cabin/` | The window and its glass, the passenger display, bokeh, the seat-number plate and the etched railway mark (`ride.json` `train`), the carriage reflection |
 | `view/` | The head and framing; resize and the slow-frame rung |

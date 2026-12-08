@@ -88,13 +88,17 @@ const saveInventory = async (req, res, id) => {
 };
 
 // A toy may build more pages than main.ts: each extra entry writes <toy>/dist/<name>.js.
-const extras = { observatory: ['viewer', 'sim/main', 'viewer-modern'], flarestack: ['spikewater'] };
+const extras = { observatory: ['viewer', 'sim/main', 'viewer-modern'], flarestack: ['spikewater'], tvtree: ['viewer'], planetarium: ['lab'], starchart: ['sun', 'chart', 'glyphs', 'facts', 'info', 'rail', 'clock', 'choir', 'legacy', 'sound', 'articles', 'identity'] };
 const extraOptions = (toy, name) => ({
   ...options(toy),
   entryPoints: [join(root, toy, 'src', `${name}.ts`)],
   outfile: join(root, toy, 'dist', `${name}.js`),
 });
 const menuEntries = ['shared/menu/icons/kit.ts', 'shared/menu/icons/mount.ts', 'shared/menu/icons/fruit.ts', 'shared/menu/icons/domino.ts', 'shared/menu/icons/glass.ts', 'shared/menu/dial.ts', 'shared/menu/controls.ts', 'shared/menu/loading.ts', 'shared/menu/startup.ts', 'shared/menu/icons-menu.ts', 'shared/menu/wordmark.ts', 'shared/menu/navigation.ts', 'shared/ui-motion.ts', 'shared/mobile.ts', 'shared/stim.ts', 'shared/control-inspect.ts', 'shared/signal-core.ts', 'shared/signal.ts', 'shared/signal-tray.ts', 'shared/intro.ts'];
+// Shared FX modules in TypeScript build with the menu sources.
+menuEntries.push('shared/volnoise.ts', 'shared/three-post.ts', 'shared/clouddeck.ts', 'shared/probecam.ts', 'shared/probecam-tsl.ts', 'shared/film.ts', 'shared/film-tsl.ts', 'shared/jet.ts');
+// The catalog kit for the space band builds with them too.
+menuEntries.push('shared/catalog/format.ts', 'shared/catalog/marks.ts', 'shared/catalog/veil.ts', 'shared/catalog/card.ts', 'shared/catalog/article.ts', 'shared/catalog/rail.ts', 'shared/catalog/clock.ts');
 const builds = [
   { entryPoints: menuEntries.map(p => join(root, p)), outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,
@@ -114,8 +118,9 @@ if (!dev) {
   const server = createServer((req, res) => {
     const save = req.method === 'PUT' && req.url?.match(/^\/__inventory\/([a-z0-9-]+)$/);
     if (save) { saveInventory(req, res, save[1]); return; }
-    const proxy = request({ host: '127.0.0.1', port: upstream, path: req.url, method: req.method, headers: req.headers }, response => {
-      res.writeHead(response.statusCode || 502, response.headers);
+    const { 'if-none-match': _inm, 'if-modified-since': _ims, ...reqHeaders } = req.headers;
+    const proxy = request({ host: '127.0.0.1', port: upstream, path: req.url, method: req.method, headers: reqHeaders }, response => {
+      res.writeHead(response.statusCode || 502, { ...response.headers, 'cache-control': 'no-store' });
       response.pipe(res);
     });
     proxy.on('error', () => res.writeHead(502).end('Local file server unavailable'));

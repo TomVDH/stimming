@@ -84,7 +84,7 @@ const act = { foil() {}, letGo() {}, type() {}, reset() {} };
 const ui = initPage({ id: 'balloons', bar: {
   choice: { label: 'Foil', value: FOIL_OPTS.some(o => o.value === savedFoil) ? savedFoil : 'gold', options: FOIL_OPTS, onPick: v => act.foil(v) },
   actions: [
-    { verb: 'let go', label: 'Let go', onPress: () => act.letGo() },
+    { verb: 'let go', label: 'Release', onPress: () => act.letGo() },
     // Touch screens get a visible way to the keyboard.
     ...(COARSE ? [{ verb: 'type', label: 'Type', onPress: () => act.type() }] : []),
   ],

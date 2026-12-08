@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Field: object drawings, round 1</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+  :root {
+    --bg: oklch(0.07 0.006 265);
+    --panel: oklch(0.095 0.008 265);
+    --tile: oklch(0.13 0.01 265);
+    --line: oklch(0.22 0.012 265);
+    --ink: oklch(0.92 0.01 80);
+    --muted: oklch(0.62 0.012 260);
+    --dim: oklch(0.45 0.012 260);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font: 13px/1.5 "Iosevka Term Slab", ui-monospace, monospace; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1480px; margin: 0 auto; padding: 36px 28px 96px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 18px; padding-bottom: 22px; border-bottom: 1px solid var(--line); margin-bottom: 30px; }
+  h1 { font: 700 22px/1.1 "B612", sans-serif; letter-spacing: 0.01em; margin: 0 0 8px; }
+  header p { margin: 0; color: var(--muted); max-width: 70ch; }
+  .key { color: var(--dim); text-align: right; }
+  h2 { font: 700 12px/1 "Iosevka Term Slab", monospace; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin: 42px 0 16px; }
+  /* The tray strip: every world at tile scale, as the tray shows them. */
+  .tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .tile { display: grid; justify-items: center; gap: 6px; padding: 10px 4px 8px; background: var(--tile); border-radius: 10px; border: 1px solid oklch(0.18 0.01 265); }
+  .tile svg { width: 72px; height: 72px; display: block; }
+  .tile span { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  /* The bar chips: 18px, as the bar button shows them. */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px 0 8px; border-radius: 15px; background: oklch(0.16 0.01 265); border: 1px solid oklch(0.24 0.012 265); font-size: 12px; }
+  .chip svg { width: 18px; height: 18px; flex: none; overflow: visible; }
+  /* The hero cards. */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .hero { display: grid; place-items: center; padding: 10px 0 0; background: radial-gradient(120% 90% at 30% 20%, oklch(0.11 0.01 265), oklch(0.06 0.006 265) 70%); }
+  .hero svg { width: 320px; height: 320px; display: block; }
+  .meta { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 14px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+  .meta .tile { padding: 6px; }
+  .meta .tile svg { width: 72px; height: 72px; }
+  .meta .chip { justify-self: start; }
+  .name { font: 700 15px/1.2 "B612", sans-serif; }
+  .note { grid-column: 1 / -1; color: var(--muted); margin-top: -4px; }
+  .mode { color: var(--ink); text-underline-offset: 3px; }
+  /* Brut's air (atmosphere arcs, corona rings, side objects) hide unless the Air switch is on (Tom, 2026-12-08). */
+  body:not(.air-on) .air { display: none; }
+  .airsw { display: inline-flex; gap: 6px; align-items: center; margin-left: 10px; }
+  /* Mono: the boost slider (Tom, 2026-12-08: "a lot are too dark"). */
+  .boost { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .boost input { width: 140px; accent-color: var(--ink); }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div>
+      <h1>Deep Field: object drawings, round 1</h1>
+      <p>The Star Chart look, carried out to the galaxies. Spirals are log-spiral arms in three widths that thin outward, dust on each arm's inner edge, pink knots of new stars; ellipticals are nested glows; rings are soft noise held to an annulus. Every drawing fades out before its box edge.</p>
+    </div>
+    <p class="key">The toy's tray and bar show these.<br>Hero 320px · tray tile 72px · bar chip 18px<br><a class="mode" href="?">Colour</a> · <a class="mode" href="?mono">Mono</a> · <a class="mode" href="?brut">Brut</a> · <a class="mode" href="?mark">Brut in Stimming's colours</a> · <a class="mode" href="?tone">Brut in its own colours</a></p>
+  </header>
+  <h2>The tray, at tile scale</h2>
+  <div class="tray" id="tray"></div>
+  <h2>The bar, at 18px</h2>
+  <div class="chips" id="chips"></div>
+  <div id="groups"></div>
+</main>
+<script type="module">
+/* ---------- the kit ---------- */
+const D = Math.PI / 180;
+const f = n => +(+n).toFixed(2);
+const f4 = n => +(+n).toFixed(4);
+const ok = (l, c, h, a = 1) => `oklch(${l} ${c} ${h}${a < 1 ? ` / ${a}` : ''})`;
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const hash = s => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+const stops = list => list.map(([o, col]) => `<stop offset="${o}" stop-color="${col}"/>`).join('');
+const fillp = (d, col, op = 1, x = '') => d ? `<path d="${d}" fill="${col}"${op < 1 ? ` opacity="${f(op)}"` : ''}${x}/>` : '';
+const strk = (d, col, w, op = 1, x = '') => d ? `<path d="${d}" fill="none" stroke="${col}" stroke-width="${f4(w)}" stroke-linecap="round" stroke-linejoin="round"${op < 1 ? ` opacity="${f(op)}"` : ''}${x}/>` : '';
+
+// A drawing's context: its id prefix, its level of detail and its scale.
+let serial = 0;
+function context(id, size) {
+  const u = `${id}-${serial++}-`;
+  const lod = size <= 24 ? 0 : size <= 110 ? 1 : 2;
+  const px = size / 128;
+  const defs = [];
+  const c = {
+    u, lod, px, defs, size,
+    id: n => u + n,
+    url: n => `url(#${u}${n})`,
+    // A width in units that never draws thinner than minPx pixels.
+    lw: (units, minPx = 0.6) => Math.max(units, minPx / px),
+    // Pick by level of detail: chip, tile, hero.
+    pick: (a, b, h) => [a, b, h][lod],
+    // A blur over a fixed box in user space, so a thin line never clips its own blur.
+    // box 'unit' is for marks drawn in a world's unit frame; 'ring' for the ring plane.
+    blur(name, sd, box = 'page') {
+      const [x, y, wd, ht] = { page: [-40, -40, 208, 208], unit: [-2.5, -2.5, 5, 5], ring: [-220, -220, 440, 440] }[box];
+      if (!defs.some(d => d.includes(`id="${u}${name}"`))) defs.push(`<filter id="${u}${name}" filterUnits="userSpaceOnUse" x="${x}" y="${y}" width="${wd}" height="${ht}"><feGaussianBlur stdDeviation="${f4(sd)}"/></filter>`);
+      return `url(#${u}${name})`;
+    },
+  };
+  return c;
+}
+
+// A wobble along a latitude: a few sines in longitude, their phases set by the edge.
+const wobble = (r, amp, ks = [3, 7, 13, 23]) => {
+  const ph = ks.map(() => r() * 100), w = [0.55, 0.28, 0.14, 0.07];
+  return (lat, lon) => amp * ks.reduce((s, k, i) => s + w[i] * Math.sin(k * lon * D + ph[i] + lat * 0.37 * (i + 1)), 0);
+};
+// A ragged radius by bearing, for blots and maria.
+const ragged = (r, amp = 1) => {
+  const ph = [r() * 6.3, r() * 6.3, r() * 6.3, r() * 6.3];
+  return b => 1 + amp * (0.1 * Math.sin(2 * b * D + ph[0]) + 0.07 * Math.sin(3 * b * D + ph[1]) + 0.05 * Math.sin(5 * b * D + ph[2]) + 0.03 * Math.sin(9 * b * D + ph[3]));
+};
+
+/* ---------- the sky kit ---------- */
+// OKLCH to sRGB, 0 to 1, for colours inside filters.
+function rgb(L, C, H) {
+  const a = C * Math.cos(H * D), b = C * Math.sin(H * D);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const lin = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+  return lin.map(v => { v = Math.max(0, Math.min(1, v)); return f4(v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055); });
+}
+const fade = (col, a) => col.replace(')', ` / ${f(a)})`);
+let PK = 0;
+const uid = c => `${c.u}k${PK++}`;
+
+// A flat lens flare across a light, as an anamorphic lens draws it.
+function flare(c, x, y, len, col, op, th = 0.9) {
+  const k = uid(c);
+  c.defs.push(`<radialGradient id="${k}">${stops([[0, ok(1, 0, 0, 0.95)], [0.12, fade(col, 0.55)], [0.5, fade(col, 0.12)], [1, fade(col, 0)]])}</radialGradient>`);
+  return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(len)}" ry="${f(c.lw(th, 0.8))}" fill="url(#${k})" opacity="${f(op)}"/>`;
+}
+// Diffraction spikes: each angle is a line through the light; [angle, reach] shortens one.
+function spikes(c, x, y, L, angs, col, op = 0.8, w = 0.6) {
+  const k = uid(c);
+  c.defs.push(`<radialGradient id="${k}" gradientUnits="userSpaceOnUse" cx="${f(x)}" cy="${f(y)}" r="${f(L)}">${stops([[0, '#fff'], [0.2, fade(col, 0.85)], [0.6, fade(col, 0.25)], [1, fade(col, 0)]])}</radialGradient>`);
+  const one = (a, l, wd) => { const dx = Math.cos(a * D), dy = Math.sin(a * D), p = (u, v) => `${f(x + dx * u - dy * v)} ${f(y + dy * u + dx * v)}`; return `M${p(l, 0)}L${p(0, wd)}L${p(-l, 0)}L${p(0, -wd)}Z`; };
+  return angs.map(a => { const [an, kk] = Array.isArray(a) ? a : [a, 1]; return fillp(one(an, L * kk, c.lw(w * 3, 1.4)), `url(#${k})`, 0.22 * op) + fillp(one(an, L * kk, c.lw(w, 0.6)), `url(#${k})`, op); }).join('');
+}
+const HUBBLE = [45, 135], JWST = [90, 30, 150, [0, 0.45]];
+// A point of light: a glow, a white core, spikes and a flare if asked.
+function point(c, x, y, sz, col, o = {}) {
+  const k = uid(c);
+  c.defs.push(`<radialGradient id="${k}">${stops([[0, '#fff'], [0.18, fade(col, 0.85)], [0.5, fade(col, 0.22)], [1, fade(col, 0)]])}</radialGradient>`);
+  let s = `<circle cx="${f(x)}" cy="${f(y)}" r="${f(c.lw(sz * (o.glow ?? 6), 3))}" fill="url(#${k})"/>`;
+  if (o.spikes) s += spikes(c, x, y, o.spikes, o.angs ?? [0, 90], col, o.spOp ?? 0.8, o.spW ?? 0.5);
+  if (o.flare) s += flare(c, x, y, o.flare, col, o.flOp ?? 0.6, 0.5);
+  return s + `<circle cx="${f(x)}" cy="${f(y)}" r="${f(c.lw(sz * 0.55, 1))}" fill="#fff"/>`;
+}
+// A star field: faint points, a few brighter.
+function field(c, r, n, o = {}) {
+  const [x0, y0, x1, y1] = o.box ?? [2, 2, 126, 126];
+  let s = '';
+  for (let i = 0; i < c.pick(...n); i++) {
+    const x = x0 + (x1 - x0) * r(), y = y0 + (y1 - y0) * r(), m = r() ** 3;
+    if (o.avoid && o.avoid.some(([ax, ay, ar]) => Math.hypot(x - ax, y - ay) < ar)) continue;
+    s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(c.lw(0.22 + m * (o.big ?? 0.7), 0.5))}" fill="${o.col ?? ok(0.92, 0.02, 240)}" opacity="${f((o.op ?? 1) * (0.25 + 0.6 * m + 0.15 * r()))}"/>`;
+  }
+  return s;
+}
+// A nebula: fractal noise in one colour, held to a soft shape. col is [l, c, h].
+// The noise is soft: the shape's own edge does the work, not holes in the cloud.
+function cloud(c, shape, col, o = {}) {
+  const k = uid(c), [R, G, B] = rgb(...col);
+  const g0 = o.gain ?? 3, b0 = o.bias ?? -1.1, ridged = (o.type ?? 'fractalNoise') === 'turbulence';
+  const g = ridged ? g0 : g0 * 0.55, b = ridged ? b0 : b0 + 0.225 * g0;
+  c.defs.push(`<filter id="${k}f" filterUnits="userSpaceOnUse" x="-10" y="-10" width="148" height="148" color-interpolation-filters="sRGB"><feTurbulence type="${o.type ?? 'fractalNoise'}" baseFrequency="${o.freq ?? 0.05}" numOctaves="${o.oct ?? 5}" seed="${o.seed ?? PK}"/><feGaussianBlur stdDeviation="${o.blur ?? 0.5}"/><feColorMatrix values="0 0 0 0 ${R}  0 0 0 0 ${G}  0 0 0 0 ${B}  ${f(g)} 0 0 0 ${f(b)}"/></filter>`);
+  c.defs.push(`<mask id="${k}m" maskUnits="userSpaceOnUse" x="-10" y="-10" width="148" height="148"><g filter="${c.blur(k.slice(c.u.length) + 'b', o.soft ?? 2)}">${shape}</g></mask>`);
+  // A smooth base glow under the noise fills its gaps.
+  const base = ridged ? (o.base ?? 0) : (o.base ?? 0.3);
+  return (base ? `<rect x="-10" y="-10" width="148" height="148" fill="${ok(col[0] * 0.9, col[1], col[2])}" mask="url(#${k}m)" opacity="${f(base * (o.op ?? 1))}"/>` : '')
+    + `<rect x="-10" y="-10" width="148" height="148" filter="url(#${k}f)" mask="url(#${k}m)" opacity="${o.op ?? 1}"/>`;
+}
+// A soft glow, for haze and halos.
+function glow(c, x, y, rx, ry, col, op, rot = 0) {
+  const k = uid(c);
+  c.defs.push(`<radialGradient id="${k}">${stops([[0, fade(col, op)], [0.45, fade(col, op * 0.35)], [1, fade(col, 0)]])}</radialGradient>`);
+  return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" transform="rotate(${f(rot)} ${f(x)} ${f(y)})" fill="url(#${k})"/>`;
+}
+// A far galaxy: a bright core in a soft oval.
+function galaxy(c, x, y, rx, ry, rot, col, op = 1) {
+  const k = uid(c);
+  c.defs.push(`<radialGradient id="${k}">${stops([[0, ok(0.97, 0.03, 85)], [0.15, fade(col, 0.85)], [0.5, fade(col, 0.3)], [1, fade(col, 0)]])}</radialGradient>`);
+  return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(c.lw(rx, 1.2))}" ry="${f(c.lw(ry, 0.9))}" transform="rotate(${f(rot)} ${f(x)} ${f(y)})" fill="url(#${k})" opacity="${op}"/>`;
+}
+// A lensed arc: a thin crescent that tapers at both ends.
+function lensArc(c, x, y, r, a0, a1, w, col, op = 0.8) {
+  const P = [], Q = [], n = 48;
+  for (let i = 0; i <= n; i++) { const t = i / n, a = (a0 + (a1 - a0) * t) * D, hw = w / 2 * Math.sin(Math.PI * t) ** 0.7; P.push([x + (r + hw) * Math.cos(a), y + (r + hw) * Math.sin(a)]); Q.unshift([x + (r - hw) * Math.cos(a), y + (r - hw) * Math.sin(a)]); }
+  return fillp('M' + [...P, ...Q].map(p => `${f(p[0])} ${f(p[1])}`).join('L') + 'Z', col, op, ` filter="${c.blur('arc' + PK++, c.lw(w * 0.14, 0.6))}"`);
+}
+const shapePath = pts => 'M' + pts.map(p => `${f(p[0])} ${f(p[1])}`).join('L') + 'Z';
+
+/* ---------- the galaxy kit ---------- */
+// A point in a disc seen at an angle: k squashes it (1 is face-on), pa turns it on the page.
+const tilt = (cx, cy, k, pa) => { const c0 = Math.cos(pa * D), s0 = Math.sin(pa * D); return (x, y) => [cx + x * c0 - y * k * s0, cy + x * s0 + y * k * c0]; };
+// A log-spiral arm from r0 out to R over its turns, starting at angle a0; t runs 0 to 1 along it.
+const armPts = (r0, R, turns, a0, n, wob) => { const b = Math.log(R / r0) / (turns * 2 * Math.PI); return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, th = a0 + t * turns * 2 * Math.PI, rr = r0 * Math.exp(b * t * turns * 2 * Math.PI) * (1 + (wob ? wob(t) : 0)); return [rr * Math.cos(th), rr * Math.sin(th), t]; }); };
+const pathOf = (P, pts) => 'M' + pts.map(p => { const [x, y] = P(p[0], p[1]); return `${f(x)} ${f(y)}`; }).join('L');
+
+// A spiral galaxy: a disc glow, arms in three widths that thin outward, dust on each arm's inner edge,
+// young knots along the arms, a bar if asked, and a warm bulge.
+function spiralGal(c, r, o) {
+  const { cx = 64, cy = 64, R, k = 1, pa = 0, arms = 2, turns = 1.1, phase = 0 } = o, r0 = o.r0 ?? R * 0.14, N = 64;
+  const P = tilt(cx, cy, k, pa);
+  const arm = o.arm ?? ok(0.8, 0.07, 245), core = o.core ?? ok(0.92, 0.07, 80), knot = o.knot ?? ok(0.72, 0.16, 350), dust = o.dust ?? ok(0.12, 0.03, 45);
+  let s = glow(c, cx, cy, R * 1.12, R * 1.12 * k, arm, o.discOp ?? 0.3, pa) + glow(c, cx, cy, R * 0.62, R * 0.62 * k, ok(0.86, 0.06, 70), 0.32, pa);
+  let wide = '', mid = '', fine = '', lane = '', knots = '';
+  for (let i = 0; i < arms; i++) {
+    const minor = o.minor && i % 2 === 1, w = minor ? 0.55 : 1;
+    const pts = armPts(r0, R * (o.reach?.[i] ?? 1), turns * (o.tw?.[i] ?? 1), phase + i * 2 * Math.PI / arms, N, t => 0.05 * Math.sin(t * 19 + i * 3.1) + 0.03 * Math.sin(t * 41 + i));
+    const seg = c.pick(3, 6, 10);
+    for (let j = 0; j < seg; j++) {
+      const part = pts.slice(Math.floor(j * N / seg), Math.floor((j + 1) * N / seg) + 1), t = j / seg, d = pathOf(P, part);
+      wide += strk(d, arm, R * 0.2 * (1 - 0.45 * t) * w, 0.24 * (1 - 0.4 * t) * w);
+      mid += strk(d, arm, c.lw(R * 0.065 * (1 - 0.45 * t) * w, 0.8), 0.5 * (1 - 0.35 * t) * w);
+      if (c.lod) fine += strk(d, ok(0.95, 0.04, 240), c.lw(R * 0.016, 0.5), 0.45 * (1 - 0.5 * t) * w);
+    }
+    if (c.lod) lane += strk(pathOf(P, pts.slice(3, Math.floor(N * 0.8)).map(p => [p[0] * 0.92, p[1] * 0.92])), dust, c.lw(R * 0.028 * w, 0.6), (o.dustOp ?? 0.55) * w);
+    for (let q = 0; q < c.pick(0, o.knots ?? 6, (o.knots ?? 6) * 2.6); q++) {
+      const p = pts[5 + Math.floor(r() * (N - 8))], [x, y] = P(p[0] + (r() - 0.5) * R * 0.07, p[1] + (r() - 0.5) * R * 0.07);
+      knots += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(c.lw(0.4 + r() * 0.9, 0.7))}" fill="${r() < 0.6 ? knot : ok(0.92, 0.05, 240)}" opacity="${f(0.45 + r() * 0.5)}"/>`;
+    }
+  }
+  s += `<g filter="${c.blur('aw' + PK++, R * 0.05)}">${wide}</g><g filter="${c.blur('am' + PK++, R * 0.016)}">${mid}</g><g filter="${c.blur('af' + PK++, 0.3)}">${fine}</g>`;
+  s += `<g filter="${c.blur('al' + PK++, c.pick(0.6, 0.55, 0.5))}">${lane}</g><g filter="${c.blur('ak' + PK++, 0.35)}">${knots}</g>`;
+  if (o.bar) { const L = r0 * o.bar, [x1, y1] = P(L * Math.cos(phase), L * Math.sin(phase)), [x2, y2] = P(-L * Math.cos(phase), -L * Math.sin(phase)); s += strk(`M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`, core, c.lw(R * 0.1, 1.4), 0.7, ` filter="${c.blur('bar' + PK++, R * 0.03)}"`); }
+  const b = o.bulge ?? 0.22;
+  return s + glow(c, cx, cy, R * b, R * b * Math.max(k, 0.7), core, 0.9, pa) + glow(c, cx, cy, R * b * 0.4, R * b * 0.4 * Math.max(k, 0.7), ok(0.99, 0.03, 88), 0.95, pa);
+}
+// An elliptical galaxy: nested glows, steep toward a bright core, as starlight falls off from the centre.
+const ellGal = (c, cx, cy, rx, ry, rot, col, op = 1) => glow(c, cx, cy, rx, ry, col, 0.28 * op, rot) + glow(c, cx, cy, rx * 0.55, ry * 0.55, col, 0.45 * op, rot) + glow(c, cx, cy, rx * 0.24, ry * 0.24, col, 0.75 * op, rot) + glow(c, cx, cy, rx * 0.08, ry * 0.08, ok(0.98, 0.03, 85), 0.95 * op, rot);
+// A ring's soft annulus, as a mask shape.
+const annulus = (cx, cy, r1, r2, k, rot) => `<g transform="translate(${f(cx)} ${f(cy)}) rotate(${f(rot)})"><path fill-rule="evenodd" fill="#fff" d="M${f(-r2)} 0A${f(r2)} ${f(r2 * k)} 0 1 1 ${f(r2)} 0A${f(r2)} ${f(r2 * k)} 0 1 1 ${f(-r2)} 0ZM${f(-r1)} 0A${f(r1)} ${f(r1 * k)} 0 1 0 ${f(r1)} 0A${f(r1)} ${f(r1 * k)} 0 1 0 ${f(-r1)} 0Z"/></g>`;
+// Knots strewn round a ring.
+function ringKnots(c, r, cx, cy, rr, k, rot, n, cols, spread = 0.08) {
+  let s = '';
+  const cr = Math.cos(rot * D), sr = Math.sin(rot * D);
+  for (let i = 0; i < c.pick(Math.ceil(n / 4), n, n * 2.4); i++) {
+    const a = r() * 2 * Math.PI, q = rr * (1 + (r() - 0.5) * spread * 2), x = q * Math.cos(a), y = q * Math.sin(a) * k;
+    s += `<circle cx="${f(cx + x * cr - y * sr)}" cy="${f(cy + x * sr + y * cr)}" r="${f(c.lw(0.5 + r() ** 2 * 1.6, 0.8))}" fill="${cols[Math.floor(r() * cols.length)]}" opacity="${f(0.4 + r() * 0.55)}"/>`;
+  }
+  return `<g filter="${c.blur('rk' + PK++, 0.4)}">${s}</g>`;
+}
+// A far background: faint stars and a few tiny galaxies, for depth.
+function deep(c, r, n, avoid = []) {
+  let s = field(c, r, [0, Math.ceil(n / 3), n], { avoid, op: 0.8 });
+  for (let i = 0; i < c.pick(0, 2, Math.ceil(n / 6)); i++) { const x = 10 + r() * 108, y = 10 + r() * 108; if (avoid.some(([ax, ay, ar]) => Math.hypot(x - ax, y - ay) < ar)) continue; s += galaxy(c, x, y, 1.2 + r() * 2.4, 0.7 + r() * 1.2, r() * 180, [ok(0.82, 0.08, 75), ok(0.75, 0.08, 240), ok(0.7, 0.12, 30)][i % 3], 0.5 + r() * 0.3); }
+  return s;
+}
+
+/* ---------- the objects ---------- */
+const O = {
+  milkyway: { note: 'Our galaxy, face on: a barred spiral, two great arms and two lesser, the Sun far out on a spur.', draw: (c, r) => deep(c, r, 30, [[64, 64, 60]])
+    + spiralGal(c, r, { R: 52, k: 0.84, pa: -24, arms: 4, minor: true, turns: 1.05, r0: 9, bar: 2.1, phase: 0.5, knots: 8, bulge: 0.2 }) },
+  m31: { note: 'Andromeda, tilted almost edge on: dust lanes ring its bright core; M32 and M110 hang beside it.', draw: (c, r) => deep(c, r, 30, [[64, 64, 58]])
+    + spiralGal(c, r, { R: 56, k: 0.32, pa: -36, arms: 2, turns: 1.7, r0: 10, knots: 7, dustOp: 0.75, bulge: 0.3, discOp: 0.38, arm: ok(0.8, 0.06, 240) })
+    + ellGal(c, 72, 80, 4, 3.4, 0, ok(0.88, 0.05, 80)) + ellGal(c, 34, 30, 8, 4.5, -60, ok(0.85, 0.05, 78), 0.8) },
+  m101: { note: 'The Pinwheel: a big face-on spiral, lopsided, its arms studded with pink star-forming knots.', draw: (c, r) => deep(c, r, 30, [[64, 64, 60]])
+    + spiralGal(c, r, { cx: 62, cy: 64, R: 54, k: 0.96, pa: 12, arms: 4, turns: 0.95, r0: 6, reach: [1, 0.86, 0.94, 0.72], tw: [1, 0.9, 1.05, 0.85], knots: 14, bulge: 0.12, dustOp: 0.4, arm: ok(0.8, 0.08, 250) }) },
+  m87: { note: 'M87, a giant elliptical: a swarm of old star clusters, and a jet thrown out by its black hole.', draw: (c, r) => {
+    let s = deep(c, r, 24, [[64, 64, 60]]) + ellGal(c, 64, 66, 50, 46, 0, ok(0.86, 0.06, 78));
+    let gc = '';
+    for (let i = 0; i < c.pick(0, 50, 180); i++) { const a = r() * 2 * Math.PI, rr = 12 + 46 * r() ** 1.6; gc += `<circle cx="${f(64 + rr * Math.cos(a))}" cy="${f(66 + rr * Math.sin(a) * 0.92)}" r="${f(c.lw(0.3 + r() * 0.3, 0.55))}" fill="${ok(0.92, 0.05, 80)}" opacity="${f(0.3 + r() * 0.5)}"/>`; }
+    const k = uid(c);
+    c.defs.push(`<linearGradient id="${k}" gradientUnits="userSpaceOnUse" x1="64" y1="66" x2="98" y2="40">${stops([[0, ok(0.95, 0.05, 240, 0.9)], [0.7, ok(0.85, 0.08, 245, 0.55)], [1, ok(0.8, 0.08, 250, 0)]])}</linearGradient>`);
+    s += gc + strk('M65 65L98 40', `url(#${k})`, c.lw(1.2, 1), 1, ` filter="${c.blur('jet', 0.5)}"`);
+    if (c.lod) for (const t of [0.35, 0.55, 0.72]) s += `<circle cx="${f(65 + 33 * t)}" cy="${f(65 - 25 * t)}" r="${f(c.lw(1, 0.9))}" fill="${ok(0.95, 0.05, 240)}" opacity="0.6" filter="${c.blur('jk', 0.5)}"/>`;
+    return s;
+  } },
+  ic1101: { note: 'IC 1101, among the largest galaxies known: a vast, faint, stretched glow at the heart of a cluster.', draw: (c, r) => deep(c, r, 24, [[64, 64, 56]])
+    + glow(c, 64, 64, 58, 30, ok(0.78, 0.06, 70), 0.3, -22) + ellGal(c, 64, 64, 44, 22, -22, ok(0.86, 0.07, 80))
+    + [[24, 30, 5, 3.5, 20], [104, 34, 4, 3, -40], [100, 98, 6, 4, 30], [30, 100, 3.5, 2.5, 0], [88, 112, 3, 2.4, 60], [16, 66, 3, 2, 80]].map(([x, y, rx, ry, rot]) => ellGal(c, x, y, rx, ry, rot, ok(0.86, 0.06, 78), 0.85)).join('') },
+  hoag: { note: 'Hoag\u2019s Object: a yellow core inside a near-perfect blue ring; another ring galaxy glints in the gap.', draw: (c, r) => deep(c, r, 30, [[64, 64, 54]])
+    + cloud(c, annulus(64, 64, 33, 49, 0.94, 0), [0.68, 0.09, 245], { freq: 0.08, gain: 3, bias: -0.9, soft: 2.4 })
+    + ringKnots(c, r, 64, 64, 41, 0.94, 0, 26, [ok(0.92, 0.05, 240), ok(0.72, 0.15, 350), ok(0.85, 0.07, 230)])
+    + ellGal(c, 64, 64, 15, 14.5, 0, ok(0.88, 0.07, 75))
+    + ellGal(c, 80, 49, 2.6, 2.2, 30, ok(0.66, 0.12, 30), 0.85) + `<circle cx="80" cy="49" r="${f(c.lw(1.6, 0.8))}" fill="none" stroke="${ok(0.75, 0.1, 30)}" stroke-width="${f(c.lw(0.4, 0.5))}" opacity="0.5"/>` },
+  cartwheel: { note: 'The Cartwheel: a smaller galaxy punched through it, sending a ring of new stars outward.', draw: (c, r) => {
+    const rot = 18, cx = 58, cy = 62;
+    let spokes = '';
+    for (let i = 0; i < c.pick(0, 7, 11); i++) { const a = (i / 11 + r() * 0.03) * 2 * Math.PI, cr = Math.cos(rot * D), sr = Math.sin(rot * D), p = q => { const x = q * Math.cos(a), y = q * Math.sin(a) * 0.72; return [cx + x * cr - y * sr, cy + x * sr + y * cr]; }, [x1, y1] = p(14), [x2, y2] = p(40); spokes += strk(`M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`, ok(0.75, 0.07, 240), c.lw(1.2, 0.7), 0.3); }
+    return deep(c, r, 26, [[60, 64, 54]])
+      + glow(c, cx, cy, 48, 36, ok(0.7, 0.07, 240), 0.2, rot) + `<g filter="${c.blur('spk', 1)}">${spokes}</g>`
+      + cloud(c, annulus(cx, cy, 38, 50, 0.72, rot), [0.66, 0.12, 330], { freq: 0.09, gain: 3, bias: -0.95, soft: 2 })
+      + ringKnots(c, r, cx, cy, 44, 0.72, rot, 30, [ok(0.72, 0.16, 350), ok(0.9, 0.06, 240), ok(0.8, 0.1, 20)])
+      + cloud(c, annulus(cx, cy, 9, 15, 0.72, rot), [0.82, 0.08, 75], { freq: 0.12, gain: 3, bias: -0.8, soft: 1.6 }) + ellGal(c, cx, cy, 6, 4.6, rot, ok(0.9, 0.06, 80))
+      + ellGal(c, 104, 96, 6, 4, 30, ok(0.86, 0.07, 78), 0.9) + spiralGal(c, r, { cx: 108, cy: 74, R: 7, k: 0.6, pa: -30, arms: 2, turns: 0.8, knots: 1, bulge: 0.3 });
+  } },
+  sombrero: { note: 'The Sombrero: a brilliant bulge cut across by a dark, sharp lane of dust in its edge-on disc.', draw: (c, r) => {
+    const k = uid(c), G = 'translate(64 64) rotate(-7)';
+    c.defs.push(`<clipPath id="${k}b"><rect x="-80" y="-80" width="160" height="80"/></clipPath><clipPath id="${k}f"><rect x="-80" y="0" width="160" height="80"/></clipPath>`);
+    const ring = (rx, ry, col, w, op, x = '') => `<ellipse rx="${rx}" ry="${ry}" fill="none" stroke="${col}" stroke-width="${f(w)}" opacity="${op}"${x}/>`;
+    return deep(c, r, 26, [[64, 64, 58]])
+      + glow(c, 64, 64, 56, 34, ok(0.8, 0.06, 75), 0.3, -7)
+      + `<g transform="${G}"><g clip-path="url(#${k}b)" filter="${c.blur('sb', 0.8, 'ring')}">${ring(52, 10.5, ok(0.86, 0.06, 75), c.lw(3.4, 1.4), 0.55)}</g></g>`
+      + ellGal(c, 64, 64, 34, 24, -7, ok(0.9, 0.07, 80))
+      + `<g transform="${G}"><g clip-path="url(#${k}f)">${ring(53, 11.5, ok(0.88, 0.06, 75), c.lw(1.6, 1), 0.75, ` filter="${c.blur('sr', 0.6, 'ring')}"`)}${ring(47, 9, ok(0.1, 0.03, 40), c.lw(5, 2), 0.92, ` filter="${c.blur('sd', c.pick(0.7, 0.6, 0.5), 'ring')}"`)}${ring(47, 9, ok(0.04, 0.02, 40), c.lw(1.6, 0.9), 0.9)}</g></g>`;
+  } },
+  web: { note: 'The cosmic web: galaxies strung along dark-matter filaments, clusters where they meet, voids between.', draw: (c, r) => {
+    const nodes = [[30, 34], [64, 26], [98, 38], [22, 74], [56, 62], [94, 76], [40, 102], [76, 100], [108, 106]].map(([x, y]) => [x + (r() - 0.5) * 8, y + (r() - 0.5) * 8]);
+    const edges = new Set();
+    nodes.forEach((a, i) => nodes.map((b, j) => [j, Math.hypot(a[0] - b[0], a[1] - b[1])]).filter(([j]) => j !== i).sort((p, q) => p[1] - q[1]).slice(0, 3).forEach(([j]) => edges.add(i < j ? `${i}-${j}` : `${j}-${i}`)));
+    let wide = '', thin = '', clumps = '';
+    for (const e of edges) {
+      const [i, j] = e.split('-').map(Number), [a, b] = [nodes[i], nodes[j]], mx = (a[0] + b[0]) / 2 + (r() - 0.5) * 14, my = (a[1] + b[1]) / 2 + (r() - 0.5) * 14, d = `M${f(a[0])} ${f(a[1])}Q${f(mx)} ${f(my)} ${f(b[0])} ${f(b[1])}`;
+      wide += strk(d, ok(0.6, 0.12, 285), c.lw(6, 2), 0.28); thin += strk(d, ok(0.78, 0.09, 270), c.lw(0.9, 0.7), 0.55);
+      for (let q = 0; q < c.pick(0, 3, 8); q++) { const t = r(), x = (1 - t) ** 2 * a[0] + 2 * (1 - t) * t * mx + t * t * b[0], y = (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * my + t * t * b[1]; clumps += `<circle cx="${f(x + (r() - 0.5) * 3)}" cy="${f(y + (r() - 0.5) * 3)}" r="${f(c.lw(0.4 + r() * 0.6, 0.6))}" fill="${ok(0.9, 0.06, 70)}" opacity="${f(0.4 + r() * 0.5)}"/>`; }
+    }
+    return `<g filter="${c.blur('ww', c.pick(2, 2.4, 2.8))}">${wide}</g><g filter="${c.blur('wt', 0.6)}">${thin}</g><g filter="${c.blur('wc', 0.3)}">${clumps}</g>`
+      + nodes.map(([x, y], i) => glow(c, x, y, 9 + (i % 3) * 2, 9 + (i % 3) * 2, ok(0.78, 0.1, 290), 0.5) + point(c, x, y, 0.9 + (i % 3) * 0.3, ok(0.92, 0.06, 70), { glow: 4 })).join('');
+  } },
+};
+
+/* ---------- the sheet ---------- */
+const NAMES = { milkyway: 'Milky Way', m31: 'Andromeda', m101: 'Pinwheel', m87: 'M87', ic1101: 'IC 1101', hoag: 'Hoag\u2019s Object', cartwheel: 'Cartwheel', sombrero: 'Sombrero', web: 'Cosmic web' };
+const GROUPS = [
+  ['Spirals', ['milkyway', 'm31', 'm101']],
+  ['Ellipticals and lenticulars', ['m87', 'ic1101']],
+  ['Odd shapes', ['hoag', 'cartwheel', 'sombrero']],
+  ['The largest and farthest', ['web']],
+];
+// Every drawing fades out before its box edge, so any tile mask, round or square, never cuts a glow.
+const edgeMask = c => `<filter id="${c.u}edgeb" filterUnits="userSpaceOnUse" x="-20" y="-20" width="168" height="168"><feGaussianBlur stdDeviation="4.5"/></filter><mask id="${c.u}edge" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128"><rect x="7" y="7" width="114" height="114" rx="22" fill="#fff" filter="url(#${c.u}edgeb)"/></mask>`;
+/* ---------- Signal Brut ---------- */
+// Signal Brut (Tom, 2026-12-07: "brut is a complete redesign -- in line with the signal stim design style"):
+// the flash box's language on objects. Flat white and one ink on the dark ground, hard edges, hairlines,
+// hatching for shade, flat diamonds for spikes. No blur, no gradient, no glow.
+const BRUT = new URLSearchParams(location.search).has('brut');
+const BW = '#fff', BG1 = 'oklch(0.66 0.01 275)', BG2 = 'oklch(0.4 0.014 275)', BGD = 'oklch(0.16 0.012 275)';
+// The weights: a hairline, a line and a bold line, never thinner than a device pixel.
+const bw = c => ({ hair: c.lw(0.7, 1), line: c.lw(1.4, 1.3), bold: c.lw(2.6, 2) });
+// Hatching: parallel lines gap apart at an angle; at chip size a flat tone stands in.
+function hatch(c, gap, rot, col = BW, w) {
+  if (!c.lod) return BG2;
+  const id = `${c.u}h${String(gap).replace('.', '_')}_${rot}_${col.length}`;
+  const wd = w ?? c.lw(0.55, 0.9);
+  if (!c.defs.some(d => d.includes(`id="${id}"`))) c.defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${gap}" height="${gap}" patternTransform="rotate(${rot})"><rect width="${f4(wd)}" height="${gap}" fill="${col}"/></pattern>`);
+  return `url(#${id})`;
+}
+// Halftone: dots on a grid, for a face that is neither lit nor dark.
+function halftone(c, gap, r, col = BW) {
+  if (!c.lod) return BG1;
+  const id = `${c.u}d${String(gap).replace('.', '_')}_${String(r).replace('.', '_')}`;
+  if (!c.defs.some(d => d.includes(`id="${id}"`))) c.defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${gap}" height="${gap}" patternTransform="rotate(45)"><circle cx="${gap / 2}" cy="${gap / 2}" r="${f4(c.lw(r, 0.6))}" fill="${col}"/></pattern>`);
+  return `url(#${id})`;
+}
+// A flat diamond spike through a point, as the bar's main controls are diamonds.
+const bspike = (x, y, L, w, a) => { const dx = Math.cos(a * D), dy = Math.sin(a * D), p = (u, v) => `${f(x + dx * u - dy * v)} ${f(y + dy * u + dx * v)}`; return `M${p(L, 0)}L${p(0, w)}L${p(-L, 0)}L${p(0, -w)}Z`; };
+const bstar = (c, x, y, L, angs = [0, 90], col = BW) => angs.map(a => fillp(bspike(x, y, L, c.lw(Math.min(L * 0.07, 1.8), 1), a), col)).join('') + `<rect x="${f(x - c.lw(1.2, 1.5))}" y="${f(y - c.lw(1.2, 1.5))}" width="${f(c.lw(2.4, 3))}" height="${f(c.lw(2.4, 3))}" fill="${col}" transform="rotate(45 ${f(x)} ${f(y)})"/>`;
+// Corner ticks: the frame the flash box draws, at hero and tile size only.
+// Sheet chrome only (Tom, 2026-12-08: "take off the corner notches for any actual export"): a drawing gets them only when the sheet sets c.frame.
+const bframe = c => c.frame && c.lod ? [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => strk(`M${64 - sx * 56} ${64 - sy * 48}L${64 - sx * 56} ${64 - sy * 56}L${64 - sx * 48} ${64 - sy * 56}`, BG2, bw(c).hair)).join('') : '';
+const bring = (c, x, y, rx, ry, rot, col = BW, w) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" transform="rotate(${f(rot)} ${f(x)} ${f(y)})" fill="none" stroke="${col}" stroke-width="${f4(w ?? bw(c).hair)}"/>`;
+// The pilot: one object of each kind, drawn in brut.
+const BR = {
+  // The cosmic web: voids as empty cells, galaxies strung along their walls, clusters where walls meet (Tom, 2026-12-08: "brut cosmic web has to be redone").
+  // The cells are a Voronoi cut of a jittered grid inside a circle; filaments in three weights, galaxies as squares along them, clusters as halftone knots.
+  web: c => { const r = rng(36), w = bw(c), R = 56, seeds = [];
+    for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 4; gx++) seeds.push([16 + gx * 32 + (r() - 0.5) * 22, 16 + gy * 32 + (r() - 0.5) * 22]);
+    const clip = (poly, a, b, k) => { const out = []; const side = p => p[0] * a + p[1] * b - k; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length], sp = side(p), sq = side(q); if (sp <= 0) out.push(p); if (sp * sq < 0) { const t = sp / (sp - sq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } return out; };
+    const disc = Array.from({ length: 48 }, (_, i) => [64 + R * Math.cos(i / 48 * 2 * Math.PI), 64 + R * Math.sin(i / 48 * 2 * Math.PI)]);
+    const cells = seeds.map((s, i) => { let poly = disc; seeds.forEach((o, j) => { if (j === i || poly.length < 3) return; const a = o[0] - s[0], b = o[1] - s[1]; poly = clip(poly, a, b, (o[0] * o[0] + o[1] * o[1] - s[0] * s[0] - s[1] * s[1]) / 2); }); return poly; }).filter(p => p.length > 2);
+    const onRim = p => Math.hypot(p[0] - 64, p[1] - 64) > R - 0.5, pts = [], snap = p => { const h = pts.find(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2); if (h) return h; pts.push(p); return p; }, key = p => pts.indexOf(p);
+    for (const poly of cells) for (let i = 0; i < poly.length; i++) poly[i] = snap(poly[i]);
+    const edges = new Map(), deg = new Map();
+    for (const poly of cells) for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; if (onRim(p) && onRim(q)) continue; if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.5) continue; if (p === q) continue; const k = [key(p), key(q)].sort((a, b) => a - b).join('|'); if (!edges.has(k)) { edges.set(k, [p, q]); for (const v of [p, q]) if (!onRim(v)) deg.set(key(v), [v, (deg.get(key(v))?.[1] ?? 0) + 1]); } }
+    const area = p => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2);
+    const big = cells.filter(p => !p.some(onRim)).sort((a, b) => area(b) - area(a))[0];
+    let fil = '', gal = '', knots = '';
+    for (const [p, q] of edges.values()) { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), k = r(), out = onRim(p) || onRim(q), strong = !out && k < 0.22;
+      fil += strk(`M${f(p[0])} ${f(p[1])}L${f(q[0])} ${f(q[1])}`, strong ? BW : out ? BG2 : BG1, strong ? w.line : w.hair);
+      for (let i = 0; i < c.pick(0, Math.round(L / (out ? 12 : 6)), Math.round(L / (out ? 5 : 2.4))); i++) { const t = r(), n = (r() - 0.5) * 3, x = p[0] + (q[0] - p[0]) * t - (q[1] - p[1]) / L * n, y = p[1] + (q[1] - p[1]) * t + (q[0] - p[0]) / L * n, z = c.lw(0.8 + r() * 0.9, 1); gal += `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${r() < 0.4 ? BW : BG1}"/>`; } }
+    const ks = [...deg.values()].filter(([v]) => Math.hypot(v[0] - 64, v[1] - 64) < R - 6).map(([v, d]) => [v, 1.2 + Math.min(d, 4) * 0.4 + r() * 2]).sort((a, b) => b[1] - a[1]);
+    for (const [i, [v, s]] of ks.entries()) {
+      knots += `<circle cx="${f(v[0])}" cy="${f(v[1])}" r="${f(s)}" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.8, BW)}"/>` + (i < 3 ? `<circle cx="${f(v[0])}" cy="${f(v[1])}" r="${f(s + 2.4)}" fill="none" stroke="${ok(0.8, 0.08, 280)}" stroke-width="${f4(w.hair)}"/>` + bstar(c, v[0], v[1], s * 1.6, [0, 90]) : `<circle cx="${f(v[0])}" cy="${f(v[1])}" r="${f(c.lw(1.4, 1.2))}" fill="${BW}"/>`); }
+    const vo = big ? (() => { const cx = big.reduce((s, p) => s + p[0], 0) / big.length, cy = big.reduce((s, p) => s + p[1], 0) / big.length; return `<path d="M${big.map(p => `${f(cx + (p[0] - cx) * 0.62)} ${f(cy + (p[1] - cy) * 0.62)}`).join('L')}Z" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"/>`; })() : '';
+    return vo + fil + gal + knots; },
+  // Andromeda: a spiral tilted near edge on; its arms nested ellipses, the dust as dark rings between, a white core, M32 and M110 beside it.
+  m31: c => { const w = bw(c), G = 'translate(64 64) rotate(-36)'; let s = '';
+    for (const [rr, k] of [[56, 0], [48, 1], [40, 0], [32, 1], [24, 0], [17, 1]]) s += `<ellipse rx="${rr}" ry="${f(rr * 0.32)}" fill="none" stroke="${k ? BGD : rr > 44 ? BG1 : BW}" stroke-width="${f4(k ? c.lw(1.8, 1) : rr > 44 ? w.hair : w.line)}"/>`;
+    return `<g transform="${G}"><ellipse rx="56" ry="18" fill="${halftone(c, c.pick(3, 2.8, 2.4), 0.5, BG1)}"/>${s}<ellipse rx="13" ry="7" fill="${BW}"/></g>`
+      + `<g class="air"><ellipse cx="72" cy="80" rx="3.4" ry="3" fill="${BW}"/>` + `<ellipse cx="34" cy="30" rx="7" ry="4" transform="rotate(-60 34 30)" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.7, BW)}"/>` + bring(c, 34, 30, 7, 4, -60, BG1, w.hair) + '</g>'; },
+  // The Pinwheel: a big face-on spiral, lopsided; four arms of unequal reach, pink knots of new stars as diamonds, a small white core.
+  m101: c => { const r = rng(32), w = bw(c), P = tilt(62, 64, 0.96, 12); let s = '';
+    for (let i = 0; i < 4; i++) { const pts = armPts(6, 54 * [1, 0.86, 0.94, 0.72][i], 0.95 * [1, 0.9, 1.05, 0.85][i], i * Math.PI / 2, 48, t => 0.04 * Math.sin(t * 17 + i)); s += strk(pathOf(P, pts), i % 2 ? BG1 : BW, i % 2 ? w.line : w.bold);
+      for (let q = 0; q < c.pick(0, 4, 9); q++) { const p = pts[8 + Math.floor(r() * 38)], [x, y] = P(p[0], p[1]); s += fillp(bspike(x, y, c.lw(2.2, 1.6), c.lw(1.4, 1.2), 0), ok(0.72, 0.16, 350)); } }
+    return `<circle cx="62" cy="64" r="20" fill="${halftone(c, c.pick(3, 2.6, 2.2), 0.6, BG1)}"/>` + s + `<circle cx="62" cy="64" r="5" fill="${BW}"/>`; },
+  // M87: a giant elliptical; nested halftone ovals, a swarm of old clusters as tiny squares, the black hole's jet a ruled line with knots.
+  m87: c => { const r = rng(33), w = bw(c); let gc = '';
+    for (let i = 0; i < c.pick(0, 40, 140); i++) { const a = r() * 2 * Math.PI, d = 14 + 44 * r() ** 1.6, x = 64 + d * Math.cos(a), y = 66 + d * Math.sin(a) * 0.92, z = c.lw(0.9, 1); gc += `<rect x="${f(x)}" y="${f(y)}" width="${f(z)}" height="${f(z)}" fill="${BG1}"/>`; }
+    return gc + `<ellipse cx="64" cy="66" rx="40" ry="37" fill="${halftone(c, c.pick(3, 3, 2.8), 0.55, BG1)}"/>` + `<ellipse cx="64" cy="66" rx="24" ry="22" fill="${halftone(c, c.pick(3, 2.4, 2), 0.75, BW)}"/>` + bring(c, 64, 66, 40, 37, 0, BG2, w.hair)
+      + `<circle cx="64" cy="66" r="9" fill="${BW}"/>` + strk('M68 62L104 34', ok(0.86, 0.06, 245), w.line) + (c.lod ? [0.4, 0.6, 0.78].map(t => { const x = 68 + 36 * t, y = 62 - 28 * t, z = c.lw(2.2, 2); return `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${ok(0.86, 0.06, 245)}" transform="rotate(45 ${f(x)} ${f(y)})"/>`; }).join('') : ''); },
+  // IC 1101: among the largest galaxies known; a vast stretched oval in three halftone grades, the cluster's other galaxies as small outlined ovals.
+  ic1101: c => { const w = bw(c), G = 'translate(64 64) rotate(-22)';
+    return '<g class="air">' + [[24, 30, 5, 3.5, 20], [104, 34, 4, 3, -40], [100, 98, 6, 4, 30], [30, 100, 3.5, 2.5, 0], [88, 112, 3, 2.4, 60], [16, 66, 3, 2, 80]].map(([x, y, rx, ry, rot]) => bring(c, x, y, rx, ry, rot, BG1, w.hair) + `<ellipse cx="${x}" cy="${y}" rx="${f(rx * 0.4)}" ry="${f(ry * 0.4)}" transform="rotate(${rot} ${x} ${y})" fill="${BG1}"/>`).join('') + '</g>'
+      + `<g transform="${G}"><ellipse rx="54" ry="27" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(3, 3))} ${f(c.lw(3, 3))}"/><ellipse rx="46" ry="23" fill="${halftone(c, c.pick(3, 3, 2.8), 0.5, BG1)}"/><ellipse rx="30" ry="15" fill="${halftone(c, c.pick(3, 2.4, 2), 0.75, BW)}"/><ellipse rx="12" ry="6" fill="${BW}"/></g>`; },
+  // The Cartwheel: a galaxy punched through, its ring of new stars racing out; the ring in hatch with pink diamonds, spokes ruled, a small inner ring.
+  cartwheel: c => { const r = rng(34), w = bw(c), cx = 58, cy = 62, rot = 18, cr = Math.cos(rot * D), sr = Math.sin(rot * D), P = (q, a, k = 0.72) => { const x = q * Math.cos(a), y = q * Math.sin(a) * k; return [cx + x * cr - y * sr, cy + x * sr + y * cr]; };
+    let s = ''; for (let i = 0; i < c.pick(0, 8, 11); i++) { const a = i / 11 * 2 * Math.PI, [x1, y1] = P(14, a), [x2, y2] = P(38, a); s += strk(`M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`, BG1, w.hair); }
+    let k = ''; for (let i = 0; i < c.pick(4, 14, 28); i++) { const [x, y] = P(44 + (r() - 0.5) * 6, r() * 2 * Math.PI); k += fillp(bspike(x, y, c.lw(2.4, 1.6), c.lw(1.5, 1.2), r() * 180), r() < 0.6 ? ok(0.72, 0.16, 350) : BW); }
+    return s + `<g transform="translate(${cx} ${cy}) rotate(${rot})"><path fill-rule="evenodd" fill="${hatch(c, c.pick(3, 2.2, 1.8), 72)}" d="M-50 0A50 36 0 1 1 50 0A50 36 0 1 1 -50 0ZM-38 0A38 27.4 0 1 0 38 0A38 27.4 0 1 0 -38 0Z"/><ellipse rx="50" ry="36" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><ellipse rx="14" ry="10" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><ellipse rx="5" ry="3.6" fill="${BW}"/></g>` + k
+      + `<g class="air"><ellipse cx="104" cy="96" rx="6" ry="4" transform="rotate(30 104 96)" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.7, BG1)}"/>` + bring(c, 108, 74, 6, 3.6, -30, BG1, w.line) + '</g>'; },
+  milkyway: c => { const r = rng(31), w = bw(c), P = tilt(64, 64, 0.84, -24); let s = '';
+    for (let i = 0; i < 4; i++) { const pts = armPts(9, 52 * (i % 2 ? 0.8 : 1), 1.05, 0.5 + i * Math.PI / 2, 48, t => 0.03 * Math.sin(t * 19 + i)), d = pathOf(P, pts);
+      s += strk(d, i % 2 ? BG1 : BW, i % 2 ? w.line : w.bold) + (c.lod ? strk(pathOf(P, pts.slice(4, 40).map(p => [p[0] * 0.93, p[1] * 0.93])), BGD, w.hair) : '');
+      for (let q = 0; q < c.pick(0, 3, 6); q++) { const p = pts[6 + Math.floor(r() * 40)], [x, y] = P(p[0], p[1]), z = c.lw(1.6, 1.4); s += `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${ok(0.72, 0.16, 350)}" transform="rotate(45 ${f(x)} ${f(y)})"/>`; } }
+    const [x1, y1] = P(19 * Math.cos(0.5), 19 * Math.sin(0.5)), [x2, y2] = P(-19 * Math.cos(0.5), -19 * Math.sin(0.5));
+    return `<circle cx="64" cy="64" r="15" fill="${halftone(c, c.pick(3, 2.4, 2), 0.7, BW)}"/>` + s + strk(`M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`, BW, c.lw(5, 3)) + `<circle cx="64" cy="64" r="6" fill="${BW}"/>`; },
+  hoag: c => { const w = bw(c);
+    return `<path fill-rule="evenodd" d="M15 64a49 46 0 1 0 98 0a49 46 0 1 0 -98 0ZM31 64a33 31 0 1 1 66 0a33 31 0 1 1 -66 0Z" fill="${hatch(c, c.pick(3, 2.2, 1.8), 45)}"/>`
+      + bring(c, 64, 64, 49, 46, 0, BW, w.line) + bring(c, 64, 64, 33, 31, 0, BW, w.hair)
+      + `<circle cx="64" cy="64" r="14" fill="${halftone(c, c.pick(3, 2.4, 2), 0.7, BW)}"/><circle cx="64" cy="64" r="8" fill="${BW}"/>` + '<g class="air">' + bring(c, 82, 47, 3.4, 3, 30, ok(0.7, 0.14, 30), w.line) + '</g>'; },
+  sombrero: c => { const w = bw(c), id = `${c.u}s`;
+    c.defs.push(`<clipPath id="${id}f"><rect x="-80" y="0" width="160" height="80"/></clipPath>`);
+    return bring(c, 64, 64, 56, 13, -7, BG1, w.hair) + `<ellipse cx="64" cy="64" rx="36" ry="24" transform="rotate(-7 64 64)" fill="${halftone(c, c.pick(3, 2.6, 2.2), 0.75, BW)}"/>` + `<ellipse cx="64" cy="64" rx="13" ry="9" transform="rotate(-7 64 64)" fill="${BW}"/>`
+      + bring(c, 64, 64, 53, 11.5, -7, BW, w.line)
+      + `<g transform="translate(64 64) rotate(-7)" clip-path="url(#${id}f)"><ellipse rx="47" ry="9" fill="none" stroke="${BGD}" stroke-width="${f4(c.lw(5, 3))}"/><ellipse rx="50" ry="10.6" fill="none" stroke="${BW}" stroke-width="${f4(w.hair)}"/></g>`; },
+};
+// Stimming's colours (Tom, 2026-12-07: "lets attempt at using the stimmings colours in these icons"): a brut drawing trades its white
+// for one letter of the wordmark (DESIGN.md, Secondary; shared/stim.js MARK), in the wordmark's order along the tray.
+const MARKC = ['oklch(0.72 0.22 328)', 'oklch(0.68 0.2 300)', 'oklch(0.74 0.16 250)', 'oklch(0.82 0.13 205)', 'oklch(0.84 0.16 150)', 'oklch(0.88 0.16 110)', 'oklch(0.86 0.16 84)', 'oklch(0.74 0.2 28)'];
+const MARKED = new URLSearchParams(location.search).has('mark');
+const markOf = id => MARKC[Math.max(0, GROUPS.flatMap(g => g[1]).indexOf(id)) % 8];
+// Own colours (Tom, 2026-12-08: "do one in the full appropriate colour range"): a brut drawing in three tones of its object's
+// own colour, from the toys' data: white to a light tone, the greys to a mid and a dark tone of the same hue.
+const TONE = new URLSearchParams(location.search).has('tone');
+const OWN = { milkyway: 'oklch(0.86 0.06 80)', m31: 'oklch(0.86 0.05 60)', m101: 'oklch(0.84 0.06 250)', m87: 'oklch(0.88 0.05 75)', ic1101: 'oklch(0.86 0.07 85)', hoag: 'oklch(0.84 0.07 240)', cartwheel: 'oklch(0.84 0.07 300)', sombrero: 'oklch(0.84 0.08 70)', web: 'oklch(0.8 0.08 280)' };
+const toneOf = id => { const m = (OWN[id] ?? 'oklch(0.9 0 0)').match(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)/), L = +m[1], C = Math.min(0.17, +m[2] * 1.35 + 0.02), H = +m[3]; return [ok(f(Math.min(0.95, Math.max(0.72, L + 0.06))), f4(C), H), ok(f(Math.max(0.46, L * 0.7)), f4(C * 0.9), H), ok(f(Math.max(0.3, L * 0.44)), f4(C * 0.75), H)]; };
+const toned = (id, s) => { const [a, b, d] = toneOf(id); return s.replaceAll('"#fff"', `"${a}"`).replaceAll(BG1, b).replaceAll(BG2, d); };
+// Mono (Tom, 2026-12-07: "keep the black white variants"): the colour drawing in one ink, crushed blacks, a hard curve, grain.
+const MONO = new URLSearchParams(location.search).has('mono');
+// Mono's exposure lift, a gamma before the curve: shadows and mids rise, highlights roll off, nothing clips.
+const BOOST = +((typeof localStorage !== 'undefined' && localStorage.getItem('stim.spaceSheet.boost')) || 1.6);
+const monoFilter = c => `<filter id="${c.u}mono" filterUnits="userSpaceOnUse" x="0" y="0" width="128" height="128" color-interpolation-filters="sRGB"><feColorMatrix values="0.3 0.48 0.32 0 0  0.3 0.48 0.32 0 0  0.3 0.48 0.32 0 0  0 0 0 1 0"/><feComponentTransfer>${["R", "G", "B"].map(ch => `<feFunc${ch} class="boostg" type="gamma" amplitude="1" exponent="${f4(1 / BOOST)}" offset="0"/>`).join("")}</feComponentTransfer><feComponentTransfer result="t"><feFuncR type="table" tableValues="0 0.006 0.035 0.12 0.31 0.6 0.87 1"/><feFuncG type="table" tableValues="0 0.006 0.034 0.118 0.305 0.59 0.86 0.99"/><feFuncB type="table" tableValues="0 0.006 0.032 0.11 0.29 0.56 0.83 0.96"/></feComponentTransfer>${c.lod ? `<feTurbulence type="fractalNoise" baseFrequency="${c.lod === 2 ? 1.2 : 0.9}" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="saturate" values="0" result="ng"/><feComposite in="t" in2="ng" operator="arithmetic" k1="0" k2="1" k3="0.14" k4="-0.07" result="g"/><feComposite in="g" in2="t" operator="in"/>` : ''}</filter>`;
+const mono = (c, body) => MONO ? `<g filter="url(#${c.u}mono)">${body}</g>` : body;
+export function drawing(id, size) {
+  const c = context(id, size);
+  c.frame = true;
+  if (BRUT || MARKED || TONE) { const b0 = bframe(c) + (BR[id] ? BR[id](c) : ''), b = MARKED ? b0.replaceAll('"#fff"', `"${markOf(id)}"`) : TONE ? toned(id, b0) : b0; return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${MARKED ? c.defs.join('').replaceAll('"#fff"', `"${markOf(id)}"`) : TONE ? toned(id, c.defs.join('')) : c.defs.join('')}</defs>${b}</svg>`; }
+  const body = O[id].draw(c, rng(hash(id) + 3));
+  return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${c.defs.join('')}${edgeMask(c)}${MONO ? monoFilter(c) : ''}</defs><g mask="url(#${c.u}edge)">${mono(c, body)}</g></svg>`;
+}
+const ALL = GROUPS.flatMap(g => g[1]);
+document.getElementById('tray').innerHTML = ALL.map(id => `<div class="tile">${drawing(id, 72)}<span>${NAMES[id]}</span></div>`).join('');
+document.getElementById('chips').innerHTML = ALL.map(id => `<span class="chip">${drawing(id, 18)}${NAMES[id]}</span>`).join('');
+document.getElementById('groups').innerHTML = GROUPS.map(([title, ids]) => `<h2>${title}</h2><div class="grid">${ids.map(id => `<article class="card"><div class="hero">${drawing(id, 320)}</div><div class="meta"><div class="tile">${drawing(id, 72)}</div><span class="chip">${drawing(id, 18)}${NAMES[id]}</span><span></span><div class="note">${O[id].note}</div></div></article>`).join('')}</div>`).join('');
+
+// Mono's brightness boost: one value, kept in the browser, shared by every sheet and the master sheet.
+if (MONO) {
+  document.body.classList.add('mono');
+  const key = 'stim.spaceSheet.boost', set = v => { for (const e of document.querySelectorAll('.boostg')) e.setAttribute('exponent', f4(1 / v)); out.textContent = `\u00d7${(+v).toFixed(2)}`; };
+  const p = document.querySelector('.key'), box = document.createElement('label');
+  box.className = 'boost'; box.innerHTML = 'Boost <input type="range" min="1" max="3" step="0.05"> <output></output>';
+  p.after(box);
+  const input = box.querySelector('input'), out = box.querySelector('output');
+  input.value = String(BOOST); set(input.value);
+  input.addEventListener('input', () => { set(input.value); localStorage.setItem(key, input.value); });
+  addEventListener('storage', e => { if (e.key === key && e.newValue) { input.value = e.newValue; set(e.newValue); } });
+}
+
+// The Air switch: brut's atmosphere arcs, off by default; one value kept in the browser for every sheet.
+{
+  const key = 'stim.spaceSheet.air', p = document.querySelector('.key'), box = document.createElement('label');
+  box.className = 'airsw'; box.innerHTML = '<input type="checkbox"> Air and extras';
+  p.append(box);
+  const input = box.querySelector('input'), set = on => document.body.classList.toggle('air-on', on);
+  input.checked = localStorage.getItem(key) === '1'; set(input.checked);
+  input.addEventListener('change', () => { set(input.checked); localStorage.setItem(key, input.checked ? '1' : '0'); });
+  addEventListener('storage', e => { if (e.key === key) { input.checked = e.newValue === '1'; set(input.checked); } });
+}
+</script>
+</body>
+</html>

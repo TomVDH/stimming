@@ -4,8 +4,8 @@
 |---|---|
 | Dutch | Tafelkleedtruc /ˈtaːfəlkleːtˌtrʏk/ (draft) |
 | Motto | The dishes are feeling surprisingly optimistic. |
-| Shelf | Main shelf, number 92 (Tom, 2026-11-30: "promote table cloth yank as an alpha toy") |
-| Stage | alpha |
+| Shelf | Main, number 107, beta, toy version 1.5 (Tom, 2026-12-07); on Slate |
+| Stage | Beta (Tom, 2026-12-07) |
 | Series | None |
 | Accent | `oklch(0.6 0.17 22)` |
 | Sound | Yes |
@@ -65,7 +65,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 | Tier | three.js 0.170, WebGL 2 |
 | Post | RenderPass, ground-truth ambient occlusion (GTAOPass, on the top quality rung only), the fire's volume pass, UnrealBloomPass, OutputPass, a grade pass (vignette, grain) |
 | Materials | Physically based throughout: MeshPhysicalMaterial and MeshStandardMaterial under one image-based light and the shadowed lamp. Glass refracts by transmission. Oak, walnut and linen take procedural albedo, roughness and a bump normal in the shader; the linen's damask lives in its roughness and sheen. |
-| Files | `index.html`, `main.js` (page, input, loop), `shapes.js` (profiles, layout, shard plans), `sim.js` (cloth, pieces, liquid, shards, fire spread, reset), `scene.js` (three.js), `ware.js` (tableware meshes and materials), `fire.js` (fire and smoke), `sound.js` |
+| Files | `index.html`, `src/main.ts` (page, input, loop), `src/shapes.ts` (profiles, layout, shard plans), `src/sim.ts` (cloth, pieces, liquid, shards, fire spread, reset), `src/scene.ts` (three.js), `src/ware.ts` (tableware meshes and materials), `src/fire.ts` (fire and smoke), `src/sound.ts` |
 
 ## Sim
 
@@ -76,7 +76,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 - Sleep: a pose test over an eighth of a second; a fallen cloth sleeps 2 s after it leaves the table.
 - Shards: lathe patches of the piece's own profile, as rigid bodies on the table, the floor and a cloth heap, plus chips. Drops and puddles for the liquid.
 - Fire: each cloth particle holds heat and fuel. Heat past 1 lights it; a lit particle burns its fuel in about 6 s and heats its eight neighbours, those above it most. Rising heat also lights cloth that hangs above a fire. Burning cloth shrinks its links; spent fuel cuts the particle out of the cloth. A puddle cools the cloth it soaks.
-- Fire and smoke (`fire.js`, a K3 port of `shared/fire.js` to three.js 0.170 WebGL2, after `cloudbottle/fluid.js`): a 96 x 48 x 60 grid of 3.3 cm cells over the table and the floor before its pull end, packed as y slices in one atlas. Advect, buoyancy, turbulence, vorticity confinement, a 12-pass Jacobi solve, dye transport. The table top is solid; the top of the box is open. Burning particles are the emitters. The volume marches at half size, stops at the scene's depth, and lays over the scene before the bloom. The K3 lighting section holds Fire's ramp, self-shadow and phase.
+- Fire and smoke (`src/fire.ts`, a K3 port of `shared/fire.js` to three.js 0.170 WebGL2, after `cloudbottle/fluid.js`): a 96 x 48 x 60 grid of 3.3 cm cells over the table and the floor before its pull end, packed as y slices in one atlas. Advect, buoyancy, turbulence, vorticity confinement, a 12-pass Jacobi solve, dye transport. The table top is solid; the top of the box is open. Burning particles are the emitters. The volume marches at half size, stops at the scene's depth, and lays over the scene before the bloom. The K3 lighting section holds Fire's ramp, self-shadow and phase.
 
 ## Sound
 

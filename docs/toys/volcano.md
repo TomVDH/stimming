@@ -4,8 +4,8 @@
 |---|---|
 | Dutch | Vulkaan /vʏlˈkaːn/ (draft) |
 | Motto | The mountain has something to get off its chest. |
-| Shelf | Lab, tag "Stimming Lab" |
-| Stage | None |
+| Shelf | Lab, Slate (Tom, 2026-12-07) |
+| Stage | Concept (Tom, 2026-12-07) |
 | Series | None |
 | Accent | `oklch(0.72 0.17 45)` |
 | Sound | Yes |

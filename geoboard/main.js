@@ -24,7 +24,8 @@ let tension = saved('tension') != null && tv >= 0 && tv <= 1 ? tv : 0.5;
 const ui = initPage({ id: ID, bar: {
   actions: [
     { verb: 'strum', label: 'Strum', key: 'Space', onPress: () => doStrum() },
-    { verb: 'reset', label: 'Reset', key: 'R', onPress: () => doReset() },
+    // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
+    { verb: 'reset', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', key: 'R', onPress: () => doReset() },
   ],
   slider: { label: 'Tension', min: 0, max: 1, step: 0.01, value: tension, onInput: v => { tension = v; setTension(bd, v); save('tension', v); poke(); } },
   quality: true,
@@ -83,7 +84,14 @@ function bandAt(nx, ny, r, reach) {
   return best;
 }
 function boardAt(nx, ny, z) { return S.pick(nx, ny, z); }
+// Reset shows once a stretch moves a band; a reset hides it.
+function showReset(on) {
+  const a = ui.action('reset');
+  if (a) a.hidden = !on;
+}
+showReset(false);
 function startGrab(nx, ny) {
+  showReset(true);
   const { b, hit } = pointer;
   // An arc sample names its contact; a nail there lifts off.
   const c = hit.seg < 0 ? b.cs[-hit.seg - 1] : null;
@@ -166,7 +174,7 @@ function letAllGo() {
   pointer.mode = null; pointer.b = null;
 }
 function doStrum() { if (!ready || failed) return; strum(bd, reduce ? 2.2 : 3.2); poke(); }
-function doReset() { if (!ready || failed) return; letAllGo(); reset(bd); poke(); }
+function doReset() { if (!ready || failed) return; showReset(false); letAllGo(); reset(bd); poke(); }
 
 /* ---------- view ---------- */
 let css = { w: 1, h: 1 }, rung = 0;

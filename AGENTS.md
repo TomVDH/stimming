@@ -27,13 +27,15 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | Work on | Read |
 |---|---|
 | Any code | `docs/standards/code.md` |
+| Make, change or port a toy, step by step | `docs/guides/` (draft) |
 | A TypeScript port or toy | `docs/standards/typescript.md` |
 | Beans, git, QA, sign-off | `docs/standards/process.md` |
 | Instruction files, skills, memory | `docs/standards/agents.md` |
+| Handing work to Kimi or Gemini | `docs/standards/delegation.md` |
 | A toy | `docs/toys/<id>.md` (when it exists) |
 | The menu (`index.html`, `shared/menu/`) | `docs/menu.md` |
 | `shared/`, `icons/`, a workbench | The `AGENTS.md` in that folder |
-| Look and visual system | `DESIGN.md` |
+| Look, controls, any UI (Signal Stim) | `DESIGN.md`; the parts in `shared/signal.css` |
 | Users, purpose, taste | `PRODUCT.md` |
 | Toy tiers (S, A) | `docs/tiers.md` |
 | Renderer choice and costs | `docs/stack.md` |
@@ -44,15 +46,16 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 
 | Path | What |
 |---|---|
-| `index.html` | The menu: a body fragment; views `./` (Clock), `?all`, `?lab` |
+| `index.html` | The menu: a body fragment; views `./` (the Signal Dial), `?all`, `?lab` |
 | `<id>/index.html` | One toy. There are no Classic builds (Tom, 2026-11-30). |
 | `toys.json`, `series.json` | The one list of toys, and the series |
 | `shared/` | Shell (`stim.js`, `stim.css`), intro, WebGL2 kit, shader bundles, menu code, fonts, stills, loops |
 | `shared/daytime.js` | Time of day: hour presets, sun and moon, key light, lamps, an eased clock. Plan: `docs/plans/daytime.md` |
+| `shared/catalog/` | The catalog kit for the space band: card, article, size and constellation charts, zoom rail, turn clock. Star Chart is the reference for the card and article; Planetarium for the rail and clock. |
 | `icons/` | Icon workbench and the icon sheet |
-| `fxlab/`, `introlab/`, `glasslab/`, `menulab/`, `serieslab/` | Workbenches (`noindex`) |
-| `inventorylab/`, `docs/inventory/` | Toy inventory: Tom's verdict per toy, one JSON record each. Format: `docs/inventory/schema.md` |
-| `accesslab/` | The toy desk: one toy at a time, its Icon, Feedback, Intro, Share and Annex tabs, a YAML per toy; the access kit and type trials. A template: `accesslab/TEMPLATE.md` |
+| `fxlab/`, `introlab/`, `glasslab/`, `menulab/`, `serieslab/`, `citylab/` | Workbenches (`noindex`) |
+| `docs/inventory/` | Toy inventory: Tom's verdict per toy, one JSON record each, saved from the desk's Feedback tab. Format: `docs/inventory/schema.md` |
+| `accesslab/` | The toy desk: one toy at a time, its Feedback, Intro, Share, Icon and Signal tabs, a YAML per toy; the access kit and type trials. A template: `accesslab/TEMPLATE.md` |
 | `tools/` | `commit.sh`, capture scripts, checks |
 | `tests/` | Node tests |
 | `docs/` | Standards, menu, toy docs, plans, QA captures |
@@ -67,9 +70,10 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | Type check | `npm run check` |
 | Commit and push | `tools/commit.sh -m "<Area>: what (bean-id)" [--hunks <patch>] -- <paths>` |
 | Collate the toy inventory | `node tools/inventory.mjs` (writes `docs/inventory.json`) |
-| Share cards (og:image) | `npx -y -p playwright@1.63.0 node tools/sharecards.mjs [id ...]` with the dev server up (writes `shared/cards/<id>.jpg`) |
+| Share cards (og:image) | `npx -y -p playwright@1.63.0 node tools/sharecards.mjs [id ...]` with the dev server up (writes `shared/cards/<id>.jpg`). Tom runs it: agents never launch Playwright. |
 | Share tags on toy pages | `node tools/ogtags.mjs [id ...]` after the cards (writes the og:* and twitter:card block after each toy's `<title>`) |
 | Work items | `beans prime` |
+| Delegate a plain task | `tools/delegate.sh <kimi\|gemini> <read\|write> <brief.md>` |
 
 ## Where things live
 

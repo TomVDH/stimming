@@ -79,7 +79,7 @@ export const act: { press: PressFn; release: ReleaseFn } = { press() {}, release
 export const FAR_MODE = new URLSearchParams(location.search).get('far') === 'live' ? 'live' : 'bake';
 export const ui = initPage({ id: 'railgun', bar: {
   // Time runs from a starry night to a high noon sun.
-  slider: { label: 'Time of day', min: 0, max: 1, step: 0.002, value: opts.sun, onInput: v => { opts.sun = v; store.set('time', v); setSun(); } },
+  slider: { label: 'Time', min: 0, max: 1, step: 0.002, value: opts.sun, onInput: v => { opts.sun = v; store.set('time', v); setSun(); } },
   // Settings: what anyone playing with the toy may want.
   settings: [
     // Auto: the gun tracks the rock. Manual: the arrow keys lay it.
@@ -207,7 +207,8 @@ export const ui = initPage({ id: 'railgun', bar: {
   ],
   // Reset runs the days faster and faster, then cuts back to the start.
   // Reset waits right of Sight; it shows and glows after a kill.
-  actions: [{ verb: 'sight', key: 'V', onPress: () => toggleSight() }, { verb: 'reset', key: 'R', onPress: () => resetToy() }],
+  // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
+  actions: [{ verb: 'sight', key: 'V', onPress: () => toggleSight() }, { verb: 'reset', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => resetToy() }],
   quality: true,
   keys: [['hold', 'charge the gun'], ['release', 'fire the shot'], ['arrows', 'turn the gun']],
   // Bar v3 lists every input in How to play: one instruction per row.

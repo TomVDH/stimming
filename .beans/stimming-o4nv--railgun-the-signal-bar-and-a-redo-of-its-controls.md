@@ -1,10 +1,10 @@
 ---
 # stimming-o4nv
 title: 'Railgun: the Signal bar and a redo of its controls'
-status: todo
+status: completed
 type: task
 created_at: 2026-11-17T08:54:08Z
-updated_at: 2026-11-17T08:54:08Z
+updated_at: 2026-12-05T20:15:00Z
 parent: stimming-a5rs
 blocked_by:
     - stimming-hvtr
@@ -89,3 +89,7 @@ Open with Tom:
 - The glow. On Bar v2 Reset glows after a kill (a warm ring, in `railgun/index.html`). Bar v3 has no boxes, so the ring does not carry over. Reset only arrives.
 - Inputs not in How to play: Space (holds the charge) and W A S D (the same as the arrows).
 - `main` has regrouped Railgun's Dev menu since this branch. The merge needs care in `railgun/src/setup.ts`.
+
+## Summary of Changes
+
+Closed in the 2026-12-05 bean audit: the work is on main (checklist complete). Any open live check moved to stimming-yg2v.

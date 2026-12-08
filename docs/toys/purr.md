@@ -75,12 +75,14 @@ Local copies: the GL helpers (`shader`, `program`, `texture`, `target`) and the 
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 1460 | The page |
+| `index.html` | 87 | The page; loads `./dist/main.js` |
+| `src/main.ts` | 1400 | The toy's strict TypeScript module; `npm run check` type-checks it |
+| `tsconfig.json` | 12 | Strict TypeScript config |
 <!-- /gen:files -->
 
 ## Render pipeline
 
-Blob space is the creature's own frame: x right, y up, in units of its half-height. Every map covers the box `EXT` = (1.64, 1.52) round the blob centre (`purr/index.html:606`).
+Blob space is the creature's own frame: x right, y up, in units of its half-height. Every map covers the box `EXT` = (1.64, 1.52) round the blob centre (`purr/src/main.ts:532`).
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|

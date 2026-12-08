@@ -5,6 +5,20 @@ export const SHOWCASE_IDS = [
   'fireworks', 'trainride', 'cauldron', 'windtunnel', 'starchart', 'whiteout',
 ];
 
+// The Out there trio shares one deal, 60% of the time (Tom, 2026-12-07).
+// The offer runs two weeks: it stops at the start of SPACE_TRIO_UNTIL.
+export const SPACE_TRIO_IDS = ['starchart', 'planetarium', 'deepfield'];
+export const SPACE_TRIO_UNTIL = '2026-12-21';
+export const SPACE_TRIO_CHANCE = 0.6;
+
+export function spaceTrioOpen(now: Date): boolean {
+  return localDay(now) < SPACE_TRIO_UNTIL;
+}
+
+export function spaceTrioDue(now: Date, roll: number): boolean {
+  return spaceTrioOpen(now) && roll < SPACE_TRIO_CHANCE;
+}
+
 interface DayStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;

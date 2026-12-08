@@ -1,11 +1,12 @@
 ---
 # stimming-zpn8
 title: 'Shared: sun and moon position, shared/sunmoon.js (time of day test bed, step 1)'
-status: in-progress
+status: todo
 type: task
 priority: normal
 created_at: 2026-11-30T07:20:12Z
-updated_at: 2026-11-30T07:36:23Z
+updated_at: 2026-12-06T07:23:56Z
+parent: stimming-3s8z
 ---
 
 Tom, 2026-11-30: "make this one the test bed where we finally clean up our time of day module across apps -- we are going for a full Rayleigh scattering atmosphere, sun moon position (moon also has its periods)"; "Yes, start it". Tarp wrap (stimming-w7to) is the test bed. Earlier module: shared/daytime.js (stimming-5dol, docs/plans/daytime.md).
@@ -25,3 +26,5 @@ Note: npm run check has failures in files this bean does not touch (shared/envir
 
 - [x] Twilight: atmosphere.js gains atOne and atSecond (a second bounce by a short cut); the fill light is weighted to the upper sky; Tarp wrap's exposure gives a sun-down sky its own dim target (Tom, 2026-11-30: "Fix twilight")
 - [x] Windows: Tarp wrap prunes each program, bakes the sky in four small draws, and loads in named steps (Tom: "ensure we do stepped and split shader and modules so this works on windows"); not yet run on Windows
+
+Parked 2026-12-06, docs/plans/equalize.md

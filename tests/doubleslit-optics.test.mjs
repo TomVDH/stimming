@@ -1,7 +1,7 @@
 // Double slit optics: the sampler follows the two-slit intensity.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { intensity, makeSampler, spectralRGB, GAP_TO_WIDTH, DARK } from '../doubleslit/optics.js';
+import { intensity, makeSampler, spectralRGB, GAP_TO_WIDTH, DARK } from '../doubleslit/src/optics.ts';
 
 // A seeded generator keeps the test stable.
 function lcg(seed = 1) {

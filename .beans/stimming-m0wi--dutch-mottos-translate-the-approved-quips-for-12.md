@@ -5,8 +5,8 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-11-30T10:58:22Z
-updated_at: 2026-11-30T10:58:22Z
-parent: stimming-ft0e
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-14at
 ---
 
 Tom (2026-11-30): "push duthc motto translations to 1.2".

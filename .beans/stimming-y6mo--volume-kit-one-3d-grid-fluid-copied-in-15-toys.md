@@ -4,7 +4,8 @@ title: 'Volume kit: one 3D grid fluid, copied in 15 toys'
 status: draft
 type: feature
 created_at: 2026-11-29T19:04:36Z
-updated_at: 2026-12-03T15:50:00Z
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-3s8z
 ---
 
 15 toys define the same 3D grid fluid on a texture atlas: tuv() (atlas address), S() (trilinear tap), Pr() (pressure tap) and lightT() (light march). Found by the 2026-11-29 GLSL name scan (docs/inventory-stack.md, Gaps).

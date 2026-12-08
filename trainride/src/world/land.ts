@@ -111,10 +111,14 @@ float roadW(float x) {
   return step(0.45, hash1(vec2(floor(x / 1300.0), 3.0))) * smoothstep(0.0, 0.04, f) * smoothstep(1.0, 0.96, f);
 }`;
 
+// Cities along the line (ride.json cities), each eased in over 600 m.
+const CITYK = (ROUTE.ride.cities ?? []).map(c => `smoothstep(${f8(c.from - 300)}, ${f8(c.from + 300)}, ax) * smoothstep(${f8(c.to + 300)}, ${f8(c.to - 300)}, ax)`).join(' + ') || '0.0';
 // Land colour, normal, sky cover and shore distance at a ground point.
 // Light and view change none of these, so the tiles bake them once per texel; no frame runs this.
 export const LANDMAT = /* glsl */`
 uniform vec2 uBG[${NG}];
+// 1 inside a city along the line, 0 outside; ax is the route metre.
+float cityAt(float ax) { return clamp(${CITYK}, 0.0, 1.0); }
 uniform sampler2D tAerN, tAerF;
 // The aerial maps: near rows, far rows, strength.
 uniform vec3 uAer;
@@ -205,6 +209,9 @@ void landMat(vec2 xz, out vec3 albO, out vec3 NO, out float aoO, out float glowO
   float fk = wd >= 4.0 ? fieldMap(xz, dist, alb) : 0.0;
   // Farms on the flat floor, in hives: each cluster of fields shares a heading, a tiling and its crops.
   float flatL = smoothstep(0.06, 0.015, slope) * smoothstep(90.0, 30.0, hh) * smoothstep(7000.0, 2500.0, dist) * step(4.0, wd) * (1.0 - fk);
+  // A city has no farms.
+  float city = cityAt(mod(xz.x, ${f8(TILE)}));
+  flatL *= 1.0 - city;
   float rimH = 0.0;
   if (flatL > 0.0) {
     // Clusters: jittered cells some 480 m across. The nearest seed owns the point; the next one sets the rim.
@@ -256,11 +263,13 @@ void landMat(vec2 xz, out vec3 albO, out vec3 NO, out float aoO, out float glowO
   // Each roof has a pale wall toward the train.
   float vm = min(town(xz) * 1.2, 1.0), house = 0.0;
   // Dense town ground: paving, yards and small lawns in place of meadow.
-  // Central Zurich only: some paving among the lawns, on flat ground; villages stay green.
+  // Central Zurich and the cities along the line: some paving among the lawns, on flat ground; villages stay green.
   float urb = smoothstep(0.5, 0.9, vm) * step(4.0, wd) * smoothstep(0.14, 0.06, slope) * smoothstep(5000.0, 3500.0, mod(xz.x, ${f8(TILE)}));
+  urb = max(urb, city * step(4.0, wd) * smoothstep(0.14, 0.06, slope));
   if (urb > 0.0) {
-    float lawn = smoothstep(0.4, 0.6, vnoise(xz * 0.025) * 0.7 + vnoise(xz * 0.11) * 0.3);
-    alb = mix(alb, mix(vec3(0.17, 0.17, 0.155), alb, lawn), urb * 0.6);
+    // A city has fewer lawns and more paving.
+    float lawn = smoothstep(0.4 + 0.15 * city, 0.6 + 0.15 * city, vnoise(xz * 0.025) * 0.7 + vnoise(xz * 0.11) * 0.3);
+    alb = mix(alb, mix(mix(vec3(0.17, 0.17, 0.155), vec3(0.12, 0.12, 0.11), city), alb, lawn), urb * (0.6 + 0.3 * city));
   }
   for (int i = 0; i < ${NG}; i++) vm = max(vm, smoothstep(170.0, 50.0, length(xz - uBG[i])));
   if (vm > 0.0 && wd > 6.0) {
@@ -316,8 +325,9 @@ void landMat(vec2 xz, out vec3 albO, out vec3 NO, out float aoO, out float glowO
   // A photo taken from above smears down a steep face.
   float st = -xz.y, aK = uAer.z * smoothstep(2.0, 5.0, wd) * smoothstep(12.0, 30.0, st) * smoothstep(6900.0, 6000.0, st) * (1.0 - rock) * (1.0 - snow) * (1.0 - smoothstep(0.18, 0.32, slope));
   // Over the loop's last 3 km the land eases to the start's; the photo fades out there.
+  // A city keeps it: its paving must not turn to meadow.
   float ax = mod(xz.x, ${f8(TILE)});
-  aK *= 1.0 - smoothstep(${f8(TILE - 3000)}, ${f8(TILE - 600)}, ax);
+  aK *= 1.0 - smoothstep(${f8(TILE - 3000)}, ${f8(TILE - 600)}, ax) * (1.0 - city);
   if (aK > 0.0) {
     // Near the line the fine map serves; past 1 km, and in coarse tiles, the far one.
     float nf = uCell.y > 4.0 ? 1.0 : smoothstep(1000.0, 1150.0, st);
@@ -330,15 +340,20 @@ void landMat(vec2 xz, out vec3 albO, out vec3 NO, out float aoO, out float glowO
     // Grey: roofs, roads and paving, where blue keeps up with red and green.
     // Out of town only flat ground counts: grey on a slope is scree or shade.
     // Close to the line the photo's yards would read as flat slabs.
-    float grey = (1.0 - smoothstep(0.12, 0.32, (max(ph.r, ph.g) - ph.b) / L)) * max(smoothstep(0.1, 0.4, vm), smoothstep(0.12, 0.05, slope)) * smoothstep(40.0, 200.0, st);
+    // In a city the paving comes right up to the line.
+    float grey = (1.0 - smoothstep(0.12, 0.32, (max(ph.r, ph.g) - ph.b) / L)) * max(smoothstep(0.1, 0.4, vm), smoothstep(0.12, 0.05, slope)) * max(smoothstep(40.0, 200.0, st), city * smoothstep(20.0, 40.0, st));
     // Red-brown: roof tile in a town, bare earth in the fields.
     float tile = smoothstep(0.1, 0.3, (ph.r - ph.g) / L) * (1.0 - grey);
     // The rest is grass and crops: the bare meadow, with the photo's light and dark patches.
     vec3 pc = alb0 * clamp(L / 0.12, 0.72, 1.3);
     // Pale walls and paving show in towns; out of town grey is a lane or a yard.
-    pc = mix(pc, mix(vec3(0.15, 0.15, 0.155), vec3(0.42, 0.4, 0.36), smoothstep(0.18, 0.35, L) * smoothstep(0.1, 0.4, vm)) * clamp(L / 0.15, 0.6, 1.3), grey);
+    // A city's paving is duller: its pale roofs stand up as buildings instead.
+    pc = mix(pc, mix(vec3(0.15, 0.15, 0.155), mix(vec3(0.42, 0.4, 0.36), vec3(0.16, 0.155, 0.145), city), smoothstep(0.18, 0.35, L) * smoothstep(0.1, 0.4, vm)) * clamp(L / 0.15, 0.6, mix(1.3, 0.9, city)), grey);
     vec3 roofC = mix(vec3(0.2, 0.1, 0.07), vec3(0.14, 0.1, 0.08), smoothstep(0.08, 0.16, L));
     pc = mix(pc, mix(vec3(0.13, 0.1, 0.065) * clamp(L / 0.1, 0.8, 1.25), roofC, smoothstep(0.15, 0.45, vm)), tile);
+    // In a city, ground that is not plainly green is ballast, gravel or a yard.
+    float veg = smoothstep(0.15, 0.35, (ph.g - ph.r) / L);
+    pc = mix(pc, vec3(0.1, 0.095, 0.085) * clamp(L / 0.12, 0.8, 1.2), city * (1.0 - veg) * (1.0 - grey) * (1.0 - tile));
     // The mapped woods keep their own colour.
     pc = mix(pc, wood * (0.92 + 0.16 * crown), forest * (1.0 - grey));
     alb = mix(alb, pc, aK);
@@ -382,6 +397,12 @@ const aerTex = (a: Aerial | null) => {
   return t;
 };
 const tAerN = aerTex(ROUTE.aerN), tAerF = aerTex(ROUTE.aerF);
+// An underground hall reaches UGX metres either side of its station.
+// It reaches out to world z UGZ.
+export const UGX = 175, UGZ = -45;
+// The hall's rows of tubes, in platform z.
+// Two hang over each island, one over the far tracks.
+export const UGL = [-3.6, -8.4, -21.4, -26.2, -32.6];
 export const OUTU = {
   tH: { value: tH },
   tF: { value: tF },
@@ -436,6 +457,10 @@ export const OUTU = {
   tSect: { value: null as THREE.Texture | null },
   // uHall is 1 under the Zurich HB hall; uIsl is 1 where an island platform stands behind.
   uHall: { value: 0 },
+  // uUnder is 1 at an underground station.
+  uUnder: { value: 0 },
+  // The nearest city along the line: from and to as x from the eye, and its glow.
+  uCity: { value: new THREE.Vector4() },
   // The near tunnel's two mouths, in world x.
   uTun: { value: new THREE.Vector2(-1e9, -1e9) },
   // The two rail bridges nearest the eye, as world x from and to; and what each crosses.

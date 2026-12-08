@@ -18,6 +18,7 @@ How work moves in Stimming: beans, git, QA, sign-off. Terms follow `GLOSSARY.md`
 - Bigger work is an epic or a feature with child tasks.
 - A chat ends with its bean's checklist current and one NEXT line in the adjudant handoff.
 - A bug the audit finds: one bean per toy; the fix happens in that toy's chat.
+- Band work covers the main shelf and Slate only. Lab toys outside Slate (`"slate": true` in `toys.json`) are excluded (Tom, 2026-12-06: "lab toys are EXCLUDED from band work except the slate").
 
 ## Git
 
@@ -41,7 +42,7 @@ Toy chats share one checkout and one git index.
 - Check in the in-app browser pane only, on the one dev server at port 8000. Never launch Playwright, Chrome or Edge, headless or not (Tom, 2026-11-23: "stop spawning Chrome"). This replaces the 2026-11-16 Playwright default.
 - Every visual change: resize the pane to 1280 px, 375 x 812 and 812 x 375. The shell measures collisions; never trust a breakpoint alone.
 - Check: script syntax (`node --check`), a clean console, every control and gesture, reduced motion, hidden tab, idle sleep, sound suspends after a gesture.
-- Tests: `npm test` runs `node --test tests/*.test.mjs` (`stimming-04og` builds this).
+- Tests: `node --test tests/*.test.mjs`. An `npm test` script comes with `stimming-04og`.
 - Pure logic gets a `.test.mjs`. Looks get Tom's eye.
 - Show Tom screenshots early. Show a page over `http://localhost:8000/`, never a file link.
 - Never leave timing holds or debug builds in a toy file. Restore only the `localStorage` keys a check changed.
@@ -49,7 +50,7 @@ Toy chats share one checkout and one git index.
 
 ## Shelves and sign-off
 
-- New toys start in the Lab (`tools/new-toy.mjs`, bean `stimming-wrxq`). A toy reaches the main shelf only after Tom vets it.
+- New toys start in the Lab (`docs/guides/new-toy.md`; a scaffold script comes with `stimming-wrxq`). A toy reaches the main shelf only after Tom vets it.
 - A move to the main shelf is one commit with: a number in `toys.json`, toy version `"1.5"`, a still, Signal Stim, a menu icon in the menu language, a series.
 - Before Tom signs a toy off (`data-done`), it passes: the QA checks above, the perf budget in `docs/standards/code.md`, a complete `docs/toys/<id>.md`, a fresh still and a loop if a good one exists.
 - Only Tom gives `data-done`. A sign-off steps the site version (`docs/menu.md`).

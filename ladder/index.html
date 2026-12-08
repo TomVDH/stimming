@@ -151,6 +151,9 @@ const ui = initPage({ id: 'ladder', bar: {
     { type: 'slider', id: 'aim', label: 'Aim height', min: -15, max: 15, step: 0.5, value: 0 },
   ],
   keys: [['hold', 'blow on it'], ['move', 'lean it'], ['space', 'blow from below']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['hold', 'Blow on the arc'], ['hold + drag', 'Move the breath'], ['click', 'Puff on the arc'], ['move', 'Lean the arc'],
+    ['space', 'Blow from below'], ['enter', 'Puff on the arc']],
 } });
 flicker = ui.setting('flicker')?.value ?? 'soft';
 // Dev rows always exist; only ?dev shows their sheet.

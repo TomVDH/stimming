@@ -63,7 +63,7 @@ let lastInput = performance.now(), visible = true, raf = 0, last = 0, timeK = 1,
 
 /* ---------- bar ---------- */
 const ui = initPage({ id: 'spillway', bar: {
-  actions: [{ verb: 'open', label: 'Open all', key: 'Space', onPress: () => toggleAll() }],
+  actions: [{ verb: 'open', label: 'Open', key: 'Space', onPress: () => toggleAll() }],
   slider: { label: 'Gates', min: 0, max: 1, step: 0.01, value: 0, onInput: v => setAll(v, false) },
   quality: true,
   reset: () => setAll(0, true),

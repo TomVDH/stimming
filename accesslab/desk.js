@@ -41,6 +41,29 @@ function toast(text, undo) {
   toastT = setTimeout(() => { el.hidden = true; }, 6000);
 }
 
+/**
+ * A sideways-scrolling row fades at each edge with more past it.
+ * The row needs the edgeFade class from desk.css.
+ * @param {HTMLElement} el
+ */
+function edges(el) {
+  const update = () => {
+    const max = el.scrollWidth - el.clientWidth;
+    el.classList.toggle('more-l', el.scrollLeft > 1);
+    el.classList.toggle('more-r', el.scrollLeft < max - 1);
+  };
+  const ro = new ResizeObserver(update);
+  el.addEventListener('scroll', update, { passive: true });
+  // The children too: new text in a child changes the row's scroll width.
+  for (const n of [el, ...el.children]) ro.observe(n);
+  update();
+  return { update, stop() { ro.disconnect(); el.removeEventListener('scroll', update); } };
+}
+/** @type {{ update(): void, stop(): void } | undefined} */
+let tabFade;
+/** @type {{ update(): void, stop(): void } | undefined} */
+let headFade;
+
 /** The file save: a download of text. @param {string} name @param {string} text */
 function download(name, text) {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type: 'text/yaml' })), download: name });
@@ -65,7 +88,7 @@ if (state.tab !== 'yaml' && !panels.some(p => p.id === state.tab)) state.tab = p
 
 /** The handle each panel gets. */
 const desk = {
-  config, items, byId, keep, words, toast, esc, download, $,
+  config, items, byId, keep, words, toast, esc, download, edges, $,
   /** @returns {any} */ get item() { return byId[state.id]; },
   /** Opens an item, and a tab when given. @param {string} id @param {string} [tab] */
   go(id, tab) { if (!byId[id]) return; seen.delete(state.id); state.id = id; if (tab) state.tab = tab; draw(); },
@@ -147,13 +170,22 @@ function centreStrip() {
 }
 function drawTabs() {
   const tabs = [...panels.map(p => [p.id, p.label, p.status?.(desk.item, desk) || '']), ['yaml', 'YAML', '']];
-  $('tabs').innerHTML = tabs.map(([id, l, s], i) => `${i ? '<span class="sl">/</span>' : ''}<button class="w" type="button" role="tab" data-tab="${id}" aria-selected="${id === state.tab}">${l}${s ? ` <small>${esc(s)}</small>` : ''}</button>`).join('');
+  const row = $('tabs');
+  row.innerHTML = tabs.map(([id, l, s], i) => `${i ? '<span class="sl">/</span>' : ''}<button class="w" type="button" role="tab" data-tab="${id}" aria-selected="${id === state.tab}">${l}${s ? ` <small>${esc(s)}</small>` : ''}</button>`).join('');
+  // On a narrow screen the held tab can sit under the edge fade.
+  // The row centres it and scrolls only itself, so the page stays put.
+  const held = /** @type {HTMLElement | null} */ (row.querySelector('[aria-selected="true"]'));
+  if (held) row.scrollLeft = held.offsetLeft - row.offsetLeft - (row.clientWidth - held.offsetWidth) / 2;
+  tabFade?.update();
 }
 function drawHead() {
   const it = desk.item, i = items.indexOf(it);
   document.documentElement.style.setProperty('--acc-ink', config.ink?.(it) || '#fff');
   $('who').innerHTML = `${it.emblem ? `<i style="--em: url(${config.root}${it.emblem})"></i>` : ''}<span class="toyName">${esc(it.name)}</span><small>${i + 1} / ${items.length}</small>`;
   $('head').innerHTML = `${it.sub ? `<span class="nl">${it.sub}</span>` : ''}${config.facts?.(it) || ''}`;
+  // A new toy's line starts at its name.
+  $('head').scrollLeft = 0;
+  headFade?.update();
 }
 
 /** @type {Panel | null} */
@@ -205,6 +237,8 @@ find.addEventListener('keydown', e => {
   if (e.key === 'Enter' && first) { e.preventDefault(); first.click(); }
   if (e.key === 'ArrowDown' && first) { e.preventDefault(); first.focus(); }
 });
+tabFade = edges($('tabs'));
+headFade = edges($('head'));
 $('tabs').addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target).closest('[data-tab]'); if (b) { state.tab = /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.tab); draw(); } });
 document.addEventListener('click', e => {
   const b = /** @type {HTMLElement} */ (e.target).closest('[data-step], [data-x]');

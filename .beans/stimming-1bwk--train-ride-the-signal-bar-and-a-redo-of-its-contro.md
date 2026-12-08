@@ -1,13 +1,12 @@
 ---
 # stimming-1bwk
-title: 'Train ride: the Signal bar and a redo of its controls'
+title: 'Train ride: Bar v3 and a redo of its controls'
 status: todo
 type: task
+priority: normal
 created_at: 2026-11-17T08:54:07Z
-updated_at: 2026-11-17T08:54:07Z
+updated_at: 2026-12-06T04:51:15Z
 parent: stimming-a5rs
-blocked_by:
-    - stimming-hvtr
 ---
 
 One of the first ten (Tom, 2026-11-17, epic stimming-a5rs). The toy takes the Signal bar and gets its controls and menus redone in the same pass, clean and neat.

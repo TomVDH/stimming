@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { harvestShape } from '../fruit/harvest-shapes.js';
+import { harvestShape } from '../fruit/src/harvest-shapes.ts';
 
 for (const id of ['lemon', 'mango', 'avocado', 'papaya', 'coconut']) {
   test(`${id}: mirrored halves meet with continuous slope and closed poles`, () => {

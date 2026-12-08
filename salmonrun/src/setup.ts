@@ -31,6 +31,8 @@ const camRow = (key: CamKey, label: string, min: number, max: number, step: numb
 export const ui = initPage({
   id: 'salmonrun',
   bar: {
+    // A view to watch: no input to list.
+    help: [],
     dev: [
       { type: 'choice', id: 'model-view', group: 'Model', label: 'View', display: 'segments', value: 'scene',
         options: [{ value: 'scene', label: 'Scene' }, { value: 'depth', label: 'Depth' }, { value: 'speed', label: 'Speed' }, { value: 'froude', label: 'Froude' }],

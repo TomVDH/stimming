@@ -76,10 +76,10 @@ typography:
     lineHeight: 1.6
   label:
     fontFamily: "Iosevka Term Slab, ui-monospace, monospace"
-    fontSize: "11px"
-    fontWeight: 500
+    fontSize: "14px"
+    fontWeight: 800
     lineHeight: 1
-    letterSpacing: "0.07em"
+    letterSpacing: "0.06em"
   toy-label:
     fontFamily: "B612, system-ui, sans-serif"
     fontSize: "13px"
@@ -87,54 +87,54 @@ typography:
     letterSpacing: "0.06em"
   keycap:
     fontFamily: "Iosevka Term Slab, ui-monospace, monospace"
-    fontSize: "10px"
+    fontSize: "11px"
     fontWeight: 700
     lineHeight: 1
     letterSpacing: "0.06em"
 rounded:
   slab: "2px"
+  keycap: "4px"
   tile: "16px"
   stage: "18px"
   pill: "999px"
 spacing:
   control-gap: "6px"
-  corner: "12px"
+  pad: "12px"
   sheet-pad: "12px"
   gutter: "8px"
-  chip: "26px"
-  chip-touch: "36px"
+  control: "44px"
+  control-touch: "46px"
 components:
-  chip:
-    backgroundColor: "{colors.glass}"
-    textColor: "{colors.muted}"
-    typography: "{typography.label}"
-    rounded: "{rounded.slab}"
-    padding: "0 10px"
-    height: "26px"
-  chip-hover:
-    backgroundColor: "{colors.glass}"
+  button:
     textColor: "{colors.fg}"
-  chip-picked:
-    backgroundColor: "{colors.fg}"
+    typography: "{typography.label}"
+    rounded: "0"
+    padding: "0 13px"
+    height: "44px"
+  button-hover:
+    backgroundColor: "{colors.flash}"
     textColor: "{colors.bg}"
+  button-held:
+    backgroundColor: "toy ink (--acc-fill)"
+    textColor: "toy ink (--acc-on)"
   slider:
-    backgroundColor: "{colors.glass}"
-    textColor: "{colors.muted}"
-    typography: "{typography.label}"
-    rounded: "{rounded.slab}"
-    padding: "0 10px"
-    height: "26px"
-  sheet:
-    backgroundColor: "{colors.sheet}"
     textColor: "{colors.fg}"
     typography: "{typography.label}"
-    width: "280px"
+    rounded: "0"
+    padding: "0 13px"
+    height: "44px"
+  sheet:
+    textColor: "{colors.fg}"
+    typography: "{typography.label}"
+    width: "min(620px, 100% - 24px)"
+  sheet-rows:
+    width: "min(420px, 100% - 24px)"
   keycap:
-    backgroundColor: "{colors.glass}"
     textColor: "{colors.fg}"
     typography: "{typography.keycap}"
-    rounded: "{rounded.slab}"
-    padding: "3px 5px"
+    rounded: "{rounded.keycap}"
+    padding: "0 5px"
+    height: "22px"
   flash-box:
     backgroundColor: "{colors.flash}"
     textColor: "{colors.bg}"
@@ -149,8 +149,8 @@ components:
 
 # Design System: Stimming
 
-This file records the visual system that the code holds on 2026-11-16.
-It records; it does not propose. Sources, in order: `PRODUCT.md`, `AGENTS.md` (Tom's dated rulings), `shared/stim.css`, `shared/intro.css`, `shared/intro.js`, `index.html`, `series.json`, `toys.json`, `docs/plans/bar-v2.md`.
+This file records the visual system that the code holds on 2026-12-06. The one house UI is Signal Stim.
+It records; it does not propose. Sources, in order: `PRODUCT.md`, `AGENTS.md` (Tom's dated rulings), `shared/signal.css`, `shared/stim.css`, `shared/intro.css`, `shared/intro.js`, `index.html`, `series.json`, `toys.json`, `docs/plans/bar-v3.md`.
 Where the code and a ruling disagree, see "Drift and gaps" at the end.
 
 ## Overview
@@ -161,7 +161,7 @@ Stimming is a dark shelf of toys. The page itself stays quiet: near-black violet
 Tom's taste line governs every surface: "Daring, zany and original. Never skeuomorphic or fussy." Harmonograph and Music box were "way too involved". Bare-minimal is "too minimal". A menu concept must stay usable first.
 
 Two voices share the screen. B612 speaks for the page (titles, prose). Iosevka Term Slab in caps speaks for the machine (every bar control, keycaps). Iosevka Term Slab also sets the Stimming wordmark (Tom, 2026-11-25). B612 carries every heading: the menu headings and the toy-page headings; and the menu tagline, the toy titles and the motto under the Clock name (Tom, 2026-11-25). The Clock name is Iosevka Term Slab, as the wordmark.
-One device ties the intro and the controls together: the flash box. It is a white box with dark content cut out of it. The intro lands the logo in it. A picked control inverts into it.
+One device ties the intro and the controls together: the flash box. It is a white box with dark content cut out of it. The intro lands the logo in it. A pointed control flashes into it. A held pick wears the toy's ink, not the flash.
 
 A toy page puts play first. The stage fills the first screen. The controls sit in one bar at its foot; a small diamond at its top leads back to Stimming. Writing lives under the stage, in the annex (`shared/annex.js`, `docs/plans/annex.md`).
 
@@ -169,7 +169,8 @@ A toy page puts play first. The stage fills the first screen. The controls sit i
 - Dark only. Every colour is OKLCH.
 - The shell has no accent colour of its own. Each toy brings one (`accent` in `toys.json`).
 - One bar at the foot of the stage (Signal Stim). No boxes: words and icons stand on the stage, the words with a dark edge. White is a flash; the toy's ink is a state that holds. No hard shadows anywhere.
-- The flash box: white fill, dark ink, used for the intro logo and for every picked control.
+- The flash box: white fill, dark ink, used for the intro logo and for the hover and press beat of every control.
+- Controls: Iosevka Term Slab 800, 14 px, caps, 44 px tall (46 px on coarse pointers), 13 px side padding. Every control is a real `sg-` part from `shared/signal.css`.
 - Motion in the shell runs in steps at 30 fps, not in smooth curves.
 - No tap flash and no selection. Keyboard focus shows a ring in `--focus` on `:focus-visible` only (bean `stimming-knup`).
 
@@ -221,7 +222,7 @@ Colour that data files own.
 
 ### Neutral
 
-Tokens on `:root` in `shared/stim.css:13-24`. The bar page tokens (`--slab`, `--glass`, `--halo`, `--chip` and three shadows) sit on `.stim-bar` in `shared/stim.css`; toys read them.
+Tokens on `:root` in `shared/stim.css:13-24`. Signal Stim's control tokens (`--h`, `--pad`, `--ink`) sit on `.sg-ui` in `shared/signal.css`. The older bar page tokens (`--glass`, `--halo`, `--chip`) still sit on `.stim-bar` in `shared/stim.css`; no Signal Stim part reads `--chip`.
 
 | Token | Value | Use |
 |---|---|---|
@@ -232,7 +233,7 @@ Tokens on `:root` in `shared/stim.css:13-24`. The bar page tokens (`--slab`, `--
 | `--muted` | `oklch(0.64 0.02 275)` | Quiet text: controls at rest, links, prose. |
 | `--stage` | `oklch(0.2 0.012 270)` | Stage ground. A toy may set its own (Pop field: `var(--bg)`; Galaxy: `#000`). |
 | `--glass` | `oklch(0.13 0.012 275 / 0.86)` | A dark backing some toys read for their own panels. The bar has no backing. |
-| shadow ink (literal) | `oklch(0.05 0.01 275)` | Hard shadows and the halo. The picked shadow uses `oklch(0.07 0.01 275)`. |
+| shadow ink (literal) | `oklch(0.05 0.01 275)` | The halo and the dark edge on stage text. No hard shadows. |
 | `--sketch` | `oklch(0.52 0.025 275)` | Menu only: outline icons of planned toys (`index.html:17`, `:196-198`). |
 | `--focus` | `oklch(0.84 0.13 205)` | Defined. No visible use (see Drift and gaps). |
 | `--pick` | `oklch(0.7 0.18 320 / 0.35)` | Defined. The shell does not use it. |
@@ -258,9 +259,9 @@ Tokens on `:root` in `shared/stim.css:13-24`. The bar page tokens (`--slab`, `--
 
 ### Hierarchy
 
-No type scale exists as tokens. Each size is a literal in its rule. These are the sizes in use.
+Stage text has one role set: Text roles, below. Other sizes are literals in their rules. These are the sizes in use.
 
-- **Wordmark** (B612, mixed weights per letter, `clamp(48px, 9vw, 104px)`, line-height 1, -0.02em): the menu title (`index.html:44-50`, `:142`). In the Credits back link it is 22 px (`shared/stim.css:68`); in the way back's flash it follows `shared/signal.css`. Each letter rests white, tilted and lifted by its own amount.
+- **Wordmark** (Iosevka Term Slab since 2026-11-25, mixed weights per letter, `clamp(48px, 9vw, 104px)`, line-height 1, -0.02em): the menu title (`index.html:44-50`, `:142`). In the Credits back link it is 22 px (`shared/stim.css:68`); in the way back's flash it follows `shared/signal.css`. Each letter rests white, tilted and lifted by its own amount.
 - **Display** (B612 700, `clamp(44px, 8vw, 96px)`, 0.9, -0.04em): the toy's name above the vignette (`shared/stim.css:115`). Hidden today with its section.
 - **Intro name** (Iosevka Term Slab 800, `clamp(30px, min(9cqw, 7.5cqh), 84px)`, 1.12, 0): the title in the Signal intro (`shared/intro.css:81-84`, `:178`). It scales with the shorter side of the screen.
 - **Headline** (B612 800, `clamp(17px, 2.4vw, 22px)`, 1, -0.01em): the series name in a Wave divider (`index.html:190`), in the series colour.
@@ -269,21 +270,40 @@ No type scale exists as tokens. Each size is a literal in its rule. These are th
 - **Prose** (B612, 15 px, 1.6, `--muted`, 58ch at most): vignette paragraphs (`shared/stim.css:138`). `em` is not italic; it turns `--fg`.
 - **Label** (Iosevka Term Slab ExtraBold, 14 px, caps): all bar control text (`shared/signal.css`).
 - **Toy label** (B612 500, 13 px, 0.06em, caps): the name under each menu icon (`index.html:202`). The Series switch and the Lab link use Iosevka Term Slab at 12 px and 0.12em.
-- **Keycap**: hairline keycaps in the toy's ink, in How to play. The bar's main controls are bare glyphs; pointing fills a diamond with the flash (`shared/signal.css`).
+- **Keycap**: hairline keycaps in the toy's ink, in How to play, 22 px high (Tom, 2026-12-08). The pointer and touch rows list first, then a gap, then the rows of keycaps alone. The bar's main controls are bare glyphs; pointing fills a diamond with the flash (`shared/signal.css`).
 
 Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its translation are set in B612 (`shared/intro.css:179-181`). Their size is `--copy`, `clamp(13px, min(3.6cqw, 1.9cqh), 18px)`.
+
+### Text roles
+
+One set of type for stage text in every toy (Tom, 2026-12-06): `shared/type.css`, benched at `accesslab/roles.html`. A toy links the sheet after `stim.css` and puts roles in a `.tx` block. Every line in the block wears `--tx-halo`, never a stroke. Sizes in `em` follow `--tx-base`, `clamp(12px, 0.5rem + 0.36vw + 0.2vh, 17px)`. A toy sets `--tx-acc` for the name and the key.
+
+| Role | Class | Family and weight | Size / line | Tracking, case | Edge |
+|---|---|---|---|---|---|
+| Name | `.tx-name` | B612 700 | `--tx-name` (24 to 60 px) / 1.05 | 0.02em, caps; `--tx-acc` | halo |
+| Kind | `.tx-kind` | B612 700 | 1.07em / 1.25 | first letter capital | halo |
+| Aside | `.tx-aside` | B612 400 | 1em / 1.3 | as written; 72% | halo |
+| Label | `.tx-label` | Iosevka Term Slab 400 | 0.95em / 1.3 | first letter capital (Tom, 2026-12-06: "lets make labesl and headings iosevka"); `--tx-label-ink` | halo |
+| Value | `.tx-value` | B612 700 | 1.12em / 1.3 | tabular figures | halo |
+| Head | `.tx-head` | Iosevka Term Slab 800 | 1.07em / 1.1 | 0.04em, caps | halo |
+| Read | `.tx-read` | B612 400, the annex's face (Tom, 2026-12-06: "follow annex but retain same font size here") | `--tx-read` 15 px (14 px on a phone) / 1.6; 52ch | as written | none; a shade behind |
+| Hint | `.tx-hint` | B612 400 | 0.9em / 1.2 | `--tx-label-ink` | halo |
+| Key | `.tx-key` | Iosevka Term Slab 800 | 1em, a 1.75em hairline cap | `--tx-acc` | halo |
+| Note | `.tx-note` | B612 400 | 0.64em (9 px at least) / 1.3 | 0.03em; 42% | halo |
 
 ### Named Rules
 
 **The Two Voices Rule.** B612 is for names and writing. Iosevka Term Slab in caps is for labels and controls. Bar v2 moved every control to slab caps because round B612 pills were "off-brand" (`docs/plans/bar-v2.md`, Why 2). One exception: the intro title is Iosevka Term Slab in mixed case (Tom, 2026-11-24).
 
-**The Font Role Rule.** Font Forge tries candidates in four roles: headers and titles, body copy, labels, and info spans. Buttons take the title or label family, never the body family. Short machine labels use weight 700 or 800 and restrained tracking; variants come from size, weight and state rather than another font. Tray names follow the bar; tray titles and group names follow headings. Handel Gothic is limited to numerals and numeric punctuation, with Iosevka Term Slab for letters (Tom, 2026-12-01). Font Forge's independent Handel numbers mode can overlay those numerals on any trial pairing. A candidate reaches production only when Tom chooses it. Production self-hosts WOFF2 with only the weights in use, readable fallbacks and no runtime faux weight or width changes.
+**The Font Role Rule.** Font Forge (`accesslab/type.html`) tries candidates in two voices: Writing (`--sans`) and Machine (`--slab`). It offers curated pairs and ranks fonts by a measured match: x-height, then stroke darkness. Buttons take the title or label family, never the body family. Short machine labels use weight 700 or 800 and restrained tracking; variants come from size, weight and state rather than another font. Tray names follow the bar; tray titles and group names follow headings. Handel Gothic is limited to numerals and numeric punctuation, with Iosevka Term Slab for letters (Tom, 2026-12-01). Font Forge's independent Handel numbers mode can overlay those numerals on any trial pairing. A candidate reaches production only when Tom chooses it. Production self-hosts WOFF2 with only the weights in use, readable fallbacks and no runtime faux weight or width changes.
 
 **The Askew Mark Rule.** The wordmark's letters never sit straight. Each has its own weight, tilt (-8 to 7 degrees) and lift (-0.05 to 0.04 em), from `MARK`.
 
 ## Layout
 
-**The menu: the Clock** (`shared/menu/clock.css`, `clock.js`, `tube.js`; the default view since 2026-11-16)
+**The menu: the Signal Dial** (`shared/menu/dial.css`, `dial.ts`; the default view `./`). Its layout and rules live in `docs/menu.md`.
+
+**The menu: the Clock** (parked; `shared/menu/clock.css`, `clock.js`, `tube.js`; no longer linked from `index.html`)
 - One centred column: wordmark, tagline, clock, footer.
 - The clock is a square that takes the window height left after the wordmark, the tagline and the Re-roll: at most 660 px and 92% of the width, at least 200 px. In the Clock view the wordmark, the tagline and the gaps also scale with the window's height, so the whole clock shows with no scroll. Twelve toys stand on its hours: each tile is 19% of the square, on a ring at 40.5% from the middle. Tiles show no label; the toy in hand grows to 1.18.
 - The middle holds the words of the toy in hand: its name (B612 800, 17 to 32 px), a 22 px hairline, its motto (slab, 10.5 to 12.5 px). They are the only white in the clock. With no toy in hand the middle is empty.
@@ -334,6 +354,10 @@ The system is a hybrid, and each layer has its own device.
 
 **The No Hard Shadow Rule.** No surface wears a hard offset shadow: no control, no sheet, no icon. A soft halo is fine. Light sources (the footer glow, lamps in a toy) may glow.
 
+**The Stage Text Edge Rule (Tom, 2026-12-06: "Split by role").** Text on a stage takes one of two edges, by its role. Never both on one piece of text, never mixed inside one card.
+- **Stroke:** the Signal bar and the main menu bar only (Tom, 2026-12-06: "black outlines is ONLY for the signal bar and main menu bar"). Iosevka Term Slab caps: bar words, keycaps, tray names. A dark stroke in `--ink` under the fill (`-webkit-text-stroke` with `paint-order: stroke fill`). One width at every size: `--edge`, 3.5 px.
+- **Halo:** every other text on a stage. Names, labels, values, sentences, the card, the article, the tray's about text, the annex credit, the logo. The soft `--halo` only, no stroke.
+
 ## Shapes
 
 Two shape families exist, and they do not mix.
@@ -357,11 +381,11 @@ The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the cod
 - **Held pick:** the toy's ink as fill; its text reaches 4.5:1.
 - **Focus:** an ink bar at the control's foot. Never a ring.
 - **One control size, across the project (Tom, 2026-11-30):** a control outside the bar, such as a footer link or toggle, has the bar's own size: 44 px tall, 13 px of padding at each side.
-- **One button hover, across the project (Tom, 2026-12-01):** every button takes Signal Stim's centre-out white fill, 3 frames, 32 px height, 2 px side inset and difference-blended dark content. The main controls after `//` keep their edge-in diamond fill.
+- **One button hover, across the project (Tom, 2026-12-01):** every button takes Signal Stim's centre-out white fill, 3 frames, 32 px height, 2 px side inset and difference-blended dark content. The main controls after `//` keep their edge-in diamond fill. Tray tiles flash, then settle to a hairline border, with no blend, so their previews keep their colour (Tom, 2026-12-07; see the tray).
 - **Presence:** the bar leaves after 8 s with no input and returns on the next one.
 - **Behind it:** the stage is blurred under the bar's own box, 14 px, with no darkening and no tint (Tom, 2026-11-30). It is still no box: no fill, no border.
 
-**The Lab Voice Rule.** A workbench control that sits over a stage or a preview uses Signal Stim's own parts and sheet (`shared/signal.css`). It never gets its own box or backing; it has only the bar's own blur. It stands at the top, because the toy's bar holds the foot. A held pick wears the toy's ink. It leaves so the thing under judgement is clear, and the pointer at the top edge calls it back. Control rows on a desk page are slab caps with hairlines between rows and no box round them. First use: the Annex tab's full-screen bar (`accesslab/panels/annex.js`).
+**The Lab Voice Rule.** A workbench control that sits over a stage or a preview uses Signal Stim's own parts and sheet (`shared/signal.css`). It never gets its own box or backing; it has only the bar's own blur. It stands at the top, because the toy's bar holds the foot. A held pick wears the toy's ink. It leaves so the thing under judgement is clear, and the pointer at the top edge calls it back. Control rows on a desk page are slab caps with hairlines between rows and no box round them. Lab and desk controls are 44 px tall, as in the bar (Tom, 2026-12-06). The judging bench is the toy desk's Signal tab (`accesslab/signal.html`).
 
 ### Choice: segments, stepper, tray
 
@@ -371,7 +395,7 @@ The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the cod
 
 ### Navigation: logo and name
 
-- **Signal Stim:** one of forty small line glyphs (`shared/glyphs.js`, picked at random) floats at the stage's top; pointing plays the wordmark's wave in the open, then lands the bar's white box with its arrival beat and turns the copy to `< MAIN MENU | MUSINGS >` letter by letter (`docs/plans/bar-v3.md`, The way back).
+- **Signal Stim:** one of twenty-three small line glyphs (`shared/glyphs.js`, picked at random) floats at the stage's top; pointing plays the wordmark's wave in the open, then lands the bar's white box with its arrival beat and turns the copy to `< MAIN MENU | MUSINGS ↓` letter by letter (`docs/plans/bar-v3.md`, The way back).
 - **Brand link:** a back arrow and the mark at 22 px, on the Credits page (`shared/stim.css:54-72`). The v1 toy header is gone (2026-11-30).
 - **The wave:** each letter lifts, flashes its colour and settles, one letter every 33.333 ms, in held frames (`stim-wave`, `shared/stim.css:74-103`).
 - **Menu:** no nav bar. The Clock's only link is Credits, in its footer quips; the whole shelf (`?all`) holds a Lab link, a Clock link and a Credits link in its footer.
@@ -401,7 +425,7 @@ The shipped intro (`DEFAULT_VARIETY = 'signal'`, `shared/intro.js:110`; Tom, 202
 - **Icon:** inline SVG, the toy's own object drawn from its real frames. It stays live under the pointer: a GSAP 3.13 timeline per toy (`toys.<id> = { play, rest }`).
 - **Shared light:** `lit` is a radial white glint from the top left (0.38 to 0 opacity); `rim` is a white line that fades by the middle (0.62 to 0), 2 wide (`index.html:203-210`).
 - **Planned toy:** the same art as an outline in `--sketch`, 2 px stroke.
-- **Icon standard**: a toy has at most three icons: Current, Shaded object and Isometric block. The full standard is in `AGENTS.md`; the reference page is `icons/sheet.html`.
+- **Icon standard**: a toy has at most three icons: Current, Shaded object and Isometric block. The full standard is in `icons/AGENTS.md`; the reference page is `icons/sheet.html`.
 
 ### Series divider and switch
 
@@ -419,14 +443,15 @@ The writing under a toy: a short heading, two plain paragraphs, a small figure (
 - **Do** keep every surface dark, and write every colour in OKLCH.
 - **Do** take colour from the toy's `accent`, the series `color` or the wordmark's letters. Keep shell chrome neutral or white.
 - **Do** set bar control text in Iosevka Term Slab caps (800, 14 px, 0.06em) and writing in B612.
-- **Do** box a thing only when it is a control. Leave the logo and the toy name unboxed; they share the stage-text halo.
-- **Do** show a pick as the flash box: `--fg` fill, `--bg` text.
+- **Do** leave controls unboxed: words and icons stand on the stage with a dark edge. Reading text, the logo and the toy name share the stage-text halo (The Stage Text Edge Rule).
+- **Do** show a held pick in the toy's ink (`--acc-fill`, `--acc-on`). The white flash box is the hover and press beat only.
+- **Do** build every control from the real `sg-` parts in `shared/signal.css`, inside `.sg-ui`. Never hand-copy them.
 - **Do** build a toy page on Signal Stim: one `bar` spec to `initPage`. Bar v2 is gone (2026-11-30).
 - **Do** keep the intro logo's centre on `--origin`. Nothing moves it.
 - **Do** draw a menu icon as one bold object: one gradient body, `lit`, then a `rim` line 2 wide.
 - **Do** give every series the same thin ring in its own colour.
 - **Do** honour `prefers-reduced-motion`: the shell stops every transition and the entrance.
-- **Do** keep touch targets at 34 px or more on coarse pointers.
+- **Do** keep controls 44 px tall, and 46 px on coarse pointers.
 - **Do** let the shell measure collisions. Check 1280 px, 375 × 812 and 812 × 375.
 
 ### Don't:
@@ -451,10 +476,10 @@ Recorded as found. Nothing here is fixed.
 
 | # | Finding | Where |
 |---|---|---|
-| 1 | `AGENTS.md` says the main shelf uses skeleton v1, except Galaxy. Every toy page passes a `bar` spec; the v1 header went on 2026-11-30. | `AGENTS.md` Layout; `*/index.html` |
+| 1 | Resolved: `AGENTS.md` no longer names skeleton v1. Every toy page passes a `bar` spec; the v1 header went on 2026-11-30. | `AGENTS.md` Layout; `*/index.html` |
 | 2 | One control language is live: the Signal Stim bar. Bar v2's square slab chips and the v1 round B612 pills are gone (2026-11-30). | `shared/signal.css` |
 | 3 | The menu does not link `stim.css`. It has its own token block with other values: `--fg` 0.95 (shell 0.94), `--muted` 0.6 (shell 0.64), body 16 px / 1.3 (shell 14 px / 1.35). It has no `--surface`, `--line` or `--stage`. | `index.html:13-28` |
-| 4 | No type scale. Sizes are literals: 9, 9.5, 10, 11, 12, 13, 14, 15, 16 and 22 px, plus clamps. | both stylesheets |
+| 4 | No type scale outside stage text. Stage text has Text roles (`shared/type.css`, 2026-12-06); no toy uses them yet. Other sizes are literals: 9, 9.5, 10, 11, 12, 13, 14, 15, 16 and 22 px, plus clamps. 315 rules ask B612 for 500, 600 or 800; it ships 400 and 700. | both stylesheets; `shared/type.css` |
 | 5 | No spacing scale and no radius tokens. Radii in use: 2, 4, 5, 6, 10, 12, 14, 16, 18 and 999 px. | both stylesheets |
 | 6 | Resolved (`stimming-knup`): removed `:focus, :focus-visible { outline: none !important; }` from `shared/stim.css` and `index.html`; `:focus-visible` now renders a 2 px `--focus` ring globally while Signal Stim controls keep their ink bar (`outline: none`). | `shared/stim.css`; `index.html`; `shared/signal.css` |
 | 7 | Resolved (`stimming-knup`): global `:focus-visible` rule no longer overrides `--focus` outlines. | `index.html` |
@@ -467,10 +492,10 @@ Recorded as found. Nothing here is fixed.
 | 14 | `--stage` sits at hue 270; the other neutrals sit at 275. | `shared/stim.css:21` |
 | 15 | The shipped Signal variety sets the subtitle lift to 0 and stacks the subtitles under the translation. The code is the rule. | `shared/intro.js:92-93`, `:126-127` |
 | 16 | The content zone and the display name are styled but hidden. The zone holds fixed short sections: idea, making-of, changes, credits. | `shared/stim.css:114` |
-| 17 | The v1 (i) button went with the v1 bar on 2026-11-30. | none |
+| 17 | Resolved: the v1 (i) button went with the v1 bar on 2026-11-30. | none |
 | 18 | Dormant menu CSS: the series badge and Constellation rules stay while `SERIES_ON` is off. One 560 px media rule repeats the base size. | `index.html:122`, `:149-175` |
-| 19 | Proposals, not final: the toy accents (first set, 2026-11-09), eight of the eleven series shots, five Flemish series names. | `toys.json`; `shared/series/shots.js`; `series.json` |
-| 20 | The contrast of small control text was not measured: 9 px tags and 9.5 px section labels at 0.75 opacity. Bar v2 rule 8 asks for 4.5:1. Measured 2026-11-16 on the default stage: sheet section labels about 3.8:1 and action keycaps (0.6 opacity) about 2.8:1, both under the rule. Chip text is 5.9:1; the Lab tag is 5.4:1. | `shared/stim.css:392`, `:432`, `:453` |
+| 19 | Proposals, not final: the toy accents (first set, 2026-11-09), eight of the twelve series shots, five Flemish series names. | `toys.json`; `shared/series/shots.js`; `series.json` |
+| 20 | The contrast of small control text was not measured: 9 px tags and 9.5 px section labels at 0.75 opacity. Signal Stim asks for 4.5:1. Measured 2026-11-16 on the default stage: sheet section labels about 3.8:1 and action keycaps (0.6 opacity) about 2.8:1, both under the rule. Chip text is 5.9:1; the Lab tag is 5.4:1. | `shared/stim.css:392`, `:432`, `:453` |
 | 21 | The Creative North Star has no name. The playbook asks the owner for it; Tom has not set one. Colours keep the code's token names. | this file |
 | 22 | Prism and Canal at dusk still draw their own hard shadows from `--hard` and `--lift`; each moves in its own chat. The stage corner logo and name were removed with Bar v2 (`stimming-9x7u`, scrapping `stimming-jmnh`); Signal Stim's way-back (`.sg-home`) carries its own dark stroke casing. | `AGENTS.md`; `docs/plans/bar-v3.md`; `shared/signal.css` |
 | 23 | The tonal ramps in `.impeccable/design.json` are made for the panel. They are not project tokens. | `.impeccable/design.json` |
@@ -522,11 +547,14 @@ Tom's rulings on the rows above, by date. A row with no ruling is still open.
 | 2026-11-30 | Tom: Bar v3's style is renamed "Signal Stim" across the project. The rename covers names in the docs and code comments; file names (`shared/signal.*`) and `sg-` classes stay. Old reviews and plans keep the old name as history. | |
 | 2026-11-30 | Tom: no outlines on the bar's buttons; "if anything, the diamond will make a return". The main controls are bare glyphs, About sits on a filled diamond, and the flash fills a diamond. The annex fleuron matches the way back's glyph. MUSINGS walks to the annex at the About key's pace. | |
 | 2026-12-02 | Tom: "from now on page 2 of help is all caps (keycap labels)" and approves typography unification (`stimming-as4a`): one `shared/fonts/fonts.css` sheet for B612 and Iosevka Term Slab, canonical `--sans` and `--slab` tokens on `:root`, no global heading `!important` override, B612 weights snapped to 400 and 700, and three tracking stops (`0.06em`, `0.14em`, `-0.02em`). | 11 |
+| 2026-12-06 | Tom: "Split by role" for text edges on the stage, after the Star Chart card read like a game UI ("drop shadow on the isoevka in star facts and thin black outline for the body font"). Iosevka control and label caps take the stroke; B612 reading text takes the halo (The Stage Text Edge Rule). | |
+| 2026-12-06 | Tom: "no black outlines for any of this text -- black outlines is ONLY for the signal bar and main menu bar". Star Chart's card and article lose the name's stroke and wear the halo; the card and article share one type set, the name in B612 700 caps. | |
+| 2026-12-06 | Tom: "we need reusable font and text components EVERYWHERE". Ten Text roles go to `shared/type.css` (`stimming-bard`). The label is B612 400 with a capital first letter (Tom: "B612, first cap"). Later that day Tom moves labels to Iosevka Term Slab and reading text to B612 at 15 px; heads stay Slab 800 caps. | 4 |
 
 Effect of the 2026-11-16 ruling (Claude's reading; Tom has not confirmed it):
-- The seven bar rows wait for the redo. No one fixes them on the present bars.
-- Rows 6, 17 and 20 become requirements of the redo: a keyboard focus mark, 34 px touch targets, 4.5:1 text.
-- No bar value (chip height, label sizes, the 2 px slab radius, corner insets) becomes a scale token before the redo.
+- The redo is Signal Stim, the one bar since 2026-11-30.
+- Rows 6, 17 and 20 became its requirements: a keyboard focus mark, 44 px controls (46 px on touch), 4.5:1 text.
+- Signal Stim's sizes live on `.sg-ui` in `shared/signal.css`; the old chip values are not tokens.
 
 ### Tray (Signal Stim)
 
@@ -535,8 +563,10 @@ One ribbon of tiles, group by group, on a band of soft glass. Star Chart's star 
 - **Glass:** only a band 70 px above the ribbon; its top 70 px fade in. The stage stays in view.
 - **Place:** bottom `calc(var(--pad) + var(--barh) + 14px)`, centred, 980 px wide at most.
 - **Tile:** a preview slot (an SVG glyph, a webp flipbook or a canvas swatch) over the name in Iosevka caps. Group names in B612 caps.
+- **Slots** (Tom, 2026-12-07): two fixed sizes, main and child, every slot of a kind the same width. Three fixed steps: main 112, 96, 80 px wide (wells 96, 84, 68); child 84, 76, 64 px (wells 68, 60, 52); at over 1100 px, 641 to 1100 px, and 640 px or less. The preview keeps its relative size inside the well. The name stays on one line; a long name ends in an ellipsis, and the heading shows it whole.
 - **Picked:** the name is a full-width tab at the frame's foot, on `--acc-fill`, text `--acc-on` (Tom, 2026-11-28). Never a literal colour.
-- **Hover:** the white flash box opens outward from the centre. **Focus:** an ink bar at the name's foot, never a ring.
+- **Hover:** the white flash box opens outward from the centre in 3 frames, holds 2, then lets go to a hairline border that stays while the pointer rests. It sits behind the preview and the name, with no difference blend, so a colour preview never turns negative; the name takes dark ink for the flash beat (Tom, 2026-12-07). Reduced motion: the border at once. **Focus:** an ink bar at the name's foot, never a ring.
 - **Groups, ends:** a wider gap parts the groups. Page arrows and edge fades show only where more lies.
 - **Motion:** one spring for the wheel, a drag and its throw, touch, keys and arrows. Every move settles on a tile.
-- **Keys:** caught at the window while open. **Beats:** lands in 5 frames, leaves in 2.
+- **Keys:** caught at the window while open. **Beats:** the flash beat, as a sheet: the white box lands from the tray's foot in 5 frames and folds away in 2; a pick flashes its tile first (Tom, 2026-12-07). Stepped at 30 fps from JS, never a CSS keyframe. Every tray gets it from the shared tray: no toy sets it.
+- **Children:** a row of pips under the parent's name, one per child; pressing it opens the children inline, with the same flash beat.

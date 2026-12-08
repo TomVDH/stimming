@@ -22,6 +22,9 @@ const RHO_C = 1.2 * 0.9;
 const G = 9.8;
 // A gust front crosses the face at a real wind speed.
 const GUST_SPEED = 9, GUST_LIFE = 4.5, GUST_MAX = 4;
+// Near a tube line the sheet stays in front of the tube.
+// CLEAR is over one point spacing, so no link spans a tube behind it.
+const CLEAR = 0.36, FREE = 0.9, DEEP = 0.3;
 
 export function makeTarp() {
   const n = COLS * ROWS, dx = WIDE / (COLS - 1), dy = LIFT / PL;
@@ -33,18 +36,14 @@ export function makeTarp() {
     px: new Float32Array(n), py: new Float32Array(n), pz: new Float32Array(n),
     ax: new Float32Array(n), ay: new Float32Array(n), az: new Float32Array(n),
     inv: new Float32Array(n).fill(1),
-    // 1 marks a point that lies on a tube.
-    tube: new Uint8Array(n),
     gusts: [],
   };
   for (let i = 0; i < ROWS; i++) for (let j = 0; j < COLS; j++) {
     const p = i * COLS + j;
     s.x[p] = s.px[p] = j * dx - WIDE / 2;
     s.y[p] = s.py[p] = TOP - i * dy;
-    const onStd = j % PB === 0, onLedger = i % PL === 0 && i <= LIFTS * PL;
-    if (onStd || onLedger) s.tube[p] = 1;
     // Ties hold the sheet at each tube crossing.
-    if (onStd && onLedger) s.inv[p] = 0;
+    if (j % PB === 0 && i % PL === 0 && i <= LIFTS * PL) s.inv[p] = 0;
   }
   const A = [], B = [], R = [], K = [];
   const link = (a, b, k) => { A.push(a); B.push(b); R.push(Math.hypot(s.x[a] - s.x[b], s.y[a] - s.y[b]) * SLACK); K.push(k); };
@@ -143,8 +142,17 @@ function integrate(s) {
   }
 }
 
+// The deepest a point may go: 0 near a tube, the wall's depth far off.
+function floorAt(x, y) {
+  const u = (x + WIDE / 2) / BAY;
+  const ds = Math.abs(u - Math.min(BAYS, Math.max(0, Math.round(u)))) * BAY;
+  const dl = Math.abs(y - Math.min(LIFTS + 1, Math.max(1, Math.round(y / LIFT))) * LIFT);
+  const t = Math.min(1, Math.max(0, (Math.min(ds, dl) - CLEAR) / (FREE - CLEAR)));
+  return -DEEP * t * t * (3 - 2 * t);
+}
+
 function solve(s) {
-  const { x, y, z, inv, a: A, b: B, rest: R, k: K, tube } = s;
+  const { x, y, z, inv, a: A, b: B, rest: R, k: K } = s;
   for (let it = 0; it < ITER; it++) {
     for (let i = 0, m = A.length; i < m; i++) {
       const a = A[i], b = B[i], wa = inv[a], wb = inv[b], ws = wa + wb;
@@ -159,7 +167,7 @@ function solve(s) {
     }
     // The tubes stop the sheet; the wall stops it between them.
     for (let p = 0; p < s.n; p++) {
-      const lo = tube[p] ? 0 : -0.3;
+      const lo = floorAt(x[p], y[p]);
       if (z[p] < lo) z[p] = lo;
     }
   }

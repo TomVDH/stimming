@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: high
 created_at: 2026-11-26T22:23:50Z
-updated_at: 2026-12-04T14:10:00Z
+updated_at: 2026-12-05T20:15:00Z
 parent: stimming-51dy
 ---
 
@@ -20,3 +20,5 @@ Checklist:
 - [ ] Decide with Tom whether Lab toys (number: null in toys.json) stay deployable behind the celestible Lab gate or get stripped/obfuscated in prod
 - [ ] Remove/disable non-public query backdoors (?dev, ?lab bypass, ?m=<parked>) in prod menu build
 - [ ] Verify _site tree contains only public main-shelf pages, credits/, shared/, and required JSON/assets
+
+Bean audit, 2026-12-05: takes in stimming-z9je (skip probe, spike and workbench pages in the build).

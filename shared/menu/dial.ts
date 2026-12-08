@@ -1,13 +1,13 @@
 import { UI_FPS } from '../ui-motion.js';
 import type { MenuToy, ToyData, SeriesData, GradientStop } from './types.js';
 import { menuLoading, fontsReady, firstWiggle } from './loading.js';
-import { SHOWCASE_IDS, createRerollLimiter } from './controls.js';
+import { SHOWCASE_IDS, SPACE_TRIO_IDS, spaceTrioOpen, spaceTrioDue, createRerollLimiter } from './controls.js';
 // Signal Dial: the production Stimmings main menu.
 // Default view: twelve toys on a circular dial over an unblurred WebGL2 CRT, with top-left
 // interactive Stimmings wordmark + subtle OKLCH mesh, bottom convex OKLab rainbow cloud,
 // and a full-viewport All Toys page (with password-gated Lab under Signal/CRT styling).
-// The visitor's reduced motion choice applies before the menu reads motion.
-import { motionToggle } from '../motion.js';
+// The Access switch's reduced motion applies before the menu reads motion.
+import { accessToggle } from '../motion.js';
 import { TRI_VS, program, linked, tri, target, free, bind, onContextLoss } from '../gl.js';
 import { injectSprite, flagsHTML, glyph, inkOf } from '../access.js';
 import { shotIcon } from '../series/shots.js';
@@ -16,6 +16,8 @@ const MENU_FPS = UI_FPS;
 const MENU_STEP = 1000 / MENU_FPS;
 const LAB_PASS = 'celestible';
 const HEX_PREVIEW_KEYS = ['eastvan', 'goo', 'science', 'maths', 'dark'];
+// These series open as tabs in All Toys (Tom, 2026-12-06).
+const OPEN_SERIES = ['outthere'];
 const root = document.documentElement;
 const initView = root.dataset.view;
 const urlParams = new URLSearchParams(location.search);
@@ -627,12 +629,15 @@ async function makeCRT(host: HTMLElement) {
         }
     }
     
+    // A still that fails to load is asked for once only.
+    const missingStills: Set<string> = new Set();
     function preloadStill(url: string) {
-        if (stillCache.has(url))
+        if (stillCache.has(url) || missingStills.has(url))
             return;
         const im = new Image();
         im.decoding = 'async';
         im.onload = () => cacheStill(url, im);
+        im.onerror = () => missingStills.add(url);
         im.src = url;
     }
     // Loop videos held in memory as blob URLs, keyed by file URL.
@@ -844,6 +849,10 @@ async function makeCRT(host: HTMLElement) {
         aimBlendTo = 1;
         sleeping = false;
         dropVideo();
+        if (missingStills.has(url)) {
+            setStandby(true);
+            return;
+        }
         const cached = stillCache.get(url);
         if (cached && cached.complete && cached.naturalWidth > 0) {
             cacheStill(url, cached);
@@ -853,6 +862,8 @@ async function makeCRT(host: HTMLElement) {
         const im = new Image();
         im.decoding = 'async';
         im.onload = () => { cacheStill(url, im); commitImage(im, url, loopUrl); };
+        // A toy with no still shows standby grain, not the last picture.
+        im.onerror = () => { missingStills.add(url); if (url === src) setStandby(true); };
         im.src = url;
     }
     
@@ -1392,6 +1403,23 @@ async function boot() {
     if (ALL.length < SIZE)
         return fail();
     const byId = Object.fromEntries(CATALOGUE.map(t => [t.id, t]));
+    // The Out there trio can share a deal while its window is open.
+    // A Lab member deals from its Lab tile.
+    const TRIO: MenuToy[] = [];
+    for (const id of spaceTrioOpen(new Date()) ? SPACE_TRIO_IDS : []) {
+        const t = toysData[id];
+        const tile = liveTiles.get(id) ?? labTiles.get(id);
+        if (!t || !tile)
+            continue;
+        liveTiles.set(id, tile);
+        byId[id] ??= { id, ...t, href: tile.getAttribute('href') || `${id}/index.html`, emblemUrl: t.emblem ? rootUrl(t.emblem) : '', ink: inkOf(t.accent || '') };
+        TRIO.push(byId[id]);
+    }
+    // Main-shelf toys come first by number, then Lab toys by name.
+    const seriesToys = (k: string): MenuToy[] => [
+        ...CATALOGUE.filter(t => t.series === k),
+        ...LAB.filter(t => t.series === k).sort((a, b) => a.name.localeCompare(b.name)),
+    ];
     // The chance a toy is dealt when its turn comes, by tier (Tom, 2026-11-30).
     // A and B lead; C and untiered toys come less; S comes least.
     const TIER_ODDS = { S: 0.33, A: 1, B: 1, C: 0.35 };
@@ -1438,6 +1466,7 @@ async function boot() {
         <div class="sm-dial-mid" id="sm-dial-mid">
           <div class="sm-dial-frost" aria-hidden="true"></div>
           <div class="sm-copy" id="sm-copy">
+            <p class="sm-ser-tag" id="sm-ser-tag" hidden></p>
             <p class="sm-stage-tag" id="sm-stage-tag" hidden></p>
             <div class="sm-title-box"><h1 class="sm-title" id="sm-title"></h1></div>
             <p class="sm-motto" id="sm-motto"></p>
@@ -1468,7 +1497,7 @@ async function boot() {
           <a class="w sm-attr" href="${rootUrl('credits/')}">Attributions</a>
         </div>
       </div>
-      <div class="bar sm-foot-meta sm-foot-motion"><button class="w sm-attr" type="button" data-motion>Reduced motion</button></div>
+      <div class="bar sm-foot-meta sm-foot-motion"><button class="w sm-attr" type="button" data-access>Access</button></div>
     </footer>
 
     <section class="sm-sheet" id="sm-sheet" hidden aria-label="All toys">
@@ -1490,10 +1519,10 @@ async function boot() {
         document.getElementById('sm-brand')?.prepend(liveTitleEl);
     if (onnoEl)
         document.getElementById('sm-sig-mark')?.append(onnoEl);
-    // The site's reduced motion toggle (Tom, 2026-11-30).
-    const motionBtn =  document.querySelector('.sm-foot [data-motion]') as HTMLButtonElement | null;
-    if (motionBtn)
-        motionToggle(motionBtn);
+    // The site's Access switch (Tom, 2026-12-06).
+    const accessBtn =  document.querySelector('.sm-foot [data-access]') as HTMLButtonElement | null;
+    if (accessBtn)
+        accessToggle(accessBtn);
     const dialWrap =  document.getElementById('sm-dial-wrap') as HTMLElement;
     const handNeedle =  document.getElementById('sm-hand') as HTMLElement;
     const deckEl =  document.getElementById('sm-deck') as HTMLElement;
@@ -1511,6 +1540,7 @@ async function boot() {
     const titleBoxEl =  app.querySelector('.sm-title-box') as HTMLElement;
     const titleEl =  document.getElementById('sm-title') as HTMLElement;
     const mottoEl =  document.getElementById('sm-motto') as HTMLElement;
+    const serTag =  document.getElementById('sm-ser-tag') as HTMLElement;
     const accEl =  document.getElementById('sm-acc') as HTMLElement;
     const sndEl =  document.getElementById('sm-snd') as HTMLElement;
     const openLink =  app.querySelector('[data-open]') as HTMLAnchorElement;
@@ -1565,6 +1595,8 @@ async function boot() {
     } return b; };
      let queue: MenuToy[] = [];
      let hand: MenuToy[] = [];
+    // A trio deal shows its members with no rare glow.
+     let trioHand: Set<MenuToy> = new Set();
      let active: MenuToy | null = null;
     let sheetOpen = false, seriesFilter = initView === 'lab' ? 'lab' : 'all', dwellTimer = 0;
     let isStandby = false, idleTimer = 0, sleepTimer = 0, leaveTimer = 0, pointerSelection = false;
@@ -1610,7 +1642,7 @@ async function boot() {
         fl.innerHTML = alignedFlashHTML(toy);
         cell.append(live, fl);
         // A rare or mini-rare toy shows a soft glow in its ink for 3 s (Tom, 2026-11-30).
-        if (isRare(toy) || isMini(toy)) {
+        if ((isRare(toy) || isMini(toy)) && !trioHand.has(toy)) {
             const glow = Object.assign(document.createElement('div'), { className: 'sm-rare' });
             glow.setAttribute('aria-hidden', 'true');
             glow.addEventListener('animationend', () => glow.remove(), { once: true });
@@ -1781,6 +1813,14 @@ async function boot() {
             const stageTag =  document.getElementById('sm-stage-tag') as HTMLElement;
             stageTag.textContent = toy.stage || '';
             stageTag.hidden = !toy.stage;
+            // An open series names itself over the title (Tom, 2026-12-06).
+            const ser = OPEN_SERIES.includes(toy.series) ? seriesData[toy.series] : null;
+            serTag.hidden = !ser;
+            if (ser) {
+                serTag.style.setProperty('--c', ser.color);
+                serTag.innerHTML = `<span class="sm-hex-chip" aria-hidden="true">${ser.icon ? shotIcon(toy.series, ser.icon, { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c: ser.color }) : ''}</span><span></span>`;
+                (serTag.lastElementChild as HTMLElement).textContent = ser.name;
+            }
             titleEl.textContent = toy.name;
             fitTitle(toy.id);
             if (!immediate && !still.matches) {
@@ -1810,13 +1850,17 @@ async function boot() {
         const next: MenuToy[] = [];
         if (pinId && byId[pinId])
             next.push(byId[pinId]);
+        // A due deal holds the whole trio, each at a random slot.
+        const trioDue = TRIO.length === SPACE_TRIO_IDS.length && spaceTrioDue(new Date(), Math.random());
+        const trio = trioDue ? TRIO.filter(t => !next.includes(t)) : [];
+        trioHand = new Set(trioDue ? TRIO : []);
         // A rare and a mini-rare each win a slot by chance, drawn by tier odds.
         const rares: MenuToy[] = [];
-        
+
         const drawApart = (kind: (t: MenuToy) => boolean, chance: number) => {
             if (Math.random() >= chance || next.some(kind))
                 return;
-            const pool = ALL.filter(t => kind(t) && !next.includes(t));
+            const pool = ALL.filter(t => kind(t) && !next.includes(t) && !trio.includes(t));
             for (let tries = 0; pool.length && tries < 200; tries++) {
                 const r = pool[Math.floor(Math.random() * pool.length)];
                 if (Math.random() <= oddsOf(r)) {
@@ -1827,7 +1871,7 @@ async function boot() {
         };
         drawApart(isRare, RARE_HAND);
         drawApart(isMini, MINI_HAND);
-        while (next.length < SIZE - rares.length) {
+        while (next.length < SIZE - rares.length - trio.length) {
             if (!queue.length) {
                 let seen = [];
                 try {
@@ -1841,7 +1885,7 @@ async function boot() {
                 ];
             }
             const pick = queue.shift();
-            if (!pick || isRare(pick) || isMini(pick))
+            if (!pick || isRare(pick) || isMini(pick) || trio.includes(pick))
                 continue;
             // A toy that loses its roll sits out this line.
             if (Math.random() > oddsOf(pick))
@@ -1850,7 +1894,7 @@ async function boot() {
                 next.push(pick);
         }
         const first = pinId && byId[pinId] ? 1 : 0;
-        for (const r of rares)
+        for (const r of [...rares, ...trio])
             next.splice(first + Math.floor(Math.random() * (next.length - first + 1)), 0, r);
         hand = next;
         try {
@@ -1969,9 +2013,18 @@ async function boot() {
     }
     function renderSheet() {
         clearSheetTiles();
+        const seriesTabs = OPEN_SERIES.map(k => {
+            const s = seriesData[k];
+            const n = s ? seriesToys(k).length : 0;
+            if (!n)
+                return '';
+            const hex = s.icon ? `<span class="sm-hex-chip" aria-hidden="true">${shotIcon(k, s.icon, { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c: s.color })}</span>` : '';
+            return `<button type="button" class="w sm-ser-tab" data-ser="${k}" aria-pressed="${seriesFilter === k}">${hex}<span>${s.name} ${n}</span></button>`;
+        }).join('');
         sheetHd.innerHTML = `<button type="button" class="w" data-ser="all" aria-pressed="${seriesFilter === 'all'}">All ${CATALOGUE.length}</button>`
             + `<span class="sl">/</span>`
-            + `<span class="sm-series-soon" aria-disabled="true"><span class="sm-hex-stack" aria-hidden="true">${getHexStackHTML()}</span><span>Series coming soon</span></span>`
+            + seriesTabs
+            + `<span class="sm-series-soon" aria-disabled="true"><span class="sm-hex-stack" aria-hidden="true">${getHexStackHTML()}</span><span>More series soon</span></span>`
             + `<span class="sl sm-div">|</span>`
             + `<button type="button" class="w" data-ser="lab" aria-pressed="${seriesFilter === 'lab'}">Lab${labUnlocked ? ` ${LAB.length}` : ''}</button>`;
         if (seriesFilter === 'lab' && !labUnlocked) {
@@ -2046,6 +2099,11 @@ async function boot() {
             }
             sheetGrid.append(frag);
             mountSheetObserver(labTiles);
+        }
+        else if (OPEN_SERIES.includes(seriesFilter)) {
+            seriesToys(seriesFilter).forEach(t => frag.append(makeSheetCard(t)));
+            sheetGrid.append(frag);
+            mountSheetObserver(new Map([...liveTiles, ...labTiles]));
         }
         else {
             CATALOGUE.forEach(t => frag.append(makeSheetCard(t)));

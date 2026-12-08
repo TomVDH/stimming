@@ -3,7 +3,9 @@
 Reads raw/grid.npz and raw/osm/buildings (osm.py). Each record: s along the line (u16, steps of bs metres), t out from it (u16, decimetres),
 across and along the ridge (quarter metres), height (quarter metres, 0 unknown), ridge heading (0 to pi in 256 steps).
 The city round the terminus keeps its bigger blocks; elsewhere a share survives, so the land leads.
-config.buildings: {city: route metres the terminus city reaches (5500), target: most records kept (15000)}.
+config.buildings: {city: route metres the terminus city reaches (5500), target: most records kept (15000),
+cities: more cities along the line, [from, to, most kept] in route metres}.
+A city's extra blocks follow the line's records; route.json gains cities ([from, to] each) and cityAt (their first record).
 """
 import json, math, random
 import numpy as np
@@ -88,7 +90,20 @@ if p.sum() > target: p *= target / p.sum()
 random.seed(7)
 keep = np.array([random.random() < q for q in p])
 print('kept', int(keep.sum()), 'in the city', int((keep & (s < city)).sum()), 'with height', int((keep & (H > 0)).sum()), 'median err', round(float(np.median(err[ok])), 2))
-k = np.nonzero(keep)[0]
+# Each city along the line keeps its bigger blocks, as the terminus city does, up to its own budget.
+# Its extra blocks draw from their own stream and follow the line's records.
+# So every earlier record stays as it was.
+cities = B.get('cities', [])
+extra = np.zeros(len(s), bool)
+rc = random.Random(11)
+for a, b, most in cities:
+    inc = ok & (s >= a) & (s < b)
+    pc = np.where(area > 120, 0.75, 0.2) * (t >= 45) * (inc & ~keep)
+    room = max(most - int((keep & inc).sum()), 0)
+    if pc.sum() > room: pc *= room / pc.sum()
+    extra |= np.array([rc.random() < q for q in pc])
+    print(f'city {a / 1000:.1f} to {b / 1000:.1f} km: {int((keep & inc).sum())} kept, {int((extra & inc).sum())} more')
+k = np.concatenate([np.nonzero(keep)[0], np.nonzero(extra)[0]])
 bs = math.ceil(L / 65535 * 20) / 20
 rec = np.zeros((len(k), 8), np.uint8)
 su = np.clip(np.round(s[k] / bs), 0, 65535).astype(np.uint16)
@@ -100,5 +115,7 @@ rec[:, 6] = np.clip(np.round(H[k] * 4), 0, 255)
 rec[:, 7] = np.clip(np.round(yaw[k] / np.pi * 256), 0, 255)
 rec.tofile(toy / 'buildings.bin')
 meta = json.loads((toy / 'route.json').read_text()); meta['bs'] = bs
+if cities: meta['cities'] = [[a, b] for a, b, _ in cities]; meta['cityAt'] = int(keep.sum())
+else: meta.pop('cities', None); meta.pop('cityAt', None)
 (toy / 'route.json').write_text(json.dumps(meta, ensure_ascii=False))
 print(f'buildings.bin {rec.nbytes / 1e6:.2f} MB, step {bs} m')

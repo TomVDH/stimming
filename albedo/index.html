@@ -10,13 +10,15 @@
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
 <style>
-/* Albedo: a white megacity skyline. A still placeholder until the build. */
+/* Albedo: a white megacity in the day sun. */
 :root { --stage: oklch(0.84 0.04 232); }
-.stage--albedo {
-  background: linear-gradient(oklch(0.72 0.08 236), oklch(0.9 0.03 228) 62%, oklch(0.96 0.01 220));
-  overflow: hidden;
+.stage--albedo { background: var(--stage); overflow: hidden; }
+.stage--albedo canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  opacity: 0; transition: opacity 0.9s ease;
 }
-.stage--albedo svg { position: absolute; inset: auto 0 0 0; width: 100%; height: 78%; display: block; }
+.stage--albedo canvas.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .stage--albedo canvas { transition: none; } }
 </style>
 </head>
 <body>
@@ -26,8 +28,8 @@
 
 <div class="wrap">
   <main>
-    <div class="stage stage--albedo" id="stage" tabindex="0" role="img" aria-label="A dense skyline of white towers under a pale blue sky. One tall spire carries a coral stripe.">
-      <svg id="city" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <div class="stage stage--albedo" id="stage" tabindex="0" role="img" aria-label="A dense city of white towers in the day sun, seen from a high roof. The skyline rises to the right and fades into a pale blue haze.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
   <section class="about" aria-labelledby="toy-name">
@@ -47,40 +49,6 @@
   }
 }
 </script>
-<script type="module">
-import { initPage, stage as mark, pageReady } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-
-playIntro({ ready: pageReady(9000) });
-mark('build');
-initPage({ id: 'albedo', silent: true, bar: { keys: [], help: [] } });
-
-// Three rows of white slabs, far to near; a fixed seed keeps the city the same.
-const svg = document.getElementById('city');
-let seed = 7;
-const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-const ROWS = [
-  { fill: 'oklch(0.86 0.03 236)', h: [40, 330], w: [40, 80], band: 0.1 },
-  { fill: 'oklch(0.93 0.018 234)', h: [160, 440], w: [50, 100], band: 0.16 },
-  { fill: 'oklch(0.985 0.006 230)', h: [300, 560], w: [70, 130], band: 0.22 },
-];
-let out = '';
-for (const row of ROWS) {
-  for (let x = -40; x < 1640;) {
-    const w = row.w[0] + rnd() * (row.w[1] - row.w[0]);
-    // Towers rise towards the centre, so the skyline sweeps up.
-    const lift = 1 - Math.abs(x + w / 2 - 800) / 900;
-    const top = row.h[1] - (row.h[1] - row.h[0]) * (0.25 + 0.75 * lift) * (0.6 + 0.4 * rnd());
-    const cut = (rnd() - 0.5) * 30;
-    out += `<path d="M${x.toFixed(1)} ${(top + Math.max(0, cut)).toFixed(1)}L${(x + w).toFixed(1)} ${(top + Math.max(0, -cut)).toFixed(1)}L${(x + w).toFixed(1)} 700L${x.toFixed(1)} 700Z" fill="${row.fill}"/>`;
-    for (let y = top + 34; y < 690; y += 26) out += `<path d="M${(x + 6).toFixed(1)} ${y.toFixed(1)}H${(x + w - 6).toFixed(1)}" stroke="oklch(0.6 0.05 245)" stroke-opacity="${row.band}" stroke-width="5"/>`;
-    x += w + 4 + rnd() * 10;
-  }
-}
-// The spire, with its coral stripe.
-out += '<path d="M770 40L830 0V700H770Z" fill="oklch(0.995 0.004 230)"/><path d="M796 70H806V660H796Z" fill="oklch(0.7 0.17 32)"/>';
-svg.innerHTML = out;
-mark('first-frame');
-</script>
+<script type="module" src="./dist/main.js"></script>
 </body>
 </html>

@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Field: Filmic Villeneuvian Icons Preview</title>
+<style>
+  :root {
+    --bg: oklch(0.055 0.006 265);
+    --panel: oklch(0.09 0.008 265);
+    --panel-2: oklch(0.125 0.01 265);
+    --border: oklch(0.2 0.012 265);
+    --ink: oklch(0.93 0.008 75);
+    --muted: oklch(0.6 0.012 260);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 32px 28px 80px;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 34px;
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13.5px;
+    max-width: 820px;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--ink);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease;
+  }
+  .btn:hover { background: var(--panel-2); }
+  .btn[aria-pressed="true"] {
+    background: oklch(0.22 0.03 260);
+    border-color: oklch(0.55 0.08 260);
+  }
+  section { margin-bottom: 42px; }
+  .sec-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0 0 16px;
+  }
+  .sec-head h2 {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+  .sec-head span {
+    font-size: 12px;
+    color: oklch(0.46 0.01 260);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 18px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transition: border-color 180ms ease;
+  }
+  .card:hover {
+    border-color: color-mix(in oklch, var(--c), var(--border) 55%);
+  }
+  .card-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .world-name {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .world-meta {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .stage-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: center;
+    gap: 14px;
+    background: radial-gradient(circle at 42% 40%, oklch(0.095 0.01 265), oklch(0.038 0.004 265) 78%);
+    border: 1px solid oklch(0.16 0.008 265);
+    border-radius: 12px;
+    padding: 18px 14px;
+    min-height: 188px;
+  }
+  .show-compare .stage-row {
+    grid-template-columns: 1fr auto;
+  }
+  .hero-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .hero-box svg {
+    width: 156px;
+    height: 156px;
+    display: block;
+    overflow: visible;
+  }
+  .compare-col {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding-left: 14px;
+    border-left: 1px solid oklch(0.18 0.008 265);
+  }
+  .show-compare .compare-col { display: flex; }
+  .compare-label {
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .cur-glyph svg {
+    width: 40px;
+    height: 40px;
+    color: var(--c);
+    display: block;
+  }
+  .scales-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .tray-sim {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: oklch(0.068 0.006 265);
+    border: 1px solid color-mix(in oklch, var(--c), transparent 76%);
+  }
+  .tray-sim svg {
+    width: 52px;
+    height: 52px;
+    display: block;
+    overflow: visible;
+  }
+  .tray-sim .t-label {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .bar-sim {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: oklch(0.12 0.008 265);
+    border: 1px solid oklch(0.24 0.01 265);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .bar-sim svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+    overflow: visible;
+    flex: none;
+  }
+  .note {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Deep Field: High-Fidelity Galactic Drawings</h1>
+      <p class="sub">All 9 galaxies and large-scale structures on a 128x128 grid in the Deep Field menu-icon language: logarithmic spiral geometry, foreground dust-lane occlusion, H-II starburst knots, relativistic jets, and cosmic-web filaments.</p>
+    </div>
+    <div class="controls">
+      <button class="btn" id="toggle-compare" aria-pressed="false">Compare current 24px mono</button>
+    </div>
+  </header>
+
+  <main id="sheet"></main>
+</div>
+
+<script>
+const OBJECTS = [
+  { id: 'milkyway', name: 'Milky Way', group: 'Spirals', colour: 'oklch(0.86 0.06 80)', note: 'Tilted barred spiral: warm golden central bar, 4 logarithmic arms, dust lanes & rose H-II knots' },
+  { id: 'm31', name: 'Andromeda', group: 'Spirals', colour: 'oklch(0.86 0.05 60)', note: 'Inclined giant spiral disk cut by dark dust rings, blazing bulge, plus M32 & M110 companions' },
+  { id: 'm101', name: 'Pinwheel', group: 'Spirals', colour: 'oklch(0.84 0.06 250)', note: 'Face-on asymmetric grand-design spiral with 5 sapphire arms & bright H-II star-forming complexes' },
+  { id: 'm87', name: 'M87', group: 'Ellipticals and lenticulars', colour: 'oklch(0.88 0.05 75)', note: 'Golden supergiant elliptical halo, globular cluster swarm, AGN core & knotted blue relativistic jet' },
+  { id: 'ic1101', name: 'IC 1101', group: 'Ellipticals and lenticulars', colour: 'oklch(0.86 0.07 85)', note: 'Colossal cD golden-amber stellar envelope dwarfing faint companion galaxies inside its halo' },
+  { id: 'hoag', name: "Hoag's Object", group: 'Odd shapes', colour: 'oklch(0.84 0.07 240)', note: 'Ancient golden spherical core, empty dark gap, and detached jewel-blue starburst ring' },
+  { id: 'cartwheel', name: 'Cartwheel', group: 'Odd shapes', colour: 'oklch(0.84 0.07 300)', note: 'Collisional shockwave outer ring, dusty golden inner ring, and curved gossamer spoke filaments' },
+  { id: 'sombrero', name: 'Sombrero', group: 'Odd shapes', colour: 'oklch(0.84 0.08 70)', note: 'Luminous ivory-amber halo & bulge bisected cleanly by a razor-sharp opaque equatorial dust lane' },
+  { id: 'web', name: 'Cosmic web', group: 'The largest and farthest', colour: 'oklch(0.8 0.08 280)', note: 'Intergalactic filamentary skeleton spanning cavernous dark voids & glowing supercluster nodes' },
+];
+
+// Current 24x24 line glyphs from deepfield/src/ui/bar.ts
+const CUR_GLYPH = {
+  milkyway: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 12c0-2 2.6-3 4.3-1.6 2.3 1.9 1 6-2.3 7.1-4.6 1.6-8.6-2.3-7.6-6.6C7.5 6 13.6 3.6 18 6.4"/><path d="M12 12c0 2-2.6 3-4.3 1.6-2.3-1.9-1-6 2.3-7.1 4.6-1.6 8.6 2.3 7.6 6.6C16.5 18 10.4 20.4 6 17.6"/></g><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>',
+  m31: '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(52 12 12)"><ellipse cx="12" cy="12" rx="10.5" ry="3.2" fill="currentColor" opacity="0.35"/><ellipse cx="12" cy="12" rx="7" ry="2" fill="none" stroke="currentColor" stroke-width="1.3"/><ellipse cx="12" cy="12" rx="2.6" ry="1.6" fill="currentColor"/></g></svg>',
+  m101: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M12 12c1.6-1.4 4.2-.6 4.8 1.6.8 3-2 6-5.6 6.2"/><path d="M12 12c-1.6 1.4-4.2.6-4.8-1.6-.8-3 2-6 5.6-6.2"/><path d="M12 12c1.4 1.6.6 4.2-1.6 4.8-3.2.9-6.8-1.4-7.6-4.6"/><path d="M12 12c-1.4-1.6-.6-4.2 1.6-4.8 3.4-.9 7.4 1.6 8 5.8"/></g><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>',
+  m87: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="12" r="7.5" fill="currentColor" opacity="0.25"/><circle cx="11" cy="12" r="4" fill="currentColor" opacity="0.55"/><circle cx="11" cy="12" r="1.6" fill="currentColor"/><path d="M12.5 11.3l8-3.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  ic1101: '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)"><ellipse cx="12" cy="12" rx="11" ry="6" fill="currentColor" opacity="0.2"/><ellipse cx="12" cy="12" rx="7.5" ry="3.8" fill="currentColor" opacity="0.45"/><ellipse cx="12" cy="12" rx="3.6" ry="1.9" fill="currentColor"/></g></svg>',
+  hoag: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.6" opacity="0.8"/><circle cx="12" cy="12" r="2.8" fill="currentColor"/></svg>',
+  cartwheel: '<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-30 12 12)"><ellipse cx="11.5" cy="12" rx="10" ry="8" fill="none" stroke="currentColor" stroke-width="2.2" opacity="0.8"/><g stroke="currentColor" stroke-width="1" opacity="0.5"><path d="M12 9.2V4.3M14.6 11h5M14.4 14l4.4 3M12 14.8v4.9M9.4 14l-4.6 3M9.4 11H3"/></g><ellipse cx="12" cy="12" rx="2.6" ry="2.1" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="12" r="1" fill="currentColor"/></g></svg>',
+  sombrero: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="6" ry="4.4" fill="currentColor" opacity="0.55"/><ellipse cx="12" cy="12.3" rx="10.5" ry="2.1" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+  web: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.7"><path d="M4 6l6 5 8-4M10 11l-2 8M10 11l9 6M18 7l1 10M4 6l-1 9 5 4"/></g><g fill="currentColor"><circle cx="10" cy="11" r="1.8"/><circle cx="18" cy="7" r="1.3"/><circle cx="4" cy="6" r="1.1"/><circle cx="8" cy="19" r="1.2"/><circle cx="19" cy="17" r="1.4"/></g></svg>',
+};
+
+// --- Geometric helpers (after shared/menu/icons/deepfield.js & starchart.js) ---
+const f = n => +n.toFixed(2);
+const DEG = Math.PI / 180;
+
+function logSpiral(q0, turns, r0, growth, squash = 1, cx = 0, cy = 0, steps = 34) {
+  let d = '';
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps) * turns * Math.PI * 2;
+    const r = r0 * Math.exp(growth * t);
+    const x = cx + r * Math.cos(q0 + t);
+    const y = cy + r * Math.sin(q0 + t) * squash;
+    d += `${i === 0 ? 'M' : 'L'}${f(x)} ${f(y)}`;
+  }
+  return d;
+}
+
+function annulus(rx1, ry1, rx2, ry2) {
+  return `M${-rx1} 0A${rx1} ${ry1} 0 1 0 ${rx1} 0A${rx1} ${ry1} 0 1 0 ${-rx1} 0ZM${-rx2} 0A${rx2} ${ry2} 0 1 1 ${rx2} 0A${rx2} ${ry2} 0 1 1 ${-rx2} 0Z`;
+}
+
+function spike(cx, cy, deg, L, w) {
+  const a = deg * DEG, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
+  const pt = (u, v) => `${f(cx + dx * u + nx * v)} ${f(cy + dy * u + ny * v)}`;
+  return `M${pt(L, 0)}L${pt(0, w)}L${pt(-L, 0)}L${pt(0, -w)}Z`;
+}
+
+const DF_DRAW = {
+  milkyway: (p) => {
+    const id = `${p}-df-mw`;
+    const arms = [
+      [0, 0.72, 13, 0.3],
+      [Math.PI, 0.72, 13, 0.3],
+      [Math.PI * 0.52, 0.64, 11, 0.31],
+      [Math.PI * 1.52, 0.64, 11, 0.31],
+    ];
+    const knots = [[-36, -6, 2.2], [35, 7, 2.4], [-22, 14, 1.9], [24, -14, 2.0], [-44, 8, 1.6], [42, -9, 1.7]];
+    return `<defs>
+      <radialGradient id="${id}-haze"><stop offset="0%" stop-color="#d4a86a" stop-opacity="0.34"/><stop offset="48%" stop-color="#4e6ca8" stop-opacity="0.16"/><stop offset="100%" stop-color="#182238" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}-bar"><stop offset="0%" stop-color="#ffffff"/><stop offset="32%" stop-color="#ffe6b0"/><stop offset="72%" stop-color="#cf9448" stop-opacity="0.55"/><stop offset="100%" stop-color="#7a4c1d" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}-knot"><stop offset="0%" stop-color="#ffb8d9" stop-opacity="0.95"/><stop offset="100%" stop-color="#c94b86" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g transform="translate(64 64) rotate(-22)">
+      <ellipse rx="61" ry="38" fill="url(#${id}-haze)"/>
+      <!-- 4 logarithmic spiral arms: soft blue stellar band + warm ivory spine + dark inner dust lane -->
+      ${arms.map(([q, tr, r0, g], idx) => {
+        const d = logSpiral(q, tr, r0, g, 0.56);
+        const dust = logSpiral(q + 0.14, tr * 0.85, r0 * 0.92, g, 0.56);
+        return `<path d="${d}" stroke="#78a9eb" stroke-width="${idx < 2 ? 7.5 : 5.2}" stroke-linecap="round" opacity="${idx < 2 ? 0.34 : 0.22}" fill="none"/>
+          <path d="${d}" stroke="#f7e6c4" stroke-width="${idx < 2 ? 2.1 : 1.3}" stroke-linecap="round" opacity="${idx < 2 ? 0.78 : 0.48}" fill="none"/>
+          <path d="${dust}" stroke="#0b0807" stroke-width="1.8" stroke-dasharray="14 4 8 3" stroke-linecap="round" opacity="0.62" fill="none"/>`;
+      }).join('')}
+      <!-- H-II star-forming regions -->
+      ${knots.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id}-knot)"/>`).join('')}
+      <!-- Central golden galactic bar + blazing core -->
+      <ellipse rx="23" ry="7.2" transform="rotate(14)" fill="url(#${id}-bar)"/>
+      <ellipse rx="9.5" ry="6.2" fill="url(#${id}-bar)"/>
+      <circle r="2.8" fill="#ffffff"/>
+    </g>`;
+  },
+
+  m31: (p) => {
+    const id = `${p}-df-m31`;
+    return `<defs>
+      <radialGradient id="${id}-haze"><stop offset="0%" stop-color="#ebd0a4" stop-opacity="0.38"/><stop offset="55%" stop-color="#5a7ab0" stop-opacity="0.16"/><stop offset="100%" stop-color="#152036" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}-disk"><stop offset="0%" stop-color="#fff4d6"/><stop offset="38%" stop-color="#deb87c" stop-opacity="0.88"/><stop offset="72%" stop-color="#769cd4" stop-opacity="0.52"/><stop offset="100%" stop-color="#3c5d94" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}-bulge"><stop offset="0%" stop-color="#ffffff"/><stop offset="32%" stop-color="#ffebc2"/><stop offset="72%" stop-color="#d4984e" stop-opacity="0.48"/><stop offset="100%" stop-color="#8a551e" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}-comp"><stop offset="0%" stop-color="#fff8eb"/><stop offset="40%" stop-color="#cfdcf2" stop-opacity="0.65"/><stop offset="100%" stop-color="#5e78a6" stop-opacity="0"/></radialGradient>
+      <clipPath id="${id}-front"><rect x="-66" y="0" width="132" height="28"/></clipPath>
+    </defs>
+    <!-- Satellite companions M110 (lower-left) & M32 (upper disk edge) -->
+    <ellipse cx="26" cy="94" rx="8.5" ry="4.6" transform="rotate(-24 26 94)" fill="url(#${id}-comp)" opacity="0.82"/>
+    <g transform="translate(64 62) rotate(-36)">
+      <ellipse rx="63" ry="26" fill="url(#${id}-haze)"/>
+      <ellipse rx="59" ry="15.5" fill="url(#${id}-disk)"/>
+      <ellipse rx="42" ry="10.8" fill="url(#${id}-disk)" opacity="0.72"/>
+      <!-- Tightly wound inclined spiral rings -->
+      <ellipse rx="49" ry="12.2" stroke="#9ec0f5" stroke-width="2.4" opacity="0.38" fill="none"/>
+      <ellipse rx="35" ry="8.6" stroke="#f7e4be" stroke-width="1.8" opacity="0.52" fill="none"/>
+      <!-- Near-side dark dust lanes cutting in front of the golden bulge -->
+      <g clip-path="url(#${id}-front)">
+        <ellipse rx="45" ry="11.2" stroke="#120c08" stroke-width="2.8" opacity="0.72" fill="none"/>
+        <ellipse rx="31" ry="7.5" stroke="#0d0805" stroke-width="2.2" stroke-dasharray="22 4 12 3 28 4" opacity="0.78" fill="none"/>
+      </g>
+      <ellipse rx="17" ry="10.2" fill="url(#${id}-bulge)"/>
+      <circle r="3.1" fill="#ffffff"/>
+    </g>
+    <!-- M32 compact bright jewel companion -->
+    <circle cx="84" cy="40" r="5.2" fill="url(#${id}-comp)"/>
+    <circle cx="84" cy="40" r="1.4" fill="#ffffff"/>`;
+  },
+
+  m101: (p) => {
+    const id = `${p}-df-m101`;
+    const arms = [
+      [0.2, 0.86, 6.5, 0.33],
+      [1.55, 0.82, 6.5, 0.34],
+      [2.85, 0.9, 6.5, 0.32],
+      [4.1, 0.76, 7.0, 0.33],
+      [5.25, 0.72, 7.5, 0.31],
+    ];
+    const knots = [[88, 42, 3.2], [40, 32, 2.6], [28, 74, 3.0], [74, 96, 2.8], [98, 72, 2.5], [52, 92, 2.2], [50, 46, 2.0], [80, 58, 2.2]];
+    return `<defs>
+      <radialGradient id="${id}-haze"><stop offset="0%" stop-color="#c9d8f5" stop-opacity="0.34"/><stop offset="56%" stop-color="#4872b8" stop-opacity="0.15"/><stop offset="100%" stop-color="#101c36" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}-core"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#ffebbf"/><stop offset="75%" stop-color="#b89868" stop-opacity="0.45"/><stop offset="100%" stop-color="#5e5246" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}-hii"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#ff9ec9" stop-opacity="0.9"/><stop offset="100%" stop-color="#b83b79" stop-opacity="0"/></radialGradient>
+    </defs>
+    <circle cx="64" cy="64" r="58" fill="url(#${id}-haze)"/>
+    <g transform="translate(62 63)">
+      ${arms.map(([q, tr, r0, g], i) => {
+        const d = logSpiral(q, tr, r0, g, 0.96);
+        const dust = logSpiral(q + 0.16, tr * 0.78, r0, g, 0.96);
+        return `<path d="${d}" stroke="#68a2f5" stroke-width="${i % 2 === 0 ? 6.8 : 5.0}" stroke-linecap="round" opacity="0.34" fill="none"/>
+          <path d="${d}" stroke="#dcebff" stroke-width="${i % 2 === 0 ? 2.0 : 1.4}" stroke-linecap="round" opacity="0.78" fill="none"/>
+          <path d="${dust}" stroke="#090a0f" stroke-width="1.5" stroke-dasharray="10 4 7 3" opacity="0.58" fill="none"/>`;
+      }).join('')}
+      <circle r="13" fill="url(#${id}-core)"/>
+      <circle r="2.8" fill="#ffffff"/>
+    </g>
+    ${knots.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id}-hii)"/>`).join('')}`;
+  },
+
+  m87: (p) => {
+    const id = `${p}-df-m87`;
+    const clusters = [[38, 42], [84, 38], [46, 86], [88, 78], [28, 66], [72, 28], [60, 94], [94, 58], [36, 80], [50, 32], [76, 88], [30, 50]];
+    return `<defs>
+      <radialGradient id="${id}-halo"><stop offset="0%" stop-color="#ffffff"/><stop offset="14%" stop-color="#fff0c7"/><stop offset="38%" stop-color="#e3ad59" stop-opacity="0.72"/><stop offset="70%" stop-color="#8a531c" stop-opacity="0.24"/><stop offset="100%" stop-color="#2e1806" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}-jet" x1="0%" y1="50%" x2="100%" y2="50%">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="35%" stop-color="#99d1ff" stop-opacity="0.95"/>
+        <stop offset="78%" stop-color="#478eff" stop-opacity="0.65"/>
+        <stop offset="100%" stop-color="#1e52b8" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="60" cy="66" rx="56" ry="50" transform="rotate(-14 60 66)" fill="url(#${id}-halo)"/>
+    <!-- Swarm of ancient globular clusters -->
+    <g fill="#ffe8bd" opacity="0.62">
+      ${clusters.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 === 0 ? 1.1 : 0.8}"/>`).join('')}
+    </g>
+    <!-- Relativistic synchrotron plasma jet + HST-1 & terminal shock knots -->
+    <g transform="translate(60 66) rotate(-26)">
+      <path d="M0 -1.2 L56 -4.2 L56 4.2 L0 1.2 Z" fill="url(#${id}-jet)" opacity="0.45"/>
+      <path d="M0 0 L52 0" stroke="url(#${id}-jet)" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="18" cy="0" r="2.2" fill="#e6f4ff"/>
+      <circle cx="33" cy="0" r="2.6" fill="#cce8ff" opacity="0.9"/>
+      <ellipse cx="46" cy="0" rx="4.2" ry="2.5" fill="#85beff" opacity="0.75"/>
+    </g>
+    <!-- Blazing AGN core -->
+    <path d="${spike(60, 66, 0, 14, 1.1)}${spike(60, 66, 90, 14, 1.1)}" fill="#fff8eb" opacity="0.85"/>
+    <circle cx="60" cy="66" r="4.2" fill="#ffffff"/>`;
+  },
+
+  ic1101: (p) => {
+    const id = `${p}-df-ic`;
+    return `<defs>
+      <radialGradient id="${id}-env"><stop offset="0%" stop-color="#ffffff"/><stop offset="12%" stop-color="#fff2cf"/><stop offset="34%" stop-color="#e8b25d" stop-opacity="0.75"/><stop offset="68%" stop-color="#945a1e" stop-opacity="0.28"/><stop offset="100%" stop-color="#2b1605" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}-sat"><stop offset="0%" stop-color="#fff4db"/><stop offset="50%" stop-color="#cfa46b" stop-opacity="0.5"/><stop offset="100%" stop-color="#6e4b23" stop-opacity="0"/></radialGradient>
+    </defs>
+    <!-- Enormous cD golden stellar envelope spanning 124 units -->
+    <g transform="translate(64 64) rotate(-32)">
+      <ellipse rx="62" ry="39" fill="url(#${id}-env)"/>
+      <ellipse rx="36" ry="21" fill="url(#${id}-env)" opacity="0.7"/>
+      <ellipse rx="14" ry="8.5" fill="#fff7e0" opacity="0.88"/>
+      <circle r="3.6" fill="#ffffff"/>
+    </g>
+    <!-- Embedded dwarf/companion galaxies inside the supergiant halo for colossal scale -->
+    <ellipse cx="34" cy="44" rx="4.5" ry="2.4" transform="rotate(20 34 44)" fill="url(#${id}-sat)"/>
+    <ellipse cx="92" cy="80" rx="5.2" ry="2.8" transform="rotate(-15 92 80)" fill="url(#${id}-sat)"/>
+    <circle cx="84" cy="36" r="3.2" fill="url(#${id}-sat)"/>
+    <circle cx="44" cy="90" r="2.8" fill="url(#${id}-sat)"/>`;
+  },
+
+  hoag: (p) => {
+    const id = `${p}-df-hoag`;
+    const ring = annulus(52, 49, 36, 33.8);
+    const knots = [[64, 19], [104, 46], [100, 84], [64, 108], [24, 82], [24, 44], [86, 26], [42, 26], [86, 101]];
+    return `<defs>
+      <radialGradient id="${id}-core"><stop offset="0%" stop-color="#ffffff"/><stop offset="28%" stop-color="#ffe9b8"/><stop offset="68%" stop-color="#cc8e3d" stop-opacity="0.72"/><stop offset="100%" stop-color="#5e380d" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}-rglow"><stop offset="58%" stop-color="#1e4080" stop-opacity="0"/><stop offset="76%" stop-color="#6ca8ff" stop-opacity="0.48"/><stop offset="92%" stop-color="#3c74d4" stop-opacity="0.2"/><stop offset="100%" stop-color="#10244d" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}-rcol" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#cce4ff"/><stop offset="50%" stop-color="#68a4f7"/><stop offset="100%" stop-color="#3b6fc4"/></linearGradient>
+    </defs>
+    <circle cx="64" cy="64" r="58" fill="url(#${id}-rglow)"/>
+    <g transform="translate(64 64) rotate(-12)">
+      <path d="${ring}" fill="url(#${id}-rcol)" fill-rule="evenodd" opacity="0.72"/>
+      <ellipse rx="44" ry="41.4" stroke="#e6f2ff" stroke-width="1.6" stroke-dasharray="18 5 11 4 24 6" opacity="0.82" fill="none"/>
+    </g>
+    <!-- Blue supergiant knots along the detached ring ( plus faint background ring galaxy at 1 o'clock! ) -->
+    ${knots.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 === 0 ? 2.1 : 1.5}" fill="#e8f3ff" opacity="0.85"/>`).join('')}
+    <circle cx="77" cy="37" r="2.6" stroke="#d99b52" stroke-width="0.9" opacity="0.65" fill="none"/>
+    <circle cx="77" cy="37" r="0.9" fill="#ffe6b8" opacity="0.8"/>
+    <!-- Mature golden-amber core -->
+    <circle cx="64" cy="64" r="22" fill="url(#${id}-core)"/>
+    <circle cx="64" cy="64" r="3.4" fill="#ffffff"/>`;
+  },
+
+  cartwheel: (p) => {
+    const id = `${p}-df-cart`;
+    const outer = annulus(56, 40, 46.5, 33);
+    const inner = annulus(18, 13, 10, 7.2);
+    return `<defs>
+      <radialGradient id="${id}-haze"><stop offset="0%" stop-color="#e8b87d" stop-opacity="0.3"/><stop offset="68%" stop-color="#b868e8" stop-opacity="0.28"/><stop offset="100%" stop-color="#221038" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}-out" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e6f2ff"/><stop offset="45%" stop-color="#b282ff"/><stop offset="100%" stop-color="#ff7ab8"/></linearGradient>
+      <radialGradient id="${id}-core"><stop offset="0%" stop-color="#ffffff"/><stop offset="40%" stop-color="#ffd99e"/><stop offset="100%" stop-color="#9e5a20" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g transform="translate(64 64) rotate(-26)">
+      <ellipse rx="61" ry="45" fill="url(#${id}-haze)"/>
+      <!-- Curved gossamer dusty spokes connecting inner ring to outer shockwave -->
+      <g stroke="#d4b499" stroke-width="1.6" opacity="0.52" fill="none" stroke-linecap="round">
+        <path d="M14 5 Q30 14 48 12"/>
+        <path d="M8 11 Q16 24 24 34"/>
+        <path d="M-8 11 Q-22 22 -36 26"/>
+        <path d="M-15 2 Q-34 -4 -50 -10"/>
+        <path d="M-10 -10 Q-18 -24 -22 -35"/>
+        <path d="M8 -10 Q24 -22 42 -22"/>
+      </g>
+      <!-- Blazing starburst outer ring -->
+      <path d="${outer}" fill="url(#${id}-out)" fill-rule="evenodd" opacity="0.82"/>
+      <ellipse rx="51.5" ry="36.6" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="16 6 9 4 22 5" opacity="0.85" fill="none"/>
+      <!-- Dusty golden inner ring & off-centre nucleus -->
+      <path d="${inner}" fill="#e8a85c" fill-rule="evenodd" opacity="0.82"/>
+      <circle cx="-2" cy="0" r="11" fill="url(#${id}-core)"/>
+      <circle cx="-2" cy="0" r="2.6" fill="#ffffff"/>
+    </g>`;
+  },
+
+  sombrero: (p) => {
+    const id = `${p}-df-somb`;
+    return `<defs>
+      <radialGradient id="${id}-halo" cx="0.5" cy="0.48" r="0.55">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="22%" stop-color="#fff2d1"/>
+        <stop offset="52%" stop-color="#dba358" stop-opacity="0.62"/>
+        <stop offset="82%" stop-color="#7a4c1d" stop-opacity="0.2"/>
+        <stop offset="100%" stop-color="#1f1104" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="${id}-disk" x1="0%" y1="50%" x2="100%" y2="50%">
+        <stop offset="0%" stop-color="#9c7a54" stop-opacity="0.25"/>
+        <stop offset="20%" stop-color="#f5dfb8" stop-opacity="0.95"/>
+        <stop offset="50%" stop-color="#fff6e0"/>
+        <stop offset="80%" stop-color="#f5dfb8" stop-opacity="0.95"/>
+        <stop offset="100%" stop-color="#9c7a54" stop-opacity="0.25"/>
+      </linearGradient>
+      <clipPath id="${id}-back"><rect x="-66" y="-24" width="132" height="24"/></clipPath>
+      <clipPath id="${id}-front"><rect x="-66" y="0" width="132" height="24"/></clipPath>
+    </defs>
+    <g transform="translate(64 64) rotate(-7)">
+      <!-- Luminous giant spherical halo & bulge -->
+      <ellipse rx="48" ry="38" fill="url(#${id}-halo)"/>
+      <!-- Back half of stellar disk -->
+      <g clip-path="url(#${id}-back)">
+        <ellipse rx="61" ry="9.8" stroke="url(#${id}-disk)" stroke-width="3.6" fill="none"/>
+      </g>
+      <!-- Bright nuclear core -->
+      <ellipse rx="14" ry="9.5" fill="#fffaf0" opacity="0.95"/>
+      <circle r="3.2" fill="#ffffff"/>
+      <!-- Front half of stellar disk + razor-sharp pitch-black foreground dust lane -->
+      <g clip-path="url(#${id}-front)">
+        <ellipse rx="56" ry="8.2" stroke="url(#${id}-disk)" stroke-width="3.2" fill="none"/>
+        <ellipse rx="61" ry="10.4" stroke="#080504" stroke-width="4.6" fill="none"/>
+        <ellipse rx="61" ry="11.8" stroke="#c98e49" stroke-width="1.0" opacity="0.55" fill="none"/>
+      </g>
+    </g>`;
+  },
+
+  web: (p) => {
+    const id = `${p}-df-web`;
+    const nodes = [[46, 52, 6.5], [88, 38, 5.4], [82, 88, 5.8], [26, 30, 4.0], [32, 96, 4.4], [106, 66, 3.8], [64, 20, 3.5]];
+    const threads = [
+      'M10 18 Q18 24 26 30 Q36 42 46 52',
+      'M26 30 Q44 22 64 20 Q78 28 88 38',
+      'M46 52 Q68 44 88 38 Q98 52 106 66',
+      'M46 52 Q62 72 82 88 Q96 78 106 66',
+      'M46 52 Q38 74 32 96 Q58 94 82 88',
+      'M26 30 Q18 62 32 96',
+      'M88 38 Q104 26 118 20',
+      'M82 88 Q94 104 112 114',
+      'M32 96 Q20 108 12 116',
+      'M64 20 Q62 10 58 6',
+    ];
+    return `<defs>
+      <radialGradient id="${id}-node"><stop offset="0%" stop-color="#ffffff"/><stop offset="30%" stop-color="#ffd999"/><stop offset="68%" stop-color="#9b6bff" stop-opacity="0.52"/><stop offset="100%" stop-color="#3d1e80" stop-opacity="0"/></radialGradient>
+      <radialGradient id="${id}-bg"><stop offset="0%" stop-color="#6e48c4" stop-opacity="0.22"/><stop offset="100%" stop-color="#120926" stop-opacity="0"/></radialGradient>
+    </defs>
+    <circle cx="62" cy="60" r="58" fill="url(#${id}-bg)"/>
+    <!-- Wide gossamer dark-matter/gas filament glow -->
+    <g stroke="#7c56e0" stroke-width="5.5" stroke-linecap="round" opacity="0.24" fill="none">
+      ${threads.map(d => `<path d="${d}"/>`).join('')}
+    </g>
+    <!-- Crisp filament spines -->
+    <g stroke="#cbb8ff" stroke-width="1.6" stroke-linecap="round" opacity="0.65" fill="none">
+      ${threads.map(d => `<path d="${d}"/>`).join('')}
+    </g>
+    <!-- Supercluster nodes -->
+    ${nodes.map(([x, y, r], i) => `
+      <circle cx="${x}" cy="${y}" r="${r * 2.4}" fill="url(#${id}-node)"/>
+      ${i < 3 ? `<path d="${spike(x, y, 0, r * 2.1, 0.8)}${spike(x, y, 90, r * 2.1, 0.8)}" fill="#fff5e0" opacity="0.85"/>` : ''}
+      <circle cx="${x}" cy="${y}" r="${f(r * 0.36)}" fill="#ffffff"/>
+    `).join('')}`;
+  },
+};
+
+function dfSvg(id, prefix) {
+  return `<svg viewBox="0 0 128 128" fill="none" aria-hidden="true">${DF_DRAW[id](prefix)}</svg>`;
+}
+
+const GROUPS = ['Spirals', 'Ellipticals and lenticulars', 'Odd shapes', 'The largest and farthest'];
+const sheet = document.getElementById('sheet');
+
+for (const group of GROUPS) {
+  const items = OBJECTS.filter((o) => o.group === group);
+  const sec = document.createElement('section');
+  sec.innerHTML = `<div class="sec-head"><h2>${group}</h2><span>${items.length}</span></div>`;
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+
+  for (const o of items) {
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.style.setProperty('--c', o.colour);
+    card.innerHTML = `
+      <div class="card-top">
+        <span class="world-name">${o.name}</span>
+        <span class="world-meta">${o.id}</span>
+      </div>
+      <div class="stage-row">
+        <div class="hero-box">${dfSvg(o.id, 'hero')}</div>
+        <div class="compare-col">
+          <span class="compare-label">Mono</span>
+          <div class="cur-glyph">${CUR_GLYPH[o.id]}</div>
+        </div>
+      </div>
+      <div class="scales-row">
+        <div class="tray-sim">${dfSvg(o.id, 'tray')}<span class="t-label">Tray (52 px)</span></div>
+        <div class="bar-sim">${dfSvg(o.id, 'bar')}<span>${o.name}</span></div>
+      </div>
+      <p class="note">${o.note}</p>
+    `;
+    grid.appendChild(card);
+  }
+  sec.appendChild(grid);
+  sheet.appendChild(sec);
+}
+
+const toggleBtn = document.getElementById('toggle-compare');
+toggleBtn.addEventListener('click', () => {
+  const on = toggleBtn.getAttribute('aria-pressed') === 'true';
+  toggleBtn.setAttribute('aria-pressed', String(!on));
+  document.body.classList.toggle('show-compare', !on);
+});
+</script>
+</body>
+</html>

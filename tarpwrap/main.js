@@ -3,7 +3,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, FogExp2, Vector2, Vector3, Vector4, Matrix4, Quaternion, Plane, Raycaster,
   BufferGeometry, BufferAttribute, InstancedBufferGeometry, PlaneGeometry, BoxGeometry, CylinderGeometry, SphereGeometry,
-  Mesh, InstancedMesh, ShaderMaterial, MeshStandardMaterial, MeshBasicMaterial,
+  Group, Mesh, InstancedMesh, ShaderMaterial, MeshStandardMaterial, MeshBasicMaterial,
   PointLight, DirectionalLight, HemisphereLight,
   DoubleSide, BackSide, AdditiveBlending, ACESFilmicToneMapping, DynamicDrawUsage, HalfFloatType,
   WebGLRenderTarget, OrthographicCamera, RepeatWrapping, LinearFilter,
@@ -18,18 +18,21 @@ import { initPage, whenVisible, pageReady, stage as mark, buildSteps, idle as re
 import { pruneGLSL } from '../shared/glsl-prune.js';
 import { loadWatch } from '../shared/loadwatch.js';
 import { intro as playIntro } from '../shared/intro.js';
-import { PRECIPFIELD, PF_RAIN, PF_SNOW, pfFloat as pf } from '../shared/precipfield.js';
+import { PRECIPFIELD, PF_KINDS, pfFloat as pf } from '../shared/precipfield.js';
+import { weather } from '../shared/weather.js';
 import { CLOUDS } from '../shared/clouds.js';
-import { TARP } from '../shared/tarp.js';
 import { SMOKE } from '../shared/smoke.js';
 import { AIR } from '../shared/air.js';
 import { ATMOSPHERE, atmosphereAt, SUN_E } from '../shared/atmosphere.js';
 import { daysEvents, PLACES } from '../shared/sunmoon.js';
-import { sideWall, ROOF, DEEP } from './wall.js';
+import { sideWall, ROOF, DEEP } from '../shared/megacity/near/wall.js';
 import { makeCity } from './city.js';
-import { makeFacade } from './facade.js';
-import { makeBlock } from './block.js';
-import { makeStreet, STREET_LAMP } from './street.js';
+import { makeFacade } from '../shared/megacity/near/facade.js';
+import { makeBlock, tarpFS } from '../shared/megacity/near/block.js';
+import { makeStreet, STREET_LAMP } from '../shared/megacity/near/street.js';
+import { makeLot } from '../shared/megacity/near/lot.js';
+import { makeCar } from '../shared/cars.js';
+import { makeCones } from '../shared/megacity/near/cones.js';
 import { makeTarp, stepTarp, settle, gust, BAY, LIFT, BAYS, WIDE, TOP, H as SIM_H } from './sim.js';
 mark('libs');
 
@@ -44,6 +47,91 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 /* ---------- layout ---------- */
 // The outer tubes and the tarp stand at z = 0; the wall is behind.
 const INNER = -1.2, WALL = -1.35, STD_TOP = 11, TUBE_R = 0.024;
+// The hero sheet's lapped seams and scrim threads; neighbours take the same.
+const SHEET = { seams: BAYS / 2, threads: [WIDE / 0.05, (TOP - 0.86) / 0.05] };
+// Parked cars in the near lane, by the block and by the lot.
+// The block's middle stays clear, so its lit bottom lift shows.
+const PARKED = [{ kind: 'sedan', paint: 0x5a2b29, seed: 4, x: -7.5 }, { kind: 'van', paint: 0xb9b6ab, seed: 9, x: 15 }];
+// The near kerb's face; a car stands 0.2 m out from it.
+const KERB_FACE = 3.36;
+// Cones hold the bay between the parked cars, for site deliveries.
+const CONES = [
+  { x: -3.4, z: 4.15, turn: 0.3 }, { x: -0.3, z: 4.45, turn: 1.1 }, { x: 2.7, z: 4.1, turn: -0.4 },
+  { x: 6.0, z: 4.85, turn: 2.2, tipped: true }, { x: 8.9, z: 4.3, turn: 0.8 },
+];
+// Puddles in the wet road: x, z, half-length and half-width, in metres.
+// The opening camera sees the road from z 3.4 to about 11.
+const PUDDLES = [
+  [-3.5, 3.9, 1.6, 0.45], [2.5, 3.8, 1.1, 0.35], [8.5, 4.0, 2.0, 0.55], [-10.6, 4.1, 0.7, 0.3], [11.2, 4.3, 0.9, 0.5],
+  [-6.0, 6.6, 1.3, 0.7], [0.5, 7.4, 2.2, 0.9], [5.8, 6.2, 0.8, 0.5], [-2.5, 9.6, 1.5, 0.8], [-9.0, 9.0, 1.0, 0.6],
+  [4.0, 10.2, 1.8, 0.7], [14.0, 8.0, 1.2, 0.6], [19.5, 5.0, 1.4, 0.6], [-13.0, 6.0, 0.8, 0.5],
+];
+// The kinds that fall as water, and how hard they ring a puddle.
+const RINGS = { rain: 1, drizzle: 0.5, downpour: 1.4, sleet: 0.5 };
+// The rooms behind the side wall's windows run on the page clock.
+const wallClock = { value: 0 };
+const PUD = { uPud: { value: PUDDLES.map(p => new Vector4(...p)) }, uPudK: { value: 1 }, uRing: { value: 0 }, uRT: { value: 0 } };
+const PUD_FS = /* glsl */`
+#define PUDDLES ${PUDDLES.length}
+uniform vec4 uPud[PUDDLES];
+uniform float uPudK, uRing, uRT;
+varying vec3 vPudW;
+float pdHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pdNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(pdHash(i), pdHash(i + vec2(1.0, 0.0)), f.x), mix(pdHash(i + vec2(0.0, 1.0)), pdHash(i + 1.0), f.x), f.y);
+}
+// The water (x) and the damp rim around it (y).
+vec2 pdMask(vec2 p) {
+  // Noise on the distance gives each puddle an uneven edge.
+  float wob = (pdNoise(p * 0.9) - 0.5) * 0.8 + (pdNoise(p * 2.7) - 0.5) * 0.4 + (pdNoise(p * 7.3) - 0.5) * 0.12;
+  float m = 0.0, rim = 0.0;
+  for (int i = 0; i < PUDDLES; i++) {
+    float r = length((p - uPud[i].xy) / uPud[i].zw) + wob;
+    m = max(m, 1.0 - smoothstep(0.85, 1.0, r));
+    rim = max(rim, 1.0 - smoothstep(1.0, 1.5, r));
+  }
+  return vec2(m, rim);
+}
+// Rain rings: one drop a cell, each on its own beat.
+// It returns the slope the rings give the water.
+vec2 pdRings(vec2 p, float t) {
+  vec2 g = vec2(0.0), c = floor(p / 0.45);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 id = c + vec2(float(i), float(j));
+    // uRing sets the share of cells that take a drop.
+    if (pdHash(id + 17.3) > uRing) continue;
+    float ph = fract(t * 0.8 + pdHash(id) * 9.0);
+    vec2 d = p - (id + 0.2 + 0.6 * vec2(pdHash(id + 3.1), pdHash(id + 5.7))) * 0.45;
+    float l = length(d) + 1e-4, x = l - ph * 0.4;
+    float env = (1.0 - ph) * (1.0 - ph) * exp(-x * x * 500.0);
+    g += d / l * cos(x * 45.0) * env;
+  }
+  return g;
+}`;
+// Under the road: a dark floor that shows only through the puddles.
+// Without it a puddle shows the pale sky below the ground.
+const PUD_FLOOR_Y = -12;
+const PUD_FLOOR_VS = /* glsl */`
+varying vec3 vPudW;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vPudW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const PUD_FLOOR_FS = /* glsl */`
+uniform vec3 uCam, uPudGlow;
+${PUD_FS}
+void main() {
+  // The puddle this pixel looks through: the view ray where it meets the road.
+  vec3 r = uCam + (vPudW - uCam) * (uCam.y / (uCam.y - vPudW.y));
+  float m = clamp(pdMask(r.xz).x * uPudK, 0.0, 1.0);
+  if (m < 0.003) discard;
+  // A low glance mirrors the bright sky near the horizon.
+  float steep = smoothstep(0.03, 0.4, normalize(uCam - vPudW).y);
+  gl_FragColor = vec4(uPudGlow * mix(0.9, 0.3, steep), m);
+}`;
 // The side wall, and the scaffold that turns the corner along it.
 const SIDE = -(WIDE + 0.8) / 2, RET_IN = SIDE - 0.15, RET_OUT = SIDE - 1.35, RET_BAYS = 2;
 // The opening shot: the whole block, wide, with the far skyline in the top right.
@@ -54,7 +142,7 @@ const DEV = qs.has('dev');
 const LOOK = {
   rise: 0, up: 38, hold: 30,
   wind: 1, gust: 1, drops: 1, rain: 1, haze: 1,
-  lamps: 1, street: 1, mirror: 1,
+  lamps: 1, street: 1, mirror: 1, puddles: 1,
   hour: 23.5, day: 333, clear: 0.15, glow: 1,
   sky: 1, cloud: 1,
   cityFar: 1, cityTall: 1, cityTurn: 0, cityHaze: 1, cityCloud: 1300, cityLamps: 1, cityWin: 1, cityWrap: 1,
@@ -63,16 +151,19 @@ const LOOK = {
 };
 // The player's own pick: how much falls. Heavy is the full storm.
 const AMOUNT = { none: 0, light: 0.3, steady: 0.55, heavy: 1 };
-// What falls: each kind is a precipfield preset, a count and a light gain.
-const FALLS = {
-  rain: { ...PF_RAIN, count: 1, gain: 1 },
-  drizzle: { ...PF_RAIN, fall: 3.2, radius: 0.0004, radiusVar: 0.0003, flutter: 0.05, rate: 2, lobe: 0.85, count: 1.7, gain: 0.8 },
-  downpour: { ...PF_RAIN, fall: 9.6, radius: 0.0016, radiusVar: 0.0014, lobe: 0.78, count: 2.6, gain: 1.1 },
-  sleet: { ...PF_RAIN, fall: 5.5, radius: 0.0014, radiusVar: 0.001, flutter: 0.08, rate: 3, lobe: 0.6, expo: 1 / 40, count: 1.2, gain: 1.2 },
-  snow: { ...PF_SNOW, count: 1.5, gain: 1.5 },
-  hail: { ...PF_RAIN, fall: 14, radius: 0.004, radiusVar: 0.003, lobe: 0.3, expo: 1 / 90, count: 0.35, gain: 1.3 },
-  none: { ...PF_RAIN, count: 0, gain: 0 },
+// Fog, 0 to 1 on the Settings slider, through the shared weather(k, { fog }).
+// The street is close, so the top runs the module to 60 m of sight.
+const FOG_MAX = 1;
+// d and h: the fog layer; sunK: the key light left; calm: the wind left.
+const FOG = { d: 0, h: 200, sunK: 1, calm: 1 };
+const setFog = v => {
+  const w = weather(1, { fog: FOG_MAX * v });
+  Object.assign(FOG, { d: w.fogD, h: w.fogH, sunK: w.sunK, calm: w.wind / weather(1).wind });
+  TOD.dirty = true;
+  wake();
 };
+// What falls: each kind is a precipfield preset, a count and a light gain.
+const FALLS = PF_KINDS;
 const pick = (id, label, options, group) => ({
   id, label, type: 'choice', display: 'stepper', value: LOOK[id], persist: true, ...(group ? { group } : {}),
   options: options.map(([value, text]) => ({ value, label: text })), onPick: v => { LOOK[id] = v; wake(); },
@@ -104,9 +195,14 @@ const lookRow = (id, label, min, max, step, group, cam) => ({
 });
 // Time of day: k is how much of their night level the lamps show.
 const TOD = { dirty: true, k: 1 };
+// Rain is the bar's choice; it keeps the pick under the old Settings key.
+const AMOUNT_KEY = `stimming.${ID}.amount`;
+try { const v = localStorage.getItem(AMOUNT_KEY); if (['none', 'light', 'steady', 'heavy'].includes(v)) LOOK.amount = v; } catch { /* storage is off */ }
 const ui = initPage({ id: ID, silent: true, bar: {
+  choice: { label: 'Rain', value: LOOK.amount, options: [{ value: 'none', label: 'None' }, { value: 'light', label: 'Light' }, { value: 'steady', label: 'Steady' }, { value: 'heavy', label: 'Heavy' }],
+    onPick: v => { LOOK.amount = v; try { localStorage.setItem(AMOUNT_KEY, v); } catch { /* storage is off */ } wake(); } },
+  settings: [{ id: 'fog', label: 'Fog', type: 'slider', min: 0, max: 1, step: 0.01, value: 0, onInput: setFog }],
   quality: true,
-  settings: [{ id: 'amount', label: 'Precipitation', type: 'choice', value: LOOK.amount, persist: true, hint: 'How much rain falls', options: [{ value: 'none', label: 'None' }, { value: 'light', label: 'Light' }, { value: 'steady', label: 'Steady' }, { value: 'heavy', label: 'Heavy' }], onPick: v => { LOOK.amount = v; wake(); } }],
   // Dev rows, grouped: when, the sky, the weather, each lit thing, the camera, the picture.
   dev: [
     lookRow('hour', 'Hour', 0, 24, 0.05, 'Time'),
@@ -124,6 +220,7 @@ const ui = initPage({ id: ID, silent: true, bar: {
     lookRow('street', 'Street lamp', 0, 4, 0.01),
     lookRow('rain', 'Light on the rain', 0, 3, 0.01),
     lookRow('mirror', 'Road reflection', 0, 1.1, 0.01),
+    lookRow('puddles', 'Puddles', 0, 1.5, 0.01),
     { id: 'big', label: 'Show it', type: 'toggle', value: LOOK.big, persist: true, group: 'Wrapped tower', onToggle: on => { LOOK.big = on; wake(); } },
     { id: 'bigBanner', label: 'Banner on its front', type: 'toggle', value: LOOK.bigBanner, persist: true, onToggle: on => { LOOK.bigBanner = on; wake(); } },
     lookRow('bigFlood', 'Banner floods', 0, 4, 0.01),
@@ -183,41 +280,13 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-// n: how many lamps the sheet takes. The hero has five; a neighbour has eight.
-const tarpFS = n => /* glsl */`
-#define LAMPS ${n}
-uniform vec3 uLampP[LAMPS];
-uniform vec3 uLampC[LAMPS];
-uniform vec3 uStreetP, uStreetC, uSky, uFogC, uCam, uKeyD, uKeyC;
-uniform float uFogD, uDim, uFlip, uHalfW;
-varying vec3 vP;
-varying vec3 vN;
-varying vec2 vUv;
-${TARP}
-void main() {
-  vec3 P = vec3(vP.x, vP.y * uFlip, vP.z);
-  vec3 N = normalize(vec3(vN.x, vN.y * uFlip, vN.z));
-  vec3 Nf = N.z < 0.0 ? -N : N;
-  vec2 cell = vec2(${pf(BAY)}, ${pf(LIFT)});
-  float grime = tpGrime(vUv);
-  // One lapped seam every two bays; a scrim thread every 5 cm.
-  float thick = tpThick(vUv, grime, ${pf(BAYS / 2)}, vec2(${pf(WIDE / 0.05)}, ${pf((TOP - 0.86) / 0.05)}));
-  // Lamp light comes through the sheet from behind.
-  vec3 through = vec3(0.0);
-  for (int i = 0; i < LAMPS; i++) through += tpLamp(P, N, uLampP[i], uLampC[i], cell, uHalfW, ${pf(TUBE_R)});
-  through *= thick * TP_TINT;
-  vec3 outside = tpOutside(P, Nf, uCam, uStreetP, uStreetC, uSky, uKeyD, uKeyC, grime);
-  vec3 c = (through + outside) * uDim;
-  float fog = 1.0 - exp(-uFogD * length(uCam - P));
-  gl_FragColor = vec4(mix(c, uFogC, fog), 1.0);
-}`;
 
 const SKY_VS = /* glsl */`
 varying vec3 vD;
 void main() { vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); gl_Position.z = gl_Position.w; }`;
 const SKY_FS = /* glsl */`
 uniform vec3 uLow, uFogC, uSunD, uMoonD, uSunC, uMoonC, uKeyD, uKeyC, uCloudSky;
-uniform float uT, uBright, uClear, uGlow, uMoonSize;
+uniform float uT, uBright, uClear, uGlow, uMoonSize, uFogTau;
 uniform sampler2D tAtm;
 varying vec3 vD;
 ${NOISE}
@@ -261,6 +330,8 @@ void main() {
   c += town * 0.05 * clPhase(dot(d, normalize(vec3(0.75, 0.1, -0.65)))) * (0.4 + deck) * (1.0 - gap) * uBright;
   // The horizon goes to the fog, so the road meets the sky.
   c = mix(uFogC, c, smoothstep(-0.02, 0.12, d.y));
+  // The weather's fog layer: uFogTau is its depth straight up.
+  c = mix(c, uFogC, 1.0 - exp(-uFogTau / max(d.y, 0.05)));
   gl_FragColor = vec4(c, 1.0);
 }`;
 // The clear sky, baked by direction into a small target when the hour moves.
@@ -428,7 +499,7 @@ void main() {
 
 /* ---------- three ---------- */
 let renderer = null, composer = null, bloom = null, scene = null, camera = null;
-let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, blocks = [], street2 = null, mirrorMat = null, grain = null, street = null, hemi = null, keyLight = null;
+let tarp = null, tarpGeo = null, posAttr = null, rain = null, sky = null, haze = null, city = null, big = null, blocks = [], street2 = null, lot = null, cars = null, cones = null, mirrorMat = null, grain = null, street = null, hemi = null, keyLight = null;
 const points = [], bake = { rt: null, parts: [], scene: new Scene(), cam: new OrthographicCamera(-1, 1, 1, -1, 0, 1) };
 // Each program keeps only the functions it calls: the D3D11 compiler pays for all it is given.
 const P = pruneGLSL;
@@ -466,7 +537,7 @@ function build() {
   sky = new Mesh(keep(new SphereGeometry(1, 24, 12)), keep(new ShaderMaterial({
     vertexShader: SKY_VS, fragmentShader: P(SKY_FS), side: BackSide, depthWrite: false, depthTest: true,
     uniforms: {
-      uLow: { value: v3(col(0.33, 0.05, 45)) }, uFogC: U.uFogC, uT: { value: 0 }, uBright: { value: 1 },
+      uLow: { value: v3(col(0.33, 0.05, 45)) }, uFogC: U.uFogC, uT: { value: 0 }, uBright: { value: 1 }, uFogTau: { value: 0 },
       uSunD: { value: new Vector3(0, -1, 0) }, uMoonD: { value: new Vector3(0, -1, 0) }, uSunC: { value: new Vector3() }, uMoonC: { value: new Vector3() },
       uKeyD: U.uKeyD, uKeyC: U.uKeyC, uCloudSky: { value: new Vector3() }, uClear: { value: 0 }, uGlow: { value: 1 }, uMoonSize: { value: 0.0045 }, tAtm: { value: null },
     },
@@ -506,21 +577,69 @@ function build() {
   scene.add(block);
   const cap = new Mesh(keep(new BoxGeometry(WIDE + 1.1, 0.25, DEEP + 0.3)), keep(new MeshStandardMaterial({ color: col(0.2, 0.01, 250), roughness: 0.6, metalness: 0.4 })));
   cap.position.set(0, ROOF + 0.12, WALL - DEEP / 2);
-  scene.add(cap, sideWall(SIDE, WALL, keep, renderer.capabilities.getMaxAnisotropy()));
+  scene.add(cap, sideWall(SIDE, WALL, keep, renderer.capabilities.getMaxAnisotropy(), { clock: wallClock }));
 
   // Wet asphalt; the tarp's mirror copy shows through it.
   const road = new Mesh(keep(new PlaneGeometry(24000, 24000)), keep(new MeshStandardMaterial({ color: col(0.16, 0.01, 260), roughness: 0.42, metalness: 0.1, transparent: true, opacity: 0.86 })));
   road.rotation.x = -Math.PI / 2;
   road.renderOrder = 1;
+  const floor = new Mesh(keep(new PlaneGeometry(1200, 1200)), keep(new ShaderMaterial({
+    vertexShader: PUD_FLOOR_VS, fragmentShader: PUD_FLOOR_FS, transparent: true, depthWrite: false,
+    uniforms: { ...PUD, uCam: U.uCam, uPudGlow: U.uFogC },
+  })));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = PUD_FLOOR_Y;
+  floor.renderOrder = -1;
+  scene.add(floor);
+  // In a puddle the road turns darker, glassy and more see-through.
+  // The tarp's mirror copy then shows sharp in it.
+  road.material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, PUD, { uPudGlow: U.uFogC });
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', 'varying vec3 vPudW;\nvoid main() {')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPudW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', `uniform vec3 uPudGlow;\n${PUD_FS}\nvoid main() {`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 pdM = clamp(pdMask(vPudW.xz) * uPudK, 0.0, 1.0);
+        diffuseColor.rgb *= 1.0 - 0.55 * pdM.x - 0.15 * pdM.y;
+        diffuseColor.a = mix(diffuseColor.a, 0.45, pdM.x);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor * (1.0 - 0.3 * pdM.y), 0.03, pdM.x);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        float pdRing = 0.0;
+        if (pdM.x > 0.01 && uRing > 0.0) {
+          vec2 pg = pdRings(vPudW.xz, uRT) * pdM.x;
+          normal = normalize((viewMatrix * vec4(-0.18 * pg.x, 1.0, -0.18 * pg.y, 0.0)).xyz);
+          pdRing = min(length(pg), 1.0);
+        }`)
+      // A ring's crest catches the glow of the sky.
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += uPudGlow * pdRing * 0.5;`);
+  };
   scene.add(road);
 
   // The city stands behind the block, out to the giants in the cloud.
   // The street: sidewalks, kerbs, road lines, power poles, wires, lamps.
   street2 = makeStreet(keep, STREET.c);
   scene.add(street2.group);
+  // A low construction lot fills the gap right of the block.
+  lot = makeLot(keep, { warm: WARM, cold: COLD, aniso: renderer.capabilities.getMaxAnisotropy() });
+  scene.add(lot.group);
+  // Traffic keeps right, so cars on the block's side face -x.
+  cars = new Group();
+  for (const p of PARKED) {
+    const c = makeCar(keep, p);
+    c.group.position.set(p.x, 0, KERB_FACE + 0.2 + c.width / 2);
+    c.group.rotation.y = Math.PI;
+    cars.add(c.group);
+  }
+  scene.add(cars);
+  cones = makeCones(keep, CONES, { seed: 3 }).group;
+  scene.add(cones);
   // A neighbour on the street, built as the hero is: walls, tubes, decks, lamps, tarp.
   // It is taller than the hero, so a pan up has something to climb.
-  const aniso = renderer.capabilities.getMaxAnisotropy(), nfs = tarpFS(8);
+  const aniso = renderer.capabilities.getMaxAnisotropy(), nfs = tarpFS(8, SHEET);
   for (const b of [
     // The two on the right stood right behind the hero in the default view; Tom took them out.
     { x: -32.5, z: -1, bays: 7, lifts: 12, deep: 15, seed: 5 },
@@ -545,7 +664,8 @@ function build() {
     const x = i * BAY - WIDE / 2;
     tube([x, 0, 0], [x, STD_TOP, 0]);
     tube([x, 0, INNER], [x, STD_TOP, INNER]);
-    for (let y = LIFT; y <= TOP; y += LIFT) tube([x, y, INNER - 0.12], [x, y, 0.12]);
+    // A transom stops at the outer standard, behind the sheet.
+    for (let y = LIFT; y <= TOP; y += LIFT) tube([x, y, INNER - 0.12], [x, y, 0]);
   }
   for (let y = LIFT; y <= TOP; y += LIFT) for (const z of [0, INNER]) tube([-WIDE / 2 - 0.15, y, z], [WIDE / 2 + 0.15, y, z]);
   // Guard rails on the inner side, clear of the tarp's shadow bars.
@@ -617,7 +737,7 @@ function build() {
   tarpGeo.setAttribute('uv', new BufferAttribute(uv, 2));
   tarpGeo.setIndex(new BufferAttribute(sim.tris, 1));
   const sheet = (dim, flip) => keep(new ShaderMaterial({
-    vertexShader: TARP_VS, fragmentShader: P(tarpFS(LAMPS.length)), side: DoubleSide,
+    vertexShader: TARP_VS, fragmentShader: P(tarpFS(LAMPS.length, SHEET)), side: DoubleSide,
     uniforms: { ...U, uDim: { value: dim }, uFlip: { value: flip }, uHalfW: { value: WIDE / 2 } },
   }));
   tarp = new Mesh(tarpGeo, sheet(1, 1));
@@ -750,12 +870,12 @@ let frozen = reduced();
 let clock = 0, fall = 0, shot = 0;
 const drift = new Vector2();
 function step(dt) {
-  sim.level = LOOK.wind;
+  sim.level = LOOK.wind * FOG.calm;
   stepTarp(sim, dt);
   clock += dt;
   // The rain rides the wind; a gust tips it over for a moment.
-  const wx = (5.5 + 1.5 * Math.sin(clock * 0.41 + 0.6)) * LOOK.wind + sim.lean * 7;
-  const wz = -0.8 * LOOK.wind;
+  const wx = (5.5 + 1.5 * Math.sin(clock * 0.41 + 0.6)) * LOOK.wind * FOG.calm + sim.lean * 7;
+  const wz = -0.8 * LOOK.wind * FOG.calm;
   drift.x += wx * dt; drift.y += wz * dt;
   fall += FALLS[LOOK.precip].fall * dt;
   const u = rain.material.uniforms;
@@ -797,7 +917,7 @@ function applySky() {
   const sunD = a.sun.dir, moonD = a.moon.dir;
   const useSun = lum(a.sunLight) >= lum(a.moonLight), keyL = useSun ? a.sunLight : a.moonLight, keyD = useSun ? sunD : moonD;
   U.uKeyD.value.fromArray(keyD);
-  U.uKeyC.value.fromArray(keyL).multiplyScalar(nat / Math.PI);
+  U.uKeyC.value.fromArray(keyL).multiplyScalar(nat / Math.PI * FOG.sunK);
   U.uSky.value.set(NIGHT.r, NIGHT.g, NIGHT.b).multiplyScalar(0.16 * town).add(V3.fromArray(a.ambient).multiplyScalar(amb));
   U.uFogC.value.set(NIGHT.r, NIGHT.g, NIGHT.b).multiplyScalar(0.55 * town).add(V3.fromArray(a.ambient).multiplyScalar(amb * 0.9));
   scene.fog.color.setRGB(U.uFogC.value.x, U.uFogC.value.y, U.uFogC.value.z);
@@ -805,7 +925,7 @@ function applySky() {
   // three.js lights: a level of pi shows a white wall at the light's own value.
   const kl = Math.max(keyL[0], keyL[1], keyL[2], 1e-12);
   keyLight.color.setRGB(keyL[0] / kl, keyL[1] / kl, keyL[2] / kl);
-  keyLight.intensity = kl * nat;
+  keyLight.intensity = kl * nat * FOG.sunK;
   keyLight.position.fromArray(keyD).multiplyScalar(200);
   const am = Math.max(U.uSky.value.x, U.uSky.value.y, U.uSky.value.z, 1e-12);
   hemi.color.setRGB(U.uSky.value.x / am, U.uSky.value.y / am, U.uSky.value.z / am);
@@ -849,27 +969,38 @@ function render() {
   grain.uniforms.uGrain.value = LOOK.grain;
   sky.material.uniforms.uT.value = clock * LOOK.cloud;
   sky.material.uniforms.uBright.value = LOOK.sky;
-  haze.material.uniforms.uHaze.value = 0.008 * LOOK.haze;
+  haze.material.uniforms.uHaze.value = 0.008 * LOOK.haze * (1 + FOG.d / 0.016);
+  // The weather's fog thickens the street air, the rain's air and the sky.
+  // FogExp2 matches the fog's light loss at the tarp, 30 m out.
+  scene.fog.density = Math.hypot(0.016, Math.sqrt(FOG.d / 30));
+  U.uFogD.value = 0.016 + FOG.d;
+  sky.material.uniforms.uFogTau.value = FOG.d * FOG.h;
   const k = TOD.k;
   LAMPS.forEach((l, i) => U.uLampC.value[i].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.k * LOOK.lamps * k));
   U.uStreetC.value.set(STREET.c.r, STREET.c.g, STREET.c.b).multiplyScalar(STREET.k * 0.04 * LOOK.street * k);
   street.intensity = 1.1 * LOOK.street * k;
   street2.setLevel(LOOK.street * k);
+  lot.setLevel(LOOK.lamps * k);
   for (const [l, base] of points) l.intensity = base * LOOK.lamps * k;
   mirrorMat.uniforms.uDim.value = 0.9 * LOOK.mirror;
+  PUD.uPudK.value = LOOK.puddles;
+  // Steady rain rings about 60 percent of the cells.
+  PUD.uRing.value = (RINGS[LOOK.precip] ?? 0) * LOOK.drops * (AMOUNT[LOOK.amount] ?? AMOUNT.steady) / AMOUNT.steady * 0.6;
+  PUD.uRT.value = clock;
+  wallClock.value = clock;
   big.group.visible = LOOK.big;
-  big.update(clock, LOOK.wind);
+  big.update(clock, LOOK.wind * FOG.calm);
   big.u.uLamps.value = LOOK.bigLamps * k;
   big.banner(LOOK.bigBanner);
   big.u.uFlood.value = LOOK.bigFlood * k;
   big.u.uBack.value = LOOK.bigBack;
-  big.u.uFog.value = 0.0011 * LOOK.cityHaze;
+  big.u.uFog.value = 0.0011 * LOOK.cityHaze + FOG.d;
   big.u.uCloud.value = LOOK.cityCloud;
-  for (const b of blocks) b.update(clock, LOOK.wind, Math.abs(sim.lean) * 0.5, LOOK.lamps * k);
+  for (const b of blocks) b.update(clock, LOOK.wind * FOG.calm, Math.abs(sim.lean) * 0.5, LOOK.lamps * k);
   city.update(clock);
   city.group.scale.set(LOOK.cityFar, LOOK.cityFar * LOOK.cityTall, LOOK.cityFar);
   city.group.rotation.y = -LOOK.cityTurn * Math.PI / 180;
-  city.u.uCityFog.value = 0.0011 * LOOK.cityHaze;
+  city.u.uCityFog.value = 0.0011 * LOOK.cityHaze + FOG.d;
   city.u.uCloud.value = LOOK.cityCloud;
   city.u.uLampK.value = LOOK.cityLamps * k;
   city.u.uWinK.value = LOOK.cityWin * k;
@@ -882,7 +1013,7 @@ function render() {
 // Reduced motion: a few steps run unseen, then one frame holds.
 function still(steps) {
   if (!started) return;
-  sim.level = LOOK.wind * 0.45;
+  sim.level = LOOK.wind * FOG.calm * 0.45;
   settle(sim, steps);
   clock = sim.t;
   render();
@@ -1069,7 +1200,7 @@ mark('build');
 try {
   build();
   // The sheet fills before the first frame shows.
-  sim.level = LOOK.wind * (frozen ? 0.45 : 1);
+  sim.level = LOOK.wind * FOG.calm * (frozen ? 0.45 : 1);
   settle(sim, Math.round((frozen ? 4 : 2) / SIM_H));
   clock = sim.t;
   resize();
@@ -1079,7 +1210,7 @@ try {
   const watch = loadWatch(ID, renderer.domElement);
   // A load that died last time starts lighter.
   if (watch.crashed) { rung = 1; resize(); }
-  const PARTS = [['The sky', [sky, bake.scene]], ['The tarp', [tarp]], ['The rain', [rain]], ['The haze', [haze]], ['The street', [street2.group, ...blocks.flatMap(b => [b.group, b.tarp])]], ['The tower', [big.group]], ['The city', [city.group]], ['The block', [scene]]];
+  const PARTS = [['The sky', [sky, bake.scene]], ['The tarp', [tarp]], ['The rain', [rain]], ['The haze', [haze]], ['The street', [street2.group, lot.group, cars, cones, ...blocks.flatMap(b => [b.group, b.tarp])]], ['The tower', [big.group]], ['The city', [city.group]], ['The block', [scene]]];
   const stepDone = buildSteps(PARTS.length + 1, [...PARTS.map(p => p[0]), 'The picture']);
   for (const [note, objs] of PARTS) {
     watch.step(note);

@@ -3,19 +3,21 @@
 // Floodlights switch on and off at random; beacons blink together.
 import { AdditiveBlending, Color, InstancedMesh, Matrix4, PerspectiveCamera, PlaneGeometry, ShaderMaterial } from 'three';
 import { reduced } from '../../../shared/stim.js';
+import { FOGT, skyU } from './sky.ts';
 
 // flood: a work lamp, not always on. beacon: a red top light.
 export type LampKind = 'flood' | 'beacon';
 
 const quad = new PlaneGeometry(2, 2);
 // uPix: the angle of one screen pixel, in radians.
-const U = { uLevel: { value: 1 }, uPix: { value: 0.001 } };
+const U = { uLevel: { value: 1 }, uPix: { value: 0.001 }, uSFogD: skyU.uSFogD, uSFogH: skyU.uSFogH };
 const halo = new ShaderMaterial({
   uniforms: U,
   transparent: true,
   depthWrite: false,
   blending: AdditiveBlending,
   vertexShader: /* glsl */`
+    ${FOGT}
     uniform float uPix;
     varying vec2 vP;
     varying vec3 vCol;
@@ -32,7 +34,7 @@ const halo = new ShaderMaterial({
       // One pixel, in the quad's own units.
       vPx = 0.2 / max(size / least, 1.0);
       // Sea haze dims a far lamp; it does not make it larger.
-      vCol = instanceColor * exp(-dist / 5200.0);
+      vCol = instanceColor * exp(-dist / 5200.0) * fogT((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz);
       c.xy += position.xy * max(size, least);
       gl_Position = projectionMatrix * c;
     }`,

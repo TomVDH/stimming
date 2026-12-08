@@ -82,6 +82,6 @@ Tom, 2026-11-09: "Go for it". Every default above holds. Spark wheel builds firs
 
 Open each build with:
 
-> Build **<toy>** from `docs/plans/<id>.md`: read the Ground rules in `docs/toy-dev-plan.md`, the batch rules in `docs/plans/README.md`, Bar v2 in `docs/plans/bar-v2.md`, then the plan, and follow its tasks.
+> Build **<toy>** from `docs/plans/<id>.md`: read `docs/guides/new-toy.md`, the batch rules in `docs/plans/README.md`, then the plan, and follow its tasks.
 
 QA runs in the built-in browser pane (Tom: no Playwright). The Q numbers refer to the table in [README.md](README.md).

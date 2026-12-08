@@ -108,21 +108,21 @@ Web Audio on the shared kit, muted by default. Wind through a low-pass that fall
 | File | Holds |
 |---|---|
 | `index.html` | Page skeleton |
-| `main.js` | Bar, capsule and eye, gestures, frame loop, ladder |
-| `world.js` | Planet, decks, light table, ring profile, palette, shared GLSL |
-| `map.js` | Pass 1: bands, the storm, its wake |
-| `clouds.js` | Pass 3: the cloud march, voids and towers (noise kit from Volcano); `marchFS(zone)` cuts it into four zone programs. `SWIRL_FS` bakes the top deck's swirl tile |
+| `src/main.ts` | Bar, capsule and eye, gestures, frame loop, ladder |
+| `src/world.ts` | Planet, decks, light table, ring profile, palette, shared GLSL |
+| `src/map.ts` | Pass 1: bands, the storm, its wake |
+| `src/clouds.ts` | Pass 3: the cloud march, voids and towers (noise kit from Volcano); `marchFS(zone)` cuts it into four zone programs. `SWIRL_FS` bakes the top deck's swirl tile |
 | `twisters.js` | The upper void's twisters: the wall bake (`WALL_FS`), their march (`TW_MARCH`), the ceiling sag and the foot dust (`TW_DECL`), and the set. The flipbook cards: their bake (`CARD_BAKE_FS`), BC5 packing (`CARD_ENC_FS`, `bakeCards()`) and shading (`CARD_GL`) |
 | `probe-flipbook.html` | Dev probe (`noindex`): the cards alone over a painted void, timed |
-| `sky.js` | Space, sun, rings, limb haze |
-| `post.js` | Pass 4: the composite. The final grade |
-| `cabin.js` | The capsule: wall, bezel, liner, panes; the window's two layers (near fog copied from Window seat, wet pane from `shared/wetglass.js`), cracks, the crush |
-| `bolts.js` | Lightning timing |
-| `sound.js` | Web Audio |
+| `src/sky.ts` | Space, sun, rings, limb haze |
+| `src/post.ts` | Pass 4: the composite. The final grade |
+| `src/cabin.ts` | The capsule: wall, bezel, liner, panes; the window's two layers (near fog copied from Window seat, wet pane from `shared/wetglass.js`), cracks, the crush |
+| `src/bolts.ts` | Lightning timing |
+| `src/sound.ts` | Web Audio |
 
 Dev: `?dev` shows the Dev sheet (Tom, 2026-11-23), in groups: Go to (any layer); View (window frame on or off: off takes away wall, bezel, liner, panes and the pane's weather, so the clouds fill the screen; pitch, yaw past the drag's limits); Render (pixels auto or native, clouds at half or full size, steps 1x to 2x, bake past); Twisters (draw as the relief march, flipbook cards, marched near and cards far, ceiling funnels, or funnels near and cards far; near within, km; card light; funnel rim); Sun (azimuth, elevation); Exposure (exposure, eye gain cap); Clouds (light into cloud, ambient, floor bounce, haze reach, god rays); Storm (flash strength); Window (near fog, drops, pane fog, cracks by depth, off or full); Window effects (Tom, 2026-11-24: frost, entry glow, wipes, rime, rain and drops, pane fog, heat shimmer, near fog, each by depth, off or full); Window timing (crush length, wipe rise and speed, frost melt and return, crack jolt, near fog rush); Window play (crush, entry burn and crack jolt on demand; the crush preview does not return to the top); Reset. The values persist, and apply without `?dev` too.
 
-Links: `?bench` times the frame by depth and by part: default settings (stored ones are neither read nor written), 1.5 MP, forced frames, a table to copy (`bench.js`, `benchmode.js`); `?alt=-14` starts at that height; `?out` shows the outside with no cabin; `?qa` exposes the state as `__gg`, times each shader link, and `__gg.bench(n)` times n frames on the GPU. `__gg.tune(id, v)` sets a dev value; `__gg.dbg` shows one light term on the clouds (1 slope, 2 fold, 3 sun, 4 inner, 5 sky and diffuse) or 9, a twister at every curtain.
+Links: `?bench` times the frame by depth and by part: default settings (stored ones are neither read nor written), 1.5 MP, forced frames, a table to copy (`src/bench.ts`, `src/benchmode.ts`); `?alt=-14` starts at that height; `?out` shows the outside with no cabin; `?qa` exposes the state as `__gg`, times each shader link, and `__gg.bench(n)` times n frames on the GPU. `__gg.tune(id, v)` sets a dev value; `__gg.dbg` shows one light term on the clouds (1 slope, 2 fold, 3 sun, 4 inner, 5 sky and diffuse) or 9, a twister at every curtain.
 
 ## QA
 

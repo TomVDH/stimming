@@ -1,11 +1,15 @@
 ---
 # stimming-8jxr
 title: 'harp: quality change does not reset the slow-frame step'
-status: todo
+status: completed
 type: bug
 created_at: 2026-11-15T07:10:41Z
-updated_at: 2026-11-15T07:10:41Z
+updated_at: 2026-12-05T02:03:41Z
 parent: stimming-3s8z
 ---
 
 A new quality choice does not reset the slow-frame step: `onQuality` misses it. Found by the modularization audit. Fix in this toy's own chat.
+
+## Summary of Changes
+
+Imported `onQuality` from the shared shell. Quality changes now clear `lowDpr` and `slow`, then rerun `layout()` to restore the toy's normal pixel-ratio cap.

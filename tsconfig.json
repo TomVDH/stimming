@@ -32,6 +32,15 @@
     "shared/signal-core.js",
     "shared/signal.js",
     "shared/signal-tray.js",
-    "shared/intro.js"
+    "shared/intro.js",
+    "shared/volnoise.js",
+    "shared/clouddeck.js",
+    "shared/three-post.js",
+    "shared/probecam.js",
+    "shared/probecam-tsl.js",
+    "shared/film.js",
+    "shared/film-tsl.js",
+    "shared/jet.js",
+    "shared/catalog/*.js"
   ]
 }

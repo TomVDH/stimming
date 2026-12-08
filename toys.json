@@ -2087,7 +2087,7 @@
     "tagNl": null,
     "helpQuip": "Drag to turn the star, then click it somewhere sore.",
     "number": 75,
-    "series": "vistas",
+    "series": "outthere",
     "stage": null,
     "version": "1.5",
     "emblem": "shared/emblems/starchart.svg",
@@ -2241,11 +2241,11 @@
     "tag": null,
     "tagNl": null,
     "helpQuip": null,
-    "number": null,
+    "number": 109,
     "series": null,
-    "stage": null,
-    "version": null,
-    "emblem": null,
+    "stage": "alpha",
+    "version": "1.5",
+    "emblem": "shared/emblems/albedo.svg",
     "accent": "oklch(0.92 0.04 230)",
     "sound": false,
     "access": {
@@ -2259,11 +2259,12 @@
       "checked": "2026-11-30 code"
     },
     "tech": {
-      "tier": "dom",
+      "tier": "three",
       "webgpu": false
     },
     "tier": "S",
-    "sub": "Stimmings Lab"
+    "sub": null,
+    "slate": true
   },
   "aquarium": {
     "name": "Aquarium",
@@ -2683,7 +2684,7 @@
     "helpQuip": null,
     "number": null,
     "series": "poke",
-    "stage": "concept",
+    "stage": null,
     "version": null,
     "emblem": "shared/emblems/crossing.svg",
     "accent": "oklch(0.84 0.16 85)",
@@ -2703,7 +2704,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "archive": true
   },
   "cuttle": {
     "name": "Cuttlefish skin",
@@ -2797,7 +2799,8 @@
       "webgpu": false
     },
     "tier": "A",
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "eclipse": {
     "name": "Desert eclipse",
@@ -3478,10 +3481,10 @@
     "tag": "Something big is coming through.",
     "tagNl": null,
     "helpQuip": null,
-    "number": null,
+    "number": 111,
     "series": null,
-    "stage": null,
-    "version": null,
+    "stage": "alpha",
+    "version": "1.5",
     "emblem": "shared/emblems/icebreach.svg",
     "accent": "oklch(0.72 0.08 230)",
     "sound": false,
@@ -3500,8 +3503,7 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null
   },
   "ice": {
     "name": "Ice tray",
@@ -3851,6 +3853,38 @@
     "tier": null,
     "sub": null
   },
+  "catapult": {
+    "name": "Night catapult",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.72 0.12 55)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "strong",
+      "calm": false,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
   "viaduct": {
     "name": "Night viaduct",
     "nl": "Nachtviaduct",
@@ -4040,6 +4074,69 @@
     },
     "tier": null,
     "sub": "Stimmings Lab"
+  },
+  "planetarium": {
+    "name": "Planetarium",
+    "nl": "Planetarium",
+    "ipa": "ˌplaːneːˈtaːrijʏm",
+    "tag": "Every world keeps its own hours.",
+    "tagNl": null,
+    "helpQuip": "Pick a world, then drag it round. Optics shows it as a probe saw it.",
+    "number": 110,
+    "series": "outthere",
+    "stage": "beta",
+    "version": "1.5",
+    "emblem": "shared/emblems/planetarium.svg",
+    "accent": "oklch(0.74 0.1 240)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": false,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
+    "tier": "S",
+    "sub": null
+  },
+  "deepfield": {
+    "name": "Deep Field",
+    "nl": "Heelal",
+    "ipa": "ˈɦeːlɑl",
+    "tag": "Every smudge is a city of suns.",
+    "tagNl": null,
+    "helpQuip": "Scroll in on the smudge, then drag to tilt it.",
+    "number": 99,
+    "series": "outthere",
+    "stage": "alpha",
+    "version": "1.5",
+    "emblem": "shared/emblems/deepfield.svg",
+    "accent": "oklch(0.82 0.08 75)",
+    "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": false,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
+    "tier": "S",
+    "sub": null,
+    "slate": true
   },
   "purr": {
     "name": "Purr",
@@ -4396,10 +4493,10 @@
     "tag": "A tiny whirlpool with a day job.",
     "tagNl": null,
     "helpQuip": null,
-    "number": null,
+    "number": 100,
     "series": null,
-    "stage": null,
-    "version": null,
+    "stage": "alpha",
+    "version": "1.5",
     "emblem": "shared/emblems/stirbar.svg",
     "accent": "oklch(0.7 0.14 258)",
     "sound": false,
@@ -4418,7 +4515,7 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab",
+    "sub": null,
     "slate": true
   },
   "harp": {
@@ -4492,9 +4589,9 @@
     "tag": "The dishes are feeling surprisingly optimistic.",
     "tagNl": null,
     "helpQuip": null,
-    "number": null,
+    "number": 107,
     "series": null,
-    "stage": "alpha",
+    "stage": "beta",
     "version": "1.5",
     "emblem": "shared/emblems/tablecloth.svg",
     "accent": "oklch(0.6 0.17 22)",
@@ -4514,7 +4611,7 @@
       "webgpu": false
     },
     "tier": "A",
-    "sub": "Stimmings Lab",
+    "sub": null,
     "slate": true
   },
   "gasgiant": {
@@ -4713,7 +4810,7 @@
     "helpQuip": null,
     "number": null,
     "series": null,
-    "stage": null,
+    "stage": "concept",
     "version": null,
     "emblem": "shared/emblems/volcano.svg",
     "accent": "oklch(0.72 0.17 45)",
@@ -4733,7 +4830,8 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab"
+    "sub": "Stimmings Lab",
+    "slate": true
   },
   "washline": {
     "name": "Washing line",
@@ -4997,7 +5095,7 @@
     "series": "vistas",
     "stage": "alpha",
     "version": "1.5",
-    "emblem": null,
+    "emblem": "shared/emblems/flarestack.svg",
     "accent": "oklch(0.8 0.16 60)",
     "sound": false,
     "access": {
@@ -5339,10 +5437,10 @@
     "tag": "Someone hid doodles where the transistors live.",
     "tagNl": null,
     "helpQuip": null,
-    "number": null,
+    "number": 108,
     "series": "poke",
-    "stage": null,
-    "version": null,
+    "stage": "alpha",
+    "version": "1.5",
     "emblem": null,
     "accent": "linear-gradient(115deg, oklch(0.55 0.1 285), oklch(0.78 0.1 85), oklch(0.62 0.09 200))",
     "sound": false,
@@ -5361,7 +5459,7 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab",
+    "sub": null,
     "slate": true
   },
   "zipper": {
@@ -5395,5 +5493,744 @@
     "tier": null,
     "sub": "Stimmings Lab",
     "archive": true
+  },
+  "lathe": {
+    "name": "Lathe",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": 101,
+    "series": null,
+    "stage": "alpha",
+    "version": "1.5",
+    "emblem": null,
+    "accent": "oklch(0.74 0.11 70)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": null,
+    "slate": true
+  },
+  "scramble": {
+    "name": "Scramble crossing",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.86 0.02 90)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
+  "stones": {
+    "name": "Skipping stones",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.72 0.08 230)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
+  "boomerang": {
+    "name": "Boomerang",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.76 0.12 75)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
+  "paperplane": {
+    "name": "Paper plane",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.92 0.01 250)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
+  "yoyo": {
+    "name": "Yo-yo",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.68 0.17 25)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "archive": true
+  },
+  "juggler": {
+    "name": "Juggler",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.78 0.13 95)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "archive": true
+  },
+  "whip": {
+    "name": "Whip crack",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.62 0.08 55)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
+  "tiltmaze": {
+    "name": "Tilt maze",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.74 0.09 70)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
+  "sharpener": {
+    "name": "Pencil sharpener",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.85 0.15 95)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
+  "tapemeasure": {
+    "name": "Tape measure",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.86 0.16 100)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
+  "riffle": {
+    "name": "Card riffle",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.58 0.11 155)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
+  "typewriter": {
+    "name": "Typewriter",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.70 0.03 80)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
+  "sorter": {
+    "name": "Parcel sorter",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": 106,
+    "series": null,
+    "stage": "alpha",
+    "version": "1.5",
+    "emblem": null,
+    "accent": "oklch(0.72 0.12 60)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": null,
+    "slate": true
+  },
+  "marblerun": {
+    "name": "Marble run",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.74 0.10 200)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
+  "pizza": {
+    "name": "Pizza toss",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.86 0.06 85)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
+  "papertear": {
+    "name": "Paper tear",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.90 0.02 85)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
+  "pottery": {
+    "name": "Pottery wheel",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": 103,
+    "series": null,
+    "stage": "alpha",
+    "version": "1.5",
+    "emblem": null,
+    "accent": "oklch(0.72 0.05 60)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false,
+      "also": [
+        "canvas2d"
+      ]
+    },
+    "tier": null,
+    "sub": null,
+    "slate": true
+  },
+  "press": {
+    "name": "Hydraulic press",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": 104,
+    "series": null,
+    "stage": "beta",
+    "version": "1.5",
+    "emblem": null,
+    "accent": "oklch(0.70 0.02 250)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": null,
+    "slate": true
+  },
+  "crossroads": {
+    "name": "Lonely light",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": 105,
+    "series": null,
+    "stage": "concept",
+    "version": "1.5",
+    "emblem": null,
+    "accent": "oklch(0.80 0.16 70)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": null,
+    "slate": true
+  },
+  "carpark": {
+    "name": "Robot car park",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": "Tap a car and the tower brings it down.",
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.80 0.15 95)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
+  },
+  "doner": {
+    "name": "Döner",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": 102,
+    "series": "poke",
+    "stage": "alpha",
+    "version": "1.5",
+    "emblem": null,
+    "accent": "oklch(0.72 0.13 50)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": null,
+    "slate": true
+  },
+  "contraption": {
+    "name": "Contraption",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.78 0.12 60)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "none",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-06 code"
+    },
+    "tech": {
+      "tier": "three",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
   }
 }

@@ -45,7 +45,7 @@ Success: the visitor plays first, with nothing in the way. A curious visitor fin
 
 ## Capabilities and Constraints
 
-- `toys.json` is the one source for each toy's name, number, Flemish name, IPA, motto, emblem and accent. `series.json` defines the eleven series.
+- `toys.json` is the one source for each toy's name, number, Flemish name, IPA, motto, emblem and accent. `series.json` defines the twelve series.
 - Libraries are one fixed set (`docs/standards/code.md`). Add no other library without Tom.
 - Hold 30 fps or better. An idle page does no per-frame work.
 - Sound is synthesized, muted by default (Star Chart plays by default), and starts after a gesture.
@@ -83,7 +83,7 @@ Tom's standing rulings. Record only; do not expand.
 | Toy docs | `docs/toys/` |
 | Work history per toy | `.beans/` |
 | Icon verdicts | `icons/picks.json` |
-| First content zone wireframes | `annexlab/`, `docs/plans/annex.md` |
+| First content zone wireframes | `docs/plans/annex.md` (`annexlab/` retired, 2026-12-06) |
 
 Absent, never fabricate: photographs, process pictures, quotes from visitors, visitor numbers.
 No toy has content-zone copy today; `section.about` is hidden on every page.
@@ -99,5 +99,5 @@ No toy has content-zone copy today; `section.about` is hidden on every page.
 ## Accessibility & Inclusion
 
 - Respect `prefers-reduced-motion`: a plain scroll, no pinned or animated stage.
-- Touch targets are 34 px or more on phones.
+- Controls are 44 px tall, and 46 px on touch.
 - The shell measures collisions; no layout relies on a breakpoint alone.

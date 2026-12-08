@@ -189,8 +189,8 @@ function apronMaterial(U) {
   const m = new THREE.MeshBasicNodeMaterial({ fog: false });
   m.colorNode = Fn(() => {
     const P = positionWorld;
-    const p = P.xz;
-    const r = p.length();
+    const p = P.xz.add(U.scroll);
+    const r = P.xz.length();
     const Vr = P.sub(cameraPosition);
     const dist = Vr.length();
     const V = Vr.div(dist);
@@ -344,7 +344,8 @@ export function buildCraft() {
     m.position.set(2.74, 0.0, side * 1.42);
     grp.add(m);
   }
-  // The swivel nozzles: short ducts bent straight down.
+  // The swivel nozzles: short ducts that turn on a pivot at the duct top.
+  const SWIVEL = 1.07;
   const duct = new THREE.CylinderGeometry(NOZ_R * 1.12, NOZ_R * 1.3, 0.9, 28, 1, true);
   const petals = new THREE.CylinderGeometry(NOZ_R, NOZ_R * 1.1, 0.4, 28, 1, true);
   // The hot throat: petals glow round a white-hot centre.
@@ -359,18 +360,27 @@ export function buildCraft() {
   })();
   const mouth = new THREE.CircleGeometry(NOZ_R * 0.97, 32);
   mouth.rotateX(Math.PI / 2);
+  const nozzles = [];
   for (const n of NOZ) {
+    const pivot = new THREE.Group();
+    pivot.position.set(n.x, n.y + SWIVEL, n.z);
+    grp.add(pivot);
     const d = new THREE.Mesh(duct, dark);
-    d.position.set(n.x, n.y + 0.62, n.z);
-    grp.add(d);
+    d.position.y = 0.62 - SWIVEL;
+    pivot.add(d);
     const p = new THREE.Mesh(petals, dark);
-    p.position.set(n.x, n.y + 0.2, n.z);
-    grp.add(p);
+    p.position.y = 0.2 - SWIVEL;
+    pivot.add(p);
     const g = new THREE.Mesh(mouth, glowMat);
-    g.position.set(n.x, n.y + 0.3, n.z);
-    grp.add(g);
+    g.position.y = 0.3 - SWIVEL;
+    pivot.add(g);
+    // The exit sits at the petal rim, in the pivot's frame.
+    nozzles.push({ at: n, pivot, exit: new THREE.Vector3(0, -SWIVEL, 0) });
   }
   // Gear: a nose leg and two mains, plain and dark.
+  // The gear is one group, so the flight scene can raise it.
+  const gear = new THREE.Group();
+  grp.add(gear);
   const leg = new THREE.CylinderGeometry(0.09, 0.09, 1.4, 12);
   const oleo = new THREE.CylinderGeometry(0.05, 0.05, 0.5, 10);
   const wheel = new THREE.CylinderGeometry(0.27, 0.27, 0.2, 20);
@@ -382,33 +392,33 @@ export function buildCraft() {
     const l = new THREE.Mesh(leg, dark);
     l.scale.y = (h - 0.4) / 1.4;
     l.position.set(x, -0.5 - (h - 0.4) / 2, z);
-    grp.add(l);
+    gear.add(l);
     // The bright oleo strut runs from the leg to the axle.
     const o = new THREE.Mesh(oleo, steel);
     o.position.set(x, -0.5 - h + 0.25, z);
-    grp.add(o);
+    gear.add(o);
     // A drag brace leans back from the leg to the body.
     const b = new THREE.Mesh(oleo, dark);
     b.scale.y = 1.5;
     b.position.set(x - 0.28, -0.82, z);
     b.rotation.z = -0.75;
-    grp.add(b);
+    gear.add(b);
     const w = new THREE.Mesh(wheel, dark);
     w.position.set(x, -0.5 - h, z);
-    grp.add(w);
+    gear.add(w);
     const hb = new THREE.Mesh(hub, steel);
     hb.position.copy(w.position);
-    grp.add(hb);
+    gear.add(hb);
     // An open door hangs beside each leg.
     const gd = new THREE.Mesh(gearDoor, paint);
     gd.position.set(x + 0.1, -0.78, z + (z < 0 ? -0.22 : 0.22));
     gd.rotation.x = z === 0 ? 0 : (z < 0 ? 0.25 : -0.25);
-    grp.add(gd);
+    gear.add(gd);
   }
   // The landing light on the nose leg.
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.92, 0.78).multiplyScalar(5.0), fog: false }));
   lamp.position.set(4.42, -1.05, 0);
-  grp.add(lamp);
+  gear.add(lamp);
   // Wingtip lights: red to port, green to starboard.
   const dot3 = new THREE.SphereGeometry(0.06, 8, 6);
   for (const [z, col] of [[-5.72, 0xff2a1a], [5.72, 0x2aff6a]]) {
@@ -468,11 +478,11 @@ export function buildCraft() {
   // Steel rings round each swivel nozzle.
   const ring = new THREE.TorusGeometry(NOZ_R * 1.24, 0.035, 6, 28);
   ring.rotateX(Math.PI / 2);
-  for (const n of NOZ) {
+  for (const { pivot } of nozzles) {
     for (const dy of [0.42, 0.72, 1.02]) {
       const r = new THREE.Mesh(ring, steel);
-      r.position.set(n.x, n.y + dy, n.z);
-      grp.add(r);
+      r.position.y = dy - SWIVEL;
+      pivot.add(r);
     }
   }
   // The lift fan's duct under the body.
@@ -493,16 +503,18 @@ export function buildCraft() {
   const tail = new THREE.Mesh(dot3, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.98, 0.94).multiplyScalar(2.0), fog: false }));
   tail.position.set(-7.75, 0.2, 0);
   grp.add(tail);
-  return { grp, uGlow };
+  return { grp, uGlow, nozzles, gear };
 }
 
 
 /* ---------- the carryall ---------- */
-// Four thrusters at the corners of a long spine, in the craft's frame.
+// Four ducted engines at the corners of a broad hull, in the craft's frame.
 const CARRY_R = 1.3;
-const CARRY_NOZ = [[11, 6.5], [11, -6.5], [-11, 6.5], [-11, -6.5]].map(([x, z]) => new THREE.Vector3(x, -4.3, z));
+const CARRY_NOZ = [[8.5, 8.5], [8.5, -8.5], [-8.5, 8.5], [-8.5, -8.5]].map(([x, z]) => new THREE.Vector3(x, -4.3, z));
 
-// A huge, filthy heavy lifter: a spine, a gondola, four thruster pods, a slung crate.
+// A heavy carryall of my own design (Tom, 2026-12-06: "ducted jets", "dirty massive engines"):
+// a broad armoured hull, a cab at the nose, a load clamped under the belly,
+// and four massive ducted engines that turn on trunnions.
 export function buildCarryall() {
   const grp = new THREE.Group();
   // Filthy paint: rust blotches, soot that runs down, grime in every hollow.
@@ -513,28 +525,40 @@ export function buildCarryall() {
     const base = mix(vec3(0.085, 0.08, 0.07), vec3(0.11, 0.1, 0.085), blot);
     const rust = mix(base, vec3(0.13, 0.06, 0.03), smoothstep(0.58, 0.8, blot).mul(0.7));
     const soot = smoothstep(0.35, 0.8, run).mul(0.75);
-    // Lower parts sit in the exhaust; they go near black.
-    const low = float(1.0).sub(smoothstep(-4.0, 0.5, positionLocal.y)).mul(0.6);
-    return rust.mul(float(1.0).sub(soot)).mul(float(1.0).sub(low));
+    return rust.mul(float(1.0).sub(soot));
   })();
   grime.roughnessNode = run.mul(0.25).add(0.6);
   const black = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.9, metalness: 0.2 });
-  const scorched = new THREE.MeshStandardMaterial({ color: 0x1c1a1b, roughness: 0.45, metalness: 0.8 });
-  const box = (w, h, d, x, y, z, mat = grime) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); grp.add(m); return m; };
-  // The spine: a long box girder with a rib every 3 m.
-  box(30, 3.2, 4.2, 0, 0.4, 0);
-  for (let x = -13.5; x <= 13.5; x += 3) box(0.35, 3.8, 4.8, x, 0.4, 0);
-  box(26, 0.5, 5.4, 0, 2.2, 0);
-  // Tanks lie along both flanks.
-  const tank = new THREE.CapsuleGeometry(1.0, 9, 6, 16);
-  tank.rotateZ(Math.PI / 2);
-  for (const side of [1, -1]) for (const x of [5.6, -5.6]) { const m = new THREE.Mesh(tank, grime); m.position.set(x, 0.2, side * 3.0); grp.add(m); }
-  // The gondola hangs under the nose; its windows are lit.
-  grp.add(new THREE.Mesh(loft([[19.5, 0.01, 0.01, 0.01, -0.6], [18.2, 1.6, 0.9, 0.9, -0.7], [15.5, 2.0, 1.2, 1.3, -0.8], [13.0, 1.9, 1.1, 1.2, -0.7], [12.0, 0.01, 0.01, 0.01, -0.6]], 20, 3.0), grime));
+  const scorched = new THREE.MeshStandardMaterial({ color: 0x1c1a1b, roughness: 0.45, metalness: 0.8, side: THREE.DoubleSide });
+  // The load wears oxide red, so it reads apart from the hull.
+  const cargo = new THREE.MeshStandardMaterial({ color: 0x3a140b, roughness: 0.85, metalness: 0.3 });
+  const box = (w, h, d, x, y, z, mat = grime, to = grp) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); to.add(m); return m; };
+  // A strut runs straight from a to b, t metres thick.
+  const UP = new THREE.Vector3(0, 1, 0);
+  const strut = (a, b, t, mat = grime) => {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(t, A.distanceTo(B), t), mat);
+    m.position.copy(A).add(B).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(UP, B.clone().sub(A).normalize());
+    grp.add(m);
+    return m;
+  };
+  // The hull: a broad flat slab with a raised back and a wedge nose.
+  grp.add(new THREE.Mesh(loft([[15.5, 0.01, 0.01, 0.01, 0.9], [14.0, 2.6, 0.7, 0.8, 0.9], [10.0, 4.4, 1.3, 1.3, 1.1], [-9.0, 4.6, 1.4, 1.3, 1.2], [-13.0, 3.4, 1.0, 1.0, 1.4], [-14.5, 0.01, 0.01, 0.01, 1.5]], 24, 6.0), grime));
+  box(13, 1.2, 5.2, -2.5, 3.0, 0);
+  for (const x of [-8, -5, -2, 1, 4]) box(0.3, 1.5, 5.6, x, 3.0, 0, black);
+  // The cab sits on the nose; its windows are lit.
+  box(4.2, 1.5, 3.4, 8.6, 2.9, 0);
   const win = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.72, 0.38).multiplyScalar(1.6), fog: false });
-  for (const side of [1, -1]) box(3.2, 0.32, 0.05, 16.4, -0.45, side * 1.86, win);
-  box(0.05, 0.3, 2.2, 18.75, -0.45, 0, win);
-  // Each pod: a boom to the spine, a drum, a scorched skirt, a hot mouth.
+  box(0.05, 0.45, 2.8, 10.73, 3.1, 0, win);
+  for (const side of [1, -1]) box(2.6, 0.4, 0.05, 9.2, 3.1, side * 1.73, win);
+  // Twin booms and canted fins end the tail.
+  for (const side of [1, -1]) {
+    box(7, 0.9, 0.9, -15.5, 1.9, side * 2.8);
+    const f = box(3.0, 3.6, 0.25, -17.6, 3.7, side * 3.1); f.rotation.x = side * 0.3;
+  }
+  box(0.5, 0.3, 6.4, -18.2, 2.3, 0, black);
+  // Each engine: a massive duct on a trunnion; the whole duct turns.
   const uGlow = uniform(1.0);
   const glowMat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false });
   glowMat.colorNode = Fn(() => {
@@ -544,41 +568,164 @@ export function buildCarryall() {
     const c = mix(vec3(1.0, 0.3, 0.06), vec3(1.0, 0.78, 0.45), float(1.0).sub(smoothstep(0.2, 0.85, r)));
     return c.mul(exp(r.mul(r).mul(-3.0)).mul(2.4).add(0.6)).mul(mix(pet, 1.0, float(1.0).sub(smoothstep(0.4, 0.7, r)))).mul(uGlow);
   })();
-  const drum = new THREE.CylinderGeometry(2.1, 2.3, 3.6, 28);
-  const collar = new THREE.CylinderGeometry(2.45, 2.45, 0.5, 28);
-  const skirt = new THREE.CylinderGeometry(1.75, CARRY_R * 1.08, 2.0, 28, 1, true);
+  // The hinge stands HINGE metres over the nozzle exit.
+  const HINGE = 2.9, DUCT_R = 3.1;
+  const shroud = new THREE.CylinderGeometry(DUCT_R, DUCT_R * 0.94, 3.4, 36, 1, true);
+  const inner = new THREE.CylinderGeometry(DUCT_R - 0.35, DUCT_R * 0.94 - 0.3, 3.4, 36, 1, true);
+  const lip = new THREE.TorusGeometry(DUCT_R - 0.17, 0.3, 10, 36);
+  lip.rotateX(Math.PI / 2);
+  const band = new THREE.CylinderGeometry(DUCT_R + 0.12, DUCT_R + 0.12, 0.4, 36, 1, true);
+  const core = new THREE.CylinderGeometry(1.5, 1.75, 3.0, 24);
+  const spinner = new THREE.ConeGeometry(1.5, 1.4, 24);
+  const skirt = new THREE.CylinderGeometry(1.75, CARRY_R * 1.08, 1.5, 28, 1, true);
   const mouth = new THREE.CircleGeometry(CARRY_R * 0.97, 36);
   mouth.rotateX(Math.PI / 2);
-  const pipe = new THREE.CylinderGeometry(0.18, 0.18, 3.4, 8);
+  const nozzles = [];
   for (const n of CARRY_NOZ) {
-    const sx = Math.sign(n.x), sz = Math.sign(n.z);
-    // The boom runs from the spine out to the pod, with a brace under it.
-    box(2.4, 1.4, Math.abs(n.z) - 1.5, n.x, 0.5, sz * (Math.abs(n.z) + 1.5) / 2);
-    const brace = box(0.5, 0.5, Math.abs(n.z) - 1.0, n.x - sx * 1.6, -0.6, sz * (Math.abs(n.z) + 1.0) / 2, black);
-    brace.rotation.x = sz * 0.22;
-    const d = new THREE.Mesh(drum, grime); d.position.set(n.x, n.y + 4.2, n.z); grp.add(d);
-    for (const dy of [3.0, 5.4]) { const c = new THREE.Mesh(collar, scorched); c.position.set(n.x, n.y + dy, n.z); grp.add(c); }
-    const k = new THREE.Mesh(skirt, scorched); k.material.side = THREE.DoubleSide; k.position.set(n.x, n.y + 1.2, n.z); grp.add(k);
-    const g = new THREE.Mesh(mouth, glowMat); g.position.set(n.x, n.y + 0.5, n.z); grp.add(g);
-    // Fuel pipes climb each drum.
-    for (const a of [0.6, 2.2, 3.9]) { const pp = new THREE.Mesh(pipe, black); pp.position.set(n.x + Math.cos(a) * 2.35, n.y + 4.2, n.z + Math.sin(a) * 2.35); grp.add(pp); }
-    // An intake grille caps the drum.
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.1, 0.5, 28), black); cap.position.set(n.x, n.y + 6.25, n.z); grp.add(cap);
+    const sx = Math.sign(n.x), sz = Math.sign(n.z), az = Math.abs(n.z);
+    // A thick pylon and a brace carry the trunnion.
+    strut([n.x, 1.0, sz * 4.0], [n.x, n.y + HINGE, sz * (az - DUCT_R + 0.2)], 1.5);
+    strut([n.x - sx * 3.2, 0.4, sz * 4.2], [n.x, n.y + HINGE, sz * (az - DUCT_R + 0.2)], 0.45, black);
+    const pivot = new THREE.Group();
+    pivot.position.set(n.x, n.y + HINGE, n.z);
+    grp.add(pivot);
+    const add = (geo, mat, y = 0) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; pivot.add(m); return m; };
+    add(shroud, grime).material.side = THREE.DoubleSide;
+    add(inner, black).material.side = THREE.DoubleSide;
+    add(lip, scorched, 1.7);
+    add(lip, scorched, -1.7);
+    add(band, scorched, 0.6);
+    add(band, scorched, -0.7);
+    add(core, black, 0.1);
+    add(spinner, scorched, 2.3);
+    // Stator vanes hold the core in the duct.
+    for (const a of [0, Math.PI / 3, (2 * Math.PI) / 3]) { const v = box(DUCT_R * 2 - 0.5, 0.9, 0.16, 0, 0.9, 0, black, pivot); v.rotation.y = a; }
+    for (const a of [Math.PI / 6, Math.PI / 2, (5 * Math.PI) / 6]) { const v = box(DUCT_R * 2 - 0.6, 0.7, 0.16, 0, -1.1, 0, black, pivot); v.rotation.y = a; }
+    add(skirt, scorched, 0.75 - HINGE);
+    add(mouth, glowMat, 0.4 - HINGE);
+    // The exit sits at the skirt rim, in the pivot's frame.
+    nozzles.push({ at: n, pivot, exit: new THREE.Vector3(0, -HINGE, 0) });
   }
-  // Four clamps hold a slung crate under the belly.
-  for (const [x, z] of [[4.5, 1.7], [4.5, -1.7], [-4.5, 1.7], [-4.5, -1.7]]) box(0.5, 2.4, 0.5, x, -2.2, z, black);
-  box(12, 4.2, 5.2, 0, -5.2, 0);
-  for (const x of [-4, 0, 4]) box(0.25, 4.4, 5.4, x, -5.2, 0, black);
-  // Masts and a dish on the back.
-  for (const [x, h] of [[9, 3.2], [-12, 2.2]]) box(0.12, h, 0.12, x, 2.4 + h / 2, 1.2, black);
-  // Marker lights: red to port, green to starboard, white at the tail.
+  // The load rides clamped under the belly.
+  for (const [x, z] of [[4.2, 1.9], [4.2, -1.9], [-4.2, 1.9], [-4.2, -1.9]]) box(0.6, 1.6, 0.6, x, -0.7, z, black);
+  box(10.4, 3.0, 4.2, 0, -2.6, 0, cargo);
+  for (const x of [-3.9, -1.3, 1.3, 3.9]) box(0.22, 3.2, 4.4, x, -2.6, 0, black);
+  // A mast on the back.
+  box(0.12, 3.0, 0.12, -6, 5.0, 1.6, black);
+  // Marker lights: red to port, green to starboard, white at the tail, amber under the load.
   const dot3 = new THREE.SphereGeometry(0.16, 8, 6);
-  for (const [x, y, z, col, kk] of [[11, 2.2, -8.9, 0xff2a1a, 2], [11, 2.2, 8.9, 0x2aff6a, 2], [-15.2, 2.4, 0, 0xfff6ea, 2], [0, -7.4, 0, 0xffd9a0, 4]]) {
+  for (const [x, y, z, col, kk] of [[8.5, 0.6, -11.9, 0xff2a1a, 2], [8.5, 0.6, 11.9, 0x2aff6a, 2], [-19.2, 3.0, 0, 0xfff6ea, 2], [0, -4.3, 0, 0xffd9a0, 4]]) {
     const m = new THREE.Mesh(dot3, new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(kk), fog: false }));
     m.position.set(x, y, z);
     grp.add(m);
   }
-  return { grp, uGlow };
+  return { grp, uGlow, nozzles };
+}
+
+/* ---------- the bomber ---------- */
+// Four engines in two paired nacelles under the wing roots, in the craft's frame.
+const BOMB_R = 0.85, BOMB_SW = 1.5;
+const BOMB_NOZ = [5.05, 3.15, -3.15, -5.05].map(z => new THREE.Vector3(-8, -1.7 - BOMB_SW, z));
+
+// A heavy swing-wing bomber of my own design (Tom, 2026-12-06: "scary strategic bomber",
+// "multiple big engines having sooty large cone exhausts"): a long needle body,
+// broad wing roots, wings swept far back, one tall fin with the tailplane on it.
+export function buildBomber() {
+  const grp = new THREE.Group();
+  // Near-black paint, paler under the belly, worn along the airflow.
+  const paint = new THREE.MeshStandardNodeMaterial({ roughness: 0.55, metalness: 0.35 });
+  const wear = mx_noise_float(vec3(positionLocal.x.mul(0.12), positionLocal.y.mul(1.4), positionLocal.z.mul(1.4))).mul(0.5).add(mx_noise_float(positionLocal.mul(0.5)).mul(0.5));
+  paint.colorNode = Fn(() => {
+    const base = mix(vec3(0.075, 0.08, 0.088), vec3(0.03, 0.033, 0.038), smoothstep(-0.6, 0.5, positionLocal.y));
+    // Soot stains run aft of the engines.
+    const stain = smoothstep(-6.0, -12.0, positionLocal.x).mul(smoothstep(8.0, 5.0, abs(positionLocal.z))).mul(0.6);
+    return base.mul(wear.mul(0.22).add(1.0)).mul(float(1.0).sub(stain));
+  })();
+  paint.roughnessNode = wear.mul(0.15).add(0.5);
+  const dark = new THREE.MeshStandardMaterial({ color: 0x0c0d0f, roughness: 0.8, metalness: 0.2 });
+  const scorched = new THREE.MeshStandardMaterial({ color: 0x1c1a1b, roughness: 0.45, metalness: 0.8, side: THREE.DoubleSide });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x1a2634, roughness: 0.08, metalness: 0.7 });
+  const add = (geo, mat, to = grp) => { const m = new THREE.Mesh(geo, mat); to.add(m); return m; };
+  // The body: a drooped needle nose, a deep middle, a long thin tail cone.
+  add(loft([
+    [27.4, 0.01, 0.01, 0.01, -0.45],
+    [25.6, 0.42, 0.4, 0.34, -0.32],
+    [23.0, 0.95, 0.85, 0.7, -0.1],
+    [19.5, 1.35, 1.3, 1.05, 0.1],
+    [13.0, 1.55, 1.45, 1.3, 0.12],
+    [4.0, 1.65, 1.35, 1.45, 0.05],
+    [-6.0, 1.55, 1.25, 1.35, 0.05],
+    [-16.0, 1.2, 1.0, 1.0, 0.15],
+    [-23.0, 0.7, 0.6, 0.6, 0.35],
+    [-27.6, 0.24, 0.24, 0.24, 0.55],
+    [-28.0, 0.01, 0.01, 0.01, 0.55],
+  ], 28, 2.4), paint);
+  // The cockpit glass: a low dark band over the nose.
+  add(loft([
+    [22.6, 0.01, 0.01, 0.01, 0.62],
+    [21.8, 0.62, 0.34, 0.05, 0.72],
+    [20.2, 0.86, 0.42, 0.05, 0.98],
+    [19.0, 0.6, 0.2, 0.05, 1.16],
+    [18.6, 0.01, 0.01, 0.01, 1.2],
+  ], 18, 2.2), glass);
+  // The wing roots: a broad blended slab each side of the body.
+  add(plate([[17.0, 1.1], [7.0, 5.2], [-4.0, 7.4], [-12.5, 7.4], [-14.5, 1.1], [-14.5, -1.1], [-12.5, -7.4], [-4.0, -7.4], [7.0, -5.2], [17.0, -1.1]], 0.55, -0.45), paint);
+  // The wings, swept far back for speed.
+  add(plate([[-1.5, 6.6], [-19.5, 20.5], [-22.5, 20.5], [-11.5, 6.6]], 0.26, -0.28), paint);
+  add(plate([[-1.5, -6.6], [-11.5, -6.6], [-22.5, -20.5], [-19.5, -20.5]], 0.26, -0.28), paint);
+  // One tall fin.
+  const fin = new THREE.ExtrudeGeometry(new THREE.Shape([[-12.5, 0.9], [-22.5, 9.6], [-26.6, 9.6], [-25.6, 0.9]].map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.34, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.1, bevelSegments: 2 });
+  fin.translate(0, 0, -0.17);
+  add(fin, paint);
+  // The tailplane rides halfway up the fin.
+  add(plate([[-19.2, 0.2], [-24.6, 6.8], [-26.8, 6.8], [-25.4, 0.2], [-25.4, -0.2], [-26.8, -6.8], [-24.6, -6.8], [-19.2, -0.2]], 0.18, 4.4), paint);
+  // Two nacelles under the wing roots; each holds two engines.
+  for (const side of [1, -1]) {
+    const nac = loft([
+      [7.0, 1.75, 0.55, 0.75, -1.35],
+      [5.5, 1.95, 0.75, 0.95, -1.5],
+      [-2.0, 2.0, 0.9, 1.05, -1.6],
+      [-7.6, 1.95, 0.85, 1.0, -1.65],
+      [-7.9, 1.7, 0.6, 0.75, -1.7],
+    ], 24, 5.0);
+    nac.translate(0, 0, side * 4.1);
+    add(nac, paint);
+    // The intake: a dark raked mouth with a splitter.
+    const mouth = add(new THREE.BoxGeometry(0.12, 1.2, 3.3), dark);
+    mouth.position.set(7.02, -1.42, side * 4.1);
+    const split = add(new THREE.BoxGeometry(1.6, 1.4, 0.12), paint);
+    split.position.set(6.6, -1.42, side * 4.1);
+  }
+  // The nozzles: wide petal cones with a hot throat.
+  const uGlow = uniform(1.0);
+  const glowMat = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false });
+  glowMat.colorNode = Fn(() => {
+    const q = positionLocal.xz.div(BOMB_R * 0.97);
+    const r = q.length(), a = atan(q.y, q.x);
+    const pet = cos(a.mul(18.0)).mul(0.25).add(0.75);
+    const c = mix(vec3(1.0, 0.3, 0.06), vec3(1.0, 0.78, 0.45), float(1.0).sub(smoothstep(0.2, 0.85, r)));
+    return c.mul(exp(r.mul(r).mul(-3.0)).mul(2.4).add(0.6)).mul(mix(pet, 1.0, float(1.0).sub(smoothstep(0.4, 0.7, r)))).mul(uGlow);
+  })();
+  const cone = new THREE.CylinderGeometry(BOMB_R * 1.12, BOMB_R, 1.7, 32, 1, true);
+  const throat = new THREE.CircleGeometry(BOMB_R * 0.97, 32);
+  throat.rotateX(Math.PI / 2);
+  const nozzles = [];
+  for (const n of BOMB_NOZ) {
+    const pivot = new THREE.Group();
+    pivot.position.set(n.x, n.y + BOMB_SW, n.z);
+    grp.add(pivot);
+    add(cone, scorched, pivot).position.y = 0.85 - BOMB_SW;
+    add(throat, glowMat, pivot).position.y = 0.5 - BOMB_SW;
+    // The exit sits at the petal rim, in the pivot's frame.
+    nozzles.push({ at: n, pivot, exit: new THREE.Vector3(0, -BOMB_SW, 0) });
+  }
+  // Marker lights: red to port, green to starboard, white on the tail, red under the belly.
+  const dot3 = new THREE.SphereGeometry(0.2, 8, 6);
+  for (const [x, y, z, col, kk] of [[-21, -0.2, -20.5, 0xff2a1a, 2], [-21, -0.2, 20.5, 0x2aff6a, 2], [-28.2, 0.55, 0, 0xfff6ea, 2], [2, -1.5, 0, 0xff2a1a, 3]]) {
+    const m = add(dot3, new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(kk), fog: false }));
+    m.position.set(x, y, z);
+  }
+  return { grp, uGlow, nozzles };
 }
 
 // Each vehicle: its model, its jet slots, its hover and its camera.
@@ -588,9 +735,30 @@ export const VEHICLES = {
     build: buildCraft, slots: [[NOZ[0], 'hot'], [NOZ[1], 'hot'], [FAN, 'fan'], [null, null]],
     r: 0.5, len: 3.8, hoverY: 6.1, nozDY: 1.62, distK: 1, aimY: 3.6, tightW: 10, lampK: 1,
   },
+  // Level flight: the jet again, gear up, nozzles aft, the lift fan shut.
+  flight: {
+    build: buildCraft, slots: [[NOZ[0], 'hot'], [NOZ[1], 'hot'], [null, null], [null, null]],
+    r: 0.5, len: 3.8, hoverY: 14, nozDY: 1.62, distK: 1, aimY: 11, tightW: 18, lampK: 1, flight: true,
+    // The far lens: its frame width and how far aft the eye moves, in metres.
+    farW: 75, farAft: 26,
+  },
   carry: {
     build: buildCarryall, slots: CARRY_NOZ.map(n => [n, 'hot']),
-    r: CARRY_R, len: 9, hoverY: 17, nozDY: 4.3, distK: 2.7, aimY: 9.5, tightW: 34, lampK: 2.2,
+    r: CARRY_R, len: 9, hoverY: 17, nozDY: 4.3, distK: 2.7, aimY: 9.5, tightW: 34, lampK: 2.2, dirty: true,
+  },
+  // The carryall in level flight: its ducts point halfway down from aft.
+  carryfly: {
+    build: buildCarryall, slots: CARRY_NOZ.map(n => [n, 'hot']),
+    r: CARRY_R, len: 9, hoverY: 26, nozDY: 4.3, distK: 2.7, aimY: 21, tightW: 34, lampK: 2.2, dirty: true,
+    flight: true, farW: 150, farAft: 45, leanY: -1, boxDrop: 3,
+  },
+  // The bomber flies only: four fixed nozzles.
+  bomber: {
+    build: buildBomber, slots: BOMB_NOZ.map(n => [n, 'hot']),
+    r: BOMB_R, len: 9, hoverY: 34, nozDY: 1.7, distK: 3.6, aimY: 29, tightW: 80, lampK: 2.5,
+    flight: true, farW: 240, farAft: 60,
+    // The jet's exhaust; only the flame is wider (Tom, 2026-12-06).
+    tune: { xR: BOMB_R },
   },
 };
 
@@ -603,6 +771,8 @@ export function buildScene(vehicle = 'jet') {
     noz: [0, 1, 2, 3].map(() => uniform(new THREE.Vector4())),
     hotCol: uniform(new THREE.Color(1.0, 0.42, 0.12)),
     haze: uniform(0.0026),
+    // The flight scene slides the ground under the craft.
+    scroll: uniform(new THREE.Vector2()),
   };
   const apron = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), apronMaterial(U));
   apron.rotation.x = -Math.PI / 2;

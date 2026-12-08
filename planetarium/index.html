@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html { background: oklch(0.07 0.008 265); }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planetarium</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/intro.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+  "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+  "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+  "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js"
+} }
+</script>
+<link rel="modulepreload" href="../shared/stim.js">
+<link rel="modulepreload" href="../shared/intro.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js">
+<style>
+/* Planetarium: one world of the Solar System, lit by the Sun from the side. */
+:root { --stage: oklch(0.07 0.008 265); }
+.stage--planetarium { background: var(--stage); }
+.stage--planetarium canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  opacity: 0; transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1); touch-action: none;
+}
+.stage--planetarium canvas.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .stage--planetarium canvas { transition: none; } }
+/* The tray icon: three flat tones in the world's own colour. */
+.sgt-tray .pl-glyph { color: color-mix(in oklch, var(--c), white 25%); }
+/* The bar's world drawing stands above the flash box, so hover never turns it negative (Tom, 2026-12-08). */
+.sg-btn .pl-bar-glyph { position: relative; z-index: 2; }
+/* The tilted orrery under the card's Distance row. */
+.cat-card .pl-ruler { overflow: visible; }
+.cat-card :is(.pl-ruler-tick, .pl-ruler-ghost, .pl-ruler-lit) { fill: none; }
+.cat-card .pl-ruler-tick { stroke: oklch(1 0 0 / 0.22); stroke-width: 0.8; }
+.cat-card .pl-ruler-ghost { stroke: oklch(1 0 0 / 0.3); stroke-width: 0.8; stroke-dasharray: 2 2; }
+.cat-card .pl-ruler-lit { stroke-width: 1.5; }
+/* A tray tile's picture rests in black and white; on hover the flash opens from the centre in three frames as a white
+   silhouette, holds, then lets go to the drawing's own colours, as the tray's flash does (Tom, 2026-12-08). The pick holds colour. */
+.pl-duo { position: relative; display: block; }
+.pl-duo > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.pl-duo > .pl-duo-c { clip-path: inset(0 50%); }
+@media (hover: hover) { .sgt-tile:hover .pl-duo-c { animation: pl-duo-fill 0.4s forwards; } }
+.sgt-tile:is([aria-pressed="true"], :focus-visible) .pl-duo-c { clip-path: inset(0 0); animation: none; }
+/* 12 frames at 30 fps: open in three, white to the fifth, then the colour. */
+@keyframes pl-duo-fill {
+  0% { clip-path: inset(0 33%); filter: brightness(0) invert(1); animation-timing-function: steps(1, end); }
+  8.33% { clip-path: inset(0 16%); animation-timing-function: steps(1, end); }
+  16.67% { clip-path: inset(0 0); animation-timing-function: steps(1, end); }
+  41.67% { filter: brightness(0) invert(1); animation-timing-function: steps(1, end); }
+  50%, 100% { clip-path: inset(0 0); filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { .sgt-tile:hover .pl-duo-c { animation: none; clip-path: inset(0 0); } }
+/* A probe's silhouette, white on clear, takes the tile's ink. */
+.sgt-tray .pl-probe { display: block; width: 100%; height: 100%; background: currentColor; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+/* The bar's World button wears the same icon, small. */
+.pl-bar-glyph { flex: none; width: 18px; height: 18px; overflow: visible; filter: none !important; }
+/* The bar's line icons, Turn's arrow and the Moons crescent, in the bar's ink. */
+.pl-turn { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* The Turn word: all speeds in one cell, only the picked one shows. */
+.pl-rate { display: inline-grid; justify-items: start; }
+.pl-rate > span { grid-area: 1 / 1; }
+.pl-rate > [aria-hidden] { visibility: hidden; }
+/* The orbit mark on the card and the article: hairline orbits, this body's lit in its colour. */
+:is(.cat-card, .cat-art) .pl-orb-case { fill: none; stroke: oklch(0 0 0 / 0.5); stroke-width: 2.6; }
+:is(.cat-card, .cat-art) .pl-orb { fill: none; stroke: oklch(1 0 0 / 0.32); stroke-width: 0.8; }
+:is(.cat-card, .cat-art) .pl-orb-lit { fill: none; stroke: var(--cat-acc, white); stroke-width: 1.4; }
+:is(.cat-card, .cat-art) .pl-orb-dwarf { stroke-dasharray: 2 2; }
+:is(.cat-card, .cat-art) .pl-orb-centre { fill: oklch(0.95 0.06 90); stroke: none; }
+:is(.cat-card, .cat-art) .pl-orb-me { stroke: oklch(0 0 0 / 0.6); stroke-width: 1; }
+</style>
+</head>
+<body>
+<div class="intro" aria-hidden="true">
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Planetarium</span></div></div>
+</div>
+
+<div class="wrap">
+  <main>
+    <div class="stage stage--planetarium" id="stage" tabindex="0" role="application" aria-label="A world of the Solar System in sunlight, seen from space. The World control picks the world. The Turn control sets how fast it turns.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGPU or WebGL 2.</p>
+    </div>
+  </main>
+  <section class="about" aria-labelledby="toy-name">
+    <h1 class="display" id="toy-name">Planetarium</h1>
+    <div class="vignette" hidden></div>
+  </section>
+</div>
+
+<script type="module" src="./dist/main.js"></script>
+</body>
+</html>

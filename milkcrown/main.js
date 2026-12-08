@@ -102,6 +102,8 @@ const ui = initPage({ id: ID, bar: {
     ['drag', 'Drag left or right to scrub the moment'],
     ['hold', 'Hold still to freeze a frame; let go to play on'],
     ['arrows', 'Press the arrows to step one frame'],
+    ['space', 'Release a drop'],
+    ['1 2 3', 'Pick the milk: blue, red or black'],
   ],
 } });
 const introDone = playIntro({ ready: pageReady() });

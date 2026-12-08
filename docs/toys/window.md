@@ -22,7 +22,7 @@ A window seat on an airliner at cruise height, over a baked map of the Lower Mai
 
 - The Vancouver world is the default flight. It flies over a baked map of the Lower Mainland.
 - `?van=0` flies the invented country. `?ode` wins over both.
-- `window/van.js` holds the track, the start, the airports and the map loader.
+- `window/src/van.ts` holds the track, the start, the airports and the map loader.
 - `window/van-coast.png` and `window/van-land.png` are the map (641 KB). `tools/vancouver/bake.py` bakes them and names the sources.
 - `outsideFS({ van: true })` builds the map code into the outside pass. The usual pass compiles none of it.
 - `?vy=<km>` moves the track north. `?peer=x,y,z` leans the head. Both are for screenshots.
@@ -39,8 +39,8 @@ Bar: v3, the Signal bar, over Bar v2 (`window/index.html`, `signal: true`). Writ
 
 | Slot | Holds |
 |---|---|
-| Choice | `Time of day`, stepper: Dawn, Morning, Noon, Afternoon, Golden hour, Dusk, Blue hour, Midnight |
-| Actions | `Dim` (D): five levels of glass, then clear; `Wing light` (W); `Cozy quiet flight` (Q): the worst weather |
+| Choice | `Time`, stepper: Dawn, Morning, Noon, Afternoon, Golden hour, Dusk, Blue hour, Midnight |
+| Actions | `Dim` (D): five levels of glass, then clear; `Beacon` (W); `Cozy` (Q): the worst weather |
 | Slider | `Storm`, 0 to 1 |
 | Settings, Outside | `Clouds` (Clear, Broken, Overcast); `Rain` (Off, Light, Heavy); `Towns` (Few, Some, Many); `Aurora` |
 | Settings, Cabin | `Seat` (Wing left, Wing right, Aft left, Aft right) |

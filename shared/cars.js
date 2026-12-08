@@ -1,0 +1,268 @@
+// @ts-check
+// Shared cars: parked cars at close-up fidelity, for three.js 0.170.
+// Leaky condo calls it first; traffic toys can call it later.
+// Units are metres.
+// The car points along +x; the origin is on the ground under its centre.
+import {
+  Group, Mesh, Shape, ExtrudeGeometry, LatheGeometry, BoxGeometry, CylinderGeometry, PlaneGeometry,
+  CanvasTexture, MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, Matrix4, Quaternion, Euler,
+  Vector2, Vector3, Color,
+} from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/**
+ * One kind of car: its size, and its side profile in x and y.
+ * @typedef {object} Kind
+ * @property {string} label
+ * @property {number} L @property {number} W @property {number} H Length, width, height.
+ * @property {number} wb @property {number} r Wheelbase and wheel radius.
+ * @property {number[][]} nose The front, from the bumper's foot up to the bonnet's edge.
+ * @property {number[][]} top The body's top, from the bonnet's edge back, then down the tail.
+ * @property {number[][]} glass The glasshouse outline.
+ * @property {number[][]} roof The roof panel outline.
+ * @property {number[][][]} pillars Body-colour pillars, each from a to b.
+ * @property {number[][][]} posts Black pillars, each from a to b.
+ * @property {number[][][]} seams Door seams and rails, each from a to b.
+ * @property {number[][]} handles Door handles, at x and y.
+ * @property {number[]} mirror The door mirror at x and y, then its size.
+ * @property {{ head: number[], tail: number[], grille: number[], bumpF: number[], bumpR: number[], plateF: number[], plateR: number[] }} f
+ *   The front and back parts: x, y, then the size across x, y and z.
+ */
+
+/** @type {Record<string, Kind>} */
+const KINDS = {
+  sedan: {
+    label: 'Sedan', L: 4.7, W: 1.82, H: 1.45, wb: 2.8, r: 0.33,
+    nose: [[2.26, 0.23], [2.35, 0.36], [2.36, 0.58], [2.3, 0.72]],
+    top: [[1.85, 0.8], [1.05, 0.9], [0.95, 0.93], [-1.1, 0.98], [-1.3, 1.0], [-2.05, 1.02], [-2.3, 0.98], [-2.37, 0.82], [-2.37, 0.5], [-2.3, 0.24]],
+    glass: [[1.02, 0.9], [0.05, 1.38], [-0.85, 1.41], [-1.45, 1.0], [-1.4, 0.92], [1.0, 0.86]],
+    roof: [[0.12, 1.35], [0.0, 1.415], [-0.84, 1.445], [-1.0, 1.38], [-0.9, 1.36], [0.05, 1.34]],
+    pillars: [[[1.0, 0.9], [0.06, 1.38]], [[-0.86, 1.42], [-1.42, 1.0]]],
+    posts: [[[-0.25, 0.95], [-0.3, 1.42]]],
+    seams: [[[0.95, 0.22], [0.95, 0.92]], [[-0.27, 0.22], [-0.27, 0.95]], [[-1.05, 0.52], [-1.05, 0.97]]],
+    handles: [[0.45, 0.85], [-0.55, 0.86]],
+    mirror: [0.86, 0.98, 0.12, 0.1, 0.18],
+    f: {
+      head: [2.3, 0.64, 0.1, 0.11, 0.42], tail: [-2.35, 0.86, 0.08, 0.12, 0.44], grille: [2.35, 0.47, 0.06, 0.13, 0.72],
+      bumpF: [2.32, 0.32, 0.14, 0.18], bumpR: [-2.33, 0.34, 0.12, 0.18], plateF: [2.4, 0.36], plateR: [-2.385, 0.62],
+    },
+  },
+  hatch: {
+    label: 'Hatchback', L: 4.1, W: 1.76, H: 1.48, wb: 2.55, r: 0.31,
+    nose: [[1.97, 0.22], [2.05, 0.36], [2.06, 0.58], [2.0, 0.72]],
+    top: [[1.55, 0.8], [0.85, 0.9], [0.75, 0.93], [-1.75, 0.99], [-2.02, 1.0], [-2.07, 0.8], [-2.07, 0.48], [-2.0, 0.23]],
+    glass: [[0.82, 0.9], [-0.1, 1.4], [-1.45, 1.43], [-1.98, 1.02], [-1.95, 0.95], [0.8, 0.86]],
+    roof: [[-0.08, 1.37], [-0.2, 1.44], [-1.45, 1.465], [-1.62, 1.4], [-1.5, 1.39], [-0.13, 1.36]],
+    pillars: [[[0.8, 0.9], [-0.09, 1.4]], [[-1.3, 0.98], [-1.48, 1.44]], [[-1.5, 1.44], [-2.0, 1.0]]],
+    posts: [[[-0.55, 0.96], [-0.62, 1.44]]],
+    seams: [[[0.74, 0.22], [0.74, 0.92]], [[-0.57, 0.22], [-0.57, 0.96]], [[-1.25, 0.7], [-1.25, 0.97]]],
+    handles: [[0.25, 0.85], [-0.85, 0.87]],
+    mirror: [0.68, 0.99, 0.12, 0.1, 0.17],
+    f: {
+      head: [2.0, 0.64, 0.1, 0.11, 0.4], tail: [-2.06, 0.88, 0.08, 0.16, 0.3], grille: [2.05, 0.46, 0.06, 0.12, 0.64],
+      bumpF: [2.03, 0.32, 0.12, 0.18], bumpR: [-2.04, 0.34, 0.1, 0.18], plateF: [2.09, 0.35], plateR: [-2.075, 0.64],
+    },
+  },
+  van: {
+    label: 'Small van', L: 4.9, W: 1.95, H: 1.96, wb: 3.0, r: 0.34,
+    nose: [[2.36, 0.24], [2.45, 0.38], [2.47, 0.66], [2.42, 0.86]],
+    top: [[2.05, 0.98], [1.7, 1.05], [1.62, 1.08], [0.62, 1.12], [0.52, 1.12], [0.52, 1.955], [-2.38, 1.955], [-2.46, 1.9], [-2.47, 0.45], [-2.4, 0.25]],
+    glass: [[1.66, 1.06], [0.98, 1.86], [0.5, 1.9], [0.5, 1.05], [1.6, 1.02]],
+    roof: [[1.0, 1.84], [0.93, 1.93], [0.5, 1.955], [0.5, 1.88], [0.95, 1.85]],
+    pillars: [[[1.64, 1.07], [0.97, 1.86]]],
+    posts: [],
+    seams: [[[1.62, 0.74], [1.62, 1.06]], [[0.52, 0.22], [0.52, 1.88]], [[0.4, 0.25], [0.4, 1.8]], [[-0.8, 0.25], [-0.8, 1.8]], [[-0.8, 1.4], [-2.2, 1.4]]],
+    handles: [[1.1, 1.0], [0.3, 1.05]],
+    mirror: [1.55, 1.18, 0.14, 0.22, 0.22],
+    f: {
+      head: [2.43, 0.8, 0.1, 0.14, 0.42], tail: [-2.47, 1.05, 0.06, 0.45, 0.12], grille: [2.46, 0.6, 0.06, 0.2, 0.9],
+      bumpF: [2.42, 0.34, 0.14, 0.22], bumpR: [-2.44, 0.36, 0.1, 0.2], plateF: [2.5, 0.36], plateR: [-2.495, 0.62],
+    },
+  },
+};
+
+/** The kinds a toy can ask for, each with its label. */
+export const CARS = Object.freeze(Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [k, { label: v.label }])));
+
+// Muted paint, when a toy names none.
+const PALETTE = [0x2f3237, 0x686b6e, 0x5a2b29, 0x2b3946, 0xb9b6ab];
+
+// A small seeded generator keeps a car the same on each load.
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// Each material keeps one part list, merged into one mesh.
+const M = new Matrix4(), Q = new Quaternion(), E = new Euler(), P = new Vector3(), S = new Vector3();
+function kit() {
+  /** @type {Map<any, any[]>} */
+  const lists = new Map();
+  const unit = new BoxGeometry(1, 1, 1);
+  /** Adds a copy of geo, moved by m, to mat's list. */
+  const put = (mat, geo, m) => {
+    const g = geo.clone().applyMatrix4(m);
+    let list = lists.get(mat);
+    if (!list) lists.set(mat, list = []);
+    if (g.index) { list.push(g.toNonIndexed()); g.dispose(); } else list.push(g);
+  };
+  const at = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(sx, sy, sz));
+  return {
+    put, at,
+    box(mat, sx, sy, sz, x, y, z, ry = 0) { put(mat, unit, at(x, y, z, 0, ry, 0, sx, sy, sz)); },
+    /** A bar in the side plane from a to b, at z: h thick in the plane, w across. */
+    beam(mat, a, b, h, w, z) {
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      put(mat, unit, at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z, 0, 0, Math.atan2(dy, dx), Math.hypot(dx, dy), h, w));
+    },
+    build(group, keep) {
+      for (const [mat, list] of lists) {
+        group.add(new Mesh(keep(mergeGeometries(list)), mat));
+        list.forEach(g => g.dispose());
+      }
+      unit.dispose();
+    },
+  };
+}
+
+// A side profile extruded across the car, with round edges.
+// The bevel grows inwards, so the outline keeps its size.
+function slab(points, width, round, size) {
+  const shape = new Shape(points.map(([x, y]) => new Vector2(x, y)));
+  const depth = Math.max(0.01, width - 2 * round);
+  const g = new ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: round, bevelSize: size, bevelOffset: -size, bevelSegments: 6, curveSegments: 10 });
+  g.translate(0, 0, -depth / 2);
+  return g;
+}
+
+// The body's side profile: sill, two wheel arches, nose, then top.
+function bodyShape(k) {
+  const ra = k.r + 0.07, xf = k.wb / 2, xr = -k.wb / 2, sill = 0.2, foot = k.nose[0][1];
+  const s = new Shape();
+  const [tx, ty] = k.top[k.top.length - 1];
+  s.moveTo(tx, ty);
+  s.lineTo(xr - ra, foot);
+  s.lineTo(xr - ra, k.r);
+  s.absarc(xr, k.r, ra, Math.PI, 0, true);
+  s.lineTo(xr + ra, sill);
+  s.lineTo(xf - ra, sill);
+  s.lineTo(xf - ra, k.r);
+  s.absarc(xf, k.r, ra, Math.PI, 0, true);
+  s.lineTo(xf + ra, foot);
+  for (const [x, y] of k.nose) s.lineTo(x, y);
+  for (const [x, y] of k.top.slice(0, -1)) s.lineTo(x, y);
+  s.closePath();
+  return s;
+}
+
+// The tyre's cross-section, turned about the axle.
+function tyreGeo(r) {
+  const w = 0.11, rim = r * 0.66;
+  const pts = [[rim, -w], [r - 0.03, -w], [r - 0.006, -w + 0.016], [r, -w + 0.05], [r, w - 0.05], [r - 0.006, w - 0.016], [r - 0.03, w], [rim, w]];
+  const g = new LatheGeometry(pts.map(([a, b]) => new Vector2(a, b)), 28);
+  g.rotateX(Math.PI / 2);
+  return g;
+}
+
+// A soft dark patch under the car seats it on the road.
+function contactTexture(keep) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 64;
+  const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
+  const k = g.createRadialGradient(64, 32, 4, 64, 32, 62);
+  k.addColorStop(0, 'rgba(0,0,0,0.85)');
+  k.addColorStop(0.55, 'rgba(0,0,0,0.5)');
+  k.addColorStop(1, 'rgba(0,0,0,0)');
+  g.setTransform(1, 0, 0, 0.5, 0, 16);
+  g.fillStyle = k;
+  g.fillRect(0, 0, 128, 128);
+  return keep(new CanvasTexture(c));
+}
+
+/**
+ * Builds one parked car.
+ * @param {(o: any) => any} keep Marks a geometry, material or texture for disposal.
+ * @param {{ kind?: string, paint?: number | Color, seed?: number }} [o] The kind (a key of CARS), its paint, and a seed.
+ * @returns {{ group: Group, length: number, width: number, height: number, body: MeshPhysicalMaterial }} body: the paint, to repaint the car.
+ */
+export function makeCar(keep, { kind = 'sedan', paint, seed = 1 } = {}) {
+  const k = KINDS[kind];
+  if (!k) throw new RangeError(`makeCar: no kind "${kind}"; the kinds are ${Object.keys(KINDS).join(', ')}`);
+  const r = rng(seed), group = new Group(), K = kit();
+  const colour = paint instanceof Color ? paint.clone() : new Color(paint ?? PALETTE[Math.floor(r() * PALETTE.length)]);
+
+  // Wet paint: a clear coat over a part-metal base.
+  const body = keep(new MeshPhysicalMaterial({ color: colour, roughness: 0.4, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.06 }));
+  const glass = keep(new MeshStandardMaterial({ color: 0x0b0f12, roughness: 0.04, metalness: 0.85 }));
+  const trim = keep(new MeshStandardMaterial({ color: 0x141619, roughness: 0.55 }));
+  const tyre = keep(new MeshStandardMaterial({ color: 0x111213, roughness: 0.88 }));
+  const chrome = keep(new MeshStandardMaterial({ color: 0x969a9f, roughness: 0.2, metalness: 0.85 }));
+  const tail = keep(new MeshStandardMaterial({ color: 0x5a0d0a, roughness: 0.15, metalness: 0.2 }));
+  const plate = keep(new MeshStandardMaterial({ color: 0xb9b8ae, roughness: 0.45 }));
+
+  // The body, a narrower glasshouse, and the roof panel over it.
+  const gw = k.W - 0.3;
+  const shell = new ExtrudeGeometry(bodyShape(k), { depth: k.W - 0.32, bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.09, bevelOffset: -0.09, bevelSegments: 7, curveSegments: 14 });
+  shell.translate(0, 0, -(k.W - 0.32) / 2);
+  const house = slab(k.glass, gw, 0.1, 0.03), lid = slab(k.roof, gw + 0.04, 0.07, 0.025);
+  K.put(body, shell, K.at(0, 0, 0));
+  K.put(glass, house, K.at(0, 0, 0));
+  K.put(body, lid, K.at(0, 0, 0));
+  [shell, house, lid].forEach(g => g.dispose());
+
+  // Pillars, door seams, handles and mirrors, on both sides.
+  const side = gw / 2 - 0.04, skin = k.W / 2 + 0.002;
+  for (const z of [-1, 1]) {
+    for (const [a, b] of k.pillars) K.beam(body, a, b, 0.075, 0.09, z * side);
+    for (const [a, b] of k.posts) K.beam(trim, a, b, 0.08, 0.09, z * side);
+    for (const [a, b] of k.seams) K.beam(trim, a, b, 0.014, 0.004, z * skin);
+    for (const [x, y] of k.handles) K.box(trim, 0.18, 0.035, 0.02, x, y, z * (skin + 0.01));
+    const [mx, my, ml, mh, md] = k.mirror;
+    // The body's round edge sits in; the mirror foot starts inside.
+    K.box(body, ml, mh, md, mx, my, z * (k.W / 2 - 0.08 + md / 2));
+    K.box(trim, 0.06, 0.05, 0.12, mx + 0.02, my - 0.05, z * (k.W / 2 - 0.1));
+  }
+
+  // The front and the back: lamps, grille, bumpers, blank plates.
+  const { head, tail: tl, grille, bumpF, bumpR, plateF, plateR } = k.f;
+  for (const z of [-1, 1]) {
+    K.box(chrome, head[2], head[3], head[4], head[0], head[1], z * (k.W / 2 - 0.1 - head[4] / 2));
+    K.box(tail, tl[2], tl[3], tl[4], tl[0], tl[1], z * (k.W / 2 - 0.08 - tl[4] / 2));
+  }
+  K.box(trim, grille[2], grille[3], grille[4], grille[0], grille[1], 0);
+  K.box(trim, bumpF[2], bumpF[3], k.W - 0.08, bumpF[0], bumpF[1], 0);
+  K.box(trim, bumpR[2], bumpR[3], k.W - 0.08, bumpR[0], bumpR[1], 0);
+  K.box(plate, 0.02, 0.11, 0.52, plateF[0], plateF[1], 0);
+  K.box(plate, 0.02, 0.11, 0.52, plateR[0], plateR[1], 0);
+
+  // Wheels: a tyre, a dark well, a dished rim with five spokes.
+  // A parked car rests with its front wheels a little turned.
+  const steer = (r() - 0.5) * 0.3, tg = tyreGeo(k.r), well = new CylinderGeometry(k.r + 0.05, k.r + 0.05, k.W - 0.36, 20);
+  const disc = new CylinderGeometry(k.r * 0.64, k.r * 0.64, 0.03, 24), hub = new CylinderGeometry(0.05, 0.05, 0.05, 10);
+  const spoke = new BoxGeometry(k.r * 0.5, 0.05, 0.025);
+  for (const x of [-k.wb / 2, k.wb / 2]) {
+    K.put(trim, well, K.at(x, k.r, 0, Math.PI / 2));
+    for (const z of [-1, 1]) {
+      const wz = z * (k.W / 2 - 0.05 - 0.11), turn = x > 0 ? steer : 0;
+      const W = new Matrix4().compose(new Vector3(x, k.r, wz), new Quaternion().setFromEuler(new Euler(0, turn, 0)), new Vector3(1, 1, 1));
+      const local = (m) => new Matrix4().multiplyMatrices(W, m);
+      K.put(tyre, tg, W);
+      K.put(trim, disc, local(K.at(0, 0, z * 0.07, Math.PI / 2)));
+      K.put(chrome, hub, local(K.at(0, 0, z * 0.1, Math.PI / 2)));
+      for (let i = 0; i < 5; i++) {
+        const a = i / 5 * Math.PI * 2 + seed;
+        K.put(chrome, spoke, local(K.at(Math.cos(a) * k.r * 0.32, Math.sin(a) * k.r * 0.32, z * 0.09, 0, 0, a)));
+      }
+    }
+  }
+  [tg, well, disc, hub, spoke].forEach(g => g.dispose());
+  K.build(group, keep);
+
+  // The contact patch: one transparent quad, flat on the road.
+  const pad = new Mesh(keep(new PlaneGeometry(k.L + 0.5, k.W + 0.5)), keep(new MeshBasicMaterial({ map: contactTexture(keep), transparent: true, depthWrite: false, color: 0x000000 })));
+  pad.rotation.x = -Math.PI / 2;
+  pad.position.y = 0.012;
+  pad.renderOrder = -1;
+  group.add(pad);
+  return { group, length: k.L, width: k.W, height: k.H, body };
+}

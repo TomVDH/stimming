@@ -68,10 +68,11 @@ Lively while the spring, a Turn, the Lamp or a drag moves. Drifting at 30 fps. A
 
 | File | Holds |
 |---|---|
-| `main.js` | Page, bar, tilt spring, pointer and keys, frame loop |
-| `domains.js` | The domain table and its CPU flash model |
-| `render.js` | Two programs and bloom |
-| `shaders.js` | SCENE and FINAL |
-| `sound.js` | Glass tones and velvet |
+| `src/main.ts` | Page, bar, tilt spring, pointer and keys, frame loop |
+| `src/domains.ts` | The domain table and its CPU flash model |
+| `src/render.ts` | Two programs and bloom |
+| `src/shaders.ts` | SCENE and FINAL |
+| `src/sound.ts` | Glass tones and velvet |
+| `tsconfig.json` | Strict TypeScript config |
 
 QA captures: `docs/qa/opal/`.

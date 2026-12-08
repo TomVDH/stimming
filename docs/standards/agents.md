@@ -43,7 +43,7 @@ Use a skill where the project requires one. Other skills are the agent's choice.
 | Work items | `beans` CLI (`beans prime`) |
 | A new feature, toy or look, before code | `superpowers:brainstorming` |
 | A bug or a test failure | `superpowers:systematic-debugging` |
-| UI and design work; `DESIGN.md`, `PRODUCT.md` | `impeccable` |
+| UI and design work; `DESIGN.md`, `PRODUCT.md` | `impeccable`. `DESIGN.md` (Signal Stim) wins over any skill's own defaults. |
 | GSAP motion (menu icons) | `gsap-core`, `gsap-timeline` |
 | A new hook for a checkable rule | `hookify:writing-rules` |
 | A PR before merge | `/code-review` |
@@ -61,6 +61,10 @@ Some pieces run only in Claude Code. Another agent reads the same files by hand.
 | Hookify hooks (`.claude/hookify.*.md`) | Fire on matching actions | Read them; follow the rule without the hook |
 | Vault writes | Through the `adjudant` skill | Leave the note in the bean; a Claude session writes the vault |
 | Plugin skills (`superpowers:*`, `hookify:*`, `/code-review`, `grill-with-docs`) | Invoked by name | Do the same step in plain chat: brainstorm before a feature, debug systematically, review before merge |
+
+## Delegation
+
+Claude hands plain work to Kimi and Gemini: `docs/standards/delegation.md`.
 
 ## Working in a shared checkout
 

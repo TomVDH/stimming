@@ -67,8 +67,8 @@ Bar: v3.
 ## Renderer and libraries
 
 Raw WebGL2 on `shared/gl.js`, `shared/glow.js` (bloom chain) and `shared/grade.js`. No three.js, no Tone.js.
-Two passes: `VEIL_FS` (`moire/veil.js`) draws both veils into an RGBA16F target; `FINAL_FS` adds bloom, the grade and the filmic curve.
-`moire/main.js` holds the state, the springs, the pointer, the sound and the frame loop.
+Two passes: `VEIL_FS` (`moire/src/veil.ts`) draws both veils into an RGBA16F target; `FINAL_FS` adds bloom, the grade and the filmic curve.
+`moire/src/main.ts` holds the state, the springs, the pointer, the sound and the frame loop.
 
 The state block is eight vec4 for this frame and eight for the frame before: slide, twist, breeze clock, gust; fold depth, sway, billow; three pull blobs; three tap rings. The shader evaluates every phase for both frames to get the per-frame phase step.
 

@@ -4,8 +4,8 @@
 |---|---|
 | Dutch | IJsdoorbraak /ˈɛizdoːrˌbraːk/ (draft) |
 | Motto | Something big is coming through. |
-| Shelf | Lab, tag "Stimming Lab" |
-| Stage | None |
+| Shelf | Main, number 111, toy version 1.5 (Tom, 2026-12-07) |
+| Stage | Alpha (Tom, 2026-12-07) |
 | Series | None |
 | Accent | `oklch(0.72 0.08 230)` |
 | Sound | Yes |

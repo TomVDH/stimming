@@ -414,10 +414,10 @@
   stroke-linejoin: round;
 }
 .sm-foot-motion { grid-column: 2; justify-self: end; margin-left: 0; margin-right: -13px; }
-/* Motion's switch reads as a boxed 1 and 0, in the footer's text colour (Tom, 2026-11-30). */
+/* The Access switch reads as a boxed 1 and 0, in the footer's text colour (Tom, 2026-11-30). */
 /* The switch shows the state, so the button skips the flash box. */
-.sm-foot-meta .sm-attr[data-motion]::after { display: none; }
-.sm-foot-meta .sm-attr[data-motion]:is(:hover, [aria-pressed="true"]) { color: oklch(0.95 0.008 275 / 0.84); text-shadow: inherit; }
+.sm-foot-meta .sm-attr[data-access]::after { display: none; }
+.sm-foot-meta .sm-attr[data-access]:is(:hover, [aria-pressed="true"]) { color: oklch(0.95 0.008 275 / 0.84); text-shadow: inherit; }
 .sm-foot-meta .mo-sl { display: none; }
 .sm-foot-meta .mo-sw { display: inline-flex; margin-left: 0.3em; border: 1px solid oklch(0.95 0.008 275 / 0.28); border-radius: 3px; }
 .sm-foot-meta .mo-sw > span { padding: 0.25em 0.5em; opacity: 0.4 !important; }
@@ -685,6 +685,26 @@
   opacity: 0.78;
 }
 .sm-stage-tag[hidden] { display: none; }
+/* The series mark has no box, unlike the stage tag. */
+/* It sits out of flow, so Play keeps one height. */
+.sm-ser-tag {
+  --c: var(--fg);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0 0 clamp(4px, 0.8cqw, 8px);
+  font: 800 clamp(9.5px, 1.4cqw, 11.5px)/1 var(--slab);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: color-mix(in oklch, var(--c) 82%, #fff);
+}
+.sm-ser-tag[hidden] { display: none; }
+.sm-ser-tag .sm-hex-chip { width: 1.9em; height: 1.9em; filter: none; opacity: 1; }
 .sm-title-box { height: auto; width: 100%; display: flex; align-items: center; justify-content: center; min-width: 0; overflow: visible; }
 .sm-title {
   margin: 0;
@@ -899,6 +919,10 @@
 }
 .sm-hex-chip + .sm-hex-chip { margin-left: -6px; }
 .sm-hex-chip svg { display: block; width: 100%; height: 100%; }
+/* A series tab shows its hex in full colour over the fill. */
+.sm-sheet-hd .sm-ser-tab { padding-left: 10px; }
+.sm-ser-tab .sm-hex-chip { position: relative; z-index: 2; width: 22px; height: 22px; filter: none; opacity: 1; }
+.sm-ser-tab + .sm-series-soon { margin-left: 8px; }
 .sm-sheet-close { flex: none; margin-right: -8px; }
 .sm-close-x { width: 38px; height: 38px; padding: 0; }
 .sm-close-x::before { inset: 3px; }

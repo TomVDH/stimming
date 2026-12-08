@@ -4,12 +4,16 @@ Two workbench pages, `noindex`. Plan: `docs/plans/access.md`. Bean: `stimming-9e
 
 | Page | What |
 |---|---|
-| `index.html` | The toy desk: one toy at a time; Feedback, Intro, Share and Icon tabs; one YAML per toy |
+| `index.html` | The toy desk: one toy at a time; Feedback, Intro, Share, Icon and Signal tabs; one YAML per toy |
 | `access.html` | The access kit: glyphs, tech tags, tiles, ColorSym |
+| `type.html` | Font Forge: pairs, Writing and Machine fonts ranked by measured match, options; the stage is `type-specimen.html` (every text part) or `type-sandbox.html` (Star Chart, Pop field) |
+| `roles.html` | Text roles: `shared/type.css` on a dark sky and a bright star, with the role table |
+| `signal.html` | The Signal Stim kitchen sink. It shows in the desk's Signal tab, in a frame (`?embed`), one view at a time (`?view=`); a bare visit goes to `./?tab=signal` |
 
 - The desk is a template. Read `TEMPLATE.md` before you add a panel or reuse it.
 - `desk.config.js` is the only project file the core reads. A new panel is a new file in `panels/`.
-- Votes and drafts live in other pages' keys: the icon sheet's and inventorylab's. Keep their formats.
+- Votes and drafts live in shared keys: the icon sheet's, and `stimming.inventory.<id>` from the retired inventorylab. Keep their formats.
 - Refresh the data with `node tools/hubdata.mjs` when a toy folder or a renderer changes.
 - `share-card.js` draws a toy's 1200 x 630 share card; the Share tab and `docs/qa/share-cards/preview.html` use it.
 - Check in the in-app browser pane at <http://localhost:8000/accesslab/>.
+- Controls are the real Signal Stim `sg-` parts from `shared/signal.css`, 44 px tall, inside `.sg-ui`. Never a hand copy (`DESIGN.md`, The Lab Voice Rule).

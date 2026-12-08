@@ -21,7 +21,7 @@ import { UI_FPS } from './ui-motion.js';
 // Toy pages retain the shared/intro.js import URL.
 // The visitor's reduced motion choice applies before the intro reads motion.
 import './motion.js';
-import { injectSprite, flagsHTML, flagsText, techHTML, inkOf, glyph, calm, setCalm, setSessionCalm, shouldGate, gateHTML, gateChoice, rememberGate } from './access.js';
+import { injectSprite, flagsHTML, flagsText, techHTML, inkOf, glyph, calm, setCalm, setSessionCalm, shouldGate, gatesOn, gateHTML, gateChoice, rememberGate } from './access.js';
 // The root toys.json holds each toy's name, subtitle, emblem, accent and Dutch name.
 // The page's own intro text stays when toys.json cannot load.
 const TOYS = new URL('../toys.json', import.meta.url);
@@ -669,11 +669,18 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
         const resolvedId = id || toyId();
         const prevGate = resolvedId ? gateChoice(resolvedId) : null;
         let explicitCalmOff = false;
-        try { explicitCalmOff = localStorage.getItem('stimming.calm') === '0'; } catch { }
+        let explicitCalmOn = false;
+        try {
+            explicitCalmOff = localStorage.getItem('stimming.calm') === '0';
+            explicitCalmOn = localStorage.getItem('stimming.calm') === '1';
+        } catch { }
         // Session Calm persists per toy unless site Calm is explicitly off.
         if (prevGate === 'calm' && !calm() && !explicitCalmOff)
             setSessionCalm(true);
-        if (!calm() && shouldGate(info.access) && !prevGate)
+        // A ?dev page skips the gate.
+        const dev = new URLSearchParams(location.search).has('dev');
+        // Only a stored Calm skips the gate; Access's reduced motion does not.
+        if (gatesOn() && !explicitCalmOn && shouldGate(info.access) && !prevGate && !dev)
             await askGate(root, info.access, resolvedId);
     }
     if (RM.matches || (access && calm())) {

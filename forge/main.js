@@ -62,7 +62,7 @@ const ui = initPage({ id: ID, bar: {
   actions: [
     { verb: 'strike', label: 'Strike', key: 'Space', hold: true, onDown: () => strikeKey(true), onUp: () => strikeKey(false) },
     { verb: 'pump', label: 'Pump', key: 'b', hold: true, onDown: () => pumpKey(true), onUp: () => pumpKey(false) },
-    { verb: 'new', label: 'New bar', key: 'n', onPress: () => newBar() },
+    { verb: 'new', label: 'New', key: 'n', onPress: () => newBar() },
   ],
   slider: { label: 'Hammer', min: 0.5, max: 2, step: 0.1, value: st.kg, onInput: v => { st.kg = v; save('hammer', v); } },
   quality: true,
@@ -72,7 +72,10 @@ const ui = initPage({ id: ID, bar: {
     ['click', 'Click the bellows to pump; the coals flare and the bar heats'],
     ['drag', 'Drag the bar between the fire, the anvil and the trough'],
     ['click', 'Click at the anvil to hammer; hold to keep hammering'],
-    ['space', 'Space strikes, B pumps, 1 to 3 move the bar'],
+    ['space', 'Strike; hold to keep striking'],
+    ['B', 'Pump the bellows'],
+    ['N', 'Take a new bar'],
+    ['1 2 3', 'Move the bar to the fire, the anvil or the trough'],
   ],
 } });
 const introDone = playIntro({ ready: pageReady() });

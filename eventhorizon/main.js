@@ -40,7 +40,8 @@ if (new URLSearchParams(location.search).has('qa')) globalThis.__eh = { S, cam, 
 const ui = initPage({ id: ID, bar: {
   actions: [
     { verb: 'drop', key: 'Space', onPress: () => drop() },
-    { verb: 'reset', key: 'R', onPress: () => home() },
+    // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
+    { verb: 'reset', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => home() },
   ],
   slider: { label: 'Zoom', min: 0, max: 100, step: 1, value: distToSlider(aim.dist), onInput: v => setDist(sliderToDist(v), false) },
   quality: true,
@@ -125,8 +126,20 @@ function home() {
 }
 const wrapPi = a => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
 
+// Reset shows while the view is away from home: turned, tilted or zoomed.
+let resetOn = null;
+function syncReset() {
+  const on = Math.abs(wrapPi(aim.yaw - HOME.yaw)) > 0.02 || Math.abs(aim.pitch - HOME.pitch) > 0.02 || Math.abs(aim.dist - HOME.dist) > 0.5;
+  if (on === resetOn) return;
+  resetOn = on;
+  const a = ui.action('reset');
+  if (a) a.hidden = !on;
+}
+syncReset();
+
 /* ---------- step ---------- */
 function step(dt, sdt) {
+  syncReset();
   // The glide decays; reduced motion has none.
   if (pointer.id === null && (glide.yaw || glide.pitch)) {
     aim.yaw += glide.yaw * dt; aim.pitch = clamp(aim.pitch + glide.pitch * dt, -1.35, 1.35);

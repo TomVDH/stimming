@@ -2,7 +2,7 @@
 import '../world/streets.ts';
 import * as THREE from 'three';
 import { NL, NOISE, out } from '../world/base.ts';
-import { OUTU } from '../world/land.ts';
+import { OUTU, UGL, UGX } from '../world/land.ts';
 import { BRL, HAZE } from '../sky/haze.ts';
 import { TRAIN, TUNL } from '../line/train.ts';
 
@@ -14,6 +14,7 @@ export const PL = 320, CAN = 70, SIGNS = 7;
 export const STNL = /* glsl */`
 uniform vec2 uStn;
 uniform float uHall, uIsl, uYard;
+uniform float uUnder;
 // The platform's place across the line: its parts keep their own z, and stand uPz further out.
 uniform float uPz;
 uniform vec3 uClock;
@@ -21,11 +22,21 @@ uniform vec4 uPlat;
 const vec3 STNC = vec3(0.84, 0.92, 1.0);
 const vec3 HALLC = vec3(1.0, 0.9, 0.76);
 const vec3 MASTC = vec3(1.0, 0.82, 0.6);
+// Fluorescent tubes in an underground hall: cool and even.
+const vec3 UGC = vec3(0.86, 0.93, 1.0);
 // x is along the platform from its centre.
 float canopyAt(float x) { return smoothstep(uPlat.x + 2.0, uPlat.x - 4.0, abs(x)); }
 vec3 stnLight(vec3 P, vec3 N) {
-  if (uStn.y <= 0.0 || uDay > 0.999) return vec3(0.0);
+  if (uStn.y <= 0.0) return vec3(0.0);
   float x = P.x - uStn.x;
+  // Under ground, rows of tubes light the hall at any hour.
+  if (uUnder > 0.5) {
+    vec3 u = UGC * 0.3 * (0.45 + 0.55 * max(N.y, 0.0));
+    vec3 Q = vec3(P.x, P.y, P.z - uPz);
+    ${UGL.map(z => `{ vec3 L = vec3(0.0, 3.2 - Q.y, ${z.toFixed(2)} - Q.z); float d2 = dot(L, L); u += UGC * 4.0 * max(dot(N, L * inversesqrt(d2)) * 0.8 + 0.2, 0.0) / (d2 + 3.0); }`).join('\n    ')}
+    return u * smoothstep(${UGX}.0 + 2.0, ${UGX}.0 - 20.0, abs(x));
+  }
+  if (uDay > 0.999) return vec3(0.0);
   // Under the hall roof, a field of lamps gives even, warm light.
   if (uHall > 0.5) return HALLC * 0.8 * (0.3 + 0.7 * max(N.y, 0.0)) * smoothstep(215.0, 190.0, abs(x)) * (1.0 - uDay);
   vec3 c = vec3(0.0);
@@ -101,10 +112,13 @@ export const solid = (body: string, extra = '') => new THREE.ShaderMaterial({
     float ti = tunIn(vP.x);
     if (ti > 0.0) {
       vec3 inside = night * 0.3 + tunLamps(vP, N) + vec3(1.0, 0.66, 0.36) * trainLight(vP) * 0.25;
+      // In an underground hall its own tubes light everything, at full strength.
+      float hl = uUnder * step(abs(vP.x - uStn.x), ${UGX}.0);
+      inside = mix(inside, night + vec3(1.0, 0.66, 0.36) * trainLight(vP) * 0.25, hl);
       // Past the first few metres only the sky's light reaches in, as on the tube's walls.
       vec3 mouth = mix(skyA(N.y) * 0.8 + sunC() * 0.15, lit, pow(tunDay(vP.x), 6.0));
       lit = mix(inside, mouth, uDay * tunDay(vP.x));
-      glow *= mix(0.2, 1.0, tunDay(vP.x));
+      glow *= mix(mix(0.2, 1.0, tunDay(vP.x)), 1.0, hl);
     }
     gl_FragColor = vec4(alb * lit + glow, 1.0);
   }`,
@@ -277,7 +291,8 @@ export function pstrip(geo: THREE.BufferGeometry, w: number, xs: number[], order
       for (int i = 0; i < ${NL}; i++) { vec3 L = uLP[i].xyz - P; night += LAMPC * uLP[i].w * 2.5 / (dot(L, L) + 1.0); }
       float wrapS = clamp((dot(N, uSun) + 0.3) / 1.3, 0.0, 1.0);
       vec3 day = sunC() * wrapS * wrapS + skyA(N.y) * 1.15 + sunC() * vec3(0.08, 0.07, 0.055);
-      return alb * mix(night, day, uDay);
+      // No daylight reaches an underground hall.
+      return alb * mix(night, day, uDay * (1.0 - uUnder * step(abs(P.x - uStn.x), ${UGX}.0)));
     }
     ${frag}`,
   }));
@@ -288,7 +303,7 @@ export function pstrip(geo: THREE.BufferGeometry, w: number, xs: number[], order
   return m;
 }
 // A box shape convolved with the motion box: a trapezoid of cover.
-const PCOVER = (w: string, x = 'vL.x') => /* glsl */`clamp((${w} + uSmear + 0.001 - abs(${x}) * 2.0) / (2.0 * uSmear + 0.002), 0.0, 1.0) * min(1.0, ${w} / (uSmear + 0.001))`;
+export const PCOVER = (w: string, x = 'vL.x') => /* glsl */`clamp((${w} + uSmear + 0.001 - abs(${x}) * 2.0) / (2.0 * uSmear + 0.002), 0.0, 1.0) * min(1.0, ${w} / (uSmear + 0.001))`;
 const steps = (a: number, b: number, s: number) => Array.from({ length: Math.floor((b - a) / s) + 1 }, (_, i) => a + i * s);
 // Canopy columns every 12 m: grey steel, a round face that catches the strips.
 const COLX = steps(-66, 66, 12);
@@ -502,7 +517,7 @@ void main() {
   gl_FragColor = vec4(litBy(vW, vec3(0.0, 0.3, 0.95), vec3(0.07, 0.075, 0.075)), a);
 }`);
 // Benches and bins: plain dark shapes along the middle of the slab.
-{
+export const benches = (() => {
   const parts = [];
   for (const x of [-57, -33, -9, 15, 39, 63]) {
     parts.push([x, -1.45, -7.4, 1.8, 0.07, 0.42], [x, -1.15, -7.62, 1.8, 0.42, 0.05]);
@@ -515,4 +530,5 @@ void main() {
   im.frustumCulled = false;
   platform.add(im);
   openParts.push(im);
-}
+  return im;
+})();

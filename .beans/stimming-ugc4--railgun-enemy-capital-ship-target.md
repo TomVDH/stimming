@@ -1,11 +1,11 @@
 ---
 # stimming-ugc4
 title: 'Railgun: enemy capital ship target'
-status: todo
+status: completed
 type: epic
 priority: deferred
 created_at: 2026-11-10T21:24:17Z
-updated_at: 2026-11-10T21:24:17Z
+updated_at: 2026-12-05T20:15:00Z
 ---
 
 A second target for Railgun, beside the asteroids: a huge enemy capital ship.
@@ -30,3 +30,7 @@ Build: procedural in `railgun/index.html`; five hulks; one `vol`/`trail` streak 
 - [x] Tom reviews the plan and picks the execution method (subagent-driven, 2026-11-12)
 - [x] Tom schedules the build; feature bean `stimming-x3wl`, worktree `.worktrees/stimming-x3wl`
 - [x] The PR merges (PR 54, d600af7, 2026-11-12)
+
+## Summary of Changes
+
+Closed in the 2026-12-05 bean audit: the work is on main (checklist complete). Any open live check moved to stimming-yg2v.

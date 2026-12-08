@@ -1,11 +1,12 @@
 ---
 # stimming-5dri
 title: 'Module dev rows: one standard Dev group per shared module'
-status: in-progress
+status: todo
 type: feature
 priority: normal
 created_at: 2026-11-30T08:31:46Z
-updated_at: 2026-11-30T08:47:14Z
+updated_at: 2026-12-08T05:06:28Z
+parent: stimming-vmj5
 ---
 
 Tom, 2026-11-30: "for our modules -- ensure that their implementation in toys come with standardized, neatly grouped and cleanly mapped controls for the dev mode".
@@ -26,3 +27,5 @@ Proposal:
 - [x] Per-toy beans for the rest: 64 children (18 main shelf at normal, 46 Lab at low)
 
 Table: Flare (flFlare and flBuoy keys, by call), Daytime and Clouds added 2026-11-30. Smoke, Precip, Sky and Water added the same day: the table covers every module.
+
+Parked 2026-12-06, docs/plans/equalize.md

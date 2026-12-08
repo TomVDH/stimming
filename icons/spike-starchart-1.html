@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Icon spike: Star Chart 1</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+/* The page copies the menu tokens; it is dark only. */
+:root {
+  --bg: oklch(0.16 0.012 275);
+  --fg: oklch(0.95 0.008 275);
+  --muted: oklch(0.6 0.02 275);
+  --line: oklch(0.26 0.014 275);
+  --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font: 500 14px/1.35 var(--sans);
+  padding: clamp(28px, 5vw, 56px) max(16px, 3vw) 72px; -webkit-font-smoothing: antialiased;
+}
+h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.lede { margin: 0 0 clamp(28px, 4vw, 44px); color: var(--muted); font-size: 13px; max-width: 70ch; }
+.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+.dir { display: grid; gap: 10px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.dir header { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }
+.dir header b { font-size: 15px; font-weight: 800; }
+.dir header span { color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+/* Icon tiles: 256, 128 and 64 on the menu ground; a hairline marks the square. */
+.icons { display: flex; align-items: end; gap: 12px; }
+.tile { display: grid; place-items: center; outline: 1px dashed oklch(0.3 0.015 275); cursor: pointer; touch-action: none; }
+.tile:focus-visible { outline: 2px solid oklch(0.84 0.13 205); }
+.tile svg { display: block; overflow: visible; }
+/* Only the square takes the pointer; art that spills out never does. */
+.tile svg { pointer-events: none; }
+.t128, .t128 svg { width: 128px; height: 128px; }
+.t64, .t64 svg { width: 64px; height: 64px; }
+.t256, .t256 svg { width: 256px; height: 256px; }
+.dir.cut { opacity: 0.45; }
+.idea { margin: 0; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Icon spike: Star Chart 1</h1>
+<p class="lede">Five candidates in a Villeneuve mood (Tom, 2026-12-06: "a series of 5 new designs for star chart icon -- villeneuvian -- interactive like the rest"). One module each, in <code>icons/spike/starchart-1/</code>. Current is the live menu icon. Horizon redoes it (Tom: "a stab at redoing our current"). Tom keeps Limb, Transit and Beacon; Shadow and Pillar stay on the sheet for now.</p>
+<section><div class="row" id="out"></div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script type="module">
+import { mountIcon } from '../shared/menu/icons/mount.js';
+import { reduce } from '../shared/menu/icons/kit.js';
+
+// Menu motion runs at 30 fps.
+window.gsap.ticker.fps(30);
+
+const CARDS = [
+  { l: 'Current', file: null, idea: 'The live menu icon: Spikes, since 2026-12-06. The black hole it replaced now serves Galaxy as Horizon.' },
+  { l: 'Horizon', file: 'horizon', idea: 'Galaxy\'s menu icon since 2026-12-06. The current black hole, redone: one heavy disk in haze, hot on its near side, two jets. The pointer leans and opens the disk; the jets grow, a knot runs out along each, and one bright clump circles the disk.' },
+  { l: 'Limb', file: 'limb', idea: 'A vast dark planet. Its star rises at the edge, a hard crescent of dawn on the limb. The pointer slides the dawn along the limb.' },
+  { l: 'Transit', file: 'transit', idea: 'A swollen red giant behind bands of smoke. One small black world crosses its face. The pointer pulls the world along its path.' },
+  { l: 'Beacon', file: 'beacon', idea: 'A small pulsar throws two long beams through fog. The beams reach out and beat slowly. The pointer turns the beams.' },
+  { l: 'Shadow', file: 'shadow', idea: 'A vast, quiet black hole. One hard ring of light and a thin disk; one tiny star for scale. The bright side of the ring follows the pointer.' },
+  { l: 'Pillar', file: 'pillar', idea: 'A tall dust pillar in fog. A star burns behind its crown and lights its edge. The star rises over the crown; the pointer leans it.' },
+  { l: 'Eta Carinae', file: 'etacar', idea: 'Two vast dust lobes, lit from inside by one hidden star at the waist. The near lobe swings slowly toward the pointer; the star flares.' },
+  { l: 'Cygnus X-1', file: 'cygx1', idea: 'A vast blue supergiant, pulled into a teardrop, feeds a small black hole across a thin stream of gas. The pointer moves the hole along its orbit; a bright clump falls in.' },
+  { l: 'VY Canis Majoris', file: 'vycma', idea: 'A colossal red hypergiant, half lost in the dust it has shed. The pointer pushes the veil away, so more of the star shows; the star swells slowly.' },
+  { l: 'Gaia BH1', file: 'gaiabh1', idea: 'A sun-like star circles a dark mass that shows only as a void and a thin ring of bent light. The pointer leads the star round its orbit; its bent image moves to the far side of the ring.' },
+  { l: 'Corona', file: 'corona', idea: 'A total eclipse: a black moon in a white crown of streamers, one bead of sun at its edge, one far planet for scale. The bead turns to the pointer as the moon slips away from it; the crown reaches out on enter.' },
+  { l: 'Arc', file: 'arc', idea: 'A vast loop of fire rises off the edge of the sun, its feet in a pair of sunspots; one tiny world hangs beside it for scale. The pointer lifts and leans the loop; knots of cool gas slide down its legs while it stays.' },
+  { l: 'Edge', file: 'edge', idea: 'A vast spiral galaxy seen edge on: a bright core, a thin disk, a dark lane of dust across its middle, one small companion for scale. The pointer leans the disk and, from above, opens it so the arms and young stars show.' },
+  { l: 'Ignition', file: 'ignition', idea: 'A dark globule of dust in a glowing cloud, its rim lit by one hard star outside. Deep inside, a newborn star shows only as a red glow. On enter the star ignites and a spark breaks through; the glow shows where the pointer is.' },
+  { l: 'Cradle', file: 'cradle', idea: 'A newborn star in a wide disk of dust, ringed with bright bands and dark gaps; one young world sweeps the widest gap clear. The pointer leads the world round its gap and opens the disk a little; the star warms on enter.' },
+  { l: 'Ripple', file: 'ripple', idea: 'Two tiny dead stars circle close in the dark; faint rings of disturbed space spread out from them. On enter the pair turn and the rings run outward; the nearer the pointer, the closer and faster they circle and the tighter the rings.' },
+  { l: 'Ember', file: 'ember', cut: true, idea: 'The last star, cooling to black in an empty dark: a dull red ember under a crust going dark, one dead world lit on the side that faces it. The pointer breathes on it: the ember glows hottest on the near side and breathes slowly while the pointer stays.' },
+  { l: 'Orbit', file: 'orbit', idea: 'One small world on a vast, stretched orbit round a lone star; the orbit runs out of sight. Beads mark equal steps of time: sparse near the star, crowded far out. The pointer leads the world round its orbit: fast near the star, slow far out, and on enter the wedge it sweeps in a fixed time lights up: short and wide near the star, long and thin far out.' },
+  { l: 'Visitor', file: 'visitor', cut: true, idea: 'A long dark shard from another star passes through, lit on one edge by a far sun; a faint line marks its path in, bent by the sun\'s pull. The pointer draws it along its path, and it tumbles slowly end over end while the pointer stays.' },
+  { l: 'First Light', file: 'firstlight', idea: 'The young universe is a dark fog. The first star burns a clear bubble in it; the fog glows where the light meets it, and shafts of light leak out through gaps. One more first star burns far off. On enter the bubble grows, breaking out fastest toward the pointer.' },
+  { l: 'Plume', file: 'plume', idea: 'A dark ice moon, lit from behind, vents jets of ice into space. Hover opens the vents; the pointer moves the hidden sun along the rim.' },
+  { l: 'Aurora', file: 'aurora', idea: 'Curtains of light fold over the dark curve of an ice world; one camp lamp on the horizon. Hover wakes the storm; the pointer moves the brightest fold.' },
+  { l: 'Collapse', file: 'collapse', idea: 'A star dies in one flash: a shock shell runs out and its light echoes off the dust. Hover is the flash; the pointer sets how far the echo has run.' },
+  { l: 'Heliopause', file: 'heliopause', idea: 'The sun\'s wind ends at a vast blunt edge; a lone probe goes through it. Hover sends the probe across; the pointer near the nose pushes the wind from the stars.' },
+  { l: 'Shield', file: 'shield', idea: 'A small world holds its sun\'s wind off: a dark hollow in the lit wind, glowing where they meet. Hover brightens the glow; the pointer on the sun side presses harder.' },
+  { l: 'Web', file: 'web', idea: 'Threads of galaxies run in from the dark and meet at one bright knot. Hover brightens the knot; it leans toward the pointer and the threads bend.' },
+  { l: 'Hypernova', file: 'hypernova', idea: 'Round 5, how stars end. A giant star tears apart and fires two thin beams out along its axis. Hover fires the beams; the pointer swings them.' },
+  { l: 'Last Breath', file: 'lastbreath', idea: 'A sun-like star sheds its shells; a small white core is left. Hover lets the shells spread and glow; the pointer turns them.' },
+  { l: 'Fade', file: 'fade', idea: 'A brown dwarf never lights: a dark disc hiding the stars, warm only deep inside. Hover wells up a last warmth that slowly cools; the far stars slide behind it.' },
+  { l: 'Detonation', file: 'detonation', idea: 'A white dwarf feeds on a swollen orange companion until it blows apart: one shell of light runs out over it. Hover is the blast; the pointer moves the companion round its orbit.' },
+  { l: 'Neutron', file: 'neutron', idea: 'A dead core spins in the cloud it blew out. Hover spins its two beams round; the core flashes as a beam swings toward us. The pointer leans the spin axis.' },
+  { l: 'Fall', file: 'fall', idea: 'A red giant fails to explode: it falls in, a faint shell puffs off, and a black hole bends the starlight. Hover is the fall; the far stars slide behind it.' },
+  { l: 'Spikes', file: 'spikes', idea: 'Round 6, stars themselves. One brilliant star, its light split into long spikes. Hover brightens it and the spikes reach out; the pointer rolls them.' },
+  { l: 'Twin', file: 'twin', idea: 'A blue star and a gold star circle each other; their light mixes in one haze. Hover sets them circling; the pointer tips the orbit open or edge on.' },
+  { l: 'Cluster', file: 'cluster', idea: 'A knot of young blue stars in the haze they lit. Hover makes them shimmer; the stars slide a little across the haze with the pointer.' },
+  { l: 'Pulse', file: 'pulse', idea: 'A star that breathes: it swells red and dim, then shrinks gold and bright. Hover starts the breath; the pointer near the star slows it, far off quickens it.' },
+  { l: 'Twinkle', file: 'twinkle', idea: 'A bright star low over dark hills, flickering blue and red through the air. Hover sets it twinkling; the pointer lifts it or sinks it, and lower down it twinkles more.' },
+  { l: 'Crab', file: 'crab', idea: 'The Crab Nebula: torn red gas round a blue glow, a pulsar at its heart. Hover makes the pulsar flicker and soft wisps of wind roll out; the rim slides with the pointer.' },
+  { l: 'Ring', file: 'ring', idea: 'The Ring Nebula: a dying star\'s shell seen end on, blue inside, gold and red at the rim. Hover swells the ring and lights the white dwarf; the pointer turns and tips it.' },
+  { l: 'Mira', file: 'mira', idea: 'Mira: a red giant racing through space, its shed gas streaming back in a long tail. Hover lights it and sends knots of gas down the tail; the pointer swings the tail.' },
+  { l: 'Rings', file: 'rings', idea: 'J1407b: a vast ring system round a small dark world, crossing its star. Hover brightens the star; the pointer slides the rings across its face.' },
+  { l: 'Echo', file: 'echo', idea: 'V838 Monocerotis: one flash of a red star lights the dust round it, shell by shell. Hover sends flash after flash out through the dust; the pointer turns the swirl.' },
+  { l: 'Saturn', file: 'saturn', idea: 'Planetarium: Saturn, the banded gold world in its broad rings. Hover lights it; the pointer high or low opens the rings or closes them edge on.' },
+  { l: 'Jupiter', file: 'jupiter', idea: 'Planetarium: Jupiter, the banded giant. Hover sets its belts running at their own speeds, the Great Red Spot riding one; the pointer looks a little way round it.' },
+  { l: 'Earth', file: 'earth', idea: 'Planetarium: Earth, half in sunlight, with the Moon on its round. Hover turns the world under its clouds and sends the Moon round, behind and in front; the pointer looks a little way round.' },
+  { l: 'Uranus', file: 'uranus', idea: 'Planetarium: Uranus, the pale world on its side; its pole faces us and its faint rings stand upright. Hover turns it round the pole; the pointer leans the rings.' },
+  { l: 'Pluto', file: 'pluto', idea: 'Planetarium: Pluto, the small far world with a pale heart, Charon close by. Hover turns it, Charon keeping step; on leave it turns on to show its heart again.' },
+  { l: 'Whirlpool', file: 'whirlpool', idea: 'Deep Field: the Whirlpool, a face-on spiral with two grand arms, one reaching for its small companion. Hover turns it slowly; the pointer tips the disc.' },
+  { l: 'Sombrero', file: 'sombrero', idea: 'Deep Field: the Sombrero, a bright bulge in a nearly edge-on disc, crossed by a dark lane of dust. Hover swells the bulge; the pointer tips the disc open or edge on.' },
+  { l: 'Hoag', file: 'hoag', idea: 'Deep Field: Hoag\'s Object, a gold core, a dark gap and a ring of young blue stars all round. Hover turns the ring slowly; the pointer tips it.' },
+  { l: 'Mice', file: 'mice', idea: 'Deep Field: the Mice, two galaxies in a slow collision, each pulling out a long tail of stars. Hover draws them closer and stretches the tails as new stars light between; the pointer turns the pair.' },
+  { l: 'M87', file: 'm87', idea: 'Deep Field: M87, a giant round galaxy whose black hole shoots out a blue jet. Hover sends bright knots running along the jet; the pointer swings it.' },
+];
+
+// The box a module gives fills 110 of the 128 tile, as the menu fits it.
+const fit = svg => {
+  const box = svg.dataset.box?.split(' ').map(Number);
+  if (!box) return;
+  const side = Math.max(box[2], box[3]), size = side * 128 / 110, cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2;
+  svg.setAttribute('viewBox', `${(cx - size / 2).toFixed(2)} ${(cy - size / 2).toFixed(2)} ${size.toFixed(2)} ${size.toFixed(2)}`);
+};
+const local = (svg, e) => {
+  const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
+  return [v.x + (e.clientX - r.left) / r.width * v.width, v.y + (e.clientY - r.top) / r.height * v.height];
+};
+// Each tile gets its own ids, so three sizes of one icon never share a gradient.
+let n = 0;
+const own = (markup, k) => markup.replace(/id="([^"]+)"/g, `id="$1-${k}"`).replace(/url\(#([^)]+)\)/g, `url(#$1-${k})`);
+const mount = async (svg, file) => {
+  if (!file) return mountIcon(svg, 'starchart');
+  const m = await import(`./spike/starchart-1/${file}.js`);
+  for (const [k, v] of Object.entries(m.attrs)) svg.setAttribute(k, v);
+  svg.innerHTML = own(m.markup, ++n);
+  const t = m.draw(svg);
+  fit(svg);
+  return t;
+};
+
+const out = document.getElementById('out');
+for (const D of CARDS) {
+  const card = document.createElement('article');
+  card.className = D.cut ? 'dir cut' : 'dir';
+  card.id = `starchart-${D.file ?? 'current'}`;
+  card.innerHTML = `<header><b>${D.l}</b>${D.file ? `<span>· ${D.file}.js${D.cut ? ' · cut' : ''}</span>` : ''}</header>
+    <div class="tile t256" tabindex="0" aria-label="Star Chart ${D.l}, 256"></div>
+    <div class="icons"><div class="tile t128" tabindex="0" aria-label="Star Chart ${D.l}, 128"></div><div class="tile t64" tabindex="0" aria-label="Star Chart ${D.l}, 64"></div></div>
+    <p class="idea">${D.idea}</p>`;
+  out.append(card);
+  for (const tile of card.querySelectorAll('.tile')) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    tile.append(svg);
+    const c = await mount(svg, D.file);
+    if (reduce) continue;
+    tile.addEventListener('pointerenter', e => c.enter(local(svg, e)));
+    tile.addEventListener('pointermove', e => c.move(local(svg, e)));
+    tile.addEventListener('pointerleave', () => c.leave());
+    tile.addEventListener('focus', () => c.enter(null));
+    tile.addEventListener('blur', () => c.leave());
+  }
+}
+</script>
+</body>
+</html>

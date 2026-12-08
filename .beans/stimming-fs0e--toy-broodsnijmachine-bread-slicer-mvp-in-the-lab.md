@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-11-30T03:52:00Z
-updated_at: 2026-11-30T22:10:25Z
+updated_at: 2026-12-06T21:57:01Z
 ---
 
 Belgium series. The bread slicer on a bakery counter: lay a loaf in the cradle, pull the lever, the blades shake through it, slices fan on the chute, a tap bags them, then the next loaf. Id `broodsnijder`, three.js 0.170, no sound, wordless. Tom picked it on 2026-11-29.
@@ -190,3 +190,11 @@ Tom: "frame blended, motion blur -- 24 fps and ACES etc when they play -- we wan
 - [x] WP10 Orbit full treatment: space scene with a rising planet, zero-g crumbs, Bag docking, Seal, clamp and drift away (Tom: "Yes, Orbit"). Anime, Saucer and Orbit are done.
 
 - [x] WP10 8-bit full treatment: brick level under a flat sky, Side scroll, Jump, Item get, Bag get card (Tom: "just do 8 bit for now"). Risen and Magic wait.
+
+- [x] WP11 review drawer (`?review`): every cut in one list, a verdict and a note per cut, a fix list for Claude (Tom: "an elegant way for me to review all the cuts", "Note it, you fix", "Drawer in the toy", "Approve"); build plan in docs/plans/broodsnijder.md
+  - [x] Task 1: play engine in main.js
+  - [x] Task 2: the drawer, review.js; Full motion button (Tom: "Yes, add it"); stars on special cuts (Tom: "mark special / high fi cuts with a star")
+  - [x] Task 3: Tom judges ("Good, commit"); docs; commit and push
+- [ ] Tom reviews the cuts in the drawer; Claude fixes each Fix and Drop, one per commit
+
+- [ ] WP12 note for later: after a premium cut (anime, orbit) the world stays in its theme; the table does not come back (Tom: "to be explored after")

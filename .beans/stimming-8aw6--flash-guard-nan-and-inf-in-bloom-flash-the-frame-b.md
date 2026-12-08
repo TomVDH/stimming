@@ -5,7 +5,8 @@ status: in-progress
 type: bug
 priority: high
 created_at: 2026-11-30T18:40:52Z
-updated_at: 2026-11-30T18:57:11Z
+updated_at: 2026-12-05T20:15:00Z
+parent: stimming-3s8z
 ---
 
 Heavy toys flash black on the Windows office PC when many lights are on (Tom, 2026-11-30). Half-float overflow gives Inf; some drivers give NaN. ACES makes them black, and each blur spreads one pixel into a blot. Tom: fix every toy that lacks the guard.

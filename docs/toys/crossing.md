@@ -9,8 +9,8 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 |---|---|
 | Dutch | None yet (Tom sets it) |
 | Motto | Pressing it again can't hurt. Probably. |
-| Shelf | Main, number 58 |
-| Stage | Alpha |
+| Shelf | Archive (Tom, 2026-12-06) |
+| Stage | None |
 | Series | None |
 | Accent | `oklch(0.84 0.16 85)` (the box's traffic yellow) |
 | Sound | Yes |

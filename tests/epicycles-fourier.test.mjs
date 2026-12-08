@@ -2,7 +2,7 @@
 // Run: node --test tests/epicycles-fourier.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { N, M, resample, spectrum, path, chain, harmonics } from '../epicycles/fourier.js';
+import { N, M, resample, spectrum, path, chain, harmonics } from '../epicycles/src/fourier.ts';
 
 // A square, as four corners: the resample closes it.
 const square = [[-1, -1], [1, -1], [1, 1], [-1, 1]];

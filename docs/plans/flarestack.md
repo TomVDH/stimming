@@ -58,8 +58,8 @@ Also: `toys.json` entry (Lab shape, as `tarpwrap`), `docs/toys/flarestack.md` fr
 | Silver lining, light shafts at low sun | `shared/clouds.js` (`clPhase`, `clShaftsField`, `clShaftGate`) |
 | Storm deck and torn scud | Copy `SKY_FS` from `tarpwrap/main.js` |
 | Floodlight glow in wet air | Copy `air()` from `tarpwrap/main.js` `HAZE_FS` |
-| Sea mist, fog banks, rain curtains, spray veil | Copy the `FOG` chunk from `windfarm/index.html` |
-| Lamp reflection streaks on the sea | Copy `REFL_VS/FS` from `windfarm/index.html` |
+| Sea mist, fog banks, rain curtains, spray veil | Copy the `FOG` chunk from `windfarm/src/main.ts` |
+| Lamp reflection streaks on the sea | Copy `REFL_VS/FS` from `windfarm/src/main.ts` |
 | Sun, moon, key light, lamp switch-on, eased clock | `shared/daytime.js` (`dayAt`, `dayClock`, `photocell`, `HOURS`) |
 | Lit rain drops | `shared/precipfield.js`, wired as `RAIN_VS/FS` in `tarpwrap/main.js` |
 | Flare flame | `shared/rocket.js` `makeFlame({ mode: 'tail' })`; smoke light from `shared/smoke.js`; colour from `lavacoast` `incand()` |

@@ -1,11 +1,11 @@
 ---
 # stimming-s7lz
 title: 'Access: reliable review saves and working previews'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-02T04:13:14Z
-updated_at: 2026-12-02T09:11:55Z
+updated_at: 2026-12-05T20:15:00Z
 ---
 
 Fix and clarify review persistence; add sticky toy preview, deletion markers for settings fields, and icon/bar previews in the Feedback desk.
@@ -46,3 +46,7 @@ Fixed by sizing the full `html > body > .wrap > main > .stim-frame > .stage` cha
 - [x] Explain control type and location in plain language, including the toy surface.
 
 - [x] Add loaded-preview eyes to the visible Settings rows and Help intro heading.
+
+## Summary of Changes
+
+Closed in the 2026-12-05 bean audit: the work is on main (32 commits). Any open live check moved to stimming-yg2v.

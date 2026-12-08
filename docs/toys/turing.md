@@ -22,7 +22,7 @@ The Stripes slider walks one reaction from leopard spots through mazes to zebra 
 ## Controls
 
 <!-- gen:bar -->
-Bar: v3 (`turing/index.html:109`).
+Bar: v3 (`turing/src/main.ts:48`).
 
 | Slot | Holds |
 |---|---|
@@ -75,7 +75,9 @@ No drift: sound goes through `audioKit`, the slow-frame step through `detail()`.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 1175 | The page: CSS, markup, the vignette figure, one module script |
+| `index.html` | 76 | The page: CSS, markup, the vignette figure; loads `./dist/main.js` |
+| `src/main.ts` | 1151 | The toy's strict TypeScript module; `npm run check` type-checks it |
+| `tsconfig.json` | 12 | Strict TypeScript config |
 <!-- /gen:files -->
 
 ## Render pipeline

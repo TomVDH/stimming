@@ -51,3 +51,19 @@ __pycache__/
 /shared/menu/icons/fruit.js
 /shared/menu/icons/domino.js
 /shared/menu/icons/glass.js
+
+# Shared FX modules build from their sibling TypeScript sources.
+/shared/volnoise.js
+/shared/clouddeck.js
+/shared/three-post.js
+/shared/probecam.js
+/shared/probecam-tsl.js
+/shared/film.js
+/shared/film-tsl.js
+/shared/jet.js
+
+# The catalog kit builds from its sibling TypeScript sources.
+/shared/catalog/*.js
+
+# Delegate run logs from tools/delegate.sh.
+.delegate/

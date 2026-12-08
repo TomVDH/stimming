@@ -7,7 +7,7 @@ import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { snoise, snoiseVec3 } from 'three/addons/tsl/math/curlNoise.js';
 import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js';
-import { createFire } from './gas.js';
+import { createJet } from '../shared/jet.js';
 import {
   Fn, vec2, vec3, vec4, float, uniform, uv, pass, positionWorld, cameraPosition, normalize, Loop,
   smoothstep, exp, max, min, abs, fract, mix, sin, mx_noise_float, interleavedGradientNoise, screenCoordinate, screenUV, renderOutput,
@@ -181,7 +181,7 @@ async function buildSoot(level) {
   building = true;
   if (gas) { volScene.remove(vol.mesh); heatScene.remove(vol.heatMesh); gas.dispose(); }
   const size = [5, 11, 5];
-  gas = createFire({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: size.map(m => Math.round(m / cell)), size, center: [0, 5.5, 0], pressure: 8, emitMax: 1 });
+  gas = createJet({ THREE, TSL, curl: { snoise, snoiseVec3 }, renderer, grid: size.map(m => Math.round(m / cell)), size, center: [0, 5.5, 0], pressure: 8, emitMax: 1 });
   gu = gas.u;
   // No point emitter: its gas piles up at the nozzle.
   gu.emitTemperature.value = 0; gu.emitDensity.value = 0; gu.emitGain.value = 0;

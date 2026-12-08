@@ -121,7 +121,8 @@ const ui = initPage({ id: 'washer', bar: {
     { value: 'pool', label: 'Pool', key: '3' },
     { value: 'mosaic', label: 'Mosaic', key: '4' },
   ], onPick: v => { kind = v; act.pick(); } },
-  actions: [{ verb: 'reset', key: 'R', onPress: () => act.reset() }],
+  // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
+  actions: [{ verb: 'reset', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => act.reset() }],
   slider: { label: 'Fan', min: 0, max: 1, step: 0.01, value: 0.6, onInput: v => { fan = v; } },
   dev: [
     { type: 'slider', id: 'expo', label: 'Exposure', min: 0.4, max: 2, step: 0.01, value: 1, persist: true, onInput: v => { tune.expo = v; act.look(); } },
@@ -132,6 +133,8 @@ const ui = initPage({ id: 'washer', bar: {
   ],
   quality: true,
   keys: [['hold + drag', 'spray'], ['r', 'reset'], ['1-4', 'surface']],
+  // Bar v3 lists every input in How to play: one instruction per row.
+  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4', 'Change the surface'], ['R', 'Reset the floor']],
 } });
 for (const k of Object.keys(tune)) tune[k] = ui.setting(k)?.value ?? tune[k];
 
@@ -1844,9 +1847,19 @@ function frame(now) {
     } else kit.rest(() => !raf && !tmo && !jet.on);
   }
 }
+// Reset shows once a spray changes the floor; a fresh floor hides it.
+let sprayed = false;
+function showReset(on) {
+  sprayed = on;
+  const a = ui.action('reset');
+  if (a) a.hidden = !on;
+}
+showReset(false);
+
 // One frame of spraying.
 // Water and mud go first, then the grime, then the spray.
 function sprayFrame(dt) {
+  if (!sprayed) showReset(true);
   const px = jet.x, py = jet.y;
   jet.x = jet.tx;
   jet.y = jet.ty;
@@ -1955,12 +1968,14 @@ function freshFloor() {
   drops.length = rivs.length = 0;
 }
 act.pick = () => {
+  showReset(false);
   freshFloor();
   thud();
   if (ready) render();
   wake();
 };
 act.reset = () => {
+  showReset(false);
   done = false;
   if (reduced()) {
     regrow = null;

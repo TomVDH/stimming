@@ -3,6 +3,10 @@
 // Each row sets one module argument. fxlab/bench.js reads the same table.
 // Lab-only knobs stay in bench.js.
 // Wires is the reference.
+// DEV_ROWS lists each module's roots: its arguments, once.
+// DEV_WIRES lists each toy's semantic controls and the roots they drive.
+// A wire is root, semantic key, then its maths as text.
+// A root that takes the row as it is has no maths.
 //
 // Use:
 //   const post = { threshold: 0.8, vig: 0.5, exposure: 1 };
@@ -24,7 +28,7 @@ export const DEV_ROWS = {
   glow: { group: 'Glow', rows: [
     ['threshold', 'Threshold', 0, 2, 0.001, 0.8, 'Light above this level blooms.'],
     ['cap', 'Cap', 1, 64, 0.1, 6, 'The most one pixel adds to the bloom.'],
-    ['levels', 'Levels', 2, 5, 1, 5, 'Blur steps. More steps make a wider glow.'],
+    ['levels', 'Levels', 2, 6, 1, 5, 'Blur steps. More steps make a wider glow.'],
     ['strength', 'Strength', 0, 2, 0.001, 0.6, 'How much bloom the toy mixes in.'],
   ] },
   grade: { group: 'Grade', rows: [
@@ -100,6 +104,301 @@ export const DEV_ROWS = {
     ['rain', 'Rain rings', 0, 1, 0.01, 0, 'How hard the rain falls on the water.'],
     ['ringSize', 'Ring size', 0.1, 3, 0.01, 0.6, '1 makes rings up to 1.4 m wide.'],
   ] },
+  // grBeads(p, wet, strip, dens); grRuns(p, m, flow, wet, tl0, stick); grFog(p, base, edge, grow).
+  glass: { group: 'Glass rain', rows: [
+    ['wet', 'Wet', 0, 1.4, 0.01, 1, 'Drop amount for beads and runs.'],
+    ['strip', 'Strip', 0, 1, 0.01, 1, 'Thins out the big beads.'],
+    ['dens', 'Density', 0, 2, 0.01, 1, 'Thins out all beads.'],
+    ['tl0', 'Trail', 0, 4, 0.01, 1, 'How long the wet trail behind a run is.'],
+    ['stick', 'Stick', 0, 1, 0.01, 0, '0 slides freely. 1 clings, then slips.'],
+    ['flow', 'Flow', 0, 200, 0.01, 0, 'How far the runs have moved. Play moves it.'],
+    ['mx', 'Run x', -1, 1, 0.01, 0, 'Slants the runs sideways.'],
+    ['my', 'Run y', -1, 0, 0.01, -1, 'Pulls the runs down. -1 is straight down.'],
+    ['fog', 'Fog', 0, 1, 0.01, 0, 'Mist over the glass.'],
+    ['grow', 'Fog patches', 0, 1, 0.01, 0, 'Mist patches creep in from the frame.'],
+    ['scale', 'Drop scale', 0.1, 2, 0.001, 0.45, 'Lower makes bigger drops.'],
+  ] },
+  // Probe cameras: each row is a value of the look, not a scale.
+  // Picking a camera fills the rows with its preset (probeFlat in probecam.ts).
+  // The defaults here are Voyager ISS's.
+  probe: { group: 'Probe camera', rows: [
+    ['mix', 'Mix', 0, 1, 0.01, 1, '0 is the clean frame.'],
+    ['frame', 'Frame', 0, 1, 1, 0, '0 fills the view. 1 is the square frame.'],
+    ['fps', 'Frame rate', 1, 60, 1, 18, 'Frames a second.'],
+    ['animate', 'Animate', 0, 1, 1, 0, '1 gives noise, faults and hits a new draw each exposure.'],
+    ['expo', 'Exposure', 0.05, 5, 0.01, 0.5, 'Seconds between exposures, with Animate on.'],
+    ['lines', 'Lines', 50, 1200, 1, 800, 'Lines across the square frame.'],
+    ['bits', 'Bits', 0, 12, 1, 8, 'Bits per pixel. 0 is an analogue signal.'],
+    ['gain', 'Gain', 0.2, 4, 0.01, 1.45, 'Light before the curve.'],
+    ['colour', 'Colour', 0, 1, 0.01, 1, '0 is the clear filter in grey.'],
+    ['regRx', 'Red slip x', -4, 4, 0.05, 1.4, 'The red frame\u2019s shift, in sensor pixels.'],
+    ['regRy', 'Red slip y', -4, 4, 0.05, 0.6, 'The red frame\u2019s shift, in sensor pixels.'],
+    ['regBx', 'Blue slip x', -4, 4, 0.05, -1.1, 'The blue frame\u2019s shift, in sensor pixels.'],
+    ['regBy', 'Blue slip y', -4, 4, 0.05, -0.8, 'The blue frame\u2019s shift, in sensor pixels.'],
+    ['shade', 'Shading', 0, 1, 0.01, 0.14, 'How much the corners darken.'],
+    ['warp', 'Warp', -0.2, 0.3, 0.001, 0.012, 'Barrel distortion at the edge.'],
+    ['noise', 'Noise', 0, 10, 0.05, 1.4, 'Random noise, in counts.'],
+    ['coherent', 'Hum', 0, 6, 0.05, 0.8, 'Coherent noise from the electronics, in counts.'],
+    ['humR', 'Hum red', 0, 1, 0.01, 1, 'How much hum reaches the red.'],
+    ['humG', 'Hum green', 0, 1, 0.01, 1, 'How much hum reaches the green.'],
+    ['humB', 'Hum blue', 0, 1, 0.01, 1, 'How much hum reaches the blue.'],
+    ['ghost', 'Ghost', 0, 1.5, 0.01, 0.35, 'The residual image of bright areas.'],
+    ['fade', 'Ghost fade', 0.05, 3, 0.01, 0.6, 'Seconds the residual image takes to fade.'],
+    ['marks', 'Marks', 0, 1, 0.01, 1, 'The camera\u2019s marks: reseau dots, crosses, a dot grid or fiducials.'],
+    ['gridN', 'Grid dots', 2, 24, 1, 11, 'Dots per side of a reseau grid.'],
+    ['aspect', 'Pixel shape', 0.2, 4, 0.01, 1, 'A pixel\u2019s width over its height.'],
+    ['blur', 'Blur', 0, 6, 0.05, 0, 'Soft optics or a wide scan spot, in sensor pixels.'],
+    ['halo', 'Halo', 0, 1, 0.01, 0, 'Wide scatter from a fogged or dirty lens.'],
+    ['lag', 'Colour lag', 0, 1, 0.01, 0, 'Red from the frame before: moving things fringe in colour.'],
+    ['glow', 'Amp glow', 0, 2, 0.01, 0, 'Dark current that rises toward the readout corner.'],
+    ['round', 'Round mask', 0, 1, 0.01, 0, 'Dark round corners, as a kinescope print.'],
+  ] },
+  probeTone: { group: 'Probe tone', rows: [
+    ['gamma', 'Gamma', 0.3, 2, 0.01, 1, 'The response before the steps. 0.5 is a square-root table.'],
+    ['rangeLo', 'Range low', 0, 1, 0.01, 0, 'The scene\u2019s black in the signal range.'],
+    ['rangeHi', 'Range high', 0, 1, 0.01, 1, 'The scene\u2019s white in the signal range. A narrow range uses few steps.'],
+    ['contrast', 'Contrast', 0.3, 2.5, 0.01, 1, 'The ground\u2019s stretch round the middle.'],
+    ['lift', 'Black', 0, 0.3, 0.005, 0, 'The print\u2019s black point.'],
+    ['ceil', 'White', 0.5, 1, 0.005, 1, 'The print\u2019s white point.'],
+    ['sat', 'Saturation', 0, 2.5, 0.01, 1, 'Colour after the stretch.'],
+    ['tintR', 'Tint red', 0.6, 1.2, 0.005, 1, 'The print\u2019s red.'],
+    ['tintG', 'Tint green', 0.6, 1.2, 0.005, 1, 'The print\u2019s green.'],
+    ['tintB', 'Tint blue', 0.6, 1.2, 0.005, 1, 'The print\u2019s blue.'],
+  ] },
+  probeFilm: { group: 'Probe film and scan', rows: [
+    ['grain', 'Grain', 0, 20, 0.1, 0, 'Film grain, in counts.'],
+    ['grainSize', 'Grain size', 1, 4, 0.05, 1, 'Grain clumps, in sensor pixels.'],
+    ['chroma', 'Grain colour', 0, 1, 0.01, 0, 'Each dye layer\u2019s own grain, as colour film.'],
+    ['lineNoise', 'Line gain', 0, 10, 0.05, 0, 'Each scan line\u2019s gain jitter, in counts.'],
+    ['lineChroma', 'Line colour', 0, 1, 0.01, 0, 'Line gain per colour: a line flashes in one colour.'],
+    ['streak', 'Streaks', 0, 30, 0.1, 0, 'Short bright streaks along lines, in counts.'],
+    ['streakLen', 'Streak length', 4, 120, 1, 24, 'In sensor pixels.'],
+    ['jitter', 'Line jitter', 0, 3, 0.01, 0, 'Each line\u2019s start shift, in sensor pixels.'],
+    ['raster', 'Raster', 0, 1, 0.01, 0, 'Dark gaps between TV lines.'],
+    ['square', 'Square pixels', 0, 1, 1, 0, '1 shows each sensor pixel as a flat square.'],
+    ['band', 'Bands', 0, 6, 0.05, 0, 'Horizontal bands, in counts.'],
+    ['bandFreq', 'Band count', 0, 120, 1, 0, 'Bands per frame height.'],
+    ['stripes', 'Strip gain', 0, 0.3, 0.005, 0, 'The gain step between strips.'],
+    ['stripeW', 'Strip width', 1, 200, 1, 32, 'In sensor pixels.'],
+    ['stripeDir', 'Strip axis', 0, 1, 1, 0, '0 is rows; 1 is columns.'],
+    ['seam', 'Seams', -0.5, 0.5, 0.01, 0, 'The seam line\u2019s light. Below 0 is dark.'],
+    ['slip', 'Strip colour slip', 0, 4, 0.05, 0, 'Each strip\u2019s colour shift, in sensor pixels.'],
+    ['water', 'Water stains', 0, 1, 0.01, 0, 'Stains from the film\u2019s processing.'],
+    ['dust', 'Dust', 0, 2, 0.01, 0, 'Soft dark rings from dust on the optics.'],
+    ['edge', 'Edge data', 0, 1, 0.01, 0, 'The film\u2019s grey bar and sync dashes.'],
+    ['bend', 'Line bend', -0.2, 0.2, 0.005, 0, 'Spin scan: lines bend toward the sides.'],
+    ['wobble', 'Line wobble', 0, 6, 0.05, 0, 'Spin scan: lines shift, in sensor pixels.'],
+  ] },
+  // Faults start off (Tom, 2026-12-06): each preset fills these with 0.
+  probeFaults: { group: 'Probe faults', rows: [
+    ['lost', 'Lost lines', 0, 5, 0.01, 0, 'Lines with a zero-filled segment, in %. Voyager\u2019s own is 0.4.'],
+    ['errors', 'Bit errors', 0, 2, 0.01, 0, 'Flipped pixels, in %. Mariner 10\u2019s own is 0.4.'],
+    ['hits', 'Hits', 0, 20, 0.1, 0, 'Cosmic-ray streaks, in % of 16-pixel cells. Cassini\u2019s own is 3.'],
+    ['hitLen', 'Hit length', 1, 20, 0.5, 6, 'In sensor pixels.'],
+    ['hot', 'Hot pixels', 0, 0.5, 0.005, 0, 'Pixels that stay bright, in %.'],
+    ['smear', 'Smear', 0, 0.5, 0.005, 0, 'Readout smear: bright light runs down its column.'],
+    ['undershoot', 'Edge tail', 0, 2, 0.01, 0, 'A dark tail after bright edges, along the line.'],
+    ['blocks', 'Blocks', 0, 60, 0.5, 0, 'Block compression: the step on each 8 x 8 block\u2019s detail, in counts.'],
+  ] },
+  probeBand: { group: 'Probe filter', rows: [
+    ['rR', 'Red from red', -1, 2, 0.01, 0, 'How much of the frame\u2019s red goes into the red out.'],
+    ['rG', 'Red from green', -1, 2, 0.01, 0, 'How much of the frame\u2019s green goes into the red out.'],
+    ['rB', 'Red from blue', -1, 2, 0.01, 0, 'How much of the frame\u2019s blue goes into the red out.'],
+    ['gR', 'Green from red', -1, 2, 0.01, 0, 'How much of the frame\u2019s red goes into the green out.'],
+    ['gG', 'Green from green', -1, 2, 0.01, 0, 'How much of the frame\u2019s green goes into the green out.'],
+    ['gB', 'Green from blue', -1, 2, 0.01, 0, 'How much of the frame\u2019s blue goes into the green out.'],
+    ['bR', 'Blue from red', -1, 2, 0.01, 0, 'How much of the frame\u2019s red goes into the blue out.'],
+    ['bG', 'Blue from green', -1, 2, 0.01, 0, 'How much of the frame\u2019s green goes into the blue out.'],
+    ['bB', 'Blue from blue', -1, 2, 0.01, 0, 'How much of the frame\u2019s blue goes into the blue out.'],
+    ['gainR', 'Gain red', 0.1, 3, 0.01, 1, 'The red out\u2019s light.'],
+    ['gainG', 'Gain green', 0.1, 3, 0.01, 1, 'The green out\u2019s light.'],
+    ['gainB', 'Gain blue', 0.1, 3, 0.01, 1, 'The blue out\u2019s light.'],
+    ['curveR', 'Curve red', 0.3, 4, 0.01, 1, 'Above 1 darkens mid tones: a methane band keeps only high cloud.'],
+    ['curveG', 'Curve green', 0.3, 4, 0.01, 1, 'Above 1 darkens mid tones: a methane band keeps only high cloud.'],
+    ['curveB', 'Curve blue', 0.3, 4, 0.01, 1, 'Above 1 darkens mid tones: a methane band keeps only high cloud.'],
+    ['sat', 'Saturation', 0, 3, 0.01, 1, 'Colour after the bands. A single band has none.'],
+    ['tint', 'Tint', 0, 1, 0.01, 0, '0 is grey, as a probe sent it; 1 is the band\u2019s own colour.'],
+    ['disc', 'Disc', 0, 1, 0.01, 0, 'How much the toy\u2019s mask parts the globe from space.'],
+    ['glow', 'Disc glow', 0, 1, 0.01, 0, 'The globe\u2019s own light, on the day and the night side.'],
+    ['space', 'Space', 0, 1, 0.01, 0, 'The level of space off the globe.'],
+    ['halo', 'Halo', 0, 2, 0.01, 0, 'Light past the limb, as a hydrogen corona.'],
+    ['reach', 'Halo reach', 0.01, 0.5, 0.01, 0.1, 'How far the halo reaches, in frame heights.'],
+    ['flat', 'Flat', 0, 1, 0.01, 0, 'Reads the colour, not the light: white cloud is bright.'],
+    ['invert', 'Invert', 0, 1, 0.01, 0, 'Dark shows bright, as heat through thin cloud.'],
+  ] },
+};
+
+/**
+ * A toy's semantic controls for one module: its rows, the roots it fixes, and its wires.
+ * A wire is root, the semantic key that drives it, and its formula as text.
+ * An empty formula shares the line above it.
+ * drive() returns the driven roots; mem keeps eased and integrated state.
+ * @typedef {object} DevCall
+ * @property {string} name The toy.
+ * @property {DevArg[]} rows Semantic rows, in the toy's units.
+ * @property {Record<string, number>} fixed Roots the toy passes as constants.
+ * @property {[string, string, string][]} wires Root, semantic key, formula.
+ * @property {Record<string, string>} [free] Roots the toy sets in a way not mapped yet, with the reason.
+ * @property {(s: Record<string, number>, dt: number, mem: Record<string, number>) => Record<string, number>} drive
+ */
+
+const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// Glow calls: each toy's bloom.render() arguments.
+// Sources: fxlab/data.json, each toy's levels line, its bloomChain max.
+/** @typedef {{ row: DevArg, wires: [string, string, string][], drive: (s: Record<string, number>) => Record<string, number> }} GlowPart */
+/** @type {Record<string, DevArg>} */
+const GLOW_ROW = {
+  level: ['level', 'Quality', 0, 2, 1, 1],
+  rung: ['rung', 'Slow-frame step', 0, 3, 1, 0],
+};
+/** Quality sets the levels. @param {(l: number) => number} f @param {string} text @returns {GlowPart} */
+const gQ = (f, text) => ({ row: GLOW_ROW.level, wires: [['levels', 'level', text]], drive: s => ({ levels: f(s.level) }) });
+/** glowDetail(): 3 levels on Low, 5 above. */
+const gDetail = gQ(l => (l > 0 ? 5 : 3), 'levels = Low ? 3 : 5');
+/** The slow-frame step sets the levels. @param {number} n @param {number} lo @param {number} hi @returns {GlowPart} */
+const gRung = (n, lo, hi) => ({ row: GLOW_ROW.rung, wires: [['levels', 'rung', `levels = step ≥ ${n} ? ${lo} : ${hi}`]], drive: s => ({ levels: s.rung >= n ? lo : hi }) });
+// Each toy mixes the bloom by its own amount; not mapped yet.
+const STRENGTH = { strength: 'not mapped' };
+/**
+ * One toy's Glow call.
+ * @param {string} name
+ * @param {number} max The toy's bloomChain max: render() never runs more levels.
+ * @param {Record<string, number>} fixed
+ * @param {GlowPart[]} parts
+ * @returns {DevCall}
+ */
+const glowCall = (name, max, fixed, parts = []) => {
+  const wires = parts.flatMap(p => p.wires), driven = new Set(wires.map(w => w[0]));
+  // render() defaults: cap 6, levels the chain's max.
+  const all = { cap: 6, levels: max, ...fixed };
+  return {
+  name,
+  rows: parts.map(p => p.row).filter((r, i, a) => a.indexOf(r) === i),
+  fixed: Object.fromEntries(Object.entries(all).filter(([k]) => !driven.has(k))),
+  wires,
+  free: STRENGTH,
+  drive(s) {
+    const o = Object.assign({}, ...parts.map(p => p.drive(s)));
+    if ('levels' in o) o.levels = Math.min(max, o.levels);
+    return o;
+  },
+  };
+};
+const R23 = gRung(2, 3, 5), R246 = gRung(2, 4, 6);
+
+/** @type {Record<string, Record<string, DevCall>>} Semantic controls per module, per toy. */
+export const DEV_WIRES = {
+  // Main shelf and Slate toys only.
+  glow: {
+    bowl: glowCall('Singing bowl', 5, { threshold: 1.1 }, [gDetail]),
+    bz: glowCall('BZ reaction', 5, { threshold: 0.9, cap: 6 }, [R23]),
+    carwash: glowCall('Car wash', 5, { threshold: 0 }, [gDetail]),
+    cloudbottle: glowCall('Cloud in a bottle', 5, { threshold: 0.7, cap: 6 }, [R23]),
+    desirepaths: glowCall('Desire paths', 5, { threshold: 1.4, cap: 12 }, [R23]),
+    eclipse: glowCall('Desert eclipse', 6, {}, [{
+      row: ['expo', 'Exposure', 0.2, 3, 0.01, 0.8],
+      wires: [['threshold', 'expo', 'threshold = 1.2 / exposure'], ['cap', 'expo', 'cap = 40 / exposure']],
+      drive: s => ({ threshold: 1.2 / s.expo, cap: 40 / s.expo }),
+    }, R246]),
+    dichroic: glowCall('Dichroic glass', 6, { threshold: 1.2, cap: 12 }, [R23]),
+    doubleslit: glowCall('Double slit', 5, { threshold: 0.55, cap: 8 }, [R23]),
+    epicycles: glowCall('Epicycles', 6, { threshold: 0.35, cap: 10 }, [R246]),
+    eventhorizon: glowCall('Event horizon', 5, { threshold: 0.7, cap: 8 }, [gRung(2, 4, 5)]),
+    fireflies: glowCall('Firefly sync', 5, { threshold: 0.9, cap: 24 }),
+    gasgiant: glowCall('Gas giant dive', 5, { threshold: 1.1, cap: 8 }, [gDetail]),
+    glowworm: glowCall('Glowworm cave', 5, { threshold: 0.35, cap: 8 }, [R23]),
+    honey: glowCall('Honey coil', 5, { threshold: 1.4 }, [gQ(l => (l > 1 ? 5 : 4), 'levels = High ? 5 : 4')]),
+    hurricane: glowCall('Hurricane eye', 5, { threshold: 1.2, cap: 8 }, [R23]),
+    interchange: glowCall('Interchange trails', 6, { threshold: 0.9, cap: 8 }, [R246]),
+    ladder: glowCall("Jacob's ladder", 5, { threshold: 2.2, cap: 30 }, [gQ(l => Math.min(4, l > 0 ? 5 : 3), 'levels = Low ? 3 : 4')]),
+    lavacoast: glowCall('Lava coast', 6, { threshold: 1.1, cap: 40 }, [R246]),
+    leafshadows: glowCall('Leaf shadows', 6, { threshold: 1.6, cap: 20 }, [gRung(3, 3, 5)]),
+    meshball: glowCall('Mesh ball', 5, {}, [{
+      row: ['hdr', 'Float targets', 0, 1, 1, 1],
+      wires: [['threshold', 'hdr', 'threshold = float ? 1 : 0.8']],
+      drive: s => ({ threshold: s.hdr ? 1 : 0.8 }),
+    }, gDetail]),
+    milkcrown: glowCall('Milk crown', 5, { threshold: 1.1, cap: 8 }, [R23]),
+    moire: glowCall('Moire veils', 5, { threshold: 1, cap: 8 }),
+    opal: glowCall('Opal turn', 6, { threshold: 1.1, cap: 14 }, [R23]),
+    piwalk: glowCall('Pi walk', 6, { threshold: 0.6, cap: 6 }, [R246]),
+    purr: glowCall('Purr', 5, { threshold: 0.85 }, [gDetail]),
+    rosewindow: glowCall('Rose window', 6, { threshold: 1.1, cap: 24 }, [gRung(3, 4, 6)]),
+    rupert: glowCall("Rupert's drop", 5, { threshold: 1 }, [gDetail]),
+    sorting: glowCall('Sorting sounds', 6, { threshold: 0.5, cap: 10 }, [{
+      row: GLOW_ROW.rung, wires: [['levels', 'rung', 'levels = step ≥ 2 or narrow ? 4 : 6']], drive: () => ({}),
+    }, {
+      row: ['narrow', 'Narrow screen', 0, 1, 1, 0],
+      wires: [['levels', 'narrow', '']],
+      drive: s => ({ levels: s.rung >= 2 || s.narrow ? 4 : 6 }),
+    }]),
+    spectrogram: glowCall('Spectrogram', 5, { threshold: 0.32, cap: 8 }, [R23]),
+    spillway: glowCall('Spillway', 5, { threshold: 1.1, cap: 8 }, [R23]),
+    starchart: glowCall('Star Chart', 5, { threshold: 0.9, cap: 6 }, [R23]),
+    steelline: glowCall('Steel line', 5, { threshold: 1, cap: 14 }, [R23]),
+    steelwool: glowCall('Steel wool', 5, { threshold: 1, cap: 16 }, [gDetail]),
+    stirbar: glowCall('Stir vortex', 5, { threshold: 0.75, cap: 6 }, [R23]),
+    tide: glowCall('Glowing tide', 5, { threshold: 0.45, cap: 6 }, [R23]),
+    traffic: glowCall('Traffic wave', 6, { threshold: 1, cap: 8 }, [R246]),
+    washer: glowCall('Pressure washer', 5, { threshold: 0.95, cap: 8 }, [gDetail]),
+    waterwheel: glowCall('Water wheel', 5, { threshold: 1, cap: 10 }, [R23]),
+    wheat: glowCall('Wheat storm', 6, { threshold: 1.4, cap: 60 }, [R246]),
+    whiteout: glowCall('Whiteout', 5, { threshold: 0.9, cap: 10 }, [R23]),
+    // Its own Dev rows can move these; the values are its defaults.
+    wires: glowCall('East Van Alley', 5, { threshold: 0.001, cap: 64 }, [gDetail]),
+  },
+  glass: {
+    // trainride/src/cabin/window.ts and runFlow() in trainride/src/ride/ride.ts.
+    train: {
+      name: 'Train Ride',
+      rows: [
+        ['speed', 'Train speed (m/s)', 0, 45, 0.5, 27],
+        ['wet', 'Wet', 0, 1.2, 0.01, 1],
+        ['fog', 'Fog', 0, 0.4, 0.01, 0.15],
+        ['rainT', 'Time in rain (s)', 0, 120, 1, 30],
+      ],
+      fixed: { dens: 0.4, scale: 0.45 },
+      wires: [
+        ['wet', 'wet', ''],
+        ['strip', 'speed', 'strip = 1 \u2212 0.5 \u00d7 smoothstep(5, 40, speed)'],
+        ['tl0', 'speed', 'tl0 = 1 + speed / 18'],
+        ['stick', 'speed', 'stick = 1 \u2212 smoothstep(4, 18, speed)'],
+        ['mx', 'speed', 'm = normalize(\u2212runS / 6, \u22121); runS eases to speed over 0.3 s'],
+        ['my', 'speed', ''],
+        ['flow', 'speed', 'flow += dt \u00d7 (0.25 + runS / 14)'],
+        ['fog', 'fog', ''],
+        ['grow', 'rainT', 'grow = smoothstep(18, 75, time in rain)'],
+      ],
+      drive(s, dt, mem) {
+        mem.runS = dt > 0 && mem.runS !== undefined ? mem.runS + (s.speed - mem.runS) * (1 - Math.exp(-dt / 0.3)) : s.speed;
+        mem.flow = (mem.flow ?? 0) + dt * (0.25 + mem.runS / 14);
+        const mx = -mem.runS / 6, l = Math.hypot(mx, 1);
+        return {
+          wet: s.wet, strip: 1 - 0.5 * smooth(5, 40, s.speed), tl0: 1 + s.speed / 18, stick: 1 - smooth(4, 18, s.speed),
+          mx: mx / l, my: -1 / l, flow: mem.flow, fog: s.fog, grow: smooth(18, 75, s.rainT),
+        };
+      },
+    },
+    // window/shader.js: the outer pane at flight speed.
+    window: {
+      name: 'Window seat',
+      rows: [
+        ['rain', 'Rain', 0, 1, 0.01, 0.8],
+        ['storm', 'Storm', 0, 1, 0.01, 0],
+      ],
+      fixed: { dens: 1, tl0: 1, stick: 0, mx: -0.9928, my: -0.1191, fog: 0, grow: 0, scale: 0.818 },
+      wires: [
+        ['wet', 'rain', ''],
+        ['strip', 'storm', 'strip = 0.15 \u00d7 (1 \u2212 0.6 \u00d7 storm)'],
+        ['flow', 'rain', 'flow = 0.9 \u00d7 time'],
+      ],
+      drive(s, dt, mem) {
+        mem.t = (mem.t ?? 0) + dt;
+        return { wet: s.rain, strip: 0.15 * (1 - 0.6 * s.storm), flow: 0.9 * mem.t };
+      },
+    },
+  },
 };
 
 /**

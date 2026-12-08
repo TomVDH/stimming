@@ -1,0 +1,153 @@
+# Night catapult (`catapult/`)
+
+<!-- gen:identity -->
+| | |
+|---|---|
+| Dutch | None |
+| Motto | None |
+| Shelf | Lab, tag "Stimmings Lab", Slate |
+| Stage | None |
+| Series | None |
+| Accent | `oklch(0.72 0.12 55)` |
+| Sound | No |
+| Legacy build | No (Classic builds are gone, 2026-11-30) |
+| Signed off | No |
+<!-- /gen:identity -->
+
+## Idea
+
+A carrier deck at night in a swell. A jet waits on the bow catapult.
+Hold to run the engines up to full afterburner. Let go at full power, and the catapult throws the jet off the bow.
+
+## Rules
+
+- The toy stays apart from Jet hover (366) and Apron at night (219).
+- `gas.js` and `fx.js` are copies of Jet hover's files. Jet hover's gas is now `shared/jet.js`, the source; `gas.js` is an older copy (bean `stimming-jgog` swaps it).
+- The carrier model is Tom's choice (2026-12-06). Its credit stays in `CREDITS.md` and on the credits page.
+
+## Direction
+
+- Step 1 is a blockout with Jet hover's exhaust as it is now (Tom, 2026-12-06).
+- The ship moves at real speed: a slow pitch, roll and heave. The launch is real speed too: about 3 g.
+
+## Controls
+
+<!-- gen:bar -->
+Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+
+| Group | Holds |
+|---|---|
+| Choice | None |
+| Actions | `Run up` (Space, hold): run the engines up; the release fires the shot |
+| Slider | None |
+| How to play | Hold, let go, Space |
+| Settings | Quality and Reset |
+| Dev (`?dev`) | Camera: eye along, across and height; look-at point; lens |
+<!-- /gen:bar -->
+
+| Gesture | Does |
+|---|---|
+| Click or tap | Hold to run up; let go at full power to launch |
+| Drag | None |
+| Keys | Space: as the hold |
+| Wheel, pinch, tilt | None |
+
+## Renderer and libraries
+
+<!-- gen:stack -->
+| | |
+|---|---|
+| Stack type | Compute |
+| Tier | three.js WebGPU (TSL) |
+| Libraries | three.js 0.186.1; addons GLTFLoader, meshopt decoder, curl noise, bloom, Gaussian blur |
+| Importmap | Word for word (Galaxy's Compute block) |
+<!-- /gen:stack -->
+
+The exhaust is Fire's fluid on the GPU, which needs WebGPU compute.
+
+## Shared modules
+
+<!-- gen:shared -->
+| Module | Imports |
+|---|---|
+| `shared/stim.js` | `initPage`, `whenVisible`, `pageReady`, `stage`, `reduced`, `onReducedChange` |
+| `shared/intro.js` | `intro` |
+| `shared/detail.js` | `detail` |
+<!-- /gen:shared -->
+
+`gas.js` is an older copy of `shared/jet.js` (Jet hover's gas until 2026-12-08), itself a copy of `shared/fire.js` with jets added. `fx.js` is a copy of `jethover/fx.js`.
+
+## Files
+
+<!-- gen:files -->
+| File | Lines | Role |
+|---|---|---|
+| `index.html` | | The page |
+| `src/main.ts` | | Boot, scene, launch, frame loop |
+| `gas.js` | | Jet hover's gas: the exhaust fluid and its volume |
+| `fx.js` | | Jet hover's plume ribbons and post chain |
+| `load.js` | | glTF and meshopt loaders, curl noise |
+| `carrier.glb` | | The carrier model, 2.56 MB |
+<!-- /gen:files -->
+
+## Render pipeline
+
+| Pass | Target | Shader or material | Does |
+|---|---|---|---|
+| Scene | Full size | Standard materials | Carrier, jet, deflector, sea |
+| Gas | Half size | `gas.js` volume | The exhaust flame and soot |
+| Heat | Half size | `gas.js` heat volume | The heat sum for the bend |
+| Post | Screen | `fx.js` | Heat bend, gas over the scene, bloom, ACES, grade |
+
+### Uniforms
+
+None tuned on Dev yet. The exhaust values are Jet hover's flight trim, in `tune` in `src/main.ts`.
+
+## Sound
+
+None.
+
+## Quality and performance
+
+| | |
+|---|---|
+| Pixel ratio | `detail()`, at most 1.5, a budget of 2.2 million pixels |
+| Slow-frame step | `detail()` |
+| Idle | The loop stops 62 s after the last input |
+| Reduced motion | No ship motion, no sway, no flicker while idle; the launch still answers |
+| Start-up | Shell default |
+| Measured | Not measured |
+
+## State and storage
+
+| Key | Holds |
+|---|---|
+| None | The toy stores nothing of its own yet |
+
+## Attributions
+
+| Source | Kind | Licence | Credit shows |
+|---|---|---|---|
+| USS Enterprise CVN-65 Aircraft Carrier by Muhamad Mirza Arrafi (Sketchfab) | Model | CC BY 4.0 | Credits page |
+| three.js `webgpu_volume_fire` example, through `shared/fire.js` and Jet hover | Technique | MIT | Credits page (three.js) |
+
+## Tests and QA
+
+None yet. Checked in the in-app pane at 800 px wide on 2026-12-06.
+
+## Known issues
+
+- The favicon is missing until `tools/favicons.mjs` runs. Bean `stimming-8k5s`.
+- No steam from the catapult track yet. Bean `stimming-8k5s`.
+
+## Legacy build
+
+None. Classic builds are gone (Tom, 2026-11-30).
+
+## History
+
+| | |
+|---|---|
+| Epic | `stimming-p0bu` |
+| Plans | `docs/plans/catapult.md` |
+| Version | None |

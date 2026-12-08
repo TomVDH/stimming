@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planetarium synth lab</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+/* The Planetarium synth lab: hear each world as the toy plays it, build its song, mix it, copy it back. */
+:root {
+  --ink: oklch(0.95 0.01 260); --dim: oklch(0.76 0.02 260); --mute: oklch(0.6 0.02 260);
+  --bg: oklch(0.13 0.01 260); --panel: oklch(0.17 0.015 260); --hover: oklch(0.22 0.015 260);
+  --on: oklch(0.28 0.05 240); --line: oklch(0.36 0.02 260 / 0.7); --accent: oklch(0.8 0.1 240); --warm: oklch(0.8 0.11 70);
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; color: var(--ink); font: 14px/1.45 B612, system-ui, sans-serif; }
+button, select, input[type=text], input[type=number], textarea { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; }
+button, select { cursor: pointer; }
+button:hover, select:hover { background: var(--hover); }
+button:disabled { opacity: 0.4; cursor: default; }
+button.sm { padding: 2px 8px; font-size: 12px; }
+button.go { border-color: var(--accent); min-width: 88px; }
+button.go.on, button.lit { background: var(--on); border-color: var(--accent); }
+input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
+input[type=checkbox] { accent-color: var(--accent); }
+h2 { font-size: 13px; font-weight: 500; margin: 0 0 4px; color: var(--accent); letter-spacing: 0.04em; text-transform: uppercase; }
+.intro { color: var(--dim); font-size: 13px; margin: 0 0 10px; max-width: 75ch; }
+.mute { color: var(--mute); }
+small.help { display: block; color: var(--mute); font-size: 11.5px; line-height: 1.35; }
+
+.top { position: sticky; top: 0; z-index: 5; background: oklch(0.15 0.012 260 / 0.97); border-bottom: 1px solid var(--line); backdrop-filter: blur(6px); }
+.top .in { max-width: 1240px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.now { flex: 1 1 280px; min-width: 0; }
+.now b { font-size: 16px; font-weight: 500; }
+.now .live { color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ctl { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
+.ctl input[type=range] { width: 110px; }
+.ctl i { font-style: normal; color: var(--ink); min-width: 78px; }
+
+.page { max-width: 1240px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
+.list { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow: auto; }
+.grp { font-size: 12px; color: var(--mute); margin: 10px 0 4px; }
+.w { width: 100%; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 0 8px; align-items: baseline; text-align: left; margin-bottom: 3px; padding: 5px 10px; }
+.w.moon { padding-left: 24px; }
+.w.old { opacity: 0.55; }
+.w .dot { width: 8px; height: 8px; border-radius: 50%; align-self: center; }
+.w .k { color: var(--dim); font-size: 12px; }
+.w.on { background: var(--on); border-color: var(--accent); opacity: 1; }
+.w.changed span:nth-child(2)::after { content: ' •'; color: var(--accent); }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.card + .card { margin-top: 12px; }
+.head { display: flex; gap: 12px; justify-content: space-between; align-items: start; }
+.head h1 { font-size: 22px; font-weight: 500; margin: 0; }
+#story { width: 100%; min-height: 60px; resize: vertical; margin: 8px 0 0; color: var(--dim); font-size: 13px; }
+
+/* The song: key, mode, tempo, the bar timeline, the chord cards. */
+.songtop { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; margin-bottom: 12px; }
+.songtop label { display: grid; gap: 4px; font-size: 13px; color: var(--dim); }
+.songtop select { width: 100%; }
+.bars { position: relative; display: grid; grid-template-columns: repeat(96, 1fr); height: 40px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 4px; }
+.bars .blk { display: flex; align-items: center; justify-content: center; font-size: 12px; background: oklch(0.25 0.04 240); border-right: 2px solid var(--bg); white-space: nowrap; overflow: hidden; }
+.bars .blk.now { background: oklch(0.36 0.08 240); }
+.bars .rest { background: repeating-linear-gradient(135deg, transparent 0 6px, oklch(0.2 0.01 260) 6px 12px); }
+.bars .ph { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--warm); pointer-events: none; }
+.barnums { display: grid; grid-template-columns: repeat(24, 1fr); font-size: 10px; color: var(--mute); margin-bottom: 12px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.cc { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; gap: 6px; font-size: 13px; }
+.cc.now { border-color: var(--warm); }
+.cc .t { display: flex; justify-content: space-between; align-items: center; }
+.cc .t b { font-size: 18px; font-weight: 500; }
+.cc select, .cc input { width: 100%; padding: 3px 6px; font-size: 13px; }
+.cc .notes { color: var(--warm); font-size: 13px; }
+.cc .plays { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11.5px; color: var(--dim); }
+.cc details summary { cursor: pointer; color: var(--mute); font-size: 12px; }
+.cc details label { display: grid; gap: 2px; font-size: 12px; color: var(--dim); margin-top: 4px; }
+
+/* The mixer. */
+.strips { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.strip { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; gap: 6px; }
+.strip .t { display: flex; justify-content: space-between; font-size: 13px; }
+.strip .t b { font-weight: 500; }
+.strip .t span { font-variant-numeric: tabular-nums; color: var(--dim); }
+.strip .ms { display: flex; gap: 6px; }
+
+.secs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.sec { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 70px; gap: 2px 8px; align-items: center; padding: 4px 0; font-size: 13px; }
+.row > span:first-child { color: var(--dim); }
+.row .v { text-align: right; font-variant-numeric: tabular-nums; }
+.row.chg .v { color: var(--accent); }
+.row select { width: 100%; grid-column: 2 / 4; }
+.row:has(select) .v { display: none; }
+.row small.help { grid-column: 2 / -1; }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#out { width: 100%; min-height: 160px; font: 12px/1.4 ui-monospace, monospace; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <button class="go" id="play" title="Plays the selected world as the toy does: its song over the rumble.">▶ Play</button>
+  <div class="now"><b id="n_name">Select a world</b><div class="live" id="n_live">–</div></div>
+  <label class="ctl" title="How notes read everywhere in the lab. Solfège is movable do: do is the key, whatever the key.">Notes <select id="names"><option value="letters">Letters (C D E)</option><option value="solfa">Solfège (do re mi)</option><option value="numbers">Numbers (semitones)</option></select></label>
+  <label class="ctl" title="The toy's zoom. Near the world the rumble grows; far out the song thins.">Zoom <input type="range" id="zoom" min="0" max="6" step="0.05" value="2"><i id="o_zoom">full view</i></label>
+  <label class="ctl" title="Off: the song alone, without the space rumble under it."><input type="checkbox" id="rum" checked> Rumble</label>
+  <label class="ctl" title="Hear the saved song instead of your changes, to compare."><input type="checkbox" id="saved"> Saved</label>
+  <label class="ctl">Volume <input type="range" id="vol" min="0" max="1.5" step="0.05" value="1"></label>
+</div></div>
+
+<div class="page">
+  <nav class="list card" id="list"></nav>
+  <main id="main">
+    <section class="card">
+      <div class="head">
+        <div><h1 id="w_name">Select a world</h1><div class="mute" id="w_sum"></div></div>
+        <button id="reset" title="Sets this world back to its saved song.">Reset</button>
+      </div>
+      <textarea id="story" placeholder="The world's story: why it sounds this way." aria-label="Story"></textarea>
+      <p id="oldNote" class="intro" hidden style="margin-top:10px">This world has no song yet.</p>
+    </section>
+
+    <section class="card" id="songCard">
+      <h2>Song</h2>
+      <p class="intro">A song is up to 24 bars, built from up to five different chords, and it loops. Repeat chords to make sections, and let each section bring parts in or out: an intro of pad alone, then the tune, then the drums. That is how most songs grow. Each chord is named by a Roman numeral: the step of the scale it is built on. Capitals are major and sound bright; small letters are minor and sound dark; ° is diminished and sounds tense. Each chord's notes are chosen near the last chord's, so the music moves smoothly.</p>
+      <div class="songtop">
+        <label>Key <select id="key"></select><small class="help">The home note. Everything moves with it.</small></label>
+        <label>Mode <select id="mode"></select><small class="help">The scale the chords are built from; each has its own mood. A change revoices every chord.</small></label>
+        <label>Pace <select id="pace" title="Musicians name a tempo with an Italian word. Pick one, then fine-tune with the slider."></select><input type="range" id="bpm" min="30" max="160" step="1" title="The tempo in beats a minute."><small class="help" id="bpmNote"></small></label>
+      </div>
+      <div class="bars" id="bars"></div>
+      <div class="barnums">${'<span>1</span>'}</div>
+      <div class="cards" id="cards"></div>
+      <div class="acts" style="margin-top:10px"><button id="addCh">Add chord</button><button id="repeat" title="Plays every chord again, as a second section. Then switch parts on and off in each.">Repeat as a new section</button><button id="revoice" title="Chooses every chord's notes again from its numeral, each near the last.">Revoice all</button><span class="mute" id="chSum"></span></div>
+    </section>
+
+    <section class="card" id="mixCard">
+      <h2>Mixer</h2>
+      <p class="intro">Each part of the song has a fader. 0 dB is full; −6 dB is about half as loud. Solo (S) plays a part alone, so you can hear what it adds; Mute (M) takes it out. Mute and solo are for listening and are not saved. A good start: bring the lead up until it sings clearly, then pull down whatever crowds it.</p>
+      <div class="strips" id="strips"></div>
+    </section>
+
+    <section class="card" id="soundCard">
+      <h2>Sounds</h2>
+      <p class="intro">The instrument each part plays, and how it is shaped. Changes restart the song on the chord you are hearing.</p>
+      <div class="secs" id="secs"></div>
+    </section>
+
+    <section class="card">
+      <h2>Save</h2>
+      <p class="intro">Copy gives each changed world as a block for SCORE in <code>planetarium/src/voices.ts</code>. Paste it there, or give it to Claude. Measure sets each world's level against Earth, so every world plays equally loud in the toy.</p>
+      <div class="acts">
+        <button id="copy">Copy changed worlds</button>
+        <button id="measure">Measure this world</button>
+        <button id="measureAll">Measure every world</button>
+      </div>
+      <textarea id="out" readonly></textarea>
+    </section>
+  </main>
+</div>
+
+<script type="module">
+import { SCORE, SCORE_NORM, REF, hzOf, noteNames, singOf, mixOf, STOPS, score, MAX_CHORDS, MAX_BEATS, MAX_DISTINCT, PARTS as PART_IDS, PAD_TONES, LEAD_TONES, ARP_TONES, ARP_PATTERNS, ARP_SPEEDS, BASS_PATTERNS, BEAT_PATTERNS, MODES, COLOURS, NUMERALS, PACES, voice, nameOf, solfa, readNotes, LIST } from './dist/lab.js';
+
+const $ = id => document.getElementById(id);
+const clone = o => JSON.parse(JSON.stringify(o));
+const pct = v => Math.round(v * 100) + '%';
+const sec = v => v.toFixed(1) + ' s';
+const dbOf = v => v > 0.001 ? (20 * Math.log10(v)).toFixed(1) + ' dB' : 'off';
+const NN = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const midiOf = hz => Math.round(12 * Math.log2(hz / 440)) + 69;
+const letter = m => NN[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+const nice = k => k.replace('#', '♯');
+// A note in the notation picked at the top: letters, solfège, or semitones over the key.
+const noteIn = (key, n) => n === null ? '–' : $('names').value === 'solfa' ? solfa(n) : $('names').value === 'numbers' ? String(n) : letter(midiOf(hzOf(key)) + n);
+const notesIn = (key, ns) => (ns || []).map(n => noteIn(key, n)).join(' ');
+// What a note box shows: solfège when picked, else numbers; both read back.
+const typed = ns => (ns || []).map(n => n === null ? '-' : $('names').value === 'solfa' ? solfa(n) : n).join(' ');
+const BEATS = [[2, '½ bar'], [4, '1 bar'], [6, '1½ bars'], [8, '2 bars'], [12, '3 bars'], [16, '4 bars']];
+const PART_NAMES = { pad: 'Pad', bass: 'Bass', arp: 'Arp', lead: 'Lead', chime: 'Chime', beat: 'Drums' };
+
+// Saved songs, and the lab's changes: a key, a story, a song and a level per world.
+const saved = {};
+for (const w of LIST) if (w.score) saved[w.id] = { key: SCORE[w.id].key, story: SCORE[w.id].story, s: clone(SCORE[w.id].s), norm: SCORE_NORM[w.id] ?? 1 };
+const mine = {};
+const cur = id => $('saved').checked ? saved[id] : (mine[id] || saved[id]);
+const edit = id => (mine[id] ||= clone(saved[id]));
+const changed = id => !!mine[id] && JSON.stringify(mine[id]) !== JSON.stringify(saved[id]);
+
+// The world list: the worlds with a song, then any without one yet.
+for (const [title, sc] of [['Worlds', true], ['No song yet', false]]) {
+  if (!LIST.some(x => x.score === sc)) continue;
+  const h = document.createElement('div'); h.className = 'grp'; h.textContent = title; $('list').append(h);
+  for (const w of LIST.filter(x => x.score === sc)) {
+    const b = document.createElement('button');
+    b.className = 'w' + (w.moon ? ' moon' : '') + (sc ? '' : ' old'); b.id = 'w_' + w.id;
+    b.innerHTML = `<span class="dot" style="background:${w.colour}"></span><span>${w.name}</span><span class="k"></span>`;
+    b.onclick = () => pick(w.id);
+    $('list').append(b);
+  }
+}
+function listLabels() {
+  for (const w of LIST) if (w.score) { const b = $('w_' + w.id); b.querySelector('.k').textContent = nice(cur(w.id).key); b.classList.toggle('changed', changed(w.id)); }
+}
+
+// The song's top row.
+for (const n of noteNames()) $('key').add(new Option(nice(n), n));
+for (const [m, t] of Object.entries(MODES)) $('mode').add(new Option(t, m));
+$('key').onchange = () => change(v => { v.key = $('key').value; });
+$('mode').onchange = () => change(v => { v.s.mode = $('mode').value; revoice(v); });
+// The pace: the tempo marking nearest the tempo; picking one sets the tempo.
+for (const [b, t] of PACES) $('pace').add(new Option(`${t} (${b})`, b));
+const paceOf = b => PACES.reduce((a, p) => Math.abs(p[0] - b) < Math.abs(a[0] - b) ? p : a)[0];
+$('pace').onchange = () => change(v => { v.s.bpm = +$('pace').value; });
+$('bpm').oninput = () => { $('bpmNote').textContent = bpmNote(+$('bpm').value); $('pace').value = paceOf(+$('bpm').value); };
+$('bpm').onchange = () => change(v => { v.s.bpm = +$('bpm').value; });
+const bpmNote = b => `${b} beats a minute: a bar of four beats lasts ${(240 / b).toFixed(1)} s`;
+document.querySelector('.barnums').innerHTML = Array.from({ length: 24 }, (_, i) => `<span>${i + 1}</span>`).join('');
+
+// Chooses a chord's notes from its numeral, near the chord before it.
+function revoiceAt(v, i) {
+  const cs = v.s.chords, c = cs[i], prev = cs[(i - 1 + cs.length) % cs.length];
+  const r = voice(c.roman, c.colour, v.s.mode || 'major', i > 0 || cs.length > 1 ? prev.pad : null);
+  if (!r) return;
+  Object.assign(c, { pad: r.pad, bass: r.bass, name: nameOf(c.roman, c.colour) });
+}
+function revoice(v) { v.s.chords.forEach((c, i) => { if (c.roman) revoiceAt(v, i); }); }
+const total = v => v.s.chords.reduce((s, c) => s + c.beats, 0);
+
+function drawSong(v) {
+  $('key').value = v.key;
+  $('mode').value = v.s.mode || 'major';
+  $('bpm').value = v.s.bpm;
+  $('pace').value = paceOf(v.s.bpm);
+  $('bpmNote').textContent = bpmNote(v.s.bpm);
+  // The bar timeline: each chord a block as wide as its beats; the rest of the eight bars hatched.
+  const bars = $('bars');
+  bars.innerHTML = v.s.chords.map((c, i) => `<div class="blk" data-i="${i}" style="grid-column: span ${c.beats}">${c.name}</div>`).join('') + (total(v) < MAX_BEATS ? `<div class="rest" style="grid-column: span ${MAX_BEATS - total(v)}"></div>` : '') + '<div class="ph" id="ph" hidden></div>';
+  const cards = $('cards');
+  cards.innerHTML = '';
+  const mode = v.s.mode || 'major';
+  v.s.chords.forEach((c, i) => {
+    const el = document.createElement('div');
+    el.className = 'cc'; el.dataset.i = i;
+    const nums = NUMERALS[mode].includes(c.roman) || !c.roman ? NUMERALS[mode] : [c.roman, ...NUMERALS[mode]];
+    const left = MAX_BEATS - total(v) + c.beats;
+    el.innerHTML = `<div class="t"><b>${c.name}</b><span><button class="sm" data-dup title="Copy this chord in after it" ${v.s.chords.length >= MAX_CHORDS || total(v) + c.beats > MAX_BEATS ? 'disabled' : ''}>⧉</button> <button class="sm" data-rm title="Remove this chord" ${v.s.chords.length < 2 ? 'disabled' : ''}>×</button></span></div>
+      <select data-f="roman" title="The step of the scale the chord is built on.">${c.roman ? '' : '<option value="">Hand-made</option>'}${nums.map(n => `<option value="${n}">${n}</option>`).join('')}</select>
+      <select data-f="colour" title="What is added to the chord, or taken away.">${Object.entries(COLOURS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
+      <select data-f="beats" title="How long the chord lasts.">${BEATS.map(([b, t]) => `<option value="${b}" ${b > left ? 'disabled' : ''}>${t}</option>`).join('')}</select>
+      <div class="notes" title="The pad's notes, low to high, then the bass.">${notesIn(v.key, c.pad)} <span class="mute">· bass ${noteIn(v.key, c.bass)}</span></div>
+      <input data-f="lead" type="text" placeholder="Lead: e.g. sol fa me" title="The tune over this chord: notes spread evenly across it. A dash rests. Type solfège or numbers.">
+      <small class="help">${c.lead ? 'Lead: ' + notesIn(v.key, c.lead.map(n => n === null ? null : n + 12 * v.s.lead.oct)) : 'No lead on this chord.'}</small>
+      <div class="plays" title="The parts that play in this chord. Leave some out for an intro, a build or a breakdown.">${PART_IDS.map(p => `<label><input type="checkbox" data-p="${p}" ${c.off?.includes(p) ? '' : 'checked'}> ${PART_NAMES[p]}</label>`).join('')}</div>
+      <details><summary>Edit notes by hand</summary>
+        <label>Pad notes <input data-f="pad" type="text"></label>
+        <label>Bass note <input data-f="bass" type="text"></label>
+      </details>`;
+    const f = n => el.querySelector(`[data-f=${n}]`);
+    f('roman').value = c.roman || ''; f('colour').value = c.colour || 'triad'; f('beats').value = c.beats;
+    f('lead').value = typed(c.lead); f('pad').value = typed(c.pad); f('bass').value = typed([c.bass]);
+    f('roman').onchange = e => change(v2 => { const x = v2.s.chords[i]; x.roman = e.target.value; x.colour ||= 'triad'; revoiceAt(v2, i); });
+    f('colour').onchange = e => change(v2 => { const x = v2.s.chords[i]; x.colour = e.target.value; if (x.roman) revoiceAt(v2, i); else x.name = x.name; });
+    f('beats').onchange = e => change(v2 => { v2.s.chords[i].beats = +e.target.value; });
+    f('lead').onchange = e => change(v2 => { const ns = readNotes(e.target.value, true); if (ns.length) v2.s.chords[i].lead = ns; else delete v2.s.chords[i].lead; });
+    f('pad').onchange = e => change(v2 => { const ns = readNotes(e.target.value, false); if (ns.length) Object.assign(v2.s.chords[i], { pad: ns, roman: undefined, colour: undefined }); });
+    f('bass').onchange = e => change(v2 => { const [n] = readNotes(e.target.value, false); if (n !== undefined && n !== null) v2.s.chords[i].bass = n; });
+    el.querySelector('[data-rm]').onclick = () => change(v2 => { v2.s.chords.splice(i, 1); });
+    el.querySelector('[data-dup]').onclick = () => change(v2 => { v2.s.chords.splice(i + 1, 0, clone(v2.s.chords[i])); });
+    el.querySelectorAll('[data-p]').forEach(x => x.onchange = () => change(v2 => {
+      const ch = v2.s.chords[i], off = new Set(ch.off || []);
+      if (x.checked) off.delete(x.dataset.p); else off.add(x.dataset.p);
+      if (off.size) ch.off = PART_IDS.filter(p => off.has(p)); else delete ch.off;
+    }));
+    cards.append(el);
+  });
+  $('addCh').disabled = v.s.chords.length >= MAX_CHORDS || total(v) + 2 > MAX_BEATS;
+  $('repeat').disabled = v.s.chords.length * 2 > MAX_CHORDS || total(v) * 2 > MAX_BEATS;
+  const distinct = new Set(v.s.chords.map(c => c.name)).size;
+  $('chSum').textContent = `${total(v) / 4} of 24 bars · ${distinct} different chord${distinct > 1 ? 's' : ''} (up to ${MAX_DISTINCT}) in ${v.s.chords.length} steps · a round lasts ${(total(v) * 60 / v.s.bpm).toFixed(0)} s`;
+  $('chSum').style.color = distinct > MAX_DISTINCT ? 'var(--warm)' : '';
+}
+$('addCh').onclick = () => change(v => {
+  const cs = v.s.chords, last = cs[cs.length - 1], mode = v.s.mode || 'major';
+  cs.push({ name: '', roman: mode === 'minor' ? 'i' : 'I', colour: 'triad', beats: Math.min(4, MAX_BEATS - total(v)), pad: [], bass: -12 });
+  revoiceAt(v, cs.length - 1);
+});
+$('revoice').onclick = () => change(revoice);
+$('repeat').onclick = () => change(v => { v.s.chords.push(...clone(v.s.chords)); });
+
+// The mixer: one strip per part; the fader is the part's saved level, mute and solo only listen.
+const PARTS = [['pad', 'Pad', 's.pad.level', 'The chords, held.'], ['bass', 'Bass', 's.bass.level', 'The low root under each chord.'], ['arp', 'Arpeggio', 's.arp.level', 'The chord, one note at a time.'], ['lead', 'Lead', 's.lead.level', 'The tune.'], ['chime', 'Chime', 's.chime.level', 'A bell as each chord lands.'], ['beat', 'Drums', 's.beat.level', 'A soft drum machine.'], ['room', 'Room', 's.room.wet', 'The echo of the space: reverb.']];
+const muted = new Set(), soloed = new Set();
+const at = (o, path) => path.split('.').reduce((x, k) => x?.[k], o);
+const put = (o, path, x) => { const ks = path.split('.'), last = ks.pop(); ks.reduce((y, k) => y[k], o)[last] = x; };
+for (const [id, label, path, help] of PARTS) {
+  const el = document.createElement('div');
+  el.className = 'strip';
+  el.innerHTML = `<div class="t"><b>${label}</b><span id="db_${id}"></span></div><input type="range" id="f_${id}" min="0" max="1.5" step="0.01"><div class="ms"><button class="sm" id="m_${id}" title="Mute">M</button><button class="sm" id="s_${id}" title="Solo">S</button></div><small class="help">${help}</small>`;
+  $('strips').append(el);
+  $('f_' + id).oninput = () => { if (!sel || !SCORE[sel]) return; $('saved').checked = false; put(edit(sel), path, +$('f_' + id).value); $('db_' + id).textContent = dbOf(+$('f_' + id).value); liveMix(); listLabels(); };
+  $('m_' + id).onclick = () => { muted.has(id) ? muted.delete(id) : muted.add(id); liveMix(); drawMix(); };
+  $('s_' + id).onclick = () => { soloed.has(id) ? soloed.delete(id) : soloed.add(id); liveMix(); drawMix(); };
+}
+// The levels the song plays at, after mute and solo; the room follows only mute.
+const mixOf2 = v => Object.fromEntries(PARTS.map(([id, , path]) => [id, muted.has(id) || (soloed.size && !soloed.has(id) && id !== 'room') ? 0 : at(v, path)]));
+function liveMix() { if (sel && SCORE[sel] && mix?.voice?.v.mix) mix.voice.v.mix(mixOf2(cur(sel))); }
+function drawMix() {
+  const v = cur(sel);
+  for (const [id, , path] of PARTS) {
+    $('f_' + id).value = at(v, path); $('db_' + id).textContent = dbOf(at(v, path));
+    $('m_' + id).classList.toggle('lit', muted.has(id)); $('s_' + id).classList.toggle('lit', soloed.has(id));
+  }
+}
+
+// The sounds: each part's instrument and shape, with a line on what each control does.
+const range = (path, label, min, max, step, show, help) => ({ path, label, min, max, step, show, help });
+const choose = (path, label, options, help, num) => ({ path, label, options: Object.entries(options), help, num });
+const SECS = [
+  { title: 'Pad', rows: [
+    choose('s.pad.tone', 'Instrument', PAD_TONES, 'The sound that holds the chords.'),
+    range('s.pad.attack', 'Attack', 0.05, 8, 0.05, sec, 'How slowly each chord fades in. Long is dreamy; short is direct.'),
+    range('s.pad.release', 'Release', 0.2, 10, 0.1, sec, 'How long a chord rings after it ends, blending into the next.'),
+    range('s.pad.bright', 'Brightness', 0, 1.5, 0.05, pct, 'A tone control: low is muffled and far, high is crisp and near.'),
+    range('s.pad.swell', 'Filter swell', 0, 1, 0.05, v => v ? pct(v) : 'off', 'Each chord starts muffled and opens up, as brass swells.'),
+    range('s.pad.width', 'Width', 0, 1, 0.05, pct, 'How far the notes spread left and right.'),
+  ] },
+  { title: 'Lead', rows: [
+    choose('s.lead.tone', 'Instrument', LEAD_TONES, 'The voice that plays the tune.'),
+    range('s.lead.oct', 'Octave', -1, 2, 1, v => (v > 0 ? '+' : '') + v, 'Moves the tune up or down by whole octaves.'),
+    range('s.lead.glide', 'Glide', 0, 0.6, 0.01, v => v ? v.toFixed(2) + ' s' : 'off', 'Slides from one note to the next, as a voice or a synth can.'),
+  ] },
+  { title: 'Arpeggio', rows: [
+    choose('s.arp.tone', 'Instrument', ARP_TONES, 'The sound of each quick note.'),
+    choose('s.arp.pattern', 'Pattern', ARP_PATTERNS, 'The order it plays the chord\'s notes in.'),
+    choose('s.arp.per', 'Speed', ARP_SPEEDS, 'Notes to each beat; the tempo sets the beat.', 1),
+    range('s.arp.oct', 'Octave', -1, 2, 1, v => (v > 0 ? '+' : '') + v, 'Moves the arpeggio up or down by octaves.'),
+    range('s.arp.decay', 'Decay', 0.05, 1.5, 0.01, v => v.toFixed(2) + ' s', 'How long each note rings: short plucks, long chimes.'),
+    range('s.arp.echo', 'Echo', 0, 0.8, 0.05, v => v ? pct(v) : 'off', 'Repeats each note left and right, fading: a delay.'),
+  ] },
+  { title: 'Bass and drums', rows: [
+    choose('s.bass.pattern', 'Bass', BASS_PATTERNS, 'How the bass plays each chord\'s root: held, or in a rhythm.'),
+    choose('s.beat.pattern', 'Drums', BEAT_PATTERNS, 'The drum pattern. Bring the Drums fader up in the mixer to hear it.'),
+  ] },
+  { title: 'Room and level', rows: [
+    range('s.room.size', 'Room size', 1, 16, 0.5, v => v + ' s', 'How long the space rings: a small room or a cathedral.'),
+    range('s.gain', 'Your level', 0.25, 2, 0.05, dbOf, 'The whole world louder or softer, on top of the measured level.'),
+    range('norm', 'Measured', 0.1, 3, 0.01, v => v.toFixed(2), 'Set by Measure, so every world matches Earth.'),
+  ] },
+];
+const rows = [];
+for (const s of SECS) {
+  const el = document.createElement('div');
+  el.className = 'sec';
+  el.innerHTML = `<h2>${s.title}</h2>`;
+  for (const r of s.rows) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const c = r.options ? `<select>${r.options.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>` : `<input type="range" min="${r.min}" max="${r.max}" step="${r.step}">`;
+    row.innerHTML = `<span>${r.label}</span>${c}<span class="v"></span><small class="help">${r.help}</small>`;
+    el.append(row);
+    const input = row.querySelector('select, input');
+    rows.push({ r, row, input });
+    if (!r.options) input.oninput = () => { row.querySelector('.v').textContent = r.show(+input.value); };
+    input.onchange = () => change(v => put(v, r.path, r.options && !r.num ? input.value : +input.value));
+  }
+  $('secs').append(el);
+}
+
+// Shows the selected world.
+function show() {
+  if (!sel) return;
+  const w = LIST.find(x => x.id === sel), on = w.score;
+  $('w_name').textContent = w.name;
+  $('oldNote').hidden = on;
+  for (const id of ['songCard', 'mixCard', 'soundCard', 'story', 'reset']) $(id).hidden = !on;
+  if (!on) { $('w_sum').textContent = 'No song yet'; return; }
+  const v = cur(sel);
+  $('w_sum').textContent = `${nice(v.key)} ${v.s.mode || ''} · ${v.s.chords.map(c => c.name).join(' – ')}`;
+  if (document.activeElement !== $('story')) $('story').value = v.story;
+  drawSong(v);
+  drawMix();
+  for (const { r, row, input } of rows) {
+    const x = at(v, r.path);
+    input.value = String(x);
+    row.querySelector('.v').textContent = r.show ? r.show(x) : '';
+    row.classList.toggle('chg', JSON.stringify(x) !== JSON.stringify(at(saved[sel], r.path)));
+  }
+  listLabels();
+}
+$('story').oninput = () => { if (sel) { edit(sel).story = $('story').value; listLabels(); } };
+$('names').onchange = show;
+
+// Sound: the toy's own chain, behind the toy's output stage.
+let ac, out, mix = null, sel = null, playing = false, events = [], chordNow = null, lead = '';
+function init() {
+  if (ac) return;
+  ac = new AudioContext();
+  const c = ac.createDynamicsCompressor();
+  c.threshold.value = -12; c.knee.value = 6; c.ratio.value = 4; c.attack.value = 0.002; c.release.value = 0.12;
+  out = ac.createGain();
+  out.gain.value = 0.385 * +$('vol').value;
+  out.connect(c).connect(ac.destination);
+  setInterval(tick, 100);
+}
+const singFor = id => {
+  const v = cur(id), s = clone(v.s), m = mixOf2(v);
+  Object.assign(s.pad, { level: m.pad }); s.bass.level = m.bass; s.arp.level = m.arp; s.lead.level = m.lead; s.chime.level = m.chime; s.room.wet = m.room;
+  s.beat ||= { level: 0, pattern: 'motorik' }; s.beat.level = m.beat;
+  return { kind: 'score', key: hzOf(v.key), s: { ...s, norm: v.norm } };
+};
+// Plays the selected world; a restart after a change starts on the chord that sounds now.
+function sing(quick) {
+  if (!SCORE[sel]) return;
+  init();
+  ac.resume();
+  if (!mix) { mix = mixOf(ac, out, +$('zoom').value); mix.rumble($('rum').checked); }
+  const n = SCORE[sel] ? cur(sel).s.chords.length : 1;
+  const from = quick && chordNow?.index !== undefined ? Math.min(chordNow.index, n - 1) : 0;
+  events = []; chordNow = null; lead = '';
+  mix.play(sel, singFor(sel), { live: true, from, fadeIn: quick ? 0.3 : 1.5, fadeOut: quick ? 0.3 : 1.5, onEvent: e => events.push(e) });
+  playing = true;
+  $('play').textContent = '■ Stop'; $('play').classList.add('on');
+}
+function stop() {
+  if (mix) { const m = mix; mix = null; m.hush(1.2); m.g.gain.setTargetAtTime(0, ac.currentTime, 0.5); setTimeout(() => m.stop(), 2500); }
+  playing = false; chordNow = null;
+  $('play').textContent = '▶ Play'; $('play').classList.remove('on');
+  $('n_live').textContent = '–';
+}
+function pick(id) {
+  sel = id;
+  chordNow = null; muted.clear(); soloed.clear();
+  for (const b of document.querySelectorAll('.w')) b.classList.toggle('on', b.id === 'w_' + id);
+  $('n_name').textContent = LIST.find(x => x.id === id).name;
+  show();
+  sing(false);
+}
+// A change restarts the song on the chord that sounds now, so a late chord can be tuned in place.
+function change(fn) {
+  if (!sel || !SCORE[sel]) return;
+  $('saved').checked = false;
+  fn(edit(sel));
+  show();
+  if (playing) sing(true);
+}
+function tick() {
+  if (!mix?.voice) return;
+  mix.top();
+  const t = ac.currentTime;
+  events.sort((a, b) => a.t - b.t);
+  while (events.length && events[0].t <= t) {
+    const e = events.shift();
+    if (e.lead) lead = SCORE[sel] ? noteIn(cur(sel).key, Math.round(12 * Math.log2(e.lead / hzOf(cur(sel).key)))) : '';
+    if (e.chord) chordNow = { label: e.chord, t: e.t, len: e.len, index: e.index };
+  }
+  if (!SCORE[sel] || !chordNow) { $('n_live').textContent = chordNow ? chordNow.label : 'Playing'; return; }
+  const v = cur(sel), cs = v.s.chords, i = Math.min(chordNow.index, cs.length - 1);
+  const before = cs.slice(0, i).reduce((s, c) => s + c.beats, 0), k = Math.min(1, (t - chordNow.t) / chordNow.len), beat = before + k * cs[i].beats;
+  $('n_live').textContent = `Bar ${Math.floor(beat / 4) + 1} of ${Math.ceil(total(v) / 4)} · beat ${Math.floor(beat % 4) + 1} · ${chordNow.label} · lead ${lead || '–'}`;
+  const ph = $('ph');
+  if (ph) { ph.hidden = false; ph.style.left = (beat / MAX_BEATS * 100) + '%'; }
+  document.querySelectorAll('.bars .blk').forEach(b => b.classList.toggle('now', +b.dataset.i === i));
+  document.querySelectorAll('.cc').forEach(b => b.classList.toggle('now', +b.dataset.i === i));
+}
+
+$('play').onclick = () => { if (playing) stop(); else if (sel) sing(false); else pick(REF); };
+$('zoom').oninput = () => {
+  const z = +$('zoom').value;
+  $('o_zoom').textContent = STOPS.reduce((a, b) => Math.abs(b[0] - z) < Math.abs(a[0] - z) ? b : a)[1];
+  mix?.zoom(z);
+};
+$('rum').onchange = () => mix?.rumble($('rum').checked);
+$('vol').oninput = () => { if (out) out.gain.value = 0.385 * +$('vol').value; };
+$('saved').onchange = () => { show(); if (playing) sing(true); };
+$('reset').onclick = () => { if (!sel) return; delete mine[sel]; show(); if (playing) sing(true); };
+
+// Loudness: an offline render of up to 40 s, K-weighted as in ITU-R BS.1770, past the first beats; a fixed seed.
+async function loudness(v) {
+  const sr = 44100, round = total(v) * 60 / v.s.bpm, dur = Math.min(40, round + 4), c = new OfflineAudioContext(2, Math.ceil(sr * dur), sr);
+  const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 38; hp.Q.value = 0.5;
+  const hs = c.createBiquadFilter(); hs.type = 'highshelf'; hs.frequency.value = 1681; hs.gain.value = 4;
+  hp.connect(hs).connect(c.destination);
+  let x = 7;
+  const rand = () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 4294967296; };
+  // Every part on, so a quiet intro does not count: the level is the full arrangement's.
+  score(c, { t: 0, key: hzOf(v.key), s: { ...v.s, chords: v.s.chords.map(ch => ({ ...ch, off: undefined })), gain: 1, norm: 1 }, out: hp, rand }).sing(dur);
+  const b = await c.startRendering();
+  let s = 0, n = 0;
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = sr * 4; i < d.length; i++) { s += d[i] * d[i]; n++; } }
+  return Math.sqrt(s / n);
+}
+const r2 = x => Math.round(x * 100) / 100;
+$('measure').onclick = async () => {
+  if (!sel || !SCORE[sel]) return;
+  $('measure').textContent = 'Measuring…';
+  const [ref, me] = await Promise.all([loudness(cur(REF)), loudness(cur(sel))]);
+  $('measure').textContent = 'Measure this world';
+  change(v => { v.norm = r2(ref / me); });
+};
+$('measureAll').onclick = async () => {
+  const b = $('measureAll'), ids = LIST.filter(w => w.score).map(w => w.id), ref = await loudness(cur(REF)), norm = {};
+  for (const [i, id] of ids.entries()) {
+    b.textContent = `Measuring ${i + 1} of ${ids.length}…`;
+    norm[id] = id === REF ? 1 : r2(ref / await loudness(cur(id)));
+    edit(id).norm = norm[id];
+  }
+  b.textContent = 'Measure every world';
+  $('out').value = `// Measured in the synth lab, ${new Date().toISOString().slice(0, 10)}.\nexport const SCORE_NORM: Partial<Record<WorldId, number>> = { ${ids.map(id => `${id}: ${norm[id]}`).join(', ')} };`;
+  navigator.clipboard?.writeText($('out').value).catch(() => {});
+  show();
+};
+
+// Copy: each changed world as a block for SCORE.
+const lit = v => JSON.stringify(v).replace(/"(\w+)":/g, '$1: ').replace(/,(?=\S)/g, ', ');
+$('copy').onclick = () => {
+  const ids = Object.keys(mine).filter(changed);
+  if (!ids.length) { $('out').value = 'No world has changes.'; return; }
+  const blocks = ids.map(id => {
+    const { key, story, s } = mine[id];
+    const cs = s.chords.map(c => `        ${lit(Object.fromEntries(Object.entries(c).filter(([, x]) => x !== undefined)))},`).join('\n');
+    const rest = ['pad', 'bass', 'beat', 'arp', 'lead', 'chime', 'room'].map(k => `      ${k}: ${lit(s[k])},`).join('\n');
+    return `  ${id}: {\n    key: '${key}', story: ${JSON.stringify(story)},\n    s: {\n      bpm: ${s.bpm}, mode: '${s.mode || 'major'}',\n      chords: [\n${cs}\n      ],\n${rest}\n      gain: ${r2(s.gain)},\n    },\n  },`;
+  });
+  const nl = ids.filter(id => mine[id].norm !== saved[id].norm).map(id => `${id}: ${mine[id].norm}`);
+  $('out').value = blocks.join('\n') + (nl.length ? '\n// SCORE_NORM changes: ' + nl.join(', ') : '');
+  navigator.clipboard?.writeText($('out').value).catch(() => {});
+};
+
+listLabels();
+</script>
+</body>
+</html>

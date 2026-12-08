@@ -99,7 +99,7 @@ Captures in `docs/qa/doubleslit/`. Headless Chromium with `--use-angle=gl` on To
 
 | # | Result |
 |---|---|
-| Q1 | `node --check` passes on `main.js`, `optics.js`, `plate.js`, `sound.js` and the menu script. |
+| Q1 | `node --check` passes on `dist/main.js` and the menu script; `npm run check` passes on `src/*.ts`. |
 | Q2 | Clean console through tap, hold, Space, 1, 2, C, the chips, Clear and the slider. |
 | Q3 | 1280 x 800, 375 x 812 and 812 x 375 captures, and one per hero moment. |
 | Q4 | Drifting: 30 rAF per second. 62 s idle: 0. |

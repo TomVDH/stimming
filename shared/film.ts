@@ -1,0 +1,90 @@
+// Film: the frame cap, the frame blend and the shutter, as one look.
+// This file holds the maths and no renderer. film-tsl.ts draws it on WebGPURenderer.
+// Star Chart's Cinema is the source: 30 fps, blend 0.15, shutter 0.55.
+// Planetarium is the first user. Plan: docs/plans/shared-shaders.md.
+//
+// Use:
+//   const look = filmLook({ shutter: 0.4 });
+//   if (filmDue(now, lastDraw, look.fps)) draw();
+
+/** One Film look. */
+export type FilmLook = {
+  /** Frames a second the toy draws. */
+  fps: number;
+  /** Share of the last frame kept in the new one, 0 to 0.9. */
+  blend: number;
+  /** Share of each pixel's move over one frame that the blur spans, 0 to 1.5. */
+  shutter: number;
+};
+
+/** Star Chart's Cinema values, which Planetarium ships. */
+export const FILM: Readonly<FilmLook> = { fps: 30, blend: 0.15, shutter: 0.55 };
+
+/** Blur taps along each pixel's move. */
+export const FILM_TAPS = 12;
+
+/** A gap this long, in ms, drops the last frame: a held frame must not trail into the next. */
+export const FILM_GAP = 250;
+
+/** The range of each value, low then high. */
+export const FILM_RANGE: Readonly<Record<keyof FilmLook, readonly [number, number]>> = {
+  fps: [10, 60],
+  blend: [0, 0.9],
+  shutter: [0, 1.5],
+};
+
+const clamp = (x: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, x));
+
+/** Fills the missing values from FILM and clamps each to its range. */
+export function filmLook(o: Partial<FilmLook> = {}): FilmLook {
+  const v = { ...FILM, ...o };
+  return { fps: clamp(v.fps, FILM_RANGE.fps), blend: clamp(v.blend, FILM_RANGE.blend), shutter: clamp(v.shutter, FILM_RANGE.shutter) };
+}
+
+/** True when a new frame is due. now and last are ms; last 0 means no frame yet. 2 ms of slack keeps a 60 Hz screen on a 30 fps beat. */
+export function filmDue(now: number, last: number, fps: number): boolean {
+  return !last || now - last >= 1000 / fps - 2;
+}
+
+/** True when the last frame is too old to blend or blur from. at 0 means no frame yet. */
+export function filmStale(now: number, at: number, gap = FILM_GAP): boolean {
+  return !at || now - at > gap;
+}
+
+/** The step in a pixel's place, from where it stood a frame ago, scaled by the shutter. */
+export function filmMove(here: number, was: number, shutter: number): number {
+  return (here - was) * shutter;
+}
+
+/** Where tap k of n samples along the move, from 0 to 1. jitter is 0 to 1 and shifts each pixel's taps. */
+export function filmTap(k: number, jitter: number, taps = FILM_TAPS): number {
+  return (jitter + k) / taps;
+}
+
+/** Interleaved gradient noise (Jimenez 2014): the per-pixel jitter that hides ghost copies. */
+export function filmJitter(x: number, y: number): number {
+  const f = (v: number) => v - Math.floor(v);
+  return f(52.9829189 * f(0.06711056 * x + 0.00583715 * y));
+}
+
+/** The shutter's blur on one axis: the mean of sample(t) over the taps. sample takes the distance back along the move. */
+export function filmSmear(sample: (back: number) => number, move: number, jitter: number, taps = FILM_TAPS): number {
+  let sum = 0;
+  for (let k = 0; k < taps; k++) sum += sample(move * filmTap(k, jitter, taps));
+  return sum / taps;
+}
+
+/** The new frame: the blurred one, with the last frame kept at blend. */
+export function filmMix(blurred: number, last: number, blend: number): number {
+  return blurred * (1 - blend) + last * blend;
+}
+
+/** Frames until a step in brightness shows under `left` of its old value: the blend's trail. */
+export function filmTrail(blend: number, left = 0.05): number {
+  return blend <= 0 ? 0 : Math.ceil(Math.log(left) / Math.log(blend));
+}
+
+/** The blur's length in screen pixels for a pixel that moves `px` pixels a frame. */
+export function filmSmearPx(px: number, shutter: number): number {
+  return Math.abs(px) * shutter;
+}

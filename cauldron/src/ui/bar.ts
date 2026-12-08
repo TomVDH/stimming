@@ -1,5 +1,5 @@
 // @ts-nocheck: initPage's bar options are plain JS in shared/stim.js.
-// The bar: the Ingredients tray, Throw out, the Heat slider, settings and How to play.
+// The bar: the Ingredients tray, Clear, the Heat slider, settings and How to play.
 // The same as index.html, Dev rows aside.
 import { initPage } from '../../../shared/stim.js';
 import { PICKS, pickIcon } from './picks.ts';
@@ -28,7 +28,7 @@ export function createBar(h: { clear(): void; reset(): void; pick(v: string): vo
     },
     actions: [
       // The ladle and a tap on the soup replace + Ingredients (Tom, 2026-11-29); T still throws.
-      { verb: 'clear', label: 'Throw out', key: 'C', onPress: () => h.clear() },
+      { verb: 'clear', label: 'Clear', key: 'C', onPress: () => h.clear() },
     ],
     slider: { label: 'Heat', min: 0, max: 1, step: 0.01, value: HEAT0, onInput: v => h.heat(v) },
     settings: [{ type: 'toggle', id: 'simmer', label: 'Simmer sound', value: true, persist: true }],
@@ -37,6 +37,6 @@ export function createBar(h: { clear(): void; reset(): void; pick(v: string): vo
     keys: [['click', 'add an ingredient'], ['drag the ladle', 'stir the soup'], ['drag an ingredient', 'move it'], ['← →', 'stir the soup']],
     // Bar v3 lists every input in How to play: one instruction per row.
     help: [['click', 'Add an ingredient'], ['click', 'Push an ingredient down'], ['drag', 'Stir with the ladle'], ['drag', 'Move an ingredient'],
-      ['drag', 'Pour the liquid'], ['← →', 'Stir the soup'], ['T', 'Add an ingredient; hold for more'], ['C', 'Throw out the soup']],
+      ['drag', 'Pour the liquid'], ['← →', 'Stir the soup'], ['T', 'Add an ingredient; hold for more'], ['C', 'Clear the soup']],
   } });
 }

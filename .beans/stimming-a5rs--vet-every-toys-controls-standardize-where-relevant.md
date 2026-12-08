@@ -1,10 +1,11 @@
 ---
 # stimming-a5rs
-title: Vet every toy's controls; standardize where relevant
+title: 'Controls: standard and sensible controls'
 status: todo
 type: epic
+priority: normal
 created_at: 2026-11-17T08:18:27Z
-updated_at: 2026-11-17T08:18:27Z
+updated_at: 2026-12-06T07:50:26Z
 ---
 
 Tom, 2026-11-17: "we may as well make a bean to fully vet all controls per toy and ensure we have standardized controls where relevant".
@@ -13,20 +14,22 @@ Vet the controls of every toy, one toy at a time, against the bar standard. Wher
 
 ## What to check on each toy
 
+Rewritten for Bar v3 (Signal Stim) on 2026-12-05, bean `stimming-lvkh`. Checks 1 to 5 keep Tom's rules of 2026-11-17. Checks 6 to 8 name the Bar v3 parts that replace Bar v2's key strip, the bar lab and the lab's contrast fix. Spec: `docs/plans/bar-v3.md`.
+
 1. Every control is one the toy needs. Cut what nobody uses.
-2. The bar holds five visible controls at most: one choice, three actions, one slider. The rest lives in Settings.
+2. The bar holds five visible controls at most: one choice, three actions, one slider. The rest lives in Settings. A bar with no control is allowed; Tom decides per toy if one row moves to the bar.
 3. Verbs: `+ Noun` adds, Shuffle randomizes, Clear empties, Reset returns to the start. With Clear on the bar, Reset sits in Settings. An own verb is one literal word.
-4. Settings holds what a player wants. Tuning for builders sits in Dev.
+4. Settings holds what a player wants. Tuning for builders sits in Dev (`?dev`), in groups.
 5. Labels: one or two words, and the same word for the same thing across toys.
-6. Keys: four entries at most; every action key and option key is listed; touch words are right.
-7. Hard cases draw well in the Signal bar (`barlab/`): long lists, long choice rows, grouped rows, held actions, a bar with no controls.
-8. Contrast: text on a held pick reaches 4.5:1 with the toy's accent. Measured on 2026-11-17: honey, turing, calaeno, meshball and lavaskin need the lightest stop of their accent; the lab does that now.
+6. How to play: the toy passes `help`, one instruction per row, verb first. Every action key and option key has a row. A row says click or drag, never tap or swipe; the shell gives the touch word. `node tools/helpcheck.mjs` reports each break.
+7. The toy changes the bar only through its handles: `hidden`, `disabled`, `pressed` and `label` on `ui.action(verb)`, and `ui.cover()` for space. A toy may style its own icon inside a label. It never changes the bar's own parts. It may set a bar colour only when the held pick still reaches 4.5:1. Check the real page at 1280 px, 375 x 812 and 812 x 375 (Tom, 2026-12-05: "Yes, keep and reword").
+8. Contrast: the shell takes a held pick's fill and text from the accent's stops (`setAcc` in `shared/signal.js`), so the text reaches 4.5:1. A toy that sets `--acc-*` on the bar must still reach 4.5:1.
 
 ## The first ten (Tom confirmed, 2026-11-17: "Yes, these ten")
 
 Tom, 2026-11-17: "earmark 10 toys that will receive the new bar -- concurrently -- we will redo their controls and menus and ensure it's clean and neat".
 
-The ten cover every control pattern in the shell and hold Tom's own picks. Each gets the Signal bar and a redo of its controls in the same pass. Each has a child bean under this epic; all ten wait on `stimming-hvtr`, the Signal bar in the shell.
+The ten cover every control pattern in the shell and hold Tom's own picks. Each gets the Signal bar and a redo of its controls in the same pass. Each has a child bean under this epic. The Signal bar in the shell (`stimming-hvtr`) is done; eight of the ten beans are completed.
 
 | # | Toy | Why it is in | First read of what to redo |
 |---|---|---|---|
@@ -43,106 +46,31 @@ The ten cover every control pattern in the shell and hold Tom's own picks. Each 
 
 Alternates, if Tom swaps one: `windmap` (five on the bar, own verbs Isobars and Fronts), `pendulum` (own verbs Release, Stop, Iso), `pins` (S tier, simple), `lava` (a held Shake).
 
-Not covered by the ten: a toy with no bar spec. None of the 25 can take the bar before its port.
+Since 2026-11-30 every toy page passes a `bar` spec (`stimming-x2mg`).
 
-## Method
+## Bar v3 check of 2026-12-05
 
-- The list below is a static read of each `bar` spec: 86 toys, 11 with a flag. A count can be off where a spec builds its rows in code. Open the toy at `barlab/?t=<id>` to see the truth.
-- Tick a toy when Tom has seen it, or when it has a child bean for its changes.
-- 25 toys pass no `bar` spec (Bar v1 or their own shell). They are listed last; each needs a port before this check.
+A static read of each toy's `bar` spec (bean `stimming-lvkh`). 147 of 148 toys pass a spec. Benelux (Border run) runs Train ride's code and bar. Walker and Beer build part of their bar in code; open them to see it. Checks 1 and 4 and the three page sizes need a person; this read does not cover them.
 
-## Toys with a bar spec
+| Check | Toy | What breaks |
+|---|---|---|
+| 2 | fidget, snow, tarpwrap | Done (Tom, 2026-12-05: "Yes, apply all"): Shuffle on Fidget board, Shake on Snow globe, Rain moves from Settings to Leaky condo's bar. |
+| 2 | albedo, beiaard, crossing, salmonrun | Passes: the bar stays empty. A view to watch, a keyboard instrument, a toy that is a button, a view with only Dev rows. |
+| 3 | ascent | Restart: the shared verb is Reset. |
+| 3 | window | Cozy quiet flight: three words. |
+| 3 | soap, forge | New bar: two words. |
+| 3 | tvtree, observatory, spillway, tesseract | Lights out, Look through, Open all, Inside out: two words. |
+| 3 | balloons, bubbles, cauldron, window | Let go, Pop all, Throw out, Wing light: two words, each applied on Tom's yes. |
+| 5 | pool, window, railgun, trainride, tornado, foghorn, jethover | Time of day: three words. Trainride took it on Tom's yes, to match Window seat. |
+| 5 | trainride, windmap, starchart | Rain on glass, H and L marks, Black hole detail: three words or more. |
+| 6 | washer, ladder, windtunnel, schlieren, lichtenberg, steelwool, calaeno, salmonrun, flarestack | No help rows. |
+| 6 | tarpwrap, drone | Help is built in code; the check cannot read it. |
+| 6 | balloons | A `tap` row hides on a desktop. It is touch-only on purpose (`stimming-hc7k`). |
+| 7, 8 | scope | Passes. Sets a teal bar colour on purpose; the held pick measures 14.3:1. |
+| 7 | domino, pendulum, pool | Passes. Each styles its own icon inside a label. |
+| 7 | prism | Passes. Hides the tray and its glass while a piece is carried, so the table shows; the drag lives on. |
 
-- [ ] `balloons` (main): choice Foil; actions let go, type; keys 4. Own verbs: let go, type
-- [ ] `bubbles` (main): actions blow, clear (1 held); no key strip. Own verbs: blow. **Check: no key strip**
-- [ ] `cauldron` (main): choice Add (tray); slider Fire; actions add, clear; Settings 1 (1 toggle); Dev 11; keys 4
-- [ ] `chamber` (main): choice Source; slider Magnet; actions shower; keys 2. Own verbs: shower
-- [ ] `chladni` (main): actions shuffle, reset; keys 4
-- [ ] `dijkstra` (main): choice Search; actions shuffle, remap, clear; Settings 3 (1 slider, 1 toggle, 1 choice); keys 4. Own verbs: remap
-- [ ] `domino` (main): choice Add (tray); actions iso, clear; Settings 2 (1 toggle, 1 choice); keys 4. Own verbs: iso
-- [ ] `eyes` (main): actions shuffle, shake, blink; keys 4. Own verbs: shake, blink
-- [ ] `ferro` (main): choice Fluid; slider Field; actions drip; keys 4. Own verbs: drip
-- [ ] `fidget` (main): actions reset; keys 4
-- [ ] `fire` (main): choice Salt (stepper); slider Intensity; actions reset; Settings 5 (2 sliders, 3 choices); keys 4
-- [ ] `fireworks` (main): choice Shell (tray); slider Distance; actions showtime; Settings 4 (4 choices); keys 4. Own verbs: showtime
-- [ ] `foghorn` (main): choice Time; slider Fog; actions horn; Settings 1 (1 slider); keys 2. Own verbs: horn
-- [ ] `frietkot` (main): Settings 6 (1 slider, 2 toggles, 3 choices); keys 2. **Check: no control on the bar**
-- [ ] `galaxy` (main): choice Add (tray); slider Gravity; actions clear; Settings 2 (2 sliders); keys 4
-- [ ] `glass` (main): choice Glass (stepper); actions rewind; Settings 1 (1 choice); keys 4. Own verbs: rewind
-- [ ] `ink` (main): choice Ink; slider Weight; actions drop, clear; Settings 3 (3 choices); keys 4. Own verbs: drop
-- [ ] `kaleido` (main): choice Mirrors; actions shuffle; keys 4
-- [ ] `ladder` (main): slider Gap; actions blow (1 held); Settings 1 (1 choice); Dev 14; keys 3. Own verbs: blow
-- [ ] `launch` (main): choice Rocket; slider Dawn; actions launch; Settings 5 (3 sliders, 1 toggle, 1 choice); keys 3. Own verbs: launch
-- [ ] `lava` (main): choice Colour; actions flip, shake (1 held); keys 4. Own verbs: flip, shake
-- [ ] `lichtenberg` (main): choice Board; slider Voltage; actions clear; Settings 3 (3 sliders); keys 4
-- [ ] `magnet` (main): actions ring, hex, shuffle; Settings 1 (1 toggle); keys 4. Own verbs: ring, hex
-- [ ] `meshball` (main): choice Goo; slider Mesh; actions squeeze (1 held); Settings 1 (1 slider); keys 3. Own verbs: squeeze
-- [ ] `morpher` (main): choice Shape (stepper); slider Blend; actions clear; keys 4
-- [ ] `neon` (main): choice Gas (stepper); actions undo, clear; Settings 3 (1 toggle, 2 choices); keys 4. Own verbs: undo
-- [ ] `pendulum` (main): choice Pendulums; actions release, stop, iso; keys 2. Own verbs: release, stop, iso
-- [ ] `pins` (main): choice Finish; actions shuffle; keys 4
-- [ ] `pool` (main): choice Tool; actions clear, rain; Settings 2 (2 choices); keys 4. Own verbs: rain
-- [ ] `pop` (main): choice Material (stepper); actions shuffle, reset; keys 4
-- [ ] `prism` (main): choice Light (stepper); actions add, clear; Settings 1 (1 toggle); keys 4
-- [ ] `putty` (main): choice Putty; actions clear; keys 4
-- [ ] `railgun` (main): slider Time; actions sight, reset; Settings 5 (1 slider, 1 toggle, 3 choices); Dev 56; keys 4. Own verbs: sight
-- [ ] `rain` (main): choice Weather; slider Wind; keys 3
-- [ ] `schlieren` (main): choice Source; slider Sensitivity; actions blow (1 held); Settings 1 (1 choice); Dev 5; no key strip. Own verbs: blow. **Check: no key strip**
-- [ ] `scope` (main): choice Mode; slider Pitch; actions shuffle, clear; no key strip. **Check: no key strip**
-- [ ] `shadyos` (main): choice Drag; slider Age; actions add, error, clear; Settings 4 (2 toggles, 2 choices); Dev 9; no key strip. Own verbs: error. **Check: no key strip**
-- [ ] `soap` (main): choice Soap; actions new, blow; no key strip. Own verbs: new, blow. **Check: no key strip**
-- [ ] `sonar` (main): choice Display; slider Range; actions ping, shuffle; Settings 3 (2 toggles, 1 choice); no key strip. Own verbs: ping. **Check: no key strip**
-- [ ] `spark` (main): choice Sparks; actions grind (1 held); Settings 3 (1 slider, 1 toggle, 1 choice); keys 3. Own verbs: grind
-- [ ] `steelwool` (main): choice Grade; actions blow, reset (1 held); Settings 1 (1 slider); Dev 7; keys 3. Own verbs: blow
-- [ ] `trails` (main): choice Sky; slider Exposure; actions shutter, clear (1 held); Settings 3 (3 choices); keys 2. Own verbs: shutter
-- [ ] `trainride` (main): choice Weather; slider Speed; actions line; Settings 4 (2 toggles, 2 choices); keys 4. Own verbs: line
-- [ ] `tvtree` (main): actions shuffle, eyes, lights; Settings 1 (1 button); keys 4. Own verbs: eyes, lights
-- [ ] `vortex` (main): choice Sheet; slider Haze; actions pair, collide, clear; Settings 4 (1 slider, 3 choices); keys 4. Own verbs: pair, collide
-- [ ] `walker` (main): Settings 2 (1 toggle, 1 choice); keys 4. **Check: no control on the bar**
-- [ ] `washer` (main): choice Surface; slider Fan; actions reset; Dev 5; keys 3
-- [ ] `washline` (main): slider Sun; actions add, release; Settings 1 (1 choice); keys 3. Own verbs: release
-- [ ] `windmap` (main): choice View; slider Wind; actions add, isobars, fronts; Settings 5 (1 toggle, 4 choices); keys 4. Own verbs: isobars, fronts
-- [ ] `window` (main): choice Time of day; slider Storm; actions dim, light, cozy; Settings 7 (1 toggle, 6 choices); keys 4. Own verbs: dim, light, cozy
-- [ ] `windtunnel` (main): choice Shape; slider Wind; actions puff; Settings 1 (1 choice); Dev 5; keys 4. Own verbs: puff
-- [ ] `ascent` (lab): choice Camera; slider Flight; actions restart, pause; Settings 2 (1 slider, 1 choice); Dev 2; keys 3. Own verbs: restart, pause
-- [ ] `beer` (lab): choice Beer; slider Fizz; actions pour, sip, clear; Settings 3 (1 toggle, 2 choices); keys 4. Own verbs: pour, sip
-- [ ] `bench` (lab): choice Experiment; slider Current; actions stir, reset; Settings 2 (2 choices); no key strip. Own verbs: stir. **Check: no key strip**
-- [ ] `bismuth` (lab): choice Habit; slider Heat; actions harvest, clear; Settings 3 (1 slider, 1 toggle, 1 choice); keys 4. Own verbs: harvest
-- [ ] `bowl` (lab): choice Bowl; actions strike, hush; Dev 7; keys 4. Own verbs: strike, hush
-- [ ] `bread` (lab): slider Tube; actions coin, add; Settings 5 (2 sliders, 2 toggles, 1 choice); keys 4. Own verbs: coin
-- [ ] `calaeno` (lab): choice Craft; slider Sun; Dev 11; no key strip. **Check: no key strip**
-- [ ] `canal` (lab): choice Weather; slider Dusk; actions add; Settings 1 (1 toggle); keys 4
-- [ ] `carwash` (lab): actions proceed; Settings 2 (2 choices); Dev 8; keys 2. Own verbs: proceed
-- [ ] `chocolate` (lab): choice Chocolate; slider Lamp; actions add, clear; Settings 3 (3 choices); keys 4
-- [ ] `coil` (lab): actions nudge, reset; keys 3. Own verbs: nudge
-- [ ] `crossing` (lab): Dev 2; keys 3. **Check: no control on the bar**
-- [ ] `cuttle` (lab): choice Display; slider Zoom; actions ink; Settings 1 (1 toggle); Dev 5; keys 4. Own verbs: ink
-- [ ] `dandelion` (lab): actions blow, regrow (1 held); keys 3. Own verbs: blow, regrow
-- [ ] `fireflies` (lab): choice Rhythm; slider Pull; actions shuffle, lead (1 held); Dev 7; keys 4. Own verbs: lead
-- [ ] `flametest` (lab): choice Salt (stepper); slider Air; actions flick, shuffle; Settings 3 (2 toggles, 1 choice); keys 4. Own verbs: flick
-- [ ] `honey` (lab): choice Fluid; slider Height; actions pour, clear (1 held); keys 4. Own verbs: pour
-- [ ] `hotice` (lab): slider Cold; actions reset; Settings 1 (1 toggle); Dev 1; keys 4
-- [ ] `ice` (lab): choice Ice; actions dump, refill; Settings 2 (2 choices); keys 4. Own verbs: dump, refill
-- [ ] `kintsugi` (lab): choice Glaze; Dev 7; keys 3
-- [ ] `lanterns` (lab): choice Time; slider Wind; actions festival, clear; Settings 2 (1 toggle, 1 choice); Dev 5; keys 4. Own verbs: festival
-- [ ] `lavaskin` (lab): slider Heat; actions surge, shuffle; Settings 1 (1 toggle); Dev 5; keys 4. Own verbs: surge
-- [ ] `meteor` (lab): choice Size; slider Dusk; actions shower; Settings 2 (1 toggle, 1 choice); keys 3. Own verbs: shower
-- [ ] `motorway` (lab): choice Style; slider Zoom; actions switch, rush, blackout; Settings 6 (2 sliders, 2 toggles, 2 choices); keys 2. Own verbs: switch, rush, blackout
-- [ ] `nvg` (lab): choice Tubes (segments); slider Gain; actions ir, camera; Settings 5 (3 sliders, 2 choices); keys 4. Own verbs: ir, camera
-- [ ] `peel` (lab): choice Film; slider Tack; actions add; Settings 2 (1 toggle, 1 choice); keys 2
-- [ ] `phaeton` (lab): choice Mode; slider Slow-mo; actions load, lock, fire (1 held); Settings 2 (1 toggle, 1 choice); keys 4. Own verbs: load, lock, fire
-- [ ] `purr` (lab): choice Pelt; actions shake; Settings 1 (1 slider); Dev 4; keys 4. Own verbs: shake
-- [ ] `rubens` (lab): choice Voice; slider Volume; actions sweep; Settings 3 (1 slider, 1 toggle, 1 choice); keys 4. Own verbs: sweep
-- [ ] `rupert` (lab): choice Light; slider Time; actions reset; Settings 1 (1 slider); Dev 4; keys 4
-- [ ] `stone` (lab): choice Stone; actions wet, add; Settings 1 (1 slider); keys 4. Own verbs: wet
-- [ ] `terrarium` (lab): choice Plants; slider Light; actions mist; Settings 1 (1 slider); keys 3. Own verbs: mist
-- [ ] `tornado` (lab): choice F-scale (stepper); slider Storm; actions add, clear; Settings 2 (2 choices); Dev 3; keys 3
-- [ ] `turing` (lab): slider Stripes; actions shuffle, clear; Settings 3 (2 sliders, 1 choice); Dev 4; keys 4
-- [ ] `ulam` (lab): choice Spiral; slider Zoom; actions sweep; Settings 3 (1 toggle, 2 choices); keys 3. Own verbs: sweep
-
-## Toys with no bar spec (25)
-
-`cube`, `eastvan`, `flap`, `flock`, `foil`, `frost`, `gears`, `glow`, `harmono`, `harp`, `marble`, `musicbox`, `oilslick`, `orbits`, `plasma`, `sand`, `sequin`, `slime`, `snow`, `subway`, `tesseract`, `top`, `viaduct`, `windfarm`, `zipper`
+Tom, 2026-12-05: "Keep the rules". Checks 3 and 5 stand as written. The labels in the rows for checks 3 and 5 change, also the ones that came in on Tom's yes. Each new word needs Tom's yes before the edit.
 
 ## State of the first ten on 2026-11-17
 
@@ -186,3 +114,32 @@ Tom, 2026-11-17: "this cannot take so long to just replace and integrate a new b
 The plan is `docs/plans/bar-v3-rollout.md`: two lanes. Lane 1 switches the 57 toys left by script, once. Lane 2 does the copy, one subagent run for each toy, five at a time. It waits for Tom's ruling on its four decisions.
 
 Batch 1's copy is applied (Morpher, Pop field, Fidget board, Domino Day, Pin art); each page passes at three sizes. Batches 2, 3 and 4 hold proposals.
+
+## Band 1 (2026-12-05)
+
+Tom, 2026-12-05: "standardizing controls and making available controls more sensible". This epic is band 1 of the six bands. Bean audit, 2026-12-05: https://claude.ai/artifact/UtHARbMShUAbT5fPk9fLKd
+
+Applied 2026-12-05 (Tom: "Yes, apply all"): every label in the rows for checks 3 and 5 changed, one child bean and one commit per toy. Two commits carry a placeholder message: d2334130 "test" is Ascent (stimming-5y2q), c5d670e6 "x" is Observatory (stimming-plas). Each was checked on localhost:8000 in the in-app pane: the new word shows and the console is clean. Not played by hand; no phone sizes.
+
+## Scope rule (Tom, 2026-12-06)
+
+Tom: "lab toys are EXCLUDED from band work except the slate". A controls sweep covers main-shelf toys and Slate toys (`"slate": true` in `toys.json`) only (`docs/standards/process.md`). The next sweep skips every other Lab toy.
+
+The 2026-12-05 pass touched ten non-Slate Lab toys: ascent, forge, spillway, ladder, calaeno, salmonrun, geoboard, eventhorizon, drone, piwalk. Those commits stay as they are. Tom decides.
+
+Tom, 2026-12-06, on the band changes already made to non-Slate Lab toys (ten from this epic; Phaeton, Zipper and String harp from 3s8z): "Keep them".
+
+## Rulings (Tom, 2026-12-06)
+
+Tom accepted every recommendation of the controls audit (https://claude.ai/artifact/79W3ZNi7UPdVS4Ums2Ce44). The rules are in `docs/standards/code.md`, section Controls.
+
+| # | Ruling |
+|---|---|
+| D1 | Reset is always in Settings; the bar shows it only after a change (`stimming-3gjv`) |
+| D2 | R is Reset, C is Clear, S is Shuffle, on every toy |
+| D3 | Small extras may stay keyboard-only; a key that changes what the toy is gets a bar route |
+| D4 | Digits pick the choice options on every toy with a choice |
+| D5 | A shell key handle; the gate takes every key (`stimming-k3yh`) |
+| G1 | The gate is lighter and unboxed (`stimming-q5bo`) |
+| G2 | The gate covers strobe toys only (`stimming-q5bo`) |
+

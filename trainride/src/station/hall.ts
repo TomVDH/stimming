@@ -121,10 +121,12 @@ hall.add(new THREE.Mesh(new THREE.BoxGeometry(420, 0.4, 70).translate(0, 7.6, -3
     ramps(hall, 190, z + 4, z - 4, hp);
   }
 }
-// Trains stand at two hall platforms: the shared side, lit saloons, under the roof.
-for (const [x0, len, zt] of [[-170, 260, -26], [-120, 150, -40]]) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 6.2).translate(x0 + len / 2, 0.6, zt + 1.45), new THREE.ShaderMaterial({
-    uniforms: OUTU,
+// A train standing at a platform: the shared side, lit saloons, no sun.
+// x0 is its tail in group space, zt its track's middle line.
+// uniforms may replace the world's own, for a fixed light.
+export function standing(x0: number, len: number, zt: number, uniforms: Record<string, THREE.IUniform> = OUTU) {
+  return new THREE.Mesh(new THREE.PlaneGeometry(len, 6.2).translate(x0 + len / 2, 0.6, zt + 1.45), new THREE.ShaderMaterial({
+    uniforms,
     vertexShader: /* glsl */`
     varying vec3 vW;
     varying float vU;
@@ -148,6 +150,7 @@ for (const [x0, len, zt] of [[-170, 260, -26], [-120, 150, -40]]) {
       gl_FragColor = vec4(r.rgb, 1.0);
     }`,
   }));
-  hall.add(m);
 }
+// Trains stand at two hall platforms, under the roof.
+for (const [x0, len, zt] of [[-170, 260, -26], [-120, 150, -40]]) hall.add(standing(x0, len, zt));
 hall.children.forEach(m => { m.frustumCulled = false; });

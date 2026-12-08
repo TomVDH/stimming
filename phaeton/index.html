@@ -125,7 +125,7 @@ const timeSlow = () => 1 / (8 + 92 * slowmo);
 /* ---------- renderer ---------- */
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 } catch (err) {
   stage.querySelector('.fail').hidden = false;
   ui.hideControls?.();

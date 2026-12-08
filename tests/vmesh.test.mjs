@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HULLS, ARCH } from '../tornado/vshape.js';
-import { hullMesh, rayHull, vehicleMesh } from '../tornado/vmesh.js';
+import { HULLS, ARCH } from '../tornado/src/vshape.ts';
+import { hullMesh, rayHull, vehicleMesh } from '../tornado/src/vmesh.ts';
 import { vHitJS } from './vhit.mjs';
 
 // The nearest triangle a ray meets, Moller-Trumbore; Infinity on a miss.

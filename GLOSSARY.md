@@ -17,14 +17,17 @@ The shelf of toys that wait for Tom's vetting, shown at `?lab`.
 _Avoid_: lab (for a workbench or a dev page)
 
 **Workbench**:
-A dev page that tunes shared parts, such as `fxlab/`, `introlab/`, `glasslab/`, `menulab/` or `serieslab/`. It is not a shelf.
+A dev page that tunes shared parts, such as `fxlab/`, `introlab/`, `glasslab/`, `menulab/`, `serieslab/` or `citylab/`. It is not a shelf. Its controls are Signal Stim parts (`DESIGN.md`, The Lab Voice Rule).
 _Avoid_: lab
 
+**Signal Dial**:
+The default menu view (`./`): twelve main-shelf toys on a dial over a CRT picture (`shared/menu/dial.ts`, `docs/menu.md`).
+
 **Clock**:
-The default menu view: twelve main-shelf toys on a dial, with the tube in the middle.
+The menu view before the Signal Dial, now parked: twelve toys on a dial, with the tube in the middle.
 
 **Tube**:
-The picture in the middle of the Clock: the toy in hand as a colour CRT image.
+The picture in the middle of the dial: the toy in hand as a colour CRT image.
 _Avoid_: tube (for the railgun sight's image tube; say "sight tube")
 
 **Still**:
@@ -35,7 +38,7 @@ A 5 s clip of a toy that plays in the tube in place of its still.
 _Avoid_: loop (for the frame loop or an icon's idle motion)
 
 **Re-roll**:
-A new deal of twelve toys on the Clock.
+A new deal of twelve toys on the dial.
 
 **Series**:
 A group of toys by place or theme. Each toy has one.
@@ -56,11 +59,11 @@ _Avoid_: stage (for the release stage, a load stage or an intro beat)
 A toy's maturity mark in `toys.json`: alpha, beta or none.
 
 **Signal Stim**:
-The control bar style at the foot of the stage, formerly Signal Stim (renamed by Tom, 2026-11-30), built from the toy's `bar` spec (`shared/signal-core.js`, `shared/signal.js`). Bar v2, the corners shell before it, is gone (2026-11-30).
-_Avoid_: Signal Stim (old name), v3 (alone), Signal (alone, in prose to visitors)
+The control bar style at the foot of the stage, formerly Bar v3 (renamed by Tom, 2026-11-30), built from the toy's `bar` spec (`shared/signal-core.js`, `shared/signal.js`). Bar v2, the corners shell before it, is gone (2026-11-30).
+_Avoid_: Bar v3 (old name), v3 (alone), Signal (alone, in prose to visitors)
 
 **Old bar**:
-The earlier control bar under the stage. Some pages still use it.
+The earlier control bar under the stage. Gone since 2026-11-30: every page uses Signal Stim.
 _Avoid_: v1, skeleton v1
 
 **Sheet**:
@@ -92,7 +95,7 @@ The shared timing that every intro look follows.
 _Avoid_: Classic (for the beats)
 
 **Flash box**:
-The white box with the dark logo cut out, used in the intro and on picked controls.
+The white box with the dark logo cut out, used in the intro and as the hover and press beat of every control. A held pick wears the toy's ink, not the flash box.
 
 **Motto**:
 A toy's short line under its name, in English and Dutch.
@@ -149,6 +152,10 @@ _Avoid_: tier
 
 **Reference toy**:
 The toy that proves a stack type or a shared module first.
+
+**Catalog kit**:
+The shared card, article, zoom rail and turn clock for space toys (`shared/catalog/`).
+_Avoid_: info panel
 
 **Quality**:
 The site-wide graphics choice, High or Standard.

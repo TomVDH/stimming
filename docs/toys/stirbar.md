@@ -1,6 +1,6 @@
 # Stir vortex (`stirbar`)
 
-Lab toy, idea 85. Bean `stimming-yelr`. Plan: `docs/plans/stirbar.md`.
+Main shelf, number 100, alpha, toy version 1.5 (Tom, 2026-12-07). Idea 85. Bean `stimming-yelr`. Plan: `docs/plans/stirbar.md`.
 
 A glass beaker of water stands on a magnetic stirrer: a black body, a white ceramic plate, one knob, an amber lamp. A white stir bar lies on the floor of the beaker.
 Turn the knob: the bar spins up, the water follows, and the surface dips into a silver funnel that deepens toward the bar. Tap the water: a pipette comes down and lets one drop of dye fall. The drop spirals in under the surface, winds round the funnel and is drawn down it in helical threads. Turn the knob down: the bar stops, the water spins on, the funnel relaxes and the swirl dies slowly.

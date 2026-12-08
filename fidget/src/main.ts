@@ -10,6 +10,8 @@ playIntro({ ready: pageReady() });
 // A click on the joystick shuffles the board; S is its key.
 const act = { shuffle() {}, reset() {} };
 const ui = initPage({ id: 'fidget', bar: {
+  // Shuffle sits on the bar; the shell binds its S key.
+  actions: [{ verb: 'shuffle', label: 'Shuffle', key: 'S', onPress: () => act.shuffle() }],
   // Reset sits in Settings; the toy binds its R key.
   reset: () => act.reset(),
   keys: [['drag', 'turn the dial'], ['click', 'flip a switch'], ['click joystick', 'shuffle the board'], ['s', 'shuffle the board']],
@@ -19,13 +21,13 @@ const ui = initPage({ id: 'fidget', bar: {
     ['drag', 'Move the slider'], ['click', 'Move the slider to a notch'],
     ['tab', 'Select the next control'], ['S', 'Shuffle the board'], ['R', 'Reset the toy']],
 } });
-// S and R follow the shell's key rules: no modifiers, no text fields, no sheets.
+// R follows the shell's key rules: no modifiers, no text fields, no sheets.
 document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
-  if ((k !== 's' && k !== 'r') || e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return;
+  if (k !== 'r' || e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return;
   if ((e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
   e.preventDefault();
-  if (k === 's') act.shuffle(); else act.reset();
+  act.reset();
 });
 
 /* ---------- keep clear of the bar ---------- */

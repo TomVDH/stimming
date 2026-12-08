@@ -37,7 +37,7 @@
 </div>
 
 <script type="module">
-import { initPage, sound } from '../shared/stim.js';
+import { initPage, onQuality, sound } from '../shared/stim.js';
 // The shell builds the bar from this spec.
 initPage({ id: 'zipper', bar: {
   help: [['drag', 'Zip'], ['drag fast', 'Coast'], ['space', 'Run the length'], ['← → ↑ ↓', 'Step']],
@@ -990,6 +990,8 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- start ---------- */
 layout();
 new ResizeObserver(() => { const was = ready; layout(); if (was) wake(); }).observe(panel);
+// A new quality choice clears the slow-frame step.
+onQuality(() => { lowDpr = false; slow = 0; layout(); });
 requestAnimationFrame(() => cv.classList.add('on'));
 // On arrival the slider glides a third of the way open.
 if (!reduce) {

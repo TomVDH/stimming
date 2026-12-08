@@ -47,7 +47,8 @@ if (new URLSearchParams(location.search).has('qa')) globalThis.__pw = { get n() 
 const ui = initPage({ id: ID, bar: {
   actions: [
     { verb: 'pause', key: 'Space', onPress: () => toggle() },
-    { verb: 'restart', key: 'R', onPress: () => restart() },
+    // Reset sits last and trails a turnaround arrow; the run moves by itself, so it stays on.
+    { verb: 'restart', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => restart() },
   ],
   slider: { label: 'Pace', min: 0, max: 1, step: 0.001, value: paceV, onInput: v => { paceV = v; store.set('pace', v); poke(); } },
   quality: true,

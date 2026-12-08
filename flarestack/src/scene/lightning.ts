@@ -11,7 +11,9 @@ const W = 520, H = 900;
 // level is the flash's strength now, 0 to about 1; at is where it is.
 export const strike = { level: 0, at: new Vector3(), bolt: false };
 export const boltU = { uLAt: { value: new Vector3() }, uLLevel: { value: 0 }, uLSeed: { value: 0 }, uLFade: { value: 1 } };
-let wait = 6, age = 99, again = 0;
+let wait = 6, age = 99, again = 0, forced = false;
+// The Dev button: a bolt now, in any weather.
+export function sendStrike() { forced = true; wait = 0; }
 const fwd = new Vector3();
 // One flash: a fast rise and a quarter-second fall. A weaker second stroke may follow.
 // Two strokes at most, 0.4 s apart: the sky never flickers faster than that.
@@ -20,7 +22,7 @@ export function stepLightning(dt: number, weather: number, camera: Camera) {
   age += dt;
   strike.level = pulse(age) + again * pulse(age - 0.4);
   if (strike.level < 0.004) strike.level = 0;
-  if (reduced() || weather < 0.5) return;
+  if (reduced() || (weather < 0.5 && !forced)) return;
   wait -= dt;
   if (wait > 0) return;
   // A harder storm strikes more often: every 14 s at first, every 3.5 s at the top.
@@ -29,7 +31,8 @@ export function stepLightning(dt: number, weather: number, camera: Camera) {
   // The strike lands in the half of the sky that the camera faces.
   camera.getWorldDirection(fwd);
   const a = Math.atan2(fwd.x, fwd.z) + (Math.random() - 0.5) * 2.4, d = 6000 + 8000 * Math.random();
-  strike.bolt = Math.random() < 0.3;
+  strike.bolt = forced || Math.random() < 0.3;
+  forced = false;
   strike.at.set(camera.position.x + Math.sin(a) * d, strike.bolt ? 700 : 1500, camera.position.z + Math.cos(a) * d);
   again = Math.random() < 0.6 ? 0.55 : 0;
   age = 0;

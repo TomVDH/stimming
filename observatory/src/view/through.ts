@@ -24,7 +24,7 @@ let going = false;
 // The black over the stage for the bar's way in.
 let veil: HTMLDivElement | null = null;
 // The action's label in setup.ts.
-export const LOOK = 'Look through';
+export const LOOK = 'Look';
 let onOpen: () => void = () => {};
 let onClose: () => void = () => {};
 

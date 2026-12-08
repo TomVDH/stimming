@@ -10,4 +10,8 @@ This file is for **Claude Code-specific overrides only**:
 - Plugin/skill invocation preferences
 - Claude-only tool guidance (e.g., specific `Bash` allowlists)
 
+## Delegation
+
+Claude leads; Kimi and Gemini take plain work. Before a large plain task (many reads, bulk edits, sweeps), follow `docs/standards/delegation.md` and run `tools/delegate.sh`. Claude checks the diff and commits.
+
 **If you're about to add generic project context here, move it to `AGENTS.md` instead.**

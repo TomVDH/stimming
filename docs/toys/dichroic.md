@@ -49,7 +49,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 ## The model
 
-- One unit is 10 cm; the table is z = 0. Geometry and coatings: `glass.js`.
+- One unit is 10 cm; the table is z = 0. Geometry and coatings: `src/glass.ts`.
 - Light in 12 spectral samples, 412.5 to 687.5 nm, packed in a `mat3x4`. RGB weights come from the CIE 1931 fit of Wyman, Sloan and Shirley, white-balanced to a flat spectrum.
 - The coating: a reflected band with soft edges, peak 0.88 to 0.9. Its edges move blue with the angle, by sqrt(1 - sin^2 / n^2), n = 1.75. The edges soften at a slant. Bare-glass Fresnel takes over at a graze. Transmission is 1 - R, less 3 %.
 - Each name holds at the usual 40 to 55 degrees: Gold reflects from 570 to 692 nm at normal incidence, Magenta all but 512 to 592 nm, Cyan 482 to 574 nm.

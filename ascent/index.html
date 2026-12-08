@@ -75,8 +75,9 @@ const ui = initPage({ id: 'ascent', silent: true, bar: {
   },
   slider: { label: 'Flight', min: T_START, max: EV.end, step: 0.1, value: state.t, onInput: v => { state.t = v; wake(); } },
   actions: [
-    { verb: 'restart', label: 'Restart', onPress: () => { state.t = T_START; state.playing = true; syncPlay(); wake(); } },
     { verb: 'pause', label: 'Pause', onPress: () => { state.playing = !state.playing; syncPlay(); wake(); } },
+    // Reset sits last and trails a turnaround arrow; the run moves by itself, so it stays on.
+    { verb: 'restart', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => { state.t = T_START; state.playing = true; syncPlay(); wake(); } },
   ],
   settings: [
     // Dawn runs the sun at the pad from 18 to 1 degrees down, as in Ten seconds.

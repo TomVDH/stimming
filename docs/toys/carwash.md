@@ -96,6 +96,8 @@ Bar: v3 (the default; the old bar still builds, hidden).
 | Importmap | Word for word |
 <!-- /gen:stack -->
 
+Strict TypeScript in `src/`, bundled by esbuild to `dist/main.js` (`tools/build.mjs`). The module map: `src/README.md`.
+
 One full-screen pass per stage of the frame draws the whole view. Two cameras share the scene shader: the establishing shot (`uShot` 1, its own position and turn) and the driver's seat.
 The scene shader is one source in nine programs (`#define PASS_x`), because D3D11 cannot compile it as one program (`stimming-4uc8`): see Render pipeline. The links run in parallel (`KHR_parallel_shader_compile`); `linked()` waits for them before the first frame, and the page does not freeze.
 
@@ -129,7 +131,9 @@ The world is analytic: boxes, pipes and planes in tunnel metres (door at z 0, th
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 3621 | The page: shell, shaders, sim, timeline, strange moments, sound, input |
+| `index.html` | 95 | The page: markup, styles, the importmap, and the bundle `dist/main.js` |
+| `src/` | 3992 | The TypeScript source, 31 modules in load order: `src/README.md` |
+| `tsconfig.json` | 12 | Strict type check for `src/` |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -203,10 +207,11 @@ The world is analytic: boxes, pipes and planes in tunnel metres (door at z 0, th
 Windows, 2026-11-22 (`stimming-4uc8`): every scene pass compiles in 6 s or less with d3dcompiler_47 at ANGLE's level (the one program before: over 300 s). Since the shading pass (2026-11-23): 7.5 s or less (O 7.5, M 6.8, E 6.5), the first frame at 9.3 s. In the app pane on D3D11, RTX 3070: the first frame at 9.5 s, no freeze, console clean, 8 ms frames in the run.
 Same frame, before and after the split: headless Chromium on ANGLE GL, seeded `Math.random`, no free-running clock, the shot, every stop and six strange moments. The HDR scene matches to half-float precision, except thin poles' edge pixels, one arrow bulb (see Known issues) and NaN pixels on the anti-sun line (one more in the shot's sky, one fewer at the blower).
 None in `tests/`. Checked on 2026-11-16 in a probe tab (stills from the live shaders, defaults read through an in-page stub so stored Dev values do not apply): the shot at 1280 x 720, 375 x 812 and 812 x 375; every station; the first frame after Proceed; the Proceed flow driven through `frame()` (shot, dip, run, the button hidden); a drag on the glass; the sound graph built and rendered on an offline context through every phase. Each strange moment forced from its Dev handler and shot as a still, with the shot on return after Snow and Someone. Reduced motion, stubbed in the probe: the shot is a still, Proceed steps through every stop with the button kept, and the desert returns to the shot. Not checked: the look in motion with the pane in front, sound by ear, and the cues' timing by ear.
+TypeScript port, 2026-12-06 (`stimming-urck`): a probe tab on Tom's dev server, seeded `Math.random`, a clock and frame request driven by hand, fonts and the first resize held to one order. The shot, Proceed and the whole run to the shot again, 2330 frames: every WebGL call's hash per frame, every shader source and nine stills match the old page byte for byte.
 
 ## Known issues
 
-- Tom's Dev values are the defaults since 2026-11-16 (`VIEW` and `LOOK` in the page): eye height -0.12, eye side -0.01, pitch -0.5, exposure 1.12, bloom 1.07, grain 0.12. Eye height and grain sit at the end of their ranges. Since 2026-11-22 the seat is further back (distance 0.32, range to 0.4) with a wider view (1.08), from Tom's ask; a stored Distance or Field of view overrides it until View Reset. `stimming-mnpv` The stills above predate this change. `stimming-auj3`
+- Tom's Dev values are the defaults since 2026-11-16 (`VIEW` and `LOOK` in `src/bar.ts`): eye height -0.12, eye side -0.01, pitch -0.5, exposure 1.12, bloom 1.07, grain 0.12. Eye height and grain sit at the end of their ranges. Since 2026-11-22 the seat is further back (distance 0.32, range to 0.4) with a wider view (1.08), from Tom's ask; a stored Distance or Field of view overrides it until View Reset. `stimming-mnpv` The stills above predate this change. `stimming-auj3`
 - The passenger blade's arc is mostly out of frame on 16:9.
 - NVIDIA (D3D11 and GL): `pow()` of a negative base gives NaN, and the bloom turns each NaN pixel into a flare. The page clamps its bases: `mitters()` and `cloth()` (`sin` of 3.1416 goes below 0) and the Fresnel terms; `skDusk()` in `shared/sky.js` clamps its anti-sun line. `stimming-4uc8`, `stimming-wehv`
 - Which arrow bulbs live comes from a hash of the bulb's place. The compiler's rounding can flip one bulb, so the pattern can differ between platforms and builds.

@@ -7,12 +7,16 @@ about?: string;
 aria?: string;
 size?: number;
 colour?: string;
+children?: TrayItem[];
 }
 import { UI_FPS, UI_STEP } from './ui-motion.js';
 // Signal Stim tray: one ribbon of tiles, group by group, on a band of soft glass.
 // Spec: docs/plans/bar-v3.md, Tray. Star Chart's star tray is the reference.
 // signal.js builds it from an action's `tray: { ribbon: true }` spec.
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
+// The Signal sheet beat (signal.ts, land), one entry a frame at UI_FPS: [box split %, scaleY].
+const SHEET_OPEN: [number, number][] = [[0, 0.06], [0, 1], [0, 1], [16, 1], [34, 1]];
+const SHEET_CLOSE: [number, number][] = [[0, 0.4], [0, 0.06]];
 const fr = (/** @type {number} */ n: number) => new Promise(r => setTimeout(r, n * 1000 / UI_FPS));
 /**
  * @param {string} tag
@@ -28,6 +32,7 @@ const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: s
     return el;
 };
 let styled = false;
+let nextChildrenId = 0;
 
 /**
  * Builds a ribbon tray. It mounts in the bar's layer when it opens.
@@ -62,11 +67,14 @@ export function makeTray(o: {
     info.setAttribute('aria-live', 'polite');
     hd.append(info);
     // A tray whose tiles carry `about` shows it as a line under the name.
-    const about = o.items.some(s => s.about) ? h('div', 'sgt-about') : null;
+    const hasAbout = (items: TrayItem[]): boolean => items.some(s => !!s.about || hasAbout(s.children ?? []));
+    const about = hasAbout(o.items) ? h('div', 'sgt-about') : null;
     if (about) {
         hd.classList.add('has-about');
         hd.append(about);
     }
+    // The tray's flash box: the sheets' own (`sg-box sg-box--sheet`), so it opens and shuts as they do.
+    const sheetFlash = h('i', 'sg-box sg-box--sheet');
     const ribbon = h('div', 'sgt-ribbon');
     const ladder = h('div', 'sgt-ladder');
     // Page arrows at the ends; each shows only where more lies.
@@ -83,17 +91,118 @@ export function makeTray(o: {
         b.addEventListener('click', () => springTo(nearest((goal ?? pos) + dir * ladder.clientWidth * 0.75)));
     }
     ribbon.append(prev, ladder, next);
-    el.append(hd, ribbon);
-    /** @type {{ b: HTMLButtonElement, s: TrayItem, g: number }[]} */
-    const btns: {
-        b: HTMLButtonElement;
-        s: TrayItem;
-        g: number;
-    }[] = [];
+    el.append(hd, ribbon, sheetFlash);
+    type TileRef = { b: HTMLButtonElement; s: TrayItem; g: number; depth: number };
+    type FocusRef = TileRef & { kind: 'tile' | 'expand'; parent?: HTMLButtonElement };
+    type ParentRef = { s: TrayItem; b: HTMLButtonElement; expand: HTMLButtonElement; children: HTMLElement; depth: number };
+    const btns: TileRef[] = [];
+    const focusables: FocusRef[] = [];
+    const parents: ParentRef[] = [];
     /** @type {HTMLElement | null} */
     let row: HTMLElement | null = null;
     let group = /** @type {string | undefined} */ undefined as string | undefined, gi = -1;
     const grouped = o.items.some(s => s.group);
+    let expanded = new Map<number, string>();
+
+    function renderItem(s: TrayItem, host: HTMLElement, g: number, depth = 0) {
+        const entry = h('div', depth ? 'sgt-entry sgt-entry--child' : 'sgt-entry');
+        const b = /** @type {HTMLButtonElement} */ h('button', 'sgt-tile') as HTMLButtonElement;
+        b.type = 'button';
+        b.dataset.value = s.value;
+        if (depth)
+            b.classList.add('sgt-tile--child');
+        if (s.colour)
+            b.style.setProperty('--c', s.colour);
+        if (s.size != null)
+            b.style.setProperty('--f', s.size.toFixed(3));
+        const well = h('span', 'sgt-well');
+        if (typeof s.preview === 'string')
+            well.innerHTML = s.preview;
+        else if (s.preview)
+            well.append(s.preview);
+        // A non-breaking hyphen keeps a name such as Cygnus X-1 whole.
+        // The pick's flash box, as the bar's sg-box.
+        const flash = h('i', 'sgt-box');
+        b.append(well, h('span', 'sgt-name', s.label.replace(/-/g, '‑')), flash);
+        b.setAttribute('aria-label', s.aria || s.label);
+        b.addEventListener('click', async (e) => {
+            // A drag that ends on a tile is not a pick.
+            if (dragged) {
+                e.preventDefault();
+                return;
+            }
+            o.onPick(s.value, b);
+            sync();
+            // The pick lands as the bar does, stepped at UI_FPS: the white box fills, holds, parts; then the tray shuts.
+            if (!RM.matches)
+                for (const split of [0, 0, 0, 16, 34, 50]) {
+                    flash.style.setProperty('--sg-split', `${split}%`);
+                    b.classList.toggle('is-boxed', split < 50);
+                    await fr(1);
+                }
+            open(false);
+        });
+        b.addEventListener('pointerenter', () => tell(s));
+        // Only keyboard focus glides the tile to the middle (Tom, 2026-11-25).
+        // A glide under a press moves the tile from under the pointer, and the click misses.
+        b.addEventListener('focus', () => { tell(s); if (b.matches(':focus-visible'))
+            centre(b); });
+        b.addEventListener('pointerleave', () => tell());
+        // The head stacks the tile and, for a parent, its pips under the name.
+        const head = h('div', 'sgt-head');
+        head.append(b);
+        entry.append(head);
+        host.append(entry);
+        const tile: TileRef = { b, s, g, depth };
+        btns.push(tile);
+        focusables.push({ ...tile, kind: 'tile' });
+
+        if (!s.children?.length)
+            return;
+        const expand = /** @type {HTMLButtonElement} */ h('button', 'sgt-expand') as HTMLButtonElement;
+        expand.type = 'button';
+        expand.setAttribute('aria-expanded', 'false');
+        expand.setAttribute('aria-label', `Show children of ${s.label}`);
+        expand.title = `Show children of ${s.label}`;
+        // One pip per child, in a row under the name; pressing the pips opens the children.
+        // Past six children, six pips and a plus (Tom, 2026-12-08: 'if more than 6 options add 6 pips and a +').
+        const PIPS = 6, more = s.children.length > PIPS;
+        expand.innerHTML = s.children.slice(0, PIPS).map(() => '<i class="sgt-pip" aria-hidden="true"></i>').join('') + (more ? '<i class="sgt-pip-more" aria-hidden="true">+</i>' : '');
+        const childrenId = `sgt-children-${++nextChildrenId}`;
+        expand.setAttribute('aria-controls', childrenId);
+        expand.addEventListener('click', () => {
+            if (expanded.get(depth) === s.value) {
+                for (const d of [...expanded.keys()]) if (d >= depth) expanded.delete(d);
+            }
+            else {
+                for (const d of [...expanded.keys()]) if (d >= depth) expanded.delete(d);
+                expanded.set(depth, s.value);
+            }
+            applyExpansion();
+            measure();
+            edges();
+            if (expanded.get(depth) === s.value)
+                landChildren(children);
+        });
+        expand.addEventListener('pointerenter', () => tell(s));
+        expand.addEventListener('focus', () => { tell(s); if (expand.matches(':focus-visible'))
+            centre(expand); });
+        expand.addEventListener('pointerleave', () => tell());
+        head.append(expand);
+        focusables.push({ b: expand, s, g, depth, kind: 'expand', parent: b });
+        const children = h('div', 'sgt-children');
+        // The band's flash box, as the bar's and the sheets' (`sg-box`).
+        children.append(h('i', 'sgt-box'));
+        children.id = childrenId;
+        children.hidden = true;
+        children.setAttribute('role', 'group');
+        children.setAttribute('aria-label', `Children of ${s.label}`);
+        entry.append(children);
+        parents.push({ s, b, expand, children, depth });
+        for (const child of s.children)
+            renderItem(child, children, g, depth + 1);
+    }
+
     for (const s of o.items) {
         // A group is a stretch of the ribbon, its name over its first tile.
         if (!row || s.group !== group) {
@@ -107,43 +216,67 @@ export function makeTray(o: {
             seg.append(row);
             ladder.append(seg);
         }
-        const b = /** @type {HTMLButtonElement} */ h('button', 'sgt-tile') as HTMLButtonElement;
-        b.type = 'button';
-        b.dataset.value = s.value;
-        if (s.colour)
-            b.style.setProperty('--c', s.colour);
-        if (s.size != null)
-            b.style.setProperty('--f', s.size.toFixed(3));
-        const well = h('span', 'sgt-well');
-        if (typeof s.preview === 'string')
-            well.innerHTML = s.preview;
-        else if (s.preview)
-            well.append(s.preview);
-        // A non-breaking hyphen keeps a name such as Cygnus X-1 whole.
-        b.append(well, h('span', 'sgt-name', s.label.replace(/-/g, '‑')));
-        b.setAttribute('aria-label', s.aria || s.label);
-        b.addEventListener('click', async (e) => {
-            // A drag that ends on a tile is not a pick.
-            if (dragged) {
-                e.preventDefault();
-                return;
-            }
-            o.onPick(s.value, b);
-            sync();
-            if (!RM.matches)
-                await fr(2);
-            open(false);
-        });
-        b.addEventListener('pointerenter', () => tell(s));
-        // Only keyboard focus glides the tile to the middle (Tom, 2026-11-25).
-        // A glide under a press moves the tile from under the pointer, and the click misses.
-        b.addEventListener('focus', () => { tell(s); if (b.matches(':focus-visible'))
-            centre(b); });
-        b.addEventListener('pointerleave', () => tell());
-        row.append(b);
-        btns.push({ b, s, g: gi });
+        renderItem(s, row, gi);
     }
-    const byValue = new Map(o.items.map(s => [s.value, s]));
+    const byValue = new Map<string, TrayItem>();
+    const indexItems = (items: TrayItem[]) => { for (const s of items) { byValue.set(s.value, s); if (s.children) indexItems(s.children); } };
+    indexItems(o.items);
+    function parentPath(items: TrayItem[], value: string, path: TrayItem[] = []): TrayItem[] | null {
+        for (const s of items) {
+            if (s.value === value)
+                return path;
+            if (s.children) {
+                const found = parentPath(s.children, value, [...path, s]);
+                if (found)
+                    return found;
+            }
+        }
+        return null;
+    }
+    function syncSelectedPath() {
+        const path = parentPath(o.items, o.get());
+        if (path?.length) {
+            expanded = new Map(path.map((s, depth) => [depth, s.value]));
+        }
+    }
+    function applyExpansion() {
+        for (const p of parents) {
+            const isOpen = expanded.get(p.depth) === p.s.value;
+            if (!isOpen && p.children.contains(document.activeElement))
+                p.expand.focus({ preventScroll: true });
+            p.children.hidden = !isOpen;
+            // A shut band drops any beat in flight.
+            if (!isOpen && p.children.classList.contains('is-boxed')) {
+                landRun.set(p.children, (landRun.get(p.children) ?? 0) + 1);
+                p.children.classList.remove('is-boxed');
+                p.children.style.transform = '';
+                p.children.querySelector<HTMLElement>(':scope > .sgt-box')?.style.setProperty('--sg-split', '50%');
+            }
+            p.expand.setAttribute('aria-expanded', String(isOpen));
+            const selectedChild = p.s.children?.some(s => s.value === o.get()) ?? false;
+            p.expand.setAttribute('aria-label', `${isOpen ? 'Hide' : 'Show'} children of ${p.s.label}${selectedChild && !isOpen ? `; ${byValue.get(o.get())?.label} is selected` : ''}`);
+            p.expand.title = `${isOpen ? 'Hide' : 'Show'} children of ${p.s.label}`;
+            p.b.classList.toggle('sgt-tile--has-current-child', selectedChild);
+        }
+    }
+    // The children's band lands as a sheet does, frame by frame at UI_FPS:
+    // the white box grows out of the pips, holds, then parts from the middle.
+    const landRun = new WeakMap<HTMLElement, number>();
+    async function landChildren(band: HTMLElement) {
+        if (RM.matches)
+            return;
+        const me = (landRun.get(band) ?? 0) + 1;
+        landRun.set(band, me);
+        const box = band.querySelector<HTMLElement>(':scope > .sgt-box');
+        for (const [split, sx] of [[0, 0.06], [0, 1], [0, 1], [16, 1], [34, 1], [50, 1]]) {
+            if (landRun.get(band) !== me)
+                return;
+            box?.style.setProperty('--sg-split', `${split}%`);
+            band.classList.toggle('is-boxed', split < 50);
+            band.style.transform = sx === 1 ? '' : `scaleX(${sx})`;
+            await fr(1);
+        }
+    }
     // The heading names the pointed, focused or current tile.
     function tell(/** @type {TrayItem} */ s: TrayItem | undefined = undefined) {
         const cur = s || byValue.get(o.get());
@@ -156,6 +289,8 @@ export function makeTray(o: {
     function sync() {
         for (const { b, s } of btns)
             b.setAttribute('aria-pressed', String(s.value === o.get()));
+        syncSelectedPath();
+        applyExpansion();
         if (!el.contains(document.activeElement))
             tell();
     }
@@ -171,10 +306,12 @@ export function makeTray(o: {
     const maxPos = () => Math.max(0, ladder.scrollWidth - ladder.clientWidth);
     const clampPos = (/** @type {number} */ x: number) => Math.max(0, Math.min(maxPos(), x));
     function setPos(/** @type {number} */ x: number) { pos = clampPos(x); ladder.scrollLeft = pos; }
+    const visibleTiles = () => btns.filter(({ b }) => !b.closest('[hidden]'));
+    const visibleFocusables = () => focusables.filter(({ b }) => !b.closest('[hidden]'));
     // Each tile's centre as a scroll position, so a move can settle on one.
     function measure() {
         const l = ladder.getBoundingClientRect();
-        centres = btns.map(({ b }) => { const r = b.getBoundingClientRect(); return clampPos(ladder.scrollLeft + r.left + r.width / 2 - l.left - l.width / 2); });
+        centres = visibleTiles().map(({ b }) => { const r = b.getBoundingClientRect(); return clampPos(ladder.scrollLeft + r.left + r.width / 2 - l.left - l.width / 2); });
     }
     const nearest = (/** @type {number} */ x: number) => centres.reduce((a, c) => Math.abs(c - x) < Math.abs(a - x) ? c : a, centres[0] ?? x);
     function stop() { cancelAnimationFrame(anim); anim = 0; goal = null; vel = 0; }
@@ -321,6 +458,12 @@ export function makeTray(o: {
             o.layer.append(glass, el);
     }
     let closedAt = 0, run = 0;
+    // One frame of the tray's beat: its box split and its height, from the ribbon's foot.
+    const sheetFrame = (split: number, sy: number) => {
+        sheetFlash.style.setProperty('--sg-split', `${split}%`);
+        el.classList.toggle('is-boxed', split < 50);
+        el.style.transform = sy === 1 ? '' : `scaleY(${sy})`;
+    };
     async function open(/** @type {boolean} */ on: boolean) {
         if (on === !el.hidden)
             return;
@@ -334,9 +477,8 @@ export function makeTray(o: {
             glass.style.height = `${Math.round(foot - top + 70)}px`;
             glass.dataset.on = '';
             el.classList.remove('is-closing');
-            el.classList.toggle('is-landing', !RM.matches);
             // The ribbon opens with the current tile at its middle.
-            const cur = btns.find(x => x.s.value === o.get())?.b;
+            const cur = visibleTiles().find(x => x.s.value === o.get())?.b;
             measure();
             if (cur) {
                 centre(cur, false);
@@ -344,23 +486,35 @@ export function makeTray(o: {
             }
             edges();
             o.onOpen?.(true);
-            if (!RM.matches) {
-                await fr(5);
-                if (me === run)
-                    el.classList.remove('is-landing');
-            }
+            // It lands as a Signal sheet does: a sliver, the full box, then the box parts.
+            if (!RM.matches)
+                for (const [split, sy] of SHEET_OPEN) {
+                    if (me !== run)
+                        return;
+                    sheetFrame(split, sy);
+                    await fr(1);
+                }
+            if (me === run)
+                sheetFrame(50, 1);
         }
         else {
             stop();
             closedAt = performance.now();
             const inside = el.contains(document.activeElement);
             delete glass.dataset.on;
+            // It shuts as a Signal sheet does: the box fills and folds to a line.
             if (!RM.matches) {
                 el.classList.add('is-closing');
-                await fr(2);
+                for (const [split, sy] of SHEET_CLOSE) {
+                    if (me !== run)
+                        return;
+                    sheetFrame(split, sy);
+                    await fr(1);
+                }
                 if (me !== run)
                     return;
                 el.classList.remove('is-closing');
+                sheetFrame(50, 1);
             }
             el.hidden = true;
             if (inside)
@@ -378,13 +532,17 @@ export function makeTray(o: {
     addEventListener('keydown', e => {
         if (el.hidden)
             return;
-        const f = btns.findIndex(x => x.b === document.activeElement);
-        const at = f >= 0 ? f : Math.max(0, btns.findIndex(x => x.s.value === o.get()));
+        const items = visibleFocusables();
+        if (!items.length)
+            return;
+        const f = items.findIndex(x => x.b === document.activeElement);
+        const current = items.findIndex(x => x.kind === 'tile' && x.s.value === o.get());
+        const at = f >= 0 ? f : Math.max(0, current);
         // The key moves focus and glides the tile to the middle; it does not wait on a focus event.
-        const to = (/** @type {typeof btns[number]} */ x: typeof btns[number]) => { x.b.focus({ preventScroll: true }); tell(x.s); centre(x.b); };
-        const go = (/** @type {number} */ i: number) => to(btns[Math.max(0, Math.min(btns.length - 1, i))]);
+        const to = (/** @type {typeof focusables[number]} */ x: typeof focusables[number]) => { x.b.focus({ preventScroll: true }); tell(x.s); centre(x.b); };
+        const go = (/** @type {number} */ i: number) => to(items[Math.max(0, Math.min(items.length - 1, i))]);
         const step = /** @type {Record<string, number>} */ ({ ArrowLeft: -1, ArrowRight: 1, '[': -1, ']': 1 } as Record<string, number>)[e.key];
-        const g = btns[at].g, first = (/** @type {number} */ gi: number) => btns.findIndex(x => x.g === gi);
+        const g = items[at].g, first = (/** @type {number} */ gi: number) => items.findIndex(x => x.g === gi);
         if (e.key === 'Escape' || (closeKey && e.key.toLowerCase() === closeKey)) {
             e.preventDefault();
             open(false);
@@ -399,13 +557,13 @@ export function makeTray(o: {
         }
         else if (e.key === 'ArrowDown') {
             e.preventDefault();
-            const i = btns.findIndex(x => x.g > g);
+            const i = items.findIndex(x => x.g > g);
             if (i >= 0)
                 go(i);
         }
         else if (e.key === 'Home' || e.key === 'End') {
             e.preventDefault();
-            go(e.key === 'Home' ? 0 : btns.length - 1);
+            go(e.key === 'Home' ? 0 : items.length - 1);
         }
         else if (e.key === 'Tab') {
             e.preventDefault();
@@ -414,8 +572,8 @@ export function makeTray(o: {
         else if (/^[a-z0-9]$/i.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) {
             e.preventDefault();
             const k = e.key.toLowerCase();
-            for (let n = 1; n <= btns.length; n++) {
-                const x = btns[(at + n) % btns.length];
+            for (let n = 1; n <= items.length; n++) {
+                const x = items[(at + n) % items.length];
                 if (x.s.label.toLowerCase().startsWith(k)) {
                     to(x);
                     break;

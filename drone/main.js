@@ -57,7 +57,8 @@ const ui = initPage({ id: 'drone', signal: true, bar: {
   ], onPick: v => act.mode(v) },
   actions: [
     { verb: 'view', label: 'View', key: 'V', onPress: () => act.cycle() },
-    { verb: 'reset', key: 'R', onPress: () => act.reset() }
+    // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
+    { verb: 'reset', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => act.reset() }
   ],
   slider: { label: 'Wind', min: 0, max: 1, step: .01, value: reduced() ? 0 : .4, onInput: v => act.wind(v) },
   settings: [
@@ -677,7 +678,17 @@ act.cycle = () => {
   const row = ui?.setting('view');
   if (row) row.set(next, true); else setView(next);
 };
-act.reset = () => { sim.reset(0, 0, START_YAW); crashedAt = 0; place(); snapCam(); wake(); };
+act.reset = () => { sim.reset(0, 0, START_YAW); crashedAt = 0; place(); snapCam(); syncReset(); wake(); };
+// Reset shows once the drone arms, flies or rests away from its pad.
+let resetOn = null;
+function syncReset() {
+  const on = S.armed || !S.landed || Math.hypot(S.p[0], S.p[2]) > 0.3;
+  if (on === resetOn) return;
+  resetOn = on;
+  const a = ui.action('reset');
+  if (a) a.hidden = !on;
+}
+syncReset();
 act.wind = v => { FLIGHT.wind = v * 8; S.windOn = v > .01; remember('wind', v); wake(); };
 {
   const m0 = recall('mode'), w0 = recall('wind'), d0 = +recall('dist');
@@ -777,6 +788,7 @@ function frame(now) {
     else renderer.render(scene, camera);
   }
   if (first) { first = false; canvas.classList.add('on'); mark('first-frame'); }
+  syncReset();
   // Asleep: on the ground, disarmed and untouched for 30 s.
   const busy = S.armed || !S.landed || input.busy() || rotorSound.on || wash.alive;
   idle = busy ? 0 : idle + dt;

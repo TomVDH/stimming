@@ -42,13 +42,13 @@ export function inspectBar(spec: BarSpec, currentLabel: (verb: string) => string
         ...(a.tray ? { options: optionsOf(a.tray.options) } : {}),
     });
     if (spec.slider) index.push({ kind: 'slider', id: 'main', location: 'settings', label: spec.slider.label });
-    for (const row of spec.settings || []) index.push({
+    for (const row of [...(spec.settings || []), ...(spec.performance || [])]) index.push({
         kind: 'setting', id: row.id, location: 'settings', label: row.label, control: row.type,
         ...(row.group ? { group: row.group } : {}),
         ...(row.type === 'choice' ? { options: optionsOf(row.options) } : {}),
     });
     if (soundVisible) index.push({ kind: 'system', id: 'sound', location: 'system', label: 'Sound' });
-    if (spec.settings?.length || spec.quality || spec.reset || spec.slider)
+    if (spec.settings?.length || spec.performance?.length || spec.quality || spec.reset || spec.slider)
         index.push({ kind: 'system', id: 'settings', location: 'system', label: 'Settings' });
     if (spec.quality) index.push({
         kind: 'system', id: 'quality', location: 'system', label: 'Quality', control: 'choice',

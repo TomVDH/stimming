@@ -126,7 +126,7 @@ const ui = initPage({ id: 'windmap', bar: {
     { type: 'choice', id: 'count', group: 'Lines', label: 'Particles', value: opts.count, options: COUNT_OPTS, persist: true, onPick: v => setCount(v) },
     { type: 'choice', id: 'trail', group: 'Lines', label: 'Trails', value: opts.trail, options: [{ value: 'short', label: 'Short' }, { value: 'long', label: 'Long' }], persist: true, onPick: v => { opts.trail = v; wake(); } },
     { type: 'choice', id: 'hemi', group: 'Chart', label: 'Hemisphere', value: opts.hemi, options: [{ value: 'north', label: 'North' }, { value: 'south', label: 'South' }], persist: true, onPick: v => { opts.hemi = v; wake(); } },
-    { type: 'toggle', id: 'marks', group: 'Chart', label: 'H and L marks', value: opts.marks, persist: true, onToggle: on => { opts.marks = on; render(); wake(); } },
+    { type: 'toggle', id: 'marks', group: 'Chart', label: 'Pressure', value: opts.marks, persist: true, onToggle: on => { opts.marks = on; render(); wake(); } },
   ],
   quality: true,
   keys: [['drag', 'spin a storm'], ['click', 'add a gust'], ['hold', 'add a high'], ['space', 'add a cyclone']],

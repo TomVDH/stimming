@@ -70,11 +70,12 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 | File | Role |
 |---|---|
-| `index.html` | The page |
-| `main.js` | Bar, pointer, Flick and Still, frame loop, slow-frame step, life cycle |
-| `sim.js` | The torsion chain, no imports: angles, spins, the hand, flicks, the clamp, damping, events |
-| `scene.js` | three.js: bench, rail, posts, clamp, instanced rods and weights, the twisted wire ribbon, lamp and beam haze, post, picking |
-| `sound.js` | The swish of the moving rods, rod rings, whips, finger ticks, the clamp knock |
+| `index.html` | The page; loads `./dist/main.js` |
+| `src/main.ts` | Bar, pointer, Flick and Still, frame loop, slow-frame step, life cycle |
+| `src/sim.ts` | The torsion chain, no imports: angles, spins, the hand, flicks, the clamp, damping, events |
+| `src/scene.ts` | three.js: bench, rail, posts, clamp, instanced rods and weights, the twisted wire ribbon, lamp and beam haze, post, picking |
+| `src/sound.ts` | The swish of the moving rods, rod rings, whips, finger ticks, the clamp knock |
+| `tsconfig.json` | Strict TypeScript config |
 
 ## How it works
 

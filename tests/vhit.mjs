@@ -1,8 +1,8 @@
-// A JS port of traffic.js's vHit() for the mesh tests.
+// A JS port of tornado/src/traffic.ts's vHit() for the mesh tests.
 // It returns the nearest part and its distance.
 // gPxW is 0 here: rods and capsules keep their own radius.
-import { HULLS, BOXES, ARCH, WHEELS, RODS, CUPS, DISH } from '../tornado/vshape.js';
-import { hullPlanes } from '../tornado/vmesh.js';
+import { HULLS, BOXES, ARCH, WHEELS, RODS, CUPS, DISH } from '../tornado/src/vshape.ts';
+import { hullPlanes } from '../tornado/src/vmesh.ts';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

@@ -12,6 +12,8 @@ choice?: ChoiceSpec;
 actions?: ActionSpec[];
 slider?: SliderSpec;
 settings?: SettingRow[];
+    // Rows that trade looks for speed: a collapsible Performance group in Settings (Tom, 2026-12-07).
+    performance?: SettingRow[];
 dev?: SettingRow[];
 keys?: KeyEntry[];
 help?: KeyEntry[];
@@ -52,6 +54,8 @@ tray?: {
 onPress?: () => void;
 onDown?: () => void;
 onUp?: () => void;
+// A press of 500 ms; a plain action only.
+onLong?: () => void;
 }
 export interface SliderSpec {
 label: string;

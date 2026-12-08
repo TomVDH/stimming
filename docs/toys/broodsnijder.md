@@ -24,7 +24,7 @@ The pleasure is the lever, the shake of the blades and the fan of slices.
 ## Rules
 
 - A new bread is one entry in `BREADS`, one in `LOOKS`, and its id in `ORDER`. Its finish is a branch in `fanOut()`.
-- The machine keeps its working layout: the deck height, the blade plane at z = 0, the lever pivot. `main.js` reads them.
+- The machine keeps its working layout: the deck height, the blade plane at z = 0, the lever pivot. `src/main.ts` reads them.
 - Words on the stage: only the freeze-frame cards. Tom, 2026-11-29: "Words are fine"; "We would have japanese on there that says BREAD PLACED -- BREAD SLICED".
 - No sound layer until Tom names one.
 - Broodautomaat (`bread/`) is a different toy. Do not change it from here.
@@ -42,9 +42,9 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | Stage | Holds | State |
 |---|---|---|
 | 1 | MVP: one loaf, the loop | Built |
-| 2 | The machine modelled in full (`machine.js`) | Built; Tom judges it |
+| 2 | The machine modelled in full (`src/machine.ts`) | Built; Tom judges it |
 | 3 | Camera cuts for the slicing, with film bars | Built; Tom judges it |
-| 4 | The bag creased: a kraft bag with gussets and folds (`bag.js`). Tom: "let's crease the bag" | Built; Tom judges it |
+| 4 | The bag creased: a kraft bag with gussets and folds (`src/bag.ts`). Tom: "let's crease the bag" | Built; Tom judges it |
 | 5 | The bread model tuned: smooth skin, round heels, a baked crust with a split and flour, finer crumb with relief | Built; Tom judges it |
 | 6 | Long, dramatic bread cuts, anime inspired: the slash finish. Tom: "really length and dramatic bread cuts -- some anime inspired" | Built; Tom judges it |
 | 7 | Stone rye, the second bread: three pulls, sparks, the slab finish. Tom: "You pick one" | Built; Tom judges it |
@@ -52,7 +52,7 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 | 9 | Lava loaf, the fourth bread and the first dangerous one: embers, red-hot blades, the eruption finish. Tom: "Yes, a dangerous one" | Built; Tom judges it |
 | 10 | The quiet loaf, the fifth bread and the first strange one: it squirms, opens, and two eyes stare. Tom: "Yes, a strange one" | Built; Tom judges it |
 | 11 | The party loaf, the sixth bread and the zany one: confetti, a wave along the slices, a pop. Tom: "Another bread" | Built; Tom judges it |
-| 12 | Film finish for the cut shots: 24 fps, ACES output, Star Chart grain (`film.js`). Frame blend built, then taken off on Tom's word. | Built |
+| 12 | Film finish for the cut shots: 24 fps, ACES output, Star Chart grain (`src/film.ts`). Frame blend built, then taken off on Tom's word. | Built |
 | 13 | Tin loaf: it flies into its spot over a coloured ground with speed lines | Built; Tom judges it |
 | 14 | Tin loaf: takes in the style of a yakuza brawler game: two freeze-frame cards in Japanese, a stare-down | Built; Tom judges it |
 | 14b | An ultra fisheye lens: in the film output, used by the trail shot | Built; Tom judges it |
@@ -60,7 +60,7 @@ The brief asks for real materials: enamel, steel blades, crust and crumb, crumbs
 
 > [!note] Breads and cuts
 > Tom, 2026-11-29: "Every time we do bread (we will have different special types of bread, including zany, dangerous en very strange ones) -- depending on the type of bread -- the cut changes".
-> The code holds this as `BREADS` in `main.js`: each bread names its finish and its gates. `LOOKS` in `loaf.js` holds each bread's palette, holes and dome.
+> The code holds this as `BREADS` in `src/main.ts`: each bread names its finish and its gates. `LOOKS` in `src/loaf.ts` holds each bread's palette, holes and dome.
 > The loaves come in turn (`ORDER`): tin, rye, baguette, lava, eye, party. `?bread=<id>` starts on that loaf.
 
 | Bread | Look | Cut | Finish |
@@ -166,7 +166,7 @@ The pick is random, never the same twice in a row. Settings has a Loaf arrival r
 | 9 | Skid | 19 | Jelly | 29 | Lift down |
 | 10 | Three hops | 20 | Blink in | 30 | Flour burst |
 
-Each is one row in `arrivals.js`: a name, a time and a function that poses the loaf for a moment in time through a small stage hand (place, turn, size, stretch, show, per-slice offsets, one-time effects). A new arrival is one more row.
+Each is one row in `src/arrivals.ts`: a name, a time and a function that poses the loaf for a moment in time through a small stage hand (place, turn, size, stretch, show, per-slice offsets, one-time effects). A new arrival is one more row.
 
 ### Fifteen breads
 
@@ -178,7 +178,7 @@ State on 2026-11-30, after "lets have 15 min for each". Every type with a Dev ro
 
 | Stage (Dev row) | Total | Cuts |
 |---|---|---|
-| Spawn cut | 30 | The 30 arrivals in `arrivals.js` |
+| Spawn cut | 30 | The 30 arrivals in `src/arrivals.ts` |
 | Put on bread cut | 15 | Plain hop, Toss, Shove, Hook, Blink; the arrivals of Anime, Orbit, Western, Saucer, 8-bit, Claw, Risen, Magic, Ring, Pigeons |
 | Cutting cut | 15 | Low, Face, Macro, Push, Side, Blade line, Grip, Crumb rain, Barcode, Dutch, Crane, Nose ride, Rail, Wire macro, Circle |
 | After cut cut | 27 | 17 regular: Classic, Toaster, Stack, Slabs, Katana, Eruption, Stare, Wave, Crack, Wobble, Pop, Haunt, Mint, Unwind, Sprout, Wring, Snap. 10 special: Slash, Drift, Draw, Abduct, Coins, Grab, Climb, Sawn, Pin, Peck |
@@ -200,7 +200,7 @@ Tom, 2026-11-30: "More cuts per bread". A bread can hold several cuts of its own
 Tom, 2026-11-29: "The anime cut is a special cut that triggers randomly or with a particular sequence -- we'd wanna have a selection of cuts that are a bit on the nose for the type of bread -- and a couple of SPECIAL extra dramatic ones that trigger at relative frequency".
 
 - **Regular cut:** each bread has its own, tied to what the bread is (the table above). The tin loaf's is the plain one: the slices slide out and fan.
-- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `main.js` holds them, each with a `weight`. Ten exist: `pigeons` (see its section), `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit`, `western`, `ufo`, `bit`, `claw`, `risen`, `magic` and `ring` (below). `?special=<id>` gives every loaf that one.
+- **Special:** an extra dramatic cut that any loaf can get. `SPECIALS` in `src/main.ts` holds them, each with a `weight`. Ten exist: `pigeons` (see its section), `anime` (the fly-in, the stare-down, the two cards, the restless camera, the slash finish), `orbit`, `western`, `ufo`, `bit`, `claw`, `risen`, `magic` and `ring` (below). `?special=<id>` gives every loaf that one.
 - **When:** the roll happens when a loaf is laid in. A special plays if the knock armed one, or by chance: one loaf in five (`SPECIAL_RATE`).
 - **The knock:** three quick taps on the lever knob, with the lever up, arm a special for the next loaf. A twinkle on the knob says it took.
 - **Settings, Special cuts:** Sometimes (the chance), Always, or Never. Stored.
@@ -289,7 +289,7 @@ No card. The smoke, the cards and the grave's earth all come from one helper, `p
 
 ### The risen special
 
-The whole special is by moonlight: `uTint` in `film.js`, a cool blue cast.
+The whole special is by moonlight: `uTint` in `src/film.ts`, a cool blue cast.
 
 | Beat | Time | Shows |
 |---|---|---|
@@ -313,7 +313,7 @@ No card.
 
 ### The 8-bit special
 
-The whole special is in fat pixels: `uPix` in `film.js` gives each block of five CSS pixels one colour, cuts the palette to five steps a channel with a light dither, and drops the grain. It plays at 12 pictures a second.
+The whole special is in fat pixels: `uPix` in `src/film.ts` gives each block of five CSS pixels one colour, cuts the palette to five steps a channel with a light dither, and drops the grain. It plays at 12 pictures a second.
 
 | Beat | Time | Shows |
 |---|---|---|
@@ -345,7 +345,7 @@ The blocks, the coins and the hop are generic to old platform games; no game's a
 | The cut | as usual | The stare-down plays as the lever comes down |
 | Draw finish | about 9 s | The loaf stands a long time. One jolt and a puff of crumbs, and still it stands. Then it goes down slowly, slice by slice. |
 
-The whole special is in sepia: `uSepia` in `film.js`, brown film stock with dark edges.
+The whole special is in sepia: `uSepia` in `src/film.ts`, brown film stock with dark edges.
 
 ### The orbit special
 
@@ -376,7 +376,7 @@ When a loaf with the anime special is laid in, the machine, counter and bag hide
 | `trail` | 1.15 s | Tom: "a fish eye trailing shot of the bread (the mm lowers as the shot nears its conclusion) and then the regular drop in shot". The loaf comes from high behind the machine, the side where it is laid (Tom: "bread needs to fly in from behind machine where it ought to be placed"). The camera rides behind it as it flies nose first to the cradle, gaining speed. The lens goes from 70 to 138 degrees and the fisheye bulge from 0.3 to full, under radial speed lines. |
 | `slam` | 0.26 s, then the card | From behind the cradle: the loaf comes down out of the twinkle's corner, fast, and lands. The frame jolts, crumbs fly. |
 
-The fisheye is `uFish` in `film.js`: the picture is read at tan(r a) / tan(a) from its centre, so the middle swells and the edges crowd in.
+The fisheye is `uFish` in `src/film.ts`: the picture is read at tan(r a) / tan(a) from its centre, so the middle swells and the edges crowd in.
 The ground is one plane fixed to the camera, with a streak texture that scrolls. The twinkle is drawn on the flat effects canvas, inside the film bars.
 A bread asks for the fly-in with `flyIn` in `BREADS`. With Camera cuts off, or reduced motion, the loaf hops in as before.
 
@@ -393,7 +393,7 @@ The freeze frame is far grainier and harder (Tom: "more grain and filter in the 
 The grain holds still for the whole freeze, on both cards (Tom: "the grain pauses during the freeze frames -- also for the initial throw into position cut"); the camera holds too.
 The English line is plain heavy capitals with no box and no bars (Tom: "the shutterboard english display in the freeze cuts suck").
 The card is a DOM element over the canvas. Its slam moves in six steps at 24 a second, as the picture does (Tom: "on screen text is also at 24fps"). The Japanese uses system faces only; no font is downloaded.
-The freeze grade is `uMono` in `film.js`. A bread asks for the cards with `cards`, and for the stare-down with `stare`, in `BREADS`.
+The freeze grade is `uMono` in `src/film.ts`. A bread asks for the cards with `cards`, and for the stare-down with `stare`, in `BREADS`.
 
 ### The restless camera (the anime special)
 
@@ -405,7 +405,7 @@ The fly takes get three times the amount. A freeze frame stops all of it.
 
 Tom, 2026-11-29: "allow us to open the bread machine tray -- out of it come all sort of crumbs (look at chladni plate sand shader)".
 The drawer in the front of the cabinet slides out. In it lies a lumpy bed of grains from every bread: cream crumb, golden and dark crust, rye, seeds, pink icing, basalt, a few embers that glow, and sprinkles of any colour.
-The grains take the look of the Chladni plate's sand: tiny round points, a few tones with a brightness spread, lit by the lamp, each with one facet that can catch it. The shader is a local port in `tray.js`, as a three.js points material; the Chladni toy's own code is not shared.
+The grains take the look of the Chladni plate's sand: tiny round points, a few tones with a brightness spread, lit by the lamp, each with one facet that can catch it. The shader is a local port in `src/tray.ts`, as a three.js points material; the Chladni toy's own code is not shared.
 The loaf now waits front right, so the drawer is clear to tap.
 
 ### The film finish
@@ -416,7 +416,7 @@ Every cut shot plays as film. The wide shot stays a plain render.
 |---|---|
 | Rate | 24 pictures a second |
 | Motion blur | On by default; a Settings row turns it off (stored). The shutter is open for the last half of each picture: the move in that time is drawn in sub-steps (four per screen frame) and the picture is their mean, so fast things smear and still things stay sharp. Off in the 8-bit special, in a freeze frame and with reduced motion. Tom, 2026-11-30: "lets have motion blur in the cuts as well". Built; Tom judges it. |
-| Blend | None between pictures. Tom, 2026-11-29: "take off the frame blending -- it's looking kind of weird". The keep code stays in `film.js`, switched off; the sum now carries the motion blur. |
+| Blend | None between pictures. Tom, 2026-11-29: "take off the frame blending -- it's looking kind of weird". The keep code stays in `src/film.ts`, switched off; the sum now carries the motion blur. |
 | Motion blur | None, since it came from the blend. A blur with no ghost images needs its own step. |
 | Output | Vignette, the ACES tone map, display colour, grain |
 | Grain | Star Chart's (Tom: "same as in star chart grain"): even gaussian noise, one CSS pixel per grain, a new field 24 times a second, strength 0.0162. A local copy of the shader lines from `starchart/render.js`. |
@@ -466,6 +466,7 @@ Bar: v3 over v2, from one `bar` spec.
 | Key strip | drag: loaf in. pull: slice. tap: bag. space: next. |
 | Settings | Loaf arrival: Random, or one of thirty (stored). Animation: Auto, seventeen cuts, ten specials (stored). Special cuts: Sometimes, Always, Never (stored; it applies on Auto). Motion blur (stored). Camera cuts (stored), Quality, Reset |
 | Dev (`?dev`) | Cuts: one row per stage of the loop, each Auto or one named cut, and a Play button. Camera: turn, height, distance, lens. |
+| Review (`?review`) | A drawer on the right with every cut, a mark and a note per cut. See "The review drawer" below. |
 
 Tom, 2026-11-30: "can we get dev mode here to test all cuts -- spawn cut, put on bread cut, cutting cut, after cut cut, before bag cut, and put in bag cut". The picks are not stored; a reload sets them to Auto.
 
@@ -482,6 +483,20 @@ Tom, 2026-11-30: "can we get dev mode here to test all cuts -- spawn cut, put on
 | Play the reel | | Plays every cut of that type in turn, each in a loop that runs as far as its own stage and no further. A small line in the stage's top left names the cut, as in "After cut cut 4/27 · Slabs". The other rows keep their picks. Reset stops it. Tom, 2026-11-30: "ensure us being able to play all cuts per cut type". |
 
 A special arrival brings its own look (the 8-bit pixels, the western sepia). If After cut names a special's finish, that special takes over once the loaf is in the cradle; if it names a regular cut, the look goes back to plain there.
+
+### The review drawer
+
+Tom, 2026-12-06: "an elegant way for me to review all the cuts and ensure they can easily be fixed and refined". He picked notes ("Note it, you fix") and a drawer in the toy ("Drawer in the toy"). Built; Tom: "Good, commit". Code: `src/review.ts` (the drawer), `reviewPlay()` and `reviewGroups()` in `src/main.ts` (the play). Plan: `docs/plans/broodsnijder.md`, WP11.
+
+| Part | Does |
+|---|---|
+| Open | `?review` on the toy URL. A 300 px panel on the right; the picture narrows. |
+| List | 134 cuts in seven groups that fold: Spawn 30, Put on bread 15, Cutting 19, After cut 27, Before bag 19, Put in bag 19, Wrap and clip 5. A gold star marks the 36 cuts that belong to a special (Tom: "mark special / high fi cuts with a star"). A dot shows the mark: green good, amber fix, red drop, blue fixed (look again). |
+| Play | A click plays that one cut: the loop runs with no draw to the start of its stage, then plays the stage in real time. It stops at the end of the stage, holds, and plays three times; then a fresh loaf comes to rest out of sight. A special's own cut plays with its special. The tag in the top left names the cut. The bar's bread plays every cut. |
+| Mark | Good, Fix, Drop and a note line. Keys: G, F, D, R (replay), left and right arrows. Good and Drop go to the next cut with no mark; Fix puts the cursor in the note, and Enter saves. Keys typed in the note go to the note only. |
+| Store | Browser storage, `stimming.broodsnijder.review`: per cut, the mark, the note and the time. Copy gives the Fix and Drop list as text; with no clipboard, it shows the text in a box. |
+| Fix loop | `REVIEW_FIXED` in `src/main.ts` holds each fixed cut with the ISO time of the fix; a Fix mark older than that shows blue. |
+| No play | With reduced motion or camera cuts off, the last line says why. When the site's own Motion choice is the cause, a Full motion button undoes it and loads the page again (Tom: "Yes, add it"). |
 
 
 | Gesture | Does |
@@ -527,15 +542,16 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 146 | The page |
-| `main.js` | 3254 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop |
-| `machine.js` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
-| `film.js` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
-| `arrivals.js` | 71 | Thirty ways for a new loaf to arrive, as one table |
-| `tray.js` | 196 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points A drag through the open drawer stirs the grains (`stir()`): they plough aside and leave a furrow with heaped rims, and a fast stroke throws some out over the board. A tap still shuts the drawer; Reset lays the bed again. Tom, 2026-11-30: "swirl through the crumb tray and make a mess". Built; Tom judges it |
-| `bag.js` | 187 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip. A fine mesh (43 rings of 54 points), smooth shading, crumple from ridged noise and a crease normal map, so no polygon shows (Tom, 2026-11-30: "up res of crinkles and mask out polygons"). `shape(k, lead, len)` makes the paper follow the loaf: slack where the bag is empty, full and flat-sided where the loaf is, a ridge and a changing crinkle at the loaf's front end (Tom, 2026-11-30: "can the bag crinkle pls follow the collision of the bread going in"). Built; Tom judges it |
-| `board.js` | 107 | The board the machine stands on: a butcher block of oiled beech, 3.1 by 2.75 m, 6 cm thick. Its colour, roughness and normal maps are drawn in code (staves, blocks, grain, knots, scuffs); no image file. Its top is y = 0, so every prop stands as before; the dark counter lies 6 cm lower. Tom, 2026-11-30: "a PBR wooden slate the machine sits on". Built; Tom judges it |
-| `finishes.js` | 728 | Every finish: the 17 regular cuts and the 10 special finishes, one function each. `makeFinishes(env)` gets what a finish may touch from `main.js`; `fanOut()` calls one by name. Split out of `main.js` on 2026-11-30 with no change on screen. |
-| `loaf.js` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
+| `src/main.ts` | 3373 | Scene, state, shots and cuts, tweens, crumbs, bag, pointer, frame loop, the dev loop and the review play |
+| `src/review.ts` | 233 | The review drawer (`?review`): the list of cuts, marks, notes, keys, Copy. Loaded only with `?review`. |
+| `src/machine.ts` | 177 | The machine: cabinet, deck, blade frame, comb pusher, lever and link rod, bag shelf |
+| `src/film.ts` | 188 | The film finish for cut shots: 24 pictures a second, ACES output, vignette, Star Chart grain |
+| `src/arrivals.ts` | 71 | Thirty ways for a new loaf to arrive, as one table |
+| `src/tray.ts` | 196 | The crumb tray: the drawer, a bed of 9,000 grains, the spill; grains drawn as lit points A drag through the open drawer stirs the grains (`stir()`): they plough aside and leave a furrow with heaped rims, and a fast stroke throws some out over the board. A tap still shuts the drawer; Reset lays the bed again. Tom, 2026-11-30: "swirl through the crumb tray and make a mess". Built; Tom judges it |
+| `src/bag.ts` | 187 | The paper bag: gussets, creases, a pinked mouth that folds shut; the clip. A fine mesh (43 rings of 54 points), smooth shading, crumple from ridged noise and a crease normal map, so no polygon shows (Tom, 2026-11-30: "up res of crinkles and mask out polygons"). `shape(k, lead, len)` makes the paper follow the loaf: slack where the bag is empty, full and flat-sided where the loaf is, a ridge and a changing crinkle at the loaf's front end (Tom, 2026-11-30: "can the bag crinkle pls follow the collision of the bread going in"). Built; Tom judges it |
+| `src/board.ts` | 107 | The board the machine stands on: a butcher block of oiled beech, 3.1 by 2.75 m, 6 cm thick. Its colour, roughness and normal maps are drawn in code (staves, blocks, grain, knots, scuffs); no image file. Its top is y = 0, so every prop stands as before; the dark counter lies 6 cm lower. Tom, 2026-11-30: "a PBR wooden slate the machine sits on". Built; Tom judges it |
+| `src/finishes.ts` | 728 | Every finish: the 17 regular cuts and the 10 special finishes, one function each. `makeFinishes(env)` gets what a finish may touch from `src/main.ts`; `fanOut()` calls one by name. Split out of `src/main.ts` on 2026-11-30 with no change on screen. |
+| `src/loaf.ts` | 462 | The loaf as 15 slices: its own mesh builder, round heels, crust and crumb maps drawn on canvases |
 
 ## Render pipeline
 
@@ -544,7 +560,7 @@ Local copies of shared code: none.
 | Shadow | 2048 px map | Depth | One warm directional lamp, PCF soft |
 | Scene | Canvas | `MeshStandardMaterial`, ACES tone map | The wide shot: draws all; a `RoomEnvironment` map lights the steel |
 | Film: picture | Half-float target, 4x MSAA | The scene materials | A cut shot, 24 times a second: the scene, linear |
-| Film: show | Canvas | `film.js` OUT | Vignette, ACES, display colour, grain |
+| Film: show | Canvas | `src/film.ts` OUT | Vignette, ACES, display colour, grain |
 
 ### Uniforms
 
@@ -599,10 +615,11 @@ The shell stores Quality.
 
 ## Tests and QA
 
-No test file. `?qa` sets `globalThis.__slicer` (`S`, `next`, `reset`, `run(sec)`, `skip(sec)`, `anim(v)`, `bread(id)`, `arrive(n)`, `raf`, `tweens`); `run` steps and draws by hand when the pane throttles frames, `skip` steps with no draw.
+No test file. `?qa` sets `globalThis.__slicer` (`S`, `next`, `reset`, `run(sec)`, `skip(sec)`, `anim(v)`, `bread(id)`, `arrive(n)`, `raf`, `tweens`, `review.groups()`, `review.play(kind, id, laps)`); `run` steps and draws by hand when the pane throttles frames, `skip` steps with no draw.
 The open work, a recipe per kind of change and the loop check: `docs/plans/broodsnijder.md`.
 Checked on 2026-11-30: 22 full loops (six breads by auto, anime and saucer; tin and rye also by orbit and western), all complete, no errors.
 Checked on 2026-11-29 in the in-app pane at 1008 x 752: the loop by pointer and by Space, Reset, a clean console but for the favicon, zero frame requests at rest.
+Checked on 2026-12-06 under `?review&qa`: all 134 cuts through `__slicer.review.play(kind, id, 1)`, each `'done'` at its stage end and back at rest; a second pick and a reset each stop a play and clear its picks; no errors; `raf` and `tweens` 0 after. Marks, notes and Copy checked by hand.
 Not checked: reduced motion live (the pane cannot emulate it; the code paths are read only), a real device, a visible-pane frame rate.
 
 ## Known issues

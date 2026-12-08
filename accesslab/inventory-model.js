@@ -14,15 +14,11 @@ export const BOOLEAN_META_KEYS = ['sound', 'slate', 'archive'];
 export const ACCESS_GATES = ['auto', 'on', 'off'];
 export const ACCESS_FLASH = ['none', 'soft', 'strobe'];
 export const ACCESS_FLASH_ON = ['input', 'auto'];
-export const ACCESS_PATTERNS = ['none', 'mild', 'strong'];
 export const ACCESS_MOTION = ['none', 'calm', 'strong'];
-export const ACCESS_CONTRAST = ['normal', 'low', 'glare'];
 export const ACCESS_COLOUR = ['none', 'hint', 'needed'];
 export const ACCESS_SOUND = ['none', 'extra', 'needed'];
-export const ACCESS_SOUND_RISK = ['sudden', 'sustained', 'high'];
-export const ACCESS_MOTOR = ['taps', 'hold', 'drag', 'multi', 'keys', 'tilt'];
-export const ACCESS_PACE = ['free', 'timed', 'fast'];
-export const ACCESS_KEYS = ['gate', 'flash', 'flashOn', 'pattern', 'motion', 'contrast', 'colour', 'sound', 'soundRisk', 'motor', 'pace', 'calm'];
+export const ACCESS_MOTOR = ['hold', 'drag', 'keys'];
+export const ACCESS_KEYS = ['gate', 'flash', 'flashOn', 'motion', 'colour', 'sound', 'motor', 'calm'];
 
 /**
  * Normalizes a toy tech object to canonical shape.
@@ -281,14 +277,10 @@ export function normalizeAccess(src, toy = null) {
     gate: String(a.gate || 'auto'),
     flash: String(a.flash || 'none'),
     flashOn: String(a.flashOn || 'input'),
-    pattern: String(a.pattern || 'none'),
     motion: String(a.motion || 'calm'),
-    contrast: String(a.contrast || 'normal'),
     colour: String(a.colour || 'none'),
     sound: String(a.sound || (toy?.sound ? 'extra' : 'none')),
-    soundRisk: Array.isArray(a.soundRisk) ? [...a.soundRisk] : [],
     motor: Array.isArray(a.motor) ? [...a.motor] : [],
-    pace: String(a.pace || 'free'),
     calm: Boolean(a.calm),
   };
 }
@@ -303,7 +295,7 @@ export function accessMarkersEqual(a, b, toy = null) {
   const na = normalizeAccess(a, toy);
   const nb = normalizeAccess(b, toy);
   for (const key of ACCESS_KEYS) {
-    if (key === 'motor' || key === 'soundRisk') {
+    if (key === 'motor') {
       const la = [...(na[key] || [])].sort();
       const lb = [...(nb[key] || [])].sort();
       if (JSON.stringify(la) !== JSON.stringify(lb)) return false;
@@ -333,10 +325,6 @@ export function cleanAccessForToys(src, toy = null, stampChecked = true) {
     calm: norm.calm,
   };
   if (norm.gate !== 'auto') out.gate = norm.gate;
-  if (norm.pattern !== 'none') out.pattern = norm.pattern;
-  if (norm.contrast !== 'normal') out.contrast = norm.contrast;
-  if (norm.soundRisk.length) out.soundRisk = norm.soundRisk;
-  if (norm.pace !== 'free') out.pace = norm.pace;
   if (stampChecked) out.checked = true;
   else if (toy?.access?.checked !== undefined) out.checked = toy.access.checked;
   return out;
@@ -358,12 +346,9 @@ export function validateAccess(id, access, bad) {
     ['gate', ACCESS_GATES],
     ['flash', ACCESS_FLASH],
     ['flashOn', ACCESS_FLASH_ON],
-    ['pattern', ACCESS_PATTERNS],
     ['motion', ACCESS_MOTION],
-    ['contrast', ACCESS_CONTRAST],
     ['colour', ACCESS_COLOUR],
     ['sound', ACCESS_SOUND],
-    ['pace', ACCESS_PACE],
   ]);
   for (const [key, allowed] of enumChecks) {
     if (access[key] !== undefined && !allowed.includes(access[key])) {
@@ -371,7 +356,6 @@ export function validateAccess(id, access, bad) {
     }
   }
   const listChecks = /** @type {[string, string[]][]} */ ([
-    ['soundRisk', ACCESS_SOUND_RISK],
     ['motor', ACCESS_MOTOR],
   ]);
   for (const [key, allowed] of listChecks) {

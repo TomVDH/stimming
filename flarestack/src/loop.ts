@@ -4,10 +4,12 @@ import { state } from './state.ts';
 import { held, qs, renderer } from './setup.ts';
 import { applyDay, camera, clock, scene } from './scene/world.ts';
 import { runSea, stepSea } from './sea/sea.ts';
+import { stepImpact } from './sea/impact.ts';
+import { stepCrest } from './sea/crestspray.ts';
 import { renderClouds } from './scene/sky.ts';
 import { bakeBlast, blast, BLAST_END, stepBlast } from './scene/blast.ts';
 import { stepLightning } from './scene/lightning.ts';
-import { seaWeather } from './sea/sea.ts';
+import { rogueLive, seaWeather } from './sea/sea.ts';
 import { drift } from './view.ts';
 
 // QA can shorten the sleep with ?sleep=<ms>.
@@ -18,7 +20,7 @@ export function setFps(v: number) { frame = 1000 / v; }
 let lastDraw = 0, lastInput = performance.now(), pace = reduced() ? 0 : 1;
 
 export function draw() {
-  try { if (blast.t >= 0) bakeBlast(renderer); applyDay(); runSea(renderer); renderClouds(renderer, camera); } finally { renderer.render(scene, camera); }
+  try { if (blast.t >= 0) bakeBlast(renderer); applyDay(); runSea(renderer); stepImpact(renderer); stepCrest(renderer, camera); renderClouds(renderer, camera); } finally { renderer.render(scene, camera); }
 }
 function loop(now: number) {
   state.raf = 0;
@@ -28,6 +30,8 @@ function loop(now: number) {
   // Ambient motion eases out over 2 s once idle; reduced motion keeps it off.
   // The blast is an event: the loop stays awake until the water fire is out.
   if (blast.t >= 0 && blast.t < BLAST_END) lastInput = now;
+  // So is a rogue wave, until it has passed.
+  if (rogueLive()) lastInput = now;
   const awake = !reduced() && now - lastInput < SLEEP;
   pace = awake ? Math.min(1, pace + dt / 2) : Math.max(0, pace - dt / 2);
   // An hour change in flight keeps the loop awake.

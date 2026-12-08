@@ -1,47 +1,48 @@
-// The site's reduced motion setting.
-// The system's setting always counts. This adds a visitor's own choice, kept in storage.
-// shared/motion-boot.js applies the choice: matchMedia, CSS and the shell's reduced() then all say "reduce".
+// The site's Access switch.
+// On, it opens the pre-play gates and runs the site in reduced motion (Tom, 2026-12-06).
+// The system's reduced motion setting always counts too.
+// shared/motion-boot.js applies it: matchMedia, CSS and the shell's reduced() then all say "reduce".
 import './motion-boot.js';
 import { installUIFrameRate } from './ui-motion.js';
 installUIFrameRate();
 
-const KEY = 'stimming.motion';
+const KEY = 'stimming.access';
 /** @type {(q: string) => MediaQueryList} */
 const real = /** @type {any} */ (window).__stimMotionReal || window.matchMedia.bind(window);
 
-/** True when the visitor chose reduced motion on this site. */
-export const motionChosen = () => { try { return localStorage.getItem(KEY) === 'reduce'; } catch { return false; } };
+/** True when the visitor turned on the Access switch. */
+export const motionChosen = () => { try { return localStorage.getItem(KEY) === 'on'; } catch { return false; } };
 /** True when the system asks for reduced motion. */
 export const motionSystem = () => real('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Stores the choice and loads the page again, so every part reads it from the start.
- * @param {boolean} reduce
+ * Stores the Access switch and loads the page again, so every part reads it from the start.
+ * @param {boolean} on
  */
-export function setMotion(reduce) {
-  try { if (reduce) localStorage.setItem(KEY, 'reduce'); else localStorage.removeItem(KEY); } catch { return; }
+export function setAccess(on) {
+  try { if (on) localStorage.setItem(KEY, 'on'); else localStorage.removeItem(KEY); } catch { return; }
   location.reload();
 }
+/** The old name: Broodsnijder's review still calls it. */
+export const setMotion = setAccess;
+
+/** The universal access figure in a ring: "the little guy" (Tom, 2026-12-06). */
+export const ACCESS_GLYPH = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><circle cx="8" cy="4.3" r="1.15" fill="currentColor" stroke="none"/><path d="M4.3 6.4h7.4M8 6.4v2.9M5.9 12.4 8 9.3l2.1 3.1"/></svg>';
 
 /**
- * Makes a button the site's reduced motion toggle.
- * The system's setting wins: the button then shows On and cannot be changed.
+ * Makes a button the site's Access switch.
  * @param {HTMLButtonElement} btn
  */
-export function motionToggle(btn) {
-  const sys = motionSystem(), on = sys || motionChosen();
-  // The access motion glyph, one word and a 1/0 switch (Tom, 2026-11-30).
-  // The lit digit is the state: 1 is full motion, 0 is reduced motion.
+export function accessToggle(btn) {
+  const on = motionChosen();
+  // The glyph, one word and a 1/0 switch; the lit digit is the state.
   const dim = '<span style="opacity: 0.35">';
-  // The glyph: the view, and a circle gesture beside it (accesslab/glyphs.js g-motion).
-  const glyph = '<svg viewBox="0 0 24 16" aria-hidden="true"><rect x="2.5" y="4" width="8.5" height="8" rx="1"/><path d="M18.2 4.5a3.5 3.5 0 1 1-3.03 1.75M13.1 7l2.07-.75.38 2.17"/></svg>';
-  const d1 = on ? dim : '<span class="is-lit">', d0 = on ? '<span class="is-lit">' : dim;
-  btn.innerHTML = `${glyph}<span>Motion</span><span class="mo-sw" aria-hidden="true">${d1}1</span><span class="mo-sl">/</span>${d0}0</span></span>`;
-  btn.querySelector('svg')?.setAttribute('style', 'width: 27px; height: 18px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round;');
+  const d1 = on ? '<span class="is-lit">' : dim, d0 = on ? dim : '<span class="is-lit">';
+  btn.innerHTML = `${ACCESS_GLYPH}<span>Access</span><span class="mo-sw" aria-hidden="true">${d1}1</span><span class="mo-sl">/</span>${d0}0</span></span>`;
+  btn.querySelector('svg')?.setAttribute('style', 'width: 18px; height: 18px; flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round;');
   btn.style.gap = '0.6em';
   btn.setAttribute('aria-pressed', String(on));
-  btn.setAttribute('aria-label', 'Reduced motion');
-  btn.title = sys ? 'Reduced motion is on: your system asks for it.' : `Reduced motion is ${on ? 'on' : 'off'}.`;
-  if (sys) { btn.disabled = true; return; }
-  btn.addEventListener('click', () => setMotion(!on));
+  btn.setAttribute('aria-label', 'Access');
+  btn.title = `Access is ${on ? 'on' : 'off'}.`;
+  btn.addEventListener('click', () => setAccess(!on));
 }

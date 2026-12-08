@@ -3,8 +3,10 @@
 title: 'Bicubic bloom: one B-spline upsample, copied in 6 toys'
 status: draft
 type: feature
+priority: normal
 created_at: 2026-11-29T19:04:36Z
-updated_at: 2026-12-03T15:50:00Z
+updated_at: 2026-12-08T05:06:28Z
+parent: stimming-vmj5
 ---
 
 6 toys patch the same B-spline bicubic upsample into their bloom: bsw() (B-spline weights) and bic() (bicubic tap). Found by the 2026-11-29 GLSL name scan (docs/inventory-stack.md, Gaps).
@@ -16,6 +18,8 @@ Files: fireworks/index.html, ice/index.html, launch/index.html, meteor/index.htm
 The three.js toys patch UnrealBloomPass's shader text. glow.js (raw WebGL2) could take the same upsample as an option.
 
 - [ ] Diff the copies
-- [ ] Decide the home: glow.js option, or a bloomPass helper for three.js (code-health decision 6)
-- [ ] Tom's yes before any shared/ file
+- [x] Decide the home: bloomPass in shared/three-post.ts (stimming-v8nb, 2026-12-06)
+- [x] Tom's yes before any shared/ file (Tom, 2026-12-06: "Observatory post first")
 - [ ] Adopt one toy at a time, with a same-frame check
+
+Observatory adopted bloomPass on 2026-12-06 (stimming-v8nb). Railgun, fireworks, ice, launch and meteor still carry their copies.

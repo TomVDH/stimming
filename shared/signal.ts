@@ -14,6 +14,7 @@ import { UI_STEP } from './ui-motion.js';
 // Tom's rulings, 2026-11-16 and 2026-11-17: DESIGN.md (Rulings).
 import { sound, quality, setQuality, calm, setCalm, onCalm, keyWord, onTouch, SOUND_SVG, SLIDERS } from './stim.js';
 import { wayBack } from './wayback.js';
+import { ACCESS_GLYPH, motionChosen, setAccess } from './motion.js';
 import { makeTray } from './signal-tray.js';
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const COARSE = matchMedia('(pointer: coarse)');
@@ -21,6 +22,8 @@ const COARSE = matchMedia('(pointer: coarse)');
 const FRAME = UI_STEP;
 const fr = (n = 1) => new Promise(r => setTimeout(r, n * FRAME));
 const CARET = '<i class="sg-caret" aria-hidden="true"></i>';
+// Performance: a gauge, in the Access glyph's 16 px hairline idiom.
+const PERF_GLYPH = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5a5.5 5.5 0 1 1 11 0"/><path d="M8 11.5l3-4"/><circle cx="8" cy="11.5" r="1" fill="currentColor" stroke="none"/></svg>';
 const DEV_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3 7 13"/></svg>';
 const SWAP_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h11M10 2l3 3-3 3M14 11H3M6 8l-3 3 3 3"/></svg>';
 // An open book: the way down to the annex.
@@ -35,7 +38,7 @@ const onDark = (L: number) => (L ** 3 + 0.05) / 0.0541;
  * @param {HTMLElement} el
  * @param {string | null | undefined} acc
  */
-function setAcc(el: HTMLElement, acc: string | null | undefined) {
+export function setAcc(el: HTMLElement, acc: string | null | undefined) {
     const a = acc || 'var(--fg)';
     const stops = acc?.match(/oklch\([^)]*\)/g) || [];
     const img = a.includes('gradient(') ? a : `linear-gradient(${a}, ${a})`;
@@ -291,8 +294,26 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'].forEach(t => b.addEventListener(t, up));
             b.addEventListener('contextmenu', e => e.preventDefault());
         }
-        else
-            b.addEventListener('click', () => { handle?.set(null, true); sync(); });
+        else {
+            // A press of 500 ms runs the long verb; its click then does nothing.
+            let timer = 0, long = false;
+            const stop = () => { clearTimeout(timer); timer = 0; };
+            if (a.onLong) {
+                b.addEventListener('pointerdown', e => {
+                    if (e.button !== 0 || handle?.disabled)
+                        return;
+                    long = false;
+                    stop();
+                    timer = window.setTimeout(() => { timer = 0; long = true; a.onLong!(); sync(); }, 500);
+                });
+                ['pointerup', 'pointercancel', 'pointerleave', 'blur'].forEach(t => b.addEventListener(t, stop));
+                b.addEventListener('contextmenu', e => e.preventDefault());
+            }
+            b.addEventListener('click', () => { if (long) {
+                long = false;
+                return;
+            } handle?.set(null, true); sync(); });
+        }
         // A toy may hide an action until it has a use.
         // Railgun shows Reset only after a kill.
         let shown: string | null = null;
@@ -504,10 +525,36 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             reset.addEventListener('click', () => { spec.reset?.(); sync(); sheet.open(false); });
             rows.append(box('sg-row', reset));
         }
-        rows.append(text('div', 'sg-group', 'Site'));
-        if (spec.quality)
-            rows.append(box('sg-row', text('span', '', 'Quality'), segPart([{ value: 'standard', label: 'Standard' }, { value: 'high', label: 'High' }], quality, setQuality)));
-        rows.append(box('sg-row', text('span', '', 'Calm'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], calm, setCalm)));
+        const qualityRow = () => box('sg-row', text('span', '', 'Quality'), segPart([{ value: 'standard', label: 'Standard' }, { value: 'high', label: 'High' }], quality, setQuality));
+        // Performance: the toy's rows that trade looks for speed, and the site's Quality, under one collapsible head.
+        // Tom, 2026-12-07: 'similar to the access options -- can we put a Performance expandable there too'.
+        const perf = spec.performance?.length ? spec.performance : null;
+        if (perf) {
+            const perfHead = btn('sg-dev-gh sg-group--access sg-group--perf', `${PERF_GLYPH}<span>Performance</span>${CARET}`);
+            const holder = h('div', 'sg-perf');
+            addRows(holder, perf);
+            const perfRows = [...holder.children] as HTMLElement[];
+            if (spec.quality)
+                perfRows.push(qualityRow());
+            const perfOpen = (on: boolean) => { perfHead.setAttribute('aria-expanded', String(on)); perfRows.forEach(r => { r.hidden = !on; }); };
+            perfOpen(false);
+            perfHead.addEventListener('click', () => perfOpen(perfHead.getAttribute('aria-expanded') !== 'true'));
+            rows.append(perfHead, ...perfRows);
+        }
+        // Site heads its Quality row; with no row under it, it stays out.
+        if (spec.quality && !perf)
+            rows.append(text('div', 'sg-group', 'Site'), qualityRow());
+        // Access stands apart from Site, under the access figure (Tom, 2026-12-07).
+        // It starts collapsed; its head opens it (Tom, 2026-12-07).
+        const accHead = btn('sg-dev-gh sg-group--access', `${ACCESS_GLYPH}<span>Access</span>${CARET}`);
+        const accRows = [
+            box('sg-row', text('span', '', 'Access'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], motionChosen, setAccess)),
+            box('sg-row', text('span', '', 'Calm'), segPart([{ value: false, label: 'Off' }, { value: true, label: 'On' }], calm, setCalm)),
+        ];
+        const accOpen = (on: boolean) => { accHead.setAttribute('aria-expanded', String(on)); accRows.forEach(r => { r.hidden = !on; }); };
+        accOpen(false);
+        accHead.addEventListener('click', () => accOpen(accHead.getAttribute('aria-expanded') !== 'true'));
+        rows.append(accHead, ...accRows);
         sheet.el.append(rows);
         sys.push(settingsBtn);
         // Dev rows show only with ?dev.
@@ -592,11 +639,14 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             const sheet = sheetPart('sg-sheet--rows sg-sheet--how', 'How to play', info);
             const how = h('div', 'sg-how');
             // One row: the drawing of the input, then what it does. The words name it for a screen reader.
+            // Pointer and touch rows list first; the rows of keycaps alone follow, after a gap (Tom, 2026-12-08).
+            const gestures: HTMLElement[] = [], keycaps: HTMLElement[] = [];
             const row = (word: string, verb: string) => {
-                const input = h('span', 'sg-input', inputHTML(word, touch()));
+                const html = inputHTML(word, touch());
+                const input = h('span', 'sg-input', html);
                 input.setAttribute('role', 'img');
                 input.setAttribute('aria-label', keyWord(word, touch()).toLowerCase());
-                how.append(box('sg-how-row', input, text('span', '', verb)));
+                (html.includes('<svg') ? gestures : keycaps).push(box('sg-how-row', input, text('span', '', verb)));
             };
             // A toy may give help rows: one instruction per row, as many as it needs.
             // Without them the key strip's entries and the action keys make the list.
@@ -612,6 +662,10 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                 options.forEach(o => { if (o.key)
                     row(String(o.key), String(o.label).toLowerCase()); });
             }
+            // The gap spans the grid, so the keycaps start on a new line.
+            const gap = gestures.length && keycaps.length ? h('span', 'sg-how-gap') : null;
+            gap?.setAttribute('aria-hidden', 'true');
+            how.append(...gestures, ...(gap ? [gap] : []), ...keycaps);
             sheet.el.append(how);
             // Two taps (Tom, 2026-11-30): the first opens on the toy's help quip, the second lands the controls, the third closes.
             // The help quip is the toy's `helpQuip` in toys.json; a toy with none opens on its controls.
@@ -660,7 +714,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         // Musings takes the About key's hook, so the annex walks down at the same pace.
         const notch = wayBack({ parts: [
                 { text: '< MAIN MENU', href: core.home, label: `${toy.name}. Back to the main menu` },
-                ...(hasAnnex ? [{ text: 'MUSINGS >', label: 'Musings', cls: 'sg-about', onClick: toAnnex }] : []),
+                ...(hasAnnex ? [{ text: 'MUSINGS ↓', label: `Musings: about ${toy.name}, below the stage`, cls: 'sg-about', onClick: toAnnex }] : []),
             ] });
         // About is a book in a filled keycap, in its own group at the bar's end (Tom, 2026-11-30).
         // Hidden for now: the way back's glyph covers the annex (Tom, 2026-11-30). True brings the book back.

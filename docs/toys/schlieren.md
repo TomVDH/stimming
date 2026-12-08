@@ -79,7 +79,9 @@ The film grain and the dust hash are local (`ih`, `h21` in `COMPOSITE`). `shared
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 1246 | The page: shell, sim, render, sound and vignette |
+| `index.html` | 95 | The page: CSS, markup, the vignette figure; loads `./dist/main.js` |
+| `src/main.ts` | 1176 | The toy's strict TypeScript module: shell, sim, render and sound; `npm run check` type-checks it |
+| `tsconfig.json` | 12 | Strict TypeScript config |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -88,7 +90,7 @@ One sim step runs per 1/60 s of sim time, at most three per frame. The render ru
 
 | Pass | Target | Shader | Does |
 |---|---|---|---|
-| 1 | `vel` (RG16F, n x n) | `ADV_VEL` (`index.html:296`) | Moves the velocity along itself, with a midpoint trace and damping |
+| 1 | `vel` (RG16F, n x n) | `ADV_VEL` (`src/main.ts:224`) | Moves the velocity along itself, with a midpoint trace and damping |
 | 2 | `curl` (R16F) | `CURL` (`:304`) | Vorticity |
 | 3 | `vel` | `FORCE` (`:316`) | Vorticity confinement, buoyancy, room draught, flame draught, match puff, breath, hand capsule, solids |
 | 4 | `div` (R16F) | `DIV` (`:371`) | Divergence times h squared; closed floor |
