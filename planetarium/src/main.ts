@@ -31,7 +31,7 @@ import { OPEN_LIT, noonStepOf, placeMoonGlobes, rideOrbit, turnWorldOf } from '.
 import { makeSun } from './world/sun.ts';
 import { makeFar, starOf } from './world/far.ts';
 import { makeRig, type Stops } from './view/rig.ts';
-import { glideOf, makeFirstLight, posed } from './view/firstlight.ts';
+import { glideOf, landOf, makeFirstLight, posed } from './view/firstlight.ts';
 import { CUTS, poseOf, type Cut, type ProbeCut } from './view/cuts.ts';
 import { makePoints } from './ui/points.ts';
 import { SATS, syncPhases } from './world/satellites.ts';
@@ -331,8 +331,8 @@ try {
       const then = afterDip;
       afterDip = null;
       // A waiting cut leaves to the intro's end, not to far out.
-      if (then) { Object.assign(rig.cam, { z: HOME, aim: HOME, to: HOME }); then(); }
-      else { const ms = glideOf(state.world); rig.glideIn(ms); first.start(state.world, ms); }
+      if (then) { const z = landOf(state.world); Object.assign(rig.cam, { z, aim: z, to: z }); then(); }
+      else { const ms = glideOf(state.world); rig.glideIn(ms, landOf(state.world)); first.start(state.world, ms); }
       fadeTo(true, DIP_UP);
       loop.wake();
     }, DIP_DOWN);
@@ -382,9 +382,9 @@ try {
       // Taken during the intro, leaving lands where the intro ends.
       const intro = rig.cam.tele !== 0 || rig.cam.glide !== null;
       held = intro
-        ? { cam: { z: HOME, aim: HOME, to: HOME }, turn: { yaw: 0, goalY: 0, pitch: 0, goalP: 0, roll: 0 } }
+        ? { cam: { z: landOf(w), aim: landOf(w), to: landOf(w) }, turn: { yaw: 0, goalY: 0, pitch: 0, goalP: 0, roll: 0 } }
         : { cam: { z, aim, to }, turn: { yaw, goalY, pitch, goalP, roll } };
-      Object.assign(rig.cam, { z: HOME, aim: HOME, to: HOME, v: 0, va: 0, moving: false, glide: null });
+      Object.assign(rig.cam, { z: landOf(w), aim: landOf(w), to: landOf(w), v: 0, va: 0, moving: false, glide: null });
       first.cancel();
       first.prime(w);
       loop.wake();
@@ -458,7 +458,7 @@ try {
   // Once the intro has gone, the view glides in from far out.
   // Reduced motion lands on the full view at once; the card plays.
   await introDone;
-  setTimeout(() => { early = false; const ms = glideOf(state.world); rig.glideIn(ms); first.start(state.world, reduced() ? 0 : ms); loop.wake(); }, 400);
+  setTimeout(() => { early = false; const ms = glideOf(state.world); rig.glideIn(ms, landOf(state.world)); first.start(state.world, reduced() ? 0 : ms); loop.wake(); }, 400);
   // The article text loads off the cold load.
   setTimeout(() => { void info.article.load(); }, 1500);
 } catch (err) {

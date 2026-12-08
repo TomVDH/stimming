@@ -9,7 +9,7 @@ import type { WorldId } from '../world/bodies.ts';
 import type { Post } from './post.ts';
 import { GLIDE_MS } from './rig.ts';
 import { FULL_LENS } from './view.ts';
-import { eyeDir } from './zoom.ts';
+import { FIT_Z, eyeDir } from './zoom.ts';
 
 const DEG = Math.PI / 180;
 
@@ -56,6 +56,9 @@ const ease = (k: number) => k * k * (3 - 2 * k);
 // On while a posed globe stands still for its photo.
 // off turns a locked moon away from its lock, in radians.
 export const posed = { on: false, off: 0 };
+
+// Where a visit lands: the whole disc, for every world.
+export const landOf = (_id: WorldId) => FIT_Z;
 
 // The glide in's time for a world.
 export const glideOf = (id: WorldId) => FIRST[id]?.glide ?? GLIDE_MS;

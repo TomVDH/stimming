@@ -30,13 +30,19 @@ export function pullText(z: number) {
 }
 export const zoomText = (z: number) => z > NOTCH + 0.02 ? `full ${pullText(z)}` : VIEWS[Math.round(clamp(z, 0, 2))];
 
-// The orbit's nearest stop: two 20 % steps closer than 0.9 of the open stage (Tom, 2026-12-07).
-// The full view's disc spans 0.66 of the open stage (FILL in view.ts); this spans 1.30.
-const NEAR = 1.2 * 1.2 * 0.9 / 0.66;
+// The orbit's nearest stop: three 20 % steps closer than 0.9 of the open stage (Tom, 2026-12-07).
+// The full view's disc spans 0.66 of the open stage (FILL in view.ts); this spans 1.56.
+// Tom, 2026-12-07: 'zoom into the planet surface a bit more -- maybe 20% more': a third 20 % step.
+const NEAR = 1.2 * 1.2 * 1.2 * 0.9 / 0.66;
 // The orbit view's world size against the full view's, at z.
 // Past the full view it pulls back as the stops do; below it, the eye closes in.
 // box: the full view's box over the globe, as Saturn's rings widen it.
 // The nearest stop frames the globe, so a wide box closes in farther.
+// Every visit lands with the whole disc in view, as the First-light photos show it.
+// Tom, 2026-12-07: 'stay at whole disc -- that is our standard from now on'.
+// The disc spans FIT of the open stage; the full view's spans 0.66.
+const FIT = 0.9;
+export const FIT_Z = NOTCH * (1 - Math.log(FIT / 0.66) / Math.log(NEAR));
 export const orbitScale = (z: number, box = 1) => z >= NOTCH ? 1 / pullBack(z) : (NEAR * box) ** ((NOTCH - Math.max(0, z)) / NOTCH);
 export function orbitText(z: number, box = 1) {
   if (z >= NOTCH - 0.02) return zoomText(Math.max(z, NOTCH));

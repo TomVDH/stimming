@@ -2,7 +2,7 @@
 // Run: node --test tests/planetarium-zoom.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { weights, pullBack, follow, glide, eyeDir, sinkTo, distanceFor, zoomText, orbitScale, orbitText, NOTCH, Z_MAX } from '../planetarium/src/view/zoom.ts';
+import { weights, pullBack, follow, glide, eyeDir, sinkTo, distanceFor, zoomText, orbitScale, orbitText, NOTCH, Z_MAX, FIT_Z } from '../planetarium/src/view/zoom.ts';
 import { WORLDS, axisOf } from '../planetarium/src/world/bodies.ts';
 
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
@@ -28,16 +28,16 @@ test('pullBack: none to the full view, x32 at the far end', () => {
 test('orbitScale: the full view at the notch, near below it, far past it', () => {
   near(orbitScale(NOTCH), 1);
   near(orbitScale(Z_MAX), 1 / 32);
-  // The nearest stop shows the disc 20 % over the whole disc (Tom, 2026-12-07).
-  near(orbitScale(0), 1.2 * 1.2 * 0.9 / 0.66);
+  // The nearest stop: three 20 % steps over the whole disc (Tom, 2026-12-07).
+  near(orbitScale(0), 1.2 * 1.2 * 1.2 * 0.9 / 0.66);
   // A box twice the globe closes in twice as far.
-  near(orbitScale(0, 2), 2 * 1.2 * 1.2 * 0.9 / 0.66);
-  assert.equal(orbitText(0, 2), 'near ×3.9');
+  near(orbitScale(0, 2), 2 * 1.2 * 1.2 * 1.2 * 0.9 / 0.66);
+  assert.equal(orbitText(0, 2), 'near ×4.7');
   // The eye stays above the ground at the nearest zoom, on a tall stage.
   assert.ok(distanceFor(0.66 * 400 * orbitScale(0), 800, 25) > 1.1);
   assert.equal(orbitText(NOTCH), 'full');
   assert.equal(orbitText(Z_MAX), 'full ×32');
-  assert.equal(orbitText(0), 'near ×2.0');
+  assert.equal(orbitText(0), 'near ×2.4');
   assert.equal(orbitText(1.5), 'near ×1.2');
 });
 
@@ -70,4 +70,9 @@ test('distanceFor: a longer lens stands farther back for the same size', () => {
   // The limb sits at the given radius on screen.
   const d = distanceFor(300, 800, 25), t = Math.asin(1 / d);
   near(Math.tan(t) / Math.tan(12.5 * DEG) * 400, 300, 1e-6);
+});
+
+test('FIT_Z: a visit lands with the disc 0.9 of the open stage', () => {
+  near(orbitScale(FIT_Z) * 0.66, 0.9);
+  assert.ok(FIT_Z > 0 && FIT_Z < NOTCH);
 });
