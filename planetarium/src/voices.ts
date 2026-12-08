@@ -191,16 +191,16 @@ export const SCORE: Partial<Record<WorldId, WorldScore>> = {
     },
   },
   jupiter: {
-    key: 'C4', story: "The king, the bringer of jollity, the shield that took Shoemaker-Levy 9. A hymn in C: I, iii, IV, ii, V, then home, as an organ and a horn would play it in a cathedral; a marimba keeps the jollity.",
+    key: 'C3', story: "The giant: more than twice the mass of every other planet together, a storm wider than Earth raging for centuries, a core no probe has seen. C minor at Largo, low and slow: i, VI, the Neapolitan flat II that Beethoven and Chopin used for shadow, then V held and released. A dark organ, a deep bass, a horn that slides, a cavern of a room.",
     s: {
-      bpm: 66, mode: 'major',
-      chords: song('major', [['I', 'triad', 6, [12, 16, 19]], ['iii', 'triad', 6, [16, _, 14]], ['IV', 'triad', 6, [17, 16, 12]], ['ii', '7', 6, [14, 17]], ['V', '7', 6, [19, 17, 14]]]),
-      pad: { tone: 'organ', level: 1, attack: 1.5, release: 3, bright: 0.6, swell: 0.2, width: 0.9 },
-      bass: { level: 0.8 },
-      arp: { level: 0.35, tone: 'marimba', pattern: 'up', per: 3, oct: 1, decay: 0.25, echo: 0.3 },
-      lead: { level: 0.9, tone: 'horn', oct: 0, glide: 0.12 },
-      chime: { level: 0.25 },
-      room: { size: 7, wet: 0.8 },
+      bpm: 50, mode: 'minor',
+      chords: song('minor', [['i', 'add9', 8, [19, _, 20, 19]], ['VI', '7', 6, [15, _]], ['♭II', 'triad', 6, [20, _, 17]], ['V', 'sus4', 4, [17, _]], ['V', 'triad', 4, [14, 11]]]),
+      pad: { tone: 'organ', level: 1, attack: 3.5, release: 6, bright: 0.25, swell: 0.7, width: 1 },
+      bass: { level: 1.2 },
+      arp: { level: 0.3, tone: 'harp', pattern: 'down', per: 1, oct: 0, decay: 1.2, echo: 0.5 },
+      lead: { level: 0.8, tone: 'horn', oct: 0, glide: 0.25 },
+      chime: { level: 0.15 },
+      room: { size: 14, wet: 1.3 },
       gain: 1,
     },
   },
@@ -220,7 +220,7 @@ export const SCORE: Partial<Record<WorldId, WorldScore>> = {
   },
 };
 // Each score world's level against Earth, measured in the lab, 2026-12-08.
-export const SCORE_NORM: Partial<Record<WorldId, number>> = { mercury: 1.55, earth: 1, jupiter: 1.39, pluto: 0.97 };
+export const SCORE_NORM: Partial<Record<WorldId, number>> = { mercury: 1.55, earth: 1, jupiter: 0.48, pluto: 0.97 };
 // The world every other is measured against.
 export const REF: WorldId = 'earth';
 
