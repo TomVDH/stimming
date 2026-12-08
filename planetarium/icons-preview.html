@@ -1112,6 +1112,51 @@ function bsun(c, o) {
 }
 // The pilot: one object of each kind, drawn in brut.
 const BR = {
+  // Pluto: the heart left white, Cthulhu cut out dark beside it, Sputnik's cells as hairlines, blue haze as arcs off the limb.
+  pluto: c => { const r = rng(45); return bframe(c) + bplanet(c, { R: 45, lat0: 18, lon0: 206,
+    marks: (S, w) => { const sp = dense([[42, 176], [40, 168], [32, 160], [20, 158], [8, 162], [-2, 168], [-10, 175], [-6, 182], [4, 186], [18, 188], [32, 186]], 2);
+      // The heart as a true heart curve on the sphere, Tombaugh Regio, its west lobe Sputnik.
+      const heart = Array.from({ length: 72 }, (_, i) => { const t = i / 72 * 2 * Math.PI, x = 16 * Math.sin(t) ** 3, y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t), q = -14 * D; return [16 + 1.5 * (x * Math.sin(q) + y * Math.cos(q)), 181 + 1.7 * (x * Math.cos(q) - y * Math.sin(q))]; });
+      let s = `<rect width="128" height="128" fill="${BG1}"/>` + fillp(S.poly(heart), BW);
+      s += fillp(S.poly(dense([[12, 160], [6, 150], [4, 138], [-2, 124], [-6, 108], [-10, 92], [-20, 76], [-30, 70], [-36, 84], [-32, 104], [-26, 122], [-22, 138], [-16, 150], [-8, 158], [2, 163]], 3)), BGD);
+      s += fillp(S.poly(dense([[-6, 232], [0, 244], [-4, 262], [-14, 258], [-16, 240]], 3)), BGD) + fillp(S.band(60, 90, wobble(r, 3)), hatch(c, c.pick(3, 2.4, 2), 0, BGD));
+      if (c.lod === 2) for (let i = 0; i < 40; i++) { const la = -4 + r() * 40, lo = 156 + r() * 24; if (inside(heart, la, lo) && lo < 179) s += strk(S.poly(S.cap(la, lo, 1.1 + r() * 0.8, 6, ragged(r, 1.4))), BG1, w.hair); }
+      return s; },
+    front: (S, w) => limbArc(S, 2, 74, ok(0.72, 0.1, 240), w.line) + limbArc(S, 4.5, 58, ok(0.72, 0.1, 240), w.hair) + limbArc(S, 7, 40, ok(0.72, 0.1, 240), w.hair) }); },
+  // Phobos: a lump, grooves in parallel hairlines, Stickney a great ring at one end.
+  phobos: c => { const r = rng(46); const spec = { R: 50, flat: 0.7, roll: -22,
+    marks: (S, w) => { let s = `<rect width="128" height="128" fill="${BG1}"/>`;
+      for (let i = 0; i < c.pick(0, 7, 14); i++) { const la = -30 + i * (60 / c.pick(1, 7, 14)); s += strk(S.line(Array.from({ length: 30 }, (_, k) => [la + Math.sin(k * 0.2 + i) * 1.5, -70 + k * 5])), BGD, w.hair); }
+      for (let i = 0; i < c.pick(0, 8, 20); i++) { const la = (r() - 0.5) * 120, lo = (r() - 0.5) * 160; if (S.mu(la, lo) > 0.2) s += strk(S.poly(S.cap(la, lo, 1 + r() * 3, 14)), BGD, w.hair); }
+      return s + fillp(S.poly(S.cap(4, -52, 18, 36)), BW) + strk(S.poly(S.cap(4, -52, 18, 36)), BGD, w.bold) + strk(S.poly(S.cap(4, -52, 10, 28)), BG2, w.hair); } };
+    return bframe(c) + bplanet(c, spec); },
+  // Io: white sulphur, black calderas, Pele's ring in ink, a plume over the night limb drawn as a hatched dome.
+  io: c => { const r = rng(47); return bframe(c) + bplanet(c, { R: 44, cy: 68, lat0: 2, lon0: -30, flat: 0.995,
+    marks: (S, w) => { let s = fillp(S.band(52, 90, wobble(r, 5)), BG1) + fillp(S.band(-90, -50, wobble(r, 5)), BG1);
+      s += strk(S.poly(S.cap(-19, -55, 17, 48, ragged(r, 1.2))), ok(0.62, 0.18, 32), c.lw(3, 1.6)) + fillp(S.poly(S.cap(-19, -55, 1.8, 10)), BGD);
+      s += strk(S.line(S.cap(13, -10, 4.5, 30).slice(0, 25)), BGD, c.lw(2.4, 1.4));
+      for (let i = 0; i < c.pick(3, 14, 34); i++) { const la = (r() - 0.5) * 110, lo = -30 + (r() - 0.5) * 160; if (S.mu(la, lo) > 0.18) s += fillp(S.poly(S.cap(la, lo, 0.8 + r() * 2, 8, ragged(r, 2))), BGD); }
+      return s; },
+    night: (S, w) => [[-10, 18], [24, 26], [-30, 10], [5, 40]].map(([la, lo]) => { if (S.mu(la, lo) < 0.1 || S.dot(la, lo, S.Lb(KEY)) > -0.05) return ''; const [x, y] = S.P(la, lo), z = c.lw(1.6, 1.4); return `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${ok(0.75, 0.18, 40)}" transform="rotate(45 ${f(x)} ${f(y)})"/>`; }).join(''),
+    front: (S, w) => { const a = -56, x = S.cx + S.R * Math.cos(a * D), y = S.cy + S.R * Math.sin(a * D), h = S.R * 0.32, wd = S.R * 0.3;
+      return `<g transform="translate(${f(x)} ${f(y)}) rotate(${a + 90})"><path d="M${f(-wd)} 0A${f(wd)} ${f(h)} 0 0 1 ${f(wd)} 0Z" fill="${hatch(c, c.pick(3, 2.2, 1.8), a + 90)}"/>${strk(`M${f(-wd)} 0A${f(wd)} ${f(h)} 0 0 1 ${f(wd)} 0`, BW, w.line)}</g>`; } }); },
+  // Europa: white ice, the lineae as long dark cuts, doubled; chaos in grey; Pwyll a dark pit with its spokes.
+  europa: c => { const r = rng(48); return bframe(c) + bplanet(c, { R: 46,
+    marks: (S, w) => { let s = '';
+      for (let i = 0; i < c.pick(2, 5, 8); i++) s += fillp(blot(S, r, (r() - 0.5) * 80, (r() - 0.5) * 160, 5 + r() * 9, 1.8), BG1);
+      for (let i = 0; i < c.pick(3, 7, 11); i++) { const d = S.line(S.walk((r() - 0.5) * 120, (r() - 0.5) * 180, r() * 180, 70 + r() * 110, 36, (r() - 0.5) * 0.6)); s += strk(d, i < 2 ? BGD : BG2, i < 2 ? w.line : w.hair) + (c.lod && i < 2 ? strk(d, BG2, w.hair, 1, ' transform="translate(1.6 1)"') : ''); }
+      if (c.lod === 2) for (const [la, lo, b] of [[-38, -30, 80], [30, 20, 110]]) { let p = [la, lo]; for (let k = 0; k < 6; k++) { const pts = S.walk(p[0], p[1], b - 40, 9, 8, 10); s += strk(S.line(pts), BGD, w.hair); p = pts.at(-1); } }
+      for (let k = 0; k < c.pick(0, 6, 10); k++) s += strk(S.line(S.walk(-25, -18, k * 36 + 8, 14, 6).slice(2)), BG1, w.hair);
+      return s + fillp(S.poly(S.cap(-25, -18, 1.8, 12)), BGD); } }); },
+  // Ganymede: old dark ground cut out, the pale grooved belts as parallel hairlines, frost at the poles in hatch, Osiris a pit with spokes.
+  ganymede: c => { const r = rng(49); return bframe(c) + bplanet(c, { R: 47, lat0: 6, lon0: 160, flat: 0.998,
+    marks: (S, w) => { let s = '';
+      for (let b = 0; b < c.pick(0, 5, 10); b++) { const la = (r() - 0.5) * 100, lo = 160 + (r() - 0.5) * 150, brg = r() * 180; for (let k = 0; k < c.pick(0, 3, 6); k++) { const p = S.dest(la, lo, brg + 90, k * 1.6); s += strk(S.line(S.walk(p[0], p[1], brg, 22 + r() * 16, 10, 0.4)), BG1, w.hair); } }
+      s += [[38, 140, 20, 1.6], [22, 125, 12, 1.4], [-10, 190, 18, 1.6], [6, 205, 12, 1.4], [-38, 150, 12, 1.5], [50, 195, 10, 1.6]].map(([la, lo, rad, amp]) => fillp(blot(S, r, la, lo, rad, amp), BG2)).join('');
+      if (c.lod === 2) for (let k = 0; k < 6; k++) s += strk(S.line(S.cap(70, 100, 32 + k * 3.2, 60).slice(30, 52)), BG1, w.hair);
+      s += fillp(S.band(58, 90, wobble(r, 4)), hatch(c, c.pick(3, 2.4, 2), 0, BG1)) + fillp(S.band(-90, -58, wobble(r, 4)), hatch(c, c.pick(3, 2.4, 2), 0, BG1));
+      for (let k = 0; k < c.pick(0, 7, 12); k++) s += strk(S.line(S.walk(-38, 166, k * 30 + 5, 26, 6)), BG2, w.hair);
+      return s + fillp(S.poly(S.cap(-38, 166, 2, 12)), BGD); } }); },
   // Mercury: craters as dark rings in the white, a few fresh pits, the long cliff Discovery Rupes.
   mercury: c => { const r = rng(41); return bframe(c) + bplanet(c, { R: 47, lat0: 6, lon0: 30,
     marks: (S, w) => { let s = [[32, 0, 15], [-18, 52, 12], [52, 40, 11]].map(([la, lo, rad]) => fillp(blot(S, r, la, lo, rad), BG1)).join('');
