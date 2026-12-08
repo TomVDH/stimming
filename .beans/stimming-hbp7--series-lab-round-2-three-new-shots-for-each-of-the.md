@@ -1,0 +1,15 @@
+---
+# stimming-hbp7
+title: 'Series lab: round 2, three new shots for each of the 11 series (Out there keeps Dish), and drafts for Workshop and Throw & catch'
+status: in-progress
+type: task
+created_at: 2026-12-08T09:33:00Z
+updated_at: 2026-12-08T09:33:00Z
+parent: stimming-uxo7
+---
+
+Tom, 2026-12-08: "Lets redo all icons for the series -- except for out there". Same standard as now, at Dish's bar; 3 candidates per series; draft the two proposed series (Workshop, Throw & catch) too, on the lab sheet only.
+
+- [x] serieslab/round2.html: per series, the live shot then three new ones; nothing live changes
+- [x] Tom picks: multi-select, 8 new per series (Tom: "add 5 more varieties per rubric"); saved in serieslab/round2-picks.json
+- [ ] Winners into shared/series/shots.js and series.json icon (own step, Tom's yes)

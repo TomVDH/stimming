@@ -1,0 +1,19 @@
+{
+  "saved": "2026-12-08",
+  "by": "Tom",
+  "picks": {
+    "vistas": ["Island", "Layers", "Pier"],
+    "eastvan": ["Wires", "Specials", "Guideway"],
+    "belgian": ["Flag", "Mussels"],
+    "poke": ["Press", "Spring", "Button"],
+    "light": ["Prism", "Lens", "Bulb", "Rainbow"],
+    "goo": ["Drip"],
+    "science": ["Flask", "Atom"],
+    "maths": ["Dice", "Solid", "Shell", "Compass"],
+    "dark": ["Moon", "Lamp", "Moonpath", "Bat", "Midnight"],
+    "wild": ["Fern", "Toadstool", "Dandelion", "Pines"],
+    "odd": ["Door", "Saucer", "Floating isle", "Eye"],
+    "workshop": ["Gears"],
+    "throw": ["Disc"]
+  }
+}
