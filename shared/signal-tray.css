@@ -38,7 +38,8 @@
 /* The ribbon: one row that scrolls; it never wraps or crowds. */
 .sgt-ribbon { position: relative; }
 .sgt-ladder {
-  display: flex; align-items: flex-start; padding: 0 20px; overflow-x: auto; overflow-y: hidden;
+  /* A row that fits sits centred; a longer one starts at its left end (Tom, 2026-12-08). */
+  display: flex; justify-content: safe center; align-items: flex-start; padding: 0 20px; overflow-x: auto; overflow-y: hidden;
   overscroll-behavior-x: contain; scrollbar-width: none; cursor: grab;
 }
 .sgt-ladder::-webkit-scrollbar { display: none; }
@@ -82,6 +83,7 @@
 .sgt-pip { position: relative; z-index: 1; display: block; width: 7px; height: 7px; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: 50%; box-shadow: 0 0 0 1px var(--ink); }
 .sgt-expand[aria-expanded="true"] { opacity: 1; }
 .sgt-expand[aria-expanded="true"] .sgt-pip { background: currentColor; }
+.sgt-pip-more { position: relative; z-index: 1; display: block; font: 600 10px/7px system-ui, sans-serif; font-style: normal; }
 /* Hover: the tiles' white flash, from the centre in three film frames. */
 .sgt-expand::after {
   content: ""; position: absolute; inset: 2px 1px; pointer-events: none; mix-blend-mode: difference;

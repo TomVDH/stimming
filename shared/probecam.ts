@@ -312,11 +312,12 @@ const APOLLO: ProbeLook = {
   bands: [[0.92, 0.08, 0], [0.05, 0.88, 0.07], [0.02, 0.1, 0.88]],
   clear: [0.3, 0.56, 0.14],
   colour: 1, register: [0, 0, 0, 0],
-  shade: 0.24, warp: 0, noise: 0.6, coherent: 0, lost: 0, ghost: 0, fade: 0.1,
-  marks: 'none', expo: 0.5, fps: 12,
-  // Ektachrome: deep navy seas, hard blacks, hot whites, a cool print with visible grain.
-  fx: { gamma: 0.88, range: [0.04, 0.92], contrast: 1.38, lift: 0, ceil: 0.98, sat: 1.45, tint: [0.97, 0.99, 1.08],
-    grain: 10, grainSize: 2, chroma: 0.8, blur: 0.6, halo: 0.14, dust: 0.25, humMask: [0, 0, 0] },
+  shade: 0.12, warp: 0, noise: 0.45, coherent: 0, lost: 0, ghost: 0, fade: 0.06,
+  marks: 'none', expo: 0.85, fps: 12,
+  // Ektachrome as the Blue Marble prints it: a bright disc, navy seas that keep their blue,
+  // creamy whites that hold detail, warm ochre land, fine grain (Tom, 2026-12-08: 'the hasselblad isnt quite film like').
+  fx: { gamma: 1.18, range: [0.02, 0.97], contrast: 1.1, lift: 0.03, ceil: 0.97, sat: 1.18, tint: [1.04, 1.0, 0.95],
+    grain: 6, grainSize: 1.5, chroma: 0.5, blur: 0.45, halo: 0.08, dust: 0.15, humMask: [0, 0, 0] },
 };
 
 // Viking Orbiter VIS, 1976-80: selenium-sulfur vidicons, 1056 x 1182, 7 bits; a grid of reseau dots.

@@ -165,7 +165,9 @@ export function makeTray(o: {
         expand.setAttribute('aria-label', `Show children of ${s.label}`);
         expand.title = `Show children of ${s.label}`;
         // One pip per child, in a row under the name; pressing the pips opens the children.
-        expand.innerHTML = s.children.map(() => '<i class="sgt-pip" aria-hidden="true"></i>').join('');
+        // Past six children, six pips and a plus (Tom, 2026-12-08: 'if more than 6 options add 6 pips and a +').
+        const PIPS = 6, more = s.children.length > PIPS;
+        expand.innerHTML = s.children.slice(0, PIPS).map(() => '<i class="sgt-pip" aria-hidden="true"></i>').join('') + (more ? '<i class="sgt-pip-more" aria-hidden="true">+</i>' : '');
         const childrenId = `sgt-children-${++nextChildrenId}`;
         expand.setAttribute('aria-controls', childrenId);
         expand.addEventListener('click', () => {

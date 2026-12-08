@@ -274,7 +274,7 @@ export function barCore(stage: HTMLElement, spec: import('./stim.js').BarSpec, {
     // Dev rows always exist, so the toy reads their values without ?dev.
     /** @type {Map<string, import('./stim.js').ControlHandle>} */
     const settings: Map<string, import('./stim.js').ControlHandle> = new Map();
-    for (const row of [...(spec.settings || []), ...(spec.dev || [])])
+    for (const row of [...(spec.settings || []), ...(spec.performance || []), ...(spec.dev || [])])
         settings.set(row.id, makeRow(row, `stimming.${id}.${row.id}`, changed));
     /* cover: where the bar stands on the stage, for a toy that keeps its picture clear */
     const coverParts = () => {

@@ -196,6 +196,13 @@ export function makeArticle(o: ArticleOptions) {
       body.append(p);
       lines.push(p);
     });
+    // A photo with after -1 stands after the fun facts, before About (Tom, 2026-12-08: 'the source photo goes between fun facts and intro').
+    for (const ph of a?.photos ?? []) {
+      if (ph.after !== -1) continue;
+      const fig = figure(ph, ink, o.base);
+      body.append(fig);
+      lines.push(fig);
+    }
     const paras = (a?.text ?? '').split('\n\n').filter(Boolean);
     if (paras.length) label('About');
     paras.forEach((para, k) => {

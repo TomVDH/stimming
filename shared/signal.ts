@@ -22,6 +22,8 @@ const COARSE = matchMedia('(pointer: coarse)');
 const FRAME = UI_STEP;
 const fr = (n = 1) => new Promise(r => setTimeout(r, n * FRAME));
 const CARET = '<i class="sg-caret" aria-hidden="true"></i>';
+// Performance: a gauge, in the Access glyph's 16 px hairline idiom.
+const PERF_GLYPH = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5a5.5 5.5 0 1 1 11 0"/><path d="M8 11.5l3-4"/><circle cx="8" cy="11.5" r="1" fill="currentColor" stroke="none"/></svg>';
 const DEV_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3 7 13"/></svg>';
 const SWAP_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h11M10 2l3 3-3 3M14 11H3M6 8l-3 3 3 3"/></svg>';
 // An open book: the way down to the annex.
@@ -523,9 +525,25 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             reset.addEventListener('click', () => { spec.reset?.(); sync(); sheet.open(false); });
             rows.append(box('sg-row', reset));
         }
-        rows.append(text('div', 'sg-group', 'Site'));
-        if (spec.quality)
-            rows.append(box('sg-row', text('span', '', 'Quality'), segPart([{ value: 'standard', label: 'Standard' }, { value: 'high', label: 'High' }], quality, setQuality)));
+        const qualityRow = () => box('sg-row', text('span', '', 'Quality'), segPart([{ value: 'standard', label: 'Standard' }, { value: 'high', label: 'High' }], quality, setQuality));
+        // Performance: the toy's rows that trade looks for speed, and the site's Quality, under one collapsible head.
+        // Tom, 2026-12-07: 'similar to the access options -- can we put a Performance expandable there too'.
+        const perf = spec.performance?.length ? spec.performance : null;
+        if (perf) {
+            const perfHead = btn('sg-dev-gh sg-group--access sg-group--perf', `${PERF_GLYPH}<span>Performance</span>${CARET}`);
+            const holder = h('div', 'sg-perf');
+            addRows(holder, perf);
+            const perfRows = [...holder.children] as HTMLElement[];
+            if (spec.quality)
+                perfRows.push(qualityRow());
+            const perfOpen = (on: boolean) => { perfHead.setAttribute('aria-expanded', String(on)); perfRows.forEach(r => { r.hidden = !on; }); };
+            perfOpen(false);
+            perfHead.addEventListener('click', () => perfOpen(perfHead.getAttribute('aria-expanded') !== 'true'));
+            rows.append(perfHead, ...perfRows);
+        }
+        // Site heads its Quality row; with no row under it, it stays out.
+        if (spec.quality && !perf)
+            rows.append(text('div', 'sg-group', 'Site'), qualityRow());
         // Access stands apart from Site, under the access figure (Tom, 2026-12-07).
         // It starts collapsed; its head opens it (Tom, 2026-12-07).
         const accHead = btn('sg-dev-gh sg-group--access', `${ACCESS_GLYPH}<span>Access</span>${CARET}`);
