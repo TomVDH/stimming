@@ -33,7 +33,7 @@ import { makeRig, type Stops } from './view/rig.ts';
 import { glideOf, makeFirstLight, posed } from './view/firstlight.ts';
 import { CUTS, poseOf, type Cut, type ProbeCut } from './view/cuts.ts';
 import { makePoints } from './ui/points.ts';
-import { SATS } from './world/satellites.ts';
+import { SATS, syncPhases } from './world/satellites.ts';
 import { bindInput } from './view/input.ts';
 import { HOME, NOTCH, Z_MAX, orbitText, zoomText } from './view/zoom.ts';
 import { createLoop } from './loop.ts';
@@ -106,6 +106,11 @@ try {
     turner.add(globes[id].group);
   }
   globes.phobos.spin.geometry = phobos.geometry;
+  // Each world's moons start at today's place along their orbits.
+  for (const w of Object.keys(SATS) as WorldId[]) {
+    const v = SUN.clone().applyQuaternion(globes[w].group.quaternion.clone().invert());
+    syncPhases(w, [v.x, v.y, v.z], Date.now());
+  }
   globes.io.spin.add(io.plumes);
   // Saturn's rings lie in its equator plane; they do not turn with the clouds.
   globes.saturn.group.add(saturn.rings.mesh);
