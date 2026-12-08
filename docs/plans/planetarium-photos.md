@@ -159,6 +159,15 @@ Tom, 2026-12-07: 'Go' (the Saturn moons one by one). NASA images, Cassini black 
 | 64 | ★ `dione.webp` | [Cassini, "Recalling Voyager", 2010, PIA12729](https://images.nasa.gov/details/PIA12729) | Public domain | NASA/JPL/Space Science Institute / Cassini, public domain | 365 × 365 | 1 |
 | 65 | `dione-2.webp` | [Cassini, "Dione with Rings and Shadows", 2015, PIA17200](https://images.nasa.gov/details/PIA17200) | Public domain | NASA/JPL-Caltech/Space Science Institute / Cassini, public domain | 1024 × 1024 | 3 |
 
+### Enceladus
+
+Tom, 2026-12-07: 'Lets go to enceladus (with the geysers)'. NASA images, Cassini black and white, letterboxed to 16:10.
+
+| # | Our file | Photo | Licence | Credit line | Source size | After |
+|---|---|---|---|---|---|---|
+| 66 | ★ `enceladus.webp` | [Cassini, "Fountains of Enceladus", backlit, 2005, PIA07758](https://images.nasa.gov/details/PIA07758) | Public domain | NASA/JPL/Space Science Institute / Cassini, public domain | 1019 × 863 | 1 |
+| 67 | `enceladus-2.webp` | [Cassini, "Dichotomy", 2017, PIA20524](https://images.nasa.gov/details/PIA20524) | Public domain | NASA/JPL-Caltech/Space Science Institute / Cassini, public domain | 1020 × 1020 | 2 |
+
 ### Miranda
 
 | # | Our file | Photo (Commons) | Licence | Credit line | Commons size | After |

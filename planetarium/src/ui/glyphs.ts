@@ -57,6 +57,8 @@ const DRAW: Record<WorldId, () => string> = {
   rhea: () => body(32, 32, 19) + `<path d="M18 38 C26 33 34 40 46 33 M22 27 C30 25 36 28 44 24" stroke="${I}" stroke-width="1.4" opacity="0.5" fill="none"/><circle cx="39" cy="40" r="3.5" stroke="${I}" stroke-width="1.6" opacity="0.8"/><circle cx="25" cy="44" r="2.2" fill="${I}" opacity="0.9"/>`,
   // Bright cliffs as pale arcs across a bright disc: Dione's wisps.
   dione: () => body(32, 32, 19) + `<path d="M17 36 C25 28 38 30 47 22 M19 44 C28 38 38 41 46 35 M24 22 C30 26 29 32 36 34" stroke="${I}" stroke-width="1.5" opacity="0.6" fill="none"/><circle cx="40" cy="43" r="2.6" fill="${I}" opacity="0.9"/>`,
+  // A bright disc with a fountain of jets from its south pole.
+  enceladus: () => body(32, 26, 16) + `<path d="M32 44 L32 58 M27 44 L21 56 M37 44 L43 56 M24 42 L14 50 M40 42 L50 50" stroke="${I}" stroke-width="1.8" opacity="0.8"/>`,
   // A lump, longer than wide, with Stickney's crater at one end.
   phobos: () => `<g transform="rotate(-24 32 32) translate(32 32) scale(1.18 0.82) translate(-32 -32)">${body(32, 32, 18)}</g>` + craters([[18.5, 38, 6.5]]),
   // A glow round the world: it shines by its own heat.

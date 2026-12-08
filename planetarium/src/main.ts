@@ -30,6 +30,7 @@ import { ganymedeMaterial, loadGanymedeMap } from './world/ganymede.ts';
 import { callistoMaterial, loadCallistoMap } from './world/callisto.ts';
 import { rheaMaterial, loadRheaMap } from './world/rhea.ts';
 import { dioneMaterial, loadDioneMap } from './world/dione.ts';
+import { enceladusMaterial, loadEnceladusMaps, makeEnceladusPlume } from './world/enceladus.ts';
 import { OPEN_LIT, noonStepOf, placeMoonGlobes, rideOrbit, turnWorldOf } from './world/moonview.ts';
 import { makeSun } from './world/sun.ts';
 import { makeFar, starOf } from './world/far.ts';
@@ -73,6 +74,7 @@ try {
   const marsP = loadMarsMaps().catch(err => { console.warn('Planetarium: Mars maps', err); return null; });
   const mercuryP = loadMercuryMaps().catch(err => { console.warn('Planetarium: Mercury maps', err); return null; });
   const plutoP = loadPlutoMap().catch(err => { console.warn('Planetarium: Pluto map', err); return null; });
+  const enceladusP = loadEnceladusMaps().catch(err => { console.warn('Planetarium: Enceladus maps', err); return null; });
   const dioneP = loadDioneMap().catch(err => { console.warn('Planetarium: Dione map', err); return null; });
   const rheaP = loadRheaMap().catch(err => { console.warn('Planetarium: Rhea map', err); return null; });
   const callistoP = loadCallistoMap().catch(err => { console.warn('Planetarium: Callisto map', err); return null; });
@@ -98,6 +100,9 @@ try {
   const rhea = rheaMap ? rheaMaterial(rheaMap, SUN) : null;
   const dioneMap = await dioneP;
   const dione = dioneMap ? dioneMaterial(dioneMap, SUN) : null;
+  const enceladusMaps = await enceladusP;
+  const enceladus = enceladusMaps ? enceladusMaterial(enceladusMaps, SUN) : null;
+  const enceladusPlume = makeEnceladusPlume(SUN);
   // Saturn's clouds need no maps: a fluid paints them.
   const saturn = makeSaturn(SUN, WORLDS.saturn);
   const uranus = makeUranus(Math.sign(WORLDS.uranus.dayH));
@@ -117,7 +122,7 @@ try {
   view.scene.add(turner);
   const globes = {} as Record<WorldId, Globe>;
   for (const id of Object.keys(WORLDS) as WorldId[]) {
-    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'mars' ? mars?.material : id === 'mercury' ? mercury?.material : id === 'titan' ? titan.material : id === 'phobos' ? phobos.material : id === 'io' ? io.material : id === 'europa' ? europa?.material : id === 'ganymede' ? ganymede?.material : id === 'callisto' ? callisto?.material : id === 'rhea' ? rhea?.material : id === 'dione' ? dione?.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'uranus' ? uranus.material : id === 'neptune' ? neptune.material : id === 'pluto' ? pluto?.material : id === 'venus' ? venus.material : far.material(id));
+    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'mars' ? mars?.material : id === 'mercury' ? mercury?.material : id === 'titan' ? titan.material : id === 'phobos' ? phobos.material : id === 'io' ? io.material : id === 'europa' ? europa?.material : id === 'ganymede' ? ganymede?.material : id === 'callisto' ? callisto?.material : id === 'rhea' ? rhea?.material : id === 'dione' ? dione?.material : id === 'enceladus' ? enceladus?.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'uranus' ? uranus.material : id === 'neptune' ? neptune.material : id === 'pluto' ? pluto?.material : id === 'venus' ? venus.material : far.material(id));
     globes[id].group.visible = homeOf(id) === homeOf(state.world);
     turner.add(globes[id].group);
   }
@@ -128,6 +133,7 @@ try {
     syncPhases(w, [v.x, v.y, v.z], Date.now());
   }
   globes.io.spin.add(io.plumes);
+  globes.enceladus.spin.add(enceladusPlume.group);
   // Saturn's rings lie in its equator plane; they do not turn with the clouds.
   globes.saturn.group.add(saturn.rings.mesh);
   saturn.rings.show(true);
@@ -278,6 +284,7 @@ try {
     aurora.time.value += dt * pace;
     // Io's plumes billow in screen time.
     io.time.value += dt * pace;
+    if (globes.enceladus.group.visible) enceladusPlume.time.value += dt * pace;
     // A far world's air shell fades where the depth cannot part it from the ground.
     for (const [id, sh] of shells) {
       const g = globes[id].group;

@@ -137,6 +137,14 @@ export const CUTS: Partial<Record<WorldId, (Cut | ProbeCut)[]>> = {
     // Cassini: Dione small before Saturn, the rings edge on behind it.
     { id: 'before', label: 'Before Saturn', ref: 'saturn', eye: [180, 0.8, 90], lens: 12, noon: [0, 165] },
   ],
+  enceladus: [
+    // Saturn's frame holds Enceladus's faces: azimuth is east longitude, 0 faces Saturn.
+    // Cassini, 2005: the south pole's jets backlit, the Sun behind the moon.
+    // The eye stands north of the ring plane, so the rings' edge-on line passes over the moon, clear of the jets.
+    { id: 'plumes', label: 'Backlit plumes', ref: 'saturn', eye: [180, 14, 13], lens: 34, noon: [0, 0] },
+    // Cassini: Enceladus small before Saturn, the rings edge on behind it.
+    { id: 'before', label: 'Before Saturn', ref: 'saturn', eye: [180, 0.8, 120], lens: 12, noon: [0, 165] },
+  ],
   jupiter: [
     // Voyager 1, 9 January 1979 (PIA01509): the intro's photo, held.
     { id: 'probe', label: 'Voyager 1', probe: true },
