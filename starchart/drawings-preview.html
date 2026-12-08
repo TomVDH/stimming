@@ -857,6 +857,23 @@ function bsun(c, o) {
 }
 // The pilot: one object of each kind, drawn in brut.
 const BR = {
+  // R Leporis: a carbon star, its light coming through soot; a deep face in coarse halftone, the soot as hatched shells round it.
+  rlep: c => { const w = bw(c); return [52, 58].map((rr, i) => fillp(`M${64 - rr} 64a${rr} ${rr} 0 1 0 ${2 * rr} 0a${rr} ${rr} 0 1 0 ${-2 * rr} 0ZM${64 - rr + 4} 64a${rr - 4} ${rr - 4} 0 1 1 ${2 * rr - 8} 0a${rr - 4} ${rr - 4} 0 1 1 ${-2 * rr + 8} 0Z`, hatch(c, c.pick(3, 2.6, 2.2), i ? 30 : -30, BG2), ' fill-rule="evenodd"')).join('')
+    + bsun(c, { R: 40, rings: 0, flare: 0, limb: 0, face: halftone(c, c.pick(3, 3, 2.8), 0.85, BW), ink: ok(0.52, 0.2, 25) }) + `<circle cx="64" cy="64" r="14" fill="${BW}"/>`; },
+  // Thorne-Zytkow: a red supergiant with a neutron star at its heart; a cut-away wedge shows the shells down to the core.
+  tzo: c => { const w = bw(c); let shells = ''; for (const rr of [44, 34, 24, 14]) shells += `<path d="M64 64L${64 + rr} 64A${rr} ${rr} 0 0 1 64 ${64 + rr}Z" fill="${rr === 44 ? BGD : rr === 34 ? BG2 : rr === 24 ? BG1 : BW}"/>`;
+    return bsun(c, { R: 50, rings: 1, flare: 0, face: halftone(c, c.pick(3, 3, 2.8), 0.8, BW), limb: 0, ink: ok(0.58, 0.17, 35), front: () => `<path d="M64 64L114 64A50 50 0 0 1 64 114Z" fill="${BGD}"/>` + shells + strk('M114 64L64 64L64 114', BW, w.line) }) + bstar(c, 64, 64, 12, [0, 90]); },
+  // VY Canis Majoris: a red hypergiant buried in its own shed skin; the skin as broken arcs and knots, the star a small glare inside.
+  vycma: c => { const r = rng(66), w = bw(c); let s = '';
+    for (let i = 0; i < c.pick(4, 10, 16); i++) { const a = r() * 360, rr = 18 + r() * 34, span = 30 + r() * 60; s += strk(`M${f(60 + rr * Math.cos(a * D))} ${f(66 + rr * Math.sin(a * D))}A${f(rr)} ${f(rr)} 0 0 1 ${f(60 + rr * Math.cos((a + span) * D))} ${f(66 + rr * Math.sin((a + span) * D))}`, i % 3 ? BG1 : BW, i % 3 ? w.hair : w.line); }
+    for (let i = 0; i < c.pick(0, 8, 18); i++) { const a = r() * 2 * Math.PI, d = 14 + r() * 36, x = 60 + d * Math.cos(a), y = 66 + d * Math.sin(a); s += fillp(`M${f(x)} ${f(y - 2.4)}L${f(x + 2.4)} ${f(y)}L${f(x)} ${f(y + 2.4)}L${f(x - 2.4)} ${f(y)}Z`, r() < 0.5 ? BG1 : ok(0.62, 0.16, 35)); }
+    return `<circle cx="60" cy="66" r="22" fill="${hatch(c, c.pick(3, 2.4, 2), 45, BG2)}"/>` + s + bsun(c, { cx: 58, cy: 64, R: 8, rings: 1, flare: 0, limb: 0, ink: ok(0.6, 0.17, 30) }); },
+  // WOH G64: a dying supergiant in an egg-shaped cocoon of dust; the cocoon a hatched ring, its edges hairlines, the star a small disc.
+  wohg64: c => { const w = bw(c); return `<g transform="translate(64 64) rotate(32)"><path fill-rule="evenodd" fill="${hatch(c, c.pick(3, 2.2, 1.8), 58)}" d="M-44 0A44 32 0 1 1 44 0A44 32 0 1 1 -44 0ZM-22 0A22 15 0 1 0 22 0A22 15 0 1 0 -22 0Z"/><ellipse rx="44" ry="32" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><ellipse rx="22" ry="15" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/><ellipse rx="52" ry="38" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"/></g>`
+    + bsun(c, { R: 10, rings: 0, flare: 0, ink: ok(0.66, 0.15, 55) }); },
+  // Stephenson 2-18: among the largest stars known; the biggest disc in the tray, a cell structure in hairlines, a dark ring for its dim edge.
+  st218: c => { const r = rng(67), w = bw(c); let cells = ''; if (c.lod) for (const [q, d] of [[0, 0], ...[0, 1, 2, 3, 4, 5].map(k => [k * 60, 28]), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(k => [k * 30 + 15, 48])]) cells += `<circle cx="${f(64 + d * Math.cos(q * D))}" cy="${f(64 + d * Math.sin(q * D))}" r="${f(12 + r() * 2)}" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}"/>`;
+    return bsun(c, { R: 54, rings: 0, flare: 0, face: BG1, ink: ok(0.42, 0.15, 25), marks: () => cells + `<circle cx="64" cy="64" r="44" fill="none" stroke="${BW}" stroke-width="${f4(w.hair)}"/>` }); },
   // Arcturus: an old orange giant; its slow convection as a few big cells, each a hairline ring in a halftone face.
   arcturus: c => { const r = rng(63), w = bw(c); let cells = ''; if (c.lod) for (const [q, d] of [[0, 0], ...[0, 1, 2, 3, 4, 5].map(k => [k * 60 + 15, 25])]) cells += `<circle cx="${f(64 + d * Math.cos(q * D))}" cy="${f(64 + d * Math.sin(q * D))}" r="${f(11 + r() * 1.5)}" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/>`;
     return bsun(c, { R: 46, rings: 2, ink: ok(0.7, 0.15, 50), marks: () => cells }); },
