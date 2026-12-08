@@ -5,8 +5,8 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-05T20:15:00Z
-updated_at: 2026-12-06T19:42:15Z
-parent: stimming-3s8z
+updated_at: 2026-12-08T05:06:24Z
+parent: stimming-cqs5
 ---
 
 Every shared module gets a card in fxlab/ to test it alone.

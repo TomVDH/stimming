@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Runs one brief through Kimi or Gemini, headless, and logs the result.
-# Usage: tools/delegate.sh <kimi|gemini> <read|write> <brief.md|->
+# Runs one brief through Kimi, Gemini or agy, headless, and logs the result.
+# Usage: tools/delegate.sh <kimi|gemini|agy> <read|write> <brief.md|->
 # Read mode forbids edits. Write mode lets the agent edit files, never git.
 # A post-run guard fails with exit 3 on a broken rule.
+# Run it from a worktree to work in that worktree.
+# Env: KIMI_MODEL (kimi -m alias), AGY_MODEL (default gemini-4-neon-high), DELEGATE_TAG (log name).
 # Spec: docs/standards/delegation.md
 set -euo pipefail
 
 agent="${1:-}"; mode="${2:-}"; src="${3:-}"
 if [[ -z "$agent" || -z "$mode" || -z "$src" ]]; then
-  echo "usage: tools/delegate.sh <kimi|gemini> <read|write> <brief.md|->" >&2
+  echo "usage: tools/delegate.sh <kimi|gemini|agy> <read|write> <brief.md|->" >&2
   exit 2
 fi
 
@@ -49,11 +51,17 @@ before="$(snap)"
 
 logdir="$root/.delegate"
 mkdir -p "$logdir"
-log="$logdir/$(date +%Y%m%d-%H%M%S)-$agent-$mode.md"
+log="$logdir/$(date +%Y%m%d-%H%M%S)-$agent-$mode${DELEGATE_TAG:+-$DELEGATE_TAG}.md"
 
 case "$agent" in
   kimi)
-    kimi -p "$prompt" >"$log" 2>&1 || status=$?
+    kimi -p "$prompt" ${KIMI_MODEL:+-m "$KIMI_MODEL"} >"$log" 2>&1 || status=$?
+    ;;
+  agy)
+    # Read mode is agy's plan mode; write mode accepts edits.
+    amode="plan"
+    [[ "$mode" == "write" ]] && amode="accept-edits"
+    agy -p "$prompt" --model "${AGY_MODEL:-gemini-4-neon-high}" --mode "$amode" --output-format text --add-dir "$root" >"$log" 2>&1 || status=$?
     ;;
   gemini)
     approval="plan"
@@ -61,7 +69,7 @@ case "$agent" in
     gemini -p "$prompt" --approval-mode "$approval" -o text >"$log" 2>&1 || status=$?
     ;;
   *)
-    echo "agent must be kimi or gemini" >&2; exit 2
+    echo "agent must be kimi, gemini or agy" >&2; exit 2
     ;;
 esac
 

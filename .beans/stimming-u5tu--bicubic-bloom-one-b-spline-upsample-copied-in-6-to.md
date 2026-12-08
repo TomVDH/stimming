@@ -5,8 +5,8 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-11-29T19:04:36Z
-updated_at: 2026-12-06T22:40:36Z
-parent: stimming-3s8z
+updated_at: 2026-12-08T05:06:28Z
+parent: stimming-vmj5
 ---
 
 6 toys patch the same B-spline bicubic upsample into their bloom: bsw() (B-spline weights) and bic() (bicubic tap). Found by the 2026-11-29 GLSL name scan (docs/inventory-stack.md, Gaps).

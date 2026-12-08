@@ -5,8 +5,8 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T19:59:02Z
-updated_at: 2026-12-06T20:07:24Z
-parent: stimming-3s8z
+updated_at: 2026-12-08T05:06:24Z
+parent: stimming-iyb9
 ---
 
 Tom, 2026-12-06, on the pips under the Glow sliders: "what are the pips under the sliders???"; then picked "Roll out toy controls": the Glass rain pattern, Glow first, in place of the pips.

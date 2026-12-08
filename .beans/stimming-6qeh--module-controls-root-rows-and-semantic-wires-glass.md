@@ -5,8 +5,8 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-06T19:44:44Z
-updated_at: 2026-12-06T19:53:02Z
-parent: stimming-3s8z
+updated_at: 2026-12-08T05:06:27Z
+parent: stimming-vmj5
 ---
 
 Tom, 2026-12-06: "doesnt a shared module come with a root list of master controls? Where we than combine or wire these root controls into semantic labels such as 'train speed etc' -- can we please STANDARDIZE that and also ensure we have a info label as to which root settins are used, multipled, operand'd for a semantic control". Picked: "Yes, pilot Glass rain" (his yes for the shared/ change).

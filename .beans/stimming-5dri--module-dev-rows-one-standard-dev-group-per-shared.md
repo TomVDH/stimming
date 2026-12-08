@@ -5,8 +5,8 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-11-30T08:31:46Z
-updated_at: 2026-12-06T07:23:56Z
-parent: stimming-3s8z
+updated_at: 2026-12-08T05:06:28Z
+parent: stimming-vmj5
 ---
 
 Tom, 2026-11-30: "for our modules -- ensure that their implementation in toys come with standardized, neatly grouped and cleanly mapped controls for the dev mode".
