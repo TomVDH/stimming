@@ -26,3 +26,8 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 ## Mono kept (Tom, 2026-12-07: "keep the black white variants in the originals")
 
 - [x] Each sheet has three views: Colour, Mono (?mono, the filter treatment) and Brut (?brut, the redesign)
+
+## Stimming colours (Tom, 2026-12-08: "lets attempt at using the stimmings colours in these icons -- though im not particularly convinced")
+
+- [x] ?mark: each brut drawing trades its white for one wordmark letter colour, in wordmark order along the tray; accents and greys stay
+- [ ] Tom decides: by order, by the object's own hue, or not at all
