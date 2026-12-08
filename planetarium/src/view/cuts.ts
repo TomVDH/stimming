@@ -145,6 +145,13 @@ export const CUTS: Partial<Record<WorldId, (Cut | ProbeCut)[]>> = {
     // Cassini: Enceladus small before Saturn, the rings edge on behind it.
     { id: 'before', label: 'Before Saturn', ref: 'saturn', eye: [180, 0.8, 120], lens: 12, noon: [0, 165] },
   ],
+  charon: [
+    // Pluto's frame holds Charon's faces: azimuth is east longitude, 0 faces Pluto.
+    // New Horizons, July 2015: the Pluto-facing side, the Sun behind the camera.
+    { id: 'portrait', label: 'New Horizons portrait', ref: 'pluto', eye: [-50, 10, 9], lens: 24, noon: [10, -50] },
+    // New Horizons: Charon small beside Pluto, the pair in one frame.
+    { id: 'before', label: 'Beside Pluto', ref: 'pluto', eye: [180, 5, 30], lens: 14, noon: [0, 165] },
+  ],
   mimas: [
     // Saturn's frame holds Mimas's faces: azimuth is east longitude, 0 faces Saturn. Herschel stands near 112° W, 248° E.
     // Cassini, 2010 (PIA12570): Herschel near the limb, the Sun behind the camera.

@@ -43,6 +43,10 @@ export const SATS: Partial<Record<WorldId, Sat[]>> = {
     // Iapetus: one face dark, one bright; the mean stands in.
     { name: 'Iapetus', aKm: 3560820, rKm: 734.5, days: 79.3215, inc: 15.47, albedo: 0.3, at0: 5.0, L0: 55.8 },
   ],
+  // Pluto's Charon: Wikipedia and JPL, December 2026. It orbits in Pluto's equator, the way Pluto turns: backward in this frame, so the inclination is 180°.
+  pluto: [
+    { name: 'Charon', aKm: 19596, rKm: 606, days: 6.387221, inc: 180, albedo: 0.38, at0: 0.6, L0: 304.1 },
+  ],
   // Neptune's Triton: Wikipedia and JPL, December 2026. Its orbit runs backward: the inclination, 156.9° to Neptune's equator, is past 90°.
   neptune: [
     { name: 'Triton', aKm: 354800, rKm: 1353.4, days: 5.876854, inc: 156.885, albedo: 0.76, at0: 3.1, L0: 240.7 },
@@ -57,6 +61,7 @@ const ORBITS: Partial<Record<WorldId, [number, number, number, number, number]>>
   mars: [-4.55343205, 19140.30268499, -23.94362959, 0.44441088, 0.0933941],
   jupiter: [34.39644051, 3034.74612775, 14.72847983, 0.21252668, 0.04838624],
   saturn: [49.95424423, 1222.49362201, 92.59887831, -0.41897216, 0.05386179],
+  pluto: [238.92903833, 145.20780515, 224.06891629, -0.04062942, 0.2488273],
   neptune: [-55.12002969, 218.45945325, 44.96476227, -0.32241464, 0.00859048],
 };
 const J2000 = Date.UTC(2000, 0, 1, 12);

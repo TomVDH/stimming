@@ -14,7 +14,8 @@ export function satOf(id: WorldId): Sat | null {
 }
 
 // The angle along the orbit on the world's true clock t, in radians.
-export const orbitAngle = (s: Sat, t: number) => s.at0 + 2 * Math.PI * t / (s.days * 86400);
+// A backward orbit (past 90°) turns the scene's angle the other way, so a locked moon's spin follows it: Triton, Charon.
+export const orbitAngle = (s: Sat, t: number) => (s.inc > 90 ? -1 : 1) * (s.at0 + 2 * Math.PI * t / (s.days * 86400));
 
 // A world and its moons with the focus at the origin, in the focus's radii.
 // t: the world's true clock, in seconds.
@@ -57,7 +58,7 @@ export function noonStep(id: WorldId, spot: [number, number], sun: V3, t: number
   // On the globe a spot's azimuth is atan2(x, z); the spin adds to it.
   const phi = 2 * Math.PI * (0.5 + spot[1] / 360);
   const want = Math.atan2(sun[0], sun[2]) - Math.atan2(-Math.cos(phi), Math.sin(phi));
-  const turn = want - (orbitAngle(s, t) + Math.PI);
+  const turn = (s.inc > 90 ? -1 : 1) * (want - (orbitAngle(s, t) + Math.PI));
   const lap = 2 * Math.PI;
   return ((turn % lap) + lap) % lap / lap * s.days * 86400;
 }

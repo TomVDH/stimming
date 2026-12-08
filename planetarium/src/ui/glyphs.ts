@@ -59,6 +59,8 @@ const DRAW: Record<WorldId, () => string> = {
   dione: () => body(32, 32, 19) + `<path d="M17 36 C25 28 38 30 47 22 M19 44 C28 38 38 41 46 35 M24 22 C30 26 29 32 36 34" stroke="${I}" stroke-width="1.5" opacity="0.6" fill="none"/><circle cx="40" cy="43" r="2.6" fill="${I}" opacity="0.9"/>`,
   // A bright disc with a fountain of jets from its south pole.
   enceladus: () => body(32, 26, 16) + `<path d="M32 44 L32 58 M27 44 L21 56 M37 44 L43 56 M24 42 L14 50 M40 42 L50 50" stroke="${I}" stroke-width="1.8" opacity="0.8"/>`,
+  // A grey disc with a dark cap and a canyon across its middle: Charon's Mordor and its chasma.
+  charon: () => body(32, 32, 19) + `<path d="M15 25 C22 17 42 17 49 25 C42 22 22 22 15 25 Z" fill="${I}" opacity="0.75"/><path d="M15 36 C24 33 30 40 38 35 C43 33 46 36 49 35" stroke="${I}" stroke-width="1.8" opacity="0.7" fill="none"/>`,
   // A bright disc with one big ring crater off centre: Herschel on Mimas.
   mimas: () => body(32, 32, 19) + `<circle cx="38" cy="29" r="8" stroke="${I}" stroke-width="1.8" opacity="0.7" fill="none"/><circle cx="38" cy="29" r="1.8" fill="${I}" opacity="0.8"/><circle cx="24" cy="41" r="2" fill="${I}" opacity="0.8"/><circle cx="29" cy="46" r="1.4" fill="${I}" opacity="0.8"/>`,
   // A pale disc with a dark streak pair and a rounded cap: Triton's cantaloupe and its plume streaks.
