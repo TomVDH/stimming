@@ -131,16 +131,14 @@
   .sgt-tile:hover::after { clip-path: inset(0 0); }
 }
 /* The picked tile keeps a quieter frame and its accent name tab. */
-/* The picked tile stays white after the flash, under the preview, so the preview keeps its own colours (Tom, 2026-12-08). */
-.sgt-tile[aria-pressed="true"]::after { clip-path: inset(0 0); background: #fff; mix-blend-mode: normal; z-index: 0; }
-.sgt-tile[aria-pressed="true"] > * { position: relative; z-index: 1; }
-.sgt-tile[aria-pressed="true"] { color: var(--ink); }
+/* The picked tile keeps a quiet frame only; no blend, so its preview keeps its own colours (Tom, 2026-12-08). */
+.sgt-tile[aria-pressed="true"]::after { clip-path: inset(0 0); border: 1px solid oklch(1 0 0 / 0.28); background: none; mix-blend-mode: normal; }
 /* The preview slot: an SVG glyph, a webp flipbook or a canvas swatch. */
 .sgt-well { display: grid; place-items: center; width: 100%; height: var(--well); }
 .sgt-well > * { display: block; width: var(--s); height: var(--s); overflow: visible; transform-origin: 50% 50%; }
 .sgt-well > :is(img, canvas) { object-fit: contain; }
-/* The preview under the pointer, in focus or picked floats and breathes, gently (Tom, 2026-11-24). */
-.sgt-tile:is(:hover, :focus-visible, [aria-pressed="true"]) .sgt-well > * { animation: sgt-breathe 3.2s ease-in-out infinite alternate; }
+/* The preview under the pointer or in focus floats and breathes, gently (Tom, 2026-11-24); the picked one holds still (Tom, 2026-12-08). */
+.sgt-tile:is(:hover, :focus-visible):not([aria-pressed="true"]) .sgt-well > * { animation: sgt-breathe 3.2s ease-in-out infinite alternate; }
 @keyframes sgt-breathe { from { transform: translateY(1px) scale(0.98); } to { transform: translateY(-2px) scale(1.05); } }
 
 /* The name: Iosevka caps with the bar's dark edge, on one line; a long name ends in an ellipsis, and the heading shows it whole. */
