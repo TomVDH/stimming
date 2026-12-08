@@ -3,7 +3,7 @@
 Status: in progress: steps 1 and 2 done (Io, 2026-12-07) · Bean: Io `stimming-qxgu` (done), its plumes `stimming-5gax`; Europa, Ganymede, Callisto get theirs on Tom's yes · Plan: `docs/plans/planetarium.md` · Epic: `stimming-f492`
 
 Tom, 2026-12-06: "io for jupiter", then "Yes, plan moons" (to planetarium-jupiter: the Galilean moons' sub-views).
-Io, Europa, Ganymede and Callisto become sub-views of Jupiter, as Titan is of Saturn. They open from Jupiter's Moons ribbon. Each keeps one face to Jupiter. On a moon the eye rides the orbit, so Jupiter stays in the frame (Tom: 'Ride the orbit').
+Io, Europa, Ganymede and Callisto become sub-views of Jupiter, as Titan is of Saturn. They appear inline when Jupiter expands in the World ribbon. Each keeps one face to Jupiter. On a moon the eye rides the orbit, so Jupiter stays in the frame (Tom: 'Ride the orbit').
 
 ## The values
 
@@ -24,7 +24,7 @@ One visual change at a time. Tom judges each one live before the next.
 | Step | Change | What Tom sees |
 |---|---|---|
 | 1 | Jupiter's four moons as points (`satellites.ts`) | On Jupiter's pull back: four lit dots with names, as Saturn's seven |
-| 2 | Io | Jupiter's Moons ribbon opens Io. Jupiter stands beside it, 19.5° across |
+| 2 | Io | Expand Jupiter in the World ribbon and pick Io. Jupiter stands beside it, 19.5° across |
 | 3 | Europa | |
 | 4 | Ganymede | |
 | 5 | Callisto | |

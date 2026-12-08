@@ -4,7 +4,7 @@ Status: draft, for Tom's picks · Bean: `stimming-kpft` · Plan: `docs/plans/pla
 
 Tom, 2026-12-06: "establish a list of all solar system planets and then the expoplanets and hte strange and zany and fantastical ones we will introduce".
 This is the list to pick from. Tom picks what joins and in which order. Facts here are the short version: each body's card and article are checked against Wikipedia when it is built, as in Star Chart.
-Moons stay sub-views of their world, never tray entries (Tom, 2026-12-06).
+Moons stay sub-views of their world and appear inline when their parent expands in the World ribbon (Tom, 2026-12-08).
 
 ## 1. The Solar System
 

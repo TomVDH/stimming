@@ -12,14 +12,14 @@ Planetarium is an S tier toy (Tom, 2026-12-06), so the S tier size budget applie
 | # | Question | Answer |
 |---|---|---|
 | 1 | Roster | The Solar System only. Far worlds (exoplanets) wait for a later pass; Deep Field may take some |
-| 1b | Moons | Sub-views of their world, never tray entries |
+| 1b | Moons | Sub-views of their world, nested under expandable parents in the World ribbon (Tom, 2026-12-08) |
 | 2 | Tap | The world's own weather: lightning and aurora where there is air, a storm oval on a giant, an impact crater on airless rock |
 | 3 | View | True tilt, Sun from the side, the four stops of Star Chart. Zooming in swings the camera to the night side: the long lens is a backlit crescent, an epic quarter view after Christopher Nolan (Interstellar's Saturn shot) |
 | 4 | Stack | True 3D on three.js 0.186.1 WebGPU and TSL, with three's WebGL2 backend as the fallback (as Cauldron and Beer pour) |
 | 4b | Surfaces | Hybrid: a small real map per solid body as a guide, procedural detail and all motion on top; giants fully procedural |
 | 4c | Star Chart | Stays on raw WebGL2. A study bean on a WebGPU port comes after the sisters |
 | 5 | MVP | Earth with the Moon as its sub-view, and Saturn. Opens on Earth |
-| 5b | Moon access | Both: tap a moon's point on the pull back, or the bar's Moons ribbon |
+| 5b | Moon access | Both: tap a moon's point on the pull back, or expand its parent in the World ribbon and pick it inline |
 | 6 | Card | Earth (⊕) beside the world at true scale; the figure slot shows the world's orbit |
 | 3b | Saturn's long lens | A blade from afar: as the camera swings it also sinks toward the ring plane, so the rings close to a thin backlit blade. No ring particle field; the MVP needs no compute |
 | 7 | Menu icon | Limb, from the Star Chart Villeneuve round (`icons/spike/starchart-1/limb.js`): a vast dark planet, its star rising at the edge. Deep Field takes the galaxy one from the same round (Edge) |
@@ -198,7 +198,7 @@ Each step is one thing Tom judges live in the pane, one visual change at a time.
 2. **The camera.** Four stops, the night-side swing, the sway, the glide in, the rail, L. Tom judges it in motion, on grey spheres.
 3. **Earth's surface.** Guide maps (Tom's yes per file), relief, oceans with sun glint, night lights.
 4. **Earth's air and clouds.** The air rim, the cloud shell and its shadows, the backlit crescent at the long lens.
-5. **The Moon.** The sub-view, its map, crater relief at the terminator, its place at true distance on Earth's pull back, the Moons ribbon, the tap on its point.
+5. **The Moon.** The sub-view, its map, crater relief at the terminator, its place at true distance on Earth's pull back, the World ribbon, the tap on its point.
 6. **Saturn's bands and storm.** The flow map, the jets, the storm, the turn.
 7. **Saturn's rings.** Profile, lit and dark faces, grain glitter, shadows both ways, the blade over the Nolan crescent at the long lens; the moons as named points.
 8. **The taps.** Earth: lightning and aurora. Saturn: the storm oval. The Moon: the impact.
@@ -226,14 +226,14 @@ Waits: eleven worlds, the other moons' sub-views, far worlds, eggs, sound, photo
 | The night-side swing reads as a jolt | One target, critically damped followers, slow; Tom judges in motion |
 | Earth looks like a texture on a ball | Guide maps under procedural relief, clouds with shadows, air rim; check at the long lens |
 | Flashes harm a photosensitive viewer | 3 starts a second at most, soft patches |
-| The shared tray fixes its options when the bar is built, so one Moons ribbon cannot change per world | The MVP has one moon ribbon (Earth). For the full roster: one hidden Moons action per world, or a tray change in `shared/` (its own bean, Tom's yes) |
+| The shared tray fixes its options when the bar is built | The World ribbon is one fixed list of planets and moons. The existing tray supports its groups and needs no shared changes |
 
 ## My calls (Tom approved them with the plan)
 
 1. Tray order inside a group runs out from the Sun.
-2. Keys: W opens the world tray, M the moons ribbon; [ and ] step worlds.
+2. Keys: W opens the World ribbon, M also opens it; [ and ] step planets.
 3. Eight weather events at once at most.
-4. The Moons ribbon starts with the world itself, as the way back.
+4. Each moon follows its parent in the World ribbon; the selected body is the way back.
 5. One clock per subject; moons orbit at true ratios on it.
 6. Weather tails freeze while the toy sleeps.
 7. The roster's moon picks (fifteen) and dwarf picks (five).
