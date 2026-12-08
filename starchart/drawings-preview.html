@@ -857,6 +857,27 @@ function bsun(c, o) {
 }
 // The pilot: one object of each kind, drawn in brut.
 const BR = {
+  // 3C 273: the first quasar, a point like a star firing a jet across its galaxy; the jet a line with square knots, the host a halftone oval.
+  qso: c => { const w = bw(c); return `<ellipse cx="50" cy="50" rx="26" ry="18" transform="rotate(30 50 50)" fill="${halftone(c, c.pick(3, 2.8, 2.4), 0.5, BG1)}"/>` + bring(c, 50, 50, 26, 18, 30, BG2, w.hair)
+    + strk('M56 56L114 108', BW, w.line) + (c.lod ? [0.35, 0.5, 0.65, 0.8].map(t => { const x = 56 + 58 * t, y = 56 + 52 * t, z = c.lw(2.4, 2); return `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${ok(0.86, 0.06, 260)}" transform="rotate(42 ${f(x)} ${f(y)})"/>`; }).join('') : '')
+    + bstar(c, 50, 50, 40, [0, 90]) + `<circle cx="50" cy="50" r="${f(c.lw(3.2, 2))}" fill="${BW}"/>`; },
+  // Powehi, in M87: the first black hole ever pictured, a ring of fire; drawn as a thick ring brightest below, the shadow cut out, swirls ruled.
+  powehi: c => { const w = bw(c); let sw = ''; if (c.lod) for (let i = 0; i < 16; i++) { const a = i * 22.5; sw += strk(`M${f(64 + 22 * Math.cos(a * D))} ${f(64 + 22 * Math.sin(a * D))}Q${f(64 + 30 * Math.cos((a + 14) * D))} ${f(64 + 30 * Math.sin((a + 14) * D))} ${f(64 + 36 * Math.cos((a + 32) * D))} ${f(64 + 36 * Math.sin((a + 32) * D))}`, BGD, w.hair); }
+    return `<path fill-rule="evenodd" d="M24 64a40 40 0 1 0 80 0a40 40 0 1 0 -80 0ZM46 64a18 18 0 1 1 36 0a18 18 0 1 1 -36 0Z" fill="${halftone(c, c.pick(3, 2.4, 2), 0.75, BW)}"/>`
+      + `<path d="M24 64A40 40 0 0 0 104 64L82 64A18 18 0 0 1 46 64Z" fill="${BW}"/>` + sw
+      + `<circle cx="64" cy="64" r="40" fill="none" stroke="${ok(0.72, 0.16, 55)}" stroke-width="${f4(w.line)}"/><circle cx="64" cy="64" r="18" fill="${BGD}" stroke="${BG1}" stroke-width="${f4(w.hair)}"/>`; },
+  // V838 Monocerotis: a flash lit up shells of dust ring by ring; the shells as nested rings in three kinds of line, the star a red burst.
+  v838: c => { const r = rng(73), w = bw(c); let s = '';
+    for (const [rr, kind] of [[58, 0], [50, 1], [42, 2], [34, 1], [26, 0], [18, 2], [12, 1]]) { const k = 0.9 + r() * 0.06, rot = (r() - 0.5) * 30; s += kind === 0 ? bring(c, 64, 64, rr, rr * k, rot, BG2, w.hair) : kind === 1 ? bring(c, 64, 64, rr, rr * k, rot, BW, w.line) : `<ellipse cx="64" cy="64" rx="${rr}" ry="${f(rr * k)}" transform="rotate(${f(rot)} 64 64)" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"/>`; }
+    return `<path fill-rule="evenodd" d="M14 64a50 46 0 1 0 100 0a50 46 0 1 0 -100 0ZM22 64a42 38 0 1 1 84 0a42 38 0 1 1 -84 0Z" fill="${hatch(c, c.pick(3, 2.6, 2.2), 30, BG2)}"/>` + s + bstar(c, 64, 64, 20, [45, 135], ok(0.6, 0.17, 35)) + `<circle cx="64" cy="64" r="${f(c.lw(2.6, 2))}" fill="${ok(0.6, 0.17, 35)}"/>`; },
+  // Quasi-star: a black hole growing inside a vast young star; the envelope in halftone, the core burning through white, the hole a black dot.
+  quasi: c => { const w = bw(c); return bsun(c, { R: 50, rings: 1, flare: 0, limb: 0, face: halftone(c, c.pick(3, 3, 2.8), 0.85, BW), ink: ok(0.6, 0.19, 35),
+    marks: () => `<circle cx="64" cy="64" r="22" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.9, BW)}"/><circle cx="64" cy="64" r="14" fill="${BW}"/><circle cx="64" cy="64" r="${f(c.lw(3.4, 2))}" fill="${BGD}"/><circle cx="64" cy="64" r="${f(c.lw(5.4, 3))}" fill="none" stroke="${BGD}" stroke-width="${f4(w.hair)}"/>` }); },
+  // Earendel: one star, lensed into view on a cluster's arc; the arc a hatched crescent, the star a flat diamond on it, cluster galaxies as ovals.
+  earendel: c => { const w = bw(c), arc = (r1, r2) => `M${f(64 + r2 * Math.cos(-122 * D))} ${f(150 + r2 * Math.sin(-122 * D))}A${r2} ${r2} 0 0 1 ${f(64 + r2 * Math.cos(-58 * D))} ${f(150 + r2 * Math.sin(-58 * D))}L${f(64 + r1 * Math.cos(-58 * D))} ${f(150 + r1 * Math.sin(-58 * D))}A${r1} ${r1} 0 0 0 ${f(64 + r1 * Math.cos(-122 * D))} ${f(150 + r1 * Math.sin(-122 * D))}Z`;
+    return fillp(arc(104, 112), hatch(c, c.pick(3, 2.2, 1.8), 90, ok(0.66, 0.12, 40))) + strk(`M${f(64 + 112 * Math.cos(-122 * D))} ${f(150 + 112 * Math.sin(-122 * D))}A112 112 0 0 1 ${f(64 + 112 * Math.cos(-58 * D))} ${f(150 + 112 * Math.sin(-58 * D))}`, ok(0.66, 0.12, 40), w.line)
+      + [[30, 100, 7, 5, 20], [94, 108, 9, 6, -30], [70, 120, 5, 4, 0]].map(([x, y, rx, ry, rot]) => bring(c, x, y, rx, ry, rot, BG1, w.hair) + `<ellipse cx="${x}" cy="${y}" rx="${f(rx * 0.35)}" ry="${f(ry * 0.35)}" transform="rotate(${rot} ${x} ${y})" fill="${BG1}"/>`).join('')
+      + bstar(c, 64, 41, 16, [0, 90]) + `<circle cx="64" cy="41" r="${f(c.lw(2, 1.8))}" fill="${BW}"/>`; },
   // SGR 1806-20, the magnetar: a city-sized star in twisted field loops; the loops as hairlines in ink, the flare's shock a dashed ring.
   magnetar: c => { const w = bw(c); let s = '';
     for (const [i, L] of c.pick([34, 54], [24, 38, 54], [18, 26, 36, 46, 58]).entries()) for (const side of [-1, 1]) s += strk(dipole(64, 64, L, -18 + side * 4, side), i % 2 ? BG1 : ok(0.74, 0.14, 295), i % 2 ? w.hair : w.line);
