@@ -49,6 +49,8 @@ const DRAW: Record<WorldId, () => string> = {
   io: () => body(32, 32, 19) + `<circle cx="37" cy="38" r="5.5" stroke="${I}" stroke-width="2" opacity="0.6"/>` + `<circle cx="37" cy="38" r="1.6" fill="${I}" opacity="0.9"/><circle cx="25" cy="41" r="2.2" fill="${I}" opacity="0.9"/><circle cx="43" cy="26" r="1.7" fill="${I}" opacity="0.9"/>`,
   // Lines cross a pale disc: Europa's cracked ice.
   europa: () => body(32, 32, 19) + `<path d="M15 26 C24 30 36 24 49 31 M17 41 C27 35 38 44 48 38 M27 14 C31 24 28 40 34 50" stroke="${I}" stroke-width="1.8" opacity="0.75" fill="none"/>`,
+  // Two dark patches and a bright ray crater on a grey disc: Ganymede's old ground and Tros.
+  ganymede: () => body(32, 32, 19) + `<path d="M20 24 C26 17 36 18 38 25 C34 31 24 32 20 24Z M33 42 C39 36 46 38 47 43 C43 49 36 48 33 42Z" fill="${I}" opacity="0.45"/><circle cx="26" cy="40" r="2.4" fill="${I}" opacity="0.9"/><path d="M26 40 L16 46 M26 40 L20 32 M26 40 L33 35 M26 40 L24 52" stroke="${I}" stroke-width="1.2" opacity="0.7"/>`,
   // A lump, longer than wide, with Stickney's crater at one end.
   phobos: () => `<g transform="rotate(-24 32 32) translate(32 32) scale(1.18 0.82) translate(-32 -32)">${body(32, 32, 18)}</g>` + craters([[18.5, 38, 6.5]]),
   // A glow round the world: it shines by its own heat.

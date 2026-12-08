@@ -123,6 +123,15 @@ Tom, 2026-12-07: 'Go to all'. NASA images, letterboxed to 16:10 so the whole dis
 | 56 | ★ `europa.webp` | [Galileo colour, reprocessed 2014, PIA19048](https://images.nasa.gov/details/PIA19048) | Public domain | NASA/JPL-Caltech/SETI Institute / Galileo, public domain | 2300 × 1700 | 0 |
 | 57 | `europa-2.webp` | [Voyager 2, closest approach, 9 Jul 1979, PIA00459](https://images.nasa.gov/details/PIA00459) | Public domain | NASA/JPL / Voyager 2, public domain | 704 × 680 | 3 |
 
+### Ganymede
+
+Tom, 2026-12-07: 'Go'. NASA images, letterboxed to 16:10 so the whole disc shows.
+
+| # | Our file | Photo | Licence | Credit line | Source size | After |
+|---|---|---|---|---|---|---|
+| 58 | ★ `ganymede.webp` | [Galileo, natural colour, first encounter, June 1996, PIA00716](https://images.nasa.gov/details/PIA00716) | Public domain | NASA/JPL / Galileo, public domain | 800 × 800 | 0 |
+| 59 | `ganymede-2.webp` | [Juno, JunoCam close-up, 7 Jun 2021, PIA24681](https://images.nasa.gov/details/PIA24681) | Public domain | NASA/JPL-Caltech/SwRI/MSSS / Juno, public domain | 1625 × 2524 | 3 |
+
 ### Miranda
 
 | # | Our file | Photo (Commons) | Licence | Credit line | Commons size | After |

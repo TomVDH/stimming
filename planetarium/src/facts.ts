@@ -9,6 +9,7 @@
 // Phobos: Wikipedia, December 2026; the radius row gives its three radii.
 // Io: Wikipedia, December 2026; the radius and air rows are its infobox's.
 // Europa: Wikipedia, December 2026; the radius, surface and air rows are its infobox's.
+// Ganymede: Wikipedia, December 2026; the radius, surface and air rows are its infobox's.
 // Mars: Wikipedia, December 2026; the air and surface rows are its infobox's.
 // Mercury: Wikipedia and NASA, December 2026; the surface row is Wikipedia's infobox's.
 // Neptune: NASA and Wikipedia, December 2026; the plan session's checked rows.
@@ -17,7 +18,7 @@
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
+export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'ganymede' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -113,6 +114,13 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
       ['orbit', '3.55 d, one face to Jupiter'], ['surface', '−171 °C on average; an ocean under the ice'],
       ['air', 'a trace of oxygen, about a trillionth of a bar'], ['found', '1610, by Galileo Galilei']],
     wiki: 'https://en.wikipedia.org/wiki/Europa_(moon)', colour: WORLDS.europa.colour, compare: WORLDS.europa.rKm / R_EARTH,
+  },
+  ganymede: {
+    id: 'ganymede', name: 'Ganymede', type: 'moon of Jupiter', place: 'Jupiter III', latin: null,
+    rows: [['radius', '0.413 R⊕, 2,632 km'], ['mass', '0.025 M⊕'], ['distance', '1,070,400 km from Jupiter'],
+      ['orbit', '7.155 d, one face to Jupiter'], ['surface', '−163 °C on average; an ocean under the ice'],
+      ['air', 'a trace of oxygen, 0.2 to 1.2 micropascals'], ['found', '1610, by Galileo Galilei']],
+    wiki: 'https://en.wikipedia.org/wiki/Ganymede_(moon)', colour: WORLDS.ganymede.colour, compare: WORLDS.ganymede.rKm / R_EARTH,
   },
   kelt9b: {
     id: 'kelt9b', name: 'KELT-9b', type: 'ultra-hot Jupiter', place: 'round KELT-9', latin: null,
