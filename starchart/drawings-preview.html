@@ -857,6 +857,30 @@ function bsun(c, o) {
 }
 // The pilot: one object of each kind, drawn in brut.
 const BR = {
+  // Przybylski's star: the strangest spectrum known; the star white, its light split below into a ruled spectrum barred with dark lines.
+  przyb: c => { const r = rng(74), w = bw(c), x0 = 14, x1 = 114, y = 96, h = c.pick(12, 10, 9); let bars = '';
+    for (let i = 0; i < c.pick(5, 22, 54); i++) { const x = x0 + (x1 - x0) * r(), wd = c.lw(0.3 + r() ** 2 * 1.6, 0.8); bars += `<rect x="${f(x)}" y="${y}" width="${f(wd)}" height="${h}" fill="${BGD}"/>`; }
+    const band = [290, 250, 200, 150, 105, 75, 45, 25].map((hh, i) => `<rect x="${f(x0 + i * (x1 - x0) / 8)}" y="${y}" width="${f((x1 - x0) / 8 + 0.2)}" height="${h}" fill="${ok(0.66, 0.12, hh)}"/>`).join('');
+    return bsun(c, { cy: 50, R: 30, rings: 2, flare: 0, ink: ok(0.9, 0.09, 100) }) + strk(`M64 80L64 ${y - 3}`, BG1, w.hair, 1, ` stroke-dasharray="${f(c.lw(1.5, 2))} ${f(c.lw(2, 2))}"`) + band + bars + `<rect x="${x0}" y="${y}" width="${x1 - x0}" height="${h}" fill="none" stroke="${BW}" stroke-width="${f4(w.hair)}"/>`; },
+  // Mothra: a pair of stars magnified on a lensed arc; the arc in hatch, the pair as two flat diamonds, the lensing cluster galaxy an oval.
+  mothra: c => { const w = bw(c), arc = (r1, r2) => `M${f(30 + r2 * Math.cos(-92 * D))} ${f(140 + r2 * Math.sin(-92 * D))}A${r2} ${r2} 0 0 1 ${f(30 + r2 * Math.cos(-40 * D))} ${f(140 + r2 * Math.sin(-40 * D))}L${f(30 + r1 * Math.cos(-40 * D))} ${f(140 + r1 * Math.sin(-40 * D))}A${r1} ${r1} 0 0 0 ${f(30 + r1 * Math.cos(-92 * D))} ${f(140 + r1 * Math.sin(-92 * D))}Z`;
+    return `<ellipse cx="30" cy="98" rx="16" ry="11" transform="rotate(-20 30 98)" fill="${halftone(c, c.pick(3, 2.4, 2), 0.7, BG1)}"/>` + bring(c, 30, 98, 16, 11, -20, BG1, w.hair) + bring(c, 58, 116, 7, 5, 10, BG1, w.hair)
+      + fillp(arc(100, 107), hatch(c, c.pick(3, 2.2, 1.8), 60, ok(0.86, 0.12, 85))) + strk(`M${f(30 + 107 * Math.cos(-92 * D))} ${f(140 + 107 * Math.sin(-92 * D))}A107 107 0 0 1 ${f(30 + 107 * Math.cos(-40 * D))} ${f(140 + 107 * Math.sin(-40 * D))}`, ok(0.86, 0.12, 85), w.line)
+      + bstar(c, 84, 50, 12, [0, 90]) + bstar(c, 90, 56, 8, [0, 90]); },
+  // UHZ1: a black hole already huge in the young universe; the galaxy a small halftone oval, its X-ray glow as dashed rings, the cluster round it.
+  uhz1: c => { const w = bw(c); return [[20, 30, 9, 6, 30], [104, 26, 7, 5, -10], [100, 104, 11, 8, 40], [28, 100, 6, 4, -20]].map(([x, y, rx, ry, rot]) => bring(c, x, y, rx, ry, rot, BG2, w.hair) + `<ellipse cx="${x}" cy="${y}" rx="${f(rx * 0.35)}" ry="${f(ry * 0.35)}" transform="rotate(${rot} ${x} ${y})" fill="${BG2}"/>`).join('')
+    + [30, 22].map((rr, i) => `<circle cx="66" cy="62" r="${rr}" fill="none" stroke="${i ? BW : BG1}" stroke-width="${f4(i ? w.line : w.hair)}" stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(i ? 2 : 3, 3))}"/>`).join('')
+    + `<ellipse cx="66" cy="62" rx="12" ry="8" transform="rotate(20 66 62)" fill="${halftone(c, c.pick(3, 2.4, 2), 0.75, ok(0.66, 0.16, 20))}"/>` + bstar(c, 66, 62, 9, [0, 90]); },
+  // MoM-z14: the farthest galaxy confirmed, a red speck from the dawn of time; the speck a red square in a targeting bracket among tiny ovals.
+  momz14: c => { const r = rng(75), w = bw(c); let s = '';
+    for (let i = 0; i < c.pick(3, 12, 26); i++) { const x = 8 + r() * 112, y = 8 + r() * 112; if (Math.hypot(x - 64, y - 64) < 20) continue; s += bring(c, x, y, 1.6 + r() * 3.4, 1 + r() * 2, r() * 180, BG1, w.hair); }
+    const t = 14, g = 5, br = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => strk(`M${64 + sx * t} ${64 + sy * (t - g)}L${64 + sx * t} ${64 + sy * t}L${64 + sx * (t - g)} ${64 + sy * t}`, BW, w.line)).join('');
+    const z = c.lw(4, 3.4);
+    return s + br + `<rect x="${f(64 - z / 2)}" y="${f(64 - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${ok(0.6, 0.18, 25)}" transform="rotate(45 64 64)"/>`; },
+  // The Einstein Cross: one quasar seen four times round the galaxy that bends its light; the galaxy a halftone oval, four flat diamonds round it.
+  eincross: c => { const w = bw(c); return `<circle cx="64" cy="64" r="22" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"/>`
+    + `<ellipse cx="64" cy="64" rx="18" ry="11" transform="rotate(32 64 64)" fill="${halftone(c, c.pick(3, 2.4, 2), 0.75, BG1)}"/><ellipse cx="64" cy="64" rx="6" ry="4" transform="rotate(32 64 64)" fill="${BG1}"/>`
+    + [[64, 42, 11], [64, 86, 10], [43, 66, 10], [85, 62, 8]].map(([x, y, L]) => bstar(c, x, y, L, [0, 90])).join(''); },
   // 3C 273: the first quasar, a point like a star firing a jet across its galaxy; the jet a line with square knots, the host a halftone oval.
   qso: c => { const w = bw(c); return `<ellipse cx="50" cy="50" rx="26" ry="18" transform="rotate(30 50 50)" fill="${halftone(c, c.pick(3, 2.8, 2.4), 0.5, BG1)}"/>` + bring(c, 50, 50, 26, 18, 30, BG2, w.hair)
     + strk('M56 56L114 108', BW, w.line) + (c.lod ? [0.35, 0.5, 0.65, 0.8].map(t => { const x = 56 + 58 * t, y = 56 + 52 * t, z = c.lw(2.4, 2); return `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${ok(0.86, 0.06, 260)}" transform="rotate(42 ${f(x)} ${f(y)})"/>`; }).join('') : '')
