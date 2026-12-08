@@ -17,3 +17,4 @@ Tom, 2026-12-08: "Lets redo all icons for the series -- except for out there". S
 - [x] Two shots each for the nine newly proposed series: Desk drawer, Rail & road, Valves & screens, Weather, Under water, Rock & fire, Kitchen, Atlas, Fairground (Tom: "make two icons for all the proposed series you have")
 - [x] Archive at the foot of the sheet, pickable (Tom: "add archive to bottom so i can pick")
 - [x] Round 3: up to 10 icons per series, not counting the archive (Tom: "develop up to 10 different icons for every rubric"): 164 new shots in serieslab/round3/
+- [x] Unpicked round-3 shots and seven round-2 proposed shots archived (Tom: "archive those not selected"): serieslab/archive/round3/, archive/round2-cut.js

@@ -5,7 +5,12 @@
     "eastvan": [
       "Wires",
       "Specials",
-      "Guideway"
+      "Guideway",
+      "Cranes",
+      "Rain",
+      "Raccoon",
+      "Cedar",
+      "Lions"
     ],
     "poke": [
       "Press",
@@ -53,7 +58,11 @@
     ],
     "belgian": [
       "Flag",
-      "Mussels"
+      "Mussels",
+      "Nine spheres",
+      "Gable row",
+      "Diamond",
+      "Bowler"
     ],
     "light": [
       "Prism",
@@ -64,7 +73,8 @@
     ],
     "goo": [
       "Drip",
-      "Blob"
+      "Blob",
+      "Bog"
     ],
     "maths": [
       "Dice",
@@ -74,22 +84,37 @@
       "Fractal tree"
     ],
     "workshop": [
-      "Gears"
+      "Gears",
+      "Factory",
+      "Crane"
     ],
     "vistas": [
       "Island",
       "Layers",
-      "Pier"
+      "Pier",
+      "Fjord",
+      "Lone tree",
+      "Cloud sea",
+      "Aurora",
+      "Tent"
     ],
     "water": [
       "Diver",
-      "Porthole"
+      "Porthole",
+      "Submarine",
+      "Puffer",
+      "Seahorse"
     ],
     "valves": [
-      "Valve"
+      "Valve",
+      "Television",
+      "Terminal",
+      "Mast"
     ],
     "rock": [
-      "Fissure"
+      "Fissure",
+      "Cairn",
+      "Meteor"
     ],
     "kitchen": [
       "Whisk",
@@ -106,14 +131,25 @@
       "Summit"
     ],
     "desk": [
-      "Paper clip"
+      "Paper clip",
+      "Desk lamp",
+      "Push pin"
     ],
     "rail": [
       "Semaphore",
-      "Cone"
+      "Cone",
+      "Viaduct",
+      "Points",
+      "Fuel pump"
     ],
     "weather": [
-      "Windsock"
+      "Windsock",
+      "Balloon",
+      "Icicles"
+    ],
+    "fair": [
+      "Big wheel",
+      "Goldfish"
     ]
   }
 }

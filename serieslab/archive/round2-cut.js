@@ -429,4 +429,65 @@ export const CUT = {
       <path d="M-70 84H170V170H-70Z" fill="oklch(0.6 0.15 30)"/><path d="M-70 88H170" stroke="oklch(0.98 0.01 90)" stroke-width="1"/>
       <path d="M14 68L80 36" stroke="oklch(0.95 0.01 260)" stroke-width="2.8" stroke-linecap="round"/><path d="M80 36L86 33" stroke="oklch(0.3 0.02 260)" stroke-width="2.8" stroke-linecap="round"/><path d="M40 55.4L48 51.6" stroke="oklch(0.62 0.22 28)" stroke-width="3.4"/>
       <path d="M12 60l-8 4M16 74l-8 4" stroke="oklch(1 0 0 / 0.5)" stroke-width="1.2" stroke-linecap="round"/>`],
-  ],};
+  ],  desk: [
+    // A stapler, its jaw open, one staple on the way.
+    ['Stapler', -1, k => `${sky(k, 60, 0.3, 0.56, 0.86, 85)}
+      <path d="M-70 76H170V170H-70Z" fill="oklch(0.46 0.06 55)"/><path d="M-70 76H170" stroke="oklch(0.58 0.06 60)" stroke-width="1.4"/>
+      <path d="M20 74H78Q82 74 82 70V68H20Z" fill="oklch(0.3 0.03 270)"/>
+      <g transform="rotate(-16 24 64)"><path d="M22 66H80Q84 66 84 61V58Q84 54 78 54H28Q22 54 22 60Z" fill="oklch(0.62 0.21 27)"/><path d="M26 54Q28 50 34 50H74Q80 50 80 54Z" fill="oklch(0.72 0.19 30)"/>${hl('M30 52.4H72', 1.4, 0.6)}</g>
+      <circle cx="24" cy="66" r="3" fill="oklch(0.7 0.02 260)"/>
+      <path d="M70 72V68H76V72" stroke="oklch(0.9 0.01 260)" stroke-width="1" fill="none"/>`],
+  ],
+  valves: [
+    // A needle meter, the needle hard over into the red.
+    ['Meter', -1, k => `${sky(k, 150, 0.16, 0.28, 0.46, 170)}
+      <rect x="20" y="26" width="60" height="46" rx="4" fill="oklch(0.3 0.03 260)"/><rect x="25" y="31" width="50" height="34" rx="2" fill="oklch(0.94 0.04 90)"/>
+      <path d="M32 58A20 20 0 0 1 68 58" stroke="${SIL}" stroke-width="0.8" fill="none"/><path d="M60 46A20 20 0 0 1 68 58" stroke="oklch(0.6 0.21 27)" stroke-width="2.4" fill="none"/>
+      ${Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (1.1 + i * 0.1); return `<path d="M${(50 + 20 * Math.cos(a)).toFixed(1)} ${(66 + 20 * Math.sin(a)).toFixed(1)}L${(50 + 17 * Math.cos(a)).toFixed(1)} ${(66 + 17 * Math.sin(a)).toFixed(1)}" stroke="${SIL}" stroke-width="0.7"/>`; }).join('')}
+      <path d="M50 64L66 44" stroke="${SIL}" stroke-width="1.2" stroke-linecap="round"/><circle cx="50" cy="64" r="2.4" fill="${SIL}"/>
+      ${glow(k, 50, 48, 20, 'oklch(0.95 0.1 90)', 0.2)}<circle cx="30" cy="78" r="3.4" fill="oklch(0.6 0.02 260)"/><circle cx="70" cy="78" r="3.4" fill="oklch(0.6 0.02 260)"/>`],
+  ],
+  weather: [
+    // A weathervane on a roof ridge, a storm cloud behind it.
+    ['Vane', -1, k => `${sky(k, 245, 0.3, 0.5, 0.78, 220)}
+      <g fill="oklch(0.42 0.04 260)"><circle cx="70" cy="30" r="16"/><circle cx="86" cy="36" r="12"/><circle cx="54" cy="36" r="11"/><rect x="50" y="32" width="46" height="14" rx="7"/></g>
+      <path d="M68 46L62 58H68L62 70" stroke="oklch(0.95 0.14 95)" stroke-width="1.8" fill="none" stroke-linejoin="round"/>
+      <path d="M-70 96L20 70L110 96V170H-70Z" fill="${SIL}"/><rect x="18.6" y="30" width="2.8" height="42" fill="${SIL}"/>
+      <path d="M10 40H32M20 32V48" stroke="${SIL}" stroke-width="1.2"/><path d="M8 37h3v6h-3zM30 38l5 2l-5 2z" fill="${SIL}"/>
+      <path d="M10 28H34L30 24H16L14 20H10Z" fill="oklch(0.66 0.13 60)"/>`],
+  ],
+  rock: [
+    // A split rock, crystals inside.
+    ['Crystal', 1, k => `${sky(k, 35, 0.24, 0.48, 0.8, 60)}
+      <path d="M18 70Q14 44 30 32Q48 22 66 30Q84 40 82 62Q80 80 50 82Q22 82 18 70Z" fill="oklch(0.46 0.04 40)"/>
+      <path d="M26 64Q24 46 36 38Q50 32 62 38Q74 46 72 62Q70 74 50 74Q30 74 26 64Z" fill="oklch(0.3 0.06 300)"/>
+      ${[[36, 64, 6, 18, -10], [46, 66, 7, 26, 0], [58, 64, 6, 20, 12], [42, 68, 4, 12, -24], [64, 68, 4, 12, 24]].map(([x, y, w, h, a]) => `<g transform="rotate(${a} ${x} ${y})"><path d="M${x - w / 2} ${y}V${y - h + w}L${x} ${y - h}L${x + w / 2} ${y - h + w}V${y}Z" fill="oklch(0.68 0.17 305)"/><path d="M${x} ${y - h}L${x + w / 2} ${y - h + w}V${y}H${x}Z" fill="oklch(0.56 0.18 300)"/></g>`).join('')}
+      ${glow(k, 48, 50, 10, 'oklch(0.85 0.12 310)', 0.4)}`],
+  ],
+  kitchen: [
+    // A kettle on the boil.
+    ['Kettle', 1, k => `${sky(k, 20, 0.3, 0.56, 0.86, 70)}
+      <path d="M70 34Q76 24 70 14T72 -2M78 40Q84 30 80 22" stroke="oklch(1 0 0 / 0.5)" stroke-width="2.4" fill="none" stroke-linecap="round" filter="${k.blur}"/>
+      <path d="M24 80Q20 52 34 44H62Q76 52 72 80Z" fill="oklch(0.66 0.2 28)"/><path d="M68 56L80 40" stroke="oklch(0.66 0.2 28)" stroke-width="5" stroke-linecap="round"/>
+      <path d="M36 44Q36 26 48 26Q60 26 60 44" stroke="${SIL}" stroke-width="3" fill="none"/><ellipse cx="48" cy="44" rx="14" ry="3" fill="oklch(0.5 0.17 26)"/>
+      <rect x="20" y="80" width="56" height="4" rx="1.4" fill="${SIL}"/>${hl('M30 56Q30 50 34 48', 2, 0.6)}`],
+  ],
+  atlas: [
+    // A globe on its stand, tilted on its axis.
+    ['Globe', 1, k => `${sky(k, 190, 0.28, 0.52, 0.82, 170)}
+      <path d="M30 50A20 20 0 0 0 70 58" stroke="oklch(0.66 0.12 75)" stroke-width="2.4" fill="none"/>
+      <circle cx="50" cy="46" r="18" fill="oklch(0.6 0.12 230)"/>
+      <g fill="oklch(0.68 0.15 145)"><path d="M40 34Q46 30 50 34Q48 40 42 40Q38 38 40 34Z"/><path d="M52 44Q60 40 62 48Q60 56 54 56Q50 50 52 44Z"/><path d="M38 50Q42 48 44 52Q42 58 38 56Z"/></g>
+      <path d="M32 46Q50 52 68 46M50 28Q42 46 50 64" stroke="oklch(1 0 0 / 0.25)" stroke-width="0.6" fill="none"/>
+      <path d="M44 26L56 66" stroke="oklch(0.66 0.12 75)" stroke-width="1.4"/><path d="M50 64V76M38 80H62" stroke="oklch(0.5 0.1 60)" stroke-width="3" stroke-linecap="round"/>${hl('M38 38Q40 32 46 30', 1.6, 0.6)}`],
+  ],
+  fair: [
+    // A striped big top, its flag flying.
+    ['Big top', 1, k => `${sky(k, 10, 0.3, 0.58, 0.88, 70)}
+      <path d="M-70 84H170V170H-70Z" fill="oklch(0.46 0.12 145)"/>
+      ${Array.from({ length: 8 }, (_, i) => `<path d="${P([[50, 22], [18 + i * 8, 66], [26 + i * 8, 66]])}" fill="${i % 2 ? 'oklch(0.97 0.01 90)' : 'oklch(0.62 0.22 20)'}"/>`).join('')}
+      <path d="M20 66H80V84H20Z" fill="oklch(0.62 0.22 20)"/>${Array.from({ length: 4 }, (_, i) => `<rect x="${22 + i * 15}" y="66" width="7" height="18" fill="oklch(0.97 0.01 90)"/>`).join('')}
+      <path d="M43 84V72Q50 66 57 72V84Z" fill="${SIL}"/><path d="M50 22V10" stroke="${SIL}" stroke-width="1"/><path d="M50 10L60 13L50 16Z" fill="oklch(0.9 0.16 95)"/>
+      <path d="M18 66Q20 70 26 66Q30 70 34 66Q38 70 42 66Q46 70 50 66Q54 70 58 66Q62 70 66 66Q70 70 74 66Q78 70 82 66" stroke="oklch(0.9 0.16 95)" stroke-width="1.6" fill="none"/>`],
+  ],
+};
