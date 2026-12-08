@@ -20,10 +20,10 @@ export default [
     <path d="M-70 80H170" stroke="oklch(0.6 0.12 45)" stroke-width="1"/>
     ${hl('M23 56Q24 34 44 28.4', 1.6, 0.55)}`],
   // A cairn of stacked stones on a hill at first light.
-  ['Cairn', 1, k => `${sky(k, 35, 0.42, 0.7, 0.92, 80)}${SUN(k, 24, 72, 5)}
+  ['Cairn', 1, k => `${sky(k, 35, 0.42, 0.7, 0.92, 80)}${SUN(k, 28, 66, 5)}
     <path d="M-70 82Q50 76 170 84V170H-70Z" fill="oklch(0.36 0.05 40)"/>
-    ${[[50, 78, 17, 6.4, 0.48], [47, 67, 13, 5.6, 0.6], [52, 57, 10.5, 5, 0.52], [49, 48, 8, 4.4, 0.64], [51, 40, 5.4, 3.6, 0.5]].map(([x, y, rx, ry, l]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="oklch(${l} 0.03 50)"/>`).join('')}
-    ${hl('M35 76Q38 72.4 44 72M36 65Q38 62 43 61.6M43.6 55Q45 52.4 49 52M42.6 46.6Q44 44.4 47 44M47 38.6Q48 37 50 36.8', 1.4, 0.6)}`],
+    ${[[50, 79, 20, 7, 0.42], [47, 67, 15, 6.2, 0.52], [52, 56, 12, 5.6, 0.45], [49, 46, 9, 4.8, 0.55], [51, 37.4, 6, 4, 0.44]].map(([x, y, rx, ry, l]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="oklch(${l} 0.03 50)"/>`).join('')}
+    ${hl('M33 76Q36 72.6 43 72M35 64.6Q37 61.6 43 61M43 53.6Q45 51 50 50.6M42.6 44.6Q44 42.6 48 42.2M47 35.8Q48 34.4 50.6 34', 1.4, 0.6)}`],
   // A hammer raised over a red-hot bar on an anvil.
   ['Anvil', -1, k => `${sky(k, 35, 0.12, 0.2, 0.3, 25)}
     <path d="M-70 86H170V170H-70Z" fill="oklch(0.18 0.02 30)"/>
@@ -32,7 +32,7 @@ export default [
     <path d="M14 40Q28 38 34 35H76V46Q66 48 62 54V62H70L74 70H32L36 62H44V54Q40 48 32 46Q22 44 14 40Z" fill="oklch(0.32 0.02 260)"/>
     <path d="M34 35H76V38H32Z" fill="oklch(0.5 0.06 40)"/>
     <rect x="40" y="30" width="30" height="5" rx="2.5" fill="oklch(0.86 0.16 70)"/>
-    <g transform="rotate(-34 66 26)"><rect x="64.5" y="14" width="3.4" height="28" rx="1.6" fill="oklch(0.5 0.08 55)"/><rect x="58" y="8" width="17" height="8" rx="1.6" fill="oklch(0.36 0.02 260)"/></g>
+    <g transform="translate(6 8) rotate(-34 66 26)"><rect x="64.5" y="14" width="3.4" height="28" rx="1.6" fill="oklch(0.5 0.08 55)"/><rect x="58" y="8" width="17" height="8" rx="1.6" fill="oklch(0.36 0.02 260)"/></g>
     ${hl('M20 41Q28 40 33 37.4', 1.2, 0.4)}`],
   // A saguaro cactus on the desert under a rising moon.
   ['Saguaro', 1, k => `${sky(k, 35, 0.2, 0.42, 0.68, 0)}${MOON(k, 70, 26, 5)}
@@ -48,26 +48,26 @@ export default [
     const turn = Array.from({ length: 33 }, (_, i) => s(i * 2 * Math.PI / 32));
     const coil = Array.from({ length: 97 }, (_, i) => s(i * 6 * Math.PI / 96));
     const ribs = Array.from({ length: 18 }, (_, i) => { const t = i * 2 * Math.PI / 18, a = s(t), b = s(t, 2 * Math.PI); return `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`; }).join('');
-    return `${sky(k, 35, 0.36, 0.62, 0.88, 60)}${SUN(k, 26, 20, 4)}
+    return `${sky(k, 35, 0.36, 0.62, 0.88, 60)}${SUN(k, 72, 28, 3.6)}
       <path d="M-70 80H170V170H-70Z" fill="oklch(0.66 0.09 60)"/>
-      <path d="M16 66Q14 40 34 28Q56 20 74 32Q88 46 82 68Q74 86 48 84Q22 84 16 66Z" fill="oklch(0.58 0.05 55)"/>
+      <path d="M18 68Q16 44 34 34Q54 26 68 34Q82 44 78 66Q72 84 48 84Q22 84 18 68Z" fill="oklch(0.58 0.05 55)"/>
       <path d="${P(turn)}" fill="oklch(0.76 0.08 70)"/>
       <path d="${ribs}" stroke="oklch(0.5 0.06 55)" stroke-width="1"/>
       <path d="M${coil.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L')}" stroke="oklch(0.42 0.06 50)" stroke-width="2.2" fill="none" stroke-linejoin="round"/>
-      ${hl('M20 60Q20 42 34 32', 1.6, 0.45)}`;
+      ${hl('M22 62Q22 46 34 38', 1.6, 0.45)}`;
   }],
   // A mine cart full of ore on rails, a lamp lit in the tunnel.
   ['Mine cart', 1, k => `${sky(k, 35, 0.26, 0.5, 0.8, 50)}
     <path d="M-70 60Q20 28 60 32Q100 34 170 54V170H-70Z" fill="oklch(0.42 0.07 35)"/>
-    <path d="M34 86V50Q34 40 50 40Q66 40 66 50V86Z" fill="${SIL}"/>
-    <path d="M32 86V44H68V86" stroke="oklch(0.52 0.08 55)" stroke-width="3.4" fill="none"/>
-    ${glow(k, 50, 50, 10, 'oklch(0.9 0.15 80)', 0.7)}<circle cx="50" cy="50" r="2.4" fill="oklch(0.95 0.1 90)"/><path d="M50 45.6V47.6" stroke="oklch(0.52 0.08 55)" stroke-width="1"/>
+    <path d="M16 86V52Q16 42 28 42Q40 42 40 52V86Z" fill="${SIL}"/>
+    <path d="M14 86V44H42V86" stroke="oklch(0.52 0.08 55)" stroke-width="3.4" fill="none"/>
+    ${glow(k, 28, 52, 10, 'oklch(0.9 0.15 80)', 0.7)}<circle cx="28" cy="52" r="2.4" fill="oklch(0.95 0.1 90)"/><path d="M28 45.6V47.6" stroke="oklch(0.52 0.08 55)" stroke-width="1"/>
     <path d="M-70 86H170V170H-70Z" fill="oklch(0.3 0.05 35)"/><path d="M-70 85H170" stroke="oklch(0.7 0.02 260)" stroke-width="1.8"/>
-    <path d="M30 64Q34 54 42 58Q48 50 56 56Q64 52 70 64Z" fill="oklch(0.3 0.03 40)"/>
-    ${[[40, 60, 2], [55, 57, 2.2], [63, 61, 1.8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="oklch(0.82 0.15 80)"/>`).join('')}
-    <path d="M28 62H72L68 80H32Z" fill="oklch(0.56 0.1 40)"/><path d="M28 62H72V66H29Z" fill="oklch(0.46 0.08 40)"/>
-    <circle cx="39" cy="81" r="4.4" fill="${SIL}"/><circle cx="61" cy="81" r="4.4" fill="${SIL}"/>
-    ${hl('M33 70H66', 1.2, 0.35)}`],
+    <path d="M38 62Q42 52 50 56Q56 48 64 54Q72 50 76 62Z" fill="oklch(0.3 0.03 40)"/>
+    ${[[48, 58, 2], [62, 55, 2.2], [70, 59, 1.8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="oklch(0.82 0.15 80)"/>`).join('')}
+    <path d="M35 60H79L75 80H39Z" fill="oklch(0.56 0.1 40)"/><path d="M35 60H79L78.2 64H35.8Z" fill="oklch(0.46 0.08 40)"/>
+    <circle cx="46" cy="81" r="4.4" fill="${SIL}"/><circle cx="68" cy="81" r="4.4" fill="${SIL}"/>
+    ${hl('M40 70H73', 1.2, 0.35)}`],
   // A burning rock falling through the night towards the hills.
   ['Meteor', -1, k => `${sky(k, 35, 0.1, 0.2, 0.36, 290)}${STARS}
     <path d="${P([[45.1, 62.8], [88, 8], [34.9, 53.2]])}" fill="oklch(0.7 0.2 40 / 0.7)" filter="${k.blur}"/>

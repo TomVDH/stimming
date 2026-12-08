@@ -13,8 +13,8 @@ export default [
   // A red toaster, two slices popping up.
   ['Toaster', -1, k => `${sky(k, 18, 0.4, 0.66, 0.9, 80)}
     <path d="M-70 78H170V170H-70Z" fill="oklch(0.62 0.08 60)"/><path d="M-70 78H170" stroke="oklch(0.72 0.07 65)" stroke-width="1.2"/>
-    <g transform="rotate(-6 40 40)"><rect x="32" y="20" width="16" height="28" rx="4" fill="oklch(0.62 0.12 55)"/><rect x="34.4" y="22.4" width="11.2" height="25" rx="3" fill="oklch(0.86 0.08 80)"/></g>
-    <g transform="rotate(6 60 40)"><rect x="52" y="22" width="16" height="26" rx="4" fill="oklch(0.62 0.12 55)"/><rect x="54.4" y="24.4" width="11.2" height="23" rx="3" fill="oklch(0.86 0.08 80)"/></g>
+    <g transform="rotate(-6 40 40)"><rect x="32" y="26" width="16" height="22" rx="4" fill="oklch(0.62 0.12 55)"/><rect x="34.4" y="28.4" width="11.2" height="19" rx="3" fill="oklch(0.86 0.08 80)"/></g>
+    <g transform="rotate(6 60 40)"><rect x="52" y="28" width="16" height="20" rx="4" fill="oklch(0.62 0.12 55)"/><rect x="54.4" y="30.4" width="11.2" height="17" rx="3" fill="oklch(0.86 0.08 80)"/></g>
     <rect x="24" y="40" width="52" height="38" rx="10" fill="oklch(0.62 0.19 24)"/>
     <rect x="24" y="64" width="52" height="4" fill="oklch(0.95 0.03 80)"/>
     <rect x="31" y="40" width="18" height="3" rx="1.5" fill="${SIL}"/><rect x="51" y="40" width="18" height="3" rx="1.5" fill="${SIL}"/>
@@ -61,7 +61,7 @@ export default [
     <path d="M44 62L47.6 66M51 61L54.6 65" stroke="oklch(0.8 0.1 75)" stroke-width="1.4" stroke-linecap="round"/>
     ${hl('M25.6 40V80', 1.4, 0.45)}`],
   // A knife and a carrot on a chopping board in daylight.
-  ['Knife', -1, k => `${sky(k, 18, 0.4, 0.68, 0.92, 90)}${SUN(k, 74, 22, 4.4)}
+  ['Knife', -1, k => `${sky(k, 18, 0.4, 0.68, 0.92, 90)}${SUN(k, 68, 28, 4)}
     <path d="M-70 70H170V170H-70Z" fill="oklch(0.86 0.03 80)"/>
     <path d="${P([[20, 50], [80, 46], [84, 82], [16, 86]])}" fill="oklch(0.66 0.11 60)"/><path d="${P([[16, 86], [84, 82], [84, 85], [16, 89]])}" fill="oklch(0.54 0.1 55)"/>
     <g transform="rotate(-8 50 56)"><path d="M24 58Q38 51 60 50V58H30Q26 59.4 24 58Z" fill="oklch(0.88 0.01 260)"/><rect x="60" y="50.4" width="20" height="7" rx="2.6" fill="${SIL}"/>
@@ -71,7 +71,7 @@ export default [
     ${[[62, 72], [71, 76]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="4" ry="3" fill="oklch(0.7 0.18 48)"/><ellipse cx="${x}" cy="${y}" rx="1.8" ry="1.3" fill="oklch(0.82 0.14 65)"/>`).join('')}
     <path d="M54 69L62 62M54 69L64 66M54 69L60 58" stroke="oklch(0.6 0.16 140)" stroke-width="2.2" stroke-linecap="round"/>`],
   // A stone mortar of fresh herbs, the pestle leaning in.
-  ['Mortar', 1, k => `${sky(k, 18, 0.28, 0.54, 0.84, 40)}${SUN(k, 26, 24, 5)}
+  ['Mortar', 1, k => `${sky(k, 18, 0.28, 0.54, 0.84, 40)}${SUN(k, 30, 32, 4)}
     <path d="M-70 78H170V170H-70Z" fill="oklch(0.44 0.05 30)"/>
     <ellipse cx="50" cy="80" rx="26" ry="3.4" fill="oklch(0 0 0 / 0.25)"/>
     <path d="M22 52H78Q78 76 58 80H42Q22 76 22 52Z" fill="oklch(0.62 0.02 250)"/>
