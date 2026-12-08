@@ -96,8 +96,9 @@ One step, one visible change, one look from Tom. Each step gets its own task bea
 | 5b | Toy stages at 16:9, full width, capped at 78vh: Feedback's Desktop frame, the Intro stage and the kitchen sink stages; the kitchen sink gates keep 460 px on a phone (Tom, 2026-12-06; `stimming-1vo8`) | Yes |
 | 5b | Toy viewports at 16:9 (Tom, 2026-12-06), in Feedback, Intro and the kitchen sink; Share keeps 1200:630 (`stimming-1vo8`) | Yes |
 | 6 | One save flow: one Export all in More; Undo on deletes | Yes |
-| 7 | Keys sheet on `?`; Alt+J/K stop inside text fields | Yes |
-| 8 | Intro knobs open under the header, not over it | Yes |
+| 7 | Keys sheet on `?`; Alt+J/K stop inside text fields (done, `stimming-ndm7`) | Yes |
+| 8 | Intro knobs open under the header, not over it (done, `stimming-el5l`) | Yes |
+| 8b | One page gutter and standard spacing across the desk (Tom, 2026-12-08; `stimming-xzes`) | Yes |
 | 9 | More lists the other labs; the Inventory link goes (done, `stimming-m9yi`) | Yes |
 | 10 | fxlab on the kit's Bench layout | Yes |
 | 11 | glasslab on the Bench layout | Yes |

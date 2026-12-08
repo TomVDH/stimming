@@ -14,8 +14,8 @@ const stateOf = (/** @type {string} */ key) => (load(CUT).has(key) ? 'cut' : loa
 const day = (/** @type {string} */ d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 const STYLE = `
-.ic-row { display: grid; gap: 10px; margin-bottom: 22px; }
-.ic-cards { display: flex; flex-wrap: wrap; gap: 18px; }
+.ic-row { display: grid; gap: 12px; margin-bottom: 24px; }
+.ic-cards { display: flex; flex-wrap: wrap; gap: 16px; }
 .ic-round { display: block; width: 100%; height: 170px; border: 0; background: transparent; }
 .ic-round.wait { opacity: 0; height: 40px; }
 .ic-cell { position: relative; display: grid; align-content: start; gap: 8px; width: 128px; }
@@ -31,17 +31,17 @@ const STYLE = `
 .ic-cell.keep::after { content: ""; position: absolute; left: 0; top: 132px; width: 128px; height: 3px; background: var(--acc-ink); }
 .ic-cell.cut { display: none; }
 .showcut .ic-cell.cut { display: grid; opacity: 0.35; }
-.ic-cell .pick, .pick2 .pk { position: absolute; right: -6px; top: -6px; z-index: 2; padding: 4px 6px; background: var(--acc-ink); color: var(--bg); font: 800 10px/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; }
+.ic-cell .pick, .pick2 .pk { position: absolute; right: -6px; top: -6px; z-index: 2; padding: 4px 8px; background: var(--acc-ink); color: var(--bg); font: 800 10px/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; }
 /* The menu fits its icons to its own width, so the frame stays desktop size. */
 .ic-live { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; }
 /* Card actions are form words: 34 px, 12 px type; 40 px on touch. */
-.acts { display: flex; flex-wrap: wrap; align-items: center; white-space: nowrap; margin: -6px 0 0 -11px; font: 800 var(--fs-fact)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; white-space: nowrap; margin: -8px 0 0 -11px; font: 800 var(--fs-fact)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
 .acts .w { height: var(--h-compact); padding: 0 11px; }
 @media (pointer: coarse) { .acts .w { height: var(--h-control); } }
 .acts .w[data-act="cut"]:hover, .acts .w[data-act="yes"] { color: var(--warn); }
 .acts .w[data-act="yes"]:hover { color: var(--bg); }
 .acts .ask { padding: 0 2px 0 11px; }
-.acts .sl { padding: 0 6px; }
+.acts .sl { padding: 0 8px; }
 /* The card is too narrow for one row: Use as icon takes its own line. */
 .acts .br { flex-basis: 100%; }
 /* A card shows its actions on hover or focus, or once it has a vote. */

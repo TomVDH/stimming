@@ -18,7 +18,7 @@ const CALM = await import(`${INTRO}?calm`);
 window.matchMedia = real;
 
 const STYLE = `
-.is-wrap { display: grid; gap: 10px; }
+.is-wrap { display: grid; gap: 12px; }
 /* The stage is 16:9 at full width, under a height cap. */
 .is-stage { position: relative; width: min(100%, calc(78vh * 16 / 9)); aspect-ratio: 16 / 9; justify-self: center; border-radius: var(--r-stage); overflow: hidden; isolation: isolate;
   background: radial-gradient(60% 60% at 40% 45%, color-mix(in oklch, var(--acc-ink) 35%, oklch(0.2 0.02 275)), oklch(0.08 0.01 275)); }
@@ -31,8 +31,8 @@ body.is-full { overflow: hidden; }
 body.is-full .is-ctl { position: fixed; left: 50%; top: 8px; translate: -50% 0; z-index: 210; padding: 0 12px; background: oklch(0.1 0.012 275 / 0.82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 body.is-full .is-ctl > :not(.r-play) { display: none; }
 /* The step strip: where the intro is now, where it stops, and Next. */
-.is-strip { position: absolute; left: 14px; top: 12px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); filter: drop-shadow(0 0 2px var(--ink)); }
-.is-strip span, .is-strip button { padding: 5px 7px; }
+.is-strip { position: absolute; left: 16px; top: 12px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); filter: drop-shadow(0 0 2px var(--ink)); }
+.is-strip span, .is-strip button { padding: 4px 8px; }
 .is-strip button { appearance: none; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 .is-strip button:hover { color: var(--fg); }
 .is-strip button:focus-visible { outline: 1px solid var(--focus); }
@@ -44,55 +44,55 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-strip .nx:disabled { opacity: 0.3; cursor: default; }
 .is-strip .sep { width: 8px; padding: 0; }
 /* Controls: one labelled row per concern. */
-.is-ctl { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; }
+.is-ctl { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 16px; }
 /* A label sits on its row's first line, so a wrapped row reads under it. */
 .is-ctl > .lab { padding-top: 12px; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 /* Two button sizes: the Play row is a bar (40 px); choices are form words (34 px). */
 .is-ctl > .bar .w { height: var(--h-compact); font-size: var(--fs-fact); }
 .is-ctl > .bar.r-play .w { height: var(--h-control); font-size: var(--fs-control); }
-.is-ctl > .lab.r-play { padding-top: 15px; }
+.is-ctl > .lab.r-play { padding-top: 16px; }
 .is-ctl .lab-i { padding: 0 4px 0 11px; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); color: var(--muted); }
 /* Look, Align and Test fold into one row; its closed line names the picks. */
 /* A details box hides its content from subgrid, so both grids fix the label column. */
 .is-more { grid-column: 1 / -1; }
-.is-more > .in { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; }
-.is-more > summary { grid-column: 1 / -1; display: flex; gap: 14px; align-items: baseline; padding: 10px 0; cursor: pointer; list-style: none; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
+.is-more > .in { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 16px; }
+.is-more > summary { grid-column: 1 / -1; display: flex; gap: 16px; align-items: baseline; padding: 12px 0; cursor: pointer; list-style: none; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 .is-more > summary::-webkit-details-marker { display: none; }
 .is-more > summary b { flex: none; width: 12px; font-weight: inherit; color: var(--fg); }
 /* With room in the page margin, the marker hangs, so the title starts on the gutter. */
-@media (min-width: 960px) { .is-more > summary b { margin-left: -26px; } }
+@media (min-width: 960px) { .is-more > summary b { margin-left: -24px; } }
 .is-more > summary span { font: 500 11px/1 var(--slab); letter-spacing: 0.04em; text-transform: none; }
 .is-more > summary:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
 .is-more > .in > .lab { padding-top: 12px; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 .is-more > .in > .bar .w { height: var(--h-compact); font-size: var(--fs-fact); }
 .is-more > .in > .bar .sl { font-size: var(--fs-fact); }
 /* Load simulation: the shell's five stages, read out in the stage's top-right corner. */
-.is-load { position: absolute; right: 14px; top: 12px; z-index: 5; display: flex; gap: 2px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); filter: drop-shadow(0 0 2px var(--ink)); }
-.is-load span { padding: 5px 7px; }
+.is-load { position: absolute; right: 16px; top: 12px; z-index: 5; display: flex; gap: 2px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); filter: drop-shadow(0 0 2px var(--ink)); }
+.is-load span { padding: 4px 8px; }
 .is-load span.on { background: #fff; color: var(--bg); }
 .is-load span.done { color: var(--fg); }
-.is-load b { padding: 5px 7px; color: var(--fg); font-weight: 800; }
-.is-gate { position: absolute; inset: 0; z-index: 4; display: none; align-content: center; justify-items: start; gap: 14px; padding: 48px clamp(20px, 8%, 120px) 24px; overflow-y: auto;
+.is-load b { padding: 4px 8px; color: var(--fg); font-weight: 800; }
+.is-gate { position: absolute; inset: 0; z-index: 4; display: none; align-content: center; justify-items: start; gap: 16px; padding: 48px clamp(20px, 8%, 120px) 24px; overflow-y: auto;
   background: oklch(0.1 0.01 275 / 0.38); -webkit-backdrop-filter: blur(36px) brightness(0.42); backdrop-filter: blur(36px) brightness(0.42); }
 .is-gate.on { display: grid; }
 .is-gate-body { display: grid; gap: 12px; max-width: 620px; width: 100%; }
-.is-gate-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; }
+.is-gate-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
 .is-gate .t { font: 800 clamp(24px, 3.6vw, 42px)/1.04 "B612", var(--sans); letter-spacing: -0.03em; }
-.is-gate-mode { font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); padding: 4px 7px; }
+.is-gate-mode { font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); padding: 4px 8px; }
 .is-gate-list { display: grid; gap: 8px; }
-.is-gate-row { display: flex; align-items: flex-start; gap: 12px; padding: 8px 10px; background: oklch(0.13 0.01 275 / 0.55); border: 1px solid var(--line); }
+.is-gate-row { display: flex; align-items: flex-start; gap: 12px; padding: 8px 12px; background: oklch(0.13 0.01 275 / 0.55); border: 1px solid var(--line); }
 .is-gate-row.is-warn { border-color: oklch(0.68 0.16 40 / 0.65); }
 .is-gate-row .g { width: 24px; height: 16px; flex: none; margin-top: 2px; color: var(--acc-ink, var(--fg)); }
 .is-gate-row.is-warn .g { color: oklch(0.8 0.16 55); }
 .is-gate-copy { display: grid; gap: 2px; min-width: 0; }
 .is-gate-copy b { font: 800 11px/1.2 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg); }
 .is-gate-copy small { font: 400 12.5px/1.35 var(--sans); color: var(--muted); }
-.is-gate-row .marks { display: inline-flex; gap: 3px; margin-left: auto; color: var(--fg); align-self: center; }
+.is-gate-row .marks { display: inline-flex; gap: 4px; margin-left: auto; color: var(--fg); align-self: center; }
 .is-gate-row .marks svg { width: 16px; height: 16px; }
 .is-gate-empty, .is-gate-calm { margin: 0; font: 400 13px/1.4 var(--sans); color: var(--muted); }
-.is-gate label { display: inline-flex; gap: 10px; align-items: center; font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
-.is-judge { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding-top: 4px; }
-.is-judge input { flex: 1 1 320px; min-width: 0; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--fg); font: 500 15px/1.4 var(--sans); padding: 6px 0; min-height: var(--h-control); box-sizing: border-box; }
+.is-gate label { display: inline-flex; gap: 12px; align-items: center; font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
+.is-judge { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding-top: 4px; }
+.is-judge input { flex: 1 1 320px; min-width: 0; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--fg); font: 500 15px/1.4 var(--sans); padding: 8px 0; min-height: var(--h-control); box-sizing: border-box; }
 .is-judge input:focus { outline: none; border-color: var(--focus); }
 .is-judge .w[data-j="bad"][aria-pressed="true"]::before { background: var(--warn); }
 .is-judge .w { height: var(--h-compact); font-size: var(--fs-fact); }
@@ -192,18 +192,18 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
   background: oklch(0.1 0.012 275 / 0.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
 body.is-full .is-knobs { top: 12px; }
 .is-knobs[hidden] { display: none; }
-.is-knobs h4 { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); font: inherit; letter-spacing: 0.12em; color: var(--fg); }
+.is-knobs h4 { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); font: inherit; letter-spacing: 0.12em; color: var(--fg); }
 .is-knobs h4 small { font-weight: 500; color: var(--muted); letter-spacing: 0.04em; text-transform: none; }
 .is-knobs h4 .w { height: var(--h-compact); font-size: var(--fs-fact); }
-.is-knobs .note { margin: 6px 0 0; font: 500 11px/1.35 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.is-knobs .note { margin: 8px 0 0; font: 500 11px/1.35 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
 /* Try-outs: a switch and one line on what it does. */
-.is-knobs .try { display: grid; grid-template-columns: 9.5em 1fr; align-items: center; gap: 2px 10px; margin-top: 6px; }
+.is-knobs .try { display: grid; grid-template-columns: 9.5em 1fr; align-items: center; gap: 2px 12px; margin-top: 8px; }
 .is-knobs .try .w { height: var(--h-compact); justify-content: flex-start; }
-.is-knobs .tline { margin: 6px 0 0 -11px; }
+.is-knobs .tline { margin: 8px 0 0 -11px; }
 .is-knobs .tline .w, .is-knobs .tfont .w { height: var(--h-compact); font-size: var(--fs-fact); padding: 0 8px; }
 .is-knobs .tfont { display: flex; flex-wrap: wrap; align-items: center; margin-left: -8px; }
 .is-knobs .try p { margin: 0; font: 500 11px/1.35 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
-.is-knobs .rows { display: grid; grid-template-columns: max-content 1fr 7ch; align-items: center; gap: 4px 10px; padding: 8px 0 12px; }
+.is-knobs .rows { display: grid; grid-template-columns: max-content 1fr 7ch; align-items: center; gap: 4px 12px; padding: 8px 0 12px; }
 .is-knobs .rows label { color: var(--muted); cursor: pointer; white-space: nowrap; }
 .is-knobs .rows label.tuned { color: var(--fg); }
 .is-knobs .rows output { text-align: right; color: var(--fg); font-weight: 700; }
@@ -213,8 +213,8 @@ body.is-full .is-knobs { top: 12px; }
 @media (pointer: coarse) {
   .is-ctl > .bar .w, .is-more > .in > .bar .w, .is-judge .w, .is-knobs .w, .is-knobs :is(h4, .try, .tline, .tfont) .w { height: var(--h-control); }
   .is-ctl > .bar.r-play .w { height: var(--h-touch); }
-  .is-ctl > .lab, .is-more > .in > .lab { padding-top: 15px; }
-  .is-ctl > .lab.r-play { padding-top: 18px; }
+  .is-ctl > .lab, .is-more > .in > .lab { padding-top: 16px; }
+  .is-ctl > .lab.r-play { padding-top: 20px; }
 }
 `;
 
