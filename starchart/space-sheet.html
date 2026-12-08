@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space band: all drawings</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+  :root { --bg: oklch(0.07 0.006 265); --ink: oklch(0.92 0.01 80); --muted: oklch(0.62 0.012 260); --line: oklch(0.22 0.012 265); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font: 13px/1.5 "Iosevka Term Slab", ui-monospace, monospace; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 14px 28px; background: oklch(0.07 0.006 265 / 0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  h1 { font: 700 18px/1 "B612", sans-serif; margin: 0 auto 0 0; }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; }
+  nav a { color: var(--muted); text-decoration: none; text-transform: uppercase; letter-spacing: 0.06em; padding: 6px 10px; border: 1px solid var(--line); }
+  nav a[aria-current="page"] { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+  section { border-bottom: 1px solid var(--line); }
+  iframe { display: block; width: 100%; height: 100vh; border: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Space band: all drawings</h1>
+  <nav id="views"></nav>
+  <nav id="jump"></nav>
+</header>
+<main id="sheets"></main>
+<script type="module">
+// The three toys' sheets, one view for all: Colour, Mono, Brut, Brut in Stimming's colours.
+const SHEETS = [['planetarium', 'Planetarium', '../planetarium/icons-preview.html'], ['starchart', 'Star Chart', './drawings-preview.html'], ['deepfield', 'Deep Field', '../deepfield/drawings-preview.html']];
+const VIEWS = [['', 'Colour'], ['mono', 'Mono'], ['brut', 'Brut'], ['mark', 'Brut in Stimming\u2019s colours']];
+const view = VIEWS.find(([q]) => q && new URLSearchParams(location.search).has(q))?.[0] ?? '';
+document.getElementById('views').innerHTML = VIEWS.map(([q, label]) => `<a href="?${q}"${q === view ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+document.getElementById('jump').innerHTML = SHEETS.map(([id, name]) => `<a href="#${id}">${name}</a>`).join('');
+document.getElementById('sheets').innerHTML = SHEETS.map(([id, name, src]) => `<section id="${id}"><iframe title="${name}" src="${src}${view ? `?${view}` : ''}"></iframe></section>`).join('');
+// Each frame grows to its sheet's full height, so the page scrolls as one.
+for (const f of document.querySelectorAll('iframe')) {
+  const fit = () => { const d = f.contentDocument?.documentElement; if (d) f.style.height = `${d.scrollHeight}px`; };
+  f.addEventListener('load', () => { fit(); new ResizeObserver(fit).observe(f.contentDocument.body); });
+}
+</script>
+</body>
+</html>

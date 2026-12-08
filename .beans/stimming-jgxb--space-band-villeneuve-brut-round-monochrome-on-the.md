@@ -31,3 +31,7 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 
 - [x] ?mark: each brut drawing trades its white for one wordmark letter colour, in wordmark order along the tray; accents and greys stay
 - [ ] Tom decides: by order, by the object's own hue, or not at all
+
+## Master sheet (Tom, 2026-12-08: "lets also have a master sheet which loads all three toys")
+
+- [x] starchart/space-sheet.html: the three sheets in one page, one view switch for all
