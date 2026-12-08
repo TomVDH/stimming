@@ -1,5 +1,5 @@
 {
- "date": "2026-12-07",
+ "date": "2026-12-08",
  "files": {
   "wetglass.js": {
    "users": [
@@ -45,6 +45,11 @@
   "water.js": {
    "users": [
     {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "main"
+    },
+    {
      "id": "flarestack",
      "name": "Flare stack",
      "shelf": "main"
@@ -58,11 +63,6 @@
      "id": "trainride",
      "name": "Train Ride",
      "shelf": "main"
-    },
-    {
-     "id": "albedo",
-     "name": "Albedo",
-     "shelf": "lab"
     },
     {
      "id": "foghorn",
@@ -97,8 +97,8 @@
      "name": "Caustic pool",
      "shelf": "main",
      "note": "copies a swell or Gerstner wave",
-     "file": "pool/index.html",
-     "line": 530,
+     "file": "pool/src/main.ts",
+     "line": 489,
      "code": "vec3 swell(vec2 p) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 6; i++) {"
     },
     {
@@ -124,8 +124,8 @@
      "name": "Wind farm",
      "shelf": "lab",
      "note": "copies a swell or Gerstner wave",
-     "file": "windfarm/index.html",
-     "line": 353,
+     "file": "windfarm/src/main.ts",
+     "line": 286,
      "code": "vec3 swell(vec2 p, float fp, float amp) {\nvec3 g = vec3(0.0);\nconst vec3 W[5] = vec3[5](vec3(0.9, 0.42, 0.05), vec3(-0.5, 0.86, 0.08), vec3(0.2, 0.98, 0.13), vec3(0.95, -0.3, 0.21), vec3(-0.75, 0.66, 0."
     }
    ]
@@ -161,12 +161,21 @@
    "sites": [],
    "hand": [
     {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main",
+     "note": "draws its own rain or snow",
+     "file": "deepfield/src/objects/beyond/globe.ts",
+     "line": 19,
+     "code": "// Snowflakes: each one a small galaxy.\nconst SNOW = 900;\n// One shake every CYCLE s; the snow takes UP s to rise."
+    },
+    {
      "id": "fireworks",
      "name": "Fireworks",
      "shelf": "main",
      "note": "draws its own rain or snow",
-     "file": "fireworks/index.html",
-     "line": 208,
+     "file": "fireworks/src/main.ts",
+     "line": 151,
      "code": "// Snowfall follows the cloud: none under a clear sky.\nconst snowAmt = { value: 0 };\n// The island's night is colder and brighter: moonlight on snow."
     },
     {
@@ -183,8 +192,8 @@
      "name": "Window seat",
      "shelf": "main",
      "note": "draws its own rain or snow",
-     "file": "window/shader.js",
-     "line": 2766,
+     "file": "window/src/shader.ts",
+     "line": 2771,
      "code": "float rainStreaks(vec2 px, float amt) {\nif (amt <= 0.05) return 0.0;\nvec2 q = px / uDpr;"
     },
     {
@@ -192,14 +201,19 @@
      "name": "Night viaduct",
      "shelf": "lab",
      "note": "draws its own rain or snow",
-     "file": "viaduct/pass.js",
-     "line": 1088,
+     "file": "viaduct/src/pass.ts",
+     "line": 1129,
      "code": "knob('Snow', 'snowK', 'Snowfall', 0, 3, 0.01, uni(S.uSnowK));\nknob('Snow', 'curtK', 'Far curtains', 0, 3, 0.01, { get: () => curtK, set: v => { curtK = v; U.uCurtK.value = v; } });\nknob('Snow', 'sprayK', 'Plough spray', 0, 3, 0.01, uni(S.uSprayK));"
     }
    ]
   },
   "sky.js": {
    "users": [
+    {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "main"
+    },
     {
      "id": "carwash",
      "name": "Car wash",
@@ -216,6 +230,11 @@
      "shelf": "main"
     },
     {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
      "id": "rosewindow",
      "name": "Rose window",
      "shelf": "main"
@@ -224,11 +243,6 @@
      "id": "tornado",
      "name": "Tornado alley",
      "shelf": "main"
-    },
-    {
-     "id": "albedo",
-     "name": "Albedo",
-     "shelf": "lab"
     },
     {
      "id": "calaeno",
@@ -280,8 +294,8 @@
     {
      "id": "tornado",
      "module": "sky",
-     "file": "tornado/main.js",
-     "line": 1934,
+     "file": "tornado/src/main.ts",
+     "line": 1976,
      "values": {
       "skHour": {
        "expr": "S.hour"
@@ -291,8 +305,8 @@
     {
      "id": "tornado",
      "module": "sky",
-     "file": "tornado/vdraw.js",
-     "line": 346,
+     "file": "tornado/src/vdraw.ts",
+     "line": 360,
      "values": {
       "skHour": {
        "expr": "hour()"
@@ -302,8 +316,8 @@
     {
      "id": "carwash",
      "module": "sky",
-     "file": "carwash/index.html",
-     "line": 3195,
+     "file": "carwash/src/draw.ts",
+     "line": 24,
      "values": {
       "skHour": 1.5
      }
@@ -311,8 +325,8 @@
     {
      "id": "carwash",
      "module": "sky",
-     "file": "carwash/index.html",
-     "line": 3197,
+     "file": "carwash/src/draw.ts",
+     "line": 26,
      "values": {
       "skHour": 12.5
      }
@@ -321,7 +335,7 @@
      "id": "albedo",
      "module": "sky",
      "file": "albedo/src/sky.ts",
-     "line": 68,
+     "line": 93,
      "values": {
       "skCover": {
        "expr": "uCover"
@@ -447,13 +461,41 @@
      "id": "flarestack",
      "module": "sky",
      "file": "flarestack/src/scene/sky.ts",
-     "line": 52,
+     "line": 57,
      "values": {
       "skCover": {
        "expr": "uSCover"
       },
       "octaves": {
        "expr": "octaves"
+      }
+     }
+    },
+    {
+     "id": "flarestack",
+     "module": "sky",
+     "file": "flarestack/src/scene/sky.ts",
+     "line": 34,
+     "values": {
+      "hazeD": {
+       "expr": "uSFogD"
+      },
+      "hazeH": {
+       "expr": "uSFogH"
+      }
+     }
+    },
+    {
+     "id": "flarestack",
+     "module": "sky",
+     "file": "flarestack/src/sea/sea.ts",
+     "line": 258,
+     "values": {
+      "hazeD": {
+       "expr": "uSFogD"
+      },
+      "hazeH": {
+       "expr": "uSFogH"
       }
      }
     }
@@ -482,8 +524,8 @@
      "name": "Caustic pool",
      "shelf": "main",
      "note": "draws its own sky or stars",
-     "file": "pool/index.html",
-     "line": 953,
+     "file": "pool/src/main.ts",
+     "line": 912,
      "code": "vec3 sky(vec3 d) {\nfloat up = pow(clamp(d.y, 0.0, 1.0), 0.55);\nvec3 day = mix(HOR, ZEN, up) + HALO * pow(max(dot(d, uSun), 0.0), 7.0) * 0.5;"
     },
     {
@@ -491,8 +533,8 @@
      "name": "Fireworks",
      "shelf": "main",
      "note": "draws its own sky or stars",
-     "file": "fireworks/index.html",
-     "line": 342,
+     "file": "fireworks/src/main.ts",
+     "line": 285,
      "code": "vec3 k2sky(vec3 dir) {\nfloat up = max(dir.y, 0.0);\nvec3 col = vec3(0.0016, 0.0021, 0.0045) + uCool * 0.016 * exp(-up * 9.0);"
     },
     {
@@ -500,9 +542,18 @@
      "name": "Gas giant dive",
      "shelf": "main",
      "note": "draws its own sky or stars",
-     "file": "gasgiant/sky.js",
+     "file": "gasgiant/src/sky.ts",
      "line": 11,
      "code": "float stars(vec3 rd) {\nvec3 q = rd * 260.0, i = floor(q), f = fract(q) - 0.5;\nfloat h = skHash(i);"
+    },
+    {
+     "id": "icebreach",
+     "name": "Ice breach",
+     "shelf": "main",
+     "note": "draws its own sky or stars",
+     "file": "icebreach/sky.js",
+     "line": 8,
+     "code": "vec3 skyCol(vec3 d) {\nfloat h = max(d.y, 0.0);\nfloat mu = max(dot(d, uMoon), 0.0);"
     },
     {
      "id": "observatory",
@@ -521,6 +572,15 @@
      "file": "oilslick/src/main.ts",
      "line": 306,
      "code": "vec3 sky(vec2 h) {\nvec2 k = h - uKeyC;\nfloat key = exp(-dot(k, k) * uKeySize);"
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "main",
+     "note": "copies Rayleigh or Mie sky maths",
+     "file": "planetarium/src/main.ts",
+     "line": 164,
+     "code": "// Thin air on the other worlds: Rayleigh and Mie, one shell each.\nconst shells = makeAirShells(SUN);\nfor (const [id, s] of shells) globes[id].spin.add(s.mesh);"
     },
     {
      "id": "washer",
@@ -545,8 +605,8 @@
      "name": "Rupert's drop",
      "shelf": "main",
      "note": "draws its own sky or stars",
-     "file": "rupert/index.html",
-     "line": 536,
+     "file": "rupert/src/main.ts",
+     "line": 456,
      "code": "vec3 sky(vec3 ro, vec3 rd) { return wall(ro, rd) * (1.0 - DARK * uPolar); }\n// Light along a ray that leaves the glass or the steel.\n// It sees the floor or the studio."
     },
     {
@@ -554,8 +614,8 @@
      "name": "Ten seconds",
      "shelf": "main",
      "note": "draws its own sky or stars",
-     "file": "launch/index.html",
-     "line": 311,
+     "file": "launch/src/main.ts",
+     "line": 246,
      "code": "vec3 k2sky(vec3 dir) {\nfloat t = uDawn, up = max(dir.y, 0.0);\nvec2 sh = normalize(uSun.xz), dh = normalize(dir.xz + vec2(1e-5));"
     },
     {
@@ -564,25 +624,16 @@
      "shelf": "main",
      "note": "draws its own sky or stars",
      "file": "trainride/src/sky/haze.ts",
-     "line": 19,
+     "line": 34,
      "code": "vec3 skyCol(vec3 d) {\nfloat up = max(d.y, 0.0);\n// Night: deep blue, a glow round the moon, a far town low on the left."
     },
     {
      "id": "window",
      "name": "Window seat",
      "shelf": "main",
-     "note": "copies Rayleigh or Mie sky maths",
-     "file": "window/sky.js",
-     "line": 2,
-     "code": "// Rayleigh, Mie and ozone; the Earth casts its shadow into the air.\n// The bake runs in JS, once per light change, into two float tables.\n// L holds the light scattered toward the eye along each view ray."
-    },
-    {
-     "id": "window",
-     "name": "Window seat",
-     "shelf": "main",
      "note": "draws its own sky or stars",
-     "file": "window/shader.js",
-     "line": 2654,
+     "file": "window/src/shader.ts",
+     "line": 2659,
      "code": "vec3 stars(vec3 d) {\nvec2 sp = vec2(atan(d.x, d.z) * 160.0, d.y * 160.0);\nvec2 si = floor(sp), sf = fract(sp) - 0.5;"
     },
     {
@@ -626,7 +677,7 @@
      "name": "Glowing tide",
      "shelf": "lab",
      "note": "draws its own sky or stars",
-     "file": "tide/scene.js",
+     "file": "tide/src/scene.ts",
      "line": 68,
      "code": "vec3 sky(vec3 d) {\nfloat e = max(d.y, 0.0);\nvec3 c = mix(vec3(0.0075, 0.0108, 0.0195), vec3(0.002, 0.0031, 0.0078), pow(e, 0.45));"
     },
@@ -638,15 +689,6 @@
      "file": "hurricane/scene.js",
      "line": 236,
      "code": "vec3 sky(vec3 d) {\nfloat e = max(d.y, 0.0);\nvec3 c = mix(vec3(0.42, 0.55, 0.76), vec3(0.02, 0.07, 0.32), pow(e, 0.4));"
-    },
-    {
-     "id": "icebreach",
-     "name": "Ice breach",
-     "shelf": "lab",
-     "note": "draws its own sky or stars",
-     "file": "icebreach/sky.js",
-     "line": 8,
-     "code": "vec3 skyCol(vec3 d) {\nfloat h = max(d.y, 0.0);\nfloat mu = max(dot(d, uMoon), 0.0);"
     },
     {
      "id": "flock",
@@ -662,8 +704,8 @@
      "name": "Night viaduct",
      "shelf": "lab",
      "note": "draws its own sky or stars",
-     "file": "viaduct/pass.js",
-     "line": 54,
+     "file": "viaduct/src/pass.ts",
+     "line": 95,
      "code": "float k2hazeAmount(vec3 P) {\nvec3 v = P - cameraPosition;\nfloat dist = length(v), k = 1.0 / uHazeH;"
     },
     {
@@ -689,8 +731,8 @@
      "name": "Wind farm",
      "shelf": "lab",
      "note": "draws its own sky or stars",
-     "file": "windfarm/index.html",
-     "line": 342,
+     "file": "windfarm/src/main.ts",
+     "line": 275,
      "code": "vec3 sky(vec3 d) {\nfloat e = max(d.y, 0.0);\nvec2 P = d.xz / (e + 0.03) * 600.0 - uDrift * 0.6;"
     }
    ]
@@ -901,8 +943,8 @@
      "name": "Window seat",
      "shelf": "main",
      "note": "draws its own lens flare",
-     "file": "window/shader.js",
-     "line": 3016,
+     "file": "window/src/shader.ts",
+     "line": 3021,
      "code": "vec3 ghosts(vec2 px) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 10; i++) {"
     }
    ]
@@ -982,6 +1024,11 @@
     {
      "id": "steelwool",
      "name": "Steel wool",
+     "shelf": "main"
+    },
+    {
+     "id": "stirbar",
+     "name": "Stir vortex",
      "shelf": "main"
     },
     {
@@ -1115,11 +1162,6 @@
      "shelf": "lab"
     },
     {
-     "id": "stirbar",
-     "name": "Stir vortex",
-     "shelf": "lab"
-    },
-    {
      "id": "terrarium",
      "name": "Terrarium",
      "shelf": "lab"
@@ -1139,8 +1181,8 @@
     {
      "id": "meshball",
      "module": "glow",
-     "file": "meshball/index.html",
-     "line": 962,
+     "file": "meshball/src/main.ts",
+     "line": 895,
      "values": {
       "threshold": {
        "expr": "hdrOK ? 1.0 : 0.8"
@@ -1179,8 +1221,8 @@
     {
      "id": "steelwool",
      "module": "glow",
-     "file": "steelwool/index.html",
-     "line": 1020,
+     "file": "steelwool/src/main.ts",
+     "line": 937,
      "values": {
       "threshold": 1,
       "cap": 16,
@@ -1192,8 +1234,8 @@
     {
      "id": "rupert",
      "module": "glow",
-     "file": "rupert/index.html",
-     "line": 1835,
+     "file": "rupert/src/main.ts",
+     "line": 1756,
      "values": {
       "threshold": 1,
       "levels": {
@@ -1216,8 +1258,8 @@
     {
      "id": "carwash",
      "module": "glow",
-     "file": "carwash/index.html",
-     "line": 3316,
+     "file": "carwash/src/draw.ts",
+     "line": 142,
      "values": {
       "threshold": 0,
       "levels": {
@@ -1255,8 +1297,8 @@
     {
      "id": "starchart",
      "module": "glow",
-     "file": "starchart/render.js",
-     "line": 4275,
+     "file": "starchart/src/render.ts",
+     "line": 4865,
      "values": {
       "threshold": {
        "expr": "0.9 * (1 + KNEE_LIFT * knee)"
@@ -1273,8 +1315,8 @@
     {
      "id": "dichroic",
      "module": "glow",
-     "file": "dichroic/render.js",
-     "line": 102,
+     "file": "dichroic/src/render.ts",
+     "line": 110,
      "values": {
       "threshold": 1.2,
       "cap": 12,
@@ -1286,8 +1328,8 @@
     {
      "id": "opal",
      "module": "glow",
-     "file": "opal/render.js",
-     "line": 65,
+     "file": "opal/src/render.ts",
+     "line": 79,
      "values": {
       "threshold": 1.1,
       "cap": 14,
@@ -1329,8 +1371,8 @@
     {
      "id": "doubleslit",
      "module": "glow",
-     "file": "doubleslit/plate.js",
-     "line": 218,
+     "file": "doubleslit/src/plate.ts",
+     "line": 220,
      "values": {
       "threshold": 0.55,
       "cap": 8,
@@ -1342,8 +1384,8 @@
     {
      "id": "epicycles",
      "module": "glow",
-     "file": "epicycles/render.js",
-     "line": 187,
+     "file": "epicycles/src/render.ts",
+     "line": 188,
      "values": {
       "threshold": 0.35,
       "cap": 10,
@@ -1378,8 +1420,8 @@
     {
      "id": "tide",
      "module": "glow",
-     "file": "tide/scene.js",
-     "line": 392,
+     "file": "tide/src/scene.ts",
+     "line": 400,
      "values": {
       "threshold": 0.45,
       "cap": 6,
@@ -1468,8 +1510,8 @@
     {
      "id": "leafshadows",
      "module": "glow",
-     "file": "leafshadows/render.js",
-     "line": 67,
+     "file": "leafshadows/src/render.ts",
+     "line": 74,
      "values": {
       "threshold": 1.6,
       "cap": 20,
@@ -1507,8 +1549,8 @@
     {
      "id": "purr",
      "module": "glow",
-     "file": "purr/index.html",
-     "line": 833,
+     "file": "purr/src/main.ts",
+     "line": 773,
      "values": {
       "threshold": 0.85,
       "levels": {
@@ -1558,8 +1600,8 @@
     {
      "id": "moire",
      "module": "glow",
-     "file": "moire/main.js",
-     "line": 173,
+     "file": "moire/src/main.ts",
+     "line": 175,
      "values": {
       "threshold": 1,
       "cap": 8
@@ -1568,8 +1610,8 @@
     {
      "id": "gasgiant",
      "module": "glow",
-     "file": "gasgiant/main.js",
-     "line": 729,
+     "file": "gasgiant/src/main.ts",
+     "line": 751,
      "values": {
       "threshold": 1.1,
       "cap": 8,
@@ -1685,8 +1727,8 @@
      "name": "Lichtenberg burn",
      "shelf": "main",
      "note": "builds its own bloom (raw WebGL2)",
-     "file": "lichtenberg/index.html",
-     "line": 1000,
+     "file": "lichtenberg/src/main.ts",
+     "line": 949,
      "code": "function bloomPass() {\nconst d = P.down;\ngl.useProgram(d.p);"
     },
     {
@@ -1759,6 +1801,11 @@
     {
      "id": "steelwool",
      "name": "Steel wool",
+     "shelf": "main"
+    },
+    {
+     "id": "stirbar",
+     "name": "Stir vortex",
      "shelf": "main"
     },
     {
@@ -1857,11 +1904,6 @@
      "shelf": "lab"
     },
     {
-     "id": "stirbar",
-     "name": "Stir vortex",
-     "shelf": "lab"
-    },
-    {
      "id": "terrarium",
      "name": "Terrarium",
      "shelf": "lab"
@@ -1876,8 +1918,8 @@
     {
      "id": "meshball",
      "module": "grade",
-     "file": "meshball/index.html",
-     "line": 518,
+     "file": "meshball/src/main.ts",
+     "line": 449,
      "values": {
       "tint": [
        0,
@@ -1906,8 +1948,8 @@
     {
      "id": "steelwool",
      "module": "grade",
-     "file": "steelwool/index.html",
-     "line": 690,
+     "file": "steelwool/src/main.ts",
+     "line": 607,
      "values": {
       "tint": {
        "expr": "uTint"
@@ -1920,8 +1962,8 @@
     {
      "id": "rupert",
      "module": "grade",
-     "file": "rupert/index.html",
-     "line": 1151,
+     "file": "rupert/src/main.ts",
+     "line": 1071,
      "values": {
       "tint": [
        0.0012,
@@ -1956,8 +1998,8 @@
     {
      "id": "carwash",
      "module": "grade",
-     "file": "carwash/index.html",
-     "line": 2582,
+     "file": "carwash/src/post/shaders.ts",
+     "line": 66,
      "values": {
       "tint": {
        "expr": "uTint"
@@ -2094,7 +2136,7 @@
     {
      "id": "moire",
      "module": "grade",
-     "file": "moire/veil.js",
+     "file": "moire/src/veil.ts",
      "line": 202,
      "values": {
       "tint": [
@@ -2110,7 +2152,7 @@
     {
      "id": "gasgiant",
      "module": "grade",
-     "file": "gasgiant/post.js",
+     "file": "gasgiant/src/post.ts",
      "line": 39,
      "values": {
       "tint": [
@@ -2139,17 +2181,17 @@
      "name": "Star Chart",
      "shelf": "main",
      "note": "grades or vignettes in its own shader",
-     "file": "starchart/render.js",
-     "line": 2579,
-     "code": "vec3 grade(vec2 s) {\nfloat I = s.x + s.y;\n// The full view shows the whole bright disk, so it takes less exposure."
+     "file": "starchart/src/render.ts",
+     "line": 2932,
+     "code": "vec3 grade(vec3 s) {\nfloat I = s.x + s.y + s.z;\n// The full view shows the whole bright disk, so it takes less exposure."
     },
     {
      "id": "windtunnel",
      "name": "Wind tunnel",
      "shelf": "main",
      "note": "grades or vignettes in its own shader",
-     "file": "windtunnel/index.html",
-     "line": 552,
+     "file": "windtunnel/src/main.ts",
+     "line": 476,
      "code": "float grain(vec2 p) {\nuvec2 q = uvec2(p);\nuint n = (q.x * 1597334677u) ^ (q.y * 3812015801u) ^ (uint(uFrame) * 2654435769u);"
     }
    ]
@@ -2319,7 +2361,7 @@
     {
      "id": "meshball",
      "module": "output",
-     "file": "meshball/index.html",
+     "file": "meshball/src/main.ts",
      "line": 0,
      "values": {
       "curve": "parts",
@@ -2357,8 +2399,8 @@
     {
      "id": "windtunnel",
      "module": "output",
-     "file": "windtunnel/index.html",
-     "line": 604,
+     "file": "windtunnel/src/main.ts",
+     "line": 528,
      "values": {
       "curve": "ouFilm",
       "exposure": 1
@@ -2367,7 +2409,7 @@
     {
      "id": "schlieren",
      "module": "output",
-     "file": "schlieren/index.html",
+     "file": "schlieren/src/main.ts",
      "line": 0,
      "values": {
       "curve": "parts",
@@ -2381,8 +2423,8 @@
     {
      "id": "steelwool",
      "module": "output",
-     "file": "steelwool/index.html",
-     "line": 691,
+     "file": "steelwool/src/main.ts",
+     "line": 608,
      "values": {
       "curve": "ouFilm",
       "exposure": {
@@ -2407,8 +2449,8 @@
     {
      "id": "rupert",
      "module": "output",
-     "file": "rupert/index.html",
-     "line": 1152,
+     "file": "rupert/src/main.ts",
+     "line": 1072,
      "values": {
       "curve": "ouFilm",
       "exposure": {
@@ -2441,7 +2483,7 @@
     {
      "id": "carwash",
      "module": "output",
-     "file": "carwash/index.html",
+     "file": "carwash/src/post/shaders.ts",
      "line": 0,
      "values": {
       "curve": "parts",
@@ -2554,8 +2596,8 @@
     {
      "id": "purr",
      "module": "output",
-     "file": "purr/index.html",
-     "line": 586,
+     "file": "purr/src/main.ts",
+     "line": 512,
      "values": {
       "curve": "ouFilm",
       "exposure": {
@@ -2578,7 +2620,7 @@
     {
      "id": "gasgiant",
      "module": "output",
-     "file": "gasgiant/post.js",
+     "file": "gasgiant/src/post.ts",
      "line": 40,
      "values": {
       "curve": "ouFilmAces",
@@ -2640,8 +2682,8 @@
      "name": "Caustic pool",
      "shelf": "main",
      "note": "copies an ACES curve in GLSL",
-     "file": "pool/index.html",
-     "line": 731,
+     "file": "pool/src/main.ts",
+     "line": 690,
      "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }`;\nconst HEAD = `#version 300 es"
     },
     {
@@ -2649,8 +2691,8 @@
      "name": "Caustic pool",
      "shelf": "main",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "pool/index.html",
-     "line": 732,
+     "file": "pool/src/main.ts",
+     "line": 691,
      "code": "vec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }`;\nconst HEAD = `#version 300 es\nprecision highp float;"
     },
     {
@@ -2658,8 +2700,8 @@
      "name": "Chladni plate",
      "shelf": "main",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "chladni/index.html",
-     "line": 449,
+     "file": "chladni/src/main.ts",
+     "line": 357,
      "code": "vec3 knee(vec3 c) { return mix(c, 0.8 + 0.2 * (1.0 - exp(-(c - 0.8) * 5.0)), step(0.8, c)); }\nvec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);"
     },
     {
@@ -2667,7 +2709,7 @@
      "name": "Dichroic glass",
      "shelf": "main",
      "note": "copies an ACES curve in GLSL",
-     "file": "dichroic/shaders.js",
+     "file": "dichroic/src/shaders.ts",
      "line": 293,
      "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     },
@@ -2721,8 +2763,8 @@
      "name": "Leaf shadows",
      "shelf": "main",
      "note": "copies an ACES curve in GLSL",
-     "file": "leafshadows/shaders.js",
-     "line": 144,
+     "file": "leafshadows/src/shaders.ts",
+     "line": 103,
      "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     },
     {
@@ -2730,8 +2772,8 @@
      "name": "Lichtenberg burn",
      "shelf": "main",
      "note": "copies an ACES curve in GLSL",
-     "file": "lichtenberg/index.html",
-     "line": 568,
+     "file": "lichtenberg/src/main.ts",
+     "line": 517,
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvec4 charAt(vec2 b) { return b.x < uSweep ? vec4(0.0) : texture(uCharT, texAt(b)); }"
     },
     {
@@ -2739,8 +2781,8 @@
      "name": "Lichtenberg burn",
      "shelf": "main",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "lichtenberg/index.html",
-     "line": 569,
+     "file": "lichtenberg/src/main.ts",
+     "line": 518,
      "code": "vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }\nvec4 charAt(vec2 b) { return b.x < uSweep ? vec4(0.0) : texture(uCharT, texAt(b)); }\n// The burn's depth: the char core cuts deepest, the scorch a little."
     },
     {
@@ -2748,8 +2790,8 @@
      "name": "Marbling",
      "shelf": "main",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "marble/index.html",
-     "line": 671,
+     "file": "marble/src/main.ts",
+     "line": 628,
      "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
     },
     {
@@ -2766,7 +2808,7 @@
      "name": "Opal turn",
      "shelf": "main",
      "note": "copies an ACES curve in GLSL",
-     "file": "opal/shaders.js",
+     "file": "opal/src/shaders.ts",
      "line": 223,
      "code": "vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     },
@@ -2775,8 +2817,8 @@
      "name": "Plasma globe",
      "shelf": "main",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "plasma/index.html",
-     "line": 982,
+     "file": "plasma/src/main.ts",
+     "line": 937,
      "code": "vec3 srgb(vec3 c) {\nc = clamp(c, 0.0, 1.0);\nreturn mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));"
     },
     {
@@ -2802,8 +2844,8 @@
      "name": "Smoke ring cannon",
      "shelf": "main",
      "note": "copies an ACES curve in GLSL",
-     "file": "vortex/index.html",
-     "line": 807,
+     "file": "vortex/src/main.ts",
+     "line": 757,
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nfloat hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid main() {"
     },
     {
@@ -2814,6 +2856,15 @@
      "file": "sorting/render.js",
      "line": 90,
      "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
+    },
+    {
+     "id": "stirbar",
+     "name": "Stir vortex",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "stirbar/scene.js",
+     "line": 676,
+     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
     },
     {
      "id": "traffic",
@@ -2829,9 +2880,18 @@
      "name": "Turing skin",
      "shelf": "main",
      "note": "copies an ACES curve in GLSL",
-     "file": "turing/index.html",
-     "line": 452,
+     "file": "turing/src/main.ts",
+     "line": 393,
      "code": "vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 pc = gl_FragCoord.xy / uPx;"
+    },
+    {
+     "id": "wafer",
+     "name": "Wafer hunt",
+     "shelf": "main",
+     "note": "defines its own film curve, sRGB or knee",
+     "file": "wafer/shaders.js",
+     "line": 19,
+     "code": "vec3 film(float row, float d) { return texture(uLut, vec2(clamp(d, 0.0, 1999.0) / 2000.0 * 0.998 + 0.001, (row + 0.5) * 0.25)).rgb; }\n// Aluminium: domains of different reflectance, a slow tint drift, fine grain, hillocks, rare voids.\nvec3 grain(vec3 c, vec2 p, float fw) {"
     },
     {
      "id": "whiteout",
@@ -2910,7 +2970,7 @@
      "name": "Double slit",
      "shelf": "lab",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "doubleslit/plate.js",
+     "file": "doubleslit/src/plate.ts",
      "line": 107,
      "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
     },
@@ -2919,7 +2979,7 @@
      "name": "Epicycles",
      "shelf": "lab",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "epicycles/render.js",
+     "file": "epicycles/src/render.ts",
      "line": 78,
      "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
     },
@@ -2955,7 +3015,7 @@
      "name": "Glowing tide",
      "shelf": "lab",
      "note": "defines its own film curve, sRGB or knee",
-     "file": "tide/scene.js",
+     "file": "tide/src/scene.ts",
      "line": 302,
      "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec2 v = vUv - 0.5;"
     },
@@ -3041,24 +3101,6 @@
      "code": "vec3 film(vec3 x) {\nx *= 0.95;\nreturn clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);"
     },
     {
-     "id": "stirbar",
-     "name": "Stir vortex",
-     "shelf": "lab",
-     "note": "defines its own film curve, sRGB or knee",
-     "file": "stirbar/scene.js",
-     "line": 676,
-     "code": "vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }\nvoid main() {\nvec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;"
-    },
-    {
-     "id": "wafer",
-     "name": "Wafer hunt",
-     "shelf": "lab",
-     "note": "defines its own film curve, sRGB or knee",
-     "file": "wafer/shaders.js",
-     "line": 19,
-     "code": "vec3 film(float row, float d) { return texture(uLut, vec2(clamp(d, 0.0, 1999.0) / 2000.0 * 0.998 + 0.001, (row + 0.5) * 0.25)).rgb; }\n// Aluminium: domains of different reflectance, a slow tint drift, fine grain, hillocks, rare voids.\nvec3 grain(vec3 c, vec2 p, float fw) {"
-    },
-    {
      "id": "waterwheel",
      "name": "Water wheel",
      "shelf": "lab",
@@ -3090,6 +3132,11 @@
   "daytime.js": {
    "users": [
     {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "main"
+    },
+    {
      "id": "wires",
      "name": "East Van Alley",
      "shelf": "main"
@@ -3097,6 +3144,11 @@
     {
      "id": "flarestack",
      "name": "Flare stack",
+     "shelf": "main"
+    },
+    {
+     "id": "sorter",
+     "name": "Parcel sorter",
      "shelf": "main"
     },
     {
@@ -3139,6 +3191,19 @@
       },
       "presets": [],
       "local": true,
+      "dayAt": true,
+      "photocell": false
+     }
+    },
+    {
+     "id": "albedo",
+     "module": "daytime",
+     "file": "albedo/src/sky.ts",
+     "line": 9,
+     "values": {
+      "clock": false,
+      "presets": [],
+      "local": false,
       "dayAt": true,
       "photocell": false
      }
@@ -3280,6 +3345,22 @@
       "dayAt": false,
       "photocell": false
      }
+    },
+    {
+     "id": "sorter",
+     "module": "daytime",
+     "file": "sorter/src/hall/daylight.ts",
+     "line": 3,
+     "values": {
+      "clock": true,
+      "hour": {
+       "expr": "TIMES.dusk"
+      },
+      "presets": [],
+      "local": false,
+      "dayAt": false,
+      "photocell": false
+     }
     }
    ],
    "hand": [
@@ -3297,16 +3378,16 @@
      "name": "Car wash",
      "shelf": "main",
      "note": "runs its own time of day, or skyAt() alone",
-     "file": "carwash/index.html",
-     "line": 3195,
-     "code": "const sky = skyAt(1.5);\nfor (const k of ['zen', 'mid', 'band', 'anti']) sky[k] = sky[k].map(x => x * 1.0);\nconst noon = skyAt(12.5);"
+     "file": "carwash/src/draw.ts",
+     "line": 24,
+     "code": "const sky = skyAt(1.5);\nfor (const k of ['zen', 'mid', 'band', 'anti'] as const) sky[k] = sky[k].map(x => x * 1.0);\nconst noon = skyAt(12.5);"
     },
     {
      "id": "gasgiant",
      "name": "Gas giant dive",
      "shelf": "main",
      "note": "runs its own time of day, or skyAt() alone",
-     "file": "gasgiant/post.js",
+     "file": "gasgiant/src/post.ts",
      "line": 21,
      "code": "vec3 sky = skyAt(uCam, rd, altOf(uCam));\no = vec4(sky * (1.0 - cl.a) + cl.rgb, 1.0);\n}`;"
     },
@@ -3333,8 +3414,8 @@
      "name": "Tornado alley",
      "shelf": "main",
      "note": "runs its own time of day, or skyAt() alone",
-     "file": "tornado/main.js",
-     "line": 1934,
+     "file": "tornado/src/main.ts",
+     "line": 1976,
      "code": "const sk = skyAt(S.hour);\nfunU.uniform2f(u.uRes, rw, rh);\nconst fr = fun.frame++;"
     },
     {
@@ -3434,8 +3515,8 @@
     {
      "id": "gasgiant",
      "module": "clouds",
-     "file": "gasgiant/clouds.js",
-     "line": 748,
+     "file": "gasgiant/twisters.js",
+     "line": 198,
      "values": {
       "phase": true,
       "shafts": false
@@ -3444,8 +3525,8 @@
     {
      "id": "gasgiant",
      "module": "clouds",
-     "file": "gasgiant/twisters.js",
-     "line": 198,
+     "file": "gasgiant/src/clouds.ts",
+     "line": 748,
      "values": {
       "phase": true,
       "shafts": false
@@ -3455,7 +3536,7 @@
      "id": "tarpwrap",
      "module": "clouds",
      "file": "tarpwrap/main.js",
-     "line": 316,
+     "line": 327,
      "values": {
       "phase": true,
       "shafts": false
@@ -3464,13 +3545,22 @@
    ],
    "hand": [
     {
+     "id": "flarestack",
+     "name": "Flare stack",
+     "shelf": "main",
+     "note": "defines its own hg() phase",
+     "file": "flarestack/src/fx/spray.ts",
+     "line": 122,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5) * 0.0796; }\nfloat sh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat vn(vec2 p) {"
+    },
+    {
      "id": "ink",
      "name": "Ink Water",
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "ink/index.html",
-     "line": 722,
-     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]) => {\nconst g2 = g.mul(g);"
+     "file": "ink/src/main.ts",
+     "line": 679,
+     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]: [TSLNode, TSLNode]) => {\nconst g2 = g.mul(g);"
     },
     {
      "id": "observatory",
@@ -3504,8 +3594,8 @@
      "name": "Smoke ring cannon",
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "vortex/index.html",
-     "line": 352,
+     "file": "vortex/src/main.ts",
+     "line": 302,
      "code": "// Henyey-Greenstein phase, normalized to 1 at g = 0.\nconst PHASE = `\nfloat hg(float c, float g) {"
     },
     {
@@ -3513,8 +3603,8 @@
      "name": "Smoke ring cannon",
      "shelf": "main",
      "note": "defines its own hg() phase",
-     "file": "vortex/index.html",
-     "line": 354,
+     "file": "vortex/src/main.ts",
+     "line": 304,
      "code": "float hg(float c, float g) {\nfloat d = 1.0 + g * g - 2.0 * g * c;\nreturn (1.0 - g * g) / (d * sqrt(d));"
     },
     {
@@ -3522,8 +3612,8 @@
      "name": "Ten seconds",
      "shelf": "main",
      "note": "defines its own hg() phase",
-     "file": "launch/index.html",
-     "line": 1295,
+     "file": "launch/src/main.ts",
+     "line": 1230,
      "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }\nvec3 sD, sS, sU; float sL;\n// The smoke's density at P. g: share along, radius, age, radial place."
     },
     {
@@ -3531,8 +3621,8 @@
      "name": "Tornado alley",
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "tornado/funnel.js",
-     "line": 378,
+     "file": "tornado/lab.js",
+     "line": 243,
      "code": "// Henyey-Greenstein phase, scaled so that isotropic is 1.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n"
     },
     {
@@ -3540,17 +3630,17 @@
      "name": "Tornado alley",
      "shelf": "main",
      "note": "defines its own hg() phase",
-     "file": "tornado/funnel.js",
-     "line": 379,
-     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n\n// Debris and dust, and rain, as volumes. oct: the dust's noise detail."
+     "file": "tornado/lab.js",
+     "line": 244,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n\n// Debris and dust, and rain, as volumes."
     },
     {
      "id": "window",
      "name": "Window seat",
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "window/shader.js",
-     "line": 1347,
+     "file": "window/src/shader.ts",
+     "line": 1352,
      "code": "// Two Henyey-Greenstein lobes: a strong forward one and a soft back one.\nfloat hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }"
     },
     {
@@ -3558,8 +3648,8 @@
      "name": "Window seat",
      "shelf": "main",
      "note": "defines its own hg() phase",
-     "file": "window/shader.js",
-     "line": 1348,
+     "file": "window/src/shader.ts",
+     "line": 1353,
      "code": "float hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }\n// Light scattered many times leaves a thick cloud evenly in all directions."
     },
     {
@@ -3576,8 +3666,8 @@
      "name": "Deep vent",
      "shelf": "lab",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "deepvent/index.html",
-     "line": 279,
+     "file": "deepvent/src/main.ts",
+     "line": 309,
      "code": "// Henyey-Greenstein: smoke scatters forward, so a light behind it rims the billows.\nfloat g = 0.45, c = dot(ln, rd);\nfloat ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);"
     },
     {
@@ -3612,6 +3702,11 @@
   "smoke.js": {
    "users": [
     {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main"
+    },
+    {
      "id": "wires",
      "name": "East Van Alley",
      "shelf": "main"
@@ -3619,6 +3714,11 @@
     {
      "id": "tarpwrap",
      "name": "Leaky condo",
+     "shelf": "main"
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
      "shelf": "main"
     },
     {
@@ -3786,13 +3886,22 @@
    ],
    "hand": [
     {
+     "id": "flarestack",
+     "name": "Flare stack",
+     "shelf": "main",
+     "note": "defines its own hg() phase",
+     "file": "flarestack/src/fx/spray.ts",
+     "line": 122,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5) * 0.0796; }\nfloat sh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat vn(vec2 p) {"
+    },
+    {
      "id": "ink",
      "name": "Ink Water",
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "ink/index.html",
-     "line": 722,
-     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]) => {\nconst g2 = g.mul(g);"
+     "file": "ink/src/main.ts",
+     "line": 679,
+     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]: [TSLNode, TSLNode]) => {\nconst g2 = g.mul(g);"
     },
     {
      "id": "observatory",
@@ -3826,8 +3935,8 @@
      "name": "Smoke ring cannon",
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "vortex/index.html",
-     "line": 352,
+     "file": "vortex/src/main.ts",
+     "line": 302,
      "code": "// Henyey-Greenstein phase, normalized to 1 at g = 0.\nconst PHASE = `\nfloat hg(float c, float g) {"
     },
     {
@@ -3835,8 +3944,8 @@
      "name": "Smoke ring cannon",
      "shelf": "main",
      "note": "defines its own hg() phase",
-     "file": "vortex/index.html",
-     "line": 354,
+     "file": "vortex/src/main.ts",
+     "line": 304,
      "code": "float hg(float c, float g) {\nfloat d = 1.0 + g * g - 2.0 * g * c;\nreturn (1.0 - g * g) / (d * sqrt(d));"
     },
     {
@@ -3844,8 +3953,8 @@
      "name": "Ten seconds",
      "shelf": "main",
      "note": "defines its own hg() phase",
-     "file": "launch/index.html",
-     "line": 1295,
+     "file": "launch/src/main.ts",
+     "line": 1230,
      "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }\nvec3 sD, sS, sU; float sL;\n// The smoke's density at P. g: share along, radius, age, radial place."
     },
     {
@@ -3853,8 +3962,8 @@
      "name": "Tornado alley",
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "tornado/funnel.js",
-     "line": 378,
+     "file": "tornado/lab.js",
+     "line": 243,
      "code": "// Henyey-Greenstein phase, scaled so that isotropic is 1.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n"
     },
     {
@@ -3862,17 +3971,17 @@
      "name": "Tornado alley",
      "shelf": "main",
      "note": "defines its own hg() phase",
-     "file": "tornado/funnel.js",
-     "line": 379,
-     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n\n// Debris and dust, and rain, as volumes. oct: the dust's noise detail."
+     "file": "tornado/lab.js",
+     "line": 244,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n\n// Debris and dust, and rain, as volumes."
     },
     {
      "id": "window",
      "name": "Window seat",
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "window/shader.js",
-     "line": 1347,
+     "file": "window/src/shader.ts",
+     "line": 1352,
      "code": "// Two Henyey-Greenstein lobes: a strong forward one and a soft back one.\nfloat hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }"
     },
     {
@@ -3880,8 +3989,8 @@
      "name": "Window seat",
      "shelf": "main",
      "note": "defines its own hg() phase",
-     "file": "window/shader.js",
-     "line": 1348,
+     "file": "window/src/shader.ts",
+     "line": 1353,
      "code": "float hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }\n// Light scattered many times leaves a thick cloud evenly in all directions."
     },
     {
@@ -3898,8 +4007,8 @@
      "name": "Deep vent",
      "shelf": "lab",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "deepvent/index.html",
-     "line": 279,
+     "file": "deepvent/src/main.ts",
+     "line": 309,
      "code": "// Henyey-Greenstein: smoke scatters forward, so a light behind it rims the billows.\nfloat g = 0.45, c = dot(ln, rd);\nfloat ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);"
     },
     {
@@ -3942,13 +4051,22 @@
    "sites": [],
    "hand": [
     {
+     "id": "flarestack",
+     "name": "Flare stack",
+     "shelf": "main",
+     "note": "defines its own hg() phase",
+     "file": "flarestack/src/fx/spray.ts",
+     "line": 122,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5) * 0.0796; }\nfloat sh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat vn(vec2 p) {"
+    },
+    {
      "id": "ink",
      "name": "Ink Water",
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "ink/index.html",
-     "line": 722,
-     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]) => {\nconst g2 = g.mul(g);"
+     "file": "ink/src/main.ts",
+     "line": 679,
+     "code": "// Henyey-Greenstein phase; g leans the scatter forward.\nconst phase = Fn(([cosT, g]: [TSLNode, TSLNode]) => {\nconst g2 = g.mul(g);"
     },
     {
      "id": "observatory",
@@ -3982,8 +4100,8 @@
      "name": "Smoke ring cannon",
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "vortex/index.html",
-     "line": 352,
+     "file": "vortex/src/main.ts",
+     "line": 302,
      "code": "// Henyey-Greenstein phase, normalized to 1 at g = 0.\nconst PHASE = `\nfloat hg(float c, float g) {"
     },
     {
@@ -3991,8 +4109,8 @@
      "name": "Smoke ring cannon",
      "shelf": "main",
      "note": "defines its own hg() phase",
-     "file": "vortex/index.html",
-     "line": 354,
+     "file": "vortex/src/main.ts",
+     "line": 304,
      "code": "float hg(float c, float g) {\nfloat d = 1.0 + g * g - 2.0 * g * c;\nreturn (1.0 - g * g) / (d * sqrt(d));"
     },
     {
@@ -4000,8 +4118,8 @@
      "name": "Ten seconds",
      "shelf": "main",
      "note": "defines its own hg() phase",
-     "file": "launch/index.html",
-     "line": 1295,
+     "file": "launch/src/main.ts",
+     "line": 1230,
      "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / (12.566 * pow(1.0 + g2 - 2.0 * g * c, 1.5)); }\nvec3 sD, sS, sU; float sL;\n// The smoke's density at P. g: share along, radius, age, radial place."
     },
     {
@@ -4009,8 +4127,8 @@
      "name": "Tornado alley",
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "tornado/funnel.js",
-     "line": 378,
+     "file": "tornado/lab.js",
+     "line": 243,
      "code": "// Henyey-Greenstein phase, scaled so that isotropic is 1.\nfloat hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n"
     },
     {
@@ -4018,17 +4136,17 @@
      "name": "Tornado alley",
      "shelf": "main",
      "note": "defines its own hg() phase",
-     "file": "tornado/funnel.js",
-     "line": 379,
-     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n\n// Debris and dust, and rain, as volumes. oct: the dust's noise detail."
+     "file": "tornado/lab.js",
+     "line": 244,
+     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }\n\n// Debris and dust, and rain, as volumes."
     },
     {
      "id": "window",
      "name": "Window seat",
      "shelf": "main",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "window/shader.js",
-     "line": 1347,
+     "file": "window/src/shader.ts",
+     "line": 1352,
      "code": "// Two Henyey-Greenstein lobes: a strong forward one and a soft back one.\nfloat hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }"
     },
     {
@@ -4036,8 +4154,8 @@
      "name": "Window seat",
      "shelf": "main",
      "note": "defines its own hg() phase",
-     "file": "window/shader.js",
-     "line": 1348,
+     "file": "window/src/shader.ts",
+     "line": 1353,
      "code": "float hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }\nfloat cloudPhase(float mu) { return mix(hg(mu, 0.72), hg(mu, -0.2), 0.35); }\n// Light scattered many times leaves a thick cloud evenly in all directions."
     },
     {
@@ -4054,8 +4172,8 @@
      "name": "Deep vent",
      "shelf": "lab",
      "note": "copies a Henyey-Greenstein or powder term",
-     "file": "deepvent/index.html",
-     "line": 279,
+     "file": "deepvent/src/main.ts",
+     "line": 309,
      "code": "// Henyey-Greenstein: smoke scatters forward, so a light behind it rims the billows.\nfloat g = 0.45, c = dot(ln, rd);\nfloat ph = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5);"
     },
     {
@@ -4151,6 +4269,16 @@
   "precipfield.js": {
    "users": [
     {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "main"
+    },
+    {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main"
+    },
+    {
      "id": "wires",
      "name": "East Van Alley",
      "shelf": "main"
@@ -4166,80 +4294,17 @@
      "shelf": "main"
     },
     {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "main"
+    },
+    {
      "id": "whiteout",
      "name": "Whiteout",
      "shelf": "main"
     }
    ],
    "sites": [
-    {
-     "id": "tarpwrap",
-     "module": "precip",
-     "file": "tarpwrap/main.js",
-     "line": 21,
-     "values": {
-      "via": "PF_SNOW",
-      "fall": 1.1,
-      "radius": 0.0018,
-      "radiusVar": 0.0016,
-      "flutter": 0.35,
-      "rate": 1.3,
-      "rateVar": 2.1,
-      "lobe": 0.55,
-      "expo": 0.016666666666666666
-     }
-    },
-    {
-     "id": "tarpwrap",
-     "module": "precip",
-     "file": "tarpwrap/main.js",
-     "line": 21,
-     "values": {
-      "via": "PF_RAIN",
-      "fall": 8.5,
-      "radius": 0.001,
-      "radiusVar": 0.001,
-      "flutter": 0,
-      "rate": 0,
-      "rateVar": 0,
-      "lobe": 0.8,
-      "expo": 0.05333333333333334
-     }
-    },
-    {
-     "id": "flarestack",
-     "module": "precip",
-     "file": "flarestack/src/scene/precip.ts",
-     "line": 5,
-     "values": {
-      "via": "PF_SNOW",
-      "fall": 1.1,
-      "radius": 0.0018,
-      "radiusVar": 0.0016,
-      "flutter": 0.35,
-      "rate": 1.3,
-      "rateVar": 2.1,
-      "lobe": 0.55,
-      "expo": 0.016666666666666666
-     }
-    },
-    {
-     "id": "flarestack",
-     "module": "precip",
-     "file": "flarestack/src/scene/precip.ts",
-     "line": 5,
-     "values": {
-      "via": "PF_RAIN",
-      "fall": 8.5,
-      "radius": 0.001,
-      "radiusVar": 0.001,
-      "flutter": 0,
-      "rate": 0,
-      "rateVar": 0,
-      "lobe": 0.8,
-      "expo": 0.05333333333333334
-     }
-    },
     {
      "id": "whiteout",
      "module": "precip",
@@ -4277,12 +4342,21 @@
    ],
    "hand": [
     {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main",
+     "note": "draws its own rain or snow",
+     "file": "deepfield/src/objects/beyond/globe.ts",
+     "line": 19,
+     "code": "// Snowflakes: each one a small galaxy.\nconst SNOW = 900;\n// One shake every CYCLE s; the snow takes UP s to rise."
+    },
+    {
      "id": "fireworks",
      "name": "Fireworks",
      "shelf": "main",
      "note": "draws its own rain or snow",
-     "file": "fireworks/index.html",
-     "line": 208,
+     "file": "fireworks/src/main.ts",
+     "line": 151,
      "code": "// Snowfall follows the cloud: none under a clear sky.\nconst snowAmt = { value: 0 };\n// The island's night is colder and brighter: moonlight on snow."
     },
     {
@@ -4299,8 +4373,8 @@
      "name": "Window seat",
      "shelf": "main",
      "note": "draws its own rain or snow",
-     "file": "window/shader.js",
-     "line": 2766,
+     "file": "window/src/shader.ts",
+     "line": 2771,
      "code": "float rainStreaks(vec2 px, float amt) {\nif (amt <= 0.05) return 0.0;\nvec2 q = px / uDpr;"
     },
     {
@@ -4308,8 +4382,8 @@
      "name": "Night viaduct",
      "shelf": "lab",
      "note": "draws its own rain or snow",
-     "file": "viaduct/pass.js",
-     "line": 1088,
+     "file": "viaduct/src/pass.ts",
+     "line": 1129,
      "code": "knob('Snow', 'snowK', 'Snowfall', 0, 3, 0.01, uni(S.uSnowK));\nknob('Snow', 'curtK', 'Far curtains', 0, 3, 0.01, { get: () => curtK, set: v => { curtK = v; U.uCurtK.value = v; } });\nknob('Snow', 'sprayK', 'Plough spray', 0, 3, 0.01, uni(S.uSprayK));"
     }
    ]
@@ -4367,6 +4441,11 @@
      "shelf": "main"
     },
     {
+     "id": "icebreach",
+     "name": "Ice breach",
+     "shelf": "main"
+    },
+    {
      "id": "jellyfish",
      "name": "Jellyfish tank",
      "shelf": "main"
@@ -4389,6 +4468,11 @@
     {
      "id": "motorway",
      "name": "Lit motorway",
+     "shelf": "main"
+    },
+    {
+     "id": "crossroads",
+     "name": "Lonely light",
      "shelf": "main"
     },
     {
@@ -4492,8 +4576,18 @@
      "shelf": "main"
     },
     {
+     "id": "stirbar",
+     "name": "Stir vortex",
+     "shelf": "main"
+    },
+    {
      "id": "subway",
      "name": "Subway",
+     "shelf": "main"
+    },
+    {
+     "id": "tablecloth",
+     "name": "Tablecloth yank",
      "shelf": "main"
     },
     {
@@ -4687,11 +4781,6 @@
      "shelf": "lab"
     },
     {
-     "id": "icebreach",
-     "name": "Ice breach",
-     "shelf": "lab"
-    },
-    {
      "id": "ice",
      "name": "Ice tray",
      "shelf": "lab"
@@ -4782,18 +4871,8 @@
      "shelf": "lab"
     },
     {
-     "id": "stirbar",
-     "name": "Stir vortex",
-     "shelf": "lab"
-    },
-    {
      "id": "supercon",
      "name": "Superconductor track",
-     "shelf": "lab"
-    },
-    {
-     "id": "tablecloth",
-     "name": "Tablecloth yank",
      "shelf": "lab"
     },
     {
@@ -4850,8 +4929,8 @@
     {
      "id": "prism",
      "module": "guard",
-     "file": "prism/index.html",
-     "line": 136,
+     "file": "prism/src/main.ts",
+     "line": 5,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
@@ -4860,8 +4939,8 @@
     {
      "id": "glass",
      "module": "guard",
-     "file": "glass/index.html",
-     "line": 2668,
+     "file": "glass/src/main.ts",
+     "line": 2636,
      "values": {
       "via": "flashguard-three"
      }
@@ -4869,8 +4948,8 @@
     {
      "id": "scope",
      "module": "guard",
-     "file": "scope/index.html",
-     "line": 88,
+     "file": "scope/src/main.ts",
+     "line": 2,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 3
@@ -4888,8 +4967,8 @@
     {
      "id": "tvtree",
      "module": "guard",
-     "file": "tvtree/index.html",
-     "line": 2482,
+     "file": "tvtree/src/view/render.ts",
+     "line": 4,
      "values": {
       "via": "flashguard-three"
      }
@@ -4927,8 +5006,8 @@
     {
      "id": "vortex",
      "module": "guard",
-     "file": "vortex/index.html",
-     "line": 72,
+     "file": "vortex/src/main.ts",
+     "line": 3,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
@@ -4937,8 +5016,8 @@
     {
      "id": "fireworks",
      "module": "guard",
-     "file": "fireworks/index.html",
-     "line": 98,
+     "file": "fireworks/src/main.ts",
+     "line": 6,
      "values": {
       "via": "flashguard-three"
      }
@@ -4955,8 +5034,8 @@
     {
      "id": "meshball",
      "module": "guard",
-     "file": "meshball/index.html",
-     "line": 523,
+     "file": "meshball/src/main.ts",
+     "line": 454,
      "values": {
       "via": "bloomChain"
      }
@@ -4982,8 +5061,8 @@
     {
      "id": "lichtenberg",
      "module": "guard",
-     "file": "lichtenberg/index.html",
-     "line": 68,
+     "file": "lichtenberg/src/main.ts",
+     "line": 3,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
@@ -4992,8 +5071,8 @@
     {
      "id": "steelwool",
      "module": "guard",
-     "file": "steelwool/index.html",
-     "line": 696,
+     "file": "steelwool/src/main.ts",
+     "line": 613,
      "values": {
       "via": "bloomChain"
      }
@@ -5001,8 +5080,8 @@
     {
      "id": "motorway",
      "module": "guard",
-     "file": "motorway/index.html",
-     "line": 135,
+     "file": "motorway/src/main.ts",
+     "line": 10,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
@@ -5021,8 +5100,8 @@
     {
      "id": "rupert",
      "module": "guard",
-     "file": "rupert/index.html",
-     "line": 1156,
+     "file": "rupert/src/main.ts",
+     "line": 1076,
      "values": {
       "via": "bloomChain"
      }
@@ -5048,8 +5127,8 @@
     {
      "id": "plasma",
      "module": "guard",
-     "file": "plasma/index.html",
-     "line": 54,
+     "file": "plasma/src/main.ts",
+     "line": 2,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
@@ -5058,8 +5137,8 @@
     {
      "id": "snow",
      "module": "guard",
-     "file": "snow/index.html",
-     "line": 1194,
+     "file": "snow/src/main.ts",
+     "line": 1147,
      "values": {
       "via": "flashguard-three"
      }
@@ -5067,8 +5146,8 @@
     {
      "id": "subway",
      "module": "guard",
-     "file": "subway/index.html",
-     "line": 69,
+     "file": "subway/src/main.ts",
+     "line": 4,
      "values": {
       "via": "flashguard-three"
      }
@@ -5076,11 +5155,20 @@
     {
      "id": "carwash",
      "module": "guard",
-     "file": "carwash/index.html",
-     "line": 104,
+     "file": "carwash/src/gpu.ts",
+     "line": 18,
      "values": {
-      "via": "FLASHGUARD + bloomChain",
-      "fgSafe": 2
+      "via": "bloomChain"
+     }
+    },
+    {
+     "id": "carwash",
+     "module": "guard",
+     "file": "carwash/src/scene/common.ts",
+     "line": 3,
+     "values": {
+      "via": "FLASHGUARD",
+      "fgSafe": 0
      }
     },
     {
@@ -5104,8 +5192,8 @@
     {
      "id": "starchart",
      "module": "guard",
-     "file": "starchart/render.js",
-     "line": 3836,
+     "file": "starchart/src/render.ts",
+     "line": 4320,
      "values": {
       "via": "bloomChain"
      }
@@ -5113,8 +5201,8 @@
     {
      "id": "dichroic",
      "module": "guard",
-     "file": "dichroic/render.js",
-     "line": 19,
+     "file": "dichroic/src/render.ts",
+     "line": 27,
      "values": {
       "via": "bloomChain"
      }
@@ -5131,8 +5219,8 @@
     {
      "id": "opal",
      "module": "guard",
-     "file": "opal/render.js",
-     "line": 15,
+     "file": "opal/src/render.ts",
+     "line": 29,
      "values": {
       "via": "bloomChain"
      }
@@ -5212,8 +5300,8 @@
     {
      "id": "dandelion",
      "module": "guard",
-     "file": "dandelion/index.html",
-     "line": 1117,
+     "file": "dandelion/src/main.ts",
+     "line": 1087,
      "values": {
       "via": "flashguard-three"
      }
@@ -5221,8 +5309,8 @@
     {
      "id": "deepvent",
      "module": "guard",
-     "file": "deepvent/index.html",
-     "line": 63,
+     "file": "deepvent/src/main.ts",
+     "line": 3,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 2
@@ -5249,7 +5337,7 @@
     {
      "id": "doubleslit",
      "module": "guard",
-     "file": "doubleslit/plate.js",
+     "file": "doubleslit/src/plate.ts",
      "line": 131,
      "values": {
       "via": "bloomChain"
@@ -5267,7 +5355,7 @@
     {
      "id": "epicycles",
      "module": "guard",
-     "file": "epicycles/render.js",
+     "file": "epicycles/src/render.ts",
      "line": 106,
      "values": {
       "via": "bloomChain"
@@ -5332,8 +5420,8 @@
     {
      "id": "glow",
      "module": "guard",
-     "file": "glow/index.html",
-     "line": 56,
+     "file": "glow/src/main.ts",
+     "line": 3,
      "values": {
       "via": "FLASHGUARD",
       "fgSafe": 1
@@ -5342,8 +5430,8 @@
     {
      "id": "tide",
      "module": "guard",
-     "file": "tide/scene.js",
-     "line": 326,
+     "file": "tide/src/scene.ts",
+     "line": 334,
      "values": {
       "via": "bloomChain"
      }
@@ -5360,7 +5448,16 @@
     {
      "id": "greenwave",
      "module": "guard",
-     "file": "greenwave/main.js",
+     "file": "greenwave/next/main.js",
+     "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "greenwave",
+     "module": "guard",
+     "file": "greenwave/src/main.ts",
      "line": 7,
      "values": {
       "via": "flashguard-three"
@@ -5414,8 +5511,8 @@
     {
      "id": "ice",
      "module": "guard",
-     "file": "ice/index.html",
-     "line": 60,
+     "file": "ice/src/main.ts",
+     "line": 6,
      "values": {
       "via": "flashguard-three"
      }
@@ -5450,8 +5547,8 @@
     {
      "id": "leafshadows",
      "module": "guard",
-     "file": "leafshadows/render.js",
-     "line": 18,
+     "file": "leafshadows/src/render.ts",
+     "line": 25,
      "values": {
       "via": "bloomChain"
      }
@@ -5468,8 +5565,8 @@
     {
      "id": "viaduct",
      "module": "guard",
-     "file": "viaduct/index.html",
-     "line": 77,
+     "file": "viaduct/src/main.ts",
+     "line": 4,
      "values": {
       "via": "flashguard-three"
      }
@@ -5513,8 +5610,8 @@
     {
      "id": "purr",
      "module": "guard",
-     "file": "purr/index.html",
-     "line": 602,
+     "file": "purr/src/main.ts",
+     "line": 528,
      "values": {
       "via": "bloomChain"
      }
@@ -5587,8 +5684,8 @@
     {
      "id": "moire",
      "module": "guard",
-     "file": "moire/main.js",
-     "line": 98,
+     "file": "moire/src/main.ts",
+     "line": 99,
      "values": {
       "via": "bloomChain"
      }
@@ -5596,7 +5693,7 @@
     {
      "id": "tablecloth",
      "module": "guard",
-     "file": "tablecloth/scene.js",
+     "file": "tablecloth/src/scene.ts",
      "line": 7,
      "values": {
       "via": "flashguard-three"
@@ -5605,8 +5702,8 @@
     {
      "id": "gasgiant",
      "module": "guard",
-     "file": "gasgiant/main.js",
-     "line": 345,
+     "file": "gasgiant/src/main.ts",
+     "line": 367,
      "values": {
       "via": "bloomChain"
      }
@@ -5614,8 +5711,8 @@
     {
      "id": "launch",
      "module": "guard",
-     "file": "launch/index.html",
-     "line": 103,
+     "file": "launch/src/main.ts",
+     "line": 3,
      "values": {
       "via": "flashguard-three"
      }
@@ -5659,7 +5756,7 @@
     {
      "id": "wavemachine",
      "module": "guard",
-     "file": "wavemachine/scene.js",
+     "file": "wavemachine/src/scene.ts",
      "line": 8,
      "values": {
       "via": "flashguard-three"
@@ -5722,8 +5819,8 @@
     {
      "id": "windfarm",
      "module": "guard",
-     "file": "windfarm/index.html",
-     "line": 79,
+     "file": "windfarm/src/main.ts",
+     "line": 5,
      "values": {
       "via": "flashguard-three"
      }
@@ -5750,8 +5847,17 @@
     {
      "id": "wreckingball",
      "module": "guard",
-     "file": "wreckingball/scene.js",
+     "file": "wreckingball/src/scene.ts",
      "line": 7,
+     "values": {
+      "via": "flashguard-three"
+     }
+    },
+    {
+     "id": "crossroads",
+     "module": "guard",
+     "file": "crossroads/src/post.ts",
+     "line": 6,
      "values": {
       "via": "flashguard-three"
      }
@@ -5772,8 +5878,8 @@
      "name": "Frietkot",
      "shelf": "main",
      "note": "scrubs NaN or Inf in its own code",
-     "file": "frietkot/index.html",
-     "line": 3228,
+     "file": "frietkot/src/main.ts",
+     "line": 3197,
      "code": "if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0);\nfloat z = lin(vUv);\nif (z < 30.0) {"
     },
     {
@@ -5790,9 +5896,9 @@
      "name": "Spark wheel",
      "shelf": "main",
      "note": "scrubs NaN or Inf in its own code",
-     "file": "spark/index.html",
-     "line": 1522,
-     "code": "const fgCh = (x) => TSL.select(TSL.floatBitsToUint(x).bitAnd(TSL.uint(0x7fffffff)).greaterThan(TSL.uint(0x7f800000)),\nTSL.float(0), TSL.clamp(x, 0, 60000));\nconst fgSafe = (c) => vec3(fgCh(c.x), fgCh(c.y), fgCh(c.z));"
+     "file": "spark/src/main.ts",
+     "line": 1485,
+     "code": "const fgCh = (x: NodeRepresentation) => TSL.select((TSL as unknown as { floatBitsToUint: typeof TSL.uint }).floatBitsToUint(x).bitAnd(TSL.ui\nTSL.float(0), TSL.clamp(x, 0, 60000));\nconst fgSafe = (c: TSLNode) => vec3(fgCh(c.x), fgCh(c.y), fgCh(c.z));"
     },
     {
      "id": "spillway",
@@ -5824,11 +5930,21 @@
      "id": "jethover",
      "name": "Jet hover",
      "shelf": "lab"
+    },
+    {
+     "id": "catapult",
+     "name": "Night catapult",
+     "shelf": "lab"
     }
    ]
   },
   "volnoise.js": {
    "users": [
+    {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "main"
+    },
     {
      "id": "flarestack",
      "name": "Flare stack",
@@ -5845,6 +5961,11 @@
   },
   "three-post.js": {
    "users": [
+    {
+     "id": "crossroads",
+     "name": "Lonely light",
+     "shelf": "main"
+    },
     {
      "id": "observatory",
      "name": "Observatory",
@@ -5868,14 +5989,24 @@
   "weather.js": {
    "users": [
     {
-     "id": "tornado",
-     "name": "Tornado alley",
+     "id": "albedo",
+     "name": "Albedo",
      "shelf": "main"
     },
     {
-     "id": "albedo",
-     "name": "Albedo",
-     "shelf": "lab"
+     "id": "flarestack",
+     "name": "Flare stack",
+     "shelf": "main"
+    },
+    {
+     "id": "tarpwrap",
+     "name": "Leaky condo",
+     "shelf": "main"
+    },
+    {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "main"
     },
     {
      "id": "foghorn",
@@ -5891,6 +6022,27 @@
      "id": "terrarium",
      "name": "Terrarium",
      "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "film.js": {
+   "users": [],
+   "sites": [],
+   "hand": []
+  },
+  "probecam.js": {
+   "users": [
+    {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main"
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "main"
     }
    ],
    "sites": [],
@@ -5915,6 +6067,12 @@
     "onContextLoss"
    ],
    "users": [
+    {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "main",
+     "calls": []
+    },
     {
      "id": "shadyos",
      "name": "AnnaOS",
@@ -6002,6 +6160,12 @@
      "calls": []
     },
     {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "dichroic",
      "name": "Dichroic glass",
      "shelf": "main",
@@ -6035,6 +6199,12 @@
     {
      "id": "domino",
      "name": "Domino Day",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "doner",
+     "name": "Döner",
      "shelf": "main",
      "calls": []
     },
@@ -6159,6 +6329,18 @@
      "calls": []
     },
     {
+     "id": "press",
+     "name": "Hydraulic press",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "icebreach",
+     "name": "Ice breach",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "ink",
      "name": "Ink Water",
      "shelf": "main",
@@ -6188,6 +6370,12 @@
       "onContextLoss",
       "TRI_VS"
      ]
+    },
+    {
+     "id": "lathe",
+     "name": "Lathe",
+     "shelf": "main",
+     "calls": []
     },
     {
      "id": "lava",
@@ -6225,6 +6413,12 @@
     {
      "id": "motorway",
      "name": "Lit motorway",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "crossroads",
+     "name": "Lonely light",
      "shelf": "main",
      "calls": []
     },
@@ -6304,6 +6498,12 @@
      "calls": []
     },
     {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "peapod",
      "name": "Pea pod",
      "shelf": "main",
@@ -6322,6 +6522,12 @@
      "calls": []
     },
     {
+     "id": "planetarium",
+     "name": "Planetarium",
+     "shelf": "main",
+     "calls": []
+    },
+    {
      "id": "plasma",
      "name": "Plasma globe",
      "shelf": "main",
@@ -6330,6 +6536,12 @@
     {
      "id": "pop",
      "name": "Pop field",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "pottery",
+     "name": "Pottery wheel",
      "shelf": "main",
      "calls": []
     },
@@ -6482,8 +6694,29 @@
      "calls": []
     },
     {
+     "id": "stirbar",
+     "name": "Stir vortex",
+     "shelf": "main",
+     "calls": [
+      "onContextLoss",
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "free",
+      "bind",
+      "tri"
+     ]
+    },
+    {
      "id": "subway",
      "name": "Subway",
+     "shelf": "main",
+     "calls": []
+    },
+    {
+     "id": "tablecloth",
+     "name": "Tablecloth yank",
      "shelf": "main",
      "calls": []
     },
@@ -6547,6 +6780,20 @@
      "calls": []
     },
     {
+     "id": "wafer",
+     "name": "Wafer hunt",
+     "shelf": "main",
+     "calls": [
+      "TRI_VS",
+      "program",
+      "linked",
+      "target",
+      "renderable",
+      "free",
+      "onContextLoss"
+     ]
+    },
+    {
      "id": "wavemachine",
      "name": "Wave machine",
      "shelf": "main",
@@ -6584,12 +6831,6 @@
      "id": "window",
      "name": "Window seat",
      "shelf": "main",
-     "calls": []
-    },
-    {
-     "id": "albedo",
-     "name": "Albedo",
-     "shelf": "lab",
      "calls": []
     },
     {
@@ -6951,12 +7192,6 @@
      ]
     },
     {
-     "id": "icebreach",
-     "name": "Ice breach",
-     "shelf": "lab",
-     "calls": []
-    },
-    {
      "id": "ice",
      "name": "Ice tray",
      "shelf": "lab",
@@ -6990,6 +7225,12 @@
      "calls": []
     },
     {
+     "id": "juggler",
+     "name": "Juggler",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "koterij",
      "name": "Koterij",
      "shelf": "lab",
@@ -6998,12 +7239,6 @@
     {
      "id": "lanterns",
      "name": "Lantern lake",
-     "shelf": "lab",
-     "calls": []
-    },
-    {
-     "id": "lathe",
-     "name": "Lathe",
      "shelf": "lab",
      "calls": []
     },
@@ -7060,6 +7295,12 @@
      "calls": []
     },
     {
+     "id": "catapult",
+     "name": "Night catapult",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
      "id": "viaduct",
      "name": "Night viaduct",
      "shelf": "lab",
@@ -7074,6 +7315,12 @@
     {
      "id": "paperplane",
      "name": "Paper plane",
+     "shelf": "lab",
+     "calls": []
+    },
+    {
+     "id": "sharpener",
+     "name": "Pencil sharpener",
      "shelf": "lab",
      "calls": []
     },
@@ -7099,12 +7346,6 @@
      ]
     },
     {
-     "id": "planetarium",
-     "name": "Planetarium",
-     "shelf": "lab",
-     "calls": []
-    },
-    {
      "id": "purr",
      "name": "Purr",
      "shelf": "lab",
@@ -7124,6 +7365,12 @@
       "tri",
       "onContextLoss"
      ]
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "lab",
+     "calls": []
     },
     {
      "id": "rubens",
@@ -7227,21 +7474,6 @@
      "calls": []
     },
     {
-     "id": "stirbar",
-     "name": "Stir vortex",
-     "shelf": "lab",
-     "calls": [
-      "onContextLoss",
-      "TRI_VS",
-      "program",
-      "linked",
-      "target",
-      "free",
-      "bind",
-      "tri"
-     ]
-    },
-    {
      "id": "harp",
      "name": "String harp",
      "shelf": "lab",
@@ -7254,14 +7486,14 @@
      "calls": []
     },
     {
-     "id": "tablecloth",
-     "name": "Tablecloth yank",
+     "id": "terrarium",
+     "name": "Terrarium",
      "shelf": "lab",
      "calls": []
     },
     {
-     "id": "terrarium",
-     "name": "Terrarium",
+     "id": "tiltmaze",
+     "name": "Tilt maze",
      "shelf": "lab",
      "calls": []
     },
@@ -7270,20 +7502,6 @@
      "name": "Volcano",
      "shelf": "lab",
      "calls": []
-    },
-    {
-     "id": "wafer",
-     "name": "Wafer hunt",
-     "shelf": "lab",
-     "calls": [
-      "TRI_VS",
-      "program",
-      "linked",
-      "target",
-      "renderable",
-      "free",
-      "onContextLoss"
-     ]
     },
     {
      "id": "washline",
@@ -7390,6 +7608,14 @@
      ]
     },
     {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
      "id": "dichroic",
      "name": "Dichroic glass",
      "shelf": "main",
@@ -7430,6 +7656,14 @@
      ]
     },
     {
+     "id": "icebreach",
+     "name": "Ice breach",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
      "id": "kintsugi",
      "name": "Kintsugi",
      "shelf": "main",
@@ -7456,6 +7690,14 @@
     {
      "id": "opal",
      "name": "Opal turn",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "planetarium",
+     "name": "Planetarium",
      "shelf": "main",
      "calls": [
       "detail"
@@ -7528,6 +7770,14 @@
     {
      "id": "steelwool",
      "name": "Steel wool",
+     "shelf": "main",
+     "calls": [
+      "detail"
+     ]
+    },
+    {
+     "id": "stirbar",
+     "name": "Stir vortex",
      "shelf": "main",
      "calls": [
       "detail"
@@ -7762,14 +8012,6 @@
      ]
     },
     {
-     "id": "icebreach",
-     "name": "Ice breach",
-     "shelf": "lab",
-     "calls": [
-      "detail"
-     ]
-    },
-    {
      "id": "interchange",
      "name": "Interchange trails",
      "shelf": "lab",
@@ -7824,16 +8066,16 @@
      ]
     },
     {
-     "id": "piwalk",
-     "name": "Pi walk",
+     "id": "catapult",
+     "name": "Night catapult",
      "shelf": "lab",
      "calls": [
       "detail"
      ]
     },
     {
-     "id": "planetarium",
-     "name": "Planetarium",
+     "id": "piwalk",
+     "name": "Pi walk",
      "shelf": "lab",
      "calls": [
       "detail"
@@ -7882,14 +8124,6 @@
     {
      "id": "steelworks",
      "name": "Steelworks",
-     "shelf": "lab",
-     "calls": [
-      "detail"
-     ]
-    },
-    {
-     "id": "stirbar",
-     "name": "Stir vortex",
      "shelf": "lab",
      "calls": [
       "detail"
@@ -7972,6 +8206,14 @@
    ],
    "users": [
     {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "main",
+     "calls": [
+      "pruneGLSL"
+     ]
+    },
+    {
      "id": "gasgiant",
      "name": "Gas giant dive",
      "shelf": "main",
@@ -7991,14 +8233,6 @@
      "id": "tornado",
      "name": "Tornado alley",
      "shelf": "main",
-     "calls": [
-      "pruneGLSL"
-     ]
-    },
-    {
-     "id": "albedo",
-     "name": "Albedo",
-     "shelf": "lab",
      "calls": [
       "pruneGLSL"
      ]
@@ -8030,36 +8264,36 @@
    "name": "Car wash",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "carwash/index.html",
-   "line": 199,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+   "file": "carwash/src/gl.ts",
+   "line": 27,
+   "code": "const s = gl.createShader(type) as WebGLShader;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
    "id": "pool",
    "name": "Caustic pool",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "pool/index.html",
-   "line": 1355,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+   "file": "pool/src/main.ts",
+   "line": 1326,
+   "code": "const s = gl.createShader(type);\nif (!s) throw new Error('shader failed');\ngl.shaderSource(s, src);"
   },
   {
    "id": "chladni",
    "name": "Chladni plate",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "chladni/index.html",
-   "line": 751,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+   "file": "chladni/src/main.ts",
+   "line": 663,
+   "code": "const s = gl.createShader(type)!;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
    "id": "chamber",
    "name": "Cloud chamber",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "chamber/index.html",
-   "line": 280,
-   "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+   "file": "chamber/src/main.ts",
+   "line": 213,
+   "code": "const sh = gl.createShader(type) as WebGLShader; gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
   },
   {
    "id": "foil",
@@ -8111,27 +8345,27 @@
    "name": "Lichtenberg burn",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "lichtenberg/index.html",
-   "line": 686,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+   "file": "lichtenberg/src/main.ts",
+   "line": 635,
+   "code": "const s = gl.createShader(type)!;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
    "id": "marble",
    "name": "Marbling",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "marble/index.html",
-   "line": 812,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+   "file": "marble/src/main.ts",
+   "line": 772,
+   "code": "const s = gl.createShader(type)!;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
    "id": "meshball",
    "name": "Mesh ball",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "meshball/index.html",
-   "line": 158,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+   "file": "meshball/src/main.ts",
+   "line": 89,
+   "code": "const s = gl.createShader(type) as WebGLShader;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
    "id": "neon",
@@ -8165,18 +8399,18 @@
    "name": "Oscilloscope",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "scope/index.html",
-   "line": 2011,
-   "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+   "file": "scope/src/main.ts",
+   "line": 1988,
+   "code": "const sh = gl.createShader(type)!; gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
   },
   {
    "id": "plasma",
    "name": "Plasma globe",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "plasma/index.html",
-   "line": 1000,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+   "file": "plasma/src/main.ts",
+   "line": 958,
+   "code": "const s = gl.createShader(type) as WebGLShader;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
    "id": "washer",
@@ -8201,27 +8435,27 @@
    "name": "Rupert's drop",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "rupert/index.html",
-   "line": 150,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+   "file": "rupert/src/main.ts",
+   "line": 70,
+   "code": "const s = gl.createShader(type)!;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
    "id": "schlieren",
    "name": "Schlieren candle",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "schlieren/index.html",
-   "line": 162,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, text);\ngl.compileShader(s);"
+   "file": "schlieren/src/main.ts",
+   "line": 77,
+   "code": "const s = gl.createShader(type) as WebGLShader;\ngl.shaderSource(s, text);\ngl.compileShader(s);"
   },
   {
    "id": "vortex",
    "name": "Smoke ring cannon",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "vortex/index.html",
-   "line": 826,
-   "code": "const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };\nconst p = gl.createProgram(), v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);\ngl.attachShader(p, v);"
+   "file": "vortex/src/main.ts",
+   "line": 776,
+   "code": "const sh = (type: number, src: string) => { const s = gl.createShader(type) as WebGLShader; gl.shaderSource(s, src); gl.compileShader(s); re\nconst p = gl.createProgram() as WebGLProgram, v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs);\ngl.attachShader(p, v);"
   },
   {
    "id": "sonar",
@@ -8246,18 +8480,18 @@
    "name": "Steel wool",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "steelwool/index.html",
-   "line": 159,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+   "file": "steelwool/src/main.ts",
+   "line": 72,
+   "code": "const s = gl.createShader(type) as WebGLShader;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
    "id": "turing",
    "name": "Turing skin",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "turing/index.html",
-   "line": 199,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+   "file": "turing/src/main.ts",
+   "line": 140,
+   "code": "const s = gl.createShader(type)!;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
    "id": "windmap",
@@ -8273,9 +8507,9 @@
    "name": "Wind tunnel",
    "shelf": "main",
    "note": "compiles its own shaders",
-   "file": "windtunnel/index.html",
-   "line": 153,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+   "file": "windtunnel/src/main.ts",
+   "line": 77,
+   "code": "const s = gl.createShader(type)!;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
    "id": "chocolate",
@@ -8327,9 +8561,9 @@
    "name": "Glow paper",
    "shelf": "lab",
    "note": "compiles its own shaders",
-   "file": "glow/index.html",
-   "line": 183,
-   "code": "const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
+   "file": "glow/src/main.ts",
+   "line": 131,
+   "code": "const sh = gl.createShader(type) as WebGLShader; gl.shaderSource(sh, src); gl.compileShader(sh);\nif (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(sh)); fail(); }\ngl.attachShader(p, sh);"
   },
   {
    "id": "ladder",
@@ -8363,9 +8597,9 @@
    "name": "Purr",
    "shelf": "lab",
    "note": "compiles its own shaders",
-   "file": "purr/index.html",
-   "line": 180,
-   "code": "const s = gl.createShader(type);\ngl.shaderSource(s, src);\ngl.compileShader(s);"
+   "file": "purr/src/main.ts",
+   "line": 106,
+   "code": "const s = gl.createShader(type) as WebGLShader;\ngl.shaderSource(s, src);\ngl.compileShader(s);"
   },
   {
    "id": "rubens",

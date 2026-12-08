@@ -18,6 +18,7 @@ import { GOBO, goboSun, growLeaves, goboWind, goboRenderer } from '../shared/gob
 import { SKY } from '../shared/sky.js';
 import { weather } from '../shared/weather.js';
 import { FILM, FILM_RANGE } from '../shared/film.js';
+import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
@@ -82,12 +83,26 @@ export const BENCH = {
   ] },
   // Film on a WebGPU canvas: fxlab/filmbench.js draws it, not this bench.
   // Compare puts Planetarium's look on the left of the split.
-  film: { name: 'Film', file: 'film.js', gpu: true, film: true, compare: [['planetarium', 'Planetarium', { ...FILM }, 'Knobs']], knobs: [
+  film: { name: 'Film shutter', file: 'film.js', gpu: true, film: true, compare: [['planetarium', 'Planetarium', { ...FILM }, 'Knobs']], knobs: [
     ['fps', 'Frame rate', ...FILM_RANGE.fps, 1, FILM.fps],
     ['blend', 'Frame blend', ...FILM_RANGE.blend, 0.01, FILM.blend],
     ['shutter', 'Shutter', ...FILM_RANGE.shutter, 0.01, FILM.shutter],
     ['speed', 'Camera speed', 0, 3, 0.05, 1],
   ] },
+  // Probe cameras on a WebGPU canvas: fxlab/probebench.js draws them, not this bench.
+  // Camera picks a look and loads its preset; Filter picks a band and loads its rows.
+  // The rows are DEV_ROWS' probe groups; band rows are keyed band.<row>, apart from the camera's.
+  // The filter pick is v.filter: the camera has a row named band.
+  probe: { name: 'Probe camera', file: 'probecam.js', gpu: true, film: true, callLabel: 'Camera',
+    calls: [['off', 'Off'], ...PROBE_LOOKS.map(l => [l.id, l.name])],
+    presets: Object.fromEntries(PROBE_LOOKS.map(l => [l.id, probeFlat(l)])),
+    bands: [['off', 'Off'], ...PROBE_BANDS.map(b => [b.id, b.name])],
+    bandPresets: Object.fromEntries(PROBE_BANDS.map(b => [b.id, Object.fromEntries(Object.entries(bandFlat(b)).map(([k, v]) => ['band.' + k, v]))])),
+    compare: [['clean', 'Clean frame', {}, 'Camera']],
+    // The camera's rows show with a camera; the filter's rows with a filter.
+    hide: (k, v) => (k.startsWith('band.') ? v.filter === 'off' : v.call === 'off'),
+    groups: [['Camera', 'mix'], ['Tone', 'gamma'], ['Film and scan', 'grain'], ['Faults', 'lost'], ['Filter', 'band.rR']],
+    knobs: [...['probe', 'probeTone', 'probeFilm', 'probeFaults'].flatMap(m => bare(m)), ...bare('probeBand').map(([k, ...r]) => ['band.' + k, ...r])] },
   // Fire's fluid on a WebGPU canvas: fxlab/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.
   fire: { name: 'Fire', file: 'fire.js', gpu: true, knobs: [

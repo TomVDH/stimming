@@ -198,6 +198,11 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <div class="read" id="filmRead"></div>
       <p class="note" id="filmNote"></p>
     </div></div>
+    <div class="r" id="benchProbe" hidden><span class="lab">Run</span><div>
+      <div class="seg"><button id="probePlay" aria-pressed="false">Play</button></div>
+      <div class="read" id="probeRead"></div>
+      <p class="note" id="probeNote"></p>
+    </div></div>
     <div class="r" id="benchGlass" hidden><span class="lab">Runs</span><div class="seg"><button id="glassPlay" aria-pressed="false">Play</button></div></div>
     <div class="r" id="benchGobo" hidden><span class="lab">Wind</span><div class="seg"><button id="goboPlay" aria-pressed="false">Play</button><button id="goboGust">Gust</button></div></div>
     <div class="r" id="benchPf" hidden><span class="lab">Drops</span>
@@ -246,6 +251,7 @@ import { DEV_WIRES } from '../shared/devrows.js';
 import { fireBench } from './firebench.js';
 import { postBench } from './postbench.js';
 import { filmBench } from './filmbench.js';
+import { probeBench } from './probebench.js';
 import { filmTrail } from '../shared/film.js';
 import { clShaftGate } from '../shared/clouds.js';
 import { PF_SNOW, PF_RAIN } from '../shared/precipfield.js';
@@ -1512,7 +1518,7 @@ const B = await makeBench(gl);
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
 // The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'film']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo']], ['Weather', ['weather', 'precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire', 'noise']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'film', 'probe']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo']], ['Weather', ['weather', 'precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire', 'noise']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
@@ -1547,6 +1553,7 @@ function setMode(v, t = tab) {
   fireShow();
   postShow();
   filmShow();
+  probeShow();
   tags(); touch();
 }
 const plural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
@@ -1602,6 +1609,7 @@ bval.glow.call = 'roots';
 bval.noise.call = 'all';
 bval.gobo.call = 'shadow';
 bval.precip.call = 'snow';
+bval.probe.call = 'off'; bval.probe.filter = 'off';
 // A call sets the module's call; a preset card also loads that call's values.
 const pickCall = k => { bval[benchId].call = k; Object.assign(bval[benchId], BENCH[benchId].presets?.[k]); benchPanel(); touch(); };
 // Semantic values live per call; the roots stay in bval[id].
@@ -1664,6 +1672,7 @@ function drawBench() {
   fireShow();
   postShow();
   filmShow();
+  probeShow();
   if (benchId === 'plain' || BENCH[benchId]?.gpu || BENCH[benchId]?.own) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0.02, 0.02, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(view.clientWidth * dpr)), h = Math.max(1, Math.round(view.clientHeight * dpr));
@@ -1733,12 +1742,12 @@ function benchList() {
 function benchPanel() {
   bar();
   if (tab !== 'tune') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchFilm', 'benchGlass', 'benchGobo']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchFilm', 'benchProbe', 'benchGlass', 'benchGobo']) $(id).hidden = true;
     $('benchCard').replaceChildren(benchList());
     return;
   }
   if (benchId === 'plain') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchFilm', 'benchGlass', 'benchGobo']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchFilm', 'benchProbe', 'benchGlass', 'benchGobo']) $(id).hidden = true;
     $('benchCard').replaceChildren(plainCard());
     return;
   }
@@ -1788,6 +1797,14 @@ function benchPanel() {
     }));
     card.append(seg);
   }
+  // A second picker: the band, which loads its rows.
+  if (m.bands) {
+    const row = document.createElement('label');
+    row.className = 'row wide';
+    row.innerHTML = `<span>Filter</span><select>${m.bands.map(([k, l]) => `<option value="${k}"${k === bval[benchId].filter ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+    row.querySelector('select').addEventListener('change', e => { bval[benchId].filter = e.target.value; Object.assign(bval[benchId], m.bandPresets?.[e.target.value]); benchPanel(); touch(); });
+    card.append(row);
+  }
   if (m.curve) {
     const row = document.createElement('label');
     row.className = 'row wide';
@@ -1836,6 +1853,7 @@ function benchPanel() {
   }
   for (const [k, label, lo, hi, step, , , only] of m.knobs) {
     if (only && only !== bval[benchId].call) continue;
+    if (m.hide?.(k, bval[benchId])) continue;
     // A group heading stands over its first knob.
     const gh = m.groups?.find(g => g[1] === k);
     if (gh) { const h = document.createElement('h3'); h.className = 'wires'; h.textContent = gh[0]; card.append(h); }
@@ -1875,6 +1893,7 @@ function benchPanel() {
   $('benchPf').hidden = benchId !== 'precip';
   $('benchFire').hidden = benchId !== 'fire';
   $('benchFilm').hidden = benchId !== 'film';
+  $('benchProbe').hidden = benchId !== 'probe';
   $('benchGlass').hidden = benchId !== 'glass';
   $('benchGobo').hidden = benchId !== 'gobo';
   if (benchId === 'clouds') cloudPanel();
@@ -1986,6 +2005,34 @@ function filmShow() {
 }
 function filmButton() { $('filmPlay').textContent = FB?.playing ? 'Pause' : 'Play'; $('filmPlay').setAttribute('aria-pressed', String(!!FB?.playing)); }
 $('filmPlay').addEventListener('click', () => { if (!FB) return; FB.play(!FB.playing); if (!FB.playing) filmDrawn = null; filmButton(); filmRead(); });
+// The Probe camera loads on first open; its loop runs only on Play, while it is open.
+/** @type {Awaited<ReturnType<typeof probeBench>> | undefined} */
+let PB, probeLoad = null, probeSize = '', probeDrawn = null;
+function probeRead() {
+  const n = (x, d) => `<b>${x.toFixed(d)}</b>`, fps = PB?.fps, lines = PB?.lines;
+  $('probeRead').innerHTML = [...(fps ? [`camera ${n(fps, 0)} fps`, `${n(lines, 0)} lines`] : []), ...(probeDrawn == null ? [] : [`drawn ${n(probeDrawn, 1)} fps`])].map(t => `<span>${t}</span>`).join('');
+}
+function probeShow() {
+  const on = mode === 'bench' && benchId === 'probe';
+  if (on && !probeLoad) {
+    $('probeNote').textContent = 'Loading three.js 0.186.1 on WebGPU…';
+    probeLoad = probeBench(cv, r => { probeDrawn = r.drawn; probeRead(); }).then(f => {
+      PB = f;
+      $('probeNote').textContent = f ? '' : 'Probe cameras need WebGPU. This browser has none.';
+      if (!f) return;
+      probeSize = '';
+      probeButton();
+      probeShow();
+    }).catch(e => { $('probeNote').textContent = 'Probe camera did not load: ' + e.message; });
+  }
+  if (!PB) return;
+  const s = `${view.clientWidth}x${view.clientHeight}`;
+  if (on && s !== probeSize) { probeSize = s; PB.size(view.clientWidth, view.clientHeight); }
+  if (on) { PB.set(bval.probe, cmpNow() === 'clean', split); probeRead(); }
+  PB.show(on);
+}
+function probeButton() { $('probePlay').textContent = PB?.playing ? 'Pause' : 'Play'; $('probePlay').setAttribute('aria-pressed', String(!!PB?.playing)); }
+$('probePlay').addEventListener('click', () => { if (!PB) return; PB.play(!PB.playing); if (!PB.playing) probeDrawn = null; probeButton(); probeRead(); });
 function fireButton() { $('firePlay').textContent = F?.playing ? 'Pause' : 'Play'; $('firePlay').setAttribute('aria-pressed', String(!!F?.playing)); }
 $('firePlay').addEventListener('click', () => { if (!F) return; F.play(!F.playing); fireButton(); });
 $('fireClear').addEventListener('click', () => F?.clear());
