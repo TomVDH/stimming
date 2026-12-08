@@ -6,8 +6,10 @@ import { audioKit, sound, whenVisible } from '../../shared/stim.js';
 // The engine runs from Star Chart's build; its types come from the source.
 import * as engine from '../../starchart/dist/choir.js';
 import type * as Engine from '../../starchart/src/choir.ts';
-import type { ChoirEvent, ChoirVoice, VoicePreset } from '../../starchart/src/choir.ts';
-import { ROOT as KEY, VOICES } from './voices.ts';
+import type { ChoirEvent, ChoirVoice } from '../../starchart/src/choir.ts';
+import type { ScoreEvent } from './score.ts';
+import { singOf, type Sing } from './voices.ts';
+import { score } from './score.ts';
 import type { WorldId } from './world/bodies.ts';
 
 const { choir, zoomAt } = engine as unknown as typeof Engine;
@@ -102,8 +104,10 @@ function hallOf(ac: AudioContext, out: AudioNode) {
   return inp;
 }
 
-export type Voice = { id: WorldId; v: ChoirVoice; p: VoicePreset; x: GainNode; glue: GainNode; os: AudioScheduledSourceNode[] };
-export interface PlayOptions { live?: boolean; fadeIn?: number; fadeOut?: number; onEvent?: (e: ChoirEvent) => void }
+// What plays a world: Star Chart's choir, or the score engine. Both queue ahead, take the zoom's layers, and feed a room.
+export type Singer = Pick<ChoirVoice, 'until' | 'sing' | 'setLayers' | 'voices'> & { cv: AudioNode; chordAt?: (t: number) => unknown; mix?: (m: Record<string, number>) => void };
+export type Voice = { id: WorldId; v: Singer; sing: Sing; x: GainNode; glue: GainNode; os: AudioScheduledSourceNode[]; ahead: number; timer: number };
+export interface PlayOptions { live?: boolean; fadeIn?: number; fadeOut?: number; from?: number; onEvent?: (e: ChoirEvent | ScoreEvent) => void }
 // The Planetarium's zoom stops, as the lab names them.
 export const STOPS: [number, string][] = [[0, 'nearest stop'], [1, 'middle'], [2, 'full view'], [3.6, '×4'], [6, '×32']];
 export const nearAt = (z: number) => at(NEAR, z);
@@ -138,6 +142,7 @@ export function mixOf(ac: AudioContext, out: AudioNode, z = 2) {
     bedSrc = src;
   });
   function leave(old: Voice, t: number, dur: number) {
+    clearInterval(old.timer);
     old.x.gain.cancelScheduledValues(t);
     old.x.gain.setValueAtTime(old.x.gain.value, t);
     old.x.gain.linearRampToValueAtTime(0, t + dur);
@@ -149,7 +154,7 @@ export function mixOf(ac: AudioContext, out: AudioNode, z = 2) {
     get voice() { return voice; },
     get playing() { return !!bedSrc; },
     // A world's voice; one already playing crossfades out.
-    play(id: WorldId, key: number, p: VoicePreset, o: PlayOptions = {}) {
+    play(id: WorldId, sing: Sing, o: PlayOptions = {}) {
       const t = ac.currentTime + 0.02;
       if (voice) leave(voice, t, o.fadeOut ?? XOUT);
       const x = ac.createGain();
@@ -157,17 +162,24 @@ export function mixOf(ac: AudioContext, out: AudioNode, z = 2) {
       x.gain.linearRampToValueAtTime(1, t + (o.fadeIn ?? (voice ? XIN : 0.1)));
       x.connect(hum);
       const os: AudioScheduledSourceNode[] = [];
-      const v = choir(ac, { t, base: key * 2, p, out: x, hall, os, live: o.live, onEvent: o.onEvent });
+      const v: Singer = sing.kind === 'score'
+        ? score(ac, { t, key: sing.key, s: sing.s, out: x, os, from: o.from, onEvent: o.onEvent, all: o.live })
+        : choir(ac, { t, base: sing.key * 2, p: sing.p, out: x, hall, os, live: o.live, onEvent: o.onEvent });
       v.setLayers(zoomAt(near));
-      v.sing(t + (o.live ? 8 : 240));
+      // The choir queues 240 s at once. The score queues 20 s, as each note is its own nodes,
+      // and a 4 s timer keeps it ahead, so the toy's idle frames need not.
+      const ahead = sing.kind === 'score' ? 20 : o.live ? 8 : 240;
+      v.sing(t + ahead);
       const glue = ac.createGain();
       glue.gain.value = GLUE;
       rum.connect(glue).connect(v.cv);
-      voice = { id, v, p, x, glue, os };
+      const me: Voice = { id, v, sing, x, glue, os, ahead, timer: 0 };
+      if (sing.kind === 'score') me.timer = window.setInterval(() => { if (ac.currentTime > v.until - ahead / 2) v.sing(ac.currentTime + ahead); }, 4000);
+      voice = me;
       return voice;
     },
     // Keeps the voice's queue ahead of the clock by `ahead` s.
-    top(ahead = 240) { if (voice && ac.currentTime > voice.v.until - ahead / 6) voice.v.sing(ac.currentTime + ahead); },
+    top(ahead = voice?.ahead ?? 240) { if (voice && ac.currentTime > voice.v.until - ahead / 6) voice.v.sing(ac.currentTime + ahead); },
     // The zoom: the rumble and the voice ease to it.
     zoom(zz: number) {
       const r = rumbleAt(zz), nr = nearAt(zz);
@@ -183,6 +195,7 @@ export function mixOf(ac: AudioContext, out: AudioNode, z = 2) {
     // Fades the voice out, as a stop in the lab.
     hush(dur = 1.2) { if (voice) { leave(voice, ac.currentTime, dur); voice = null; } },
     stop() {
+      if (voice) clearInterval(voice.timer);
       stopped = true;
       try { bedSrc?.stop(); } catch { /* not started */ }
       for (const o of voice?.os || []) { try { o.stop(); } catch { /* not started */ } }
@@ -209,7 +222,8 @@ export function bindRumble(stage: HTMLElement) {
     const t = ac.currentTime;
     mix.g.gain.setValueAtTime(0, t);
     mix.g.gain.setTargetAtTime(1, t, RISE / 3);
-    if (VOICES[world]) mix.play(world, KEY[world]!, VOICES[world]!);
+    const sg = singOf(world);
+    if (sg) mix.play(world, sg);
   }
   function quiet() {
     clearTimeout(timer);
@@ -258,8 +272,9 @@ export function bindRumble(stage: HTMLElement) {
     // The zoom and the world, once a frame: levels ease, a new world crossfades, the voice's queue stays full.
     mix(zz: number, w: WorldId) {
       z = zz;
-      if (!mix) { if (VOICES[w]) world = w; return; }
-      if (w !== world && VOICES[w]) { world = w; mix.play(w, KEY[w]!, VOICES[w]!); } else mix.top();
+      const sg = w !== world ? singOf(w) : null;
+      if (!mix) { if (sg) world = w; return; }
+      if (sg) { world = w; mix.play(w, sg); } else mix.top();
       mix.zoom(zz);
     },
   };

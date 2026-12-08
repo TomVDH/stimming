@@ -1,12 +1,13 @@
-// The synth lab's kit (lab.html): the toy's own sound chain, the worlds' voices, and the engine's word lists.
+// The synth lab's kit (lab.html): the toy's own sound chain, the worlds' scores, the score engine and its theory.
 import { WORLDS, type WorldId } from './world/bodies.ts';
-import { WORLD, NORM, REF, P, hzOf, noteNames } from './voices.ts';
+import { SCORE, SCORE_NORM, REF, hzOf, noteNames, singOf } from './voices.ts';
 import { mixOf, STOPS } from './sound.ts';
-// The engine runs from Star Chart's build.
-export { choir, seeded, structural, chordLabel, degrees, scaleOf, FX, SUN, WAVES, HARMONIES, VOICINGS, MELODIES, ECHOES, MOVES, KINDS } from '../../starchart/dist/choir.js';
+import { score, MAX_CHORDS, MAX_BEATS, PAD_TONES, LEAD_TONES, ARP_TONES, ARP_PATTERNS, ARP_SPEEDS } from './score.ts';
+import { MODES, COLOURS, NUMERALS, voice, nameOf, solfa, readNotes } from './theory.ts';
 
-export { WORLD, NORM, REF, P, hzOf, noteNames, mixOf, STOPS };
-// The worlds with a voice, in the tray's order: each world, then its moons.
-const voiced = Object.values(WORLDS).filter(w => WORLD[w.id]);
-const order = voiced.filter(w => !w.parent).flatMap(w => [w, ...voiced.filter(m => m.parent === w.id)]);
-export const LIST = order.map(w => ({ id: w.id as WorldId, name: w.name, group: w.group, moon: !!w.parent, colour: w.colour }));
+export { SCORE, SCORE_NORM, REF, hzOf, noteNames, singOf, mixOf, STOPS, score, MAX_CHORDS, MAX_BEATS, PAD_TONES, LEAD_TONES, ARP_TONES, ARP_PATTERNS, ARP_SPEEDS };
+export { MODES, COLOURS, NUMERALS, voice, nameOf, solfa, readNotes };
+// Every world in the tray's order, each world then its moons; `score` marks the revamped ones.
+const all = Object.values(WORLDS);
+export const LIST = all.filter(w => !w.parent).flatMap(w => [w, ...all.filter(m => m.parent === w.id)])
+  .map(w => ({ id: w.id as WorldId, name: w.name, moon: !!w.parent, colour: w.colour, score: !!SCORE[w.id] }));

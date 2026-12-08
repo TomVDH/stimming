@@ -1,10 +1,11 @@
 ---
 # stimming-p8o3
 title: 'Planetarium: Vangelis-style synth score over the rumble'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-08T03:25:10Z
-updated_at: 2026-12-08T03:25:10Z
+updated_at: 2026-12-08T07:33:50Z
 parent: stimming-g1wh
 ---
 
@@ -21,3 +22,6 @@ Tom (2026-12-07, second pass): 'these synths are not great -- we have existing s
 - [x] Third pass (Tom: 'more notes per planet if needed -- the planetarium choir toy is very messy and carries a lot of stuff from star chart still'): a lab of its own on the toy's shared chain (`mixOf`), own chords per world, motifs, the Score voicing, stories as data
 - [ ] Tom tunes by ear in the lab
 - [x] Commit (pushed 2026-12-08)
+
+
+Superseded by stimming-jlqp (2026-12-08): the score engine replaces these voices world by world.
