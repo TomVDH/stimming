@@ -856,6 +856,25 @@ function bsun(c, o) {
 }
 // The pilot: one object of each kind, drawn in brut.
 const BR = {
+  // Fomalhaut: a young white star off-centre in a wide, sharp-edged ring of dust; the ring a hatched band with a hard inner edge.
+  fomalhaut: c => { const w = bw(c); return bframe(c) + `<g transform="translate(66 62) rotate(-22)"><path fill-rule="evenodd" d="M-52 0A52 21 0 1 1 52 0A52 21 0 1 1 -52 0ZM-44 0A44 16.5 0 1 0 44 0A44 16.5 0 1 0 -44 0Z" fill="${hatch(c, c.pick(3, 2.2, 1.8), 68)}"/><ellipse rx="44" ry="16.5" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><ellipse rx="52" ry="21" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/></g>` + bstar(c, 58, 66, 16, [0, 90]); },
+  // S5-HVS1: flung from the galaxy's centre; the star a flat diamond, its wake a hatched wedge, speed lines ruled behind.
+  s5hvs1: c => { const w = bw(c), x = 86, y = 46; let lines = ''; for (let i = -2; i <= 2; i++) lines += strk(`M${f(x - 12 + i * 4)} ${f(y + 12 + i * 4)}L${f(24 + i * 9)} ${f(104 + i * 9)}`, BG1, w.hair);
+    return bframe(c) + fillp(`M${x + 6} ${y - 6}L14 112L${x - 6} ${y + 6}Z`, hatch(c, c.pick(3, 2.4, 2), 45)) + lines + strk(`M${x - 6} ${y - 22}Q${x + 22} ${y - 22} ${x + 22} ${y + 6}`, BW, w.line) + bsun(c, { cx: x, cy: y, R: 10, rings: 1, flare: 0, limb: 0 }) + bstar(c, x, y, 22, [45, 135]); },
+  // Vega: a white star spun into an oval; its cooler equator a grey band, the poles white, the spin axis a hairline.
+  vega: c => { const w = bw(c), id = `${c.u}vg`; c.defs.push(`<clipPath id="${id}"><ellipse cx="64" cy="64" rx="40" ry="33" transform="rotate(-12 64 64)"/></clipPath>`);
+    return bframe(c) + [46, 53].map((rr, i) => `<ellipse cx="64" cy="64" rx="${rr}" ry="${f(rr * 0.83)}" transform="rotate(-12 64 64)" fill="none" stroke="${i ? BG2 : BG1}" stroke-width="${f4(w.hair)}"/>`).join('')
+      + `<ellipse cx="64" cy="64" rx="40" ry="33" transform="rotate(-12 64 64)" fill="${BW}"/><g clip-path="url(#${id})" transform="rotate(-12 64 64)"><rect x="20" y="56" width="88" height="16" fill="${BG1}"/><rect x="20" y="52" width="88" height="4" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.55, BG1)}"/><rect x="20" y="72" width="88" height="4" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.55, BG1)}"/></g>`
+      + strk(`M${f(64 + 52 * Math.sin(12 * D))} ${f(64 - 52 * Math.cos(12 * D))}L${f(64 - 52 * Math.sin(12 * D))} ${f(64 + 52 * Math.cos(12 * D))}`, BG1, w.hair, 1, ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(2, 2))}"`); },
+  // Regulus: spun almost to breaking, flatter still; the equator dark, banded, the axis drawn through.
+  regulus: c => { const w = bw(c), id = `${c.u}rg`; c.defs.push(`<clipPath id="${id}"><ellipse cx="64" cy="64" rx="44" ry="31" transform="rotate(-20 64 64)"/></clipPath>`);
+    return bframe(c) + [50, 57].map((rr, i) => `<ellipse cx="64" cy="64" rx="${rr}" ry="${f(rr * 0.7)}" transform="rotate(-20 64 64)" fill="none" stroke="${i ? BG2 : BG1}" stroke-width="${f4(w.hair)}"/>`).join('')
+      + `<ellipse cx="64" cy="64" rx="44" ry="31" transform="rotate(-20 64 64)" fill="${BW}"/><g clip-path="url(#${id})" transform="rotate(-20 64 64)"><rect x="18" y="54" width="92" height="20" fill="${BG2}"/><rect x="18" y="47" width="92" height="7" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.6, BG2)}"/><rect x="18" y="74" width="92" height="7" fill="${halftone(c, c.pick(3, 2.2, 1.8), 0.6, BG2)}"/><rect x="18" y="63.4" width="92" height="${f(c.lw(1, 1))}" fill="${BGD}"/></g>`
+      + strk(`M${f(64 + 50 * Math.sin(20 * D))} ${f(64 - 50 * Math.cos(20 * D))}L${f(64 - 50 * Math.sin(20 * D))} ${f(64 + 50 * Math.cos(20 * D))}`, BG1, w.hair, 1, ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(2, 2))}"`); },
+  // Zeta Ophiuchi: a hot runaway; its bow shock ahead as nested arcs, the outer in ink, hatched between.
+  zetaoph: c => { const w = bw(c), x = 78, y = 74, arc = (rr) => `M${f(x + rr * Math.cos(-225 * D))} ${f(y + rr * Math.sin(-225 * D))}A${rr} ${rr} 0 0 1 ${f(x + rr * Math.cos(-45 * D))} ${f(y + rr * Math.sin(-45 * D))}`;
+    return bframe(c) + fillp(`${arc(48)}L${f(x + 34 * Math.cos(-45 * D))} ${f(y + 34 * Math.sin(-45 * D))}A34 34 0 0 0 ${f(x + 34 * Math.cos(-225 * D))} ${f(y + 34 * Math.sin(-225 * D))}Z`, hatch(c, c.pick(3, 2.4, 2), 45, ok(0.62, 0.15, 28)))
+      + strk(arc(48), ok(0.66, 0.16, 28), w.bold) + strk(arc(40), BG1, w.hair) + strk(arc(34), BG1, w.hair) + strk(`M${x + 30} ${y + 30}L${x + 44} ${y + 44}`, BG2, w.hair, 1, ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(2, 2))}"`) + bsun(c, { cx: x, cy: y, R: 16, rings: 2, flare: 0 }); },
   // Proxima: a small red flare star; dark spots, a flare as a flat diamond burst on the limb, a loop in ink.
   proxima: c => { const w = bw(c), fx = 64 - 22, fy = 64 - 21; return bframe(c) + bsun(c, { R: 32, ink: ok(0.62, 0.19, 35),
     marks: () => [[52, 70, 5], [74, 58, 3.6], [70, 82, 3], [58, 50, 2.4]].map(([x, y, rr]) => `<circle cx="${x}" cy="${y}" r="${f(rr * 1.7)}" fill="${BG1}"/><circle cx="${x}" cy="${y}" r="${rr}" fill="${BGD}"/>`).join(''),
