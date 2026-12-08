@@ -12,7 +12,6 @@ import { orbitsOf } from '../world/moons.ts';
 import { farOrbit } from './farorbit.ts';
 import { symbolOf } from './symbols.ts';
 import { starOf } from '../world/far.ts';
-import { glyph } from './glyphs.ts';
 
 export { CARD_STYLES };
 const isStyle = (v: string): v is CardStyle => CARD_STYLES.some(s => s[0] === v);
@@ -40,17 +39,9 @@ export function makeInfo(o: { style: () => string; shade: () => boolean; cover: 
     if (f.label) f.node.setAttribute('aria-label', f.label);
     return f.node;
   };
-  // The article's top: the world's one-colour glyph from the first icon set, alone; no drawing, no orbit mark.
-  // Tom, 2026-12-08: 'the mono version of the first wave'; 'Mono glyph replaces both'.
-  const artFigure = (id: string, S: number) => {
-    if (!isWorld(id)) return figure(id, S);
-    const box = document.createElement('div');
-    box.className = 'pl-art-top';
-    box.innerHTML = glyph(id, 'pl-art-icon').replace('<svg ', `<svg width="${S}" height="${S}" role="img" aria-label="${WORLDS[id].name}" `).replace(' aria-hidden="true"', '');
-    return box.firstElementChild as SVGSVGElement;
-  };
+  // Nothing stands above the article's title (Tom, 2026-12-08: 'nothing above the title of the article card').
   const card = makeCard({ stage, rows: CARD_ROWS, place: 'slash', compare: { glyph: '⊕', name: 'Earth' }, compareRow: 'radius', figure, shade: o.shade, symbol: symbolOf });
-  const article = makeArticle({ stage, toy: 'Planetarium', place: 'slash', figure: artFigure, shade: o.shade, base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
+  const article = makeArticle({ stage, toy: 'Planetarium', place: 'slash', shade: o.shade, base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
   const clock = makeClock({ frame, cover: o.cover });
   const style = (): CardStyle => { const s = o.style(); return isStyle(s) ? s : 'intro'; };
 
