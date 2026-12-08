@@ -91,6 +91,26 @@ export const BENCH = {
     callLabel: 'Move', calls: [['pan', 'Pan'], ['sweep', 'Sweep'], ['track', 'Track'], ['orbit', 'Orbit'], ['still', 'Still'], ['hand', 'Hand (drag)']],
     units: { shutter: [360, '°', 0], blend: [100, '%', 0], roll: [1, ' ms', 1], bulb: [1, ' s', 1], weave: [1, ' px', 1], flicker: [1, '%', 0],
       pan: [1, '°/s', 0], sweep: [1, '°/s', 0], track: [1, ' m/s', 1], orbit: [1, '°/s', 0], scene: [1, '×', 2], car: [1, ' km/h', 0], wheel: [1, '/s', 1], fps: [1, ' fps', 0] },
+    // Tooltips (Tom, 2026-12-08: "quick tool tips for the controls for film shutter").
+    tips: {
+      fps: 'Frames the camera takes each second. 24 is cinema, 12 is animation on twos, 8 is hand-cranked.',
+      shutter: 'How long the shutter stays open in each frame, as an angle. 180° is film\'s standard; wider smears more.',
+      blend: 'How much of the last frame stays in the new one: a soft trail.',
+      roll: 'Time to read the sensor from top to bottom. Phones take 10 to 30 ms: fast pans lean.',
+      bulb: 'How long bright light lingers: light trails, as in a long exposure.',
+      weave: 'How far the picture drifts each frame, as film moving through a projector gate.',
+      flicker: 'How much each frame\'s brightness may change, as an old shutter or lamp.',
+      pan: 'How fast the camera turns.', sweep: 'How fast the camera turns at its fastest.',
+      track: 'How fast the camera slides.', orbit: 'How fast the camera circles the wheel.',
+      scene: 'Runs the car, the ball and the wheel. 0 freezes them, so only the camera moves.',
+      car: 'How fast the car passes.',
+      wheel: 'The wheel has 8 spokes: at the frame rate ÷ 8 turns a second it seems to stand still; a little under, it turns back.',
+    },
+    callTips: {
+      pan: 'Turns at a steady speed: the classic judder test.', sweep: 'Turns and slides, easing at each end.',
+      track: 'Slides sideways past the pillars.', orbit: 'Circles the wheel.',
+      still: 'The camera holds; only the scene moves.', hand: 'Drag the picture to turn the camera.',
+    },
     groups: [['Shutter', 'fps'], ['Gate', 'weave'], ['Camera', ['pan', 'sweep', 'track', 'orbit']], ['Scene', 'scene']], knobs: [
     ['fps', 'Frame rate', 6, FILM_RANGE.fps[1], 1, FILM.fps],
     ['shutter', 'Shutter', ...FILM_RANGE.shutter, 1 / 360, FILM.shutter],

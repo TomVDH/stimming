@@ -1789,7 +1789,8 @@ function benchPanel() {
   if (m.calls?.length > 4) {
     const row = document.createElement('label');
     row.className = 'row wide';
-    row.innerHTML = `<span>${m.callLabel ?? 'Toy'}</span><select>${m.calls.map(([k, l]) => `<option value="${k}"${k === bval[benchId].call ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+    const tip = k => (m.callTips?.[k] ? ` title="${esc(m.callTips[k])}"` : '');
+    row.innerHTML = `<span>${m.callLabel ?? 'Toy'}</span><select${tip(bval[benchId].call)}>${m.calls.map(([k, l]) => `<option value="${k}"${k === bval[benchId].call ? ' selected' : ''}${tip(k)}>${esc(l)}</option>`).join('')}</select>`;
     row.querySelector('select').addEventListener('change', e => pickCall(e.target.value));
     card.append(row);
   } else if (m.calls) {
@@ -1868,6 +1869,7 @@ function benchPanel() {
     nm.textContent = label;
     Object.assign(inp, { type: 'range', min: lo, max: hi, step, value: bval[benchId][k] });
     inp.dataset.k = k;
+    if (m.tips?.[k]) nm.title = inp.title = m.tips[k];
     // A value shows as many places as its step; a card's units show it in its own terms: [scale, suffix, places].
     const un = m.units?.[k];
     const fmt = un ? x => (+x * un[0]).toFixed(un[2]) + un[1] : x => (+x).toFixed(Math.max(0, Math.min(4, -Math.floor(Math.log10(step)))));
@@ -1989,21 +1991,38 @@ function filmRead() {
   const v = bval.film, n = (x, d) => `<b>${x.toFixed(d)}</b>`;
   // The shutter as a film camera has it: the angle, and the time it stays open.
   const open = v.shutter > 0 ? `1/${n(v.fps / v.shutter, 0)} s` : `${n(0, 0)} s`, stops = Math.log2(exposure(v));
-  $('filmRead').innerHTML = [`frame ${n(1000 / v.fps, 1)} ms`, `trail ${n(filmTrail(v.blend), 0)} frames`, `shutter ${n(v.shutter * 360, 0)}°`, `open ${open}`, ...(v.expose ? [`${n(stops, 1)} stops`] : []), ...(filmDrawn == null ? [] : [`drawn ${n(filmDrawn, 1)} fps`])].map(t => `<span>${t}</span>`).join('');
+  const tip = (t, title) => `<span title="${title}">${t}</span>`;
+  $('filmRead').innerHTML = [
+    tip(`frame ${n(1000 / v.fps, 1)} ms`, 'How long each frame lasts'),
+    tip(`trail ${n(filmTrail(v.blend), 0)} frames`, 'Frames until the blend\'s trail fades under 5 %'),
+    tip(`shutter ${n(v.shutter * 360, 0)}°`, 'The shutter angle'),
+    tip(`open ${open}`, 'How long the shutter stays open: angle ÷ 360 ÷ frame rate'),
+    ...(v.expose ? [tip(`${n(stops, 1)} stops`, 'Light against a 180° shutter')] : []),
+    ...(filmDrawn == null ? [] : [tip(`drawn ${n(filmDrawn, 1)} fps`, 'Film frames drawn each second, measured')]),
+  ].join('');
   const on = (b, yes) => b.setAttribute('aria-pressed', String(yes));
   for (const b of $('filmFps').children) on(b, +b.dataset.v === v.fps);
   for (const b of $('filmAngle').children) on(b, Math.abs(+b.dataset.v - v.shutter * 360) < 0.5);
   for (const b of $('filmSw').children) on(b, !!v[b.dataset.k]);
 }
 // Frame rates: hand-cranked Super 8, animation on twos, cinema, PAL, video, the screen.
-$('filmFps').replaceChildren(...[8, 12, 24, 25, 30, 60].map(f => filmChip(`${f}`, { v: f }, () => { bval.film.fps = f; })));
+const FPS_TIP = { 8: 'Hand-cranked Super 8', 12: 'Animation on twos', 24: 'Cinema', 25: 'PAL television', 30: 'Video', 60: 'Smooth video and games' };
+$('filmFps').replaceChildren(...[8, 12, 24, 25, 30, 60].map(f => filmChip(`${f}`, { v: f }, () => { bval.film.fps = f; }, `${f} fps: ${FPS_TIP[f]}`)));
 // Shutter angles: 180 degrees is film's own.
-$('filmAngle').replaceChildren(...[45, 90, 180, 270, 360].map(a => filmChip(`${a}°`, { v: a }, () => { bval.film.shutter = a / 360; })));
-$('filmSw').replaceChildren(...[['expose', 'Expose'], ['pulldown', 'Pulldown'], ['oblur', 'Object blur'], ['traa', 'TRAA']].map(([k, l]) => filmChip(l, { k }, () => { bval.film[k] = !bval.film[k]; })));
-/** @param {string} label @param {Record<string, string | number>} data @param {() => void} act */
-function filmChip(label, data, act) {
+const ANGLE_TIP = { 45: 'Very short: crisp and staccato, as in battle scenes', 90: 'Short: sharp and a little jittery', 180: 'Film\'s standard', 270: 'Long: smooth and soft', 360: 'Open the whole frame: the most blur' };
+$('filmAngle').replaceChildren(...[45, 90, 180, 270, 360].map(a => filmChip(`${a}°`, { v: a }, () => { bval.film.shutter = a / 360; }, ANGLE_TIP[a])));
+$('filmSw').replaceChildren(...[
+  ['expose', 'Expose', 'A shorter shutter lets in less light, so the frame darkens, as on a real camera.'],
+  ['pulldown', 'Pulldown', '24 fps on a 60 Hz screen: frames hold for 2 then 3 refreshes, the judder of film on TV.'],
+  ['oblur', 'Object blur', 'three.js MotionBlur: things that move on their own blur too, not only the camera\'s move.'],
+  ['traa', 'TRAA', 'three.js temporal anti-aliasing: smooths edges over several frames.'],
+].map(([k, l, t]) => filmChip(l, { k }, () => { bval.film[k] = !bval.film[k]; }, t)));
+$('filmStep').title = 'One film frame on, while paused.';
+/** @param {string} label @param {Record<string, string | number>} data @param {() => void} act @param {string} [tip] */
+function filmChip(label, data, act, tip) {
   const b = document.createElement('button');
   b.textContent = label;
+  if (tip) b.title = tip;
   b.setAttribute('aria-pressed', 'false');
   Object.assign(b.dataset, data);
   b.addEventListener('click', () => { act(); if (benchId === 'film') benchPanel(); filmRead(); touch(); });
