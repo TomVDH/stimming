@@ -100,10 +100,10 @@ One step, one visible change, one look from Tom. Each step gets its own task bea
 | 8 | Intro knobs open under the header, not over it (done, `stimming-el5l`) | Yes |
 | 8b | One page gutter and standard spacing across the desk (Tom, 2026-12-08; `stimming-xzes`) | Yes |
 | 9 | More lists the other labs; the Inventory link goes (done, `stimming-m9yi`) | Yes |
-| 10 | fxlab on the kit's Bench layout | Yes |
+| 10 | fxlab on the kit's Bench layout; the Run row pins while the knobs scroll, and `--top-h` keeps the popovers under a wrapped header (Tom's look, 2026-12-08; `stimming-1wy7`) | Yes |
 | 11 | glasslab on the Bench layout | Yes |
-| 12 | introlab: see question B | Yes |
-| 13 | serieslab and menulab get the header | Yes |
+| 12 | introlab: fold its leftovers into the desk's Intro tab, then redirect it (Tom, 2026-12-08: question B) | Yes |
+| 13 | serieslab and menulab get the header; then retire menulab's stale `signal.html` and serieslab's four rejected pages (Tom, 2026-12-08: questions A and C) | Yes |
 | 14 | Retire what Tom names (question C): inventorylab and annexlab redirect to the desk (Tom, 2026-12-06; `stimming-fywh`) | Yes |
 | 15 | Docs: `TEMPLATE.md`, `accesslab/AGENTS.md`, the AGENTS.md lab list, DESIGN.md's Lab Voice Rule (it names the deleted `panels/annex.js`), `docs/plans/annex.md` status (done, `stimming-9me5`) | No |
 
