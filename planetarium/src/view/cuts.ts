@@ -145,6 +145,13 @@ export const CUTS: Partial<Record<WorldId, (Cut | ProbeCut)[]>> = {
     // Cassini: Enceladus small before Saturn, the rings edge on behind it.
     { id: 'before', label: 'Before Saturn', ref: 'saturn', eye: [180, 0.8, 120], lens: 12, noon: [0, 165] },
   ],
+  triton: [
+    // Neptune's frame holds Triton's faces: azimuth is east longitude, 0 faces Neptune.
+    // Voyager 2, August 1989 (PIA00317): the south, its pink cap high, the Sun behind the camera.
+    { id: 'portrait', label: 'Voyager portrait', ref: 'neptune', eye: [0, -40, 7], lens: 24, noon: [-40, 0] },
+    // Voyager 2, 1989: Triton a thin crescent below Neptune's crescent.
+    { id: 'before', label: 'Before Neptune', ref: 'neptune', eye: [180, 2, 60], lens: 14, noon: [0, 165] },
+  ],
   jupiter: [
     // Voyager 1, 9 January 1979 (PIA01509): the intro's photo, held.
     { id: 'probe', label: 'Voyager 1', probe: true },

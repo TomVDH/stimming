@@ -14,6 +14,7 @@
 // Rhea: Wikipedia, December 2026; the radius, surface and air rows are its infobox's and text's.
 // Dione: Wikipedia, December 2026; the radius row is its infobox's, the air row its text's.
 // Enceladus: Wikipedia, December 2026; the radius, surface and air rows are its infobox's.
+// Triton: Wikipedia, December 2026; the radius, surface and air rows are its infobox's and text's.
 // Mars: Wikipedia, December 2026; the air and surface rows are its infobox's.
 // Mercury: Wikipedia and NASA, December 2026; the surface row is Wikipedia's infobox's.
 // Neptune: NASA and Wikipedia, December 2026; the plan session's checked rows.
@@ -22,7 +23,7 @@
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'ganymede' | 'callisto' | 'rhea' | 'dione' | 'enceladus' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
+export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'ganymede' | 'callisto' | 'rhea' | 'dione' | 'enceladus' | 'triton' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -153,6 +154,13 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
       ['orbit', '1.37 d, one face to Saturn'], ['surface', '−198 °C on average; geysers at the south pole'],
       ['air', 'a trace, mostly water vapour'], ['found', '1789, by William Herschel']],
     wiki: 'https://en.wikipedia.org/wiki/Enceladus', colour: WORLDS.enceladus.colour, compare: WORLDS.enceladus.rKm / R_EARTH,
+  },
+  triton: {
+    id: 'triton', name: 'Triton', type: 'moon of Neptune', place: 'Neptune I', latin: null,
+    rows: [['radius', '0.212 R⊕, 1,353 km'], ['mass', '0.0036 M⊕'], ['distance', '354,759 km from Neptune'],
+      ['orbit', '5.88 d, backward, one face to Neptune'], ['surface', 'nitrogen ice; geysers; about 40 % seen'],
+      ['air', 'thin nitrogen, 1.4 pascals in 1989'], ['found', '1846, by William Lassell']],
+    wiki: 'https://en.wikipedia.org/wiki/Triton_(moon)', colour: WORLDS.triton.colour, compare: WORLDS.triton.rKm / R_EARTH,
   },
   kelt9b: {
     id: 'kelt9b', name: 'KELT-9b', type: 'ultra-hot Jupiter', place: 'round KELT-9', latin: null,

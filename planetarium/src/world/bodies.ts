@@ -5,7 +5,7 @@
 // Jupiter's radii are Wikipedia's: 71,488 km by 66,842 km.
 // Distances are the semi-major axes Wikipedia gives.
 
-export type WorldId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'ganymede' | 'callisto' | 'rhea' | 'dione' | 'enceladus' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
+export type WorldId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'ganymede' | 'callisto' | 'rhea' | 'dione' | 'enceladus' | 'triton' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 export interface World {
   id: WorldId;
@@ -77,6 +77,9 @@ export const WORLDS: Record<WorldId, World> = {
   // Enceladus keeps one face to Saturn; its axis is Saturn's, within 0.05 degrees.
   // Its diameters are 512.42, 502.78 and 497.26 km: the equator's mean stands here.
   enceladus: { id: 'enceladus', name: 'Enceladus', group: 'Giants', colour: 'oklch(0.97 0.01 220)', rKm: 253.8, flat: 0.97963, tilt: 26.73, dayH: 32.885232, au: 9.583, parent: 'saturn' },
+  // Triton keeps one face to Neptune and runs backward round it. Its axis is drawn as Neptune's.
+  // Its radii are 1,354.6, 1,352.8 and 1,352.4 km: the equator's mean stands here.
+  triton: { id: 'triton', name: 'Triton', group: 'Ice giants', colour: 'oklch(0.86 0.03 20)', rKm: 1353.7, flat: 0.99948, tilt: 28.32, dayH: 141.04450, au: 30.07, parent: 'neptune' },
   // Far worlds: the NASA Exoplanet Archive's composite table, December 2026.
   // A world locked to its star turns once a year; its tilt is taken as 0.
   kelt9b: { id: 'kelt9b', name: 'KELT-9b', group: 'Far worlds', colour: 'oklch(0.8 0.13 55)', rKm: 138409, flat: 1, tilt: 0, dayH: 35.547, au: 0.03368 },
@@ -91,7 +94,7 @@ export const ORDER: WorldId[] = ['mercury', 'venus', 'earth', 'mars', 'jupiter',
 export const isWorld = (v: string | null): v is WorldId => v !== null && v in WORLDS;
 
 // Each world's moons, in order out from it.
-export const MOONS: Partial<Record<WorldId, WorldId[]>> = { earth: ['moon'], mars: ['phobos'], jupiter: ['io', 'europa', 'ganymede', 'callisto'], saturn: ['enceladus', 'dione', 'rhea', 'titan'] };
+export const MOONS: Partial<Record<WorldId, WorldId[]>> = { earth: ['moon'], mars: ['phobos'], jupiter: ['io', 'europa', 'ganymede', 'callisto'], saturn: ['enceladus', 'dione', 'rhea', 'titan'], neptune: ['triton'] };
 // The tray entry a body sits under: a moon's world, or itself.
 export const homeOf = (id: WorldId): WorldId => WORLDS[id].parent ?? id;
 
