@@ -62,7 +62,7 @@
 .cat-card .c-v--size .c-tier--size { display: flex; align-items: center; gap: 0.6em; }
 .cat-card .c-line > span:has(.c-v--size) > .c-gl { align-self: center; }
 .cat-card .c-v--size .mk-obj.is-arc { fill: none; }
-/* A figure under the name block, then a soft rule before the readouts. */
+/* A figure under the name block, before the readouts. */
 .cat-card .c-mark--title { margin: 0.7em 0 0.15em -2px; }
 /* Two columns: the words, then the charts stacked with their captions (figureAt 'side'). */
 .cat-card.cat-card--cols { display: grid; grid-template-columns: max-content max-content; column-gap: 2.4em; align-items: start; }
@@ -70,8 +70,7 @@
 .cat-card .c-col { min-width: max-content; }
 .cat-card .c-col--charts { padding-top: 0.4em; display: grid; gap: 0.35em; justify-items: start; }
 .cat-card .c-col--charts .c-tier--size { display: grid; gap: 0.3em; margin-top: 1em; }
-.cat-card .c-cap { margin: 0; font-family: var(--body); font-size: 1em; font-weight: 700; text-shadow: var(--halo); }
-.cat-card .c-rule { border: 0; height: 1px; margin: 0.6em 0 0.9em; width: min(100%, 16em); background: linear-gradient(90deg, oklch(1 0 0 / 0.22), oklch(1 0 0 / 0)); }
+.cat-card .c-cap { margin: 0 0 1em; font-family: var(--body); font-size: 1em; font-weight: 700; text-shadow: var(--halo); }
 .cat-card .c-mark--row { display: block; margin-top: 0.35em; margin-left: -2px; }
 /* The readouts take the article's fact table (Tom, 2026-12-06: "article style"). */
 /* One readout a line: the labels in one column, the values in the next. */

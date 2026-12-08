@@ -42,7 +42,7 @@ export interface CardOptions {
   figure?: (id: string, S: number) => Element | null;
   // A row the figure stands in instead, under that row's value (Tom, 2026-12-08); none keeps it on top.
   figureRow?: string;
-  // 'title' stands the figure under the name block, a soft rule between it and the readouts (Tom, 2026-12-08).
+  // 'title' stands the figure under the name block, before the readouts (Tom, 2026-12-08).
   // 'side' sets two columns: the words on the left, the figure and the size chart on the right.
   figureAt?: 'top' | 'title' | 'side';
   // With figureAt 'title' or 'side', a row whose value becomes the figure's caption and leaves the readouts.
@@ -152,8 +152,7 @@ export function makeCard(o: CardOptions) {
     // The figure stands on top.
     const underTitle = !!sky && o.figureAt === 'title' && !o.figureRow;
     if (underTitle) sky.classList.add('c-mark--title');
-    const rule = underTitle && line.childElementCount ? h('hr', 'c-rule') : null;
-    const top: (Element | null)[] = [o.figureRow || underTitle ? null : sky, rowA, underTitle ? sky : null, underTitle ? caption : null, rule, line.childElementCount ? rowN : null];
+    const top: (Element | null)[] = [o.figureRow || underTitle ? null : sky, rowA, underTitle ? sky : null, underTitle ? caption : null, line.childElementCount ? rowN : null];
     if (o.figureAt === 'side' && !o.figureRow) {
       // Two columns: the name block and the readouts, then the charts with their captions.
       const main = h('div', 'c-col'), side = h('div', 'c-col c-col--charts');
