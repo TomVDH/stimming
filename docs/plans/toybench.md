@@ -17,7 +17,7 @@ The toy desk (`accesslab/`) and nine lab folders. Read-only audit, 2026-12-05.
 | `introlab/` | Live. The desk's Intro tab took most of it. Font slots, timeline, phase pauses and Copy table live only here. | Own: 340 px floating right panel |
 | `glasslab/` | Live. A/B rain-on-glass. | Own: 300 px aside, pill buttons |
 | `serieslab/` | Live. Four of its pages are rejected directions. | Own: pill switch on top |
-| `menulab/` | Probe. `signal.html` is a stale twin of the live menu. | Own: pill bar on top |
+| `menulab/` | Archived (Tom, 2026-12-08). The page redirects to the desk. | n/a |
 | `inventorylab/` | Superseded by the Feedback tab. | Own: 210 px left list |
 | `annexlab/` | Parked. Its link to `?tab=annex` is dead: the Annex tab was retired on 2026-12-01. | Own: edge tab and flyout |
 | `lab/`, `modlab/` | Redirects. | None |
@@ -103,15 +103,15 @@ One step, one visible change, one look from Tom. Each step gets its own task bea
 | 10 | fxlab on the kit's Bench layout; the Run row pins while the knobs scroll, and `--top-h` keeps the popovers under a wrapped header (Tom's look, 2026-12-08; `stimming-1wy7`) | Yes |
 | 11 | glasslab on the Bench layout | Yes |
 | 12 | introlab: fold its leftovers into the desk's Intro tab, then redirect it (Tom, 2026-12-08: question B) | Yes |
-| 13 | serieslab and menulab get the header; then retire menulab's stale `signal.html` and serieslab's four rejected pages (Tom, 2026-12-08: questions A and C) | Yes |
+| 13 | serieslab gets the header; its four rejected pages go. menulab is archived and redirects to the desk, its stale `signal.html` deleted (Tom, 2026-12-08: questions A and C, and "we are not doing menu probe"; `stimming-anth`) | Yes |
 | 14 | Retire what Tom names (question C): inventorylab and annexlab redirect to the desk (Tom, 2026-12-06; `stimming-fywh`) | Yes |
 | 15 | Docs: `TEMPLATE.md`, `accesslab/AGENTS.md`, the AGENTS.md lab list, DESIGN.md's Lab Voice Rule (it names the deleted `panels/annex.js`), `docs/plans/annex.md` status (done, `stimming-9me5`) | No |
 
 ## Questions for Tom
 
-- **A. Scope.** Which labs count as the toy bench? Proposed: the desk, fxlab, introlab, glasslab, serieslab and menulab.
+- **A. Scope.** Answered (Tom, 2026-12-08): the desk, fxlab, introlab, glasslab, serieslab and menulab; menulab was then archived the same day, so the bench is the desk, fxlab, introlab, glasslab and serieslab.
 - **B. introlab.** Move its leftover parts (font slots, timeline, phase pauses) into the desk's Intro tab and retire it? Or keep it as its own lab on the Bench layout?
-- **C. Retire.** inventorylab and annexlab: retired (Tom, 2026-12-06: "Yes, retire both"). Still open: menulab's stale `signal.html` and serieslab's four rejected pages.
+- **C. Retire.** inventorylab and annexlab retired (Tom, 2026-12-06: "Yes, retire both"). Done 2026-12-08: menulab archived with its stale `signal.html` deleted, and serieslab's four rejected pages (places, systems, funk, iso) deleted.
 - **D. Kit home.** `accesslab/desk.css`, as above? A home in `shared/` would need its own bean and yes.
 
 ## Checks

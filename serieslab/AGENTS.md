@@ -7,6 +7,7 @@ Workbench for series icons. `noindex`. The standard is in `docs/menu.md` (Series
 - `round3/`: round 3 (Tom, 2026-12-08: "develop up to 10 different icons for every rubric"): one file per series, new shots only, marked new on the sheet; `round3/check.mjs <key>` checks a file.
 - `archive/round2-cut.js`, `archive/round3/`: the round-2 and round-3 shots Tom did not keep. `round2.html` shows them last, under Archive, where they can still be picked.
 - `blocks.html`: single-block icons kept for later.
-- `places`, `systems`, `funk` and `iso` are rejected directions. Do not propose neutral geometric or line icon systems.
+- The rejected directions (`places`, `systems`, `funk`, `iso` pages) were deleted on 2026-12-08 (Tom, question C). Do not propose neutral geometric or line icon systems.
+- The page has the kit header: `../accesslab/desk.css` tokens, one bar with the directions as words, a facts line and More.
 - A series icon draws the idea of the series, never one of its toys.
 - Controls are the real Signal Stim `sg-` parts from `shared/signal.css`, 44 px tall, inside `.sg-ui`. Never a hand copy (`DESIGN.md`, The Lab Voice Rule).

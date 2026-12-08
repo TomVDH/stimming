@@ -25,7 +25,7 @@ export default {
   links: [
     ['Access kit', 'access.html'], ['Type trials', 'type.html'],
     ['FX lab', '../fxlab/'], ['Intro lab', '../introlab/'], ['Glass lab', '../glasslab/'],
-    ['Series lab', '../serieslab/'], ['Menu lab', '../menulab/'], ['City lab', '../citylab/'],
+    ['Series lab', '../serieslab/'], ['City lab', '../citylab/'],
     ['Icon lab', '../icons/'], ['Icon sheet', '../icons/sheet.html'],
   ],
   // Groups in strip order, with their filter word.

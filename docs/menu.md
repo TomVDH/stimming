@@ -13,7 +13,7 @@ Terms follow `GLOSSARY.md`. Prose: ASD-STE100, double density.
   | `./` | `dial` | Signal Dial: twelve main-shelf toys on a dial (a trio deal adds Planetarium and Lab Deep Field, below) over an unblurred WebGL2 CRT, with top-left fidget wordmark + OKLCH mesh, top-right Re-roll `[R]`, and bottom Copyleft / AI / Attributions + stacked `onnøzelaer` chip over the convex OKLab rainbow cloud. The default. |
   | `./?all` | `all` | Opens directly into the full-viewport All Toys page (floating dark blurred transparent-gradient header, `All`, a tab per open series, the dashed `More series soon` chip, `Lab`, and `×` close). |
   | `./?lab` | `lab` | Opens directly into the Lab password gate (`celestible`, bare monochrome Signal flashes over crusty CRT grain). `lab/` redirects here. |
-  | `./?raw` | `raw` | Leaves the fallback HTML shelf for local workbenches (`menulab/`). |
+  | `./?raw` | `raw` | Leaves the fallback HTML shelf for local workbenches. |
 
 - `toys.json` is the list of toys. The menu shows English names only.
 - No JS, a failed load, an error or a script that stalls for 8 s leaves the fallback shelf.
@@ -164,7 +164,7 @@ Rules for drawing icons: `icons/AGENTS.md`.
 
 ## Workbench
 
-`menulab/` tries other menu concepts in a frame: Dozen, Clock, Dial, Drum. A menu concept must stay usable first.
+`menulab/` is archived (Tom, 2026-12-08): the concepts it tried (Dozen, Clock, Dial, Drum) are in git history. A menu concept must stay usable first.
 
 ## Favicon
 
