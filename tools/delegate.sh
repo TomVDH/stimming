@@ -59,9 +59,12 @@ case "$agent" in
     ;;
   agy)
     # Read mode is agy's plan mode; write mode accepts edits.
+    # Headless agy cannot ask for permission, so the allow list names the shell commands.
+    allow='"command(grep)","command(rg)","command(find)","command(ls)","command(wc)","command(cat)","command(head)","command(tail)","command(sed)","command(awk)","command(sort)","command(uniq)","command(cut)","command(xargs)"'
     amode="plan"
-    [[ "$mode" == "write" ]] && amode="accept-edits"
-    agy -p "$prompt" --model "${AGY_MODEL:-gemini-4-neon-high}" --mode "$amode" --output-format text --add-dir "$root" >"$log" 2>&1 || status=$?
+    if [[ "$mode" == "write" ]]; then amode="accept-edits"; allow+=',"command(node)","command(npm)"'; fi
+    agy -p "$prompt" --model "${AGY_MODEL:-gemini-4-neon-high}" --mode "$amode" --output-format text --add-dir "$root" \
+      --settings "{\"permissions\":{\"allow\":[$allow]}}" >"$log" 2>&1 || status=$?
     ;;
   gemini)
     approval="plan"

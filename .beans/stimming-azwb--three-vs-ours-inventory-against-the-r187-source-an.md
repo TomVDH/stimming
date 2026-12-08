@@ -1,7 +1,7 @@
 ---
 # stimming-azwb
 title: 'Three vs ours: inventory against the r187 source, and our copies per pair'
-status: todo
+status: in-progress
 type: task
 priority: high
 tags:
@@ -10,7 +10,7 @@ tags:
     - score:25
     - strand:vs
 created_at: 2026-12-08T05:05:36Z
-updated_at: 2026-12-08T05:05:36Z
+updated_at: 2026-12-08T05:10:55Z
 parent: stimming-lbzd
 blocked_by:
     - stimming-63d0

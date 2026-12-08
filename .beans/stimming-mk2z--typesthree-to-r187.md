@@ -1,7 +1,7 @@
 ---
 # stimming-mk2z
 title: '@types/three to r187'
-status: todo
+status: in-progress
 type: task
 priority: high
 tags:
@@ -9,7 +9,7 @@ tags:
     - score:18
     - strand:r187
 created_at: 2026-12-08T05:05:34Z
-updated_at: 2026-12-08T05:05:34Z
+updated_at: 2026-12-08T05:18:47Z
 parent: stimming-b8fm
 blocked_by:
     - stimming-3gal

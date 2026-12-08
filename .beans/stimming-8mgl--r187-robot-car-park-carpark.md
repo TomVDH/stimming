@@ -1,0 +1,34 @@
+---
+# stimming-8mgl
+title: 'r187: Robot car park (carpark)'
+status: todo
+type: task
+priority: low
+tags:
+    - strand:r187
+    - lane:kimi-b
+    - shelf:slate
+    - tier:t2
+    - score:10
+created_at: 2026-12-08T05:20:49Z
+updated_at: 2026-12-08T05:20:49Z
+parent: stimming-dkf8
+blocked_by:
+    - stimming-mk2z
+---
+
+Move Robot car park to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
+
+Shelf slate · renderer webgl · now 0.170 · tier T2 · 13 files, 749 lines
+Hits: PBR materials 5, ambient, hemisphere or probe light 2
+Shared three modules: none
+
+Watch:
+- ambient and hemisphere light behave the same until r188
+
+- [ ] Swap the importmap to the r187 block in docs/standards/code.md
+- [ ] Fix what the hits list
+- [ ] No console error, no three.js deprecation warning
+- [ ] High and Standard quality, reduced motion, 1280 x 800, 375 x 812, 812 x 375
+- [ ] Tom looks (batch of five)
+- [ ] Commit: Three r187: <Toy> (bean)
