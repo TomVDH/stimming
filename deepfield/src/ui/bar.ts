@@ -21,7 +21,7 @@ const GLYPH: Record<string, string> = {
   web: '<svg class="df-glyph sl-glyph" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.7"><path d="M4 6l6 5 8-4M10 11l-2 8M10 11l9 6M18 7l1 10M4 6l-1 9 5 4"/></g><g fill="currentColor"><circle cx="10" cy="11" r="1.8"/><circle cx="18" cy="7" r="1.3"/><circle cx="4" cy="6" r="1.1"/><circle cx="8" cy="19" r="1.2"/><circle cx="19" cy="17" r="1.4"/></g></svg>',
 };
 export const glyph = (id: string) => GLYPH[id] ?? '';
-// The tray and the bar show each object's filmic drawing (Tom, 2026-12-07); the line glyph is the fallback.
+// The tray and the bar show each object's brut drawing (Tom, 2026-12-08); the line glyph is the fallback.
 const icon = (id: string, size: number, cls?: string) => hasDrawing(id) ? drawing(id, size, cls) : glyph(id);
 
 export function createBar(h: {

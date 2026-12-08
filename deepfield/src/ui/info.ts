@@ -5,6 +5,7 @@ import { makeArticle } from '../../../shared/catalog/article.js';
 import type { CardStyle } from '../../../shared/catalog/types.js';
 import { CARD_ROWS, factOf, isShort, lightOf } from '../facts.ts';
 import { lookbackMark } from './lookback.ts';
+import { hasDrawing, drawing } from '../drawings.ts';
 
 export { CARD_STYLES };
 const isStyle = (v: string): v is CardStyle => CARD_STYLES.some(s => s[0] === v);
@@ -26,9 +27,21 @@ export function makeInfo(o: { stage: HTMLElement; style: () => string; shade: ()
     const l = lightOf(id);
     return l ? lookbackMark(l.light, l.ago, S) : null;
   };
+  // A test (Tom, 2026-12-08: "the black white brut icon will make an appearance on top of the article card view -- as a test";
+  // "add star chart icons too -- deep field as well"): the article shows the object's brut drawing in black and white beside its mark.
+  const artFigure = (id: string, S: number) => {
+    const mark = figure(id, S);
+    if (!hasDrawing(id)) return mark;
+    const row = document.createElement('div');
+    row.className = 'df-art-top';
+    row.style.cssText = 'display: flex; gap: 12px; align-items: center;';
+    row.innerHTML = drawing(id, S, 'df-art-icon', true).replace('<svg ', `<svg width="${S}" height="${S}" `);
+    if (mark) row.append(mark);
+    return row;
+  };
   const stage = o.stage;
   const card = makeCard({ stage, rows: CARD_ROWS, place: 'slash', compare: { glyph: spiral, name: 'Milky Way' }, compareRow: 'size', figure, shade: o.shade });
-  const article = makeArticle({ stage, toy: 'Deep Field', place: 'slash', figure, shade: o.shade, base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
+  const article = makeArticle({ stage, toy: 'Deep Field', place: 'slash', figure: artFigure, shade: o.shade, base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
   const style = (): CardStyle => { const s = o.style(); return isStyle(s) ? s : 'intro'; };
 
   return {

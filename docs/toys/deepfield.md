@@ -140,8 +140,8 @@ Local copies (drift): `src/backend.ts` from `cauldron/src/backend.ts`; `src/post
 | `src/objects/beyond/kit.ts` | 99 | Parts for the prop scenes: one mesh from tubes, boxes, discs and quads, each with its kind |
 | `src/objects/sky.ts` | 60 | The sky: near stars, far galaxies, the first-light veil at the edge |
 | `src/ui/bar.ts` | 75 | The bar; the tray and the bar show each object's drawing, the line glyphs are the fallback |
-| `src/drawings.ts` | 264 | The tray's and the bar's icons: one filmic SVG drawing per object, in full colour, all one size; each fades out before its box edge (Tom, 2026-12-07). `drawings-preview.html` (`noindex`) shows them at 320, 72 and 18 px; its drawing code is a copy of this file |
-| `src/ui/info.ts` | 59 | The card and the article, from the catalog kit; the Milky Way's spiral mark on the size chart |
+| `src/drawings.ts` | 304 | The tray's and the bar's icons: one Signal Brut drawing per object, all one size, in three tones of its own colour, with no air, no side objects and no corner ticks (Tom, 2026-12-08: "deep field as well"); in black and white for the article's test. `drawings-preview.html` (`noindex`) shows them under ?tone, beside the filmic set; its drawing code is a copy of this file |
+| `src/ui/info.ts` | 75 | The card and the article, from the catalog kit; the Milky Way's spiral mark on the size chart. As a test, the article shows the object's brut drawing in black and white beside its look-back line (Tom, 2026-12-08: "as a test") |
 | `src/ui/lookback.ts` | 65 | The look-back line: the card's figure, from now to the Big Bang |
 | `src/ui/tint.ts` | 38 | Each object's colour; the bar takes it, as Star Chart's |
 | `src/facts.ts` | 91 | The card and article facts per object, with sources |
