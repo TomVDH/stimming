@@ -91,7 +91,8 @@ export function bloomPass(three: BloomThree, Unreal: typeof UnrealBloomPass, o: 
   };
   // A sigma of radius / 2.5 gives each layer a round falloff.
   for (const m of bloom.separableBlurMaterials) {
-    const r = m.defines.KERNEL_RADIUS, sg = r / 2.5;
+    // r187 types defines as unknown; UnrealBloomPass sets KERNEL_RADIUS to a number.
+    const r = Number(m.defines.KERNEL_RADIUS), sg = r / 2.5;
     m.uniforms.gaussianCoefficients.value = Array.from({ length: r }, (_, i) => Math.exp(-0.5 * i * i / (sg * sg)));
   }
   // A cubic B-spline read of each mip keeps the glow round.
