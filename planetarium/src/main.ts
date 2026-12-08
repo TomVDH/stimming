@@ -317,7 +317,7 @@ try {
     system();
     clockOn = info.clock.tick(state.world, clockState());
     rig.step(dt, pace);
-    rumble?.mix(rig.cam.z);
+    rumble?.mix(rig.cam.z, state.world);
     // On a moon the eye rides the orbit, so its world holds its place.
     rideOrbit(view.camera, globes, state.world, orbit() ? rig.cam.tele || n('lens') : FULL_LENS);
     // A drag hands the view back from a probe cut.

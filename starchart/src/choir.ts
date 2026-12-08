@@ -4,12 +4,12 @@
 // A preset can carry a song: a chord progression in the star's own harmony.
 
 export type FxKey = 'machine' | 'sweep' | 'screech' | 'dark' | 'radio' | 'echo';
-export type WaveKey = 'sawtooth' | 'analog' | 'organ' | 'organAh' | 'square' | 'triangle' | 'pulse' | 'fm';
+export type WaveKey = 'sawtooth' | 'analog' | 'organ' | 'organAh' | 'square' | 'triangle' | 'pulse' | 'fm' | 'cs80' | 'strings' | 'bell';
 export type TapWaveKey = 'sawtooth' | 'square' | 'triangle' | 'sine';
 export type ChordKey = 'major' | 'minor' | 'overtone';
 export type GlowChordKey = ChordKey | 'current';
-export type VoicingKey = 'sun' | 'organ' | 'open' | 'close';
-export type MelodyKey = 'step' | 'glide' | 'arp' | 'off';
+export type VoicingKey = 'sun' | 'organ' | 'open' | 'close' | 'score';
+export type MelodyKey = 'step' | 'glide' | 'arp' | 'seq' | 'motif' | 'off';
 export type EchoKey = 'reverb' | 'hall' | 'both';
 export type MoveKey = 'fade' | 'glide';
 export type ChordKind = 'triad' | 'major' | 'minor' | 'sus2' | 'sus4' | 'add9' | 'seventh' | 'power' | 'cluster';
@@ -34,6 +34,10 @@ export interface VoicePreset {
   wob: number; wobBend: number; wobOpen: number; wobTail: number; tapNorm: number; glowNorm: number;
   fx: FxMap;
   tapRun?: TapRunKey;
+  // vib: vibrato depth in cents, 0 is off. vibR: its rate in Hz.
+  vib?: number; vibR?: number;
+  // motif: a fixed phrase for the 'motif' melody, in semitones over the key; null is a rest.
+  motif?: (number | null)[];
 }
 export type VoicePatch = Partial<Omit<VoicePreset, 'fx'>> & { fx?: Partial<Record<FxKey, number>> };
 export type ZoomKey = 'choir' | 'rumble' | 'low' | 'mid' | 'high' | 'melody' | 'fx';
@@ -102,6 +106,7 @@ export interface ChoirVoice {
   line: number[] | null;
   tl: TimelineChord[];
   dir?: number;
+  motifOn?: boolean;
   voices: () => number;
   set: (np: VoicePreset) => void;
   setTurn: (k: number) => void;
@@ -117,6 +122,8 @@ interface AudioKitCache {
   wave: (N: number, f: (h: number) => number) => PeriodicWave;
   organ: PeriodicWave;
   pulse: PeriodicWave;
+  cs80: PeriodicWave;
+  strings: PeriodicWave;
   curve: Float32Array<ArrayBuffer>;
   irs: Map<number, AudioBuffer>;
   ah: Map<number, PeriodicWave>;
@@ -140,15 +147,15 @@ const R: (st: number) => number = st => 2 ** (st / 12);
 
 // Sci-fi filters, in chain order.
 export const FX: [FxKey, string][] = [['machine', 'Machine'], ['sweep', 'Sweep'], ['screech', 'Screech'], ['dark', 'Dark'], ['radio', 'Transmission'], ['echo', 'Deep echo']];
-export const WAVES: Record<WaveKey, string> = { sawtooth: 'Saw (choir)', analog: 'Analog pad (raw saw)', organ: 'Organ', organAh: 'Organ choir (before 24 November)', square: 'Square (reed)', triangle: 'Triangle (flute)', pulse: 'Pulse (analog synth)', fm: 'FM (glass synth)' };
+export const WAVES: Record<WaveKey, string> = { sawtooth: 'Saw (choir)', analog: 'Analog pad (raw saw)', organ: 'Organ', organAh: 'Organ choir (before 24 November)', square: 'Square (reed)', triangle: 'Triangle (flute)', pulse: 'Pulse (analog synth)', fm: 'FM (glass synth)', cs80: 'Brass synth (saw and pulse)', strings: 'String ensemble', bell: 'Bell (FM, off-ratio)' };
 export const MODES = ['Ionian', 'pentatonic', 'harmonic minor', 'harmonic series'];
 export const HARMONIES: [string, string][] = [['cross', 'Ionian and pentatonic, alternating'], ['1', 'Pentatonic: 5 notes, open'], ['0', 'Ionian: major scale, bright'], ['2', 'Harmonic minor: raised 7th, dark'], ['3', 'Harmonic series: overtones, not tempered']];
 export const TAP_WAVES: Record<TapWaveKey, string> = { sawtooth: 'Saw (brass)', square: 'Square (hollow)', triangle: 'Triangle (soft)', sine: 'Sine (pure)' };
 // The glow chord as ratios: major, minor, or overtones with the 7th.
 // 'current' plays the chord the choir sings at the tap.
 export const CHORDS: Record<ChordKey, number[]> = { major: [1, 1.4983, 2, 2.9966], minor: [1, 1.1892, 1.4983, 2], overtone: [1, 1.5, 1.75, 2.25] };
-export const VOICINGS: Record<VoicingKey, string> = { sun: 'Sun: root, fifth below, ninth, third', organ: 'Organ: bass, root, fifth, octave, tenth', open: 'Open: wide, two octaves', close: 'Close: inside one octave' };
-export const MELODIES: Record<MelodyKey, string> = { step: 'Step: one note fades into the next', glide: 'Glide: the voice slides to the next note', arp: 'Arpeggio: walks up and down the chord', off: 'Off: no melody' };
+export const VOICINGS: Record<VoicingKey, string> = { sun: 'Sun: root, fifth below, ninth, third', organ: 'Organ: bass, root, fifth, octave, tenth', open: 'Open: wide, two octaves', close: 'Close: inside one octave', score: 'Score: seven notes over three octaves' };
+export const MELODIES: Record<MelodyKey, string> = { step: 'Step: one note fades into the next', glide: 'Glide: the voice slides to the next note', arp: 'Arpeggio: walks up and down the chord', seq: 'Sequence: quick plucked notes up and down the chord', motif: 'Motif: a fixed phrase that slides, then rests', off: 'Off: no melody' };
 export const ECHOES: Record<EchoKey, string> = { reverb: 'Reverb: the star\'s own room', hall: 'Hall: three long echoes', both: 'Reverb and hall' };
 export const MOVES: Record<MoveKey, string> = { fade: 'Fade: changed notes dip and return', glide: 'Glide: changed notes slide' };
 export const KINDS: Record<ChordKind, string> = { triad: 'Triad', major: 'Major', minor: 'Minor', sus2: 'Sus 2', sus4: 'Sus 4', add9: 'Add 9', seventh: '7th', power: 'Power: root and fifth', cluster: 'Cluster' };
@@ -168,6 +175,9 @@ export const PROGRESSIONS: Record<string, ProgressionSpec> = {
   descent: { name: 'Dark descent', desc: 'Four chords that step down to the fifth. Heavy.', harmony: 2, chords: [{ deg: 0, kind: 'minor', len: 9 }, { deg: 6, kind: 'major', len: 9, shift: -1 }, { deg: 5, kind: 'major', len: 9 }, { deg: 4, kind: 'major', len: 9 }] },
   phrygian: { name: 'Phrygian shadow', desc: 'Minor home, then a major chord a half step up. Dark and foreign.', harmony: 2, chords: [{ deg: 0, kind: 'minor', len: 12 }, { deg: 1, kind: 'major', len: 12, shift: -1 }] },
   overtones: { name: 'Overtones', desc: 'Chords from the natural overtones of one note, with the flat 7th.', harmony: 3, chords: [{ deg: 0, kind: 'seventh', len: 14 }, { deg: 4, kind: 'triad', len: 14 }] },
+  // Planetarium (Tom, 2026-12-07): film-score synths after Vangelis, Jack Wall and Sam Hulick.
+  rain: { name: 'Rain city', desc: 'Minor with a ninth, the major sixth, the fourth, then a suspended fifth. Slow and wet.', harmony: 2, chords: [{ deg: 0, kind: 'add9', len: 14 }, { deg: 5, kind: 'major', len: 14 }, { deg: 3, kind: 'triad', len: 14 }, { deg: 4, kind: 'sus4', len: 14 }] },
+  frontier: { name: 'Frontier', desc: 'The sixth, the fourth, home, the fifth. Wide and hopeful.', harmony: 0, chords: [{ deg: 5, kind: 'triad', len: 10 }, { deg: 3, kind: 'add9', len: 10 }, { deg: 0, kind: 'major', len: 10 }, { deg: 4, kind: 'sus4', len: 10 }] },
 };
 
 const fx0 = (): FxMap => Object.fromEntries(FX.map(([k]) => [k, { on: false, amt: 0.5 }])) as FxMap;
@@ -197,7 +207,7 @@ export const SUN: VoicePreset = {
   blastWave: 'sawtooth', glowWave: 'triangle', chord: 'major', blastLvl: 1, glowLvl: 1,
   glowStyle: 'chord', arpGap: 0.5, glowRise: 6, glowHold: 2, glowFade: 23, stack: false, leadOct: 0,
   blastMix: [1, 1, 1, 1, 1, 1], glowMix: [1, 1, 1, 1, 1], swTurn: false,
-  wob: 0, wobBend: 8, wobOpen: 0.8, wobTail: 0.8, tapNorm: 1, glowNorm: 1,
+  wob: 0, wobBend: 8, wobOpen: 0.8, wobTail: 0.8, tapNorm: 1, glowNorm: 1, vib: 0, vibR: 5.2,
   fx: fx0(),
 };
 const P: (o: VoicePatch) => VoicePreset = o => ({ ...SUN, ...o, oct: o.oct || SUN.oct, fx: o.fx ? fxOn(o.fx) : fx0() });
@@ -469,7 +479,7 @@ export function zoomAt(near: number, keys: ZoomStop[] = ZOOM): ZoomMix {
 }
 
 // Level per wave against the saw, measured through the formants.
-const WG: Record<WaveKey, number> = { sawtooth: 1, analog: 1, square: 0.62, triangle: 1, organ: 0.95, organAh: 1, pulse: 1.9, fm: 0.68 };
+const WG: Record<WaveKey, number> = { sawtooth: 1, analog: 1, square: 0.62, triangle: 1, organ: 0.95, organAh: 1, pulse: 1.9, fm: 0.68, cs80: 0.8, strings: 0.35, bell: 0.75 };
 // Organ drawbars by harmonic: 8', 4', 2 2/3', 2', 1 3/5', 1 1/3', 1'.
 const BARS: Record<number, number> = { 1: 1, 2: 0.7, 3: 0.42, 4: 0.5, 5: 0.12, 6: 0.22, 8: 0.18 };
 // "Ah" formants of the old organ choir: centre in Hz, width, weight.
@@ -514,6 +524,8 @@ function voiced(ch: ChordInfo, voicing: VoicingKey): [number, number, number][] 
     organ: [[r / 8, 0.55, 0], [r / 4, 1, -0.2], [r * fifth / 4, 0.7, 0.2], [r / 2, 0.6, -0.1], third && [r * third / 2, 0.4, 0.1]],
     open: [[r / 4, 1, -0.3], [r * fifth / 2, 0.8, 0.3], third && [r * third, 0.6, -0.15], [ext ? r * ext : r, 0.45, 0.15]],
     close: [[r / 2, 1, -0.3], third && [r * third / 2, 0.8, 0.3], [r * fifth / 2, 0.7, -0.1], ext && [r * ext / 2, 0.5, 0.1]],
+    // A film-score spread: the root in two octaves, the fifth below, then third, fifth, ninth and octave on top.
+    score: [[r / 4, 0.9, 0], [r / 2, 0.8, -0.35], [r * fifth / 2, 0.65, 0.35], [r * (third || N), 0.55, -0.2], [r * fifth, 0.45, 0.2], [r * (ext || 2 * N), 0.35, -0.5], [r * 2, 0.3, 0.5]],
   } as Record<VoicingKey, ([number, number, number] | number | null | false)[]>)[voicing] || [];
   return out.filter(Boolean) as [number, number, number][];
 }
@@ -535,7 +547,10 @@ function kitOf(ac: BaseAudioContext): AudioKitCache {
   const curve = new Float32Array(1024);
   for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(2.5 * x) / Math.tanh(2.5); }
   // An 18 percent pulse: thin and nasal.
-  k = { wave, organ: wave(60, h => BARS[h] || 0), pulse: wave(80, n => 2 / (n * Math.PI) * Math.sin(n * Math.PI * 0.18)), curve, irs: new Map(), ah: new Map() };
+  // The brass synth: a saw and a 30 percent pulse, mixed as on one voice of a polysynth.
+  // The string ensemble: a saw whose top falls a little faster.
+  k = { wave, organ: wave(60, h => BARS[h] || 0), pulse: wave(80, n => 2 / (n * Math.PI) * Math.sin(n * Math.PI * 0.18)),
+    cs80: wave(80, n => 0.65 / n + 0.35 * 2 / (n * Math.PI) * Math.sin(n * Math.PI * 0.3)), strings: wave(80, n => 1 / n ** 1.25), curve, irs: new Map(), ah: new Map() };
   kits.set(ac, k);
   return k;
 }
@@ -749,9 +764,12 @@ export function choir(ac: BaseAudioContext, { t, base, p, out, hall = null, moti
   const v = { cv, g, sw, ion: [], pen: [], leads: [[], []], slots: [], li: 0, mode: mode0, step: 0, until: t, line: held ? held.line : null, tl: [] } as unknown as ChoirVoice;
   const kk = () => p.step / 8;
   let nextMode = !prog && harmony === 'cross' ? t + (10 + rand() * 2) * kk() : Infinity;
-  let nextLead = p.melody === 'off' ? Infinity : t + (p.melody === 'arp' ? arpGap() : p.step);
-  function arpGap() { return Math.max(0.35, p.step / 6); }
+  let nextLead = p.melody === 'off' ? Infinity : t + (p.melody === 'arp' || p.melody === 'seq' ? arpGap() : p.step);
+  function arpGap() { return p.melody === 'seq' ? Math.max(0.12, p.step / 40) : Math.max(0.35, p.step / 6); }
 
+  // The vibrato: one shared wave on every voice's detune.
+  let vib: LfoNode | null = null;
+  if (live || (p.vib || 0) > 0) vib = lfo(p.vibR || 5.4, p.vib || 0, G(0).gain);
   // Voices per note: one, or three a few cents apart.
   const spread = p.det > 0 ? [-1, 0, 1] : [0], ug = p.det > 0 ? 1 / Math.sqrt(3) : 1;
   function osc(f: number, amp: number, dest: AudioNode) {
@@ -761,26 +779,31 @@ export function choir(ac: BaseAudioContext, { t, base, p, out, hall = null, moti
       if (p.wave === 'organ') o.setPeriodicWave(k.organ);
       else if (p.wave === 'organAh') o.setPeriodicWave(organAh(ac, f));
       else if (p.wave === 'pulse') o.setPeriodicWave(k.pulse);
-      else o.type = p.wave === 'fm' ? 'sine' : p.wave === 'analog' ? 'sawtooth' : p.wave;
+      else if (p.wave === 'cs80') o.setPeriodicWave(k.cs80);
+      else if (p.wave === 'strings') o.setPeriodicWave(k.strings);
+      else o.type = p.wave === 'fm' || p.wave === 'bell' ? 'sine' : p.wave === 'analog' ? 'sawtooth' : p.wave;
       o.frequency.value = f;
       o.detune.value = u * p.det;
       if (u) n.unison.push({ o, u });
       drift.connect(o.detune);
+      if (vib) vib.g.connect(o.detune);
       if (wob) { wob.bend.connect(o.detune); wob.vibG.connect(o.detune); }
       if (n.aDrift) n.aDrift[ui % 3].g.connect(o.detune);
       // FM: a modulator a fifth up, index 2.2, gives the glassy synth.
+      // The bell: a modulator at 3.5, off the overtones, index 1.3.
+      const [mr, mi] = p.wave === 'bell' ? [3.5, 1.3] : [1.5, 2.2];
       let m: OscillatorNode | null = null, mg: GainNode | null = null;
-      if (p.wave === 'fm') {
+      if (p.wave === 'fm' || p.wave === 'bell') {
         m = ac.createOscillator();
-        m.frequency.value = f * 1.5;
+        m.frequency.value = f * mr;
         m.detune.value = u * p.det;
-        mg = G(f * 1.5 * 2.2);
+        mg = G(f * mr * mi);
         src(m, t).connect(mg).connect(o.frequency);
       }
       src(o, t).connect(G(amp * ug)).connect(dest);
       sets.push((nf, at, slide) => {
         if (slide) o.frequency.setTargetAtTime(nf, at, slide); else o.frequency.setValueAtTime(nf, at);
-        if (m) { m.frequency.setValueAtTime(nf * 1.5, at); mg!.gain.setValueAtTime(nf * 1.5 * 2.2, at); }
+        if (m) { m.frequency.setValueAtTime(nf * mr, at); mg!.gain.setValueAtTime(nf * mr * mi, at); }
       });
     });
     return (nf: number, at: number, slide?: number) => { for (const s of sets) s(nf, at, slide); };
@@ -788,7 +811,9 @@ export function choir(ac: BaseAudioContext, { t, base, p, out, hall = null, moti
   const first = prog ? chordOf(prog[0], harmony) : null;
   const firstV = first ? voiced(first, p.voicing) : null;
   // Allocate only the note slots this progression uses (unless live-editing).
-  const usedSlots = prog ? (live ? SLOTS : Math.max(1, ...prog.map(c => voiced(chordOf(c, harmony), p.voicing).length))) : 0;
+  // Live, every chord kind must fit: the score voicing needs more than SLOTS.
+  const kindMax = () => Math.max(SLOTS, ...(Object.keys(KINDS) as ChordKind[]).map(kind => voiced(chordOf({ deg: 0, kind }, harmony), p.voicing).length));
+  const usedSlots = prog ? (live ? kindMax() : Math.max(1, ...prog.map(c => voiced(chordOf(c, harmony), p.voicing).length))) : 0;
   const layers = p.slowed ? LAYERS : [LAYERS[0]];
   const cut0: (L: LayerSpec) => number = L => clamp(L.lp * p.bright, 500, 11000);
   for (let oi = 0; oi < 3; oi++) {
@@ -850,7 +875,7 @@ export function choir(ac: BaseAudioContext, { t, base, p, out, hall = null, moti
       }
       // Two top voices take turns, so each step crossfades.
       const lo = 2 ** (p.leadOct || 0);
-      v.leads[0].push(note(base * lo * sh, 0.45, 0, p.melody !== 'off', leadG));
+      v.leads[0].push(note(base * lo * sh, 0.45, 0, p.melody !== 'off' && p.melody !== 'motif', leadG));
       v.leads[1].push(note(base * lo * sh, 0.45, 0, false, leadG));
     }
   }
@@ -883,6 +908,7 @@ export function choir(ac: BaseAudioContext, { t, base, p, out, hall = null, moti
     if (n.chorus) set(n.chorus.gain, p.chorus);
     if (n.swell) { set(n.swell.o.frequency, p.swR * (p.swTurn ? turnK : 1)); set(n.swell.g.gain, p.swD); }
     if (n.aDrift) for (const d2 of n.aDrift) set(d2.g.gain, p.aDrift);
+    if (vib) { set(vib.g.gain, p.vib || 0); set(vib.o.frequency, p.vibR || 5.4); }
     for (const { o, u } of n.unison) set(o.detune, u * p.det);
     for (const lg of n.leadG) set(lg.gain, layer.melody);
     for (const lay of n.layers) {
@@ -1006,7 +1032,7 @@ export function choir(ac: BaseAudioContext, { t, base, p, out, hall = null, moti
     if (!prog) return v.line || LINES[v.mode];
     const c = v.chordAt(at), sc = melodyScale(harmony), out = new Set<number>();
     for (const tn of c.tones) { let r = c.root * tn; while (r < 1) r *= 2; while (r >= 2) r /= 2; out.add(+r.toFixed(5)); }
-    if (p.melody !== 'arp') for (const s of sc) if (rand() < 0.35) out.add(+s.toFixed(5));
+    if (p.melody !== 'arp' && p.melody !== 'seq') for (const s of sc) if (rand() < 0.35) out.add(+s.toFixed(5));
     return [...out].sort((a, b) => a - b);
   }
   // Queues the chord changes, scale crossfades and melody steps up to `until` on the audio clock.
@@ -1025,8 +1051,30 @@ export function choir(ac: BaseAudioContext, { t, base, p, out, hall = null, moti
         onEvent({ t: nextMode, mode: MODES[v.mode] });
         nextMode += (10 + rand() * 2) * kk();
       } else {
-        const at = nextLead, ln = line(at);
-        if (p.melody === 'arp') {
+        const at = nextLead;
+        if (p.melody === 'motif') {
+          // The motif: its notes in order, each sliding into the next, then four steps of rest.
+          const m = p.motif && p.motif.length ? p.motif : [0], gap = Math.max(0.4, p.step / 4);
+          const i = v.step % (m.length + 4), st = i < m.length ? m[i] : null;
+          v.step = i + 1;
+          if (st === null) {
+            for (const gn of v.leads[0]) { gn.gain.cancelScheduledValues(at); gn.gain.setTargetAtTime(0, at, 0.5); }
+            v.motifOn = false;
+          } else {
+            const mf = base * R(st) * 2 ** (p.leadOct || 0);
+            for (const gn of v.leads[0]) {
+              for (const set of gn.waves) set(mf, at, v.motifOn ? 0.09 : 0);
+              gn.gain.cancelScheduledValues(at);
+              gn.gain.setTargetAtTime(gn.level, at, 0.18);
+            }
+            v.motifOn = true;
+            onEvent({ t: at, lead: mf });
+          }
+          nextLead += gap;
+          continue;
+        }
+        const ln = line(at);
+        if (p.melody === 'arp' || p.melody === 'seq') {
           // The arpeggio walks up the chord, then down.
           v.dir = v.dir || 1;
           if (v.step + v.dir >= ln.length || v.step + v.dir < 0) v.dir = -v.dir;
@@ -1037,6 +1085,19 @@ export function choir(ac: BaseAudioContext, { t, base, p, out, hall = null, moti
           // The old organ's top voice: one voice that slides, time constant 1.4 s.
           for (const gn of v.leads[0]) for (const set of gn.waves) set(f, at, 1.4);
           nextLead += p.step * (0.78 + 0.44 * rand());
+        } else if (p.melody === 'seq') {
+          // The sequence: each note plucks, a fast rise and a fall over two steps.
+          const gap = arpGap();
+          for (const gn of v.leads[v.li]) { gn.gain.cancelScheduledValues(at); gn.gain.setTargetAtTime(0, at, 0.01); }
+          v.li ^= 1;
+          for (const gn of v.leads[v.li]) {
+            for (const set of gn.waves) set(f, at);
+            gn.gain.cancelScheduledValues(at);
+            gn.gain.setValueAtTime(0, at);
+            gn.gain.linearRampToValueAtTime(gn.level, at + 0.006);
+            gn.gain.setTargetAtTime(0, at + 0.006, gap * 0.7);
+          }
+          nextLead += gap;
         } else {
           const len = p.melody === 'arp' ? Math.min(0.3, arpGap() * 0.5) : Math.max(0.8, 2 * kk());
           for (const gn of v.leads[v.li]) fade(gn, at, gn.level, 0, len);

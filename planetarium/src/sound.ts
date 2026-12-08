@@ -1,14 +1,28 @@
 // The space rumble, ported from Star Chart: a deep surround drone.
+// Over it, each world's voice on Star Chart's choir engine; presets in voices.ts.
 // Muted by default; the shell's sound button turns it on.
 // Left alone 90 s, it fades over 4 s and stops; input brings it back.
 import { audioKit, sound, whenVisible } from '../../shared/stim.js';
+// The engine runs from Star Chart's build; its types come from the source.
+import * as engine from '../../starchart/dist/choir.js';
+import type * as Engine from '../../starchart/src/choir.ts';
+import type { ChoirEvent, ChoirVoice, VoicePreset } from '../../starchart/src/choir.ts';
+import { ROOT as KEY, VOICES } from './voices.ts';
+import type { WorldId } from './world/bodies.ts';
+
+const { choir, zoomAt } = engine as unknown as typeof Engine;
 
 // Star Chart's Sun sits in A sharp; the rumble takes its root, an octave down.
 const ROOT = 233.08 / 2;
 // The loop's length and the fold that hides its seam, in seconds.
-const LOOP = 24, FADE = 3;
+export const LOOP = 24;
+const FADE = 3;
 // Star Chart's levels: the bed, the echo send, the kit.
 const BED = 0.12, SEND = 0.8;
+// Star Chart's choir level, and the rumble it feeds into the choir's reverb.
+const CHOIR = 0.85, GLUE = 0.6;
+// A world switch: the old voice leaves over XOUT s, the new one rises over XIN s.
+const XOUT = 5, XIN = 6;
 // The fade in after a start, and the idle cut.
 const RISE = 6, CUT_AT = 90, CUT_FADE = 4;
 // choir.js ZOOM: the rumble's level in dB, by nearness.
@@ -88,56 +102,125 @@ function hallOf(ac: AudioContext, out: AudioNode) {
   return inp;
 }
 
-type Drone = { ac: AudioContext; g: GainNode; zoom: GainNode; s: AudioBufferSourceNode | null };
-type Radio = { id: string; g: GainNode; s: AudioBufferSourceNode | null };
+export type Voice = { id: WorldId; v: ChoirVoice; p: VoicePreset; x: GainNode; glue: GainNode; os: AudioScheduledSourceNode[] };
+export interface PlayOptions { live?: boolean; fadeIn?: number; fadeOut?: number; onEvent?: (e: ChoirEvent) => void }
+// The Planetarium's zoom stops, as the lab names them.
+export const STOPS: [number, string][] = [[0, 'nearest stop'], [1, 'middle'], [2, 'full view'], [3.6, '×4'], [6, '×32']];
+export const nearAt = (z: number) => at(NEAR, z);
+
+// The sound chain, shared by the toy and the synth lab: the rumble, its hall, and the world's voice over it.
+// Everything runs through g, so a rise, the idle cut and mute take it all.
+export function mixOf(ac: AudioContext, out: AudioNode, z = 2) {
+  const dB = (x: number) => 10 ** (x / 20);
+  let level = rumbleAt(z), near = nearAt(z), voice: Voice | null = null, bedSrc: AudioBufferSourceNode | null = null, stopped = false;
+  const g = ac.createGain();
+  g.connect(out);
+  const hall = hallOf(ac, g), send = ac.createGain();
+  send.gain.value = SEND;
+  // zoom: the rumble's level by zoom. rum: on or off, for the lab.
+  const zoom = ac.createGain(), rum = ac.createGain();
+  zoom.gain.value = level;
+  zoom.connect(rum).connect(g);
+  rum.connect(send).connect(hall);
+  // The choir skips the echo hall: its own reverb carries it.
+  const hum = ac.createGain();
+  hum.gain.value = CHOIR * dB(zoomAt(near).choir);
+  hum.connect(g);
+  void bedOf(ac).then(b => {
+    if (stopped) return;
+    const src = ac.createBufferSource();
+    src.buffer = b;
+    src.loop = true;
+    const a = ac.createGain();
+    a.gain.value = BED;
+    src.connect(a).connect(zoom);
+    src.start(ac.currentTime + 0.02, Math.random() * LOOP);
+    bedSrc = src;
+  });
+  function leave(old: Voice, t: number, dur: number) {
+    old.x.gain.cancelScheduledValues(t);
+    old.x.gain.setValueAtTime(old.x.gain.value, t);
+    old.x.gain.linearRampToValueAtTime(0, t + dur);
+    for (const o of old.os) { try { o.stop(t + dur + 0.1); } catch { /* stopped */ } }
+    setTimeout(() => { old.x.disconnect(); old.glue.disconnect(); }, (dur + 1) * 1000);
+  }
+  return {
+    g,
+    get voice() { return voice; },
+    get playing() { return !!bedSrc; },
+    // A world's voice; one already playing crossfades out.
+    play(id: WorldId, key: number, p: VoicePreset, o: PlayOptions = {}) {
+      const t = ac.currentTime + 0.02;
+      if (voice) leave(voice, t, o.fadeOut ?? XOUT);
+      const x = ac.createGain();
+      x.gain.setValueAtTime(0, t);
+      x.gain.linearRampToValueAtTime(1, t + (o.fadeIn ?? (voice ? XIN : 0.1)));
+      x.connect(hum);
+      const os: AudioScheduledSourceNode[] = [];
+      const v = choir(ac, { t, base: key * 2, p, out: x, hall, os, live: o.live, onEvent: o.onEvent });
+      v.setLayers(zoomAt(near));
+      v.sing(t + (o.live ? 8 : 240));
+      const glue = ac.createGain();
+      glue.gain.value = GLUE;
+      rum.connect(glue).connect(v.cv);
+      voice = { id, v, p, x, glue, os };
+      return voice;
+    },
+    // Keeps the voice's queue ahead of the clock by `ahead` s.
+    top(ahead = 240) { if (voice && ac.currentTime > voice.v.until - ahead / 6) voice.v.sing(ac.currentTime + ahead); },
+    // The zoom: the rumble and the voice ease to it.
+    zoom(zz: number) {
+      const r = rumbleAt(zz), nr = nearAt(zz);
+      if (Math.abs(r - level) < 0.01 && Math.abs(nr - near) < 0.01) return;
+      level = r;
+      near = nr;
+      const t = ac.currentTime, zm = zoomAt(near);
+      zoom.gain.setTargetAtTime(r, t, 0.4);
+      hum.gain.setTargetAtTime(CHOIR * dB(zm.choir), t, 0.4);
+      voice?.v.setLayers(zm);
+    },
+    rumble(on: boolean) { rum.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, 0.2); },
+    // Fades the voice out, as a stop in the lab.
+    hush(dur = 1.2) { if (voice) { leave(voice, ac.currentTime, dur); voice = null; } },
+    stop() {
+      stopped = true;
+      try { bedSrc?.stop(); } catch { /* not started */ }
+      for (const o of voice?.os || []) { try { o.stop(); } catch { /* not started */ } }
+      g.disconnect();
+      voice = null;
+    },
+  };
+}
+export type Mix = ReturnType<typeof mixOf>;
+// The rumble's loop, rendered once per audio context.
+const beds = new WeakMap<BaseAudioContext, Promise<AudioBuffer>>();
+const bedOf = (ac: BaseAudioContext) => { let b = beds.get(ac); if (!b) beds.set(ac, b = renderBed(ac, ROOT)); return b; };
 
 export function bindRumble(stage: HTMLElement) {
   const kit = audioKit({ gain: 0.385, sleepMs: 3000, noiseSeconds: 0 });
-  let bed: { ac: AudioContext; b: Promise<AudioBuffer> } | null = null;
-  let drone: Drone | null = null;
-  let heardAt = performance.now(), timer = 0, shown = true, level = rumbleAt(2);
+  let mix: Mix | null = null, mixAc: AudioContext | null = null;
+  let heardAt = performance.now(), timer = 0, shown = true, z = 2, world: WorldId = 'earth';
 
   function start() {
     const ac = kit.live() as AudioContext | null;
-    if (!ac || drone || !kit.out) return;
-    const g = ac.createGain(), t = ac.currentTime;
-    g.gain.setValueAtTime(0, t);
-    g.gain.setTargetAtTime(1, t, RISE / 3);
-    g.connect(kit.out);
-    const s = ac.createGain();
-    s.gain.value = SEND;
-    g.connect(s).connect(hallOf(ac, kit.out));
-    const zoom = ac.createGain();
-    zoom.gain.value = level;
-    zoom.connect(g);
-    const d: Drone = { ac, g, zoom, s: null };
-    drone = d;
-    if (!bed || bed.ac !== ac) bed = { ac, b: renderBed(ac, ROOT) };
-    void bed.b.then(b => {
-      // Mute, a hidden tab or a newer start won the race.
-      if (drone !== d || kit.live() !== ac) return;
-      const src = ac.createBufferSource();
-      src.buffer = b;
-      src.loop = true;
-      const a = ac.createGain();
-      a.gain.value = BED;
-      src.connect(a).connect(zoom);
-      src.start(ac.currentTime + 0.02, Math.random() * LOOP);
-      d.s = src;
-    });
+    if (!ac || mix || !kit.out) return;
+    mix = mixOf(ac, kit.out, z);
+    mixAc = ac;
+    const t = ac.currentTime;
+    mix.g.gain.setValueAtTime(0, t);
+    mix.g.gain.setTargetAtTime(1, t, RISE / 3);
+    if (VOICES[world]) mix.play(world, KEY[world]!, VOICES[world]!);
   }
   function quiet() {
     clearTimeout(timer);
     timer = 0;
-    if (!drone) return;
-    try { drone.s?.stop(); } catch { /* not started */ }
-    drone.g.disconnect();
-    drone = null;
+    mix?.stop();
+    mix = null;
   }
   // Fades to silence over dur seconds; input before the end brings it back.
   function fade(dur: number) {
-    if (!drone) return;
-    const p = drone.g.gain, t = drone.ac.currentTime;
+    if (!mix || !mixAc) return;
+    const p = mix.g.gain, t = mixAc.currentTime;
     p.cancelScheduledValues(t);
     p.setValueAtTime(p.value, t);
     p.linearRampToValueAtTime(0, t + dur);
@@ -149,14 +232,14 @@ export function bindRumble(stage: HTMLElement) {
     if (idle >= CUT_AT - CUT_FADE) { fade(CUT_AT - idle); timer = window.setTimeout(tick, (CUT_AT - idle) * 1000 + 20); return; }
     timer = window.setTimeout(tick, (CUT_AT - CUT_FADE - idle) * 1000 + 20);
   }
-  // Input wakes it; a fading drone comes back to full.
+  // Input wakes it; a fading mix comes back to full.
   function hear() {
     heardAt = performance.now();
     if (!sound.on || !shown) return;
     // After a cut the context rests; a page with a past gesture may resume it.
     if (kit.ac?.state === 'suspended' && navigator.userActivation?.hasBeenActive !== false) kit.wake();
-    if (drone) {
-      const p = drone.g.gain, t = drone.ac.currentTime;
+    if (mix && mixAc) {
+      const p = mix.g.gain, t = mixAc.currentTime;
       p.cancelScheduledValues(t);
       p.setValueAtTime(p.value, t);
       p.setTargetAtTime(1, t, 0.7);
@@ -170,13 +253,14 @@ export function bindRumble(stage: HTMLElement) {
   whenVisible(stage, (on: boolean) => { shown = on; if (on) hear(); else quiet(); });
   return {
     kit,
-    get playing() { return !!drone?.s; },
-    // The zoom's level, once a frame; it eases.
-    mix(z: number) {
-      const r = rumbleAt(z);
-      if (Math.abs(r - level) < 0.01) return;
-      level = r;
-      if (drone) drone.zoom.gain.setTargetAtTime(r, drone.ac.currentTime, 0.4);
+    get playing() { return !!mix?.playing; },
+    get world() { return world; },
+    // The zoom and the world, once a frame: levels ease, a new world crossfades, the voice's queue stays full.
+    mix(zz: number, w: WorldId) {
+      z = zz;
+      if (!mix) { if (VOICES[w]) world = w; return; }
+      if (w !== world && VOICES[w]) { world = w; mix.play(w, KEY[w]!, VOICES[w]!); } else mix.top();
+      mix.zoom(zz);
     },
   };
 }
