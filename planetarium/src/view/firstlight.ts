@@ -8,7 +8,6 @@ import type { BandNumbers, ProbeNumbers } from '../../../shared/probecam.js';
 import type { WorldId } from '../world/bodies.ts';
 import type { Post } from './post.ts';
 import { GLIDE_MS } from './rig.ts';
-import { FULL_LENS } from './view.ts';
 import { FIT_Z, eyeDir } from './zoom.ts';
 
 const DEG = Math.PI / 180;
@@ -33,8 +32,25 @@ export const FIRST: Partial<Record<WorldId, { camera: string | null; band: strin
   // Apollo 17, 7 December 1972 (AS17-148-22727): the Blue Marble, the Sun behind the camera.
   // The crew stood about 5.5 radii out; a 21 degree lens puts the eye there.
   // The Hasselblad on Ektachrome (Tom, 2026-12-07: 'Yes, build it').
-  earth: { camera: 'apollo', band: null, pose: { yaw: -60, pitch: -24, roll: 0, lon: 220, lens: 21 }, glide: 10000 },
+  earth: { camera: 'apollo', band: null, pose: { yaw: -60, pitch: -24, roll: -8, lon: 220, lens: 21 }, glide: 10000 },
   jupiter: { camera: 'voyager', band: null, pose: { yaw: -86, pitch: 3, roll: -13, lon: 131 }, glide: 10000 },
+  // Unposed for now: Tom poses each live with Dev > Card > View > Copy (picks in stimming-cl21).
+  // Mariner 10, 29 March 1974: Mercury's first close frames.
+  mercury: { camera: 'mariner10', band: null },
+  // Viking 1 Orbiter, 1976-80: the global mosaic over Valles Marineris.
+  mars: { camera: 'viking', band: null },
+  // Voyager 1 and 2, 1979: Io's volcanic face (PIA00378).
+  io: { camera: 'voyager', band: null },
+  // Voyager, 1980-81: Saturn on approach (PIA02225).
+  saturn: { camera: 'voyager', band: null },
+  // Cassini, 2004-17: Titan's haze.
+  titan: { camera: 'cassini', band: null },
+  // Voyager 2, January 1986: Uranus near true colour.
+  uranus: { camera: 'voyager', band: null },
+  // Voyager 2, August 1989: Neptune and its Great Dark Spot (PIA01492).
+  neptune: { camera: 'voyager', band: null },
+  // New Horizons, 14 July 2015: Pluto and its heart (LORRI until Ralph's colour lands, stimming-mhvh).
+  pluto: { camera: 'lorri', band: null },
 };
 
 // After the glide, the old picture holds this long.
@@ -42,8 +58,6 @@ const HOLD_MS = 1500;
 const FADE_MS = 2500;
 // A posed world fades over 4 s.
 const POSE_FADE_MS = 4000;
-// After the fade, a posed eye turns back to the full view's over 8 s.
-const RETURN_MS = 8000;
 // A posed world's lens by default, in degrees: the eye stands about 750 radii out.
 // Tom, 2026-12-07: "realistic sizes here and camera behaviour".
 const TELE = 0.2;
@@ -100,42 +114,27 @@ export function makeFirstLight(o: {
   restore: () => void;
   request: () => void;
 }) {
-  let on: WorldId | null = null, timer = 0, raf = 0, back = 0;
+  let on: WorldId | null = null, timer = 0, raf = 0, held = false;
+  // Lets go of a held pose: the player's lens, the moon back on its lock.
+  const release = () => {
+    if (!held) return;
+    held = false;
+    posed.off = 0;
+    o.lens(0);
+  };
   // Ends First light; restore puts the player's settings back.
-  const end = (restore: boolean) => {
+  // hold keeps the photo's pose and lens: the player orbits on from there.
+  // Tom, 2026-12-07: 'just ease in from the photo first light and leave it there -- the user can orbit'.
+  const end = (restore: boolean, hold = false) => {
     if (!on) return;
     on = null;
     posed.on = false;
-    posed.off = 0;
-    o.lens(0);
+    held = hold;
+    if (!hold) { posed.off = 0; o.lens(0); }
     clearTimeout(timer);
     cancelAnimationFrame(raf);
     o.post.fade(1);
     if (restore) o.restore();
-  };
-  // The eye turns back from the pose; a drag or a world change stops it.
-  // The globe turns with the eye, so its face holds still and only the light moves.
-  // A locked moon turns back to its lock instead.
-  const turnBack = (id: WorldId, yaw: number, pitch: number, roll: number, off: number) => {
-    const t0 = performance.now(), spin = o.spin(id), a0 = spin.rotation.y;
-    posed.on = true;
-    posed.off = off;
-    let free = false;
-    const tick = () => {
-      if (o.world() !== id) { posed.on = false; posed.off = 0; o.lens(0); return; }
-      const k = Math.min(1, (performance.now() - t0) / RETURN_MS);
-      const r = 1 - ease(k);
-      // The lens opens to the player's as the eye comes in; the size holds.
-      o.lens(Math.exp(r * Math.log(FIRST[id]?.pose?.lens ?? TELE) + (1 - r) * Math.log(o.open() || FULL_LENS)));
-      // A drag frees the eye; the lens still opens.
-      if (!free && !o.aim(yaw * r, pitch * r, roll * r)) { free = true; posed.on = false; }
-      if (off) posed.off = off * r;
-      else if (!free) spin.rotation.y = a0 + yaw * r - yaw;
-      o.request();
-      if (k < 1) back = requestAnimationFrame(tick);
-      else { posed.on = false; posed.off = 0; o.lens(0); }
-    };
-    tick();
   };
   const dissolve = (ms: number) => {
     const t0 = performance.now();
@@ -145,16 +144,17 @@ export function makeFirstLight(o: {
       o.post.fade(1 - ease(k));
       o.request();
       if (k < 1) raf = requestAnimationFrame(tick);
-      else { const id = on, f = id && FIRST[id], off = posed.off; end(true); if (f && f.pose) turnBack(id, f.pose.yaw * DEG, f.pose.pitch * DEG, f.pose.roll * DEG, off); }
+      else { const f = on && FIRST[on]; end(true, !!f?.pose); }
     };
     tick();
   };
   // Puts the probe's picture and the pose on, with no timer.
   const prime = (id: WorldId) => {
+    release();
     const f = FIRST[id], cam = f?.camera ? o.probeOf(f.camera) : null;
     if (!f || (f.camera && !cam)) return null;
     on = id;
-    cancelAnimationFrame(back);
+    held = false;
     posed.on = false;
     o.lens(0);
     // The eye and the globe stand as the photo saw them.

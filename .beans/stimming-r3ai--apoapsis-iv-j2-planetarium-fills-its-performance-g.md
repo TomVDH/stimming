@@ -1,10 +1,11 @@
 ---
 # stimming-r3ai
 title: APOAPSIS IV · J2 Planetarium fills its Performance group
-status: todo
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-08T03:14:23Z
-updated_at: 2026-12-08T03:14:23Z
+updated_at: 2026-12-08T08:17:25Z
 parent: stimming-epwx
 blocked_by:
     - stimming-35am

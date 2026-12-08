@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-08T02:24:19Z
-updated_at: 2026-12-08T03:05:16Z
+updated_at: 2026-12-08T04:05:59Z
 ---
 
 Add optional nested children to Signal Stim ribbon tray items. Parent selection stays a separate tile action from its keyboard-accessible expand control. Expanding one parent reveals its children inline and collapses another expanded parent. Planetarium adopts it for moons in its own bar bean.
@@ -57,3 +57,6 @@ Tom: the expand is unwieldy and off the design. The 44 px floating chevron is no
 
 - [x] Tom: two fixed slot sizes (main, child) in three steps (>1100, 641-1100, <=640); names on one line with an ellipsis. DESIGN.md Tray, Slots.
 - [ ] Tom checks the slots at 375 x 812 and 812 x 375
+
+
+- [x] Committed 4d22beef. It went to main, not a PR (the worktree branch tracked origin/main); Tom, 2026-12-07: "its ok".

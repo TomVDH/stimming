@@ -1,10 +1,11 @@
 ---
 # stimming-35am
 title: 'APOAPSIS IV · J1 Bar v3 Settings: a collapsible Performance group'
-status: draft
+status: completed
 type: feature
+priority: normal
 created_at: 2026-12-08T03:14:23Z
-updated_at: 2026-12-08T03:14:23Z
+updated_at: 2026-12-08T08:17:24Z
 parent: stimming-epwx
 ---
 

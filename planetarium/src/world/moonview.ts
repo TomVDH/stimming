@@ -47,19 +47,27 @@ export function noonStepOf(globes: Record<WorldId, Globe>, focus: WorldId, spot:
 }
 const DEG = Math.PI / 180;
 
-// On a moon the eye rides the orbit: its world holds its place in the frame.
-// The Sun's light then sweeps round the pair over each lap.
+// On a moon the eye starts with its world in the frame, then holds still against the stars.
 // The rig's base eye looks down -z from +z, so the rig's frame turns as a whole.
 // lens: the full view's lens, in degrees; it fixes the world's place.
+let frozen: WorldId | null = null;
+
 export function rideOrbit(camera: PerspectiveCamera, globes: Record<WorldId, Globe>, focus: WorldId, lens: number) {
   const w = WORLDS[focus].parent;
   // Earth's Moon keeps its side-lit view.
-  if (!w || focus === 'moon') return;
+  // Any other view ends the visit, so a return sets the frame again.
+  if (!w || focus === 'moon') { frozen = null; return; }
   const p = globes[w].group.position, tv = Math.tan(lens * DEG / 2), th = tv * camera.aspect;
   // The world stands toward the long side of the frame, clear of the moon's disc.
   const [sx, sy] = camera.aspect >= 1 ? [0.8 * th, 0.4 * tv] : [0.35 * th, 0.72 * tv];
-  const [x, y, z] = rideFrame([p.x, p.y, p.z], axisOf(WORLDS[w]), sx, sy);
-  B.setFromRotationMatrix(M.makeBasis(X.set(...x), Y.set(...y), Z.set(...z)));
+  // The frame is set once per visit, against the stars: the locked moon turns under the eye
+  // and its world drifts across the sky as the moon goes round.
+  // Tom, 2026-12-07: 'it doesnt seem like the moons are rotating'; picked 'camera fixed against the stars'.
+  if (frozen !== focus) {
+    const [x, y, z] = rideFrame([p.x, p.y, p.z], axisOf(WORLDS[w]), sx, sy);
+    B.setFromRotationMatrix(M.makeBasis(X.set(...x), Y.set(...y), Z.set(...z)));
+    frozen = focus;
+  }
   camera.position.applyQuaternion(B);
   camera.quaternion.premultiply(B);
   camera.updateMatrixWorld();

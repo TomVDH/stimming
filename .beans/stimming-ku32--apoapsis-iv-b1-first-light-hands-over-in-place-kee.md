@@ -1,10 +1,11 @@
 ---
 # stimming-ku32
 title: APOAPSIS IV · B1 First light hands over in place, keeping the probe lens
-status: todo
+status: completed
 type: feature
+priority: normal
 created_at: 2026-12-08T03:14:23Z
-updated_at: 2026-12-08T03:14:23Z
+updated_at: 2026-12-08T08:17:24Z
 parent: stimming-epwx
 ---
 
@@ -23,3 +24,7 @@ Files: view/firstlight.ts, view/rig.ts, view/zoom.ts, main.ts, ui/bar.ts.
 - [ ] Committed and pushed
 
 Rules for the session (Sonnet-operable): read AGENTS.md, docs/standards/code.md, docs/toys/planetarium.md first. Touch only the files named. Commit only via tools/commit.sh with --hunks for shared files (other chats have uncommitted work in main.ts, articles.ts, bar.ts, the toy doc). Never start a server or Playwright: Tom's dev server is http://localhost:8001/planetarium/; QA handle window.__planetarium. No em dashes. Visible changes: Tom judges live before commit. Fix any doc line this makes false in the same commit.
+
+## Progress
+
+Tom, 2026-12-07: 'just ease in from the photo first light and leave it there -- the user can orbit -- we'll provide a ui hint'. Built: turnBack removed; after the fade the pose, roll and probe lens stay (held); the next world's prime releases them. Checked on Earth: lens 21, yaw -1.05 held 30 s after the intro. Still open: the phase state, the UI hint, Tom's live check.

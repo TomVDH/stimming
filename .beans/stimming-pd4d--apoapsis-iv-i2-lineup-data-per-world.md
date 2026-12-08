@@ -1,10 +1,11 @@
 ---
 # stimming-pd4d
 title: APOAPSIS IV · I2 Lineup data per world
-status: todo
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-08T03:14:24Z
-updated_at: 2026-12-08T03:14:24Z
+updated_at: 2026-12-08T08:17:24Z
 parent: stimming-epwx
 blocked_by:
     - stimming-wh6o

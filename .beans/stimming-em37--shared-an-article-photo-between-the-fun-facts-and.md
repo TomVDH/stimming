@@ -1,10 +1,11 @@
 ---
 # stimming-em37
 title: 'Shared: an article photo between the fun facts and About'
-status: draft
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-08T02:36:15Z
-updated_at: 2026-12-08T02:36:15Z
+updated_at: 2026-12-08T08:17:24Z
 parent: stimming-aenj
 ---
 

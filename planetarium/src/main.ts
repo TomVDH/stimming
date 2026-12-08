@@ -1,5 +1,5 @@
 // Planetarium: boot. The bar loads first, so stored picks set the scene.
-import { Group, Vector3 } from 'three/webgpu';
+import { Group, Quaternion, Vector3 } from 'three/webgpu';
 import { H, ui, tray, pickWorld, probeNow, bandNow, bandId, probeOf, bandOf, filtersOff } from './ui/bar.ts';
 import { onReducedChange, reduced, whenVisible } from '../../shared/stim.js';
 import { makeRail } from '../../shared/catalog/rail.js';
@@ -290,10 +290,24 @@ try {
 
   // Set once the stage is up; the first frames may come before it.
   let rumble: ReturnType<typeof bindRumble> | null = null;
+  // A same-system switch (parent <-> moon) flies the camera smoothly instead of dipping to black.
+  const FLY_MS = 1400;
+  let shownWorld: WorldId = state.world;
+  let fly: { t0: number; ms: number; pos: Vector3; quat: Quaternion; fov: number } | null = null;
+  const flyQuat = new Quaternion(), flyPos = new Vector3();
+
+  // The solar storm clock: screen seconds since the last storm, the next storm's wait, its length.
+  const storm = { t: 0, next: 40 + Math.random() * 80, len: 20 };
   const step = (dt: number, pace: number) => {
     rate = Math.exp(Math.log(rate) + (Math.log(target()) - Math.log(rate)) * (1 - Math.exp(-dt * 2.5)));
     // The curtains move in screen time; reduced motion holds them.
     aurora.time.value += dt * pace;
+    // Quiet curtains most of the time; a storm now and then flares them fiercely (solar weather).
+    // Tom, 2026-12-08: 'reduce aurora visibility and make them pop out fiercely every now and then'.
+    storm.t += dt * pace;
+    if (storm.t > storm.next) { storm.t = 0; storm.next = 60 + Math.random() * 180; storm.len = 12 + Math.random() * 18; }
+    const st = storm.t < storm.len ? Math.min(1, storm.t / 2.5) * Math.min(1, (storm.len - storm.t) / 8) : 0;
+    aurora.strength.value = n('aurora') * (0.08 + 1.4 * st * st);
     // Io's plumes billow in screen time.
     io.time.value += dt * pace;
     if (globes.enceladus.group.visible) enceladusPlume.time.value += dt * pace;
@@ -332,15 +346,33 @@ try {
     rumble?.mix(rig.cam.z, state.world);
     // On a moon the eye rides the orbit, so its world holds its place.
     rideOrbit(view.camera, globes, state.world, orbit() ? rig.cam.tele || n('lens') : FULL_LENS);
+    if (fly) {
+      if (rig.turn.dragging || rig.cam.moving) { fly = null; }
+      else {
+        const k = Math.min(1, (performance.now() - fly.t0) / fly.ms);
+        const s = k * k * (3 - 2 * k);
+        flyPos.copy(view.camera.position);
+        flyQuat.copy(view.camera.quaternion);
+        view.camera.position.lerpVectors(fly.pos, flyPos, s);
+        view.camera.quaternion.slerpQuaternions(fly.quat, flyQuat, s);
+        view.camera.fov = fly.fov + (view.camera.fov - fly.fov) * s;
+        const d = view.camera.position.length();
+        view.camera.near = Math.max(0.02, d / 50, d - 100);
+        view.camera.far = Math.max(2000, 2 * d);
+        view.camera.updateProjectionMatrix();
+        view.camera.updateMatrixWorld();
+        if (k >= 1) fly = null;
+      }
+    }
     // A drag hands the view back from a probe cut.
     if (cut && 'probe' in cut && rig.turn.dragging) leaveCut();
     if (cut && !('probe' in cut)) placeCut(cut);
     const hw = homeOf(state.world), { w, h } = view.frame();
     // The names stay off in a cut and while a visit's intro glides in.
-    points.update({ list: WORLDS[state.world].parent ? undefined : SATS[hw], worldKm: WORLDS[hw].rKm, group: globes[hw].group, camera: view.camera, sun: SUN, t: time[hw] + (ahead[hw] ?? 0), z: rig.cam.z, w, h, off: cut !== null || early || rig.cam.glide !== null });
+    points.update({ list: WORLDS[state.world].parent ? undefined : SATS[hw], worldKm: WORLDS[hw].rKm, group: globes[hw].group, camera: view.camera, sun: SUN, t: time[hw] + (ahead[hw] ?? 0), z: rig.cam.z, w, h, off: cut !== null || early || rig.cam.glide !== null || fly !== null });
     sun.update(view.camera, g.spin, WORLDS[state.world].au, state.world === 'earth' ? air : null, n('sun'), starOf(state.world));
   };
-  const loop = createLoop(view, step, () => rig.busy(), () => clockOn);
+  const loop = createLoop(view, step, () => rig.busy() || fly !== null, () => clockOn);
   // The glide in shows the world as its first probe saw it.
   const first = makeFirstLight({ post: view.post, probeOf, bandOf, world: () => state.world, spin: id => globes[id].spin, locked: id => !!WORLDS[id].parent, aim: (y, p, r) => { if (rig.turn.dragging) { rig.turn.roll = 0; return false; } Object.assign(rig.turn, { yaw: y, goalY: y, vy: 0, pitch: p, goalP: p, vp: 0, roll: r }); return true; }, lens: deg => { rig.cam.tele = deg; }, open: () => n('lens'), restore: () => H.post(), request: () => loop.request() });
   // A world pick dips to black, swaps at the dark point, then glides in.
@@ -354,8 +386,23 @@ try {
     canvas.style.opacity = on ? '' : '0';
   };
   H.world = id => {
-    if (reduced()) { swap(id); return; }
+    if (reduced()) { fly = null; swap(id); return; }
     first.stop();
+    if (!dip && homeOf(shownWorld) === homeOf(id)) {
+      const target = globes[id].group;
+      const fromPos = view.camera.position.clone().sub(target.position).divideScalar(target.scale.x);
+      const fromQuat = view.camera.quaternion.clone();
+      const fromFov = view.camera.fov;
+      swap(id, true);
+      filtersOff();
+      rig.cam.tele = 0;
+      Object.assign(rig.cam, { z: HOME, aim: HOME, to: HOME, v: 0, va: 0, moving: false, glide: null });
+      Object.assign(rig.turn, { yaw: 0, goalY: 0, vy: 0, pitch: 0, goalP: 0, vp: 0, roll: 0, moving: false, homing: false });
+      fly = { t0: performance.now(), ms: FLY_MS, pos: fromPos, quat: fromQuat, fov: fromFov };
+      loop.wake();
+      return;
+    }
+    fly = null;
     fadeTo(false, DIP_DOWN);
     clearTimeout(dip);
     afterDip = null;
@@ -376,11 +423,12 @@ try {
       loop.wake();
     }, DIP_DOWN);
   };
-  const swap = (id: WorldId) => {
+  const swap = (id: WorldId, keepClock = false) => {
+    shownWorld = id;
     leaveCut();
     first.stop();
     for (const k of Object.keys(globes) as WorldId[]) globes[k].group.visible = homeOf(k) === homeOf(id);
-    openLit(id);
+    if (!keepClock) openLit(id);
     system();
     rate = target();
     view.frameOn(id);
@@ -398,6 +446,19 @@ try {
     loop.wake();
   };
   // In a cut, L goes back to the free view.
+  // The view against the world, in First light's Pose terms: yaw, pitch, roll and lens in degrees,
+  // lon the longitude that faces the eye, z the zoom stop.
+  H.pose = () => {
+    const R = 180 / Math.PI, t = rig.turn, s = globes[state.world].spin;
+    s.updateWorldMatrix(true, false);
+    // The eye's direction in the globe's own frame.
+    const e = view.camera.position.clone().applyMatrix4(s.matrixWorld.clone().invert()).normalize();
+    const r1 = (v: number) => Math.round(v * 10) / 10;
+    const pose = { world: state.world, yaw: r1(t.yaw * R), pitch: r1(t.pitch * R), roll: r1(t.roll * R), lon: r1(Math.atan2(e.z, -e.x) * R), lens: r1(rig.cam.tele || n('lens')), z: Math.round(rig.cam.z * 1000) / 1000 };
+    const json = JSON.stringify(pose);
+    console.info('planetarium: view', json);
+    navigator.clipboard?.writeText(json).catch(() => {});
+  };
   H.lens = () => { if (cut) leaveCut(); else rig.lens(); loop.wake(); };
   // A change of views starts again from the full view.
   H.views = () => { leaveCut(); notches(); rig.home(); rig.springTo(NOTCH); loop.wake(); };
