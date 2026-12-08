@@ -244,8 +244,8 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
     },
     render() {
       deep.value = dof.value > 0 && aim() ? 1 : 0;
-      // Film locks the blend and the shutter over the Dev rows.
-      const locked = state.motion === 'film';
+      // Look Film locks the blend and the shutter over the Dev rows.
+      const locked = state.look === 'film';
       const keep = locked ? FILM_BLEND : frames.blend, open = locked ? SHUTTER : frames.blur;
       // A probe camera keeps its own frames: both step aside.
       const filming = !look && (keep > 0 || open > 0);

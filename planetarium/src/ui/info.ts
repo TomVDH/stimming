@@ -40,7 +40,7 @@ export function makeInfo(o: { style: () => string; shade: () => boolean; cover: 
     return f.node;
   };
   // Nothing stands above the article's title (Tom, 2026-12-08: 'nothing above the title of the article card').
-  const card = makeCard({ stage, rows: CARD_ROWS, place: 'slash', compare: { glyph: '⊕', name: 'Earth' }, compareRow: 'radius', figure, figureAt: 'title', sizeAt: 'rows', shade: o.shade, symbol: symbolOf });
+  const card = makeCard({ stage, rows: CARD_ROWS, place: 'slash', compare: { glyph: '⊕', name: 'Earth' }, compareRow: 'radius', figure, figureAt: 'title', figureCaption: 'distance', sizeAt: 'rows', shade: o.shade, symbol: symbolOf });
   const article = makeArticle({ stage, toy: 'Planetarium', place: 'slash', shade: o.shade, base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
   const clock = makeClock({ frame, cover: o.cover });
   const style = (): CardStyle => { const s = o.style(); return isStyle(s) ? s : 'intro'; };

@@ -7,8 +7,8 @@ import type { View } from './view/view.ts';
 // QA can shorten the sleep with ?sleep=<ms>.
 const SLEEP = Number(qs.get('sleep')) || 60000;
 const DRIFT = 1000 / 30;
-// Settings > Motion: Film draws every frame at 30; Slow drifts at 15.
-const FILM = 1000 / 30, SLOW = 1000 / 15;
+// Settings > Performance: the frame cap in ms per frame; the battery saver drifts at 15.
+const CAP = { capped: 1000 / 30, smooth: 1000 / 60, max: 0 }, SLOW = 1000 / 15;
 
 type Clock = { start(): void; stop(): void };
 export type Loop = { wake(): void; request(): void; show(on: boolean): void };
@@ -33,13 +33,14 @@ export function createLoop(view: View, step: (dt: number, pace: number) => void,
     const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0;
     lastT = t;
     // Ambient motion eases out over 2 s once idle; reduced motion keeps it off.
-    // Slow holds the ambient motion at 0.4.
-    const awake = !reduced() && t - lastInput < SLEEP, top = state.motion === 'slow' ? 0.4 : 1;
+    // The battery saver holds the ambient motion at 0.4.
+    const awake = !reduced() && t - lastInput < SLEEP, top = state.saver ? 0.4 : 1;
     pace = awake ? Math.min(top, pace + dt / 2) : Math.max(0, pace - dt / 2);
     const live = busy();
     if (!live && pace === 0 && !dirty && !hold()) { stop(); return; }
-    if (!live && !dirty && t - lastDraw < (state.motion === 'slow' ? SLOW : DRIFT) - 2) return;
-    if (state.motion === 'film' && lastDraw && t - lastDraw < FILM - 2) return;
+    if (!live && !dirty && t - lastDraw < (state.saver ? SLOW : DRIFT) - 2) return;
+    const cap = state.saver ? Math.max(CAP.capped, CAP[state.fps]) : CAP[state.fps];
+    if (cap && lastDraw && t - lastDraw < cap - 2) return;
     const gap = lastDraw ? Math.min(0.1, (t - lastDraw) / 1000) : 0;
     lastDraw = t;
     dirty = false;

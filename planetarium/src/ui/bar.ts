@@ -296,9 +296,13 @@ export const ui = initPage({ id: TOY, bar: {
   quality: false,
   // Tom, 2026-12-07: Motion and Detail under Settings > Performance.
   performance: [
-    // Tom, 2026-12-07: Star Chart's Motion and Detail rows.
-    { type: 'choice', id: 'motion', label: 'Motion', hint: 'Film: 30 frames a second, a light blend and blur. Slow: a slower drift at 15 frames a second.', value: state.motion, persist: true,
-      options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }, { value: 'slow', label: 'Slow' }], onPick: (v: string) => { state.motion = v as typeof state.motion; H.post(); } },
+    // Tom, 2026-12-07: 'The Motion Setting will be rebranded as Look'; Slow became the battery saver, the cap its own row.
+    { type: 'choice', id: 'look', label: 'Look', hint: 'Film: a light blend between frames and a touch of shutter blur.', value: state.look, persist: true,
+      options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: (v: string) => { state.look = v as typeof state.look; H.post(); } },
+    { type: 'choice', id: 'fps', label: 'Frame rate', hint: 'Capped: 30 frames a second. Smooth: 60. ∞: as fast as the screen.', value: state.fps, persist: true,
+      options: [{ value: 'capped', label: 'Capped' }, { value: 'smooth', label: 'Smooth' }, { value: 'max', label: '∞' }], onPick: (v: string) => { state.fps = v as typeof state.fps; H.post(); } },
+    { type: 'toggle', id: 'saver', label: 'Battery saver', hint: 'A slower drift, gentler motion, and 30 frames a second at most.', value: state.saver, persist: true,
+      onToggle: (on: boolean) => { state.saver = on; H.post(); } },
     { type: 'choice', id: 'detail', label: 'Detail', hint: 'How many pixels the world draws with.', value: state.detail, persist: true,
       options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }], onPick: (v: string) => { state.detail = v as typeof state.detail; H.post(); } },
   ],
