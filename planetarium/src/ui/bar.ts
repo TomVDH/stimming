@@ -5,7 +5,7 @@ import { state } from '../state.ts';
 import { MOONS, ORDER, WORLDS, homeOf, type WorldId } from '../world/bodies.ts';
 import { RATES } from '../turn.ts';
 import { glyph } from './glyphs.ts';
-import { drawing, hasDrawing } from '../drawings.ts';
+import { drawing, duo, hasDrawing } from '../drawings.ts';
 import { CARD_STYLES } from '../../../shared/catalog/card.js';
 import { CUTS } from '../view/cuts.ts';
 import { DEV_ROWS, readRows } from '../../../shared/devrows.js';
@@ -16,7 +16,7 @@ import type { TrayItem } from '../../../shared/signal-tray.js';
 
 const item = (id: WorldId, group = WORLDS[id].group) => {
   const w = WORLDS[id];
-  return { value: id, label: w.name, group, colour: w.colour, size: 1, preview: hasDrawing(id) ? drawing(id, 96) : glyph(id), aria: w.name };
+  return { value: id, label: w.name, group, colour: w.colour, size: 1, preview: hasDrawing(id) ? duo(id, 96) : glyph(id), aria: w.name };
 };
 const TRAY = ORDER.map(id => {
   const children = (MOONS[id] ?? []).map(moon => item(moon));

@@ -77,3 +77,4 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 - [x] Cosmic web redrawn (Tom, 2026-12-08: "brut cosmic web has to be redone"): voids as Voronoi cells in a circle, galaxies strung on hairline filaments, three clusters ringed
 - [x] Star Chart in the toy (Tom, 2026-12-08: "add star chart icons too"): src/drawings.ts is the brut set in own colours, no air or extras; the article shows it in black and white, as a test
 - [x] Deep Field in the toy (Tom, 2026-12-08: "deep field as well"): src/drawings.ts is the brut set in own colours, no air or extras; the article shows it in black and white, as a test
+- [x] Tray tiles rest in black and white; hover flashes a white silhouette open from the centre, then the colours; the pick holds colour (Tom, 2026-12-08: "have the mono brut icons and upon hover they fill out with the colour"). Planetarium, Star Chart, Deep Field
