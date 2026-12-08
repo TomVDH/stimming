@@ -42,6 +42,8 @@ export interface CardOptions {
   figure?: (id: string, S: number) => Element | null;
   // A row the figure stands in instead, under that row's value (Tom, 2026-12-08); none keeps it on top.
   figureRow?: string;
+  // 'title' stands the figure under the name block, a soft rule between it and the readouts (Tom, 2026-12-08).
+  figureAt?: 'top' | 'title';
   // 'rows' puts the size chart in the compare row's place among the readouts; the default keeps it under the name.
   sizeAt?: 'title' | 'rows';
   // The name's colour when the fact gives none.
@@ -143,7 +145,10 @@ export function makeCard(o: CardOptions) {
     rowN.append(line);
 
     // The figure stands on top.
-    const top: (Element | null)[] = [o.figureRow ? null : sky, rowA, line.childElementCount ? rowN : null];
+    const underTitle = !!sky && o.figureAt === 'title' && !o.figureRow;
+    if (underTitle) sky.classList.add('c-mark--title');
+    const rule = underTitle && line.childElementCount ? h('hr', 'c-rule') : null;
+    const top: (Element | null)[] = [o.figureRow || underTitle ? null : sky, rowA, underTitle ? sky : null, rule, line.childElementCount ? rowN : null];
     root.append(...top.filter((el): el is Element => !!el));
     // The charts fade in a beat after the card starts.
     for (const m of [sky, chart]) if (m && !RM.matches) { m.classList.add('is-shut'); later(() => m.classList.remove('is-shut'), 300); }
