@@ -857,6 +857,22 @@ function bsun(c, o) {
 }
 // The pilot: one object of each kind, drawn in brut.
 const BR = {
+  // Arcturus: an old orange giant; its slow convection as a few big cells, each a hairline ring in a halftone face.
+  arcturus: c => { const r = rng(63), w = bw(c); let cells = ''; if (c.lod) for (const [q, d] of [[0, 0], ...[0, 1, 2, 3, 4, 5].map(k => [k * 60 + 15, 25])]) cells += `<circle cx="${f(64 + d * Math.cos(q * D))}" cy="${f(64 + d * Math.sin(q * D))}" r="${f(11 + r() * 1.5)}" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/>`;
+    return bsun(c, { R: 46, rings: 2, ink: ok(0.7, 0.15, 50), marks: () => cells }); },
+  // Polaris: the pole star, a pulsing supergiant; its beat as rings going out, its close partner a flat diamond.
+  polaris: c => { const w = bw(c); return [42, 49, 56].map((rr, i) => `<circle cx="60" cy="66" r="${rr}" fill="none" stroke="${i ? BG2 : BG1}" stroke-width="${f4(i ? w.hair : w.line)}"${i === 2 ? ` stroke-dasharray="${f(c.lw(2, 2))} ${f(c.lw(3, 3))}"` : ''}/>`).join('')
+    + bsun(c, { cx: 60, cy: 66, R: 32, rings: 0, ink: ok(0.92, 0.06, 95) }) + bstar(c, 104, 28, 10, [0, 90]) + strk('M60 66L104 28', BG2, w.hair, 1, ` stroke-dasharray="${f(c.lw(1.5, 2))} ${f(c.lw(2.5, 3))}"`); },
+  // Hubble V1: one pulsing star in Andromeda's crowd; the crowd a field of tiny squares, the star ringed by its beat.
+  hubblev1: c => { const r = rng(64), w = bw(c); let s = '';
+    for (let i = 0; i < c.pick(0, 50, 220); i++) { const x = 8 + r() * 112, y = 8 + r() * 112; if (Math.hypot(x - 64, y - 64) < 14) continue; const z = c.lw(0.6 + r() ** 3 * 1.4, 1); s += `<rect x="${f(x)}" y="${f(y)}" width="${f(z)}" height="${f(z)}" fill="${r() < 0.7 ? BG1 : BW}"/>`; }
+    return s + [30, 23, 17].map((rr, i) => `<circle cx="64" cy="64" r="${rr}" fill="none" stroke="${i === 2 ? BW : BG1}" stroke-width="${f4(w.hair)}"/>`).join('') + bsun(c, { R: 9, rings: 0, flare: 0, limb: 0 }) + bstar(c, 64, 64, 14, [0, 90]); },
+  // Rigel: a blue supergiant, long spikes, a far nebula as a hatched patch at the edge, its partner a small diamond.
+  rigel: c => { const w = bw(c); return fillp('M4 70C14 64 30 80 30 100C30 118 14 124 4 124Z', hatch(c, c.pick(3, 2.4, 2), 30, BG1)) + strk('M4 70C14 64 30 80 30 100C30 118 14 124 4 124', BG1, w.hair)
+    + bstar(c, 64, 60, 60, [0, 90]) + bsun(c, { cx: 64, cy: 60, R: 24, rings: 2, flare: 0, ink: ok(0.8, 0.1, 240) }) + bstar(c, 104, 100, 7, [0, 90]); },
+  // Mira: a red giant racing on, trailing a tail thirteen light years long; the tail ruled in hairlines, the bow an arc ahead.
+  mira: c => { const r = rng(65), w = bw(c); let tail = ''; for (let i = 0; i < c.pick(3, 8, 14); i++) { const y0 = 56 + i * (16 / c.pick(3, 8, 14)), wob = (r() - 0.5) * 6; tail += strk(`M84 ${f(y0)}C60 ${f(y0 + wob)} 34 ${f(y0 - wob)} 6 ${f(y0 + wob * 1.5)}`, i % 3 ? BG1 : BW, i % 3 ? w.hair : w.line); }
+    return tail + strk('M100 40Q118 64 100 88', BW, w.bold) + strk('M106 44Q120 64 106 84', BG1, w.hair) + bsun(c, { cx: 92, cy: 64, R: 14, rings: 1, flare: 0, ink: ok(0.62, 0.19, 30) }); },
   // Fomalhaut: a young white star off-centre in a wide, sharp-edged ring of dust; the ring a hatched band with a hard inner edge.
   fomalhaut: c => { const w = bw(c); return bframe(c) + `<g transform="translate(66 62) rotate(-22)"><path fill-rule="evenodd" d="M-52 0A52 21 0 1 1 52 0A52 21 0 1 1 -52 0ZM-44 0A44 16.5 0 1 0 44 0A44 16.5 0 1 0 -44 0Z" fill="${hatch(c, c.pick(3, 2.2, 1.8), 68)}"/><ellipse rx="44" ry="16.5" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}"/><ellipse rx="52" ry="21" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}"/></g>` + bstar(c, 58, 66, 16, [0, 90]); },
   // S5-HVS1: flung from the galaxy's centre; the star a flat diamond, its wake a hatched wedge, speed lines ruled behind.

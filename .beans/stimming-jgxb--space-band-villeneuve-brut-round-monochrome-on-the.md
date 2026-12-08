@@ -53,5 +53,6 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 ## Own colours (Tom, 2026-12-08: "do one in the full appropriate colour range you would use for any of these icons")
 
 - [x] ?tone: each brut drawing in three tones of its object's own colour from the toys' data (light, mid, dark of one hue); accents stay. On every sheet and the master sheet
-- [ ] Star Chart: 30 objects still to draw in brut; Deep Field: 6
+- [ ] Star Chart: 35 objects still to draw in brut after batch 2 (16 done, not 21); Deep Field: 6
 - [x] Corner ticks are sheet chrome only: a drawing draws them only when the sheet sets c.frame; an exported icon never has them (Tom, 2026-12-08)
+- [x] Star Chart batch 3: Arcturus, Polaris, Hubble V1, Rigel, Mira
