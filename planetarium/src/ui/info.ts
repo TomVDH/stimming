@@ -7,9 +7,9 @@ import type { CardStyle, FigureMark } from '../../../shared/catalog/types.js';
 import { TOY, stage } from '../setup.ts';
 import { CARD_ROWS, FACTS, type BodyKey } from '../facts.ts';
 import { WORLDS, isWorld } from '../world/bodies.ts';
-import { worldOrbit, moonOrbit } from './orbit.ts';
 import { orbitsOf } from '../world/moons.ts';
-import { farOrbit } from './farorbit.ts';
+import { starCss } from './farorbit.ts';
+import { farRuler, moonRuler, worldRuler } from './ruler.ts';
 import { symbolOf } from './symbols.ts';
 import { starOf } from '../world/far.ts';
 
@@ -20,12 +20,13 @@ const isStyle = (v: string): v is CardStyle => CARD_STYLES.some(s => s[0] === v)
 function orbitOf(id: string): FigureMark | null {
   // A far world shows its own star and orbit.
   const star = isWorld(id) ? starOf(id) : null;
-  if (star && isWorld(id)) return farOrbit(star, WORLDS[id].au, WORLDS[id].colour);
-  // A moon past the Moon shows its world's moons, this one lit.
+  if (star && isWorld(id)) return farRuler(WORLDS[id].au, WORLDS[id].colour, starCss(star));
+  // A moon past the Moon stands among its world's moons, the world at the centre.
   const orb = isWorld(id) ? orbitsOf(id) : null;
-  if (orb && isWorld(id)) return moonOrbit(orb.km, orb.lit, WORLDS[id].colour);
+  const parent = isWorld(id) ? WORLDS[id].parent : undefined;
+  if (orb && isWorld(id)) return moonRuler(orb.km, orb.lit, WORLDS[id].colour, parent ? WORLDS[parent].colour : '#fff');
   // The Moon is a world too, so its check comes first.
-  return id === 'moon' ? moonOrbit([384400], 0, FACTS.moon.colour ?? '#fff') : isWorld(id) ? worldOrbit(id, WORLDS[id].au, WORLDS[id].colour) : null;
+  return id === 'moon' ? moonRuler([384400], 0, FACTS.moon.colour ?? '#fff', WORLDS.earth.colour) : isWorld(id) ? worldRuler(WORLDS[id].au, WORLDS[id].colour) : null;
 }
 
 export function makeInfo(o: { style: () => string; shade: () => boolean; cover: () => { top: number; bottom: number } }) {
@@ -34,13 +35,12 @@ export function makeInfo(o: { style: () => string; shade: () => boolean; cover: 
   const figure = (id: string, S: number) => {
     const f = orbitOf(id);
     if (!f) return null;
-    f.node.setAttribute('width', String(S)); f.node.setAttribute('height', String(S));
     f.node.setAttribute('role', 'img');
     if (f.label) f.node.setAttribute('aria-label', f.label);
     return f.node;
   };
   // Nothing stands above the article's title (Tom, 2026-12-08: 'nothing above the title of the article card').
-  const card = makeCard({ stage, rows: CARD_ROWS, place: 'slash', compare: { glyph: '⊕', name: 'Earth' }, compareRow: 'radius', figure, shade: o.shade, symbol: symbolOf });
+  const card = makeCard({ stage, rows: CARD_ROWS, place: 'slash', compare: { glyph: '⊕', name: 'Earth' }, compareRow: 'radius', figure, figureRow: 'distance', sizeAt: 'rows', shade: o.shade, symbol: symbolOf });
   const article = makeArticle({ stage, toy: 'Planetarium', place: 'slash', shade: o.shade, base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
   const clock = makeClock({ frame, cover: o.cover });
   const style = (): CardStyle => { const s = o.style(); return isStyle(s) ? s : 'intro'; };

@@ -35,6 +35,14 @@
 @media (prefers-reduced-motion: reduce) { .stage--planetarium canvas { transition: none; } }
 /* The tray icon: three flat tones in the world's own colour. */
 .sgt-tray .pl-glyph { color: color-mix(in oklch, var(--c), white 25%); }
+/* The bar's world drawing stands above the flash box, so hover never turns it negative (Tom, 2026-12-08). */
+.sg-btn .pl-bar-glyph { position: relative; z-index: 2; }
+/* The tilted orrery under the card's Distance row. */
+.cat-card .pl-ruler { overflow: visible; }
+.cat-card :is(.pl-ruler-tick, .pl-ruler-ghost, .pl-ruler-lit) { fill: none; }
+.cat-card .pl-ruler-tick { stroke: oklch(1 0 0 / 0.22); stroke-width: 0.8; }
+.cat-card .pl-ruler-ghost { stroke: oklch(1 0 0 / 0.3); stroke-width: 0.8; stroke-dasharray: 2 2; }
+.cat-card .pl-ruler-lit { stroke-width: 1.5; }
 /* A tray tile's picture rests in black and white; on hover the flash opens from the centre in three frames as a white
    silhouette, holds, then lets go to the drawing's own colours, as the tray's flash does (Tom, 2026-12-08). The pick holds colour. */
 .pl-duo { position: relative; display: block; }
