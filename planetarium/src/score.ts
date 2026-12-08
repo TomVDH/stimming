@@ -1,3 +1,5 @@
+import type { Mode } from './theory.ts';
+
 // The Planetarium's own score engine: up to five chords per world, played by clean instruments.
 // Tom (2026-12-08): 'the warbles and saw ... needs to go away -- they are too similar to star choir'.
 // No saw wave, no vibrato, no pitch drift, no chorus. A filter may open on each chord; a lead may glide.
@@ -15,7 +17,7 @@ export interface Chord { name: string; beats: number; pad: number[]; bass: numbe
 export interface Score {
   // Beats a minute, four beats a bar; mode: how the lab reads its numerals.
   bpm: number;
-  mode?: 'major' | 'minor';
+  mode?: Mode;
   chords: Chord[];
   pad: { tone: PadTone; level: number; attack: number; release: number; bright: number; swell: number; width: number };
   bass: { level: number };

@@ -126,8 +126,8 @@ small.help { display: block; color: var(--mute); font-size: 11.5px; line-height:
       <p class="intro">A song is up to five chords and eight bars, and it loops. Each chord is named by a Roman numeral: the step of the scale it is built on. Capitals are major and sound bright; small letters are minor and sound dark; ° is diminished and sounds tense. Each chord's notes are chosen near the last chord's, so the music moves smoothly.</p>
       <div class="songtop">
         <label>Key <select id="key"></select><small class="help">The home note. Everything moves with it.</small></label>
-        <label>Mode <select id="mode"></select><small class="help">Which scale the numerals count on.</small></label>
-        <label>Tempo <input type="range" id="bpm" min="30" max="140" step="1"><small class="help" id="bpmNote"></small></label>
+        <label>Mode <select id="mode"></select><small class="help">The scale the chords are built from; each has its own mood. A change revoices every chord.</small></label>
+        <label>Pace <select id="pace" title="Musicians name a tempo with an Italian word. Pick one, then fine-tune with the slider."></select><input type="range" id="bpm" min="30" max="160" step="1" title="The tempo in beats a minute."><small class="help" id="bpmNote"></small></label>
       </div>
       <div class="bars" id="bars"></div>
       <div class="barnums">${'<span>1</span>'}</div>
@@ -161,7 +161,7 @@ small.help { display: block; color: var(--mute); font-size: 11.5px; line-height:
 </div>
 
 <script type="module">
-import { SCORE, SCORE_NORM, REF, hzOf, noteNames, singOf, mixOf, STOPS, score, MAX_CHORDS, MAX_BEATS, PAD_TONES, LEAD_TONES, ARP_TONES, ARP_PATTERNS, ARP_SPEEDS, MODES, COLOURS, NUMERALS, voice, nameOf, solfa, readNotes, LIST } from './dist/lab.js';
+import { SCORE, SCORE_NORM, REF, hzOf, noteNames, singOf, mixOf, STOPS, score, MAX_CHORDS, MAX_BEATS, PAD_TONES, LEAD_TONES, ARP_TONES, ARP_PATTERNS, ARP_SPEEDS, MODES, COLOURS, NUMERALS, PACES, voice, nameOf, solfa, readNotes, LIST } from './dist/lab.js';
 
 const $ = id => document.getElementById(id);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -207,7 +207,11 @@ for (const n of noteNames()) $('key').add(new Option(nice(n), n));
 for (const [m, t] of Object.entries(MODES)) $('mode').add(new Option(t, m));
 $('key').onchange = () => change(v => { v.key = $('key').value; });
 $('mode').onchange = () => change(v => { v.s.mode = $('mode').value; revoice(v); });
-$('bpm').oninput = () => { $('bpmNote').textContent = bpmNote(+$('bpm').value); };
+// The pace: the tempo marking nearest the tempo; picking one sets the tempo.
+for (const [b, t] of PACES) $('pace').add(new Option(`${t} (${b})`, b));
+const paceOf = b => PACES.reduce((a, p) => Math.abs(p[0] - b) < Math.abs(a[0] - b) ? p : a)[0];
+$('pace').onchange = () => change(v => { v.s.bpm = +$('pace').value; });
+$('bpm').oninput = () => { $('bpmNote').textContent = bpmNote(+$('bpm').value); $('pace').value = paceOf(+$('bpm').value); };
 $('bpm').onchange = () => change(v => { v.s.bpm = +$('bpm').value; });
 const bpmNote = b => `${b} beats a minute: a bar of four beats lasts ${(240 / b).toFixed(1)} s`;
 document.querySelector('.barnums').innerHTML = Array.from({ length: 8 }, (_, i) => `<span>Bar ${i + 1}</span>`).join('');
@@ -226,6 +230,7 @@ function drawSong(v) {
   $('key').value = v.key;
   $('mode').value = v.s.mode || 'major';
   $('bpm').value = v.s.bpm;
+  $('pace').value = paceOf(v.s.bpm);
   $('bpmNote').textContent = bpmNote(v.s.bpm);
   // The bar timeline: each chord a block as wide as its beats; the rest of the eight bars hatched.
   const bars = $('bars');

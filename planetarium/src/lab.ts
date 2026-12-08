@@ -3,10 +3,10 @@ import { WORLDS, type WorldId } from './world/bodies.ts';
 import { SCORE, SCORE_NORM, REF, hzOf, noteNames, singOf } from './voices.ts';
 import { mixOf, STOPS } from './sound.ts';
 import { score, MAX_CHORDS, MAX_BEATS, PAD_TONES, LEAD_TONES, ARP_TONES, ARP_PATTERNS, ARP_SPEEDS } from './score.ts';
-import { MODES, COLOURS, NUMERALS, voice, nameOf, solfa, readNotes } from './theory.ts';
+import { MODES, COLOURS, NUMERALS, PACES, voice, nameOf, solfa, readNotes } from './theory.ts';
 
 export { SCORE, SCORE_NORM, REF, hzOf, noteNames, singOf, mixOf, STOPS, score, MAX_CHORDS, MAX_BEATS, PAD_TONES, LEAD_TONES, ARP_TONES, ARP_PATTERNS, ARP_SPEEDS };
-export { MODES, COLOURS, NUMERALS, voice, nameOf, solfa, readNotes };
+export { MODES, COLOURS, NUMERALS, PACES, voice, nameOf, solfa, readNotes };
 // Every world in the tray's order, each world then its moons; `score` marks the revamped ones.
 const all = Object.values(WORLDS);
 export const LIST = all.filter(w => !w.parent).flatMap(w => [w, ...all.filter(m => m.parent === w.id)])

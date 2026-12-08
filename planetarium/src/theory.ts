@@ -1,16 +1,30 @@
 // Music theory for the score and its lab: Roman numerals to chords, smooth voicing, solfège.
 // Notes are semitones over the key throughout: 0 is the key note, 12 an octave up.
 
-export type Mode = 'major' | 'minor';
+export type Mode = 'major' | 'minor' | 'dorian' | 'phrygian' | 'lydian' | 'mixolydian';
 export type Colour = 'triad' | '7' | 'add9' | 'sus2' | 'sus4' | '5';
-export const MODES: Record<Mode, string> = { major: 'Major: bright, settled', minor: 'Minor: dark, longing' };
+// The four church modes came with Tom (2026-12-08: 'i'd like 4 more modes to pick from').
+export const MODES: Record<Mode, string> = {
+  major: 'Major: bright, settled', minor: 'Minor: dark, longing',
+  dorian: 'Dorian: minor with a hopeful lift', phrygian: 'Phrygian: dark, ancient, Spanish',
+  lydian: 'Lydian: dreamy, weightless, film wonder', mixolydian: 'Mixolydian: major with a heroic, bluesy edge',
+};
 export const COLOURS: Record<Colour, string> = { triad: 'Plain (three notes)', '7': 'Seventh (soft, jazzy)', add9: 'Add 9 (open, shimmering)', sus2: 'Sus 2 (floating, no third)', sus4: 'Sus 4 (waiting to resolve)', '5': 'Power (root and fifth)' };
 // The chords a learner reaches for first in each mode; the borrowed ones come after.
 export const NUMERALS: Record<Mode, string[]> = {
   major: ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', '♭VII', '♭VI', 'iv'],
   minor: ['i', 'ii°', 'III', 'iv', 'v', 'V', 'VI', 'VII', '♭II'],
+  dorian: ['i', 'ii', 'III', 'IV', 'v', 'vi°', 'VII', 'V'],
+  phrygian: ['i', 'II', 'III', 'iv', 'v°', 'VI', 'vii'],
+  lydian: ['I', 'II', 'iii', '#iv°', 'V', 'vi', 'vii'],
+  mixolydian: ['I', 'ii', 'iii°', 'IV', 'v', 'vi', 'VII', 'V'],
 };
-const SCALE: Record<Mode, number[]> = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
+const SCALE: Record<Mode, number[]> = {
+  major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10],
+  dorian: [0, 2, 3, 5, 7, 9, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], lydian: [0, 2, 4, 6, 7, 9, 11], mixolydian: [0, 2, 4, 5, 7, 9, 10],
+};
+// Tempo markings, slow to fast, with what each feels like.
+export const PACES: [number, string][] = [[40, 'Grave: very slow, solemn'], [50, 'Largo: slow and broad'], [60, 'Adagio: slow, at ease'], [76, 'Andante: a walking pace'], [96, 'Moderato: moderate'], [120, 'Allegro: quick and bright'], [144, 'Presto: very fast']];
 const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii'];
 
 // A numeral's root over the key, and its quality: capitals are major, small letters minor, ° diminished.
