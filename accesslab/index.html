@@ -34,6 +34,17 @@
   <nav class="list" id="links" aria-label="Pages"></nav>
   <button class="w" type="button" data-x="all">Export all YAML</button>
 </div>
+<div class="pop keys" id="keys" popover>
+  <h2 class="hd">Keys</h2>
+  <div class="list">
+    <div class="row"><span class="kk"><kbd>←</kbd><kbd>→</kbd></span><span class="ds">Previous / next toy</span></div>
+    <div class="row"><span class="kk"><kbd>/</kbd></span><span class="ds">Find a toy (open the picker)</span></div>
+    <div class="row"><span class="kk"><kbd>Alt</kbd><kbd>J</kbd><kbd>Alt</kbd><kbd>K</kbd></span><span class="ds">Next / previous toy (Feedback)</span></div>
+    <div class="row"><span class="kk"><kbd>?</kbd></span><span class="ds">Show this keys sheet</span></div>
+    <div class="row"><span class="kk"><kbd>Esc</kbd></span><span class="ds">Close open popovers</span></div>
+  </div>
+  <p class="note">No key fires inside a text field.</p>
+</div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script type="module">
 import { injectSprite } from './glyphs.js';

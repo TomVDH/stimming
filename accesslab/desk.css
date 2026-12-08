@@ -118,6 +118,16 @@ body > main > * { min-width: 0; }
 .pop.more:popover-open { display: grid; justify-items: start; }
 .more .list { display: grid; justify-items: start; font: 800 var(--fs-control)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; margin-left: -11px; }
 .more > .w { margin-left: -11px; border-top: 1px solid var(--line); font: 800 var(--fs-control)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
+/* The keys sheet: ? opens it, lists every desk shortcut. */
+.pop.keys { inset: 56px clamp(16px, 2.5vw, 48px) auto auto; width: min(460px, calc(100vw - 32px)); display: none; gap: 0; }
+.pop.keys:popover-open { display: grid; }
+.pop.keys .hd { margin: 0 0 12px; font: 800 var(--fs-title)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
+.pop.keys .list { display: grid; gap: 8px; }
+.pop.keys .row { display: grid; grid-template-columns: 136px 1fr; align-items: center; gap: 14px; }
+.pop.keys .kk { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.pop.keys kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: var(--h-key); padding: 0 7px; border: 1px solid var(--line); border-radius: var(--r-key); background: var(--well); color: var(--fg); font: 700 var(--fs-label)/1 var(--sans); text-transform: uppercase; }
+.pop.keys .ds { color: var(--muted); font: 500 var(--fs-control)/1.4 var(--sans); }
+.pop.keys .note { margin: 12px 0 0; font: 500 var(--fs-tag)/1.4 var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: var(--track-label); }
 .find { width: 100%; height: var(--h-control); padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-slab); background: var(--well); color: var(--fg); font: 400 var(--fs-body)/1 var(--sans); }
 .find:focus-visible { outline: none; border-color: var(--focus); }
 

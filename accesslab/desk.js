@@ -126,6 +126,7 @@ await Promise.all(panels.map(p => p.setup?.(desk)));
 /* ---------- chrome ---------- */
 const find = /** @type {HTMLInputElement} */ ($('find'));
 const picker = $('picker');
+const keys = $('keys');
 document.title = config.title;
 $('links').innerHTML = config.links.map(([l, h]) => `<a class="w" href="${h}">${l}${h.startsWith('../') ? ' ↗' : ''}</a>`).join('');
 
@@ -255,11 +256,13 @@ document.addEventListener('click', e => {
     $('more').hidePopover();
   }
 });
-// Arrow keys step items when no field has focus; / opens the picker.
+// Arrow keys step items when no field has focus; / opens the picker; ? shows the keys sheet.
 addEventListener('keydown', e => {
   const t = /** @type {HTMLElement} */ (e.target);
   if (t.closest('input, textarea, select, .picker') || document.body.classList.contains('is-full')) return;
   if (e.key === '/') { e.preventDefault(); picker.showPopover(); return; }
+  if (e.key === '/') { e.preventDefault(); picker.showPopover(); return; }
+  if (e.key === '?' || (e.code === 'Slash' && e.shiftKey)) { e.preventDefault(); keys.togglePopover(); return; }
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const i = items.indexOf(desk.item); desk.go(items[(i + (e.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length].id); }
 });
 draw();
