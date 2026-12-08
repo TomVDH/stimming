@@ -9,7 +9,7 @@ tags:
     - lane:claude
     - cheap:ui
 created_at: 2026-12-08T08:12:58Z
-updated_at: 2026-12-08T08:22:52Z
+updated_at: 2026-12-08T08:27:39Z
 parent: stimming-4axw
 ---
 
@@ -23,4 +23,16 @@ Tom: "yes" (build the card).
 - [x] fxlab/jetbench.js: Jet hover's bench, stage 5, on shared/jet.js; board and floor twice the size, so a square view stays covered
 - [x] Card: Motion pick; Jet, Shape, Flame, Heat haze, Soot knobs with units and tips; Backdrop, Grid, Soot rows; drag moves the jet
 - [x] Show heat left out: it paints nothing in Jet hover's bench either
+- [ ] Tom looks
+
+
+## 2026-12-08, the jet's chosen values
+
+Tom: "bring in the chosen values of the jet into the fx lab -- close out after".
+
+- [x] Knobs are Jet hover's Dev rows for the exhaust, with its ids, ranges and Tom's values for the jet (TUNE0, 2026-12-06); Throttle 45%, the hover
+- [x] The toy's recipe: exhaust gas setup, applyTune, the frame's drive, heat and diamonds, the post chain (no grade)
+- [x] Show heat back: it reads the heat sum (green) as the toy does; the bench read the shimmer sum
+- [x] Left out: sky, sun, pad gas, first plume, grade, Look rows
+- Note for Jet hover's chat: docs/toys/jethover.md, Soot, still lists the jet's defaults before e3ba7b18 (Length 7.5 m, Nozzle radius 0.66, Spread 0.15); the code has 3 m, 0.53, 0.
 - [ ] Tom looks

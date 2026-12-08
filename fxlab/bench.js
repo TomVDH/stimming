@@ -37,6 +37,9 @@ const PF_N = 4000;
 // The Camera card's rows that belong to one medium.
 const FILM_ONLY = new Set(['grain', 'halation', 'weave', 'flicker']), SENSOR_ONLY = new Set(['noise', 'roll', 'smear']);
 
+// The Jet exhaust card's rows that only soot uses.
+const JET_SOOT = new Set(['sAmount', 'sDark', 'sLife', 'sSpeed', 'sLit', 'sGlow']);
+
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
@@ -179,43 +182,58 @@ export const BENCH = {
     ['steps', 'March steps', 8, 48, 1, 22],
   ] },
   // Jet hover's exhaust on a WebGPU canvas (Tom, 2026-12-08: "can the jet hover be brought in the shared fx"):
-  // fxlab/jetbench.js draws it, after Jet hover's exhaust bench. Defaults are the look Tom approved on 2026-11-30.
-  // Motion is the pick; Backdrop, Resolution, Soot and Show heat are buttons on the card's rows.
+  // fxlab/jetbench.js draws it. The knobs are Jet hover's Dev rows for the exhaust, with the toy's ids, ranges
+  // and Tom's chosen values for the jet as defaults (2026-12-06, "new defaults for jet"; 2026-12-08: "bring in the chosen values of the jet").
+  // Motion is the pick (Fast is the toy's); Backdrop, Grid, Soot and Show heat are buttons on the card's rows.
   jet: { name: 'Jet exhaust', file: 'jet.js', gpu: true, callLabel: 'Motion',
     calls: [['fast', 'Fast'], ['slow', 'Slow'], ['steady', 'Steady']],
-    hide: (k, v) => !v.soot && k.startsWith('s') && k !== 'spread' && k !== 'speed',
-    units: { thr: [100, '%', 0], len: [1, ' m', 1], r0: [1, ' m', 2], spread: [1, ' m/m', 3], feather: [100, '%', 0], bright: [1, '×', 2], dia: [1, '×', 2],
-      turb: [1, '×', 2], speed: [1, '×', 2], bend: [1, '×', 2], flicker: [1, '×', 2], sAmount: [1, '×', 2], sDark: [1, '×', 2], sLife: [1, ' s', 2], sSpeed: [1, '×', 2], sLit: [1, '×', 2] },
+    hide: (k, v) => !v.soot && JET_SOOT.has(k),
+    units: { thr: [100, '%', 0], len: [1, ' m', 1], r0: [1, ' m', 2], spread: [1, ' m/m', 3], feather: [100, '%', 0], sLife: [1, ' s', 2] },
     tips: {
-      call: 'How the flame moves: Fast is a hard jet, Slow rolls in big eddies, Steady barely stirs.',
-      thr: 'Engine power. The engine spools up in about 0.4 s and down in about 0.8 s.',
+      call: 'How the gas stirs: Fast is the toy\'s, Slow rolls in big eddies, Steady barely stirs.',
+      thr: 'Engine power. 45% is the toy\'s hover. The engine spools up in about 0.4 s and down in about 0.8 s.',
       len: 'How far the jet drives the gas before it runs free.',
       r0: 'The nozzle\'s radius: the width of the hot core.',
       spread: 'How fast the jet widens, in metres per metre down it.',
       feather: 'How softly the flame ends: long fades early, short holds, then cuts.',
       bright: 'The flame\'s glow.',
-      dia: 'Shock diamonds: bright cells on the jet\'s axis, where the exhaust leaves faster than sound. More throttle spaces them wider.',
+      heat: 'Heat fed into the jet\'s core: a hotter, longer flame.',
+      speed: 'How fast the gas leaves the nozzle. Past 40 m/s it is held, or the gas breaks into puffs.',
       turb: 'How much the gas stirs.',
-      speed: 'How fast the gas leaves the nozzle. Past 24 m/s it is held, or the gas breaks into puffs.',
-      bend: 'Heat haze: how far the hot air bends the board behind it.',
-      flicker: 'How fast the haze shimmers.',
+      dia: 'Shock diamonds: bright cells on the jet\'s axis, where the exhaust leaves faster than sound. More throttle spaces them wider.',
       sAmount: 'Soot made in the jet: the flame cools to it on the way down.',
-      sDark: 'How much the soot darkens what lies behind it.',
+      sDark: 'From pale steam to black soot; darker soot also hides more of what lies behind it.',
       sLife: 'About how long soot lasts before it thins away.',
-      sSpeed: 'The soot\'s own clock: under 1 it rolls slower, over 1 faster.',
-      sLit: 'How much the flame lights its own soot.',
+      sSpeed: 'The gas\'s own clock: under 1 it rolls slower, over 1 faster.',
+      sLit: 'How much the lamp under the nozzle lights the soot.',
+      sGlow: 'How much young, hot gas glows.',
+      gasK: 'How bright the gas draws over the scene.',
+      gasBlur: 'Softens the gas, which draws at half size.',
+      occK: 'How much smoke dims what lies behind it.',
+      heatK: 'How much the jet\'s heat makes the air shimmer.',
+      bendK: 'How far the shimmer bends what lies behind it.',
+      capK: 'The most it may bend, so a long path through hot gas never tears the picture.',
+      heatBlur: 'Softens the shimmer. Under 0.5 it turns to grain.',
+      hFlow: 'How fast the shimmer rides the gas. 0: it stands still and only flickers.',
+      shimSize: 'The size of the shimmer\'s cells.',
+      flute: 'Ribs in the hot core: it bends like fluted glass.',
+      fluteW: 'How wide each rib is.',
+      fluteLen: 'How far down the jet the ribs reach.',
     },
-    groupTips: { Jet: 'The engine.', Shape: 'The jet\'s shape.', Flame: 'How the flame looks and moves.', 'Heat haze': 'Hot air bends the light through it.', Soot: 'The smoke the flame leaves.' },
-    callTips: { fast: 'A hard jet: small, quick eddies.', slow: 'Big, slow rolls.', steady: 'Barely stirs.' },
-    groups: [['Jet', 'thr'], ['Shape', 'len'], ['Flame', 'bright'], ['Heat haze', 'bend'], ['Soot', 'sAmount']], knobs: [
-    ['thr', 'Throttle', 0, 1, 0.01, 1],
-    ['len', 'Length', 1, 10, 0.1, 3.8], ['r0', 'Nozzle radius', 0.15, 0.8, 0.01, 0.8],
-    ['spread', 'Spread', 0, 0.3, 0.005, 0], ['feather', 'Tail feather', 0, 1, 0.01, 0.45],
-    ['bright', 'Brightness', 0, 3, 0.05, 1], ['dia', 'Diamonds', 0, 5, 0.05, 5],
-    ['turb', 'Turbulence', 0, 2, 0.05, 0.5], ['speed', 'Flow speed', 0, 3, 0.05, 3],
-    ['bend', 'Bend strength', 0, 3, 0.05, 1], ['flicker', 'Flicker', 0, 3, 0.05, 1],
-    ['sAmount', 'Amount', 0, 3, 0.05, 2.45], ['sDark', 'Darkness', 0, 3, 0.05, 1], ['sLife', 'Lifetime', 0.2, 4, 0.05, 1.5],
-    ['sSpeed', 'Speed', 0.2, 2, 0.05, 1], ['sLit', 'Light', 0, 3, 0.05, 1],
+    groupTips: { Jet: 'The engine.', Shape: 'The jet\'s shape.', Flame: 'How the flame looks and moves.', Soot: 'The smoke the flame leaves.', Gas: 'How the gas draws over the scene.', 'Heat haze': 'Hot air bends the light through it.' },
+    callTips: { fast: 'The toy\'s: small, quick eddies.', slow: 'Big, slow rolls.', steady: 'Barely stirs.' },
+    groups: [['Jet', 'thr'], ['Shape', 'len'], ['Flame', 'bright'], ['Soot', 'sAmount'], ['Gas', 'gasK'], ['Heat haze', 'heatK']], knobs: [
+    ['thr', 'Throttle', 0, 1, 0.01, 0.45],
+    ['len', 'Length', 0.5, 10, 0.1, 3], ['r0', 'Nozzle radius', 0.1, 1, 0.01, 0.53],
+    ['spread', 'Spread', 0, 0.5, 0.005, 0], ['feather', 'Tail feather', 0, 1, 0.01, 1],
+    ['bright', 'Brightness', 0, 10, 0.05, 1], ['heat', 'Heat', 0, 10, 0.05, 1], ['speed', 'Flow speed', 0, 6, 0.05, 6],
+    ['turb', 'Turbulence', 0, 6, 0.05, 0.5], ['dia', 'Diamonds', 0, 20, 0.05, 5],
+    ['sAmount', 'Amount', 0, 10, 0.05, 1.4], ['sDark', 'Darkness', 0, 4, 0.01, 0.4], ['sLife', 'Lifetime', 0.1, 10, 0.05, 4.2],
+    ['sSpeed', 'Speed', 0.1, 4, 0.05, 1.45], ['sLit', 'Lamp light', 0, 10, 0.05, 1], ['sGlow', 'Hot glow', 0, 10, 0.05, 4.3],
+    ['gasK', 'Brightness', 0, 6, 0.05, 1], ['gasBlur', 'Smoothing', 0, 8, 0.05, 1], ['occK', 'Smoke dimming', 0, 10, 0.05, 1],
+    ['heatK', 'Heat to shimmer', 0, 10, 0.05, 5.65], ['bendK', 'Bend strength', 0, 12, 0.05, 2.75], ['capK', 'Bend limit', 0.1, 20, 0.05, 20],
+    ['heatBlur', 'Smoothing', 0.5, 8, 0.05, 0.9], ['hFlow', 'Speed', 0, 3, 0.05, 1], ['shimSize', 'Flicker size', 0.1, 10, 0.05, 0.1],
+    ['flute', 'Ribs', 0, 5, 0.05, 3.2], ['fluteW', 'Rib width', 0.3, 4, 0.05, 1], ['fluteLen', 'Rib length', 0.1, 1, 0.05, 0.65],
   ] },
   // Rain on a pane over the Daytime test scene; anim gives it the Play clock.
   // The knobs are the roots; a toy's call drives them through DEV_WIRES.
