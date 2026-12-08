@@ -25,7 +25,7 @@ function orbitOf(id: string): FigureMark | null {
   const orb = isWorld(id) ? orbitsOf(id) : null;
   if (orb && isWorld(id)) return moonOrbit(orb.km, orb.lit, WORLDS[id].colour);
   // The Moon is a world too, so its check comes first.
-  return id === 'moon' ? moonOrbit([384400], 0, FACTS.moon.colour ?? '#fff') : isWorld(id) ? worldOrbit(WORLDS[id].au, WORLDS[id].colour) : null;
+  return id === 'moon' ? moonOrbit([384400], 0, FACTS.moon.colour ?? '#fff') : isWorld(id) ? worldOrbit(id, WORLDS[id].au, WORLDS[id].colour) : null;
 }
 
 export function makeInfo(o: { style: () => string; shade: () => boolean; cover: () => { top: number; bottom: number } }) {

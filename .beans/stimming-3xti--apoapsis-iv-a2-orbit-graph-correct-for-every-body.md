@@ -14,9 +14,9 @@ Files: ui/orbit.ts, ui/farorbit.ts, ui/info.ts (orbitOf), world/moons.ts (orbits
 Known: Pluto is not in PLANET_AU, so worldOrbit lights Mercury (lit falls back to 0) and 39.5 AU is off the scale. indexOf(au) needs an exact match with bodies.ts.
 Steps: audit every mainline world and moon (lit orbit, centre, label) against source; Pluto as a dashed dwarf orbit; match by id, not AU; each moon centred on its parent with the parent's major moons, not only built ones; optional: each body at its true angle (mean longitude, as syncPhases) instead of a fixed -36 degrees (Tom's yes, visible).
 
-- [ ] Audit table here
-- [ ] Fixes
-- [ ] tests/planetarium-orbit.test.mjs: lit orbit, centre, label per id
+- [x] Audit table (Kimi B report): all bodies correct but Pluto, which lit Mercury
+- [x] Fixes: Pluto dashed dwarf orbit on the scale; match by id; nearest AU fallback
+- [x] tests/planetarium-orbit.test.mjs: 27 pass
 - [ ] Tom checks three cards live
 - [ ] Committed and pushed
 
