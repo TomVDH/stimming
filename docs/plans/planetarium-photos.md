@@ -141,6 +141,15 @@ Tom, 2026-12-07: 'Let's start with Callisto now'. NASA images, letterboxed to 16
 | 60 | ★ `callisto.webp` | [Galileo, global colour, PIA03456](https://images.nasa.gov/details/PIA03456) | Public domain | NASA/JPL/DLR / Galileo, public domain | 740 × 753 | 0 |
 | 61 | `callisto-2.webp` | [Voyager 2, false colour, 7 Jul 1979, PIA00457](https://images.nasa.gov/details/PIA00457) | Public domain | NASA/JPL / Voyager 2, public domain | 800 × 800 | 3 |
 
+### Rhea
+
+Tom, 2026-12-07: 'Go' (the next Saturn moon after the Jovian four). NASA images; both are Cassini black and white, the second cropped round the disc, then letterboxed to 16:10.
+
+| # | Our file | Photo | Licence | Credit line | Source size | After |
+|---|---|---|---|---|---|---|
+| 62 | ★ `rhea.webp` | [Cassini, "Resplendent Rhea", 2006, PIA08307](https://images.nasa.gov/details/PIA08307) | Public domain | NASA/JPL/Space Science Institute / Cassini, public domain | 487 × 494 | 0 |
+| 63 | `rhea-2.webp` | [Cassini, "Rhea Day in the Sun", PIA17155](https://images.nasa.gov/details/PIA17155) | Public domain | NASA/JPL-Caltech/Space Science Institute / Cassini, public domain | 765 × 765 | 3 |
+
 ### Miranda
 
 | # | Our file | Photo (Commons) | Licence | Credit line | Commons size | After |

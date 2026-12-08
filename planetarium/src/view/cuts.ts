@@ -123,6 +123,13 @@ export const CUTS: Partial<Record<WorldId, (Cut | ProbeCut)[]>> = {
     // Voyager 1, 1979: Callisto small before Jupiter's clouds.
     { id: 'before', label: 'Before Jupiter', ref: 'jupiter', eye: [180, 2, 60], lens: 14, noon: [0, 165] },
   ],
+  rhea: [
+    // Saturn's frame holds Rhea's faces: azimuth is east longitude, 0 faces Saturn.
+    // Cassini, 2013 (PIA17155): the disc near full, the Sun behind the camera.
+    { id: 'portrait', label: 'Cassini portrait', ref: 'saturn', eye: [180, 5, 9], lens: 24, noon: [5, 180] },
+    // Cassini: Rhea small before Saturn, the rings edge on behind it.
+    { id: 'before', label: 'Before Saturn', ref: 'saturn', eye: [180, 0.8, 90], lens: 12, noon: [0, 165] },
+  ],
   jupiter: [
     // Voyager 1, 9 January 1979 (PIA01509): the intro's photo, held.
     { id: 'probe', label: 'Voyager 1', probe: true },

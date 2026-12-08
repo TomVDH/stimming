@@ -11,6 +11,7 @@
 // Europa: Wikipedia, December 2026; the radius, surface and air rows are its infobox's.
 // Ganymede: Wikipedia, December 2026; the radius, surface and air rows are its infobox's.
 // Callisto: Wikipedia, December 2026; the radius, surface and air rows are its infobox's.
+// Rhea: Wikipedia, December 2026; the radius, surface and air rows are its infobox's and text's.
 // Mars: Wikipedia, December 2026; the air and surface rows are its infobox's.
 // Mercury: Wikipedia and NASA, December 2026; the surface row is Wikipedia's infobox's.
 // Neptune: NASA and Wikipedia, December 2026; the plan session's checked rows.
@@ -19,7 +20,7 @@
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'ganymede' | 'callisto' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
+export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'ganymede' | 'callisto' | 'rhea' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -129,6 +130,13 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
       ['orbit', '16.69 d, one face to Jupiter'], ['surface', '−139 °C on average; the most cratered ground known'],
       ['air', 'a trace of carbon dioxide, 0.75 micropascals'], ['found', '1610, by Galileo Galilei']],
     wiki: 'https://en.wikipedia.org/wiki/Callisto_(moon)', colour: WORLDS.callisto.colour, compare: WORLDS.callisto.rKm / R_EARTH,
+  },
+  rhea: {
+    id: 'rhea', name: 'Rhea', type: 'moon of Saturn', place: 'Saturn V', latin: null,
+    rows: [['radius', '0.120 R⊕, 764 km'], ['mass', '0.0004 M⊕'], ['distance', '527,040 km from Saturn'],
+      ['orbit', '4.52 d, one face to Saturn'], ['surface', '−220 to −174 °C'],
+      ['air', 'a trace of oxygen and carbon dioxide'], ['found', '1672, by Giovanni Cassini']],
+    wiki: 'https://en.wikipedia.org/wiki/Rhea_(moon)', colour: WORLDS.rhea.colour, compare: WORLDS.rhea.rKm / R_EARTH,
   },
   kelt9b: {
     id: 'kelt9b', name: 'KELT-9b', type: 'ultra-hot Jupiter', place: 'round KELT-9', latin: null,
