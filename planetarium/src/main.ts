@@ -444,8 +444,16 @@ try {
   saturn.start(view.renderer);
   jupiter.start(view.renderer);
   earth?.flow.start(view.renderer);
-  // A resize clears the canvas, so the frame draws again at once.
-  new ResizeObserver(() => { view.resize(); rig.step(0, 0); view.render(); loop.request(); }).observe(stage);
+  // A resize rebuilds every render target, so the frames flash while a window is dragged.
+  // The last frame stretches under a blur until the size holds still for 200 ms, then draws once.
+  // Tom, 2026-12-07: 'pause/mask out with blur upon resize event'.
+  let sized = 0, settle = 0;
+  new ResizeObserver(() => {
+    if (!sized++) { view.resize(); rig.step(0, 0); view.render(); loop.request(); return; }
+    canvas.style.filter = 'blur(12px)'; loop.show(false);
+    clearTimeout(settle);
+    settle = window.setTimeout(() => { view.resize(); rig.step(0, 0); view.render(); loop.show(true); loop.request(); canvas.style.filter = ''; }, 200);
+  }).observe(stage);
   ui.onCover?.(() => { view.resize(); loop.request(); });
   whenVisible(stage, on => loop.show(on));
   onReducedChange(() => loop.wake());
