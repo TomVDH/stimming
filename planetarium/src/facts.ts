@@ -12,6 +12,7 @@
 // Ganymede: Wikipedia, December 2026; the radius, surface and air rows are its infobox's.
 // Callisto: Wikipedia, December 2026; the radius, surface and air rows are its infobox's.
 // Rhea: Wikipedia, December 2026; the radius, surface and air rows are its infobox's and text's.
+// Dione: Wikipedia, December 2026; the radius row is its infobox's, the air row its text's.
 // Mars: Wikipedia, December 2026; the air and surface rows are its infobox's.
 // Mercury: Wikipedia and NASA, December 2026; the surface row is Wikipedia's infobox's.
 // Neptune: NASA and Wikipedia, December 2026; the plan session's checked rows.
@@ -20,7 +21,7 @@
 import type { CatalogFact } from '../../shared/catalog/types.js';
 import { WORLDS } from './world/bodies.ts';
 
-export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'ganymede' | 'callisto' | 'rhea' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
+export type BodyKey = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'ganymede' | 'callisto' | 'rhea' | 'dione' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 const R_EARTH = WORLDS.earth.rKm;
 
@@ -137,6 +138,13 @@ export const FACTS: Record<BodyKey, CatalogFact> = {
       ['orbit', '4.52 d, one face to Saturn'], ['surface', '−220 to −174 °C'],
       ['air', 'a trace of oxygen and carbon dioxide'], ['found', '1672, by Giovanni Cassini']],
     wiki: 'https://en.wikipedia.org/wiki/Rhea_(moon)', colour: WORLDS.rhea.colour, compare: WORLDS.rhea.rKm / R_EARTH,
+  },
+  dione: {
+    id: 'dione', name: 'Dione', type: 'moon of Saturn', place: 'Saturn IV', latin: null,
+    rows: [['radius', '0.088 R⊕, 561 km'], ['mass', '0.0002 M⊕'], ['distance', '377,700 km from Saturn'],
+      ['orbit', '2.74 d, one face to Saturn'], ['surface', 'water ice, a bright leading face and a darker trailing one'],
+      ['air', 'a trace of oxygen ions'], ['found', '1684, by Giovanni Cassini']],
+    wiki: 'https://en.wikipedia.org/wiki/Dione_(moon)', colour: WORLDS.dione.colour, compare: WORLDS.dione.rKm / R_EARTH,
   },
   kelt9b: {
     id: 'kelt9b', name: 'KELT-9b', type: 'ultra-hot Jupiter', place: 'round KELT-9', latin: null,

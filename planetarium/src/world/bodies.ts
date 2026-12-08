@@ -5,7 +5,7 @@
 // Jupiter's radii are Wikipedia's: 71,488 km by 66,842 km.
 // Distances are the semi-major axes Wikipedia gives.
 
-export type WorldId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'ganymede' | 'callisto' | 'rhea' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
+export type WorldId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'ganymede' | 'callisto' | 'rhea' | 'dione' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 export interface World {
   id: WorldId;
@@ -71,6 +71,9 @@ export const WORLDS: Record<WorldId, World> = {
   // Rhea keeps one face to Saturn; its axis is Saturn's, within 0.35 degrees.
   // Its radii are 765.7, 763.6 and 762.9 km: the equator's mean stands here.
   rhea: { id: 'rhea', name: 'Rhea', group: 'Giants', colour: 'oklch(0.86 0.01 90)', rKm: 764.64, flat: 0.99767, tilt: 26.73, dayH: 108.437088, au: 9.583, parent: 'saturn' },
+  // Dione keeps one face to Saturn; its axis is Saturn's, within 0.03 degrees.
+  // Its radii are 563.5, 561.3 and 559.5 km: the equator's mean stands here.
+  dione: { id: 'dione', name: 'Dione', group: 'Giants', colour: 'oklch(0.88 0.01 90)', rKm: 562.365, flat: 0.99487, tilt: 26.73, dayH: 65.685984, au: 9.583, parent: 'saturn' },
   // Far worlds: the NASA Exoplanet Archive's composite table, December 2026.
   // A world locked to its star turns once a year; its tilt is taken as 0.
   kelt9b: { id: 'kelt9b', name: 'KELT-9b', group: 'Far worlds', colour: 'oklch(0.8 0.13 55)', rKm: 138409, flat: 1, tilt: 0, dayH: 35.547, au: 0.03368 },
@@ -85,7 +88,7 @@ export const ORDER: WorldId[] = ['mercury', 'venus', 'earth', 'mars', 'jupiter',
 export const isWorld = (v: string | null): v is WorldId => v !== null && v in WORLDS;
 
 // Each world's moons, in order out from it.
-export const MOONS: Partial<Record<WorldId, WorldId[]>> = { earth: ['moon'], mars: ['phobos'], jupiter: ['io', 'europa', 'ganymede', 'callisto'], saturn: ['rhea', 'titan'] };
+export const MOONS: Partial<Record<WorldId, WorldId[]>> = { earth: ['moon'], mars: ['phobos'], jupiter: ['io', 'europa', 'ganymede', 'callisto'], saturn: ['dione', 'rhea', 'titan'] };
 // The tray entry a body sits under: a moon's world, or itself.
 export const homeOf = (id: WorldId): WorldId => WORLDS[id].parent ?? id;
 

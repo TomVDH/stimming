@@ -34,8 +34,8 @@ export function turnWorldOf(globes: Record<WorldId, Globe>, focus: WorldId, sec:
 const B = new Quaternion(), M = new Matrix4(), X = new Vector3(), Y = new Vector3(), Z = new Vector3();
 
 // Moons that open with their world lit behind them: the spot taken to noon.
-// Phobos, Io, Europa, Ganymede, Callisto and Rhea: the far face, so the Sun stands behind the eye and lights the world.
-export const OPEN_LIT: Partial<Record<WorldId, [number, number]>> = { phobos: [0, 155], io: [0, 155], europa: [0, 155], ganymede: [0, 155], callisto: [0, 155], rhea: [0, 155] };
+// Phobos, Io, Europa, Ganymede, Callisto, Rhea and Dione: the far face, so the Sun stands behind the eye and lights the world.
+export const OPEN_LIT: Partial<Record<WorldId, [number, number]>> = { phobos: [0, 155], io: [0, 155], europa: [0, 155], ganymede: [0, 155], callisto: [0, 155], rhea: [0, 155], dione: [0, 155] };
 const L = new Vector3(), U = new Quaternion();
 
 // The clock's step that brings a locked moon's spot to noon, for a cut.

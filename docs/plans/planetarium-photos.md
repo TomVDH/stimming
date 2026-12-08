@@ -150,6 +150,15 @@ Tom, 2026-12-07: 'Go' (the next Saturn moon after the Jovian four). NASA images;
 | 62 | ★ `rhea.webp` | [Cassini, "Resplendent Rhea", 2006, PIA08307](https://images.nasa.gov/details/PIA08307) | Public domain | NASA/JPL/Space Science Institute / Cassini, public domain | 487 × 494 | 0 |
 | 63 | `rhea-2.webp` | [Cassini, "Rhea Day in the Sun", PIA17155](https://images.nasa.gov/details/PIA17155) | Public domain | NASA/JPL-Caltech/Space Science Institute / Cassini, public domain | 765 × 765 | 3 |
 
+### Dione
+
+Tom, 2026-12-07: 'Go' (the Saturn moons one by one). NASA images, Cassini black and white, letterboxed to 16:10.
+
+| # | Our file | Photo | Licence | Credit line | Source size | After |
+|---|---|---|---|---|---|---|
+| 64 | ★ `dione.webp` | [Cassini, "Recalling Voyager", 2010, PIA12729](https://images.nasa.gov/details/PIA12729) | Public domain | NASA/JPL/Space Science Institute / Cassini, public domain | 365 × 365 | 1 |
+| 65 | `dione-2.webp` | [Cassini, "Dione with Rings and Shadows", 2015, PIA17200](https://images.nasa.gov/details/PIA17200) | Public domain | NASA/JPL-Caltech/Space Science Institute / Cassini, public domain | 1024 × 1024 | 3 |
+
 ### Miranda
 
 | # | Our file | Photo (Commons) | Licence | Credit line | Commons size | After |

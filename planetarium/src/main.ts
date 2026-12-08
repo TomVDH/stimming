@@ -29,6 +29,7 @@ import { europaMaterial, loadEuropaMap } from './world/europa.ts';
 import { ganymedeMaterial, loadGanymedeMap } from './world/ganymede.ts';
 import { callistoMaterial, loadCallistoMap } from './world/callisto.ts';
 import { rheaMaterial, loadRheaMap } from './world/rhea.ts';
+import { dioneMaterial, loadDioneMap } from './world/dione.ts';
 import { OPEN_LIT, noonStepOf, placeMoonGlobes, rideOrbit, turnWorldOf } from './world/moonview.ts';
 import { makeSun } from './world/sun.ts';
 import { makeFar, starOf } from './world/far.ts';
@@ -72,6 +73,7 @@ try {
   const marsP = loadMarsMaps().catch(err => { console.warn('Planetarium: Mars maps', err); return null; });
   const mercuryP = loadMercuryMaps().catch(err => { console.warn('Planetarium: Mercury maps', err); return null; });
   const plutoP = loadPlutoMap().catch(err => { console.warn('Planetarium: Pluto map', err); return null; });
+  const dioneP = loadDioneMap().catch(err => { console.warn('Planetarium: Dione map', err); return null; });
   const rheaP = loadRheaMap().catch(err => { console.warn('Planetarium: Rhea map', err); return null; });
   const callistoP = loadCallistoMap().catch(err => { console.warn('Planetarium: Callisto map', err); return null; });
   const ganymedeP = loadGanymedeMap().catch(err => { console.warn('Planetarium: Ganymede map', err); return null; });
@@ -94,6 +96,8 @@ try {
   const callisto = callistoMap ? callistoMaterial(callistoMap, SUN) : null;
   const rheaMap = await rheaP;
   const rhea = rheaMap ? rheaMaterial(rheaMap, SUN) : null;
+  const dioneMap = await dioneP;
+  const dione = dioneMap ? dioneMaterial(dioneMap, SUN) : null;
   // Saturn's clouds need no maps: a fluid paints them.
   const saturn = makeSaturn(SUN, WORLDS.saturn);
   const uranus = makeUranus(Math.sign(WORLDS.uranus.dayH));
@@ -113,7 +117,7 @@ try {
   view.scene.add(turner);
   const globes = {} as Record<WorldId, Globe>;
   for (const id of Object.keys(WORLDS) as WorldId[]) {
-    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'mars' ? mars?.material : id === 'mercury' ? mercury?.material : id === 'titan' ? titan.material : id === 'phobos' ? phobos.material : id === 'io' ? io.material : id === 'europa' ? europa?.material : id === 'ganymede' ? ganymede?.material : id === 'callisto' ? callisto?.material : id === 'rhea' ? rhea?.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'uranus' ? uranus.material : id === 'neptune' ? neptune.material : id === 'pluto' ? pluto?.material : id === 'venus' ? venus.material : far.material(id));
+    globes[id] = makeGlobe(WORLDS[id], id === 'earth' ? earth?.material : id === 'moon' ? moon?.material : id === 'mars' ? mars?.material : id === 'mercury' ? mercury?.material : id === 'titan' ? titan.material : id === 'phobos' ? phobos.material : id === 'io' ? io.material : id === 'europa' ? europa?.material : id === 'ganymede' ? ganymede?.material : id === 'callisto' ? callisto?.material : id === 'rhea' ? rhea?.material : id === 'dione' ? dione?.material : id === 'jupiter' ? jupiter.material : id === 'saturn' ? saturn.material : id === 'uranus' ? uranus.material : id === 'neptune' ? neptune.material : id === 'pluto' ? pluto?.material : id === 'venus' ? venus.material : far.material(id));
     globes[id].group.visible = homeOf(id) === homeOf(state.world);
     turner.add(globes[id].group);
   }

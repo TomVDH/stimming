@@ -130,6 +130,13 @@ export const CUTS: Partial<Record<WorldId, (Cut | ProbeCut)[]>> = {
     // Cassini: Rhea small before Saturn, the rings edge on behind it.
     { id: 'before', label: 'Before Saturn', ref: 'saturn', eye: [180, 0.8, 90], lens: 12, noon: [0, 165] },
   ],
+  dione: [
+    // Saturn's frame holds Dione's faces: azimuth is east longitude, 0 faces Saturn.
+    // Cassini, 2010 (PIA12729): the trailing face, 270° W, the ice cliffs lit, the Sun behind the camera.
+    { id: 'portrait', label: 'Cassini portrait', ref: 'saturn', eye: [90, 0, 9], lens: 24, noon: [0, 90] },
+    // Cassini: Dione small before Saturn, the rings edge on behind it.
+    { id: 'before', label: 'Before Saturn', ref: 'saturn', eye: [180, 0.8, 90], lens: 12, noon: [0, 165] },
+  ],
   jupiter: [
     // Voyager 1, 9 January 1979 (PIA01509): the intro's photo, held.
     { id: 'probe', label: 'Voyager 1', probe: true },
