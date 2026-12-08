@@ -4,6 +4,7 @@ Workbench for series icons. `noindex`. The standard is in `docs/menu.md` (Series
 
 - `shots.html`: every shot, with a large stage and tilt, frame, line and Vistas colour knobs.
 - `round2.html`: round 2 (stimming-hbp7): each series' live shot, then Tom's kept ones from `round2.js`, plus drafts for the proposed series (`DRAFT_SERIES`; placeholder colours). The shots join `SHOTS` on that page only. Picks are multi-select; Tom's saved picks are in `round2-picks.json`, the page's default. The drawing helpers are in `round2-kit.js`.
+- `round3/`: round 3 (Tom, 2026-12-08: "develop up to 10 different icons for every rubric"): one file per series, new shots only, marked new on the sheet; `round3/check.mjs <key>` checks a file.
 - `archive/round2-cut.js`: the round-2 shots Tom did not keep. `round2.html` shows them last, under Archive, where they can still be picked.
 - `blocks.html`: single-block icons kept for later.
 - `places`, `systems`, `funk` and `iso` are rejected directions. Do not propose neutral geometric or line icon systems.

@@ -6,6 +6,7 @@
 import { SHOTS, shotIcon } from '../shared/series/shots.js';
 import { P, FIELD, SIL, sky, glow, dots, STARS, hl, gear, SUN, MOON } from './round2-kit.js';
 import { CUT } from './archive/round2-cut.js';
+import { ROUND3 } from './round3/index.js';
 
 export const DRAFT_SERIES = {
   workshop: { name: 'Workshop', color: 'oklch(0.76 0.12 55)' },
@@ -353,11 +354,15 @@ const ROUND = {
       <g transform="rotate(-14 54 44)"><ellipse cx="54" cy="47" rx="20" ry="6" fill="oklch(0.5 0.2 25)"/><ellipse cx="54" cy="44" rx="20" ry="6" fill="oklch(0.66 0.22 28)"/><ellipse cx="54" cy="43.4" rx="13" ry="3.6" fill="none" stroke="oklch(0.78 0.16 40)" stroke-width="1"/>${hl('M40 42Q46 39 54 38.6', 1.4, 0.7)}</g>`],
   ],};
 
-// The live pick stays first in each series; the kept shots follow it.
+// The live pick stays first in each series; the kept shots follow it, then
+// round 3's (marked new on the sheet).
 export const NEW = {};
+export const FRESH = {};
 for (const [key, list] of Object.entries({ ...ROUND, ...PROPOSED })) {
-  SHOTS[key] = [...(SHOTS[key] || []), ...list];
-  NEW[key] = list.map(([m]) => m);
+  const more = ROUND3[key] || [];
+  SHOTS[key] = [...(SHOTS[key] || []), ...list, ...more];
+  NEW[key] = [...list, ...more].map(([m]) => m);
+  FRESH[key] = more.map(([m]) => m);
 }
 // The archive, shown last on the sheet so Tom can pick from it again.
 export const ARCHIVED = {};
