@@ -25,16 +25,21 @@ main { box-sizing: border-box; width: 100%; max-width: 980px; margin: 0 auto; pa
 .cell .small { width: 40px; }
 .cell span { font: 500 10px/1.2 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); text-align: center; }
 .cell[data-live] span::after { content: " · live"; color: var(--c); }
+.archive { margin: 0; text-align: center; font: 800 clamp(22px, 3vw, 30px)/1 "B612", system-ui, sans-serif; color: var(--muted); border-top: 1px solid oklch(0.3 0.02 275); padding-top: clamp(28px, 5vw, 56px); }
+.archived { display: grid; gap: clamp(40px, 6vw, 72px); }
+/* Archived shots sit dimmed until picked. */
+.archived .cell:not([aria-pressed="true"]) svg { opacity: 0.55; }
+.archived .cell:hover svg { opacity: 1; }
 @media (max-width: 560px) { .row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 <body>
 <div class="top sg-ui">
-  <p>Round 2 (stimming-hbp7). Live shot first, then your kept ones; the unkept are archived. New proposed series have two each. Click to pick as many as you like; click again to drop one.</p>
+  <p>Round 2 (stimming-hbp7). Live shot first, then your kept ones; the unkept are in the Archive at the bottom, and can be picked there too. New proposed series have two each. Click to pick as many as you like; click again to drop one.</p>
   <button class="sg-btn" type="button" id="copy"><span>Copy picks</span></button>
 </div>
 <main id="sheet"></main>
 <script type="module">
-import { SHOTS, NEW, DRAFT_SERIES, shotIcon } from './round2.js';
+import { SHOTS, NEW, ARCHIVED, DRAFT_SERIES, shotIcon } from './round2.js';
 
 const KEY = 'stimming.serieslab.round2';
 const series = { ...await fetch('../series.json').then(r => r.json()), ...DRAFT_SERIES };
@@ -47,16 +52,19 @@ for (const k in picks) if (!Array.isArray(picks[k])) picks[k] = [picks[k]];
 const opt = c => ({ tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c });
 const sheet = document.getElementById('sheet');
 
-function draw() {
-  sheet.innerHTML = Object.keys(NEW).map(key => {
-    const s = series[key], live = s.icon && SHOTS[key].some(([m]) => m === s.icon) ? [s.icon] : [];
-    const draft = key in DRAFT_SERIES ? '<small>proposed</small>' : '';
-    const cells = [...live, ...NEW[key]].map(m => {
-      const svg = shotIcon(key, m, opt(s.color));
-      return `<button class="cell" type="button" data-key="${key}" data-m="${m}" ${m === s.icon ? 'data-live' : ''} aria-pressed="${(picks[key] || []).includes(m)}">${svg}${svg.replace('<svg', '<svg class="small"')}<span>${m}</span></button>`;
-    }).join('');
-    return `<section class="place" style="--c:${s.color}" aria-label="${s.name}"><h2>${s.name.replace('&', '&amp;')}${draft}</h2><div class="row">${cells}</div></section>`;
+// One series row: its live shot (on the main sheet), then the given shots.
+function section(key, names, withLive) {
+  const s = series[key], live = withLive && s.icon && SHOTS[key].some(([m]) => m === s.icon) ? [s.icon] : [];
+  const draft = key in DRAFT_SERIES ? '<small>proposed</small>' : '';
+  const cells = [...live, ...names].map(m => {
+    const svg = shotIcon(key, m, opt(s.color));
+    return `<button class="cell" type="button" data-key="${key}" data-m="${m}" ${m === s.icon ? 'data-live' : ''} aria-pressed="${(picks[key] || []).includes(m)}">${svg}${svg.replace('<svg', '<svg class="small"')}<span>${m}</span></button>`;
   }).join('');
+  return `<section class="place" style="--c:${s.color}" aria-label="${s.name}"><h2>${s.name.replace('&', '&amp;')}${draft}</h2><div class="row">${cells}</div></section>`;
+}
+function draw() {
+  sheet.innerHTML = Object.keys(NEW).map(key => section(key, NEW[key], true)).join('')
+    + `<h1 class="archive">Archive</h1><div class="archived">${Object.keys(ARCHIVED).map(key => section(key, ARCHIVED[key], false)).join('')}</div>`;
 }
 sheet.addEventListener('click', e => {
   const b = e.target.closest('.cell');
@@ -67,7 +75,7 @@ sheet.addEventListener('click', e => {
   draw();
 });
 document.getElementById('copy').addEventListener('click', async e => {
-  const all = Object.fromEntries(Object.keys(NEW).map(k => [k, picks[k] || []]));
+  const all = Object.fromEntries([...new Set([...Object.keys(NEW), ...Object.keys(ARCHIVED)])].map(k => [k, picks[k] || []]));
   try { await navigator.clipboard.writeText(JSON.stringify(all, null, 2)); e.currentTarget.querySelector('span').textContent = 'Copied'; } catch (err) {}
 });
 draw();

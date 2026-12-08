@@ -1,5 +1,5 @@
 // Round-2 series shots Tom did not keep (stimming-hbp7; Tom, 2026-12-08:
-// "archive the unchosen icons"). No page loads this file; it stays for reference.
+// "archive the unchosen icons"). round2.html shows them last, under Archive.
 import { P, FIELD, SIL, sky, glow, dots, STARS, hl, gear, SUN, MOON } from '../round2-kit.js';
 
 export const CUT = {

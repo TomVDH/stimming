@@ -5,6 +5,7 @@
 // live in DRAFT_SERIES; the colours are placeholders.
 import { SHOTS, shotIcon } from '../shared/series/shots.js';
 import { P, FIELD, SIL, sky, glow, dots, STARS, hl, gear, SUN, MOON } from './round2-kit.js';
+import { CUT } from './archive/round2-cut.js';
 
 export const DRAFT_SERIES = {
   workshop: { name: 'Workshop', color: 'oklch(0.76 0.12 55)' },
@@ -357,5 +358,11 @@ export const NEW = {};
 for (const [key, list] of Object.entries({ ...ROUND, ...PROPOSED })) {
   SHOTS[key] = [...(SHOTS[key] || []), ...list];
   NEW[key] = list.map(([m]) => m);
+}
+// The archive, shown last on the sheet so Tom can pick from it again.
+export const ARCHIVED = {};
+for (const [key, list] of Object.entries(CUT)) {
+  SHOTS[key] = [...(SHOTS[key] || []), ...list];
+  ARCHIVED[key] = list.map(([m]) => m);
 }
 export { SHOTS, shotIcon };
