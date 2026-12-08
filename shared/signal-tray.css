@@ -150,9 +150,6 @@
 .sgt-well { display: grid; place-items: center; width: 100%; height: var(--well); }
 .sgt-well > * { display: block; width: var(--s); height: var(--s); overflow: visible; transform-origin: 50% 50%; }
 .sgt-well > :is(img, canvas) { object-fit: contain; }
-/* The preview under the pointer or in focus floats and breathes, gently (Tom, 2026-11-24); the picked one holds still (Tom, 2026-12-08). */
-.sgt-tile:is(:hover, :focus-visible):not([aria-pressed="true"]) .sgt-well > * { animation: sgt-breathe 3.2s ease-in-out infinite alternate; }
-@keyframes sgt-breathe { from { transform: translateY(1px) scale(0.98); } to { transform: translateY(-2px) scale(1.05); } }
 
 /* The name: Iosevka caps with the bar's dark edge, on one line; a long name ends in an ellipsis, and the heading shows it whole. */
 .sgt-name { box-sizing: border-box; max-width: 100%; padding: 1px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; line-height: 1.15; letter-spacing: var(--track-bar, 0.06em); text-align: center; opacity: 0.8; }
