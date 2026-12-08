@@ -1112,6 +1112,39 @@ function bsun(c, o) {
 }
 // The pilot: one object of each kind, drawn in brut.
 const BR = {
+  // Mercury: craters as dark rings in the white, a few fresh pits, the long cliff Discovery Rupes.
+  mercury: c => { const r = rng(41); return bframe(c) + bplanet(c, { R: 47, lat0: 6, lon0: 30,
+    marks: (S, w) => { let s = [[32, 0, 15], [-18, 52, 12], [52, 40, 11]].map(([la, lo, rad]) => fillp(blot(S, r, la, lo, rad), BG1)).join('');
+      for (let i = 0; i < c.pick(4, 22, 60); i++) { const la = Math.asin(2 * r() - 1) / D, lo = 30 + (r() - 0.5) * 180, rad = 1 + r() ** 3 * 7; if (S.mu(la, lo) < 0.15) continue; s += r() < 0.2 ? fillp(S.poly(S.cap(la, lo, rad * 0.5, 12)), BGD) : strk(S.poly(S.cap(la, lo, rad, 20)), BGD, rad > 4 ? w.line : w.hair); }
+      const rupes = S.line(S.walk(-48, 30, 28, 80, 30, -0.5, i => Math.sin(i * 0.8) * 4));
+      return s + strk(rupes, BGD, w.line) + strk(rupes, BG1, w.hair, 1, ' transform="translate(1.2 0.8)"'); } }); },
+  // Venus: all cloud. The dark Y on its side in grey, streaks in hairlines, the thick air as three arcs off the limb.
+  venus: c => { const r = rng(42); return bframe(c) + bplanet(c, { R: 46,
+    marks: (S, w) => strk(S.line(S.walk(-4, 70, 268, 120, 40, 0, i => Math.sin(i * 0.5) * 1.5)), BG1, c.lw(9, 3)) + strk(S.line(S.walk(4, 10, 300, 75, 30, -0.4)), BG1, c.lw(6, 2)) + strk(S.line(S.walk(-6, 10, 245, 75, 30, 0.4)), BG1, c.lw(6, 2))
+      + Array.from({ length: c.pick(0, 5, 10) }, () => { const la = (r() - 0.5) * 110; return strk(S.line(S.walk(la, 90, 270 + (la > 0 ? 6 : -6), 150, 30, la > 0 ? -0.2 : 0.2)), BG2, w.hair); }).join(''),
+    front: (S, w) => limbArc(S, 2.5, 80, BW, w.line) + limbArc(S, 5.5, 64, BW, w.hair) + limbArc(S, 8.5, 44, BG1, w.hair) + `<circle cx="${S.cx}" cy="${S.cy}" r="${f(S.R + 2.5)}" fill="none" stroke="${BG2}" stroke-width="${f4(w.hair)}" stroke-dasharray="${f(c.lw(1.5, 2))} ${f(c.lw(2.5, 3))}"/>` }); },
+  // Mars: the dark albedo cut out, Valles Marineris a bold cut across, Tharsis as rings, the north cap outlined in hatch.
+  mars: c => { const r = rng(43); return bframe(c) + bplanet(c, { R: 46, lat0: 14, lon0: -52, flat: 0.994,
+    marks: (S, w) => [[46, -28, 15, 1.6], [-25, -42, 15, 1.5], [-12, -24, 10, 1.4], [-14, -50, 7, 1.3], [-5, -8, 7, 1.4], [-26, -86, 5.5, 1], [-30, -64, 8, 1.6], [30, -10, 8, 1.5], [52, -60, 9, 1.6]].map(([la, lo, rad, amp]) => fillp(blot(S, r, la, lo, rad, amp), BG2)).join('')
+      + strk(S.line([[-7, -102], [-8, -94], [-10, -86], [-11, -78], [-12, -70], [-13, -62], [-12, -54], [-9, -46], [-5, -40]]), BGD, c.lw(2.6, 1.6))
+      + [[-9, -121, 3.6], [1, -113, 3.4], [11, -104, 3.6], [18.6, -134, 5.6]].map(([la, lo, rad]) => strk(S.poly(S.cap(la, lo, rad, 20)), BGD, w.line) + fillp(S.poly(S.cap(la, lo, rad * 0.3, 10)), BGD)).join('')
+      + fillp(S.band(78, 90, wobble(r, 2.2)), hatch(c, c.pick(3, 2.2, 1.8), 0, BGD)) + strk(S.line(Array.from({ length: 61 }, (_, k) => [78, -160 + k * 3])), BGD, w.hair),
+    front: (S, w) => limbArc(S, 2.5, 60, ok(0.7, 0.13, 42), w.line) }); },
+  // Uranus: on its side; a pale collar round the pole, thin rings standing upright, the epsilon ring bold.
+  uranus: c => { const R = 28.5, lat0 = 34, roll = -78, si = Math.sin(lat0 * D), w = bw(c), id = `${c.u}ur`;
+    c.defs.push(`<clipPath id="${id}b"><rect x="-200" y="-200" width="400" height="200"/></clipPath><clipPath id="${id}f"><rect x="-200" y="0" width="400" height="200"/></clipPath>`);
+    const lines = [1.64, 1.67, 1.7, 1.75, 1.78, 1.84, 1.86, 1.89].slice(0, c.pick(2, 5, 8)).map(k => `<circle r="${f(k * R)}" fill="none" stroke="${BG1}" stroke-width="${f4(w.hair)}" vector-effect="non-scaling-stroke"/>`).join('') + `<circle r="${f(2 * R)}" fill="none" stroke="${BW}" stroke-width="${f4(w.line)}" vector-effect="non-scaling-stroke"/>`;
+    const half = h => `<g transform="translate(64 64) rotate(${roll}) scale(1 ${f4(si)})" clip-path="url(#${id}${h})">${lines}</g>`;
+    return bframe(c) + bplanet(c, { R, flat: 0.977, roll, lat0, back: () => half('b'), front: () => half('f'),
+      marks: (S, w2) => fillp(S.band(40, 56), BG1) + strk(S.line(Array.from({ length: 61 }, (_, k) => [56, -90 + k * 3])), BGD, w2.hair) + strk(S.line(Array.from({ length: 61 }, (_, k) => [-20, -90 + k * 3])), BG1, w2.hair) }); },
+  // Neptune: the Great Dark Spot cut out with its white cloud kept bright, a dark southern band, cirrus as hairlines.
+  neptune: c => { const r = rng(44); return bframe(c) + bplanet(c, { R: 46, lat0: -12, roll: -6, flat: 0.983,
+    marks: (S, w) => { const oval = (k, la = -22) => S.poly(Array.from({ length: 36 }, (_, i) => { const t = i / 36 * 2 * Math.PI; return [la + 5 * k * Math.sin(t), -20 + 13 * k * Math.cos(t)]; }));
+      return fillp(S.band(-62, -48, wobble(r, 1.5)), BG2) + fillp(S.band(-12, 8, wobble(r, 1.2)), BG1)
+        + fillp(oval(1), BGD) + strk(oval(1.35), BGD, w.hair) + strk(S.line(Array.from({ length: 14 }, (_, i) => [-28 - Math.sin(i / 13 * Math.PI), -33 + i * 2])), BG2, w.line)
+        + fillp(S.poly(S.cap(-54, 10, 3.4, 16)), BGD) + fillp(S.poly(S.cap(-42, -48, 2.2, 3)), BG2)
+        + Array.from({ length: c.pick(0, 3, 6) }, () => strk(S.line(S.walk(22 + r() * 14, -70 + r() * 70, 90, 12 + r() * 14, 10)), BG1, w.hair)).join(''); },
+    front: (S, w) => limbArc(S, 2.5, 60, BG1, w.hair) }); },
   earth: c => { const r = rng(11); return bframe(c) + bplanet(c, { R: 46, lat0: 14, lon0: -24,
     marks: S => ['africa', 'madagascar', 'arabia', 'europe', 'scandinavia', 'britain', 'ireland', 'iceland', 'namerica', 'cuba', 'hispaniola', 'samerica', 'greenland'].map(k => fillp(S.poly(dense(latlon(LAND[k]))), BGD)).join('') + fillp(S.band(76, 90, wobble(r, 2)), BG1),
     night: (S, w) => { const Lb = S.Lb(KEY); let s = ''; for (const [la, lo, sp, n] of [[48, 8, 9, 40], [40.5, -74, 4, 20], [6.5, 1, 6, 16], [-23, -45, 4, 14], [29, 31.2, 1, 8], [37, 36, 4, 12]]) for (let i = 0; i < c.pick(0, n / 3, n); i++) { const la2 = la + (r() - 0.5) * sp * 2, lo2 = lo + (r() - 0.5) * sp * 2.6; if (S.dot(la2, lo2, Lb) > -0.03 || S.mu(la2, lo2) < 0.06) continue; const [x, y] = S.P(la2, lo2), z = c.lw(0.9, 1.2); s += `<rect x="${f(x - z / 2)}" y="${f(y - z / 2)}" width="${f(z)}" height="${f(z)}" fill="${ok(0.86, 0.14, 75)}"/>`; } return s; },

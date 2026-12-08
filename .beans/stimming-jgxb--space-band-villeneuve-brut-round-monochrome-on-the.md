@@ -40,3 +40,7 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 
 - [x] A Boost slider (x1 to x3, default x1.6) in Mono on each sheet and on the master sheet; one value kept in the browser
 - [x] The boost is an exposure lift inside the Mono filter (a gamma before the curve), not a CSS brightness after it (Tom, 2026-12-08: "the brightness crushes the icons rather than flatly elevating exposure")
+
+## The full set (Tom, 2026-12-08: "now do brut in all colours -- that seems promising -- ... start with planetarium -- give them great care -- work in batches of 5")
+
+- [x] Planetarium batch 1: Mercury, Venus, Mars, Uranus, Neptune
