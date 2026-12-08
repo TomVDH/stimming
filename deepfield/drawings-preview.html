@@ -353,7 +353,8 @@ function halftone(c, gap, r, col = BW) {
 const bspike = (x, y, L, w, a) => { const dx = Math.cos(a * D), dy = Math.sin(a * D), p = (u, v) => `${f(x + dx * u - dy * v)} ${f(y + dy * u + dx * v)}`; return `M${p(L, 0)}L${p(0, w)}L${p(-L, 0)}L${p(0, -w)}Z`; };
 const bstar = (c, x, y, L, angs = [0, 90], col = BW) => angs.map(a => fillp(bspike(x, y, L, c.lw(L * 0.07, 1), a), col)).join('') + `<rect x="${f(x - c.lw(1.2, 1.5))}" y="${f(y - c.lw(1.2, 1.5))}" width="${f(c.lw(2.4, 3))}" height="${f(c.lw(2.4, 3))}" fill="${col}" transform="rotate(45 ${f(x)} ${f(y)})"/>`;
 // Corner ticks: the frame the flash box draws, at hero and tile size only.
-const bframe = c => c.lod ? [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => strk(`M${64 - sx * 56} ${64 - sy * 48}L${64 - sx * 56} ${64 - sy * 56}L${64 - sx * 48} ${64 - sy * 56}`, BG2, bw(c).hair)).join('') : '';
+// Sheet chrome only (Tom, 2026-12-08: "take off the corner notches for any actual export"): a drawing gets them only when the sheet sets c.frame.
+const bframe = c => c.frame && c.lod ? [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => strk(`M${64 - sx * 56} ${64 - sy * 48}L${64 - sx * 56} ${64 - sy * 56}L${64 - sx * 48} ${64 - sy * 56}`, BG2, bw(c).hair)).join('') : '';
 const bring = (c, x, y, rx, ry, rot, col = BW, w) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" transform="rotate(${f(rot)} ${f(x)} ${f(y)})" fill="none" stroke="${col}" stroke-width="${f4(w ?? bw(c).hair)}"/>`;
 // The pilot: one object of each kind, drawn in brut.
 const BR = {
@@ -392,6 +393,7 @@ const monoFilter = c => `<filter id="${c.u}mono" filterUnits="userSpaceOnUse" x=
 const mono = (c, body) => MONO ? `<g filter="url(#${c.u}mono)">${body}</g>` : body;
 export function drawing(id, size) {
   const c = context(id, size);
+  c.frame = true;
   if (BRUT || MARKED || TONE) { const b0 = BR[id] ? BR[id](c) : bframe(c), b = MARKED ? b0.replaceAll('"#fff"', `"${markOf(id)}"`) : TONE ? toned(id, b0) : b0; return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${MARKED ? c.defs.join('').replaceAll('"#fff"', `"${markOf(id)}"`) : TONE ? toned(id, c.defs.join('')) : c.defs.join('')}</defs>${b}</svg>`; }
   const body = O[id].draw(c, rng(hash(id) + 3));
   return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${c.defs.join('')}${edgeMask(c)}${MONO ? monoFilter(c) : ''}</defs><g mask="url(#${c.u}edge)">${mono(c, body)}</g></svg>`;
