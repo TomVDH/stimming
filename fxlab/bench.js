@@ -178,6 +178,45 @@ export const BENCH = {
     ['asymmetry', 'Phase g', -0.9, 0.9, 0.01, 0], ['powder', 'Powder', 0, 1, 0.01, 0.59], ['multiScattering', 'Multi-scatter', 0, 1, 0.01, 1],
     ['steps', 'March steps', 8, 48, 1, 22],
   ] },
+  // Jet hover's exhaust on a WebGPU canvas (Tom, 2026-12-08: "can the jet hover be brought in the shared fx"):
+  // fxlab/jetbench.js draws it, after Jet hover's exhaust bench. Defaults are the look Tom approved on 2026-11-30.
+  // Motion is the pick; Backdrop, Resolution, Soot and Show heat are buttons on the card's rows.
+  jet: { name: 'Jet exhaust', file: 'jet.js', gpu: true, callLabel: 'Motion',
+    calls: [['fast', 'Fast'], ['slow', 'Slow'], ['steady', 'Steady']],
+    hide: (k, v) => !v.soot && k.startsWith('s') && k !== 'spread' && k !== 'speed',
+    units: { thr: [100, '%', 0], len: [1, ' m', 1], r0: [1, ' m', 2], spread: [1, ' m/m', 3], feather: [100, '%', 0], bright: [1, '×', 2], dia: [1, '×', 2],
+      turb: [1, '×', 2], speed: [1, '×', 2], bend: [1, '×', 2], flicker: [1, '×', 2], sAmount: [1, '×', 2], sDark: [1, '×', 2], sLife: [1, ' s', 2], sSpeed: [1, '×', 2], sLit: [1, '×', 2] },
+    tips: {
+      call: 'How the flame moves: Fast is a hard jet, Slow rolls in big eddies, Steady barely stirs.',
+      thr: 'Engine power. The engine spools up in about 0.4 s and down in about 0.8 s.',
+      len: 'How far the jet drives the gas before it runs free.',
+      r0: 'The nozzle\'s radius: the width of the hot core.',
+      spread: 'How fast the jet widens, in metres per metre down it.',
+      feather: 'How softly the flame ends: long fades early, short holds, then cuts.',
+      bright: 'The flame\'s glow.',
+      dia: 'Shock diamonds: bright cells on the jet\'s axis, where the exhaust leaves faster than sound. More throttle spaces them wider.',
+      turb: 'How much the gas stirs.',
+      speed: 'How fast the gas leaves the nozzle. Past 24 m/s it is held, or the gas breaks into puffs.',
+      bend: 'Heat haze: how far the hot air bends the board behind it.',
+      flicker: 'How fast the haze shimmers.',
+      sAmount: 'Soot made in the jet: the flame cools to it on the way down.',
+      sDark: 'How much the soot darkens what lies behind it.',
+      sLife: 'About how long soot lasts before it thins away.',
+      sSpeed: 'The soot\'s own clock: under 1 it rolls slower, over 1 faster.',
+      sLit: 'How much the flame lights its own soot.',
+    },
+    groupTips: { Jet: 'The engine.', Shape: 'The jet\'s shape.', Flame: 'How the flame looks and moves.', 'Heat haze': 'Hot air bends the light through it.', Soot: 'The smoke the flame leaves.' },
+    callTips: { fast: 'A hard jet: small, quick eddies.', slow: 'Big, slow rolls.', steady: 'Barely stirs.' },
+    groups: [['Jet', 'thr'], ['Shape', 'len'], ['Flame', 'bright'], ['Heat haze', 'bend'], ['Soot', 'sAmount']], knobs: [
+    ['thr', 'Throttle', 0, 1, 0.01, 1],
+    ['len', 'Length', 1, 10, 0.1, 3.8], ['r0', 'Nozzle radius', 0.15, 0.8, 0.01, 0.8],
+    ['spread', 'Spread', 0, 0.3, 0.005, 0], ['feather', 'Tail feather', 0, 1, 0.01, 0.45],
+    ['bright', 'Brightness', 0, 3, 0.05, 1], ['dia', 'Diamonds', 0, 5, 0.05, 5],
+    ['turb', 'Turbulence', 0, 2, 0.05, 0.5], ['speed', 'Flow speed', 0, 3, 0.05, 3],
+    ['bend', 'Bend strength', 0, 3, 0.05, 1], ['flicker', 'Flicker', 0, 3, 0.05, 1],
+    ['sAmount', 'Amount', 0, 3, 0.05, 2.45], ['sDark', 'Darkness', 0, 3, 0.05, 1], ['sLife', 'Lifetime', 0.2, 4, 0.05, 1.5],
+    ['sSpeed', 'Speed', 0.2, 2, 0.05, 1], ['sLit', 'Light', 0, 3, 0.05, 1],
+  ] },
   // Rain on a pane over the Daytime test scene; anim gives it the Play clock.
   // The knobs are the roots; a toy's call drives them through DEV_WIRES.
   glass: { name: 'Glass rain', file: 'glassrain.js', anim: true, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']], knobs: [

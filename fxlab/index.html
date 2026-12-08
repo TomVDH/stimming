@@ -196,6 +196,13 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <div class="seg"><button id="firePlay" aria-pressed="false">Play</button><button id="fireClear">Clear</button></div>
       <p class="note" id="fireNote"></p>
     </div></div>
+    <div class="r" id="benchJet" hidden><span class="lab" title="Play or pause the gas; Clear empties it. Drag the picture to move the jet.">Run</span><div>
+      <div class="seg"><button id="jetPlay" aria-pressed="false" title="Run the gas.">Play</button><button id="jetClear" title="Empty the gas: the jet starts again.">Clear</button></div>
+      <p class="note" id="jetNote"></p>
+    </div></div>
+    <div class="r" data-jet hidden><span class="lab" title="What stands behind the jet. Lines show the heat haze best.">Backdrop</span><div class="seg" id="jetBoard"></div></div>
+    <div class="r" data-jet hidden><span class="lab" title="The gas's cell size. High looks best and costs the most.">Grid</span><div class="seg" id="jetRes"></div></div>
+    <div class="r" data-jet hidden><span class="lab" title="Switches.">Extra</span><div class="seg" id="jetSw"></div></div>
     <div class="r" id="benchFilm" hidden><span class="lab" title="Play, pause, or step one frame; the numbers below read the camera.">Run</span><div>
       <div class="seg"><button id="filmPlay" aria-pressed="false" title="Run the camera and the scene.">Play</button><button id="filmStep">Step</button></div>
       <div class="read" id="filmRead"></div>
@@ -258,6 +265,7 @@ import { HOURS, dayAt, dayClock, localHour } from '../shared/daytime.js';
 import { BENCH, CURVES, POST, bench as makeBench } from './bench.js';
 import { DEV_WIRES } from '../shared/devrows.js';
 import { fireBench } from './firebench.js';
+import { jetBench } from './jetbench.js';
 import { postBench } from './postbench.js';
 import { filmBench, exposure, FORMATS, KINDS, formatOf, lensFor, fullFrame } from './filmbench.js';
 import { probeBench } from './probebench.js';
@@ -1527,7 +1535,7 @@ const B = await makeBench(gl);
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
 // The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'film', 'probe']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo']], ['Weather', ['weather', 'precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire', 'noise']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'film', 'probe']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo']], ['Weather', ['weather', 'precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire', 'jet', 'noise']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
@@ -1560,6 +1568,7 @@ function setMode(v, t = tab) {
   history.replaceState(null, '', (v === 'bench' ? `?m=${benchId}` : location.pathname) + (DEV ? (v === 'bench' ? '&dev' : '?dev') : ''));
   if (v === 'bench') benchPanel(); else bar();
   fireShow();
+  jetShow();
   postShow();
   filmShow();
   probeShow();
@@ -1619,6 +1628,7 @@ bval.noise.call = 'all';
 bval.gobo.call = 'shadow';
 bval.precip.call = 'snow';
 bval.probe.call = 'off'; bval.probe.filter = 'off';
+Object.assign(bval.jet, { call: 'fast', board: 'sky', res: 'high', soot: true });
 Object.assign(bval.film, { call: 'sweep', medium: 'analog', kind: 'neg', format: 's35', expose: false, pulldown: false, oblur: false, traa: false });
 // A call sets the module's call; a preset card also loads that call's values.
 const pickCall = k => { bval[benchId].call = k; Object.assign(bval[benchId], BENCH[benchId].presets?.[k]); benchPanel(); touch(); };
@@ -1680,6 +1690,7 @@ function drawBench() {
   dirty = false;
   // Plain modules have no picture.
   fireShow();
+  jetShow();
   postShow();
   filmShow();
   probeShow();
@@ -1752,14 +1763,14 @@ function benchList() {
 function benchPanel() {
   bar();
   if (tab !== 'tune') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchFilm', 'benchProbe', 'benchGlass', 'benchGobo']) $(id).hidden = true;
-    for (const r of document.querySelectorAll('[data-film]')) r.hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchProbe', 'benchGlass', 'benchGobo']) $(id).hidden = true;
+    for (const r of document.querySelectorAll('[data-film], [data-jet]')) r.hidden = true;
     $('benchCard').replaceChildren(benchList());
     return;
   }
   if (benchId === 'plain') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchFilm', 'benchProbe', 'benchGlass', 'benchGobo']) $(id).hidden = true;
-    for (const r of document.querySelectorAll('[data-film]')) r.hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchProbe', 'benchGlass', 'benchGobo']) $(id).hidden = true;
+    for (const r of document.querySelectorAll('[data-film], [data-jet]')) r.hidden = true;
     $('benchCard').replaceChildren(plainCard());
     return;
   }
@@ -1884,7 +1895,7 @@ function benchPanel() {
     const lock = wc && (by[k] ? `\u2190 ${by[k].join(', ')}` : k in wc.fixed ? 'Fixed' : '');
     const free = wc?.free?.[k] ?? '';
     if (lock) { inp.disabled = true; row.dataset.lock = lock; nm.title = lock; }
-    inp.addEventListener('input', () => { bval[benchId][k] = +inp.value; out.textContent = fmt(inp.value); if (benchId === 'fire') F?.set({ [k]: +inp.value }); if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
+    inp.addEventListener('input', () => { bval[benchId][k] = +inp.value; out.textContent = fmt(inp.value); if (benchId === 'fire') F?.set({ [k]: +inp.value }); if (benchId === 'jet') JB?.set(bval.jet); if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
     row.append(nm, inp, out);
     // A wired card has its toy picker instead of pips.
     const extra = m.wires ? [] : ticksFor(m.file, k, lo, hi, ctx);
@@ -1907,6 +1918,9 @@ function benchPanel() {
   $('benchCloud').hidden = benchId !== 'clouds';
   $('benchPf').hidden = benchId !== 'precip';
   $('benchFire').hidden = benchId !== 'fire';
+  $('benchJet').hidden = benchId !== 'jet';
+  for (const r of document.querySelectorAll('[data-jet]')) r.hidden = benchId !== 'jet';
+  if (benchId === 'jet') jetChips();
   $('benchFilm').hidden = benchId !== 'film';
   for (const r of document.querySelectorAll('[data-film]')) r.hidden = benchId !== 'film';
   $('benchProbe').hidden = benchId !== 'probe';
@@ -1977,6 +1991,50 @@ function fireShow() {
   // A toy's Load changes bval, so each draw passes the values on.
   if (on) F.set(bval.fire);
   F.show(on);
+}
+// Jet exhaust loads on first open; its loop runs only on Play, while it is open.
+/** @type {Awaited<ReturnType<typeof jetBench>> | undefined} */
+let JB, jetLoad = null, jetSize = '';
+function jetShow() {
+  const on = mode === 'bench' && benchId === 'jet';
+  if (on && !jetLoad) {
+    $('jetNote').textContent = 'Loading three.js 0.186.1 on WebGPU…';
+    jetLoad = jetBench(cv).then(f => {
+      JB = f;
+      $('jetNote').textContent = f ? '' : 'Jet exhaust needs WebGPU. This browser has none.';
+      if (!f) return;
+      f.set(bval.jet);
+      jetSize = '';
+      if (reducedMotion.matches) { jetShow(); f.warm(240); } else { f.play(true); jetButton(); jetShow(); }
+    }).catch(e => { $('jetNote').textContent = 'Jet exhaust did not load: ' + e.message; });
+  }
+  if (!JB) return;
+  const s = `${view.clientWidth}x${view.clientHeight}`;
+  if (on && s !== jetSize) { jetSize = s; JB.size(view.clientWidth, view.clientHeight); }
+  if (on) JB.set(bval.jet);
+  JB.show(on);
+}
+function jetButton() { $('jetPlay').textContent = JB?.playing ? 'Pause' : 'Play'; $('jetPlay').setAttribute('aria-pressed', String(!!JB?.playing)); }
+$('jetPlay').addEventListener('click', () => { if (!JB) return; JB.play(!JB.playing); jetButton(); });
+$('jetClear').addEventListener('click', () => JB?.clear());
+// The rows' buttons: Backdrop and Resolution pick one; Extra switches.
+function jetChip(label, on, act, tip) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  if (tip) b.title = tip;
+  b.setAttribute('aria-pressed', String(on));
+  b.addEventListener('click', () => { act(); benchPanel(); touch(); });
+  return b;
+}
+function jetChips() {
+  const v = bval.jet;
+  $('jetBoard').replaceChildren(...[['lines', 'Lines', 'A lined board: any bend in the air shows on it.'], ['dark', 'Dark', 'Black: the flame alone.'], ['sky', 'Sky', 'A pale sky: the soot shows best.']]
+    .map(([k, l, t]) => jetChip(l, v.board === k, () => { v.board = k; }, t)));
+  $('jetRes').replaceChildren(...[['low', 'Low', '15 cm cells.'], ['med', 'Medium', '10 cm cells.'], ['high', 'High', '7.5 cm cells: the approved look.']]
+    .map(([k, l, t]) => jetChip(l, v.res === k, () => { v.res = k; }, t)));
+  $('jetSw').replaceChildren(
+    jetChip('Soot', v.soot, () => { v.soot = !v.soot; }, 'The smoke the flame leaves, and the flame\'s glow with it: off leaves only a faint flame.'),
+  );
 }
 // Three post loads on first open; it draws on change only.
 /** @type {Awaited<ReturnType<typeof postBench>> | undefined} */

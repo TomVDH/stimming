@@ -19,5 +19,5 @@ Jet hover's gas.js is a copy of shared/fire.js with about 50 additions marked "J
 - [x] Jet hover imports it (the reference toy); gas.js goes; the frame stays the same
 - [x] Docs: shared/AGENTS.md, docs/toys/jethover.md, docs/toys/catapult.md, CREDITS.md
 - [ ] Night catapult adopts it, in its own chat (child bean)
-- [ ] FX lab card: Jet exhaust, after Jet hover's bench (child bean)
+- [x] FX lab card: Jet exhaust, after Jet hover's bench (child bean)
 - [ ] Tom looks
