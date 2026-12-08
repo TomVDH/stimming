@@ -381,7 +381,7 @@ The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the cod
 - **Held pick:** the toy's ink as fill; its text reaches 4.5:1.
 - **Focus:** an ink bar at the control's foot. Never a ring.
 - **One control size, across the project (Tom, 2026-11-30):** a control outside the bar, such as a footer link or toggle, has the bar's own size: 44 px tall, 13 px of padding at each side.
-- **One button hover, across the project (Tom, 2026-12-01):** every button takes Signal Stim's centre-out white fill, 3 frames, 32 px height, 2 px side inset and difference-blended dark content. The main controls after `//` keep their edge-in diamond fill.
+- **One button hover, across the project (Tom, 2026-12-01):** every button takes Signal Stim's centre-out white fill, 3 frames, 32 px height, 2 px side inset and difference-blended dark content. The main controls after `//` keep their edge-in diamond fill. Tray tiles flash, then settle to a hairline border, with no blend, so their previews keep their colour (Tom, 2026-12-07; see the tray).
 - **Presence:** the bar leaves after 8 s with no input and returns on the next one.
 - **Behind it:** the stage is blurred under the bar's own box, 14 px, with no darkening and no tint (Tom, 2026-11-30). It is still no box: no fill, no border.
 
@@ -565,7 +565,7 @@ One ribbon of tiles, group by group, on a band of soft glass. Star Chart's star 
 - **Tile:** a preview slot (an SVG glyph, a webp flipbook or a canvas swatch) over the name in Iosevka caps. Group names in B612 caps.
 - **Slots** (Tom, 2026-12-07): two fixed sizes, main and child, every slot of a kind the same width. Three fixed steps: main 112, 96, 80 px wide (wells 96, 84, 68); child 84, 76, 64 px (wells 68, 60, 52); at over 1100 px, 641 to 1100 px, and 640 px or less. The preview keeps its relative size inside the well. The name stays on one line; a long name ends in an ellipsis, and the heading shows it whole.
 - **Picked:** the name is a full-width tab at the frame's foot, on `--acc-fill`, text `--acc-on` (Tom, 2026-11-28). Never a literal colour.
-- **Hover:** the white flash box opens outward from the centre. **Focus:** an ink bar at the name's foot, never a ring.
+- **Hover:** the white flash box opens outward from the centre in 3 frames, holds 2, then lets go to a hairline border that stays while the pointer rests. It sits behind the preview and the name, with no difference blend, so a colour preview never turns negative; the name takes dark ink for the flash beat (Tom, 2026-12-07). Reduced motion: the border at once. **Focus:** an ink bar at the name's foot, never a ring.
 - **Groups, ends:** a wider gap parts the groups. Page arrows and edge fades show only where more lies.
 - **Motion:** one spring for the wheel, a drag and its throw, touch, keys and arrows. Every move settles on a tile.
 - **Keys:** caught at the window while open. **Beats:** the flash beat, as a sheet: the white box lands from the tray's foot in 5 frames and folds away in 2; a pick flashes its tile first (Tom, 2026-12-07). Stepped at 30 fps from JS, never a CSS keyframe. Every tray gets it from the shared tray: no toy sets it.
