@@ -2248,6 +2248,12 @@ drag(cv, e => { const [x, y] = at(e); src[0] = x; src[1] = 1 - y; touch(); });
 drag($('split'), e => { split = Math.min(0.98, Math.max(0.02, at(e)[0])); tags(); touch(); });
 new ResizeObserver(touch).observe(view);
 
+/* The bar is sticky; its height feeds --top-h, so the picker and More open under it, as on the desk. */
+const topBar = document.querySelector('.top');
+const setTopH = () => document.documentElement.style.setProperty('--top-h', `${topBar.offsetHeight}px`);
+new ResizeObserver(setTopH).observe(topBar);
+setTopH();
+
 useFx('flare');
 useLook('Everything');
 syncQuality();
