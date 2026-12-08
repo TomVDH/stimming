@@ -1,9 +1,9 @@
 // Glowing tide renderer: raw WebGL2.
 // Passes: stir map (decay and splats), reflection at half size, scene, bloom, grade.
 // Each program stays small, so D3D11 links it fast.
-import { TRI_VS, program, linked, target, free, bind, tri } from '../shared/gl.js';
-import { bloomChain } from '../shared/glow.js';
-import { NW, CAM_H } from './waves.js';
+import { TRI_VS, program, linked, target, free, bind, tri } from '../../shared/gl.js';
+import { bloomChain } from '../../shared/glow.js';
+import { NW, CAM_H } from './waves.ts';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -314,7 +314,15 @@ void main() {
   o = vec4(c, 1.0);
 }`;
 
-export async function makeScene(gl) {
+export type Splat = { x: number; y: number; rx: number; ry: number; e: number };
+type Target = ReturnType<typeof target>;
+type Prog = ReturnType<typeof program>;
+type View = {
+  pitch: number; tanX: number; tanY: number; time: number; shore: number;
+  UA: Float32Array; UB: Float32Array; n: number; wet: number;
+};
+
+export async function makeScene(gl: WebGL2RenderingContext) {
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('no float targets');
   const P = await linked(gl, {
     stir: program(gl, TRI_VS, STIR),
@@ -322,11 +330,11 @@ export async function makeScene(gl) {
     scene: program(gl, TRI_VS, SCENE),
     final: program(gl, TRI_VS, FINAL),
   });
-  const empty = gl.createVertexArray();
+  const empty = gl.createVertexArray()!;
   const bloom = bloomChain(gl, { max: 5 });
-  let stirA = null, stirB = null, refl = null, hdr = null, W = 0, H = 0, SW = 0, SH = 0, RW = 0, RH = 0;
+  let stirA: Target = null!, stirB: Target = null!, refl: Target = null!, hdr: Target = null!, W = 0, H = 0, SW = 0, SH = 0, RW = 0, RH = 0;
 
-  function resize(w, h) {
+  function resize(w: number, h: number) {
     W = Math.max(2, w); H = Math.max(2, h);
     gl.canvas.width = W; gl.canvas.height = H;
     SW = Math.max(2, Math.ceil(W / 2)); SH = Math.max(2, Math.ceil(H / 2));
@@ -340,7 +348,7 @@ export async function makeScene(gl) {
 
   // Splats come in device pixels of the canvas; the map is half size.
   const S = new Float32Array(64), E = new Float32Array(16);
-  function stir(dt, tau, splats) {
+  function stir(dt: number, tau: number, splats: Splat[]) {
     const p = P.stir;
     gl.disable(gl.BLEND);
     gl.useProgram(p.p);
@@ -364,7 +372,7 @@ export async function makeScene(gl) {
     for (const t of [stirA, stirB]) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
   }
 
-  function common(p, v, res) {
+  function common(p: Prog, v: View, res: [number, number]) {
     gl.uniform4f(p.u.uCam, CAM_H, v.pitch, v.tanX, v.tanY);
     gl.uniform2f(p.u.uRes, res[0], res[1]);
     gl.uniform1f(p.u.uTime, v.time);
@@ -375,7 +383,7 @@ export async function makeScene(gl) {
   }
 
   // v: camera, clock, shore and the packed waves.
-  function frame(v, { frameNo = 0, bloomLevels = 5 } = {}) {
+  function frame(v: View, { frameNo = 0, bloomLevels = 5 }: { frameNo?: number; bloomLevels?: number } = {}) {
     if (!hdr) return;
     gl.disable(gl.BLEND);
     const r = P.refl;

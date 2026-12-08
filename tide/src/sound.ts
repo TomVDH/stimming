@@ -2,31 +2,37 @@
 // A low surf bed; each break a crash that swells as it peels; swash hiss on the sand.
 // A stir swishes, and a few soft high tones glint with the sparks.
 
-const jit = (k = 0.1) => 1 + (Math.random() * 2 - 1) * k;
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+import type { audioKit } from '../../shared/stim.js';
 
-export function makeSound(kit) {
-  let bed = null, swish = null, pending = 0;
+type Kit = ReturnType<typeof audioKit>;
+type Bed = { src: AudioBufferSourceNode; lp: BiquadFilterNode; g: GainNode };
+type Swish = { src: AudioBufferSourceNode; bp: BiquadFilterNode; g: GainNode; p: StereoPannerNode };
 
-  function voice(ac, pan) {
+const jit = (k: number = 0.1) => 1 + (Math.random() * 2 - 1) * k;
+const clamp: (v: number, a: number, b: number) => number = (v, a, b) => Math.min(b, Math.max(a, v));
+
+export function makeSound(kit: Kit) {
+  let bed: Bed | null = null, swish: Swish | null = null, pending = 0;
+
+  function voice(ac: AudioContext, pan: number) {
     const g = ac.createGain();
     g.gain.value = 0;
     const p = ac.createStereoPanner();
     p.pan.value = clamp(pan, -1, 1);
-    g.connect(p).connect(kit.out);
+    g.connect(p).connect(kit.out!);
     return { g, p };
   }
-  function loopNoise(ac) {
+  function loopNoise(ac: AudioContext) {
     const src = ac.createBufferSource();
     src.buffer = kit.noise;
     src.loop = true;
-    src.loopStart = 0; src.loopEnd = kit.noise.duration;
+    src.loopStart = 0; src.loopEnd = kit.noise!.duration;
     return src;
   }
-  const track = node => { pending++; node.onended = () => { pending--; }; };
+  const track: (node: AudioScheduledSourceNode) => void = node => { pending++; node.onended = () => { pending--; }; };
 
   // The bed: low, slow surf far off. level runs 0 to 1.
-  function surf(level) {
+  function surf(level: number) {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
     if (!bed) {
@@ -46,7 +52,7 @@ export function makeSound(kit) {
 
   // A break: a soft rise as the lip falls, then a long roar that darkens.
   // pan runs -1 to 1; size is the wave height in metres.
-  function crash(pan, size) {
+  function crash(pan: number, size: number) {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
     const t = ac.currentTime + 0.02;
@@ -82,7 +88,7 @@ export function makeSound(kit) {
   }
 
   // The swash: a hiss that runs up the sand, then a fizz as it drains.
-  function swash(pan, size) {
+  function swash(pan: number, size: number) {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
     const t = ac.currentTime + 0.02;
@@ -105,7 +111,7 @@ export function makeSound(kit) {
   }
 
   // The stir: water parts under the hand. speed runs 0 to 1; pan -1 to 1.
-  function stir(speed, pan, sea) {
+  function stir(speed: number, pan: number, sea: boolean) {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
     if (!swish) {
@@ -125,7 +131,7 @@ export function makeSound(kit) {
   }
 
   // A glint: one small high tone for a burst of sparks.
-  function glint(pan, level = 1) {
+  function glint(pan: number, level: number = 1) {
     const ac = kit.live();
     if (!ac) return;
     const t = ac.currentTime + 0.01 + Math.random() * 0.05;

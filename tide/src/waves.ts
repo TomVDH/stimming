@@ -8,16 +8,27 @@ export const CAM_H = 1.5;
 export const SHORE = 8.6;
 const SPAWN = 82;
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const jit = k => 1 + (Math.random() * 2 - 1) * k;
+export type Wave = { z: number; A: number; x0: number; seed: number; tb: number; run: number; R: number; e: number; broke: boolean; ran: boolean };
+type WaveEvents = { crash?: (w: Wave) => void; swash?: (w: Wave) => void };
+type Ground = { x: number; z: number; t: number; fall: number };
+type Camera = {
+  w: number; h: number; pitch: number; tanX: number; tanY: number;
+  fit: (w: number, h: number, top?: number, bottom?: number) => void;
+  ray: (px: number, py: number) => number[];
+  ground: (px: number, py: number) => Ground | null;
+  scale: (t: number) => number;
+};
+
+const clamp: (v: number, a: number, b: number) => number = (v, a, b) => Math.min(b, Math.max(a, v));
+const smooth: (a: number, b: number, v: number) => number = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const jit: (k: number) => number = k => 1 + (Math.random() * 2 - 1) * k;
 
 /* ---------- camera ---------- */
 // The camera stands on the beach and looks out to sea.
 // The horizon sits a third down the free stage.
 // A narrow stage widens the vertical view so the sea keeps its width.
 export function makeCamera() {
-  const cam = { w: 1, h: 1, pitch: 0.09, tanX: 0.35, tanY: 0.22 };
+  const cam = { w: 1, h: 1, pitch: 0.09, tanX: 0.35, tanY: 0.22 } as Camera;
   cam.fit = (w, h, top = 0, bottom = 0) => {
     cam.w = w; cam.h = h;
     const a = w / h;
@@ -50,13 +61,13 @@ export function makeCamera() {
 
 /* ---------- surf ---------- */
 export function makeSurf() {
-  let waves = [], nextIn = 0, count = 0, swell = 0.5;
+  let waves: Wave[] = [], nextIn = 0, count = 0, swell = 0.5;
 
   // Crest speed: fast in deep water, slow in the shallows.
-  const speed = z => clamp(1.4 + 0.075 * z, 2.3, 7.5);
-  const breakAt = A => 12.5 + 6.5 * A;
+  const speed: (z: number) => number = z => clamp(1.4 + 0.075 * z, 2.3, 7.5);
+  const breakAt: (A: number) => number = A => 12.5 + 6.5 * A;
 
-  function spawn(z = SPAWN, A = null) {
+  function spawn(z = SPAWN, A: number | null = null) {
     // Every fifth wave or so comes in bigger, as sets do.
     const set = count % 5 === 3 || count % 5 === 4 ? 1.25 : 1;
     const amp = A ?? clamp((0.42 + 0.6 * swell) * set * jit(0.2), 0.3, 1.3);
@@ -67,7 +78,7 @@ export function makeSurf() {
   }
 
   // Events for the sound: a break, a run-up.
-  function step(dt, on = {}) {
+  function step(dt: number, on: WaveEvents = {}) {
     nextIn -= dt;
     if (nextIn <= 0) {
       spawn();
@@ -92,10 +103,10 @@ export function makeSurf() {
     }
     waves = waves.filter(w => w.run < 0 || w.run / upTime(w) < 2.3);
   }
-  const upTime = w => 1.5 + 0.8 * w.A;
+  const upTime: (w: Wave) => number = w => 1.5 + 0.8 * w.A;
 
   // The swash front and its foam, from the run-up clock.
-  function swashOf(w) {
+  function swashOf(w: Wave) {
     const s = w.run / upTime(w);
     if (s <= 1) return { z: SHORE - w.R * (1 - (1 - s) ** 2), e: w.e * (1 - 0.45 * s) };
     const b = clamp((s - 1) / 1.3, 0, 1);
