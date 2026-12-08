@@ -22,7 +22,7 @@ function draw(ticks: Tick[], lo: number, hi: number, colour: string, centre: str
   // A dark world (TrES-2b) lifts toward white so its orbit and dot read on the card.
   colour = `color-mix(in oklch, ${colour}, white 30%)`;
   const cx = W / 2, cy = H / 2;
-  const r = (v: number) => 10 + (W / 2 - 2) * Math.log(v / lo) / Math.log(hi / lo);
+  const r = (v: number) => 10 + (W / 2 - 12) * Math.log(v / lo) / Math.log(hi / lo);
   add('circle', { cx, cy, r: 3.4, style: `fill: ${centre}` });
   for (const t of ticks) {
     const rx = r(t.at);
