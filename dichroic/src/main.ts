@@ -1,45 +1,47 @@
 // Dichroic glass: a folded screen of three coated panes on a white table.
 // Move the lamp: each leaf flips between reflected and passed colour.
-import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-import { onContextLoss } from '../shared/gl.js';
-import { detail } from '../shared/detail.js';
-import { makeRenderer } from './render.js';
-import { PANES, COATS, COAT_KEYS, TARGET, PITCH, AIM, MAP, bandAt } from './glass.js';
-import { makeSound } from './sound.js';
+import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { onContextLoss } from '../../shared/gl.js';
+import { detail } from '../../shared/detail.js';
+import { makeRenderer } from './render.ts';
+import type { FrameState } from './render.ts';
+import { PANES, COATS, COAT_KEYS, TARGET, PITCH, AIM, MAP, bandAt } from './glass.ts';
+import type { Coat, CoatKey } from './glass.ts';
+import { makeSound } from './sound.ts';
 mark('libs');
 
 const ID = 'dichroic';
-const stage = document.getElementById('stage');
-const fail = stage.querySelector('.fail');
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const saved = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
-const save = (k, v) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* private mode */ } };
+const stage = document.getElementById('stage')!;
+const fail = stage.querySelector('.fail')!;
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const saved: (k: string) => string | null = k => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
+const save = (k: string, v: string | number) => { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* private mode */ } };
 // The lamp stays inside this radius from the glass.
 const MAX_R = 5.5;
 // An Orbit takes this many seconds.
 const ORBIT_T = 10;
 
 /* ---------- state ---------- */
-let coatKey = COAT_KEYS.includes(saved('coat')) ? saved('coat') : 'gold';
+let coatKey: CoatKey = COAT_KEYS.includes(saved('coat') as CoatKey) ? saved('coat') as CoatKey : 'gold';
 let height = clamp(parseFloat(saved('height') ?? '2.6'), 1.7, 4.2);
 if (!Number.isFinite(height)) height = 2.6;
 // The lamp: behind the glass and to the left, so it opens backlit.
 const lamp = { x: -1.7, y: 2.1, vx: 0, vy: 0, tx: -1.7, ty: 2.1, h: height, speed: 0 };
-const coatVec = c => [c.lo, c.hi, c.inv, c.peak];
+const coatVec: (c: Coat) => number[] = c => [c.lo, c.hi, c.inv, c.peak];
 let coatNow = coatVec(COATS[coatKey]);
-let gl = null, R = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
+let gl: WebGL2RenderingContext | null = null, R: Awaited<ReturnType<typeof makeRenderer>> | null = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
 let cssW = 1, cssH = 1, dpr = 1, started = false, lastInput = 0, frozen = false, relight = true;
-let orbit = null, livelyAt = 0, hushed = true, qaOver = {};
+let orbit: { t: number; r: number; a0: number; dur: number } | null = null, livelyAt = 0, hushed = true, qaOver: Partial<FrameState> = {};
 
 /* ---------- bar ---------- */
-const DOTS = { gold: 'oklch(0.82 0.15 80)', magenta: 'oklch(0.62 0.24 340)', cyan: 'oklch(0.8 0.13 200)' };
+const DOTS: Record<CoatKey, string> = { gold: 'oklch(0.82 0.15 80)', magenta: 'oklch(0.62 0.24 340)', cyan: 'oklch(0.8 0.13 200)' };
 const ui = initPage({ id: ID, bar: {
   choice: {
     label: 'Coating',
     value: coatKey,
     options: COAT_KEYS.map((k, i) => ({ value: k, label: k[0].toUpperCase() + k.slice(1), dot: DOTS[k], key: String(i + 1) })),
-    onPick: v => setCoat(v),
+    onPick: v => setCoat(v as CoatKey),
   },
   actions: [
     { verb: 'orbit', key: 'Space', onPress: () => startOrbit() },
@@ -94,7 +96,7 @@ function resize(force = false) {
 }
 
 /* ---------- the lamp ---------- */
-function aimLamp(x, y) {
+function aimLamp(x: number, y: number) {
   const r = Math.hypot(x, y), k = r > MAX_R ? MAX_R / r : 1;
   lamp.tx = x * k; lamp.ty = y * k;
 }
@@ -104,7 +106,7 @@ function startOrbit() {
   poke();
 }
 // A full circle that eases in and out.
-function stepOrbit(dt) {
+function stepOrbit(dt: number) {
   if (!orbit) return;
   orbit.t += dt;
   const u = Math.min(1, orbit.t / orbit.dur);
@@ -114,7 +116,7 @@ function stepOrbit(dt) {
   if (u >= 1) orbit = null;
 }
 // The hand carries the lamp: a soft spring, a little sway when calm is off.
-function stepLamp(dt) {
+function stepLamp(dt: number) {
   const w = calm ? 14 : 11, z = calm ? 1 : 0.8;
   const steps = Math.ceil(dt / (1 / 120)), h = dt / Math.max(1, steps);
   const x0 = lamp.x, y0 = lamp.y, h0 = lamp.h;
@@ -132,7 +134,7 @@ const lampPos = () => [lamp.x, lamp.y, lamp.h];
 
 /* ---------- coating ---------- */
 let coatFrom = coatNow, coatT = 1;
-function setCoat(v) {
+function setCoat(v: CoatKey) {
   if (!COATS[v] || v === coatKey) return;
   coatKey = v;
   save('coat', v);
@@ -142,7 +144,7 @@ function setCoat(v) {
   poke();
 }
 // The band slides from the old coating to the new over 0.6 s.
-function stepCoat(dt) {
+function stepCoat(dt: number) {
   if (coatT >= 1) return false;
   coatT = Math.min(1, coatT + dt / (calm ? 0.3 : 0.6));
   const e = coatT * coatT * (3 - 2 * coatT);
@@ -152,7 +154,7 @@ function stepCoat(dt) {
 }
 
 /* ---------- frame state ---------- */
-function state() {
+function state(): FrameState {
   const L = lampPos();
   const d2 = (L[0] - AIM[0]) ** 2 + (L[1] - AIM[1]) ** 2 + (L[2] - AIM[2]) ** 2;
   const s = {
@@ -169,19 +171,19 @@ function draw() { if (R) R.frame(state()); }
 
 /* ---------- sound ---------- */
 // Each leaf's lit face: +1 when the lamp is on the eye's side.
-const faceOf = (k, L) => {
+const faceOf = (k: number, L: number[]) => {
   const p = PANES[k];
   const sl = (L[0] - p.c[0]) * p.n[0] + (L[1] - p.c[1]) * p.n[1];
   const se = (cam.pos[0] - p.c[0]) * p.n[0] + (cam.pos[1] - p.c[1]) * p.n[1];
   return Math.sign(sl) * Math.sign(se);
 };
-let faces = null;
+let faces: number[] | null = null;
 const ringAt = [0, 0, 0];
-function listen(now) {
+function listen(now: number) {
   const L = lampPos();
   const next = PANES.map((_, k) => faceOf(k, L));
   if (faces) next.forEach((f, k) => {
-    if (f === faces[k] || now - ringAt[k] < 150) return;
+    if (f === faces![k] || now - ringAt[k] < 150) return;
     ringAt[k] = now;
     snd.ring(k, COATS[coatKey].note, PANES[k].c[0] * 0.7, 0.6 + 0.4 * Math.min(1, lamp.speed / 4));
   });
@@ -195,7 +197,7 @@ function listen(now) {
 
 /* ---------- frame loop ---------- */
 // Lively while the lamp moves or the coating turns; then it sleeps.
-function frame(now) {
+function frame(now: number) {
   raf = 0;
   if (!visible || !gl || !started) return;
   const t0 = performance.now();
@@ -236,11 +238,11 @@ function halt() { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer
 /* ---------- pointer ---------- */
 // A press turns into a drag after 8 px, or a hold after 260 ms; otherwise a tap.
 // Either way the lamp heads for the table point under the finger at once.
-const pointer = { id: null, x0: 0, y0: 0, drag: false, at: 0 };
-const local = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-const onStage = e => e.target === canvas || e.target === stage;
+const pointer = { id: null as number | null, x0: 0, y0: 0, drag: false, at: 0 };
+const local: (e: PointerEvent) => number[] = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const onStage: (e: PointerEvent) => boolean = e => e.target === canvas || e.target === stage;
 // The table point under a screen point.
-function tablePoint(x, y) {
+function tablePoint(x: number, y: number) {
   const sx = (x / cssW) * 2 - 1, sy = 1 - (y / cssH) * 2, asp = cssW / cssH;
   const d = [0, 1, 2].map(i => cam.f[i] + sx * cam.tanH * asp * cam.r[i] + sy * cam.tanH * cam.u[i]);
   // Rays at the horizon reach the lamp's far limit.
@@ -248,7 +250,7 @@ function tablePoint(x, y) {
   return [cam.pos[0] + d[0] * t, cam.pos[1] + d[1] * t];
 }
 // The lamp hangs over the point, a little further out, so the edges reach far.
-const follow = (x, y) => { const [px, py] = tablePoint(x, y); aimLamp(px * 1.15, py * 1.15); };
+const follow = (x: number, y: number) => { const [px, py] = tablePoint(x, y); aimLamp(px * 1.15, py * 1.15); };
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !R || pointer.id !== null || !onStage(e)) return;
   try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
@@ -265,17 +267,17 @@ stage.addEventListener('pointermove', e => {
   follow(x, y);
   poke();
 });
-function endPointer(e) {
+function endPointer(e: PointerEvent) {
   if (e.pointerId !== pointer.id) return;
   pointer.id = null;
   pointer.drag = false;
   poke();
 }
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, endPointer));
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, endPointer as EventListener));
 
 /* ---------- keys ---------- */
 const STEP = 0.4;
-const ARROWS = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, STEP], ArrowDown: [0, -STEP] };
+const ARROWS: Record<string, number[]> = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, STEP], ArrowDown: [0, -STEP] };
 stage.addEventListener('keydown', e => {
   const a = ARROWS[e.key];
   if (!a || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -296,6 +298,14 @@ sound.onChange(on => { if (on) poke(); else snd.quiet(true); });
 new ResizeObserver(() => resize()).observe(stage);
 
 // ?qa hands the state to a test script.
+interface DichroicQA {
+  readonly busy: boolean; readonly lamp: typeof lamp; readonly orbiting: boolean;
+  setLamp(x: number, y: number, h?: number): void;
+  coat(v: CoatKey): void;
+  over(o: Partial<FrameState>): void; freeze(on: boolean): void;
+  readonly rung: number;
+}
+declare global { var __dichroic: DichroicQA; }
 if (new URLSearchParams(location.search).has('qa')) globalThis.__dichroic = {
   get busy() { return !!(raf || timer); }, get lamp() { return { ...lamp }; }, get orbiting() { return !!orbit; },
   setLamp(x, y, h) {
@@ -326,7 +336,7 @@ try {
   await setup();
   resize(true);
   draw();
-  gl.finish();
+  gl!.finish();
   canvas.classList.add('on');
   mark('first-frame');
   await introDone;

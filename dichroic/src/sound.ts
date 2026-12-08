@@ -2,17 +2,27 @@
 // A leaf rings when the lamp crosses its face: one note per leaf.
 // A rubbed-glass hum follows the lamp's speed; its pitch follows the colour.
 // A coating change sets the glass down with a small clink.
+import type { audioKit } from '../../shared/stim.js';
 
+type AudioKit = ReturnType<typeof audioKit>;
+interface Hum {
+  g: GainNode;
+  p: StereoPannerNode;
+  os: { o: OscillatorNode; r: number }[];
+}
+interface Strike {
+  f0: number; parts: number[][]; level: number; pan: number; at?: number;
+}
 const jit = (k = 0.1) => 1 + (Math.random() * 2 - 1) * k;
 // Each leaf's step above the coating's root: a major triad.
 const LEAF_STEPS = [0, 4, 7];
 
-export function makeSound(kit) {
-  let hall = null, hum = null;
-  const live = new Set();
+export function makeSound(kit: AudioKit) {
+  let hall: ConvolverNode | null = null, hum: Hum | null = null;
+  const live = new Set<OscillatorNode>();
 
   // A small bright room: a noise burst that dies over 2.8 s.
-  function makeHall(ac) {
+  function makeHall(ac: AudioContext) {
     const len = Math.round(ac.sampleRate * 2.8);
     const ir = ac.createBuffer(2, len, ac.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
@@ -23,12 +33,12 @@ export function makeSound(kit) {
     cv.buffer = ir;
     const g = ac.createGain();
     g.gain.value = 0.36;
-    cv.connect(g).connect(kit.out);
+    cv.connect(g).connect(kit.out!);
     return cv;
   }
 
   // One struck glass sound: partials as [ratio, level, decay in s].
-  function strike(ac, { f0, parts, level, pan, at = 0 }) {
+  function strike(ac: AudioContext, { f0, parts, level, pan, at = 0 }: Strike) {
     hall ||= makeHall(ac);
     const t = ac.currentTime + at + Math.random() * 0.012;
     const p = ac.createStereoPanner();
@@ -36,7 +46,7 @@ export function makeSound(kit) {
     const bus = ac.createGain();
     bus.gain.value = level * jit(0.12);
     bus.connect(p);
-    p.connect(kit.out);
+    p.connect(kit.out!);
     p.connect(hall);
     for (const [ratio, amp, dec] of parts) {
       const o = ac.createOscillator();
@@ -55,7 +65,7 @@ export function makeSound(kit) {
   }
 
   // A leaf flips: k its index, root the coating's root, pan -1 to 1.
-  function ring(k, root, pan, level = 1) {
+  function ring(k: number, root: number, pan: number, level = 1) {
     const ac = kit.live();
     if (!ac) return;
     const f0 = 880 * Math.pow(2, (root + LEAF_STEPS[k]) / 12) * jit(0.003);
@@ -63,7 +73,7 @@ export function makeSound(kit) {
   }
 
   // The coating changes: the screen is lifted and set down.
-  function clink(root) {
+  function clink(root: number) {
     const ac = kit.live();
     if (!ac) return;
     const f0 = 1760 * Math.pow(2, root / 12) * jit(0.01);
@@ -72,7 +82,7 @@ export function makeSound(kit) {
   }
 
   // Each lively frame: speed in units a second, lam the reflected band in nm.
-  function frame({ speed, lam, pan }) {
+  function frame({ speed, lam, pan }: { speed: number; lam: number; pan: number }) {
     const ac = kit.live();
     if (!ac) return;
     const t = ac.currentTime;
@@ -85,7 +95,7 @@ export function makeSound(kit) {
       lp.type = 'lowpass';
       lp.frequency.value = 2400;
       g.connect(lp).connect(p);
-      p.connect(kit.out);
+      p.connect(kit.out!);
       p.connect(hall);
       // A rubbed rim: a sine, its beating twin, a soft third partial.
       const os = [[1, 1], [1.004, 0.7], [2.98, 0.12]].map(([r, a]) => {

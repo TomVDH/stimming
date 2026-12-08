@@ -1,14 +1,22 @@
 // Dichroic glass renderer: raw WebGL2, three programs, then bloom.
 // MAP lights the table into three spectral targets, only when the lamp moves.
 // SCENE traces the glass and reads the map; FINAL tones it.
-import { TRI_VS, program, linked, target, free, bind, tri } from '../shared/gl.js';
-import { bloomChain } from '../shared/glow.js';
-import { MAP_FS, SCENE_FS, FINAL_FS } from './shaders.js';
-import { PANES, MAP, LAMP_R, AIM, rgbWeights } from './glass.js';
+import { TRI_VS, program, linked, target, free, bind, tri } from '../../shared/gl.js';
+import { bloomChain } from '../../shared/glow.js';
+import { MAP_FS, SCENE_FS, FINAL_FS } from './shaders.ts';
+import { PANES, MAP, LAMP_R, AIM, rgbWeights } from './glass.ts';
+import type { Prog, Target } from '../../shared/gl.js';
 
-const flat = (list, key) => new Float32Array(list.flatMap(p => p[key]));
+type Pane = (typeof PANES)[number];
+export interface FrameState {
+  cam: { pos: number[]; r: number[]; u: number[]; f: number[]; tanH: number };
+  lamp: number[]; coat: number[]; relight: boolean;
+  power: number; fill: number; frameNo: number;
+  expo: number; bloomK: number; bloomLevels: number; mapRes: number;
+}
+const flat = (list: Pane[], key: 'o' | 'u' | 'n') => new Float32Array(list.flatMap(p => p[key]));
 
-export async function makeRenderer(gl) {
+export async function makeRenderer(gl: WebGL2RenderingContext) {
   if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets');
   const P = await linked(gl, {
     map: program(gl, TRI_VS, MAP_FS),
@@ -20,8 +28,8 @@ export async function makeRenderer(gl) {
   const W3 = rgbWeights().map(r => new Float32Array(r));
 
   // The light map: three RGBA16F targets on one framebuffer.
-  let mapRes = 0, maps = [], mapFb = null;
-  function makeMap(res) {
+  let mapRes = 0, maps: Target[] = [], mapFb: WebGLFramebuffer | null = null;
+  function makeMap(res: number) {
     if (res === mapRes) return;
     maps.forEach(m => free(gl, m));
     if (mapFb) gl.deleteFramebuffer(mapFb);
@@ -36,7 +44,7 @@ export async function makeRenderer(gl) {
   makeMap(MAP.res);
 
   // Uniforms that every pass shares: the panes, the coating, the lamp.
-  function glass(p, s) {
+  function glass(p: Prog, s: FrameState) {
     gl.uniform3fv(p.u.uPo, flat(PANES, 'o'));
     gl.uniform3fv(p.u.uPu, flat(PANES, 'u'));
     gl.uniform3fv(p.u.uPn, flat(PANES, 'n'));
@@ -50,8 +58,8 @@ export async function makeRenderer(gl) {
     gl.uniform1f(p.u.uMapS, MAP.size);
   }
 
-  let W = 0, H = 0, hdr = null;
-  function resize(w, h) {
+  let W = 0, H = 0, hdr: Target | null = null;
+  function resize(w: number, h: number) {
     W = Math.max(2, w); H = Math.max(2, h);
     gl.canvas.width = W; gl.canvas.height = H;
     free(gl, hdr);
@@ -59,7 +67,7 @@ export async function makeRenderer(gl) {
   }
 
   // Lights the table: run only when the lamp or the coating moves.
-  function light(s) {
+  function light(s: FrameState) {
     makeMap(s.mapRes ?? MAP.res);
     const p = P.map;
     gl.useProgram(p.p);
@@ -76,7 +84,7 @@ export async function makeRenderer(gl) {
   }
 
   // s: the frame's state from main.js.
-  function frame(s) {
+  function frame(s: FrameState) {
     if (!hdr) return;
     if (s.relight) light(s);
     const p = P.scene;

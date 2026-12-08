@@ -29,13 +29,15 @@ export const COATS = {
   magenta: { lo: 512, hi: 592, inv: 1, peak: 0.88, note: -9 },
   cyan: { lo: 482, hi: 574, inv: 0, peak: 0.88, note: -2 },
 };
-export const COAT_KEYS = ['gold', 'magenta', 'cyan'];
+export type Coat = (typeof COATS)[keyof typeof COATS];
+export type CoatKey = keyof typeof COATS;
+export const COAT_KEYS: CoatKey[] = ['gold', 'magenta', 'cyan'];
 
 // The coating stack's mean index: it sets how fast the band moves blue.
 export const NEFF = 1.75;
 
 /** The band's centre in nm under light at cos c to the face. */
-export function bandAt(coat, c) {
+export function bandAt(coat: Coat, c: number) {
   const s = Math.sqrt(1 - (1 - c * c) / (NEFF * NEFF));
   const hi = Math.min(coat.hi, 720);
   return (coat.lo + hi) / 2 * s;
@@ -46,8 +48,8 @@ export function bandAt(coat, c) {
 export const LAMBDA = Array.from({ length: 12 }, (_, i) => 412.5 + 25 * i);
 
 // The CIE 1931 observer as a sum of skewed Gaussians (Wyman, Sloan, Shirley 2013).
-const g = (x, m, s1, s2) => { const t = (x - m) / (x < m ? s1 : s2); return Math.exp(-0.5 * t * t); };
-const cie = l => [
+const g = (x: number, m: number, s1: number, s2: number) => { const t = (x - m) / (x < m ? s1 : s2); return Math.exp(-0.5 * t * t); };
+const cie: (l: number) => number[] = l => [
   1.056 * g(l, 599.8, 37.9, 31.0) + 0.362 * g(l, 442.0, 16.0, 26.7) - 0.065 * g(l, 501.1, 20.4, 26.2),
   0.821 * g(l, 568.8, 46.9, 40.5) + 0.286 * g(l, 530.9, 16.3, 31.1),
   1.217 * g(l, 437.0, 11.8, 36.0) + 0.681 * g(l, 459.0, 26.0, 13.8),
@@ -55,7 +57,7 @@ const cie = l => [
 
 /** RGB weights per sample: three arrays of 12; a flat spectrum sums to white. */
 export function rgbWeights() {
-  const rows = [[], [], []];
+  const rows: number[][] = [[], [], []];
   for (const l of LAMBDA) {
     const [X, Y, Z] = cie(l);
     const rgb = [
