@@ -39,3 +39,4 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 ## Mono boost (Tom, 2026-12-08: "give a slider for brightness boost when on mono bc a lot are too dark")
 
 - [x] A Boost slider (x1 to x3, default x1.6) in Mono on each sheet and on the master sheet; one value kept in the browser
+- [x] The boost is an exposure lift inside the Mono filter (a gamma before the curve), not a CSS brightness after it (Tom, 2026-12-08: "the brightness crushes the icons rather than flatly elevating exposure")
