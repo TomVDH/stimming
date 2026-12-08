@@ -20,7 +20,7 @@ function draw(ticks: Tick[], lo: number, hi: number, colour: string, centre: str
     svg.append(e);
   };
   const cx = W / 2, cy = H / 2;
-  const r = (v: number) => 10 + (W / 2 - 14) * Math.log(v / lo) / Math.log(hi / lo);
+  const r = (v: number) => 10 + (W / 2 - 2) * Math.log(v / lo) / Math.log(hi / lo);
   add('circle', { cx, cy, r: 3.4, style: `fill: ${centre}` });
   for (const t of ticks) {
     const rx = r(t.at);
@@ -34,7 +34,7 @@ function draw(ticks: Tick[], lo: number, hi: number, colour: string, centre: str
 // A planet among the planets, the Sun at the left.
 export function worldRuler(au: number, colour: string): FigureMark {
   const lit = PLANET_AU.reduce((b, a, i) => Math.abs(a - au) < Math.abs(PLANET_AU[b] - au) ? i : b, 0);
-  return draw(PLANET_AU.map((a, i) => ({ at: a, lit: i === lit })), 0.3, 45, colour, 'oklch(0.92 0.12 85)', `${+au.toPrecision(3)} AU from the Sun`);
+  return draw(PLANET_AU.map((a, i) => ({ at: a, lit: i === lit })), 0.3, 40.5, colour, 'oklch(0.92 0.12 85)', `${+au.toPrecision(3)} AU from the Sun`);
 }
 
 // A moon among its world's moons, the world at the centre; km sorted out from the world.
