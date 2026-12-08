@@ -1,4 +1,5 @@
-// Star catalog: the tray's icons, one per kind of body (Tom, 2026-11-24: shaded mono).
+// Star catalog: the older icons, one per kind of body (Tom, 2026-11-24: shaded mono).
+// The tray and the bar draw drawings.ts now (Tom, 2026-12-07); these stay as the fallback and for the identity workbench.
 // One ink in three flat tones, drawn as SVG on a 64 unit square.
 // The ink is currentColor; a hole's shadow takes the bar's dark ink.
 

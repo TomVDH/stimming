@@ -1,9 +1,10 @@
 // Star catalog: the star tray's data, one ribbon through the groups of bodies (Tom, 2026-11-24).
 // The shared Bar v3 tray draws it: shared/signal-tray.js.
-// Each object shows its kind as a shaded mono icon (Tom, 2026-11-24), from glyphs.js.
+// Each object shows its own filmic drawing, all at one size (Tom, 2026-12-07), from drawings.ts.
 // Inside a group, the objects run smallest to largest.
 
 import { glyph } from './glyphs.ts';
+import { drawing, hasDrawing } from './drawings.ts';
 
 // Star data: the class or stage, and the surface temperature (K).
 // A black hole has no surface temperature: t is null.
@@ -82,10 +83,6 @@ const fmtR = (rsun: number, value: string) => {
 };
 const fmtT: (t: number | null | undefined) => string | null = t => t == null ? null : `${t.toLocaleString('en').replace(/,/g, ' ')} K`;
 
-// A body's size in the tray, 0 (the pulsar) to 1 (the quasi-star), on a log scale of radius.
-// The power spreads the large end, so a giant stands clearly over a dwarf (Tom, 2026-11-24).
-const sizeOf: (rsun: number) => number = rsun => Math.min(1, Math.max(0, (Math.log10(rsun) + 4.8) / 9.3)) ** 1.4;
-
 // The groups, by kind of body; an object in none of them joins "More".
 const GROUPS: [string, string[]][] = [
   ['Stars', ['proxima', 'epseri', 'j1407', 'sun', 'xxtri', 'procyon', 'przyb', 'sirius', 'fomalhaut', 's5hvs1', 'vega', 'regulus', 'zetaoph']],
@@ -97,35 +94,13 @@ const GROUPS: [string, string[]][] = [
   ['Far and strange', ['v838', 'quasi', 'earendel', 'mothra', 'uhz1', 'momz14', 'eincross']],
 ];
 
-// The tile's picture holds the flat icon until its rendered portrait arrives.
-const PICTURES = new Map<string, HTMLSpanElement>();
+// The tile's picture: the object's drawing, at the well's full 96 px.
+// An object with no drawing yet keeps its mono icon.
 function picture(id: string) {
   const el = document.createElement('span');
   el.className = 'sl-pic';
-  el.innerHTML = glyph(id);
-  PICTURES.set(id, el);
+  el.innerHTML = hasDrawing(id) ? drawing(id, 96) : glyph(id);
   return el;
-}
-
-// The tray shows the scene's own alpha portraits (Tom, 2026-11-30).
-// They render once, on the tray's first opening, in a second WebGL context.
-let portraits: Promise<void> | null = null;
-export function fillPortraits() {
-  if (portraits) return portraits;
-  portraits = (async () => {
-    const { renderScenePortraits } = await import('./scene-portrait.ts');
-    const studio = await renderScenePortraits([...PICTURES.keys()], (id, blob) => {
-      const el = PICTURES.get(id)!;
-      const img = new Image();
-      img.alt = '';
-      img.decoding = 'async';
-      img.onload = () => { el.prepend(img); el.classList.add('has-portrait'); };
-      img.src = URL.createObjectURL(blob);
-    });
-    // The tray needs no hover loop, so the context goes now.
-    studio?.dispose();
-  })().catch(error => console.error('Star Chart portraits:', error));
-  return portraits;
 }
 
 /**
@@ -145,8 +120,8 @@ export function chartItems(stars: ChartStarInput[]) {
       const s = byId.get(id)!, c: Partial<ChartEntry> = CHART[id] || {};
       return {
         value: id, label: s.name, group: name, colour: s.colour,
-        // Each body stands at its own size, smallest to largest (Tom, 2026-11-24).
-        size: sizeOf(s.rsun),
+        // Every drawing shows at the same size (Tom, 2026-12-07: "ensure all icons have same size").
+        size: 1,
         preview: picture(id),
         aria: [s.name, c.cls, fmtT(c.t), fmtR(s.rsun, id)].filter(Boolean).join(', '),
       };

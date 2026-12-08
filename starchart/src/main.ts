@@ -12,8 +12,9 @@ import type { FlareSite, Prominence, Region, StarSpec } from './sun.ts';
 import { makeRender, MAX_CME } from './render.ts';
 import type { Renderer, RenderFrame } from './render.ts';
 import { makeSound } from './sound.ts';
-import { chartItems, fillPortraits } from './chart.ts';
+import { chartItems } from './chart.ts';
 import { glyph } from './glyphs.ts';
+import { drawing, hasDrawing } from './drawings.ts';
 import { HOLD, CUE, RARE, EGGS, makeCarrington, carrington, CARR_END, makeDimming, dimming, DIM_END, SOUTH, makeVoice, stepVoice, makeSunshine, sunshine, SHIP_END, makeBlueDot, blueDot, DOT_END, DOT_FAR, makePrimes, primes, PULSES, PRIME_END, makeProbe, probe, stepProbe, PROBE_END, makeNotYet, notYet, stepNotYet, NY_PEAK, NY_END } from './eggs.ts';
 import type { EggState, VoiceEgg } from './eggs.ts';
 import { makeRail } from './rail.ts';
@@ -839,10 +840,10 @@ const ORDER = TRAY.map(x => x.value);
 function starTray(): StarTray | null {
   try { return ui.action('star')?.tray as StarTray | null ?? null; } catch { return null; }
 }
-// The bar's label: the star with its swatch.
-// The star button: the star's own tray icon in its colour, then its name (Tom, 2026-11-24: no square).
+// The bar's label: the star's own drawing, then its name (Tom, 2026-12-07; 2026-11-24: no square).
 const starLabel = () => {
   const p = PICKS.find(x => x.value === st.star)!;
+  if (hasDrawing(p.value)) return drawing(p.value, 18, 'sl-glyph sl-bar-glyph sl-draw') + `<span>${p.name}</span>`;
   return glyph(p.value).replace('<svg class="sl-glyph"', `<svg class="sl-glyph sl-bar-glyph" style="color: color-mix(in oklch, ${p.colour}, white 25%)"`) + `<span>${p.name}</span>`;
 };
 // i shows the card in any view; again, while the card stands, the article; again, it shuts.
@@ -911,7 +912,7 @@ const ui = initPage({ id: ID, bar: {
     // The star tray is the shared Bar v3 ribbon (shared/signal-tray.js).
     { verb: 'star', label: starLabel(), onPress: () => starTray()?.toggle(), tray: {
       ribbon: true, title: 'Star', options: TRAY, closeKey: 'S', get: () => st.star, onPick: pickStar,
-      onOpen: on => { if (on) { rail.hide(); card.clear(); clock.hide(); fillPortraits(); } },
+      onOpen: on => { if (on) { rail.hide(); card.clear(); clock.hide(); } },
     } },
     { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate() },
     { verb: 'info', label: 'Info', key: 'I', onPress: () => infoPress() },
