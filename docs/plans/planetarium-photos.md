@@ -132,6 +132,15 @@ Tom, 2026-12-07: 'Go'. NASA images, letterboxed to 16:10 so the whole disc shows
 | 58 | ★ `ganymede.webp` | [Galileo, natural colour, first encounter, June 1996, PIA00716](https://images.nasa.gov/details/PIA00716) | Public domain | NASA/JPL / Galileo, public domain | 800 × 800 | 0 |
 | 59 | `ganymede-2.webp` | [Juno, JunoCam close-up, 7 Jun 2021, PIA24681](https://images.nasa.gov/details/PIA24681) | Public domain | NASA/JPL-Caltech/SwRI/MSSS / Juno, public domain | 1625 × 2524 | 3 |
 
+### Callisto
+
+Tom, 2026-12-07: 'Let's start with Callisto now'. NASA images, letterboxed to 16:10 so the whole disc shows.
+
+| # | Our file | Photo | Licence | Credit line | Source size | After |
+|---|---|---|---|---|---|---|
+| 60 | ★ `callisto.webp` | [Galileo, global colour, PIA03456](https://images.nasa.gov/details/PIA03456) | Public domain | NASA/JPL/DLR / Galileo, public domain | 740 × 753 | 0 |
+| 61 | `callisto-2.webp` | [Voyager 2, false colour, 7 Jul 1979, PIA00457](https://images.nasa.gov/details/PIA00457) | Public domain | NASA/JPL / Voyager 2, public domain | 800 × 800 | 3 |
+
 ### Miranda
 
 | # | Our file | Photo (Commons) | Licence | Credit line | Commons size | After |

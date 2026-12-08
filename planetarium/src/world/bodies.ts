@@ -5,7 +5,7 @@
 // Jupiter's radii are Wikipedia's: 71,488 km by 66,842 km.
 // Distances are the semi-major axes Wikipedia gives.
 
-export type WorldId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'ganymede' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
+export type WorldId = 'mercury' | 'venus' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune' | 'pluto' | 'moon' | 'titan' | 'phobos' | 'io' | 'europa' | 'ganymede' | 'callisto' | 'kelt9b' | 'tres2b' | 'ltt9779b' | 'wasp12b';
 
 export interface World {
   id: WorldId;
@@ -65,6 +65,9 @@ export const WORLDS: Record<WorldId, World> = {
   // Ganymede keeps one face to Jupiter; its axis is Jupiter's, within 0.1 degrees.
   // Its radii are 2,635.7, 2,632.4 and 2,629.3 km: the equator's mean stands here.
   ganymede: { id: 'ganymede', name: 'Ganymede', group: 'Giants', colour: 'oklch(0.76 0.025 75)', rKm: 2634.06, flat: 0.99817, tilt: 3.13, dayH: 171.709271, au: 5.204, parent: 'jupiter' },
+  // Callisto keeps one face to Jupiter; its axis is Jupiter's, within 1 degree.
+  // Its mean radius is Wikipedia's 2,410.3 km; no flattening is measured.
+  callisto: { id: 'callisto', name: 'Callisto', group: 'Giants', colour: 'oklch(0.58 0.02 70)', rKm: 2410.3, flat: 1, tilt: 3.13, dayH: 400.5364416, au: 5.204, parent: 'jupiter' },
   // Far worlds: the NASA Exoplanet Archive's composite table, December 2026.
   // A world locked to its star turns once a year; its tilt is taken as 0.
   kelt9b: { id: 'kelt9b', name: 'KELT-9b', group: 'Far worlds', colour: 'oklch(0.8 0.13 55)', rKm: 138409, flat: 1, tilt: 0, dayH: 35.547, au: 0.03368 },
@@ -79,7 +82,7 @@ export const ORDER: WorldId[] = ['mercury', 'venus', 'earth', 'mars', 'jupiter',
 export const isWorld = (v: string | null): v is WorldId => v !== null && v in WORLDS;
 
 // Each world's moons, in order out from it.
-export const MOONS: Partial<Record<WorldId, WorldId[]>> = { earth: ['moon'], mars: ['phobos'], jupiter: ['io', 'europa', 'ganymede'], saturn: ['titan'] };
+export const MOONS: Partial<Record<WorldId, WorldId[]>> = { earth: ['moon'], mars: ['phobos'], jupiter: ['io', 'europa', 'ganymede', 'callisto'], saturn: ['titan'] };
 // The tray entry a body sits under: a moon's world, or itself.
 export const homeOf = (id: WorldId): WorldId => WORLDS[id].parent ?? id;
 

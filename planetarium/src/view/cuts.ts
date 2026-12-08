@@ -116,6 +116,13 @@ export const CUTS: Partial<Record<WorldId, (Cut | ProbeCut)[]>> = {
     // Voyager, 1979: Ganymede small before Jupiter's clouds.
     { id: 'before', label: 'Before Jupiter', ref: 'jupiter', eye: [180, 2, 60], lens: 14, noon: [0, 165] },
   ],
+  callisto: [
+    // Jupiter's frame holds Callisto's faces: azimuth is east longitude, 0 faces Jupiter.
+    // Voyager 2, 7 July 1979 (PIA00457): centred on 11° N, 171° W, the Sun behind the camera.
+    { id: 'portrait', label: 'Voyager portrait', ref: 'jupiter', eye: [-171, 11, 10], lens: 24, noon: [11, -171] },
+    // Voyager 1, 1979: Callisto small before Jupiter's clouds.
+    { id: 'before', label: 'Before Jupiter', ref: 'jupiter', eye: [180, 2, 60], lens: 14, noon: [0, 165] },
+  ],
   jupiter: [
     // Voyager 1, 9 January 1979 (PIA01509): the intro's photo, held.
     { id: 'probe', label: 'Voyager 1', probe: true },
