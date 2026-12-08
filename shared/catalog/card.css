@@ -63,7 +63,8 @@
 .cat-card .c-line > span:has(.c-v--size) > .c-gl { align-self: center; }
 .cat-card .c-v--size .mk-obj.is-arc { fill: none; }
 /* A figure under the name block, then a soft rule before the readouts. */
-.cat-card .c-mark--title { margin: 0.7em 0 0.2em -2px; }
+.cat-card .c-mark--title { margin: 0.7em 0 0.15em -2px; }
+.cat-card .c-cap { margin: 0; font-family: var(--body); font-size: 1em; font-weight: 700; text-shadow: var(--halo); }
 .cat-card .c-rule { border: 0; height: 1px; margin: 0.6em 0 0.9em; width: min(100%, 16em); background: linear-gradient(90deg, oklch(1 0 0 / 0.22), oklch(1 0 0 / 0)); }
 .cat-card .c-mark--row { display: block; margin-top: 0.35em; margin-left: -2px; }
 /* The readouts take the article's fact table (Tom, 2026-12-06: "article style"). */

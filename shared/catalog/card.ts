@@ -44,6 +44,8 @@ export interface CardOptions {
   figureRow?: string;
   // 'title' stands the figure under the name block, a soft rule between it and the readouts (Tom, 2026-12-08).
   figureAt?: 'top' | 'title';
+  // With figureAt 'title', a row whose value becomes the figure's caption and leaves the readouts.
+  figureCaption?: string;
   // 'rows' puts the size chart in the compare row's place among the readouts; the default keeps it under the name.
   sizeAt?: 'title' | 'rows';
   // The name's colour when the fact gives none.
@@ -123,6 +125,7 @@ export function makeCard(o: CardOptions) {
     names.append(...stack.filter((el): el is HTMLElement => !!el));
     // A stack of readouts in their notation; a quiet label names each.
     const line = h('p', 'c-line');
+    let caption: HTMLElement | null = null;
     for (const [k, v] of c.rows) {
       const s = h('span');
       s.dataset.k = k;
@@ -135,6 +138,7 @@ export function makeCard(o: CardOptions) {
         line.append(s);
         continue;
       }
+      if (k === o.figureCaption && sky && o.figureAt === 'title') { caption = h('p', 'c-cap', v); continue; }
       const val = h('span', 'c-v', v);
       // The figure stands under its row's value.
       if (sky && k === o.figureRow) { sky.classList.add('c-mark--row'); val.append(sky); }
@@ -148,11 +152,11 @@ export function makeCard(o: CardOptions) {
     const underTitle = !!sky && o.figureAt === 'title' && !o.figureRow;
     if (underTitle) sky.classList.add('c-mark--title');
     const rule = underTitle && line.childElementCount ? h('hr', 'c-rule') : null;
-    const top: (Element | null)[] = [o.figureRow || underTitle ? null : sky, rowA, underTitle ? sky : null, rule, line.childElementCount ? rowN : null];
+    const top: (Element | null)[] = [o.figureRow || underTitle ? null : sky, rowA, underTitle ? sky : null, underTitle ? caption : null, rule, line.childElementCount ? rowN : null];
     root.append(...top.filter((el): el is Element => !!el));
     // The charts fade in a beat after the card starts.
     for (const m of [sky, chart]) if (m && !RM.matches) { m.classList.add('is-shut'); later(() => m.classList.remove('is-shut'), 300); }
-    return { name, lines: [type, sizeInRows ? null : size, latin, line.childElementCount ? line : null].filter((el): el is HTMLElement => !!el) };
+    return { name, lines: [type, sizeInRows ? null : size, latin, caption, line.childElementCount ? line : null].filter((el): el is HTMLElement => !!el) };
   }
 
   // Intro: the name flashes white, then opens; each line wipes on behind a bar.
