@@ -20,4 +20,4 @@ Tom (2026-12-07, second pass): 'these synths are not great -- we have existing s
 - [x] Docs: `docs/toys/planetarium.md`, `docs/toys/starchart.md`
 - [x] Third pass (Tom: 'more notes per planet if needed -- the planetarium choir toy is very messy and carries a lot of stuff from star chart still'): a lab of its own on the toy's shared chain (`mixOf`), own chords per world, motifs, the Score voicing, stories as data
 - [ ] Tom tunes by ear in the lab
-- [ ] Commit
+- [x] Commit (pushed 2026-12-08)
