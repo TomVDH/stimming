@@ -5,17 +5,15 @@ import { state } from '../state.ts';
 import { MOONS, ORDER, WORLDS, homeOf, type WorldId } from '../world/bodies.ts';
 import { RATES } from '../turn.ts';
 import { glyph } from './glyphs.ts';
+import { drawing, hasDrawing } from '../drawings.ts';
 import { CARD_STYLES } from '../../../shared/catalog/card.js';
 import { CUTS } from '../view/cuts.ts';
 import { DEV_ROWS, readRows } from '../../../shared/devrows.js';
 import { PROBE_BANDS, PROBE_LOOKS, bandFlat, bandUniforms, probeBand, probeExport, probeFlat, probeLook, probeUniforms, type BandNumbers, type ProbeNumbers } from '../../../shared/probecam.js';
 
-// A world's size in the tray, on a log scale of its radius.
-const sizeOf = (rKm: number) => Math.min(1, Math.max(0, 0.25 + 0.75 * (Math.log10(rKm / 6378) + 1.15) / 2.2));
-
 const item = (id: WorldId, group = WORLDS[id].group) => {
   const w = WORLDS[id];
-  return { value: id, label: w.name, group, colour: w.colour, size: sizeOf(w.rKm), preview: glyph(id), aria: w.name };
+  return { value: id, label: w.name, group, colour: w.colour, size: 1, preview: hasDrawing(id) ? drawing(id, 96) : glyph(id), aria: w.name };
 };
 const TRAY = ORDER.map(id => item(id));
 // A tray fixes its items when the bar is built, so each world with moons has its own.
@@ -30,6 +28,8 @@ const TURN_ICON = '<svg class="pl-turn" viewBox="0 0 24 24" aria-hidden="true"><
 const rateLabel = () => `${TURN_ICON}<span class="pl-rate">${RATES.map(([id, label]) => `<span${id === state.rate ? '' : ' aria-hidden="true"'}>${label}</span>`).join('')}</span>`;
 const bodyLabel = (id: WorldId) => {
   const w = WORLDS[id];
+  // The tray and the bar show each world's filmic drawing, all one size (Tom, 2026-12-07); the mono icon is the fallback.
+  if (hasDrawing(w.id)) return drawing(w.id, 18, 'pl-glyph pl-bar-glyph pl-draw') + `<span>${w.name}</span>`;
   return glyph(w.id, 'pl-glyph pl-bar-glyph').replace('<svg ', `<svg style="color: color-mix(in oklch, ${w.colour}, white 25%)" `) + `<span>${w.name}</span>`;
 };
 // On a moon the World word names its world, and the Moons word the moon.

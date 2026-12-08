@@ -195,7 +195,8 @@ True 3D with a moving camera, on the WebGPU stack Cauldron and Beer pour use; th
 | `src/world/outflow.ts` | 55 | WASP-12b's outflow, in TSL: a faint stream of gas toward its star, leading the orbit |
 | `maps/` | 12.4 MB | Earth's, the Moon's, Mercury's and Mars's maps, 4096 × 2048 WebP; Earth's clouds 2048 × 1024; Jupiter's 3600 × 1800; Titan's 2048 × 1024; Io's, Europa's, Ganymede's, Callisto's, Rhea's, Dione's, Enceladus's and Triton's 2048 × 1024 (and its heights 1024 × 512); Venus's heights 2048 × 1024; Neptune's clouds 720 × 360; Pluto's 2048 × 1024 grey (`CREDITS.md`) |
 | `src/ui/bar.ts` | 360 | The bar, the Moons and Filter trays, the keys, the camera's, the cuts' and the card's Dev rows |
-| `src/ui/glyphs.ts` | 65 | The tray icons |
+| `src/drawings.ts` | 984 | The tray's and the bar's icons: one filmic SVG drawing per world, in full colour, all one size, each fading out before its box edge (Tom, 2026-12-07: "put the planetarium ones in as well"). `icons-preview.html` (`noindex`) shows them at 320, 72 and 18 px; its drawing code is a copy of this file |
+| `src/ui/glyphs.ts` | 65 | The older mono tray icons, now the fallback for a world with no drawing |
 | `src/ui/info.ts` | 67 | The card, the article and the turn clock from the catalog kit |
 | `src/ui/symbols.ts` | 54 | The card's planetary symbols: ten line drawings on a 24 unit square |
 | `src/ui/orbit.ts` | 51 | The orbit mark on the card and the article: the planets' orbits on a log scale, this body's lit |
