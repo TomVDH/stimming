@@ -59,7 +59,7 @@
       <h1>Star Chart: object drawings, round 1</h1>
       <p>The Planetarium look, carried to the stars. A star glows by its own light: a white-hot core, a limb that darkens and reddens, granules, a corona and a flat lens flare. Points of light get spikes; nebulae are noise held to a shape. Lit bodies keep the planets' key light.</p>
     </div>
-    <p class="key">Preview only. The live tray and bar are unchanged.<br>Hero 320px · tray tile 72px · bar chip 18px<br><a class="mode" href="?">Colour</a> · <a class="mode" href="?mono">Mono</a> · <a class="mode" href="?brut">Brut</a> · <a class="mode" href="?mark">Brut in Stimming's colours</a></p>
+    <p class="key">Preview only. The live tray and bar are unchanged.<br>Hero 320px · tray tile 72px · bar chip 18px<br><a class="mode" href="?">Colour</a> · <a class="mode" href="?mono">Mono</a> · <a class="mode" href="?brut">Brut</a> · <a class="mode" href="?mark">Brut in Stimming's colours</a> · <a class="mode" href="?tone">Brut in its own colours</a></p>
   </header>
   <h2>The tray, at tile scale</h2>
   <div class="tray" id="tray"></div>
@@ -922,6 +922,12 @@ const BR = {
 const MARKC = ['oklch(0.72 0.22 328)', 'oklch(0.68 0.2 300)', 'oklch(0.74 0.16 250)', 'oklch(0.82 0.13 205)', 'oklch(0.84 0.16 150)', 'oklch(0.88 0.16 110)', 'oklch(0.86 0.16 84)', 'oklch(0.74 0.2 28)'];
 const MARKED = new URLSearchParams(location.search).has('mark');
 const markOf = id => MARKC[Math.max(0, GROUPS.flatMap(g => g[1]).indexOf(id)) % 8];
+// Own colours (Tom, 2026-12-08: "do one in the full appropriate colour range"): a brut drawing in three tones of its object's
+// own colour, from the toys' data: white to a light tone, the greys to a mid and a dark tone of the same hue.
+const TONE = new URLSearchParams(location.search).has('tone');
+const OWN = { zetaoph: 'oklch(0.7 0.16 275)', regulus: 'oklch(0.82 0.09 245)', vega: 'oklch(0.94 0.02 250)', sirius: 'oklch(0.9 0.04 250)', procyon: 'oklch(0.9 0.07 90)', przyb: 'oklch(0.9 0.09 100)', sun: 'oklch(0.82 0.15 80)', epseri: 'oklch(0.7 0.17 50)', proxima: 'oklch(0.62 0.19 35)', luhman: 'oklch(0.5 0.12 10)', wise: 'oklch(0.4 0.04 10)', ttauri: 'oklch(0.72 0.15 60)', fomalhaut: 'oklch(0.93 0.03 240)', j1407: 'oklch(0.78 0.15 58)', arcturus: 'oklch(0.7 0.15 50)', polaris: 'oklch(0.92 0.06 95)', hubblev1: 'oklch(0.86 0.1 80)', gaiabh1: 'oklch(0.84 0.13 80)', betalyr: 'oklch(0.84 0.08 240)', s5hvs1: 'oklch(0.9 0.05 245)', rigel: 'oklch(0.8 0.1 240)', mira: 'oklch(0.62 0.19 30)', betelgeuse: 'oklch(0.68 0.18 45)', rlep: 'oklch(0.52 0.2 25)', vycma: 'oklch(0.5 0.17 28)', st218: 'oklch(0.42 0.15 25)', wohg64: 'oklch(0.66 0.15 55)', quasi: 'oklch(0.6 0.19 35)', wr140: 'oklch(0.84 0.07 255)', vfts352: 'oklch(0.76 0.13 270)', xxtri: 'oklch(0.7 0.15 55)', etacar: 'oklch(0.74 0.11 60)', v838: 'oklch(0.6 0.17 35)', epsaur: 'oklch(0.9 0.07 90)', mothra: 'oklch(0.86 0.12 85)', uhz1: 'oklch(0.65 0.18 305)', momz14: 'oklch(0.55 0.16 25)', eincross: 'oklch(0.86 0.06 250)', earendel: 'oklch(0.85 0.08 250)', powehi: 'oklch(0.72 0.16 55)', gargantua: 'oklch(0.82 0.11 70)', wr124: 'oklch(0.78 0.12 270)', siriusb: 'oklch(0.88 0.06 210)', neutron: 'oklch(0.72 0.15 270)', magnetar: 'oklch(0.74 0.14 295)', crab: 'oklch(0.72 0.14 40)', ring: 'oklch(0.8 0.11 175)', tzo: 'oklch(0.58 0.17 35)', cygx1: 'oklch(0.78 0.1 255)', sgra: 'oklch(0.75 0.15 60)', qso: 'oklch(0.86 0.06 260)' };
+const toneOf = id => { const m = (OWN[id] ?? 'oklch(0.9 0 0)').match(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)/), L = +m[1], C = Math.min(0.17, +m[2] * 1.35 + 0.02), H = +m[3]; return [ok(f(Math.min(0.95, Math.max(0.72, L + 0.06))), f4(C), H), ok(f(Math.max(0.46, L * 0.7)), f4(C * 0.9), H), ok(f(Math.max(0.3, L * 0.44)), f4(C * 0.75), H)]; };
+const toned = (id, s) => { const [a, b, d] = toneOf(id); return s.replaceAll('"#fff"', `"${a}"`).replaceAll(BG1, b).replaceAll(BG2, d); };
 // Mono (Tom, 2026-12-07: "keep the black white variants"): the colour drawing in one ink, crushed blacks, a hard curve, grain.
 const MONO = new URLSearchParams(location.search).has('mono');
 // Mono's exposure lift, a gamma before the curve: shadows and mids rise, highlights roll off, nothing clips.
@@ -930,7 +936,7 @@ const monoFilter = c => `<filter id="${c.u}mono" filterUnits="userSpaceOnUse" x=
 const mono = (c, body) => MONO ? `<g filter="url(#${c.u}mono)">${body}</g>` : body;
 export function drawing(id, size) {
   const c = context(id, size);
-  if (BRUT || MARKED) { const b0 = BR[id] ? BR[id](c) : bframe(c), b = MARKED ? b0.replaceAll('"#fff"', `"${markOf(id)}"`) : b0; return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${MARKED ? c.defs.join('').replaceAll('"#fff"', `"${markOf(id)}"`) : c.defs.join('')}</defs>${b}</svg>`; }
+  if (BRUT || MARKED || TONE) { const b0 = BR[id] ? BR[id](c) : bframe(c), b = MARKED ? b0.replaceAll('"#fff"', `"${markOf(id)}"`) : TONE ? toned(id, b0) : b0; return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${MARKED ? c.defs.join('').replaceAll('"#fff"', `"${markOf(id)}"`) : TONE ? toned(id, c.defs.join('')) : c.defs.join('')}</defs>${b}</svg>`; }
   const body = O[id].draw(c, rng(hash(id) + 3));
   return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${c.defs.join('')}${edgeMask(c)}${MONO ? monoFilter(c) : ''}</defs><g mask="url(#${c.u}edge)">${mono(c, body)}</g></svg>`;
 }

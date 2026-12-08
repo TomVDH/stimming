@@ -49,3 +49,8 @@ The filter round is gone. Signal Brut is a new drawing grammar, from DESIGN.md's
 - [x] Planetarium batch 4: Triton, KELT-9b, LTT 9779b, WASP-12b. Planetarium: all 24 in brut
 - [x] Star Chart batch 1: Proxima, Epsilon Eridani, J1407b, XX Trianguli, Procyon
 - [x] Star Chart batch 2: Fomalhaut, S5-HVS1, Vega, Regulus, Zeta Ophiuchi
+
+## Own colours (Tom, 2026-12-08: "do one in the full appropriate colour range you would use for any of these icons")
+
+- [x] ?tone: each brut drawing in three tones of its object's own colour from the toys' data (light, mid, dark of one hue); accents stay. On every sheet and the master sheet
+- [ ] Star Chart: 30 objects still to draw in brut; Deep Field: 6

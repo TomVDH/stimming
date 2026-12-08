@@ -59,7 +59,7 @@
       <h1>Deep Field: object drawings, round 1</h1>
       <p>The Star Chart look, carried out to the galaxies. Spirals are log-spiral arms in three widths that thin outward, dust on each arm's inner edge, pink knots of new stars; ellipticals are nested glows; rings are soft noise held to an annulus. Every drawing fades out before its box edge.</p>
     </div>
-    <p class="key">The toy's tray and bar show these.<br>Hero 320px · tray tile 72px · bar chip 18px<br><a class="mode" href="?">Colour</a> · <a class="mode" href="?mono">Mono</a> · <a class="mode" href="?brut">Brut</a> · <a class="mode" href="?mark">Brut in Stimming's colours</a></p>
+    <p class="key">The toy's tray and bar show these.<br>Hero 320px · tray tile 72px · bar chip 18px<br><a class="mode" href="?">Colour</a> · <a class="mode" href="?mono">Mono</a> · <a class="mode" href="?brut">Brut</a> · <a class="mode" href="?mark">Brut in Stimming's colours</a> · <a class="mode" href="?tone">Brut in its own colours</a></p>
   </header>
   <h2>The tray, at tile scale</h2>
   <div class="tray" id="tray"></div>
@@ -378,6 +378,12 @@ const BR = {
 const MARKC = ['oklch(0.72 0.22 328)', 'oklch(0.68 0.2 300)', 'oklch(0.74 0.16 250)', 'oklch(0.82 0.13 205)', 'oklch(0.84 0.16 150)', 'oklch(0.88 0.16 110)', 'oklch(0.86 0.16 84)', 'oklch(0.74 0.2 28)'];
 const MARKED = new URLSearchParams(location.search).has('mark');
 const markOf = id => MARKC[Math.max(0, GROUPS.flatMap(g => g[1]).indexOf(id)) % 8];
+// Own colours (Tom, 2026-12-08: "do one in the full appropriate colour range"): a brut drawing in three tones of its object's
+// own colour, from the toys' data: white to a light tone, the greys to a mid and a dark tone of the same hue.
+const TONE = new URLSearchParams(location.search).has('tone');
+const OWN = { milkyway: 'oklch(0.86 0.06 80)', m31: 'oklch(0.86 0.05 60)', m101: 'oklch(0.84 0.06 250)', m87: 'oklch(0.88 0.05 75)', ic1101: 'oklch(0.86 0.07 85)', hoag: 'oklch(0.84 0.07 240)', cartwheel: 'oklch(0.84 0.07 300)', sombrero: 'oklch(0.84 0.08 70)', web: 'oklch(0.8 0.08 280)' };
+const toneOf = id => { const m = (OWN[id] ?? 'oklch(0.9 0 0)').match(/oklch\(([\d.]+) ([\d.]+) ([\d.]+)/), L = +m[1], C = Math.min(0.17, +m[2] * 1.35 + 0.02), H = +m[3]; return [ok(f(Math.min(0.95, Math.max(0.72, L + 0.06))), f4(C), H), ok(f(Math.max(0.46, L * 0.7)), f4(C * 0.9), H), ok(f(Math.max(0.3, L * 0.44)), f4(C * 0.75), H)]; };
+const toned = (id, s) => { const [a, b, d] = toneOf(id); return s.replaceAll('"#fff"', `"${a}"`).replaceAll(BG1, b).replaceAll(BG2, d); };
 // Mono (Tom, 2026-12-07: "keep the black white variants"): the colour drawing in one ink, crushed blacks, a hard curve, grain.
 const MONO = new URLSearchParams(location.search).has('mono');
 // Mono's exposure lift, a gamma before the curve: shadows and mids rise, highlights roll off, nothing clips.
@@ -386,7 +392,7 @@ const monoFilter = c => `<filter id="${c.u}mono" filterUnits="userSpaceOnUse" x=
 const mono = (c, body) => MONO ? `<g filter="url(#${c.u}mono)">${body}</g>` : body;
 export function drawing(id, size) {
   const c = context(id, size);
-  if (BRUT || MARKED) { const b0 = BR[id] ? BR[id](c) : bframe(c), b = MARKED ? b0.replaceAll('"#fff"', `"${markOf(id)}"`) : b0; return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${MARKED ? c.defs.join('').replaceAll('"#fff"', `"${markOf(id)}"`) : c.defs.join('')}</defs>${b}</svg>`; }
+  if (BRUT || MARKED || TONE) { const b0 = BR[id] ? BR[id](c) : bframe(c), b = MARKED ? b0.replaceAll('"#fff"', `"${markOf(id)}"`) : TONE ? toned(id, b0) : b0; return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${MARKED ? c.defs.join('').replaceAll('"#fff"', `"${markOf(id)}"`) : TONE ? toned(id, c.defs.join('')) : c.defs.join('')}</defs>${b}</svg>`; }
   const body = O[id].draw(c, rng(hash(id) + 3));
   return `<svg viewBox="0 0 128 128" width="${size}" height="${size}" aria-hidden="true" focusable="false"><defs>${c.defs.join('')}${edgeMask(c)}${MONO ? monoFilter(c) : ''}</defs><g mask="url(#${c.u}edge)">${mono(c, body)}</g></svg>`;
 }

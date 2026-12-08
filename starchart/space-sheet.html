@@ -33,7 +33,7 @@
 <script type="module">
 // The three toys' sheets, one view for all: Colour, Mono, Brut, Brut in Stimming's colours.
 const SHEETS = [['planetarium', 'Planetarium', '../planetarium/icons-preview.html'], ['starchart', 'Star Chart', './drawings-preview.html'], ['deepfield', 'Deep Field', '../deepfield/drawings-preview.html']];
-const VIEWS = [['', 'Colour'], ['mono', 'Mono'], ['brut', 'Brut'], ['mark', 'Brut in Stimming\u2019s colours']];
+const VIEWS = [['', 'Colour'], ['mono', 'Mono'], ['brut', 'Brut'], ['mark', 'Brut in Stimming\u2019s colours'], ['tone', 'Brut in own colours']];
 const view = VIEWS.find(([q]) => q && new URLSearchParams(location.search).has(q))?.[0] ?? '';
 document.getElementById('views').innerHTML = VIEWS.map(([q, label]) => `<a href="?${q}"${q === view ? ' aria-current="page"' : ''}>${label}</a>`).join('');
 document.getElementById('jump').innerHTML = SHEETS.map(([id, name]) => `<a href="#${id}">${name}</a>`).join('');
