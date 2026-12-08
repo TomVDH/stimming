@@ -188,8 +188,9 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 /* The foot's lines sit one gap above the loader, so they never move when it shows. */
 .is-stage .intro .intro-foot { bottom: calc(var(--foot-y) + var(--rail-h) / 2 + var(--loader-h) + var(--g-m, 16px)); }
 /* Knobs: a Bar v3 Dev popover at the right; no glass, the intro stays in view. */
-.is-knobs { position: fixed; right: 12px; top: 12px; bottom: 64px; z-index: 220; width: min(360px, calc(100% - 24px)); overflow: auto; padding: 8px 12px 12px;
+.is-knobs { position: fixed; right: 12px; top: calc(var(--top-h, 52px) + 12px); bottom: 64px; z-index: 220; width: min(360px, calc(100% - 24px)); overflow: auto; padding: 8px 12px 12px;
   background: oklch(0.1 0.012 275 / 0.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+body.is-full .is-knobs { top: 12px; }
 .is-knobs[hidden] { display: none; }
 .is-knobs h4 { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); font: inherit; letter-spacing: 0.12em; color: var(--fg); }
 .is-knobs h4 small { font-weight: 500; color: var(--muted); letter-spacing: 0.04em; text-transform: none; }

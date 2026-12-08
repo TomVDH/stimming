@@ -240,6 +240,11 @@ find.addEventListener('keydown', e => {
 });
 tabFade = edges($('tabs'));
 headFade = edges($('head'));
+// The header is sticky; its height feeds --top-h so fixed panels (Intro's knobs) sit under it.
+const topBar = /** @type {HTMLElement} */ (document.querySelector('.top'));
+const setTopH = () => document.documentElement.style.setProperty('--top-h', `${topBar.offsetHeight}px`);
+new ResizeObserver(setTopH).observe(topBar);
+setTopH();
 $('tabs').addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target).closest('[data-tab]'); if (b) { state.tab = /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.tab); draw(); } });
 document.addEventListener('click', e => {
   const b = /** @type {HTMLElement} */ (e.target).closest('[data-step], [data-x]');
