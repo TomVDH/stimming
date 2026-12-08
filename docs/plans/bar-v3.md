@@ -49,6 +49,7 @@ All motion is in film frames at 30 fps, as in the intro. Every sequence stops wh
 - First arrival, after the intro has gone: the flash fills for 2 frames, snaps to size, holds, then parts in 3 frames.
 - Return: 5 frames. Leave: 3 frames.
 - A sheet lands from its own button in 5 frames and leaves in 2. Its rows do not stagger.
+- The flash beat is the one standard for every menu that opens or shuts and every pick (Tom, 2026-12-07: "codeify that as a standard for the project"). Sheets, ribbon trays, a tray's children and a picked tile all use it. Open: the white `sg-box` as a 6 % sliver from the menu's own edge, the full box for 2 frames, then it parts (16 %, 34 %, open). Shut: the box fills and folds (40 %, 6 %), then hides. Pick: the full box for 3 frames, then it parts. One entry a frame at `UI_FPS`, driven from JS (`fr()`), never a CSS keyframe or an eased transition. A new menu takes this beat; it does not invent its own.
 
 ## Sheets
 
@@ -112,7 +113,7 @@ A tray shows a toy's pieces as one ribbon of tiles, group by group. Star Chart's
 ```js
 actions: [{ verb: 'star', label, tray: {
   ribbon: true, title: 'Star', closeKey: 'S',
-  options: [{ value, label, group, preview, about, aria, size, colour }],
+  options: [{ value, label, group, preview, about, aria, size, colour, children }],
   get: () => current, onPick: v => pick(v), onOpen: on => {},
 } }]
 // The bar's choice opens the same tray: choice: { label, ribbon: true, options, onPick, onTrayOpen, onTrayPick }.
@@ -124,18 +125,20 @@ actions: [{ verb: 'star', label, tray: {
 | Place | Bottom `calc(var(--pad) + var(--barh) + 14px)`, as every sheet. Centred, 980 px wide at most. |
 | Heading | The name of the pointed, focused or picked tile. An option's `about` adds one line under it. |
 | Tile | A preview slot over the name. The slot holds an SVG glyph, a webp flipbook or a canvas swatch. `size` (0 to 1) scales it in its well. |
+| Children | `children` adds a separate expand button: a row of pips under the parent's name, one per child (a ring shut, filled open), at least 44 px wide, with the tiles' white flash on hover. Pressing it opens the children inline after the parent, with no frame, their names on the parent's line. The band lands as a sheet does, stepped at `UI_FPS`: a white `sg-box` sliver at the parent's edge, the full box for two frames, then it parts from the middle (16 %, 34 %, open). A pick takes the same beat on its tile (full box for three frames, then 16 %, 34 %, open) before the tray shuts. Reduced motion skips both beats. The parent tile still picks the parent. The button uses `aria-expanded` and `aria-controls`; its child tiles appear inline after it. Only one branch is expanded at a time. Syncing a selected child opens its parent. |
 | Picked | The name is a full-width tab at the frame's foot: `--acc-fill`, its text `--acc-on`, as a held pick does (Tom, 2026-11-28). Never a literal colour. |
 | Hover | The white flash box opens outward from the centre in 3 frames. |
 | Focus | An ink bar at the name's foot. Never a ring, on a tile or on a page arrow. |
 | Groups | `group` on an option starts a stretch of the ribbon. Its name stands over its first tile, in B612 caps. A stretch with no name keeps the row, so tiles align. A wider gap parts the groups. |
 | Ends | Page arrows show only where more lies. The ribbon's ends fade there. An arrow takes no focus. |
 | Motion | One critically damped spring (about 0.25 s, no overshoot) carries the wheel, a mouse drag and its throw, touch, the keys and the arrows. Every move settles on a tile. No CSS scroll snap. |
-| Keys | Caught at the window while the tray is open; the toy's keys wait. Left and right step, up and down jump a group, Home and End, a letter jumps to the next name, Enter picks, Escape or `closeKey` closes. |
-| Beats | Lands in 5 frames, leaves in 2. A pick holds 2 frames, then the tray leaves. Reduced motion shows and hides at once. |
+| Keys | Caught at the window while the tray is open; the toy's keys wait. Left and right step through visible tiles and expand buttons, up and down jump a group, Home and End, a letter jumps to the next name, Enter picks a tile or toggles its focused expand button, Tab reaches each visible control, Escape or `closeKey` closes. |
+| Beats | The flash beat (Beats, above): lands as a sheet in 5 frames, shuts in 2. A pick takes the beat on its tile (6 frames), then the tray shuts. `SHEET_OPEN` and `SHEET_CLOSE` in `signal-tray.ts` hold the frames. Reduced motion shows and hides at once. |
 
 - A choice with `ribbon: true` opens the tray from its button; a pick sets the choice. `onTrayPick(value, tile)` takes the pick instead, with its tile. `onTrayOpen(on)` hears it open and close, so a toy can draw its swatches then. No toy catches the `.sg-pick` click.
 - The action's handle: `ui.action(verb).tray` gives `open(on)`, `toggle()`, `isOpen`, `sync()` and `order`. It comes with Signal Stim, so it is null before the bar mounts.
 - The tray is built once and outlives a bar draw: its scroll and open state hold.
+- A nested child can itself have `children`; opening it keeps its parent branch open and closes another branch at that depth.
 - A tray closed by any input returns focus to the stage.
 - The toy styles only its own preview, such as Star Chart's glyph colour. It never restyles the tray.
 - Star Chart, Sorting, Cauldron, Fruit, Pop field, Fireworks and Galaxy are on it.

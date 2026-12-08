@@ -12,10 +12,8 @@
 .sgt-glass[data-on] { opacity: 1; }
 /* The tray runs wide: one ribbon through every group, scrolling sideways. */
 .sg-sheet.sgt-tray { width: min(980px, calc(100% - 2 * var(--pad, 12px))); overflow: visible; padding-bottom: 2px; }
-/* The tray lands in five film frames and leaves in two. */
-.sgt-tray.is-landing { animation: sgt-land 0.167s steps(5, end); }
-.sgt-tray.is-closing { opacity: 0; transition: opacity 0.067s steps(2, end); }
-@keyframes sgt-land { from { opacity: 0; transform: translateY(10px) scaleY(0.9); } }
+/* The tray opens and shuts on the Signal sheet beat (signal-tray.ts, SHEET_OPEN, SHEET_CLOSE), from its foot. */
+.sgt-tray { transform-origin: 50% 100%; }
 
 /* The two faces, each with its edge (DESIGN.md, The Stage Text Edge Rule). */
 /* Iosevka caps take the dark stroke. */
@@ -71,18 +69,55 @@
 .sgt-seg + .sgt-seg { margin-left: 26px; }
 .sgt-seg-name { height: 14px; padding: 0 6px; font-size: 9px; line-height: 14px; letter-spacing: var(--track-label, 0.14em); white-space: nowrap; opacity: 0.55; }
 .sgt-seg-row { display: flex; gap: 2px; }
+.sgt-entry { flex: none; display: flex; align-items: stretch; }
+/* The head: the tile, and under a parent's name its pips. */
+.sgt-head { flex: none; display: flex; flex-direction: column; align-items: stretch; }
+
+/* The pips: one per child, in a row under the name, as wide as the tile.
+   Rings when shut, filled when open. The whole row is the button (44 px wide at least). */
+.sgt-expand {
+  appearance: none; position: relative; isolation: isolate; flex: none; display: flex; align-items: center; justify-content: center; gap: 5px;
+  min-width: 44px; height: 20px; margin: 0; padding: 0 6px; border: 0; background: none; color: inherit; cursor: pointer; font: inherit; opacity: 0.8;
+}
+.sgt-pip { position: relative; z-index: 1; display: block; width: 7px; height: 7px; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: 50%; box-shadow: 0 0 0 1px var(--ink); }
+.sgt-expand[aria-expanded="true"] { opacity: 1; }
+.sgt-expand[aria-expanded="true"] .sgt-pip { background: currentColor; }
+/* Hover: the tiles' white flash, from the centre in three film frames. */
+.sgt-expand::after {
+  content: ""; position: absolute; inset: 2px 1px; pointer-events: none; mix-blend-mode: difference;
+  background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end);
+}
+@media (hover: hover) { .sgt-expand:hover { opacity: 1; } .sgt-expand:hover::after { clip-path: inset(0 0); } }
+.sgt-expand:focus { outline: none; }
+.sgt-expand:focus-visible { opacity: 1; box-shadow: inset 0 -3px 0 var(--fg); }
+/* A picked child behind shut pips: the pips hold the toy's ink. */
+.sgt-tile--has-current-child + .sgt-expand[aria-expanded="false"] { opacity: 1; color: var(--acc-fill, var(--fg)); }
+
+/* The children: inline after the parent, no frame, from its top to the pips' foot.
+   It lands as a sheet does (signal-tray.ts, landChildren): the flash box grows from the parent's edge, holds, parts. */
+.sgt-children {
+  position: relative; isolation: isolate; flex: none; display: flex; align-items: flex-end; gap: 2px;
+  margin: 2px 0 0 2px; padding: 0 4px 20px; transform-origin: 0 50%;
+  /* The 20 px foot matches the pips, so the moons' names sit on the planets' line. */
+}
+.sgt-children[hidden] { display: none; }
+/* The flash box: white sides that close on the middle, as the bar's sg-box. */
+.sgt-box {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: difference; --sg-split: 50%;
+  background: linear-gradient(90deg, #fff calc(50% - var(--sg-split)), transparent 0 calc(50% + var(--sg-split)), #fff 0);
+}
 
 /* A tile: the preview in the middle of its well at its own size, the name under it. */
 .sgt-tile {
-  --well: 100px; --small: 24px;
-  /* The preview's side: --small at size 0, the full well at size 1. */
+  /* Two slot sizes, main and child, each in three fixed steps (Tom, 2026-12-07): every slot of a kind is the same width. */
+  --cell: 112px; --well: 96px; --small: 24px;
+  /* The preview's side: --small at size 0, the full well at size 1, so sizes still compare inside the slot. */
   --s: calc(var(--small) + var(--f, 0.5) * (var(--well) - var(--small)));
-  /* A cell is as wide as its preview, and never narrower than a name. */
-  --cell: max(64px, calc(var(--s) + 8px));
   position: relative; appearance: none; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: var(--cell);
   margin: 0; padding: 4px 0; border: 0; background: none; color: inherit; cursor: pointer;
   font: inherit; text-transform: inherit; -webkit-user-drag: none;
 }
+.sgt-tile--child { --cell: 84px; --well: 68px; --small: 18px; }
 .sgt-tile:focus { outline: none; }
 /* The white flash opens from the centre in three film frames.
    Difference blending keeps the name and preview dark on white. */
@@ -103,8 +138,8 @@
 .sgt-tile:is(:hover, :focus-visible, [aria-pressed="true"]) .sgt-well > * { animation: sgt-breathe 3.2s ease-in-out infinite alternate; }
 @keyframes sgt-breathe { from { transform: translateY(1px) scale(0.98); } to { transform: translateY(-2px) scale(1.05); } }
 
-/* The name: Iosevka caps with the bar's dark edge, two lines at most. */
-.sgt-name { max-width: calc(100% - 4px); min-height: 2.3em; padding: 1px 4px; font-size: 10.5px; line-height: 1.15; letter-spacing: var(--track-bar, 0.06em); text-align: center; opacity: 0.8; }
+/* The name: Iosevka caps with the bar's dark edge, on one line; a long name ends in an ellipsis, and the heading shows it whole. */
+.sgt-name { box-sizing: border-box; max-width: 100%; padding: 1px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; line-height: 1.15; letter-spacing: var(--track-bar, 0.06em); text-align: center; opacity: 0.8; }
 @media (hover: hover) {
   .sgt-tile:hover .sgt-name { opacity: 1; }
 }
@@ -114,14 +149,20 @@
    Its name is a full-width tab at the frame's foot (Tom, 2026-11-28). */
 .sgt-tile[aria-pressed="true"] .sgt-name {
   align-self: stretch; max-width: none; margin: 0 1px -2px; padding-bottom: 3px;
-  display: grid; place-items: center;
   opacity: 1; color: var(--acc-on, var(--ink)); background: var(--acc-fill, var(--fg)); -webkit-text-stroke: 0;
 }
 /* Keyboard focus on the tab draws its bar in the tab's own ink. */
 .sgt-tile[aria-pressed="true"]:focus-visible .sgt-name { box-shadow: inset 0 -3px 0 var(--acc-on, var(--ink)); }
 
+@media (max-width: 1100px) {
+  .sgt-tile { --cell: 96px; --well: 84px; --small: 22px; }
+  .sgt-tile--child { --cell: 76px; --well: 60px; --small: 16px; }
+}
 @media (max-width: 640px) {
-  .sgt-tile { --well: 80px; --small: 20px; }
+  .sgt-tile { --cell: 80px; --well: 68px; --small: 18px; }
+  .sgt-tile--child { --cell: 64px; --well: 52px; --small: 14px; }
   .sgt-ladder { padding: 0 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .sgt-glass, .sgt-tile::after { transition: none; } .sgt-well > * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sgt-glass, .sgt-tile::after, .sgt-expand::after { transition: none; } .sgt-well > * { animation: none !important; } }
+/* While the pick's box flashes, the hover fill stands down, so the two never cancel. */
+.sgt-tile.is-boxed::after { clip-path: inset(0 50%); transition: none; }

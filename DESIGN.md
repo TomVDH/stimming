@@ -563,8 +563,10 @@ One ribbon of tiles, group by group, on a band of soft glass. Star Chart's star 
 - **Glass:** only a band 70 px above the ribbon; its top 70 px fade in. The stage stays in view.
 - **Place:** bottom `calc(var(--pad) + var(--barh) + 14px)`, centred, 980 px wide at most.
 - **Tile:** a preview slot (an SVG glyph, a webp flipbook or a canvas swatch) over the name in Iosevka caps. Group names in B612 caps.
+- **Slots** (Tom, 2026-12-07): two fixed sizes, main and child, every slot of a kind the same width. Three fixed steps: main 112, 96, 80 px wide (wells 96, 84, 68); child 84, 76, 64 px (wells 68, 60, 52); at over 1100 px, 641 to 1100 px, and 640 px or less. The preview keeps its relative size inside the well. The name stays on one line; a long name ends in an ellipsis, and the heading shows it whole.
 - **Picked:** the name is a full-width tab at the frame's foot, on `--acc-fill`, text `--acc-on` (Tom, 2026-11-28). Never a literal colour.
 - **Hover:** the white flash box opens outward from the centre. **Focus:** an ink bar at the name's foot, never a ring.
 - **Groups, ends:** a wider gap parts the groups. Page arrows and edge fades show only where more lies.
 - **Motion:** one spring for the wheel, a drag and its throw, touch, keys and arrows. Every move settles on a tile.
-- **Keys:** caught at the window while open. **Beats:** lands in 5 frames, leaves in 2.
+- **Keys:** caught at the window while open. **Beats:** the flash beat, as a sheet: the white box lands from the tray's foot in 5 frames and folds away in 2; a pick flashes its tile first (Tom, 2026-12-07). Stepped at 30 fps from JS, never a CSS keyframe. Every tray gets it from the shared tray: no toy sets it.
+- **Children:** a row of pips under the parent's name, one per child; pressing it opens the children inline, with the same flash beat.
