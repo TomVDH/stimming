@@ -26,6 +26,8 @@ const HAL = new Vector3(1, 0.42, 0.12), HAL_K = 0.45;
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 // Star Chart's lens dirt: film 0.35, times 0.35 in its final pass.
 const DIRT = 0.35 * 0.35;
+// Star Chart's highlight roll-off: 0.35 toward a warm white.
+const ROLL_K = 0.35;
 // The light on the glass falls over 0.12 frame heights from the Sun.
 // Star Chart's falls over 240 of 696 star units: 0.12 frame heights on its full view.
 const FALL = 0.12;
@@ -81,7 +83,7 @@ type SunLike = { mesh: Object3D; u: { src: { value: Vector3 }; gain: { value: nu
 // On a moon: the moon and its world, each a unit globe scaled; else null.
 type Focus = () => { moon: Object3D; world: Object3D } | null;
 export type Post = {
-  grain: { value: number }; split: { value: number }; hal: { value: number }; dirt: { value: number }; dof: { value: number };
+  grain: { value: number }; split: { value: number }; hal: { value: number }; dirt: { value: number }; roll: { value: number }; dof: { value: number };
   setSplit(v: number): void; setDirt(v: number): void; useSun(sun: SunLike): void; useFocus(f: Focus): void; render(): void;
   // The Dev Frames rows; Film overrides both.
   frames: { blend: number; blur: number };
@@ -94,7 +96,7 @@ export type Post = {
 };
 
 export function makePost(renderer: WebGPURenderer, scene: Scene, camera: PerspectiveCamera): Post {
-  const grain = uniform(1), split = uniform(1), hal = uniform(1), dirt = uniform(1), time = uniform(0), dpr = uniform(1);
+  const grain = uniform(1), split = uniform(1), hal = uniform(1), dirt = uniform(1), roll = uniform(1), time = uniform(0), dpr = uniform(1);
   const sunAt = uniform(new Vector2(-9, -9)), sunK = uniform(0), sunCol = uniform(new Vector3());
   let sun: SunLike | null = null, focusOf: Focus | null = null;
   const dof = uniform(1), deep = uniform(0);
@@ -159,6 +161,9 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
     const depth = scenePass.getTextureNode('depth');
     const maskAt = d => float(1).sub(step(1, depth.sample(u.add(d)).r));
     const c = band.node(ch.add(sunCol.mul(smudge).mul(float(1).sub(exp(sl.mul(-0.8)))).mul(dirt.mul(DIRT))), maskAt);
+    // Highlights roll off to white, as on film.
+    const lum = dot(c, vec3(0.3, 0.55, 0.15));
+    const cw = mix(c, vec3(1, 0.98, 0.94), smoothstep(0.75, 1.02, lum).mul(ROLL_K).mul(roll));
     // One CSS pixel a grain; an integer hash per grain and frame never repeats.
     const gi = floor(screenCoordinate.xy.div(max(dpr, 1)));
     const [gx, gy] = pcg3(uint(gi.x), uint(gi.y), uint(floor(time.mul(FPS))));
@@ -166,7 +171,7 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
     const S = uint(8);
     const ux = float(gx.shiftRight(S)).add(0.5).div(16777216), uy = float(gy.shiftRight(S)).add(0.5).div(16777216);
     const gr = clamp(sqrt(log(ux).mul(-2)).mul(cos(uy.mul(6.2831853))), -4, 4);
-    return vec4(clamp(c.add(gr.mul(GRAIN).mul(grain)), 0, 1), g.a);
+    return vec4(clamp(cw.add(gr.mul(GRAIN).mul(grain)), 0, 1), g.a);
   })();
   const pipe = new RenderPipeline(renderer, out);
   // The pass applies three's output step itself, before the grain.
@@ -223,7 +228,7 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
   };
 
   return {
-    grain, split, hal, dirt, dof, frames,
+    grain, split, hal, dirt, roll, dof, frames,
     setSplit(v) { split.value = reach(v, 3); },
     setDirt(v) { dirt.value = reach(v, 4); },
     useSun(s) { sun = s; },
@@ -250,7 +255,7 @@ export function makePost(renderer: WebGPURenderer, scene: Scene, camera: Perspec
       // A probe camera keeps its own frames: both step aside.
       const filming = !look && (keep > 0 || open > 0);
       if (!filming) filmOn = false;
-      if (!filming && !look && !band.on && !deep.value && grain.value <= 0 && split.value <= 0 && hal.value <= 0 && dirt.value <= 0) { renderer.render(scene, camera); return; }
+      if (!filming && !look && !band.on && !deep.value && grain.value <= 0 && split.value <= 0 && hal.value <= 0 && dirt.value <= 0 && roll.value <= 0) { renderer.render(scene, camera); return; }
       if (!baked) {
         renderer.setRenderTarget(dirtRT);
         bakeQ.render(renderer);

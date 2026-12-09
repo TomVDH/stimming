@@ -502,7 +502,7 @@ try {
     ui.setting(`cut_${state.world}`).set(next ? next.id : 'free', true);
   };
   H.sun = () => loop.request();
-  H.post = () => { first.cancel(); view.post.dof.value = n('dof'); view.post.grain.value = n('grain'); view.post.setSplit(n('split')); view.post.hal.value = n('halation'); view.post.setDirt(n('dirt')); view.post.frames.blend = n('frameBlend'); view.post.frames.blur = n('motionBlur'); view.post.probe(probeNow()); view.post.band(bandNow()); loop.request(); };
+  H.post = () => { first.cancel(); view.post.dof.value = n('dof'); view.post.grain.value = n('grain'); view.post.setSplit(n('split')); view.post.hal.value = n('halation'); view.post.setDirt(n('dirt')); view.post.roll.value = n('rolloff'); view.post.frames.blend = n('frameBlend'); view.post.frames.blur = n('motionBlur'); view.post.probe(probeNow()); view.post.band(bandNow()); loop.request(); };
   H.earth = () => {
     air.strength.value = 3 * n('air');
     aurora.strength.value = n('aurora');

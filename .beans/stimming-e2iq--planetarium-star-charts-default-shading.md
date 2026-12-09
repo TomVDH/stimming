@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T03:01:16Z
-updated_at: 2026-12-07T03:43:29Z
+updated_at: 2026-12-09T08:14:45Z
 parent: stimming-f492
 ---
 
@@ -15,7 +15,11 @@ Tom, 2026-12-06: 'can we get the exact same default shading options from star ch
 - [x] Colour split toward the edges
 - [x] Lens dirt round bright light only
 - [x] Halation
-- [ ] Highlight roll-off to white
+- [x] Highlight roll-off to white (2026-12-09: Star Chart's 0.35 warm-white mix, Dev Post row Roll-off; build and check pass, pane clean; waits Tom's look)
 - [ ] Vignette
 - [ ] Bloom
 - [ ] ACES (Narkowicz fit, exposure 0.4, gamma 1.4)
+
+## Progress 2026-12-09
+
+Ported Star Chart's highlight roll-off into planetarium/src/view/post.ts after the wavelength filter and before the grain: luminance dot(c, 0.3/0.55/0.15), smoothstep 0.75 to 1.02, 0.35 toward vec3(1, 0.98, 0.94). Added the Post slider Roll-off (0 to 3, default 1) and wired it in main.ts. The idle bypass now includes roll. npm run build and npm run check pass; the pane loads clean. Tom judges the look next.
