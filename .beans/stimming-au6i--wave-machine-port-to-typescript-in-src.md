@@ -1,11 +1,11 @@
 ---
 # stimming-au6i
 title: 'Wave machine: port to TypeScript in src/'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T22:09:24Z
-updated_at: 2026-12-09T00:35:31Z
+updated_at: 2026-12-09T07:53:53Z
 parent: stimming-3s8z
 ---
 
@@ -14,7 +14,7 @@ Tom (2026-12-07): "keep passing typescript port chats to kimi pls".
 - [x] wavemachine/*.js moved to wavemachine/src/*.ts; wavemachine/index.html loads ./dist/main.js
 - [x] tsconfig.json
 - [x] Logic equal to HEAD after type stripping; npm run build; npm run check 0 errors in wavemachine
-- [ ] Frame check in the in-app pane
+- [x] Frame check in the in-app pane (2026-12-09: stale modulepreload links removed, clean console, canvas renders)
 
 ## Report
 
@@ -40,3 +40,7 @@ DONE stimming-au6i
 ## QA sweep 2026-12-09
 
 The in-app pane load is not clean: stale `<link rel="modulepreload">` entries still point at removed JS files (wavemachine/sim.js, scene.js, sound.js). `dist/main.js` loads, but the 404s fail the clean-console gate. Remove the stale preload links, then re-run the frame check.
+
+## Summary of Changes
+
+Closed after the preload cleanup: removed the stale modulepreload links to deleted JS files, re-ran the in-app pane frame check, clean console and rendered canvas.
