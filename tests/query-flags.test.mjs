@@ -30,6 +30,9 @@ test('scanQueryFlags extracts real URL query flags and ignores Map/Set lookups a
     mkdirSync(join(dir, 'qaonly'));
     writeFileSync(join(dir, 'qaonly', 'index.html'), 'if (new URLSearchParams(location.search).has("qa")) {}');
 
+    mkdirSync(join(dir, '.worktrees', 'feature'), { recursive: true });
+    writeFileSync(join(dir, '.worktrees', 'feature', 'index.html'), 'new URLSearchParams(location.search).has("hiddenCheckout");');
+
     const report = scanQueryFlags(dir);
     assert.deepEqual(report.menu, ['all', 'lab']);
     assert.deepEqual(report.shared, ['fontflip', 'qa', 'reg']);

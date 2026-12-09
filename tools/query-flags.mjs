@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SKIP_DIRS = new Set([
-  'node_modules', '.git', 'dist', 'docs', '.beans', 'tests', '_site',
+  'node_modules', '.git', '.worktrees', 'dist', 'docs', '.beans', 'tests', '_site',
   'accesslab', 'annexlab', 'fxlab', 'glasslab', 'icons', 'introlab',
   'inventorylab', 'lab', 'menulab', 'modlab', 'overview', 'serieslab', 'citylab',
 ]);
