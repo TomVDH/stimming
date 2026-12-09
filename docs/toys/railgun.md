@@ -83,8 +83,9 @@ A WebGPU spike (`stimming-gxfd`) kept Railgun on WebGL2; its proof sits in `lab/
 
 Drift (see `docs/plans/modularize.md`):
 
-- K2 kit copies: bloom, grade, sky noise and haze (`k2noise`, `k2fbm`, `k2haze`). `shared/grade.js` and `shared/sky.js` hold the common versions.
-- Own performance ladder (`rung` 0 to 3, it only goes up), not `detail()`.
+- K2 post: `post/bloom.ts` uses `shared/three-post.js` for bloom; it supplies Railgun's dirt texture and rung scale. `post/grade.ts` uses the shared `FILM_GRADE` base, then keeps K2's effects in the same pass.
+- K2 copies: sky noise and haze (`k2noise`, `k2fbm`, `k2haze`). `shared/sky.js` holds other sky functions; these K2 functions stay local.
+- Own performance ladder (`rung` 0 to 3, it only goes up); shared bloom uses it for the pass scale.
 - `nvg/tube.js` is shared by two toys but lives in one of them. A move to `shared/` is a candidate.
 
 ## Files

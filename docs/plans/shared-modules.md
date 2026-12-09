@@ -37,7 +37,7 @@ Audited against `pins/index.html` (`fitRenderer`), `balloons/index.html` and `br
 
 ### Phase 2: `shared/three-post.js` (50 toys; advances `stimming-u5tu`)
 
-Started 2026-12-06 as strict TypeScript, `shared/three-post.ts` (`stimming-v8nb`): `bloomPass`, `lensDirt`, `filmGrade`, `dofPass`, lifted from Observatory with the same shader text. Not built yet: `BICUBIC_GLSL` as an export, `createComposer`, `calmCap`, the quality scale options.
+Started 2026-12-06 as strict TypeScript, `shared/three-post.ts` (`stimming-v8nb`): `bloomPass`, `lensDirt`, `filmGrade`, `dofPass`, lifted from Observatory with the same shader text. Railgun now uses the shared bloom pass and the shared `FILM_GRADE` core while keeping its K2-only effects local (`stimming-hvy3`). Still not built: `BICUBIC_GLSL` as a public export, `createComposer`, `calmCap`, and the full option set for matching Launch/Fireworks.
 
 Audited against `railgun/src/post/bloom.ts`, `observatory/src/post/bloom.ts`, `fireworks/index.html`, `canal/index.html`, and `shared/flashguard-three.js`.
 

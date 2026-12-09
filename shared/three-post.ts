@@ -70,6 +70,12 @@ export interface BloomOptions {
   threshold: number;
   /** Its pixel ratio sets the phone rule: half size below 640 CSS px. */
   renderer: Pick<WebGLRenderer, 'getPixelRatio'>;
+  /** The bloom pass takes ownership and disposes this texture. */
+  dirt?: CanvasTexture;
+  /** The optional gain applied to the dirt texture. */
+  dirtStrength?: number;
+  /** An extra detail ladder can adjust the shared quality scale. */
+  scale?: (cssWidth: number, qualityScale: number) => number;
 }
 
 /**
@@ -86,7 +92,9 @@ export function bloomPass(three: BloomThree, Unreal: typeof UnrealBloomPass, o: 
   bloom.highPassUniforms.smoothWidth.value = 5.0;
   // The composer passes device pixels.
   bloom.setSize = (w, h) => {
-    const m = w / o.renderer.getPixelRatio() < 640 ? 0.5 : quality() === 'high' ? 1 : 0.7;
+    const cssWidth = w / o.renderer.getPixelRatio();
+    const qualityScale = cssWidth < 640 ? 0.5 : quality() === 'high' ? 1 : 0.7;
+    const m = o.scale?.(cssWidth, qualityScale) ?? qualityScale;
     full(Math.max(1, w * m), Math.max(1, h * m));
   };
   // A sigma of radius / 2.5 gives each layer a round falloff.
@@ -116,9 +124,9 @@ export function bloomPass(three: BloomThree, Unreal: typeof UnrealBloomPass, o: 
     // Lens dirt: smudges and specks light up where the bloom is bright.
     .replace('vec4 bsw(float v) {', 'uniform sampler2D tDirt;\n    uniform float uDirtK;\n    vec4 bsw(float v) {')
     .replace(/\}\s*$/, '  gl_FragColor.rgb *= 1.0 + uDirtK * texture2D(tDirt, vUv).rgb;\n}');
-  const dirt = lensDirt(three);
+  const dirt = o.dirt ?? lensDirt(three);
   cm.uniforms.tDirt = { value: dirt };
-  cm.uniforms.uDirtK = { value: 1.6 };
+  cm.uniforms.uDirtK = { value: o.dirtStrength ?? 1.6 };
   cm.needsUpdate = true;
   // Halation: the widest blur levels bleed warm red, as on film.
   bloom.bloomTintColors[3].set(1.0, 0.72, 0.55);
@@ -135,6 +143,31 @@ export type GradeThree = Pick<Three, 'Vector2' | 'Vector3'>;
 
 /** The grade's base look: shadow tint, vignette and grain. */
 export interface GradeLook { tint: [number, number, number]; vig: number; vigIn: number; grain: number }
+
+// Shared linear grade steps. A toy can place custom effects between them.
+export const FILM_GRADE = /* glsl */`
+float tpgHash(vec2 p) {
+  uvec2 q = uvec2(p);
+  uint n = (q.x * 1597334677u) ^ (q.y * 3812015801u);
+  n *= 1597334677u; n ^= n >> 16; n *= 2246822519u; n ^= n >> 13;
+  return float(n) / 4294967295.0;
+}
+vec3 tpgBase(vec3 c, vec3 tint, float con, float sat, float bri) {
+  c += tint;
+  float l0 = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c *= mix(vec3(0.9, 0.97, 1.12), vec3(1.1, 1.0, 0.88), smoothstep(0.0, 0.5, sqrt(max(l0, 0.0))));
+  float lc = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-5);
+  c *= pow(lc / 0.18, con);
+  lc = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = max(mix(vec3(lc), c, sat), 0.0) * bri;
+  c *= mix(vec3(0.94, 0.98, 1.06), vec3(1.04, 1.0, 0.95), smoothstep(0.02, 0.6, lc));
+  c += vec3(0.004, 0.0045, 0.006) * (1.0 - smoothstep(0.0, 0.05, lc));
+  return c;
+}
+vec3 tpgVignette(vec3 c, vec2 uv, vec2 res, float vig, float vigIn) {
+  vec2 q = (uv - 0.5) * vec2(res.x / res.y, 1.0);
+  return c * (1.0 - vig * smoothstep(vigIn, 1.1, length(q)));
+}`;
 
 /**
  * A linear grade before tone mapping: split tone, contrast, vignette, grain.
@@ -161,33 +194,16 @@ export function filmGrade(three: GradeThree, Shader: typeof ShaderPass, { tint, 
     uniform sampler2D tDiffuse;
     uniform vec2 uRes;
     uniform vec3 uTint;
-    uniform float uVig, uVigIn, uGrain, uSeed, uCell, uCon, uSat, uBri;
-    varying vec2 vUv;
-    float h(vec2 p) {
-      uvec2 q = uvec2(p);
-      uint n = (q.x * 1597334677u) ^ (q.y * 3812015801u);
-      n *= 1597334677u; n ^= n >> 16; n *= 2246822519u; n ^= n >> 13;
-      return float(n) / 4294967295.0;
-    }
+     uniform float uVig, uVigIn, uGrain, uSeed, uCell, uCon, uSat, uBri;
+     varying vec2 vUv;
+    ${FILM_GRADE}
     void main() {
-      vec3 c = texture2D(tDiffuse, vUv).rgb + uTint;
-      float l0 = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c *= mix(vec3(0.9, 0.97, 1.12), vec3(1.1, 1.0, 0.88), smoothstep(0.0, 0.5, sqrt(max(l0, 0.0))));
-      // Contrast: shadows sink and highs lift round a mid grey.
-      float lc = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-5);
-      c *= pow(lc / 0.18, uCon);
-      lc = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      // A restrained palette: colour pulled back, shadows cool, highs warm.
-      c = max(mix(vec3(lc), c, uSat), 0.0) * uBri;
-      c *= mix(vec3(0.94, 0.98, 1.06), vec3(1.04, 1.0, 0.95), smoothstep(0.02, 0.6, lc));
-      // A soft matte floor: the deepest blacks lift a touch.
-      c += vec3(0.004, 0.0045, 0.006) * (1.0 - smoothstep(0.0, 0.05, lc));
-      vec2 q = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
-      c *= 1.0 - uVig * smoothstep(uVigIn, 1.1, length(q));
+      vec3 c = tpgBase(texture2D(tDiffuse, vUv).rgb, uTint, uCon, uSat, uBri);
+      c = tpgVignette(c, vUv, uRes, uVig, uVigIn);
       // Grain: one hash per cell, strongest in the shadows.
       float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
       vec2 gp = floor(gl_FragCoord.xy / uCell) + vec2(uSeed * 37.0, uSeed * 91.0);
-      c *= 1.0 + (h(gp) - 0.5) * uGrain * (1.2 - 0.6 * smoothstep(0.0, 0.3, lum)) * 2.0;
+      c *= 1.0 + (tpgHash(gp) - 0.5) * uGrain * (1.2 - 0.6 * smoothstep(0.0, 0.3, lum)) * 2.0;
       gl_FragColor = vec4(max(c, 0.0), 1.0);
     }`,
   });

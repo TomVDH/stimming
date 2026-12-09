@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { linFit } from '../../../shared/stim.js';
 import { FLARE } from '../../../shared/flare.js';
+import { FILM_GRADE } from '../../../shared/three-post.js';
 
 /* ---------- K2: grade ---------- */
 // Linear grade before tone mapping: fringe, split tone, vignette, grain, letterbox.
@@ -66,6 +67,7 @@ export function makeGrade({ tint, vig, vigIn, grain }: GradeLook) {
     uniform vec3 uHzK;
     varying vec2 vUv;
     ${FLARE}
+    ${FILM_GRADE}
     // A shock front bends light outward at its rim.
     vec2 shk(vec2 q, vec4 s) {
       if (s.w < 0.001) return vec2(0.0);
@@ -81,18 +83,12 @@ export function makeGrade({ tint, vig, vigIn, grain }: GradeLook) {
       float e = fract(sin(dot(i + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5);
       return mix(mix(a, b, u.x), mix(c, e, u.x), u.y);
     }
-    float h(vec2 p) {
-      uvec2 q = uvec2(p);
-      uint n = (q.x * 1597334677u) ^ (q.y * 3812015801u);
-      n *= 1597334677u; n ^= n >> 16; n *= 2246822519u; n ^= n >> 13;
-      return float(n) / 4294967295.0;
-    }
     // Grain: one hash per cell; large cells blend to soft clumps.
     float gr(vec2 p) {
-      if (uGrainPx < 1.01) return h(p);
+      if (uGrainPx < 1.01) return tpgHash(p);
       p /= uGrainPx;
       vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
-      float n = mix(mix(h(i), h(i + vec2(1.0, 0.0)), u.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), u.x), u.y);
+      float n = mix(mix(tpgHash(i), tpgHash(i + vec2(1.0, 0.0)), u.x), mix(tpgHash(i + vec2(0.0, 1.0)), tpgHash(i + vec2(1.0, 1.0)), u.x), u.y);
       // The blend lowers the contrast; the gain restores it.
       return 0.5 + (n - 0.5) * 1.6;
     }
@@ -153,7 +149,7 @@ export function makeGrade({ tint, vig, vigIn, grain }: GradeLook) {
         // Shafts from the blast's core: only its hottest pixels feed them.
         // Cloud and smoke in front block the samples and cut dark shafts.
         // 56 taps, each pixel starting at its own offset, so the rays never band.
-        vec2 dl = (uGod.xy - uv) / 56.0, sp = uv + dl * h(gl_FragCoord.xy + uSeed);
+        vec2 dl = (uGod.xy - uv) / 56.0, sp = uv + dl * tpgHash(gl_FragCoord.xy + uSeed);
         float acc = 0.0, sky = 0.0, wt = 1.0;
         for (int k = 0; k < 56; k++) {
           sp += dl;
@@ -172,26 +168,15 @@ export function makeGrade({ tint, vig, vigIn, grain }: GradeLook) {
         // The whole sky fills a little with the flash.
         c0 += uGodC * 0.05 * uGod.w * own;
       }
-      vec3 c = c0 * (1.0 + 0.1 * uRage + uFlash) + uTint;
+      vec3 c = c0 * (1.0 + 0.1 * uRage + uFlash);
       // The muzzle flash: a long level blue-white streak.
       if (uLF2.z > 0.001) c += flFlare(vUv, uLF2.xy, uRes.x / uRes.y, uLF2C, 0.8, vec3(0.3, 1.8, 0.5 * uGhost)) * uLF2.z;
       // The nearing rock: a fiery glow and a soft level streak.
       if (uLF3.z > 0.001) c += flFlare(vUv, uLF3.xy, uRes.x / uRes.y, flWarm(vec3(1.0, 0.5, 0.18), 0.6), 1.1, vec3(1.2, 0.9, 0.6 * uGhost)) * uLF3.z;
       // The impact flare: a wide orange glow like the fireball, a softer streak.
       if (uLF.z > 0.001) c += flFlare(vUv, uLF.xy, uRes.x / uRes.y, flWarm(vec3(1.0, 0.62, 0.3), 0.7), 1.25, vec3(1.7, 0.7, 0.9 * uGhost)) * uLF.z;
-      float l0 = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c *= mix(vec3(0.9, 0.97, 1.12), vec3(1.1, 1.0, 0.88), smoothstep(0.0, 0.5, sqrt(max(l0, 0.0))));
-      // Contrast: shadows sink and highs lift round a mid grey.
-      float lc = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-5);
-      c *= pow(lc / 0.18, uCon);
-      lc = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      // A restrained palette: colour pulled back, shadows cool, highs warm.
-      c = max(mix(vec3(lc), c, uSat), 0.0) * uBri;
-      c *= mix(vec3(0.94, 0.98, 1.06), vec3(1.04, 1.0, 0.95), smoothstep(0.02, 0.6, lc));
-      // A soft matte floor: the deepest blacks lift a touch.
-      c += vec3(0.004, 0.0045, 0.006) * (1.0 - smoothstep(0.0, 0.05, lc));
-      vec2 q = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
-      c *= 1.0 - uVig * smoothstep(uVigIn, 1.1, length(q));
+      c = tpgBase(c, uTint, uCon, uSat, uBri);
+      c = tpgVignette(c, vUv, uRes, uVig, uVigIn);
       // Villeneuve maps the tones here; the output pass then maps none.
       if (uVil > 0.5) c = vilTone(c);
       float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
