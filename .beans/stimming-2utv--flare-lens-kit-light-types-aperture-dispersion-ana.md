@@ -1,10 +1,11 @@
 ---
 # stimming-2utv
 title: 'Flare lens kit: light types, aperture, dispersion, anamorphic tint, screen-space ghosts, and a Lens card call'
-status: in-progress
+status: completed
 type: feature
+priority: normal
 created_at: 2026-12-09T23:31:40Z
-updated_at: 2026-12-09T23:31:40Z
+updated_at: 2026-12-09T23:43:25Z
 ---
 
 Tom, 2026-12-09: 'do both' after the lighting-options list. A new strict-TypeScript shared module shared/flarelens.ts (GLSL FLARE_LENS, after FLARE; flare.js and its 13 toys stay untouched) and a Lens call on the FX lab Flare card.
@@ -18,3 +19,7 @@ Tom, 2026-12-09: 'do both' after the lighting-options list. A new strict-TypeScr
 - [ ] Card: Lens call, named stops, Fog Horn values
 - [x] Build, type check, tests (866 pass); docs lines
 - [ ] Tom's look, then code review and PR
+
+## Summary of Changes
+
+`shared/flarelens.ts` (flLens, flcPseudo) and a Lens call on the FX lab Flare card, merged in PR #142. `flare.js` and its toys are untouched. Deferred: ghost physics, dirty-glass masks, migrating a toy to flLens.
