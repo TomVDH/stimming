@@ -37,7 +37,7 @@ The median toy is 64 KB. The shell is 817 KB raw, 360 KB gzipped; the fonts and 
 | Dijkstra | main | 66.8 MB | over | about 0.5 MB | 184 map grabs in `maps/`. It fetches one grab when you pick it. |
 | Scope | main | 31.4 MB | over | about 1.5 to 4 MB | 22 songs, each a sample kit and a MIDI file. It fetches one song when you pick it. Kits run to 4 MB. |
 | Border Run | main | 8.8 MB | S-tier | not measured | Terrain maps and satellite tiles. |
-| Train ride | main | 7.3 MB | S-tier | 7.3 MB | All terrain maps, satellite tiles and sounds load at start. `dev/` (2.8 MB) ships too. |
+| Train ride | main | 7.3 MB | S-tier | 7.3 MB | All terrain maps, satellite tiles and sounds load at start. `dev/` is excluded from Pages. |
 | Fake cash | main | 7.1 MB | S-tier | 7.1 MB | Every bill's four textures load at start (`Promise.all`). |
 | Tornado | main | 4.4 MB | comfortable | about 0.5 MB | `flip/` (4.0 MB of video) is used only by `spike-flipbook.html`. Dead weight. |
 | Beer pour | main | 3.5 MB | comfortable | not measured | `tex/studio_small_09_1k.hdr` is 1.5 MB. |
@@ -50,10 +50,10 @@ The median toy is 64 KB. The shell is 817 KB raw, 360 KB gzipped; the fonts and 
 
 Lab and Archive toys over 1 MB: 1.
 
-### Dev files that ship
+### Dev files and the public artifact
 
-The Pages workflow copies every file in a toy folder except `.md`, `src/` and `tsconfig.json`. Dev files ship with the site: 17.4 MB over all toys.
-Train ride carries 2.8 MB (`dev/`), Wafer and Viaduct 1.4 MB each. Tornado's `flip/` adds 4.0 MB. Bean `stimming-z9je` holds the fix.
+The audit found 17.4 MB of dev files over all toys. `stimming-80x7` now excludes `dev/`, `archive/`, `protos/`, `stages/`, and every non-allowlisted toy HTML route from Pages.
+Train ride's `dev/` and Viaduct's `protos/` no longer ship. Tornado's `flip/` remains: the route plan does not strip non-HTML asset folders, so its removal needs its own bean.
 The list omits 6 Lab and Archive toys with dev files.
 
 ### Proposed changes to the limits
@@ -63,8 +63,7 @@ The standard changes only from Tom's words. These are proposals.
 1. **Measure the first open, not the folder.** A visit pays for what loads before the first frame. Dijkstra and Scope fetch one item on a pick; their folders are catalogues. Budget the first open against the bands, and give each lazily fetched item its own cap (proposal: 2.5 MB per item). Scope's kits (up to 4 MB) then need a look.
 2. **Name the S-tier toys.** Nothing marks a toy as S-tier today. Proposal: Tom names them, and the toy's doc says so on one line. Border Run, Train ride and Fake cash are the only toys in the band now. Fake cash could load each bill on demand and fall to about 2 MB.
 3. **Give the shell its own budget.** The shell loads on every toy and grows with each bar feature. Proposal: 700 KB raw, measured by this script. The fonts are 24 percent of it.
-4. **Dev files leave the site.** They count against no budget, but they ship. Pages skips `dev/`, `archive/`, `protos/`, `bake/`, `qa/`, spike and probe pages (bean `stimming-z9je`).
-5. **Count raw bytes, built.** Raw bytes on disk, `dist/` without a source map. Gzip helps text only; images, sound and video dominate the large toys.
+4. **Count raw bytes, built.** Raw bytes on disk, `dist/` without a source map. Gzip helps text only; images, sound and video dominate the large toys.
 
 ## 2. Libraries, extensions, shared modules
 
