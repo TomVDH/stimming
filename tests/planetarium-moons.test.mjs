@@ -20,7 +20,13 @@ test('every moon sub-view past the Moon has an orbit record and a world', () => 
 });
 
 test("a locked moon's day is its orbit", () => {
-  for (const id of subs) near(WORLDS[id].dayH / 24, satOf(id).days, 1e-3);
+  // dayH is signed for spin direction; the orbit's period is positive and its
+  // direction is the inclination past 90°. Compare duration and direction apart.
+  for (const id of subs) {
+    const s = satOf(id);
+    near(Math.abs(WORLDS[id].dayH) / 24, s.days, 1e-3);
+    assert.equal(Math.sign(WORLDS[id].dayH), s.inc > 90 ? -1 : 1, `${id} spins against its orbit`);
+  }
 });
 
 test('Titan: true radius, distance and period (Wikipedia)', () => {

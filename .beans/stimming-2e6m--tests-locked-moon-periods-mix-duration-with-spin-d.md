@@ -1,10 +1,11 @@
 ---
 # stimming-2e6m
 title: 'Tests: locked-moon periods mix duration with spin direction'
-status: todo
+status: completed
 type: bug
+priority: normal
 created_at: 2026-12-09T00:49:04Z
-updated_at: 2026-12-09T00:49:04Z
+updated_at: 2026-12-09T08:30:57Z
 parent: stimming-kdl6
 ---
 
@@ -21,6 +22,10 @@ Current failures:
 
 A locked moon's day duration equals its orbital period. Direction is a separate fact.
 
-- [ ] Confirm the signed-day convention in `planetarium/src/world/bodies.ts`
-- [ ] Compare duration and direction separately in the test, without weakening either
-- [ ] `node --test tests/planetarium-moons.test.mjs` passes
+- [x] Confirm the signed-day convention in `planetarium/src/world/bodies.ts`
+- [x] Compare duration and direction separately in the test, without weakening either
+- [x] `node --test tests/planetarium-moons.test.mjs` passes
+
+## Summary of Changes
+
+Confirmed the convention in `bodies.ts` (`dayH`: "Sidereal day in hours; a negative day turns backward") and `satellites.ts` (`days` positive; direction is `inc > 90` — Charon 180°, Triton 156.9°). The test now checks the day duration against the period via `Math.abs(dayH) / 24` and, separately, asserts spin sign matches orbit direction for every locked moon. `node --test tests/planetarium-moons.test.mjs`: 9 of 9 pass.
