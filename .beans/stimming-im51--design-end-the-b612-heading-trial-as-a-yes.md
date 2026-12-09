@@ -1,10 +1,11 @@
 ---
 # stimming-im51
 title: 'Design: end the B612 heading trial as a yes'
-status: todo
+status: in-progress
 type: task
+priority: normal
 created_at: 2026-11-17T05:22:22Z
-updated_at: 2026-11-17T05:22:22Z
+updated_at: 2026-12-09T00:35:13Z
 parent: stimming-51dy
 ---
 
