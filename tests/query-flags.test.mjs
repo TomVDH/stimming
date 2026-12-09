@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { renderMarkdown, scanQueryFlags } from '../tools/query-flags.mjs';
 
 test('scanQueryFlags extracts real URL query flags and ignores Map/Set lookups and dev sub-folders', () => {
@@ -40,7 +41,7 @@ test('scanQueryFlags extracts real URL query flags and ignores Map/Set lookups a
 });
 
 test('docs/query-flags.md matches scanner output and uses no em dashes', () => {
-  const root = new URL('..', import.meta.url).pathname;
+  const root = fileURLToPath(new URL('..', import.meta.url));
   const doc = readFileSync(join(root, 'docs', 'query-flags.md'), 'utf8');
   const expected = renderMarkdown(scanQueryFlags(root));
   assert.equal(doc, expected);
