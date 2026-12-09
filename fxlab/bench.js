@@ -9,6 +9,7 @@ import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
 import { SMOKE } from '../shared/smoke.js';
 import { PRECIPFIELD, PF_KINDS } from '../shared/precipfield.js';
 import { FLARE } from '../shared/flare.js';
+import { FLARE_LENS, FLARE_PSEUDO, lensStarCount, LENS_PAIR } from '../shared/flarelens.js';
 import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 import { FLASHGUARD } from '../shared/flashguard.js';
 import { GLASS_RAIN } from '../shared/glassrain.js';
@@ -51,7 +52,17 @@ export const BENCH = {
   grade: { name: 'Grade', file: 'grade.js', post: true, knobs: bare('grade') },
   output: { name: 'Output', file: 'output.js', post: true, curve: true, knobs: bare('output') },
   // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
-  flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'flFlare'], ['buoy', 'flBuoy']], knobs: bare('flare') },
+  flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'flFlare'], ['buoy', 'flBuoy'], ['lens', 'flLens']],
+    // The lens kit (shared/flarelens.ts): its rows show on the Lens call; Screen ghosts is a post pass for every call.
+    names: { light: ['Point', 'Disc', 'Strip', 'Pair', 'Flash'], blades: ['Round', 'Round', 'Round', '3 blades', '4 blades', '5 blades', '6 blades', '7 blades', '8 blades', '9 blades', '10 blades', '11 blades', '12 blades'], star: ['Off', '4 points', '6 points', '8 points'] },
+    groups: [['Light', 'light'], ['Optics', 'blades'], ['Lens', 'disp']],
+    tips: { light: 'What the light is: a point, a disc (sun), a strip (tube), a red and green pair, or the pair flashing in turn.', wid: 'The disc radius, the strip half-length, or half the gap of a pair, in frame heights.', ang: 'The strip\'s angle.', beat: 'Flash: 0 lights red, 1 lights green, 0.5 holds both on.', lveil: 'The haze round the light.', blades: 'Ghosts take the aperture\'s shape; the spikes follow the blades (an odd count doubles them).', spike: 'The diffraction spikes round the light.', star: 'A cross-screen filter: its points win over the aperture\'s spikes.', disp: 'Red and blue ghosts part along their line.', coat: 'Below 0 uncoated: warm, hazy, strong ghosts. Above 0 coated: tinted ghosts, a clean veil.', cyan: 'The streak turns anamorphic blue.', pseudo: 'Ghosts from the bright pass, flipped across the frame: any bright thing flares, with no light position. Needs Glow on.' },
+    knobs: [...bare('flare'),
+      ['light', 'Light', 0, 4, 1, 0, '', 'lens'], ['wid', 'Width', 0.01, 0.5, 0.005, 0.06, '', 'lens'], ['ang', 'Angle', -90, 90, 1, 0, '', 'lens'], ['beat', 'Beat', 0, 1, 0.01, 0.5, '', 'lens'],
+      ['lveil', 'Veil', 0, 2, 0.01, 0.4, '', 'lens'], ['cyan', 'Anamorphic tint', 0, 1, 0.01, 0, '', 'lens'],
+      ['blades', 'Aperture', 0, 12, 1, 0, '', 'lens'], ['spike', 'Spikes', 0, 2, 0.01, 0.5, '', 'lens'], ['star', 'Star filter', 0, 3, 1, 0, '', 'lens'],
+      ['disp', 'Dispersion', 0, 1, 0.01, 0.3, '', 'lens'], ['coat', 'Coating', -1, 1, 0.01, 0, '', 'lens'],
+      ['pseudo', 'Screen ghosts', 0, 2, 0.01, 0]] },
   // The test card with broken pixels, through a lab blur; the call switches the guard.
   guard: { name: 'Flash guard', file: 'flashguard.js', calls: [['on', 'Guard on'], ['off', 'Guard off']], knobs: [
     ['nan', 'NaN pixels', 0, 6, 1, 2],
@@ -406,9 +417,11 @@ vec3 smokeScene(float asp) {
   return bg * T + L;
 }
 ${FLARE}
-uniform vec4 uFl, uFlLook;
+${FLARE_LENS}
+uniform vec4 uFl, uFlLook, uFlShape, uFlOpt;
+uniform vec3 uFlK;
 uniform int uFlMode;
-uniform float uFlWarm;
+uniform float uFlWarm, uFlSpike, uFlLight, uFlBeat;
 float flDot(vec2 p, vec2 c, float r) { return smoothstep(r, r * 0.6, length(p - c)); }
 // The Flare backdrop: dusk over dark hills, a few far lamps, the light at the torch.
 vec3 flScene(vec2 p, float asp) {
@@ -417,7 +430,21 @@ vec3 flScene(vec2 p, float asp) {
   if (vUv.y < hill) c = vec3(0.002, 0.002, 0.003);
   for (int i = 0; i < 4; i++) c += vec3(1.0, 0.7, 0.4) * 0.8 * flDot(p, vec2(asp * (0.12 + 0.21 * float(i)), hill - 0.02), 0.003);
   vec3 col = vec3(1.0, 0.86, 0.66);
-  c += col * 12.0 * flDot(p, vec2(uTorch.x * asp, uTorch.y), 0.008);
+  // The lens call: a point shows its dot, a disc or strip draws its own body, a pair shows two lamps.
+  bool lens = uFlMode == 2, pair = lens && uFlLight > 2.5;
+  if (!lens || uFlLight < 0.5) c += col * 12.0 * flDot(p, vec2(uTorch.x * asp, uTorch.y), 0.008);
+  if (pair) {
+    // Port red on the left, starboard green on the right; Flash lights one, then the other.
+    vec2 gap = vec2(3.0 * uFl.w / asp, 0.0);
+    vec3 r = vec3(1.0, 0.12, 0.08), g = vec3(0.1, 1.0, 0.45);
+    float a = uFlLight > 3.5 ? clamp(2.0 * (1.0 - uFlBeat), 0.0, 1.0) : 1.0, b = uFlLight > 3.5 ? clamp(2.0 * uFlBeat, 0.0, 1.0) : 1.0;
+    vec2 pa = uTorch - gap, pb = uTorch + gap;
+    c += r * 12.0 * a * flDot(p, vec2(pa.x * asp, pa.y), 0.008) + g * 12.0 * b * flDot(p, vec2(pb.x * asp, pb.y), 0.008);
+    vec4 sh = vec4(0.0, 0.0, 0.0, uFlShape.w);
+    c = flScreen(c, flLens(vUv, pa, asp, r, uFl.x, uFlK, sh, uFlOpt, uFlSpike) * a);
+    return flScreen(c, flLens(vUv, pb, asp, g, uFl.x, uFlK, sh, uFlOpt, uFlSpike) * b);
+  }
+  if (lens) return flScreen(c, flLens(vUv, uTorch, asp, col, uFl.x, uFlK, vec4(uFlLight, uFlShape.yzw), uFlOpt, uFlSpike));
   // flFlare screens its light on; flBuoy adds it before bloom, as each toy does.
   if (uFlMode == 0) return flScreen(c, flFlare(vUv, uTorch, asp, col, uFl.x, uFl.yzw));
   return c + flBuoy(vUv, uTorch, asp, col, uFl.x, uFl.yzw, uFlLook, uFlWarm);
@@ -685,10 +712,11 @@ precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uScene, uBloom;
 uniform vec2 uRes;
-uniform float uStrength, uVig, uVigIn, uGrain, uExpo, uGlow, uGrade, uGuard;
+uniform float uStrength, uVig, uVigIn, uGrain, uExpo, uGlow, uGrade, uGuard, uPseudo;
 uniform vec3 uTint;
 uniform int uCurve;
 ${FLASHGUARD}
+${FLARE_PSEUDO}
 ${GLOW}
 ${GRADE}
 ${OUTPUT}
@@ -696,6 +724,7 @@ void main() {
   vec3 c = texture(uScene, vUv).rgb;
   if (uGuard > 0.5) c = fgSafe(c);
   if (uGlow > 0.5) c += texture(uBloom, vUv).rgb * uStrength;
+  if (uGlow > 0.5 && uPseudo > 0.0) c += flcPseudo(uBloom, vUv, 0.35, 1.0) * uPseudo;
   if (uGrade > 0.5) c = gdGrade(c, vUv, uRes.x / uRes.y, gl_FragCoord.xy, uTint, uVig, uVigIn, uGrain);
   vec2 px = gl_FragCoord.xy;
   vec3 r;
@@ -798,9 +827,16 @@ export async function bench(gl) {
       gl.uniform2f(u.uRes, sw, sh);
       gl.uniform2f(u.uTorch, torch[0], torch[1]);
       if (id === 'flare') {
-        const buoy = v.call === 'buoy';
-        gl.uniform1i(u.uFlMode, buoy ? 1 : 0);
-        gl.uniform4f(u.uFl, v.size, buoy ? v.orb : v.veil, v.streak, v.ghost);
+        const buoy = v.call === 'buoy', lens = v.call === 'lens';
+        gl.uniform1i(u.uFlMode, lens ? 2 : buoy ? 1 : 0);
+        // A lens pair puts half its gap in the fourth slot; the other calls ignore it.
+        gl.uniform4f(u.uFl, v.size, buoy ? v.orb : v.veil, v.streak, lens ? v.wid : v.ghost);
+        gl.uniform3f(u.uFlK, v.lveil, v.streak, v.ghost);
+        gl.uniform4f(u.uFlShape, 0, v.wid, v.ang * Math.PI / 180, v.cyan);
+        gl.uniform4f(u.uFlOpt, v.blades, v.disp, v.coat, lensStarCount(v.star));
+        gl.uniform1f(u.uFlSpike, v.spike);
+        gl.uniform1f(u.uFlLight, v.light);
+        gl.uniform1f(u.uFlBeat, v.beat);
         gl.uniform4f(u.uFlLook, v.thin, v.len, v.orbFall, v.spread);
         gl.uniform1f(u.uFlWarm, v.warmth);
       }
@@ -934,7 +970,7 @@ export async function bench(gl) {
       bind(gl, P.final, 'uBloom', 1, bt);
       const f = P.final.u;
       gl.uniform2f(f.uRes, W, H);
-      gl.uniform1f(f.uStrength, q.strength); gl.uniform1f(f.uGlow, q.glow ? 1 : 0); gl.uniform1f(f.uGuard, on ? 1 : 0); gl.uniform1f(f.uGrade, q.grade ? 1 : 0);
+      gl.uniform1f(f.uPseudo, id === 'flare' ? v.pseudo ?? 0 : 0); gl.uniform1f(f.uStrength, q.strength); gl.uniform1f(f.uGlow, q.glow ? 1 : 0); gl.uniform1f(f.uGuard, on ? 1 : 0); gl.uniform1f(f.uGrade, q.grade ? 1 : 0);
       gl.uniform3f(f.uTint, q.tintR, q.tintG, q.tintB);
       gl.uniform1f(f.uVig, q.vig); gl.uniform1f(f.uVigIn, q.vigIn); gl.uniform1f(f.uGrain, q.grain);
       // With output off, the frame shows linear light clipped to sRGB.

@@ -1897,7 +1897,8 @@ function benchPanel() {
     if (m.tips?.[k]) nm.title = inp.title = m.tips[k];
     // A value shows as many places as its step; a card's units show it in its own terms: [scale, suffix, places].
     const un = m.units?.[k];
-    const fmt = un ? x => (+x * un[0]).toFixed(un[2]) + un[1] : x => (+x).toFixed(Math.max(0, Math.min(4, -Math.floor(Math.log10(step)))));
+    const nm0 = m.names?.[k];
+    const fmt = nm0 ? x => nm0[Math.round(+x)] ?? String(x) : un ? x => (+x * un[0]).toFixed(un[2]) + un[1] : x => (+x).toFixed(Math.max(0, Math.min(4, -Math.floor(Math.log10(step)))));
     out.textContent = fmt(bval[benchId][k]);
     // A root a toy drives or fixes follows the toy, so its knob is read-only.
     const lock = wc && (by[k] ? `\u2190 ${by[k].join(', ')}` : k in wc.fixed ? 'Fixed' : '');

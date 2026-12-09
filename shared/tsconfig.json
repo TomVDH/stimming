@@ -12,6 +12,7 @@
     "signal-tray.ts",
     "intro.ts",
     "volnoise.ts",
+    "flarelens.ts",
     "clouddeck.ts",
     "three-post.ts",
     "probecam.ts",
