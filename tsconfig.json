@@ -34,6 +34,7 @@
     "shared/signal-tray.js",
     "shared/intro.js",
     "shared/volnoise.js",
+    "shared/flarelens.js",
     "shared/clouddeck.js",
     "shared/three-post.js",
     "shared/probecam.js",
