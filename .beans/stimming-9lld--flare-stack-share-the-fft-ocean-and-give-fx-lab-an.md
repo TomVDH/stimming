@@ -5,14 +5,15 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-09T22:39:11Z
-updated_at: 2026-12-09T22:56:50Z
+updated_at: 2026-12-09T23:05:45Z
 ---
 
-Extract the reusable GPU FFT ocean engine from Flare stack and give FX lab its own Ocean card. Keep Flare stack's sea recipe, hero rollers, rogue wave and rig-leg foam local. Tom asked to start with water (2026-12-09).
+Extract the reusable GPU FFT ocean engine from Flare stack and give FX lab an Ocean card. Keep Flare stack's sea recipe, hero rollers, rogue wave and rig-leg foam local. Tom asked to start with water (2026-12-09).
 
 - [x] `shared/ocean.ts`: JONSWAP systems, density, deterministic draws, `oceanFill`, and `createOcean(THREE, renderer, { cascades, derivs })` with `fill`, `run`, `out`, `deriv`, `foam`, `dispose`.
-- [x] Flare stack's `src/sea/fft.ts` and `spectrum.ts` now delegate to the shared engine; its sea and spike-water views keep their own recipes and look.
-- [x] FX lab Ocean card (`fxlab/oceanbench.js`): own three.js canvas, Weather, Foam and Speed, a pinned Run row.
-- [x] `tests/ocean.test.mjs`: normalisation, rougher seas carry more slope, deterministic banded amplitudes.
-- [x] Build, 98-project type check, 862 tests.
-- [ ] Frame check in Tom's pane (the only dev server serves the main checkout) and code review before merge.
+- [x] Flare stack's `src/sea/fft.ts` and `spectrum.ts` delegate to the shared engine; sea and spike-water share the engine.
+- [x] Initial FX Lab Ocean card was added; its FFT engine is real and type-checked.
+- [ ] Replace the card's simplified surface shader and recipe with Flare Stack's exact sea surface bundle. Follow-up bean: `stimming-r3wj`. Do not sign off the initial card.
+- [ ] Visual frame check in Tom's pane and code review.
+
+The first FFT engine extraction merged in PR #141. The card's hand-built plane shader does not use Flare Stack's full definition; the follow-up extracts the existing bundle once and makes both Flare Stack and FX Lab call it.

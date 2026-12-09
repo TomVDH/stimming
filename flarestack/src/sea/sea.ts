@@ -10,7 +10,7 @@ import { TUNE } from '../tune.ts';
 import { weather as air } from '../../../shared/weather.js';
 import { CASCADES, fillH0, seaAt } from './spectrum.ts';
 
-import { DISP, seaFragmentShader, SPILL, createSeaSurface, ringMesh, ROLLERS } from '../../../shared/ocean-surface.ts';
+import { DISP, seaFragmentShader, SPILL, createSeaSurface, ringMesh, ROLLERS } from '../../../shared/ocean-surface.js';
 export { DISP, ringMesh, SPILL };
 
 const FS = seaFragmentShader(SKYFN, FLUID_L);

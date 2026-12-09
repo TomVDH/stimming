@@ -3,11 +3,11 @@
 // fluid, rogue-wave scheduling and flame/bolt lighting stay out (neutral inputs).
 // The card draws on change; Play runs the sea, and only while the card is open.
 import * as THREE from 'three';
-import { createOcean } from '../../shared/ocean.js';
-import { createSeaSurface } from '../../shared/ocean-surface.js';
-import { FLARE_CASCADES, flareSeaState } from '../../shared/ocean-flare.js';
-import { makeFlareSkyUniforms, SKYFN } from '../../shared/flare-sky.js';
-import { skyAt } from '../../shared/daytime.js';
+import { createOcean } from '../shared/ocean.js';
+import { createSeaSurface } from '../shared/ocean-surface.js';
+import { FLARE_CASCADES, flareSeaState } from '../shared/ocean-flare.js';
+import { makeFlareSkyUniforms, SKYFN } from '../shared/flare-sky.js';
+import { skyAt } from '../shared/sky.js';
 
 // The sky reflection the sea reads: Flare Stack's skyColor() with a still day palette.
 function applySky(skyU, weather, fog) {
@@ -147,7 +147,11 @@ export function oceanBench(after) {
   clock.getDelta(); // prime
 
   return {
+    canvas,
+    // The host's name for it: it sizes the canvas to the view and draws one frame.
+    size() { place(); draw(); },
     resize() { place(); draw(); },
+    get playing() { return running; },
     set(v) {
       if (v.weather != null) weatherK = v.weather;
       if (v.foam != null) foamGain = v.foam;
