@@ -12,8 +12,8 @@ parent: stimming-cqs5
 Every shared module gets a card in fxlab/ to test it alone.
 
 - [x] List the modules in shared/ and the cards fxlab/ has
-- [ ] Plan the missing cards for Tom
-- [ ] Build them one at a time
+- [x] Plan the missing cards for Tom
+- [ ] Build them one at a time: Water done 2026-12-09 (fxlab/waterbench.js); next Wet glass, Bokeh, Environment, Sky and time, Rocket, noise swatches
 
 ## Inventory (2026-12-05)
 
@@ -31,7 +31,7 @@ FX lab has three places a module shows. Bench: its own tab (Tune, Toys, Copies).
 | smoke.js | 10 | bench | has one |
 | precip.js | 7 | bench, together | has one |
 | sky.js | 11 | together, All checks | bench tab (motion) |
-| water.js | 7 | together | bench tab (motion) |
+| water.js | 9 | bench (2026-12-09), together | has one |
 | wetglass.js | 9 | together | bench tab (motion) |
 | fire.js | 15 | none | bench tab (motion) |
 | glassrain.js | 14 | none | bench tab (motion) |
@@ -77,3 +77,7 @@ Tom: "it is not matching the fog of train ride ... the purpose of this shared mo
 - [x] Train speed is one knob, as in the toy; the old free knobs are gone.
 - [ ] Tom's look at the card.
 - Next: stimming-fz7i moves the glue into the module.
+
+## Water card (2026-12-09)
+
+Water has its own bench card: `fxlab/waterbench.js`, shared/water.js on its own WebGL2 canvas under shared/sky.js, with Swell, Chop, Wave sets, Rain rings and Hour. Play runs the water only while the card is open; reduced motion starts paused. No `shared/` change.
