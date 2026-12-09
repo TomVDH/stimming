@@ -5,7 +5,7 @@ status: todo
 type: epic
 priority: normal
 created_at: 2026-12-09T00:16:23Z
-updated_at: 2026-12-09T00:25:38Z
+updated_at: 2026-12-09T00:32:12Z
 ---
 
 Tom, 2026-12-08: "establish the beans focused on toy bench, UI and any non-toy related things".
@@ -24,7 +24,8 @@ Every bench page follows the plan's eleven principles: one header, one toolbar r
 | `stimming-evh3` | The done call: every step, every check, then Tom says done |
 | `stimming-rrs8` | The Signal kitchen sink page, `accesslab/signal.html`; it closes with the bench |
 | `stimming-3jda` | Kit home, plan question D (draft) |
-| `stimming-49ak` | Tidy the Feedback panel |
+| `stimming-49ak` | Tidy the Feedback panel (done) |
+| `stimming-u8w5` | Overview probes nine toy keys with no page (bug found by 49ak) |
 | `stimming-yg2v` | Tom's look queue |
 
 ## Done when
