@@ -54,13 +54,18 @@ export const BENCH = {
   // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
   flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'flFlare'], ['buoy', 'flBuoy'], ['lens', 'flLens']],
     // The lens kit (shared/flarelens.ts): its rows show on the Lens call; Screen ghosts is a post pass for every call.
-    names: { light: ['Point', 'Disc', 'Strip', 'Pair', 'Flash'], blades: ['Round', 'Round', 'Round', '3 blades', '4 blades', '5 blades', '6 blades', '7 blades', '8 blades', '9 blades', '10 blades', '11 blades', '12 blades'], star: ['Off', '4 points', '6 points', '8 points'] },
-    groups: [['Light', 'light'], ['Optics', 'blades'], ['Lens', 'disp']],
-    tips: { light: 'What the light is: a point, a disc (sun), a strip (tube), a red and green pair, or the pair flashing in turn.', wid: 'The disc radius, the strip half-length, or half the gap of a pair, in frame heights.', ang: 'The strip\'s angle.', beat: 'Flash: 0 lights red, 1 lights green, 0.5 holds both on.', lveil: 'The haze round the light.', blades: 'Ghosts take the aperture\'s shape; the spikes follow the blades (an odd count doubles them).', spike: 'The diffraction spikes round the light.', star: 'A cross-screen filter: its points win over the aperture\'s spikes.', disp: 'Red and blue ghosts part along their line.', coat: 'Below 0 uncoated: warm, hazy, strong ghosts. Above 0 coated: tinted ghosts, a clean veil.', cyan: 'The streak turns anamorphic blue.', pseudo: 'Ghosts from the bright pass, flipped across the frame: any bright thing flares, with no light position. Needs Glow on.' },
+    names: { light: ['Point', 'Disc', 'Strip', 'Pair', 'Flash'], blades: ['Round', 'Round', 'Round', '3 blades', '4 blades', '5 blades', '6 blades', '7 blades', '8 blades', '9 blades', '10 blades', '11 blades', '12 blades'], source: ['Off', 'Aperture', '4 points', '6 points', '8 points'] },
+    // A row the light does not use is hidden, not dead: these knobs re-check the rows as they move.
+    rehide: ['light', 'blades', 'source'],
+    hide: (k, v) => (k === 'rad' && v.light !== 1) || ((k === 'slen' || k === 'ang') && v.light !== 2) || (k === 'gap' && v.light < 3) || (k === 'beat' && v.light !== 4)
+      || (k === 'spike' && (v.source === 0 || (v.source === 1 && v.blades < 3))),
+    groups: [['Light', 'light'], ['Streak', 'lveil'], ['Aperture', 'blades'], ['Lens', 'disp'], ['Finish', 'pseudo']],
+    tips: { light: 'What the light is: a point, a disc (sun), a strip (tube), a red and green pair, or the pair flashing in turn.', rad: 'The disc radius, in frame heights.', slen: 'The strip half-length, in frame heights.', gap: 'Half the space between the two lamps, in frame heights.', ang: 'The strip\'s angle.', beat: 'Flash: 0 lights red, 1 lights green, 0.5 holds both on.', lveil: 'The haze round the light.', cyan: 'The streak turns anamorphic blue.', blades: 'Ghosts take the aperture\'s shape: round, or 3 to 12 blades.', source: 'Where the spikes come from: the aperture (an odd blade count doubles them), or a cross-screen filter of 4, 6 or 8 points.', spike: 'The strength of the spikes.', disp: 'Red and blue ghosts part along their line.', coat: 'Below 0 uncoated: warm, hazy, strong ghosts. Above 0 coated: tinted ghosts, a clean veil.', pseudo: 'Ghosts from the bright pass, flipped across the frame: any bright thing flares, with no light position. Needs Glow on.' },
     knobs: [...bare('flare'),
-      ['light', 'Light', 0, 4, 1, 0, '', 'lens'], ['wid', 'Width', 0.01, 0.5, 0.005, 0.06, '', 'lens'], ['ang', 'Angle', -90, 90, 1, 0, '', 'lens'], ['beat', 'Beat', 0, 1, 0.01, 0.5, '', 'lens'],
+      ['light', 'Light', 0, 4, 1, 0, '', 'lens'], ['rad', 'Radius', 0.01, 0.2, 0.005, 0.04, '', 'lens'], ['slen', 'Length', 0.02, 0.5, 0.005, 0.12, '', 'lens'], ['gap', 'Gap', 0.05, 0.6, 0.005, 0.2, '', 'lens'],
+      ['ang', 'Angle', -90, 90, 1, 0, '', 'lens'], ['beat', 'Beat', 0, 1, 0.01, 0.5, '', 'lens'],
       ['lveil', 'Veil', 0, 2, 0.01, 0.4, '', 'lens'], ['cyan', 'Anamorphic tint', 0, 1, 0.01, 0, '', 'lens'],
-      ['blades', 'Aperture', 0, 12, 1, 0, '', 'lens'], ['spike', 'Spikes', 0, 2, 0.01, 0.5, '', 'lens'], ['star', 'Star filter', 0, 3, 1, 0, '', 'lens'],
+      ['blades', 'Aperture', 2, 12, 1, 2, '', 'lens'], ['source', 'Spikes from', 0, 4, 1, 1, '', 'lens'], ['spike', 'Spike strength', 0, 2, 0.01, 0.5, '', 'lens'],
       ['disp', 'Dispersion', 0, 1, 0.01, 0.3, '', 'lens'], ['coat', 'Coating', -1, 1, 0.01, 0, '', 'lens'],
       ['pseudo', 'Screen ghosts', 0, 2, 0.01, 0]] },
   // The test card with broken pixels, through a lab blur; the call switches the guard.
@@ -435,7 +440,7 @@ vec3 flScene(vec2 p, float asp) {
   if (!lens || uFlLight < 0.5) c += col * 12.0 * flDot(p, vec2(uTorch.x * asp, uTorch.y), 0.008);
   if (pair) {
     // Port red on the left, starboard green on the right; Flash lights one, then the other.
-    vec2 gap = vec2(3.0 * uFl.w / asp, 0.0);
+    vec2 gap = vec2(uFl.w / asp, 0.0);
     vec3 r = vec3(1.0, 0.12, 0.08), g = vec3(0.1, 1.0, 0.45);
     float a = uFlLight > 3.5 ? clamp(2.0 * (1.0 - uFlBeat), 0.0, 1.0) : 1.0, b = uFlLight > 3.5 ? clamp(2.0 * uFlBeat, 0.0, 1.0) : 1.0;
     vec2 pa = uTorch - gap, pb = uTorch + gap;
@@ -830,11 +835,13 @@ export async function bench(gl) {
         const buoy = v.call === 'buoy', lens = v.call === 'lens';
         gl.uniform1i(u.uFlMode, lens ? 2 : buoy ? 1 : 0);
         // A lens pair puts half its gap in the fourth slot; the other calls ignore it.
-        gl.uniform4f(u.uFl, v.size, buoy ? v.orb : v.veil, v.streak, lens ? v.wid : v.ghost);
+        // Radius, length or gap: whichever the light uses, in the shape's width slot.
+        const wid = v.light === 1 ? v.rad : v.light === 2 ? v.slen : v.gap;
+        gl.uniform4f(u.uFl, v.size, buoy ? v.orb : v.veil, v.streak, lens ? wid : v.ghost);
         gl.uniform3f(u.uFlK, v.lveil, v.streak, v.ghost);
-        gl.uniform4f(u.uFlShape, 0, v.wid, v.ang * Math.PI / 180, v.cyan);
-        gl.uniform4f(u.uFlOpt, v.blades, v.disp, v.coat, lensStarCount(v.star));
-        gl.uniform1f(u.uFlSpike, v.spike);
+        gl.uniform4f(u.uFlShape, 0, wid, v.ang * Math.PI / 180, v.cyan);
+        gl.uniform4f(u.uFlOpt, v.blades < 3 ? 0 : v.blades, v.disp, v.coat, v.source > 1 ? lensStarCount(v.source - 1) : 0);
+        gl.uniform1f(u.uFlSpike, v.source === 0 ? 0 : v.spike);
         gl.uniform1f(u.uFlLight, v.light);
         gl.uniform1f(u.uFlBeat, v.beat);
         gl.uniform4f(u.uFlLook, v.thin, v.len, v.orbFall, v.spread);
