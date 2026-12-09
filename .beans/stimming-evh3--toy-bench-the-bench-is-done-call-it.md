@@ -5,14 +5,14 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-09T00:15:51Z
-updated_at: 2026-12-09T00:21:28Z
+updated_at: 2026-12-09T00:25:38Z
 parent: stimming-xqd8
 ---
 
 Phase 1 of `docs/plans/equalize.md` closes with Tom's done call. Do not call it before the checks pass.
 
 - [x] `stimming-1wy7` step 10: fxlab on the Bench layout
-- [ ] `stimming-y2i8` desk bar words 46 px on touch
+- [x] `stimming-y2i8` desk bar words 46 px on touch
 - [ ] `stimming-rrs8` the Signal kitchen sink page, `accesslab/signal.html`
 - [ ] All 15 steps of `docs/plans/toybench.md` are done
 - [ ] Every bench lab uses the one kit: desk, fxlab, glasslab, serieslab

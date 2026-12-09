@@ -5,7 +5,7 @@ status: todo
 type: epic
 priority: normal
 created_at: 2026-12-09T00:16:23Z
-updated_at: 2026-12-09T00:21:28Z
+updated_at: 2026-12-09T00:25:38Z
 ---
 
 Tom, 2026-12-08: "establish the beans focused on toy bench, UI and any non-toy related things".
@@ -20,7 +20,7 @@ Every bench page follows the plan's eleven principles: one header, one toolbar r
 |---|---|
 | `stimming-ls6f` | The plan. Close it when the last two steps land. |
 | `stimming-1wy7` | Step 10: fxlab on the Bench layout (done) |
-| `stimming-y2i8` | Desk bar words 46 px on touch; check 375 x 812 and 812 x 375 |
+| `stimming-y2i8` | Desk bar words 46 px on touch (done) |
 | `stimming-evh3` | The done call: every step, every check, then Tom says done |
 | `stimming-rrs8` | The Signal kitchen sink page, `accesslab/signal.html`; it closes with the bench |
 | `stimming-3jda` | Kit home, plan question D (draft) |
