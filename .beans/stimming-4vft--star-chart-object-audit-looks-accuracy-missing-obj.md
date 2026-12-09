@@ -1,11 +1,11 @@
 ---
 # stimming-4vft
 title: 'Star Chart: object audit, looks, accuracy, missing objects'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-06T09:03:24Z
-updated_at: 2026-12-07T07:52:51Z
+updated_at: 2026-12-09T07:52:36Z
 parent: stimming-e35i
 ---
 
@@ -141,3 +141,7 @@ Pairs 1 to 12 are done and committed, each in its own bean under stimming-e35i. 
 - Pair 18 done (stimming-kloz): XX Tri, Hubble V1 and Proxima part from their look-alikes.
 
 - Pair 18 (stimming-kloz) and pair 19 (stimming-b15t) committed locally; the push waits on another session's shared/menu/dial.ts edits. All 19 pairs done.
+
+## Summary of Changes
+
+Closed after triage verification: all 19 fix pairs committed and pushed; the audit checklist is complete. Low-priority rows live in their own pair beans.

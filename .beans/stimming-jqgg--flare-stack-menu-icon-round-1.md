@@ -1,21 +1,21 @@
 ---
 # stimming-jqgg
 title: 'Flare stack: menu icon, round 1'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-11-30T08:00:23Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-09T07:52:35Z
 parent: stimming-uxo7
 ---
 
 Tom, 2026-11-30: 'get an icon ready here'. One round per icons/AGENTS.md: a gallery icons/spike-flarestack-1.html with Current, Shaded object (A) and Isometric block (D); emblems in icons/spike/emblems/; the toy joins the sheet's GALLERY table. The menu tile itself is not in this bean.
 
-- [ ] Read the sheet and the reference icons
-- [ ] Emblems A and D
-- [ ] Gallery page and the sheet's GALLERY row
-- [ ] Check at 128 and 64 with the pointer
-- [ ] Tom's verdict
+- [x] Read the sheet and the reference icons (rounds 1-4)
+- [x] Emblems A and D (flarestack2/3/4 emblems)
+- [x] Gallery page and the sheet's GALLERY row (spike-flarestack-1..4)
+- [x] Check at 128 and 64 with the pointer (round 2 at 256/128/64; pointer on round 1 code)
+- [x] Tom's verdict (round 4 refined and promoted to the Lab tile, stimming-w0va)
 
 ## Notes
 
@@ -27,3 +27,8 @@ Tom, 2026-11-30: 'get an icon ready here'. One round per icons/AGENTS.md: a gall
 - Tom, 2026-11-30: 'pls redo icons'. Round 4 (`icons/spike-flarestack-4.html`): the rig as one solid shape in sea-blue steel, askew, with a large flare that streams in the wind and warms the steel; A on one wave with a white crest, D on a block of sea; the pointer turns the flame and rolls the wave. Emblems `flarestack4-a.svg`, `flarestack4-d.svg`. The legs and the boom read weaker than the deck and the derrick.
 
 - Round 4 A refined on Tom's 'make nicer' and promoted to the Lab tile (stimming-w0va).
+
+
+## Summary of Changes
+
+Closed after triage reconciliation: rounds 1-4 are recorded in the notes, Tom judged each round, and round 4 A was promoted to the Lab tile. The live menu icon lives on its own bean.
