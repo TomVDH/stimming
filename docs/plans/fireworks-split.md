@@ -1,4 +1,5 @@
 # fireworks: split plan
+Status: active · Bean: `stimming-k9wn`
 
 ```split
 types => types.ts
@@ -38,3 +39,38 @@ weather => sky/weather.ts
 ready => loop.ts
 dev panel => ui/dev.ts
 ```
+
+## File map
+
+- `types.ts`: types.
+- `util.ts`: (top).
+- `tune.ts`: look knobs.
+- `fx/lights.ts`: burst lights over time; burst lights.
+- `sky/sky.ts`: K2: noise; K2: sky; K2: haze; cloud deck; sky dome.
+- `world/land.ts`: land.
+- `world/festival.ts`: festival; the crowd.
+- `sky/snow.ts`: snowfall.
+- `world/barges.ts`: barges.
+- `fx/sparks.ts`: K6: burst particles.
+- `fx/smoke.ts`: smoke.
+- `sound/sound.ts`: sound.
+- `world/water.ts`: water.
+- `post/bloom.ts`: K2: bloom.
+- `post/orbs.ts`: K2: orbs.
+- `post/grade.ts`: K2: grade.
+- `post/flares.ts`: flares.
+- `post/chain.ts`: post chain.
+- `shells/patterns.ts`: shells.
+- `shells/feel.ts`: launch feel.
+- `shells/fire.ts`: launch.
+- `shells/bill.ts`: the bill.
+- `shells/tear.ts`: the tear.
+- `shells/show.ts`: showtime.
+- `loop.ts`: frame and draw; ready.
+- `ui/bar.ts`: shell drawings; bar.
+- `sky/weather.ts`: weather.
+- `ui/dev.ts`: dev panel.
+
+## Why this shape
+
+The split follows the toy's parts, not kinds of code. Each target file owns the parts listed against it. Only main.ts runs code at load. A value one file reads at load from another goes to values.ts; a let more than one file writes goes to state.ts. Modules chain their first import to the module before them, so load order stays fixed. The recipe and tools live in [../guides/split-toy.md](../guides/split-toy.md).

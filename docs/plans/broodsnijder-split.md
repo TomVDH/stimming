@@ -1,4 +1,5 @@
 # broodsnijder: split plan
+Status: active · Bean: `stimming-k9wn`
 
 ```split
 types => types.ts
@@ -36,3 +37,45 @@ pointer => input.ts
 frame loop => loop.ts
 life cycle => loop.ts
 ```
+
+## File map
+
+- `types.ts`: types.
+- `util.ts`: (top); state; tweens.
+- `layout.ts`: layout.
+- `breads.ts`: breads.
+- `shots.ts`: shots.
+- `ui/bar.ts`: bar.
+- `scene/three.ts`: three.
+- `scene/cards.ts`: cards.
+- `ways/trail.ts`: the trail.
+- `ways/stair.ts`: the 8-bit stair.
+- `ways/arrivals.ts`: arrivals.
+- `ways/grave.ts`: the grave.
+- `ways/ring.ts`: the ring.
+- `ways/magic.ts`: the magic trick.
+- `ways/claw.ts`: the claw.
+- `ways/regular.ts`: the regular ways in.
+- `ways/clockwork.ts`: the clockwork.
+- `ways/pigeons.ts`: the pigeons.
+- `ways/void.ts`: the void.
+- `ways/anime.ts`: the anime scene.
+- `scene/camera.ts`: camera.
+- `fx/crumbs.ts`: crumbs.
+- `fx/eyes.ts`: eyes.
+- `fx/sparks.ts`: sparks.
+- `machine/pose.ts`: pose.
+- `machine/steps.ts`: steps.
+- `fx/screen.ts`: screen effects.
+- `machine/power.ts`: power, go and stop.
+- `qa.ts`: review.
+- `input.ts`: pointer.
+- `loop.ts`: frame loop; life cycle.
+
+## Why this shape
+
+The split follows the toy's parts, not kinds of code. Each target file owns the parts listed against it. Only main.ts runs code at load. A value one file reads at load from another goes to values.ts; a let more than one file writes goes to state.ts. Modules chain their first import to the module before them, so load order stays fixed. The recipe and tools live in [../guides/split-toy.md](../guides/split-toy.md).
+
+## Trial note
+
+The scene writes bankA, bankB, pusher, lever and knobHit through one destructuring assignment. Those lets belong on the state object, not in scene/three.ts. Add them to state before the trial split.

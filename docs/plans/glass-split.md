@@ -1,4 +1,5 @@
 # glass: split plan
+Status: active · Bean: `stimming-k9wn`
 
 ```split
 types => types.ts
@@ -18,3 +19,26 @@ one loop => loop.ts
 input => input.ts
 start => start.ts
 ```
+
+## File map
+
+- `types.ts`: types.
+- `util.ts`: (top).
+- `ui/bar.ts`: the bar.
+- `sound.ts`: sound.
+- `crack/cracks.ts`: cracks.
+- `crack/faces.ts`: shards: faces.
+- `crack/bodies.ts`: shard bodies.
+- `render/shaders.ts`: shaders.
+- `render/rendering.ts`: rendering.
+- `city.ts`: the city.
+- `crack/shards.ts`: shards from faces.
+- `pane.ts`: the pane.
+- `tools.ts`: tools.
+- `loop.ts`: one loop.
+- `input.ts`: input.
+- `start.ts`: start.
+
+## Why this shape
+
+The split follows the toy's parts, not kinds of code. Each target file owns the parts listed against it. Only main.ts runs code at load. A value one file reads at load from another goes to values.ts; a let more than one file writes goes to state.ts. Modules chain their first import to the module before them, so load order stays fixed. The recipe and tools live in [../guides/split-toy.md](../guides/split-toy.md).

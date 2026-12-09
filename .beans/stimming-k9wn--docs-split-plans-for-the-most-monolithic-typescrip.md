@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T07:58:37Z
-updated_at: 2026-12-09T07:56:31Z
+updated_at: 2026-12-09T10:09:50Z
 parent: stimming-3s8z
 ---
 
@@ -16,7 +16,7 @@ Toys (largest single main.ts first): frietkot 3835, broodsnijder 3463 (main.ts o
 - [x] tools/splitmap.mjs: the top-level inventory of a main.ts, what each part reads and writes, and its phase (committed, see handoff)
 - [x] tools/splitcmp.mjs: proof that a split moved code word for word; test it on a trial split (committed, trial results in handoff)
 - [x] docs/guides/split-toy.md: the recipe, step by step
-- [ ] docs/plans/<id>-split.md for each toy: target files and the exact names each file takes
+- [x] docs/plans/<id>-split.md for each toy: target files and the exact names each file takes (2026-12-09: file map and why added to all six)
 - [x] Links: guides README, typescript.md Modules, ts-shared-fx.md (2026-12-09)
 - [x] Commit and push (2026-12-09 links and checklist reconciliation)
 
@@ -42,7 +42,7 @@ Open:
 - [ ] Fix the broodsnijder trial failure; the fireworks failure is fixed by stimming-t46p
 - [ ] Trial with `--src` needs a tsconfig next to the copy and `shared`/`node_modules` symlinks next to its parent (see a trial setup in the transcript)
 - [ ] Write `docs/guides/split-toy.md` (Kimi steps: clean src, run splitplan, npm run build, report; Claude does the frame check and commit)
-- [ ] Flesh out the six plan docs (tables exist; add the file map and why)
+- [x] Flesh out the six plan docs (tables exist; add the file map and why) (2026-12-09)
 - [ ] Links: guides README, `typescript.md` Modules, `ts-shared-fx.md`
 - [ ] Then real splits, one toy per bean, Tom's yes first
 
@@ -52,3 +52,8 @@ Open:
 ## Progress 2026-12-09
 
 Unblocked by stimming-t46p. Reconciled the tool checklist with the committed handoff, added the three guide links, and recorded the fireworks trial fix. Open: flesh the six plan docs, fix the broodsnijder state-lets trial, then real splits one toy per bean with Tom's yes.
+
+
+## Progress 2026-12-09b
+
+Added a Status line, a file map and a why section to all six split plans. Recorded the broodsnijder destructuring-write trial note: bankA, bankB, pusher, lever and knobHit belong on state. Open: the broodsnijder trial fix, then real splits one toy per bean with Tom's yes.
