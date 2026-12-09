@@ -3,8 +3,9 @@
 title: 'UI: Signal Stim, controls, menu, shell and intro'
 status: todo
 type: epic
+priority: normal
 created_at: 2026-12-09T00:16:23Z
-updated_at: 2026-12-09T00:16:23Z
+updated_at: 2026-12-09T01:11:40Z
 ---
 
 The layer every toy shares: Signal Stim and DESIGN.md, the controls standard, the menu, the shell and the gate, the intro, and load states.
@@ -21,7 +22,7 @@ Toy looks and toy fixes belong to the toy's own bean or to `stimming-sdxy`. This
 | `stimming-48o4` | Load states. Open: `bg6j` smoother toy loading |
 | `stimming-io49` | Menu. No open children |
 | `stimming-jdik` | Intro transition. No open children |
-| `stimming-im51` | End the B612 heading trial as a yes |
+| `stimming-im51` | B612 heading trial ended; PR #138 merged (done) |
 | `stimming-6p53` | Shell: icon edges, true-colour logo, mobile entry notice |
 | `stimming-ft78` | Mobile tweaks from Tom |
 | `stimming-mhtw` | Intro and intro lab touch-ups |
