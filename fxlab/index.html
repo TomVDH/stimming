@@ -218,6 +218,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <div class="read" id="probeRead"></div>
       <p class="note" id="probeNote"></p>
     </div></div>
+    <div class="r pin" id="benchWater" hidden><span class="lab" title="Play or pause the water; it draws on change either way.">Run</span><div class="seg"><button id="waterPlay" aria-pressed="false" title="Run the water.">Play</button></div></div>
     <div class="r pin" id="benchGlass" hidden><span class="lab">Runs</span><div class="seg"><button id="glassPlay" aria-pressed="false">Play</button></div></div>
     <div class="r pin" id="benchGobo" hidden><span class="lab">Wind</span><div class="seg"><button id="goboPlay" aria-pressed="false">Play</button><button id="goboGust">Gust</button></div></div>
     <div class="r pin" id="benchPf" hidden><span class="lab">Drops</span>
@@ -266,6 +267,7 @@ import { DEV_WIRES } from '../shared/devrows.js';
 import { fireBench } from './firebench.js';
 import { jetBench } from './jetbench.js';
 import { postBench } from './postbench.js';
+import { waterBench } from './waterbench.js';
 import { filmBench, exposure, FORMATS, KINDS, formatOf, lensFor, fullFrame } from './filmbench.js';
 import { probeBench } from './probebench.js';
 import { filmTrail } from '../shared/film.js';
@@ -1534,7 +1536,7 @@ const B = await makeBench(gl);
 const KEEP = 'stimming.fxlab.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 let benchId = qm ?? kept.m ?? 'daytime';
 // The picker's groups, in step order.
-const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'film', 'probe']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo']], ['Weather', ['weather', 'precip']], ['Glass', ['glass']], ['Matter', ['smoke', 'fire', 'jet', 'noise']], ['Plain', ['plain']]];
+const GROUPS = [['Post', ['glow', 'grade', 'output', 'flare', 'guard', 'post3', 'film', 'probe']], ['Sky', ['daytime', 'clouds']], ['Light', ['gobo']], ['Weather', ['weather', 'precip']], ['Glass', ['glass']], ['Water', ['water']], ['Matter', ['smoke', 'fire', 'jet', 'noise']], ['Plain', ['plain']]];
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
@@ -1569,6 +1571,7 @@ function setMode(v, t = tab) {
   fireShow();
   jetShow();
   postShow();
+  waterShow();
   filmShow();
   probeShow();
   tags(); touch();
@@ -1691,6 +1694,7 @@ function drawBench() {
   fireShow();
   jetShow();
   postShow();
+  waterShow();
   filmShow();
   probeShow();
   if (benchId === 'plain' || BENCH[benchId]?.gpu || BENCH[benchId]?.own) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0.02, 0.02, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
@@ -1762,13 +1766,13 @@ function benchList() {
 function benchPanel() {
   bar();
   if (tab !== 'tune') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchProbe', 'benchGlass', 'benchGobo']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchProbe', 'benchGlass', 'benchGobo', 'benchWater']) $(id).hidden = true;
     for (const r of document.querySelectorAll('[data-film], [data-jet]')) r.hidden = true;
     $('benchCard').replaceChildren(benchList());
     return;
   }
   if (benchId === 'plain') {
-    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchProbe', 'benchGlass', 'benchGobo']) $(id).hidden = true;
+    for (const id of ['benchDay', 'benchCloud', 'benchPf', 'benchFire', 'benchJet', 'benchFilm', 'benchProbe', 'benchGlass', 'benchGobo', 'benchWater']) $(id).hidden = true;
     for (const r of document.querySelectorAll('[data-film], [data-jet]')) r.hidden = true;
     $('benchCard').replaceChildren(plainCard());
     return;
@@ -1923,6 +1927,7 @@ function benchPanel() {
   $('benchFilm').hidden = benchId !== 'film';
   for (const r of document.querySelectorAll('[data-film]')) r.hidden = benchId !== 'film';
   $('benchProbe').hidden = benchId !== 'probe';
+  $('benchWater').hidden = benchId !== 'water';
   $('benchGlass').hidden = benchId !== 'glass';
   $('benchGobo').hidden = benchId !== 'gobo';
   if (benchId === 'clouds') cloudPanel();
@@ -2048,6 +2053,23 @@ function postShow() {
   if (on) P.set(bval.post3);
   P.show(on);
 }
+// Water loads on first open; it draws on change, and plays only while the card is open.
+/** @type {ReturnType<typeof waterBench> | null} */
+let WB = null, waterSize = '', waterPlaying = false;
+function waterShow() {
+  const on = mode === 'bench' && benchId === 'water';
+  if (on && !WB) WB = waterBench(cv);
+  if (!WB) return;
+  const s = `${view.clientWidth}x${view.clientHeight}`;
+  if (on && s !== waterSize) { waterSize = s; WB.size(view.clientWidth, view.clientHeight); }
+  if (on) WB.set(bval.water);
+  WB.show(on);
+  if (on) WB.play(waterPlaying);
+  $('waterPlay').textContent = waterPlaying ? 'Pause' : 'Play';
+  $('waterPlay').setAttribute('aria-pressed', String(waterPlaying));
+}
+$('waterPlay').addEventListener('click', () => { waterPlaying = !waterPlaying; if (WB) WB.play(waterPlaying); waterShow(); });
+
 // Film loads on first open; its loop runs only on Play, while Film is open.
 /** @type {Awaited<ReturnType<typeof filmBench>> | undefined} */
 let FB, filmLoad = null, filmSize = '', filmDrawn = null;

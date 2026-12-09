@@ -259,6 +259,15 @@ export const BENCH = {
     ['storm', 'Storm', 0, 1, 0.01, 0.2], ['fog', 'Fog', 0, 1, 0.01, 0.6],
     ['wHour', 'Hour', 4, 21, 0.01, 8.5], ['yaw', 'Look', -1.5, 1.5, 0.01, 0],
   ] },
+  // A lake 2 m down: shared/water.js on its own WebGL2 canvas, sky from shared/sky.js.
+  // The four knobs are the module's own gains, as in the All together card.
+  water: { name: 'Water', file: 'water.js', own: true, knobs: [
+    ['swell', 'Swell', 0, 0.04, 0.001, 0.012],
+    ['chop', 'Chop', 0, 0.4, 0.01, 0.16],
+    ['sets', 'Wave sets', 0, 1, 0.05, 0.35],
+    ['rings', 'Rain rings', 0, 1, 0.05, 0],
+    ['hour', 'Hour', 0, 24, 0.01, 8.5],
+  ] },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   // A kind loads its PF_KINDS preset; Drops and Light take its count and gain.
   precip: { name: 'Precip', file: 'precipfield.js', anim: true, callLabel: 'Kind',
