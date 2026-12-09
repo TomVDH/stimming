@@ -1,0 +1,100 @@
+# Shared FX: names and boundaries
+
+Status: working standard · Bean: `stimming-irxv`
+
+This note names the kinds of things in `shared/`. It does not require one file per visual effect, and it does not rename files.
+
+## Words
+
+| Word | Meaning | Example |
+|---|---|---|
+| **Shader** | GPU code. It can be a reusable function, a full pass, or a program with `main`. | `WATER`, `GLASS_RAIN`, `wtWaves()` |
+| **Module** | A JavaScript or TypeScript file that exports code. This describes packaging, not purpose. | `shared/water.js` |
+| **Part** | A reusable shader or helper that contributes to an effect, but is not usually the whole player-facing look. | `glassrain.js` beads/runs; `bokeh.js` disc gather |
+| **Effect** | A visual behavior a toy or runner uses. It may be one module or a composition of parts. | Wet pane; water surface; smoke lighting |
+| **Bundle** | A shared API that groups parts designed to work together. Bundles are the preferred fast path when a caller wants the complete behavior. | `wetglass.js`: `GLASS_RAIN` + `BOKEH` + pane composition |
+| **Driver** | CPU-side values or motion that coordinate one or more effects. | `daytime.js`, `weather.js`, `wetGlassMotion()` |
+| **System** | A deliberate combination of effects under one shared contract. Use this word for the whole coordinated behavior, not every related file. | Sky, sun, time and weather in an environment |
+| **Runner** | Infrastructure that owns the frame and wires effects into it. | `environment.js` |
+| **Kit** | Reusable infrastructure or helpers, not a visual behavior by itself. | `gl.js`, `detail.js` |
+
+A file is always a module. It may export a part, a driver, a bundle, or infrastructure. These labels describe roles; they are not mutually exclusive and do not dictate the file layout.
+
+## Composition rule
+
+Keep related parts independently usable when they have real users on their own. Provide a bundle when callers commonly need those parts together and the composition has a stable, useful contract.
+
+Do not merge files only because their names share a topic. Do not split a working bundle into a parts bin just to make every shader independently selectable.
+
+- A caller can use `GLASS_RAIN` for drops/runs alone.
+- The wet-pane bundle combines `GLASS_RAIN`, `BOKEH` and the pane's view/scatter work. A caller that wants the complete pane should use that bundle.
+- `weather(k)` coordinates values consumed by glass, water, precipitation, clouds and haze. It is a driver, not a replacement shader.
+- `environment()` is a runner. It combines the scene and selected effects into a frame; it is not itself a sky or weather effect.
+
+## Sky, time and weather
+
+These are related, but they are not one interchangeable shader:
+
+| Responsibility | Current code | Why it remains distinct |
+|---|---|---|
+| Directional sky shading, palette, stars and haze | `sky.js` | Draws a sky and supplies a palette; usable without adopting one toy's full lighting setup. |
+| Sun, moon, day/night, key light and lamps by hour | `daytime.js` | Supplies lighting and palette values; it does not draw the sky. |
+| Weather values driven by a storm amount, with fog separate | `weather.js` | Coordinates several effects; it does not own their shader implementations. |
+| Rayleigh/Mie/ozone single scatter | `air.js` | A scattering part for a physically based atmosphere. |
+| Physical atmosphere and its CPU-side lighting | `atmosphere.js` | A higher-level physical-sky model; it is a separate approach from `sky.js`. |
+| Sun/moon direction, phase, distance and rise/set | `sunmoon.js` | Date/place astronomy, not image shading. |
+
+For a complete “time of day with scattering” experience, a toy may use these together. That alone is not a reason to fuse them. Add a higher-level facade only when at least two callers need the same combined contract and a reference toy proves it. The facade should compose the existing parts and leave their standalone APIs available.
+
+## Current FX map
+
+This is a role map, not a renaming list. The FX lab is the visual test bed; a card may exercise a module directly or exercise a bundle.
+
+| Role | Current modules | Notes |
+|---|---|---|
+| Pane and lens parts | `glassrain.js`, `bokeh.js`, `wetglass.js` | `wetglass.js` is the composed wet-pane bundle; it is not a second drops implementation. `glasslab/` compares pane variants. |
+| Water and weather | `water.js`, `weather.js`, `precip.js`, `precipfield.js` | Screen rain/snow (`precip.js`) differs from world particles (`precipfield.js`). Weather coordinates values. |
+| Sky and light | `sky.js`, `daytime.js`, `air.js`, `atmosphere.js`, `sunmoon.js`, `clouds.js`, `clouddeck.ts`, `cloudnoise.js`, `skybake.js` | Distinct responsibilities and render models; document the contract before proposing a merge. |
+| Light, smoke and post | `flare.js`, `glow.js`, `smoke.js`, `grade.js`, `output.js`, `three-post.ts`, `flashguard.js`, `flashguard-three.js` | Some are shader parts; some are complete post chains or renderer-specific helpers. |
+| World effects and models | `fire.js`, `jet.ts`, `gobo.js`, `rocket.js`, `tarp.js`, `cars.js`, `megacity/`, `edgecity/` | Three.js/WebGPU models or systems; not all are GLSL shaders. |
+| Camera and sensor effects | `film.ts`, `film-tsl.ts`, `probecam.ts`, `probecam-tsl.ts` | CPU look data/helpers and renderer passes. |
+| Runners and support | `environment.js`, `gl.js`, `detail.js`, `devrows.js`, `motion.js`, `noise.js`, `volnoise.ts` | Infrastructure, control data, generic noise or texture generation; not player-facing effects by themselves. |
+
+## Names
+
+Name files for their specific responsibility, not the toy that first used them. Keep established names when the module's documentation makes the role clear. Do not rename a family in bulk to force a suffix scheme.
+
+Two pairs deserve explicit labels in prose and FX lab:
+
+- `glassrain.js` = pane drops/runs part; `wetglass.js` = composed wet-pane bundle.
+- `precip.js` = rain/snow shader on the image; `precipfield.js` = rain/snow particles in the world.
+
+These are the naming risks found in this pass. The other names are sufficiently descriptive when their role is stated:
+
+| Current name | What it provides | Clear FX-lab label |
+|---|---|---|
+| `glassrain.js` | Pane drops and runs | Pane drops |
+| `wetglass.js` | Composed pane, blur and scatter | Wet pane |
+| `precip.js` | Rain/snow drawn on the image | Screen precipitation |
+| `precipfield.js` | Rain/snow particles in the world | World precipitation |
+| `clouds.js` | Cloud light and shafts | Cloud light |
+| `clouddeck.ts` | Volumetric cumulus deck | Cloud deck |
+| `cloudnoise.js` | Cloud texture bake | Cloud noise |
+| `noise.js` | General shader noise helpers | Noise utilities |
+| `volnoise.ts` | Tiled 3D Perlin-Worley volume | Volume noise |
+| `sky.js` | Sky shading, palette, stars and haze | Sky shading |
+| `daytime.js` | Time-based sun, moon, key light, lamps and palette | Daytime lighting |
+| `weather.js` | Shared storm/fog mapping | Weather mapping |
+| `air.js` + `atmosphere.js` | Single-scatter component + physical-atmosphere model | Atmospheric scattering / Physical atmosphere |
+
+These are display labels, not approved file renames. If names still cause mistakes after the contracts are documented, propose focused renames with callers and build outputs listed. A rename is a separate shared-code change, not part of this terminology note.
+
+## New shared effects
+
+1. Find the reference implementation and identify the visual responsibility.
+2. Decide whether the useful API is a part, a bundle, a driver, or a system. Keep it as small as the contract allows.
+3. Prove the frame in a reference toy or FX card. For a parity port, use the shared rule: within 1/255 on a few pixels at most.
+4. Add a card when it provides a useful isolated test; do not make a duplicate card for the same composition.
+5. Add a new coordinated facade only after repeated callers establish the same need.
+
+Tornado Alley’s funnel and Gas Giant’s cloud bands have not yet been assessed for extraction. Their source remains toy-owned until a separate audit proves the reusable boundary and preserves the reference look.

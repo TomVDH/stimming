@@ -2,7 +2,7 @@
 
 Status: active · Bean: `stimming-ssrh`
 
-Bean: `stimming-ssrh`. Started 2026-11-09. Tom picks; nothing here is built yet.
+Bean: `stimming-ssrh`. Started 2026-11-09. The library and runner are built; this plan records their contracts and adoption path.
 
 Tom, Train Ride chat, 2026-11-09: "we also need to spin off sub session into REUSABLE shader effects that are shared between several toys; some of these too will be sourced from havoc / buoy business".
 
@@ -11,6 +11,7 @@ Tom, Train Ride chat, 2026-11-09: "we also need to spin off sub session into REU
 Tom, 2026-11-10: "we will use bundled shaders to quickly pump out responsive and reactive environments".
 
 - **Bundles, not a parts bin.** Effects that belong together ship as one call. `shared/wetglass.js` is the pattern: drops, runs, fog and scatter.
+- **A bundle is a composition, not a claim that its parts are duplicates.** `glassrain.js` provides pane drops/runs; `bokeh.js` provides disc blur; `wetglass.js` composes them into the wet-pane behavior. Keep the parts available where another effect needs only one.
 - **Reactive.** Each bundle has a JS driver, so an environment follows one value. `shared/weather.js` maps dry-to-storm onto the glass and the water.
 - **Responsive.** `shared/detail.js` joins the site quality (`shared/stim.js`) with a slow-frame watch into one level: High, Standard or Low.
   It gives the pixel ratio, and each bundle maps the level to its budget (`waterDetail`, `wetGlassDetail`). Low trims shader work; Standard and High differ in resolution only.
@@ -47,9 +48,11 @@ env.touch();                  // after a change
 - `state.frame = false` takes away the pane's foggy rim, for a view with no window frame in it.
 - `textures: { tName: 'file.webp' }` loads pictures for the scene: sRGB, mipmapped, flipped upright. The scene declares `uniform sampler2D tName`. Fog horn draws its ship from two.
 
-## The contract
+## Names and the contract
 
-One effect is one ES module in `shared/`, in the style of `shared/glassrain.js`.
+Use the terms in `docs/standards/shared-fx.md`: a shared module is a file; a shader is GPU code; a part contributes to an effect; a bundle packages cooperating parts behind a useful API; a driver coordinates values; a runner wires effects into a frame.
+
+Do not require one effect to equal one ES module. A useful effect may be one module or a composition of modules. Keep a reusable part separate when it has a real independent caller. `glassrain.js` is a part; `wetglass.js` is the wet-pane bundle built on it and `bokeh.js`.
 
 - It exports GLSL source strings and, where needed, a small JS helper.
 - The GLSL is plain functions. It declares no uniforms, no varyings and no `main`.

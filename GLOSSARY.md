@@ -141,10 +141,33 @@ _Avoid_: done, approved
 The shared page frame every toy uses: `shared/stim.css` and `shared/stim.js`.
 
 **Shared module**:
-A file in `shared/` that toys import.
+A JavaScript or TypeScript file in `shared/` that exports code. This names the packaging, not the code's role.
+
+**Shader**:
+GPU code that draws or computes something. It may be a reusable function, a full pass or a program with `main`.
+
+**Part**:
+A reusable shader or helper that contributes to an effect, but is not usually the complete visual behavior.
+
+**Effect**:
+A reusable visual behavior. It may be one module or a composition of shader parts and helpers.
 
 **Bundle**:
-A shared module that wires a group of shader effects into one call.
+A shared API that groups parts designed to work together. Use a bundle when callers commonly need the complete behavior; keep useful parts independently usable.
+
+**Driver**:
+CPU-side values or motion that coordinate one or more effects, such as `dayAt()` or `weather()`.
+
+**System**:
+A deliberate combination of effects under a shared contract. Do not call every related file a system.
+
+**Runner**:
+Infrastructure that owns a frame and wires effects into it, such as `shared/environment.js`.
+
+**Kit**:
+Reusable infrastructure or helpers, not a visual behavior by itself, such as `shared/gl.js`.
+
+Rules and examples: `docs/standards/shared-fx.md`.
 
 **Stack type**:
 The kind of renderer a toy uses: Sketch, Shader, Environment, Scene or Compute.
