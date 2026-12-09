@@ -688,7 +688,7 @@ async function run(forceGate = false) {
   const img = /** @type {HTMLImageElement} */ (stage.querySelector('img'));
   img.hidden = false;
   img.onerror = () => { img.hidden = true; };
-  img.src = `${ROOT}shared/stills/${it.id}.webp`;
+  if (it.noStill) { img.hidden = true; img.removeAttribute('src'); } else img.src = `${ROOT}shared/stills/${it.id}.webp`;
   if (it.group === 'unlisted') { strip(''); return; }
   let calm = !!(S.calm || S.always);
   // Gate off skips automatic asks; Preview gate forces it open with all items.

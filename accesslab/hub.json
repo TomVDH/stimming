@@ -1,6 +1,6 @@
 {
-  "note": "Written by tools/hubdata.mjs. Toy folders not in toys.json yet.",
-  "date": "2026-12-07",
+  "note": "Written by tools/hubdata.mjs. unlisted: toy folders not in toys.json yet. noPage: toys.json keys with no <id>/index.html. noStill: keys with no shared/stills/<id>.webp.",
+  "date": "2026-12-09",
   "unlisted": [
     [
       "solarloop",
@@ -10,5 +10,50 @@
       "sunbeam",
       "Sunbeam dust"
     ]
+  ],
+  "noPage": [
+    "contraption",
+    "marblerun",
+    "papertear",
+    "pizza",
+    "postcard",
+    "riffle",
+    "tapemeasure",
+    "typewriter",
+    "whip"
+  ],
+  "noStill": [
+    "albedo",
+    "boomerang",
+    "carpark",
+    "catapult",
+    "contraption",
+    "crossroads",
+    "deepfield",
+    "doner",
+    "doubleslit",
+    "eastvan",
+    "hurricane",
+    "juggler",
+    "lathe",
+    "marblerun",
+    "paperplane",
+    "papertear",
+    "pizza",
+    "planetarium",
+    "pottery",
+    "press",
+    "riffle",
+    "scramble",
+    "sharpener",
+    "sorter",
+    "steelworks",
+    "stones",
+    "tapemeasure",
+    "tide",
+    "tiltmaze",
+    "typewriter",
+    "whip",
+    "yoyo"
   ]
 }

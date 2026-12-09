@@ -11,6 +11,8 @@ import { inkOf, flagsHTML, techHTML, glyph, hasAccess } from './access-data.js';
  * @property {string} [sub]  A second line under the name.
  * @property {string|null} [emblem]  An image path for the strip, from the site root.
  * @property {string|null} [accent]  A CSS colour or gradient; its first stop inks the item.
+ * @property {boolean} [noPage]  toys.json lists the item but <id>/index.html is missing (hub.json).
+ * @property {boolean} [noStill]  The item has no shared/stills/<id>.webp (hub.json).
  * @property {any} raw  The source record, for panels.
  */
 
@@ -44,11 +46,13 @@ export default {
   /** @returns {Promise<Item[]>} */
   async items() {
     const toys = await fetch('../toys.json', { cache: 'no-cache' }).then(r => r.json());
-    // Folders toys.json lacks yet; tools/hubdata.mjs writes the list.
-    const hub = await fetch('hub.json', { cache: 'no-store' }).then(r => r.json()).catch(() => ({ unlisted: [] }));
+    // Folders toys.json lacks yet, keys with no page and keys with no still; tools/hubdata.mjs writes all three.
+    const hub = await fetch('hub.json', { cache: 'no-store' }).then(r => r.json()).catch(() => ({ unlisted: [], noPage: [], noStill: [] }));
+    const noPage = new Set(hub.noPage || []);
+    const noStill = new Set(hub.noStill || []);
     const listed = Object.entries(toys).map(([id, t]) => ({
       id, name: t.name, group: t.archive ? 'archive' : t.number != null ? 'main' : t.slate ? 'slate' : 'lab', emblem: t.emblem, accent: t.accent,
-      sub: t.nl ? `${t.nl} <span class="ipa">/${t.ipa}/</span>` : '', raw: t,
+      sub: t.nl ? `${t.nl} <span class="ipa">/${t.ipa}/</span>` : '', noPage: noPage.has(id) || undefined, noStill: noStill.has(id) || undefined, raw: t,
     }));
     // Groups in strip order; the main shelf by number, the rest in file order.
     const rank = Object.fromEntries(this.groups.map(([g], i) => [g, i]));

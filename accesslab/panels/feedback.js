@@ -638,6 +638,10 @@ let toys = /** @type {any} */ ({});
 let series = /** @type {any} */ ({});
 let done = new Set();
 let ids = /** @type {string[]} */ ([]);
+/** toys.json keys hubdata reports as having no <id>/index.html: never probed. */
+let noPages = new Set();
+/** toys.json keys with no shared/stills/<id>.webp: never probed. */
+let noStills = new Set();
 
 /** @type {Record<string, 'saved'|'draft'|undefined>} */
 const state = {};
@@ -790,6 +794,10 @@ const IMPORT = /\b(?:from\s*|import\s*\(\s*|import\s+)['"]([\w@./:+-]+)['"]/g;
 const SRC = /<script[^>]*\ssrc=["']([^"']+)["']/g;
 
 async function scan(/** @type {string} */ id) {
+  // Keys hubdata knows have no page: don't probe, don't 404 (stimming-u8w5).
+  if (noPages.has(id)) {
+    return { noPage: true, libraries: [], three: null, shared: [], renderer: [], bar: '', sound: '', typescript: false, files: [] };
+  }
   const base = new URL(`../${id}/`, location.href);
   const entry = new URL('index.html', base).href;
   const queue = [entry], seen = new Set(queue), libs = new Set(), shared = new Set(), files = [];
@@ -814,6 +822,10 @@ async function scan(/** @type {string} */ id) {
     }
   }
   const has = (/** @type {RegExp} */ re) => re.test(text);
+  // A key hubdata says has a page, but the fetch failed: a genuine missing-page error to surface.
+  if (!files.length) {
+    return { missing: true, libraries: [], three: null, shared: [], renderer: [], bar: '', sound: '', typescript: false, files: [] };
+  }
   const renderer = [
     has(/WebGPURenderer|three\/webgpu/) && 'three WebGPU',
     has(/WebGLRenderer/) && 'three WebGL',
@@ -834,9 +846,19 @@ async function scan(/** @type {string} */ id) {
 }
 
 const stackOf = (/** @type {string} */ id, /** @type {string} */ build) => (stacks[`${id}:${build}`] ??= scan(id));
-const annexOf = (/** @type {string} */ id) => (annexFiles[id] ??= load(`../${id}/annex.json`, 'json'));
+// A noPage toy has no folder, so no annex.json: don't probe for one.
+const annexOf = (/** @type {string} */ id) => (annexFiles[id] ??= noPages.has(id) ? Promise.resolve(null) : load(`../${id}/annex.json`, 'json'));
 
 function renderStack(/** @type {any} */ s) {
+  if (s.noPage || s.missing) {
+    $('stackSummary').textContent = s.noPage ? 'No page yet' : 'Page unreadable: the fetch failed';
+    $('stack').replaceChildren(Object.assign(document.createElement('span'), {
+      textContent: s.noPage
+        ? 'toys.json lists this toy but tools/hubdata.mjs finds no index.html; nothing was probed.'
+        : `toys.json and hub.json expect ${current}/index.html but it did not load. Check the folder.`,
+    }));
+    return;
+  }
   const part = (/** @type {string} */ k, /** @type {string[]} */ items, info = true) => {
     const div = document.createElement('div');
     const span = document.createElement('span');
@@ -1093,7 +1115,7 @@ function showFrame() {
   syncPreviewEyes($('inv'), false);
   frame.onload = null;
   frame.src = 'about:blank';
-  box.style.setProperty('--still', `url("../shared/stills/${current}.webp")`);
+  box.style.setProperty('--still', noStills.has(current) ? 'none' : `url("../shared/stills/${current}.webp")`);
   box.classList.add('idle');
   play.setAttribute('aria-label', `Play ${toys[current]?.name || current}`);
   play.hidden = false;
@@ -1865,13 +1887,15 @@ async function overview() {
   let n = 0;
   /** @type {Record<string, any>} */
   const all = {};
-  const queue = [...ids];
+  // Only toys with a real page are probed; hubdata's noPage keys never fetch (stimming-u8w5).
+  const probed = ids.filter(id => !noPages.has(id));
+  const queue = [...probed];
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (queue.length) {
       const id = /** @type {string} */ (queue.shift());
       all[id] = await stackOf(id, 'fresh');
       if (run !== ovRun) return;
-      out.textContent = `Reading ${++n} of ${ids.length} toys…`;
+      out.textContent = `Reading ${++n} of ${probed.length} toys…`;
     }
   }));
   if (run !== ovRun) return;
@@ -1880,7 +1904,11 @@ async function overview() {
   const group = pick => {
     /** @type {Map<string, string[]>} */
     const m = new Map();
-    for (const id of ids) for (const k of pick(all[id])) m.set(k, [...(m.get(k) || []), id]);
+    for (const id of probed) {
+      const s = all[id];
+      if (!s || s.missing) continue;
+      for (const k of pick(s)) m.set(k, [...(m.get(k) || []), id]);
+    }
     return [...m].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
   };
   const lib = (/** @type {string} */ l) => (l.startsWith('three/addons:') ? null : l);
@@ -1922,9 +1950,30 @@ async function overview() {
   const grid = document.createElement('div');
   grid.className = 'grid';
   grid.append(...tables.map(([t, rows]) => sec(/** @type {string} */ (t), /** @type {any} */ (rows))));
-  out.replaceChildren(
-    Object.assign(document.createElement('span'), { className: 'mono', textContent: `${ids.length} toys read · main shelf solid, Lab dashed · click a row for its toys` }),
-    grid);
+  const head = Object.assign(document.createElement('span'), { className: 'mono' });
+  const missing = probed.filter(id => all[id]?.missing);
+  head.textContent = `${probed.length} toys read · main shelf solid, Lab dashed · click a row for its toys`
+    + (missing.length ? ` · unreadable, the page did not load: ${missing.map(id => toys[id].name).join(', ')}` : '');
+  /** Keys with no page are listed, not probed: their records stay one click away. */
+  const noPageIds = ids.filter(id => noPages.has(id));
+  let noPageSec = null;
+  if (noPageIds.length) {
+    noPageSec = document.createElement('section');
+    noPageSec.append(Object.assign(document.createElement('span'), { className: 'label', textContent: `No page yet · ${noPageIds.length}` }));
+    const box = document.createElement('div');
+    box.className = 'toys';
+    box.append(...noPageIds.map(id => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = toys[id].name;
+      b.className = 'lab';
+      b.title = 'No index.html; only the record opens';
+      b.onclick = () => desk.go(id, 'feedback');
+      return b;
+    }));
+    noPageSec.append(box);
+  }
+  out.replaceChildren(head, grid, ...(noPageSec ? [noPageSec] : []));
 }
 
 // ---- Logos and single live menu iframe. ----
@@ -2395,6 +2444,8 @@ export default {
     const menu = (await load('../index.html', 'text')) || '';
     done = new Set([...new DOMParser().parseFromString(menu, 'text/html').querySelectorAll('li[data-done] a.toy')].map(a => a.id));
     ids = d.items.filter((/** @type {any} */ i) => toys[i.id]).map((/** @type {any} */ i) => i.id);
+    noPages = new Set(d.items.filter((/** @type {any} */ i) => i.noPage && toys[i.id]).map((/** @type {any} */ i) => i.id));
+    noStills = new Set(d.items.filter((/** @type {any} */ i) => i.noStill && toys[i.id]).map((/** @type {any} */ i) => i.id));
     saving = probeSaved();
     addEventListener('keydown', e => {
       if (!e.altKey || !['KeyJ', 'KeyK'].includes(e.code)) return;
