@@ -1,5 +1,4 @@
-import { STARS, R, BCRIT, NR, MAX_FLARES, magAxis, SPIN, streamPath } from './sun.ts';
-import { MAX_CME } from './render.ts';
+import { STARS, R, BCRIT, NR, MAX_FLARES, MAX_CME, magAxis, SPIN, streamPath } from './sun.ts';
 import type { RenderFrame } from './render.ts';
 
 export interface PortraitBounds { x: number; y: number; width: number; height: number; }

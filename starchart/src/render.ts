@@ -6,10 +6,8 @@ import { TRI_VS, program, linked, target, free, bind, tri, to, uniforms, nextFra
 import type { Prog, Target } from '../../shared/gl.js';
 import { bloomChain } from '../../shared/glow.js';
 import { idle } from '../../shared/stim.js';
-import { R, BCRIT, STRIDE, MAX_STRANDS, NR, MAX_FLARES, STARS } from './sun.ts';
+import { R, BCRIT, STRIDE, MAX_STRANDS, NR, MAX_FLARES, MAX_CME, STARS } from './sun.ts';
 import type { StarSpec } from './sun.ts';
-// The most CMEs in flight at once.
-export const MAX_CME = 4;
 import { TDE_STRIDE, MAX_TDE } from './tde.ts';
 import { MAX_INFALL } from './infall.ts';
 import { VOL_NOISE } from '../../shared/volnoise.js';
