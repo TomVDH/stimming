@@ -520,7 +520,7 @@
       },
       "toy-label": {
         "displayName": "Toy label",
-        "purpose": "The name under each menu icon, in slab caps."
+        "purpose": "The name under each menu icon, in B612 caps."
       },
       "keycap": {
         "displayName": "Keycap",
@@ -552,11 +552,6 @@
         "name": "intro-glass",
         "value": "blur(60px) brightness(0.3)",
         "purpose": "A backdrop-filter: the Signal intro blurs and dims the page behind it."
-      },
-      {
-        "name": "v1-frost",
-        "value": "blur(10px)",
-        "purpose": "A backdrop-filter behind v1 controls that sit on a stage; v1 trays use blur(14px)."
       }
     ],
     "motion": [
@@ -635,7 +630,6 @@
     {
       "name": "Button (Signal Stim)",
       "kind": "button",
-      "refersTo": "chip",
       "description": "The one control: a bare slab-caps word with a dark casing, no box. Hover opens the white flash from the centre in 3 frames. A held pick wears the toy's ink. Focus is an ink bar at the foot.",
       "html": "<button class=\"ds-btn\" type=\"button\"><span>Clear</span></button> <button class=\"ds-btn\" type=\"button\" aria-pressed=\"true\"><span>Shuffle</span></button>",
       "css": ".ds-btn { appearance: none; box-sizing: border-box; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; min-width: 44px; margin: 0; padding: 0 13px; font: 800 14px/1 \"Iosevka Term Slab\", ui-monospace, monospace; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; color: var(--fg, oklch(0.94 0.008 275)); background: none; border: 0; border-radius: 0; cursor: pointer; } .ds-btn > span { -webkit-text-stroke: 3.5px oklch(0.05 0.01 275); paint-order: stroke fill; } .ds-btn::after { content: \"\"; position: absolute; inset: 6px 2px; z-index: 1; pointer-events: none; mix-blend-mode: difference; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); } .ds-btn:hover::after, .ds-btn.is-on::after { clip-path: inset(0 0); } .ds-btn[aria-pressed=\"true\"] { color: var(--acc-on, oklch(0.16 0.012 275)); background: var(--acc-fill, oklch(0.8 0.15 62)); } .ds-btn[aria-pressed=\"true\"] > span { -webkit-text-stroke: 0; } .ds-btn[aria-pressed=\"true\"]::after { display: none; } .ds-btn:focus-visible { outline: none; background: linear-gradient(var(--acc-ink, oklch(0.8 0.15 62)), var(--acc-ink, oklch(0.8 0.15 62))) 50% calc(100% - 3px) / calc(100% - 18px) 4px no-repeat; } @media (pointer: coarse) { .ds-btn { height: 46px; min-width: 46px; } } @media (prefers-reduced-motion: reduce) { .ds-btn::after { transition: none; } }"
@@ -643,15 +637,13 @@
     {
       "name": "Main control after // (Signal Stim)",
       "kind": "button",
-      "refersTo": "chip",
       "description": "Settings, Sound, About, How to play: bare glyphs after the double slash. Hover fills a squircle, or a diamond, from both edges inward.",
       "html": "<button class=\"ds-main\" type=\"button\" aria-label=\"Settings\"><svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"4\"/></svg></button> <button class=\"ds-main ds-main--diamond\" type=\"button\" aria-label=\"Sound\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 9h4l5-4v14l-5-4H4z\"/></svg></button>",
       "css": "@property --ds-split { syntax: \"<percentage>\"; inherits: true; initial-value: 50%; } .ds-main { appearance: none; position: relative; isolation: isolate; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; color: var(--fg, oklch(0.94 0.008 275)); background: none; border: 0; cursor: pointer; --ds-split: 50%; transition: --ds-split 0.1s steps(3, end); } .ds-main svg { position: relative; z-index: 1; width: 26px; height: 26px; padding: 4px; box-sizing: border-box; fill: none; stroke: currentColor; stroke-width: 1.75; filter: drop-shadow(0 0 1.5px oklch(0.05 0.01 275)) drop-shadow(0 0 1.5px oklch(0.05 0.01 275)); } .ds-main::after { content: \"\"; position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; translate: -50% -50%; pointer-events: none; mix-blend-mode: difference; background: linear-gradient(90deg, #fff calc(50% - var(--ds-split)), transparent 0 calc(50% + var(--ds-split)), #fff 0); clip-path: polygon(100% 50%, 98.5% 80%, 90.5% 94%, 80% 98.5%, 50% 100%, 20% 98.5%, 9.5% 94%, 1.5% 80%, 0 50%, 1.5% 20%, 9.5% 6%, 20% 1.5%, 50% 0, 80% 1.5%, 90.5% 6%, 98.5% 20%); } .ds-main--diamond::after { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); } .ds-main:hover { --ds-split: 0%; } @media (prefers-reduced-motion: reduce) { .ds-main { transition: none; } }"
     },
     {
       "name": "Segments (Signal Stim choice)",
-      "kind": "chip",
-      "refersTo": "chip-picked",
+      "kind": "custom",
       "description": "Four options or fewer, short names: one row of words. The pick wears the toy's ink. More or longer options use a stepper.",
       "html": "<div class=\"ds-seg\"><button class=\"ds-btn\" type=\"button\" aria-pressed=\"true\"><span>Calm</span></button><button class=\"ds-btn\" type=\"button\"><span>Wild</span></button></div>",
       "css": ".ds-btn { appearance: none; box-sizing: border-box; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; min-width: 44px; margin: 0; padding: 0 13px; font: 800 14px/1 \"Iosevka Term Slab\", ui-monospace, monospace; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; color: var(--fg, oklch(0.94 0.008 275)); background: none; border: 0; border-radius: 0; cursor: pointer; } .ds-btn > span { -webkit-text-stroke: 3.5px oklch(0.05 0.01 275); paint-order: stroke fill; } .ds-btn::after { content: \"\"; position: absolute; inset: 6px 2px; z-index: 1; pointer-events: none; mix-blend-mode: difference; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); } .ds-btn:hover::after, .ds-btn.is-on::after { clip-path: inset(0 0); } .ds-btn[aria-pressed=\"true\"] { color: var(--acc-on, oklch(0.16 0.012 275)); background: var(--acc-fill, oklch(0.8 0.15 62)); } .ds-btn[aria-pressed=\"true\"] > span { -webkit-text-stroke: 0; } .ds-btn[aria-pressed=\"true\"]::after { display: none; } .ds-btn:focus-visible { outline: none; background: linear-gradient(var(--acc-ink, oklch(0.8 0.15 62)), var(--acc-ink, oklch(0.8 0.15 62))) 50% calc(100% - 3px) / calc(100% - 18px) 4px no-repeat; } @media (pointer: coarse) { .ds-btn { height: 46px; min-width: 46px; } } @media (prefers-reduced-motion: reduce) { .ds-btn::after { transition: none; } } .ds-seg { display: inline-flex; gap: 2px; } .ds-seg .ds-btn { height: 36px; min-width: 36px; padding: 0 10px; } .ds-seg .ds-btn::after { inset: 2px; }"
@@ -683,7 +675,6 @@
     {
       "name": "Way back (Signal Stim)",
       "kind": "nav",
-      "refersTo": "chip",
       "description": "A gentle diamond at the stage's top edge. Pointing plays the flash with the Stimmings logo; leaving plays the 40-glyph negative wave into MAIN MENU. The wave is left out here.",
       "html": "<a class=\"ds-way\" href=\"#\" aria-label=\"Back to the menu\"></a>",
       "css": ".ds-way { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; color: var(--fg, oklch(0.94 0.008 275)); background: none; border: 0; cursor: pointer; } .ds-way::before { content: \"\"; width: 18px; height: 18px; rotate: 45deg; background: var(--fg, oklch(0.94 0.008 275)); box-shadow: 0 0 0 2px oklch(0.05 0.01 275); } .ds-way:focus-visible { outline: none; } .ds-way:focus-visible::before { box-shadow: 0 0 0 2px oklch(0.05 0.01 275), 0 0 0 5px var(--acc-ink, oklch(0.8 0.15 62)); }"
@@ -708,14 +699,14 @@
       "name": "Menu toy tile",
       "kind": "card",
       "refersTo": "toy-tile",
-      "description": "A menu tile: the toy's icon over its slab caps label, with no box. The icon is Morpher's, with the shared lit glint and rim line. Its GSAP hover timeline is left out here.",
+      "description": "A menu tile: the toy's icon over its B612 caps label, with no box. The icon is Morpher's, with the shared lit glint and rim line. Its GSAP hover timeline is left out here.",
       "html": "<a class=\"ds-toy\" href=\"#\"><span class=\"ds-toy-obj\"><svg viewBox=\"0 0 128 128\" aria-hidden=\"true\"><defs><linearGradient id=\"ds-rim\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff\" stop-opacity=\"0.62\"/><stop offset=\"0.5\" stop-color=\"#fff\" stop-opacity=\"0\"/></linearGradient><radialGradient id=\"ds-lit\" cx=\"0.32\" cy=\"0.26\" r=\"0.7\"><stop offset=\"0\" stop-color=\"#fff\" stop-opacity=\"0.38\"/><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"ds-g-morph\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f7b65b\"/><stop offset=\"1\" stop-color=\"#d23c34\"/></linearGradient><linearGradient id=\"ds-g-blob\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f7a1c4\"/><stop offset=\"1\" stop-color=\"#d63b6e\"/></linearGradient><clipPath id=\"ds-m-disc\"><circle cx=\"52\" cy=\"76\" r=\"34\"/></clipPath></defs><circle cx=\"52\" cy=\"76\" r=\"34\" fill=\"url(#ds-g-blob)\"/><circle cx=\"52\" cy=\"76\" r=\"34\" fill=\"url(#ds-lit)\"/><circle cx=\"52\" cy=\"76\" r=\"34\" fill=\"none\" stroke=\"url(#ds-rim)\" stroke-width=\"2\"/><path d=\"M82 20.72L122 90H42Z\" fill=\"url(#ds-g-morph)\"/><path d=\"M82 20.72L122 90H42Z\" fill=\"url(#ds-lit)\"/><path d=\"M82 20.72L122 90H42Z\" fill=\"none\" stroke=\"url(#ds-rim)\" stroke-width=\"2\" stroke-linejoin=\"round\"/><g clip-path=\"url(#ds-m-disc)\"><path class=\"ds-toy-cut\" d=\"M82 20.72L122 90H42Z\"/></g></svg></span><span class=\"ds-toy-name\">Morpher</span></a>",
-      "css": ".ds-toy { display: grid; justify-items: center; gap: 10px; width: 150px; color: var(--fg, oklch(0.94 0.008 275)); text-decoration: none; border-radius: 16px; text-align: center; cursor: pointer; } .ds-toy-obj { width: 100%; aspect-ratio: 1; display: grid; place-items: center; } .ds-toy-obj svg { width: 70%; height: 70%; overflow: visible; } .ds-toy-cut { fill: var(--bg, oklch(0.16 0.012 275)); } .ds-toy-name { font-family: \"Iosevka Term Slab\", ui-monospace, monospace; font-size: 13px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; } .ds-toy:focus-visible { outline: none; }"
+      "css": ".ds-toy { display: grid; justify-items: center; gap: 10px; width: 150px; color: var(--fg, oklch(0.94 0.008 275)); text-decoration: none; border-radius: 16px; text-align: center; cursor: pointer; } .ds-toy-obj { width: 100%; aspect-ratio: 1; display: grid; place-items: center; } .ds-toy-obj svg { width: 70%; height: 70%; overflow: visible; } .ds-toy-cut { fill: var(--bg, oklch(0.16 0.012 275)); } .ds-toy-name { font-family: \"B612\", system-ui, sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; } .ds-toy:focus-visible { outline: none; }"
     }
   ],
   "narrative": {
     "northStar": "",
-    "overview": "Stimming is a dark shelf of toys. The page itself stays quiet: near-black violet ground, white type, hairlines. The colour belongs to the toys, to their icons and to the eight letters of the wordmark.\nTom's taste line governs every surface: \"Daring, zany and original. Never skeuomorphic or fussy.\" Harmonograph and Music box were \"way too involved\". Bare-minimal is \"too minimal\". A menu concept must stay usable first.\n\nTwo voices share the screen. B612 speaks for the page (titles, prose). Iosevka Term Slab in caps speaks for the machine (toy labels, every Signal Stim control, keycaps) and the Stimmings wordmark. B612 also appears in parts of the intro.\nOne device ties the intro and the controls together: the flash box. It is a white box with dark content cut out of it. The intro lands the logo in it. Every button flashes into it on hover, in three frames.\n\nA toy page puts play first. The stage fills the first screen, with the Signal Stim bar at its foot. Writing lives under the stage, and that zone is hidden today.",
+    "overview": "Stimming is a dark shelf of toys. The page itself stays quiet: near-black violet ground, white type, hairlines. The colour belongs to the toys, to their icons and to the eight letters of the wordmark.\nTom's taste line governs every surface: \"Daring, zany and original. Never skeuomorphic or fussy.\" Harmonograph and Music box were \"way too involved\". Bare-minimal is \"too minimal\". A menu concept must stay usable first.\n\nTwo voices share the screen. B612 speaks for the page (titles, prose, toy labels). Iosevka Term Slab in caps speaks for the machine (every Signal Stim control, keycaps) and the Stimmings wordmark. B612 also appears in parts of the intro.\nOne device ties the intro and the controls together: the flash box. It is a white box with dark content cut out of it. The intro lands the logo in it. Every button flashes into it on hover, in three frames.\n\nA toy page puts play first. The stage fills the first screen, with the Signal Stim bar at its foot. Writing lives under the stage, and that zone is hidden today.",
     "keyCharacteristics": [
       "Dark only. Every colour is OKLCH.",
       "The shell has no accent colour of its own. Each toy brings one (`accent` in `toys.json`).",

@@ -1,11 +1,11 @@
 ---
 # stimming-80os
 title: 'Docs: steer every instruction, template and memory file to Signal Stim'
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-06T19:05:45Z
-updated_at: 2026-12-06T20:43:09Z
+updated_at: 2026-12-09T00:34:24Z
 parent: stimming-wr49
 ---
 
@@ -13,7 +13,7 @@ Tom, 2026-12-06: clean up the LLM context, dev docs and templates so all future 
 
 Plain fixes (rulings exist):
 - [x] DESIGN.md: frontmatter tokens and components to Signal Stim; pick is the toy's ink, not the flash box; 46 px touch; no box; stale refs (stim-bar, wordmark font, Clock as default, annex.js, icon standard path); close the Drift rows the redo settled
-- [ ] .impeccable/design.json: drop chip refs, v1-frost, toy-label font
+- [x] .impeccable/design.json: drop chip refs, v1-frost, toy-label font
 - [x] docs/toys/_template.md: Controls section to the bar-v3 groups; drop Key strip, v1/v2 (Legacy build stays: toy-docs.md section 13)
 - [x] Pointers: AGENTS.md Read-before-work row, docs/guides/README.md, code.md controls outside the bar, agents.md (DESIGN.md beats generic design skills), guides new-toy and update-toy
 - [x] GLOSSARY.md: botched Signal Stim rename, Old bar, Flash box, workbench list
@@ -31,3 +31,7 @@ Needs Tom's ruling first:
 Lab heights code change: `stimming-6g0x`. The hookify file is git-ignored; edited in place.
 
 - [x] Stage text edge (Tom, 2026-12-06: "Split by role"): DESIGN.md, The Stage Text Edge Rule. Iosevka caps take the stroke, B612 reading text the halo. The 0.25em width is Claude's reading of the bar's 3.5 px at 14 px. Code that does not match yet: tray strokes 2 and 4 px and the about text's own shadow (shared/signal-tray.css:27, 34, 57).
+
+## Progress (2026-12-09)
+
+The design metadata now drops all chip references and the retired v1-frost shadow. Menu toy labels are B612 in the type role, tile component and narrative. JSON parsing and stale-vocabulary checks pass. Focus and the optional hookify rule stay open for Tom.
