@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T07:58:37Z
-updated_at: 2026-12-07T08:25:43Z
+updated_at: 2026-12-09T07:56:31Z
 parent: stimming-3s8z
 ---
 
@@ -13,12 +13,12 @@ Tom (2026-12-07): "produce modularization plans for our absolute most monolithic
 
 Toys (largest single main.ts first): frietkot 3835, broodsnijder 3463 (main.ts of 10 files), fireworks 3395, scope 2956, glass 2855, soap 2822.
 
-- [ ] tools/splitmap.mjs: the top-level inventory of a main.ts, what each part reads and writes, and its phase
-- [ ] tools/splitcmp.mjs: proof that a split moved code word for word; test it on a trial split
+- [x] tools/splitmap.mjs: the top-level inventory of a main.ts, what each part reads and writes, and its phase (committed, see handoff)
+- [x] tools/splitcmp.mjs: proof that a split moved code word for word; test it on a trial split (committed, trial results in handoff)
 - [x] docs/guides/split-toy.md: the recipe, step by step
 - [ ] docs/plans/<id>-split.md for each toy: target files and the exact names each file takes
-- [ ] Links: guides README, typescript.md Modules, ts-shared-fx.md
-- [ ] Commit and push
+- [x] Links: guides README, typescript.md Modules, ts-shared-fx.md (2026-12-09)
+- [x] Commit and push (2026-12-09 links and checklist reconciliation)
 
 ## Handoff (2026-12-07, Claude, out of usage)
 
@@ -39,7 +39,7 @@ Trial results (scratch copies, not the toys):
 | broodsnijder | tsc after step 3: `scene/three.ts:106` assigns imports bankA, bankB, pusher, lever, knobHit (a destructuring write that splitmap misses; add those lets to state) |
 
 Open:
-- [ ] Fix the two trial failures above
+- [ ] Fix the broodsnijder trial failure; the fireworks failure is fixed by stimming-t46p
 - [ ] Trial with `--src` needs a tsconfig next to the copy and `shared`/`node_modules` symlinks next to its parent (see a trial setup in the transcript)
 - [ ] Write `docs/guides/split-toy.md` (Kimi steps: clean src, run splitplan, npm run build, report; Claude does the frame check and commit)
 - [ ] Flesh out the six plan docs (tables exist; add the file map and why)
@@ -47,3 +47,8 @@ Open:
 - [ ] Then real splits, one toy per bean, Tom's yes first
 
 ## Report\n\nCreated `docs/guides/split-toy.md` at 101 lines. It covers the split rules, table rows, one-toy steps, tool failures and scratch trials. `git diff --check` passes. No build ran for this documentation-only change. Other checklist items stay open.
+
+
+## Progress 2026-12-09
+
+Unblocked by stimming-t46p. Reconciled the tool checklist with the committed handoff, added the three guide links, and recorded the fireworks trial fix. Open: flesh the six plan docs, fix the broodsnijder state-lets trial, then real splits one toy per bean with Tom's yes.

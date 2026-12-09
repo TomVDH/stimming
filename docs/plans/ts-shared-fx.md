@@ -14,6 +14,7 @@ This file links two strands and does not repeat them:
 ## The finding in one paragraph
 
 A split by part is the cheapest moment to write an FX part that takes arguments and reads no toy state.
+The split recipe and its tools live in [../guides/split-toy.md](../guides/split-toy.md).
 The TypeScript toys already hold such parts, but they spread by copy: Observatory copied Railgun's bloom, Flare stack copied Railgun's volume noise.
 Meanwhile the shared FX plans stalled: of the twelve modules they name, only K3 lighting landed (as `shared/smoke.js`).
 So two tracks grow `shared/`: lift the free parts the TypeScript toys already hold (Track A), and port the large FX toys to modules, then lift (Track B).

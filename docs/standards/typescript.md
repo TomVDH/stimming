@@ -68,6 +68,7 @@ Report per toy: bean id, commit, file count in `src/`, strict errors fixed, any 
 - When modules build scene parts at import, their load order is fixed. Chain them: each module's first import is the module before it. `main.ts` imports the last one.
 - Put a plain GLSL chunk in a `.glsl` file next to its module. Copy `railgun/src/glsl.d.ts` into the toy's `src/`. A shader that splices chunks with `${}` stays in TypeScript.
 - Test hooks (`window.__qa`) live in one `qa.ts`.
+- The split recipe and its tools live in [../guides/split-toy.md](../guides/split-toy.md).
 
 ## Type rules
 
