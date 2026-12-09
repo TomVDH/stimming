@@ -56,6 +56,7 @@ __pycache__/
 # Shared FX modules build from their sibling TypeScript sources.
 /shared/volnoise.js
 /shared/clouddeck.js
+/shared/ocean.js
 /shared/three-post.js
 /shared/probecam.js
 /shared/probecam-tsl.js
