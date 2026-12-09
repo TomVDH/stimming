@@ -261,6 +261,12 @@ export const BENCH = {
   ] },
   // A lake 2 m down: shared/water.js on its own WebGL2 canvas, sky from shared/sky.js.
   // The four knobs are the module's own gains, as in the All together card.
+  // A live FFT ocean from shared/ocean.ts; the card's own three.js canvas.
+  ocean: { name: 'Ocean', file: 'ocean.js', own: true, knobs: [
+    ['weather', 'Weather', 0, 1, 0.01, 0.35],
+    ['foam', 'Foam', 0, 2, 0.05, 0.8],
+    ['speed', 'Speed', 0.2, 3, 0.05, 1],
+  ] },
   water: { name: 'Water', file: 'water.js', own: true, knobs: [
     ['swell', 'Swell', 0, 0.04, 0.001, 0.012],
     ['chop', 'Chop', 0, 0.4, 0.01, 0.16],

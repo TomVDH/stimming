@@ -2,7 +2,8 @@
 
 Workbench for the shared shader bundles (`docs/plans/shared-shaders.md`). `noindex`.
 
-- The bar walks one module at a time (`bench.js`): Glow, Grade, Output, Flare, Flash guard, Three post, Camera, Probe camera, Daytime, Clouds, Gobo, Weather, Precip, Glass rain, Smoke, Fire, Jet exhaust, Volume noise, Water and Plain. `?m=<id>` opens one.
+- The bar walks one module at a time (`bench.js`): Glow, Grade, Output, Flare, Flash guard, Three post, Camera, Probe camera, Daytime, Clouds, Gobo, Weather, Precip, Glass rain, Smoke, Fire, Jet exhaust, Volume noise, Ocean, Water and Plain. `?m=<id>` opens one.
+- Ocean draws the shared FFT ocean (`shared/ocean.ts`) on its own three.js canvas (`oceanbench.js`): a 2600 m sea with Weather, Foam and Speed knobs. It draws on change; Play runs the sea while the card is open. Water below is the analytic surface, a different module.
 - Water draws `shared/water.js` on its own WebGL2 canvas (`waterbench.js`): a lake 2 m down under a `shared/sky.js` sky, with the module's four gains (Swell, Chop, Wave sets, Rain rings) and an Hour knob from `skyAt`. It draws on change; Play runs the water only while the card is open.
 - FX lab runs the whole stack. The bench draws in raw WebGL2 and three 0.170. Fire draws on its own WebGPU canvas with three 0.186.1 (`firebench.js`). Three post draws on its own three 0.170 canvas (`postbench.js`), on change only. The importmap maps 0.186.1 in a scope, so both load on one page.
 - Glass rain's knobs are its roots (`DEV_ROWS.glass`). A toy call (Train Ride, Window seat) drives them through `DEV_WIRES`: each row names only the roots it moves (→ Strip, Trail), with the maths folded under Maths; the roots follow, read-only. No prose in the notes (Tom, 2026-12-06). Module frees the roots. The blend is Train Ride's (`bokeh.js` fog blur, tint, veil) or Window seat's; the toys' cabin light stays out. Bean `stimming-fz7i` moves the blend into `shared/glassrain.js`.
