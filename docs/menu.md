@@ -59,7 +59,7 @@ Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `
   - Screen: a slight bulge, a quiet aperture grille, scan lines that widen where bright, halation from low mip levels, a faint rolling band, a power-on (dot, line, raster) when the first toy comes.
   - Sight: fine grain with no grid, new each field, uneven in slow patches; a few dead spots; a rare spark; a soft rim. Grain is never coarse or blotchy.
   - Warble: each scan line sits a hair off; a tracking band climbs the face about every 12 s. No slow sine sways.
-- Words burn in: the name in B612, then the motto. The core is always white. A soft band round each letter works against the picture.
+- Words burn in: the name in Iosevka Term Slab, then the motto in B612. The core is always white. A soft band round each letter works against the picture.
 - The picture is dark and deep in colour: a steep curve, more of each hue, full strength in the middle only.
 - It lies behind the clock. Its plate is 124% of the face, with no hard edge; it fades out past the ring of toys. On a phone the plate is never wider than the window.
 - No square shapes: every edge of the tube, its power-on and its wedge is a soft falloff.
