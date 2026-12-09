@@ -1,188 +1,170 @@
-// FX lab's Ocean card: the shared FFT ocean (shared/ocean.ts) on its own three.js canvas.
-// A swell over a 1200 m sea, lit by a simple sky and sun; foam rides the breaking crests.
+// FX lab's Ocean card: the exact Flare Stack sea surface, on its own three.js canvas.
+// The FFT engine and the surface shader bundle/recipe are shared; the rig-only foam
+// fluid, rogue-wave scheduling and flame/bolt lighting stay out (neutral inputs).
 // The card draws on change; Play runs the sea, and only while the card is open.
 import * as THREE from 'three';
-import { createOcean, oceanSystem } from '../../shared/ocean.js';
+import { createOcean } from '../../shared/ocean.js';
+import { createSeaSurface } from '../../shared/ocean-surface.js';
+import { FLARE_CASCADES, flareSeaState } from '../../shared/ocean-flare.js';
+import { makeFlareSkyUniforms, SKYFN } from '../../shared/flare-sky.js';
+import { skyAt } from '../../shared/daytime.js';
 
-// Three bands: long swell, wind sea and ripples. The first size sets the foam tile.
-const CASCADES = [
-  { size: 1320, kMin: 0, kMax: (2 * Math.PI) / 45 },
-  { size: 220, kMin: (2 * Math.PI) / 45, kMax: (2 * Math.PI) / 7 },
-  { size: 44, kMin: (2 * Math.PI) / 7, kMax: Infinity },
-];
-
-// The sea at a weather value; a calmer, simpler copy of Flare stack's recipe.
-function seaAt(k) {
-  const mix = (a, b, t) => a + (b - a) * t;
-  return {
-    systems: [
-      oceanSystem(mix(0.25, 5.0, k ** 1.3), mix(4, 9, k), 0.35, 3.3, mix(8, 4, k)),
-      oceanSystem(mix(0.5, 2.4, k), mix(11, 13, k), 1.55, 5, 20),
-      oceanSystem(mix(0.06, 0.8, k), 4, -0.6, 2, 3),
-    ],
-    chop: mix(0.9, 1.6, k),
-    foamLife: mix(2, 6, k),
-  };
+// The sky reflection the sea reads: Flare Stack's skyColor() with a still day palette.
+function applySky(skyU, weather, fog) {
+  const s = skyAt(14); // a clear afternoon, same palette source Flare Stack uses
+  const v = (c) => new THREE.Vector3(c[0], c[1], c[2]);
+  skyU.uSSun.value.copy(v(s.sun)).normalize();
+  skyU.uSZen.value.copy(v(s.zen));
+  skyU.uSMid.value.copy(v(s.mid));
+  skyU.uSBand.value.copy(v(s.band));
+  skyU.uSAnti.value.copy(v(s.anti));
+  skyU.uSLit.value.copy(v(s.cloudLit));
+  skyU.uSShade.value.copy(v(s.cloudShade));
+  skyU.uSHor.value.copy(v(s.band));
+  skyU.uSStars.value = 0;
+  skyU.uSLight.value = 1;
+  skyU.uSCover.value = (0.55 + 0.45 * weather) * (1 - fog);
+  skyU.uSFogD.value = 0;
+  skyU.uSFogH.value = 200;
+  // No rig flames, bolt or blast in the lab.
+  skyU.uSFlamePos.value[0].set(0, -1000, 0);
+  skyU.uSFlamePos.value[1].set(0, -1000, 0);
+  skyU.uSFlameCol.value[0].set(0, 0, 0);
+  skyU.uSFlameCol.value[1].set(0, 0, 0);
+  skyU.uSBoltPos.value.set(0, -1000, 0);
+  skyU.uSBoltCol.value.set(0, 0, 0);
+  skyU.uSHazeCol.value.set(0, 0, 0);
 }
 
-const VS = /* glsl */`
-precision highp float;
-uniform sampler2D uC0, uC1, uC2;
-uniform vec3 uSizes;
-uniform float uChop;
-varying vec3 vWorld;
-varying vec3 vNormal;
-varying vec2 vP;
-
-// The surface's height and sideways shift at a point, in metres.
-vec3 disp(vec2 p) {
-  vec3 d = texture2D(uC0, p / uSizes.x).rgb + texture2D(uC1, p / uSizes.y).rgb + texture2D(uC2, p / uSizes.z).rgb;
-  return vec3(d.r * uChop, d.b, d.g * uChop);
+// The sea colours Flare Stack derives from the hour: deep water, key, foam tint.
+function applySeaLook(u, skyU) {
+  // A north-sea day look (matches Flare Stack's blue/green water family).
+  u.uZen.value.set(0.16, 0.32, 0.50);
+  u.uMid.value.copy(skyU.uSMid.value).multiplyScalar(0.7);
+  u.uBand.value.copy(skyU.uSBand.value);
+  u.uDeep.value.set(0.010, 0.055, 0.075);
+  u.uKeyDir.value.copy(skyU.uSSun.value);
+  u.uKey.value.set(0.9, 0.82, 0.72).multiplyScalar(4.5);
+  u.uFoamCol.value.set(0.82, 0.86, 0.88);
+  u.uFogFar.value = 15000;
 }
-void main() {
-  vec4 w = modelMatrix * vec4(position, 1.0);
-  vec2 p = w.xz;
-  vec3 d = disp(p);
-  // A central difference over one texel of the long band gives the normal.
-  float e = uSizes.x / 512.0;
-  vec3 dx = disp(p + vec2(e, 0.0)) - d, dz = disp(p + vec2(0.0, e)) - d;
-  vNormal = normalize(vec3(-dx.y / e, 1.0, -dz.y / e));
-  vWorld = vec3(w.x + d.x, d.y, w.z + d.z);
-  vP = p;
-  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
-}`;
 
-const FS = /* glsl */`
-precision highp float;
-uniform sampler2D uFoamMap;
-uniform vec3 uSun, uZenith, uBand;
-uniform float uFoam;
-varying vec3 vWorld;
-varying vec3 vNormal;
-varying vec2 vP;
-void main() {
-  vec3 n = normalize(vNormal);
-  vec3 v = normalize(cameraPosition - vWorld);
-  if (n.y < 0.0) n = vec3(n.x, -n.y, n.z);
-  // Sky by direction: a band at the horizon into a deeper zenith.
-  vec3 rd = reflect(-v, n);
-  vec3 sky = mix(uBand, uZenith, smoothstep(0.0, 0.55, rd.y));
-  float fres = 0.02 + 0.98 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0);
-  vec3 deep = uZenith * 0.16 + uBand * 0.04;
-  vec3 col = mix(deep, sky, fres);
-  // The sun's glitter path.
-  vec3 h = normalize(uSun + v);
-  col += (uZenith + uBand) * 3.0 * pow(max(dot(n, h), 0.0), 420.0) * fres;
-  // Foam rides the crests the fold memory marks.
-  float f = texture2D(uFoamMap, vP / 1320.0).r;
-  col = mix(col, vec3(0.86, 0.9, 0.94), clamp(f * uFoam, 0.0, 1.0) * smoothstep(0.02, 0.35, fres));
-  // A soft fade to the horizon hides the mesh's end.
-  col = mix(col, uBand, smoothstep(420.0, 900.0, length(vWorld.xz)));
-  gl_FragColor = vec4(col, 1.0);
-}`;
-
-/**
- * Builds the Ocean card on a new three.js canvas, placed after the bench canvas.
- * @param {HTMLElement} after
- */
 export function oceanBench(after) {
-  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false });
-  const canvas = renderer.domElement;
-  canvas.style.display = 'none';
+  const canvas = document.createElement('canvas');
+  canvas.id = 'oceanCanvas';
+  canvas.tabIndex = 0;
+  canvas.setAttribute('aria-label', 'Ocean');
   after.after(canvas);
-  const ocean = createOcean(THREE, renderer, { cascades: CASCADES });
-  const sea = seaAt(0.35);
-  for (let i = 0; i < 3; i++) ocean.fill(i, sea.systems);
-  // One transform at rest gives the still card a shaped surface.
-  ocean.run(0, 1 / 60, sea.chop, sea.foamLife);
 
-  const uniforms = {
-    uC0: { value: ocean.out(0) }, uC1: { value: ocean.out(1) }, uC2: { value: ocean.out(2) },
-    uSizes: { value: new THREE.Vector3(CASCADES[0].size, CASCADES[1].size, CASCADES[2].size) },
-    uChop: { value: sea.chop },
-    uFoamMap: { value: ocean.foam() },
-    uFoam: { value: 0.8 },
-    uSun: { value: new THREE.Vector3(0.45, 0.55, -0.7).normalize() },
-    uZenith: { value: new THREE.Color(0.10, 0.20, 0.32) },
-    uBand: { value: new THREE.Color(0.55, 0.62, 0.70) },
-  };
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.5, 4000);
-  camera.position.set(0, 9, 0);
-  camera.lookAt(0, 4, -220);
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600, 240, 240), new THREE.ShaderMaterial({
-    uniforms, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide,
-  }));
-  plane.rotation.x = -Math.PI / 2;
-  plane.frustumCulled = false;
-  scene.add(plane);
+  scene.background = new THREE.Color(0x7a93ad);
 
-  let shown = false, playing = false, raf = 0, t = 0, last = 0, seaTime = 0;
-  let vals = { weather: 0.35, foam: 0.8, speed: 1 };
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const camera = new THREE.PerspectiveCamera(42, 1, 1, 12000);
+  camera.position.set(0, 26, 95);
+  camera.lookAt(0, 0, -180);
 
-  function apply(k) {
-    const s = seaAt(k);
-    for (let i = 0; i < 3; i++) ocean.fill(i, s.systems);
-    uniforms.uChop.value = s.chop;
-    uniforms.uFoamMap.value = ocean.foam();
-    return s;
+  const skyU = makeFlareSkyUniforms();
+  // fluidL=1 makes the rig-foam square tiny and off-view; the lab has no foam fluid.
+  const surface = createSeaSurface(skyU, SKYFN, [FLARE_CASCADES[0].size, FLARE_CASCADES[1].size, FLARE_CASCADES[2].size], 1);
+  const mesh = surface.mesh;
+  const u = surface.uniforms;
+  scene.add(mesh);
+
+  // A 1x1 empty fluid texture: the rig foam fluid has no place in the lab.
+  const empty = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat);
+  empty.needsUpdate = true;
+  u.uFluid.value = empty;
+
+  const ocean = createOcean(THREE, renderer, { cascades: FLARE_CASCADES });
+
+  // Default: a fresh breeze, the same recipe Flare Stack uses.
+  let weatherK = 0.35, foamGain = 1, speed = 1, dirty = true;
+  let t = 0, last = 0, raf = 0, running = false, on = false;
+  const clock = new THREE.Clock();
+
+  function applyState() {
+    const s = flareSeaState(weatherK, { foam: foamGain });
+    for (let i = 0; i < FLARE_CASCADES.length; i++) ocean.fill(i, s.systems);
+    u.uC0.value = ocean.out(0);
+    u.uC1.value = ocean.out(1);
+    u.uC2.value = ocean.out(2);
+    u.uFoamMap.value = ocean.foam();
+    u.uChopK.value = s.chopK;
+    u.uHero.value = s.hero;
+    u.uFft.value = s.fft;
+    u.uHs.value = s.hs;
+    u.uBreak.value = s.break;
+    u.uFoam.value = s.foam;
+    u.uRed.value = s.red;
+    u.uRogue.value.set(0, 0, 1, 0); // no rogue wave in the lab
+    applySky(skyU, weatherK, 0);
+    applySeaLook(u, skyU);
+    skyU.uSCover.value = s.cover;
+    // One still transform gives the card a shaped surface.
+    ocean.run(0, 1 / 60, s.chop, s.foamLife);
+    u.uChop.value = s.chop;
   }
-  let life = seaAt(vals.weather).foamLife;
+
+  function place() {
+    const w = Math.max(1, Math.round(canvas.clientWidth * devicePixelRatio));
+    const h = Math.max(1, Math.round(canvas.clientHeight * devicePixelRatio));
+    if (canvas.width === w && canvas.height === h) return;
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    camera.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+    camera.updateProjectionMatrix();
+  }
+
+  function draw() {
+    place();
+    applySky(skyU, weatherK, 0);
+    skyU.uST.value = t * 0.25;
+    renderer.render(scene, camera);
+  }
 
   function frame(now) {
-    raf = 0;
-    if (!shown || !playing || document.hidden) return;
-    if (last) t += Math.min((now - last) / 1000, 0.08);
-    last = now;
-    const dt = Math.min(0.05, 1 / 60) * vals.speed;
-    seaTime += dt;
-    ocean.run(seaTime, dt, uniforms.uChop.value, life);
-    uniforms.uC0.value = ocean.out(0); uniforms.uC1.value = ocean.out(1); uniforms.uC2.value = ocean.out(2);
-    uniforms.uFoamMap.value = ocean.foam();
-    draw();
+    if (!running) { raf = 0; return; }
     raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    t += dt * speed;
+    const s = flareSeaState(weatherK, { foam: foamGain });
+    u.uTime.value = t;
+    ocean.run(t, dt * speed, s.chop, s.foamLife);
+    u.uFoamMap.value = ocean.foam();
+    u.uChop.value = s.chop;
+    place();
+    applySky(skyU, weatherK, 0);
+    skyU.uST.value = t * 0.25;
+    renderer.render(scene, camera);
   }
-  function tick() {
-    if (!raf && shown && playing && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); }
-  }
-  function draw() { renderer.render(scene, camera); }
+
+  function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
+
+  applyState();
+  clock.getDelta(); // prime
 
   return {
-    canvas,
-    /** Sizes the canvas to w x h CSS pixels and draws one frame. */
-    size(w, h) {
-      const pr = Math.min(devicePixelRatio || 1, 1.5);
-      renderer.setPixelRatio(pr);
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      if (shown) draw();
-    },
-    /** Sets the knobs: weather, foam and time speed. */
+    resize() { place(); draw(); },
     set(v) {
-      if (v.weather !== undefined && v.weather !== vals.weather) {
-        vals.weather = v.weather;
-        const s = apply(v.weather);
-        life = s.foamLife;
-      }
-      if (v.foam !== undefined) { vals.foam = v.foam; uniforms.uFoam.value = v.foam; }
-      if (v.speed !== undefined) vals.speed = v.speed;
-      if (shown) draw();
+      if (v.weather != null) weatherK = v.weather;
+      if (v.foam != null) foamGain = v.foam;
+      if (v.speed != null) speed = v.speed;
+      applyState();
+      draw();
+      dirty = false;
     },
-    /** Shows or hides the card; the loop only runs while it is open. */
-    show(on) {
-      shown = on;
-      canvas.style.display = on ? '' : 'none';
-      if (on) draw();
-      if (on) tick(); else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    show(v) {
+      on = v;
+      canvas.style.display = v ? 'block' : 'none';
+      if (!v) stop();
+      else if (dirty) { applyState(); draw(); dirty = false; }
     },
-    /** Starts or stops the sea. Reduced motion starts paused. */
-    play(on) {
-      playing = on;
-      if (on) tick(); else if (raf) { cancelAnimationFrame(raf); raf = 0; last = 0; }
+    play(v) {
+      if (v && on) { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
+      else stop();
     },
-    get playing() { return playing; },
-    reduced,
   };
 }
