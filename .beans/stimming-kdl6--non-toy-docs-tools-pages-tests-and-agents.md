@@ -5,7 +5,7 @@ status: todo
 type: epic
 priority: normal
 created_at: 2026-12-09T00:16:23Z
-updated_at: 2026-12-09T01:33:35Z
+updated_at: 2026-12-09T10:11:27Z
 ---
 
 Work that is not a toy and not the shared look: docs and standards, tools, the Pages build, agents and instructions, tests, and process.
@@ -24,7 +24,7 @@ Work that is not a toy and not the shared look: docs and standards, tools, the P
 | `stimming-k3u9` | TypeScript starter decision (draft) |
 | `stimming-iv3j` | Name the Creative North Star (draft) |
 | `stimming-0cr6` | Data drift the standards audit found |
-| `stimming-dhye` | Tests: the query-flags test breaks on a path with a space |
+| `stimming-dhye` | Tests: query-flags path fix and worktree skip (done; suite green at 858) |
 | `stimming-e94j` | Dijkstra: toys.json sets sound, the page makes none |
 | `stimming-e0qw` | postcard: in toys.json with no folder |
 | `stimming-cw1a` | The equalize plan: process and band bookkeeping |
