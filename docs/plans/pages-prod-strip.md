@@ -1,6 +1,6 @@
 # Pages prod strip: workbenches, dev sub-pages, and query flags
 
-Status: active · Bean: `stimming-80x7` · Route assembly implemented; query-flag rulings remain open.
+Status: done (route assembly) · Bean: `stimming-80x7` · Query-flag rulings remain open in separate beans.
 
 The GitHub Pages artifact (`_site/`) contains public routes only. Local dev keeps every workbench, dev sub-page, and query flag. `stimming-z9je` is merged into this bean.
 

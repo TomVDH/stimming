@@ -1,11 +1,11 @@
 ---
 # stimming-80x7
 title: 'Pages: strip workbenches, internal tools, and non-public routes from prod'
-status: in-progress
+status: completed
 type: feature
 priority: high
 created_at: 2026-11-26T22:23:50Z
-updated_at: 2026-12-09T01:00:28Z
+updated_at: 2026-12-09T01:33:35Z
 parent: stimming-51dy
 ---
 
@@ -21,8 +21,8 @@ The locked plan supersedes the old checklist: Lab toys stay deployed, `?dev` sta
 - [x] Exclude sources, Markdown, `src/`, `archive/`, `protos/`, `dev/`, `stages/`, `shared/fontflip.js`, and `shared/loops/sheet.html`
 - [x] Preserve the menu wrapper, updates.json generation, optional minification and artifact upload
 - [x] Add fixture and real-manifest tests
-- [ ] Run build, assembler, manifest tests, minify dry-run and the full available checks
-- [ ] Merge the feature PR
+- [x] Run build, assembler, manifest tests, minify dry-run and the full available checks
+- [x] Merge the feature PR
 
 ## Out of scope here
 
@@ -30,3 +30,14 @@ The locked plan supersedes the old checklist: Lab toys stay deployed, `?dev` sta
 - Gating shell/menu flags to localhost: still pending Tom's go-ahead
 - Stripping non-HTML asset folders such as `bake/`, `qa/` or `flip/`: needs a separate audit
 - Individual toy QA and tuning params: unchanged
+
+
+## Summary of Changes
+
+Added `tools/assemble-site.mjs`: a dependency-free public-route assembler driven by `toys.json`. It ships every real main-shelf, Lab and Archive toy root, the three locked nested pages, credits and shared assets. It excludes workbenches, unlisted drafts, non-allowlisted toy HTML, sources, dev directories, fontflip and the internal loop sheet. Local dev is unchanged.
+
+Pages now calls the assembler after the TypeScript build. The menu wrapper, updates.json generation, optional minification and artifact upload are preserved. `_site/` is git-ignored.
+
+Verification: build passed; manifest tests 2 of 2; real assembly produced 2,660 public files and reported nine folderless toy keys; minifier dry-run passed; type check passed 98 projects with 0 errors; full Node suite passed 843 of 845, with only `stimming-2e6m` and `stimming-56vl` failing.
+
+Shared query-flag behavior is unchanged. `?style=brut` removal and localhost gating remain separate shared-file work requiring Tom's approval. PR #139 merged.

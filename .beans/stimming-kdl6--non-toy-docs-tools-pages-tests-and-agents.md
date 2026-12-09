@@ -3,8 +3,9 @@
 title: 'Non-toy: docs, tools, pages, tests and agents'
 status: todo
 type: epic
+priority: normal
 created_at: 2026-12-09T00:16:23Z
-updated_at: 2026-12-09T00:16:23Z
+updated_at: 2026-12-09T01:33:35Z
 ---
 
 Work that is not a toy and not the shared look: docs and standards, tools, the Pages build, agents and instructions, tests, and process.
@@ -13,7 +14,7 @@ Work that is not a toy and not the shared look: docs and standards, tools, the P
 
 | Bean | What |
 |---|---|
-| `stimming-80x7` | Pages: strip workbenches, internal tools and non-public routes from prod. Plan: `docs/plans/pages-prod-strip.md` |
+| `stimming-80x7` | Pages public-route assembly merged in PR #139 (done) |
 | `stimming-04og` | `npm test` runs the node tests and the Bar v3 checks on port 8000 |
 | `stimming-chp1` | Prettier and ESLint for owned files only |
 | `stimming-wrxq` | `tools/new-toy.mjs` scaffold |
