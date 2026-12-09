@@ -1238,11 +1238,12 @@ vec3 envScene(vec2 uv) {
   if (uSkyOn > 0.5) c = mix(c, skDusk(normalize(vec3(d.x, 0.04, d.z)), uSunD, uZen, uMid, uBand, uAnti) * 0.9, skHaze(vec3(0.0, CAMH, 0.0), vec3(p.x, 0.0, p.y), uHazeD, 150.0));
   return c;
 }`;
-let perfT = 0, sceneId = 'harbour';
+// The stack paints nothing until the first view is chosen: the bench loads first.
+let perfT = 0, sceneId = 'harbour', ready = false;
 const hooks = { onLevel: () => syncQuality(), onFrame: raw => { if ((perfT += raw) > 0.5) { perfT = 0; syncQuality(); } } };
-const env = environment(cv, { scene: HARBOUR, active: () => mode === 'stack' && sceneId === 'harbour', ...hooks });
+const env = environment(cv, { scene: HARBOUR, active: () => ready && mode === 'stack' && sceneId === 'harbour', ...hooks });
 // The open sea runs on the harbour's state, clock and detail.
-const envSea = environment(cv, { scene: SEA, share: env, active: () => mode === 'stack' && sceneId === 'sea', ...hooks });
+const envSea = environment(cv, { scene: SEA, share: env, active: () => ready && mode === 'stack' && sceneId === 'sea', ...hooks });
 const current = () => (sceneId === 'sea' ? envSea : env);
 // A second runner with Train Ride's lines, on the same state and clock.
 const envHand = environment(cv, { scene: HARBOUR, glass: GLASS_HAND, share: env, active: () => false });
@@ -2300,6 +2301,7 @@ setTopH();
 useFx('flare');
 useLook('Everything');
 syncQuality();
+ready = true;
 setMode(qm ? 'bench' : kept.mode ?? 'stack');
 </script>
 </body>
