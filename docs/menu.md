@@ -12,7 +12,7 @@ Terms follow `GLOSSARY.md`. Prose: ASD-STE100, double density.
   |---|---|---|
   | `./` | `dial` | Signal Dial: twelve main-shelf toys on a dial (a trio deal adds Planetarium and Lab Deep Field, below) over an unblurred WebGL2 CRT, with top-left fidget wordmark + OKLCH mesh, top-right Re-roll `[R]`, and bottom Copyleft / AI / Attributions + stacked `onnøzelaer` chip over the convex OKLab rainbow cloud. The default. |
   | `./?all` | `all` | Opens directly into the full-viewport All Toys page (floating dark blurred transparent-gradient header, `All`, a tab per open series, the dashed `More series soon` chip, `Lab`, and `×` close). |
-  | `./?lab` | `lab` | Opens directly into the Lab password gate (`celestible`, bare monochrome Signal flashes over crusty CRT grain). `lab/` redirects here. |
+  | `./?lab` | `lab` | Opens directly into the Lab password gate (`celestible`, bare monochrome Signal flashes over crusty CRT grain). `lab/` redirects here in local dev only. |
   | `./?raw` | `raw` | Leaves the fallback HTML shelf for local workbenches. |
 
 - `toys.json` is the list of toys. The menu shows English names only.

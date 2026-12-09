@@ -1,56 +1,52 @@
 # Pages prod strip: workbenches, dev sub-pages, and query flags
 
-Status: proposed · Beans: `stimming-80x7`, `stimming-z9je` · Audited 2026-12-04.
+Status: active · Bean: `stimming-80x7` · Route assembly implemented; query-flag rulings remain open.
 
-This plan records the 2026-12-04 repository audit for stripping workbenches, dev sub-pages, and non-public routes from the GitHub Pages production artifact (`_site/`), while leaving local dev untouched.
+The GitHub Pages artifact (`_site/`) contains public routes only. Local dev keeps every workbench, dev sub-page, and query flag. `stimming-z9je` is merged into this bean.
 
 ## Locked decisions
 
-1. **Lab toys stay deployed behind the gate:** All `83` unnumbered toys (`number: null` in `toys.json`) stay in `_site/` behind `?lab` and the Lab sections in All Toys under the existing password gate.
-2. **Font flip removed from prod:** `?fontflip` / `shared/fontflip.js` is dropped from prod. Only `accesslab/type.html` loads `shared/fontflip.js` today; no live toy or `index.html` uses it.
-3. **`?dev` stays available in prod:** Needed for the 5-click Annex emblem dev unlock landed in `stimming-79z5`.
-4. **Local dev stays untouched:** `npm run dev` keeps every workbench, dev sub-page, and query flag working on `localhost`.
+1. **Lab toys stay deployed behind the gate.** Every unnumbered toy with a real folder stays in `_site/` behind `?lab` and the Lab sections in All Toys.
+2. **Font flip leaves prod.** `shared/fontflip.js` is excluded. No live toy or menu page uses it.
+3. **`?dev` stays available in prod.** The five-click Annex emblem unlock needs it.
+4. **Local dev stays untouched.** `npm run dev` serves the whole checkout on `localhost`.
 
-## Public allowlist for `_site/`
+## Public allowlist
 
-| Category | Included in `_site/` | Notes |
+| Category | Included in `_site/` | Exclusions |
 |---|---|---|
-| Root files | `index.html`, `toys.json`, `series.json`, `updates.json`, `.nojekyll` | `index.html` keeps the doctype/viewport wrapper from `pages.yml`. |
-| Toy folders | Every folder keyed in `toys.json` (main shelf + Lab) | Compiled `dist/`, HTML, assets; skips `src/`, `*.ts`, `*.md`, `tsconfig.json`. |
-| Site folders | `credits/`, `shared/` | Excludes `shared/fontflip.js` (plus `*.ts`, `*.md`, `tsconfig.json`, `src/`). |
-| Nested public sub-pages (`3`) | `eastvan/postcard/index.html`, `observatory/sim.html`, `tvtree/channels.html` | `eastvan/postcard/index.html` is Main-Shelf Toy #54 (`East Van postcards`); `observatory/sim.html` is the telescope simulator; `tvtree/channels.html` is the Settings Channels sheet. |
+| Root files | `index.html`, `toys.json`, `series.json`, `updates.json`, `.nojekyll` | The menu keeps its doctype and viewport wrapper. |
+| Toy folders | Every `toys.json` key with a real folder, including Lab and Archive toys | Keys without folders are skipped and reported. |
+| Toy HTML | Each toy's root `index.html`; `eastvan/postcard/index.html`, `observatory/sim.html`, `tvtree/channels.html` | Every other toy HTML route. |
+| Toy sources and dev folders | Compiled `dist/` and public assets | `src/`, `*.ts`, `*.md`, `tsconfig.json`, `archive/`, `protos/`, `dev/`, `stages/`. |
+| Site folders | `credits/`, `shared/` | `shared/fontflip.js`, `shared/loops/sheet.html`, sources and Markdown. |
 
-## Excluded from prod `_site/`
+The top-level allowlist excludes every workbench and unlisted draft, including future folders that are not named here. It also excludes `tools/`, `tests/`, `docs/`, `.beans/`, and `node_modules/`.
 
-1. **Top-level non-public / unlisted folders (`14`):**
-   - `11` workbenches and internal dashboards: `accesslab`, `annexlab`, `fxlab`, `glasslab`, `introlab`, `inventorylab`, `lab`, `menulab`, `modlab`, `overview`, `serieslab`
-   - `1` icon workbench: `icons` (`Icon lab`; confirmed excluded under `stimming-z9je`)
-   - `2` unlisted toy drafts: `solarloop` (older Star Chart copy), `sunbeam` (unlisted Sunbeam dust draft)
-   - Also keep `tools/`, `tests/`, `docs/`, `.beans/`, `node_modules/` excluded as before.
+## Implementation
 
-2. **Dev/prototype HTML pages inside toy folders (`54` files, plus `protos/`, `archive/`, `dev/`, `stages/`):**
-   - `18` prototypes in `viaduct/protos/`
-   - `9` toy labs (`*lab.html` in `morpher`, `tvtree`, `railgun`, `rupert`, `observatory`, `tornado`, `starchart`, `tarpwrap`)
-   - `8` spikes and probes (`spike-*.html`, `probe*.html` in `tornado`, `gasgiant`, `starchart`, `terrarium`, `flarestack`)
-   - `19` other dev/archive sheets (`ascent/looks.html`, `ascent/archive/looks.html`, `eastvan/looks.html`, `phaeton/looks.html`, `eastvan/postcard/real/index.html`, `observatory/scope.html`, `observatory/scope-modern.html`, `frietkot/people.html`, `frietkot/voices.html`, `beer/tracer.html`, `cauldron/next.html`, `jethover/bench.html`, `windfarm/blockout.html`, `trainride/dev/index.html`, `washline/archive/*.html`).
+1. `tools/assemble-site.mjs` derives toy folders from `toys.json`, builds the explicit manifest, copies it, wraps the menu HTML, and runs `tools/updates.py`.
+2. `tests/assemble-site.test.mjs` checks a small fixture and the real repository manifest. Every existing toy root must be present; unexpected top-level folders, sources, dev directories, and non-allowlisted toy HTML must be absent.
+3. `.github/workflows/pages.yml` runs `node tools/assemble-site.mjs _site` after `npm run build`. Minification and artifact upload stay unchanged.
 
-## Query flags audit and prod handling
-
-Full scanner table lives in [query-flags.md](../query-flags.md) (generated by `tools/query-flags.mjs`).
+## Query flags still open
 
 | Disposition | Flags | Scope |
 |---|---|---|
-| Keep everywhere | `?all`, `?lab`, `?dev`, `?toy`, plus public toy params (`observatory` `?embed`/`?scope`/`?ra`/`?dec`; `trainride` `?line`/`?time`/`?mode`) | Core navigation, Lab gate, 5-click Annex dev drawer, live toy deep-links. |
-| Remove outright | `?style=brut` (`shared/menu/icons-menu.ts`), `shared/fontflip.js` (`?fontflip`/`?reg`) | Early 7-toy SVG icon test and unused Accesslab font-swapper. |
-| Gate to `localhost` (pending go-ahead) | `?godmode`, `?raw`, `?lorem`, `?qa`, `?toyonly`, `?phone`, `?intro`, `?barshape`, `?dial`, `?diamond`, `?hoverentry` | Menu/shell backdoors and internal A/B trial flags; disabled on non-local hosts. |
-| Leave untouched | Individual toy `?qa`, `?sleep`, tuning/debug params | Zero per-toy edits; harmless without modifying 80 toys. |
+| Keep everywhere | `?all`, `?lab`, `?dev`, `?toy`, and public toy deep-links | Core navigation, the Lab gate, the Annex dev unlock, and public toy links. |
+| Remove in a shared-menu bean | `?style=brut` | Needs its own bean and Tom's yes. |
+| Gate to localhost after approval | `?godmode`, `?raw`, `?lorem`, `?qa`, `?toyonly`, `?phone`, `?intro`, `?barshape`, `?dial`, `?diamond`, `?hoverentry` | Pending Tom's go-ahead and a shared shell/menu bean. |
+| Leave untouched | Individual toy tuning and QA params | No per-toy edits in the route-strip bean. |
 
-## Planned implementation (when approved)
+Regenerate `docs/query-flags.md` only after those source changes. Route assembly alone does not change scanner output.
 
-1. Extract the `_site/` assembly loop from `.github/workflows/pages.yml` into `tools/assemble-site.mjs` with the explicit public allowlist and exclusions above.
-2. Add `tests/assemble-site.test.mjs` verifying the generated `_site/` manifest:
-   - Zero workbench folders or dev HTML sub-pages present.
-   - `eastvan/postcard/index.html`, `observatory/sim.html`, `tvtree/channels.html`, Lab toys, and `credits/` present.
-   - `shared/fontflip.js` absent from `_site/shared/`.
-3. Remove `?style=brut` from `shared/menu/icons-menu.ts` and gate the agreed shell/menu dev flags to localhost if approved.
-4. Regenerate [query-flags.md](../query-flags.md) via `node tools/query-flags.mjs --write` and close `stimming-80x7` + `stimming-z9je`.
+## Verify
+
+```sh
+npm run build
+node --check tools/assemble-site.mjs
+node --test tests/assemble-site.test.mjs
+node tools/assemble-site.mjs _site
+node tools/minify.mjs _site --dry
+npm test
+```
