@@ -1,11 +1,11 @@
 ---
 # stimming-2q0f
 title: 'Plasma globe: port to TypeScript in src/'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T21:14:47Z
-updated_at: 2026-12-07T21:35:32Z
+updated_at: 2026-12-09T00:35:13Z
 parent: stimming-3s8z
 ---
 
@@ -14,7 +14,7 @@ Tom (2026-12-07): "delegate to the kimis for the continued port of our smaller t
 - [x] Main inline module in plasma/index.html to plasma/src/main.ts; short intro script stays inline; index.html loads ./dist/main.js
 - [x] tsconfig.json
 - [x] Logic equal to HEAD after type stripping; npm run build; npm run check 0 errors in plasma
-- [ ] Frame check in the in-app pane
+- [x] Frame check in the in-app pane (2026-12-09: clean console, canvas renders)
 
 ## Report
 
@@ -42,3 +42,7 @@ Assertions:
 - Lines 1255 and 1259: two `as Element` assertions type the keyboard event target for its existing `closest` calls.
 - Line 1297: `as HTMLElement` types the page-owned failure message.
 - Line 1300: `!` accesses the choice control declared in this page's bar specification.
+
+## Summary of Changes
+
+Closed after the cheap QA sweep: npm run build passed, the in-app pane loaded the toy with a clean console and a rendered canvas.

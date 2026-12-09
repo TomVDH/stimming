@@ -1,11 +1,11 @@
 ---
 # stimming-e4d7
 title: 'Star Chart: five Villeneuve menu icon candidates'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-06T23:55:24Z
+updated_at: 2026-12-09T00:32:14Z
 parent: stimming-e35i
 ---
 
@@ -115,3 +115,7 @@ Round 7: objects from the three sister toys, five each (Tom, 2026-12-06).
 - [x] Icon 52: M87 (Deep Field, the jet)
 
 - [x] Hover loops: the 25 icons that held still while hovered now keep moving slowly (Tom, 2026-12-06: yes, add loops)
+
+## Summary of Changes
+
+Closed after triage verification: all icon rounds done, Tom picked the grail, gallery committed. Any live-icon swap is a separate menu bean.

@@ -1,10 +1,11 @@
 ---
 # stimming-9zrg
 title: 'Smoke ring cannon: port to TypeScript in src/'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-07T21:54:43Z
-updated_at: 2026-12-07T21:54:43Z
+updated_at: 2026-12-09T00:35:14Z
 parent: stimming-3s8z
 ---
 
@@ -13,7 +14,7 @@ Tom (2026-12-07): "keep passing typescript port chats to kimi pls".
 - [x] Inline module in vortex/index.html to vortex/src/main.ts; index.html loads ./dist/main.js
 - [x] tsconfig.json
 - [x] Logic equal to HEAD after type stripping; npm run build; npm run check 0 errors in vortex
-- [ ] Frame check in the in-app pane
+- [x] Frame check in the in-app pane (2026-12-09: clean console, canvas renders)
 
 ## Report
 
@@ -31,3 +32,7 @@ Tom (2026-12-07): "keep passing typescript port chats to kimi pls".
 - Non-null assertions at `vortex/src/main.ts:1360` and `vortex/src/main.ts:1420`: `kit.live()` guarantees the shared audio output exists on these paths.
 - Definite assignment declarations using `let x!: T`: none.
 - Guards added for TypeScript: none. All existing guards remain unchanged.
+
+## Summary of Changes
+
+Closed after the cheap QA sweep: npm run build passed, the in-app pane loaded the toy with a clean console and a rendered canvas.

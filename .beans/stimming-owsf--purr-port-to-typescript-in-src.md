@@ -1,10 +1,11 @@
 ---
 # stimming-owsf
 title: 'Purr: port to TypeScript in src/'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-07T21:54:43Z
-updated_at: 2026-12-07T21:54:43Z
+updated_at: 2026-12-09T00:35:14Z
 parent: stimming-3s8z
 ---
 
@@ -13,7 +14,7 @@ Tom (2026-12-07): "keep passing typescript port chats to kimi pls".
 - [x] Inline module in purr/index.html to purr/src/main.ts; index.html loads ./dist/main.js
 - [x] tsconfig.json
 - [x] Logic equal to HEAD after type stripping; npm run build; npm run check 0 errors in purr
-- [ ] Frame check in the in-app pane
+- [x] Frame check in the in-app pane (2026-12-09: clean console, canvas renders)
 
 ## Report
 
@@ -41,3 +42,7 @@ Assertions:
 - Lines 1023, 1071, 1089, 1142, 1193 and 1226: six `!` assertions connect voices to the audio kit output created during audio setup.
 - Line 1090: `!` reads the noise buffer on the existing audio-ready path guarded by callers.
 - Line 1352: `as Record<string, Vec2>` types the fixed keyboard-direction lookup at the DOM keyboard boundary.
+
+## Summary of Changes
+
+Closed after the cheap QA sweep: npm run build passed, the in-app pane loaded the toy with a clean console and a rendered canvas.

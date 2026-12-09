@@ -1,11 +1,11 @@
 ---
 # stimming-t46p
 title: 'Fireworks: type the arrays that block the split'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T08:23:24Z
-updated_at: 2026-12-07T09:08:16Z
+updated_at: 2026-12-09T00:32:14Z
 parent: stimming-3s8z
 blocking:
     - stimming-k9wn
@@ -43,3 +43,7 @@ clean
 tsc: 0 errors
 Done. Next: npm run build, then the checks in docs/guides/split-toy.md.
 ```
+
+## Summary of Changes
+
+Closed after triage verification: typed arrays committed, splitcmp clean, tsc 0 errors, splitplan passes. This unblocks stimming-k9wn.

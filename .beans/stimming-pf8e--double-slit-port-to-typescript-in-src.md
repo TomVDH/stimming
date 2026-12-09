@@ -3,8 +3,9 @@
 title: 'Double slit: port to TypeScript in src/'
 status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-07T22:09:23Z
-updated_at: 2026-12-07T22:09:23Z
+updated_at: 2026-12-09T00:35:31Z
 parent: stimming-3s8z
 ---
 
@@ -34,3 +35,7 @@ Assertions:
 - `main.ts:341`: `!` uses the WebGL context after setup completes and before the first frame.
 - `plate.ts:153`: four `null!` assertions type the accumulation, flash, second flash and HDR targets allocated by `resize` during renderer setup.
 - `sound.ts:19` and `sound.ts:134`: two `!` assertions connect voices to the audio-kit output created during audio setup.
+
+## QA sweep 2026-12-09
+
+The in-app pane load is not clean: stale `<link rel="modulepreload">` entries still point at removed JS files (doubleslit/optics.js, plate.js, sound.js). `dist/main.js` loads, but the 404s fail the clean-console gate. Remove the stale preload links, then re-run the frame check.

@@ -1,10 +1,11 @@
 ---
 # stimming-ig0x
 title: 'Schlieren candle: port to TypeScript in src/'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-07T18:32:34Z
-updated_at: 2026-12-07T18:32:34Z
+updated_at: 2026-12-09T00:35:13Z
 parent: stimming-3s8z
 ---
 
@@ -13,7 +14,7 @@ Tom (2026-12-07): "delegate to the kimis for the continued port of our smaller t
 - [x] Inline module in schlieren/index.html to schlieren/src/main.ts; index.html loads ./dist/main.js
 - [x] tsconfig.json
 - [x] Logic equal to HEAD after type stripping; npm run build; npm run check 0 errors in schlieren
-- [ ] Frame check in the in-app pane
+- [x] Frame check in the in-app pane (2026-12-09: clean console, canvas renders)
 
 ## Report
 
@@ -33,3 +34,7 @@ Tom (2026-12-07): "delegate to the kimis for the continued port of our smaller t
 - `!` at line 576: five non-null assertions keep null initial values for `curl`, `div`, `tHat`, `tBack` and `grad`; `build()` sets them before use.
 - `let x!: T`: none.
 - Guards added: none. Existing runtime guards remain unchanged.
+
+## Summary of Changes
+
+Closed after the cheap QA sweep: npm run build passed, the in-app pane loaded the toy with a clean console and a rendered canvas.

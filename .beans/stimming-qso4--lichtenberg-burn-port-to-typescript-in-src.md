@@ -1,11 +1,11 @@
 ---
 # stimming-qso4
 title: 'Lichtenberg burn: port to TypeScript in src/'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T21:08:23Z
-updated_at: 2026-12-07T21:35:32Z
+updated_at: 2026-12-09T00:35:13Z
 parent: stimming-3s8z
 ---
 
@@ -14,7 +14,7 @@ Tom (2026-12-07): "delegate to the kimis for the continued port of our smaller t
 - [x] Inline module in lichtenberg/index.html to lichtenberg/src/main.ts; index.html loads ./dist/main.js
 - [x] tsconfig.json
 - [x] Logic equal to HEAD after type stripping; npm run build; npm run check 0 errors in lichtenberg
-- [ ] Frame check in the in-app pane
+- [x] Frame check in the in-app pane (2026-12-09: clean console, canvas renders)
 
 ## Report
 
@@ -35,3 +35,7 @@ Tom (2026-12-07): "delegate to the kimis for the continued port of our smaller t
 - `!` at line 1293: the page's HTML guarantees the failure element.
 - Guards: none added. Existing runtime guards remain unchanged.
 - Open: frame check in the in-app pane.
+
+## Summary of Changes
+
+Closed after the cheap QA sweep: npm run build passed, the in-app pane loaded the toy with a clean console and a rendered canvas.

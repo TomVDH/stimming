@@ -1,10 +1,11 @@
 ---
 # stimming-tqws
 title: 'Steel wool: port to TypeScript in src/'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-07T20:42:36Z
-updated_at: 2026-12-07T20:42:36Z
+updated_at: 2026-12-09T00:35:14Z
 parent: stimming-3s8z
 ---
 
@@ -13,7 +14,7 @@ Tom (2026-12-07): "delegate to the kimis for the continued port of our smaller t
 - [x] Inline module in steelwool/index.html to steelwool/src/main.ts; index.html loads ./dist/main.js
 - [x] tsconfig.json
 - [x] Logic equal to HEAD after type stripping; npm run build; npm run check 0 errors in steelwool
-- [ ] Frame check in the in-app pane
+- [x] Frame check in the in-app pane (2026-12-09: clean console, canvas renders)
 
 ## Report
 
@@ -45,3 +46,7 @@ Tom (2026-12-07): "delegate to the kimis for the continued port of our smaller t
 - Lines 1121 and 1212: non-null assertions on `touch`, installed by `makeBurn` before return.
 - Guards added: none.
 - `any`, `@ts-ignore`, `@ts-expect-error`, new `instanceof`, and kind filters added: none.
+
+## Summary of Changes
+
+Closed after the cheap QA sweep: npm run build passed, the in-app pane loaded the toy with a clean console and a rendered canvas.

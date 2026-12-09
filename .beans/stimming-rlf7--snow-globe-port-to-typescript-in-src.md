@@ -1,11 +1,11 @@
 ---
 # stimming-rlf7
 title: 'Snow globe: port to TypeScript in src/'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T20:45:52Z
-updated_at: 2026-12-07T21:09:09Z
+updated_at: 2026-12-09T00:35:14Z
 parent: stimming-3s8z
 ---
 
@@ -14,7 +14,7 @@ Tom (2026-12-07): "delegate to the kimis for the continued port of our smaller t
 - [x] Main inline module in snow/index.html to snow/src/main.ts; short intro script stays inline; index.html loads ./dist/main.js
 - [x] tsconfig.json
 - [x] Logic equal to HEAD after type stripping; npm run build; npm run check 0 errors in snow
-- [ ] Frame check in the in-app pane
+- [x] Frame check in the in-app pane (2026-12-09: clean console, canvas renders)
 
 ## Report
 
@@ -32,3 +32,7 @@ Tom (2026-12-07): "delegate to the kimis for the continued port of our smaller t
 - `as SceneMesh`: line 755, two assertions at the Three.js scene traversal boundary. Studio traversal adds only meshes.
 - `as Vector3 & Vector2`: line 995 drawing-buffer API boundary. The existing `Vector3` supplies the `x` and `y` values the method writes.
 - Frame check remains open.
+
+## Summary of Changes
+
+Closed after the cheap QA sweep: npm run build passed, the in-app pane loaded the toy with a clean console and a rendered canvas.

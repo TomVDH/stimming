@@ -1,11 +1,11 @@
 ---
 # stimming-0u78
 title: 'Boomerang: MVP in Slate'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-06T23:59:58Z
-updated_at: 2026-12-07T00:27:12Z
+updated_at: 2026-12-09T00:32:13Z
 parent: stimming-p0bu
 ---
 
@@ -19,3 +19,7 @@ Boomerang (idea 300): one hands-on toy in Slate. Stack type: Scene (three.js 0.1
 
 ## Notes
 Step 1: drag is 0.001 v² (the plan's 0.02 v² cannot close the loop). The head follows the boomerang. Wind and the score wait for step 3.
+
+## Summary of Changes
+
+Closed after triage verification: all MVP steps done; Slate tile lives on its own child bean. Toy sign-off remains Tom's.

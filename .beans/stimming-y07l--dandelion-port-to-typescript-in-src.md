@@ -1,11 +1,11 @@
 ---
 # stimming-y07l
 title: 'Dandelion: port to TypeScript in src/'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T20:45:52Z
-updated_at: 2026-12-07T21:05:15Z
+updated_at: 2026-12-09T00:35:13Z
 parent: stimming-3s8z
 ---
 
@@ -14,7 +14,7 @@ Tom (2026-12-07): "delegate to the kimis for the continued port of our smaller t
 - [x] Main inline module in dandelion/index.html to dandelion/src/main.ts; short intro script stays inline; index.html loads ./dist/main.js
 - [x] tsconfig.json
 - [x] Logic equal to HEAD after type stripping; npm run build; npm run check 0 errors in dandelion
-- [ ] Frame check in the in-app pane
+- [x] Frame check in the in-app pane (2026-12-09: clean console, canvas renders)
 
 ## Report
 
@@ -32,3 +32,7 @@ Tom (2026-12-07): "delegate to the kimis for the continued port of our smaller t
 - `null!` lines 71, 352, 866, 867, 868: setup values for audio buffers/gain, instance buffers, and lazy Three.js objects assigned during setup before use while keeping initial `null`.
 - `let x!: T`: none.
 - Guards added: none. No `any`, `@ts-ignore`, `@ts-expect-error`, or new `instanceof`.
+
+## Summary of Changes
+
+Closed after the cheap QA sweep: npm run build passed, the in-app pane loaded the toy with a clean console and a rendered canvas.

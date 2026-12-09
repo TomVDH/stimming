@@ -3,8 +3,9 @@
 title: 'Glowing tide: port to TypeScript in src/'
 status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-08T02:22:12Z
-updated_at: 2026-12-08T02:22:12Z
+updated_at: 2026-12-09T00:35:31Z
 parent: stimming-3s8z
 ---
 
@@ -37,3 +38,7 @@ Tom (2026-12-07): "keep passing typescript port chats to kimi pls".
 - Added guards: none.
 
 DONE stimming-ceug
+
+## QA sweep 2026-12-09
+
+The in-app pane load is not clean: stale `<link rel="modulepreload">` entries still point at removed JS files (tide/waves.js, scene.js, sound.js). `dist/main.js` loads, but the 404s fail the clean-console gate. Remove the stale preload links, then re-run the frame check.

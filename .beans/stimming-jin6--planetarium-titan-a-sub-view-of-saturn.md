@@ -1,11 +1,11 @@
 ---
 # stimming-jin6
 title: 'Planetarium: Titan, a sub-view of Saturn'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T05:27:15Z
-updated_at: 2026-12-07T06:48:01Z
+updated_at: 2026-12-09T00:32:12Z
 parent: stimming-f492
 ---
 
@@ -35,3 +35,7 @@ Titan: orange haze over methane lakes. Tom, 2026-12-06: 'titan for saturn'.
 - Sun glint on the northern seas under Near IR (Tom: 'Yes, glint'): sea mask from the map's coarse level past 58° N; lobe, Schlick Fresnel, haze both ways. Checked on WebGPU and WebGL2 at Kraken's noon, high phase.
 
 - Sun glint cut (Tom: 'add aglint cut but also rotate titan so the glitn goes over more glitn surface'): Titan turns till Kraken's spot (71 N, 55 E) reaches noon; the eye behind the north pole, aimed at the spot, 12 degree lens; a broad haze sheen lights the whole sea round the core.
+
+## Summary of Changes
+
+Closed after triage verification: all checklist items done, Tom judged live, committed and pushed.

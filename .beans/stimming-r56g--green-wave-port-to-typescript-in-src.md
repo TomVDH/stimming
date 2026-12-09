@@ -1,11 +1,11 @@
 ---
 # stimming-r56g
 title: 'Green wave: port to TypeScript in src/'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-07T22:18:43Z
-updated_at: 2026-12-08T02:22:13Z
+updated_at: 2026-12-09T00:35:13Z
 parent: stimming-3s8z
 ---
 
@@ -14,7 +14,7 @@ Tom (2026-12-07): "keep passing typescript port chats to kimi pls".
 - [x] greenwave/*.js moved to greenwave/src/*.ts; greenwave/index.html loads ./dist/main.js
 - [x] tsconfig.json
 - [x] Logic equal to HEAD after type stripping; npm run build; npm run check 0 errors in greenwave
-- [ ] Frame check in the in-app pane
+- [x] Frame check in the in-app pane (2026-12-09: clean console, canvas renders)
 
 ## Report
 
@@ -29,3 +29,7 @@ Tom (2026-12-07): "keep passing typescript port chats to kimi pls".
 - `greenwave/src/scene.ts:106`: `as CanvasRenderingContext2D` at the canvas 2D context boundary.
 - `greenwave/src/sound.ts:58`: `as AudioNode` at the audio-kit boundary. `ensureBus()` runs only after `kit.live()` returns a context with its output ready.
 - No `let x!: T` declarations and no new guards.
+
+## Summary of Changes
+
+Closed after the cheap QA sweep: npm run build passed, the in-app pane loaded the toy with a clean console and a rendered canvas.

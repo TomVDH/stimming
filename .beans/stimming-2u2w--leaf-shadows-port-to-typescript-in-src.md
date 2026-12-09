@@ -3,8 +3,9 @@
 title: 'Leaf shadows: port to TypeScript in src/'
 status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-07T22:16:27Z
-updated_at: 2026-12-07T22:16:27Z
+updated_at: 2026-12-09T00:35:31Z
 parent: stimming-3s8z
 ---
 
@@ -30,3 +31,7 @@ Assertions:
 - `render.ts:27`: three `null!` assertions type the current view, plaster target and HDR target assigned by `resize` during renderer setup.
 - `sound.ts:23`: `!` connects each voice to the audio-kit output created during audio setup.
 - `sound.ts:85`, `sound.ts:86`, `sound.ts:87`, `sound.ts:88`, `sound.ts:89`, `sound.ts:90` and `sound.ts:91`: seven `!` assertions use the bed immediately after the existing lazy `startBed` setup branch.
+
+## QA sweep 2026-12-09
+
+The in-app pane load is not clean: stale `<link rel="modulepreload">` entries still point at removed JS files (leafshadows/render.js, shaders.js, casters.js, sound.js). `dist/main.js` loads, but the 404s fail the clean-console gate. Remove the stale preload links, then re-run the frame check.
