@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Stage spike</title>
+<style>
+body { margin: 0; background: #0b0b10; color: #cfd0d8; font: 13px/1.4 ui-monospace, monospace; }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px; padding: 8px; }
+figure { margin: 0; } canvas { width: 100%; aspect-ratio: 16 / 9; display: block; background: #000; }
+figcaption { padding: 4px 0; } pre { padding: 8px; margin: 0; white-space: pre-wrap; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  },
+  "scopes": {
+    "https://cdn.jsdelivr.net/npm/three@0.186.1/": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+      "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+      "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js"
+    }
+  }
+}
+</script>
+</head>
+<body>
+<main>
+  <figure><canvas id="a"></canvas><figcaption>A: raw WebGL2 pipeline. three 0.170 draws the stage into a half-float target on the page's own context; raw code reads colour (left) and depth (right).</figcaption></figure>
+  <figure><canvas id="b"></canvas><figcaption>B: three 0.186.1 WebGLRenderer.</figcaption></figure>
+  <figure><canvas id="c"></canvas><figcaption>C: three 0.186.1 WebGPURenderer.</figcaption></figure>
+</main>
+<pre id="out">running…</pre>
+<script type="module">
+import * as T170 from 'three';
+import { buildStage } from './stage.js';
+
+const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/';
+const out = document.getElementById('out'), lines = [];
+const log = (ok, text) => { lines.push(`${ok ? 'PASS' : 'FAIL'}  ${text}`); out.textContent = lines.join('\n'); };
+const W = 640, H = 360;
+for (const id of ['a', 'b', 'c']) { const c = document.getElementById(id); c.width = W; c.height = H; }
+// Mean luminance of a canvas, or its left part, 0 to 255 (A shows colour on the left, depth on the right): the three paths should land near each other.
+const mean = (c, part = 1) => {
+  const t = document.createElement('canvas'); t.width = 64; t.height = 36;
+  const x = t.getContext('2d', { willReadFrequently: true });
+  x.drawImage(c, 0, 0, c.width * part, c.height, 0, 0, 64, 36);
+  const d = x.getImageData(0, 0, 64, 36).data;
+  let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+  return s / (d.length / 4);
+};
+const result = {};
+const camFor = (T, st) => { const c = new T.PerspectiveCamera(st.fov, W / H, 0.1, 200); c.position.copy(st.eye); c.lookAt(st.target); return c; };
+
+/* ---- A: raw WebGL2 owns the context; three draws into a target, the raw pipeline reads it ---- */
+try {
+  const canvas = document.getElementById('a'), gl = canvas.getContext('webgl2', { antialias: false });
+  const renderer = new T170.WebGLRenderer({ canvas, context: gl });
+  renderer.setSize(W, H, false);
+  const scene = new T170.Scene(), st = buildStage(T170);
+  scene.add(st.group); scene.background = st.background;
+  const cam = camFor(T170, st);
+  const rt = new T170.WebGLRenderTarget(W, H, { type: T170.HalfFloatType, depthTexture: new T170.DepthTexture(W, H), samples: 0 });
+  renderer.setRenderTarget(rt);
+  renderer.render(scene, cam);
+  renderer.setRenderTarget(null);
+  const colTex = renderer.properties.get(rt.texture).__webglTexture, depTex = renderer.properties.get(rt.depthTexture).__webglTexture;
+  log(!!colTex && !!depTex, 'A: three exposes the colour and depth textures of its target on the page context');
+  // The raw pipeline: its own program samples both textures. Colour is encoded to sRGB, with no tone map, as B and C are; depth is linearised.
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, `#version 300 es\nout vec2 v; void main() { vec2 q = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); v = q; gl_Position = vec4(q * 2.0 - 1.0, 0.0, 1.0); }`));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `#version 300 es\nprecision highp float; in vec2 v; out vec4 o; uniform sampler2D uC, uD;
+    void main() {
+      vec2 uv = vec2(fract(v.x * 2.0), v.y);
+      if (v.x < 0.5) { vec3 c = texture(uC, uv).rgb; c = clamp(c, 0.0, 1.0); o = vec4(mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)), 1.0); }
+      else { float z = texture(uD, uv).r, n = 0.1, f = 200.0, d = n * f / (f - z * (f - n)); o = vec4(vec3(1.0 - clamp(d / 40.0, 0.0, 1.0)), 1.0); }
+    }`));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  renderer.resetState();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, W, H);
+  gl.useProgram(p);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, colTex); gl.uniform1i(gl.getUniformLocation(p, 'uC'), 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, depTex); gl.uniform1i(gl.getUniformLocation(p, 'uD'), 1);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const px = new Uint8Array(4), at = (x, y) => { gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return [...px]; };
+  const sky = at(W * 0.25, H * 0.9), near = at(W * 0.75, H * 0.05), far = at(W * 0.75, H * 0.6);
+  log(gl.getError() === 0, 'A: the raw pass runs with no GL error');
+  log(Math.abs(near[0] - far[0]) > 8, `A: depth varies across the frame (near ${near[0]}, wall ${far[0]})`);
+  log(sky[2] > 20, `A: colour has content (sky pixel ${sky.slice(0, 3)})`);
+  result.a = mean(canvas, 0.5);
+} catch (e) { log(false, 'A: ' + e.message); console.error(e); }
+
+/* ---- B: three 0.186.1 WebGLRenderer ---- */
+try {
+  const T = await import(R + 'build/three.module.min.js');
+  const canvas = document.getElementById('b');
+  const renderer = new T.WebGLRenderer({ canvas });
+  renderer.setSize(W, H, false);
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  const scene = new T.Scene(), st = buildStage(T);
+  scene.add(st.group); scene.background = st.background;
+  renderer.render(scene, camFor(T, st));
+  log(true, `B: WebGLRenderer r${T.REVISION} draws the same builder`);
+  result.b = mean(canvas);
+} catch (e) { log(false, 'B: ' + e.message); console.error(e); }
+
+/* ---- C: three 0.186.1 WebGPURenderer ---- */
+try {
+  if (!navigator.gpu) throw new Error('no WebGPU');
+  const T = await import(R + 'build/three.webgpu.min.js');
+  const canvas = document.getElementById('c');
+  const renderer = new T.WebGPURenderer({ canvas, antialias: false });
+  await renderer.init();
+  if (!renderer.backend.isWebGPUBackend) throw new Error('fell back to WebGL 2');
+  renderer.setSize(W, H, false);
+  const scene = new T.Scene(), st = buildStage(T);
+  scene.add(st.group); scene.background = st.background;
+  const cam = camFor(T, st);
+  await renderer.compileAsync(scene, cam);
+  renderer.render(scene, cam);
+  await new Promise(r => requestAnimationFrame(r));
+  renderer.render(scene, cam);
+  log(true, `C: WebGPURenderer r${T.REVISION} draws the same builder`);
+  result.c = mean(canvas);
+} catch (e) { log(false, 'C: ' + e.message); console.error(e); }
+
+// Same builder, so the three should agree on how bright the frame is: within a factor 1.15.
+const m = Object.values(result).filter(v => v > 0);
+if (m.length === 3) log(Math.max(...m) / Math.min(...m) < 1.15, `Mean luminance A ${result.a.toFixed(1)}, B ${result.b.toFixed(1)}, C ${result.c.toFixed(1)}`);
+else log(false, `Mean luminance missing: ${JSON.stringify(result)}`);
+window.stage = { result, lines };
+</script>
+</body>
+</html>
