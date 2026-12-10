@@ -1824,6 +1824,7 @@ function benchPanel() {
     seg.replaceChildren(...m.calls.map(([k, l]) => {
       const b = document.createElement('button');
       b.textContent = l; b.setAttribute('aria-pressed', String(bval[benchId].call === k));
+      if (m.callTips?.[k]) b.title = m.callTips[k];
       b.addEventListener('click', () => pickCall(k));
       return b;
     }));

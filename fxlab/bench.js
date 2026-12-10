@@ -52,7 +52,8 @@ export const BENCH = {
   grade: { name: 'Grade', file: 'grade.js', post: true, knobs: bare('grade') },
   output: { name: 'Output', file: 'output.js', post: true, curve: true, knobs: bare('output') },
   // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
-  flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'flFlare'], ['buoy', 'flBuoy'], ['lens', 'flLens']],
+  flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'Look rule'], ['buoy', 'Buoy Business'], ['lens', 'Lens kit']],
+    callTips: { flare: 'flFlare(): the one-call flare most toys use.', buoy: 'flBuoy(): Buoy Business\'s flare, added before bloom.', lens: 'flLens(): the lens kit (shared/flarelens.ts): light types, aperture, dispersion, coating, spikes.' },
     // The lens kit (shared/flarelens.ts): its rows show on the Lens call; Screen ghosts is a post pass for every call.
     names: { light: ['Point', 'Disc', 'Strip', 'Pair', 'Flash'], blades: ['Round', 'Round', 'Round', '3 blades', '4 blades', '5 blades', '6 blades', '7 blades', '8 blades', '9 blades', '10 blades', '11 blades', '12 blades'], source: ['Off', 'Aperture', '4 points', '6 points', '8 points'] },
     // A row the light does not use is hidden, not dead: these knobs re-check the rows as they move.
