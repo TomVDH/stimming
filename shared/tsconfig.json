@@ -16,6 +16,7 @@
     "foamfluid.ts",
     "spray.ts",
     "crestspray.ts",
+    "foamfield.ts",
     "seascape.ts",
     "ocean-recipe.ts",
     "ocean-sky.ts",

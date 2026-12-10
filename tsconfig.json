@@ -38,6 +38,7 @@
     "shared/foamfluid.js",
     "shared/spray.js",
     "shared/crestspray.js",
+    "shared/foamfield.js",
     "shared/seascape.js",
     "shared/ocean-recipe.js",
     "shared/ocean-sky.js",

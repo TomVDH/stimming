@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { createSeascape } from '../shared/seascape.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
+import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { skyAt } from '../shared/sky.js';
 
 // The sky reflection the sea reads: Flare Stack's skyColor() with a still day palette.
@@ -111,7 +112,14 @@ export function oceanBench(after, { onView } = {}) {
   const tell = () => onView?.({ yaw: Math.round(view.yaw), pitch: Math.round(view.pitch), dist: Math.round(view.dist / 5) * 5 });
 
   let speed = 1, on = false, running = false, raf = 0, last = 0, drag = null;
-  const lastFoam = {};
+  const lastFoam = {}, lastSim = {};
+  // The field's settings, only what changed, so a slider drag does not build it again.
+  function simChanges(v) {
+    const f = { size: FOAMFIELD_SIZES[v.simSize], cells: FOAMFIELD_CELLS[v.simCells], life: v.simLife };
+    const out = {};
+    for (const [k, x] of Object.entries(f)) if (x != null && x !== lastSim[k]) out[k] = lastSim[k] = x;
+    return out;
+  }
 
   function place() {
     const w = Math.max(1, Math.round(canvas.clientWidth * devicePixelRatio));
@@ -171,8 +179,12 @@ export function oceanBench(after, { onView } = {}) {
       if (v.pitch != null) view.pitch = v.pitch;
       if (v.dist != null) view.dist = v.dist;
       clampView();
+      // The foam field follows the eye, so it needs to know where the eye stands.
+      aim();
+      sea.eye(camera.position.x, camera.position.z);
       sea.set({ weather: v.weather, foam: v.foam });
-      sea.layers({ legs: v.legs != null ? v.legs > 0.5 : undefined, spray: v.spray != null ? v.spray > 0.5 : undefined });
+      sea.simSettings(simChanges(v));
+      sea.layers({ legs: v.legs != null ? v.legs > 0.5 : undefined, sim: v.sim != null ? v.sim > 0.5 : undefined, spray: v.spray != null ? v.spray > 0.5 : undefined });
       rig.visible = v.legs > 0.5;
       // The fluid's settings: only what changed, so a slider drag does not rebuild it.
       const f = {

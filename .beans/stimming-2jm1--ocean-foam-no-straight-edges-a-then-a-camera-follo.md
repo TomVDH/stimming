@@ -15,6 +15,6 @@ B (own commit): shared/foamfield.ts: nested squares round the camera carry foam 
 - [x] A: trail without the cliff
 - [x] A: trailing edge breaks up, far pattern kept, strips filtered by distance
 - [x] A: before and after frames at weather 0.55 and 0.8
-- [ ] B: foamfield.ts, surface reads it, seascape option, card rows
-- [ ] B: every control changes the picture; before and after
-- [ ] Tests, docs
+- [x] B: foamfield.ts, surface reads it, seascape option, card rows
+- [x] B: every control changes the picture; before and after
+- [x] Tests, docs

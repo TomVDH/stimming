@@ -116,3 +116,38 @@ test('only a new domain or grid builds the fluid again', () => {
   assert.equal(foamNeedsRebuild(c, { size: 128 }), true);
   assert.equal(foamNeedsRebuild(c, { cells: 1024 }), true);
 });
+
+import { FOAMFIELD_DEFAULTS, FOAMFIELD_SIZES, FOAMFIELD_CELLS, fieldSizes, snapCentre } from '../shared/foamfield.js';
+import { simNeedsRebuild } from '../shared/seascape.js';
+import { seaFragmentShader } from '../shared/ocean-surface.js';
+
+test('the foam field nests: each square is the ratio wider, finest first', () => {
+  assert.deepEqual(fieldSizes(FOAMFIELD_DEFAULTS), [96, 384, 1536]);
+  assert.deepEqual(fieldSizes({ levels: 2, size: 48, ratio: 3 }), [48, 144]);
+  assert.ok(FOAMFIELD_SIZES.includes(FOAMFIELD_DEFAULTS.size) && FOAMFIELD_CELLS.includes(FOAMFIELD_DEFAULTS.cells));
+});
+
+test('a square\'s centre snaps to a whole texel, so the foam does not swim', () => {
+  const cell = 96 / 512;
+  for (const x of [0, 0.01, 12.3456, -77.7, 1234.5]) {
+    const c = snapCentre(x, 96, 512);
+    assert.ok(Math.abs(c / cell - Math.round(c / cell)) < 1e-9, `${x} -> ${c}`);
+    assert.ok(Math.abs(c - x) <= cell / 2 + 1e-9);
+  }
+});
+
+test('only new squares or cells build the field again', () => {
+  const c = { ...FOAMFIELD_DEFAULTS };
+  assert.equal(simNeedsRebuild(c, { life: 9 }), false);
+  assert.equal(simNeedsRebuild(c, { size: 96 }), false);
+  assert.equal(simNeedsRebuild(c, { size: 192 }), true);
+  assert.equal(simNeedsRebuild(c, { cells: 1024 }), true);
+  assert.equal(simNeedsRebuild(c, { levels: 2 }), true);
+});
+
+test('the surface shader reads the field only when it is given one', () => {
+  const plain = seaFragmentShader('', 1), withField = seaFragmentShader('', 1, { sizes: [96, 384, 1536] });
+  assert.ok(!plain.includes('uFoamF0'));
+  for (let i = 0; i < 3; i++) assert.ok(withField.includes(`uniform sampler2D uFoamF${i};`) && withField.includes(`uniform vec2 uFoamC${i};`));
+  assert.ok(withField.includes('/ 384.0 + 0.5'));
+});

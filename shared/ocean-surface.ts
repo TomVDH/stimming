@@ -2,7 +2,7 @@
 // Shared so FX lab renders the same definition (stimming-r3wj).
 // The FFT, weather state, foam fluid and rogue scheduling stay with the host.
 import type { Texture } from 'three';
-import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector3, Vector4 } from 'three';
+import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import { WATER } from './water.js';
 
 // Rings grow by GROW per step, so triangles stay about one size on screen.
@@ -133,11 +133,28 @@ vec2 spillAll(vec2 p, float r) {
   return ${ROLLERS.map(w => `spill(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r)`).join(' + ')};
 }`;
 
-export function seaFragmentShader(skyFn: string, fluidL: number): string {
+/** The foam field the surface reads, as the side of each nested square in metres, finest first. */
+export interface FoamFieldSizes { sizes: readonly number[] }
+
+// GLSL for the foam field: the finest square that covers a point wins, and each fades over its outer 6 %.
+function fieldGLSL(f?: FoamFieldSizes): { decl: string; read: string } {
+  if (!f) return { decl: '', read: '  float fdye = 0.0, fcov = 0.0;\n' };
+  const n = f.sizes.length;
+  const decl = f.sizes.map((_, i) => `uniform sampler2D uFoamF${i};\nuniform vec2 uFoamC${i};`).join('\n');
+  let read = '  float fdye = 0.0, fcov = 0.0;\n';
+  for (let i = n - 1; i >= 0; i--) {
+    read += `  { vec2 q = (vP - uFoamC${i}) / ${f.sizes[i].toFixed(1)} + 0.5;\n    float w = smoothstep(0.0, 0.06, 0.5 - max(abs(q.x - 0.5), abs(q.y - 0.5)));\n    fdye = mix(fdye, texture2D(uFoamF${i}, q).r, w); fcov = max(fcov, w); }\n`;
+  }
+  return { decl, read };
+}
+
+export function seaFragmentShader(skyFn: string, fluidL: number, field?: FoamFieldSizes): string {
+  const fg = fieldGLSL(field);
   return /* glsl */`
 precision highp float;
 uniform float uFocal, uHs, uFoam, uBreak, uFogFar;
 uniform sampler2D uFluid;
+${fg.decl}
 uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
 varying vec3 vW;
 varying vec2 vP;
@@ -184,7 +201,9 @@ void main() {
   vec2 fu = vP / ${Math.max(2, fluidL).toFixed(1)} + 0.5;
   float inFluid = ${fluidL > 1 ? "smoothstep(0.0, 0.06, 0.5 - max(abs(fu.x - 0.5), abs(fu.y - 0.5)))" : "0.0"};
   vec2 dye = texture2D(uFluid, fu).rg * inFluid;
-  float amount = clamp(uBreak * (sp.x * 0.9 + sp.y * 0.75) * (1.0 - inFluid) + caps * uFoam, 0.0, 1.05);
+  // With a foam field the roller foam is the simulated dye where the field reaches, and the analytic trail beyond.
+${fg.read}  float rollers = mix(uBreak * (sp.x * 0.9 + sp.y * 0.75), fdye * 0.9, fcov) * (1.0 - inFluid);
+  float amount = clamp(rollers + caps * uFoam, 0.0, 1.05);
   vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
   // Code red: the wind tears the foam into long spume streaks over the whole sea.
   if (uRed > 0.0) {
@@ -287,11 +306,12 @@ export function makeSeaUniforms(skyU: Record<string, unknown>, sizes: [number, n
   };
 }
 
-export function createSeaSurface(skyU: Record<string, unknown>, skyFn: string, sizes: [number, number, number], fluidL: number) {
-  const uniforms = makeSeaUniforms(skyU, sizes);
+export function createSeaSurface(skyU: Record<string, unknown>, skyFn: string, sizes: [number, number, number], fluidL: number, field?: FoamFieldSizes) {
+  const uniforms: Record<string, any> = makeSeaUniforms(skyU, sizes);
+  if (field) field.sizes.forEach((_, i) => { uniforms[`uFoamF${i}`] = tex(); uniforms[`uFoamC${i}`] = { value: new Vector2() }; });
   const mesh = new Mesh(ringMesh(), new ShaderMaterial({
     vertexShader: SEA_VS,
-    fragmentShader: seaFragmentShader(skyFn, fluidL),
+    fragmentShader: seaFragmentShader(skyFn, fluidL, field),
     uniforms,
     side: DoubleSide,
   }));
