@@ -1,10 +1,11 @@
 ---
 # stimming-443k
 title: 'Hosting: evaluate a dedicated host instead of GitHub Pages'
-status: todo
+status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-10T21:43:54Z
-updated_at: 2026-12-10T21:43:54Z
+updated_at: 2026-12-10T22:28:21Z
 parent: stimming-kdl6
 ---
 
