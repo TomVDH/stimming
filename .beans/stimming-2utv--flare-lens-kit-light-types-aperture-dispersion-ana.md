@@ -23,3 +23,5 @@ Tom, 2026-12-09: 'do both' after the lighting-options list. A new strict-TypeScr
 ## Summary of Changes
 
 `shared/flarelens.ts` (flLens, flcPseudo) and a Lens call on the FX lab Flare card, merged in PR #142. `flare.js` and its toys are untouched. Deferred: ghost physics, dirty-glass masks, migrating a toy to flLens.
+
+2026-12-10: the kit moved into `shared/flare.js` (stimming-wnc7); `shared/flarelens.ts` no longer exists.
