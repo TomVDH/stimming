@@ -8,8 +8,7 @@ import { dayAt, photocell } from '../shared/daytime.js';
 import { CLOUDS, CLOUD_FIELD_SHAFTS, clShaftGate } from '../shared/clouds.js';
 import { SMOKE } from '../shared/smoke.js';
 import { PRECIPFIELD, PF_KINDS } from '../shared/precipfield.js';
-import { FLARE } from '../shared/flare.js';
-import { FLARE_LENS, FLARE_PSEUDO, lensStarCount, LENS_PAIR } from '../shared/flarelens.js';
+import { FLARE, FLARE_LENS, FLARE_PSEUDO, lensStarCount } from '../shared/flare.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 import { FLASHGUARD } from '../shared/flashguard.js';
@@ -57,8 +56,8 @@ export const BENCH = {
   output: { name: 'Output', file: 'output.js', post: true, curve: true, knobs: bare('output') },
   // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
   flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'Look rule'], ['buoy', 'Buoy Business'], ['lens', 'Lens kit']],
-    callTips: { flare: 'flFlare(): the one-call flare most toys use.', buoy: 'flBuoy(): Buoy Business\'s flare, added before bloom.', lens: 'flLens(): the lens kit (shared/flarelens.ts): light types, aperture, dispersion, coating, spikes.' },
-    // The lens kit (shared/flarelens.ts): its rows show on the Lens call; Screen ghosts is a post pass for every call.
+    callTips: { flare: 'flFlare(): the one-call flare most toys use.', buoy: 'flBuoy(): Buoy Business\'s flare, added before bloom.', lens: 'flLens(): the lens kit (shared/flare.js): light types, aperture, dispersion, coating, spikes.' },
+    // The lens kit (shared/flare.js): its rows show on the Lens call; Screen ghosts is a post pass for every call.
     names: { light: ['Point', 'Disc', 'Strip', 'Pair', 'Flash'], blades: ['Round', 'Round', 'Round', '3 blades', '4 blades', '5 blades', '6 blades', '7 blades', '8 blades', '9 blades', '10 blades', '11 blades', '12 blades'], source: ['Off', 'Aperture', '4 points', '6 points', '8 points'] },
     // A row the light does not use is hidden, not dead: these knobs re-check the rows as they move.
     rehide: ['light', 'blades', 'source'],

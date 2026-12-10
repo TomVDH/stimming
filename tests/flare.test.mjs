@@ -50,3 +50,24 @@ test('slots take a three.js-style colour, and the pass refuses zero slots', () =
   assert.deepEqual([...s.col.slice(0, 3)].map(x => +x.toFixed(4)), [0.2, 0.4, 0.6]);
   assert.throws(() => flarePass({ slots: buoySlots(0) }));
 });
+
+import { FLARE_LENS, FLARE_PSEUDO, lensSpikeCount, lensStarCount, LENS_PAIR } from '../shared/flare.js';
+
+test('spikes: an even blade count keeps its lobes, an odd one doubles them, round has none', () => {
+  assert.deepEqual([0, 2, 3, 5, 6, 8, 9].map(lensSpikeCount), [0, 0, 6, 10, 6, 8, 18]);
+});
+
+test('the star filter maps its pick to 0, 4, 6 or 8 lobes and clamps', () => {
+  assert.deepEqual([0, 1, 2, 3, 9, -1].map(lensStarCount), [0, 4, 6, 8, 8, 0]);
+});
+
+test('the pair is Fog horn red and green', () => {
+  assert.ok(LENS_PAIR[0][0] > LENS_PAIR[0][1] && LENS_PAIR[1][1] > LENS_PAIR[1][0]);
+});
+
+test('the lens kit builds on FLARE and declares no uniforms; FLARE itself is untouched by it', () => {
+  for (const name of ['FL_COOL', 'FL_ORANGE', 'FL_VEIL']) assert.ok(FLARE.includes(name) && FLARE_LENS.includes(name));
+  assert.ok(!/\buniform\b/.test(FLARE_LENS + FLARE_PSEUDO));
+  assert.ok(FLARE_LENS.includes('vec3 flLens(') && FLARE_PSEUDO.includes('vec3 flcPseudo('));
+  assert.ok(!FLARE.includes('flLens') && !FLARE.includes('flcPseudo'));
+});
