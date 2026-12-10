@@ -1,6 +1,6 @@
 // Rogue impact: spray up the rig's legs and over its cellar deck.
 import type { WebGLRenderer } from 'three';
-import { emit, makeSpray, sprayMesh, stepSpray } from '../fx/spray.ts';
+import { emit, makeSpray, sprayMesh, stepSpray } from '../../../shared/spray.js';
 import { DECK } from '../scene/rig.ts';
 import { legsOnSea, rogueStrike, seaHeight, seaU, windSpeed } from './sea.ts';
 

@@ -1,5 +1,5 @@
 {
- "date": "2026-12-08",
+ "date": "2026-12-10",
  "files": {
   "wetglass.js": {
    "users": [
@@ -484,20 +484,6 @@
        "expr": "uSFogH"
       }
      }
-    },
-    {
-     "id": "flarestack",
-     "module": "sky",
-     "file": "flarestack/src/sea/sea.ts",
-     "line": 258,
-     "values": {
-      "hazeD": {
-       "expr": "uSFogD"
-      },
-      "hazeH": {
-       "expr": "uSFogH"
-      }
-     }
     }
    ],
    "hand": [
@@ -579,7 +565,7 @@
      "shelf": "main",
      "note": "copies Rayleigh or Mie sky maths",
      "file": "planetarium/src/main.ts",
-     "line": 164,
+     "line": 168,
      "code": "// Thin air on the other worlds: Rayleigh and Mie, one shell each.\nconst shells = makeAirShells(SUN);\nfor (const [id, s] of shells) globes[id].spin.add(s.mesh);"
     },
     {
@@ -1298,7 +1284,7 @@
      "id": "starchart",
      "module": "glow",
      "file": "starchart/src/render.ts",
-     "line": 4865,
+     "line": 4863,
      "values": {
       "threshold": {
        "expr": "0.9 * (1 + KNEE_LIFT * knee)"
@@ -2182,7 +2168,7 @@
      "shelf": "main",
      "note": "grades or vignettes in its own shader",
      "file": "starchart/src/render.ts",
-     "line": 2932,
+     "line": 2930,
      "code": "vec3 grade(vec3 s) {\nfloat I = s.x + s.y + s.z;\n// The full view shows the whole bright disk, so it takes less exposure."
     },
     {
@@ -3545,15 +3531,6 @@
    ],
    "hand": [
     {
-     "id": "flarestack",
-     "name": "Flare stack",
-     "shelf": "main",
-     "note": "defines its own hg() phase",
-     "file": "flarestack/src/fx/spray.ts",
-     "line": 122,
-     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5) * 0.0796; }\nfloat sh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat vn(vec2 p) {"
-    },
-    {
      "id": "ink",
      "name": "Ink Water",
      "shelf": "main",
@@ -3886,15 +3863,6 @@
    ],
    "hand": [
     {
-     "id": "flarestack",
-     "name": "Flare stack",
-     "shelf": "main",
-     "note": "defines its own hg() phase",
-     "file": "flarestack/src/fx/spray.ts",
-     "line": 122,
-     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5) * 0.0796; }\nfloat sh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat vn(vec2 p) {"
-    },
-    {
      "id": "ink",
      "name": "Ink Water",
      "shelf": "main",
@@ -4050,15 +4018,6 @@
    ],
    "sites": [],
    "hand": [
-    {
-     "id": "flarestack",
-     "name": "Flare stack",
-     "shelf": "main",
-     "note": "defines its own hg() phase",
-     "file": "flarestack/src/fx/spray.ts",
-     "line": 122,
-     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5) * 0.0796; }\nfloat sh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat vn(vec2 p) {"
-    },
     {
      "id": "ink",
      "name": "Ink Water",
@@ -5193,7 +5152,7 @@
      "id": "starchart",
      "module": "guard",
      "file": "starchart/src/render.ts",
-     "line": 4320,
+     "line": 4318,
      "values": {
       "via": "bloomChain"
      }
@@ -6042,6 +6001,17 @@
     {
      "id": "planetarium",
      "name": "Planetarium",
+     "shelf": "main"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "ocean.js": {
+   "users": [
+    {
+     "id": "flarestack",
+     "name": "Flare stack",
      "shelf": "main"
     }
    ],

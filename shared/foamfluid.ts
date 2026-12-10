@@ -5,32 +5,47 @@
 import { ClampToEdgeWrapping, HalfFloatType, LinearFilter, Mesh, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, Vector2, Vector4, WebGLRenderTarget } from 'three';
 import type { IUniform, Texture, WebGLRenderer } from 'three';
 
-// Cells per side, and the side in metres.
-const N = 768;
-export const FLUID_L = 512;
-// An even count leaves the pressure in the first target.
-const JACOBI = 16;
-// Vorticity confinement: how hard the eddies are kept spinning.
-const EPS = 2;
-// Foam fades in this many seconds of sea time.
-const LIFE = 10;
+// The domain: the square of sea the fluid covers, in metres, and the cells along one side.
+// A smaller square at the same cells is finer water; a bigger one reaches further.
+export interface FoamConfig {
+  /** Side of the square round the world origin, in metres. */
+  size: number;
+  /** Cells along one side. */
+  cells: number;
+  /** Pressure solver steps a frame; kept even, so the pressure ends in the first target. */
+  jacobi: number;
+  /** Vorticity confinement: how hard the eddies are kept spinning. */
+  eps: number;
+  /** Foam fades in this many seconds of sea time. */
+  life: number;
+}
+export const FOAM_DEFAULTS: Readonly<FoamConfig> = Object.freeze({ size: 512, cells: 768, jacobi: 16, eps: 2, life: 10 });
+/** The choices the FX lab offers; Flare stack runs 512 m at 768 cells. */
+export const FOAM_SIZES: readonly number[] = [64, 128, 256, 512, 1024];
+export const FOAM_CELLS: readonly number[] = [256, 384, 512, 768, 1024];
+/** The side of the default square, in metres: the shader that reads the dye needs the same number. */
+export const FLUID_L = FOAM_DEFAULTS.size;
+/** Metres of sea in one cell. */
+export const foamCell = (size: number, cells: number) => size / cells;
+/** The solver's step count, made even and at least two. */
+export const evenSteps = (n: number) => Math.max(2, 2 * Math.round(n / 2));
 
 const VS = /* glsl */`
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
-const HEAD = /* glsl */`
+const head = (c: FoamConfig) => /* glsl */`
 precision highp float;
 varying vec2 vUv;
 uniform sampler2D uVel, uDye, uPrs, uDiv, uCurl, uHat;
-uniform float uDt, uBreak, uLegR;
+uniform float uDt, uBreak, uLegR, uEps, uLife;
 // Each leg in the fluid's frame: xy its place, zw its speed. The waves sway it.
 uniform vec4 uLegs[4];
 // How high each wave climbs its leg, 0 to 1.
 uniform vec4 uLegC;
 // The surface drift down the wind, in m/s.
 uniform vec2 uDrift;
-const float L = ${FLUID_L.toFixed(1)}, PX = ${(1 / N).toFixed(8)}, DX = ${(FLUID_L / N).toFixed(6)};
-const int TOP = ${N - 1};
+const float L = ${c.size.toFixed(1)}, PX = ${(1 / c.cells).toFixed(8)}, DX = ${(c.size / c.cells).toFixed(6)};
+const int TOP = ${c.cells - 1};
 // How open the water is at p: 0 inside a leg, 1 just off its skin. lv is that leg's speed.
 float openAt(vec2 p, out vec2 lv) {
   float o = 1.0;
@@ -43,7 +58,7 @@ float openAt(vec2 p, out vec2 lv) {
 }
 `;
 // spill is the sea's own GLSL: spillAll(p, r) gives the breaking crest in x.
-const forceFS = (spill: string) => HEAD + spill + /* glsl */`
+const forceFS = (h: string, spill: string) => h + spill + /* glsl */`
 void main() {
   vec2 p = (vUv - 0.5) * L;
   // The flow carries itself, and settles to the surface drift.
@@ -58,19 +73,19 @@ void main() {
   v += (vec2(nd.z, -nd.y) * 1.2 + vec2(ne.z, -ne.y) * 0.7) * has * uDt;
   gl_FragColor = vec4(v, 0.0, 1.0);
 }`;
-const DIV_FS = HEAD + /* glsl */`
+const DIV_FS = (h: string) => h + /* glsl */`
 void main() {
   float l = texture2D(uVel, vUv - vec2(PX, 0.0)).x, r = texture2D(uVel, vUv + vec2(PX, 0.0)).x;
   float b = texture2D(uVel, vUv - vec2(0.0, PX)).y, t = texture2D(uVel, vUv + vec2(0.0, PX)).y;
   gl_FragColor = vec4(0.5 * (r - l + t - b), 0.0, 0.0, 1.0);
 }`;
-const JACOBI_FS = HEAD + /* glsl */`
+const JACOBI_FS = (h: string) => h + /* glsl */`
 void main() {
   float l = texture2D(uPrs, vUv - vec2(PX, 0.0)).r, r = texture2D(uPrs, vUv + vec2(PX, 0.0)).r;
   float b = texture2D(uPrs, vUv - vec2(0.0, PX)).r, t = texture2D(uPrs, vUv + vec2(0.0, PX)).r;
   gl_FragColor = vec4((l + r + b + t - texture2D(uDiv, vUv).r) * 0.25, 0.0, 0.0, 1.0);
 }`;
-const PROJECT_FS = HEAD + /* glsl */`
+const PROJECT_FS = (h: string) => h + /* glsl */`
 void main() {
   float l = texture2D(uPrs, vUv - vec2(PX, 0.0)).r, r = texture2D(uPrs, vUv + vec2(PX, 0.0)).r;
   float b = texture2D(uPrs, vUv - vec2(0.0, PX)).r, t = texture2D(uPrs, vUv + vec2(0.0, PX)).r;
@@ -79,30 +94,30 @@ void main() {
   float o = openAt((vUv - 0.5) * L, lv);
   gl_FragColor = vec4(mix(lv, v, o), 0.0, 1.0);
 }`;
-const CURL_FS = HEAD + /* glsl */`
+const CURL_FS = (h: string) => h + /* glsl */`
 vec2 V(ivec2 p) { return texelFetch(uVel, clamp(p, ivec2(0), ivec2(TOP)), 0).xy; }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   float w = (V(p + ivec2(1, 0)).y - V(p - ivec2(1, 0)).y - V(p + ivec2(0, 1)).x + V(p - ivec2(0, 1)).x) / (2.0 * DX);
   gl_FragColor = vec4(w, 0.0, 0.0, 1.0);
 }`;
-const VORT_FS = HEAD + /* glsl */`
+const VORT_FS = (h: string) => h + /* glsl */`
 float W(ivec2 p) { return texelFetch(uCurl, clamp(p, ivec2(0), ivec2(TOP)), 0).x; }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   vec2 g = vec2(abs(W(p + ivec2(1, 0))) - abs(W(p - ivec2(1, 0))), abs(W(p + ivec2(0, 1))) - abs(W(p - ivec2(0, 1))));
   vec2 n = g / (length(g) + 1e-5);
   // The push turns round each eddy's centre, so the eddy keeps its spin.
-  vec2 v = texelFetch(uVel, p, 0).xy + uDt * ${EPS.toFixed(1)} * DX * vec2(n.y, -n.x) * W(p);
+  vec2 v = texelFetch(uVel, p, 0).xy + uDt * uEps * DX * vec2(n.y, -n.x) * W(p);
   gl_FragColor = vec4(v, 0.0, 1.0);
 }`;
 // The first half of a MacCormack step: a plain backward look.
-const CARRY_FS = HEAD + /* glsl */`
+const CARRY_FS = (h: string) => h + /* glsl */`
 void main() {
   gl_FragColor = texture2D(uDye, vUv - texelFetch(uVel, ivec2(gl_FragCoord.xy), 0).xy * uDt / L);
 }`;
 // The dye: r is foam, g is a streak dye that gives the foam its grain.
-const dyeFS = (spill: string) => HEAD + spill + /* glsl */`
+const dyeFS = (h: string, spill: string) => h + spill + /* glsl */`
 void main() {
   ivec2 x = ivec2(gl_FragCoord.xy);
   vec2 p = (vUv - 0.5) * L, mv = texelFetch(uVel, x, 0).xy * uDt / L;
@@ -133,12 +148,14 @@ void main() {
   float src = vn(p * 0.35 + vec2(uTime * 0.11, uTime * 0.07)) * 0.6 + vn(p * 1.1 - uTime * 0.23) * 0.4;
   d.g = mix(d.g, src, clamp(uDt * (0.05 + 2.0 * core), 0.0, 1.0));
   // A breaking crest lays fresh foam, never past its own cover; then it only fades.
-  d.r = max(d.r * exp(-uDt / ${LIFE.toFixed(1)}), core);
+  d.r = max(d.r * exp(-uDt / uLife), core);
   gl_FragColor = vec4(d.rg, 0.0, 1.0);
 }`;
 
 // shared holds the sea's uniforms that the spill code reads: uTime, uRed and uRogue.
-export function createFoamFluid(renderer: WebGLRenderer, spill: string, shared: Record<string, IUniform>) {
+export function createFoamFluid(renderer: WebGLRenderer, spill: string, shared: Record<string, IUniform>, config: Partial<FoamConfig> = {}) {
+  const cfg: FoamConfig = { ...FOAM_DEFAULTS, ...config, jacobi: evenSteps(config.jacobi ?? FOAM_DEFAULTS.jacobi) };
+  const N = cfg.cells, h = head(cfg);
   const target = () => new WebGLRenderTarget(N, N, {
     type: HalfFloatType, format: RGBAFormat, minFilter: LinearFilter, magFilter: LinearFilter,
     wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping, depthBuffer: false,
@@ -151,11 +168,11 @@ export function createFoamFluid(renderer: WebGLRenderer, spill: string, shared: 
     uCurl: { value: curl.texture as Texture }, uHat: { value: hat.texture as Texture },
     uDt: { value: 0 }, uBreak: { value: 0 }, ...shared,
     uLegs: { value: [0, 1, 2, 3].map(() => new Vector4(1e4, 1e4, 0, 0)) }, uLegC: { value: new Vector4() },
-    uLegR: { value: 0 }, uDrift: { value: new Vector2() },
+    uLegR: { value: 0 }, uDrift: { value: new Vector2() }, uEps: { value: cfg.eps }, uLife: { value: cfg.life },
   };
   const mat = (fragmentShader: string) => new ShaderMaterial({ vertexShader: VS, fragmentShader, uniforms: u, depthTest: false, depthWrite: false });
-  const force = mat(forceFS(spill)), diverge = mat(DIV_FS), jacobi = mat(JACOBI_FS), project = mat(PROJECT_FS), dye = mat(dyeFS(spill));
-  const curlM = mat(CURL_FS), vort = mat(VORT_FS), carry = mat(CARRY_FS);
+  const force = mat(forceFS(h, spill)), diverge = mat(DIV_FS(h)), jacobi = mat(JACOBI_FS(h)), project = mat(PROJECT_FS(h)), dye = mat(dyeFS(h, spill));
+  const curlM = mat(CURL_FS(h)), vort = mat(VORT_FS(h)), carry = mat(CARRY_FS(h));
   const quad = new Mesh(new PlaneGeometry(2, 2), force);
   quad.frustumCulled = false;
   const scene = new Scene(), cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -170,6 +187,20 @@ export function createFoamFluid(renderer: WebGLRenderer, spill: string, shared: 
     // The legs, their climb and the drift: the sea sets them before each step.
     legs: u.uLegs.value, climb: u.uLegC.value, drift: u.uDrift.value,
     setLegR(r: number) { u.uLegR.value = r; },
+    /** The settings in force: the domain and the cells are fixed for this fluid; the rest follow tune(). */
+    config: cfg as Readonly<FoamConfig>,
+    /** Changes what needs no new fluid: the solver steps, the eddies and the foam's life. */
+    tune(c: Partial<Pick<FoamConfig, 'jacobi' | 'eps' | 'life'>>) {
+      if (c.jacobi !== undefined) cfg.jacobi = evenSteps(c.jacobi);
+      if (c.eps !== undefined) { cfg.eps = c.eps; u.uEps.value = c.eps; }
+      if (c.life !== undefined) { cfg.life = c.life; u.uLife.value = c.life; }
+    },
+    /** Frees the targets and the shaders, before a new domain or grid builds another fluid. */
+    dispose() {
+      for (const t of [velA, velB, dyeA, dyeB, prsA, prsB, div, curl, hat]) t.dispose();
+      for (const m of [force, diverge, jacobi, project, dye, curlM, vort, carry]) m.dispose();
+      quad.geometry.dispose();
+    },
     // One step of sea time; breakK is how much the rollers break.
     step(dt: number, breakK: number) {
       if (dt <= 0) return;
@@ -185,7 +216,7 @@ export function createFoamFluid(renderer: WebGLRenderer, spill: string, shared: 
       pass(vort, velA);
       u.uVel.value = velA.texture;
       pass(diverge, div);
-      for (let i = 0; i < JACOBI; i++) {
+      for (let i = 0; i < cfg.jacobi; i++) {
         u.uPrs.value = prsA.texture;
         pass(jacobi, prsB);
         [prsA, prsB] = [prsB, prsA];
