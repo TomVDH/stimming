@@ -162,6 +162,54 @@ export function buildStage(THREE) {
   box(8, 11, 7, [sidePlain, side2Mat, parapet, sidePlain, sidePlain, sidePlain], 18, 5.5, 10.5);
   box(8.25, 0.3, 7.25, parapet, 18, 11.15, 10.5);
 
+  // The distance (stimming-w1xu): a sky dome, far ground, hills and a skyline, with haze from depth.
+  // The dome is unlit and vertex-coloured: a dusk gradient, warmer toward the sun's azimuth.
+  const sunAz = new THREE.Vector3(-8, 0, 6).normalize();
+  const zenith = new THREE.Color(0x101c34), coolH = new THREE.Color(0x33415c), warmH = new THREE.Color(0x8a5a44);
+  const domeGeo = new THREE.SphereGeometry(160, 48, 32);
+  const pos = domeGeo.getAttribute('position'), cols = [];
+  const dir = new THREE.Vector3(), c = new THREE.Color(), h = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    dir.fromBufferAttribute(pos, i).normalize();
+    const warm = Math.pow(Math.max(0, dir.x * sunAz.x + dir.z * sunAz.z), 3);
+    h.copy(coolH).lerp(warmH, warm);
+    c.copy(h).lerp(zenith, Math.pow(Math.max(0, dir.y), 0.55));
+    if (dir.y < 0) c.copy(h).multiplyScalar(0.55); // below the horizon: the ground haze
+    cols.push(c.r, c.g, c.b);
+  }
+  domeGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const dome = new THREE.Mesh(domeGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }));
+  group.add(dome);
+  // Far ground, out to the hills.
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: 0x1a2333 }));
+  far.rotation.x = -Math.PI / 2; far.position.y = -0.03;
+  group.add(far);
+  // Hills: low domes on the horizon, unlit silhouettes the haze sits on.
+  const randH = rng(77);
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2 + randH() * 0.3;
+    const dist = 110 + randH() * 35, w = 26 + randH() * 34, ht = 7 + randH() * 13;
+    const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x223049).multiplyScalar(0.85 + randH() * 0.3) }));
+    hill.scale.set(w, ht, w * 0.7);
+    hill.position.set(Math.cos(a) * dist, -1.5, Math.sin(a) * dist);
+    group.add(hill);
+  }
+  // The skyline: dark blocks behind the street, only silhouettes at this distance.
+  const skyMat = new THREE.MeshBasicMaterial({ color: 0x1c2940 });
+  const randS = rng(59);
+  for (let i = 0; i < 12; i++) {
+    const w = 6 + randS() * 6, ht = 8 + randS() * 14;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, ht, 8), skyMat);
+    b.position.set(-46 + i * 8.5, ht / 2, -52 - randS() * 18);
+    group.add(b);
+  }
+  for (let i = 0; i < 5; i++) {
+    const w = 6 + randS() * 5, ht = 9 + randS() * 10;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(8, ht, w), skyMat);
+    b.position.set(46 + randS() * 12, ht / 2, -30 + i * 9);
+    group.add(b);
+  }
+
   // A lamp post and its head on the pavement; the bulb is the light's visible source.
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.6, 12), std(0x151517, 0.5));
   post.position.set(2.6, 2.3, -3.2);
@@ -180,6 +228,8 @@ export function buildStage(THREE) {
   group.add(dusk);
   return {
     group, lamp, background: new THREE.Color(0x1d2a45),
+    // Depth haze: the caller sets scene.fog = st.fog; the dome and the far silhouettes sit in it.
+    fog: new THREE.FogExp2(0x33415c, 0.006),
     eye: new THREE.Vector3(-2.5, 1.7, 7.5), target: new THREE.Vector3(1, 2.2, -3.5), fov: 48,
   };
 }

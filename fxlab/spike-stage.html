@@ -62,7 +62,7 @@ try {
   const renderer = new T170.WebGLRenderer({ canvas, context: gl });
   renderer.setSize(W, H, false);
   const scene = new T170.Scene(), st = buildStage(T170);
-  scene.add(st.group); scene.background = st.background;
+  scene.add(st.group); scene.background = st.background; scene.fog = st.fog;
   const cam = camFor(T170, st);
   const rt = new T170.WebGLRenderTarget(W, H, { type: T170.HalfFloatType, depthTexture: new T170.DepthTexture(W, H), samples: 0 });
   renderer.setRenderTarget(rt);
@@ -105,7 +105,7 @@ try {
   renderer.setSize(W, H, false);
   renderer.outputColorSpace = T.SRGBColorSpace;
   const scene = new T.Scene(), st = buildStage(T);
-  scene.add(st.group); scene.background = st.background;
+  scene.add(st.group); scene.background = st.background; scene.fog = st.fog;
   renderer.render(scene, camFor(T, st));
   log(true, `B: WebGLRenderer r${T.REVISION} draws the same builder`);
   result.b = mean(canvas);
@@ -121,7 +121,7 @@ try {
   if (!renderer.backend.isWebGPUBackend) throw new Error('fell back to WebGL 2');
   renderer.setSize(W, H, false);
   const scene = new T.Scene(), st = buildStage(T);
-  scene.add(st.group); scene.background = st.background;
+  scene.add(st.group); scene.background = st.background; scene.fog = st.fog;
   const cam = camFor(T, st);
   await renderer.compileAsync(scene, cam);
   renderer.render(scene, cam);
