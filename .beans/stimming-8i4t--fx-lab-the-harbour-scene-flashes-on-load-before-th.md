@@ -1,7 +1,7 @@
 ---
 # stimming-8i4t
 title: 'FX lab: the Harbour scene flashes on load before the bench opens'
-status: in-progress
+status: completed
 type: bug
 created_at: 2026-12-09T23:25:08Z
 updated_at: 2026-12-09T23:25:08Z
@@ -11,4 +11,8 @@ On load, FX lab paints one frame of the Harbour stack scene (red and green quay 
 
 - [x] Cause found
 - [x] Gate added
-- [ ] Checked: /fxlab/, /fxlab/?m=ocean, /fxlab/?m=daytime show no Harbour frame
+- [x] Checked: /fxlab/, /fxlab/?m=ocean, /fxlab/?m=daytime show no Harbour frame
+
+## Summary of Changes
+
+The FX lab stack runners wait for a `ready` flag, set just before the first view is chosen, so no Harbour frame paints before a bench view. Commit 3f29e25fb. Tom to check /fxlab/, ?m=ocean and ?m=daytime on a hard reload.

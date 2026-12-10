@@ -1,7 +1,7 @@
 ---
 # stimming-2jm1
 title: 'Ocean foam: no straight edges (A), then a camera-following foam sim (B)'
-status: in-progress
+status: completed
 type: feature
 created_at: 2026-12-10T00:27:07Z
 updated_at: 2026-12-10T00:27:07Z
@@ -18,3 +18,7 @@ B (own commit): shared/foamfield.ts: nested squares round the camera carry foam 
 - [x] B: foamfield.ts, surface reads it, seascape option, card rows
 - [x] B: every control changes the picture; before and after
 - [x] Tests, docs
+
+## Summary of Changes
+
+A (PR #145): the roller trail has no cliff, its length wavers along the crest, the cap and the break-up use two noise scales, the far-field pattern and a wider ramp keep foam from becoming a threshold, thin strips filter by distance. B (PR #146): `shared/foamfield.ts`, nested squares round the eye where crests lay foam that stays, drifts and fades; a Foam model row and the seascape sim layer. Opt-in; Flare stack takes A, not B.
