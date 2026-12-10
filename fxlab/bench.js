@@ -664,10 +664,12 @@ export async function bench(gl) {
       if (!sceneT || sceneT.w !== sw || sceneT.h !== sh) { if (sceneT) free(gl, sceneT); sceneT = target(gl, sw, sh); }
       gl.bindVertexArray(vao);
       const cl = id === 'clouds', dayCard = id === 'daytime', d = dayAt(cl ? v.cHour : v.hour);
-      const stdStage = dayCard && v.scene === 0, guard = id === 'guard';
+      // The post cards take the stage as their test image, the same way as Daytime (cqs5).
+      const stdStage = (dayCard || ['grade', 'output', 'glow', 'guard'].includes(id)) && v.scene === 0, guard = id === 'guard';
       if (stdStage) {
         // Three draws the stage into a half-float target; the raw post chain reads its colour.
-        stageView = drawStage(v.hour, false, sw, sh);
+        // Post cards have no hour knob: the stage stays at last light.
+        stageView = drawStage(v.hour ?? 18.2, false, sw, sh);
         gl.bindVertexArray(vao);
       } else {
       if (!skyT) skyT = target(gl, 256, 128);
@@ -853,7 +855,7 @@ export async function bench(gl) {
       }
       // The Flash guard card skips the shared chain: that chain is always guarded.
       const on = guard && v.call !== 'off', q = guard ? { ...post, glow: true, strength: v.strength } : post;
-      const bt = guard ? labBlur(sceneT.tex, sw, sh, v.spread, on) : q.glow ? bloom.render(srcT.tex, sw, sh, { threshold: q.threshold, cap: q.cap, levels: q.levels, falloff: q.falloff, knee: q.knee }) : srcT.tex;
+      const bt = guard ? labBlur(stdStage ? stageView.tex : sceneT.tex, sw, sh, v.spread, on) : q.glow ? bloom.render(srcT.tex, sw, sh, { threshold: q.threshold, cap: q.cap, levels: q.levels, falloff: q.falloff, knee: q.knee }) : srcT.tex;
       gl.bindVertexArray(vao);
       gl.useProgram(P.final.p);
       bind(gl, P.final, 'uScene', 0, srcT);

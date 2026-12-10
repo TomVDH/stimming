@@ -31,16 +31,26 @@ export const FOAM_ROWS = new Set(['domain', 'grid', 'jacobi', 'eps', 'life', 'dr
 export const SIM_ROWS = new Set(['simSize', 'simCells', 'simLife']);
 
 
+// The Standard/Own scene switch, one pick per card on the standard stage (cqs5).
+// Standard is the default; Own keeps the card's first test scene, frame for frame.
+const withScene = (card, tip) => ({
+  ...card,
+  names: { ...card.names, scene: ['Standard', 'Own'] },
+  groups: [['Scene', 'scene'], ...(card.groups || [])],
+  tips: { ...card.tips, scene: tip },
+  knobs: [['scene', 'Scene', 0, 1, 1, 0], ...card.knobs],
+});
+
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
   // Glow's toy calls replace the pips: the picker sets the roots each toy passes.
-  glow: { name: 'Glow', file: 'glow.js', post: true, wires: 'glow', calls: [['roots', 'Module'], ...Object.entries(DEV_WIRES.glow).map(([k, c]) => [k, c.name]).sort((a, b) => a[1].localeCompare(b[1]))], knobs: [...bare('glow'),
+  glow: withScene({ name: 'Glow', file: 'glow.js', post: true, wires: 'glow', calls: [['roots', 'Module'], ...Object.entries(DEV_WIRES.glow).map(([k, c]) => [k, c.name]).sort((a, b) => a[1].localeCompare(b[1]))], knobs: [...bare('glow'),
     // Opt-in render() options; no toy row yet.
     ['falloff', 'Falloff', 0, 1, 0.01, 0],
-    ['knee', 'Knee', 0, 1, 0.01, 0]] },
-  grade: { name: 'Grade', file: 'grade.js', post: true, knobs: bare('grade') },
-  output: { name: 'Output', file: 'output.js', post: true, curve: true, knobs: bare('output') },
+    ['knee', 'Knee', 0, 1, 0.01, 0]] }, 'Standard: the street-corner stage through the glow chain. Own: the lamp test card.'),
+  grade: withScene({ name: 'Grade', file: 'grade.js', post: true, knobs: bare('grade') }, 'Standard: the street-corner stage through the grade. Own: the lamp test card.'),
+  output: withScene({ name: 'Output', file: 'output.js', post: true, curve: true, knobs: bare('output') }, 'Standard: the street-corner stage through the output curve. Own: the lamp test card.'),
   // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
   flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'Look rule'], ['buoy', 'Buoy Business'], ['lens', 'Lens kit']],
     callTips: { flare: 'flFlare(): the one-call flare most toys use.', buoy: 'flBuoy(): Buoy Business\'s flare, added before bloom.', lens: 'flLens(): the lens kit (shared/flare.js): light types, aperture, dispersion, coating, spikes.' },
@@ -75,12 +85,12 @@ export const BENCH = {
       ['disp', 'Dispersion', 0, 1, 0.01, 0, '', 'lens'], ['coat', 'Coating', -1, 1, 0.01, 0, '', 'lens'],
       ['pseudo', 'Screen ghosts', 0, 2, 0.01, 0]] },
   // The test card with broken pixels, through a lab blur; the call switches the guard.
-  guard: { name: 'Flash guard', file: 'flashguard.js', calls: [['on', 'Guard on'], ['off', 'Guard off']], knobs: [
+  guard: withScene({ name: 'Flash guard', file: 'flashguard.js', calls: [['on', 'Guard on'], ['off', 'Guard off']], knobs: [
     ['nan', 'NaN pixels', 0, 6, 1, 2],
     ['inf', 'Inf pixels', 0, 6, 1, 2],
     ['spread', 'Blur levels', 1, 6, 1, 5],
     ['strength', 'Blur strength', 0, 1, 0.01, 0.35],
-  ] },
+  ] }, 'Standard: the guarded blur over the street-corner stage. Own: the broken test card.'),
   // The sky is shared/atmosphere.js (Rayleigh, Mie and ozone single scatter on air.js), baked small on each hour change;
   // Classic is the card's first gradient sky. Clouds are the Clouds card's deck march, over the sky.
   daytime: { name: 'Daytime', file: 'daytime.js', names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], scene: ['Standard', 'Own'] },
