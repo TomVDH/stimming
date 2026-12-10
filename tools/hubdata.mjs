@@ -22,9 +22,12 @@ const unlisted = readdirSync(ROOT, { withFileTypes: true })
 const noPage = Object.keys(toys).filter(id => !existsSync(join(ROOT, id, 'index.html'))).sort();
 // toys.json keys with no shared/stills/<id>.webp: the desk never probes for their still.
 const noStill = Object.keys(toys).filter(id => !existsSync(join(ROOT, 'shared', 'stills', `${id}.webp`))).sort();
+// The blog bundle links only real files: no share card and no loop mean no link (stimming-cs3k).
+const noCard = Object.keys(toys).filter(id => !existsSync(join(ROOT, 'shared', 'cards', `${id}.jpg`))).sort();
+const noLoop = Object.keys(toys).filter(id => !existsSync(join(ROOT, 'shared', 'loops', `${id}.mp4`))).sort();
 writeFileSync(join(ROOT, 'accesslab', 'hub.json'), JSON.stringify({
-  note: 'Written by tools/hubdata.mjs. unlisted: toy folders not in toys.json yet. noPage: toys.json keys with no <id>/index.html. noStill: keys with no shared/stills/<id>.webp.',
-  date: new Date().toISOString().slice(0, 10), unlisted, noPage, noStill,
+  note: 'Written by tools/hubdata.mjs. unlisted: toy folders not in toys.json yet. noPage: toys.json keys with no <id>/index.html. noStill: keys with no shared/stills/<id>.webp. noCard: keys with no shared/cards/<id>.jpg. noLoop: keys with no shared/loops/<id>.mp4.',
+  date: new Date().toISOString().slice(0, 10), unlisted, noPage, noStill, noCard, noLoop,
 }, null, 2) + '\n');
 
 // The tech tags come from tools/techtags.mjs, packed onto one line.

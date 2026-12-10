@@ -486,6 +486,7 @@ const MARKUP = `<div class="inv" id="inv">
     <div class="actions">
       <button type="button" id="save" class="primary">Save toy JSON</button>
       <button type="button" id="clear">Clear</button>
+      <button type="button" id="blog" title="Download this toy's blog bundle: the full record, asset links and the annex, all in one file">Blog bundle</button>
       <span class="status" id="status" data-state="none"></span>
       <span class="count" id="count"></span>
     </div>
@@ -642,6 +643,8 @@ let ids = /** @type {string[]} */ ([]);
 let noPages = new Set();
 /** toys.json keys with no shared/stills/<id>.webp: never probed. */
 let noStills = new Set();
+/** toys.json keys with no shared/cards/<id>.jpg or shared/loops/<id>.mp4: no blog link. */
+let noCards = new Set(), noLoops = new Set();
 
 /** @type {Record<string, 'saved'|'draft'|undefined>} */
 const state = {};
@@ -2132,6 +2135,30 @@ async function allRecords() {
   return Promise.all(ids.filter(id => state[id]).map(id => finished(id === current && $('inv') ? rec : recordFor(id))));
 }
 
+/**
+ * A self-contained blog bundle for one toy (stimming-cs3k): the full review record,
+ * plus links to the assets that exist, plus the annex even when it was never edited.
+ * A model can write the toy's blog entry from this one file; no other lookups needed.
+ * @param {string} id
+ */
+export async function blogBundle(id) {
+  await saving;
+  const r = await finished(id === current && $('inv') ? rec : recordFor(id));
+  r.links = {};
+  if (!noPages.has(id)) r.links.page = `${id}/`;
+  if (!noCards.has(id)) r.links.card = `shared/cards/${id}.jpg`;
+  if (!noStills.has(id)) r.links.still = `shared/stills/${id}.webp`;
+  if (!noLoops.has(id)) r.links.loop = `shared/loops/${id}.mp4`;
+  if (!r.annex) {
+    const ax = await annexOf(id);
+    if (ax) {
+      const markdown = annexToMarkdown(ax);
+      r.annex = { markdown, body: ax.body ?? parseAnnexMarkdown(markdown), columns: ax.columns || 1, pairings: normalizePairings(ax.pairings || (ax.pairing ? [ax.pairing] : [])) };
+    }
+  }
+  return r;
+}
+
 function download(/** @type {string} */ name, /** @type {any} */ data) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' }));
@@ -2382,6 +2409,11 @@ function wire() {
   }
 
   $('save').onclick = save;
+  $('blog').onclick = async () => {
+    const r = await blogBundle(current);
+    download(`${current}.blog.json`, r);
+    status('Blog bundle downloaded');
+  };
   const previewButton = /** @type {HTMLButtonElement} */ ($('previewToy'));
   previewButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg><span>Preview</span>';
   previewButton.setAttribute('aria-label', 'Preview current changes in the toy viewport');
@@ -2446,6 +2478,8 @@ export default {
     ids = d.items.filter((/** @type {any} */ i) => toys[i.id]).map((/** @type {any} */ i) => i.id);
     noPages = new Set(d.items.filter((/** @type {any} */ i) => i.noPage && toys[i.id]).map((/** @type {any} */ i) => i.id));
     noStills = new Set(d.items.filter((/** @type {any} */ i) => i.noStill && toys[i.id]).map((/** @type {any} */ i) => i.id));
+    noCards = new Set(d.items.filter((/** @type {any} */ i) => i.noCard && toys[i.id]).map((/** @type {any} */ i) => i.id));
+    noLoops = new Set(d.items.filter((/** @type {any} */ i) => i.noLoop && toys[i.id]).map((/** @type {any} */ i) => i.id));
     saving = probeSaved();
     addEventListener('keydown', e => {
       if (!e.altKey || !['KeyJ', 'KeyK'].includes(e.code)) return;

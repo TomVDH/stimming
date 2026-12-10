@@ -4,6 +4,15 @@ Tom's verdict on each toy, in one fixed format. The master improvement plan read
 Capture: Feedback Lab (`accesslab/`). Records: `docs/inventory/<id>.json`. Collate: `node tools/inventory.mjs` writes `docs/inventory.json`. Apply data edits: `node tools/apply-inventory.mjs [--dry] [paths...]` populates `toys.json` and `<id>/annex.json` from saved records, or from YAML: one toy's `<id>.yaml` (diff style), or the desk's one Export all bundle (`<project>-inventory.yaml`, full records under `toys:`).
 `docs/toys/<id>.md` says how a toy works. This record says what Tom thinks of it.
 
+## Blog bundle
+
+The desk's **Blog bundle** button writes `<id>.blog.json`: the full record above, made self-contained so a model can write the toy's blog entry from this one file (stimming-cs3k). Two additions over the review record:
+
+- `links`: the asset paths that exist — `page` (`<id>/`), `card` (`shared/cards/<id>.jpg`), `still` (`shared/stills/<id>.webp`), `loop` (`shared/loops/<id>.mp4`). A path is present only when the file exists (`tools/hubdata.mjs` reports the missing ones), so a model never links a 404. Slate and planned toys get `{}`.
+- `annex`: always resolved. When the review left the annex untouched, the bundle fills it from `<id>/annex.json` (`markdown`, `body`, `columns`, `pairings`), not `null`.
+
+Everything else is the schema-3 record: identity and copy (`snapshot`, `meta`), verdict and review (`verdict`, `summary`, `areas`, `findings`, `expansions`), triage, tech stack, controls and help, access markers, dates and build. Usage: hand the file to a model with "write this toy's blog entry" — no other lookups are needed.
+
 ## Record
 
 ```json
