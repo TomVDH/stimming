@@ -52,7 +52,7 @@ export const BENCH = {
   grade: withScene({ name: 'Grade', file: 'grade.js', post: true, knobs: bare('grade') }, 'Standard: the street-corner stage through the grade. Own: the lamp test card.'),
   output: withScene({ name: 'Output', file: 'output.js', post: true, curve: true, knobs: bare('output') }, 'Standard: the street-corner stage through the output curve. Own: the lamp test card.'),
   // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
-  flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'Look rule'], ['buoy', 'Buoy Business'], ['lens', 'Lens kit']],
+  flare: withScene({ name: 'Flare', file: 'flare.js', calls: [['flare', 'Look rule'], ['buoy', 'Buoy Business'], ['lens', 'Lens kit']],
     callTips: { flare: 'flFlare(): the one-call flare most toys use.', buoy: 'flBuoy(): Buoy Business\'s flare, added before bloom.', lens: 'flLens(): the lens kit (shared/flare.js): light types, aperture, dispersion, coating, spikes.' },
     // The lens kit (shared/flare.js): its rows show on the Lens call; Screen ghosts is a post pass for every call.
     names: { light: ['Point', 'Disc', 'Strip', 'Pair', 'Flash'], model: ['Look rule', 'Buoy Business'], blades: ['Round', 'Round', 'Round', '3 blades', '4 blades', '5 blades', '6 blades', '7 blades', '8 blades', '9 blades', '10 blades', '11 blades', '12 blades'], source: ['Off', 'Aperture', '4 points', '6 points', '8 points'] },
@@ -83,7 +83,7 @@ export const BENCH = {
       ['blades', 'Aperture', 2, 12, 1, 2, '', 'lens'], ['source', 'Spikes from', 0, 4, 1, 1, '', 'lens'], ['spike', 'Spike strength', 0, 2, 0.01, 0.5, '', 'lens'],
       ['reach', 'Spike reach', 0.1, 2, 0.05, 0.5, '', 'lens'], ['sharp', 'Spike sharpness', 8, 160, 1, 48, '', 'lens'], ['srot', 'Spike rotation', -90, 90, 1, 0, '', 'lens'],
       ['disp', 'Dispersion', 0, 1, 0.01, 0, '', 'lens'], ['coat', 'Coating', -1, 1, 0.01, 0, '', 'lens'],
-      ['pseudo', 'Screen ghosts', 0, 2, 0.01, 0]] },
+      ['pseudo', 'Screen ghosts', 0, 2, 0.01, 0]] }, 'Standard: the flare over the street-corner stage. Own: dusk over the hills.'),
   // The test card with broken pixels, through a lab blur; the call switches the guard.
   guard: withScene({ name: 'Flash guard', file: 'flashguard.js', calls: [['on', 'Guard on'], ['off', 'Guard off']], knobs: [
     ['nan', 'NaN pixels', 0, 6, 1, 2],
@@ -113,11 +113,11 @@ export const BENCH = {
     ['gF', 'Forward g', 0, 0.95, 0.01, 0.72], ['gB', 'Back g', -0.9, 0, 0.01, -0.2], ['lobe', 'Back share', 0, 1, 0.01, 0.35],
   ] },
   // A test plume lit with smLight() and smPhase(); the look knobs are SmLook's.
-  smoke: { name: 'Smoke', file: 'smoke.js', half: true, knobs: [
+  smoke: withScene({ name: 'Smoke', file: 'smoke.js', half: true, knobs: [
     ...bare('smoke'),
     ['lightAz', 'Light around', -3.14, 3.14, 0.01, 2.6],
     ['lightEl', 'Light height', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1],
-  ] },
+  ] }, 'Standard: the plume rises through the street. Own: the plume on a gradient.'),
   // One slice through the baked cube, live from VOL_NOISE; the call picks the channel.
   noise: { name: 'Volume noise', file: 'volnoise.js', half: true, calls: [['all', 'R, G, B'], ['r', 'R billows'], ['g', 'G fine'], ['b', 'B Worley']], knobs: [
     ['slice', 'Slice', 0, 1, 0.01, 0.5],
@@ -365,12 +365,12 @@ export const BENCH = {
   ] },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   // A kind loads its PF_KINDS preset; Drops and Light take its count and gain.
-  precip: { name: 'Precip', file: 'precipfield.js', anim: true, callLabel: 'Kind',
+  precip: withScene({ name: 'Precip', file: 'precipfield.js', anim: true, callLabel: 'Kind',
     calls: Object.keys(PF_KINDS).filter(k => k !== 'none').map(k => [k, k[0].toUpperCase() + k.slice(1)]),
     presets: Object.fromEntries(Object.entries(PF_KINDS).map(([k, p]) => [k, { ...p, count: Math.round(PF_N * p.count) }])),
     knobs: [
       ...bare('precip'),
       ['count', 'Drops', 500, 20000, 100, PF_N * PF_KINDS.snow.count], ['gain', 'Light', 0, 3, 0.01, PF_KINDS.snow.gain],
       ['focus', 'Focus (m)', 1, 12, 0.1, 4], ['aper', 'Lens blur', 0, 0.03, 0.0005, 0.008],
-    ] },
+    ] }, 'Standard: the drops fall over the street. Own: the night street with its lamp.'),
 };

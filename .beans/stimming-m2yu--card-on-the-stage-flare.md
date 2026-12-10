@@ -9,7 +9,7 @@ tags:
     - score:12
     - strand:fx
 created_at: 2026-12-08T05:06:23Z
-updated_at: 2026-12-08T05:06:23Z
+updated_at: 2026-12-10T21:51:37Z
 parent: stimming-cqs5
 blocked_by:
     - stimming-cr34
@@ -17,6 +17,8 @@ blocked_by:
 
 Scene switch Standard or Own; Own keeps its frame (fxHash). Module bugs for this module get fixed here first. Tom looks.
 
-- [ ] Standard scene
-- [ ] Own unchanged
+- [x] Standard scene
+- [x] Own unchanged
 - [ ] Tom looks
+
+Standard landed 2026-12-10: the stage is the flare's backdrop (mode 2), its light draws on top. Standard hash b8f56d4a deterministic; Own bit-for-bit the old dusk scene (07ffcde8, against the stashed old code). Console clean. Tom looks.

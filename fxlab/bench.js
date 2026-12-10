@@ -166,6 +166,8 @@ vec3 smokeScene(float asp) {
   vec3 bg = mix(vec3(0.004, 0.005, 0.008), vec3(0.02, 0.022, 0.03), vUv.y);
   vec3 lc = vec3(1.0, 0.86, 0.7);
   bg += lc * 0.06 * pow(max(dot(rd, uSmL), 0.0), 200.0);
+  // Standard scene: the plume rises through the street (stimming-2ei2).
+  if (uStageOn > 1.5) bg = texture(uStageC, vUv).rgb;
   float t0 = 2.0, t1 = 4.6, ds = (t1 - t0) / 48.0, T = 1.0;
   float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec3 L = vec3(0.0);
@@ -197,6 +199,8 @@ vec3 flScene(vec2 p, float asp) {
   float hill = 0.24 + 0.03 * sin(vUv.x * 7.0) + 0.015 * sin(vUv.x * 23.0 + 1.0);
   if (vUv.y < hill) c = vec3(0.002, 0.002, 0.003);
   for (int i = 0; i < 4; i++) c += vec3(1.0, 0.7, 0.4) * 0.8 * flDot(p, vec2(asp * (0.12 + 0.21 * float(i)), hill - 0.02), 0.003);
+  // Standard scene: the street is the backdrop; the flare's own light draws over it (stimming-m2yu).
+  if (uStageOn > 1.5) c = texture(uStageC, vUv).rgb;
   vec3 col = vec3(1.0, 0.86, 0.66);
   // The lens call: a point shows its dot, a disc or strip draws its own body, a pair shows two lamps.
   bool lens = uFlMode == 2, pair = lens && uFlLight > 2.5;
@@ -227,6 +231,8 @@ vec3 pfScene(vec2 p, float asp) {
   c += vec3(1.0, 0.7, 0.4) * 0.03 * cone * step(vUv.y, uLampS.y);
   c += vec3(1.0, 0.7, 0.4) * 12.0 * smoothstep(0.008, 0.0048, length(p - vec2(uLampS.x * asp, uLampS.y)));
   c = mix(c, vec3(0.008), smoothstep(0.004, 0.002, abs(vUv.x - uLampS.x - 0.004)) * step(vUv.y, uLampS.y - 0.01) * step(0.12, vUv.y));
+  // Standard scene: the drops fall over the street (stimming-n305).
+  if (uStageOn > 1.5) c = texture(uStageC, vUv).rgb;
   return c;
 }
 float disc(vec2 p, vec2 c, float r) { return smoothstep(r, r * 0.6, length(p - c)); }
@@ -320,7 +326,7 @@ void main() {
   }
   vec3 c = uMode == 2 ? smokeScene(asp) : uMode == 1 ? cloudScene(asp) : dayScene(vec2(vUv.x * asp, vUv.y), asp);
   // The Clouds card's Standard scene: where the street has geometry, its pixel wins; open sky keeps the march.
-  if (uStageOn > 0.5 && texture(uStageD, vUv).r < 0.9999) c = texture(uStageC, vUv).rgb;
+  if (uStageOn > 0.5 && uStageOn < 1.5 && texture(uStageD, vUv).r < 0.9999) c = texture(uStageC, vUv).rgb;
   o = vec4(c, 1.0);
 }`;
 
@@ -684,13 +690,16 @@ export async function bench(gl) {
         tri(gl, skyT, vao);
       }
       // The Clouds card's Standard scene (stimming-91ln): the march fills only the sky the street leaves open.
+      // Flare, Smoke and Precip take the stage as their backdrop instead, the effect on top (cqs5).
       const stdClouds = cl && v.scene === 0;
+      const stageMode = stdClouds ? 1 : ['flare', 'smoke', 'precip'].includes(id) && v.scene === 0 ? 2 : 0;
       if (stdClouds) stageView = drawStage(v.cHour, true, sw, sh, 6);
+      else if (stageMode === 2) stageView = drawStage(18.2, false, sw, sh);
       gl.useProgram(P.scene.p);
       const u = P.scene.u;
       bind(gl, P.scene, 'uSkyT', 7, skyT);
-      gl.uniform1f(u.uStageOn, stdClouds ? 1 : 0);
-      if (stdClouds) {
+      gl.uniform1f(u.uStageOn, stageMode);
+      if (stageMode) {
         bind(gl, P.scene, 'uStageC', 8, stageView.tex);
         bind(gl, P.scene, 'uStageD', 9, stageView.depthTex);
       }
