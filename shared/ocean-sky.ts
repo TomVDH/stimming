@@ -1,4 +1,4 @@
-// Flare Stack's sky function and uniform shape, shared for the sea reflections.
+// The sky the sea reflects: the sky function and its uniform shape, from Flare stack.
 // The cloud volume renderer stays in flarestack/src/scene/sky.ts.
 import { Vector3 } from 'three';
 import { SKY } from './sky.js';
@@ -6,7 +6,7 @@ import { SKY } from './sky.js';
 const v3 = () => ({ value: new Vector3() });
 
 // uSFlamePos and uSFlameCol: the two flare flames, for their light on the clouds.
-export function makeFlareSkyUniforms() {
+export function makeSeaSkyUniforms() {
   return {
     uSSun: v3(), uSZen: v3(), uSMid: v3(), uSBand: v3(), uSAnti: v3(), uSLit: v3(), uSShade: v3(), uSHor: v3(),
     uSStars: { value: 0 }, uSCover: { value: 0.7 }, uST: { value: 0 }, uSLight: { value: 1 },
@@ -20,7 +20,7 @@ export function makeFlareSkyUniforms() {
   };
 }
 
-export type FlareSkyUniforms = ReturnType<typeof makeFlareSkyUniforms>;
+export type SeaSkyUniforms = ReturnType<typeof makeSeaSkyUniforms>;
 
 // The cloud layer's base and top, in metres.
 export const SKY_BASE = 900;

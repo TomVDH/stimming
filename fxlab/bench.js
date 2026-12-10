@@ -10,6 +10,7 @@ import { SMOKE } from '../shared/smoke.js';
 import { PRECIPFIELD, PF_KINDS } from '../shared/precipfield.js';
 import { FLARE } from '../shared/flare.js';
 import { FLARE_LENS, FLARE_PSEUDO, lensStarCount, LENS_PAIR } from '../shared/flarelens.js';
+import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 import { FLASHGUARD } from '../shared/flashguard.js';
 import { GLASS_RAIN } from '../shared/glassrain.js';
@@ -40,6 +41,9 @@ const FILM_ONLY = new Set(['grain', 'halation', 'weave', 'flicker']), SENSOR_ONL
 
 // The Jet exhaust card's rows that only soot uses.
 const JET_SOOT = new Set(['sAmount', 'sDark', 'sLife', 'sSpeed', 'sLit', 'sGlow']);
+
+// The Ocean card's rows that belong to the foam fluid: they show with Rig legs on.
+const FOAM_ROWS = new Set(['domain', 'grid', 'jacobi', 'eps', 'life', 'drift', 'legR']);
 
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
@@ -283,7 +287,34 @@ export const BENCH = {
     ['weather', 'Weather', 0, 1, 0.01, 0.35],
     ['foam', 'Foam', 0, 2, 0.05, 0.8],
     ['speed', 'Speed', 0.2, 3, 0.05, 1],
-  ] },
+    ['yaw', 'Yaw', -180, 180, 1, 0],
+    ['pitch', 'Pitch', 2, 80, 1, 10],
+    ['dist', 'Distance', 30, 900, 5, 180],
+    ['legs', 'Rig legs', 0, 1, 1, 0],
+    ['spray', 'Spindrift', 0, 1, 1, 0],
+    ['domain', 'Domain', 0, 4, 1, 3],
+    ['grid', 'Grid', 0, 4, 1, 3],
+    ['jacobi', 'Solver steps', 4, 40, 2, 16],
+    ['eps', 'Eddies', 0, 6, 0.1, 2],
+    ['life', 'Foam life', 2, 40, 1, 10],
+    ['drift', 'Drift', 0, 3, 0.05, 1],
+    ['legR', 'Leg radius', 1, 8, 0.1, 3.6],
+  ],
+  // The sea is shared/seascape.ts; its optional layers are Flare stack's own modules.
+  names: { legs: ['Off', 'On'], spray: ['Off', 'On'], domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
+  rehide: ['legs'],
+  hide: (k, v) => FOAM_ROWS.has(k) && !v.legs,
+  groups: [['View', 'yaw'], ['Foam layers', 'legs'], ['Foam fluid', 'domain']],
+  tips: {
+    yaw: 'Turn round the rig. Dragging the picture turns it too; a double click resets the view.', pitch: 'How high the eye stands above the water, as an angle.', dist: 'How far the eye stands from the rig. The wheel moves it too.',
+    legs: 'Four posts stand in the sea: the foam fluid (shared/foamfluid.ts) breaks white round them and carries the foam downwind.',
+    spray: 'The wind tears spray off the breaking crests (shared/crestspray.ts). It starts in a gale, with Weather near 0.8 or more, and it runs while Play runs.',
+    domain: 'The square of sea the fluid covers, round the rig. Smaller is finer water: a cell is the domain divided by the grid.',
+    grid: 'Cells along one side of the fluid. More cells cost more, four times for each doubling; 1024 is heavy.',
+    jacobi: 'Pressure solver steps each frame. Fewer is faster and lets the flow squeeze; more keeps it clean round the legs. Always even.',
+    eps: 'How hard the eddies are kept spinning: 0 is smooth flow, high is churned.', life: 'Seconds of sea time the foam takes to fade.',
+    drift: 'How fast the surface carries the foam down the wind, as a multiple of the weather\'s own.', legR: 'The legs\' radius in metres: the posts and the water they part.',
+  } },
   water: { name: 'Water', file: 'water.js', own: true, knobs: [
     ['swell', 'Swell', 0, 0.04, 0.001, 0.012],
     ['chop', 'Chop', 0, 0.4, 0.01, 0.16],

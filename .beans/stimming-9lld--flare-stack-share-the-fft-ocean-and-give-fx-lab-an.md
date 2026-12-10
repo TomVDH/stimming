@@ -1,7 +1,7 @@
 ---
 # stimming-9lld
 title: 'Flare stack: share the FFT ocean and give FX lab an ocean card'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-09T22:39:11Z

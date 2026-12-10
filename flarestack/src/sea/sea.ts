@@ -4,13 +4,13 @@ import { Vector3, Vector4 } from 'three';
 import type { WebGLRenderer } from 'three';
 import { WATER } from '../../../shared/water.js';
 import { createFFT } from './fft.ts';
-import { createFoamFluid, FLUID_L } from './foamfluid.ts';
+import { createFoamFluid, FLUID_L } from '../../../shared/foamfluid.js';
 import { SKYFN, skyU } from '../scene/sky.ts';
 import { TUNE } from '../tune.ts';
 import { weather as air } from '../../../shared/weather.js';
 import { CASCADES, fillH0, seaAt } from './spectrum.ts';
 
-import { DISP, seaFragmentShader, SPILL, createSeaSurface, ringMesh, ROLLERS } from '../../../shared/ocean-surface.js';
+import { DISP, seaFragmentShader, SPILL, createSeaSurface, ringMesh, ROLLERS, legSway as rollerSway, crestCap as capAt, rollerHeightAt } from '../../../shared/ocean-surface.js';
 export { DISP, ringMesh, SPILL };
 
 const FS = seaFragmentShader(SKYFN, FLUID_L);
@@ -69,6 +69,8 @@ function stepRogue() {
 }
 // The rogue's height at a point; sv takes its sideways shift and speed. It matches rogue() in the shader.
 const SV = new Vector4();
+// The sea's state for the shared roller maths.
+const field = () => ({ t: seaU.uTime.value, red: seaU.uRed.value, hero: seaU.uHero.value, brk: seaU.uBreak.value });
 function rogueAt(x: number, z: number, sv = SV) {
   const r = seaU.uRogue.value;
   sv.set(0, 0, 0, 0);
@@ -90,43 +92,10 @@ export function rogueStrike(x: number, z: number) {
   return Math.max(0, 1 - Math.abs(ph - 0.3) / 0.55) * r.w * Math.min(1, a / 15);
 }
 
-// The shared water noise, as wtH and wtNoised in shared/water.js.
-const fr = (v: number) => v - Math.floor(v);
-function wtH(x: number, y: number) {
-  let qx = fr(x * 0.1031), qy = fr(y * 0.1031), qz = fr(x * 0.1031);
-  const d = qx * (qy + 33.33) + qy * (qz + 33.33) + qz * (qx + 33.33);
-  qx += d; qy += d; qz += d;
-  return fr((qx + qy) * qz);
-}
-function vn(x: number, y: number) {
-  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
-  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-  const a = wtH(ix, iy), b = wtH(ix + 1, iy), c = wtH(ix, iy + 1), d = wtH(ix + 1, iy + 1);
-  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
-}
-const ss = (e0: number, e1: number, x: number) => { const k = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 // How white the breaking crests stand at a point; r is its distance from the camera.
 // It matches spill() in the shader, so spray leaves the white caps.
-export function crestCap(x: number, z: number, r: number) {
-  const t = seaU.uTime.value, red = seaU.uRed.value;
-  let c = 0;
-  for (const [dx, dz, len, rel] of ROLLERS) {
-    const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z, ph = k * run - om * t;
-    const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
-    const along = alongK(k, dx * z - dz * x, len), m = mix(0.015, 0.035, red);
-    let big = ss(mix(0.45, 0.3, red), mix(0.85, 0.7, red), grp * along) * ss(14 * len, 7 * len, r) * Math.sqrt(rel);
-    big *= ss(mix(0.3, 0.25, red), mix(0.6, 0.5, red), vn(x * m + len, z * m + len));
-    c += big * ss(mix(0.93, 0.6, red), 1, Math.cos(ph + 0.2 - 0.55 * red));
-  }
-  return c * seaU.uBreak.value;
-}
+export function crestCap(x: number, z: number, r: number) { return capAt(x, z, r, field()); }
 
-// How tall a roller stands along its crest; it matches roller() in the shader.
-function alongK(k: number, across: number, len: number) {
-  const red = seaU.uRed.value;
-  return 0.75 - 0.2 * red + (0.25 + 0.2 * red) * Math.sin(k * (0.21 + 0.29 * red) * across + len * 1.7);
-}
 // The rollers' height at a point, for the camera; it matches roller() in the shader.
 export function rollerHeight(x: number, z: number) {
   // The clouds keep their own clock, so their speed can change with no jump.
@@ -134,36 +103,15 @@ export function rollerHeight(x: number, z: number) {
   return seaHeight(x, z);
 }
 // The rollers and the rogue at a point; it touches no clock.
-export function seaHeight(x: number, z: number) {
-  const t = seaU.uTime.value;
-  let h = 0;
-  for (const [dx, dz, len, rel] of ROLLERS) {
-    const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z;
-    const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
-    const along = alongK(k, dx * z - dz * x, len);
-    h += seaU.uHero.value * rel * grp * along * Math.cos(k * run - om * t);
-  }
-  return h + rogueAt(x, z);
-}
+export function seaHeight(x: number, z: number) { return rollerHeightAt(x, z, field()) + rogueAt(x, z); }
 
 // The near rig's legs on the sea: x and z in metres, and their radius.
 let legXZ: [number, number][] = [], legR = 0;
 export function seaLegs(xz: [number, number][], r: number) { legXZ = xz; legR = r; }
 export const legsOnSea = () => ({ xz: legXZ, r: legR });
-// Where the rollers carry the water that stands at a leg, and how fast; it matches roller() in the shader.
-// The foam lives where the water rests, so the leg sways in the foam's frame.
+// Where the rollers carry the water that stands at a leg, and how fast: the shared legSway, with the rogue.
 function legSway(x: number, z: number, t: number, out: Vector4) {
-  let sx = 0, sz = 0, vx = 0, vz = 0, h = 0;
-  for (const [dx, dz, len, rel] of ROLLERS) {
-    const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z, ph = k * run - om * t;
-    const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
-    const along = alongK(k, dx * z - dz * x, len);
-    const a = seaU.uHero.value * rel * grp * along, side = -1.6 * a * Math.sin(ph), sv = 1.6 * a * om * Math.cos(ph);
-    sx += dx * side; sz += dz * side; vx += dx * sv; vz += dz * sv; h += a * Math.cos(ph);
-  }
-  h += rogueAt(x, z);
-  out.set(x - sx - SV.x, z - sz - SV.y, -vx - SV.z, -vz - SV.w);
-  return h;
+  return rollerSway(x, z, t, seaU.uHero.value, seaU.uRed.value, out, (px, pz, sv) => rogueAt(px, pz, sv as unknown as Vector4));
 }
 
 let fft: ReturnType<typeof createFFT> | null = null;

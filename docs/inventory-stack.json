@@ -1,5 +1,5 @@
 {
- "date": "2026-12-08",
+ "date": "2026-12-10",
  "bands": {
   "recommendedMB": 2.5,
   "comfortableMB": 5,
@@ -46,8 +46,8 @@
    "wayback.js",
    "toys.json"
   ],
-  "bytes": 1460660,
-  "gzip": 558016
+  "bytes": 861276,
+  "gzip": 373862
  },
  "totals": {
   "toys": 189,
@@ -156,6 +156,7 @@
    "edgecity/city.js": 1,
    "edgecity/models.js": 1,
    "edgecity/web.js": 1,
+   "jet.js": 1,
    "gobo.js": 1,
    "catalog/clock.js": 1,
    "probeui.js": 1,
@@ -166,15 +167,21 @@
    "megacity/near/lot.js": 1,
    "megacity/near/street.js": 1,
    "megacity/near/wall.js": 1,
-   "tarp.js": 1
+   "tarp.js": 1,
+   "crestspray.js": 1,
+   "foamfluid.js": 1,
+   "ocean-recipe.js": 1,
+   "ocean-surface.js": 1,
+   "ocean.js": 1,
+   "spray.js": 1
   },
   "handRolled": {
    "output.js": 50,
    "gl.js": 42,
-   "stim.js oklchLinear()": 37,
+   "stim.js oklchLinear()": 38,
    "stim.js whenVisible()": 33,
    "sky.js": 26,
-   "smoke.js / fire.js": 17,
+   "smoke.js / fire.js": 16,
    "stim.js fitCanvas()/pixelRatio()": 15,
    "daytime.js": 9,
    "precip.js / precipfield.js": 5,
@@ -6755,8 +6762,8 @@
    "size": {
     "own": 1045473,
     "ownGzip": 549715,
-    "sharedExtra": 38851,
-    "total": 1084324,
+    "sharedExtra": 12848,
+    "total": 1058321,
     "band": "recommended",
     "legacy": 0,
     "dev": 12596,
@@ -8360,29 +8367,29 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 3368201,
-    "ownGzip": 1844236,
-    "sharedExtra": 159577,
-    "total": 3527778,
+    "own": 3186028,
+    "ownGzip": 1785176,
+    "sharedExtra": 78711,
+    "total": 3264739,
     "band": "comfortable",
     "legacy": 0,
-    "dev": 118417,
+    "dev": 319672,
     "top": [
      [
       "dist/main.js",
-      795178
+      829374
      ],
      [
       "dist/identity.js",
-      370316
-     ],
-     [
-      "dist/chart.js",
-      341497
+      370297
      ],
      [
       "dist/info.js",
-      214719
+      270588
+     ],
+     [
+      "dist/articles.js",
+      186641
      ]
     ]
    },
@@ -8458,10 +8465,17 @@
    },
    "handRolled": [
     {
+     "module": "stim.js oklchLinear()",
+     "note": "copies the sRGB to linear lin()",
+     "file": "starchart/src/drawings.ts",
+     "line": 256,
+     "code": "const lin = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 \nreturn lin.map(v => { v = Math.max(0, Math.min(1, v)); return f4(v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055); });\n}"
+    },
+    {
      "module": "grade.js",
      "note": "grades or vignettes in its own shader",
      "file": "starchart/src/render.ts",
-     "line": 2932,
+     "line": 2930,
      "code": "vec3 grade(vec3 s) {\nfloat I = s.x + s.y + s.z;\n// The full view shows the whole bright disk, so it takes less exposure."
     }
    ],
@@ -8478,7 +8492,7 @@
     {
      "module": "glow",
      "file": "starchart/src/render.ts",
-     "line": 4865,
+     "line": 4863,
      "values": {
       "threshold": {
        "expr": "0.9 * (1 + KNEE_LIFT * knee)"
@@ -8495,7 +8509,7 @@
     {
      "module": "guard",
      "file": "starchart/src/render.ts",
-     "line": 4320,
+     "line": 4318,
      "values": {
       "via": "bloomChain"
      }
@@ -8630,10 +8644,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 36290,
-    "ownGzip": 13396,
+    "own": 36108,
+    "ownGzip": 13373,
     "sharedExtra": 13955,
-    "total": 50245,
+    "total": 50063,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -8644,7 +8658,7 @@
      ],
      [
       "index.html",
-      3760
+      3578
      ],
      [
       "annex.json",
@@ -8892,10 +8906,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 34430,
-    "ownGzip": 12957,
+    "own": 34246,
+    "ownGzip": 12934,
     "sharedExtra": 14200,
-    "total": 48630,
+    "total": 48446,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -8906,7 +8920,7 @@
      ],
      [
       "index.html",
-      3590
+      3406
      ],
      [
       "annex.json",
@@ -9037,8 +9051,8 @@
    "size": {
     "own": 633419,
     "ownGzip": 238764,
-    "sharedExtra": 422151,
-    "total": 1055570,
+    "sharedExtra": 383821,
+    "total": 1017240,
     "band": "recommended",
     "legacy": 0,
     "dev": 2855,
@@ -11480,10 +11494,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 29287,
-    "ownGzip": 10334,
+    "own": 29152,
+    "ownGzip": 10320,
     "sharedExtra": 13584,
-    "total": 42871,
+    "total": 42736,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -11494,7 +11508,7 @@
      ],
      [
       "index.html",
-      2827
+      2692
      ],
      [
       "annex.json",
@@ -11725,10 +11739,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 34753,
-    "ownGzip": 11839,
+    "own": 34616,
+    "ownGzip": 11822,
     "sharedExtra": 13584,
-    "total": 48337,
+    "total": 48200,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -11739,7 +11753,7 @@
      ],
      [
       "index.html",
-      3009
+      2872
      ],
      [
       "annex.json",
@@ -13044,10 +13058,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 37622,
-    "ownGzip": 13440,
+    "own": 37488,
+    "ownGzip": 13428,
     "sharedExtra": 13584,
-    "total": 51206,
+    "total": 51072,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -13058,7 +13072,7 @@
      ],
      [
       "index.html",
-      2752
+      2618
      ],
      [
       "annex.json",
@@ -14555,10 +14569,10 @@
    "webgpu": true,
    "typescript": false,
    "size": {
-    "own": 967262,
-    "ownGzip": 739494,
-    "sharedExtra": 21874,
-    "total": 989136,
+    "own": 912314,
+    "ownGzip": 724176,
+    "sharedExtra": 61177,
+    "total": 973491,
     "band": "recommended",
     "legacy": 0,
     "dev": 2644,
@@ -14568,16 +14582,16 @@
       634132
      ],
      [
-      "gas.js",
-      54967
-     ],
-     [
       "main.js",
-      46368
+      46373
      ],
      [
       "stages/4/gas.js",
       44464
+     ],
+     [
+      "stages/1/gas.js",
+      44163
      ]
     ]
    },
@@ -14597,6 +14611,7 @@
    "extensions": [],
    "shared": {
     "direct": [
+     "jet.js",
      "stim.css",
      "intro.css",
      "stim.js",
@@ -14616,6 +14631,7 @@
      "gl.js",
      "glyphs.js",
      "intro.js",
+     "jet.js",
      "mark.js",
      "menu/dial.js",
      "menu/icons/defs.js",
@@ -15115,10 +15131,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 40885,
-    "ownGzip": 13846,
+    "own": 40700,
+    "ownGzip": 13820,
     "sharedExtra": 41821,
-    "total": 82706,
+    "total": 82521,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -15129,7 +15145,7 @@
      ],
      [
       "index.html",
-      3611
+      3426
      ],
      [
       "annex.json",
@@ -16452,13 +16468,13 @@
    "webgpu": true,
    "typescript": true,
    "size": {
-    "own": 12527917,
-    "ownGzip": 12193593,
-    "sharedExtra": 375522,
-    "total": 12903439,
+    "own": 13969839,
+    "ownGzip": 13542248,
+    "sharedExtra": 142956,
+    "total": 14112795,
     "band": "over",
     "legacy": 0,
-    "dev": 16960,
+    "dev": 182377,
     "top": [
      [
       "maps/mars-colour.webp",
@@ -16497,6 +16513,7 @@
      "catalog/card.js",
      "devrows.js",
      "probecam.js",
+     "signal-tray.js",
      "catalog/article.js",
      "catalog/clock.js",
      "probecam-tsl.js",
@@ -16548,7 +16565,7 @@
      "module": "sky.js",
      "note": "copies Rayleigh or Mie sky maths",
      "file": "planetarium/src/main.ts",
-     "line": 156,
+     "line": 168,
      "code": "// Thin air on the other worlds: Rayleigh and Mie, one shell each.\nconst shells = makeAirShells(SUN);\nfor (const [id, s] of shells) globes[id].spin.add(s.mesh);"
     }
    ],
@@ -16576,17 +16593,17 @@
    "webgpu": true,
    "typescript": true,
    "size": {
-    "own": 805284,
-    "ownGzip": 485195,
-    "sharedExtra": 370666,
-    "total": 1175950,
+    "own": 825538,
+    "ownGzip": 491611,
+    "sharedExtra": 145827,
+    "total": 971365,
     "band": "recommended",
     "legacy": 0,
-    "dev": 0,
+    "dev": 80650,
     "top": [
      [
       "dist/main.js",
-      447583
+      466568
      ],
      [
       "photos/web-2.webp",
@@ -16672,9 +16689,9 @@
     {
      "module": "stim.js oklchLinear()",
      "note": "copies the sRGB to linear lin()",
-     "file": "deepfield/src/objects/beyond/hole.ts",
-     "line": 387,
-     "code": "const lin = toLinear(col);\nreturn vec4(vec3(acesInv(lin.x), acesInv(lin.y), acesInv(lin.z)).div(EXPO), U.fade);\n})();"
+     "file": "deepfield/src/drawings.ts",
+     "line": 59,
+     "code": "const lin = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 \nreturn lin.map(v => { v = Math.max(0, Math.min(1, v)); return f4(v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055); });\n}"
     },
     {
      "module": "precip.js / precipfield.js",
@@ -18349,10 +18366,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 30589,
-    "ownGzip": 11258,
+    "own": 30546,
+    "ownGzip": 11254,
     "sharedExtra": 14172,
-    "total": 44761,
+    "total": 44718,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -18363,7 +18380,7 @@
      ],
      [
       "index.html",
-      2748
+      2705
      ],
      [
       "annex.json",
@@ -19825,10 +19842,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 36755,
-    "ownGzip": 12189,
+    "own": 36623,
+    "ownGzip": 12175,
     "sharedExtra": 2097,
-    "total": 38852,
+    "total": 38720,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
@@ -19839,7 +19856,7 @@
      ],
      [
       "index.html",
-      3605
+      3473
      ],
      [
       "annex.json",
@@ -19934,10 +19951,10 @@
    "webgpu": true,
    "typescript": true,
    "size": {
-    "own": 3639157,
-    "ownGzip": 3204478,
+    "own": 3639232,
+    "ownGzip": 3204513,
     "sharedExtra": 27946,
-    "total": 3667103,
+    "total": 3667178,
     "band": "comfortable",
     "legacy": 0,
     "dev": 93914,
@@ -19952,7 +19969,7 @@
      ],
      [
       "dist/main.js",
-      185111
+      185186
      ],
      [
       "catalogue.js",
@@ -20605,17 +20622,17 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 192050,
-    "ownGzip": 61930,
-    "sharedExtra": 68291,
-    "total": 260341,
+    "own": 145985,
+    "ownGzip": 47523,
+    "sharedExtra": 110443,
+    "total": 256428,
     "band": "recommended",
     "legacy": 0,
-    "dev": 54552,
+    "dev": 26863,
     "top": [
      [
       "dist/main.js",
-      189510
+      143445
      ],
      [
       "index.html",
@@ -20646,8 +20663,14 @@
      "volnoise.js",
      "sky.js",
      "precipfield.js",
+     "crestspray.js",
+     "ocean.js",
+     "spray.js",
      "water.js",
+     "foamfluid.js",
      "weather.js",
+     "ocean-surface.js",
+     "ocean-recipe.js",
      "air.js"
     ],
     "modules": [
@@ -20657,9 +20680,11 @@
      "annex-lorem.js",
      "annex.js",
      "control-inspect.js",
+     "crestspray.js",
      "daytime.js",
      "favicon.js",
      "flare.js",
+     "foamfluid.js",
      "gl.js",
      "glyphs.js",
      "grade.js",
@@ -20670,6 +20695,9 @@
      "menu/icons/mount.js",
      "mobile.js",
      "motion.js",
+     "ocean-recipe.js",
+     "ocean-surface.js",
+     "ocean.js",
      "pagefoot.js",
      "precipfield.js",
      "series/shots.js",
@@ -20677,6 +20705,7 @@
      "signal-tray.js",
      "signal.js",
      "sky.js",
+     "spray.js",
      "stim.js",
      "ui-motion.js",
      "volnoise.js",
@@ -20687,15 +20716,7 @@
     "assets": [],
     "shell": true
    },
-   "handRolled": [
-    {
-     "module": "smoke.js / fire.js",
-     "note": "defines its own hg() phase",
-     "file": "flarestack/src/fx/spray.ts",
-     "line": 122,
-     "code": "float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5) * 0.0796; }\nfloat sh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat vn(vec2 p) {"
-    }
-   ],
+   "handRolled": [],
    "gaps": [
     "noise.js (GLSL noise)",
     "envmap (three.js room light)",
@@ -20747,19 +20768,6 @@
       "local": false,
       "dayAt": false,
       "photocell": true
-     }
-    },
-    {
-     "module": "sky",
-     "file": "flarestack/src/sea/sea.ts",
-     "line": 258,
-     "values": {
-      "hazeD": {
-       "expr": "uSFogD"
-      },
-      "hazeH": {
-       "expr": "uSFogH"
-      }
      }
     }
    ],
@@ -23386,8 +23394,8 @@
    "size": {
     "own": 104848,
     "ownGzip": 29511,
-    "sharedExtra": 37661,
-    "total": 142509,
+    "sharedExtra": 11658,
+    "total": 116506,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,

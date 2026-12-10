@@ -1,5 +1,5 @@
-// Flare Stack's sea recipe: the actual JONSWAP systems and cascades.
-// Shared so FX Lab uses the same sea definition Flare Stack uses (stimming-r3wj).
+// The sea recipe: the JONSWAP systems, cascades and the weather mapping for the surface uniforms.
+// Flare stack is the reference. Shared so FX lab runs the same recipe (stimming-r3wj).
 import { oceanSystem, oceanDensity, oceanFill, oceanDraws } from './ocean.js';
 import type { WaveSystem, OceanCascade } from './ocean.js';
 
@@ -12,7 +12,7 @@ export type System = WaveSystem;
 // Each cascade tiles a square of sea and owns one wavelength band.
 export const M = 128, BITS = 7;
 // Each size divides the long tile, so the foam map tiles with all three.
-export const FLARE_CASCADES: OceanCascade[] = [
+export const SEA_CASCADES: OceanCascade[] = [
   { size: 1320, kMin: 0, kMax: lam(45) },
   { size: 220, kMin: lam(45), kMax: lam(7) },
   { size: 44, kMin: lam(7), kMax: Infinity },
@@ -20,7 +20,7 @@ export const FLARE_CASCADES: OceanCascade[] = [
 export type Cascade = OceanCascade;
 // The water spike adds a ripple tile, for waves from 1.2 m down to 0.15 m.
 export const SPIKE_CASCADES: Cascade[] = [
-  FLARE_CASCADES[0], FLARE_CASCADES[1],
+  SEA_CASCADES[0], SEA_CASCADES[1],
   { size: 44, kMin: lam(7), kMax: lam(1.2) },
   { size: 8.8, kMin: lam(1.2), kMax: Infinity },
 ];
@@ -42,7 +42,7 @@ export const DRAWS = oceanDraws(SPIKE_CASCADES.length);
 // Fills one cascade's start amplitudes h0(k): RG per texel, texel = mode index.
 // ci picks the random draws. cut is the short-wave limit in metres per radian.
 // Returns the cascade's slope variance, both axes together.
-export function fillH0(out: Float32Array, ci: number, systems: System[], c: Cascade = FLARE_CASCADES[ci], cut = 0.08) {
+export function fillH0(out: Float32Array, ci: number, systems: System[], c: Cascade = SEA_CASCADES[ci], cut = 0.08) {
   return oceanFill(out, DRAWS[ci], systems, c, cut);
 }
 
@@ -58,7 +58,7 @@ export function codeRed(weather: number) {
 
 // The Flare Stack weather mapping for the sea surface uniforms.
 // calm is wf.wind/w0.wind (1 with no fog). waves/foam/clear are TUNE gains (default 1/1/0).
-export function flareSeaState(weather: number, opts: { calm?: number; waves?: number; foam?: number; clear?: number; swellRatio?: number; chopRatio?: number } = {}) {
+export function seaState(weather: number, opts: { calm?: number; waves?: number; foam?: number; clear?: number; swellRatio?: number; chopRatio?: number } = {}) {
   const calm = opts.calm ?? 1;
   const waves = opts.waves ?? 1;
   const foamGain = opts.foam ?? 1;

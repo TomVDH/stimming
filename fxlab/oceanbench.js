@@ -1,16 +1,14 @@
-// FX lab's Ocean card: the exact Flare Stack sea surface, on its own three.js canvas.
-// The FFT engine and the surface shader bundle/recipe are shared; the rig-only foam
-// fluid, rogue-wave scheduling and flame/bolt lighting stay out (neutral inputs).
+// FX lab's Ocean card: Flare stack's sea, composed by shared/seascape.ts, on its own three.js canvas.
+// This file is the card's glue only: the lab's palette, an orbit camera, and four posts that stand
+// in for a rig. The composition (FFT, surface, sky, foam fluid, spindrift) is the seascape bundle's.
 // The card draws on change; Play runs the sea, and only while the card is open.
 import * as THREE from 'three';
-import { createOcean } from '../shared/ocean.js';
-import { createSeaSurface } from '../shared/ocean-surface.js';
-import { FLARE_CASCADES, flareSeaState } from '../shared/ocean-flare.js';
-import { makeFlareSkyUniforms, SKYFN } from '../shared/flare-sky.js';
+import { createSeascape } from '../shared/seascape.js';
+import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { skyAt } from '../shared/sky.js';
 
 // The sky reflection the sea reads: Flare Stack's skyColor() with a still day palette.
-function applySky(skyU, weather, fog) {
+function applySky(skyU) {
   const s = skyAt(14); // a clear afternoon, same palette source Flare Stack uses
   const v = (c) => new THREE.Vector3(c[0], c[1], c[2]);
   skyU.uSSun.value.copy(v(s.sun)).normalize();
@@ -23,7 +21,6 @@ function applySky(skyU, weather, fog) {
   skyU.uSHor.value.copy(v(s.band));
   skyU.uSStars.value = 0;
   skyU.uSLight.value = 1;
-  skyU.uSCover.value = (0.55 + 0.45 * weather) * (1 - fog);
   skyU.uSFogD.value = 0;
   skyU.uSFogH.value = 200;
   // No rig flames, bolt or blast in the lab.
@@ -49,64 +46,72 @@ function applySeaLook(u, skyU) {
   u.uFogFar.value = 15000;
 }
 
-export function oceanBench(after) {
+
+// The test rig: four legs and a deck at the origin, in metres. The fluid breaks white round the legs.
+const LEGS = [[-24, -17], [24, -17], [24, 17], [-24, 17]], LEG_R = 3.6;
+const TARGET = new THREE.Vector3(0, 8, 0);
+
+/**
+ * Builds the Ocean card on a new canvas, placed after the bench canvas.
+ * @param {HTMLElement} after
+ * @param {{ onView?: (v: { yaw: number, pitch: number, dist: number }) => void }} [hooks]
+ */
+export function oceanBench(after, { onView } = {}) {
   const canvas = document.createElement('canvas');
   canvas.id = 'oceanCanvas';
   canvas.tabIndex = 0;
-  canvas.setAttribute('aria-label', 'Ocean');
+  canvas.setAttribute('aria-label', 'Ocean: drag to turn the view, wheel to move in and out, double click to reset');
   after.after(canvas);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x7a93ad);
-
   const camera = new THREE.PerspectiveCamera(42, 1, 1, 12000);
-  camera.position.set(0, 26, 95);
-  camera.lookAt(0, 0, -180);
 
-  const skyU = makeFlareSkyUniforms();
-  // fluidL=1 makes the rig-foam square tiny and off-view; the lab has no foam fluid.
-  const surface = createSeaSurface(skyU, SKYFN, [FLARE_CASCADES[0].size, FLARE_CASCADES[1].size, FLARE_CASCADES[2].size], 1);
-  const mesh = surface.mesh;
-  const u = surface.uniforms;
-  scene.add(mesh);
+  const sea = createSeascape(renderer, {
+    look: (u, skyU, s, t) => { applySky(skyU); applySeaLook(u, skyU); skyU.uST.value = t * 0.25; },
+    legs: { xz: LEGS, r: LEG_R },
+  });
+  scene.add(sea.group);
 
-  // A 1x1 empty fluid texture: the rig foam fluid has no place in the lab.
-  const empty = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat);
-  empty.needsUpdate = true;
-  u.uFluid.value = empty;
+  // Four plain posts and a deck stand in for the rig: the geometry the water breaks on.
+  const rig = new THREE.Group();
+  const steel = new THREE.MeshBasicMaterial({ color: 0x23282c });
+  const posts = LEGS.map(([x, z]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 34, 20), steel);
+    leg.position.set(x, 5, z);
+    leg.scale.set(LEG_R, 1, LEG_R);
+    rig.add(leg);
+    return leg;
+  });
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(54, 3, 41), steel);
+  deck.position.set(0, 23.5, 0);
+  rig.add(deck);
+  rig.visible = false;
+  scene.add(rig);
 
-  const ocean = createOcean(THREE, renderer, { cascades: FLARE_CASCADES });
-
-  // Default: a fresh breeze, the same recipe Flare Stack uses.
-  let weatherK = 0.35, foamGain = 1, speed = 1, dirty = true;
-  let t = 0, last = 0, raf = 0, running = false, on = false;
-  const clock = new THREE.Clock();
-
-  function applyState() {
-    const s = flareSeaState(weatherK, { foam: foamGain });
-    for (let i = 0; i < FLARE_CASCADES.length; i++) ocean.fill(i, s.systems);
-    u.uC0.value = ocean.out(0);
-    u.uC1.value = ocean.out(1);
-    u.uC2.value = ocean.out(2);
-    u.uFoamMap.value = ocean.foam();
-    u.uChopK.value = s.chopK;
-    u.uHero.value = s.hero;
-    u.uFft.value = s.fft;
-    u.uHs.value = s.hs;
-    u.uBreak.value = s.break;
-    u.uFoam.value = s.foam;
-    u.uRed.value = s.red;
-    u.uRogue.value.set(0, 0, 1, 0); // no rogue wave in the lab
-    applySky(skyU, weatherK, 0);
-    applySeaLook(u, skyU);
-    skyU.uSCover.value = s.cover;
-    // One still transform gives the card a shaped surface.
-    ocean.run(0, 1 / 60, s.chop, s.foamLife);
-    u.uChop.value = s.chop;
+  // The view: yaw round the rig in degrees, pitch above the water, distance in metres.
+  const view = { yaw: 0, pitch: 10, dist: 180 };
+  const VIEW0 = { ...view };
+  function aim() {
+    const yaw = view.yaw * Math.PI / 180, pitch = view.pitch * Math.PI / 180;
+    camera.position.set(
+      TARGET.x + view.dist * Math.cos(pitch) * Math.sin(yaw),
+      TARGET.y + view.dist * Math.sin(pitch),
+      TARGET.z + view.dist * Math.cos(pitch) * Math.cos(yaw));
+    camera.lookAt(TARGET);
   }
+  aim();
+  const clampView = () => {
+    view.yaw = ((view.yaw + 180) % 360 + 360) % 360 - 180;
+    view.pitch = Math.min(80, Math.max(2, view.pitch));
+    view.dist = Math.min(900, Math.max(30, view.dist));
+  };
+  const tell = () => onView?.({ yaw: Math.round(view.yaw), pitch: Math.round(view.pitch), dist: Math.round(view.dist / 5) * 5 });
+
+  let speed = 1, on = false, running = false, raf = 0, last = 0, drag = null;
+  const lastFoam = {};
 
   function place() {
     const w = Math.max(1, Math.round(canvas.clientWidth * devicePixelRatio));
@@ -116,55 +121,75 @@ export function oceanBench(after) {
     camera.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
     camera.updateProjectionMatrix();
   }
-
   function draw() {
     place();
-    applySky(skyU, weatherK, 0);
-    skyU.uST.value = t * 0.25;
+    aim();
     renderer.render(scene, camera);
   }
-
   function frame(now) {
     if (!running) { raf = 0; return; }
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    t += dt * speed;
-    const s = flareSeaState(weatherK, { foam: foamGain });
-    u.uTime.value = t;
-    ocean.run(t, dt * speed, s.chop, s.foamLife);
-    u.uFoamMap.value = ocean.foam();
-    u.uChop.value = s.chop;
     place();
-    applySky(skyU, weatherK, 0);
-    skyU.uST.value = t * 0.25;
+    aim();
+    sea.step(dt * speed, camera);
     renderer.render(scene, camera);
   }
-
   function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
 
-  applyState();
-  clock.getDelta(); // prime
+  // Drag turns the view, the wheel moves in and out, a double click resets it.
+  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    view.yaw -= (e.clientX - drag.x) * 0.4;
+    view.pitch += (e.clientY - drag.y) * 0.3;
+    drag = { x: e.clientX, y: e.clientY };
+    clampView(); tell();
+    if (!running) draw();
+  });
+  const release = () => { drag = null; };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('lostpointercapture', release);
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    view.dist *= Math.exp(e.deltaY * 0.001);
+    clampView(); tell();
+    if (!running) draw();
+  }, { passive: false });
+  canvas.addEventListener('dblclick', () => { Object.assign(view, VIEW0); tell(); if (!running) draw(); });
 
   return {
     canvas,
     // The host's name for it: it sizes the canvas to the view and draws one frame.
     size() { place(); draw(); },
-    resize() { place(); draw(); },
     get playing() { return running; },
     set(v) {
-      if (v.weather != null) weatherK = v.weather;
-      if (v.foam != null) foamGain = v.foam;
       if (v.speed != null) speed = v.speed;
-      applyState();
+      if (v.yaw != null) view.yaw = v.yaw;
+      if (v.pitch != null) view.pitch = v.pitch;
+      if (v.dist != null) view.dist = v.dist;
+      clampView();
+      sea.set({ weather: v.weather, foam: v.foam });
+      sea.layers({ legs: v.legs != null ? v.legs > 0.5 : undefined, spray: v.spray != null ? v.spray > 0.5 : undefined });
+      rig.visible = v.legs > 0.5;
+      // The fluid's settings: only what changed, so a slider drag does not rebuild it.
+      const f = {
+        size: FOAM_SIZES[v.domain], cells: FOAM_CELLS[v.grid], jacobi: v.jacobi, eps: v.eps, life: v.life, drift: v.drift, legR: v.legR,
+      };
+      const changed = {};
+      for (const [k, x] of Object.entries(f)) if (x != null && x !== lastFoam[k]) changed[k] = lastFoam[k] = x;
+      if (Object.keys(changed).length) {
+        sea.foamSettings(changed);
+        if (changed.legR != null) for (const p of posts) p.scale.set(changed.legR, 1, changed.legR);
+      }
       draw();
-      dirty = false;
     },
     show(v) {
       on = v;
       canvas.style.display = v ? 'block' : 'none';
-      if (!v) stop();
-      else if (dirty) { applyState(); draw(); dirty = false; }
+      if (!v) stop(); else draw();
     },
     play(v) {
       if (v && on) { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }

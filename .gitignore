@@ -58,9 +58,13 @@ __pycache__/
 /shared/flarelens.js
 /shared/clouddeck.js
 /shared/ocean.js
-/shared/ocean-flare.js
-/shared/flare-sky.js
+/shared/ocean-recipe.js
+/shared/ocean-sky.js
 /shared/ocean-surface.js
+/shared/foamfluid.js
+/shared/spray.js
+/shared/crestspray.js
+/shared/seascape.js
 /shared/three-post.js
 /shared/probecam.js
 /shared/probecam-tsl.js
