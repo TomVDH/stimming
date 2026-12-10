@@ -1,10 +1,98 @@
-// The standard stage, one builder (stimming-cr34): a street corner at dusk.
-// Ground, a wall, a lamp post, a sky. Standard materials and lights only, in linear light.
+// The standard stage, one builder (stimming-cr34, build-out stimming-qteo): a street corner at dusk.
+// Street, pavement, buildings and materials; the distance, props and lighting come in later beans.
+// Standard materials and lights only, in linear light. Everything is procedural: no asset files.
 // It takes three's namespace as an argument, so one builder serves three 0.170 and 0.186.1, WebGL and WebGPU alike.
 //
 //   const st = buildStage(THREE);
 //   scene.add(st.group); scene.background = st.background;
 //   camera.position.copy(st.eye); camera.lookAt(st.target);
+
+// A seeded draw, so every path and every fxHash run builds the same street.
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * A facade, drawn once onto two canvases: the wall colour, and only the lit windows for emissive.
+ * Brick or plaster, a window grid with frames, some windows lit warm; a shopfront row on request.
+ * @param {typeof import('three')} THREE
+ */
+function facade(THREE, { w, h, brick, base, seed, shop = false }) {
+  const rand = rng(seed);
+  const px = 96; // pixels per metre horizontally; the facade stays crisp up close.
+  const W = Math.min(1024, Math.round(w * px)), H = Math.min(1024, Math.round(h * px));
+  const wall = document.createElement('canvas'); wall.width = W; wall.height = H;
+  const glow = document.createElement('canvas'); glow.width = W; glow.height = H;
+  const c = wall.getContext('2d'), e = glow.getContext('2d');
+  c.fillStyle = base; c.fillRect(0, 0, W, H);
+  e.fillStyle = '#000'; e.fillRect(0, 0, W, H);
+  const mx = W / w, my = H / h; // metres to pixels, per axis
+  if (brick) {
+    // Running bond, two tones per course, with a little per-brick drift.
+    const bh = 0.075 * my, bw = 0.225 * mx;
+    for (let row = 0; row * bh < H; row++) {
+      for (let col = -1; col * bw < W; col++) {
+        const x = col * bw + (row % 2 ? bw / 2 : 0), y = row * bh;
+        c.fillStyle = `rgba(0,0,0,${0.05 + rand() * 0.12})`;
+        c.fillRect(x + 1, y + 1, bw - 2, bh - 2);
+        c.fillStyle = `rgba(255,255,255,${rand() * 0.05})`;
+        c.fillRect(x + 1, y + 1, bw - 2, 2);
+      }
+    }
+  } else {
+    // Plaster: broad tonal patches, and a base course at the foot.
+    for (let i = 0; i < 90; i++) {
+      c.fillStyle = `rgba(${rand() > 0.5 ? '255,255,255' : '0,0,0'},${0.02 + rand() * 0.04})`;
+      c.fillRect(rand() * W, rand() * H, (0.3 + rand()) * mx, (0.3 + rand()) * my);
+    }
+    c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(0, H - 0.6 * my, W, 0.6 * my);
+  }
+  // The window grid. The ground floor is taller; a shopfront gets wide panes and a sign band.
+  const floors = Math.max(2, Math.round((h - 1.2) / 3)), cols = Math.max(2, Math.round(w / 2.4));
+  const cw = w / cols, fh = (h - (shop ? 3.4 : 1.2)) / (floors - (shop ? 1 : 0));
+  for (let f = 0; f < floors; f++) {
+    for (let k = 0; k < cols; k++) {
+      const ground = shop && f === 0;
+      const ww = (ground ? cw * 0.74 : 1.1) * mx, wh = (ground ? 2.5 : 1.5) * my;
+      const x = k * cw * mx + (cw * mx - ww) / 2;
+      const y = H - (shop && f === 0 ? 3.1 : 1.2 + f * fh) * my - wh;
+      const lit = rand() < (ground ? 0.85 : 0.32);
+      // Frame and sill.
+      c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(x - 0.06 * mx, y - 0.06 * my, ww + 0.12 * mx, wh + 0.12 * my);
+      c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(x - 0.08 * mx, y + wh + 0.06 * my, ww + 0.16 * mx, 0.09 * my);
+      // Glass: dark blue-grey, or a warm room. A mullion splits the pane.
+      const warm = 0.75 + rand() * 0.25;
+      const room = `rgb(${Math.round(255 * warm)},${Math.round(176 * warm)},${Math.round(106 * warm)})`;
+      c.fillStyle = lit ? room : '#141a26';
+      c.fillRect(x, y, ww, wh);
+      c.fillStyle = lit ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.5)';
+      c.fillRect(x + ww / 2 - 0.025 * mx, y, 0.05 * mx, wh);
+      c.fillRect(x, y + wh * 0.45, ww, 0.05 * my);
+      if (!lit) { c.fillStyle = 'rgba(255,255,255,0.06)'; c.fillRect(x, y, ww, wh * 0.3); }
+      if (lit) {
+        e.fillStyle = room; e.fillRect(x, y, ww, wh);
+        e.fillStyle = 'rgba(0,0,0,0.35)';
+        e.fillRect(x + ww / 2 - 0.025 * mx, y, 0.05 * mx, wh);
+        e.fillRect(x, y + wh * 0.45, ww, 0.05 * my);
+        // A curtain or a room's back wall, so the panes differ.
+        if (rand() < 0.5) { e.fillStyle = 'rgba(0,0,0,0.45)'; e.fillRect(x, y, ww * (0.2 + rand() * 0.3), wh); }
+      }
+    }
+  }
+  if (shop) {
+    c.fillStyle = '#1c1d22'; c.fillRect(0, H - 3.6 * my, W, 0.5 * my);
+    e.fillStyle = '#2a2118'; e.fillRect(0, H - 3.6 * my, W, 0.5 * my);
+  }
+  const map = new THREE.CanvasTexture(wall), emissiveMap = new THREE.CanvasTexture(glow);
+  for (const t of [map, emissiveMap]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
+  return { map, emissiveMap };
+}
 
 /**
  * @param {typeof import('three')} THREE
@@ -12,18 +100,69 @@
 export function buildStage(THREE) {
   const group = new THREE.Group();
   const std = (color, roughness, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, ...extra });
-  // Wet asphalt: dark and a little glossy.
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), std(0x2a2a2e, 0.55));
+  const box = (w, h, d, mat, x, y, z, ry = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); m.rotation.y = ry; group.add(m); return m;
+  };
+
+  // Asphalt: dark, a little glossy, with a fine grain repeated over the ground.
+  const grain = document.createElement('canvas'); grain.width = grain.height = 128;
+  const g = grain.getContext('2d'), randG = rng(31);
+  g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 4200; i++) {
+    const v = Math.round(96 + randG() * 64);
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    g.fillRect(Math.floor(randG() * 128), Math.floor(randG() * 128), 1, 1);
+  }
+  const asphaltMap = new THREE.CanvasTexture(grain);
+  asphaltMap.wrapS = asphaltMap.wrapT = THREE.RepeatWrapping;
+  asphaltMap.repeat.set(48, 48); asphaltMap.colorSpace = THREE.SRGBColorSpace;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), std(0x2b2b30, 0.55, { map: asphaltMap }));
   ground.rotation.x = -Math.PI / 2;
   group.add(ground);
-  // A plaster wall along the back, with a kerb at its foot.
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(24, 8, 0.6), std(0xb9a98f, 0.9));
-  wall.position.set(0, 4, -6);
-  group.add(wall);
-  const kerb = new THREE.Mesh(new THREE.BoxGeometry(24, 0.18, 1.2), std(0x6b6b6b, 0.8));
-  kerb.position.set(0, 0.09, -4.9);
-  group.add(kerb);
-  // A lamp post and its head; the bulb is the light's visible source.
+
+  // The street runs east-west (8 m wide); the pavement and kerb rise 0.14 m on the building side.
+  const pavement = std(0x777770, 0.9);
+  box(38, 0.14, 2, pavement, -1, 0.07, -3);
+  box(0.12, 0.16, 2, std(0x8a8a80, 0.85), -20, 0.08, -3); // the kerb's end stone
+  box(2, 0.14, 16, pavement, 13, 0.07, 4); // the side street's pavement, round the corner
+  // Centre-line dashes, and a stop line at the corner.
+  const paint = std(0xb9b9a6, 0.8);
+  for (let x = -18; x < 10; x += 3) box(1.5, 0.006, 0.09, paint, x, 0.004, 2);
+  box(0.35, 0.006, 3.4, paint, 10.6, 0.004, 0.2);
+  // A crossing at the corner.
+  for (let i = 0; i < 6; i++) box(0.5, 0.006, 3.2, paint, 12 + 0.0, 0.004, -1.4 + i * 0.9);
+
+  // Buildings: a back row and a side row round the corner. Each facade is one canvas texture;
+  // the side and back walls are plain, and a parapet caps the silhouette.
+  const parapet = std(0x3a3a40, 0.85);
+  const buildings = [
+    // [x, width, height, brick?, base colour, shopfront?]
+    [-16, 7, 9, true, '#6e4a3a', false],
+    [-8.5, 7, 12, false, '#a89a84', false],
+    [-1, 7, 7.5, true, '#5c4038', false],
+    [6.5, 7, 10, false, '#8f8578', true],
+  ];
+  buildings.forEach(([x, w, h, brick, base, shop], i) => {
+    const tex = facade(THREE, { w, h, brick, base, seed: 100 + i * 17, shop });
+    const front = new THREE.MeshStandardMaterial({ ...tex, roughness: 0.85, emissive: new THREE.Color(0xffb36a), emissiveIntensity: 1.4 });
+    const side = std(new THREE.Color(base).multiplyScalar(0.85).getHex(), 0.9);
+    // BoxGeometry's material order: +x, -x, +y, -y, +z (the street), -z.
+    box(w, h, 8, [side, side, parapet, side, front, side], x, h / 2, -8);
+    box(w + 0.25, 0.3, 8.25, parapet, x, h + 0.15, -8);
+  });
+  // The side street: two facades facing west, at x = 14.
+  const side1 = facade(THREE, { w: 9, h: 8, brick: true, base: '#66504a', seed: 201, shop: true });
+  const side1Mat = new THREE.MeshStandardMaterial({ ...side1, roughness: 0.85, emissive: new THREE.Color(0xffb36a), emissiveIntensity: 1.4 });
+  const sidePlain = std(0x4f3e3a, 0.9);
+  box(8, 8, 9, [sidePlain, side1Mat, parapet, sidePlain, sidePlain, sidePlain], 18, 4, -0.5);
+  box(8.25, 0.3, 9.25, parapet, 18, 8.15, -0.5);
+  const side2 = facade(THREE, { w: 7, h: 11, brick: false, base: '#7d7a70', seed: 233 });
+  const side2Mat = new THREE.MeshStandardMaterial({ ...side2, roughness: 0.85, emissive: new THREE.Color(0xffb36a), emissiveIntensity: 1.4 });
+  box(8, 11, 7, [sidePlain, side2Mat, parapet, sidePlain, sidePlain, sidePlain], 18, 5.5, 10.5);
+  box(8.25, 0.3, 7.25, parapet, 18, 11.15, 10.5);
+
+  // A lamp post and its head on the pavement; the bulb is the light's visible source.
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.6, 12), std(0x151517, 0.5));
   post.position.set(2.6, 2.3, -3.2);
   group.add(post);
