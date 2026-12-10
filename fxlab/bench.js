@@ -18,6 +18,8 @@ import { BOKEH } from '../shared/bokeh.js';
 import { VOL_NOISE } from '../shared/volnoise.js';
 import { GOBO, goboSun, growLeaves, goboWind, goboRenderer } from '../shared/gobo.js';
 import { SKY } from '../shared/sky.js';
+import { AIR } from '../shared/air.js';
+import { ATMOSPHERE, atmosphereFor } from '../shared/atmosphere.js';
 import { weather } from '../shared/weather.js';
 import { FILM, FILM_RANGE } from '../shared/film.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
@@ -97,7 +99,15 @@ export const BENCH = {
     ['spread', 'Blur levels', 1, 6, 1, 5],
     ['strength', 'Blur strength', 0, 1, 0.01, 0.35],
   ] },
-  daytime: { name: 'Daytime', file: 'daytime.js', knobs: bare('daytime') },
+  // The sky is shared/atmosphere.js (Rayleigh, Mie and ozone single scatter on air.js), baked small on each hour change;
+  // Classic is the card's first gradient sky. Clouds are the Clouds card's deck march, over the sky.
+  daytime: { name: 'Daytime', file: 'daytime.js', names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'] },
+    rehide: ['sky', 'clouds'],
+    hide: (k, v) => (v.sky === 1 && (k === 'haze' || k === 'clouds' || k === 'cover')) || (k === 'cover' && !v.clouds),
+    groups: [['Time', 'hour'], ['Sky', 'sky'], ['Clouds', 'clouds']],
+    tips: { sky: 'Scattering lights the air by physics: Rayleigh, Mie and ozone (atmosphere.js). Classic is the first gradient sky.', haze: 'How far the horizon haze reaches over the ground. Scattering only.', clouds: 'A cloud deck over the sky, the Clouds card\'s march. Scattering only.', cover: 'How much of the sky the deck covers.' },
+    knobs: [...bare('daytime'),
+      ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cover', 0, 1, 0.01, 0.5]] },
   // A deck in km, as in East Van Alley; the lobes run a lab copy of clPhase().
   clouds: { name: 'Clouds', file: 'clouds.js', half: true, knobs: [
     ['cHour', 'Hour', 4, 21, 0.01, 6.7], ['yaw', 'Look', -1.5, 1.5, 0.01, 0],
@@ -369,6 +379,21 @@ export const BENCH = {
     ] },
 };
 
+// The sky bake: atSky() over the whole dome into a small target, azimuth across and elevation up (finer at the horizon).
+// It runs only when the hour moves. The scene reads it back through skyBake().
+const SKY_BAKE_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform vec3 uSun, uMoon;
+uniform float uSunE, uMoonE, uEye;
+${AIR}
+${ATMOSPHERE}
+void main() {
+  float az = (vUv.x - 0.5) * 6.2831853, v = vUv.y * 2.0 - 1.0, el = sign(v) * v * v * 1.5707963;
+  vec3 d = vec3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)), T;
+  o = vec4(atSky(d, uEye, uSun, uSunE, uMoon, uMoonE, T), 1.0);
+}`;
+
 const SCENE_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
@@ -378,6 +403,10 @@ uniform float uStars, uSunUp, uMoonUp;
 uniform float uLamp[6];
 uniform int uMode;
 uniform vec2 uTorch;
+// The Daytime card's scattering sky: the baked dome, its exposure, the haze, the camera's turn, the cloud deck.
+uniform sampler2D uSkyT;
+uniform float uSkyMode, uSkyK, uHazeK, uYawD, uCloudOn;
+${SKY}
 // The volume noise card: slice, tiles, channel (0 all three).
 uniform vec3 uNs;
 ${VOL_NOISE}
@@ -415,18 +444,9 @@ float clDensity(vec3 p) {
 ${CLOUDS}
 ${CLOUD_FIELD_SHAFTS}
 float labPhase(float mu) { return mix(clHg(mu, uLob.x), clHg(mu, uLob.y), uLob.z); }
-// The cloud scene: sky, a sunlit deck marched in 12 steps, shafts from clShaftsField().
-vec3 cloudScene(float asp) {
-  float az = atan(uSunD.x, -uSunD.z) + uYaw;
-  vec3 fw = normalize(vec3(sin(az), 0.2, -cos(az))), rt = normalize(cross(fw, vec3(0, 1, 0))), up = cross(rt, fw);
-  vec2 q = (vUv - 0.5) * 2.0 * vec2(asp, 1.0);
-  vec3 rd = normalize(fw + (q.x * rt + q.y * up) * 0.75);
-  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  float t = clamp(rd.y, 0.0, 1.0), mu = dot(rd, uSunD);
-  vec3 c = mix(uBand, uMid, smoothstep(0.0, 0.15, t));
-  c = mix(c, uZen, smoothstep(0.1, 0.7, t));
-  c += uKey * uSunUp * (40.0 * smoothstep(0.9996, 0.9998, mu) + 0.3 * pow(max(mu, 0.0), 48.0));
-  if (rd.y < 0.0) c = vec3(0.07, 0.08, 0.06) * (uKey * max(uSunD.y, 0.0) * 3.0 + uAmb * 3.0);
+// The Clouds card's deck, marched along rd and laid over c.
+vec3 cloudMarch(vec3 c, vec3 rd, float jit) {
+  float mu = dot(rd, uSunD);
   if (rd.y > 0.02) {
     float t0 = uBase / rd.y, t1 = min(uTop / rd.y, 30.0), ds = (t1 - t0) / 12.0, T = 1.0;
     vec3 L = vec3(0.0);
@@ -446,6 +466,21 @@ vec3 cloudScene(float asp) {
     float fade = exp(-t0 / 14.0);
     c = mix(c, c * T + L, fade);
   }
+  return c;
+}
+// The cloud scene: sky, a sunlit deck marched in 12 steps, shafts from clShaftsField().
+vec3 cloudScene(float asp) {
+  float az = atan(uSunD.x, -uSunD.z) + uYaw;
+  vec3 fw = normalize(vec3(sin(az), 0.2, -cos(az))), rt = normalize(cross(fw, vec3(0, 1, 0))), up = cross(rt, fw);
+  vec2 q = (vUv - 0.5) * 2.0 * vec2(asp, 1.0);
+  vec3 rd = normalize(fw + (q.x * rt + q.y * up) * 0.75);
+  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float t = clamp(rd.y, 0.0, 1.0), mu = dot(rd, uSunD);
+  vec3 c = mix(uBand, uMid, smoothstep(0.0, 0.15, t));
+  c = mix(c, uZen, smoothstep(0.1, 0.7, t));
+  c += uKey * uSunUp * (40.0 * smoothstep(0.9996, 0.9998, mu) + 0.3 * pow(max(mu, 0.0), 48.0));
+  if (rd.y < 0.0) c = vec3(0.07, 0.08, 0.06) * (uKey * max(uSunD.y, 0.0) * 3.0 + uAmb * 3.0);
+  c = cloudMarch(c, rd, jit);
   if (uK > 0.001) {
     vec2 sh = clShaftsField(vec3(0.0), rd, 20.0, uBase, uTop, uSunD, uExt, uReach, jit);
     c = clShaftLook(c, rd, vec2(sh.x, sh.y * 1000.0), uSunD, uGlowC, uK);
@@ -536,12 +571,39 @@ vec3 pfScene(vec2 p, float asp) {
 float disc(vec2 p, vec2 c, float r) { return smoothstep(r, r * 0.6, length(p - c)); }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 // The daytime scene: sky, sun, moon, stars, a lit field and six street lamps.
+// The scattering sky's camera: DS is the tangent per frame height; it turns toward the sun by uYawD.
+const float DS = 2.2;
+vec3 dayDir(vec2 uv, float asp) {
+  vec3 f = vec3(sin(uYawD), 0.0, -cos(uYawD)), r = vec3(cos(uYawD), 0.0, sin(uYawD));
+  return normalize(f + r * (uv.x - 0.5) * asp * DS + vec3(0.0, 1.0, 0.0) * (uv.y - 0.38) * DS);
+}
+// Where a direction lands on the frame, in p units; z is 1 in front of the eye.
+vec3 dayProj(vec3 w, float asp) {
+  vec3 f = vec3(sin(uYawD), 0.0, -cos(uYawD)), r = vec3(cos(uYawD), 0.0, sin(uYawD));
+  float z = dot(w, f);
+  if (z < 0.05) return vec3(-9.0, -9.0, 0.0);
+  return vec3(asp * 0.5 + dot(w, r) / z / DS, 0.38 + w.y / z / DS, 1.0);
+}
+vec3 skyBake(vec3 d) {
+  float el = asin(clamp(d.y, -1.0, 1.0)), az = atan(d.x, -d.z);
+  float v = 0.5 + 0.5 * sign(el) * sqrt(abs(el) / 1.5707963);
+  return texture(uSkyT, vec2(az / 6.2831853 + 0.5, v)).rgb * uSkyK;
+}
 vec3 dayScene(vec2 p, float asp) {
   const float HZ = 0.38;
-  vec2 sp = vec2(asp * (0.5 + 0.42 * uSunD.x), HZ + 0.55 * uSunD.y);
-  vec2 mp = vec2(asp * (0.5 + 0.42 * uMoonD.x), HZ + 0.55 * uMoonD.y);
+  bool scat = uSkyMode < 0.5;
+  vec3 sp3 = dayProj(uSunD, asp), mp3 = dayProj(uMoonD, asp);
+  vec2 sp = scat ? sp3.xy : vec2(asp * (0.5 + 0.42 * uSunD.x), HZ + 0.55 * uSunD.y);
+  vec2 mp = scat ? mp3.xy : vec2(asp * (0.5 + 0.42 * uMoonD.x), HZ + 0.55 * uMoonD.y);
   vec3 c;
-  if (vUv.y > HZ) {
+  if (vUv.y > HZ && scat) {
+    vec3 d = dayDir(vUv, asp);
+    c = skyBake(d);
+    c += vec3(0.9, 0.95, 1.0) * skStarField(d, 0.0) * uStars * 0.12 * smoothstep(0.0, 0.12, d.y);
+    c += uKey * 40.0 * uSunUp * disc(p, sp, 0.022) * sp3.z;
+    c += vec3(0.75, 0.8, 0.9) * 0.9 * uMoonUp * disc(p, mp, 0.016) * mp3.z;
+    if (uCloudOn > 0.5) c = cloudMarch(c, d, fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))));
+  } else if (vUv.y > HZ) {
     float t = (vUv.y - HZ) / (1.0 - HZ);
     c = mix(uBand, uMid, smoothstep(0.0, 0.3, t));
     c = mix(c, uZen, smoothstep(0.25, 1.0, t));
@@ -554,6 +616,11 @@ vec3 dayScene(vec2 p, float asp) {
   } else {
     vec3 alb = vec3(0.09, 0.11, 0.07);
     c = alb * (uKey * max(uSunD.y, 0.0) * 3.0 + uAmb * 3.0 + uKey * uMoonUp * max(uMoonD.y, 0.0) * 0.5);
+    // Haze thickens toward the horizon, in the colour of the sky there.
+    if (scat) {
+      vec3 hd = dayDir(vec2(vUv.x, HZ), asp);
+      c = mix(c, skyBake(normalize(vec3(hd.x, 0.02, hd.z))), clamp(exp(-(HZ - vUv.y) * uHazeK * 14.0), 0.0, 1.0));
+    }
   }
   for (int i = 0; i < 6; i++) {
     float x = 0.15 + 0.14 * float(i);
@@ -834,7 +901,7 @@ void main() {
  * @param {WebGL2RenderingContext} gl
  */
 export async function bench(gl) {
-  const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), gr: program(gl, TRI_VS, GR_FS), bkDown: program(gl, TRI_VS, BK_DOWN), bk: program(gl, TRI_VS, BK_FS), pf: program(gl, PF_VS, PF_FS), down: program(gl, TRI_VS, LAB_DOWN), up: program(gl, TRI_VS, LAB_UP), gobo: program(gl, TRI_VS, GOBO_FS), wx: program(gl, TRI_VS, WX_FS) });
+  const P = await linked(gl, { scene: program(gl, TRI_VS, SCENE_FS), final: program(gl, TRI_VS, FINAL_FS), gr: program(gl, TRI_VS, GR_FS), bkDown: program(gl, TRI_VS, BK_DOWN), bk: program(gl, TRI_VS, BK_FS), pf: program(gl, PF_VS, PF_FS), down: program(gl, TRI_VS, LAB_DOWN), up: program(gl, TRI_VS, LAB_UP), gobo: program(gl, TRI_VS, GOBO_FS), wx: program(gl, TRI_VS, WX_FS), skyBake: program(gl, TRI_VS, SKY_BAKE_FS) });
   // The Gobo card: Leaf shadows' tree, already swaying, as the toy starts it.
   let tree = growLeaves(7), wind = goboWind(tree), cover = 1;
   const gobo = await goboRenderer(gl, { tree });
@@ -871,7 +938,7 @@ export async function bench(gl) {
     return n > 1 ? labU[0] : labD[0];
   };
   /** @type {ReturnType<typeof target> | null} */
-  let sceneT = null, glassT = null;
+  let sceneT = null, glassT = null, skyT = null, skyHour = NaN;
   /** @type {ReturnType<typeof target>[]} Train Ride's bokeh steps: a quarter, an eighth, a half. */
   let bkT = [];
   // Each call's wire memory: eased and integrated state, and the last clock.
@@ -894,8 +961,33 @@ export async function bench(gl) {
       const k = BENCH[id].half ? 0.5 : 1, sw = Math.max(1, Math.round(W * k)), sh = Math.max(1, Math.round(H * k));
       if (!sceneT || sceneT.w !== sw || sceneT.h !== sh) { if (sceneT) free(gl, sceneT); sceneT = target(gl, sw, sh); }
       gl.bindVertexArray(vao);
+      const cl = id === 'clouds', dayCard = id === 'daytime', d = dayAt(cl ? v.cHour : v.hour);
+      if (!skyT) skyT = target(gl, 256, 128);
+      // The scattering sky bakes when the hour moves; every other card keeps the classic sky.
+      const scat = dayCard && v.sky === 0, atm = scat ? atmosphereFor(d.sun, d.moon) : null;
+      if (scat && skyHour !== v.hour) {
+        skyHour = v.hour;
+        const b = P.skyBake;
+        gl.useProgram(b.p);
+        gl.uniform3fv(b.u.uSun, d.sun); gl.uniform3fv(b.u.uMoon, d.moon);
+        gl.uniform1f(b.u.uSunE, atm.sunE); gl.uniform1f(b.u.uMoonE, atm.moonE); gl.uniform1f(b.u.uEye, 0.02);
+        tri(gl, skyT, vao);
+      }
       gl.useProgram(P.scene.p);
-      const cl = id === 'clouds', u = P.scene.u, d = dayAt(cl ? v.cHour : v.hour);
+      const u = P.scene.u;
+      bind(gl, P.scene, 'uSkyT', 7, skyT);
+      gl.uniform1f(u.uSkyMode, scat ? 0 : 1);
+      gl.uniform1f(u.uCloudOn, 0);
+      if (scat) {
+        gl.uniform1f(u.uSkyK, atm.exposure);
+        gl.uniform1f(u.uHazeK, v.haze);
+        gl.uniform1f(u.uYawD, 0.6 * Math.atan2(d.sun[0], -d.sun[2]));
+        gl.uniform1f(u.uCloudOn, v.clouds);
+        if (v.clouds) {
+          gl.uniform1f(u.uExt, 7); gl.uniform1f(u.uReach, 0.8); gl.uniform1f(u.uBase, 1.5); gl.uniform1f(u.uTop, 2.7);
+          gl.uniform1f(u.uCover, v.cover); gl.uniform3f(u.uLob, 0.72, -0.2, 0.35); gl.uniform1f(u.uK, 0);
+        }
+      }
       gl.uniform2f(u.uRes, sw, sh);
       gl.uniform2f(u.uTorch, torch[0], torch[1]);
       if (id === 'flare') {
