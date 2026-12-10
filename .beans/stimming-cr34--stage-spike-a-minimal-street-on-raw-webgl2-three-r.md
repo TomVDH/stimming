@@ -1,7 +1,7 @@
 ---
 # stimming-cr34
 title: 'Stage spike: a minimal street on raw WebGL2, three r187 WebGL and WebGPU'
-status: in-progress
+status: completed
 type: task
 priority: high
 tags:
@@ -9,7 +9,7 @@ tags:
     - score:26
     - strand:fx
 created_at: 2026-12-08T05:06:22Z
-updated_at: 2026-12-08T05:06:22Z
+updated_at: 2026-12-10T08:23:57Z
 parent: stimming-rmap
 blocked_by:
     - stimming-3gal
@@ -20,7 +20,7 @@ One builder, standard materials only, linear HDR. Ground, a wall, a lamp, sky. C
 
 - [x] Builder
 - [x] Three paths
-- [ ] Tom: go or no-go (spike passes; see Spike result)
+- [x] Tom: go (2026-12-10, "ok go")
 
 ## Spike result, 2026-12-09 (waiting for Tom: go or no-go)
 
@@ -31,3 +31,7 @@ fxlab/stage.js (one builder, standard materials and lights only) and fxlab/spike
 - Not tested: raw WebGL2 sharing its context with three 0.186.1's WebGLRenderer (the lab's page imports three 0.170 for WebGL cards); r187 (0.187) itself is not in the repo, 0.186.1 stands in. HDR depth precision at long range; shadows; the stage inside a real card.
 
 Recommendation: go. Then f5gv (Daytime) and 91ln (Clouds) take the Standard or Own switch.
+
+## Summary of Changes
+
+Spike merged as PR #152 (one builder, three render paths, 7 of 7 checks). Tom gave the go on 2026-12-10. The build-out continues in `stimming-rmap`'s children: qteo (street), w1xu (distance), e6vi (props), 7vlf (lighting); Daytime (f5gv) and Clouds (91ln) then take the Standard or Own switch.
