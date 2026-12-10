@@ -1,7 +1,7 @@
 ---
 # stimming-qteo
 title: 'Stage: street, buildings and materials'
-status: in-progress
+status: completed
 type: task
 priority: high
 tags:
@@ -9,7 +9,7 @@ tags:
     - score:18
     - strand:fx
 created_at: 2026-12-08T05:06:22Z
-updated_at: 2026-12-10T08:27:44Z
+updated_at: 2026-12-10T08:29:07Z
 parent: stimming-rmap
 blocked_by:
     - stimming-cr34
@@ -18,7 +18,7 @@ blocked_by:
 Procedural, no asset files. Tom looks.
 
 - [x] Build
-- [ ] Tom looks
+- [x] Tom looks (2026-12-10, "ok")
 
 ## Build notes (2026-12-10)
 
