@@ -61,19 +61,34 @@ export const BENCH = {
   flare: { name: 'Flare', file: 'flare.js', calls: [['flare', 'Look rule'], ['buoy', 'Buoy Business'], ['lens', 'Lens kit']],
     callTips: { flare: 'flFlare(): the one-call flare most toys use.', buoy: 'flBuoy(): Buoy Business\'s flare, added before bloom.', lens: 'flLens(): the lens kit (shared/flare.js): light types, aperture, dispersion, coating, spikes.' },
     // The lens kit (shared/flare.js): its rows show on the Lens call; Screen ghosts is a post pass for every call.
-    names: { light: ['Point', 'Disc', 'Strip', 'Pair', 'Flash'], blades: ['Round', 'Round', 'Round', '3 blades', '4 blades', '5 blades', '6 blades', '7 blades', '8 blades', '9 blades', '10 blades', '11 blades', '12 blades'], source: ['Off', 'Aperture', '4 points', '6 points', '8 points'] },
-    // A row the light does not use is hidden, not dead: these knobs re-check the rows as they move.
-    rehide: ['light', 'blades', 'source'],
+    names: { light: ['Point', 'Disc', 'Strip', 'Pair', 'Flash'], model: ['Look rule', 'Buoy Business'], blades: ['Round', 'Round', 'Round', '3 blades', '4 blades', '5 blades', '6 blades', '7 blades', '8 blades', '9 blades', '10 blades', '11 blades', '12 blades'], source: ['Off', 'Aperture', '4 points', '6 points', '8 points'] },
+    // Picking a model loads the numbers it starts from: Buoy Business has no ghost behind the light and a stronger orb.
+    loads: { model: [{ lveil: 0.4, back: 1, lspread: 1, lwarm: 0 }, { lveil: 0.5, back: 0, lspread: 1, lwarm: 0 }] },
+    // A row the light or the model does not use is hidden, not dead: these knobs re-check the rows as they move.
+    rehide: ['light', 'blades', 'source', 'model'],
     hide: (k, v) => (k === 'rad' && v.light !== 1) || ((k === 'slen' || k === 'ang') && v.light !== 2) || (k === 'gap' && v.light < 3) || (k === 'beat' && v.light !== 4)
-      || (k === 'spike' && (v.source === 0 || (v.source === 1 && v.blades < 3))),
-    groups: [['Light', 'light'], ['Streak', 'lveil'], ['Aperture', 'blades'], ['Lens', 'disp'], ['Finish', 'pseudo']],
-    tips: { light: 'What the light is: a point, a disc (sun), a strip (tube), a red and green pair, or the pair flashing in turn.', rad: 'The disc radius, in frame heights.', slen: 'The strip half-length, in frame heights.', gap: 'Half the space between the two lamps, in frame heights.', ang: 'The strip\'s angle.', beat: 'Flash: 0 lights red, 1 lights green, 0.5 holds both on.', lveil: 'The haze round the light.', cyan: 'The streak turns anamorphic blue.', blades: 'Ghosts take the aperture\'s shape: round, or 3 to 12 blades.', source: 'Where the spikes come from: the aperture (an odd blade count doubles them), or a cross-screen filter of 4, 6 or 8 points.', spike: 'The strength of the spikes.', disp: 'Red and blue ghosts part along their line.', coat: 'Below 0 uncoated: warm, hazy, strong ghosts. Above 0 coated: tinted ghosts, a clean veil.', pseudo: 'Ghosts from the bright pass, flipped across the frame: any bright thing flares, with no light position. Needs Glow on.' },
+      || (k === 'body' && (v.light === 0 || v.light > 2 || (v.model && v.light === 2))) || ((k === 'orbFall' || k === 'lwarm') && !v.model)
+      || (k === 'spike' && (v.source === 0 || (v.source === 1 && v.blades < 3))) || ((k === 'reach' || k === 'sharp' || k === 'srot') && (v.source === 0 || (v.source === 1 && v.blades < 3))),
+    groups: [['Model', 'model'], ['Source', 'light'], ['Glow and streak', 'lveil'], ['Ghosts', 'gsize'], ['Aperture and spikes', 'blades'], ['Glass', 'disp'], ['Finish', 'pseudo']],
+    tips: {
+      model: 'One engine, two looks. Look rule: a veil, a cool streak and orange ghosts, screened on. Buoy Business: an orb, a thin hot line and warm ghosts, added before bloom. Picking one loads its starting numbers; every knob stays free.',
+      light: 'What the light is: a point, a disc (sun), a strip (tube), a red and green pair, or the pair flashing in turn.', rad: 'The disc radius, in frame heights.', slen: 'The strip half-length, in frame heights.', gap: 'Half the space between the two lamps, in frame heights.', ang: 'The strip\'s angle.', beat: 'Flash: 0 lights red, 1 lights green, 0.5 holds both on.',
+      body: 'How bright the disc or the strip itself is, before the glow.',
+      lveil: 'The glow round the light: the veil in the Look rule, the orb in Buoy Business.', orbFall: 'Buoy Business: how fast the orb falls off. Low is a wide orb.', thick: 'The streak\'s thickness, as the model has it times this.', slen2: 'The streak\'s length, as the model has it times this.', cyan: 'The streak turns anamorphic blue.', lwarm: 'Buoy Business: above 0 pulls the streak and ghosts to orange, below 0 to cream.',
+      gsize: 'The ghosts\' size, 1 as the model has it.', lspread: 'How far the ghosts spread along the line through the frame centre.', back: 'The small ghost behind the light: 1 is the Look rule\'s, 0 is Buoy Business\'s.', disp: 'Red and blue ghosts part along their line. 0 keeps them one colour.', coat: 'Below 0 uncoated: warm, hazy, strong ghosts. Above 0 coated: tinted ghosts, a clean veil.',
+      blades: 'Ghosts take the aperture\'s shape: round, or 3 to 12 blades.', source: 'Where the spikes come from: the aperture (an odd blade count doubles them), or a cross-screen filter of 4, 6 or 8 points.', spike: 'The strength of the spikes.', reach: 'How far the spikes reach, in sizes.', sharp: 'How thin the spikes are. High is a needle.', srot: 'Turns the spikes.',
+      pseudo: 'Ghosts from the bright pass, flipped across the frame: any bright thing flares, with no light position. Needs Glow on.',
+    },
     knobs: [...bare('flare'),
+      ['model', 'Model', 0, 1, 1, 0, '', 'lens'],
       ['light', 'Light', 0, 4, 1, 0, '', 'lens'], ['rad', 'Radius', 0.01, 0.2, 0.005, 0.04, '', 'lens'], ['slen', 'Length', 0.02, 0.5, 0.005, 0.12, '', 'lens'], ['gap', 'Gap', 0.05, 0.6, 0.005, 0.2, '', 'lens'],
-      ['ang', 'Angle', -90, 90, 1, 0, '', 'lens'], ['beat', 'Beat', 0, 1, 0.01, 0.5, '', 'lens'],
-      ['lveil', 'Veil', 0, 2, 0.01, 0.4, '', 'lens'], ['cyan', 'Anamorphic tint', 0, 1, 0.01, 0, '', 'lens'],
+      ['ang', 'Angle', -90, 90, 1, 0, '', 'lens'], ['beat', 'Beat', 0, 1, 0.01, 0.5, '', 'lens'], ['body', 'Body', 0, 20, 0.5, 6, '', 'lens'],
+      ['lveil', 'Glow', 0, 2, 0.01, 0.4, '', 'lens'], ['orbFall', 'Orb fall', 2, 60, 0.5, 20, '', 'lens'],
+      ['thick', 'Thickness', 0.3, 3, 0.05, 1, '', 'lens'], ['slen2', 'Streak length', 0.2, 4, 0.05, 1, '', 'lens'], ['cyan', 'Anamorphic tint', 0, 1, 0.01, 0, '', 'lens'], ['lwarm', 'Warmth', -1, 1, 0.01, 0, '', 'lens'],
+      ['gsize', 'Ghost size', 0.3, 3, 0.05, 1, '', 'lens'], ['lspread', 'Spread', 0, 2.5, 0.05, 1, '', 'lens'], ['back', 'Back ghost', 0, 1, 0.05, 1, '', 'lens'],
       ['blades', 'Aperture', 2, 12, 1, 2, '', 'lens'], ['source', 'Spikes from', 0, 4, 1, 1, '', 'lens'], ['spike', 'Spike strength', 0, 2, 0.01, 0.5, '', 'lens'],
-      ['disp', 'Dispersion', 0, 1, 0.01, 0.3, '', 'lens'], ['coat', 'Coating', -1, 1, 0.01, 0, '', 'lens'],
+      ['reach', 'Spike reach', 0.1, 2, 0.05, 0.5, '', 'lens'], ['sharp', 'Spike sharpness', 8, 160, 1, 48, '', 'lens'], ['srot', 'Spike rotation', -90, 90, 1, 0, '', 'lens'],
+      ['disp', 'Dispersion', 0, 1, 0.01, 0, '', 'lens'], ['coat', 'Coating', -1, 1, 0.01, 0, '', 'lens'],
       ['pseudo', 'Screen ghosts', 0, 2, 0.01, 0]] },
   // The test card with broken pixels, through a lab blur; the call switches the guard.
   guard: { name: 'Flash guard', file: 'flashguard.js', calls: [['on', 'Guard on'], ['off', 'Guard off']], knobs: [
@@ -287,11 +302,18 @@ export const BENCH = {
   // A live FFT ocean from shared/ocean.ts; the card's own three.js canvas.
   ocean: { name: 'Ocean', file: 'ocean.js', own: true, knobs: [
     ['weather', 'Weather', 0, 1, 0.01, 0.35],
+    ['waves', 'Wave height', 0.2, 2, 0.05, 1],
+    ['chop', 'Chop', 0.2, 2, 0.05, 1],
     ['foam', 'Foam', 0, 2, 0.05, 0.8],
     ['speed', 'Speed', 0.2, 3, 0.05, 1],
+    ['hour', 'Hour', 5, 21, 0.1, 14],
+    ['clear', 'Clear sky', 0, 1, 0.01, 0],
+    ['deep', 'Water depth', 0.3, 3, 0.05, 1],
     ['yaw', 'Yaw', -180, 180, 1, 0],
     ['pitch', 'Pitch', 2, 80, 1, 10],
     ['dist', 'Distance', 30, 900, 5, 180],
+    ['fov', 'Field of view', 20, 90, 1, 42],
+    ['height', 'Look at height', -5, 60, 1, 8],
     ['sim', 'Foam model', 0, 1, 1, 0],
     ['simSize', 'Sim reach', 0, 3, 1, 1],
     ['simCells', 'Sim detail', 0, 3, 1, 1],
@@ -308,11 +330,14 @@ export const BENCH = {
   ],
   // The sea is shared/seascape.ts; its optional layers are Flare stack's own modules.
   names: { sim: ['Analytic', 'Simulated'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), legs: ['Off', 'On'], spray: ['Off', 'On'], domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
+  units: { hour: [1, ' h', 1] },
   rehide: ['legs', 'sim'],
   hide: (k, v) => (FOAM_ROWS.has(k) && !v.legs) || (SIM_ROWS.has(k) && !v.sim),
-  groups: [['View', 'yaw'], ['Foam model', 'sim'], ['Foam layers', 'legs'], ['Foam fluid', 'domain']],
+  groups: [['Sea', 'weather'], ['Sky and light', 'hour'], ['View', 'yaw'], ['Foam model', 'sim'], ['Foam layers', 'legs'], ['Foam fluid', 'domain']],
   tips: {
-    yaw: 'Turn round the rig. Dragging the picture turns it too; a double click resets the view.', pitch: 'How high the eye stands above the water, as an angle.', dist: 'How far the eye stands from the rig. The wheel moves it too.',
+    weather: 'Dry to storm: it sets the wind, the swell, the breaking and the cloud. The top quarter turns the sea brutal.', waves: 'Scales the big rollers, as a multiple of the weather\'s own height.', chop: 'Scales the short, steep waves on top.', foam: 'How much white water the breaking and the folds lay.', speed: 'How fast sea time runs while Play runs.',
+    hour: 'The hour: the sun\'s height and bearing, and the sky\'s colour. The water\'s light follows.', clear: 'Clears the cloud: 1 is a blue sky, 0 is the weather\'s own cover.', deep: 'How bright the water is under the surface: low is ink, high is a lagoon.',
+    yaw: 'Turn round the rig. Dragging the picture turns it too; a double click resets the view.', pitch: 'How high the eye stands above the water, as an angle.', dist: 'How far the eye stands from the rig. The wheel moves it too.', fov: 'The lens: low is long and flat, high is wide and steep.', height: 'The height of the point the eye looks at.',
     sim: 'Analytic draws the roller foam as a fixed pattern. Simulated lays it where a crest breaks, in squares round the eye, and lets it stay, drift and fade (shared/foamfield.ts).',
     simSize: 'The finest square round the eye, in metres. Two wider squares, four times each, reach further out.',
     simCells: 'Cells along one side of every square. More cells make finer foam and cost more.',
@@ -465,7 +490,7 @@ vec3 smokeScene(float asp) {
 }
 ${FLARE}
 ${FLARE_LENS}
-uniform vec4 uFl, uFlLook, uFlShape, uFlOpt;
+uniform vec4 uFl, uFlLook, uFlShape, uFlOpt, uFlStyle, uFlTune;
 uniform vec3 uFlK;
 uniform int uFlMode;
 uniform float uFlWarm, uFlSpike, uFlLight, uFlBeat;
@@ -488,10 +513,10 @@ vec3 flScene(vec2 p, float asp) {
     vec2 pa = uTorch - gap, pb = uTorch + gap;
     c += r * 12.0 * a * flDot(p, vec2(pa.x * asp, pa.y), 0.008) + g * 12.0 * b * flDot(p, vec2(pb.x * asp, pb.y), 0.008);
     vec4 sh = vec4(0.0, 0.0, 0.0, uFlShape.w);
-    c = flScreen(c, flLens(vUv, pa, asp, r, uFl.x, uFlK, sh, uFlOpt, uFlSpike) * a);
-    return flScreen(c, flLens(vUv, pb, asp, g, uFl.x, uFlK, sh, uFlOpt, uFlSpike) * b);
+    c = flcBlend(c, flLens(vUv, pa, asp, r, uFl.x, uFlK, sh, uFlOpt, uFlSpike, uFlLook, uFlStyle, uFlTune) * a, uFlStyle.x);
+    return flcBlend(c, flLens(vUv, pb, asp, g, uFl.x, uFlK, sh, uFlOpt, uFlSpike, uFlLook, uFlStyle, uFlTune) * b, uFlStyle.x);
   }
-  if (lens) return flScreen(c, flLens(vUv, uTorch, asp, col, uFl.x, uFlK, vec4(uFlLight, uFlShape.yzw), uFlOpt, uFlSpike));
+  if (lens) return flcBlend(c, flLens(vUv, uTorch, asp, col, uFl.x, uFlK, vec4(uFlLight, uFlShape.yzw), uFlOpt, uFlSpike, uFlLook, uFlStyle, uFlTune), uFlStyle.x);
   // flFlare screens its light on; flBuoy adds it before bloom, as each toy does.
   if (uFlMode == 0) return flScreen(c, flFlare(vUv, uTorch, asp, col, uFl.x, uFl.yzw));
   return c + flBuoy(vUv, uTorch, asp, col, uFl.x, uFl.yzw, uFlLook, uFlWarm);
@@ -880,13 +905,21 @@ export async function bench(gl) {
         // Radius, length or gap: whichever the light uses, in the shape's width slot.
         const wid = v.light === 1 ? v.rad : v.light === 2 ? v.slen : v.gap;
         gl.uniform4f(u.uFl, v.size, buoy ? v.orb : v.veil, v.streak, lens ? wid : v.ghost);
+        // One engine, two models: Look rule (0) or Buoy Business (1). Thickness and length are as the model had them, times the knob.
+        const model = v.model > 0.5 ? 1 : 0;
         gl.uniform3f(u.uFlK, v.lveil, v.streak, v.ghost);
         gl.uniform4f(u.uFlShape, 0, wid, v.ang * Math.PI / 180, v.cyan);
         gl.uniform4f(u.uFlOpt, v.blades < 3 ? 0 : v.blades, v.disp, v.coat, v.source > 1 ? lensStarCount(v.source - 1) : 0);
         gl.uniform1f(u.uFlSpike, v.source === 0 ? 0 : v.spike);
         gl.uniform1f(u.uFlLight, v.light);
         gl.uniform1f(u.uFlBeat, v.beat);
-        gl.uniform4f(u.uFlLook, v.thin, v.len, v.orbFall, v.spread);
+        if (lens) {
+          gl.uniform4f(u.uFlLook, model ? 209 / v.thick : 1 / v.thick, (model ? 0.22 : 1.4) * v.slen2, v.orbFall, v.lspread);
+          gl.uniform4f(u.uFlStyle, model, v.lwarm, v.reach, v.back);
+          gl.uniform4f(u.uFlTune, v.gsize, v.body, v.sharp, v.srot * Math.PI / 180);
+        } else {
+          gl.uniform4f(u.uFlLook, v.thin, v.len, v.orbFall, v.spread);
+        }
         gl.uniform1f(u.uFlWarm, v.warmth);
       }
       const guard = id === 'guard';

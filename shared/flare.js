@@ -281,8 +281,9 @@ export const LENS_PAIR = Object.freeze([[1.0, 0.12, 0.08], [0.1, 1.0, 0.45]]);
 // The lens kit: paste it after FLARE, for light kinds, aperture shapes, dispersion, coating, spikes and a star.
 // It declares no uniforms. flLens() with a point light and its defaults draws the same flare as flFlare().
 // One call, for any light:
-//   vec3 add = flLens(uv, src, asp, col, size, vec3(veil, streak, ghost), shape, optics, spike);
-//   c = flScreen(c, add * gain * cover);
+//   vec3 add = flLens(uv, src, asp, col, size, vec3(glow, streak, ghost), shape, optics, spike, look, style);
+//   c = flcBlend(c, add * gain * cover, style.x);
+// tune 1, 6, 48, 0 and style 0, 0, 0.5, 1 are the neutral numbers.
 // shape  = vec4(kind, width, angle, cyan)
 //   kind   0 point, 1 disc, 2 strip
 //   width  the disc radius or the strip half-length, in frame heights
@@ -311,11 +312,11 @@ float flcBody(vec2 d, int kind, float wid, float ang) {
 float flcSpikeCount(float blades) {
   return blades < 2.5 ? 0.0 : mod(floor(blades + 0.5), 2.0) < 0.5 ? floor(blades + 0.5) : 2.0 * floor(blades + 0.5);
 }
-// Diffraction spikes: m lobes round the light, thin and long.
-float flcSpikes(vec2 d, float m, float rot, float len) {
+// Diffraction spikes: m lobes round the light, thin and long. sharp 48 is the usual.
+float flcSpikes(vec2 d, float m, float rot, float len, float sharp) {
   if (m < 1.0) return 0.0;
   float r = length(d);
-  float lobe = pow(abs(cos(0.5 * m * (atan(d.y, d.x) - rot))), 48.0);
+  float lobe = pow(abs(cos(0.5 * m * (atan(d.y, d.x) - rot))), sharp);
   return lobe * exp(-r / len) * 0.02 / (r + 0.02);
 }
 // One ghost shaped like the aperture: n blades, or round when n is under 3.
@@ -330,16 +331,17 @@ float flcGhost(vec2 uv, vec2 at, float asp, float r, float n) {
   return smoothstep(1.15, 0.8, k) * (0.45 + 0.55 * smoothstep(0.55, 1.0, k));
 }
 // The four ghosts on the line through the frame centre, as colour weights.
+// spread pushes them along the line; back is the small one behind the light, 0 to 1.
 // disp parts red and blue along the line. coat tints each ghost, or warms them when below 0.
-vec3 flcGhosts(vec2 uv, vec2 src, float asp, float size, float n, float disp, float coat) {
-  vec2 toC = vec2(0.5) - src;
+vec3 flcGhosts(vec2 uv, vec2 src, float asp, float size, float n, float disp, float coat, float spread, float back) {
+  vec2 toC = (vec2(0.5) - src) * spread;
   vec3 g = vec3(0.0);
   float tintK = max(coat, 0.0), warmK = max(-coat, 0.0);
   float gain = 1.0 - 0.35 * tintK + 0.4 * warmK;
   for (int i = 0; i < 4; i++) {
     float f = i == 0 ? 0.7 : i == 1 ? 1.4 : i == 2 ? 2.2 : -0.45;
     float r = (i == 0 ? 0.05 : i == 1 ? 0.09 : i == 2 ? 0.15 : 0.03) * size;
-    float w = i == 0 ? 0.9 : i == 1 ? 0.6 : i == 2 ? 0.4 : 0.5;
+    float w = i == 0 ? 0.9 : i == 1 ? 0.6 : i == 2 ? 0.4 : 0.5 * back;
     vec3 tint = i == 0 ? vec3(1.0, 0.45, 0.9) : i == 1 ? vec3(0.4, 0.9, 1.0) : i == 2 ? vec3(1.0, 0.75, 0.35) : vec3(0.7, 0.5, 1.0);
     vec3 c = vec3(
       flcGhost(uv, src + toC * f * (1.0 - 0.06 * disp), asp, r, n),
@@ -349,21 +351,45 @@ vec3 flcGhosts(vec2 uv, vec2 src, float asp, float size, float n, float disp, fl
   }
   return g * gain;
 }
-// The lens flare for one light. k holds the veil, streak and ghost gains.
-vec3 flLens(vec2 uv, vec2 src, float asp, vec3 col, float size, vec3 k, vec4 shape, vec4 optics, float spike) {
+// The lens flare for one light. k holds the glow, streak and ghost gains.
+// look  = vec4(thin, len, orbFall, spread): FL_BB's four numbers; the Look rule reads thin as a scale (1 is as it was).
+// tune  = vec4(ghostScale, bodyGain, spikeSharp, spikeRot)
+//   ghostScale  the ghosts' size, 1 as it was; bodyGain the disc's or strip's brightness, 6 as it was
+//   spikeSharp  how thin the spikes are, 48 as it was; spikeRot turns them, in radians
+// style = vec4(model, warmth, spikeLen, back)
+//   model     0 the Look rule (a veil, a cool streak, orange ghosts; screen it on), 1 Buoy Business (an orb, a thin line, warm; add it)
+//   warmth    Buoy Business: above 0 pulls to orange, below 0 to cream
+//   spikeLen  the spikes' reach, in sizes; 0.5 is the usual
+//   back      the small ghost behind the light, 0 to 1
+// With a point light, coat 0 and dispersion 0 it draws what flFlare() or flBuoy() draws for the same numbers.
+vec3 flLens(vec2 uv, vec2 src, float asp, vec3 col, float size, vec3 k, vec4 shape, vec4 optics, float spike, vec4 look, vec4 style, vec4 tune) {
   int kind = int(shape.x + 0.5);
+  bool buoy = style.x > 0.5;
   vec2 d = flOffset(uv, src, asp, 1.0);
   vec2 n = kind == 2 ? flcNear(d, shape.y, shape.z) : d;
   float coat = optics.z;
   float veilK = 1.0 - 0.45 * max(coat, 0.0) + 0.5 * max(-coat, 0.0);
-  vec3 add = col * flVeil(n / size, FL_VEIL) * k.x * veilK;
-  add += col * flcBody(d, kind, shape.y, shape.z) * 6.0;
-  vec3 cool = mix(mix(col, FL_COOL, 0.25), col * vec3(0.3, 0.75, 1.0), shape.w);
-  add += cool * flStreak(n / size, vec3(0.9, 0.3, 0.07), vec3(34.0, 9.0, 2.6), 1.4) * k.y;
-  add += mix(col, col * FL_ORANGE, 0.4) * flcGhosts(uv, src, asp, size, optics.x, optics.y, coat) * 0.12 * k.z;
+  vec3 w = flWarm(col, style.y);
+  vec3 add = vec3(0.0);
+  if (buoy) {
+    add = col * flOrb(n, look.z / max(size, 1e-3)) * k.x * veilK;
+    vec3 line = mix(w, w * vec3(0.3, 0.75, 1.0), shape.w);
+    add += line * flLine(n, look.x, look.y) * FL_BB_STREAK * k.y;
+    add += w * flcGhosts(uv, src, asp, tune.x, optics.x, optics.y, coat, look.w, style.w) * FL_BB_GHOST * k.z;
+  } else {
+    add = col * flVeil(n / size, FL_VEIL) * k.x * veilK;
+    vec3 cool = mix(mix(col, FL_COOL, 0.25), col * vec3(0.3, 0.75, 1.0), shape.w);
+    add += cool * flStreak(n / size, vec3(0.9, 0.3, 0.07), vec3(34.0, 9.0, 2.6) * look.x, look.y) * k.y;
+    add += mix(col, col * FL_ORANGE, 0.4) * flcGhosts(uv, src, asp, size * tune.x, optics.x, optics.y, coat, look.w, style.w) * 0.12 * k.z;
+  }
+  add += col * flcBody(d, kind, shape.y, shape.z) * tune.y;
   float m = optics.w > 0.5 ? optics.w : flcSpikeCount(optics.x);
-  add += mix(col, FL_COOL, 0.25) * flcSpikes(n, m, kind == 2 ? shape.z : 0.0, 0.5 * size) * spike;
+  add += mix(col, FL_COOL, 0.25) * flcSpikes(n, m, tune.w + (kind == 2 ? shape.z : 0.0), style.z * size, tune.z) * spike;
   return add;
+}
+// Adds a lens flare to a frame the way its model does: screened for the Look rule, added for Buoy Business.
+vec3 flcBlend(vec3 base, vec3 add, float model) {
+  return model > 0.5 ? base + add : flScreen(base, add);
 }
 `;
 
