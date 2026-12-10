@@ -83,13 +83,13 @@ export const BENCH = {
   ] },
   // The sky is shared/atmosphere.js (Rayleigh, Mie and ozone single scatter on air.js), baked small on each hour change;
   // Classic is the card's first gradient sky. Clouds are the Clouds card's deck march, over the sky.
-  daytime: { name: 'Daytime', file: 'daytime.js', names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'] },
-    rehide: ['sky', 'clouds'],
-    hide: (k, v) => (v.sky === 1 && (k === 'haze' || k === 'clouds' || k === 'cover')) || (k === 'cover' && !v.clouds),
-    groups: [['Time', 'hour'], ['Sky', 'sky'], ['Clouds', 'clouds']],
-    tips: { sky: 'Scattering lights the air by physics: Rayleigh, Mie and ozone (atmosphere.js). Classic is the first gradient sky.', haze: 'How far the horizon haze reaches over the ground. Scattering only.', clouds: 'A cloud deck over the sky, the Clouds card\'s march. Scattering only.', cover: 'How much of the sky the deck covers.' },
+  daytime: { name: 'Daytime', file: 'daytime.js', names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], scene: ['Standard', 'Own'] },
+    rehide: ['sky', 'clouds', 'scene'],
+    hide: (k, v) => (v.scene === 0 && ['sky', 'haze', 'clouds', 'cover'].includes(k)) || (v.sky === 1 && (k === 'haze' || k === 'clouds' || k === 'cover')) || (k === 'cover' && !v.clouds),
+    groups: [['Scene', 'scene'], ['Time', 'hour'], ['Sky', 'sky'], ['Clouds', 'clouds']],
+    tips: { scene: 'Standard: the street corner stage (stage.js), its lights driven by the hour. Own: the first test scene, kept frame for frame.', sky: 'Scattering lights the air by physics: Rayleigh, Mie and ozone (atmosphere.js). Classic is the first gradient sky.', haze: 'How far the horizon haze reaches over the ground. Scattering only.', clouds: 'A cloud deck over the sky, the Clouds card\'s march. Scattering only.', cover: 'How much of the sky the deck covers.' },
     knobs: [...bare('daytime'),
-      ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cover', 0, 1, 0.01, 0.5]] },
+      ['scene', 'Scene', 0, 1, 1, 0], ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cover', 0, 1, 0.01, 0.5]] },
   // A deck in km, as in East Van Alley; the lobes run a lab copy of clPhase().
   clouds: { name: 'Clouds', file: 'clouds.js', half: true, knobs: [
     ['cHour', 'Hour', 4, 21, 0.01, 6.7], ['yaw', 'Look', -1.5, 1.5, 0.01, 0],

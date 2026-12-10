@@ -105,6 +105,7 @@ function facade(THREE, { w, h, brick, base, seed, shop = false }) {
 export function buildStage(THREE, { hour = 18.2 } = {}) {
   const D = dayAt(hour);
   const winGlow = 0.25 + 1.35 * D.lamps;
+  const winMats = [];
   const group = new THREE.Group();
   const std = (color, roughness, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, ...extra });
   const box = (w, h, d, mat, x, y, z, ry = 0) => {
@@ -153,6 +154,7 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   buildings.forEach(([x, w, h, brick, base, shop], i) => {
     const tex = facade(THREE, { w, h, brick, base, seed: 100 + i * 17, shop });
     const front = new THREE.MeshStandardMaterial({ ...tex, roughness: 0.85, emissive: new THREE.Color(0xffb36a), emissiveIntensity: winGlow });
+    winMats.push(front);
     const side = std(new THREE.Color(base).multiplyScalar(0.85).getHex(), 0.9);
     // BoxGeometry's material order: +x, -x, +y, -y, +z (the street), -z.
     box(w, h, 8, [side, side, parapet, side, front, side], x, h / 2, -8);
@@ -161,32 +163,39 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   // The side street: two facades facing west, at x = 14.
   const side1 = facade(THREE, { w: 9, h: 8, brick: true, base: '#66504a', seed: 201, shop: true });
   const side1Mat = new THREE.MeshStandardMaterial({ ...side1, roughness: 0.85, emissive: new THREE.Color(0xffb36a), emissiveIntensity: winGlow });
+  winMats.push(side1Mat);
   const sidePlain = std(0x4f3e3a, 0.9);
   box(8, 8, 9, [sidePlain, side1Mat, parapet, sidePlain, sidePlain, sidePlain], 18, 4, -0.5);
   box(8.25, 0.3, 9.25, parapet, 18, 8.15, -0.5);
   const side2 = facade(THREE, { w: 7, h: 11, brick: false, base: '#7d7a70', seed: 233 });
   const side2Mat = new THREE.MeshStandardMaterial({ ...side2, roughness: 0.85, emissive: new THREE.Color(0xffb36a), emissiveIntensity: winGlow });
+  winMats.push(side2Mat);
   box(8, 11, 7, [sidePlain, side2Mat, parapet, sidePlain, sidePlain, sidePlain], 18, 5.5, 10.5);
   box(8.25, 0.3, 7.25, parapet, 18, 11.15, 10.5);
 
   // The distance (stimming-w1xu): a sky dome, far ground, hills and a skyline, with haze from depth.
-  // The dome is unlit and vertex-coloured: a dusk gradient, warmer toward the sun's azimuth.
+  // The dome is unlit and vertex-coloured: a gradient from dayAt()'s palette, warmer toward the sun's azimuth.
   const sunAz = new THREE.Vector3(-8, 0, 6).normalize();
-  const zenith = new THREE.Color(0x101c34), coolH = new THREE.Color(0x33415c), warmH = new THREE.Color(0x8a5a44);
   const domeGeo = new THREE.SphereGeometry(160, 48, 32);
-  const pos = domeGeo.getAttribute('position'), cols = [];
-  const dir = new THREE.Vector3(), c = new THREE.Color(), h = new THREE.Color();
-  for (let i = 0; i < pos.count; i++) {
-    dir.fromBufferAttribute(pos, i).normalize();
-    const warm = Math.pow(Math.max(0, dir.x * sunAz.x + dir.z * sunAz.z), 3);
-    h.copy(coolH).lerp(warmH, warm);
-    c.copy(h).lerp(zenith, Math.pow(Math.max(0, dir.y), 0.55));
-    if (dir.y < 0) c.copy(h).multiplyScalar(0.55); // below the horizon: the ground haze
-    cols.push(c.r, c.g, c.b);
-  }
-  domeGeo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  domeGeo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(domeGeo.getAttribute('position').count * 3), 3));
   const dome = new THREE.Mesh(domeGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }));
   group.add(dome);
+  const pos = domeGeo.getAttribute('position');
+  const dir = new THREE.Vector3(), c = new THREE.Color(), h = new THREE.Color();
+  const zenith = new THREE.Color(), coolH = new THREE.Color(), warmH = new THREE.Color();
+  const paintDome = (zen, mid, band) => {
+    zenith.setRGB(...zen); coolH.setRGB(...mid); warmH.setRGB(...band);
+    const attr = domeGeo.getAttribute('color');
+    for (let i = 0; i < pos.count; i++) {
+      dir.fromBufferAttribute(pos, i).normalize();
+      const warm = Math.pow(Math.max(0, dir.x * sunAz.x + dir.z * sunAz.z), 3);
+      h.copy(coolH).lerp(warmH, warm);
+      c.copy(h).lerp(zenith, Math.pow(Math.max(0, dir.y), 0.55));
+      if (dir.y < 0) c.copy(h).multiplyScalar(0.55); // below the horizon: the ground haze
+      attr.setXYZ(i, c.r, c.g, c.b);
+    }
+    attr.needsUpdate = true;
+  };
   // Far ground, out to the hills.
   const far = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: 0x1a2333 }));
   far.rotation.x = -Math.PI / 2; far.position.y = -0.03;
@@ -309,32 +318,54 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   const dusk = new THREE.DirectionalLight(new THREE.Color(...D.light), 0.7 * D.level);
   dusk.position.set(...D.key.map(c => c * 40));
   group.add(dusk);
-  // The environment: the same dusk sky painted as an equirectangular texture, for the cars' paint
+  // The environment: the same sky painted as an equirectangular texture, for the cars' paint
   // and the window glass. No renderer needed; the caller sets scene.environment.
   const env = document.createElement('canvas'); env.width = 256; env.height = 128;
   const ec = env.getContext('2d'), img = ec.createImageData(256, 128);
-  const ez = new THREE.Color(0x101c34), eCool = new THREE.Color(0x33415c), eWarm = new THREE.Color(0x8a5a44);
   const sunA = Math.atan2(sunAz.x, sunAz.z);
-  for (let y = 0; y < 128; y++) for (let x = 0; x < 256; x++) {
-    const el = Math.cos((y / 127) * Math.PI), az = (x / 255) * Math.PI * 2 - Math.PI;
-    const warm = Math.pow(Math.max(0, Math.cos(az - sunA)), 3);
-    c.copy(eCool).lerp(eWarm, warm).lerp(ez, Math.pow(Math.max(0, el), 0.55));
-    if (el < 0) c.multiplyScalar(0.3);
-    const i = (y * 256 + x) * 4;
-    img.data[i] = Math.min(255, Math.round(255 * Math.pow(c.r, 1 / 2.2)));
-    img.data[i + 1] = Math.min(255, Math.round(255 * Math.pow(c.g, 1 / 2.2)));
-    img.data[i + 2] = Math.min(255, Math.round(255 * Math.pow(c.b, 1 / 2.2)));
-    img.data[i + 3] = 255;
-  }
-  ec.putImageData(img, 0, 0);
+  const paintEnv = (zen, mid, band) => {
+    zenith.setRGB(...zen); coolH.setRGB(...mid); warmH.setRGB(...band);
+    for (let y = 0; y < 128; y++) for (let x = 0; x < 256; x++) {
+      const el = Math.cos((y / 127) * Math.PI), az = (x / 255) * Math.PI * 2 - Math.PI;
+      const warm = Math.pow(Math.max(0, Math.cos(az - sunA)), 3);
+      c.copy(coolH).lerp(warmH, warm).lerp(zenith, Math.pow(Math.max(0, el), 0.55));
+      if (el < 0) c.multiplyScalar(0.3);
+      const i = (y * 256 + x) * 4;
+      img.data[i] = Math.min(255, Math.round(255 * Math.pow(c.r, 1 / 2.2)));
+      img.data[i + 1] = Math.min(255, Math.round(255 * Math.pow(c.g, 1 / 2.2)));
+      img.data[i + 2] = Math.min(255, Math.round(255 * Math.pow(c.b, 1 / 2.2)));
+      img.data[i + 3] = 255;
+    }
+    ec.putImageData(img, 0, 0);
+    environment.needsUpdate = true;
+  };
   const environment = new THREE.CanvasTexture(env);
   environment.mapping = THREE.EquirectangularReflectionMapping;
   environment.colorSpace = THREE.SRGBColorSpace;
+  const fog = new THREE.FogExp2(0x33415c, 0.006);
+  // setHour moves every light and the sky to a new hour, without rebuilding the street.
+  const setHour = (next) => {
+    const d = dayAt(next);
+    lamp.intensity = 30 + 70 * d.lamps;
+    head.material.emissiveIntensity = 0.2 + 5.8 * d.lamps;
+    sky.color.setRGB(...d.ambient);
+    dusk.color.setRGB(...d.light);
+    dusk.intensity = 0.7 * d.level;
+    dusk.position.set(...d.key.map(k => k * 40));
+    neon.intensity = 10 * d.lamps;
+    sign.material.emissiveIntensity = 0.4 + 1.6 * d.lamps;
+    for (const m of winMats) m.emissiveIntensity = 0.25 + 1.35 * d.lamps;
+    paintDome(d.sky.zen, d.sky.mid, d.sky.band);
+    paintEnv(d.sky.zen, d.sky.mid, d.sky.band);
+    fog.color.setRGB(...d.sky.mid);
+  };
+  setHour(hour);
   return {
     group, lamp, background: new THREE.Color(0x1d2a45),
     // Depth haze: the caller sets scene.fog = st.fog; the dome and the far silhouettes sit in it.
-    fog: new THREE.FogExp2(0x33415c, 0.006),
+    fog,
     environment,
+    setHour,
     eye: new THREE.Vector3(-2.5, 1.7, 7.5), target: new THREE.Vector3(1, 2.2, -3.5), fov: 48,
   };
 }

@@ -26,6 +26,8 @@ import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probeca
 
 import { BENCH, bare } from './cards.js';
 export { BENCH, isRoot } from './cards.js';
+import * as THREE from 'three';
+import { buildStage } from './stage.js';
 
 // Six lamps, each with its own photocell mark, for a staggered switch.
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
@@ -595,6 +597,8 @@ export async function bench(gl) {
   };
   /** @type {ReturnType<typeof target> | null} */
   let sceneT = null, glassT = null, skyT = null, skyHour = NaN;
+  // The Daytime card's Standard scene (stimming-f5gv): three 0.170 draws the stage on the raw context.
+  let stageR = null, stageSt = null, stageScene = null, stageCam = null, stageRT = null, stageView = null;
   /** @type {ReturnType<typeof target>[]} Train Ride's bokeh steps: a quarter, an eighth, a half. */
   let bkT = [];
   // Each call's wire memory: eased and integrated state, and the last clock.
@@ -618,6 +622,36 @@ export async function bench(gl) {
       if (!sceneT || sceneT.w !== sw || sceneT.h !== sh) { if (sceneT) free(gl, sceneT); sceneT = target(gl, sw, sh); }
       gl.bindVertexArray(vao);
       const cl = id === 'clouds', dayCard = id === 'daytime', d = dayAt(cl ? v.cHour : v.hour);
+      const stdStage = dayCard && v.scene === 0, guard = id === 'guard';
+      if (stdStage) {
+        // Three draws the stage into a half-float target; the raw post chain reads its colour.
+        if (!stageR) {
+          stageR = new THREE.WebGLRenderer({ canvas: gl.canvas, context: gl });
+          stageSt = buildStage(THREE, { hour: v.hour });
+          stageScene = new THREE.Scene();
+          stageScene.add(stageSt.group);
+          stageScene.background = stageSt.background;
+          stageScene.fog = stageSt.fog;
+          stageScene.environment = stageSt.environment;
+          stageScene.environmentIntensity = 0.4;
+          stageCam = new THREE.PerspectiveCamera(stageSt.fov, 1, 0.1, 200);
+          stageCam.position.copy(stageSt.eye);
+          stageCam.lookAt(stageSt.target);
+        }
+        stageSt.setHour(v.hour);
+        if (!stageRT || stageRT.width !== sw || stageRT.height !== sh) {
+          stageRT?.dispose();
+          stageRT = new THREE.WebGLRenderTarget(sw, sh, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(sw, sh), samples: 0 });
+        }
+        stageCam.aspect = sw / sh;
+        stageCam.updateProjectionMatrix();
+        stageR.setRenderTarget(stageRT);
+        stageR.render(stageScene, stageCam);
+        stageR.setRenderTarget(null);
+        stageR.resetState();
+        stageView = { tex: stageR.properties.get(stageRT.texture).__webglTexture, w: sw, h: sh };
+        gl.bindVertexArray(vao);
+      } else {
       if (!skyT) skyT = target(gl, 256, 128);
       // The scattering sky bakes when the hour moves; every other card keeps the classic sky.
       const scat = dayCard && v.sky === 0, atm = scat ? atmosphereFor(d.sun, d.moon) : null;
@@ -670,7 +704,6 @@ export async function bench(gl) {
         }
         gl.uniform1f(u.uFlWarm, v.warmth);
       }
-      const guard = id === 'guard';
       gl.uniform2f(u.uBad, guard ? v.nan : 0, guard ? v.inf : 0);
       gl.uniform1f(u.uZero, 0);
       gl.uniform1i(u.uMode, id === 'noise' ? 6 : id === 'flare' ? 5 : BENCH[id].post || guard ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
@@ -731,6 +764,7 @@ export async function bench(gl) {
         gl.uniform1i(g.u.uMask, v.call === 'lit' ? 0 : 1);
         tri(gl, sceneT, vao);
       }
+      }
       // The drops add onto the scene target.
       if (id === 'precip') {
         const q = P.pf, w = q.u;
@@ -749,7 +783,7 @@ export async function bench(gl) {
         gl.disable(gl.BLEND);
       }
       // Glass rain reads the scene through the pane into its own target.
-      let srcT = sceneT;
+      let srcT = stdStage ? stageView : sceneT;
       if (id === 'glass') {
         if (!glassT || glassT.w !== sw || glassT.h !== sh) { if (glassT) free(gl, glassT); glassT = target(gl, sw, sh); }
         const win = v.call === 'window';
