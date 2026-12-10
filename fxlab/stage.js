@@ -7,7 +7,10 @@
 //   scene.add(st.group); scene.background = st.background;
 //   camera.position.copy(st.eye); camera.lookAt(st.target);
 
+import { dayAt } from '../shared/daytime.js';
+
 // A seeded draw, so every path and every fxHash run builds the same street.
+
 function rng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -96,8 +99,12 @@ function facade(THREE, { w, h, brick, base, seed, shop = false }) {
 
 /**
  * @param {typeof import('three')} THREE
+ * @param {{ hour?: number }} [opts] The stage's hour; 18.2 is last light. The sun, lamps,
+ *   windows, neon and the environment all follow shared/daytime.js's dayAt() (stimming-7vlf).
  */
-export function buildStage(THREE) {
+export function buildStage(THREE, { hour = 18.2 } = {}) {
+  const D = dayAt(hour);
+  const winGlow = 0.25 + 1.35 * D.lamps;
   const group = new THREE.Group();
   const std = (color, roughness, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, ...extra });
   const box = (w, h, d, mat, x, y, z, ry = 0) => {
@@ -145,7 +152,7 @@ export function buildStage(THREE) {
   ];
   buildings.forEach(([x, w, h, brick, base, shop], i) => {
     const tex = facade(THREE, { w, h, brick, base, seed: 100 + i * 17, shop });
-    const front = new THREE.MeshStandardMaterial({ ...tex, roughness: 0.85, emissive: new THREE.Color(0xffb36a), emissiveIntensity: 1.4 });
+    const front = new THREE.MeshStandardMaterial({ ...tex, roughness: 0.85, emissive: new THREE.Color(0xffb36a), emissiveIntensity: winGlow });
     const side = std(new THREE.Color(base).multiplyScalar(0.85).getHex(), 0.9);
     // BoxGeometry's material order: +x, -x, +y, -y, +z (the street), -z.
     box(w, h, 8, [side, side, parapet, side, front, side], x, h / 2, -8);
@@ -153,12 +160,12 @@ export function buildStage(THREE) {
   });
   // The side street: two facades facing west, at x = 14.
   const side1 = facade(THREE, { w: 9, h: 8, brick: true, base: '#66504a', seed: 201, shop: true });
-  const side1Mat = new THREE.MeshStandardMaterial({ ...side1, roughness: 0.85, emissive: new THREE.Color(0xffb36a), emissiveIntensity: 1.4 });
+  const side1Mat = new THREE.MeshStandardMaterial({ ...side1, roughness: 0.85, emissive: new THREE.Color(0xffb36a), emissiveIntensity: winGlow });
   const sidePlain = std(0x4f3e3a, 0.9);
   box(8, 8, 9, [sidePlain, side1Mat, parapet, sidePlain, sidePlain, sidePlain], 18, 4, -0.5);
   box(8.25, 0.3, 9.25, parapet, 18, 8.15, -0.5);
   const side2 = facade(THREE, { w: 7, h: 11, brick: false, base: '#7d7a70', seed: 233 });
-  const side2Mat = new THREE.MeshStandardMaterial({ ...side2, roughness: 0.85, emissive: new THREE.Color(0xffb36a), emissiveIntensity: 1.4 });
+  const side2Mat = new THREE.MeshStandardMaterial({ ...side2, roughness: 0.85, emissive: new THREE.Color(0xffb36a), emissiveIntensity: winGlow });
   box(8, 11, 7, [sidePlain, side2Mat, parapet, sidePlain, sidePlain, sidePlain], 18, 5.5, 10.5);
   box(8.25, 0.3, 7.25, parapet, 18, 11.15, 10.5);
 
@@ -272,6 +279,19 @@ export function buildStage(THREE) {
   board.position.set(6.5, 1.05, -2.7); board.rotation.x = -0.12; group.add(board);
   box(1.3, 0.06, 0.5, std(0x2a2a2e, 0.8), 6.5, 0.17, -2.75);
 
+  // Neon over the corner shop: a cyan blade of light for the flare and glow cards.
+  const neonCanvas = document.createElement('canvas'); neonCanvas.width = 256; neonCanvas.height = 96;
+  const nc = neonCanvas.getContext('2d');
+  nc.fillStyle = '#0a0d12'; nc.fillRect(0, 0, 256, 96);
+  nc.font = 'bold 56px monospace'; nc.textAlign = 'center'; nc.textBaseline = 'middle';
+  nc.shadowColor = '#46d8c8'; nc.shadowBlur = 14;
+  nc.fillStyle = '#9df5ec'; nc.fillText('HOTEL', 128, 50);
+  const neonMap = new THREE.CanvasTexture(neonCanvas); neonMap.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.7), new THREE.MeshStandardMaterial({ map: neonMap, emissiveMap: neonMap, emissive: new THREE.Color(0x46d8c8), emissiveIntensity: 0.4 + 1.6 * D.lamps, roughness: 0.9 }));
+  sign.position.set(6.5, 4.3, -3.92); group.add(sign);
+  const neon = new THREE.PointLight(0x46d8c8, 10 * D.lamps, 0, 2);
+  neon.position.set(6.5, 4.2, -3.3); group.add(neon);
+
   // A lamp post and its head on the pavement; the bulb is the light's visible source.
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.6, 12), std(0x151517, 0.5));
   post.position.set(2.6, 2.3, -3.2);
@@ -279,19 +299,42 @@ export function buildStage(THREE) {
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffb36a, emissiveIntensity: 6, roughness: 1 }));
   head.position.set(2.6, 4.7, -3.2);
   group.add(head);
-  // The lamp: warm, and it falls off with the square of the distance. The sky fills the rest from above.
-  const lamp = new THREE.PointLight(0xffb36a, 90, 0, 2);
+  // The lamp: warm, and it falls off with the square of the distance. It brightens with the dark.
+  const lamp = new THREE.PointLight(0xffb36a, 30 + 70 * D.lamps, 0, 2);
   lamp.position.copy(head.position);
   group.add(lamp);
-  const sky = new THREE.HemisphereLight(0x5b7fb5, 0x1a1816, 0.9);
+  // The sky's ambient is dayAt()'s zenith palette; the sun is its key light, colour and direction.
+  const sky = new THREE.HemisphereLight(new THREE.Color(...D.ambient), 0x1a1816, 1.2);
   group.add(sky);
-  const dusk = new THREE.DirectionalLight(0xff9a6a, 0.6);
-  dusk.position.set(-8, 3, 6);
+  const dusk = new THREE.DirectionalLight(new THREE.Color(...D.light), 0.7 * D.level);
+  dusk.position.set(...D.key.map(c => c * 40));
   group.add(dusk);
+  // The environment: the same dusk sky painted as an equirectangular texture, for the cars' paint
+  // and the window glass. No renderer needed; the caller sets scene.environment.
+  const env = document.createElement('canvas'); env.width = 256; env.height = 128;
+  const ec = env.getContext('2d'), img = ec.createImageData(256, 128);
+  const ez = new THREE.Color(0x101c34), eCool = new THREE.Color(0x33415c), eWarm = new THREE.Color(0x8a5a44);
+  const sunA = Math.atan2(sunAz.x, sunAz.z);
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 256; x++) {
+    const el = Math.cos((y / 127) * Math.PI), az = (x / 255) * Math.PI * 2 - Math.PI;
+    const warm = Math.pow(Math.max(0, Math.cos(az - sunA)), 3);
+    c.copy(eCool).lerp(eWarm, warm).lerp(ez, Math.pow(Math.max(0, el), 0.55));
+    if (el < 0) c.multiplyScalar(0.3);
+    const i = (y * 256 + x) * 4;
+    img.data[i] = Math.min(255, Math.round(255 * Math.pow(c.r, 1 / 2.2)));
+    img.data[i + 1] = Math.min(255, Math.round(255 * Math.pow(c.g, 1 / 2.2)));
+    img.data[i + 2] = Math.min(255, Math.round(255 * Math.pow(c.b, 1 / 2.2)));
+    img.data[i + 3] = 255;
+  }
+  ec.putImageData(img, 0, 0);
+  const environment = new THREE.CanvasTexture(env);
+  environment.mapping = THREE.EquirectangularReflectionMapping;
+  environment.colorSpace = THREE.SRGBColorSpace;
   return {
     group, lamp, background: new THREE.Color(0x1d2a45),
     // Depth haze: the caller sets scene.fog = st.fog; the dome and the far silhouettes sit in it.
     fog: new THREE.FogExp2(0x33415c, 0.006),
+    environment,
     eye: new THREE.Vector3(-2.5, 1.7, 7.5), target: new THREE.Vector3(1, 2.2, -3.5), fov: 48,
   };
 }
