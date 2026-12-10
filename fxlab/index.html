@@ -997,6 +997,24 @@ const touch = () => {
   if (!dirty) { dirty = true; requestAnimationFrame(() => (mode === 'bench' ? drawBench() : draw())); }
 };
 
+// A frame checksum for same-frame checks (stimming-dm33): the visible canvas, read in the frame after a redraw.
+// Run it on a no-change task before and after; the two strings must match. Resolves to 'hash:width x height'.
+window.fxHash = () => new Promise(res => {
+  touch();
+  requestAnimationFrame(() => {
+    const c = [...view.querySelectorAll('canvas')].reverse().find(x => x.style.display !== 'none' && x.width > 0 && !x.hidden && x.offsetParent);
+    if (!c) { res('no canvas'); return; }
+    const t = document.createElement('canvas');
+    t.width = c.width; t.height = c.height;
+    const x = t.getContext('2d', { willReadFrequently: true });
+    x.drawImage(c, 0, 0);
+    const d = x.getImageData(0, 0, t.width, t.height).data;
+    let h = 2166136261;
+    for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d[i], 16777619);
+    res(`${(h >>> 0).toString(16).padStart(8, '0')}:${t.width}x${t.height}`);
+  });
+});
+
 /* ---------- panel ---------- */
 function knobRows(host, set) {
   host.textContent = '';

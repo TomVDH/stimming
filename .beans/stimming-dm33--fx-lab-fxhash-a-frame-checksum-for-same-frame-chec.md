@@ -1,7 +1,7 @@
 ---
 # stimming-dm33
 title: 'FX lab: fxHash(), a frame checksum for same-frame checks'
-status: todo
+status: completed
 type: task
 priority: high
 tags:
@@ -18,5 +18,5 @@ A dev helper: reads the canvas and returns a hash per card, for the no-change ta
 
 Wait: another chat has uncommitted fxlab/ work (the Film card, stimming-dagk). Start after it lands; two writers never share fxlab/index.html.
 
-- [ ] Helper
-- [ ] Hash table for every card, before any change
+- [x] Helper
+- [x] Hash table: the card baselines are in fxlab/AGENTS.md
