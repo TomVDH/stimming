@@ -127,7 +127,9 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
     "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
     "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
-    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js"
   },
   "scopes": {
     "https://cdn.jsdelivr.net/npm/three@0.186.1/": {
@@ -195,11 +197,10 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <div class="seg"><button id="firePlay" aria-pressed="false">Play</button><button id="fireClear">Clear</button></div>
       <p class="note" id="fireNote"></p>
     </div></div>
-    <div class="r pin" id="benchJet" hidden><span class="lab" title="Play or pause the gas; Clear empties it. Drag the picture to move the jet.">Run</span><div>
+    <div class="r pin" id="benchJet" hidden><span class="lab" title="Play or pause the gas; Clear empties it. Drag the picture to move the craft.">Run</span><div>
       <div class="seg"><button id="jetPlay" aria-pressed="false" title="Run the gas.">Play</button><button id="jetClear" title="Empty the gas: the jet starts again.">Clear</button></div>
       <p class="note" id="jetNote"></p>
     </div></div>
-    <div class="r" data-jet hidden><span class="lab" title="What stands behind the jet. Lines show the heat haze best.">Backdrop</span><div class="seg" id="jetBoard"></div></div>
     <div class="r" data-jet hidden><span class="lab" title="The gas's cell size. High looks best and costs the most.">Grid</span><div class="seg" id="jetRes"></div></div>
     <div class="r" data-jet hidden><span class="lab" title="Switches.">Extra</span><div class="seg" id="jetSw"></div></div>
     <div class="r pin" id="benchFilm" hidden><span class="lab" title="Play, pause, or step one frame; the numbers below read the camera.">Run</span><div>
@@ -1652,7 +1653,7 @@ bval.noise.call = 'all';
 bval.gobo.call = 'shadow';
 bval.precip.call = 'snow';
 bval.probe.call = 'off'; bval.probe.filter = 'off';
-Object.assign(bval.jet, { call: 'fast', board: 'sky', res: 'high', soot: true, showHeat: false });
+Object.assign(bval.jet, { call: 'fast', res: 'high', soot: true, showHeat: false });
 Object.assign(bval.film, { call: 'sweep', medium: 'analog', kind: 'neg', format: 's35', expose: false, pulldown: false, oblur: false, traa: false });
 // A call sets the module's call; a preset card also loads that call's values.
 const pickCall = k => { bval[benchId].call = k; Object.assign(bval[benchId], BENCH[benchId].presets?.[k]); benchPanel(); touch(); };
@@ -2050,7 +2051,7 @@ function jetShow() {
 function jetButton() { $('jetPlay').textContent = JB?.playing ? 'Pause' : 'Play'; $('jetPlay').setAttribute('aria-pressed', String(!!JB?.playing)); }
 $('jetPlay').addEventListener('click', () => { if (!JB) return; JB.play(!JB.playing); jetButton(); });
 $('jetClear').addEventListener('click', () => JB?.clear());
-// The rows' buttons: Backdrop and Resolution pick one; Extra switches.
+// The rows' buttons: Grid picks one; Extra switches.
 function jetChip(label, on, act, tip) {
   const b = document.createElement('button');
   b.textContent = label;
@@ -2061,8 +2062,6 @@ function jetChip(label, on, act, tip) {
 }
 function jetChips() {
   const v = bval.jet;
-  $('jetBoard').replaceChildren(...[['lines', 'Lines', 'A lined board: any bend in the air shows on it.'], ['dark', 'Dark', 'Black: the flame alone.'], ['sky', 'Sky', 'A pale sky: the soot shows best.']]
-    .map(([k, l, t]) => jetChip(l, v.board === k, () => { v.board = k; }, t)));
   $('jetRes').replaceChildren(...[['low', 'Low', '15 cm cells.'], ['med', 'Medium', '10 cm cells.'], ['high', 'High', '7.5 cm cells: the approved look.']]
     .map(([k, l, t]) => jetChip(l, v.res === k, () => { v.res = k; }, t)));
   $('jetSw').replaceChildren(

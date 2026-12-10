@@ -222,7 +222,7 @@ export const BENCH = {
   // Jet hover's exhaust on a WebGPU canvas (Tom, 2026-12-08: "can the jet hover be brought in the shared fx"):
   // fxlab/jetbench.js draws it. The knobs are Jet hover's Dev rows for the exhaust, with the toy's ids, ranges
   // and Tom's chosen values for the jet as defaults (2026-12-06, "new defaults for jet"; 2026-12-08: "bring in the chosen values of the jet").
-  // Motion is the pick (Fast is the toy's); Backdrop, Grid, Soot and Show heat are buttons on the card's rows.
+  // Motion is the pick (Fast is the toy's); Grid, Soot and Show heat are buttons on the card's rows.
   jet: { name: 'Jet exhaust', file: 'jet.js', gpu: true, callLabel: 'Motion',
     calls: [['fast', 'Fast'], ['slow', 'Slow'], ['steady', 'Steady']],
     hide: (k, v) => !v.soot && JET_SOOT.has(k),
