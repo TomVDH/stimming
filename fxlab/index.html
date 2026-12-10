@@ -1908,7 +1908,7 @@ function benchPanel() {
     const lock = wc && (by[k] ? `\u2190 ${by[k].join(', ')}` : k in wc.fixed ? 'Fixed' : '');
     const free = wc?.free?.[k] ?? '';
     if (lock) { inp.disabled = true; row.dataset.lock = lock; nm.title = lock; }
-    inp.addEventListener('input', () => { bval[benchId][k] = +inp.value; out.textContent = fmt(inp.value); if (m.rehide?.includes(k)) { for (const r of card.querySelectorAll('label.row[data-k]')) r.hidden = !!m.hide(r.dataset.k, bval[benchId]); for (const h of card.querySelectorAll('h3[data-hk]')) h.hidden = !!m.hide(h.dataset.hk, bval[benchId]); } if (benchId === 'fire') F?.set({ [k]: +inp.value }); if (benchId === 'jet') JB?.set(bval.jet); if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
+    inp.addEventListener('input', () => { bval[benchId][k] = +inp.value; out.textContent = fmt(inp.value); if (m.loads?.[k]) { Object.assign(bval[benchId], m.loads[k][Math.round(+inp.value)] ?? {}); benchPanel(); } else if (m.rehide?.includes(k)) { for (const r of card.querySelectorAll('label.row[data-k]')) r.hidden = !!m.hide(r.dataset.k, bval[benchId]); for (const h of card.querySelectorAll('h3[data-hk]')) h.hidden = !!m.hide(h.dataset.hk, bval[benchId]); } if (benchId === 'fire') F?.set({ [k]: +inp.value }); if (benchId === 'jet') JB?.set(bval.jet); if (k === 'hour') readout(); if (benchId === 'clouds') cloudPanel(); touch(); });
     row.append(nm, inp, out);
     // A wired card has its toy picker instead of pips.
     const extra = m.wires ? [] : ticksFor(m.file, k, lo, hi, ctx);

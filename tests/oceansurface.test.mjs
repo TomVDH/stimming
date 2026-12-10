@@ -151,3 +151,13 @@ test('the surface shader reads the field only when it is given one', () => {
   for (let i = 0; i < 3; i++) assert.ok(withField.includes(`uniform sampler2D uFoamF${i};`) && withField.includes(`uniform vec2 uFoamC${i};`));
   assert.ok(withField.includes('/ 384.0 + 0.5'));
 });
+
+import { seaState } from '../shared/ocean-recipe.js';
+
+test('the sea recipe takes the lab\'s waves and clear-sky multiples', () => {
+  const base = seaState(0.6), tall = seaState(0.6, { waves: 2 }), clear = seaState(0.6, { clear: 1 });
+  assert.ok(Math.abs(tall.hero - 2 * base.hero) < 1e-9);
+  assert.equal(clear.cover, 0);
+  assert.ok(base.cover > 0.5);
+  assert.equal(base.chopK, seaState(0.6, { chopRatio: 2 }).chopK);
+});

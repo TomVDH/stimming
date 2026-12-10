@@ -65,8 +65,9 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
   const empty = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat);
   empty.needsUpdate = true;
 
-  let weather = 0.35, foam = 1, t = 0;
-  let cur: SeaState = seaState(weather, { foam });
+  let weather = 0.35, foam = 1, waves = 1, chop = 1, clear = 0, t = 0;
+  const recipe = () => seaState(weather, { foam, waves, clear });
+  let cur: SeaState = recipe();
   let legsOn = false, simOn = false, sprayOn = false, driftK = 1;
   let legs = opts.legs ?? { xz: [], r: 3.6 };
   let cfg: FoamConfig = { ...FOAM_DEFAULTS, ...opts.foam };
@@ -105,13 +106,13 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
   const u = () => surface.uniforms;
 
   function apply() {
-    const s = cur = seaState(weather, { foam }), v = u();
+    const s = cur = recipe(), v = u();
     for (let i = 0; i < SEA_CASCADES.length; i++) ocean.fill(i, s.systems);
     v.uC0.value = ocean.out(0);
     v.uC1.value = ocean.out(1);
     v.uC2.value = ocean.out(2);
     v.uFoamMap.value = ocean.foam();
-    v.uChopK.value = s.chopK;
+    v.uChopK.value = s.chopK * chop;
     v.uHero.value = s.hero;
     v.uFft.value = s.fft;
     v.uHs.value = s.hs;
@@ -124,7 +125,7 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
     opts.look?.(v, sky, s, t);
     sky.uSCover.value = s.cover;
     // One still transform gives a still frame a shaped surface.
-    ocean.run(t, 1 / 60, s.chop, s.foamLife);
+    ocean.run(t, 1 / 60, s.chopK * chop, s.foamLife);
     v.uChop.value = s.chop;
     if (legsOn && fluid) v.uFluid.value = fluid.texture();
     if (spray) dyeSpray();
@@ -212,10 +213,13 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
     get simConfig(): Readonly<FoamFieldConfig> { return simCfg; },
     get layersOn() { return { legs: legsOn, sim: simOn, spray: sprayOn }; },
 
-    /** Weather (0 to 1) and the foam gain. */
-    set(v: { weather?: number; foam?: number }) {
+    /** Weather (0 to 1), the foam gain, the waves' height and the chop as multiples of the weather's, and how clear the sky is (0 to 1). */
+    set(v: { weather?: number; foam?: number; waves?: number; chop?: number; clear?: number }) {
       if (v.weather !== undefined) weather = v.weather;
       if (v.foam !== undefined) foam = v.foam;
+      if (v.waves !== undefined) waves = v.waves;
+      if (v.chop !== undefined) chop = v.chop;
+      if (v.clear !== undefined) clear = v.clear;
       apply();
     },
 
@@ -307,10 +311,11 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
     /** Runs the sea for dt seconds: the FFT, the fluid, the field and the spindrift. Call it before the render. */
     step(dt: number, camera?: PerspectiveCamera) {
       t += dt;
-      const s = cur = seaState(weather, { foam }), v = u();
+      const s = cur = recipe(), v = u();
       common.uTime.value = t;
-      ocean.run(t, dt, s.chop, s.foamLife);
+      ocean.run(t, dt, s.chopK * chop, s.foamLife);
       v.uFoamMap.value = ocean.foam();
+      v.uChopK.value = s.chopK * chop;
       v.uChop.value = s.chop;
       if (camera) { camX = camera.position.x; camZ = camera.position.z; }
       if (simOn && field) stepField(dt, camX, camZ);

@@ -8,9 +8,13 @@ import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { skyAt } from '../shared/sky.js';
 
-// The sky reflection the sea reads: Flare Stack's skyColor() with a still day palette.
+// The lab's look, from the hour and the water's depth.
+const env = { hour: 14, deep: 1 };
+const BASE_KEY = [0.9, 0.82, 0.72];
+
+// The sky reflection the sea reads: Flare Stack's skyColor() with a still palette for the hour.
 function applySky(skyU) {
-  const s = skyAt(14); // a clear afternoon, same palette source Flare Stack uses
+  const s = skyAt(env.hour);
   const v = (c) => new THREE.Vector3(c[0], c[1], c[2]);
   skyU.uSSun.value.copy(v(s.sun)).normalize();
   skyU.uSZen.value.copy(v(s.zen));
@@ -20,7 +24,7 @@ function applySky(skyU) {
   skyU.uSLit.value.copy(v(s.cloudLit));
   skyU.uSShade.value.copy(v(s.cloudShade));
   skyU.uSHor.value.copy(v(s.band));
-  skyU.uSStars.value = 0;
+  skyU.uSStars.value = s.stars ?? 0;
   skyU.uSLight.value = 1;
   skyU.uSFogD.value = 0;
   skyU.uSFogH.value = 200;
@@ -36,17 +40,16 @@ function applySky(skyU) {
 
 // The sea colours Flare Stack derives from the hour: deep water, key, foam tint.
 function applySeaLook(u, skyU) {
-  // A north-sea day look (matches Flare Stack's blue/green water family).
-  u.uZen.value.set(0.16, 0.32, 0.50);
+  const s = skyAt(env.hour), up = Math.min(1, Math.max(0, s.sun[1] * 2.5));
+  u.uZen.value.set(0.16, 0.32, 0.50).multiplyScalar(0.25 + 0.75 * up);
   u.uMid.value.copy(skyU.uSMid.value).multiplyScalar(0.7);
   u.uBand.value.copy(skyU.uSBand.value);
-  u.uDeep.value.set(0.010, 0.055, 0.075);
+  u.uDeep.value.set(0.010, 0.055, 0.075).multiplyScalar(env.deep);
   u.uKeyDir.value.copy(skyU.uSSun.value);
-  u.uKey.value.set(0.9, 0.82, 0.72).multiplyScalar(4.5);
-  u.uFoamCol.value.set(0.82, 0.86, 0.88);
+  u.uKey.value.set(...BASE_KEY).multiplyScalar(4.5 * (0.08 + 0.92 * up));
+  u.uFoamCol.value.set(0.82, 0.86, 0.88).multiplyScalar(0.3 + 0.7 * up);
   u.uFogFar.value = 15000;
 }
-
 
 // The test rig: four legs and a deck at the origin, in metres. The fluid breaks white round the legs.
 const LEGS = [[-24, -17], [24, -17], [24, 17], [-24, 17]], LEG_R = 3.6;
@@ -182,7 +185,13 @@ export function oceanBench(after, { onView } = {}) {
       // The foam field follows the eye, so it needs to know where the eye stands.
       aim();
       sea.eye(camera.position.x, camera.position.z);
-      sea.set({ weather: v.weather, foam: v.foam });
+      if (v.hour != null) env.hour = v.hour;
+      if (v.deep != null) env.deep = v.deep;
+      if (v.height != null) TARGET.y = v.height;
+      if (v.fov != null && v.fov !== camera.fov) { camera.fov = v.fov; camera.updateProjectionMatrix(); }
+      aim();
+      sea.eye(camera.position.x, camera.position.z);
+      sea.set({ weather: v.weather, foam: v.foam, waves: v.waves, chop: v.chop, clear: v.clear });
       sea.simSettings(simChanges(v));
       sea.layers({ legs: v.legs != null ? v.legs > 0.5 : undefined, sim: v.sim != null ? v.sim > 0.5 : undefined, spray: v.spray != null ? v.spray > 0.5 : undefined });
       rig.visible = v.legs > 0.5;
