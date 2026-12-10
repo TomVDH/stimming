@@ -11,6 +11,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import { bloomPass, dofPass, filmGrade } from '../shared/three-post.js';
 import { oklchRgb } from '../shared/stim.js';
+import { buildStage } from './stage.js';
 
 // Observatory's grade look; the knobs move vignette and grain.
 const LOOK = { tint: [0.0008, 0.0009, 0.0016], vig: 0.6, vigIn: 0.38, grain: 0.075 };
@@ -81,6 +82,7 @@ export async function postBench(after) {
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(2, 2) }));
   composer.setPixelRatio(1);
   composer.addPass(new RenderPass(scene, camera));
+  const renderPass = composer.passes[0];
   const dof = dofPass(THREE, { Pass, FullScreenQuad }, camera);
   composer.addPass(dof);
   const bloom = bloomPass(THREE, UnrealBloomPass, { strength: 0.5, radius: 0.5, threshold: 2, renderer });
@@ -90,6 +92,8 @@ export async function postBench(after) {
   composer.addPass(new OutputPass());
 
   let shown = false;
+  // The Scene pick (stimming-l9aj): Standard swaps in the street-corner stage, Own keeps the yard.
+  let stageScene = null, stageSt = null, currentScene = 1;
   const draw = () => {
     // The grain moves with each drawn frame.
     grade.uniforms.uSeed.value = (grade.uniforms.uSeed.value % 997) + 1;
@@ -110,6 +114,30 @@ export async function postBench(after) {
     },
     /** Sets the knob values; a lens blur of 0 turns the depth of field off. */
     set(v) {
+      if (v.scene !== currentScene) {
+        currentScene = v.scene;
+        if (v.scene === 0) {
+          if (!stageSt) {
+            stageSt = buildStage(THREE, { hour: 0 });
+            stageScene = new THREE.Scene();
+            stageScene.add(stageSt.group);
+            stageScene.background = stageSt.background;
+            stageScene.fog = stageSt.fog;
+            stageScene.environment = stageSt.environment;
+            stageScene.environmentIntensity = 0.4;
+          }
+          renderPass.scene = stageScene;
+          camera.position.copy(stageSt.eye);
+          camera.lookAt(stageSt.target);
+          camera.fov = stageSt.fov;
+        } else {
+          renderPass.scene = scene;
+          camera.position.set(0, 1.5, 2);
+          camera.lookAt(0, 1.6, -20);
+          camera.fov = 45;
+        }
+        camera.updateProjectionMatrix();
+      }
       bloom.strength = v.strength; bloom.radius = v.radius; bloom.threshold = v.threshold;
       bloom.compositeMaterial.uniforms.uDirtK.value = v.dirt;
       grade.uniforms.uVig.value = v.vig;

@@ -125,12 +125,12 @@ export const BENCH = {
   ] },
   // Bloom, film grade and depth of field on a three.js 0.170 canvas: fxlab/postbench.js draws it.
   // The defaults are Observatory's chain; a lens blur of 0 turns the depth of field off.
-  post3: { name: 'Three post', file: 'three-post.js', own: true, knobs: [
+  post3: withScene({ name: 'Three post', file: 'three-post.js', own: true, knobs: [
     ['strength', 'Strength', 0, 2, 0.01, 0.5], ['radius', 'Radius', 0, 1, 0.01, 0.5], ['threshold', 'Threshold', 0, 6, 0.05, 2],
     ['dirt', 'Lens dirt', 0, 4, 0.05, 1.6], ['vig', 'Vignette', 0, 1, 0.01, 0.6], ['grain', 'Grain', 0, 0.3, 0.005, 0.075],
     ['focus', 'Focus (m)', 1, 40, 0.1, 6.5], ['aperture', 'Lens blur', 0, 0.04, 0.0005, 0.006],
     ['exposure', 'Exposure', 0.2, 3, 0.01, 1.21],
-  ] },
+  ] }, 'Standard: the street-corner stage through Observatory\'s post chain. Own: the night yard.'),
   // Film on a WebGPU canvas: fxlab/filmbench.js draws it, not this bench.
   // Compare puts Planetarium's look on the left of the split.
   // Frame rate reaches down to 6, under Film's range, for hand-cranked 8 fps.
