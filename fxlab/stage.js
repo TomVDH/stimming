@@ -366,6 +366,7 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
     fog,
     environment,
     setHour,
+    dome,
     eye: new THREE.Vector3(-2.5, 1.7, 7.5), target: new THREE.Vector3(1, 2.2, -3.5), fov: 48,
   };
 }

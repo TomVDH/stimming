@@ -64,6 +64,9 @@ uniform vec2 uTorch;
 // The Daytime card's scattering sky: the baked dome, its exposure, the haze, the camera's turn, the cloud deck.
 uniform sampler2D uSkyT;
 uniform float uSkyMode, uSkyK, uHazeK, uYawD, uCloudOn;
+// The Clouds card's Standard scene: the street's colour and depth; the march keeps only open sky.
+uniform sampler2D uStageC, uStageD;
+uniform float uStageOn;
 ${SKY}
 // The volume noise card: slice, tiles, channel (0 all three).
 uniform vec3 uNs;
@@ -315,7 +318,10 @@ void main() {
     }
     o = vec4(c, 1.0); return;
   }
-  o = vec4(uMode == 2 ? smokeScene(asp) : uMode == 1 ? cloudScene(asp) : dayScene(vec2(vUv.x * asp, vUv.y), asp), 1.0);
+  vec3 c = uMode == 2 ? smokeScene(asp) : uMode == 1 ? cloudScene(asp) : dayScene(vec2(vUv.x * asp, vUv.y), asp);
+  // The Clouds card's Standard scene: where the street has geometry, its pixel wins; open sky keeps the march.
+  if (uStageOn > 0.5 && texture(uStageD, vUv).r < 0.9999) c = texture(uStageC, vUv).rgb;
+  o = vec4(c, 1.0);
 }`;
 
 // One drop per instance, drawn as a streak with the module's parts.
@@ -599,6 +605,42 @@ export async function bench(gl) {
   let sceneT = null, glassT = null, skyT = null, skyHour = NaN;
   // The Daytime card's Standard scene (stimming-f5gv): three 0.170 draws the stage on the raw context.
   let stageR = null, stageSt = null, stageScene = null, stageCam = null, stageRT = null, stageView = null;
+  // Renders the stage into a half-float target with depth, at sw x sh. The Clouds card hides the dome
+  // (stimming-91ln): its march then shows only where no geometry covers the sky. Returns { tex, depthTex, w, h }.
+  const drawStage = (hour, hideDome, sw, sh, aimY = 0) => {
+    if (!stageR) {
+      stageR = new THREE.WebGLRenderer({ canvas: gl.canvas, context: gl });
+      stageSt = buildStage(THREE, { hour });
+      stageScene = new THREE.Scene();
+      stageScene.add(stageSt.group);
+      stageScene.background = stageSt.background;
+      stageScene.fog = stageSt.fog;
+      stageScene.environment = stageSt.environment;
+      stageScene.environmentIntensity = 0.4;
+      stageCam = new THREE.PerspectiveCamera(stageSt.fov, 1, 0.1, 200);
+      stageCam.position.copy(stageSt.eye);
+      stageCam.lookAt(stageSt.target);
+    }
+    stageSt.setHour(hour);
+    stageSt.dome.visible = !hideDome;
+    if (!stageRT || stageRT.width !== sw || stageRT.height !== sh) {
+      stageRT?.dispose();
+      stageRT = new THREE.WebGLRenderTarget(sw, sh, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(sw, sh), samples: 0 });
+    }
+    stageCam.aspect = sw / sh;
+    stageCam.updateProjectionMatrix();
+    // The Clouds card looks up: its deck lives over the parapets, not over the road.
+    stageCam.lookAt(stageSt.target.x, aimY || stageSt.target.y, stageSt.target.z);
+    stageR.setRenderTarget(stageRT);
+    stageR.render(stageScene, stageCam);
+    stageR.setRenderTarget(null);
+    stageR.resetState();
+    return {
+      tex: stageR.properties.get(stageRT.texture).__webglTexture,
+      depthTex: stageR.properties.get(stageRT.depthTexture).__webglTexture,
+      w: sw, h: sh,
+    };
+  };
   /** @type {ReturnType<typeof target>[]} Train Ride's bokeh steps: a quarter, an eighth, a half. */
   let bkT = [];
   // Each call's wire memory: eased and integrated state, and the last clock.
@@ -625,31 +667,7 @@ export async function bench(gl) {
       const stdStage = dayCard && v.scene === 0, guard = id === 'guard';
       if (stdStage) {
         // Three draws the stage into a half-float target; the raw post chain reads its colour.
-        if (!stageR) {
-          stageR = new THREE.WebGLRenderer({ canvas: gl.canvas, context: gl });
-          stageSt = buildStage(THREE, { hour: v.hour });
-          stageScene = new THREE.Scene();
-          stageScene.add(stageSt.group);
-          stageScene.background = stageSt.background;
-          stageScene.fog = stageSt.fog;
-          stageScene.environment = stageSt.environment;
-          stageScene.environmentIntensity = 0.4;
-          stageCam = new THREE.PerspectiveCamera(stageSt.fov, 1, 0.1, 200);
-          stageCam.position.copy(stageSt.eye);
-          stageCam.lookAt(stageSt.target);
-        }
-        stageSt.setHour(v.hour);
-        if (!stageRT || stageRT.width !== sw || stageRT.height !== sh) {
-          stageRT?.dispose();
-          stageRT = new THREE.WebGLRenderTarget(sw, sh, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(sw, sh), samples: 0 });
-        }
-        stageCam.aspect = sw / sh;
-        stageCam.updateProjectionMatrix();
-        stageR.setRenderTarget(stageRT);
-        stageR.render(stageScene, stageCam);
-        stageR.setRenderTarget(null);
-        stageR.resetState();
-        stageView = { tex: stageR.properties.get(stageRT.texture).__webglTexture, w: sw, h: sh };
+        stageView = drawStage(v.hour, false, sw, sh);
         gl.bindVertexArray(vao);
       } else {
       if (!skyT) skyT = target(gl, 256, 128);
@@ -663,9 +681,17 @@ export async function bench(gl) {
         gl.uniform1f(b.u.uSunE, atm.sunE); gl.uniform1f(b.u.uMoonE, atm.moonE); gl.uniform1f(b.u.uEye, 0.02);
         tri(gl, skyT, vao);
       }
+      // The Clouds card's Standard scene (stimming-91ln): the march fills only the sky the street leaves open.
+      const stdClouds = cl && v.scene === 0;
+      if (stdClouds) stageView = drawStage(v.cHour, true, sw, sh, 6);
       gl.useProgram(P.scene.p);
       const u = P.scene.u;
       bind(gl, P.scene, 'uSkyT', 7, skyT);
+      gl.uniform1f(u.uStageOn, stdClouds ? 1 : 0);
+      if (stdClouds) {
+        bind(gl, P.scene, 'uStageC', 8, stageView.tex);
+        bind(gl, P.scene, 'uStageD', 9, stageView.depthTex);
+      }
       gl.uniform1f(u.uSkyMode, scat ? 0 : 1);
       gl.uniform1f(u.uCloudOn, 0);
       if (scat) {

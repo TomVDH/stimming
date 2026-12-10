@@ -91,7 +91,11 @@ export const BENCH = {
     knobs: [...bare('daytime'),
       ['scene', 'Scene', 0, 1, 1, 0], ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cover', 0, 1, 0.01, 0.5]] },
   // A deck in km, as in East Van Alley; the lobes run a lab copy of clPhase().
-  clouds: { name: 'Clouds', file: 'clouds.js', half: true, knobs: [
+  clouds: { name: 'Clouds', file: 'clouds.js', half: true, names: { scene: ['Standard', 'Own'] },
+    groups: [['Scene', 'scene']],
+    tips: { scene: 'Standard: the deck over the street-corner stage; the march fills only the open sky. Own: the first sky, kept frame for frame.' },
+    knobs: [
+      ['scene', 'Scene', 0, 1, 1, 0],
     ['cHour', 'Hour', 4, 21, 0.01, 6.7], ['yaw', 'Look', -1.5, 1.5, 0.01, 0],
     // The module's own knobs come from the toys' Dev rows.
     row('clouds', 'gain'), row('clouds', 'ext'), row('clouds', 'reach'), row('clouds', 'base'), row('clouds', 'top'),
