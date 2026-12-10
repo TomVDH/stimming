@@ -671,10 +671,10 @@ export async function bench(gl) {
       gl.bindVertexArray(vao);
       const cl = id === 'clouds', dayCard = id === 'daytime', d = dayAt(cl ? v.cHour : v.hour);
       // The post cards take the stage as their test image, the same way as Daytime (cqs5).
-      const stdStage = (dayCard || ['grade', 'output', 'glow', 'guard'].includes(id)) && v.scene === 0, guard = id === 'guard';
+      const stdStage = (dayCard || ['grade', 'output', 'glow', 'guard', 'glass'].includes(id)) && v.scene === 0, guard = id === 'guard';
       if (stdStage) {
         // Three draws the stage into a half-float target; the raw post chain reads its colour.
-        // Post cards have no hour knob: the stage stays at last light.
+        // Post cards have no hour knob: the stage stays at last light. Glass rain's hour knob drives it.
         stageView = drawStage(v.hour ?? 18.2, false, sw, sh);
         gl.bindVertexArray(vao);
       } else {
@@ -821,6 +821,7 @@ export async function bench(gl) {
       }
       // Glass rain reads the scene through the pane into its own target.
       let srcT = stdStage ? stageView : sceneT;
+      const glassSrc = srcT;
       if (id === 'glass') {
         if (!glassT || glassT.w !== sw || glassT.h !== sh) { if (glassT) free(gl, glassT); glassT = target(gl, sw, sh); }
         const win = v.call === 'window';
@@ -836,7 +837,7 @@ export async function bench(gl) {
             bkT = [4, 8, 2].map(k => target(gl, Math.max(1, Math.round(sw / k)), Math.max(1, Math.round(sh / k))));
           }
           gl.useProgram(P.bkDown.p);
-          bind(gl, P.bkDown, 'uSrc', 0, sceneT);
+          bind(gl, P.bkDown, 'uSrc', 0, glassSrc);
           gl.uniform2f(P.bkDown.u.uTx, 1 / sw, 1 / sh);
           tri(gl, bkT[0], vao);
           bind(gl, P.bkDown, 'uSrc', 0, bkT[0]);
@@ -849,9 +850,9 @@ export async function bench(gl) {
         }
         const g = P.gr, w = g.u;
         gl.useProgram(g.p);
-        bind(gl, g, 'uScene', 0, sceneT);
+        bind(gl, g, 'uScene', 0, glassSrc);
         // Window seat has no fog; its uBok takes the scene, so no unit holds the target.
-        bind(gl, g, 'uBok', 1, win ? sceneT : bkT[2]);
+        bind(gl, g, 'uBok', 1, win ? glassSrc : bkT[2]);
         gl.uniform2f(w.uRes, sw, sh);
         gl.uniform1i(w.uCall, win ? 1 : 0);
         gl.uniform2f(w.uM, v.mx, v.my);

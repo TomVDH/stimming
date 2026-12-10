@@ -281,10 +281,10 @@ export const BENCH = {
   ] },
   // Rain on a pane over the Daytime test scene; anim gives it the Play clock.
   // The knobs are the roots; a toy's call drives them through DEV_WIRES.
-  glass: { name: 'Glass rain', file: 'glassrain.js', anim: true, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']], knobs: [
+  glass: withScene({ name: 'Glass rain', file: 'glassrain.js', anim: true, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']], knobs: [
     ...bare('glass'),
     ['hour', 'Hour', 0, 24, 0.05, 19.5],
-  ] },
+  ] }, 'Standard: the wet pane over the street, its hour driving the stage. Own: the first scene.'),
   // Leaf shadows' shadow; anim gives it the Play clock.
   // The call shows the shadow alone, or on a plaster wall.
   // groups put a heading over each run of knobs.
