@@ -1,7 +1,7 @@
 ---
 # stimming-7xke
 title: 'FX lab: card data moves to fxlab/cards.js, knobs split into roots and scene'
-status: todo
+status: completed
 type: task
 priority: high
 tags:
@@ -18,7 +18,11 @@ Kimi write, Claude checks fxHash on every card. BENCH leaves bench.js for a pure
 
 Wait: another chat has uncommitted fxlab/ work (the Film card, stimming-dagk). Start after it lands; two writers never share fxlab/index.html.
 
-- [ ] Brief
-- [ ] Run
-- [ ] fxHash unchanged on every card
-- [ ] Commit
+- [x] Brief (done in this chat, no delegate)
+- [x] Run
+- [x] fxHash unchanged on 12 cards; BENCH data deep-equal
+- [x] Commit
+
+## Summary of Changes
+
+BENCH moved to fxlab/cards.js (pure data, isRoot() marks module roots); bench.js re-exports it. JSON of old and new BENCH is identical; 880 tests pass; fxHash same on 12 cards.
