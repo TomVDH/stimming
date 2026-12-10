@@ -210,6 +210,68 @@ export function buildStage(THREE) {
     group.add(b);
   }
 
+  // Props (stimming-e6vi): parked cars, cones, a wall and tree, a steam vent, an oil-drum fire,
+  // and a calibration board. All standard materials, all procedural.
+  // Two parked cars at the kerb. Paint is glossier than the street; the glass is dark.
+  const car = (x, z, paintColour, flip) => {
+    const paint = std(paintColour, 0.35, { metalness: 0.5 });
+    const glass = std(0x10141c, 0.15, { metalness: 0.2 });
+    box(4.2, 0.75, 1.75, paint, x, 0.62, z);
+    box(2.2, 0.6, 1.6, glass, x - 0.25 * flip, 1.28, z);
+    const tyre = std(0x0c0c0e, 0.9), hub = std(0x6a6a70, 0.4, { metalness: 0.7 });
+    for (const dx of [-1.35, 1.35]) for (const dz of [-0.85, 0.85]) {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 16), tyre);
+      w.rotation.x = Math.PI / 2; w.position.set(x + dx, 0.32, z + dz); group.add(w);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.24, 12), hub);
+      cap.rotation.x = Math.PI / 2; cap.position.set(x + dx, 0.32, z + dz); group.add(cap);
+    }
+  };
+  car(-6, -1.15, 0x4a5a6e, 1);
+  car(3.5, -1.15, 0x6e3a32, -1);
+  // Cones by the corner, orange with a white band.
+  for (let i = 0; i < 3; i++) {
+    const x = 8.4 + i * 0.9, z = 0.6 + i * 0.35;
+    box(0.36, 0.04, 0.36, std(0x1a1a1c, 0.9), x, 0.02, z);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 12), std(0xd4581e, 0.7));
+    cone.position.set(x, 0.3, z); group.add(cone);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.125, 0.1, 12), std(0xd8d8d0, 0.6));
+    band.position.set(x, 0.36, z); group.add(band);
+  }
+  // The garden wall and the tree on the pavement: shadow casters for the light tests.
+  box(4, 1.1, 0.4, std(0x6e4a3a, 0.9), -14, 0.69, -3.4);
+  box(4.2, 0.12, 0.55, std(0x8a8a80, 0.85), -14, 1.3, -3.4);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 2.6, 10), std(0x3a2c20, 0.95));
+  trunk.position.set(-11, 1.44, -3); group.add(trunk);
+  const leaf = std(0x24301c, 0.95);
+  for (const [dx, dy, dz, r] of [[0, 3.4, 0, 1.5], [0.8, 2.8, 0.3, 1.1], [-0.7, 2.9, -0.4, 1.0]]) {
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), leaf);
+    crown.position.set(-11 + dx, dy, -3 + dz); group.add(crown);
+  }
+  // The steam vent: a slatted road grate. The steam itself is a module's job, not a prop's.
+  box(1.1, 0.05, 0.7, std(0x151517, 0.6, { metalness: 0.6 }), 0, 0.03, 1);
+  for (let i = 0; i < 6; i++) box(1.0, 0.02, 0.045, std(0x3a3a40, 0.5, { metalness: 0.7 }), 0, 0.06, 0.75 + i * 0.1);
+  // The oil-drum fire on the side pavement: a drum, a flame shape, and its own warm light.
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.3, 0.95, 16, 1, true), std(0x2a2d33, 0.6, { metalness: 0.7, side: THREE.DoubleSide }));
+  drum.position.set(12.6, 0.62, -2.6); group.add(drum);
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.6, 10), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xff8a3a, emissiveIntensity: 4, roughness: 1 }));
+  flame.position.set(12.6, 1.3, -2.6); group.add(flame);
+  const fire = new THREE.PointLight(0xff8a3a, 22, 0, 2);
+  fire.position.set(12.6, 1.5, -2.6); group.add(fire);
+  // The calibration board by the corner shop: checker, 18 % grey, and colour chips for the camera cards.
+  const cal = document.createElement('canvas'); cal.width = 256; cal.height = 384;
+  const cc = cal.getContext('2d');
+  for (let r = 0; r < 8; r++) for (let k = 0; k < 8; k++) {
+    cc.fillStyle = (r + k) % 2 ? '#0d0d0f' : '#e8e8e4';
+    cc.fillRect(k * 32, r * 24, 32, 24);
+  }
+  cc.fillStyle = '#747474'; cc.fillRect(0, 192, 256, 64); // the middle grey, a flat reference
+  const chips = ['#a33', '#3a3', '#33a', '#cc3', '#3cc', '#c3c', '#eee', '#111'];
+  chips.forEach((col, i) => { cc.fillStyle = col; cc.fillRect((i % 4) * 64, 256 + Math.floor(i / 4) * 64, 64, 64); });
+  const calMap = new THREE.CanvasTexture(cal); calMap.colorSpace = THREE.SRGBColorSpace;
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.8), new THREE.MeshStandardMaterial({ map: calMap, roughness: 0.9 }));
+  board.position.set(6.5, 1.05, -2.7); board.rotation.x = -0.12; group.add(board);
+  box(1.3, 0.06, 0.5, std(0x2a2a2e, 0.8), 6.5, 0.17, -2.75);
+
   // A lamp post and its head on the pavement; the bulb is the light's visible source.
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.6, 12), std(0x151517, 0.5));
   post.position.set(2.6, 2.3, -3.2);
