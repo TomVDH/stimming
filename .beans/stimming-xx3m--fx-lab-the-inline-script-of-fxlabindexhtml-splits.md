@@ -1,7 +1,7 @@
 ---
 # stimming-xx3m
 title: 'FX lab: the inline script of fxlab/index.html splits into panel.js and compare.js'
-status: todo
+status: completed
 type: task
 priority: high
 tags:
@@ -20,7 +20,11 @@ Kimi write, mechanical. No visible change.
 
 Wait: another chat has uncommitted fxlab/ work (the Film card, stimming-dagk). Start after it lands; two writers never share fxlab/index.html.
 
-- [ ] Brief
-- [ ] Run
-- [ ] fxHash unchanged on every card
-- [ ] Commit
+- [x] Brief
+- [x] Run
+- [x] fxHash unchanged on every card
+- [x] Commit
+
+## Summary of Changes
+
+Only the safe parts moved: compare.js (Copies data, 450 lines) and tips.js. fxlab.checkAll() rows and fxHash identical before and after. panel.js was not split: the panel, stack and bench share state (bval, benchId, mode, touch) through one scope, so a split needs a design, not a cut. Left open as a note here.

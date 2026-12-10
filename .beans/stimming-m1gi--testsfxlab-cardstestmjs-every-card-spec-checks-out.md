@@ -1,7 +1,7 @@
 ---
 # stimming-m1gi
 title: 'tests/fxlab-cards.test.mjs: every card spec checks out'
-status: todo
+status: completed
 type: task
 priority: high
 tags:
@@ -18,6 +18,10 @@ blocked_by:
 
 Defaults inside their ranges, every root key in DEV_ROWS, every link to an existing root.
 
-- [ ] Brief
-- [ ] Run
-- [ ] node --test passes
+- [x] Brief
+- [x] Run
+- [x] node --test passes
+
+## Summary of Changes
+
+tests/fxlab-cards.test.mjs: 6 checks (ranges and defaults, roots are Dev rows, groups, tips, names and loads point at real knobs, calls). Found that Flare repeats orbFall across calls on purpose.
