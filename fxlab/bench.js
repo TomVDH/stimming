@@ -10,6 +10,7 @@ import { SMOKE } from '../shared/smoke.js';
 import { PRECIPFIELD, PF_KINDS } from '../shared/precipfield.js';
 import { FLARE, FLARE_LENS, FLARE_PSEUDO, lensStarCount } from '../shared/flare.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
+import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 import { FLASHGUARD } from '../shared/flashguard.js';
 import { GLASS_RAIN } from '../shared/glassrain.js';
@@ -43,6 +44,8 @@ const JET_SOOT = new Set(['sAmount', 'sDark', 'sLife', 'sSpeed', 'sLit', 'sGlow'
 
 // The Ocean card's rows that belong to the foam fluid: they show with Rig legs on.
 const FOAM_ROWS = new Set(['domain', 'grid', 'jacobi', 'eps', 'life', 'drift', 'legR']);
+// The rows that belong to the foam field: they show with Foam model on Simulated.
+const SIM_ROWS = new Set(['simSize', 'simCells', 'simLife']);
 
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
@@ -289,6 +292,10 @@ export const BENCH = {
     ['yaw', 'Yaw', -180, 180, 1, 0],
     ['pitch', 'Pitch', 2, 80, 1, 10],
     ['dist', 'Distance', 30, 900, 5, 180],
+    ['sim', 'Foam model', 0, 1, 1, 0],
+    ['simSize', 'Sim reach', 0, 3, 1, 1],
+    ['simCells', 'Sim detail', 0, 3, 1, 1],
+    ['simLife', 'Sim life', 1, 20, 0.5, 4],
     ['legs', 'Rig legs', 0, 1, 1, 0],
     ['spray', 'Spindrift', 0, 1, 1, 0],
     ['domain', 'Domain', 0, 4, 1, 3],
@@ -300,12 +307,16 @@ export const BENCH = {
     ['legR', 'Leg radius', 1, 8, 0.1, 3.6],
   ],
   // The sea is shared/seascape.ts; its optional layers are Flare stack's own modules.
-  names: { legs: ['Off', 'On'], spray: ['Off', 'On'], domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
-  rehide: ['legs'],
-  hide: (k, v) => FOAM_ROWS.has(k) && !v.legs,
-  groups: [['View', 'yaw'], ['Foam layers', 'legs'], ['Foam fluid', 'domain']],
+  names: { sim: ['Analytic', 'Simulated'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), legs: ['Off', 'On'], spray: ['Off', 'On'], domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
+  rehide: ['legs', 'sim'],
+  hide: (k, v) => (FOAM_ROWS.has(k) && !v.legs) || (SIM_ROWS.has(k) && !v.sim),
+  groups: [['View', 'yaw'], ['Foam model', 'sim'], ['Foam layers', 'legs'], ['Foam fluid', 'domain']],
   tips: {
     yaw: 'Turn round the rig. Dragging the picture turns it too; a double click resets the view.', pitch: 'How high the eye stands above the water, as an angle.', dist: 'How far the eye stands from the rig. The wheel moves it too.',
+    sim: 'Analytic draws the roller foam as a fixed pattern. Simulated lays it where a crest breaks, in squares round the eye, and lets it stay, drift and fade (shared/foamfield.ts).',
+    simSize: 'The finest square round the eye, in metres. Two wider squares, four times each, reach further out.',
+    simCells: 'Cells along one side of every square. More cells make finer foam and cost more.',
+    simLife: 'Seconds the foam takes to fade: the length of a trail. A crest runs about 15 m a second, so 4 s leaves 60 m.',
     legs: 'Four posts stand in the sea: the foam fluid (shared/foamfluid.ts) breaks white round them and carries the foam downwind.',
     spray: 'The wind tears spray off the breaking crests (shared/crestspray.ts). It starts in a gale, with Weather near 0.8 or more, and it runs while Play runs.',
     domain: 'The square of sea the fluid covers, round the rig. Smaller is finer water: a cell is the domain divided by the grid.',

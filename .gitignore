@@ -63,6 +63,7 @@ __pycache__/
 /shared/foamfluid.js
 /shared/spray.js
 /shared/crestspray.js
+/shared/foamfield.js
 /shared/seascape.js
 /shared/three-post.js
 /shared/probecam.js
