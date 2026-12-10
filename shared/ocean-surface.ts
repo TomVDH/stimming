@@ -100,12 +100,20 @@ vec2 spill(vec2 p, vec4 w, float r) {
   // Only the tallest waves of a group break; in code red nearly all of them do.
   float big = smoothstep(mix(0.45, 0.3, uRed), mix(0.85, 0.7, uRed), grp * along) * smoothstep(14.0 * w.z, 7.0 * w.z, r) * sqrt(w.w);
   // A crest breaks in pieces along its length; code red breaks it in more, shorter pieces.
-  big *= smoothstep(mix(0.3, 0.25, uRed), mix(0.6, 0.5, uRed), vn(p * mix(0.015, 0.035, uRed) + w.z));
+  // Two scales of noise, so a piece ends in a ragged tip and not a clean cut; the spread is kept as it was.
+  big *= smoothstep(mix(0.3, 0.25, uRed), mix(0.6, 0.5, uRed), 0.5 + 1.35 * (0.65 * (vn(p * mix(0.015, 0.035, uRed) + w.z) - 0.5) + 0.35 * (vn(p * 0.07 + w.z * 2.3) - 0.5)));
   // t is 0 on the crest and grows behind it.
   float t = fract(-ph / 6.2832);
   // In code red the white water tumbles down the front face.
-  float cap = smoothstep(mix(0.93, 0.6, uRed), 1.0, cos(ph + 0.2 - 0.55 * uRed));
-  return big * vec2(cap, exp(-t * mix(5.0, 3.5, uRed)) * (1.0 - smoothstep(0.85, 1.0, t)));
+  // The cap's width wavers along the crest, so its edge is lace and not a ruled line.
+  float cap = smoothstep(mix(0.93, 0.6, uRed) - 0.1 * (vn(p * 0.05 + w.z * 1.7) - 0.5), 1.0, cos(ph + 0.2 - 0.55 * uRed));
+  // The trail grows from the crest over a short run, so fract() leaves no cliff where it wraps.
+  // Its length wavers along the crest: the trailing edge is ragged, never a straight line.
+  float waver = 0.6 + 0.8 * vn(p * 0.022 + w.z * 1.3);
+  float trail = exp(-t * mix(5.0, 3.5, uRed) / waver) * smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.85, 1.0, t));
+  // Past about a radian a pixel, the thin strips would alias: they fade to their mean over a period.
+  float lod = smoothstep(0.6, 2.0, fwidth(ph));
+  return big * vec2(mix(cap, 0.07, lod), mix(trail, mix(0.19, 0.27, uRed), lod));
 }
 // The rogue wave's white water: x its breaking crest, y the foam it leaves behind.
 vec2 rogueSpill(vec2 p) {
@@ -195,9 +203,12 @@ void main() {
   // Long smears run along the wind; a warped fine noise breaks them softly.
   float smear = fbm(wq * vec2(0.035, 0.2) + vec2(uTime * 0.05, 0.0));
   float bub = fbm(vP * 0.8 + smear * 2.0 - uTime * 0.04);
-  float pat = mix(0.5, mix(smear, bub, 0.45), 0.25 + 0.75 * far2);
+  // Far off the smear keeps most of its range, and the ramp widens: foam never turns into a threshold.
+  // The fine noise fades with distance, so it never shimmers; the long smear stays.
+  float pat = mix(0.5, mix(smear, bub, 0.45 * far2), 0.55 + 0.45 * far2);
   // A wide ramp: foam thins out as a smear, never as a hard edge.
-  float foam = smoothstep(1.3 - amount, 1.9 - amount, pat + 0.25);
+  float rw = 0.3 * (1.0 - far2);
+  float foam = smoothstep(1.3 - amount - rw, 1.9 - amount + rw, pat + 0.25);
   // Fluid foam, as in Salmon run: rafts where the flow gathers it, lace at the edges.
   foam = max(foam, smoothstep(0.12, 0.55, dye.r) * (0.45 + 0.55 * dye.g)) * 0.92;
   amount = max(amount, dye.r);
