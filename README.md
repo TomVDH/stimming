@@ -5,23 +5,104 @@ Small interactive desk toys for the office: one menu, and one self-contained pag
 - Live: <https://tomvdh.github.io/stimming/>
 - Source: <https://github.com/TomVDH/stimming>
 
-## Run locally
+## Run and test locally
+
+The site is static HTML, CSS and JavaScript. A local web server lets browser modules load correctly. Toys load pinned libraries from jsDelivr and cdnjs, so keep an internet connection while testing.
+
+### First setup
+
+Install Git, Node.js with npm, and Python 3. Then clone the repository and install its development tools:
 
 ```bash
+git clone https://github.com/TomVDH/stimming.git
+cd stimming
+npm ci
+```
+
+Run `npm ci` again after pulling a change to `package-lock.json`. The browser site does not load code from `node_modules`; npm installs the local build and check tools.
+
+### Start the development server
+
+```bash
+npm run dev
+```
+
+Open <http://localhost:8000/>. This server builds the TypeScript toys and shell modules, watches their source files, and serves the site. Keep the terminal open while using the site. Press Ctrl+C to stop it.
+
+You can also serve the existing files without watching or rebuilding:
+
+```bash
+npm run build
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000/>. Libraries load from jsDelivr and cdnjs, so the toys need an internet connection.
+Open <http://localhost:8000/>. Run the build again after changing TypeScript sources. To use another port with the development server, run `PORT=8001 npm run dev` and open <http://localhost:8001/>.
+
+### Explore the site
 
 | Address | View |
 |---|---|
-| `./` | The Signal Dial: twelve toys on a dial. R deals twelve more. |
-| `./?all` | The whole main shelf |
-| `./?lab` | The Lab: toys that wait for their turn |
+| `http://localhost:8000/` | The Signal Dial. Press R to deal another set. |
+| `http://localhost:8000/?all` | The full main shelf |
+| `http://localhost:8000/?lab` | The Lab |
+| `http://localhost:8000/<toy-id>/` | A toy page, for example `/railgun/` |
 
-## Working on it
+Use the browser's Back button to return from a toy to the menu. Some graphics features need a recent browser and a supported GPU. Audio starts only after a user gesture. Test WebGPU toys in a browser that supports WebGPU.
 
-Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSARY.md). Credits: [CREDITS.md](CREDITS.md).
+### Build and checks
+
+Run these from the repository root:
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Builds TypeScript toys and shell modules for static serving or publishing |
+| `npm run check` | Type-checks the site, shared code and TypeScript toys |
+| `npm test` | Runs the Node test suite |
+
+The development server rebuilds TypeScript as source files change. Use `npm run build` when you want to check the production build output. Build output under toy `dist/` folders is generated and ignored by Git.
+
+### Test a change in the browser
+
+Open the changed page on `http://localhost:8000/`. For a visual change, check it at 1280 px, 375 × 812 px and 812 × 375 px. Try each changed control and gesture, then check the browser console for errors. Also check reduced motion in the operating system or browser settings. Background motion should stop when the page is hidden and when a toy is idle; sound should stop when you leave.
+
+## Work on the project
+
+Before changing code, read [ADJUDANT.md](ADJUDANT.md), [AGENTS.md](AGENTS.md), and the relevant standard or guide. Find or create a bean for the work with `beans`; its checklist tracks what is done. Toy guides are in [docs/guides](docs/guides/README.md). The library, source layout and renderer rules are in [docs/standards/code.md](docs/standards/code.md).
+
+| Work | Start here |
+|---|---|
+| Change a toy | `docs/toys/<toy-id>.md` when present, then `docs/guides/update-toy.md` |
+| Make a toy | `docs/guides/new-toy.md` |
+| Port or split a TypeScript toy | `docs/standards/typescript.md` and the relevant guide |
+| Change the menu or shared code | `docs/menu.md` or `shared/AGENTS.md`; these changes need their own bean and Tom's approval |
+| Understand a renderer or library | `docs/stack.md` and `docs/standards/code.md` |
+
+Keep a toy's HTML, styles and scripts in its own folder. TypeScript toys use `<toy-id>/src/` and build to an ignored `dist/` folder. Do not edit generated JavaScript when a TypeScript source exists. New toys start in the Lab; only Tom moves them to the main shelf or signs them off.
+
+## Data and project tools
+
+- `toys.json` is the source list for toys. `series.json` is the source list for series.
+- `docs/inventory/<toy-id>.json` stores a toy's desk review. `node tools/inventory.mjs` rebuilds the combined `docs/inventory.json` file from those records.
+- `node tools/readme-toys.mjs` refreshes the generated main-shelf list below from `toys.json`.
+- `node tools/techtags.mjs --write` refreshes generated technology tags. Do not edit those tags by hand.
+- `docs/` contains standards, toy notes, guides, plans and QA records. Follow the relevant file before changing a feature.
+
+## Save and publish changes
+
+Pull before you start, and keep unrelated work in the shared checkout intact:
+
+```bash
+git pull --ff-only
+git status --short
+```
+
+Commit only through `tools/commit.sh`, passing the files you own. For a shared file, pass only your reviewed hunks. The script pushes the commit. Do not use `git add -A` or `git commit -a`.
+
+Every push to `main` starts the GitHub Pages workflow. It runs `npm run build` and publishes the site at <https://tomvdh.github.io/stimming/>. Check the workflow and the live page after publishing. A feature branch is merged through a reviewed pull request; see [docs/standards/process.md](docs/standards/process.md).
+
+## Project references
+
+Rules for people and agents: [AGENTS.md](AGENTS.md). Terms: [GLOSSARY.md](GLOSSARY.md). Product direction: [PRODUCT.md](PRODUCT.md). Design rules: [DESIGN.md](DESIGN.md). Credits: [CREDITS.md](CREDITS.md).
 
 ## Main shelf
 
