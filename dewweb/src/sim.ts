@@ -27,10 +27,13 @@ export interface Sim {
   dropPos(i: number): [number, number];
   dawn(u: number, dt: number): void;
   falling: number;
+  // Drop hits since the last drain: x and the merged radius.
+  hits: number[];
 }
 
 export function makeSim(w: Web, rand: () => number = Math.random): Sim {
   let held = -1, hx = 0, hy = 0, acc = 0, falling = 0;
+  const hits: number[] = [];
   // The neighbour lists, for plucks that move a short run of silk.
   const nb: number[][] = Array.from({ length: w.n }, () => []);
   for (let e = 0; e < w.ne; e++) { nb[w.ea[e]].push(w.eb[e]); nb[w.eb[e]].push(w.ea[e]); }
@@ -123,6 +126,7 @@ export function makeSim(w: Web, rand: () => number = Math.random): Sim {
           for (const n of [w.ea[e], w.eb[e]]) if (!w.pin[n]) w.py[n] += w.dr[j] * 0.08;
           w.dr[i] = Math.cbrt(w.dr[i] ** 3 + (w.dr[j] * w.dk[j]) ** 3);
           w.dst[j] = GONE; w.de[j] = -1;
+          if (hits.length < 64) hits.push(w.dx[i], w.dr[i]);
         }
       }
     }
@@ -130,6 +134,7 @@ export function makeSim(w: Web, rand: () => number = Math.random): Sim {
 
   return {
     get falling() { return falling; },
+    hits,
     dropPos,
     step(dt, calm) {
       acc = Math.min(acc + dt, 0.1);

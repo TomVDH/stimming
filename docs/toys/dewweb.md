@@ -9,7 +9,7 @@
 | Stage | concept |
 | Series | None |
 | Accent | `oklch(0.86 0.07 80)` |
-| Sound | No |
+| Sound | Yes (muted by default) |
 | Legacy build | No (Classic builds are gone, 2026-11-30) |
 | Signed off | No |
 <!-- /gen:identity -->
@@ -89,6 +89,7 @@ None.
 | `src/web.ts` | | The web from a seed: a graph of nodes, silk edges and drops |
 | `src/sim.ts` | | Verlet silk, shed drops, falling drops and their hits, dew growth and drying |
 | `src/dawn.ts` | | The dawn clock: the sun's climb and place, when each drop dries |
+| `src/sound.ts` | | Pluck and plink voices |
 | `src/render.ts` | | Raw WebGL2 passes |
 | `src/shaders.ts` | | Backdrop, silk, drop and grade shaders |
 <!-- /gen:files -->
@@ -116,7 +117,12 @@ None.
 
 ## Sound
 
-None yet.
+| | |
+|---|---|
+| Graph | `audioKit()` |
+| Engine | Raw Web Audio |
+| Voices | Pluck: Karplus-Strong string, soft noise burst, minor pentatonic from A2; long silk low. Plink: a sine bubble with a falling pitch on each drop hit; bigger drops lower |
+| Sleep | 2 s after the last voice; a hidden tab cuts every voice |
 
 ## Quality and performance
 
@@ -131,13 +137,16 @@ None yet.
 
 ## State and storage
 
-None yet.
+| Key | Holds |
+|---|---|
+| `stimming.dewweb.sound` | Sound on or off |
 
 ## Attributions
 
 | Source | Kind | Licence | Credit shows |
 |---|---|---|---|
 | Wikimedia Commons photos of dew on orb webs | Reference only, not shipped | Various | No |
+| Karplus-Strong plucked string (1983), after String harp's voice | Technique | Public | No |
 
 ## Tests and QA
 

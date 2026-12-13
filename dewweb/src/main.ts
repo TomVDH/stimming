@@ -1,7 +1,7 @@
 // Dew web: a beaded orb web at dawn.
 // Pluck a thread: the web rings and heavy drops fall.
 // The dawn runs while the toy is awake: dew grows, then the sun dries it.
-import { initPage, pageReady, whenVisible, reduced, onReducedChange, stage as mark } from '../../shared/stim.js';
+import { initPage, pageReady, whenVisible, reduced, onReducedChange, audioKit, sound, stage as mark } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { onContextLoss } from '../../shared/gl.js';
 import { detail } from '../../shared/detail.js';
@@ -9,6 +9,8 @@ import { makeRenderer, type FrameState } from './render.ts';
 import { makeWeb, ON, FALLING, type Web } from './web.ts';
 import { makeSim, type Sim } from './sim.ts';
 import { CYCLE, climb, sunAt } from './dawn.ts';
+import { makeSound } from './sound.ts';
+import { HUB } from './web.ts';
 mark('libs');
 
 const ID = 'dewweb';
@@ -45,6 +47,8 @@ const ui = initPage({ id: ID, bar: {
   ],
 } });
 const introDone = playIntro({ ready: pageReady() });
+const kit = audioKit({ keys: new Set([' ']), sleepMs: 2000 });
+const snd = makeSound(kit);
 
 const canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
@@ -100,6 +104,7 @@ function frame(now: number) {
     if (drift > 0) dawnU = (dawnU + dt * drift / CYCLE) % 1;
     sim.dawn(calm && !pinned ? CALM_U : dawnU, dt);
     lively = sim.step(dt, calm);
+    listen();
     draw();
     D.frame(dt);
   } finally {
@@ -116,6 +121,13 @@ function wake() {
   if (!raf && !timer) last = performance.now();
   if (timer) { clearTimeout(timer); timer = 0; }
   schedule();
+}
+// Drop hits plink, panned by their place across the view.
+function listen() {
+  const h = sim.hits;
+  if (sound.on) for (let k = 0; k < h.length; k += 2) snd.plink(h[k + 1], h[k] / (cssW / cssH));
+  h.length = 0;
+  if (!sim.falling && !snd.busy) kit.rest(() => !snd.busy);
 }
 // Input restarts the sleep count.
 function poke() { lastInput = performance.now(); wake(); }
@@ -146,6 +158,9 @@ const unitsPerPx = () => 2 * Math.max(1, 0.75 / (cssW / cssH)) / cssH;
 function pluckAt(node: number, k = 1) {
   const [ax, ay] = sim.across(node), s = PLUCK * k * (calm ? 0.5 : 1) * (Math.random() < 0.5 ? -1 : 1);
   sim.pluck(node, ax * s, ay * s);
+  // Silk far from the hub is long and rings low.
+  const x = web.x[node], d = Math.hypot(x - HUB[0], web.y[node] - HUB[1]);
+  if (sound.on) snd.pluck(1 - Math.min(1, d / 1.3), calm ? 0.6 : 1, x / (cssW / cssH));
   changed = true;
   poke();
 }
@@ -186,7 +201,11 @@ stage.addEventListener('pointermove', e => {
   const [wx, wy] = world(sx, sy);
   const d = Math.hypot(wx - ptr.rx, wy - ptr.ry);
   // Pulled too far, the silk slips off the finger and rings.
-  if (d > SLIP) { sim.release(); ptr.id = -1; changed = true; poke(); return; }
+  if (d > SLIP) {
+    sim.release(); ptr.id = -1; changed = true;
+    if (sound.on) snd.pluck(1 - Math.min(1, Math.hypot(wx - HUB[0], wy - HUB[1]) / 1.3), 1, wx / (cssW / cssH));
+    poke(); return;
+  }
   sim.hold(ptr.node, wx, wy);
   changed = true;
   poke();
@@ -205,8 +224,9 @@ function endPointer(e: Event) {
 /* ---------- life cycle ---------- */
 whenVisible(stage, on => {
   visible = on;
-  if (on) wake(); else halt();
+  if (on) wake(); else { halt(); snd.quiet(); }
 });
+sound.onChange(on => { if (!on) snd.quiet(); });
 onReducedChange(on => { calm = on; poke(); });
 
 async function setup() {
