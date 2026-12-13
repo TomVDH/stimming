@@ -1,4 +1,4 @@
-import { BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
+import { BufferGeometry, DoubleSide, Mesh, ShaderMaterial, type Texture, Vector2, Vector3, Vector4 } from 'three';
 import { PAL, V, linear } from '../colour.ts';
 import { QUAD_VS } from '../shaders/atlas.ts';
 import { BG_FS } from '../shaders/backdrop.ts';
@@ -27,6 +27,11 @@ export const bgU = {
   uTop: { value: V(PAL.bgTop) }, uMid: { value: V(PAL.bgMid) }, uLow: { value: V(PAL.bgLow) },
   uBase: { value: new Vector2(0.5, 0.05) }, uAspect: { value: 16 / 9 },
   uGhost: { value: 0 }, uBig: { value: new Vector4() }, uView: { value: new Vector4(0, 0, 0.36, 16 / 9) },
+  // The atlas and the tile of the party's programme; z is 1 in a programme party.
+  tAtlas: { value: null as Texture | null }, uProg: { value: new Vector4() },
+  // Ambient channel light, and up to four spots where sets agree.
+  uAmb: { value: new Vector3() },
+  uSpot: { value: Array.from({ length: 4 }, () => new Vector4()) }, uSpotC: { value: Array.from({ length: 4 }, v3) },
 };
 export let bgMat: ShaderMaterial, treeMat: ShaderMaterial, treeMesh: Mesh;
 // The scenery in draw order: backdrop, tree, ground, shrubs.

@@ -9,10 +9,11 @@ import { fxClock } from '../loop.ts';
 import { held } from '../input.ts';
 import { state } from '../state.ts';
 import { startWatch, watch } from './watch.ts';
+import { changeChannel } from './channels.ts';
 
 /* ---------- the big picture: every lit set shows one image ---------- */
 // The first big picture comes soon, so a new visitor sees it.
-export const party: { phase: 'idle' | 'gather' | 'show' | 'scatter'; t: number; wait: number; kind: number; clock: number; order: [TvSet, number][] } = { phase: 'idle', t: 0, wait: 8, kind: 0, clock: 0, order: [] };
+export const party: { phase: 'idle' | 'gather' | 'show' | 'scatter'; t: number; wait: number; kind: number; clock: number; ch: number; order: [TvSet, number][] } = { phase: 'idle', t: 0, wait: 8, kind: 0, clock: 0, ch: -1, order: [] };
 // Each hard jolt of the trunk drops a few signals to snow.
 let shakeAt = -9, shakeHi = false;
 export function shakeLoss() {
@@ -29,10 +30,12 @@ export function shakeLoss() {
   }
 }
 // Every lit set tunes to one big picture in a wave from the trunk.
-export function startParty(kind: number) {
+// A channel of -1 is a big picture; any other value is that programme.
+export function startParty(kind: number, ch = -1) {
   party.phase = 'gather';
   party.t = 0;
   party.kind = kind;
+  party.ch = ch;
   party.clock = 0;
   party.order = sets.filter(s => s.power).map(s => [s, Math.hypot(s.c[0], s.c[1] - 1.6 * KY) * 0.22 + Math.random() * 0.08]);
   syncSound(6.4);
@@ -43,7 +46,7 @@ export function startParty(kind: number) {
 export function matchCheck(s: TvSet) {
   if (s.ch === SNOW || party.phase !== 'idle' || watch.on) return;
   const n = sets.filter(o => o.power && o.ch === s.ch && o.next < 0 && o.lost === 0).length;
-  if (n >= 4) startParty(BIG_OF[s.ch]);
+  if (n >= 4) startParty(BIG_OF[s.ch], s.ch);
   else if (n >= 2) matchTone(panOf(s), n);
 }
 // Now and then every set tunes to one big picture.
@@ -56,7 +59,13 @@ export function stepParty(dt: number) {
     if (held || lit.length < 4 || party.t < party.wait || watch.on) return false;
     // Now and then the sets turn into eyes instead.
     if (Math.random() < 0.3) { party.t = 0; party.wait = rnd(30, 48); startWatch(); return false; }
-    startParty((party.kind + 1 + Math.floor(Math.random() * 3)) % 4);
+    // Most parties keep the programme: every set tunes to one live channel.
+    const pool = lit.filter(s => s.ch !== SNOW && s.lost === 0);
+    if (pool.length && Math.random() < 0.7) {
+      const ch = pool[Math.floor(Math.random() * pool.length)].ch;
+      for (const o of lit) if (o.ch !== ch) changeChannel(o, ch, false);
+      startParty(BIG_OF[ch], ch);
+    } else startParty((party.kind + 1 + Math.floor(Math.random() * 3)) % 4);
   }
   if (party.phase === 'gather') {
     for (const [s, at] of party.order) if (!s.syncOn && party.t >= at && s.power && s.lost === 0) {
@@ -78,7 +87,7 @@ export function stepParty(dt: number) {
       s.rollV = (Math.random() < 0.5 ? -1 : 1) * rnd(0.3, 0.6);
       clunk(panOf(s));
     }
-    if (party.t > 1.4) { party.phase = 'idle'; party.t = 0; party.wait = rnd(30, 48); }
+    if (party.t > 1.4) { party.phase = 'idle'; party.t = 0; party.ch = -1; party.wait = rnd(30, 48); }
   }
   return party.phase !== 'idle';
 }

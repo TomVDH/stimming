@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:31Z
-updated_at: 2026-12-13T22:55:30Z
+updated_at: 2026-12-13T23:06:45Z
 parent: stimming-e74b
 ---
 
@@ -26,6 +26,7 @@ Fidelity and PBR
 
 New content
 - [x] Synced programmes light the background: extend the backdrop ghost into a real wash
+- [x] Smarter reactions: programme syncs project the live programme; lit channels tint the night; partial matches glow
 - [ ] Sounds: Tom sources TV on and off, TV noise, wind, hum
 - [x] Until then: softer hum; TV noises at 30 percent under the hum
 - [x] Twitch and glitch less: gentler channel slips, knocks, jolts and signal loss
