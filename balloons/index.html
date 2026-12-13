@@ -155,10 +155,12 @@ const FOILS = {
   holo: { col: [0.97, 0, 0], rough: 0.14, glow: [0.72, 0.15, 300], pitch: 1.2, holo: true,
     bg: [[0.19, 0.05, 205], [0.11, 0.04, 270], [0.3, 0.08, 300]],
     room: { sky: [[0.42, 0.08, 285], [0.26, 0.07, 320], [0.14, 0.04, 290]], strips: [[0.78, 0.15, 350], [0.78, 0.12, 280]], bulbC: 1 } },
-  // Latex is a soft dielectric with a thin wet sheen and no crinkles.
-  latex: { col: [0.6, 0.21, 25], rough: 0.5, glow: [0.66, 0.18, 25], pitch: 0.9, metal: 0, coat: 0.45, pleat: 0.12,
-    bg: [[0.25, 0.045, 195], [0.13, 0.03, 215], [0.35, 0.06, 175]],
-    room: { sky: [[0.48, 0.05, 195], [0.3, 0.04, 200], [0.15, 0.03, 215]], strips: [[0.8, 0.1, 170], [0.82, 0.1, 40]], bulbC: 0.8 } },
+  // Latex is taut, glossy rubber that lets coloured light through.
+  latex: { col: [0.64, 0.23, 28], rough: 0.38, glow: [0.66, 0.18, 25], pitch: 0.9, metal: 0, pleat: 0.03, seam: false, envI: 1,
+    coat: 1, coatRough: 0.08, sss: 0.45, sheen: 0.5, sheenRough: 0.35, sheenCol: [0.8, 0.12, 30],
+    bg: [[0.42, 0.06, 195], [0.26, 0.05, 205], [0.55, 0.07, 180]],
+    // A clean studio gives the rubber broad soft highlights.
+    room: { sky: [[0.72, 0.02, 220], [0.45, 0.02, 220], [0.18, 0.02, 220]], strips: [[0.95, 0.01, 90], [0.9, 0.01, 220]], bulbC: 0.2 } },
   // Chrome is a near-perfect mirror with smooth, shallow pleats.
   chrome: { col: [0.95, 0.005, 250], rough: 0.05, glow: [0.8, 0.02, 250], pitch: 1.08, pleat: 0.35,
     bg: [[0.22, 0.003, 260], [0.1, 0.002, 260], [0.36, 0.004, 260]],
@@ -177,7 +179,7 @@ const FOILS = {
     bg: [[0.6, 0.11, 248], [0.8, 0.06, 235], [0.12, 0.02, 85]],
     room: { sky: [[0.8, 0.08, 245], [0.75, 0.04, 240], [0.4, 0.03, 140]], strips: [[0.95, 0.02, 90], [0.9, 0.02, 240]], bulbC: 0.1 } },
   // Water is a clear balloon of water that bends the room and ripples.
-  water: { col: [0.97, 0.02, 210], rough: 0.04, metal: 0, pleat: 0.1, water: true, glow: [0.8, 0.1, 210], glowK: 0.6, pitch: 0.85,
+  water: { col: [0.97, 0.02, 210], rough: 0.04, metal: 0, pleat: 0.1, water: true, seam: false, trans: 1, ior: 1.33, thick: 0.25, att: [0.62, 0.13, 205], attD: 0.22, coat: 1, coatRough: 0.05, glow: [0.8, 0.1, 210], glowK: 0.6, pitch: 0.85,
     bg: [[0.78, 0.07, 210], [0.6, 0.08, 218], [0.16, 0.03, 90]],
     room: { sky: [[0.85, 0.05, 220], [0.6, 0.06, 210], [0.3, 0.05, 220]], strips: [[0.97, 0.01, 90], [0.95, 0.02, 220]], bulbC: 0.2 } },
   // Lava is dark cooled crust over slowly flowing molten cracks.
@@ -985,7 +987,11 @@ float fRidge(vec2 p) { return 1.0 - abs(fNoise(p) * 2.0 - 1.0); }
 // The skin has seam pleats, crinkles all over and flange crimps.
 // A deflated skin adds sharp creases.
 float foilH(vec3 s, vec2 o, float crimp) {
+#ifdef NOSEAM
+  if (s.z < -0.5) return 0.0;
+#else
   if (s.z < -0.5) return 0.0012 * crimp * sin(6.2831853 * s.x);
+#endif
   float r = fRidge(s.xy * 31.0);
   // PLEAT scales the pleats and crinkles: foil is 1, latex is near 0.
   float h = PLEAT * 0.0065 * exp(-s.z * 26.0) * r * r;
@@ -1099,7 +1105,7 @@ function foilCompile(shader) {
     .replace('#include <common>', '#include <common>\n' + FOIL_VP)
     .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + FOIL_VN)
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + FOIL_VB);
-  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + (this.userData.glitter ? '#define GLITTER\n' : '') + (this.userData.lit ? '#define GLOW\n' : '') + (this.userData.water ? '#define WATER\n' : '') + (this.userData.lava ? '#define LAVA\n' : '') + (this.userData.cloud ? '#define CLOUD\n' + CLOUD_FP : '') + `#define PLEAT ${this.userData.pleat}\n` + shader.fragmentShader
+  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + (this.userData.glitter ? '#define GLITTER\n' : '') + (this.userData.lit ? '#define GLOW\n' : '') + (this.userData.water ? '#define WATER\n' : '') + (this.userData.noseam ? '#define NOSEAM\n' : '') + (this.userData.sss ? `#define SSS ${this.userData.sss}\n` : '') + (this.userData.lava ? '#define LAVA\n' : '') + (this.userData.cloud ? '#define CLOUD\n' + CLOUD_FP : '') + `#define PLEAT ${this.userData.pleat}\n` + shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + FOIL_FP)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FOIL_FN)
     .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + CLOUD_FN)
@@ -1122,6 +1128,13 @@ function foilCompile(shader) {
   // A faint hot rim keeps the letter's outline readable on the dark.
   float rim = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
   totalEmissiveRadiance += vec3(0.9, 0.18, 0.02) * pow(rim, 3.0) * 0.5;
+}
+#endif
+#ifdef SSS
+{
+  // Light scatters inside the rubber, most where the skin faces the eye.
+  float sface = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  totalEmissiveRadiance += diffuseColor.rgb * SSS * (0.3 + 0.7 * pow(sface, 1.5));
 }
 #endif
 #ifdef GLOW
@@ -1193,20 +1206,26 @@ function foilMat(kind, u) {
   m.userData.cloud = !!f.cloud;
   m.userData.water = !!f.water;
   m.userData.lava = !!f.lava;
-  if (f.water) {
-    m.transmission = 1;
-    m.ior = 1.33;
-    m.thickness = 0.25;
-    m.attenuationColor.setRGB(...linear(0.62, 0.13, 205));
-    m.attenuationDistance = 0.22;
-    m.clearcoat = 1;
-    m.clearcoatRoughness = 0.05;
+  // Light passes into clear and rubber skins and tints on the way.
+  if (f.trans) {
+    m.transmission = f.trans;
+    m.ior = f.ior ?? 1.5;
+    m.thickness = f.thick ?? 0.25;
+    m.attenuationColor.setRGB(...linear(...(f.att ?? f.col)));
+    m.attenuationDistance = f.attD ?? 0.5;
   }
+  if (f.sheen) {
+    m.sheen = f.sheen;
+    m.sheenRoughness = f.sheenRough ?? 0.4;
+    m.sheenColor.setRGB(...linear(...(f.sheenCol ?? f.col)));
+  }
+  m.userData.noseam = f.seam === false;
+  m.userData.sss = f.sss ? f.sss.toFixed(3) : '';
   // The smoke blends over the room behind it.
   if (f.cloud) m.transparent = true;
   m.userData.pleat = (f.pleat ?? 1).toFixed(3);
   m.onBeforeCompile = foilCompile;
-  m.customProgramCacheKey = () => `balloon-${f.holo ? 'holo' : f.glitter ? 'glitter' : f.lit ? 'glow' : f.cloud ? 'cloud' : f.water ? 'water' : f.lava ? 'lava' : 'foil'}-${m.userData.pleat}`;
+  m.customProgramCacheKey = () => `balloon-${f.holo ? 'holo' : f.glitter ? 'glitter' : f.lit ? 'glow' : f.cloud ? 'cloud' : f.water ? 'water' : f.lava ? 'lava' : 'foil'}-${m.userData.pleat}${m.userData.noseam ? '-ns' : ''}${m.userData.sss ? '-s' + m.userData.sss : ''}`;
   return m;
 }
 
