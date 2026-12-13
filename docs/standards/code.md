@@ -111,6 +111,11 @@ Tom's rulings, 2026-12-06 (the controls audit, epic `stimming-a5rs`). Toys move 
 - Any other action takes the first free letter of its label.
 - Verbs: Clear empties, Reset returns to the start, Shuffle randomizes, `+ Noun` adds. New, Restart and Rebuild become Reset or Shuffle.
 - Reset is always in Settings. The bar shows a Reset action only after the player changes the scene, last among the actions (`stimming-3gjv`).
+- Reset glyph: one turnaround arrow, drawn once in the shell, to the right of the word. The bar action and the Settings row use it; a toy never draws its own.
+- Camera words: View picks a viewpoint. Camera is only for auto-follow or auto-cut. Lens is focal length. Zoom is a slider, and the wheel zooms too.
+- V cycles the view. Home resets the view. A toy that uses V or 0 for something else moves it.
+- Shared labels: "Time of day" for the time slider, "Speed" for pace, "Wind" and "Weather" as they stand.
+- Film rows (Letterbox, Tilt-shift, Glow) sit in one Settings group, "Film", with fixed names and order in every toy that has them.
 - A key that changes what the toy is has a bar action, a choice option or a Settings row. A small extra may stay keyboard-only; `access.motor` then lists `keys`.
 - A right-click verb has a long-press form. A double-click verb has a second way in. The wheel is for zoom only.
 - The intro's gate shows for `flash: "strobe"` and `gate: "on"` only, as `docs/plans/access.md` says. While it shows, it takes every key. The shell still gates `motion: "strong"` toys and lets keys through until `stimming-q5bo` and `stimming-k3yh` land.
