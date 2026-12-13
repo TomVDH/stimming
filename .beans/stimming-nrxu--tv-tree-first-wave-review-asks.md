@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:31Z
-updated_at: 2026-12-13T20:14:28Z
+updated_at: 2026-12-13T20:14:44Z
 parent: stimming-e74b
 ---
 
@@ -25,7 +25,7 @@ Fidelity and PBR
 - [ ] Fable pass on tree, shrubs (read as rocks today), lantern and sets: spec first, then one model at a time
 
 New content
-- [ ] Synced programmes light the background: extend the backdrop ghost into a real wash
+- [x] Synced programmes light the background: extend the backdrop ghost into a real wash
 - [ ] Sounds: Tom sources TV on and off, TV noise, wind, hum; until then tone down the buzz and channel clicks
 - [ ] Ominous tree 1: cornfield, American gothic (spec only, own session)
 - [ ] Ominous tree 2: bare birch, snowy Eastern Bloc forest, CRTs, test cards, sodium lamp (still open with Tom; spec only)
