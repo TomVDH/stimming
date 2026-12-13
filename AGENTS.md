@@ -52,7 +52,7 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | `shared/` | Shell (`stim.js`, `stim.css`), intro, WebGL2 kit, shared effects, menu code, fonts, stills, loops |
 | `shared/daytime.js` | Time of day: hour presets, sun and moon, key light, lamps, an eased clock. Plan: `docs/plans/daytime.md` |
 | `shared/catalog/` | The catalog kit for the space band: card, article, size and constellation charts, zoom rail, turn clock. Star Chart is the reference for the card and article; Planetarium for the rail and clock. |
-| `icons/` | Icon workbench and the icon sheet |
+| `icons/` | Icon rounds, picks and the icon archive; the sheet page is retired to the desk's Icon tab |
 | `fxlab/`, `glasslab/`, `serieslab/`, `citylab/` | Workbenches (`noindex`) |
 | `introlab/` | Retired (Tom, 2026-12-08); it redirects to the desk's Intro tab |
 | `menulab/` | Archived (Tom, 2026-12-08); it redirects to the desk |

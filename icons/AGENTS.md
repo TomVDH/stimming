@@ -4,11 +4,11 @@ Workbench for menu icons. The live icons are modules in `shared/menu/icons/`, on
 
 ## Before any icon work
 
-- Read the icon sheet (`icons/sheet.html`) over the local server. A file link opens it without its data.
+- Look at icons in the desk's Icon tab (`accesslab/?tab=icons`) over the local server. The sheet page (`icons/sheet.html`) is retired (Tom, 2026-12-12) and redirects there; its `GALLERY` stays as data.
 - Look at the main-shelf icons first. Prism, Fidget board and Heat putty are the reference.
 - Icon work happens per toy, in that toy's own chat. Tom starts those chats.
-- Generate no icon until the icon sheet shows its slot. Renew the sheet first when it is out of date.
-- Tom's verdicts live in `icons/picks.json`. On the sheet a click steps an icon through keep, cut and clear; `Hide cut` takes cut icons off the sheet; `Copy marks` gives both lists as JSON. A cut on the sheet is Tom's no for that icon.
+- Generate no icon until the toy's round is in `GALLERY` and `icons/rounds.json`.
+- Tom's verdicts live in `icons/picks.json`. In the Icon tab a card's actions mark keep and cut (the shared `stimming.icons.*` keys). A cut is Tom's no for that icon.
 
 ## The standard
 
@@ -30,9 +30,6 @@ A toy has at most three icons:
 ## Files
 
 - A round is one gallery, `icons/spike-<toy>-<n>.html`, with three cards: Current, A and D. Then add the toy to the sheet's `GALLERY` table.
-- The sheet opens on All rounds: every icon of every gallery a toy has had, newest round first, from `icons/rounds.json` plus `GALLERY`. `?latest` shows only A and D of the voted rounds. Cut directions show dimmed, marked "cut".
-- The All view also shows each toy's earlier menu tiles, newest first, live. Each runs in a snapshot of the menu from a commit that holds its exact markup (`icons/history/live/<sha>.html`, listed in `history/menu.json`). Its WebP still shows until the snapshot loads.
-- Toys that left the menu sit last on the sheet, under Retired. The three icon lab directions (`icons/index.html`) show under their toys.
 - A gallery's emblems come from its own data URIs. A cut emblem without one comes from `icons/archive/emblems/`.
 - A new round joins the toy's `GALLERY` list, oldest first. Earlier rounds stay on the sheet under the newest, for the vote (Tom, 2026-11-23). A mark names its round.
 - An emblem name that is taken by an earlier round gets the round number: `<toy><n>-a.svg`.

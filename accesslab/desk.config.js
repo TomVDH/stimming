@@ -30,7 +30,7 @@ export default {
     ['Access kit', 'access.html'], ['Type trials', 'type.html'],
     ['FX lab', '../fxlab/'], ['Glass lab', '../glasslab/'],
     ['Series lab', '../serieslab/'], ['City lab', '../citylab/'],
-    ['Icon lab', '../icons/'], ['Icon sheet', '../icons/sheet.html'],
+    ['Icon lab', '../icons/'],
   ],
   // Groups in strip order, with their filter word.
   groups: [['main', 'Main'], ['slate', 'Slate'], ['lab', 'Lab'], ['archive', 'Archive'], ['unlisted', 'Unlisted']],

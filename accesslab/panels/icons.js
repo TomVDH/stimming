@@ -457,7 +457,7 @@ export default {
     item = it;
     const id = it.id, pick = D.picks[id]?.pick || '';
     host.classList.add('ic-host');
-    host.innerHTML = `<div class="bar" style="margin-bottom:14px"><button class="w" type="button" data-showcut aria-pressed="${showCut}">Show cut</button><span class="sl">/</span><a class="w" href="${IC}sheet.html" target="_blank" rel="noopener">Full sheet ↗</a></div>`
+    host.innerHTML = `<div class="bar" style="margin-bottom:14px"><button class="w" type="button" data-showcut aria-pressed="${showCut}">Show cut</button></div>`
       + `<div class="ic-row ic-now"><p class="hd">Now</p><div class="ic-cards">`
       + (it.group === 'unlisted' ? '' : `<div class="ic-cell" data-key="${id}-current"><span class="box" id="ic-cur"></span><span class="lab"><b>Current</b> · menu</span><div class="acts" data-key="${id}-current" data-name="Current"></div>${pick === 'Current' ? '<span class="pick">Pick</span>' : ''}</div>`)
       + logoHTML(it)
