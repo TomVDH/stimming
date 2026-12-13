@@ -3875,6 +3875,37 @@
     "sub": "Stimmings Lab",
     "slate": true
   },
+  "mirrorball": {
+    "name": "Mirror ball",
+    "nl": "Discobal",
+    "ipa": "ˈdɪskoːbɑl",
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": "concept",
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.88 0.03 250)",
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-13 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": null
+  },
   "flock": {
     "name": "Murmuration",
     "nl": "Spreeuwenzwerm",
