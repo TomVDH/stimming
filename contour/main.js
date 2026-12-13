@@ -13,6 +13,7 @@ import { makeSound } from './sound.js';
 import { fillLakes, STREAM } from './fill.js';
 import { makeWater } from './water.js';
 import { makeSummits } from './summits.js';
+import { makeLava } from './lava.js';
 markStage('libs');
 
 const ID = 'contour';
@@ -87,7 +88,7 @@ const ui = initPage({ id: ID, bar: {
       { value: 'dig', label: 'Dig', key: 'D', group: 'Shape', preview: ico('<path d="M4 12 Q16 32 28 12"/>') },
       { value: 'smooth', label: 'Smooth', key: 'S', group: 'Shape', preview: ico('<path d="M4 18 Q10 8 16 18 T28 18"/>') },
       { value: 'meteor', label: 'Meteor', key: 'X', group: 'Forbidden', preview: ico('<circle cx="22" cy="22" r="5"/><path d="M18 18 L5 5 M20 13 L12 6 M13 20 L6 12"/>') },
-      // Lava joins the Forbidden group here: add its option and a branch in strike().
+      { value: 'lava', label: 'Lava', key: 'L', group: 'Forbidden', preview: ico('<path d="M6 27 L13 12 L19 12 L26 27 Z"/><path d="M14 12 Q16 6 18 12 M16 16 Q12 22 15 27"/>') },
     ],
     onPick: v => { tool = v; store.set('tool', v); drawInk(); },
   },
@@ -107,7 +108,7 @@ const ui = initPage({ id: ID, bar: {
     onPick: v => setMap(v),
   }],
   quality: true,
-  keys: [['hold', 'raise'], ['right-drag', 'dig'], ['X', 'meteor'], ['O', 'drain'], ['[ ]', 'brush size'], ['M', 'map'], ['wheel', 'zoom'], ['N', 'new land']],
+  keys: [['hold', 'raise'], ['right-drag', 'dig'], ['X', 'meteor'], ['L', 'lava'], ['O', 'drain'], ['[ ]', 'brush size'], ['M', 'map'], ['wheel', 'zoom'], ['N', 'new land']],
   help: [
     ['hold', 'Hold to raise a hill; drag to raise a ridge'],
     ['right-drag', 'Dig with the right button or with Alt held; a hollow fills as a lake'],
@@ -121,6 +122,7 @@ const ui = initPage({ id: ID, bar: {
     ['wheel', 'Zoom in and out about the cursor'],
     ['middle-drag', 'Pan the map; Space and drag too'],
     ['0', 'Reset the view'],
+    ['L', 'Pick Lava: hold to pour from a vent; it runs, cools and turns to rock'],
     ['N', 'Press N for a new land'],
   ],
 } });
@@ -136,6 +138,9 @@ const snd = makeSound(kit);
 
 /* ---------- water and summits ---------- */
 const W = makeWater(T);
+const V = makeLava(T);
+// Lava freezing asks for new lakes at most twice a second.
+let lavaFillAt = 0;
 const peaks = makeSummits(T, W);
 // The fill runs in a worker; the page fills by itself without one.
 let filler = null, fillSeq = 0, fillBusy = false, fillWant = false, fillAt = 0;
@@ -477,7 +482,7 @@ function drawRun(r, min, alpha) {
     let pen = false;
     for (let k = i; k <= j; k++) {
       const [cx, cy] = r.pts[k];
-      if (wetAt(cx, cy)) { pen = false; continue; }
+      if (wetAt(cx, cy) || V.th[Math.round(cy) * N + Math.round(cx)] > 0.3) { pen = false; continue; }
       const [x, y] = toCss(cx, cy);
       if (!pen) { ictx.moveTo(x, y); pen = true; } else ictx.lineTo(x, y);
     }
@@ -543,6 +548,8 @@ function work(dt) {
   press.k += (want - press.k) * (calm ? 1 : 1 - Math.exp(-dt / tau));
   if (!press.down && press.k < 0.01) press.k = 0;
   if (press.k <= 0) { press.px = press.x; press.py = press.y; return 0; }
+  // Lava pours from its vent in the frame loop; the brush moves no land.
+  if (press.mode === 'lava') { press.px = press.x; press.py = press.y; return 0; }
   const sig = sigmaOf(brushV);
   const dig = press.mode === 'dig';
   const sign = dig ? -1 : 1;
@@ -634,7 +641,7 @@ function stepSea(dt) {
 function newLand() {
   if (!R) return;
   // A new land starts at sea level zero, with no impact in flight.
-  seaMove = null; drained = false; strikes = [];
+  seaMove = null; drained = false; strikes = []; V.clear();
   T.setSea(0, false);
   const from = T.h.slice();
   T.generate();
@@ -675,7 +682,16 @@ function frame(now) {
     if (stepStrikes(dt)) changed = true;
     const crossed = work(dt);
     if (crossed) changed = true;
-    if (changed) fillWant = true;
+    // A vent pours while the Lava press is down; its rate follows the brush.
+    const vent = press.k > 0 && press.mode === 'lava' ? [...toCell(press.x, press.y), (20 + 60 * brushV) * press.k] : null;
+    const lst = V.active || vent ? V.step(calm ? Math.min(dt, 1 / 30) : dt, vent, c => (T.wet[c] > 0 && T.h[c] < T.sea) || W.lv[c] > T.h[c]) : null;
+    if (lst?.froze) {
+      T.touchH(...lst.froze);
+      changed = true;
+      if (now - lavaFillAt > 500) { lavaFillAt = now; fillWant = true; }
+    }
+    snd.lava(lst ? Math.min(1, lst.poured / 400 + (V.active ? 0.25 : 0)) : 0, lst ? Math.min(1, lst.quenched / 20) : 0, clamp(press.x / Math.max(1, cssW) * 2 - 1, -1, 1));
+    if (changed && !lst?.froze) fillWant = true;
     askFill(now);
     const wst = W.step(dt, calm, press.k > 0 && press.mode !== 'raise' ? [...toCell(press.x, press.y), sigmaOf(brushV) * 2] : null);
     // The flood advances about seventy cells a second.
@@ -690,6 +706,7 @@ function frame(now) {
     R.upHeights(T.h, T.takeDirtyH());
     R.upWet(T.wet, T.takeDirtyW());
     R.upLakes(W.lv, W.fm, W.take());
+    R.upLava(V.th, V.q, V.take());
     const view = labelView();
     // Marks look again when the land moves, and once when the water settles.
     const settled = waterWas && !wst.busy;
@@ -703,7 +720,7 @@ function frame(now) {
     drawInk();
     D.frame(dt);
     frameNo++;
-    again = press.down || press.k > 0 || vm === 1 || !!morph || !!seaMove || strikes.length > 0 || T.flooding || lbusy || pbusy || wst.busy || fillWant || fillBusy || snd.tail;
+    again = press.down || press.k > 0 || V.active || vm === 1 || !!morph || !!seaMove || strikes.length > 0 || T.flooding || lbusy || pbusy || wst.busy || fillWant || fillBusy || snd.tail;
     if (qa) globalThis.__ctWhy = { press: press.down || press.k > 0, morph: !!morph, sea: !!seaMove, strikes: strikes.length, flood: T.flooding, lbusy, pbusy, water: wst.busy, fillWant, fillBusy, tail: snd.tail };
   } finally {
     // A thrown error still leaves the loop able to wake.

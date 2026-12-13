@@ -218,6 +218,11 @@ export function makeSound(kit) {
     v.on = want > 0.02;
     if (!v.on && v.g.gain.value < 0.003) { drop(v); delete held[name]; }
   }
+  // Lava: a low roar while it runs, and a hiss where it meets water.
+  function lava(level, hiss, pan) {
+    hold('lava', clamp(level, 0, 1), { type: 'lowpass', freq: 240, q: 0.7, gain: 0.24, pan, wobble: 0.25 });
+    hold('hiss', clamp(hiss, 0, 1), { type: 'highpass', freq: 3600, q: 0.5, gain: 0.08, pan, wobble: 0.15 });
+  }
   // Smoothing: a soft rasp, like a hand brushing sand.
   function sand(level, pan) { hold('sand', clamp(level, 0, 1), { type: 'bandpass', freq: 2600, q: 0.8, gain: 0.07, pan }); }
   // Rising lakes: a trickle that grows with the water's climb.
@@ -379,7 +384,7 @@ export function makeSound(kit) {
   }
 
   return {
-    tick, press, earth, wash, splash, newLand, quiet, sand, fill, stream, pip, impact, drain,
+    tick, press, earth, wash, splash, newLand, quiet, sand, fill, stream, pip, impact, drain, lava,
     get busy() { return pending > 0 || earthOn || washOn || Object.values(held).some(v => v.on); },
     // A held loop still fading out keeps the frame loop awake.
     get tail() { return !!(earthV || washV) || Object.keys(held).length > 0; },

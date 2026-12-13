@@ -363,6 +363,8 @@ export function makeTerrain() {
   return {
     h, wet, generate, floodStep, age, brush, soften, at, grad, wetAt, refresh,
     craterPlan, craterApply, crater, setSea,
+    // Marks a box of heights changed by another module, such as lava.
+    touchH: (x0, y0, x1, y1) => mark(dirtyH, x0, y0, x1, y1),
     get sea() { return sea; },
     takeDirtyH: () => take(dirtyH), takeDirtyW: () => take(dirtyW),
     get flooding() { return front.length > 0 || ramp.size > 0; },

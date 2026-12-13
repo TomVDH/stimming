@@ -38,6 +38,7 @@ Tom, 2026-11-23: "lets promote this to main", with more interactivity and a bett
 - Sea level: the sea surface is `seaLevel` in metres, 0 at the start. The sea floods the cells below it that it reaches from the edges. The fill worker takes the level too: edge seeds start at the higher of the ground and the level, and a river ends where it meets the sea at that level.
 - Drain: eases the level from 0 to -430 m (10 m under the deepest floor) over 6 s (smoothstep); a second press eases it back to 0. The shore is flooded again every fourth frame and new lakes are asked for twice a second. Bare sea floor shows as damp dark grey-brown with a faint fixed salt speckle. While the level is not 0 a plate reads "Sea level -1,230 m" at the bottom left above the bar. New land resets the level to 0 at once.
 - Meteor: a tap with the Meteor tool makes one impact at the press cell; there is no hold or drag effect. The crater radius is 4 + 22 x Brush cells (0.16 to 1.04 km). The crater is cut into the land (offsets add to the heights, so a crater in the sea leaves a seamount ring).
+- Lava: a hold with the Lava tool pours melt from a vent at the press, 20 + 60 x Brush metres a second at its centre. Each cell holds a thickness and a heat. Hot melt above its yield runs eight ways to lower surfaces; cool melt stiffens. Heat falls slowly on land and fast in water. Cold melt turns to rock in the height grid, so flows build cones and new land. The flow runs at 60 sub-steps a second, eight at most a frame, only inside the box that holds lava. Freezing asks for new lakes at most twice a second (`contour/lava.js`).
   - Bowl: depth 9 m a cell of radius (about 90 m at r = 10), parabolic; over r = 14 the floor goes flat and a central peak, 0.3 of the depth high, 0.15 r wide, stands in it.
   - Rim: 0.25 of the depth high, falling off over 0.6 r outside; three lobes of 6 to 10 per turn bend the rim out of a circle. The seed differs per impact.
   - Ejecta: 7 to 11 thin rays out to 2.5 r, 4 m high, fading outward.
@@ -47,6 +48,7 @@ Tom, 2026-11-23: "lets promote this to main", with more interactivity and a bett
 ## Direction
 
 - Flat, top down: a survey sheet in the Swiss manner. A tilted camera hides the lines on the far slopes.
+- Lava: molten melt glows orange to yellow by the vent. A dark crust forms as it cools, with glowing cracks in plates about five cells wide. Streams hide under it.
 - Hypsometric tints: pale blue shallows to deep blue, then green lowland, yellow-green, tan, brown and pale peaks.
 - Hill shading from the north-west: warm cream on lit slopes, cool blue-grey in shade, more contrast on high ground.
 - Brown contours; thin lines fade where they crowd closer than 2 px. Land contours stop at the water.
@@ -74,11 +76,11 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 | Slot | Holds |
 |---|---|
-| Choice | A tray of tools in two groups. Shape: Raise (R), Dig (D), Smooth (S). Forbidden: Meteor (X); Lava will join it. With four options the bar also shows segments |
+| Choice | A tray of tools in two groups. Shape: Raise (R), Dig (D), Smooth (S). Forbidden: Meteor (X), Lava (L) |
 | Action | New (N); Drain (O): empties the oceans, a second press fills them |
 | Settings | Map: Elevation, Bathymetric, Slope, Geology (a stepper). M steps it. The pick persists |
 | Slider | Brush: the hill's width. `[` and `]` step it by a tenth; the ring shows its reach in km for a moment |
-| Stage | Hold: raise a hill. Drag: a ridge. Right button or Alt: dig. With Meteor, a tap drops one; the ring shows the crater. |
+| Stage | Hold: raise a hill. Drag: a ridge. Right button or Alt: dig. With Meteor, a tap drops one; the ring shows the crater. With Lava, a hold pours from a vent. |
 | Wheel | Zoom in and out about the cursor |
 | Middle-drag, or Space and drag | Pan the map. Two fingers pan and pinch-zoom on touch |
 | 0, plus, minus | Reset the view; zoom by 1.25 about the stage centre |
@@ -97,6 +99,7 @@ Muted by default.
 - A small high pip when a new summit mark lands, pitched by its height.
 - New: paper slides across the desk, then a low settle.
 - Meteor: a deep thump that falls in pitch, a short burst of low-passed noise and a low rumble; bigger craters thump lower and longer. In the sea the splash plays too.
+- Lava: a low roar while melt pours or runs, and a hiss where it meets water.
 - Drain: a long low wash while the level moves; its pitch falls as the sea falls and climbs as it returns.
 
 ## Frame loop
@@ -116,6 +119,7 @@ Muted by default.
 | `contour/fill.js` | Lakes and rivers: priority flood, also a module worker |
 | `contour/water.js` | Lake levels, the fill and the drain, rivers |
 | `contour/summits.js` | Summit marks |
+| `contour/lava.js` | Lava: the vent, the flow, cooling and freezing |
 | `contour/labels.js` | Height labels on the index lines |
 | `contour/render.js` | The sheet shader |
 | `contour/sound.js` | Web Audio |

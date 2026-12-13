@@ -35,7 +35,7 @@ const SHEET = `#version 300 es
 precision highp float;
 in vec2 vUv;
 out vec4 o;
-uniform sampler2D uH, uW, uLut, uL;
+uniform sampler2D uH, uW, uLut, uL, uLava;
 uniform vec2 uRes, uOrg;
 uniform float uPx, uDpr, uFrame, uRelief, uSea;
 uniform vec4 uLabA[${MAX_LABELS}];
@@ -246,6 +246,27 @@ void main() {
   float lakeLine = (1.0 - smoothstep(0.55 * uDpr - 0.6, 0.55 * uDpr + 0.6, abs(shorePx))) * near;
   col = mix(col, blue * 0.8, max(seaLine, lakeLine) * 0.92);
 
+  /* lava: molten rock glows; a cooling crust darkens; cracks keep a glow */
+  // Four reads half a cell apart round the edge off the grid.
+  vec2 lv = 0.25 * (texture(uLava, (p + vec2(0.0, 0.5)) / NN).rg + texture(uLava, (p + vec2(1.0, 0.5)) / NN).rg
+    + texture(uLava, (p + vec2(0.5, 0.0)) / NN).rg + texture(uLava, (p + vec2(0.5, 1.0)) / NN).rg);
+  float lavaA = smoothstep(0.1, 0.9, lv.x);
+  if (lavaA > 0.0) {
+    float heat = clamp(lv.y, 0.0, 1.0);
+    // Cracks: thin valleys of a noise field fixed to the ground.
+    float cn = abs(vnoise(p * 0.2) - 0.5) + 0.25 * abs(vnoise(p * 0.55 + 7.0) - 0.5);
+    float cw = 0.012 + 1.3 * fwidth(cn);
+    float crack = 1.0 - smoothstep(cw, cw + 0.05, cn);
+    // A slow pulse in the cracks while the loop runs.
+    float pulse = 0.85 + 0.15 * sin(uFrame * 0.06 + vnoise(p * 0.7) * 9.0);
+    vec3 molten = mix(vec3(0.95, 0.16, 0.01), vec3(1.0, 0.72, 0.18), smoothstep(0.7, 1.0, heat));
+    vec3 crust = vec3(0.045, 0.035, 0.03) * (1.0 + 0.6 * sh);
+    // A crust forms soon; only fresh melt by the vent stays open.
+    float skin = smoothstep(0.985, 0.8, heat);
+    vec3 lc = mix(molten, crust, skin * (1.0 - crack * heat * pulse));
+    col = mix(col, lc, lavaA);
+  }
+
   /* outside the sheet: desk paper, a 1.5 px brown border and a thin frame 4 px out */
   vec2 oc = max(vec2(-0.5) - p, p - vec2(NN - 0.5));
   float outPx = max(oc.x, oc.y) / uPx;
@@ -282,6 +303,9 @@ export async function makeRenderer(gl) {
   const lutTex = tex(gl.RGBA8, 256, 2, gl.LINEAR);
   // Lakes: the level and the rising edge, as half floats.
   const lTex = tex(gl.RG16F, N, N, gl.LINEAR);
+  // Lava: thickness in metres and heat, as half floats.
+  const vTex = tex(gl.RG16F, N, N, gl.LINEAR);
+  const vhalf = new Uint16Array(N * N * 2);
   const lhalf = new Uint16Array(N * N * 2);
   const half = new Uint16Array(N * N);
   // Float to half float, round to nearest.
@@ -328,6 +352,20 @@ export async function makeRenderer(gl) {
       gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     },
+    // Uploads the box of lava that changed.
+    upLava(th, q, box) {
+      if (!box) return;
+      const [x0, y0, x1, y1] = box, w = x1 - x0 + 1;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const c = y * N + x, t = th[c]; vhalf[2 * c] = toHalf(t); vhalf[2 * c + 1] = toHalf(t > 0 ? q[c] / t : 0); }
+      gl.bindTexture(gl.TEXTURE_2D, vTex);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 2);
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, N);
+      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, x0);
+      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y0);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, y1 - y0 + 1, gl.RG, gl.HALF_FLOAT, vhalf);
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    },
     upWet(wet, box) {
       if (!box) return;
       const [x0, y0, x1, y1] = box;
@@ -357,6 +395,7 @@ export async function makeRenderer(gl) {
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, wTex); gl.uniform1i(p.u.uW, 1);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, lutTex); gl.uniform1i(p.u.uLut, 2);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, lTex); gl.uniform1i(p.u.uL, 3);
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, vTex); gl.uniform1i(p.u.uLava, 4);
       gl.uniform2f(p.u.uRes, W, H);
       gl.uniform2f(p.u.uOrg, org[0], org[1]);
       gl.uniform1f(p.u.uPx, px);
