@@ -166,41 +166,67 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
   }
   // The splash builds on first use: for the crest spray, or for legs standing in the fluid.
   const sway = { set(x: number, y: number, z: number, w: number) { this.vx = -z; this.vz = -w; return this; }, vx: 0, vz: 0 };
-  // The crest probe: a small copy of the FFT's new foam, read back for the spray.
+  // The crest cells: the FFT sea round the eye, read back for the spray, as Storm Passage keeps its swell on the CPU.
+  // Each cell holds the height, the sideways shift and the foam memory.
   const probe = (() => {
-    const N = 64, rt = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false });
-    const px = new Uint8Array(N * N * 4);
-    // Each cell keeps the strongest of 16 taps, so thin crests survive.
+    const N = 128, SPAN = 320, step = SPAN / N;
+    const rt = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false, type: THREE.FloatType });
+    const px = new Float32Array(N * N * 4);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uMap: { value: null } }, depthTest: false, depthWrite: false,
+      uniforms: { uC0: { value: null }, uC1: { value: null }, uC2: { value: null }, uFoamMap: { value: null }, uSizes: { value: new THREE.Vector3(...sizes) }, uChopK: { value: 1 }, uO: { value: new THREE.Vector2() } },
+      depthTest: false, depthWrite: false,
       vertexShader: 'varying vec2 vU; void main() { vU = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-      fragmentShader: `uniform sampler2D uMap; varying vec2 vU;
+      fragmentShader: `uniform sampler2D uC0, uC1, uC2, uFoamMap; uniform vec3 uSizes; uniform float uChopK; uniform vec2 uO; varying vec2 vU;
 void main() {
-  float m = 0.0;
-  for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) m = max(m, texture2D(uMap, vU + (vec2(x, y) - 1.5) / ${(N * 4).toFixed(1)}).g);
-  gl_FragColor = vec4(smoothstep(0.35, 0.9, m), 0.0, 0.0, 1.0);
+  vec2 p = uO + vU * ${SPAN.toFixed(1)};
+  vec3 d = texture2D(uC0, p / uSizes.x).rgb + texture2D(uC1, p / uSizes.y).rgb + texture2D(uC2, p / uSizes.z).rgb;
+  gl_FragColor = vec4(d.b, d.r * uChopK, d.g * uChopK, texture2D(uFoamMap, p / uSizes.x).r);
 }`,
     });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), cam = new THREE.Camera();
-    const tile = SEA_CASCADES[0].size;
-    let last = -1;
+    let ox = 0, oz = 0, ready = false;
+    const cell = (ix: number, iz: number) => ((Math.min(N - 1, Math.max(0, iz)) * N) + Math.min(N - 1, Math.max(0, ix))) * 4;
     return {
-      /** Reads the new foam back, at most eight times a second. */
-      read() {
-        if (Math.abs(t - last) < 0.12) return;
-        last = t;
-        mat.uniforms.uMap.value = ocean.foam();
+      N, step,
+      /** Reads the cells round the eye; once a frame while the spray runs. */
+      read(cx: number, cz: number) {
+        // Without float targets there are no cells, so the crests throw no spray.
+        if (!renderer.extensions.has('EXT_color_buffer_float')) return;
+        ox = Math.round(cx / step) * step - SPAN / 2;
+        oz = Math.round(cz / step) * step - SPAN / 2;
+        const U = mat.uniforms;
+        U.uC0.value = ocean.out(0); U.uC1.value = ocean.out(1); U.uC2.value = ocean.out(2);
+        U.uFoamMap.value = ocean.foam();
+        U.uChopK.value = cur.chopK * chop;
+        U.uO.value.set(ox, oz);
         const was = renderer.getRenderTarget();
         renderer.setRenderTarget(rt);
         renderer.render(quad, cam);
         renderer.readRenderTargetPixels(rt, 0, 0, N, N, px);
         renderer.setRenderTarget(was);
+        ready = true;
       },
-      /** How hard the FFT crest breaks at a point, 0 to 1. */
-      at(x: number, z: number) {
-        const u = x / tile - Math.floor(x / tile), v = z / tile - Math.floor(z / tile);
-        return px[((Math.floor(v * N) % N) * N + (Math.floor(u * N) % N)) * 4] / 255;
+      /** The cell at a world point: its index into data, or -1 outside the window. */
+      index(x: number, z: number) {
+        if (!ready) return -1;
+        const ix = Math.floor((x - ox) / step), iz = Math.floor((z - oz) / step);
+        return ix < 0 || iz < 0 || ix >= N || iz >= N ? -1 : cell(ix, iz);
       },
+      /** The cell centre's world x and z for a cell index. */
+      centre(id: number, out: { x: number; z: number }) {
+        const c = id / 4;
+        out.x = ox + (c % N + 0.5) * step;
+        out.z = oz + (Math.floor(c / N) + 0.5) * step;
+      },
+      /** The FFT height at a world point, bilinear; 0 outside the window. */
+      height(x: number, z: number) {
+        if (!ready) return 0;
+        const u = (x - ox) / step - 0.5, v = (z - oz) / step - 0.5;
+        const ix = Math.floor(u), iz = Math.floor(v), fx = u - ix, fz = v - iz;
+        if (ix < 0 || iz < 0 || ix >= N - 1 || iz >= N - 1) return 0;
+        return (px[cell(ix, iz)] * (1 - fx) + px[cell(ix + 1, iz)] * fx) * (1 - fz) + (px[cell(ix, iz + 1)] * (1 - fx) + px[cell(ix + 1, iz + 1)] * fx) * fz;
+      },
+      data: px,
       dispose() { rt.dispose(); mat.dispose(); quad.geometry.dispose(); },
     };
   })();
@@ -211,9 +237,11 @@ void main() {
         time: () => t,
         wind: () => 4 + 16 * weather + 18 * cur.red,
         breaking: () => cur.break,
-        // A crest is white where a roller breaks, or where the FFT folds now.
-        cap: (x, z, r) => Math.max(crestCap(x, z, r, field_()), probe.at(x, z)),
-        height: (x, z) => rollerHeightAt(x, z, field_()),
+        cap: (x, z, r) => crestCap(x, z, r, field_()),
+        // The height is the rollers' and, round the eye, the FFT's.
+        height: (x, z) => rollerHeightAt(x, z, field_()) + probe.height(x, z),
+        cells: probe,
+        hs: () => cur.hs,
         // The rollers carry the water to and fro; the surface drift adds to it.
         flow: (x, z, out) => {
           legSway(x, z, t, cur.hero, cur.red, sway);
@@ -387,7 +415,7 @@ void main() {
       if (camera) { camX = camera.position.x; camZ = camera.position.z; }
       if (simOn && field) stepField(dt, camX, camZ);
       if (fluidOn && fluid) stepFluid(dt, t);
-      if (spray && camera) { if (sprayOn) probe.read(); spray.step(renderer, camera); }
+      if (spray && camera) { probe.read(camX, camZ); spray.step(renderer, camera); }
       opts.look?.(v, sky, s, t);
       sky.uSCover.value = s.cover;
     },

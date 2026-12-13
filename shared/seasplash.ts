@@ -1,7 +1,7 @@
 // Sea splash: where the sea throws spray, drawn with shared/splash.ts.
 // After Storm Passage's spray emitters (github.com/heldeneye/storm-passage, MIT, src/atmosphere/spray.ts).
 // Three sources:
-//   crests   breaking crests near the eye throw plumes and drops (Storm Passage's breakers)
+//   crests   white, high cells round the eye throw plumes and drops (Storm Passage's breakers)
 //   gale     in a gale the wind tears long spindrift off the crests further out
 //   legs     water that runs at a leg or climbs it bursts up the leg's sea side
 // A free module: the host gives the sea as callbacks and steps it after the sea runs.
@@ -21,6 +21,21 @@ export interface SeaSplashSea {
   height(x: number, z: number): number;
   /** The water's speed at a point, in m/s; it fills out x and z. */
   flow(x: number, z: number, out: { x: number; z: number }): void;
+  /** The significant wave height, in metres. */
+  hs(): number;
+  /** The crest cells round the eye: height, shift x, shift z and foam memory per cell, four floats each. */
+  cells: SeaCells;
+}
+
+/** A square of sea cells round the eye, read back from the GPU. */
+export interface SeaCells {
+  N: number;
+  step: number;
+  data: Float32Array;
+  /** The cell at a world point, as an index into data, or -1 outside. */
+  index(x: number, z: number): number;
+  /** A cell's centre in world x and z. */
+  centre(id: number, out: { x: number; z: number }): void;
 }
 
 /** A solid round post the sea strikes: centre x and z, radius, all in metres. */
@@ -43,50 +58,58 @@ export function createSeaSplash(sea: SeaSplashSea, { detail = 1 } = {}) {
   const fl = { x: 0, z: 0 };
   const carryP = new Float32Array(64);
 
-  // Breaking crests near the eye: a plume where the crest is white, and drops close by.
-  function crests(t: number, dt: number, cx: number, cz: number, yaw: number, half: number) {
-    const brk = sea.breaking();
-    if (brk <= 0) return;
-    carry += 1100 * dt * detail;
+  // Breaking crests round the eye, as Storm Passage's breakers: a cell that is white and high throws a plume.
+  // A roller's breaking crest counts too.
+  const at = { x: 0, z: 0 };
+  function crests(t: number, dt: number, cx: number, cz: number) {
+    const C = sea.cells, d = C.data, hs = Math.max(0.3, sea.hs()), wind = sea.wind();
+    carry += 8200 * dt * detail;
     const n = Math.floor(carry);
     carry -= n;
-    const wind = sea.wind();
     for (let i = 0; i < n; i++) {
-      const a = yaw + (rnd() - 0.5) * 2 * half, u = rnd(), r = 14 + 150 * u * u;
-      const x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
-      const c = sea.cap(x, z, r);
-      // Only a crest that breaks now throws spray.
-      if (c < 0.3 || rnd() > c) continue;
-      const h = sea.height(x, z), power = Math.min(1.4, c);
-      // The crest's lip falls forward; the wind lifts its spray.
-      const fwd = 1.8 + rnd() * 3.5 + 0.08 * wind;
-      const size = 1.2 + rnd() * 2.6;
-      S.plume(x, h + size * 0.25, z, t - rnd() * dt, DX * fwd, 1.6 + rnd() * 2.3 * power, DZ * fwd,
-        0.55 + rnd() * 0.96, size, 0.15 + 0.45 * power, rnd() * 0.92 - 0.05, 0.68 + rnd() * 0.32);
+      const a = rnd() * TAU, r = 7 + rnd() * 107;
+      const id = C.index(cx + Math.cos(a) * r, cz + Math.sin(a) * r);
+      if (id < 0) continue;
+      C.centre(id, at);
+      const x0 = at.x + (rnd() - 0.5) * C.step, z0 = at.z + (rnd() - 0.5) * C.step;
+      const white = Math.max(d[id + 3], sea.cap(x0, z0, r));
+      // Only white water on the upper part of a wave breaks.
+      if (white < 0.35 || d[id] < 0.12 * hs) continue;
+      const x = x0 + d[id + 1], z = z0 + d[id + 2];
+      const h = sea.height(x, z);
+      // A peak stands above the water either side of it along the crest.
+      const peak = h - Math.max(sea.height(x - DZ * 2.86, z + DX * 2.86), sea.height(x + DZ * 2.86, z - DX * 2.86));
+      if (peak < -0.38) continue;
+      const power = (0.31 + 0.69 * smooth(-0.35, 1.17, peak)) * Math.min(1, white);
+      const fwd = 1.86 + rnd() * 3.7 + 0.05 * wind;
+      S.plume(x, h - 0.13, z, t - rnd() * dt, DX * fwd, 1.58 + rnd() * 2.3 * power, DZ * fwd,
+        0.55 + rnd() * 0.96, 1.95 + rnd() * 4.76, 0.31 + 1.46 * power, rnd() * 0.92 - 0.05, 0.68 + rnd() * 0.32);
       if (r < 58) for (let k = 0; k < 12 * detail; k++) {
-        S.drop(x + rnd() - 0.5, h, z + rnd() - 0.5, t, DX * (1.9 + rnd() * 4), rnd() * 5.3 * power, DZ * (1.9 + rnd() * 4),
+        S.drop(x + rnd() - 0.5, h, z + rnd() - 0.5, t, DX * (1.94 + rnd() * 4), rnd() * 5.3 * power, DZ * (1.94 + rnd() * 4),
           0.69 + rnd() * 0.51, 0.009 + rnd() * 0.038, 0.54, 0.88);
       }
     }
   }
 
-  // Gale spindrift: long, light plumes torn off the crests and carried far down the wind.
-  function gale(t: number, dt: number, cx: number, cz: number, yaw: number, half: number) {
-    const wind = sea.wind(), g = smooth(15, 30, wind);
+  // Gale spindrift: in a gale the wind tears light plumes off the whitest crests.
+  function gale(t: number, dt: number, cx: number, cz: number) {
+    const C = sea.cells, d = C.data, wind = sea.wind(), g = smooth(15, 30, wind);
     if (g <= 0) return;
-    carryG += 2600 * g * dt * detail;
+    carryG += 1600 * g * dt * detail;
     const n = Math.floor(carryG);
     carryG -= n;
     for (let i = 0; i < n; i++) {
-      const a = yaw + (rnd() - 0.5) * 2 * half, u = rnd(), r = 20 + 700 * u * u;
-      const x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
-      const c = sea.cap(x, z, r);
-      if (c < 0.35 || rnd() > c) continue;
-      // The spindrift leaves the crest a little faster than the air; the air then carries it.
-      const h = sea.height(x, z), gust = (0.2 + rnd() * 0.25) * wind;
-      const size = 3 + rnd() * 7 * g;
+      const a = rnd() * TAU, r = 15 + rnd() * 140;
+      const id = C.index(cx + Math.cos(a) * r, cz + Math.sin(a) * r);
+      if (id < 0) continue;
+      C.centre(id, at);
+      const x0 = at.x + (rnd() - 0.5) * C.step, z0 = at.z + (rnd() - 0.5) * C.step;
+      const white = Math.max(d[id + 3], sea.cap(x0, z0, r));
+      if (white < 0.5) continue;
+      const x = x0 + d[id + 1], z = z0 + d[id + 2], h = sea.height(x, z);
+      const gust = (0.2 + rnd() * 0.25) * wind, size = 3 + rnd() * 7 * g;
       S.plume(x, h + size * 0.25, z, t - rnd() * dt, DX * gust, 2 + rnd() * 5 * g, DZ * gust,
-        0.8 + rnd() * 0.8, size, (0.15 + 0.4 * rnd()) * g * Math.min(1, c), rnd() * 2 - 1, 0.3 + 0.5 * rnd());
+        0.8 + rnd() * 0.8, size, (0.15 + 0.4 * rnd()) * g * Math.min(1, white), rnd() * 2 - 1, 0.3 + 0.5 * rnd());
     }
   }
 
@@ -161,9 +184,7 @@ export function createSeaSplash(sea: SeaSplashSea, { detail = 1 } = {}) {
       if (dt < 0 || dt > 0.5) { S.clear(); lastH.fill(NaN); return; }
       if (dt === 0) return;
       const cx = camera.position.x, cz = camera.position.z;
-      const yaw = Math.atan2(-camera.matrixWorld.elements[8], -camera.matrixWorld.elements[10]);
-      const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) * 1.15;
-      if (crestsOn) { crests(t, dt, cx, cz, yaw, half); gale(t, dt, cx, cz, yaw, half); }
+      if (crestsOn) { crests(t, dt, cx, cz); gale(t, dt, cx, cz); }
       strike(t, dt);
       S.flush();
     },
