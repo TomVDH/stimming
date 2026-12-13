@@ -16,29 +16,22 @@ let reduce = reduced();
 /* ---------- settings ---------- */
 const saved = (k: string) => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
 const save = (k: string, v: string) => { try { localStorage.setItem(`stimming.${ID}.${k}`, v); } catch { /* storage is optional */ } };
-const MASKS = ['dots', 'slots', 'stripes'];
-let mask = MASKS.includes(saved('mask') ?? '') ? saved('mask')! : 'dots';
+// The set opens on the test card; it comes back on the last channel.
+const CHANNELS = 25;
+let ch = (() => { const v = Number(saved('channel')); return saved('channel') != null && Number.isInteger(v) && v >= 0 && v < CHANNELS ? v : 5; })();
 
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, bar: {
-  choice: {
-    label: 'Mask', value: mask,
-    options: [
-      { value: 'dots', label: 'Dots', key: '1' },
-      { value: 'slots', label: 'Slots', key: '2' },
-      { value: 'stripes', label: 'Stripes', key: '3' },
-    ],
-    onPick: v => { mask = v; save('mask', v); poke(); },
-  },
   actions: [
     { verb: 'degauss', label: 'Degauss', key: 'Space', onPress: () => degauss(1) },
+    { verb: 'zap', label: 'Zap', key: 'Z', onPress: () => zap(1) },
     { verb: 'power', label: 'Power', key: 'P', onPress: () => power(!pw.on) },
   ],
   quality: true,
   reset: () => resetSet(),
-  keys: [['drag', 'magnet'], ['Space', 'degauss'], ['P', 'power']],
-  help: [['drag', 'Hold a magnet to the glass'], ['Space', 'Degauss the tube'], ['P', 'Switch the set off and on'],
-    ['1 2 3', 'Pick the mask: dots, slots or stripes']],
+  keys: [['drag', 'magnet'], ['Space', 'degauss'], ['Z', 'zap'], ['P', 'power']],
+  help: [['drag', 'Hold a magnet to the glass'], ['Space', 'Degauss the tube'], ['Z', 'Zap to the next channel'],
+    ['up down', 'Zap up or down the channels'], ['click', 'Turn a knob: channel or power'], ['P', 'Switch the set off and on']],
 } });
 
 /* ---------- WebGL2 ---------- */
@@ -52,8 +45,7 @@ function fail(err?: unknown) {
   if (err) console.error(err);
   failed = true;
   stage.querySelector<HTMLElement>('.fail')!.hidden = false;
-  ui.choice!.disabled = true;
-  ui.action('degauss').disabled = ui.action('power').disabled = true;
+  ui.action('degauss').disabled = ui.action('power').disabled = ui.action('zap').disabled = true;
   mark('first-frame');
 }
 
@@ -81,13 +73,27 @@ async function build() {
 /* ---------- the face ---------- */
 // The face is 4:3, as large as the stage allows with a margin.
 function faceHalf() {
-  const hh = Math.min(view.h * 0.45, view.w * 0.45 * 0.75);
+  // The cabinet adds a bezel and a strip of knobs below the glass.
+  // The cabinet spans 2.84 glass half-heights; the bar keeps 80 px below it.
+  const hh = Math.min((view.h - 96) / 2.84, view.w * 0.38 * 0.75);
   return [hh * 4 / 3, hh];
+}
+// The glass centre, in CSS pixels from the stage's top left.
+function faceCentre() {
+  const hh = faceHalf()[1];
+  return [view.w / 2, (view.h - 80) / 2 - 0.2 * hh];
 }
 // Client pixels to face units: -1 to 1 across the glass.
 function toFace(cx: number, cy: number) {
-  const r = canvas.getBoundingClientRect(), [hx, hy] = faceHalf();
-  return [(cx - r.left - r.width / 2) / hx, (r.top + r.height / 2 - cy) / hy];
+  const r = canvas.getBoundingClientRect(), [hx, hy] = faceHalf(), [ox, oy] = faceCentre();
+  return [(cx - r.left - ox) / hx, (r.top + oy - cy) / hy];
+}
+
+// Knob centres in glass units, as the shader places them.
+function knobAt(x: number, y: number) {
+  const a = 4 / 3, qx = x * a;
+  for (let i = 0; i < 2; i++) if (Math.hypot(qx - (a - 0.12 - i * 0.34), y + 1.33) < 0.13) return i;
+  return -1;
 }
 
 /* ---------- set state ---------- */
@@ -124,6 +130,17 @@ function settle() {
   drift = 0;
   seed = Math.random() * 50;
   deg.keep = 1;
+}
+// A zap: static, a rolling frame, then the next channel locks in.
+const zp = { t: 9, roll: 0, dial: 0 };
+function zap(d: number) {
+  if (failed || !ready || !pw.on) return;
+  ch = (ch + d + CHANNELS) % CHANNELS;
+  save('channel', String(ch));
+  zp.t = 0;
+  zp.roll = reduce ? 0 : 0.35 + Math.random() * 0.4;
+  clack();
+  poke();
 }
 function power(on: boolean) {
   if (failed || !ready || on === pw.on) return;
@@ -184,10 +201,13 @@ function step(dt: number) {
   // The magnet ramps in while held and leaves its marks.
   hand.s = lerp(hand.s, hand.held ? 1 : 0, 1 - Math.exp(-dt / 0.12));
   if (hand.held && pw.on) imprint(hand.x, hand.y, dt * 1.4);
+  // The roll slows and the frame locks; the knob turns to its detent.
+  if (zp.t < 9) { zp.t += dt; if (zp.t > 0.2) zp.roll *= Math.exp(-dt / 0.12); if (zp.t > 1.2) { zp.t = 9; zp.roll = 0; } }
+  zp.dial = lerp(zp.dial, ch / CHANNELS * Math.PI * 1.6 - Math.PI * 0.8, 1 - Math.exp(-dt / 0.06));
   humTick();
 }
 function moving() {
-  return hand.held || hand.s > 0.01 || deg.t < 9 || pw.t < 2.4;
+  return hand.held || hand.s > 0.01 || deg.t < 9 || pw.t < 2.4 || zp.t < 9;
 }
 
 /* ---------- render ---------- */
@@ -196,6 +216,9 @@ function render() {
   gl.disable(gl.BLEND);
   gl.useProgram(P.prog.p);
   gl.uniform1f(P.prog.u.uTime, time);
+  gl.uniform1i(P.prog.u.uCh, ch);
+  gl.uniform1f(P.prog.u.uZap, zp.t < 9 ? 1 - clamp(zp.t / 0.32) : 0);
+  gl.uniform1f(P.prog.u.uRoll, zp.roll);
   tri(gl, prog);
   gl.bindTexture(gl.TEXTURE_2D, prog.tex);
   gl.generateMipmap(gl.TEXTURE_2D);
@@ -207,9 +230,11 @@ function render() {
   gl.uniform1i(u.uMag, 1);
   gl.uniform2f(u.uRes, W, H);
   gl.uniform2f(u.uHalf, hx * dpr, hy * dpr);
+  const [ox, oy] = faceCentre();
+  gl.uniform2f(u.uCen, ox * dpr, H - oy * dpr);
   // One phosphor stripe: two CSS pixels, snapped to whole device pixels.
   gl.uniform1f(u.uPitch, Math.max(2, Math.round(2 * dpr)));
-  gl.uniform1i(u.uMask, MASKS.indexOf(mask));
+  gl.uniform1f(u.uDial, zp.dial);
   gl.uniform1f(u.uTime, time);
   gl.uniform1f(u.uDrift, driftNow());
   gl.uniform1f(u.uSeed, seed);
@@ -224,7 +249,11 @@ function render() {
 canvas.addEventListener('pointerdown', e => {
   if (failed) return;
   try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointers have no capture */ }
-  [hand.x, hand.y] = toFace(e.clientX, e.clientY);
+  const [x, y] = toFace(e.clientX, e.clientY);
+  // The knobs: the right one changes channel, the left one is power.
+  const k = knobAt(x, y);
+  if (k >= 0) { if (k === 0) zap(1); else power(!pw.on); return; }
+  [hand.x, hand.y] = [x, y];
   hand.held = true;
   stage.focus({ preventScroll: true });
   poke();
@@ -237,6 +266,13 @@ canvas.addEventListener('pointermove', e => {
   [hand.x, hand.y] = [x, y];
   poke();
 });
+// Up and down zap through the channels.
+stage.addEventListener('keydown', e => {
+  if (failed || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  e.preventDefault();
+  zap(e.key === 'ArrowUp' ? 1 : -1);
+});
 const release = () => { hand.held = false; poke(); };
 canvas.addEventListener('pointerup', release);
 canvas.addEventListener('pointercancel', release);
@@ -244,7 +280,7 @@ canvas.addEventListener('lostpointercapture', release);
 
 /* ---------- sound ---------- */
 // Space and P act on the set, so they count as gestures.
-const kit = audioKit({ keys: new Set([' ', 'p', 'P']) });
+const kit = audioKit({ keys: new Set([' ', 'p', 'P', 'z', 'Z', 'ArrowUp', 'ArrowDown']) });
 type Hum = { ac: AudioContext, g: GainNode, o: OscillatorNode[] };
 let hum: Hum | null = null;
 // The coil hums at mains rate and its second harmonic.
@@ -303,6 +339,26 @@ function click(on: boolean) {
   g.gain.exponentialRampToValueAtTime(1e-4, t + 0.45);
   o.connect(g).connect(kit.out);
   o.start(t); o.stop(t + 0.5);
+}
+// The channel knob: a hard detent clack, then a short hiss of static.
+function clack() {
+  const ac = kit.live();
+  if (!ac || !kit.out || !kit.noise) return;
+  const t = ac.currentTime + 0.005;
+  const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = kit.noise;
+  bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 2;
+  g.gain.setValueAtTime(0.35, t);
+  g.gain.exponentialRampToValueAtTime(1e-4, t + 0.025);
+  s.connect(bp).connect(g).connect(kit.out);
+  s.start(t, Math.random() * 0.5, 0.04);
+  const n = ac.createBufferSource(), hp = ac.createBiquadFilter(), ng = ac.createGain();
+  n.buffer = kit.noise;
+  hp.type = 'highpass'; hp.frequency.value = 3000;
+  ng.gain.setValueAtTime(0.06, t + 0.02);
+  ng.gain.exponentialRampToValueAtTime(1e-4, t + 0.32);
+  n.connect(hp).connect(ng).connect(kit.out);
+  n.start(t + 0.02, Math.random() * 0.5, 0.34);
 }
 function hush() { if (hum) hum.g.gain.setTargetAtTime(0, hum.ac.currentTime, 0.03); }
 

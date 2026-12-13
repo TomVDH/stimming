@@ -42,4 +42,10 @@ New toy: it starts in the Lab. Guide: docs/guides/new-toy.md.
 - [x] Ask Tom the opening questions
 - [ ] Open reference photos
 - [x] Build an MVP and show it early (TV tree test card, three masks, magnet, degauss, power)
-- [ ] Tom reviews
+- [x] Tom reviews the MVP (2026-12-13: one CRT style, zap, eggs, PBR frame)
+- [x] One mask only (dots); drop the choice
+- [x] Zap between TV tree's programmes
+- [x] Small PBR TV frame
+- [ ] Eggs and particles: Tom picks
+- [ ] Check phone sizes and reduced motion
+- [ ] Tom reviews round 2
