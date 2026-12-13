@@ -71,6 +71,7 @@ __pycache__/
 /shared/film.js
 /shared/film-tsl.js
 /shared/jet.js
+/shared/backend.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js

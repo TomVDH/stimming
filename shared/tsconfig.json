@@ -27,6 +27,7 @@
     "film.ts",
     "film-tsl.ts",
     "jet.ts",
+    "backend.ts",
     "catalog/*.ts",
     "types/*.d.ts",
     "../tests/shell-types.ts"
