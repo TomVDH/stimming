@@ -1,0 +1,17 @@
+---
+# stimming-av1l
+title: Retake stills and loops for every main-shelf toy
+status: in-progress
+type: task
+priority: normal
+created_at: 2026-12-13T11:19:16Z
+updated_at: 2026-12-13T11:37:44Z
+---
+
+Tom, 2026-12-13: "retake new stills and loops of all toys -- batch by 5 -- lets ensure we get the best in there". 77 toys: main shelf minus the 14 Slate cuts. Flagships first, then shelf order. Tom looks at each batch before the next.
+
+- [x] Batch 1: starchart planetarium window trainride scope (Tom: ok, 2026-12-13)
+- [ ] Batch 2: galaxy fire prism eyes morpher
+- [ ] Then shelf order, five at a time
+- [ ] Share cards from the new stills
+- [ ] hubdata refresh
