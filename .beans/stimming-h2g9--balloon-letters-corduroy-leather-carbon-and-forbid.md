@@ -16,6 +16,9 @@ Tom (2026-12-13): we'd like corduroy as well as leather and carbon, and of cours
 - [x] Carbon fibre
 - [x] Creepy: Skin (pores, fine hairs, faint veins, slow breath)
 - [x] Creepy: Eyeball (wet sclera, red veins, iris follows the pointer)
-- [x] Creepy: Slime (wet translucent green, drips, trapped bubbles)
-- [x] Creepy: Scales (iridescent reptile scales that flex)
-- [x] Creepy: Bruise (purple to yellow mottling that spreads where poked)
+- [x] ~~Creepy: Slime~~ (removed: Tom, 2026-12-13) (wet translucent green, drips, trapped bubbles)
+- [x] ~~Creepy: Scales~~ (removed: Tom, 2026-12-13) (iridescent reptile scales that flex)
+- [x] ~~Creepy: Bruise~~ (removed: Tom, 2026-12-13) (purple to yellow mottling that spreads where poked)
+
+- [x] Eyeball: each eye gets its own iris colour (Tom, 2026-12-13)
+- [ ] Skin tweaks (Tom to say which)
