@@ -86,6 +86,7 @@ const FOIL_OPTS = [
   { value: 'carbon', label: 'Carbon fibre', dot: 'linear-gradient(135deg, transparent 40%, oklch(0.5 0.01 250 / 0.7) 48%, transparent 56%), repeating-linear-gradient(45deg, oklch(0.2 0.004 260) 0 4px, oklch(0.11 0.003 260) 4px 8px), oklch(0.15 0.004 260)' },
   { value: 'skin', label: 'Skin', dot: 'radial-gradient(circle at 30% 25%, oklch(0.9 0.045 75) 0 10%, transparent 40%), radial-gradient(circle at 60% 60%, oklch(0.74 0.09 30 / 0.5) 0 20%, transparent 50%), oklch(0.8 0.05 72)' },
   { value: 'eye', label: 'Eyeball', dot: 'radial-gradient(circle at 50% 50%, oklch(0.1 0 0) 0 12%, oklch(0.62 0.1 150) 14% 26%, oklch(0.2 0.03 150) 28% 31%, transparent 33%), radial-gradient(circle at 50% 50%, transparent 60%, oklch(0.6 0.18 25 / 0.6)), oklch(0.95 0.015 90)' },
+  { value: 'slime', label: 'Slime', dot: 'radial-gradient(circle at 32% 28%, oklch(0.97 0.08 130) 0 6%, transparent 12%), radial-gradient(circle at 70% 60%, oklch(0.9 0.12 130 / 0.7) 0 8%, transparent 12%), radial-gradient(circle at 50% 50%, oklch(0.8 0.24 132), oklch(0.62 0.22 135) 65%, oklch(0.42 0.14 140))' },
 ];
 // Each tray tile shows an Ø balloon in its material, drawn on first open.
 for (const o of FOIL_OPTS) {
@@ -220,6 +221,11 @@ const FOILS = {
     bg: [[0.1, 0.05, 25], [0.045, 0.03, 22], [0.16, 0.08, 25]],
     // One hard light and a dim room leave the eye glinting in the dark.
     room: { sky: [[0.12, 0.03, 25], [0.1, 0.02, 25], [0.05, 0.01, 25]], strips: [[0.99, 0, 90], [0.12, 0.02, 25]], bulbC: 0 } },
+  // Slime is wet toxic goo with lumps, trapped bubbles and drips.
+  slime: { col: [0.84, 0.25, 136], rough: 0.1, metal: 0, envI: 1, pleat: 0.03, seam: false, slime: true, trans: 0.6, ior: 1.4, thick: 0.4, att: [0.86, 0.3, 136], attD: 0.3, sss: 0.3, coat: 1, coatRough: 0.02, glow: [0.8, 0.26, 143], glowK: 0.6, pitch: 1,
+    bg: [[0.14, 0.04, 195], [0.07, 0.03, 190], [0.2, 0.06, 175]],
+    // Green strips tint every wet highlight toxic.
+    room: { sky: [[0.4, 0.1, 150], [0.3, 0.08, 160], [0.12, 0.04, 190]], strips: [[0.9, 0.2, 140], [0.85, 0.16, 125]], bulbC: 0 } },
 };
 
 /* ---------- sound: synthesised, started by the first gesture ---------- */
@@ -1104,6 +1110,9 @@ float cSpec = 0.0;
 #endif
 #ifdef EYE
 float eGlint = 0.0;
+#endif
+#ifdef SLIME
+float sRing = 0.0, sSpot = 0.0, sDrip = 0.0;
 #endif`;
 const FOIL_FN = `
 {
@@ -1306,6 +1315,39 @@ const FOIL_FN = `
   roughnessFactor = mix(0.3, 0.1, iris);
   eGlint = smoothstep(ir * 0.17, ir * 0.1, length(id - vec2(-0.4, 0.42) * ir)) * iris;
 }
+#endif
+#ifdef SLIME
+{
+  vec2 sp = vObj.xy;
+  float st = uTime * uMotion;
+  // Slow low lumps tilt the normal as the goo sags.
+  vec2 lq = sp * 3.2 + vec2(st * 0.05, -st * 0.04);
+  float l0 = fNoise(lq) + 0.5 * fNoise(lq * 2.1 + 5.0);
+  vec2 lg = vec2(fNoise(lq + vec2(0.1, 0.0)) + 0.5 * fNoise((lq + vec2(0.1, 0.0)) * 2.1 + 5.0) - l0, fNoise(lq + vec2(0.0, 0.1)) + 0.5 * fNoise((lq + vec2(0.0, 0.1)) * 2.1 + 5.0) - l0) / 0.1;
+  normal = normalize(normal + vec3(lg * 0.05, 0.0));
+  // Trapped bubbles are few, large and slow.
+  vec2 bp = sp * 3.6 - vec2(0.0, st * 0.03), bc = floor(bp), bf = fract(bp);
+  float bh = fHash(bc + 11.0), br = 0.14 + 0.1 * fract(bh * 9.7);
+  vec2 bd = bf - (vec2(fHash(bc + 3.3), fHash(bc + 7.7)) * 0.5 + 0.25);
+  float bl = length(bd), bon = step(0.72, bh);
+  float disk = bon * (1.0 - smoothstep(br * 0.85, br, bl));
+  sRing = bon * (smoothstep(br * 0.6, br * 0.78, bl) - smoothstep(br * 0.88, br, bl));
+  sSpot = bon * (1.0 - smoothstep(br * 0.1, br * 0.22, length(bd - vec2(-0.35, 0.4) * br)));
+  normal = normalize(normal + vec3(bd / br * 0.3 * disk, 0.0));
+  // Drips hang as darker, thicker streaks from the lower parts.
+  float dc = sp.x * 13.0, dfx = fract(dc) - 0.5, dh = fHash(vec2(floor(dc), 3.7));
+  float dlen = 0.25 + 0.5 * fract(dh * 13.1), dt = (0.05 - 0.2 * fract(dh * 7.3) - sp.y) / dlen;
+  float dw = mix(0.3, 0.13, dt) + 0.2 * smoothstep(0.65, 0.9, dt) * (1.0 - smoothstep(0.9, 1.0, dt));
+  float daa = max(fwidth(dc), 0.02);
+  float drip = step(0.4, dh) * step(0.0, dt) * (1.0 - smoothstep(0.96, 1.0, dt)) * (1.0 - smoothstep(dw - daa, dw, abs(dfx)));
+  normal = normalize(normal + vec3(dfx * 0.35 * drip, 0.0, 0.0));
+  sDrip = drip;
+  vec3 sc = diffuseColor.rgb;
+  sc *= 0.88 + 0.24 * smoothstep(0.3, 1.2, l0);
+  sc = mix(sc, vec3(0.45, 0.8, 0.2) * sc, disk * 0.35);
+  sc = mix(sc, sc * vec3(0.2, 0.5, 0.3), drip * 0.85);
+  diffuseColor.rgb = sc;
+}
 #endif`;
 // The creepy materials each carry one flag that sets one define.
 const CREEP = ['skin', 'eye', 'slime', 'scales', 'bruise'];
@@ -1372,6 +1414,14 @@ function foilCompile(shader) {
 #endif
 #ifdef EYE
   totalEmissiveRadiance += vec3(1.0, 0.97, 0.92) * eGlint * 2.5;
+#endif
+#ifdef SLIME
+  {
+  // A toxic glow rises from the thick middle of the goo.
+  float sface = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  totalEmissiveRadiance += vec3(0.1, 0.55, 0.04) * 0.5 * pow(sface, 1.5) * (1.0 - 0.6 * sDrip);
+  totalEmissiveRadiance += vec3(0.7, 1.0, 0.6) * (sRing * 0.55 + sSpot * 1.6);
+}
 #endif
 #ifdef SKIN
 {
