@@ -17,7 +17,7 @@
 ## Idea
 
 A filthy floor fills the stage, seen from above under a low evening sun. Hold and drag to spray: the fan jet cuts a crisp, clean stripe through years of grime, and the muddy water runs off down the floor.
-The clean stone shows wet and glossy, then dries back to its true colour. Each floor hides a picture under the dirt: a compass rose, a burnt treasure map, a tiled octopus, a Roman "beware of the dog" mosaic, a teapot on a round vinyl inlay in a 1950s kitchen, a sea turtle painted on a tropical boardwalk.
+The clean stone shows wet and glossy, then dries back to its true colour. Each floor hides a picture under the dirt: a compass rose, a burnt treasure map, a tiled octopus, a Roman "beware of the dog" mosaic, a teapot on a round vinyl inlay in a 1950s kitchen, a sea turtle painted on a tropical boardwalk, a shuffleboard court painted on a 1950s seaside boardwalk (the scoring triangle with 10, 8, 7 and "10 OFF").
 
 ## Controls
 
@@ -26,10 +26,10 @@ Bar: v2 (`washer/index.html:108`).
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | `Surface`, a ribbon tray of six: Patio (1), Boat deck (2), Pool (3), Mosaic (4), Kitchen floor (5), Tropical boardwalk (6). Each has ten variants (`rot`, 0 to 9): picking the open surface again, or Reset, turns to the next one |
+| Top left (choice) | `Surface`, a ribbon tray of seven: Patio (1), Boat deck (2), Pool (3), Mosaic (4), Kitchen floor (5), Tropical boardwalk (6), 1950s boardwalk (7). Each has ten variants (`rot`, 0 to 9): picking the open surface again, or Reset, turns to the next one |
 | Bottom left (actions) | `Head` (H): a ribbon tray of six spray heads, Fan (default), Oval, Chevron, Dot, Turbo, Surface cleaner; `Reset` (R): the next variant of the floor starts clean and the grime grows back in 2.4 s |
 | Bottom right (slider) | `Width`, 0 to 1, default 0.6: the size of every head, from a narrow jet to a wide one |
-| Key strip | hold + drag spray; h head; r reset; 1-6 surface |
+| Key strip | hold + drag spray; h head; r reset; 1-7 surface |
 | Settings | Quality |
 | Dev (`?dev`) | `Exposure`, `Bloom`, `Mist`, `Jet power`, `Drying` (all persist) |
 <!-- /gen:bar -->
@@ -38,7 +38,7 @@ Bar: v2 (`washer/index.html:108`).
 |---|---|
 | Press and hold | Sprays in place: the spot comes fully clean |
 | Drag | The fan lies across the stroke and cuts one stripe; a fast stroke leaves a faint stripe, a slow one a clean stripe |
-| Keys | H opens the head tray; R resets; 1 to 6 pick the surface (again for the next variant) |
+| Keys | H opens the head tray; R resets; 1 to 7 pick the surface (again for the next variant) |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -73,7 +73,7 @@ Drift: none known. The noise helpers are the same local copy every raw WebGL2 to
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 1997 | The page: CSS, markup, vignette, one module script |
+| `index.html` | 2983 | The page: CSS, markup, vignette, one module script |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -106,6 +106,7 @@ The picture under each floor is drawn once with Canvas 2D into a 2048 by 1024 te
 | `uSun`, `uSky0`, `uSky1` | vec3 | Sun colour (times 2.4), horizon and zenith | OKLCH through `linFit` |
 | `uFilm[2]`, `uCrust[3]`, `uMud` | vec3 | The grime palette of the surface | Per surface in `SURF` |
 | `uMistK` | float | Mist strength | Dev `Mist`, 1 |
+| `uMoss` | float | 1 shades crust kind 0.1 as moss; 0 keeps it a hard crust (`SURF.moss: false`, the 1950s boardwalk's gum) | Per surface, 1 |
 
 `COMP_FS`: `uExpo` (Dev `Exposure`, 1), `uBloomK` (Dev `Bloom`, 0.5).
 

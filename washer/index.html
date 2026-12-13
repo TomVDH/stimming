@@ -111,7 +111,7 @@ mark('build');
 /* ---------- bar ---------- */
 let kind = 'patio', fan = 0.6;
 // Every surface has ten variants; each surface remembers its own.
-const SURF_IDS = ['patio', 'deck', 'pool', 'mosaic', 'kitchen', 'boardwalk'];
+const SURF_IDS = ['patio', 'deck', 'pool', 'mosaic', 'kitchen', 'boardwalk', 'promenade'];
 const ROTS = 10;
 const rots = Object.fromEntries(SURF_IDS.map(k => [k, 0]));
 try {
@@ -201,6 +201,20 @@ const SWATCH = {
     }
     return swatch('boardwalk', s);
   },
+  promenade() {
+    const tone = ['oklch(0.55 0.012 230)', 'oklch(0.64 0.012 85)', 'oklch(0.6 0.045 160)', 'oklch(0.68 0.08 85)'];
+    let s = rect(-20, -20, 90, 90, 'oklch(0.22 0.02 85)');
+    // Narrow boards run on the diagonal; a painted court triangle sits on them.
+    for (let i = -2; i < 12; i++) {
+      const y = i * 5.2, t = tone[(i * 5 + 11) % 4];
+      s += rect(-10, y + 0.7, 70, 4.1, t);
+      s += rect(8 + ((i * 13 + 40) % 30), y + 0.7, 0.5, 4.1, 'oklch(0.22 0.02 85)');
+      s += rect(16, y + 2.2, 1, 1, 'oklch(0.3 0.02 55)') + rect(36, y + 2.2, 1, 1, 'oklch(0.3 0.02 55)');
+    }
+    s = `<g transform="rotate(45 24 24)">${s}</g>`;
+    s += '<polygon points="24,9 35,30 13,30" fill="oklch(0.5 0.14 28)" fill-opacity=".75" stroke="oklch(0.96 0.01 95)" stroke-width="1.6" stroke-linejoin="round"/>';
+    return swatch('promenade', s);
+  },
 };
 // Builder tuning; the Dev sheet sets it with ?dev.
 const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1 };
@@ -214,6 +228,7 @@ const ui = initPage({ id: 'washer', bar: {
     { value: 'mosaic', label: 'Mosaic', key: '4', about: 'Cut stones in lime mortar: a Roman doorstep.', preview: SWATCH.mosaic() },
     { value: 'kitchen', label: 'Kitchen floor', key: '5', about: 'A 1950s kitchen: greasy vinyl tiles and a hidden teapot.', preview: SWATCH.kitchen() },
     { value: 'boardwalk', label: 'Tropical boardwalk', key: '6', about: 'Sun-bleached ipe planks over blown sand, with a painted sea turtle.', preview: SWATCH.boardwalk() },
+    { value: 'promenade', label: '1950s boardwalk', key: '7', about: 'Narrow pine boards, worn grey paint, old gum, and a hidden shuffleboard court.', preview: SWATCH.promenade() },
   ],
   // Picking the surface again turns to its next variant.
   onPick: v => { if (v === kind) nextRot(); kind = v; act.pick(); } },
@@ -236,9 +251,9 @@ const ui = initPage({ id: 'washer', bar: {
     { type: 'slider', id: 'dry', label: 'Drying', min: 0.3, max: 3, step: 0.01, value: 1, persist: true, onInput: v => { tune.dry = v; } },
   ],
   quality: true,
-  keys: [['hold + drag', 'spray'], ['h', 'head'], ['r', 'reset'], ['1-6', 'surface']],
+  keys: [['hold + drag', 'spray'], ['h', 'head'], ['r', 'reset'], ['1-7', 'surface']],
   // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4 5 6', 'Change the surface, or press again for the next pattern'], ['H', 'Pick the spray head'], ['R', 'Reset the floor']],
+  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4 5 6 7','Change the surface, or press again for the next pattern'], ['H', 'Pick the spray head'], ['R', 'Reset the floor']],
 } });
 for (const k of Object.keys(tune)) tune[k] = ui.setting(k)?.value ?? tune[k];
 
@@ -480,6 +495,19 @@ void running(vec2 p, out vec2 lc, out vec2 sz, out vec2 id) {
   float row = floor(p.y);
   float x = p.x - mod(row, 2.0);
   lc = vec2(x - floor(x / 2.0) * 2.0, p.y - row); sz = vec2(2.0, 1.0); id = vec2(floor(x / 2.0), row);
+}
+// Long herringbone in board units: boards 5 long, 1 wide.
+// The lattice is a(1,1) + b(5,-5); each cell holds one flat and one standing board.
+void herringN(vec2 p, out vec2 lc, out vec2 sz, out vec2 id) {
+  const float N = 5.0;
+  float a0 = floor((p.x + p.y) * 0.5), b0 = floor((p.x - p.y) / (2.0 * N));
+  lc = vec2(0.5); sz = vec2(N, 1.0); id = vec2(0.0);
+  for (int j = -1; j <= 1; j++) for (int i = -6; i <= 6; i++) {
+    float a = a0 + float(i), b = b0 + float(j);
+    vec2 r = p - vec2(a + N * b, a - N * b);
+    if (r.x >= 0.0 && r.x < N && r.y >= 0.0 && r.y < 1.0) { lc = r; sz = vec2(N, 1.0); id = vec2(a, 2.0 * b); }
+    else if (r.x >= -1.0 && r.x < 0.0 && r.y >= 0.0 && r.y < N) { lc = r + vec2(1.0, 0.0); sz = vec2(1.0, N); id = vec2(a, 2.0 * b + 1.0); }
+  }
 }
 
 void patio(vec2 p) {
@@ -827,10 +855,121 @@ void boardwalk(vec2 p) {
   metal = fm * (fv == 0 ? 0.4 : 0.9);
 }
 
+void promenade(vec2 p) {
+  // A 1950s seaside promenade: boards 75 to 90 mm wide, painted grey and worn.
+  // Lay: 0 across, 1 diagonal, 2 herringbone, 3 other diagonal, 4 along the walk.
+  // Some variants add a centre stripe or a border band laid the other way.
+  const int LAYS[10] = int[10](0, 1, 2, 0, 0, 0, 3, 2, 4, 0);
+  const float STR[10] = float[10](0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0);
+  const float BRD[10] = float[10](0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0);
+  // The mixed-age variants take boards from many dates.
+  const float AGV[10] = float[10](0.35, 0.35, 0.3, 0.3, 0.35, 1.0, 0.35, 0.3, 0.35, 1.0);
+  const float PWS[10] = float[10](0.080, 0.085, 0.075, 0.090, 0.080, 0.078, 0.088, 0.082, 0.076, 0.086);
+  const float GWS[10] = float[10](0.012, 0.010, 0.013, 0.011, 0.012, 0.014, 0.010, 0.012, 0.013, 0.011);
+  const float L = 1.8, JS = 0.45;
+  float PW = PWS[uRot], GW = GWS[uRot], pitch = PW + GW;
+  float ax = abs(p.x);
+  bool alt = STR[uRot] * (1.0 - step(0.3, ax)) + BRD[uRot] * step(0.95, ax) > 0.5;
+  int lay = LAYS[uRot];
+  if (alt) lay = lay == 0 ? 4 : lay == 1 ? 3 : lay == 3 ? 1 : 0;
+  float reg = alt ? 1.0 : 0.0;
+  // The seam between two lays is a gap.
+  float sd = 9.0;
+  if (STR[uRot] > 0.5) sd = min(sd, abs(ax - 0.3));
+  if (BRD[uRot] > 0.5) sd = min(sd, abs(ax - 0.95));
+  float mit = 1.0 - smoothstep(GW * 0.5 - fw, GW * 0.5 + fw, sd);
+  vec2 id;
+  float ul, vl, cy, nd, gm, edge;
+  if (lay == 2) {
+    vec2 q = mat2(0.70711, 0.70711, -0.70711, 0.70711) * p / pitch + uSeed;
+    vec2 lc, sz;
+    herringN(q, lc, sz, id);
+    bool fl = sz.x > sz.y;
+    float Lb = 5.0 * pitch;
+    ul = (fl ? lc.x : lc.y) * pitch;
+    vl = (fl ? lc.y : lc.x) * pitch;
+    cy = vl - 0.5 * pitch;
+    vec2 e2 = min(lc, sz - lc) * pitch;
+    float e = min(e2.x, e2.y);
+    gm = 1.0 - smoothstep(GW * 0.5 - fw, GW * 0.5 + fw, e);
+    edge = max(e - GW * 0.5, 0.0);
+    // Two nails sit near the ends of each board.
+    float nl = ul < 0.5 * Lb ? ul - 0.05 : ul - (Lb - 0.05);
+    nd = length(vec2(nl, cy));
+  } else {
+    float a = lay == 1 ? 0.7854 : lay == 3 ? -0.7854 : lay == 4 ? 1.5708 : 0.0;
+    vec2 d = vec2(cos(a), sin(a));
+    float u = dot(p, d) + uSeed.x * 0.9 + 3.1 * reg;
+    float v = dot(p, vec2(-d.y, d.x)) + uSeed.y * 0.37;
+    float rw = floor(v / pitch);
+    vl = v - rw * pitch;
+    // Each row has its own butt joints.
+    float ub = u + hash(vec2(rw, 3.7 + reg)) * L;
+    float k = floor(ub / L);
+    ul = ub - k * L;
+    id = vec2(k, rw + 200.0 * reg);
+    float gr = 1.0 - smoothstep(GW - fw, GW + fw, vl);
+    float gb = 1.0 - smoothstep(GW - fw, GW + fw, ul);
+    gm = max(gr, gb);
+    edge = max(min(min(vl - GW, pitch - vl), ul - GW), 0.0);
+    cy = vl - GW - PW * 0.5;
+    // One cut nail sits on each joist, 450 mm apart.
+    float jl = u - (floor(u / JS) + 0.5) * JS;
+    nd = length(vec2(jl, cy));
+  }
+  gm = max(gm, mit);
+  float h1 = hash(id + 0.17), h2 = hash(id * 1.9 + 3.1), h3 = hash(id * 2.3 + 8.1);
+  // Feet wear the busy middle first.
+  float dm = p.x - 0.06 * sin(p.y * 1.3 + uSeed.x);
+  float pm = exp(-dm * dm / 0.2);
+  float wear = clamp(0.3 + (h1 - 0.5) * AGV[uRot] + 0.5 * pm + 0.4 * (fbm(p * 3.0 + id * 0.7) - 0.5), 0.0, 1.0);
+  // Grey paint on top, ghosts of older coats below it, then bare wood.
+  vec3 c = uPal[1] * (0.85 + 0.3 * h2);
+  float ghost = smoothstep(0.35, 0.6, wear + 0.4 * (fbm(p * 8.0 + h3 * 20.0) - 0.5));
+  c = mix(c, uPal[3] * (0.8 + 0.4 * h3), ghost);
+  float bare = smoothstep(0.62, 0.85, wear + 0.4 * (fbm(p * 22.0 + h2 * 30.0) - 0.5));
+  vec3 wood = mix(uPal[2], uPal[0], 0.8 * smoothstep(0.55, 0.9, h2));
+  c = mix(c, wood, bare);
+  // The grain runs along the board; paint hides part of it.
+  float streak = fbm(vec2(ul * 3.0 + h3 * 40.0, vl * 260.0));
+  c *= mix(0.9 + 0.2 * streak, 0.7 + 0.5 * streak, bare);
+  // Splits and checks follow the grain.
+  float ck = smoothstep(0.84, 0.9, noise(vec2(ul * 1.6 + h3 * 30.0, vl * 190.0 + h2 * 9.0))) * step(0.4, h1);
+  c *= 1.0 - 0.55 * ck;
+  // Boot edges wear the paint off the board sides.
+  float eb = 1.0 - smoothstep(0.0, 0.012, edge);
+  c = mix(c, wood * (0.85 + 0.3 * streak), 0.5 * eb * (0.4 + wear));
+  // The shuffleboard court is paint: faded, and soaked into the grain.
+  vec2 uu = picUv(p);
+  if (inPic(uu)) {
+    float m = smoothstep(0.35, 0.65, picDat(uu).g);
+    m *= (0.5 + 0.45 * fbm(p * 11.0 + 3.0)) * (1.0 - 0.5 * bare);
+    c = mix(c, lin(picCol(uu)) * (0.75 + 0.35 * streak), m * 0.85);
+  }
+  // Cut nails rust and bleed a brown halo into the paint.
+  const float FR = 0.0036;
+  float fm = (1.0 - smoothstep(FR - fw, FR + fw, nd)) * (1.0 - gm);
+  float halo = (1.0 - smoothstep(FR, FR + 0.006, nd)) * (1.0 - gm);
+  c = mix(c, c * vec3(1.0, 0.7, 0.55), 0.5 * halo);
+  c = mix(c, uPal[5] * (0.8 + 0.5 * noise(p * 900.0)), fm);
+  // Gaps are dark; sand lies in them.
+  float sandD = smoothstep(0.35, 0.8, noise(p * 50.0 + uSeed));
+  alb = mix(c, uPal[4] * mix(0.08, 0.4, sandD), gm);
+  // Each board dips across its middle, deepest on the busy path.
+  float cn = clamp(cy / PW, -0.5, 0.5);
+  float hh = 0.64 + 0.15 * streak + 0.1 * smoothstep(0.0, 0.01, edge) - 0.2 * ck - 0.1 * fm - 0.16 * pm * (1.0 - 4.0 * cn * cn);
+  hgt = mix(hh, 0.1 + 0.05 * sandD, gm);
+  gloss = mix(mix(0.34, 0.08, bare), 0.04, gm);
+  por = mix(mix(0.5, 0.9, bare), 1.0, gm);
+  joint = gm;
+  metal = fm * 0.5;
+}
+
 void main() {
   vec2 p = toW(vUv);
   fw = uPx * 0.75;
-  if (uKind == 5) boardwalk(p);
+  if (uKind == 6) promenade(p);
+  else if (uKind == 5) boardwalk(p);
   else if (uKind == 4) kitchen(p);
   else if (uKind == 1) deck(p);
   else if (uKind == 2) pool(p);
@@ -904,7 +1043,36 @@ vec4 grime(vec2 p, vec4 b1) {
   // A worn path: feet thin the grime along a winding band.
   float wx = p.x - 0.4 * sin(p.y * 1.1 + uSeed.x) - 0.15 * sin(p.y * 2.9 + uSeed.y);
   float path = exp(-wx * wx / 0.12);
-  if (uKind == 5) {
+  if (uKind == 6) {
+    // Promenade: city grime and salt film, gum, sticky drips, sand and small bits.
+    // Crust kinds: 0.1 gum, 0.5 sticky drips, 0.9 sand and bits.
+    // The busy middle runs down the walk, thin in film and thick in gum.
+    float cx = p.x - 0.06 * sin(p.y * 1.3 + uSeed.x);
+    float busy = exp(-cx * cx / 0.2);
+    float slt = smoothstep(0.4, 0.75, fbm(p * 1.1 + uSeed * 2.0));
+    film = 0.75 + 0.5 * big + 0.25 * mid + 0.5 * jt + 0.25 * slt;
+    film *= 1.0 - 0.4 * busy;
+    tint = clamp(0.2 * tint + 0.8 * slt + 0.3 * jt, 0.0, 1.0);
+    // Sand fills the gaps and blows into patches.
+    float snd = max(jt * 0.85, 0.5 * smoothstep(0.55, 0.8, fbm(p * 4.0 - uSeed)) * (1.0 - 0.4 * busy));
+    crust = snd * (0.75 + 0.4 * fine);
+    kind = 0.9;
+    // Popcorn and cigarette butts: small light bits.
+    vec3 bv = vor(p * 16.0 + uSeed * 2.0);
+    float br = (0.07 + 0.1 * hash(vec2(bv.z * 29.0, 2.3))) * (0.8 + 0.4 * noise(p * 80.0 + bv.z * 20.0));
+    float bt = (1.0 - smoothstep(br * 0.6, br, bv.x)) * step(0.9, bv.z);
+    if (bt > crust) { crust = 1.05 * bt; kind = 0.9; }
+    // Soda and ice-cream drips: sticky blots that run down the walk.
+    vec3 dv = vor(vec2(p.x * 4.0, p.y * 1.6) + uSeed * 1.7);
+    float dr = (0.14 + 0.2 * hash(vec2(dv.z * 17.0, 5.1))) * (0.8 + 0.4 * noise(p * 60.0 + dv.z * 20.0));
+    float dp = (1.0 - smoothstep(dr * 0.6, dr, dv.x)) * step(0.84, dv.z) * (0.7 + 0.4 * fine);
+    if (dp > crust) { crust = dp; kind = 0.5; }
+    // Flattened gum: round grey-black blobs, most on the busy middle.
+    vec3 gv = vor(p * 11.0 + uSeed * 3.1);
+    float gr = (0.09 + 0.08 * hash(vec2(gv.z * 31.0, 1.9))) * (0.85 + 0.3 * noise(p * 90.0 + gv.z * 20.0));
+    float gp = (1.0 - smoothstep(gr * 0.7, gr, gv.x)) * step(0.97 - 0.06 * busy, gv.z);
+    if (gp > 0.2) { crust = 1.15 * gp; kind = 0.1; }
+  } else if (uKind == 5) {
     // Boardwalk: blown sand, salt haze, algae along the grain, droppings and palm litter.
     // Crust kinds: 0.1 algae, 0.5 sand, 0.9 droppings.
     const float DRIFT[10] = float[10](0.0, 0.6, 1.0, 0.0, 0.7, 1.0, 0.0, 0.8, 0.0, 1.0);
@@ -1174,7 +1342,7 @@ uniform vec2 uRes, uTxS, uTxW;
 uniform vec3 uL, uEye, uSun, uSky0, uSky1;
 uniform vec3 uFilm[2], uCrust[3], uMud;
 uniform vec4 uJ;
-uniform float uJetOn, uTime, uMistK;
+uniform float uJetOn, uTime, uMistK, uMoss;
 out vec4 o;
 ${NOISE}
 ${WORLD}
@@ -1215,8 +1383,10 @@ void main() {
   float c0 = smoothstep(0.05, 0.6, dt.g), cX = smoothstep(0.05, 0.6, dX.g), cY = smoothstep(0.05, 0.6, dY.g);
   float relief = 0.004 * (1.0 - 0.7 * af) * (1.0 - 0.9 * c0);
   // Moss is a soft mat: its edge slopes gently, so it lights no hard rim.
-  float H0 = t1.r * relief + c0 * (dt.a < 0.3 ? 0.001 : 0.003);
-  float HX = h1x * relief + cX * (dX.a < 0.3 ? 0.001 : 0.003), HY = h1y * relief + cY * (dY.a < 0.3 ? 0.001 : 0.003);
+  // A surface with no moss keeps kind 0.1 as a hard crust.
+  float soft = uMoss > 0.5 ? 0.001 : 0.003;
+  float H0 = t1.r * relief + c0 * (dt.a < 0.3 ? soft : 0.003);
+  float HX = h1x * relief + cX * (dX.a < 0.3 ? soft : 0.003), HY = h1y * relief + cY * (dY.a < 0.3 ? soft : 0.003);
   vec3 N = normalize(vec3(-(HX - H0) / tm, -(HY - H0) / tm, 1.0));
   vec2 fz = vec2(noise(p * 150.0), noise(p * 150.0 + 3.7)) - 0.5;
   N = normalize(N + vec3(fz * 0.4 * c0, 0.0));
@@ -1231,7 +1401,7 @@ void main() {
   vec3 cc = dt.a < 0.3 ? uCrust[0] : dt.a < 0.7 ? uCrust[1] : uCrust[2];
   cc *= (0.85 + 0.3 * noise(p * 90.0 + dt.a * 13.0)) * (0.9 + 0.2 * noise(p * 17.0)) * (0.8 + 0.4 * fbm(p * 2.0));
   // Moss: a mat of fronds, dark olive at the base, yellow-green at the tips.
-  float moss = dt.a < 0.3 ? c0 : 0.0;
+  float moss = dt.a < 0.3 && uMoss > 0.5 ? c0 : 0.0;
   float frond = noise(p * 260.0 + 1.7) * 0.6 + noise(p * 520.0 - 4.1) * 0.4;
   float tip = smoothstep(0.35, 0.85, frond) * smoothstep(0.1, 0.7, dt.g);
   float ml = dot(cc, vec3(0.2126, 0.7152, 0.0722));
@@ -1451,6 +1621,16 @@ const SURF = {
     crust: [[0.26, 0.07, 150], [0.84, 0.05, 88], [0.93, 0.01, 95]],
     mud: [0.5, 0.05, 75], kr: [1.1, 2.4, 0.8],
   },
+  promenade: {
+    kind: 6, seed: [8.1, 4.6], moss: false,
+    // Floor: bare pine, grey paint, weathered silver, ghost paint, sand, rusty steel.
+    floor: [[0.68, 0.08, 85], [0.6, 0.012, 230], [0.66, 0.012, 85], [0.62, 0.045, 160], [0.82, 0.05, 88], [0.3, 0.02, 55]],
+    // Film: grey city grime, then pale salt haze.
+    film: [[0.34, 0.012, 250], [0.58, 0.012, 85]],
+    // Crust: gum, sticky drips, sand and bits. Gum holds on; sand goes first.
+    crust: [[0.22, 0.01, 260], [0.3, 0.09, 30], [0.8, 0.045, 88]],
+    mud: [0.45, 0.03, 85], kr: [0.4, 1.0, 2.4],
+  },
 };
 // The variant moves the seed, so noise, layout offsets and grime differ.
 const seedOf = s => [s.seed[0] + rotOf() * 1.37, s.seed[1] + rotOf() * 0.91];
@@ -1477,6 +1657,7 @@ const INK = Object.fromEntries(Object.entries({
   body: [0.66, 0.17, 32], bodyD: [0.55, 0.17, 26], bodyL: [0.77, 0.13, 48], sucker: [0.88, 0.07, 45], eye: [0.97, 0.01, 220], pupil: [0.22, 0.03, 260], bubble: [0.95, 0.03, 200],
   cream: [0.9, 0.035, 85], black: [0.19, 0.012, 60], red: [0.5, 0.16, 32], grey: [0.6, 0.012, 80], white: [0.97, 0.01, 90],
   turtle: [0.7, 0.1, 195], ochreP: [0.78, 0.12, 80], paintW: [0.96, 0.01, 95],
+  paintR: [0.5, 0.14, 28], paintB: [0.45, 0.1, 250], paintG: [0.55, 0.09, 160],
 }).map(([k, v]) => [k, css(v)]));
 const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 
@@ -1832,6 +2013,63 @@ function turtle(g, data, rot = 0) {
   }
 }
 
+// Promenade: painted shuffleboard courts, seen from above.
+// The variant sets the colours, the turn, one court or two, and a starburst.
+function shuffle(g, data, rot = 0) {
+  const mid = 'rgb(0,255,0)';
+  const ink = k => (data ? mid : INK[k]);
+  const SCH = [['paintR', 'paintB', 'paintR', 'paintB'], ['paintB', 'paintR', 'paintB', 'paintR'], [null, null, null, null], ['paintR', null, 'paintR', null]];
+  const sch = SCH[rot % 4], sch2 = [sch[1], sch[0], sch[1], sch[0]];
+  const two = rot % 3 === 2, star = rot % 3 === 0 || rot === 7;
+  g.lineCap = g.lineJoin = 'round';
+  // The far end of the court turns the numbers upside down.
+  g.translate(500, 500);
+  g.rotate((rot % 2 ? PI : 0) + ((rot * 7) % 5 - 2) * 0.03);
+  g.translate(-500, -500);
+  const court = (cx, s, sc) => {
+    g.save();
+    g.translate(cx, (1000 - 880 * s) / 2);
+    g.scale(s, s);
+    // The scoring triangle: apex at y 30, base at y 440, half-width 170.
+    const w = y => (170 * (y - 30)) / 410;
+    const half = (y0, y1, sg) => [[0, y0], [sg * w(y0), y0], [sg * w(y1), y1], [0, y1]];
+    const fillP = (pts, k) => { if (k) { g.fillStyle = ink(k); poly(g, pts); g.fill(); } };
+    fillP([[0, 30], [w(200), 200], [-w(200), 200]], sc[0]);
+    for (const sg of [-1, 1]) { fillP(half(200, 320, sg), sc[1]); fillP(half(320, 440, sg), sc[2]); }
+    fillP([[-170, 452], [170, 452], [170, 526], [-170, 526]], sc[3]);
+    // White lines: the lane, the triangle, the rows, the centre line and the foul line.
+    g.strokeStyle = ink('paintW'); g.lineWidth = 14;
+    g.strokeRect(-170, 0, 340, 880);
+    g.strokeRect(-170, 452, 340, 74);
+    g.beginPath();
+    g.moveTo(-170, 440); g.lineTo(0, 30); g.lineTo(170, 440); g.closePath();
+    for (const y of [200, 320]) { g.moveTo(-w(y), y); g.lineTo(w(y), y); }
+    g.moveTo(0, 200); g.lineTo(0, 440); g.moveTo(0, 526); g.lineTo(0, 880);
+    g.moveTo(-170, 620); g.lineTo(170, 620);
+    g.stroke();
+    // The numbers, in white.
+    g.fillStyle = ink('paintW');
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '800 54px B612, sans-serif';
+    g.fillText('10', 0, 140);
+    for (const sg of [-1, 1]) { g.fillText('8', sg * 48, 262); g.fillText('7', sg * 76, 382); }
+    g.font = '800 38px B612, sans-serif';
+    g.fillText('10 OFF', 0, 490);
+    // A starburst sits in the lane below the foul line.
+    if (star) {
+      g.fillStyle = ink(sc[0] || 'paintR');
+      g.beginPath();
+      for (let i = 0; i < 24; i++) {
+        const r = i % 2 ? 34 : 78, a = (i / 24) * TAU;
+        g[i ? 'lineTo' : 'moveTo'](r * Math.cos(a), 750 + r * Math.sin(a));
+      }
+      g.closePath(); g.fill(); g.stroke();
+    }
+    g.restore();
+  };
+  if (two) { court(290, 0.82, sch); court(710, 0.82, sch2); } else court(500, 1, sch);
+}
+
 const PICS = {
   patio: { colour: (g, r) => compass(g, false, r), data: (g, r) => compass(g, true, r) },
   deck: { colour: () => {}, data: treasure },
@@ -1839,6 +2077,7 @@ const PICS = {
   mosaic: { colour: caveCanem, data: g => { g.fillStyle = 'rgb(0,255,0)'; g.fillRect(60, 140, 880, 720); } },
   kitchen: { colour: (g, r) => teapot(g, false, r), data: (g, r) => teapot(g, true, r) },
   boardwalk: { colour: (g, r) => turtle(g, false, r), data: (g, r) => turtle(g, true, r) },
+  promenade: { colour: (g, r) => shuffle(g, false, r), data: (g, r) => shuffle(g, true, r) },
 };
 function drawPicture(k) {
   const cv = document.createElement('canvas');
@@ -2216,6 +2455,7 @@ function render() {
   gl.uniform3fv(shadeP.u('uFilm'), s.filmLin);
   gl.uniform3fv(shadeP.u('uCrust'), s.crustLin);
   gl.uniform3fv(shadeP.u('uMud'), s.mudLin);
+  gl.uniform1f(shadeP.u('uMoss'), s.moss === false ? 0 : 1);
   gl.uniform4f(shadeP.u('uJ'), ...(jet.J1 || NOJET));
   gl.uniform1f(shadeP.u('uJetOn'), jet.J1 ? jet.level : 0);
   gl.uniform4f(shadeP.u('uJP'), jet.sig, 1, 0, 1);
