@@ -2,7 +2,7 @@
 // The height grid is sampled as a smooth B-spline surface.
 // Tints, hill shading, contour lines, water and labels' gaps follow in one pass.
 import { program, linked, TRI_VS } from '../shared/gl.js';
-import { N, CELL, STEP, INDEX, H_MIN, H_MAX, PATCH, EGG_LON0, EGG_LAT0 } from './terrain.js';
+import { N, CELL, STEP, INDEX, H_MIN, H_MAX, PATCH, EGG_LON0, EGG_LAT0, eggRelief } from './terrain.js';
 
 export const MAX_LABELS = 40;
 
@@ -319,8 +319,10 @@ vec3 tint(float h) {
 // Far lands of the Strangereal egg, read from the land mask.
 float eggFar(vec3 d, float lon, float lat) {
   float wl = lon + uOff.x, wt = clamp(lat + uOff.y, -1.3962634, 1.3962634);
-  float mv = texture(uMask, vec2(fract(wl / 6.2831853 + 0.5), (1.3962634 - wt) / 2.7925268)).r;
-  return mix(-380.0 + 60.0 * fbm(d * 6.0), 150.0 + 900.0 * pow(fbm(d * 3.0), 2.0), smoothstep(0.35, 0.65, mv));
+  // R holds the land, G the world relief in metres.
+  float h = texture(uMask, vec2(fract(wl / 6.2831853 + 0.5), (1.3962634 - wt) / 2.7925268)).g;
+  // Crags roughen the high ground; fine grain roughens the coast.
+  return h + (fbm(d * 40.0) - 0.47) * (15.0 + 380.0 * smoothstep(200.0, 1100.0, h));
 }
 // Height at a direction on the planet, in metres.
 float heightAt(vec3 d) {
@@ -471,15 +473,13 @@ export async function makeRenderer(gl) {
       gl.bindTexture(gl.TEXTURE_2D, lutTex);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 2, gl.RGBA, gl.UNSIGNED_BYTE, d);
     },
-    // Uploads the land mask once: one byte a pixel, 1 is land.
+    // Uploads the land mask and its relief once, as half floats.
     setMask(bytes, w, h) {
-      if (!mTex) { mTex = tex(gl.R8, w, h, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); }
-      const d = new Uint8Array(bytes.length);
-      for (let i = 0; i < d.length; i++) d[i] = bytes[i] ? 255 : 0;
+      if (!mTex) { mTex = tex(gl.RG16F, w, h, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); }
+      const rel = eggRelief(bytes), d = new Uint16Array(bytes.length * 2);
+      for (let i = 0; i < bytes.length; i++) { d[i * 2] = toHalf(bytes[i] ? 1 : 0); d[i * 2 + 1] = toHalf(rel[i]); }
       gl.bindTexture(gl.TEXTURE_2D, mTex);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RED, gl.UNSIGNED_BYTE, d);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RG, gl.HALF_FLOAT, d);
     },
     // org: the cell at the top-left pixel; px: cells per device pixel.
     // The globe over the sheet: cen and r in device pixels, a its cover.

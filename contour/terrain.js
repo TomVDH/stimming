@@ -49,6 +49,111 @@ function makeNoise(rand) {
   };
 }
 
+/* ---------- the Strangereal relief ---------- */
+// 3D gradient noise on the unit sphere, so the relief has no seam. About -1 to 1.
+function noise3(x, y, z) {
+  const hs = (i, j, k) => {
+    let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1274126177) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1103515245);
+    return (h ^ (h >>> 16)) & 15;
+  };
+  // Twelve cube-edge gradients; four repeat to fill sixteen.
+  const gd = (h, a, b, c) => {
+    const u = h < 8 ? a : b, v = h < 4 ? b : h === 12 || h === 14 ? a : c;
+    return ((h & 1) ? -u : u) + ((h & 2) ? -v : v);
+  };
+  const fade = t => t * t * t * (t * (t * 6 - 15) + 10), lerp = (a, b, t) => a + (b - a) * t;
+  const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z);
+  const a = x - X, b = y - Y, c = z - Z, u = fade(a), v = fade(b), w = fade(c);
+  const g = (i, j, k) => gd(hs(X + i, Y + j, Z + k), a - i, b - j, c - k);
+  return lerp(
+    lerp(lerp(g(0, 0, 0), g(1, 0, 0), u), lerp(g(0, 1, 0), g(1, 1, 0), u), v),
+    lerp(lerp(g(0, 0, 1), g(1, 0, 1), u), lerp(g(0, 1, 1), g(1, 1, 1), u), v), w);
+}
+function fbm3(x, y, z, oct) {
+  let s = 0, a = 1, n = 0;
+  for (let o = 0; o < oct; o++) { s += a * noise3(x, y, z); n += a; a *= 0.5; x = x * 2.03 + 1.7; y = y * 2.03 - 3.1; z = z * 2.03 + 5.3; }
+  return s / n;
+}
+
+// Distance in pixels to the nearest cell where want(c) is false; x wraps.
+function distField(mask, want) {
+  const W = MASK_W, H = MASK_H, d = new Float32Array(W * H), D2 = Math.SQRT2;
+  for (let c = 0; c < W * H; c++) d[c] = want(mask[c]) ? 1e6 : 0;
+  // Two sweeps each way; the second carries distance across the seam.
+  for (let rep = 0; rep < 2; rep++) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const c = y * W + x, l = y * W + (x + W - 1) % W;
+      let v = Math.min(d[c], d[l] + 1);
+      if (y > 0) { const r = c - W; v = Math.min(v, d[r] + 1, d[(y - 1) * W + (x + W - 1) % W] + D2, d[(y - 1) * W + (x + 1) % W] + D2); }
+      d[c] = v;
+    }
+    for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+      const c = y * W + x, r = y * W + (x + 1) % W;
+      let v = Math.min(d[c], d[r] + 1);
+      if (y < H - 1) { v = Math.min(v, d[c + W] + 1, d[(y + 1) * W + (x + 1) % W] + D2, d[(y + 1) * W + (x + W - 1) % W] + D2); }
+      d[c] = v;
+    }
+  }
+  return d;
+}
+
+// A box blur of radius r on a mask-sized field; x wraps, y clamps.
+function blurWrap(a, r) {
+  const W = MASK_W, H = MASK_H, t = new Float32Array(W * H), o = new Float32Array(W * H), k = 2 * r + 1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let s = 0;
+    for (let i = -r; i <= r; i++) s += a[y * W + (x + i + W) % W];
+    t[y * W + x] = s / k;
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let s = 0;
+    for (let i = -r; i <= r; i++) s += t[clamp(y + i, 0, H - 1) * W + x];
+    o[y * W + x] = s / k;
+  }
+  return o;
+}
+
+// The one fixed relief of the egg's world, in metres, one value a mask pixel.
+// Broad lowlands, long mountain belts, a shelf and a deep floor.
+let reliefOf = null, relief = null;
+export function eggRelief(mask) {
+  if (reliefOf === mask) return relief;
+  const W = MASK_W, H = MASK_H, out = new Float32Array(W * H);
+  const dl = distField(mask, v => v), ds = distField(mask, v => !v), up = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) {
+    const lat = (80 - (y + 0.5) / H * 160) * Math.PI / 180, cl = Math.cos(lat), sl = Math.sin(lat);
+    for (let x = 0; x < W; x++) {
+      const lon = ((x + 0.5) / W * 360 - 180) * Math.PI / 180, c = y * W + x;
+      const px = cl * Math.sin(lon), py = sl, pz = cl * Math.cos(lon);
+      if (mask[c]) {
+        const d = dl[c];
+        // A warp bends the belts so they wander like real ranges.
+        const wx = fbm3(px * 3 + 7, py * 3, pz * 3, 3) * 0.35, wy = fbm3(px * 3, py * 3 + 7, pz * 3, 3) * 0.35;
+        const qx = px + wx, qy = py + wy, qz = pz - wx;
+        // Lowlands: a gentle rise inland with low rolling hills.
+        let hh = 12 + 110 * (1 - Math.exp(-d / 10)) + 80 * Math.pow(0.5 + 0.5 * fbm3(px * 14, py * 14, pz * 14, 3), 2) * Math.min(1, d / 3);
+        // Belts: soft swells where a noise field crosses zero.
+        const b1 = 1 - Math.abs(fbm3(qx * 4.5, qy * 4.5, qz * 4.5, 3));
+        const b2 = 1 - Math.abs(fbm3(qx * 7 + 3, qy * 7 - 2, qz * 7 + 9, 3));
+        // Only some lands carry ranges; a slow field turns them on.
+        const on = smooth(-0.2, 0.3, fbm3(px * 2.2 - 4, py * 2.2 + 1, pz * 2.2 + 6, 2));
+        const belt = Math.max(Math.pow(smooth(0.5, 1, b1), 2.5) * (0.3 + 0.7 * on), 0.6 * Math.pow(smooth(0.6, 1, b2), 3) * on);
+        up[c] = belt * smooth(0, 6, d);
+        out[c] = hh;
+      } else {
+        const d = ds[c];
+        out[c] = -40 - 30 * smooth(0, 2, d) - 320 * smooth(2, 14, d) + 25 * fbm3(px * 8, py * 8, pz * 8, 2);
+      }
+    }
+  }
+  // A blur rounds the belts; the uplift adds up to about 1000 m.
+  const soft = blurWrap(blurWrap(up, 3), 3);
+  for (let c = 0; c < W * H; c++) if (mask[c]) out[c] = Math.min(out[c] + 1000 * soft[c], H_MAX - 80);
+  reliefOf = mask; relief = out;
+  return out;
+}
+
 // A separable box blur of radius r, repeated; edges clamp.
 function blur(a, r, passes) {
   let src = a;
@@ -183,8 +288,10 @@ export function makeTerrain() {
   // Fills h and rock from the Strangereal mask around Osea.
   function fillStrange(mask, g) {
     const { n2, n4, fbm, ridged } = g;
-    const f = new Float32Array(N * N), D = 180 / Math.PI;
-    const m = (x, y) => mask[clamp(y, 0, MASK_H - 1) * MASK_W + ((x % MASK_W) + MASK_W) % MASK_W];
+    const f = new Float32Array(N * N), r = new Float32Array(N * N), D = 180 / Math.PI;
+    const rel = eggRelief(mask);
+    const at = (a, x, y) => a[clamp(y, 0, MASK_H - 1) * MASK_W + ((x % MASK_W) + MASK_W) % MASK_W];
+    const m = (x, y) => at(mask, x, y), q = (x, y) => at(rel, x, y);
     for (let j = 0; j < N; j++) {
       for (let i = 0; i < N; i++) {
         const u = i / N * 2 - 1, v = j / N * 2 - 1;
@@ -194,6 +301,8 @@ export function makeTerrain() {
         const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
         const a = m(x0, y0) + (m(x0 + 1, y0) - m(x0, y0)) * fx, b = m(x0, y0 + 1) + (m(x0 + 1, y0 + 1) - m(x0, y0 + 1)) * fx;
         f[j * N + i] = a + (b - a) * fy;
+        const ra = q(x0, y0) + (q(x0 + 1, y0) - q(x0, y0)) * fx, rb = q(x0, y0 + 1) + (q(x0 + 1, y0 + 1) - q(x0, y0 + 1)) * fx;
+        r[j * N + i] = ra + (rb - ra) * fy;
       }
     }
     // A soft coast from a blurred mask; a wide blur measures the way inland.
@@ -206,10 +315,13 @@ export function makeTerrain() {
         const shape = (soft[c] - 0.5) * 2 + fbm(n2, u * 5 + 2, v * 5 - 3, 4) * 0.3;
         let hh;
         if (shape > 0) {
-          const inl = clamp((wide[c] - 0.5) * 2, 0, 1), inland = smooth(0.1, 0.8, inl);
-          const mount = ridged(u * 2.2, v * 2.2) * smooth(0.15, 0.8, inl);
-          hh = 20 + 250 * Math.pow(inl, 1.2) + 110 * inl * (0.5 + fbm(n4, u * 5, v * 5, 4)) +
-            1100 * Math.pow(mount, 2.2) + 45 * fbm(n4, u * 9, v * 9, 3) * inland;
+          // The world relief gives the lowland and a soft range envelope.
+          const inl = clamp((wide[c] - 0.5) * 2, 0, 1), base = Math.max(r[c], 15);
+          const env = smooth(120, 1100, base), low = Math.min(base, 120 + 60 * env);
+          // Inside the envelope, ridged noise makes the peaks and valleys.
+          const rg = ridged(u * 2.6 + 1.3, v * 2.6 - 0.7);
+          hh = low + 35 * fbm(n4, u * 6, v * 6, 4) * (0.4 + inl) +
+            env * (180 + 1150 * rg * rg + 90 * fbm(n4, u * 9, v * 9, 3));
           hh *= smooth(0, 0.15, shape);
         } else {
           // The shelf falls to -60 m near the coast, then the floor drops.
