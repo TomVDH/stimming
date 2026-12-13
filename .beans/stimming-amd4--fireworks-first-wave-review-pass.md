@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-13T20:53:16Z
+updated_at: 2026-12-13T22:08:23Z
 parent: stimming-e74b
 ---
 
@@ -22,7 +22,7 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 
 ## Fidelity
 - [x] Gentle pass on barges and water: raked hulls, bulwarks, mortar tube racks, a shed with a mast; steel specular, rust low, a wet waterline; a gentle bob (still in reduced motion); a faint wide sheen under bursts on the water (checked in headless Edge). Moving the water to a shared module stays open.
-- [ ] Lens flare to shared flarePass by FX lab compare, Fireworks look kept as a preset (shared: own bean)
+- [x] Lens flare on shared/flare.js: the pass imports FLARE and uses flLine, flGhosts and flWarm; the same maths, so the look is unchanged; no shared edit
 
 ## New content
 - [x] Slow TV: after the first input, a calm sparse show starts 20 s after the last input and stops 10 min after it; no strobes or salutes; off in reduced motion and during Showtime (checked in headless Edge: a burst fires unasked 22 s after the last tap)

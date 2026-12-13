@@ -10,6 +10,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createNoise2D } from 'simplex-noise';
 import { intro as playIntro } from '../../shared/intro.js';
+import { FLARE } from '../../shared/flare.js';
 
 type Triple = [number, number, number];
 type Vec = THREE.Vector3;
@@ -2143,6 +2144,7 @@ function makeGrade({ tint, vig, vigIn, grain }: { tint: Triple; vig: number; vig
 
 /* ---------- flares ---------- */
 // A fresh burst flares the lens: a horizontal streak and ghosts.
+// The parts come from shared/flare.js; the look stays the toy's own.
 // The pass runs before bloom, so the streak's core glows.
 // Ghosts sit on the line from the burst through the frame centre.
 const FL_N = 3;
@@ -2168,28 +2170,15 @@ function makeFlares() {
     uniform vec4 uSt;
     uniform vec2 uGh;
     varying vec2 vUv;
-    // Blue never exceeds green; green never exceeds red.
-    vec3 warm(vec3 c) { float g = min(c.g, c.r); return vec3(c.r, g, min(c.b, g)); }
+    ${FLARE}
     void main() {
       vec3 c = texture2D(tDiffuse, vUv).rgb;
       for (int i = 0; i < ${FL_N}; i++) {
         if (i >= uN) break;
         vec2 p = uFP[i].xy;
-        // Warmth pulls the colour toward deep orange, or toward cream below 0.
-        vec3 tint = mix(uFC[i], uSt.w > 0.0 ? vec3(1.0, 0.42, 0.1) : vec3(1.0, 0.93, 0.8), clamp(abs(uSt.w), 0.0, 1.0));
-        vec3 col = warm(max(tint, 0.0));
-        vec2 d = vUv - p;
-        float ax = d.x * uAsp, ay = abs(d.y);
-        // A thin bright line in a softer sheath; length sets the taper.
-        float line = exp(-ay * uSt.z) + 0.3 * exp(-ay * uSt.z * 0.08);
-        c += col * line * exp(-abs(ax) / uSt.y) * uSt.x * uFP[i].z;
-        // Ghosts: soft blobs on the line from the burst through the centre.
-        vec2 tc = (vec2(0.5) - p) * uGh.y;
-        vec2 g0 = (vUv - p - tc * 0.7) * vec2(uAsp, 1.0);
-        vec2 g1 = (vUv - p - tc * 1.4) * vec2(uAsp, 1.0);
-        vec2 g2 = (vUv - p - tc * 2.2) * vec2(uAsp, 1.0);
-        float gs = 0.9 * exp(-dot(g0, g0) / 0.0025) + 0.6 * exp(-dot(g1, g1) / 0.0081) + 0.4 * exp(-dot(g2, g2) / 0.0225);
-        c += col * gs * uGh.x * 0.06 * uFP[i].w;
+        vec3 col = flWarm(uFC[i], uSt.w);
+        c += col * flLine(flOffset(vUv, p, uAsp, 1.0), uSt.z, uSt.y) * uSt.x * uFP[i].z;
+        c += col * flGhosts(vUv, p, uAsp, 1.0, uGh.y, 0.0) * uGh.x * 0.06 * uFP[i].w;
       }
       gl_FragColor = vec4(c, 1.0);
     }`,
