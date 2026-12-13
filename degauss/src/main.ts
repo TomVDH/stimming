@@ -455,20 +455,22 @@ function wake() { if (visible && ready && !raf && !failed) { last = 0; raf = req
 function poke() { lastInput = performance.now(); wake(); }
 
 /* ---------- performance ---------- */
-// Slow frames step the pixel budget down; the mask snaps to whole pixels.
-let runT = 0, avg = 1 / 60, slowT = 0;
+// The set starts small; clean frames raise the pixel budget a step at a time.
+// A heavy first frame can lose the GPU, so cost rises only after it proves fast.
+const TIERS = [{ budget: 0.45e6, maxDpr: 1 }, { budget: 1.2e6, maxDpr: 1 }, { budget: 2e6, maxDpr: 2 }, { budget: 3.2e6, maxDpr: 2 }];
+let avg = 1 / 60, slowT = 0, fastT = 0, cap = TIERS.length - 1;
 function watchdog(dt: number) {
-  if (rung >= 2) return;
-  runT += dt;
   avg = lerp(avg, dt, 0.1);
-  if (runT < 4) return;
   slowT = avg > 1 / 38 ? slowT + dt : 0;
-  if (slowT > 2) { rung++; slowT = 0; resize(true); }
+  fastT = avg < 1 / 50 ? fastT + dt : 0;
+  // A slow tier steps down and becomes the ceiling.
+  if (slowT > 2 && rung > 0) { rung--; cap = rung; slowT = fastT = 0; resize(true); }
+  else if (fastT > 3 && rung < cap) { rung++; fastT = 0; resize(true); }
 }
 
 /* ---------- size ---------- */
 function fit() {
-  return fitCanvas(canvas, rung ? { budget: rung > 1 ? 1.2e6 : 2e6, maxDpr: rung > 1 ? 1 : 2 } : { budget: 3.2e6 });
+  return fitCanvas(canvas, TIERS[rung]);
 }
 function resize(force = false) {
   if (failed || !P) return;
@@ -505,15 +507,16 @@ async function start() {
   mark('first-frame');
   requestAnimationFrame(() => canvas.classList.add('on'));
   new ResizeObserver(() => resize()).observe(stage);
-  onQuality(() => { rung = 0; resize(true); });
+  onQuality(() => { rung = 0; cap = TIERS.length - 1; avg = 1 / 60; resize(true); });
   whenVisible(stage, v => {
     visible = v;
     if (v) wake();
     else { halt(); hush(); }
   });
   onContextLoss(canvas, {
-    lost: () => { failed = true; halt(); },
-    restored: async () => { failed = false; P = null!; await build(); upMag(); render(); wake(); },
+    // A lost GPU stays lost: the page asks for a reload, never retries.
+    lost: () => { halt(); hush(); fail(); },
+    restored: () => {},
   });
   await pageReady();
   setTimeout(() => power(true), 400);

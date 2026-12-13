@@ -99,7 +99,7 @@ Muted by default. The degauss is a relay click, a falling thump and a 50 Hz hum 
 
 ## Quality and performance
 
-The mask needs whole device pixels: one stripe is two CSS pixels, snapped. Slow frames lower the pixel budget in two rungs.
+The mask needs whole device pixels: one stripe is two CSS pixels, snapped. The set starts at 0.45 MP and pixel ratio 1; each 3 s of clean frames raises the budget one tier, to 3.2 MP. A slow tier steps down and becomes the ceiling. A lost GPU context shows the fail notice and never retries (GPU safety, Tom, 2026-12-13).
 
 ## State and storage
 
