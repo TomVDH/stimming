@@ -7,6 +7,7 @@ import { premesh } from './models/tree.ts';
 import { buildScenery } from './world/scenery.ts';
 import { initSetMaterials, makeSets } from './world/sets.ts';
 import { initLantern, restoreLantern } from './play/lantern.ts';
+import { initRemote } from './play/remote.ts';
 import { initSpark, pass } from './screens/pass.ts';
 import { initAtlas } from './view/atlas.ts';
 import { bands, lastBands } from './view/camera.ts';
@@ -28,7 +29,7 @@ async function start() {
   await idle();
   initLights();
   initSetMaterials();
-  scene.add(...buildScenery(), initLantern(), initSpark());
+  scene.add(...buildScenery(), initLantern(), initRemote(), initSpark());
   initAtlas();
   makeSets();
   await idle();
