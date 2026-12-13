@@ -78,7 +78,8 @@ A hiss of fibres: looped noise through a high-pass and a band-pass filter. Its l
 
 ## Quality and performance
 
-- `fitCanvas` with a 2.4 MP budget; `onQuality` resizes.
+- GPU safety: `fitCanvas` starts at 0.45 MP and pixel ratio 1. After 60 clean frames it climbs to 1.2 MP, then 2.4 MP. `onQuality` resizes.
+- A lost context stops the toy and shows the `.fail` line; it never retries.
 - Lively (finger down, or fibres in motion): full frame rate. Drifting (the wheel and the base turn): 30 fps. 60 s after the last input the wheel eases to a stop over 2 s, then the loop stops. Hidden: stops.
 - Reduced motion: the wheel and the base hold still; the finger still works.
 

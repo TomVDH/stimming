@@ -246,7 +246,7 @@ vec2 trace(vec3 ro, vec3 rd) {
   float disc = b * b - a * c;
   if (disc < 0.0 || a < 1e-6) return vec2(-1.0);
   float t = max((-b - sqrt(disc)) / a, 0.0), t1 = (-b + sqrt(disc)) / a;
-  for (int i = 0; i < 64; i++) {
+  for (int i = 0; i < 40; i++) {
     if (t > t1) break;
     vec3 p = ro + rd * t;
     vec2 h = map(p);
@@ -733,6 +733,7 @@ function frameFn(now: number) {
     live = lively();
     turning = turn > 0;
     render();
+    if (live) climb(dt);
     soundStep();
   } finally {
     schedule(live, turning);
@@ -755,8 +756,19 @@ function sleep() {
 }
 
 /* ---------- size ---------- */
+// GPU safety: start small, raise the size only after clean frames.
+const RUNGS = [{ budget: 0.45e6, maxDpr: 1 }, { budget: 1.2e6, maxDpr: 1.5 }, { budget: 2.4e6, maxDpr: 2 }];
+let rung = 0, clean = 0;
+// Each 60 frames under 1/40 s steps the size up one rung.
+function climb(dt: number) {
+  if (rung >= RUNGS.length - 1) return;
+  clean = dt < 1 / 40 ? clean + 1 : 0;
+  if (clean < 60) return;
+  clean = 0; rung++;
+  resize();
+}
 function resize() {
-  fitCanvas(canvas, { budget: 2.4e6 });
+  fitCanvas(canvas, RUNGS[rung]);
   fitView();
   if (scene && (scene.w !== canvas.width || scene.h !== canvas.height)) { free(G, scene); scene = null; }
   if (!scene) scene = target(G, canvas.width, canvas.height);
@@ -782,5 +794,9 @@ async function boot() {
     else sleep();
   });
 }
-onContextLoss(canvas, { lost: () => { ready = false; }, restored: () => { location.reload(); } });
+// A lost context stops the toy; it never retries by itself.
+onContextLoss(canvas, {
+  lost: () => { ready = false; sleep(); (stage.querySelector('.fail') as HTMLElement).hidden = false; },
+  restored: () => {},
+});
 boot().catch(err => { console.error(err); fail(); });

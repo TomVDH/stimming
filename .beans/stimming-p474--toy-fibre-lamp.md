@@ -23,6 +23,7 @@ New toy: it starts in the Lab. Guide: docs/guides/new-toy.md.
 - [x] No creases (Tom, 2026-12-13: "these are bendy stalks but they dont crease like straws"): bending stiffness (node k-1 to k+1 span constraint), 13 nodes, Catmull-Rom curve drawn at 3 pieces per segment
 - [x] Tom looks at the fidelity pass: "Yes" (2026-12-13)
 - [x] toys.json entry, docs/toys/fibrelamp.md, scaffold commit
+- [x] GPU safety (Tom, 2026-12-13: "Yes, tell them"): start at 0.45 MP and pixel ratio 1, climb after 60 clean frames to 1.2 then 2.4 MP; base march 40 steps; a lost context stops the toy, no reload
 - [ ] Checks at 1280, 375 x 812, 812 x 375; reduced motion; idle sleep
 - [ ] Tom reviews
 
