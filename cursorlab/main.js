@@ -32,9 +32,7 @@ const ROOTS = {
   spark: { name: 'Spark', polys: ['2,2 12,9.5 18,6 14.5,12 20,20 12,14.5 6,18 9.5,12'], tip: [2, 2], at: [17, 15] },
   gem: { name: 'Gem', polys: ['3,2.6 14.2,6 10.8,10.3', '15,6.8 18.4,18 11.6,11.1', '18,18.4 6.8,15 11.1,11.6', '6,14.2 2.6,3 10.3,10.8'], tip: [2, 2], at: [20, 20] },
   swallow: { name: 'Swallow', polys: ['2,2 21,9 14,11 21,21 11,14 9,21'], tip: [2, 2], at: [3, 21] },
-  saw: { name: 'Saw', polys: ['3,2 3,22 8.5,16.5 16.5,16.5 17.4,13.1 13.8,13.6 14.6,10.1 11.1,10.7 11.9,7.3 8.4,7.8 9.3,4.4 5.7,4.9 6.5,1.4'], tip: [3, 2], at: [17, 18] },
   hollow: { name: 'Hollow', polys: ['M3 2 V22 L8.5 16.5 H16.5 Z M5.8 8.6 V15.4 L7.6 13.6 H11.3 Z'], tip: [3, 2], at: [17, 18] },
-  claw: { name: 'Claw', polys: ['2,2 9,3 15,6.5 19,11.5 21,18 20.5,22 17,21 16.5,16 13.5,11.5 8.5,7.5'], tip: [2, 2], at: [6, 14] },
 };
 const LOADS = { blocks: 'Blocks', ping: 'Ping', tracer: 'Tracer', flip: 'Flip', pour: 'Pour', count: 'Count', shuttle: 'Shuttle', stack: 'Stack', hourglass: 'Hourglass', dial: 'Dial' };
 let shape = localStorage.getItem('cursorlab.shape');
