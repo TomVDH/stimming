@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T10:24:08Z
-updated_at: 2026-12-13T12:33:22Z
+updated_at: 2026-12-13T20:09:14Z
 ---
 
 Idea 329, size S. Light spots wheel round a dark, smoky room.
@@ -40,3 +40,7 @@ New toy: it starts in the Lab. Guide: docs/guides/new-toy.md.
 ## Stopped here (2026-12-13)
 
 Tom paused all chats. The shader renders in the pane now; the cause was int literals in a vec3 constructor. Not yet checked: drag, blackout, mobile, reduced motion, idle stop. Look notes: wall dots read soft and faint; the ball is small in frame. Committed locally, not pushed.
+
+## QA (2026-12-13, resumed)
+
+Pane checks pass: drag spins, Space hold cuts the light, release relights; 375x812 and 812x375 render; the loop sleeps about 62 s after input and wakes on input. Reduced motion is checked in code only: no motor, no flash, and the loop now sleeps once the ball stops. The pane cannot emulate the media query.

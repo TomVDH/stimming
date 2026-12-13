@@ -334,7 +334,8 @@ function loop(now: number) {
       watchSlow(dt, now);
     }
   } finally {
-    const asleep = wake <= 0 && Math.abs(omega) < 1e-3 && Math.abs(light - lightT) < 1e-3 && flash < 1e-3;
+    // With no motor (reduced motion) the loop sleeps once the ball stops.
+    const asleep = (wake <= 0 || motorSpeed() === 0) && !lively && Math.abs(omega) < 1e-3 && Math.abs(light - lightT) < 1e-3 && flash < 1e-3;
     if (!asleep && visible) raf = requestAnimationFrame(loop);
   }
 }
