@@ -4,7 +4,7 @@ title: 'Series lab: Science fair page mock with rubrics'
 status: in-progress
 type: task
 created_at: 2026-12-13T06:40:00Z
-updated_at: 2026-12-13T07:00:00Z
+updated_at: 2026-12-13T07:10:00Z
 ---
 
 Tom, 2026-12-13: "I like the science lab subdivisions you had earlier -- can we get a series page".
@@ -14,6 +14,6 @@ The menu, OPEN_SERIES and toys.json stay unchanged.
 
 - [x] serieslab/science.html with the menu's tiles and wavy rubric dividers
 - [x] serieslab/AGENTS.md line
-- [x] Menu motion: stepped roll-in, the dial's flash deal per rubric on scroll, live icons on hover (GSAP at UI_FPS)
+- [x] Menu motion (Tom picked version B, 2026-12-13): annex badge flash, the dial's title unfurl, the dial deal per rubric on scroll, series-card hover; GSAP 3.13 at 30 fps frames
 - [ ] Tom judges the page
 - [ ] If kept: a menu bean for rubrics in a series tab, and series moves in toys.json
