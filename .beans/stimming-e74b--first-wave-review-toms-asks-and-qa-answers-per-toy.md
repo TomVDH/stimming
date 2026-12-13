@@ -507,6 +507,8 @@ Answers (Tom accepted Claude's picks, 2026-12-13):
 4. Colours: 12 irises; rare cat and goat pupils.
 5. Nothing else.
 
+Bean: stimming-yl0f. Done: all five; variety comes on Shuffle, the first deal stays classic.
+
 ### Beer pour (`beer`)
 
 Exists today: Westmalle, Chimay, Pauwel Kwak, Lindemans; Real and Neon looks; Fizz, Foam time, Sip.

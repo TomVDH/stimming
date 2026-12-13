@@ -171,11 +171,23 @@ interface Eye {
   lid: number; blink: number; blinkAt: number; blinkDur: number; blinks: number; hold: number;
   bored: boolean; lazy: boolean; lookQ: LookTarget[]; partner: Eye | null;
   phase: number; seed: number;
+  shape: number; iris: number[] | null; pk: number;
 }
 // Accelerations are in pixels per second squared at stage scale one.
 const GRAV = 1700, PULL = 7800, WHIRL = 5200, JMAX = 4000, AMAX = 40000;
 const REST = 0.42, MU = 0.3, ROLL = 1.6, ZETA = 0.17, CLICK_V = 70, BOUNCE_V = 40;
-const COH = 5, BW = 32, BZ = 0.3, WW = 24, WZ = 0.22, QW = 26, QZ = 0.3, SUB = 1 / 240, FILL = 0.6, STRIDE = 20;
+const COH = 5, BW = 32, BZ = 0.3, WW = 24, WZ = 0.22, QW = 26, QZ = 0.3, SUB = 1 / 240, FILL = 0.6, STRIDE = 28, MAXEYES = 300;
+// Shape ids: round, square, hexagon, octagon, star, heart, oval.
+// The round dome shrinks to sit inside each outline.
+const DOMES = [1, 0.78, 0.8, 0.85, 0.55, 0.58, 0.72];
+// Natural and fun iris colours.
+const IRIS = [[0.38, 0.07, 55], [0.5, 0.09, 85], [0.72, 0.14, 75], [0.6, 0.13, 145], [0.62, 0.05, 240], [0.72, 0.11, 235],
+  [0.55, 0.17, 300], [0.75, 0.15, 355], [0.55, 0.2, 28], [0.66, 0.1, 190], [0.82, 0.15, 90], [0.9, 0.04, 215]].map(([L, C, h]) => linear(L, C, h));
+const CAT_IRIS = [[0.8, 0.17, 95], [0.78, 0.17, 115], [0.75, 0.15, 80]].map(([L, C, h]) => linear(L, C, h));
+const GOAT_IRIS = [[0.82, 0.15, 92], [0.72, 0.02, 95]].map(([L, C, h]) => linear(L, C, h));
+// The deal: n is 0 on page load, which keeps the area formula.
+// Shuffle sets mode 0 round, 1 one shape, 2 a mix of all shapes.
+const deal = { n: 0, mode: 0, one: 0, iris: false };
 let eyes: Eye[] = [], W = 0, H = 0, S = 1, pr = 1, tall = false;
 let seed = (Math.random() * 2 ** 31) | 0;
 const board = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 };
@@ -187,7 +199,9 @@ function setSize(e: Eye) {
 }
 function buildEyes() {
   const R = rng(seed);
-  const n = Math.round(clamp((W * H) / 23500, 22, 34));
+  const R2 = rng(seed ^ 0x5bd1e995);
+  const n = deal.n || Math.round(clamp((W * H) / 23500, 22, 34));
+  const rmax = 0.46 * Math.min(W, H);
   const us = [];
   for (let i = 0; i < n; i++) us.push(i < 2 ? 1 : i < 5 ? 0.68 + 0.2 * R() : 0.28 + 0.55 * R() ** 1.5);
   for (let i = n - 1; i > 0; i--) {
@@ -202,16 +216,23 @@ function buildEyes() {
     let hue = Math.floor(R() * HUES.length);
     if (hue === prev) hue = (hue + 3) % HUES.length;
     prev = hue;
-    const rimmed = R() < 0.5, sleepy = R() < 0.26, dome = rimmed ? 0.77 + 0.05 * R() : 0.88 + 0.03 * R();
-    const e = {
+    const rimmed = R() < 0.5, sleepy = R() < 0.26;
+    // A second stream keeps the classic draws unchanged.
+    const shape = deal.mode === 0 ? 0 : deal.mode === 1 ? deal.one : Math.floor(R2() * 7);
+    const rare = R2(), ic = Math.floor(R2() * IRIS.length), cc = R2(), gc = R2();
+    const pk = rare < 0.025 ? 1 : rare < 0.04 ? 2 : 0;
+    const iris = pk === 1 ? CAT_IRIS[Math.floor(cc * CAT_IRIS.length)] : pk === 2 ? GOAT_IRIS[Math.floor(gc * GOAT_IRIS.length)] : deal.iris ? IRIS[ic] : null;
+    const dome = (rimmed ? 0.77 + 0.05 * R() : 0.88 + 0.03 * R()) * DOMES[shape];
+    const e: Eye = {
       x: W / 2 + Math.cos(a) * t * W * 0.4, y: H / 2 + Math.sin(a) * t * H * 0.4, vx: 0, vy: 0, ox: 0, oy: 0, ovx: 0, ovy: 0, bax: 0, bay: 0,
-      R: u * k, dome, pr: dome * (0.4 + 0.22 * R()), m: 0, L: 0, c: 0,
+      R: Math.min(u * k, rmax), dome, pr: dome * (0.4 + 0.22 * R()), m: 0, L: 0, c: 0,
       rim: rimmed ? HUES[hue] : null, lidCol: HUES[rimmed ? hue : (hue + 2) % HUES.length],
       lidRest: sleepy ? 0.16 + 0.22 * R() : 0, tilt: (R() - 0.5) * (sleepy ? 0.6 : 0.2),
       px: 0, py: 0, pvx: 0, pvy: 0, tx: 0, ty: 0, att: 0, hit: 0, hitAt: 0, roll: 0, tickNext: 0, spin: 1,
       wx: 0, wy: 0, wvx: 0, wvy: 0, sx: 0, sy: 0, q: 0, qv: 0, lift: 0, held: false, hx: 0, hy: 0,
       lid: 0, blink: -1, blinkAt: 0, blinkDur: 0.26, blinks: 0, hold: 0,
       bored: false, lazy: false, lookQ: [], partner: null, phase: R() * TAU, seed: R(),
+      shape, iris, pk,
     };
     return e;
   });
@@ -710,6 +731,54 @@ void main() {
   col += uGlowA * exp(-dot(ga, ga) * 3.2) + uGlowB * exp(-dot(gb, gb) * 3.6);
   o = vec4(srgb(col) + (hash(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;
+// Outline SDFs in eye units, negative inside, circumradius about 1.
+const SHAPES = `
+float sdRB(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+float dot2(vec2 v) { return dot(v, v); }
+float sdShape(vec2 p, int id) {
+  if (id == 1) return sdRB(p, vec2(0.77), 0.22);
+  if (id == 2) {
+    const vec3 k = vec3(-0.866025404, 0.5, 0.577350269);
+    p = abs(p);
+    p -= 2.0 * min(dot(k.xy, p), 0.0) * k.xy;
+    p -= vec2(clamp(p.x, -k.z * 0.866, k.z * 0.866), 0.866);
+    return length(p) * sign(p.y);
+  }
+  if (id == 3) {
+    const vec3 k = vec3(-0.9238795325, 0.3826834323, 0.4142135623);
+    p = abs(p);
+    p -= 2.0 * min(dot(k.xy, p), 0.0) * k.xy;
+    p -= 2.0 * min(dot(vec2(-k.x, k.y), p), 0.0) * vec2(-k.x, k.y);
+    p -= vec2(clamp(p.x, -k.z * 0.924, k.z * 0.924), 0.924);
+    return length(p) * sign(p.y);
+  }
+  if (id == 4) {
+    const vec2 acs = vec2(0.809017, 0.587785);
+    const vec2 ecs = vec2(0.334, 0.943);
+    float bn = mod(atan(p.x, p.y), 1.256637) - 0.628319;
+    p = length(p) * vec2(cos(bn), abs(sin(bn)));
+    p -= 0.97 * acs;
+    p += ecs * clamp(-dot(p, ecs), 0.0, 0.97 * acs.y / ecs.y);
+    return length(p) * sign(p.x) - 0.03;
+  }
+  if (id == 5) {
+    p = p * 0.62 + vec2(0.0, 0.55);
+    p.x = abs(p.x);
+    float d;
+    if (p.y + p.x > 1.0) d = sqrt(dot2(p - vec2(0.25, 0.75))) - 0.353553;
+    else d = sqrt(min(dot2(p - vec2(0.0, 1.0)), dot2(p - 0.5 * max(p.x + p.y, 0.0)))) * sign(p.x - p.y);
+    return d / 0.62;
+  }
+  if (id == 6) {
+    vec2 ab = vec2(1.0, 0.78);
+    float k0 = length(p / ab), k1 = length(p / (ab * ab));
+    return k0 * (k0 - 1.0) / max(k1, 1e-4);
+  }
+  return length(p) - 1.0;
+}`;
 const EYE_VS = `#version 300 es
 layout(location = 0) in vec2 aCorner;
 layout(location = 1) in vec4 aA;
@@ -717,6 +786,8 @@ layout(location = 2) in vec4 aP;
 layout(location = 3) in vec4 aRim;
 layout(location = 4) in vec4 aLid;
 layout(location = 5) in vec4 aX;
+layout(location = 6) in vec4 aS;
+layout(location = 7) in vec4 aI;
 uniform vec2 uRes;
 uniform float uExt, uLift;
 out vec2 vQ;
@@ -725,6 +796,8 @@ flat out vec4 vP;
 flat out vec4 vRim;
 flat out vec4 vLid;
 flat out vec4 vX;
+flat out vec4 vS;
+flat out vec4 vI;
 void main() {
   float ext = uExt + uLift * aA.w + 2.0 / aA.z;
   vec2 p = aA.xy + aCorner * ext * aA.z * aX.yz;
@@ -735,6 +808,8 @@ void main() {
   vRim = aRim;
   vLid = aLid;
   vX = aX;
+  vS = aS;
+  vI = aI;
 }`;
 // Each eye casts a soft shadow away from the key light.
 const SHADOW_FS = `#version 300 es
@@ -742,13 +817,16 @@ precision highp float;
 uniform vec3 uShade;
 in vec2 vQ;
 flat in vec4 vA;
+flat in vec4 vS;
 out vec4 o;
+${SHAPES}
 void main() {
   float lift = vA.w;
+  int id = int(vS.x + 0.5);
   vec2 c = vec2(0.07, -0.11) + vec2(0.2, -0.3) * lift;
   float b = 0.14 + 0.26 * lift;
-  float soft = (1.0 - smoothstep(1.0 - b, 1.0 + b, length(vQ - c))) * (0.62 - 0.12 * lift);
-  float tight = (1.0 - smoothstep(0.93, 1.06, length(vQ - vec2(0.015, -0.03)))) * 0.55 * (1.0 - lift);
+  float soft = (1.0 - smoothstep(1.0 - b, 1.0 + b, sdShape(vQ - c, id) + 1.0)) * (0.62 - 0.12 * lift);
+  float tight = (1.0 - smoothstep(0.93, 1.06, sdShape(vQ - vec2(0.015, -0.03), id) + 1.0)) * 0.55 * (1.0 - lift);
   float a = 1.0 - (1.0 - soft) * (1.0 - tight);
   o = vec4(uShade * a, a);
 }`;
@@ -764,8 +842,11 @@ flat in vec4 vP;
 flat in vec4 vRim;
 flat in vec4 vLid;
 flat in vec4 vX;
+flat in vec4 vS;
+flat in vec4 vI;
 out vec4 o;
 ${COMMON}
+${SHAPES}
 const vec3 KEY = vec3(-0.5, 0.64, 0.58);
 float sdBox(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
@@ -803,21 +884,30 @@ void main() {
   float R = vA.z, px = 1.0 / R;
   vec2 q = vQ;
   float d = length(q);
-  float cover = 1.0 - smoothstep(1.0 - px, 1.0 + px * 0.5, d);
+  int id = int(vS.x + 0.5);
+  float sd = sdShape(q, id);
+  float cover = 1.0 - smoothstep(-px, px * 0.5, sd);
   if (cover <= 0.0) discard;
   vec3 L = normalize(KEY);
   vec2 rad = q / max(d, 1e-4), away = -normalize(L.xy);
   float dr = vP.w;
 
   // The rim: a coloured ring, or the white flange under clear plastic.
-  float t = clamp((d - dr) / (1.0 - dr), 0.0, 1.0);
+  // The bevel normal follows the outline; t runs from dome edge to outline.
+  float t = clamp((d - dr) / max(d - dr - sd, 1e-3), 0.0, 1.0);
+  vec2 rim = rad;
+  if (id != 0) {
+    const vec2 h = vec2(0.02, 0.0);
+    vec2 g = vec2(sdShape(q + h.xy, id) - sdShape(q - h.xy, id), sdShape(q + h.yx, id) - sdShape(q - h.yx, id));
+    rim = g / max(length(g), 1e-4);
+  }
   vec3 col;
   if (vRim.w > 0.5) {
-    col = plastic(vRim.rgb, normalize(vec3(rad * (t - 0.42) * 2.2, 1.0)), L);
+    col = plastic(vRim.rgb, normalize(vec3(rim * (t - 0.42) * 2.2, 1.0)), L);
     col *= 0.55 + 0.45 * smoothstep(0.0, 0.2, t);
   } else {
     float bev = smoothstep(0.45, 1.0, t);
-    vec3 n = normalize(vec3(rad * bev * 1.1, 1.0)), r = reflect(vec3(0.0, 0.0, -1.0), n);
+    vec3 n = normalize(vec3(rim * bev * 1.1, 1.0)), r = reflect(vec3(0.0, 0.0, -1.0), n);
     col = uWhite * (0.62 + 0.4 * max(dot(n, L), 0.0)) * (1.0 - 0.1 * bev);
     col += env(r) * fres(n.z) + window(r) * 0.35 * bev;
   }
@@ -842,6 +932,21 @@ void main() {
     float pd = length(pl);
     float bevel = smoothstep(pr - 0.09, pr - 0.015, pd) * max(dot(pl / max(pd, 1e-4), -away), 0.0);
     vec3 ink = uPupil * (1.0 + 2.5 * bevel) + uCaus * caus * 0.06;
+    if (vS.y > 0.5) {
+      // An iris disc with fine striations, a dark limbal ring and a black centre.
+      vec2 ip = pl / max(pr, 1e-4);
+      float ir = length(ip), pe = e / max(pr, 1e-4);
+      float ga = atan(ip.y, ip.x) * 6.36620;
+      float gi = floor(ga);
+      float s1 = hash(vec2(mod(gi, 40.0), vX.w * 91.0)), s2 = hash(vec2(mod(gi + 1.0, 40.0), vX.w * 91.0));
+      float stri = mix(s1, s2, smoothstep(0.0, 1.0, fract(ga)));
+      vec3 ic = vI.rgb * (0.7 + 0.5 * stri) * (0.8 + 0.5 * smoothstep(0.9, 0.3, ir));
+      ic *= 1.0 - 0.65 * smoothstep(0.72, 0.97, ir);
+      float k = vS.z, sdp = ir - 0.5;
+      if (k > 1.5) sdp = sdRB(ip, vec2(0.82, 0.3), 0.28);
+      else if (k > 0.5) sdp = (length(ip / vec2(0.17, 0.92)) - 1.0) * 0.17;
+      ink = mix(ic, ink, 1.0 - smoothstep(-pe, pe, sdp));
+    }
     vec3 under = mix(back, ink, pup);
     // The shell's wall, seen edge on.
     under *= 1.0 - 0.3 * smoothstep(0.84, 1.0, ds);
@@ -900,7 +1005,7 @@ interface Programs { bg: Program; shadow: Program; eye: Program; ring: Program }
 let gl: WebGL2RenderingContext, P: Programs;
 let emptyVao: WebGLVertexArrayObject | null = null, eyeVao: WebGLVertexArrayObject | null = null;
 let quadBuf: WebGLBuffer | null = null, instBuf: WebGLBuffer | null = null, ready = false;
-const inst = new Float32Array(STRIDE * 48);
+const inst = new Float32Array(STRIDE * MAXEYES);
 function compile(vs: string, fs: string): Program {
   const sh = (type: number, src: string) => {
     const s = gl.createShader(type) as WebGLShader;
@@ -953,7 +1058,7 @@ async function initGL() {
   instBuf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
   gl.bufferData(gl.ARRAY_BUFFER, inst.byteLength, gl.DYNAMIC_DRAW);
-  for (let k = 1; k <= 5; k++) {
+  for (let k = 1; k <= 7; k++) {
     gl.enableVertexAttribArray(k);
     gl.vertexAttribDivisor(k, 1);
   }
@@ -963,7 +1068,7 @@ async function initGL() {
 // Points the instance attributes at one eye onwards.
 function bindInst(base: number) {
   gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
-  for (let k = 1; k <= 5; k++) gl.vertexAttribPointer(k, 4, gl.FLOAT, false, STRIDE * 4, (base * STRIDE + (k - 1) * 4) * 4);
+  for (let k = 1; k <= 7; k++) gl.vertexAttribPointer(k, 4, gl.FLOAT, false, STRIDE * 4, (base * STRIDE + (k - 1) * 4) * 4);
 }
 // Packs every eye into the instance buffer; a held eye goes last.
 function writeInst() {
@@ -991,6 +1096,14 @@ function writeInst() {
     inst[o + 17] = 1 + 0.5 * e.q;
     inst[o + 18] = 1 - 0.7 * e.q;
     inst[o + 19] = e.seed;
+    inst[o + 20] = e.shape;
+    inst[o + 21] = e.iris ? 1 : 0;
+    inst[o + 22] = e.pk;
+    inst[o + 23] = 0;
+    inst[o + 24] = e.iris ? e.iris[0] : 0;
+    inst[o + 25] = e.iris ? e.iris[1] : 0;
+    inst[o + 26] = e.iris ? e.iris[2] : 0;
+    inst[o + 27] = 0;
     o += STRIDE;
   };
   for (const e of eyes) {
@@ -1002,7 +1115,7 @@ function writeInst() {
 }
 function draw() {
   if (!ready || !eyes.length) return;
-  const cw = canvas.width, ch = canvas.height, n = Math.min(eyes.length, 48), top = writeInst(), base = n - top;
+  const cw = canvas.width, ch = canvas.height, n = Math.min(eyes.length, MAXEYES), top = writeInst(), base = n - top;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, cw, ch);
   gl.disable(gl.BLEND);
@@ -1317,6 +1430,12 @@ function reshuffle() {
   kgrab = null;
   dz = null;
   seed = (Math.random() * 2 ** 31) | 0;
+  // The count is log-uniform from 3 to 300.
+  deal.n = Math.round(3 * 100 ** Math.random());
+  const m = Math.random();
+  deal.mode = m < 0.35 ? 0 : m < 0.7 ? 1 : 2;
+  deal.one = 1 + Math.floor(Math.random() * 6);
+  deal.iris = Math.random() < 0.5;
   buildEyes();
   lastInput = clock();
   if (!reduce) { shut(); opening(); }
