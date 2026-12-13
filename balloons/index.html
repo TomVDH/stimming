@@ -165,7 +165,7 @@ const FOILS = {
   chrome: { col: [0.95, 0.005, 250], rough: 0.05, glow: [0.8, 0.02, 250], pitch: 1.08, pleat: 0.35,
     bg: [[0.22, 0.003, 260], [0.1, 0.002, 260], [0.36, 0.004, 260]],
     // Bright sky over a dark ground gives chrome its hard horizon.
-    room: { sky: [[0.8, 0.004, 250], [0.5, 0.003, 250], [0.06, 0.002, 260]], strips: [[0.99, 0.003, 250], [0.99, 0.003, 250]], bulbC: 0.0 } },
+    room: { studio: true, sky: [[0.42, 0.006, 250], [0.68, 0.004, 240], [0.05, 0.002, 260]], strips: [[0.99, 0.003, 250], [0.99, 0.003, 250]], bulbC: 0.0 } },
   // Glitter is hot pink foil packed with flakes that each tilt at random.
   glitter: { col: [0.72, 0.2, 350], rough: 0.18, glow: [0.7, 0.2, 350], pitch: 1.05, metal: 1, pleat: 0.6, glitter: true, coat: 1, coatRough: 0.04,
     bg: [[0.2, 0.06, 275], [0.11, 0.04, 270], [0.3, 0.08, 300]],
@@ -2023,10 +2023,11 @@ function partyRoom(kind) {
   const rm = FOILS[kind].room, env = new THREE.Scene(), C = (L, Cc, h, k = 1) => new THREE.Color().setRGB(...linear(L, Cc, h).map(v => v * k));
   const sky = new THREE.Mesh(new THREE.SphereGeometry(30, 48, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { uTop: { value: C(...rm.sky[0]) }, uMid: { value: C(...rm.sky[1]) }, uLow: { value: C(...rm.sky[2]) } },
+    uniforms: { uTop: { value: C(...rm.sky[0]) }, uMid: { value: C(...rm.sky[1]) }, uLow: { value: C(...rm.sky[2]) }, uHard: { value: rm.studio ? 1 : 0 } },
     vertexShader: `varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform vec3 uTop, uMid, uLow; varying vec3 vD;
-      void main() { float y = vD.y; gl_FragColor = vec4(y > 0.0 ? mix(uMid, uTop, pow(y, 0.7)) : mix(uMid, uLow, pow(-y, 0.5)), 1.0); }`,
+    // A hard horizon puts a sharp dark line across mirrors.
+    fragmentShader: `uniform vec3 uTop, uMid, uLow; uniform float uHard; varying vec3 vD;
+      void main() { float y = vD.y; vec3 lo = mix(mix(uMid, uLow, pow(-y, 0.5)), uLow, uHard); gl_FragColor = vec4(y > 0.0 ? mix(uMid, uTop, pow(y, 0.7)) : lo, 1.0); }`,
   }));
   env.add(sky);
   const box = (w, h, x, y, z, col) => {
@@ -2042,6 +2043,14 @@ function partyRoom(kind) {
   // The floor takes the room's own low colour, so mirrors stay clean.
   box(14, 14, 0, -10, 2, C(...rm.sky[2], 1.6));
   box(6, 2, 4, 7, -8, C(0.92, 0.06, 60, 2.2));
+  // A studio adds a ring of strip lights and a ceiling panel.
+  if (rm.studio) {
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * TAU + 0.2, w = i % 3 === 0 ? 1.8 : 0.7;
+      box(w, 14, Math.cos(a) * 13, 1.5, Math.sin(a) * 13, C(0.98, 0.004, 240, i % 2 ? 3 : 1.6));
+    }
+    box(12, 4, 0, 13, 0, C(0.99, 0.003, 90, 2.6));
+  }
   // Little bulbs make little sparkles.
   const bulb = new THREE.SphereGeometry(0.28, 12, 8);
   for (let i = 0; i < 26; i++) {
