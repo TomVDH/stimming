@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../accesslab/desk.css">
 <style>
 /* A mock of one series tab with rubrics; palette and type come from desk.css. */
+/* Motion copies the menu: stepped frames, the dial's flash deal, live icons. */
 :root { --tile: clamp(104px, 24vw, 140px); --c: oklch(0.74 0.14 250); color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
@@ -29,30 +30,57 @@ main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 96px; }
   display: flex; align-items: center; justify-content: center; gap: 14px;
   margin: 40px 0 4px; font: 800 clamp(16px, 2vw, 21px)/1 var(--sans); letter-spacing: -0.01em; color: var(--c); white-space: nowrap;
 }
-.rubric::before, .rubric::after {
-  content: ""; flex: 1; min-width: 12px; height: 8px;
+.rubric .line {
+  flex: 1; min-width: 12px; height: 8px;
   background: color-mix(in oklch, var(--c) 62%, transparent);
   -webkit-mask: var(--wave) 0 0 / 24px 8px repeat-x; mask: var(--wave) 0 0 / 24px 8px repeat-x;
 }
+/* Each line grows out from the title. */
+.rubric .line.l { transform-origin: 100% 50%; }
+.rubric .line.r { transform-origin: 0% 50%; }
 .note { margin: 0 0 14px; text-align: center; font: 500 13px/1.4 var(--sans); color: var(--muted); }
+.elsewhere { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
 
 /* The tiles, as the menu draws them. */
 .row { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 22px 28px; }
 .row > li { flex: none; width: var(--tile); position: relative; }
 /* desk.css styles .toy as a header control; a tile resets it. */
 .row .toy { display: grid; justify-items: center; gap: 10px; height: auto; padding: 0; overflow: visible; white-space: normal; background: none; color: inherit; font: inherit; text-decoration: none; text-align: center; }
+.row .toy:hover { background: none; }
 .row .toy:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.obj { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-items: center; }
+.cell { position: relative; width: 100%; aspect-ratio: 1; }
+.cell .live { position: absolute; inset: 0; display: grid; place-items: center; transition: transform 140ms ease-out; }
+.row .toy:active .live { transform: scale(0.94); }
+.obj { width: 100%; height: 100%; display: grid; place-items: center; }
 .obj svg { width: 70%; height: 70%; overflow: visible; }
 .obj .still { width: 70%; height: 70%; object-fit: cover; border-radius: 14px; }
-.name { font: 500 13px/1.2 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+.name { font: 500 13px/1.2 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; transition: color 140ms; }
+.row .toy:hover .name, .row .toy:focus-visible .name { color: var(--c); }
 .name .beta, .name .alpha { display: none; }
 
+/* The dial's deal flash (.sm-flash in shared/menu/dial.css). */
+.flash { position: absolute; inset: 0; z-index: 3; pointer-events: none; display: grid; place-items: center; opacity: 0; }
+.flash::before { content: ""; position: absolute; inset: 9%; background: #fff; opacity: 0; }
+.flash i { position: relative; z-index: 1; width: 70%; height: 70%; opacity: 0; background: var(--bg); mask: var(--em) center / contain no-repeat; -webkit-mask: var(--em) center / contain no-repeat; mask-mode: luminance; -webkit-mask-mode: luminance; }
+.flash i.no-em { mask: none; -webkit-mask: none; background: none; display: grid; place-items: center; font: 800 24px/1 var(--slab); font-style: normal; color: var(--bg); }
+li.is-intro .live, li.is-intro .name { animation: live-in 0.54s steps(1, end) var(--stagger, 0ms) both; }
+li.is-intro .flash { animation: flash-in 0.54s steps(1, end) var(--stagger, 0ms) both; }
+li.is-intro .flash::before { animation: flash-box 0.54s steps(1, end) var(--stagger, 0ms) both; }
+li.is-intro .flash i { animation: flash-em 0.54s steps(1, end) var(--stagger, 0ms) both; }
+@keyframes live-in { 0%, 77% { opacity: 0; } 78%, 100% { opacity: 1; } }
+@keyframes flash-in { 0% { opacity: 0; transform: scale(1.42); } 6% { opacity: 1; transform: scale(1.42); } 14%, 77% { opacity: 1; transform: scale(1); } 78%, 100% { opacity: 0; transform: scale(1); } }
+@keyframes flash-box { 0%, 5% { opacity: 0; } 6%, 47% { opacity: 1; } 48%, 100% { opacity: 0; } }
+@keyframes flash-em { 0%, 5% { opacity: 0; } 6%, 77% { opacity: 1; } 78%, 100% { opacity: 0; } }
+
+/* A section waits, hidden, until it scrolls in; with no JS all shows. */
+.js .rubric-block:not(.is-in) { visibility: hidden; }
+
 /* Marks: a Lab toy and a toy Tom has not yet ruled on. */
-.mark { position: absolute; top: 0; right: 0; font: 600 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 6px; border-radius: 3px; }
+.mark { position: absolute; top: 0; right: 0; z-index: 4; font: 600 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 6px; border-radius: 3px; }
 .mark.lab { color: var(--bg); background: var(--muted); }
 .mark.call { color: var(--c); box-shadow: inset 0 0 0 1px currentColor; }
-.elsewhere { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { .cell .live, .name { transition: none; } }
 </style>
 <body>
 <header class="top">
@@ -70,18 +98,29 @@ main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 96px; }
   </nav>
 </div>
 <main id="v"></main>
+<!-- The menu's own motion stack, in the order of index.html. -->
+<script src="../shared/motion-boot.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/MorphSVGPlugin.min.js"></script>
 <script type="module">
-// The mock borrows the menu's own tiles and icons, as serieslab/index.html does.
+import { UI_FPS } from '../shared/ui-motion.js';
+
+document.documentElement.classList.add('js');
+const gsap = window.gsap;
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+// The menu runs GSAP at the UI frame rate; the mock does too.
+if (gsap) { if (window.MorphSVGPlugin) gsap.registerPlugin(window.MorphSVGPlugin); gsap.ticker.fps(UI_FPS); }
+
+// The mock borrows the menu's own tiles, defs and icon modules.
 const html = await fetch('../index.html').then(r => r.text());
 const doc = new DOMParser().parseFromString(html, 'text/html');
-const { icons } = await import('../shared/menu/icons/all.js');
-for (const [id, m] of Object.entries(icons)) { const s = doc.getElementById(id)?.querySelector('.obj svg'); if (s && m.markup) s.innerHTML = m.markup; }
 const [toys, series] = await Promise.all(['../toys.json', '../series.json'].map(u => fetch(u).then(r => r.json())));
 const defs = doc.querySelector('svg.defs');
 if (defs) document.body.prepend(document.importNode(defs, true));
+const { icons } = await import('../shared/menu/icons/all.js');
 
-// The rubrics, from the 2026-12-13 science shortlist.
-// A toy listed here keeps its own series in toys.json until Tom moves it.
+// The rubrics come from the 2026-12-13 science shortlist.
+// A listed toy keeps its own series in toys.json until Tom moves it.
 const RUBRICS = [
   { name: 'Light', note: 'Dispersion, interference, caustics', ids: ['prism', 'pool', 'doubleslit', 'dichroic', 'opal'] },
   { name: 'Sound and waves', note: 'Standing waves, signals, phase', ids: ['scope', 'chladni', 'pendulum'] },
@@ -92,30 +131,89 @@ const RUBRICS = [
 ];
 // Tom has not ruled on these in the Slate list.
 const CALL = new Set(['dichroic', 'opal', 'rupert', 'traffic']);
+// The dial deals one tile every 52 ms.
+const DEAL_STEP = 52;
 
 const onMain = id => toys[id]?.number && !toys[id].slate && !toys[id].archive;
 
-// A tile is the menu's own li, with its links made safe for the lab.
-const tile = id => {
-  const a = doc.querySelector(`a.toy#${CSS.escape(id)}`);
-  if (!a) return null;
+// The menu's icon fit (icons-menu.ts): the art fills 110 of 128 units.
+function fit(svg) {
+  const box = svg.dataset.box?.split(' ').map(Number);
+  const b = box ? { x: box[0], y: box[1], width: box[2], height: box[3] } : svg.getBBox();
+  const side = Math.max(b.width, b.height);
+  if (!side || b.x < -2 || b.y < -2 || b.x + b.width > 130 || b.y + b.height > 130) return;
+  const size = (side * 128) / 110, cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+  svg.setAttribute('viewBox', `${(cx - size / 2).toFixed(2)} ${(cy - size / 2).toFixed(2)} ${size.toFixed(2)} ${size.toFixed(2)}`);
+  svg.style.overflow = 'visible';
+}
+
+// This is the pointer position in the icon's own units.
+function local(svg, e) {
+  const r = svg.getBoundingClientRect(), v = svg.viewBox.baseVal;
+  return [v.x + ((e.clientX - r.left) / r.width) * v.width, v.y + ((e.clientY - r.top) / r.height) * v.height];
+}
+
+// Hover wakes the icon, as on the main shelf.
+// Leave puts the icon to rest.
+function wire(a, svg, inst) {
+  if (!inst || !svg || RM.matches) return;
+  let toy = inst;
+  if (!toy.enter) {
+    let tl = null;
+    toy = { enter() { if (!tl) tl = inst.play?.(); }, move() {}, leave() { tl?.kill(); tl = null; inst.rest?.(); } };
+  }
+  a.addEventListener('pointerenter', e => toy.enter?.(local(svg, e)));
+  a.addEventListener('pointermove', e => toy.move?.(local(svg, e)));
+  a.addEventListener('pointerleave', () => toy.leave?.());
+  a.addEventListener('focusin', () => toy.enter?.(null));
+  a.addEventListener('focusout', () => toy.leave?.());
+}
+
+// A tile is the menu's anchor with its live icon.
+// The dial's flash sits on top.
+function tile(id) {
+  const src = doc.querySelector(`a.toy#${CSS.escape(id)}`);
+  if (!src) return null;
+  const a = document.importNode(src, true);
+  a.removeAttribute('id');
+  a.href = '../' + src.getAttribute('href');
+  const obj = a.querySelector('.obj');
+  if (!obj) return null;
+  const cell = Object.assign(document.createElement('span'), { className: 'cell' });
+  const live = Object.assign(document.createElement('span'), { className: 'live' });
+  obj.replaceWith(cell);
+  live.append(obj);
+  const fl = Object.assign(document.createElement('span'), { className: 'flash' });
+  fl.setAttribute('aria-hidden', 'true');
+  const em = document.createElement('i');
+  const emblem = toys[id]?.emblem;
+  if (emblem) em.style.setProperty('--em', `url('../${emblem}')`);
+  else { em.className = 'no-em'; em.textContent = toys[id]?.name?.[0] ?? ''; }
+  fl.append(em);
+  cell.append(live, fl);
   const li = document.createElement('li');
-  const c = document.importNode(a, true);
-  c.removeAttribute('id');
-  c.href = '../' + a.getAttribute('href');
-  li.append(c);
-  // Some icons draw only at run time; those tiles show the menu still.
-  const svg = c.querySelector('.obj svg');
-  if (svg && !svg.childElementCount) svg.replaceWith(Object.assign(document.createElement('img'), { className: 'still', src: `../shared/stills/${id}.webp`, alt: '' }));
-  const tag = (cls, text) => Object.assign(document.createElement('span'), { className: `mark ${cls}`, textContent: text });
-  if (!onMain(id)) li.append(tag('lab', 'Lab'));
-  else if (CALL.has(id)) li.append(tag('call', 'Your call'));
-  return li;
-};
+  li.append(a);
+  const mark = (cls, text) => Object.assign(document.createElement('span'), { className: `mark ${cls}`, textContent: text });
+  if (!onMain(id)) li.append(mark('lab', 'Lab'));
+  else if (CALL.has(id)) li.append(mark('call', 'Your call'));
+  return { id, li, a };
+}
+
+// The dial's roll-in: opacity, rise and blur, sampled at the UI frame rate.
+function rollIn(el, delay = 0, dur = 900, dy = 10) {
+  if (!el || RM.matches) return;
+  const n = Math.max(1, Math.round(dur / (1000 / UI_FPS)));
+  const frames = Array.from({ length: n + 1 }, (_, i) => {
+    const e = 1 - Math.pow(1 - i / n, 3);
+    return { offset: i / n, opacity: e, translate: `0 ${(1 - e) * dy}px`, filter: `blur(${(1 - e) * 4}px)`, easing: 'steps(1, end)' };
+  });
+  el.animate(frames, { duration: dur, delay, fill: 'backwards' });
+}
 
 const v = document.getElementById('v');
 const s = series.science;
 const all = RUBRICS.flatMap(r => r.ids).filter(id => toys[id]);
+
 const hd = document.createElement('div');
 hd.className = 'page-hd';
 hd.innerHTML = `<img alt=""><div><h1></h1><span class="nl"></span></div>`;
@@ -127,28 +225,69 @@ lede.className = 'lede';
 lede.textContent = 'Each rubric lists its main-shelf toys by number, then its Lab toys by name, as a series tab does today.';
 v.append(hd, lede);
 
+const blocks = [];
 for (const r of RUBRICS) {
+  const sec = document.createElement('section');
+  sec.className = 'rubric-block';
   const h = document.createElement('h2');
   h.className = 'rubric';
-  h.textContent = r.name;
-  const note = document.createElement('p');
-  note.className = 'note';
-  note.textContent = r.note;
-  const row = document.createElement('ul');
-  row.className = 'row';
+  h.innerHTML = '<span class="line l"></span><span class="rubric-title"></span><span class="line r"></span>';
+  h.querySelector('.rubric-title').textContent = r.name;
+  const note = Object.assign(document.createElement('p'), { className: 'note', textContent: r.note });
+  const row = Object.assign(document.createElement('ul'), { className: 'row' });
   const ids = r.ids.filter(id => toys[id]);
   const main = ids.filter(onMain).sort((a, b) => toys[a].number - toys[b].number);
   const lab = ids.filter(id => !onMain(id)).sort((a, b) => toys[a].name.localeCompare(toys[b].name));
-  main.forEach(id => { const t = tile(id); if (t) row.append(t); });
-  lab.forEach(id => { const t = tile(id); if (t) row.append(t); });
-  v.append(h, note, row);
-  if (r.elsewhere) {
-    const p = document.createElement('p');
-    p.className = 'elsewhere';
-    p.textContent = r.elsewhere;
-    v.append(p);
-  }
+  const tiles = [...main, ...lab].map(tile).filter(Boolean);
+  tiles.forEach(t => row.append(t.li));
+  sec.append(h, note, row);
+  if (r.elsewhere) sec.append(Object.assign(document.createElement('p'), { className: 'elsewhere', textContent: r.elsewhere }));
+  v.append(sec);
+  blocks.push({ sec, h, note, tiles });
 }
+
+// Icons draw only once their tile is in the page, as on the menu.
+// One icon that throws stops only itself.
+for (const b of blocks) for (const t of b.tiles) {
+  let svg = t.a.querySelector('.obj svg'), inst = null;
+  try {
+    if (svg && icons[t.id]?.markup) svg.innerHTML = icons[t.id].markup;
+    if (svg && icons[t.id]?.draw) inst = icons[t.id].draw(svg);
+  } catch (e) { console.error(`menu icon ${t.id}`, e); }
+  // An icon with no art shows the menu still instead.
+  if (svg && !svg.childElementCount) {
+    svg.replaceWith(Object.assign(document.createElement('img'), { className: 'still', src: `../shared/stills/${t.id}.webp`, alt: '' }));
+    svg = null;
+  }
+  if (svg) fit(svg);
+  wire(t.a, svg, inst);
+}
+
+// The head rolls in like the dial's chrome.
+rollIn(hd, 0, 1000, 14);
+rollIn(lede, 260);
+
+// A section plays once, the first time it scrolls in.
+function play(b) {
+  b.sec.classList.add('is-in');
+  if (RM.matches) return;
+  if (gsap) gsap.fromTo(b.h.querySelectorAll('.line'), { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: 'expo.out' });
+  rollIn(b.h.querySelector('.rubric-title'), 0, 700, 8);
+  rollIn(b.note, 180, 700, 6);
+  // The tiles deal in one after another, as on the dial.
+  b.tiles.forEach((t, i) => {
+    t.li.style.setProperty('--stagger', `${240 + i * DEAL_STEP}ms`);
+    t.li.classList.add('is-intro');
+    t.li.addEventListener('animationend', e => { if (e.animationName === 'live-in') t.li.classList.remove('is-intro'); });
+  });
+}
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  io.unobserve(e.target);
+  const b = blocks.find(x => x.sec === e.target);
+  if (b) play(b);
+}), { threshold: 0.2 });
+blocks.forEach(b => io.observe(b.sec));
 
 // The bar is sticky; its height feeds --top-h, so More opens under it.
 const topBar = document.querySelector('.top');
