@@ -1,11 +1,11 @@
 ---
 # stimming-cj73
 title: 'Toy: Mirror ball'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-13T10:24:08Z
-updated_at: 2026-12-13T20:09:14Z
+updated_at: 2026-12-13T23:09:25Z
 ---
 
 Idea 329, size S. Light spots wheel round a dark, smoky room.
@@ -44,3 +44,7 @@ Tom paused all chats. The shader renders in the pane now; the cause was int lite
 ## QA (2026-12-13, resumed)
 
 Pane checks pass: drag spins, Space hold cuts the light, release relights; 375x812 and 812x375 render; the loop sleeps about 62 s after input and wakes on input. Reduced motion is checked in code only: no motor, no flash, and the loop now sleeps once the ball stops. The pane cannot emulate the media query.
+
+## Summary of Changes
+
+Tom, 2026-12-13: "remarkably unimpressive ... can this to lab forever and be done with it". The MVP stays in the Lab as it is, with no more work. It renders on D3D11, passed the pane QA, and has two local commits. Open look items are dropped: soft wall dots, a small ball, the faint ball in blackout, the hum.
