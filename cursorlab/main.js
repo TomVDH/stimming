@@ -2,8 +2,6 @@
 // A CSS cursor image never animates, so the page draws the cursor.
 // The cursor moves only on pointer events; idle, no frame work runs.
 
-import { GLYPHS, PICK } from '../shared/glyphs.js';
-
 const INK = 'rgb(7,6,12)';
 const W = '#fff';
 const MUTED = 'rgb(150,146,166)';
@@ -31,14 +29,20 @@ const ROOTS = {
   glitch: { name: 'Glitch', polys: ['3,2 7.7,7 3,7', '6,8 11.6,8 15.8,12.5 6,12.5', '1.5,13.5 12.2,13.5 15,16.5 1.5,16.5', '4.5,17.5 9,17.5 4.5,22'], tip: [3, 2], at: [17, 18] },
   bolt: { name: 'Bolt', polys: ['2,2 13,6 10,8.5 18,12 14.5,14 22,22 8,13.5 11.5,12 4.5,8.5 7.5,7'], tip: [2, 2], at: [5, 17] },
   comet: { name: 'Comet', polys: ['2,2 12,5.5 5.5,12', '9.2,10.6 10.6,9.2 22,20.6 20.6,22', '12.6,5.6 13.6,4.6 20.4,11.4 19.4,12.4', '5.6,12.6 4.6,13.6 11.4,20.4 12.4,19.4'], tip: [2, 2], at: [21, 6] },
+  spark: { name: 'Spark', polys: ['2,2 12,9.5 18,6 14.5,12 20,20 12,14.5 6,18 9.5,12'], tip: [2, 2], at: [17, 15] },
+  gem: { name: 'Gem', polys: ['3,2.6 14.2,6 10.8,10.3', '15,6.8 18.4,18 11.6,11.1', '18,18.4 6.8,15 11.1,11.6', '6,14.2 2.6,3 10.3,10.8'], tip: [2, 2], at: [20, 20] },
+  swallow: { name: 'Swallow', polys: ['2,2 21,9 14,11 21,21 11,14 9,21'], tip: [2, 2], at: [3, 21] },
+  saw: { name: 'Saw', polys: ['3,2 3,22 8.5,16.5 16.5,16.5 17.4,13.1 13.8,13.6 14.6,10.1 11.1,10.7 11.9,7.3 8.4,7.8 9.3,4.4 5.7,4.9 6.5,1.4'], tip: [3, 2], at: [17, 18] },
+  hollow: { name: 'Hollow', polys: ['M3 2 V22 L8.5 16.5 H16.5 Z M5.8 8.6 V15.4 L7.6 13.6 H11.3 Z'], tip: [3, 2], at: [17, 18] },
   claw: { name: 'Claw', polys: ['2,2 9,3 15,6.5 19,11.5 21,18 20.5,22 17,21 16.5,16 13.5,11.5 8.5,7.5'], tip: [2, 2], at: [6, 14] },
 };
-const LOADS = { blocks: 'Blocks', ping: 'Ping', tracer: 'Tracer', flip: 'Flip', pour: 'Pour' };
+const LOADS = { blocks: 'Blocks', ping: 'Ping', tracer: 'Tracer', flip: 'Flip', pour: 'Pour', count: 'Count', shuttle: 'Shuttle', stack: 'Stack', hourglass: 'Hourglass', dial: 'Dial' };
 let shape = localStorage.getItem('cursorlab.shape');
 if (!(shape in ROOTS)) shape = 'wedge';
 let load = localStorage.getItem('cursorlab.load');
 if (!(load in LOADS)) load = 'blocks';
-const root = (fill = W, c = '') => ROOTS[shape].polys.map(p => `<polygon class="fx ${c}" points="${p}" ${solid(fill)}/>`).join('');
+const poly = (p, extra) => p[0] === 'M' ? `<path d="${p}" fill-rule="evenodd" ${extra}/>` : `<polygon points="${p}" ${extra}/>`;
+const root = (fill = W, c = '') => ROOTS[shape].polys.map(p => poly(p, `class="fx ${c}" ${solid(fill)}`)).join('');
 const STEP = ['', ' s2', ' s3'];
 // A dim track: dark inside, a muted edge.
 const track = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${INK}" stroke="${MUTED}" stroke-width="1.5"/>`;
@@ -64,6 +68,33 @@ function loader(small) {
       // The shape fills from the bottom in held steps.
       const body = small ? root() : box(7, 7, 18);
       return (small ? root(MUTED) : box(7, 7, 18, MUTED)) + `<g class="fx pour">${body}</g>`;
+    }
+    case 'count': {
+      // Slab digits tick one, two, three.
+      const [tx, ty, s, a] = small ? [ax + 1, ay + 10, 11, 'start'] : [16, 23, 20, 'middle'];
+      return ['1', '2', '3'].map((d, i) => `<text class="fx third t${i}" x="${tx}" y="${ty}" text-anchor="${a}" style="font:800 ${s}px var(--slab)" fill="${W}" stroke="${INK}" stroke-width="2.5" paint-order="stroke">${d}</text>`).join('');
+    }
+    case 'shuttle': {
+      // One block runs the track and back.
+      const [x, y, w, h] = small ? [ax - 3, ay + 4, 16, 6] : [4, 12, 24, 8];
+      return track(x, y, w, h) + `<rect class="fx shut" x="${x + 1.5}" y="${y + 1.5}" width="${h - 3}" height="${h - 3}" fill="${W}" style="--t:${w - h}px"/>`;
+    }
+    case 'stack': {
+      // Three blocks build upward, then clear.
+      const [x, y, s, g] = small ? [ax + 2, ay + 8, 4, 5.5] : [12.5, 22, 7, 8];
+      return [0, 1, 2].map(i => box(x, y - i * g, s, W, `stk k${i}`)).join('');
+    }
+    case 'hourglass': {
+      // Sand runs down, then the glass turns over.
+      const body = `<g class="fx hg"><rect x="8" y="5" width="16" height="22" fill="none"/>`
+        + `<polygon points="8,5 24,5 16,15.5" fill="${INK}" stroke="${MUTED}" stroke-width="1.5"/><polygon points="16,16.5 24,27 8,27" fill="${INK}" stroke="${MUTED}" stroke-width="1.5"/>`
+        + `<polygon class="fx sa" points="10,6 22,6 16,14" fill="${W}"/><polygon class="fx sb" points="16,18 22,26 10,26" fill="${W}"/></g>`;
+      return small ? `<g transform="translate(${ax - 2} ${ay - 1}) scale(0.5)">${body}</g>` : body;
+    }
+    case 'dial': {
+      // One hand turns in 45 degree steps.
+      const body = ring(6, 6, 20) + `<g class="fx turn"><rect x="6" y="6" width="20" height="20" fill="none"/>${line('M16 16 V9')}</g>` + box(14.5, 14.5, 3);
+      return small ? `<g transform="translate(${ax - 2} ${ay - 2}) scale(0.5)">${body}</g>` : body;
     }
     default: return small
       ? [ax - 3.5, ax + 2.5, ax + 8.5].map((x, i) => box(x, ay + 5, 4.5, W, 'step' + STEP[i])).join('')
@@ -111,7 +142,7 @@ function pixel(role, down) {
   const blink = b.includes('blink') ? ' fx blink' : '';
   const html = frames.map((f, i) => {
     const src = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 36 36">${f.replace(/class="[^"]*"/g, '').replace(/stroke-width="2"/g, 'stroke-width="3.4"').replace(/stroke-width="4.5"/g, 'stroke-width="6.6"')}</svg>`);
-    const run = frames.length > 1 ? ` pf" style="animation:cl-pf3 0.6s steps(1, end) infinite ${(-((3 - i) % 3) / 3 * 0.6).toFixed(2)}s` : '';
+    const run = frames.length > 1 ? ` pf" style="animation:cl-pf3 var(--d600, 0.6s) steps(1, end) infinite calc(var(--d600, 0.6s) * ${(-((3 - i) % 3) / 3).toFixed(3)})` : '';
     return `<canvas class="pxl${blink}${run}" width="12" height="12" data-src="${src}"${role === 'disabled' ? ' data-muted' : ''}></canvas>`;
   }).join('');
   return [null, h, html];
@@ -151,40 +182,23 @@ function split(role, down) {
 const MARK = ['oklch(0.72 0.22 328)', 'oklch(0.68 0.2 300)', 'oklch(0.74 0.16 250)', 'oklch(0.82 0.13 205)', 'oklch(0.84 0.16 150)', 'oklch(0.88 0.16 110)', 'oklch(0.86 0.16 84)', 'oklch(0.74 0.2 28)'];
 const mark = (role, down) => { const [b, h] = shapes(role, down); return [b.replaceAll('fill="#fff"', 'style="fill:var(--mk)"').replaceAll('stroke="#fff"', 'style="stroke:var(--mk)"'), h]; };
 
-// ---------- set aside: looks with their own shapes ----------
-const WORDS = { pointer: ['Press', 'Go'], text: ['Type'], disabled: ['Off'], progress: ['Loading'], wait: ['Wait'], grab: ['Drag', 'Hold'], crosshair: ['Aim', 'Paint'], help: ['Help'], zoom: ['Zoom in', 'Zoom out'], resize: ['Size'], move: ['Move'] };
-function slab(role, down) {
-  const [body, hot] = shapes(role, down);
-  const w = WORDS[role];
-  if (!w) return [body, hot];
-  const word = (down && w[1]) || w[0];
-  const letters = [...word].map((ch, i) => `<span style="animation-delay:${(i * 33.333).toFixed(0)}ms">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
-  return [body, hot, `<div class="tag" style="left:${hot[0] + 15}px;top:${hot[1] + 17}px">${letters}</div>`];
+// Offset: a toy-ink copy sits down and right, like a misprint.
+const recolor = (b, col) => b.replaceAll('fill="#fff"', `fill="${col}"`).replaceAll('stroke="#fff"', `stroke="${col}"`);
+function offset(role, down) {
+  const [b, h] = shapes(role, down);
+  return [`<g transform="translate(2.5 2.5)">${recolor(b, PINK)}</g>${b}`, h];
 }
-
-let glyph = PICK;
-const gl = (i, k = 1, x = 16, y = 16, c = '', col = W, under = true) => {
-  const s = 1.375 * k;
-  const t = `translate(${x - 8 * s} ${y - 8 * s}) scale(${s})`;
-  return `<g class="fx ${c}"><g transform="${t}">${under ? `<path d="${GLYPHS[i]}" fill="none" stroke="${INK}" stroke-width="4.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` : ''}<path d="${GLYPHS[i]}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></g></g>`;
+// Scan, Dither and Stripe fill the set with a pattern.
+const PAT = {
+  scan: '<pattern id="cl-scan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1.6" fill="#fff"/></pattern>',
+  dither: `<pattern id="cl-dither" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="${INK}"/><rect width="2" height="2" fill="#fff"/><rect x="2" y="2" width="2" height="2" fill="#fff"/></pattern>`,
+  stripe: `<pattern id="cl-stripe" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="${PINK}"/><rect width="2.5" height="5" fill="#fff"/></pattern>`,
 };
-function glyphLook(role, down) {
-  const g = glyph;
-  switch (role) {
-    case 'pointer': return [box(down ? 1 : 3, down ? 1 : 3, down ? 30 : 26, W, 'pop') + gl(g, 0.85, 16, 16, '', INK, false), MID];
-    case 'text': return [line('M11 6 H21 M16 6 V26 M11 26 H21', 'blink') + gl(g, 0.45, 26, 5), MID];
-    case 'disabled': return [`<g class="fx jolt">${gl(g, 1, 16, 16, '', MUTED)}${line('M9 23 L23 9')}</g>`, MID];
-    case 'progress': return [gl(g, 1, 16, 16, 'turn'), MID];
-    case 'wait': return [ring(4, 4, 24) + gl(g, 0.7, 16, 16, 'turn'), MID];
-    case 'grab': return down ? [box(4, 4, 24, W, 'in') + gl(g, 0.8, 16, 16, '', INK, false), MID] : [line(corners(4, 28), 'out') + gl(g, 0.8), MID];
-    case 'crosshair': return [line('M16 2 V8 M16 24 V30 M2 16 H8 M24 16 H30', down ? 'in' : '') + gl(g, 0.6), MID];
-    case 'help': return [gl(g, 0.8, 12, 13) + `<g class="fx pop">${line('M22 18 H28 V22 H25 V24')}${box(24, 27, 2)}</g>`, MID];
-    case 'zoom': return [line(corners(2, 30), down ? 'in' : 'out') + gl(g, down ? 0.6 : 1.1), MID];
-    case 'resize': return [gl(g, 0.6) + tips(0), MID];
-    case 'move': return [gl(g, 0.6) + tips(0) + tips(90), MID];
-    default: return [gl(g), MID];
-  }
-}
+const patterned = id => (role, down) => {
+  const [b, h] = shapes(role, down);
+  return [`<defs>${PAT[id]}</defs>${recolor(b, `url(#cl-${id})`)}`, h];
+};
+// Negative needs no shader: the page blends it by difference.
 
 // ---------- the engine ----------
 const doc = document.documentElement;
@@ -235,16 +249,14 @@ const LOOKS = {
   mark: { name: 'Mark', draw: mark, move: markMove, role: markWave, down: markWave },
   hairline: { name: 'Hairline', draw: shapes },
   stamp: { name: 'Stamp', draw: shapes, role: stampFrame, down: stampPress },
-  box: { name: 'Box', html: '<div class="bx"></div>' },
-  slab: { name: 'Slab', draw: slab },
   bracket: { name: 'Bracket', html: '<div class="dot"></div>', mount: bracketMount, role: bracketPlace, move: bracketPlace },
-  lens: { name: 'Lens', html: '<div class="ln"></div>' },
-  grid: { name: 'Grid', html: '<div class="gx"></div>', mount: gridMount, move: gridMove, role: gridMove },
-  orbit: { name: 'Orbit', html: '<div class="orb"><i class="os"></i><i class="os"></i><i class="os"></i><i class="os"></i></div><div class="oc"></div>', move: orbitMove },
-  glyph: { name: 'Glyph', draw: glyphLook, role: glyphNext },
+  offset: { name: 'Offset', draw: offset },
+  scan: { name: 'Scan', draw: patterned('scan') },
+  dither: { name: 'Dither', draw: patterned('dither') },
+  stripe: { name: 'Stripe', draw: patterned('stripe') },
+  negative: { name: 'Negative', draw: shapes },
 };
-const SHORT = ['flash', 'ink', 'diamond', 'pixel', 'split', 'mark', 'hairline', 'stamp'];
-const ASIDE = ['box', 'slab', 'bracket', 'lens', 'grid', 'orbit', 'glyph'];
+const SHORT = ['flash', 'ink', 'diamond', 'pixel', 'split', 'mark', 'hairline', 'stamp', 'bracket', 'offset', 'scan', 'dither', 'stripe', 'negative'];
 
 // ---------- look hooks ----------
 let brk = null;
@@ -265,26 +277,6 @@ function bracketPlace() {
   }
   brk.className = `brk ${lockable ? 'lock' : 'follow'} r-${role}${down ? ' down' : ''}`;
   Object.assign(brk.style, { left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px` });
-}
-
-let gv, gh, rd;
-const CODES = { pointer: 'PRESS', text: 'TYPE', disabled: 'OFF', progress: 'BUSY', wait: 'WAIT', grab: 'GRAB', crosshair: 'AIM', help: '?', zoom: 'ZOOM', resize: 'SIZE', move: 'MOVE' };
-function gridMount() {
-  layer.innerHTML = '<div class="gv"></div><div class="gh"></div><div class="rd"></div>';
-  [gv, gh, rd] = layer.children;
-}
-function gridMove() {
-  gv.style.transform = `translateX(${x}px)`;
-  gh.style.transform = `translateY(${y}px)`;
-  const p = n => String(Math.max(0, Math.round(n))).padStart(4, '0');
-  rd.textContent = `${p(x)} ${p(y)}${CODES[role] ? ` ${CODES[role]}` : ''}`;
-  rd.style.transform = `translate(${x + 14}px,${y + 14}px)`;
-}
-
-// The orbit turns one 45 degree step per 10 px of travel.
-function orbitMove(dx, dy) {
-  dist += Math.hypot(dx, dy);
-  cur.style.setProperty('--a', `${Math.floor(dist / 10) % 8 * 45}deg`);
 }
 
 // Channels part by the move, then meet again two frames after it stops.
@@ -330,13 +322,6 @@ function stampPress() {
   stamp(x - s / 2, y - s / 2, s, s, role === 'disabled' ? 'off' : '');
 }
 
-// Each new control shows the next glyph in the set.
-let glyphOn = null;
-function glyphNext() {
-  if (role === 'pointer' && target !== glyphOn) { glyph = (glyph + 1) % GLYPHS.length; key = ''; }
-  glyphOn = role === 'pointer' ? target : null;
-}
-
 // ---------- the flash ----------
 function replay(el, cls) {
   el.classList.remove(cls);
@@ -371,13 +356,24 @@ function arrive() {
 }
 
 // ---------- paint ----------
+// A hidden SVG measures each drawing, so the flash box fits it.
+const meter = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+meter.setAttribute('style', 'position:fixed;left:-99px;top:0;width:32px;height:32px;visibility:hidden');
+document.body.append(meter);
+function fit(body) {
+  if (body === null) return { x: 4, y: 4, width: 24, height: 24 };
+  meter.innerHTML = body.replace(/class="[^"]*"/g, '');
+  const b = meter.getBBox();
+  return b.width ? b : { x: 4, y: 4, width: 24, height: 24 };
+}
+
 function paint() {
   const L = LOOKS[look];
   if (!L) return;
   cur.className = `l-${look} r-${role}${down ? ' down' : ''}`;
   for (const g of ghosts) g.className = `ghost l-${look}`;
   layer.className = cur.className;
-  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}`;
+  const k = L.html ? 'html' : `${role}|${down}|${shape}|${load}`;
   if (k === key) return;
   key = k;
   if (L.html) {
@@ -388,9 +384,10 @@ function paint() {
   } else {
     const [body, [hx, hy], extra = ''] = L.draw(role, down);
     art.innerHTML = `<div style="position:absolute;left:${-hx}px;top:${-hy}px">${body === null ? '' : svg(body)}${extra}</div>`;
-    cur.style.setProperty('--fbx', `${16 - hx}px`);
-    cur.style.setProperty('--fby', `${16 - hy}px`);
-    cur.style.setProperty('--fbs', '34px');
+    const bb = fit(body);
+    cur.style.setProperty('--fbx', `${bb.x + bb.width / 2 - hx}px`);
+    cur.style.setProperty('--fby', `${bb.y + bb.height / 2 - hy}px`);
+    cur.style.setProperty('--fbs', `${Math.round(Math.max(bb.width, bb.height) + 10)}px`);
     drawPixels(art);
   }
   for (const g of ghosts) g.innerHTML = L.trail ? art.innerHTML.replace(/class="fx [^"]*"/g, '') : '';
@@ -414,10 +411,10 @@ function setLook(id) {
   if (x >= 0) { L.move?.(0, 0); arrive(); }
 }
 
-// The trail keeps one point per 33 ms frame, three frames deep.
+// The trail keeps one point per frame, three frames deep.
 function moveTrail(now) {
   if (!LOOKS[look]?.trail || reduced.matches) return;
-  if (now - trailAt >= 33) {
+  if (now - trailAt >= 1000 / fps) {
     trailAt = now;
     trail = [[x, y], ...trail].slice(0, 4);
     ghosts.forEach((g, i) => {
@@ -470,8 +467,25 @@ addEventListener('pointerdown', e => {
   paint();
   LOOKS[look].down?.();
   if (LOOKS[look].role === bracketPlace) bracketPlace();
-  flashOn('press');
+  clickAt(x, y);
 });
+// ---------- the click layer ----------
+const CLICKS = { flash: 'Flash', ring: 'Ring', burst: 'Burst', stamp: 'Stamp', blip: 'Blip', none: 'None' };
+let click = localStorage.getItem('cursorlab.click');
+if (!(click in CLICKS)) click = 'flash';
+function clickAt(px, py) {
+  if (click === 'none' || reduced.matches) return;
+  if (click === 'flash') { flashOn('press'); return; }
+  const el = document.createElement('div');
+  el.className = `ck ck-${click}`;
+  el.style.transform = `translate(${px}px,${py}px)`;
+  el.innerHTML = '<i></i>'.repeat(click === 'burst' ? 4 : 1);
+  el.firstChild.addEventListener('animationend', () => el.remove());
+  // A hidden tab runs no animation, so a timer removes it too.
+  setTimeout(() => el.remove(), 1000);
+  document.body.append(el);
+}
+function setClick(c) { click = c; localStorage.setItem('cursorlab.click', c); marks(); }
 addEventListener('pointerup', () => {
   if (!down) return;
   down = false;
@@ -485,15 +499,13 @@ const GROUNDS = [['Dark', 'g-dark'], ['Ink', 'g-ink'], ['Bright', 'g-bright'], [
 let ground = localStorage.getItem('cursorlab.ground');
 if (!GROUNDS.some(g => g[1] === ground)) ground = 'g-dark';
 const short = document.getElementById('short');
-const aside = document.getElementById('aside');
 const tog = document.getElementById('tog');
 const word = (id, label, n = '') => `<button class="w slab" data-look="${id}">${n !== '' ? `<b>${n}</b>` : ''}${label}</button>`;
-short.innerHTML = SHORT.map((id, i) => word(id, LOOKS[id].name, i + 1)).join('') + word('system', 'System', 0);
-aside.insertAdjacentHTML('beforeend', ASIDE.map(id => word(id, LOOKS[id].name)).join(''));
+short.innerHTML = SHORT.map((id, i) => word(id, LOOKS[id].name, i < 9 ? i + 1 : '')).join('') + word('system', 'System', 0);
 // A tile shows its glyph; the name is its label.
 const tile = (attr, k, name, body) => `<button class="t" data-${attr}="${k}" title="${name}" aria-label="${name}">${body}</button>`;
 tog.innerHTML = Object.entries(ROOTS).map(([k, r]) => tile('shape', k, r.name,
-  `<svg viewBox="0 0 24 24" width="36" height="36">${r.polys.map(p => `<polygon points="${p}" ${solid()}/>`).join('')}</svg>`)).join('');
+  `<svg viewBox="0 0 24 24" width="36" height="36">${r.polys.map(p => poly(p, solid())).join('')}</svg>`)).join('');
 const lod = document.getElementById('lod');
 for (const k of Object.keys(LOADS)) {
   const was = load;
@@ -510,11 +522,13 @@ document.querySelector('.rail').addEventListener('click', e => {
   if (b.dataset.load) setLoad(b.dataset.load);
   if (b.dataset.fps) setFps(+b.dataset.fps);
   if (b.dataset.gnd) setGround(b.dataset.gnd);
+  if (b.dataset.click) setClick(b.dataset.click);
 });
 function marks() {
   for (const b of document.querySelectorAll('.rail [data-look]')) b.setAttribute('aria-pressed', String(b.dataset.look === look));
   for (const b of document.querySelectorAll('.rail [data-shape]')) b.setAttribute('aria-pressed', String(b.dataset.shape === shape));
   for (const b of document.querySelectorAll('.rail [data-load]')) b.setAttribute('aria-pressed', String(b.dataset.load === load));
+  for (const b of document.querySelectorAll('.rail [data-click]')) b.setAttribute('aria-pressed', String(b.dataset.click === click));
   for (const b of document.querySelectorAll('.rail [data-gnd]')) b.setAttribute('aria-pressed', String(b.dataset.gnd === ground));
   previews();
 }
@@ -525,13 +539,25 @@ function next(set, now, back) {
 }
 // Frame rate for every stepped cursor motion; durations stay the same.
 const FPS = [8, 12, 15, 24, 30, 60];
-const DURS = [67, 100, 133, 200, 470, 800, 1400];
+// The sheet names each authored length once, as --nMS or --dMS.
+const DURS = new Set();
+for (const s of document.styleSheets) {
+  let rules;
+  try { rules = s.cssRules; } catch { continue; }
+  for (const r of rules) for (const mm of r.cssText.matchAll(/--[dn](\d+)/g)) DURS.add(+mm[1]);
+}
+DURS.add(600);
 let fps = +localStorage.getItem('cursorlab.fps');
 if (!FPS.includes(fps)) fps = 30;
 function setFps(f) {
   fps = f;
   localStorage.setItem('cursorlab.fps', String(f));
-  for (const ms of DURS) doc.style.setProperty(`--n${ms}`, String(Math.max(2, Math.round(ms / 1000 * f))));
+  for (const ms of DURS) {
+    // A length rounds to whole frames, two at least.
+    const n = Math.max(2, Math.round(ms / 1000 * f));
+    doc.style.setProperty(`--n${ms}`, String(n));
+    doc.style.setProperty(`--d${ms}`, `${(n / f).toFixed(4)}s`);
+  }
   for (const b of document.querySelectorAll('.rail [data-fps]')) b.setAttribute('aria-pressed', String(+b.dataset.fps === fps));
 }
 document.getElementById('fps').innerHTML = FPS.map(f => `<button class="w slab" data-fps="${f}">${f}</button>`).join('');
@@ -540,12 +566,13 @@ function setLoad(s) { load = s; localStorage.setItem('cursorlab.load', s); key =
 addEventListener('keydown', e => {
   if (e.target instanceof HTMLInputElement) return;
   const i = SHORT.indexOf(look);
-  if (/^[1-8]$/.test(e.key)) setLook(SHORT[+e.key - 1]);
+  if (/^[1-9]$/.test(e.key)) setLook(SHORT[+e.key - 1]);
   else if (e.key === '0') setLook('system');
   else if (e.key === 'ArrowRight') setLook(SHORT[(i + 1) % SHORT.length]);
   else if (e.key === 'ArrowLeft') setLook(SHORT[(i + SHORT.length - 1) % SHORT.length]);
   else if (e.key === 'c' || e.key === 'C') setShape(next(ROOTS, shape, e.shiftKey));
   else if (e.key === 'l' || e.key === 'L') setLoad(next(LOADS, load, e.shiftKey));
+  else if (e.key === 'k' || e.key === 'K') setClick(next(CLICKS, click, e.shiftKey));
   else if (e.key === 'g' || e.key === 'G') setGround(GROUNDS[(GROUNDS.findIndex(g => g[1] === ground) + 1) % GROUNDS.length][1]);
   else if (e.key === 'f' || e.key === 'F') setFps(FPS[(FPS.indexOf(fps) + (e.shiftKey ? FPS.length - 1 : 1)) % FPS.length]);
 });
@@ -634,6 +661,7 @@ function hold(e, el, move, done = () => {}) {
   el.addEventListener('pointerup', up);
 }
 
+document.getElementById('clk').innerHTML = Object.entries(CLICKS).map(([k, n]) => `<button class="w slab" data-click="${k}">${n}</button>`).join('');
 setFps(fps);
 setGround(ground);
 const saved = localStorage.getItem('cursorlab.look');
