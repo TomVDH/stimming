@@ -359,7 +359,7 @@ export const BENCH = {
     ['simSize', 'Sim reach', 0, 3, 1, 1],
     ['simCells', 'Sim detail', 0, 3, 1, 1],
     ['simLife', 'Sim life', 1, 20, 0.5, 4],
-    ['spray', 'Spindrift', 0, 1, 1, 0],
+    ['spray', 'Spindrift', 0, 1, 1, 1],
     ['legs', 'Rig legs', 0, 1, 1, 0],
     ['domain', 'Domain', 0, 4, 1, 3],
     ['grid', 'Grid', 0, 4, 1, 3],
