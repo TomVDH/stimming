@@ -2,7 +2,7 @@
 // Step 1 of the MVP: the zoom from scales to the torn face.
 import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
-import { TRI_VS, program, linked, tri, onContextLoss } from '../../shared/gl.js';
+import { TRI_VS, program, linked, tri } from '../../shared/gl.js';
 import { detail } from '../../shared/detail.js';
 import { SCENE_FS } from './shader.ts';
 import { bakeLut, LUT_W, LUT_H, N_AIR } from './film.ts';
@@ -43,7 +43,8 @@ const introDone = playIntro({ ready: pageReady() });
 const canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
-const D = detail({ maxDpr: 2, budget: 2.2e6, steps: 2, settle: 2, onChange: () => resize() });
+// Start small: the in-app pane loses WebGL under heavy shaders.
+const D = detail({ maxDpr: 1, budget: 0.45e6, steps: 2, settle: 2, onChange: () => resize() });
 
 /* ---------- view ---------- */
 // The width falls on a log scale; the centre glides to the torn face.
@@ -172,10 +173,11 @@ async function setup() {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 }
-onContextLoss(canvas, {
-  lost: () => { cancelAnimationFrame(raf); raf = 0; gl = null; P = null; },
-  restored: async () => { await setup(); resize(); },
-  failed: () => fail.removeAttribute('hidden'),
+// A lost context does not retry: the toy stops and shows its fail line.
+canvas.addEventListener('webglcontextlost', () => {
+  cancelAnimationFrame(raf); raf = 0; gl = null; P = null;
+  canvas.classList.remove('on');
+  fail.removeAttribute('hidden');
 });
 
 mark('build');
