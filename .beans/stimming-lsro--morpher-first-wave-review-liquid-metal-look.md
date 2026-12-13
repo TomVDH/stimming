@@ -18,4 +18,4 @@ Answers (2026-12-13): licence unclear, so write our own in the same spirit; cred
 - [x] Screenshot for Tom
 - [x] Credit the inspiration in CREDITS.md
 - [x] Update docs/toys/morpher.md
-- [ ] Tom picks: Liquid as default or as an option
+- [x] Tom picks: Liquid is the default (Tom: 'the 3d blobs is the upgrade we wanted')

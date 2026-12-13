@@ -30,7 +30,7 @@ Changing roams eight hidden forms. Twelve named forms can also be picked directl
 
 One luminous field floats on a dark panel. OKLab colour, a soft rim and capsule trails make the shape and blobs feel elastic without a three-dimensional scene.
 A settled shape drifts through hue once a minute. Reduced motion holds its palette and stops roaming after one morph.
-The Liquid look (Settings, Look) shades the same field as 3D beads of glossy liquid: real height, soft cast shadows, light through thin rims, a wet reflection. It is an option; Candy stays the default until Tom picks (`stimming-lsro`).
+The Liquid look (Settings, Look) shades the same field as 3D beads of glossy liquid: real height, soft cast shadows, light through thin rims, a wet reflection. It is the default (Tom, 2026-12-13: "the 3d blobs is the upgrade we wanted"); Candy is the flat option (`stimming-lsro`).
 
 ## Controls
 
@@ -110,7 +110,7 @@ The existing renderer draws one full-screen `ShaderMaterial`; three.js supplies 
 | `uSA`, `uSB` | `vec3` | Light and deep shape colours | Weighted OKLab, with hue drift |
 | `uTw`, `uSq` | `float`, `vec2` | Mid-morph twist and jelly squash | Spring state |
 | `uTime` | `float` | Shape animation clock | Advances unless reduced |
-| `uLiquid` | `float` | 1 shades the field as 3D liquid | 0 (Candy) or 1 (Liquid) |
+| `uLiquid` | `float` | 1 shades the field as 3D liquid | 1 (Liquid, default) or 0 (Candy) |
 
 ## Sound
 

@@ -107,7 +107,7 @@ const CANDY = ([[0.74, 0.19, 28], [0.82, 0.17, 62], [0.9, 0.17, 102], [0.84, 0.1
 // The Shape choice opens with Changing, then the twelve forms.
 const SHAPES = [{ value: 'auto', label: 'Changing' }, ...PICK.map(([label, svg], i) => ({ value: String(i), label, icon: `<svg viewBox="0 0 16 16">${svg}</svg>` }))];
 // Liquid shades the field as 3D beads of liquid; Candy is the flat look.
-let liquidOn = false;
+let liquidOn = true;
 function setLook(v: string) {
   liquidOn = v === 'liquid';
   if (U) U.uLiquid.value = liquidOn ? 1 : 0;
@@ -118,7 +118,7 @@ const ui = initPage({ id: 'morpher', silent: true, bar: {
   choice: { label: 'Shape', display: 'stepper', value: 'auto', options: SHAPES, onPick: choose },
   slider: { label: 'Blend', min: 0.02, max: 0.3, step: 0.01, value: 0.14, onInput: v => { if (U) U.uK.value = v; wakeToy(); } },
   actions: [{ verb: 'clear', key: 'C', onPress: clear }],
-  settings: [{ id: 'look', type: 'choice', label: 'Look', value: 'candy', display: 'segments',
+  settings: [{ id: 'look', type: 'choice', label: 'Look', value: 'liquid', display: 'segments',
     options: [{ value: 'candy', label: 'Candy' }, { value: 'liquid', label: 'Liquid' }], onPick: setLook }],
   quality: true,
   keys: [['click', 'add a blob'], ['drag', 'throw a blob'], ['drag', 'stretch the shape'], ['arrows', 'move the aim']],
