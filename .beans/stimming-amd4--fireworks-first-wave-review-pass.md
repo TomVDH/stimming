@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-13T20:03:58Z
+updated_at: 2026-12-13T20:10:24Z
 parent: stimming-e74b
 ---
 
@@ -23,7 +23,7 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 - [ ] Lens flare to shared flarePass by FX lab compare, Fireworks look kept as a preset (shared: own bean)
 
 ## New content
-- [ ] 10-minute idle timeout for slow TV (spec first)
+- [x] Slow TV: after the first input, a calm sparse show starts 20 s after the last input and stops 10 min after it; no strobes or salutes; off in reduced motion and during Showtime (not yet seen on screen: pane WebGL blocked)
 - [ ] Distant water and thunder ambience (sound epic, Tom delivers cuts)
 - [ ] Interaction: build a show from the tray, finale dial, vantage points (spec first)
 - [ ] City firework: bursts mirror in tower glass; office lights dim as the show grows (extends the hidden city scene)

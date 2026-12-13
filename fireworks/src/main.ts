@@ -2815,6 +2815,34 @@ function showTick() {
   if (show.i >= show.cues.length && simT > show.t0 + show.cues[show.cues.length - 1][0] + 1) show = null;
 }
 /* ---------- end showtime ---------- */
+
+/* ---------- slow TV ---------- */
+// Left alone, the barges keep a calm, sparse show going.
+// It starts 20 s after the last input and stops 10 min after it.
+// No salutes or strobes: unasked flashes stay out of slow TV.
+const SLOW_START = 20000, SLOW_END = 10 * 60 * 1000;
+const SLOW_SHELLS = ['peony', 'peony', 'chrysanthemum', 'chrysanthemum', 'willow', 'palm', 'kamuro', 'ring', 'pistil', 'saturn'];
+// The first input of any kind, the flash gate included, arms slow TV.
+let engaged = false, slowNext = 0;
+const engage = () => { engaged = true; wake(); };
+addEventListener('pointerdown', engage, { capture: true });
+addEventListener('keydown', engage, { capture: true });
+const slowOn = (now: number) => engaged && !reduced() && !show && !press && now - lastInput > SLOW_START && now - lastInput < SLOW_END;
+function slowTick(now: number) {
+  if (!slowOn(now)) { slowNext = 0; return; }
+  if (!slowNext) slowNext = now + 1500;
+  if (now < slowNext) return;
+  // Most beats are one shell; some a pair; now and then a short volley.
+  const r = Math.random(), n = r < 0.05 ? 3 + Math.floor(Math.random() * 3) : r < 0.22 ? 2 : 1;
+  for (let i = 0; i < n; i++) {
+    const ndc = new THREE.Vector2((Math.random() - 0.5) * 1.5, horizonNdc + (0.35 + Math.random() * 0.4) * (0.92 - horizonNdc));
+    const cal = 1.2 + Math.random() * 0.6, type = pick(SLOW_SHELLS);
+    fire(burstPoint(ndc, cal), simT + i * (0.25 + Math.random() * 0.5), type, cal, pick(['gold', 'colour', 'spin']));
+  }
+  commitStars(); commitSmoke();
+  slowNext = now + 4000 + Math.random() * 6000;
+}
+/* ---------- end slow TV ---------- */
 function orbList() {
   const list = live.filter(L => !L.wide).slice(0, 3).map(L => ({ pos: L.pos, size: 1.4, color: L.col, k: L.I * 0.12 * L.eye * FX.orbs }));
   for (const f of fires.slice(0, 6)) list.push({ pos: f, size: 0.1, color: FIRE, k: 0.006 });
@@ -2894,6 +2922,7 @@ function tick(now: number) {
     showerTick();
     weatherTick(now);
     showTick();
+    slowTick(now);
     chargeTick();
     kickTick();
     if (lively || now - lastDraw >= 31) {
@@ -2904,7 +2933,7 @@ function tick(now: number) {
     }
   } finally {
     soundBed(lively);
-    if (visible && (lively || pace > 0)) raf = requestAnimationFrame(tick);
+    if (visible && (lively || pace > 0 || slowOn(now) || (engaged && now - lastInput < SLOW_START))) raf = requestAnimationFrame(tick);
     else { lastT = 0; updateLights(); draw(); kit.rest(() => !busy() && !pending()); }
   }
 }
