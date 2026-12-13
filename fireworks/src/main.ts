@@ -2883,6 +2883,52 @@ function showTick() {
 }
 /* ---------- end showtime ---------- */
 
+/* ---------- finale hold ---------- */
+// Holding Finale builds shells faster for six seconds; release fires a closing crown.
+let finale: { t0: number; acc: number } | null = null;
+const finaleLevel = () => (finale ? Math.min(1, (performance.now() - finale.t0) / 6000) : 0);
+const finaleAt = (x: number, y: number) => new THREE.Vector2(x, horizonNdc + y * (0.92 - horizonNdc));
+function startFinale() {
+  if (show || finale) return;
+  finale = { t0: performance.now(), acc: 0 };
+  wake();
+}
+function finaleTick(dt: number) {
+  if (!finale) return;
+  const L = finaleLevel();
+  finale.acc += (1.2 + 11 * Math.pow(L, 1.5)) * dt;
+  let n = 0;
+  while (finale.acc >= 1) {
+    finale.acc -= 1;
+    const pool = ['peony', 'chrysanthemum', 'ring', 'pistil'];
+    if (L >= 0.35) pool.push('crossette', 'palm', 'willow', 'crackle');
+    if (L >= 0.7) pool.push('strobe', 'crackle', 'kamuro');
+    const type = pick(pool), cal = 0.85 + 0.85 * L + Math.random() * 0.2;
+    const ndc = finaleAt((Math.random() - 0.5) * 1.8, 0.3 + 0.5 * Math.random());
+    const style = type === 'strobe' ? 'dark' : pick(['gold', 'glitter', 'colour', 'spin', 'crackle']);
+    if (fromBeach(type, cal)) fire(burstPoint(ndc, cal, undefined, beachDist()), simT, type, cal, style, 'beach');
+    else fire(burstPoint(ndc, cal), simT, type, cal, style, 'barge');
+    n++;
+  }
+  if (n) { commitStars(); commitSmoke(); }
+}
+function endFinale() {
+  if (!finale) return;
+  const L = finaleLevel();
+  finale = null;
+  if (L >= 0.15) {
+    const n = Math.round(3 + 6 * L), cal = 1.5 + 0.6 * L;
+    for (let i = 0; i < n; i++) {
+      const ndc = finaleAt(-0.8 + (1.6 * i) / (n - 1), 0.62 + (0.18 * i) / (n - 1));
+      fire(burstPoint(ndc, cal), simT + i * 0.06, i % 2 ? 'willow' : 'kamuro', cal, 'gold', 'barge');
+    }
+    if (L >= 0.95) fire(burstPoint(finaleAt(0, 0.78), 2.2), simT + 0.35, 'supernova', 2.2, 'gold', 'barge');
+    commitStars(); commitSmoke();
+  }
+  wake();
+}
+/* ---------- end finale hold ---------- */
+
 /* ---------- slow TV ---------- */
 // Left alone, the barges keep a calm, sparse show going.
 // It starts 20 s after the last input and stops 10 min after it.
@@ -2894,7 +2940,7 @@ let engaged = false, slowNext = 0;
 const engage = () => { engaged = true; wake(); };
 addEventListener('pointerdown', engage, { capture: true });
 addEventListener('keydown', engage, { capture: true });
-const slowOn = (now: number) => engaged && !reduced() && !show && !press && now - lastInput > SLOW_START && now - lastInput < SLOW_END;
+const slowOn = (now: number) => engaged && !reduced() && !show && !finale && !press && now - lastInput > SLOW_START && now - lastInput < SLOW_END;
 function slowTick(now: number) {
   if (!slowOn(now)) { slowNext = 0; return; }
   if (!slowNext) slowNext = now + 1500;
@@ -2962,7 +3008,7 @@ function draw() {
 // QA can shorten the sleep with ?sleep=<ms>.
 const SLEEP = +(new URLSearchParams(location.search).get('sleep') as string) || 60000;
 let raf = 0, lastT = 0, lastDraw = 0, lastInput = performance.now(), pace = reduced() ? 0 : 1;
-const busy = () => !!press || simT < lastDeath || simT < smokeEnd || lights.length > 0 || !!shower || !!bolt || !!show || simT - kickAt < 0.6 || viewT < 1;
+const busy = () => !!press || simT < lastDeath || simT < smokeEnd || lights.length > 0 || !!shower || !!bolt || !!show || !!finale || simT - kickAt < 0.6 || viewT < 1;
 function stepView(t: number) {
   const a = viewFrom, b = VIEWS[viewTo], e = t * t * (3 - 2 * t);
   camera.position.y = a.y + (b.y - a.y) * e;
@@ -2998,6 +3044,7 @@ function tick(now: number) {
     showerTick();
     weatherTick(now);
     showTick();
+    finaleTick(dt);
     slowTick(now);
     chargeTick();
     kickTick();
@@ -3036,7 +3083,7 @@ function watch(now: number, lively: boolean) {
 whenVisible(stage, vis => {
   visible = vis;
   // A hidden tab cancels pending sounds; the show resumes silent.
-  if (!vis) { cancelAnimationFrame(raf); raf = 0; lastT = 0; stopAll(); return; }
+  if (!vis) { cancelAnimationFrame(raf); raf = 0; lastT = 0; finale = null; stopAll(); return; }
   draw();
   wake();
 });
@@ -3222,7 +3269,8 @@ const ui = initPage({ id: 'fireworks', bar: {
     options: SHELL_LIST.map(([value, label]) => ({ value, label, icon: shellIcon(value), preview: shellIcon(value), size: 0.68 })),
     onPick: v => { setShell(v); stage.focus({ preventScroll: true }); } },
   slider: { label: 'Distance', min: 0, max: 1, step: 0.01, value: opts.dist, onInput: setDist },
-  actions: [{ verb: 'showtime', label: 'Showtime', key: 'S', onPress: () => showtime() }],
+  actions: [{ verb: 'showtime', label: 'Showtime', key: 'S', onPress: () => showtime() },
+    { verb: 'finale', label: 'Finale', key: 'F', hold: true, onDown: startFinale, onUp: endFinale }],
   settings: [
     { type: 'choice', id: 'view', label: 'View', value: opts.view, options: Object.entries(VIEWS).map(([value, v]) => ({ value, label: v.label })), onPick: setView },
     { type: 'choice', id: 'weather', label: 'Sky', value: opts.sky, options: [{ value: 'drift', label: 'Changing' }, { value: 'clear', label: 'Clear' }, { value: 'cloud', label: 'Cloud' }], onPick: v => { setSky(v); save('weather', v); updateLights(); draw(); } },
@@ -3231,10 +3279,11 @@ const ui = initPage({ id: 'fireworks', bar: {
     { type: 'choice', id: 'bill', label: 'Bill', value: saved('bill') === 'on' ? 'on' : 'off', options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }], onPick: setBill },
   ],
   quality: true,
-  keys: [['click', 'launch a shell'], ['hold', 'launch a bigger shell'], ['space', 'launch a random shell'], ['← →', 'select the next shell'], ['v', 'change the view']],
+  keys: [['click', 'launch a shell'], ['hold', 'launch a bigger shell'], ['space', 'launch a random shell'], ['← →', 'select the next shell'], ['v', 'change the view'], ['hold F', 'build a finale']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['click', 'Launch a shell'], ['hold', 'Launch a bigger shell'], ['drag', 'Move the launch point'],
-    ['space', 'Launch a random shell'], ['← →', 'Select the next shell'], ['S', 'Start Showtime'], ['V', 'Change the view']],
+    ['space', 'Launch a random shell'], ['← →', 'Select the next shell'], ['S', 'Start Showtime'], ['V', 'Change the view'],
+    ['hold F', 'Build a finale; let go for the closing crown']],
 } });
 // The bill sits 12 px under the top bar parts.
 const placeBill = () => { billEl.style.top = `${ui.cover().top + 12}px`; };
