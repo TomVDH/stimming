@@ -94,7 +94,7 @@
 }
 </script>
 <script type="module">
-import { initPage, whenVisible, reduced, onReducedChange, audioKit, linFit, css, stage as mark, pageReady } from '../shared/stim.js';
+import { initPage, whenVisible, reduced, onReducedChange, audioKit, linFit, css, stage as mark, pageReady, buildSteps, idle } from '../shared/stim.js';
 import { detail } from '../shared/detail.js';
 import { bloomChain, glowDetail } from '../shared/glow.js';
 import { OUTPUT } from '../shared/output.js';
@@ -110,6 +110,20 @@ mark('build');
 
 /* ---------- bar ---------- */
 let kind = 'patio', fan = 0.6;
+// The spray head sets the footprint; Fan stays the default.
+const HEADS = ['fan', 'oval', 'chevron', 'dot', 'turbo', 'disc'];
+let head = 'fan';
+try { const h = localStorage.getItem('stimming.washer.head'); if (HEADS.includes(h)) head = h; } catch { /* Storage can be blocked. */ }
+// A glyph shows each footprint as white strokes.
+const glyph = body => `<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const HEAD_OPTS = [
+  { value: 'fan', label: 'Fan', about: 'A wide flat fan: the all-rounder.', preview: glyph('<path d="M6 24h36"/><path d="M12 17h24M12 31h24" opacity=".35"/>') },
+  { value: 'oval', label: 'Oval', about: 'A soft oval, strongest in the middle.', preview: glyph('<ellipse cx="24" cy="24" rx="18" ry="7.5"/><ellipse cx="24" cy="24" rx="9" ry="3.5" fill="#fff" fill-opacity=".45" stroke="none"/>') },
+  { value: 'chevron', label: 'Chevron', about: 'A V that sweeps a wide, even swath.', preview: glyph('<path d="M7 31 24 17l17 14"/><path d="M13 38 24 29l11 9" opacity=".35"/>') },
+  { value: 'dot', label: 'Dot', about: 'A pencil jet: one spot that cuts hardest.', preview: glyph('<circle cx="24" cy="24" r="4" fill="#fff" stroke="none"/><circle cx="24" cy="24" r="9" opacity=".45"/>') },
+  { value: 'turbo', label: 'Turbo', about: 'A spinning jet that cuts a ring.', preview: glyph('<circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="14" stroke-dasharray="3 5" transform="rotate(20 24 24)" opacity=".35" stroke-width="5"/><circle cx="24" cy="24" r="2" fill="#fff" stroke="none"/>') },
+  { value: 'disc', label: 'Surface cleaner', about: 'A round disc: gentle and even.', preview: glyph('<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="17" fill="#fff" fill-opacity=".3" stroke="none"/>') },
+];
 // Builder tuning; the Dev sheet sets it with ?dev.
 const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1 };
 // The handlers bind once the GL state exists.
@@ -117,13 +131,21 @@ const act = { pick() {}, reset() {}, look() {} };
 const ui = initPage({ id: 'washer', bar: {
   choice: { label: 'Surface', value: 'patio', options: [
     { value: 'patio', label: 'Patio', key: '1' },
-    { value: 'deck', label: 'Deck', key: '2' },
+    { value: 'deck', label: 'Boat deck', key: '2' },
     { value: 'pool', label: 'Pool', key: '3' },
     { value: 'mosaic', label: 'Mosaic', key: '4' },
   ], onPick: v => { kind = v; act.pick(); } },
   // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
-  actions: [{ verb: 'reset', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => act.reset() }],
-  slider: { label: 'Fan', min: 0, max: 1, step: 0.01, value: 0.6, onInput: v => { fan = v; } },
+  actions: [{ verb: 'head', key: 'H', label: 'Head', tray: {
+    ribbon: true, title: 'Head', closeKey: 'H', options: HEAD_OPTS, get: () => head,
+    onPick: v => {
+      head = v;
+      headIx = HEADS.indexOf(v);
+      try { localStorage.setItem('stimming.washer.head', v); } catch { /* Storage can be blocked. */ }
+      act.look();
+    },
+  } }, { verb: 'reset', key: 'R', label: 'Reset<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>', onPress: () => act.reset() }],
+  slider: { label: 'Width', min: 0, max: 1, step: 0.01, value: 0.6, onInput: v => { fan = v; } },
   dev: [
     { type: 'slider', id: 'expo', label: 'Exposure', min: 0.4, max: 2, step: 0.01, value: 1, persist: true, onInput: v => { tune.expo = v; act.look(); } },
     { type: 'slider', id: 'bloom', label: 'Bloom', min: 0, max: 1.5, step: 0.01, value: 0.5, persist: true, onInput: v => { tune.bloom = v; act.look(); } },
@@ -132,9 +154,9 @@ const ui = initPage({ id: 'washer', bar: {
     { type: 'slider', id: 'dry', label: 'Drying', min: 0.3, max: 3, step: 0.01, value: 1, persist: true, onInput: v => { tune.dry = v; } },
   ],
   quality: true,
-  keys: [['hold + drag', 'spray'], ['r', 'reset'], ['1-4', 'surface']],
+  keys: [['hold + drag', 'spray'], ['h', 'head'], ['r', 'reset'], ['1-4', 'surface']],
   // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4', 'Change the surface'], ['R', 'Reset the floor']],
+  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4', 'Change the surface'], ['H', 'Pick the spray head'], ['R', 'Reset the floor']],
 } });
 for (const k of Object.keys(tune)) tune[k] = ui.setting(k)?.value ?? tune[k];
 
@@ -254,11 +276,13 @@ vec3 picCol(vec2 u) { return texture(uPic, vec2(0.001 + u.x * 0.498, u.y)).rgb; 
 vec3 picDat(vec2 u) { return texture(uPic, vec2(0.501 + u.x * 0.498, u.y)).rgb; }
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
 `;
-// The jet: a fan of water hits the ground as a line.
+// The jet: the fan hits the ground as a line.
 // The line has a hard core and a soft fringe.
+// Other heads hit it as an oval, a V, a dot, a ring or a disc.
 const JET = `
 uniform vec4 uJ0, uJ1;
 uniform vec4 uJP, uJB;
+uniform int uHead;
 float fanI(vec2 p, vec2 a, vec2 b) {
   vec2 ab = b - a;
   float L = max(length(ab), 1e-5), hl = 0.5 * L;
@@ -267,6 +291,38 @@ float fanI(vec2 p, vec2 a, vec2 b) {
   float core = 1.0 - smoothstep(0.86 * hl, hl, s);
   float fringe = 0.2 * exp(-max(s - 0.86 * hl, 0.0) / (0.2 * hl + 0.006));
   return max(core, fringe) * exp(-d * d / (uJP.x * uJP.x));
+}
+vec2 segNear(vec2 p, vec2 a, vec2 b) {
+  vec2 ab = b - a;
+  return a + ab * clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-8), 0.0, 1.0);
+}
+// The footprint of the current head, 0 to 1.
+// Heads: 0 fan, 1 oval, 2 chevron, 3 dot, 4 turbo, 5 disc.
+float headI(vec2 p, vec2 a, vec2 b) {
+  if (uHead == 0) return fanI(p, a, b);
+  vec2 ab = b - a;
+  float L = max(length(ab), 1e-5), hl = 0.5 * L, sg = uJP.x;
+  vec2 dir = ab / L, nrm = vec2(-dir.y, dir.x), m = 0.5 * (a + b), q = p - m;
+  if (uHead == 1) {
+    float r = length(vec2(dot(q, dir) / hl, dot(q, nrm) / (0.4 * hl)));
+    return 1.0 - smoothstep(0.0, 1.0, r);
+  }
+  if (uHead == 2) {
+    vec2 ap = m + nrm * 0.6 * hl;
+    vec2 n1 = segNear(p, a, ap), n2 = segNear(p, ap, b);
+    vec2 n = length(p - n1) < length(p - n2) ? n1 : n2;
+    float d = length(p - n), s = abs(dot(n - m, dir));
+    float core = 1.0 - smoothstep(0.86 * hl, hl, s);
+    float fringe = 0.2 * exp(-max(s - 0.86 * hl, 0.0) / (0.2 * hl + 0.006));
+    return max(core, fringe) * exp(-d * d / (sg * sg));
+  }
+  float r = length(q);
+  if (uHead == 3) return exp(-r * r / (hl * hl));
+  if (uHead == 4) {
+    float R = 0.6 * hl;
+    return exp(-(r - R) * (r - R) / (sg * sg)) + 0.15 * (1.0 - smoothstep(0.85 * R, R, r));
+  }
+  return 1.0 - smoothstep(0.7 * hl, hl, r);
 }
 // The jet's dwell on p over one frame.
 // The unit is seconds at full strength.
@@ -278,7 +334,7 @@ float exposure(vec2 p) {
   for (int i = 0; i < 40; i++) {
     if (float(i) >= n) break;
     float t = (float(i) + 0.5) / n;
-    e += fanI(p, mix(uJ0.xy, uJ1.xy, t), mix(uJ0.zw, uJ1.zw, t));
+    e += headI(p, mix(uJ0.xy, uJ1.xy, t), mix(uJ0.zw, uJ1.zw, t));
   }
   return e * uJP.z / n;
 }
@@ -362,54 +418,64 @@ void patio(vec2 p) {
 }
 
 void deck(vec2 p) {
-  // Grooved boards, 145 mm wide, run across; joists sit every 400 mm.
-  const float BW = 0.145, L = 2.4, GAP = 0.003;
-  vec2 q = p + uSeed;
-  float row = floor(q.y / BW), yl = q.y - row * BW;
-  float xo = q.x + hash(vec2(row, 1.7)) * L;
-  float k = floor(xo / L), xl = xo - k * L;
-  vec2 id = vec2(k, row);
+  // A yacht's teak deck: 50 mm planks laid fore and aft.
+  // Black rubber caulking, 6 mm, fills every seam flush.
+  // A wide kingplank runs down the middle; the planks butt into it.
+  const float PW = 0.05, CW = 0.006, L = 1.8, KW = 0.16;
+  // The kingplank stays centred, so only the length seeds.
+  vec2 q = p + vec2(0.0, uSeed.y);
+  float ax = abs(q.x);
+  bool king = ax < KW * 0.5;
+  float side = q.x < 0.0 ? -1.0 : 1.0;
+  float xr = king ? q.x + KW * 0.5 : ax - KW * 0.5;
+  float row = king ? -1.0 : floor(xr / PW);
+  float wl = king ? KW : PW;
+  float xl = king ? xr : xr - row * PW;
+  // Butt joints stagger plank to plank.
+  float yo = q.y + (king ? 0.37 : hash(vec2(row, side * 3.1)) * L);
+  float k = floor(yo / L), yl = yo - k * L;
+  vec2 id = vec2(k + side * 101.0, row);
   float h1 = hash(id + 0.5), h2 = hash(id * 1.9 + 3.1), h3 = hash(id * 2.7 + 8.3), h4 = hash(id * 3.3 + 1.1);
-  float ey = min(yl, BW - yl), ex = min(xl, L - xl);
-  float gap = 1.0 - smoothstep(GAP - fw, GAP + fw, ey);
-  float butt = 1.0 - smoothstep(0.001 - fw, 0.001 + fw, ex);
+  float ex = min(xl, wl - xl), ey = min(yl, L - yl);
+  // Each plank owns half a seam on each long edge.
+  float seam = 1.0 - smoothstep(CW * 0.5 - fw, CW * 0.5 + fw, ex);
+  float butt = 1.0 - smoothstep(CW * 0.5 - fw, CW * 0.5 + fw, ey);
+  float cau = max(seam, butt);
+  // Teak: honey to brown plank by plank, the grain dead straight.
   vec3 c = mix(uPal[0], uPal[1], h1);
-  c = mix(c, uPal[2], smoothstep(0.7, 1.0, h2) * 0.8);
-  // Rings: a slanted cut through the log draws cathedral arcs.
-  float yc = yl - BW * (0.5 + (h2 - 0.5) * 1.4);
-  float dz = 0.01 + 0.03 * h3 + 0.015 * sin(xl * (0.7 + h1) + h1 * 6.0);
-  float rr = length(vec2(yc, dz)) * (110.0 + 80.0 * h4) + 2.4 * fbm(vec2(xl * 0.8, yl * 20.0) + id * 5.0);
-  float late = pow(0.5 + 0.5 * cos(6.2832 * rr), 3.0);
-  c *= 1.0 - 0.42 * late;
-  // Fine streaks run along the grain; a few long dark mineral streaks.
-  c *= 0.86 + 0.28 * noise(vec2(xl * 3.0, yl * 520.0) + id * 9.0);
-  c *= 1.0 - 0.25 * smoothstep(0.72, 0.9, noise(vec2(xl * 0.7, yl * 90.0) + id * 3.0));
-  // A knot on some boards, with rings round it.
-  vec2 kc = vec2(h3 * L, BW * (0.25 + 0.5 * h4));
-  float kd = length((vec2(xl, yl) - kc) * vec2(0.55, 1.0));
-  float kr = 0.009 + 0.012 * h1, has = step(0.45, h2);
-  float knot = has * (1.0 - smoothstep(kr * 0.8, kr, kd));
-  float kring = has * smoothstep(kr * 2.6, kr, kd) * (1.0 - knot);
-  c = mix(c, uPal[3], knot * 0.9);
-  c *= 1.0 - 0.25 * kring * (0.5 + 0.5 * cos(kd * 900.0));
+  c = mix(c, uPal[2], smoothstep(0.65, 1.0, h2) * 0.7);
+  // Quarter-sawn: fine, tight lines run along the plank.
+  float gx = xl / wl + 0.02 * fbm(vec2(yl * 1.5, xl * 30.0) + id * 4.0);
+  float lines = pow(0.5 + 0.5 * cos(gx * 6.2832 * (9.0 + 6.0 * h4)), 4.0);
+  c *= 1.0 - 0.22 * lines;
+  c *= 0.88 + 0.24 * noise(vec2(xl * 600.0, yl * 4.0) + id * 9.0);
+  // Long dark mineral streaks, typical of teak.
+  c *= 1.0 - 0.3 * smoothstep(0.74, 0.92, noise(vec2(xl * 140.0, yl * 0.9) + id * 3.0));
+  // Bungs: teak plugs over the screws, cross grain, every 450 mm.
+  float by = yl - (floor(yl / 0.45) + 0.5) * 0.45;
+  float bd = length(vec2(xl - wl * 0.5, by));
+  float bung = (1.0 - smoothstep(0.0045 - fw, 0.0055 + fw, bd)) * (king ? 0.0 : 1.0);
+  float bedge = smoothstep(0.0058, 0.0048, bd) * (1.0 - smoothstep(0.0042, 0.005, bd));
+  vec3 bc = mix(uPal[0], uPal[2], hash(id + floor(yl / 0.45))) * (0.9 + 0.2 * noise(vec2(by * 900.0, xl * 60.0)));
+  c = mix(c, bc, bung);
+  c *= 1.0 - 0.35 * bedge * (king ? 0.0 : 1.0);
+  // The kingplank is one wide board, a shade darker.
+  if (king) c *= 0.9;
   // End grain darkens the butt ends.
-  c *= 0.78 + 0.22 * smoothstep(0.0, 0.025, ex);
-  // Anti-slip grooves: twelve ridges along each board.
-  float gr = 0.5 + 0.5 * cos(yl / BW * 6.2832 * 12.0);
-  c *= 0.93 + 0.07 * gr;
+  c *= 0.82 + 0.18 * smoothstep(0.0, 0.02, ey);
   // Burnt lines: someone drew a map on the boards.
   vec2 u = picUv(p);
   float burn = inPic(u) ? smoothstep(0.2, 0.8, picDat(u).b) : 0.0;
   c = mix(c, uPal[5] * (0.8 + 0.4 * noise(p * 300.0)), burn * 0.92);
-  // Screws: two per board on each joist.
-  float jx = q.x - floor(q.x / 0.4 + 0.5) * 0.4;
-  vec2 sl = vec2(jx, ey - 0.026);
-  float scr = 1.0 - smoothstep(0.0038, 0.0048, length(sl));
-  float xr = (1.0 - smoothstep(0.0005, 0.001, min(abs(sl.x - sl.y), abs(sl.x + sl.y)) * 0.7071)) * scr;
-  vec3 steel = uPal[4] * (0.8 + 0.3 * noise(p * 900.0)) * (1.0 - 0.7 * xr);
-  alb = mix(mix(c, steel, scr), vec3(0.01, 0.009, 0.008), gap);
-  hgt = (0.55 + 0.35 * gr + 0.1 * smoothstep(0.0, 0.01, ey)) * (1.0 - gap) * (1.0 - 0.6 * butt) - 0.1 * scr;
-  gloss = mix(0.22, 0.7, scr); por = mix(0.9, 0.1, scr); joint = max(gap, butt); metal = scr * (1.0 - xr);
+  // Caulking: black rubber, faintly grey where it is worn.
+  vec3 rub = vec3(0.011, 0.011, 0.012) * (0.8 + 0.5 * noise(p * 700.0));
+  alb = mix(c, rub, cau);
+  // Soft wood wears down between its hard lines; the caulk stands proud.
+  float rib = 0.5 + 0.5 * cos(gx * 6.2832 * (9.0 + 6.0 * h4));
+  hgt = mix(0.55 + 0.25 * rib + 0.1 * smoothstep(0.0, 0.008, ex) - 0.05 * bedge, 0.62, cau);
+  gloss = mix(0.18, 0.55, cau); por = mix(0.85, 0.05, cau);
+  // The caulk is a joint for grime, half strength: algae roots in it.
+  joint = cau * 0.85; metal = 0.0;
 }
 
 void pool(vec2 p) {
@@ -546,7 +612,7 @@ vec4 grime(vec2 p, vec4 b1) {
     film += 0.7 * lf;
     tint = max(tint, lf);
   } else if (uKind == 1) {
-    // The wood has weathered grey; mildew blooms in dark clusters.
+    // Teak weathers silver-grey; mildew blooms in dark clusters.
     film = 0.95 + 0.4 * big + 0.25 * mid + 0.35 * jt;
     film *= 1.0 - 0.25 * path;
     tint = clamp(smoothstep(0.4, 0.72, fbm(p * 3.2 + uSeed) + 0.12 * noise(p * 30.0)) + 0.6 * jt, 0.0, 1.0);
@@ -557,8 +623,14 @@ vec4 grime(vec2 p, vec4 b1) {
     float sr = 0.12 + 0.2 * hash(vec2(v.z * 17.0, 4.1));
     float sp = (1.0 - smoothstep(sr * 0.7, sr, v.x)) * step(0.5, v.z) * smoothstep(0.42, 0.68, fbm(p * 1.8 - uSeed));
     if (sp > crust) { crust = sp; kind = 0.9; }
-    float lf = leaf(p, 0.6, 0.25, uSeed.y);
-    if (lf > crust) { crust = lf; kind = 0.5; }
+    // Dried spray leaves salt: white rings where drops evaporated.
+    vec3 sv = vor(p * 7.0 - uSeed * 1.7);
+    float rr = 0.18 + 0.22 * hash(vec2(sv.z * 13.0, 2.9));
+    // The rims break up; a faint haze fills each ring.
+    float brk = smoothstep(0.35, 0.65, noise(p * 160.0 + sv.z * 40.0));
+    float ring = smoothstep(0.035, 0.0, abs(sv.x - rr)) * brk * 0.55 + (1.0 - smoothstep(rr * 0.4, rr, sv.x)) * 0.18;
+    float salt = ring * step(0.86, sv.z) * smoothstep(0.5, 0.75, fbm(p * 1.3 + uSeed * 5.0)) * (1.0 - jt);
+    if (salt > crust) { crust = salt; kind = 0.5; }
   } else if (uKind == 2) {
     // Green slime over the tiles; sludge banks up in drifts.
     film = 1.0 + 0.45 * big + 0.3 * mid + 0.3 * jt;
@@ -741,6 +813,7 @@ uniform float uJetOn, uTime, uMistK;
 out vec4 o;
 ${NOISE}
 ${WORLD}
+${JET}
 float ggx(vec3 N, vec3 H, float r) {
   float a = r * r, a2 = a * a;
   float nh = max(dot(N, H), 0.0), d = nh * nh * (a2 - 1.0) + 1.0;
@@ -776,8 +849,9 @@ void main() {
   float af = 1.0 - exp(-5.0 * dt.r);
   float c0 = smoothstep(0.05, 0.6, dt.g), cX = smoothstep(0.05, 0.6, dX.g), cY = smoothstep(0.05, 0.6, dY.g);
   float relief = 0.004 * (1.0 - 0.7 * af) * (1.0 - 0.9 * c0);
-  float H0 = t1.r * relief + c0 * 0.003;
-  float HX = h1x * relief + cX * 0.003, HY = h1y * relief + cY * 0.003;
+  // Moss is a soft mat: its edge slopes gently, so it lights no hard rim.
+  float H0 = t1.r * relief + c0 * (dt.a < 0.3 ? 0.001 : 0.003);
+  float HX = h1x * relief + cX * (dX.a < 0.3 ? 0.001 : 0.003), HY = h1y * relief + cY * (dY.a < 0.3 ? 0.001 : 0.003);
   vec3 N = normalize(vec3(-(HX - H0) / tm, -(HY - H0) / tm, 1.0));
   vec2 fz = vec2(noise(p * 150.0), noise(p * 150.0 + 3.7)) - 0.5;
   N = normalize(N + vec3(fz * 0.4 * c0, 0.0));
@@ -791,6 +865,16 @@ void main() {
   alb = mix(alb, fc, af);
   vec3 cc = dt.a < 0.3 ? uCrust[0] : dt.a < 0.7 ? uCrust[1] : uCrust[2];
   cc *= (0.85 + 0.3 * noise(p * 90.0 + dt.a * 13.0)) * (0.9 + 0.2 * noise(p * 17.0)) * (0.8 + 0.4 * fbm(p * 2.0));
+  // Moss: a mat of fronds, dark olive at the base, yellow-green at the tips.
+  float moss = dt.a < 0.3 ? c0 : 0.0;
+  float frond = noise(p * 260.0 + 1.7) * 0.6 + noise(p * 520.0 - 4.1) * 0.4;
+  float tip = smoothstep(0.35, 0.85, frond) * smoothstep(0.1, 0.7, dt.g);
+  float ml = dot(cc, vec3(0.2126, 0.7152, 0.0722));
+  // Real moss is less saturated than the crust palette.
+  // Moss reads no brighter than the grime it grows in.
+  vec3 base = mix(vec3(ml), cc, 0.6) * 0.42;
+  vec3 tips = mix(vec3(ml), cc, 0.75) * vec3(1.08, 1.05, 0.75) * 0.85;
+  if (moss > 0.0) cc = mix(base, tips, tip);
   alb = mix(alb, cc, c0);
   float bare = (1.0 - af) * (1.0 - c0);
   gloss *= bare;
@@ -811,7 +895,13 @@ void main() {
   vec3 Nw = normalize(vec3(-vec2(wx, wy) * 0.9 + rp * 0.35, 1.0));
   vec3 Ns = normalize(mix(N, Nw, film));
   float ao = mix(1.0, mix(0.55, 1.0, t1.r), (1.0 - 0.7 * af) * (1.0 - 0.9 * c0));
-  vec3 diff = alb * (uSun * max(dot(N, L), 0.0) * (0.75 + 0.25 * ao) + uSky1 * 0.55 * ao * (0.5 + 0.5 * N.z)) * (1.0 - 0.85 * metal);
+  // Moss sits low in the joints: the mat shades its own base.
+  ao *= 1.0 - moss * (0.35 * (1.0 - tip) + 0.3 * (1.0 - t1.r));
+  // Light scatters through the fronds, so the lit side wraps round.
+  float ndl = mix(max(dot(N, L), 0.0), clamp((dot(N, L) + 0.35) / 1.35, 0.0, 1.0), moss);
+  vec3 diff = alb * (uSun * ndl * (0.75 + 0.25 * ao) + uSky1 * 0.55 * ao * (0.5 + 0.5 * N.z)) * (1.0 - 0.85 * metal);
+  // Fine hairs catch a soft sheen at a low view angle.
+  diff += moss * tip * uSun * alb * 0.35 * pow(1.0 - max(dot(N, V), 0.0), 3.0) * max(dot(N, L), 0.0);
   float rough = mix(0.9, mix(0.8, 0.12, gloss), bare);
   rough = mix(rough, min(rough, 0.24), wet);
   rough = mix(rough, 0.05, film);
@@ -825,11 +915,26 @@ void main() {
   vec3 col = diff + spec + sky(R) * Fr * shine;
 
   // Muddy water clouds the floor; foam rides on top.
-  float mudA = clamp(w.g * 1.8, 0.0, 0.92) * smoothstep(0.0, 0.12, w.r);
-  vec3 mudLit = uMud * (uSun * 0.5 + uSky1 * 0.6) * (0.8 + 0.4 * noise(p * 30.0 + uTime * 0.3));
+  // Mud per unit of depth sets how murky the water is.
+  float conc = clamp(w.g / max(w.r, 0.03), 0.0, 1.5);
+  // Silt streaks stretch along the flow, across the depth slope.
+  vec2 fd = vec2(wx, wy);
+  float fl2 = dot(fd, fd);
+  vec2 ax = fl2 > 1e-8 ? fd * inversesqrt(fl2) : vec2(1.0, 0.0);
+  vec2 sq = vec2(dot(p, ax), dot(p, vec2(-ax.y, ax.x)));
+  float silt = noise(vec2(sq.x * 90.0, sq.y * 14.0) + uTime * vec2(0.0, 0.6));
+  float swirl = 0.75 + 0.5 * mix(noise(p * 30.0 + uTime * 0.3), silt, smoothstep(0.0, 0.002, sqrt(fl2)));
+  vec3 mudLit = uMud * (uSun * 0.5 + uSky1 * 0.6) * swirl;
+  // Thin muddy water tints the floor under it.
+  col *= mix(vec3(1.0), clamp(uMud * 2.4, 0.0, 1.0), clamp(conc * 0.7, 0.0, 0.8) * film);
+  // Thick mud hides the floor: light fades with the silt in the column.
+  float mudA = (1.0 - exp(-2.6 * w.g * swirl)) * 0.94 * smoothstep(0.0, 0.12, w.r);
   // Mud is murky: it keeps the glints.
   // It dulls the sky in the water.
   col = mix(col, mudLit + spec * 0.6 + sky(R) * Fr * 0.25, mudA);
+  // Silt settles where the water runs thin: a dark tide line.
+  float rim = smoothstep(0.01, 0.05, w.r) * (1.0 - smoothstep(0.05, 0.18, w.r));
+  col = mix(col, mudLit * 0.7, rim * clamp(conc, 0.0, 1.0) * 0.45);
   vec3 foamLit = vec3(1.0, 0.99, 0.97) * (uSun * 0.55 + uSky1 * 0.8);
   // Foam: soft clumps of bubbles that shrink as it thins.
   float fb = 0.6 * noise(p * 55.0 + vec2(uTime * 0.7, 0.0)) + 0.4 * noise(p * 130.0 - vec2(0.0, uTime * 0.9));
@@ -839,7 +944,12 @@ void main() {
   col = mix(col, foamC, fo * 0.7);
 
   // The jet's line on the ground: white water, flickering.
-  if (uJetOn > 0.001) {
+  if (uJetOn > 0.001 && uHead > 0) {
+    // The same footprint the ground feels; a wide head glows less.
+    float h = headI(p, uJ.xy, uJ.zw);
+    float k = uHead == 5 ? 0.35 : uHead == 1 ? 0.8 : uHead == 4 ? 1.2 : uHead == 3 ? 2.2 : 1.6;
+    col += foamLit * h * k * (0.5 + noise(p * 70.0 + vec2(0.0, uTime * 50.0))) * uJetOn;
+  } else if (uJetOn > 0.001) {
     vec2 a = uJ.xy, ab = uJ.zw - a;
     float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-8), 0.0, 1.0);
     float d = length(p - a - ab * t);
@@ -940,10 +1050,10 @@ const SURF = {
   },
   deck: {
     kind: 1, seed: [5.3, 1.9],
-    floor: [[0.64, 0.105, 62], [0.57, 0.115, 52], [0.5, 0.1, 42], [0.32, 0.06, 45], [0.5, 0.012, 250], [0.24, 0.05, 40]],
+    floor: [[0.6, 0.072, 72], [0.52, 0.074, 62], [0.44, 0.064, 54], [0.32, 0.06, 45], [0.5, 0.012, 250], [0.24, 0.05, 40]],
     film: [[0.6, 0.012, 85], [0.4, 0.022, 115]],
-    crust: [[0.45, 0.09, 130], [0.38, 0.06, 65], [0.18, 0.012, 100]],
-    mud: [0.42, 0.035, 75], kr: [1, 2.5, 1],
+    crust: [[0.45, 0.09, 130], [0.84, 0.012, 95], [0.18, 0.012, 100]],
+    mud: [0.42, 0.035, 75], kr: [1, 3.5, 1],
   },
   pool: {
     kind: 2, seed: [8.8, 2.4],
@@ -1036,7 +1146,7 @@ function compass(g, data) {
   letters();
 }
 
-// Deck: a treasure map burnt into the boards.
+// Boat deck: a treasure map burnt into the teak.
 function treasure(g) {
   g.strokeStyle = g.fillStyle = 'rgb(0,0,255)';
   g.lineCap = g.lineJoin = 'round';
@@ -1341,13 +1451,24 @@ function layout() {
 /* ---------- the jet ---------- */
 // The fan lies across the stroke, so each stroke cuts one stripe.
 // Angles are doubled, so the line has no head or tail.
-const jet = { on: false, tx: 0, ty: 0, x: 0, y: 0, c2: -1, s2: 0, speed: 0, J0: null, J1: null, level: 0 };
+const jet = { on: false, tx: 0, ty: 0, x: 0, y: 0, c2: -1, s2: 0, speed: 0, J0: null, J1: null, level: 0, sig: 0.02 };
 const fanHalf = () => 0.012 + 0.15 * fan ** 1.25;
+// The dot is a round spot; its radius stands in for the half-length.
+const headHalf = () => (head === 'dot' ? 0.006 + 0.02 * fan : fanHalf());
 const sigmaOf = hl => 0.006 + 0.12 * hl;
+// Each head cuts at its own pace.
+const HEAD_RATE = { fan: 1, oval: 1.1, chevron: 0.9, dot: 2.2, turbo: 1.6, disc: 0.6 };
+// The footprint reaches past the end points by this many half-lengths.
+const HEAD_REACH = { fan: 0, oval: 1, chevron: 1, dot: 3, turbo: 1, disc: 1 };
+let headIx = HEADS.indexOf(head);
+const boxMargin = (sig, J) => sig * 3 + 0.04 + HEAD_REACH[HEADS[headIx]] * 0.5 * Math.hypot(J[2] - J[0], J[3] - J[1]);
 // A narrow jet cuts harder than a wide fan.
 // A small screen shows fewer pixels per metre.
 // So the jet cuts faster there.
 const rateOf = hl => 300 * Math.sqrt(0.09 / Math.max(hl, 0.02)) * clamp(320 / S, 0.8, 1.8) * tune.power;
+// The cap keeps the pencil jet stable.
+const headRate = hl => Math.min(rateOf(hl) * HEAD_RATE[head], 1500 * tune.power);
+// Round heads need steps no wider than their footprint; sig does that.
 function substeps(J0, J1, sig) {
   const d = Math.max(Math.hypot(J1[0] - J0[0], J1[1] - J0[1]), Math.hypot(J1[2] - J0[2], J1[3] - J0[3]));
   return Math.min(40, Math.max(1, Math.ceil(d / (sig * 0.6))));
@@ -1356,7 +1477,8 @@ function setJet(p, J0, J1, sig, n, dt, on) {
   gl.uniform4f(p.u('uJ0'), ...J0);
   gl.uniform4f(p.u('uJ1'), ...J1);
   gl.uniform4f(p.u('uJP'), sig, n, dt, on);
-  const m = sig * 3 + 0.04;
+  gl.uniform1i(p.u('uHead'), headIx);
+  const m = boxMargin(sig, J1);
   gl.uniform4f(p.u('uJB'), Math.min(J0[0], J0[2], J1[0], J1[2]) - m, Math.min(J0[1], J0[3], J1[1], J1[3]) - m,
     Math.max(J0[0], J0[2], J1[0], J1[2]) + m, Math.max(J0[1], J0[3], J1[1], J1[3]) + m);
 }
@@ -1364,7 +1486,7 @@ const NOJET = [0, 0, 0, 0];
 // The stamp covers only the swept box.
 // A blit copies the box to the other buffer.
 function stampDirt(J0, J1, sig, n, dt, rf) {
-  const m = sig * 3 + 0.04;
+  const m = boxMargin(sig, J1);
   const xs = [J0[0], J0[2], J1[0], J1[2]], ys = [J0[1], J0[3], J1[1], J1[3]];
   const tx = x => Math.floor(((x - world[0]) / world[2]) * dirt.w), ty = y => Math.floor(((y - world[1]) / world[3]) * dirt.h);
   const x0 = clamp(tx(Math.min(...xs) - m), 0, dirt.w), x1 = clamp(tx(Math.max(...xs) + m) + 1, 0, dirt.w);
@@ -1433,12 +1555,35 @@ gl.enableVertexAttribArray(0);
 gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
 gl.bindVertexArray(null);
 const DROP_COL = SUN.map(v => v * 0.9);
+// A random point in the head's footprint, and the way out from it.
+function footPt(J) {
+  const lx = J[2] - J[0], ly = J[3] - J[1], L = Math.hypot(lx, ly) || 1, hl = L / 2;
+  const dx = lx / L, dy = ly / L, nx = -dy, ny = dx, mx = (J[0] + J[2]) / 2, my = (J[1] + J[3]) / 2;
+  if (headIx === 2) {
+    const t = Math.random(), s = Math.random() < 0.5 ? -1 : 1, ax = mx + nx * 0.6 * hl, ay = my + ny * 0.6 * hl;
+    const ex = s < 0 ? J[0] : J[2], ey = s < 0 ? J[1] : J[3];
+    return [ax + (ex - ax) * t, ay + (ey - ay) * t, nx * s * 0.3 + dx * s, ny * s * 0.3 + dy * s];
+  }
+  const th = Math.random() * TAU, c = Math.cos(th), s = Math.sin(th);
+  const A = headIx === 4 ? 0.6 * hl : hl, B = headIx === 1 ? 0.4 * hl : A;
+  const r = headIx === 4 ? 1 : Math.sqrt(Math.random());
+  return [mx + dx * A * r * c + nx * B * r * s, my + dy * A * r * c + ny * B * r * s, dx * c + nx * s, dy * c + ny * s];
+}
 function spawnDrops(dt) {
   if (reduced() || !jet.J1) return;
   const [ax, ay, bx, by] = jet.J1;
   const lx = bx - ax, ly = by - ay, ll = Math.hypot(lx, ly) || 1, nx = -ly / ll, ny = lx / ll;
   const n = Math.min(30, Math.round(dt * 380 * (0.6 + Math.random() * 0.8)));
   for (let i = 0; i < n && drops.length < MAXD; i++) {
+    if (headIx > 0) {
+      const f = footPt(jet.J1), sp = 0.3 + 1.5 * Math.random() ** 2;
+      drops.push({
+        x: f[0], y: f[1], z: 0.005,
+        vx: f[2] * sp + (Math.random() - 0.5) * 0.5, vy: f[3] * sp + (Math.random() - 0.5) * 0.5,
+        vz: 0.4 + 1.5 * Math.random(),
+      });
+      continue;
+    }
     const t = Math.random(), side = Math.random() < 0.5 ? -1 : 1, sp = 0.3 + 1.5 * Math.random() ** 2;
     drops.push({
       x: ax + lx * t, y: ay + ly * t, z: 0.005,
@@ -1487,9 +1632,9 @@ gl.bindVertexArray(null);
 // More grime under the jet makes more rivulets, and muddier ones.
 function spawnRivs(dt, J, grime) {
   if (reduced() || rivs.length >= MAXR || Math.random() > dt * (5 + 12 * grime)) return;
-  const t = Math.random();
+  const t = Math.random(), f = headIx > 0 ? footPt(J) : null;
   rivs.push({
-    x: J[0] + (J[2] - J[0]) * t, y: J[1] + (J[3] - J[1]) * t,
+    x: f ? f[0] : J[0] + (J[2] - J[0]) * t, y: f ? f[1] : J[1] + (J[3] - J[1]) * t,
     vol: 0.8 + 0.6 * Math.random(), mud: 0.3 + 0.9 * grime, ph: Math.random() * TAU, lean: (Math.random() - 0.5) * 0.6,
   });
 }
@@ -1544,6 +1689,8 @@ function render() {
   gl.uniform3fv(shadeP.u('uMud'), s.mudLin);
   gl.uniform4f(shadeP.u('uJ'), ...(jet.J1 || NOJET));
   gl.uniform1f(shadeP.u('uJetOn'), jet.J1 ? jet.level : 0);
+  gl.uniform4f(shadeP.u('uJP'), jet.sig, 1, 0, 1);
+  gl.uniform1i(shadeP.u('uHead'), headIx);
   gl.uniform1f(shadeP.u('uTime'), time);
   gl.uniform1f(shadeP.u('uMistK'), tune.mist * (reduced() ? 0.5 : 1));
   [bake.t0, bake.t1, dirt.src, water.src, mist.src].forEach((t, i) => bind(i, t));
@@ -1582,17 +1729,39 @@ function gridMake(carry) {
   }
   Object.assign(grid, { gx, gy, a, w: [...world] });
 }
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+// The CPU twin of headI in the JET block.
 function fanJS(px, py, ax, ay, bx, by, sig) {
   const lx = bx - ax, ly = by - ay, L = Math.max(Math.hypot(lx, ly), 1e-5), hl = L / 2;
-  const dx = lx / L, dy = ly / L, qx = px - (ax + bx) / 2, qy = py - (ay + by) / 2;
+  const dx = lx / L, dy = ly / L, mx = (ax + bx) / 2, my = (ay + by) / 2, qx = px - mx, qy = py - my;
   const s = Math.abs(qx * dx + qy * dy), d = -qx * dy + qy * dx;
-  const t = clamp((s - 0.86 * hl) / (0.14 * hl)), core = 1 - t * t * (3 - 2 * t);
+  const core = 1 - sstep(0.86 * hl, hl, s);
   const fringe = 0.2 * Math.exp(-Math.max(s - 0.86 * hl, 0) / (0.2 * hl + 0.006));
-  return Math.max(core, fringe) * Math.exp(-(d * d) / (sig * sig));
+  if (headIx === 0) return Math.max(core, fringe) * Math.exp(-(d * d) / (sig * sig));
+  if (headIx === 1) return 1 - sstep(0, 1, Math.hypot((qx * dx + qy * dy) / hl, d / (0.4 * hl)));
+  if (headIx === 2) {
+    const nx = -dy, ny = dx, cx = mx + nx * 0.6 * hl, cy = my + ny * 0.6 * hl;
+    const near = (x0, y0, x1, y1) => {
+      const vx = x1 - x0, vy = y1 - y0, t = clamp(((px - x0) * vx + (py - y0) * vy) / Math.max(vx * vx + vy * vy, 1e-8));
+      return [x0 + vx * t, y0 + vy * t];
+    };
+    const n1 = near(ax, ay, cx, cy), n2 = near(cx, cy, bx, by);
+    const n = Math.hypot(px - n1[0], py - n1[1]) < Math.hypot(px - n2[0], py - n2[1]) ? n1 : n2;
+    const dd = Math.hypot(px - n[0], py - n[1]), ss = Math.abs((n[0] - mx) * dx + (n[1] - my) * dy);
+    const c2 = 1 - sstep(0.86 * hl, hl, ss), f2 = 0.2 * Math.exp(-Math.max(ss - 0.86 * hl, 0) / (0.2 * hl + 0.006));
+    return Math.max(c2, f2) * Math.exp(-(dd * dd) / (sig * sig));
+  }
+  const r = Math.hypot(qx, qy);
+  if (headIx === 3) return Math.exp(-(r * r) / (hl * hl));
+  if (headIx === 4) {
+    const R = 0.6 * hl;
+    return Math.exp(-((r - R) * (r - R)) / (sig * sig)) + 0.15 * (1 - sstep(0.85 * R, R, r));
+  }
+  return 1 - sstep(0.7 * hl, hl, r);
 }
 // Returns how much grime the stroke lifted, in cells.
 function gridStamp(J0, J1, sig, n, dt, rf) {
-  const [x0, y0, ww, hh] = grid.w, { gx, gy, a } = grid, m = sig * 3 + 0.05;
+  const [x0, y0, ww, hh] = grid.w, { gx, gy, a } = grid, m = boxMargin(sig, J1) + 0.01;
   const i0 = clamp(Math.floor(((Math.min(J0[0], J0[2], J1[0], J1[2]) - m - x0) / ww) * gx), 0, gx - 1);
   const i1 = clamp(Math.floor(((Math.max(J0[0], J0[2], J1[0], J1[2]) + m - x0) / ww) * gx), 0, gx - 1);
   const j0 = clamp(Math.floor(((Math.min(J0[1], J0[3], J1[1], J1[3]) - m - y0) / hh) * gy), 0, gy - 1);
@@ -1872,7 +2041,8 @@ function sprayFrame(dt) {
     jet.s2 += (Math.sin(2 * th) - jet.s2) * k;
     if (sp > 0.3) jet.fresh = false;
   }
-  const phi = Math.atan2(jet.s2, jet.c2) / 2, hl = fanHalf(), sig = sigmaOf(hl), rf = rateOf(hl);
+  const phi = Math.atan2(jet.s2, jet.c2) / 2, hl = headHalf(), sig = sigmaOf(hl), rf = headRate(hl);
+  jet.sig = sig;
   let ex = Math.cos(phi) * hl, ey = Math.sin(phi) * hl;
   // The fan's ends keep their order.
   // So a frame never sweeps a bow-tie.
@@ -1938,7 +2108,13 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 /* ---------- actions ---------- */
 // The first view: one stripe already cut, part of the way across.
+// The stripe is always a fan stroke, whatever head is picked.
 function teaser() {
+  const keep = headIx;
+  headIx = 0;
+  try { teaserStripe(); } finally { headIx = keep; }
+}
+function teaserStripe() {
   const [x0, y0, ww, hh] = world;
   const y = y0 + hh * 0.3, xa = x0 - 0.12, xb = x0 + ww * 0.56;
   const hl = 0.09, sig = sigmaOf(hl), rf = rateOf(hl) / tune.power;
@@ -1991,13 +2167,20 @@ act.reset = () => {
 act.look = () => { if (ready && !raf && !tmo) render(); };
 
 /* ---------- ready ---------- */
+// The intro names each build step above its load line.
+const step = buildSteps(4, ['Waiting for the lettering', 'Drawing the hidden picture', 'Baking the floor and its grime', 'Cutting the first stripe']);
 // The compass letters wait for the font, but never long.
 try { await Promise.race([document.fonts.load('800 60px B612'), new Promise(r => setTimeout(r, 900))]); } catch { /* The fallback face draws instead. */ }
+step(await idle(200));
 makePic();
+step(await idle(200));
 layout();
+gl.finish();
+step(await idle(200));
 teaser();
 render();
 gl.finish();
+step();
 canvas.classList.add('on');
 ready = true;
 mark('first-frame');

@@ -2,7 +2,7 @@
 // Step 1 of the MVP: the zoom from scales to the torn face.
 import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
-import { TRI_VS, program, linked, tri, onContextLoss } from '../../shared/gl.js';
+import { TRI_VS, program, linked, tri } from '../../shared/gl.js';
 import { detail } from '../../shared/detail.js';
 import { SCENE_FS } from './shader.ts';
 import { bakeLut, LUT_W, LUT_H, N_AIR } from './film.ts';
@@ -15,10 +15,11 @@ const fail = stage.querySelector('.fail')!;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 // The view width in µm at each end of the zoom.
-const W_FAR = 620, W_NEAR = 2.4;
+const W_FAR = 175000, W_NEAR = 2.4;
 // The torn face's middle: the deep end of the zoom aims here.
 const FACE_MID = { x: 0.0, y: -1.05 };
-const SCALES_MID = { x: 0, y: 60 };
+// The whole butterfly's middle, in µm from the torn scale.
+const WING_MID = { x: -38000, y: -26000 };
 
 /* ---------- state ---------- */
 // z runs from 0 (scales) to 1 (ridges); zt is its target.
@@ -31,7 +32,7 @@ const ui = initPage({ id: ID, bar: {
   quality: true,
   keys: [['wheel', 'zoom'], ['drag', 'tilt the light'], ['-', 'zoom out'], ['=', 'zoom in']],
   help: [
-    ['wheel', 'Scroll to zoom from the scales down to one ridge'],
+    ['wheel', 'Scroll to zoom from the wing down to one ridge'],
     ['drag', 'Drag to tilt the light'],
     ['-', 'Press minus to zoom out'],
     ['=', 'Press equals to zoom in'],
@@ -42,17 +43,18 @@ const introDone = playIntro({ ready: pageReady() });
 const canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
-const D = detail({ maxDpr: 2, budget: 2.2e6, steps: 2, settle: 2, onChange: () => resize() });
+// Start small: the in-app pane loses WebGL under heavy shaders.
+const D = detail({ maxDpr: 1, budget: 0.45e6, steps: 2, settle: 2, onChange: () => resize() });
 
 /* ---------- view ---------- */
 // The width falls on a log scale; the centre glides to the torn face.
 function view() {
   const w = W_FAR * Math.pow(W_NEAR / W_FAR, z);
-  const e = clamp((Math.log(W_FAR / w) / Math.log(W_FAR / 40)), 0, 1);
-  const k = e * e * (3 - 2 * e);
-  // A tall stage needs the width set by its height.
+  // The offset shrinks with the width, so the torn face holds still on screen.
+  const k = w / W_FAR;
+  // A wide stage shows a little more.
   const width = w * Math.max(1, cssW / cssH * 0.6);
-  return { width, x: SCALES_MID.x + (FACE_MID.x - SCALES_MID.x) * k, y: SCALES_MID.y + (FACE_MID.y - SCALES_MID.y) * k };
+  return { width, x: FACE_MID.x + (WING_MID.x - FACE_MID.x) * k, y: FACE_MID.y + (WING_MID.y - FACE_MID.y) * k };
 }
 
 function resize() {
@@ -104,7 +106,8 @@ function poke() { if (!raf) last = performance.now(); schedule(); }
 
 /* ---------- input ---------- */
 const zoomBy = (d: number) => { zt = clamp(zt + d, 0, 1); poke(); };
-stage.addEventListener('wheel', e => { e.preventDefault(); zoomBy(-e.deltaY * 0.0009); }, { passive: false });
+// One wheel notch moves about a fifth of a decade.
+stage.addEventListener('wheel', e => { e.preventDefault(); zoomBy(-e.deltaY * 0.0005); }, { passive: false });
 // Pinch: two fingers apart zoom in.
 const touches = new Map<number, { x: number; y: number }>();
 let pinch0 = 0, drag: { id: number; x: number; t0: number } | null = null;
@@ -163,17 +166,18 @@ async function setup() {
   vao = gl.createVertexArray();
   lut = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, lut);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, LUT_W, LUT_H, 0, gl.RGBA, gl.FLOAT, lutData);
-  // Float32 tables cannot filter everywhere: the shader reads texel centres.
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  // Half floats filter on every WebGL2 device: no rings between texels.
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, LUT_W, LUT_H, 0, gl.RGBA, gl.FLOAT, lutData);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 }
-onContextLoss(canvas, {
-  lost: () => { cancelAnimationFrame(raf); raf = 0; gl = null; P = null; },
-  restored: async () => { await setup(); resize(); },
-  failed: () => fail.removeAttribute('hidden'),
+// A lost context does not retry: the toy stops and shows its fail line.
+canvas.addEventListener('webglcontextlost', () => {
+  cancelAnimationFrame(raf); raf = 0; gl = null; P = null;
+  canvas.classList.remove('on');
+  fail.removeAttribute('hidden');
 });
 
 mark('build');

@@ -30,7 +30,7 @@ shells => shells/patterns.ts
 launch feel => shells/feel.ts
 launch => shells/fire.ts
 the bill => shells/bill.ts
-the tear => shells/tear.ts
+the meteor shower => shells/meteors.ts
 showtime => shells/show.ts
 frame and draw => loop.ts
 shell drawings => ui/bar.ts
@@ -64,7 +64,7 @@ dev panel => ui/dev.ts
 - `shells/feel.ts`: launch feel.
 - `shells/fire.ts`: launch.
 - `shells/bill.ts`: the bill.
-- `shells/tear.ts`: the tear.
+- `shells/meteors.ts`: the meteor shower.
 - `shells/show.ts`: showtime.
 - `loop.ts`: frame and draw; ready.
 - `ui/bar.ts`: shell drawings; bar.

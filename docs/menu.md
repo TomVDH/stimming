@@ -20,7 +20,7 @@ Terms follow `GLOSSARY.md`. Prose: ASD-STE100, double density.
 
 ## Signal Dial (live, v1.0)
 
-Sources: `shared/menu/dial.css`, `shared/menu/dial.ts`. `npm run build` emits `dial.js` at its existing URL. The loader, startup state, icon orchestration, wordmark and navigation also build from sibling `.ts` sources. Legacy Clock files (`shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `shared/menu/mesh.js`) are parked and no longer linked from `index.html`.
+Sources: `shared/menu/dial.css`, `shared/menu/dial.ts`; the CRT (still, loop, standby grain) is `shared/menu/crt.ts`, which series pages share. `npm run build` emits `dial.js` at its existing URL. The loader, startup state, icon orchestration, wordmark and navigation also build from sibling `.ts` sources. Legacy Clock files (`shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `shared/menu/mesh.js`) are parked and no longer linked from `index.html`.
 When nothing is selected (after load, on Re-roll, after the pointer leaves the dial, or after 15 s of inactivity), the readout and picture smoothly fade to black while gentle CRT grain stays softly alive in the center of the dial.
 
 - The deal uses 24 curated main-shelf toys: two dials with no repeated toy. A trio deal adds Planetarium and Deep Field (below). The selection balances simple, early and science toys with larger toys that have meaningful context or annex content.
@@ -123,7 +123,7 @@ Historical measurements: `docs/plans/loading.md`. The live dial waits for one fu
 ## Stills and loops
 
 - Every promoted icon (Icon tab, 2026-11-25) has a static copy in `shared/tiles/<id>.svg`, for phones and other still uses (Tom). The tile itself shows the live card; until a card is ported, the static copy stands in (the swap bean).
-- Every main-shelf toy has one 512 px WebP still in `shared/stills/`. `tools/stills.mjs` captures them; its header holds the command and the poke per toy.
+- Every main-shelf toy has one 512 px WebP still in `shared/stills/`. `tools/stills.mjs` captures them; its header holds the command and the poke per toy. It also writes `shared/stills/index.json`, the ids with a still, so a page asks only for stills that exist.
 - Renew a still when the toy's look changes. A toy that joins the main shelf needs one.
 - A toy listed in `shared/loops/index.json` plays `shared/loops/<id>.mp4` in the tube, only while in hand.
 - At idle after a deal, the dial loads the stills of the twelve toys, then their loops into memory. A hover then makes no request.
@@ -140,6 +140,7 @@ Rules for drawing icons: `icons/AGENTS.md`.
 - A new icon: add its module, then add it to `all.js` in menu order. The tile in `index.html` keeps an empty `<svg class="art">` with its `viewBox`.
 - `shared/menu/icons-menu.js` draws every icon into its tile, then wires the shelf. It loads before `dial.js`. One icon that throws stops only itself.
 - Another page draws a live icon with `mountIcon(svg, id)` from `shared/menu/icons/mount.js`. The call loads GSAP and the defs when the page has none. The page wires its own pointer events.
+- Every icon module has a static copy at rest in `shared/menu/icons/static/<id>.svg`, with the defs it paints with; `index.json` there lists the ids. A page paints it first and swaps in the live icon when it loads. `tools/iconstatic.mjs` writes the set (Tom, 2026-12-13); run it again after an icon changes. The 34 hand copies in `shared/tiles/` are older and separate.
 - Wafer hunt, Beiaard and Koterij have no icon code; their markup stays in `index.html`.
 
 ## Series

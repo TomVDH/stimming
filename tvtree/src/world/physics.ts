@@ -31,7 +31,8 @@ function stepSway(dt: number) {
   const k = 30, c = reduce ? 9 : 3.5;
   for (let a = 0; a < 2; a++) {
     let f = -k * sway.p[a] - c * sway.v[a];
-    if (sway.tgt) f += (sway.tgt[a] - sway.p[a]) * 110 - sway.v[a] * 8;
+    // A held trunk leans slowly toward the hand and does not overshoot.
+    if (sway.tgt) f += (sway.tgt[a] - sway.p[a]) * 38 - sway.v[a] * 11;
     sway.a[a] = f;
     sway.v[a] += f * dt;
     sway.p[a] += sway.v[a] * dt;

@@ -33,6 +33,7 @@ A tree hung with old TV sets on a night stage, each set on its own channel. Clic
 - Each visit deals the eleven places on the tree eleven different kinds at random, from the tree's six kinds and thirteen trial kinds (Tom, 2026-12-06). A kind bigger than the tree's own sets shrinks to their size.
 - The seven tall trial kinds stay off the tree for now: tower, radio, arch, deck, tripod, cart and doors (`TALL` in `src/models/tv/set.ts`).
 - A hold takes 450 ms, past the standard 260 ms, and switches the TV on release. A hold that turns into a drag switches nothing (Tom, 2026-12-06).
+- A remote lies in the grass, front right. Its buttons run power, shuffle, eyes, tune and mute; the bar keeps only help, settings and sound (Tom, 2026-12-13). Every 45 to 90 s of calm, its LED blinks and one set changes channel.
 - Strict TypeScript in `src/`, bundled by esbuild to `dist/main.js` (`tools/build.mjs`). The module map: `src/README.md`.
 
 ## Direction

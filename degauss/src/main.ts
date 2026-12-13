@@ -4,7 +4,7 @@
 import { initPage, whenVisible, fitCanvas, reduced, onReducedChange, onQuality, audioKit, stage as mark, pageReady } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { TRI_VS, program, linked, target, free, bind, tri, onContextLoss } from '../../shared/gl.js';
-import { PROG_FS, TUBE_FS } from './tube.ts';
+import { progFS, STATIC, TUBE_FS } from './tube.ts';
 mark('libs');
 playIntro({ ready: pageReady() });
 
@@ -16,29 +16,22 @@ let reduce = reduced();
 /* ---------- settings ---------- */
 const saved = (k: string) => { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } };
 const save = (k: string, v: string) => { try { localStorage.setItem(`stimming.${ID}.${k}`, v); } catch { /* storage is optional */ } };
-const MASKS = ['dots', 'slots', 'stripes'];
-let mask = MASKS.includes(saved('mask') ?? '') ? saved('mask')! : 'dots';
+// The set opens on the test card; it comes back on the last channel.
+const CHANNELS = 25;
+let ch = (() => { const v = Number(saved('channel')); return saved('channel') != null && Number.isInteger(v) && v >= 0 && v < CHANNELS ? v : 5; })();
 
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, bar: {
-  choice: {
-    label: 'Mask', value: mask,
-    options: [
-      { value: 'dots', label: 'Dots', key: '1' },
-      { value: 'slots', label: 'Slots', key: '2' },
-      { value: 'stripes', label: 'Stripes', key: '3' },
-    ],
-    onPick: v => { mask = v; save('mask', v); poke(); },
-  },
   actions: [
     { verb: 'degauss', label: 'Degauss', key: 'Space', onPress: () => degauss(1) },
+    { verb: 'zap', label: 'Zap', key: 'Z', onPress: () => zap(1) },
     { verb: 'power', label: 'Power', key: 'P', onPress: () => power(!pw.on) },
   ],
   quality: true,
   reset: () => resetSet(),
-  keys: [['drag', 'magnet'], ['Space', 'degauss'], ['P', 'power']],
-  help: [['drag', 'Hold a magnet to the glass'], ['Space', 'Degauss the tube'], ['P', 'Switch the set off and on'],
-    ['1 2 3', 'Pick the mask: dots, slots or stripes']],
+  keys: [['drag', 'magnet'], ['Space', 'degauss'], ['Z', 'zap'], ['P', 'power']],
+  help: [['drag', 'Hold a magnet to the glass'], ['Space', 'Degauss the tube'], ['Z', 'Zap to the next channel'],
+    ['up down', 'Zap up or down the channels'], ['click', 'Turn a knob: channel or power'], ['P', 'Switch the set off and on']],
 } });
 
 /* ---------- WebGL2 ---------- */
@@ -52,8 +45,7 @@ function fail(err?: unknown) {
   if (err) console.error(err);
   failed = true;
   stage.querySelector<HTMLElement>('.fail')!.hidden = false;
-  ui.choice!.disabled = true;
-  ui.action('degauss').disabled = ui.action('power').disabled = true;
+  ui.action('degauss').disabled = ui.action('power').disabled = ui.action('zap').disabled = true;
   mark('first-frame');
 }
 
@@ -61,33 +53,73 @@ function fail(err?: unknown) {
 const PW = 640, PH = 480;
 // The magnet marks live on a coarse grid over the face.
 const MW = 48, MH = 36;
-const magData = new Float32Array(MW * MH * 2);
+// Per cell: landing error x and y, then burn: how dark the glass has gone.
+const magData = new Float32Array(MW * MH * 4);
 let P: Awaited<ReturnType<typeof linked>> = null!, prog: ReturnType<typeof target> = null!, vao: WebGLVertexArrayObject = null!, magTex: WebGLTexture = null!;
 let W = 1, H = 1, rung = 0, dpr = 1;
 const view = { w: 1, h: 1 };
+// Linked channel programs, by channel; Static is the last.
+type Prog = Awaited<ReturnType<typeof linked>>[string];
+let progs: (Prog | undefined)[] = [];
+let gen = 0;
 async function build() {
-  P = await linked(gl, { prog: program(gl, TRI_VS, PROG_FS), tube: program(gl, TRI_VS, TUBE_FS) });
+  progs = [];
+  const g = ++gen;
+  // The set, Static and the current channel link first; the rest follow.
+  const first = await linked(gl, { tube: program(gl, TRI_VS, TUBE_FS), snow: program(gl, TRI_VS, progFS(STATIC)), ch: program(gl, TRI_VS, progFS(ch)) });
+  P = first;
+  progs[STATIC] = first.snow; progs[ch] = first.ch;
+  void linkRest(g);
   prog = target(gl, PW, PH, { format: gl.RGBA8, mips: true });
   vao = gl.createVertexArray()!;
   magTex = gl.createTexture()!;
   gl.bindTexture(gl.TEXTURE_2D, magTex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, MW, MH, 0, gl.RG, gl.FLOAT, magData);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, MW, MH, 0, gl.RGBA, gl.FLOAT, magData);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 }
 
+// The other channels link a few at a time, so frames stay smooth.
+async function linkRest(g: number) {
+  const todo = Array.from({ length: CHANNELS }, (_, k) => k).filter(k => !progs[k]);
+  while (todo.length && g === gen && !failed) {
+    const batch = todo.splice(0, 4), set: Record<string, ReturnType<typeof program>> = {};
+    for (const k of batch) set[k] = program(gl, TRI_VS, progFS(k));
+    try {
+      const done = await linked(gl, set);
+      if (g !== gen) return;
+      for (const k of batch) progs[k] = done[k];
+    } catch (err) { console.error(err); return; }
+  }
+}
+
 /* ---------- the face ---------- */
 // The face is 4:3, as large as the stage allows with a margin.
 function faceHalf() {
-  const hh = Math.min(view.h * 0.45, view.w * 0.45 * 0.75);
+  // The cabinet adds a bezel and a strip of knobs below the glass.
+  // The cabinet spans 2.84 glass half-heights, plus room above for smoke.
+  // The bar keeps 80 px below it.
+  const hh = Math.min((view.h - 96) / 3.3, view.w * 0.38 * 0.75);
   return [hh * 4 / 3, hh];
+}
+// The glass centre, in CSS pixels from the stage's top left.
+function faceCentre() {
+  const hh = faceHalf()[1];
+  return [view.w / 2, (view.h - 80) / 2 + 0.03 * hh];
 }
 // Client pixels to face units: -1 to 1 across the glass.
 function toFace(cx: number, cy: number) {
-  const r = canvas.getBoundingClientRect(), [hx, hy] = faceHalf();
-  return [(cx - r.left - r.width / 2) / hx, (r.top + r.height / 2 - cy) / hy];
+  const r = canvas.getBoundingClientRect(), [hx, hy] = faceHalf(), [ox, oy] = faceCentre();
+  return [(cx - r.left - ox) / hx, (r.top + oy - cy) / hy];
+}
+
+// Knob centres in glass units, as the shader places them.
+function knobAt(x: number, y: number) {
+  const a = 4 / 3, qx = x * a;
+  for (let i = 0; i < 2; i++) if (Math.hypot(qx - (a - 0.12 - i * 0.34), y + 1.33) < 0.13) return i;
+  return -1;
 }
 
 /* ---------- set state ---------- */
@@ -100,7 +132,19 @@ const deg = { a: 0, t: 9, ring: 0, shake: 0, keep: 1, last: -99 };
 // Power: the raster's width and height, the dot and the beam level.
 const pw = { on: true, sx: 1, sy: 1, dot: 0, lit: 1, t: 9 };
 // The hand's magnet: its face position and strength.
-const hand = { x: 0, y: 0, s: 0, held: false };
+const hand = { x: 0, y: 0, s: 0, held: false, still: 0 };
+// Coil heat: each pulse warms it; past 1 it is tired and smokes.
+let heat = 0;
+// Smoke puffs from the top vents: position in glass units, age and seed.
+type Puff = { x: number, y: number, age: number, seed: number };
+const puffs: Puff[] = [];
+const PUFFS = 6;
+function puff(n: number) {
+  for (let i = 0; i < n; i++) {
+    if (puffs.length >= PUFFS) puffs.shift();
+    puffs.push({ x: (Math.random() * 2 - 1) * 0.9, y: 1.24, age: -i * 0.18, seed: Math.random() * 40 });
+  }
+}
 let time = 0;
 
 function driftNow() {
@@ -111,7 +155,11 @@ function degauss(k: number) {
   if (failed || !ready || !pw.on) return;
   const now = performance.now() / 1000, cool = clamp((now - deg.last) / 6, 0.25, 1);
   deg.last = now;
-  deg.a = Math.min(1.6, deg.a + k * cool);
+  // A tired coil pulses weaker; it smokes and its hum turns sour.
+  const tired = clamp(heat - 1, 0, 1);
+  deg.a = Math.min(1.6, deg.a + k * cool * (1 - 0.6 * tired));
+  heat += 0.3 * k;
+  if (heat > 1.05) puff(2 + Math.round(tired * 2));
   deg.t = 0;
   thunk(cool * k);
   poke();
@@ -125,6 +173,17 @@ function settle() {
   seed = Math.random() * 50;
   deg.keep = 1;
 }
+// A zap: static, a rolling frame, then the next channel locks in.
+const zp = { t: 9, roll: 0, dial: 0 };
+function zap(d: number) {
+  if (failed || !ready || !pw.on) return;
+  ch = (ch + d + CHANNELS) % CHANNELS;
+  save('channel', String(ch));
+  zp.t = 0;
+  zp.roll = reduce ? 0 : 0.35 + Math.random() * 0.4;
+  clack();
+  poke();
+}
 function power(on: boolean) {
   if (failed || !ready || on === pw.on) return;
   pw.on = on; pw.t = 0;
@@ -134,23 +193,25 @@ function power(on: boolean) {
 
 /* ---------- magnet ---------- */
 // The hand paints a swirl of landing error into the grid.
-function imprint(x: number, y: number, k: number) {
+// burn darkens the cells under a magnet held still.
+function imprint(x: number, y: number, k: number, burn = 0) {
   const [hx, hy] = faceHalf(), asp = hx / hy;
   for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++) {
     const fx = (i + 0.5) / MW * 2 - 1, fy = (j + 0.5) / MH * 2 - 1;
     const dx = (fx - x) * asp, dy = fy - y, d2 = dx * dx + dy * dy;
     const w = Math.exp(-d2 / 0.06) * k;
     if (w < 1e-4) continue;
-    const o = (j * MW + i) * 2;
+    const o = (j * MW + i) * 4;
     magData[o] = clamp(magData[o] + (dx * 2 + dy) * w * 6, -2.2, 2.2);
     magData[o + 1] = clamp(magData[o + 1] + (dy * 2 - dx) * w * 6 + w * 0.6, -2.2, 2.2);
+    if (burn) magData[o + 2] = Math.min(1, magData[o + 2] + Math.exp(-d2 / 0.03) * burn);
   }
   upMag();
 }
 function upMag() {
   if (!magTex) return;
   gl.bindTexture(gl.TEXTURE_2D, magTex);
-  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MW, MH, gl.RG, gl.FLOAT, magData);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MW, MH, gl.RGBA, gl.FLOAT, magData);
 }
 
 /* ---------- step ---------- */
@@ -183,19 +244,33 @@ function step(dt: number) {
   } else { pw.sx = pw.sy = pw.lit = 1; pw.dot = 0; }
   // The magnet ramps in while held and leaves its marks.
   hand.s = lerp(hand.s, hand.held ? 1 : 0, 1 - Math.exp(-dt / 0.12));
-  if (hand.held && pw.on) imprint(hand.x, hand.y, dt * 1.4);
+  // Held still past 2 s, the magnet burns its mark deeper and darker.
+  if (hand.held) hand.still += dt; else hand.still = 0;
+  const burn = clamp((hand.still - 2) / 3);
+  if (hand.held && pw.on) imprint(hand.x, hand.y, dt * 1.4 * (1 + 2.5 * burn), dt * 0.22 * burn);
+  // The coil cools over about half a minute.
+  heat *= Math.exp(-dt / 25);
+  if (heat > 1.1 && Math.random() < dt * 0.6) puff(1);
+  for (let i = puffs.length - 1; i >= 0; i--) { puffs[i].age += dt; if (puffs[i].age > 4.5) puffs.splice(i, 1); }
+  // The roll slows and the frame locks; the knob turns to its detent.
+  if (zp.t < 9) { zp.t += dt; if (zp.t > 0.2) zp.roll *= Math.exp(-dt / 0.12); if (zp.t > 1.2) { zp.t = 9; zp.roll = 0; } }
+  zp.dial = lerp(zp.dial, ch / CHANNELS * Math.PI * 1.6 - Math.PI * 0.8, 1 - Math.exp(-dt / 0.06));
   humTick();
 }
 function moving() {
-  return hand.held || hand.s > 0.01 || deg.t < 9 || pw.t < 2.4;
+  return hand.held || hand.s > 0.01 || deg.t < 9 || pw.t < 2.4 || zp.t < 9 || puffs.length > 0;
 }
 
 /* ---------- render ---------- */
 function render() {
   gl.bindVertexArray(vao);
   gl.disable(gl.BLEND);
-  gl.useProgram(P.prog.p);
-  gl.uniform1f(P.prog.u.uTime, time);
+  // A channel still linking shows static, as an untuned set does.
+  const cp = progs[ch] ?? progs[STATIC]!;
+  gl.useProgram(cp.p);
+  gl.uniform1f(cp.u.uTime, time);
+  gl.uniform1f(cp.u.uZap, zp.t < 9 ? 1 - clamp(zp.t / 0.32) : 0);
+  gl.uniform1f(cp.u.uRoll, zp.roll);
   tri(gl, prog);
   gl.bindTexture(gl.TEXTURE_2D, prog.tex);
   gl.generateMipmap(gl.TEXTURE_2D);
@@ -207,9 +282,11 @@ function render() {
   gl.uniform1i(u.uMag, 1);
   gl.uniform2f(u.uRes, W, H);
   gl.uniform2f(u.uHalf, hx * dpr, hy * dpr);
+  const [ox, oy] = faceCentre();
+  gl.uniform2f(u.uCen, ox * dpr, H - oy * dpr);
   // One phosphor stripe: two CSS pixels, snapped to whole device pixels.
   gl.uniform1f(u.uPitch, Math.max(2, Math.round(2 * dpr)));
-  gl.uniform1i(u.uMask, MASKS.indexOf(mask));
+  gl.uniform1f(u.uDial, zp.dial);
   gl.uniform1f(u.uTime, time);
   gl.uniform1f(u.uDrift, driftNow());
   gl.uniform1f(u.uSeed, seed);
@@ -217,6 +294,9 @@ function render() {
   gl.uniform4f(u.uDeg, reduce ? deg.a * 0.6 : deg.a, deg.ring, reduce ? 0 : deg.shake, 0);
   gl.uniform4f(u.uPow, pw.sx, pw.sy, pw.dot, pw.lit);
   gl.uniform4f(u.uHand, hand.x, hand.y, hand.s * (pw.on ? 1 : 0), 0);
+  const pf = new Float32Array(PUFFS * 4);
+  puffs.forEach((p, i) => pf.set([p.x, p.y, p.age, p.seed], i * 4));
+  gl.uniform4fv(u.uPuff, pf);
   tri(gl, null);
 }
 
@@ -224,7 +304,11 @@ function render() {
 canvas.addEventListener('pointerdown', e => {
   if (failed) return;
   try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic pointers have no capture */ }
-  [hand.x, hand.y] = toFace(e.clientX, e.clientY);
+  const [x, y] = toFace(e.clientX, e.clientY);
+  // The knobs: the right one changes channel, the left one is power.
+  const k = knobAt(x, y);
+  if (k >= 0) { if (k === 0) zap(1); else power(!pw.on); return; }
+  [hand.x, hand.y] = [x, y];
   hand.held = true;
   stage.focus({ preventScroll: true });
   poke();
@@ -234,8 +318,16 @@ canvas.addEventListener('pointermove', e => {
   const [x, y] = toFace(e.clientX, e.clientY);
   // A sweep marks the glass along its path, not only where it rests.
   if (pw.on) imprint(x, y, Math.min(0.5, Math.hypot(x - hand.x, y - hand.y) * 2));
+  if (Math.hypot(x - hand.x, y - hand.y) > 0.02) hand.still = 0;
   [hand.x, hand.y] = [x, y];
   poke();
+});
+// Up and down zap through the channels.
+stage.addEventListener('keydown', e => {
+  if (failed || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+  e.preventDefault();
+  zap(e.key === 'ArrowUp' ? 1 : -1);
 });
 const release = () => { hand.held = false; poke(); };
 canvas.addEventListener('pointerup', release);
@@ -244,8 +336,8 @@ canvas.addEventListener('lostpointercapture', release);
 
 /* ---------- sound ---------- */
 // Space and P act on the set, so they count as gestures.
-const kit = audioKit({ keys: new Set([' ', 'p', 'P']) });
-type Hum = { ac: AudioContext, g: GainNode, o: OscillatorNode[] };
+const kit = audioKit({ keys: new Set([' ', 'p', 'P', 'z', 'Z', 'ArrowUp', 'ArrowDown']) });
+type Hum = { ac: AudioContext, g: GainNode, o: OscillatorNode[], sour: GainNode };
 let hum: Hum | null = null;
 // The coil hums at mains rate and its second harmonic.
 function humVoice() {
@@ -264,13 +356,18 @@ function humVoice() {
     os.start();
     return os;
   });
-  hum = { ac, g, o };
+  // A sour voice a little off the mains rate beats against it.
+  const sour = ac.createGain(); sour.gain.value = 0;
+  const so = ac.createOscillator(); so.type = 'square'; so.frequency.value = 53.5;
+  so.connect(sour).connect(g); so.start();
+  hum = { ac, g, o, sour };
   return hum;
 }
 function humTick() {
   const h = humVoice();
   if (!h) return;
   h.g.gain.setTargetAtTime(Math.min(0.5, deg.a * 0.35), h.ac.currentTime, 0.04);
+  h.sour.gain.setTargetAtTime(clamp(heat - 1, 0, 1) * 0.35, h.ac.currentTime, 0.1);
 }
 // The relay: a hard click, then the coil's first bang of current.
 function thunk(k: number) {
@@ -303,6 +400,26 @@ function click(on: boolean) {
   g.gain.exponentialRampToValueAtTime(1e-4, t + 0.45);
   o.connect(g).connect(kit.out);
   o.start(t); o.stop(t + 0.5);
+}
+// The channel knob: a hard detent clack, then a short hiss of static.
+function clack() {
+  const ac = kit.live();
+  if (!ac || !kit.out || !kit.noise) return;
+  const t = ac.currentTime + 0.005;
+  const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = kit.noise;
+  bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 2;
+  g.gain.setValueAtTime(0.35, t);
+  g.gain.exponentialRampToValueAtTime(1e-4, t + 0.025);
+  s.connect(bp).connect(g).connect(kit.out);
+  s.start(t, Math.random() * 0.5, 0.04);
+  const n = ac.createBufferSource(), hp = ac.createBiquadFilter(), ng = ac.createGain();
+  n.buffer = kit.noise;
+  hp.type = 'highpass'; hp.frequency.value = 3000;
+  ng.gain.setValueAtTime(0.06, t + 0.02);
+  ng.gain.exponentialRampToValueAtTime(1e-4, t + 0.32);
+  n.connect(hp).connect(ng).connect(kit.out);
+  n.start(t + 0.02, Math.random() * 0.5, 0.34);
 }
 function hush() { if (hum) hum.g.gain.setTargetAtTime(0, hum.ac.currentTime, 0.03); }
 
@@ -338,20 +455,22 @@ function wake() { if (visible && ready && !raf && !failed) { last = 0; raf = req
 function poke() { lastInput = performance.now(); wake(); }
 
 /* ---------- performance ---------- */
-// Slow frames step the pixel budget down; the mask snaps to whole pixels.
-let runT = 0, avg = 1 / 60, slowT = 0;
+// The set starts small; clean frames raise the pixel budget a step at a time.
+// A heavy first frame can lose the GPU, so cost rises only after it proves fast.
+const TIERS = [{ budget: 0.45e6, maxDpr: 1 }, { budget: 1.2e6, maxDpr: 1 }, { budget: 2e6, maxDpr: 2 }, { budget: 3.2e6, maxDpr: 2 }];
+let avg = 1 / 60, slowT = 0, fastT = 0, cap = TIERS.length - 1;
 function watchdog(dt: number) {
-  if (rung >= 2) return;
-  runT += dt;
   avg = lerp(avg, dt, 0.1);
-  if (runT < 4) return;
   slowT = avg > 1 / 38 ? slowT + dt : 0;
-  if (slowT > 2) { rung++; slowT = 0; resize(true); }
+  fastT = avg < 1 / 50 ? fastT + dt : 0;
+  // A slow tier steps down and becomes the ceiling.
+  if (slowT > 2 && rung > 0) { rung--; cap = rung; slowT = fastT = 0; resize(true); }
+  else if (fastT > 3 && rung < cap) { rung++; fastT = 0; resize(true); }
 }
 
 /* ---------- size ---------- */
 function fit() {
-  return fitCanvas(canvas, rung ? { budget: rung > 1 ? 1.2e6 : 2e6, maxDpr: rung > 1 ? 1 : 2 } : { budget: 3.2e6 });
+  return fitCanvas(canvas, TIERS[rung]);
 }
 function resize(force = false) {
   if (failed || !P) return;
@@ -366,6 +485,7 @@ function resetSet() {
   if (failed || !ready) return;
   hand.held = false; hand.s = 0;
   deg.a = 0; deg.t = 9; deg.keep = 1;
+  heat = 0; puffs.length = 0; hand.still = 0;
   settle();
   if (!pw.on) power(true);
   poke();
@@ -387,15 +507,16 @@ async function start() {
   mark('first-frame');
   requestAnimationFrame(() => canvas.classList.add('on'));
   new ResizeObserver(() => resize()).observe(stage);
-  onQuality(() => { rung = 0; resize(true); });
+  onQuality(() => { rung = 0; cap = TIERS.length - 1; avg = 1 / 60; resize(true); });
   whenVisible(stage, v => {
     visible = v;
     if (v) wake();
     else { halt(); hush(); }
   });
   onContextLoss(canvas, {
-    lost: () => { failed = true; halt(); },
-    restored: async () => { failed = false; P = null!; await build(); upMag(); render(); wake(); },
+    // A lost GPU stays lost: the page asks for a reload, never retries.
+    lost: () => { halt(); hush(); fail(); },
+    restored: () => {},
   });
   await pageReady();
   setTimeout(() => power(true), 400);

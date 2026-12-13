@@ -1,5 +1,5 @@
-// Load order: station/shed runs first.
-import './shed.ts';
+// Load order: station/people runs first.
+import './people.ts';
 import * as THREE from 'three';
 import { OUTU } from '../world/land.ts';
 import { SIGNS, pstrip } from './platform.ts';

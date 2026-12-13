@@ -9,15 +9,16 @@
 | Stage | concept |
 | Series | None |
 | Accent | `oklch(0.86 0.07 80)` |
-| Sound | No |
+| Sound | Yes (muted by default) |
 | Legacy build | No (Classic builds are gone, 2026-11-30) |
 | Signed off | No |
 <!-- /gen:identity -->
 
 ## Idea
 
-One orb web at dawn, every thread beaded with dew. Pluck a thread: the web shakes and heavy drops fall.
-The dawn is the clock: the dew grows, then the sun clears the haze and dries the web.
+One orb web at dawn, every thread beaded with dew. Pluck a thread: the web rings and heavy drops fall.
+A falling drop takes up each drop it hits, so one pluck clears a streak of bare silk.
+The dawn is the clock (150 s awake): the dew grows, then the sun clears the haze and dries the web in patches. Then first light returns and new beads form.
 
 ## Rules
 
@@ -37,18 +38,18 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | None |
+| Actions | `Pluck` (Space): pluck a thread near the middle |
 | Slider | None |
-| How to play | Empty |
+| How to play | Click, drag, Space |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | None |
+| Dev (`?dev`) | Dawn (scrubs the clock), Hold dawn |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
-| Click or tap | None yet |
-| Drag | None yet |
-| Keys | None yet |
+| Click or tap | Pull the nearest silk across its line; it snaps back and rings |
+| Drag | Hold the silk on the finger; past 0.16 world units it slips off |
+| Keys | Space plucks; R resets (shell) |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -71,7 +72,7 @@ The picture is a flat plane of silk and drops; raw WebGL2 draws it with no libra
 |---|---|
 | `shared/stim.js` | `initPage`, `pageReady`, `stage` |
 | `shared/intro.js` | `intro` |
-| `shared/gl.js` | `TRI_VS`, `program`, `linked`, `target`, `free`, `bind`, `tri`, `to`, `onContextLoss` |
+| `shared/gl.js` | `TRI_VS`, `program`, `linked`, `target`, `free`, `bind`, `tri`, `to` |
 | `shared/glow.js` | `bloomChain` |
 | `shared/detail.js` | `detail` |
 <!-- /gen:shared -->
@@ -84,8 +85,11 @@ None.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | | The page |
-| `src/main.ts` | | Boot, bar, resize, draw on demand |
-| `src/web.ts` | | The web from a seed: frame, radials, hub, spiral, drops |
+| `src/main.ts` | | Boot, bar, pointer, frame loop |
+| `src/web.ts` | | The web from a seed: a graph of nodes, silk edges and drops |
+| `src/sim.ts` | | Verlet silk, shed drops, falling drops and their hits, dew growth and drying |
+| `src/dawn.ts` | | The dawn clock: the sun's climb and place, when each drop dries |
+| `src/sound.ts` | | Pluck and plink voices |
 | `src/render.ts` | | Raw WebGL2 passes |
 | `src/shaders.ts` | | Backdrop, silk, drop and grade shaders |
 <!-- /gen:files -->
@@ -105,35 +109,45 @@ None.
 
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
-| `uSun` | vec2 | Sun position, world units | (-1.25, 0.92) |
+| `uSun` | vec2 | Sun position, world units | From `sunAt(u)` |
+| `uSunK`, `uDay` | float | The sun's strength; the day's light | 0.45 to 1.45; 0 to 1 |
 | `uTilt`, `uFocus` | vec2, float | The web plane's lean and the focus plane | (0.5, 0.12), 0.12 |
 | `uCoc` | float | Blur per unit of depth | 0.024 |
 | `uLens` | float | Width of the view inside a drop | 0.16 |
 
 ## Sound
 
-None yet.
+| | |
+|---|---|
+| Graph | `audioKit()` |
+| Engine | Raw Web Audio |
+| Voices | Pluck: Karplus-Strong string, soft noise burst, minor pentatonic from A2; long silk low. Plink: a sine bubble with a falling pitch on each drop hit; bigger drops lower |
+| Sleep | 2 s after the last voice; a hidden tab cuts every voice |
 
 ## Quality and performance
 
 | | |
 |---|---|
-| Pixel ratio | `detail()`; cap 2, budget 3.2 MP |
-| Slow-frame step | None yet (no frame loop) |
-| Idle | No loop: it draws on load and on resize |
-| Reduced motion | No motion yet |
+| Pixel ratio | The first frame draws at 0.45 MP, ratio 1 at most; after one clean frame, `detail()` with cap 2, budget 3.2 MP |
+| Lost context | Stays lost: no restore, the fail line shows; a reload starts again |
+| Slow-frame step | `detail()` |
+| Idle | Full rate while silk moves; 30 fps for the dawn; asleep 60 s after input, eased over 2 s |
+| Reduced motion | The dawn holds at 0.3; plucks pull half as far; drops hold on harder |
 | Start-up | Shell default |
 | Measured | Not measured |
 
 ## State and storage
 
-None yet.
+| Key | Holds |
+|---|---|
+| `stimming.dewweb.sound` | Sound on or off |
 
 ## Attributions
 
 | Source | Kind | Licence | Credit shows |
 |---|---|---|---|
 | Wikimedia Commons photos of dew on orb webs | Reference only, not shipped | Various | No |
+| Karplus-Strong plucked string (1983), after String harp's voice | Technique | Public | No |
 
 ## Tests and QA
 
@@ -142,6 +156,8 @@ None yet.
 ## Known issues
 
 - Drops in focus are small; their inverted picture and glint are hard to see (`stimming-ndio`).
+- One pull can clear over 150 drops (`stimming-ndio`).
+- The light changes little between first light and mid-dawn (`stimming-ndio`).
 
 ## Legacy build
 

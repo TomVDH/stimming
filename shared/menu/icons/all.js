@@ -87,6 +87,9 @@ import * as i_spillway from './spillway.js';
 import * as i_chemgarden from './chemgarden.js';
 import * as i_lanterns from './lanterns.js';
 import * as i_drone from './drone.js';
+import * as i_degauss from './degauss.js';
+import * as i_fibrelamp from './fibrelamp.js';
+import * as i_dewweb from './dewweb.js';
 import * as i_tornado from './tornado.js';
 import * as i_canal from './canal.js';
 import * as i_broodsnijder from './broodsnijder.js';
@@ -269,6 +272,9 @@ export const icons = {
   "chemgarden": i_chemgarden,
   "lanterns": i_lanterns,
   "drone": i_drone,
+  "degauss": i_degauss,
+  "fibrelamp": i_fibrelamp,
+  "dewweb": i_dewweb,
   "tornado": i_tornado,
   "canal": i_canal,
   "broodsnijder": i_broodsnijder,

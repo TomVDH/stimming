@@ -1,0 +1,36 @@
+---
+# stimming-amd4
+title: 'Fireworks: first-wave review pass'
+status: in-progress
+type: feature
+priority: normal
+created_at: 2026-12-13T12:27:39Z
+updated_at: 2026-12-13T20:29:05Z
+parent: stimming-e74b
+---
+
+
+Fireworks share of the first-wave review (parent stimming-e74b). Tom's asks and answers live in the parent.
+
+Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x calibre); Showtime, a one-minute five-act show; static shell icons in the tray; silent heat lightning under thick cloud; lens flare (makeFlares); scenes bay (ships), island and a Vancouver-style harbour city behind `?scene=` (not shipped, no city firework); the sky tear with an eye after a 6 s hold.
+
+## Fixes
+- [x] Remove the sky monster (Tom, 2026-12-13: 'no sky tear'): tear, red void and eye gone; the 6 s hold keeps its big burst and orange meteor shower
+- [x] Shape fireworks rare in the full show: the zany act is now a colour act of classics; one show in three gets one shape shell
+
+- [x] GPU safety (Tom, 2026-12-13): start at 0.45 MP, grow after clean frames up to 1.6 MP, a lost context stops the toy with a note and never retries (checked in headless Edge)
+
+## Fidelity
+- [x] Gentle pass on barges and water: raked hulls, bulwarks, mortar tube racks, a shed with a mast; steel specular, rust low, a wet waterline; a gentle bob (still in reduced motion); a faint wide sheen under bursts on the water (checked in headless Edge). Moving the water to a shared module stays open.
+- [ ] Lens flare to shared flarePass by FX lab compare, Fireworks look kept as a preset (shared: own bean)
+
+## New content
+- [x] Slow TV: after the first input, a calm sparse show starts 20 s after the last input and stops 10 min after it; no strobes or salutes; off in reduced motion and during Showtime (checked in headless Edge: a burst fires unasked 22 s after the last tap)
+- [ ] Distant water and thunder ambience (sound epic, Tom delivers cuts)
+- [ ] Interaction: build a show from the tray, finale dial, vantage points (spec first)
+- [ ] City firework: bursts mirror in tower glass; office lights dim as the show grows (extends the hidden city scene)
+- [ ] Five environments: waterside city, mountain village, rolling hills, frozen lake at New Year, bay (spec first, own session)
+- [ ] Animated tray previews for all shells (needs shared tray support: own bean)
+
+## Edu and easter eggs
+- [ ] Easter eggs (spec first)

@@ -7,6 +7,7 @@ import { createSeascape } from '../shared/seascape.js';
 import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { skyAt } from '../shared/sky.js';
+import { SKYFN } from '../shared/ocean-sky.js';
 
 // The lab's look, from the hour and the water's depth.
 const env = { hour: 14, deep: 1 };
@@ -44,7 +45,7 @@ function applySeaLook(u, skyU) {
   u.uZen.value.set(0.16, 0.32, 0.50).multiplyScalar(0.25 + 0.75 * up);
   u.uMid.value.copy(skyU.uSMid.value).multiplyScalar(0.7);
   u.uBand.value.copy(skyU.uSBand.value);
-  u.uDeep.value.set(0.010, 0.055, 0.075).multiplyScalar(env.deep);
+  u.uDeep.value.set(0.003, 0.016, 0.026).multiplyScalar(env.deep);
   u.uKeyDir.value.copy(skyU.uSSun.value);
   u.uKey.value.set(...BASE_KEY).multiplyScalar(4.5 * (0.08 + 0.92 * up));
   u.uFoamCol.value.set(0.82, 0.86, 0.88).multiplyScalar(0.3 + 0.7 * up);
@@ -69,6 +70,7 @@ export function oceanBench(after, { onView } = {}) {
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x7a93ad);
   const camera = new THREE.PerspectiveCamera(42, 1, 1, 12000);
@@ -76,8 +78,18 @@ export function oceanBench(after, { onView } = {}) {
   const sea = createSeascape(renderer, {
     look: (u, skyU, s, t) => { applySky(skyU); applySeaLook(u, skyU); skyU.uST.value = t * 0.25; },
     legs: { xz: LEGS, r: LEG_R },
+    fine: true,
   });
   scene.add(sea.group);
+  // The sky dome draws the same skyColor() that the sea reflects.
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(10000, 48, 24), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, uniforms: sea.sky,
+    vertexShader: 'varying vec3 vD; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vD = w.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'varying vec3 vD;\n' + SKYFN + '\nvoid main() { gl_FragColor = vec4(skyColor(normalize(vD), 4), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
+  }));
+  dome.renderOrder = -1;
+  dome.onBeforeRender = (r, sc, cam) => dome.position.copy(cam.position);
+  scene.add(dome);
 
   // Four plain posts and a deck stand in for the rig: the geometry the water breaks on.
   const rig = new THREE.Group();
@@ -193,8 +205,10 @@ export function oceanBench(after, { onView } = {}) {
       sea.eye(camera.position.x, camera.position.z);
       sea.set({ weather: v.weather, foam: v.foam, waves: v.waves, chop: v.chop, clear: v.clear });
       sea.simSettings(simChanges(v));
-      sea.layers({ legs: v.legs != null ? v.legs > 0.5 : undefined, sim: v.sim != null ? v.sim > 0.5 : undefined, spray: v.spray != null ? v.spray > 0.5 : undefined });
-      rig.visible = v.legs > 0.5;
+      // Foam model: 0 Analytic, 1 Field, 2 Fluid. Fluid runs the field beyond its square; the legs stand in the fluid.
+      const fluidOn = v.sim > 1.5, legsOn = fluidOn && v.legs > 0.5;
+      sea.layers({ fluid: v.sim != null ? fluidOn : undefined, legs: v.legs != null || v.sim != null ? legsOn : undefined, sim: v.sim != null ? v.sim > 0.5 : undefined, spray: v.spray != null ? v.spray > 0.5 : undefined });
+      rig.visible = legsOn;
       // The fluid's settings: only what changed, so a slider drag does not rebuild it.
       const f = {
         size: FOAM_SIZES[v.domain], cells: FOAM_CELLS[v.grid], jacobi: v.jacobi, eps: v.eps, life: v.life, drift: v.drift, legR: v.legR,

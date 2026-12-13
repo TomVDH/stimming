@@ -161,10 +161,10 @@ A shared API that groups parts designed to work together. Use a bundle when call
 _Avoid_: bundle (for any shared shader file; say shared effect)
 
 **Model**:
-One of two or more algorithms behind the same effect, picked by a row: Ocean's Foam model (Analytic or Simulated), Daytime's Sky (Scattering or Classic).
+One of two or more algorithms behind the same effect, picked by a row: Ocean's Foam model (Analytic, Field or Fluid), Daytime's Sky (Scattering or Classic).
 
 **Layer**:
-An optional sub-effect that a bundle switches on, such as Spindrift or Rig legs in `seascape.ts`.
+An optional sub-effect that a bundle switches on, such as Spindrift or the foam fluid in `seascape.ts`.
 
 **Driver**:
 CPU-side values or motion that coordinate one or more effects, such as `dayAt()`, `weather()` or `seaState()`.

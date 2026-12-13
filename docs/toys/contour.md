@@ -49,6 +49,7 @@ Tom, 2026-11-23: "lets promote this to main", with more interactivity and a bett
 - Summit marks: a dark triangle and the height, with a gap cut in the lines under them.
 - The height grid draws as a cubic B-spline, so the lines stay smooth.
 - The brush ring shows under a mouse: a solid ring and a cross to raise, a dashed ring and a bar to dig, a dotted ring and a dot to smooth.
+- After a size change the ring shows for 1.4 s with its reach, 2 sigma, in km over its top.
 
 ## Controls
 
@@ -58,7 +59,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 |---|---|
 | Choice | Raise (R), Dig (D), Smooth (S) |
 | Action | New (N) |
-| Slider | Brush: the hill's width |
+| Slider | Brush: the hill's width. `[` and `]` step it by a tenth; the ring shows its reach in km for a moment |
 | Stage | Hold: raise a hill. Drag: a ridge. Right button or Alt: dig. |
 
 ## Sound

@@ -102,6 +102,7 @@
     "windfarm": ["windfarm-1"],
     "windtunnel": ["windtunnel-1"],
     "wires": ["wires-1"],
-    "wreckingball": ["wreckingball-1"]
+    "wreckingball": ["wreckingball-1"],
+    "dewweb": ["dewweb-1"]
   }
 }
