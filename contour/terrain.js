@@ -702,5 +702,76 @@ export function makeTerrain() {
     get flooding() { return front.length > 0 || ramp.size > 0; },
     get frontSize() { return front.length; },
     get seed() { return seed; },
+    rock,
+    // Takes a sheet cut elsewhere: the arrays of a world generate. Marks it all dirty.
+    adopt(f) {
+      h.set(f.h); wet.set(f.wet); rock.set(f.rock);
+      front = []; ramp.clear(); sea = 0;
+      if (f.seed !== undefined) seed = f.seed;
+      mark(dirtyH, 0, 0, N - 1, N - 1);
+      mark(dirtyW, 0, 0, N - 1, N - 1);
+    },
   };
+}
+
+/* ---------- the globe's geometry ---------- */
+// Pure maths, so the page, the worker and the tests share it.
+const wrapA = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
+// The turn as a column-major 3x3: yaw about the axis, then pitch, then a small roll.
+export function turnMat(yaw, pitch, roll = 0) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), cb = Math.cos(pitch), sb = Math.sin(pitch);
+  const m = [c, 0, -s, s * sb, cb, c * sb, s * cb, -sb, c * cb];
+  if (!roll) return m;
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+  for (let i = 0; i < 3; i++) { const a = m[i], b = m[3 + i]; m[i] = cr * a + sr * b; m[3 + i] = -sr * a + cr * b; }
+  return m;
+}
+// The screen point of a direction P in the sheet's frame, for a turn and a disc. z > 0 faces us.
+export function globePoint(P, yaw, pitch, r, cx, cy, roll = 0) {
+  const m = turnMat(yaw, pitch, roll);
+  const n = [0, 1, 2].map(i => m[i * 3] * P[0] + m[i * 3 + 1] * P[1] + m[i * 3 + 2] * P[2]);
+  return [cx + r * n[0], cy - r * n[1], n[2]];
+}
+// The yaw and pitch that put P under the stage point (x, y), for a fixed roll.
+// Past the limb it aims at the limb. The maths is exact: yaw comes from the x equation,
+// pitch from the y and z pair, and the nearer of two roots wins.
+export function solveTurn(P, x, y, r, cx, cy, yaw0 = 0, pitch0 = 0, roll = 0) {
+  let qx = (x - cx) / r, qy = (y - cy) / r;
+  const d = Math.hypot(qx, qy);
+  if (d > 0.999) { qx *= 0.999 / d; qy *= 0.999 / d; }
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+  const mx = qx, my = -qy, mz = Math.sqrt(Math.max(0, 1 - mx * mx - my * my));
+  const nx = cr * mx - sr * my, ny = sr * mx + cr * my, nz = mz;
+  const rho = Math.max(Math.hypot(P[0], P[2]), 1e-9), psi = Math.atan2(P[0], P[2]);
+  const a = Math.asin(Math.max(-1, Math.min(1, nx / rho)));
+  let best = [yaw0, pitch0], bestCost = Infinity;
+  for (const yaw of [psi - a, psi - Math.PI + a]) {
+    const Qz = Math.sin(yaw) * P[0] + Math.cos(yaw) * P[2];
+    const pitch = wrapA(Math.atan2(Qz, P[1]) - Math.atan2(nz, ny));
+    const cost = Math.abs(wrapA(yaw - yaw0)) + Math.abs(pitch - pitch0) + (Math.abs(pitch) > 1.3 ? 10 + Math.abs(pitch) : 0);
+    if (cost < bestCost) { bestCost = cost; best = [yaw, pitch]; }
+  }
+  best[1] = Math.max(-1.3, Math.min(1.3, best[1]));
+  return best;
+}
+// The turn, in the frame of a sheet cut for turn req, that shows what turn cur shows.
+// A turn is [yaw, pitch, roll]. The result is exact, so the globe's image does not change.
+export function frontIn(req, cur) {
+  const a = turnMat(req[0], req[1], req[2] || 0), b = turnMat(cur[0], cur[1], cur[2] || 0);
+  // M = a^T b, column by column.
+  const col = j => [0, 1, 2].map(i => a[i * 3] * b[j * 3] + a[i * 3 + 1] * b[j * 3 + 1] + a[i * 3 + 2] * b[j * 3 + 2]);
+  const v = col(2), u = col(0);
+  const yaw = Math.atan2(v[0], v[2]), pitch = -Math.asin(Math.max(-1, Math.min(1, v[1])));
+  const A = turnMat(yaw, pitch);
+  const roll = Math.atan2(A[3] * u[0] + A[4] * u[1] + A[5] * u[2], A[0] * u[0] + A[1] * u[1] + A[2] * u[2]);
+  return [yaw, pitch, roll];
+}
+// The sheet cell of a direction in the sheet's frame, and the direction of a cell.
+export function cellOfDir(L) {
+  const lon = Math.atan2(L[0], L[2]), lat = Math.asin(Math.max(-1, Math.min(1, L[1])));
+  return [(lon / PATCH * 0.5 + 0.5) * N - 0.5, (-lat / PATCH * 0.5 + 0.5) * N - 0.5];
+}
+export function dirOfCell(cx, cy) {
+  const lon = ((cx + 0.5) / N * 2 - 1) * PATCH, lat = -((cy + 0.5) / N * 2 - 1) * PATCH, cl = Math.cos(lat);
+  return [cl * Math.sin(lon), Math.sin(lat), cl * Math.cos(lon)];
 }
