@@ -533,18 +533,52 @@ void main() {
   if (a < 0.01) discard;
   gl_FragColor = vec4(litBy(vW, vec3(0.0, 0.3, 0.95), vec3(0.07, 0.075, 0.075)), a);
 }`);
-// Benches and bins: plain dark shapes along the middle of the slab.
+// Benches and bins: slatted wood on steel legs, and green steel bins.
 export const benches = (() => {
-  const parts = [];
+  const wood: number[][] = [], steel: number[][] = [], bins: number[][] = [];
   for (const x of [-57, -33, -9, 15, 39, 63]) {
-    parts.push([x, -1.45, -7.4, 1.8, 0.07, 0.42], [x, -1.15, -7.62, 1.8, 0.42, 0.05]);
-    for (const s of [-0.75, 0.75]) parts.push([x + s, -1.7, -7.4, 0.06, 0.42, 0.4]);
+    wood.push([x, -1.45, -7.4, 1.8, 0.07, 0.42], [x, -1.15, -7.62, 1.8, 0.42, 0.05]);
+    for (const s of [-0.75, 0.75]) steel.push([x + s, -1.7, -7.4, 0.06, 0.42, 0.4]);
   }
-  for (const x of [-45, -21, 27, 51]) parts.push([x, -1.55, -5.4, 0.36, 0.7, 0.36]);
-  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), solid(/* glsl */`alb = vec3(0.13, 0.14, 0.15);`), parts.length);
+  for (const x of [-45, -21, 27, 51]) bins.push([x, -1.55, -5.4, 0.36, 0.7, 0.36]);
   const mtx = new THREE.Matrix4();
-  parts.forEach(([x, y, z, sx, sy, sz], i) => im.setMatrixAt(i, mtx.makeScale(sx, sy, sz).setPosition(x, y, z)));
-  im.frustumCulled = false;
+  const make = (parts: number[][], body: string) => {
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), plat(body), parts.length);
+    parts.forEach(([x, y, z, sx, sy, sz], i) => im.setMatrixAt(i, mtx.makeScale(sx, sy, sz).setPosition(x, y, z)));
+    im.frustumCulled = false;
+    return im;
+  };
+  const im = make(wood, /* glsl */`
+    // The back stands above y = -1.35; its slats run along x, stacked in y.
+    float back = step(-1.35, vP.y);
+    float sv = mix((vP.z + 7.4) / 0.42 + 0.5, (vP.y + 1.15) / 0.42 + 0.5, back);
+    float sl = sv * 5.0;
+    float id = floor(sl);
+    float gap = smoothstep(0.05, 0.1, fract(sl)) * smoothstep(0.05, 0.1, 1.0 - fract(sl));
+    vec3 wd = vec3(0.62, 0.45, 0.28) * (0.85 + 0.3 * hash1(vec2(id, back)));
+    // Grain runs along x.
+    wd *= 0.92 + 0.08 * vnoise(vec2(x * 6.0, sl * 3.0));
+    // Weathering greys and darkens the wood in patches.
+    float wear = smoothstep(0.35, 0.75, vnoise(vec2(x * 0.7, sl * 0.8 + back * 9.0)));
+    wd = mix(wd, vec3(dot(wd, vec3(0.33))) * vec3(0.8, 0.78, 0.74), 0.55 * wear);
+    alb = mix(vec3(0.05, 0.04, 0.035), wd, mix(0.0, 1.0, gap));
+  `);
+  const legs = make(steel, /* glsl */`
+    alb = vec3(0.13, 0.14, 0.15);
+    // A faint sheen on upward faces under the sky.
+    alb += vec3(0.05, 0.06, 0.07) * max(N.y, 0.0) * uDay;
+  `);
+  const bin = make(bins, /* glsl */`
+    // Bins stand 24 m apart along the platform; u runs -1 to 1 across a face.
+    float cx = mod(x + 9.0, 24.0) - 12.0;
+    float u = mix(cx / 0.18, (vP.z + 5.4) / 0.18, step(0.5, abs(N.x)));
+    vec3 g = vec3(0.06, 0.16, 0.11) * (1.0 - 0.45 * pow(clamp(abs(u), 0.0, 1.0), 3.0));
+    float rim = smoothstep(-1.37, -1.35, vP.y);
+    g = mix(g, vec3(0.2, 0.31, 0.24) * (1.0 - 0.3 * pow(clamp(abs(u), 0.0, 1.0), 3.0)), rim);
+    float slot = step(0.5, abs(N.z)) * step(abs(cx), 0.09) * step(abs(vP.y + 1.3), 0.025);
+    alb = mix(g, vec3(0.01), slot) + vec3(0.04, 0.05, 0.05) * max(N.y, 0.0) * uDay;
+  `);
+  im.add(legs, bin);
   platform.add(im);
   openParts.push(im);
   return im;

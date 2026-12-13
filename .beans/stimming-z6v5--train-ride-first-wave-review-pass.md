@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:31Z
-updated_at: 2026-12-13T20:14:20Z
+updated_at: 2026-12-13T20:41:00Z
 parent: stimming-e74b
 ---
 
@@ -25,7 +25,8 @@ Sound
 Fidelity
 - [ ] Cheap fidelity pass on stations and objects
   - [x] Station house: sky reflection in the panes by day, darker interior with a lit ceiling band, reveal shadows, grime under the sills, a splash band
-  - [x] Shed figures (Border Run): faint rim by day, as on open platforms
+  - [x] Shed figures (Border Run): faint rim by day, as on open platforms; then neutral grey ink via shared/figures.ts (stimming-5e4p)
+  - [x] Benches: wooden slats with grain and weathering on steel legs; bins: green steel with a rim band and a slot
 - [ ] Passing train: lit windows at night. Exists: lit saloons (trains/sides.ts) and their light in our cabin (uOppL). Ask Tom what is missing
 
 New content
