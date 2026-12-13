@@ -24,6 +24,7 @@ New toy: it starts in the Lab. Guide: docs/guides/new-toy.md.
 - [x] Tom looks at the fidelity pass: "Yes" (2026-12-13)
 - [x] toys.json entry, docs/toys/fibrelamp.md, scaffold commit
 - [x] GPU safety (Tom, 2026-12-13: "Yes, tell them"): start at 0.45 MP and pixel ratio 1, climb after 60 clean frames to 1.2 then 2.4 MP; base march 40 steps; a lost context stops the toy, no reload
+- [x] Calm ruffle (Tom, 2026-12-13: "its fucking violent and weird"): recorded in the pane; the spray blew up with no input (follow-the-leader length fix plus velocity readback). Now position-based: symmetric distance and bend constraints, velocity read from the move, capped at 1 m/s; fibres slip off the finger past 6 cm; settles in about 3 s
 - [ ] Checks at 1280, 375 x 812, 812 x 375; reduced motion; idle sleep
 - [ ] Tom reviews
 

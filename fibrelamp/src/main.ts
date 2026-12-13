@@ -438,25 +438,42 @@ function puff() {
 
 /* ---------- step ---------- */
 // Spring stiffness toward the rest shape at the root; it eases toward the tip.
-const STIFF = 34, DAMP = 1.7;
+const STIFF = 34, DAMP = 2.6;
 // The finger's radius, in CSS pixels.
 const FINGER_R = 13;
-function step(dt: number) {
-  energy = 0;
+// A node this far from rest slips off the finger, in metres.
+const SLIP_M = 0.06;
+// Positions before this hop; velocity comes from how far a node really moved.
+const prev = new Float32Array(N * M * 3);
+// The fastest a node may move, in metres per second.
+const VMAX = 1.0;
+// Springs move the nodes; the finger and the constraints then fix them.
+function integrate(dt: number) {
+  prev.set(pos);
   for (let i = 0; i < N; i++) {
-    const f = fibres[i], seg = f.len / (M - 1);
     for (let k = 1; k < M; k++) {
       const o = (i * M + k) * 3, s = k / (M - 1);
       const kk = STIFF * (1.7 - 1.2 * s);
-      const ax = (rest[o] - pos[o]) * kk, ay = (rest[o + 1] - pos[o + 1]) * kk, az = (rest[o + 2] - pos[o + 2]) * kk;
-      vel[o] += (ax - vel[o] * DAMP) * dt;
-      vel[o + 1] += (ay - vel[o + 1] * DAMP) * dt;
-      vel[o + 2] += (az - vel[o + 2] * DAMP) * dt;
+      vel[o] += ((rest[o] - pos[o]) * kk - vel[o] * DAMP) * dt;
+      vel[o + 1] += ((rest[o + 1] - pos[o + 1]) * kk - vel[o + 1] * DAMP) * dt;
+      vel[o + 2] += ((rest[o + 2] - pos[o + 2]) * kk - vel[o + 2] * DAMP) * dt;
       pos[o] += vel[o] * dt; pos[o + 1] += vel[o + 1] * dt; pos[o + 2] += vel[o + 2] * dt;
-      energy += vel[o] * vel[o] + vel[o + 1] * vel[o + 1] + vel[o + 2] * vel[o + 2];
-      lengthFix(o, seg);
     }
-    smooth(i, seg);
+  }
+}
+// The constraints hold, then each velocity is read back from the move.
+function settle(dt: number) {
+  energy = 0;
+  for (let i = 0; i < N; i++) {
+    smooth(i, fibres[i].len / (M - 1));
+    for (let k = 1; k < M; k++) {
+      const o = (i * M + k) * 3;
+      let vx = (pos[o] - prev[o]) / dt, vy = (pos[o + 1] - prev[o + 1]) / dt, vz = (pos[o + 2] - prev[o + 2]) / dt;
+      const v = Math.hypot(vx, vy, vz);
+      if (v > VMAX) { vx *= VMAX / v; vy *= VMAX / v; vz *= VMAX / v; }
+      vel[o] = vx; vel[o + 1] = vy; vel[o + 2] = vz;
+      energy += vx * vx + vy * vy + vz * vz;
+    }
     shift[i] *= Math.exp(-dt / RELAX_S);
     energy += shift[i] * shift[i] * 0.4;
   }
@@ -464,28 +481,24 @@ function step(dt: number) {
 // Bending stiffness: each node pair two apart holds its rest span.
 // A fibre then curves smoothly; it never folds at one node.
 const BEND_K = 0.5;
-function smooth(i: number, seg: number) {
-  for (let pass = 0; pass < 2; pass++) {
-    for (let k = 1; k < M - 1; k++) {
-      const a = (i * M + k - 1) * 3, b = a + 6;
-      const dx = pos[b] - pos[a], dy = pos[b + 1] - pos[a + 1], dz = pos[b + 2] - pos[a + 2];
-      const d = Math.hypot(dx, dy, dz) || 1;
-      const e = ((d - restSkip[i * M + k]) / d) * BEND_K;
-      // The root stays put; otherwise both ends share the fix.
-      const wa = k === 1 ? 0 : 0.5, wb = k === 1 ? 1 : 0.5;
-      pos[a] += dx * e * wa; pos[a + 1] += dy * e * wa; pos[a + 2] += dz * e * wa;
-      pos[b] -= dx * e * wb; pos[b + 1] -= dy * e * wb; pos[b + 2] -= dz * e * wb;
-    }
-    for (let k = 1; k < M; k++) lengthFix((i * M + k) * 3, seg);
-  }
+// One distance constraint; the root never moves, other ends share the fix.
+function hold(a: number, b: number, len: number, k: number, rootA: boolean) {
+  const dx = pos[b] - pos[a], dy = pos[b + 1] - pos[a + 1], dz = pos[b + 2] - pos[a + 2];
+  const d = Math.hypot(dx, dy, dz) || 1;
+  const e = ((d - len) / d) * k;
+  const wa = rootA ? 0 : 0.5, wb = rootA ? 1 : 0.5;
+  pos[a] += dx * e * wa; pos[a + 1] += dy * e * wa; pos[a + 2] += dz * e * wa;
+  pos[b] -= dx * e * wb; pos[b + 1] -= dy * e * wb; pos[b + 2] -= dz * e * wb;
 }
-// Each segment keeps its length: the fibre bends, it never stretches.
-function lengthFix(o: number, seg: number) {
-  const p = o - 3;
-  let ex = pos[o] - pos[p], ey = pos[o + 1] - pos[p + 1], ez = pos[o + 2] - pos[p + 2];
-  const l = Math.hypot(ex, ey, ez) || 1;
-  ex *= seg / l; ey *= seg / l; ez *= seg / l;
-  pos[o] = pos[p] + ex; pos[o + 1] = Math.max(DESK_Y + 0.02, pos[p + 1] + ey); pos[o + 2] = pos[p + 2] + ez;
+// Segment lengths hold firm; the bend span holds softer.
+function smooth(i: number, seg: number) {
+  const base = i * M;
+  for (let pass = 0; pass < 3; pass++) {
+    for (let k = 1; k < M; k++) hold((base + k - 1) * 3, (base + k) * 3, seg, 1, k === 1);
+    for (let k = 1; k < M - 1; k++) hold((base + k - 1) * 3, (base + k + 1) * 3, restSkip[base + k], BEND_K, k === 1);
+  }
+  // The fibres never sink into the desk.
+  for (let k = 1; k < M; k++) { const o = (base + k) * 3 + 1; if (pos[o] < DESK_Y + 0.02) pos[o] = DESK_Y + 0.02; }
 }
 
 /* ---------- the finger ---------- */
@@ -495,7 +508,6 @@ function collide(fx: number, fy: number, mx: number, my: number, dt: number) {
   const rf = FINGER_R * dpr, rf2 = rf * rf;
   const c = Math.cos(-yaw), sn = Math.sin(-yaw);
   for (let i = 0; i < N; i++) {
-    const f = fibres[i], seg = f.len / (M - 1);
     // A cheap reject on last frame's screen box of the fibre.
     let near = false;
     for (let k = 1; k < M; k += 2) {
@@ -528,15 +540,16 @@ function collide(fx: number, fy: number, mx: number, my: number, dt: number) {
       for (const [kn, w] of [[k, t], [k - 1, 1 - t]] as const) {
         if (kn === 0) continue;
         const o = (i * M + kn) * 3;
-        pos[o] += lx * w; pos[o + 1] += wy * w; pos[o + 2] += lz * w;
-        vel[o] += (lx * w / dt) * 0.35; vel[o + 1] += (wy * w / dt) * 0.35; vel[o + 2] += (lz * w / dt) * 0.35;
+        // A fibre bent far from rest slips off the finger and springs back.
+        const off = Math.hypot(pos[o] - rest[o], pos[o + 1] - rest[o + 1], pos[o + 2] - rest[o + 2]);
+        const grip = w * Math.max(0, 1 - off / SLIP_M);
+        pos[o] += lx * grip; pos[o + 1] += wy * grip; pos[o + 2] += lz * grip;
       }
       pushed += push / rf;
     }
     if (pushed > 0) {
-      smooth(i, seg);
       // A fibre that the finger shoves slips off step with the wheel.
-      shift[i] += Math.min(0.08, pushed * 0.02);
+      shift[i] = Math.min(0.35, shift[i] + pushed * dt * 1.5);
       stroke += pushed * 0.05;
     }
   }
@@ -726,8 +739,9 @@ function frameFn(now: number) {
     const hop = Math.hypot(mx, my) / (FINGER_R * dpr * 0.4);
     const n = brush.down ? Math.min(16, Math.max(3, Math.ceil(hop))) : 3;
     for (let j = 0; j < n; j++) {
-      step(dt / n);
+      integrate(dt / n);
       if (brush.down) collide(brush.lx + mx * (j + 1) / n, brush.ly + my * (j + 1) / n, mx, my, dt / n);
+      settle(dt / n);
     }
     brush.lx = brush.x; brush.ly = brush.y;
     live = lively();

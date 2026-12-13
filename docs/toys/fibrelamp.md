@@ -65,8 +65,8 @@ Raw WebGL2. No library.
 
 ## Render pipeline
 
-1. CPU sim: 560 fibres of 13 nodes each, packed in the ferrule on a sunflower spiral. Springs pull each node to its rest arc. A span constraint gives bending stiffness; segment lengths hold.
-2. The finger: a rod along the view ray. Each segment that it overlaps on screen is pushed out of it; fast strokes take up to 16 hops.
+1. CPU sim, position-based: 560 fibres of 13 nodes each, packed in the ferrule on a sunflower spiral. Springs pull each node to its rest arc. Symmetric distance constraints hold the segment lengths; a span constraint gives bending stiffness. Velocity comes from each node's move, capped at 1 m/s.
+2. The finger: a rod along the view ray. Each segment that it overlaps on screen is pushed out of it; fast strokes take up to 16 hops. A node more than 6 cm from rest slips off.
 3. Fibres: Catmull-Rom curves on screen, 3 pieces per segment, drawn as soft ribbons. Light leaks at the root and at new bends.
 4. Tips: point sprites. A tip that faces the lens is brightest. The depth of field makes near and far tips into lens discs.
 5. Bloom: the shared chain, six levels.
