@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:31Z
-updated_at: 2026-12-13T20:41:00Z
+updated_at: 2026-12-13T20:49:43Z
 parent: stimming-e74b
 ---
 
@@ -30,7 +30,7 @@ Fidelity
 - [ ] Passing train: lit windows at night. Exists: lit saloons (trains/sides.ts) and their light in our cabin (uOppL). Ask Tom what is missing
 
 New content
-- [ ] Intercom: German-style announcements (Nächste Station, Wir kommen in X an). Ask Tom the form: text on the passenger display, browser speech, or recorded clips (an asset needs his yes)
+- [ ] Intercom: German-style announcements (Nächste Station, Wir kommen in X an). On hold: Tom, 2026-12-13: "leave the voice and intercom sign for now"
 - [x] Frietkot silhouettes on open platforms: station/people.ts; a town busy, a village less, a halt least, fewer at night
 - [x] Express: rushes through all stations, keeps going; exists as Tom describes (ride.ts nextStop), shared with Border Run
 - [ ] Contact sheet of all recurring geometry (Fable-led pass; order: Claude decides)
