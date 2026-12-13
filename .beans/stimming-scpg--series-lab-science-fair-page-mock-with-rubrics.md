@@ -15,7 +15,7 @@ The menu, OPEN_SERIES and toys.json stay unchanged.
 - [x] serieslab/science.html with the menu's tiles and wavy rubric dividers
 - [x] serieslab/AGENTS.md line
 - [x] Menu motion (Tom picked version B, 2026-12-13): annex badge flash, the dial's title unfurl, the dial deal per rubric on scroll, series-card hover; GSAP 3.13 at 30 fps frames
-- [x] Series page template, serieslab/series.html?s=<key>: annex title block with the series shot, series switch, Wave rubrics, live icons, page chrome
-- [x] Tom 2026-12-13: plain grid, rule-style rubrics (index, name, note, count), renamed Science Fields
+- [x] Series page template, serieslab/series.html?s=<key>: annex title block with the series shot, series switch, rubrics, live icons, page chrome
+- [x] Tom 2026-12-13: plain grid, renamed Science Fields; no counters anywhere; rubrics as ledger lines (name, dotted leader, note)
 - [ ] Tom judges the page
 - [ ] If kept: a menu bean for rubrics in a series tab, and series moves in toys.json

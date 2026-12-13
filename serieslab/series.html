@@ -26,14 +26,12 @@ body { overflow-x: clip; }
 main.sp { position: relative; z-index: 7; max-width: 1240px; margin: 0 auto; padding-block: clamp(28px, 5vw, 64px) 0; display: block; }
 
 /* The head: the annex title block, with the series shot in place of the emblem. */
-.sr-hd { --ib: clamp(84px, 11vw, 136px); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: clamp(14px, 2vw, 26px); }
+.sr-hd { --ib: clamp(84px, 11vw, 136px); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: clamp(14px, 2vw, 26px); }
 .sr-shot { width: var(--ib); aspect-ratio: 1; position: relative; }
 .sr-shot svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .sr-names { min-width: 0; }
 .sr-names h1 { margin: 0; width: fit-content; max-width: 100%; font: 800 calc(var(--ib) * 0.56)/0.86 var(--slab); letter-spacing: 0; text-transform: uppercase; color: var(--fg); overflow-wrap: anywhere; text-shadow: var(--halo); }
 .sr-nl { margin: calc(var(--ib) * 0.1) 0 0; width: fit-content; font: 700 calc(var(--ib) * 0.17)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; color: var(--c); }
-.sr-tally { margin: 0; display: grid; gap: 8px; justify-items: end; align-self: end; font: 700 12px/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); white-space: nowrap; }
-.sr-tally b { color: var(--fg); font-weight: 800; font-variant-numeric: tabular-nums; }
 
 /* The series switch: every series as its hex chip; the held one wears the series colour. */
 .sr-switch { display: flex; flex-wrap: wrap; gap: 2px; margin: clamp(22px, 3.4vw, 40px) 0 0 -8px; padding: 0; list-style: none; }
@@ -50,22 +48,16 @@ main.sp { position: relative; z-index: 7; max-width: 1240px; margin: 0 auto; pad
 .grp { margin-top: clamp(40px, 6vw, 72px); }
 .grp + .grp { margin-top: clamp(36px, 5vw, 60px); }
 
-/* A rubric: an index, a name, a note, and a straight rule to the edge. */
+/* A rubric: a ledger line, as in the annex credits. */
+/* The name, a dotted leader in the series colour, then the note. No counters. */
 .rubric {
-  display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px;
-  margin: 0 0 clamp(16px, 2.4vw, 24px); padding-bottom: 10px; position: relative;
+  display: flex; align-items: baseline; gap: 14px; margin: 0 0 clamp(16px, 2.4vw, 24px);
   font: 800 clamp(17px, 2.4vw, 22px)/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg); white-space: nowrap;
 }
-/* --open runs 0 to 1; the rule draws from the left. */
-.rubric::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
-  background: color-mix(in oklch, var(--c) 60%, transparent);
-  transform-origin: left; transform: scaleX(var(--open, 1));
-}
-.rubric .i { color: var(--c); font-variant-numeric: tabular-nums; }
 .rubric .t { display: inline-block; }
-.rubric .note { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 400 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
-.rubric .n { font: 700 12px/1 var(--slab); letter-spacing: var(--track-label); color: var(--muted); font-variant-numeric: tabular-nums; }
+/* --open runs 0 to 1; the leader draws from the name. */
+.rubric .lead { flex: 1; min-width: 24px; border-bottom: 2px dotted color-mix(in oklch, var(--c) 70%, transparent); translate: 0 -0.2em; transform-origin: left; transform: scaleX(var(--open, 1)); }
+.rubric .note { font: 400 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
 .elsewhere { margin: clamp(18px, 2.4vw, 26px) 0 0; font: 400 13px/1.4 var(--sans); color: var(--muted); }
 
 /* The tiles: the menu series sheet's cards (.sm-card). */
@@ -99,12 +91,10 @@ main.sp { position: relative; z-index: 7; max-width: 1240px; margin: 0 auto; pad
 .shut { clip-path: inset(0 100% 0 0); }
 .wipe { color: var(--bg) !important; background: #fff; box-shadow: 0 0 0 0.18em #fff; }
 
-/* A phone: the tally drops under the names. */
+/* A phone: the note drops under the rubric name. */
 @media (max-width: 640px) {
-  .sr-hd { grid-template-columns: auto minmax(0, 1fr); row-gap: 14px; }
-  .sr-tally { grid-column: 1 / -1; justify-items: start; grid-auto-flow: column; justify-content: start; gap: 16px; }
-  .rubric { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 6px; }
-  .rubric .note { grid-column: 1 / -1; grid-row: 2; white-space: normal; }
+  .rubric { flex-wrap: wrap; row-gap: 6px; }
+  .rubric .note { flex-basis: 100%; white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) { .obj .ic, .row .toy, .name::before, .sr-switch a::before { transition: none; } }
 </style>
@@ -167,14 +157,7 @@ const shot = el('div', 'sr-shot');
 shot.innerHTML = hex(key, s.color);
 const names = el('div', 'sr-names');
 names.append(el('h1', '', s.name), el('p', 'sr-nl', s.nl));
-const nMain = members.filter(onMain).length, nLab = members.length - nMain;
-const tally = el('p', 'sr-tally');
-const count = (n, label) => { const p = el('span'); p.append(el('b', '', String(n)), ` ${label}`); return p; };
-// A tally of zero does not show.
-if (nMain) tally.append(count(nMain, 'Main shelf'));
-if (nLab) tally.append(count(nLab, 'Lab'));
-if (s.rubrics) tally.append(count(s.rubrics.length, 'Rubrics'));
-hd.append(shot, names, tally);
+hd.append(shot, names);
 
 // The switch.
 const sw = el('ul', 'sr-switch');
@@ -214,8 +197,7 @@ for (const g of groups) {
   const sec = el('section', 'grp');
   if (g.name) {
     const h = el('h2', 'rubric');
-    const i = String(groups.indexOf(g) + 1).padStart(2, '0');
-    h.append(el('span', 'i', i), el('span', 't', g.name), el('span', 'note', g.note), el('span', 'n', String(g.ids.length)));
+    h.append(el('span', 't', g.name), el('span', 'lead'), el('span', 'note', g.note));
     sec.append(h);
   } else sec.setAttribute('aria-label', s.name);
   const row = el('ul', 'row');
@@ -267,7 +249,6 @@ function playIn() {
     .set(h1, { opacity: 1, color: 'var(--bg)', background: '#fff', boxShadow: '0 0 0 0.08em #fff', textShadow: 'none' }, 14 * F)
     .set(h1, { clearProps: 'color,background,boxShadow,textShadow' }, 20 * F);
   wipeIn(head, names.querySelector('.sr-nl'), 22 * F);
-  [...tally.children].forEach((p, i) => wipeIn(head, p, (24 + i * 3) * F));
   // The switch chips deal in, one frame apart.
   const chips = [...sw.querySelectorAll('svg')];
   gsap.set(chips, { opacity: 0 });
@@ -287,7 +268,7 @@ function playIn() {
       gsap.set(h, { '--open': 0 });
       gsap.set(h.querySelector('.t'), { clipPath: 'inset(-0.15em 100% -0.15em 0%)' });
     }
-    sec.querySelectorAll('.rubric .i, .note, .rubric .n, .elsewhere').forEach(p => p.classList.add('shut'));
+    sec.querySelectorAll('.note, .elsewhere').forEach(p => p.classList.add('shut'));
     sec.querySelectorAll('.row li').forEach(li => gsap.set(li.querySelectorAll('.ic, .name, .mark-t'), { opacity: 0 }));
   });
   // The groups wait for the head to land.
@@ -309,13 +290,11 @@ function groupIn(sec) {
   const h = sec.querySelector('.rubric');
   let at = 0;
   if (h) {
-    // The rule draws out; the index, name, note and count follow it.
-    tl.to(h, { '--open': 1, duration: 9 * F, ease: 'steps(9)' }, 0);
-    wipeIn(tl, h.querySelector('.i'), 1 * F);
-    tl.to(h.querySelector('.t'), { clipPath: 'inset(-0.15em 0% -0.15em 0%)', duration: 6 * F, ease: 'steps(6)' }, 2 * F);
-    wipeIn(tl, h.querySelector('.note'), 7 * F);
-    wipeIn(tl, h.querySelector('.n'), 9 * F);
-    at = 10;
+    // The name unfurls, the leader runs out of it, then the note lands.
+    tl.to(h.querySelector('.t'), { clipPath: 'inset(-0.15em 0% -0.15em 0%)', duration: 6 * F, ease: 'steps(6)' }, 0)
+      .to(h, { '--open': 1, duration: 9 * F, ease: 'steps(9)' }, 3 * F);
+    wipeIn(tl, h.querySelector('.note'), 12 * F);
+    at = 12;
   }
   // The tiles deal in order, three frames apart, as the dial deals.
   const tiles = [...sec.querySelectorAll('.row li')];
