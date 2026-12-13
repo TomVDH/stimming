@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-13T10:56:39Z
-updated_at: 2026-12-13T12:02:34Z
+updated_at: 2026-12-13T12:08:17Z
 parent: stimming-cqs5
 ---
 
@@ -31,6 +31,6 @@ Proposed defaults, waiting for Tom's ok:
 - [x] Tom approves or amends the defaults ("ok")
 - [x] Quay layout sketch (top view) for Tom (approved: "GO GO GO")
 - [x] Quay step 1: grey blockout (apron, wall, water, pier, boats, tug, breakwater, lighthouse, warehouse, crane, quay clutter)
-- [ ] Quay step 2: lights and hours
+- [x] Quay step 2: lights and hours (lighthouse beacon, 3 quay lamps, crane warning lights; setHour drives them)
 - [ ] Quay step 3: materials
 - [ ] Quay step 4: cameras A (street; + Three post), B (water; + Smoke), C (open sky)

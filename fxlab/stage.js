@@ -606,6 +606,9 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   gallery.position.set(lx, 12.3, lz); group.add(gallery);
   const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.2, 16), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xfff0d0, emissiveIntensity: 8, roughness: 1 }));
   lantern.position.set(lx, 13, lz); group.add(lantern);
+  // The lighthouse lights the breakwater and streaks on the water after dark.
+  const beacon = new THREE.PointLight(0xfff0d0, 0, 0, 2);
+  beacon.position.set(lx, 13, lz); group.add(beacon);
   const capCone = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.0, 16), std(0x7a1e1a, 0.6));
   capCone.position.set(lx, 14.1, lz); group.add(capCone);
   box(4, 1.2, 4, rock, lx, 0.6, lz);
@@ -622,6 +625,12 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   box(2.2, 2, 2.2, steel, 20, 23, 10);
   box(0.8, 0.8, 24, steel, 20, 24.4, 19);
   box(0.8, 0.8, 7, steel, 20, 24.4, 6.5);
+  // Red warning lights on the jib tip and the tower top.
+  const warn = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xff2a1a, emissiveIntensity: 6, roughness: 1 });
+  for (const [y, z] of [[25, 30.9], [24.3, 10]]) {
+    const w = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), warn);
+    w.position.set(20, y, z); group.add(w);
+  }
   box(2, 1.6, 1.6, std(0x3a3a3e, 0.8), 20, 23.6, 3.4);
   const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 16, 6), std(0x222224, 0.5, { metalness: 0.8 }));
   cable.position.set(20, 16, 28); group.add(cable);
@@ -639,7 +648,10 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 4.2, 10), std(0x151517, 0.4, { metalness: 0.85 }));
     pole.position.set(x, 2.13, 11.8); group.add(pole);
     const qh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffc890, emissiveIntensity: 5, roughness: 1 }));
-    qh.position.set(x, 4.3, 11.8); group.add(qh); quayHeads.push(qh);
+    qh.position.set(x, 4.3, 11.8); group.add(qh);
+    const ql = new THREE.PointLight(0xffc890, 0, 0, 2);
+    ql.position.set(x, 4.2, 11.8); group.add(ql);
+    quayHeads.push([qh, ql]);
     shade(x, 11.8, 0.5, 0.5, 0.6, 0.032);
   }
   const crate = std(0x6a5236, 0.85);
@@ -709,6 +721,10 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
     neon.intensity = 10 * d.lamps;
     sign.material.emissiveIntensity = 0.4 + 1.6 * d.lamps;
     for (const m of winMats) m.emissiveIntensity = 0.25 + 1.35 * d.lamps;
+    lantern.material.emissiveIntensity = 0.5 + 9.5 * d.lamps;
+    beacon.intensity = 400 * d.lamps;
+    for (const [qh, ql] of quayHeads) { qh.material.emissiveIntensity = 0.2 + 5.8 * d.lamps; ql.intensity = 20 + 50 * d.lamps; }
+    warn.emissiveIntensity = 1 + 5 * d.lamps;
     paintDome(d.sky.zen, d.sky.mid, d.sky.band);
     paintEnv(d.sky.zen, d.sky.mid, d.sky.band);
     fog.color.setRGB(...d.sky.mid);
