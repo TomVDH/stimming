@@ -16,7 +16,8 @@
 
 ## Idea
 
-One orb web at dawn, every thread beaded with dew. Pluck a thread: the web shakes and heavy drops fall.
+One orb web at dawn, every thread beaded with dew. Pluck a thread: the web rings and heavy drops fall.
+A falling drop takes up each drop it hits, so one pluck clears a streak of bare silk.
 The dawn is the clock: the dew grows, then the sun clears the haze and dries the web.
 
 ## Rules
@@ -37,18 +38,18 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | None |
+| Actions | `Pluck` (Space): pluck a thread near the middle |
 | Slider | None |
-| How to play | Empty |
+| How to play | Click, drag, Space |
 | Settings | Quality and Reset |
 | Dev (`?dev`) | None |
 <!-- /gen:bar -->
 
 | Gesture | Does |
 |---|---|
-| Click or tap | None yet |
-| Drag | None yet |
-| Keys | None yet |
+| Click or tap | Pull the nearest silk across its line; it snaps back and rings |
+| Drag | Hold the silk on the finger; past 0.16 world units it slips off |
+| Keys | Space plucks; R resets (shell) |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -84,8 +85,9 @@ None.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | | The page |
-| `src/main.ts` | | Boot, bar, resize, draw on demand |
-| `src/web.ts` | | The web from a seed: frame, radials, hub, spiral, drops |
+| `src/main.ts` | | Boot, bar, pointer, frame loop |
+| `src/web.ts` | | The web from a seed: a graph of nodes, silk edges and drops |
+| `src/sim.ts` | | Verlet silk, shed drops, falling drops and their hits |
 | `src/render.ts` | | Raw WebGL2 passes |
 | `src/shaders.ts` | | Backdrop, silk, drop and grade shaders |
 <!-- /gen:files -->
@@ -119,9 +121,9 @@ None yet.
 | | |
 |---|---|
 | Pixel ratio | `detail()`; cap 2, budget 3.2 MP |
-| Slow-frame step | None yet (no frame loop) |
-| Idle | No loop: it draws on load and on resize |
-| Reduced motion | No motion yet |
+| Slow-frame step | `detail()` |
+| Idle | The loop runs only while silk moves or drops fall |
+| Reduced motion | Plucks pull half as far; drops hold on harder |
 | Start-up | Shell default |
 | Measured | Not measured |
 
@@ -142,6 +144,7 @@ None yet.
 ## Known issues
 
 - Drops in focus are small; their inverted picture and glint are hard to see (`stimming-ndio`).
+- One pull can clear over 150 drops; dew does not grow back yet (`stimming-ndio`).
 
 ## Legacy build
 

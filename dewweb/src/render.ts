@@ -3,7 +3,7 @@
 import { TRI_VS, program, linked, target, free, bind, tri, to } from '../../shared/gl.js';
 import { bloomChain } from '../../shared/glow.js';
 import { BG_FS, COPY_FS, SILK_VS, SILK_FS, DROP_VS, DROP_FS, FINAL_FS } from './shaders.ts';
-import { STEMS, type Web, type Vec2 } from './web.ts';
+import { STEMS, type Vec2 } from './web.ts';
 
 export interface FrameState {
   sun: Vec2;
@@ -15,7 +15,8 @@ export interface FrameState {
   bloomLevels: number;
 }
 
-export async function makeRenderer(gl: WebGL2RenderingContext, web: Web) {
+// Silk pieces carry 6 floats each; drops carry 4.
+export async function makeRenderer(gl: WebGL2RenderingContext, maxThreads: number, maxDrops: number) {
   if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets');
   const P = await linked(gl, {
     bg: program(gl, TRI_VS, BG_FS),
@@ -31,7 +32,7 @@ export async function makeRenderer(gl: WebGL2RenderingContext, web: Web) {
   const silkVao = gl.createVertexArray(), silkBuf = gl.createBuffer();
   gl.bindVertexArray(silkVao);
   gl.bindBuffer(gl.ARRAY_BUFFER, silkBuf);
-  gl.bufferData(gl.ARRAY_BUFFER, web.threads, gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, maxThreads * 24, gl.DYNAMIC_DRAW);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 24, 0);
   gl.vertexAttribDivisor(0, 1);
@@ -43,7 +44,7 @@ export async function makeRenderer(gl: WebGL2RenderingContext, web: Web) {
   const dropVao = gl.createVertexArray(), dropBuf = gl.createBuffer();
   gl.bindVertexArray(dropVao);
   gl.bindBuffer(gl.ARRAY_BUFFER, dropBuf);
-  gl.bufferData(gl.ARRAY_BUFFER, web.drops, gl.DYNAMIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, maxDrops * 16, gl.DYNAMIC_DRAW);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0);
   gl.vertexAttribDivisor(0, 1);
@@ -90,8 +91,12 @@ export async function makeRenderer(gl: WebGL2RenderingContext, web: Web) {
     gl.generateMipmap(gl.TEXTURE_2D);
   }
 
-  function frame(s: FrameState) {
+  function frame(s: FrameState, threads: Float32Array, nT: number, drops: Float32Array, nD: number) {
     if (!hdr || !bg) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, silkBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, threads, 0, nT * 6);
+    gl.bindBuffer(gl.ARRAY_BUFFER, dropBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, drops, 0, nD * 4);
     bake(s);
     const asp = W / H, scale = view(), pxU = H / 2 * scale[1];
 
@@ -110,7 +115,7 @@ export async function makeRenderer(gl: WebGL2RenderingContext, web: Web) {
     gl.uniform2fv(sp.u.uScale, scale);
     gl.uniform1f(sp.u.uPx, pxU);
     gl.bindVertexArray(silkVao);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, web.nThreads);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, nT);
 
     const dp = P.drop;
     gl.useProgram(dp.p);
@@ -121,7 +126,7 @@ export async function makeRenderer(gl: WebGL2RenderingContext, web: Web) {
     gl.uniform1f(dp.u.uAsp, asp);
     gl.uniform1f(dp.u.uLens, s.lens);
     gl.bindVertexArray(dropVao);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, web.nDrops);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, nD);
     gl.disable(gl.BLEND);
 
     const bt = bloom.render(hdr.tex, W, H, { threshold: 1.2, cap: 20, levels: s.bloomLevels });
