@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:31Z
-updated_at: 2026-12-13T20:05:59Z
+updated_at: 2026-12-13T20:14:20Z
 parent: stimming-e74b
 ---
 
@@ -24,12 +24,14 @@ Sound
 
 Fidelity
 - [ ] Cheap fidelity pass on stations and objects
-- [ ] Passing train: lit windows at night
+  - [x] Station house: sky reflection in the panes by day, darker interior with a lit ceiling band, reveal shadows, grime under the sills, a splash band
+  - [x] Shed figures (Border Run): faint rim by day, as on open platforms
+- [ ] Passing train: lit windows at night. Exists: lit saloons (trains/sides.ts) and their light in our cabin (uOppL). Ask Tom what is missing
 
 New content
-- [ ] Intercom: German-style announcements (Nächste Station, Wir kommen in X an)
+- [ ] Intercom: German-style announcements (Nächste Station, Wir kommen in X an). Ask Tom the form: text on the passenger display, browser speech, or recorded clips (an asset needs his yes)
 - [x] Frietkot silhouettes on open platforms: station/people.ts; a town busy, a village less, a halt least, fewer at night
-- [ ] Express: rushes through all stations, keeps going (exists; check against Border Run)
+- [x] Express: rushes through all stations, keeps going; exists as Tom describes (ride.ts nextStop), shared with Border Run
 - [ ] Contact sheet of all recurring geometry (Fable-led pass; order: Claude decides)
 
 Own bean, Tom's yes first

@@ -478,6 +478,8 @@ export const house = (() => {
       alb = vec3(0.8, 0.69, 0.49) * (0.94 + 0.06 * vnoise(vec2(x, vP.y) * 0.6));
       alb = mix(alb, vec3(0.5, 0.49, 0.46), step(fy, 0.7));
       alb = mix(alb, vec3(0.86, 0.84, 0.78), step(abs(fy - 4.1), 0.14));
+      // Splash zone: a darker, rougher band above the stone base.
+      alb *= 1.0 - 0.12 * smoothstep(0.7, 0.78, fy) * smoothstep(1.1, 0.95, fy) * (0.7 + 0.3 * vnoise(vec2(x, fy * 9.0)));
       bool front = N.z > 0.5;
       float u = front ? x : vP.z + 15.6, gap = front ? 4.25 : 4.0, cu = (fract(u / gap + 0.5) - 0.5) * gap, id = floor(u / gap + 0.5);
       if (abs(N.y) < 0.5 && abs(u) < (front ? 16.0 : 3.6)) {
@@ -489,12 +491,27 @@ export const house = (() => {
         float g1 = step(abs(cu), 0.55) * step(abs(fy - 5.6), 0.75);
         float sh = step(abs(abs(cu) - 0.85), 0.28) * step(abs(fy - 5.6), 0.75);
         float lit0 = step(0.25, hash1(vec2(id, 3.0) + uStn.x)), lit1 = step(0.6, hash1(vec2(id, 7.0) + uStn.x));
+        // Grime runs down about 1.5 m from each sill.
+        float below = 4.85 - fy;
+        float streak = smoothstep(0.45, 0.15, abs(cu)) * smoothstep(0.0, 0.12, below) * smoothstep(1.5, 0.3, below) * (0.6 + 0.4 * vnoise(vec2(cu * 7.0 + id * 5.0, fy * 1.5)));
+        alb *= 1.0 - 0.09 * streak;
         alb = mix(alb, vec3(0.1, 0.24, 0.13), sh);
         alb = mix(alb, vec3(0.86, 0.84, 0.78), step(arch, 0.95) * step(y0, fy) * step(fy, top + 0.95) * (1.0 - g0));
-        alb = mix(alb, vec3(0.05, 0.06, 0.07), max(g0, g1));
+        float pane = max(g0, g1);
+        // Pane height 0 to 1: a ceiling catches light at the top, the floor stays dark.
+        float t = g0 > 0.5 ? (fy - y0) / (top + 0.8 - y0) : (fy - 4.85) / 1.5;
+        vec3 inside = vec3(0.05, 0.06, 0.07) * mix(0.55, 1.0, t) + vec3(0.03, 0.032, 0.034) * smoothstep(0.8, 1.0, t);
+        alb = mix(alb, inside, pane);
         // Glazing bars cross each ground floor opening.
-        alb = mix(alb, vec3(0.8, 0.78, 0.72), g0 * max(step(abs(cu), 0.035), step(abs(fy - top), 0.035)) * (door ? step(2.2, fy) : 1.0));
+        float bar = g0 * max(step(abs(cu), 0.035), step(abs(fy - top), 0.035)) * (door ? step(2.2, fy) : 1.0);
+        alb = mix(alb, vec3(0.8, 0.78, 0.72), bar);
+        // The reveal: a thin shadow just inside each opening edge.
+        float edge = g0 > 0.5 ? min(0.8 - arch, fy - y0) : min(0.55 - abs(cu), 0.75 - abs(fy - 5.6));
+        float rev = pane * smoothstep(0.075, 0.045, edge);
+        alb *= 1.0 - 0.55 * rev;
         glow = vec3(1.0, 0.8, 0.52) * (1.1 * g0 * lit0 + 0.9 * g1 * lit1) * (1.0 - uDay);
+        float fres = 0.04 + 0.96 * pow(1.0 - clamp(dot(-V, N), 0.0, 1.0), 5.0);
+        glow += skyA(max(reflect(V, N).y, 0.05)) * fres * uDay * pane * (1.0 - bar) * (1.0 - rev);
         shade = 1.0;
       }
     }
