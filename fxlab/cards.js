@@ -349,7 +349,7 @@ export const BENCH = {
     simCells: 'Cells along one side of every square. More cells make finer foam and cost more.',
     simLife: 'Seconds the foam takes to fade: the length of a trail. A crest runs about 15 m a second, so 4 s leaves 60 m.',
     legs: 'Four posts stand in the fluid: it parts round them, breaks white on them and sheds eddies downwind.',
-    spray: 'The wind tears spray off the breaking crests (shared/crestspray.ts). It starts in a gale, with Weather near 0.8 or more, and it runs while Play runs.',
+    spray: 'Breaking crests near the eye throw spray, and in a gale the wind tears spindrift off them (shared/seasplash.ts). It runs while Play runs. Rig legs throw their own impact spray, with Spindrift on or off.',
     domain: 'The square of sea the fluid covers, round the rig. Smaller is finer water: a cell is the domain divided by the grid.',
     grid: 'Cells along one side of the fluid. More cells cost more, four times for each doubling; 1024 is heavy.',
     jacobi: 'Pressure solver steps each frame. Fewer is faster and lets the flow squeeze; more keeps it clean round the legs. Always even.',
