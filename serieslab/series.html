@@ -139,8 +139,9 @@ const keys = Object.keys(series);
 const key = keys.includes(new URLSearchParams(location.search).get('s')) ? new URLSearchParams(location.search).get('s') : 'science';
 const s = { ...series[key], ...OVERRIDES[key] };
 const call = new Set(s.call || []);
-const shown = id => toys[id] && !toys[id].archive && !toys[id].slate;
-const onMain = id => !!toys[id]?.number;
+// Slate toys sit in the Lab, so they show under Lab.
+const shown = id => toys[id] && !toys[id].archive;
+const onMain = id => !!toys[id]?.number && !toys[id].slate;
 const byShelf = ids => [...ids.filter(onMain).sort((a, b) => toys[a].number - toys[b].number),
   ...ids.filter(id => !onMain(id)).sort((a, b) => toys[a].name.localeCompare(toys[b].name))];
 // A series with no rubrics is one group with no divider.
