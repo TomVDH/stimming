@@ -32,6 +32,11 @@ html.cl-on, html.cl-on * { cursor: none !important; }
 .w[aria-pressed="true"] { color: var(--bg); background: oklch(0.84 0.17 340); }
 #fps .w { flex: 1; text-align: center; padding: 0; }
 #gnd, #clk { display: grid; grid-template-columns: 1fr 1fr; }
+.acc { display: flex; align-items: center; gap: 8px; }
+.acc i { width: 18px; height: 18px; flex: none; background: var(--acc, oklch(0.84 0.17 340)); box-shadow: 0 0 0 1px var(--line); }
+#toy { flex: 1; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 0; background: var(--stage); color: var(--fg); font: 800 12px/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
+#toy:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+#note { margin: 2px 0 0; min-height: 2.8em; font: 400 13px/1.4 var(--sans); color: var(--fg); }
 #pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; padding: 8px 10px; background: var(--stage); color: oklch(0.84 0.17 340); font-size: 12px; }
 .t .no { font: 700 9px/1 var(--slab); letter-spacing: var(--track-label); color: var(--muted); }
 .t[aria-pressed="true"] .no { color: var(--fg); }
@@ -113,25 +118,13 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
 .fx.out { animation: cl-out var(--d100, 0.1s) steps(var(--n100, 3), end) both; }
 
 /* ---------- the Signal flash: arrive, leave, press, hover ---------- */
-/* The box sits on the cursor's centre; the art inverts inside it. */
-#cur .art { position: absolute; left: 0; top: 0; transform-origin: var(--fbx) var(--fby); }
-#cur .fb { position: absolute; left: calc(var(--fbx) - var(--fbs) / 2); top: calc(var(--fby) - var(--fbs) / 2); width: var(--fbs); height: var(--fbs); background: #fff; visibility: hidden; }
-#cur[data-f] .fb { visibility: visible; }
-#cur[data-f="arrive"] .fb { animation: cl-a-box var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
-#cur[data-f="arrive"] .art { animation: cl-a-art var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
-#cur[data-f="leave"] .fb { animation: cl-l-box var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
-#cur[data-f="leave"] .art { animation: cl-l-art var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
-#cur[data-f="press"] .fb { left: calc(var(--fbs) / -2); top: calc(var(--fbs) / -2); --fbs: 26px; animation: cl-p-box var(--d100, 0.1s) steps(var(--n100, 3), end) both; }
-#cur[data-f="press"] .art { animation: cl-p-art var(--d100, 0.1s) steps(var(--n100, 3), end) both; }
-#cur[data-f="hover"] .fb { animation: cl-h-box var(--d133, 0.133s) steps(var(--n133, 4), end) both; }
-#cur[data-f="hover"] .art { animation: cl-p-art var(--d133, 0.133s) steps(var(--n133, 4), end) both; }
-@keyframes cl-a-box { 0% { transform: scale(0); } 50% { transform: scale(1); } 83% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
-@keyframes cl-a-art { 0% { transform: scale(0.4); filter: invert(1); } 50% { transform: scale(1); filter: invert(1); } 83% { filter: invert(1); } 100% { filter: none; } }
-@keyframes cl-l-box { 0%, 33% { transform: scale(1); } 100% { transform: scale(0); } }
-@keyframes cl-l-art { 0%, 33% { transform: scale(1); filter: invert(1); } 100% { transform: scale(0); filter: invert(1); } }
-@keyframes cl-p-box { 0% { transform: scale(0.5); } 33% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.1); opacity: 0; } }
-@keyframes cl-p-art { 0%, 66% { filter: invert(1); } 100% { filter: none; } }
-@keyframes cl-h-box { 0% { transform: scale(0); } 50% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+/* As in the bar: a white box under difference blend inverts what it covers. */
+/* JS sets one entry a frame: a clip inset, and a split from the middle. */
+#cur .art { position: absolute; left: 0; top: 0; }
+#cur .fb { position: absolute; z-index: 1; left: calc(var(--fbx) - var(--fbs) / 2); top: calc(var(--fby) - var(--fbs) / 2); width: var(--fbs); height: var(--fbs); mix-blend-mode: difference; pointer-events: none; }
+.fb i, .sgb i { position: absolute; inset: 0; visibility: hidden; background: linear-gradient(90deg, #fff calc(50% - var(--s, 0%)), transparent 0 calc(50% + var(--s, 0%)), #fff 0); }
+/* A box left on the page, for Stamp and the Stamp click. */
+.sgb { position: fixed; z-index: 98; pointer-events: none; mix-blend-mode: difference; }
 
 /* ---------- the click layer: one effect at the click point ---------- */
 .ck { position: fixed; left: 0; top: 0; z-index: 97; pointer-events: none; }
@@ -143,10 +136,6 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
 .ck-burst i { left: -1.5px; top: -5px; width: 3px; height: 10px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-burst var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
 .ck-burst i:nth-child(1) { --r: 45deg; } .ck-burst i:nth-child(2) { --r: 135deg; } .ck-burst i:nth-child(3) { --r: 225deg; } .ck-burst i:nth-child(4) { --r: 315deg; }
 @keyframes cl-ck-burst { from { transform: rotate(var(--r)) translateY(-6px) scaleY(0.4); } 66% { opacity: 1; } to { transform: rotate(var(--r)) translateY(-22px); opacity: 0; } }
-/* Stamp: a white square inverts the page, holds, then shrinks away. */
-.ck-stamp { mix-blend-mode: difference; }
-.ck-stamp i { left: -14px; top: -14px; width: 28px; height: 28px; background: #fff; animation: cl-ck-stamp var(--d267, 0.267s) steps(var(--n267, 8), end) both; }
-@keyframes cl-ck-stamp { 0%, 50% { transform: scale(1); } 100% { transform: scale(0); } }
 /* Blip: a small square marks the point and blinks twice. */
 .ck-blip i { left: -4px; top: -4px; width: 8px; height: 8px; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); animation: cl-ck-blip var(--d400, 0.4s) steps(1, end) both; }
 @keyframes cl-ck-blip { 0% { visibility: visible; } 25% { visibility: hidden; } 50% { visibility: visible; } 75%, 100% { visibility: hidden; } }
@@ -206,14 +195,8 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
 .r-grab .sp { width: 14px; height: 14px; background: transparent; outline: 3px solid #fff; outline-offset: -3px; }
 .down.r-grab .sp { background: #fff; }
 .r-progress .sp, .r-wait .sp { animation: cl-turn var(--d1200, 1.2s) steps(8, end) infinite; }
-.stmp { position: fixed; z-index: 98; pointer-events: none; box-sizing: border-box; background: #fff; animation: cl-stamp var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
-.stmp.frame { mix-blend-mode: difference; animation: cl-frame var(--d200, 0.2s) steps(var(--n200, 6), end) both; }
-.stmp.off { background: rgb(150,146,166); }
-@keyframes cl-stamp { 0% { transform: scale(0.4); } 33% { transform: scale(1); background: #fff; } 66% { transform: scale(1); background: transparent; outline: 2px solid #fff; outline-offset: -2px; } 100% { transform: scale(1.3); background: transparent; outline: 2px solid #fff; outline-offset: -2px; opacity: 0; } }
-@keyframes cl-frame { 0% { transform: scale(0.6); } 33% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
-
 @media (prefers-reduced-motion: reduce) {
-  #cur, #cur *, #cur *::before, #cur *::after, #layer *, .stmp { animation: none !important; transition: none !important; }
+  #cur, #cur *, #cur *::before, #cur *::after, #layer *, .sgb { animation: none !important; transition: none !important; }
 }
 
 /* Diamond: a facet fill, and a diamond-shaped flash. */
@@ -264,12 +247,13 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
 <aside class="rail" aria-label="Cursor controls">
   <h1>Cursor lab</h1>
   <output id="pick" class="slab" aria-live="polite"></output>
-  <section><span class="lbl">ST Style · keys 1-9, arrows</span><div class="grp" id="short"></div></section>
+  <section><span class="lbl">ST Style · keys 1-9, arrows</span><div class="grp" id="short"></div><p id="note"></p></section>
   <section><span class="lbl">SH Shape · key C</span><div class="grp" id="tog"></div></section>
   <section><span class="lbl">LD Loading · key L</span><div class="grp" id="lod"></div></section>
   <section><span class="lbl">CL Click · key K</span><div class="grp slab" id="clk"></div></section>
   <section><span class="lbl">FPS Frames a second · key F</span><div class="grp slab" id="fps"></div></section>
   <section><span class="lbl">GR Ground · key G</span><div class="grp slab" id="gnd"></div></section>
+  <section><label class="lbl" for="toy">Accent · from a toy (Offset)</label><div class="acc"><i></i><select id="toy"><option value="">Signal pink</option></select></div></section>
   <p class="keys">Hold Shift with a key to step back. Press 0 for the normal system cursor.<br>Stop moving for 3 seconds and the cursor flashes out.</p>
 </aside>
 <main>

@@ -180,11 +180,11 @@ function split(role, down) {
 const MARK = ['oklch(0.72 0.22 328)', 'oklch(0.68 0.2 300)', 'oklch(0.74 0.16 250)', 'oklch(0.82 0.13 205)', 'oklch(0.84 0.16 150)', 'oklch(0.88 0.16 110)', 'oklch(0.86 0.16 84)', 'oklch(0.74 0.2 28)'];
 const mark = (role, down) => { const [b, h] = shapes(role, down); return [b.replaceAll('fill="#fff"', 'style="fill:var(--mk)"').replaceAll('stroke="#fff"', 'style="stroke:var(--mk)"'), h]; };
 
-// Offset: a toy-ink copy sits down and right, like a misprint.
+// Offset: a copy in the toy's accent sits down and right, like a misprint.
 const recolor = (b, col) => b.replaceAll('fill="#fff"', `fill="${col}"`).replaceAll('stroke="#fff"', `stroke="${col}"`);
 function offset(role, down) {
   const [b, h] = shapes(role, down);
-  return [`<g transform="translate(2.5 2.5)">${recolor(b, PINK)}</g>${b}`, h];
+  return [`<g transform="translate(2.5 2.5)" style="color:var(--acc, ${PINK})">${recolor(b, 'currentColor')}</g>${b}`, h];
 }
 // Scan, Dither and Stripe fill the set with a pattern.
 const PAT = {
@@ -205,7 +205,7 @@ layer.id = 'layer';
 const cur = document.createElement('div');
 cur.id = 'cur';
 cur.hidden = true;
-cur.innerHTML = '<div class="fb"></div><div class="art"></div>';
+cur.innerHTML = '<div class="fb"><i></i></div><div class="art"></div>';
 const art = cur.querySelector('.art');
 document.body.append(layer, cur);
 const ghosts = [0.5, 0.3, 0.15].map(o => {
@@ -254,6 +254,24 @@ const LOOKS = {
   stripe: { name: 'Stripe', draw: patterned('stripe') },
   negative: { name: 'Negative', draw: shapes },
 };
+// One line per style: what it changes, nothing else.
+const NOTE = {
+  flash: 'White shape, dark edge. The base the other styles change.',
+  ink: 'The shape in pink. Three copies trail it while it moves.',
+  diamond: 'A cut-gem fill, white to lilac. The flash box is a diamond.',
+  pixel: 'Drawn at a third of its size, then scaled up three times. Three colours only.',
+  split: 'Three colour copies part in the direction of the move, then meet again.',
+  mark: 'On hover and press the fill runs through the eight wordmark colours.',
+  hairline: 'Outline only. It fills white on hover and on press.',
+  stamp: 'Each press and each new control leaves a flash box on the page.',
+  bracket: 'A dot. Four corners lock on to the control under it.',
+  offset: 'A copy in the toy accent sits 2.5 px down and right.',
+  scan: 'The fill is horizontal lines; the page shows between them.',
+  dither: 'The fill is a 2 px checker of white and dark.',
+  stripe: 'The fill is diagonal white and pink stripes.',
+  negative: 'It inverts whatever is under it.',
+  system: 'The operating system cursors. No lab drawing.',
+};
 const SHORT = ['flash', 'ink', 'diamond', 'pixel', 'split', 'mark', 'hairline', 'stamp', 'bracket', 'offset', 'scan', 'dither', 'stripe', 'negative'];
 
 // ---------- look hooks ----------
@@ -300,24 +318,26 @@ function markMove(dx, dy) {
 }
 function markWave() { if (role === 'pointer' || down) replay(art, 'wave'); }
 
-function stamp(l, t, w, h, cls) {
+// Stamp leaves a Signal box on the page, then it parts.
+function stamp(l, t, w, h, kind = 'press') {
   if (reduced.matches) return;
   const s = document.createElement('div');
-  s.className = `stmp ${cls}`;
+  s.className = 'sgb';
+  s.innerHTML = '<i></i>';
   Object.assign(s.style, { left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px` });
-  s.addEventListener('animationend', () => s.remove());
   document.body.append(s);
+  beat(s.firstChild, kind, () => s.remove());
 }
 // A new control under the cursor gets the bar's hover flash, inverted.
 function stampFrame() {
   if (!target || target.classList.contains('z') || role === 'default') return;
   const r = target.getBoundingClientRect();
-  stamp(r.left, r.top, r.width, r.height, role === 'disabled' ? 'frame off' : 'frame');
+  stamp(r.left, r.top, r.width, r.height, 'hover');
 }
 function stampPress() {
   if (!down) return;
   const s = role === 'grab' ? 22 : 30;
-  stamp(x - s / 2, y - s / 2, s, s, role === 'disabled' ? 'off' : '');
+  stamp(x - s / 2, y - s / 2, s, s);
 }
 
 // ---------- the flash ----------
@@ -326,16 +346,40 @@ function replay(el, cls) {
   void el.offsetWidth;
   el.classList.add(cls);
 }
-function flashOn(kind) {
-  if (reduced.matches) { delete cur.dataset.f; return; }
-  delete cur.dataset.f;
-  void cur.offsetWidth;
-  cur.dataset.f = kind;
+// Signal beats, from the bar (docs/plans/bar-v3.md): one entry a frame.
+// An entry is a clip inset and a split from the middle; null hides the box.
+const FULL = ['0', '0%'];
+const PART = [['0', '16%'], ['0', '34%'], null];
+const BEATS = {
+  arrive: [['0 94% 0 0', '0%'], FULL, FULL, ...PART],
+  leave: [FULL, ['0 60% 0 0', '0%'], ['0 94% 0 0', '0%'], null],
+  press: [FULL, FULL, FULL, ...PART],
+  hover: [['0 33%', '0%'], ['0 17%', '0%'], FULL, FULL, FULL, ...PART],
+};
+// A newer beat on the same box stops the older one.
+function beat(box, kind, done = () => {}, each = () => {}) {
+  clearTimeout(box.t);
+  const seq = BEATS[kind];
+  let f = 0;
+  const step = () => {
+    const e = seq[f];
+    box.style.visibility = e ? 'visible' : 'hidden';
+    if (e) {
+      box.style.clipPath = `inset(${e[0]})`;
+      box.style.setProperty('--s', e[1]);
+    }
+    each(f);
+    f += 1;
+    if (f < seq.length) box.t = setTimeout(step, 1000 / fps);
+    else done();
+  };
+  step();
 }
-cur.querySelector('.fb').addEventListener('animationend', () => {
-  if (cur.dataset.f === 'leave') { cur.hidden = true; doc.classList.add('cl-gone'); }
-  delete cur.dataset.f;
-});
+const fbox = cur.querySelector('.fb i');
+function flashOn(kind) {
+  if (reduced.matches) return;
+  beat(fbox, kind);
+}
 art.addEventListener('animationend', e => {
   if (e.animationName === 'cl-wave') art.classList.remove('wave');
   if (e.animationName === 'cl-sr') art.classList.remove('burst');
@@ -344,12 +388,14 @@ function leave() {
   if (gone || !LOOKS[look]) return;
   gone = true;
   if (reduced.matches) { cur.hidden = true; doc.classList.add('cl-gone'); return; }
-  flashOn('leave');
+  // The box covers the art, folds to a sliver, and takes the art away.
+  beat(fbox, 'leave', () => { cur.hidden = true; doc.classList.add('cl-gone'); art.style.visibility = ''; }, f => { if (f === 1) art.style.visibility = 'hidden'; });
 }
 function arrive() {
   gone = false;
   cur.hidden = false;
   doc.classList.remove('cl-gone');
+  art.style.visibility = '';
   flashOn('arrive');
 }
 
@@ -474,6 +520,7 @@ if (!(click in CLICKS)) click = 'flash';
 function clickAt(px, py) {
   if (click === 'none' || reduced.matches) return;
   if (click === 'flash') { flashOn('press'); return; }
+  if (click === 'stamp') { stamp(px - 14, py - 14, 28, 28); return; }
   const el = document.createElement('div');
   el.className = `ck ck-${click}`;
   el.style.transform = `translate(${px}px,${py}px)`;
@@ -531,6 +578,7 @@ function marks() {
   for (const b of document.querySelectorAll('.rail [data-load]')) b.setAttribute('aria-pressed', String(b.dataset.load === load));
   for (const b of document.querySelectorAll('.rail [data-click]')) b.setAttribute('aria-pressed', String(b.dataset.click === click));
   for (const b of document.querySelectorAll('.rail [data-gnd]')) b.setAttribute('aria-pressed', String(b.dataset.gnd === ground));
+  document.getElementById('note').textContent = NOTE[look] ?? '';
   // The pick reads as one line of codes, to quote back.
   const at = (keys, k) => keys.indexOf(k) + 1;
   document.getElementById('pick').innerHTML = [
@@ -676,6 +724,24 @@ function hold(e, el, move, done = () => {}) {
 document.getElementById('clk').innerHTML = Object.entries(CLICKS).map(([k, n], i) => word('click', k, i + 1, n)).join('');
 setFps(fps);
 setGround(ground);
+// The accent comes from a toy's first colour in toys.json.
+const sel = document.getElementById('toy');
+fetch('../toys.json').then(r => r.json()).then(toys => {
+  const list = Object.entries(toys)
+    .map(([id, t]) => [id, t.name, String(t.accent ?? '').match(/oklch\([^)]*\)|#[0-9a-f]{3,8}\b|rgb\([^)]*\)/i)?.[0]])
+    .filter(t => t[2])
+    .sort((a, b) => a[1].localeCompare(b[1]));
+  sel.insertAdjacentHTML('beforeend', list.map(([id, n, c]) => `<option value="${id}" data-c="${c}">${n}</option>`).join(''));
+  sel.value = localStorage.getItem('cursorlab.toy') || '';
+  if (sel.selectedIndex < 0) sel.value = '';
+  setAccent();
+});
+function setAccent() {
+  const c = sel.selectedOptions[0]?.dataset.c;
+  if (c) doc.style.setProperty('--acc', c); else doc.style.removeProperty('--acc');
+  localStorage.setItem('cursorlab.toy', sel.value);
+}
+sel.addEventListener('change', setAccent);
 const saved = localStorage.getItem('cursorlab.look');
 for (const pv of document.querySelectorAll('.pv')) pv.style.setProperty('--mk', MARK[0]);
 setLook(saved in LOOKS || saved === 'system' ? saved : 'flash');
