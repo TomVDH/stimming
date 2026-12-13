@@ -2,6 +2,7 @@ import { initPage, audioKit, whenVisible, fitCanvas, onQuality, quality, reduced
 import { intro as playIntro } from '../../shared/intro.js';
 import { TRI_VS, program, linked, target, msTarget, free, bind, tri, onContextLoss } from '../../shared/gl.js';
 import type * as Tone from 'tone';
+import { OUTPUT } from '../../shared/output.js';
 
 type Vec3 = [number, number, number];
 type Matrix = Float32Array | number[];
@@ -479,12 +480,12 @@ uniform float uTime;
 uniform vec2 uRes;
 out vec4 o;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 void main() {
   vec3 c = texture(uScene, vUv).rgb;
   c += texture(uB1, vUv).rgb * 0.5 + texture(uB2, vUv).rgb * 0.8 + texture(uStar, vUv).rgb;
-  c = aces(c * 1.5);
+  c = ouAces(c * 1.5);
   vec2 v = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
   c *= 1.0 - 0.5 * smoothstep(0.4, 1.2, length(v));
   c = srgb(c);
