@@ -1030,6 +1030,8 @@ Answers (Tom accepted Claude's picks, 2026-12-13):
 4. Keep Reef and Stripes.
 5. Rename to Animal coats.
 
+Bean: stimming-dqcu. Done: all five; Giraffe needs Tom's look.
+
 ### Wave machine (`wavemachine`)
 
 Exists today: Weights, Flick, Still.

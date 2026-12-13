@@ -7,7 +7,7 @@ type Vec2 = [number, number];
 type Vec3 = [number, number, number];
 type Vec4 = [number, number, number, number];
 type Segment = [number, number, number, number, number, number, number, number];
-type Coat = { label: string; base: Vec3; belly: Vec3; rim: Vec3; core: Vec3; scat: Vec3; rough: number; gloss: number; fuzz: number; relief: number; cut: Vec2; fur: number; rosette: number };
+type Coat = { label: string; base: Vec3; belly: Vec3; rim: Vec3; core: Vec3; scat: Vec3; rough: number; gloss: number; fuzz: number; relief: number; cut: Vec2; fur: number; rosette: number; stripes: number; size: number };
 type Format = { id: string; internal: number; format: number; type: number; packed: boolean; ok: boolean };
 type Target = { tex: WebGLTexture; fb: WebGLFramebuffer; w: number; h: number };
 type Program = WebGLProgram & { u: (name: string) => WebGLUniformLocation | null };
@@ -32,18 +32,20 @@ mark('build');
 // relief is the dome height in CSS px.
 // cut is the pigment value where the rim starts, then the core.
 // fur grows hair along the grain; rosette breaks the rim into arcs.
+// stripes and size are the walk place and cell size the coat prefers.
 const COATS: Record<string, Coat> = {
-  amber: { label: 'Amber', base: [0.7, 0.125, 66], belly: [0.84, 0.06, 80], rim: [0.19, 0.025, 50], core: [0.5, 0.11, 55], scat: [0.55, 0.17, 36], rough: 0.55, gloss: 0.7, fuzz: 0.6, relief: 1.6, cut: [0.12, 0.22], fur: 1, rosette: 1 },
-  chalk: { label: 'Chalk', base: [0.93, 0.014, 88], belly: [0.96, 0.01, 88], rim: [0.17, 0.012, 285], core: [0.14, 0.01, 285], scat: [0.72, 0.06, 40], rough: 0.5, gloss: 0.8, fuzz: 0.5, relief: 1.4, cut: [0.13, 0.27], fur: 0.85, rosette: 0 },
-  reef: { label: 'Reef', base: [0.86, 0.165, 102], belly: [0.92, 0.11, 104], rim: [0.3, 0.13, 262], core: [0.6, 0.17, 240], scat: [0.7, 0.16, 75], rough: 0.26, gloss: 1, fuzz: 0.2, relief: 3.2, cut: [0.13, 0.25], fur: 0, rosette: 0 },
-  ember: { label: 'Ember', base: [0.2, 0.02, 300], belly: [0.25, 0.025, 305], rim: [0.66, 0.2, 40], core: [0.84, 0.17, 82], scat: [0.45, 0.18, 28], rough: 0.17, gloss: 1.2, fuzz: 0.1, relief: 4.5, cut: [0.13, 0.23], fur: 0, rosette: 0 },
+  leopard: { label: 'Leopard', base: [0.74, 0.13, 74], belly: [0.9, 0.05, 88], rim: [0.14, 0.015, 50], core: [0.43, 0.1, 56], scat: [0.55, 0.17, 36], rough: 0.55, gloss: 0.7, fuzz: 0.6, relief: 1.4, cut: [0.1, 0.23], fur: 1, rosette: 1, stripes: 0, size: 6.5 },
+  zebra: { label: 'Zebra', base: [0.94, 0.01, 90], belly: [0.97, 0.008, 90], rim: [0.15, 0.01, 285], core: [0.12, 0.01, 285], scat: [0.72, 0.06, 40], rough: 0.5, gloss: 0.7, fuzz: 0.5, relief: 1, cut: [0.13, 0.27], fur: 0.5, rosette: 0, stripes: 1, size: 4 },
+  giraffe: { label: 'Giraffe', base: [0.9, 0.045, 92], belly: [0.95, 0.03, 92], rim: [0.5, 0.115, 52], core: [0.42, 0.1, 46], scat: [0.6, 0.12, 50], rough: 0.6, gloss: 0.5, fuzz: 0.5, relief: 0.6, cut: [0.026, 0.5], fur: 0.5, rosette: 0, stripes: 0, size: 7 },
+  puffer: { label: 'Pufferfish', base: [0.88, 0.075, 96], belly: [0.95, 0.035, 96], rim: [0.22, 0.04, 62], core: [0.17, 0.03, 55], scat: [0.7, 0.12, 62], rough: 0.2, gloss: 1.2, fuzz: 0.15, relief: 2, cut: [0.13, 0.25], fur: 0, rosette: 0, stripes: 0.55, size: 3.5 },
+  reef: { label: 'Reef', base: [0.86, 0.165, 102], belly: [0.92, 0.11, 104], rim: [0.3, 0.13, 262], core: [0.6, 0.17, 240], scat: [0.7, 0.16, 75], rough: 0.26, gloss: 1, fuzz: 0.2, relief: 3.2, cut: [0.13, 0.25], fur: 0, rosette: 0, stripes: 0, size: 4 },
 };
 const COAT_IDS = Object.keys(COATS);
 // The swatch dot splits skin and pigment corner to corner.
 const swatch: (c: Coat) => string = c => `linear-gradient(135deg, ${css(c.base)} 50%, ${css(c.rim)} 50%)`;
 
 /* ---------- bar ---------- */
-let coat = 'amber', stripes = 0, growth = 1, cell = 4;
+let coat = 'leopard', stripes = 0, growth = 1, cell = 6.5;
 // The handlers bind once the GL state exists.
 const act: { coat(): void; stripes(): void; shuffle(): void; clear(): void; reset(): void; size(v: number): void; redraw(): void; target(): void } = { coat() {}, stripes() {}, shuffle() {}, clear() {}, reset() {}, size() {}, redraw() {}, target() {} };
 const ui = initPage({ id: 'turing', bar: {
@@ -53,10 +55,10 @@ const ui = initPage({ id: 'turing', bar: {
     { verb: 'clear', key: 'C', onPress: () => act.clear() },
   ],
   settings: [
-    { type: 'choice', id: 'coat', label: 'Coat', value: 'amber', display: 'stepper', persist: true,
+    { type: 'choice', id: 'coat', label: 'Coat', value: 'leopard', display: 'stepper', persist: true,
       options: COAT_IDS.map(id => ({ value: id, label: COATS[id].label, dot: swatch(COATS[id]) })),
       onPick: v => { coat = v; act.coat(); } },
-    { type: 'slider', id: 'size', label: 'Pattern size', min: 2.5, max: 6, step: 0.1, value: 4, persist: true, onInput: v => act.size(v) },
+    { type: 'slider', id: 'size', label: 'Pattern size', min: 2.5, max: 10, step: 0.1, value: 6.5, persist: true, onInput: v => act.size(v) },
     { type: 'slider', id: 'growth', label: 'Growth', min: 0.3, max: 1.6, step: 0.05, value: 1, persist: true, onInput: v => { growth = v; } },
   ],
   dev: [
@@ -69,13 +71,20 @@ const ui = initPage({ id: 'turing', bar: {
   ],
   reset: () => act.reset(),
   quality: true,
-  keys: [['drag', 'brush pigment'], ['click', 'add a seed'], ['right-drag', 'wash the skin'], ['1-4', 'change the coat']],
+  keys: [['drag', 'brush pigment'], ['click', 'add a seed'], ['right-drag', 'wash the skin'], ['1-5', 'change the coat']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['drag', 'Brush pigment'], ['click', 'Add a seed'], ['right-drag', 'Wash the skin'], ['two-finger drag', 'Wash the skin'],
-    ['move', 'Move the lamp'], ['1 2 3 4', 'Change the coat'], ['S', 'Shuffle the skin'], ['C', 'Clear the skin']],
+    ['move', 'Move the lamp'], ['1 2 3 4 5', 'Change the coat'], ['S', 'Shuffle the skin'], ['C', 'Clear the skin']],
 } });
-coat = ui.setting('coat')?.value as string ?? 'amber';
-cell = ui.setting('size')?.value as number ?? 4;
+// Old saves hold coats that no longer exist.
+const OLD_COATS: Record<string, string> = { amber: 'leopard', chalk: 'zebra', ember: 'leopard' };
+coat = ui.setting('coat')?.value as string ?? 'leopard';
+coat = OLD_COATS[coat] ?? coat;
+if (!COATS[coat]) coat = 'leopard';
+ui.setting('coat')?.set(coat);
+cell = ui.setting('size')?.value as number ?? 6.5;
+stripes = COATS[coat].stripes;
+ui.slider!.set(stripes);
 growth = ui.setting('growth')?.value as number ?? 1;
 const knob: (id: 'relief' | 'gloss' | 'calm') => number = id => ui.setting(id)?.value as number ?? 1;
 
@@ -219,8 +228,8 @@ void main() {
   vec4 ax = texelFetch(uA, p, 0);
   vec2 g = ax.gb * 2.0 - 1.0;
   float an = -0.3 * uP.z * (g.x * ((e.x + w.x) - (n.x + s.x)) + 0.5 * g.y * (ne.x + sw.x - nw.x - se.x));
-  // The body map nudges the feed, so spots vary in density.
-  float F = uP.x + (ax.a - 0.5) * 0.004;
+  // The body map nudges the feed, so spots vary in size and spacing.
+  float F = uP.x + (ax.a - 0.5) * 0.007;
   float v = c.y, r = (1.0 - c.x) * v * v;
   vec2 d = vec2(lap.x + an + r - F * c.x, 0.5 * lap.y + r - (F + uP.y) * v);
   o = enc(clamp(c + uP.w * d, 0.0, 1.0));
@@ -289,7 +298,9 @@ out vec4 o;
 void main() {
   vec2 x = (gl_FragCoord.xy - 0.5 * vec2(uN)) * uCell / 600.0;
   float a = uFlow.z + 0.55 * sin(x.x * 2.3 + x.y * 0.9 + uFlow.x) + 0.35 * sin(x.y * 3.1 - x.x * 1.7 + uFlow.y);
-  float body = 0.5 + 0.3 * sin(x.x * 3.7 - x.y * 2.2 + uFlow.y * 1.7) + 0.2 * sin(x.y * 4.9 + x.x * 1.3 + uFlow.x * 2.3);
+  // The body waves run fast enough to change spots within one screen.
+  vec2 y = x * 1.6;
+  float body = 0.5 + 0.3 * sin(y.x * 3.7 - y.y * 2.2 + uFlow.y * 1.7) + 0.2 * sin(y.y * 4.9 + y.x * 1.3 + uFlow.x * 2.3);
   o = vec4(0.0, vec2(cos(2.0 * a), sin(2.0 * a)) * 0.5 + 0.5, body);
 }`;
 
@@ -415,6 +426,8 @@ void main() {
   // Noise on the cut keeps the pigment edge organic.
   // Fur makes the edge hairy.
   float gr = (vnoise(pc * 0.5) - 0.5) * 0.024 + (vnoise(pc * 0.12 + 7.3) - 0.5) * 0.03 + fur * (hair - 0.5) * 0.06;
+  // A low cut sits in the faint halo, so the noise shrinks with it.
+  gr *= clamp(uCut.x / 0.1, 0.12, 1.0);
   float aa = 0.7 * length(gv) / uPx.x + 0.003;
   float rim = smoothstep(uCut.x - aa, uCut.x + aa, v + gr);
   float core = smoothstep(uCut.y - aa, uCut.y + aa, v + 0.6 * gr);
@@ -423,7 +436,7 @@ void main() {
   vec3 skin = mix(uBase, uBelly, 0.8 * belly);
   skin *= (0.88 + 0.24 * vnoise(pc * 0.011 + 3.1)) * (0.96 + 0.08 * vnoise(pc * 0.7));
   // Rosettes: gaps break the dark rim into arcs around a darker centre.
-  float gap = uFur.y * smoothstep(0.45, 0.6, vnoise(pc * 0.06 + 11.0));
+  float gap = uFur.y * smoothstep(0.42, 0.56, vnoise(pc * 0.045 + 11.0) * 0.7 + 0.3 * vnoise(pc * 0.13 + 4.0));
   vec3 alb = mix(mix(skin, mix(uRim, uCore, gap), rim), uCore, core);
   // Pigment bleeds a little past its edge.
   // The skin dips beside each dome.
@@ -1030,11 +1043,11 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('pointerup', () => { if (!raf) kit.rest(() => !raf && !ptr); });
 
 /* ---------- keys ---------- */
-// Keys 1 to 4 pick a coat, with the shell's key rules.
+// Keys 1 to 5 pick a coat, with the shell's key rules.
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return;
   if ((e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
-  const id = COAT_IDS['1234'.indexOf(e.key)];
+  const id = COAT_IDS['12345'.indexOf(e.key)];
   if (!e.key || !id) return;
   e.preventDefault();
   ui.setting('coat')?.set(id);
@@ -1069,7 +1082,17 @@ function opening() {
   simStep(reduced() ? 3600 : 600);
 }
 act.stripes = () => simWake();
-act.coat = () => { fadeTo(coat); coatSound(); };
+// A pick moves the slider and the size to the coat's own place.
+act.coat = () => {
+  fadeTo(coat);
+  coatSound();
+  const c = COATS[coat];
+  stripes = c.stripes;
+  ui.slider!.set(stripes);
+  ui.setting('size')?.set(c.size);
+  act.size(c.size);
+  simWake();
+};
 act.size = v => { cell = v; if (regrid()) { simWake(); draw(); } };
 act.redraw = () => { if (ready) wake(); };
 act.clear = () => {
@@ -1104,11 +1127,13 @@ act.shuffle = () => {
   simWake();
 };
 act.reset = () => {
-  coat = 'amber';
+  coat = 'leopard';
   ui.setting('coat')?.set(coat);
   fadeTo(coat);
   stripes = 0;
   ui.slider!.set(0);
+  ui.setting('size')?.set(COATS.leopard.size);
+  act.size(COATS.leopard.size);
   flow.splice(0, 3, 0.4, 1.1, Math.PI / 2);
   segs.length = 0;
   opening();

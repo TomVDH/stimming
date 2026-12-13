@@ -1,4 +1,4 @@
-# Turing skin (`turing/`)
+# Animal coats (`turing/`)
 
 <!-- gen:identity -->
 | | |
@@ -17,7 +17,7 @@
 ## Idea
 
 A patch of living skin carries a coat that a reaction grows. A brush stroke adds pigment; the pattern spreads from the stroke until the skin is full, then settles.
-The Stripes slider walks one reaction from leopard spots through mazes to zebra stripes, so the whole coat changes under the hand. Idea 166 of the pool.
+Five real coats: leopard, zebra, giraffe, pufferfish and reef. The Stripes slider walks one reaction from spots through mazes to stripes, so the whole coat changes under the hand. Each coat sets its own Stripes value and Pattern size when picked; the hand can move both afterwards. The about card explains Turing's 1952 idea and how real animals get spots and stripes. Idea 166 of the pool. The toy was called Turing skin.
 
 ## Controls
 
@@ -29,9 +29,9 @@ Bar: v3 (`turing/src/main.ts:48`).
 | Top left (choice) | None |
 | Bottom left (actions) | `Shuffle` (S), `Clear` (C) |
 | Bottom right (slider) | `Stripes`, 0 to 1, default 0: the walk from spots to stripes |
-| Key strip | drag brush pigment; click add a seed; right-drag wash the skin; 1-4 change the coat |
-| How to play | Eight rows: drag, click, right-drag, two-finger drag, move (the lamp), 1 to 4, S, C |
-| Settings | `Coat` (stepper: Amber, Chalk, Reef, Ember; persists), `Pattern size` (2.5 to 6 CSS px a cell, 4; persists), `Growth` (0.3 to 1.6, 1; persists), Quality; Reset in the footer |
+| Key strip | drag brush pigment; click add a seed; right-drag wash the skin; 1-5 change the coat |
+| How to play | Eight rows: drag, click, right-drag, two-finger drag, move (the lamp), 1 to 5, S, C |
+| Settings | `Coat` (stepper: Leopard, Zebra, Giraffe, Pufferfish, Reef; default Leopard; persists), `Pattern size` (2.5 to 10 CSS px a cell, 6.5; persists), `Growth` (0.3 to 1.6, 1; persists), Quality; Reset in the footer |
 | Dev (`?dev`) | `Relief` (0 to 2.5, 1), `Gloss` (0 to 2.5, 1), `Calm` (settle threshold, log10, -5.4), `Target` (Auto, Half, Byte) |
 <!-- /gen:bar -->
 
@@ -43,7 +43,7 @@ The coat choice sits in Settings, not top left. With a top-left choice, phones m
 | Drag | Brushes pigment along the stroke; a grow stroke also combs the grain, so stripes follow it |
 | Right-drag, two-finger drag | Washes the skin bare; the coat heals back in from the edges |
 | Mouse move | Carries the lamp; the sheen follows the pointer |
-| Keys | 1 to 4 pick a coat; S shuffles; C clears |
+| Keys | 1 to 5 pick a coat; S shuffles; C clears |
 
 ## Renderer and libraries
 
@@ -118,7 +118,7 @@ The Dev `Target` row forces Half or Byte to test the fallbacks.
 
 Kill rate k is 0.062 throughout. Du = 1, Dv = 0.5, dt = 1.
 The grain pull lowers the feed's diffusion along the grain and raises it across, so stripes run along the grain.
-A body map in the aux alpha moves F by up to 0.002, so spots run denser in some places.
+A body map in the aux alpha moves F by up to 0.0035, so spots change in size and spacing across the skin.
 The sim trails the slider by at most 1/2400 of the walk a step (`WALK_STEPS`): a jump from the maze end to spots kills the coat.
 F = 0.031 at the spot end let stripes walked to spots die later; 0.033 keeps them (CPU tests, 2026-11-15).
 
@@ -134,12 +134,15 @@ Every grow line combs the grain along itself (aux G, B); beads do not. Every str
 
 ### Coats
 
-| Coat | Skin | Pigment | Surface |
-|---|---|---|---|
-| Amber | Tawny gold, cream belly | Black rim broken into rosette arcs, brown core | Fur, satin |
-| Chalk | Off-white | Solid black | Fur, satin |
-| Reef | Lemon | Navy rim, bright blue core | Glossy, raised |
-| Ember | Black plum | Orange rim, yellow core | Wet gloss, raised |
+| Coat | Skin | Pigment | Surface | Stripes, size |
+|---|---|---|---|---|
+| Leopard | Golden tawny, pale belly | Black rim broken into rosette arcs, darker tawny core | Fur, satin | 0, 6.5 |
+| Zebra | Off-white | Near-black stripes | Short fur, satin | 1, 4 |
+| Giraffe | Cream | Liver-brown patches: a very low cut (0.026) reaches into each spot's halo, so only thin cream lines stay between spots; the edge noise shrinks with the cut | Short fur | 0, 7 |
+| Pufferfish | Pale yellow-cream | Dark brown-black maze lines | Wet gloss, some relief, no fur | 0.55, 3.5 |
+| Reef | Lemon | Navy rim, bright blue core | Glossy, raised | 0, 4 |
+
+Picking a coat moves the Stripes slider and Pattern size to its own place. Old saved coats map on load: amber to leopard, chalk to zebra, ember to leopard.
 
 The grain has no head or tail, so every fur term is even in its direction. An odd term showed a seam where `atan` wraps.
 
