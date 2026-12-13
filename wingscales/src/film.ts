@@ -3,7 +3,7 @@
 // The result bakes into a small table: view angle by gap index.
 
 // Chitin shelf and gap, in nm, from Morpho cross-sections.
-export const SHELF = { n: 1.56, d: 70, gap: 145, count: 8, fill: 0.55 };
+export const SHELF = { n: 1.56, d: 70, gap: 147, count: 8, fill: 0.55 };
 // Table size: columns for cos of the angle, rows for the gap index.
 export const LUT_W = 64, LUT_H = 32;
 // The gap index runs from air to past ethanol.
