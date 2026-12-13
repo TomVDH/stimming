@@ -71,6 +71,14 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 const canvas = renderer.domElement;
 stage.prepend(canvas);
+// No preventDefault, so the browser never restores the context.
+canvas.addEventListener('webglcontextlost', () => {
+  lost = true;
+  cancelAnimationFrame(raf); raf = 0;
+  stopAll();
+  const fail = stage.querySelector<HTMLElement>('.fail');
+  if (fail) { fail.textContent = 'The graphics card stopped this toy. Reload the page to try again.'; fail.hidden = false; }
+});
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, 1, 1, 20000);
@@ -80,6 +88,10 @@ const LIGHT = 1;
 const SHORE_Z = -1500;
 // The performance ladder's rung; slow frames raise it, never lower it.
 let rung = 0;
+// The toy starts small and grows after clean frames.
+const GROW = [{ budget: 0.45e6, maxDpr: 1 }, { budget: 1.0e6, maxDpr: 1.25 }, { budget: 1.6e6, maxDpr: 1.5 }];
+let grow = 0;
+let lost = false;
 /* ---------- look knobs ---------- */
 // Every tunable look value; the dev panel (?dev) edits them live.
 // Each row: key, label, default, min, max, step.
@@ -2867,12 +2879,12 @@ function resize() {
   const r = stage.getBoundingClientRect();
   const w = Math.max(1, r.width), h = Math.max(1, r.height);
   // Rung 1 of the ladder drops the pixel ratio; rung 2 shrinks the mirror.
-  size = { w, h, dpr: pixelRatio(w, h, { maxDpr: 1.5, budget: 1.6e6, low: rung >= 1 }) };
+  size = { w, h, dpr: pixelRatio(w, h, { maxDpr: GROW[grow].maxDpr, budget: GROW[grow].budget, low: rung >= 1 }) };
   renderer.setPixelRatio(size.dpr);
   renderer.setSize(w, h, false);
   composer.setSize(w, h);
   // The mirror runs at full size on High, 0.6 on Standard.
-  const m = rung >= 2 ? 0.4 : quality() === 'high' ? 1 : 0.6;
+  const m = rung >= 2 ? 0.4 : grow < GROW.length - 1 ? 0.6 : quality() === 'high' ? 1 : 0.6;
   mirrorRT.setSize(Math.max(1, Math.round(w * size.dpr * m)), Math.max(1, Math.round(h * size.dpr * m)));
   grade.uniforms.uRes.value.set(w * size.dpr, h * size.dpr);
   starMat.uniforms.uRes.value.set(w * size.dpr, h * size.dpr);
@@ -2884,7 +2896,7 @@ function resize() {
 // A page that loads hidden may get no visibility event before input.
 let visible = !document.hidden;
 function draw() {
-  if (!visible) return;
+  if (!visible || lost) return;
   renderMirror();
   placeOrbs(orbPass, orbList());
   placeFlares(flarePass);
@@ -2898,6 +2910,7 @@ let raf = 0, lastT = 0, lastDraw = 0, lastInput = performance.now(), pace = redu
 const busy = () => !!press || simT < lastDeath || simT < smokeEnd || lights.length > 0 || !!shower || !!bolt || !!show || simT - kickAt < 0.6;
 function tick(now: number) {
   raf = 0;
+  if (lost) return;
   if (!visible || document.hidden) { lastT = 0; return; }
   // Closed-form stars allow long steps; slow frames do not slow the show.
   const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0;
@@ -2938,6 +2951,7 @@ function tick(now: number) {
   }
 }
 function wake() {
+  if (lost) return;
   lastInput = performance.now();
   if (!raf && visible && !document.hidden) raf = requestAnimationFrame(tick);
 }
@@ -2951,7 +2965,9 @@ function watch(now: number, lively: boolean) {
   if (now - watchFrom < 4000) return;
   watchN++; watchSum += gap;
   if (watchN < 2 || now - watchFrom < 6000) return;
-  if (watchSum / watchN > (lively ? 1000 / 38 : 1000 / 22) && rung < 2) { rung++; resize(); }
+  const avg = watchSum / watchN;
+  if (avg > (lively ? 1000 / 38 : 1000 / 22) && rung < 2) { rung++; resize(); }
+  else if (avg < 1000 / 50 && rung === 0 && grow < GROW.length - 1) { grow++; resize(); }
   watchFrom = now - 4000; watchN = watchSum = 0;
 }
 whenVisible(stage, vis => {

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-13T20:16:10Z
+updated_at: 2026-12-13T20:23:27Z
 parent: stimming-e74b
 ---
 
@@ -17,6 +17,8 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 ## Fixes
 - [x] Remove the sky monster (Tom, 2026-12-13: 'no sky tear'): tear, red void and eye gone; the 6 s hold keeps its big burst and orange meteor shower
 - [x] Shape fireworks rare in the full show: the zany act is now a colour act of classics; one show in three gets one shape shell
+
+- [x] GPU safety (Tom, 2026-12-13): start at 0.45 MP, grow after clean frames up to 1.6 MP, a lost context stops the toy with a note and never retries (checked in headless Edge)
 
 ## Fidelity
 - [ ] Gentle pass on barges and water (check shared water first)
