@@ -192,7 +192,11 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv #verdict button { height: 56px; padding: 0 22px; font-size: 15px; }
 .inv .tierGrp { display: flex; align-items: center; gap: 14px; }
 .inv .reviewFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; }
-.inv .reviewFoot .primary { height: 52px; padding: 0 26px; font-size: 15px; }
+/* The one main action: filled, like the held tab. */
+.inv .reviewFoot .primary { height: 52px; padding: 0 26px; font-size: 15px; background: var(--fg); color: var(--bg); }
+.inv .reviewFoot .primary::before { display: none; }
+.inv .reviewFoot .primary:hover { background: color-mix(in oklch, var(--fg) 82%, var(--bg)); }
+.inv .reviewFoot .primary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .inv .moreChecks { border-top: 1px solid var(--line); }
 .inv .moreChecks > .triageBar { border-top: 0; padding: 4px 0 20px; }
 /* More views: a small menu in the header. */
@@ -201,7 +205,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 /* The stage leaves room for the verdict on one screen. */
 .inv:not(.splitLayout) .reviewDock:not(.pinned) .stageWell[data-ratio="desktop"] { max-height: 52vh; width: min(100%, 52vh * 16 / 9); margin-inline: auto; }
 .inv .fbMenu > summary::-webkit-details-marker { display: none; }
-.inv .fbMenuBody { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; display: grid; gap: 2px; min-width: 190px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); box-shadow: 0 12px 32px oklch(0 0 0 / 0.4); }
+.inv .fbMenuBody { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; display: grid; gap: 2px; min-width: 190px; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-pop); background: var(--bg); box-shadow: 0 12px 32px oklch(0 0 0 / 0.4); }
 .inv .fbMenuBody .grp { display: flex; }
 .inv .seg { display: flex; flex-wrap: wrap; gap: 0; }
 .inv .secTools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
