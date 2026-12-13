@@ -15,7 +15,7 @@ const fail = stage.querySelector('.fail') as HTMLElement;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const DEG = Math.PI / 180;
 // The eye: 3.2 m out, 50 degrees from straight down.
-const CAM_D = 3.2, PITCH = 50 * DEG;
+const EYE = 1.7, PITCH = 64 * DEG;
 // Radians of view tilt for each pixel of drag.
 const DRAG_K = 0.0025;
 // Ice under the snow, in metres.
@@ -38,11 +38,11 @@ function setCold(on: boolean) { cold = on; poke(); }
 function newWinter() { season = 0; save('season', 0); cracks.length = 0; poke(); }
 
 /* ---------- cracks ---------- */
-// A crack runs both ways from its start, in four kinked legs each way.
+// A crack runs both ways from its start, in six kinked legs each way.
 interface Crack { x: number; y: number; arms: [number, number][][]; len: number; depth: number; seed: number; born: number }
 const cracks: Crack[] = [];
-// Six cracks at most; a new one replaces the oldest.
-const MAXCRACK = 6, LEGS = 4;
+// Four cracks at most; a new one replaces the oldest.
+const MAXCRACK = 4, LEGS = 6;
 // The crack front runs at 14 m/s: fast, but the eye can follow it.
 const RUN = 14;
 let clock = 0;
@@ -52,7 +52,7 @@ function addCrack(x: number, y: number, k = 1) {
     let a = a0 + (side < 0 ? Math.PI : 0), px = x, py = y;
     const pts: [number, number][] = [[px, py]];
     for (let i = 0; i < LEGS; i++) {
-      a += (Math.random() - 0.5) * 0.6;
+      a += (Math.random() - 0.5) * 0.9;
       px += Math.cos(a) * len / LEGS; py += Math.sin(a) * len / LEGS;
       pts.push([px, py]);
     }
@@ -108,16 +108,16 @@ let cssW = 1, cssH = 1, raf = 0, timer = 0, last = 0, visible = true, started = 
 const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
 
 function camera() {
-  const p = clamp(PITCH + tilt.x, 25 * DEG, 68 * DEG), yaw = tilt.y;
-  const pos: Vec3 = [CAM_D * Math.sin(p) * Math.sin(yaw), -CAM_D * Math.sin(p) * Math.cos(yaw), CAM_D * Math.cos(p)];
-  const f: Vec3 = [-pos[0] / CAM_D, -pos[1] / CAM_D, -pos[2] / CAM_D];
-  const r: Vec3 = [Math.cos(yaw), Math.sin(yaw), 0];
+  const p = clamp(PITCH + tilt.x, 40 * DEG, 80 * DEG), yaw = tilt.y;
+  const pos: Vec3 = [0, 0, EYE];
+  const f: Vec3 = [Math.sin(p) * Math.sin(yaw), Math.sin(p) * Math.cos(yaw), -Math.cos(p)];
+  const r: Vec3 = [Math.cos(yaw), -Math.sin(yaw), 0];
   const u: Vec3 = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
   return { pos, f, r, u };
 }
 
 // A tall stage widens the view, so the slab still fills it.
-const tanH = () => Math.tan((cssW / cssH < 1 ? 34 : 26) * DEG);
+const tanH = () => Math.tan((cssW / cssH < 1 ? 36 : 28) * DEG);
 // The point on the ice under a stage point, or null above the horizon.
 function icePoint(x: number, y: number): [number, number] | null {
   const c = camera(), asp = cssW / cssH, th = tanH();
@@ -145,14 +145,15 @@ function draw() {
   // A tall stage widens the view, so the slab still fills it.
   gl.uniform1f(p.u.uTanH, tanH());
   gl.uniform1f(p.u.uAsp, asp);
+  gl.uniform1f(p.u.uPix, 2 * tanH() / Math.max(1, canvas.height));
   gl.uniform1f(p.u.uThick, THICK);
   gl.uniform1f(p.u.uIce, iceNow());
   const ns = segments();
   gl.uniform1i(p.u.uNSeg, ns);
   if (ns) { gl.uniform4fv(p.u.uSeg, segA, 0, ns * 4); gl.uniform4fv(p.u.uSegI, segI, 0, ns * 4); }
   gl.uniform1f(p.u.uFrame, frameNo % 64);
-  // The sun sits low ahead and to the right, just over the far shore.
-  const sa = 30 * DEG, se = 4 * DEG;
+  // A winter afternoon sun, low ahead and to the right.
+  const sa = 35 * DEG, se = 14 * DEG;
   gl.uniform3f(p.u.uSun, Math.sin(sa) * Math.cos(se), Math.cos(sa) * Math.cos(se), Math.sin(se));
   tri(gl, null, vao);
   frameNo++;
@@ -231,8 +232,8 @@ stage.addEventListener('pointermove', e => {
   const dx = e.clientX - pointer.x0, dy = e.clientY - pointer.y0;
   if (!pointer.drag && !cold && Math.hypot(dx, dy) > 8) { pointer.drag = true; clearTimeout(pointer.hold); pointer.x0 = e.clientX; pointer.y0 = e.clientY; return; }
   if (!pointer.drag) return;
-  tilt.tx = clamp(pointer.tx0 - dy * DRAG_K, -25 * DEG, 18 * DEG);
-  tilt.ty = clamp(pointer.ty0 - dx * DRAG_K, -40 * DEG, 40 * DEG);
+  tilt.tx = clamp(pointer.tx0 + dy * DRAG_K, -24 * DEG, 16 * DEG);
+  tilt.ty = clamp(pointer.ty0 + dx * DRAG_K, -40 * DEG, 40 * DEG);
   poke();
 });
 function endPointer(e: Event) {

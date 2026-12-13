@@ -19,7 +19,10 @@ New toy: it starts in the Lab. Guide: docs/guides/new-toy.md.
 - [x] Step 2: the winter grows the stacks
 - [x] Tom looks at step 2 (go, 2026-12-13)
 - [x] Step 3: tap cracks and booms; the held cold cracks by itself
-- [ ] Tom looks at step 3 and hears the sound
+- [x] Tom: "pretty badly made" (2026-12-13)
+- [x] Look redo from the Abraham Lake photo: standing eye, lobed bubbles soft with depth, specks, deep sheets, straight old cracks, hard snow, far shore
+- [ ] Tom looks at the redo. Stopped here on Tom's stop order, 2026-12-13. Weak: far rows, near bubbles crumpled, thin shore, ice too grey
+- [ ] Tom hears the sound
 - [x] Scaffold commit: toys.json, toy doc, annex
 - [ ] Tom reviews
 

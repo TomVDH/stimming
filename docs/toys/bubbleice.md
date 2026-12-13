@@ -30,8 +30,9 @@ A hold makes the night colder and the ice grows fast. A tap cracks the ice with 
 
 Tom, 2026-12-13: a slanted view from above; one winter builds the stacks; no methane flame yet.
 
-- Black-teal clear ice, very dark water, a low dusk sun, wind-packed snow in streaks.
-- Discs are flat white coins with a bright rim. Cracks are sharp white lines with a faint streaky sheet.
+- Look redo after Tom's "pretty badly made" (2026-12-13): built from the Abraham Lake photo. A standing eye, low across the ice; a far shore.
+- Shallow bubbles are crisp white lobed coins; deep ones blur into pale halos. Fine specks; deep pale sheets.
+- Old cracks are straight Voronoi edges. Snow lies in hard-edged patches. Tap cracks are white lines with a faint sheet.
 - References: Abraham Lake bubble ice photos (Wikimedia Commons, Joli Rumi, CC BY-SA 4.0), look only. NASA Earthdata "Leaking lakes" for the bubble types.
 
 ## Controls
