@@ -180,8 +180,8 @@ const FOILS = {
     bg: [[0.6, 0.11, 248], [0.8, 0.06, 235], [0.12, 0.02, 85]],
     room: { sky: [[0.8, 0.08, 245], [0.75, 0.04, 240], [0.4, 0.03, 140]], strips: [[0.95, 0.02, 90], [0.9, 0.02, 240]], bulbC: 0.1 } },
   // Water is a clear balloon of water that bends the room and ripples.
-  water: { col: [0.97, 0.02, 210], rough: 0.04, metal: 0, pleat: 0.1, water: true, seam: false, trans: 1, ior: 1.33, thick: 0.25, att: [0.62, 0.13, 205], attD: 0.22, coat: 1, coatRough: 0.05, glow: [0.8, 0.1, 210], glowK: 0.6, pitch: 0.85,
-    bg: [[0.78, 0.07, 210], [0.6, 0.08, 218], [0.16, 0.03, 90]],
+  water: { col: [0.97, 0.02, 210], rough: 0.04, metal: 0, pleat: 0.1, water: true, seam: false, trans: 1, ior: 1.33, thick: 0.35, att: [0.86, 0.07, 200], attD: 1.4, coat: 1, coatRough: 0.03, glow: [0.8, 0.1, 210], glowK: 0.6, pitch: 0.85,
+    bg: [[0.36, 0.09, 240], [0.22, 0.07, 250], [0.5, 0.09, 215]],
     room: { sky: [[0.85, 0.05, 220], [0.6, 0.06, 210], [0.3, 0.05, 220]], strips: [[0.97, 0.01, 90], [0.95, 0.02, 220]], bulbC: 0.2 } },
   // Lava is dark cooled crust over slowly flowing molten cracks.
   lava: { col: [0.3, 0.01, 40], rough: 0.85, metal: 0, envI: 0.35, pleat: 0.3, lava: true, glowK: 2.5, glow: [0.7, 0.19, 45], pitch: 0.75,
@@ -1134,6 +1134,25 @@ function foilCompile(shader) {
   // A faint hot rim keeps the letter's outline readable on the dark.
   float rim = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
   totalEmissiveRadiance += vec3(0.9, 0.18, 0.02) * pow(rim, 3.0) * 0.5;
+}
+#endif
+#ifdef WATER
+{
+  // Caustic lines wander through the water.
+  vec2 cp = vObj.xy * 8.0;
+  float ca = fNoise(cp + vec2(uTime * 0.35, uTime * 0.2));
+  float cb = fNoise(cp * 1.13 + 5.2 - vec2(uTime * 0.25, -uTime * 0.3));
+  float caus = pow(1.0 - abs(ca - cb), 10.0);
+  // Small bubbles rise slowly inside.
+  vec2 bp = vObj.xy * 7.0 - vec2(0.0, uTime * 0.18);
+  vec2 bc = floor(bp), bf = fract(bp);
+  float bh = fract(sin(dot(bc, vec2(41.3, 289.1))) * 43758.5);
+  vec2 bo = vec2(fract(bh * 13.7), fract(bh * 71.3)) * 0.6 + 0.2;
+  float br = 0.05 + 0.07 * fract(bh * 5.1);
+  float bd = length(bf - bo);
+  float ring = step(0.72, bh) * (smoothstep(br, br * 0.7, bd) - smoothstep(br * 0.7, br * 0.45, bd));
+  float cface = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  totalEmissiveRadiance += vec3(0.75, 0.95, 1.0) * (caus * 0.4 * cface + ring * 0.9);
 }
 #endif
 #ifdef GLITTER
