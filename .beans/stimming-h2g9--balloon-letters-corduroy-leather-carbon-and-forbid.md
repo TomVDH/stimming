@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-13T23:10:16Z
-updated_at: 2026-12-13T23:26:11Z
+updated_at: 2026-12-13T23:28:56Z
 parent: stimming-5q2k
 ---
 
@@ -15,7 +15,7 @@ Tom (2026-12-13): we'd like corduroy as well as leather and carbon, and of cours
 - [x] Leather
 - [x] Carbon fibre
 - [x] Creepy: Skin (pores, fine hairs, faint veins, slow breath)
-- [ ] Creepy: Eyeball (wet sclera, red veins, iris follows the pointer)
+- [x] Creepy: Eyeball (wet sclera, red veins, iris follows the pointer)
 - [ ] Creepy: Slime (wet translucent green, drips, trapped bubbles)
 - [ ] Creepy: Scales (iridescent reptile scales that flex)
 - [ ] Creepy: Bruise (purple to yellow mottling that spreads where poked)
