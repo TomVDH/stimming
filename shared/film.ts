@@ -20,6 +20,25 @@ export type FilmLook = {
 /** Star Chart's Cinema values, which Planetarium ships. */
 export const FILM: Readonly<FilmLook> = { fps: 30, blend: 0.15, shutter: 0.55 };
 
+/** The film finish: Star Chart's final pass, as Planetarium ports it (stimming-flmf). */
+export const FINISH = {
+  /** Film grain: Star Chart's 0.018, times 0.9 in its final pass. */
+  grain: 0.018 * 0.9,
+  /** A new frame of grain this many times a second. */
+  grainFps: 24,
+  /** Colour split: 0.0025 of the frame per half frame; blue goes 1.4 times as far as red. */
+  split: 0.0025,
+  /** Halation: its tint and strength. */
+  halTint: [1, 0.42, 0.12] as const,
+  hal: 0.45,
+  /** Lens dirt: film 0.35, times 0.35 in the final pass. */
+  dirt: 0.35 * 0.35,
+  /** The light on the glass falls over this share of the frame height from the source. */
+  dirtFall: 0.12,
+  /** Highlight roll-off toward a warm white. */
+  roll: 0.35,
+} as const;
+
 /** Blur taps along each pixel's move. */
 export const FILM_TAPS = 12;
 
