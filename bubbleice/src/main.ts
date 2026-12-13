@@ -97,7 +97,8 @@ sound.onChange(on => { if (!on) snd.hide(); });
 const canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
-const D = detail({ maxDpr: 2, budget: 2.4e6, steps: 1, onChange: () => resize(true) });
+// GPU safety (Tom, 2026-12-13): start at 0.45 MP and pixel ratio 1.
+const D = detail({ maxDpr: 1, budget: 0.45e6, steps: 1, onChange: () => resize(true) });
 
 let gl: WebGL2RenderingContext | null = null;
 let P: { ice: ReturnType<typeof program> } | null = null;
@@ -266,7 +267,8 @@ async function setup() {
 }
 onContextLoss(canvas, {
   lost: () => { halt(); gl = null; P = null; },
-  restored: async () => { await setup(); resize(true); },
+  // A lost context never retries by itself: the page shows its fail line.
+  restored: () => fail.removeAttribute('hidden'),
   failed: () => fail.removeAttribute('hidden'),
 });
 

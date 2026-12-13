@@ -122,7 +122,7 @@ Local copy: the crack voice in `src/sound.ts` comes from `icebreach/sound.js`.
 
 | | |
 |---|---|
-| Pixel ratio | `detail()`, cap 2, budget 2.4 Mpx |
+| Pixel ratio | `detail()`, cap 1, budget 0.45 Mpx (GPU safety, Tom, 2026-12-13); a lost context shows the fail line, no retry |
 | Slow-frame step | `detail()`, one rung |
 | Idle | The loop stops after 60 s with no input, or when the winter ends |
 | Reduced motion | The ice grows only under the cold |
