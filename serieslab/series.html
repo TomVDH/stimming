@@ -50,27 +50,28 @@ main.sp { position: relative; z-index: 7; max-width: 1240px; margin: 0 auto; pad
 .grp { margin-top: clamp(40px, 6vw, 72px); }
 .grp + .grp { margin-top: clamp(36px, 5vw, 60px); }
 
-/* A rubric: the menu's Wave divider (.sm-rubric, shared/menu/dial.css). */
+/* A rubric: an index, a name, a note, and a straight rule to the edge. */
 .rubric {
-  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 4Q6 -1 12 4T24 4' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E");
-  display: flex; align-items: center; justify-content: center; gap: 14px;
-  margin: 0 0 6px; font: 800 clamp(17px, 2.4vw, 22px)/1 var(--sans); letter-spacing: -0.01em; color: var(--c); white-space: nowrap;
+  display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px;
+  margin: 0 0 clamp(16px, 2.4vw, 24px); padding-bottom: 10px; position: relative;
+  font: 800 clamp(17px, 2.4vw, 22px)/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg); white-space: nowrap;
 }
-.rubric::before, .rubric::after {
-  content: ""; flex: 1; min-width: 12px; height: 8px;
-  background: color-mix(in oklch, var(--c) 65%, transparent);
-  -webkit-mask: var(--wave) 0 0 / 24px 8px repeat-x; mask: var(--wave) 0 0 / 24px 8px repeat-x;
+/* --open runs 0 to 1; the rule draws from the left. */
+.rubric::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: color-mix(in oklch, var(--c) 60%, transparent);
+  transform-origin: left; transform: scaleX(var(--open, 1));
 }
-/* --open runs 0 to 1; each wave grows out from the name. */
-.rubric::before { clip-path: inset(0 0 0 calc((1 - var(--open, 1)) * 100%)); }
-.rubric::after { clip-path: inset(0 calc((1 - var(--open, 1)) * 100%) 0 0); }
+.rubric .i { color: var(--c); font-variant-numeric: tabular-nums; }
 .rubric .t { display: inline-block; }
-.note { margin: 0 0 clamp(18px, 2.6vw, 28px); text-align: center; font: 400 13px/1.4 var(--sans); color: var(--muted); }
-.elsewhere { margin: clamp(18px, 2.4vw, 26px) 0 0; text-align: center; font: 400 13px/1.4 var(--sans); color: var(--muted); }
+.rubric .note { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 400 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.rubric .n { font: 700 12px/1 var(--slab); letter-spacing: var(--track-label); color: var(--muted); font-variant-numeric: tabular-nums; }
+.elsewhere { margin: clamp(18px, 2.4vw, 26px) 0 0; font: 400 13px/1.4 var(--sans); color: var(--muted); }
 
 /* The tiles: the menu series sheet's cards (.sm-card). */
-.row { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(22px, 3.8vh, 42px) clamp(10px, 2.4vw, 34px); }
-.row > li { flex: none; width: var(--tile); position: relative; }
+/* A plain grid: equal columns from the left edge. */
+.row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr)); gap: clamp(22px, 3.8vh, 42px) clamp(10px, 2.4vw, 34px); }
+.row > li { min-width: 0; position: relative; }
 .row .toy { display: grid; justify-items: center; gap: 10px; color: oklch(0.95 0.008 275 / 0.86); text-decoration: none; text-align: center; transition: transform 140ms var(--ease, ease); }
 .row .toy:active { transform: scale(0.96); }
 .row .toy:focus-visible { outline: none; }
@@ -102,6 +103,8 @@ main.sp { position: relative; z-index: 7; max-width: 1240px; margin: 0 auto; pad
 @media (max-width: 640px) {
   .sr-hd { grid-template-columns: auto minmax(0, 1fr); row-gap: 14px; }
   .sr-tally { grid-column: 1 / -1; justify-items: start; grid-auto-flow: column; justify-content: start; gap: 16px; }
+  .rubric { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 6px; }
+  .rubric .note { grid-column: 1 / -1; grid-row: 2; white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) { .obj .ic, .row .toy, .name::before, .sr-switch a::before { transition: none; } }
 </style>
@@ -116,12 +119,12 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)');
 // One film frame at 30 fps; every cue lands on a frame.
 const F = 1 / 30;
 
-// Fields: Tom's name for the science series, 2026-12-13.
+// Science Fields: Tom's name for the science series, 2026-12-13.
 // The Dutch name, the rubrics and the members are drafts for Tom.
 // A toy listed here keeps its own series in toys.json until Tom moves it.
 const OVERRIDES = {
   science: {
-    name: 'Fields', nl: 'Velden',
+    name: 'Science Fields', nl: 'Velden',
     rubrics: [
       { name: 'Light', note: 'Dispersion, interference, caustics', ids: ['prism', 'pool', 'doubleslit', 'dichroic', 'opal'] },
       { name: 'Waves', note: 'Standing waves, signals, phase', ids: ['scope', 'chladni', 'pendulum'] },
@@ -211,8 +214,9 @@ for (const g of groups) {
   const sec = el('section', 'grp');
   if (g.name) {
     const h = el('h2', 'rubric');
-    h.append(el('span', 't', g.name));
-    sec.append(h, el('p', 'note', g.note));
+    const i = String(groups.indexOf(g) + 1).padStart(2, '0');
+    h.append(el('span', 'i', i), el('span', 't', g.name), el('span', 'note', g.note), el('span', 'n', String(g.ids.length)));
+    sec.append(h);
   } else sec.setAttribute('aria-label', s.name);
   const row = el('ul', 'row');
   g.ids.forEach(id => row.append(tile(id)));
@@ -281,9 +285,9 @@ function playIn() {
     const h = sec.querySelector('.rubric');
     if (h) {
       gsap.set(h, { '--open': 0 });
-      gsap.set(h.querySelector('.t'), { clipPath: 'inset(-0.15em 50% -0.15em 50%)' });
+      gsap.set(h.querySelector('.t'), { clipPath: 'inset(-0.15em 100% -0.15em 0%)' });
     }
-    sec.querySelectorAll('.note, .elsewhere').forEach(p => p.classList.add('shut'));
+    sec.querySelectorAll('.rubric .i, .note, .rubric .n, .elsewhere').forEach(p => p.classList.add('shut'));
     sec.querySelectorAll('.row li').forEach(li => gsap.set(li.querySelectorAll('.ic, .name, .mark-t'), { opacity: 0 }));
   });
   // The groups wait for the head to land.
@@ -305,10 +309,12 @@ function groupIn(sec) {
   const h = sec.querySelector('.rubric');
   let at = 0;
   if (h) {
-    // The name unfurls from its centre in seven frames; the waves run out after it.
-    tl.to(h.querySelector('.t'), { clipPath: 'inset(-0.15em 0% -0.15em 0%)', duration: 7 * F, ease: 'steps(7)' }, 0)
-      .to(h, { '--open': 1, duration: 9 * F, ease: 'steps(9)' }, 3 * F);
-    wipeIn(tl, sec.querySelector('.note'), 8 * F);
+    // The rule draws out; the index, name, note and count follow it.
+    tl.to(h, { '--open': 1, duration: 9 * F, ease: 'steps(9)' }, 0);
+    wipeIn(tl, h.querySelector('.i'), 1 * F);
+    tl.to(h.querySelector('.t'), { clipPath: 'inset(-0.15em 0% -0.15em 0%)', duration: 6 * F, ease: 'steps(6)' }, 2 * F);
+    wipeIn(tl, h.querySelector('.note'), 7 * F);
+    wipeIn(tl, h.querySelector('.n'), 9 * F);
     at = 10;
   }
   // The tiles deal in order, three frames apart, as the dial deals.
