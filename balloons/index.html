@@ -175,7 +175,7 @@ const FOILS = {
     room: { sky: [[0.8, 0.08, 245], [0.75, 0.04, 240], [0.4, 0.03, 140]], strips: [[0.95, 0.02, 90], [0.9, 0.02, 240]], bulbC: 0.1 } },
   // Water is a clear balloon of water that bends the room and ripples.
   water: { col: [0.97, 0.02, 210], rough: 0.04, metal: 0, pleat: 0.1, water: true, glow: [0.8, 0.1, 210], glowK: 0.6, pitch: 0.85,
-    bg: [[0.55, 0.1, 215], [0.38, 0.09, 225], [0.2, 0.05, 190]],
+    bg: [[0.78, 0.07, 210], [0.6, 0.08, 218], [0.16, 0.03, 90]],
     room: { sky: [[0.85, 0.05, 220], [0.6, 0.06, 210], [0.3, 0.05, 220]], strips: [[0.97, 0.01, 90], [0.95, 0.02, 220]], bulbC: 0.2 } },
 };
 
@@ -1117,8 +1117,8 @@ function foilMat(kind, u) {
     m.transmission = 1;
     m.ior = 1.33;
     m.thickness = 0.25;
-    m.attenuationColor.setRGB(...linear(0.75, 0.09, 200));
-    m.attenuationDistance = 0.5;
+    m.attenuationColor.setRGB(...linear(0.62, 0.13, 205));
+    m.attenuationDistance = 0.22;
     m.clearcoat = 1;
     m.clearcoatRoughness = 0.05;
   }
