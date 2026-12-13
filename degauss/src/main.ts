@@ -4,7 +4,7 @@
 import { initPage, whenVisible, fitCanvas, reduced, onReducedChange, onQuality, audioKit, stage as mark, pageReady } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { TRI_VS, program, linked, target, free, bind, tri, onContextLoss } from '../../shared/gl.js';
-import { PROG_FS, TUBE_FS } from './tube.ts';
+import { progFS, STATIC, TUBE_FS } from './tube.ts';
 mark('libs');
 playIntro({ ready: pageReady() });
 
@@ -58,8 +58,18 @@ const magData = new Float32Array(MW * MH * 4);
 let P: Awaited<ReturnType<typeof linked>> = null!, prog: ReturnType<typeof target> = null!, vao: WebGLVertexArrayObject = null!, magTex: WebGLTexture = null!;
 let W = 1, H = 1, rung = 0, dpr = 1;
 const view = { w: 1, h: 1 };
+// Linked channel programs, by channel; Static is the last.
+type Prog = Awaited<ReturnType<typeof linked>>[string];
+let progs: (Prog | undefined)[] = [];
+let gen = 0;
 async function build() {
-  P = await linked(gl, { prog: program(gl, TRI_VS, PROG_FS), tube: program(gl, TRI_VS, TUBE_FS) });
+  progs = [];
+  const g = ++gen;
+  // The set, Static and the current channel link first; the rest follow.
+  const first = await linked(gl, { tube: program(gl, TRI_VS, TUBE_FS), snow: program(gl, TRI_VS, progFS(STATIC)), ch: program(gl, TRI_VS, progFS(ch)) });
+  P = first;
+  progs[STATIC] = first.snow; progs[ch] = first.ch;
+  void linkRest(g);
   prog = target(gl, PW, PH, { format: gl.RGBA8, mips: true });
   vao = gl.createVertexArray()!;
   magTex = gl.createTexture()!;
@@ -69,6 +79,20 @@ async function build() {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+
+// The other channels link a few at a time, so frames stay smooth.
+async function linkRest(g: number) {
+  const todo = Array.from({ length: CHANNELS }, (_, k) => k).filter(k => !progs[k]);
+  while (todo.length && g === gen && !failed) {
+    const batch = todo.splice(0, 4), set: Record<string, ReturnType<typeof program>> = {};
+    for (const k of batch) set[k] = program(gl, TRI_VS, progFS(k));
+    try {
+      const done = await linked(gl, set);
+      if (g !== gen) return;
+      for (const k of batch) progs[k] = done[k];
+    } catch (err) { console.error(err); return; }
+  }
 }
 
 /* ---------- the face ---------- */
@@ -241,11 +265,12 @@ function moving() {
 function render() {
   gl.bindVertexArray(vao);
   gl.disable(gl.BLEND);
-  gl.useProgram(P.prog.p);
-  gl.uniform1f(P.prog.u.uTime, time);
-  gl.uniform1i(P.prog.u.uCh, ch);
-  gl.uniform1f(P.prog.u.uZap, zp.t < 9 ? 1 - clamp(zp.t / 0.32) : 0);
-  gl.uniform1f(P.prog.u.uRoll, zp.roll);
+  // A channel still linking shows static, as an untuned set does.
+  const cp = progs[ch] ?? progs[STATIC]!;
+  gl.useProgram(cp.p);
+  gl.uniform1f(cp.u.uTime, time);
+  gl.uniform1f(cp.u.uZap, zp.t < 9 ? 1 - clamp(zp.t / 0.32) : 0);
+  gl.uniform1f(cp.u.uRoll, zp.roll);
   tri(gl, prog);
   gl.bindTexture(gl.TEXTURE_2D, prog.tex);
   gl.generateMipmap(gl.TEXTURE_2D);

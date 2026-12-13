@@ -47,6 +47,6 @@ New toy: it starts in the Lab. Guide: docs/guides/new-toy.md.
 - [x] Zap between TV tree's programmes
 - [x] Small PBR TV frame
 - [x] Eggs: magnet burn-in, tired coil smokes (Tom picked 1 and 2)
-- [ ] Split the channel shader so the first load is fast
+- [x] Split the channel shader so the first load is fast
 - [ ] Check phone sizes and reduced motion
 - [ ] Tom reviews round 2

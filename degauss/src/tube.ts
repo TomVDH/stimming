@@ -1,54 +1,57 @@
-// The two passes: the programme into a texture, then the set.
+// The two passes: the channel into a texture, then the set.
 import { CHANNELS } from './channels.ts';
 
-// The channel draws at 640 by 480, with mips for the halo.
+// One small program per channel: each compiles fast, and in parallel.
+// Each call: the function and its arguments; the last is Static.
+const CALLS: [string, string][] = [
+  ['chBars', 'uv, t'], ['chBounce', 'uv, t, 0.37'], ['chOcean', 'uv, t'], ['chHeart', 'uv, t'], ['chCube', 'uv, t'],
+  ['chCard', 'uv, t'], ['chFish', 'uv, t, 0.37'], ['chEye', 'uv, t, vec2(sin(t * 0.4), cos(t * 0.3)) * 0.6, 0.37'],
+  ['chRadar', 'uv, t'], ['chLava', 'uv, t'], ['chTree', 'uv, t, 0.37'], ['chWeather', 'uv, t'], ['chClock', 'uv, t'],
+  ['chCount', 'uv, t'], ['chStars', 'uv, t'], ['chPaddle', 'uv, t'], ['chEq', 'uv, t'], ['chScope', 'uv, t'],
+  ['chKaleido', 'uv, t'], ['chPlasma', 'uv, t'], ['chRain', 'uv, t'], ['chFire', 'uv, t'], ['chJelly', 'uv, t'],
+  ['chMoon', 'uv, t'], ['chPlanet', 'uv, t'], ['chSnow', 'uv, t'],
+];
+export const STATIC = CALLS.length - 1;
+// The end of a function: the brace that closes its body.
+function fnEnd(name: string) {
+  const at = CHANNELS.indexOf(`vec3 ${name}(`);
+  if (at < 0) throw new Error(`no ${name}`);
+  let i = CHANNELS.indexOf('{', at), depth = 0;
+  for (; i < CHANNELS.length; i++) {
+    if (CHANNELS[i] === '{') depth++;
+    else if (CHANNELS[i] === '}' && --depth === 0) return i + 1;
+  }
+  throw new Error(`open ${name}`);
+}
+// Every program holds the helpers up to Colour bars; later channels use them.
+const COMMON = CHANNELS.slice(0, fnEnd('chBars'));
+// A channel's own text: its helpers since the last channel, and its body.
+function own(k: number) {
+  if (k === 0 || k === STATIC) return '';
+  // Fish borrows Heart's dither helpers; no other channel borrows.
+  const borrow = CALLS[k][0] === 'chFish' ? CHANNELS.slice(fnEnd('chOcean'), CHANNELS.indexOf('vec3 chHeart(')) : '';
+  return borrow + CHANNELS.slice(fnEnd(CALLS[k - 1][0]), fnEnd(CALLS[k][0]));
+}
 // A zap is a burst of static, a rolling frame and a tearing line.
-export const PROG_FS = `#version 300 es
+export const progFS = (k: number) => `#version 300 es
 precision highp float;
 in vec2 vUv;
 out vec4 o;
 uniform float uTime, uZap, uRoll;
-uniform int uCh;
-${CHANNELS}
-vec3 channel(int ch, vec2 uv, float t) {
-  if (ch == 0) return chBars(uv, t);
-  if (ch == 1) return chBounce(uv, t, 0.37);
-  if (ch == 2) return chOcean(uv, t);
-  if (ch == 3) return chHeart(uv, t);
-  if (ch == 4) return chCube(uv, t);
-  if (ch == 5) return chCard(uv, t);
-  if (ch == 6) return chFish(uv, t, 0.37);
-  if (ch == 7) return chEye(uv, t, vec2(sin(t * 0.4), cos(t * 0.3)) * 0.6, 0.37);
-  if (ch == 8) return chRadar(uv, t);
-  if (ch == 9) return chLava(uv, t);
-  if (ch == 10) return chTree(uv, t, 0.37);
-  if (ch == 11) return chWeather(uv, t);
-  if (ch == 12) return chClock(uv, t);
-  if (ch == 13) return chCount(uv, t);
-  if (ch == 14) return chStars(uv, t);
-  if (ch == 15) return chPaddle(uv, t);
-  if (ch == 16) return chEq(uv, t);
-  if (ch == 17) return chScope(uv, t);
-  if (ch == 18) return chKaleido(uv, t);
-  if (ch == 19) return chPlasma(uv, t);
-  if (ch == 20) return chRain(uv, t);
-  if (ch == 21) return chFire(uv, t);
-  if (ch == 22) return chJelly(uv, t);
-  if (ch == 23) return chMoon(uv, t);
-  if (ch == 24) return chPlanet(uv, t);
-  return chSnow(uv, t);
-}
+${COMMON}
+${own(k)}
 void main() {
+  float t = uTime;
   vec2 uv = vUv;
   // The frame rolls up as the set loses and finds the sync.
   uv.y = fract(uv.y + uRoll);
   float ln = floor(vUv.y * 480.0);
-  uv.x += (h21(vec2(ln, floor(uTime * 30.0))) - 0.5) * 0.08 * uZap * uZap;
-  vec3 col = channel(uCh, uv, uTime);
+  uv.x += (h21(vec2(ln, floor(t * 30.0))) - 0.5) * 0.08 * uZap * uZap;
+  vec3 col = ${CALLS[k][0]}(${CALLS[k][1]});
   // The black bar between two frames shows while it rolls.
   float y = fract(vUv.y + uRoll);
   col *= mix(1.0, smoothstep(0.0, 0.04, y) * smoothstep(1.0, 0.96, y), step(0.002, abs(uRoll)));
-  col = mix(col, chSnow(vUv, uTime), uZap);
+  col = mix(col, chSnow(vUv, t), uZap);
   o = vec4(col, 1.0);
 }`;
 

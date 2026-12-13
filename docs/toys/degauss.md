@@ -88,6 +88,7 @@ The picture is flat per-pixel maths, so raw WebGL2 draws it with no library.
 ## Render pipeline
 
 1. The channel draws to a 640 by 480 texture with mips; a zap mixes in static and rolls the frame.
+   Each channel is its own small program. The set, Static and the current channel link first; the rest link four at a time behind. A channel not yet linked shows static.
 2. The face pass bulges the glass, sizes the raster for power, and adds the landing error: drift, magnet grid, live magnet and the coil's rings.
 3. Each gun's light spills onto neighbour phosphors by its error; the mask picks which phosphor shows per device pixel.
 4. The cabinet: a height field gives normals; GGX shading of charcoal plastic, a satin metal lip and two knobs, lit by one key light, a soft room and the screen's own glow.
@@ -116,7 +117,6 @@ Checked in the pane at 800 by 600: swirl, magnet, burn, smoke, zap, power off to
 
 - The favicon is missing until Tom runs `tools/favicons.mjs`.
 - Reference photos of a real degauss are not yet compared.
-- The 25-programme shader takes several seconds to compile on first load.
 - The smoke is a light 2D copy of the smoke lighting (density, light toward the key, Beer-Lambert), not `shared/fire.js`: that is a three.js WebGPU fluid.
 
 ## Legacy build
@@ -128,3 +128,4 @@ None.
 - 2026-12-13: MVP in the Lab (stimming-1hgf).
 - 2026-12-13: one mask (dots); 25 channels with zapping; a small PBR cabinet with knobs.
 - 2026-12-13: eggs: magnet burn-in; a tired coil smokes.
+- 2026-12-13: one program per channel; the first frame needs about 0.7 s of shader work, down from one large program.
