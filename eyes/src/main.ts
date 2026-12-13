@@ -192,6 +192,57 @@ let eyes: Eye[] = [], W = 0, H = 0, S = 1, pr = 1, tall = false;
 let seed = (Math.random() * 2 ** 31) | 0;
 const board = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 };
 
+// The shader's outline SDFs, in eye units with y up.
+function sdShape(x: number, y: number, id: number) {
+  const len = Math.hypot;
+  if (id === 1) {
+    const qx = Math.abs(x) - 0.55, qy = Math.abs(y) - 0.55;
+    return len(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - 0.22;
+  }
+  if (id === 2 || id === 3) {
+    // Folds the point into one edge of the polygon.
+    const [kx, ky, kz, a] = id === 2 ? [-0.866025404, 0.5, 0.577350269, 0.866] : [-0.9238795325, 0.3826834323, 0.4142135623, 0.924];
+    x = Math.abs(x); y = Math.abs(y);
+    let m = 2 * Math.min(kx * x + ky * y, 0);
+    x -= m * kx; y -= m * ky;
+    if (id === 3) { m = 2 * Math.min(-kx * x + ky * y, 0); x -= m * -kx; y -= m * ky; }
+    x -= clamp(x, -kz * a, kz * a); y -= a;
+    return len(x, y) * Math.sign(y);
+  }
+  if (id === 4) {
+    const ax = 0.809017, ay = 0.587785, ex = 0.334, ey = 0.943, w = 1.256637;
+    const t = Math.atan2(x, y), bn = ((t % w) + w) % w - 0.628319, r = len(x, y);
+    let px = r * Math.cos(bn) - 0.97 * ax, py = r * Math.abs(Math.sin(bn)) - 0.97 * ay;
+    const k = clamp(-(px * ex + py * ey), 0, (0.97 * ay) / ey);
+    px += ex * k; py += ey * k;
+    return len(px, py) * Math.sign(px) - 0.03;
+  }
+  if (id === 5) {
+    let px = Math.abs(x * 0.62), py = y * 0.62 + 0.55, d;
+    if (py + px > 1) d = len(px - 0.25, py - 0.75) - 0.353553;
+    else { const h = 0.5 * Math.max(px + py, 0); d = Math.sqrt(Math.min(px * px + (py - 1) ** 2, (px - h) ** 2 + (py - h) ** 2)) * Math.sign(px - py); }
+    return d / 0.62;
+  }
+  if (id === 6) {
+    const k0 = len(x, y / 0.78), k1 = len(x, y / 0.6084);
+    return (k0 * (k0 - 1)) / Math.max(k1, 1e-4);
+  }
+  return len(x, y) - 1;
+}
+// Each shape's edge radius at 64 screen angles, for shaped collisions.
+const RAYS = 64;
+const REACH = Array.from({ length: 7 }, (_, id) => Float32Array.from({ length: RAYS }, (_, k) => {
+  const a = (k / RAYS) * TAU, cx = Math.cos(a), cy = -Math.sin(a);
+  let lo = 0.1, hi = 1.6;
+  for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (sdShape(cx * m, cy * m, id) < 0) lo = m; else hi = m; }
+  return lo;
+}));
+// The edge radius of shape id toward screen direction (dx, dy).
+function reach(id: number, dx: number, dy: number) {
+  if (!id) return 1;
+  const f = ((Math.atan2(dy, dx) / TAU + 1) % 1) * RAYS, k = Math.floor(f) % RAYS, t = f - Math.floor(f), r = REACH[id];
+  return r[k] + (r[(k + 1) % RAYS] - r[k]) * t;
+}
 function setSize(e: Eye) {
   e.m = e.R * e.R;
   e.L = (e.dome - e.pr) * e.R * 0.985;
@@ -266,7 +317,11 @@ function separate() {
   for (let i = 0; i < n; i++) {
     const a = eyes[i];
     for (let j = i + 1; j < n; j++) {
-      const b = eyes[j], dx = b.x - a.x, dy = b.y - a.y, min = a.R + b.R + gap, d2 = dx * dx + dy * dy;
+      const b = eyes[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+      let min = a.R + b.R + gap;
+      if (d2 >= min * min) continue;
+      // Shaped eyes touch where their outlines meet along the centre line.
+      if (a.shape || b.shape) min = a.R * reach(a.shape, dx, dy) + b.R * reach(b.shape, -dx, -dy) + gap;
       if (d2 >= min * min) continue;
       const d = Math.sqrt(d2) || 0.01, push = (min - d) / d;
       const wa = a.held ? 0 : b.held ? 1 : b.m / (a.m + b.m), wb = b.held ? 0 : 1 - wa;
