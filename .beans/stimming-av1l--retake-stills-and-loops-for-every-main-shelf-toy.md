@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-13T11:19:16Z
-updated_at: 2026-12-13T11:57:09Z
+updated_at: 2026-12-13T12:03:52Z
 ---
 
 Tom, 2026-12-13: "retake new stills and loops of all toys -- batch by 5 -- lets ensure we get the best in there". 77 toys: main shelf minus the 14 Slate cuts. Flagships first, then shelf order. Tom looks at each batch before the next.
@@ -16,3 +16,5 @@ Tom, 2026-12-13: "retake new stills and loops of all toys -- batch by 5 -- lets 
 - [ ] Then shelf order, five at a time
 - [ ] Share cards from the new stills
 - [ ] hubdata refresh
+
+- [x] b4: ferro neon magnet soap glass (Tom: OK, 2026-12-13)
