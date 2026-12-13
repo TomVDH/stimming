@@ -3086,6 +3086,28 @@
     "tier": null,
     "sub": "Stimmings Lab"
   },
+  "fibrelamp": {
+    "name": "Fibre lamp",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": "Run a finger through the spray. The tips you move fall out of step.",
+    "number": null,
+    "series": null,
+    "stage": "alpha",
+    "version": null,
+    "emblem": null,
+    "accent": "linear-gradient(100deg, oklch(0.7 0.24 15), oklch(0.72 0.2 280))",
+    "sound": true,
+    "access": null,
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": null
+  },
   "fireflies": {
     "name": "Firefly sync",
     "nl": null,
