@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-05T20:04:00Z
-updated_at: 2026-12-06T07:24:01Z
+updated_at: 2026-12-13T05:11:08Z
 parent: stimming-wr49
 ---
 
@@ -38,3 +38,7 @@ Add accesslab/signal.html (linked in desk.config.js beside Access kit and Type t
 ## Parked
 
 Parked 2026-12-06, docs/plans/equalize.md. The look sign-off moves to stimming-yp39, which rebuilds this page as a judging bench.
+
+## Parked for review (Tom, 2026-12-12)
+
+Tom: "Get this wrapped with a kitchen sink for us to review later." The bench is ready at http://localhost:8000/accesslab/?tab=signal (views: Parts, Live, Sheets, Gates, Annex, Type and ink). Rebuilt as a judging bench under stimming-yp39. Only Tom's look sign-off remains.
