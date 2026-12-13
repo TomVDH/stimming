@@ -211,7 +211,7 @@ const FOILS = {
     // Cool bright bands and a hard horizon give the lacquer crisp reflections.
     room: { studio: true, sky: [[0.4, 0.04, 240], [0.6, 0.02, 235], [0.04, 0.005, 260]], strips: [[0.99, 0.01, 230], [0.97, 0.01, 250]], bulbC: 0 } },
   // Skin is pale, sallow flesh stretched tight, with pores, veins and a slow breath.
-  skin: { col: [0.8, 0.045, 58], rough: 0.5, metal: 0, envI: 0.9, pleat: 0.03, seam: false, skin: true, sss: 0.25, sheen: 0.3, sheenRough: 0.5, sheenCol: [0.93, 0.02, 85], coat: 0.15, coatRough: 0.35, glow: [0.7, 0.04, 150], pitch: 1,
+  skin: { col: [0.8, 0.07, 35], rough: 0.5, metal: 0, envI: 0.9, pleat: 0.03, seam: false, skin: true, sss: 0.25, sheen: 0.3, sheenRough: 0.5, sheenCol: [0.93, 0.02, 85], coat: 0.15, coatRough: 0.35, glow: [0.7, 0.04, 150], pitch: 1,
     bg: [[0.3, 0.03, 160], [0.16, 0.025, 165], [0.42, 0.05, 150]],
     // Flat fluorescent strips light the flesh like a clinic.
     room: { sky: [[0.6, 0.03, 165], [0.5, 0.03, 165], [0.22, 0.02, 165]], strips: [[0.98, 0.01, 150], [0.96, 0.01, 150]], bulbC: 0 } },
@@ -1268,7 +1268,7 @@ const FOIL_FN = `
   vec2 hd = vec2(cos(ang), sin(ang)), ho = (vec2(fHash(hc + 1.3), fHash(hc + 5.9)) - 0.5) * 0.3, hr = hf - ho;
   float hl = 0.18 + 0.2 * fHash(hc + 6.1), ht = clamp(dot(hr, hd), -hl, hl);
   float hw = max(0.03, fwidth(hq.x) * 0.6);
-  float hair = step(0.93, fHash(hc + 9.0)) * (1.0 - smoothstep(hw * 0.4, hw, length(hr - hd * ht))) * (1.0 - 0.6 * abs(ht) / hl);
+  float hair = step(0.975, fHash(hc + 9.0)) * (1.0 - smoothstep(hw * 0.4, hw, length(hr - hd * ht))) * (1.0 - 0.6 * abs(ht) / hl);
   sk = mix(sk, vec3(0.03, 0.02, 0.015), clamp(hair, 0.0, 1.0) * 0.85);
   diffuseColor.rgb = sk * mix(1.0, 0.72, pore);
   roughnessFactor = mix(0.5, 0.68, pore);
