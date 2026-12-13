@@ -47,12 +47,9 @@ void main() {
   // A drop smaller than a pixel fades instead of shrinking.
   alpha *= min(1.0, size * pixels);
 #endif
-#ifdef PLUME
-  // A plume close to the eye would fill the view: it fades in from 4 m.
-  alpha *= smoothstep(4.0, 18.0, dist);
-#else
-  alpha *= smoothstep(1.25, 3.4, dist);
-#endif
+  // Storm Passage's fades: in from 1.25 m, out by 145 m, five times further for a big plume.
+  float extent = look.x > 12.0 ? 5.0 : 1.0;
+  alpha *= smoothstep(1.25, 3.4, dist) * (1.0 - smoothstep(88.0, 145.0, dist / extent));
   float seed = fract(sin(look.z * 165.31) * 17.234);
   // White water in its own shade, brighter as it rises, with forward scatter of the key light.
   vec3 rd = normalize(p - cameraPosition);
