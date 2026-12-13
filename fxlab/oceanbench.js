@@ -193,8 +193,10 @@ export function oceanBench(after, { onView } = {}) {
       sea.eye(camera.position.x, camera.position.z);
       sea.set({ weather: v.weather, foam: v.foam, waves: v.waves, chop: v.chop, clear: v.clear });
       sea.simSettings(simChanges(v));
-      sea.layers({ legs: v.legs != null ? v.legs > 0.5 : undefined, sim: v.sim != null ? v.sim > 0.5 : undefined, spray: v.spray != null ? v.spray > 0.5 : undefined });
-      rig.visible = v.legs > 0.5;
+      // Foam model: 0 Analytic, 1 Field, 2 Fluid. Fluid runs the field beyond its square; the legs stand in the fluid.
+      const fluidOn = v.sim > 1.5, legsOn = fluidOn && v.legs > 0.5;
+      sea.layers({ fluid: v.sim != null ? fluidOn : undefined, legs: v.legs != null || v.sim != null ? legsOn : undefined, sim: v.sim != null ? v.sim > 0.5 : undefined, spray: v.spray != null ? v.spray > 0.5 : undefined });
+      rig.visible = legsOn;
       // The fluid's settings: only what changed, so a slider drag does not rebuild it.
       const f = {
         size: FOAM_SIZES[v.domain], cells: FOAM_CELLS[v.grid], jacobi: v.jacobi, eps: v.eps, life: v.life, drift: v.drift, legR: v.legR,

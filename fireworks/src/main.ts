@@ -2837,13 +2837,17 @@ function buildShow() {
   add(15.0, 0, 0.74, 'galaxy', 1.7); add(15.9, -0.45, 0.55, 'cascade', 1.5); add(16.1, 0.45, 0.55, 'palm', 1.5);
   // 19 to 21 s, a breath: two low kamuro crowns drift down.
   add(19.0, -0.3, 0.42, 'kamuro', 1.3, 'gold'); add(19.6, 0.3, 0.4, 'kamuro', 1.3, 'gold');
-  // 22 to 32 s, the zany act.
-  add(22.0, 0, 0.6, 'smiley', 1.6);
-  add(23.6, -0.5, 0.58, 'butterfly', 1.5); add(23.8, 0.5, 0.58, 'star', 1.5);
-  add(25.4, 0, 0.8, 'rainbow', 1.8);
-  add(27.0, -0.4, 0.6, 'jelly', 1.5); add(27.2, 0.4, 0.55, 'cube', 1.5);
-  add(28.7, 0, 0.48, 'heart', 1.5);
-  add(30.0, -0.6, 0.42, 'swarm', 1.3); add(30.2, 0.6, 0.42, 'swarm', 1.3); add(30.6, 0, 0.32, 'fish', 1.0, 'spin', 'beach');
+  // 22 to 32 s, the colour act: classics, with one shape shell as a rare surprise.
+  // Each slot is a classic; one show in three gives one slot a shape.
+  const shapeAt = R() < 0.34 ? Math.floor(R() * 4) : -1;
+  const shape = pick(['smiley', 'butterfly', 'star', 'rainbow', 'jelly', 'cube', 'heart']);
+  const slot = (k: number, classic: string) => (k === shapeAt ? shape : classic);
+  add(22.0, 0, 0.6, slot(0, 'peony'), 1.6);
+  add(23.6, -0.5, 0.58, 'chrysanthemum', 1.5); add(23.8, 0.5, 0.58, 'chrysanthemum', 1.5);
+  add(25.4, 0, 0.8, slot(1, 'willow'), 1.8, 'gold');
+  add(27.0, -0.4, 0.6, slot(2, 'saturn'), 1.5); add(27.2, 0.4, 0.55, 'ring', 1.5);
+  add(28.7, 0, 0.48, slot(3, 'pistil'), 1.5);
+  add(30.0, -0.6, 0.42, 'palm', 1.3); add(30.2, 0.6, 0.42, 'palm', 1.3); add(30.6, 0, 0.32, 'fish', 1.0, 'spin', 'beach');
   // 32 to 35 s, a breath: a lone white strobe, then nothing.
   add(32.8, 0.1, 0.65, 'strobe', 1.2, 'glitter');
   // 35 to 45 s, the build: comets left and right, faster and higher, a crown, a wall.

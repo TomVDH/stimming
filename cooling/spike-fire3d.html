@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html { background: oklch(0.12 0.02 280); }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cooling towers spike: Fire 3D</title>
+<meta name="robots" content="noindex">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/intro.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+  "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+  "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+  "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js"
+} }
+</script>
+<link rel="modulepreload" href="../shared/stim.js">
+<link rel="modulepreload" href="../shared/intro.js">
+<link rel="modulepreload" href="../shared/environment.js">
+<link rel="modulepreload" href="../shared/daytime.js">
+<link rel="modulepreload" href="../shared/smoke.js">
+<link rel="modulepreload" href="../shared/fire.js">
+<style>
+/* Cooling towers: steam plumes at dawn. The wind writes itself into the plume. */
+:root { --stage: oklch(0.12 0.02 280); }
+.stage--cooling canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  opacity: 0; transition: opacity 0.8s ease; touch-action: none;
+}
+.stage--cooling canvas.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .stage--cooling canvas { transition: none; } }
+</style>
+</head>
+<body>
+<div class="intro" aria-hidden="true">
+  <div class="intro-mark"><div class="intro-text"><span class="intro-name">Cooling towers</span><span class="intro-sub">Stimmings Lab</span></div></div>
+</div>
+
+<div class="wrap">
+  <main>
+    <div class="stage stage--cooling" id="stage" tabindex="0" role="application" aria-label="A row of cooling towers at dawn, far off across flat land. Steam rises from each tower. The Wind slider sets the wind. New steam takes the new wind first; older steam keeps its lean.">
+      <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
+    </div>
+  </main>
+  <section class="about" aria-labelledby="toy-name">
+    <h1 class="display" id="toy-name">Cooling towers</h1>
+    <div class="vignette" hidden></div>
+  </section>
+</div>
+
+<script type="module" src="./dist/spike-fire3d.js"></script>
+</body>
+</html>

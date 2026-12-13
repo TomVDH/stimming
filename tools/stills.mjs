@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Captures one still per main-shelf toy for the menu's hover circle.
-// Output: shared/stills/<id>.webp, 512 x 512, a square crop of the stage.
+// Output: shared/stills/<id>.webp, 512 x 512, a square crop of the stage, and shared/stills/index.json, the ids with a still.
 // The framing of each toy is its SETUP entry in tools/capture.mjs.
 //
 // Run from the repo root, with the dev server up (python3 -m http.server 8000):
@@ -27,7 +27,7 @@
 //   CAPTURE_CHANNEL  an installed browser to use instead, such as msedge
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { LAUNCH, POKES, ROOT, SETTLE, SETUP, base, context as openContext, hideCss, open, playwright, poke, shelf, sleep, square } from './capture.mjs';
@@ -101,5 +101,7 @@ await Promise.all(Array.from({ length: Math.min(JOBS, queue.length) }, async () 
   for (let id; (id = queue.shift());) if (!(await shoot(browser, id))) failed.push(id);
   await browser.close();
 }));
+// index.json lists every id with a still, so pages ask only for stills that exist.
+writeFileSync(join(OUT, 'index.json'), JSON.stringify(readdirSync(OUT).filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)).sort()) + '\n');
 console.log(failed.length ? `Failed: ${failed.join(', ')}` : `Done: ${ids.length} stills in ${relative(process.cwd(), OUT) || OUT}`);
 process.exit(failed.length ? 1 : 0);

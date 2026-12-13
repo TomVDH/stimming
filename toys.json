@@ -749,6 +749,37 @@
     "tier": null,
     "sub": null
   },
+  "bubbleice": {
+    "name": "Bubble ice",
+    "nl": "Bellenijs",
+    "ipa": "ˈbɛlənˌɛis",
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": "concept",
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.86 0.06 215)",
+    "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-13 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab"
+  },
   "lava": {
     "name": "Lava lamp",
     "nl": "Lavalamp",
@@ -2864,6 +2895,37 @@
     "tier": "C",
     "sub": "Stimmings Lab"
   },
+  "dewweb": {
+    "name": "Dew web",
+    "nl": "Dauwweb",
+    "ipa": "ˈdɑuˌʋɛp",
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": "concept",
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.86 0.07 80)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-13 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": null
+  },
   "doubleslit": {
     "name": "Double slit",
     "nl": "Dubbele spleet",
@@ -3023,6 +3085,28 @@
     },
     "tier": null,
     "sub": "Stimmings Lab"
+  },
+  "fibrelamp": {
+    "name": "Fibre lamp",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": "Run a finger through the spray. The tips you move fall out of step.",
+    "number": null,
+    "series": null,
+    "stage": "alpha",
+    "version": null,
+    "emblem": null,
+    "accent": "linear-gradient(100deg, oklch(0.7 0.24 15), oklch(0.72 0.2 280))",
+    "sound": true,
+    "access": null,
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": null
   },
   "fireflies": {
     "name": "Firefly sync",
@@ -3791,6 +3875,37 @@
     "sub": "Stimmings Lab",
     "slate": true
   },
+  "mirrorball": {
+    "name": "Mirror ball",
+    "nl": "Discobal",
+    "ipa": "ˈdɪskoːbɑl",
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": "concept",
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.88 0.03 250)",
+    "sound": false,
+    "access": {
+      "flash": "soft",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-13 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": null
+  },
   "flock": {
     "name": "Murmuration",
     "nl": "Spreeuwenzwerm",
@@ -4263,6 +4378,28 @@
     },
     "tier": null,
     "sub": "Stimmings Lab"
+  },
+  "saltflat": {
+    "name": "Salt flat",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": "Drag to ripple the water. Leave it, and the day turns.",
+    "number": null,
+    "series": null,
+    "stage": "alpha",
+    "version": null,
+    "emblem": null,
+    "accent": "linear-gradient(100deg, oklch(0.86 0.06 250), oklch(0.84 0.07 20))",
+    "sound": false,
+    "access": null,
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": null
   },
   "sequin": {
     "name": "Sequin brush",
@@ -6232,5 +6369,74 @@
     "tier": null,
     "sub": "Stimmings Lab",
     "slate": true
+  },
+  "wingscales": {
+    "name": "Wing scales",
+    "nl": "Vleugelschubben",
+    "ipa": "ˈvløːɣəlˌsxʏbə(n)",
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": "concept",
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.62 0.19 255)",
+    "sound": false,
+    "access": null,
+    "tech": null,
+    "tier": null,
+    "sub": null
+  },
+  "degauss": {
+    "name": "Degauss",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": "concept",
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.78 0.16 320)",
+    "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-12-13 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab"
+  },
+  "comet": {
+    "name": "Comet tail",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": "concept",
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.74 0.12 230)",
+    "sound": true,
+    "access": null,
+    "tech": null,
+    "tier": null,
+    "sub": "Stimmings Lab"
   }
 }

@@ -135,6 +135,8 @@ vec2 spillAll(vec2 p, float r) {
 
 /** The foam field the surface reads, as the side of each nested square in metres, finest first. */
 export interface FoamFieldSizes { sizes: readonly number[] }
+/** Surface options. lace: fluid foam takes the roller foam's lace and its square fades over 15 %, not a 6 % sheet. */
+export interface SeaSurfaceOptions { lace?: boolean }
 
 // GLSL for the foam field: the finest square that covers a point wins, and each fades over its outer 6 %.
 function fieldGLSL(f?: FoamFieldSizes): { decl: string; read: string } {
@@ -148,8 +150,9 @@ function fieldGLSL(f?: FoamFieldSizes): { decl: string; read: string } {
   return { decl, read };
 }
 
-export function seaFragmentShader(skyFn: string, fluidL: number, field?: FoamFieldSizes): string {
+export function seaFragmentShader(skyFn: string, fluidL: number, field?: FoamFieldSizes, opts: SeaSurfaceOptions = {}): string {
   const fg = fieldGLSL(field);
+  const edge = opts.lace ? '0.15' : '0.06';
   return /* glsl */`
 precision highp float;
 uniform float uFocal, uHs, uFoam, uBreak, uFogFar;
@@ -199,7 +202,7 @@ void main() {
   // Near the rig the foam fluid carries the roller foam; far off a plain trail stands in.
   // fluidL <= 1 disables the fluid (FX lab): keep the procedural trail everywhere.
   vec2 fu = vP / ${Math.max(2, fluidL).toFixed(1)} + 0.5;
-  float inFluid = ${fluidL > 1 ? "smoothstep(0.0, 0.06, 0.5 - max(abs(fu.x - 0.5), abs(fu.y - 0.5)))" : "0.0"};
+  float inFluid = ${fluidL > 1 ? `smoothstep(0.0, ${edge}, 0.5 - max(abs(fu.x - 0.5), abs(fu.y - 0.5)))` : "0.0"};
   vec2 dye = texture2D(uFluid, fu).rg * inFluid;
   // With a foam field the roller foam is the simulated dye where the field reaches, and the analytic trail beyond.
 ${fg.read}  float rollers = mix(uBreak * (sp.x * 0.9 + sp.y * 0.75), fdye * 0.9, fcov) * (1.0 - inFluid);
@@ -229,8 +232,11 @@ ${fg.read}  float rollers = mix(uBreak * (sp.x * 0.9 + sp.y * 0.75), fdye * 0.9,
   float rw = 0.3 * (1.0 - far2);
   float foam = smoothstep(1.3 - amount - rw, 1.9 - amount + rw, pat + 0.25);
   // Fluid foam, as in Salmon run: rafts where the flow gathers it, lace at the edges.
-  foam = max(foam, smoothstep(0.12, 0.55, dye.r) * (0.45 + 0.55 * dye.g)) * 0.92;
-  amount = max(amount, dye.r);
+${opts.lace
+    // Lace: the dye sets how much foam, and the roller foam's pattern draws it, so it has gaps and no edge.
+    ? '  float fa = min(dye.r * 1.8, 1.25) * (0.6 + 0.4 * dye.g);\n  foam = max(foam, smoothstep(1.3 - fa - rw, 1.9 - fa + rw, pat + 0.25 + 0.15 * dye.g)) * 0.92;'
+    : '  foam = max(foam, smoothstep(0.12, 0.55, dye.r) * (0.45 + 0.55 * dye.g)) * 0.92;'}
+  amount = max(amount, dye.r${opts.lace ? ' * 0.7' : ''});
   // Air under the surface turns the water milky green round the foam.
   float veil = smoothstep(0.25, 1.0, amount);
 
@@ -306,12 +312,12 @@ export function makeSeaUniforms(skyU: Record<string, unknown>, sizes: [number, n
   };
 }
 
-export function createSeaSurface(skyU: Record<string, unknown>, skyFn: string, sizes: [number, number, number], fluidL: number, field?: FoamFieldSizes) {
+export function createSeaSurface(skyU: Record<string, unknown>, skyFn: string, sizes: [number, number, number], fluidL: number, field?: FoamFieldSizes, opts: SeaSurfaceOptions = {}) {
   const uniforms: Record<string, any> = makeSeaUniforms(skyU, sizes);
   if (field) field.sizes.forEach((_, i) => { uniforms[`uFoamF${i}`] = tex(); uniforms[`uFoamC${i}`] = { value: new Vector2() }; });
   const mesh = new Mesh(ringMesh(), new ShaderMaterial({
     vertexShader: SEA_VS,
-    fragmentShader: seaFragmentShader(skyFn, fluidL, field),
+    fragmentShader: seaFragmentShader(skyFn, fluidL, field, opts),
     uniforms,
     side: DoubleSide,
   }));

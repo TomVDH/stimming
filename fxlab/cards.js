@@ -25,9 +25,9 @@ export const SENSOR_ONLY = new Set(['noise', 'roll', 'smear']);
 // The Jet exhaust card's rows that only soot uses.
 export const JET_SOOT = new Set(['sAmount', 'sDark', 'sLife', 'sSpeed', 'sLit', 'sGlow']);
 
-// The Ocean card's rows that belong to the foam fluid: they show with Rig legs on.
-export const FOAM_ROWS = new Set(['domain', 'grid', 'jacobi', 'eps', 'life', 'drift', 'legR']);
-// The rows that belong to the foam field: they show with Foam model on Simulated.
+// The Ocean card's rows that belong to the foam fluid: they show with Foam model on Fluid.
+export const FOAM_ROWS = new Set(['legs', 'domain', 'grid', 'jacobi', 'eps', 'life', 'drift']);
+// The rows that belong to the foam field: they show with Foam model on Field or Fluid.
 export const SIM_ROWS = new Set(['simSize', 'simCells', 'simLife']);
 
 
@@ -320,12 +320,12 @@ export const BENCH = {
     ['dist', 'Distance', 30, 900, 5, 180],
     ['fov', 'Field of view', 20, 90, 1, 42],
     ['height', 'Look at height', -5, 60, 1, 8],
-    ['sim', 'Foam model', 0, 1, 1, 0],
+    ['sim', 'Foam model', 0, 2, 1, 0],
     ['simSize', 'Sim reach', 0, 3, 1, 1],
     ['simCells', 'Sim detail', 0, 3, 1, 1],
     ['simLife', 'Sim life', 1, 20, 0.5, 4],
-    ['legs', 'Rig legs', 0, 1, 1, 0],
     ['spray', 'Spindrift', 0, 1, 1, 0],
+    ['legs', 'Rig legs', 0, 1, 1, 0],
     ['domain', 'Domain', 0, 4, 1, 3],
     ['grid', 'Grid', 0, 4, 1, 3],
     ['jacobi', 'Solver steps', 4, 40, 2, 16],
@@ -335,21 +335,21 @@ export const BENCH = {
     ['legR', 'Leg radius', 1, 8, 0.1, 3.6],
   ],
   // The sea is shared/seascape.ts; its optional layers are Flare stack's own modules.
-  names: { sim: ['Analytic', 'Simulated'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), legs: ['Off', 'On'], spray: ['Off', 'On'], domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
+  names: { sim: ['Analytic', 'Field', 'Fluid'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), legs: ['Off', 'On'], spray: ['Off', 'On'], domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
   units: { hour: [1, ' h', 1] },
   rehide: ['legs', 'sim'],
-  hide: (k, v) => (FOAM_ROWS.has(k) && !v.legs) || (SIM_ROWS.has(k) && !v.sim),
-  groups: [['Sea', 'weather'], ['Sky and light', 'hour'], ['View', 'yaw'], ['Foam model', 'sim'], ['Foam layers', 'legs'], ['Foam fluid', 'domain']],
+  hide: (k, v) => (FOAM_ROWS.has(k) && v.sim < 2) || (k === 'legR' && (v.sim < 2 || !v.legs)) || (SIM_ROWS.has(k) && !v.sim),
+  groups: [['Sea', 'weather'], ['Sky and light', 'hour'], ['View', 'yaw'], ['Foam model', 'sim'], ['Foam layers', 'spray'], ['Foam fluid', 'legs']],
   tips: {
     weather: 'Dry to storm: it sets the wind, the swell, the breaking and the cloud. The top quarter turns the sea brutal.', waves: 'Scales the big rollers, as a multiple of the weather\'s own height.', chop: 'Scales the short, steep waves on top.', foam: 'How much white water the breaking and the folds lay.', speed: 'How fast sea time runs while Play runs.',
     hour: 'The hour: the sun\'s height and bearing, and the sky\'s colour. The water\'s light follows.', clear: 'Clears the cloud: 1 is a blue sky, 0 is the weather\'s own cover.', deep: 'How bright the water is under the surface: low is ink, high is a lagoon.',
     yaw: 'Turn round the rig. Dragging the picture turns it too; a double click resets the view.', pitch: 'How high the eye stands above the water, as an angle.', dist: 'How far the eye stands from the rig. The wheel moves it too.', fov: 'The lens: low is long and flat, high is wide and steep.', height: 'The height of the point the eye looks at.',
-    sim: 'Analytic draws the roller foam as a fixed pattern. Simulated lays it where a crest breaks, in squares round the eye, and lets it stay, drift and fade (shared/foamfield.ts).',
+    sim: 'Analytic draws the roller foam as a fixed pattern. Field lays it where a crest breaks, in squares round the eye, and lets it stay, drift and fade (shared/foamfield.ts). Fluid adds a flow: in its square round the rig the foam swirls, gathers and streams downwind (shared/foamfluid.ts), and the field carries on beyond it.',
     simSize: 'The finest square round the eye, in metres. Two wider squares, four times each, reach further out.',
     simCells: 'Cells along one side of every square. More cells make finer foam and cost more.',
     simLife: 'Seconds the foam takes to fade: the length of a trail. A crest runs about 15 m a second, so 4 s leaves 60 m.',
-    legs: 'Four posts stand in the sea: the foam fluid (shared/foamfluid.ts) breaks white round them and carries the foam downwind.',
-    spray: 'The wind tears spray off the breaking crests (shared/crestspray.ts). It starts in a gale, with Weather near 0.8 or more, and it runs while Play runs.',
+    legs: 'Four posts stand in the fluid: it parts round them, breaks white on them and sheds eddies downwind.',
+    spray: 'Breaking crests near the eye throw spray, and in a gale the wind tears spindrift off them (shared/seasplash.ts). It runs while Play runs. Rig legs throw their own impact spray, with Spindrift on or off.',
     domain: 'The square of sea the fluid covers, round the rig. Smaller is finer water: a cell is the domain divided by the grid.',
     grid: 'Cells along one side of the fluid. More cells cost more, four times for each doubling; 1024 is heavy.',
     jacobi: 'Pressure solver steps each frame. Fewer is faster and lets the flow squeeze; more keeps it clean round the legs. Always even.',
