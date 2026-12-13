@@ -16,7 +16,7 @@ const ID = 'dewweb';
 const stage = document.getElementById('stage') as HTMLElement;
 const fail = stage.querySelector('.fail') as HTMLElement;
 // A pluck's pull, world units.
-const PLUCK = 0.06;
+const PLUCK = 0.035;
 // A held thread slips off the finger past this stretch.
 const SLIP = 0.16;
 // Reduced motion holds the dawn here.
@@ -58,7 +58,7 @@ const D = detail({ maxDpr: 2, budget: 3.2e6, steps: 1, onChange: () => resize(tr
 function state(): FrameState {
   const u = calm && !pinned ? CALM_U : dawnU, c = climb(u);
   return {
-    sun: sunAt(u), sunK: 0.45 + 1.0 * c, day: c, focus: 0.12, tilt: [0.5, 0.12], coc: 0.024,
+    sun: sunAt(u), sunK: 0.45 + 1.0 * c, day: c, focus: 0.12, tilt: [0.5, 0.12], coc: 0.012,
     lens: 0.16, bloomK: 0.25, bloomLevels: D.rung >= 1 ? 4 : 6,
   };
 }
