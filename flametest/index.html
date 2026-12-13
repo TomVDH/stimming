@@ -56,6 +56,7 @@
 import { initPage, whenVisible, fitCanvas, onQuality, linFit, css, reduced, audioKit } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { FLASHGUARD } from '../shared/flashguard.js';
+import { OUTPUT } from '../shared/output.js';
 
 const stage = document.getElementById('stage');
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -429,12 +430,12 @@ const OUT_FS = HEAD + `
 uniform sampler2D uScene, uBloom;
 uniform float uBloomK, uTime;
 uniform vec2 uRes;
-vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   vec3 c = texture(uScene, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;
   c += vec3(0.006, 0.006, 0.01);
-  c = aces(c * 1.1);
+  c = ouAces(c * 1.1);
   vec2 v = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
   c *= 1.0 - 0.35 * smoothstep(0.35, 1.0, length(v));
   c = pow(c, vec3(1.0 / 2.2));
