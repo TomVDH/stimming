@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-13T20:23:27Z
+updated_at: 2026-12-13T20:29:05Z
 parent: stimming-e74b
 ---
 
@@ -21,7 +21,7 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 - [x] GPU safety (Tom, 2026-12-13): start at 0.45 MP, grow after clean frames up to 1.6 MP, a lost context stops the toy with a note and never retries (checked in headless Edge)
 
 ## Fidelity
-- [ ] Gentle pass on barges and water (check shared water first)
+- [x] Gentle pass on barges and water: raked hulls, bulwarks, mortar tube racks, a shed with a mast; steel specular, rust low, a wet waterline; a gentle bob (still in reduced motion); a faint wide sheen under bursts on the water (checked in headless Edge). Moving the water to a shared module stays open.
 - [ ] Lens flare to shared flarePass by FX lab compare, Fireworks look kept as a preset (shared: own bean)
 
 ## New content
