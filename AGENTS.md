@@ -53,7 +53,7 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | `shared/daytime.js` | Time of day: hour presets, sun and moon, key light, lamps, an eased clock. Plan: `docs/plans/daytime.md` |
 | `shared/catalog/` | The catalog kit for the space band: card, article, size and constellation charts, zoom rail, turn clock. Star Chart is the reference for the card and article; Planetarium for the rail and clock. |
 | `icons/` | Icon rounds, picks and the icon archive; the sheet page is retired to the desk's Icon tab |
-| `fxlab/`, `glasslab/`, `serieslab/`, `citylab/`, `cursorlab/` | Workbenches (`noindex`). `cursorlab/` trials fifteen Signal Stim cursor looks. |
+| `fxlab/`, `glasslab/`, `serieslab/`, `citylab/`, `cursorlab/` | Workbenches (`noindex`). `cursorlab/` trials the Signal Stim cursor: one shape set, styles as shaders. |
 | `introlab/` | Retired (Tom, 2026-12-08); it redirects to the desk's Intro tab |
 | `menulab/` | Archived (Tom, 2026-12-08); it redirects to the desk |
 | `docs/inventory/` | Toy inventory: Tom's verdict per toy, one JSON record each, saved from the desk's Feedback tab. Format: `docs/inventory/schema.md` |

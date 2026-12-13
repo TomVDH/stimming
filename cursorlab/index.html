@@ -8,49 +8,51 @@
 <title>Cursor lab</title>
 <link rel="stylesheet" href="../shared/stim.css">
 <style>
-/* Cursor lab: five Signal Stim cursor looks, each with effects per role (stimming-garp). */
+/* Cursor lab: one cursor set; each style is a shader over it (stimming-garp). */
 html, body { height: 100%; }
-body { margin: 0; padding: 12px; box-sizing: border-box; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; }
-/* The page draws the cursor; the system one hides while a look is on. */
+body { margin: 0; padding: 10px 12px; box-sizing: border-box; display: grid; grid-template-rows: auto 1fr auto; gap: 8px; }
+/* The page draws the cursor; the system one hides while a style is on. */
 html.cl-on, html.cl-on * { cursor: none !important; }
 .slab { font: 800 14px/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
 .lbl { font: 700 11px/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 
 /* ---------- the picker: Signal Stim words, the flash box on hover ---------- */
-nav { display: flex; align-items: center; justify-content: center; gap: 2px; flex-wrap: wrap; }
+nav { display: grid; gap: 2px; justify-items: center; }
+nav .grp { display: flex; align-items: center; justify-content: center; gap: 2px; flex-wrap: wrap; }
 nav .sep { color: var(--line); padding: 0 6px; }
+nav .lbl { padding: 0 8px; }
 .w { appearance: none; position: relative; height: 44px; padding: 0 13px; border: 0; background: none; color: var(--muted); }
 .w b { color: oklch(0.45 0.02 275); margin-right: 6px; font-weight: 800; }
 .w:hover { background: #fff; color: var(--bg); }
 .w:hover b { color: var(--bg); }
 .w[aria-pressed="true"] { color: var(--bg); background: oklch(0.84 0.17 340); }
 .w[aria-pressed="true"] b { color: var(--bg); }
+.aside .w { height: 30px; padding: 0 9px; font-size: 11px; }
 
-/* ---------- the stage and its zones ---------- */
-main { position: relative; border-radius: 18px; background: var(--stage); overflow: hidden; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 1px; min-height: 0; }
-.z { position: relative; display: grid; place-items: center; align-content: center; gap: 14px; padding: 16px; outline: 1px solid var(--line); }
-.z > .lbl { position: absolute; left: 14px; top: 12px; }
-.z.rest { background: none; }
-.z.bright { background: linear-gradient(135deg, oklch(0.92 0.12 95), oklch(0.78 0.15 200) 60%, oklch(0.7 0.2 330)); }
-.z.bright > .lbl { color: oklch(0.2 0.02 275); }
-.row { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
-.btn { appearance: none; height: 44px; padding: 0 13px; border: 0; background: none; color: var(--fg); }
+/* ---------- the field: one column per role, one row per ground ---------- */
+main { display: grid; grid-template-columns: 52px repeat(12, minmax(0, 1fr)); grid-template-rows: 22px repeat(3, minmax(0, 1fr)); min-height: 0; border-radius: 18px; overflow: hidden; background: var(--line); gap: 1px; }
+main > .hd { display: grid; place-items: center; background: var(--bg); }
+main > .gd { display: grid; place-items: center; background: var(--bg); writing-mode: vertical-rl; rotate: 180deg; }
+.z { position: relative; display: grid; place-items: center; min-width: 0; overflow: hidden; }
+.g-dark { background: var(--stage); color: var(--fg); }
+.g-ink { background: oklch(0.52 0.15 330); color: var(--fg); }
+.g-bright { background: linear-gradient(135deg, oklch(0.93 0.11 95), oklch(0.8 0.14 200)); color: oklch(0.2 0.02 275); }
+.btn { appearance: none; height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; }
 .btn:hover { background: #fff; color: var(--bg); }
-.btn[aria-disabled="true"] { opacity: 0.4; }
-.btn[aria-disabled="true"]:hover { background: none; color: var(--fg); }
-a.prose { color: var(--muted); white-space: nowrap; }
-input.f { width: min(220px, 90%); height: 40px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--line); background: oklch(0.13 0.012 275); color: var(--fg); font: 400 15px var(--sans); }
-.busy { display: flex; gap: 6px; }
-.busy i { width: 10px; height: 10px; background: var(--muted); opacity: 0.3; }
-.chip { position: absolute; left: 50%; top: 55%; translate: -50% -50%; padding: 12px 16px; background: oklch(0.84 0.13 205); color: var(--bg); touch-action: none; }
+.btn[aria-disabled="true"] { opacity: 0.45; }
+.btn[aria-disabled="true"]:hover { background: none; color: inherit; }
+input.f { width: 86%; height: 36px; padding: 0 8px; box-sizing: border-box; border: 0; border-bottom: 1px solid currentColor; background: oklch(0 0 0 / 0.25); color: inherit; font: 400 14px var(--sans); }
+.busy { display: flex; gap: 5px; }
+.busy i { width: 8px; height: 8px; background: currentColor; opacity: 0.3; }
+.chip { position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: 10px 12px; background: oklch(0.84 0.13 205); color: var(--bg); font-size: 12px; touch-action: none; }
 .chip.held { background: #fff; }
 canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-.help { width: 52px; height: 52px; display: grid; place-items: center; border: 1px solid var(--line); color: var(--muted); font: 800 22px var(--slab); }
-.zoom { width: 70%; height: 50%; background: repeating-linear-gradient(90deg, oklch(0.3 0.02 275) 0 2px, transparent 2px 14px), repeating-linear-gradient(0deg, oklch(0.3 0.02 275) 0 2px, transparent 2px 14px); }
-.rs { position: relative; height: 54px; width: 60%; background: oklch(0.3 0.06 300); }
+.help { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid currentColor; font: 800 20px var(--slab); opacity: 0.7; }
+.zoom { width: 70%; height: 50%; background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 10px), repeating-linear-gradient(0deg, currentColor 0 1px, transparent 1px 10px); opacity: 0.35; }
+.rs { position: relative; height: 40px; width: 55%; background: oklch(0.35 0.08 300); }
 .rs .h { position: absolute; right: -11px; top: 0; bottom: 0; width: 22px; touch-action: none; }
 .rs .h::after { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: #fff; }
-.mv { width: 58px; height: 58px; border: 2px dashed var(--muted); }
+.mv { width: 44px; height: 44px; border: 2px dashed currentColor; opacity: 0.6; }
 footer { text-align: center; }
 
 /* ---------- the drawn cursor ---------- */
@@ -75,7 +77,9 @@ footer { text-align: center; }
 .fx.pop { animation: cl-pop 0.1s steps(3, end) both; }
 .fx.blink { animation: cl-blink 1.06s steps(1, end) infinite; }
 .fx.step { animation: cl-step 0.6s steps(1, end) infinite; }
-.fx.step.s2 { animation-delay: 0.2s; } .fx.step.s3 { animation-delay: 0.4s; }
+.fx.step.s2, .fx.stepo.s2 { animation-delay: 0.2s; } .fx.step.s3, .fx.stepo.s3 { animation-delay: 0.4s; }
+.fx.stepo { animation: cl-stepo 0.6s steps(1, end) infinite; }
+@keyframes cl-stepo { 0%, 33% { opacity: 1; } 34%, 100% { opacity: 0.3; } }
 .fx.jolt { animation: cl-jolt 0.133s steps(4, end) both; }
 .fx.flash { animation: cl-flash 0.133s steps(4, end) both; }
 .fx.turn { animation: cl-turn 1.2s steps(8, end) infinite; }
@@ -157,7 +161,7 @@ footer { text-align: center; }
 @keyframes cl-bflash { 0%, 33% { background: #fff; } 100% { background: transparent; } }
 
 /* Look 7, Lens: the flash box as a lens; it inverts what it covers. */
-#cur.l7 { mix-blend-mode: difference; }
+#cur.l-lens { mix-blend-mode: difference; }
 .ln { position: absolute; width: 14px; height: 14px; translate: -50% -50%; box-sizing: border-box; background: #fff; border: 0 solid #fff; color: #000; display: grid; place-items: center; font: 800 15px/1 var(--slab);
   transition: width 0.1s steps(3, end), height 0.1s steps(3, end), border-width 0.1s steps(3, end), background-color 0.067s steps(2, end); }
 .r-pointer .ln { width: 30px; height: 30px; }
@@ -194,18 +198,18 @@ footer { text-align: center; }
 #layer .gv, #layer .gh { position: absolute; left: 0; top: 0; background: oklch(1 0 0 / 0.38); }
 #layer .gv { width: 1px; height: 100%; }
 #layer .gh { height: 1px; width: 100%; }
-.l9.r-pointer .gv, .l9.r-pointer .gh, .l9.r-crosshair .gv, .l9.r-crosshair .gh { background: #fff; }
-.l9.r-text .gh, .l9.r-resize .gv { display: none; }
-.l9.r-grab .gv, .l9.r-grab .gh { background: oklch(1 0 0 / 0.18); }
-.l9.r-disabled .gv { background: repeating-linear-gradient(0deg, rgb(150,146,166) 0 4px, transparent 4px 10px); }
-.l9.r-disabled .gh { background: repeating-linear-gradient(90deg, rgb(150,146,166) 0 4px, transparent 4px 10px); }
-.l9.r-progress .gv, .l9.r-wait .gv { background: repeating-linear-gradient(0deg, #fff 0 6px, transparent 6px 14px); animation: cl-march 0.47s steps(7, end) infinite; }
-.l9.r-progress .gh, .l9.r-wait .gh { background: repeating-linear-gradient(90deg, #fff 0 6px, transparent 6px 14px); animation: cl-march 0.47s steps(7, end) infinite; }
+.l-grid.r-pointer .gv, .l-grid.r-pointer .gh, .l-grid.r-crosshair .gv, .l-grid.r-crosshair .gh { background: #fff; }
+.l-grid.r-text .gh, .l-grid.r-resize .gv { display: none; }
+.l-grid.r-grab .gv, .l-grid.r-grab .gh { background: oklch(1 0 0 / 0.18); }
+.l-grid.r-disabled .gv { background: repeating-linear-gradient(0deg, rgb(150,146,166) 0 4px, transparent 4px 10px); }
+.l-grid.r-disabled .gh { background: repeating-linear-gradient(90deg, rgb(150,146,166) 0 4px, transparent 4px 10px); }
+.l-grid.r-progress .gv, .l-grid.r-wait .gv { background: repeating-linear-gradient(0deg, #fff 0 6px, transparent 6px 14px); animation: cl-march 0.47s steps(7, end) infinite; }
+.l-grid.r-progress .gh, .l-grid.r-wait .gh { background: repeating-linear-gradient(90deg, #fff 0 6px, transparent 6px 14px); animation: cl-march 0.47s steps(7, end) infinite; }
 @keyframes cl-march { to { background-position: 14px 14px; } }
-.l9.down .gv { width: 3px; margin-left: -1px; background: #fff; }
-.l9.down .gh { height: 3px; margin-top: -1px; background: #fff; }
+.l-grid.down .gv { width: 3px; margin-left: -1px; background: #fff; }
+.l-grid.down .gh { height: 3px; margin-top: -1px; background: #fff; }
 #layer .rd { position: absolute; left: 0; top: 0; padding: 3px 5px; background: #fff; color: rgb(7,6,12); font: 800 10px/1 var(--slab); letter-spacing: var(--track-bar); white-space: nowrap; }
-.l9.down .rd { background: rgb(7,6,12); color: #fff; }
+.l-grid.down .rd { background: rgb(7,6,12); color: #fff; }
 
 /* Look 10, Orbit: a dot and up to four satellites in the toy's ink. */
 .orb { position: absolute; left: 0; top: 0; rotate: var(--a, 0deg); }
@@ -251,17 +255,17 @@ footer { text-align: center; }
 
 /* Look 12, Mark: the wordmark's eight colours. */
 @property --mk { syntax: "<color>"; inherits: true; initial-value: #fff; }
-#cur.l12 .art.wave { animation: cl-wave 0.267s both; animation-timing-function: steps(1, end); }
+#cur.l-mark .art.wave { animation: cl-wave 0.267s both; animation-timing-function: steps(1, end); }
 @keyframes cl-wave {
   0% { --mk: oklch(0.72 0.22 328); } 12.5% { --mk: oklch(0.68 0.2 300); } 25% { --mk: oklch(0.74 0.16 250); } 37.5% { --mk: oklch(0.82 0.13 205); }
   50% { --mk: oklch(0.84 0.16 150); } 62.5% { --mk: oklch(0.88 0.16 110); } 75% { --mk: oklch(0.86 0.16 84); } 87.5% { --mk: oklch(0.74 0.2 28); } 100% { --mk: #fff; } }
 
 /* Look 13, Hairline: thin lines; a hover or a press fills them white. */
-.l13 .art svg, .ghost.l13 svg { filter: drop-shadow(0 0 0.8px rgb(7,6,12)) drop-shadow(0 0 0.8px rgb(7,6,12)); }
-.l13 .art [fill="#fff"] { fill: transparent; stroke: #fff; stroke-width: 1.25px; transition: fill 0.1s steps(3, end); }
-.l13 .art path[stroke="rgb(7,6,12)"] { display: none; }
-.l13 .art path[stroke="#fff"] { stroke-width: 1.25px; }
-.l13.r-pointer .art [fill="#fff"], .l13.down .art [fill="#fff"] { fill: #fff; }
+.l-hairline .art svg, .ghost.l-hairline svg { filter: drop-shadow(0 0 0.8px rgb(7,6,12)) drop-shadow(0 0 0.8px rgb(7,6,12)); }
+.l-hairline .art [fill="#fff"] { fill: transparent; stroke: #fff; stroke-width: 1.25px; transition: fill 0.1s steps(3, end); }
+.l-hairline .art path[stroke="rgb(7,6,12)"] { display: none; }
+.l-hairline .art path[stroke="#fff"] { stroke-width: 1.25px; }
+.l-hairline.r-pointer .art [fill="#fff"], .l-hairline.down .art [fill="#fff"] { fill: #fff; }
 
 /* Look 14, Stamp: each press and each new target leaves a flash box. */
 .sp { position: absolute; width: 8px; height: 8px; translate: -50% -50%; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); transition: width 0.1s steps(3, end), height 0.1s steps(3, end); }
@@ -280,27 +284,24 @@ footer { text-align: center; }
 @media (prefers-reduced-motion: reduce) {
   #cur, #cur *, #cur *::before, #cur *::after, #layer *, .stmp { animation: none !important; transition: none !important; }
 }
+
+/* Diamond: a facet fill, and a diamond-shaped flash. */
+#cur.l-diamond { --fbs: 44px !important; }
+#cur.l-diamond .fb { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+
+/* Pixel: the set drawn at a third of its size, then scaled up hard. */
+.pxl { position: absolute; left: 0; top: 0; max-width: none; width: 12px; height: 12px; transform: scale(3); transform-origin: 0 0; image-rendering: pixelated; }
+
 </style>
 </head>
 <body>
-<nav class="slab" aria-label="Cursor look"></nav>
-<main>
-  <section class="z rest"><span class="lbl">Rest</span></section>
-  <section class="z"><span class="lbl">Hover, press</span>
-    <div class="row"><button class="btn slab" data-cur="pointer">Spin</button><button class="btn slab" data-cur="pointer">Reset</button></div>
-    <a class="prose" href="#" data-cur="pointer">A link in prose</a></section>
-  <section class="z"><span class="lbl">Text</span><input class="f" data-cur="text" placeholder="Type here"></section>
-  <section class="z"><span class="lbl">Disabled</span><button class="btn slab" data-cur="pointer" aria-disabled="true">Sold out</button></section>
-  <section class="z" data-cur="progress"><span class="lbl">Loading, usable</span><div class="busy"><i></i><i></i><i></i></div></section>
-  <section class="z" data-cur="wait"><span class="lbl">Loading, wait</span><div class="busy"><i></i><i></i><i></i></div></section>
-  <section class="z"><span class="lbl">Drag</span><div class="chip slab" data-cur="grab">Drag me</div></section>
-  <section class="z" data-cur="crosshair"><span class="lbl">Aim, paint</span><canvas class="paint"></canvas></section>
-  <section class="z"><span class="lbl">Help</span><div class="help" data-cur="help">?</div></section>
-  <section class="z"><span class="lbl">Zoom</span><div class="zoom" data-cur="zoom"></div></section>
-  <section class="z"><span class="lbl">Resize, move</span><div class="rs"><div class="h" data-cur="resize"></div></div><div class="mv" data-cur="move"></div></section>
-  <section class="z bright"><span class="lbl">Bright stage</span><button class="btn slab" data-cur="pointer" style="color:oklch(0.2 0.02 275)">Press</button></section>
-</main>
-<footer class="lbl">1 to 9 and the arrow keys pick a look. 0 shows the system cursors. Rest 3 s: the cursor leaves in a flash.</footer>
+<nav aria-label="Cursor style">
+  <div class="grp" id="short"></div>
+  <div class="grp slab" id="tog"></div>
+  <div class="grp aside" id="aside"><span class="lbl">Set aside</span></div>
+</nav>
+<main></main>
+<footer class="lbl">1 to 8 and the arrow keys pick a style. C: the root shape. L: the loading shape. 0: system cursors. Rest 3 s: the cursor leaves in a flash.</footer>
 <script type="module" src="./main.js"></script>
 </body>
 </html>

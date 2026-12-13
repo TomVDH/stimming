@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T22:42:19Z
-updated_at: 2026-12-13T23:03:35Z
+updated_at: 2026-12-13T23:13:47Z
 ---
 
 Tom, 2026-12-13: "We want a custom signal stim cursor look incl loading, disabled, hover, text, interaction and more".
@@ -30,5 +30,9 @@ The live defaults came out of stim.css and signal.css again. cursorlab/ draws fi
 - [x] cursorlab/ bench: 1 Flash, 2 Box, 3 Ink, 4 Diamond, 5 Slab, 0 System
 - [x] Signal flash on every look: leave after 3 s at rest, arrive on the next move, press, hover (Tom, 2026-12-13)
 - [x] Ten more looks: 6 Bracket, 7 Lens, 8 Pixel, 9 Grid, 10 Orbit, 11 Split, 12 Mark, 13 Hairline, 14 Stamp, 15 Glyph
-- [ ] Tom picks a look
+- [x] One shape set; styles are shaders over it (Tom: "the diff styles are just diff shaders for the cursor")
+- [x] Shortlist apart: Flash, Ink, Diamond, Pixel, Split, Mark, Hairline, Stamp; the rest set aside
+- [x] Root shape switch (Wedge, Chevron) and loading switch (Steps, Chevrons)
+- [x] Field: one column per role, rows for dark, ink and bright grounds
+- [ ] Tom picks a style
 - [ ] Ship the pick: a drawn cursor in the shell, or CSS tokens, or both

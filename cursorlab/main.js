@@ -1,4 +1,4 @@
-// Cursor lab: fifteen Signal Stim cursor looks, drawn by the page.
+// Cursor lab: one Signal Stim cursor set, and styles that shade it.
 // A CSS cursor image never animates, so the page draws the cursor.
 // The cursor moves only on pointer events; idle, no frame work runs.
 
@@ -12,60 +12,115 @@ const PINK = 'oklch(0.84 0.17 340)';
 // ---------- SVG parts, 32 px box ----------
 const solid = (fill = W) => `fill="${fill}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="miter" paint-order="stroke"`;
 const line = (d, c = '') => `<g class="fx ${c}"><path d="${d}" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="square"/><path d="${d}" fill="none" stroke="${W}" stroke-width="2" stroke-linecap="square"/></g>`;
-const wedge = (fill = W, c = '') => `<polygon class="fx ${c}" points="3,2 3,22 8.5,16.5 16.5,16.5" ${solid(fill)}/>`;
 const box = (x, y, s, fill = W, c = '') => `<rect class="fx ${c}" x="${x}" y="${y}" width="${s}" height="${s}" ${solid(fill)}/>`;
 const ring = (x, y, s, c = '') => `<g class="fx ${c}">${box(x, y, s)}<rect x="${x + 1.5}" y="${y + 1.5}" width="${s - 3}" height="${s - 3}" fill="${INK}"/></g>`;
 const corners = (a, b) => `M${a} ${a + 4} V${a} H${a + 4} M${b - 4} ${a} H${b} V${a + 4} M${b} ${b - 4} V${b} H${b - 4} M${a + 4} ${b} H${a} V${b - 4}`;
 const tips = r => `<g transform="rotate(${r} 16 16)"><polygon points="3,16 9,10.5 9,21.5" ${solid()}/><polygon points="29,16 23,10.5 23,21.5" ${solid()}/></g>`;
 const svg = body => `<svg width="32" height="32" viewBox="0 0 32 32">${body}</svg>`;
-const TIP = [3, 2];
 const MID = [16, 16];
 
-// Look 1, Flash: the shipped set, with an effect per role.
-function flash(role, down, fill = W) {
+// ---------- the set: a root shape and a loading shape, both switchable ----------
+// Wedge: the flag arrow with no tail. Chevron: a bent bar, point up and left.
+const ROOTS = {
+  wedge: { points: '3,2 3,22 8.5,16.5 16.5,16.5', tip: [3, 2], at: [16.5, 18] },
+  chevron: { points: '2,2 19.5,6.5 15,11 8.5,8.5 11,15 6.5,19.5', tip: [2, 2], at: [15, 15] },
+};
+let shape = localStorage.getItem('cursorlab.shape') === 'chevron' ? 'chevron' : 'wedge';
+let load = localStorage.getItem('cursorlab.load') === 'chevrons' ? 'chevrons' : 'steps';
+const root = (fill = W, c = '') => `<polygon class="fx ${c}" points="${ROOTS[shape].points}" ${solid(fill)}/>`;
+// A small chevron that points right: x, y its top, s half its height.
+const chev = (x, y, s, c = '') => line(`M${x} ${y} L${x + s} ${y + s} L${x} ${y + 2 * s}`, c);
+const STEP = ['', ' s2', ' s3'];
+const loader = small => load === 'chevrons'
+  ? (small ? [14, 19.5, 25] : [7, 14, 21]).map((x, i) => chev(x, small ? 21 : 10, small ? 3 : 6, 'stepo' + STEP[i])).join('')
+  : small
+    ? [13, 19, 25].map((x, i) => box(x, 23, 4.5, W, 'step' + STEP[i])).join('')
+    : [5, 13.5, 22].map((x, i) => box(x, 13.5, 5, W, 'step' + STEP[i])).join('');
+
+function shapes(role, down) {
+  const [ax, ay] = ROOTS[shape].at;
+  const tip = ROOTS[shape].tip;
   switch (role) {
-    case 'pointer': return [wedge(fill) + (down ? box(16.5, 18, 8) : box(16.5, 18, 8, W, 'pop')), TIP];
+    case 'pointer': return [root() + box(ax, ay, 8, W, down ? '' : 'pop'), tip];
     case 'text': return [line('M11 6 H21 M16 6 V26 M11 26 H21', 'blink'), MID];
-    case 'disabled': return [`<g class="fx jolt">${wedge(MUTED)}${ring(16.5, 18, 9)}${line('M18.5 25 L23.5 20')}</g>`, TIP];
-    case 'progress': return [wedge(fill) + box(13, 23, 4.5, W, 'step') + box(19, 23, 4.5, W, 'step s2') + box(25, 23, 4.5, W, 'step s3'), TIP];
-    case 'wait': return [box(5, 13.5, 5, W, 'step') + box(13.5, 13.5, 5, W, 'step s2') + box(22, 13.5, 5, W, 'step s3'), MID];
-    case 'help': return [wedge(fill) + `<g class="fx pop">${line('M18 18 H25 V22.5 H21.5 V25')}${box(20.5, 28, 2)}</g>`, TIP];
+    case 'disabled': return [`<g class="fx jolt">${root(MUTED)}${ring(ax, ay, 9)}${line(`M${ax + 2} ${ay + 7} L${ax + 7} ${ay + 2}`)}</g>`, tip];
+    case 'progress': return [root() + loader(true), tip];
+    case 'wait': return [loader(false), MID];
+    case 'help': return [root() + `<g class="fx pop">${line('M18 18 H25 V22.5 H21.5 V25')}${box(20.5, 28, 2)}</g>`, tip];
     case 'crosshair': return [line('M16 4 V11 M16 21 V28 M4 16 H11 M21 16 H28', down ? 'in' : '') + box(15, 15, 2), MID];
     case 'grab': return down
       ? [box(8, 8, 16, W, 'in') + `<rect x="13.5" y="13.5" width="5" height="5" fill="${INK}"/>`, MID]
-      : [line(corners(7, 25), 'out') + box(14.5, 14.5, 3, fill), MID];
+      : [line(corners(7, 25), 'out') + box(14.5, 14.5, 3), MID];
     case 'zoom': return [line(corners(6, 26), down ? 'in' : 'out') + line(down ? 'M12 16 H20' : 'M16 12 V20 M12 16 H20'), MID];
     case 'resize': return [line('M7 16 H25') + tips(0), MID];
     case 'move': return [line('M7 16 H25 M16 7 V25') + tips(0) + tips(90), MID];
-    default: return [wedge(fill), TIP];
+    default: return [root(), tip];
   }
 }
 
-// Look 4, Diamond: the way-back diamond as the base.
-const dia = (r, fill = W, c = '', cx = 16, cy = 16, ry = r) => `<polygon class="fx ${c}" points="${cx},${cy - ry} ${cx + r},${cy} ${cx},${cy + ry} ${cx - r},${cy}" ${solid(fill)}/>`;
-function diamond(role, down) {
-  switch (role) {
-    case 'pointer': return [down ? dia(9) + dia(12, W, 'flash') : dia(9, W, 'pop') + dia(3, INK), MID];
-    case 'text': return [dia(3.5, W, 'blink', 16, 16, 13), MID];
-    case 'disabled': return [`<g class="fx jolt">${dia(7, MUTED)}${line('M11 21 L21 11')}</g>`, MID];
-    case 'progress': return [dia(7, W, 'turn'), MID];
-    case 'wait': return [dia(4, W, 'step', 7) + dia(4, W, 'step s2', 16) + dia(4, W, 'step s3', 25), MID];
-    case 'help': return [dia(11, W, 'pop') + `<path d="M13 12 H19 V16 H16 V18 M16 21 V22" fill="none" stroke="${INK}" stroke-width="2"/>`, MID];
-    case 'crosshair': return [`<g class="fx ${down ? 'in' : ''}">${dia(down ? 6 : 10)}${dia(down ? 4 : 8, INK)}</g>` + dia(1.5), MID];
-    case 'grab': return down
-      ? [dia(10, W, 'in') + dia(3, INK), MID]
-      : [dia(3, W, 'out', 8, 8) + dia(3, W, 'out', 24, 8) + dia(3, W, 'out', 8, 24) + dia(3, W, 'out', 24, 24) + dia(1.5), MID];
-    case 'zoom': return [`<g class="fx ${down ? 'in' : 'out'}">${dia(down ? 9 : 12)}${dia(down ? 7 : 10, INK)}</g>` + line(down ? 'M12 16 H20' : 'M16 12 V20 M12 16 H20'), MID];
-    case 'resize': return [line('M8 16 H24') + dia(4, W, '', 6) + dia(4, W, '', 26), MID];
-    case 'move': return [dia(3.5, W, '', 16, 6) + dia(3.5, W, '', 26) + dia(3.5, W, '', 16, 26) + dia(3.5, W, '', 6) + dia(1.5), MID];
-    default: return [dia(6), MID];
+// ---------- the shaders: each takes the set and changes how it is drawn ----------
+// Ink: every white part takes the toy's ink.
+const ink = (role, down) => { const [b, h] = shapes(role, down); return [b.replaceAll('"#fff"', `"${PINK}"`), h]; };
+
+// Diamond: a cut facet, lit upper left; the flash is a diamond.
+const FACET = '<defs><linearGradient id="cl-facet" x1="0" y1="0" x2="1" y2="1"><stop offset="0.5" stop-color="#fff"/><stop offset="0.5" stop-color="rgb(178,174,198)"/></linearGradient></defs>';
+const diamond = (role, down) => { const [b, h] = shapes(role, down); return [FACET + b.replaceAll('fill="#fff"', 'fill="url(#cl-facet)"'), h]; };
+
+// Pixel: the set drawn into a 12 px canvas, snapped to three inks, scaled up hard.
+// Strokes thicken first, so thin lines live at a third of the size.
+// Loading frames are stacked canvases that swap in held steps.
+function pixel(role, down) {
+  const [b, h] = shapes(role, down);
+  const frames = /class="fx stepo?/.test(b)
+    ? STEP.map(s => b.replace(/class="fx (stepo?)( s[23])?"/g, (m0, k, n = '') => n === s ? m0 : `${m0} opacity="0.6"`))
+    : [b];
+  const blink = b.includes('blink') ? ' fx blink' : '';
+  const html = frames.map((f, i) => {
+    const src = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 36 36">${f.replace(/class="[^"]*"/g, '').replace(/stroke-width="2"/g, 'stroke-width="3.4"').replace(/stroke-width="4.5"/g, 'stroke-width="6.6"')}</svg>`);
+    const run = frames.length > 1 ? ` pf" style="animation:cl-pf3 0.6s steps(1, end) infinite ${(-((3 - i) % 3) / 3 * 0.6).toFixed(2)}s` : '';
+    return `<canvas class="pxl${blink}${run}" width="12" height="12" data-src="${src}"${role === 'disabled' ? ' data-muted' : ''}></canvas>`;
+  }).join('');
+  return [null, h, html];
+}
+const PALETTE = [[255, 255, 255], [7, 6, 12], [150, 146, 166]];
+function drawPixels(el) {
+  for (const c of el.querySelectorAll('canvas[data-src]')) {
+    const im = new Image();
+    im.onload = () => {
+      const g = c.getContext('2d');
+      g.drawImage(im, 0, 0, 12, 12);
+      const d = g.getImageData(0, 0, 12, 12);
+      const p = d.data;
+      const pal = 'muted' in c.dataset ? PALETTE : PALETTE.slice(0, 2);
+      for (let i = 0; i < p.length; i += 4) {
+        const lum = (p[i] + p[i + 1] + p[i + 2]) / 765;
+        if (p[i + 3] < 90) { p[i + 3] = 0; continue; }
+        // A dim white, such as a resting loading step, takes the muted ink.
+        if (p[i + 3] < 210 && lum > 0.5) { [p[i], p[i + 1], p[i + 2], p[i + 3]] = [...PALETTE[2], 255]; continue; }
+        const near = pal.reduce((a, c) => ((c[0] - p[i]) ** 2 + (c[1] - p[i + 1]) ** 2 + (c[2] - p[i + 2]) ** 2) < ((a[0] - p[i]) ** 2 + (a[1] - p[i + 1]) ** 2 + (a[2] - p[i + 2]) ** 2) ? c : a);
+        [p[i], p[i + 1], p[i + 2], p[i + 3]] = [...near, 255];
+      }
+      g.putImageData(d, 0, 0);
+    };
+    im.src = `data:image/svg+xml,${c.dataset.src}`;
   }
 }
 
-// Look 5, Slab: words for each role, as the bar speaks.
+// Split: three colour channels that add to white at rest.
+const CHANNELS = ['rgb(255,0,0)', 'rgb(0,255,0)', 'rgb(0,0,255)'];
+function split(role, down) {
+  const [b, h] = shapes(role, down);
+  return [null, h, CHANNELS.map((c, i) => `<div class="ch c${i}">${svg(b.replaceAll('"#fff"', `"${c}"`))}</div>`).join('')];
+}
+
+// Mark: the wordmark's colour of the moment.
+const MARK = ['oklch(0.72 0.22 328)', 'oklch(0.68 0.2 300)', 'oklch(0.74 0.16 250)', 'oklch(0.82 0.13 205)', 'oklch(0.84 0.16 150)', 'oklch(0.88 0.16 110)', 'oklch(0.86 0.16 84)', 'oklch(0.74 0.2 28)'];
+const mark = (role, down) => { const [b, h] = shapes(role, down); return [b.replaceAll('fill="#fff"', 'style="fill:var(--mk)"').replaceAll('stroke="#fff"', 'style="stroke:var(--mk)"'), h]; };
+
+// ---------- set aside: looks with their own shapes ----------
 const WORDS = { pointer: ['Press', 'Go'], text: ['Type'], disabled: ['Off'], progress: ['Loading'], wait: ['Wait'], grab: ['Drag', 'Hold'], crosshair: ['Aim', 'Paint'], help: ['Help'], zoom: ['Zoom in', 'Zoom out'], resize: ['Size'], move: ['Move'] };
 function slab(role, down) {
-  const [body, hot] = flash(role, down);
+  const [body, hot] = shapes(role, down);
   const w = WORDS[role];
   if (!w) return [body, hot];
   const word = (down && w[1]) || w[0];
@@ -73,90 +128,6 @@ function slab(role, down) {
   return [body, hot, `<div class="tag" style="left:${hot[0] + 15}px;top:${hot[1] + 17}px">${letters}</div>`];
 }
 
-// Look 3, Ink: the toy's ink in the fill, and a trail in held frames.
-const ink = (role, down) => flash(role, down, PINK);
-
-// Look 8, Pixel: one-bit sprites, 3 px a cell, the dark edge found by neighbours.
-const PX = 3;
-const ARROW = ['W', 'WW', 'WWW', 'WWWW', 'WWWWW', 'WWWWWW', 'WWWWWWW', 'WWW', 'WW', 'W'];
-const BOX3 = ['WWW', 'WWW', 'WWW'];
-const BOX4 = ['WWWW', 'W..W', 'W..W', 'WWWW'];
-const IBEAM = ['WWWWW', '..W..', '..W..', '..W..', '..W..', '..W..', '..W..', '..W..', 'WWWWW'];
-const CROSS = ['W.....W', '.W...W.', '..W.W..', '...W...', '..W.W..', '.W...W.', 'W.....W'];
-const GLASS_A = ['WWWWWWW', '.WWWWW.', '..WWW..', '...W...', '..W.W..', '.W...W.', 'WWWWWWW'];
-const GLASS_B = ['WWWWWWW', '.W...W.', '..W.W..', '...W...', '..WWW..', '.WWWWW.', 'WWWWWWW'];
-const CORNERS_OUT = ['WW.....WW', 'W.......W', '.........', '.........', '....W....', '.........', '.........', 'W.......W', 'WW.....WW'];
-const CORNERS_IN = ['.........', '.WW...WW.', '.W.....W.', '.........', '....W....', '.........', '.W.....W.', '.WW...WW.', '.........'];
-const BLOCK = ['WWWWWWW', 'WWWWWWW', 'WW...WW', 'WW...WW', 'WW...WW', 'WWWWWWW', 'WWWWWWW'];
-const PLUS = ['....W....', '....W....', '.........', '.........', 'WW..W..WW', '.........', '.........', '....W....', '....W....'];
-const ASK = ['.WWWW.', 'WW..WW', '....WW', '...WW.', '..WW..', '..WW..', '......', '..WW..'];
-const ZOOM_IN = ['WW.....WW', 'W.......W', '....W....', '....W....', '..WWWWW..', '....W....', '....W....', 'W.......W', 'WW.....WW'];
-const ZOOM_OUT = ['WW.....WW', 'W.......W', '.........', '.........', '..WWWWW..', '.........', '.........', 'W.......W', 'WW.....WW'];
-const SIZE = ['..W.....W..', '.WW.....WW.', 'WWWWWWWWWWW', '.WW.....WW.', '..W.....W..'];
-const MOVE = ['....W....', '...WWW...', '....W....', '.W..W..W.', 'WWWWWWWWW', '.W..W..W.', '....W....', '...WWW...', '....W....'];
-const merge = (a, b, dx, dy) => {
-  const h = Math.max(a.length, b.length + dy);
-  return Array.from({ length: h }, (_, y) => {
-    const row = [...(a[y] || '').padEnd(Math.max((a[y] || '').length, (b[y - dy] || '').length + dx), '.')];
-    [...(b[y - dy] || '')].forEach((c, x) => { if (c === 'W') row[x + dx] = 'W'; });
-    return row.join('');
-  });
-};
-function bitmap(rows, color = W) {
-  const h = rows.length;
-  const w = Math.max(...rows.map(r => r.length));
-  const on = (x, y) => rows[y]?.[x] === 'W';
-  let lit = '';
-  let edge = '';
-  for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) {
-    const cell = `M${(x + 1) * PX} ${(y + 1) * PX}h${PX}v${PX}h-${PX}z`;
-    if (on(x, y)) lit += cell;
-    else if ([-1, 0, 1].some(dy => [-1, 0, 1].some(dx => on(x + dx, y + dy)))) edge += cell;
-  }
-  return { body: `<path d="${edge}" fill="${INK}"/><path d="${lit}" fill="${color}"/>`, w: (w + 2) * PX, h: (h + 2) * PX };
-}
-// Frames swap in held steps; a finite run ends on the first frame.
-function sprite(frames, { tip = false, dur = 0.5, runs = 3, color = W } = {}) {
-  const bms = frames.map(f => bitmap(f, color));
-  const n = bms.length;
-  const body = bms.map((b, i) => n < 2 ? `<g>${b.body}</g>`
-    : `<g class="pf" style="animation:cl-pf${n} ${dur}s steps(1, end) ${runs} ${(-((n - i) % n) / n * dur).toFixed(3)}s">${b.body}</g>`).join('');
-  const hot = tip ? [PX, PX] : [Math.round(bms[0].w / 2), Math.round(bms[0].h / 2)];
-  return [body, hot];
-}
-function pixel(role, down) {
-  switch (role) {
-    case 'pointer': return sprite(down ? [merge(ARROW, BOX4, 7, 8)] : [merge(ARROW, BOX3, 8, 9), merge(ARROW, BOX4, 7, 8)], { tip: true });
-    case 'text': return sprite([IBEAM, ['.']], { dur: 1.06, runs: 6 });
-    case 'disabled': return sprite([CROSS], { color: MUTED });
-    case 'progress': return sprite([merge(ARROW, ['W'], 4, 11), merge(ARROW, ['W.W'], 4, 11), merge(ARROW, ['W.W.W'], 4, 11)], { tip: true, dur: 0.6, runs: 'infinite' });
-    case 'wait': return sprite([GLASS_A, GLASS_B], { dur: 0.8, runs: 'infinite' });
-    case 'grab': return sprite(down ? [BLOCK] : [CORNERS_OUT, CORNERS_IN]);
-    case 'crosshair': return sprite([PLUS]);
-    case 'help': return sprite([merge(ARROW, ASK, 7, 6)], { tip: true });
-    case 'zoom': return sprite([down ? ZOOM_OUT : ZOOM_IN]);
-    case 'resize': return sprite([SIZE]);
-    case 'move': return sprite([MOVE]);
-    default: return sprite([ARROW], { tip: true });
-  }
-}
-
-// Look 11, Split: the Flash set in three channels that add to white.
-const CHANNELS = ['rgb(255,0,0)', 'rgb(0,255,0)', 'rgb(0,0,255)'];
-function split(role, down) {
-  const [body, hot, extra = ''] = flash(role, down);
-  const chans = CHANNELS.map((c, i) => `<div class="ch c${i}">${svg(body.replaceAll('"#fff"', `"${c}"`))}</div>`).join('');
-  return [null, hot, chans + extra];
-}
-
-// Look 12, Mark: the Flash set in the wordmark's colour of the moment.
-const MARK = ['oklch(0.72 0.22 328)', 'oklch(0.68 0.2 300)', 'oklch(0.74 0.16 250)', 'oklch(0.82 0.13 205)', 'oklch(0.84 0.16 150)', 'oklch(0.88 0.16 110)', 'oklch(0.86 0.16 84)', 'oklch(0.74 0.2 28)'];
-function mark(role, down) {
-  const [body, hot] = flash(role, down);
-  return [body.replaceAll('fill="#fff"', 'style="fill:var(--mk)"').replaceAll('stroke="#fff"', 'style="stroke:var(--mk)"'), hot];
-}
-
-// Look 15, Glyph: the page's way-back glyph; a hover lands it in the flash box.
 let glyph = PICK;
 const gl = (i, k = 1, x = 16, y = 16, c = '', col = W, under = true) => {
   const s = 1.375 * k;
@@ -182,7 +153,7 @@ function glyphLook(role, down) {
 }
 
 // ---------- the engine ----------
-const root = document.documentElement;
+const doc = document.documentElement;
 const layer = document.createElement('div');
 layer.id = 'layer';
 const cur = document.createElement('div');
@@ -202,7 +173,7 @@ const ghosts = [0.5, 0.3, 0.15].map(o => {
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const IDLE = 3000;
 
-let look = 1;
+let look = 'flash';
 let role = 'default';
 let target = null;
 let down = false;
@@ -221,24 +192,25 @@ let lastX = 0;
 let lastY = 0;
 
 // Each look gives draw() or html; hooks act on the layer.
-const LOOKS = [
-  null,
-  { name: 'Flash', draw: flash },
-  { name: 'Box', html: '<div class="bx"></div>' },
-  { name: 'Ink', draw: ink, trail: true },
-  { name: 'Diamond', draw: diamond },
-  { name: 'Slab', draw: slab },
-  { name: 'Bracket', html: '<div class="dot"></div>', mount: bracketMount, role: bracketPlace, move: bracketPlace },
-  { name: 'Lens', html: '<div class="ln"></div>' },
-  { name: 'Pixel', draw: pixel },
-  { name: 'Grid', html: '<div class="gx"></div>', mount: gridMount, move: gridMove, role: gridMove },
-  { name: 'Orbit', html: '<div class="orb"><i class="os"></i><i class="os"></i><i class="os"></i><i class="os"></i></div><div class="oc"></div>', move: orbitMove },
-  { name: 'Split', draw: split, move: splitMove, role: splitBurst },
-  { name: 'Mark', draw: mark, move: markMove, role: markWave, down: markWave },
-  { name: 'Hairline', draw: flash },
-  { name: 'Stamp', html: '<div class="sp"></div>', role: stampFrame, down: stampPress },
-  { name: 'Glyph', draw: glyphLook, role: glyphNext },
-];
+const LOOKS = {
+  flash: { name: 'Flash', draw: shapes },
+  ink: { name: 'Ink', draw: ink, trail: true },
+  diamond: { name: 'Diamond', draw: diamond },
+  pixel: { name: 'Pixel', draw: pixel },
+  split: { name: 'Split', draw: split, move: splitMove, role: splitBurst },
+  mark: { name: 'Mark', draw: mark, move: markMove, role: markWave, down: markWave },
+  hairline: { name: 'Hairline', draw: shapes },
+  stamp: { name: 'Stamp', draw: shapes, role: stampFrame, down: stampPress },
+  box: { name: 'Box', html: '<div class="bx"></div>' },
+  slab: { name: 'Slab', draw: slab },
+  bracket: { name: 'Bracket', html: '<div class="dot"></div>', mount: bracketMount, role: bracketPlace, move: bracketPlace },
+  lens: { name: 'Lens', html: '<div class="ln"></div>' },
+  grid: { name: 'Grid', html: '<div class="gx"></div>', mount: gridMount, move: gridMove, role: gridMove },
+  orbit: { name: 'Orbit', html: '<div class="orb"><i class="os"></i><i class="os"></i><i class="os"></i><i class="os"></i></div><div class="oc"></div>', move: orbitMove },
+  glyph: { name: 'Glyph', draw: glyphLook, role: glyphNext },
+};
+const SHORT = ['flash', 'ink', 'diamond', 'pixel', 'split', 'mark', 'hairline', 'stamp'];
+const ASIDE = ['box', 'slab', 'bracket', 'lens', 'grid', 'orbit', 'glyph'];
 
 // ---------- look hooks ----------
 let brk = null;
@@ -344,7 +316,7 @@ function flashOn(kind) {
   cur.dataset.f = kind;
 }
 cur.querySelector('.fb').addEventListener('animationend', () => {
-  if (cur.dataset.f === 'leave') { cur.hidden = true; root.classList.add('cl-gone'); }
+  if (cur.dataset.f === 'leave') { cur.hidden = true; doc.classList.add('cl-gone'); }
   delete cur.dataset.f;
 });
 art.addEventListener('animationend', e => {
@@ -352,15 +324,15 @@ art.addEventListener('animationend', e => {
   if (e.animationName === 'cl-sr') art.classList.remove('burst');
 });
 function leave() {
-  if (gone || look === 0) return;
+  if (gone || !LOOKS[look]) return;
   gone = true;
-  if (reduced.matches) { cur.hidden = true; root.classList.add('cl-gone'); return; }
+  if (reduced.matches) { cur.hidden = true; doc.classList.add('cl-gone'); return; }
   flashOn('leave');
 }
 function arrive() {
   gone = false;
   cur.hidden = false;
-  root.classList.remove('cl-gone');
+  doc.classList.remove('cl-gone');
   flashOn('arrive');
 }
 
@@ -368,10 +340,10 @@ function arrive() {
 function paint() {
   const L = LOOKS[look];
   if (!L) return;
-  cur.className = `l${look} r-${role}${down ? ' down' : ''}`;
-  for (const g of ghosts) g.className = `ghost l${look}`;
+  cur.className = `l-${look} r-${role}${down ? ' down' : ''}`;
+  for (const g of ghosts) g.className = `ghost l-${look}`;
   layer.className = cur.className;
-  const k = L.html ? 'html' : `${role}|${down}|${glyph}`;
+  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}`;
   if (k === key) return;
   key = k;
   if (L.html) {
@@ -385,25 +357,27 @@ function paint() {
     cur.style.setProperty('--fbx', `${16 - hx}px`);
     cur.style.setProperty('--fby', `${16 - hy}px`);
     cur.style.setProperty('--fbs', '34px');
+    drawPixels(art);
   }
   for (const g of ghosts) g.innerHTML = L.trail ? art.innerHTML.replace(/class="fx [^"]*"/g, '') : '';
 }
 
-function setLook(n) {
-  look = n;
-  localStorage.setItem('cursorlab.look', String(n));
-  root.classList.toggle('cl-on', n > 0);
-  for (const b of nav.querySelectorAll('[data-it]')) b.setAttribute('aria-pressed', String(+b.dataset.it === n));
+function setLook(id) {
+  look = id;
+  localStorage.setItem('cursorlab.look', id);
+  const L = LOOKS[id];
+  doc.classList.toggle('cl-on', !!L);
   key = '';
   dist = 0;
   cur.style.removeProperty('--a');
   cur.style.setProperty('--mk', MARK[0]);
   layer.innerHTML = '';
   for (const g of ghosts) g.hidden = true;
-  if (n === 0) { cur.hidden = true; return; }
-  LOOKS[n].mount?.();
+  marks();
+  if (!L) { cur.hidden = true; return; }
+  L.mount?.();
   paint();
-  if (x >= 0) { LOOKS[n].move?.(0, 0); arrive(); }
+  if (x >= 0) { L.move?.(0, 0); arrive(); }
 }
 
 // The trail keeps one point per 33 ms frame, three frames deep.
@@ -436,7 +410,7 @@ addEventListener('pointermove', e => {
   const dy = e.clientY - lastY;
   lastX = x = e.clientX;
   lastY = y = e.clientY;
-  if (look === 0) return;
+  if (!LOOKS[look]) return;
   cur.style.transform = `translate(${x}px,${y}px)`;
   if (gone) arrive();
   clearTimeout(idle);
@@ -457,7 +431,7 @@ addEventListener('pointermove', e => {
   moveTrail(e.timeStamp);
 });
 addEventListener('pointerdown', e => {
-  if (e.pointerType !== 'mouse' || look === 0) return;
+  if (e.pointerType !== 'mouse' || !LOOKS[look]) return;
   down = true;
   paint();
   LOOKS[look].down?.();
@@ -467,74 +441,105 @@ addEventListener('pointerdown', e => {
 addEventListener('pointerup', () => {
   if (!down) return;
   down = false;
-  if (look === 0) return;
+  if (!LOOKS[look]) return;
   paint();
   if (LOOKS[look].role === bracketPlace) bracketPlace();
 });
-document.documentElement.addEventListener('mouseleave', () => { clearTimeout(idle); leave(); });
 
 // ---------- the picker ----------
-const nav = document.querySelector('nav');
-nav.innerHTML = LOOKS.map((L, i) => L ? `<button class="w slab" data-it="${i}"><b>${i}</b>${L.name}</button>` : '').join('')
-  + '<span class="sep">/</span><button class="w slab" data-it="0"><b>0</b>System</button>';
-for (const b of nav.querySelectorAll('[data-it]')) b.addEventListener('click', () => setLook(+b.dataset.it));
+const short = document.getElementById('short');
+const aside = document.getElementById('aside');
+const tog = document.getElementById('tog');
+const word = (id, label, n = '') => `<button class="w slab" data-look="${id}">${n ? `<b>${n}</b>` : ''}${label}</button>`;
+short.innerHTML = SHORT.map((id, i) => word(id, LOOKS[id].name, i + 1)).join('') + '<span class="sep">/</span>' + word('system', 'System', 0);
+aside.insertAdjacentHTML('beforeend', ASIDE.map(id => word(id, LOOKS[id].name)).join(''));
+tog.innerHTML = '<span class="lbl">Shape</span><button class="w slab" data-shape="wedge">Wedge</button><button class="w slab" data-shape="chevron"><b>C</b>Chevron</button>'
+  + '<span class="sep">/</span><span class="lbl">Loading</span><button class="w slab" data-load="steps">Steps</button><button class="w slab" data-load="chevrons"><b>L</b>Chevrons</button>';
+document.querySelector('nav').addEventListener('click', e => {
+  const b = e.target instanceof Element ? e.target.closest('button') : null;
+  if (!b) return;
+  if (b.dataset.look) setLook(b.dataset.look);
+  if (b.dataset.shape) setShape(b.dataset.shape);
+  if (b.dataset.load) setLoad(b.dataset.load);
+});
+function marks() {
+  for (const b of document.querySelectorAll('nav [data-look]')) b.setAttribute('aria-pressed', String(b.dataset.look === look));
+  for (const b of document.querySelectorAll('nav [data-shape]')) b.setAttribute('aria-pressed', String(b.dataset.shape === shape));
+  for (const b of document.querySelectorAll('nav [data-load]')) b.setAttribute('aria-pressed', String(b.dataset.load === load));
+}
+function setShape(s) { shape = s; localStorage.setItem('cursorlab.shape', s); key = ''; marks(); paint(); }
+function setLoad(s) { load = s; localStorage.setItem('cursorlab.load', s); key = ''; marks(); paint(); }
 addEventListener('keydown', e => {
   if (e.target instanceof HTMLInputElement) return;
-  if (/^[0-9]$/.test(e.key)) setLook(+e.key);
-  else if (e.key === 'ArrowRight') setLook(look % 15 + 1);
-  else if (e.key === 'ArrowLeft') setLook((look + 13) % 15 + 1);
+  const i = SHORT.indexOf(look);
+  if (/^[1-8]$/.test(e.key)) setLook(SHORT[+e.key - 1]);
+  else if (e.key === '0') setLook('system');
+  else if (e.key === 'ArrowRight') setLook(SHORT[(i + 1) % SHORT.length]);
+  else if (e.key === 'ArrowLeft') setLook(SHORT[(i + SHORT.length - 1) % SHORT.length]);
+  else if (e.key === 'c' || e.key === 'C') setShape(shape === 'wedge' ? 'chevron' : 'wedge');
+  else if (e.key === 'l' || e.key === 'L') setLoad(load === 'steps' ? 'chevrons' : 'steps');
 });
-for (const a of document.querySelectorAll('a[href="#"]')) a.addEventListener('click', e => e.preventDefault());
 
-// ---------- the zones that act ----------
-const chip = document.querySelector('.chip');
-chip.addEventListener('pointerdown', e => {
+// ---------- the field: one column per role, one row per ground ----------
+const ROLES = [
+  ['Rest', 'default', ''],
+  ['Hover', 'pointer', '<button class="btn slab" data-cur="pointer">Press</button>'],
+  ['Text', 'text', '<input class="f" data-cur="text" placeholder="Type">'],
+  ['Off', 'disabled', '<button class="btn slab" data-cur="pointer" aria-disabled="true">Off</button>'],
+  ['Loading', 'progress', '<div class="busy"><i></i><i></i><i></i></div>'],
+  ['Wait', 'wait', '<div class="busy"><i></i><i></i><i></i></div>'],
+  ['Drag', 'grab', '<div class="chip slab" data-cur="grab">Drag</div>'],
+  ['Aim', 'crosshair', '<canvas class="paint"></canvas>'],
+  ['Help', 'help', '<div class="help" data-cur="help">?</div>'],
+  ['Zoom', 'zoom', '<div class="zoom" data-cur="zoom"></div>'],
+  ['Size', 'resize', '<div class="rs"><div class="h" data-cur="resize"></div></div>'],
+  ['Move', 'move', '<div class="mv" data-cur="move"></div>'],
+];
+const ZONE = new Set(['progress', 'wait', 'crosshair']);
+const GROUNDS = [['Dark', 'g-dark'], ['Ink', 'g-ink'], ['Bright', 'g-bright']];
+const field = document.querySelector('main');
+field.innerHTML = '<span class="hd"></span>' + ROLES.map(([n]) => `<span class="hd lbl">${n}</span>`).join('')
+  + GROUNDS.map(([n, g]) => `<span class="gd lbl">${n}</span>` + ROLES.map(([, r, inner]) =>
+    `<section class="z ${g}"${ZONE.has(r) ? ` data-cur="${r}"` : ''}>${inner}</section>`).join('')).join('');
+
+// One handler acts for every drag, paint and resize in the field.
+field.addEventListener('pointerdown', e => {
+  const t = e.target instanceof Element ? e.target : null;
+  if (!t) return;
+  if (t.classList.contains('chip')) {
+    const z = t.parentElement.getBoundingClientRect();
+    hold(e, t, ev => {
+      t.style.left = `${Math.max(0, Math.min(z.width, ev.clientX - z.left))}px`;
+      t.style.top = `${Math.max(0, Math.min(z.height, ev.clientY - z.top))}px`;
+    }, () => t.classList.remove('held'));
+    t.classList.add('held');
+  } else if (t.classList.contains('paint')) {
+    const r = t.getBoundingClientRect();
+    const cx = t.getContext('2d');
+    if (t.width !== Math.round(r.width * devicePixelRatio)) {
+      t.width = Math.round(r.width * devicePixelRatio);
+      t.height = Math.round(r.height * devicePixelRatio);
+      cx.scale(devicePixelRatio, devicePixelRatio);
+    }
+    cx.fillStyle = PINK;
+    const dot = ev => cx.fillRect(Math.round(ev.clientX - r.left) - 3, Math.round(ev.clientY - r.top) - 3, 6, 6);
+    dot(e);
+    hold(e, t, dot);
+  } else if (t.classList.contains('h')) {
+    const rs = t.parentElement;
+    const left = rs.getBoundingClientRect().left;
+    const max = rs.parentElement.getBoundingClientRect().right - left - 12;
+    hold(e, t, ev => { rs.style.width = `${Math.max(20, Math.min(max, ev.clientX - left))}px`; });
+  }
+});
+function hold(e, el, move, done = () => {}) {
   dragging = true;
-  chip.classList.add('held');
-  chip.setPointerCapture(e.pointerId);
-  const z = chip.parentElement.getBoundingClientRect();
-  const move = ev => {
-    chip.style.left = `${Math.max(0, Math.min(z.width, ev.clientX - z.left))}px`;
-    chip.style.top = `${Math.max(0, Math.min(z.height, ev.clientY - z.top))}px`;
-    if (look === 6) bracketPlace();
-  };
-  const up = () => {
-    dragging = false;
-    chip.classList.remove('held');
-    chip.removeEventListener('pointermove', move);
-    chip.removeEventListener('pointerup', up);
-  };
-  chip.addEventListener('pointermove', move);
-  chip.addEventListener('pointerup', up);
-});
+  el.setPointerCapture(e.pointerId);
+  const mv = ev => { move(ev); if (look === 'bracket') bracketPlace(); };
+  const up = () => { dragging = false; done(); el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); };
+  el.addEventListener('pointermove', mv);
+  el.addEventListener('pointerup', up);
+}
 
-const cv = document.querySelector('canvas.paint');
-const cx = cv.getContext('2d');
-cv.addEventListener('pointerdown', e => {
-  const r = cv.getBoundingClientRect();
-  cv.width = r.width * devicePixelRatio;
-  cv.height = r.height * devicePixelRatio;
-  cx.scale(devicePixelRatio, devicePixelRatio);
-  cx.fillStyle = PINK;
-  cv.setPointerCapture(e.pointerId);
-  const dot = ev => cx.fillRect(Math.round(ev.clientX - r.left) - 3, Math.round(ev.clientY - r.top) - 3, 6, 6);
-  dot(e);
-  const up = () => { cv.removeEventListener('pointermove', dot); cv.removeEventListener('pointerup', up); };
-  cv.addEventListener('pointermove', dot);
-  cv.addEventListener('pointerup', up);
-});
-
-const rs = document.querySelector('.rs');
-document.querySelector('.rs .h').addEventListener('pointerdown', e => {
-  const h = e.currentTarget;
-  h.setPointerCapture(e.pointerId);
-  dragging = true;
-  const left = rs.getBoundingClientRect().left;
-  const move = ev => { rs.style.width = `${Math.max(40, ev.clientX - left)}px`; if (look === 6) bracketPlace(); };
-  const up = () => { dragging = false; h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); };
-  h.addEventListener('pointermove', move);
-  h.addEventListener('pointerup', up);
-});
-
-const saved = +(localStorage.getItem('cursorlab.look') ?? 1);
-setLook(saved >= 0 && saved <= 15 ? saved : 1);
+const saved = localStorage.getItem('cursorlab.look');
+setLook(saved in LOOKS || saved === 'system' ? saved : 'flash');
