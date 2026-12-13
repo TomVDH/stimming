@@ -83,7 +83,9 @@ people.visible = false;
       // A dark shape with a thin rim: the sky by day, the canopy strips and masts by night.
       float rim = smoothstep(-0.05, 0.0, d);
       vec3 light = skyA(0.8) * 1.4 * uDay + stnLight(vP, vec3(0.0, 0.3, 0.95)) * 0.8;
-      vec3 c = vec3(0.012) + light * (0.035 + 0.5 * rim) + light * 0.03 * (1.0 - smoothstep(0.2, 1.2, vQ.y));
+      // Open daylight wants a faint rim; the sky also fills the body a little.
+      float rk = mix(0.5, 0.1, uDay);
+      vec3 c = vec3(0.012) + light * (0.035 + rk * rim) + skyA(0.5) * 0.05 * uDay + light * 0.03 * (1.0 - smoothstep(0.2, 1.2, vQ.y));
       vec3 V = normalize(vP - cameraPosition);
       gl_FragColor = vec4(mix(c, hazeCol(V, vP), hazeAmt(vP)), a);
     }`,
