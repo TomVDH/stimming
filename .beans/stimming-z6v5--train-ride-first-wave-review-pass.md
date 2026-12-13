@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:31Z
-updated_at: 2026-12-13T20:52:43Z
+updated_at: 2026-12-13T20:53:29Z
 parent: stimming-e74b
 ---
 
@@ -20,7 +20,7 @@ Fixes
 - [ ] Stop sound: exists (stop.mp3 squeal, jolt, air); check it plays on every stop
 
 Sound
-- [x] More variety and ramp in sound: joints as four bogie hits, points vary with crossovers, a wider pitch climb, a slow track drift (needs Tom's ears)
+- [x] More variety and ramp in sound: joints as four bogie hits, points vary with crossovers, a wider pitch climb, a slow track drift (Tom, 2026-12-13: "Sounds good")
 
 Fidelity
 - [ ] Cheap fidelity pass on stations and objects
