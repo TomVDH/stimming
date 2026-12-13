@@ -1,5 +1,6 @@
 import { initPage, sound, audioKit, linFit, onQuality, pixelRatio, stage, idle } from '../../shared/stim.js';
 import type * as ToneNS from 'tone';
+import { OUTPUT } from '../../shared/output.js';
 stage('libs');
 type Vec2 = [number, number];
 type Vec3 = [number, number, number];
@@ -687,7 +688,7 @@ float vnoise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }`;
 const TONE = `
-vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 vec3 srgb(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }`;
 const HEAD = `#version 300 es
 precision highp float;
@@ -1247,7 +1248,7 @@ void main() {
     float to = traceObjs(uCam, rd, tEnd, pa, 0.0, oi, oa);
     if (oi >= 0) col = mix(col, shadeObj(oi, uCam + rd * to, rd), oa);
   }
-  col = aces(col * mix(EXPO, EXPON, uNight));
+  col = ouAces(col * mix(EXPO, EXPON, uNight));
   o = vec4(srgb(col) + (hash(gl_FragCoord.xy + uSeed) - 0.5) / 255.0, 1.0);
 }`;
 // Spray and bubbles draw as round points over the view.
@@ -1296,7 +1297,7 @@ void main() {
     a = max(rim * 0.75, hl) + 0.08;
   }
   a *= vA;
-  o = vec4(srgb(aces(c * mix(EXPO, EXPON, uNight))) * a, a);
+  o = vec4(srgb(ouAces(c * mix(EXPO, EXPON, uNight))) * a, a);
 }`;
 
 /* ---------- WebGL ---------- */
