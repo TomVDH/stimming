@@ -6,7 +6,7 @@ import { initPage, whenVisible, pageReady, stage as markStage, reduced, onReduce
 import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
-import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX, KINDS } from './terrain.js';
+import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX, KINDS, MASK_W, MASK_H } from './terrain.js';
 import { makeLabels, FONT_PX } from './labels.js';
 import { makeRenderer, MAX_LABELS, SLOPE_COLS, GEO_COLS, bathyAt } from './render.js';
 import { makeSound } from './sound.js';
@@ -42,6 +42,24 @@ let mapMode = MAPS.includes(store.get('map')) ? store.get('map') : 'elev';
 // The kind of land that New makes; ?land= wins over the saved pick.
 const urlLand = new URLSearchParams(location.search).get('land');
 let landKind = KINDS.includes(urlLand) ? urlLand : KINDS.includes(store.get('land')) ? store.get('land') : 'coast';
+// The Strangereal egg: a hidden land kind, with a mask fetched when needed.
+let egg = false, maskBytes = null, maskP = null;
+// Reads the 1-bit land mask into one byte a pixel; 1 is land. It loads once.
+function loadMask() {
+  return maskP ||= (async () => {
+    const res = await fetch(new URL('./strangereal.png', import.meta.url));
+    if (!res.ok) throw new Error('no mask');
+    const bmp = await createImageBitmap(await res.blob());
+    const cv = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(bmp.width, bmp.height) : Object.assign(document.createElement('canvas'), { width: bmp.width, height: bmp.height });
+    const c2 = cv.getContext('2d', { willReadFrequently: true });
+    c2.drawImage(bmp, 0, 0);
+    const px = c2.getImageData(0, 0, bmp.width, bmp.height).data, out = new Uint8Array(bmp.width * bmp.height);
+    for (let i = 0; i < out.length; i++) out[i] = px[i * 4] > 127 ? 1 : 0;
+    bmp.close?.();
+    if (out.length !== MASK_W * MASK_H) throw new Error('bad mask size');
+    return (maskBytes = out);
+  })().catch(e => { maskP = null; throw e; });
+}
 const savedBrush = Number(store.get('brush'));
 let brushV = store.get('brush') != null && Number.isFinite(savedBrush) ? clamp(savedBrush, 0, 1) : 0.45;
 // The brush's sigma in cells: a narrow knoll to a broad massif.
@@ -146,6 +164,7 @@ const ui = initPage({ id: ID, bar: {
     ['0', 'Reset the view'],
     ['L', 'Pick Lava: hold to pour from a vent; it runs, cools and turns to rock'],
     ['N', 'Press N for a new land'],
+    ['?', 'Rarely the sheet shows Strangereal, the world of Ace Combat (\u00a9 Bandai Namco Entertainment), as a fan tribute'],
   ],
 } });
 // Sets the map colouring and redraws both layers.
@@ -352,7 +371,7 @@ function draw() {
     n++;
   }
   R.draw({ org: [org[0] + 0.5 / (s * dpr), org[1] + 0.5 / (s * dpr)], px: 1 / (s * dpr), dpr, frame: calm ? 0 : frameNo, relief: 5.5, labA, labB, labN: n, mode: MAPS.indexOf(mapMode), sea: T.sea });
-  if (gA > 0) R.drawGlobe({ cen: globeCen().map(v => v * dpr), r: globeR() * dpr, a: gA, rot: globeRot(), sea: T.sea, dpr });
+  if (gA > 0) R.drawGlobe({ cen: globeCen().map(v => v * dpr), r: globeR() * dpr, a: gA, rot: globeRot(), sea: T.sea, dpr, egg });
 }
 // The globe sits mid-stage, clear of the bar.
 const globeR = () => 0.36 * Math.min(cssW, cssH - (ui.cover?.()?.bottom || 0) * 0.5);
@@ -445,6 +464,20 @@ function drawInk() {
   // The legend stands over the labels.
   drawLegend();
   drawSeaLevel();
+  drawCredit();
+}
+// The Strangereal credit, bottom left above the bar, while the egg land shows.
+function drawCredit() {
+  if (!egg) return;
+  const bottom = ui.cover?.()?.bottom || 0;
+  ictx.save();
+  ictx.font = `italic ${LABEL_FONT}`;
+  ictx.textAlign = 'left';
+  ictx.textBaseline = 'alphabetic';
+  ictx.globalAlpha = 1;
+  ictx.fillStyle = 'rgb(96 52 24)';
+  ictx.fillText('Strangereal, the world of Ace Combat. A fan tribute; \u00a9 Bandai Namco Entertainment.', 12, cssH - bottom - 10, Math.max(60, cssW - 24));
+  ictx.restore();
 }
 // The sea level in metres, bottom left above the bar, while it is not zero.
 function drawSeaLevel() {
@@ -455,7 +488,7 @@ function drawSeaLevel() {
   ictx.font = LABEL_FONT;
   ictx.textAlign = 'left';
   ictx.textBaseline = 'middle';
-  const w = ictx.measureText(txt).width + 16, h = 24, x = 12, y = cssH - bottom - 12 - h;
+  const w = ictx.measureText(txt).width + 16, h = 24, x = 12, y = cssH - bottom - 12 - h - (egg ? 20 : 0);
   ictx.globalAlpha = 1;
   ictx.beginPath();
   ictx.roundRect(x, y, w, h, 4);
@@ -696,10 +729,13 @@ function newLand(kind = landKind) {
   seaMove = null; drained = false; strikes = []; V.clear();
   T.setSea(0, false);
   const from = T.h.slice();
-  T.generate(undefined, kind);
+  // Only the boot path and the qa hook make the egg; N never does.
+  egg = kind === 'strangereal' && !!maskBytes;
+  T.generate(undefined, kind, maskBytes);
   const to = T.h.slice();
   labels.fadeAll();
   snd.newLand();
+  drawInk();
   if (calm) { morph = null; labels.clear(); W.clear(); W.apply(fillLakes(T.h, N), true); peaks.update(0, labelView(), true, true, true); labels.scan(labelView()); poke(); return; }
   // The old land flows into the new over a second and a half.
   morph = { t: 0, from, to };
@@ -985,6 +1021,7 @@ async function setup() {
   R.upHeights(T.h, [0, 0, N - 1, N - 1]);
   R.upWet(T.wet, [0, 0, N - 1, N - 1]);
   R.upLakes(W.lv, W.fm, [0, 0, N - 1, N - 1]);
+  if (maskBytes) R.setMask(maskBytes, MASK_W, MASK_H);
   W.take();
   sizeKey = '';
 }
@@ -1002,14 +1039,21 @@ if (qa) globalThis.__ct = {
     layout(); peaks.update(0, labelView(), true, true, true); labels.clear(); labels.scan(labelView()); draw(); drawInk();
   },
   get busy() { return !!raf; }, get frame() { return frameNo; }, newLand, toCss, toCell,
-  seed: (k, kind) => { T.generate(k, kind); labels.clear(); W.clear(); W.apply(fillLakes(T.h, N), true); R?.upHeights(T.h, T.takeDirtyH()); R?.upWet(T.wet, T.takeDirtyW()); R?.upLakes(W.lv, W.fm, W.take()); peaks.update(0, labelView(), true, true, true); labels.scan(labelView()); draw(); drawInk(); },
+  seed: async (k, kind) => { if (kind === 'strangereal') { await loadMask(); R?.setMask(maskBytes, MASK_W, MASK_H); } egg = kind === 'strangereal'; T.generate(k, kind, maskBytes); labels.clear(); W.clear(); W.apply(fillLakes(T.h, N), true); R?.upHeights(T.h, T.takeDirtyH()); R?.upWet(T.wet, T.takeDirtyW()); R?.upLakes(W.lv, W.fm, W.take()); peaks.update(0, labelView(), true, true, true); labels.scan(labelView()); draw(); drawInk(); },
 };
 
 markStage('build');
 try {
   const seed = Number(new URLSearchParams(location.search).get('seed')) || 77;
   // The first land is a coast unless the URL names another kind.
-  T.generate(seed, KINDS.includes(urlLand) ? urlLand : 'coast');
+  // Rarely it is the Strangereal egg: 1 in 40 with no ?land= and no ?seed=.
+  const q0 = new URLSearchParams(location.search);
+  let first = KINDS.includes(urlLand) ? urlLand : 'coast';
+  if (urlLand === 'strangereal' || (!urlLand && !q0.has('seed') && Math.random() < 1 / 40)) {
+    try { await loadMask(); first = 'strangereal'; } catch (e) { console.warn('strangereal mask', e); }
+  }
+  egg = first === 'strangereal';
+  T.generate(seed, first, maskBytes);
   T.takeDirtyH(); T.takeDirtyW();
   // The first land shows its lakes full and its rivers run.
   W.apply(fillLakes(T.h, N), true);

@@ -67,7 +67,6 @@ __pycache__/
 /shared/smoke2d.js
 /shared/spray.js
 /shared/crestspray.js
-/shared/stormmaps.js
 /shared/splash.js
 /shared/seasplash.js
 /shared/foamfield.js
@@ -77,7 +76,6 @@ __pycache__/
 /shared/probecam-tsl.js
 /shared/film.js
 /shared/film-tsl.js
-/shared/film-gl.js
 /shared/jet.js
 /shared/backend.js
 /shared/figures.js

@@ -2,7 +2,7 @@
 // The height grid is sampled as a smooth B-spline surface.
 // Tints, hill shading, contour lines, water and labels' gaps follow in one pass.
 import { program, linked, TRI_VS } from '../shared/gl.js';
-import { N, CELL, STEP, INDEX, H_MIN, H_MAX } from './terrain.js';
+import { N, CELL, STEP, INDEX, H_MIN, H_MAX, PATCH, EGG_LON0, EGG_LAT0 } from './terrain.js';
 
 export const MAX_LABELS = 40;
 
@@ -291,14 +291,14 @@ void main() {
 const GLOBE = `#version 300 es
 precision highp float;
 out vec4 o;
-uniform sampler2D uH, uLut;
-uniform vec2 uRes, uCen;
-uniform float uR, uA, uSea, uDpr;
+uniform sampler2D uH, uLut, uMask;
+uniform vec2 uRes, uCen, uOff;
+uniform float uR, uA, uSea, uDpr, uEgg;
 uniform mat3 uRot;
 const float NN = ${N}.0;
 const float HMIN = ${H_MIN}.0, HMAX = ${H_MAX}.0;
 // The sheet's half-width on the globe, in radians.
-const float PATCH = 0.55;
+const float PATCH = ${PATCH};
 float hash3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float vnoise3(vec3 p) {
   vec3 i = floor(p), f = p - i;
@@ -316,6 +316,12 @@ vec3 tint(float h) {
   vec2 uv = h >= 0.0 ? vec2(h / HMAX, 0.25) : vec2(h / HMIN, 0.75);
   return pow(texture(uLut, vec2(uv.x * 255.0 / 256.0 + 0.5 / 256.0, uv.y)).rgb, vec3(2.2));
 }
+// Far lands of the Strangereal egg, read from the land mask.
+float eggFar(vec3 d, float lon, float lat) {
+  float wl = lon + uOff.x, wt = clamp(lat + uOff.y, -1.3962634, 1.3962634);
+  float mv = texture(uMask, vec2(fract(wl / 6.2831853 + 0.5), (1.3962634 - wt) / 2.7925268)).r;
+  return mix(-380.0 + 60.0 * fbm(d * 6.0), 150.0 + 900.0 * pow(fbm(d * 3.0), 2.0), smoothstep(0.35, 0.65, mv));
+}
 // Height at a direction on the planet, in metres.
 float heightAt(vec3 d) {
   float lon = atan(d.x, d.z), lat = asin(clamp(d.y, -1.0, 1.0));
@@ -323,12 +329,13 @@ float heightAt(vec3 d) {
   float m = max(abs(uv.x), abs(uv.y));
   // Far lands: low continents from noise, kept off the sheet's own sea.
   float far = (fbm(d * 2.1 + 4.0) - 0.56) * 3600.0;
-  far = mix(min(far, -380.0 + 80.0 * fbm(d * 6.0)), far, smoothstep(1.15, 1.9, m));
+  if (uEgg > 0.5) far = eggFar(d, lon, lat);
+  else far = mix(min(far, -380.0 + 80.0 * fbm(d * 6.0)), far, smoothstep(1.15, 1.9, m));
   if (m > 1.05) return far;
   float hs = texture(uH, clamp(uv * 0.5 + 0.5, 0.0, 1.0)).r;
   // The sheet's edge melts into the sea along a ragged line.
   float edge = 0.86 + 0.12 * (vnoise3(d * 14.0) - 0.5);
-  return mix(hs, min(far, -300.0), smoothstep(edge, 1.02, m));
+  return mix(hs, uEgg > 0.5 ? far : min(far, -300.0), smoothstep(edge, 1.02, m));
 }
 void main() {
   vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
@@ -378,6 +385,8 @@ export async function makeRenderer(gl) {
   const hTex = tex(gl.R16F, N, N, gl.LINEAR);
   const wTex = tex(gl.R8, N, N, gl.LINEAR);
   const lutTex = tex(gl.RGBA8, 256, 2, gl.LINEAR);
+  // The Strangereal land mask; it wraps in longitude.
+  let mTex = null;
   // Lakes: the level and the rising edge, as half floats.
   const lTex = tex(gl.RG16F, N, N, gl.LINEAR);
   // Lava: thickness in metres and heat, as half floats.
@@ -462,15 +471,29 @@ export async function makeRenderer(gl) {
       gl.bindTexture(gl.TEXTURE_2D, lutTex);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 2, gl.RGBA, gl.UNSIGNED_BYTE, d);
     },
+    // Uploads the land mask once: one byte a pixel, 1 is land.
+    setMask(bytes, w, h) {
+      if (!mTex) { mTex = tex(gl.R8, w, h, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); }
+      const d = new Uint8Array(bytes.length);
+      for (let i = 0; i < d.length; i++) d[i] = bytes[i] ? 255 : 0;
+      gl.bindTexture(gl.TEXTURE_2D, mTex);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RED, gl.UNSIGNED_BYTE, d);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    },
     // org: the cell at the top-left pixel; px: cells per device pixel.
     // The globe over the sheet: cen and r in device pixels, a its cover.
-    drawGlobe({ cen, r, a, rot, sea = 0, dpr }) {
+    drawGlobe({ cen, r, a, rot, sea = 0, dpr, egg = false }) {
       const p = P.globe;
       gl.useProgram(p.p);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, hTex); gl.uniform1i(p.u.uH, 0);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, lutTex); gl.uniform1i(p.u.uLut, 2);
+      // The mask has its own unit; without a mask the egg stays off.
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, mTex); gl.uniform1i(p.u.uMask, 5);
+      gl.uniform1f(p.u.uEgg, egg && mTex ? 1 : 0);
+      gl.uniform2f(p.u.uOff, EGG_LON0 * Math.PI / 180, EGG_LAT0 * Math.PI / 180);
       gl.uniform2f(p.u.uRes, W, H);
       gl.uniform2f(p.u.uCen, cen[0], cen[1]);
       gl.uniform1f(p.u.uR, r);

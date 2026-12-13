@@ -11,6 +11,10 @@ export const H_MIN = -420, H_MAX = 1900;
 export const STEP = 20, INDEX = 100;
 // The kinds of land that New can make.
 export const KINDS = ['coast', 'continent', 'archipelago', 'blank'];
+// The sheet's half-width on the globe in radians; the globe shader uses it too.
+export const PATCH = 0.55;
+// The Strangereal egg: the sheet's centre on the mask, in degrees, and the mask size.
+export const EGG_LON0 = 25.3, EGG_LAT0 = 10.5, MASK_W = 1024, MASK_H = 624;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -43,6 +47,27 @@ function makeNoise(rand) {
     const b = g(0, 1, xf, yf - 1) + u * (g(1, 1, xf - 1, yf - 1) - g(0, 1, xf, yf - 1));
     return a + v * (b - a);
   };
+}
+
+// A separable box blur of radius r, repeated; edges clamp.
+function blur(a, r, passes) {
+  let src = a;
+  const t = new Float32Array(N * N), w = 2 * r + 1;
+  for (let p = 0; p < passes; p++) {
+    const dst = new Float32Array(N * N);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let s = 0;
+      for (let k = -r; k <= r; k++) s += src[y * N + clamp(x + k, 0, N - 1)];
+      t[y * N + x] = s / w;
+    }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let s = 0;
+      for (let k = -r; k <= r; k++) s += t[clamp(y + k, 0, N - 1) * N + x];
+      dst[y * N + x] = s / w;
+    }
+    src = dst;
+  }
+  return src;
 }
 
 export function makeTerrain() {
@@ -155,12 +180,54 @@ export function makeTerrain() {
     }
   }
 
+  // Fills h and rock from the Strangereal mask around Osea.
+  function fillStrange(mask, g) {
+    const { n2, n4, fbm, ridged } = g;
+    const f = new Float32Array(N * N), D = 180 / Math.PI;
+    const m = (x, y) => mask[clamp(y, 0, MASK_H - 1) * MASK_W + ((x % MASK_W) + MASK_W) % MASK_W];
+    for (let j = 0; j < N; j++) {
+      for (let i = 0; i < N; i++) {
+        const u = i / N * 2 - 1, v = j / N * 2 - 1;
+        const lon = EGG_LON0 + u * PATCH * D, lat = EGG_LAT0 - v * PATCH * D;
+        // Texel centres sit half a pixel in, as on the GPU.
+        const x = (lon + 180) / 360 * MASK_W - 0.5, y = (80 - lat) / 160 * MASK_H - 0.5;
+        const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+        const a = m(x0, y0) + (m(x0 + 1, y0) - m(x0, y0)) * fx, b = m(x0, y0 + 1) + (m(x0 + 1, y0 + 1) - m(x0, y0 + 1)) * fx;
+        f[j * N + i] = a + (b - a) * fy;
+      }
+    }
+    // A soft coast from a blurred mask; a wide blur measures the way inland.
+    const soft = blur(f, 3, 3), wide = blur(f, 14, 2);
+    for (let j = 0; j < N; j++) {
+      for (let i = 0; i < N; i++) {
+        const u = i / N * 2 - 1, v = j / N * 2 - 1, c = j * N + i;
+        rock[c] = 0.62 + 0.8 * (0.5 + fbm(n4, u * 7 + 11, v * 7 - 4, 4, 2.1, 0.55));
+        // The warp gives the coast a natural edge.
+        const shape = (soft[c] - 0.5) * 2 + fbm(n2, u * 5 + 2, v * 5 - 3, 4) * 0.3;
+        let hh;
+        if (shape > 0) {
+          const inl = clamp((wide[c] - 0.5) * 2, 0, 1), inland = smooth(0.1, 0.8, inl);
+          const mount = ridged(u * 2.2, v * 2.2) * smooth(0.15, 0.8, inl);
+          hh = 20 + 250 * Math.pow(inl, 1.2) + 110 * inl * (0.5 + fbm(n4, u * 5, v * 5, 4)) +
+            1100 * Math.pow(mount, 2.2) + 45 * fbm(n4, u * 9, v * 9, 3) * inland;
+          hh *= smooth(0, 0.15, shape);
+        } else {
+          // The shelf falls to -60 m near the coast, then the floor drops.
+          const far = clamp((0.5 - wide[c]) * 2, 0, 1);
+          hh = -60 * Math.min(1, -shape / 0.3) - 340 * smooth(0.05, 0.9, far) + 15 * fbm(n4, u * 6, v * 6, 3);
+        }
+        h[c] = clamp(hh, H_MIN, H_MAX);
+      }
+    }
+  }
+
   /* ---------- a new land ---------- */
   // A coast runs across the sheet; hills rise to one side, the sea lies on the other.
   // Other kinds: a continent, an island chain, or open sea.
-  function generate(s = (Math.random() * 1e9) | 0, kind = 'coast') {
+  // The hidden kind 'strangereal' needs the land mask: one byte a pixel, 1 is land.
+  function generate(s = (Math.random() * 1e9) | 0, kind = 'coast', mask = null) {
     seed = s;
-    if (!KINDS.includes(kind)) kind = 'coast';
+    if (!KINDS.includes(kind) && !(kind === 'strangereal' && mask)) kind = 'coast';
     const rand = mulberry(s);
     const n1 = makeNoise(rand), n2 = makeNoise(rand), n3 = makeNoise(rand), n4 = makeNoise(rand);
     const fbm = (nz, x, y, oct, lac = 2, gain = 0.5) => {
@@ -178,7 +245,8 @@ export function makeTerrain() {
       }
       return sum;
     };
-    if (kind !== 'coast') fillKind(kind, rand, { n1, n2, n4, fbm, ridged });
+    if (kind === 'strangereal') fillStrange(mask, { n2, n4, fbm, ridged });
+    else if (kind !== 'coast') fillKind(kind, rand, { n1, n2, n4, fbm, ridged });
     else {
       // The coast's direction and the land's side change with each seed.
       const ang = rand() * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang);
