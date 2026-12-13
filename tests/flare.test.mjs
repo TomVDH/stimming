@@ -65,7 +65,7 @@ test('the pair is Fog horn red and green', () => {
   assert.ok(LENS_PAIR[0][0] > LENS_PAIR[0][1] && LENS_PAIR[1][1] > LENS_PAIR[1][0]);
 });
 
-test('the lens kit builds on FLARE and declares no uniforms; FLARE itself is untouched by it', () => {
+test('Lens Sim builds on FLARE and declares no uniforms; FLARE itself is untouched by it', () => {
   for (const name of ['FL_COOL', 'FL_ORANGE', 'FL_VEIL']) assert.ok(FLARE.includes(name) && FLARE_LENS.includes(name));
   assert.ok(!/\buniform\b/.test(FLARE_LENS + FLARE_PSEUDO));
   assert.ok(FLARE_LENS.includes('vec3 flLens(') && FLARE_PSEUDO.includes('vec3 flcPseudo('));

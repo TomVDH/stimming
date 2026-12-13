@@ -49,7 +49,7 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | `index.html` | The menu: a body fragment; views `./` (the Signal Dial), `?all`, `?lab` |
 | `<id>/index.html` | One toy. There are no Classic builds (Tom, 2026-11-30). |
 | `toys.json`, `series.json` | The one list of toys, and the series |
-| `shared/` | Shell (`stim.js`, `stim.css`), intro, WebGL2 kit, shader bundles, menu code, fonts, stills, loops |
+| `shared/` | Shell (`stim.js`, `stim.css`), intro, WebGL2 kit, shared effects, menu code, fonts, stills, loops |
 | `shared/daytime.js` | Time of day: hour presets, sun and moon, key light, lamps, an eased clock. Plan: `docs/plans/daytime.md` |
 | `shared/catalog/` | The catalog kit for the space band: card, article, size and constellation charts, zoom rail, turn clock. Star Chart is the reference for the card and article; Planetarium for the rail and clock. |
 | `icons/` | Icon workbench and the icon sheet |

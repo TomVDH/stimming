@@ -52,9 +52,9 @@ export const BENCH = {
   grade: withScene({ name: 'Grade', file: 'grade.js', post: true, knobs: bare('grade') }, 'Standard: the street-corner stage through the grade. Own: the lamp test card.'),
   output: withScene({ name: 'Output', file: 'output.js', post: true, curve: true, knobs: bare('output') }, 'Standard: the street-corner stage through the output curve. Own: the lamp test card.'),
   // One light on a dusk frame; the call picks the knobs. only names the call a knob belongs to.
-  flare: withScene({ name: 'Flare', file: 'flare.js', calls: [['flare', 'Look rule'], ['buoy', 'Buoy Business'], ['lens', 'Lens kit']],
-    callTips: { flare: 'flFlare(): the one-call flare most toys use.', buoy: 'flBuoy(): Buoy Business\'s flare, added before bloom.', lens: 'flLens(): the lens kit (shared/flare.js): light types, aperture, dispersion, coating, spikes.' },
-    // The lens kit (shared/flare.js): its rows show on the Lens call; Screen ghosts is a post pass for every call.
+  flare: withScene({ name: 'Flare', file: 'flare.js', calls: [['flare', 'Look rule'], ['buoy', 'Buoy Business'], ['lens', 'Lens Sim']],
+    callTips: { flare: 'flFlare(): the one-call flare most toys use.', buoy: 'flBuoy(): Buoy Business\'s flare, added before bloom.', lens: 'flLens(): Lens Sim (shared/flare.js): light types, aperture, dispersion, coating, spikes.' },
+    // Lens Sim (shared/flare.js): its rows show on the Lens Sim call; Screen ghosts is a post pass for every call.
     names: { light: ['Point', 'Disc', 'Strip', 'Pair', 'Flash'], model: ['Look rule', 'Buoy Business'], blades: ['Round', 'Round', 'Round', '3 blades', '4 blades', '5 blades', '6 blades', '7 blades', '8 blades', '9 blades', '10 blades', '11 blades', '12 blades'], source: ['Off', 'Aperture', '4 points', '6 points', '8 points'] },
     // Picking a model loads the numbers it starts from: Buoy Business has no ghost behind the light and a stronger orb.
     loads: { model: [{ lveil: 0.4, back: 1, lspread: 1, lwarm: 0 }, { lveil: 0.5, back: 0, lspread: 1, lwarm: 0 }] },
