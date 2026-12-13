@@ -50,6 +50,8 @@ export interface SeascapeOptions {
   keyGain?: number;
   /** The distance, in metres, at which the spray fades into the fog. */
   fogL?: number;
+  /** The fine-detail shading (createSeaSurface option fine), and a storm that keeps more FFT chop. */
+  fine?: boolean;
 }
 
 /** What a foam change needs: a new fluid, or only new numbers. */
@@ -69,7 +71,7 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
   empty.needsUpdate = true;
 
   let weather = 0.35, foam = 1, waves = 1, chop = 1, clear = 0, t = 0;
-  const recipe = () => seaState(weather, { foam, waves, clear });
+  const recipe = () => seaState(weather, { foam, waves, clear, stormFft: opts.fine ? 0.1 : 0.5 });
   let cur: SeaState = recipe();
   let fluidOn = false, legsOn = false, simOn = false, sprayOn = false, driftK = 1;
   let legs = opts.legs ?? { xz: [], r: 3.6 };
@@ -90,7 +92,7 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
     let v = variants.get(key);
     if (!v) {
       // Lace: the fluid's foam takes the same pattern as the roller foam, so the two meet without a seam.
-      v = createSeaSurface(sky, SKYFN, sizes, l ? cfg.size : 1, s ? { sizes: field!.sides } : undefined, { lace: true });
+      v = createSeaSurface(sky, SKYFN, sizes, l ? cfg.size : 1, s ? { sizes: field!.sides } : undefined, { lace: true, fine: opts.fine });
       Object.assign(v.uniforms, common);
       v.uniforms.uFluid.value = empty;
       variants.set(key, v);
@@ -164,6 +166,44 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
   }
   // The splash builds on first use: for the crest spray, or for legs standing in the fluid.
   const sway = { set(x: number, y: number, z: number, w: number) { this.vx = -z; this.vz = -w; return this; }, vx: 0, vz: 0 };
+  // The crest probe: a small copy of the FFT's new foam, read back for the spray.
+  const probe = (() => {
+    const N = 64, rt = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false });
+    const px = new Uint8Array(N * N * 4);
+    // Each cell keeps the strongest of 16 taps, so thin crests survive.
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uMap: { value: null } }, depthTest: false, depthWrite: false,
+      vertexShader: 'varying vec2 vU; void main() { vU = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `uniform sampler2D uMap; varying vec2 vU;
+void main() {
+  float m = 0.0;
+  for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) m = max(m, texture2D(uMap, vU + (vec2(x, y) - 1.5) / ${(N * 4).toFixed(1)}).g);
+  gl_FragColor = vec4(smoothstep(0.35, 0.9, m), 0.0, 0.0, 1.0);
+}`,
+    });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), cam = new THREE.Camera();
+    const tile = SEA_CASCADES[0].size;
+    let last = -1;
+    return {
+      /** Reads the new foam back, at most eight times a second. */
+      read() {
+        if (Math.abs(t - last) < 0.12) return;
+        last = t;
+        mat.uniforms.uMap.value = ocean.foam();
+        const was = renderer.getRenderTarget();
+        renderer.setRenderTarget(rt);
+        renderer.render(quad, cam);
+        renderer.readRenderTargetPixels(rt, 0, 0, N, N, px);
+        renderer.setRenderTarget(was);
+      },
+      /** How hard the FFT crest breaks at a point, 0 to 1. */
+      at(x: number, z: number) {
+        const u = x / tile - Math.floor(x / tile), v = z / tile - Math.floor(z / tile);
+        return px[((Math.floor(v * N) % N) * N + (Math.floor(u * N) % N)) * 4] / 255;
+      },
+      dispose() { rt.dispose(); mat.dispose(); quad.geometry.dispose(); },
+    };
+  })();
   function placeSplash() {
     const posts = fluidOn && legsOn;
     if (!spray && (sprayOn || posts)) {
@@ -171,7 +211,8 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
         time: () => t,
         wind: () => 4 + 16 * weather + 18 * cur.red,
         breaking: () => cur.break,
-        cap: (x, z, r) => crestCap(x, z, r, field_()),
+        // A crest is white where a roller breaks, or where the FFT folds now.
+        cap: (x, z, r) => Math.max(crestCap(x, z, r, field_()), probe.at(x, z)),
         height: (x, z) => rollerHeightAt(x, z, field_()),
         // The rollers carry the water to and fro; the surface drift adds to it.
         flow: (x, z, out) => {
@@ -346,7 +387,7 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
       if (camera) { camX = camera.position.x; camZ = camera.position.z; }
       if (simOn && field) stepField(dt, camX, camZ);
       if (fluidOn && fluid) stepFluid(dt, t);
-      if (spray && camera) spray.step(renderer, camera);
+      if (spray && camera) { if (sprayOn) probe.read(); spray.step(renderer, camera); }
       opts.look?.(v, sky, s, t);
       sky.uSCover.value = s.cover;
     },
@@ -359,6 +400,7 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
       fluid?.dispose();
       field?.dispose();
       spray?.dispose();
+      probe.dispose();
       for (const v of variants.values()) { v.mesh.geometry.dispose(); (v.mesh.material as THREE.Material).dispose(); }
       variants.clear();
       ocean.dispose?.();

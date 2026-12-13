@@ -136,7 +136,11 @@ vec2 spillAll(vec2 p, float r) {
 /** The foam field the surface reads, as the side of each nested square in metres, finest first. */
 export interface FoamFieldSizes { sizes: readonly number[] }
 /** Surface options. lace: fluid foam takes the roller foam's lace and its square fades over 15 %, not a 6 % sheet. */
-export interface SeaSurfaceOptions { lace?: boolean }
+/**
+ * Surface options. lace: fluid foam takes the roller foam's lace and its square fades over 15 %, not a 6 % sheet.
+ * fine: the fine-detail shading, after Storm Passage (MIT): fine normals, ripples, trough shadow, teal scatter, foam lace and bubble light.
+ */
+export interface SeaSurfaceOptions { lace?: boolean; fine?: boolean }
 
 // GLSL for the foam field: the finest square that covers a point wins, and each fades over its outer 6 %.
 function fieldGLSL(f?: FoamFieldSizes): { decl: string; read: string } {
@@ -171,6 +175,19 @@ float fbm(vec2 p) {
   for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + 17.3; a *= 0.5; }
   return s / 0.9375;
 }
+${opts.fine ? `// Lace: the edges between cells, as foam drains into a net.
+vec2 laceHash(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+float lace(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  float d1 = 8.0, d2 = 8.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y)), o = laceHash(i + g);
+    o = 0.5 + 0.45 * sin(uTime * 0.35 + 6.2831 * o);
+    float dd = length(g + o - f);
+    if (dd < d1) { d2 = d1; d1 = dd; } else if (dd < d2) d2 = dd;
+  }
+  return 1.0 - smoothstep(0.0, 0.16, d2 - d1);
+}` : ''}
 void main() {
   vec3 d = vW - cameraPosition;
   float dist = length(d);
@@ -188,7 +205,13 @@ void main() {
   vec3 bx = vec3(eb, 0.0, 0.0) + wave(vP + vec2(eb, 0.0), far1, 0.0, dist) - cb;
   vec3 bz = vec3(0.0, 0.0, eb) + wave(vP + vec2(0.0, eb), far1, 0.0, dist) - cb;
   vec3 nB = normalize(cross(bz, bx));
-  vec3 n = normalize(mix(nB, nF, 0.3));
+${opts.fine
+    // Fine: near water takes most of the short waves, and a wind ripple rides on top.
+    ? `  vec3 n = normalize(mix(nB, nF, mix(0.3, 0.85, far2)));
+  vec2 rq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
+  vec3 rp = wtNoised(rq * vec2(1.6, 3.4) + vec2(uTime * 1.3, 0.0)) * 0.6 + wtNoised(rq * vec2(4.1, 7.3) - vec2(uTime * 2.1, 0.0)) * 0.4;
+  n = normalize(n + vec3(rp.y, 0.0, rp.z) * 0.07 * smoothstep(160.0, 15.0, dist) * (0.4 + 0.6 * uHs / (uHs + 1.0)));`
+    : '  vec3 n = normalize(mix(nB, nF, 0.3));'}
   n = normalize(mix(n, vec3(0.0, 1.0, 0.0), smoothstep(600.0, 4000.0, dist) * 0.45));
 
   /* ---- foam amount ---- */
@@ -231,6 +254,13 @@ ${fg.read}  float rollers = mix(uBreak * (sp.x * 0.9 + sp.y * 0.75), fdye * 0.9,
   // A wide ramp: foam thins out as a smear, never as a hard edge.
   float rw = 0.3 * (1.0 - far2);
   float foam = smoothstep(1.3 - amount - rw, 1.9 - amount + rw, pat + 0.25);
+${opts.fine
+    // Lace near the eye: the foam breaks into a net with dark water in its holes, stretched down the wind.
+    ? `  vec2 lq = wq * vec2(0.55, 1.1) + vec2(smear * 3.0, bub * 2.0);
+  float net = max(lace(lq), 0.7 * lace(lq * 2.3 + 11.0));
+  float near = smoothstep(220.0, 25.0, dist);
+  foam *= mix(1.0, 0.28 + 0.72 * mix(net, 1.0, smoothstep(0.75, 1.05, amount)), near);`
+    : ''}
   // Fluid foam, as in Salmon run: rafts where the flow gathers it, lace at the edges.
 ${opts.lace
     // Lace: the dye sets how much foam, and the roller foam's pattern draws it, so it has gaps and no edge.
@@ -257,7 +287,24 @@ ${opts.lace
   // Light passes through the thin tops of steep waves: a bottle-green glow.
   float crest = smoothstep(0.05 * uHs, 0.8 * uHs, c.y) * clamp((1.0 - nB.y) * 6.0, 0.0, 1.0);
   float toKey = 0.35 + 0.65 * pow(max(dot(normalize(d.xz), normalize(uKeyDir.xz + 1e-4)), 0.0), 2.0);
-  body += vec3(0.012, 0.07, 0.056) * uKey * crest * toKey;
+${opts.fine
+    // Teal through the wave faces: from folds and height, strongest against the light (Storm Passage's scatter).
+    ? `  float back = pow(max(dot(d, normalize(uKeyDir + vec3(0.0, -0.15, 0.0))), 0.0), 5.0);
+  float curl = smoothstep(0.34, 0.89, clamp(0.94 - J * 0.63, 0.0, 1.0));
+  body += vec3(0.001, 0.071, 0.068) * (curl * (0.39 + 0.61 * hk) + 0.22 * hk + crest * toKey) * (0.47 + 1.5 * back) * (0.6 + 0.4 * length(uKey) / 4.0);
+  // Troughs lie in the shade of the crest between them and the key light.
+  vec2 kl = normalize(uKeyDir.xz + 1e-4);
+  float tanK = uKeyDir.y / max(length(uKeyDir.xz), 0.05);
+  float shade = 0.0;
+  if (dist < 900.0) {
+    for (int i = 1; i <= 3; i++) {
+      float k = float(i * i) * 2.5;
+      shade = max(shade, wave(vP + kl * k, far1, 0.0, dist).y - c.y - k * tanK);
+    }
+  }
+  shade = smoothstep(0.0, 0.35 + 0.1 * uHs, shade) * smoothstep(900.0, 400.0, dist);
+  body *= 1.0 - 0.45 * shade;`
+    : '  body += vec3(0.012, 0.07, 0.056) * uKey * crest * toKey;'}
   // The flare shines through the wave faces between the eye and the flame.
   vec3 toF = uSFlamePos[0] - vW;
   float dF = length(toF);
@@ -271,8 +318,15 @@ ${opts.lace
   rF.y = abs(rF.y);
   vec3 spec = uKey * F * (0.08 * pow(max(dot(r, uKeyDir), 0.0), 6.0) + 1.35 * wtGlint(rF, uKeyDir, sig2, 0.03));
   // Foam is matt: it hides the mirror and the glint.
-  vec3 col = mix(body, sk, F * (1.0 - 0.5 * veil)) + spec * (1.0 - foam);
-  col = mix(col, uFoamCol * (0.55 + 0.2 * hk + 0.25 * bub), foam);
+${opts.fine
+    // Foam is bubbles: lit by the key on its slope, dimmer in shade, blue-white where thin, never a solid sheet.
+    ? `  vec3 col = mix(body, sk, F * (1.0 - 0.5 * veil)) + spec * (1.0 - foam) * (1.0 - 0.7 * shade);
+  float lit = (0.55 + 0.45 * max(dot(n, uKeyDir), 0.0)) * (1.0 - 0.4 * shade);
+  vec3 froth = uFoamCol * (0.5 + 0.2 * hk + 0.2 * bub) * lit;
+  froth = mix(froth * vec3(0.78, 0.9, 0.97), froth, smoothstep(0.3, 0.9, foam));
+  col = mix(col, froth, foam * 0.9);`
+    : `  vec3 col = mix(body, sk, F * (1.0 - 0.5 * veil)) + spec * (1.0 - foam);
+  col = mix(col, uFoamCol * (0.55 + 0.2 * hk + 0.25 * bub), foam);`}
   // From below, the surface is a dim green ceiling that the flare and the key shine through.
   if (!gl_FrontFacing) col = uDeep * 2.5 + vec3(0.05, 0.22, 0.2) * (flameIn * (0.5 + thru) + uKey * 0.04) + uFoamCol * foam * 0.12;
   // Code red: spray torn off the crests hangs low over the water and races down the wind.

@@ -47,7 +47,7 @@ export function createSeaSplash(sea: SeaSplashSea, { detail = 1 } = {}) {
   function crests(t: number, dt: number, cx: number, cz: number, yaw: number, half: number) {
     const brk = sea.breaking();
     if (brk <= 0) return;
-    carry += 2200 * dt * detail;
+    carry += 1100 * dt * detail;
     const n = Math.floor(carry);
     carry -= n;
     const wind = sea.wind();
@@ -55,7 +55,8 @@ export function createSeaSplash(sea: SeaSplashSea, { detail = 1 } = {}) {
       const a = yaw + (rnd() - 0.5) * 2 * half, u = rnd(), r = 14 + 150 * u * u;
       const x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
       const c = sea.cap(x, z, r);
-      if (c < 0.2 || rnd() > c) continue;
+      // Only a crest that breaks now throws spray.
+      if (c < 0.3 || rnd() > c) continue;
       const h = sea.height(x, z), power = Math.min(1.4, c);
       // The crest's lip falls forward; the wind lifts its spray.
       const fwd = 1.8 + rnd() * 3.5 + 0.08 * wind;
@@ -79,11 +80,13 @@ export function createSeaSplash(sea: SeaSplashSea, { detail = 1 } = {}) {
     for (let i = 0; i < n; i++) {
       const a = yaw + (rnd() - 0.5) * 2 * half, u = rnd(), r = 20 + 700 * u * u;
       const x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
-      if (rnd() > sea.cap(x, z, r)) continue;
-      const h = sea.height(x, z), gust = (0.5 + rnd() * 0.4) * wind;
+      const c = sea.cap(x, z, r);
+      if (c < 0.35 || rnd() > c) continue;
+      // The spindrift leaves the crest a little faster than the air; the air then carries it.
+      const h = sea.height(x, z), gust = (0.2 + rnd() * 0.25) * wind;
       const size = 3 + rnd() * 7 * g;
       S.plume(x, h + size * 0.25, z, t - rnd() * dt, DX * gust, 2 + rnd() * 5 * g, DZ * gust,
-        1.4 + rnd() * 1.6, size, (0.15 + 0.4 * rnd()) * g, rnd() * 2 - 1, 0.3 + 0.5 * rnd());
+        0.8 + rnd() * 0.8, size, (0.15 + 0.4 * rnd()) * g * Math.min(1, c), rnd() * 2 - 1, 0.3 + 0.5 * rnd());
     }
   }
 
@@ -153,7 +156,7 @@ export function createSeaSplash(sea: SeaSplashSea, { detail = 1 } = {}) {
       S.U.uTime.value = t;
       S.U.uRes.value.set(renderer.domElement.width, renderer.domElement.height);
       const wind = sea.wind();
-      S.U.uWind.value.set(DX * wind * 0.45, -0.4, DZ * wind * 0.45);
+      S.U.uWind.value.set(DX * wind * 0.25, -0.4, DZ * wind * 0.25);
       // A jump in time, back or far ahead, leaves no spray in flight.
       if (dt < 0 || dt > 0.5) { S.clear(); lastH.fill(NaN); return; }
       if (dt === 0) return;
