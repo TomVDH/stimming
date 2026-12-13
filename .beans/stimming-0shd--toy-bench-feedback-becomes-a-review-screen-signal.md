@@ -28,3 +28,4 @@ Tom found the bench overwhelming (ADHD). Sketch approved 2026-12-12: docs/plans/
 - Share is unchanged: one action row and the card.
 - More checks, closed, names only the sections this toy has filled in ("filled: triage · annex"), or says "nothing filled in".
 - Final polish: Save & next toy is filled like the held tab, with a focus ring; the archive link uses the control style; the More views menu uses the popover radius token.
+- Review clock: 3 min per toy, +2 S tier, +1 3D, +2 early (shelf number 30 or less, or alpha/concept); cap 7. Nudges: a toast at 1 min left and at time up, then every 2 min; the page title reads Move on; Save & next pulses (an outline under reduced motion). It runs on every tab and stops on a toy change.
