@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-13T22:32:41Z
+updated_at: 2026-12-13T22:36:42Z
 parent: stimming-e74b
 ---
 
@@ -30,7 +30,7 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 - [x] Vantage points: a View setting (Across the bay, On the water, Up high), V cycles, a 1.2 s ease, a cut in reduced motion (checked in headless Edge)
 - [x] Finale dial: hold Finale or F; the barges build from a trickle to about 12 shells a second over 6 s; release fires a gold crown sized by the build, a supernova after a full build (checked in headless Edge)
 - [x] Your show (Tom, 2026-12-13): shift-click or long-press a tray shell to add it to a running order of up to 12; a strip above the bar shows it (click a shell to remove, × clears; saved); Showtime plays the order 1.2 s apart, then the gold crown; the strip hides during a show (checked in headless Edge)
-- [ ] City firework: bursts mirror in tower glass; office lights dim as the show grows (extends the hidden city scene)
+- [x] City firework: tower glass mirrors each burst as a soft coloured smear; offices go dark floor by floor and homes window by window as the show grows, and relight over about 10 s (checked in headless Edge). The city stays behind ?scene=city until Tom ships it.
 - [ ] Five environments: waterside city, mountain village, rolling hills, frozen lake at New Year, bay (spec first, own session)
 - [ ] Animated tray previews for all shells (needs shared tray support: own bean)
 

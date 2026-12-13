@@ -55,6 +55,8 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const SCENES = ['bay', 'island', 'city'];
 const SCENE = (() => { const q = new URLSearchParams(location.search).get('scene'); return SCENES.includes(q as string) ? q as string : 'bay'; })();
 const SC_ID = SCENES.indexOf(SCENE);
+// The city's dimming: 0 all lights on, 1 at the height of a show.
+const cityDim = { value: 0 };
 const rescene = (() => { try { const v = sessionStorage.getItem('stimming.fireworks.rescene') === '1'; sessionStorage.removeItem('stimming.fireworks.rescene'); return v; } catch { return false; } })();
 
 if (rescene) document.querySelector('.intro')?.remove();
@@ -820,10 +822,10 @@ if (SCENE === 'city') {
     box(w, h, d, landAt(x, bb), office ? 1 : 0);
   }
   const towers = new THREE.Mesh(mergeGeometries(parts), new THREE.ShaderMaterial({
-    uniforms: U,
+    uniforms: { ...U, uDim: cityDim },
     vertexShader: /* glsl */`attribute vec3 aK; varying vec3 vP; varying vec3 vN; varying vec3 vK;
     void main() { vK = aK; vN = normal; vP = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
-    fragmentShader: /* glsl */`varying vec3 vP; varying vec3 vN; varying vec3 vK; uniform float uTime; ${HEAD}
+    fragmentShader: /* glsl */`varying vec3 vP; varying vec3 vN; varying vec3 vK; uniform float uTime; uniform float uDim; ${HEAD}
     void main() {
       vec3 N = normalize(vN), V = normalize(cameraPosition - vP);
       float office = vK.y, id = vK.x;
@@ -838,6 +840,8 @@ if (SCENE === 'city') {
       float slab = office > 0.5 ? 0.0 : (1.0 - step(0.12, fr.y)) * 0.6;
       float on = office > 0.5 ? step(0.8, hf) * step(0.15, hs) : step(0.74, hs);
       on *= step(0.05, fract(hs * 7.3 + floor(uTime / 23.0 + hs * 5.0) * 0.37));
+      // As the show grows, offices go dark floor by floor and homes window by window.
+      on *= step(uDim * 0.8, fract((office > 0.5 ? hf : hs) * 31.7));
       // Windows below a pixel blur to their average, so far towers do not shimmer.
       float blur = clamp(fwidth(g.x) * 0.8, 0.0, 1.0);
       win = mix(win, 0.55, blur);
@@ -852,7 +856,7 @@ if (SCENE === 'city') {
       float pane = office > 0.5 ? 0.9 : win;
       float fres = 0.05 + 0.55 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
       vec3 glass = k2sky(R) * fres * (office > 0.5 ? 1.0 : 0.6) * wall * (0.4 + 0.6 * pane);
-      vec3 lit = vec3(0.0), spec = vec3(0.0);
+      vec3 lit = vec3(0.0), spec = vec3(0.0), mir = vec3(0.0);
       for (int i = 0; i < ${LN}; i++) {
         if (i >= uLN) break;
         vec3 L = uL[i].xyz - vP;
@@ -861,9 +865,11 @@ if (SCENE === 'city') {
         lit += uLC[i] * uL[i].w * max((dot(N, L) + 0.25) / 1.25, 0.0) / (1.0 + d2 / 2.2e6);
         // A burst glints in the panes that tilt toward it.
         spec += uLC[i] * uL[i].w * pow(max(dot(R, L), 0.0), 320.0) * wall * pane / (1.0 + d2 / 3.0e7);
+        // The glass mirrors the burst as a soft coloured smear.
+        mir += uLC[i] * uL[i].w * pow(max(dot(R, L), 0.0), 18.0) / (1.0 + d2 / 3.0e7);
       }
       vec3 base = mix(vec3(0.03, 0.045, 0.05), vec3(0.09, 0.09, 0.09), slab);
-      vec3 c = base * (uCool * 0.006 + lit * 1.2) + glass + spec * 2.4 + wc * win * on * wall * 0.22;
+      vec3 c = base * (uCool * 0.006 + lit * 1.2) + glass + spec * 2.4 + mir * fres * wall * (0.4 + 0.6 * pane) * 0.6 + wc * win * on * wall * 0.22;
       // Some crowns glow: a lit band round the top floors.
       float crown = step(0.7, k2hash(vec2(id, 3.1))) * step(130.0, vK.z) * smoothstep(6.0, 4.5, vK.z - vP.y) * wall;
       c += vec3(0.85, 0.92, 1.0) * crown * 0.1;
@@ -2936,6 +2942,16 @@ function endFinale() {
 }
 /* ---------- end finale hold ---------- */
 
+/* ---------- city dimming ---------- */
+// Live bursts push the city dark fast; it relights over about ten seconds.
+function dimTick(dt: number) {
+  if (SCENE !== 'city') return;
+  const goal = reduced() ? 0 : Math.min(1, lights.length / 12), up = goal > cityDim.value;
+  cityDim.value += (goal - cityDim.value) * (1 - Math.exp(-dt / (up ? 1.5 : 10)));
+  if (cityDim.value < 0.01 && !goal) cityDim.value = 0;
+}
+/* ---------- end city dimming ---------- */
+
 /* ---------- slow TV ---------- */
 // Left alone, the barges keep a calm, sparse show going.
 // It starts 20 s after the last input and stops 10 min after it.
@@ -3015,7 +3031,7 @@ function draw() {
 // QA can shorten the sleep with ?sleep=<ms>.
 const SLEEP = +(new URLSearchParams(location.search).get('sleep') as string) || 60000;
 let raf = 0, lastT = 0, lastDraw = 0, lastInput = performance.now(), pace = reduced() ? 0 : 1;
-const busy = () => !!press || simT < lastDeath || simT < smokeEnd || lights.length > 0 || !!shower || !!bolt || !!show || !!finale || simT - kickAt < 0.6 || viewT < 1;
+const busy = () => cityDim.value > 0.01 || !!press || simT < lastDeath || simT < smokeEnd || lights.length > 0 || !!shower || !!bolt || !!show || !!finale || simT - kickAt < 0.6 || viewT < 1;
 function stepView(t: number) {
   const a = viewFrom, b = VIEWS[viewTo], e = t * t * (3 - 2 * t);
   camera.position.y = a.y + (b.y - a.y) * e;
@@ -3052,6 +3068,7 @@ function tick(now: number) {
     weatherTick(now);
     showTick();
     finaleTick(dt);
+    dimTick(dt);
     slowTick(now);
     chargeTick();
     kickTick();
