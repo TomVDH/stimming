@@ -157,8 +157,10 @@ const FOILS = {
     room: { sky: [[0.42, 0.08, 285], [0.26, 0.07, 320], [0.14, 0.04, 290]], strips: [[0.78, 0.15, 350], [0.78, 0.12, 280]], bulbC: 1 } },
   // Latex is taut, glossy rubber that lets coloured light through.
   latex: { col: [0.64, 0.23, 28], rough: 0.38, glow: [0.66, 0.18, 25], pitch: 0.9, metal: 0, pleat: 0.03, seam: false, envI: 1,
-    coat: 1, coatRough: 0.08, sss: 0.45, sheen: 0.5, sheenRough: 0.35, sheenCol: [0.8, 0.12, 30],
-    bg: [[0.42, 0.06, 195], [0.26, 0.05, 205], [0.55, 0.07, 180]],
+    coat: 1, coatRough: 0.08, sss: 0.45, sheen: 0.5, sheenRough: 0.35,
+    // Letters run red, black, phthalo green, then silver-white.
+    cycle: [[0.64, 0.23, 28], [0.2, 0.008, 270], [0.42, 0.11, 172], [0.9, 0.012, 250]],
+    bg: [[0.5, 0.008, 70], [0.32, 0.008, 60], [0.64, 0.012, 75]],
     // A clean studio gives the rubber broad soft highlights.
     room: { sky: [[0.72, 0.02, 220], [0.45, 0.02, 220], [0.18, 0.02, 220]], strips: [[0.95, 0.01, 90], [0.9, 0.01, 220]], bulbC: 0.2 } },
   // Chrome is a near-perfect mirror with smooth, shallow pleats.
@@ -1224,10 +1226,13 @@ function cloudAim(u, mesh, g, cam) {
   u.uSdfBox.value.set(g.cx, g.cy, g.w, g.h);
   u.uCap.value = capPx;
 }
+// A material with a colour cycle gives each new letter the next colour.
+let cycleN = 0;
 function foilMat(kind, u) {
   const f = FOILS[kind];
+  const col = f.cycle ? f.cycle[cycleN++ % f.cycle.length] : f.col;
   const m = new THREE.MeshPhysicalMaterial({ metalness: f.metal ?? 1, roughness: f.rough, envMapIntensity: f.envI ?? 1.25 });
-  m.color.setRGB(...linear(...f.col));
+  m.color.setRGB(...linear(...col));
   if (f.coat) { m.clearcoat = f.coat; m.clearcoatRoughness = f.coatRough ?? 0.22; }
   if (f.holo) {
     m.iridescence = 1;
@@ -1252,7 +1257,7 @@ function foilMat(kind, u) {
   if (f.sheen) {
     m.sheen = f.sheen;
     m.sheenRoughness = f.sheenRough ?? 0.4;
-    m.sheenColor.setRGB(...linear(...(f.sheenCol ?? f.col)));
+    m.sheenColor.setRGB(...linear(...(f.sheenCol ?? col)));
   }
   m.userData.noseam = f.seam === false;
   m.userData.sss = f.sss ? f.sss.toFixed(3) : '';
