@@ -41,6 +41,14 @@ let gl = null, R = null, raf = 0, visible = true, last = 0, frameNo = 0, calm = 
 let cssW = 1, cssH = 1, dpr = 1, started = false;
 // CSS pixels per cell, and the cell at the stage's top-left corner.
 let s = 1, org = [0, 0];
+// Zoom 1 fits the sheet. cen is the view's centre in cells; tz and tc are the targets.
+const ZMIN = 0.6, ZMAX = 6;
+let zoom = 1, cen = [N / 2, N / 2], tz = 1, tc = [N / 2, N / 2];
+// zAnc holds the cell that stays under the cursor while the zoom eases.
+let zAnc = null, viewJump = false, viewWas = false, spaceDown = false;
+// Touches down, the pinch in progress, and the pan in progress.
+const touches = new Map();
+let pinch = null, panning = null;
 // The press: where it is, whether it digs, and its eased strength.
 const press = { down: false, id: null, x: 0, y: 0, px: 0, py: 0, mode: 'raise', k: 0, hover: false, hx: 0, hy: 0, kind: 'mouse' };
 let altDown = false;
@@ -83,7 +91,7 @@ const ui = initPage({ id: ID, bar: {
     onPick: v => setMap(v),
   }],
   quality: true,
-  keys: [['hold', 'raise'], ['right-drag', 'dig'], ['[ ]', 'brush size'], ['M', 'map'], ['N', 'new land']],
+  keys: [['hold', 'raise'], ['right-drag', 'dig'], ['[ ]', 'brush size'], ['M', 'map'], ['wheel', 'zoom'], ['N', 'new land']],
   help: [
     ['hold', 'Hold to raise a hill; drag to raise a ridge'],
     ['right-drag', 'Dig with the right button or with Alt held; a hollow fills as a lake'],
@@ -92,6 +100,9 @@ const ui = initPage({ id: ID, bar: {
     ['S', 'Pick the Smooth tool'],
     ['[ ]', 'Make the brush smaller or larger'],
     ['M', 'Change the map colouring'],
+    ['wheel', 'Zoom in and out about the cursor'],
+    ['middle-drag', 'Pan the map; Space and drag too'],
+    ['0', 'Reset the view'],
     ['N', 'Press N for a new land'],
   ],
 } });
@@ -159,8 +170,47 @@ function lut() {
 /* ---------- view ---------- */
 // The square sheet covers the stage; its centre sits at the stage's centre.
 function layout() {
-  s = Math.max(cssW, cssH) / N * 1.0;
-  org = [N / 2 - cssW / 2 / s - 0.5, N / 2 - cssH / 2 / s - 0.5];
+  s = Math.max(cssW, cssH) / N * zoom;
+  org = [cen[0] - cssW / 2 / s - 0.5, cen[1] - cssH / 2 / s - 0.5];
+}
+// The sheet spans cells -0.5 to N - 0.5; the stage may show more.
+const outSheet = (cx, cy) => cx < -0.5 || cy < -0.5 || cx > N - 0.5 || cy > N - 0.5;
+const baseS = () => Math.max(cssW, cssH) / N;
+// The cell under a stage point for a zoom z and a centre c.
+const cellAt = (z, c, x, y) => [c[0] + (x - cssW / 2) / (baseS() * z) - 0.5, c[1] + (y - cssH / 2) / (baseS() * z) - 0.5];
+// The centre that puts a cell under a stage point at zoom z.
+const centreFor = (cell, x, y, z) => [clamp(cell[0] + 0.5 - (x - cssW / 2) / (baseS() * z), 0, N), clamp(cell[1] + 0.5 - (y - cssH / 2) / (baseS() * z), 0, N)];
+// Sets the target zoom about a stage point; the cell there stays put.
+function zoomAbout(x, y, f) {
+  const cell = cellAt(tz, tc, x, y);
+  tz = clamp(tz * f, ZMIN, ZMAX);
+  tc = centreFor(cell, x, y, tz);
+  zAnc = { cell, x, y };
+  poke();
+}
+function resetView() { tz = 1; tc = [N / 2, N / 2]; zAnc = null; poke(); }
+// Pan and pinch skip the ease: the current view takes the target at once.
+function snapView() { zoom = tz; cen = [...tc]; zAnc = null; }
+function jumpView(cell, x, y, z) {
+  zoom = tz = clamp(z, ZMIN, ZMAX);
+  cen = centreFor(cell, x, y, zoom);
+  tc = [...cen];
+  viewJump = true;
+  poke();
+}
+// Moves the view toward its target. Returns 0 at rest, 1 moving, 2 just settled.
+function stepView(dt) {
+  const eased = zoom !== tz || cen[0] !== tc[0] || cen[1] !== tc[1];
+  if (eased) {
+    const k = calm ? 1 : 1 - Math.exp(-dt / 0.12);
+    zoom *= Math.pow(tz / zoom, k);
+    if (zAnc) cen = centreFor(zAnc.cell, zAnc.x, zAnc.y, zoom);
+    else cen = [cen[0] + (tc[0] - cen[0]) * k, cen[1] + (tc[1] - cen[1]) * k];
+    if (Math.abs(Math.log(tz / zoom)) < 0.002 && Math.hypot(tc[0] - cen[0], tc[1] - cen[1]) * s < 0.3) { zoom = tz; cen = [...tc]; zAnc = null; }
+  }
+  if (eased || viewJump) { viewJump = false; viewWas = true; layout(); return 1; }
+  if (viewWas) { viewWas = false; return 2; }
+  return 0;
 }
 const toCell = (x, y) => [org[0] + x / s, org[1] + y / s];
 const toCss = (cx, cy) => [(cx - org[0]) * s, (cy - org[1]) * s];
@@ -168,11 +218,14 @@ const toCss = (cx, cy) => [(cx - org[0]) * s, (cy - org[1]) * s];
 function labelView() {
   const c = ui.cover?.() || { top: 0, bottom: 0, rects: [] };
   const m = 18;
-  const [x0, y0] = toCell(m, m + (c.top || 0) * 0.5), [x1, y1] = toCell(cssW - m, cssH - m - (c.bottom || 0) * 0.6);
+  let [x0, y0] = toCell(m, m + (c.top || 0) * 0.5), [x1, y1] = toCell(cssW - m, cssH - m - (c.bottom || 0) * 0.6);
+  // Nothing is searched outside the sheet.
+  x0 = Math.max(x0, -0.5); y0 = Math.max(y0, -0.5); x1 = Math.min(x1, N - 0.5); y1 = Math.min(y1, N - 0.5);
   const rects = c.rects || [];
   return {
     s, box: [x0, y0, x1, y1],
     ok(x, y, w) {
+      if (outSheet(x, y)) return false;
       const [px, py] = toCss(x, y);
       const hw = w / 2 + 6;
       // No height stands in a lake or next to a summit mark.
@@ -441,6 +494,8 @@ function work(dt) {
   const amount = sign * RATE * (dig ? 0.8 : 1) * press.k * dt * (calm ? 0.6 : 1);
   // A fast drag lays the land along its path, not in dots.
   const [ax, ay] = toCell(press.px, press.py), [bx, by] = toCell(press.x, press.y);
+  // The brush does not work outside the sheet.
+  if (outSheet(bx, by)) { press.px = press.x; press.py = press.y; return 0; }
   const dist = Math.hypot(bx - ax, by - ay);
   const n = Math.max(1, Math.ceil(dist / (sig * 0.3)));
   if (press.mode === 'smooth') {
@@ -499,6 +554,7 @@ function frame(now) {
   let again = false;
   try {
     let changed = false;
+    const vm = stepView(dt);
     if (morph) { stepMorph(dt); changed = true; }
     const crossed = work(dt);
     if (crossed) changed = true;
@@ -521,14 +577,16 @@ function frame(now) {
     // Marks look again when the land moves, and once when the water settles.
     const settled = waterWas && !wst.busy;
     waterWas = wst.busy;
-    const pbusy = peaks.update(dt, view, changed || settled, calm, settled);
-    const lbusy = labels.update(dt, view, changed, calm);
+    const pbusy = peaks.update(dt, view, changed || settled || vm > 0, calm, settled || vm === 2);
+    const lbusy = labels.update(dt, view, changed || vm > 0, calm);
+    // The labels look again once the view stands still.
+    if (vm === 2) labels.scan(view);
     listen(dt, reached, wst);
     draw();
     drawInk();
     D.frame(dt);
     frameNo++;
-    again = press.down || press.k > 0 || !!morph || T.flooding || lbusy || pbusy || wst.busy || fillWant || fillBusy || snd.tail;
+    again = press.down || press.k > 0 || vm === 1 || !!morph || T.flooding || lbusy || pbusy || wst.busy || fillWant || fillBusy || snd.tail;
     if (qa) globalThis.__ctWhy = { press: press.down || press.k > 0, morph: !!morph, flood: T.flooding, lbusy, pbusy, water: wst.busy, fillWant, fillBusy, tail: snd.tail };
   } finally {
     // A thrown error still leaves the loop able to wake.
@@ -583,11 +641,39 @@ function listen(dt, reached, wst) {
 /* ---------- pointer ---------- */
 const local = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 stage.addEventListener('contextmenu', e => { if (e.target === canvas || e.target === stage) e.preventDefault(); });
+// A middle press would start the browser's autoscroll.
+stage.addEventListener('mousedown', e => { if (e.button === 1 && (e.target === canvas || e.target === stage)) e.preventDefault(); });
+const capture = id => { try { stage.setPointerCapture(id); } catch { /* capture is optional */ } };
+const setCursor = () => { stage.style.cursor = panning ? 'grabbing' : spaceDown ? 'grab' : ''; };
+// The midpoint and the span of the first two touches.
+function pinchNow() {
+  const [a, b] = [...touches.values()];
+  return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, d: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])) };
+}
 stage.addEventListener('pointerdown', e => {
-  if (!R || !started || press.id !== null || (e.target !== canvas && e.target !== stage)) return;
-  if (e.button !== 0 && e.button !== 2) return;
-  try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
+  if (!R || !started || (e.target !== canvas && e.target !== stage)) return;
   const [x, y] = local(e);
+  if (e.pointerType === 'touch') {
+    touches.set(e.pointerId, [x, y]);
+    capture(e.pointerId);
+    if (touches.size >= 2) {
+      // A second finger ends the press; the two fingers pan and zoom.
+      press.down = false; press.id = null;
+      if (touches.size === 2) pinch = pinchNow();
+      poke();
+      return;
+    }
+  } else if (e.button === 1 || (e.button === 0 && spaceDown)) {
+    e.preventDefault();
+    capture(e.pointerId);
+    panning = { id: e.pointerId, x, y };
+    setCursor();
+    return;
+  }
+  if (press.id !== null) return;
+  if (e.button !== 0 && e.button !== 2) return;
+  if (outSheet(...toCell(x, y))) return;
+  capture(e.pointerId);
   Object.assign(press, { down: true, id: e.pointerId, x, y, px: x, py: y, kind: e.pointerType || 'mouse' });
   press.mode = e.button === 2 || e.altKey ? 'dig' : tool;
   underH = null;
@@ -597,6 +683,24 @@ stage.addEventListener('pointerdown', e => {
 });
 stage.addEventListener('pointermove', e => {
   const [x, y] = local(e);
+  if (touches.has(e.pointerId)) {
+    touches.set(e.pointerId, [x, y]);
+    if (touches.size >= 2) {
+      const n = pinchNow();
+      if (pinch) {
+        snapView();
+        jumpView(cellAt(zoom, cen, pinch.x, pinch.y), n.x, n.y, zoom * n.d / pinch.d);
+      }
+      pinch = n;
+      return;
+    }
+  }
+  if (panning && e.pointerId === panning.id) {
+    snapView();
+    jumpView(cellAt(zoom, cen, panning.x, panning.y), x, y, zoom);
+    panning.x = x; panning.y = y;
+    return;
+  }
   press.kind = e.pointerType || 'mouse';
   press.hx = x; press.hy = y; press.hover = true;
   altDown = e.altKey;
@@ -610,6 +714,30 @@ function endPress(e) {
   poke();
 }
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, endPress));
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, e => {
+  touches.delete(e.pointerId);
+  if (touches.size < 2) pinch = null;
+  if (panning && panning.id === e.pointerId) { panning = null; setCursor(); }
+}));
+// The wheel zooms about the cursor, eased.
+stage.addEventListener('wheel', e => {
+  if (!R || !started) return;
+  e.preventDefault();
+  const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? cssH : 1);
+  const [x, y] = local(e);
+  zoomAbout(x, y, Math.exp(-dy * 0.0015));
+}, { passive: false });
+// Space and a left drag pan; 0 resets; plus and minus zoom about the centre.
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, button')) return;
+  if (e.code === 'Space') { if (!spaceDown) { spaceDown = true; setCursor(); } e.preventDefault(); return; }
+  if (!R || !started) return;
+  if (e.key === '0') resetView();
+  else if (e.key === '+' || e.key === '=') zoomAbout(cssW / 2, cssH / 2, 1.25);
+  else if (e.key === '-') zoomAbout(cssW / 2, cssH / 2, 1 / 1.25);
+});
+addEventListener('keyup', e => { if (e.code === 'Space') { spaceDown = false; setCursor(); } });
 // Alt held turns the brush to dig; the ring shows the change.
 addEventListener('keydown', e => { if (e.key === 'Alt') { altDown = true; e.preventDefault(); drawInk(); } });
 addEventListener('keyup', e => { if (e.key === 'Alt') { altDown = false; drawInk(); } });
@@ -629,7 +757,7 @@ addEventListener('keydown', e => {
   const hd = ui.setting?.('map');
   if (hd?.set) hd.set(v, true); else setMap(v);
 });
-addEventListener('blur', () => { altDown = false; });
+addEventListener('blur', () => { altDown = false; spaceDown = false; setCursor(); });
 
 /* ---------- life cycle ---------- */
 whenVisible(stage, on => {
@@ -661,6 +789,11 @@ onContextLoss(canvas, {
 
 if (qa) globalThis.__ct = {
   T, W, labels, peaks, get press() { return { ...press }; }, get s() { return s; },
+  get zoom() { return zoom; },
+  setView(z, cx = N / 2, cy = N / 2) {
+    zoom = tz = clamp(z, ZMIN, ZMAX); cen = [clamp(cx, 0, N), clamp(cy, 0, N)]; tc = [...cen]; zAnc = null;
+    layout(); peaks.update(0, labelView(), true, true, true); labels.clear(); labels.scan(labelView()); draw(); drawInk();
+  },
   get busy() { return !!raf; }, get frame() { return frameNo; }, newLand, toCss, toCell,
   seed: k => { T.generate(k); labels.clear(); W.clear(); W.apply(fillLakes(T.h, N), true); R?.upHeights(T.h, T.takeDirtyH()); R?.upWet(T.wet, T.takeDirtyW()); R?.upLakes(W.lv, W.fm, W.take()); peaks.update(0, labelView(), true, true, true); labels.scan(labelView()); draw(); drawInk(); },
 };

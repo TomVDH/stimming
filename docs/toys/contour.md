@@ -34,6 +34,7 @@ Tom, 2026-11-23: "lets promote this to main", with more interactivity and a bett
 - Rivers: a full lake spills from its outlet, the lowest cell on its shore. The river takes the steepest fall of the filled surface to the sea, another lake or the edge, and grows at 110 cells a second. On flat ground it meanders.
 - Summit marks: a peak at least 120 m high that stands 55 m over a ring of 16 cells gets a triangle and its height. At most ten, 120 px apart, highest first. The number follows the peak as it rises.
 - Labels keep their height. When the land moves, a Newton step pulls each label back onto its line. A label stands only where its line runs straight under it, on dry land, clear of summit marks; it fades when it cannot.
+- Zoom: 0.6x to 6x about the cursor, eased over about 0.12 s; outside the sheet a paper margin and a double neat line. The brush does not work outside the sheet; the view starts at zoom 1 on every load.
 - New: a seeded land morphs in from the old one over 1.5 s; its lakes fill as it settles. The first land is seed 77.
 
 ## Direction
@@ -71,6 +72,9 @@ Bar v3, from the `bar` spec in `initPage()`.
 | Settings | Map: Elevation, Bathymetric, Slope, Geology (a stepper). M steps it. The pick persists |
 | Slider | Brush: the hill's width. `[` and `]` step it by a tenth; the ring shows its reach in km for a moment |
 | Stage | Hold: raise a hill. Drag: a ridge. Right button or Alt: dig. |
+| Wheel | Zoom in and out about the cursor |
+| Middle-drag, or Space and drag | Pan the map. Two fingers pan and pinch-zoom on touch |
+| 0, plus, minus | Reset the view; zoom by 1.25 about the stage centre |
 
 ## Sound
 

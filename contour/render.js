@@ -237,6 +237,19 @@ void main() {
   float lakeLine = (1.0 - smoothstep(0.55 * uDpr - 0.6, 0.55 * uDpr + 0.6, abs(shorePx))) * near;
   col = mix(col, blue * 0.8, max(seaLine, lakeLine) * 0.92);
 
+  /* outside the sheet: desk paper, a 1.5 px brown border and a thin frame 4 px out */
+  vec2 oc = max(vec2(-0.5) - p, p - vec2(NN - 0.5));
+  float outPx = max(oc.x, oc.y) / uPx;
+  float outA = smoothstep(-0.5, 0.5, outPx);
+  if (outA > 0.0) {
+    vec3 paper = pow(vec3(0.93, 0.9, 0.83), vec3(2.2)) * (0.985 + 0.03 * fib);
+    vec3 ink = pow(vec3(96.0, 52.0, 24.0) / 255.0, vec3(2.2));
+    float l1 = 1.0 - smoothstep(1.5 * uDpr - 0.5, 1.5 * uDpr + 0.5, outPx);
+    float l2 = 1.0 - smoothstep(0.35 * uDpr, 0.35 * uDpr + 1.2, abs(outPx - 5.9 * uDpr));
+    paper = mix(paper, ink, max(l1, l2 * 0.75));
+    col = mix(col, paper, outA);
+  }
+
   /* the sheet's edge falls into the dark stage */
   col *= 1.0 - 0.55 * pow(clamp(dot(v * vec2(1.05, 1.2), v * vec2(1.05, 1.2)) * 1.9, 0.0, 1.0), 1.6);
   col = pow(max(col, 0.0), vec3(1.0 / 2.2));

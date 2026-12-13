@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:27:28Z
-updated_at: 2026-12-13T20:54:08Z
+updated_at: 2026-12-13T20:58:38Z
 parent: stimming-e74b
 ---
 
@@ -17,7 +17,7 @@ Exists already: Brush slider (cursor size), Raise/Dig/Smooth, sea flood, lakes, 
 - [x] Brush: [ and ] keys, size readout on the ring
 - [x] Better water: stream network by flow, rivers widen with flow, silt plumes at mouths (no carving: it would feed back into the fill)
 - [x] Colourings: Elevation, Bathymetric, Slope, Geology (Settings choice, M key), legend
-- [ ] Zoom: wheel and pinch, 0.6x to 6x about the cursor
+- [x] Zoom: wheel and pinch, 0.6x to 6x about the cursor; pan by middle-drag, Space-drag, two fingers; 0 resets
 - [ ] Tools tray with a Forbidden group: Lava, Meteor, Drain the oceans
 - [ ] New: Continent seed
 - [ ] Globe: zoom out past 0.6x eases into a globe
