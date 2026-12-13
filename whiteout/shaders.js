@@ -5,6 +5,7 @@ import { GRADE } from '../shared/grade.js';
 import { FLARE } from '../shared/flare.js';
 import { PRECIPFIELD, PF_SNOW, pfFloat } from '../shared/precipfield.js';
 import { SMOKE, smConsts } from '../shared/smoke.js';
+import { OUTPUT } from '../shared/output.js';
 
 // The haze's smoke look: Whiteout's own, tuned for a storm at night.
 const SMOKE_LOOK = { absorb: 1.6, ambient: 0.12, powder: 0.5, multi: 1.0, g: 0.62 };
@@ -462,13 +463,13 @@ in vec2 vUv;
 out vec4 o;
 ${GRADE}
 ${FLARE}
-vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 void main() {
   vec2 e = 0.25 / uRes;
   vec3 c = (texture(uHdr, vUv + vec2(-e.x, -e.y)).rgb + texture(uHdr, vUv + vec2(e.x, -e.y)).rgb
     + texture(uHdr, vUv + vec2(-e.x, e.y)).rgb + texture(uHdr, vUv + vec2(e.x, e.y)).rgb) * 0.25;
   c += texture(uBloom, vUv).rgb * uBloomK;
-  c = film(c * uExpo);
+  c = ouAces(c * uExpo);
   float asp = uRes.x / uRes.y;
   if (uFlare.x + uFlare.y > 0.0) c = flScreen(c, flFlare(vUv, uLampUv, asp, uFlareCol, 0.32, uFlare));
   c *= gdVignette(vUv, asp, 0.42, 0.35);
