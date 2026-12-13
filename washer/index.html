@@ -261,25 +261,28 @@ const SWATCH = {
     return swatch('fresco', s);
   },
 };
+// New surfaces stay behind ?dev until Tom signs each one off.
+const DEV = new URLSearchParams(location.search).has('dev');
+const SURF_OPTS = [
+  { value: 'patio', label: 'Patio', key: '1', about: 'Clay pavers in herringbone, with a compass rose.', preview: SWATCH.patio() },
+  { value: 'deck', label: 'Boat deck', key: '2', about: 'Teak planks and black caulk, with a burnt map.', preview: SWATCH.deck() },
+  { value: 'pool', label: 'Pool', key: '3', about: 'Glass tiles and lane lines, with a cheeky octopus.', preview: SWATCH.pool() },
+  { value: 'mosaic', label: 'Mosaic', key: '4', about: 'Cut stones in lime mortar: a Roman doorstep.', preview: SWATCH.mosaic() },
+  { dev: true, value: 'kitchen', label: 'Kitchen floor', key: '5', about: 'A 1950s kitchen: greasy vinyl tiles and a hidden teapot.', preview: SWATCH.kitchen() },
+  { dev: true, value: 'boardwalk', label: 'Tropical boardwalk', key: '6', about: 'Sun-bleached ipe planks over blown sand, with a painted sea turtle.', preview: SWATCH.boardwalk() },
+  { dev: true, value: 'promenade', label: '1950s boardwalk', key: '7', about: 'Narrow pine boards, worn grey paint, old gum, and a hidden shuffleboard court.', preview: SWATCH.promenade() },
+  { dev: true, value: 'sidewalk', label: 'Sidewalk', key: '8', about: 'Precast slabs, a tactile strip, a granite kerb, black gum, and a bronze city medallion.', preview: SWATCH.sidewalk() },
+  { dev: true, value: 'church', label: 'Church floor', key: '9', about: 'Worn marble and limestone flags, candle wax, damp and salt, and a hidden carved ledger stone.', preview: SWATCH.church() },
+  // Keys 1 to 9 are taken, so this surface has no key.
+  { dev: true, value: 'glass', label: 'Stained glass', about: 'A cathedral window lit from behind: leaded coloured glass under soot, droppings and algae, and a hidden medallion.', preview: SWATCH.glass() },
+  { dev: true, value: 'fresco', label: 'Fresco', about: 'An old painted wall of lime plaster: soot, tide marks, salt and whitewash over flaked paint, and a hidden painted scene.', preview: SWATCH.fresco() },
+];
 // Builder tuning; the Dev sheet sets it with ?dev.
 const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1 };
 // The handlers bind once the GL state exists.
 const act = { pick() {}, reset() {}, look() {} };
 const ui = initPage({ id: 'washer', bar: {
-  choice: { label: 'Surface', value: 'patio', ribbon: true, options: [
-    { value: 'patio', label: 'Patio', key: '1', about: 'Clay pavers in herringbone, with a compass rose.', preview: SWATCH.patio() },
-    { value: 'deck', label: 'Boat deck', key: '2', about: 'Teak planks and black caulk, with a burnt map.', preview: SWATCH.deck() },
-    { value: 'pool', label: 'Pool', key: '3', about: 'Glass tiles and lane lines, with a cheeky octopus.', preview: SWATCH.pool() },
-    { value: 'mosaic', label: 'Mosaic', key: '4', about: 'Cut stones in lime mortar: a Roman doorstep.', preview: SWATCH.mosaic() },
-    { value: 'kitchen', label: 'Kitchen floor', key: '5', about: 'A 1950s kitchen: greasy vinyl tiles and a hidden teapot.', preview: SWATCH.kitchen() },
-    { value: 'boardwalk', label: 'Tropical boardwalk', key: '6', about: 'Sun-bleached ipe planks over blown sand, with a painted sea turtle.', preview: SWATCH.boardwalk() },
-    { value: 'promenade', label: '1950s boardwalk', key: '7', about: 'Narrow pine boards, worn grey paint, old gum, and a hidden shuffleboard court.', preview: SWATCH.promenade() },
-    { value: 'sidewalk', label: 'Sidewalk', key: '8', about: 'Precast slabs, a tactile strip, a granite kerb, black gum, and a bronze city medallion.', preview: SWATCH.sidewalk() },
-    { value: 'church', label: 'Church floor', key: '9', about: 'Worn marble and limestone flags, candle wax, damp and salt, and a hidden carved ledger stone.', preview: SWATCH.church() },
-    // Keys 1 to 9 are taken, so this surface has no key.
-    { value: 'glass', label: 'Stained glass', about: 'A cathedral window lit from behind: leaded coloured glass under soot, droppings and algae, and a hidden medallion.', preview: SWATCH.glass() },
-    { value: 'fresco', label: 'Fresco', about: 'An old painted wall of lime plaster: soot, tide marks, salt and whitewash over flaked paint, and a hidden painted scene.', preview: SWATCH.fresco() },
-  ],
+  choice: { label: 'Surface', value: 'patio', ribbon: true, options: SURF_OPTS.filter(o => DEV || !o.dev),
   // Picking the surface again turns to its next variant.
   onPick: v => { if (v === kind) nextRot(); kind = v; act.pick(); } },
   // Reset trails a turnaround arrow; the shell draws it in the toy's ink.

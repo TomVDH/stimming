@@ -26,10 +26,10 @@ Bar: v2 (`washer/index.html:108`).
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | `Surface`, a ribbon tray of eleven: Patio (1), Boat deck (2), Pool (3), Mosaic (4), Kitchen floor (5), Tropical boardwalk (6), 1950s boardwalk (7), Sidewalk (8), Church floor (9), Stained glass and Fresco (no number key: keys 1 to 9 are taken). Each has ten variants (`rot`, 0 to 9): picking the open surface again, or Reset, turns to the next one |
+| Top left (choice) | `Surface`: Patio (1), Boat deck (2), Pool (3), Mosaic (4). With `?dev` it is a ribbon tray of eleven that adds Kitchen floor (5), Tropical boardwalk (6), 1950s boardwalk (7), Sidewalk (8), Church floor (9), Stained glass and Fresco (no number key: keys 1 to 9 are taken). Each has ten variants (`rot`, 0 to 9): picking the open surface again, or Reset, turns to the next one |
 | Bottom left (actions) | `Head` (H): a ribbon tray of six spray heads, Fan (default), Oval, Chevron, Dot, Turbo, Surface cleaner; `Reset` (R): the next variant of the floor starts clean and the grime grows back in 2.4 s |
 | Bottom right (slider) | `Width`, 0 to 1, default 0.6: the size of every head, from a narrow jet to a wide one |
-| Key strip | hold + drag spray; h head; r reset; 1-9 surface |
+| Key strip | hold + drag spray; h head; r reset; 1-4 surface (1-9 with `?dev`) |
 | Settings | Quality |
 | Dev (`?dev`) | `Exposure`, `Bloom`, `Mist`, `Jet power`, `Drying` (all persist) |
 <!-- /gen:bar -->
