@@ -99,15 +99,16 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
 .obj svg { width: 82%; height: 82%; overflow: visible; }
 .obj .still { width: 70%; height: 70%; object-fit: cover; border-radius: 14px; }
 /* A tile comes in out of grainy blur, as the annex's parts do (.ax-fade), at 30 fps. */
-.row li.fade { transition: opacity 0.5s steps(15, end), filter 0.6s steps(18, end); transition-delay: var(--d, 0s); }
+/* The transitions sit on the entered state, so the hiding is instant. */
+.row li.fade.in { transition: opacity 0.5s steps(15, end), filter 0.6s steps(18, end); transition-delay: var(--d, 0s); }
 .row li.fade:not(.in) { opacity: 0; filter: blur(14px); }
 .row li.fade::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E");
   -webkit-mask: radial-gradient(closest-side, #000 35%, transparent); mask: radial-gradient(closest-side, #000 35%, transparent);
-  opacity: 0.55; transition: opacity 0.8s steps(24, end); transition-delay: calc(var(--d, 0s) + 0.15s);
+  opacity: 0.55;
 }
-.row li.fade.in::after { opacity: 0; }
+.row li.fade.in::after { opacity: 0; transition: opacity 0.8s steps(24, end); transition-delay: calc(var(--d, 0s) + 0.15s); }
 .name { position: relative; isolation: isolate; max-width: 100%; padding: 4px 8px; font: 700 clamp(11px, 0.9vw, 12px)/1.22 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; overflow-wrap: anywhere; }
 /* The name fills white in three frames, as a card name does. */
 .name::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
@@ -245,13 +246,14 @@ for (const g of groups) {
 body.append(shelf);
 v.append(body);
 document.body.append(tvBox);
+// The entrance hides the page in the same task that builds it, so it never shows twice.
+const hidden = playIn();
 
 // Every tile draws the menu's live icon through the shared mountIcon().
 // A toy with no icon module, or a failed icon, shows its menu still.
 // The module list is read as text, so no icon loads twice.
 const [{ mountIcon }, list] = await Promise.all([import('../shared/menu/icons/mount.js'), fetch('../shared/menu/icons/all.js').then(r => r.text())]);
 const icons = new Set([...list.matchAll(/from '\.\/([\w-]+)\.js'/g)].map(m => m[1]));
-const hidden = playIn();
 await Promise.all([...v.querySelectorAll('.row .toy')].map(async a => {
   const id = a.closest('li').dataset.id;
   const svg = a.querySelector('.obj svg');
@@ -325,6 +327,9 @@ function playIn() {
   if (!gsap || RM.matches) return null;
   const head = gsap.timeline({ defaults: { duration: 0 } });
   const h1 = names.querySelector('h1');
+  // Start states apply now, not on the next tick, so nothing shows early.
+  gsap.set(shot, { scale: 1.42, background: '#fff' });
+  gsap.set(h1, { opacity: 0 });
   // The shot flashes in a white box, then steps down to size.
   head.set(shot, { scale: 1.42, background: '#fff' }, 0)
     .set(shot, { background: 'none' }, 6 * F)
