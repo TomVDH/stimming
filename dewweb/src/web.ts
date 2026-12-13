@@ -15,6 +15,8 @@ export interface Web {
   nd: number;
   de: Int32Array; dt: Float32Array; dr: Float32Array; ds: Float32Array; dst: Uint8Array;
   dx: Float32Array; dy: Float32Array; dvx: Float32Array; dvy: Float32Array;
+  // Each drop's home: edge, fraction and full radius; and its dryness scale, 1 wet to 0 dry.
+  he: Int32Array; ht: Float32Array; hr: Float32Array; dk: Float32Array;
 }
 
 // Drop states.
@@ -173,7 +175,8 @@ export function makeWeb(seed = 7): Web {
   return {
     n, x, y, px: f32(X), py: f32(Y), rx: f32(X), ry: f32(Y), pin: new Uint8Array(P),
     ne, ea: new Uint32Array(EA), eb: new Uint32Array(EB), el, ew: f32(EW), ealpha: f32(EAL),
-    nd, de: new Int32Array(DE), dt: f32(DT), dr: f32(DR), ds: f32(DS), dst: new Uint8Array(nd),
+    nd, de: new Int32Array(DE), dt: f32(DT), dr: f32(DR.map(r => r * 0.9)), ds: f32(DS), dst: new Uint8Array(nd),
     dx: new Float32Array(nd), dy: new Float32Array(nd), dvx: new Float32Array(nd), dvy: new Float32Array(nd),
+    he: new Int32Array(DE), ht: f32(DT), hr: f32(DR), dk: new Float32Array(nd).fill(1),
   };
 }

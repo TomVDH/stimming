@@ -7,6 +7,9 @@ import { STEMS, type Vec2 } from './web.ts';
 
 export interface FrameState {
   sun: Vec2;
+  // The sun's strength, and the day's light from 0 (first light) to 1.
+  sunK: number;
+  day: number;
   focus: number;
   tilt: Vec2;
   coc: number;
@@ -67,6 +70,8 @@ export async function makeRenderer(gl: WebGL2RenderingContext, maxThreads: numbe
     gl.uniform1f(p.u.uFocus ?? null, s.focus);
     gl.uniform1f(p.u.uCoc ?? null, s.coc);
     gl.uniform2fv(p.u.uSun ?? null, s.sun);
+    gl.uniform1f(p.u.uSunK ?? null, s.sunK);
+    gl.uniform1f(p.u.uDay ?? null, s.day);
   }
 
   // World to clip: the height spans 2 units; a tall stage shows 1.5 across.
@@ -77,7 +82,8 @@ export async function makeRenderer(gl: WebGL2RenderingContext, maxThreads: numbe
 
   function bake(s: FrameState) {
     if (!bg) return;
-    const key = [s.sun, s.focus, s.tilt, s.coc].join();
+    // The sun moves slowly; a small step keeps the old bake.
+    const key = [s.sun.map(v => Math.round(v * 200)), Math.round(s.day * 200), s.focus, s.tilt, s.coc].join();
     if (key === bgKey) return;
     bgKey = key;
     const p = P.bg;

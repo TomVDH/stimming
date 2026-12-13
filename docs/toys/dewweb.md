@@ -18,7 +18,7 @@
 
 One orb web at dawn, every thread beaded with dew. Pluck a thread: the web rings and heavy drops fall.
 A falling drop takes up each drop it hits, so one pluck clears a streak of bare silk.
-The dawn is the clock: the dew grows, then the sun clears the haze and dries the web.
+The dawn is the clock (150 s awake): the dew grows, then the sun clears the haze and dries the web in patches. Then first light returns and new beads form.
 
 ## Rules
 
@@ -42,7 +42,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Click, drag, Space |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | None |
+| Dev (`?dev`) | Dawn (scrubs the clock), Hold dawn |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -87,7 +87,8 @@ None.
 | `index.html` | | The page |
 | `src/main.ts` | | Boot, bar, pointer, frame loop |
 | `src/web.ts` | | The web from a seed: a graph of nodes, silk edges and drops |
-| `src/sim.ts` | | Verlet silk, shed drops, falling drops and their hits |
+| `src/sim.ts` | | Verlet silk, shed drops, falling drops and their hits, dew growth and drying |
+| `src/dawn.ts` | | The dawn clock: the sun's climb and place, when each drop dries |
 | `src/render.ts` | | Raw WebGL2 passes |
 | `src/shaders.ts` | | Backdrop, silk, drop and grade shaders |
 <!-- /gen:files -->
@@ -107,7 +108,8 @@ None.
 
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
-| `uSun` | vec2 | Sun position, world units | (-1.25, 0.92) |
+| `uSun` | vec2 | Sun position, world units | From `sunAt(u)` |
+| `uSunK`, `uDay` | float | The sun's strength; the day's light | 0.45 to 1.45; 0 to 1 |
 | `uTilt`, `uFocus` | vec2, float | The web plane's lean and the focus plane | (0.5, 0.12), 0.12 |
 | `uCoc` | float | Blur per unit of depth | 0.024 |
 | `uLens` | float | Width of the view inside a drop | 0.16 |
@@ -122,8 +124,8 @@ None yet.
 |---|---|
 | Pixel ratio | `detail()`; cap 2, budget 3.2 MP |
 | Slow-frame step | `detail()` |
-| Idle | The loop runs only while silk moves or drops fall |
-| Reduced motion | Plucks pull half as far; drops hold on harder |
+| Idle | Full rate while silk moves; 30 fps for the dawn; asleep 60 s after input, eased over 2 s |
+| Reduced motion | The dawn holds at 0.3; plucks pull half as far; drops hold on harder |
 | Start-up | Shell default |
 | Measured | Not measured |
 
@@ -144,7 +146,8 @@ None yet.
 ## Known issues
 
 - Drops in focus are small; their inverted picture and glint are hard to see (`stimming-ndio`).
-- One pull can clear over 150 drops; dew does not grow back yet (`stimming-ndio`).
+- One pull can clear over 150 drops (`stimming-ndio`).
+- The light changes little between first light and mid-dawn (`stimming-ndio`).
 
 ## Legacy build
 

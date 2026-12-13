@@ -1,5 +1,6 @@
 // Dew web: a beaded orb web at dawn.
-// Step 2: pluck a thread; the web rings and heavy drops fall.
+// Pluck a thread: the web rings and heavy drops fall.
+// The dawn runs while the toy is awake: dew grows, then the sun dries it.
 import { initPage, pageReady, whenVisible, reduced, onReducedChange, stage as mark } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { onContextLoss } from '../../shared/gl.js';
@@ -7,6 +8,7 @@ import { detail } from '../../shared/detail.js';
 import { makeRenderer, type FrameState } from './render.ts';
 import { makeWeb, ON, FALLING, type Web } from './web.ts';
 import { makeSim, type Sim } from './sim.ts';
+import { CYCLE, climb, sunAt } from './dawn.ts';
 mark('libs');
 
 const ID = 'dewweb';
@@ -16,13 +18,17 @@ const fail = stage.querySelector('.fail') as HTMLElement;
 const PLUCK = 0.06;
 // A held thread slips off the finger past this stretch.
 const SLIP = 0.16;
+// Reduced motion holds the dawn here.
+const CALM_U = 0.3;
+// Seconds without input before the toy sleeps.
+const SLEEP = 60;
 
 let web: Web = makeWeb(7), sim: Sim = makeSim(web);
 let threads = new Float32Array(web.ne * 6), drops = new Float32Array(web.nd * 4);
 let gl: WebGL2RenderingContext | null = null;
 let R: Awaited<ReturnType<typeof makeRenderer>> | null = null;
 let cssW = 1, cssH = 1, sizeKey = '', raf = 0, last = 0, visible = true, started = false, calm = reduced();
-let changed = false;
+let changed = false, dawnU = 0.25, timer = 0, lastInput = performance.now(), pinned = false;
 
 const ui = initPage({ id: ID, bar: {
   actions: [{ verb: 'pluck', key: 'Space', onPress: () => pluckSome() }],
@@ -33,6 +39,10 @@ const ui = initPage({ id: ID, bar: {
     ['Space', 'Pluck a thread near the middle'],
   ],
   reset: () => resetWeb(),
+  dev: [
+    { type: 'slider', id: 'dawn', label: 'Dawn', min: 0, max: 1, step: 0.005, value: dawnU, onInput: v => { dawnU = v; pinned = true; poke(); } },
+    { type: 'toggle', id: 'hold', label: 'Hold dawn', value: false, onToggle: on => { pinned = on; poke(); } },
+  ],
 } });
 const introDone = playIntro({ ready: pageReady() });
 
@@ -41,10 +51,11 @@ canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
 const D = detail({ maxDpr: 2, budget: 3.2e6, steps: 1, onChange: () => resize(true) });
 
-// The dawn moment for now: the sun low at the upper left.
+// The light for the dawn's moment.
 function state(): FrameState {
+  const u = calm && !pinned ? CALM_U : dawnU, c = climb(u);
   return {
-    sun: [-1.25, 0.92], focus: 0.12, tilt: [0.5, 0.12], coc: 0.024,
+    sun: sunAt(u), sunK: 0.45 + 1.0 * c, day: c, focus: 0.12, tilt: [0.5, 0.12], coc: 0.024,
     lens: 0.16, bloomK: 0.25, bloomLevels: D.rung >= 1 ? 4 : 6,
   };
 }
@@ -60,8 +71,10 @@ function pack(): [number, number] {
   let n = 0;
   for (let i = 0; i < web.nd; i++) {
     if (web.dst[i] !== ON && web.dst[i] !== FALLING) continue;
+    const r = web.dr[i] * web.dk[i];
+    if (r < 0.0006) continue;
     const [px, py] = sim.dropPos(i), o = n * 4;
-    drops[o] = px; drops[o + 1] = py; drops[o + 2] = web.dr[i]; drops[o + 3] = web.ds[i];
+    drops[o] = px; drops[o + 1] = py; drops[o + 2] = r; drops[o + 3] = web.ds[i];
     n++;
   }
   return [web.ne, n];
@@ -73,29 +86,39 @@ function draw() {
 }
 
 /* ---------- frame loop ---------- */
-// The loop runs only while the web moves or drops fall.
+// Lively while silk moves or drops fall; drifting at 30 fps; asleep after 60 s.
 function frame(now: number) {
   raf = 0;
   if (!visible || !gl || !started) return;
   const dt = Math.min(1 / 15, Math.max(0, (now - last) / 1000));
   last = now;
-  let again = false;
+  let lively = false, drift = 0;
   try {
-    again = sim.step(dt, calm);
+    const idle = (now - lastInput) / 1000;
+    // The dawn eases to a stop over 2 s as the toy falls asleep.
+    drift = calm || pinned ? 0 : idle < SLEEP ? 1 : Math.max(0, 1 - (idle - SLEEP) / 2);
+    if (drift > 0) dawnU = (dawnU + dt * drift / CYCLE) % 1;
+    sim.dawn(calm && !pinned ? CALM_U : dawnU, dt);
+    lively = sim.step(dt, calm);
     draw();
     D.frame(dt);
   } finally {
-    if (again) schedule();
+    if (lively) schedule();
+    else if (drift > 0) timer = window.setTimeout(() => { timer = 0; schedule(); }, 30);
   }
 }
 function schedule() {
-  if (raf || !visible || !gl || !started) return;
+  if (raf || timer || !visible || !gl || !started) return;
   raf = requestAnimationFrame(frame);
 }
+function halt() { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); timer = 0; }
 function wake() {
-  if (!raf) last = performance.now();
+  if (!raf && !timer) last = performance.now();
+  if (timer) { clearTimeout(timer); timer = 0; }
   schedule();
 }
+// Input restarts the sleep count.
+function poke() { lastInput = performance.now(); wake(); }
 
 /* ---------- size ---------- */
 function resize(force = false) {
@@ -124,7 +147,7 @@ function pluckAt(node: number, k = 1) {
   const [ax, ay] = sim.across(node), s = PLUCK * k * (calm ? 0.5 : 1) * (Math.random() < 0.5 ? -1 : 1);
   sim.pluck(node, ax * s, ay * s);
   changed = true;
-  wake();
+  poke();
 }
 // Space plucks a node near the middle of the view.
 function pluckSome() {
@@ -136,7 +159,9 @@ function resetWeb() {
   web = makeWeb(7); sim = makeSim(web);
   threads = new Float32Array(web.ne * 6); drops = new Float32Array(web.nd * 4);
   changed = false;
+  dawnU = 0.25;
   draw();
+  poke();
 }
 
 /* ---------- pointer ---------- */
@@ -161,10 +186,10 @@ stage.addEventListener('pointermove', e => {
   const [wx, wy] = world(sx, sy);
   const d = Math.hypot(wx - ptr.rx, wy - ptr.ry);
   // Pulled too far, the silk slips off the finger and rings.
-  if (d > SLIP) { sim.release(); ptr.id = -1; changed = true; wake(); return; }
+  if (d > SLIP) { sim.release(); ptr.id = -1; changed = true; poke(); return; }
   sim.hold(ptr.node, wx, wy);
   changed = true;
-  wake();
+  poke();
 });
 function endPointer(e: Event) {
   const pe = e as PointerEvent;
@@ -173,16 +198,16 @@ function endPointer(e: Event) {
   sim.release();
   if (tap) pluckAt(ptr.node);
   ptr.id = -1;
-  wake();
+  poke();
 }
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, endPointer));
 
 /* ---------- life cycle ---------- */
 whenVisible(stage, on => {
   visible = on;
-  if (on) wake(); else { cancelAnimationFrame(raf); raf = 0; }
+  if (on) wake(); else halt();
 });
-onReducedChange(on => { calm = on; });
+onReducedChange(on => { calm = on; poke(); });
 
 async function setup() {
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
@@ -191,16 +216,17 @@ async function setup() {
   sizeKey = '';
 }
 onContextLoss(canvas, {
-  lost: () => { cancelAnimationFrame(raf); raf = 0; gl = null; R = null; },
+  lost: () => { halt(); gl = null; R = null; },
   restored: async () => { await setup(); resize(true); },
   failed: () => fail.removeAttribute('hidden'),
 });
 
 // ?qa hands the web to a test script.
-interface DewQA { readonly web: Web; readonly busy: boolean; readonly changed: boolean; pluck(): void }
+interface DewQA { readonly web: Web; readonly busy: boolean; readonly changed: boolean; dawn: number; pluck(): void }
 declare global { var __dewweb: DewQA | undefined; }
 if (new URLSearchParams(location.search).has('qa')) globalThis.__dewweb = {
-  get web() { return web; }, get busy() { return !!raf; }, get changed() { return changed; }, pluck: () => pluckSome(),
+  get web() { return web; }, get busy() { return !!(raf || timer); }, get changed() { return changed; },
+  get dawn() { return dawnU; }, set dawn(v) { dawnU = v; pinned = true; poke(); }, pluck: () => pluckSome(),
 };
 
 mark('build');
@@ -213,6 +239,7 @@ try {
   mark('first-frame');
   await introDone;
   started = true;
+  poke();
 } catch (err) {
   console.error(err);
   fail.removeAttribute('hidden');

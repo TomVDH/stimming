@@ -27,6 +27,7 @@ out vec4 o;
 uniform vec2 uScale;
 uniform vec2 uSun;
 uniform vec2 uStems;
+uniform float uSunK, uDay;
 ${COMMON}
 // One stem: a dry stalk, a little bent, soft at its edges.
 float stem(vec2 p, float x0, float w, float soft) {
@@ -38,7 +39,9 @@ void main() {
   float uAsp = uScale.y / uScale.x;
   float d = length(p - uSun);
   // The sky low behind the grass: warm near the sun, cool below.
-  vec3 low = vec3(0.004, 0.01, 0.006), high = vec3(0.05, 0.062, 0.042);
+  // First light is grey and cold; the day lifts and warms it.
+  vec3 low = mix(vec3(0.003, 0.007, 0.006), vec3(0.008, 0.016, 0.009), uDay);
+  vec3 high = mix(vec3(0.035, 0.045, 0.045), vec3(0.075, 0.08, 0.055), uDay);
   float g = smoothstep(-1.2, 1.3, p.y + 0.25 * (fbm(p * 0.8) - 0.5) - 0.35 * p.x / max(uAsp, 1.0));
   vec3 col = mix(low, high, g);
   // Far grass in deep blur: tall soft shapes, darker low down.
@@ -47,8 +50,8 @@ void main() {
   float bush = fbm(p * 1.1 + 9.0);
   col = mix(col, vec3(0.05, 0.075, 0.055), smoothstep(0.5, 0.78, bush) * 0.8 * smoothstep(0.6, -1.0, p.y));
   // The low sun through haze: a wide warm bloom and a tight core.
-  vec3 warm = vec3(1.0, 0.72, 0.42);
-  col += warm * (0.3 * exp(-d * 1.8) + 1.1 * exp(-d * 8.0));
+  vec3 warm = mix(vec3(1.0, 0.62, 0.36), vec3(1.0, 0.86, 0.66), uDay);
+  col += warm * uSunK * (0.3 * exp(-d * 1.8) + 1.1 * exp(-d * 8.0));
   // Dew on far grass: discs of light, larger and warmer near the sun.
   for (int k = 0; k < 2; k++) {
     float sc = k == 0 ? 3.0 : 5.5;
@@ -59,7 +62,7 @@ void main() {
       float rad = (0.1 + 0.12 * h21(c + 5.3)) * (k == 0 ? 1.0 : 0.7);
       float r = length(f - o2) / rad;
       float disc = smoothstep(1.0, 0.9, r) * (0.75 + 0.4 * smoothstep(0.6, 0.98, r));
-      float lit = exp(-d * 1.1) * 1.4 + 0.08;
+      float lit = exp(-d * 1.1) * 1.4 * uSunK + 0.08;
       col += disc * lit * mix(vec3(0.6, 0.75, 0.7), warm, exp(-d * 0.9)) * (0.12 + 0.3 * h);
     }
   }
@@ -113,13 +116,14 @@ in float vAcross, vCore, vBlur, vAlpha;
 in vec2 vMid;
 out vec4 o;
 uniform vec2 uSun;
+uniform float uSunK;
 void main() {
   float d = abs(vAcross);
   float cov = 1.0 - smoothstep(vCore - 0.5, vCore + 0.5 + vBlur, d);
   // Blur spreads the same light wider and dimmer.
   float a = cov * vAlpha * (vCore + 0.5) / (vCore + 0.5 + vBlur);
   // Backlit silk glows near the sun.
-  float lit = 0.35 + 1.4 * exp(-length(vMid - uSun) * 1.3);
+  float lit = 0.3 + 1.4 * uSunK * exp(-length(vMid - uSun) * 1.3);
   vec3 col = vec3(0.86, 0.84, 0.78) * lit;
   o = vec4(col * a, a);
 }`;
@@ -159,7 +163,7 @@ in vec2 vP;
 out vec4 o;
 uniform sampler2D uBg;
 uniform vec2 uSun;
-uniform float uAsp, uLens;
+uniform float uAsp, uLens, uSunK;
 uniform vec2 uScale;
 void main() {
   // The hanging shape: a little longer below the middle.
@@ -183,11 +187,11 @@ void main() {
     // The glint: the sun's reflection on the near side.
     vec2 hp = sd * 0.42 + vec2(0.0, 0.08);
     float g = dot(q - hp, q - hp);
-    col += vec3(1.0, 0.9, 0.75) * (10.0 * exp(-g * 170.0) + 0.12 * exp(-g * 40.0));
+    col += vec3(1.0, 0.9, 0.75) * uSunK * (10.0 * exp(-g * 170.0) + 0.12 * exp(-g * 40.0));
     // The caustic: sunlight focused through the drop, on the far side.
     vec2 cp = -sd * 0.6;
     float h = dot(q - cp, q - cp);
-    col += vec3(1.0, 0.7, 0.4) * 2.2 * exp(-h * 55.0) * (0.6 + 0.4 * vSeed);
+    col += vec3(1.0, 0.7, 0.4) * uSunK * 2.2 * exp(-h * 55.0) * (0.6 + 0.4 * vSeed);
     aSharp = 1.0;
   }
   float aa = 1.0 / max(vRpx, 1.0);
@@ -200,7 +204,7 @@ void main() {
   float disc = smoothstep(1.0 + soft, 1.0 - soft, rd) * (0.8 + 0.5 * smoothstep(0.55, 0.98, rd));
   vec3 seenAvg = textureLod(uBg, vUvC, 4.0).rgb;
   float glow = exp(-length(vP - uSun) * 1.1);
-  vec3 discCol = seenAvg * 0.5 + vec3(1.0, 0.85, 0.65) * (0.1 + 1.6 * glow) / (D * D) * 2.0;
+  vec3 discCol = seenAvg * 0.5 + vec3(1.0, 0.85, 0.65) * (0.1 + 1.6 * glow) * uSunK / (D * D) * 2.0;
   float a = mix(edge * aSharp, disc * min(0.9, 1.5 / (D * D)), k);
   col = mix(col, discCol, k);
   o = vec4(col * a, a);

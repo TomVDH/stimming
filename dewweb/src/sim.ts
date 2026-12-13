@@ -1,5 +1,6 @@
 // Dew web physics: Verlet nodes, silk constraints, drops that let go and fall.
 import { type Web, ON, FALLING, GONE, R_MEAN } from './web.ts';
+import { GROWN, FOLD, dryAt } from './dawn.ts';
 
 // Fixed step for the solver.
 const H = 1 / 120;
@@ -24,6 +25,7 @@ export interface Sim {
   release(): void;
   nearest(x: number, y: number, maxD: number): number;
   dropPos(i: number): [number, number];
+  dawn(u: number, dt: number): void;
   falling: number;
 }
 
@@ -52,6 +54,7 @@ export function makeSim(w: Web, rand: () => number = Math.random): Sim {
     const e = w.de[i], k = w.dr[i] / R_MEAN * 0.0009;
     for (const n of [w.ea[e], w.eb[e]]) if (!w.pin[n]) w.py[n] -= k;
     w.dst[i] = FALLING; w.de[i] = -1;
+    w.dr[i] *= w.dk[i]; w.dk[i] = 1;
     w.dx[i] = x; w.dy[i] = y; w.dvx[i] = vx * 0.6; w.dvy[i] = vy * 0.6;
     falling++;
   }
@@ -87,7 +90,8 @@ export function makeSim(w: Web, rand: () => number = Math.random): Sim {
     for (let i = 0; i < w.nd; i++) {
       if (w.dst[i] !== ON) continue;
       const [vx, vy] = dropVel(i);
-      const over = Math.hypot(vx, vy) * (w.dr[i] / R_MEAN) / lim - 1;
+      // A drying drop holds on as it shrinks.
+      const over = Math.hypot(vx, vy) * (w.dr[i] * w.dk[i] / R_MEAN) / lim - 1;
       if (over > 0 && rand() < Math.min(1, over * dt * 25)) letGo(i);
     }
   }
@@ -96,7 +100,7 @@ export function makeSim(w: Web, rand: () => number = Math.random): Sim {
   function fall(dt: number) {
     grid.clear();
     for (let i = 0; i < w.nd; i++) {
-      if (w.dst[i] !== ON) continue;
+      if (w.dst[i] !== ON || w.dk[i] < 0.05) continue;
       const [x, y] = dropPos(i), key = (Math.floor(x / CELL) + 512) * 4096 + Math.floor(y / CELL) + 512;
       const c = grid.get(key);
       if (c) c.push(i); else grid.set(key, [i]);
@@ -113,11 +117,11 @@ export function makeSim(w: Web, rand: () => number = Math.random): Sim {
         for (const j of c) {
           if (w.dst[j] !== ON) continue;
           const [x, y] = dropPos(j);
-          if (Math.hypot(x - w.dx[i], y - w.dy[i]) > w.dr[i] + w.dr[j]) continue;
+          if (Math.hypot(x - w.dx[i], y - w.dy[i]) > w.dr[i] + w.dr[j] * w.dk[j]) continue;
           // The hit tugs its thread down.
           const e = w.de[j];
           for (const n of [w.ea[e], w.eb[e]]) if (!w.pin[n]) w.py[n] += w.dr[j] * 0.08;
-          w.dr[i] = Math.cbrt(w.dr[i] ** 3 + w.dr[j] ** 3);
+          w.dr[i] = Math.cbrt(w.dr[i] ** 3 + (w.dr[j] * w.dk[j]) ** 3);
           w.dst[j] = GONE; w.de[j] = -1;
         }
       }
@@ -140,6 +144,27 @@ export function makeSim(w: Web, rand: () => number = Math.random): Sim {
       for (let i = 0; i < w.n; i++) e = Math.max(e, Math.abs(w.x[i] - w.px[i]) + Math.abs(w.y[i] - w.py[i]), Math.abs(w.x[i] - w.rx[i]) * 0.02 + Math.abs(w.y[i] - w.ry[i]) * 0.02);
       moving = e > 8e-6 || held >= 0 || falling > 0;
       return moving;
+    },
+    // The dawn: dew grows on its home silk, then the sun dries it.
+    dawn(u, dt) {
+      const grow = u < GROWN || u > FOLD;
+      for (let i = 0; i < w.nd; i++) {
+        if (w.dst[i] === FALLING) continue;
+        if (w.dst[i] === GONE) {
+          // Bare silk beads again while the dew forms.
+          if (!grow || rand() > dt * 0.25) continue;
+          w.dst[i] = ON; w.de[i] = w.he[i]; w.dt[i] = w.ht[i]; w.dr[i] = w.hr[i] * 0.2; w.dk[i] = 1;
+        }
+        if (grow) {
+          // A dried drop starts again small.
+          if (w.dk[i] < 0.02) w.dr[i] = w.hr[i] * 0.2;
+          w.dr[i] += (w.hr[i] * 1.1 - w.dr[i]) * Math.min(1, dt * 0.06);
+          w.dk[i] = Math.min(1, w.dk[i] + dt * 0.2);
+        } else {
+          const [x, y] = dropPos(i), t = dryAt(x, y, w.ds[i]);
+          w.dk[i] = Math.min(w.dk[i], 1 - Math.min(1, Math.max(0, (u - t) / 0.06)));
+        }
+      }
     },
     // A pluck pulls the node and a short run of silk aside; tension snaps it back.
     pluck(n, ox, oy) {

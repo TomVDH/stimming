@@ -15,7 +15,7 @@ New toy: it starts in the Lab. Guide: docs/guides/new-toy.md.
 
 - [x] Ask Tom the opening questions (dawn moves: yes; no spider; near-photo macro; id dewweb)
 - [x] Open reference photos
-- [ ] Build an MVP and show it early (step 1, still web: committed 2026-12-13; step 2, pluck: committed 2026-12-13; next step 3, dew grows and dries)
+- [ ] Build an MVP and show it early (step 1, still web: committed 2026-12-13; step 2, pluck: committed 2026-12-13; step 3, dawn: committed 2026-12-13; next step 4, sound)
 - [ ] Tom reviews
 
 ## Plan (primed 2026-12-13, nothing built)
