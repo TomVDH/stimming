@@ -274,7 +274,10 @@ ${opts.fine
     laceV = texture2D(uFoamTex, streak * vec2(0.046, 0.082)).r;
     detail = texture2D(uFoamTex, vP.yx * 0.182 + nF.xz * 0.2 + vec2(-0.2, 0.08) * uTime).r;
     spume = texture2D(uFoamTex, foamUV.yx * 0.043 - nB.xz * 0.3).r;
-    netK = 0.25 + 0.75 * mix(smoothstep(0.15, 0.6, laceV + 0.3 * detail), 1.0, smoothstep(0.75, 1.05, amount));
+    // All the foam takes the mask's pattern, near and far: lace with dark holes, as in Storm Passage.
+    float texPat = clamp(laceV * 1.02 + detail * 0.28 + spume * 0.19, 0.0, 1.0);
+    foam = smoothstep(1.3 - amount - rw, 1.9 - amount + rw, texPat + 0.3);
+    netK = 1.0;
   }
   foam *= mix(1.0, netK, near);
   float network = clamp(laceV * 1.02 + detail * 0.28 + spume * 0.19, 0.0, 1.0);
