@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en" data-page="Series">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<title>Series · Stimmings</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../shared/stim.css">
+<!-- The menu's GSAP build; the live icons share it. -->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/MorphSVGPlugin.min.js"></script>
+<style>
+/* A series page: any series from series.json, by ?s=<key>. */
+/* --c is the series colour; series.html sets it from the data. */
+:root { --c: var(--fg); --tile: clamp(96px, 27vw, 154px); }
+body { overflow-x: clip; }
+.defs { position: absolute; width: 0; height: 0; }
+
+/* A low lamp in the series colour stands behind the head. */
+.lamp { position: absolute; inset: 0 0 auto; z-index: -1; height: min(70vh, 620px); pointer-events: none;
+  background: radial-gradient(60% 70% at 22% 0%, color-mix(in oklch, var(--c) 16%, transparent), transparent 70%); }
+
+/* The footer stands at z 6; the page sits over its cloud. */
+main.sp { position: relative; z-index: 7; max-width: 1240px; margin: 0 auto; padding-block: clamp(28px, 5vw, 64px) 0; display: block; }
+
+/* The head: the annex title block, with the series shot in place of the emblem. */
+.sr-hd { --ib: clamp(84px, 11vw, 136px); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: clamp(14px, 2vw, 26px); }
+.sr-shot { width: var(--ib); aspect-ratio: 1; position: relative; }
+.sr-shot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sr-names { min-width: 0; }
+.sr-names h1 { margin: 0; width: fit-content; max-width: 100%; font: 800 calc(var(--ib) * 0.56)/0.86 var(--slab); letter-spacing: 0; text-transform: uppercase; color: var(--fg); overflow-wrap: anywhere; text-shadow: var(--halo); }
+.sr-nl { margin: calc(var(--ib) * 0.1) 0 0; width: fit-content; font: 700 calc(var(--ib) * 0.17)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; color: var(--c); }
+.sr-tally { margin: 0; display: grid; gap: 8px; justify-items: end; align-self: end; font: 700 12px/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.sr-tally b { color: var(--fg); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* The series switch: every series as its hex chip; the held one wears the series colour. */
+.sr-switch { display: flex; flex-wrap: wrap; gap: 2px; margin: clamp(22px, 3.4vw, 40px) 0 0 -8px; padding: 0; list-style: none; }
+.sr-switch a { position: relative; isolation: isolate; display: grid; place-items: center; width: 44px; height: 44px; color: var(--fg); }
+.sr-switch a svg { position: relative; z-index: 1; width: 30px; height: 30px; display: block; }
+/* The Signal hover: a white box opens from the centre in three frames. */
+.sr-switch a::before { content: ""; position: absolute; inset: 4px; z-index: 0; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
+.sr-switch a[aria-current="page"]::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 3px; background: var(--c); }
+.sr-switch a:focus-visible { outline: none; }
+.sr-switch a:focus-visible::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 3px; background: var(--focus); }
+@media (hover: hover) and (pointer: fine) { .sr-switch a:hover::before { clip-path: inset(0 0); } }
+
+/* A group: one rubric, or the whole series when it has none. */
+.grp { margin-top: clamp(40px, 6vw, 72px); }
+.grp + .grp { margin-top: clamp(36px, 5vw, 60px); }
+
+/* A rubric: the menu's Wave divider (.sm-rubric, shared/menu/dial.css). */
+.rubric {
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 4Q6 -1 12 4T24 4' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E");
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  margin: 0 0 6px; font: 800 clamp(17px, 2.4vw, 22px)/1 var(--sans); letter-spacing: -0.01em; color: var(--c); white-space: nowrap;
+}
+.rubric::before, .rubric::after {
+  content: ""; flex: 1; min-width: 12px; height: 8px;
+  background: color-mix(in oklch, var(--c) 65%, transparent);
+  -webkit-mask: var(--wave) 0 0 / 24px 8px repeat-x; mask: var(--wave) 0 0 / 24px 8px repeat-x;
+}
+/* --open runs 0 to 1; each wave grows out from the name. */
+.rubric::before { clip-path: inset(0 0 0 calc((1 - var(--open, 1)) * 100%)); }
+.rubric::after { clip-path: inset(0 calc((1 - var(--open, 1)) * 100%) 0 0); }
+.rubric .t { display: inline-block; }
+.note { margin: 0 0 clamp(18px, 2.6vw, 28px); text-align: center; font: 400 13px/1.4 var(--sans); color: var(--muted); }
+.elsewhere { margin: clamp(18px, 2.4vw, 26px) 0 0; text-align: center; font: 400 13px/1.4 var(--sans); color: var(--muted); }
+
+/* The tiles: the menu series sheet's cards (.sm-card). */
+.row { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(22px, 3.8vh, 42px) clamp(10px, 2.4vw, 34px); }
+.row > li { flex: none; width: var(--tile); position: relative; }
+.row .toy { display: grid; justify-items: center; gap: 10px; color: oklch(0.95 0.008 275 / 0.86); text-decoration: none; text-align: center; transition: transform 140ms var(--ease, ease); }
+.row .toy:active { transform: scale(0.96); }
+.row .toy:focus-visible { outline: none; }
+.row .toy:focus-visible .name { box-shadow: inset 0 -3px 0 var(--focus); }
+.obj { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-items: center; }
+/* The icon grows on hover with the card's overshoot. */
+.obj .ic { width: 100%; height: 100%; display: grid; place-items: center; transition: scale 0.34s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.obj svg { width: 86%; height: 86%; overflow: visible; }
+.obj .still { width: 72%; height: 72%; object-fit: cover; border-radius: 16px; }
+/* The deal flash: a white box that lands before the icon. */
+.obj .flash { position: absolute; inset: 9%; z-index: 2; background: #fff; opacity: 0; pointer-events: none; }
+.name { position: relative; isolation: isolate; max-width: 100%; padding: 4px 9px; font: 700 clamp(11px, 0.95vw, 13px)/1.22 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; overflow-wrap: anywhere; }
+/* The name fills white in three frames, as a card name does. */
+.name::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
+@media (hover: hover) and (pointer: fine) {
+  .row .toy:hover .ic { scale: 1.1; }
+  .row .toy:hover .name { color: var(--bg); }
+  .row .toy:hover .name::before { clip-path: inset(0 0); }
+}
+/* Marks: a Lab toy, and a toy that waits for Tom's call. */
+.mark-t { position: absolute; top: 2px; right: 2px; height: 20px; display: inline-flex; align-items: center; padding: 0 6px; font: 800 10px/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); box-shadow: inset 0 0 0 1px currentColor; pointer-events: none; }
+.mark-t.call { color: var(--c); }
+
+/* A line waiting to enter is cut away; it enters as a white bar. */
+.shut { clip-path: inset(0 100% 0 0); }
+.wipe { color: var(--bg) !important; background: #fff; box-shadow: 0 0 0 0.18em #fff; }
+
+/* A phone: the tally drops under the names. */
+@media (max-width: 640px) {
+  .sr-hd { grid-template-columns: auto minmax(0, 1fr); row-gap: 14px; }
+  .sr-tally { grid-column: 1 / -1; justify-items: start; grid-auto-flow: column; justify-content: start; gap: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .obj .ic, .row .toy, .name::before, .sr-switch a::before { transition: none; } }
+</style>
+<body>
+<div class="lamp" aria-hidden="true"></div>
+<main class="sp" id="v"></main>
+<script type="module">
+import { SHOTS, shotIcon } from '../shared/series/shots.js';
+
+const [toys, series] = await Promise.all(['../toys.json', '../series.json'].map(u => fetch(u).then(r => r.json())));
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+// One film frame at 30 fps; every cue lands on a frame.
+const F = 1 / 30;
+
+// Fields: Tom's name for the science series, 2026-12-13.
+// The Dutch name, the rubrics and the members are drafts for Tom.
+// A toy listed here keeps its own series in toys.json until Tom moves it.
+const OVERRIDES = {
+  science: {
+    name: 'Fields', nl: 'Velden',
+    rubrics: [
+      { name: 'Light', note: 'Dispersion, interference, caustics', ids: ['prism', 'pool', 'doubleslit', 'dichroic', 'opal'] },
+      { name: 'Waves', note: 'Standing waves, signals, phase', ids: ['scope', 'chladni', 'pendulum'] },
+      { name: 'Worlds', note: 'Gravity, atmospheres, the turning sky', ids: ['galaxy', 'gasgiant', 'trails'], elsewhere: 'Star Chart, Planetarium and Deep Field stay in Out there.' },
+      { name: 'Matter', note: 'Radiation, hot air, tempered glass', ids: ['chamber', 'schlieren', 'rupert'] },
+      { name: 'Flow', note: 'Flow, drag, vortices, jams', ids: ['windtunnel', 'vortex', 'windmap', 'traffic'] },
+      { name: 'Pattern', note: 'Self-organising patterns and algorithms', ids: ['turing', 'sorting'] },
+    ],
+    // Tom has not ruled on these in the Slate list.
+    call: ['dichroic', 'opal', 'rupert', 'traffic'],
+  },
+};
+
+const keys = Object.keys(series);
+const key = keys.includes(new URLSearchParams(location.search).get('s')) ? new URLSearchParams(location.search).get('s') : 'science';
+const s = { ...series[key], ...OVERRIDES[key] };
+const call = new Set(s.call || []);
+const shown = id => toys[id] && !toys[id].archive && !toys[id].slate;
+const onMain = id => !!toys[id]?.number;
+const byShelf = ids => [...ids.filter(onMain).sort((a, b) => toys[a].number - toys[b].number),
+  ...ids.filter(id => !onMain(id)).sort((a, b) => toys[a].name.localeCompare(toys[b].name))];
+// A series with no rubrics is one group with no divider.
+const groups = (s.rubrics || [{ ids: Object.keys(toys).filter(id => toys[id].series === key) }])
+  .map(r => ({ ...r, ids: byShelf(r.ids.filter(id => toys[id] && (s.rubrics || shown(id)))) }));
+const members = groups.flatMap(g => g.ids);
+
+document.documentElement.style.setProperty('--c', s.color);
+document.title = `${s.name} · Stimmings`;
+// The shared chrome names the page from data-page: Series.
+await import('../shared/pagechrome.js');
+
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text != null ? { textContent: text } : {});
+const hex = (k, c) => shotIcon(k, series[k].icon || SHOTS[k]?.[0]?.[0], { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c });
+const v = document.getElementById('v');
+
+// The head.
+const hd = el('header', 'sr-hd');
+const shot = el('div', 'sr-shot');
+shot.innerHTML = hex(key, s.color);
+const names = el('div', 'sr-names');
+names.append(el('h1', '', s.name), el('p', 'sr-nl', s.nl));
+const nMain = members.filter(onMain).length, nLab = members.length - nMain;
+const tally = el('p', 'sr-tally');
+const count = (n, label) => { const p = el('span'); p.append(el('b', '', String(n)), ` ${label}`); return p; };
+// A tally of zero does not show.
+if (nMain) tally.append(count(nMain, 'Main shelf'));
+if (nLab) tally.append(count(nLab, 'Lab'));
+if (s.rubrics) tally.append(count(s.rubrics.length, 'Rubrics'));
+hd.append(shot, names, tally);
+
+// The switch.
+const sw = el('ul', 'sr-switch');
+sw.setAttribute('aria-label', 'Series');
+for (const k of keys) {
+  const li = el('li');
+  const a = el('a');
+  const o = { ...series[k], ...OVERRIDES[k] };
+  a.href = `?s=${k}`;
+  a.title = o.name;
+  a.setAttribute('aria-label', o.name);
+  if (k === key) a.setAttribute('aria-current', 'page');
+  a.innerHTML = hex(k, o.color);
+  li.append(a);
+  sw.append(li);
+}
+v.append(hd, sw);
+
+// The groups.
+const tile = id => {
+  const t = toys[id];
+  const li = el('li');
+  li.dataset.id = id;
+  const a = el('a', 'toy');
+  a.href = `../${id}/`;
+  const obj = el('span', 'obj');
+  const ic = el('span', 'ic');
+  ic.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+  obj.append(ic, el('span', 'flash'));
+  a.append(obj, el('span', 'name', t.name));
+  li.append(a);
+  if (!onMain(id)) li.append(el('span', 'mark-t', 'Lab'));
+  else if (call.has(id)) li.append(el('span', 'mark-t call', 'Your call'));
+  return li;
+};
+for (const g of groups) {
+  const sec = el('section', 'grp');
+  if (g.name) {
+    const h = el('h2', 'rubric');
+    h.append(el('span', 't', g.name));
+    sec.append(h, el('p', 'note', g.note));
+  } else sec.setAttribute('aria-label', s.name);
+  const row = el('ul', 'row');
+  g.ids.forEach(id => row.append(tile(id)));
+  sec.append(row);
+  if (g.elsewhere) sec.append(el('p', 'elsewhere', g.elsewhere));
+  v.append(sec);
+}
+
+// Every tile draws the menu's live icon through the shared mountIcon().
+// A toy with no icon module, or a failed icon, shows its menu still.
+// The module list is read as text, so no icon loads twice.
+const [{ mountIcon }, list] = await Promise.all([import('../shared/menu/icons/mount.js'), fetch('../shared/menu/icons/all.js').then(r => r.text())]);
+const icons = new Set([...list.matchAll(/from '\.\/([\w-]+)\.js'/g)].map(m => m[1]));
+const hidden = playIn();
+await Promise.all([...v.querySelectorAll('.row .toy')].map(async a => {
+  const id = a.closest('li').dataset.id;
+  const svg = a.querySelector('.obj svg');
+  try {
+    if (!icons.has(id)) throw new Error(`no icon: ${id}`);
+    const icon = await mountIcon(svg, id);
+    if (RM.matches) return;
+    a.addEventListener('pointerenter', e => { window.gsap?.ticker.wake(); icon.enter(icon.local(e)); });
+    a.addEventListener('pointermove', e => icon.move(icon.local(e)));
+    a.addEventListener('pointerleave', () => icon.leave());
+    a.addEventListener('focusin', () => icon.enter(null));
+    a.addEventListener('focusout', () => icon.leave());
+  } catch {
+    svg.replaceWith(Object.assign(el('img', 'still'), { src: `../shared/stills/${id}.webp`, alt: '' }));
+  }
+}));
+
+hidden?.();
+
+// The entrance: the annex landing for the head, the dial deal for each group.
+// Without GSAP or with reduced motion, the page shows as built.
+// Returns the start of the group watch, after the icons draw.
+function playIn() {
+  const gsap = window.gsap;
+  if (!gsap || RM.matches) return null;
+  const head = gsap.timeline({ defaults: { duration: 0 } });
+  const h1 = names.querySelector('h1');
+  // The shot flashes in a white box, then steps down to size.
+  head.set(shot, { scale: 1.42, background: '#fff' }, 0)
+    .set(shot, { background: 'none' }, 6 * F)
+    .to(shot, { scale: 1, duration: 8 * F, ease: 'steps(4)' }, 10 * F);
+  // The name holds back, shows once as a white box, then lands.
+  head.set(h1, { opacity: 0 }, 0)
+    .set(h1, { opacity: 1, color: 'var(--bg)', background: '#fff', boxShadow: '0 0 0 0.08em #fff', textShadow: 'none' }, 14 * F)
+    .set(h1, { clearProps: 'color,background,boxShadow,textShadow' }, 20 * F);
+  wipeIn(head, names.querySelector('.sr-nl'), 22 * F);
+  [...tally.children].forEach((p, i) => wipeIn(head, p, (24 + i * 3) * F));
+  // The switch chips deal in, one frame apart.
+  const chips = [...sw.querySelectorAll('svg')];
+  gsap.set(chips, { opacity: 0 });
+  chips.forEach((c, i) => head.set(c, { opacity: 1 }, (26 + i) * F));
+
+  const io = new IntersectionObserver(es => {
+    for (const e of es) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target);
+      groupIn(e.target);
+    }
+  }, { rootMargin: '0px 0px -10% 0px' });
+  const secs = [...v.querySelectorAll('.grp')];
+  secs.forEach(sec => {
+    const h = sec.querySelector('.rubric');
+    if (h) {
+      gsap.set(h, { '--open': 0 });
+      gsap.set(h.querySelector('.t'), { clipPath: 'inset(-0.15em 50% -0.15em 50%)' });
+    }
+    sec.querySelectorAll('.note, .elsewhere').forEach(p => p.classList.add('shut'));
+    sec.querySelectorAll('.row li').forEach(li => gsap.set(li.querySelectorAll('.ic, .name, .mark-t'), { opacity: 0 }));
+  });
+  // The groups wait for the head to land.
+  // The icons let the ticker sleep; a timer starts the watch.
+  return () => setTimeout(() => secs.forEach(sec => io.observe(sec)), 1000 * Math.max(0, 30 * F - head.time()));
+}
+
+// A line: cut away, a white bar for two frames, then its text.
+function wipeIn(tl, node, at) {
+  if (!node) return;
+  node.classList.add('shut');
+  tl.call(() => { node.classList.remove('shut'); node.classList.add('wipe'); }, null, at)
+    .call(() => node.classList.remove('wipe'), null, at + 2 * F);
+}
+
+function groupIn(sec) {
+  window.gsap.ticker.wake();
+  const tl = window.gsap.timeline({ defaults: { duration: 0 } });
+  const h = sec.querySelector('.rubric');
+  let at = 0;
+  if (h) {
+    // The name unfurls from its centre in seven frames; the waves run out after it.
+    tl.to(h.querySelector('.t'), { clipPath: 'inset(-0.15em 0% -0.15em 0%)', duration: 7 * F, ease: 'steps(7)' }, 0)
+      .to(h, { '--open': 1, duration: 9 * F, ease: 'steps(9)' }, 3 * F);
+    wipeIn(tl, sec.querySelector('.note'), 8 * F);
+    at = 10;
+  }
+  // The tiles deal in order, three frames apart, as the dial deals.
+  const tiles = [...sec.querySelectorAll('.row li')];
+  tiles.forEach((li, i) => {
+    const t = (at + i * 3) * F;
+    const flash = li.querySelector('.flash');
+    tl.set(flash, { opacity: 1, scale: 1.42 }, t)
+      .set(flash, { scale: 1 }, t + 2 * F)
+      .set(li.querySelectorAll('.ic, .mark-t'), { opacity: 1 }, t + 5 * F)
+      .set(flash, { opacity: 0 }, t + 5 * F)
+      .set(li.querySelector('.name'), { opacity: 1 }, t + 6 * F);
+  });
+  wipeIn(tl, sec.querySelector('.elsewhere'), (at + 2 + tiles.length * 3) * F);
+}
+</script>
+</body>
+</html>
