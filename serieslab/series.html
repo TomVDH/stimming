@@ -247,7 +247,7 @@ body.append(shelf);
 v.append(body);
 document.body.append(tvBox);
 // The entrance hides the page in the same task that builds it, so it never shows twice.
-const hidden = playIn();
+playIn();
 
 // Every tile draws the menu's live icon through the shared mountIcon().
 // A toy with no icon module, or a failed icon, shows its menu still.
@@ -317,11 +317,9 @@ if (crt) {
   rest();
 }
 
-hidden?.();
 
 // The entrance: the annex landing for the head, its grainy blur for each group.
 // Without GSAP or with reduced motion, the page shows as built.
-// Returns the start of the group watch, after the icons draw.
 function playIn() {
   const gsap = window.gsap;
   if (!gsap || RM.matches) return null;
@@ -361,9 +359,9 @@ function playIn() {
     sec.querySelectorAll('.note, .elsewhere').forEach(p => p.classList.add('shut'));
     sec.querySelectorAll('.row li').forEach(li => li.classList.add('fade'));
   });
-  // The groups wait for the head to land.
-  // The icons let the ticker sleep; a timer starts the watch.
-  return () => setTimeout(() => secs.forEach(sec => io.observe(sec)), 1000 * Math.max(0, 30 * F - head.time()));
+  // The groups wait for the head to land, not for the icons.
+  // A timer starts the watch, so a sleeping ticker cannot hold it.
+  setTimeout(() => secs.forEach(sec => io.observe(sec)), 1000 * 30 * F);
 }
 
 // A line: cut away, a white bar for two frames, then its text.
