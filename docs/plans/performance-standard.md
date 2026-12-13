@@ -326,3 +326,11 @@ Run a small idempotent migration helper in `shared/stim.ts` (or per-toy boot) so
 3. **`fire`'s `Motion` row & `medium` rung**: Should `fire`'s flame-physics `Motion` row be renamed (e.g. `Flame` or `Turbulence`) to avoid colliding with `Lively / Film / Slow`, and should `fire`/`ink` map legacy `medium` to `low` or `standard`?
 4. **Class D 3D/Shader toys (16 toys)**: Confirm whether all 16 (`postcard`, `marble`, `plasma`, `frost`, `flock`, `orbits`, `benelux`, `sand`, `whip`, `tapemeasure`, `riffle`, `typewriter`, `marblerun`, `pizza`, `papertear`, `contraption`) should receive `quality: true` + `detail.js`, or if simple ones stay exempt.
 5. **Dev `FPS` cap (`24 / 30 / 75`)**: Should `fps` stay in `Dev > Performance` (`railgun`, `flarestack`), or also be exposed in `Settings > Performance`?
+
+#### Answers (Tom, 2026-12-07 and 2026-12-13)
+
+1. Heavy toys show Low, Standard, High; light toys keep the 2-way Quality.
+2. Look is per toy. Tom sets each toy's default in code; Film may be the default. Look is Lively or Film; Slow became Battery saver.
+3. Fire's row stays, named Fire motion, outside the Look standard.
+4. Performance is the redo of the Quality row: every toy with Quality gets the Performance group, with the Frame rate row (30, 60, infinity).
+5. The Dev FPS rows fold into Settings Frame rate. Battery saver caps at 30 fps and drops Detail one rung.

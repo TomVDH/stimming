@@ -1,7 +1,7 @@
 ---
 # stimming-qo8d
 title: 'Film shutter: sensible camera and scene controls'
-status: in-progress
+status: completed
 type: task
 priority: normal
 tags:
@@ -10,9 +10,10 @@ tags:
     - cheap:ui
     - score:13
 created_at: 2026-12-08T07:10:41Z
-updated_at: 2026-12-08T07:10:41Z
+updated_at: 2026-12-13T21:47:55Z
 parent: stimming-h0i6
 ---
+
 
 Tom, 2026-12-08: "allow for better more sensible controls for the camera etc"; he picked all four: a Move picker, real units on knobs, camera and scene speed apart, labelled Run rows.
 
@@ -21,3 +22,7 @@ Tom, 2026-12-08: "allow for better more sensible controls for the camera etc"; h
 - [x] Scene speed apart from the camera
 - [x] Rows: Run, Rate, Angle, Extra
 - [ ] Tom looks
+
+## Summary of Changes
+
+Built and committed in the Camera card (fxlab/filmbench.js). Tom's look moves to the parent stimming-h0i6, one checklist for the whole card (2026-12-13 bean clean-out).
