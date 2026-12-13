@@ -2,11 +2,11 @@
 // A priority flood from the sheet's edges gives each cell its water level.
 // Cells whose level stands above the ground form lakes.
 // The flood's parent links run downhill, so they trace each outlet's river.
-// As a module worker it answers { h, n } with { id, lakes, rivers }.
+// As a module worker it answers { h, n, sea } with { id, lakes, rivers }.
 
 // A lake must be this deep and this large, or it is only a puddle.
 const MIN_DEPTH = 2.5, MIN_AREA = 14;
-// A level at or under this stands at sea level: the sea's own flood owns it.
+// A level at or under the sea level plus this belongs to the sea's own flood.
 const SEA = 0.5;
 // A stream shows where this many cells drain through a cell: about 0.4 km2.
 export const STREAM = 260;
@@ -15,9 +15,12 @@ export const STREAM = 260;
  * @param {Float32Array} h  Heights in metres, n by n.
  * @param {number} n
  * @param {number} [eps]  A rise per cell over filled land, so filled flats still drain.
+ * @param {number} [level]  The sea surface in metres.
  */
-export function fillLakes(h, n, eps = 0) {
+export function fillLakes(h, n, eps = 0, level = 0) {
   const size = n * n;
+  // Water at or under S is the sea.
+  const S = level + SEA;
   const W = new Float32Array(size);
   const parent = new Int32Array(size).fill(-1);
   const seen = new Uint8Array(size);
@@ -55,8 +58,8 @@ export function fillLakes(h, n, eps = 0) {
   // The order in which the flood takes each cell; water runs back along it.
   const order = new Int32Array(size), rank = new Int32Array(size);
   let on = 0;
-  // The edges drain off the sheet; below zero they hold the sea.
-  const seed = c => { if (seen[c]) return; seen[c] = 1; W[c] = Math.max(h[c], 0); push(W[c], c); };
+  // The edges drain off the sheet; below the sea level they hold the sea.
+  const seed = c => { if (seen[c]) return; seen[c] = 1; W[c] = Math.max(h[c], level); push(W[c], c); };
   for (let i = 0; i < n; i++) { seed(i); seed((n - 1) * n + i); seed(i * n); seed(i * n + n - 1); }
   while (hn > 0 || ph < pt) {
     const c = ph < pt ? pit[ph++] : pop();
@@ -68,7 +71,7 @@ export function fillLakes(h, n, eps = 0) {
       seen[d] = 1;
       parent[d] = c;
       // The sea's level stays flat; filled land rises by eps toward its source.
-      if (h[d] <= wc) { W[d] = wc > 0 ? wc + eps : wc; pit[pt++] = d; }
+      if (h[d] <= wc) { W[d] = wc > level ? wc + eps : wc; pit[pt++] = d; }
       else { W[d] = h[d]; push(W[d], d); }
     }
   }
@@ -78,7 +81,7 @@ export function fillLakes(h, n, eps = 0) {
   const lakes = [];
   const q = new Int32Array(size);
   for (let s = 0; s < size; s++) {
-    if (id[s] !== -1 || W[s] - h[s] <= 0.01 || W[s] <= SEA) continue;
+    if (id[s] !== -1 || W[s] - h[s] <= 0.01 || W[s] <= S) continue;
     const L = { level: W[s], bottom: h[s], deep: s, area: 0, x0: n, y0: n, x1: -1, y1: -1, outlet: -1 };
     const k = lakes.length;
     let qh = 0, qt = 0;
@@ -91,7 +94,7 @@ export function fillLakes(h, n, eps = 0) {
       for (let j = 0; j < 4; j++) {
         const d = j === 0 ? (x > 0 ? c - 1 : -1) : j === 1 ? (x < n - 1 ? c + 1 : -1) : j === 2 ? (y > 0 ? c - n : -1) : (y < n - 1 ? c + n : -1);
         if (d < 0 || id[d] !== -1) continue;
-        if (W[d] - h[d] > 0.01 && W[d] > SEA) { id[d] = k; q[qt++] = d; }
+        if (W[d] - h[d] > 0.01 && W[d] > S) { id[d] = k; q[qt++] = d; }
         // The outlet: the lowest dry cell on the shore.
         else if (L.outlet < 0 || h[d] < h[L.outlet]) L.outlet = d;
       }
@@ -132,7 +135,7 @@ export function fillLakes(h, n, eps = 0) {
     for (let i = 0; c >= 0 && i < 6000 && !been.has(c); i++) {
       path.push(c);
       been.add(c);
-      if (h[c] < 0 && W[c] <= SEA) break;
+      if (h[c] < level && W[c] <= S) break;
       if (id[c] !== -1 && id[c] !== k) break;
       c = down(c);
     }
@@ -161,8 +164,8 @@ export function fillLakes(h, n, eps = 0) {
 
   // Streams: dry land that drains enough cells. Each runs from its head
   // to a junction, a lake, a river, the sea or the edge.
-  const sea = c => h[c] < 0 && W[c] <= SEA;
-  const isStream = c => acc[c] >= STREAM && id[c] === -1 && !(h[c] < 0 && W[c] <= SEA);
+  const sea = c => h[c] < level && W[c] <= S;
+  const isStream = c => acc[c] >= STREAM && id[c] === -1 && !sea(c);
   const onRiver = new Uint8Array(size), fed = new Uint8Array(size), used = new Uint8Array(size);
   for (const r of rivers) for (const c of r.path) onRiver[c] = 1;
   for (let c = 0; c < size; c++) if (isStream(c) && to[c] >= 0) fed[to[c]] = 1;
@@ -204,8 +207,8 @@ export function drain(h, n, keep = 6) {
 // In a worker: one answer for each height grid.
 if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope) {
   globalThis.onmessage = e => {
-    const { h, n, seq } = e.data;
-    const r = fillLakes(h, n);
+    const { h, n, seq, sea = 0 } = e.data;
+    const r = fillLakes(h, n, 0, sea);
     const bufs = [r.id.buffer];
     for (const v of r.rivers.concat(r.streams)) bufs.push(v.path.buffer, v.flow.buffer);
     globalThis.postMessage({ seq, id: r.id, lakes: r.lakes, rivers: r.rivers, streams: r.streams }, bufs);

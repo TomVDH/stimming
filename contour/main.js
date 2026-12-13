@@ -1,6 +1,7 @@
 // Contour map: a survey sheet. Press to raise the land; drag for a ridge.
 // The right button, Alt or the Dig pick digs; Smooth softens the land.
-// The sea floods in below zero; hollows fill as lakes and spill as rivers.
+// The sea floods in below its level; hollows fill as lakes and spill as rivers.
+// The Meteor tool cuts a crater with one tap; Drain empties the oceans.
 import { initPage, whenVisible, pageReady, stage as markStage, reduced, onReducedChange, audioKit, sound, oklchRgb } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
@@ -26,7 +27,13 @@ const qa = new URLSearchParams(location.search).has('qa');
 
 /* ---------- state ---------- */
 const T = makeTerrain();
+// The brush tools a saved pick may restore; Meteor never restores.
 const TOOLS = ['raise', 'dig', 'smooth'];
+const METEOR_T = 0.5, RING_T = 0.6;
+// The crater's radius in cells, from the Brush slider.
+const craterR = v => 4 + 22 * v;
+// The lowest sea level: a little under the deepest floor.
+const SEA_LOW = H_MIN - 10, SEA_T = 6;
 let tool = TOOLS.includes(store.get('tool')) ? store.get('tool') : 'raise';
 // The map colouring: Elevation, Bathymetric, Slope or Geology.
 const MAPS = ['elev', 'bathy', 'slope', 'geo'];
@@ -56,6 +63,10 @@ let altDown = false;
 let morph = null;
 // The height under the brush last frame, for the sound.
 let underH = null;
+// Impacts in flight: the crater grows, then a ring spreads.
+let strikes = [];
+// The sea level on the move: { from, to, t, dur, fillT }, or null.
+let seaMove = null, drained = false;
 // The brush's reach shows in kilometres for a moment after a change.
 let sizeShow = 0, sizeTimer = 0;
 function showSize() {
@@ -66,18 +77,23 @@ function showSize() {
 }
 
 /* ---------- bar ---------- */
+// A tray tile: a small line drawing in the ink colour.
+const ico = d => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ui = initPage({ id: ID, bar: {
   choice: {
-    label: 'Tool', value: tool,
+    label: 'Tool', value: tool, display: 'tray', ribbon: true,
     options: [
-      { value: 'raise', label: 'Raise', key: 'R' },
-      { value: 'dig', label: 'Dig', key: 'D' },
-      { value: 'smooth', label: 'Smooth', key: 'S' },
+      { value: 'raise', label: 'Raise', key: 'R', group: 'Shape', preview: ico('<path d="M4 25 L12 11 L17 18 L21 13 L28 25 Z"/>') },
+      { value: 'dig', label: 'Dig', key: 'D', group: 'Shape', preview: ico('<path d="M4 12 Q16 32 28 12"/>') },
+      { value: 'smooth', label: 'Smooth', key: 'S', group: 'Shape', preview: ico('<path d="M4 18 Q10 8 16 18 T28 18"/>') },
+      { value: 'meteor', label: 'Meteor', key: 'X', group: 'Forbidden', preview: ico('<circle cx="22" cy="22" r="5"/><path d="M18 18 L5 5 M20 13 L12 6 M13 20 L6 12"/>') },
+      // Lava joins the Forbidden group here: add its option and a branch in strike().
     ],
     onPick: v => { tool = v; store.set('tool', v); drawInk(); },
   },
   actions: [
     { verb: 'new', key: 'N', onPress: () => newLand() },
+    { verb: 'drain', label: 'Drain', key: 'O', onPress: () => toggleDrain() },
   ],
   slider: { label: 'Brush', min: 0, max: 1, step: 0.01, value: brushV, onInput: v => { brushV = v; store.set('brush', v); showSize(); } },
   settings: [{
@@ -91,13 +107,15 @@ const ui = initPage({ id: ID, bar: {
     onPick: v => setMap(v),
   }],
   quality: true,
-  keys: [['hold', 'raise'], ['right-drag', 'dig'], ['[ ]', 'brush size'], ['M', 'map'], ['wheel', 'zoom'], ['N', 'new land']],
+  keys: [['hold', 'raise'], ['right-drag', 'dig'], ['X', 'meteor'], ['O', 'drain'], ['[ ]', 'brush size'], ['M', 'map'], ['wheel', 'zoom'], ['N', 'new land']],
   help: [
     ['hold', 'Hold to raise a hill; drag to raise a ridge'],
     ['right-drag', 'Dig with the right button or with Alt held; a hollow fills as a lake'],
     ['R', 'Pick the Raise tool'],
     ['D', 'Pick the Dig tool'],
     ['S', 'Pick the Smooth tool'],
+    ['X', 'Pick the Meteor tool; a tap drops one, and Brush sets its size'],
+    ['O', 'Drain the oceans; press again to fill them'],
     ['[ ]', 'Make the brush smaller or larger'],
     ['M', 'Change the map colouring'],
     ['wheel', 'Zoom in and out about the cursor'],
@@ -113,7 +131,7 @@ function setMap(v) {
   draw(); drawInk();
 }
 const introDone = playIntro({ ready: pageReady() });
-const kit = audioKit({ keys: new Set(['n', 'N']), sleepMs: 1500 });
+const kit = audioKit({ keys: new Set(['n', 'N', 'x', 'X', 'o', 'O']), sleepMs: 1500 });
 const snd = makeSound(kit);
 
 /* ---------- water and summits ---------- */
@@ -130,8 +148,8 @@ try {
 function askFill(now) {
   if (!fillWant || fillBusy || now - fillAt < 100) return;
   fillWant = false; fillAt = now;
-  if (filler) { fillBusy = true; const h = T.h.slice(); filler.postMessage({ h, n: N, seq: ++fillSeq }, [h.buffer]); }
-  else W.apply(fillLakes(T.h, N));
+  if (filler) { fillBusy = true; const h = T.h.slice(); filler.postMessage({ h, n: N, seq: ++fillSeq, sea: T.sea }, [h.buffer]); }
+  else W.apply(fillLakes(T.h, N, 0, T.sea));
 }
 
 /* ---------- canvases ---------- */
@@ -285,7 +303,7 @@ function draw() {
     labB.set([(w / 2 + 3) * dpr, 6.5 * dpr, m.a, 0], n * 4);
     n++;
   }
-  R.draw({ org: [org[0] + 0.5 / (s * dpr), org[1] + 0.5 / (s * dpr)], px: 1 / (s * dpr), dpr, frame: calm ? 0 : frameNo, relief: 5.5, labA, labB, labN: n, mode: MAPS.indexOf(mapMode) });
+  R.draw({ org: [org[0] + 0.5 / (s * dpr), org[1] + 0.5 / (s * dpr)], px: 1 / (s * dpr), dpr, frame: calm ? 0 : frameNo, relief: 5.5, labA, labB, labN: n, mode: MAPS.indexOf(mapMode), sea: T.sea });
 }
 // The ink layer: labels in the contour brown, and the brush ring.
 function drawInk() {
@@ -319,18 +337,32 @@ function drawInk() {
     ictx.fillText(l.text, 0, 0.5);
     ictx.restore();
   }
+  // Each impact sends one thin ring out, fading as it spreads.
+  ictx.globalAlpha = 1;
+  ictx.lineWidth = 1.5;
+  ictx.setLineDash([]);
+  for (const k of strikes) {
+    const p = k.el / RING_T;
+    if (p >= 1) continue;
+    const [x, y] = toCss(k.x, k.y);
+    ictx.strokeStyle = `rgb(96 52 24 / ${(0.6 * (1 - p) ** 1.5).toFixed(3)})`;
+    ictx.beginPath();
+    ictx.arc(x, y, k.r * 3 * s * (1 - (1 - p) ** 3), 0, Math.PI * 2);
+    ictx.stroke();
+  }
   // The brush ring shows the hill's reach under a mouse.
   const sizing = sizeShow > 0;
   const show = press.down || (press.hover && press.kind === 'mouse') || sizing;
   if (show && started) {
     const [x, y] = press.down ? [press.x, press.y] : press.hover ? [press.hx, press.hy] : [cssW / 2, cssH / 2];
-    const r = sigmaOf(brushV) * 2 * s;
     const mode = press.down ? press.mode : altDown ? 'dig' : tool;
-    const dig = mode === 'dig';
+    // A meteor's ring is its crater; the other rings are 2 sigma.
+    const r = (mode === 'meteor' ? craterR(brushV) : sigmaOf(brushV) * 2) * s;
+    const dig = mode === 'dig', meteor = mode === 'meteor';
     ictx.globalAlpha = 1;
     ictx.lineWidth = 1.25;
-    ictx.strokeStyle = dig ? 'rgb(20 50 92 / 0.55)' : mode === 'smooth' ? 'rgb(60 60 40 / 0.5)' : 'rgb(70 36 14 / 0.5)';
-    ictx.setLineDash(dig ? [3, 4] : mode === 'smooth' ? [1, 3.5] : []);
+    ictx.strokeStyle = dig ? 'rgb(20 50 92 / 0.55)' : mode === 'smooth' ? 'rgb(60 60 40 / 0.5)' : meteor ? 'rgb(130 40 16 / 0.6)' : 'rgb(70 36 14 / 0.5)';
+    ictx.setLineDash(dig ? [3, 4] : mode === 'smooth' ? [1, 3.5] : meteor ? [7, 3] : []);
     ictx.beginPath();
     ictx.arc(x, y, r * (press.down ? 1 - 0.08 * press.k : 1), 0, Math.PI * 2);
     ictx.stroke();
@@ -339,6 +371,7 @@ function drawInk() {
     ictx.lineWidth = 1.5;
     ictx.beginPath();
     if (mode === 'smooth') ictx.arc(x, y, 3.5, 0, Math.PI * 2);
+    else if (meteor) { ictx.moveTo(x - 4, y - 4); ictx.lineTo(x + 4, y + 4); ictx.moveTo(x + 4, y - 4); ictx.lineTo(x - 4, y + 4); }
     else {
       ictx.moveTo(x - 5, y); ictx.lineTo(x + 5, y);
       if (!dig) { ictx.moveTo(x, y - 5); ictx.lineTo(x, y + 5); }
@@ -346,7 +379,7 @@ function drawInk() {
     ictx.stroke();
     // The reach in kilometres stands at the ring's top.
     if (sizing) {
-      const km = sigmaOf(brushV) * 2 * 0.04;
+      const km = (tool === 'meteor' ? craterR(brushV) : sigmaOf(brushV) * 2) * 0.04;
       ictx.font = LABEL_FONT;
       ictx.fillStyle = 'rgb(70 36 14 / 0.85)';
       ictx.fillText(`${km.toFixed(1)} km`, x, y - r - 9);
@@ -354,6 +387,29 @@ function drawInk() {
   }
   // The legend stands over the labels.
   drawLegend();
+  drawSeaLevel();
+}
+// The sea level in metres, bottom left above the bar, while it is not zero.
+function drawSeaLevel() {
+  if (Math.abs(T.sea) < 0.5) return;
+  const txt = `Sea level ${T.sea < 0 ? '\u2212' : ''}${Math.abs(Math.round(T.sea)).toLocaleString('en-US')} m`;
+  const bottom = ui.cover?.()?.bottom || 0;
+  ictx.save();
+  ictx.font = LABEL_FONT;
+  ictx.textAlign = 'left';
+  ictx.textBaseline = 'middle';
+  const w = ictx.measureText(txt).width + 16, h = 24, x = 12, y = cssH - bottom - 12 - h;
+  ictx.globalAlpha = 1;
+  ictx.beginPath();
+  ictx.roundRect(x, y, w, h, 4);
+  ictx.fillStyle = 'rgb(246 240 226 / 0.85)';
+  ictx.fill();
+  ictx.lineWidth = 1;
+  ictx.strokeStyle = 'rgb(96 52 24 / 0.4)';
+  ictx.stroke();
+  ictx.fillStyle = 'rgb(96 52 24)';
+  ictx.fillText(txt, x + 8, y + h / 2 + 0.5);
+  ictx.restore();
 }
 // The legend of a map colouring: swatches from the shader's own colour lists.
 const css = c => `rgb(${c.map(v => Math.round(v * 255)).join(' ')})`;
@@ -397,7 +453,7 @@ function drawLegend() {
 // Rivers and streams: blue lines, as wide as the water they carry.
 // The flow counts the cells that drain through each point.
 const flowW = (f, min) => Math.max(min, Math.min(3.4, 0.45 + 0.5 * Math.log2(f / STREAM + 1)));
-const wetAt = (cx, cy) => W.levelAt(cx, cy) !== null || (T.at(cx, cy) < 0 && T.wetAt(cx, cy));
+const wetAt = (cx, cy) => W.levelAt(cx, cy) !== null || (T.at(cx, cy) < T.sea && T.wetAt(cx, cy));
 function drawRivers() {
   ictx.lineCap = 'round';
   ictx.lineJoin = 'round';
@@ -434,7 +490,7 @@ function drawPlumes() {
     const n = r.pts.length;
     if (!r.flow || n < 4 || r.g < n) continue;
     const [ex, ey] = r.pts[n - 1];
-    if (!(T.at(ex, ey) < 0 && T.wetAt(ex, ey))) continue;
+    if (!(T.at(ex, ey) < T.sea && T.wetAt(ex, ey))) continue;
     // The mouth: the last dry point; the fan points the way the river runs.
     let m = n - 1;
     while (m > 0 && wetAt(...r.pts[m])) m--;
@@ -518,9 +574,68 @@ function work(dt) {
   return crossed + 1;
 }
 
+/* ---------- the meteor ---------- */
+// One tap makes one impact: the crater grows over half a second, then a ring spreads.
+function strike(cx, cy) {
+  const r = craterR(brushV);
+  const pan = clamp(toCss(cx, cy)[0] / Math.max(1, cssW) * 2 - 1, -1, 1);
+  // An impact still growing finishes first, so two craters never fight over a cell.
+  for (const k of strikes) if (!k.done) { T.craterApply(k.plan, 1); k.done = true; }
+  const inSea = T.at(cx, cy) < T.sea && T.wetAt(cx, cy);
+  snd.impact(pan, (r - 4) / 22);
+  if (inSea) snd.splash(pan, 1);
+  W.pressed();
+  const plan = T.craterPlan(cx, cy, r);
+  if (calm) T.craterApply(plan, 1);
+  else strikes.push({ x: cx, y: cy, r, plan, el: 0, done: false });
+  // The crater may become a lake.
+  fillWant = true;
+  poke();
+}
+// Grows each crater and ages each ring. Returns true while the land changes.
+function stepStrikes(dt) {
+  if (!strikes.length) return false;
+  let grew = false;
+  for (const k of strikes) {
+    k.el += dt;
+    if (k.done) continue;
+    const t = Math.min(1, k.el / METEOR_T);
+    T.craterApply(k.plan, 1 - (1 - t) ** 3);
+    grew = true;
+    if (t >= 1) k.done = true;
+  }
+  strikes = strikes.filter(k => k.el < RING_T);
+  return grew;
+}
+
+/* ---------- the sea level ---------- */
+// Drain lowers the sea to just under the deepest floor; a second press fills it again.
+function toggleDrain() {
+  if (!R) return;
+  drained = !drained;
+  const to = drained ? SEA_LOW : 0, from = T.sea;
+  if (calm) { seaMove = null; T.setSea(to); fillWant = true; poke(); return; }
+  seaMove = { from, to, t: 0, dur: Math.max(0.6, SEA_T * Math.abs(to - from) / Math.abs(SEA_LOW)), fillT: 0 };
+  poke();
+}
+function stepSea(dt) {
+  const m = seaMove;
+  m.t = Math.min(1, m.t + dt / m.dur);
+  const f = m.t * m.t * (3 - 2 * m.t);
+  // The shore finds the new level every fourth frame; a full flood costs a few ms.
+  T.setSea(m.from + (m.to - m.from) * f, m.t >= 1 || frameNo % 4 === 0);
+  // New lakes in the sea's old hollows: look again twice a second.
+  m.fillT += dt;
+  if (m.fillT >= 0.5 || m.t >= 1) { m.fillT = 0; fillWant = true; }
+  if (m.t >= 1) seaMove = null;
+}
+
 /* ---------- a new land ---------- */
 function newLand() {
   if (!R) return;
+  // A new land starts at sea level zero, with no impact in flight.
+  seaMove = null; drained = false; strikes = [];
+  T.setSea(0, false);
   const from = T.h.slice();
   T.generate();
   const to = T.h.slice();
@@ -556,6 +671,8 @@ function frame(now) {
     let changed = false;
     const vm = stepView(dt);
     if (morph) { stepMorph(dt); changed = true; }
+    if (seaMove) stepSea(dt);
+    if (stepStrikes(dt)) changed = true;
     const crossed = work(dt);
     if (crossed) changed = true;
     if (changed) fillWant = true;
@@ -586,8 +703,8 @@ function frame(now) {
     drawInk();
     D.frame(dt);
     frameNo++;
-    again = press.down || press.k > 0 || vm === 1 || !!morph || T.flooding || lbusy || pbusy || wst.busy || fillWant || fillBusy || snd.tail;
-    if (qa) globalThis.__ctWhy = { press: press.down || press.k > 0, morph: !!morph, flood: T.flooding, lbusy, pbusy, water: wst.busy, fillWant, fillBusy, tail: snd.tail };
+    again = press.down || press.k > 0 || vm === 1 || !!morph || !!seaMove || strikes.length > 0 || T.flooding || lbusy || pbusy || wst.busy || fillWant || fillBusy || snd.tail;
+    if (qa) globalThis.__ctWhy = { press: press.down || press.k > 0, morph: !!morph, sea: !!seaMove, strikes: strikes.length, flood: T.flooding, lbusy, pbusy, water: wst.busy, fillWant, fillBusy, tail: snd.tail };
   } finally {
     // A thrown error still leaves the loop able to wake.
     if (again) schedule(); else rest();
@@ -619,8 +736,8 @@ function listen(dt, reached, wst) {
         snd.tick(lv, lv % INDEX === 0, pan);
       }
       // The land breaks the surface, or the sea pours into a cut.
-      if (underH < 0 && h >= 0 && T.wetAt(cx, cy)) snd.splash(pan, 0.8);
-      if (underH >= 0 && h < 0 && T.wetAt(cx, cy)) snd.splash(pan, 0.5);
+      if (underH < T.sea && h >= T.sea && T.wetAt(cx, cy)) snd.splash(pan, 0.8);
+      if (underH >= T.sea && h < T.sea && T.wetAt(cx, cy)) snd.splash(pan, 0.5);
       const rate = Math.abs(h - underH) / Math.max(dt, 1e-3);
       if (press.mode === 'smooth') { snd.sand(press.k * (0.4 + Math.min(1, rate / 60)), pan); snd.earth(0, false, pan); }
       else { snd.earth(rate, press.mode === 'dig', pan); snd.sand(0, pan); }
@@ -632,6 +749,7 @@ function listen(dt, reached, wst) {
     snd.sand(0, pan);
   }
   snd.wash(reached, pan);
+  snd.drain(clamp(T.sea / SEA_LOW, 0, 1), !!seaMove);
   // Lakes trickle as they rise; rivers babble as they run out.
   snd.fill(wst.rising, pan);
   snd.stream(wst.growing);
@@ -673,6 +791,8 @@ stage.addEventListener('pointerdown', e => {
   if (press.id !== null) return;
   if (e.button !== 0 && e.button !== 2) return;
   if (outSheet(...toCell(x, y))) return;
+  // A tap with Meteor drops one impact; it has no hold or drag.
+  if (e.button === 0 && !e.altKey && tool === 'meteor') { strike(...toCell(x, y)); return; }
   capture(e.pointerId);
   Object.assign(press, { down: true, id: e.pointerId, x, y, px: x, py: y, kind: e.pointerType || 'mouse' });
   press.mode = e.button === 2 || e.altKey ? 'dig' : tool;

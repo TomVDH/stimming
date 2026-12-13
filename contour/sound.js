@@ -2,6 +2,7 @@
 // Earth rumbles while the land moves; each contour under the brush ticks;
 // the sea washes in with the flood front; lakes trickle as they rise;
 // rivers babble as they run; a new summit mark pips.
+// A meteor lands with a deep thump; draining the sea is a long low wash.
 
 const jit = (k = 0.1) => 1 + (Math.random() * 2 - 1) * k;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -280,6 +281,60 @@ export function makeSound(kit) {
     }
   }
 
+  // A meteor lands: a deep thump, a burst of noise and a low rumble.
+  // size is 0 to 1; a bigger crater thumps lower and longer.
+  function impact(pan, size = 0.5) {
+    const ac = kit.live();
+    if (!ac) return;
+    const b = ensureBus(ac), t = ac.currentTime + 0.01;
+    const o = ac.createOscillator();
+    o.type = 'sine';
+    const f = (70 - 28 * size) * jit(0.04);
+    o.frequency.setValueAtTime(f * 2.2, t);
+    o.frequency.exponentialRampToValueAtTime(f, t + 0.09);
+    o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 0.6);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.55, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.5 + 0.5 * size);
+    const p = panner(ac, pan);
+    o.connect(g).connect(p).connect(b.dry);
+    o.start(t);
+    own(o, [o, g, p], t + 1.05 + 0.5 * size);
+    // The burst: noise through a low-pass that closes fast.
+    const n = ac.createBufferSource();
+    n.buffer = kit.noise;
+    const lp = ac.createBiquadFilter();
+    lp.type = 'lowpass'; lp.Q.value = 0.7;
+    lp.frequency.setValueAtTime(1600, t);
+    lp.frequency.exponentialRampToValueAtTime(220, t + 0.28);
+    const ng = ac.createGain();
+    ng.gain.setValueAtTime(0, t);
+    ng.gain.linearRampToValueAtTime(0.3, t + 0.004);
+    ng.gain.exponentialRampToValueAtTime(0.0005, t + 0.3);
+    n.connect(lp).connect(ng).connect(p);
+    n.start(t, Math.random() * 0.5);
+    own(n, [n, lp, ng], t + 0.32);
+    // The ground rumbles on for a moment.
+    const r = ac.createBufferSource();
+    r.buffer = brownBuf(ac);
+    const rl = ac.createBiquadFilter();
+    rl.type = 'lowpass'; rl.frequency.value = 140;
+    const rg = ac.createGain();
+    rg.gain.setValueAtTime(0, t);
+    rg.gain.linearRampToValueAtTime(0.3 + 0.2 * size, t + 0.05);
+    rg.gain.setTargetAtTime(0, t + 0.15, 0.25);
+    r.connect(rl).connect(rg).connect(p);
+    r.start(t, Math.random());
+    own(r, [r, rl, rg], t + 1.6);
+  }
+
+  // The sea drains or fills: a long low wash. prog is 0 (full) to 1 (drained).
+  // Its pitch falls as the sea falls and climbs as it comes back.
+  function drain(prog, on) {
+    hold('drain', on ? 1 : 0, { type: 'bandpass', freq: 150 + 750 * (1 - clamp(prog, 0, 1)), q: 0.8, gain: 0.3, wobble: 0.06 });
+  }
+
   // A new land: a sheet slides over the desk, then the ground settles.
   function newLand() {
     const ac = kit.live();
@@ -324,7 +379,7 @@ export function makeSound(kit) {
   }
 
   return {
-    tick, press, earth, wash, splash, newLand, quiet, sand, fill, stream, pip,
+    tick, press, earth, wash, splash, newLand, quiet, sand, fill, stream, pip, impact, drain,
     get busy() { return pending > 0 || earthOn || washOn || Object.values(held).some(v => v.on); },
     // A held loop still fading out keeps the frame loop awake.
     get tail() { return !!(earthV || washV) || Object.keys(held).length > 0; },

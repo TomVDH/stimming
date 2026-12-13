@@ -37,7 +37,7 @@ in vec2 vUv;
 out vec4 o;
 uniform sampler2D uH, uW, uLut, uL;
 uniform vec2 uRes, uOrg;
-uniform float uPx, uDpr, uFrame, uRelief;
+uniform float uPx, uDpr, uFrame, uRelief, uSea;
 uniform vec4 uLabA[${MAX_LABELS}];
 uniform vec4 uLabB[${MAX_LABELS}];
 uniform int uLabN;
@@ -147,6 +147,15 @@ void main() {
   float flat_ = L.z;
   float sh = dot(n, L) - flat_;
   vec3 land = landColour(h, g, p);
+  // Bare sea floor: damp grey-brown, darker with depth, with a faint fixed salt speckle.
+  float bedA = (1.0 - smoothstep(-6.0, 0.0, h)) * (uMode == 2 ? 0.0 : 1.0);
+  if (bedA > 0.0) {
+    float deep = 1.0 - smoothstep(-400.0, 0.0, h);
+    vec3 bed = pow(vec3(0.34, 0.30, 0.27), vec3(2.2)) * (1.0 - 0.3 * deep) * (0.92 + 0.16 * fbm3(p / 5.0));
+    float salt = step(0.92, hash(floor(p * 3.0))) * (0.5 + 0.5 * vnoise(p / 7.0));
+    bed = mix(bed, pow(vec3(0.88, 0.87, 0.82), vec3(2.2)), salt * 0.2);
+    land = mix(land, bed, bedA);
+  }
   // Shade falls cool blue-grey; lit slopes take a warm cream.
   vec3 shadeC = vec3(0.16, 0.19, 0.27);
   float dark = clamp(-sh * 1.25, 0.0, 0.85);
@@ -164,8 +173,8 @@ void main() {
   land *= 0.97 + 0.05 * fib;
 
   /* water: the sea and the lakes */
-  // Pixels from the coast, by the first-order distance h / |grad h|.
-  float coastPx = h / max(gpx, 1e-5);
+  // Pixels from the coast, by the first-order distance (h - sea) / |grad h|.
+  float coastPx = (h - uSea) / max(gpx, 1e-5);
   float landA = smoothstep(-0.75, 0.75, coastPx / uDpr);
   float wetA = smoothstep(0.08, 0.3, wetS);
   float seaA = wetA * (1.0 - landA);
@@ -178,7 +187,7 @@ void main() {
   float isLake = step(seaA, lakeA);
   float waterA = max(seaA, lakeA);
   // Depth under the surface, and CSS pixels out from the shore.
-  float depth = mix(-h, dL, isLake);
+  float depth = mix(uSea - h, dL, isLake);
   float dist = mix(-coastPx, shorePx, isLake) / uDpr;
   vec3 sea = uMode == 1 ? bathyCol(max(depth, 0.01)) : tint(-max(depth, 0.01));
   // The slope map greys the sea by half.
@@ -339,7 +348,7 @@ export async function makeRenderer(gl) {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 2, gl.RGBA, gl.UNSIGNED_BYTE, d);
     },
     // org: the cell at the top-left pixel; px: cells per device pixel.
-    draw({ org, px, dpr, frame, relief, labA, labB, labN, mode = 0 }) {
+    draw({ org, px, dpr, frame, relief, labA, labB, labN, mode = 0, sea = 0 }) {
       const p = P.sheet;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, W, H);
@@ -354,6 +363,7 @@ export async function makeRenderer(gl) {
       gl.uniform1f(p.u.uDpr, dpr);
       gl.uniform1f(p.u.uFrame, frame);
       gl.uniform1f(p.u.uRelief, relief);
+      gl.uniform1f(p.u.uSea, sea);
       if (labN > 0) {
         gl.uniform4fv(p.u.uLabA, labA, 0, labN * 4);
         gl.uniform4fv(p.u.uLabB, labB, 0, labN * 4);

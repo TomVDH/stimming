@@ -52,6 +52,8 @@ export function makeTerrain() {
   // Dirty boxes for the upload: [x0, y0, x1, y1], inclusive.
   const dirtyH = [N, N, -1, -1], dirtyW = [N, N, -1, -1];
   let front = [], ramp = new Set(), seed = 1;
+  // The sea surface in metres; the sea floods the cells below it.
+  let sea = 0, strikes = 0;
 
   const mark = (d, x0, y0, x1, y1) => {
     d[0] = Math.min(d[0], x0); d[1] = Math.min(d[1], y0);
@@ -121,7 +123,7 @@ export function makeTerrain() {
     front = [];
     ramp.clear();
     const q = [];
-    const seedCell = c => { if (!wet[c] && h[c] < 0) { wet[c] = 255; q.push(c); } };
+    const seedCell = c => { if (!wet[c] && h[c] < sea) { wet[c] = 255; q.push(c); } };
     for (let i = 0; i < N; i++) { seedCell(i); seedCell((N - 1) * N + i); seedCell(i * N); seedCell(i * N + N - 1); }
     for (let k = 0; k < q.length; k++) {
       const c = q[k], x = c % N, y = (c - x) / N;
@@ -129,7 +131,7 @@ export function makeTerrain() {
       for (const d of nb) {
         if (d < 0 || wet[d]) continue;
         wet[d] = 255;
-        if (h[d] < 0) q.push(d);
+        if (h[d] < sea) q.push(d);
       }
     }
   }
@@ -141,7 +143,7 @@ export function makeTerrain() {
     const next = [];
     let reached = 0, x0 = N, y0 = N, x1 = -1, y1 = -1;
     for (const c of front) {
-      if (!(h[c] < 0)) continue;
+      if (!(h[c] < sea)) continue;
       const x = c % N, y = (c - x) / N;
       const nb = [x > 0 ? c - 1 : -1, x < N - 1 ? c + 1 : -1, y > 0 ? c - N : -1, y < N - 1 ? c + N : -1];
       for (const d of nb) {
@@ -149,7 +151,7 @@ export function makeTerrain() {
         wet[d] = 1;
         ramp.add(d);
         reached++;
-        if (h[d] < 0) next.push(d);
+        if (h[d] < sea) next.push(d);
         const dx = d % N, dy = (d - dx) / N;
         if (dx < x0) x0 = dx; if (dx > x1) x1 = dx; if (dy < y0) y0 = dy; if (dy > y1) y1 = dy;
       }
@@ -194,9 +196,9 @@ export function makeTerrain() {
         // The rock grain shapes raised land; it digs evenly.
         const nv = clamp(old + amount * g * (amount > 0 ? rock[c] : 1), H_MIN, H_MAX);
         h[c] = nv;
-        if ((old < 0) !== (nv < 0)) crossed++;
-        // A cell that falls below zero next to water joins the flood.
-        if (nv < 0 && wet[c] && !(old < 0)) front.push(c);
+        if ((old < sea) !== (nv < sea)) crossed++;
+        // A cell that falls below the sea next to water joins the flood.
+        if (nv < sea && wet[c] && !(old < sea)) front.push(c);
       }
     }
     mark(dirtyH, x0, y0, x1, y1);
@@ -204,7 +206,7 @@ export function makeTerrain() {
     if (amount < 0) {
       for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x++) {
         const c = y * N + x;
-        if (h[c] < 0 && wet[c] === 255 && edgeDry(c)) front.push(c);
+        if (h[c] < sea && wet[c] === 255 && edgeDry(c)) front.push(c);
       }
     }
     return crossed;
@@ -237,22 +239,101 @@ export function makeTerrain() {
       if (g < 0.01) continue;
       const old = h[c], nv = old + (tmp2[c] - old) * Math.min(1, k * g);
       h[c] = nv;
-      if ((old < 0) !== (nv < 0)) crossed++;
-      if (nv < 0 && wet[c] && !(old < 0)) front.push(c);
+      if ((old < sea) !== (nv < sea)) crossed++;
+      if (nv < sea && wet[c] && !(old < sea)) front.push(c);
     }
     mark(dirtyH, x0, y0, x1, y1);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const c = y * N + x;
-      if (h[c] < 0 && wet[c] === 255 && edgeDry(c)) front.push(c);
+      if (h[c] < sea && wet[c] === 255 && edgeDry(c)) front.push(c);
     }
     return crossed;
+  }
+
+  /* ---------- the meteor ---------- */
+  // Plans a crater at (cx, cy) with radius r in cells: the height offsets of its box.
+  // Each offset adds to the land, so a crater in the sea leaves a seamount ring.
+  function craterPlan(cx, cy, r) {
+    const rand = mulberry(7919 + 104729 * ++strikes);
+    const reach = Math.ceil(r * 2.5) + 2;
+    const x0 = Math.max(0, Math.floor(cx - reach)), x1 = Math.min(N - 1, Math.ceil(cx + reach));
+    const y0 = Math.max(0, Math.floor(cy - reach)), y1 = Math.min(N - 1, Math.ceil(cy + reach));
+    const w = x1 - x0 + 1, hh = y1 - y0 + 1;
+    const off = new Float32Array(w * hh), base = new Float32Array(w * hh);
+    // Bowl depth in metres: about 90 m at r = 10.
+    const d = 9 * r;
+    // Big craters (r over 14) get a flat floor and a central peak.
+    const big = smooth(14, 18, r);
+    // The rim wobbles with three lobes of 6 to 10 per turn.
+    const lobes = [0, 1, 2].map(() => ({ k: 6 + Math.floor(rand() * 5), p: rand() * 6.283 }));
+    // Ejecta rays: 7 to 11 thin streaks at random angles.
+    const rays = Array.from({ length: 7 + Math.floor(rand() * 5) }, () => ({ a: rand() * 6.283, s: 0.5 + 0.5 * rand(), wd: 0.04 + 0.04 * rand() }));
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const dx = x - cx, dy = y - cy, dist = Math.hypot(dx, dy), th = Math.atan2(dy, dx);
+        const wob = 1 + 0.07 * Math.sin(lobes[0].k * th + lobes[0].p) + 0.05 * Math.sin(lobes[1].k * th + lobes[1].p) + 0.04 * Math.sin(lobes[2].k * th + lobes[2].p);
+        const u = dist / (r * wob);
+        let v = 0;
+        if (u < 1) {
+          const bowl = 1 - u * u;
+          // The flat floor clips the bowl's depth.
+          const prof = bowl + (Math.min(1, bowl * 1.8) - bowl) * big;
+          v = -d * prof + 0.25 * d * u ** 6;
+          // The central peak stands on the floor.
+          v += big * 0.3 * d * Math.exp(-0.5 * (dist / (0.15 * r)) ** 2);
+        } else {
+          // The rim falls off over 0.6 r outside.
+          v = 0.25 * d * Math.exp(-((((u - 1) * r * wob) / (0.6 * r)) ** 2));
+          // Ejecta: rays out to 2.5 r, 4 m high, fading outward.
+          if (dist < 2.5 * r) {
+            let ray = 0;
+            for (const q of rays) {
+              let da = Math.abs(th - q.a) % 6.283;
+              if (da > 3.1416) da = 6.283 - da;
+              ray = Math.max(ray, q.s * Math.exp(-((da / q.wd) ** 2)));
+            }
+            v += 4 * ray * (1 - (dist - r) / (1.5 * r)) ** 1.5;
+          }
+        }
+        const i = (y - y0) * w + x - x0;
+        off[i] = v;
+        base[i] = h[y * N + x];
+      }
+    }
+    return { x0, y0, x1, y1, w, off, base };
+  }
+  // Sets the crater's box to its base heights plus k of the offsets, k 0 to 1.
+  function craterApply(p, k) {
+    for (let y = p.y0; y <= p.y1; y++) {
+      for (let x = p.x0; x <= p.x1; x++) {
+        const c = y * N + x, i = (y - p.y0) * p.w + x - p.x0;
+        const old = h[c], nv = clamp(p.base[i] + p.off[i] * k, H_MIN, H_MAX);
+        h[c] = nv;
+        // A cell that falls below the sea next to water joins the flood.
+        if (nv < sea && wet[c] && !(old < sea)) front.push(c);
+      }
+    }
+    mark(dirtyH, p.x0, p.y0, p.x1, p.y1);
+    // Water already in the box spreads into the new low ground.
+    for (let y = p.y0; y <= p.y1; y++) for (let x = p.x0; x <= p.x1; x++) {
+      const c = y * N + x;
+      if (h[c] < sea && wet[c] === 255 && edgeDry(c)) front.push(c);
+    }
+  }
+  // One whole impact at once.
+  function crater(cx, cy, r) { craterApply(craterPlan(cx, cy, r), 1); }
+
+  // Moves the sea surface and floods again from the edges.
+  function setSea(v, flood = true) {
+    sea = v;
+    if (flood) { floodAll(); mark(dirtyW, 0, 0, N - 1, N - 1); }
   }
 
   // True when a neighbour is low ground the water has not reached.
   function edgeDry(c) {
     const x = c % N, y = (c - x) / N;
-    return (x > 0 && !wet[c - 1] && h[c - 1] < 0) || (x < N - 1 && !wet[c + 1] && h[c + 1] < 0) ||
-      (y > 0 && !wet[c - N] && h[c - N] < 0) || (y < N - 1 && !wet[c + N] && h[c + N] < 0);
+    return (x > 0 && !wet[c - 1] && h[c - 1] < sea) || (x < N - 1 && !wet[c + 1] && h[c + 1] < sea) ||
+      (y > 0 && !wet[c - N] && h[c - N] < sea) || (y < N - 1 && !wet[c + N] && h[c + N] < sea);
   }
 
   // Bilinear height at (x, y) in cells.
@@ -281,6 +362,8 @@ export function makeTerrain() {
 
   return {
     h, wet, generate, floodStep, age, brush, soften, at, grad, wetAt, refresh,
+    craterPlan, craterApply, crater, setSea,
+    get sea() { return sea; },
     takeDirtyH: () => take(dirtyH), takeDirtyW: () => take(dirtyW),
     get flooding() { return front.length > 0 || ramp.size > 0; },
     get frontSize() { return front.length; },

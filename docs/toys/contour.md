@@ -35,6 +35,13 @@ Tom, 2026-11-23: "lets promote this to main", with more interactivity and a bett
 - Summit marks: a peak at least 120 m high that stands 55 m over a ring of 16 cells gets a triangle and its height. At most ten, 120 px apart, highest first. The number follows the peak as it rises.
 - Labels keep their height. When the land moves, a Newton step pulls each label back onto its line. A label stands only where its line runs straight under it, on dry land, clear of summit marks; it fades when it cannot.
 - Zoom: 0.6x to 6x about the cursor, eased over about 0.12 s; outside the sheet a paper margin and a double neat line. The brush does not work outside the sheet; the view starts at zoom 1 on every load.
+- Sea level: the sea surface is `seaLevel` in metres, 0 at the start. The sea floods the cells below it that it reaches from the edges. The fill worker takes the level too: edge seeds start at the higher of the ground and the level, and a river ends where it meets the sea at that level.
+- Drain: eases the level from 0 to -430 m (10 m under the deepest floor) over 6 s (smoothstep); a second press eases it back to 0. The shore is flooded again every fourth frame and new lakes are asked for twice a second. Bare sea floor shows as damp dark grey-brown with a faint fixed salt speckle. While the level is not 0 a plate reads "Sea level -1,230 m" at the bottom left above the bar. New land resets the level to 0 at once.
+- Meteor: a tap with the Meteor tool makes one impact at the press cell; there is no hold or drag effect. The crater radius is 4 + 22 x Brush cells (0.16 to 1.04 km). The crater is cut into the land (offsets add to the heights, so a crater in the sea leaves a seamount ring).
+  - Bowl: depth 9 m a cell of radius (about 90 m at r = 10), parabolic; over r = 14 the floor goes flat and a central peak, 0.3 of the depth high, 0.15 r wide, stands in it.
+  - Rim: 0.25 of the depth high, falling off over 0.6 r outside; three lobes of 6 to 10 per turn bend the rim out of a circle. The seed differs per impact.
+  - Ejecta: 7 to 11 thin rays out to 2.5 r, 4 m high, fading outward.
+  - The crater grows over 0.5 s (ease out); one thin brown shock ring spreads to 3 r over 0.6 s. Then a fill is asked for, so the crater may become a lake.
 - New: a seeded land morphs in from the old one over 1.5 s; its lakes fill as it settles. The first land is seed 77.
 
 ## Direction
@@ -67,11 +74,11 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 | Slot | Holds |
 |---|---|
-| Choice | Raise (R), Dig (D), Smooth (S) |
-| Action | New (N) |
+| Choice | A tray of tools in two groups. Shape: Raise (R), Dig (D), Smooth (S). Forbidden: Meteor (X); Lava will join it. With four options the bar also shows segments |
+| Action | New (N); Drain (O): empties the oceans, a second press fills them |
 | Settings | Map: Elevation, Bathymetric, Slope, Geology (a stepper). M steps it. The pick persists |
 | Slider | Brush: the hill's width. `[` and `]` step it by a tenth; the ring shows its reach in km for a moment |
-| Stage | Hold: raise a hill. Drag: a ridge. Right button or Alt: dig. |
+| Stage | Hold: raise a hill. Drag: a ridge. Right button or Alt: dig. With Meteor, a tap drops one; the ring shows the crater. |
 | Wheel | Zoom in and out about the cursor |
 | Middle-drag, or Space and drag | Pan the map. Two fingers pan and pinch-zoom on touch |
 | 0, plus, minus | Reset the view; zoom by 1.25 about the stage centre |
@@ -89,13 +96,15 @@ Muted by default.
 - A trickle while lakes rise, louder with the climb; a light babble while a river runs out.
 - A small high pip when a new summit mark lands, pitched by its height.
 - New: paper slides across the desk, then a low settle.
+- Meteor: a deep thump that falls in pitch, a short burst of low-passed noise and a low rumble; bigger craters thump lower and longer. In the sea the splash plays too.
+- Drain: a long low wash while the level moves; its pitch falls as the sea falls and climbs as it returns.
 
 ## Frame loop
 
-- Lively while a press is down, the land settles, the flood runs, a lake rises or drains, a river grows, a morph runs, a fill is asked for, or labels and marks ease.
+- Lively while a press is down, the land settles, the flood runs, a lake rises or drains, a river grows, a morph runs, the sea level moves, an impact grows or its ring spreads, a fill is asked for, or labels and marks ease.
 - No ambient motion. The loop stops when all of them stop.
 - Hidden: the loop stops at once.
-- Reduced motion: the flood and the lakes fill at once, rivers run at once, labels and marks jump, the brush is softer, New swaps at once.
+- Reduced motion: the flood and the lakes fill at once, rivers run at once, labels and marks jump, the brush is softer, New swaps at once, a meteor cuts its full crater with no ring, Drain jumps to the new level.
 
 ## Files
 
@@ -103,7 +112,7 @@ Muted by default.
 |---|---|
 | `contour/index.html` | The page |
 | `contour/main.js` | Bar, view, brush, frame loop, pointer, ink layer |
-| `contour/terrain.js` | Height grid, generator, brush, smoothing, sea flood |
+| `contour/terrain.js` | Height grid, generator, brush, smoothing, craters, sea level and flood |
 | `contour/fill.js` | Lakes and rivers: priority flood, also a module worker |
 | `contour/water.js` | Lake levels, the fill and the drain, rivers |
 | `contour/summits.js` | Summit marks |
