@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:26Z
-updated_at: 2026-12-13T20:05:52Z
+updated_at: 2026-12-13T20:19:46Z
 parent: stimming-e74b
 ---
 
@@ -24,7 +24,7 @@ New content
 - [x] Boat deck: rework the existing Deck
 - [ ] New themes up to 15: tropical boardwalk, 1950s boardwalk, cathedral stained glass, church or crypt floor, fresco, modern street sidewalk, kitchen floor, carpet deep clean, more proposed
 - [ ] 10 rotations per theme
-- [ ] Spray heads: oval, chevron, line, dot and more (Fan stays)
+- [x] Spray heads: oval, chevron, line, dot and more (Fan stays)
 - [ ] Own photo scan in the browser: luminance to height, Sobel edges for grout and cracks, grime from low-frequency darkness plus edge nearness; deterministic
 - [ ] Leaves blow away when spraying near
 - [ ] Ambient birds and distant lawn mowers (muted with the toy's sound)

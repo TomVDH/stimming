@@ -6438,5 +6438,24 @@
     "tech": null,
     "tier": null,
     "sub": "Stimmings Lab"
+  },
+  "cooling": {
+    "name": "Cooling towers",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": "concept",
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.8 0.06 60)",
+    "sound": false,
+    "access": null,
+    "tech": null,
+    "tier": null,
+    "sub": "Stimmings Lab"
   }
 }

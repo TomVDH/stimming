@@ -27,9 +27,9 @@ Bar: v2 (`washer/index.html:108`).
 | Slot | Holds |
 |---|---|
 | Top left (choice) | `Surface`, segments: Patio (1), Boat deck (2), Pool (3), Mosaic (4) |
-| Bottom left (actions) | `Reset` (R): the grime grows back in 2.4 s |
-| Bottom right (slider) | `Fan`, 0 to 1, default 0.6: the fan's width, from a pencil jet to a wide fan |
-| Key strip | hold + drag spray; r reset; 1-4 surface |
+| Bottom left (actions) | `Head` (H): a ribbon tray of six spray heads, Fan (default), Oval, Chevron, Dot, Turbo, Surface cleaner; `Reset` (R): the grime grows back in 2.4 s |
+| Bottom right (slider) | `Width`, 0 to 1, default 0.6: the size of every head, from a narrow jet to a wide one |
+| Key strip | hold + drag spray; h head; r reset; 1-4 surface |
 | Settings | Quality |
 | Dev (`?dev`) | `Exposure`, `Bloom`, `Mist`, `Jet power`, `Drying` (all persist) |
 <!-- /gen:bar -->
@@ -38,7 +38,7 @@ Bar: v2 (`washer/index.html:108`).
 |---|---|
 | Press and hold | Sprays in place: the spot comes fully clean |
 | Drag | The fan lies across the stroke and cuts one stripe; a fast stroke leaves a faint stripe, a slow one a clean stripe |
-| Keys | R resets; 1 to 4 pick the surface |
+| Keys | H opens the head tray; R resets; 1 to 4 pick the surface |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -111,6 +111,17 @@ The picture under each floor is drawn once with Canvas 2D into a 2048 by 1024 te
 
 The jet (`JET` block, `washer/index.html:1333`): fan half-length `0.012 + 0.15 * fan^1.25` m; across width `0.006 + 0.12 * half` m; film rate `300 * sqrt(0.09 / half)` per second, times `320 / S` (0.8 to 1.8, so a small screen cuts as fast per pixel) and Dev `Jet power`; crust rate 0.55 of that, times a rate per crust kind (`SURF.kr`).
 
+Heads (`headI` in the `JET` block, `uHead`; the CPU twin is `fanJS`). The footprint shapes below use `hl`, the half-length from Width, and `sig`, the across width. Each head scales the film rate (`HEAD_RATE`), capped at `1500 * Jet power`. The remembered pick lives in `stimming.washer.head`. The teaser stripe is always a fan.
+
+| Head | Footprint | Rate |
+|---|---|---|
+| Fan | The line: hard core, soft fringe, gaussian across | 1 |
+| Oval | Ellipse, `hl` across the stroke by `0.4 * hl` along it, smooth falloff from the middle | 1.1 |
+| Chevron | A V: distance to the path from end to apex to end, apex `0.6 * hl` to one side, the fan's tip fade | 0.9 |
+| Dot | Gaussian spot of radius `0.006 + 0.02 * Width` m | 2.2 |
+| Turbo | Ring of radius `0.6 * hl`, gaussian of width `sig`, plus a 0.15 fill inside | 1.6 |
+| Surface cleaner | Disc of radius `hl`, soft rim from `0.7 * hl` | 0.6 |
+
 The fan lies across the stroke (angles doubled, so a line has no head); its ends keep their order between frames, so a frame never sweeps a bow-tie. A slow stroke cuts clean; a fast flick leaves a faint stripe.
 
 ## Sound
@@ -137,6 +148,7 @@ The fan lies across the stroke (angles doubled, so a line has no head); its ends
 | Key | Holds |
 |---|---|
 | `stimming.washer.sound` | Sound on or off |
+| `stimming.washer.head` | The spray head |
 | `stimming.washer.expo`, `.bloom`, `.mist`, `.power`, `.dry` | Dev rows |
 | `stimming.quality` | Site quality (shared) |
 

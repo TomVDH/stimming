@@ -71,6 +71,14 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 const canvas = renderer.domElement;
 stage.prepend(canvas);
+// No preventDefault, so the browser never restores the context.
+canvas.addEventListener('webglcontextlost', () => {
+  lost = true;
+  cancelAnimationFrame(raf); raf = 0;
+  stopAll();
+  const fail = stage.querySelector<HTMLElement>('.fail');
+  if (fail) { fail.textContent = 'The graphics card stopped this toy. Reload the page to try again.'; fail.hidden = false; }
+});
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, 1, 1, 20000);
@@ -80,6 +88,10 @@ const LIGHT = 1;
 const SHORE_Z = -1500;
 // The performance ladder's rung; slow frames raise it, never lower it.
 let rung = 0;
+// The toy starts small and grows after clean frames.
+const GROW = [{ budget: 0.45e6, maxDpr: 1 }, { budget: 1.0e6, maxDpr: 1.25 }, { budget: 1.6e6, maxDpr: 1.5 }];
+let grow = 0;
+let lost = false;
 /* ---------- look knobs ---------- */
 // Every tunable look value; the dev panel (?dev) edits them live.
 // Each row: key, label, default, min, max, step.
@@ -984,34 +996,79 @@ if (SCENE === 'island') {
 // They carry no lamps; bursts and their own muzzle flashes light them.
 // The Distance setting moves the line; every shell leaves from the nearest one.
 const BARGE_X = (SCENE === 'island' ? [-260, 560] : [-1050, -700, -350, 0, 350, 700, 1050]).map(x => x + (rnd() - 0.5) * 80);
-const bargeMat = new THREE.ShaderMaterial({
-  uniforms: U,
+const makeBargeMat = (bob: boolean) => new THREE.ShaderMaterial({
+  uniforms: bob ? { ...U, uBob: { value: 1 } } : U,
+  defines: bob ? { BOB: 1 } : {},
   vertexShader: /* glsl */`varying vec3 vP; varying vec3 vN;
-  void main() { vP = (modelMatrix * vec4(position, 1.0)).xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
+  #ifdef BOB
+  uniform float uBob; uniform float uTime;
+  #endif
+  void main() {
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vec3 n = mat3(modelMatrix) * normal;
+    #ifdef BOB
+    // Roll turns about the barge's long axis; the group origin is its centre line.
+    float ph = w.x * 0.013, zc = modelMatrix[3].z;
+    float a = 0.012 * sin(uTime * 0.55 + ph * 1.7) * uBob, s = sin(a), c = cos(a);
+    vec2 yz = vec2(w.y, w.z - zc);
+    w.yz = vec2(c * yz.x - s * yz.y, s * yz.x + c * yz.y + zc);
+    n.yz = vec2(c * n.y - s * n.z, s * n.y + c * n.z);
+    w.y += 0.12 * sin(uTime * 0.7 + ph) * uBob;
+    #endif
+    vP = w.xyz; vN = normalize(n);
+    gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
+  }`,
   fragmentShader: /* glsl */`varying vec3 vP; varying vec3 vN; ${HEAD}
   void main() {
-    vec3 N = normalize(vN), lit = vec3(0.0);
+    vec3 N = normalize(vN), V = normalize(cameraPosition - vP), lit = vec3(0.0), spec = vec3(0.0);
+    float wet = 1.0 - smoothstep(0.15, 0.35, vP.y);
     for (int i = 0; i < ${LN}; i++) {
       if (i >= uLN) break;
       vec3 L = uL[i].xyz - vP;
       float d2 = dot(L, L);
-      lit += uLC[i] * uL[i].w * max(dot(N, L * inversesqrt(d2)), 0.0) / (1.0 + d2 / 1.4e6);
+      vec3 Ld = L * inversesqrt(d2);
+      float att = uL[i].w / (1.0 + d2 / 1.4e6), nl = max(dot(N, Ld), 0.0);
+      lit += uLC[i] * att * nl;
+      spec += uLC[i] * att * pow(max(dot(N, normalize(Ld + V)), 0.0), 40.0) * step(0.0, nl);
     }
-    vec3 c = vec3(0.07, 0.065, 0.06) * (uCool * 0.006 * (0.4 + 0.6 * N.y) + lit * 1.7);
+    vec3 base = mix(vec3(0.075, 0.07, 0.065), vec3(0.09, 0.055, 0.04), 1.0 - smoothstep(0.4, 0.8, vP.y));
+    vec3 c = base * (uCool * 0.006 * (0.4 + 0.6 * N.y) + lit * 1.7) * (1.0 - 0.4 * wet) + spec * 0.35 * (1.0 + wet);
     gl_FragColor = vec4(k2haze(c, vP), 1.0);
   }`,
 });
+const bargeMat = makeBargeMat(false);
+const bargeHullMat = makeBargeMat(true);
+bargeHullMat.uniforms.uBob.value = reduced() ? 0 : 1;
 const barges = new THREE.Group();
 {
   const parts: THREE.BufferGeometry[] = [];
   const box = (w: number, h: number, d: number, x: number, y: number, z: number) => parts.push(new THREE.BoxGeometry(w, h, d).translate(x, y, z));
   for (const bx of BARGE_X) {
-    // A low pontoon with two mortar racks.
-    box(26, 1.4, 9, bx, 0.3, 0);
-    box(6, 1.3, 3, bx - 5, 1.6, 0.5);
-    box(6, 1.3, 3, bx + 5, 1.6, -0.5);
+    // The hull: the bottom is 2 m shorter at each end, so bow and stern rake.
+    const h = new THREE.BoxGeometry(26, 1.4, 9);
+    const hp = h.attributes.position;
+    for (let i = 0; i < hp.count; i++) if (hp.getY(i) < 0 && Math.abs(hp.getX(i)) > 12) hp.setX(i, Math.sign(hp.getX(i)) * 11);
+    h.computeVertexNormals();
+    parts.push(h.translate(bx, 0.3, 0));
+    // Bulwarks along both long sides.
+    for (const s of [-1, 1]) box(26, 0.5, 0.2, bx, 1.25, s * 4.4);
+    // Two mortar racks: a frame and a grid of tubes tilted out over the water.
+    const rows = 5 + Math.floor(rnd() * 3);
+    for (const [rx, rz] of [[-5, 0.5], [5, -0.5]]) {
+      box(6, 0.4, 3, bx + rx, 1.2, rz);
+      for (let i = 0; i < rows; i++) for (let j = 0; j < 3; j++) {
+        const tube = new THREE.CylinderGeometry(0.16, 0.16, 1.3, 6).translate(0, 0.65, 0).rotateX(-0.14);
+        parts.push(tube.translate(bx + rx + ((i + 0.5) / rows - 0.5) * 6, 1.4, rz + (j - 1)));
+      }
+    }
+    // A shed with a pitched roof at one end, a mast and a cross yard.
+    const sx = bx + (rnd() < 0.5 ? -1 : 1) * 10.3;
+    box(2.4, 2.2, 2.4, sx, 2.1, 0);
+    parts.push(new THREE.CylinderGeometry(1.5, 1.5, 2.6, 3).rotateX(-Math.PI / 2).scale(1, 0.5, 1).translate(sx, 3.575, 0));
+    parts.push(new THREE.CylinderGeometry(0.12, 0.12, 6, 5).translate(sx, 6.2, 0));
+    parts.push(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 4).rotateZ(Math.PI / 2).translate(sx, 8.6, 0));
   }
-  const hull = new THREE.Mesh(mergeGeometries(parts), bargeMat);
+  const hull = new THREE.Mesh(mergeGeometries(parts), bargeHullMat);
   hull.layers.enable(LIGHT);
   barges.add(hull);
 }
@@ -1905,13 +1962,14 @@ const water = new THREE.Mesh(new THREE.PlaneGeometry(20000, 12000).rotateX(-Math
     // Glitter: for each burst, the wave tilt that bounces it into the eye,
     // weighed by how likely that tilt is; this draws a column under every light.
     // Slopes spread 0.06 across the view and 0.16 along it, so the columns run tall.
-    vec3 glit = vec3(0.0), E = -v;
+    vec3 glit = vec3(0.0), sheen = vec3(0.0), E = -v;
     for (int i = 0; i < ${LN}; i++) {
       if (i >= uLN) break;
       vec3 H = normalize(normalize(uL[i].xyz - vP) + E);
       float tx = H.x / H.y, tz = H.z / H.y;
       // A soft power keeps the column while the stars burn, not just at the flash.
       glit += uLC[i] * sqrt(uL[i].w) * exp(-(tx * tx / 0.0036 + tz * tz / 0.0256));
+      sheen += uLC[i] * sqrt(uL[i].w) * exp(-(tx * tx / 0.05 + tz * tz / 0.2));
     }
     // The moon lays a glade the same way: a long column of glints.
     if (uMoon.w > 0.0) {
@@ -1923,6 +1981,7 @@ const water = new THREE.Mesh(new THREE.PlaneGeometry(20000, 12000).rotateX(-Math
     float sparkle = smoothstep(0.5, 0.8, mix(w3, rB, far)) * smoothstep(0.3, 0.6, mix(w2, rA, far));
     m.rgb = m.rgb * mix(0.9, 0.5, far);
     m.rgb += glit * sparkle * uGlit * (0.4 + 1.6 * far);
+    m.rgb += sheen * 0.06 * (0.5 + 0.5 * far);
     vec3 skyR = k2sky(r) * (1.0 - clamp(m.a, 0.0, 1.0));
     vec3 c = vec3(0.0004, 0.0006, 0.001) + (skyR + m.rgb * 1.4) * fres;
     gl_FragColor = vec4(k2haze(c, vP), 1.0);
@@ -2867,12 +2926,12 @@ function resize() {
   const r = stage.getBoundingClientRect();
   const w = Math.max(1, r.width), h = Math.max(1, r.height);
   // Rung 1 of the ladder drops the pixel ratio; rung 2 shrinks the mirror.
-  size = { w, h, dpr: pixelRatio(w, h, { maxDpr: 1.5, budget: 1.6e6, low: rung >= 1 }) };
+  size = { w, h, dpr: pixelRatio(w, h, { maxDpr: GROW[grow].maxDpr, budget: GROW[grow].budget, low: rung >= 1 }) };
   renderer.setPixelRatio(size.dpr);
   renderer.setSize(w, h, false);
   composer.setSize(w, h);
   // The mirror runs at full size on High, 0.6 on Standard.
-  const m = rung >= 2 ? 0.4 : quality() === 'high' ? 1 : 0.6;
+  const m = rung >= 2 ? 0.4 : grow < GROW.length - 1 ? 0.6 : quality() === 'high' ? 1 : 0.6;
   mirrorRT.setSize(Math.max(1, Math.round(w * size.dpr * m)), Math.max(1, Math.round(h * size.dpr * m)));
   grade.uniforms.uRes.value.set(w * size.dpr, h * size.dpr);
   starMat.uniforms.uRes.value.set(w * size.dpr, h * size.dpr);
@@ -2884,7 +2943,7 @@ function resize() {
 // A page that loads hidden may get no visibility event before input.
 let visible = !document.hidden;
 function draw() {
-  if (!visible) return;
+  if (!visible || lost) return;
   renderMirror();
   placeOrbs(orbPass, orbList());
   placeFlares(flarePass);
@@ -2898,6 +2957,7 @@ let raf = 0, lastT = 0, lastDraw = 0, lastInput = performance.now(), pace = redu
 const busy = () => !!press || simT < lastDeath || simT < smokeEnd || lights.length > 0 || !!shower || !!bolt || !!show || simT - kickAt < 0.6;
 function tick(now: number) {
   raf = 0;
+  if (lost) return;
   if (!visible || document.hidden) { lastT = 0; return; }
   // Closed-form stars allow long steps; slow frames do not slow the show.
   const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0;
@@ -2938,6 +2998,7 @@ function tick(now: number) {
   }
 }
 function wake() {
+  if (lost) return;
   lastInput = performance.now();
   if (!raf && visible && !document.hidden) raf = requestAnimationFrame(tick);
 }
@@ -2951,7 +3012,9 @@ function watch(now: number, lively: boolean) {
   if (now - watchFrom < 4000) return;
   watchN++; watchSum += gap;
   if (watchN < 2 || now - watchFrom < 6000) return;
-  if (watchSum / watchN > (lively ? 1000 / 38 : 1000 / 22) && rung < 2) { rung++; resize(); }
+  const avg = watchSum / watchN;
+  if (avg > (lively ? 1000 / 38 : 1000 / 22) && rung < 2) { rung++; resize(); }
+  else if (avg < 1000 / 50 && rung === 0 && grow < GROW.length - 1) { grow++; resize(); }
   watchFrom = now - 4000; watchN = watchSum = 0;
 }
 whenVisible(stage, vis => {
@@ -2963,7 +3026,7 @@ whenVisible(stage, vis => {
 });
 new ResizeObserver(() => resize()).observe(stage);
 onQuality(() => resize());
-onReducedChange(on => { starMat.uniforms.uSteady.value = on ? 1 : 0; SU.uDrift.value = on ? 0.5 : 1; wake(); });
+onReducedChange(on => { bargeHullMat.uniforms.uBob.value = on ? 0 : 1; starMat.uniforms.uSteady.value = on ? 1 : 0; SU.uDrift.value = on ? 0.5 : 1; wake(); });
 
 /* ---------- launch feel ---------- */
 // A held press hisses like a fuse; the seed light pulses at each calibre step.
