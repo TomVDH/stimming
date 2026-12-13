@@ -20,7 +20,7 @@ window.matchMedia = real;
 const STYLE = `
 .is-wrap { display: grid; gap: 12px; }
 /* The stage is 16:9 at full width, under a height cap. */
-.is-stage { position: relative; width: min(100%, calc(78vh * 16 / 9)); aspect-ratio: 16 / 9; justify-self: center; border-radius: var(--r-stage); overflow: hidden; isolation: isolate;
+.is-stage { position: relative; width: min(100%, calc(58vh * 16 / 9)); aspect-ratio: 16 / 9; justify-self: center; border-radius: var(--r-stage); overflow: hidden; isolation: isolate;
   background: radial-gradient(60% 60% at 40% 45%, color-mix(in oklch, var(--acc-ink) 35%, oklch(0.2 0.02 275)), oklch(0.08 0.01 275)); }
 .is-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* The intro is fixed to the page in the shell; here it fills the stage. */
@@ -91,12 +91,14 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-gate-row .marks svg { width: 16px; height: 16px; }
 .is-gate-empty, .is-gate-calm { margin: 0; font: 400 13px/1.4 var(--sans); color: var(--muted); }
 .is-gate label { display: inline-flex; gap: 12px; align-items: center; font: 800 11px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
-.is-judge { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding-top: 4px; }
+/* The verdict row matches Feedback: a label, large words, a line above. */
+.is-judge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.is-judge .hd { margin: 0; font: 700 17px/1.2 var(--sans); letter-spacing: -0.015em; text-transform: none; color: var(--fg); }
 .is-judge input { flex: 1 1 320px; min-width: 0; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--fg); font: 500 15px/1.4 var(--sans); padding: 8px 0; min-height: var(--h-control); box-sizing: border-box; }
 .is-judge input:focus { outline: none; border-color: var(--focus); }
 .is-judge .w[data-j="bad"][aria-pressed="true"]::before { background: var(--warn); }
-.is-judge .w { height: var(--h-compact); font-size: var(--fs-fact); }
-.is-judge .sl { font-size: var(--fs-fact); }
+.is-judge .w { height: 52px; padding: 0 20px; font-size: 15px; }
+.is-judge .sl { font-size: 15px; }
 /* The access row rides the audio notice's place and beat. */
 .intro .acc { display: grid; justify-items: start; gap: 0.5em; margin-top: var(--g-m); opacity: 1; text-align: left; font: 800 calc(0.8em * var(--snd-k, 1))/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; }
 .intro .acc .g { width: 1.6em; height: 1.07em; stroke-width: 1.3; color: var(--acc-ink); }
@@ -211,7 +213,7 @@ body.is-full .is-knobs { top: 12px; }
 .is-knobs .bar { margin: 0 0 0 -11px; font-size: 12px; }
 .is-knobs .w { height: var(--h-compact); font-size: var(--fs-fact); }
 @media (pointer: coarse) {
-  .is-ctl > .bar .w, .is-more > .in > .bar .w, .is-judge .w, .is-knobs .w, .is-knobs :is(h4, .try, .tline, .tfont) .w { height: var(--h-control); }
+  .is-ctl > .bar .w, .is-more > .in > .bar .w, .is-knobs .w, .is-knobs :is(h4, .try, .tline, .tfont) .w { height: var(--h-control); }
   .is-ctl > .bar.r-play .w { height: var(--h-touch); }
   .is-ctl > .lab, .is-more > .in > .lab { padding-top: 16px; }
   .is-ctl > .lab.r-play { padding-top: 20px; }
@@ -372,7 +374,7 @@ function judge(/** @type {boolean | null} */ ok, /** @type {string} [note] */ no
 function judgeHTML() {
   const a = readRec()?.areas?.intro, seen = desk.keep.get(`intro.${item.id}`, null);
   const ok = seen ? a?.ok !== false : null;
-  return `<div class="bar"><button class="w" type="button" data-j="ok" aria-pressed="${ok === true}">Good</button><span class="sl">/</span><button class="w" type="button" data-j="bad" aria-pressed="${ok === false}">Fix</button></div>`
+  return `<p class="hd">Verdict</p><div class="bar"><button class="w" type="button" data-j="ok" aria-pressed="${ok === true}">Good</button><span class="sl">/</span><button class="w" type="button" data-j="bad" aria-pressed="${ok === false}">Fix</button></div>`
     + `<input type="text" data-jn placeholder="What to change in this intro" value="${String(a?.notes || '').replace(/"/g, '&quot;')}">`;
 }
 

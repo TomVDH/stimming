@@ -24,4 +24,5 @@ Tom found the bench overwhelming (ADHD). Sketch approved 2026-12-12: docs/plans/
 - Priority, effort, risk, GPU, shelf move, tags and the eight folds sit under one closed More checks. Split, Pin, Overview, Open tab, Preview and Blog bundle sit under More views. The icon column is gone; the Icon tab has the icons.
 - The tab row is Feedback, Icon, Intro, Share. Signal and YAML open from More and join the row while open (`menu` in `desk.config.js`).
 - Icon tab: a picked toy shows one archive line. A toy with no pick shows its newest round; the rest fold and load on open.
-- Intro and Share are unchanged.
+- Intro: the stage caps at 58vh, so the Play row and the verdict fit on one screen. Its Good / Fix row has a Verdict label and large words, as on Feedback.
+- Share is unchanged: one action row and the card.
