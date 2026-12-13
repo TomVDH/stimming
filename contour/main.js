@@ -6,7 +6,7 @@ import { initPage, whenVisible, pageReady, stage as markStage, reduced, onReduce
 import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
-import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX, KINDS, MASK_W, MASK_H } from './terrain.js';
+import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX, KINDS, MASK_W, MASK_H, PATCH } from './terrain.js';
 import { makeLabels, FONT_PX } from './labels.js';
 import { makeRenderer, MAX_LABELS, SLOPE_COLS, GEO_COLS, bathyAt } from './render.js';
 import { makeSound } from './sound.js';
@@ -71,9 +71,9 @@ let cssW = 1, cssH = 1, dpr = 1, started = false;
 // CSS pixels per cell, and the cell at the stage's top-left corner.
 let s = 1, org = [0, 0];
 // Zoom 1 fits the sheet. cen is the view's centre in cells; tz and tc are the targets.
-const ZMIN = 0.3, ZMAX = 6;
-// Under 0.55x the sheet gives way to the globe; by 0.38x the globe is whole.
-const G0 = 0.55, G1 = 0.38;
+const ZMIN = 0.15, ZMAX = 6;
+// Under 0.6x the sheet melts into the globe; by 0.5x only the globe shows.
+const G0 = 0.6, G1 = 0.5;
 // The globe's turn in radians, its spin after a drag, and its cover 0 to 1.
 let gYaw = 0, gPitch = 0, gVel = [0, 0], gA = 0, gDrag = null;
 const globeOn = () => gA > 0.5;
@@ -287,7 +287,7 @@ function stepView(dt) {
     if (Math.hypot(gVel[0], gVel[1]) < 0.01 || calm) gVel = [0, 0];
     globeMoving = true;
   }
-  if (tz >= G0 && (gYaw || gPitch)) {
+  if (tz >= G1 && (gYaw || gPitch)) {
     const k = calm ? 1 : 1 - Math.exp(-dt / 0.2);
     gYaw *= 1 - k; gPitch *= 1 - k;
     if (Math.abs(gYaw) + Math.abs(gPitch) < 1e-3) gYaw = gPitch = 0;
@@ -374,8 +374,10 @@ function draw() {
   if (gA > 0) R.drawGlobe({ cen: globeCen().map(v => v * dpr), r: globeR() * dpr, a: gA, rot: globeRot(), sea: T.sea, dpr, egg });
 }
 // The globe sits mid-stage, clear of the bar.
-const globeR = () => 0.36 * Math.min(cssW, cssH - (ui.cover?.()?.bottom || 0) * 0.5);
-const globeCen = () => [cssW / 2, (cssH - (ui.cover?.()?.bottom || 0) * 0.5) / 2];
+// The globe's sheet patch matches the flat sheet's size on screen.
+// So zoom drives the globe's radius, and the fade has no jump.
+const globeR = () => N * baseS() * zoom / (2 * Math.sin(PATCH));
+const globeCen = () => toCss(N / 2 - 0.5, N / 2 - 0.5);
 // The turn as a column-major matrix: yaw about the axis, then pitch.
 function globeRot() {
   const c = Math.cos(gYaw), s_ = Math.sin(gYaw), cb = Math.cos(gPitch), sb = Math.sin(gPitch);
@@ -1035,7 +1037,7 @@ if (qa) globalThis.__ct = {
   T, W, labels, peaks, get press() { return { ...press }; }, get s() { return s; },
   get zoom() { return zoom; },
   setView(z, cx = N / 2, cy = N / 2) {
-    zoom = tz = clamp(z, ZMIN, ZMAX); cen = [clamp(cx, 0, N), clamp(cy, 0, N)]; tc = [...cen]; zAnc = null;
+    zoom = tz = clamp(z, ZMIN, ZMAX); cen = [clamp(cx, 0, N), clamp(cy, 0, N)]; tc = [...cen]; zAnc = null; viewJump = true; poke();
     layout(); peaks.update(0, labelView(), true, true, true); labels.clear(); labels.scan(labelView()); draw(); drawInk();
   },
   get busy() { return !!raf; }, get frame() { return frameNo; }, newLand, toCss, toCell,
