@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-13T12:53:46Z
+updated_at: 2026-12-13T20:03:58Z
 parent: stimming-e74b
 ---
 
@@ -15,7 +15,7 @@ Fireworks share of the first-wave review (parent stimming-e74b). Tom's asks and 
 Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x calibre); Showtime, a one-minute five-act show; static shell icons in the tray; silent heat lightning under thick cloud; lens flare (makeFlares); scenes bay (ships), island and a Vancouver-style harbour city behind `?scene=` (not shipped, no city firework); the sky tear with an eye after a 6 s hold.
 
 ## Fixes
-- [ ] Remove the sky monster (on hold: waits for Tom on which part is "the thick orange one"; removal was reverted)
+- [x] Remove the sky monster (Tom, 2026-12-13: 'no sky tear'): tear, red void and eye gone; the 6 s hold keeps its big burst and orange meteor shower
 - [x] Shape fireworks rare in the full show: the zany act is now a colour act of classics; one show in three gets one shape shell
 
 ## Fidelity
