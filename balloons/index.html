@@ -2486,6 +2486,8 @@ function initLab() {
     .lab { position: fixed; top: 0; right: 0; bottom: 0; width: min(500px, 62vw); z-index: 9999; overflow-y: auto; box-sizing: border-box;
       padding: 12px; background: oklch(0.16 0.012 275 / 0.96); color: oklch(0.86 0.02 275); font: 11px/1.4 ui-monospace, Consolas, monospace;
       border-left: 1px solid oklch(0.3 0.02 275); }
+    /* The stage keeps clear of the panel, so the whole word shows. */
+    #stage { max-width: calc(100vw - min(500px, 62vw) - 16px); }
     .lab * { box-sizing: border-box; }
     .lab h3 { margin: 14px 0 4px; font-size: 11px; font-weight: 600; color: oklch(0.72 0.1 85); text-transform: uppercase; letter-spacing: 0.08em; }
     .lab-grid { display: grid; grid-template-columns: repeat(auto-fill, 150px); gap: 8px; }
