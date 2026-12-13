@@ -1,15 +1,17 @@
 // The seascape bundle: a sea you can drop into a scene and step.
 // It composes the parts: the FFT (ocean.ts), the surface and its roller maths (ocean-surface.ts),
-// the recipe (ocean-recipe.ts), the sky it reflects (ocean-sky.ts), and three optional layers:
-//   legs    the foam fluid (foamfluid.ts) breaks white round up to four legs
+// the recipe (ocean-recipe.ts), the sky it reflects (ocean-sky.ts), and these optional layers:
+//   fluid   the foam fluid (foamfluid.ts) carries the roller foam in its square round the origin
+//   legs    up to four legs stand in the fluid, and it breaks white round them; legs need the fluid
 //   sim     the foam field (foamfield.ts): crests lay foam that stays, drifts and fades, round the camera
 //   spray   spindrift (crestspray.ts) tears off the crests in a gale
+// With the fluid and the field both on, the fluid owns its square and the field the sea beyond.
 // Each part stays usable on its own; Flare stack still wires the parts by hand (stimming-orvy).
 // Left to the host: the look (palette and light), the rogue wave, and any rig geometry.
 //
 //   const sea = createSeascape(renderer, { look, legs: { xz: [[-24, -17], ...], r: 3.6 } });
 //   scene.add(sea.group);
-//   sea.set({ weather: 0.7 });  sea.layers({ legs: true, sim: true });
+//   sea.set({ weather: 0.7 });  sea.layers({ fluid: true, legs: true, sim: true });
 //   each frame: sea.step(dt, camera);   then render.
 import * as THREE from 'three';
 import type { Group, PerspectiveCamera, WebGLRenderer } from 'three';
@@ -68,7 +70,7 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
   let weather = 0.35, foam = 1, waves = 1, chop = 1, clear = 0, t = 0;
   const recipe = () => seaState(weather, { foam, waves, clear });
   let cur: SeaState = recipe();
-  let legsOn = false, simOn = false, sprayOn = false, driftK = 1;
+  let fluidOn = false, legsOn = false, simOn = false, sprayOn = false, driftK = 1;
   let legs = opts.legs ?? { xz: [], r: 3.6 };
   let cfg: FoamConfig = { ...FOAM_DEFAULTS, ...opts.foam };
   let simCfg: FoamFieldConfig = { ...FOAMFIELD_DEFAULTS, ...opts.sim };
@@ -86,7 +88,8 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
     const key = keyOf(l, s);
     let v = variants.get(key);
     if (!v) {
-      v = createSeaSurface(sky, SKYFN, sizes, l ? cfg.size : 1, s ? { sizes: field!.sides } : undefined);
+      // Lace: the fluid's foam takes the same pattern as the roller foam, so the two meet without a seam.
+      v = createSeaSurface(sky, SKYFN, sizes, l ? cfg.size : 1, s ? { sizes: field!.sides } : undefined, { lace: true });
       Object.assign(v.uniforms, common);
       v.uniforms.uFluid.value = empty;
       variants.set(key, v);
@@ -127,7 +130,7 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
     // One still transform gives a still frame a shaped surface.
     ocean.run(t, 1 / 60, s.chopK * chop, s.foamLife);
     v.uChop.value = s.chop;
-    if (legsOn && fluid) v.uFluid.value = fluid.texture();
+    if (fluidOn && fluid) v.uFluid.value = fluid.texture();
     if (spray) dyeSpray();
     bindField();
   }
@@ -154,12 +157,14 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
     f.setLegR(legs.r);
     fluid = f;
   }
+  // A leg that is not in use stands far outside the square, so the water is open there.
+  const PARK = 1e4;
   function buildField() {
     field = createFoamField(renderer, spillSrc, common, simCfg);
   }
   // Picks the surface for the layers that are on, and re-applies the sea to it.
   function choose() {
-    const next = surfaceFor(legsOn && !!fluid, simOn && !!field);
+    const next = surfaceFor(fluidOn && !!fluid, simOn && !!field);
     if (next === surface) return;
     group.remove(surface.mesh);
     surface = next;
@@ -169,10 +174,12 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
   }
   function stepFluid(dt: number, at: number) {
     const f = fluid!;
-    legs.xz.slice(0, 4).forEach(([x, z], i) => {
-      const h = legSway(x, z, at, cur.hero, cur.red, f.legs[i]) / Math.max(0.4, cur.hero);
+    const xz = legsOn ? legs.xz.slice(0, 4) : [];
+    for (let i = 0; i < 4; i++) {
+      if (i >= xz.length) { f.legs[i].set(PARK, PARK, 0, 0); f.climb.setComponent(i, 0); continue; }
+      const h = legSway(xz[i][0], xz[i][1], at, cur.hero, cur.red, f.legs[i]) / Math.max(0.4, cur.hero);
       f.climb.setComponent(i, Math.min(1, Math.max(0, (h - 0.35) / 0.5)));
-    });
+    }
     f.drift.set(0.939, 0.343).multiplyScalar((0.15 + 0.5 * weather + 0.8 * cur.red) * driftK);
     f.step(dt, u().uBreak.value);
     u().uFluid.value = f.texture();
@@ -211,7 +218,7 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
     get state() { return cur; },
     get foamConfig(): Readonly<FoamConfig> { return cfg; },
     get simConfig(): Readonly<FoamFieldConfig> { return simCfg; },
-    get layersOn() { return { legs: legsOn, sim: simOn, spray: sprayOn }; },
+    get layersOn() { return { fluid: fluidOn, legs: legsOn, sim: simOn, spray: sprayOn }; },
 
     /** Weather (0 to 1), the foam gain, the waves' height and the chop as multiples of the weather's, and how clear the sky is (0 to 1). */
     set(v: { weather?: number; foam?: number; waves?: number; chop?: number; clear?: number }) {
@@ -223,8 +230,8 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
       apply();
     },
 
-    /** Turns the optional layers on or off; each builds on first use. */
-    layers(v: { legs?: boolean; sim?: boolean; spray?: boolean }) {
+    /** Turns the optional layers on or off; each builds on first use. Legs stand in the fluid, so they show only with it. */
+    layers(v: { fluid?: boolean; legs?: boolean; sim?: boolean; spray?: boolean }) {
       if (v.spray !== undefined && v.spray !== sprayOn) {
         sprayOn = v.spray;
         if (sprayOn && !spray) {
@@ -240,10 +247,15 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
         if (spray) spray.mesh.visible = sprayOn;
       }
       let warmF = false, warmS = false;
+      if (v.fluid !== undefined && v.fluid !== fluidOn) {
+        fluidOn = v.fluid;
+        if (fluidOn && !fluid) buildFluid();
+        warmF = fluidOn;
+      }
       if (v.legs !== undefined && v.legs !== legsOn) {
         legsOn = v.legs;
-        if (legsOn && !fluid) buildFluid();
-        warmF = legsOn;
+        // New legs part the water that is there: warm the fluid so a still frame shows the wake.
+        warmF ||= fluidOn;
       }
       if (v.sim !== undefined && v.sim !== simOn) {
         simOn = v.sim;
@@ -264,7 +276,7 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
         driftK = c.drift;
         // A still frame has no time to carry the foam: run it a little, so the change shows.
         if (simOn && field) warmField();
-        if (legsOn && fluid) warmFluid();
+        if (fluidOn && fluid) warmFluid();
       }
       if (c.legR !== undefined) { legs = { ...legs, r: c.legR }; fluid?.setLegR(c.legR); }
       const { drift: _d, legR: _l, ...rest } = c;
@@ -272,7 +284,7 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
         cfg = { ...cfg, ...rest };
         fluid?.dispose();
         fluid = null;
-        if (legsOn) {
+        if (fluidOn) {
           buildFluid();
           choose();
           warmFluid();
@@ -280,7 +292,7 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
       } else {
         cfg = { ...cfg, ...rest };
         fluid?.tune(rest);
-        if (legsOn && (rest.jacobi !== undefined || rest.eps !== undefined || rest.life !== undefined)) warmFluid();
+        if (fluidOn && (rest.jacobi !== undefined || rest.eps !== undefined || rest.life !== undefined)) warmFluid();
       }
     },
 
@@ -319,7 +331,7 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
       v.uChop.value = s.chop;
       if (camera) { camX = camera.position.x; camZ = camera.position.z; }
       if (simOn && field) stepField(dt, camX, camZ);
-      if (legsOn && fluid) stepFluid(dt, t);
+      if (fluidOn && fluid) stepFluid(dt, t);
       if (sprayOn && spray && camera) spray.step(renderer, camera);
       opts.look?.(v, sky, s, t);
       sky.uSCover.value = s.cover;
