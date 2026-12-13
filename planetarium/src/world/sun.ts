@@ -5,7 +5,7 @@
 // The disc stands far behind the world, so the depth test hides it.
 import { AdditiveBlending, CustomBlending, Group, Matrix4, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusDstColorFactor, PlaneGeometry, Vector3, ZeroFactor, type Object3D, type PerspectiveCamera } from 'three/webgpu';
 import { Fn, abs, dot, exp, float, fwidth, length, max, min, mix, positionGeometry, sRGBTransferEOTF, screenSize, screenUV, smoothstep, sqrt, uniform, uv as uvOf, vec2, vec3, vec4 } from 'three/tsl';
-import { reachTan } from './star/rim.ts';
+import { reachTan } from '../../../shared/star/rim.js';
 import { gainOf, glareOf, sunAngle, sunLight } from './sunmath.ts';
 import { RG } from './airtables.ts';
 import { hue as starHue, starAngle, starAu, type Star } from './stars.ts';

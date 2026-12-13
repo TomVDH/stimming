@@ -33,6 +33,7 @@
     "backend.ts",
     "figures.ts",
     "catalog/*.ts",
+    "star/*.ts",
     "types/*.d.ts",
     "../tests/shell-types.ts"
   ]

@@ -1,6 +1,6 @@
 // A far star's rim as numbers: the billboard's reach and the chromosphere's colour.
 // Heights are in Mm above the limb, as Star Chart's rim takes them.
-import { blackbody, cmf, SUN_K } from '../stars.ts';
+import { blackbody, cmf, SUN_K } from './light.js';
 
 type RGB = [number, number, number];
 

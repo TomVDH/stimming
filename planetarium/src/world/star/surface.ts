@@ -8,10 +8,10 @@
 import { AdditiveBlending, ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, Matrix3, Matrix4, MeshBasicNodeMaterial, Quaternion, RGBAFormat, Vector3, Vector4, type Object3D } from 'three/webgpu';
 import { Fn, If, Loop, abs, clamp, cross, dot, exp, float, fwidth, inverseSqrt, length, max, min, mix, normalize, pow, smoothstep, sqrt, step, texture, uniform, uniformArray, uv as uvOf, vec2, vec3, vec4 } from 'three/tsl';
 import { reduced } from '../../../../shared/stim.js';
-import { cells, fbm, vn } from './noise.ts';
-import { H_MAX, N, rampColour, rampData } from './planck.ts';
-import { MM, chromoColour, reachTan } from './rim.ts';
-import { toneY } from './tone.ts';
+import { cells, fbm, vn } from '../../../../shared/star/noise.js';
+import { H_MAX, N, rampColour, rampData } from '../../../../shared/star/planck.js';
+import { MM, chromoColour, reachTan } from '../../../../shared/star/rim.js';
+import { toneY } from '../../../../shared/star/tone.js';
 import { NR, ROWS, regionsOf } from './rows.ts';
 import { starAngle, type Star, type StarId } from '../stars.ts';
 import { FAR } from '../far.ts';

@@ -99,6 +99,8 @@ const menuEntries = ['shared/menu/icons/kit.ts', 'shared/menu/icons/mount.ts', '
 menuEntries.push('shared/volnoise.ts', 'shared/oilfire.ts', 'shared/ocean.ts', 'shared/ocean-recipe.ts', 'shared/ocean-sky.ts', 'shared/ocean-surface.ts', 'shared/foamfluid.ts', 'shared/fluid2d.ts', 'shared/smoke2d.ts', 'shared/spray.ts', 'shared/crestspray.ts', 'shared/splash.ts', 'shared/seasplash.ts', 'shared/foamfield.ts', 'shared/seascape.ts', 'shared/three-post.ts', 'shared/clouddeck.ts', 'shared/probecam.ts', 'shared/probecam-tsl.ts', 'shared/film.ts', 'shared/film-tsl.ts', 'shared/jet.ts', 'shared/backend.ts', 'shared/figures.ts');
 // The catalog kit for the space band builds with them too.
 menuEntries.push('shared/catalog/format.ts', 'shared/catalog/marks.ts', 'shared/catalog/veil.ts', 'shared/catalog/card.ts', 'shared/catalog/article.ts', 'shared/catalog/rail.ts', 'shared/catalog/clock.ts');
+// The TSL star kit: light, noise, tone, ramp and rim.
+menuEntries.push('shared/star/light.ts', 'shared/star/noise.ts', 'shared/star/tone.ts', 'shared/star/planck.ts', 'shared/star/rim.ts');
 const builds = [
   { entryPoints: menuEntries.map(p => join(root, p)), outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,

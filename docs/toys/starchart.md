@@ -269,6 +269,7 @@ The sun is the default: the furnace, and apart from Desert eclipse's white coron
 | `bake.js` | A dev tool, not loaded by the page: bakes a flipbook of an object's full view through one turn in the browser pane on `?qa`, with its alpha as a grey row; the tray used them before the icons |
 | `sun.js` | The regions, the loop life cycle, the flare timeline, the stars and the scale bodies; it writes one strand per thread |
 | `render.js` | Raw WebGL2: the disk and corona pass, instanced strands, bloom (`shared/glow.js`), light rays, the final pass, the colour ramps |
+| `gpu/render.ts` | The port to three.js 0.186.1 WebGPURenderer and TSL, in progress (feature bean `stimming-d3t9`). `?tsl` opens it; `?gl` or `?gpu` picks the backend (`shared/backend.js`). It draws the Sun's disk and corona and the film grade so far, with the TSL star noise from `shared/star/`; no bloom, strands, volumes or other stars yet |
 | `eggs.js` | The eggs: the hold timing, each egg's timeline, the pulsar's spin rate |
 | `sound.js` | Web Audio: the drone, the rumble and the interaction sounds |
 | `choir.js` | Every star's choir, song and tap sounds; one preset per star; the progression library; the zoom mix |

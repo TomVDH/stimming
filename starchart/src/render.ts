@@ -152,7 +152,7 @@ const RAY_N = 40;
 
 /* ---------- colour ramps: two per star, hot then cool ---------- */
 // Each stop is an sRGB colour and its place on the tone axis.
-const LUTS: [string, number][][] = [
+export const LUTS: [string, number][][] = [
   // Sun: warm black, ember, amber, gold, white.
   [['000000', 0], ['0c0503', 0.08], ['2e1004', 0.22], ['7a2f06', 0.4], ['cf6a0c', 0.58], ['ffa22c', 0.74], ['ffd47a', 0.87], ['fff3d6', 0.96], ['ffffff', 1]],
   [['000000', 0], ['140402', 0.1], ['4a0e03', 0.28], ['a8300a', 0.48], ['f2661a', 0.66], ['ffa04a', 0.8], ['ffd9a8', 0.92], ['fff8f0', 1]],
@@ -252,8 +252,8 @@ const LUTS: [string, number][][] = [
   [['000000', 0], ['0e0502', 0.1], ['341404', 0.25], ['7c300a', 0.43], ['c85e16', 0.6], ['f4963c', 0.76], ['ffca8e', 0.89], ['fff2e4', 1]],
   [['000000', 0], ['0a0704', 0.12], ['2c2012', 0.3], ['6e5434', 0.5], ['b89664', 0.68], ['ecd4aa', 0.84], ['fff8ec', 1]],
 ];
-const LUT_W = 256;
-function lutPixels() {
+export const LUT_W = 256;
+export function lutPixels() {
   const px = new Uint8Array(LUT_W * LUTS.length * 4);
   LUTS.forEach((stops, row) => {
     const rgb = stops.map(([h, at]) => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), at]);

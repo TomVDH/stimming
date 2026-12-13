@@ -10,6 +10,8 @@ import { detail } from '../../shared/detail.js';
 import { R, BCRIT, SPIN_UP, STARS, streamPath, NR, promPhase, bodySize, BODIES, magAxis, SPIN, SPIN_PERIOD, makeSun, strands, startFlare, stepFlares, MAX_FLARES, MAX_CME, makeSite, flarePace, flareView, flareCurve, ARCADE, startEruption, stepProms, promApex, LIT_GAIN } from './sun.ts';
 import type { FlareSite, Prominence, Region, StarSpec } from './sun.ts';
 import { makeRender } from './render.ts';
+import { makeGpuRender } from './gpu/render.ts';
+import { OPTICS_TRAY, opticOf, opticsLabel } from './optics.ts';
 import type { Renderer, RenderFrame } from './render.ts';
 import { makeSound } from './sound.ts';
 import { chartItems } from './chart.ts';
@@ -905,6 +907,17 @@ function barTint() {
   // The first colour lands at once; later picks ease.
   requestAnimationFrame(() => el.classList.add('sc-ease'));
 }
+// ?tsl draws with WebGPURenderer and TSL: the port in progress.
+const TSL = new URLSearchParams(location.search).has('tsl');
+// The picked optic; only the TSL path draws the filters. Not stored.
+// ?optic=<id> opens on a filter, for QA.
+let optic = opticOf(new URLSearchParams(location.search).get('optic') ?? 'off').id, gpuRen: Awaited<ReturnType<typeof makeGpuRender>> | null = null;
+function pickOptic(id: string) {
+  optic = opticOf(id).id;
+  gpuRen?.setOptic(opticOf(optic).n);
+  setLabel(ui.action('filter'), opticsLabel(optic));
+  poke();
+}
 const ui = initPage({ id: ID, bar: {
   // The bar holds only the star (Tom, 2026-11-24); Space and L stay as keys.
   // The bar holds the star, the turn and the info card (Tom, 2026-11-24).
@@ -914,6 +927,11 @@ const ui = initPage({ id: ID, bar: {
       ribbon: true, title: 'Star', options: TRAY, closeKey: 'S', get: () => st.star, onPick: pickStar,
       onOpen: on => { if (on) { rail.hide(); card.clear(); clock.hide(); } },
     } },
+    // Optics (Tom, 2026-12-13): the bare disk and the solar filters, as Planetarium's.
+    ...(TSL ? [{ verb: 'filter', label: opticsLabel(optic), key: 'F', onPress: () => (ui.action('filter')?.tray as StarTray | null | undefined)?.toggle(), tray: {
+      ribbon: true, title: 'Optics', options: OPTICS_TRAY, closeKey: 'F', get: () => optic, onPick: pickOptic,
+      onOpen: (on: boolean) => { if (on) { rail.hide(); card.clear(); clock.hide(); } },
+    } }] : []),
     { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate() },
     { verb: 'info', label: 'Info', key: 'I', onPress: () => infoPress() },
   ],
@@ -1117,7 +1135,8 @@ const kit = audioKit({ gain: 0.385, sleepMs: 3000 });
 const snd = makeSound(kit, id => ui?.setting?.(id)?.value as boolean | number | undefined);
 
 /* ---------- GL ---------- */
-const canvas = document.createElement('canvas');
+// The TSL path may swap in a fresh canvas when WebGPU fails to start.
+let canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
 // The S stars round Sagittarius A*: a 2D layer just above the GL canvas.
@@ -1136,7 +1155,7 @@ let fastT = 0, eased = false;
 
 let sizeKey = '';
 function resize(force = false) {
-  if (!gl || !ren) return;
+  if (!ren) return;
   const r = stage.getBoundingClientRect();
   cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
   // Settings > Detail: Low draws at ratio 1, High at the screen's own ratio.
@@ -1892,7 +1911,7 @@ function fluidFrame(r: FluidRun) {
 // Vsync-paced on requestAnimationFrame while awake; Calm mode paces to 15 fps on rAF; asleep after 60 s.
 function frame(now: number) {
   raf = 0;
-  if (!visible || !gl || !started) return;
+  if (!visible || !ren || !started) return;
   // A Dev frame cap or Calm idle drift: pace cleanly on rAF without setTimeout timer jitter.
   const devCap = Number(fv('fpsCap', '0')) || 0;
   const calmCap = !busy && calmMotion() ? 15 : 0;
@@ -1996,7 +2015,7 @@ function frame(now: number) {
 let pace = 0;
 // One frame at most is ever pending, so loops never stack.
 function schedule(delay = 0) {
-  if (raf || timer || !visible || !gl || !started) return;
+  if (raf || timer || !visible || !ren || !started) return;
   if (delay > 4) timer = setTimeout(() => { timer = 0; schedule(); }, delay - 2);
   else raf = requestAnimationFrame(frame);
 }
@@ -2258,7 +2277,19 @@ sound.onChange(on => { if (on) { soundState = 'cut'; poke(); } else { snd.quiet(
 new ResizeObserver(() => resize()).observe(stage);
 ui.onCover?.(() => resize());
 
+// Waits for the GL frame; the TSL path has no GL to wait on.
+function sync() { gl?.finish(); }
 async function setup() {
+  if (TSL) {
+    const g = await makeGpuRender(canvas);
+    canvas = g.canvas;
+    ren = gpuRen = g;
+    g.setOptic(opticOf(optic).n);
+    // The TSL path has no bakes: its four build steps end at once.
+    for (let k = 0; k < 4; k++) built();
+    sizeKey = '';
+    return;
+  }
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) throw new Error('no webgl2');
   // The renderer compiles the disk pass for the star on screen first.
@@ -2281,12 +2312,12 @@ try {
   // The first frame is a picture: loops at every stage of their lives.
   resize(true);
   draw();
-  gl!.finish();
+  sync();
   // No stored rung: a second, timed frame guesses where this machine starts.
   if (!pinned && savedRung === null) {
     const t0 = performance.now();
     draw();
-    gl!.finish();
+    sync();
     const ms = performance.now() - t0;
     seedRung(ms > 150 ? 2 : ms > 60 ? 1 : 0);
   }

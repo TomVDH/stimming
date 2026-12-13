@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 const src = readFileSync(new URL('../shared/backend.ts', import.meta.url), 'utf8');
 const { code } = await transform(src, { loader: 'ts', format: 'esm' });
-const { forceGL, visibleDeadline, hasWebGPU } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+const { forceGL, visibleDeadline, hasWebGPU, canWebGPU } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
 
 const FF = 'Mozilla/5.0 (Windows NT 10.0; rv:140.0) Gecko/20100101 Firefox/140.0';
 const CR = 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/142.0 Safari/537.36';
@@ -52,4 +52,12 @@ test('hasWebGPU: no GPU, a throw and a null adapter are false', async () => {
   assert.equal(await hasWebGPU({ requestAdapter: async () => { throw new Error('x'); } }), false);
   assert.equal(await hasWebGPU({ requestAdapter: async () => null }), false);
   assert.equal(await hasWebGPU({ requestAdapter: async () => ({}) }), true);
+});
+
+test('canWebGPU: an adapter is not enough; the spare canvas must take a context', async () => {
+  const gpu = { requestAdapter: async () => ({}) };
+  assert.equal(await canWebGPU(gpu, () => ({ getContext: () => null })), false);
+  assert.equal(await canWebGPU(gpu, () => ({ getContext: () => { throw new Error('x'); } })), false);
+  assert.equal(await canWebGPU(gpu, () => ({ getContext: () => ({}) })), true);
+  assert.equal(await canWebGPU(undefined, () => ({ getContext: () => ({}) })), false);
 });
