@@ -17,7 +17,7 @@
 ## Idea
 
 A filthy floor fills the stage, seen from above under a low evening sun. Hold and drag to spray: the fan jet cuts a crisp, clean stripe through years of grime, and the muddy water runs off down the floor.
-The clean stone shows wet and glossy, then dries back to its true colour. Each floor hides a picture under the dirt: a compass rose, a burnt treasure map, a tiled octopus, a Roman "beware of the dog" mosaic, a teapot on a round vinyl inlay in a 1950s kitchen, a sea turtle painted on a tropical boardwalk, a shuffleboard court painted on a 1950s seaside boardwalk (the scoring triangle with 10, 8, 7 and "10 OFF"), a bronze compass-star medallion ("CITY OF STIMMING" round the rim) set into modern city paving under black chewing gum, a carved ledger stone (a grave slab with a skull, hourglass, shield or ship, and Dutch carved text, sometimes with brass letters or a brass plate) in an old church floor of worn marble and limestone, and a round medallion (a sun with a face, a ship on waves, or a pelican feeding her young) leaded into a stained-glass window lit from behind, where the colour glows only as the soot comes off, and a painted panel (a peacock on a balustrade, a bowl of fruit, or a galley with dolphins) in an old fresco wall, where the pigment brightens as soot, whitewash and salt come off.
+The clean stone shows wet and glossy, then dries back to its true colour. Each floor hides a picture under the dirt: a diamond of dark bricks laid off centre in the patio, a burnt treasure map, a tiled octopus, a Roman "beware of the dog" mosaic, a teapot on a round vinyl inlay in a 1950s kitchen, a sea turtle painted on a tropical boardwalk, a shuffleboard court painted on a 1950s seaside boardwalk (the scoring triangle with 10, 8, 7 and "10 OFF"), a bronze compass-star medallion ("CITY OF STIMMING" round the rim) set into modern city paving under black chewing gum, a carved ledger stone (a grave slab with a skull, hourglass, shield or ship, and Dutch carved text, sometimes with brass letters or a brass plate) in an old church floor of worn marble and limestone, and a round medallion (a sun with a face, a ship on waves, or a pelican feeding her young) leaded into a stained-glass window lit from behind, where the colour glows only as the soot comes off, and a painted panel (a peacock on a balustrade, a bowl of fruit, or a galley with dolphins) in an old fresco wall, where the pigment brightens as soot, whitewash and salt come off.
 
 ## Controls
 
@@ -93,7 +93,7 @@ Passes in frame order. A frame runs only while the jet sprays, the grime regrows
 | Bloom | `bloomChain` | `shared/glow.js` | Glare off wet stone, foam and drops |
 | Composite | Screen | `COMP_FS` | Vignette, grain (`GRADE`), film curve and dither (`OUTPUT`) |
 
-The picture under each floor is drawn once with Canvas 2D into a 2048 by 1024 texture: colour in the left half; joints (R), mask (G) and brass or burn (B) in the right half.
+The patio draws its diamond in the bake: a brick is dark when its centre falls on the diamond's ring or core; the variant moves and sizes it, and its Canvas picture is blank. The picture under each other floor is drawn once with Canvas 2D into a 2048 by 1024 texture: colour in the left half; joints (R), mask (G) and brass or burn (B) in the right half.
 
 The sidewalk (kind 7) works in a frame turned to its kerb (`SIDEWALK_LAY`, `tk()`): the variant sets slab size and bond, a tactile strip (blister or bars, yellow or grey), the kerb side, an iron cover or tree grate, and a poured-panel layout (variant 5) or a setts strip (variant 8). The medallion is bronze: its B channel makes it metal, its R lines hold grime. Grime crust kinds: 0.1 gum (stubborn), 0.5 coffee, rust and oil stains, 0.9 joint dirt and algae.
 
@@ -172,7 +172,6 @@ Checks for a change: a clean console on load and after each control; a stroke cu
 
 ## Known issues
 
-- The sun glint on the patio's brass ring can hide the W at some stage shapes.
 - The gesture gate for sound was not checked: the test browser lets audio start without a gesture.
 
 ## Legacy build

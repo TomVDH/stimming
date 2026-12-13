@@ -637,7 +637,8 @@ void patio(vec2 p) {
   float bev = sin(1.5708 * smoothstep(JW - 0.001, JW + 0.008, e));
   float h1 = hash(id + 0.37), h2 = hash(id * 1.31 + 7.7), h3 = hash(id * 0.71 + 3.3);
   float h4 = hash(id * 2.17 + 1.9), h5 = hash(id * 0.53 + 9.1), h6 = hash(id * 1.77 + 4.4);
-  vec3 c = h1 < 0.42 ? uPal[0] : h1 < 0.78 ? uPal[1] : h1 < 0.9 ? uPal[2] : uPal[3];
+  // Dark bricks are rare in the field, so the diamond reads.
+  vec3 c = h1 < 0.44 ? uPal[0] : h1 < 0.8 ? uPal[1] : h1 < 0.97 ? uPal[2] : uPal[3];
   c *= 0.84 + 0.32 * h2;
   // Firing clouds across each brick, then the sand grain.
   c *= 0.8 + 0.4 * fbm(p * 16.0 + id * 1.7);
@@ -647,8 +648,8 @@ void patio(vec2 p) {
   float along = sz.x > sz.y ? lu.x : lu.y;
   float fl = step(0.6, h4) * smoothstep(0.3, 1.0, (along - 0.5) * 2.0 * (h5 < 0.5 ? -1.0 : 1.0) + 0.3 * (fbm(p * 12.0 + id) - 0.5));
   c *= mix(vec3(1.0), vec3(0.62, 0.5, 0.55), fl * 0.7);
-  // About 6 percent of bricks are flashed dark all over.
-  c *= mix(vec3(1.0), vec3(0.5, 0.42, 0.45), step(0.94, h6));
+  // About 2 percent of bricks are flashed dark all over.
+  c *= mix(vec3(1.0), vec3(0.5, 0.42, 0.45), step(0.98, h6));
   // Clay specks, dark and light.
   float sp = noise(p * 1400.0);
   c *= 1.0 + 0.06 * smoothstep(0.08, 0.03, sp);
@@ -676,15 +677,15 @@ void patio(vec2 p) {
   vec2 bc = transpose(lay) * ((q - lc + 0.5 * sz - uSeed) * BW);
   float R = uPicR.z;
   float ang = 0.9 + 1.7 * float(uRot);
-  vec2 dc = R * vec2(0.55 * cos(ang), 0.4 * sin(ang));
-  float dr = R * (0.36 + 0.03 * float(uRot - (uRot / 4) * 4));
+  vec2 dc = R * vec2(0.75 * cos(ang), 0.45 * sin(ang));
+  float dr = R * (0.62 + 0.06 * float(uRot - (uRot / 4) * 4));
   float l1 = abs(bc.x - dc.x) + abs(bc.y - dc.y);
-  float ring = step(dr - 0.11, l1) * step(l1, dr);
-  float core = step(l1, 0.3 * dr);
+  float ring = step(dr - 0.2, l1) * step(l1, dr);
+  float core = step(l1, 0.2 * dr);
   float dk = max(ring, core);
   if (dk < 0.5) return;
   // Dark engineering clay: blue-brown, dense, a little glossier.
-  vec3 d = uPal[3] * vec3(0.62, 0.56, 0.62) * (0.8 + 0.4 * h2);
+  vec3 d = uPal[3] * vec3(0.5, 0.45, 0.52) * (0.85 + 0.3 * h2);
   d *= 0.85 + 0.3 * fbm(p * 16.0 + id * 1.7);
   d *= 1.0 - 0.15 * pit - 0.3 * chip;
   alb = mix(d, sand, jt);
