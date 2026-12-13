@@ -287,8 +287,85 @@ void main() {
   o = vec4(col, 1.0);
 }`;
 
+// The globe: the sheet seen as one patch of a whole planet.
+const GLOBE = `#version 300 es
+precision highp float;
+out vec4 o;
+uniform sampler2D uH, uLut;
+uniform vec2 uRes, uCen;
+uniform float uR, uA, uSea, uDpr;
+uniform mat3 uRot;
+const float NN = ${N}.0;
+const float HMIN = ${H_MIN}.0, HMAX = ${H_MAX}.0;
+// The sheet's half-width on the globe, in radians.
+const float PATCH = 0.55;
+float hash3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float vnoise3(vec3 p) {
+  vec3 i = floor(p), f = p - i;
+  f = f * f * (3.0 - 2.0 * f);
+  float a = mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y);
+  float b = mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y);
+  return mix(a, b, f.z);
+}
+float fbm(vec3 p) {
+  float s = 0.0, a = 0.5;
+  for (int k = 0; k < 5; k++) { s += a * vnoise3(p); p = p * 2.03 + 1.7; a *= 0.5; }
+  return s;
+}
+vec3 tint(float h) {
+  vec2 uv = h >= 0.0 ? vec2(h / HMAX, 0.25) : vec2(h / HMIN, 0.75);
+  return pow(texture(uLut, vec2(uv.x * 255.0 / 256.0 + 0.5 / 256.0, uv.y)).rgb, vec3(2.2));
+}
+// Height at a direction on the planet, in metres.
+float heightAt(vec3 d) {
+  float lon = atan(d.x, d.z), lat = asin(clamp(d.y, -1.0, 1.0));
+  vec2 uv = vec2(lon, -lat) / PATCH;
+  float m = max(abs(uv.x), abs(uv.y));
+  // Far lands: low continents from noise, kept off the sheet's own sea.
+  float far = (fbm(d * 2.1 + 4.0) - 0.56) * 3600.0;
+  far = mix(min(far, -380.0 + 80.0 * fbm(d * 6.0)), far, smoothstep(1.15, 1.9, m));
+  if (m > 1.05) return far;
+  float hs = texture(uH, clamp(uv * 0.5 + 0.5, 0.0, 1.0)).r;
+  // The sheet's edge melts into the sea along a ragged line.
+  float edge = 0.86 + 0.12 * (vnoise3(d * 14.0) - 0.5);
+  return mix(hs, min(far, -300.0), smoothstep(edge, 1.02, m));
+}
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 q = (px - uCen) / uR;
+  float r = length(q);
+  // The desk: warm paper and a soft shadow under the globe.
+  vec3 paper = pow(vec3(0.93, 0.9, 0.83), vec3(2.2));
+  float shadow = smoothstep(1.35, 0.85, length(q - vec2(0.07, 0.1)));
+  vec3 col = paper * (1.0 - 0.28 * shadow);
+  // A thin sky glow just past the limb.
+  col = mix(col, pow(vec3(0.62, 0.78, 0.95), vec3(2.2)), smoothstep(1.06, 1.0, r) * 0.55);
+  if (r < 1.0) {
+    vec3 n = vec3(q.x, -q.y, sqrt(1.0 - r * r));
+    vec3 d = uRot * n;
+    float h = heightAt(d);
+    // Relief: two more reads along the surface give the slope.
+    vec3 t1 = normalize(cross(vec3(0.0, 1.0, 0.0), d) + vec3(1e-4, 0.0, 0.0)), t2 = cross(d, t1);
+    const float E = 0.004;
+    float gx = heightAt(normalize(d + t1 * E)) - h, gy = heightAt(normalize(d + t2 * E)) - h;
+    vec3 nn = normalize(n - (transpose(uRot) * (t1 * gx + t2 * gy)) * (h > uSea ? 0.00022 : 0.0) / E);
+    vec3 L = normalize(vec3(-0.55, 0.55, 0.65));
+    float dif = max(dot(nn, L), 0.0);
+    vec3 c = h > uSea ? tint(h) : tint(min(h - uSea, -0.02));
+    c *= 0.22 + 0.9 * dif;
+    // The sea takes a soft glint from the sun.
+    if (h <= uSea) c += vec3(0.5, 0.55, 0.6) * pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 60.0) * 0.18;
+    // Air thickens toward the limb.
+    c = mix(c, pow(vec3(0.6, 0.76, 0.95), vec3(2.2)), pow(1.0 - n.z, 2.5) * 0.55);
+    float aa = smoothstep(1.0, 1.0 - 1.5 * uDpr / uR, r);
+    col = mix(col, c, aa);
+  }
+  o = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)), uA);
+}
+`;
+
 export async function makeRenderer(gl) {
-  const P = await linked(gl, { sheet: program(gl, TRI_VS, SHEET) });
+  const P = await linked(gl, { sheet: program(gl, TRI_VS, SHEET), globe: program(gl, TRI_VS, GLOBE) });
   const vao = gl.createVertexArray();
   const tex = (fmt, w, h, filt) => {
     const t = gl.createTexture();
@@ -386,6 +463,25 @@ export async function makeRenderer(gl) {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 2, gl.RGBA, gl.UNSIGNED_BYTE, d);
     },
     // org: the cell at the top-left pixel; px: cells per device pixel.
+    // The globe over the sheet: cen and r in device pixels, a its cover.
+    drawGlobe({ cen, r, a, rot, sea = 0, dpr }) {
+      const p = P.globe;
+      gl.useProgram(p.p);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, hTex); gl.uniform1i(p.u.uH, 0);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, lutTex); gl.uniform1i(p.u.uLut, 2);
+      gl.uniform2f(p.u.uRes, W, H);
+      gl.uniform2f(p.u.uCen, cen[0], cen[1]);
+      gl.uniform1f(p.u.uR, r);
+      gl.uniform1f(p.u.uA, a);
+      gl.uniform1f(p.u.uSea, sea);
+      gl.uniform1f(p.u.uDpr, dpr);
+      gl.uniformMatrix3fv(p.u.uRot, false, rot);
+      gl.bindVertexArray(vao);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.disable(gl.BLEND);
+    },
     draw({ org, px, dpr, frame, relief, labA, labB, labN, mode = 0, sea = 0 }) {
       const p = P.sheet;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);

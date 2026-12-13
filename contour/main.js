@@ -53,7 +53,12 @@ let cssW = 1, cssH = 1, dpr = 1, started = false;
 // CSS pixels per cell, and the cell at the stage's top-left corner.
 let s = 1, org = [0, 0];
 // Zoom 1 fits the sheet. cen is the view's centre in cells; tz and tc are the targets.
-const ZMIN = 0.6, ZMAX = 6;
+const ZMIN = 0.3, ZMAX = 6;
+// Under 0.55x the sheet gives way to the globe; by 0.38x the globe is whole.
+const G0 = 0.55, G1 = 0.38;
+// The globe's turn in radians, its spin after a drag, and its cover 0 to 1.
+let gYaw = 0, gPitch = 0, gVel = [0, 0], gA = 0, gDrag = null;
+const globeOn = () => gA > 0.5;
 let zoom = 1, cen = [N / 2, N / 2], tz = 1, tc = [N / 2, N / 2];
 // zAnc holds the cell that stays under the cursor while the zoom eases.
 let zAnc = null, viewJump = false, viewWas = false, spaceDown = false;
@@ -224,6 +229,8 @@ const centreFor = (cell, x, y, z) => [clamp(cell[0] + 0.5 - (x - cssW / 2) / (ba
 function zoomAbout(x, y, f) {
   const cell = cellAt(tz, tc, x, y);
   tz = clamp(tz * f, ZMIN, ZMAX);
+  // Past the sheet's own limit the view centres on the sheet for the globe.
+  if (tz < 0.6) { tc = [N / 2, N / 2]; zAnc = null; poke(); return; }
   tc = centreFor(cell, x, y, tz);
   zAnc = { cell, x, y };
   poke();
@@ -248,7 +255,26 @@ function stepView(dt) {
     else cen = [cen[0] + (tc[0] - cen[0]) * k, cen[1] + (tc[1] - cen[1]) * k];
     if (Math.abs(Math.log(tz / zoom)) < 0.002 && Math.hypot(tc[0] - cen[0], tc[1] - cen[1]) * s < 0.3) { zoom = tz; cen = [...tc]; zAnc = null; }
   }
-  if (eased || viewJump) { viewJump = false; viewWas = true; layout(); return 1; }
+  // The globe fades in under G0 and turns back to face the sheet as it leaves.
+  const ga = calm ? (zoom < (G0 + G1) / 2 ? 1 : 0) : clamp((G0 - zoom) / (G0 - G1), 0, 1);
+  const gaS = ga * ga * (3 - 2 * ga);
+  let globeMoving = gaS !== gA;
+  gA = gaS;
+  ink.style.opacity = String(1 - gA);
+  if (!gDrag && (gVel[0] || gVel[1])) {
+    gYaw += gVel[0] * dt; gPitch = clamp(gPitch + gVel[1] * dt, -1.3, 1.3);
+    const k = Math.exp(-dt / 0.6);
+    gVel = [gVel[0] * k, gVel[1] * k];
+    if (Math.hypot(gVel[0], gVel[1]) < 0.01 || calm) gVel = [0, 0];
+    globeMoving = true;
+  }
+  if (tz >= G0 && (gYaw || gPitch)) {
+    const k = calm ? 1 : 1 - Math.exp(-dt / 0.2);
+    gYaw *= 1 - k; gPitch *= 1 - k;
+    if (Math.abs(gYaw) + Math.abs(gPitch) < 1e-3) gYaw = gPitch = 0;
+    globeMoving = true;
+  }
+  if (eased || viewJump || globeMoving) { viewJump = false; viewWas = true; layout(); return 1; }
   if (viewWas) { viewWas = false; return 2; }
   return 0;
 }
@@ -326,6 +352,15 @@ function draw() {
     n++;
   }
   R.draw({ org: [org[0] + 0.5 / (s * dpr), org[1] + 0.5 / (s * dpr)], px: 1 / (s * dpr), dpr, frame: calm ? 0 : frameNo, relief: 5.5, labA, labB, labN: n, mode: MAPS.indexOf(mapMode), sea: T.sea });
+  if (gA > 0) R.drawGlobe({ cen: globeCen().map(v => v * dpr), r: globeR() * dpr, a: gA, rot: globeRot(), sea: T.sea, dpr });
+}
+// The globe sits mid-stage, clear of the bar.
+const globeR = () => 0.36 * Math.min(cssW, cssH - (ui.cover?.()?.bottom || 0) * 0.5);
+const globeCen = () => [cssW / 2, (cssH - (ui.cover?.()?.bottom || 0) * 0.5) / 2];
+// The turn as a column-major matrix: yaw about the axis, then pitch.
+function globeRot() {
+  const c = Math.cos(gYaw), s_ = Math.sin(gYaw), cb = Math.cos(gPitch), sb = Math.sin(gPitch);
+  return new Float32Array([c, 0, -s_, s_ * sb, cb, c * sb, s_ * cb, -sb, c * cb]);
 }
 // The ink layer: labels in the contour brown, and the brush ring.
 function drawInk() {
@@ -824,6 +859,13 @@ stage.addEventListener('pointerdown', e => {
   }
   if (press.id !== null) return;
   if (e.button !== 0 && e.button !== 2) return;
+  // On the globe a drag turns the planet; no tool works there.
+  if (globeOn()) {
+    capture(e.pointerId);
+    gDrag = { id: e.pointerId, x, y, t: performance.now() };
+    gVel = [0, 0];
+    return;
+  }
   if (outSheet(...toCell(x, y))) return;
   // A tap with Meteor drops one impact; it has no hold or drag.
   if (e.button === 0 && !e.altKey && tool === 'meteor') { strike(...toCell(x, y)); return; }
@@ -849,6 +891,15 @@ stage.addEventListener('pointermove', e => {
       return;
     }
   }
+  if (gDrag && e.pointerId === gDrag.id) {
+    const r = globeR(), now = performance.now(), dt = Math.max(1, now - gDrag.t) / 1000;
+    const dyaw = -(x - gDrag.x) / r, dpitch = (y - gDrag.y) / r;
+    gYaw += dyaw; gPitch = clamp(gPitch + dpitch, -1.3, 1.3);
+    gVel = [dyaw / dt, dpitch / dt];
+    Object.assign(gDrag, { x, y, t: now });
+    viewJump = true; poke();
+    return;
+  }
   if (panning && e.pointerId === panning.id) {
     snapView();
     jumpView(cellAt(zoom, cen, panning.x, panning.y), x, y, zoom);
@@ -872,6 +923,8 @@ function endPress(e) {
   touches.delete(e.pointerId);
   if (touches.size < 2) pinch = null;
   if (panning && panning.id === e.pointerId) { panning = null; setCursor(); }
+  // A drag let go keeps its spin only if it was still moving.
+  if (gDrag && gDrag.id === e.pointerId) { if (performance.now() - gDrag.t > 80) gVel = [0, 0]; gDrag = null; poke(); }
 }));
 // The wheel zooms about the cursor, eased.
 stage.addEventListener('wheel', e => {
