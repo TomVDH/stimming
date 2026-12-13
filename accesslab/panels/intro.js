@@ -43,6 +43,33 @@ body.is-full .is-ctl > :not(.r-play) { display: none; }
 .is-strip .nx { margin-left: 8px; color: var(--fg); border: 1px solid oklch(1 0 0 / 0.5); }
 .is-strip .nx:disabled { opacity: 0.3; cursor: default; }
 .is-strip .sep { width: 8px; padding: 0; }
+/* Two modes: Review judges this toy's intro; Design shapes the shared one. */
+.is-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin-left: -11px; }
+.is-modes .w { height: var(--h-control); font-size: 15px; }
+.is-modes .is-what { margin-left: 12px; font: 500 12px/1.3 var(--slab); color: var(--muted); }
+.is-main { display: grid; gap: 16px; }
+.is-wrap[data-mode="design"] .is-main { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+.is-wrap[data-mode="design"] .is-judge, .is-wrap[data-mode="review"] .is-side { display: none; }
+.is-wrap > .is-ctl { display: block; }
+.is-ctl > .r-play { display: flex; flex-wrap: wrap; align-items: center; margin-left: -11px; }
+/* Phone: the intro at a phone's shape, centred. */
+.is-stage.phone { width: min(100%, calc(58vh * 9 / 19.5)); aspect-ratio: 9 / 19.5; }
+/* The side column: the effect, then one open fold at a time. */
+.is-side { display: grid; align-content: start; border-top: 1px solid var(--line); }
+.is-sub { margin: 10px 0 2px; font: 700 var(--fs-label)/1 var(--sans); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
+.is-eff { display: grid; padding: 4px 0 12px; }
+.is-eff .bar, .is-fold > .in > .bar { display: flex; flex-wrap: wrap; align-items: center; margin-left: -11px; }
+.is-fold > .in > .bar.col { display: grid; justify-items: start; }
+.is-eff .bar .w, .is-fold > .in > .bar .w { height: var(--h-compact); font-size: var(--fs-fact); }
+.is-fold { border-top: 1px solid var(--line); }
+.is-fold > summary { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; cursor: pointer; list-style: none; font: 700 15px/1.2 var(--sans); color: var(--fg); }
+.is-fold > summary::-webkit-details-marker { display: none; }
+.is-fold > summary small { font: 500 11px/1.3 var(--slab); color: var(--muted); text-align: right; }
+.is-fold > summary:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
+.is-fold > .in { padding-bottom: 12px; }
+/* In the column the knobs drop their floating panel. */
+.is-side .is-knobs { position: static; width: auto; max-height: 60vh; padding: 0 4px 8px 12px; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (max-width: 960px) { .is-wrap[data-mode="design"] .is-main { grid-template-columns: minmax(0, 1fr); } }
 /* Controls: one labelled row per concern. */
 .is-ctl { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 16px; }
 /* A label sits on its row's first line, so a wrapped row reads under it. */
@@ -277,10 +304,19 @@ let gen = 0;
 // Lab state, kept across toys: the variety, the layout, the toggles, the tuning.
 /** @type {any} */
 let S = {};
+// Design settings, kept across toys; Review plays a clean copy.
+/** @type {any} */
+let D = {};
+const reviewing = () => (D.mode || 'review') === 'review';
+// Review plays the intro as it ships: the tier's effect, no tweaks.
+const shipped = () => ({ ...D, variety: (item?.raw?.tier ?? item?.tier) === 'S' ? MADE.S_TIER_VARIETY : MADE.DEFAULT_VARIETY,
+  layout: 'line', ic: 'gradient', align: 'centre', tune: {}, type: {}, slow: 0, noGate: false, notes: true, stopAt: '', step: false, allEffects: false });
+const useMode = () => { S = reviewing() ? shipped() : D; };
 // The base table lifts a foot motto; a motto in the column stays put.
 const inColumn = () => { const V = MADE.VARIETIES[S.variety] || {}; return V.layout || V.stack ? { tagY: 0, tagNlY: 0 } : {}; };
 const TT = () => ({ ...MADE.tableOf(S.variety), ...inColumn(), ...(S.tune[S.variety] || {}) });
-const keepS = () => desk.keep.set('intro', S);
+// Review keeps only its own toggles back into the Design state.
+const keepS = () => { if (S !== D) { D.calm = S.calm; D.phone = S.phone; D.draft = S.draft; } desk.keep.set('intro', D); };
 // This effect's type styles, by line.
 const ty = () => ((S.type ||= {})[S.variety] ||= {});
 // Writes the type styles as one sheet; only the values set beat the effect's own.
@@ -318,28 +354,56 @@ const rowHTML = (/** @type {any} */ it, /** @type {any} */ toy = it.raw) => {
     + (toy.sound ? `<span class="acc-i snd">${glyph('sound')}<b>Best with sound</b></span>` : '');
 };
 
-function barHTML() {
-  const w = (/** @type {string} */ a, /** @type {string} */ l, /** @type {boolean} [on] */ on, /** @type {string} [t] */ t) => `<button class="w" type="button" data-a="${a}"${on === undefined ? '' : ` aria-pressed="${on}"`}${t ? ` title="${t}"` : ''}>${l}</button>`;
-  const sl = '<span class="sl">/</span>', lab = (/** @type {string} */ l) => `<span class="lab-i">${l}</span>`;
-  const set = (/** @type {string} */ attr, /** @type {any[][]} */ opts, /** @type {any} */ now) => opts.map(([v, l]) => `<button class="w" type="button" data-${attr}="${v}" aria-pressed="${now === v}">${l}</button>`).join('');
-  const full = document.body.classList.contains('is-full');
-  const row = (/** @type {string} */ cls, /** @type {string} */ l, /** @type {string} */ html) => `<span class="lab ${cls}">${l}</span><div class="bar ${cls}">${html}</div>`;
-  return row('r-play', 'Play', w('vprev', '‹', undefined, 'Previous effect') + `<button class="w" type="button" data-a="replay" title="${MADE.VARIETIES[S.variety].label}">${vName(S.variety)}${S.variety === 'strobe' ? glyph('flash') : ''}</button>` + w('vnext', '›', undefined, 'Next effect') + w('all', 'All effects', !!S.allEffects, 'Off: the arrows step through the starred effects only')
-      + sl + w('replay', 'Replay', undefined, 'Space') + w('step', 'Step through', !!S.step, 'Stops at every step; Next or N goes on') + w('next', 'Next ›', undefined, 'N')
-      + sl + w('knobs', 'Knobs', !$('.is-knobs')?.hidden) + w('full', full ? 'Leave full screen' : 'Full screen', undefined, full ? 'Escape' : ''))
-    + moreHTML(row('r-look', 'Look', lab('Row') + set('l', [['stack', 'List'], ['line', 'Line'], ['rail', 'Rail']], S.layout)
-      + sl + lab('Icon') + set('ic', [['og', 'OG'], ['mono', 'Mono'], ['gradient', 'Gradient'], ['flat', 'Flat']], S.ic || 'gradient'))
-    + row('r-align', 'Align', set('al', [['centre', 'Centre'], ['bc', 'Bottom centre'], ['left', 'Centre, content left'], ['bl', 'Bottom left']], S.align || 'centre'))
-    + row('r-test', 'Test', lab('Load') + set('slow', [[0, 'Now'], [3000, '3 s'], [8000, '8 s'], [20000, '20 s'], [-1, 'Hold']], S.slow || 0) + w('notes', 'Load notes', S.notes !== false, 'Step names over the load line')
-      + sl + w('gate', 'Access gate', !S.noGate, 'Serve the accessibility gate when the toy requires it') + w('showgate', 'Preview gate', undefined, 'Open the accessibility gate now with this toy\'s full list') + w('calm', 'Calm intro', !!S.calm, 'The intro under reduced motion: no flash, no steps') + w('draft', 'Draft edits', S.draft !== false, 'Apply unsaved Feedback copy, accent, emblem and access edits')));
+const btn = (/** @type {string} */ a, /** @type {string} */ l, /** @type {boolean} [on] */ on, /** @type {string} [t] */ t) => `<button class="w" type="button" data-a="${a}"${on === undefined ? '' : ` aria-pressed="${on}"`}${t ? ` title="${t}"` : ''}>${l}</button>`;
+const SL = '<span class="sl">/</span>';
+const setOf = (/** @type {string} */ attr, /** @type {any[][]} */ opts, /** @type {any} */ now) => opts.map(([v, l]) => `<button class="w" type="button" data-${attr}="${v}" aria-pressed="${now === v}">${l}</button>`).join('');
+const LAYOUTS = [['stack', 'List'], ['line', 'Line'], ['rail', 'Rail']], ICONS = [['og', 'OG'], ['mono', 'Mono'], ['gradient', 'Gradient'], ['flat', 'Flat']];
+const ALIGNS = [['centre', 'Centre'], ['bc', 'Bottom centre'], ['left', 'Centre, content left'], ['bl', 'Bottom left']];
+const LOADS = [[0, 'Now'], [3000, '3 s'], [8000, '8 s'], [20000, '20 s'], [-1, 'Hold']];
+const said = (/** @type {any[][]} */ o, /** @type {any} */ v) => (o.find(([k]) => k === v) || [, ''])[1];
+function modeHTML() {
+  const r = reviewing();
+  return `<button class="w" type="button" data-mode="review" aria-pressed="${r}">Review</button>${SL}<button class="w" type="button" data-mode="design" aria-pressed="${!r}">Design</button>`
+    + `<span class="is-what">${r ? `${vName(S.variety)}, as it ships` : 'The shared intro, for every toy'}</span>`;
 }
-/** The fold round Look, Align and Test. @param {string} rows */
-function moreHTML(rows) {
-  const pick = (/** @type {any[][]} */ o, /** @type {any} */ v) => (o.find(([k]) => k === v) || [, ''])[1];
-  const said = [`${pick([['stack', 'List'], ['line', 'Line'], ['rail', 'Rail']], S.layout)} row`, `${pick([['og', 'OG'], ['mono', 'Mono'], ['gradient', 'Gradient'], ['flat', 'Flat']], S.ic || 'gradient')} icon`,
-    pick([['centre', 'Centre'], ['bc', 'Bottom centre'], ['left', 'Centre, content left'], ['bl', 'Bottom left']], S.align || 'centre'),
-    `load ${pick([[0, 'now'], [3000, '3 s'], [8000, '8 s'], [20000, '20 s'], [-1, 'hold']], S.slow || 0)}`, S.calm && 'calm', S.noGate && 'no gate'];
-  return `<details class="is-more"${S.moreOpen ? ' open' : ''}><summary><b>${S.moreOpen ? '–' : '+'}</b>Look and test<span>${said.filter(Boolean).join(' · ')}</span></summary><div class="in">${rows}</div></details>`;
+// The Play row: Review keeps four words; Design adds its tools.
+function barHTML() {
+  const full = document.body.classList.contains('is-full');
+  const fs = btn('full', full ? 'Leave full screen' : 'Full screen', undefined, full ? 'Escape' : '');
+  const html = reviewing()
+    ? btn('replay', 'Replay', undefined, 'Space') + btn('calm', `Calm: ${S.calm ? 'on' : 'off'}`, !!S.calm, 'The intro under reduced motion') + btn('phone', 'Phone', !!S.phone, 'The intro at phone size') + SL + fs
+    : btn('replay', 'Replay', undefined, 'Space') + btn('step', 'Step through', !!S.step, 'Stops at every step; Next on the strip goes on') + btn('all', 'All effects', !!S.allEffects) + btn('phone', 'Phone', !!S.phone, 'The intro at phone size') + SL + fs;
+  return `<div class="bar r-play">${html}</div>`;
+}
+// Design's side column: the effect, then one fold per job.
+function sideHTML() {
+  const fold = (/** @type {string} */ k, /** @type {string} */ l, /** @type {string} */ sum, /** @type {string} */ body) => `<details class="is-fold" data-fold="${k}"${D.fold === k ? ' open' : ''}><summary><span>${l}</span><small>${sum}</small></summary><div class="in">${body}</div></details>`;
+  const lab = (/** @type {string} */ l) => `<p class="is-sub">${l}</p>`;
+  const tuned = Object.keys(S.tune[S.variety] || {}).length;
+  return `<div class="is-eff"><span class="is-sub">Effect</span><div class="bar">${btn('vprev', '‹', undefined, 'Previous effect')}<button class="w" type="button" data-a="replay" title="${MADE.VARIETIES[S.variety].label}">${vName(S.variety)}${S.variety === 'strobe' ? glyph('flash') : ''}</button>${btn('vnext', '›', undefined, 'Next effect')}</div></div>`
+    + fold('look', 'Look', `${said(LAYOUTS, S.layout)} row · ${said(ICONS, S.ic || 'gradient')} icon`, lab('Row') + `<div class="bar">${setOf('l', LAYOUTS, S.layout)}</div>` + lab('Icon') + `<div class="bar">${setOf('ic', ICONS, S.ic || 'gradient')}</div>`)
+    + fold('align', 'Align', said(ALIGNS, S.align || 'centre'), `<div class="bar col">${setOf('al', ALIGNS, S.align || 'centre')}</div>`)
+    + fold('knobs', 'Knobs', tuned ? `${tuned} tuned` : 'as made', '<div class="is-knobs-here"></div>')
+    + fold('test', 'Test', [`load ${said(LOADS, S.slow || 0).toLowerCase()}`, S.calm && 'calm', S.noGate && 'no gate'].filter(Boolean).join(' · '),
+      lab('Load') + `<div class="bar">${setOf('slow', LOADS, S.slow || 0)}</div>` + lab('Switches')
+      + `<div class="bar col">${btn('notes', 'Load notes', S.notes !== false, 'Step names over the load line')}${btn('gate', 'Access gate', !S.noGate, 'Serve the accessibility gate when the toy requires it')}${btn('showgate', 'Preview gate', undefined, "Open the accessibility gate now with this toy's full list")}${btn('calm', 'Calm intro', !!S.calm, 'The intro under reduced motion: no flash, no steps')}${btn('draft', 'Draft edits', S.draft !== false, 'Play with the Feedback draft copy')}</div>`);
+}
+// Draws the mode switch, the Play row and, in Design, the side column.
+function drawCtl() {
+  const wrap = $('.is-wrap');
+  if (!wrap) return;
+  wrap.dataset.mode = reviewing() ? 'review' : 'design';
+  $('.is-modes').innerHTML = modeHTML();
+  $('.is-ctl').innerHTML = barHTML();
+  $('.is-stage').classList.toggle('phone', !!S.phone);
+  const side = $('.is-side'), k = $('.is-knobs');
+  // The knobs node lives on; a redraw must not drop it.
+  $('.is-wrap').append(k);
+  k.hidden = reviewing();
+  if (reviewing()) { side.replaceChildren(); return; }
+  side.innerHTML = sideHTML();
+  side.querySelector('.is-knobs-here')?.replaceWith(k);
+  if (D.fold === 'knobs') k.innerHTML = knobsHTML();
 }
 // Judging the intro writes the inventory record's intro area.
 /** The saved docs/inventory record of each toy, once read. @type {Record<string, any>} */
@@ -679,7 +743,7 @@ async function run(forceGate = false) {
   const t = useDraft ? draftToy : it.raw;
   resume = null;
   applyType();
-  $('.is-ctl').innerHTML = barHTML();
+  drawCtl();
   stage.querySelector('.intro')?.remove();
   loadInfo(null);
   // A run cut short leaves its note in the engine.
@@ -778,21 +842,27 @@ export default {
   label: 'Intro',
   setup(/** @type {any} */ d) {
     desk = d;
-    S = { variety: MADE.DEFAULT_VARIETY, layout: 'line', group: 'Layout', tune: {}, ...d.keep.get('intro', {}) };
-    S.tune ||= {};
-    // The fold remembers open or shut.
+    D = { variety: MADE.DEFAULT_VARIETY, layout: 'line', group: 'Layout', tune: {}, ...d.keep.get('intro', {}) };
+    D.tune ||= {};
+    S = D;
+    // One Design fold opens at a time; the open one is kept.
     addEventListener('toggle', e => {
-      const d = /** @type {HTMLDetailsElement} */ (e.target);
-      if (!d.matches?.('.is-more') || S.moreOpen === d.open) return;
-      S.moreOpen = d.open;
+      const f = /** @type {HTMLDetailsElement} */ (e.target);
+      if (!f.matches?.('.is-fold')) return;
+      const k = /** @type {string} */ (f.dataset.fold);
+      if (f.open) {
+        document.querySelectorAll('.is-fold[open]').forEach(o => { if (o !== f) /** @type {HTMLDetailsElement} */ (o).open = false; });
+        if (k === 'knobs') $('.is-knobs').innerHTML = knobsHTML();
+        D.fold = k;
+      } else if (D.fold === k) D.fold = '';
       keepS();
-      /** @type {HTMLElement} */ (d.querySelector('summary > b')).textContent = d.open ? '–' : '+';
     }, true);
-    if (!MADE.VARIETIES[S.variety]) S.variety = MADE.DEFAULT_VARIETY;
+    if (!MADE.VARIETIES[D.variety]) D.variety = MADE.DEFAULT_VARIETY;
     // Hold became a stop on Rest.
-    if (S.hold) S.stopAt = 'hold';
-    delete S.hold;
-    delete S.group;
+    if (D.hold) D.stopAt = 'hold';
+    delete D.hold;
+    delete D.group;
+    delete D.moreOpen;
     const st = document.createElement('style');
     st.textContent = STYLE;
     document.head.append(st);
@@ -802,6 +872,7 @@ export default {
       // The gate answers through its own listener.
       if (!b || !b.closest('.is-wrap') || b.closest('.is-gate')) return;
       const ds = b.dataset;
+      if (ds.mode) { D.mode = ds.mode; keepS(); useMode(); run(); return; }
       if (ds.j) { judge(ds.j === 'ok'); /** @type {HTMLElement} */ (document.querySelector('.is-judge')).innerHTML = judgeHTML(); return; }
       if (ds.stop) { S.stopAt = S.stopAt === ds.stop ? '' : ds.stop; keepS(); run(); return; }
       if (ds.a === 'next') { next(); return; }
@@ -827,7 +898,7 @@ export default {
         keepS();
         const root = /** @type {HTMLElement | null} */ (document.querySelector('.is-stage .intro'));
         if (root) root.dataset.ic = S.ic;
-        $('.is-ctl').innerHTML = barHTML();
+        drawCtl();
         placeOg();
         return;
       }
@@ -842,12 +913,11 @@ export default {
       if (ds.slow !== undefined) S.slow = +ds.slow;
       if (ds.a === 'calm') S.calm = !S.calm;
       if (ds.a === 'draft') S.draft = S.draft === false;
+      if (ds.a === 'phone') S.phone = !S.phone;
       if (ds.a === 'step') S.step = !S.step;
-      if (ds.a === 'knobs') { const k = $('.is-knobs'); k.hidden = !k.hidden; k.innerHTML = knobsHTML(); }
       keepS();
-      if (!$('.is-knobs').hidden) $('.is-knobs').innerHTML = knobsHTML();
+      if (D.fold === 'knobs' && !reviewing()) $('.is-knobs').innerHTML = knobsHTML();
       if (ds.a === 'full') return setFull(!document.body.classList.contains('is-full'));
-      if (ds.a === 'knobs') { $('.is-ctl').innerHTML = barHTML(); return; }
       if (ds.a === 'showgate') { run(true); return; }
       run();
     });
@@ -889,18 +959,22 @@ export default {
   mount(/** @type {HTMLElement} */ host, /** @type {any} */ it) {
     item = it;
     readSaved(it.id).then(() => { const j = /** @type {HTMLElement | null} */ (document.querySelector('.is-judge')); if (item === it && j) j.innerHTML = judgeHTML(); });
-    try { S.always = localStorage.getItem('stimming.accesslab.calm') === '1'; } catch { S.always = false; }
+    try { D.always = localStorage.getItem('stimming.accesslab.calm') === '1'; } catch { D.always = false; }
+    useMode();
     host.innerHTML = '<div class="is-wrap">'
+      + '<div class="is-modes bar" role="group" aria-label="Intro mode"></div>'
+      + '<div class="is-main">'
       + `<div class="is-stage"><img alt=""><div class="is-strip"></div><div class="is-load" aria-live="polite"></div><div class="is-og" hidden><iframe title="Menu tile" scrolling="no" data-src="${ROOT}index.html?raw"></iframe></div>`
       + `<div class="is-gate"><div class="is-gate-body"></div><div class="bar"><button class="w" type="button" data-go="calm">Play calm</button><span class="sl">/</span><button class="w" type="button" data-go="made">Play as made</button></div>`
       + `<label><input type="checkbox" data-always${S.always ? ' checked' : ''}> Always calm</label></div></div>`
+      + '<aside class="is-side" aria-label="Design settings"></aside></div>'
       + '<div class="is-ctl"></div>'
       + `<div class="is-judge">${judgeHTML()}</div>`
       + '<div class="is-knobs" hidden></div></div>';
     ogFrame = /** @type {HTMLIFrameElement} */ (host.querySelector('.is-og iframe'));
     ogFrame.addEventListener('load', () => cutOg(item.id));
     host.querySelector('[data-always]')?.addEventListener('change', e => {
-      S.always = /** @type {HTMLInputElement} */ (e.target).checked;
+      S.always = D.always = /** @type {HTMLInputElement} */ (e.target).checked;
       try { localStorage.setItem('stimming.accesslab.calm', S.always ? '1' : '0'); } catch {}
     });
     run();
