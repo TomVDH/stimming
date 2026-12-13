@@ -16,7 +16,9 @@ state.raf = 0;
 state.lastT = 0;
 state.visible = true;
 state.ready = false;
-let lastDraw = 0, lastInput = performance.now(), pace = reduced() ? 0 : 1;
+// The top pace: reduced motion rides at half speed, never at a stand.
+const topPace = () => (reduced() ? 0.5 : 1);
+let lastDraw = 0, lastInput = performance.now(), pace = topPace();
 // Day wants a tight bloom and a punchier grade than night.
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 function look() {
@@ -38,9 +40,10 @@ function loop(now: number) {
   if (!state.visible) return;
   const dt = Math.min(0.05, (now - (state.lastT || now)) / 1000);
   state.lastT = now;
-  // Ambient motion eases out over 2 s once idle; reduced motion keeps it off.
-  const awake = !reduced() && now - lastInput < SLEEP;
-  pace = awake ? Math.min(1, pace + dt / 2) : Math.max(0, pace - dt / 2);
+  // The ride eases out over 2 s once idle.
+  const awake = now - lastInput < SLEEP, top = topPace();
+  pace = awake ? Math.min(top, pace + dt / 2) : Math.max(0, pace - dt / 2);
+  if (pace > top) pace = top;
   const lively = S.lively();
   if (!lively && pace === 0) { S.update(0, 0); draw(); hush(); kit.rest(() => !state.raf); return; }
   if (lively || now - lastDraw >= 31) {

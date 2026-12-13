@@ -1,0 +1,37 @@
+---
+# stimming-z6v5
+title: 'Train Ride: first-wave review pass'
+status: in-progress
+type: feature
+priority: normal
+created_at: 2026-12-13T12:46:31Z
+updated_at: 2026-12-13T12:51:37Z
+parent: stimming-e74b
+---
+
+Tom's 2026-12-13 review asks for Train Ride (master bean stimming-e74b). Border Run (benelux/) runs the same trainride/src bundle: every change here reaches it too.
+
+## Checklist
+
+Fixes
+- [x] The train starts on its own under reduced motion (Play calm): it rides at half speed instead of standing still
+- [ ] The motor whine only at or near top speed
+- [ ] Idle hum at stations (sound/idle.mp3, already in the folder, not loaded)
+- [ ] Stop sound: the arrival plays on every stop
+
+Sound
+- [ ] More variety and ramp in sound
+
+Fidelity
+- [ ] Cheap fidelity pass on stations and objects
+- [ ] Passing train: lit windows at night
+
+New content
+- [ ] Intercom: German-style announcements (Nächste Station, Wir kommen in X an)
+- [ ] Frietkot silhouettes on open platforms (today: sheds only)
+- [ ] Express: rushes through all stations, keeps going (exists; check against Border Run)
+- [ ] Contact sheet of all recurring geometry (Fable-led pass; order: Claude decides)
+
+Own bean, Tom's yes first
+- [ ] Star Chart filmic filters and tone mapping, shared with Border Run (shared/)
+- [ ] Slow TV notice (form not decided)
