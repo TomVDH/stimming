@@ -87,6 +87,7 @@ const FOIL_OPTS = [
   { value: 'skin', label: 'Skin', dot: 'radial-gradient(circle at 30% 25%, oklch(0.9 0.045 75) 0 10%, transparent 40%), radial-gradient(circle at 60% 60%, oklch(0.74 0.09 30 / 0.5) 0 20%, transparent 50%), oklch(0.8 0.05 72)' },
   { value: 'eye', label: 'Eyeball', dot: 'radial-gradient(circle at 50% 50%, oklch(0.1 0 0) 0 12%, oklch(0.62 0.1 150) 14% 26%, oklch(0.2 0.03 150) 28% 31%, transparent 33%), radial-gradient(circle at 50% 50%, transparent 60%, oklch(0.6 0.18 25 / 0.6)), oklch(0.95 0.015 90)' },
   { value: 'slime', label: 'Slime', dot: 'radial-gradient(circle at 32% 28%, oklch(0.97 0.08 130) 0 6%, transparent 12%), radial-gradient(circle at 70% 60%, oklch(0.9 0.12 130 / 0.7) 0 8%, transparent 12%), radial-gradient(circle at 50% 50%, oklch(0.8 0.24 132), oklch(0.62 0.22 135) 65%, oklch(0.42 0.14 140))' },
+  { value: 'scales', label: 'Scales', dot: 'radial-gradient(circle at 50% 0, oklch(0.5 0.1 150) 0 38%, oklch(0.15 0.04 140) 42%, transparent 46%) 0 0 / 10px 10px, radial-gradient(circle at 50% 0, oklch(0.55 0.1 300) 0 38%, oklch(0.15 0.04 140) 42%, transparent 46%) 5px 5px / 10px 10px, oklch(0.25 0.05 140)' },
 ];
 // Each tray tile shows an Ø balloon in its material, drawn on first open.
 for (const o of FOIL_OPTS) {
@@ -226,6 +227,11 @@ const FOILS = {
     bg: [[0.14, 0.04, 195], [0.07, 0.03, 190], [0.2, 0.06, 175]],
     // Green strips tint every wet highlight toxic.
     room: { sky: [[0.4, 0.1, 150], [0.3, 0.08, 160], [0.12, 0.04, 190]], strips: [[0.9, 0.2, 140], [0.85, 0.16, 125]], bulbC: 0 } },
+  // Scales are dark olive reptile plates in offset rows, with a green to violet sheen.
+  scales: { col: [0.42, 0.1, 128], rough: 0.35, metal: 0, envI: 1.2, pleat: 0.03, seam: false, scales: true, irid: 1, coat: 0.5, coatRough: 0.15, glow: [0.6, 0.12, 150], pitch: 1,
+    bg: [[0.14, 0.05, 155], [0.06, 0.03, 150], [0.2, 0.07, 140]],
+    // Bright bands in a green gloom let the film colours flash.
+    room: { sky: [[0.5, 0.1, 150], [0.35, 0.08, 150], [0.12, 0.04, 140]], strips: [[0.95, 0.12, 110], [0.9, 0.1, 300]], bulbC: 0.3 } },
 };
 
 /* ---------- sound: synthesised, started by the first gesture ---------- */
@@ -1113,6 +1119,9 @@ float eGlint = 0.0;
 #endif
 #ifdef SLIME
 float sRing = 0.0, sSpot = 0.0, sDrip = 0.0;
+#endif
+#ifdef SCALES
+float sclRim = 0.0, sclHue = 0.0;
 #endif`;
 const FOIL_FN = `
 {
@@ -1348,6 +1357,39 @@ const FOIL_FN = `
   sc = mix(sc, sc * vec3(0.2, 0.5, 0.3), drip * 0.85);
   diffuseColor.rgb = sc;
 }
+#endif
+#ifdef SCALES
+{
+  // Rows sit half a scale apart in height; the highest plate that covers a point wins.
+  float sw = 14.0;
+  vec2 q = vObj.xy * sw;
+  q.x += sin(uTime * uMotion * 0.8 + vObj.y * 6.0) * 0.01 * sw;
+  float sfade = 1.0 - smoothstep(0.25, 0.6, max(fwidth(q.x), fwidth(q.y)));
+  float i0 = floor(q.y * 2.0);
+  vec2 sd = vec2(0.0);
+  vec2 sid = vec2(0.0);
+  float shit = 0.0;
+  for (int k = 2; k >= -1; k--) {
+    if (shit > 0.5) break;
+    float ri = i0 + float(k), off = 0.5 * mod(ri, 2.0);
+    vec2 cc = vec2(floor(q.x - off + 0.5) + off, ri * 0.5);
+    vec2 dd = q - cc;
+    if (length(dd) < 0.5) { shit = 1.0; sd = dd; sid = cc; }
+  }
+  float se = 0.5 - length(sd);
+  float sh = fHash(sid + 3.1);
+  // Each plate domes up and shades under the plate above it.
+  normal = normalize(normal + vec3(sd * 1.1, 0.0) * sfade * shit);
+  float ao = mix(1.0, 0.45, smoothstep(-0.1, 0.4, sd.y));
+  float gap = mix(0.3, 1.0, smoothstep(0.0, 0.1, se));
+  // Plates lighten toward their free edge.
+  float lit = smoothstep(0.35, -0.4, sd.y);
+  vec3 scc = diffuseColor.rgb * (0.8 + 0.4 * sh) * ao * gap * mix(0.75, 1.35, lit);
+  scc = mix(diffuseColor.rgb * 0.5, scc, sfade);
+  diffuseColor.rgb = scc;
+  sclRim = lit * gap * sfade;
+  sclHue = sh;
+}
 #endif`;
 // The creepy materials each carry one flag that sets one define.
 const CREEP = ['skin', 'eye', 'slime', 'scales', 'bruise'];
@@ -1415,8 +1457,16 @@ function foilCompile(shader) {
 #ifdef EYE
   totalEmissiveRadiance += vec3(1.0, 0.97, 0.92) * eGlint * 2.5;
 #endif
+#ifdef SCALES
+{
+  // The film shifts from green to violet as the plate turns from the eye.
+  float sf = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  vec3 film = mix(vec3(0.08, 0.8, 0.3), vec3(0.55, 0.2, 0.95), smoothstep(0.3, 0.95, 1.0 - sf + 0.25 * sclHue));
+  totalEmissiveRadiance += film * (0.012 + 0.09 * sclRim * (1.0 - sf));
+}
+#endif
 #ifdef SLIME
-  {
+{
   // A toxic glow rises from the thick middle of the goo.
   float sface = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
   totalEmissiveRadiance += vec3(0.1, 0.55, 0.04) * 0.5 * pow(sface, 1.5) * (1.0 - 0.6 * sDrip);
@@ -1502,6 +1552,12 @@ function foilMat(kind, u) {
     m.iridescence = 1;
     m.iridescenceIOR = 1.5;
     m.iridescenceThicknessRange = [220, 760];
+  }
+  // Thin film gives the scales a green to violet sheen.
+  if (f.irid) {
+    m.iridescence = f.irid;
+    m.iridescenceIOR = 1.4;
+    m.iridescenceThicknessRange = [260, 560];
   }
   m.userData.u = u;
   m.userData.holo = !!f.holo;
