@@ -49,3 +49,7 @@ Reference: real spray lamps (TTS, AOS SFL13, sensory "sideglow" sprays). A dome 
 ## three.js skills (Tom, 2026-12-13: "wield the new /thre-js skills")
 
 Fibre lamp is raw WebGL2, so the skills apply only in part. From `threejs-shaders`: keep the colours linear and encode once, at the end. The final pass already does this with an exp tone curve and gamma 2.2. No renderer change.
+
+## Stopped here (2026-12-13, Tom: "stop all chats")
+
+Committed locally with --no-push. Open: Tom's verdict on the calm ruffle; checks at 1280, 375 x 812, 812 x 375, reduced motion, idle sleep; favicon and static icon (Tom runs those tools).
