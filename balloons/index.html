@@ -82,6 +82,7 @@ const FOIL_OPTS = [
   { value: 'water', label: 'Water', dot: 'radial-gradient(circle at 32% 28%, oklch(1 0 0) 0 8%, transparent 14%), radial-gradient(circle at 50% 55%, oklch(0.88 0.08 210), oklch(0.7 0.11 210) 60%, oklch(0.5 0.1 220))' },
   { value: 'lava', label: 'Lava', dot: 'linear-gradient(115deg, transparent 38%, oklch(0.85 0.17 80) 44%, oklch(0.68 0.22 45) 50%, transparent 58%), linear-gradient(60deg, transparent 55%, oklch(0.7 0.22 40) 62%, transparent 70%), radial-gradient(circle at 40% 35%, oklch(0.32 0.02 40), oklch(0.2 0.015 35) 70%)' },
   { value: 'cord', label: 'Corduroy', dot: 'repeating-linear-gradient(90deg, oklch(0.66 0.12 58) 0 3px, oklch(0.44 0.09 52) 3px 4px)' },
+  { value: 'leather', label: 'Leather', dot: 'radial-gradient(circle at 30% 25%, oklch(0.78 0.09 62) 0 8%, transparent 30%), radial-gradient(circle at 50% 50%, oklch(0.6 0.11 55), oklch(0.4 0.09 50) 75%, oklch(0.28 0.06 45))' },
 ];
 // Each tray tile shows an Ø balloon in its material, drawn on first open.
 for (const o of FOIL_OPTS) {
@@ -196,6 +197,11 @@ const FOILS = {
     bg: [[0.9, 0.025, 85], [0.8, 0.035, 80], [0.96, 0.02, 90]],
     // Soft daylight keeps the nap warm and matt.
     room: { sky: [[0.85, 0.03, 230], [0.75, 0.03, 200], [0.55, 0.04, 80]], strips: [[0.98, 0.01, 90], [0.95, 0.01, 230]], bulbC: 0.2 } },
+  // Leather is burnished tan hide with a pebbled grain and a light wax coat.
+  leather: { col: [0.5, 0.1, 55], rough: 0.5, metal: 0, envI: 1, pleat: 0.6, leather: true, coat: 0.35, coatRough: 0.25, glow: [0.65, 0.11, 55], pitch: 0.8,
+    bg: [[0.19, 0.06, 18], [0.09, 0.04, 15], [0.26, 0.07, 22]],
+    // Warm lamplit shelves give the hide an amber sheen.
+    room: { sky: [[0.5, 0.06, 65], [0.32, 0.07, 50], [0.14, 0.04, 40]], strips: [[0.92, 0.08, 78], [0.82, 0.1, 55]], bulbC: 0.5 } },
 };
 
 /* ---------- sound: synthesised, started by the first gesture ---------- */
@@ -1036,6 +1042,21 @@ vec2 lavaCell(vec2 q) {
   }
   return vec2(d2 - d1, id);
 }
+#endif
+#ifdef LEATHER
+// This returns the nearest-point distance, the crease width and a cell id.
+vec3 hideCell(vec2 q) {
+  vec2 ip = floor(q), fp = fract(q);
+  float d1 = 8.0, d2 = 8.0, id = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 g = vec2(float(i), float(j));
+    vec2 c = ip + g;
+    vec2 h = fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453);
+    float d = length(g + 0.15 + 0.7 * h - fp);
+    if (d < d1) { d2 = d1; d1 = d; id = h.x; } else if (d < d2) { d2 = d; }
+  }
+  return vec3(d1, d2 - d1, id);
+}
 #endif`;
 const FOIL_FN = `
 {
@@ -1130,6 +1151,25 @@ const FOIL_FN = `
   float cfib = 0.93 + 0.14 * fNoise(vObj.xy * vec2(90.0, 90.0));
   diffuseColor.rgb *= cgr * cfib;
 }
+#endif
+#ifdef LEATHER
+{
+  // Pebbles are domed cells; creases and pores sit between them.
+  vec2 lp = vObj.xy * 70.0 + (vec2(fNoise(vObj.xy * 9.0), fNoise(vObj.xy * 9.0 + 5.0)) - 0.5) * 0.9;
+  float lfade = 1.0 - smoothstep(0.35, 0.9, max(fwidth(lp.x), fwidth(lp.y)));
+  vec3 lc = hideCell(lp);
+  float lgx = hideCell(lp + vec2(0.07, 0.0)).x - lc.x, lgy = hideCell(lp + vec2(0.0, 0.07)).x - lc.x;
+  float pore = fNoise(vObj.xy * 230.0);
+  float pfade = 1.0 - smoothstep(0.3, 0.8, fwidth(vObj.x * 230.0));
+  normal = normalize(normal + vec3(vec2(lgx, lgy) / 0.07 * 0.3 * lfade + (pore - 0.5) * 0.25 * pfade, 0.0));
+  float crease = (1.0 - smoothstep(0.0, 0.2, lc.y)) * lfade;
+  float lface = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  // Burnish lightens faces toward the eye and darkens the silhouettes.
+  float burn = mix(0.5, 1.2, pow(lface, 0.7));
+  float lvar = mix(1.0, 0.88 + 0.24 * lc.z, lfade);
+  diffuseColor.rgb *= burn * lvar * (1.0 - 0.55 * crease) * (1.0 - 0.25 * pfade * smoothstep(0.55, 0.3, pore));
+  roughnessFactor = clamp(mix(0.4, 0.65, 0.5 * crease + 0.5 * pore), 0.35, 0.7);
+}
 #endif`;
 function foilCompile(shader) {
   Object.assign(shader.uniforms, this.userData.u);
@@ -1138,7 +1178,7 @@ function foilCompile(shader) {
     .replace('#include <common>', '#include <common>\n' + FOIL_VP)
     .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + FOIL_VN)
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + FOIL_VB);
-  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + (this.userData.glitter ? '#define GLITTER\n' : '') + (this.userData.lit ? '#define GLOW\n' : '') + (this.userData.water ? '#define WATER\n' : '') + (this.userData.noseam ? '#define NOSEAM\n' : '') + (this.userData.sss ? `#define SSS ${this.userData.sss}\n` : '') + (this.userData.lava ? '#define LAVA\n' : '') + (this.userData.cord ? '#define CORD\n' : '') + (this.userData.cloud ? '#define CLOUD\n' + CLOUD_FP : '') + `#define PLEAT ${this.userData.pleat}\n` + shader.fragmentShader
+  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + (this.userData.glitter ? '#define GLITTER\n' : '') + (this.userData.lit ? '#define GLOW\n' : '') + (this.userData.water ? '#define WATER\n' : '') + (this.userData.noseam ? '#define NOSEAM\n' : '') + (this.userData.sss ? `#define SSS ${this.userData.sss}\n` : '') + (this.userData.lava ? '#define LAVA\n' : '') + (this.userData.cord ? '#define CORD\n' : '') + (this.userData.leather ? '#define LEATHER\n' : '') + (this.userData.cloud ? '#define CLOUD\n' + CLOUD_FP : '') + `#define PLEAT ${this.userData.pleat}\n` + shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + FOIL_FP)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FOIL_FN)
     .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + CLOUD_FN)
@@ -1266,6 +1306,7 @@ function foilMat(kind, u) {
   m.userData.water = !!f.water;
   m.userData.lava = !!f.lava;
   m.userData.cord = !!f.cord;
+  m.userData.leather = !!f.leather;
   // Light passes into clear and rubber skins and tints on the way.
   if (f.trans) {
     m.transmission = f.trans;
@@ -1285,7 +1326,7 @@ function foilMat(kind, u) {
   if (f.cloud) m.transparent = true;
   m.userData.pleat = (f.pleat ?? 1).toFixed(3);
   m.onBeforeCompile = foilCompile;
-  m.customProgramCacheKey = () => `balloon-${f.holo ? 'holo' : f.glitter ? 'glitter' : f.lit ? 'glow' : f.cloud ? 'cloud' : f.water ? 'water' : f.lava ? 'lava' : f.cord ? 'cord' : 'foil'}-${m.userData.pleat}${m.userData.noseam ? '-ns' : ''}${m.userData.sss ? '-s' + m.userData.sss : ''}`;
+  m.customProgramCacheKey = () => `balloon-${f.holo ? 'holo' : f.glitter ? 'glitter' : f.lit ? 'glow' : f.cloud ? 'cloud' : f.water ? 'water' : f.lava ? 'lava' : f.cord ? 'cord' : f.leather ? 'leather' : 'foil'}-${m.userData.pleat}${m.userData.noseam ? '-ns' : ''}${m.userData.sss ? '-s' + m.userData.sss : ''}`;
   return m;
 }
 

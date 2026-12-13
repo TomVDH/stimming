@@ -5,14 +5,14 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-13T23:10:16Z
-updated_at: 2026-12-13T23:15:02Z
+updated_at: 2026-12-13T23:16:25Z
 parent: stimming-5q2k
 ---
 
 Tom (2026-12-13): we'd like corduroy as well as leather and carbon, and of course FORBIDDEN CREEPY MATERIALS.
 
 - [x] Corduroy
-- [ ] Leather
+- [x] Leather
 - [ ] Carbon fibre
 - [ ] Creepy: Skin (pores, fine hairs, faint veins, slow breath)
 - [ ] Creepy: Eyeball (wet sclera, red veins, iris follows the pointer)
