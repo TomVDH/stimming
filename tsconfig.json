@@ -38,6 +38,8 @@
     "shared/oilfire.js",
     "shared/ocean-surface.js",
     "shared/foamfluid.js",
+    "shared/fluid2d.js",
+    "shared/smoke2d.js",
     "shared/spray.js",
     "shared/crestspray.js",
     "shared/foamfield.js",
@@ -52,6 +54,7 @@
     "shared/film-tsl.js",
     "shared/jet.js",
     "shared/backend.js",
+    "shared/figures.js",
     "shared/catalog/*.js"
   ]
 }

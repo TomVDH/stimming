@@ -63,6 +63,8 @@ __pycache__/
 /shared/ocean-sky.js
 /shared/ocean-surface.js
 /shared/foamfluid.js
+/shared/fluid2d.js
+/shared/smoke2d.js
 /shared/spray.js
 /shared/crestspray.js
 /shared/splash.js
@@ -76,6 +78,7 @@ __pycache__/
 /shared/film-tsl.js
 /shared/jet.js
 /shared/backend.js
+/shared/figures.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js

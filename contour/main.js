@@ -45,6 +45,14 @@ let altDown = false;
 let morph = null;
 // The height under the brush last frame, for the sound.
 let underH = null;
+// The brush's reach shows in kilometres for a moment after a change.
+let sizeShow = 0, sizeTimer = 0;
+function showSize() {
+  sizeShow = performance.now();
+  clearTimeout(sizeTimer);
+  sizeTimer = setTimeout(() => { sizeShow = 0; drawInk(); }, 1400);
+  drawInk();
+}
 
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, bar: {
@@ -60,15 +68,16 @@ const ui = initPage({ id: ID, bar: {
   actions: [
     { verb: 'new', key: 'N', onPress: () => newLand() },
   ],
-  slider: { label: 'Brush', min: 0, max: 1, step: 0.01, value: brushV, onInput: v => { brushV = v; store.set('brush', v); drawInk(); } },
+  slider: { label: 'Brush', min: 0, max: 1, step: 0.01, value: brushV, onInput: v => { brushV = v; store.set('brush', v); showSize(); } },
   quality: true,
-  keys: [['hold', 'raise'], ['right-drag', 'dig'], ['S', 'smooth'], ['N', 'new land']],
+  keys: [['hold', 'raise'], ['right-drag', 'dig'], ['[ ]', 'brush size'], ['N', 'new land']],
   help: [
     ['hold', 'Hold to raise a hill; drag to raise a ridge'],
     ['right-drag', 'Dig with the right button or with Alt held; a hollow fills as a lake'],
     ['R', 'Pick the Raise tool'],
     ['D', 'Pick the Dig tool'],
     ['S', 'Pick the Smooth tool'],
+    ['[ ]', 'Make the brush smaller or larger'],
     ['N', 'Press N for a new land'],
   ],
 } });
@@ -238,9 +247,10 @@ function drawInk() {
     ictx.restore();
   }
   // The brush ring shows the hill's reach under a mouse.
-  const show = press.down || (press.hover && press.kind === 'mouse');
+  const sizing = sizeShow > 0;
+  const show = press.down || (press.hover && press.kind === 'mouse') || sizing;
   if (show && started) {
-    const [x, y] = press.down ? [press.x, press.y] : [press.hx, press.hy];
+    const [x, y] = press.down ? [press.x, press.y] : press.hover ? [press.hx, press.hy] : [cssW / 2, cssH / 2];
     const r = sigmaOf(brushV) * 2 * s;
     const mode = press.down ? press.mode : altDown ? 'dig' : tool;
     const dig = mode === 'dig';
@@ -261,6 +271,13 @@ function drawInk() {
       if (!dig) { ictx.moveTo(x, y - 5); ictx.lineTo(x, y + 5); }
     }
     ictx.stroke();
+    // The reach in kilometres stands at the ring's top.
+    if (sizing) {
+      const km = sigmaOf(brushV) * 2 * 0.04;
+      ictx.font = LABEL_FONT;
+      ictx.fillStyle = 'rgb(70 36 14 / 0.85)';
+      ictx.fillText(`${km.toFixed(1)} km`, x, y - r - 9);
+    }
   }
 }
 // Rivers: blue lines from each full lake's outlet, wider downstream.
@@ -498,6 +515,13 @@ function endPress(e) {
 // Alt held turns the brush to dig; the ring shows the change.
 addEventListener('keydown', e => { if (e.key === 'Alt') { altDown = true; e.preventDefault(); drawInk(); } });
 addEventListener('keyup', e => { if (e.key === 'Alt') { altDown = false; drawInk(); } });
+// The bracket keys step the brush by a tenth.
+addEventListener('keydown', e => {
+  if (e.key !== '[' && e.key !== ']') return;
+  if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select')) return;
+  const v = clamp(Math.round((brushV + (e.key === ']' ? 0.1 : -0.1)) * 10) / 10, 0, 1);
+  if (ui.slider?.set) ui.slider.set(v, true); else { brushV = v; store.set('brush', v); showSize(); }
+});
 addEventListener('blur', () => { altDown = false; });
 
 /* ---------- life cycle ---------- */

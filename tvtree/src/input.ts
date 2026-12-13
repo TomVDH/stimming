@@ -1,6 +1,6 @@
 // Load order: channels deal the first lineup before the pointer listens.
 import './screens/channels.ts';
-import { Vector3 } from 'three';
+import { Vector3, type Mesh } from 'three';
 import { clamp, rnd } from './util.ts';
 import { CAT, EYE } from './lib.ts';
 import { panel } from './setup.ts';
@@ -12,6 +12,7 @@ import { changeChannel, powerSet } from './screens/channels.ts';
 import { startWatch } from './screens/watch.ts';
 import { passPicture } from './screens/pass.ts';
 import { lantern, toggleLantern } from './play/lantern.ts';
+import { hoverRemote, pickRemote, pressRemote } from './play/remote.ts';
 import { baseCam, camera, hitV, inv, ndc, ndcOf, plane, ray, view, zoom, zoomOnto, zoomTo } from './view/camera.ts';
 import { raf, wake } from './loop.ts';
 import { party } from './screens/party.ts';
@@ -20,7 +21,7 @@ import { party } from './screens/party.ts';
 // A press on the stage: its pointer, its set and what it has become.
 interface Held {
   id: number; s: TvSet | null; x0: number; y0: number; drag: boolean; long: boolean; t0: number;
-  lantern: boolean; gx: number; gy: number; gk: number; s0: [number, number];
+  lantern: boolean; remote: Mesh | null; gx: number; gy: number; gk: number; s0: [number, number];
   // The grab offset keeps the gripped spot under the hand.
   ox: number; oy: number;
 }
@@ -110,8 +111,10 @@ panel.addEventListener('pointerdown', e => {
   kbd = false;
   showRing();
   try { panel.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
-  const s = pick(e, null, NEAR);
-  held = { id: e.pointerId, s, x0: e.clientX, y0: e.clientY, drag: false, long: false, t0: performance.now(), lantern: false, gx: 0, gy: 0, gk: 1, s0: [0, 0], ox: 0, oy: 0 };
+  // The remote takes the press before any set.
+  toNdc(e);
+  const rb = pickRemote(ray), s = rb ? null : pick(e, null, NEAR);
+  held = { id: e.pointerId, s, x0: e.clientX, y0: e.clientY, drag: false, long: false, t0: performance.now(), lantern: false, remote: rb, gx: 0, gy: 0, gk: 1, s0: [0, 0], ox: 0, oy: 0 };
   if (s) {
     const g = planeHit(e, s.c[2]);
     if (g) { held.ox = s.c[0] - g.x; held.oy = s.c[1] - g.y; }
@@ -119,7 +122,8 @@ panel.addEventListener('pointerdown', e => {
     holdT = window.setTimeout(() => {
       if (held && held.s === s && !held.drag) held.long = true;
     }, HOLD_MS);
-  } else if (lanternHit(e)) held.lantern = true;
+  } else if (rb) hoverRemote(rb);
+  else if (lanternHit(e)) held.lantern = true;
   else {
     const p = planeHit(e, 0) || hitV.set(0, 1.5, 0);
     held.gx = p.x;
@@ -142,16 +146,18 @@ panel.addEventListener('pointermove', e => {
   if (!raf && sets.some(s => s.power && (s.ch === EYE || s.ch === CAT || (s.sync > 0.5 && party.kind === 0)))) wake();
   if (!held) {
     if (e.pointerType === 'mouse') {
-      const h = pick(e, null, NEAR);
-      panel.classList.toggle('grab', !!h);
-      panel.classList.toggle('lamp', !h && lanternHit(e));
+      toNdc(e);
+      const rb = pickRemote(ray), h = rb ? null : pick(e, null, NEAR);
+      hoverRemote(rb);
+      panel.classList.toggle('grab', !!h || !!rb);
+      panel.classList.toggle('lamp', !h && !rb && lanternHit(e));
       if (h !== hover) { hover = h; wake(); }
     }
     return;
   }
   if (e.pointerId !== held.id) return;
   if (!held.drag && Math.hypot(e.clientX - held.x0, e.clientY - held.y0) > DRAG_PX) { held.drag = true; clearTimeout(holdT); }
-  if (!held.drag || held.lantern) return;
+  if (!held.drag || held.lantern || held.remote) return;
   const s = held.s;
   if (s) {
     // The set under a carried set lights, so the drop shows.
@@ -166,7 +172,7 @@ panel.addEventListener('pointermove', e => {
   }
   wake();
 });
-panel.addEventListener('pointerleave', () => { pointerIn = false; hover = null; wake(); });
+panel.addEventListener('pointerleave', () => { pointerIn = false; hover = null; hoverRemote(null); wake(); });
 function lift(e: PointerEvent) {
   if (!held || e.pointerId !== held.id) return;
   clearTimeout(holdT);
@@ -178,6 +184,8 @@ function lift(e: PointerEvent) {
     else if (held.drag && e.type === 'pointerup') { const t = under(s, e.pointerType); if (t) passPicture(s, t); }
     s.drag = null;
     hover = null;
+  } else if (held.remote) {
+    if (!held.drag && e.type === 'pointerup') pressRemote(held.remote);
   } else if (held.lantern) {
     if (!held.drag && e.type === 'pointerup') toggleLantern();
   } else {

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:31Z
-updated_at: 2026-12-13T20:14:44Z
+updated_at: 2026-12-13T20:31:32Z
 parent: stimming-e74b
 ---
 
@@ -19,7 +19,7 @@ Fixes
 - [x] Calmer drag: the tree sways slower and less, intentful (input.ts sway target, physics pull)
 - [x] Zoom: a faint rim light on the hovered set (extends the hover brighten)
 - [x] Zoom: the wheel over a set leans in onto that set (extends zoomTo)
-- [ ] Controls: proposal for a diegetic remote vs a clean standard bar; Tom picks
+- [x] Controls: diegetic remote (Tom picked it), PBR, close to the screen
 
 Fidelity and PBR
 - [ ] Fable pass on tree, shrubs (read as rocks today), lantern and sets: spec first, then one model at a time
