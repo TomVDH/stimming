@@ -9,7 +9,7 @@ import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX } from './terrain.js';
 import { makeLabels, FONT_PX } from './labels.js';
 import { makeRenderer, MAX_LABELS } from './render.js';
 import { makeSound } from './sound.js';
-import { fillLakes } from './fill.js';
+import { fillLakes, STREAM } from './fill.js';
 import { makeWater } from './water.js';
 import { makeSummits } from './summits.js';
 markStage('libs');
@@ -280,34 +280,71 @@ function drawInk() {
     }
   }
 }
-// Rivers: blue lines from each full lake's outlet, wider downstream.
+// Rivers and streams: blue lines, as wide as the water they carry.
+// The flow counts the cells that drain through each point.
+const flowW = (f, min) => Math.max(min, Math.min(3.4, 0.45 + 0.5 * Math.log2(f / STREAM + 1)));
+const wetAt = (cx, cy) => W.levelAt(cx, cy) !== null || (T.at(cx, cy) < 0 && T.wetAt(cx, cy));
 function drawRivers() {
   ictx.lineCap = 'round';
   ictx.lineJoin = 'round';
+  drawPlumes();
   ictx.strokeStyle = 'rgb(30 82 148)';
-  for (const r of W.rivers) {
-    const n = Math.min(r.pts.length, Math.floor(r.g));
-    if (n < 2) continue;
-    // Short runs of the path, each a little wider than the last.
-    const RUN = 12;
-    for (let i = 0; i < n - 1; i += RUN) {
-      const j = Math.min(n - 1, i + RUN);
-      ictx.lineWidth = Math.min(2.4, 0.9 + i / 160);
-      ictx.globalAlpha = 0.9;
-      ictx.beginPath();
-      // A river under water is hidden: the lake or the sea takes it.
-      let pen = false;
-      for (let k = i; k <= j; k++) {
-        const [cx, cy] = r.pts[k];
-        const wet = W.levelAt(cx, cy) !== null || (T.at(cx, cy) < 0 && T.wetAt(cx, cy));
-        if (wet) { pen = false; continue; }
-        const [x, y] = toCss(cx, cy);
-        if (!pen) { ictx.moveTo(x, y); pen = true; } else ictx.lineTo(x, y);
-      }
-      ictx.stroke();
-    }
-  }
+  for (const t of W.streams) drawRun(t, 0.45, 0.8);
+  for (const r of W.rivers) drawRun(r, 0.9, 0.9);
   ictx.globalAlpha = 1;
+}
+function drawRun(r, min, alpha) {
+  const n = Math.min(r.pts.length, Math.floor(r.g));
+  if (n < 2) return;
+  // Short runs of the path, each as wide as its flow.
+  const RUN = 8;
+  ictx.globalAlpha = alpha;
+  for (let i = 0; i < n - 1; i += RUN) {
+    const j = Math.min(n - 1, i + RUN);
+    ictx.lineWidth = r.flow ? flowW(r.flow[i], min) : Math.min(2.4, 0.9 + i / 160);
+    ictx.beginPath();
+    // A river under water is hidden: the lake or the sea takes it.
+    let pen = false;
+    for (let k = i; k <= j; k++) {
+      const [cx, cy] = r.pts[k];
+      if (wetAt(cx, cy)) { pen = false; continue; }
+      const [x, y] = toCss(cx, cy);
+      if (!pen) { ictx.moveTo(x, y); pen = true; } else ictx.lineTo(x, y);
+    }
+    ictx.stroke();
+  }
+}
+// A river that reaches the sea leaves a pale fan of silt off its mouth.
+function drawPlumes() {
+  for (const r of W.rivers.concat(W.streams)) {
+    const n = r.pts.length;
+    if (!r.flow || n < 4 || r.g < n) continue;
+    const [ex, ey] = r.pts[n - 1];
+    if (!(T.at(ex, ey) < 0 && T.wetAt(ex, ey))) continue;
+    // The mouth: the last dry point; the fan points the way the river runs.
+    let m = n - 1;
+    while (m > 0 && wetAt(...r.pts[m])) m--;
+    const [mx, my] = r.pts[m], [px, py] = r.pts[Math.max(0, m - 3)];
+    const f = r.flow[m];
+    if (f < STREAM * 2) continue;
+    const len = Math.min(26, 3 + Math.sqrt(f / STREAM) * 2.6) * s;
+    const ang = Math.atan2(my - py, mx - px);
+    const [x, y] = toCss(mx, my);
+    ictx.save();
+    ictx.translate(x, y);
+    ictx.rotate(ang);
+    ictx.scale(1, 0.62);
+    const g = ictx.createRadialGradient(len * 0.35, 0, 0, len * 0.35, 0, len);
+    g.addColorStop(0, 'rgb(196 214 186 / 0.5)');
+    g.addColorStop(0.5, 'rgb(170 204 196 / 0.22)');
+    g.addColorStop(1, 'rgb(150 196 205 / 0)');
+    ictx.fillStyle = g;
+    ictx.globalAlpha = 1;
+    ictx.beginPath();
+    ictx.arc(len * 0.35, 0, len, 0, Math.PI * 2);
+    ictx.fill();
+    ictx.restore();
+  }
 }
 // The width of a summit mark: the triangle, a gap and the number.
 const markW = m => { ictx.font = LABEL_FONT; return 11 + ictx.measureText(String(Math.round(m.h))).width; };

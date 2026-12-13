@@ -25,10 +25,12 @@ Tom, 2026-11-23: "lets promote this to main", with more interactivity and a bett
 - A fixed rock grain shapes raised land, so a brushed hill is uneven. Digging is even.
 - Smooth moves each cell under the brush toward the mean of its neighbours, so ridges soften and pits level out.
 - The sea starts at the sheet's edges and floods through every cell below zero that it can reach, about 70 cells a second.
-- Lakes: a priority flood from the sheet's edges gives each cell the level where its water spills. Cells under that level form lakes; a lake must be 2.5 m deep and 14 cells wide. It runs in a module worker (`fill.js`), at most ten times a second, about 25 ms a run.
+- Lakes: a priority flood from the sheet's edges gives each cell the level where its water spills. Cells under that level form lakes; a lake must be 2.5 m deep and 14 cells wide. It runs in a module worker (`fill.js`), at most ten times a second, about 60 ms a run with the flow below.
 - A new land fills its small pits with a slight fall and keeps its six largest basins as lakes.
 - A lake fills from its bottom to its brim in 1.5 s to 6 s, by its size. A hollow born under the brush stays dry until the brush leaves it, then the water pours in.
 - A breached lake drains to its new level in about a second, on its old shore.
+- Flow: each cell passes its rain one step down the filled surface (eight ways, steepest fall), in reverse flood order. A cell counts the cells that drain through it.
+- Streams: dry land that drains 260 cells (about 0.4 km2) or more carries a stream, from its head to a junction, a lake, a river, the sea or the edge. A new stream runs in at 160 cells a second; a stream whose head stays put keeps its length.
 - Rivers: a full lake spills from its outlet, the lowest cell on its shore. The river takes the steepest fall of the filled surface to the sea, another lake or the edge, and grows at 110 cells a second. On flat ground it meanders.
 - Summit marks: a peak at least 120 m high that stands 55 m over a ring of 16 cells gets a triangle and its height. At most ten, 120 px apart, highest first. The number follows the peak as it rises.
 - Labels keep their height. When the land moves, a Newton step pulls each label back onto its line. A label stands only where its line runs straight under it, on dry land, clear of summit marks; it fades when it cannot.
@@ -45,7 +47,8 @@ Tom, 2026-11-23: "lets promote this to main", with more interactivity and a bett
 - New sea water shows a pale front that clears in about half a second.
 - A rising lake shows a pale band at its advancing shore and a lighter skin, both gone once it is full.
 - A full lake shows its level in blue italic over its deepest point.
-- Rivers are blue lines, wider downstream, hidden where they run under water.
+- Rivers and streams are blue lines, as wide as their flow (log scale, 0.45 px to 3.4 px), hidden where they run under water. Every path wanders a little; flat runs wander most.
+- Where a river or stream of 520 cells or more meets the sea, a pale fan of silt spreads off its mouth.
 - Summit marks: a dark triangle and the height, with a gap cut in the lines under them.
 - The height grid draws as a cubic B-spline, so the lines stay smooth.
 - The brush ring shows under a mouse: a solid ring and a cross to raise, a dashed ring and a bar to dig, a dotted ring and a dot to smooth.

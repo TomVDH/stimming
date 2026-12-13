@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:27:28Z
-updated_at: 2026-12-13T20:30:25Z
+updated_at: 2026-12-13T20:40:10Z
 parent: stimming-e74b
 ---
 
@@ -15,7 +15,7 @@ Exists already: Brush slider (cursor size), Raise/Dig/Smooth, sea flood, lakes, 
 
 ## Checklist
 - [x] Brush: [ and ] keys, size readout on the ring
-- [ ] Better water: river beds carve, rivers widen with flow, deltas
+- [x] Better water: stream network by flow, rivers widen with flow, silt plumes at mouths (no carving: it would feed back into the fill)
 - [ ] Colourings: Elevation, Bathymetric, Slope, Geology (Settings choice), legend
 - [ ] Zoom: wheel and pinch, 0.6x to 6x about the cursor
 - [ ] Tools tray with a Forbidden group: Lava, Meteor, Drain the oceans
