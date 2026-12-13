@@ -51,10 +51,10 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
 .sr-list { width: var(--list); min-width: 0; padding-bottom: clamp(40px, 8vh, 96px); }
 .sr-list .sr-hd { --ib: clamp(64px, 6.4vw, 104px); }
 /* The TV: the dial's CRT (shared/menu/crt.js) with no round mask. */
-/* It lies behind the whole page, full at the bottom right. */
-/* It fades out on a slant toward the top left, under the list. */
+/* It lies behind the whole page as a soft blob toward the bottom right. */
+/* Two round lobes make the blob; it fades out before the list. */
 /* It sits under the page head (z 6) and the list (z 7). */
-.sr-tv { --fade: linear-gradient(to bottom right, transparent 42%, #000 82%);
+.sr-tv { --fade: radial-gradient(46% 58% at 70% 62%, #000 30%, transparent 100%), radial-gradient(34% 40% at 84% 80%, #000 20%, transparent 100%);
   position: fixed; inset: 0; z-index: 5; padding: 0 !important; overflow: hidden; pointer-events: none;
   -webkit-mask: var(--fade); mask: var(--fade); }
 .sr-crt { position: absolute; display: block; pointer-events: none; }
@@ -83,21 +83,21 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
 .rubric .note { flex-basis: 100%; white-space: normal; font: 400 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
 .elsewhere { margin: clamp(18px, 2.4vw, 26px) 0 0; font: 400 13px/1.4 var(--sans); color: var(--muted); }
 
-/* The rows: the menu icon, then the name; the icon is live under the pointer. */
-.row { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+/* The tiles: the menu series sheet's cards (.sm-card), in a grid in the left column. */
+.row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: clamp(14px, 2.4vh, 26px) clamp(8px, 1.2vw, 16px); }
 .row > li { min-width: 0; position: relative; }
-.row .toy { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; padding: 4px 0; color: oklch(0.95 0.008 275 / 0.86); text-decoration: none; transition: transform 140ms var(--ease, ease); }
-.row .toy:active { transform: scale(0.98); }
+.row .toy { display: grid; justify-items: center; gap: 8px; color: oklch(0.95 0.008 275 / 0.86); text-decoration: none; text-align: center; transition: transform 140ms var(--ease, ease); }
+.row .toy:active { transform: scale(0.96); }
 .row .toy:focus-visible { outline: none; }
 .row .toy:focus-visible .name { box-shadow: inset 0 -3px 0 var(--focus); }
-.obj { position: relative; width: 64px; aspect-ratio: 1; display: grid; place-items: center; }
+.obj { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-items: center; }
 /* The icon grows on hover with the card's overshoot. */
 .obj .ic { width: 100%; height: 100%; display: grid; place-items: center; transition: scale 0.34s cubic-bezier(0.3, 1.5, 0.5, 1); }
-.obj svg { width: 86%; height: 86%; overflow: visible; }
-.obj .still { width: 78%; height: 78%; object-fit: cover; border-radius: 10px; }
+.obj svg { width: 82%; height: 82%; overflow: visible; }
+.obj .still { width: 70%; height: 70%; object-fit: cover; border-radius: 14px; }
 /* The deal flash: a white box that lands before the icon. */
 .obj .flash { position: absolute; inset: 9%; z-index: 2; background: #fff; opacity: 0; pointer-events: none; }
-.name { position: relative; isolation: isolate; justify-self: start; max-width: 100%; padding: 4px 9px; font: 700 clamp(12px, 1vw, 14px)/1.22 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; overflow-wrap: anywhere; }
+.name { position: relative; isolation: isolate; max-width: 100%; padding: 4px 8px; font: 700 clamp(11px, 0.9vw, 12px)/1.22 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; overflow-wrap: anywhere; }
 /* The name fills white in three frames, as a card name does. */
 .name::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
 @media (hover: hover) and (pointer: fine) {
@@ -106,7 +106,7 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
   .row .toy:hover .name::before { clip-path: inset(0 0); }
 }
 /* Marks: a Lab toy, and a toy that waits for Tom's call. */
-.mark-t { position: absolute; top: 50%; right: 0; translate: 0 -50%; height: 20px; display: inline-flex; align-items: center; padding: 0 6px; font: 800 10px/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); box-shadow: inset 0 0 0 1px currentColor; pointer-events: none; }
+.mark-t { position: absolute; top: 0; right: 0; height: 18px; display: inline-flex; align-items: center; padding: 0 5px; font: 800 9px/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); box-shadow: inset 0 0 0 1px currentColor; pointer-events: none; }
 .mark-t.call { color: var(--c); }
 
 /* A line waiting to enter is cut away; it enters as a white bar. */
