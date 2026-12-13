@@ -77,7 +77,6 @@ const FINISHES = [
   { value: 'gold', label: 'Gold', metal: [0.85, 0.6, 0.2], tint: 0.18, rough: 0.2, coat: 0.15 },
   { value: 'black', label: 'Black chrome', metal: [0.035, 0.035, 0.035], tint: 0.18, rough: 0.08, coat: 1 },
 ];
-const SHAPES = [{ value: 'sphere', label: 'Sphere' }, { value: 'cube', label: 'Cube' }, { value: 'cylinder', label: 'Cylinder' }];
 // Bigger balls are fewer, pull harder and sound lower.
 const SIZES = [
   { value: 'small', label: 'Small', n: 48, pull: 1, pitch: 1 },
@@ -87,7 +86,7 @@ const SIZES = [
 const FINISH_KEY = 'stimming.magnet.finish';
 const stored = () => { try { return localStorage.getItem(FINISH_KEY); } catch (err) { return null; } };
 const indexOf = (list, v) => Math.max(0, list.findIndex(o => o.value === v));
-let pairI = Math.floor(Math.random() * PAIRS.length), finishI = indexOf(FINISHES, stored()), shapeI = 0, sizeI = 0;
+let pairI = Math.floor(Math.random() * PAIRS.length), finishI = indexOf(FINISHES, stored()), sizeI = 0;
 // Ring, Hexagon and Shuffle are one-shot verbs; Field lines sits in Settings.
 const ui = initPage({ id: 'magnet', bar: {
   choice: {
@@ -105,7 +104,6 @@ const ui = initPage({ id: 'magnet', bar: {
   ],
   settings: [
     { type: 'toggle', id: 'field', label: 'Field lines', value: true, persist: true, onToggle: v => setField(v) },
-    { type: 'choice', id: 'shape', label: 'Shape', value: 'sphere', options: SHAPES, display: 'segments', persist: true, onPick: v => setShape(v) },
     { type: 'choice', id: 'size', label: 'Size', value: 'small', options: SIZES.map(z => ({ value: z.value, label: z.label })), display: 'segments', persist: true, onPick: v => setSize(v) },
   ],
   reset: () => restart(),
@@ -116,7 +114,6 @@ const ui = initPage({ id: 'magnet', bar: {
     ['double-click', 'Flip a ball'], ['double-click', 'Blast the balls apart'], ['F', 'Show and hide the field lines'],
     ['R', 'Form a ring'], ['H', 'Form a hex sheet'], ['S', 'Shuffle the balls and their colours'], ['← → ↑ ↓', 'Push the nearest cluster']],
 } });
-shapeI = indexOf(SHAPES, ui.setting('shape')?.value);
 sizeI = indexOf(SIZES, ui.setting('size')?.value);
 const panel = document.getElementById('table');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1158,23 +1155,6 @@ function nextPair() {
   pairI = (pairI + 1 + Math.floor(Math.random() * (PAIRS.length - 1))) % PAIRS.length;
   applyLook();
 }
-// Local +x is the dipole axis, so every shape splits along it.
-function ballGeo() {
-  const small = Math.min(innerWidth, innerHeight) < 700;
-  const kind = SHAPES[shapeI].value;
-  // Each shape rests on the table, so its centre sits below ball height.
-  if (kind === 'cube') return new THREE.BoxGeometry(1.5, 1.5, 1.5).translate(0, -0.25, 0);
-  if (kind === 'cylinder') return new THREE.CylinderGeometry(0.9, 0.9, 2, small ? 32 : 48).rotateZ(Math.PI / 2).translate(0, -0.1, 0);
-  return new THREE.SphereGeometry(1, small ? 40 : 64, small ? 28 : 44);
-}
-function setShape(v) {
-  shapeI = indexOf(SHAPES, v);
-  if (!balls) return;
-  const old = balls.geometry;
-  balls.geometry = ballGeo();
-  old.dispose();
-  wake();
-}
 // A size change deals the balls again and keeps the colours.
 function setSize(v) {
   sizeI = indexOf(SIZES, v);
@@ -1587,7 +1567,6 @@ uniform vec3 uNorth, uSouth, uMetal;
 uniform float uTint;
 ${FIELD}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-// A face square to x has no gradient, so the width keeps a floor.
 float poleSide = vLocal.x, poleW = max(fwidth(poleSide), 1e-4);
 vec3 pole = mix(uSouth, uNorth, smoothstep(-poleW, poleW, poleSide));
 diffuseColor.rgb = mix(uMetal, pole, uTint);
@@ -1605,7 +1584,7 @@ diffuseColor.rgb *= 1.0 - 0.92 * groove;`)
 #include <opaque_fragment>`);
   };
   ballMat.customProgramCacheKey = () => 'magnet-ball';
-  balls = new THREE.InstancedMesh(ballGeo(), ballMat, NMAX);
+  balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, small ? 40 : 64, small ? 28 : 44), ballMat, NMAX);
   balls.count = N;
   balls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   balls.frustumCulled = false;
