@@ -3,8 +3,9 @@
 title: 'Toy: Cooling towers'
 status: todo
 type: feature
+priority: normal
 created_at: 2026-12-13T10:25:16Z
-updated_at: 2026-12-13T10:25:16Z
+updated_at: 2026-12-13T20:31:11Z
 ---
 
 Idea 206, size M. Steam plumes at dawn; a slider sets the wind. Reuses smoke.js.
@@ -74,3 +75,7 @@ Next: build the MVP on Tom's word.
 - Depends on `shared/fluid2d.ts` (bean stimming-3h78), still untracked: it needs its worktree, wiring and PR. Not committed here.
 - The toy page uses the rig for now; it returns to five equal towers before review.
 - Next: Tom looks at spike 1, then tune; then toys.json entry, toy doc, fluid2d PR.
+
+## Lab (2026-12-13)
+
+Tom: 'move this toy to lab and keep it there'. The toy stays in the Lab as is, the eight-source rig included. Its steam moved to shared/smoke2d.ts (stimming-yk25, PR 161). The page loads once PR 161 merges.
