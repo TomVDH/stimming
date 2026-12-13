@@ -6282,5 +6282,36 @@
     },
     "tier": null,
     "sub": "Stimmings Lab"
+  },
+  "degauss": {
+    "name": "Degauss",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": "concept",
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.78 0.16 320)",
+    "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "strong",
+      "calm": true,
+      "checked": "2026-12-13 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab"
   }
 }
