@@ -27,6 +27,9 @@ interface Uniforms {
   uTime: { value: number };
   uCloud: { value: THREE.Vector4 };
   uCloudO: { value: THREE.Vector2 };
+  uTear: { value: THREE.Vector4 };
+  uTP: { value: THREE.Vector2[] };
+  uEye: { value: THREE.Vector3 };
   uDome: { value: THREE.Vector3 };
   uDomeC: { value: THREE.Vector3 };
   uMoon: { value: THREE.Vector4 };
@@ -35,7 +38,7 @@ interface StoredLight { pos: Vec; col: number[]; t0: number; k: number; flick: b
 interface LiveLight { pos: Vec; col: number[]; I: number; eye: number; st: number; gh: number; wide?: boolean }
 interface Press { id: number; x: number; y: number; at: number; ndc: THREE.Vector2; charge: number; seed: Vec | null; moved: boolean; step: number; pulse: number }
 interface Fuse { n: AudioBufferSourceNode; bp: BiquadFilterNode; g: GainNode }
-interface Shower { t0: number }
+interface Tear { t0: number; P: [number, number][]; open: number; glow: number; at: Vec }
 interface Bolt { pos: Vec; t0: number; pulses: [number, number][]; end: number }
 interface Show { t0: number; cues: Cue[]; i: number }
 interface Orb { pos: Vec; size: number; color: number[]; k: number }
@@ -132,6 +135,10 @@ const U = {
   // The fade runs from 0 (no deck) to 1, so the deck eases in and out.
   uCloud: { value: new THREE.Vector4(260, 300, 0.52, 0) },
   uCloudO: { value: new THREE.Vector2() },
+  // The torn sky: opening, rim glow, eye, age; then the seam and the eye.
+  uTear: { value: new THREE.Vector4() },
+  uTP: { value: Array.from({ length: 8 }, () => new THREE.Vector2()) },
+  uEye: { value: new THREE.Vector3() },
   // A city's light dome: azimuth, width, strength; then its colour.
   uDome: { value: new THREE.Vector3(0, 1, 0) },
   uDomeC: { value: new THREE.Vector3(1, 0.62, 0.42) },
@@ -198,6 +205,9 @@ float k2fbm(vec2 p) {
 // Port's cloud ceiling and amber dome are cut here.
 const K2_SKY = /* glsl */`
 uniform vec3 uCool;
+uniform vec4 uTear;
+uniform vec2 uTP[8];
+uniform vec3 uEye;
 uniform vec3 uDome;
 uniform vec3 uDomeC;
 uniform vec4 uMoon;
@@ -220,7 +230,7 @@ vec3 moonSky(vec3 dir) {
   vec3 c = vec3(0.98, 0.97, 1.0) * 1.05 * disc + vec3(0.55, 0.62, 0.8) * (0.025 * exp(-ang / 0.025) + 0.01 * exp(-ang / 0.22));
   return c * uMoon.w;
 }
-// Stars on the sky grid; q is azimuth and height.
+// Stars on the sky grid; q is azimuth and height, as for the seam.
 float k2starsQ(vec2 q) {
   q *= 260.0;
   vec2 i = floor(q), f = fract(q) - 0.5;
@@ -230,13 +240,70 @@ float k2starsQ(vec2 q) {
   vec2 o = vec2(k2hash(i + 7.1), k2hash(i + 3.3)) - 0.5;
   return on * exp(-dot(f - o * 0.6, f - o * 0.6) * 60.0) * (0.02 + 0.05 * k2hash(i + 1.7));
 }
+// Nearest point on the seam: distance, side, place along it, normal.
+float tearAt(vec2 q, out float side, out float along, out vec2 nrm) {
+  float best = 1e9;
+  side = 1.0; along = 0.0; nrm = vec2(0.0, 1.0);
+  for (int i = 0; i < 7; i++) {
+    vec2 a = uTP[i], ab = uTP[i + 1] - a;
+    float t = clamp(dot(q - a, ab) / dot(ab, ab), 0.0, 1.0);
+    vec2 pq = q - a - ab * t;
+    float d = length(pq);
+    if (d < best) {
+      best = d; along = (float(i) + t) / 7.0;
+      nrm = normalize(vec2(-ab.y, ab.x));
+      side = dot(pq, nrm) < 0.0 ? -1.0 : 1.0;
+    }
+  }
+  return best;
+}
+// Behind the seam: a red-black void with slow currents and an eye.
+vec3 tearVoid(vec2 q) {
+  float t = uTear.w * 0.15;
+  float n = k2fbm(q * 30.0 + vec2(t, -t * 0.7));
+  vec3 c = vec3(0.004, 0.0, 0.002) + vec3(0.09, 0.006, 0.012) * pow(n, 3.0);
+  // Strange stars, red and cold, deeper than ours.
+  c += vec3(1.0, 0.25, 0.3) * k2starsQ(q * 1.7 + 3.1) * 4.0;
+  if (uTear.z > 0.001) {
+    vec2 e = (q - uEye.xy) / uEye.z;
+    float r = length(e);
+    // The lids open with uTear.z; outside them the void stays dark.
+    float lid = uTear.z * sqrt(max(1.0 - e.x * e.x, 0.0)) * 0.62;
+    if (abs(e.y) < lid && r < 1.0) {
+      float a = atan(e.y, e.x);
+      float fib = 0.6 + 0.4 * k2noise(vec2(a * 9.0, r * 3.0));
+      vec3 iris = mix(vec3(0.5, 0.05, 0.0), vec3(1.0, 0.55, 0.05), smoothstep(0.85, 0.35, r)) * fib;
+      // A slit pupil, wide at the centre, sharp at the ends.
+      float slit = smoothstep(0.02, 0.0, abs(e.x) - 0.11 * (1.0 - e.y * e.y));
+      iris *= 1.0 - slit;
+      iris += vec3(1.0, 0.9, 0.8) * exp(-dot(e - vec2(-0.25, 0.22), e - vec2(-0.25, 0.22)) * 220.0) * 2.0;
+      c = mix(c, iris * 0.9, smoothstep(lid, lid - 0.05, abs(e.y)) * smoothstep(1.0, 0.94, r));
+    }
+  }
+  return c;
+}
 vec3 k2sky(vec3 dir) {
   float up = max(dir.y, 0.0);
   vec3 col = vec3(0.0016, 0.0021, 0.0045) + uCool * 0.016 * exp(-up * 9.0);
   vec2 q = vec2(atan(dir.x, -dir.z), dir.y);
   col += domeAt(dir);
   float sk = smoothstep(0.03, 0.25, dir.y);
-  col += vec3(0.85, 0.9, 1.0) * k2starsQ(q) * sk;
+  if (uTear.x > 0.0005) {
+    float side, along;
+    vec2 nrm;
+    float d = tearAt(q, side, along, nrm);
+    // Each lip tears on its own ragged line.
+    float rag = k2noise(vec2(along * 70.0, side * 4.0 + 1.0)) * 0.7 + k2noise(vec2(along * 190.0, side * 9.0)) * 0.3;
+    float hw = 0.5 * uTear.x * pow(max(sin(3.14159 * along), 0.0), 0.7) * (0.35 + 1.3 * rag);
+    // The sky slides apart: nearby stars shift away from the seam.
+    float pull = hw * exp(-max(d - hw, 0.0) / 0.12);
+    if (d < hw) col = tearVoid(q);
+    else col += vec3(0.85, 0.9, 1.0) * k2starsQ(q - side * nrm * pull) * sk;
+    // The rim burns white-hot, then orange, then a wide magenta bruise.
+    float e = abs(d - hw);
+    col += (vec3(1.0, 0.8, 0.6) * exp(-e * e / 8e-7) * 1.4 + vec3(1.0, 0.32, 0.08) * exp(-e / 0.0025) * 0.28
+      + vec3(0.5, 0.04, 0.2) * exp(-e / 0.04) * 0.035) * uTear.y * smoothstep(0.0, 0.08, sin(3.14159 * along));
+  } else col += vec3(0.85, 0.9, 1.0) * k2starsQ(q) * sk;
   return col + moonSky(dir) + burstGlow(dir);
 }`;
 /* ---------- end K2 ---------- */
@@ -2477,6 +2544,8 @@ function updateLights() {
     const over = (performance.now() - press.at) / 1000 - 4;
     live.push({ pos: press.seed, col: SEED, I: seedPulse() * (0.02 + 0.1 * press.charge) * (over > 0 ? 0.6 + 0.9 * rnd() * Math.min(1, over / 2) + Math.min(1, over / 2) : 1), eye: 1, st: 0, gh: 0 });
   }
+  // The open seam lights the deck, the bay and the hills in ember red.
+  if (tear && tear.glow > 0.01) live.push({ pos: tear.at, col: TEAR_COL, I: 0.22 * tear.glow, eye: 1, st: 0, gh: 0, wide: true });
   // Heat lightning: a far cloud flickers; wide lights get no orb.
   const bI = boltI();
   if (bI > 0.01 && bolt) live.push({ pos: bolt.pos, col: BOLT_COL, I: bI, eye: 1, st: 0, gh: 0, wide: true });
@@ -2614,12 +2683,13 @@ function fire(pos: Vec, t0: number, type: string, cal: number, style = pick(COME
   addLight(pos, ramp, t0 + T, gain * lightK(cal) * (style === 'dark' ? 1.7 : 1), type === 'strobe' || type === 'crackle');
   smokeBurst(pos, t0 + T, cal, s);
 }
-/* ---------- the meteor shower ---------- */
-// An overcharged shell bursts too hard; meteors pour from it into the bay.
-let shower: Shower | null = null;
+/* ---------- the tear ---------- */
+// An overcharged shell cracks the sky; meteors pour from the seam into the bay.
+const TEAR_COL = linFit(0.66, 0.2, 35);
+let tear: Tear | null = null;
 const dirOf = (u: number, h: number, out: Vec) => { const c = Math.sqrt(Math.max(0, 1 - h * h)); return out.set(c * Math.sin(u), h, -c * Math.cos(u)); };
-// A point on the burst line, 0 at one end and 1 at the other.
-function lineAt(P: [number, number][], a: number) {
+// A point on the seam polyline, 0 at one end and 1 at the other.
+function seamAt(P: [number, number][], a: number) {
   const x = Math.min(6.999, Math.max(0, a * 7)), i = Math.floor(x), t = x - i;
   return [P[i][0] + (P[i + 1][0] - P[i][0]) * t, P[i][1] + (P[i + 1][1] - P[i][1]) * t];
 }
@@ -2627,33 +2697,35 @@ function overcharge(ndc: THREE.Vector2) {
   const pos = burstPoint(ndc, 2);
   fire(pos, simT, 'peony', 2.4, 'glitter');
   const { T } = climb(pos.y - 1, 1.2);
-  startShower(pos, simT + T);
+  startTear(pos, simT + T);
   commitStars(); commitSmoke(); wake();
 }
-function startShower(pos: Vec, t0: number) {
+function startTear(pos: Vec, t0: number) {
   const d = v.copy(pos).sub(camera.position).normalize();
   let u0 = Math.atan2(d.x, -d.z), h0 = d.y;
-  // A long diagonal line through the burst; meteors leave from along it.
+  // A long diagonal crack through the burst, jagged, with still ends.
   const th = (rnd() < 0.5 ? -1 : 1) * (0.35 + rnd() * 0.5), L = 0.8;
   const du = Math.cos(th), dh = Math.sin(th) * 0.8;
   const P: [number, number][] = Array.from({ length: 8 }, (_, i): [number, number] => {
     const s = i / 7 - 0.5, j = i && i < 7 ? (rnd() - 0.5) * 0.05 : 0;
     return [u0 + du * s * L - dh * j, h0 + dh * s * L + du * j];
   });
-  // Keep the whole line above the hills.
+  // Keep the whole seam above the hills.
   const lo = Math.min(...P.map(p => p[1]));
   if (lo < 0.09) P.forEach(p => { p[1] += 0.09 - lo; });
-  const mid = lineAt(P, 0.5);
-  shower = { t0 };
+  P.forEach((p, i) => U.uTP.value[i].set(p[0], p[1]));
+  const mid = seamAt(P, 0.5);
+  U.uEye.value.set(mid[0], mid[1], 0.055);
+  tear = { t0, P, open: 0, glow: 0, at: dirOf(mid[0], mid[1], new THREE.Vector3()).multiplyScalar(2600).add(camera.position) };
   meteors(P, t0);
-  soundShower(dirOf(mid[0], mid[1], new THREE.Vector3()).multiplyScalar(2600).add(camera.position), t0 - simT);
+  soundTear(tear.at, t0 - simT);
 }
 // Twenty-four meteors fall over five seconds; each ends in a splash and steam.
 function meteors(P: [number, number][], t0: number) {
   const p = new THREE.Vector3(), q = new THREE.Vector3(), w = new THREE.Vector3(), dir = new THREE.Vector3();
   for (let m = 0; m < 24; m++) {
     const ts = t0 + 1.0 + 5.5 * Math.pow(m / 23, 1.3) + rnd() * 0.2;
-    const [u, h] = lineAt(P, 0.12 + rnd() * 0.76);
+    const [u, h] = seamAt(P, 0.12 + rnd() * 0.76);
     const H = 650 + rnd() * 450, D = Math.min(6000, (H - camera.position.y) / Math.max(h, 0.06));
     p.copy(camera.position).addScaledVector(dirOf(u, h, dir), D);
     const v0 = new THREE.Vector3((rnd() - 0.5) * 260, -380 - rnd() * 160, 40 + rnd() * 80);
@@ -2678,9 +2750,17 @@ function meteors(P: [number, number][], t0: number) {
     soundImpact(hit, tHit - simT);
   }
 }
-// The shower ends after the last splash.
-function showerTick() {
-  if (shower && simT - shower.t0 > 10.6) shower = null;
+// Open fast, hold while the meteors fall, then heal.
+function tearTick() {
+  if (!tear) return;
+  const a = simT - tear.t0;
+  const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+  tear.open = a < 0 ? 0 : a < 7.5 ? ease(a / 1.2) * (1 + 0.04 * Math.sin(a * 2.3)) : 1 - ease((a - 7.5) / 3);
+  tear.glow = a < 0 ? 0 : tear.open * (1 + 1.5 * Math.exp(-a / 0.35));
+  // The eye opens at 2.5 s, holds, and blinks shut at 5 s.
+  const eye = a < 2.5 ? 0 : a < 3.3 ? ease((a - 2.5) / 0.8) : a < 5 ? 1 - 0.85 * Math.exp(-Math.pow((a - 4.1) / 0.06, 2)) : Math.max(0, 1 - (a - 5) / 0.25);
+  U.uTear.value.set(0.075 * tear.open, tear.glow, eye, a);
+  if (a > 10.6) { tear = null; U.uTear.value.set(0, 0, 0, 0); }
 }
 // The cake take rattles under a barrage, timed to its first bursts.
 function soundCake(pos: Vec) {
@@ -2694,7 +2774,7 @@ function soundCake(pos: Vec) {
   const send = ac.createGain(); send.gain.value = 0.25; g.connect(send).connect(rvb);
   track(t + 6, 'cake', s, send);
 }
-function soundShower(pos: Vec, wait: number) {
+function soundTear(pos: Vec, wait: number) {
   const ac = kit.live();
   if (!ac || !kit.out) return;
   bus(ac);
@@ -2717,7 +2797,7 @@ function soundImpact(pos: Vec, wait: number) {
   pan.connect(kit.out);
   boom(ac, t, pan, dB(-12) * jit(0.2), 900, 1.4);
 }
-/* ---------- end meteor shower ---------- */
+/* ---------- end tear ---------- */
 function launch(ndc: THREE.Vector2, cal: number) {
   const type = opts.shell === 'mix' ? pick(MIX) : opts.shell;
   // Mortars are not exact: the burst lands a little off the tap.
@@ -2867,7 +2947,7 @@ function draw() {
 // QA can shorten the sleep with ?sleep=<ms>.
 const SLEEP = +(new URLSearchParams(location.search).get('sleep') as string) || 60000;
 let raf = 0, lastT = 0, lastDraw = 0, lastInput = performance.now(), pace = reduced() ? 0 : 1;
-const busy = () => !!press || simT < lastDeath || simT < smokeEnd || lights.length > 0 || !!shower || !!bolt || !!show || simT - kickAt < 0.6;
+const busy = () => !!press || simT < lastDeath || simT < smokeEnd || lights.length > 0 || !!tear || !!bolt || !!show || simT - kickAt < 0.6;
 function tick(now: number) {
   raf = 0;
   if (!visible || document.hidden) { lastT = 0; return; }
@@ -2891,7 +2971,7 @@ function tick(now: number) {
       const over = (performance.now() - press.at) / 1000 - 4;
       if (over > 0 && !reduced()) press.seed.add(v.set(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(Math.min(over, 2) * 3));
     }
-    showerTick();
+    tearTick();
     weatherTick(now);
     showTick();
     chargeTick();
@@ -3018,8 +3098,8 @@ stage.addEventListener('pointerup', e => {
   if (!press || e.pointerId !== press.id) return;
   const held = (performance.now() - press.at) / 1000, ndc = press.ndc;
   press = null;
-  // Held past 6 s, the shell bursts too hard and throws meteors.
-  if (held >= 6 && !shower) { chargeEnd(true, 2.5); overcharge(ndc); return; }
+  // Held past 6 s, the shell bursts too hard and tears the sky.
+  if (held >= 6 && !tear) { chargeEnd(true, 2.5); overcharge(ndc); return; }
   // A tap is calibre 1; a hold reaches calibre 2 at 1.5 s.
   const cal = held < 0.26 ? 1 : 1 + Math.min(1, held / 1.5);
   chargeEnd(true, cal);
@@ -3260,7 +3340,7 @@ function devPanel() {
   box.className = 'fxdev';
   box.setAttribute('aria-label', 'Look knobs');
   box.innerHTML = `<header><b>Look</b><output></output><button data-a="close" aria-label="Close">×</button></header>
-    <div class="acts"><button data-q="standard">Standard</button><button data-q="high">High</button><button data-a="fire">Fire</button><button data-a="finale">Showtime</button><button data-a="tear">Meteors</button><button data-a="bolt">Bolt</button><button data-a="copy">Copy</button><button data-a="reset">Reset</button></div>
+    <div class="acts"><button data-q="standard">Standard</button><button data-q="high">High</button><button data-a="fire">Fire</button><button data-a="finale">Showtime</button><button data-a="tear">Tear</button><button data-a="bolt">Bolt</button><button data-a="copy">Copy</button><button data-a="reset">Reset</button></div>
     <h3>Sounds</h3><p class="snd"><output></output></p><div class="acts takes">${Object.keys(SFX_GAIN).map(n => `<button data-take="${n}">${n}</button>`).join('')}</div>
     ${FX_ROWS.map(([name, rows]) => `<h3>${name}</h3>` + rows.map(([k, label, , min, max, step]) =>
       `<label data-k="${k}"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}"><input type="number" min="${min}" max="${max}" step="${step}"></label>`).join('')).join('')}`;
@@ -3298,7 +3378,7 @@ function devPanel() {
     if (a === 'fire') launch(new THREE.Vector2((rnd() - 0.5) * 1.2, horizonNdc + (0.3 + rnd() * 0.55) * (0.92 - horizonNdc)), 1 + rnd() * 0.6);
     if (a === 'finale') showtime();
     if (a === 'bolt') { strike(); wake(); }
-    if (a === 'tear' && !shower) overcharge(new THREE.Vector2((rnd() - 0.5) * 0.6, horizonNdc + 0.6 * (0.92 - horizonNdc)));
+    if (a === 'tear' && !tear) overcharge(new THREE.Vector2((rnd() - 0.5) * 0.6, horizonNdc + 0.6 * (0.92 - horizonNdc)));
     if (a === 'copy') navigator.clipboard?.writeText(JSON.stringify(changed(), null, 2));
     if (a === 'reset') { Object.assign(FX, FX_DEF); applyFX(); resize(); try { localStorage.removeItem('stimming.fireworks.fx'); } catch { /* storage is optional */ } show(); }
   });
