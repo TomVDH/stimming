@@ -6,6 +6,31 @@ import { N, CELL, STEP, INDEX, H_MIN, H_MAX } from './terrain.js';
 
 export const MAX_LABELS = 40;
 
+// Map colourings. The shader reads these lists; the legend reads them too.
+// Colours are gamma sRGB. Change a list here and both follow.
+// Bathymetric: the sea's colour at the centre of each 50 m band.
+export const BATHY_SHALLOW = [0.9, 0.96, 0.99];
+export const BATHY_STOPS = [
+  [25, [0.8, 0.9, 0.96]], [75, [0.62, 0.79, 0.91]], [125, [0.45, 0.67, 0.85]], [225, [0.28, 0.5, 0.74]], [425, [0.12, 0.27, 0.48]],
+];
+export const BATHY_LAND = [0.93, 0.89, 0.78];
+// Slope: pale green, yellow-green, yellow, orange, red, purple. Edges at 5, 15, 25, 35, 45 degrees.
+export const SLOPE_COLS = [[0.78, 0.9, 0.7], [0.66, 0.82, 0.36], [0.97, 0.9, 0.35], [0.96, 0.62, 0.22], [0.84, 0.22, 0.18], [0.52, 0.24, 0.58]];
+// Geology: alluvium, sandstone, limestone, shale, marl, granite.
+export const GEO_COLS = [[0.95, 0.91, 0.68], [0.66, 0.78, 0.6], [0.62, 0.76, 0.86], [0.9, 0.72, 0.74], [0.84, 0.67, 0.36], [0.7, 0.35, 0.28]];
+// The sea colour at a depth in metres, as the shader makes it.
+export function bathyAt(d) {
+  if (d < 10) return BATHY_SHALLOW;
+  const c = (Math.floor(d / 50) + 0.5) * 50, S = BATHY_STOPS;
+  if (c <= S[0][0]) return S[0][1];
+  for (let i = 1; i < S.length; i++) {
+    if (c <= S[i][0]) { const f = (c - S[i - 1][0]) / (S[i][0] - S[i - 1][0]); return S[i][1].map((v, k) => S[i - 1][1][k] + (v - S[i - 1][1][k]) * f); }
+  }
+  return S[S.length - 1][1];
+}
+const v3 = c => `vec3(${c.map(x => x.toFixed(3)).join(', ')})`;
+const arr3 = l => `vec3[${l.length}](${l.map(v3).join(', ')})`;
+
 const SHEET = `#version 300 es
 precision highp float;
 in vec2 vUv;
@@ -16,6 +41,7 @@ uniform float uPx, uDpr, uFrame, uRelief;
 uniform vec4 uLabA[${MAX_LABELS}];
 uniform vec4 uLabB[${MAX_LABELS}];
 uniform int uLabN;
+uniform int uMode;
 const float NN = ${N}.0;
 const float CELLM = ${CELL}.0;
 const float STEPM = ${STEP}.0;
@@ -50,6 +76,52 @@ vec3 tint(float h) {
   vec2 uv = h >= 0.0 ? vec2(h / HMAX, 0.25) : vec2(h / HMIN, 0.75);
   return pow(texture(uLut, vec2(uv.x * 255.0 / 256.0 + 0.5 / 256.0, uv.y)).rgb, vec3(2.2));
 }
+// A value-noise fbm of three octaves, 0 to 1.
+float fbm3(vec2 p) {
+  return (vnoise(p) * 0.5 + vnoise(p * 2.0 + 5.3) * 0.25 + vnoise(p * 4.0 + 11.7) * 0.125) / 0.875;
+}
+// Map colour tables. They match BATHY_*, SLOPE_COLS and GEO_COLS in render.js.
+const vec3 BATHY_C[${BATHY_STOPS.length}] = ${arr3(BATHY_STOPS.map(s => s[1]))};
+const float BATHY_D[${BATHY_STOPS.length}] = float[${BATHY_STOPS.length}](${BATHY_STOPS.map(s => s[0].toFixed(1)).join(', ')});
+const vec3 SLOPE_C[6] = ${arr3(SLOPE_COLS)};
+const vec3 GEO_C[6] = ${arr3(GEO_COLS)};
+vec3 gam(vec3 c) { return pow(c, vec3(2.2)); }
+// Sea colour in bathymetric mode: flat bands, 50 m each.
+vec3 bathyCol(float d) {
+  if (d < 10.0) return gam(${v3(BATHY_SHALLOW)});
+  float c = (floor(d / 50.0) + 0.5) * 50.0;
+  vec3 r = BATHY_C[0];
+  for (int i = 1; i < ${BATHY_STOPS.length}; i++) {
+    r = mix(r, BATHY_C[i], clamp((c - BATHY_D[i - 1]) / (BATHY_D[i] - BATHY_D[i - 1]), 0.0, 1.0));
+  }
+  return gam(r);
+}
+// Land colour before shading, by map mode. g is metres per cell.
+vec3 landColour(float h, vec2 g, vec2 cell) {
+  // Dry ground below zero keeps the lowland tint, a shade darker.
+  if (uMode == 0) return tint(max(h, 0.0)) * (1.0 - 0.18 * smoothstep(0.0, -60.0, h));
+  if (uMode == 1) return gam(${v3(BATHY_LAND)});
+  float sl = length(g) / CELLM;
+  if (uMode == 2) {
+    float a = degrees(atan(sl));
+    vec3 c = SLOPE_C[0];
+    for (int i = 0; i < 5; i++) c = mix(c, SLOPE_C[i + 1], smoothstep(5.0 + 10.0 * float(i) - 0.5, 5.0 + 10.0 * float(i) + 0.5, a));
+    return gam(c);
+  }
+  // Geology: bands of a warped height, cycling through six units.
+  float u = h + 140.0 * fbm3(cell / 90.0 + vec2(17.3, 41.7));
+  float unit = floor(u / 260.0);
+  // Bands cycle the five rocks; alluvium only lies on low flats.
+  vec3 c = GEO_C[1 + int(mod(unit, 5.0))];
+  // Low, flat ground is alluvium.
+  float allu = (1.0 - smoothstep(20.0, 40.0, h)) * (1.0 - smoothstep(0.05, 0.09, sl));
+  c = mix(c, GEO_C[0], allu);
+  // A boundary line about one pixel wide.
+  float w = max(fwidth(u), 1e-3);
+  float bd = abs(fract(u / 260.0 + 0.5) - 0.5) * 260.0;
+  float ln = (1.0 - smoothstep(0.5 * uDpr * w, 1.3 * uDpr * w, bd)) * (1.0 - allu);
+  return gam(mix(c, vec3(0.28, 0.24, 0.2), ln * 0.8));
+}
 // Distance in pixels to the nearest line of a spacing, and the line spacing in pixels.
 float lineA(float h, float spacing, float gpx, float halfW) {
   float d = abs(fract(h / spacing + 0.5) - 0.5) * spacing / max(gpx, 1e-5);
@@ -74,8 +146,7 @@ void main() {
   vec3 L = normalize(vec3(-0.62, -0.78, 0.9));
   float flat_ = L.z;
   float sh = dot(n, L) - flat_;
-  // Dry ground below zero keeps the lowland tint, a shade darker.
-  vec3 land = tint(max(h, 0.0)) * (1.0 - 0.18 * smoothstep(0.0, -60.0, h));
+  vec3 land = landColour(h, g, p);
   // Shade falls cool blue-grey; lit slopes take a warm cream.
   vec3 shadeC = vec3(0.16, 0.19, 0.27);
   float dark = clamp(-sh * 1.25, 0.0, 0.85);
@@ -83,6 +154,9 @@ void main() {
   // High ground takes more contrast, as in Swiss relief.
   float alt = clamp(h / 1400.0, 0.0, 1.0);
   dark *= 0.8 + 0.45 * alt;
+  // Bathymetric and slope maps take half the hill shade.
+  float shk = (uMode == 1 || uMode == 2) ? 0.5 : 1.0;
+  dark *= shk; lit *= shk;
   land = mix(land, land * shadeC * 2.2, dark);
   land += vec3(0.26, 0.21, 0.12) * lit * (0.6 + 0.6 * alt);
   // Paper grain: fibres and a little tooth.
@@ -106,7 +180,9 @@ void main() {
   // Depth under the surface, and CSS pixels out from the shore.
   float depth = mix(-h, dL, isLake);
   float dist = mix(-coastPx, shorePx, isLake) / uDpr;
-  vec3 sea = tint(-max(depth, 0.01));
+  vec3 sea = uMode == 1 ? bathyCol(max(depth, 0.01)) : tint(-max(depth, 0.01));
+  // The slope map greys the sea by half.
+  if (uMode == 2) sea = mix(vec3(dot(sea, vec3(0.2126, 0.7152, 0.0722))), sea, 0.5);
   // A soft swell of light on the water, fixed in place.
   sea *= 0.96 + 0.06 * vnoise(px / uDpr * 0.05 + 3.0);
   float grain = 0.55 + 0.45 * vnoise(px / uDpr * 0.35);
@@ -140,7 +216,7 @@ void main() {
   float idx = lineA(h, INDEXM, gpx, 0.8 * uDpr);
   vec3 brown = vec3(0.34, 0.16, 0.06);
   float onLand = 1.0 - waterA;
-  float la = max(thin * 0.62, idx * 0.9) * onLand * keep;
+  float la = max(thin * 0.62, idx * 0.9) * onLand * keep * (uMode == 1 ? 0.6 : 1.0);
   col = mix(col, brown * (0.75 + 0.25 * fib), la);
 
   /* lines in the water */
@@ -154,7 +230,7 @@ void main() {
   wl = max(wl, (1.0 - smoothstep(0.35, 0.95, abs(dist - 14.5))) * 0.2);
   // The first-order distance holds only near a clear slope.
   wl *= smoothstep(0.0, 0.004, gpx / max(depth, 1.0)) * step(dist, 18.0);
-  float sa = max(depthL * 0.32, wl) * waterA * keep * (1.0 - foam * 0.8);
+  float sa = max(depthL * (uMode == 1 ? 0.64 : 0.32), wl) * waterA * keep * (1.0 - foam * 0.8);
   col = mix(col, blue, sa);
   // The shore: a dark blue line where the water meets the land.
   float seaLine = (1.0 - smoothstep(0.55 * uDpr - 0.6, 0.55 * uDpr + 0.6, abs(coastPx))) * wetA;
@@ -250,7 +326,7 @@ export async function makeRenderer(gl) {
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 256, 2, gl.RGBA, gl.UNSIGNED_BYTE, d);
     },
     // org: the cell at the top-left pixel; px: cells per device pixel.
-    draw({ org, px, dpr, frame, relief, labA, labB, labN }) {
+    draw({ org, px, dpr, frame, relief, labA, labB, labN, mode = 0 }) {
       const p = P.sheet;
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, W, H);
@@ -270,6 +346,7 @@ export async function makeRenderer(gl) {
         gl.uniform4fv(p.u.uLabB, labB, 0, labN * 4);
       }
       gl.uniform1i(p.u.uLabN, labN);
+      gl.uniform1i(p.u.uMode, mode);
       gl.bindVertexArray(vao);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },

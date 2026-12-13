@@ -53,6 +53,12 @@ Tom, 2026-11-23: "lets promote this to main", with more interactivity and a bett
 - The height grid draws as a cubic B-spline, so the lines stay smooth.
 - The brush ring shows under a mouse: a solid ring and a cross to raise, a dashed ring and a bar to dig, a dotted ring and a dot to smooth.
 - After a size change the ring shows for 1.4 s with its reach, 2 sigma, in km over its top.
+- Map colourings: one choice in Settings, or the M key. Hill shade, contours, water-lines and label gaps stay in every one. The colour lists live in `render.js` and feed both the shader and the legend.
+  - Elevation: the hypsometric tints above, the default.
+  - Bathymetric: a nautical chart. Land a flat pale buff under half the hill shade, land contours at 60 percent. The sea in flat 50 m bands, white-blue at 0 to 10 m down to deep blue; depth lines twice as strong.
+  - Slope: the angle from the grid (atan of the fall over 40 m). Pale green under 5 degrees, then yellow-green, yellow, orange, red to purple over 45, edges softened by about a degree, half hill shade. The sea is grey-blue.
+  - Geology: units from the height warped by a 3-octave noise (up to 140 m), a new unit every 260 m, six muted colours in turn. Low flat land is alluvium. Dark boundary lines about 1 px. The sea as in Elevation.
+  - Not Elevation: a legend box stands at the top left (Depth, Slope or Rock).
 
 ## Controls
 
@@ -62,6 +68,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 |---|---|
 | Choice | Raise (R), Dig (D), Smooth (S) |
 | Action | New (N) |
+| Settings | Map: Elevation, Bathymetric, Slope, Geology (a stepper). M steps it. The pick persists |
 | Slider | Brush: the hill's width. `[` and `]` step it by a tenth; the ring shows its reach in km for a moment |
 | Stage | Hold: raise a hill. Drag: a ridge. Right button or Alt: dig. |
 

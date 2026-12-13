@@ -7,7 +7,7 @@ import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
 import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX } from './terrain.js';
 import { makeLabels, FONT_PX } from './labels.js';
-import { makeRenderer, MAX_LABELS } from './render.js';
+import { makeRenderer, MAX_LABELS, SLOPE_COLS, GEO_COLS, bathyAt } from './render.js';
 import { makeSound } from './sound.js';
 import { fillLakes, STREAM } from './fill.js';
 import { makeWater } from './water.js';
@@ -28,6 +28,9 @@ const qa = new URLSearchParams(location.search).has('qa');
 const T = makeTerrain();
 const TOOLS = ['raise', 'dig', 'smooth'];
 let tool = TOOLS.includes(store.get('tool')) ? store.get('tool') : 'raise';
+// The map colouring: Elevation, Bathymetric, Slope or Geology.
+const MAPS = ['elev', 'bathy', 'slope', 'geo'];
+let mapMode = MAPS.includes(store.get('map')) ? store.get('map') : 'elev';
 const savedBrush = Number(store.get('brush'));
 let brushV = store.get('brush') != null && Number.isFinite(savedBrush) ? clamp(savedBrush, 0, 1) : 0.45;
 // The brush's sigma in cells: a narrow knoll to a broad massif.
@@ -69,8 +72,18 @@ const ui = initPage({ id: ID, bar: {
     { verb: 'new', key: 'N', onPress: () => newLand() },
   ],
   slider: { label: 'Brush', min: 0, max: 1, step: 0.01, value: brushV, onInput: v => { brushV = v; store.set('brush', v); showSize(); } },
+  settings: [{
+    type: 'choice', id: 'map', label: 'Map', value: mapMode, display: 'stepper',
+    options: [
+      { value: 'elev', label: 'Elevation' },
+      { value: 'bathy', label: 'Bathymetric' },
+      { value: 'slope', label: 'Slope' },
+      { value: 'geo', label: 'Geology' },
+    ],
+    onPick: v => setMap(v),
+  }],
   quality: true,
-  keys: [['hold', 'raise'], ['right-drag', 'dig'], ['[ ]', 'brush size'], ['N', 'new land']],
+  keys: [['hold', 'raise'], ['right-drag', 'dig'], ['[ ]', 'brush size'], ['M', 'map'], ['N', 'new land']],
   help: [
     ['hold', 'Hold to raise a hill; drag to raise a ridge'],
     ['right-drag', 'Dig with the right button or with Alt held; a hollow fills as a lake'],
@@ -78,9 +91,16 @@ const ui = initPage({ id: ID, bar: {
     ['D', 'Pick the Dig tool'],
     ['S', 'Pick the Smooth tool'],
     ['[ ]', 'Make the brush smaller or larger'],
+    ['M', 'Change the map colouring'],
     ['N', 'Press N for a new land'],
   ],
 } });
+// Sets the map colouring and redraws both layers.
+function setMap(v) {
+  if (!MAPS.includes(v)) return;
+  mapMode = v; store.set('map', v);
+  draw(); drawInk();
+}
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set(['n', 'N']), sleepMs: 1500 });
 const snd = makeSound(kit);
@@ -212,7 +232,7 @@ function draw() {
     labB.set([(w / 2 + 3) * dpr, 6.5 * dpr, m.a, 0], n * 4);
     n++;
   }
-  R.draw({ org: [org[0] + 0.5 / (s * dpr), org[1] + 0.5 / (s * dpr)], px: 1 / (s * dpr), dpr, frame: calm ? 0 : frameNo, relief: 5.5, labA, labB, labN: n });
+  R.draw({ org: [org[0] + 0.5 / (s * dpr), org[1] + 0.5 / (s * dpr)], px: 1 / (s * dpr), dpr, frame: calm ? 0 : frameNo, relief: 5.5, labA, labB, labN: n, mode: MAPS.indexOf(mapMode) });
 }
 // The ink layer: labels in the contour brown, and the brush ring.
 function drawInk() {
@@ -279,6 +299,47 @@ function drawInk() {
       ictx.fillText(`${km.toFixed(1)} km`, x, y - r - 9);
     }
   }
+  // The legend stands over the labels.
+  drawLegend();
+}
+// The legend of a map colouring: swatches from the shader's own colour lists.
+const css = c => `rgb(${c.map(v => Math.round(v * 255)).join(' ')})`;
+const LEGENDS = {
+  bathy: { title: 'Depth', rows: [[5, '0 m'], [55, '50 m'], [105, '100 m'], [205, '200 m'], [405, '400 m']].map(([d, t]) => [css(bathyAt(d)), t]) },
+  slope: { title: 'Slope', rows: ['<5\u00b0', '15\u00b0', '25\u00b0', '35\u00b0', '45\u00b0', '>45\u00b0'].map((t, i) => [css(SLOPE_COLS[i]), t]) },
+  geo: { title: 'Rock', rows: ['Alluvium', 'Sandstone', 'Limestone', 'Shale', 'Marl', 'Granite'].map((t, i) => [css(GEO_COLS[i]), t]) },
+};
+function drawLegend() {
+  const L = LEGENDS[mapMode];
+  if (!L) return;
+  const top = ui.cover?.()?.top || 0;
+  const x = 12, y = 12 + top, pad = 8, row = 16, sw = 14;
+  ictx.save();
+  ictx.font = LABEL_FONT;
+  let tw = ictx.measureText(L.title).width;
+  for (const [, t] of L.rows) tw = Math.max(tw, sw + 6 + ictx.measureText(t).width);
+  const w = tw + pad * 2, h = pad * 2 + row * (L.rows.length + 1) - 2;
+  ictx.globalAlpha = 1;
+  ictx.beginPath();
+  ictx.roundRect(x, y, w, h, 4);
+  ictx.fillStyle = 'rgb(246 240 226 / 0.85)';
+  ictx.fill();
+  ictx.lineWidth = 1;
+  ictx.strokeStyle = 'rgb(96 52 24 / 0.4)';
+  ictx.stroke();
+  ictx.textAlign = 'left';
+  ictx.textBaseline = 'middle';
+  ictx.fillStyle = 'rgb(96 52 24)';
+  ictx.fillText(L.title, x + pad, y + pad + row / 2);
+  L.rows.forEach(([c, t], i) => {
+    const ry = y + pad + row * (i + 1);
+    ictx.fillStyle = c;
+    ictx.fillRect(x + pad, ry + 2, sw, row - 4);
+    ictx.strokeRect(x + pad + 0.5, ry + 2.5, sw - 1, row - 5);
+    ictx.fillStyle = 'rgb(96 52 24)';
+    ictx.fillText(t, x + pad + sw + 6, ry + row / 2 + 0.5);
+  });
+  ictx.restore();
 }
 // Rivers and streams: blue lines, as wide as the water they carry.
 // The flow counts the cells that drain through each point.
@@ -558,6 +619,15 @@ addEventListener('keydown', e => {
   if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select')) return;
   const v = clamp(Math.round((brushV + (e.key === ']' ? 0.1 : -0.1)) * 10) / 10, 0, 1);
   if (ui.slider?.set) ui.slider.set(v, true); else { brushV = v; store.set('brush', v); showSize(); }
+});
+// M steps the map colouring.
+addEventListener('keydown', e => {
+  if (e.key !== 'm' && e.key !== 'M') return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select')) return;
+  const v = MAPS[(MAPS.indexOf(mapMode) + 1) % MAPS.length];
+  const hd = ui.setting?.('map');
+  if (hd?.set) hd.set(v, true); else setMap(v);
 });
 addEventListener('blur', () => { altDown = false; });
 
