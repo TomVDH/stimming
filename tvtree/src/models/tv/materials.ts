@@ -1,6 +1,6 @@
 import { MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, ShaderMaterial, Vector4, type Texture } from 'three';
 import { PAL, SET_COLS, col3, linear } from '../../colour.ts';
-import { addGrain } from '../../shaders/grain.ts';
+import { addGrain, type Rim } from '../../shaders/grain.ts';
 import { SCREEN_FS, SCREEN_VS } from '../../shaders/screen.ts';
 import { TC } from '../../shaders/atlas.ts';
 
@@ -28,16 +28,18 @@ export type SetMats = ReturnType<typeof setMaterials>;
 // Each set takes its own case colour from the set palette.
 export function caseMaterials(i: number) {
   const [cL, cC, hueV] = SET_COLS[i % SET_COLS.length];
+  // Body and bezel share one rim; a hover raises it.
+  const rim: Rim = { uRim: { value: 0 }, uRimC: { value: col3(linear(0.8, 0.05, 215)) } };
   // The case is a lacquer: a crisp clear coat on a softer base.
   const body = addGrain(new MeshPhysicalMaterial({
     // Cases sit darker than the screens, so the pictures lead.
     color: col3(linear(cL * 0.32, cC * 0.7, hueV)), roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.14, envMapIntensity: 0.1,
-  }), 0.08);
+  }), 0.08, rim);
   // The bezel is a deep shade of the body colour, in moulded gloss.
   const bezel = addGrain(new MeshPhysicalMaterial({
     color: col3(linear(cL * 0.5, 0.08, hueV)), roughness: 0.36, clearcoat: 0.4, clearcoatRoughness: 0.2, envMapIntensity: 0.25,
-  }), 0.06);
-  return { body, bezel };
+  }), 0.06, rim);
+  return { body, bezel, rim };
 }
 export type ScreenUniforms = {
   tAtlas: { value: Texture }; uTile: { value: Vector4 };
