@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:31Z
-updated_at: 2026-12-13T12:54:35Z
+updated_at: 2026-12-13T20:05:59Z
 parent: stimming-e74b
 ---
 
@@ -28,7 +28,7 @@ Fidelity
 
 New content
 - [ ] Intercom: German-style announcements (Nächste Station, Wir kommen in X an)
-- [ ] Frietkot silhouettes on open platforms (today: sheds only)
+- [x] Frietkot silhouettes on open platforms: station/people.ts; a town busy, a village less, a halt least, fewer at night
 - [ ] Express: rushes through all stations, keeps going (exists; check against Border Run)
 - [ ] Contact sheet of all recurring geometry (Fable-led pass; order: Claude decides)
 

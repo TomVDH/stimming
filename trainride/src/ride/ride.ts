@@ -22,6 +22,7 @@ import { LIVERIES, oppMesh } from '../trains/sides.ts';
 import { hall, yard } from '../station/hall.ts';
 import { shed } from '../station/shed.ts';
 import { rollStand, under } from '../station/under.ts';
+import { CROWD, people } from '../station/people.ts';
 import { drawSign } from '../station/signs.ts';
 import { W, WIN, camera, scene } from '../cabin/window.ts';
 import { STN, drawPid } from '../cabin/pid.ts';
@@ -232,6 +233,9 @@ function place(dt = 0) {
   // Under ground the hall replaces the canopy, its columns and the masts.
   for (const m of openParts) m.visible = !hb && !halt && !sh && (!ug || m === benches);
   for (const m of haltParts) m.visible = halt;
+  // People wait on open platforms: a town is busy, a village less, a halt least.
+  people.visible = !hb && !sh && !ug;
+  CROWD.value.set(town ? 0.85 : halt ? 0.35 : 0.5, halt ? 1 : 0);
   apron.visible = !hb && !ug;
   clocks[0].visible = !hb && !halt && !sh && !ug;
   clocks[1].visible = halt;
