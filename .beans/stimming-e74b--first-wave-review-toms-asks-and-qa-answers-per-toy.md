@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-12-13T10:07:06Z
-updated_at: 2026-12-13T12:04:01Z
+updated_at: 2026-12-13T12:54:36Z
 ---
 
 Master bean for the 2026-12-13 first-wave toy reviews (99 files in ____reviews).
@@ -52,6 +52,8 @@ Answers (Tom, 2026-12-13):
 3. Express mode: rushes through all stations without stopping, keeps going.
 4. Routes: no further routes.
 5. Contact sheet order: Claude decides.
+
+Bean: stimming-z6v5. Done: calm-mode start, whine near top speed only, stand hum.
 
 ### Fireworks (`fireworks`)
 

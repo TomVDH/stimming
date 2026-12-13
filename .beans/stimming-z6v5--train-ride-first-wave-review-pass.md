@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:31Z
-updated_at: 2026-12-13T12:54:13Z
+updated_at: 2026-12-13T12:54:35Z
 parent: stimming-e74b
 ---
 
@@ -17,7 +17,7 @@ Fixes
 - [x] The train starts on its own under reduced motion (Play calm): it rides at half speed instead of standing still
 - [x] The motor whine only at or near top speed (above 80% of the set speed; needs Tom's ears)
 - [x] Idle hum at stations: sound/idle.mp3 loops as the Stand hum layer below 6 m/s (needs Tom's ears)
-- [ ] Stop sound: the arrival plays on every stop
+- [ ] Stop sound: exists (stop.mp3 squeal, jolt, air); check it plays on every stop
 
 Sound
 - [ ] More variety and ramp in sound
