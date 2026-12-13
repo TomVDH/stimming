@@ -75,6 +75,7 @@ const FOIL_OPTS = [
   { value: 'holo', label: 'Holographic', dot: 'conic-gradient(from 40deg, oklch(0.82 0.15 350), oklch(0.88 0.14 90), oklch(0.86 0.14 165), oklch(0.8 0.13 240), oklch(0.8 0.15 300), oklch(0.82 0.15 350))' },
   { value: 'latex', label: 'Latex', dot: 'radial-gradient(circle at 35% 30%, oklch(0.8 0.12 25), oklch(0.58 0.2 25) 60%, oklch(0.42 0.16 25))' },
   { value: 'chrome', label: 'Chrome', dot: 'linear-gradient(135deg, oklch(0.99 0.003 250), oklch(0.78 0.006 250) 40%, oklch(0.3 0.005 250) 60%, oklch(0.82 0.006 250))' },
+  { value: 'glitter', label: 'Glitter', dot: 'radial-gradient(circle at 20% 25%, oklch(0.95 0.05 350) 0 7%, transparent 9%), radial-gradient(circle at 70% 35%, oklch(0.95 0.05 350) 0 6%, transparent 8%), radial-gradient(circle at 45% 75%, oklch(0.9 0.08 340) 0 7%, transparent 9%), linear-gradient(135deg, oklch(0.8 0.2 350), oklch(0.62 0.24 345) 55%, oklch(0.45 0.18 340))' },
 ];
 // Each tray tile shows an O balloon in its material, drawn on first open.
 for (const o of FOIL_OPTS) {
@@ -156,6 +157,10 @@ const FOILS = {
   chrome: { col: [0.95, 0.005, 250], rough: 0.05, glow: [0.8, 0.02, 250], pitch: 1.08, pleat: 0.35,
     bg: [[0.22, 0.003, 260], [0.1, 0.002, 260], [0.36, 0.004, 260]],
     room: { sky: [[0.55, 0.005, 260], [0.32, 0.004, 260], [0.14, 0.003, 260]], strips: [[0.9, 0.01, 250], [0.9, 0.01, 250]], bulbC: 0.15 } },
+  // Glitter is hot pink foil packed with flakes that each tilt at random.
+  glitter: { col: [0.72, 0.2, 350], rough: 0.18, glow: [0.7, 0.2, 350], pitch: 1.05, metal: 1, pleat: 0.6, glitter: true,
+    bg: [[0.2, 0.06, 275], [0.11, 0.04, 270], [0.3, 0.08, 300]],
+    room: { sky: [[0.5, 0.06, 290], [0.3, 0.05, 300], [0.14, 0.03, 280]], strips: [[0.85, 0.08, 330], [0.85, 0.06, 250]], bulbC: 0.7 } },
 };
 
 /* ---------- sound: synthesised, started by the first gesture ---------- */
@@ -898,6 +903,9 @@ float foilH(vec3 s, vec2 o, float crimp) {
   if (uCrumple > 0.0) h += uCrumple * 0.005 * (pow(fRidge(o * 9.0), 3.0) + 0.6 * pow(fRidge(o * 21.0 + 3.1), 3.0));
   return h;
 }
+#ifdef GLITTER
+float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+#endif
 #ifdef HOLO
 vec3 holoTint(float t) { return 0.5 + 0.5 * cos(6.2831853 * (t + vec3(0.0, 0.33, 0.67))); }
 #endif`;
@@ -921,6 +929,20 @@ const FOIL_FN = `
   float ht = dot(normal, fv) * 1.15 + normal.x * 0.55 - normal.y * 0.4 + (vObj.x + vObj.y) * 0.32;
   diffuseColor.rgb = mix(vec3(1.0), holoTint(ht), 0.7);
 }
+#endif
+#ifdef GLITTER
+{
+  // Each cell holds one flake with its own random tilt.
+  vec2 gp = vObj.xy * 45.0;
+  vec2 gc = floor(gp), gf = fract(gp) - 0.5;
+  // Flakes shrink below a pixel, so the tilt fades out there.
+  float gfade = 1.0 - smoothstep(0.35, 1.0, max(fwidth(gp.x), fwidth(gp.y)));
+  vec2 gt = vec2(gHash(gc), gHash(gc + 17.3)) * 2.0 - 1.0;
+  float gm = (1.0 - smoothstep(0.44, 0.6, length(gf))) * gfade;
+  vec3 gn = normalize(normal + vec3(gt, 0.0) * 0.6 * gm);
+  normal = gn;
+  diffuseColor.rgb *= 1.0 + (gHash(gc + 41.9) * 2.0 - 1.0) * 0.1 * gm;
+}
 #endif`;
 function foilCompile(shader) {
   Object.assign(shader.uniforms, this.userData.u);
@@ -928,7 +950,7 @@ function foilCompile(shader) {
     .replace('#include <common>', '#include <common>\n' + FOIL_VP)
     .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + FOIL_VN)
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + FOIL_VB);
-  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + `#define PLEAT ${this.userData.pleat}\n` + shader.fragmentShader
+  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + (this.userData.glitter ? '#define GLITTER\n' : '') + `#define PLEAT ${this.userData.pleat}\n` + shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + FOIL_FP)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FOIL_FN);
 }
@@ -950,9 +972,10 @@ function foilMat(kind, u) {
   }
   m.userData.u = u;
   m.userData.holo = !!f.holo;
+  m.userData.glitter = !!f.glitter;
   m.userData.pleat = (f.pleat ?? 1).toFixed(3);
   m.onBeforeCompile = foilCompile;
-  m.customProgramCacheKey = () => `balloon-${f.holo ? 'holo' : 'foil'}-${m.userData.pleat}`;
+  m.customProgramCacheKey = () => `balloon-${f.holo ? 'holo' : f.glitter ? 'glitter' : 'foil'}-${m.userData.pleat}`;
   return m;
 }
 

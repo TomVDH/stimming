@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:27:28Z
-updated_at: 2026-12-13T20:59:42Z
+updated_at: 2026-12-13T21:03:53Z
 parent: stimming-e74b
 ---
 
@@ -18,7 +18,7 @@ Tom's first-wave asks for Balloon letters (stimming-e74b, answers 2026-12-13).
 - [x] Material: matte latex
 - [x] Material: chrome
 - [x] Each material reflects its own room
-- [ ] Material: glitter
+- [x] Material: glitter
 - [ ] Material: glow
 - [ ] Material: cloud
 - [ ] Material: water
