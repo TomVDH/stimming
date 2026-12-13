@@ -16,16 +16,56 @@ type Drag = { id: number; x: number; y: number; t: number; last: number; est: nu
 stage('libs');
 // Mirrors 6 and 12 set the sector count; Triangle sets it to 0.
 const MIRRORS: Record<string, number> = { 6: 6, 12: 12, tri: 0 };
+
+/* ---------- chambers and colour sets: the tray's two groups ---------- */
+// House glass as OKLCH: magenta, cyan, safety orange, cobalt.
+// Acid lime is the off-key accent, so it comes up rarely.
+const GEMS: Vec3[] = [[0.6, 0.24, 338], [0.74, 0.14, 205], [0.7, 0.2, 45], [0.5, 0.21, 262], [0.9, 0.22, 125]];
+// Index 4 of each set is the rare accent.
+const SETS: Record<string, { label: string; gems: Vec3[] }> = {
+  'p:house': { label: 'House', gems: GEMS },
+  'p:sunset': { label: 'Sunset', gems: [[0.62, 0.21, 25], [0.76, 0.16, 70], [0.6, 0.22, 355], [0.45, 0.17, 300], [0.92, 0.16, 100]] },
+  'p:ocean': { label: 'Ocean', gems: [[0.7, 0.12, 195], [0.55, 0.16, 250], [0.4, 0.14, 270], [0.82, 0.12, 165], [0.74, 0.17, 35]] },
+  'p:moss': { label: 'Moss', gems: [[0.62, 0.17, 140], [0.68, 0.14, 115], [0.42, 0.1, 160], [0.62, 0.13, 70], [0.92, 0.19, 110]] },
+  'p:candy': { label: 'Candy', gems: [[0.76, 0.16, 350], [0.84, 0.11, 165], [0.9, 0.14, 100], [0.78, 0.1, 235], [0.62, 0.26, 340]] },
+};
+const CHAMBER_LABELS: [string, string][] = [['c:glass', 'Glass'], ['c:flowers', 'Flowers'], ['c:sequins', 'Sequins'], ['c:oil', 'Oil'], ['c:feathers', 'Feathers'], ['c:mica', 'Mica']];
+const KEY_CHAMBER = 'stimming.kaleido.chamber', KEY_COLOURS = 'stimming.kaleido.colours';
+const readPick = (key: string, ok: (v: string) => boolean, dflt: string) => { try { const v = localStorage.getItem(key); return v && ok(v) ? v : dflt; } catch { return dflt; } };
+const savePick = (key: string, v: string) => { try { localStorage.setItem(key, v); } catch { /* storage is optional */ } };
+let chamber = readPick(KEY_CHAMBER, v => CHAMBER_LABELS.some(c => c[0] === v), 'c:glass');
+let colours = readPick(KEY_COLOURS, v => v in SETS, 'p:house');
+// The tray marks one tile, so it marks the last pick.
+let lastPick = chamber;
+const previewCan = new Map<string, HTMLCanvasElement>();
+const trayTile = (value: string, label: string, group: string) => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 96;
+  c.style.cssText = 'width:100%;height:100%;display:block';
+  previewCan.set(value, c);
+  return { value, label, group, preview: c };
+};
+const TRAY = [...CHAMBER_LABELS.map(([v, l]) => trayTile(v, l, 'Chamber')), ...Object.entries(SETS).map(([v, s]) => trayTile(v, s.label, 'Colours'))];
+interface ChamberTray { toggle(): void; sync(): void; }
+const chamberTray = () => { try { return ui.action('chamber')?.tray as ChamberTray | null ?? null; } catch { return null; } };
+// The Turn slider runs from -1 to 1; full is 0.6 radians a second.
+let turnRate = 0;
 const ui = initPage({ id: 'kaleido', bar: {
   choice: { label: 'Mirrors', value: '6',
     options: [{ value: '6', label: '6' }, { value: '12', label: '12' }, { value: 'tri', label: 'Triangle' }],
     onPick: v => { setN(MIRRORS[v]); panel.focus({ preventScroll: true }); } },
-  actions: [{ verb: 'shuffle', key: 'S', onPress: () => pour() }],
+  actions: [
+    { verb: 'shuffle', key: 'S', onPress: () => pour() },
+    { verb: 'chamber', label: 'Chamber', key: 'H', onPress: () => chamberTray()?.toggle(), tray: {
+      ribbon: true, title: 'Chamber', options: TRAY, closeKey: 'H', get: () => lastPick,
+      onOpen: on => { if (on) paintPreviews(); }, onPick: v => pickTray(v) } },
+  ],
+  slider: { label: 'Turn', min: -1, max: 1, step: 0.01, value: 0, onInput: (v: number) => { turnRate = v; wake(); } },
   quality: true,
   keys: [['drag', 'turn the barrel'], ['drag fast', 'spin the barrel'], ['space', 'shake the glass'], ['← → ↑ ↓', 'turn the barrel']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['drag', 'Turn the barrel'], ['drag fast', 'Spin the barrel'], ['click', 'Stop the barrel'], ['move', 'Show the mirrors'],
-    ['← → ↑ ↓', 'Turn the barrel'], ['space', 'Shake the glass'], ['S', 'Shuffle the glass']],
+    ['← → ↑ ↓', 'Turn the barrel'], ['space', 'Shake the glass'], ['S', 'Shuffle the glass'], ['H', 'Pick a chamber or colours']],
 } });
 const panel = document.getElementById('stage')!, canvas = panel.querySelector('canvas')!;
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
@@ -537,9 +577,6 @@ function step() {
 }
 
 /* ---------- the glass: ninety pieces in two depths ---------- */
-// House glass as OKLCH: magenta, cyan, safety orange, cobalt.
-// Acid lime is the off-key accent, so it comes up rarely.
-const GEMS: Vec3[] = [[0.6, 0.24, 338], [0.74, 0.14, 205], [0.7, 0.2, 45], [0.5, 0.21, 262], [0.9, 0.22, 125]];
 // Opaque ink pieces are stencils: light shows only through their cuts.
 const INK = css(0.15, 0.012, 275);
 // Back pieces are broad and paler; front pieces are small and deep.
@@ -552,7 +589,32 @@ const PLAN_SOURCE: PlanRow[] = [
   ['bead', 1, 14, 0.07, 0.1], ['shard', 1, 12, 0.09, 0.13], ['rod', 1, 6, 0.13, 0.19], ['moon', 1, 4, 0.11, 0.14], ['seed', 1, 14, 0.035, 0.045],
   ['plate', 1, 3, 0.1, 0.13],
 ];
-const PLAN: PlanRow[] = PLAN_SOURCE.map(([kind, L, n, lo, hi]) => [kind, L, Math.round(n / (PIECE * PIECE)), lo * PIECE, hi * PIECE]);
+const scalePlan = (src: PlanRow[]): PlanRow[] => src.map(([kind, L, n, lo, hi]) => [kind, L, Math.round(n / (PIECE * PIECE)), lo * PIECE, hi * PIECE]);
+const PLAN = scalePlan(PLAN_SOURCE);
+// Each chamber keeps near 235 bodies, under the 255 the contact keys allow.
+const CHAMBERS: Record<string, PlanRow[]> = {
+  'c:glass': PLAN,
+  'c:flowers': scalePlan([
+    ['flower', 0, 13, 0.12, 0.17], ['petal', 0, 18, 0.09, 0.14], ['leaf', 0, 8, 0.08, 0.11],
+    ['flower', 1, 22, 0.07, 0.1], ['petal', 1, 20, 0.06, 0.1], ['leaf', 1, 14, 0.05, 0.075],
+  ]),
+  'c:sequins': scalePlan([
+    ['sequin', 0, 14, 0.1, 0.15], ['cup', 0, 8, 0.1, 0.14], ['star', 0, 6, 0.11, 0.15],
+    ['sequin', 1, 40, 0.03, 0.09], ['cup', 1, 14, 0.045, 0.07], ['star', 1, 10, 0.05, 0.08],
+  ]),
+  'c:oil': scalePlan([
+    ['bubble', 0, 10, 0.12, 0.2], ['droplet', 0, 16, 0.07, 0.12],
+    ['droplet', 1, 34, 0.05, 0.12], ['droplet', 1, 36, 0.022, 0.045],
+  ]),
+  'c:feathers': scalePlan([
+    ['feather', 0, 30, 0.17, 0.25], ['down', 0, 10, 0.08, 0.12],
+    ['feather', 1, 22, 0.12, 0.18], ['down', 1, 28, 0.04, 0.08],
+  ]),
+  'c:mica': scalePlan([
+    ['flake', 0, 28, 0.12, 0.2], ['flake', 1, 40, 0.07, 0.13], ['flake', 1, 16, 0.04, 0.07],
+  ]),
+};
+const INK_KINDS = new Set(['nut', 'plate']);
 const shuffle = <T>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let cell: HTMLCanvasElement, cx: CanvasRenderingContext2D;
 const tone = (g: Vec3, dL: number, kC = 1) => css(g[0] + dL, g[1] * kC, g[2]);
@@ -739,30 +801,387 @@ function plate(L: number, hl: number) {
   b.shine = () => {};
   return b;
 }
+/* ---------- baked pieces: drawn once into a sprite ---------- */
+// The cell redraws every frame, so fine detail is cheap as a sprite.
+const SPX = 520;
+type Sprite = { c: HTMLCanvasElement; w: number; h: number };
+type Ctx = CanvasRenderingContext2D;
+const tone2 = (g: Vec3, dL: number, kC: number, a: number) => css(g[0] + dL, g[1] * kC, g[2]).replace('rgb(', 'rgba(').replace(')', `,${a})`);
+// A line thinner than one sprite pixel would vanish.
+const hair = (w: number) => Math.max(w, 1.3 / SPX);
+const stops = (gr: CanvasGradient, list: number[][], f: (dL: number, kC: number) => string) => list.forEach(([o, dL, kC]) => gr.addColorStop(o, f(dL, kC)));
+function bake(hx: number, hy: number, draw: (c: Ctx) => void): Sprite {
+  const pw = Math.max(2, Math.ceil(2 * hx * SPX)), ph = Math.max(2, Math.ceil(2 * hy * SPX)), c = document.createElement('canvas');
+  c.width = pw; c.height = ph;
+  const k = c.getContext('2d') as Ctx;
+  k.setTransform(SPX, 0, 0, SPX, pw / 2, ph / 2);
+  k.lineJoin = 'round'; k.lineCap = 'round';
+  draw(k);
+  return { c, w: pw / SPX, h: ph / SPX };
+}
+function baked(b: Body, hx: number, hy: number, paint: (c: Ctx) => void, shine: (c: Ctx) => void) {
+  const p = bake(hx, hy, paint), s = bake(hx, hy, shine);
+  b.paint = () => cx.drawImage(p.c, -p.w / 2, -p.h / 2, p.w, p.h);
+  b.shine = () => cx.drawImage(s.c, -s.w / 2, -s.h / 2, s.w, s.h);
+  return b;
+}
+// Grain multiplies inside the clip, so it suits opaque pieces only.
+function grainIn(c: Ctx, path: Path2D, rule: CanvasFillRule = 'nonzero') {
+  if (!GRAIN) return;
+  GRAIN.setTransform(new DOMMatrix().translate(rand(-1, 1), rand(-1, 1)).rotate(rand(0, 360)).scale((0.32 * PIECE) / 96));
+  c.save();
+  c.clip(path, rule);
+  c.globalCompositeOperation = 'multiply';
+  c.fillStyle = GRAIN;
+  c.fillRect(-1, -1, 2, 2);
+  c.restore();
+}
+const circlePath = (r: number, x = 0, y = 0) => { const p = new Path2D(); p.moveTo(x + r, y); p.arc(x, y, r, 0, TAU); return p; };
+const smooth = (n: number, f: (t: number) => Vec2): Vec2[] => Array.from({ length: n }, (_, i) => f((i / n) * TAU));
+
+/* ---------- flowers: pressed petals ---------- */
+const petalPath = (len: number, wid: number) => {
+  const p = new Path2D();
+  p.moveTo(0, 0);
+  p.bezierCurveTo(len * 0.25, -wid * 1.1, len * 0.85, -wid * 0.9, len, 0);
+  p.bezierCurveTo(len * 0.85, wid * 0.9, len * 0.25, wid * 1.1, 0, 0);
+  p.closePath();
+  return p;
+};
+function flower(g: Gem, r: number) {
+  const np = Math.random() < 0.5 ? 5 : 6, len = 0.97 * r, wid = (np === 5 ? 0.4 : 0.34) * r, rot0 = rand(0, TAU), da = TAU / np;
+  const b = makeBody([circ(r)], g.L), pp = petalPath(len, wid), all = new Path2D(), glints = shuffle(Array.from({ length: np }, (_, i) => i)).slice(0, 2);
+  for (let i = 0; i < np; i++) all.addPath(pp, new DOMMatrix().rotate(((rot0 + i * da) * 180) / Math.PI));
+  return baked(b, 1.04 * r, 1.04 * r, c => {
+    for (let i = 0; i < np; i++) {
+      c.save();
+      c.rotate(rot0 + i * da);
+      // A petal is thick and deep near the heart and thin at the tip.
+      const gr = c.createLinearGradient(0, 0, len, 0);
+      stops(gr, [[0, -0.2, 1.1], [0.3, -0.04, 1], [0.75, 0.08, 0.75], [1, 0.16, 0.55]], (dL, kC) => tone2(g, dL, kC, 0.92));
+      c.fillStyle = gr; c.fill(pp);
+      c.strokeStyle = tone2(g, -0.2, 1, 0.55); c.lineWidth = hair(0.014 * r);
+      c.beginPath();
+      c.moveTo(0.12 * len, 0); c.lineTo(0.9 * len, 0);
+      for (const s of [-1, 1]) {
+        c.moveTo(0.28 * len, 0); c.quadraticCurveTo(0.48 * len, s * 0.3 * wid, 0.78 * len, s * 0.55 * wid);
+        c.moveTo(0.18 * len, 0); c.quadraticCurveTo(0.3 * len, s * 0.5 * wid, 0.46 * len, s * 0.85 * wid);
+      }
+      c.stroke();
+      c.strokeStyle = tone2(g, -0.3, 1, 0.7); c.lineWidth = hair(0.045 * r); c.stroke(pp);
+      c.restore();
+    }
+    const hole = 0.24 * r, hg = c.createRadialGradient(0, 0, 0, 0, 0, hole);
+    stops(hg, [[0, -0.38, 1], [0.7, -0.2, 1], [1, -0.1, 1]], (dL, kC) => tone2(g, dL, kC, dL < -0.15 ? 0.95 : 0));
+    c.fillStyle = hg; c.beginPath(); c.arc(0, 0, hole, 0, TAU); c.fill();
+    c.fillStyle = tone2(g, -0.36, 1, 0.85);
+    for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(0.3 * r * Math.cos(i * 0.9 + rot0), 0.3 * r * Math.sin(i * 0.9 + rot0), 0.026 * r, 0, TAU); c.fill(); }
+    grainIn(c, all);
+  }, c => {
+    c.strokeStyle = WHITE(0.42); c.lineWidth = hair(0.05 * r);
+    for (const i of glints) {
+      c.save(); c.rotate(rot0 + i * da);
+      c.beginPath(); c.moveTo(0.4 * len, -0.55 * wid); c.quadraticCurveTo(0.65 * len, -0.72 * wid, 0.88 * len, -0.28 * wid); c.stroke();
+      c.restore();
+    }
+    c.fillStyle = WHITE(0.5); c.beginPath(); c.arc(-0.06 * r, 0.06 * r, 0.05 * r, 0, TAU); c.fill();
+  });
+}
+// A loose petal is thin and rounded; a leaf is pointed.
+function petal(g: Gem, r: number) {
+  const w = 0.5 * r, at = (t: number): Vec2 => [r * Math.cos(t), w * Math.sin(t) * (1 + 0.18 * Math.cos(t))];
+  const b = makeBody([poly(smooth(8, at).flat())], g.L), path = pathOf(smooth(28, at));
+  return baked(b, 1.1 * r, 1.2 * w, c => {
+    const gr = c.createLinearGradient(-r, 0, r, 0);
+    stops(gr, [[0, -0.2, 1.1], [0.4, -0.02, 1], [1, 0.14, 0.6]], (dL, kC) => tone2(g, dL, kC, 0.92));
+    c.fillStyle = gr; c.fill(path);
+    c.strokeStyle = tone2(g, -0.2, 1, 0.55); c.lineWidth = hair(0.03 * r);
+    c.beginPath(); c.moveTo(-0.8 * r, 0); c.lineTo(0.7 * r, 0);
+    for (const s of [-1, 1]) for (const x of [-0.4, 0, 0.35]) { c.moveTo(x * r, 0); c.lineTo((x + 0.32) * r, s * 0.34 * w * (1.2 - Math.abs(x))); }
+    c.stroke();
+    c.strokeStyle = tone2(g, -0.3, 1, 0.7); c.lineWidth = hair(0.05 * r); c.stroke(path);
+    grainIn(c, path);
+  }, c => {
+    c.beginPath(); c.moveTo(-0.3 * r, 0.62 * w); c.quadraticCurveTo(0.2 * r, 0.9 * w, 0.62 * r, 0.5 * w);
+    c.strokeStyle = WHITE(0.4); c.lineWidth = hair(0.06 * r); c.stroke();
+  });
+}
+function leaf(g0: Gem, r: number) {
+  const g = mkGem([0.52 + rand(-0.05, 0.05), 0.1, 142 + rand(-14, 14)], g0.L);
+  const pts: Vec2[] = [[-r, 0], [-0.45 * r, -0.36 * r], [0.2 * r, -0.4 * r], [r, 0], [0.2 * r, 0.4 * r], [-0.45 * r, 0.36 * r]];
+  const b = makeBody([poly(pts.flat())], g.L), path = new Path2D();
+  path.moveTo(-r, 0);
+  path.bezierCurveTo(-0.5 * r, -0.55 * r, 0.35 * r, -0.5 * r, r, 0);
+  path.bezierCurveTo(0.35 * r, 0.5 * r, -0.5 * r, 0.55 * r, -r, 0);
+  return baked(b, 1.05 * r, 0.5 * r, c => {
+    const gr = c.createLinearGradient(0, -0.4 * r, 0, 0.4 * r);
+    stops(gr, [[0, -0.12, 1], [0.5, 0.06, 0.8], [1, -0.14, 1]], (dL, kC) => tone2(g, dL, kC, 0.93));
+    c.fillStyle = gr; c.fill(path);
+    c.strokeStyle = tone2(g, -0.22, 1, 0.6); c.lineWidth = hair(0.035 * r);
+    c.beginPath(); c.moveTo(-0.95 * r, 0); c.lineTo(0.85 * r, 0);
+    for (const s of [-1, 1]) for (const x of [-0.5, -0.1, 0.3]) { c.moveTo(x * r, 0); c.lineTo((x + 0.3) * r, s * 0.3 * r); }
+    c.stroke();
+    c.strokeStyle = tone2(g, -0.3, 1, 0.7); c.lineWidth = hair(0.05 * r); c.stroke(path);
+    grainIn(c, path);
+  }, c => {
+    c.beginPath(); c.moveTo(-0.5 * r, -0.2 * r); c.quadraticCurveTo(0, -0.38 * r, 0.5 * r, -0.2 * r);
+    c.strokeStyle = WHITE(0.35); c.lineWidth = hair(0.05 * r); c.stroke();
+  });
+}
+
+/* ---------- sequins: metal discs, cups and stars ---------- */
+// A thin film turns its hue with the angle, so the disc cycles through a hue span.
+function film(c: Ctx, g: Gem, span: number) {
+  const gr = c.createConicGradient(rand(0, TAU), 0, 0), ph = rand(0, TAU);
+  for (let i = 0; i <= 8; i++) {
+    const o = i / 8, a = o * TAU;
+    gr.addColorStop(o, css(g[0] + 0.1 * Math.cos(2 * a + ph), g[1] * 0.9, g[2] + span * Math.sin(a + ph)));
+  }
+  return gr;
+}
+function sequin(g: Gem, r: number) {
+  const b = makeBody([circ(r)], g.L), path = circlePath(r), hole = 0.2 * r, span = rand(45, 85) * (Math.random() < 0.5 ? 1 : -1);
+  path.addPath(circlePath(hole));
+  return baked(b, 1.03 * r, 1.03 * r, c => {
+    c.fillStyle = film(c, g, span); c.fill(path, 'evenodd');
+    // The dish rim darkens where the edge turns away.
+    const gr = c.createRadialGradient(0, 0, hole, 0, 0, r);
+    stops(gr, [[0, 0, 1], [0.62, 0, 1], [0.9, -0.28, 1], [1, -0.4, 1]], (dL, kC) => tone2(g, dL, kC, dL < -0.1 ? (dL < -0.35 ? 0.8 : 0.45) : 0));
+    c.fillStyle = gr; c.fill(path, 'evenodd');
+    c.strokeStyle = WHITE(0.28); c.lineWidth = hair(0.05 * r); c.beginPath(); c.arc(0, 0, 1.4 * hole, 0, TAU); c.stroke();
+    c.strokeStyle = tone2(g, -0.4, 1, 0.8); c.lineWidth = hair(0.035 * r); c.beginPath(); c.arc(0, 0, hole, 0, TAU); c.stroke();
+    grainIn(c, path, 'evenodd');
+  }, c => {
+    c.beginPath(); c.arc(0, 0, 0.72 * r, 1.9, 3.0);
+    c.strokeStyle = WHITE(0.55); c.lineWidth = hair(0.11 * r); c.stroke();
+    c.fillStyle = WHITE(0.6); c.beginPath(); c.arc(-0.5 * r, 0.5 * r, 0.05 * r, 0, TAU); c.fill();
+  });
+}
+// A cup sequin is concave: its far wall catches the light.
+function cup(g: Gem, r: number) {
+  const b = makeBody([circ(r)], g.L), path = circlePath(r), hole = 0.1 * r, span = rand(25, 55);
+  path.addPath(circlePath(hole));
+  return baked(b, 1.03 * r, 1.03 * r, c => {
+    const gr = c.createRadialGradient(0.28 * r, -0.28 * r, 0, 0.1 * r, -0.1 * r, 1.15 * r);
+    stops(gr, [[0, 0.28, 0.5], [0.45, 0.05, 0.9], [0.8, -0.15, 1], [1, -0.34, 1]], (dL, kC) => tone(g, dL, kC));
+    c.fillStyle = gr; c.fill(path, 'evenodd');
+    c.save(); c.globalAlpha = 0.28; c.fillStyle = film(c, g, span); c.fill(path, 'evenodd'); c.restore();
+    c.strokeStyle = tone2(g, -0.3, 1, 0.5); c.lineWidth = hair(0.04 * r); c.beginPath(); c.arc(0, 0, 0.62 * r, 0, TAU); c.stroke();
+    c.strokeStyle = tone2(g, -0.42, 1, 0.8); c.lineWidth = hair(0.05 * r); c.beginPath(); c.arc(0, 0, 0.97 * r, 0, TAU); c.stroke();
+    grainIn(c, path, 'evenodd');
+  }, c => {
+    c.lineWidth = hair(0.09 * r);
+    c.strokeStyle = WHITE(0.32); c.beginPath(); c.arc(0, 0, 0.84 * r, 1.7, 2.9); c.stroke();
+    c.strokeStyle = WHITE(0.5); c.beginPath(); c.arc(0, 0, 0.5 * r, -1.2, -0.3); c.stroke();
+  });
+}
+// A star body is a pentagon core with five triangular tips.
+function star(g: Gem, r: number) {
+  const ri = 0.45 * r, span = rand(40, 80), out: Vec2[] = [], inn: Vec2[] = [];
+  const a0 = rand(0, TAU);
+  for (let k = 0; k < 5; k++) {
+    const ao = a0 + (k * TAU) / 5, ai = ao - TAU / 10;
+    out.push([r * Math.cos(ao), r * Math.sin(ao)]);
+    inn.push([ri * Math.cos(ai), ri * Math.sin(ai)]);
+  }
+  const parts = [poly(inn.flat())];
+  for (let k = 0; k < 5; k++) parts.push(poly([...inn[k], ...out[k], ...inn[(k + 1) % 5]]));
+  const ring: Vec2[] = [];
+  for (let k = 0; k < 5; k++) ring.push(inn[k], out[k]);
+  const b = makeBody(parts, g.L), path = pathOf(ring);
+  return baked(b, 1.04 * r, 1.04 * r, c => {
+    for (let i = 0; i < 10; i++) {
+      c.fillStyle = css(g[0] + (i % 2 ? 0.12 : -0.1), g[1] * 0.9, g[2] + span * (i / 10 - 0.5));
+      c.fill(pathOf([[0, 0], ring[i], ring[(i + 1) % 10]]));
+    }
+    c.strokeStyle = tone2(g, -0.4, 1, 0.8); c.lineWidth = hair(0.05 * r); c.stroke(path);
+    grainIn(c, path);
+  }, c => {
+    c.strokeStyle = WHITE(0.5); c.lineWidth = hair(0.04 * r);
+    c.beginPath();
+    for (const k of [0, 3]) { c.moveTo(0.12 * out[k][0], 0.12 * out[k][1]); c.lineTo(0.8 * out[k][0], 0.8 * out[k][1]); }
+    c.stroke();
+    const t = out[1];
+    c.beginPath(); c.moveTo(0.7 * t[0] - 0.14 * r, 0.7 * t[1]); c.lineTo(0.7 * t[0] + 0.14 * r, 0.7 * t[1]); c.moveTo(0.7 * t[0], 0.7 * t[1] - 0.14 * r); c.lineTo(0.7 * t[0], 0.7 * t[1] + 0.14 * r); c.stroke();
+  });
+}
+
+/* ---------- oil: droplets and bubbles in water ---------- */
+function droplet(g: Gem, r: number) {
+  const b = makeBody([circ(r)], g.L), path = circlePath(r), twin = Math.random() < 0.4, ox = rand(-0.3, 0.3) * r, oy = rand(-0.3, 0.3) * r;
+  return baked(b, 1.04 * r, 1.04 * r, c => {
+    // A drop is a lens: pale core, deep body, dark rim.
+    const gr = c.createRadialGradient(0, 0, 0, 0, 0, r);
+    stops(gr, [[0, 0.28, 0.45], [0.45, 0.06, 0.85], [0.8, -0.1, 1], [0.93, -0.26, 1], [1, -0.3, 1]], (dL, kC) => tone(g, dL, kC));
+    c.fillStyle = gr; c.fill(path);
+    const lg = c.createRadialGradient(0.12 * r, 0.1 * r, 0, 0.12 * r, 0.1 * r, 0.55 * r);
+    lg.addColorStop(0, css(g[0] + 0.2, g[1] * 0.5, g[2] + 16)); lg.addColorStop(1, 'rgba(255,255,255,0)');
+    c.globalAlpha = 0.55; c.fillStyle = lg; c.fill(path); c.globalAlpha = 1;
+    if (twin) {
+      const tp = circlePath(0.3 * r, ox, oy);
+      c.fillStyle = tone2(g, -0.1, 1, 0.35); c.fill(tp);
+      c.strokeStyle = tone2(g, -0.3, 1, 0.6); c.lineWidth = hair(0.04 * r); c.stroke(tp);
+    }
+    // The fringe is a faint ring of spectrum on the rim.
+    const rb = c.createConicGradient(rand(0, TAU), 0, 0);
+    [0, 60, 120, 180, 240, 300, 360].forEach((h, i) => rb.addColorStop(i / 6, css(0.82, 0.14, h)));
+    c.globalAlpha = 0.5; c.strokeStyle = rb; c.lineWidth = 0.07 * r; c.beginPath(); c.arc(0, 0, 0.95 * r, 0, TAU); c.stroke(); c.globalAlpha = 1;
+    grainIn(c, path);
+  }, c => {
+    c.lineWidth = hair(0.1 * r);
+    c.strokeStyle = WHITE(0.65); c.beginPath(); c.arc(0, 0, 0.84 * r, Math.PI * 0.55, Math.PI * 0.95); c.stroke();
+    c.strokeStyle = WHITE(0.25); c.beginPath(); c.arc(0, 0, 0.84 * r, -Math.PI * 0.45, -Math.PI * 0.05); c.stroke();
+    c.fillStyle = WHITE(0.6); c.beginPath(); c.arc(-0.36 * r, 0.38 * r, 0.07 * r, 0, TAU); c.fill();
+  });
+}
+// A bubble in clear water is nearly all rim and glint.
+function bubble(g: Gem, r: number) {
+  const b = makeBody([circ(r)], g.L), h = g[2];
+  return baked(b, 1.04 * r, 1.04 * r, c => {
+    const gr = c.createRadialGradient(0, 0, 0, 0, 0, r);
+    [[0, 0.99, 0], [0.7, 0.96, 0.025], [0.9, 0.9, 0.05], [0.97, 0.74, 0.07], [1, 0.82, 0.05]].forEach(([o, L, C]) => gr.addColorStop(o, css(L, C, h)));
+    c.fillStyle = gr; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+    const rb = c.createConicGradient(rand(0, TAU), 0, 0);
+    [0, 60, 120, 180, 240, 300, 360].forEach((hh, i) => rb.addColorStop(i / 6, css(0.85, 0.1, hh)));
+    c.globalAlpha = 0.3; c.strokeStyle = rb; c.lineWidth = 0.05 * r; c.beginPath(); c.arc(0, 0, 0.93 * r, 0, TAU); c.stroke(); c.globalAlpha = 1;
+  }, c => {
+    c.lineWidth = hair(0.08 * r);
+    c.strokeStyle = WHITE(0.6); c.beginPath(); c.arc(0, 0, 0.86 * r, Math.PI * 0.55, Math.PI * 0.95); c.stroke();
+    c.strokeStyle = WHITE(0.22); c.beginPath(); c.arc(0, 0, 0.86 * r, -Math.PI * 0.45, -Math.PI * 0.1); c.stroke();
+    c.fillStyle = WHITE(0.5); c.beginPath(); c.ellipse(-0.4 * r, 0.4 * r, 0.22 * r, 0.11 * r, -Math.PI / 4, 0, TAU); c.fill();
+  });
+}
+
+/* ---------- feathers: curved plumes and down ---------- */
+function feather(g: Gem, hl: number) {
+  const ww = rand(0.17, 0.24) * hl, bend = rand(-0.16, 0.16) * hl, N = 28;
+  const cl = (t: number) => bend * (1 - t * t);
+  const wd = (t: number) => ww * Math.max(0, Math.sin((Math.PI * (t + 1)) / 2)) ** 0.55 * (1 - 0.15 * t);
+  const edge = (t: number, s: number): Vec2 => [hl * t, cl(t) + s * wd(t)];
+  // Three convex parts follow the plume's slight curve.
+  const parts: Polygon[] = [];
+  for (let s = 0; s < 3; s++) {
+    const pts: Vec2[] = [];
+    for (let i = 0; i <= 4; i++) { const t = -1 + (2 * (s + i / 4)) / 3; pts.push(edge(t, 1), edge(t, -1)); }
+    parts.push(poly(hull(pts).flat()));
+  }
+  const b = makeBody(parts, g.L), vane = new Path2D();
+  vane.moveTo(...edge(-1, 1));
+  for (let i = 1; i <= N; i++) vane.lineTo(...edge(-1 + (2 * i) / N, 1));
+  for (let i = N; i >= 0; i--) vane.lineTo(...edge(-1 + (2 * i) / N, -1));
+  vane.closePath();
+  const hy = Math.abs(bend) + ww + 0.01;
+  return baked(b, hl * 1.06, hy, c => {
+    // Barbs stay dense near the quill and soften toward the tip.
+    const gr = c.createLinearGradient(-hl, 0, hl, 0);
+    stops(gr, [[0, -0.12, 1], [0.5, 0.02, 0.9], [0.85, 0.14, 0.6], [1, 0.22, 0.4]], (dL, kC) => tone2(g, dL, kC, dL > 0.2 ? 0.35 : dL > 0.1 ? 0.7 : 0.93));
+    c.fillStyle = gr; c.fill(vane);
+    c.strokeStyle = tone2(g, -0.22, 1, 0.42); c.lineWidth = hair(0.0035);
+    c.beginPath();
+    for (let i = 1; i < 34; i++) {
+      const t = -0.88 + (1.8 * i) / 34, t2 = t + 0.1 + rand(-0.02, 0.02);
+      for (const s of [-1, 1]) { c.moveTo(hl * t, cl(t)); c.lineTo(hl * t2, cl(t2) + s * wd(t2) * rand(0.86, 1)); }
+    }
+    c.stroke();
+    c.strokeStyle = tone2(g, -0.3, 1, 0.4); c.lineWidth = hair(0.006); c.stroke(vane);
+    c.strokeStyle = tone2(g, -0.32, 1, 0.95); c.lineWidth = hair(0.011);
+    c.beginPath(); c.moveTo(hl * -1.04, cl(-1));
+    for (let i = 0; i <= N; i++) { const t = -1 + (1.85 * i) / N; c.lineTo(hl * t, cl(t)); }
+    c.stroke();
+  }, c => {
+    c.strokeStyle = WHITE(0.4); c.lineWidth = hair(0.004);
+    c.beginPath();
+    for (let i = 0; i <= N; i++) { const t = -0.9 + (1.7 * i) / N; (i ? c.lineTo : c.moveTo).call(c, hl * t, cl(t) + 0.012); }
+    c.stroke();
+    c.strokeStyle = WHITE(0.22);
+    c.beginPath();
+    for (let i = 2; i < 30; i += 3) { const t = -0.8 + (1.4 * i) / 30; c.moveTo(hl * t, cl(t)); c.lineTo(hl * (t + 0.09), cl(t + 0.09) + 0.9 * wd(t + 0.09)); }
+    c.stroke();
+  });
+}
+function down(g: Gem, r: number) {
+  const b = makeBody([circ(r)], g.L), strands = Array.from({ length: 16 }, (_, i) => ({ a: (i * TAU) / 16 + rand(-0.15, 0.15), l: rand(0.7, 1), k: rand(-0.5, 0.5) }));
+  const reach = (s: { a: number; l: number; k: number }, f: number): Vec2 => [r * s.l * f * Math.cos(s.a + s.k * f), r * s.l * f * Math.sin(s.a + s.k * f)];
+  return baked(b, 1.04 * r, 1.04 * r, c => {
+    const gr = c.createRadialGradient(0, 0, 0, 0, 0, r);
+    stops(gr, [[0, 0.1, 0.7], [0.6, 0.05, 0.8], [1, 0, 1]], (dL, kC) => tone2(g, dL, kC, dL > 0.07 ? 0.55 : dL > 0.02 ? 0.25 : 0));
+    c.fillStyle = gr; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill();
+    c.strokeStyle = tone2(g, -0.15, 1, 0.5); c.lineWidth = hair(0.02 * r);
+    c.beginPath();
+    for (const s of strands) { const m = reach(s, 0.55), e = reach(s, 1); c.moveTo(0, 0); c.quadraticCurveTo(m[0], m[1], e[0], e[1]); }
+    c.stroke();
+  }, c => {
+    c.strokeStyle = WHITE(0.35); c.lineWidth = hair(0.015 * r);
+    c.beginPath();
+    strands.forEach((s, i) => { if (i % 2) return; const m = reach(s, 0.5), e = reach(s, 0.9); c.moveTo(0, 0); c.quadraticCurveTo(m[0], m[1], e[0], e[1]); });
+    c.stroke();
+  });
+}
+
+/* ---------- mica: nearly clear flakes with sheen bands ---------- */
+function flake(g: Gem, r: number) {
+  const m = 6 + Math.floor(Math.random() * 3), ex = rand(0.45, 0.9), phi = rand(0, TAU), raw: Vec2[] = [];
+  for (let i = 0; i < m; i++) {
+    const a = ((i + rand(-0.3, 0.3)) / m) * TAU, k = r * rand(0.7, 1), x = k * Math.cos(a), y = k * Math.sin(a) * ex;
+    raw.push([x * Math.cos(phi) - y * Math.sin(phi), x * Math.sin(phi) + y * Math.cos(phi)]);
+  }
+  const pts = hull(raw), b = makeBody([poly(pts.flat())], g.L), path = pathOf(pts);
+  // Two metal bands and one faint interference band cross each flake.
+  const ang = rand(0, TAU), p1 = rand(0.15, 0.4), p2 = rand(0.55, 0.85), p3 = (p1 + p2) / 2, ih = g[2] + rand(-50, 50);
+  const bands = (c: Ctx, strong: boolean) => {
+    const gr = c.createLinearGradient(-r * Math.cos(ang), -r * Math.sin(ang), r * Math.cos(ang), r * Math.sin(ang));
+    const add = (p: number, w: number, col: string) => { gr.addColorStop(clamp(p - w), 'rgba(0,0,0,0)'); gr.addColorStop(p, col); gr.addColorStop(clamp(p + w), 'rgba(0,0,0,0)'); };
+    add(p1, 0.07, strong ? 'rgba(244,226,176,0.75)' : 'rgba(150,120,60,0.6)');
+    add(p2, 0.09, strong ? 'rgba(230,236,246,0.7)' : 'rgba(120,128,150,0.5)');
+    add(p3, 0.04, css(strong ? 0.86 : 0.72, 0.1, ih).replace('rgb(', 'rgba(').replace(')', ',0.35)'));
+    return gr;
+  };
+  return baked(b, 1.05 * r, 1.05 * r, c => {
+    // Real mica is a smoky tint; stacked flakes darken where they overlap.
+    c.fillStyle = tone2(g, 0.02, 0.75, 0.62); c.fill(path);
+    c.fillStyle = bands(c, false); c.fill(path);
+    c.strokeStyle = tone2(g, -0.22, 0.6, 0.25); c.lineWidth = hair(0.012 * r);
+    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); c.lineTo(pts[Math.floor(m / 2)][0] * 0.6, pts[Math.floor(m / 2)][1] * 0.6); c.stroke();
+    c.strokeStyle = tone2(g, -0.3, 0.8, 0.9); c.lineWidth = hair(0.05 * r); c.stroke(path);
+  }, c => {
+    c.fillStyle = bands(c, true); c.fill(path);
+    c.strokeStyle = WHITE(0.35); c.lineWidth = hair(0.02 * r);
+    c.beginPath(); c.moveTo(pts[0][0] * 0.9, pts[0][1] * 0.9); c.lineTo(pts[1 % pts.length][0] * 0.9, pts[1 % pts.length][1] * 0.9); c.stroke();
+  });
+}
+
+const MAKERS: Record<string, (g: Gem, r: number) => Body> = {
+  bead, seed, rod, moon, shard, flower, petal, leaf, sequin, cup, star, droplet, bubble, feather, down, flake,
+};
+// Back pieces are paler and softer; front pieces are deep.
+function mkGem(base: Vec3, L: number): Gem {
+  const back = L === 0;
+  const g: Gem = Object.assign([base[0] + rand(-0.03, 0.03) + (back ? 0.08 : 0), base[1] * rand(0.92, 1.05) * (back ? 0.8 : 1), base[2] + rand(-6, 6)] satisfies Vec3, {
+    L,
+    rimSoft: '',
+    rimHard: '',
+  });
+  g.rimSoft = tone(g, -0.05);
+  g.rimHard = tone(g, -0.24, 0.95);
+  return g;
+}
 function build(top = false) {
   bodies.length = 0;
-  // One glass piece in nine is lime; the rest share the four main colours.
+  const plan = CHAMBERS[chamber] ?? PLAN, gems = (SETS[colours] ?? SETS['p:house']).gems;
+  // One glass piece in nine is the accent; the rest share the four main colours.
   const bags = [0, 1].map(L => {
-    const n = PLAN.reduce((t, [kind, l, k]) => t + (l === L && kind !== 'nut' && kind !== 'plate' ? k : 0), 0), lime = Math.round(n / 9);
+    const n = plan.reduce((t, [kind, l, k]) => t + (l === L && !INK_KINDS.has(kind) ? k : 0), 0), lime = Math.round(n / 9);
     return shuffle(Array.from({ length: n }, (_, i) => (i < lime ? 4 : i % 4)));
   });
-  for (const [kind, L, n, lo, hi] of PLAN) {
+  for (const [kind, L, n, lo, hi] of plan) {
     for (let i = 0; i < n; i++) {
-      if (kind === 'nut' || kind === 'plate') { bodies.push((kind === 'nut' ? nut : plate)(L, rand(lo, hi))); continue; }
+      // Contact keys allow 255 bodies.
+      if (bodies.length >= 250) break;
+      if (INK_KINDS.has(kind)) { bodies.push((kind === 'nut' ? nut : plate)(L, rand(lo, hi))); continue; }
       const colour = bags[L].pop();
       if (colour === undefined) continue;
-      const base = GEMS[colour];
-      const back = L === 0;
-      const g: Gem = Object.assign([base[0] + rand(-0.03, 0.03) + (back ? 0.08 : 0), base[1] * rand(0.92, 1.05) * (back ? 0.8 : 1), base[2] + rand(-6, 6)] satisfies Vec3, {
-        L,
-        rimSoft: '',
-        rimHard: '',
-      });
-      g.rimSoft = tone(g, -0.05);
-      g.rimHard = tone(g, -0.24, 0.95);
-      const r = rand(lo, hi);
-      const b = kind === 'bead' ? bead(g, r) : kind === 'seed' ? seed(g, r) : kind === 'rod' ? rod(g, r) : kind === 'moon' ? moon(g, r) : shard(g, r);
-      bodies.push(b);
+      const g = mkGem(gems[colour], L), r = rand(lo, hi);
+      bodies.push((MAKERS[kind] ?? shard)(g, r));
     }
   }
   // Pieces start scattered; gravity gathers them into a heap.
@@ -1085,13 +1504,19 @@ const DETENT = TAU / 40;
 function wake() {
   if (!raf && ready && onScreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); }
 }
+// Turn on its own at the slider's rate; reduced motion halves it.
+const autoRate = () => turnRate * 0.6 * (reduce ? 0.5 : 1);
+let autoW = 0;
 function frame(now: number) {
   raf = 0;
   if (!ready) return;
+  // A barrel turning alone needs only 30 frames a second.
+  const calm = turnRate !== 0 && !drag && held.size === 0 && spin === 0 && turnQ === 0 && hov.s === hov.t && mixT >= 1;
+  if (calm && now - last < 30) { raf = requestAnimationFrame(frame); return; }
   const raw = Math.max(0, (now - last) / 1000), dt = Math.min(raw, 1 / 20);
   last = now;
   // Sustained slow frames step the pixel ratio and the cell down one level.
-  if (!lowDpr && ++frames > 30) {
+  if (!lowDpr && !calm && ++frames > 30) {
     slow = raw > 0.026 ? slow + 1 : Math.max(0, slow - 1);
     if (slow > 30) { lowDpr = true; fit(); }
   }
@@ -1110,12 +1535,17 @@ function frame(now: number) {
     }
     turn += spin * dt;
   }
+  // The auto turn eases in and out, and adds to the hand.
+  autoW += (autoRate() - autoW) * (1 - Math.exp(-dt / 0.5));
+  if (turnRate === 0 && Math.abs(autoW) < 2e-3) autoW = 0;
+  const auto = autoW * dt;
+  turn += auto;
   theta = (theta + turn) % (TAU * 64);
   const wNow = dt > 0 ? turn / dt : 0;
   spinW = drag ? lerp(spinW, wNow, 0.5) : wNow;
   if (Math.abs(spinW) < 1e-3) spinW = 0;
   if (spinW) { asleep = false; restClock = 0; }
-  tickAcc += turn;
+  tickAcc += turn - auto;
   while (Math.abs(tickAcc) >= DETENT) { tickAcc -= Math.sign(tickAcc) * DETENT; tick(Math.abs(spinW)); }
   if (!asleep) {
     acc += dt;
@@ -1134,7 +1564,7 @@ function frame(now: number) {
   APEX[1] += (AIM[1] - APEX[1]) * ka;
   render();
   if (frames === 2) canvas.classList.add('on');
-  const busy = !asleep || spin !== 0 || spinW !== 0 || turnQ !== 0 || held.size > 0 || mixT < 1 || gap > 2e-4 || hov.s !== hov.t;
+  const busy = !asleep || spin !== 0 || spinW !== 0 || autoW !== 0 || turnRate !== 0 || turnQ !== 0 || held.size > 0 || mixT < 1 || gap > 2e-4 || hov.s !== hov.t;
   if (busy && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
   else rest();
 }
@@ -1221,6 +1651,71 @@ function pour() {
   holdN = 0;
   cellDirty = true;
   wake();
+}
+/* ---------- tray previews: a round porthole of the chamber's pieces ---------- */
+type Sample = [string, number, number];
+const PORT_SLOTS: Vec2[] = [[0, 0], [0.52, 0.17], [-0.47, 0.3], [0.12, -0.55], [-0.4, -0.42], [0.5, -0.4], [0.05, 0.6], [-0.62, -0.05]];
+// The accent colour shows once in eight.
+const PORT_COLOURS = [0, 1, 2, 3, 1, 4, 2, 3];
+function portrait(can: HTMLCanvasElement, kinds: Sample[], gems: Vec3[]) {
+  const S = can.width, k = S / 2, pc = can.getContext('2d') as Ctx, keep = cx;
+  const z = 0.34 / (kinds.reduce((t, q) => t + q[2], 0) / kinds.length), list: Body[] = [];
+  pc.globalCompositeOperation = 'source-over';
+  pc.setTransform(1, 0, 0, 1, 0, 0);
+  pc.clearRect(0, 0, S, S);
+  pc.save();
+  pc.beginPath(); pc.arc(k, k, k - 2, 0, TAU); pc.clip();
+  const lt = pc.createRadialGradient(k, k, 0, k, k, k);
+  lt.addColorStop(0, '#fbf6ea'); lt.addColorStop(1, '#d8cfbd');
+  pc.fillStyle = lt; pc.fillRect(0, 0, S, S);
+  // The makers draw through the global context, so it points at the preview.
+  cx = pc;
+  try {
+    PORT_SLOTS.forEach(([sx, sy], i) => {
+      const [kind, L, size] = kinds[i % kinds.length], b = (MAKERS[kind] ?? shard)(mkGem(gems[PORT_COLOURS[i]], L), size * rand(0.85, 1.15));
+      b.x = sx / z; b.y = sy / z; b.a = rand(0, TAU);
+      list.push(b);
+    });
+    for (const pass of ['multiply', 'screen'] as const) {
+      pc.globalCompositeOperation = pass;
+      for (const b of list) {
+        const co = Math.cos(b.a), si = Math.sin(b.a);
+        pc.setTransform(k * z * co, -k * z * si, -k * z * si, -k * z * co, k + k * z * b.x, k - k * z * b.y);
+        pc.translate(-b.ox, -b.oy);
+        (pass === 'multiply' ? b.paint : b.shine)?.();
+      }
+    }
+  } finally { cx = keep; }
+  pc.setTransform(1, 0, 0, 1, 0, 0);
+  pc.restore();
+  pc.globalCompositeOperation = 'source-over';
+  pc.lineWidth = 3; pc.strokeStyle = 'rgba(22,20,30,0.92)';
+  pc.beginPath(); pc.arc(k, k, k - 2, 0, TAU); pc.stroke();
+}
+// Colour tiles show beads; chamber tiles show the first kinds of their plan.
+function paintPreviews() {
+  if (!cx) return;
+  const gems = (SETS[colours] ?? SETS['p:house']).gems;
+  for (const [v] of CHAMBER_LABELS) {
+    const seen = new Set<string>(), kinds: Sample[] = [];
+    for (const [kind, L, , lo, hi] of CHAMBERS[v]) {
+      if (INK_KINDS.has(kind) || seen.has(kind) || kinds.length >= 5) continue;
+      seen.add(kind);
+      kinds.push([kind, L, (lo + hi) / 2]);
+    }
+    portrait(previewCan.get(v) as HTMLCanvasElement, kinds, gems);
+  }
+  const beads: Sample[] = [['bead', 1, 0.06], ['bead', 0, 0.075], ['bead', 1, 0.05], ['bead', 0, 0.065]];
+  for (const [v, s] of Object.entries(SETS)) portrait(previewCan.get(v) as HTMLCanvasElement, beads, s.gems);
+}
+// A pick pours a fresh fill; a colour pick also repaints the chamber tiles.
+function pickTray(v: string) {
+  lastPick = v;
+  if (v.startsWith('c:') && v in CHAMBERS) { chamber = v; savePick(KEY_CHAMBER, v); }
+  else if (v in SETS) { colours = v; savePick(KEY_COLOURS, v); }
+  paintPreviews();
+  pour();
+  panel.focus({ preventScroll: true });
 }
 const ARROWS: Record<string, number> = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1 };
 let shookAt = -1e9;

@@ -323,6 +323,8 @@ Answers (Tom, 2026-12-13):
 4. A real rendered object chamber.
 5. Done after this.
 
+Bean: stimming-y29z. Done: Turn slider, Chamber tray with 6 chambers and 5 colour sets; icon left for an icon round.
+
 ### Lava lamp (`lava`)
 
 Exists today: colours Classic, Bubblegum, Ember, Glacier, Ink, Sea, Slime, Violet.
