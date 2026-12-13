@@ -10,6 +10,7 @@ import { detail } from '../../shared/detail.js';
 import { R, BCRIT, SPIN_UP, STARS, streamPath, NR, promPhase, bodySize, BODIES, magAxis, SPIN, SPIN_PERIOD, makeSun, strands, startFlare, stepFlares, MAX_FLARES, MAX_CME, makeSite, flarePace, flareView, flareCurve, ARCADE, startEruption, stepProms, promApex, LIT_GAIN } from './sun.ts';
 import type { FlareSite, Prominence, Region, StarSpec } from './sun.ts';
 import { makeRender } from './render.ts';
+import { makeGpuRender } from './gpu/render.ts';
 import type { Renderer, RenderFrame } from './render.ts';
 import { makeSound } from './sound.ts';
 import { chartItems } from './chart.ts';
@@ -1136,7 +1137,7 @@ let fastT = 0, eased = false;
 
 let sizeKey = '';
 function resize(force = false) {
-  if (!gl || !ren) return;
+  if (!ren) return;
   const r = stage.getBoundingClientRect();
   cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
   // Settings > Detail: Low draws at ratio 1, High at the screen's own ratio.
@@ -1892,7 +1893,7 @@ function fluidFrame(r: FluidRun) {
 // Vsync-paced on requestAnimationFrame while awake; Calm mode paces to 15 fps on rAF; asleep after 60 s.
 function frame(now: number) {
   raf = 0;
-  if (!visible || !gl || !started) return;
+  if (!visible || !ren || !started) return;
   // A Dev frame cap or Calm idle drift: pace cleanly on rAF without setTimeout timer jitter.
   const devCap = Number(fv('fpsCap', '0')) || 0;
   const calmCap = !busy && calmMotion() ? 15 : 0;
@@ -1996,7 +1997,7 @@ function frame(now: number) {
 let pace = 0;
 // One frame at most is ever pending, so loops never stack.
 function schedule(delay = 0) {
-  if (raf || timer || !visible || !gl || !started) return;
+  if (raf || timer || !visible || !ren || !started) return;
   if (delay > 4) timer = setTimeout(() => { timer = 0; schedule(); }, delay - 2);
   else raf = requestAnimationFrame(frame);
 }
@@ -2258,7 +2259,18 @@ sound.onChange(on => { if (on) { soundState = 'cut'; poke(); } else { snd.quiet(
 new ResizeObserver(() => resize()).observe(stage);
 ui.onCover?.(() => resize());
 
+// ?tsl draws with WebGPURenderer and TSL: the port in progress.
+const TSL = new URLSearchParams(location.search).has('tsl');
+// Waits for the GL frame; the TSL path has no GL to wait on.
+function sync() { gl?.finish(); }
 async function setup() {
+  if (TSL) {
+    ren = await makeGpuRender(canvas);
+    // The TSL path has no bakes: its four build steps end at once.
+    for (let k = 0; k < 4; k++) built();
+    sizeKey = '';
+    return;
+  }
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) throw new Error('no webgl2');
   // The renderer compiles the disk pass for the star on screen first.
@@ -2281,12 +2293,12 @@ try {
   // The first frame is a picture: loops at every stage of their lives.
   resize(true);
   draw();
-  gl!.finish();
+  sync();
   // No stored rung: a second, timed frame guesses where this machine starts.
   if (!pinned && savedRung === null) {
     const t0 = performance.now();
     draw();
-    gl!.finish();
+    sync();
     const ms = performance.now() - t0;
     seedRung(ms > 150 ? 2 : ms > 60 ? 1 : 0);
   }

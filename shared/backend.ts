@@ -44,6 +44,14 @@ export async function hasWebGPU(gpu: GPU | undefined = navigator.gpu): Promise<b
   try { return !!(await gpu.requestAdapter()); } catch { return false; }
 }
 
+// True when WebGPU can draw: an adapter, and a canvas that takes a context.
+// A canvas whose WebGPU context fails takes no WebGL2 context after it.
+// So the probe uses a spare canvas, never the toy's own.
+export async function canWebGPU(gpu: GPU | undefined = navigator.gpu, spare: () => { getContext(id: 'webgpu'): unknown } = () => document.createElement('canvas')): Promise<boolean> {
+  if (!(await hasWebGPU(gpu))) return false;
+  try { return spare().getContext('webgpu') != null; } catch { return false; }
+}
+
 export interface StartOptions extends RendererOptions {
   // Milliseconds in view that init() may take.
   deadline?: number;
@@ -57,7 +65,10 @@ export async function startRenderer<R extends WebGPURenderer>(
   Renderer: new (p: RendererOptions) => R,
   { deadline = 8000, search = location.search, ua = navigator.userAgent, ...params }: StartOptions = {},
 ): Promise<{ renderer: R; backend: Backend }> {
-  const renderer = new Renderer({ ...params, forceWebGL: params.forceWebGL ?? forceGL(search, ua) });
+  let gl = params.forceWebGL ?? forceGL(search, ua);
+  // ?gpu skips the probe: WebGPU or nothing.
+  if (!gl && !new URLSearchParams(search).has('gpu')) gl = !(await canWebGPU());
+  const renderer = new Renderer({ ...params, forceWebGL: gl });
   const dl = visibleDeadline(deadline, cb => requestAnimationFrame(cb));
   try { await Promise.race([renderer.init(), dl.promise]); } finally { dl.stop(); }
   const gpu = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend === true;
