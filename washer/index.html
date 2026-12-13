@@ -271,7 +271,7 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !new URLSearchParams
 }
 const DEV = new URLSearchParams(location.search).has('dev');
 const SURF_OPTS = [
-  { value: 'patio', label: 'Patio', key: '1', about: 'Clay pavers in herringbone, with a compass rose.', preview: SWATCH.patio() },
+  { value: 'patio', label: 'Patio', key: '1', about: 'Clay pavers in herringbone, with a diamond of dark bricks.', preview: SWATCH.patio() },
   { value: 'deck', label: 'Boat deck', key: '2', about: 'Teak planks and black caulk, with a burnt map.', preview: SWATCH.deck() },
   { value: 'pool', label: 'Pool', key: '3', about: 'Glass tiles and lane lines, with a cheeky octopus.', preview: SWATCH.pool() },
   { value: 'mosaic', label: 'Mosaic', key: '4', about: 'Cut stones in lime mortar: a Roman doorstep.', preview: SWATCH.mosaic() },
@@ -670,25 +670,26 @@ void patio(vec2 p) {
   hgt = mix(top, fill, jt);
   gloss = mix(0.12 + 0.3 * h3, 0.05, jt) * (1.0 - 0.6 * pit) * (1.0 - 0.5 * chip);
   por = mix(0.85, 1.0, jt); joint = jt; metal = 0.0;
-  // A compass rose of cut stone sits in the middle.
-  vec2 u = picUv(p);
-  if (!inPic(u)) return;
-  vec3 dat = picDat(u);
-  float m = smoothstep(0.35, 0.65, dat.g);
-  if (m <= 0.0) return;
-  vec3 st = lin(picCol(u));
-  st *= 0.9 + 0.2 * fbm(p * 9.0 + 5.0);
-  st *= 0.95 + 0.1 * noise(p * 640.0);
-  float jl = smoothstep(0.3, 0.7, dat.r), mt = smoothstep(0.3, 0.7, dat.b) * (1.0 - jl);
-  // The stones are honed flat, and the brass sits flush.
-  // The cut joints are tight.
-  alb = mix(alb, mix(st, sand * 0.85, jl), m);
-  hgt = mix(hgt, mix(0.95, 0.8, jl), m);
-  gloss = mix(gloss, mix(0.55, 0.85, mt), m);
-  por = mix(por, mix(mix(0.45, 0.05, mt), 1.0, jl), m);
-  // Half a joint: grime fills it, but no moss grows there.
-  joint = mix(joint, 0.5 * jl, m);
-  metal = mix(metal, mt, m);
+  // A diamond of dark bricks lies in the paving, off the centre.
+  // A brick is dark when its centre falls on the ring or the core.
+  // The variant moves the diamond and sets its size.
+  vec2 bc = transpose(lay) * ((q - lc + 0.5 * sz - uSeed) * BW);
+  float R = uPicR.z;
+  float ang = 0.9 + 1.7 * float(uRot);
+  vec2 dc = R * vec2(0.55 * cos(ang), 0.4 * sin(ang));
+  float dr = R * (0.36 + 0.03 * float(uRot - (uRot / 4) * 4));
+  float l1 = abs(bc.x - dc.x) + abs(bc.y - dc.y);
+  float ring = step(dr - 0.11, l1) * step(l1, dr);
+  float core = step(l1, 0.3 * dr);
+  float dk = max(ring, core);
+  if (dk < 0.5) return;
+  // Dark engineering clay: blue-brown, dense, a little glossier.
+  vec3 d = uPal[3] * vec3(0.62, 0.56, 0.62) * (0.8 + 0.4 * h2);
+  d *= 0.85 + 0.3 * fbm(p * 16.0 + id * 1.7);
+  d *= 1.0 - 0.15 * pit - 0.3 * chip;
+  alb = mix(d, sand, jt);
+  gloss = mix(0.3 + 0.25 * h3, 0.05, jt) * (1.0 - 0.6 * pit);
+  por = mix(0.6, 1.0, jt);
 }
 
 void deck(vec2 p) {
@@ -3048,59 +3049,6 @@ const INK = Object.fromEntries(Object.entries({
 }).map(([k, v]) => [k, css(v)]));
 const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 
-// Patio: an inlaid compass rose of slate, rust stone and brass.
-function compass(g, data, rot = 0) {
-  const C = 500, at = (th, r) => [C + r * Math.sin(th), C - r * Math.cos(th)];
-  const disc = (r, ccw = false) => g.arc(C, C, r, 0, TAU, ccw);
-  const kite = (th, len, w) => [[C, C], at(th, len), at(th - PI / 4, w), at(th + PI / 4, w)];
-  const diag = [0, 1, 2, 3].map(i => kite(PI / 4 + i * PI / 2, 292, 74));
-  const main = [0, 1, 2, 3].map(i => kite(i * PI / 2, 398, 104));
-  const halves = k => [[k[0], k[1], k[2]], [k[0], k[1], k[3]]];
-  // The variant turns the whole rose.
-  if (rot) { g.translate(C, C); g.rotate(((rot * 5) % 9 - 4) * 0.19 + 0.1); g.translate(-C, -C); }
-  const letters = () => {
-    g.font = '800 60px B612, sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    ['N', 'E', 'S', 'W'].forEach((ch, i) => {
-      const [x, y] = at(i * PI / 2, 449);
-      g.save(); g.translate(x, y); g.rotate(i * PI / 2); g.fillText(ch, 0, 3); g.restore();
-    });
-  };
-  if (!data) {
-    g.fillStyle = INK.ring; g.beginPath(); disc(481); g.fill();
-    g.fillStyle = INK.brass; g.beginPath(); disc(418); g.fill();
-    g.fillStyle = INK.lime; g.beginPath(); disc(406); g.fill();
-    for (const k of [...diag, ...main]) {
-      const [a, b] = halves(k), big = main.includes(k);
-      g.fillStyle = big ? INK.slateL : INK.rustL; poly(g, a); g.fill();
-      g.fillStyle = big ? INK.slateD : INK.rustD; poly(g, b); g.fill();
-    }
-    g.fillStyle = INK.brass; g.beginPath(); disc(38); g.fill();
-    g.fillStyle = INK.ring; g.beginPath(); disc(15); g.fill();
-    g.fillStyle = INK.brass;
-    letters();
-    return;
-  }
-  // R: a joint round every stone. Main points cover the diagonal joints.
-  g.strokeStyle = 'rgb(255,0,0)'; g.lineWidth = 4.5; g.lineJoin = 'round';
-  [481, 418, 406].forEach(r => { g.beginPath(); disc(r); g.stroke(); });
-  diag.forEach(k => halves(k).forEach(h => { poly(g, h); g.stroke(); }));
-  g.fillStyle = '#000';
-  main.forEach(k => { poly(g, [k[1], k[2], k[0], k[3]]); g.fill(); });
-  main.forEach(k => halves(k).forEach(h => { poly(g, h); g.stroke(); }));
-  g.beginPath(); disc(38); g.stroke();
-  // G: the inlay mask reaches past the stone.
-  // So the rim joint lies inside the mask.
-  g.globalCompositeOperation = 'lighter';
-  g.fillStyle = 'rgb(0,255,0)'; g.beginPath(); disc(490); g.fill();
-  // B: the brass ring, the boss and the letters.
-  g.fillStyle = 'rgb(0,0,255)';
-  g.beginPath(); disc(418); disc(406, true); g.fill();
-  g.beginPath(); disc(38); disc(15, true); g.fill();
-  letters();
-}
-
 // Boat deck: a treasure map burnt into the teak.
 function treasure(g, rot = 0) {
   // The variant mirrors and turns the map a little.
@@ -3957,44 +3905,76 @@ function frescoPic(g, data, rot = 0) {
 }
 
 const PICS = {
-  patio: { colour: (g, r) => compass(g, false, r), data: (g, r) => compass(g, true, r) },
+  // The patio draws its diamond in the bake; its picture is blank.
+  patio: { colour: () => {}, data: () => {} },
   deck: { colour: () => {}, data: treasure },
   pool: { colour: (g, r) => octopus(g, false, r), data: (g, r) => { g.globalCompositeOperation = 'lighter'; octopus(g, true, r); } },
-  mosaic: { colour: caveCanem, data: g => { g.fillStyle = 'rgb(0,255,0)'; g.fillRect(60, 140, 880, 720); } },
+  mosaic: { colour: dogPic, data: g => { g.fillStyle = 'rgb(0,255,0)'; g.fillRect(60, 140, 880, 720); } },
   kitchen: { colour: (g, r) => teapot(g, false, r), data: (g, r) => teapot(g, true, r) },
   boardwalk: { colour: (g, r) => turtle(g, false, r), data: (g, r) => turtle(g, true, r) },
   promenade: { colour: (g, r) => shuffle(g, false, r), data: (g, r) => shuffle(g, true, r) },
   sidewalk: { colour: (g, r) => medallion(g, false, r), data: (g, r) => medallion(g, true, r) },
   church: { colour: (g, r) => ledger(g, false, r), data: (g, r) => ledger(g, true, r) },
   glass: { colour: (g, r) => glassMed(g, false, r), data: (g, r) => glassMed(g, true, r) },
-  fresco: { colour: dogPic, data: (g, r) => frescoPic(g, true, r) },
+  fresco: { colour: ecceHomo, data: (g, r) => frescoPic(g, true, r) },
 };
-// The fresco's hidden panel: Tom's dog in earth lines, with its motto.
+// The mosaic's hidden doorstep: Tom's dog, with its motto.
 const DOG = new Image();
 DOG.src = './fresco-dog.png';
 const dogReady = DOG.decode().catch(() => {});
 function dogPic(g) {
-  // Black ground with cream bands, like the Cave canem doorstep.
-  const X0 = 60, Y0 = 60, X1 = 940, Y1 = 940;
+  // Black ground with cream bands, in the old Cave canem frame.
+  const X0 = 60, Y0 = 140, X1 = 940, Y1 = 860;
   g.fillStyle = INK.black; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
   g.strokeStyle = INK.cream;
   g.lineWidth = 12; g.strokeRect(X0 + 30, Y0 + 30, X1 - X0 - 60, Y1 - Y0 - 60);
   g.lineWidth = 4; g.strokeRect(X0 + 56, Y0 + 56, X1 - X0 - 112, Y1 - Y0 - 112);
   if (DOG.naturalWidth) {
     // The line drawing takes the cream ink.
-    const w = 640, h = Math.round(w * DOG.naturalHeight / DOG.naturalWidth);
+    const w = 560, h = Math.round(w * DOG.naturalHeight / DOG.naturalWidth);
     const t = document.createElement('canvas');
     t.width = w; t.height = h;
     const tg = t.getContext('2d');
     tg.drawImage(DOG, 0, 0, w, h);
     tg.globalCompositeOperation = 'source-in';
     tg.fillStyle = INK.cream; tg.fillRect(0, 0, w, h);
-    g.drawImage(t, 500 - w / 2, 440 - h / 2);
+    // Tesserae need thick lines, so the drawing is stamped round a ring.
+    for (let a = 0; a < TAU; a += TAU / 12) g.drawImage(t, 500 - w / 2 + 6 * Math.cos(a), 455 - h / 2 + 6 * Math.sin(a));
   }
   g.fillStyle = INK.cream;
-  g.font = '600 58px Georgia, serif';
+  g.font = '700 58px Georgia, serif';
   g.textAlign = 'center';
-  g.fillText('CANIS CANEM EDIT', 500, 810);
+  g.fillText('CANIS CANEM EDIT', 500, 755);
+}
+// The fresco's hidden panel: the botched Ecce Homo of Borja, 2012.
+// Soft blobs, a round mouth, a brown hood of hair and beard.
+function ecceHomo(g) {
+  g.fillStyle = INK.frSky; g.fillRect(50, 50, 900, 900);
+  g.strokeStyle = INK.frEarth; g.lineWidth = 18; g.strokeRect(80, 80, 840, 840);
+  const blob = (col, x, y, rx, ry, blur = 18) => {
+    g.save(); g.shadowColor = INK[col]; g.shadowBlur = blur; g.fillStyle = INK[col];
+    g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); g.restore();
+  };
+  // The robe, then the hair and beard, then the face.
+  blob('frMauve', 500, 960, 380, 240, 30);
+  blob('frEarth', 500, 430, 250, 330, 40);
+  blob('frTerra', 500, 420, 150, 185, 30);
+  blob('frOchre', 495, 400, 115, 135, 40);
+  // Two small eyes, a smear of nose and the round open mouth.
+  blob('frEarth', 455, 365, 16, 11, 6);
+  blob('frEarth', 540, 362, 18, 12, 6);
+  blob('frTerra', 500, 420, 14, 34, 10);
+  blob('frRed', 498, 492, 22, 18, 6);
+  blob('frEarth', 498, 494, 12, 10, 4);
+  // Scumbled brush strokes over everything.
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.globalAlpha = 0.12; g.strokeStyle = INK.frEarth; g.lineWidth = 6;
+  for (let i = 0; i < 300; i++) {
+    const x = 120 + rnd() * 760, y = 120 + rnd() * 760, a = rnd() * TAU;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 30, y + Math.sin(a) * 30); g.stroke();
+  }
+  g.globalAlpha = 1;
 }
 function drawPicture(k) {
   const cv = document.createElement('canvas');
@@ -4899,7 +4879,7 @@ act.view = () => { if (!ready) return; layout(); act.look(); };
 /* ---------- ready ---------- */
 // The intro names each build step above its load line.
 const step = buildSteps(4, ['Waiting for the lettering', 'Drawing the hidden picture', 'Baking the floor and its grime', 'Cutting the first stripe']);
-// The compass letters wait for the font, but never long.
+// The picture letters wait for the font, but never long.
 try { await Promise.race([document.fonts.load('800 60px B612'), new Promise(r => setTimeout(r, 900))]); } catch { /* The fallback face draws instead. */ }
 step(await idle(200));
 await dogReady;
