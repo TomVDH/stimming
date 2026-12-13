@@ -286,6 +286,7 @@ vec3 figCard(vec3 feet) {
 
 // Fragment GLSL, after FIG_GLSL: the figure in ink, with a rim of the light around it.
 // light is the light behind the figure; sky fills the body by day; day runs 0 to 1.
+// By day the ink and rim are grey; at night the rim keeps some lamp colour.
 // The rim is strong at night and faint in open daylight.
 export const FIG_INK = /* glsl */`
 varying vec2 vQ;
@@ -297,6 +298,9 @@ vec4 figInk(float t, vec3 light, vec3 sky, float day) {
   float a = smoothstep(aa + 0.008, -aa - 0.008, d);
   float rim = smoothstep(-0.05, 0.0, d);
   float rk = mix(0.5, 0.1, day);
-  vec3 c = vec3(0.012) + light * (0.035 + rk * rim) + sky * 0.05 * day + light * 0.03 * (1.0 - smoothstep(0.2, 1.2, vQ.y));
+  // Ink stays neutral grey: a blue sky must not tint it.
+  const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
+  vec3 lt = mix(vec3(dot(light, LUM)), light, mix(0.35, 0.0, day));
+  vec3 c = vec3(0.014, 0.013, 0.012) + lt * (0.035 + rk * rim) + vec3(dot(sky, LUM)) * 0.05 * day + lt * 0.03 * (1.0 - smoothstep(0.2, 1.2, vQ.y));
   return vec4(c, a);
 }`;
