@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:26Z
-updated_at: 2026-12-13T23:45:56Z
+updated_at: 2026-12-13T23:53:55Z
 parent: stimming-e74b
 ---
 
@@ -42,5 +42,5 @@ Surfaces built, committed locally, not yet compiled or seen: Kitchen floor, Trop
 - [x] Reference photos: clay herringbone (bevelled arris, sand joints, flashing, efflorescence)
 - [x] PBR pass: parallax joints, height-map sun shadow, bevel and chip normals, per-brick colour and roughness
 - [x] Remove the compass rose; Tom picked a diamond of dark bricks, off centre
-- [ ] Patio grime: moss in joints, weeds, foot traffic, drip lines, leaf stains
+- [x] Patio grime: moss in joints, weeds, foot traffic, drip lines, leaf stains
 - [ ] Tom signs off Patio
