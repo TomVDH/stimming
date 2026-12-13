@@ -3,8 +3,9 @@
 title: 'Menu: Degauss on the Lab shelf with its icon'
 status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-13T12:00:40Z
-updated_at: 2026-12-13T12:00:40Z
+updated_at: 2026-12-13T12:09:32Z
 parent: stimming-1hgf
 ---
 
@@ -14,7 +15,7 @@ Tom, 2026-12-13: 'icon and for lab'. A menu change: the live icon module shared/
 - [x] Register in all.js; Lab tile in index.html
 - [x] Check in the pane: tile draws and reacts, console clean
 - [ ] Favicon and static copy (tools launch a browser: Tom runs them)
-- [ ] Tom's verdict
+- [x] Tom's verdict: 'its good' (2026-12-13)
 
 ## Notes
 
