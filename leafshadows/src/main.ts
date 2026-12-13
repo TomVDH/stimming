@@ -48,6 +48,8 @@ const tree = growLeaves(7);
 // The wind holds the branch springs, the gust fronts and the phases.
 const wind = goboWind(tree);
 const fronts = wind.fronts;
+// A press held on the wall: a front that stays at the pointer.
+const held: { x: number; a: number; f: (typeof fronts)[number] | null } = { x: 0, a: 0, f: null };
 let qaOnly: number | undefined, qaOver: Record<string, unknown> = {};
 
 // The hand: where it is, where it goes, how present, its angle and splay.
@@ -120,6 +122,23 @@ function gust(a = 1, x: number | null = null) {
 // Falling asleep, or reduced motion: more damping.
 const stepBranches: (dt: number) => ReturnType<typeof wind.springs> = dt => wind.springs(dt, calm ? 0 : breeze * drifting, { settle: 1 - drifting, calm });
 
+/* ---------- the held wind ---------- */
+// A press held 260 ms, or dragged, pulls the wind along under the pointer.
+function stepHeld(dt: number, now: number) {
+  const on = pointer.id !== null && (pointer.drag || now - pointer.at > 260);
+  if (on) lastInput = now;
+  held.x = hand.tx;
+  held.a += ((on ? (calm ? 0.25 : 0.55) : 0) - held.a) * (1 - Math.exp(-dt / 0.6));
+  if (held.a < 0.01) {
+    if (held.f) { const i = fronts.indexOf(held.f); if (i >= 0) fronts.splice(i, 1); held.f = null; }
+    return;
+  }
+  if (!held.f || !fronts.includes(held.f)) { held.f = { x: held.x, a: 0, age: 0 }; fronts.push(held.f); }
+  // advance() moves and fades every front: pre-set this one against that.
+  held.f.x = held.x - 2.3 * dt;
+  held.f.a = held.a * Math.exp(dt / 3.2);
+}
+
 /* ---------- the hand ---------- */
 // The arm reaches in from a shoulder below the lower right.
 function armAngle() {
@@ -172,6 +191,7 @@ function frame(now: number) {
     // The sound falls to a low bed 20 s after the last touch, over 10 s.
     const near = 1 - 0.8 * clamp((idleFor - 20) / 10, 0, 1);
     const amb = calm ? 0 : breeze * drifting;
+    stepHeld(dt, t0);
     // Slow motion under reduced motion: the leaves sway, they do not shiver.
     const { mean, motion } = wind.advance(dt, { amb, settle: 1 - drifting, calm, pace: calm ? 0.45 : 1, right: view.x + view.w + 6 });
     const handMoving = stepHand(dt);

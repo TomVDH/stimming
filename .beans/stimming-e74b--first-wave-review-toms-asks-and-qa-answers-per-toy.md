@@ -716,7 +716,7 @@ Answers (Tom accepted Claude's picks, 2026-12-13):
 4. Sound: soft wind in leaves, tapers low unless touched; slow TV, 10-minute timeout.
 5. Hold: wind follows the cursor, most visible in the blurry gobo area.
 
-Bean: stimming-yvw0. Done: 10-minute timeout, sound taper.
+Bean: stimming-yvw0. Done: 10-minute timeout, sound taper, hold steers the wind.
 
 ### Lichtenberg burn (`lichtenberg`)
 

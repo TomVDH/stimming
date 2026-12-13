@@ -42,6 +42,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 |---|---|
 | Move over the wall | A shadow follows the pointer: one of 16 casters |
 | Tap | A gust, from just upwind of the tap |
+| Hold or drag | The wind follows the pointer: a front that stays under it |
 | Space | A gust |
 | Touch | A finger down shows the caster; a tap sends a gust |
 
