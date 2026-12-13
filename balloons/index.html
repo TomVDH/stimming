@@ -158,7 +158,7 @@ const FOILS = {
   // Latex is taut, glossy rubber that lets coloured light through.
   latex: { col: [0.64, 0.23, 28], rough: 0.38, glow: [0.66, 0.18, 25], pitch: 0.9, metal: 0, pleat: 0.03, seam: false, envI: 1,
     coat: 1, coatRough: 0.08, sss: 0.45, sheen: 0.5, sheenRough: 0.35,
-    // Letters run red, black, phthalo green, then silver-white.
+    // Each new pick rolls the word to the next colour.
     cycle: [[0.64, 0.23, 28], [0.2, 0.008, 270], [0.42, 0.11, 172], [0.9, 0.012, 250]],
     bg: [[0.5, 0.008, 70], [0.32, 0.008, 60], [0.64, 0.012, 75]],
     // A clean studio gives the rubber broad soft highlights.
@@ -1226,11 +1226,9 @@ function cloudAim(u, mesh, g, cam) {
   u.uSdfBox.value.set(g.cx, g.cy, g.w, g.h);
   u.uCap.value = capPx;
 }
-// A material with a colour cycle gives each new letter the next colour.
-let cycleN = 0;
 function foilMat(kind, u) {
   const f = FOILS[kind];
-  const col = f.cycle ? f.cycle[cycleN++ % f.cycle.length] : f.col;
+  const col = f.cycle ? f.cycle[(f.ci ?? 0) % f.cycle.length] : f.col;
   const m = new THREE.MeshPhysicalMaterial({ metalness: f.metal ?? 1, roughness: f.rough, envMapIntensity: f.envI ?? 1.25 });
   m.color.setRGB(...linear(...col));
   if (f.coat) { m.clearcoat = f.coat; m.clearcoatRoughness = f.coatRough ?? 0.22; }
@@ -1371,8 +1369,8 @@ function makeLetter(g) {
   letters.push(L);
   return L;
 }
-function setFoil(L, kind) {
-  if (L.kind === kind) return;
+function setFoil(L, kind, force) {
+  if (L.kind === kind && !force) return;
   const old = L.mesh.material;
   L.mesh.material = foilMat(kind, L.u);
   old.dispose();
@@ -1633,13 +1631,15 @@ function bgStep(dt) {
 }
 let tmpC = null;
 function chooseFoil(kind) {
+  const f = FOILS[kind], roll = f.cycle && foil === kind;
+  if (roll) f.ci = ((f.ci ?? 0) + 1) % f.cycle.length;
   foil = kind;
   if (scene && pmrem) scene.environment = envFor(kind);
   bgFade.t = 0;
   try { localStorage.setItem(FOIL_KEY, kind); } catch (err) { /* storage is optional */ }
   // The new foil sweeps across the word, letter by letter.
   const ls = word.filter(t => !t.space);
-  ls.forEach((L, i) => { L.swap = { at: simT + i * 0.06, kind }; });
+  ls.forEach((L, i) => { L.swap = { at: simT + i * 0.06, kind, force: roll }; });
   poke();
 }
 
@@ -1910,7 +1910,7 @@ function integrate(L, h) {
     L.vx += L.kick.vx; L.vy += L.kick.vy; L.va += L.kick.va; L.wobV += 1.5; L.kick = null;
     bumpSound(pan(L.x), 0.9, Math.sqrt(0.7 / L.size));
   }
-  if (L.swap && simT >= L.swap.at) { setFoil(L, L.swap.kind); L.wobV += 2.2; L.vyaw += rnd(-2, 2); L.swap = null; sparkle(L, 3); }
+  if (L.swap && simT >= L.swap.at) { setFoil(L, L.swap.kind, L.swap.force); L.wobV += 2.2; L.vyaw += rnd(-2, 2); L.swap = null; sparkle(L, 3); }
   if (L.state === 'grow' || L.state === 'float') {
     const bx = L.hx + am * 0.014 * Math.sin(simT * 0.73 * L.f + L.ph);
     const by = L.hy + am * 0.032 * Math.sin(simT * 1.62 * L.f + L.ph2);
