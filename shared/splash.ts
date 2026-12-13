@@ -1,7 +1,7 @@
 // Splash: GPU spray of white plumes and fine drops, for crests and for water that strikes steel.
 // After Storm Passage's spray (github.com/heldeneye/storm-passage, MIT): src/atmosphere/spray.ts and spindrift shaders.
 // The CPU writes one record per particle at birth; the GPU flies it: drag, wind, gravity, growth and fade.
-// Its plume mask is procedural noise; Storm Passage's spray.jpg is not used.
+// Its plume mask is Storm Passage's spray.jpg; procedural noise stands in until it loads.
 // A free module: the host emits, then calls flush() and sets uTime to its own clock each frame.
 //
 //   const s = createSplash({ plumes: 2304, drops: 32768 });
@@ -9,6 +9,7 @@
 //   s.plume(x, y, z, t, vx, vy, vz, life, size, alpha, angle, windage);
 //   s.drop(x, y, z, t, vx, vy, vz, life, size, alpha, windage);
 //   s.flush(); s.U.uTime.value = t;
+import { stormMaps } from './stormmaps.js';
 import { Color, CustomBlending, DynamicDrawUsage, BufferGeometry, Group, InterleavedBuffer, InterleavedBufferAttribute, OneFactor, OneMinusSrcAlphaFactor, Points, ShaderMaterial, Vector2, Vector3 } from 'three';
 
 const VS = /* glsl */`
@@ -73,6 +74,8 @@ void main() {
 const FS = /* glsl */`
 varying vec4 vColor;
 varying vec3 vRot;
+uniform sampler2D uSpray;
+uniform float uSprayOn;
 float sh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vn(vec2 p) {
   vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
@@ -91,6 +94,13 @@ void main() {
   float mask = smoothstep(0.5, 0.12, r) * smoothstep(0.3, 0.75, n + 0.35 * smoothstep(0.35, 0.0, r));
   mask *= 0.29 + 2.4 * mask;
   float a = min(0.88, vColor.a * mask * 0.39);
+  if (uSprayOn > 0.5) {
+    // Storm Passage's plume: its spray mask, turned and mirrored with the plume's motion.
+    vec2 uv = mat2(vRot.x, vRot.y, -vRot.y, vRot.x) * vec2(p.x * vRot.z, p.y) + 0.5;
+    float m = texture2D(uSpray, uv, -0.65).r;
+    m *= 0.29 + 4.21 * m;
+    a = min(0.88, vColor.a * m * 0.39 * (1.0 - smoothstep(0.39, 0.5, length(p))));
+  }
 #else
   float a = vColor.a * (1.0 - smoothstep(0.04, 0.245, dot(p, p)));
 #endif
@@ -150,6 +160,7 @@ export function createSplash({ plumes = 2304, drops = 32768 } = {}) {
     uTime: { value: 0 }, uRes: { value: new Vector2(1, 1) }, uWind: { value: new Vector3(6, -0.4, 2) },
     uSun: { value: new Vector3(0, 1, 0) }, uSunCol: { value: new Color(1, 1, 1) }, uSky: { value: new Color(0.6, 0.65, 0.7) },
     uFog: { value: new Color(0.6, 0.65, 0.7) }, uFogL: { value: 9000 }, uAlpha: { value: 1 },
+    uSpray: { value: stormMaps().spray.tex }, uSprayOn: stormMaps().spray.on,
   };
   const P = layer(U, plumes, true), D = layer(U, drops, false);
   const group = new Group();

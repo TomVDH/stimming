@@ -67,6 +67,7 @@ __pycache__/
 /shared/smoke2d.js
 /shared/spray.js
 /shared/crestspray.js
+/shared/stormmaps.js
 /shared/splash.js
 /shared/seasplash.js
 /shared/foamfield.js
@@ -82,8 +83,6 @@ __pycache__/
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js
-# The TSL star kit builds from its sibling TypeScript sources.
-/shared/star/*.js
 
 # Delegate run logs from tools/delegate.sh.
 .delegate/
