@@ -194,7 +194,7 @@ const FOILS = {
     // Glowing ground below lights the crust's glassy faces orange.
     room: { sky: [[0.1, 0.015, 30], [0.16, 0.05, 35], [0.38, 0.15, 42]], strips: [[0.6, 0.17, 40], [0.5, 0.15, 30]], bulbC: 0 } },
   // Corduroy is camel cotton with raised wales and dark grooves.
-  cord: { col: [0.6, 0.095, 62], rough: 0.9, metal: 0, envI: 0.9, pleat: 0.5, cord: true, sheen: 1, sheenRough: 0.45, sheenCol: [0.85, 0.07, 75], glow: [0.72, 0.1, 58], pitch: 0.85,
+  cord: { col: [0.6, 0.085, 62], rough: 0.9, metal: 0, envI: 0.9, pleat: 0.5, cord: true, sheen: 1, sheenRough: 0.28, sheenCol: [0.9, 0.05, 80], glow: [0.72, 0.1, 58], pitch: 0.85,
     bg: [[0.9, 0.025, 85], [0.8, 0.035, 80], [0.96, 0.02, 90]],
     // Soft daylight keeps the nap warm and matt.
     room: { sky: [[0.85, 0.03, 230], [0.75, 0.03, 200], [0.55, 0.04, 80]], strips: [[0.98, 0.01, 90], [0.95, 0.01, 230]], bulbC: 0.2 } },
@@ -1148,17 +1148,21 @@ const FOIL_FN = `
 #endif
 #ifdef CORD
 {
-  // Wales run along Y; each is a half-cylinder with a dark groove.
-  float cu = vObj.x / 0.03;
+  // Wales run along Y; each is a plush rounded rib.
+  float cu = vObj.x / 0.05;
   float cx = 2.0 * fract(cu) - 1.0;
   float top = sqrt(max(1.0 - cx * cx, 0.0));
-  float cfade = 1.0 - smoothstep(0.2, 0.6, max(abs(dFdx(cu)), abs(dFdy(cu))));
-  float cs = clamp(cx / max(top, 0.5), -1.6, 1.6);
-  normal = normalize(normal + vec3(cs * 0.3 * cfade, 0.0, 0.0));
-  // Grooves lose light; fibre noise breaks up the flat colour.
-  float cgr = mix(0.8, 0.35 + 0.8 * smoothstep(0.0, 0.95, top), cfade);
-  float cfib = 0.93 + 0.14 * fNoise(vObj.xy * vec2(90.0, 90.0));
-  diffuseColor.rgb *= cgr * cfib;
+  float cfade = 1.0 - smoothstep(0.25, 0.7, max(abs(dFdx(cu)), abs(dFdy(cu))));
+  float cs = clamp(cx / max(top, 0.35), -2.0, 2.0);
+  normal = normalize(normal + vec3(cs * 0.5 * cfade, 0.0, 0.0));
+  // The pile is brushed along the rib, so its streaks run vertical.
+  float pile = 0.9 + 0.2 * fNoise(vObj.xy * vec2(160.0, 9.0));
+  // Fine fuzz breaks the surface into cotton, and fades before it aliases.
+  float fz = fNoise(vObj.xy * 320.0);
+  pile *= mix(1.0, 0.82 + 0.36 * fz, cfade * (1.0 - smoothstep(0.3, 1.0, fwidth(vObj.x * 320.0))));
+  // Grooves sit in soft shade, never in hard black lines.
+  float cgr = mix(0.85, 0.55 + 0.45 * smoothstep(0.0, 0.8, top), cfade);
+  diffuseColor.rgb *= cgr * pile;
 }
 #endif
 #ifdef LEATHER
