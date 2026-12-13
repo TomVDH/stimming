@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:27:28Z
-updated_at: 2026-12-13T21:41:38Z
+updated_at: 2026-12-13T21:46:03Z
 parent: stimming-e74b
 ---
 
@@ -22,7 +22,7 @@ Tom's first-wave asks for Balloon letters (stimming-e74b, answers 2026-12-13).
 - [x] Material: glow
 - [x] Material: cloud
 - [x] Material: water
-- [ ] Material: lava
+- [x] Material: lava
 - [ ] Own pop and squeak per material
 - [ ] Typing nudge: spec bean for the shared tooltip and nudge system; wait for Tom's yes
 

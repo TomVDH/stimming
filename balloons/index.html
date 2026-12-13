@@ -80,6 +80,7 @@ const FOIL_OPTS = [
   { value: 'glow', label: 'Glow', dot: 'radial-gradient(circle at 50% 50%, oklch(0.97 0.1 160), oklch(0.85 0.2 160) 45%, oklch(0.5 0.14 160))' },
   { value: 'cloud', label: 'Cloud', dot: 'radial-gradient(circle at 40% 35%, oklch(0.99 0 0), oklch(0.9 0.01 240) 50%, oklch(0.62 0.05 245))' },
   { value: 'water', label: 'Water', dot: 'radial-gradient(circle at 32% 28%, oklch(1 0 0) 0 8%, transparent 14%), radial-gradient(circle at 50% 55%, oklch(0.88 0.08 210), oklch(0.7 0.11 210) 60%, oklch(0.5 0.1 220))' },
+  { value: 'lava', label: 'Lava', dot: 'linear-gradient(115deg, transparent 38%, oklch(0.85 0.17 80) 44%, oklch(0.68 0.22 45) 50%, transparent 58%), linear-gradient(60deg, transparent 55%, oklch(0.7 0.22 40) 62%, transparent 70%), radial-gradient(circle at 40% 35%, oklch(0.32 0.02 40), oklch(0.2 0.015 35) 70%)' },
 ];
 // Each tray tile shows an Ø balloon in its material, drawn on first open.
 for (const o of FOIL_OPTS) {
@@ -177,6 +178,10 @@ const FOILS = {
   water: { col: [0.97, 0.02, 210], rough: 0.04, metal: 0, pleat: 0.1, water: true, glow: [0.8, 0.1, 210], glowK: 0.6, pitch: 0.85,
     bg: [[0.78, 0.07, 210], [0.6, 0.08, 218], [0.16, 0.03, 90]],
     room: { sky: [[0.85, 0.05, 220], [0.6, 0.06, 210], [0.3, 0.05, 220]], strips: [[0.97, 0.01, 90], [0.95, 0.02, 220]], bulbC: 0.2 } },
+  // Lava is dark cooled crust over slowly flowing molten cracks.
+  lava: { col: [0.3, 0.01, 40], rough: 0.85, metal: 0, pleat: 0.3, lava: true, glowK: 2.5, glow: [0.7, 0.19, 45], pitch: 0.75,
+    bg: [[0.14, 0.03, 30], [0.07, 0.02, 20], [0.24, 0.08, 40]],
+    room: { sky: [[0.25, 0.04, 40], [0.16, 0.03, 30], [0.08, 0.02, 20]], strips: [[0.7, 0.15, 50], [0.6, 0.12, 25]], bulbC: 0.3 } },
 };
 
 /* ---------- sound: synthesised, started by the first gesture ---------- */
@@ -992,8 +997,26 @@ float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 #ifdef HOLO
 vec3 holoTint(float t) { return 0.5 + 0.5 * cos(6.2831853 * (t + vec3(0.0, 0.33, 0.67))); }
 #endif
-#ifdef WATER
+#if defined(WATER) || defined(LAVA)
 uniform float uTime;
+#endif
+#ifdef LAVA
+// This returns the edge distance and a cell id for the cracks.
+vec2 lavaCell(vec2 q) {
+  vec2 w = vec2(fNoise(q * 0.43 + uTime * 0.05), fNoise(q * 0.43 + 17.0 - uTime * 0.04));
+  vec2 p = q + (w - 0.5) * 2.4;
+  vec2 ip = floor(p), fp = fract(p);
+  float d1 = 8.0, d2 = 8.0, id = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 g = vec2(float(i), float(j));
+    vec2 c = ip + g;
+    vec2 h = fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453);
+    vec2 o = 0.5 + 0.4 * sin(uTime * 0.12 + 6.2831853 * h);
+    float d = length(g + o - fp);
+    if (d < d1) { d2 = d1; d1 = d; id = h.x; } else if (d < d2) { d2 = d; }
+  }
+  return vec2(d2 - d1, id);
+}
 #endif`;
 const FOIL_FN = `
 {
@@ -1040,6 +1063,19 @@ const FOIL_FN = `
   vec2 wt = vec2(0.8, 0.6) * w1 / 0.14 + vec2(-0.5, 0.87) * w2 / 0.1 + vec2(0.2, -0.98) * w3 / 0.19;
   normal = normalize(normal + vec3(wt, 0.0) * 0.012);
 }
+#endif
+#ifdef LAVA
+{
+  // Plates are domed slabs of dark basalt.
+  vec2 lq = vObj.xy * 4.6;
+  float le = lavaCell(lq).x;
+  vec2 lg = vec2(lavaCell(lq + vec2(0.05, 0.0)).x - le, lavaCell(lq + vec2(0.0, 0.05)).x - le) / 0.05;
+  float plate = smoothstep(0.08, 0.4, le);
+  normal = normalize(normal + vec3(lg, 0.0) * 0.28 * plate);
+  float lk = fNoise(vObj.xy * 23.0) * 0.6 + fNoise(vObj.xy * 61.0) * 0.4;
+  diffuseColor.rgb *= vec3(0.16, 0.13, 0.12) * (0.5 + 1.1 * lk) * 0.8;
+  roughnessFactor = 0.85;
+}
 #endif`;
 function foilCompile(shader) {
   Object.assign(shader.uniforms, this.userData.u);
@@ -1048,11 +1084,24 @@ function foilCompile(shader) {
     .replace('#include <common>', '#include <common>\n' + FOIL_VP)
     .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + FOIL_VN)
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + FOIL_VB);
-  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + (this.userData.glitter ? '#define GLITTER\n' : '') + (this.userData.lit ? '#define GLOW\n' : '') + (this.userData.water ? '#define WATER\n' : '') + (this.userData.cloud ? '#define CLOUD\n' + CLOUD_FP : '') + `#define PLEAT ${this.userData.pleat}\n` + shader.fragmentShader
+  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + (this.userData.glitter ? '#define GLITTER\n' : '') + (this.userData.lit ? '#define GLOW\n' : '') + (this.userData.water ? '#define WATER\n' : '') + (this.userData.lava ? '#define LAVA\n' : '') + (this.userData.cloud ? '#define CLOUD\n' + CLOUD_FP : '') + `#define PLEAT ${this.userData.pleat}\n` + shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + FOIL_FP)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FOIL_FN)
     .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + CLOUD_FN)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+#ifdef LAVA
+{
+  // Heat peaks at the crack core and fades into the crust.
+  vec2 lc = lavaCell(vObj.xy * 4.6);
+  float heat = 1.0 - smoothstep(0.0, 0.22, lc.x);
+  float core = 1.0 - smoothstep(0.0, 0.08, lc.x);
+  vec3 ramp = mix(vec3(0.6, 0.03, 0.0), vec3(1.0, 0.32, 0.03), smoothstep(0.0, 0.5, heat));
+  ramp = mix(ramp, vec3(1.0, 0.85, 0.45), smoothstep(0.4, 1.0, core));
+  float pulse = 0.85 + 0.15 * sin(uTime * 1.3 + lc.y * 6.2831853);
+  float ember = 0.12 * (0.5 + 0.5 * fNoise(vObj.xy * 17.0 + uTime * 0.1));
+  totalEmissiveRadiance += (ramp * (heat * heat * heat * 1.0 + core * 4.5) + vec3(1.0, 0.25, 0.03) * ember) * pulse;
+}
+#endif
 #ifdef GLOW
 {
   float face = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
@@ -1113,6 +1162,7 @@ function foilMat(kind, u) {
   m.userData.lit = !!f.lit;
   m.userData.cloud = !!f.cloud;
   m.userData.water = !!f.water;
+  m.userData.lava = !!f.lava;
   if (f.water) {
     m.transmission = 1;
     m.ior = 1.33;
@@ -1126,7 +1176,7 @@ function foilMat(kind, u) {
   if (f.cloud) m.transparent = true;
   m.userData.pleat = (f.pleat ?? 1).toFixed(3);
   m.onBeforeCompile = foilCompile;
-  m.customProgramCacheKey = () => `balloon-${f.holo ? 'holo' : f.glitter ? 'glitter' : f.lit ? 'glow' : f.cloud ? 'cloud' : f.water ? 'water' : 'foil'}-${m.userData.pleat}`;
+  m.customProgramCacheKey = () => `balloon-${f.holo ? 'holo' : f.glitter ? 'glitter' : f.lit ? 'glow' : f.cloud ? 'cloud' : f.water ? 'water' : f.lava ? 'lava' : 'foil'}-${m.userData.pleat}`;
   return m;
 }
 
