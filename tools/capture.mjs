@@ -15,7 +15,9 @@ export const CIRCLE = 0.8;
 const ANGLE = process.platform === 'darwin' ? 'metal' : process.platform === 'win32' ? 'd3d11' : 'gl';
 export const GPU = ['--enable-gpu', '--ignore-gpu-blocklist', `--use-angle=${ANGLE}`, '--enable-unsafe-webgpu'];
 // CAPTURE_CHANNEL picks an installed browser, such as msedge.
-export const LAUNCH = { headless: true, args: GPU, ...(process.env.CAPTURE_CHANNEL ? { channel: process.env.CAPTURE_CHANNEL } : {}) };
+// On Windows, Playwright's Chromium lacks dxil.dll, so WebGPU fails; Edge has it.
+const CHANNEL = process.env.CAPTURE_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : '');
+export const LAUNCH = { headless: true, args: GPU, ...(CHANNEL ? { channel: CHANNEL } : {}) };
 // The scene settles this long after the intro leaves.
 export const SETTLE = 3000;
 // A page gets this many loads before the capture counts as weak.
