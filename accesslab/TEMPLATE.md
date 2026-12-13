@@ -3,7 +3,7 @@
 Status: active · bean `stimming-9ex4`
 
 The desk walks a list of items, one at a time. Each item gets the same panels as tabs, and one YAML file that holds every panel's work on it.
-Stimming's desk (`accesslab/index.html`) has five panels for each toy: Feedback, Intro, Share, Icon, Signal. Signal frames `signal.html`, because it needs the shell CSS that the desk does not load. The access kit (`access.html`) is a separate page.
+Stimming's desk (`accesslab/index.html`) has five panels for each toy: Feedback, Icon, Intro, Share, Signal. Signal and YAML open from More (`menu` in the config). Signal frames `signal.html`, because it needs the shell CSS that the desk does not load. The access kit (`access.html`) is a separate page.
 
 Copy this folder for another project. Change the config, keep the core.
 
@@ -44,6 +44,7 @@ flowchart LR
 | `links` | Pages beside the desk: `[label, href]`. |
 | `groups` | Strip groups in order: `[id, label]`. The filter offers each, then Untouched. |
 | `panels` | Panel ids, in tab order. Each loads from `panels/<id>.js`. |
+| `menu` | Tab ids that open from More, not the tab row. |
 | `first` | The item a bare address opens. |
 | `items()` | Async. Returns `{ id, name, group, sub, emblem, accent, raw }` per item. |
 | `ink(item)` | The item's colour; the core sets `--acc-ink` from it. |

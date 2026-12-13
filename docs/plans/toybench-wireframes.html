@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Toy bench sketches</title>
+<style>
+/* Low-fi sketches: grey boxes, one ink, no styling decisions. */
+:root { --bg: #f3f2ee; --ink: #2b2b2b; --mid: #9a9a96; --box: #e2e1dc; --line: #c9c8c2; --hot: #2b2b2b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 ui-monospace, "Iosevka Term Slab", monospace; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 40px 24px 96px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 48px 0 6px; }
+.note { color: #5d5d5a; margin: 0 0 14px; max-width: 78ch; }
+.frame { border: 2px solid var(--ink); border-radius: 10px; background: #fff; padding: 12px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.row.sp { justify-content: space-between; }
+.b { border: 1.5px solid var(--line); background: var(--box); border-radius: 6px; padding: 6px 10px; color: #555; white-space: nowrap; }
+.b.on { background: var(--hot); color: #fff; border-color: var(--hot); }
+.b.big { padding: 14px 22px; font-size: 15px; }
+.b.main { background: var(--hot); color: #fff; border-color: var(--hot); padding: 14px 26px; font-weight: 700; }
+.t { color: #555; }
+.h { font-weight: 700; }
+.hr { height: 0; border-top: 1.5px dashed var(--line); margin: 12px 0; }
+.stage { background: var(--box); border: 1.5px solid var(--line); border-radius: 8px; display: grid; place-items: center; color: #777; }
+.field { border: 1.5px solid var(--line); border-radius: 6px; padding: 10px; color: var(--mid); background: #fafaf8; }
+.fold { border-top: 1.5px solid var(--line); padding: 10px 2px; display: flex; justify-content: space-between; color: #555; }
+.tag { font-size: 11px; color: #8a8a86; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.cap { font-size: 12px; color: #6b6b68; margin: 6px 0 0; }
+.ic { width: 96px; height: 96px; background: var(--box); border: 1.5px solid var(--line); border-radius: 10px; display: grid; place-items: center; color: #777; font-size: 12px; }
+.badge { font-size: 10px; background: var(--hot); color: #fff; padding: 2px 5px; border-radius: 3px; }
+ol { margin: 8px 0 0 18px; padding: 0; }
+@media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Toy bench sketches · for Tom's yes</h1>
+  <p class="note">Grey boxes only. They show what goes where and what goes away, not the look. The look stays the bench's own.</p>
+
+  <h2>1 · Feedback tab, as a review screen</h2>
+  <p class="note">One question per toy: what is the verdict? The toy, the verdict, the tier and one note sit on one screen. Everything else folds under "More checks", closed. One main button saves and opens the next toy.</p>
+  <div class="two">
+    <div>
+      <div class="frame">
+        <div class="row sp"><span class="row"><span class="b">‹</span><span class="h">Railgun</span><span class="t">38 / 200</span><span class="b">›</span></span><span class="row"><span class="b on">Feedback</span><span class="b">Icon</span><span class="b">Intro</span><span class="b">Share</span><span class="b">More</span></span></div>
+        <div class="hr"></div>
+        <div class="stage" style="height: 300px">the toy, live · Play</div>
+        <div class="row sp" style="margin-top: 8px"><span class="row"><span class="b on">Desktop</span><span class="b">Phone</span></span><span class="tag">other views and links: in More</span></div>
+        <div class="hr"></div>
+        <div class="row"><span class="h">Verdict</span></div>
+        <div class="row" style="margin-top: 8px"><span class="b big">Good</span><span class="b big">Fix small</span><span class="b big">Fix big</span><span class="b big">Cut</span></div>
+        <div class="row" style="margin-top: 12px"><span class="h">Tier</span><span class="b">None</span><span class="b">S</span><span class="b">A</span><span class="b">B</span><span class="b">C</span></div>
+        <div class="field" style="margin-top: 12px; height: 64px">One note: what feels off, what to fix…</div>
+        <div class="row sp" style="margin-top: 14px"><span class="tag">saved on this machine · 4 of 5 this sitting</span><span class="b main">Save &amp; next toy →</span></div>
+        <div style="margin-top: 14px">
+          <div class="fold"><span>▸ More checks</span><span class="tag">copy · bar · areas · access · annex · catalog · modules · stack</span></div>
+        </div>
+      </div>
+      <p class="cap">Proposed. The icons column moves to the Icon tab. Priority, effort, risk, GPU, shelf move and tags move into More checks.</p>
+    </div>
+    <div>
+      <div class="frame" style="opacity: 0.75">
+        <div class="row sp"><span class="row"><span class="b">‹</span><span class="h">Railgun</span><span class="t">38/200</span><span class="b">›</span></span><span class="row"><span class="b on">Feedback</span><span class="b">Intro</span><span class="b">Share</span><span class="b">Icon</span><span class="b">Signal</span><span class="b">YAML</span><span class="b">💾</span><span class="b">🗑</span><span class="b">More</span></span></div>
+        <div class="row" style="margin-top: 6px"><span class="tag">facts line · 4 flags · sound · version</span></div>
+        <div class="row sp" style="margin-top: 6px"><span class="row"><span class="b">Desktop</span><span class="b">Phone</span><span class="b">Square</span><span class="b">Split</span><span class="b">Pin stage</span></span><span class="row"><span class="b">Overview</span><span class="b">Open tab</span><span class="b">Preview</span><span class="b">Blog bundle</span></span></div>
+        <div class="row" style="margin-top: 8px; align-items: stretch"><div class="stage" style="height: 160px; flex: 1">toy</div><div style="width: 90px; display: grid; gap: 6px"><div class="ic" style="width: 90px; height: 70px">menu</div><div class="row"><div class="ic" style="width: 42px; height: 42px">em</div><div class="ic" style="width: 42px; height: 42px">box</div></div></div></div>
+        <div class="row sp" style="margin-top: 8px"><span class="h">Verdict &amp; notes</span><span class="row"><span class="b">Good</span><span class="b">Fix S</span><span class="b">Fix B</span><span class="b">Cut</span></span></div>
+        <div class="field" style="margin-top: 6px">Summary</div>
+        <div class="row" style="margin-top: 6px"><span class="b">Priority ×4</span><span class="b">Effort ×4</span><span class="b">Risk ×3</span><span class="b">GPU</span><span class="b">Shelf ×4</span><span class="b">Tags</span></div>
+        <div class="fold"><span>▸ Toy copy &amp; accent</span></div><div class="fold"><span>▸ Bar, controls &amp; help</span></div><div class="fold"><span>▸ Review by area</span></div><div class="fold"><span>▸ Accessibility</span></div><div class="fold"><span>▸ Annex &amp; musings</span></div><div class="fold"><span>▸ Catalog &amp; JSON (tier is in here)</span></div><div class="fold"><span>▸ Modularize</span></div><div class="fold"><span>▸ Technical stack</span></div>
+      </div>
+      <p class="cap">Today, for comparison: about 45 controls on first sight; the tier sits in the sixth fold.</p>
+    </div>
+  </div>
+
+  <h2>2 · Icon tab</h2>
+  <p class="note">A picked toy shows what it has now and its pick (done today). The sketch tidies the gaps and puts the archive link in the row, not under it. A toy with no pick still shows its rounds, newest first, one row each.</p>
+  <div class="two">
+    <div class="frame">
+      <div class="row"><span class="h">Albedo</span><span class="tag">picked</span></div>
+      <div class="hr"></div>
+      <div class="row" style="gap: 18px"><div><div class="ic">current</div><p class="cap">Current</p></div><div><div class="ic">logo</div><p class="cap">Intro logo</p></div><div><div class="ic">A <span class="badge">PICK</span></div><p class="cap">A · albedo-3</p></div></div>
+      <div class="hr"></div>
+      <div class="row sp"><span class="t">5 more in the archive</span><span class="b">Open the archive ↗</span></div>
+    </div>
+    <div class="frame">
+      <div class="row"><span class="h">Railgun</span><span class="tag">no pick yet</span></div>
+      <div class="hr"></div>
+      <div class="row" style="gap: 18px"><div><div class="ic">current</div><p class="cap">Current</p></div><div><div class="ic">logo</div><p class="cap">Intro logo</p></div></div>
+      <div class="hr"></div>
+      <div class="row"><span class="h">Round 3 · newest</span></div>
+      <div class="row" style="gap: 18px; margin-top: 8px"><div><div class="ic">A</div><p class="cap">A · Good / Cut / Pick</p></div><div><div class="ic">D</div><p class="cap">D</p></div></div>
+      <div class="fold"><span>▸ Rounds 2 and 1, earlier menu tiles</span><span class="tag">closed</span></div>
+    </div>
+  </div>
+
+  <h2>3 · The other tabs (small fixes, no sketch)</h2>
+  <ol>
+    <li>Tabs: Feedback, Icon, Intro, Share. Signal and YAML move into More.</li>
+    <li>Intro: the stage first; the play row and the note row stay as they are.</li>
+    <li>Share: no change in layout; spacing only.</li>
+  </ol>
+</div>
+</body>
+</html>

@@ -4,7 +4,7 @@ Five workbench pages, `noindex`. Plan: `docs/plans/access.md`. Bean: `stimming-9
 
 | Page | What |
 |---|---|
-| `index.html` | The toy desk: one toy at a time; Feedback, Intro, Share, Icon and Signal tabs; one YAML per toy |
+| `index.html` | The toy desk: one toy at a time; Feedback, Icon, Intro and Share tabs; Signal and the YAML open from More |
 | `access.html` | The access kit: glyphs, tech tags, tiles, ColorSym |
 | `type.html` | Font Forge: pairs, Writing and Machine fonts ranked by measured match, options; the stage is `type-specimen.html` (every text part) or `type-sandbox.html` (Star Chart, Pop field) |
 | `roles.html` | Text roles: `shared/type.css` on a dark sky and a bright star, with the role table |

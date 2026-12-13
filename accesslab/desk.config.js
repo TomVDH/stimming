@@ -35,7 +35,9 @@ export default {
   // Groups in strip order, with their filter word.
   groups: [['main', 'Main'], ['slate', 'Slate'], ['lab', 'Lab'], ['archive', 'Archive'], ['unlisted', 'Unlisted']],
   // Panel modules from ./panels/, in tab order.
-  panels: ['feedback', 'intro', 'share', 'icons', 'signal'],
+  panels: ['feedback', 'icons', 'intro', 'share', 'signal'],
+  // Tabs that open from More, not the tab row; a review never needs them.
+  menu: ['signal', 'yaml'],
   // The item a bare address opens.
   first: 'railgun',
 

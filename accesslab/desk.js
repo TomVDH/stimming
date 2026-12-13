@@ -171,7 +171,12 @@ function centreStrip() {
   if (cur) strip.scrollTop += cur.getBoundingClientRect().top - strip.getBoundingClientRect().top - strip.clientHeight / 2;
 }
 function drawTabs() {
-  const tabs = [...panels.map(p => [p.id, p.label, p.status?.(desk.item, desk) || '']), ['yaml', 'YAML', '']];
+  const all = [...panels.map(p => [p.id, p.label, p.status?.(desk.item, desk) || '']), ['yaml', 'YAML', '']];
+  // A menu tab joins the row only while it is open.
+  const menu = new Set(config.menu || []);
+  const tabs = all.filter(([id]) => !menu.has(id) || id === state.tab);
+  const mt = $('menuTabs');
+  if (mt) mt.innerHTML = all.filter(([id]) => menu.has(id)).map(([id, l]) => `<button class="w" type="button" data-tab="${id}" aria-pressed="${id === state.tab}">${l}</button>`).join('');
   const row = $('tabs');
   row.innerHTML = tabs.map(([id, l, s], i) => `${i ? '<span class="sl">/</span>' : ''}<button class="w" type="button" role="tab" data-tab="${id}" aria-selected="${id === state.tab}">${l}${s ? ` <small>${esc(s)}</small>` : ''}</button>`).join('');
   // On a narrow screen the held tab can sit under the edge fade.
@@ -247,6 +252,7 @@ const setTopH = () => document.documentElement.style.setProperty('--top-h', `${t
 new ResizeObserver(setTopH).observe(topBar);
 setTopH();
 $('tabs').addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target).closest('[data-tab]'); if (b) { state.tab = /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.tab); draw(); } });
+$('menuTabs')?.addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target).closest('[data-tab]'); if (b) { $('more').hidePopover(); state.tab = /** @type {string} */ (/** @type {HTMLElement} */ (b).dataset.tab); draw(); } });
 document.addEventListener('click', async e => {
   const b = /** @type {HTMLElement} */ (e.target).closest('[data-step], [data-x]');
   if (!b) return;

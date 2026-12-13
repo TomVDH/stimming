@@ -15,6 +15,10 @@ const day = (/** @type {string} */ d) => new Date(`${d}T12:00:00`).toLocaleDateS
 
 const STYLE = `
 .ic-row { display: grid; gap: 12px; margin-bottom: 24px; }
+.ic-arch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ic-older { border-top: 1px solid var(--line); }
+.ic-older > summary { padding: 16px 0; cursor: pointer; }
+.ic-older[open] > summary { margin-bottom: 8px; }
 .ic-cards { display: flex; flex-wrap: wrap; gap: 16px; }
 .ic-round { display: block; width: 100%; height: 170px; border: 0; background: transparent; }
 .ic-round.wait { opacity: 0; height: 40px; }
@@ -386,17 +390,23 @@ function fill(host, it) {
     // A pick with no spike sits in the newest round, as before.
     const at = pick === 'Current' ? '' : String(D.picks[id]?.spike || rs[0] || '');
     now.insertAdjacentHTML('afterend', (at ? `<div class="ic-row"><p class="hd">Pick · ${/^\d+$/.test(at) ? `spike ${at}` : at}</p><div data-round="${at}"></div></div>` : '')
-      + `<div class="ic-row"><p class="hd">Archive · ${gone} unchosen icon${gone > 1 ? 's' : ''}</p><a class="w" href="${IC}archive/?toy=${encodeURIComponent(id)}" target="_blank" rel="noopener">Open in the archive ↗</a></div>`);
+      + `<div class="ic-arch"><p class="hd">${gone} more in the archive</p><a class="w" href="${IC}archive/?toy=${encodeURIComponent(id)}" target="_blank" rel="noopener">Open the archive ↗</a></div>`);
     host.querySelectorAll('[data-round]').forEach(h => mountRound(/** @type {HTMLElement} */ (h), id, at, my, pick, pick));
     paint();
     return;
   }
-  now.insertAdjacentHTML('afterend', rs.map((r, i) => `<div class="ic-row"><p class="hd">Round ${rs.length - i} of ${rs.length} · ${/^\d+$/.test(r) ? `spike ${r}` : r}${i === 0 ? ' · newest' : ''}</p><div data-round="${r}"></div></div>`).join('')
+  now.insertAdjacentHTML('afterend', rs.map((r, i) => `${i === 1 ? `<details class="ic-older"><summary class="hd">Earlier rounds, menu tiles and lab directions</summary>` : ''}<div class="ic-row"><p class="hd">Round ${rs.length - i} of ${rs.length} · ${/^\d+$/.test(r) ? `spike ${r}` : r}${i === 0 ? ' · newest' : ''}</p><div data-round="${r}"></div></div>`).join('')
     + (past.length ? `<div class="ic-row"><p class="hd">Menu, earlier · ${past.length} tile${past.length > 1 ? 's' : ''}, newest first</p><div class="ic-cards">${past.map((/** @type {any} */ p, /** @type {number} */ i) => [p, i + 1]).reverse().map(([p, n]) => cell(`${id}-menu${n}@menu`, `<img src="${IC}${p.file}" alt="" loading="lazy">${p.page ? `<iframe class="ic-past" data-src="${IC}${p.page}?lab&tile=${encodeURIComponent(p.id || id)}" title="${it.name}, menu tile ${n}" tabindex="-1" scrolling="no"></iframe>` : ''}`, `<b>Menu ${n}</b> · ${day(p.from)}`)).join('')}</div></div>` : '')
     + (early.length ? `<div class="ic-row"><p class="hd">Icon lab · the first directions</p><div class="ic-cards">${early.map((/** @type {any} */ e) => cell(`${id}-${e.set.toLowerCase().replace(/\W+/g, '-')}@lab`, e.svg, `<b>${e.set}</b>`)).join('')}</div></div>` : '')
+    + (rs.length > 1 ? '</details>' : '')
     + (rs.length || past.length || early.length ? '' : '<p class="hd">No icon rounds yet</p>'));
-  goPast(host, my);
-  host.querySelectorAll('[data-round]').forEach((h, i) => mountRound(/** @type {HTMLElement} */ (h), id, /** @type {string} */ (/** @type {HTMLElement} */ (h).dataset.round), my, i === 0 ? newestPick : ''));
+  const mount = (/** @type {Element} */ h, /** @type {number} */ i) => mountRound(/** @type {HTMLElement} */ (h), id, /** @type {string} */ (/** @type {HTMLElement} */ (h).dataset.round), my, i === 0 ? newestPick : '');
+  const rounds = [...host.querySelectorAll('[data-round]')];
+  const fold = /** @type {HTMLDetailsElement | null} */ (host.querySelector('.ic-older'));
+  // The fold loads its galleries only when it first opens.
+  rounds.forEach((h, i) => { if (!fold?.contains(h)) mount(h, i); });
+  if (fold) fold.addEventListener('toggle', () => { rounds.forEach((h, i) => { if (fold.contains(h)) mount(h, i); }); goPast(host, my); }, { once: true });
+  else goPast(host, my);
   paint();
 }
 

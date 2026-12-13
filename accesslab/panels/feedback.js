@@ -184,6 +184,25 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv .triageBar .grp { display: grid; gap: 4px; }
 .inv .triageBar .grp .seg { margin-left: -11px; }
 .inv .triageBar .tagsGrp { flex: 1 1 220px; }
+/* The review screen: the toy, the verdict, the tier, one note, one button. */
+.inv .reviewDock { grid-template-columns: minmax(0, 1fr); }
+.inv .iconDock { display: none; }
+.inv .verdictHead { justify-content: flex-start; }
+.inv .verdictHead .seg { margin-right: 0; }
+.inv #verdict button { height: 56px; padding: 0 22px; font-size: 15px; }
+.inv .tierGrp { display: flex; align-items: center; gap: 14px; }
+.inv .reviewFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; }
+.inv .reviewFoot .primary { height: 52px; padding: 0 26px; font-size: 15px; }
+.inv .moreChecks { border-top: 1px solid var(--line); }
+.inv .moreChecks > .triageBar { border-top: 0; padding: 4px 0 20px; }
+/* More views: a small menu in the header. */
+.inv .fbMenu { position: relative; }
+.inv .fbMenu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; height: 44px; padding: 0 11px; font: 800 13px/1 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); }
+/* The stage leaves room for the verdict on one screen. */
+.inv:not(.splitLayout) .reviewDock:not(.pinned) .stageWell[data-ratio="desktop"] { max-height: 52vh; width: min(100%, 52vh * 16 / 9); margin-inline: auto; }
+.inv .fbMenu > summary::-webkit-details-marker { display: none; }
+.inv .fbMenuBody { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; display: grid; gap: 2px; min-width: 190px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); box-shadow: 0 12px 32px oklch(0 0 0 / 0.4); }
+.inv .fbMenuBody .grp { display: flex; }
 .inv .seg { display: flex; flex-wrap: wrap; gap: 0; }
 .inv .secTools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .inv .secTools > button:first-child { margin-left: -11px; }
@@ -472,13 +491,19 @@ const MARKUP = `<div class="inv" id="inv">
       <button type="button" data-ratio="phone" aria-pressed="false">Phone</button>
       <button type="button" data-ratio="square" aria-pressed="false">Square</button>
     </div>
-    <div class="grp g-stage"><button type="button" id="splitLayout" aria-pressed="false">Split layout</button></div>
-    <div class="grp g-stage"><button type="button" id="pinPreview" aria-pressed="false">Pin stage</button></div>
     <span class="verTag" id="invTitle"></span>
-    <span class="headSep" aria-hidden="true"></span>
-    <div class="grp"><button type="button" id="ovBtn" aria-pressed="false">Overview</button></div>
-    <div class="grp g-stage"><a id="open" target="_blank" rel="noopener">Open tab ↗</a></div>
-    <div class="grp g-stage"><button type="button" id="previewToy" aria-pressed="false" title="Reload the viewport with current copy, accent, controls and Help edits">Preview</button></div>
+    <!-- Views and links a review rarely needs sit in one menu. -->
+    <details class="fbMenu">
+      <summary class="w">More views</summary>
+      <div class="fbMenuBody">
+        <div class="grp g-stage"><button type="button" id="splitLayout" aria-pressed="false">Split layout</button></div>
+        <div class="grp g-stage"><button type="button" id="pinPreview" aria-pressed="false">Pin stage</button></div>
+        <div class="grp"><button type="button" id="ovBtn" aria-pressed="false">Overview</button></div>
+        <div class="grp g-stage"><a id="open" target="_blank" rel="noopener">Open tab ↗</a></div>
+        <div class="grp g-stage"><button type="button" id="previewToy" aria-pressed="false" title="Reload the viewport with current copy, accent, controls and Help edits">Preview</button></div>
+        <div class="grp" id="blogHere"></div>
+      </div>
+    </details>
     <div class="feedbackMore">
       <button type="button" class="w" id="collapseAll">Collapse all</button>
       <button type="button" class="w" id="lightUI" aria-pressed="false">Light UI</button>
@@ -518,13 +543,23 @@ const MARKUP = `<div class="inv" id="inv">
   <form id="form" autocomplete="off">
     <section class="verdictPanel" aria-labelledby="verdictTitle">
       <div class="verdictHead">
-        <div class="sectionHead"><h2 id="verdictTitle">Verdict &amp; notes</h2></div>
+        <div class="sectionHead"><h2 id="verdictTitle">Verdict</h2></div>
         <div class="seg" id="verdict"></div>
       </div>
+      <div class="grp tierGrp"><span class="label">Tier</span><div id="tierHere"></div></div>
       <label class="noteField">
-        <span class="label">Summary</span>
-        <textarea id="summary" rows="3" placeholder="Main impression, what works, what feels off…"></textarea>
+        <span class="label">Note</span>
+        <textarea id="summary" rows="3" placeholder="What feels off, what to fix…"></textarea>
       </label>
+      <div class="reviewFoot">
+        <span class="count" id="sitting"></span>
+        <button type="button" class="primary" id="saveNext">Save &amp; next toy →</button>
+      </div>
+    </section>
+
+    <!-- The rest of the review folds away until it is needed. -->
+    <details id="moreChecks" class="workspace moreChecks" data-key="more">
+      <summary><span class="label">More checks</span><span class="sum">triage · copy · bar · areas · access · annex · catalog · modules · stack</span></summary>
       <div class="triageBar">
         <div class="grp"><span class="label">Priority</span><div class="seg" id="priority"></div></div>
         <div class="grp"><span class="label">Effort</span><div class="seg" id="effort"></div></div>
@@ -533,7 +568,6 @@ const MARKUP = `<div class="inv" id="inv">
         <div class="grp"><span class="label">Shelf move</span><div class="seg" id="shelfMove"></div></div>
         <label class="grp tagsGrp"><span class="label">Tags</span><input type="text" id="tags" placeholder="phone, perf, needs-asset"></label>
       </div>
-    </section>
 
     <details id="copyBox" class="workspace" data-key="copy">
       <summary><span class="label">Toy copy &amp; accent</span><span class="sum" id="copySum"></span></summary>
@@ -606,6 +640,7 @@ const MARKUP = `<div class="inv" id="inv">
     <details class="workspace stackBox" data-key="stack">
       <summary><span class="label">Technical stack</span><span class="sum" id="stackSummary">Reading the page…</span></summary>
       <div class="body"><div class="stack mono" id="stack" aria-label="Detected stack"></div></div>
+    </details>
     </details>
 
   </form>
@@ -1700,6 +1735,8 @@ function renderCatalogMeta() {
   markChanged(seriesSel, 'series');
 
   const tierSeg = seg(['', ...TIERS], rec.meta.tier ?? '', v => { rec.meta.tier = v || null; }, false, { '': 'None' });
+  // The tier sits beside the verdict, since every review sets both.
+  $('tierHere').replaceChildren(tierSeg);
   const stageSeg = seg(['', ...STAGES], rec.meta.stage ?? '', v => { rec.meta.stage = v || null; }, false, { '': 'None' });
 
   const numInput = document.createElement('input');
@@ -1776,7 +1813,6 @@ function renderCatalogMeta() {
   grid.append(
     field('Series', seriesSel),
     field('Shelf number', numInput),
-    field('Tier', tierSeg),
     field('Stage', stageSeg),
     field('Version', textMeta('version', 'e.g. 1.5')),
     field('Subtitle', textMeta('sub', 'e.g. Stimmings Lab')),
@@ -2409,6 +2445,19 @@ function wire() {
   }
 
   $('save').onclick = save;
+  // One button ends a review: save, count it, open the next toy.
+  const SIT = 'stimming.desk.sitting';
+  const sitting = () => { try { return JSON.parse(sessionStorage.getItem(SIT) || '[]'); } catch { return []; } };
+  const paintSitting = () => { const n = sitting().length; $('sitting').textContent = n ? `${n} reviewed this sitting` : 'Drafts save on this machine'; };
+  paintSitting();
+  $('saveNext').onclick = async () => {
+    await save();
+    const done = new Set(sitting()).add(current);
+    try { sessionStorage.setItem(SIT, JSON.stringify([...done])); } catch {}
+    paintSitting();
+    /** @type {HTMLElement | null} */ (document.querySelector('[data-step="1"]'))?.click();
+  };
+  if ($('blogHere') && $('blog') && !$('blogHere').contains($('blog'))) $('blogHere').append($('blog'));
   $('blog').onclick = async () => {
     const r = await blogBundle(current);
     download(`${current}.blog.json`, r);
