@@ -2,6 +2,7 @@
 // MAP lights the table, in 12 spectral samples, through and off the panes.
 // SCENE casts one ray tree a pixel. FINAL tones the frame and adds the bloom.
 
+import { OUTPUT } from '../../shared/output.js';
 const HEAD = `#version 300 es
 precision highp float;
 `;
@@ -290,13 +291,13 @@ uniform sampler2D uHdr, uBloom;
 uniform float uBloomK, uExpo, uAsp, uFrame;
 out vec4 o;
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 void main() {
   vec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;
   vec2 q = vUv - 0.5;
   q.x *= uAsp;
   c *= uExpo * (1.0 - 0.35 * dot(q, q));
-  c = pow(aces(c), vec3(1.0 / 2.2));
+  c = pow(ouAces(c), vec3(1.0 / 2.2));
   // A dither against bands in the dark falloff.
   c += (hash(gl_FragCoord.xy + uFrame * 17.0) - 0.5) * 0.008;
   o = vec4(c, 1.0);
