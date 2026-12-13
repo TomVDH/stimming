@@ -24,6 +24,7 @@ A small TV set shows TV tree's programmes; zap between them. The shadow mask slo
 - One mask only: the delta dot shadow mask (Tom, 2026-12-13: no choice).
 - Purity error is a landing error in phosphor steps; each gun lands off by its own amount.
 - Sound is muted by default (Tom, 2026-12-13).
+- Eggs (Tom's picks, 2026-12-13): a magnet held still burns a dark stain only a degauss clears; four quick degausses tire the coil, which smokes from its top vents, hums sour and pulses weaker until it cools.
 
 ## Direction
 
@@ -109,13 +110,14 @@ None. The test card is the project's own, from TV tree.
 
 ## Tests and QA
 
-Checked in the pane at 800 by 600: swirl, magnet, mask choice, power off to a dot. Phone sizes and reduced motion: to check.
+Checked in the pane at 800 by 600: swirl, magnet, burn, smoke, zap, power off to a dot. Phone sizes and reduced motion: to check.
 
 ## Known issues
 
 - The favicon is missing until Tom runs `tools/favicons.mjs`.
 - Reference photos of a real degauss are not yet compared.
 - The 25-programme shader takes several seconds to compile on first load.
+- The smoke is a light 2D copy of the smoke lighting (density, light toward the key, Beer-Lambert), not `shared/fire.js`: that is a three.js WebGPU fluid.
 
 ## Legacy build
 
@@ -125,3 +127,4 @@ None.
 
 - 2026-12-13: MVP in the Lab (stimming-1hgf).
 - 2026-12-13: one mask (dots); 25 channels with zapping; a small PBR cabinet with knobs.
+- 2026-12-13: eggs: magnet burn-in; a tired coil smokes.

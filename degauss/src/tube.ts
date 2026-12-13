@@ -62,6 +62,7 @@ uniform sampler2D uProg, uMag;
 uniform vec2 uRes, uHalf, uCen;
 uniform float uPitch, uTime, uDrift, uSeed, uKeep, uDial;
 uniform vec4 uDeg, uPow, uHand;
+uniform vec4 uPuff[6];
 float h21(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vn(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -152,8 +153,12 @@ void main() {
   // Landing error: slow drift worst at the corners, plus the magnet marks.
   vec2 nq = fs * 1.2 + uSeed;
   vec2 D = uDrift * (vec2(vn(nq), vn(nq + 17.3)) - 0.5) * 5.0 * (0.3 + dot(f, f));
-  D += texture(uMag, f * 0.5 + 0.5).rg;
+  vec4 mg = texture(uMag, f * 0.5 + 0.5);
+  D += mg.rg;
   D *= uKeep;
+  // A burnt mark: the beam lands mostly on the mask, so the glass goes dim.
+  float burnt = mg.b * uKeep;
+  D *= 1.0 + burnt;
   D += uHand.z * v * 0.22 / (d2 + 0.05) * exp(-d2 * 1.2);
   // The coil's field rings in from the rim and wheels round.
   float rr = length(fs) / asp;
@@ -164,7 +169,7 @@ void main() {
   vec3 m = maskAt(gl_FragCoord.xy);
   // A squeezed raster concentrates the same beam: the line burns bright.
   float gain = min(6.0, 1.0 / sqrt(max(uPow.x * uPow.y, 0.02)));
-  vec3 col = (m * remix(c, s) * 2.7 + remix(hal, s) * 0.16) * onPic * gain * uPow.w;
+  vec3 col = (m * remix(c, s) * 2.7 + remix(hal, s) * 0.16) * onPic * gain * uPow.w * (1.0 - 0.7 * burnt);
   // Switched off, one bright dot lingers in the middle.
   col += vec3(0.85, 0.92, 1.0) * uPow.z * (exp(-dot(fs, fs) * 900.0) * 6.0 + exp(-dot(fs, fs) * 60.0) * 0.12);
   // Unlit phosphor is a dark grey with the mask just showing.
@@ -199,6 +204,26 @@ void main() {
   vec3 bg = vec3(0.006, 0.006, 0.007) * (1.0 - 0.8 * exp(-max(cab, 0.0) * 9.0));
   vec3 outC = mix(bg, cabCol, 1.0 - smoothstep(-aa, aa, cab));
   col = mix(outC, col, inside);
+  // Smoke from the top vents: density, then light through it toward the key.
+  vec3 Ls = normalize(vec3(-0.5, 0.75, 0.75));
+  float den = 0.0, denL = 0.0;
+  for (int i = 0; i < 6; i++) {
+    vec4 P = uPuff[i];
+    if (P.z <= 0.0) continue;
+    // A puff rises, slows, swells and thins.
+    vec2 c0 = vec2(P.x * ASP + sin(P.z * 0.9 + P.w) * 0.08 * P.z, P.y + 0.42 * P.z - 0.03 * P.z * P.z);
+    float r = 0.07 + 0.11 * P.z;
+    vec2 w = vec2(vn(fs * 5.0 + P.w - vec2(0.0, P.z)), vn(fs * 5.0 + P.w + 9.0)) - 0.5;
+    vec2 q = fs + w * r * 1.3 - c0;
+    float a = smoothstep(0.0, 0.25, P.z) * exp(-P.z * 0.75) * (0.55 + 0.45 * vn(fs * 11.0 + P.w + vec2(0.0, -P.z * 2.0)));
+    den += a * exp(-dot(q, q) / (r * r));
+    vec2 ql = q - Ls.xy * r * 0.6;
+    denL += a * exp(-dot(ql, ql) / (r * r));
+  }
+  // Beer-Lambert: thick smoke hides what is behind; light reaches the near side.
+  float T = exp(-den * 2.2);
+  vec3 smoke = vec3(0.32, 0.31, 0.3) * exp(-denL * 1.6) + vec3(0.025);
+  col = col * T + smoke * (1.0 - T);
   col = col / (1.0 + col * 0.12);
   // A hair of grain keeps the dark glass from banding.
   col += (h21(px + fract(uTime) * 97.0) - 0.5) / 255.0;

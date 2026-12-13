@@ -53,7 +53,8 @@ function fail(err?: unknown) {
 const PW = 640, PH = 480;
 // The magnet marks live on a coarse grid over the face.
 const MW = 48, MH = 36;
-const magData = new Float32Array(MW * MH * 2);
+// Per cell: landing error x and y, then burn: how dark the glass has gone.
+const magData = new Float32Array(MW * MH * 4);
 let P: Awaited<ReturnType<typeof linked>> = null!, prog: ReturnType<typeof target> = null!, vao: WebGLVertexArrayObject = null!, magTex: WebGLTexture = null!;
 let W = 1, H = 1, rung = 0, dpr = 1;
 const view = { w: 1, h: 1 };
@@ -63,7 +64,7 @@ async function build() {
   vao = gl.createVertexArray()!;
   magTex = gl.createTexture()!;
   gl.bindTexture(gl.TEXTURE_2D, magTex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, MW, MH, 0, gl.RG, gl.FLOAT, magData);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, MW, MH, 0, gl.RGBA, gl.FLOAT, magData);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -74,14 +75,15 @@ async function build() {
 // The face is 4:3, as large as the stage allows with a margin.
 function faceHalf() {
   // The cabinet adds a bezel and a strip of knobs below the glass.
-  // The cabinet spans 2.84 glass half-heights; the bar keeps 80 px below it.
-  const hh = Math.min((view.h - 96) / 2.84, view.w * 0.38 * 0.75);
+  // The cabinet spans 2.84 glass half-heights, plus room above for smoke.
+  // The bar keeps 80 px below it.
+  const hh = Math.min((view.h - 96) / 3.3, view.w * 0.38 * 0.75);
   return [hh * 4 / 3, hh];
 }
 // The glass centre, in CSS pixels from the stage's top left.
 function faceCentre() {
   const hh = faceHalf()[1];
-  return [view.w / 2, (view.h - 80) / 2 - 0.2 * hh];
+  return [view.w / 2, (view.h - 80) / 2 + 0.03 * hh];
 }
 // Client pixels to face units: -1 to 1 across the glass.
 function toFace(cx: number, cy: number) {
@@ -106,7 +108,19 @@ const deg = { a: 0, t: 9, ring: 0, shake: 0, keep: 1, last: -99 };
 // Power: the raster's width and height, the dot and the beam level.
 const pw = { on: true, sx: 1, sy: 1, dot: 0, lit: 1, t: 9 };
 // The hand's magnet: its face position and strength.
-const hand = { x: 0, y: 0, s: 0, held: false };
+const hand = { x: 0, y: 0, s: 0, held: false, still: 0 };
+// Coil heat: each pulse warms it; past 1 it is tired and smokes.
+let heat = 0;
+// Smoke puffs from the top vents: position in glass units, age and seed.
+type Puff = { x: number, y: number, age: number, seed: number };
+const puffs: Puff[] = [];
+const PUFFS = 6;
+function puff(n: number) {
+  for (let i = 0; i < n; i++) {
+    if (puffs.length >= PUFFS) puffs.shift();
+    puffs.push({ x: (Math.random() * 2 - 1) * 0.9, y: 1.24, age: -i * 0.18, seed: Math.random() * 40 });
+  }
+}
 let time = 0;
 
 function driftNow() {
@@ -117,7 +131,11 @@ function degauss(k: number) {
   if (failed || !ready || !pw.on) return;
   const now = performance.now() / 1000, cool = clamp((now - deg.last) / 6, 0.25, 1);
   deg.last = now;
-  deg.a = Math.min(1.6, deg.a + k * cool);
+  // A tired coil pulses weaker; it smokes and its hum turns sour.
+  const tired = clamp(heat - 1, 0, 1);
+  deg.a = Math.min(1.6, deg.a + k * cool * (1 - 0.6 * tired));
+  heat += 0.3 * k;
+  if (heat > 1.05) puff(2 + Math.round(tired * 2));
   deg.t = 0;
   thunk(cool * k);
   poke();
@@ -151,23 +169,25 @@ function power(on: boolean) {
 
 /* ---------- magnet ---------- */
 // The hand paints a swirl of landing error into the grid.
-function imprint(x: number, y: number, k: number) {
+// burn darkens the cells under a magnet held still.
+function imprint(x: number, y: number, k: number, burn = 0) {
   const [hx, hy] = faceHalf(), asp = hx / hy;
   for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++) {
     const fx = (i + 0.5) / MW * 2 - 1, fy = (j + 0.5) / MH * 2 - 1;
     const dx = (fx - x) * asp, dy = fy - y, d2 = dx * dx + dy * dy;
     const w = Math.exp(-d2 / 0.06) * k;
     if (w < 1e-4) continue;
-    const o = (j * MW + i) * 2;
+    const o = (j * MW + i) * 4;
     magData[o] = clamp(magData[o] + (dx * 2 + dy) * w * 6, -2.2, 2.2);
     magData[o + 1] = clamp(magData[o + 1] + (dy * 2 - dx) * w * 6 + w * 0.6, -2.2, 2.2);
+    if (burn) magData[o + 2] = Math.min(1, magData[o + 2] + Math.exp(-d2 / 0.03) * burn);
   }
   upMag();
 }
 function upMag() {
   if (!magTex) return;
   gl.bindTexture(gl.TEXTURE_2D, magTex);
-  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MW, MH, gl.RG, gl.FLOAT, magData);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, MW, MH, gl.RGBA, gl.FLOAT, magData);
 }
 
 /* ---------- step ---------- */
@@ -200,14 +220,21 @@ function step(dt: number) {
   } else { pw.sx = pw.sy = pw.lit = 1; pw.dot = 0; }
   // The magnet ramps in while held and leaves its marks.
   hand.s = lerp(hand.s, hand.held ? 1 : 0, 1 - Math.exp(-dt / 0.12));
-  if (hand.held && pw.on) imprint(hand.x, hand.y, dt * 1.4);
+  // Held still past 2 s, the magnet burns its mark deeper and darker.
+  if (hand.held) hand.still += dt; else hand.still = 0;
+  const burn = clamp((hand.still - 2) / 3);
+  if (hand.held && pw.on) imprint(hand.x, hand.y, dt * 1.4 * (1 + 2.5 * burn), dt * 0.22 * burn);
+  // The coil cools over about half a minute.
+  heat *= Math.exp(-dt / 25);
+  if (heat > 1.1 && Math.random() < dt * 0.6) puff(1);
+  for (let i = puffs.length - 1; i >= 0; i--) { puffs[i].age += dt; if (puffs[i].age > 4.5) puffs.splice(i, 1); }
   // The roll slows and the frame locks; the knob turns to its detent.
   if (zp.t < 9) { zp.t += dt; if (zp.t > 0.2) zp.roll *= Math.exp(-dt / 0.12); if (zp.t > 1.2) { zp.t = 9; zp.roll = 0; } }
   zp.dial = lerp(zp.dial, ch / CHANNELS * Math.PI * 1.6 - Math.PI * 0.8, 1 - Math.exp(-dt / 0.06));
   humTick();
 }
 function moving() {
-  return hand.held || hand.s > 0.01 || deg.t < 9 || pw.t < 2.4 || zp.t < 9;
+  return hand.held || hand.s > 0.01 || deg.t < 9 || pw.t < 2.4 || zp.t < 9 || puffs.length > 0;
 }
 
 /* ---------- render ---------- */
@@ -242,6 +269,9 @@ function render() {
   gl.uniform4f(u.uDeg, reduce ? deg.a * 0.6 : deg.a, deg.ring, reduce ? 0 : deg.shake, 0);
   gl.uniform4f(u.uPow, pw.sx, pw.sy, pw.dot, pw.lit);
   gl.uniform4f(u.uHand, hand.x, hand.y, hand.s * (pw.on ? 1 : 0), 0);
+  const pf = new Float32Array(PUFFS * 4);
+  puffs.forEach((p, i) => pf.set([p.x, p.y, p.age, p.seed], i * 4));
+  gl.uniform4fv(u.uPuff, pf);
   tri(gl, null);
 }
 
@@ -263,6 +293,7 @@ canvas.addEventListener('pointermove', e => {
   const [x, y] = toFace(e.clientX, e.clientY);
   // A sweep marks the glass along its path, not only where it rests.
   if (pw.on) imprint(x, y, Math.min(0.5, Math.hypot(x - hand.x, y - hand.y) * 2));
+  if (Math.hypot(x - hand.x, y - hand.y) > 0.02) hand.still = 0;
   [hand.x, hand.y] = [x, y];
   poke();
 });
@@ -281,7 +312,7 @@ canvas.addEventListener('lostpointercapture', release);
 /* ---------- sound ---------- */
 // Space and P act on the set, so they count as gestures.
 const kit = audioKit({ keys: new Set([' ', 'p', 'P', 'z', 'Z', 'ArrowUp', 'ArrowDown']) });
-type Hum = { ac: AudioContext, g: GainNode, o: OscillatorNode[] };
+type Hum = { ac: AudioContext, g: GainNode, o: OscillatorNode[], sour: GainNode };
 let hum: Hum | null = null;
 // The coil hums at mains rate and its second harmonic.
 function humVoice() {
@@ -300,13 +331,18 @@ function humVoice() {
     os.start();
     return os;
   });
-  hum = { ac, g, o };
+  // A sour voice a little off the mains rate beats against it.
+  const sour = ac.createGain(); sour.gain.value = 0;
+  const so = ac.createOscillator(); so.type = 'square'; so.frequency.value = 53.5;
+  so.connect(sour).connect(g); so.start();
+  hum = { ac, g, o, sour };
   return hum;
 }
 function humTick() {
   const h = humVoice();
   if (!h) return;
   h.g.gain.setTargetAtTime(Math.min(0.5, deg.a * 0.35), h.ac.currentTime, 0.04);
+  h.sour.gain.setTargetAtTime(clamp(heat - 1, 0, 1) * 0.35, h.ac.currentTime, 0.1);
 }
 // The relay: a hard click, then the coil's first bang of current.
 function thunk(k: number) {
@@ -422,6 +458,7 @@ function resetSet() {
   if (failed || !ready) return;
   hand.held = false; hand.s = 0;
   deg.a = 0; deg.t = 9; deg.keep = 1;
+  heat = 0; puffs.length = 0; hand.still = 0;
   settle();
   if (!pw.on) power(true);
   poke();
