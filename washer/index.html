@@ -94,7 +94,7 @@
 }
 </script>
 <script type="module">
-import { initPage, whenVisible, reduced, onReducedChange, audioKit, linFit, css, stage as mark, pageReady } from '../shared/stim.js';
+import { initPage, whenVisible, reduced, onReducedChange, audioKit, linFit, css, stage as mark, pageReady, buildSteps, idle } from '../shared/stim.js';
 import { detail } from '../shared/detail.js';
 import { bloomChain, glowDetail } from '../shared/glow.js';
 import { OUTPUT } from '../shared/output.js';
@@ -1991,13 +1991,20 @@ act.reset = () => {
 act.look = () => { if (ready && !raf && !tmo) render(); };
 
 /* ---------- ready ---------- */
+// The intro names each build step above its load line.
+const step = buildSteps(4, ['Waiting for the lettering', 'Drawing the hidden picture', 'Baking the floor and its grime', 'Cutting the first stripe']);
 // The compass letters wait for the font, but never long.
 try { await Promise.race([document.fonts.load('800 60px B612'), new Promise(r => setTimeout(r, 900))]); } catch { /* The fallback face draws instead. */ }
+step(await idle(200));
 makePic();
+step(await idle(200));
 layout();
+gl.finish();
+step(await idle(200));
 teaser();
 render();
 gl.finish();
+step();
 canvas.classList.add('on');
 ready = true;
 mark('first-frame');
