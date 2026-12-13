@@ -129,3 +129,5 @@ Muted by default.
 | `contour/sound.js` | Web Audio |
 | `shared/stills/contour.webp` | The menu's hover still |
 | `docs/qa/contour/` | QA captures |
+
+- Cache: every local module path carries `?v=<stamp>`, the same stamp in every file and in `index.html`. Bump it with each pushed change, or the live site serves old files for up to 10 minutes.
