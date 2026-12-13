@@ -175,6 +175,32 @@ function blur(a, r, passes) {
   return src;
 }
 
+// The planet's height at a unit direction, in metres. Mirrors the globe shader.
+const fr = x => x - Math.floor(x);
+function hash3(x, y, z) {
+  x = fr(x * 0.1031); y = fr(y * 0.1031); z = fr(z * 0.1031);
+  const t = x * (z + 31.32) + y * (y + 31.32) + z * (x + 31.32);
+  x += t; y += t; z += t;
+  return fr((x + y) * z);
+}
+const m = (a, b, t) => a + (b - a) * t;
+function vnoise3(px, py, pz) {
+  const ix = Math.floor(px), iy = Math.floor(py), iz = Math.floor(pz);
+  let fx = px - ix, fy = py - iy, fz = pz - iz;
+  fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
+  const a = m(m(hash3(ix, iy, iz), hash3(ix + 1, iy, iz), fx), m(hash3(ix, iy + 1, iz), hash3(ix + 1, iy + 1, iz), fx), fy);
+  const b = m(m(hash3(ix, iy, iz + 1), hash3(ix + 1, iy, iz + 1), fx), m(hash3(ix, iy + 1, iz + 1), hash3(ix + 1, iy + 1, iz + 1), fx), fy);
+  return m(a, b, fz);
+}
+function planetFbm(x, y, z) {
+  let s = 0, a = 0.5;
+  for (let k = 0; k < 5; k++) { s += a * vnoise3(x, y, z); x = x * 2.03 + 1.7; y = y * 2.03 + 1.7; z = z * 2.03 + 1.7; a *= 0.5; }
+  return s;
+}
+export function planetH(x, y, z) {
+  return (planetFbm(x * 2.1 + 4, y * 2.1 + 4, z * 2.1 + 4) - 0.56) * 3600;
+}
+
 export function makeTerrain() {
   const h = new Float32Array(N * N);
   // wet: 0 dry; 1 to 255 the water reached here, 255 long ago.
@@ -333,13 +359,39 @@ export function makeTerrain() {
     }
   }
 
+  // The sheet cut from the planet: its far-land noise, plus map-scale detail.
+  function fillWorld(w, g) {
+    const { n4, fbm, ridged } = g;
+    for (let j = 0; j < N; j++) {
+      const v = (j + 0.5) / N * 2 - 1, lat = -v * PATCH, cl = Math.cos(lat), yl = Math.sin(lat);
+      for (let i = 0; i < N; i++) {
+        const u = (i + 0.5) / N * 2 - 1, lon = u * PATCH, c = j * N + i;
+        const xl = cl * Math.sin(lon), zl = cl * Math.cos(lon);
+        // The world matrix is column-major; it turns the sheet's frame into the planet's.
+        const base = planetH(w[0] * xl + w[3] * yl + w[6] * zl, w[1] * xl + w[4] * yl + w[7] * zl, w[2] * xl + w[5] * yl + w[8] * zl);
+        rock[c] = 0.62 + 0.8 * (0.5 + fbm(n4, u * 7 + 11, v * 7 - 4, 4, 2.1, 0.55));
+        let m;
+        if (base > 0) {
+          const mount = Math.min(1.2, ridged(u * 3.1 + 7, v * 3.1 - 2));
+          m = base + 900 * Math.pow(mount, 1.5) * smooth(0, 600, base) + 240 * fbm(n4, u * 14, v * 14, 4) * smooth(0, 80, base);
+          // Detail must not flip the coast.
+          m = Math.max(m, base * 0.15);
+        } else {
+          m = base + 80 * fbm(n4, u * 10, v * 10, 3) * smooth(0, 80, -base);
+          m = Math.min(m, base * 0.15);
+        }
+        h[c] = clamp(m, H_MIN, H_MAX);
+      }
+    }
+  }
+
   /* ---------- a new land ---------- */
   // A coast runs across the sheet; hills rise to one side, the sea lies on the other.
   // Other kinds: a continent, an island chain, or open sea.
   // The hidden kind 'strangereal' needs the land mask: one byte a pixel, 1 is land.
-  function generate(s = (Math.random() * 1e9) | 0, kind = 'coast', mask = null) {
+  function generate(s = (Math.random() * 1e9) | 0, kind = 'coast', mask = null, opts = null) {
     seed = s;
-    if (!KINDS.includes(kind) && !(kind === 'strangereal' && mask)) kind = 'coast';
+    if (!KINDS.includes(kind) && !(kind === 'strangereal' && mask) && !(kind === 'world' && opts?.world)) kind = 'coast';
     const rand = mulberry(s);
     const n1 = makeNoise(rand), n2 = makeNoise(rand), n3 = makeNoise(rand), n4 = makeNoise(rand);
     const fbm = (nz, x, y, oct, lac = 2, gain = 0.5) => {
@@ -358,6 +410,7 @@ export function makeTerrain() {
       return sum;
     };
     if (kind === 'strangereal') fillStrange(mask, { n2, n4, fbm, ridged });
+    else if (kind === 'world') fillWorld(opts.world, { n4, fbm, ridged });
     else if (kind !== 'coast') fillKind(kind, rand, { n1, n2, n4, fbm, ridged });
     else {
       // The coast's direction and the land's side change with each seed.

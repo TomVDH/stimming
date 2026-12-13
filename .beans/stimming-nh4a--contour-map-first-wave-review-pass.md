@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:27:28Z
-updated_at: 2026-12-13T21:41:36Z
+updated_at: 2026-12-13T23:23:37Z
 parent: stimming-e74b
 ---
 
@@ -24,3 +24,5 @@ Exists already: Brush slider (cursor size), Raise/Dig/Smooth, sea flood, lakes, 
 - [ ] Edu: map-reading cards (catalog kit)
 - [ ] Strangereal egg: rare default, own outline, credit in help and CREDITS.md (Tom confirms before ship)
 - [ ] docs/toys/contour.md current
+
+- [x] Globe: zoom in anywhere; the sheet becomes that place (non-egg worlds)

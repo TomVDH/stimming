@@ -77,6 +77,20 @@ const G0 = 0.6, G1 = 0.5;
 // The globe's turn in radians, its spin after a drag, and its cover 0 to 1.
 let gYaw = 0, gPitch = 0, gVel = [0, 0], gA = 0, gDrag = null;
 const globeOn = () => gA > 0.5;
+// The planet's frame: turns the sheet's frame into the planet's. Column-major 3x3.
+const IDENT3 = () => new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+let world = IDENT3(), fromWorld = false;
+// The spot a wheel-in aims at, as a unit vector in the sheet's frame.
+let gTarget = null;
+// The product of two column-major 3x3 matrices.
+function mul3(a, b) {
+  const o = new Float32Array(9);
+  for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) o[c * 3 + r] = a[r] * b[c * 3] + a[3 + r] * b[c * 3 + 1] + a[6 + r] * b[c * 3 + 2];
+  return o;
+}
+const mulV = (m, v) => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
+const transpose3 = m => new Float32Array([m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]);
+const wrapPi = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 let zoom = 1, cen = [N / 2, N / 2], tz = 1, tc = [N / 2, N / 2];
 // zAnc holds the cell that stays under the cursor while the zoom eases.
 let zAnc = null, viewJump = false, viewWas = false, spaceDown = false;
@@ -266,6 +280,7 @@ function jumpView(cell, x, y, z) {
 }
 // Moves the view toward its target. Returns 0 at rest, 1 moving, 2 just settled.
 function stepView(dt) {
+  const z0 = zoom;
   const eased = zoom !== tz || cen[0] !== tc[0] || cen[1] !== tc[1];
   if (eased) {
     const k = calm ? 1 : 1 - Math.exp(-dt / 0.12);
@@ -280,6 +295,10 @@ function stepView(dt) {
   let globeMoving = gaS !== gA;
   gA = gaS;
   ink.style.opacity = String(1 - gA);
+  // Zooming in past the globe re-homes the sheet on the planet, if the globe turned.
+  if (!egg && z0 < G1 && zoom >= G1 && (Math.max(Math.abs(gYaw), Math.abs(gPitch)) > 0.15 || (gTarget && gTarget[2] < Math.cos(0.15)))) { rehome(); globeMoving = true; }
+  // The aim ends when the zoom leaves the globe.
+  if (gTarget && zoom >= G0) gTarget = null;
   if (!gDrag && (gVel[0] || gVel[1])) {
     gYaw += gVel[0] * dt; gPitch = clamp(gPitch + gVel[1] * dt, -1.3, 1.3);
     const k = Math.exp(-dt / 0.6);
@@ -287,7 +306,15 @@ function stepView(dt) {
     if (Math.hypot(gVel[0], gVel[1]) < 0.01 || calm) gVel = [0, 0];
     globeMoving = true;
   }
-  if (tz >= G1 && (gYaw || gPitch)) {
+  if (gTarget && !gDrag) {
+    // The globe turns to bring the aimed spot to the front.
+    const k = calm ? 1 : 1 - Math.exp(-dt / 0.25);
+    const ty = gYaw + wrapPi(Math.atan2(gTarget[0], gTarget[2]) - gYaw), tp = clamp(-Math.asin(clamp(gTarget[1], -1, 1)), -1.3, 1.3);
+    gVel = [0, 0];
+    gYaw += (ty - gYaw) * k; gPitch += (tp - gPitch) * k;
+    if (Math.abs(ty - gYaw) + Math.abs(tp - gPitch) < 1e-3) { gYaw = ty; gPitch = tp; } else globeMoving = true;
+  }
+  if (tz >= G1 && !gTarget && (gYaw || gPitch)) {
     const k = calm ? 1 : 1 - Math.exp(-dt / 0.2);
     gYaw *= 1 - k; gPitch *= 1 - k;
     if (Math.abs(gYaw) + Math.abs(gPitch) < 1e-3) gYaw = gPitch = 0;
@@ -371,7 +398,7 @@ function draw() {
     n++;
   }
   R.draw({ org: [org[0] + 0.5 / (s * dpr), org[1] + 0.5 / (s * dpr)], px: 1 / (s * dpr), dpr, frame: calm ? 0 : frameNo, relief: 5.5, labA, labB, labN: n, mode: MAPS.indexOf(mapMode), sea: T.sea });
-  if (gA > 0) R.drawGlobe({ cen: globeCen().map(v => v * dpr), r: globeR() * dpr, a: gA, rot: globeRot(), sea: T.sea, dpr, egg });
+  if (gA > 0) R.drawGlobe({ cen: globeCen().map(v => v * dpr), r: globeR() * dpr, a: gA, rot: globeRot(), sea: T.sea, dpr, egg, world, fromWorld });
 }
 // The globe sits mid-stage, clear of the bar.
 // The globe's sheet patch matches the flat sheet's size on screen.
@@ -715,6 +742,7 @@ function newLand(kind = landKind) {
   if (!R) return;
   // A new land starts at sea level zero, with no impact in flight.
   seaMove = null; drained = false; strikes = []; V.clear();
+  world = IDENT3(); fromWorld = false; gTarget = null;
   T.setSea(0, false);
   const from = T.h.slice();
   // Only the boot path and the qa hook make the egg; N never does.
@@ -728,6 +756,24 @@ function newLand(kind = landKind) {
   // The old land flows into the new over a second and a half.
   morph = { t: 0, from, to };
   T.h.set(from);
+  poke();
+}
+// The sheet becomes the place the globe faces; the planet frame turns with it.
+function rehome() {
+  if (!R || egg) return;
+  const turn = globeRot();
+  world = mul3(world, turn);
+  // The aimed spot keeps its place on the planet, so its local vector turns back.
+  if (gTarget) gTarget = mulV(transpose3(turn), gTarget);
+  gYaw = gPitch = 0; gVel = [0, 0];
+  seaMove = null; drained = false; strikes = []; V.clear(); morph = null;
+  T.setSea(0, false);
+  T.generate(undefined, 'world', null, { world });
+  fromWorld = true;
+  labels.clear(); W.clear(); W.apply(fillLakes(T.h, N), true);
+  R.upHeights(T.h, T.takeDirtyH()); R.upWet(T.wet, T.takeDirtyW()); R.upLakes(W.lv, W.fm, W.take());
+  peaks.update(0, labelView(), true, true, true); labels.scan(labelView());
+  drawInk();
   poke();
 }
 function stepMorph(dt) {
@@ -887,7 +933,7 @@ stage.addEventListener('pointerdown', e => {
   if (globeOn()) {
     capture(e.pointerId);
     gDrag = { id: e.pointerId, x, y, t: performance.now() };
-    gVel = [0, 0];
+    gVel = [0, 0]; gTarget = null;
     return;
   }
   if (outSheet(...toCell(x, y))) return;
@@ -956,7 +1002,14 @@ stage.addEventListener('wheel', e => {
   e.preventDefault();
   const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? cssH : 1);
   const [x, y] = local(e);
-  zoomAbout(x, y, Math.exp(-dy * 0.0015));
+  const f = Math.exp(-dy * 0.0015);
+  if (f < 1) gTarget = null;
+  // A wheel-in over the globe aims at the spot under the cursor.
+  if (f > 1 && !egg && globeOn() && zoom < G1) {
+    const [cx, cy] = globeCen(), r = globeR(), qx = (x - cx) / r, qy = (y - cy) / r, rr = qx * qx + qy * qy;
+    if (rr < 1) { gTarget = mulV(globeRot(), [qx, -qy, Math.sqrt(1 - rr)]); gVel = [0, 0]; poke(); }
+  }
+  zoomAbout(x, y, f);
 }, { passive: false });
 // Space and a left drag pan; 0 resets; plus and minus zoom about the centre.
 addEventListener('keydown', e => {
@@ -1021,13 +1074,14 @@ onContextLoss(canvas, {
 
 if (qa) globalThis.__ct = {
   T, W, labels, peaks, get press() { return { ...press }; }, get s() { return s; },
-  get zoom() { return zoom; },
+  get zoom() { return zoom; }, get world() { return world; }, get fromWorld() { return fromWorld; },
+  home(yaw, pitch) { gYaw = yaw; gPitch = pitch; gTarget = null; rehome(); },
   setView(z, cx = N / 2, cy = N / 2) {
     zoom = tz = clamp(z, ZMIN, ZMAX); cen = [clamp(cx, 0, N), clamp(cy, 0, N)]; tc = [...cen]; zAnc = null; viewJump = true; poke();
     layout(); peaks.update(0, labelView(), true, true, true); labels.clear(); labels.scan(labelView()); draw(); drawInk();
   },
   get busy() { return !!raf; }, get frame() { return frameNo; }, newLand, toCss, toCell,
-  seed: async (k, kind) => { if (kind === 'strangereal') { await loadMask(); R?.setMask(maskBytes, MASK_W, MASK_H); } egg = kind === 'strangereal'; T.generate(k, kind, maskBytes); labels.clear(); W.clear(); W.apply(fillLakes(T.h, N), true); R?.upHeights(T.h, T.takeDirtyH()); R?.upWet(T.wet, T.takeDirtyW()); R?.upLakes(W.lv, W.fm, W.take()); peaks.update(0, labelView(), true, true, true); labels.scan(labelView()); draw(); drawInk(); },
+  seed: async (k, kind) => { if (kind === 'strangereal') { await loadMask(); R?.setMask(maskBytes, MASK_W, MASK_H); } egg = kind === 'strangereal'; world = IDENT3(); fromWorld = false; gTarget = null; T.generate(k, kind, maskBytes); labels.clear(); W.clear(); W.apply(fillLakes(T.h, N), true); R?.upHeights(T.h, T.takeDirtyH()); R?.upWet(T.wet, T.takeDirtyW()); R?.upLakes(W.lv, W.fm, W.take()); peaks.update(0, labelView(), true, true, true); labels.scan(labelView()); draw(); drawInk(); },
 };
 
 markStage('build');

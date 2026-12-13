@@ -287,14 +287,16 @@ void main() {
   o = vec4(col, 1.0);
 }`;
 
+// The identity turn, for a globe with no world frame.
+const IDENT3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 // The globe: the sheet seen as one patch of a whole planet.
 const GLOBE = `#version 300 es
 precision highp float;
 out vec4 o;
 uniform sampler2D uH, uLut, uMask;
 uniform vec2 uRes, uCen, uOff;
-uniform float uR, uA, uSea, uDpr, uEgg;
-uniform mat3 uRot;
+uniform float uR, uA, uSea, uDpr, uEgg, uFrom;
+uniform mat3 uRot, uWorld;
 const float NN = ${N}.0;
 const float HMIN = ${H_MIN}.0, HMAX = ${H_MAX}.0;
 // The sheet's half-width on the globe, in radians.
@@ -330,14 +332,16 @@ float heightAt(vec3 d) {
   vec2 uv = vec2(lon, -lat) / PATCH;
   float m = max(abs(uv.x), abs(uv.y));
   // Far lands: low continents from noise, kept off the sheet's own sea.
-  float far = (fbm(d * 2.1 + 4.0) - 0.56) * 3600.0;
+  // The world turn moves the far lands; the sheet's own frame stays put.
+  vec3 W = uWorld * d;
+  float far = (fbm(W * 2.1 + 4.0) - 0.56) * 3600.0;
   if (uEgg > 0.5) far = eggFar(d, lon, lat);
-  else far = mix(min(far, -380.0 + 80.0 * fbm(d * 6.0)), far, smoothstep(1.15, 1.9, m));
+  else if (uFrom < 0.5) far = mix(min(far, -380.0 + 80.0 * fbm(W * 6.0)), far, smoothstep(1.15, 1.9, m));
   if (m > 1.05) return far;
   float hs = texture(uH, clamp(uv * 0.5 + 0.5, 0.0, 1.0)).r;
   // The sheet's edge melts into the sea along a ragged line.
   float edge = 0.86 + 0.12 * (vnoise3(d * 14.0) - 0.5);
-  return mix(hs, uEgg > 0.5 ? far : min(far, -300.0), smoothstep(edge, 1.02, m));
+  return mix(hs, (uEgg > 0.5 || uFrom > 0.5) ? far : min(far, -300.0), smoothstep(edge, 1.02, m));
 }
 void main() {
   vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
@@ -483,7 +487,7 @@ export async function makeRenderer(gl) {
     },
     // org: the cell at the top-left pixel; px: cells per device pixel.
     // The globe over the sheet: cen and r in device pixels, a its cover.
-    drawGlobe({ cen, r, a, rot, sea = 0, dpr, egg = false }) {
+    drawGlobe({ cen, r, a, rot, sea = 0, dpr, egg = false, world = null, fromWorld = false }) {
       const p = P.globe;
       gl.useProgram(p.p);
       gl.enable(gl.BLEND);
@@ -501,6 +505,8 @@ export async function makeRenderer(gl) {
       gl.uniform1f(p.u.uSea, sea);
       gl.uniform1f(p.u.uDpr, dpr);
       gl.uniformMatrix3fv(p.u.uRot, false, rot);
+      gl.uniformMatrix3fv(p.u.uWorld, false, world || IDENT3);
+      gl.uniform1f(p.u.uFrom, fromWorld && !egg ? 1 : 0);
       gl.bindVertexArray(vao);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.disable(gl.BLEND);
