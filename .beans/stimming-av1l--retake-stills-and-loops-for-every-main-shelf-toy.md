@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-13T11:19:16Z
-updated_at: 2026-12-13T12:18:22Z
+updated_at: 2026-12-13T12:29:00Z
 ---
 
 Tom, 2026-12-13: "retake new stills and loops of all toys -- batch by 5 -- lets ensure we get the best in there". 77 toys: main shelf minus the 14 Slate cuts. Flagships first, then shelf order. Tom looks at each batch before the next.
@@ -22,3 +22,5 @@ Tom, 2026-12-13: "retake new stills and loops of all toys -- batch by 5 -- lets 
 - [x] b5: chladni pendulum pool putty walker (Tom: OK, 2026-12-13)
 
 - [x] b6: rain balloons bubbles lava (Tom: OK, 2026-12-13)
+
+- [x] b7: sonar trails chamber ink windmap (Tom: OK, 2026-12-13)
