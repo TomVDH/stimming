@@ -30,6 +30,7 @@ html.cl-on, html.cl-on * { cursor: none !important; }
 .w:hover b, .w[aria-pressed="true"] b { color: var(--bg); }
 .w[aria-pressed="true"] { color: var(--bg); background: oklch(0.84 0.17 340); }
 #fps .w, #gnd .w { flex: 1; text-align: center; padding: 0; }
+#gnd { display: grid; grid-template-columns: repeat(3, 1fr); }
 .t { appearance: none; width: 50px; height: 50px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); background: var(--stage); }
 .t:hover { border-color: #fff; }
 .t[aria-pressed="true"] { border-color: oklch(0.84 0.17 340); box-shadow: inset 0 0 0 2px oklch(0.84 0.17 340); }
@@ -39,7 +40,7 @@ html.cl-on, html.cl-on * { cursor: none !important; }
 .t:hover .fx, .t[aria-pressed="true"] .fx { animation-play-state: running; }
 .rail .aside .w { height: 26px; padding: 0 7px; font-size: 11px; }
 .rail .aside { opacity: 0.75; }
-.keys { margin-top: auto; line-height: 1.7; }
+.keys { margin: auto 0 0; font: 400 13px/1.5 var(--sans); color: var(--muted); }
 
 /* ---------- the stage: the still strip, then the field ---------- */
 main { display: grid; align-content: center; justify-items: center; gap: 14px; padding: 20px; min-height: 0; }
@@ -56,6 +57,11 @@ main { display: grid; align-content: center; justify-items: center; gap: 14px; p
 .g-dark .z { background: var(--stage); color: var(--fg); }
 .g-ink .z { background: oklch(0.52 0.15 330); color: var(--fg); }
 .g-bright .z { background: linear-gradient(135deg, oklch(0.93 0.11 95), oklch(0.8 0.14 200)); color: oklch(0.2 0.02 275); }
+/* Light grounds: a white cursor must still read on these. */
+.g-paper .z { background: oklch(0.95 0.015 85); color: oklch(0.2 0.02 275); }
+.g-white .z { background: #fff; color: oklch(0.2 0.02 275); }
+.g-mist .z { background: oklch(0.86 0.01 275); color: oklch(0.2 0.02 275); }
+.g-paper input.f, .g-white input.f, .g-mist input.f { background: oklch(0 0 0 / 0.06); }
 .btn { appearance: none; height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; }
 .btn:hover { background: #fff; color: var(--bg); }
 .btn[aria-disabled="true"] { opacity: 0.45; }
@@ -70,7 +76,7 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
 .zoom { width: 70%; height: 50%; background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 10px), repeating-linear-gradient(0deg, currentColor 0 1px, transparent 1px 10px); opacity: 0.35; }
 .rs { position: relative; height: 40px; width: 55%; background: oklch(0.35 0.08 300); }
 .rs .h { position: absolute; right: -11px; top: 0; bottom: 0; width: 22px; touch-action: none; }
-.rs .h::after { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: #fff; }
+.rs .h::after { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: currentColor; }
 .mv { width: 44px; height: 44px; border: 2px dashed currentColor; opacity: 0.6; }
 
 /* ---------- the drawn cursor ---------- */
@@ -336,7 +342,7 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
   <section><span class="lbl">Frames a second <b>F</b></span><div class="grp slab" id="fps"></div></section>
   <section><span class="lbl">Ground <b>G</b></span><div class="grp slab" id="gnd"></div></section>
   <section class="aside"><span class="lbl">Set aside</span><div class="grp" id="aside"></div></section>
-  <p class="lbl keys">Shift steps back. 0: system cursors. Rest 3 s and the cursor leaves in a flash.</p>
+  <p class="keys">Hold Shift with a key to step back. Press 0 for the normal system cursor.<br>Stop moving for 3 seconds and the cursor flashes out.</p>
 </aside>
 <main>
   <div id="strip"></div>

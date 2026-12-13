@@ -481,7 +481,7 @@ addEventListener('pointerup', () => {
 });
 
 // ---------- the picker ----------
-const GROUNDS = [['Dark', 'g-dark'], ['Ink', 'g-ink'], ['Bright', 'g-bright']];
+const GROUNDS = [['Dark', 'g-dark'], ['Ink', 'g-ink'], ['Bright', 'g-bright'], ['Paper', 'g-paper'], ['White', 'g-white'], ['Mist', 'g-mist']];
 let ground = localStorage.getItem('cursorlab.ground');
 if (!GROUNDS.some(g => g[1] === ground)) ground = 'g-dark';
 const short = document.getElementById('short');
