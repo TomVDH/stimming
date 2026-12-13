@@ -31,7 +31,7 @@ export function upload() {
     u.uOff.value = s.power ? Math.max(s.off, s.pre * 0.07) : s.off;
     u.uFlash.value = Math.max(s.flash, s.power ? 0 : s.pre * 0.12);
     u.uTime.value = fxClock;
-    u.uJolt.value = s.jolt * 0.6;
+    u.uJolt.value = s.jolt * 0.35;
     // A hovered set brightens a little.
     u.uBright.value = 1.9 + 0.3 * s.hov;
     // A hovered case catches a very faint rim light.

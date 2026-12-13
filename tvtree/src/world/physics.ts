@@ -149,7 +149,7 @@ export function physics(dt: number) {
       }
       for (let k = 0; k < 3; k++) s.o[k] += s.ov[k] * dt;
       if (s.o[1] < 0) {
-        if (s.ov[1] < -0.7) { thunk(panOf(s), -s.ov[1]); s.jolt = Math.max(s.jolt, 0.6); }
+        if (s.ov[1] < -0.7) { thunk(panOf(s), -s.ov[1]); s.jolt = Math.max(s.jolt, 0.3); }
         s.o[1] = 0;
         s.ov[1] = s.ov[1] < -0.7 ? -s.ov[1] * 0.28 : 0;
       }
@@ -212,8 +212,8 @@ export function physics(dt: number) {
     B.twv += (Math.random() - 0.5) * sp * 1.6;
     if (sp > 0.22 && !state.quiet) {
       bonk((panOf(A) + panOf(B)) / 2, sp);
-      A.jolt = Math.max(A.jolt, Math.min(1, sp * 0.8));
-      B.jolt = Math.max(B.jolt, Math.min(1, sp * 0.8));
+      A.jolt = Math.max(A.jolt, Math.min(1, sp * 0.4));
+      B.jolt = Math.max(B.jolt, Math.min(1, sp * 0.4));
     }
   }
 }

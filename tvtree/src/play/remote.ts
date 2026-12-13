@@ -1,4 +1,4 @@
-import { BoxGeometry, Color, LinearSRGBColorSpace, Mesh, type Group, type Intersection, type MeshBasicMaterial, type MeshStandardMaterial, type Raycaster } from 'three';
+import { BoxGeometry, Color, LinearSRGBColorSpace, Mesh, Vector3, type Group, type Intersection, type MeshBasicMaterial, type MeshStandardMaterial, type Raycaster } from 'three';
 import { clamp, rnd } from '../util.ts';
 import { reduce, panel } from '../setup.ts';
 import { state } from '../state.ts';
@@ -9,12 +9,13 @@ import { party } from '../screens/party.ts';
 import { watch } from '../screens/watch.ts';
 import { changeChannel } from '../screens/channels.ts';
 import { wake } from '../loop.ts';
+import { camera, ndcOf, view } from '../view/camera.ts';
 
 /* ---------- the remote: it lies in the grass, front right of the trunk ---------- */
 // One button's motion: lift is hover, press counts down the sink.
 interface Btn { m: Mesh<any, MeshStandardMaterial>; y0: number; y: number; lift: number; press: number; dim: number; base: Color }
-export const remote: { x: number; z: number; group: Group | null; led: Mesh<any, MeshBasicMaterial> | null; hit: Mesh | null; btns: Btn[]; hover: Btn | null; blink: number; blinks: number; eyesOff: boolean; idle: number } =
-  { x: 0.9, z: 1.5, group: null, led: null, hit: null, btns: [], hover: null, blink: -1, blinks: 0, eyesOff: false, idle: rnd(45, 90) };
+export const remote: { x: number; z: number; group: Group | null; led: Mesh<any, MeshBasicMaterial> | null; hit: Mesh | null; btns: Btn[]; hover: Btn | null; blink: number; blinks: number; idle: number } =
+  { x: 0.9, z: 1.5, group: null, led: null, hit: null, btns: [], hover: null, blink: -1, blinks: 0, idle: rnd(90, 180) };
 let runAct: (act: string) => void = () => {};
 // The acts live in acts.ts, which imports input.ts; it hands them in.
 export function setRemoteActs(fn: (act: string) => void) { runAct = fn; }
@@ -26,8 +27,9 @@ export function initRemote() {
   hit.position.y = 0.01;
   group.add(hit);
   // It sits large enough to read from the full view.
-  group.scale.setScalar(1.6);
-  group.position.set(remote.x, 0.11, remote.z);
+  group.scale.setScalar(1.9);
+  group.position.set(remote.x, 0.13, remote.z);
+  rest.copy(group.position);
   // Yaw first, then the tilt: the tip props up toward the sky.
   group.rotation.set(0.35, -0.4, 0, 'YXZ');
   remote.btns = buttons.map(m => ({ m, y0: m.position.y, y: 0, lift: 0, press: 0, dim: 1, base: m.material.color.clone() }));
@@ -63,11 +65,6 @@ function click() {
   burst(a, d, t, 'highpass', 4200, 0.7, 0.16 * g, 0.004, 0.03);
   setTimeout(() => d.disconnect(), 400);
 }
-// The EYE button dims while Eyes would do nothing.
-export function setRemoteEyes(on: boolean) {
-  remote.eyesOff = !on;
-  for (const b of remote.btns) if (b.m.userData.act === 'eyes') { b.dim = on ? 1 : 0.35; paintBtn(b); }
-}
 // A ray takes a button, or else the nearest button to a hit on the remote.
 export function pickRemote(ray: Raycaster) {
   if (!remote.group || !remote.hit) return null;
@@ -98,26 +95,51 @@ export function pressRemote(m: Mesh) {
   b.press = 0.12;
   blink(1);
   click();
-  // A dim Eyes button only clicks.
-  if (!(b.m.userData.act === 'eyes' && remote.eyesOff)) runAct(b.m.userData.act);
+  runAct(b.m.userData.act);
   wake();
 }
-// Every 45 to 90 s of calm, the LED blinks twice and one lit set changes channel.
+// Every 90 to 180 s of calm, the LED blinks twice and one lit set changes channel.
 function spooky(dt: number, still: boolean) {
   if (reduce || !state.ready || !still || party.phase !== 'idle' || watch.on) return;
   const lit = sets.filter(s => s.power);
   if (!lit.length) return;
   remote.idle -= dt;
   if (remote.idle > 0) return;
-  remote.idle = rnd(45, 90);
+  remote.idle = rnd(90, 180);
   blink(2);
   changeChannel(lit[Math.floor(Math.random() * lit.length)]);
 }
 // Returns true while a button or the LED moves.
-export function stepRemote(dt: number, still = true) {
+// A near cursor lifts the remote toward the camera, so it reads.
+const rest = new Vector3(), toCam = new Vector3();
+let near = 0;
+// A sleeping loop wakes when the cursor comes near or goes.
+export function nearRemote(px: number, py: number) {
   if (!remote.group) return false;
+  const n = ndcOf(rest.x, rest.y, rest.z);
+  return near > 0 || Math.hypot((px - n.x) * view.A, py - n.y) < 0.36;
+}
+function stepNear(dt: number, px: number, py: number, on: boolean) {
+  const g = remote.group!, n = ndcOf(rest.x, rest.y, rest.z);
+  const d = Math.hypot((px - n.x) * view.A, py - n.y), goal = on ? (remote.hover ? 1 : clamp((0.34 - d) / 0.2, 0, 1)) : 0;
+  // A cursor anywhere on the lifted remote holds it up.
+  const k = near + (goal - near) * Math.min(1, dt * (reduce ? 30 : 7));
+  if (Math.abs(k - near) < 1e-4 && Math.abs(goal - near) < 1e-4) return false;
+  near = Math.abs(goal - k) < 1e-4 ? goal : k;
+  const e = near * near * (3 - 2 * near);
+  // It slides along the camera ray, so it grows but keeps its place.
+  toCam.copy(camera.position).sub(rest).multiplyScalar(0.38 * e);
+  g.position.copy(rest).add(toCam);
+  g.position.y += 0.16 * e;
+  // The face tips up toward the viewer.
+  g.rotation.x = 0.35 + 0.6 * e;
+  return true;
+}
+export function stepRemote(dt: number, still = true, px = 0, py = 0, pin = false) {
+  if (!remote.group) return false;
+  const moved = stepNear(dt, px, py, pin);
   spooky(dt, still);
-  let busy = stepLed(dt);
+  let busy = stepLed(dt) || moved;
   for (const b of remote.btns) {
     const goal = b === remote.hover ? 1 : 0, sunk = b.press > 0;
     if (sunk) b.press -= dt;

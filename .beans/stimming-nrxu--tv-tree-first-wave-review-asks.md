@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:31Z
-updated_at: 2026-12-13T20:31:32Z
+updated_at: 2026-12-13T22:55:30Z
 parent: stimming-e74b
 ---
 
@@ -26,7 +26,9 @@ Fidelity and PBR
 
 New content
 - [x] Synced programmes light the background: extend the backdrop ghost into a real wash
-- [ ] Sounds: Tom sources TV on and off, TV noise, wind, hum; until then tone down the buzz and channel clicks
+- [ ] Sounds: Tom sources TV on and off, TV noise, wind, hum
+- [x] Until then: softer hum; TV noises at 30 percent under the hum
+- [x] Twitch and glitch less: gentler channel slips, knocks, jolts and signal loss
 - [ ] Ominous tree 1: cornfield, American gothic (spec only, own session)
 - [ ] Ominous tree 2: bare birch, snowy Eastern Bloc forest, CRTs, test cards, sodium lamp (still open with Tom; spec only)
 

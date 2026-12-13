@@ -12,7 +12,7 @@ import { changeChannel, powerSet } from './screens/channels.ts';
 import { startWatch } from './screens/watch.ts';
 import { passPicture } from './screens/pass.ts';
 import { lantern, toggleLantern } from './play/lantern.ts';
-import { hoverRemote, pickRemote, pressRemote } from './play/remote.ts';
+import { hoverRemote, nearRemote, pickRemote, pressRemote } from './play/remote.ts';
 import { baseCam, camera, hitV, inv, ndc, ndcOf, plane, ray, view, zoom, zoomOnto, zoomTo } from './view/camera.ts';
 import { raf, wake } from './loop.ts';
 import { party } from './screens/party.ts';
@@ -143,6 +143,7 @@ panel.addEventListener('pointermove', e => {
   pointerAt = performance.now();
   if (!state.ready) return;
   // A watching eye or cat wakes the loop, even when nothing else moves.
+  if (!raf && state.ready && nearRemote(pointer.x, pointer.y)) wake();
   if (!raf && sets.some(s => s.power && (s.ch === EYE || s.ch === CAT || (s.sync > 0.5 && party.kind === 0)))) wake();
   if (!held) {
     if (e.pointerType === 'mouse') {

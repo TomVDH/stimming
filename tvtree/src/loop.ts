@@ -10,8 +10,7 @@ import { stepWatch } from './screens/watch.ts';
 import { stepPass } from './screens/pass.ts';
 import { stepLantern } from './play/lantern.ts';
 import { stepRemote } from './play/remote.ts';
-import { syncActs } from './acts.ts';
-import { HOLD_MS, enterAt, enterT, held, hover, kbd, picked, pointerAt } from './input.ts';
+import { HOLD_MS, enterAt, enterT, held, hover, kbd, picked, pointer, pointerAt, pointerIn } from './input.ts';
 import { stepZoom } from './view/camera.ts';
 import { gaze, stepGaze } from './view/gaze.ts';
 import { upload } from './view/upload.ts';
@@ -41,10 +40,9 @@ export function step(dt: number, now: number) {
   if (stepParty(dt)) act = true;
   if (stepZoom(dt)) act = true;
   if (stepLantern(dt)) busy = true;
-  if (stepRemote(dt, !held && !enterT)) act = true;
+  if (stepRemote(dt, !held && !enterT, pointer.x, pointer.y, pointerIn)) act = true;
   if (stepWatch(dt)) act = true;
   if (stepPass(dt)) act = true;
-  syncActs();
   if (Math.abs(gaze.tx - gaze.x) + Math.abs(gaze.ty - gaze.y) > 0.004) {
     busy = true;
     if (now - pointerAt < 1500) act = true;

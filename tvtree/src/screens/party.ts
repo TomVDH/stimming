@@ -22,8 +22,8 @@ export function shakeLoss() {
   shakeHi = true;
   shakeAt = fxClock;
   for (const s of sets) {
-    if (!s.power || s.lost > 0 || Math.random() > 0.16 + 0.1 * Math.min(2, e)) continue;
-    s.lost = rnd(1.4, 3.4);
+    if (!s.power || s.lost > 0 || Math.random() > 0.06 + 0.05 * Math.min(2, e)) continue;
+    s.lost = rnd(0.8, 1.8);
     s.syncOn = false;
     if (!state.quiet) hiss(panOf(s), 0.22, 0.45);
   }
@@ -62,7 +62,7 @@ export function stepParty(dt: number) {
     for (const [s, at] of party.order) if (!s.syncOn && party.t >= at && s.power && s.lost === 0) {
       s.syncOn = true;
       s.burst = s.burstLen = 0.22;
-      s.rollV = rnd(1.5, 2.5);
+      s.rollV = rnd(0.3, 0.6);
     }
     if (party.t > 0.9) { party.phase = 'show'; party.t = 0; }
   } else if (party.phase === 'show') {
@@ -75,7 +75,7 @@ export function stepParty(dt: number) {
     for (const [s, at] of party.order) if (s.syncOn && party.t >= at) {
       s.syncOn = false;
       s.burst = s.burstLen = 0.2;
-      s.rollV = (Math.random() < 0.5 ? -1 : 1) * rnd(1, 2);
+      s.rollV = (Math.random() < 0.5 ? -1 : 1) * rnd(0.3, 0.6);
       clunk(panOf(s));
     }
     if (party.t > 1.4) { party.phase = 'idle'; party.t = 0; party.wait = rnd(30, 48); }

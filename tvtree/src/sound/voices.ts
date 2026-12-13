@@ -10,10 +10,10 @@ export function clunk(x: number) {
   if (t < gap.clunk) return;
   gap.clunk = t + 0.05;
   const g = level() * jit(0.08), d = bus(a, x);
-  burst(a, d, t, 'bandpass', 2300 * jit(0.1), 1.3, 0.5 * g, 0.004, 0.03);
-  burst(a, d, t + 0.042 * jit(0.15), 'bandpass', 1650 * jit(0.1), 1.5, 0.38 * g, 0.005, 0.03);
-  burst(a, d, t, 'lowpass', 320, 0.8, 0.55 * g, 0.022, 0.1);
-  const [o, og] = tone(a, d, t, 165 * jit(0.05), 72, 0.08, 0.42 * g);
+  burst(a, d, t, 'bandpass', 1500 * jit(0.1), 1.3, 0.24 * g, 0.004, 0.03);
+  burst(a, d, t + 0.042 * jit(0.15), 'bandpass', 1150 * jit(0.1), 1.5, 0.18 * g, 0.005, 0.03);
+  burst(a, d, t, 'lowpass', 320, 0.8, 0.45 * g, 0.022, 0.1);
+  const [o, og] = tone(a, d, t, 165 * jit(0.05), 72, 0.08, 0.3 * g);
   track(o, og, d);
 }
 // Each extra set on one channel rings a step higher.
@@ -36,10 +36,10 @@ export function hiss(x: number, dur: number, k = 1) {
   hp.type = 'highpass';
   hp.frequency.value = 650;
   lp.type = 'lowpass';
-  lp.frequency.value = 5400;
+  lp.frequency.value = 3200;
   ng.gain.setValueAtTime(0, t);
-  ng.gain.linearRampToValueAtTime(0.15 * g, t + 0.012);
-  ng.gain.setValueAtTime(0.15 * g, t + dur * 0.55);
+  ng.gain.linearRampToValueAtTime(0.085 * g, t + 0.03);
+  ng.gain.setValueAtTime(0.085 * g, t + dur * 0.55);
   ng.gain.linearRampToValueAtTime(0, t + dur);
   src.connect(hp).connect(lp).connect(ng).connect(d);
   src.start(t, Math.random() * 0.4, dur + 0.05);
@@ -53,7 +53,7 @@ export function zip(x: number) {
   if (t < gap.zip) return;
   gap.zip = t + 0.08;
   const g = level() * jit(0.06), d = bus(a, x);
-  burst(a, d, t, 'bandpass', 1700, 1.2, 0.32 * g, 0.004, 0.03);
+  burst(a, d, t, 'bandpass', 1700, 1.2, 0.18 * g, 0.004, 0.03);
   const o = a.createOscillator(), og = a.createGain(), lp = a.createBiquadFilter();
   o.type = 'triangle';
   o.frequency.setValueAtTime(560 * jit(0.04), t);
@@ -66,7 +66,7 @@ export function zip(x: number) {
   o.connect(lp).connect(og).connect(d);
   o.start(t);
   o.stop(t + 0.62);
-  burst(a, d, t + 0.04, 'highpass', 2800, 0.5, 0.045 * g, 0.14, 0.45);
+  burst(a, d, t + 0.04, 'highpass', 2800, 0.5, 0.025 * g, 0.14, 0.45);
   track(o, lp, og, d);
 }
 // Power on makes a thump, a crackle and a low swell.
@@ -78,7 +78,7 @@ export function powerOn(x: number) {
   gap.on = t + 0.08;
   const g = level() * jit(0.06), d = bus(a, x);
   burst(a, d, t, 'lowpass', 260, 0.9, 0.6 * g, 0.03, 0.12);
-  for (let i = 0; i < 7; i++) burst(a, d, t + 0.02 + Math.random() * 0.28, 'highpass', rnd(2500, 5000), 0.7, rnd(0.08, 0.2) * g, 0.002, 0.012);
+  for (let i = 0; i < 7; i++) burst(a, d, t + 0.02 + Math.random() * 0.28, 'highpass', rnd(2500, 5000), 0.7, rnd(0.04, 0.1) * g, 0.002, 0.012);
   const [o, og] = tone(a, d, t + 0.01, 52, 104, 0.32, 0.22 * g, 'triangle');
   track(o, og, d);
 }
