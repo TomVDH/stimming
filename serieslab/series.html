@@ -8,6 +8,8 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../shared/fonts/fonts.css">
 <link rel="stylesheet" href="../shared/stim.css">
+<!-- The page holds hidden from its first frame; the entrance shows it all at once. -->
+<script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.classList.add('sp-hold'); setTimeout(() => document.documentElement.classList.remove('sp-hold'), 4000); }</script>
 <!-- The menu's GSAP build; the live icons share it. -->
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/MorphSVGPlugin.min.js"></script>
@@ -20,6 +22,19 @@ body { overflow-x: clip; }
 body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
 body > main.sp { flex: 1 0 auto; }
 body > :is(.pc-head, .pc-foot) { width: 100%; align-self: stretch; }
+/* The page holds hidden until its entrance starts. */
+html.sp-hold body { visibility: hidden; }
+/* A wide screen is one window: the toys scroll in their column, the page does not. */
+@media (min-width: 901px) {
+  html, body { height: 100vh; height: 100svh; overflow: hidden; }
+  body > main.sp { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding-bottom: 0; }
+  .sr-body { flex: 1; min-height: 0; display: flex; }
+  .sr-list { display: flex; flex-direction: column; min-height: 0; padding-bottom: 0; }
+  .sr-scroll { flex: 1; min-height: 0; margin-right: -14px; padding: 0 14px 48px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: oklch(0.42 0.015 275) transparent;
+    -webkit-mask: linear-gradient(transparent, #000 28px, #000 calc(100% - 56px), transparent); mask: linear-gradient(transparent, #000 28px, #000 calc(100% - 56px), transparent); }
+  .sr-scroll > .grp:first-child { margin-top: clamp(28px, 3.4vw, 48px); }
+  body > .pc-foot { margin-top: 12px; }
+}
 .defs { position: absolute; width: 0; height: 0; }
 
 /* A low lamp in the series colour stands behind the head. */
@@ -212,7 +227,8 @@ for (const k of keys) {
   li.append(a);
   sw.append(li);
 }
-shelf.append(hd);
+const scroller = el('div', 'sr-scroll');
+shelf.append(hd, scroller);
 // The switch stands in the page head, left of the Series box.
 const pcHead = document.querySelector('.pc-head');
 if (pcHead && !matchMedia('(max-width: 640px)').matches) pcHead.insertBefore(sw, pcHead.lastElementChild); else shelf.append(sw);
@@ -245,7 +261,7 @@ for (const g of groups) {
   g.ids.forEach(id => row.append(tile(id)));
   sec.append(row);
   if (g.elsewhere) sec.append(el('p', 'elsewhere', g.elsewhere));
-  shelf.append(sec);
+  scroller.append(sec);
 }
 body.append(shelf);
 v.append(body);
@@ -326,8 +342,12 @@ if (crt) {
 // Without GSAP or with reduced motion, the page shows as built.
 function playIn() {
   const gsap = window.gsap;
-  if (!gsap || RM.matches) return null;
+  if (!gsap || RM.matches) { document.documentElement.classList.remove('sp-hold'); return null; }
   const head = gsap.timeline({ defaults: { duration: 0 } });
+  // The chrome comes in softly with the title, so the page lands as one.
+  const chrome = document.querySelectorAll('.pc-head, .pc-foot');
+  gsap.set(chrome, { opacity: 0 });
+  head.to(chrome, { opacity: 1, duration: 0.5, ease: 'power2.out' }, 2 * F);
   const h1 = names.querySelector('h1');
   // Start states apply now, not on the next tick, so nothing shows early.
   gsap.set(shot, { scale: 1.42, background: '#fff' });
@@ -363,9 +383,11 @@ function playIn() {
     sec.querySelectorAll('.note, .elsewhere').forEach(p => p.classList.add('shut'));
     sec.querySelectorAll('.row li').forEach(li => li.classList.add('fade'));
   });
-  // The groups wait for the head to land, not for the icons.
+  // The groups follow the title as it lands, not the icons.
   // A timer starts the watch, so a sleeping ticker cannot hold it.
-  setTimeout(() => secs.forEach(sec => io.observe(sec)), 1000 * 30 * F);
+  setTimeout(() => secs.forEach(sec => io.observe(sec)), 1000 * 12 * F);
+  // Every start state is set: the page may show now.
+  document.documentElement.classList.remove('sp-hold');
 }
 
 // A line: cut away, a white bar for two frames, then its text.
