@@ -1,6 +1,7 @@
 import { initPage, whenVisible, reduced, onReducedChange, audioKit, linFit, css, stage as mark, pageReady } from '../../shared/stim.js';
 import { detail } from '../../shared/detail.js';
 import { intro as playIntro } from '../../shared/intro.js';
+import { OUTPUT } from '../../shared/output.js';
 
 type Vec2 = [number, number];
 type Vec3 = [number, number, number];
@@ -390,7 +391,7 @@ float ggx(float nh, float r) {
   float a = r * r, a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0;
   return a2 / (3.14159 * d * d);
 }
-vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 void main() {
   vec2 pc = gl_FragCoord.xy / uPx;
   vec2 sp = clamp((pc - uOrig) / uCell, vec2(1.5), vec2(uN) - 1.5);
@@ -459,7 +460,7 @@ void main() {
   col += vec3(0.16, 0.17, 0.2) * smoothstep(-0.2, 0.9, R.y) * Fv * gain * (1.0 - rough);
   vec2 q = (pc / uView - 0.5) * vec2(uView.x / uView.y, 1.0);
   col *= 1.0 - 0.32 * smoothstep(0.4, 1.15, length(q));
-  col = pow(aces(col), vec3(1.0 / 2.2));
+  col = pow(ouAces(col), vec3(1.0 / 2.2));
   col += (hash(gl_FragCoord.xy + 0.37) - 0.5) / 255.0;
   o = vec4(col, 1.0);
 }`;
