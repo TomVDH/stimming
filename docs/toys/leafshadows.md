@@ -69,11 +69,11 @@ Five small programs, so D3D11 links each fast. Passes 1 and 2 are the gobo, `sha
 
 ## Sound
 
-Web Audio, muted by default. Two bands of leaf rustle, left (the denser crown) and right, follow the wind at each side of the view. A fine hiss and short leaf ticks come with the flutter; never two ticks alike. A low breath sits under them. A gust swells from where it starts and pans to the right. The hand makes no sound; breeze 0 is nearly silent.
+Web Audio, muted by default. Two bands of leaf rustle, left (the denser crown) and right, follow the wind at each side of the view. A fine hiss and short leaf ticks come with the flutter; never two ticks alike. A low breath sits under them. A gust swells from where it starts and pans to the right. The hand makes no sound; breeze 0 is nearly silent. 20 s after the last touch, the sound falls over 10 s to a fifth of its level; a touch brings it back.
 
 ## Frame loop
 
-Drifting at 30 fps while the breeze blows. Lively while a gust runs or the hand moves. Asleep 60 s after the last input: the breeze eases out over 2 s and the branches settle with extra damping. Hidden stops the loop and the clocks. Reduced motion: no ambient sway; a gust or a slider move gives one slow, soft sway that settles; the hand still follows. Slow frames step down: the pixel ratio, then fewer blur taps, then a smaller bloom.
+Drifting at 30 fps while the breeze blows. Lively while a gust runs or the hand moves. Slow TV: asleep 10 minutes after the last input: the breeze eases out over 2 s and the branches settle with extra damping. Hidden stops the loop and the clocks. Reduced motion: no ambient sway; a gust or a slider move gives one slow, soft sway that settles; the hand still follows. Slow frames step down: the pixel ratio, then fewer blur taps, then a smaller bloom.
 
 ## Known
 

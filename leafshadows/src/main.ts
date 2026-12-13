@@ -155,7 +155,9 @@ function state() {
 function draw() { if (R) R.frame(state()); }
 
 /* ---------- frame loop ---------- */
-// Lively while a gust runs or the hand moves; drifting at 30 fps; asleep after 60 s.
+const SLEEP_S = 600;
+// Lively while a gust runs or the hand moves; drifting at 30 fps.
+// Slow TV: asleep after 10 minutes without input.
 function frame(now: number) {
   raf = 0;
   if (!visible || !gl || !started) return;
@@ -166,12 +168,14 @@ function frame(now: number) {
   try {
     const idleFor = (t0 - lastInput) / 1000;
     // The breeze eases out over 2 s once the toy sleeps.
-    drifting = idleFor > 60 ? Math.max(0, 1 - (idleFor - 60) / 2) : 1;
+    drifting = idleFor > SLEEP_S ? Math.max(0, 1 - (idleFor - SLEEP_S) / 2) : 1;
+    // The sound falls to a low bed 20 s after the last touch, over 10 s.
+    const near = 1 - 0.8 * clamp((idleFor - 20) / 10, 0, 1);
     const amb = calm ? 0 : breeze * drifting;
     // Slow motion under reduced motion: the leaves sway, they do not shiver.
     const { mean, motion } = wind.advance(dt, { amb, settle: 1 - drifting, calm, pace: calm ? 0.45 : 1, right: view.x + view.w + 6 });
     const handMoving = stepHand(dt);
-    snd.frame({ breeze: amb, mean, fronts, view, g: wind.gph });
+    snd.frame({ breeze: amb, mean, fronts, view, g: wind.gph, level: near });
     draw();
     D.frame(dt);
     frameNo++;

@@ -74,7 +74,8 @@ export function makeSound(kit: Kit) {
   }
 
   // Each frame: the bed follows the wind in the left and right halves of the view.
-  function frame({ breeze, mean, fronts, view, g }: { breeze: number; mean: number; fronts: Front[]; view: View; g: number }) {
+  // level: 1 while touched, lower when left alone.
+  function frame({ breeze, mean, fronts, view, g, level = 1 }: { breeze: number; mean: number; fronts: Front[]; view: View; g: number; level?: number }) {
     const ac = kit.live();
     if (!ac || !kit.noise) return;
     if (!bed) startBed(ac);
@@ -82,19 +83,20 @@ export function makeSound(kit: Kit) {
     const wl = Math.min(1.5, windAt(view.x + view.w * 0.2, breeze, g, fronts));
     const wr = Math.min(1.5, windAt(view.x + view.w * 0.8, breeze, g, fronts));
     const m = Math.min(1.5, mean);
-    bed!.left.g.gain.setTargetAtTime(0.55 * Math.pow(wl, 1.3) + 0.04 * Math.sqrt(wl), t, 0.2);
+    const L = level;
+    bed!.left.g.gain.setTargetAtTime(L * (0.55 * Math.pow(wl, 1.3) + 0.04 * Math.sqrt(wl)), t, 0.2);
     bed!.left.fl.frequency.setTargetAtTime(2200 + 1600 * Math.min(1, wl), t, 0.3);
-    bed!.right.g.gain.setTargetAtTime(0.4 * Math.pow(wr, 1.3) + 0.03 * Math.sqrt(wr), t, 0.2);
+    bed!.right.g.gain.setTargetAtTime(L * (0.4 * Math.pow(wr, 1.3) + 0.03 * Math.sqrt(wr)), t, 0.2);
     bed!.right.fl.frequency.setTargetAtTime(2600 + 1600 * Math.min(1, wr), t, 0.3);
-    bed!.hiss.g.gain.setTargetAtTime(0.05 * Math.pow(m, 1.5) * (0.6 + 0.8 * Math.random()), t, 0.05);
-    bed!.breath.g.gain.setTargetAtTime(0.3 * Math.pow(m, 1.5), t, 0.5);
+    bed!.hiss.g.gain.setTargetAtTime(L * 0.05 * Math.pow(m, 1.5) * (0.6 + 0.8 * Math.random()), t, 0.05);
+    bed!.breath.g.gain.setTargetAtTime(L * 0.3 * Math.pow(m, 1.5), t, 0.5);
     bed!.breath.fl.frequency.setTargetAtTime(220 + 360 * Math.min(1, m), t, 0.6);
     // Ticks: about 45 a second in a strong gust, none in still air.
     tickDebt += 45 * Math.pow(Math.min(1, m), 1.6) / 30;
     let n = 0;
     while (tickDebt >= 1 && n < 4) {
       tickDebt -= Math.random() < 0.5 ? 1 : 0.6;
-      tick(ac, t + Math.random() * 0.03, 0.04 + 0.08 * Math.random() * Math.min(1, m), Math.random() * 1.4 - 0.75);
+      tick(ac, t + Math.random() * 0.03, L * (0.04 + 0.08 * Math.random() * Math.min(1, m)), Math.random() * 1.4 - 0.75);
       n++;
     }
     if (tickDebt > 3) tickDebt = 0;
