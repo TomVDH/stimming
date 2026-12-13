@@ -5,9 +5,9 @@
 // Paste FOG_VOLUME into a fragment shader. It declares no uniforms.
 // It compiles in raw WebGL2 and in a three.js ShaderMaterial. It works in metres.
 //
-// Use: define the extinction field first, then paste FOG_VOLUME:
-//   float fvSigma(vec3 p) { return fvSea(p, uDrift) * uFogK; }   // or add layers of the toy's own
+// Use: paste FOG_VOLUME, then define the extinction field after it:
 //   ${FOG_VOLUME}
+//   float fvSigma(vec3 p) { return fvSea(p, uDrift) * uFogK; }   // or add layers of the toy's own
 //   vec3 L = fvLight(d, sunDir, fogC, sunC, flashDir, flash);
 //   vec4 f = fvMarch(ro, d, tMax, jitter, 320.0, 16.0, L);     // inscatter in rgb, transmittance in a
 //   col = col * f.a + f.rgb;
@@ -15,6 +15,8 @@
 // The march and the light are Wind farm's word for word; fvSea() is its base layer, bank and mist terms.
 
 export const FOG_VOLUME = /* glsl */`
+// The host defines fvSigma() after this paste.
+float fvSigma(vec3 p);
 float fvHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float fvNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
