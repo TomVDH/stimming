@@ -178,7 +178,7 @@ Infrastructure that owns a frame and wires effects into it, such as `shared/envi
 
 **Kit**:
 A set of reusable pieces that are not an effect: infrastructure (`shared/gl.js`), UI parts (the catalog kit) or model parts (Megacity's near kit).
-_Avoid_: kit (for an effect, such as Flare's lens call, or for the shared effects as a whole)
+_Avoid_: kit (for an effect, such as Flare's Lens Sim, or for the shared effects as a whole)
 
 **Copy**:
 A toy's own version of an effect that a shared module provides. FX lab's Copies tab lists them; `tools/stackaudit.mjs` names them `handRolled`.

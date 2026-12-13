@@ -278,7 +278,7 @@ export function lensStarCount(pick) {
 /** The two lamps of a pair, as flare colours: Fog horn's port red and starboard green. */
 export const LENS_PAIR = Object.freeze([[1.0, 0.12, 0.08], [0.1, 1.0, 0.45]]);
 
-// The lens kit: paste it after FLARE, for light kinds, aperture shapes, dispersion, coating, spikes and a star.
+// Lens Sim: paste it after FLARE, for light kinds, aperture shapes, dispersion, coating, spikes and a star.
 // It declares no uniforms. flLens() with a point light and its defaults draws the same flare as flFlare().
 // One call, for any light:
 //   vec3 add = flLens(uv, src, asp, col, size, vec3(glow, streak, ghost), shape, optics, spike, look, style);

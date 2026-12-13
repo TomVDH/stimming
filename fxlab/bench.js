@@ -202,7 +202,7 @@ vec3 flScene(vec2 p, float asp) {
   // Standard scene: the street is the backdrop; the flare's own light draws over it (stimming-m2yu).
   if (uStageOn > 1.5) c = texture(uStageC, vUv).rgb;
   vec3 col = vec3(1.0, 0.86, 0.66);
-  // The lens call: a point shows its dot, a disc or strip draws its own body, a pair shows two lamps.
+  // Lens Sim: a point shows its dot, a disc or strip draws its own body, a pair shows two lamps.
   bool lens = uFlMode == 2, pair = lens && uFlLight > 2.5;
   if (!lens || uFlLight < 0.5) c += col * 12.0 * flDot(p, vec2(uTorch.x * asp, uTorch.y), 0.008);
   if (pair) {

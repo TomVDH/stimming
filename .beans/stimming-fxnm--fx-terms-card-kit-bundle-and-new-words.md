@@ -18,5 +18,5 @@ Doc: https://claude.ai/artifact/XrSwQZpbq2p7Z7yfozb2TZ. Catalogue data: project 
 - [x] Bundle means a composition only; "shared effect" is the general word
 - [x] New words: Pass, Model, Layer, Copy, Card, Root, Preset, Call, Family
 - [x] Doc lines brought in line: AGENTS.md, shared/AGENTS.md, docs/standards/shared-fx.md
-- [ ] The Flare card's visible label "Lens kit" (fxlab/cards.js) and the comment in shared/flare.js: Tom picks the new label
+- [x] Lens kit becomes Lens Sim (Tom, 2026-12-12: "Lens Sim"): the Flare card's label and tip, the comments in shared/flare.js and fxlab/bench.js, a test name
 - [ ] "Standard stage" wording: waits on the dedicated standard-scene session
