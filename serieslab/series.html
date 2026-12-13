@@ -14,7 +14,7 @@
 <style>
 /* A series page: any series from series.json, by ?s=<key>. */
 /* --c is the series colour; series.html sets it from the data. */
-:root { --c: var(--fg); --tile: clamp(96px, 27vw, 154px); }
+:root { --c: var(--fg); }
 body { overflow-x: clip; }
 .defs { position: absolute; width: 0; height: 0; }
 
@@ -23,7 +23,7 @@ body { overflow-x: clip; }
   background: radial-gradient(60% 70% at 22% 0%, color-mix(in oklch, var(--c) 16%, transparent), transparent 70%); }
 
 /* The footer stands at z 6; the page sits over its cloud. */
-main.sp { position: relative; z-index: 7; max-width: 1240px; margin: 0 auto; padding-block: clamp(28px, 5vw, 64px) 0; display: block; }
+main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 5vw, 64px) 0; display: block; }
 
 /* The head: the annex title block, with the series shot in place of the emblem. */
 .sr-hd { --ib: clamp(84px, 11vw, 136px); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: clamp(14px, 2vw, 26px); }
@@ -44,50 +44,57 @@ main.sp { position: relative; z-index: 7; max-width: 1240px; margin: 0 auto; pad
 .sr-switch a:focus-visible::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 3px; background: var(--focus); }
 @media (hover: hover) and (pointer: fine) { .sr-switch a:hover::before { clip-path: inset(0 0); } }
 
-/* The body: the toys, and the TV beside them on a wide screen. */
-.sr-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 30vw, 400px); column-gap: clamp(24px, 4vw, 56px); align-items: start; }
-.sr-list { min-width: 0; }
-/* The TV: the dial's CRT (shared/menu/crt.js), with the toy's name and motto under it. */
-.sr-tv { position: sticky; top: clamp(16px, 6vh, 64px); margin-top: clamp(40px, 6vw, 72px); display: grid; justify-items: center; gap: 6px; text-align: center; }
-.sr-tv .tv { position: relative; width: 100%; aspect-ratio: 1; }
+/* The body: a list of the toys at the left, the TV filling the right. */
+:root { --list: clamp(340px, 34vw, 480px); }
+.sr-body { position: relative; }
+/* The list column holds the head, the switch and the toys; the page scrolls it. */
+.sr-list { width: var(--list); min-width: 0; padding-bottom: clamp(40px, 8vh, 96px); }
+.sr-list .sr-hd { --ib: clamp(64px, 6.4vw, 104px); }
+/* The TV: the dial's CRT (shared/menu/crt.js) with no round mask. */
+/* It runs to the right edge and fades out toward the bottom right. */
+/* It sits under the page head (z 6) and the list (z 7). */
+.sr-tv { --fade: linear-gradient(to bottom right, #000 30%, transparent 86%); --feather: linear-gradient(to right, transparent, #000 12%);
+  position: fixed; top: 0; right: 0; bottom: 0; left: calc(var(--pg, 24px) + var(--list)); z-index: 5; padding: 0 !important; overflow: hidden;
+  -webkit-mask: var(--fade), var(--feather); -webkit-mask-composite: source-in; mask: var(--fade), var(--feather); mask-composite: intersect; }
 .sr-crt { position: absolute; display: block; pointer-events: none; }
-.sr-tv .tv-name { margin: -8% 0 0; min-height: 1em; font: 800 clamp(18px, 1.8vw, 24px)/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg); text-shadow: var(--halo); }
-.sr-tv .tv-tag { margin: 0; min-height: 1.4em; max-width: 30ch; font: 400 13px/1.4 var(--sans); color: var(--muted); }
+/* The toy's name and motto stand on the picture, top left. */
+.sr-tv .tv-cap { position: absolute; left: clamp(28px, 4vw, 56px); top: clamp(24px, 6vh, 64px); z-index: 1; max-width: 34ch; pointer-events: none; }
+.sr-tv .tv-name { margin: 0; font: 800 clamp(22px, 2.6vw, 38px)/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg); text-shadow: var(--halo); }
+.sr-tv .tv-tag { margin: 10px 0 0; font: 400 14px/1.4 var(--sans); color: var(--muted); text-shadow: var(--halo); }
 /* A narrow screen has no TV: a tap opens the toy. */
-@media (max-width: 900px) { .sr-body { display: block; } .sr-tv { display: none; } }
+@media (max-width: 900px) { .sr-list { width: auto; } .sr-tv { display: none; } }
 
 /* A group: one rubric, or the whole series when it has none. */
 .grp { margin-top: clamp(40px, 6vw, 72px); }
 .grp + .grp { margin-top: clamp(36px, 5vw, 60px); }
 
 /* A rubric: a ledger line, as in the annex credits. */
-/* The name, a dotted leader in the series colour, then the note. No counters. */
+/* The name and a dotted leader in the series colour; the note under them. No counters. */
 .rubric {
-  display: flex; align-items: baseline; gap: 14px; margin: 0 0 clamp(16px, 2.4vw, 24px);
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0 0 clamp(12px, 1.8vw, 18px);
   font: 800 clamp(17px, 2.4vw, 22px)/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg); white-space: nowrap;
 }
 .rubric .t { display: inline-block; }
 /* --open runs 0 to 1; the leader draws from the name. */
 .rubric .lead { flex: 1; min-width: 24px; border-bottom: 2px dotted color-mix(in oklch, var(--c) 70%, transparent); translate: 0 -0.2em; transform-origin: left; transform: scaleX(var(--open, 1)); }
-.rubric .note { font: 400 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.rubric .note { flex-basis: 100%; white-space: normal; font: 400 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
 .elsewhere { margin: clamp(18px, 2.4vw, 26px) 0 0; font: 400 13px/1.4 var(--sans); color: var(--muted); }
 
-/* The tiles: the menu series sheet's cards (.sm-card). */
-/* A plain grid: equal columns from the left edge. */
-.row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr)); gap: clamp(22px, 3.8vh, 42px) clamp(10px, 2.4vw, 34px); }
+/* The rows: the menu icon, then the name; the icon is live under the pointer. */
+.row { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .row > li { min-width: 0; position: relative; }
-.row .toy { display: grid; justify-items: center; gap: 10px; color: oklch(0.95 0.008 275 / 0.86); text-decoration: none; text-align: center; transition: transform 140ms var(--ease, ease); }
-.row .toy:active { transform: scale(0.96); }
+.row .toy { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; column-gap: 14px; padding: 4px 0; color: oklch(0.95 0.008 275 / 0.86); text-decoration: none; transition: transform 140ms var(--ease, ease); }
+.row .toy:active { transform: scale(0.98); }
 .row .toy:focus-visible { outline: none; }
 .row .toy:focus-visible .name { box-shadow: inset 0 -3px 0 var(--focus); }
-.obj { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-items: center; }
+.obj { position: relative; width: 64px; aspect-ratio: 1; display: grid; place-items: center; }
 /* The icon grows on hover with the card's overshoot. */
 .obj .ic { width: 100%; height: 100%; display: grid; place-items: center; transition: scale 0.34s cubic-bezier(0.3, 1.5, 0.5, 1); }
 .obj svg { width: 86%; height: 86%; overflow: visible; }
-.obj .still { width: 72%; height: 72%; object-fit: cover; border-radius: 16px; }
+.obj .still { width: 78%; height: 78%; object-fit: cover; border-radius: 10px; }
 /* The deal flash: a white box that lands before the icon. */
 .obj .flash { position: absolute; inset: 9%; z-index: 2; background: #fff; opacity: 0; pointer-events: none; }
-.name { position: relative; isolation: isolate; max-width: 100%; padding: 4px 9px; font: 700 clamp(11px, 0.95vw, 13px)/1.22 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; overflow-wrap: anywhere; }
+.name { position: relative; isolation: isolate; justify-self: start; max-width: 100%; padding: 4px 9px; font: 700 clamp(12px, 1vw, 14px)/1.22 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; overflow-wrap: anywhere; }
 /* The name fills white in three frames, as a card name does. */
 .name::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
 @media (hover: hover) and (pointer: fine) {
@@ -96,18 +103,13 @@ main.sp { position: relative; z-index: 7; max-width: 1240px; margin: 0 auto; pad
   .row .toy:hover .name::before { clip-path: inset(0 0); }
 }
 /* Marks: a Lab toy, and a toy that waits for Tom's call. */
-.mark-t { position: absolute; top: 2px; right: 2px; height: 20px; display: inline-flex; align-items: center; padding: 0 6px; font: 800 10px/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); box-shadow: inset 0 0 0 1px currentColor; pointer-events: none; }
+.mark-t { position: absolute; top: 50%; right: 0; translate: 0 -50%; height: 20px; display: inline-flex; align-items: center; padding: 0 6px; font: 800 10px/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); box-shadow: inset 0 0 0 1px currentColor; pointer-events: none; }
 .mark-t.call { color: var(--c); }
 
 /* A line waiting to enter is cut away; it enters as a white bar. */
 .shut { clip-path: inset(0 100% 0 0); }
 .wipe { color: var(--bg) !important; background: #fff; box-shadow: 0 0 0 0.18em #fff; }
 
-/* A phone: the note drops under the rubric name. */
-@media (max-width: 640px) {
-  .rubric { flex-wrap: wrap; row-gap: 6px; }
-  .rubric .note { flex-basis: 100%; white-space: normal; }
-}
 @media (prefers-reduced-motion: reduce) { .obj .ic, .row .toy, .name::before, .sr-switch a::before { transition: none; } }
 </style>
 <body>
@@ -164,8 +166,9 @@ const hex = (k, c) => shotIcon(k, series[k].icon || SHOTS[k]?.[0]?.[0], { tilt: 
 const v = document.getElementById('v');
 const body = el('div', 'sr-body'), shelf = el('div', 'sr-list'), tvBox = el('aside', 'sr-tv');
 tvBox.setAttribute('aria-hidden', 'true');
-const tvHost = el('div', 'tv'), tvName = el('p', 'tv-name'), tvTag = el('p', 'tv-tag');
-tvBox.append(tvHost, tvName, tvTag);
+const cap = el('div', 'tv-cap'), tvName = el('p', 'tv-name'), tvTag = el('p', 'tv-tag');
+cap.append(tvName, tvTag);
+tvBox.append(cap);
 
 // The head.
 const hd = el('header', 'sr-hd');
@@ -190,7 +193,7 @@ for (const k of keys) {
   li.append(a);
   sw.append(li);
 }
-v.append(hd, sw);
+shelf.append(hd, sw);
 
 // The groups.
 const tile = id => {
@@ -222,8 +225,9 @@ for (const g of groups) {
   if (g.elsewhere) sec.append(el('p', 'elsewhere', g.elsewhere));
   shelf.append(sec);
 }
-body.append(shelf, tvBox);
+body.append(shelf);
 v.append(body);
+document.body.append(tvBox);
 
 // Every tile draws the menu's live icon through the shared mountIcon().
 // A toy with no icon module, or a failed icon, shows its menu still.
@@ -255,10 +259,11 @@ const [{ makeCRT, frameClock }, loops] = await Promise.all([
   import('../shared/menu/crt.js'),
   fetch('../shared/loops/index.json').then(r => r.json()).then(a => new Set(a)).catch(() => new Set()),
 ]);
-const crt = wide.matches ? await makeCRT(tvHost, frameClock(30), { className: 'sr-crt', notch: false }).catch(() => null) : null;
+const crt = wide.matches ? await makeCRT(tvBox, frameClock(30), { className: 'sr-crt', notch: false, shape: 'soft' }).catch(() => null) : null;
 if (crt) {
-  const fit = () => { const w = tvHost.clientWidth; crt.setSpot(w / 2, w / 2, w / 2.04); };
-  new ResizeObserver(fit).observe(tvHost);
+  // The picture covers the panel: its long side spans the frame.
+  const fit = () => { const w = tvBox.clientWidth, h = tvBox.clientHeight; crt.setSpot(w / 2, h / 2, Math.max(w, h) / 1.72); };
+  new ResizeObserver(fit).observe(tvBox);
   fit();
   crt.setStandby(true, true);
   let held = '', leave = 0, nap = 0;

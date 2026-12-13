@@ -14,4 +14,5 @@ The TV moves out of shared/menu/dial.ts into shared/menu/crt.ts. The dial keeps 
 - [x] shared/menu/crt.ts: makeCRT(host, clock, options); the dial passes its menu clock
 - [x] The dial looks and behaves the same (headless capture before and after)
 - [x] serieslab/series.html: a TV panel beside the grid (bean stimming-scpg)
+- [x] A soft shape (no round mask) for the series page; the dial keeps the round tube
 - [x] npm run check and npm test pass

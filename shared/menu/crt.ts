@@ -13,6 +13,8 @@ export interface CRTOptions {
     className?: string;
     // The dial's notch: a dark wedge toward the hand. Off on a page with no hand.
     notch?: boolean;
+    // round: the dial's tube, a soft circle. soft: no round mask; the page masks the canvas.
+    shape?: 'round' | 'soft';
 }
 export type CRT = NonNullable<Awaited<ReturnType<typeof makeCRT>>>;
 
@@ -47,7 +49,7 @@ in vec2 vUv;
 out vec4 o;
 uniform sampler2D uA, uB;
 uniform vec2 uRes, uImgA, uImgB, uSpot;
-uniform float uPx, uMix, uKick, uPower, uTime, uHasA, uHasB, uLevel, uDim, uSpotRad;
+uniform float uPx, uMix, uKick, uPower, uTime, uHasA, uHasB, uLevel, uDim, uSpotRad, uRound;
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 uint pcg(uint v) { uint t = v * 747796405u + 2891336453u; uint w = ((t >> ((t >> 28u) + 4u)) ^ t) * 277803737u; return (w >> 22u) ^ w; }
@@ -76,7 +78,7 @@ void main() {
   vec2 dPx = (uvTop - uSpot) * uRes;
   vec2 p = dPx / max(1.0, uSpotRad);
   float r = length(p);
-  if (r > 1.38) { o = vec4(0.0); return; }
+  if (uRound > 0.5 && r > 1.38) { o = vec4(0.0); return; }
 
   vec2 pc = p * (1.0 + 0.085 * r * r);
   float g = uMix, k = uKick;
@@ -93,6 +95,8 @@ void main() {
   vec2 open = vec2(max(0.004, smoothstep(0.0, 0.35, uPower)), max(0.004, smoothstep(0.24, 0.85, uPower)));
   vec2 pr = pc / open;
   float lit = 1.0 - smoothstep(1.08, 1.52, length(pr));
+  // A soft tube fills its canvas once it is on.
+  lit = mix(max(lit, step(0.999, uPower)), lit, uRound);
 
   vec2 ca = pr * (0.0014 + 0.0045 * k);
   float zoomB = 1.0 - 0.05 * (1.0 - g);
@@ -148,7 +152,7 @@ in vec2 vUv;
 out vec4 o;
 uniform sampler2D uTex;
 uniform vec2 uRes, uSpot;
-uniform float uSpotRad, uAim, uUseAim, uEllipX;
+uniform float uSpotRad, uAim, uUseAim, uEllipX, uRound;
 
 void main() {
   vec3 tube = texture(uTex, vUv).rgb;
@@ -156,7 +160,7 @@ void main() {
   vec2 px = (uvTop - uSpot) * uRes;
   vec2 scaled = vec2(px.x / max(0.5, uEllipX), px.y);
   float r = length(scaled) / max(1.0, uSpotRad);
-  float a = pow(1.0 - smoothstep(0.24, 1.0, r), 1.38);
+  float a = mix(1.0, pow(1.0 - smoothstep(0.24, 1.0, r), 1.38), uRound);
 
   if (uUseAim > 0.001) {
     float off = atan(px.x, -px.y) - uAim;
@@ -166,7 +170,7 @@ void main() {
   o = vec4(tube * a, a * 0.92);
 }`;
 
-export async function makeCRT(host: HTMLElement, clock: CRTClock, { className = 'sm-crt', notch = true }: CRTOptions = {}) {
+export async function makeCRT(host: HTMLElement, clock: CRTClock, { className = 'sm-crt', notch = true, shape = 'round' }: CRTOptions = {}) {
     const canvas = Object.assign(document.createElement('canvas'), { className });
     canvas.setAttribute('aria-hidden', 'true');
     const context = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
@@ -319,6 +323,7 @@ export async function makeCRT(host: HTMLElement, clock: CRTClock, { className = 
         gl.uniform1f(P.u.uHasB, has[1]);
         gl.uniform1f(P.u.uLevel, LEVEL);
         gl.uniform1f(P.u.uDim, dim);
+        gl.uniform1f(P.u.uRound, shape === 'round' ? 1 : 0);
         const now = performance.now(), gap = Math.min((now - drawn) / 1000, 0.1);
         gl.bindFramebuffer(gl.FRAMEBUFFER, glow[0].fb);
         tri(gl, glow[0], vao);
@@ -344,6 +349,7 @@ export async function makeCRT(host: HTMLElement, clock: CRTClock, { className = 
         gl.uniform1f(C.u.uAim, aimNow);
         gl.uniform1f(C.u.uUseAim, aimBlend);
         gl.uniform1f(C.u.uEllipX, 1);
+        gl.uniform1f(C.u.uRound, shape === 'round' ? 1 : 0);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.viewport(0, 0, w, h);
         gl.clearColor(0, 0, 0, 0);
