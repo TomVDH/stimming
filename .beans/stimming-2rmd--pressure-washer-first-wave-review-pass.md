@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:26Z
-updated_at: 2026-12-13T20:19:46Z
+updated_at: 2026-12-13T21:40:43Z
 parent: stimming-e74b
 ---
 
@@ -32,3 +32,7 @@ New content
 
 Edu and easter eggs
 - [ ] Bad Jesus fresco easter egg
+
+## Progress (2026-12-13)
+
+Surfaces built, committed locally, not yet compiled or seen: Kitchen floor, Tropical boardwalk, 1950s boardwalk, Sidewalk, Church floor, Stained glass, Fresco. Surface is a ribbon tray; every surface has 10 rotations. Paused before the last four themes (carpet, garage floor, cobbled street, graffiti wall) for Tom's check. Push waits on Tom.
