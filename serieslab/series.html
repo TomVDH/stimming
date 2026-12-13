@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="../shared/fonts/fonts.css">
 <link rel="stylesheet" href="../shared/stim.css">
 <!-- The page holds hidden from its first frame; the entrance shows it all at once. -->
-<script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.classList.add('sp-hold'); setTimeout(() => document.documentElement.classList.remove('sp-hold'), 4000); }</script>
+<!-- As on the menu: one gate for fonts, icons and the TV, 8 s at most; a quiet mark shows if the wait is long. -->
+<script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { const r = document.documentElement; r.classList.add('sp-hold'); setTimeout(() => r.classList.contains('sp-hold') && r.classList.add('sp-wait'), 300); setTimeout(() => r.classList.remove('sp-hold', 'sp-wait'), 8000); }</script>
 <!-- The data and code start loading with the page, so nothing waits in a chain. -->
 <link rel="preload" as="fetch" href="../toys.json" crossorigin>
 <link rel="preload" as="fetch" href="../series.json" crossorigin>
@@ -33,6 +34,10 @@ body > main.sp { flex: 1 0 auto; }
 body > :is(.pc-head, .pc-foot) { width: 100%; align-self: stretch; }
 /* The page holds hidden until its entrance starts. */
 html.sp-hold body { visibility: hidden; }
+/* The wait mark: one soft spot that breathes in the middle of the window. */
+html.sp-hold body::after { content: ""; position: fixed; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--c, var(--fg)); visibility: visible; opacity: 0; transition: opacity 0.4s ease; }
+html.sp-wait body::after { opacity: 0.7; animation: sp-breathe 1.6s ease-in-out infinite; }
+@keyframes sp-breathe { 50% { transform: scale(1.8); opacity: 0.25; } }
 /* A wide screen is one window: the toys scroll in their column, the page does not. */
 @media (min-width: 901px) {
   html, body { height: 100vh; height: 100svh; overflow: hidden; }
@@ -112,8 +117,7 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
   font: 800 clamp(17px, 2.4vw, 22px)/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg); white-space: nowrap;
 }
 .rubric .t { display: inline-block; }
-/* --open runs 0 to 1; the leader draws from the name. */
-.rubric .lead { flex: 1; min-width: 24px; border-bottom: 2px dotted color-mix(in oklch, var(--c) 70%, transparent); translate: 0 -0.2em; transform-origin: left; transform: scaleX(var(--open, 1)); }
+.rubric .lead { flex: 1; min-width: 24px; border-bottom: 2px dotted color-mix(in oklch, var(--c) 70%, transparent); translate: 0 -0.2em; }
 .rubric .note { flex-basis: 100%; white-space: normal; font: 400 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
 .elsewhere { margin: clamp(18px, 2.4vw, 26px) 0 0; font: 400 13px/1.4 var(--sans); color: var(--muted); }
 
@@ -159,9 +163,6 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
 .mark-t { position: absolute; top: 0; right: 0; height: 18px; display: inline-flex; align-items: center; padding: 0 5px; font: 800 9px/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); box-shadow: inset 0 0 0 1px currentColor; pointer-events: none; }
 .mark-t.call { color: var(--c); }
 
-/* A line waiting to enter is cut away; it enters as a white bar. */
-.shut { clip-path: inset(0 100% 0 0); }
-.wipe { color: var(--bg) !important; background: #fff; box-shadow: 0 0 0 0.18em #fff; }
 
 @media (prefers-reduced-motion: reduce) { .obj .ic, .row .toy, .name::before, .sr-switch a::before { transition: none; } }
 </style>
@@ -179,7 +180,7 @@ const lists = Promise.all([list('../shared/menu/icons/static/index.json'), list(
 const [toys, series] = await Promise.all(['../toys.json', '../series.json'].map(u => fetch(u).then(r => r.json()))).catch(() => []);
 if (!toys || !series) {
   document.getElementById('v').append(Object.assign(document.createElement('p'), { className: 'sr-fail', textContent: 'This series did not load. Reload to try again.' }));
-  document.documentElement.classList.remove('sp-hold');
+  document.documentElement.classList.remove('sp-hold', 'sp-wait');
   // The module stops here, quietly: the line is the whole page.
   await new Promise(() => {});
 }
@@ -338,8 +339,6 @@ for (const g of groups) {
 body.append(shelf);
 v.append(body);
 document.body.append(tvBox);
-// The entrance hides the page in the same task that builds it, so it never shows twice.
-playIn();
 
 // Late lists: each tile on its letter tries its static icon, then its still.
 if (listsLate) lists.then(fill).then(() => v.querySelectorAll('.row li').forEach(async li => {
@@ -352,7 +351,7 @@ if (listsLate) lists.then(fill).then(() => v.querySelectorAll('.row li').forEach
 for (const id of members) if (!firstPaint.get(id)) statics.get(id).then(text => { const svg = v.querySelector(`li[data-id="${id}"] .obj svg`); if (svg && !live.has(id)) paintStatic(svg, text); });
 
 // The live icon replaces the static one through the shared mountIcon().
-// They load after the entrance, a few at a time in idle time; a tile in hand loads at once.
+// As on the menu, every icon draws before the page shows; the static icon is the fallback, not a first act.
 // A live icon that fails leaves the static icon, or the fallback, in place.
 const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 120));
 let kit = null;
@@ -392,18 +391,14 @@ if (!RM.matches) v.querySelectorAll('.row .toy').forEach(a => {
   a.addEventListener('focusin', () => take(null));
   a.addEventListener('focusout', () => { inHand = false; icon?.leave(); });
 });
-const queue = [...members];
-const drain = () => idle(async () => {
-  for (let n = 0; queue.length && n < 6; n++) await mountLive(queue.shift());
-  if (queue.length) drain();
-});
-if (!RM.matches) setTimeout(drain, 800);
+const iconsLive = Promise.allSettled(members.map(mountLive));
+// The words wait for their fonts, as on the menu.
+const fontsIn = document.fonts?.ready ?? Promise.resolve();
 
 // The TV shows the toy under the pointer or the focus: its still, then its loop.
 // With no toy in hand it shows standby grain, then sleeps.
-// The TV builds after the entrance, so its shaders never hold the first frames.
+// The TV builds behind the gate with the icons, so it is warm when the page shows.
 const wide = matchMedia('(min-width: 901px)');
-await new Promise(r => setTimeout(() => idle(r), 600));
 const [{ makeCRT, frameClock }, loops] = await Promise.all([
   import('../shared/menu/crt.js'),
   fetch('../shared/loops/index.json').then(r => r.json()).then(a => new Set(a)).catch(() => new Set()),
@@ -476,82 +471,43 @@ if (crt) {
 }
 
 
+// The gate: fonts, live icons and the TV are in, or 3 s pass; then the page enters once.
+// The entrance hides each part in the same task that shows the page, so nothing shows twice.
+await Promise.race([Promise.all([fontsIn, iconsLive]), new Promise(r => setTimeout(r, 3000))]);
+playIn();
+
 // The entrance: the annex landing for the head, its grainy blur for each group.
 // Without GSAP or with reduced motion, the page shows as built.
 function playIn() {
   const gsap = window.gsap;
-  if (!gsap || RM.matches) { document.documentElement.classList.remove('sp-hold'); return null; }
-  const head = gsap.timeline({ defaults: { duration: 0 } });
-  // The chrome, the shot and the name land in the same frames, so the page lands as one.
-  const chrome = document.querySelectorAll('.pc-head, .pc-foot');
-  gsap.set(chrome, { opacity: 0 });
-  head.to(chrome, { opacity: 1, duration: 6 * F, ease: 'power2.out' }, 0);
-  const h1 = names.querySelector('h1');
-  // Start states apply now, not on the next tick, so nothing shows early.
-  gsap.set(shot, { scale: 1.42, background: '#fff' });
-  gsap.set(h1, { opacity: 0 });
-  // The shot flashes in a white box, then steps down to size.
-  head.set(shot, { scale: 1.42, background: '#fff' }, 0)
-    .set(shot, { background: 'none' }, 2 * F)
-    .to(shot, { scale: 1, duration: 6 * F, ease: 'steps(3)' }, 2 * F);
-  // The name holds back, shows once as a white box, then lands.
-  head.set(h1, { opacity: 0 }, 0)
-    .set(h1, { opacity: 1, color: 'var(--bg)', background: '#fff', boxShadow: '0 0 0 0.08em #fff', textShadow: 'none' }, 1 * F)
-    .set(h1, { clearProps: 'color,background,boxShadow,textShadow' }, 4 * F);
-  wipeIn(head, names.querySelector('.sr-nl'), 6 * F);
-  // The switch chips deal in, one frame apart.
-  const chips = [...sw.querySelectorAll('svg')];
-  gsap.set(chips, { opacity: 0 });
-  chips.forEach((c, i) => head.set(c, { opacity: 1 }, (8 + i) * F));
-
+  if (!gsap || RM.matches) { document.documentElement.classList.remove('sp-hold', 'sp-wait'); return null; }
+  // One beat, as the menu lands: the chrome, the head, the switch and the TV rise out of a soft blur together.
+  const parts = [...document.querySelectorAll('.pc-head, .pc-foot'), hd, tvBox];
+  gsap.fromTo(parts, { opacity: 0, filter: 'blur(10px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.7, ease: 'power2.out', clearProps: 'filter' });
+  // The groups in view come in on the same beat; a group below comes in when it scrolls into view.
   const io = new IntersectionObserver(es => {
     for (const e of es) {
       if (!e.isIntersecting) continue;
       io.unobserve(e.target);
       groupIn(e.target);
     }
-  }, { rootMargin: '0px 0px -10% 0px' });
+  }, { root: matchMedia('(min-width: 901px)').matches ? scroller : null, rootMargin: '0px 0px -10% 0px' });
   const secs = [...v.querySelectorAll('.grp')];
   secs.forEach(sec => {
-    const h = sec.querySelector('.rubric');
-    if (h) {
-      gsap.set(h, { '--open': 0 });
-      gsap.set(h.querySelector('.t'), { clipPath: 'inset(-0.15em 100% -0.15em 0%)' });
-    }
-    sec.querySelectorAll('.note, .elsewhere').forEach(p => p.classList.add('shut'));
+    gsap.set(sec.querySelectorAll('.rubric, .elsewhere'), { opacity: 0 });
     sec.querySelectorAll('.row li').forEach(li => li.classList.add('fade'));
+    io.observe(sec);
   });
-  // The groups start with the title, not after the icons.
-  secs.forEach(sec => io.observe(sec));
   // Every start state is set: the page may show now.
-  document.documentElement.classList.remove('sp-hold');
+  document.documentElement.classList.remove('sp-hold', 'sp-wait');
 }
 
-// A line: cut away, a white bar for two frames, then its text.
-function wipeIn(tl, node, at) {
-  if (!node) return;
-  node.classList.add('shut');
-  tl.call(() => { node.classList.remove('shut'); node.classList.add('wipe'); }, null, at)
-    .call(() => node.classList.remove('wipe'), null, at + 2 * F);
-}
-
+// A group: its rubric fades in, and its tiles come out of grainy blur one frame apart.
+// CSS delays stagger the tiles, so a busy GSAP ticker cannot hold them back.
 function groupIn(sec) {
   window.gsap.ticker.wake();
-  const tl = window.gsap.timeline({ defaults: { duration: 0 } });
-  const h = sec.querySelector('.rubric');
-  let at = 0;
-  if (h) {
-    // The name unfurls, the leader runs out of it, then the note lands.
-    tl.to(h.querySelector('.t'), { clipPath: 'inset(-0.15em 0% -0.15em 0%)', duration: 6 * F, ease: 'steps(6)' }, 0)
-      .to(h, { '--open': 1, duration: 9 * F, ease: 'steps(9)' }, 3 * F);
-    wipeIn(tl, h.querySelector('.note'), 12 * F);
-    at = 12;
-  }
-  // The tiles come in out of grainy blur, two frames apart, while the rubric unfurls.
-  // CSS delays stagger them, so a busy GSAP ticker cannot hold them back.
-  const tiles = [...sec.querySelectorAll('.row li')];
-  tiles.forEach((li, i) => { li.style.setProperty('--d', `${((2 + i * 2) * F).toFixed(3)}s`); li.classList.add('in'); });
-  wipeIn(tl, sec.querySelector('.elsewhere'), (at + tiles.length * 2) * F);
+  window.gsap.to(sec.querySelectorAll('.rubric, .elsewhere'), { opacity: 1, duration: 0.7, ease: 'power2.out' });
+  sec.querySelectorAll('.row li').forEach((li, i) => { li.style.setProperty('--d', `${(Math.min(i, 8) * F).toFixed(3)}s`); li.classList.add('in'); });
 }
 </script>
 </body>
