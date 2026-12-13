@@ -204,7 +204,7 @@ const FOILS = {
     // Warm lamplit shelves give the hide an amber sheen.
     room: { sky: [[0.5, 0.06, 65], [0.32, 0.07, 50], [0.14, 0.04, 40]], strips: [[0.92, 0.08, 78], [0.82, 0.1, 55]], bulbC: 0.5 } },
   // Carbon fibre is a black twill weave under thick glossy lacquer.
-  carbon: { col: [0.2, 0.005, 260], rough: 0.3, metal: 0.4, envI: 0.45, pleat: 0.05, seam: false, carbon: true, coat: 1, coatRough: 0.03, glow: [0.6, 0.03, 250], pitch: 1.1,
+  carbon: { col: [0.34, 0.008, 255], rough: 0.35, metal: 0.15, envI: 0.8, pleat: 0.05, seam: false, carbon: true, coat: 1, coatRough: 0.03, glow: [0.6, 0.03, 250], pitch: 1.1,
     bg: [[0.27, 0.005, 260], [0.12, 0.004, 260], [0.35, 0.007, 255]],
     // Cool bright bands and a hard horizon give the lacquer crisp reflections.
     room: { studio: true, sky: [[0.4, 0.04, 240], [0.6, 0.02, 235], [0.04, 0.005, 260]], strips: [[0.99, 0.01, 230], [0.97, 0.01, 250]], bulbC: 0 } },
@@ -1183,28 +1183,21 @@ const FOIL_FN = `
 #ifdef CARBON
 {
   // Twill 2x2: each tow runs over two crossings, then under two.
-  vec2 cp = vObj.xy / 0.045;
+  vec2 cp = vObj.xy / 0.024;
   vec2 ci = floor(cp), cl = fract(cp);
-  float cfade = 1.0 - smoothstep(0.25, 0.7, max(fwidth(cp.x), fwidth(cp.y)));
-  float cm = mod(ci.x + ci.y, 4.0);
-  float horiz = step(cm, 1.5);
+  float cfade = 1.0 - smoothstep(0.3, 0.8, max(fwidth(cp.x), fwidth(cp.y)));
+  float horiz = step(mod(ci.x + ci.y, 4.0), 1.5);
   float across = horiz > 0.5 ? cl.y : cl.x;
-  float run = ((cm - 2.0 * (1.0 - horiz)) + (horiz > 0.5 ? cl.x : cl.y)) * 0.5;
-  float cc = 2.0 * across - 1.0;
-  vec3 cn0 = normal;
-  normal = normalize(normal + vec3(horiz > 0.5 ? 0.0 : cc, horiz > 0.5 ? cc : 0.0, 0.0) * 0.18 * cfade);
-  // Tows dip under their neighbours at both ends and at both edges.
-  float dip = smoothstep(0.0, 0.14, run) * smoothstep(1.0, 0.86, run) * smoothstep(0.0, 0.1, across) * smoothstep(1.0, 0.9, across);
-  diffuseColor.rgb *= mix(0.7, 0.35 + 0.65 * dip, cfade);
-  // Fibres catch light along the tow, so the weave flips as it turns.
+  // Each tow is a flat bundle with rounded edges.
+  float bulge = sqrt(max(1.0 - pow(2.0 * across - 1.0, 2.0), 0.0));
+  // Fibres shine when they lie across the light, so tow sets swap brightness as it turns.
   vec3 ct = horiz > 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
-  ct = normalize(ct - cn0 * dot(ct, cn0));
-  vec3 cv = normalize(vViewPosition);
-  float cs1 = length(cross(ct, normalize(normalize(vec3(-0.45, 0.6, 0.66)) + cv)));
-  float cs2 = length(cross(ct, normalize(normalize(vec3(0.55, 0.25, 0.8)) + cv)));
-  float cspec = pow(cs1, 70.0) + 0.6 * pow(cs2, 70.0);
-  float cavg = 0.5 * (pow(0.96, 70.0) + pow(0.9, 70.0));
-  cSpec = mix(cavg, cspec * (1.0 - 0.5 * cc * cc) * dip, cfade);
+  ct = normalize(ct - normal * dot(ct, normal));
+  vec3 ch = normalize(normalize(vec3(-0.45, 0.6, 0.66)) + normalize(vViewPosition));
+  float aniso = pow(1.0 - abs(dot(ct, ch)), 6.0);
+  float tow = mix(0.12, 1.0, aniso) * mix(0.55, 1.0, bulge);
+  diffuseColor.rgb *= mix(0.45, tow, cfade);
+  cSpec = aniso * bulge * cfade;
 }
 #endif`;
 function foilCompile(shader) {
@@ -1265,7 +1258,7 @@ function foilCompile(shader) {
   totalEmissiveRadiance += mix(diffuseColor.rgb * 4.0, vec3(1.0, 0.9, 0.96), 0.6) * min(gSpark, 3.0) * 2.5;
 #endif
 #ifdef CARBON
-  totalEmissiveRadiance += vec3(0.6, 0.65, 0.75) * cSpec * 0.3;
+  totalEmissiveRadiance += vec3(0.55, 0.6, 0.7) * cSpec * 0.12;
 #endif
 #ifdef SSS
 {
