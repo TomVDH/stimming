@@ -111,7 +111,7 @@ mark('build');
 /* ---------- bar ---------- */
 let kind = 'patio', fan = 0.6;
 // Every surface has ten variants; each surface remembers its own.
-const SURF_IDS = ['patio', 'deck', 'pool', 'mosaic', 'kitchen', 'boardwalk', 'promenade'];
+const SURF_IDS = ['patio', 'deck', 'pool', 'mosaic', 'kitchen', 'boardwalk', 'promenade', 'sidewalk'];
 const ROTS = 10;
 const rots = Object.fromEntries(SURF_IDS.map(k => [k, 0]));
 try {
@@ -215,6 +215,17 @@ const SWATCH = {
     s += '<polygon points="24,9 35,30 13,30" fill="oklch(0.5 0.14 28)" fill-opacity=".75" stroke="oklch(0.96 0.01 95)" stroke-width="1.6" stroke-linejoin="round"/>';
     return swatch('promenade', s);
   },
+  sidewalk() {
+    const tone = ['oklch(0.82 0.01 85)', 'oklch(0.76 0.012 85)', 'oklch(0.7 0.012 85)'];
+    let s = rect(0, 0, 48, 48, 'oklch(0.58 0.03 85)');
+    // Two rows of running-bond slabs, a bronze medallion, then the strip, kerb and road.
+    for (let j = 0; j < 2; j++) for (let i = -1; i < 4; i++) s += rect(3 + i * 14 + (j % 2) * 7 + 0.5, 3 + j * 12 + 0.5, 13, 11, tone[(i * 2 + j * 3 + 6) % 3]);
+    s += '<circle cx="24" cy="15" r="5.5" fill="oklch(0.62 0.1 70)" stroke="oklch(0.4 0.07 55)" stroke-width="1"/>';
+    s += rect(3, 27, 42, 8, 'oklch(0.86 0.15 92)');
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 2; j++) s += `<circle cx="${(6.5 + i * 4.5).toFixed(1)}" cy="${29.5 + j * 4}" r="1" fill="oklch(0.7 0.14 88)"/>`;
+    s += rect(3, 35, 42, 5, 'oklch(0.5 0.01 270)') + rect(3, 40, 42, 8, 'oklch(0.26 0.01 270)');
+    return swatch('sidewalk', s);
+  },
 };
 // Builder tuning; the Dev sheet sets it with ?dev.
 const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1 };
@@ -229,6 +240,7 @@ const ui = initPage({ id: 'washer', bar: {
     { value: 'kitchen', label: 'Kitchen floor', key: '5', about: 'A 1950s kitchen: greasy vinyl tiles and a hidden teapot.', preview: SWATCH.kitchen() },
     { value: 'boardwalk', label: 'Tropical boardwalk', key: '6', about: 'Sun-bleached ipe planks over blown sand, with a painted sea turtle.', preview: SWATCH.boardwalk() },
     { value: 'promenade', label: '1950s boardwalk', key: '7', about: 'Narrow pine boards, worn grey paint, old gum, and a hidden shuffleboard court.', preview: SWATCH.promenade() },
+    { value: 'sidewalk', label: 'Sidewalk', key: '8', about: 'Precast slabs, a tactile strip, a granite kerb, black gum, and a bronze city medallion.', preview: SWATCH.sidewalk() },
   ],
   // Picking the surface again turns to its next variant.
   onPick: v => { if (v === kind) nextRot(); kind = v; act.pick(); } },
@@ -251,9 +263,9 @@ const ui = initPage({ id: 'washer', bar: {
     { type: 'slider', id: 'dry', label: 'Drying', min: 0.3, max: 3, step: 0.01, value: 1, persist: true, onInput: v => { tune.dry = v; } },
   ],
   quality: true,
-  keys: [['hold + drag', 'spray'], ['h', 'head'], ['r', 'reset'], ['1-7', 'surface']],
+  keys: [['hold + drag', 'spray'], ['h', 'head'], ['r', 'reset'], ['1-8', 'surface']],
   // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4 5 6 7','Change the surface, or press again for the next pattern'], ['H', 'Pick the spray head'], ['R', 'Reset the floor']],
+  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4 5 6 7 8','Change the surface, or press again for the next pattern'], ['H', 'Pick the spray head'], ['R', 'Reset the floor']],
 } });
 for (const k of Object.keys(tune)) tune[k] = ui.setting(k)?.value ?? tune[k];
 
@@ -445,6 +457,23 @@ bool boardChev() { return uRot == 4 || uRot == 9; }
 float boardAng(vec2 p) { return boardChev() ? (p.x < 0.0 ? -0.3805 : 0.3805) : BANG[uRot]; }
 `;
 
+// The sidewalk's frame per variant; the bake and the grime share it.
+// The kerb normal turns the frame: s.x runs along the kerb, s.y points at the road.
+const SIDE_KERB = [1.5708, 0, -1.5708, 3.1416, 1.5708, 0, 3.1416, -1.5708, 1.5708, 0];
+const SIDEWALK_LAY = `
+const float KNA[10] = float[10](${SIDE_KERB.map(v => v.toFixed(4)).join(', ')});
+const float KON[10] = float[10](1.0, 1.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0);
+// Covers: 0 none, 1 round manhole, 2 tree grate, 3 utility cover. COVP is (along, away).
+const int COVT[10] = int[10](0, 1, 0, 2, 3, 1, 0, 2, 3, 1);
+const vec2 COVP[10] = vec2[10](vec2(0.0), vec2(0.78, -0.5), vec2(0.0), vec2(-0.9, -0.72), vec2(0.7, -0.6), vec2(-0.75, -0.55), vec2(0.0), vec2(0.85, -0.7), vec2(-0.7, -0.6), vec2(0.8, -0.45));
+const float K0 = 0.86;
+vec2 tk(vec2 p) {
+  float a = KNA[uRot];
+  vec2 n = vec2(cos(a), sin(a));
+  return vec2(dot(p, vec2(-n.y, n.x)), dot(p, n));
+}
+`;
+
 /* ---------- floor bake ---------- */
 // One bake per surface and size writes two maps.
 // Map 0: albedo (linear), gloss. Map 1: height, porosity, joint, metal.
@@ -461,6 +490,7 @@ ${NOISE}
 ${WORLD}
 ${PIC}
 ${BOARD_LAY}
+${SIDEWALK_LAY}
 vec3 alb;
 float gloss, hgt, por, joint, metal, fw;
 
@@ -965,10 +995,207 @@ void promenade(vec2 p) {
   metal = fm * 0.5;
 }
 
+void sidewalk(vec2 p) {
+  // A modern city sidewalk: precast slabs on sand with tight joints.
+  // Variants: 0 stack 600, 1 running 600 by 300, 2 mixed 600 by 300 and 300 by 300,
+  // 3 stack 400, 4 running 600, 5 poured panels with saw cuts, 6 stack 300 by 600,
+  // 7 running 400, 8 stack 600 with a setts strip, 9 stack 600 by 300.
+  const float SWS[10] = float[10](0.6, 0.6, 0.6, 0.4, 0.6, 1.5, 0.3, 0.4, 0.6, 0.6);
+  const float SHS[10] = float[10](0.6, 0.3, 0.3, 0.4, 0.6, 1.5, 0.6, 0.4, 0.6, 0.3);
+  const int BND[10] = int[10](0, 1, 2, 0, 1, 3, 0, 1, 0, 0);
+  const float JWS[10] = float[10](0.0028, 0.0030, 0.0026, 0.0024, 0.0030, 0.0035, 0.0028, 0.0026, 0.0030, 0.0028);
+  // Tactile strip: 0 none, 1 blister domes, 2 bars across the kerb, 3 bars along it.
+  const int TKM[10] = int[10](1, 1, 2, 0, 1, 0, 3, 1, 0, 3);
+  const int TKC[10] = int[10](0, 1, 0, 0, 0, 0, 0, 1, 0, 1);
+  vec2 s = tk(p);
+  vec2 sz = vec2(SWS[uRot], SHS[uRot]);
+  int bond = BND[uRot];
+  float JW = JWS[uRot];
+  bool poured = bond == 3;
+  vec2 g = (s + uSeed * 0.37) / sz;
+  if (bond == 1 || bond == 2) g.x += 0.5 * mod(floor(g.y), 2.0);
+  vec2 id = floor(g), lc = fract(g);
+  vec2 e2 = min(lc, 1.0 - lc) * sz;
+  float e = min(e2.x, e2.y);
+  vec2 hid = id;
+  if (bond == 2 && hash(id + 4.1) > 0.5) {
+    // A 600 by 300 slab splits into two 300 by 300 slabs.
+    e = min(e, abs(lc.x - 0.5) * sz.x);
+    hid = id + vec2(0.37 + step(0.5, lc.x) * 0.5, 0.61);
+  }
+  float h1 = hash(hid + 0.37), h2 = hash(hid * 1.31 + 7.7), h3 = hash(hid * 0.71 + 3.3);
+  // Concrete: light warm grey, a little paler or darker slab to slab.
+  vec3 c = mix(uPal[0], uPal[1], h1 * h1);
+  c *= 0.93 + 0.14 * h2;
+  // A replaced slab is paler and cleaner.
+  float repl = step(0.92, h3);
+  c = mix(c, uPal[0] * 1.08, repl * 0.8);
+  c *= 0.9 + 0.2 * fbm(p * 5.0 + hid * 3.0);
+  // Exposed fine aggregate pits the surface.
+  float agg = smoothstep(0.62, 0.8, noise(p * 420.0 + hid));
+  c = mix(c, uPal[2] * (0.7 + 0.6 * noise(p * 1100.0)), (poured ? 0.25 : 0.5) * agg);
+  c *= 0.95 + 0.1 * noise(p * 900.0);
+  // Poured panels carry broom lines along the kerb.
+  if (poured) c *= 0.94 + 0.12 * noise(vec2(s.y * 260.0, s.x * 2.0));
+  // A few slabs are cracked along one line.
+  float crk = 0.0;
+  if (h3 > 0.8 && h3 < 0.88) {
+    vec3 cv = vor(p * 3.0 + hid * 11.0);
+    crk = 1.0 - smoothstep(0.012, 0.04, cv.y + 0.05 * (noise(p * 60.0) - 0.5));
+  }
+  c *= 1.0 - 0.6 * crk;
+  float jt = 1.0 - smoothstep(JW - fw, JW + fw, e);
+  float bev = smoothstep(JW, JW + 0.006, e);
+  c *= 0.9 + 0.1 * smoothstep(0.0, 0.012, e);
+  vec3 sand = uPal[4] * (0.55 + 0.5 * noise(p * 900.0));
+  alb = mix(c, sand, jt);
+  hgt = mix(0.55 + 0.35 * bev + 0.05 * (h1 - 0.5) - 0.2 * crk, 0.14 + 0.08 * noise(p * 600.0), jt);
+  gloss = mix(repl > 0.5 ? 0.42 : 0.3, 0.1, jt);
+  por = mix(poured ? 0.6 : 0.8, 1.0, jt);
+  joint = max(jt, 0.7 * crk);
+  metal = 0.0;
+
+  // The strip lies 320 mm wide against the kerb, in tiles 400 mm long.
+  int tm = TKM[uRot];
+  float sk = s.y - (K0 - 0.34);
+  float be = min(sk, 0.32 - sk);
+  float inB = smoothstep(-fw, fw, be);
+  if (tm > 0 && inB > 0.0) {
+    float tx = s.x + uSeed.x * 0.37;
+    float tl = mod(tx, 0.4);
+    float te = min(min(tl, 0.4 - tl), be);
+    float tj = 1.0 - smoothstep(JW - fw, JW + fw, te);
+    float dome = 0.0;
+    if (tm == 1) {
+      // Blisters sit 60 mm apart; the grey strip staggers them.
+      vec2 gg = vec2(s.x, sk) / 0.06;
+      if (TKC[uRot] == 1) gg.x += 0.5 * mod(floor(gg.y), 2.0);
+      float dd = length((fract(gg) - 0.5) * 0.06);
+      dome = sqrt(max(1.0 - dd * dd / 0.000196, 0.0));
+    } else {
+      // Bars sit 50 mm apart, 25 mm wide.
+      float ph = tm == 2 ? s.x : sk;
+      float bd = abs(fract(ph / 0.05) - 0.5) * 0.05;
+      dome = sqrt(max(1.0 - bd * bd / 0.00015625, 0.0));
+    }
+    dome *= 1.0 - tj;
+    float th = hash(vec2(floor(tx / 0.4), 3.7));
+    vec3 tc = TKC[uRot] == 1 ? uPal[1] * 0.8 : uPal[3];
+    tc *= (0.9 + 0.2 * th) * (0.85 + 0.3 * noise(p * 160.0));
+    // Feet wear the paint off the tops.
+    float wr = smoothstep(0.55, 0.8, noise(p * 35.0 + th * 9.0)) * dome;
+    tc = mix(tc * (0.8 + 0.3 * dome), c * 0.95, 0.55 * wr);
+    alb = mix(alb, mix(tc, sand, tj), inB);
+    hgt = mix(hgt, mix(0.6 + 0.4 * dome, 0.14, tj), inB);
+    gloss = mix(gloss, mix(0.38, 0.1, tj), inB);
+    por = mix(por, mix(0.3, 1.0, tj), inB);
+    joint = mix(joint, tj, inB);
+  }
+  // Variant 8 lays small granite setts in herringbone where the strip would run.
+  if (uRot == 8 && inB > 0.0) {
+    vec2 q = mat2(0.70711, 0.70711, -0.70711, 0.70711) * vec2(s.x, sk) / 0.07 + uSeed;
+    vec2 lc2, sz2, id2;
+    herring(q, lc2, sz2, id2);
+    vec2 e3 = min(lc2, sz2 - lc2) * 0.07;
+    float se = min(min(e3.x, e3.y), be);
+    float sj = 1.0 - smoothstep(JW - fw, JW + fw, se);
+    vec3 sc = uPal[5] * (0.8 + 0.5 * hash(id2 + 0.3)) * (0.9 + 0.2 * noise(p * 500.0));
+    alb = mix(alb, mix(sc, sand, sj), inB);
+    hgt = mix(hgt, mix(0.5 + 0.4 * smoothstep(JW, JW + 0.01, se), 0.14, sj), inB);
+    gloss = mix(gloss, mix(0.4, 0.1, sj), inB);
+    por = mix(por, mix(0.3, 1.0, sj), inB);
+    joint = mix(joint, sj, inB);
+  }
+
+  // The granite kerb stands 170 mm wide in 1 m blocks; the road lies past it.
+  float kc = s.y - K0;
+  if (KON[uRot] > 0.5 && kc > 0.0) {
+    float kx = s.x + uSeed.x * 0.5;
+    float kl = mod(kx, 1.0);
+    float kj = 1.0 - smoothstep(0.0025 - fw, 0.0025 + fw, min(kl, 1.0 - kl));
+    vec3 gr = uPal[5] * (0.8 + 0.4 * hash(vec2(floor(kx), 7.1)));
+    gr *= 0.75 + 0.5 * (noise(p * 700.0) * 0.5 + noise(p * 1600.0) * 0.5);
+    gr *= 1.0 + 0.5 * step(0.86, noise(p * 900.0 + 5.0));
+    vec3 road = uPal[5] * 0.3 * (0.7 + 0.6 * noise(p * 800.0)) * (0.85 + 0.3 * fbm(p * 8.0));
+    road *= 1.0 + 1.2 * step(0.9, noise(p * 1500.0));
+    float onK = 1.0 - smoothstep(0.17 - fw, 0.17 + fw, kc);
+    float seam = 1.0 - smoothstep(0.003 - fw, 0.003 + fw, kc);
+    float kjt = max(kj, seam);
+    alb = mix(road, mix(gr, sand * 0.8, kjt), onK);
+    hgt = mix(0.3 + 0.05 * noise(p * 300.0), mix(0.95 - 0.12 * smoothstep(0.1, 0.17, kc), 0.14, kjt), onK);
+    gloss = mix(0.08, mix(0.35, 0.1, kjt), onK);
+    por = mix(0.7, mix(0.3, 1.0, kjt), onK);
+    joint = onK * kjt;
+    metal = 0.0;
+  }
+
+  // A cast-iron cover: a frame, a gap of sand, then the lid with its pattern.
+  int ct = COVT[uRot];
+  if (ct > 0) {
+    vec2 cp = s - COVP[uRot];
+    float de = ct == 1 ? 0.32 - length(cp) : ct == 2 ? 0.35 - max(abs(cp.x), abs(cp.y)) : min(0.32 - abs(cp.x), 0.21 - abs(cp.y));
+    float iw = smoothstep(-fw, fw, de);
+    float seam = 1.0 - smoothstep(JW - fw, JW + fw, abs(de));
+    float w = max(iw, seam);
+    float gapR = 1.0 - smoothstep(0.003 - fw, 0.003 + fw, abs(de - 0.04));
+    float lid = smoothstep(0.043 - fw, 0.043 + fw, de);
+    float groove = 0.0, hole = 0.0;
+    if (ct == 1) {
+      // Diamond ribs, a plain boss and one ring groove.
+      float rr = length(cp);
+      vec2 gx = abs(fract(mat2(0.70711, 0.70711, -0.70711, 0.70711) * cp / 0.05) - 0.5);
+      groove = max(smoothstep(0.36, 0.46, gx.x), smoothstep(0.36, 0.46, gx.y));
+      groove *= smoothstep(0.1, 0.12, rr);
+      groove = max(groove, 1.0 - smoothstep(0.004, 0.009, abs(rr - 0.21)));
+    } else if (ct == 2) {
+      // A tree grate: ring slots cut by eight spokes, round the soil pit.
+      float rr = length(cp);
+      float ang = atan(cp.y, cp.x + 1e-5);
+      float rs = abs(fract((rr - 0.17) / 0.06) - 0.5) * 0.06;
+      float slot = (1.0 - smoothstep(0.009, 0.013, rs)) * step(0.17, rr) * step(rr, 0.33);
+      float spoke = 1.0 - smoothstep(0.007, 0.011, rr * abs(sin(4.0 * ang)) * 0.25);
+      hole = max(1.0 - smoothstep(0.135, 0.15, rr), slot * (1.0 - spoke));
+    } else {
+      // A utility cover with bars across it.
+      groove = smoothstep(0.34, 0.46, abs(fract(cp.y / 0.04) - 0.5));
+    }
+    groove *= lid;
+    hole *= lid;
+    vec3 ir = uPal[5] * 0.4 * (0.7 + 0.6 * noise(p * 400.0));
+    ir *= (1.0 - 0.45 * groove) * (1.0 + 0.5 * (1.0 - groove) * smoothstep(0.55, 0.8, noise(p * 40.0)));
+    vec3 soil = uPal[4] * mix(0.08, 0.22, noise(p * 300.0));
+    float sd = max(seam, gapR * iw);
+    alb = mix(alb, mix(mix(ir, soil, hole), sand * 0.7, sd), w);
+    hgt = mix(hgt, mix(0.78 - 0.22 * groove - 0.3 * hole, 0.14, sd), w);
+    gloss = mix(gloss, mix(0.45, 0.1, sd), w);
+    por = mix(por, mix(0.05, 1.0, max(sd, hole)), w);
+    metal = mix(metal, 0.65 * (1.0 - groove) * (1.0 - hole) * (1.0 - sd), iw);
+    joint = mix(joint, max(max(sd, 0.7 * groove), 0.9 * hole), w);
+  }
+
+  // A bronze medallion sits flush in the paving: engraved lines hold grime.
+  vec2 u = picUv(p);
+  if (!inPic(u)) return;
+  vec3 dat = picDat(u);
+  float m = smoothstep(0.35, 0.65, dat.g);
+  if (m <= 0.0) return;
+  vec3 br = lin(picCol(u));
+  br *= 0.92 + 0.16 * fbm(p * 14.0 + 3.0);
+  float eg = smoothstep(0.3, 0.7, dat.r);
+  float mt = smoothstep(0.3, 0.7, dat.b) * (1.0 - eg);
+  alb = mix(alb, br, m);
+  hgt = mix(hgt, mix(0.8, 0.55, eg), m);
+  gloss = mix(gloss, mix(0.7, 0.3, eg), m);
+  por = mix(por, mix(0.04, 0.9, eg), m);
+  joint = mix(joint, 0.6 * eg, m);
+  metal = mix(metal, mt, m);
+}
+
 void main() {
   vec2 p = toW(vUv);
   fw = uPx * 0.75;
-  if (uKind == 6) promenade(p);
+  if (uKind == 7) sidewalk(p);
+  else if (uKind == 6) promenade(p);
   else if (uKind == 5) boardwalk(p);
   else if (uKind == 4) kitchen(p);
   else if (uKind == 1) deck(p);
@@ -996,6 +1223,7 @@ out vec4 o;
 ${NOISE}
 ${WORLD}
 ${BOARD_LAY}
+${SIDEWALK_LAY}
 // Some cells hold a leaf: an almond blade with a stalk.
 // Each leaf points a random way.
 float leaf(vec2 p, float cell, float chance, float sd) {
@@ -1043,7 +1271,46 @@ vec4 grime(vec2 p, vec4 b1) {
   // A worn path: feet thin the grime along a winding band.
   float wx = p.x - 0.4 * sin(p.y * 1.1 + uSeed.x) - 0.15 * sin(p.y * 2.9 + uSeed.y);
   float path = exp(-wx * wx / 0.12);
-  if (uKind == 6) {
+  if (uKind == 7) {
+    // Sidewalk: traffic film, flat gum, oil and coffee, joint algae and a rust bleed.
+    // Crust kinds: 0.1 gum, 0.5 stains, 0.9 joint algae and dirt.
+    vec2 s = tk(p);
+    // People walk along the sidewalk, so the film is darkest there.
+    float walk = exp(-(s.y + 0.15) * (s.y + 0.15) / 0.2);
+    // People wait near the kerb, so gum and oil gather there.
+    float wait = smoothstep(0.1, 0.8, s.y);
+    float damp = smoothstep(0.4, 0.75, fbm(p * 1.4 + uSeed * 3.0));
+    film = 0.65 + 0.4 * big + 0.25 * mid + 0.35 * jt + 0.6 * walk;
+    tint = clamp(0.1 * tint + 0.85 * walk * (0.5 + 0.5 * smoothstep(0.35, 0.7, big)), 0.0, 1.0);
+    // Oil: dark, round, soaked into the film.
+    vec3 ov = vor(p * 2.2 + uSeed * 1.9);
+    float orr = (0.12 + 0.2 * hash(vec2(ov.z * 21.0, 3.3))) * (0.8 + 0.4 * noise(p * 30.0 + ov.z * 20.0));
+    float oil = (1.0 - smoothstep(orr * 0.5, orr, ov.x)) * step(0.82, ov.z) * (0.4 + 0.6 * wait);
+    film += 0.9 * oil;
+    tint = max(tint, oil);
+    // Joints hold dirt; algae takes the damp joints by the kerb.
+    crust = jt * (0.5 + 0.35 * damp + 0.35 * wait) * (0.8 + 0.4 * fine);
+    kind = 0.9;
+    // Coffee: a pale haze with a dark ring where the drop dried.
+    vec3 cv = vor(p * 3.1 - uSeed * 1.3);
+    float cr = 0.1 + 0.16 * hash(vec2(cv.z * 17.0, 8.1));
+    float cring = 1.0 - smoothstep(0.0, 0.05, abs(cv.x - cr));
+    float cf = max(0.35 * (1.0 - smoothstep(cr * 0.6, cr, cv.x)), 0.9 * cring) * step(0.88, cv.z) * (0.75 + 0.35 * fine);
+    if (cf > crust) { crust = cf; kind = 0.5; }
+    // Iron covers bleed rust into the slabs round them, in streaks.
+    if (COVT[uRot] > 0) {
+      float cd = length(s - COVP[uRot]);
+      float rb = (1.0 - smoothstep(0.34, 0.7, cd + 0.12 * (fbm(p * 7.0 + uSeed) - 0.5))) * (0.55 + 0.6 * noise(p * 20.0 + uSeed));
+      if (0.9 * rb > crust) { crust = 0.9 * rb; kind = 0.5; }
+      tint = max(tint, 0.6 * rb);
+      film += 0.3 * rb;
+    }
+    // Chewing gum: many small, round, flat, black discs.
+    vec3 gv = vor(p * 12.0 + uSeed * 3.1);
+    float gr = (0.12 + 0.14 * hash(vec2(gv.z * 31.0, 1.9))) * (0.85 + 0.3 * noise(p * 90.0 + gv.z * 20.0));
+    float gp = (1.0 - smoothstep(gr * 0.7, gr, gv.x)) * step(0.88 - 0.2 * wait - 0.12 * walk, gv.z);
+    if (gp > 0.2) { crust = 1.15 * gp; kind = 0.1; }
+  } else if (uKind == 6) {
     // Promenade: city grime and salt film, gum, sticky drips, sand and small bits.
     // Crust kinds: 0.1 gum, 0.5 sticky drips, 0.9 sand and bits.
     // The busy middle runs down the walk, thin in film and thick in gum.
@@ -1631,6 +1898,16 @@ const SURF = {
     crust: [[0.22, 0.01, 260], [0.3, 0.09, 30], [0.8, 0.045, 88]],
     mud: [0.45, 0.03, 85], kr: [0.4, 1.0, 2.4],
   },
+  sidewalk: {
+    kind: 7, seed: [9.3, 5.2], moss: false,
+    // Floor: concrete light, concrete mid, aggregate, tactile yellow, joint sand, granite.
+    floor: [[0.8, 0.012, 85], [0.72, 0.014, 80], [0.56, 0.03, 80], [0.84, 0.16, 95], [0.74, 0.04, 88], [0.5, 0.012, 270]],
+    // Film: grey street dust, then dark traffic film and oil.
+    film: [[0.44, 0.01, 85], [0.22, 0.008, 260]],
+    // Crust: gum, stains (coffee and rust), joint algae and dirt. Gum holds on; joint dirt goes first.
+    crust: [[0.2, 0.008, 260], [0.34, 0.06, 55], [0.36, 0.08, 128]],
+    mud: [0.4, 0.025, 80], kr: [0.3, 1.1, 2.0],
+  },
 };
 // The variant moves the seed, so noise, layout offsets and grime differ.
 const seedOf = s => [s.seed[0] + rotOf() * 1.37, s.seed[1] + rotOf() * 0.91];
@@ -1658,6 +1935,7 @@ const INK = Object.fromEntries(Object.entries({
   cream: [0.9, 0.035, 85], black: [0.19, 0.012, 60], red: [0.5, 0.16, 32], grey: [0.6, 0.012, 80], white: [0.97, 0.01, 90],
   turtle: [0.7, 0.1, 195], ochreP: [0.78, 0.12, 80], paintW: [0.96, 0.01, 95],
   paintR: [0.5, 0.14, 28], paintB: [0.45, 0.1, 250], paintG: [0.55, 0.09, 160],
+  bronzeL: [0.7, 0.1, 78], bronzeM: [0.58, 0.1, 68], bronzeD: [0.38, 0.07, 55],
 }).map(([k, v]) => [k, css(v)]));
 const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 
@@ -2070,6 +2348,72 @@ function shuffle(g, data, rot = 0) {
   if (two) { court(290, 0.82, sch); court(710, 0.82, sch2); } else court(500, 1, sch);
 }
 
+// Sidewalk: a bronze city medallion set into the paving, seen from above.
+// The variant sets the star, the rim text, the year and a second marker.
+// Data: R engraved lines, G the mask, B bronze.
+function medallion(g, data, rot = 0) {
+  const PTS = [8, 4, 12, 8, 6, 16, 5, 8, 10, 12];
+  const INNER = [0.42, 0.35, 0.5, 0.4, 0.45, 0.55, 0.4, 0.33, 0.5, 0.45];
+  const YEAR = [1962, 1887, 1924, 1975, 1931, 2004, 1899, 1958, 1946, 1913];
+  const C = 500, R = 235, RIN = R - 76;
+  const ink = k => (data ? 'rgb(0,255,255)' : INK[k]);
+  const cut = k => (data ? 'rgb(255,255,255)' : INK[k]);
+  const at = (a, r) => [C + r * Math.sin(a), C - r * Math.cos(a)];
+  const disc = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  const mode = rot % 3, year = String(YEAR[rot]);
+  g.lineCap = g.lineJoin = 'round';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  // The joint ring, the field, then the raised rim.
+  g.fillStyle = cut('bronzeD'); disc(C, C, R + 12);
+  g.fillStyle = ink('bronzeM'); disc(C, C, R);
+  g.fillStyle = ink('bronzeL');
+  g.beginPath(); g.arc(C, C, R - 6, 0, TAU); g.arc(C, C, R - 66, 0, TAU, true); g.fill();
+  g.strokeStyle = cut('bronzeD'); g.lineWidth = 5;
+  g.beginPath(); g.arc(C, C, R - 66, 0, TAU); g.stroke();
+  // Letters sit on the rim one by one; flip reads along the bottom; fill spreads them round.
+  const ring = (txt, mid, size, flip, fill) => {
+    g.font = `800 ${size}px B612, sans-serif`;
+    const r = R - 36, dir = flip ? -1 : 1;
+    const w = [...txt].map(ch => g.measureText(ch).width + size * 0.12);
+    const total = w.reduce((a, b) => a + b, 0);
+    const gap = fill ? (TAU * r - total) / w.length : 0;
+    let x = -(total + gap * w.length) / 2;
+    g.fillStyle = cut('bronzeD');
+    [...txt].forEach((ch, i) => {
+      x += w[i] / 2;
+      const a = mid + (dir * x) / r, [px, py] = at(a, r);
+      g.save(); g.translate(px, py); g.rotate(a + (flip ? PI : 0)); g.fillText(ch, 0, 0); g.restore();
+      x += w[i] / 2 + gap;
+    });
+  };
+  if (mode === 1) ring(`CITY OF STIMMING · ${year} · `, 0, 34, false, true);
+  else { ring('CITY OF STIMMING', 0, 34, false, false); ring(mode === 0 ? year : 'BENCH MARK', PI, mode === 0 ? 36 : 30, true, false); }
+  // The star: facets lit on one side, shaded on the other. Eight or more points alternate long and short.
+  const pts = PTS[rot], alt = pts % 4 === 0 && pts >= 8;
+  const twist = (rot % 2 ? -1 : 1) * (rot % 4) * 0.09;
+  g.lineWidth = 3; g.strokeStyle = cut('bronzeD');
+  for (let i = 0; i < pts; i++) {
+    const a = twist + (i * TAU) / pts, b = PI / pts, len = RIN * (alt && i % 2 ? 0.62 : 1);
+    const tip = at(a, len), l = at(a - b, RIN * INNER[rot]), r = at(a + b, RIN * INNER[rot]);
+    g.fillStyle = ink('bronzeL'); poly(g, [[C, C], tip, l]); g.fill(); g.stroke();
+    g.fillStyle = ink('bronzeD'); poly(g, [[C, C], tip, r]); g.fill(); g.stroke();
+  }
+  // The hub; one variant in three cuts the year into it.
+  g.fillStyle = ink('bronzeL'); disc(C, C, mode === 2 ? 56 : 28);
+  g.beginPath(); g.arc(C, C, mode === 2 ? 56 : 28, 0, TAU); g.stroke();
+  if (mode === 2) { g.font = '800 26px B612, sans-serif'; g.fillStyle = cut('bronzeD'); g.fillText(year, C, C + 1); }
+  // A second, smaller marker beside it; odd variants mirror its side.
+  if (rot % 3 === 1) {
+    const a = SIDE_KERB[rot], sg = rot % 2 ? -1 : 1, k = 500 / picR[2];
+    const x = C + (-Math.sin(a) * 0.7 * sg + Math.cos(a) * 0.1) * k, y = C - (Math.cos(a) * 0.7 * sg + Math.sin(a) * 0.1) * k;
+    g.fillStyle = cut('bronzeD'); disc(x, y, 60);
+    g.fillStyle = ink('bronzeM'); disc(x, y, 54);
+    g.fillStyle = ink('bronzeL'); disc(x, y, 36);
+    g.lineWidth = 4;
+    g.beginPath(); g.arc(x, y, 36, 0, TAU); g.moveTo(x - 28, y); g.lineTo(x + 28, y); g.moveTo(x, y - 28); g.lineTo(x, y + 28); g.stroke();
+  }
+}
+
 const PICS = {
   patio: { colour: (g, r) => compass(g, false, r), data: (g, r) => compass(g, true, r) },
   deck: { colour: () => {}, data: treasure },
@@ -2078,6 +2422,7 @@ const PICS = {
   kitchen: { colour: (g, r) => teapot(g, false, r), data: (g, r) => teapot(g, true, r) },
   boardwalk: { colour: (g, r) => turtle(g, false, r), data: (g, r) => turtle(g, true, r) },
   promenade: { colour: (g, r) => shuffle(g, false, r), data: (g, r) => shuffle(g, true, r) },
+  sidewalk: { colour: (g, r) => medallion(g, false, r), data: (g, r) => medallion(g, true, r) },
 };
 function drawPicture(k) {
   const cv = document.createElement('canvas');
