@@ -19,23 +19,56 @@ const tips = r => `<g transform="rotate(${r} 16 16)"><polygon points="3,16 9,10.
 const svg = body => `<svg width="32" height="32" viewBox="0 0 32 32">${body}</svg>`;
 const MID = [16, 16];
 
-// ---------- the set: a root shape and a loading shape, both switchable ----------
-// Wedge: the flag arrow with no tail. Chevron: a bent bar, point up and left.
+// ---------- the set: a root shape and a loading form, both switchable ----------
+// Each root points up and left; at is where a role's mark sits beside it.
 const ROOTS = {
-  wedge: { points: '3,2 3,22 8.5,16.5 16.5,16.5', tip: [3, 2], at: [16.5, 18] },
-  chevron: { points: '2,2 19.5,6.5 15,11 8.5,8.5 11,15 6.5,19.5', tip: [2, 2], at: [15, 15] },
+  wedge: { name: 'Wedge', polys: ['3,2 3,22 8.5,16.5 16.5,16.5'], tip: [3, 2], at: [16.5, 18] },
+  chevron: { name: 'Chevron', polys: ['2,2 19.5,6.5 15,11 8.5,8.5 11,15 6.5,19.5'], tip: [2, 2], at: [15, 15] },
+  dart: { name: 'Dart', polys: ['2,2 20,9 11,11 9,20'], tip: [2, 2], at: [16, 16] },
+  shard: { name: 'Shard', polys: ['2,2 21,15 15,21'], tip: [2, 2], at: [19, 19] },
+  kite: { name: 'Kite', polys: ['2,2 15,6 19,19 6,15'], tip: [2, 2], at: [20, 20] },
+  corner: { name: 'Corner', polys: ['2,2 17,2 17,6.5 6.5,6.5 6.5,17 2,17'], tip: [2, 2], at: [10, 10] },
+  block: { name: 'Block', polys: ['2,2 17,2 17,10 10,17 2,17'], tip: [2, 2], at: [16, 16] },
+  pip: { name: 'Pip', polys: ['2,2 11,2 11,11 2,11'], tip: [2, 2], at: [13, 13] },
+  fin: { name: 'Fin', polys: ['2,2 2,21 18,17 12,14 7,9'], tip: [2, 2], at: [16.5, 19] },
+  twin: { name: 'Twin', polys: ['2,2 14.3,5.2 11.1,8.3 6.6,6.6 8.3,11.1 5.2,14.3', '9,9 21.3,12.2 18.1,15.3 13.6,13.6 15.3,18.1 12.2,21.3'], tip: [2, 2], at: [19, 19] },
 };
-let shape = localStorage.getItem('cursorlab.shape') === 'chevron' ? 'chevron' : 'wedge';
-let load = localStorage.getItem('cursorlab.load') === 'chevrons' ? 'chevrons' : 'steps';
-const root = (fill = W, c = '') => `<polygon class="fx ${c}" points="${ROOTS[shape].points}" ${solid(fill)}/>`;
-// A small chevron that points right: x, y its top, s half its height.
-const chev = (x, y, s, c = '') => line(`M${x} ${y} L${x + s} ${y + s} L${x} ${y + 2 * s}`, c);
+const LOADS = { blocks: 'Blocks', bar: 'Bar', tracer: 'Tracer', flip: 'Flip', pour: 'Pour' };
+let shape = localStorage.getItem('cursorlab.shape');
+if (!(shape in ROOTS)) shape = 'wedge';
+let load = localStorage.getItem('cursorlab.load');
+if (!(load in LOADS)) load = 'blocks';
+const root = (fill = W, c = '') => ROOTS[shape].polys.map(p => `<polygon class="fx ${c}" points="${p}" ${solid(fill)}/>`).join('');
 const STEP = ['', ' s2', ' s3'];
-const loader = small => load === 'chevrons'
-  ? (small ? [14, 19.5, 25] : [7, 14, 21]).map((x, i) => chev(x, small ? 21 : 10, small ? 3 : 6, 'stepo' + STEP[i])).join('')
-  : small
-    ? [13, 19, 25].map((x, i) => box(x, 23, 4.5, W, 'step' + STEP[i])).join('')
-    : [5, 13.5, 22].map((x, i) => box(x, 13.5, 5, W, 'step' + STEP[i])).join('');
+// A dim track: dark inside, a muted edge.
+const track = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${INK}" stroke="${MUTED}" stroke-width="1.5"/>`;
+// Five loading forms; small sits beside the root, large stands alone.
+function loader(small) {
+  const [ax, ay] = ROOTS[shape].at;
+  switch (load) {
+    case 'bar': {
+      const [x, y, w, h] = small ? [ax - 3, ay + 4, 16, 6] : [4, 13, 24, 7];
+      return track(x, y, w, h) + `<rect class="fx bar" x="${x + 1.5}" y="${y + 1.5}" width="${w - 3}" height="${h - 3}" fill="${W}"/>`;
+    }
+    case 'tracer': {
+      const [x, y, s] = small ? [ax, ay, 9] : [7, 7, 18];
+      return track(x, y, s, s) + `<rect class="fx trace" x="${x}" y="${y}" width="${s}" height="${s}" fill="none" stroke="${W}" stroke-width="3" pathLength="32" stroke-dasharray="7 25"/>`;
+    }
+    case 'flip': {
+      const [x, y, s] = small ? [ax, ay, 9] : [8, 8, 16];
+      return `<g class="fx flip">${box(x, y, s, W, 'ffa')}${box(x, y, s, MUTED, 'ffb')}</g>`;
+    }
+    case 'pour': {
+      // The shape fills from the bottom in held steps.
+      const [body, top, h] = small ? [root, 2, 21] : [() => box(7, 7, 18), 7, 18];
+      const base = small ? root(MUTED) : box(7, 7, 18, MUTED);
+      return `${base}<clipPath id="cl-pour"><rect class="fx pour" x="0" y="${top}" width="32" height="32" style="--p:${h}px"/></clipPath><g clip-path="url(#cl-pour)">${body()}</g>`;
+    }
+    default: return small
+      ? [ax - 3.5, ax + 2.5, ax + 8.5].map((x, i) => box(x, ay + 5, 4.5, W, 'step' + STEP[i])).join('')
+      : [5, 13.5, 22].map((x, i) => box(x, 13.5, 5, W, 'step' + STEP[i])).join('');
+  }
+}
 
 function shapes(role, down) {
   const [ax, ay] = ROOTS[shape].at;
@@ -44,9 +77,9 @@ function shapes(role, down) {
     case 'pointer': return [root() + box(ax, ay, 8, W, down ? '' : 'pop'), tip];
     case 'text': return [line('M11 6 H21 M16 6 V26 M11 26 H21', 'blink'), MID];
     case 'disabled': return [`<g class="fx jolt">${root(MUTED)}${ring(ax, ay, 9)}${line(`M${ax + 2} ${ay + 7} L${ax + 7} ${ay + 2}`)}</g>`, tip];
-    case 'progress': return [root() + loader(true), tip];
+    case 'progress': return [(load === 'pour' ? '' : root()) + loader(true), tip];
     case 'wait': return [loader(false), MID];
-    case 'help': return [root() + `<g class="fx pop">${line('M18 18 H25 V22.5 H21.5 V25')}${box(20.5, 28, 2)}</g>`, tip];
+    case 'help': return [root() + `<g class="fx pop">${line(`M${ax + 1.5} ${ay} H${ax + 8.5} V${ay + 4.5} H${ax + 5} V${ay + 7}`)}${box(ax + 4, ay + 10, 2)}</g>`, tip];
     case 'crosshair': return [line('M16 4 V11 M16 21 V28 M4 16 H11 M21 16 H28', down ? 'in' : '') + box(15, 15, 2), MID];
     case 'grab': return down
       ? [box(8, 8, 16, W, 'in') + `<rect x="13.5" y="13.5" width="5" height="5" fill="${INK}"/>`, MID]
@@ -453,20 +486,39 @@ const tog = document.getElementById('tog');
 const word = (id, label, n = '') => `<button class="w slab" data-look="${id}">${n ? `<b>${n}</b>` : ''}${label}</button>`;
 short.innerHTML = SHORT.map((id, i) => word(id, LOOKS[id].name, i + 1)).join('') + '<span class="sep">/</span>' + word('system', 'System', 0);
 aside.insertAdjacentHTML('beforeend', ASIDE.map(id => word(id, LOOKS[id].name)).join(''));
-tog.innerHTML = '<span class="lbl">Shape</span><button class="w slab" data-shape="wedge">Wedge</button><button class="w slab" data-shape="chevron"><b>C</b>Chevron</button>'
-  + '<span class="sep">/</span><span class="lbl">Loading</span><button class="w slab" data-load="steps">Steps</button><button class="w slab" data-load="chevrons"><b>L</b>Chevrons</button>';
+tog.innerHTML = '<span class="lbl">Shape <b>C</b></span>' + Object.entries(ROOTS).map(([k, r]) => `<button class="w slab" data-shape="${k}">${r.name}</button>`).join('');
+document.getElementById('lod').innerHTML = '<span class="lbl">Loading <b>L</b></span>' + Object.entries(LOADS).map(([k, n]) => `<button class="w slab" data-load="${k}">${n}</button>`).join('');
 document.querySelector('nav').addEventListener('click', e => {
   const b = e.target instanceof Element ? e.target.closest('button') : null;
   if (!b) return;
   if (b.dataset.look) setLook(b.dataset.look);
   if (b.dataset.shape) setShape(b.dataset.shape);
   if (b.dataset.load) setLoad(b.dataset.load);
+  if (b.dataset.fps) setFps(+b.dataset.fps);
 });
 function marks() {
   for (const b of document.querySelectorAll('nav [data-look]')) b.setAttribute('aria-pressed', String(b.dataset.look === look));
   for (const b of document.querySelectorAll('nav [data-shape]')) b.setAttribute('aria-pressed', String(b.dataset.shape === shape));
   for (const b of document.querySelectorAll('nav [data-load]')) b.setAttribute('aria-pressed', String(b.dataset.load === load));
+  previews();
 }
+// The next key in a set; Shift steps back.
+function next(set, now, back) {
+  const k = Object.keys(set);
+  return k[(k.indexOf(now) + (back ? k.length - 1 : 1)) % k.length];
+}
+// Frame rate for every stepped cursor motion; durations stay the same.
+const FPS = [8, 12, 15, 24, 30, 60];
+const DURS = [67, 100, 133, 200, 470, 800, 1400];
+let fps = +localStorage.getItem('cursorlab.fps');
+if (!FPS.includes(fps)) fps = 30;
+function setFps(f) {
+  fps = f;
+  localStorage.setItem('cursorlab.fps', String(f));
+  for (const ms of DURS) doc.style.setProperty(`--n${ms}`, String(Math.max(2, Math.round(ms / 1000 * f))));
+  for (const b of document.querySelectorAll('nav [data-fps]')) b.setAttribute('aria-pressed', String(+b.dataset.fps === fps));
+}
+document.getElementById('fps').innerHTML = '<span class="lbl">Frames a second <b>F</b></span>' + FPS.map(f => `<button class="w slab" data-fps="${f}">${f}</button>`).join('');
 function setShape(s) { shape = s; localStorage.setItem('cursorlab.shape', s); key = ''; marks(); paint(); }
 function setLoad(s) { load = s; localStorage.setItem('cursorlab.load', s); key = ''; marks(); paint(); }
 addEventListener('keydown', e => {
@@ -476,8 +528,9 @@ addEventListener('keydown', e => {
   else if (e.key === '0') setLook('system');
   else if (e.key === 'ArrowRight') setLook(SHORT[(i + 1) % SHORT.length]);
   else if (e.key === 'ArrowLeft') setLook(SHORT[(i + SHORT.length - 1) % SHORT.length]);
-  else if (e.key === 'c' || e.key === 'C') setShape(shape === 'wedge' ? 'chevron' : 'wedge');
-  else if (e.key === 'l' || e.key === 'L') setLoad(load === 'steps' ? 'chevrons' : 'steps');
+  else if (e.key === 'c' || e.key === 'C') setShape(next(ROOTS, shape, e.shiftKey));
+  else if (e.key === 'l' || e.key === 'L') setLoad(next(LOADS, load, e.shiftKey));
+  else if (e.key === 'f' || e.key === 'F') setFps(FPS[(FPS.indexOf(fps) + (e.shiftKey ? FPS.length - 1 : 1)) % FPS.length]);
 });
 
 // ---------- the field: one column per role, one row per ground ----------
@@ -498,9 +551,26 @@ const ROLES = [
 const ZONE = new Set(['progress', 'wait', 'crosshair']);
 const GROUNDS = [['Dark', 'g-dark'], ['Ink', 'g-ink'], ['Bright', 'g-bright']];
 const field = document.querySelector('main');
-field.innerHTML = '<span class="hd"></span>' + ROLES.map(([n]) => `<span class="hd lbl">${n}</span>`).join('')
+field.innerHTML = '<span class="hd"></span>' + ROLES.map(([n, r]) => `<span class="hd"><span class="lbl">${n}</span><span class="pv" data-role="${r}"></span></span>`).join('')
   + GROUNDS.map(([n, g]) => `<span class="gd lbl">${n}</span>` + ROLES.map(([, r, inner]) =>
     `<section class="z ${g}"${ZONE.has(r) ? ` data-cur="${r}"` : ''}>${inner}</section>`).join('')).join('');
+
+// Each column head shows its role's cursor, held still, in the current style.
+function previews() {
+  const L = LOOKS[look];
+  for (const pv of document.querySelectorAll('.pv')) {
+    if (!L) { pv.innerHTML = ''; continue; }
+    const r = pv.dataset.role;
+    let inner;
+    if (L.html) inner = L.html;
+    else {
+      const [body, , extra = ''] = L.draw(r, false);
+      inner = `<div style="position:absolute;left:-16px;top:-16px">${body === null ? '' : svg(body)}${extra}</div>`;
+    }
+    pv.innerHTML = `<div class="l-${look} r-${r}"><div class="art">${inner}</div></div>`;
+    drawPixels(pv);
+  }
+}
 
 // One handler acts for every drag, paint and resize in the field.
 field.addEventListener('pointerdown', e => {
@@ -541,5 +611,7 @@ function hold(e, el, move, done = () => {}) {
   el.addEventListener('pointerup', up);
 }
 
+setFps(fps);
 const saved = localStorage.getItem('cursorlab.look');
+for (const pv of document.querySelectorAll('.pv')) pv.style.setProperty('--mk', MARK[0]);
 setLook(saved in LOOKS || saved === 'system' ? saved : 'flash');
