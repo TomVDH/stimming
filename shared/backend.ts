@@ -61,16 +61,33 @@ export interface StartOptions extends RendererOptions {
 
 // Builds the renderer on the chosen backend and waits for init().
 // With no usable context, init() can hang, not throw: the deadline ends it.
+// A failed WebGPU start retries on WebGL2 with a fresh canvas.
+// The fresh canvas takes the old one's place in the page: read renderer.domElement.
 export async function startRenderer<R extends WebGPURenderer>(
   Renderer: new (p: RendererOptions) => R,
   { deadline = 8000, search = location.search, ua = navigator.userAgent, ...params }: StartOptions = {},
 ): Promise<{ renderer: R; backend: Backend }> {
   let gl = params.forceWebGL ?? forceGL(search, ua);
   // ?gpu skips the probe: WebGPU or nothing.
-  if (!gl && !new URLSearchParams(search).has('gpu')) gl = !(await canWebGPU());
-  const renderer = new Renderer({ ...params, forceWebGL: gl });
-  const dl = visibleDeadline(deadline, cb => requestAnimationFrame(cb));
-  try { await Promise.race([renderer.init(), dl.promise]); } finally { dl.stop(); }
+  const only = new URLSearchParams(search).has('gpu');
+  if (!gl && !only) gl = !(await canWebGPU());
+  const start = async (p: RendererOptions) => {
+    const r = new Renderer(p);
+    const dl = visibleDeadline(deadline, cb => requestAnimationFrame(cb));
+    try { await Promise.race([r.init(), dl.promise]); } finally { dl.stop(); }
+    return r;
+  };
+  let renderer: R;
+  try {
+    renderer = await start({ ...params, forceWebGL: gl });
+  } catch (err) {
+    if (gl || only) throw err;
+    // The old canvas may hold a dead WebGPU context, so WebGL2 needs a new one.
+    const old = params.canvas instanceof HTMLCanvasElement ? params.canvas : null;
+    const fresh = (old?.cloneNode(false) as HTMLCanvasElement | undefined) ?? document.createElement('canvas');
+    old?.replaceWith(fresh);
+    renderer = await start({ ...params, canvas: fresh, forceWebGL: true });
+  }
   const gpu = (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend === true;
   return { renderer, backend: gpu ? 'webgpu' : 'webgl2' };
 }

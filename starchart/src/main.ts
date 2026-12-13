@@ -11,6 +11,7 @@ import { R, BCRIT, SPIN_UP, STARS, streamPath, NR, promPhase, bodySize, BODIES, 
 import type { FlareSite, Prominence, Region, StarSpec } from './sun.ts';
 import { makeRender } from './render.ts';
 import { makeGpuRender } from './gpu/render.ts';
+import { OPTICS_TRAY, opticOf, opticsLabel } from './optics.ts';
 import type { Renderer, RenderFrame } from './render.ts';
 import { makeSound } from './sound.ts';
 import { chartItems } from './chart.ts';
@@ -906,6 +907,16 @@ function barTint() {
   // The first colour lands at once; later picks ease.
   requestAnimationFrame(() => el.classList.add('sc-ease'));
 }
+// ?tsl draws with WebGPURenderer and TSL: the port in progress.
+const TSL = new URLSearchParams(location.search).has('tsl');
+// The picked optic; only the TSL path draws the filters. Not stored.
+let optic = 'off', gpuRen: Awaited<ReturnType<typeof makeGpuRender>> | null = null;
+function pickOptic(id: string) {
+  optic = opticOf(id).id;
+  gpuRen?.setOptic(opticOf(optic).n);
+  setLabel(ui.action('filter'), opticsLabel(optic));
+  poke();
+}
 const ui = initPage({ id: ID, bar: {
   // The bar holds only the star (Tom, 2026-11-24); Space and L stay as keys.
   // The bar holds the star, the turn and the info card (Tom, 2026-11-24).
@@ -915,6 +926,11 @@ const ui = initPage({ id: ID, bar: {
       ribbon: true, title: 'Star', options: TRAY, closeKey: 'S', get: () => st.star, onPick: pickStar,
       onOpen: on => { if (on) { rail.hide(); card.clear(); clock.hide(); } },
     } },
+    // Optics (Tom, 2026-12-13): the bare disk and the solar filters, as Planetarium's.
+    ...(TSL ? [{ verb: 'filter', label: opticsLabel(optic), key: 'F', onPress: () => (ui.action('filter')?.tray as StarTray | null | undefined)?.toggle(), tray: {
+      ribbon: true, title: 'Optics', options: OPTICS_TRAY, closeKey: 'F', get: () => optic, onPick: pickOptic,
+      onOpen: (on: boolean) => { if (on) { rail.hide(); card.clear(); clock.hide(); } },
+    } }] : []),
     { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => cycleRate() },
     { verb: 'info', label: 'Info', key: 'I', onPress: () => infoPress() },
   ],
@@ -1118,7 +1134,8 @@ const kit = audioKit({ gain: 0.385, sleepMs: 3000 });
 const snd = makeSound(kit, id => ui?.setting?.(id)?.value as boolean | number | undefined);
 
 /* ---------- GL ---------- */
-const canvas = document.createElement('canvas');
+// The TSL path may swap in a fresh canvas when WebGPU fails to start.
+let canvas = document.createElement('canvas');
 canvas.setAttribute('aria-hidden', 'true');
 stage.prepend(canvas);
 // The S stars round Sagittarius A*: a 2D layer just above the GL canvas.
@@ -2259,13 +2276,14 @@ sound.onChange(on => { if (on) { soundState = 'cut'; poke(); } else { snd.quiet(
 new ResizeObserver(() => resize()).observe(stage);
 ui.onCover?.(() => resize());
 
-// ?tsl draws with WebGPURenderer and TSL: the port in progress.
-const TSL = new URLSearchParams(location.search).has('tsl');
 // Waits for the GL frame; the TSL path has no GL to wait on.
 function sync() { gl?.finish(); }
 async function setup() {
   if (TSL) {
-    ren = await makeGpuRender(canvas);
+    const g = await makeGpuRender(canvas);
+    canvas = g.canvas;
+    ren = gpuRen = g;
+    g.setOptic(opticOf(optic).n);
     // The TSL path has no bakes: its four build steps end at once.
     for (let k = 0; k < 4; k++) built();
     sizeKey = '';
