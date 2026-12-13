@@ -285,7 +285,7 @@ const SURF_OPTS = [
   { dev: true, value: 'fresco', label: 'Fresco', about: 'An old painted wall of lime plaster: soot, tide marks, salt and whitewash over flaked paint, and a hidden painted scene.', preview: SWATCH.fresco() },
 ];
 // Builder tuning; the Dev sheet sets it with ?dev.
-const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1, tilt: 50, yaw: 38, dist: 12 };
+const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1, tilt: 50, yaw: 38, dist: 12, lens: 12 };
 // The handlers bind once the GL state exists.
 const act = { pick() {}, reset() {}, look() {}, view() {} };
 const ui = initPage({ id: 'washer', bar: {
@@ -312,7 +312,9 @@ const ui = initPage({ id: 'washer', bar: {
     // Camera: tilt from straight down, yaw to the side, eye distance.
     { type: 'slider', id: 'tilt', label: 'Camera tilt', min: 0, max: 70, step: 1, value: 50, persist: true, onInput: v => { tune.tilt = v; act.view(); } },
     { type: 'slider', id: 'yaw', label: 'Camera yaw', min: -90, max: 90, step: 1, value: 38, persist: true, onInput: v => { tune.yaw = v; act.view(); } },
-    { type: 'slider', id: 'dist', label: 'Camera distance', min: 2.5, max: 30, step: 0.1, value: 12, persist: true, onInput: v => { tune.dist = v; act.view(); } },
+    // Distance moves the eye in and out; lens sets the perspective strength.
+    { type: 'slider', id: 'dist', label: 'Camera distance', min: 3, max: 30, step: 0.1, value: 12, persist: true, onInput: v => { tune.dist = v; act.view(); } },
+    { type: 'slider', id: 'lens', label: 'Camera lens', min: 3, max: 40, step: 0.1, value: 12, persist: true, onInput: v => { tune.lens = v; act.view(); } },
   ],
   quality: true,
   keys: [['hold + drag', 'spray'], ['h', 'head'], ['r', 'reset'], ['1-9', 'surface']],
@@ -4009,7 +4011,7 @@ function layout() {
   cam.F = [st * hx, st * hy, -ct];
   cam.U = [ct * hx, ct * hy, st];
   cam.R = [hy, -hx, 0];
-  cam.T = [hw / CAM_DIST, hh / CAM_DIST];
+  cam.T = [hw / tune.lens, hh / tune.lens];
   // The sim covers the box round the visible floor.
   const cs = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => floorAt(x, y));
   const x0 = Math.min(...cs.map(c => c[0])), x1 = Math.max(...cs.map(c => c[0]));
