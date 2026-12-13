@@ -839,6 +839,8 @@ Answers (Tom, 2026-12-13):
 1. Hold and drag over a big bubble pops it; no re-click.
 2. Nothing else.
 
+Bean: stimming-bknp. Done: a held drag bursts big bubbles.
+
 ### Pottery wheel (`pottery`)
 
 Answers (Tom accepted Claude's picks, 2026-12-13):
