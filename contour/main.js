@@ -466,20 +466,6 @@ function drawInk() {
   // The legend stands over the labels.
   drawLegend();
   drawSeaLevel();
-  drawCredit();
-}
-// The Strangereal credit, bottom left above the bar, while the egg land shows.
-function drawCredit() {
-  if (!egg) return;
-  const bottom = ui.cover?.()?.bottom || 0;
-  ictx.save();
-  ictx.font = `italic ${LABEL_FONT}`;
-  ictx.textAlign = 'left';
-  ictx.textBaseline = 'alphabetic';
-  ictx.globalAlpha = 1;
-  ictx.fillStyle = 'rgb(96 52 24)';
-  ictx.fillText('Strangereal, the world of Ace Combat. A fan tribute; \u00a9 Bandai Namco Entertainment.', 12, cssH - bottom - 10, Math.max(60, cssW - 24));
-  ictx.restore();
 }
 // The sea level in metres, bottom left above the bar, while it is not zero.
 function drawSeaLevel() {
