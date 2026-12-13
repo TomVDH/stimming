@@ -1,6 +1,6 @@
 # Shared 2D fluid (`shared/fluid2d.ts`)
 
-Status: draft, waits for Tom · Bean: stimming-3h78
+Status: raw WebGL2 runner built (Tom, 2026-12-13: "2 lets do it"); the three.js runner and ports wait · Beans: stimming-3h78, stimming-48hk
 
 Read-only comparison of the two main-shelf 2D stable-fluid targets in TypeScript: [foamfluid.ts](../../flarestack/src/sea/foamfluid.ts) (Flare stack) and the K5 2D fluid in [oilslick/src/main.ts](../../oilslick/src/main.ts) (Oil slick).
 This note covers [ts-shared-fx.md](ts-shared-fx.md) Track A item 3 and [shared-modules.md](shared-modules.md) Phase 4 (`fd` prefix).
