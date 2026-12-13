@@ -55,6 +55,7 @@
 import { initPage, whenVisible, fitCanvas, onQuality, reduced, onReducedChange, audioKit } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { FLASHGUARD } from '../shared/flashguard.js';
+import { OUTPUT } from '../shared/output.js';
 
 const stage = document.getElementById('stage');
 const TAU = Math.PI * 2;
@@ -232,7 +233,7 @@ vec3 rowLight(float x, float w) {
 }
 vec3 glow(vec2 uv) { return texture(uG1, uv).rgb * 0.5 + texture(uG2, uv).rgb * 0.8 + texture(uG3, uv).rgb * 1.1; }
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
-vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 
 // Steel lit from above by the flames: diffuse, a sharp top glint and a sheen.
@@ -325,7 +326,7 @@ void main() {
 
   vec2 v = (uv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
   col *= 1.0 - 0.5 * smoothstep(0.4, 1.2, length(v));
-  vec3 outc = srgb(aces(col));
+  vec3 outc = srgb(ouAces(col));
   outc += (hash(p + fract(uTime) * 91.0) - 0.5) * 0.012;
   o = vec4(outc, 1.0);
 }`;
