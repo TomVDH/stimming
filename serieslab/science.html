@@ -34,6 +34,10 @@ main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 96px; }
   background: color-mix(in oklch, var(--c) 62%, transparent);
   -webkit-mask: var(--wave) 0 0 / 24px 8px repeat-x; mask: var(--wave) 0 0 / 24px 8px repeat-x;
 }
+/* --open runs 0 to 1; each wave grows out from the name. */
+.rubric::before { clip-path: inset(0 0 0 calc((1 - var(--open, 1)) * 100%)); }
+.rubric::after { clip-path: inset(0 calc((1 - var(--open, 1)) * 100%) 0 0); }
+.rubric .t { display: inline-block; }
 .note { margin: 0 0 14px; text-align: center; font: 500 13px/1.4 var(--sans); color: var(--muted); }
 
 /* The tiles, as the menu draws them. */
@@ -41,11 +45,30 @@ main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 96px; }
 .row > li { flex: none; width: var(--tile); position: relative; }
 /* desk.css styles .toy as a header control; a tile resets it. */
 .row .toy { display: grid; justify-items: center; gap: 10px; height: auto; padding: 0; overflow: visible; white-space: normal; background: none; color: inherit; font: inherit; text-decoration: none; text-align: center; }
-.row .toy:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.row .toy:focus-visible { outline: none; }
+.row .toy:focus-visible .name { box-shadow: inset 0 -3px 0 var(--focus); }
+.row .toy { transition: transform 140ms var(--ease, ease); }
+.row .toy:active { transform: scale(0.96); }
 .obj { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-items: center; }
 .obj svg { width: 70%; height: 70%; overflow: visible; }
+/* The icon grows on hover with the menu card's overshoot. */
+.obj .ic { width: 100%; height: 100%; display: grid; place-items: center; transition: scale 0.34s cubic-bezier(0.3, 1.5, 0.5, 1); }
+/* The deal flash: a white box that lands one frame before the icon. */
+.obj .flash { position: absolute; inset: 9%; z-index: 2; background: #fff; opacity: 0; pointer-events: none; }
 .obj .still { width: 70%; height: 70%; object-fit: cover; border-radius: 14px; }
-.name { font: 500 13px/1.2 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+.name { position: relative; isolation: isolate; padding: 4px 9px; font: 500 13px/1.2 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+/* The name fills white in three frames, as a menu card name does. */
+.name::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
+@media (hover: hover) and (pointer: fine) {
+  .row .toy:hover .ic { scale: 1.1; }
+  .row .toy:hover .name { color: var(--bg); }
+  .row .toy:hover .name::before { clip-path: inset(0 0); }
+}
+/* A line waiting to enter is cut away; it enters as a white bar. */
+.shut { clip-path: inset(0 100% 0 0); }
+.wipe { color: var(--bg) !important; background: #fff; box-shadow: 0 0 0 0.18em #fff; }
+.wipe :is(img, svg) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .obj .ic, .row .toy, .name::before { transition: none; } }
 .name .beta, .name .alpha { display: none; }
 
 /* Marks: a Lab toy and a toy Tom has not yet ruled on. */
@@ -70,6 +93,18 @@ main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 96px; }
   </nav>
 </div>
 <main id="v"></main>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
 <script type="module">
 // The mock borrows the menu's own tiles and icons, as serieslab/index.html does.
 const html = await fetch('../index.html').then(r => r.text());
@@ -93,6 +128,11 @@ const RUBRICS = [
 // Tom has not ruled on these in the Slate list.
 const CALL = new Set(['dichroic', 'opal', 'rupert', 'traffic']);
 
+const { gsap } = await import('gsap').catch(() => ({}));
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+// One film frame at 30 fps; every cue lands on a frame.
+const F = 1 / 30;
+
 const onMain = id => toys[id]?.number && !toys[id].slate && !toys[id].archive;
 
 // A tile is the menu's own li, with its links made safe for the lab.
@@ -107,6 +147,12 @@ const tile = id => {
   // Some icons draw only at run time; those tiles show the menu still.
   const svg = c.querySelector('.obj svg');
   if (svg && !svg.childElementCount) svg.replaceWith(Object.assign(document.createElement('img'), { className: 'still', src: `../shared/stills/${id}.webp`, alt: '' }));
+  const obj = c.querySelector('.obj');
+  if (obj) {
+    const ic = Object.assign(document.createElement('span'), { className: 'ic' });
+    ic.append(...obj.childNodes);
+    obj.append(ic, Object.assign(document.createElement('span'), { className: 'flash' }));
+  }
   const tag = (cls, text) => Object.assign(document.createElement('span'), { className: `mark ${cls}`, textContent: text });
   if (!onMain(id)) li.append(tag('lab', 'Lab'));
   else if (CALL.has(id)) li.append(tag('call', 'Your call'));
@@ -130,7 +176,7 @@ v.append(hd, lede);
 for (const r of RUBRICS) {
   const h = document.createElement('h2');
   h.className = 'rubric';
-  h.textContent = r.name;
+  h.append(Object.assign(document.createElement('span'), { className: 't', textContent: r.name }));
   const note = document.createElement('p');
   note.className = 'note';
   note.textContent = r.note;
@@ -148,6 +194,81 @@ for (const r of RUBRICS) {
     p.textContent = r.elsewhere;
     v.append(p);
   }
+}
+
+playIn();
+
+// The entrance, after the annex landing and the dial deal.
+// Without GSAP or with reduced motion, the page shows as built.
+function playIn() {
+  if (!gsap || RM.matches) return;
+  const head = gsap.timeline({ defaults: { duration: 0 } });
+  const badge = hd.querySelector('img'), h1 = hd.querySelector('h1');
+  const lines = [hd.querySelector('.nl'), lede];
+  // The badge flashes in a white box, then steps down to size.
+  head.set(badge, { scale: 1.42, background: '#fff', boxShadow: '0 0 0 4px #fff' }, 0)
+    .set(badge, { background: 'none', boxShadow: 'none' }, 6 * F)
+    .to(badge, { scale: 1, duration: 8 * F, ease: 'steps(4)' }, 10 * F);
+  // The name holds back, shows once as a white box with cut-out ink, then lands.
+  head.set(h1, { opacity: 0 }, 0)
+    .set(h1, { opacity: 1, color: 'var(--bg)', background: '#fff', boxShadow: '0 0 0 0.1em #fff' }, 14 * F)
+    .set(h1, { clearProps: 'color,background,boxShadow' }, 20 * F);
+  lines.forEach((el, i) => wipeIn(head, el, (24 + i * 4) * F));
+
+  // A rubric plays its own entrance the first time it scrolls into view.
+  const io = new IntersectionObserver(es => {
+    for (const e of es) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target);
+      rubricIn(e.target);
+    }
+  }, { rootMargin: '0px 0px -12% 0px' });
+  v.querySelectorAll('.rubric').forEach(h => {
+    gsap.set(h, { '--open': 0 });
+    gsap.set(h.querySelector('.t'), { clipPath: 'inset(-0.15em 50% -0.15em 50%)' });
+    hideRow(h);
+    io.observe(h);
+  });
+}
+
+// A line: cut away, a white bar for two frames, then its text.
+function wipeIn(tl, el, at) {
+  if (!el) return;
+  el.classList.add('shut');
+  tl.call(() => { el.classList.remove('shut'); el.classList.add('wipe'); }, null, at)
+    .call(() => el.classList.remove('wipe'), null, at + 2 * F);
+}
+
+// The parts of a rubric that wait: its note, its tiles, its elsewhere line.
+function partsOf(h) {
+  const note = h.nextElementSibling, row = note?.nextElementSibling;
+  const after = row?.nextElementSibling;
+  return { note, tiles: [...(row?.children || [])], elsewhere: after?.classList.contains('elsewhere') ? after : null };
+}
+function hideRow(h) {
+  const { note, tiles, elsewhere } = partsOf(h);
+  [note, elsewhere].forEach(el => el?.classList.add('shut'));
+  tiles.forEach(li => gsap.set(li.querySelectorAll('.ic, .name, .mark'), { opacity: 0 }));
+}
+
+function rubricIn(h) {
+  const { note, tiles, elsewhere } = partsOf(h);
+  const tl = gsap.timeline({ defaults: { duration: 0 } });
+  // The name unfurls from its centre in seven frames; the waves run out after it.
+  tl.to(h.querySelector('.t'), { clipPath: 'inset(-0.15em 0% -0.15em 0%)', duration: 7 * F, ease: 'steps(7)' }, 0)
+    .to(h, { '--open': 1, duration: 9 * F, ease: 'steps(9)' }, 3 * F);
+  wipeIn(tl, note, 8 * F);
+  // The tiles deal in order, three frames apart, as the dial deals.
+  tiles.forEach((li, i) => {
+    const at = (10 + i * 3) * F;
+    const flash = li.querySelector('.flash');
+    tl.set(flash, { opacity: 1, scale: 1.42 }, at)
+      .set(flash, { scale: 1 }, at + 2 * F)
+      .set(li.querySelectorAll('.ic, .mark'), { opacity: 1 }, at + 5 * F)
+      .set(flash, { opacity: 0 }, at + 5 * F)
+      .set(li.querySelector('.name'), { opacity: 1 }, at + 6 * F);
+  });
+  wipeIn(tl, elsewhere, (12 + tiles.length * 3) * F);
 }
 
 // The bar is sticky; its height feeds --top-h, so More opens under it.
