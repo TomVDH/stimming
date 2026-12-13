@@ -14,7 +14,8 @@ Tom's first-wave ask for Morpher: a liquid-metal look in the spirit of the rayma
 Answers (2026-12-13): licence unclear, so write our own in the same spirit; credit the inspiration; add as a mode first, default if it wins; keep the cursor pull.
 
 - [x] Metal look as a Look setting: our own shader, same field, same pull and blobs
+- [x] Tom: 'not the metallic shading, the 3D liquid shading'; Metal becomes Liquid: 3D beads, shadows, translucent rims
 - [x] Screenshot for Tom
 - [x] Credit the inspiration in CREDITS.md
 - [x] Update docs/toys/morpher.md
-- [ ] Tom picks: Metal as default or as an option
+- [ ] Tom picks: Liquid as default or as an option

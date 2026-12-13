@@ -10,7 +10,7 @@ type ThreeModule = typeof Three;
 interface Uniforms {
   [name: string]: { value: unknown };
   uRes: { value: Three.Vector2 }; uVel: { value: Three.Vector2 }; uSq: { value: Three.Vector2 };
-  uTime: { value: number }; uK: { value: number }; uTw: { value: number }; uMetal: { value: number };
+  uTime: { value: number }; uK: { value: number }; uTw: { value: number }; uLiquid: { value: number };
   uPip: { value: Three.Vector4 }; uPull: { value: Three.Vector4 }; uPC: { value: Three.Vector3 };
   uSA: { value: Three.Vector3 }; uSB: { value: Three.Vector3 };
   uW: { value: Three.Vector4[] }; uBl: { value: Three.Vector4[] }; uBc: { value: Three.Vector4[] };
@@ -106,11 +106,11 @@ const CANDY = ([[0.74, 0.19, 28], [0.82, 0.17, 62], [0.9, 0.17, 102], [0.84, 0.1
 /* ---------- the bar ---------- */
 // The Shape choice opens with Changing, then the twelve forms.
 const SHAPES = [{ value: 'auto', label: 'Changing' }, ...PICK.map(([label, svg], i) => ({ value: String(i), label, icon: `<svg viewBox="0 0 16 16">${svg}</svg>` }))];
-// Metal shades the field as liquid metal; Candy is the flat look.
-let metalOn = false;
+// Liquid shades the field as 3D beads of liquid; Candy is the flat look.
+let liquidOn = false;
 function setLook(v: string) {
-  metalOn = v === 'metal';
-  if (U) U.uMetal.value = metalOn ? 1 : 0;
+  liquidOn = v === 'liquid';
+  if (U) U.uLiquid.value = liquidOn ? 1 : 0;
   wakeToy();
 }
 // Morpher is silent, so the shell hides the sound toggle.
@@ -119,7 +119,7 @@ const ui = initPage({ id: 'morpher', silent: true, bar: {
   slider: { label: 'Blend', min: 0.02, max: 0.3, step: 0.01, value: 0.14, onInput: v => { if (U) U.uK.value = v; wakeToy(); } },
   actions: [{ verb: 'clear', key: 'C', onPress: clear }],
   settings: [{ id: 'look', type: 'choice', label: 'Look', value: 'candy', display: 'segments',
-    options: [{ value: 'candy', label: 'Candy' }, { value: 'metal', label: 'Metal' }], onPick: setLook }],
+    options: [{ value: 'candy', label: 'Candy' }, { value: 'liquid', label: 'Liquid' }], onPick: setLook }],
   quality: true,
   keys: [['click', 'add a blob'], ['drag', 'throw a blob'], ['drag', 'stretch the shape'], ['arrows', 'move the aim']],
   // Bar v3 lists every input in How to play: one instruction per row.
@@ -132,7 +132,7 @@ ui.action('clear').disabled = true;
 const FRAG = /* glsl */ `
 precision highp float;
 uniform vec2 uRes, uVel, uSq;
-uniform float uTime, uK, uTw, uMetal;
+uniform float uTime, uK, uTw, uLiquid;
 uniform vec4 uPip, uPull;
 uniform vec3 uPC, uSA, uSB;
 uniform vec4 uW[5];
@@ -344,53 +344,66 @@ float scene(vec2 p, out vec3 cB, out float h) {
   h = clamp(0.5 + 0.5 * (dB - dS) / uK, 0.0, 1.0);
   return mix(dB, dS, h) - uK * h * (1.0 - h);
 }
-// A warm studio: dark floor, a soft key box, a cool fill and a rim.
+// A soft studio for the wet reflection: a key box, a cool fill, a warm rim.
 vec3 studio(vec3 r) {
-  vec3 c = mix(vec3(0.012, 0.011, 0.014), vec3(0.09, 0.08, 0.075), smoothstep(-0.4, 0.8, r.y));
+  vec3 c = mix(vec3(0.02, 0.02, 0.025), vec3(0.16, 0.15, 0.15), smoothstep(-0.4, 0.8, r.y));
   vec2 kb = vec2(r.x + 0.45, r.y - 0.55);
-  c += vec3(1.6, 1.45, 1.25) * smoothstep(0.32, 0.18, max(abs(kb.x) * 0.8, abs(kb.y))) * step(0.0, r.z);
+  c += vec3(2.2, 2.05, 1.85) * smoothstep(0.3, 0.16, max(abs(kb.x) * 0.8, abs(kb.y))) * step(0.0, r.z);
   c += vec3(0.35, 0.45, 0.7) * pow(max(dot(r, normalize(vec3(0.9, 0.1, 0.4))), 0.0), 6.0);
   c += vec3(0.9, 0.6, 0.35) * pow(max(dot(r, normalize(vec3(0.1, -0.6, 0.5))), 0.0), 10.0) * 0.5;
-  // A broad soft panel faces the shape, so flat tops stay lit.
-  vec2 fp = r.xy - vec2(-0.12, 0.3);
-  c += vec3(0.42, 0.37, 0.31) * exp(-dot(fp, fp) * 3.0) * step(0.0, r.z);
   return c;
 }
-// Metal: the field becomes a puddle of liquid metal with domed edges.
-vec4 metal(vec2 p, float px, float d, vec3 lab) {
-  // Forward differences give a smooth gradient, not the 2x2 quad one.
+// Liquid stands on the panel as a bead: a quarter circle of radius LR at the rim.
+const float LR = 0.22;
+float lh(float d) { float q = clamp(d, -LR, 0.0); return sqrt(max(-q * (2.0 * LR + q), 0.0)); }
+// Liquid: the field becomes a 3D bead of glossy coloured liquid.
+vec4 liquid(vec2 p, float px, float d, vec3 lab) {
   vec3 c0;
-  float h0, e = 1.5 * px;
-  vec2 g = vec2(scene(p + vec2(e, 0.0), c0, h0) - d, scene(p + vec2(0.0, e), c0, h0) - d) / e;
-  // A dome of radius R: steep at the rim, flat on top.
-  const float R = 0.13;
-  float s = clamp(1.0 + d / R, 0.0, 0.999);
-  float slope = s / sqrt(1.0 - s * s);
-  // Slow ripples keep the surface liquid.
-  vec2 rip = 0.06 * vec2(sin(p.y * 23.0 + uTime * 1.3) + sin((p.x + p.y) * 17.0 - uTime), cos(p.x * 21.0 - uTime * 1.1) + sin((p.x - p.y) * 15.0 + uTime * 0.8));
-  vec3 n = normalize(vec3(slope * normalize(g + 1e-6) + rip, 1.0));
-  vec3 v = vec3(0.0, 0.0, 1.0);
-  vec3 r = reflect(-v, n);
-  float nv = max(n.z, 0.0);
-  // The tint keeps the shape's hue, at low chroma.
-  vec3 tint = toLin(vec3(0.82, lab.yz * 0.55));
-  vec3 f0 = mix(vec3(0.92, 0.8, 0.62), tint, 0.5);
-  vec3 F = f0 + (1.0 - f0) * pow(1.0 - nv, 5.0);
-  vec3 col = studio(r) * F;
-  // A tight sun glint rides the key light.
-  vec3 hk = normalize(normalize(vec3(-0.5, 0.6, 0.65)) + v);
-  col += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, hk), 0.0), 220.0) * 1.6;
-  // The rim darkens slightly, so the dome reads as round.
-  col *= 0.7 + 0.3 * smoothstep(0.0, 0.6, nv);
-  // ACES filmic tone curve, then gamma.
-  col = col * (2.51 * col + 0.03) / (col * (2.43 * col + 0.59) + 0.14);
+  float h0;
+  // The key light comes from the upper left, a little low, so beads cast shadows.
+  const vec3 L = vec3(-0.56, 0.62, 0.55);
+  float z = lh(d);
+  // The bead casts a soft shadow on itself and on the panel.
+  // Three samples walk toward the light and compare heights.
+  float sh = 1.0;
+  vec2 ld = normalize(L.xy);
+  float rise = L.z / length(L.xy);
+  for (int i = 1; i <= 3; i++) {
+    float s = 0.045 * float(i * i);
+    float zq = lh(scene(p + ld * s, c0, h0));
+    sh = min(sh, smoothstep(-0.03 * float(i), 0.015, z + rise * s - zq));
+  }
   float fw = clamp(length(vec2(dFdx(d), dFdy(d))), 0.5 * px, 2.0 * px);
   float a = clamp(0.5 - d / fw, 0.0, 1.0);
-  // A faint warm bounce sits on the panel round the metal.
-  float gw = exp(-max(d, 0.0) * 22.0) * 0.16 * (1.0 - a);
+  // The panel takes the cast shadow and a dark contact line.
+  float sa = (1.0 - a) * clamp(0.42 * (1.0 - sh) + 0.35 * exp(-max(d, 0.0) * 60.0), 0.0, 0.6);
+  if (a <= 0.0) return vec4(0.0, 0.0, 0.0, sa);
+  // Central differences of the height give the normal.
+  // The stencil widens inside the bead, so medial ridges round off like surface tension.
+  float e = mix(1.5 * px, 0.045, smoothstep(0.02, 0.22, z));
+  vec2 gz = vec2(lh(scene(p + vec2(e, 0.0), c0, h0)) - lh(scene(p - vec2(e, 0.0), c0, h0)), lh(scene(p + vec2(0.0, e), c0, h0)) - lh(scene(p - vec2(0.0, e), c0, h0))) / (2.0 * e);
+  // Slow ripples keep the surface alive.
+  vec2 rip = 0.035 * vec2(sin(p.y * 19.0 + uTime * 1.1) + sin((p.x + p.y) * 13.0 - uTime * 0.7), cos(p.x * 17.0 - uTime * 0.9) + sin((p.x - p.y) * 11.0 + uTime * 0.6));
+  vec3 n = normalize(vec3(-clamp(gz, -9.0, 9.0) + rip, 1.0));
+  vec3 v = vec3(0.0, 0.0, 1.0), l = normalize(L);
+  float nv = max(n.z, 0.0);
+  vec3 alb = toLin(vec3(lab.x * 0.9, lab.yz * 1.15));
+  // Wrapped key light, a sky fill from above and a low ambient.
+  float dif = clamp((dot(n, l) + 0.25) / 1.25, 0.0, 1.0) * mix(0.25, 1.0, sh);
+  vec3 col = alb * (dif * 1.15 + 0.22 * (0.6 + 0.4 * n.y) + 0.08);
+  // Light passes through thin liquid, so the rims and blobs glow in deeper colour.
+  col += alb * alb * 1.6 * (1.0 - smoothstep(0.0, LR * 0.8, z)) * (0.4 + 0.6 * sh);
+  // Shallow necks between beads sit in shade.
+  col *= mix(0.55, 1.0, smoothstep(0.0, 0.12, z + 0.05 * nv));
+  // A wet coat: Fresnel reflection of the studio and a sharp key glint.
+  float F = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+  col += studio(reflect(-v, n)) * F;
+  vec3 hk = normalize(l + v);
+  col += vec3(1.0, 0.97, 0.9) * (pow(max(dot(n, hk), 0.0), 160.0) * 2.2 + pow(max(dot(n, hk), 0.0), 18.0) * 0.12) * sh;
+  // ACES filmic tone curve, then gamma.
+  col = col * (2.51 * col + 0.03) / (col * (2.43 * col + 0.59) + 0.14);
   vec3 outc = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
-  vec3 glc = pow(vec3(0.55, 0.38, 0.2), vec3(1.0 / 2.2));
-  return vec4(outc * a + glc * gw, a + gw);
+  return vec4(outc * a, a + sa);
 }
 // Colours arrive in OKLab, converted once on the CPU.
 void main() {
@@ -399,11 +412,11 @@ void main() {
   vec3 cB;
   float h;
   float d = scene(p, cB, h);
-  if (uMetal > 0.5) {
-    if (d > 0.12) { gl_FragColor = vec4(0.0); return; }
+  if (uLiquid > 0.5) {
+    if (d > 0.4) { gl_FragColor = vec4(0.0); return; }
     vec2 dir = vec2(cos(uTime * 0.4), sin(uTime * 0.4));
     float t = clamp(dot(p, dir) * 1.3 + 0.5, 0.0, 1.0);
-    gl_FragColor = metal(p, px, d, mix(cB, mix(uSA, uSB, t), h));
+    gl_FragColor = liquid(p, px, d, mix(cB, mix(uSA, uSB, t), h));
     return;
   }
   // The edge resolves within one device pixel.
@@ -921,7 +934,7 @@ async function start() {
   if (!ui.slider) throw new Error('Blend slider is not initialized');
   const uniforms: Uniforms = {
     uRes: { value: new three.Vector2(1, 1) }, uVel: { value: new three.Vector2() }, uSq: { value: new three.Vector2(1, 1) },
-    uTime: { value: 0 }, uK: { value: ui.slider.value }, uTw: { value: 0 }, uMetal: { value: metalOn ? 1 : 0 },
+    uTime: { value: 0 }, uK: { value: ui.slider.value }, uTw: { value: 0 }, uLiquid: { value: liquidOn ? 1 : 0 },
     uPip: { value: new three.Vector4(0, 0, PIP, 0) }, uPull: { value: new three.Vector4() }, uPC: { value: new three.Vector3() },
     uSA: { value: new three.Vector3() }, uSB: { value: new three.Vector3() }, uW: { value: weights },
     uBl: { value: blobs }, uBc: { value: colours }, uN: { value: 0 },
