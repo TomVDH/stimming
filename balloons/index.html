@@ -81,6 +81,7 @@ const FOIL_OPTS = [
   { value: 'cloud', label: 'Cloud', dot: 'radial-gradient(circle at 40% 35%, oklch(0.99 0 0), oklch(0.9 0.01 240) 50%, oklch(0.62 0.05 245))' },
   { value: 'water', label: 'Water', dot: 'radial-gradient(circle at 32% 28%, oklch(1 0 0) 0 8%, transparent 14%), radial-gradient(circle at 50% 55%, oklch(0.88 0.08 210), oklch(0.7 0.11 210) 60%, oklch(0.5 0.1 220))' },
   { value: 'lava', label: 'Lava', dot: 'linear-gradient(115deg, transparent 38%, oklch(0.85 0.17 80) 44%, oklch(0.68 0.22 45) 50%, transparent 58%), linear-gradient(60deg, transparent 55%, oklch(0.7 0.22 40) 62%, transparent 70%), radial-gradient(circle at 40% 35%, oklch(0.32 0.02 40), oklch(0.2 0.015 35) 70%)' },
+  { value: 'cord', label: 'Corduroy', dot: 'repeating-linear-gradient(90deg, oklch(0.66 0.12 58) 0 3px, oklch(0.44 0.09 52) 3px 4px)' },
 ];
 // Each tray tile shows an Ø balloon in its material, drawn on first open.
 for (const o of FOIL_OPTS) {
@@ -190,6 +191,11 @@ const FOILS = {
     bg: [[0.14, 0.03, 30], [0.07, 0.02, 20], [0.24, 0.08, 40]],
     // Glowing ground below lights the crust's glassy faces orange.
     room: { sky: [[0.1, 0.015, 30], [0.16, 0.05, 35], [0.38, 0.15, 42]], strips: [[0.6, 0.17, 40], [0.5, 0.15, 30]], bulbC: 0 } },
+  // Corduroy is camel cotton with raised wales and dark grooves.
+  cord: { col: [0.6, 0.095, 62], rough: 0.9, metal: 0, envI: 0.9, pleat: 0.5, cord: true, sheen: 1, sheenRough: 0.45, sheenCol: [0.85, 0.07, 75], glow: [0.72, 0.1, 58], pitch: 0.85,
+    bg: [[0.9, 0.025, 85], [0.8, 0.035, 80], [0.96, 0.02, 90]],
+    // Soft daylight keeps the nap warm and matt.
+    room: { sky: [[0.85, 0.03, 230], [0.75, 0.03, 200], [0.55, 0.04, 80]], strips: [[0.98, 0.01, 90], [0.95, 0.01, 230]], bulbC: 0.2 } },
 };
 
 /* ---------- sound: synthesised, started by the first gesture ---------- */
@@ -1109,6 +1115,21 @@ const FOIL_FN = `
   diffuseColor.rgb = vec3(0.02, 0.018, 0.017) * (0.6 + 0.8 * lk);
   roughnessFactor = mix(0.75, 0.35, lk);
 }
+#endif
+#ifdef CORD
+{
+  // Wales run along Y; each is a half-cylinder with a dark groove.
+  float cu = vObj.x / 0.03;
+  float cx = 2.0 * fract(cu) - 1.0;
+  float top = sqrt(max(1.0 - cx * cx, 0.0));
+  float cfade = 1.0 - smoothstep(0.2, 0.6, max(abs(dFdx(cu)), abs(dFdy(cu))));
+  float cs = clamp(cx / max(top, 0.5), -1.6, 1.6);
+  normal = normalize(normal + vec3(cs * 0.3 * cfade, 0.0, 0.0));
+  // Grooves lose light; fibre noise breaks up the flat colour.
+  float cgr = mix(0.8, 0.35 + 0.8 * smoothstep(0.0, 0.95, top), cfade);
+  float cfib = 0.93 + 0.14 * fNoise(vObj.xy * vec2(90.0, 90.0));
+  diffuseColor.rgb *= cgr * cfib;
+}
 #endif`;
 function foilCompile(shader) {
   Object.assign(shader.uniforms, this.userData.u);
@@ -1117,7 +1138,7 @@ function foilCompile(shader) {
     .replace('#include <common>', '#include <common>\n' + FOIL_VP)
     .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + FOIL_VN)
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + FOIL_VB);
-  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + (this.userData.glitter ? '#define GLITTER\n' : '') + (this.userData.lit ? '#define GLOW\n' : '') + (this.userData.water ? '#define WATER\n' : '') + (this.userData.noseam ? '#define NOSEAM\n' : '') + (this.userData.sss ? `#define SSS ${this.userData.sss}\n` : '') + (this.userData.lava ? '#define LAVA\n' : '') + (this.userData.cloud ? '#define CLOUD\n' + CLOUD_FP : '') + `#define PLEAT ${this.userData.pleat}\n` + shader.fragmentShader
+  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + (this.userData.glitter ? '#define GLITTER\n' : '') + (this.userData.lit ? '#define GLOW\n' : '') + (this.userData.water ? '#define WATER\n' : '') + (this.userData.noseam ? '#define NOSEAM\n' : '') + (this.userData.sss ? `#define SSS ${this.userData.sss}\n` : '') + (this.userData.lava ? '#define LAVA\n' : '') + (this.userData.cord ? '#define CORD\n' : '') + (this.userData.cloud ? '#define CLOUD\n' + CLOUD_FP : '') + `#define PLEAT ${this.userData.pleat}\n` + shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + FOIL_FP)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FOIL_FN)
     .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + CLOUD_FN)
@@ -1244,6 +1265,7 @@ function foilMat(kind, u) {
   m.userData.cloud = !!f.cloud;
   m.userData.water = !!f.water;
   m.userData.lava = !!f.lava;
+  m.userData.cord = !!f.cord;
   // Light passes into clear and rubber skins and tints on the way.
   if (f.trans) {
     m.transmission = f.trans;
@@ -1263,7 +1285,7 @@ function foilMat(kind, u) {
   if (f.cloud) m.transparent = true;
   m.userData.pleat = (f.pleat ?? 1).toFixed(3);
   m.onBeforeCompile = foilCompile;
-  m.customProgramCacheKey = () => `balloon-${f.holo ? 'holo' : f.glitter ? 'glitter' : f.lit ? 'glow' : f.cloud ? 'cloud' : f.water ? 'water' : f.lava ? 'lava' : 'foil'}-${m.userData.pleat}${m.userData.noseam ? '-ns' : ''}${m.userData.sss ? '-s' + m.userData.sss : ''}`;
+  m.customProgramCacheKey = () => `balloon-${f.holo ? 'holo' : f.glitter ? 'glitter' : f.lit ? 'glow' : f.cloud ? 'cloud' : f.water ? 'water' : f.lava ? 'lava' : f.cord ? 'cord' : 'foil'}-${m.userData.pleat}${m.userData.noseam ? '-ns' : ''}${m.userData.sss ? '-s' + m.userData.sss : ''}`;
   return m;
 }
 
