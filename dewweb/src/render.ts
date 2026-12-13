@@ -1,0 +1,139 @@
+// Dew web renderer: raw WebGL2.
+// The backdrop bakes once per size; silk and drops draw instanced over it, then bloom.
+import { TRI_VS, program, linked, target, free, bind, tri, to } from '../../shared/gl.js';
+import { bloomChain } from '../../shared/glow.js';
+import { BG_FS, COPY_FS, SILK_VS, SILK_FS, DROP_VS, DROP_FS, FINAL_FS } from './shaders.ts';
+import { STEMS, type Web, type Vec2 } from './web.ts';
+
+export interface FrameState {
+  sun: Vec2;
+  focus: number;
+  tilt: Vec2;
+  coc: number;
+  lens: number;
+  bloomK: number;
+  bloomLevels: number;
+}
+
+export async function makeRenderer(gl: WebGL2RenderingContext, web: Web) {
+  if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float targets');
+  const P = await linked(gl, {
+    bg: program(gl, TRI_VS, BG_FS),
+    copy: program(gl, TRI_VS, COPY_FS),
+    silk: program(gl, SILK_VS, SILK_FS),
+    drop: program(gl, DROP_VS, DROP_FS),
+    final: program(gl, TRI_VS, FINAL_FS),
+  });
+  const empty = gl.createVertexArray();
+  const bloom = bloomChain(gl, { max: 6 });
+
+  // Silk: one instance per piece, six vertices each.
+  const silkVao = gl.createVertexArray(), silkBuf = gl.createBuffer();
+  gl.bindVertexArray(silkVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, silkBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, web.threads, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 24, 0);
+  gl.vertexAttribDivisor(0, 1);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 16);
+  gl.vertexAttribDivisor(1, 1);
+
+  // Drops: one instance per drop.
+  const dropVao = gl.createVertexArray(), dropBuf = gl.createBuffer();
+  gl.bindVertexArray(dropVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, dropBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, web.drops, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, 0);
+  gl.vertexAttribDivisor(0, 1);
+  gl.bindVertexArray(null);
+
+  let W = 0, H = 0, hdr: ReturnType<typeof target> | null = null, bg: ReturnType<typeof target> | null = null, bgKey = '';
+  function resize(w: number, h: number) {
+    W = Math.max(2, w); H = Math.max(2, h);
+    gl.canvas.width = W; gl.canvas.height = H;
+    free(gl, hdr); free(gl, bg);
+    hdr = target(gl, W, H);
+    // The backdrop is soft, so half size is enough; mips feed the lens.
+    bg = target(gl, Math.max(2, W >> 1), Math.max(2, H >> 1), { mips: true });
+    bgKey = '';
+  }
+
+  // Depth of field and lens values, the same in every program.
+  function common(p: { u: Record<string, WebGLUniformLocation | null> }, s: FrameState) {
+    gl.uniform2fv(p.u.uTilt ?? null, s.tilt);
+    gl.uniform1f(p.u.uFocus ?? null, s.focus);
+    gl.uniform1f(p.u.uCoc ?? null, s.coc);
+    gl.uniform2fv(p.u.uSun ?? null, s.sun);
+  }
+
+  // World to clip: the height spans 2 units; a tall stage shows 1.5 across.
+  function view(): [number, number] {
+    const asp = W / H, k = Math.max(1, 0.75 / asp);
+    return [1 / (asp * k), 1 / k];
+  }
+
+  function bake(s: FrameState) {
+    if (!bg) return;
+    const key = [s.sun, s.focus, s.tilt, s.coc].join();
+    if (key === bgKey) return;
+    bgKey = key;
+    const p = P.bg;
+    gl.useProgram(p.p);
+    common(p, s);
+    gl.uniform2fv(p.u.uScale, view());
+    gl.uniform2f(p.u.uStems, STEMS.left, STEMS.right);
+    gl.disable(gl.BLEND);
+    tri(gl, bg, empty);
+    gl.bindTexture(gl.TEXTURE_2D, bg.tex);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
+
+  function frame(s: FrameState) {
+    if (!hdr || !bg) return;
+    bake(s);
+    const asp = W / H, scale = view(), pxU = H / 2 * scale[1];
+
+    gl.disable(gl.BLEND);
+    gl.useProgram(P.copy.p);
+    bind(gl, P.copy, 'uBg', 0, bg);
+    tri(gl, hdr, empty);
+
+    // Premultiplied light over the backdrop.
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    to(gl, hdr);
+    const sp = P.silk;
+    gl.useProgram(sp.p);
+    common(sp, s);
+    gl.uniform2fv(sp.u.uScale, scale);
+    gl.uniform1f(sp.u.uPx, pxU);
+    gl.bindVertexArray(silkVao);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, web.nThreads);
+
+    const dp = P.drop;
+    gl.useProgram(dp.p);
+    common(dp, s);
+    bind(gl, dp, 'uBg', 0, bg);
+    gl.uniform2fv(dp.u.uScale, scale);
+    gl.uniform1f(dp.u.uPx, pxU);
+    gl.uniform1f(dp.u.uAsp, asp);
+    gl.uniform1f(dp.u.uLens, s.lens);
+    gl.bindVertexArray(dropVao);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, web.nDrops);
+    gl.disable(gl.BLEND);
+
+    const bt = bloom.render(hdr.tex, W, H, { threshold: 1.2, cap: 20, levels: s.bloomLevels });
+    const o = P.final;
+    gl.useProgram(o.p);
+    gl.bindVertexArray(empty);
+    bind(gl, o, 'uHdr', 0, hdr);
+    bind(gl, o, 'uBloom', 1, bt);
+    gl.uniform1f(o.u.uBloomK, s.bloomK);
+    gl.uniform1f(o.u.uAsp, asp);
+    tri(gl, null, empty);
+  }
+
+  return { resize, frame };
+}

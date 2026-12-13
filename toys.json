@@ -2864,6 +2864,37 @@
     "tier": "C",
     "sub": "Stimmings Lab"
   },
+  "dewweb": {
+    "name": "Dew web",
+    "nl": "Dauwweb",
+    "ipa": "ˈdɑuˌʋɛp",
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": "concept",
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.86 0.07 80)",
+    "sound": false,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-13 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": null
+  },
   "doubleslit": {
     "name": "Double slit",
     "nl": "Dubbele spleet",
