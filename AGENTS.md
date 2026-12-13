@@ -74,6 +74,7 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | Commit and push | `tools/commit.sh -m "<Area>: what (bean-id)" [--hunks <patch>] -- <paths>` |
 | Collate the toy inventory | `node tools/inventory.mjs` (writes `docs/inventory.json`) |
 | Share cards (og:image) | `npx -y -p playwright@1.63.0 node tools/sharecards.mjs [id ...]` with the dev server up (writes `shared/cards/<id>.jpg`). Tom runs it: agents never launch Playwright. |
+| Static menu icons | `npx -y -p playwright@1.63.0 node tools/iconstatic.mjs` with the dev server up (writes `shared/menu/icons/static/<id>.svg` and `index.json`). Run it again after an icon module changes. |
 | Share tags on toy pages | `node tools/ogtags.mjs [id ...]` after the cards (writes the og:* and twitter:card block after each toy's `<title>`) |
 | Work items | `beans prime` |
 | Delegate a plain task | `tools/delegate.sh <kimi\|gemini> <read\|write> <brief.md>` |

@@ -10,6 +10,15 @@
 <link rel="stylesheet" href="../shared/stim.css">
 <!-- The page holds hidden from its first frame; the entrance shows it all at once. -->
 <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.classList.add('sp-hold'); setTimeout(() => document.documentElement.classList.remove('sp-hold'), 4000); }</script>
+<!-- The data and code start loading with the page, so nothing waits in a chain. -->
+<link rel="preload" as="fetch" href="../toys.json" crossorigin>
+<link rel="preload" as="fetch" href="../series.json" crossorigin>
+<link rel="preload" as="fetch" href="../shared/menu/icons/static/index.json" crossorigin>
+<link rel="preload" as="fetch" href="../shared/stills/index.json" crossorigin>
+<link rel="modulepreload" href="../shared/series/shots.js">
+<link rel="modulepreload" href="../shared/pagechrome.js">
+<link rel="modulepreload" href="../shared/menu/icons/mount.js">
+<link rel="modulepreload" href="../shared/menu/crt.js">
 <!-- The menu's GSAP build; the live icons share it. -->
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/MorphSVGPlugin.min.js"></script>
@@ -78,6 +87,9 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
   position: fixed; inset: 0; z-index: 5; padding: 0 !important; overflow: hidden; pointer-events: none;
   -webkit-mask: var(--fade); mask: var(--fade); }
 .sr-crt { position: absolute; display: block; pointer-events: none; }
+/* Without WebGL the TV shows the still alone, in the same blob. */
+.sr-tv .tv-still { position: absolute; left: 30%; top: 18%; width: 70%; height: 88%; object-fit: cover; opacity: 0; transition: opacity 0.4s ease; }
+.sr-tv .tv-still.on { opacity: 1; }
 /* The toy's name and motto stand at the bottom right, over the footer. */
 .sr-tv .tv-cap { position: absolute; right: var(--pg, 24px); bottom: clamp(110px, 16vh, 160px); z-index: 1; max-width: 34ch; text-align: right; }
 /* A soft dark pool keeps the words readable on a bright picture. */
@@ -115,8 +127,15 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
 .obj { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-items: center; }
 /* The icon grows on hover with the card's overshoot. */
 .obj .ic { width: 100%; height: 100%; display: grid; place-items: center; transition: scale 0.34s cubic-bezier(0.3, 1.5, 0.5, 1); }
+/* A fallback sits over the hidden svg and takes no room of its own. */
+.obj .ic { position: relative; }
+.obj .ic > :is(.still, .mono) { position: absolute; left: 15%; top: 15%; width: 70%; height: 70%; }
 .obj svg { width: 82%; height: 82%; overflow: visible; }
 .obj .still { width: 70%; height: 70%; object-fit: cover; border-radius: 14px; }
+/* The series data did not load: one quiet line. */
+.sr-fail { margin: 20vh auto; max-width: 40ch; text-align: center; font: 400 15px/1.5 var(--sans); color: var(--muted); }
+/* The last resort: no icon and no still. The toy's first letter on a quiet plate. */
+.obj .mono { width: 70%; height: 70%; display: grid; place-items: center; border-radius: 14px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.14); background: oklch(1 0 0 / 0.04); font: 800 clamp(28px, 3vw, 40px)/1 var(--slab); color: oklch(1 0 0 / 0.5); }
 /* A tile comes in out of grainy blur, as the annex's parts do (.ax-fade), at 30 fps. */
 /* The transitions sit on the entered state, so the hiding is instant. */
 .row li.fade.in { transition: opacity 0.5s steps(15, end), filter 0.6s steps(18, end); transition-delay: var(--d, 0s); }
@@ -152,7 +171,18 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
 <script type="module">
 import { SHOTS, shotIcon } from '../shared/series/shots.js';
 
-const [toys, series] = await Promise.all(['../toys.json', '../series.json'].map(u => fetch(u).then(r => r.json())));
+// The lists of static icons and stills: the page asks only for files that exist, so no request fails.
+// A missing list means no file of that kind is asked for. They load with the data.
+const list = u => fetch(u).then(r => r.json()).then(a => new Set(a)).catch(() => new Set());
+const lists = Promise.all([list('../shared/menu/icons/static/index.json'), list('../shared/stills/index.json')]);
+// The data fails as one quiet line, never a blank page.
+const [toys, series] = await Promise.all(['../toys.json', '../series.json'].map(u => fetch(u).then(r => r.json()))).catch(() => []);
+if (!toys || !series) {
+  document.getElementById('v').append(Object.assign(document.createElement('p'), { className: 'sr-fail', textContent: 'This series did not load. Reload to try again.' }));
+  document.documentElement.classList.remove('sp-hold');
+  // The module stops here, quietly: the line is the whole page.
+  await new Promise(() => {});
+}
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 // One film frame at 30 fps; every cue lands on a frame.
 const F = 1 / 30;
@@ -192,8 +222,20 @@ const members = groups.flatMap(g => g.ids);
 
 document.documentElement.style.setProperty('--c', s.color);
 document.title = `${s.name} · Stimmings`;
-// The shared chrome names the page from data-page: Series.
-await import('../shared/pagechrome.js');
+// The shared chrome names the page from data-page: Series. It loads while the lists come in.
+const chrome = import('../shared/pagechrome.js');
+const STATIC = '../shared/menu/icons/static/';
+const soon = p => Promise.race([p, new Promise(r => setTimeout(r, 1200, undefined))]);
+// Slow lists count as empty for now: the tiles take their fallbacks and the page still shows.
+// When the lists come, they fill the sets and the late tiles move up the ladder.
+const hasStatic = new Set(), hasStill = new Set();
+const fill = got => { if (got) { got[0].forEach(id => hasStatic.add(id)); got[1].forEach(id => hasStill.add(id)); } return got; };
+const listsLate = !fill(await soon(lists));
+// Each member's static icon comes in with the chrome, so the first paint holds every tile.
+// A slow icon does not hold the page: after 1.2 s the tile paints its fallback and the icon follows.
+const statics = new Map(members.map(id => [id, hasStatic.has(id) ? fetch(`${STATIC}${id}.svg`).then(r => (r.ok ? r.text() : null)).catch(() => null) : Promise.resolve(null)]));
+const [, early] = await Promise.all([chrome, Promise.all(members.map(id => soon(statics.get(id))))]);
+const firstPaint = new Map(members.map((id, i) => [id, early[i]]));
 
 const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text != null ? { textContent: text } : {});
 const hex = (k, c) => shotIcon(k, series[k].icon || SHOTS[k]?.[0]?.[0], { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c });
@@ -233,6 +275,31 @@ shelf.append(hd, scroller);
 const pcHead = document.querySelector('.pc-head');
 if (pcHead && !matchMedia('(max-width: 640px)').matches) pcHead.insertBefore(sw, pcHead.lastElementChild); else shelf.append(sw);
 
+// The tile ladder, best first: the live icon, the static icon, the menu still, the first letter.
+const parser = new DOMParser();
+// Paints a static icon file into a tile's svg. False when there is none.
+function paintStatic(svg, text) {
+  if (!text) return false;
+  const src = parser.parseFromString(text, 'image/svg+xml').documentElement;
+  if (src.nodeName !== 'svg') return false;
+  svg.setAttribute('viewBox', src.getAttribute('viewBox') || '0 0 128 128');
+  svg.replaceChildren(...[...src.childNodes].map(n => document.importNode(n, true)));
+  svg.style.visibility = '';
+  boxOf(svg).querySelector('.still, .mono')?.remove();
+  return true;
+}
+const boxOf = svg => svg.closest('.ic');
+// The still sits over the hidden svg; a missing still gives way to the first letter.
+function fallBack(box, id) {
+  if (box.querySelector('.still, .mono')) return;
+  box.querySelector('svg').style.visibility = 'hidden';
+  const mono = () => el('span', 'mono', toys[id].name.trim()[0] || '?');
+  if (!hasStill.has(id)) return box.append(mono());
+  const img = Object.assign(el('img', 'still'), { src: `../shared/stills/${id}.webp`, alt: '', decoding: 'async' });
+  img.onerror = () => img.replaceWith(mono());
+  box.append(img);
+}
+
 // The groups.
 const tile = id => {
   const t = toys[id];
@@ -242,8 +309,13 @@ const tile = id => {
   a.href = `../${id}/`;
   const obj = el('span', 'obj');
   const ic = el('span', 'ic');
-  ic.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  // The icon box holds its square even while the svg is empty.
+  svg.setAttribute('viewBox', '0 0 128 128');
+  ic.append(svg);
   obj.append(ic);
+  // No tile paints blank: the static icon, or else the still, from the first frame.
+  if (!paintStatic(svg, firstPaint.get(id))) fallBack(ic, id);
   a.append(obj, el('span', 'name', t.name));
   li.append(a);
   if (!onMain(id)) li.append(el('span', 'mark-t', 'Lab'));
@@ -269,36 +341,100 @@ document.body.append(tvBox);
 // The entrance hides the page in the same task that builds it, so it never shows twice.
 playIn();
 
-// Every tile draws the menu's live icon through the shared mountIcon().
-// A toy with no icon module, or a failed icon, shows its menu still.
-// The module list is read as text, so no icon loads twice.
-const [{ mountIcon }, list] = await Promise.all([import('../shared/menu/icons/mount.js'), fetch('../shared/menu/icons/all.js').then(r => r.text())]);
-const icons = new Set([...list.matchAll(/from '\.\/([\w-]+)\.js'/g)].map(m => m[1]));
-await Promise.all([...v.querySelectorAll('.row .toy')].map(async a => {
-  const id = a.closest('li').dataset.id;
-  const svg = a.querySelector('.obj svg');
-  try {
-    if (!icons.has(id)) throw new Error(`no icon: ${id}`);
-    const icon = await mountIcon(svg, id);
-    if (RM.matches) return;
-    a.addEventListener('pointerenter', e => { window.gsap?.ticker.wake(); icon.enter(icon.local(e)); });
-    a.addEventListener('pointermove', e => icon.move(icon.local(e)));
-    a.addEventListener('pointerleave', () => icon.leave());
-    a.addEventListener('focusin', () => icon.enter(null));
-    a.addEventListener('focusout', () => icon.leave());
-  } catch {
-    svg.replaceWith(Object.assign(el('img', 'still'), { src: `../shared/stills/${id}.webp`, alt: '' }));
-  }
+// Late lists: each tile on its letter tries its static icon, then its still.
+if (listsLate) lists.then(fill).then(() => v.querySelectorAll('.row li').forEach(async li => {
+  const id = li.dataset.id, svg = li.querySelector('.obj svg');
+  if (!svg || live.has(id) || !li.querySelector('.mono')) return;
+  if (hasStatic.has(id) && paintStatic(svg, await fetch(`${STATIC}${id}.svg`).then(r => (r.ok ? r.text() : null)).catch(() => null))) return;
+  if (hasStill.has(id)) { li.querySelector('.mono').remove(); fallBack(boxOf(svg), id); }
 }));
+// A tile whose static icon came late paints it when it comes, or stays on its fallback.
+for (const id of members) if (!firstPaint.get(id)) statics.get(id).then(text => { const svg = v.querySelector(`li[data-id="${id}"] .obj svg`); if (svg && !live.has(id)) paintStatic(svg, text); });
+
+// The live icon replaces the static one through the shared mountIcon().
+// They load after the entrance, a few at a time in idle time; a tile in hand loads at once.
+// A live icon that fails leaves the static icon, or the fallback, in place.
+const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 120));
+let kit = null;
+const kitReady = () => kit ??= Promise.all([import('../shared/menu/icons/mount.js'), fetch('../shared/menu/icons/all.js').then(r => r.text())])
+  .then(([{ mountIcon }, text]) => ({ mountIcon, has: new Set([...text.matchAll(/from '\.\/([\w-]+)\.js'/g)].map(m => m[1])) }));
+const live = new Map();
+const mountLive = id => {
+  if (!live.has(id)) live.set(id, (async () => {
+    const { mountIcon, has } = await kitReady();
+    if (!has.has(id)) return null;
+    const svg = v.querySelector(`li[data-id="${id}"] .obj svg`);
+    const box = boxOf(svg);
+    const before = [svg.getAttribute('viewBox'), [...svg.childNodes]];
+    // The svg must show while the icon fits itself to its box.
+    svg.style.visibility = '';
+    try {
+      const icon = await mountIcon(svg, id);
+      box.querySelector('.still, .mono')?.remove();
+      return icon;
+    } catch {
+      // The tile goes back to what it showed.
+      if (before[0]) svg.setAttribute('viewBox', before[0]);
+      svg.replaceChildren(...before[1]);
+      if (box.querySelector('.still, .mono')) svg.style.visibility = 'hidden';
+      return null;
+    }
+  })().catch(() => null));
+  return live.get(id);
+};
+if (!RM.matches) v.querySelectorAll('.row .toy').forEach(a => {
+  const id = a.closest('li').dataset.id;
+  let icon = null, inHand = false;
+  const take = p => { inHand = true; window.gsap?.ticker.wake(); mountLive(id).then(i => { icon = i; if (inHand) i?.enter(p); }); };
+  a.addEventListener('pointerenter', e => take(null));
+  a.addEventListener('pointermove', e => icon?.move(icon.local(e)));
+  a.addEventListener('pointerleave', () => { inHand = false; icon?.leave(); });
+  a.addEventListener('focusin', () => take(null));
+  a.addEventListener('focusout', () => { inHand = false; icon?.leave(); });
+});
+const queue = [...members];
+const drain = () => idle(async () => {
+  for (let n = 0; queue.length && n < 6; n++) await mountLive(queue.shift());
+  if (queue.length) drain();
+});
+if (!RM.matches) setTimeout(drain, 800);
 
 // The TV shows the toy under the pointer or the focus: its still, then its loop.
 // With no toy in hand it shows standby grain, then sleeps.
+// The TV builds after the entrance, so its shaders never hold the first frames.
 const wide = matchMedia('(min-width: 901px)');
+await new Promise(r => setTimeout(() => idle(r), 600));
 const [{ makeCRT, frameClock }, loops] = await Promise.all([
   import('../shared/menu/crt.js'),
   fetch('../shared/loops/index.json').then(r => r.json()).then(a => new Set(a)).catch(() => new Set()),
-]);
-const crt = wide.matches ? await makeCRT(tvBox, frameClock(30), { className: 'sr-crt', notch: false, shape: 'soft' }).catch(() => null) : null;
+]).catch(() => [{}, new Set()]);
+const crt = wide.matches && makeCRT ? await makeCRT(tvBox, frameClock(30), { className: 'sr-crt', notch: false, shape: 'soft' }).catch(() => null) : null;
+// The stills of the first tiles load in idle time, so the first hover shows at once.
+if (crt) members.filter(id => hasStill.has(id)).slice(0, 12).forEach((id, i) => setTimeout(() => idle(() => crt.preloadStill(`../shared/stills/${id}.webp`)), i * 80));
+// Without WebGL the TV shows the still alone, with the same caption.
+const flat = !crt && wide.matches ? tvBox.appendChild(Object.assign(el('img', 'tv-still'), { alt: '', decoding: 'async' })) : null;
+if (flat) {
+  flat.onerror = () => flat.classList.remove('on');
+  flat.onload = () => flat.classList.add('on');
+  let leave = 0;
+  shelf.querySelectorAll('.row li').forEach(li => {
+    const a = li.querySelector('.toy'), id = li.dataset.id;
+    const hold = () => {
+      clearTimeout(leave);
+      const src = `../shared/stills/${id}.webp`;
+      if (!hasStill.has(id)) { flat.classList.remove('on'); flat.removeAttribute('src'); }
+      else if (flat.getAttribute('src') === src && flat.complete && flat.naturalWidth) flat.classList.add('on');
+      else flat.src = src;
+      tvName.textContent = toys[id].name;
+      tvTag.textContent = toys[id].tag || '';
+    };
+    const drop = () => { clearTimeout(leave); leave = setTimeout(() => { flat.classList.remove('on'); tvName.textContent = tvTag.textContent = ''; }, 600); };
+    a.addEventListener('pointerenter', hold);
+    a.addEventListener('focusin', hold);
+    a.addEventListener('pointerleave', drop);
+    a.addEventListener('focusout', drop);
+  });
+}
 if (crt) {
   // The picture centres toward the bottom right and reaches its edges.
   const fit = () => {
@@ -317,7 +453,9 @@ if (crt) {
     crt.setSleeping(false);
     if (id === held) return;
     held = id;
-    crt.show(`../shared/stills/${id}.webp`, loops.has(id) ? `../shared/loops/${id}.mp4` : null);
+    // A toy with no still shows standby grain under its caption.
+    if (hasStill.has(id)) crt.show(`../shared/stills/${id}.webp`, loops.has(id) ? `../shared/loops/${id}.mp4` : null);
+    else crt.setStandby(true);
     tvName.textContent = toys[id].name;
     tvTag.textContent = toys[id].tag || '';
     // The words rise softly out of blur, the name first.
