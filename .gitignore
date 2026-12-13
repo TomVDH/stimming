@@ -29,6 +29,7 @@ __pycache__/
 
 # Live menu and UI timing outputs; edit the sibling TypeScript sources.
 /shared/menu/dial.js
+/shared/menu/crt.js
 /shared/menu/loading.js
 /shared/menu/startup.js
 /shared/menu/icons-menu.js

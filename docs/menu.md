@@ -20,7 +20,7 @@ Terms follow `GLOSSARY.md`. Prose: ASD-STE100, double density.
 
 ## Signal Dial (live, v1.0)
 
-Sources: `shared/menu/dial.css`, `shared/menu/dial.ts`. `npm run build` emits `dial.js` at its existing URL. The loader, startup state, icon orchestration, wordmark and navigation also build from sibling `.ts` sources. Legacy Clock files (`shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `shared/menu/mesh.js`) are parked and no longer linked from `index.html`.
+Sources: `shared/menu/dial.css`, `shared/menu/dial.ts`; the CRT (still, loop, standby grain) is `shared/menu/crt.ts`, which series pages share. `npm run build` emits `dial.js` at its existing URL. The loader, startup state, icon orchestration, wordmark and navigation also build from sibling `.ts` sources. Legacy Clock files (`shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `shared/menu/mesh.js`) are parked and no longer linked from `index.html`.
 When nothing is selected (after load, on Re-roll, after the pointer leaves the dial, or after 15 s of inactivity), the readout and picture smoothly fade to black while gentle CRT grain stays softly alive in the center of the dial.
 
 - The deal uses 24 curated main-shelf toys: two dials with no repeated toy. A trio deal adds Planetarium and Deep Field (below). The selection balances simple, early and science toys with larger toys that have meaningful context or annex content.

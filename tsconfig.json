@@ -23,6 +23,7 @@
     "shared/menu/icons/**",
     "shared/menu/icons-menu.js",
     "shared/menu/dial.js",
+    "shared/menu/crt.js",
     "shared/menu/loading.js",
     "shared/menu/startup.js",
     "shared/menu/wordmark.js",
