@@ -111,7 +111,7 @@ mark('build');
 /* ---------- bar ---------- */
 let kind = 'patio', fan = 0.6;
 // Every surface has ten variants; each surface remembers its own.
-const SURF_IDS = ['patio', 'deck', 'pool', 'mosaic', 'kitchen', 'boardwalk', 'promenade', 'sidewalk'];
+const SURF_IDS = ['patio', 'deck', 'pool', 'mosaic', 'kitchen', 'boardwalk', 'promenade', 'sidewalk', 'church'];
 const ROTS = 10;
 const rots = Object.fromEntries(SURF_IDS.map(k => [k, 0]));
 try {
@@ -226,6 +226,16 @@ const SWATCH = {
     s += rect(3, 35, 42, 5, 'oklch(0.5 0.01 270)') + rect(3, 40, 42, 8, 'oklch(0.26 0.01 270)');
     return swatch('sidewalk', s);
   },
+  church() {
+    let s = rect(0, 0, 48, 48, 'oklch(0.5 0.025 80)');
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) s += rect(3 + i * 10.5 + 0.4, 3 + j * 10.5 + 0.4, 9.7, 9.7, (i + j) % 2 ? 'oklch(0.24 0.012 255)' : 'oklch(0.9 0.01 90)');
+    // A ledger stone lies down the middle: a skull, crossed bones and a brass plate.
+    s += rect(14, 3, 20, 42, 'oklch(0.4 0.015 255)');
+    s += '<circle cx="24" cy="15" r="4.6" fill="oklch(0.86 0.02 85)"/>' + rect(21, 19.5, 6, 2.2, 'oklch(0.86 0.02 85)');
+    s += '<path d="M17.5 24.5 30.5 30.5M30.5 24.5 17.5 30.5" stroke="oklch(0.86 0.02 85)" stroke-width="2.2" stroke-linecap="round"/>';
+    s += rect(18.5, 36, 11, 4.5, 'oklch(0.72 0.12 85)');
+    return swatch('church', s);
+  },
 };
 // Builder tuning; the Dev sheet sets it with ?dev.
 const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1 };
@@ -241,6 +251,7 @@ const ui = initPage({ id: 'washer', bar: {
     { value: 'boardwalk', label: 'Tropical boardwalk', key: '6', about: 'Sun-bleached ipe planks over blown sand, with a painted sea turtle.', preview: SWATCH.boardwalk() },
     { value: 'promenade', label: '1950s boardwalk', key: '7', about: 'Narrow pine boards, worn grey paint, old gum, and a hidden shuffleboard court.', preview: SWATCH.promenade() },
     { value: 'sidewalk', label: 'Sidewalk', key: '8', about: 'Precast slabs, a tactile strip, a granite kerb, black gum, and a bronze city medallion.', preview: SWATCH.sidewalk() },
+    { value: 'church', label: 'Church floor', key: '9', about: 'Worn marble and limestone flags, candle wax, damp and salt, and a hidden carved ledger stone.', preview: SWATCH.church() },
   ],
   // Picking the surface again turns to its next variant.
   onPick: v => { if (v === kind) nextRot(); kind = v; act.pick(); } },
@@ -263,9 +274,9 @@ const ui = initPage({ id: 'washer', bar: {
     { type: 'slider', id: 'dry', label: 'Drying', min: 0.3, max: 3, step: 0.01, value: 1, persist: true, onInput: v => { tune.dry = v; } },
   ],
   quality: true,
-  keys: [['hold + drag', 'spray'], ['h', 'head'], ['r', 'reset'], ['1-8', 'surface']],
+  keys: [['hold + drag', 'spray'], ['h', 'head'], ['r', 'reset'], ['1-9', 'surface']],
   // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4 5 6 7 8','Change the surface, or press again for the next pattern'], ['H', 'Pick the spray head'], ['R', 'Reset the floor']],
+  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4 5 6 7 8 9','Change the surface, or press again for the next pattern'], ['H', 'Pick the spray head'], ['R', 'Reset the floor']],
 } });
 for (const k of Object.keys(tune)) tune[k] = ui.setting(k)?.value ?? tune[k];
 
@@ -1191,10 +1202,240 @@ void sidewalk(vec2 p) {
   metal = mix(metal, mt, m);
 }
 
+// Church: ashlar rows of one height with slabs of random length.
+void ashlar(vec2 p, float rh, float sl, float sd, out float e, out vec2 id) {
+  float row = floor(p.y / rh);
+  float L = sl * (0.8 + 0.5 * hash(vec2(row, sd)));
+  float u = p.x + hash(vec2(row, sd + 4.0)) * L * 3.0;
+  float k = floor(u / L), ex = 0.0;
+  id = vec2(0.0);
+  for (int i = -1; i <= 1; i++) {
+    float kk = k + float(i);
+    float lo = kk * L + (hash(vec2(kk, row + sd)) - 0.5) * 0.4 * L;
+    float hi = (kk + 1.0) * L + (hash(vec2(kk + 1.0, row + sd)) - 0.5) * 0.4 * L;
+    if (u >= lo && u < hi) { ex = min(u - lo, hi - u); id = vec2(kk, row); }
+  }
+  e = min(ex, min(p.y - row * rh, (row + 1.0) * rh - p.y));
+}
+// Church: running-bond bricks, 220 by 70 mm.
+void brickRow(vec2 p, out float e, out vec2 id) {
+  const vec2 B = vec2(0.22, 0.07);
+  float row = floor(p.y / B.y);
+  float x = p.x / B.x + 0.5 * mod(row, 2.0);
+  vec2 lc = vec2(fract(x), fract(p.y / B.y));
+  id = vec2(floor(x), row);
+  vec2 d = min(lc, 1.0 - lc) * B;
+  e = min(d.x, d.y);
+}
+// Church: one floor pattern.
+// It gives the edge distance, the flag id, the colour and the stone type.
+// Stone types: 0 limestone, 1 white marble, 2 black marble, 3 bluestone, 4 brick, 5 encaustic tile, 6 inlay.
+void flagsOf(int t, vec2 p, out float e, out vec2 id, out vec3 c, out int st, out float cv) {
+  float ax = abs(p.x);
+  vec2 g, lc;
+  st = 0; c = uPal[2]; id = vec2(0.0); e = 1.0; cv = 0.0;
+  if (t == 0 || t == 1) {
+    // Black and white marble checker, 500 mm; variant 1 turns it on the diagonal.
+    vec2 q = t == 1 ? mat2(0.70711, 0.70711, -0.70711, 0.70711) * p : p;
+    g = q / 0.5 + uSeed * 0.3;
+    id = floor(g); lc = fract(g);
+    e = min(min(lc.x, 1.0 - lc.x), min(lc.y, 1.0 - lc.y)) * 0.5;
+    bool wh = mod(id.x + id.y, 2.0) < 0.5;
+    st = wh ? 1 : 2; c = wh ? uPal[0] : uPal[1];
+  } else if (t == 2) {
+    // Limestone flags in random ashlar; a few are bluestone.
+    ashlar(p, 0.42, 0.8, 1.0, e, id);
+    if (hash(id + 9.1) > 0.88) { st = 3; c = uPal[1]; }
+  } else if (t == 3) {
+    // Bluestone slabs with a limestone border band either side of the aisle.
+    float sd = min(abs(ax - 0.9), abs(ax - 1.2));
+    if (ax > 0.9 && ax < 1.2) {
+      float gy = p.y / 0.5 + uSeed.y * 0.3;
+      id = vec2(p.x < 0.0 ? -7.0 : 7.0, floor(gy));
+      e = min(min(fract(gy), 1.0 - fract(gy)) * 0.5, sd);
+    } else {
+      g = p / 0.6 + uSeed * 0.3;
+      id = floor(g); lc = fract(g);
+      e = min(min(min(lc.x, 1.0 - lc.x), min(lc.y, 1.0 - lc.y)) * 0.6, sd);
+      st = 3; c = uPal[1];
+    }
+  } else if (t == 4) {
+    // Cabochon: 500 mm octagons with small black squares at the corners.
+    g = p / 0.5 + uSeed * 0.3;
+    id = floor(g);
+    vec2 q = fract(g) - 0.5;
+    float sm = abs(q.x) + abs(q.y);
+    if (sm < 0.7071) {
+      e = min(min(0.5 - abs(q.x), 0.5 - abs(q.y)), (0.7071 - sm) * 0.7071) * 0.5;
+      bool wh = hash(id + 1.3) > 0.35;
+      st = wh ? 0 : 1; c = wh ? uPal[2] : uPal[0];
+    } else {
+      e = (sm - 0.7071) * 0.7071 * 0.5;
+      id = id + step(0.0, q) + 31.0;
+      st = 2; c = uPal[1];
+    }
+  } else if (t == 5) {
+    // Crypt: patches of rough brick among rough stone.
+    if (fbm(p * 1.3 + uSeed) > 0.52) {
+      brickRow(p, e, id);
+      id += 50.0; st = 4; c = uPal[3] * 0.5;
+    } else {
+      vec3 v = vor(p * 2.2 + uSeed);
+      e = v.y * 0.5 / 2.2;
+      id = vec2(v.z * 97.0, 1.7);
+      if (hash(id) > 0.6) { st = 3; c = uPal[1]; } else { st = 0; c = uPal[2] * 0.85; }
+    }
+  } else if (t == 6) {
+    // Choir: 150 mm encaustic tiles in red, ochre, black and cream, with plain flags beyond.
+    const int TS[12] = int[12](3, 0, 1, 4, 1, 3, 1, 4, 2, 3, 4, 1);
+    if (ax < 1.05) {
+      g = p / 0.15 + uSeed * 0.3;
+      id = floor(g);
+      vec2 q = fract(g) - 0.5;
+      e = min((0.5 - max(abs(q.x), abs(q.y))) * 0.15, 1.05 - ax);
+      float qt = floor(hash(id + 5.5) * 4.0);
+      for (int i = 0; i < 4; i++) if (float(i) < qt) q = vec2(-q.y, q.x);
+      int ts = int(floor(hash(id + 2.2) * 4.0)) * 3;
+      int ty = int(floor(hash(id * 1.7 + 0.3) * 5.0));
+      vec3 ca = uPal[TS[ts]], cb = uPal[TS[ts + 1]], cc = uPal[TS[ts + 2]];
+      float r = length(q), dm = abs(q.x) + abs(q.y);
+      c = cb;
+      if (ty == 0) c = q.x * q.y > 0.0 ? ca : cb;
+      else if (ty == 1) c = dm < 0.12 ? cc : (dm < 0.34 ? ca : cb);
+      else if (ty == 2) c = r < 0.36 ? (q.x * q.y > 0.0 ? ca : cc) : cb;
+      else if (ty == 3) c = min(abs(q.x), abs(q.y)) < 0.09 ? ca : (length(abs(q) - 0.38) < 0.1 ? cc : cb);
+      else c = r < 0.14 ? ca : (r < 0.27 ? cb : (r < 0.4 ? ca : cc));
+      st = 5;
+    } else {
+      g = p / 0.45 + uSeed * 0.3;
+      id = floor(g); lc = fract(g);
+      e = min(min(min(lc.x, 1.0 - lc.x), min(lc.y, 1.0 - lc.y)) * 0.45, ax - 1.05);
+    }
+  } else if (t == 7) {
+    // Aisle: a row of ledger stones the size of the picture stone, limestone flags either side.
+    float U = 2.0 * uPicR.z * 0.001;
+    float hx = 238.0 * U, hy = 440.0 * U, per = 2.0 * hy + 0.02;
+    if (ax < hx) {
+      float ky = floor((p.y + 0.5 * per) / per);
+      vec2 ls = vec2(p.x, p.y - ky * per);
+      e = min(hx - ax, hy - abs(ls.y));
+      id = vec2(ky, 3.0);
+      float hk = hash(vec2(ky, 2.3));
+      st = hk > 0.5 ? 3 : (hk > 0.25 ? 1 : 0);
+      c = st == 3 ? uPal[1] : (st == 1 ? uPal[0] : uPal[2]);
+      if (abs(ky) > 0.5) {
+        // A neighbour carries a carved border and faint lines of text.
+        float bd = abs(max(abs(ls.x) - (hx - 0.07), abs(ls.y) - (hy - 0.07)));
+        float fr = fract(ls.y * 14.0);
+        float tx = step(abs(ls.x), hx * 0.6) * step(abs(ls.y + 0.2 * hy), hy * 0.45) * step(0.25, fr) * step(fr, 0.7);
+        tx *= step(0.4, noise(vec2(ls.x * 26.0, floor(ls.y * 14.0) * 3.1 + hk * 40.0)));
+        cv = max(1.0 - smoothstep(0.003, 0.006, bd), tx);
+      }
+    } else {
+      ashlar(p, 0.5, 0.9, 5.0, e, id);
+      e = min(e, ax - hx);
+    }
+  } else {
+    // Labyrinth: ten rings of black marble with gaps, inlaid in limestone round the centre.
+    ashlar(p, 0.55, 1.0, 7.0, e, id);
+    float r = length(p), f = (r - 0.6) / 0.055;
+    float ro = abs(r - 1.15) - 0.025;
+    e = min(e, abs(ro));
+    if (ro < 0.0) { st = 6; c = uPal[1]; }
+    if (f > 0.0 && f < 10.0) {
+      float i = floor(f);
+      float ga = (mod(i, 2.0) < 0.5 ? 0.0 : 3.1416) + (hash(vec2(i, 1.3)) - 0.5) * 1.2;
+      float da = abs(mod(atan(p.y, p.x) - ga + 3.1416, 6.2832) - 3.1416);
+      float wl = abs(fract(f) - 0.5) - 0.2;
+      if (da > 0.32) {
+        e = min(e, abs(wl) * 0.055);
+        if (wl < 0.0) { st = 6; c = uPal[1]; }
+      }
+    }
+  }
+}
+
+void church(vec2 p) {
+  // The nave of an old church: worn stone flags, seen from above.
+  // Variants: 0 checker, 1 diagonal checker, 2 limestone ashlar, 3 bluestone and border,
+  // 4 cabochon, 5 crypt, 6 encaustic choir, 7 aisle of ledgers, 8 labyrinth, 9 mixed.
+  const float JWS[10] = float[10](0.0022, 0.0022, 0.0035, 0.0028, 0.0026, 0.011, 0.003, 0.0032, 0.0035, 0.004);
+  const float GL[7] = float[7](0.22, 0.55, 0.62, 0.45, 0.1, 0.55, 0.62);
+  const float PO[7] = float[7](0.85, 0.3, 0.25, 0.35, 0.9, 0.2, 0.25);
+  float e, cv;
+  vec2 id;
+  vec3 c;
+  int st;
+  int t = uRot;
+  if (t == 9) t = p.y > 0.55 ? 0 : (p.y < -0.55 ? 6 : 2);
+  flagsOf(t, p, e, id, c, st, cv);
+  if (uRot == 9) e = min(e, min(abs(p.y - 0.55), abs(p.y + 0.55)));
+  float h1 = hash(id + 0.37), h2 = hash(id * 1.31 + 7.7), h3 = hash(id * 0.71 + 3.3);
+  // Each flag has its own tone, bedding and fine grain.
+  float fb = fbm(p * 4.0 + id * 3.0);
+  if (st == 5) c *= 0.9 + 0.2 * noise(p * 300.0);
+  else c *= (0.8 + 0.4 * h1) * (0.85 + 0.3 * fb);
+  // Marble veins: thin ridges, dark in white marble and pale in black.
+  if (st == 1 || st == 2) {
+    float vein = 1.0 - smoothstep(0.0, 0.025, abs(fbm(p * 3.5 + h2 * 20.0) - 0.5));
+    c = mix(c, st == 1 ? c * 0.6 : uPal[0] * 0.5, vein * 0.55);
+  }
+  // Fossil flecks in limestone and bluestone.
+  if (st == 0 || st == 3) c = mix(c, uPal[2] * 0.55, 0.5 * smoothstep(0.78, 0.9, noise(p * 260.0 + h2 * 50.0)));
+  if (st == 4) c *= 0.8 + 0.4 * noise(p * 350.0);
+  c *= 0.96 + 0.08 * noise(p * 800.0);
+  // A replaced flag is paler and cleaner.
+  float repl = step(0.94, h3);
+  c = mix(c, c * 1.18, repl * 0.8);
+  // A few flags are cracked along one line.
+  float crk = 0.0;
+  if (h2 > 0.82 && h2 < 0.9 && st != 5) {
+    vec3 kv = vor(p * 2.5 + id * 11.0);
+    crk = 1.0 - smoothstep(0.012, 0.04, kv.y + 0.05 * (noise(p * 60.0) - 0.5));
+  }
+  c *= 1.0 - 0.55 * crk;
+  // Edges chip: the joint widens in places.
+  float jw = JWS[uRot] + 0.009 * smoothstep(0.62, 0.85, noise(p * 70.0 + h1 * 9.0));
+  // Feet wear a hollow and a polish down the aisle.
+  float wx = p.x - 0.08 * sin(p.y * 1.3 + uSeed.x);
+  float pm = exp(-wx * wx / 0.16);
+  c = mix(c, c * 1.15, 0.4 * pm);
+  float jt = 1.0 - smoothstep(jw - fw, jw + fw, e);
+  float bev = smoothstep(jw, jw + 0.007, e);
+  c *= 0.9 + 0.1 * smoothstep(0.0, 0.015, e);
+  vec3 mort = uPal[5] * (0.5 + 0.5 * noise(p * 900.0));
+  alb = mix(c, mort, jt);
+  alb *= 1.0 - 0.4 * cv;
+  hgt = mix(0.62 + 0.3 * bev + 0.04 * (h1 - 0.5) - 0.22 * crk - 0.12 * pm - 0.1 * cv, 0.14 + 0.08 * noise(p * 600.0), jt);
+  gloss = mix(clamp(GL[st] * (0.75 + 0.5 * h2) + 0.3 * pm, 0.0, 0.85), 0.08, jt);
+  por = mix(PO[st], 1.0, jt);
+  joint = max(max(jt, 0.7 * crk), cv);
+  metal = 0.0;
+
+  // The ledger stone: carved lines hold grime; brass is inlaid on some variants.
+  vec2 u = picUv(p);
+  if (inPic(u)) {
+    vec3 dat = picDat(u);
+    float m = smoothstep(0.35, 0.65, dat.g);
+    if (m > 0.0) {
+      vec3 sc = lin(picCol(u)) * (0.9 + 0.2 * fbm(p * 10.0 + 3.0));
+      float eg = smoothstep(0.3, 0.7, dat.r);
+      float br = smoothstep(0.3, 0.7, dat.b) * (1.0 - eg);
+      alb = mix(alb, sc, m);
+      hgt = mix(hgt, mix(0.8 - 0.1 * pm, 0.4, eg), m);
+      gloss = mix(gloss, mix(0.45 + 0.3 * pm, 0.15, eg) + 0.3 * br, m);
+      por = mix(por, mix(mix(0.3, 0.05, br), 0.95, eg), m);
+      joint = mix(joint, eg, m);
+      metal = mix(metal, br, m);
+    }
+  }
+}
+
 void main() {
   vec2 p = toW(vUv);
   fw = uPx * 0.75;
-  if (uKind == 7) sidewalk(p);
+  if (uKind == 8) church(p);
+  else if (uKind == 7) sidewalk(p);
   else if (uKind == 6) promenade(p);
   else if (uKind == 5) boardwalk(p);
   else if (uKind == 4) kitchen(p);
@@ -1271,7 +1512,38 @@ vec4 grime(vec2 p, vec4 b1) {
   // A worn path: feet thin the grime along a winding band.
   float wx = p.x - 0.4 * sin(p.y * 1.1 + uSeed.x) - 0.15 * sin(p.y * 2.9 + uSeed.y);
   float path = exp(-wx * wx / 0.12);
-  if (uKind == 7) {
+  if (uKind == 8) {
+    // Church: dust and soot, candle wax, damp by one wall, salt blooms, polish down the aisle.
+    // Crust kinds: 0.1 damp and mould, 0.5 candle wax, 0.9 salt bloom.
+    // The damp wall turns from variant to variant.
+    float wa = float(uRot) * 1.57 + 0.6;
+    float wall = smoothstep(0.1, 1.2, dot(p, vec2(cos(wa), sin(wa))));
+    float ax2 = p.x - 0.08 * sin(p.y * 1.3 + uSeed.x);
+    float aisle = exp(-ax2 * ax2 / 0.16);
+    // Feet thin the film on the aisle; joints and carved lines still hold it.
+    film = 0.75 + 0.4 * big + 0.25 * mid + 0.7 * jt + 0.3 * wall;
+    film *= 1.0 - 0.5 * aisle * (1.0 - jt);
+    tint = clamp(0.25 * tint + 0.55 * wall + 0.35 * jt, 0.0, 1.0);
+    // Damp: green-black mould along the wall, thick in the joints.
+    float dm = smoothstep(0.3, 0.65, fbm(p * 3.0 + uSeed * 2.0));
+    crust = (jt * 0.9 + lo * 0.3) * dm * wall * (0.7 + 0.5 * fine) * (1.0 - 0.7 * aisle);
+    kind = 0.1;
+    // Candle wax: creamy round blobs, then finer drips.
+    vec3 wv = vor(vec2(p.x * 4.5, p.y * 3.2) + uSeed * 1.7);
+    float wr = (0.1 + 0.16 * hash(vec2(wv.z * 23.0, 4.4))) * (0.8 + 0.4 * noise(p * 50.0 + wv.z * 20.0));
+    float wp = (1.0 - smoothstep(wr * 0.6, wr, wv.x)) * step(0.84, wv.z) * (0.8 + 0.3 * fine);
+    vec3 sv = vor(p * 13.0 - uSeed * 2.3);
+    float sr = (0.1 + 0.12 * hash(vec2(sv.z * 29.0, 1.1))) * (0.85 + 0.3 * noise(p * 80.0 + sv.z * 20.0));
+    wp = max(wp, (1.0 - smoothstep(sr * 0.6, sr, sv.x)) * step(0.93, sv.z));
+    if (wp > 0.25) { crust = 1.05 * wp; kind = 0.5; }
+    // Salt: white powder in the joints and round blooms, most by the damp wall.
+    vec3 bv = vor(p * 3.0 + uSeed * 1.1);
+    float bR = 0.14 + 0.18 * hash(vec2(bv.z * 19.0, 6.6));
+    float bp = (1.0 - smoothstep(bR * 0.5, bR, bv.x)) * step(0.8, bv.z) * (0.45 + 0.7 * wall) * (0.75 + 0.4 * fine);
+    float sb = smoothstep(0.5, 0.78, fbm(p * 4.5 - uSeed)) * (0.35 + 0.7 * jt + 0.6 * wall) * (0.75 + 0.4 * fine);
+    float salt = max(sb, bp);
+    if (salt > 0.3 && 0.9 * salt > crust) { crust = 0.9 * salt; kind = 0.9; }
+  } else if (uKind == 7) {
     // Sidewalk: traffic film, flat gum, oil and coffee, joint algae and a rust bleed.
     // Crust kinds: 0.1 gum, 0.5 stains, 0.9 joint algae and dirt.
     vec2 s = tk(p);
@@ -1908,6 +2180,16 @@ const SURF = {
     crust: [[0.2, 0.008, 260], [0.34, 0.06, 55], [0.36, 0.08, 128]],
     mud: [0.4, 0.025, 80], kr: [0.3, 1.1, 2.0],
   },
+  church: {
+    kind: 8, seed: [4.1, 8.3],
+    // Floor: white marble, black marble and bluestone, limestone, red tile, ochre tile, mortar.
+    floor: [[0.9, 0.01, 90], [0.24, 0.012, 255], [0.76, 0.04, 85], [0.46, 0.13, 35], [0.7, 0.1, 82], [0.5, 0.025, 80]],
+    // Film: grey dust, then dark candle soot.
+    film: [[0.55, 0.01, 90], [0.22, 0.014, 70]],
+    // Crust: damp mould, candle wax, salt bloom. Wax holds on; salt goes first.
+    crust: [[0.27, 0.05, 140], [0.9, 0.04, 88], [0.93, 0.012, 95]],
+    mud: [0.4, 0.03, 85], kr: [0.9, 0.3, 1.8],
+  },
 };
 // The variant moves the seed, so noise, layout offsets and grime differ.
 const seedOf = s => [s.seed[0] + rotOf() * 1.37, s.seed[1] + rotOf() * 0.91];
@@ -1936,6 +2218,8 @@ const INK = Object.fromEntries(Object.entries({
   turtle: [0.7, 0.1, 195], ochreP: [0.78, 0.12, 80], paintW: [0.96, 0.01, 95],
   paintR: [0.5, 0.14, 28], paintB: [0.45, 0.1, 250], paintG: [0.55, 0.09, 160],
   bronzeL: [0.7, 0.1, 78], bronzeM: [0.58, 0.1, 68], bronzeD: [0.38, 0.07, 55],
+  stoneB: [0.34, 0.015, 255], stoneW: [0.9, 0.01, 90], stoneL: [0.76, 0.04, 85],
+  carveB: [0.2, 0.012, 255], carveW: [0.6, 0.015, 85], carveL: [0.5, 0.04, 78],
 }).map(([k, v]) => [k, css(v)]));
 const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 
@@ -2414,6 +2698,119 @@ function medallion(g, data, rot = 0) {
   }
 }
 
+// Church: a carved ledger stone (a grave slab) set in the floor, seen from above.
+// The variant sets the stone, border, emblem, text and brass.
+// Data: R carved lines, G the mask, B brass.
+function ledger(g, data, rot = 0) {
+  const HEAD = ['HIER LEET', 'MEMENTO MORI', 'HIER LEYT', 'VANITAS', 'HIC IACET', 'MEMENTO MORI', 'HIER RUST', 'TEMPUS FUGIT', 'HIER LEET', 'MORS CERTA'];
+  const NAME = [['JOOS VAN DEN', 'BROECKE'], ['J · V · D · B'], ['MARIA DE WIT'], ['I · H · S'], ['PIETER', 'DE GROOTE'], ['A · M · V'], ['GILLIS BAERT'], ['C · D · V'], ['JAN VAN LOO'], ['F · W']];
+  const YEAR = ['ANNO 1687', 'ANNO 1702', 'ANNO 1654', 'ANNO 1731', 'ANNO 1619', 'ANNO 1778', 'ANNO 1693', 'ANNO 1744', 'ANNO 1668', 'ANNO 1721'];
+  const STONE = ['stoneB', 'stoneW', 'stoneL', 'stoneB', 'stoneW', 'stoneL', 'stoneB', 'stoneW', 'stoneB', 'stoneL'];
+  const CARVE = { stoneB: 'carveB', stoneW: 'carveW', stoneL: 'carveL' };
+  const EMB = ['skull', 'hourglass', 'shield', 'ship', 'skull', 'hourglass', 'shield', 'ship', 'hourglass', 'skull'];
+  // Brass letters on 2, 5 and 7; a brass plate at the foot on 3, 6 and 9.
+  const letters = [2, 5, 7].includes(rot), plate = [3, 6, 9].includes(rot), bs = rot % 4;
+  const C = 500, HX = 238, HY = 440;
+  const cut = data ? 'rgb(255,255,0)' : INK[CARVE[STONE[rot]]];
+  g.lineCap = g.lineJoin = 'round';
+  // Variant 8 sets a small stone at the heart of the labyrinth.
+  if (rot === 8) { g.translate(C, C); g.scale(0.55, 0.55); g.translate(-C, -C); }
+  // The slab, with a joint line round it.
+  g.fillStyle = data ? 'rgb(0,255,0)' : INK[STONE[rot]];
+  g.fillRect(C - HX, C - HY, 2 * HX, 2 * HY);
+  g.strokeStyle = g.fillStyle = cut;
+  const inset = d => g.strokeRect(C - HX + d, C - HY + d, 2 * (HX - d), 2 * (HY - d));
+  g.lineWidth = 8; inset(4);
+  // The border: a line, a double line, dots or dashes.
+  g.lineWidth = 7;
+  if (bs === 0) inset(36);
+  else if (bs === 1) { g.lineWidth = 5; inset(28); inset(46); }
+  else if (bs === 2) { g.lineWidth = 9; g.setLineDash([1, 17]); inset(38); g.setLineDash([]); }
+  else { g.setLineDash([24, 12]); inset(38); g.setLineDash([]); }
+  // The emblem: a memento mori.
+  g.save();
+  g.translate(C, EMB[rot] === 'skull' ? 380 : 410);
+  g.lineWidth = 7;
+  if (EMB[rot] === 'skull') {
+    const bone = (x0, y0, x1, y1) => {
+      const L = Math.hypot(x1 - x0, y1 - y0), nx = (-(y1 - y0) / L) * 10, ny = ((x1 - x0) / L) * 10;
+      g.lineWidth = 14;
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      for (const [x, y] of [[x0, y0], [x1, y1]]) for (const s of [-1, 1]) { g.beginPath(); g.arc(x + nx * s, y + ny * s, 11, 0, TAU); g.fill(); }
+    };
+    bone(-118, 70, 118, 190); bone(118, 70, -118, 190);
+    g.lineWidth = 7;
+    g.beginPath(); g.ellipse(0, -28, 82, 76, 0, 0, TAU); g.stroke();
+    g.beginPath(); g.moveTo(-50, 30); g.lineTo(-44, 78); g.lineTo(44, 78); g.lineTo(50, 30); g.stroke();
+    for (const sg of [-1, 1]) { g.beginPath(); g.ellipse(sg * 32, -22, 22, 26, 0, 0, TAU); g.fill(); }
+    poly(g, [[0, 6], [-10, 30], [10, 30]]); g.fill();
+    for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(i * 14, 56); g.lineTo(i * 14, 78); g.stroke(); }
+  } else if (EMB[rot] === 'hourglass') {
+    g.scale(1.2, 1.2);
+    g.fillRect(-52, -116, 104, 14); g.fillRect(-52, 102, 104, 14);
+    g.beginPath(); g.moveTo(-40, -102); g.lineTo(40, -102); g.lineTo(7, 0); g.lineTo(40, 102); g.lineTo(-40, 102); g.lineTo(-7, 0); g.closePath(); g.stroke();
+    poly(g, [[-32, 96], [32, 96], [0, 44]]); g.fill();
+    poly(g, [[-13, -86], [13, -86], [0, -56]]); g.fill();
+    // Wings: four feathers each side.
+    g.lineWidth = 8;
+    for (const sg of [-1, 1]) for (let k = 0; k < 4; k++) {
+      g.beginPath(); g.moveTo(sg * 56, -42 + k * 24); g.quadraticCurveTo(sg * (112 + k * 6), -78 + k * 22, sg * (158 - k * 14), -62 + k * 30); g.stroke();
+    }
+  } else if (EMB[rot] === 'shield') {
+    g.scale(1.1, 1.1);
+    g.lineWidth = 8;
+    g.beginPath(); g.moveTo(-82, -100); g.lineTo(82, -100); g.lineTo(82, 10); g.quadraticCurveTo(82, 104, 0, 142); g.quadraticCurveTo(-82, 104, -82, 10); g.closePath(); g.stroke();
+    g.lineWidth = 14;
+    g.beginPath(); g.moveTo(-82, 12); g.lineTo(0, -54); g.lineTo(82, 12); g.stroke();
+    for (const [x, y] of [[-40, -62], [40, -62], [0, 62]]) { g.beginPath(); g.arc(x, y, 14, 0, TAU); g.fill(); }
+    // A helm and two curls of mantling sit above the shield.
+    g.lineWidth = 8;
+    g.beginPath(); g.arc(0, -134, 32, PI, TAU); g.lineTo(32, -108); g.lineTo(-32, -108); g.closePath(); g.stroke();
+    for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(sg * 82, -100); g.bezierCurveTo(sg * 130, -118, sg * 140, -60, sg * 112, -30); g.stroke(); }
+  } else {
+    // A three-master under sail, on a swell.
+    g.beginPath(); g.moveTo(-120, 44); g.lineTo(120, 44); g.lineTo(88, 104); g.lineTo(-88, 104); g.closePath(); g.stroke();
+    for (const [x, top, bot] of [[-56, -70, -4], [0, -118, -10], [56, -70, -4]]) {
+      g.beginPath(); g.moveTo(x, 44); g.lineTo(x, top - 16); g.stroke();
+      g.beginPath(); g.moveTo(x - 36, top); g.quadraticCurveTo(x, top + 14, x + 36, top); g.lineTo(x + 36, bot); g.quadraticCurveTo(x, bot + 14, x - 36, bot); g.closePath(); g.stroke();
+    }
+    poly(g, [[0, -134], [34, -124], [0, -114]]); g.fill();
+    g.lineWidth = 6;
+    for (const y of [128, 150]) {
+      g.beginPath();
+      for (let x = -130; x <= 130; x += 10) g[x === -130 ? 'moveTo' : 'lineTo'](x, y + 7 * Math.sin(x / 14));
+      g.stroke();
+    }
+  }
+  g.restore();
+  // The text, cut into the stone or inlaid in brass; a long line shrinks to fit.
+  const text = (s, y, size, w) => {
+    g.font = `800 ${size}px B612, sans-serif`;
+    const k = Math.min(1, w / g.measureText(s).width);
+    g.font = `800 ${Math.round(size * k)}px B612, sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (letters) {
+      g.fillStyle = data ? 'rgb(0,255,255)' : INK.brass; g.fillText(s, C, y);
+      g.strokeStyle = data ? 'rgb(255,255,255)' : INK.bronzeD; g.lineWidth = 3; g.strokeText(s, C, y);
+    } else { g.fillStyle = cut; g.fillText(s, C, y); }
+  };
+  text(HEAD[rot], 142, 46, 330);
+  const name = NAME[rot], ny = name.length > 1 ? 650 : 676;
+  name.forEach((s, i) => text(s, ny + i * 52, 40, 340));
+  text(YEAR[rot], 756, 36, 300);
+  if (!plate) text(rot % 2 ? 'REQUIESCAT IN PACE' : 'MEMENTO MORI', 850, 28, 320);
+  else {
+    // A brass plate: screwed down, its lines engraved.
+    g.fillStyle = data ? 'rgb(0,255,255)' : INK.brass; g.fillRect(C - 150, 798, 300, 88);
+    g.strokeStyle = data ? 'rgb(255,255,255)' : INK.bronzeD; g.lineWidth = 5; g.strokeRect(C - 150, 798, 300, 88);
+    for (const [x, y] of [[C - 132, 814], [C + 132, 814], [C - 132, 870], [C + 132, 870]]) { g.beginPath(); g.arc(x, y, 6, 0, TAU); g.stroke(); }
+    g.fillStyle = data ? 'rgb(255,255,255)' : INK.bronzeD;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '800 26px B612, sans-serif'; g.fillText('IN MEMORIAM', C, 828);
+    g.font = '800 22px B612, sans-serif'; g.fillText(name[0], C, 860);
+  }
+}
+
 const PICS = {
   patio: { colour: (g, r) => compass(g, false, r), data: (g, r) => compass(g, true, r) },
   deck: { colour: () => {}, data: treasure },
@@ -2423,6 +2820,7 @@ const PICS = {
   boardwalk: { colour: (g, r) => turtle(g, false, r), data: (g, r) => turtle(g, true, r) },
   promenade: { colour: (g, r) => shuffle(g, false, r), data: (g, r) => shuffle(g, true, r) },
   sidewalk: { colour: (g, r) => medallion(g, false, r), data: (g, r) => medallion(g, true, r) },
+  church: { colour: (g, r) => ledger(g, false, r), data: (g, r) => ledger(g, true, r) },
 };
 function drawPicture(k) {
   const cv = document.createElement('canvas');

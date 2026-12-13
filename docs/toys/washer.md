@@ -17,7 +17,7 @@
 ## Idea
 
 A filthy floor fills the stage, seen from above under a low evening sun. Hold and drag to spray: the fan jet cuts a crisp, clean stripe through years of grime, and the muddy water runs off down the floor.
-The clean stone shows wet and glossy, then dries back to its true colour. Each floor hides a picture under the dirt: a compass rose, a burnt treasure map, a tiled octopus, a Roman "beware of the dog" mosaic, a teapot on a round vinyl inlay in a 1950s kitchen, a sea turtle painted on a tropical boardwalk, a shuffleboard court painted on a 1950s seaside boardwalk (the scoring triangle with 10, 8, 7 and "10 OFF"), a bronze compass-star medallion ("CITY OF STIMMING" round the rim) set into modern city paving under black chewing gum.
+The clean stone shows wet and glossy, then dries back to its true colour. Each floor hides a picture under the dirt: a compass rose, a burnt treasure map, a tiled octopus, a Roman "beware of the dog" mosaic, a teapot on a round vinyl inlay in a 1950s kitchen, a sea turtle painted on a tropical boardwalk, a shuffleboard court painted on a 1950s seaside boardwalk (the scoring triangle with 10, 8, 7 and "10 OFF"), a bronze compass-star medallion ("CITY OF STIMMING" round the rim) set into modern city paving under black chewing gum, a carved ledger stone (a grave slab with a skull, hourglass, shield or ship, and Dutch carved text, sometimes with brass letters or a brass plate) in an old church floor of worn marble and limestone.
 
 ## Controls
 
@@ -26,10 +26,10 @@ Bar: v2 (`washer/index.html:108`).
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | `Surface`, a ribbon tray of eight: Patio (1), Boat deck (2), Pool (3), Mosaic (4), Kitchen floor (5), Tropical boardwalk (6), 1950s boardwalk (7), Sidewalk (8). Each has ten variants (`rot`, 0 to 9): picking the open surface again, or Reset, turns to the next one |
+| Top left (choice) | `Surface`, a ribbon tray of nine: Patio (1), Boat deck (2), Pool (3), Mosaic (4), Kitchen floor (5), Tropical boardwalk (6), 1950s boardwalk (7), Sidewalk (8), Church floor (9). Each has ten variants (`rot`, 0 to 9): picking the open surface again, or Reset, turns to the next one |
 | Bottom left (actions) | `Head` (H): a ribbon tray of six spray heads, Fan (default), Oval, Chevron, Dot, Turbo, Surface cleaner; `Reset` (R): the next variant of the floor starts clean and the grime grows back in 2.4 s |
 | Bottom right (slider) | `Width`, 0 to 1, default 0.6: the size of every head, from a narrow jet to a wide one |
-| Key strip | hold + drag spray; h head; r reset; 1-8 surface |
+| Key strip | hold + drag spray; h head; r reset; 1-9 surface |
 | Settings | Quality |
 | Dev (`?dev`) | `Exposure`, `Bloom`, `Mist`, `Jet power`, `Drying` (all persist) |
 <!-- /gen:bar -->
@@ -38,7 +38,7 @@ Bar: v2 (`washer/index.html:108`).
 |---|---|
 | Press and hold | Sprays in place: the spot comes fully clean |
 | Drag | The fan lies across the stroke and cuts one stripe; a fast stroke leaves a faint stripe, a slow one a clean stripe |
-| Keys | H opens the head tray; R resets; 1 to 8 pick the surface (again for the next variant) |
+| Keys | H opens the head tray; R resets; 1 to 9 pick the surface (again for the next variant) |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -96,6 +96,8 @@ Passes in frame order. A frame runs only while the jet sprays, the grime regrows
 The picture under each floor is drawn once with Canvas 2D into a 2048 by 1024 texture: colour in the left half; joints (R), mask (G) and brass or burn (B) in the right half.
 
 The sidewalk (kind 7) works in a frame turned to its kerb (`SIDEWALK_LAY`, `tk()`): the variant sets slab size and bond, a tactile strip (blister or bars, yellow or grey), the kerb side, an iron cover or tree grate, and a poured-panel layout (variant 5) or a setts strip (variant 8). The medallion is bronze: its B channel makes it metal, its R lines hold grime. Grime crust kinds: 0.1 gum (stubborn), 0.5 coffee, rust and oil stains, 0.9 joint dirt and algae.
+
+The church floor (kind 8) has ten variants: black and white marble checker, diagonal checker, limestone ashlar, bluestone with a limestone border, cabochon (octagons and small black squares), crypt (rough brick and stone), choir (encaustic tiles), an aisle of ledger stones, a labyrinth inlay round a small centre stone, and a mixed floor. `flagsOf` gives each pattern its edge distance, flag id, colour and stone type. The picture is a carved ledger stone at the centre: its border, emblem and text go in the R channel (grime packs in), and brass letters or a brass plate go in B on some variants. A worn hollow and polish run down the aisle (`pm`). Grime crust kinds: 0.1 damp and mould (drawn as moss), 0.5 candle wax (stubborn), 0.9 salt bloom.
 
 ### Uniforms
 
