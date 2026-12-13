@@ -259,7 +259,21 @@ ${opts.fine
     ? `  vec2 lq = wq * vec2(0.55, 1.1) + vec2(smear * 3.0, bub * 2.0);
   float net = max(lace(lq), 0.7 * lace(lq * 2.3 + 11.0));
   float near = smoothstep(220.0, 25.0, dist);
-  foam *= mix(1.0, 0.28 + 0.72 * mix(net, 1.0, smoothstep(0.75, 1.05, amount)), near);`
+  foam *= mix(1.0, 0.28 + 0.72 * mix(net, 1.0, smoothstep(0.75, 1.05, amount)), near);
+  // Crest heads, as Storm Passage builds them: crowded water caps white, the tops froth, old foam drains into a net.
+  // The net breaks up in patches, so it never reads as a grid.
+  float laceV = mix(0.5, net * smoothstep(0.3, 0.7, fbm(wq * 0.05 + 5.0)), near);
+  float detail = mix(0.5, fbm(vP * 0.55 + vec2(uTime * 0.1, 0.0)), far2);
+  float spume = fbm(vec2(wq.y, wq.x) * 0.043 + 3.0);
+  float network = clamp(laceV * 1.02 + detail * 0.28 + spume * 0.19, 0.0, 1.0);
+  float crowd = 1.0 - J + 0.1 * detail;
+  float cap = smoothstep(0.3, 0.62, crowd);
+  float crestTop = smoothstep(0.2, 0.55, 1.0 - J) * smoothstep(0.1, 0.7, hRel);
+  float fres = 0.023 + 0.92 * pow(1.0 - max(dot(-d, n), 0.0), 5.0);
+  float froth = crestTop * smoothstep(0.05, 0.64, laceV + 0.22 * detail) * (0.35 + 0.65 * fres);
+  float remnant = texture2D(uFoamMap, vP / uSizes.x).r * 0.5;
+  float heads = clamp((remnant + cap * 0.43 - 0.068) * (0.021 + 1.47 * network) + cap * (0.36 + 0.42 * detail + 0.3 * spume) + 0.072 * clamp(spume * 2.0 - 0.35, 0.0, 1.0) * network + froth * 0.76, 0.0, 1.0);
+  foam = max(foam, heads * uFoam * far1);`
     : ''}
   // Fluid foam, as in Salmon run: rafts where the flow gathers it, lace at the edges.
 ${opts.lace
@@ -321,10 +335,12 @@ ${opts.fine
 ${opts.fine
     // Foam is bubbles: lit by the key on its slope, dimmer in shade, blue-white where thin, never a solid sheet.
     ? `  vec3 col = mix(body, sk, F * (1.0 - 0.5 * veil)) + spec * (1.0 - foam) * (1.0 - 0.7 * shade);
-  float lit = (0.55 + 0.45 * max(dot(n, uKeyDir), 0.0)) * (1.0 - 0.4 * shade);
-  vec3 froth = uFoamCol * (0.5 + 0.2 * hk + 0.2 * bub) * lit;
-  froth = mix(froth * vec3(0.78, 0.9, 0.97), froth, smoothstep(0.3, 0.9, foam));
-  col = mix(col, froth, foam * 0.9);`
+  // Bubbles, as Storm Passage lights them: blue-white, brighter on top and toward the light, aerated by the detail.
+  float shd = clamp(0.32 + 0.68 * hk - dot(n.xz, uKeyDir.xz) * 0.49, 0.0, 1.0) * (1.0 - 0.4 * shade);
+  float diffuse = clamp(dot(n, uKeyDir) * 0.58 + 0.5, 0.0, 1.0);
+  float aeration = 0.55 + 0.47 * detail + 0.31 * laceV + 0.15 * cap;
+  vec3 bubbles = uFoamCol * vec3(0.56, 0.755, 1.0) * (0.2 + 0.62 * shd + 0.57 * diffuse) * aeration;
+  col = mix(col, bubbles, foam * 0.93);`
     : `  vec3 col = mix(body, sk, F * (1.0 - 0.5 * veil)) + spec * (1.0 - foam);
   col = mix(col, uFoamCol * (0.55 + 0.2 * hk + 0.25 * bub), foam);`}
   // From below, the surface is a dim green ceiling that the flare and the key shine through.
