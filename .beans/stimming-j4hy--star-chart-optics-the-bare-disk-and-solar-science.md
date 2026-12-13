@@ -14,5 +14,5 @@ Tom (2026-12-13): the bare TSL disk view, with no glow, inside Star Chart; the s
 - [x] White light: the bare disk, no glow
 - [x] H-alpha 656 nm, Ca II K 393 nm
 - [x] EUV 171 and 304 (AIA), magnetogram (HMI)
-- [ ] Coronagraph
+- [x] Coronagraph
 - [x] Frame check on both backends

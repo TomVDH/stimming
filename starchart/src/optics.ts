@@ -20,6 +20,7 @@ export const OPTICS: Optic[] = [
   { id: 'cak', n: 3, name: 'Calcium II K, 393.4 nm', short: 'Ca II K 393', group: 'Visible', ink: '#9d7bff' },
   { id: 'a171', n: 4, name: 'Extreme UV 17.1 nm, iron IX (AIA)', short: 'EUV 171', group: 'Ultraviolet', ink: '#e8b54a' },
   { id: 'a304', n: 5, name: 'Extreme UV 30.4 nm, helium II (AIA)', short: 'EUV 304', group: 'Ultraviolet', ink: '#ff6a2a' },
+  { id: 'corona', n: 7, name: 'Coronagraph, the white-light corona', short: 'Coronagraph', group: 'Corona', ink: '#ffa040' },
   { id: 'hmi', n: 6, name: 'Magnetogram (HMI)', short: 'Magnetogram', group: 'Magnetic', ink: '#d0d0d0' },
 ];
 

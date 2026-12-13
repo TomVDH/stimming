@@ -131,6 +131,9 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       } else if (mode === 5) {
         // EUV 304: helium; a mottled chromosphere, plage bright.
         opt.assign(float(0.35).add(net.mul(0.5)).add(fbm(q.mul(9)).sub(0.5).mul(0.3)).add(moss.mul(1.3)).sub(filD.mul(0.4)));
+      } else if (mode === 7) {
+        // The occulter hides the disk; a white circle marks the limb.
+        opt.assign(exp(r.sub(R).div(uView.w.mul(0.004)).pow(2).negate()).mul(0.8));
       } else if (mode === 6) {
         // The magnetogram: grey, the spot pairs black and white, salt and pepper in the network.
         opt.assign(float(0.5).add(clamp(field, -1, 1).mul(0.5)).add(vn(q.mul(80)).sub(0.5).mul(net).mul(0.15)));
@@ -153,6 +156,15 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       else if (mode === 3) opt.assign(exp(h.div(-3)).mul(0.6));
       else if (mode === 4) opt.assign(hot.mul(1.8));
       else if (mode === 5) opt.assign(rim.mul(1.1).add(exp(h.div(-40)).mul(0.25).mul(st)));
+      else if (mode === 7) {
+        // The corona in white light, with a radial filter: streamers reach far.
+        const ray = st.mul(st).mul(1.4).add(0.15).mul(fine.mul(0.6).add(0.7));
+        const k = ray.mul(exp(h.div(-260))).mul(2.2).add(exp(h.div(-90)).mul(0.4));
+        // The occulter covers out to 1.12 solar radii.
+        const occ = smoothstep(R * 1.1, R * 1.13, r);
+        const limb = exp(r.sub(R).div(uView.w.mul(0.004)).pow(2).negate()).mul(0.8);
+        opt.assign(k.mul(occ).add(limb));
+      }
     });
     return vec3(max(hot.mul(shade), 0), max(cool, 0), max(opt, 0));
   });
@@ -263,6 +275,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     4: [[0.25, 0.14, 0.02], [0.85, 0.6, 0.15], [1, 0.97, 0.8]],
     5: [[0.3, 0.03, 0], [0.95, 0.35, 0.05], [1, 0.85, 0.45]],
     6: [[1 / 3, 1 / 3, 1 / 3], [2 / 3, 2 / 3, 2 / 3], [1, 1, 1]],
+    7: [[0.25, 0.05, 0], [0.9, 0.45, 0.1], [1, 0.95, 0.8]],
   };
   let opt = 0;
   function setOptic(n: number) {
