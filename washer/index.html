@@ -117,7 +117,7 @@ const act = { pick() {}, reset() {}, look() {} };
 const ui = initPage({ id: 'washer', bar: {
   choice: { label: 'Surface', value: 'patio', options: [
     { value: 'patio', label: 'Patio', key: '1' },
-    { value: 'deck', label: 'Deck', key: '2' },
+    { value: 'deck', label: 'Boat deck', key: '2' },
     { value: 'pool', label: 'Pool', key: '3' },
     { value: 'mosaic', label: 'Mosaic', key: '4' },
   ], onPick: v => { kind = v; act.pick(); } },
@@ -362,54 +362,64 @@ void patio(vec2 p) {
 }
 
 void deck(vec2 p) {
-  // Grooved boards, 145 mm wide, run across; joists sit every 400 mm.
-  const float BW = 0.145, L = 2.4, GAP = 0.003;
-  vec2 q = p + uSeed;
-  float row = floor(q.y / BW), yl = q.y - row * BW;
-  float xo = q.x + hash(vec2(row, 1.7)) * L;
-  float k = floor(xo / L), xl = xo - k * L;
-  vec2 id = vec2(k, row);
+  // A yacht's teak deck: 50 mm planks laid fore and aft.
+  // Black rubber caulking, 6 mm, fills every seam flush.
+  // A wide kingplank runs down the middle; the planks butt into it.
+  const float PW = 0.05, CW = 0.006, L = 1.8, KW = 0.16;
+  // The kingplank stays centred, so only the length seeds.
+  vec2 q = p + vec2(0.0, uSeed.y);
+  float ax = abs(q.x);
+  bool king = ax < KW * 0.5;
+  float side = q.x < 0.0 ? -1.0 : 1.0;
+  float xr = king ? q.x + KW * 0.5 : ax - KW * 0.5;
+  float row = king ? -1.0 : floor(xr / PW);
+  float wl = king ? KW : PW;
+  float xl = king ? xr : xr - row * PW;
+  // Butt joints stagger plank to plank.
+  float yo = q.y + (king ? 0.37 : hash(vec2(row, side * 3.1)) * L);
+  float k = floor(yo / L), yl = yo - k * L;
+  vec2 id = vec2(k + side * 101.0, row);
   float h1 = hash(id + 0.5), h2 = hash(id * 1.9 + 3.1), h3 = hash(id * 2.7 + 8.3), h4 = hash(id * 3.3 + 1.1);
-  float ey = min(yl, BW - yl), ex = min(xl, L - xl);
-  float gap = 1.0 - smoothstep(GAP - fw, GAP + fw, ey);
-  float butt = 1.0 - smoothstep(0.001 - fw, 0.001 + fw, ex);
+  float ex = min(xl, wl - xl), ey = min(yl, L - yl);
+  // Each plank owns half a seam on each long edge.
+  float seam = 1.0 - smoothstep(CW * 0.5 - fw, CW * 0.5 + fw, ex);
+  float butt = 1.0 - smoothstep(CW * 0.5 - fw, CW * 0.5 + fw, ey);
+  float cau = max(seam, butt);
+  // Teak: honey to brown plank by plank, the grain dead straight.
   vec3 c = mix(uPal[0], uPal[1], h1);
-  c = mix(c, uPal[2], smoothstep(0.7, 1.0, h2) * 0.8);
-  // Rings: a slanted cut through the log draws cathedral arcs.
-  float yc = yl - BW * (0.5 + (h2 - 0.5) * 1.4);
-  float dz = 0.01 + 0.03 * h3 + 0.015 * sin(xl * (0.7 + h1) + h1 * 6.0);
-  float rr = length(vec2(yc, dz)) * (110.0 + 80.0 * h4) + 2.4 * fbm(vec2(xl * 0.8, yl * 20.0) + id * 5.0);
-  float late = pow(0.5 + 0.5 * cos(6.2832 * rr), 3.0);
-  c *= 1.0 - 0.42 * late;
-  // Fine streaks run along the grain; a few long dark mineral streaks.
-  c *= 0.86 + 0.28 * noise(vec2(xl * 3.0, yl * 520.0) + id * 9.0);
-  c *= 1.0 - 0.25 * smoothstep(0.72, 0.9, noise(vec2(xl * 0.7, yl * 90.0) + id * 3.0));
-  // A knot on some boards, with rings round it.
-  vec2 kc = vec2(h3 * L, BW * (0.25 + 0.5 * h4));
-  float kd = length((vec2(xl, yl) - kc) * vec2(0.55, 1.0));
-  float kr = 0.009 + 0.012 * h1, has = step(0.45, h2);
-  float knot = has * (1.0 - smoothstep(kr * 0.8, kr, kd));
-  float kring = has * smoothstep(kr * 2.6, kr, kd) * (1.0 - knot);
-  c = mix(c, uPal[3], knot * 0.9);
-  c *= 1.0 - 0.25 * kring * (0.5 + 0.5 * cos(kd * 900.0));
+  c = mix(c, uPal[2], smoothstep(0.65, 1.0, h2) * 0.7);
+  // Quarter-sawn: fine, tight lines run along the plank.
+  float gx = xl / wl + 0.02 * fbm(vec2(yl * 1.5, xl * 30.0) + id * 4.0);
+  float lines = pow(0.5 + 0.5 * cos(gx * 6.2832 * (9.0 + 6.0 * h4)), 4.0);
+  c *= 1.0 - 0.22 * lines;
+  c *= 0.88 + 0.24 * noise(vec2(xl * 600.0, yl * 4.0) + id * 9.0);
+  // Long dark mineral streaks, typical of teak.
+  c *= 1.0 - 0.3 * smoothstep(0.74, 0.92, noise(vec2(xl * 140.0, yl * 0.9) + id * 3.0));
+  // Bungs: teak plugs over the screws, cross grain, every 450 mm.
+  float by = yl - (floor(yl / 0.45) + 0.5) * 0.45;
+  float bd = length(vec2(xl - wl * 0.5, by));
+  float bung = (1.0 - smoothstep(0.0045 - fw, 0.0055 + fw, bd)) * (king ? 0.0 : 1.0);
+  float bedge = smoothstep(0.0058, 0.0048, bd) * (1.0 - smoothstep(0.0042, 0.005, bd));
+  vec3 bc = mix(uPal[0], uPal[2], hash(id + floor(yl / 0.45))) * (0.9 + 0.2 * noise(vec2(by * 900.0, xl * 60.0)));
+  c = mix(c, bc, bung);
+  c *= 1.0 - 0.35 * bedge * (king ? 0.0 : 1.0);
+  // The kingplank is one wide board, a shade darker.
+  if (king) c *= 0.9;
   // End grain darkens the butt ends.
-  c *= 0.78 + 0.22 * smoothstep(0.0, 0.025, ex);
-  // Anti-slip grooves: twelve ridges along each board.
-  float gr = 0.5 + 0.5 * cos(yl / BW * 6.2832 * 12.0);
-  c *= 0.93 + 0.07 * gr;
+  c *= 0.82 + 0.18 * smoothstep(0.0, 0.02, ey);
   // Burnt lines: someone drew a map on the boards.
   vec2 u = picUv(p);
   float burn = inPic(u) ? smoothstep(0.2, 0.8, picDat(u).b) : 0.0;
   c = mix(c, uPal[5] * (0.8 + 0.4 * noise(p * 300.0)), burn * 0.92);
-  // Screws: two per board on each joist.
-  float jx = q.x - floor(q.x / 0.4 + 0.5) * 0.4;
-  vec2 sl = vec2(jx, ey - 0.026);
-  float scr = 1.0 - smoothstep(0.0038, 0.0048, length(sl));
-  float xr = (1.0 - smoothstep(0.0005, 0.001, min(abs(sl.x - sl.y), abs(sl.x + sl.y)) * 0.7071)) * scr;
-  vec3 steel = uPal[4] * (0.8 + 0.3 * noise(p * 900.0)) * (1.0 - 0.7 * xr);
-  alb = mix(mix(c, steel, scr), vec3(0.01, 0.009, 0.008), gap);
-  hgt = (0.55 + 0.35 * gr + 0.1 * smoothstep(0.0, 0.01, ey)) * (1.0 - gap) * (1.0 - 0.6 * butt) - 0.1 * scr;
-  gloss = mix(0.22, 0.7, scr); por = mix(0.9, 0.1, scr); joint = max(gap, butt); metal = scr * (1.0 - xr);
+  // Caulking: black rubber, faintly grey where it is worn.
+  vec3 rub = vec3(0.011, 0.011, 0.012) * (0.8 + 0.5 * noise(p * 700.0));
+  alb = mix(c, rub, cau);
+  // Soft wood wears down between its hard lines; the caulk stands proud.
+  float rib = 0.5 + 0.5 * cos(gx * 6.2832 * (9.0 + 6.0 * h4));
+  hgt = mix(0.55 + 0.25 * rib + 0.1 * smoothstep(0.0, 0.008, ex) - 0.05 * bedge, 0.62, cau);
+  gloss = mix(0.18, 0.55, cau); por = mix(0.85, 0.05, cau);
+  // The caulk is a joint for grime, half strength: algae roots in it.
+  joint = cau * 0.85; metal = 0.0;
 }
 
 void pool(vec2 p) {
@@ -546,7 +556,7 @@ vec4 grime(vec2 p, vec4 b1) {
     film += 0.7 * lf;
     tint = max(tint, lf);
   } else if (uKind == 1) {
-    // The wood has weathered grey; mildew blooms in dark clusters.
+    // Teak weathers silver-grey; mildew blooms in dark clusters.
     film = 0.95 + 0.4 * big + 0.25 * mid + 0.35 * jt;
     film *= 1.0 - 0.25 * path;
     tint = clamp(smoothstep(0.4, 0.72, fbm(p * 3.2 + uSeed) + 0.12 * noise(p * 30.0)) + 0.6 * jt, 0.0, 1.0);
@@ -557,8 +567,14 @@ vec4 grime(vec2 p, vec4 b1) {
     float sr = 0.12 + 0.2 * hash(vec2(v.z * 17.0, 4.1));
     float sp = (1.0 - smoothstep(sr * 0.7, sr, v.x)) * step(0.5, v.z) * smoothstep(0.42, 0.68, fbm(p * 1.8 - uSeed));
     if (sp > crust) { crust = sp; kind = 0.9; }
-    float lf = leaf(p, 0.6, 0.25, uSeed.y);
-    if (lf > crust) { crust = lf; kind = 0.5; }
+    // Dried spray leaves salt: white rings where drops evaporated.
+    vec3 sv = vor(p * 7.0 - uSeed * 1.7);
+    float rr = 0.18 + 0.22 * hash(vec2(sv.z * 13.0, 2.9));
+    // The rims break up; a faint haze fills each ring.
+    float brk = smoothstep(0.35, 0.65, noise(p * 160.0 + sv.z * 40.0));
+    float ring = smoothstep(0.035, 0.0, abs(sv.x - rr)) * brk * 0.55 + (1.0 - smoothstep(rr * 0.4, rr, sv.x)) * 0.18;
+    float salt = ring * step(0.86, sv.z) * smoothstep(0.5, 0.75, fbm(p * 1.3 + uSeed * 5.0)) * (1.0 - jt);
+    if (salt > crust) { crust = salt; kind = 0.5; }
   } else if (uKind == 2) {
     // Green slime over the tiles; sludge banks up in drifts.
     film = 1.0 + 0.45 * big + 0.3 * mid + 0.3 * jt;
@@ -972,10 +988,10 @@ const SURF = {
   },
   deck: {
     kind: 1, seed: [5.3, 1.9],
-    floor: [[0.64, 0.105, 62], [0.57, 0.115, 52], [0.5, 0.1, 42], [0.32, 0.06, 45], [0.5, 0.012, 250], [0.24, 0.05, 40]],
+    floor: [[0.6, 0.072, 72], [0.52, 0.074, 62], [0.44, 0.064, 54], [0.32, 0.06, 45], [0.5, 0.012, 250], [0.24, 0.05, 40]],
     film: [[0.6, 0.012, 85], [0.4, 0.022, 115]],
-    crust: [[0.45, 0.09, 130], [0.38, 0.06, 65], [0.18, 0.012, 100]],
-    mud: [0.42, 0.035, 75], kr: [1, 2.5, 1],
+    crust: [[0.45, 0.09, 130], [0.84, 0.012, 95], [0.18, 0.012, 100]],
+    mud: [0.42, 0.035, 75], kr: [1, 3.5, 1],
   },
   pool: {
     kind: 2, seed: [8.8, 2.4],
@@ -1068,7 +1084,7 @@ function compass(g, data) {
   letters();
 }
 
-// Deck: a treasure map burnt into the boards.
+// Boat deck: a treasure map burnt into the teak.
 function treasure(g) {
   g.strokeStyle = g.fillStyle = 'rgb(0,0,255)';
   g.lineCap = g.lineJoin = 'round';

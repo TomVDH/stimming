@@ -26,7 +26,7 @@ Bar: v2 (`washer/index.html:108`).
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | `Surface`, segments: Patio (1), Deck (2), Pool (3), Mosaic (4) |
+| Top left (choice) | `Surface`, segments: Patio (1), Boat deck (2), Pool (3), Mosaic (4) |
 | Bottom left (actions) | `Reset` (R): the grime grows back in 2.4 s |
 | Bottom right (slider) | `Fan`, 0 to 1, default 0.6: the fan's width, from a pencil jet to a wide fan |
 | Key strip | hold + drag spray; r reset; 1-4 surface |

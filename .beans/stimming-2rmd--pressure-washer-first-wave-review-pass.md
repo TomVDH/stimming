@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:26Z
-updated_at: 2026-12-13T19:55:58Z
+updated_at: 2026-12-13T20:05:52Z
 parent: stimming-e74b
 ---
 
@@ -21,7 +21,7 @@ Fidelity and PBR
 - [x] Small PBR and colour pass on the moss lines
 
 New content
-- [ ] Boat deck: rework the existing Deck
+- [x] Boat deck: rework the existing Deck
 - [ ] New themes up to 15: tropical boardwalk, 1950s boardwalk, cathedral stained glass, church or crypt floor, fresco, modern street sidewalk, kitchen floor, carpet deep clean, more proposed
 - [ ] 10 rotations per theme
 - [ ] Spray heads: oval, chevron, line, dot and more (Fan stays)
