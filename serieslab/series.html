@@ -344,27 +344,27 @@ function playIn() {
   const gsap = window.gsap;
   if (!gsap || RM.matches) { document.documentElement.classList.remove('sp-hold'); return null; }
   const head = gsap.timeline({ defaults: { duration: 0 } });
-  // The chrome comes in softly with the title, so the page lands as one.
+  // The chrome, the shot and the name land in the same frames, so the page lands as one.
   const chrome = document.querySelectorAll('.pc-head, .pc-foot');
   gsap.set(chrome, { opacity: 0 });
-  head.to(chrome, { opacity: 1, duration: 0.5, ease: 'power2.out' }, 2 * F);
+  head.to(chrome, { opacity: 1, duration: 6 * F, ease: 'power2.out' }, 0);
   const h1 = names.querySelector('h1');
   // Start states apply now, not on the next tick, so nothing shows early.
   gsap.set(shot, { scale: 1.42, background: '#fff' });
   gsap.set(h1, { opacity: 0 });
   // The shot flashes in a white box, then steps down to size.
   head.set(shot, { scale: 1.42, background: '#fff' }, 0)
-    .set(shot, { background: 'none' }, 6 * F)
-    .to(shot, { scale: 1, duration: 8 * F, ease: 'steps(4)' }, 10 * F);
+    .set(shot, { background: 'none' }, 2 * F)
+    .to(shot, { scale: 1, duration: 6 * F, ease: 'steps(3)' }, 2 * F);
   // The name holds back, shows once as a white box, then lands.
   head.set(h1, { opacity: 0 }, 0)
-    .set(h1, { opacity: 1, color: 'var(--bg)', background: '#fff', boxShadow: '0 0 0 0.08em #fff', textShadow: 'none' }, 14 * F)
-    .set(h1, { clearProps: 'color,background,boxShadow,textShadow' }, 20 * F);
-  wipeIn(head, names.querySelector('.sr-nl'), 22 * F);
+    .set(h1, { opacity: 1, color: 'var(--bg)', background: '#fff', boxShadow: '0 0 0 0.08em #fff', textShadow: 'none' }, 1 * F)
+    .set(h1, { clearProps: 'color,background,boxShadow,textShadow' }, 4 * F);
+  wipeIn(head, names.querySelector('.sr-nl'), 6 * F);
   // The switch chips deal in, one frame apart.
   const chips = [...sw.querySelectorAll('svg')];
   gsap.set(chips, { opacity: 0 });
-  chips.forEach((c, i) => head.set(c, { opacity: 1 }, (26 + i) * F));
+  chips.forEach((c, i) => head.set(c, { opacity: 1 }, (8 + i) * F));
 
   const io = new IntersectionObserver(es => {
     for (const e of es) {
@@ -383,9 +383,8 @@ function playIn() {
     sec.querySelectorAll('.note, .elsewhere').forEach(p => p.classList.add('shut'));
     sec.querySelectorAll('.row li').forEach(li => li.classList.add('fade'));
   });
-  // The groups follow the title as it lands, not the icons.
-  // A timer starts the watch, so a sleeping ticker cannot hold it.
-  setTimeout(() => secs.forEach(sec => io.observe(sec)), 1000 * 12 * F);
+  // The groups start with the title, not after the icons.
+  secs.forEach(sec => io.observe(sec));
   // Every start state is set: the page may show now.
   document.documentElement.classList.remove('sp-hold');
 }
@@ -410,10 +409,11 @@ function groupIn(sec) {
     wipeIn(tl, h.querySelector('.note'), 12 * F);
     at = 12;
   }
-  // The tiles come in out of grainy blur, two frames apart.
+  // The tiles come in out of grainy blur, two frames apart, while the rubric unfurls.
+  // CSS delays stagger them, so a busy GSAP ticker cannot hold them back.
   const tiles = [...sec.querySelectorAll('.row li')];
-  tl.call(() => tiles.forEach((li, i) => { li.style.setProperty('--d', `${((i * 2) * F).toFixed(3)}s`); li.classList.add('in'); }), null, at * F);
-  wipeIn(tl, sec.querySelector('.elsewhere'), (at + 12 + tiles.length * 2) * F);
+  tiles.forEach((li, i) => { li.style.setProperty('--d', `${((2 + i * 2) * F).toFixed(3)}s`); li.classList.add('in'); });
+  wipeIn(tl, sec.querySelector('.elsewhere'), (at + tiles.length * 2) * F);
 }
 </script>
 </body>
