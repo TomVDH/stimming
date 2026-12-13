@@ -31,7 +31,7 @@ Bar: v2 (`washer/index.html:108`).
 | Bottom right (slider) | `Width`, 0 to 1, default 0.6: the size of every head, from a narrow jet to a wide one |
 | Key strip | hold + drag spray; h head; r reset; 1-4 surface (1-9 with `?dev`) |
 | Settings | Quality |
-| Dev (`?dev`) | `Exposure`, `Bloom`, `Mist`, `Jet power`, `Drying` (all persist) |
+| Dev (`?dev`) | `Exposure`, `Bloom`, `Mist`, `Jet power`, `Drying` (all persist) ; `?dev&clean` starts every surface with no grime |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -116,6 +116,7 @@ The fresco wall (kind 10) lies face-on: lime plaster (intonaco) with the paintin
 | `uMistK` | float | Mist strength | Dev `Mist`, 1 |
 | `uMoss` | float | 1 shades crust kind 0.1 as moss; 0 keeps it a hard crust (`SURF.moss: false`, the 1950s boardwalk's and the sidewalk's gum) | Per surface, 1 |
 | `uBack` | float | 1 reads the metal slot as transmission and adds back-light through clean glass; 0 keeps metal (`SURF.glass.lit`, the stained glass only) | Per surface, 0 |
+| `uPom` | float | Relief depth in metres: parallax on the baked height, sun shadow from it, and normals from central differences; 0 keeps the old flat relief (`SURF.pom`, the patio only) | Per surface, 0; patio 0.008 |
 
 `COMP_FS`: `uExpo` (Dev `Exposure`, 1), `uBloomK` (Dev `Bloom`, 0.5).
 

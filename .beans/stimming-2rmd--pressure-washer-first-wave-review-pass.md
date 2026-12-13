@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:26Z
-updated_at: 2026-12-13T21:40:43Z
+updated_at: 2026-12-13T23:31:28Z
 parent: stimming-e74b
 ---
 
@@ -36,3 +36,11 @@ Edu and easter eggs
 ## Progress (2026-12-13)
 
 Surfaces built, committed locally, not yet compiled or seen: Kitchen floor, Tropical boardwalk, 1950s boardwalk, Sidewalk, Church floor, Stained glass, Fresco. Surface is a ribbon tray; every surface has 10 rotations. Paused before the last four themes (carpet, garage floor, cobbled street, graffiti wall) for Tom's check. Push waits on Tom.
+
+## Patio rebuild (2026-12-13)
+
+- [x] Reference photos: clay herringbone (bevelled arris, sand joints, flashing, efflorescence)
+- [x] PBR pass: parallax joints, height-map sun shadow, bevel and chip normals, per-brick colour and roughness
+- [ ] Remove the compass rose; Tom picks what replaces it
+- [ ] Patio grime: moss in joints, weeds, foot traffic, drip lines, leaf stains
+- [ ] Tom signs off Patio

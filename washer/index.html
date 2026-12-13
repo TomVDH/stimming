@@ -631,21 +631,45 @@ void patio(vec2 p) {
   else herring(q, lc, sz, id);
   vec2 e2 = min(lc, sz - lc) * BW;
   float e = min(e2.x, e2.y);
-  float jt = 1.0 - smoothstep(JW - fw, JW + fw, e);
-  float bev = smoothstep(JW, JW + 0.011, e);
+  // The joint wall slopes over 4 mm, so the normals do not alias.
+  float jt = 1.0 - smoothstep(JW - max(fw, 0.002), JW + max(fw, 0.002), e);
+  // The arris is a quarter round with a finite slope.
+  float bev = sin(1.5708 * smoothstep(JW - 0.001, JW + 0.008, e));
   float h1 = hash(id + 0.37), h2 = hash(id * 1.31 + 7.7), h3 = hash(id * 0.71 + 3.3);
-  vec3 c = h1 < 0.42 ? uPal[0] : h1 < 0.72 ? uPal[1] : h1 < 0.9 ? uPal[2] : uPal[3];
+  float h4 = hash(id * 2.17 + 1.9), h5 = hash(id * 0.53 + 9.1), h6 = hash(id * 1.77 + 4.4);
+  vec3 c = h1 < 0.42 ? uPal[0] : h1 < 0.78 ? uPal[1] : h1 < 0.9 ? uPal[2] : uPal[3];
   c *= 0.84 + 0.32 * h2;
   // Firing clouds across each brick, then the sand grain.
   c *= 0.8 + 0.4 * fbm(p * 16.0 + id * 1.7);
   c *= 0.86 + 0.28 * noise(p * 520.0);
-  // Brick edges fire darker.
-  c *= 0.8 + 0.2 * smoothstep(0.0, 0.03, e);
-  float pit = smoothstep(0.8, 0.93, noise(p * 240.0 + id * 3.0));
-  vec3 sand = uPal[4] * (0.7 + 0.6 * noise(p * 900.0));
-  alb = mix(c * (1.0 - 0.35 * pit), sand, jt);
-  hgt = mix(0.2 + 0.8 * bev - 0.2 * pit + 0.06 * (h3 - 0.5), 0.12 + 0.1 * noise(p * 600.0), jt);
-  gloss = 0.3; por = mix(0.85, 1.0, jt); joint = jt; metal = 0.0;
+  // Flashing: one end of some bricks fires darker and more purple.
+  vec2 lu = lc / sz;
+  float along = sz.x > sz.y ? lu.x : lu.y;
+  float fl = step(0.6, h4) * smoothstep(0.3, 1.0, (along - 0.5) * 2.0 * (h5 < 0.5 ? -1.0 : 1.0) + 0.3 * (fbm(p * 12.0 + id) - 0.5));
+  c *= mix(vec3(1.0), vec3(0.62, 0.5, 0.55), fl * 0.7);
+  // About 6 percent of bricks are flashed dark all over.
+  c *= mix(vec3(1.0), vec3(0.5, 0.42, 0.45), step(0.94, h6));
+  // Clay specks, dark and light.
+  float sp = noise(p * 1400.0);
+  c *= 1.0 + 0.06 * smoothstep(0.08, 0.03, sp);
+  // Faint white efflorescence on some bricks, strongest near the edges.
+  float haze = step(0.92, hash(id * 3.31 + 5.5)) * smoothstep(0.4, 0.75, fbm(p * 30.0)) * (0.15 + 0.85 * (1.0 - smoothstep(0.0, 0.025, e)));
+  c = mix(c, vec3(0.82, 0.8, 0.77), 0.3 * haze);
+  // Brick edges fire darker, softly.
+  c *= 0.88 + 0.12 * smoothstep(0.0, 0.03, e);
+  float pit = smoothstep(0.86, 0.96, noise(p * 240.0 + id * 3.0));
+  // Chips break the arris into dark notches.
+  float chip = smoothstep(0.7, 0.86, noise(p * 55.0 + id * 5.1)) * (1.0 - smoothstep(JW, JW + 0.02, e));
+  vec3 sand = uPal[4] * (0.8 + 0.4 * noise(p * 900.0));
+  alb = mix(c * (1.0 - 0.15 * pit - 0.3 * chip), sand, jt);
+  // The face tilts and undulates a little on every brick.
+  float face = 0.04 * (fbm(p * 22.0 + id * 2.3) - 0.5) + 0.03 * dot(lu - 0.5, hash2(id) - 0.5);
+  float top = 0.2 + 0.8 * bev - 0.5 * chip * bev - 0.2 * pit + face + 0.06 * (h3 - 0.5);
+  // Joint sand: grainy, with a fill level that drifts joint by joint.
+  float fill = mix(0.08, 0.3, fbm(p * 6.0)) + 0.025 * (noise(p * 600.0) - 0.5);
+  hgt = mix(top, fill, jt);
+  gloss = mix(0.12 + 0.3 * h3, 0.05, jt) * (1.0 - 0.6 * pit) * (1.0 - 0.5 * chip);
+  por = mix(0.85, 1.0, jt); joint = jt; metal = 0.0;
   // A compass rose of cut stone sits in the middle.
   vec2 u = picUv(p);
   if (!inPic(u)) return;
@@ -2588,7 +2612,7 @@ uniform vec2 uRes, uTxS, uTxW;
 uniform vec3 uL, uEye, uSun, uSky0, uSky1;
 uniform vec3 uFilm[2], uCrust[3], uMud;
 uniform vec4 uJ;
-uniform float uJetOn, uTime, uMistK, uMoss, uBack;
+uniform float uJetOn, uTime, uMistK, uMoss, uBack, uPom;
 out vec4 o;
 ${NOISE}
 ${WORLD}
@@ -2619,6 +2643,37 @@ void main() {
   float film = smoothstep(0.03, 0.25, w.r);
   // Flowing water bends the floor seen through it.
   vec2 ruv = uv - vec2(wx, wy) * 0.006 * film;
+  // Depth scale for relief: thick grime fills the joints.
+  float k0 = 1.0, h0 = 1.0;
+  vec2 dL = vec2(0.0);
+  if (uPom > 0.0) {
+    float af0 = 1.0 - exp(-5.0 * texture(uDirt, ruv).r);
+    float c00 = smoothstep(0.05, 0.6, texture(uDirt, ruv).g);
+    k0 = (1.0 - 0.7 * af0) * (1.0 - 0.9 * c00);
+    // Parallax occlusion: march the view ray down into the height map.
+    vec3 Vt = normalize(uEye - vec3(p, 0.0));
+    vec2 dUv = -Vt.xy / max(Vt.z, 0.25) * uPom * k0 / uWorld.zw;
+    vec2 base = ruv;
+    float dPrev = 0.0, hPrev = 1.0, dHit = 1.0, hHit = 0.0;
+    bool found = false;
+    for (int i = 1; i <= 24; i++) {
+      float d = float(i) / 24.0;
+      float hs = textureLod(uB1, base + dUv * d, 0.0).r;
+      if (!found && hs >= 1.0 - d) {
+        // One linear refinement between the last two steps.
+        float a = (1.0 - dPrev) - hPrev, b = (1.0 - d) - hs;
+        float tt = clamp(a / max(a - b, 1e-5), 0.0, 1.0);
+        dHit = mix(dPrev, d, tt);
+        found = true;
+      }
+      if (!found) { dPrev = d; hPrev = hs; }
+    }
+    if (!found) dHit = 1.0;
+    ruv = base + dUv * dHit;
+    p += dUv * dHit * uWorld.zw;
+    h0 = textureLod(uB1, ruv, 0.0).r;
+    dL = uL.xy / max(uL.z, 0.15) * uPom * k0 / uWorld.zw;
+  }
   vec4 t0 = texture(uB0, ruv), t1 = texture(uB1, ruv), dt = texture(uDirt, ruv);
   float h1x = texture(uB1, ruv + vec2(uTxS.x, 0.0)).r, h1y = texture(uB1, ruv + vec2(0.0, uTxS.y)).r;
   vec4 dX = texture(uDirt, ruv + vec2(uTxS.x, 0.0)), dY = texture(uDirt, ruv + vec2(0.0, uTxS.y));
@@ -2628,13 +2683,24 @@ void main() {
   float tm = uTxS.x * uWorld.z;
   float af = 1.0 - exp(-5.0 * dt.r);
   float c0 = smoothstep(0.05, 0.6, dt.g), cX = smoothstep(0.05, 0.6, dX.g), cY = smoothstep(0.05, 0.6, dY.g);
-  float relief = 0.004 * (1.0 - 0.7 * af) * (1.0 - 0.9 * c0);
+  float relief = (uPom > 0.0 ? uPom : 0.004) * (1.0 - 0.7 * af) * (1.0 - 0.9 * c0);
   // Moss is a soft mat: its edge slopes gently, so it lights no hard rim.
   // A surface with no moss keeps kind 0.1 as a hard crust.
   float soft = uMoss > 0.5 ? 0.001 : 0.003;
   float H0 = t1.r * relief + c0 * (dt.a < 0.3 ? soft : 0.003);
   float HX = h1x * relief + cX * (dX.a < 0.3 ? soft : 0.003), HY = h1y * relief + cY * (dY.a < 0.3 ? soft : 0.003);
   vec3 N = normalize(vec3(-(HX - H0) / tm, -(HY - H0) / tm, 1.0));
+  // With relief on, central differences give the normal.
+  // One-sided steps alias into dots along a joint wall.
+  // The step is 1.5 texels: a thin wall then reads smooth, not checkered.
+  if (uPom > 0.0) {
+    vec2 ox = vec2(1.5 * uTxS.x, 0.0), oy = vec2(0.0, 1.5 * uTxS.y);
+    float dhx = texture(uB1, ruv + ox).r - texture(uB1, ruv - ox).r;
+    float dhy = texture(uB1, ruv + oy).r - texture(uB1, ruv - oy).r;
+    // The crust keeps its own one-sided slope.
+    float cgx = HX - h1x * relief - (H0 - t1.r * relief), cgy = HY - h1y * relief - (H0 - t1.r * relief);
+    N = normalize(vec3(-(dhx * relief / 3.0 + cgx) / tm, -(dhy * relief / 3.0 + cgy) / tm, 1.0));
+  }
   vec2 fz = vec2(noise(p * 150.0), noise(p * 150.0 + 3.7)) - 0.5;
   N = normalize(N + vec3(fz * 0.4 * c0, 0.0));
 
@@ -2681,12 +2747,24 @@ void main() {
   vec2 rp = vec2(noise(p * 70.0 + vec2(0.0, uTime * 0.9)), noise(p * 70.0 + vec2(5.2, 1.3 + uTime * 0.9))) - 0.5;
   vec3 Nw = normalize(vec3(-vec2(wx, wy) * 0.9 + rp * 0.35, 1.0));
   vec3 Ns = normalize(mix(N, Nw, film));
-  float ao = mix(1.0, mix(0.55, 1.0, t1.r), (1.0 - 0.7 * af) * (1.0 - 0.9 * c0));
+  float ao = mix(1.0, mix(uPom > 0.0 ? 0.45 : 0.55, 1.0, t1.r), (1.0 - 0.7 * af) * (1.0 - 0.9 * c0));
+  // Height-map sun shadow: march from the surface toward the sun.
+  float sh = 1.0;
+  if (uPom > 0.0) {
+    for (int i = 1; i <= 14; i++) {
+      float t = float(i) / 14.0;
+      float hs = textureLod(uB1, ruv + dL * (1.0 - h0) * t, 1.0).r;
+      float rayH = h0 + (1.0 - h0) * t;
+      sh = min(sh, 1.0 - clamp((hs - rayH - 0.02) * 3.0, 0.0, 1.0));
+    }
+    // Water fills the joints, so it clears the shadow.
+    sh = mix(sh, 1.0, film);
+  }
   // Moss sits low in the joints: the mat shades its own base.
   ao *= 1.0 - moss * (0.35 * (1.0 - tip) + 0.3 * (1.0 - t1.r));
   // Light scatters through the fronds, so the lit side wraps round.
   float ndl = mix(max(dot(N, L), 0.0), clamp((dot(N, L) + 0.35) / 1.35, 0.0, 1.0), moss);
-  vec3 diff = alb * (uSun * ndl * (0.75 + 0.25 * ao) + uSky1 * 0.55 * ao * (0.5 + 0.5 * N.z)) * (1.0 - 0.85 * metal) * (1.0 - 0.7 * tb);
+  vec3 diff = alb * (uSun * ndl * sh * (0.75 + 0.25 * ao) + uSky1 * 0.55 * ao * (0.5 + 0.5 * N.z)) * (1.0 - 0.85 * metal) * (1.0 - 0.7 * tb);
   // Fine hairs catch a soft sheen at a low view angle.
   diff += moss * tip * uSun * alb * 0.35 * pow(1.0 - max(dot(N, V), 0.0), 3.0) * max(dot(N, L), 0.0);
   float rough = mix(0.9, mix(0.8, 0.12, gloss), bare);
@@ -2695,7 +2773,7 @@ void main() {
   vec3 H = normalize(L + V);
   vec3 F0 = mix(vec3(mix(0.04, 0.05, film)), alb * 1.4 + 0.1, metal * (1.0 - film));
   vec3 F = F0 + (1.0 - F0) * pow(1.0 - max(dot(V, H), 0.0), 5.0);
-  vec3 spec = uSun * ggx(Ns, H, rough) * F * 0.25 * step(0.0, dot(Ns, L)) * mix(0.2, 1.0, max(wet, metal));
+  vec3 spec = uSun * ggx(Ns, H, rough) * F * 0.25 * step(0.0, dot(Ns, L)) * mix(0.2, 1.0, max(wet, metal)) * sh;
   vec3 R = reflect(-V, Ns);
   vec3 Fr = F0 + (1.0 - F0) * pow(1.0 - max(dot(Ns, V), 0.0), 5.0);
   float shine = max(film, wet * 0.55 * (1.0 - rough)) + metal * 0.6;
@@ -2835,8 +2913,8 @@ const bloom = bloomChain(gl);
 // Colours are OKLCH; linFit turns them into linear light for the shaders.
 const SURF = {
   patio: {
-    kind: 0, seed: [3.1, 7.7],
-    floor: [[0.6, 0.13, 40], [0.5, 0.12, 31], [0.67, 0.115, 54], [0.4, 0.06, 36], [0.76, 0.04, 84], [0, 0, 0]],
+    kind: 0, seed: [3.1, 7.7], pom: 0.008,
+    floor: [[0.6, 0.085, 40], [0.5, 0.078, 31], [0.67, 0.075, 60], [0.4, 0.04, 36], [0.64, 0.03, 80], [0, 0, 0]],
     film: [[0.29, 0.035, 130], [0.32, 0.03, 76]],
     crust: [[0.42, 0.09, 128], [0.48, 0.04, 112], [0.2, 0.025, 130]],
     mud: [0.34, 0.06, 65], kr: [1, 0.8, 1],
@@ -3985,6 +4063,8 @@ function growDirt(mode, oldTex = null, oldWorld = null, g = 1) {
   gl.uniform1i(dirtP.u('uOld'), 1);
   tri();
   dirt.flip();
+  // Dev aid: ?dev&clean keeps the floor free of grime.
+  if (DEV && new URLSearchParams(location.search).has('clean')) dirt.clear();
 }
 function frameTarget() {
   if (hdr && hdr.w === canvas.width && hdr.h === canvas.height) return;
@@ -4297,6 +4377,7 @@ function render() {
   gl.uniform3fv(shadeP.u('uCrust'), s.crustLin);
   gl.uniform3fv(shadeP.u('uMud'), s.mudLin);
   gl.uniform1f(shadeP.u('uMoss'), s.moss === false ? 0 : 1);
+  gl.uniform1f(shadeP.u('uPom'), s.pom || 0);
   gl.uniform1f(shadeP.u('uBack'), s.lit ? 1 : 0);
   gl.uniform4f(shadeP.u('uJ'), ...(jet.J1 || NOJET));
   gl.uniform1f(shadeP.u('uJetOn'), jet.J1 ? jet.level : 0);
