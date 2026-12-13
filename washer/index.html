@@ -3974,19 +3974,27 @@ const DOG = new Image();
 DOG.src = './fresco-dog.png';
 const dogReady = DOG.decode().catch(() => {});
 function dogPic(g) {
-  g.fillStyle = INK.frPlaster;
-  g.fillRect(50, 50, 900, 900);
-  g.strokeStyle = INK.frRed;
-  g.lineWidth = 26;
-  g.strokeRect(80, 80, 840, 840);
+  // Black ground with cream bands, like the Cave canem doorstep.
+  const X0 = 60, Y0 = 60, X1 = 940, Y1 = 940;
+  g.fillStyle = INK.black; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+  g.strokeStyle = INK.cream;
+  g.lineWidth = 12; g.strokeRect(X0 + 30, Y0 + 30, X1 - X0 - 60, Y1 - Y0 - 60);
+  g.lineWidth = 4; g.strokeRect(X0 + 56, Y0 + 56, X1 - X0 - 112, Y1 - Y0 - 112);
   if (DOG.naturalWidth) {
-    const w = 700, h = w * DOG.naturalHeight / DOG.naturalWidth;
-    g.drawImage(DOG, 500 - w / 2, 430 - h / 2, w, h);
+    // The line drawing takes the cream ink.
+    const w = 640, h = Math.round(w * DOG.naturalHeight / DOG.naturalWidth);
+    const t = document.createElement('canvas');
+    t.width = w; t.height = h;
+    const tg = t.getContext('2d');
+    tg.drawImage(DOG, 0, 0, w, h);
+    tg.globalCompositeOperation = 'source-in';
+    tg.fillStyle = INK.cream; tg.fillRect(0, 0, w, h);
+    g.drawImage(t, 500 - w / 2, 440 - h / 2);
   }
-  g.fillStyle = INK.frEarth;
-  g.font = '600 62px Georgia, serif';
+  g.fillStyle = INK.cream;
+  g.font = '600 58px Georgia, serif';
   g.textAlign = 'center';
-  g.fillText('CANIS CANEM EDIT', 500, 830);
+  g.fillText('CANIS CANEM EDIT', 500, 810);
 }
 function drawPicture(k) {
   const cv = document.createElement('canvas');
