@@ -109,8 +109,6 @@ main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 96px; }
 // The mock borrows the menu's own tiles and icons, as serieslab/index.html does.
 const html = await fetch('../index.html').then(r => r.text());
 const doc = new DOMParser().parseFromString(html, 'text/html');
-const { icons } = await import('../shared/menu/icons/all.js');
-for (const [id, m] of Object.entries(icons)) { const s = doc.getElementById(id)?.querySelector('.obj svg'); if (s && m.markup) s.innerHTML = m.markup; }
 const [toys, series] = await Promise.all(['../toys.json', '../series.json'].map(u => fetch(u).then(r => r.json())));
 const defs = doc.querySelector('svg.defs');
 if (defs) document.body.prepend(document.importNode(defs, true));
@@ -140,13 +138,11 @@ const tile = id => {
   const a = doc.querySelector(`a.toy#${CSS.escape(id)}`);
   if (!a) return null;
   const li = document.createElement('li');
+  li.dataset.id = id;
   const c = document.importNode(a, true);
   c.removeAttribute('id');
   c.href = '../' + a.getAttribute('href');
   li.append(c);
-  // Some icons draw only at run time; those tiles show the menu still.
-  const svg = c.querySelector('.obj svg');
-  if (svg && !svg.childElementCount) svg.replaceWith(Object.assign(document.createElement('img'), { className: 'still', src: `../shared/stills/${id}.webp`, alt: '' }));
   const obj = c.querySelector('.obj');
   if (obj) {
     const ic = Object.assign(document.createElement('span'), { className: 'ic' });
@@ -196,6 +192,28 @@ for (const r of RUBRICS) {
     v.append(p);
   }
 }
+
+// Every tile draws the menu's live icon through the shared mountIcon().
+// The annex mounts its icon the same way (shared/annex.js).
+// A failed icon falls back to the toy's menu still.
+const { mountIcon } = await import('../shared/menu/icons/mount.js');
+await Promise.all([...v.querySelectorAll('.row .toy')].map(async a => {
+  const id = a.closest('li').dataset.id;
+  const old = a.querySelector('.obj svg');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  old?.replaceWith(svg);
+  try {
+    const icon = await mountIcon(svg, id);
+    if (RM.matches) return;
+    a.addEventListener('pointerenter', e => { window.gsap?.ticker.wake(); icon.enter(icon.local(e)); });
+    a.addEventListener('pointermove', e => icon.move(icon.local(e)));
+    a.addEventListener('pointerleave', () => icon.leave());
+    a.addEventListener('focusin', () => icon.enter(null));
+    a.addEventListener('focusout', () => icon.leave());
+  } catch {
+    svg.replaceWith(Object.assign(document.createElement('img'), { className: 'still', src: `../shared/stills/${id}.webp`, alt: '' }));
+  }
+}));
 
 playIn();
 

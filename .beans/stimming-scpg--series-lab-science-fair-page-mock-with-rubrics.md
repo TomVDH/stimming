@@ -4,7 +4,7 @@ title: 'Series lab: Fields (once Science fair) page mock with rubrics'
 status: in-progress
 type: task
 created_at: 2026-12-13T06:40:00Z
-updated_at: 2026-12-13T07:20:00Z
+updated_at: 2026-12-13T07:45:00Z
 ---
 
 Tom, 2026-12-13: "I like the science lab subdivisions you had earlier -- can we get a series page".
