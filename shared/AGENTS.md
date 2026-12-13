@@ -15,6 +15,7 @@ Code every toy uses. A change here reaches every page.
 | File | Rule |
 |---|---|
 | `stim.js`, `stim.css` | The shell. Types and API documentation live in `stim.ts`; `stim.js` is generated. |
+| `cursors.css` | The Signal Stim cursor set: one `--cur-*` token per cursor (Tom, 2026-12-13). `tools/cursors.mjs` writes it; do not edit it by hand. `stim.css` imports it and sets the defaults by role. See `DESIGN.md`, Cursors. |
 | `gl.js` | Raw WebGL2 kit. It never imports three.js. Bismuth is the reference. |
 | `environment.js` | Environment runner: a toy gives `vec3 envScene(vec2 uv)`. Start a new Environment toy here. |
 | `smoke.js` | Fire's smoke light in GLSL: Beer, the scatter lobe, powder, the ambient floor, the phase. Each toy keeps its shadow taps. Whiteout is the reference; no `fxlab/` card. |
