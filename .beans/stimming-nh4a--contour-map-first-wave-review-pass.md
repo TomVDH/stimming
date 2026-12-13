@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:27:28Z
-updated_at: 2026-12-13T21:15:05Z
+updated_at: 2026-12-13T21:37:11Z
 parent: stimming-e74b
 ---
 
@@ -19,7 +19,7 @@ Exists already: Brush slider (cursor size), Raise/Dig/Smooth, sea flood, lakes, 
 - [x] Colourings: Elevation, Bathymetric, Slope, Geology (Settings choice, M key), legend
 - [x] Zoom: wheel and pinch, 0.6x to 6x about the cursor; pan by middle-drag, Space-drag, two fingers; 0 resets
 - [x] Tools tray with a Forbidden group: Lava, Meteor, Drain the oceans
-- [ ] New: Continent seed
+- [x] New: a tray of land kinds: Coast, Continent, Archipelago, Open sea
 - [ ] Globe: zoom out past 0.6x eases into a globe
 - [ ] Edu: map-reading cards (catalog kit)
 - [ ] Strangereal egg: rare default, own outline, credit in help and CREDITS.md (Tom confirms before ship)

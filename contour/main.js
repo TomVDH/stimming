@@ -6,7 +6,7 @@ import { initPage, whenVisible, pageReady, stage as markStage, reduced, onReduce
 import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
-import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX } from './terrain.js';
+import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX, KINDS } from './terrain.js';
 import { makeLabels, FONT_PX } from './labels.js';
 import { makeRenderer, MAX_LABELS, SLOPE_COLS, GEO_COLS, bathyAt } from './render.js';
 import { makeSound } from './sound.js';
@@ -39,6 +39,9 @@ let tool = TOOLS.includes(store.get('tool')) ? store.get('tool') : 'raise';
 // The map colouring: Elevation, Bathymetric, Slope or Geology.
 const MAPS = ['elev', 'bathy', 'slope', 'geo'];
 let mapMode = MAPS.includes(store.get('map')) ? store.get('map') : 'elev';
+// The kind of land that New makes; ?land= wins over the saved pick.
+const urlLand = new URLSearchParams(location.search).get('land');
+let landKind = KINDS.includes(urlLand) ? urlLand : KINDS.includes(store.get('land')) ? store.get('land') : 'coast';
 const savedBrush = Number(store.get('brush'));
 let brushV = store.get('brush') != null && Number.isFinite(savedBrush) ? clamp(savedBrush, 0, 1) : 0.45;
 // The brush's sigma in cells: a narrow knoll to a broad massif.
@@ -93,7 +96,21 @@ const ui = initPage({ id: ID, bar: {
     onPick: v => { tool = v; store.set('tool', v); drawInk(); },
   },
   actions: [
-    { verb: 'new', key: 'N', onPress: () => newLand() },
+    {
+      verb: 'new', key: 'N',
+      // N makes a land of the current kind; a click on the button opens the tray.
+      onPress: () => newLand(),
+      tray: {
+        title: 'New land', hint: 'Pick a kind; N makes another of the same kind', ribbon: true, get: () => landKind,
+        options: [
+          { value: 'coast', label: 'Coast', preview: ico('<path d="M4 8 Q12 6 16 13 T28 14"/><path d="M4 16 Q12 14 16 21 T28 22"/><path d="M4 24 Q12 22 16 28 T28 29"/>') },
+          { value: 'continent', label: 'Continent', preview: ico('<path d="M9 9 L16 5 L23 9 L27 16 L22 20 L24 27 L15 24 L8 27 L5 18 Z"/><path d="M11 17 L16 12 L21 17"/>') },
+          { value: 'archipelago', label: 'Archipelago', preview: ico('<circle cx="8" cy="22" r="3"/><circle cx="14" cy="14" r="4"/><circle cx="23" cy="19" r="3"/><circle cx="26" cy="9" r="2"/>') },
+          { value: 'blank', label: 'Open sea', preview: ico('<path d="M4 11 Q8 8 12 11 T20 11 T28 11"/><path d="M4 18 Q8 15 12 18 T20 18 T28 18"/><path d="M4 25 Q8 22 12 25 T20 25 T28 25"/>') },
+        ],
+        onPick: v => { if (!KINDS.includes(v)) return; landKind = v; store.set('land', v); newLand(v); },
+      },
+    },
     { verb: 'drain', label: 'Drain', key: 'O', onPress: () => toggleDrain() },
   ],
   slider: { label: 'Brush', min: 0, max: 1, step: 0.01, value: brushV, onInput: v => { brushV = v; store.set('brush', v); showSize(); } },
@@ -638,13 +655,13 @@ function stepSea(dt) {
 }
 
 /* ---------- a new land ---------- */
-function newLand() {
+function newLand(kind = landKind) {
   if (!R) return;
   // A new land starts at sea level zero, with no impact in flight.
   seaMove = null; drained = false; strikes = []; V.clear();
   T.setSea(0, false);
   const from = T.h.slice();
-  T.generate();
+  T.generate(undefined, kind);
   const to = T.h.slice();
   labels.fadeAll();
   snd.newLand();
@@ -932,13 +949,14 @@ if (qa) globalThis.__ct = {
     layout(); peaks.update(0, labelView(), true, true, true); labels.clear(); labels.scan(labelView()); draw(); drawInk();
   },
   get busy() { return !!raf; }, get frame() { return frameNo; }, newLand, toCss, toCell,
-  seed: k => { T.generate(k); labels.clear(); W.clear(); W.apply(fillLakes(T.h, N), true); R?.upHeights(T.h, T.takeDirtyH()); R?.upWet(T.wet, T.takeDirtyW()); R?.upLakes(W.lv, W.fm, W.take()); peaks.update(0, labelView(), true, true, true); labels.scan(labelView()); draw(); drawInk(); },
+  seed: (k, kind) => { T.generate(k, kind); labels.clear(); W.clear(); W.apply(fillLakes(T.h, N), true); R?.upHeights(T.h, T.takeDirtyH()); R?.upWet(T.wet, T.takeDirtyW()); R?.upLakes(W.lv, W.fm, W.take()); peaks.update(0, labelView(), true, true, true); labels.scan(labelView()); draw(); drawInk(); },
 };
 
 markStage('build');
 try {
   const seed = Number(new URLSearchParams(location.search).get('seed')) || 77;
-  T.generate(seed);
+  // The first land is a coast unless the URL names another kind.
+  T.generate(seed, KINDS.includes(urlLand) ? urlLand : 'coast');
   T.takeDirtyH(); T.takeDirtyW();
   // The first land shows its lakes full and its rivers run.
   W.apply(fillLakes(T.h, N), true);

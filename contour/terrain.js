@@ -9,6 +9,8 @@ export const CELL = 40;
 export const H_MIN = -420, H_MAX = 1900;
 // Contour interval and index interval in metres.
 export const STEP = 20, INDEX = 100;
+// The kinds of land that New can make.
+export const KINDS = ['coast', 'continent', 'archipelago', 'blank'];
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -61,10 +63,104 @@ export function makeTerrain() {
   };
   const take = d => { const r = d[2] < d[0] ? null : d.slice(); d[0] = d[1] = N; d[2] = d[3] = -1; return r; };
 
+  /* ---------- land kinds ---------- */
+  // Fills h and rock for the continent, archipelago and blank kinds.
+  function fillKind(kind, rand, g) {
+    const { n1, n2, n4, fbm, ridged } = g;
+    const TAU = Math.PI * 2;
+    // The island chain: centres, radii, stretch, height and shelf width.
+    let isl = [];
+    let cont = null;
+    if (kind === 'continent') {
+      const r0 = 0.55 + rand() * 0.15;
+      // One or two peninsulas stretch the outline along an angle.
+      const caps = Array.from({ length: 1 + Math.floor(rand() * 2) }, () => ({ a: rand() * TAU - Math.PI, w: 0.22 + rand() * 0.15, k: 0.28 + rand() * 0.22 }));
+      // One or two mountain spines run through the centre.
+      const spines = Array.from({ length: 1 + Math.floor(rand() * 2) }, (_, i) => ({ a: rand() * Math.PI, o: i ? (rand() - 0.5) * 0.7 : (rand() - 0.5) * 0.2, w: 0.13 + rand() * 0.06, p: 0.8 + rand() * 0.4 }));
+      cont = { r0, caps, spines };
+    } else if (kind === 'archipelago') {
+      const K = 5 + Math.floor(rand() * 5);
+      const a0 = rand() * TAU, dx = Math.cos(a0), dy = Math.sin(a0);
+      const len = 1.25 + rand() * 0.3, bow = (rand() - 0.5) * 0.9;
+      const ox = (rand() - 0.5) * 0.2, oy = (rand() - 0.5) * 0.2;
+      for (let k = 0; k < K; k++) {
+        const t = (k + 0.5 + (rand() - 0.5) * 0.5) / K, q = (t - 0.5) * len, arc = bow * (1 - (2 * t - 1) ** 2);
+        const jit = (rand() - 0.5) * 0.12;
+        isl.push({
+          x: ox + dx * q - dy * (arc + jit), y: oy + dy * q + dx * (arc + jit),
+          r: 0.07 + 0.17 * rand() ** 1.6, st: 1 + rand() * 0.6, sa: rand() * Math.PI,
+          hi: 60 + rand() * 180, sm: 1.9 + rand() * 1.6,
+        });
+      }
+      // The three largest islands carry a peak.
+      [...isl].sort((a, b) => b.r - a.r).slice(0, 3).forEach(o => { o.hi = 500 + rand() * 600; o.pk = true; });
+    }
+    for (let j = 0; j < N; j++) {
+      for (let i = 0; i < N; i++) {
+        const u = i / N * 2 - 1, v = j / N * 2 - 1, c = j * N + i;
+        rock[c] = 0.62 + 0.8 * (0.5 + fbm(n4, u * 7 + 11, v * 7 - 4, 4, 2.1, 0.55));
+        let m;
+        if (kind === 'blank') {
+          // An even sea floor with a soft swell and a few deep troughs.
+          const sw = clamp(fbm(n4, u * 3 + 2, v * 3 - 1, 4) * 2.4, -1, 1);
+          const tr = smooth(0.1, 0.32, -fbm(n2, u * 1.4 + 5, v * 1.4 + 9, 3));
+          m = -180 + 40 * sw - 140 * tr;
+        } else if (kind === 'continent') {
+          const wx = fbm(n1, u * 1.6 + 3.1, v * 1.6 + 1.7, 4) * 0.5;
+          const wy = fbm(n1, u * 1.6 - 5.2, v * 1.6 + 8.3, 4) * 0.5;
+          const px = u + wx * 0.6, py = v + wy * 0.6, r = Math.hypot(px, py), th = Math.atan2(py, px);
+          // The radius grows toward each peninsula.
+          let R = cont.r0;
+          for (const k of cont.caps) { let d = Math.abs(th - k.a) % TAU; if (d > Math.PI) d = TAU - d; R += k.k * Math.exp(-((d / k.w) ** 2)); }
+          const shape = R - r + fbm(n2, u * 2.4 + wx, v * 2.4 + wy, 5) * 0.3;
+          if (shape > 0) {
+            const inland = smooth(0, 0.45, shape);
+            // A band mask around each spine line lifts the ranges.
+            let band = 0;
+            for (const sp of cont.spines) {
+              const perp = -(px + wx * 0.4) * Math.sin(sp.a) + (py + wy * 0.4) * Math.cos(sp.a) - sp.o;
+              band = Math.max(band, Math.exp(-((perp / sp.w) ** 2)) * sp.p);
+            }
+            const mount = ridged(u * 1.9 + wx * 0.8, v * 1.9 + wy * 0.8) * inland * Math.min(1, band);
+            m = 30 + 260 * Math.pow(Math.min(1, shape), 1.3) + 140 * smooth(0, 0.5, shape) * (0.5 + fbm(n4, u * 5, v * 5, 4)) +
+              1250 * Math.pow(mount, 1.5) + 50 * fbm(n4, u * 9, v * 9, 3) * inland;
+            m *= smooth(0, 0.03, shape);
+          } else {
+            // The shelf falls gently, then the slope drops away from the coast.
+            const sd = -shape;
+            m = -60 * Math.min(1, sd / 0.12) - 360 * smooth(0.1, 0.5, sd) + 15 * fbm(n4, u * 6, v * 6, 3);
+          }
+        } else {
+          const wx = fbm(n1, u * 1.8 + 3.1, v * 1.8 + 1.7, 4) * 0.35;
+          const wy = fbm(n1, u * 1.8 - 5.2, v * 1.8 + 8.3, 4) * 0.35;
+          const px = u + wx, py = v + wy, nz = fbm(n2, u * 3 + wx, v * 3 + wy, 5) * 0.3;
+          let best = -9, xmin = 99, hi = 0, pk = false;
+          for (const o of isl) {
+            const dx = px - o.x, dy = py - o.y, ca = Math.cos(o.sa), sa = Math.sin(o.sa);
+            const d = Math.hypot((dx * ca + dy * sa) / o.st, -dx * sa + dy * ca) / o.r;
+            const sh = 1 - d + nz;
+            if (sh > best) { best = sh; hi = o.hi; pk = !!o.pk; }
+            xmin = Math.min(xmin, (d - 1) / (o.sm - 1));
+          }
+          if (best > 0) {
+            const mt = pk ? 0.7 + 0.6 * ridged(u * 2.4 + wx, v * 2.4 + wy) : 1;
+            m = hi * mt * Math.pow(Math.min(1, best), 1.25) + 25 * fbm(n4, u * 9, v * 9, 3) * smooth(0, 0.3, best);
+            m *= smooth(0, 0.03, best);
+          } else {
+            m = -60 * Math.min(1, Math.max(0, xmin)) - 340 * smooth(1, 3.4, xmin) + 15 * fbm(n4, u * 6, v * 6, 3);
+          }
+        }
+        h[c] = clamp(m, H_MIN, H_MAX);
+      }
+    }
+  }
+
   /* ---------- a new land ---------- */
   // A coast runs across the sheet; hills rise to one side, the sea lies on the other.
-  function generate(s = (Math.random() * 1e9) | 0) {
+  // Other kinds: a continent, an island chain, or open sea.
+  function generate(s = (Math.random() * 1e9) | 0, kind = 'coast') {
     seed = s;
+    if (!KINDS.includes(kind)) kind = 'coast';
     const rand = mulberry(s);
     const n1 = makeNoise(rand), n2 = makeNoise(rand), n3 = makeNoise(rand), n4 = makeNoise(rand);
     const fbm = (nz, x, y, oct, lac = 2, gain = 0.5) => {
@@ -82,30 +178,33 @@ export function makeTerrain() {
       }
       return sum;
     };
-    // The coast's direction and the land's side change with each seed.
-    const ang = rand() * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang);
-    const off = 0.08 + rand() * 0.12;
-    for (let j = 0; j < N; j++) {
-      for (let i = 0; i < N; i++) {
-        const u = i / N * 2 - 1, v = j / N * 2 - 1;
-        // A warp bends the coast into bays and capes.
-        const wx = fbm(n1, u * 1.6 + 3.1, v * 1.6 + 1.7, 4) * 0.55;
-        const wy = fbm(n1, u * 1.6 - 5.2, v * 1.6 + 8.3, 4) * 0.55;
-        const a = (u + wx) * ca + (v + wy) * sa;
-        // shape > 0 is land; it rises inland.
-        let shape = off - a * 0.62 + fbm(n2, u * 2.4 + wx, v * 2.4 + wy, 5) * 0.42;
-        const inland = smooth(0.0, 0.7, shape);
-        const mount = ridged(u * 1.9 + wx * 0.8, v * 1.9 + wy * 0.8) * inland;
-        let m;
-        if (shape > 0) {
-          // Lowlands stay flat; hills and ridges rise inland.
-          m = 520 * Math.pow(shape, 1.45) + 900 * mount * mount + 60 * fbm(n4, u * 9, v * 9, 3) * inland;
-        } else {
-          // The sea floor falls gently, then steeply past the shelf.
-          m = -60 * Math.min(1, -shape * 6) - 380 * Math.pow(Math.max(0, -shape - 0.08), 1.2) + 20 * fbm(n4, u * 6, v * 6, 3);
+    if (kind !== 'coast') fillKind(kind, rand, { n1, n2, n4, fbm, ridged });
+    else {
+      // The coast's direction and the land's side change with each seed.
+      const ang = rand() * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang);
+      const off = 0.08 + rand() * 0.12;
+      for (let j = 0; j < N; j++) {
+        for (let i = 0; i < N; i++) {
+          const u = i / N * 2 - 1, v = j / N * 2 - 1;
+          // A warp bends the coast into bays and capes.
+          const wx = fbm(n1, u * 1.6 + 3.1, v * 1.6 + 1.7, 4) * 0.55;
+          const wy = fbm(n1, u * 1.6 - 5.2, v * 1.6 + 8.3, 4) * 0.55;
+          const a = (u + wx) * ca + (v + wy) * sa;
+          // shape > 0 is land; it rises inland.
+          let shape = off - a * 0.62 + fbm(n2, u * 2.4 + wx, v * 2.4 + wy, 5) * 0.42;
+          const inland = smooth(0.0, 0.7, shape);
+          const mount = ridged(u * 1.9 + wx * 0.8, v * 1.9 + wy * 0.8) * inland;
+          let m;
+          if (shape > 0) {
+            // Lowlands stay flat; hills and ridges rise inland.
+            m = 520 * Math.pow(shape, 1.45) + 900 * mount * mount + 60 * fbm(n4, u * 9, v * 9, 3) * inland;
+          } else {
+            // The sea floor falls gently, then steeply past the shelf.
+            m = -60 * Math.min(1, -shape * 6) - 380 * Math.pow(Math.max(0, -shape - 0.08), 1.2) + 20 * fbm(n4, u * 6, v * 6, 3);
+          }
+          h[j * N + i] = clamp(m, H_MIN, H_MAX);
+          rock[j * N + i] = 0.62 + 0.8 * (0.5 + fbm(n4, u * 7 + 11, v * 7 - 4, 4, 2.1, 0.55));
         }
-        h[j * N + i] = clamp(m, H_MIN, H_MAX);
-        rock[j * N + i] = 0.62 + 0.8 * (0.5 + fbm(n4, u * 7 + 11, v * 7 - 4, 4, 2.1, 0.55));
       }
     }
     // Noise leaves pits everywhere; a real land drains, bar its large basins.

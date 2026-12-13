@@ -43,7 +43,8 @@ Tom, 2026-11-23: "lets promote this to main", with more interactivity and a bett
   - Rim: 0.25 of the depth high, falling off over 0.6 r outside; three lobes of 6 to 10 per turn bend the rim out of a circle. The seed differs per impact.
   - Ejecta: 7 to 11 thin rays out to 2.5 r, 4 m high, fading outward.
   - The crater grows over 0.5 s (ease out); one thin brown shock ring spreads to 3 r over 0.6 s. Then a fill is asked for, so the crater may become a lake.
-- New: a seeded land morphs in from the old one over 1.5 s; its lakes fill as it settles. The first land is seed 77.
+- New: a seeded land morphs in from the old one over 1.5 s; its lakes fill as it settles. The first land is seed 77, a coast (`?land=continent` and `?seed=` change it).
+- Land kinds (`generate(seed, kind)`): Coast is a shore across the sheet with hills on one side. Continent is one landmass with warped bays and capes, one or two mountain ranges (to about 1,800 m), a shelf to -60 m, then a drop to -420 m at the edges. Archipelago is a chain of 5 to 9 islands on a warped arc, the three largest with peaks, some linked by a shallow shelf. Open sea has no land: a floor near -180 m with a soft swell and a few troughs, for building your own.
 
 ## Direction
 
@@ -77,7 +78,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 | Slot | Holds |
 |---|---|
 | Choice | A tray of tools in two groups. Shape: Raise (R), Dig (D), Smooth (S). Forbidden: Meteor (X), Lava (L) |
-| Action | New (N); Drain (O): empties the oceans, a second press fills them |
+| Action | New (N): makes a land of the current kind; the button opens a tray to pick Coast, Continent, Archipelago or Open sea, and a pick makes that land at once (the kind is saved). Drain (O): empties the oceans, a second press fills them |
 | Settings | Map: Elevation, Bathymetric, Slope, Geology (a stepper). M steps it. The pick persists |
 | Slider | Brush: the hill's width. `[` and `]` step it by a tenth; the ring shows its reach in km for a moment |
 | Stage | Hold: raise a hill. Drag: a ridge. Right button or Alt: dig. With Meteor, a tap drops one; the ring shows the crater. With Lava, a hold pours from a vent. |
