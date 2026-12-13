@@ -166,7 +166,7 @@ export const SETUP = {
   // The opening glides in from far out for 6.5 s; the card, rail and clock stay off the still.
   // The ring road is the subject; the strip under it stays out of the circle.
   traffic: { crop: 0.62, at: [0.5, 0.29] },
-  starchart: { store: { 'stimming.starchart.star': 'sun' }, first: [['wait', 7000]], css: '.sl-card, .sl-rail, .cat-clock, .sg-emblem { display: none !important; }' },
+  starchart: { store: { 'stimming.starchart.star': 'sun' }, first: [['wait', 7000]], css: '.sl-card, .cat-rail, .cat-clock, .sg-emblem { display: none !important; }' },
   planetarium: { first: [['wait', 7000]], css: '.cat-card, .cat-rail, .cat-clock, .sg-emblem { display: none !important; }' },
   deepfield: { first: [['wait', 7000]], css: '.cat-card, .cat-rail, .cat-clock, .sg-emblem { display: none !important; }' },
 };
