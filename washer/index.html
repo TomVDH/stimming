@@ -3916,8 +3916,9 @@ function makePic() {
 let W = 1, H = 1, dpr = 1, S = 300, world = [0, 0, 1, 1], picR = [0, 0, 1];
 let sim = null, bake = null, dirt = null, water = null, mist = null, hdr = null;
 let eye = [0, -2, 1.75], sunDir = [0, 0.9, 0.44];
-// Tilt is from straight down; the eye stands CAM_DIST from the screen centre.
-const CAM_TILT = 24 * Math.PI / 180, CAM_DIST = 4.5;
+// Tilt is from straight down; yaw turns the view to the side.
+// A far eye with a narrow lens gives a near-isometric look.
+const CAM_TILT = 50 * Math.PI / 180, CAM_YAW = 38 * Math.PI / 180, CAM_DIST = 12;
 const cam = { E: [0, 0, 1], R: [1, 0, 0], U: [0, 1, 0], F: [0, 0, -1], T: [1, 1] };
 const setCam = p => {
   for (const k of ['E', 'R', 'U', 'F']) gl.uniform3f(p.u('uCam' + k), ...cam[k]);
@@ -3993,9 +3994,11 @@ function layout() {
   S = Math.max(Math.min(W, H) / 2.4, 200);
   const hw = W / 2 / S, hh = H / 2 / S, old = world;
   const st = Math.sin(CAM_TILT), ct = Math.cos(CAM_TILT);
-  cam.E = [0, -CAM_DIST * st, CAM_DIST * ct];
-  cam.F = [0, st, -ct];
-  cam.U = [0, ct, st];
+  const hx = Math.sin(CAM_YAW), hy = Math.cos(CAM_YAW);
+  cam.E = [-CAM_DIST * st * hx, -CAM_DIST * st * hy, CAM_DIST * ct];
+  cam.F = [st * hx, st * hy, -ct];
+  cam.U = [ct * hx, ct * hy, st];
+  cam.R = [hy, -hx, 0];
   cam.T = [hw / CAM_DIST, hh / CAM_DIST];
   // The sim covers the box round the visible floor.
   const cs = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => floorAt(x, y));
