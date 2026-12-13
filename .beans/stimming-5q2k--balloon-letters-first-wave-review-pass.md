@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:27:28Z
-updated_at: 2026-12-13T20:55:18Z
+updated_at: 2026-12-13T20:59:42Z
 parent: stimming-e74b
 ---
 
@@ -17,6 +17,7 @@ Tom's first-wave asks for Balloon letters (stimming-e74b, answers 2026-12-13).
 - [x] Material tray (display tray, swatch tiles); each material sets its own background
 - [x] Material: matte latex
 - [x] Material: chrome
+- [x] Each material reflects its own room
 - [ ] Material: glitter
 - [ ] Material: glow
 - [ ] Material: cloud
