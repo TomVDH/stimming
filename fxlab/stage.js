@@ -43,6 +43,148 @@ function normalFrom(canvas, strength = 1) {
   return out;
 }
 
+// Canvases are pure functions of their seed, so one build serves every call.
+const CANVAS = new Map();
+const once = (key, make) => { if (!CANVAS.has(key)) CANVAS.set(key, make()); return CANVAS.get(key); };
+const sheet = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+// Broad seeded blotches: random cells, smoothed by the canvas scaler, three octaves.
+function blotches(size, cells, seed) {
+  const rand = rng(seed), out = sheet(size), o = out.getContext('2d');
+  o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high';
+  for (let k = 0; k < 3; k++) {
+    const n = cells << k, s = sheet(n), x = s.getContext('2d'), img = x.createImageData(n, n);
+    for (let i = 0; i < n * n; i++) { const v = Math.round(rand() * 255); img.data.set([v, v, v, 255], i * 4); }
+    x.putImageData(img, 0, 0);
+    o.globalAlpha = [1, 0.45, 0.25][k];
+    o.drawImage(s, 0, 0, size, size);
+  }
+  return out;
+}
+
+// The ground canvases cover the 60 m ground plane: x and z in metres to pixels.
+const GROUND = 60;
+const gpx = (n, x) => ((x + GROUND / 2) / GROUND) * n;
+
+/**
+ * The wet field, 0 to 1 per pixel: puddles from blotches, biased into the gutter and the wheel ruts.
+ * It returns a roughness canvas (R: water, G: roughness) and a darkening mask for the albedo.
+ */
+function wetField(n) {
+  return once(`wet${n}`, () => {
+    const b = blotches(n, 16, 97).getContext('2d').getImageData(0, 0, n, n).data;
+    const coat = sheet(n), dark = sheet(n);
+    const ci = coat.getContext('2d').createImageData(n, n), di = dark.getContext('2d').createImageData(n, n);
+    const ruts = [0.1, 1.7, 3.2, 4.8];
+    // The threshold sits at a percentile, so a share of the road is water.
+    const hist = new Uint32Array(256);
+    for (let i = 0; i < b.length; i += 4) hist[b[i]]++;
+    let cut = 0;
+    for (let acc = 0; cut < 255 && acc < 0.78 * n * n; cut++) acc += hist[cut];
+    const lo = cut / 255;
+    for (let py = 0; py < n; py++) {
+      const z = (py / n) * GROUND - GROUND / 2;
+      // Water runs to the kerb and sits in the ruts.
+      let bias = Math.exp(-((z + 1.85) ** 2) / 0.08) * 0.32;
+      for (const r of ruts) bias += Math.exp(-((z - r) ** 2) / 0.03) * 0.12;
+      for (let px = 0; px < n; px++) {
+        const i = (py * n + px) * 4, v = b[i] / 255 + bias;
+        const t = Math.min(1, Math.max(0, (v - lo) / 0.04));
+        const wet = t * t * (3 - 2 * t);
+        // Rough damp asphalt; near-mirror water in the puddles.
+        ci.data[i] = Math.round(wet * 255);
+        ci.data[i + 1] = Math.round((0.8 - 0.5 * wet) * 255);
+        ci.data[i + 2] = 0; ci.data[i + 3] = 255;
+        const d = Math.round(255 * (1 - 0.38 * wet));
+        di.data.set([d, d, d, 255], i);
+      }
+    }
+    coat.getContext('2d').putImageData(ci, 0, 0); dark.getContext('2d').putImageData(di, 0, 0);
+    return { coat, dark };
+  });
+}
+
+/** The road's albedo: aggregate tone, patch repairs, sealed cracks, worn paint, wheel tracks, wet darkening. */
+function roadAlbedo(n) {
+  return once(`road${n}`, () => {
+    const out = sheet(n), c = out.getContext('2d'), rand = rng(31), m = n / GROUND;
+    c.fillStyle = '#303034'; c.fillRect(0, 0, n, n);
+    // Tone drift from old and new surfacing.
+    c.globalCompositeOperation = 'overlay'; c.globalAlpha = 0.5;
+    c.drawImage(blotches(n, 8, 41), 0, 0);
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+    // Aggregate: pale and dark stones.
+    for (let i = 0; i < n * n / 60; i++) {
+      c.fillStyle = rand() < 0.5 ? `rgba(150,148,140,${0.1 + rand() * 0.2})` : `rgba(10,10,12,${0.15 + rand() * 0.2})`;
+      c.fillRect(rand() * n, rand() * n, 1, 1);
+    }
+    // Patch repairs: darker, fresher asphalt with a sealed seam.
+    for (const [x, z, w, d] of [[-12.5, 3.2, 3.4, 1.8], [-3.2, -0.6, 2.2, 1.3], [5.5, 4.1, 4.2, 1.5], [9.2, 0.4, 1.4, 2.6]]) {
+      c.fillStyle = 'rgba(22,22,25,0.55)'; c.fillRect(gpx(n, x), gpx(n, z), w * m, d * m);
+      c.strokeStyle = 'rgba(8,8,9,0.8)'; c.lineWidth = 2; c.strokeRect(gpx(n, x), gpx(n, z), w * m, d * m);
+    }
+    // Cracks: random walks, sealed with a wider band of tar.
+    for (let k = 0; k < 22; k++) {
+      let x = gpx(n, -20 + rand() * 32), y = gpx(n, -1.8 + rand() * 7.6), a = rand() * Math.PI * 2;
+      const pts = [[x, y]];
+      for (let s = 0; s < 8 + rand() * 18; s++) { a += (rand() - 0.5) * 1.3; x += Math.cos(a) * 3.5; y += Math.sin(a) * 3.5; pts.push([x, y]); }
+      for (const [w, col] of [[3, 'rgba(12,12,14,0.45)'], [1, 'rgba(0,0,0,0.85)']]) {
+        c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(...pts[0]);
+        for (const p of pts) c.lineTo(...p);
+        c.stroke();
+      }
+    }
+    // Wheel tracks: polished, darker bands along each lane.
+    for (const z of [0.1, 1.7, 3.2, 4.8]) {
+      const g = c.createLinearGradient(0, gpx(n, z - 0.3), 0, gpx(n, z + 0.3));
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.fillRect(0, gpx(n, z - 0.3), n, 0.6 * m);
+    }
+    // Road paint, worn by traffic: centre dashes, a stop line and a zebra crossing.
+    const paint = (x, z, w, d) => {
+      c.fillStyle = 'rgb(206,204,188)'; c.fillRect(gpx(n, x), gpx(n, z), w * m, d * m);
+      c.fillStyle = 'rgba(60,60,64,0.85)';
+      for (let i = 0; i < w * d * 260; i++) c.fillRect(gpx(n, x + rand() * w), gpx(n, z + rand() * d), 1 + rand() * 2, 1 + rand() * 2);
+    };
+    for (let x = -18; x < 7; x += 3) paint(x, 1.955, 1.5, 0.09);
+    paint(7.6, -1.7, 0.35, 3.6);
+    for (let i = 0; i < 8; i++) paint(8.4, -1.6 + i * 0.95, 3, 0.48);
+    // Wet ground reads darker.
+    c.globalCompositeOperation = 'multiply';
+    c.drawImage(wetField(n >> 1).dark, 0, 0, n, n);
+    c.globalCompositeOperation = 'source-over';
+    return out;
+  });
+}
+
+/** Paving slabs: 0.6 m squares, tone per slab, dark joints, a few stains and one cracked slab. 2.4 m a tile. */
+function slabs() {
+  return once('slabs', () => {
+    const N = 512, out = sheet(N), c = out.getContext('2d'), rand = rng(53), s = N / 4;
+    c.fillStyle = '#86857e'; c.fillRect(0, 0, N, N);
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) {
+      const v = 124 + Math.round(rand() * 12);
+      c.fillStyle = `rgb(${v},${v - 1},${v - 6})`; c.fillRect(k * s + 2, r * s + 2, s - 4, s - 4);
+      for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(${rand() < 0.5 ? '0,0,0' : '255,255,255'},${rand() * 0.12})`; c.fillRect(k * s + rand() * s, r * s + rand() * s, 1, 1); }
+    }
+    c.fillStyle = 'rgba(40,36,30,0.18)';
+    for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(rand() * N, rand() * N, 6 + rand() * 14, 4 + rand() * 9, rand() * 3, 0, 7); c.fill(); }
+    c.strokeStyle = 'rgba(30,30,30,0.7)'; c.lineWidth = 1; c.beginPath(); c.moveTo(s + 10, 20); c.lineTo(s + 50, 70); c.lineTo(s + 44, 120); c.stroke();
+    return out;
+  });
+}
+
+// A soft rectangle for contact shade: white on black, its edge blurred by the canvas shadow.
+function shadeCanvas() {
+  return once('shade', () => {
+    const N = 128, out = sheet(N), c = out.getContext('2d');
+    c.fillStyle = '#000'; c.fillRect(0, 0, N, N);
+    c.shadowColor = '#fff'; c.shadowBlur = 22; c.shadowOffsetX = 1000;
+    c.fillStyle = '#fff'; c.fillRect(30 - 1000, 30, N - 60, N - 60);
+    return out;
+  });
+}
+
 /**
  * A facade, drawn once onto two canvases: the wall colour, and only the lit windows for emissive.
  * Brick or plaster, a window grid with frames, some windows lit warm; a shopfront row on request.
@@ -136,55 +278,66 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
     m.position.set(x, y, z); m.rotation.y = ry; group.add(m); return m;
   };
 
-  // Asphalt: dark, a little glossy, with a fine grain repeated over the ground.
-  const grain = document.createElement('canvas'); grain.width = grain.height = 128;
-  const g = grain.getContext('2d'), randG = rng(31);
-  g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 4200; i++) {
-    const v = Math.round(96 + randG() * 64);
-    g.fillStyle = `rgb(${v},${v},${v})`;
-    g.fillRect(Math.floor(randG() * 128), Math.floor(randG() * 128), 1, 1);
-  }
-  const asphaltMap = new THREE.CanvasTexture(grain);
-  asphaltMap.wrapS = asphaltMap.wrapT = THREE.RepeatWrapping;
-  asphaltMap.repeat.set(48, 48); asphaltMap.colorSpace = THREE.SRGBColorSpace;
-  // Wet asphalt (stimming-7rqe): the grain is a normal map; puddles sit in the roughness map,
-  // so the sky, the neon and the lamp reflect in the road.
-  const asphaltNormal = new THREE.CanvasTexture(normalFrom(grain, 3));
-  asphaltNormal.wrapS = asphaltNormal.wrapT = THREE.RepeatWrapping;
-  asphaltNormal.repeat.set(48, 48);
-  const pud = document.createElement('canvas'); pud.width = pud.height = 256;
-  const p2d = pud.getContext('2d'), randP = rng(97);
-  p2d.fillStyle = '#999999'; p2d.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 14; i++) {
-    const x = randP() * 256, y = randP() * 256, r = 12 + randP() * 30;
-    const grad = p2d.createRadialGradient(x, y, r * 0.25, x, y, r);
-    grad.addColorStop(0, '#101010');
-    grad.addColorStop(1, '#999999');
-    p2d.fillStyle = grad;
-    p2d.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  const asphaltRough = new THREE.CanvasTexture(pud);
-  asphaltRough.wrapS = asphaltRough.wrapT = THREE.RepeatWrapping;
-  asphaltRough.repeat.set(4, 4);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), std(0x2b2b30, 1, {
-    map: asphaltMap, normalMap: asphaltNormal, normalScale: new THREE.Vector2(0.8, 0.8),
-    roughnessMap: asphaltRough, envMapIntensity: 1.3,
+  // The road (stimming-nv68): one albedo and one roughness map over the whole ground.
+  // A fine grain normal map tiles for relief; puddles mirror the sky and the lamps.
+  const wet = wetField(1024);
+  const tex = (canvas, srgb, repeat = 1) => {
+    const t = new THREE.CanvasTexture(canvas);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    if (repeat !== 1) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); }
+    t.anisotropy = 8;
+    return t;
+  };
+  const grain = once('grain', () => {
+    const cv = sheet(128), g = cv.getContext('2d'), randG = rng(31);
+    g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 4200; i++) {
+      const v = Math.round(180 + randG() * 75);
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      g.fillRect(Math.floor(randG() * 128), Math.floor(randG() * 128), 1, 1);
+    }
+    return cv;
+  });
+  const grainNormal = once('grainN', () => normalFrom(grain, 3));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, GROUND), std(0xffffff, 1, {
+    map: tex(roadAlbedo(2048), true), roughnessMap: tex(wet.coat, false),
+    normalMap: tex(grainNormal, false, 48), normalScale: new THREE.Vector2(0.22, 0.22),
+    envMapIntensity: 1.3,
   }));
   ground.rotation.x = -Math.PI / 2;
   group.add(ground);
 
-  // The street runs east-west (8 m wide); the pavement and kerb rise 0.14 m on the building side.
-  const pavement = std(0x777770, 0.9);
-  box(38, 0.14, 2, pavement, -1, 0.07, -3);
-  box(0.12, 0.16, 2, std(0x8a8a80, 0.85), -20, 0.08, -3); // the kerb's end stone
-  box(2, 0.14, 16, pavement, 13, 0.07, 4); // the side street's pavement, round the corner
-  // Centre-line dashes, and a stop line at the corner.
-  const paint = std(0xb9b9a6, 0.8);
-  for (let x = -18; x < 10; x += 3) box(1.5, 0.006, 0.09, paint, x, 0.004, 2);
-  box(0.35, 0.006, 3.4, paint, 10.6, 0.004, 0.2);
-  // A crossing at the corner.
-  for (let i = 0; i < 6; i++) box(0.5, 0.006, 3.2, paint, 12 + 0.0, 0.004, -1.4 + i * 0.9);
+  // The street runs east-west (8 m wide); the pavement rises 0.14 m on the building side.
+  // Paving slabs, 0.6 m, mapped per box so a slab keeps its size.
+  const slabMap = tex(slabs(), true), slabNormal = tex(once('slabsN', () => normalFrom(slabs(), 3)), false);
+  const paved = (w, d) => {
+    const m = slabMap.clone(), nm = slabNormal.clone();
+    for (const t of [m, nm]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 2.4, d / 2.4); t.needsUpdate = true; }
+    return std(0xffffff, 0.88, { map: m, normalMap: nm, normalScale: new THREE.Vector2(0.6, 0.6) });
+  };
+  const kerbStone = std(0x9a9a92, 0.8);
+  const slabSide = std(0x77776f, 0.9);
+  box(38, 0.14, 1.85, [slabSide, slabSide, paved(38, 1.85), slabSide, slabSide, slabSide], -1, 0.07, -3.075);
+  box(38, 0.16, 0.16, kerbStone, -1, 0.08, -2.07);
+  box(0.12, 0.16, 2, kerbStone, -20, 0.08, -3); // the kerb's end stone
+  box(1.85, 0.14, 16, [slabSide, slabSide, paved(1.85, 16), slabSide, slabSide, slabSide], 13.075, 0.07, 4);
+  box(0.16, 0.16, 14, kerbStone, 12.07, 0.08, 5);
+
+  // Contact shade: soft dark patches where things meet the ground.
+  const shadeMap = tex(shadeCanvas(), false);
+  const shade = (x, z, w, d, strength, y = 0.002, ry = 0) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({
+      color: 0x000000, alphaMap: shadeMap, transparent: true, opacity: strength, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    }));
+    m.rotation.set(-Math.PI / 2, 0, ry); m.position.set(x, y, z); group.add(m);
+    return m;
+  };
+  // The facades' foot on the pavement, and the gutter under the kerb.
+  shade(-1, -3.9, 38, 0.9, 0.55, 0.142);
+  shade(13.9, 4, 0.9, 18, 0.55, 0.142);
+  shade(-1, -1.92, 38, 0.36, 0.45);
+  shade(11.94, 5, 0.36, 14, 0.45);
 
   // Buildings: a back row and a side row round the corner. Each facade is one canvas texture;
   // the side and back walls are plain, and a parapet caps the silhouette.
@@ -278,12 +431,14 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
     // Clearcoat over metallic paint: the sky and the street lamps streak on the body.
     const paint = new THREE.MeshPhysicalMaterial({ color: paintColour, roughness: 0.28, metalness: 0.35, clearcoat: 0.9, clearcoatRoughness: 0.12, envMapIntensity: 1.2 });
     const glass = std(0x10141c, 0.08, { metalness: 0.4, envMapIntensity: 1.4 });
+    shade(x, z, 4.9, 2.4, 0.85);
     box(4.2, 0.75, 1.75, paint, x, 0.62, z);
     box(2.2, 0.6, 1.6, glass, x - 0.25 * flip, 1.28, z);
     const tyre = std(0x0c0c0e, 0.9), hub = std(0x8a8a90, 0.3, { metalness: 0.95, envMapIntensity: 1.2 });
     for (const dx of [-1.35, 1.35]) for (const dz of [-0.85, 0.85]) {
       const w = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 16), tyre);
       w.rotation.x = Math.PI / 2; w.position.set(x + dx, 0.32, z + dz); group.add(w);
+      shade(x + dx, z + dz, 0.75, 0.5, 0.7);
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.24, 12), hub);
       cap.rotation.x = Math.PI / 2; cap.position.set(x + dx, 0.32, z + dz); group.add(cap);
     }
@@ -296,6 +451,7 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
     box(0.36, 0.04, 0.36, std(0x1a1a1c, 0.9), x, 0.02, z);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 12), std(0xd4581e, 0.7));
     cone.position.set(x, 0.3, z); group.add(cone);
+    shade(x, z, 0.75, 0.75, 0.55);
     const band = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.125, 0.1, 12), std(0xd8d8d0, 0.6));
     band.position.set(x, 0.36, z); group.add(band);
   }
@@ -304,6 +460,8 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   box(4.2, 0.12, 0.55, std(0x8a8a80, 0.85), -14, 1.3, -3.4);
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 2.6, 10), std(0x3a2c20, 0.95));
   trunk.position.set(-11, 1.44, -3); group.add(trunk);
+  shade(-11, -3, 3.4, 2.4, 0.4, 0.143);
+  shade(-14, -3.4, 4.6, 1.1, 0.6, 0.143);
   const leaf = std(0x24301c, 0.95);
   for (const [dx, dy, dz, r] of [[0, 3.4, 0, 1.5], [0.8, 2.8, 0.3, 1.1], [-0.7, 2.9, -0.4, 1.0]]) {
     const crown = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), leaf);
@@ -315,6 +473,7 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   // The oil-drum fire on the side pavement: a drum, a flame shape, and its own warm light.
   const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.3, 0.95, 16, 1, true), std(0x2a2d33, 0.45, { metalness: 0.9, envMapIntensity: 1.1, side: THREE.DoubleSide }));
   drum.position.set(12.6, 0.62, -2.6); group.add(drum);
+  shade(12.6, -2.6, 1.0, 1.0, 0.7, 0.143);
   const flame = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.6, 10), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xff8a3a, emissiveIntensity: 4, roughness: 1 }));
   flame.position.set(12.6, 1.3, -2.6); group.add(flame);
   const fire = new THREE.PointLight(0xff8a3a, 22, 0, 2);
@@ -334,6 +493,52 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   board.position.set(6.5, 1.05, -2.7); board.rotation.x = -0.12; group.add(board);
   box(1.3, 0.06, 0.5, std(0x2a2a2e, 0.8), 6.5, 0.17, -2.75);
 
+  // Street clutter, instanced: leaves in the gutter and under the tree, bollards at the corner.
+  const randC = rng(311), o3 = new THREE.Object3D(), tint = new THREE.Color();
+  const leafTones = [0x5a3a1c, 0x7a5222, 0x3a2a18, 0x8a6a2a, 0x2e3018];
+  const leaves = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.11, 0.07), std(0xffffff, 0.75, { side: THREE.DoubleSide }), 320);
+  for (let i = 0; i < 320; i++) {
+    const kind = randC();
+    let x, z, y = 0.006;
+    if (kind < 0.55) { x = -20 + randC() * 30; z = -1.97 + Math.pow(randC(), 2) * 0.5; }
+    else if (kind < 0.85) { const a = randC() * 6.283, r = Math.sqrt(randC()) * 2.4; x = -11 + Math.cos(a) * r; z = -3 + Math.sin(a) * r * 0.45; y = 0.144; }
+    else { x = -20 + randC() * 30; z = -1.5 + randC() * 7; }
+    o3.position.set(x, y + randC() * 0.004, z);
+    o3.rotation.set(-Math.PI / 2 + (randC() - 0.5) * 0.5, 0, randC() * 6.283);
+    o3.scale.setScalar(0.7 + randC() * 0.7);
+    o3.updateMatrix(); leaves.setMatrixAt(i, o3.matrix);
+    leaves.setColorAt(i, tint.setHex(leafTones[Math.floor(randC() * leafTones.length)]));
+  }
+  group.add(leaves);
+  const spots = [[12.3, -1.0], [12.3, 0.4], [12.3, 1.8], [11.2, -2.35], [10.0, -2.35], [-3.4, -2.35], [-4.6, -2.35]];
+  const bollards = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.075, 0.085, 0.9, 14), std(0x1c1d20, 0.45, { metalness: 0.8, envMapIntensity: 1.1 }), spots.length);
+  const bands = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.078, 0.078, 0.06, 14), std(0xd8d8d0, 0.35), spots.length);
+  spots.forEach(([x, z], i) => {
+    o3.rotation.set(0, 0, 0); o3.scale.setScalar(1);
+    o3.position.set(x, 0.14 + 0.45, z); o3.updateMatrix(); bollards.setMatrixAt(i, o3.matrix);
+    o3.position.y = 0.14 + 0.78; o3.updateMatrix(); bands.setMatrixAt(i, o3.matrix);
+    shade(x, z, 0.4, 0.4, 0.55, 0.143);
+  });
+  group.add(bollards, bands);
+  // Manhole covers and gutter grates: cast iron with a raised pattern.
+  const iron = once('iron', () => {
+    const cv = sheet(128), g = cv.getContext('2d');
+    g.fillStyle = '#2a2a2c'; g.fillRect(0, 0, 128, 128);
+    g.strokeStyle = '#4a4a4e'; g.lineWidth = 3;
+    for (let r = 12; r < 64; r += 9) { g.beginPath(); g.arc(64, 64, r, 0, 7); g.stroke(); }
+    for (let a = 0; a < 16; a++) { g.beginPath(); g.moveTo(64, 64); g.lineTo(64 + Math.cos(a * 0.3927) * 64, 64 + Math.sin(a * 0.3927) * 64); g.stroke(); }
+    return cv;
+  });
+  const ironMat = std(0xffffff, 0.5, { metalness: 0.75, map: tex(iron, true), normalMap: tex(once('ironN', () => normalFrom(iron, 4)), false), envMapIntensity: 1.1 });
+  for (const [x, z] of [[-9, 3.4], [5.8, 0.7]]) {
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.02, 28), ironMat);
+    lid.position.set(x, 0.006, z); group.add(lid);
+  }
+  for (const x of [-7.6, 1.2, 9.4]) {
+    box(0.5, 0.012, 0.3, std(0x101012, 0.6, { metalness: 0.7 }), x, 0.004, -1.86);
+    for (let i = 0; i < 5; i++) box(0.46, 0.01, 0.025, std(0x3a3a40, 0.45, { metalness: 0.8 }), x, 0.012, -1.98 + i * 0.06);
+  }
+
   // Neon over the corner shop: a cyan blade of light for the flare and glow cards.
   const neonCanvas = document.createElement('canvas'); neonCanvas.width = 256; neonCanvas.height = 96;
   const nc = neonCanvas.getContext('2d');
@@ -350,6 +555,7 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   // A lamp post and its head on the pavement; the bulb is the light's visible source.
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.6, 12), std(0x151517, 0.4, { metalness: 0.85 }));
   post.position.set(2.6, 2.3, -3.2);
+  shade(2.6, -3.2, 0.5, 0.5, 0.6, 0.143);
   group.add(post);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffb36a, emissiveIntensity: 6, roughness: 1 }));
   head.position.set(2.6, 4.7, -3.2);
