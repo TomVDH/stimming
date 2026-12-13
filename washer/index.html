@@ -111,7 +111,7 @@ mark('build');
 /* ---------- bar ---------- */
 let kind = 'patio', fan = 0.6;
 // Every surface has ten variants; each surface remembers its own.
-const SURF_IDS = ['patio', 'deck', 'pool', 'mosaic', 'kitchen'];
+const SURF_IDS = ['patio', 'deck', 'pool', 'mosaic', 'kitchen', 'boardwalk'];
 const ROTS = 10;
 const rots = Object.fromEntries(SURF_IDS.map(k => [k, 0]));
 try {
@@ -188,6 +188,19 @@ const SWATCH = {
     for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) s += rect(3 + i * 10.5 + 0.4, 3 + j * 10.5 + 0.4, 9.7, 9.7, (i + j) % 2 ? 'oklch(0.2 0.01 60)' : 'oklch(0.9 0.04 92)');
     return swatch('kitchen', s);
   },
+  boardwalk() {
+    const tone = ['oklch(0.42 0.12 38)', 'oklch(0.5 0.075 55)', 'oklch(0.6 0.03 70)', 'oklch(0.74 0.012 85)'];
+    let s = rect(0, 0, 48, 48, 'oklch(0.2 0.02 85)');
+    for (let i = 0; i < 6; i++) {
+      const y = 3 + i * 7.2, t = tone[(i * 5 + 1) % 4];
+      s += rect(3, y + 0.5, 42, 6, t);
+      // A butt joint splits the plank; two nail pairs sit on it.
+      s += rect(3 + ((i * 17) % 26) + 6, y + 0.5, 0.5, 6, 'oklch(0.2 0.02 85)');
+      s += rect(11, y + 1.7, 1.2, 1.2, 'oklch(0.3 0.015 250)') + rect(11, y + 4.1, 1.2, 1.2, 'oklch(0.3 0.015 250)');
+      s += rect(33, y + 1.7, 1.2, 1.2, 'oklch(0.3 0.015 250)') + rect(33, y + 4.1, 1.2, 1.2, 'oklch(0.3 0.015 250)');
+    }
+    return swatch('boardwalk', s);
+  },
 };
 // Builder tuning; the Dev sheet sets it with ?dev.
 const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1 };
@@ -200,6 +213,7 @@ const ui = initPage({ id: 'washer', bar: {
     { value: 'pool', label: 'Pool', key: '3', about: 'Glass tiles and lane lines, with a cheeky octopus.', preview: SWATCH.pool() },
     { value: 'mosaic', label: 'Mosaic', key: '4', about: 'Cut stones in lime mortar: a Roman doorstep.', preview: SWATCH.mosaic() },
     { value: 'kitchen', label: 'Kitchen floor', key: '5', about: 'A 1950s kitchen: greasy vinyl tiles and a hidden teapot.', preview: SWATCH.kitchen() },
+    { value: 'boardwalk', label: 'Tropical boardwalk', key: '6', about: 'Sun-bleached ipe planks over blown sand, with a painted sea turtle.', preview: SWATCH.boardwalk() },
   ],
   // Picking the surface again turns to its next variant.
   onPick: v => { if (v === kind) nextRot(); kind = v; act.pick(); } },
@@ -222,9 +236,9 @@ const ui = initPage({ id: 'washer', bar: {
     { type: 'slider', id: 'dry', label: 'Drying', min: 0.3, max: 3, step: 0.01, value: 1, persist: true, onInput: v => { tune.dry = v; } },
   ],
   quality: true,
-  keys: [['hold + drag', 'spray'], ['h', 'head'], ['r', 'reset'], ['1-5', 'surface']],
+  keys: [['hold + drag', 'spray'], ['h', 'head'], ['r', 'reset'], ['1-6', 'surface']],
   // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4 5', 'Change the surface, or press again for the next pattern'], ['H', 'Pick the spray head'], ['R', 'Reset the floor']],
+  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4 5 6', 'Change the surface, or press again for the next pattern'], ['H', 'Pick the spray head'], ['R', 'Reset the floor']],
 } });
 for (const k of Object.keys(tune)) tune[k] = ui.setting(k)?.value ?? tune[k];
 
@@ -408,6 +422,14 @@ float exposure(vec2 p) {
 }
 `;
 
+// The boardwalk's lay angle per variant; the bake and the grime share it.
+// Variants 4 and 9 lay a chevron: the planks bend at the centre line.
+const BOARD_LAY = `
+const float BANG[10] = float[10](0.0, 0.0, 0.0, 0.7854, 0.0, 0.0, -0.5236, 0.0, 0.2618, 0.0);
+bool boardChev() { return uRot == 4 || uRot == 9; }
+float boardAng(vec2 p) { return boardChev() ? (p.x < 0.0 ? -0.3805 : 0.3805) : BANG[uRot]; }
+`;
+
 /* ---------- floor bake ---------- */
 // One bake per surface and size writes two maps.
 // Map 0: albedo (linear), gloss. Map 1: height, porosity, joint, metal.
@@ -423,6 +445,7 @@ layout(location = 1) out vec4 o1;
 ${NOISE}
 ${WORLD}
 ${PIC}
+${BOARD_LAY}
 vec3 alb;
 float gloss, hgt, por, joint, metal, fw;
 
@@ -726,10 +749,89 @@ void kitchen(vec2 p) {
   gloss = mix(0.55, 0.12, jt); por = mix(0.12, 0.95, jt); joint = jt; metal = 0.0;
 }
 
+void boardwalk(vec2 p) {
+  // A tropical boardwalk: ipe planks laid across the walk on joists, open gaps between them.
+  // The variant sets plank width, gap, age, lay angle, chevron or straight, and fasteners.
+  // Fasteners: 0 nail pairs, 1 screw pairs, 2 staggered single screws.
+  const float PWS[10] = float[10](0.12, 0.10, 0.14, 0.11, 0.09, 0.13, 0.12, 0.10, 0.14, 0.11);
+  const float GWS[10] = float[10](0.008, 0.006, 0.010, 0.007, 0.009, 0.006, 0.008, 0.010, 0.007, 0.009);
+  const float AGE[10] = float[10](0.2, 0.5, 0.8, 0.35, 0.65, 0.1, 0.9, 0.45, 0.3, 0.6);
+  const float L = 2.0, JS = 0.5;
+  float PW = PWS[uRot], GW = GWS[uRot], pitch = PW + GW;
+  float a = boardAng(p);
+  vec2 d = vec2(cos(a), sin(a));
+  float u = dot(p, d) + uSeed.x * 0.9;
+  float v = dot(p, vec2(-d.y, d.x)) + uSeed.y * 0.37;
+  float rw = floor(v / pitch), vl = v - rw * pitch;
+  // Each row has its own butt joints.
+  float ub = u + hash(vec2(rw, 3.7)) * L;
+  float k = floor(ub / L), ul = ub - k * L;
+  vec2 id = vec2(k, rw);
+  float h1 = hash(id + 0.17), h2 = hash(id * 1.9 + 3.1), h3 = hash(id * 2.3 + 8.1);
+  float gm = 1.0 - smoothstep(GW - fw, GW + fw, vl);
+  float bm = 1.0 - smoothstep(GW - fw, GW + fw, ul);
+  // The chevron has a spine gap on the centre line.
+  float mit = boardChev() ? 1.0 - smoothstep(GW * 0.5 - fw, GW * 0.5 + fw, abs(p.x)) : 0.0;
+  float gap = max(max(gm, bm), mit);
+  float ed = min(vl - GW, pitch - vl), ee = ul - GW;
+  float edge = max(min(ed, ee), 0.0);
+  // Age runs from fresh red ipe to silver grey; a few planks are new.
+  bool fresh = h2 < 0.07;
+  float age = fresh ? 0.05 : clamp(AGE[uRot] + (h1 - 0.5) * 0.55, 0.0, 1.0);
+  vec3 c = age < 0.5 ? mix(uPal[0], uPal[1], age * 2.0) : mix(uPal[1], uPal[2], (age - 0.5) * 2.0);
+  c = mix(c, uPal[3], 0.55 * smoothstep(0.7, 1.0, age));
+  if (fresh) c *= 1.15;
+  // The grain runs along the plank.
+  float streak = fbm(vec2(ul * 3.0 + h3 * 40.0, vl * 260.0));
+  c *= 0.72 + 0.5 * streak;
+  // Splits and checks follow the grain.
+  float ck = smoothstep(0.84, 0.9, noise(vec2(ul * 1.6 + h3 * 30.0, vl * 190.0 + h2 * 9.0))) * step(0.35, h1);
+  c *= 1.0 - 0.6 * ck;
+  // Sun bleaches the edges silver.
+  float eb = (1.0 - smoothstep(0.0, 0.014, edge)) * (fresh ? 0.3 : 1.0);
+  c = mix(c, uPal[3] * (0.85 + 0.3 * streak), 0.45 * eb);
+  // The picture is paint: faded, and soaked into the grain.
+  vec2 uu = picUv(p);
+  if (inPic(uu)) {
+    float m = smoothstep(0.35, 0.65, picDat(uu).g);
+    m *= 0.55 + 0.4 * fbm(p * 11.0 + 3.0);
+    c = mix(c, lin(picCol(uu)) * (0.75 + 0.35 * streak), m * 0.85);
+  }
+  // Fasteners sit on each joist, 500 mm apart.
+  float jl = u - (floor(u / JS) + 0.5) * JS;
+  float cy = vl - GW - PW * 0.5;
+  float off = PW * 0.5 - 0.016;
+  int fv = uRot - (uRot / 3) * 3;
+  vec2 f1 = vec2(jl, cy - off), f2 = vec2(jl, cy + off);
+  float sgn = hash(id + floor(u / JS)) < 0.5 ? -1.0 : 1.0;
+  vec2 lv = fv == 2 ? vec2(jl, cy - sgn * off) : (length(f1) < length(f2) ? f1 : f2);
+  float fd = length(lv);
+  float fr = fv == 0 ? 0.0034 : 0.0046;
+  float fm = (1.0 - smoothstep(fr - fw, fr + fw, fd)) * (1.0 - gap);
+  float halo = (1.0 - smoothstep(fr, fr + 0.005, fd)) * (1.0 - gap);
+  c *= 1.0 - 0.35 * halo;
+  vec3 fc = uPal[5] * (fv == 0 ? 0.3 : 1.0) * (0.8 + 0.5 * noise(p * 900.0));
+  float slot = fv == 0 ? 0.0 : (1.0 - smoothstep(0.0004, 0.0009, abs(lv.x - lv.y) * 0.7071));
+  fc *= 1.0 - 0.7 * slot;
+  c = mix(c, fc, fm);
+  // Gaps are dark; sand lies deep in them.
+  float sandD = smoothstep(0.35, 0.8, noise(vec2(u * 60.0, v * 40.0)));
+  vec3 gc = uPal[4] * mix(0.1, 0.45, sandD);
+  alb = mix(c, gc, gap);
+  float hh = 0.62 + 0.18 * streak + 0.1 * smoothstep(0.0, 0.01, edge) - 0.25 * ck - 0.1 * fm;
+  hgt = mix(hh, 0.1 + 0.05 * sandD, gap);
+  gloss = mix(mix(0.28, 0.1, age), 0.04, gap);
+  por = mix(fresh ? 0.6 : 0.85, 1.0, gap);
+  // Gaps hold grime like joints do.
+  joint = gap;
+  metal = fm * (fv == 0 ? 0.4 : 0.9);
+}
+
 void main() {
   vec2 p = toW(vUv);
   fw = uPx * 0.75;
-  if (uKind == 4) kitchen(p);
+  if (uKind == 5) boardwalk(p);
+  else if (uKind == 4) kitchen(p);
   else if (uKind == 1) deck(p);
   else if (uKind == 2) pool(p);
   else if (uKind == 3) mosaic(p);
@@ -754,6 +856,7 @@ uniform float uGrow;
 out vec4 o;
 ${NOISE}
 ${WORLD}
+${BOARD_LAY}
 // Some cells hold a leaf: an almond blade with a stalk.
 // Each leaf points a random way.
 float leaf(vec2 p, float cell, float chance, float sd) {
@@ -801,7 +904,38 @@ vec4 grime(vec2 p, vec4 b1) {
   // A worn path: feet thin the grime along a winding band.
   float wx = p.x - 0.4 * sin(p.y * 1.1 + uSeed.x) - 0.15 * sin(p.y * 2.9 + uSeed.y);
   float path = exp(-wx * wx / 0.12);
-  if (uKind == 4) {
+  if (uKind == 5) {
+    // Boardwalk: blown sand, salt haze, algae along the grain, droppings and palm litter.
+    // Crust kinds: 0.1 algae, 0.5 sand, 0.9 droppings.
+    const float DRIFT[10] = float[10](0.0, 0.6, 1.0, 0.0, 0.7, 1.0, 0.0, 0.8, 0.0, 1.0);
+    // The drift edge turns from variant to variant.
+    float da = float(uRot) * 2.1 + 0.5;
+    float dr = DRIFT[uRot] * smoothstep(0.2, 1.4, dot(p, vec2(cos(da), sin(da))) + 0.5 * fbm(p * 2.5 + uSeed));
+    float ga = boardAng(p);
+    vec2 gd = vec2(cos(ga), sin(ga));
+    vec2 gq = vec2(dot(p, gd), dot(p, vec2(-gd.y, gd.x)));
+    // Palm fronds stain the boards with tannin.
+    float lf = leaf(p, 0.55, 0.35, uSeed.x);
+    film = 0.7 + 0.5 * big + 0.25 * mid + 0.5 * jt + 0.4 * dr + 0.8 * lf;
+    film *= 1.0 - 0.35 * path;
+    tint = max(0.2 * tint, lf);
+    // Flip-flops scuff the film thin along the path.
+    film *= 1.0 - 0.4 * heel(p, 0.42, 0.1, path, uSeed.x);
+    // Algae grows in damp patches, in dark streaks along the grain.
+    float damp = smoothstep(0.45, 0.72, fbm(p * 1.3 + uSeed * 3.0));
+    float strk = smoothstep(0.5, 0.8, noise(vec2(gq.x * 1.1, gq.y * 38.0) + uSeed));
+    crust = damp * (0.35 + 0.65 * strk + 0.5 * jt) * (1.0 - 0.7 * path) * (0.8 + 0.4 * fine);
+    kind = 0.1;
+    // Sand packs the gaps and piles into drifts.
+    float sd = max(jt * 0.9, dr * (0.75 + 0.4 * fine) * (1.0 - 0.6 * path));
+    sd = max(sd, 0.55 * smoothstep(0.6, 0.8, fbm(p * 5.0 - uSeed)) * (1.0 - 0.5 * path));
+    if (sd > crust) { crust = sd; kind = 0.5; }
+    // Bird droppings: small white splats.
+    vec3 v = vor(p * 9.0 + uSeed);
+    float sr = (0.07 + 0.1 * hash(vec2(v.z * 23.0, 4.7))) * (0.8 + 0.4 * noise(p * 70.0 + v.z * 20.0));
+    float sp = (1.0 - smoothstep(sr * 0.6, sr, v.x)) * step(0.92, v.z);
+    if (sp > 0.25) { crust = 1.1 * sp; kind = 0.9; }
+  } else if (uKind == 4) {
     // Kitchen grease: yellow-brown film, heaviest at one wall, packed into the grout.
     // The wall turns from variant to variant.
     float wa = float(uRot) * 1.57 + 1.0;
@@ -1308,6 +1442,15 @@ const SURF = {
     crust: [[0.36, 0.06, 80], [0.4, 0.075, 50], [0.17, 0.01, 60]],
     mud: [0.4, 0.05, 80], kr: [1.1, 0.9, 2.5],
   },
+  boardwalk: {
+    kind: 5, seed: [6.4, 2.8],
+    // Floor: fresh red ipe, warm brown, grey-brown, silver bleach, sand, steel.
+    floor: [[0.42, 0.12, 38], [0.5, 0.075, 55], [0.6, 0.03, 70], [0.74, 0.012, 85], [0.82, 0.05, 88], [0.3, 0.015, 250]],
+    film: [[0.62, 0.025, 85], [0.28, 0.04, 60]],
+    // Crust: algae, sand, droppings. Loose sand goes first; dried droppings hold on.
+    crust: [[0.26, 0.07, 150], [0.84, 0.05, 88], [0.93, 0.01, 95]],
+    mud: [0.5, 0.05, 75], kr: [1.1, 2.4, 0.8],
+  },
 };
 // The variant moves the seed, so noise, layout offsets and grime differ.
 const seedOf = s => [s.seed[0] + rotOf() * 1.37, s.seed[1] + rotOf() * 0.91];
@@ -1333,6 +1476,7 @@ const INK = Object.fromEntries(Object.entries({
   lime: [0.77, 0.045, 76], brass: [0.8, 0.13, 85],
   body: [0.66, 0.17, 32], bodyD: [0.55, 0.17, 26], bodyL: [0.77, 0.13, 48], sucker: [0.88, 0.07, 45], eye: [0.97, 0.01, 220], pupil: [0.22, 0.03, 260], bubble: [0.95, 0.03, 200],
   cream: [0.9, 0.035, 85], black: [0.19, 0.012, 60], red: [0.5, 0.16, 32], grey: [0.6, 0.012, 80], white: [0.97, 0.01, 90],
+  turtle: [0.7, 0.1, 195], ochreP: [0.78, 0.12, 80], paintW: [0.96, 0.01, 95],
 }).map(([k, v]) => [k, css(v)]));
 const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 
@@ -1641,12 +1785,60 @@ function teapot(g, data, rot = 0) {
   g.fillStyle = body; disc(C, 318, 30);
 }
 
+// Boardwalk: a sea turtle painted on the planks, seen from above.
+// The variant sets its heading, mirror, flipper stroke and shell pattern.
+function turtle(g, data, rot = 0) {
+  const mid = 'rgb(0,255,0)';
+  const col = n => (data ? mid : INK[n]);
+  g.lineCap = g.lineJoin = 'round';
+  g.translate(500, 500);
+  g.rotate(((rot * 7) % 10 - 4.5) * 0.36);
+  if (rot % 2) g.scale(-1, 1);
+  const sw = ((rot * 3) % 5 - 2) * 0.16;
+  const fin = (x, y, ang, len, w) => {
+    g.beginPath(); g.ellipse(x + Math.cos(ang) * len / 2, y + Math.sin(ang) * len / 2, len / 2, w, ang, 0, TAU); g.fill(); g.stroke();
+  };
+  g.lineWidth = 9; g.fillStyle = col('turtle'); g.strokeStyle = col('ochreP');
+  fin(110, -120, 0.55 + sw, 300, 52); fin(-110, -120, PI - 0.55 + sw, 300, 52);
+  fin(80, 190, 1.15 + sw * 0.5, 140, 34); fin(-80, 190, PI - 1.15 + sw * 0.5, 140, 34);
+  g.beginPath(); g.moveTo(-26, 230); g.lineTo(0, 320); g.lineTo(26, 230); g.closePath(); g.fill(); g.stroke();
+  // The head turns a little, with two white eyes.
+  g.save();
+  g.translate(0, -215); g.rotate((rot % 3 - 1) * 0.22);
+  g.beginPath(); g.ellipse(0, -85, 54, 70, 0, 0, TAU); g.fill(); g.stroke();
+  g.fillStyle = col('paintW');
+  for (const x of [-30, 30]) { g.beginPath(); g.arc(x, -100, 11, 0, TAU); g.fill(); }
+  g.restore();
+  // The shell: an ochre dome with a rim and white scute lines.
+  g.fillStyle = col('ochreP'); g.strokeStyle = col('turtle'); g.lineWidth = 16;
+  g.beginPath(); g.ellipse(0, 0, 205, 255, 0, 0, TAU); g.fill(); g.stroke();
+  g.strokeStyle = col('paintW'); g.lineWidth = 11;
+  const ring = s => { g.beginPath(); g.ellipse(0, 0, 205 * s, 255 * s, 0, 0, TAU); g.stroke(); };
+  const style = Math.floor(rot / 2) % 3;
+  if (style === 0) {
+    ring(0.45); ring(0.8);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU, c = Math.cos(a), s = Math.sin(a);
+      g.beginPath(); g.moveTo(c * 205 * 0.45, s * 255 * 0.45); g.lineTo(c * 205 * 0.8, s * 255 * 0.8); g.stroke();
+    }
+  } else if (style === 1) {
+    ring(0.35); ring(0.62); ring(0.88);
+  } else {
+    for (const [x, y] of [[0, -110], [0, 0], [0, 110], [-95, -55], [95, -55], [-95, 55], [95, 55]]) {
+      g.beginPath();
+      for (let i = 0; i < 6; i++) g[i ? 'lineTo' : 'moveTo'](x + 58 * Math.cos(i * PI / 3 + PI / 6), y + 58 * Math.sin(i * PI / 3 + PI / 6));
+      g.closePath(); g.stroke();
+    }
+  }
+}
+
 const PICS = {
   patio: { colour: (g, r) => compass(g, false, r), data: (g, r) => compass(g, true, r) },
   deck: { colour: () => {}, data: treasure },
   pool: { colour: (g, r) => octopus(g, false, r), data: (g, r) => { g.globalCompositeOperation = 'lighter'; octopus(g, true, r); } },
   mosaic: { colour: caveCanem, data: g => { g.fillStyle = 'rgb(0,255,0)'; g.fillRect(60, 140, 880, 720); } },
   kitchen: { colour: (g, r) => teapot(g, false, r), data: (g, r) => teapot(g, true, r) },
+  boardwalk: { colour: (g, r) => turtle(g, false, r), data: (g, r) => turtle(g, true, r) },
 };
 function drawPicture(k) {
   const cv = document.createElement('canvas');
