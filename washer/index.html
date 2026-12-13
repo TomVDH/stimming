@@ -110,6 +110,19 @@ mark('build');
 
 /* ---------- bar ---------- */
 let kind = 'patio', fan = 0.6;
+// Every surface has ten variants; each surface remembers its own.
+const SURF_IDS = ['patio', 'deck', 'pool', 'mosaic', 'kitchen'];
+const ROTS = 10;
+const rots = Object.fromEntries(SURF_IDS.map(k => [k, 0]));
+try {
+  const r = JSON.parse(localStorage.getItem('stimming.washer.rot') || '{}');
+  for (const k of SURF_IDS) if (Number.isInteger(r?.[k])) rots[k] = ((r[k] % ROTS) + ROTS) % ROTS;
+} catch { /* Storage can be blocked, or hold junk. */ }
+const rotOf = () => rots[kind];
+function nextRot() {
+  rots[kind] = (rots[kind] + 1) % ROTS;
+  try { localStorage.setItem('stimming.washer.rot', JSON.stringify(rots)); } catch { /* Storage can be blocked. */ }
+}
 // The spray head sets the footprint; Fan stays the default.
 const HEADS = ['fan', 'oval', 'chevron', 'dot', 'turbo', 'disc'];
 let head = 'fan';
@@ -124,17 +137,72 @@ const HEAD_OPTS = [
   { value: 'turbo', label: 'Turbo', about: 'A spinning jet that cuts a ring.', preview: glyph('<circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="14" stroke-dasharray="3 5" transform="rotate(20 24 24)" opacity=".35" stroke-width="5"/><circle cx="24" cy="24" r="2" fill="#fff" stroke="none"/>') },
   { value: 'disc', label: 'Surface cleaner', about: 'A round disc: gentle and even.', preview: glyph('<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="17" fill="#fff" fill-opacity=".3" stroke="none"/>') },
 ];
+// Swatches for the Surface tray: each draws its pattern in the floor's own colours.
+const swatch = (id, body) => `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="sw-${id}"><rect x="3" y="3" width="42" height="42" rx="4"/></clipPath></defs><g clip-path="url(#sw-${id})">${body}</g></svg>`;
+const rect = (x, y, w, h, fill) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${fill}"/>`;
+const SWATCH = {
+  patio() {
+    const u = 4.2, tone = ['oklch(0.6 0.13 40)', 'oklch(0.5 0.12 31)', 'oklch(0.67 0.115 54)'];
+    let s = rect(0, 0, 48, 48, 'oklch(0.76 0.04 84)');
+    for (let a = -8; a <= 8; a++) for (let b = -5; b <= 5; b++) {
+      const x = 24 + (a + 2 * b) * u, y = 24 + (a - 2 * b) * u, t = tone[(a * 3 + b * 7 + 99) % 3];
+      s += rect(x + 0.4, y + 0.4, 2 * u - 0.8, u - 0.8, t) + rect(x - u + 0.4, y + 0.4, u - 0.8, 2 * u - 0.8, tone[(a + b + 99) % 3]);
+    }
+    return swatch('patio', `<g transform="rotate(45 24 24)">${s}</g>`);
+  },
+  deck() {
+    const tone = ['oklch(0.6 0.072 72)', 'oklch(0.52 0.074 62)', 'oklch(0.44 0.064 54)'];
+    let s = rect(0, 0, 48, 48, 'oklch(0.1 0.01 60)');
+    for (let i = 0; i < 9; i++) {
+      const king = i === 4, x = king ? 19.5 : i < 4 ? 3 + i * 4 : 28.5 + (i - 5) * 4, w = king ? 9 : 3.4;
+      for (let k = 0; k < 3; k++) {
+        const y = -4 + k * 20 + ((i * 7) % 12);
+        s += rect(x, y, w, 19, tone[(i + k) % 3]);
+      }
+    }
+    return swatch('deck', s);
+  },
+  pool() {
+    const tone = ['oklch(0.8 0.1 205)', 'oklch(0.7 0.12 222)', 'oklch(0.58 0.13 245)'];
+    let s = rect(0, 0, 48, 48, 'oklch(0.9 0.012 215)');
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
+      const lane = i === 2 || i === 5;
+      s += rect(3 + i * 5.25 + 0.3, 3 + j * 5.25 + 0.3, 4.65, 4.65, lane ? 'oklch(0.28 0.07 265)' : tone[(i * 5 + j * 3) % 7 < 4 ? 0 : (i + j) % 2 ? 1 : 2]);
+    }
+    return swatch('pool', s);
+  },
+  mosaic() {
+    const tone = ['oklch(0.88 0.035 85)', 'oklch(0.62 0.012 80)', 'oklch(0.66 0.11 70)'];
+    const j = (i, k) => Math.sin(i * 12.9 + k * 78.2) * 0.5;
+    let s = rect(0, 0, 48, 48, 'oklch(0.78 0.02 80)');
+    const n = 8, c = 42 / n;
+    for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) {
+      const cx = 3 + (x + 0.5) * c + j(x, y) * 1.4, cy = 3 + (y + 0.5) * c + j(y, x + 3) * 1.4, r = c * 0.42;
+      const t = (x * 7 + y * 13) % 11 === 0 ? tone[2] : (x + y) % 5 === 0 ? tone[1] : tone[0];
+      s += `<polygon points="${[0, 1, 2, 3].map(q => `${(cx + r * Math.cos(q * 1.5708 + 0.5 + j(x + q, y) * 0.5)).toFixed(1)},${(cy + r * Math.sin(q * 1.5708 + 0.5 + j(x + q, y) * 0.5)).toFixed(1)}`).join(' ')}" fill="${t}"/>`;
+    }
+    return swatch('mosaic', s);
+  },
+  kitchen() {
+    let s = rect(0, 0, 48, 48, 'oklch(0.62 0.02 85)');
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) s += rect(3 + i * 10.5 + 0.4, 3 + j * 10.5 + 0.4, 9.7, 9.7, (i + j) % 2 ? 'oklch(0.2 0.01 60)' : 'oklch(0.9 0.04 92)');
+    return swatch('kitchen', s);
+  },
+};
 // Builder tuning; the Dev sheet sets it with ?dev.
 const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1 };
 // The handlers bind once the GL state exists.
 const act = { pick() {}, reset() {}, look() {} };
 const ui = initPage({ id: 'washer', bar: {
-  choice: { label: 'Surface', value: 'patio', options: [
-    { value: 'patio', label: 'Patio', key: '1' },
-    { value: 'deck', label: 'Boat deck', key: '2' },
-    { value: 'pool', label: 'Pool', key: '3' },
-    { value: 'mosaic', label: 'Mosaic', key: '4' },
-  ], onPick: v => { kind = v; act.pick(); } },
+  choice: { label: 'Surface', value: 'patio', ribbon: true, options: [
+    { value: 'patio', label: 'Patio', key: '1', about: 'Clay pavers in herringbone, with a compass rose.', preview: SWATCH.patio() },
+    { value: 'deck', label: 'Boat deck', key: '2', about: 'Teak planks and black caulk, with a burnt map.', preview: SWATCH.deck() },
+    { value: 'pool', label: 'Pool', key: '3', about: 'Glass tiles and lane lines, with a cheeky octopus.', preview: SWATCH.pool() },
+    { value: 'mosaic', label: 'Mosaic', key: '4', about: 'Cut stones in lime mortar: a Roman doorstep.', preview: SWATCH.mosaic() },
+    { value: 'kitchen', label: 'Kitchen floor', key: '5', about: 'A 1950s kitchen: greasy vinyl tiles and a hidden teapot.', preview: SWATCH.kitchen() },
+  ],
+  // Picking the surface again turns to its next variant.
+  onPick: v => { if (v === kind) nextRot(); kind = v; act.pick(); } },
   // Reset trails a turnaround arrow; the shell draws it in the toy's ink.
   actions: [{ verb: 'head', key: 'H', label: 'Head', tray: {
     ribbon: true, title: 'Head', closeKey: 'H', options: HEAD_OPTS, get: () => head,
@@ -154,9 +222,9 @@ const ui = initPage({ id: 'washer', bar: {
     { type: 'slider', id: 'dry', label: 'Drying', min: 0.3, max: 3, step: 0.01, value: 1, persist: true, onInput: v => { tune.dry = v; } },
   ],
   quality: true,
-  keys: [['hold + drag', 'spray'], ['h', 'head'], ['r', 'reset'], ['1-4', 'surface']],
+  keys: [['hold + drag', 'spray'], ['h', 'head'], ['r', 'reset'], ['1-5', 'surface']],
   // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4', 'Change the surface'], ['H', 'Pick the spray head'], ['R', 'Reset the floor']],
+  help: [['hold + drag', 'Spray the floor'], ['1 2 3 4 5', 'Change the surface, or press again for the next pattern'], ['H', 'Pick the spray head'], ['R', 'Reset the floor']],
 } });
 for (const k of Object.keys(tune)) tune[k] = ui.setting(k)?.value ?? tune[k];
 
@@ -346,7 +414,7 @@ float exposure(vec2 p) {
 const BAKE_FS = `#version 300 es
 precision highp float;
 in vec2 vUv;
-uniform int uKind;
+uniform int uKind, uRot;
 uniform vec2 uSeed;
 uniform float uPx;
 uniform vec3 uPal[6];
@@ -373,12 +441,36 @@ void herring(vec2 p, out vec2 lc, out vec2 sz, out vec2 id) {
   }
 }
 
+// Basket weave: 2 by 2 blocks of two bricks, flat then standing.
+void basket(vec2 p, out vec2 lc, out vec2 sz, out vec2 id) {
+  vec2 c = floor(p / 2.0), r = p - c * 2.0;
+  if (mod(c.x + c.y, 2.0) < 0.5) {
+    float row = floor(r.y);
+    lc = vec2(r.x, r.y - row); sz = vec2(2.0, 1.0); id = vec2(c.x * 2.0, c.y * 2.0 + row);
+  } else {
+    float col = floor(r.x);
+    lc = vec2(r.x - col, r.y); sz = vec2(1.0, 2.0); id = vec2(c.x * 2.0 + col, c.y * 2.0);
+  }
+}
+// Running bond: rows of flat bricks, each row half a brick along.
+void running(vec2 p, out vec2 lc, out vec2 sz, out vec2 id) {
+  float row = floor(p.y);
+  float x = p.x - mod(row, 2.0);
+  lc = vec2(x - floor(x / 2.0) * 2.0, p.y - row); sz = vec2(2.0, 1.0); id = vec2(floor(x / 2.0), row);
+}
+
 void patio(vec2 p) {
-  // Clay pavers, 100 by 200 mm, in herringbone at 45 degrees.
+  // Clay pavers, 100 by 200 mm.
+  // The variant sets the bond and the lay angle; variant 0 is herringbone at 45 degrees.
   const float BW = 0.1, JW = 0.004;
-  vec2 q = mat2(0.70711, 0.70711, -0.70711, 0.70711) * p / BW + uSeed;
+  int bond = uRot - (uRot / 3) * 3;
+  bool diag = ((uRot / 3) & 1) == 0;
+  mat2 lay = diag ? mat2(0.70711, 0.70711, -0.70711, 0.70711) : mat2(1.0, 0.0, 0.0, 1.0);
+  vec2 q = lay * p / BW + uSeed;
   vec2 lc, sz, id;
-  herring(q, lc, sz, id);
+  if (bond == 1) basket(q, lc, sz, id);
+  else if (bond == 2) running(q, lc, sz, id);
+  else herring(q, lc, sz, id);
   vec2 e2 = min(lc, sz - lc) * BW;
   float e = min(e2.x, e2.y);
   float jt = 1.0 - smoothstep(JW - fw, JW + fw, e);
@@ -421,7 +513,11 @@ void deck(vec2 p) {
   // A yacht's teak deck: 50 mm planks laid fore and aft.
   // Black rubber caulking, 6 mm, fills every seam flush.
   // A wide kingplank runs down the middle; the planks butt into it.
-  const float PW = 0.05, CW = 0.006, L = 1.8, KW = 0.16;
+  const float CW = 0.006, L = 1.8;
+  // The variant sets the plank width, 45 to 60 mm, and drops the kingplank on some.
+  const float PWS[10] = float[10](0.05, 0.045, 0.055, 0.06, 0.047, 0.052, 0.058, 0.045, 0.05, 0.056);
+  const float KWS[10] = float[10](0.16, 0.16, 0.16, 0.0, 0.16, 0.16, 0.0, 0.16, 0.0, 0.16);
+  float PW = PWS[uRot], KW = KWS[uRot];
   // The kingplank stays centred, so only the length seeds.
   vec2 q = p + vec2(0.0, uSeed.y);
   float ax = abs(q.x);
@@ -481,7 +577,10 @@ void deck(vec2 p) {
 void pool(vec2 p) {
   // Glass tiles, 25 mm, sit in pale grout.
   // A lane line runs down each side.
-  const float TS = 0.025, GW = 0.0011;
+  // The variant sets the tile size, 20 to 30 mm, and the lane colour.
+  const float TSS[10] = float[10](0.025, 0.02, 0.03, 0.022, 0.028, 0.025, 0.02, 0.03, 0.024, 0.026);
+  const float GW = 0.0011;
+  float TS = TSS[uRot];
   vec2 g = p / TS + uSeed;
   vec2 id = floor(g), lc = (g - id) * TS;
   vec2 tc = (id + 0.5 - uSeed) * TS;
@@ -491,7 +590,9 @@ void pool(vec2 p) {
   vec3 c = h1 < 0.62 ? uPal[0] : h1 < 0.9 ? uPal[1] : uPal[2];
   c *= 0.9 + 0.2 * h2;
   float lane = step(abs(abs(tc.x) - uPicR.z - 0.42), 0.126);
-  c = mix(c, uPal[3] * (0.9 + 0.2 * h2), lane);
+  int lk = uRot - (uRot / 3) * 3;
+  vec3 laneC = lk == 0 ? uPal[3] : lk == 1 ? uPal[5] : vec3(0.78, 0.52, 0.03);
+  c = mix(c, laneC * (0.9 + 0.2 * h2), lane);
   // The picture colours whole tiles.
   vec2 u = picUv(tc);
   if (inPic(u) && picDat(u).g > 0.5) c = lin(picCol(u)) * (0.92 + 0.16 * h2);
@@ -504,7 +605,10 @@ void pool(vec2 p) {
 
 void mosaic(vec2 p) {
   // Opus tessellatum: cut stones about 21 mm across, in lime mortar.
-  const float CS = 0.021, JW = 0.0016;
+  // The variant sets the stone size, 17 to 25 mm.
+  const float CSS[10] = float[10](0.021, 0.017, 0.025, 0.019, 0.023, 0.021, 0.018, 0.024, 0.02, 0.022);
+  const float JW = 0.0016;
+  float CS = CSS[uRot];
   vec2 g = p / CS + uSeed;
   vec2 n = floor(g), f = g - n, mr = vec2(0.0), mn = vec2(0.0);
   float md = 8.0;
@@ -535,10 +639,98 @@ void mosaic(vec2 p) {
   gloss = mix(0.6, 0.15, jt); por = mix(0.4, 1.0, jt); joint = jt; metal = 0.0;
 }
 
+// Shane's hex grid: xy local to the cell, zw the cell centre. Rows sit 1.732 apart.
+vec4 hexCell(vec2 p) {
+  const vec2 s = vec2(1.0, 1.7320508);
+  vec4 hc = floor(vec4(p, p - vec2(1.0, 0.5)) / s.xyxy) + 0.5;
+  vec4 h = vec4(p - hc.xy * s, p - (hc.zw + 0.5) * s);
+  return dot(h.xy, h.xy) < dot(h.zw, h.zw) ? vec4(h.xy, hc.xy) : vec4(h.zw, hc.zw + 0.5);
+}
+
+void kitchen(vec2 p) {
+  // A 1950s kitchen: 300 mm vinyl tiles with 2 mm grout. The variant sets the pattern.
+  // 0 black and white, 1 diagonal, 2 red and cream, 3 terrazzo, 4 hex, 5 cement print,
+  // 6 stepped border band, 7 diamond inlay, 8 turquoise and cream, 9 jumble.
+  const float TS = 0.3, GW = 0.001;
+  vec2 pp = uRot == 1 ? mat2(0.70711, 0.70711, -0.70711, 0.70711) * p : p;
+  vec2 id, lc;
+  float e;
+  vec3 black = uPal[0], cream = uPal[1], red = uPal[2], teal = uPal[4], ochre = uPal[5];
+  vec3 c = cream;
+  float h1, h2;
+  if (uRot == 4) {
+    const float HS = 0.2;
+    vec4 hx = hexCell(pp / HS + uSeed);
+    id = hx.zw;
+    e = (0.5 - max(abs(hx.x), dot(abs(hx.xy), vec2(0.5, 0.866025)))) * HS;
+    h1 = hash(id + 0.31); h2 = hash(id + 17.7);
+    c = h1 < 0.5 ? cream : h1 < 0.78 ? black : red;
+  } else {
+    vec2 g = pp / TS + uSeed;
+    id = floor(g);
+    lc = (g - id) * TS;
+    e = min(min(lc.x, TS - lc.x), min(lc.y, TS - lc.y));
+    h1 = hash(id + 0.31); h2 = hash(id + 17.7);
+    float chk = mod(id.x + id.y, 2.0);
+    vec2 u = lc / TS - 0.5;
+    vec2 tc = (id + 0.5 - uSeed) * TS;
+    if (uRot == 0 || uRot == 1) c = chk < 0.5 ? cream : black;
+    else if (uRot == 2) c = chk < 0.5 ? cream : red;
+    else if (uRot == 8) c = chk < 0.5 ? cream : teal;
+    else if (uRot == 3) {
+      // Terrazzo: chips of four colours in a pale cast, new chips on each tile.
+      c = cream * (0.93 + 0.1 * h2);
+      vec3 v = vor(p * 58.0 + id * 13.0);
+      float r = 0.2 + 0.22 * hash(vec2(v.z * 23.0, 3.1));
+      float chip = (1.0 - smoothstep(r * 0.7, r, v.x)) * step(0.62, v.z);
+      vec3 cc = v.z < 0.68 ? black : v.z < 0.82 ? red : v.z < 0.93 ? teal : ochre;
+      c = mix(c, cc * (0.85 + 0.3 * noise(p * 300.0)), chip);
+    } else if (uRot == 5) {
+      // Cement print: rings grow from the tile corners and the middle; odd tiles swap colours.
+      float t = length(abs(u) - 0.5), dc = length(u);
+      vec3 a = chk < 0.5 ? teal : ochre, b = chk < 0.5 ? ochre : teal;
+      c = t < 0.2 ? a : t < 0.27 ? cream : t < 0.34 ? b : t < 0.4 ? cream : black;
+      if (dc < 0.2) c = dc < 0.1 ? red : cream;
+      else if (dc < 0.26) c = a;
+      float xline = abs(abs(u.x) - abs(u.y)) < 0.018 ? 1.0 : 0.0;
+      c = mix(c, black, xline * step(0.2, dc) * step(dc, 0.46));
+    } else if (uRot == 6) {
+      // Cream field, then two stepped rings round the picture: black, then red.
+      float rr = length(tc);
+      c = chk < 0.5 ? cream : cream * 0.93;
+      if (rr > 1.06 && rr < 1.36) c = black;
+      else if (rr > 1.36 && rr < 1.66) c = red;
+    } else if (uRot == 7) {
+      // A diamond sits in each tile, red on even tiles and black on odd.
+      c = cream;
+      float dm = abs(u.x) + abs(u.y);
+      if (dm < 0.4) c = chk < 0.5 ? red : black;
+      if (dm < 0.32 && dm > 0.27) c = cream;
+    } else {
+      c = h1 < 0.3 ? cream : h1 < 0.55 ? red : h1 < 0.75 ? teal : h1 < 0.9 ? black : ochre;
+    }
+  }
+  // Vinyl mottling and a little wear on each tile.
+  c *= (0.95 + 0.1 * h2) * (0.92 + 0.16 * fbm(p * 14.0 + id));
+  c *= 0.94 + 0.12 * noise(p * 360.0);
+  // A vinyl inlay: the picture sits flush in the tiles.
+  vec2 u2 = picUv(p);
+  if (inPic(u2)) {
+    float m = smoothstep(0.35, 0.65, picDat(u2).g);
+    c = mix(c, lin(picCol(u2)) * (0.96 + 0.08 * noise(p * 300.0)), m);
+  }
+  float jt = 1.0 - smoothstep(GW - fw, GW + fw, e);
+  vec3 grout = uPal[3] * (0.8 + 0.3 * noise(p * 700.0));
+  alb = mix(c, grout, jt);
+  hgt = mix(0.5 + 0.1 * smoothstep(GW, GW + 0.003, e), 0.12, jt);
+  gloss = mix(0.55, 0.12, jt); por = mix(0.12, 0.95, jt); joint = jt; metal = 0.0;
+}
+
 void main() {
   vec2 p = toW(vUv);
   fw = uPx * 0.75;
-  if (uKind == 1) deck(p);
+  if (uKind == 4) kitchen(p);
+  else if (uKind == 1) deck(p);
   else if (uKind == 2) pool(p);
   else if (uKind == 3) mosaic(p);
   else patio(p);
@@ -556,7 +748,7 @@ precision highp float;
 in vec2 vUv;
 uniform sampler2D uB1, uOld;
 uniform vec4 uOldW;
-uniform int uKind, uMode;
+uniform int uKind, uMode, uRot;
 uniform vec2 uSeed;
 uniform float uGrow;
 out vec4 o;
@@ -582,6 +774,24 @@ float leaf(vec2 p, float cell, float chance, float sd) {
   }
   return best;
 }
+// Some cells hold a heel mark: a short dark streak, mostly along the worn path.
+float heel(vec2 p, float cell, float chance, float path, float sd) {
+  vec2 c = floor(p / cell);
+  float best = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 id = c + vec2(float(i), float(j));
+    if (hash(id + sd) > chance + 0.4 * path) continue;
+    vec2 ctr = (id + hash2(id * 1.7 + sd)) * cell;
+    float a = hash(id * 3.1 + sd) * 3.1416;
+    float len = 0.04 + 0.05 * hash(id * 5.3 + sd);
+    vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * (p - ctr);
+    q.y += 0.05 * q.x * q.x / len;
+    float m = (1.0 - smoothstep(0.011, 0.02, abs(q.y))) * (1.0 - smoothstep(len * 0.7, len, abs(q.x)));
+    m *= 0.55 + 0.6 * noise(p * 140.0);
+    best = max(best, m);
+  }
+  return best;
+}
 vec4 grime(vec2 p, vec4 b1) {
   float jt = b1.b, lo = 1.0 - b1.r;
   float big = fbm(p * 0.8 + uSeed), mid = fbm(p * 2.7 - uSeed), fine = noise(p * 45.0 + uSeed);
@@ -591,7 +801,28 @@ vec4 grime(vec2 p, vec4 b1) {
   // A worn path: feet thin the grime along a winding band.
   float wx = p.x - 0.4 * sin(p.y * 1.1 + uSeed.x) - 0.15 * sin(p.y * 2.9 + uSeed.y);
   float path = exp(-wx * wx / 0.12);
-  if (uKind == 0) {
+  if (uKind == 4) {
+    // Kitchen grease: yellow-brown film, heaviest at one wall, packed into the grout.
+    // The wall turns from variant to variant.
+    float wa = float(uRot) * 1.57 + 1.0;
+    float wall = smoothstep(-0.9, 1.3, dot(p, vec2(cos(wa), sin(wa))));
+    film = 0.6 + 0.35 * big + 0.2 * mid + 0.6 * jt + 0.5 * wall;
+    film *= 1.0 - 0.3 * path;
+    tint = clamp(0.25 * tint + 0.9 * wall + 0.25 * jt, 0.0, 1.0);
+    // Sticky grease: along the grout, and in patches near the wall.
+    float gr = smoothstep(0.42, 0.7, fbm(p * 3.0 + uSeed * 2.0));
+    crust = (jt * 0.8 + lo * 0.2) * (0.35 + wall) * gr + 0.75 * wall * gr * (0.6 + 0.5 * fine);
+    crust *= 1.0 - 0.5 * path;
+    // Food spills: round blotches with a ragged rim.
+    vec3 v = vor(p * 3.4 + uSeed);
+    float sr = 0.16 + 0.22 * hash(vec2(v.z * 19.0, 6.2));
+    sr *= 0.85 + 0.3 * noise(p * 40.0 + v.z * 30.0);
+    float sp = (1.0 - smoothstep(sr * 0.6, sr, v.x)) * step(0.88, v.z) * (0.75 + 0.35 * fine);
+    if (sp > crust) { crust = sp; kind = 0.5; }
+    // Black heel marks cross the worn path.
+    float hm = heel(p, 0.42, 0.14, path, uSeed.x);
+    if (hm > 0.12 && hm * 1.1 > crust) { crust = hm * 1.1; kind = 0.9; }
+  } else if (uKind == 0) {
     // Grime packs the brick joints darker than the tops.
     // The tight inlay joints stay hidden.
     float bj = smoothstep(0.75, 1.0, jt);
@@ -1057,7 +1288,7 @@ const SURF = {
   },
   pool: {
     kind: 2, seed: [8.8, 2.4],
-    floor: [[0.8, 0.1, 205], [0.7, 0.12, 222], [0.58, 0.13, 245], [0.28, 0.07, 265], [0.9, 0.012, 215], [0, 0, 0]],
+    floor: [[0.8, 0.1, 205], [0.7, 0.12, 222], [0.58, 0.13, 245], [0.28, 0.07, 265], [0.9, 0.012, 215], [0.5, 0.17, 28]],
     film: [[0.5, 0.1, 135], [0.4, 0.07, 100]],
     crust: [[0.38, 0.09, 125], [0.42, 0.07, 60], [0.3, 0.06, 105]],
     mud: [0.45, 0.07, 120], kr: [1, 3, 1.1],
@@ -1069,7 +1300,17 @@ const SURF = {
     crust: [[0.46, 0.08, 115], [0.48, 0.02, 70], [0.52, 0.055, 64]],
     mud: [0.45, 0.06, 62], kr: [1, 2, 1.3],
   },
+  kitchen: {
+    kind: 4, seed: [4.7, 3.3],
+    // Floor: black, cream, red, grout, turquoise, ochre.
+    floor: [[0.2, 0.01, 60], [0.9, 0.04, 92], [0.5, 0.17, 28], [0.62, 0.02, 85], [0.72, 0.09, 195], [0.74, 0.12, 85]],
+    film: [[0.5, 0.06, 88], [0.34, 0.05, 62]],
+    crust: [[0.36, 0.06, 80], [0.4, 0.075, 50], [0.17, 0.01, 60]],
+    mud: [0.4, 0.05, 80], kr: [1.1, 0.9, 2.5],
+  },
 };
+// The variant moves the seed, so noise, layout offsets and grime differ.
+const seedOf = s => [s.seed[0] + rotOf() * 1.37, s.seed[1] + rotOf() * 0.91];
 const flat = list => new Float32Array(list.flatMap(c => linFit(...c)));
 for (const s of Object.values(SURF)) {
   s.floorLin = flat(s.floor);
@@ -1096,13 +1337,15 @@ const INK = Object.fromEntries(Object.entries({
 const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 
 // Patio: an inlaid compass rose of slate, rust stone and brass.
-function compass(g, data) {
+function compass(g, data, rot = 0) {
   const C = 500, at = (th, r) => [C + r * Math.sin(th), C - r * Math.cos(th)];
   const disc = (r, ccw = false) => g.arc(C, C, r, 0, TAU, ccw);
   const kite = (th, len, w) => [[C, C], at(th, len), at(th - PI / 4, w), at(th + PI / 4, w)];
   const diag = [0, 1, 2, 3].map(i => kite(PI / 4 + i * PI / 2, 292, 74));
   const main = [0, 1, 2, 3].map(i => kite(i * PI / 2, 398, 104));
   const halves = k => [[k[0], k[1], k[2]], [k[0], k[1], k[3]]];
+  // The variant turns the whole rose.
+  if (rot) { g.translate(C, C); g.rotate(((rot * 5) % 9 - 4) * 0.19 + 0.1); g.translate(-C, -C); }
   const letters = () => {
     g.font = '800 60px B612, sans-serif';
     g.textAlign = 'center';
@@ -1147,7 +1390,14 @@ function compass(g, data) {
 }
 
 // Boat deck: a treasure map burnt into the teak.
-function treasure(g) {
+function treasure(g, rot = 0) {
+  // The variant mirrors and turns the map a little.
+  if (rot) {
+    g.translate(500, 500);
+    g.rotate(((rot * 3) % 7 - 3) * 0.07);
+    if (rot % 2) g.scale(-1, 1);
+    g.translate(-500, -500);
+  }
   g.strokeStyle = g.fillStyle = 'rgb(0,0,255)';
   g.lineCap = g.lineJoin = 'round';
   const cx = 470, cy = 530;
@@ -1193,8 +1443,15 @@ function treasure(g) {
 }
 
 // Pool: a cheeky octopus in glass tiles.
-function octopus(g, data) {
+function octopus(g, data, rot = 0) {
   const ink = k => (data ? 'rgb(0,255,0)' : INK[k]);
+  // The variant mirrors the octopus and shifts it a little.
+  if (rot) {
+    g.translate(500, 400);
+    if (rot % 2) g.scale(-1, 1);
+    g.rotate(((rot * 3) % 5 - 2) * 0.05);
+    g.translate(-500, -400);
+  }
   g.lineCap = g.lineJoin = 'round';
   const arms = 8;
   for (let i = 0; i < arms; i++) {
@@ -1238,7 +1495,7 @@ function octopus(g, data) {
 }
 
 // Mosaic: a Roman doorstep. Beware of the dog.
-function caveCanem(g) {
+function caveCanem(g, rot = 0) {
   const X0 = 60, Y0 = 140, X1 = 940, Y1 = 860;
   g.fillStyle = INK.black; g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
   g.fillStyle = INK.cream; g.fillRect(X0 + 22, Y0 + 22, X1 - X0 - 44, Y1 - Y0 - 44);
@@ -1257,8 +1514,23 @@ function caveCanem(g) {
     g.stroke();
   };
   const m = 57;
-  wave(X0 + m, Y0 + m, X1 - m, Y0 + m); wave(X1 - m, Y0 + m, X1 - m, Y1 - m);
-  wave(X1 - m, Y1 - m, X0 + m, Y1 - m); wave(X0 + m, Y1 - m, X0 + m, Y0 + m);
+  if (rot % 3 === 0) {
+    wave(X0 + m, Y0 + m, X1 - m, Y0 + m); wave(X1 - m, Y0 + m, X1 - m, Y1 - m);
+    wave(X1 - m, Y1 - m, X0 + m, Y1 - m); wave(X0 + m, Y1 - m, X0 + m, Y0 + m);
+  } else {
+    // Other variants: a row of dots, or of diamonds, round the band.
+    const edge = (ax, ay, bx, by) => {
+      const L = Math.hypot(bx - ax, by - ay), n = Math.round(L / (rot % 3 === 1 ? 40 : 52)), ux = (bx - ax) / L, uy = (by - ay) / L;
+      g.fillStyle = INK.cream;
+      for (let i = 0; i < n; i++) {
+        const s0 = (i + 0.5) * (L / n), x = ax + ux * s0, y = ay + uy * s0;
+        if (rot % 3 === 1) { g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); }
+        else { poly(g, [[x + ux * 18, y + uy * 18], [x - uy * 12, y + ux * 12], [x - ux * 18, y - uy * 18], [x + uy * 12, y - ux * 12]]); g.fill(); }
+      }
+    };
+    edge(X0 + m, Y0 + m, X1 - m, Y0 + m); edge(X1 - m, Y0 + m, X1 - m, Y1 - m);
+    edge(X1 - m, Y1 - m, X0 + m, Y1 - m); edge(X0 + m, Y1 - m, X0 + m, Y0 + m);
+  }
   // The dog: black, barking, braced on its chain.
   g.save();
   g.translate(30, 18);
@@ -1307,11 +1579,74 @@ function caveCanem(g) {
   g.restore();
 }
 
+// Each draw gets the variant, 0 to 9; variant 0 is the original picture.
+// Kitchen: a teapot on a round vinyl inlay. The variant sets its colour, side and pattern.
+const TEAPOTS = [
+  [[0.7, 0.1, 195], [0.5, 0.09, 200]], [[0.55, 0.17, 28], [0.4, 0.15, 25]], [[0.8, 0.14, 88], [0.62, 0.12, 80]],
+  [[0.6, 0.12, 250], [0.43, 0.11, 255]], [[0.66, 0.12, 150], [0.48, 0.11, 150]], [[0.8, 0.09, 10], [0.62, 0.12, 8]],
+  [[0.7, 0.15, 55], [0.52, 0.14, 48]], [[0.62, 0.12, 305], [0.44, 0.11, 305]], [[0.3, 0.01, 60], [0.18, 0.01, 60]], [[0.9, 0.035, 92], [0.7, 0.05, 85]],
+].map(p => p.map(c => css(c)));
+function teapot(g, data, rot = 0) {
+  const C = 500, mid = 'rgb(0,255,0)';
+  if (data) { g.fillStyle = mid; g.beginPath(); g.arc(C, C, 470, 0, TAU); g.fill(); return; }
+  const [body, bodyD] = TEAPOTS[rot % TEAPOTS.length];
+  const ringC = [INK.black, INK.red, css([0.72, 0.09, 195])][rot % 3];
+  const flower = css([0.85, 0.14, 90]);
+  g.lineCap = g.lineJoin = 'round';
+  if (rot % 2) { g.translate(1000, 0); g.scale(-1, 1); }
+  const disc = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  const oval = (x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); };
+  // The inlay: a ring, a cream field and a ring of dots.
+  g.fillStyle = ringC; disc(C, C, 470);
+  g.fillStyle = INK.cream; disc(C, C, 438);
+  g.fillStyle = ringC;
+  for (let i = 0; i < 40; i++) disc(C + 410 * Math.cos((i / 40) * TAU), C + 410 * Math.sin((i / 40) * TAU), 9);
+  // Steam curls over the lid and the spout.
+  g.strokeStyle = css([0.8, 0.02, 230]); g.lineWidth = 13;
+  for (const [x, y] of [[440, 280], [500, 250], [560, 280], [842, 340]]) {
+    g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 30, y - 35, x + 30, y - 55, x, y - 95); g.stroke();
+  }
+  // Foot, handle and spout sit behind the body.
+  g.fillStyle = bodyD; oval(C, 770, 190, 32);
+  g.strokeStyle = bodyD; g.lineWidth = 44;
+  g.beginPath(); g.arc(300, 565, 112, PI * 0.55, PI * 1.45); g.stroke();
+  g.strokeStyle = body; g.lineWidth = 28;
+  g.beginPath(); g.arc(300, 565, 112, PI * 0.55, PI * 1.45); g.stroke();
+  g.strokeStyle = bodyD; g.lineWidth = 62;
+  g.beginPath(); g.moveTo(700, 610); g.bezierCurveTo(790, 600, 810, 500, 842, 392); g.stroke();
+  g.strokeStyle = body; g.lineWidth = 44;
+  g.beginPath(); g.moveTo(700, 610); g.bezierCurveTo(790, 600, 810, 500, 842, 392); g.stroke();
+  // The body, with its pattern clipped inside.
+  g.fillStyle = bodyD; oval(C, 575, 258, 208);
+  g.fillStyle = body; oval(C, 568, 250, 200);
+  g.save();
+  g.beginPath(); g.ellipse(C, 568, 250, 200, 0, 0, TAU); g.clip();
+  g.fillStyle = INK.cream;
+  const style = rot % 3;
+  if (style === 0) { g.fillRect(200, 520, 600, 26); g.fillRect(200, 600, 600, 26); }
+  else if (style === 1) { for (let y = 480; y < 700; y += 56) for (let x = 290 + ((y / 56) % 2) * 28; x < 720; x += 56) disc(x, y, 12); }
+  else {
+    for (const [x, y] of [[400, 590], [560, 540], [610, 650]]) {
+      g.fillStyle = INK.cream; for (let k = 0; k < 5; k++) disc(x + 30 * Math.cos((k / 5) * TAU), y + 30 * Math.sin((k / 5) * TAU), 19);
+      g.fillStyle = flower; disc(x, y, 14);
+    }
+  }
+  g.restore();
+  // A sheen on the shoulder.
+  g.globalAlpha = 0.35; g.fillStyle = INK.white; g.beginPath(); g.ellipse(380, 480, 70, 34, -0.6, 0, TAU); g.fill(); g.globalAlpha = 1;
+  // The lid: a rim, a dome and a knob.
+  g.fillStyle = bodyD; oval(C, 408, 168, 34);
+  g.fillStyle = body; g.beginPath(); g.ellipse(C, 400, 125, 78, 0, PI, TAU); g.fill();
+  g.fillStyle = bodyD; oval(C, 402, 128, 22);
+  g.fillStyle = body; disc(C, 318, 30);
+}
+
 const PICS = {
-  patio: { colour: g => compass(g, false), data: g => compass(g, true) },
+  patio: { colour: (g, r) => compass(g, false, r), data: (g, r) => compass(g, true, r) },
   deck: { colour: () => {}, data: treasure },
-  pool: { colour: g => octopus(g, false), data: g => { g.globalCompositeOperation = 'lighter'; octopus(g, true); } },
+  pool: { colour: (g, r) => octopus(g, false, r), data: (g, r) => { g.globalCompositeOperation = 'lighter'; octopus(g, true, r); } },
   mosaic: { colour: caveCanem, data: g => { g.fillStyle = 'rgb(0,255,0)'; g.fillRect(60, 140, 880, 720); } },
+  kitchen: { colour: (g, r) => teapot(g, false, r), data: (g, r) => teapot(g, true, r) },
 };
 function drawPicture(k) {
   const cv = document.createElement('canvas');
@@ -1325,7 +1660,7 @@ function drawPicture(k) {
     g.beginPath(); g.rect(x0, 0, PN, PN); g.clip();
     g.translate(x0, 0);
     g.scale(PN / 1000, PN / 1000);
-    fn(g);
+    fn(g, rotOf());
     g.restore();
   }
   return cv;
@@ -1361,7 +1696,8 @@ function bakeFloor() {
   gl.useProgram(bakeP);
   setWorld(bakeP);
   gl.uniform1i(bakeP.u('uKind'), s.kind);
-  gl.uniform2f(bakeP.u('uSeed'), ...s.seed);
+  gl.uniform1i(bakeP.u('uRot'), rotOf());
+  gl.uniform2f(bakeP.u('uSeed'), ...seedOf(s));
   gl.uniform1f(bakeP.u('uPx'), world[2] / bake.w);
   gl.uniform3fv(bakeP.u('uPal'), s.floorLin);
   gl.uniform3f(bakeP.u('uPicR'), ...picR);
@@ -1383,7 +1719,8 @@ function growDirt(mode, oldTex = null, oldWorld = null, g = 1) {
   setWorld(dirtP);
   gl.uniform1i(dirtP.u('uKind'), s.kind);
   gl.uniform1i(dirtP.u('uMode'), mode);
-  gl.uniform2f(dirtP.u('uSeed'), ...s.seed);
+  gl.uniform1i(dirtP.u('uRot'), rotOf());
+  gl.uniform2f(dirtP.u('uSeed'), ...seedOf(s));
   gl.uniform1f(dirtP.u('uGrow'), g);
   gl.uniform4f(dirtP.u('uOldW'), ...(oldWorld || [0, 0, 1, 1]));
   bind(0, bake.t1);
@@ -2131,6 +2468,7 @@ function teaserStripe() {
     prev = J;
   }
 }
+// The variant picks the floor's pattern and picture; the bake reads it.
 function freshFloor() {
   regrow = null;
   done = false;
@@ -2153,6 +2491,13 @@ act.pick = () => {
 act.reset = () => {
   showReset(false);
   done = false;
+  // Reset turns to the next variant: the new floor starts clean, then the grime regrows.
+  nextRot();
+  makePic();
+  bakeFloor();
+  water.clear();
+  mist.clear();
+  drops.length = rivs.length = 0;
   if (reduced()) {
     regrow = null;
     growDirt(0);
@@ -2160,6 +2505,8 @@ act.reset = () => {
     if (ready) render();
     return;
   }
+  dirt.clear();
+  grid.a.fill(1);
   regrow = { t: 0, dur: 2.4 };
   regrowSound();
   wake();

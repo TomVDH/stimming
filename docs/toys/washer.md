@@ -17,7 +17,7 @@
 ## Idea
 
 A filthy floor fills the stage, seen from above under a low evening sun. Hold and drag to spray: the fan jet cuts a crisp, clean stripe through years of grime, and the muddy water runs off down the floor.
-The clean stone shows wet and glossy, then dries back to its true colour. Each floor hides a picture under the dirt: a compass rose, a burnt treasure map, a tiled octopus, a Roman "beware of the dog" mosaic.
+The clean stone shows wet and glossy, then dries back to its true colour. Each floor hides a picture under the dirt: a compass rose, a burnt treasure map, a tiled octopus, a Roman "beware of the dog" mosaic, a teapot on a round vinyl inlay in a 1950s kitchen.
 
 ## Controls
 
@@ -26,10 +26,10 @@ Bar: v2 (`washer/index.html:108`).
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | `Surface`, segments: Patio (1), Boat deck (2), Pool (3), Mosaic (4) |
-| Bottom left (actions) | `Head` (H): a ribbon tray of six spray heads, Fan (default), Oval, Chevron, Dot, Turbo, Surface cleaner; `Reset` (R): the grime grows back in 2.4 s |
+| Top left (choice) | `Surface`, a ribbon tray of five: Patio (1), Boat deck (2), Pool (3), Mosaic (4), Kitchen floor (5). Each has ten variants (`rot`, 0 to 9): picking the open surface again, or Reset, turns to the next one |
+| Bottom left (actions) | `Head` (H): a ribbon tray of six spray heads, Fan (default), Oval, Chevron, Dot, Turbo, Surface cleaner; `Reset` (R): the next variant of the floor starts clean and the grime grows back in 2.4 s |
 | Bottom right (slider) | `Width`, 0 to 1, default 0.6: the size of every head, from a narrow jet to a wide one |
-| Key strip | hold + drag spray; h head; r reset; 1-4 surface |
+| Key strip | hold + drag spray; h head; r reset; 1-5 surface |
 | Settings | Quality |
 | Dev (`?dev`) | `Exposure`, `Bloom`, `Mist`, `Jet power`, `Drying` (all persist) |
 <!-- /gen:bar -->
@@ -38,7 +38,7 @@ Bar: v2 (`washer/index.html:108`).
 |---|---|
 | Press and hold | Sprays in place: the spot comes fully clean |
 | Drag | The fan lies across the stroke and cuts one stripe; a fast stroke leaves a faint stripe, a slow one a clean stripe |
-| Keys | H opens the head tray; R resets; 1 to 4 pick the surface |
+| Keys | H opens the head tray; R resets; 1 to 5 pick the surface (again for the next variant) |
 | Wheel, pinch, tilt | None |
 
 ## Renderer and libraries
@@ -149,6 +149,7 @@ The fan lies across the stroke (angles doubled, so a line has no head); its ends
 |---|---|
 | `stimming.washer.sound` | Sound on or off |
 | `stimming.washer.head` | The spray head |
+| `stimming.washer.rot` | JSON object, surface to variant 0 to 9; each surface keeps its own |
 | `stimming.washer.expo`, `.bloom`, `.mist`, `.power`, `.dry` | Dev rows |
 | `stimming.quality` | Site quality (shared) |
 
