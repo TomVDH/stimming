@@ -38,7 +38,7 @@ interface Press { id: number; x: number; y: number; at: number; ndc: THREE.Vecto
 interface Fuse { n: AudioBufferSourceNode; bp: BiquadFilterNode; g: GainNode }
 interface Shower { t0: number }
 interface Bolt { pos: Vec; t0: number; pulses: [number, number][]; end: number }
-interface Show { t0: number; cues: Cue[]; i: number }
+interface Show { t0: number; cues: Cue[]; i: number; crown?: number; end?: number }
 interface Orb { pos: Vec; size: number; color: number[]; k: number }
 interface DotSet { pos: number[]; col: number[]; k: number[]; str: number[] }
 interface Pending { end: number; kind: string; nodes: PendingNode[] }
@@ -2847,14 +2847,26 @@ function buildShow() {
   return S.sort((p, q) => p[0] - q[0]);
 }
 let show: Show | null = null;
+// Your show: one cue per shell in the order, 1.2 s apart, spread left to right.
+function buildOrderShow(): Cue[] {
+  return order.map((id, i): Cue => {
+    const type = id === 'mix' ? pick(MIX) : id, cal = 1.2;
+    const x = order.length > 1 ? -0.7 + (1.4 * i) / (order.length - 1) : 0;
+    return [0.6 + 1.2 * i, x + (Math.random() - 0.5) * 0.16, 0.45 + Math.random() * 0.25, type, cal, undefined as unknown as string, fromBeach(type, cal) ? 'beach' : 'barge'];
+  });
+}
 // Cues fire about 0.6 s before they are due, so the ring buffer holds one act, not the show.
 // A cue marks the burst; the shell leaves early by its climb time.
 const climbLead = ([, , , type, cal, , site]: Cue) => (site === 'beach' ? 2.6 : ULTRA.has(type) || cal >= 1.95 ? 5.6 : 3.3);
 function showtime() {
   if (show) return;
   // Launch times sorted; the show's clock starts after the longest climb.
-  const cues = buildShow().map((c): Cue => [c[0] - climbLead(c), ...c.slice(1)] as Cue).sort((p, q) => p[0] - q[0]);
+  const mine = order.length > 0;
+  const cues = (mine ? buildOrderShow() : buildShow()).map((c): Cue => [c[0] - climbLead(c), ...c.slice(1)] as Cue).sort((p, q) => p[0] - q[0]);
   show = { t0: simT + 5.6, cues, i: 0 };
+  // The crown launches 1.6 s after the last burst, with its own climb.
+  if (mine) show.crown = 0.6 + 1.2 * (order.length - 1) + 1.6 - 5.6;
+  drawOrder();
   wake();
 }
 function showTick() {
@@ -2868,7 +2880,12 @@ function showTick() {
     n++;
   }
   if (n) { commitStars(); commitSmoke(); }
-  if (show.i >= show.cues.length && simT > show.t0 + show.cues[show.cues.length - 1][0] + 1) show = null;
+  if (show.crown != null && show.t0 + show.crown <= simT + 0.6) {
+    crown(0.8, Math.max(simT, show.t0 + show.crown));
+    commitStars(); commitSmoke();
+    show.end = show.crown; show.crown = undefined;
+  }
+  if (show.i >= show.cues.length && show.crown == null && simT > show.t0 + (show.end ?? show.cues[show.cues.length - 1][0]) + 1) { show = null; drawOrder(); }
 }
 /* ---------- end showtime ---------- */
 
@@ -2901,19 +2918,20 @@ function finaleTick(dt: number) {
   }
   if (n) { commitStars(); commitSmoke(); }
 }
+// The gold crown: a fan of willows and kamuros from level L, launched at t0.
+function crown(L: number, t0: number) {
+  const n = Math.round(3 + 6 * L), cal = 1.5 + 0.6 * L;
+  for (let i = 0; i < n; i++) {
+    const ndc = finaleAt(-0.8 + (1.6 * i) / (n - 1), 0.62 + (0.18 * i) / (n - 1));
+    fire(burstPoint(ndc, cal), t0 + i * 0.06, i % 2 ? 'willow' : 'kamuro', cal, 'gold', 'barge');
+  }
+  if (L >= 0.95) fire(burstPoint(finaleAt(0, 0.78), 2.2), t0 + 0.35, 'supernova', 2.2, 'gold', 'barge');
+}
 function endFinale() {
   if (!finale) return;
   const L = finaleLevel();
   finale = null;
-  if (L >= 0.15) {
-    const n = Math.round(3 + 6 * L), cal = 1.5 + 0.6 * L;
-    for (let i = 0; i < n; i++) {
-      const ndc = finaleAt(-0.8 + (1.6 * i) / (n - 1), 0.62 + (0.18 * i) / (n - 1));
-      fire(burstPoint(ndc, cal), simT + i * 0.06, i % 2 ? 'willow' : 'kamuro', cal, 'gold', 'barge');
-    }
-    if (L >= 0.95) fire(burstPoint(finaleAt(0, 0.78), 2.2), simT + 0.35, 'supernova', 2.2, 'gold', 'barge');
-    commitStars(); commitSmoke();
-  }
+  if (L >= 0.15) { crown(L, simT); commitStars(); commitSmoke(); }
   wake();
 }
 /* ---------- end finale hold ---------- */
@@ -3241,6 +3259,45 @@ const shellIcon = (id: string) => `<svg viewBox="-17 -17 34 34" aria-hidden="tru
 
 /* ---------- bar ---------- */
 const setShell = (id: string) => { opts.shell = id; save('shell', id); };
+/* ---------- your show ---------- */
+let order: string[] = String(saved('order') || '').split(',').filter(id => SHELL_LIST.some(([v]) => v === id)).slice(0, 12);
+const orderEl = document.createElement('div');
+orderEl.id = 'order'; orderEl.hidden = true;
+const orderStyle = document.createElement('style');
+orderStyle.textContent = `#order { position: fixed; left: 50%; transform: translateX(-50%); bottom: 64px; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 4px; background: rgba(10,10,14,0.55); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; backdrop-filter: blur(6px); }
+#order[hidden] { display: none; }
+#order button { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: rgba(255,255,255,0.7); cursor: pointer; font: 16px/1 sans-serif; }
+#order button:hover, #order button:focus-visible { background: rgba(255,255,255,0.14); }
+#order svg { width: 100%; height: 100%; display: block; }`;
+document.head.append(orderStyle);
+document.body.append(orderEl);
+function drawOrder() {
+  // The strip hides while a show plays.
+  orderEl.hidden = order.length === 0 || !!show;
+  orderEl.replaceChildren(...order.map((id, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.innerHTML = shellIcon(id);
+    b.setAttribute('aria-label', SHELL_LIST.find(([v]) => v === id)![1]);
+    b.addEventListener('click', () => setOrder(order.filter((_, k) => k !== i)));
+    return b;
+  }), Object.assign(document.createElement('button'), { type: 'button', textContent: '\u00d7', ariaLabel: 'Clear your show', onclick: () => setOrder([]) }));
+}
+function setOrder(next: string[]) { order = next.slice(0, 12); save('order', order.join(',')); drawOrder(); }
+// Shift is read at pointerdown, just before the tile's click picks.
+let shiftDown = false;
+document.addEventListener('pointerdown', e => { shiftDown = e.shiftKey; }, true);
+const tileAt = (e: Event) => (e.target as Element | null)?.closest<HTMLElement>('.sgt-tile[data-value]') ?? null;
+let hold: { x: number; y: number; id: string; timer: number } | null = null;
+const holdEnd = () => { if (hold) clearTimeout(hold.timer); hold = null; };
+document.addEventListener('pointerdown', e => {
+  holdEnd();
+  const tile = e.pointerType === 'touch' ? tileAt(e) : null;
+  if (tile) hold = { x: e.clientX, y: e.clientY, id: tile.dataset.value!, timer: window.setTimeout(() => { if (hold) setOrder([...order, hold.id]); hold = null; }, 500) };
+});
+document.addEventListener('pointermove', e => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) >= 8) holdEnd(); });
+document.addEventListener('pointerup', holdEnd);
+document.addEventListener('pointercancel', holdEnd);
+/* ---------- end your show ---------- */
 const setDist = (v: number) => { opts.dist = v; save('dist', v); placeBarges(); draw(); };
 const setSmoke = (v: string) => { opts.smoke = v; save('smoke', v); SU.uSmokeK.value = v === 'thick' ? 1.15 : 0.75; };
 const setView = (v: string) => {
@@ -3256,7 +3313,7 @@ const setWater = (v: string) => { water.material.uniforms.uRipple.value = v === 
 const ui = initPage({ id: 'fireworks', bar: {
   choice: { label: 'Shell', display: 'tray', ribbon: true, value: opts.shell,
     options: SHELL_LIST.map(([value, label]) => ({ value, label, icon: shellIcon(value), preview: shellIcon(value), size: 0.68 })),
-    onPick: v => { setShell(v); stage.focus({ preventScroll: true }); } },
+    onPick: v => { setShell(v); if (shiftDown) { shiftDown = false; setOrder([...order, v]); } stage.focus({ preventScroll: true }); } },
   slider: { label: 'Distance', min: 0, max: 1, step: 0.01, value: opts.dist, onInput: setDist },
   actions: [{ verb: 'showtime', label: 'Showtime', key: 'S', onPress: () => showtime() },
     { verb: 'finale', label: 'Finale', key: 'F', hold: true, onDown: startFinale, onUp: endFinale }],
@@ -3268,16 +3325,21 @@ const ui = initPage({ id: 'fireworks', bar: {
     { type: 'choice', id: 'bill', label: 'Bill', value: saved('bill') === 'on' ? 'on' : 'off', options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }], onPick: setBill },
   ],
   quality: true,
-  keys: [['click', 'launch a shell'], ['hold', 'launch a bigger shell'], ['space', 'launch a random shell'], ['← →', 'select the next shell'], ['v', 'change the view'], ['hold F', 'build a finale']],
+  keys: [['click', 'launch a shell'], ['hold', 'launch a bigger shell'], ['space', 'launch a random shell'], ['← →', 'select the next shell'], ['v', 'change the view'], ['hold F', 'build a finale'], ['shift-click a shell', 'add it to your show']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['click', 'Launch a shell'], ['hold', 'Launch a bigger shell'], ['drag', 'Move the launch point'],
     ['space', 'Launch a random shell'], ['← →', 'Select the next shell'], ['S', 'Start Showtime'], ['V', 'Change the view'],
-    ['hold F', 'Build a finale; let go for the closing crown']],
+    ['hold F', 'Build a finale; let go for the closing crown'],
+    ['shift-click a shell', 'Add it to your show; Showtime plays it'], ['long press a shell', 'Add it to your show']],
 } });
 // The bill sits 12 px under the top bar parts.
 const placeBill = () => { billEl.style.top = `${ui.cover().top + 12}px`; };
 placeBill();
 ui.onCover(placeBill);
+const placeOrder = () => { orderEl.style.bottom = `${ui.cover().bottom + 10}px`; };
+placeOrder();
+ui.onCover(placeOrder);
+drawOrder();
 placeBarges();
 SU.uSmokeK.value = opts.smoke === 'thick' ? 1.15 : 0.75;
 /* ---------- weather ---------- */
