@@ -3967,8 +3967,27 @@ const PICS = {
   sidewalk: { colour: (g, r) => medallion(g, false, r), data: (g, r) => medallion(g, true, r) },
   church: { colour: (g, r) => ledger(g, false, r), data: (g, r) => ledger(g, true, r) },
   glass: { colour: (g, r) => glassMed(g, false, r), data: (g, r) => glassMed(g, true, r) },
-  fresco: { colour: (g, r) => frescoPic(g, false, r), data: (g, r) => frescoPic(g, true, r) },
+  fresco: { colour: dogPic, data: (g, r) => frescoPic(g, true, r) },
 };
+// The fresco's hidden panel: Tom's dog in earth lines, with its motto.
+const DOG = new Image();
+DOG.src = './fresco-dog.png';
+const dogReady = DOG.decode().catch(() => {});
+function dogPic(g) {
+  g.fillStyle = INK.frPlaster;
+  g.fillRect(50, 50, 900, 900);
+  g.strokeStyle = INK.frRed;
+  g.lineWidth = 26;
+  g.strokeRect(80, 80, 840, 840);
+  if (DOG.naturalWidth) {
+    const w = 700, h = w * DOG.naturalHeight / DOG.naturalWidth;
+    g.drawImage(DOG, 500 - w / 2, 430 - h / 2, w, h);
+  }
+  g.fillStyle = INK.frEarth;
+  g.font = '600 62px Georgia, serif';
+  g.textAlign = 'center';
+  g.fillText('CANIS CANEM EDIT', 500, 830);
+}
 function drawPicture(k) {
   const cv = document.createElement('canvas');
   cv.width = PN * 2;
@@ -4875,6 +4894,7 @@ const step = buildSteps(4, ['Waiting for the lettering', 'Drawing the hidden pic
 // The compass letters wait for the font, but never long.
 try { await Promise.race([document.fonts.load('800 60px B612'), new Promise(r => setTimeout(r, 900))]); } catch { /* The fallback face draws instead. */ }
 step(await idle(200));
+await dogReady;
 makePic();
 step(await idle(200));
 layout();
