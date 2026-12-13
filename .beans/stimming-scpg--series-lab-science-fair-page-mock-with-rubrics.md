@@ -18,6 +18,6 @@ The menu, OPEN_SERIES and toys.json stay unchanged.
 - [x] Series page template, serieslab/series.html?s=<key>: annex title block with the series shot, series switch, rubrics, live icons, page chrome
 - [x] Tom 2026-12-13: plain grid, renamed Science Fields; no counters anywhere; rubrics as ledger lines (name, dotted leader, note)
 - [x] Tom 2026-12-13: the TV (still, loop, standby grain) beside the grid; phones have none
-- [x] Tom 2026-12-13: a list at the left, the TV filling the right with no round mask, fading out toward the bottom right
+- [x] Tom 2026-12-13: a list at the left; the TV behind the page with no round mask, full at the bottom right, fading on a slant under the list
 - [ ] Tom judges the page
 - [ ] If kept: a menu bean for rubrics in a series tab, and series moves in toys.json

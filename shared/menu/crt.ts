@@ -160,7 +160,9 @@ void main() {
   vec2 px = (uvTop - uSpot) * uRes;
   vec2 scaled = vec2(px.x / max(0.5, uEllipX), px.y);
   float r = length(scaled) / max(1.0, uSpotRad);
-  float a = mix(1.0, pow(1.0 - smoothstep(0.24, 1.0, r), 1.38), uRound);
+  // A soft tube has no circle; its canvas edges fade instead.
+  vec2 edge = smoothstep(vec2(0.0), vec2(0.18), min(vUv, 1.0 - vUv));
+  float a = mix(edge.x * edge.y, pow(1.0 - smoothstep(0.24, 1.0, r), 1.38), uRound);
 
   if (uUseAim > 0.001) {
     float off = atan(px.x, -px.y) - uAim;

@@ -51,16 +51,19 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
 .sr-list { width: var(--list); min-width: 0; padding-bottom: clamp(40px, 8vh, 96px); }
 .sr-list .sr-hd { --ib: clamp(64px, 6.4vw, 104px); }
 /* The TV: the dial's CRT (shared/menu/crt.js) with no round mask. */
-/* It runs to the right edge and fades out toward the bottom right. */
+/* It lies behind the whole page, full at the bottom right. */
+/* It fades out on a slant toward the top left, under the list. */
 /* It sits under the page head (z 6) and the list (z 7). */
-.sr-tv { --fade: linear-gradient(to bottom right, #000 30%, transparent 86%); --feather: linear-gradient(to right, transparent, #000 12%);
-  position: fixed; top: 0; right: 0; bottom: 0; left: calc(var(--pg, 24px) + var(--list)); z-index: 5; padding: 0 !important; overflow: hidden;
-  -webkit-mask: var(--fade), var(--feather); -webkit-mask-composite: source-in; mask: var(--fade), var(--feather); mask-composite: intersect; }
+.sr-tv { --fade: linear-gradient(to bottom right, transparent 42%, #000 82%);
+  position: fixed; inset: 0; z-index: 5; padding: 0 !important; overflow: hidden; pointer-events: none;
+  -webkit-mask: var(--fade); mask: var(--fade); }
 .sr-crt { position: absolute; display: block; pointer-events: none; }
-/* The toy's name and motto stand on the picture, top left. */
-.sr-tv .tv-cap { position: absolute; left: clamp(28px, 4vw, 56px); top: clamp(24px, 6vh, 64px); z-index: 1; max-width: 34ch; pointer-events: none; }
+/* The toy's name and motto stand at the bottom right, over the footer. */
+.sr-tv .tv-cap { position: absolute; right: var(--pg, 24px); bottom: clamp(110px, 16vh, 160px); z-index: 1; max-width: 34ch; text-align: right; }
+/* A soft dark pool keeps the words readable on a bright picture. */
+.sr-tv .tv-cap:not(:has(.tv-name:empty))::before { content: ""; position: absolute; inset: -40% -30% -50% -60%; z-index: -1; background: radial-gradient(closest-side, oklch(0.12 0.01 275 / 0.72), transparent); }
 .sr-tv .tv-name { margin: 0; font: 800 clamp(22px, 2.6vw, 38px)/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg); text-shadow: var(--halo); }
-.sr-tv .tv-tag { margin: 10px 0 0; font: 400 14px/1.4 var(--sans); color: var(--muted); text-shadow: var(--halo); }
+.sr-tv .tv-tag { margin: 10px 0 0; font: 400 14px/1.4 var(--sans); color: oklch(0.86 0.01 275); text-shadow: var(--halo); }
 /* A narrow screen has no TV: a tap opens the toy. */
 @media (max-width: 900px) { .sr-list { width: auto; } .sr-tv { display: none; } }
 
@@ -261,8 +264,11 @@ const [{ makeCRT, frameClock }, loops] = await Promise.all([
 ]);
 const crt = wide.matches ? await makeCRT(tvBox, frameClock(30), { className: 'sr-crt', notch: false, shape: 'soft' }).catch(() => null) : null;
 if (crt) {
-  // The picture covers the panel: its long side spans the frame.
-  const fit = () => { const w = tvBox.clientWidth, h = tvBox.clientHeight; crt.setSpot(w / 2, h / 2, Math.max(w, h) / 1.72); };
+  // The picture centres toward the bottom right and reaches its edges.
+  const fit = () => {
+    const w = tvBox.clientWidth, h = tvBox.clientHeight, cx = w * 0.7, cy = h * 0.62;
+    crt.setSpot(cx, cy, Math.max(w - cx, h - cy, 0.45 * Math.max(w, h)) / 0.86);
+  };
   new ResizeObserver(fit).observe(tvBox);
   fit();
   crt.setStandby(true, true);
