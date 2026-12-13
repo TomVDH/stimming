@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:31Z
-updated_at: 2026-12-13T12:51:37Z
+updated_at: 2026-12-13T12:54:13Z
 parent: stimming-e74b
 ---
 
@@ -15,8 +15,8 @@ Tom's 2026-12-13 review asks for Train Ride (master bean stimming-e74b). Border 
 
 Fixes
 - [x] The train starts on its own under reduced motion (Play calm): it rides at half speed instead of standing still
-- [ ] The motor whine only at or near top speed
-- [ ] Idle hum at stations (sound/idle.mp3, already in the folder, not loaded)
+- [x] The motor whine only at or near top speed (above 80% of the set speed; needs Tom's ears)
+- [x] Idle hum at stations: sound/idle.mp3 loops as the Stand hum layer below 6 m/s (needs Tom's ears)
 - [ ] Stop sound: the arrival plays on every stop
 
 Sound
