@@ -59,10 +59,10 @@ This is a role map, not a renaming list. The FX lab is the visual test bed; a ca
 | Role | Current modules | Notes |
 |---|---|---|
 | Pane and lens parts | `glassrain.js`, `bokeh.js`, `wetglass.js` | `wetglass.js` is the composed wet-pane bundle; it is not a second drops implementation. `glasslab/` compares pane variants. |
-| Water and weather | `water.js`, `ocean.ts`, `weather.js`, `precip.js`, `precipfield.js` | Screen rain/snow (`precip.js`) differs from world particles (`precipfield.js`). Weather coordinates values. |
+| Water and weather | `water.js`, `ocean.ts`, `weather.js`, `precip.js`, `precipfield.js`, `fogvolume.js` | Screen rain/snow (`precip.js`) differs from world particles (`precipfield.js`). Weather coordinates values. |
 | Sky and light | `sky.js`, `daytime.js`, `air.js`, `atmosphere.js`, `sunmoon.js`, `clouds.js`, `clouddeck.ts`, `cloudnoise.js`, `skybake.js` | Distinct responsibilities and render models; document the contract before proposing a merge. |
 | Light, smoke and post | `flare.js`, `glow.js`, `smoke.js`, `grade.js`, `output.js`, `three-post.ts`, `flashguard.js`, `flashguard-three.js` | Some are shader parts; some are complete post chains or renderer-specific helpers. |
-| World effects and models | `fire.js`, `jet.ts`, `gobo.js`, `rocket.js`, `tarp.js`, `cars.js`, `megacity/`, `edgecity/` | Three.js/WebGPU models or systems; not all are GLSL shaders. |
+| World effects and models | `fire.js`, `oilfire.ts`, `jet.ts`, `gobo.js`, `rocket.js`, `tarp.js`, `cars.js`, `megacity/`, `edgecity/` | Three.js/WebGPU models or systems; not all are GLSL shaders. |
 | Camera and sensor effects | `film.ts`, `film-tsl.ts`, `probecam.ts`, `probecam-tsl.ts` | CPU look data/helpers and renderer passes. |
 | Runners and support | `environment.js`, `gl.js`, `detail.js`, `devrows.js`, `motion.js`, `noise.js`, `volnoise.ts` | Infrastructure, control data, generic noise or texture generation; not player-facing effects by themselves. |
 

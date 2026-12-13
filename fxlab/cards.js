@@ -203,6 +203,28 @@ export const BENCH = {
   // Camera picks a look and loads its preset; Filter picks a band and loads its rows.
   // The rows are DEV_ROWS' probe groups; band rows are keyed band.<row>, apart from the camera's.
   // The filter pick is v.filter: the camera has a row named band.
+  // makeFinish() on a night frame; each amount is 1 at Star Chart's look, 0 off.
+  finish: { name: 'Film finish', file: 'film-tsl.js', gpu: true, knobs: [
+    ['grain', 'Grain', 0, 4, 0.01, 1],
+    ['split', 'Colour split', 0, 4, 0.01, 1],
+    ['hal', 'Halation', 0, 4, 0.01, 1],
+    ['dirt', 'Lens dirt', 0, 4, 0.01, 1],
+    ['roll', 'Roll-off', 0, 2, 0.01, 1],
+    ['light', 'Light', 0, 4, 0.01, 1],
+    ['lx', 'Light across', 0, 1, 0.001, 0.7],
+    ['ly', 'Light down', 0, 1, 0.001, 0.36],
+    ['cut', 'Clean left of', 0, 1, 0.001, 0],
+  ], groups: [['Finish', 'grain'], ['Light', 'light'], ['View', 'cut']],
+  tips: {
+    grain: 'Gaussian grain, one CSS pixel a grain, 24 new frames a second while Play runs.',
+    split: 'The lens splits colour, more toward the edges. Watch the white bars.',
+    hal: 'A red glow round bright light, from light bouncing off the film\'s back.',
+    dirt: 'Smudges and specks on the glass, lit by the hot light near them.',
+    roll: 'Highlights ease to a warm white, as on film.',
+    light: 'The hot light\'s strength; it also lights the dirt.',
+    lx: 'The hot light\'s place across the frame.', ly: 'The hot light\'s place down the frame.',
+    cut: 'Left of this line shows the frame with no finish.',
+  } },
   probe: { name: 'Probe camera', file: 'probecam.js', gpu: true, film: true, callLabel: 'Camera',
     calls: [['off', 'Off'], ...PROBE_LOOKS.map(l => [l.id, l.name])],
     presets: Object.fromEntries(PROBE_LOOKS.map(l => [l.id, probeFlat(l)])),
@@ -363,6 +385,27 @@ export const BENCH = {
     ['rings', 'Rain rings', 0, 1, 0.05, 0],
     ['hour', 'Hour', 0, 24, 0.01, 8.5],
   ] },
+  // Wind farm's fog march on a night sea; the knobs scale fvSea() and feed fvMarch() and fvLight().
+  fog: { name: 'Fog volume', file: 'fogvolume.js', own: true, knobs: [
+    ['fog', 'Density', 0, 4, 0.01, 1],
+    ['top', 'Fog top', 20, 600, 1, 320],
+    ['steps', 'Steps', 2, 16, 1, 16],
+    ['sun', 'Sun glow', 0, 4, 0.01, 1],
+    ['flash', 'Flash', 0, 1, 0.01, 0],
+    ['wind', 'Drift', 0, 60, 0.5, 15],
+    ['height', 'Eye height', 2, 200, 1, 10],
+    ['expo', 'Exposure', 0.2, 6, 0.01, 1.1],
+  ], units: { top: [1, ' m', 0], wind: [1, ' m/s', 1], height: [1, ' m', 0] },
+  tips: {
+    fog: 'Scales the extinction from fvSea(): banks a few km wide, and mist on the water.',
+    top: 'The height where the fog stops. Above it the march skips ahead.',
+    steps: 'March steps per ray, at most 16. Fewer is cheaper and grainier.',
+    sun: 'The glow round the low sun ahead, through the fog.',
+    flash: 'Light from inside the fog, as from a flash or a lamp.',
+    wind: 'How fast the banks drift while Play runs.',
+    height: 'The camera\'s height over the sea.',
+    expo: 'Exposure into the ACES output curve. 1.1 matches Wind farm\'s sea shot.',
+  } },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   // A kind loads its PF_KINDS preset; Drops and Light take its count and gain.
   precip: withScene({ name: 'Precip', file: 'precipfield.js', anim: true, callLabel: 'Kind',

@@ -1,7 +1,7 @@
 // Tests for the maths in shared/film.ts. Run `npm run build` first: the test reads the built shared/film.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FILM, FILM_GAP, FILM_RANGE, FILM_TAPS, filmLook, filmDue, filmStale, filmMove, filmTap, filmJitter, filmSmear, filmMix, filmTrail, filmSmearPx } from '../shared/film.js';
+import { FINISH, FILM, FILM_GAP, FILM_RANGE, FILM_TAPS, filmLook, filmDue, filmStale, filmMove, filmTap, filmJitter, filmSmear, filmMix, filmTrail, filmSmearPx } from '../shared/film.js';
 
 test('the default look is Star Chart Cinema', () => {
   assert.deepEqual({ ...FILM }, { fps: 30, blend: 0.15, shutter: 0.55 });
@@ -89,4 +89,15 @@ test('trail counts the frames until a step falls under 5 %', () => {
 test('the blur length is the move in pixels times the shutter', () => {
   assert.equal(filmSmearPx(20, 0.55), 11);
   assert.equal(filmSmearPx(-20, 0.55), 11);
+});
+
+test('the finish holds Star Chart final-pass values, as Planetarium ports them', () => {
+  assert.equal(FINISH.grain, 0.018 * 0.9);
+  assert.equal(FINISH.grainFps, 24);
+  assert.equal(FINISH.split, 0.0025);
+  assert.deepEqual([...FINISH.halTint], [1, 0.42, 0.12]);
+  assert.equal(FINISH.hal, 0.45);
+  assert.equal(FINISH.dirt, 0.35 * 0.35);
+  assert.equal(FINISH.dirtFall, 0.12);
+  assert.equal(FINISH.roll, 0.35);
 });

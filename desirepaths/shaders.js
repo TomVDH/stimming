@@ -4,6 +4,7 @@
 // LAWN lights the turf, the worn earth and the flags.
 // FINAL tones the frame.
 
+import { OUTPUT } from '../shared/output.js';
 const HEAD = `#version 300 es
 precision highp float;
 `;
@@ -290,13 +291,13 @@ uniform sampler2D uHdr, uBloom;
 uniform float uBloomK, uExpo, uAsp, uFrame;
 out vec4 o;
 ${NOISE}
-vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 void main() {
   vec3 c = texture(uHdr, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;
   vec2 q = vUv - 0.5;
   q.x *= uAsp;
   c *= uExpo * (1.0 - 0.22 * dot(q, q));
-  c = pow(aces(c), vec3(1.0 / 2.2));
+  c = pow(ouAces(c), vec3(1.0 / 2.2));
   // Fine grain, and a dither against bands.
   c += (hash(gl_FragCoord.xy + uFrame * 17.0) - 0.5) * 0.012;
   o = vec4(c, 1.0);

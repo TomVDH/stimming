@@ -33,7 +33,7 @@ import { buildStage } from './stage.js';
 const MARKS = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
 
 // The output curves: the select's value, then its label.
-export const CURVES = [['ouFilm', 'Film (ouFilm)'], ['ouFilmAces', 'Fitted ACES (ouFilmAces)'], ['knee', 'Knee (ouKnee)'], ['none', 'No curve (ouSrgb)']];
+export const CURVES = [['ouFilm', 'Film (ouFilm)'], ['ouFilmAces', 'Fitted ACES (ouFilmAces)'], ['knee', 'Knee (ouKnee)'], ['none', 'No curve (ouSrgb)'], ['ouFilmAgx', 'AgX (ouFilmAgx)']];
 // The post chain's module defaults, for every scene but the post cards.
 export const POST = { threshold: 0.8, cap: 6, levels: 5, falloff: 0, knee: 0, strength: 0.6, tintR: 0, tintG: 0, tintB: 0, vig: 0.5, vigIn: 0.4, grain: 0.03, exposure: 1, curve: 'ouFilm', glow: true, grade: true, output: true };
 
@@ -540,6 +540,7 @@ void main() {
   if (uCurve == 0) r = ouFilm(c, uExpo, px);
   else if (uCurve == 1) r = ouFilmAces(c, uExpo, px);
   else if (uCurve == 2) r = ouDither(ouSrgb(clamp(ouKnee(c * uExpo), 0.0, 1.0)), px);
+  else if (uCurve == 4) r = ouFilmAgx(c, uExpo, px);
   else r = ouDither(ouSrgb(clamp(c * uExpo, 0.0, 1.0)), px);
   o = vec4(r, 1.0);
 }`;

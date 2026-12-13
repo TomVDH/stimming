@@ -35,6 +35,7 @@
     "shared/signal-tray.js",
     "shared/intro.js",
     "shared/volnoise.js",
+    "shared/oilfire.js",
     "shared/ocean-surface.js",
     "shared/foamfluid.js",
     "shared/fluid2d.js",

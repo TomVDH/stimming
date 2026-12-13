@@ -12,6 +12,7 @@
     "signal-tray.ts",
     "intro.ts",
     "volnoise.ts",
+    "oilfire.ts",
     "ocean-surface.ts",
     "foamfluid.ts",
     "fluid2d.ts",
