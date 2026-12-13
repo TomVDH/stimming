@@ -26,3 +26,4 @@ Tom found the bench overwhelming (ADHD). Sketch approved 2026-12-12: docs/plans/
 - Icon tab: a picked toy shows one archive line. A toy with no pick shows its newest round; the rest fold and load on open.
 - Intro: the stage caps at 58vh, so the Play row and the verdict fit on one screen. Its Good / Fix row has a Verdict label and large words, as on Feedback.
 - Share is unchanged: one action row and the card.
+- More checks, closed, names only the sections this toy has filled in ("filled: triage · annex"), or says "nothing filled in".

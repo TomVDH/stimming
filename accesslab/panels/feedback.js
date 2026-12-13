@@ -559,7 +559,7 @@ const MARKUP = `<div class="inv" id="inv">
 
     <!-- The rest of the review folds away until it is needed. -->
     <details id="moreChecks" class="workspace moreChecks" data-key="more">
-      <summary><span class="label">More checks</span><span class="sum">triage · copy · bar · areas · access · annex · catalog · modules · stack</span></summary>
+      <summary><span class="label">More checks</span><span class="sum" id="moreSum"></span></summary>
       <div class="triageBar">
         <div class="grp"><span class="label">Priority</span><div class="seg" id="priority"></div></div>
         <div class="grp"><span class="label">Effort</span><div class="seg" id="effort"></div></div>
@@ -2457,6 +2457,22 @@ function wire() {
     paintSitting();
     /** @type {HTMLElement | null} */ (document.querySelector('[data-step="1"]'))?.click();
   };
+  // The closed fold names only the sections this toy has filled in.
+  // Accessibility and stack are read from the page, so they never count.
+  const EMPTY = /** @type {[string, string, RegExp][]} */ ([['copy', 'copy', /^matches toys\.json$/], ['barpreview', 'bar', /0 controls · 0 help rows/],
+    ['areas', 'areas', /^all ok$/], ['annex', 'annex', /^empty$/], ['meta', 'catalog', /^matches toys\.json$/], ['mod', 'modules', /^nothing$/]]);
+  const paintMore = () => {
+    const triage = [...$('moreChecks').querySelectorAll('.triageBar [aria-pressed="true"]')].filter(b => b.textContent !== 'None').length + ($('tags').value.trim() ? 1 : 0);
+    const got = [triage ? 'triage' : '', ...EMPTY.map(([k, word, none]) => {
+      const sum = $('moreChecks').querySelector(`details[data-key="${k}"] > summary .sum`)?.textContent?.trim() || '';
+      return sum && !none.test(sum) ? word : '';
+    })].filter(Boolean);
+    const line = got.length ? `filled: ${got.join(' · ')}` : 'nothing filled in';
+    if ($('moreSum').textContent !== line) $('moreSum').textContent = line;
+  };
+  new MutationObserver(paintMore).observe($('form'), { subtree: true, childList: true, characterData: true, attributeFilter: ['aria-pressed'] });
+  $('tags').addEventListener('input', paintMore);
+  paintMore();
   if ($('blogHere') && $('blog') && !$('blogHere').contains($('blog'))) $('blogHere').append($('blog'));
   $('blog').onclick = async () => {
     const r = await blogBundle(current);
