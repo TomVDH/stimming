@@ -164,7 +164,7 @@ const FOILS = {
     // Bright sky over a dark ground gives chrome its hard horizon.
     room: { sky: [[0.8, 0.004, 250], [0.5, 0.003, 250], [0.06, 0.002, 260]], strips: [[0.99, 0.003, 250], [0.99, 0.003, 250]], bulbC: 0.0 } },
   // Glitter is hot pink foil packed with flakes that each tilt at random.
-  glitter: { col: [0.72, 0.2, 350], rough: 0.18, glow: [0.7, 0.2, 350], pitch: 1.05, metal: 1, pleat: 0.6, glitter: true,
+  glitter: { col: [0.72, 0.2, 350], rough: 0.18, glow: [0.7, 0.2, 350], pitch: 1.05, metal: 1, pleat: 0.6, glitter: true, coat: 1, coatRough: 0.04,
     bg: [[0.2, 0.06, 275], [0.11, 0.04, 270], [0.3, 0.08, 300]],
     room: { sky: [[0.5, 0.06, 290], [0.3, 0.05, 300], [0.14, 0.03, 280]], strips: [[0.85, 0.08, 330], [0.85, 0.06, 250]], bulbC: 0.7 } },
   // Glow is a mint balloon lit from inside, like a glow stick in the dark.
@@ -1042,16 +1042,29 @@ const FOIL_FN = `
 #endif
 #ifdef GLITTER
 {
-  // Each cell holds one flake with its own random tilt.
-  vec2 gp = vObj.xy * 45.0;
-  vec2 gc = floor(gp), gf = fract(gp) - 0.5;
-  // Flakes shrink below a pixel, so the tilt fades out there.
-  float gfade = 1.0 - smoothstep(0.35, 1.0, max(fwidth(gp.x), fwidth(gp.y)));
-  vec2 gt = vec2(gHash(gc), gHash(gc + 17.3)) * 2.0 - 1.0;
-  float gm = (1.0 - smoothstep(0.44, 0.6, length(gf))) * gfade;
-  vec3 gn = normalize(normal + vec3(gt, 0.0) * 0.6 * gm);
-  normal = gn;
-  diffuseColor.rgb *= 1.0 + (gHash(gc + 41.9) * 2.0 - 1.0) * 0.1 * gm;
+  // Two flake layers on rotated grids hide any square pattern.
+  vec3 gsum = vec3(0.0);
+  float gw = 0.0, gtone = 0.0;
+  for (int k = 0; k < 2; k++) {
+    float sc = k == 0 ? 38.0 : 61.0;
+    float an = k == 0 ? 0.47 : -0.83;
+    vec2 gp = mat2(cos(an), -sin(an), sin(an), cos(an)) * vObj.xy * sc + float(k) * 7.31;
+    vec2 gc = floor(gp);
+    // Each flake sits off the cell centre at a random spot.
+    vec2 off = vec2(gHash(gc + 3.1), gHash(gc + 8.7)) - 0.5;
+    vec2 gf = fract(gp) - 0.5 - off * 0.35;
+    // Flakes shrink below a pixel, so the tilt fades out there.
+    float gfade = 1.0 - smoothstep(0.35, 1.0, max(fwidth(gp.x), fwidth(gp.y)));
+    float gm = (1.0 - smoothstep(0.3, 0.42, max(abs(gf.x), abs(gf.y) * 0.9 + abs(gf.x) * 0.45))) * gfade;
+    // Steep tilts let only a few flakes face the light at once.
+    vec2 gt = vec2(gHash(gc), gHash(gc + 17.3)) * 2.0 - 1.0;
+    gsum += vec3(gt, 0.0) * 1.3 * gm;
+    gw = max(gw, gm);
+    gtone += (gHash(gc + 41.9) * 2.0 - 1.0) * gm;
+  }
+  normal = normalize(normal + gsum);
+  // Gaps between flakes read darker than the flakes.
+  diffuseColor.rgb *= mix(0.55, 1.0 + 0.18 * gtone, gw);
 }
 #endif
 #ifdef WATER
@@ -1158,7 +1171,7 @@ function foilMat(kind, u) {
   const f = FOILS[kind];
   const m = new THREE.MeshPhysicalMaterial({ metalness: f.metal ?? 1, roughness: f.rough, envMapIntensity: 1.25 });
   m.color.setRGB(...linear(...f.col));
-  if (f.coat) { m.clearcoat = f.coat; m.clearcoatRoughness = 0.22; }
+  if (f.coat) { m.clearcoat = f.coat; m.clearcoatRoughness = f.coatRough ?? 0.22; }
   if (f.holo) {
     m.iridescence = 1;
     m.iridescenceIOR = 1.5;
