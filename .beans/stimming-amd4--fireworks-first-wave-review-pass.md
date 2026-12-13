@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-13T20:29:05Z
+updated_at: 2026-12-13T20:37:13Z
 parent: stimming-e74b
 ---
 
@@ -27,7 +27,8 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 ## New content
 - [x] Slow TV: after the first input, a calm sparse show starts 20 s after the last input and stops 10 min after it; no strobes or salutes; off in reduced motion and during Showtime (checked in headless Edge: a burst fires unasked 22 s after the last tap)
 - [ ] Distant water and thunder ambience (sound epic, Tom delivers cuts)
-- [ ] Interaction: build a show from the tray, finale dial, vantage points (spec first)
+- [x] Vantage points: a View setting (Across the bay, On the water, Up high), V cycles, a 1.2 s ease, a cut in reduced motion (checked in headless Edge)
+- [ ] Interaction: build a show from the tray, finale dial (spec first)
 - [ ] City firework: bursts mirror in tower glass; office lights dim as the show grows (extends the hidden city scene)
 - [ ] Five environments: waterside city, mountain village, rolling hills, frozen lake at New Year, bay (spec first, own session)
 - [ ] Animated tray previews for all shells (needs shared tray support: own bean)

@@ -2556,8 +2556,16 @@ function updateLights() {
 /* ---------- launch ---------- */
 const saved = (k: string) => { try { return localStorage.getItem(`stimming.fireworks.${k}`); } catch { return null; } };
 const save = (k: string, val: string | number) => { try { localStorage.setItem(`stimming.fireworks.${k}`, String(val)); } catch { /* storage is optional */ } };
-const opts: { shell: string; dist: number; smoke: string; sky: string } = { shell: SHELL_LIST.some(([id]) => id === saved('shell')) ? saved('shell') as string : 'mix', dist: saved('dist') != null ? +(saved('dist') as string) : 0.5, smoke: saved('smoke') === 'thick' ? 'thick' : 'thin', sky: ['clear', 'cloud'].includes(saved('weather') as string) ? saved('weather') as string : 'drift' };
+const VIEWS: Record<string, { label: string; y: number; z: number; hf: number }> = {
+  bay: { label: 'Across the bay', y: 12, z: 0, hf: 0.64 },
+  low: { label: 'On the water', y: 2.5, z: -420, hf: 0.7 },
+  high: { label: 'Up high', y: 60, z: -150, hf: 0.5 },
+};
+const opts: { shell: string; dist: number; smoke: string; sky: string; view: string } = { view: (saved('view') as string) in VIEWS ? saved('view') as string : 'bay', shell: SHELL_LIST.some(([id]) => id === saved('shell')) ? saved('shell') as string : 'mix', dist: saved('dist') != null ? +(saved('dist') as string) : 0.5, smoke: saved('smoke') === 'thick' ? 'thick' : 'thin', sky: ['clear', 'cloud'].includes(saved('weather') as string) ? saved('weather') as string : 'drift' };
 let simT = 0, horizonNdc = -0.28;
+// The view eases over 1.2 s; viewHf is the eased horizon before the portrait shift.
+let viewFrom = { ...VIEWS[opts.view] }, viewTo = opts.view, viewT = 1, viewHf = VIEWS[opts.view].hf;
+camera.position.set(0, VIEWS[opts.view].y, VIEWS[opts.view].z);
 // The slider maps 0 to 1 onto 300 to 1,500 m; far shells are larger.
 const shellDist = () => 300 + 1200 * opts.dist;
 const shellScale = () => 0.6 + 0.6 * opts.dist;
@@ -2915,7 +2923,7 @@ function frame() {
   const portrait = size.w < size.h;
   camera.fov = portrait ? 56 : 36;
   camera.aspect = size.w / size.h;
-  const hf = portrait ? 0.72 : 0.64;
+  const hf = portrait ? Math.min(0.8, viewHf + 0.08) : viewHf;
   horizonNdc = 1 - 2 * hf;
   camRx = Math.atan((2 * hf - 1) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   camera.rotation.set(camRx, 0, 0);
@@ -2954,7 +2962,14 @@ function draw() {
 // QA can shorten the sleep with ?sleep=<ms>.
 const SLEEP = +(new URLSearchParams(location.search).get('sleep') as string) || 60000;
 let raf = 0, lastT = 0, lastDraw = 0, lastInput = performance.now(), pace = reduced() ? 0 : 1;
-const busy = () => !!press || simT < lastDeath || simT < smokeEnd || lights.length > 0 || !!shower || !!bolt || !!show || simT - kickAt < 0.6;
+const busy = () => !!press || simT < lastDeath || simT < smokeEnd || lights.length > 0 || !!shower || !!bolt || !!show || simT - kickAt < 0.6 || viewT < 1;
+function stepView(t: number) {
+  const a = viewFrom, b = VIEWS[viewTo], e = t * t * (3 - 2 * t);
+  camera.position.y = a.y + (b.y - a.y) * e;
+  camera.position.z = a.z + (b.z - a.z) * e;
+  viewHf = a.hf + (b.hf - a.hf) * e;
+  frame();
+}
 function tick(now: number) {
   raf = 0;
   if (lost) return;
@@ -2969,6 +2984,7 @@ function tick(now: number) {
   const lively = busy();
   try {
     simT += dt;
+    if (viewT < 1) { viewT = Math.min(1, viewT + dt / 1.2); stepView(viewT); }
     U.uTime.value = simT;
     // The deck drifts on a wind of about 6 m/s.
     U.uCloudO.value.set(-5.5 * simT, 2.0 * simT);
@@ -3129,6 +3145,11 @@ addEventListener('keydown', e => {
     launch(new THREE.Vector2((rnd() - 0.5) * 1.2, horizonNdc + (0.3 + rnd() * 0.55) * (0.92 - horizonNdc)), 1 + rnd() * 0.6);
     return;
   }
+  if (e.code === 'KeyV' && !e.shiftKey) {
+    const ids = Object.keys(VIEWS);
+    ui.setting('view')?.set(ids[(ids.indexOf(opts.view) + 1) % ids.length], true);
+    return;
+  }
   const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
   if (!d) return;
   e.preventDefault();
@@ -3186,6 +3207,14 @@ const shellIcon = (id: string) => `<svg viewBox="-17 -17 34 34" aria-hidden="tru
 const setShell = (id: string) => { opts.shell = id; save('shell', id); };
 const setDist = (v: number) => { opts.dist = v; save('dist', v); placeBarges(); draw(); };
 const setSmoke = (v: string) => { opts.smoke = v; save('smoke', v); SU.uSmokeK.value = v === 'thick' ? 1.15 : 0.75; };
+const setView = (v: string) => {
+  opts.view = v; save('view', v);
+  // A switch mid-ease starts from where the camera is now.
+  viewFrom = { ...VIEWS[viewTo], y: camera.position.y, z: camera.position.z, hf: viewHf }; viewTo = v;
+  viewT = reduced() ? 1 : 0;
+  if (viewT === 1) { stepView(1); draw(); }
+  wake();
+};
 const setBill = (v: string) => { save('bill', v); billEl.hidden = v !== 'on'; shown = spent; billEl.textContent = money(spent); };
 const setWater = (v: string) => { water.material.uniforms.uRipple.value = v === 'ripple' ? 2 : 1; draw(); };
 const ui = initPage({ id: 'fireworks', bar: {
@@ -3195,16 +3224,17 @@ const ui = initPage({ id: 'fireworks', bar: {
   slider: { label: 'Distance', min: 0, max: 1, step: 0.01, value: opts.dist, onInput: setDist },
   actions: [{ verb: 'showtime', label: 'Showtime', key: 'S', onPress: () => showtime() }],
   settings: [
+    { type: 'choice', id: 'view', label: 'View', value: opts.view, options: Object.entries(VIEWS).map(([value, v]) => ({ value, label: v.label })), onPick: setView },
     { type: 'choice', id: 'weather', label: 'Sky', value: opts.sky, options: [{ value: 'drift', label: 'Changing' }, { value: 'clear', label: 'Clear' }, { value: 'cloud', label: 'Cloud' }], onPick: v => { setSky(v); save('weather', v); updateLights(); draw(); } },
     { type: 'choice', id: 'smoke', label: 'Smoke', value: opts.smoke, options: [{ value: 'thin', label: 'Thin' }, { value: 'thick', label: 'Thick' }], onPick: setSmoke },
     { type: 'choice', id: 'water', label: 'Water', value: 'calm', options: [{ value: 'calm', label: 'Calm' }, { value: 'ripple', label: 'Ripple' }], onPick: setWater },
     { type: 'choice', id: 'bill', label: 'Bill', value: saved('bill') === 'on' ? 'on' : 'off', options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }], onPick: setBill },
   ],
   quality: true,
-  keys: [['click', 'launch a shell'], ['hold', 'launch a bigger shell'], ['space', 'launch a random shell'], ['← →', 'select the next shell']],
+  keys: [['click', 'launch a shell'], ['hold', 'launch a bigger shell'], ['space', 'launch a random shell'], ['← →', 'select the next shell'], ['v', 'change the view']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['click', 'Launch a shell'], ['hold', 'Launch a bigger shell'], ['drag', 'Move the launch point'],
-    ['space', 'Launch a random shell'], ['← →', 'Select the next shell'], ['S', 'Start Showtime']],
+    ['space', 'Launch a random shell'], ['← →', 'Select the next shell'], ['S', 'Start Showtime'], ['V', 'Change the view']],
 } });
 // The bill sits 12 px under the top bar parts.
 const placeBill = () => { billEl.style.top = `${ui.cover().top + 12}px`; };
