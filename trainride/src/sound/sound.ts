@@ -130,6 +130,19 @@ export function shot(ac: AudioContext, buf: AudioBuffer, level: number, offset =
   src.start(now, Math.min(offset, buf.duration - 0.1));
   return { src, g, m, end: now + (buf.duration - offset) / rate };
 }
+// Delayed hits wait here, so hush() can stop them.
+let timed: AudioBufferSourceNode[] = [];
+// A one-shot on the audio clock, delay seconds from now.
+function later(ac: AudioContext, buf: AudioBuffer, delay: number, level: number, rate: number, ch: string) {
+  const src = ac.createBufferSource(), g = ac.createGain(), at = ac.currentTime + delay;
+  src.buffer = buf; src.playbackRate.value = rate;
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(level, at + 0.03);
+  src.connect(g).connect(chan(ac, ch));
+  src.onended = () => { timed = timed.filter(t => t !== src); };
+  src.start(at);
+  timed.push(src);
+}
 function fadeOut(ac: AudioContext, s: Play | null, tau = 0.6) {
   if (!s) return;
   // Ramps set for later would bring the sound back; they go first.
@@ -285,7 +298,10 @@ function recorded(v: Voices, ac: AudioContext, now: number, sp: number, k: numbe
   const tk = S.tunnel * Math.min(1, sp / 8);
   // A bridge rings hollow and a little louder; a road deck overhead throws back a short rush.
   const bk = S.bridge * Math.min(1, sp / 8), ok = S.under * Math.min(1, sp / 8);
-  v.bed.g.gain.setTargetAtTime(1.1 * 10 ** ((g + 6 * tk + 2.5 * bk + 4 * ok) / 20), now, ok > 0 ? 0.06 : 0.25);
+  // Slow drift with position, up to 1.2 dB, so long stretches do not sound flat.
+  const x = S.camX * 2 * Math.PI;
+  const drift = 1.2 * (0.45 * Math.sin(x / 1310) + 0.35 * Math.sin(x / 710 + 1.3) + 0.2 * Math.sin(x / 340 + 2.9)) * Math.min(1, sp / 8);
+  v.bed.g.gain.setTargetAtTime(1.1 * 10 ** ((g + 6 * tk + 2.5 * bk + 4 * ok + drift) / 20), now, ok > 0 ? 0.06 : 0.25);
   // At rest the loop keeps only its low hum: the motors' whine and the rush close off below 8 m/s.
   const op = Math.min(1, Math.max(0, (sp - 0.5) / 7.5)), opk = op * op * (3 - 2 * op);
   v.bed.lp.frequency.setTargetAtTime(LP_REST * (20000 / LP_REST) ** opk, now, 0.3);
@@ -295,7 +311,7 @@ function recorded(v: Voices, ac: AudioContext, now: number, sp: number, k: numbe
   const st = Math.min(1, Math.max(0, (6 - sp) / 5.5));
   v.idle.g.gain.setTargetAtTime(1.2 * st * st * (3 - 2 * st), now, 0.8);
   v.bed.sub.gain.setTargetAtTime(sub, now, 0.25);
-  v.bed.src.playbackRate.setTargetAtTime(0.94 + 0.06 * Math.min(1, sp / UREF), now, 1.0);
+  v.bed.src.playbackRate.setTargetAtTime(0.88 + 0.14 * Math.min(1, sp / UREF), now, 1.0);
   v.whine.f.frequency.setTargetAtTime(120 + 14 * sp, now, 0.3);
   // The whine sings only at or near top speed, louder under power.
   const nt = Math.min(1, Math.max(0, (sp / Math.max(target, 1) - 0.8) / 0.15)), top = nt * nt * (3 - 2 * nt);
@@ -318,10 +334,19 @@ function recorded(v: Voices, ac: AudioContext, now: number, sp: number, k: numbe
   }
   // Points: a clatter through each station's throat at speed.
   const d = Math.abs(S.stationNear(S.camX)[1]);
-  if (sp > 8 && d < 140 && REC.stn >= 140 && S.toStop > 300) shot(ac, clips!.points, 0.8 * k, 0, 0.03, 1, 'points');
+  if (sp > 8 && d < 140 && REC.stn >= 140 && S.toStop > 300) {
+    const rate = 0.92 + 0.16 * Math.random(), lv = 0.8 * k * (0.85 + 0.3 * Math.random());
+    shot(ac, clips!.points, lv, 0, 0.03, rate, 'points');
+    // A crossover: a second clatter follows the first.
+    if (Math.random() < 0.4) later(ac, clips!.points, 0.35 + 0.25 * Math.random(), 0.7 * lv, rate, 'points');
+  }
   REC.stn = d;
   // A worn joint now and then, louder at speed.
-  if (sp > 12 && S.camX > REC.nextJoint) { shot(ac, clips!.joints, 0.55 * k, 0, 0.03, 1, 'joints'); REC.nextJoint = S.camX + 600 + Math.random() * 1400; }
+  if (sp > 12 && S.camX > REC.nextJoint) {
+    // Four hits: two axles of each of our two bogies cross the gap.
+    const rate = 0.94 + 0.12 * Math.random();
+    [[0, 1], [2.5, 0.85], [19, 0.9], [21.5, 0.75]].forEach(([m, l]) => later(ac, clips!.joints, m / sp, 0.55 * k * l, rate, 'joints'));
+    REC.nextJoint = S.camX + 600 + Math.random() * 1400; }
   if (REC.nextJoint > S.camX + 3000 || REC.nextJoint < S.camX - 3000) REC.nextJoint = S.camX + 800;
   // The oncoming train: a thump as the fronts meet, the roar for exactly its length, a softer thump as the tail goes.
   const o = S.oppAt, vr = sp + S.oppV;
@@ -359,4 +384,6 @@ export function hush() {
   V.idle?.g.gain.setTargetAtTime(0, now, 0.15);
   fadeOut(kit.ac, REC.dep, 0.15); fadeOut(kit.ac, REC.arr, 0.15);
   REC.dep = REC.arr = null;
+  for (const t of timed) try { t.stop(); } catch { /* it already ended */ }
+  timed = [];
 }
