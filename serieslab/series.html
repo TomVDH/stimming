@@ -16,6 +16,10 @@
 /* --c is the series colour; series.html sets it from the data. */
 :root { --c: var(--fg); }
 body { overflow-x: clip; }
+/* A short series still fills the window: the foot stands at the bottom. */
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+body > main.sp { flex: 1 0 auto; }
+body > :is(.pc-head, .pc-foot) { width: 100%; align-self: stretch; }
 .defs { position: absolute; width: 0; height: 0; }
 
 /* A low lamp in the series colour stands behind the head. */
