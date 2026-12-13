@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>Cursor lab</title>
+<link rel="stylesheet" href="../shared/stim.css">
+<style>
+/* Cursor lab: five Signal Stim cursor looks, each with effects per role (stimming-garp). */
+html, body { height: 100%; }
+body { margin: 0; padding: 12px; box-sizing: border-box; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; }
+/* The page draws the cursor; the system one hides while a look is on. */
+html.cl-on, html.cl-on * { cursor: none !important; }
+.slab { font: 800 14px/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
+.lbl { font: 700 11px/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
+
+/* ---------- the picker: Signal Stim words, the flash box on hover ---------- */
+nav { display: flex; align-items: center; justify-content: center; gap: 2px; flex-wrap: wrap; }
+nav .sep { color: var(--line); padding: 0 6px; }
+.w { appearance: none; position: relative; height: 44px; padding: 0 13px; border: 0; background: none; color: var(--muted); }
+.w b { color: var(--line); margin-right: 6px; font-weight: 800; }
+.w:hover { background: #fff; color: var(--bg); }
+.w:hover b { color: var(--bg); }
+.w[aria-pressed="true"] { color: var(--bg); background: oklch(0.84 0.17 340); }
+.w[aria-pressed="true"] b { color: var(--bg); }
+
+/* ---------- the stage and its zones ---------- */
+main { position: relative; border-radius: 18px; background: var(--stage); overflow: hidden; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 1px; min-height: 0; }
+.z { position: relative; display: grid; place-items: center; align-content: center; gap: 14px; padding: 16px; outline: 1px solid var(--line); }
+.z > .lbl { position: absolute; left: 14px; top: 12px; }
+.z.rest { background: none; }
+.z.bright { background: linear-gradient(135deg, oklch(0.92 0.12 95), oklch(0.78 0.15 200) 60%, oklch(0.7 0.2 330)); }
+.z.bright > .lbl { color: oklch(0.2 0.02 275); }
+.row { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.btn { appearance: none; height: 44px; padding: 0 13px; border: 0; background: none; color: var(--fg); }
+.btn:hover { background: #fff; color: var(--bg); }
+.btn[aria-disabled="true"] { opacity: 0.4; }
+.btn[aria-disabled="true"]:hover { background: none; color: var(--fg); }
+a.ln { color: var(--muted); }
+input.f { width: min(220px, 90%); height: 40px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--line); background: oklch(0.13 0.012 275); color: var(--fg); font: 400 15px var(--sans); }
+.busy { display: flex; gap: 6px; }
+.busy i { width: 10px; height: 10px; background: var(--muted); opacity: 0.3; }
+.chip { position: absolute; left: 50%; top: 55%; translate: -50% -50%; padding: 12px 16px; background: oklch(0.84 0.13 205); color: var(--bg); touch-action: none; }
+.chip.held { background: #fff; }
+canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.help { width: 52px; height: 52px; display: grid; place-items: center; border: 1px solid var(--line); color: var(--muted); font: 800 22px var(--slab); }
+.zoom { width: 70%; height: 50%; background: repeating-linear-gradient(90deg, oklch(0.3 0.02 275) 0 2px, transparent 2px 14px), repeating-linear-gradient(0deg, oklch(0.3 0.02 275) 0 2px, transparent 2px 14px); }
+.rs { position: relative; height: 54px; width: 60%; background: oklch(0.3 0.06 300); }
+.rs .h { position: absolute; right: -11px; top: 0; bottom: 0; width: 22px; touch-action: none; }
+.rs .h::after { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: #fff; }
+.mv { width: 58px; height: 58px; border: 2px dashed var(--muted); }
+footer { text-align: center; }
+
+/* ---------- the drawn cursor ---------- */
+#cur, .ghost { position: fixed; left: 0; top: 0; z-index: 99; pointer-events: none; will-change: transform; }
+#cur[hidden], .ghost[hidden] { display: none; }
+#cur svg, .ghost svg { position: absolute; overflow: visible; }
+.fx { transform-box: fill-box; transform-origin: center; }
+.ghost { opacity: var(--o); }
+
+/* Effects run in held frames, 30 fps, as the shell does. */
+@keyframes cl-pop { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes cl-blink { 50% { opacity: 0; } }
+@keyframes cl-step { 0%, 33% { fill: #fff; } 34%, 100% { fill: rgb(84,81,98); } }
+@keyframes cl-jolt { 0% { transform: translateX(3px); } 33% { transform: translateX(-3px); } 66% { transform: translateX(2px); } 100% { transform: none; } }
+@keyframes cl-flash { 0% { opacity: 1; transform: scale(0.4); } 50% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.15); } }
+@keyframes cl-turn { to { transform: rotate(360deg); } }
+@keyframes cl-in { from { transform: scale(1.6); } to { transform: scale(1); } }
+@keyframes cl-out { from { transform: scale(0.7); } to { transform: scale(1); } }
+@keyframes cl-type { from { visibility: hidden; } to { visibility: visible; } }
+.fx.pop { animation: cl-pop 0.1s steps(3, end) both; }
+.fx.blink { animation: cl-blink 1.06s steps(1, end) infinite; }
+.fx.step { animation: cl-step 0.6s steps(1, end) infinite; }
+.fx.step.s2 { animation-delay: 0.2s; } .fx.step.s3 { animation-delay: 0.4s; }
+.fx.jolt { animation: cl-jolt 0.133s steps(4, end) both; }
+.fx.flash { animation: cl-flash 0.133s steps(4, end) both; }
+.fx.turn { animation: cl-turn 1.2s steps(8, end) infinite; }
+.fx.in { animation: cl-in 0.1s steps(3, end) both; }
+.fx.out { animation: cl-out 0.1s steps(3, end) both; }
+
+/* Look 2, Box: one flash box that changes shape in three frames. */
+.bx { position: absolute; left: 0; top: 0; width: 10px; height: 10px; translate: -50% -50%; box-sizing: border-box; background: #fff; border: 0 solid #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); display: grid; place-items: center; color: rgb(7,6,12); font: 800 13px/1 var(--slab);
+  transition: width 0.1s steps(3, end), height 0.1s steps(3, end), border-width 0.1s steps(3, end), background-color 0.067s steps(2, end), rotate 0.1s steps(3, end); }
+.bx::before, .bx::after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 0 1.5px rgb(7,6,12); opacity: 0; }
+.r-pointer .bx { width: 26px; height: 26px; border-width: 3px; background: transparent; }
+.r-pointer .bx::after { opacity: 1; width: 4px; height: 4px; }
+.down.r-pointer .bx, .down.r-default .bx { width: 30px; height: 30px; background: #fff; }
+.r-text .bx { width: 3px; height: 26px; }
+.r-text .bx::before { opacity: 1; width: 11px; height: 3px; top: 0; } .r-text .bx::after { opacity: 1; width: 11px; height: 3px; bottom: 0; }
+.r-disabled .bx { width: 14px; height: 14px; background: rgb(150,146,166); }
+.r-disabled .bx::after { opacity: 1; width: 22px; height: 3px; rotate: -45deg; }
+.r-progress .bx { width: 13px; height: 13px; animation: cl-turn 1.2s steps(8, end) infinite; }
+.r-wait .bx { width: 18px; height: 18px; border-width: 3px; background: transparent; animation: cl-turn 1.2s steps(8, end) infinite; }
+.r-grab .bx { width: 26px; height: 26px; border-width: 3px; border-style: dashed; background: transparent; }
+.down.r-grab .bx { width: 20px; height: 20px; border-style: solid; background: #fff; }
+.down.r-grab .bx::after { opacity: 1; width: 6px; height: 6px; background: rgb(7,6,12); box-shadow: none; }
+.r-crosshair .bx { width: 4px; height: 4px; }
+.r-crosshair .bx::before { opacity: 1; width: 24px; height: 2px; } .r-crosshair .bx::after { opacity: 1; width: 2px; height: 24px; }
+.down.r-crosshair .bx::before { width: 12px; } .down.r-crosshair .bx::after { height: 12px; }
+.r-help .bx, .r-zoom .bx, .r-move .bx { width: 22px; height: 22px; }
+.r-help .bx::after { opacity: 1; content: '?'; background: none; box-shadow: none; color: rgb(7,6,12); }
+.r-zoom .bx { background: transparent; border-width: 3px; } .r-zoom .bx::after { opacity: 1; content: '+'; background: none; box-shadow: none; color: #fff; font-size: 16px; }
+.down.r-zoom .bx::after { content: '−'; }
+.r-move .bx { background: transparent; border-width: 3px; rotate: 45deg; } .r-move .bx::after { opacity: 1; width: 4px; height: 4px; }
+.r-resize .bx { width: 28px; height: 4px; }
+.r-resize .bx::before, .r-resize .bx::after { opacity: 1; width: 4px; height: 14px; }
+.r-resize .bx::before { left: 0; } .r-resize .bx::after { right: 0; }
+
+/* Look 5, Slab: the arrow with a word tag, typed in one letter a frame. */
+.tag { position: absolute; left: 18px; top: 20px; padding: 4px 6px; background: #fff; color: rgb(7,6,12); box-shadow: 0 0 0 1.5px rgb(7,6,12); white-space: nowrap; font: 800 11px/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
+.tag span { animation: cl-type 0s steps(1, end) both; }
+.down .tag { background: rgb(7,6,12); color: #fff; box-shadow: 0 0 0 1.5px #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  #cur *, #cur *::before, #cur *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<nav class="slab" aria-label="Cursor look">
+  <button class="w slab" data-it="1"><b>1</b>Flash</button>
+  <button class="w slab" data-it="2"><b>2</b>Box</button>
+  <button class="w slab" data-it="3"><b>3</b>Ink</button>
+  <button class="w slab" data-it="4"><b>4</b>Diamond</button>
+  <button class="w slab" data-it="5"><b>5</b>Slab</button>
+  <span class="sep">/</span>
+  <button class="w slab" data-it="0"><b>0</b>System</button>
+</nav>
+<main>
+  <section class="z rest"><span class="lbl">Rest</span></section>
+  <section class="z"><span class="lbl">Hover, press</span>
+    <div class="row"><button class="btn slab" data-cur="pointer">Spin</button><button class="btn slab" data-cur="pointer">Reset</button></div>
+    <a class="ln" href="#" data-cur="pointer">A link in prose</a></section>
+  <section class="z"><span class="lbl">Text</span><input class="f" data-cur="text" placeholder="Type here"></section>
+  <section class="z"><span class="lbl">Disabled</span><button class="btn slab" data-cur="pointer" aria-disabled="true">Sold out</button></section>
+  <section class="z" data-cur="progress"><span class="lbl">Loading, usable</span><div class="busy"><i></i><i></i><i></i></div></section>
+  <section class="z" data-cur="wait"><span class="lbl">Loading, wait</span><div class="busy"><i></i><i></i><i></i></div></section>
+  <section class="z"><span class="lbl">Drag</span><div class="chip slab" data-cur="grab">Drag me</div></section>
+  <section class="z" data-cur="crosshair"><span class="lbl">Aim, paint</span><canvas class="paint"></canvas></section>
+  <section class="z"><span class="lbl">Help</span><div class="help" data-cur="help">?</div></section>
+  <section class="z"><span class="lbl">Zoom</span><div class="zoom" data-cur="zoom"></div></section>
+  <section class="z"><span class="lbl">Resize, move</span><div class="rs"><div class="h" data-cur="resize"></div></div><div class="mv" data-cur="move"></div></section>
+  <section class="z bright"><span class="lbl">Bright stage</span><button class="btn slab" data-cur="pointer" style="color:oklch(0.2 0.02 275)">Press</button></section>
+</main>
+<footer class="lbl">Keys 1 to 5 pick a look. 0 shows the system cursors.</footer>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -406,6 +406,7 @@ One cursor set for the site (Tom, 2026-12-13: "a custom signal stim cursor look 
 
 - **Look:** white fill, a dark ink edge (`oklch(0.05 0.01 275)` as `rgb(7,6,12)`), square ends, no shadow. It reads on a dark and on a bright stage.
 - **The sign:** the white flash box. Hover adds a box to the arrow. A press fills the grab box white. An empty step is a white ring.
+- **Status:** on trial (Tom, 2026-12-13: "I'd like to test them first"). No page loads the set yet. `cursorlab/` draws five looks with effects per role: 1 Flash (this set), 2 Box, 3 Ink, 4 Diamond, 5 Slab. Tom picks one.
 - **Tokens:** each `--cur-*` on `:root` is a full cursor value: an SVG at 32 px, its hotspot, a keyword fallback. A toy writes `cursor: var(--cur-grab)`.
 
 | Token | Use | Hotspot |
@@ -422,9 +423,9 @@ One cursor set for the site (Tom, 2026-12-13: "a custom signal stim cursor look 
 | `--cur-move`, `--cur-ew-resize`, `--cur-ns-resize`, `--cur-nwse-resize`, `--cur-nesw-resize` | Move and resize: bars with solid heads | centre |
 | `--cur-zoom-in`, `--cur-zoom-out` | Zoom: corners with a plus or a minus | centre |
 
-- **Defaults by role** (`shared/stim.css`, inside `:where()`, so any toy rule wins): the page takes `--cur-default`; links, buttons, `[role="button"]`, `summary`, `select` and pickers take `--cur-pointer`; text fields take `--cur-text`; `:disabled` and `[aria-disabled="true"]` take `--cur-not-allowed`; `[aria-busy="true"]` takes `--cur-progress`. Signal Stim controls take `--cur-pointer`; tray tiles take `--cur-grab`.
+- **Defaults by role, after Tom's pick** (in `shared/stim.css`, inside `:where()`, so any toy rule wins): the page takes `--cur-default`; links, buttons, `[role="button"]`, `summary`, `select` and pickers take `--cur-pointer`; text fields take `--cur-text`; `:disabled` and `[aria-disabled="true"]` take `--cur-not-allowed`; `[aria-busy="true"]` takes `--cur-progress`. Signal Stim controls take `--cur-pointer`; tray tiles take `--cur-grab`.
 - **Adoption:** a toy that sets a keyword cursor (`grab`, `crosshair`, `default`) shows the system cursor until its own chat moves it to a token. A toy with its own drawn cursor (`url(...)` or `none`) keeps it.
-- **Motion:** browsers do not animate a cursor image. The busy cursors are one held frame.
+- **Motion:** browsers do not animate a cursor image. A CSS token is one held frame. Effects need a cursor that the page draws, as `cursorlab/` does; it can trail the system pointer by a frame.
 - **The menu** does not load `shared/stim.css`. It keeps the system cursors until a menu bean adopts the tokens.
 
 ### Stage

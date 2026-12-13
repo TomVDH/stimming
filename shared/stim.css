@@ -1,7 +1,5 @@
 /* Fonts load from the one shared sheet: no font host blocks first paint. */
 @import url("fonts/fonts.css");
-/* The Signal Stim cursor set: the --cur-* tokens. */
-@import url("cursors.css");
 /* Stimmings shared shell.
    Every toy page links this file before its own styles.
    Toy styles come later, so a toy rule of equal weight wins. */
@@ -47,12 +45,6 @@ input, textarea, select { -webkit-user-select: text !important; user-select: tex
 :focus { outline: none; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 ::selection { background: transparent; }
-/* Signal Stim cursors by role. :where() keeps them weightless, so a toy rule wins. */
-:where(html) { cursor: var(--cur-default); }
-:where(a[href], button, [role="button"], summary, label[for], select, input:is([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="color"])) { cursor: var(--cur-pointer); }
-:where(textarea, input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="number"], [type="url"], [type="password"]), [contenteditable=""], [contenteditable="true"]) { cursor: var(--cur-text); }
-:where(:disabled, [aria-disabled="true"]) { cursor: var(--cur-not-allowed); }
-:where([aria-busy="true"]) { cursor: var(--cur-progress); }
 img, svg { -webkit-user-drag: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
