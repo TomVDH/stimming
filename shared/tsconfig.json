@@ -15,6 +15,7 @@
     "ocean-surface.ts",
     "foamfluid.ts",
     "fluid2d.ts",
+    "smoke2d.ts",
     "spray.ts",
     "crestspray.ts",
     "foamfield.ts",
