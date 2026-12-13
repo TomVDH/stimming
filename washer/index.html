@@ -2789,7 +2789,12 @@ void main() {
   o = vec4(ouFilm(c, uExpo, gl_FragCoord.xy), 1.0);
 }`;
 
-const bakeP = program(BAKE_FS), dirtP = program(DIRT_FS), stampP = program(STAMP_FS);
+// Each surface compiles its own bake and grime programs, on first use.
+// A constant kind lets the compiler drop the other surfaces' code.
+const perKind = (src, k) => program(src.replace(/uniform int uKind, /, `const int uKind = ${k};\nuniform int `));
+const kindCache = {};
+const kindProgs = k => (kindCache[k] ||= { bake: perKind(BAKE_FS, k), dirt: perKind(DIRT_FS, k) });
+const stampP = program(STAMP_FS);
 const waterP = program(WATER_FS), mistP = program(MIST_FS), shadeP = program(SHADE_FS);
 const dropP = program(DROP_FS, DROP_VS), rivP = program(RIV_FS, RIV_VS), compP = program(COMP_FS);
 const bloom = bloomChain(gl);
@@ -3900,9 +3905,9 @@ function bakeFloor() {
   const s = SURF[kind];
   gl.bindFramebuffer(gl.FRAMEBUFFER, bake.fb);
   gl.viewport(0, 0, bake.w, bake.h);
+  const bakeP = kindProgs(s.kind).bake;
   gl.useProgram(bakeP);
   setWorld(bakeP);
-  gl.uniform1i(bakeP.u('uKind'), s.kind);
   gl.uniform1i(bakeP.u('uRot'), rotOf());
   gl.uniform2f(bakeP.u('uSeed'), ...seedOf(s));
   gl.uniform1f(bakeP.u('uPx'), world[2] / bake.w);
@@ -3922,9 +3927,9 @@ function growDirt(mode, oldTex = null, oldWorld = null, g = 1) {
   const s = SURF[kind];
   gl.bindFramebuffer(gl.FRAMEBUFFER, dirt.dstFb);
   gl.viewport(0, 0, dirt.w, dirt.h);
+  const dirtP = kindProgs(s.kind).dirt;
   gl.useProgram(dirtP);
   setWorld(dirtP);
-  gl.uniform1i(dirtP.u('uKind'), s.kind);
   gl.uniform1i(dirtP.u('uMode'), mode);
   gl.uniform1i(dirtP.u('uRot'), rotOf());
   gl.uniform2f(dirtP.u('uSeed'), ...seedOf(s));
