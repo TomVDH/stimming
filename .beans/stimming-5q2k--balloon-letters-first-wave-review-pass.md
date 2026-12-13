@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:27:28Z
-updated_at: 2026-12-13T20:40:56Z
+updated_at: 2026-12-13T20:55:18Z
 parent: stimming-e74b
 ---
 
@@ -16,7 +16,7 @@ Tom's first-wave asks for Balloon letters (stimming-e74b, answers 2026-12-13).
 - [x] Fix: real deflation sound (reed through the neck, pitch falls with the air)
 - [x] Material tray (display tray, swatch tiles); each material sets its own background
 - [x] Material: matte latex
-- [ ] Material: chrome
+- [x] Material: chrome
 - [ ] Material: glitter
 - [ ] Material: glow
 - [ ] Material: cloud
