@@ -184,9 +184,10 @@ const FOILS = {
     bg: [[0.36, 0.09, 240], [0.22, 0.07, 250], [0.5, 0.09, 215]],
     room: { sky: [[0.85, 0.05, 220], [0.6, 0.06, 210], [0.3, 0.05, 220]], strips: [[0.97, 0.01, 90], [0.95, 0.02, 220]], bulbC: 0.2 } },
   // Lava is dark cooled crust over slowly flowing molten cracks.
-  lava: { col: [0.3, 0.01, 40], rough: 0.85, metal: 0, envI: 0.35, pleat: 0.3, lava: true, glowK: 2.5, glow: [0.7, 0.19, 45], pitch: 0.75,
+  lava: { col: [0.3, 0.01, 40], rough: 0.6, metal: 0, envI: 0.45, pleat: 0.3, seam: false, lava: true, glowK: 2.5, glow: [0.7, 0.19, 45], pitch: 0.75,
     bg: [[0.14, 0.03, 30], [0.07, 0.02, 20], [0.24, 0.08, 40]],
-    room: { sky: [[0.25, 0.04, 40], [0.16, 0.03, 30], [0.08, 0.02, 20]], strips: [[0.7, 0.15, 50], [0.6, 0.12, 25]], bulbC: 0.3 } },
+    // Glowing ground below lights the crust's glassy faces orange.
+    room: { sky: [[0.1, 0.015, 30], [0.16, 0.05, 35], [0.38, 0.15, 42]], strips: [[0.6, 0.17, 40], [0.5, 0.15, 30]], bulbC: 0 } },
 };
 
 /* ---------- sound: synthesised, started by the first gesture ---------- */
@@ -1098,10 +1099,13 @@ const FOIL_FN = `
   float le = lavaCell(lq).x;
   vec2 lg = vec2(lavaCell(lq + vec2(0.05, 0.0)).x - le, lavaCell(lq + vec2(0.0, 0.05)).x - le) / 0.05;
   float plate = smoothstep(0.08, 0.4, le);
-  normal = normalize(normal + vec3(lg, 0.0) * 0.28 * plate);
+  // Fine grit roughens each plate's face.
+  vec2 lgr = vec2(fNoise(vObj.xy * 70.0) - 0.5, fNoise(vObj.xy * 70.0 + 9.1) - 0.5);
+  normal = normalize(normal + vec3(lg * 0.5 + lgr * 0.35, 0.0) * plate);
   float lk = fNoise(vObj.xy * 23.0) * 0.6 + fNoise(vObj.xy * 61.0) * 0.4;
-  diffuseColor.rgb *= vec3(0.14, 0.13, 0.13) * (0.5 + 1.1 * lk) * 0.35;
-  roughnessFactor = 0.85;
+  // Basalt is near black and glassy where it cooled fast.
+  diffuseColor.rgb = vec3(0.02, 0.018, 0.017) * (0.6 + 0.8 * lk);
+  roughnessFactor = mix(0.75, 0.35, lk);
 }
 #endif`;
 function foilCompile(shader) {
@@ -1118,19 +1122,22 @@ function foilCompile(shader) {
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 #ifdef LAVA
 {
-  // Heat peaks at the crack core and fades into the crust.
+  // Heat peaks at the crack core and bleeds into the crust edges.
   vec2 lc = lavaCell(vObj.xy * 4.6);
-  float heat = 1.0 - smoothstep(0.0, 0.13, lc.x);
-  float core = 1.0 - smoothstep(0.0, 0.08, lc.x);
-  vec3 ramp = mix(vec3(0.6, 0.03, 0.0), vec3(1.0, 0.32, 0.03), smoothstep(0.0, 0.5, heat));
-  ramp = mix(ramp, vec3(1.0, 0.85, 0.45), smoothstep(0.4, 1.0, core));
-  float pulse = 0.85 + 0.15 * sin(uTime * 1.3 + lc.y * 6.2831853);
-  float ember = 0.04 * (0.5 + 0.5 * fNoise(vObj.xy * 17.0 + uTime * 0.1));
+  float bleed = exp(-lc.x * 9.0);
+  // The seam edge softens by one pixel, so thin cracks never break up.
+  float aa = fwidth(lc.x);
   // Hot rivers run through some cracks; the rest cool to dull red.
-  float river = smoothstep(0.35, 0.75, fNoise(vObj.xy * 1.6 + vec2(uTime * 0.03, 0.0)));
-  float hot = mix(0.18, 1.0, river);
-  ramp = mix(vec3(0.5, 0.02, 0.0), ramp, river);
-  totalEmissiveRadiance += (ramp * (heat * heat * heat * 1.0 + core * 4.5) * hot + vec3(1.0, 0.25, 0.03) * ember) * pulse;
+  float river = smoothstep(0.3, 0.7, fNoise(vObj.xy * 1.6 + vec2(uTime * 0.03, 0.0)));
+  float pulse = 0.85 + 0.15 * sin(uTime * 1.3 + lc.y * 6.2831853);
+  // Hot seams run wide and pale; cool seams run thin and red.
+  float sw = mix(0.022, 0.06, river);
+  float core = 1.0 - smoothstep(sw - aa, sw + aa, lc.x);
+  float hotC = 1.0 - smoothstep(0.0, sw * 0.6, lc.x);
+  vec3 coreC = mix(vec3(0.6, 0.04, 0.0), vec3(1.0, 0.36, 0.04), river);
+  coreC = mix(coreC, vec3(1.0, 0.8, 0.45), hotC * river);
+  totalEmissiveRadiance += coreC * core * mix(1.6, 5.0, river) * pulse;
+  totalEmissiveRadiance += vec3(0.6, 0.05, 0.0) * bleed * bleed * mix(0.2, 1.2, river) * pulse;
   // A faint hot rim keeps the letter's outline readable on the dark.
   float rim = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
   totalEmissiveRadiance += vec3(0.9, 0.18, 0.02) * pow(rim, 3.0) * 0.5;
