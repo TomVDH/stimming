@@ -910,7 +910,8 @@ function barTint() {
 // ?tsl draws with WebGPURenderer and TSL: the port in progress.
 const TSL = new URLSearchParams(location.search).has('tsl');
 // The picked optic; only the TSL path draws the filters. Not stored.
-let optic = 'off', gpuRen: Awaited<ReturnType<typeof makeGpuRender>> | null = null;
+// ?optic=<id> opens on a filter, for QA.
+let optic = opticOf(new URLSearchParams(location.search).get('optic') ?? 'off').id, gpuRen: Awaited<ReturnType<typeof makeGpuRender>> | null = null;
 function pickOptic(id: string) {
   optic = opticOf(id).id;
   gpuRen?.setOptic(opticOf(optic).n);

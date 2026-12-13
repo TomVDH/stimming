@@ -19,7 +19,7 @@ const PART = [1, 0.7, 0.45], ALONG = [0.045, -0.05, -0.075], ACROSS = [0, 0, 0.0
 export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer & { backend: Backend; canvas: HTMLCanvasElement; setOptic(n: number): void }> {
   const THREE = await import('three/webgpu');
   const TSL = await import('three/tsl');
-  const { Fn, If, Loop, abs, clamp, cos, cross, dot, exp, float, floor, fract, inverseSqrt, length, log, log2, max, min, mix, normalize, pow, Return, screenCoordinate, screenUV, select, sign, sin, smoothstep, sqrt, texture, transpose, uniform, uniformArray, vec2, vec3, vec4 } = TSL;
+  const { Fn, If, Loop, abs, clamp, cos, cross, dot, exp, float, floor, fract, inverseSqrt, length, log, log2, max, min, mix, normalize, pow, screenCoordinate, screenUV, select, sign, sin, smoothstep, sqrt, texture, transpose, uniform, uniformArray, vec2, vec3, vec4 } = TSL;
   const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { canvas, antialias: false, alpha: false });
   // The LUT bytes are display values: no conversion on the way out.
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -35,16 +35,18 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const uDisk = uniform(new THREE.Vector4()), uDisk2 = uniform(new THREE.Vector4()), uTex = uniform(new THREE.Vector4());
   const uFar = uniform(0), uFull = uniform(0), uLens = uniform(0), uExpo = uniform(1), uRow = uniform(0), uDpr = uniform(1), uDip = uniform(1);
   const uHotW = uniform(1), uCoolW = uniform(1), uHal = uniform(new THREE.Vector3());
-  // The optic: 0 off, 1 white light, 2 H-alpha, 3 Ca II K, 4 EUV 171, 5 EUV 304, 6 magnetogram.
-  const uOpt = uniform(0);
   // The optic's ramp: three stops over black.
   const [uC1, uC2, uC3] = Array.from({ length: 3 }, () => uniform(new THREE.Vector3()));
   const [uFilm, uFx1, uFx2, uFx3, uFx4, uFx5] = Array.from({ length: 6 }, () => uniform(new THREE.Vector4()));
+  // The region loops end at a uniform: D3D cannot unroll them.
+  const uNR = uniform(NR, 'int');
   const uReg = uniformArray(Array.from({ length: NR }, () => new THREE.Vector4()), 'vec4');
   const uSpot = uniformArray(Array.from({ length: NR }, () => new THREE.Vector4()), 'vec4');
 
-  // The disk pass: the Sun's hot light and its cool light.
-  const sky = Fn(() => {
+  // The disk pass: the Sun's hot light and its cool light; a filter's light in z.
+  // Each optic builds its own shader: D3D chokes on one shader with every branch.
+  const skyFor = (mode: number) => Fn(() => {
+    const F = mode >= 2;
     // GL's quad UV starts at the bottom left.
     const P = uView.xy.add(vec2(screenUV.x, screenUV.y.oneMinus()).mul(2).sub(1).mul(uView.zw)).toVar();
     const r = length(P).toVar();
@@ -74,11 +76,11 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       // Filaments: dark lanes of cool plasma.
       const fil = float(1).sub(smoothstep(0, 0.035, abs(sb.z.sub(0.5)))).mul(smoothstep(0.45, 0.65, sb.w));
       // The filters see more filaments: the lane is wider and darker.
-      const filD = float(1).sub(smoothstep(0, 0.06, abs(sb.z.sub(0.5)))).mul(smoothstep(0.38, 0.6, sb.w)).toVar();
+      const filD = !F ? null : float(1).sub(smoothstep(0, 0.06, abs(sb.z.sub(0.5)))).mul(smoothstep(0.38, 0.6, sb.w)).toVar();
       // The plage under each region: tight and wide; the field: + leader, - follower.
       const moss = float(0).toVar(), mossW = float(0).toVar(), field = float(0).toVar();
       // The pole in the view frame: Hale's law flips the field by hemisphere.
-      const pole = transpose(uToSun).mul(vec3(0, 1, 0)).toVar();
+      const pole = mode === 6 ? transpose(uToSun).mul(vec3(0, 1, 0)).toVar() : null;
       const tex = float(1).add(uDisk.y.mul(gran.sub(0.6).mul(0.35).add(turb.sub(0.5).mul(1.6)).add(mot.sub(0.5).mul(0.5)).add(net.mul(uTex.z))))
         .sub(fil.mul(0.55).mul(min(uDisk2.y, 1))).toVar();
       // From far away the detail melts into one glow.
@@ -87,15 +89,15 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       const bright = float(1).add(inverseSqrt(max(mu, 0.04)).sub(1).mul(0.6));
       hot.assign(uDisk.x.mul(max(tex, 0.08)).mul(mix(dark, bright, uDisk.z)));
       // Moss: bright plage under each region.
-      Loop(NR, ({ i }) => {
+      Loop({ start: 0, end: uNR, type: 'int', condition: '<' }, ({ i }) => {
         const rg = uReg.element(i);
         const dd = float(2).sub(dot(n, rg.xyz).mul(2));
         hot.addAssign(uDisk2.z.mul(uDisk.x).mul(exp(dd.div(-0.006)).mul(rg.w)).mul(net.mul(1.2).add(0.4).add(gran.mul(0.6))));
-        moss.addAssign(exp(dd.div(-0.008)).mul(rg.w));
-        mossW.addAssign(exp(dd.div(-0.03)).mul(rg.w));
+        if (F) moss.addAssign(exp(dd.div(-0.008)).mul(rg.w));
+        if (mode === 4) mossW.addAssign(exp(dd.div(-0.03)).mul(rg.w));
       });
       // Sunspots: a bipole along each region's axis, with faculae round it.
-      Loop(NR, ({ i }) => {
+      Loop({ start: 0, end: uNR, type: 'int', condition: '<' }, ({ i }) => {
         const sp = uSpot.element(i), sz = sp.w;
         If(sz.greaterThan(0), () => {
           const rc = uReg.element(i).xyz, re = sp.xyz, rf = cross(rc, re), dc = n.sub(rc);
@@ -107,30 +109,32 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
             const pen = float(1).sub(smoothstep(0.032, rag.mul(0.4).add(0.8).mul(0.045), a));
             const umb = float(1).sub(smoothstep(0.014, 0.02, a));
             shade.mulAssign(float(1).sub(pen.mul(0.62)).sub(umb.mul(0.33)));
+            if (mode === 6) {
             const d2 = dot(n.sub(at), n.sub(at)).div(sz.mul(sz).mul(0.0036 * PART[j] * PART[j]));
             field.addAssign(exp(d2.negate()).mul(j === 0 ? 1 : -0.7).mul(sign(dot(rc, pole))));
+            }
           }
         });
       });
       // The chromosphere glows red at the very edge.
       cool.addAssign(uDisk2.y.mul(0.5).mul(float(1).sub(smoothstep(0, 0.2, mu))));
       // The filters' disks.
-      If(uOpt.equal(2), () => {
+      if (mode === 2) {
         // H-alpha: the chromosphere; filaments dark, plage bright, little limb darkening.
         opt.assign(float(0.62).add(turb.sub(0.5).mul(0.35)).add(net.mul(0.45)).mul(pow(mu, 0.2)).add(moss.mul(1.8)).sub(filD.mul(0.85)).mul(mix(1, shade, 0.85)));
-      }).ElseIf(uOpt.equal(3), () => {
+      } else if (mode === 3) {
         // Ca II K: the bright network and plage; spots dark.
         opt.assign(float(0.38).add(pow(net, 1.5).mul(1.1)).add(fbm(q.mul(30)).sub(0.5).mul(0.2)).mul(pow(mu, 0.35)).add(moss.mul(2.4)).mul(mix(1, shade, 0.9)));
-      }).ElseIf(uOpt.equal(4), () => {
+      } else if (mode === 4) {
         // EUV 171: a dark disk; the hot loops glow over the regions.
         opt.assign(float(0.1).add(fbm(q.mul(4).add(vec3(0, 0, tb.mul(0.2)))).mul(0.12)).add(mossW.mul(1.6)).add(moss.mul(0.6)));
-      }).ElseIf(uOpt.equal(5), () => {
+      } else if (mode === 5) {
         // EUV 304: helium; a mottled chromosphere, plage bright.
         opt.assign(float(0.35).add(net.mul(0.5)).add(fbm(q.mul(9)).sub(0.5).mul(0.3)).add(moss.mul(1.3)).sub(filD.mul(0.4)));
-      }).ElseIf(uOpt.equal(6), () => {
+      } else if (mode === 6) {
         // The magnetogram: grey, the spot pairs black and white, salt and pepper in the network.
         opt.assign(float(0.5).add(clamp(field, -1, 1).mul(0.5)).add(vn(q.mul(80)).sub(0.5).mul(net).mul(0.15)));
-      });
+      }
     }).Else(() => {
       const h = r.sub(R).toVar();
       // The sky's direction in the star's frame: it turns with the star.
@@ -144,11 +148,11 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       const spic = vn(u.mul(143).add(vec3(0, 2, uTime.mul(0.08))));
       cool.addAssign(uDisk2.y.mul(exp(h.div(sh).negate()).mul(spic.mul(0.6).add(0.6)).add(exp(h.div(-4)).mul(0.3).mul(fray))));
       // The filters past the limb.
-      const rim = exp(h.div(sh).negate()).mul(spic.mul(0.6).add(0.6)).add(exp(h.div(-4)).mul(0.3).mul(fray));
-      If(uOpt.equal(2), () => { opt.assign(rim.mul(1.2)); })
-        .ElseIf(uOpt.equal(3), () => { opt.assign(exp(h.div(-3)).mul(0.6)); })
-        .ElseIf(uOpt.equal(4), () => { opt.assign(hot.mul(1.8)); })
-        .ElseIf(uOpt.equal(5), () => { opt.assign(rim.mul(1.1).add(exp(h.div(-40)).mul(0.25).mul(st))); });
+      const rim = !F ? null : exp(h.div(sh).negate()).mul(spic.mul(0.6).add(0.6)).add(exp(h.div(-4)).mul(0.3).mul(fray));
+      if (mode === 2) opt.assign(rim.mul(1.2));
+      else if (mode === 3) opt.assign(exp(h.div(-3)).mul(0.6));
+      else if (mode === 4) opt.assign(hot.mul(1.8));
+      else if (mode === 5) opt.assign(rim.mul(1.1).add(exp(h.div(-40)).mul(0.25).mul(st)));
     });
     return vec3(max(hot.mul(shade), 0), max(cool, 0), max(opt, 0));
   });
@@ -203,24 +207,29 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
 
   // The sky pass draws into a half-float target, as GL's HDR target.
   const hdr = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false });
-  const skyM = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
-  skyM.colorNode = vec4(sky(), 1);
-  const skyQuad = new THREE.QuadMesh(skyM);
+  // Each optic's sky and final passes build the first time it shows.
+  const quadOf = (node) => {
+    const m = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
+    m.colorNode = node;
+    return new THREE.QuadMesh(m);
+  };
+  const skies = new Map<number, unknown>(), finals = new Map<number, unknown>();
+  const skyQuad = (mode: number) => skies.get(mode) ?? skies.set(mode, quadOf(vec4(skyFor(mode)(), 1))).get(mode);
   const bloom = makeBloom(THREE, TSL, renderer, 5);
   const tBloom = texture(hdr.texture);
 
   // The final pass: the light, its bloom, the grade and the film.
   // A filter's picture: its light on its ramp; the magnetogram reads linear.
-  const optic = Fn(([x]) => {
-    const t = select(uOpt.equal(6), clamp(x, 0, 1), float(1).sub(exp(x.mul(-1.6)))).mul(3).toVar();
+  const opticFor = (mode: number) => Fn(([x]) => {
+    const t = (mode === 6 ? clamp(x, 0, 1) : float(1).sub(exp(x.mul(-1.6)))).mul(3).toVar();
     return mix(mix(mix(vec3(0), uC1, clamp(t, 0, 1)), uC2, clamp(t.sub(1), 0, 1)), uC3, clamp(t.sub(2), 0, 1));
   });
+  // White light: the bare disk, graded with no glow.
+  const finalWhite = Fn(() => vec4(grade(texture(hdr.texture, screenUV).rgb.xy).mul(uDip), 1));
+  const finalOptic = (mode: number) => Fn(() => vec4(opticFor(mode)(texture(hdr.texture, screenUV).b).mul(uDip), 1));
   const final = Fn(() => {
     const uvs = screenUV;
     const hs = texture(hdr.texture, uvs).rgb;
-    // White light: the bare disk, graded with no glow.
-    If(uOpt.equal(1), () => { Return(vec4(grade(hs.xy).mul(uDip), 1)); });
-    If(uOpt.greaterThan(1), () => { Return(vec4(optic(hs.z).mul(uDip), 1)); });
     const bl = tBloom.sample(uvs).rgb.toVar();
     // No volumes yet: the haze lets all light through.
     const h = hs.add(bl.mul(0.38).mul(uFx1.x));
@@ -243,9 +252,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     c.addAssign(gr.mul(uFilm.x).mul(0.9).mul(uFx3.x));
     return vec4(clamp(c, 0, 1).mul(uDip), 1);
   });
-  const material = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
-  material.colorNode = final();
-  const quad = new THREE.QuadMesh(material);
+  const finalQuad = (mode: number) => finals.get(mode) ?? finals.set(mode, quadOf(mode === 0 ? final() : mode === 1 ? finalWhite() : finalOptic(mode)())).get(mode);
   const data = new Float32Array(MAX_STRANDS * STRIDE);
   let W = 1, H = 1;
 
@@ -260,7 +267,6 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   let opt = 0;
   function setOptic(n: number) {
     opt = n;
-    uOpt.value = n;
     const r = RAMPS[n];
     if (r) { uC1.value.fromArray(r[0]); uC2.value.fromArray(r[1]); uC3.value.fromArray(r[2]); }
   }
@@ -300,12 +306,12 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       uSpot.array[k].fromArray(v.spots, k * 4);
     }
     renderer.setRenderTarget(hdr);
-    skyQuad.render(renderer);
+    skyQuad(opt).render(renderer);
     // The knee eases light into the glow; the threshold rises with it.
     const knee = v.bloomKnee ?? 0.5;
     if (opt === 0) tBloom.value = bloom.render(hdr.texture, W, H, { threshold: 0.9 * (1 + KNEE_LIFT * knee), cap: 6, levels: v.bloomLevels, falloff: v.bloomFall ?? 0.4, knee });
     renderer.setRenderTarget(null);
-    quad.render(renderer);
+    finalQuad(opt).render(renderer);
     return true;
   }
 
