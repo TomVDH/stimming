@@ -3,6 +3,7 @@
 // Then a bloom chain and a grade with grain and a vignette.
 import { TRI_VS, program, linked, target, free, bind, tri } from '../shared/gl.js';
 import { TUBE, PIN_R, MAX_BEADS } from './sim.js';
+import { OUTPUT } from '../shared/output.js';
 
 /** The wall thickness and the cap length, in bead units. */
 export const WALL = 0.9, CAP_LEN = 9;
@@ -263,11 +264,11 @@ in vec2 vUv;
 out vec4 o;
 uniform sampler2D uScene, uBloom;
 uniform float uBloomK, uSeed;
-vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 float hash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() {
   vec3 c = texture(uScene, vUv).rgb + texture(uBloom, vUv).rgb * uBloomK;
-  c = aces(c * 1.25);
+  c = ouAces(c * 1.25);
   vec2 v = vUv - 0.5;
   c *= 1.0 - dot(v, v) * 0.7;
   c = pow(c, vec3(1.0 / 2.2));
