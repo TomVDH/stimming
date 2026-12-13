@@ -1,5 +1,5 @@
-// The standard stage, one builder (stimming-cr34, build-out stimming-qteo): a street corner at dusk.
-// Street, pavement, buildings and materials; the distance, props and lighting come in later beans.
+// The standard stage, one builder (stimming-cr34, quay stimming-nv68): a harbour quay at dusk.
+// A street row, a stone quay, water, a pier, boats, a lighthouse and a crane; three card views.
 // Standard materials and lights only, in linear light. Everything is procedural: no asset files.
 // It takes three's namespace as an argument, so one builder serves three 0.170 and 0.186.1, WebGL and WebGPU alike.
 //
@@ -693,7 +693,7 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
     return g;
   };
   boat(-14, 15.4, 0, 9, 2.8, 0x2f4a66, [3, 1.4]);
-  const sail = boat(0, 15.4, Math.PI, 7, 2.3, 0xd8d8d0, [2, 1]);
+  const sail = boat(-4, 15.4, Math.PI, 7, 2.3, 0xd8d8d0, [2, 1]);
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 8, 8), std(0xb0b0a8, 0.4, { metalness: 0.6 }));
   mast.position.set(0.6, 5.3, 0); sail.add(mast);
   // The tug, along the pier; its funnel is the Smoke card's source.
@@ -846,6 +846,13 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
     environment,
     setHour,
     dome,
-    eye: new THREE.Vector3(-7, 3, 13), target: new THREE.Vector3(1.5, 2.5, -3), fov: 56,
+    // Three card cameras on the one quay (stimming-nv68); eye, target and fov default to street.
+    views: {
+      street: { eye: new THREE.Vector3(8.6, 1.7, 27), target: new THREE.Vector3(1, 4, -4), fov: 52 },
+      water: { eye: new THREE.Vector3(3, 1.7, 10.8), target: new THREE.Vector3(8, 3.5, 52), fov: 55 },
+      sky: { eye: new THREE.Vector3(9.5, 0.6, 35.4), target: new THREE.Vector3(-50, 8, 50), fov: 62 },
+    },
+    funnel: funnelTop,
+    eye: new THREE.Vector3(8.6, 1.7, 27), target: new THREE.Vector3(1, 4, -4), fov: 52,
   };
 }
