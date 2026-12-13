@@ -111,7 +111,7 @@ mark('build');
 /* ---------- bar ---------- */
 let kind = 'patio', fan = 0.6;
 // Every surface has ten variants; each surface remembers its own.
-const SURF_IDS = ['patio', 'deck', 'pool', 'mosaic', 'kitchen', 'boardwalk', 'promenade', 'sidewalk', 'church', 'glass'];
+const SURF_IDS = ['patio', 'deck', 'pool', 'mosaic', 'kitchen', 'boardwalk', 'promenade', 'sidewalk', 'church', 'glass', 'fresco'];
 const ROTS = 10;
 const rots = Object.fromEntries(SURF_IDS.map(k => [k, 0]));
 try {
@@ -246,6 +246,20 @@ const SWATCH = {
     s += rect(3, 33.2, 42, 1.6, 'oklch(0.2 0.01 60)');
     return swatch('glass', s);
   },
+  fresco() {
+    let s = rect(0, 0, 48, 48, 'oklch(0.86 0.03 85)');
+    // Black bands top and bottom, red side panels, and a framed painted scene.
+    s += rect(3, 3, 42, 5, 'oklch(0.2 0.01 60)') + rect(3, 40, 42, 8, 'oklch(0.2 0.01 60)');
+    s += rect(4, 10, 8, 28, 'oklch(0.5 0.15 30)') + rect(36, 10, 8, 28, 'oklch(0.5 0.15 30)');
+    s += rect(14, 10, 20, 28, 'oklch(0.72 0.12 78)');
+    s += rect(16, 12, 16, 24, 'oklch(0.78 0.07 235)') + rect(16, 27, 16, 9, 'oklch(0.5 0.08 140)');
+    // A peacock tail on a rail, a crack, and a flaked patch down to the rough layer.
+    s += '<path d="M22 27c0-6 4-9 8-9" fill="none" stroke="oklch(0.45 0.1 200)" stroke-width="2.2" stroke-linecap="round"/>';
+    s += rect(16, 27, 16, 1.4, 'oklch(0.9 0.02 85)');
+    s += '<path d="M12 8 15 20 11 31 13 40" fill="none" stroke="oklch(0.4 0.03 70)" stroke-width=".7"/>';
+    s += '<polygon points="34,30 40,28 43,34 38,38 35,36" fill="oklch(0.5 0.045 65)"/>';
+    return swatch('fresco', s);
+  },
 };
 // Builder tuning; the Dev sheet sets it with ?dev.
 const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1 };
@@ -264,6 +278,7 @@ const ui = initPage({ id: 'washer', bar: {
     { value: 'church', label: 'Church floor', key: '9', about: 'Worn marble and limestone flags, candle wax, damp and salt, and a hidden carved ledger stone.', preview: SWATCH.church() },
     // Keys 1 to 9 are taken, so this surface has no key.
     { value: 'glass', label: 'Stained glass', about: 'A cathedral window lit from behind: leaded coloured glass under soot, droppings and algae, and a hidden medallion.', preview: SWATCH.glass() },
+    { value: 'fresco', label: 'Fresco', about: 'An old painted wall of lime plaster: soot, tide marks, salt and whitewash over flaked paint, and a hidden painted scene.', preview: SWATCH.fresco() },
   ],
   // Picking the surface again turns to its next variant.
   onPick: v => { if (v === kind) nextRot(); kind = v; act.pick(); } },
@@ -1791,10 +1806,244 @@ void glass(vec2 p) {
   metal = (1.0 - max(ld, bar)) * (1.0 - 0.9 * pl);
 }
 
+// Fresco: an old wall painted on lime plaster, face-on.
+// The picture edge sits at 1 in picture units u.
+// The painted picture frame ends at 0.9.
+// Pigment slots: 0 plaster, 1 ochre, 2 red, 3 green, 4 blue, 5 arriccio.
+float fzLn(float d, float w) { return 1.0 - smoothstep(w, w + 2.0 * fw / uPicR.z, abs(d)); }
+float fzBx(vec2 q, vec2 h) { vec2 d = abs(q) - h; return max(d.x, d.y); }
+float fzDt(vec2 q, float r) { return 1.0 - smoothstep(r, r + 2.0 * fw / uPicR.z, length(q)); }
+
+// Painted marble: soft cloud and thin dark veins.
+vec3 fzMarble(vec2 p, vec3 base, float s) {
+  float v = 1.0 - smoothstep(0.0, 0.035, abs(fbm(p * 3.0 + s) - 0.5));
+  vec3 c = base * (0.75 + 0.5 * fbm(p * 6.0 + s * 2.0));
+  return mix(c, c * 0.5 + 0.1, 0.6 * v);
+}
+
+// A four-pointed star in about half of the cells of size 1 / n.
+float fzStar(vec2 u, float n) {
+  vec2 id = floor(u * n);
+  vec2 q = (fract(u * n) - 0.5 - (hash2(id + 1.1) - 0.5) * 0.4) / n;
+  float h = hash(id + 3.3), r = 0.5 / n * (0.3 + 0.5 * h);
+  float s = sqrt(abs(q.x)) + sqrt(abs(q.y)) - sqrt(r);
+  return (1.0 - smoothstep(0.0, 0.05, s)) * step(0.5, h);
+}
+
+// The painted scheme of the wall; the picture draws its own colour on top.
+vec3 fzPaint(vec2 u, vec2 p) {
+  const float FADE[10] = float[10](0.0, 0.04, 0.0, 0.04, 0.0, 0.08, 0.0, 0.0, 0.4, 0.3);
+  vec3 pl = uPal[0], oc = uPal[1], rd = uPal[2], gn = uPal[3], bl = uPal[4];
+  vec3 blk = vec3(0.013, 0.012, 0.011);
+  float ax = abs(u.x), ay = abs(u.y);
+  bool band = ay > 0.9, dado = u.y < 0.0, pil = ax < 0.96 && !band;
+  // The value bt runs across a frieze or dado, 0 to 1.
+  // The value by is that height in picture units.
+  float bt = clamp((ay - 0.9) * 3.8, 0.0, 1.0), by = (bt - 0.5) * 0.263;
+  // Side panels are 1.7 wide from x = 0.96.
+  // The value pq is the offset from the panel centre.
+  float sx = max(ax - 0.96, 0.0), pc = floor(sx / 1.7);
+  vec2 pq = vec2(sx - (pc + 0.5) * 1.7, u.y);
+  float pd = fzBx(pq, vec2(0.7, 0.78)), pid = pc + (u.x < 0.0 ? 7.0 : 0.0);
+  // gx is the offset across the strip between two panels.
+  float gx = abs(pq.x) - 0.85;
+  bool inP = !band && !pil && pd < 0.0;
+  vec3 c = pl;
+  if (uRot == 0) {
+    // Pompeian red between black, with ochre keylines.
+    c = blk;
+    if (band) {
+      float inb = step(0.22, bt) * step(bt, 0.78);
+      c = mix(c, rd * 0.9, inb);
+      c = mix(c, oc, fzLn(abs(by) - 0.074, 0.007));
+      c = mix(c, pl, fzDt(vec2(fract(u.x * 5.0) - 0.5, by * 5.0) / 5.0, 0.03) * inb);
+    } else if (inP) {
+      c = pd > -0.1 ? blk : rd * 0.9;
+      c = mix(c, oc, fzLn(pd + 0.13, 0.008));
+      c = mix(c, oc, fzDt(pq, 0.03 + 0.04 * hash(vec2(pid, 1.0))));
+    } else if (pil) c = mix(c, oc, fzLn(ax - 0.93, 0.008));
+    else c = mix(c, oc, fzLn(gx, 0.008));
+  } else if (uRot == 1) {
+    // A blue starry vault with ochre stars and a red frieze.
+    c = mix(bl * 0.7, oc * 1.1, fzStar(u, 7.0));
+    if (band) {
+      c = rd * 0.85;
+      c = mix(c, oc, max(fzDt(vec2(fract(u.x * 6.0) - 0.5, by * 6.0) / 6.0, 0.03), fzLn(abs(by) - 0.1, 0.007)));
+    } else if (inP) c = pd > -0.06 ? oc * 0.9 : c;
+    else if (pil) c = mix(c, oc, step(abs(ax - 0.93), 0.03));
+    else c = mix(c, rd * 0.85, step(abs(gx), 0.06));
+  } else if (uRot == 2) {
+    // A faux marble dado under a frieze of two waves.
+    if (band && dado) {
+      float sl = floor(u.x * 2.0 + 40.0), hs = hash(vec2(sl, 2.2)), f = fract(u.x * 2.0);
+      c = fzMarble(p, hs < 0.4 ? oc * 0.9 : (hs < 0.7 ? gn * 0.9 : rd * 0.8), sl);
+      c = mix(c, blk, fzLn(min(f, 1.0 - f) * 0.5, 0.005));
+    } else if (band) {
+      float wv = 0.05 * sin(u.x * 20.0);
+      c = mix(rd * 0.9, pl, fzLn(by - wv, 0.012));
+      c = mix(c, oc, fzLn(by + wv, 0.012));
+    } else if (inP) c = mix(pl * 0.96, rd, max(fzLn(pd + 0.05, 0.008), fzLn(pd + 0.08, 0.004)));
+    else if (pil) c = oc * 0.9;
+    else c = mix(pl, oc * 0.9, step(abs(gx), 0.06));
+  } else if (uRot == 3) {
+    // Grotesques: a wavy stem with leaves between the panels.
+    c = pl * 0.97;
+    if (band) {
+      c = mix(c, blk, fzLn(abs(by) - 0.115, 0.005));
+      c = mix(c, gn, fzLn(by - 0.05 * sin(u.x * 24.0), 0.014));
+      c = mix(c, rd, fzDt(vec2(fract(u.x * 12.0 + 0.25) - 0.5, by * 12.0 - 0.6) / 12.0, 0.022));
+    } else if (pil) c = mix(c, rd, step(abs(ax - 0.93), 0.03));
+    else if (inP) {
+      c = mix(c, bl, fzLn(length(pq) - 0.22, 0.01));
+      c = mix(c, oc, fzDt(pq, 0.05));
+      c = mix(c, rd, fzLn(pd + 0.04, 0.006));
+    } else {
+      c = mix(c, gn, fzLn(gx - 0.025 * sin(u.y * 22.0), 0.01));
+      c = mix(c, gn, fzDt(vec2(abs(gx) - 0.07, (fract(u.y * 6.0) - 0.5) / 6.0), 0.032));
+      c = mix(c, rd, fzDt(vec2(gx, (fract(u.y * 6.0 + 0.5) - 0.5) / 6.0), 0.028));
+    }
+  } else if (uRot == 4) {
+    // Coffers: bevelled recesses lit from upper left, with rosettes.
+    vec2 cq = fract(u / 0.5 + 0.5) - 0.5, ci = floor(u / 0.5 + 0.5);
+    float m = max(abs(cq.x), abs(cq.y));
+    float face = abs(cq.x) > abs(cq.y) ? -sign(cq.x) : sign(cq.y);
+    c = pl * 0.92;
+    if (m < 0.44) c = pl * (face > 0.0 ? 1.08 : 0.6);
+    if (m < 0.3) {
+      float a = atan(cq.y, cq.x), r = length(cq);
+      c = bl * (0.6 + 0.2 * hash(ci + 4.4));
+      c = mix(c, oc * 1.1, 1.0 - smoothstep(0.0, 0.02, r - 0.12 * (0.7 + 0.3 * cos(8.0 * a))));
+      c = mix(c, rd, 1.0 - smoothstep(0.03, 0.05, r));
+    }
+  } else if (uRot == 5) {
+    // A garden: sky, fruit trees, a flowered hedge and birds.
+    c = mix(pl * 0.9, bl * 1.25, smoothstep(0.0, 1.2, u.y));
+    float th = hash(vec2(floor(u.x / 0.62), 5.5));
+    vec2 tq = vec2((fract(u.x / 0.62) - 0.5) * 0.62, u.y - 0.05 - 0.3 * th);
+    float crown = 1.0 - smoothstep(0.92, 1.0, length(tq / vec2(0.26 + 0.06 * th, 0.3)) + 0.25 * (noise(p * 14.0) - 0.5));
+    float trunk = step(abs(tq.x), 0.022) * step(-0.62, u.y) * step(tq.y, 0.0);
+    float dap = fbm(p * 22.0);
+    vec3 fv = vor(p * 18.0);
+    vec3 fol = mix(gn * 0.45, gn * 1.25, smoothstep(0.35, 0.7, dap));
+    c = mix(c, uPal[5] * 1.4, trunk);
+    c = mix(c, fol, crown);
+    c = mix(c, oc * 1.2, step(0.9, fv.z) * (1.0 - smoothstep(0.1, 0.16, fv.x)) * crown);
+    float hedge = 1.0 - smoothstep(0.0, 0.03, u.y + 0.6 - 0.06 * sin(u.x * 7.0));
+    c = mix(c, mix(gn * 0.4, gn * 1.1, dap), hedge);
+    float flw = step(0.84, fv.z) * (1.0 - smoothstep(0.08, 0.13, fv.x));
+    c = mix(c, hash(vec2(fv.z * 9.0, 2.0)) > 0.5 ? rd : pl, flw * hedge);
+    vec2 bs = vec2(1.1, 0.8), bc = floor(u / bs);
+    vec2 bq = (fract(u / bs) - 0.5 - (hash2(bc + 2.2) - 0.5) * 0.4) * bs;
+    float bird = fzLn(bq.y - 0.5 * abs(bq.x), 0.007) * step(abs(bq.x), 0.05) * step(0.55, hash(bc + 8.8)) * step(0.15, u.y);
+    c = mix(c, bl * 0.35, bird);
+    if (band) c = mix(c, rd, fzLn(ay - 0.9, 0.012));
+  } else if (uRot == 6) {
+    // Sinopia: red-earth lines drawn on the rough layer, with no colour.
+    vec3 sn = mix(rd, oc, 0.3) * 0.85;
+    float wob = 0.012 * (noise(p * 18.0) - 0.5);
+    float lnm = max(fzLn(pd + wob, 0.006), max(fzLn(ay - 0.9 + wob, 0.006), fzLn(ax - 0.9 + wob, 0.006)));
+    float hz = (band || (!inP && !pil)) ? 1.0 : 0.0;
+    float hat = (1.0 - smoothstep(0.03, 0.08, abs(fract((u.x + u.y) * 22.0) - 0.5))) * 0.55 * hz * step(0.5, noise(p * 5.0 + u.y));
+    c = mix(pl, uPal[5], 0.25);
+    c = mix(c, sn, max(lnm, hat));
+    c = mix(c, sn, 0.3 * max(fzLn(fract(u.x * 2.0) - 0.5, 0.004), fzLn(fract(u.y * 2.0) - 0.5, 0.004)));
+  } else if (uRot == 7) {
+    // Cosmatesque: roundels in the bands and tesserae round the panels.
+    c = mix(oc, pl, 0.3) * 0.9;
+    if (band) {
+      vec2 cq = vec2(fract(u.x / 0.263) - 0.5, bt - 0.5);
+      float dd = length(cq);
+      c = dd < 0.2 ? rd : (dd < 0.34 ? pl : (dd < 0.46 ? gn : bl));
+      c = mix(c, blk, max(fzLn((dd - 0.2) * 0.263, 0.004), fzLn((dd - 0.34) * 0.263, 0.004)));
+    } else if (inP) {
+      float chk = mod(floor(pq.x * 24.0) + floor(pq.y * 24.0), 2.0);
+      float lz = abs(pq.x) + abs(pq.y);
+      if (pd > -0.14) c = chk < 0.5 ? gn : rd;
+      else if (lz < 0.35) c = lz < 0.3 ? bl : pl;
+    } else if (pil) c = mix(gn, pl, fzLn(ax - 0.93, 0.01));
+    else c = mix(rd, pl, fzLn(gx, 0.012));
+  } else if (uRot == 8) {
+    // A faded acanthus scroll in green on an ochre ground.
+    c = mix(oc, pl, 0.35);
+    vec2 sq = vec2(fract(u.x / 0.42) - 0.5, fract(u.y / 0.42 + 0.5) - 0.5);
+    float a = atan(sq.y, sq.x), r = length(sq) * 0.42;
+    float lfm = 1.0 - smoothstep(0.0, 0.012, r - 0.1 * (0.65 + 0.35 * cos(5.0 * a)));
+    float stm = fzLn((sq.y - 0.18 * sin(sq.x * 6.2832)) * 0.42, 0.01);
+    c = mix(c, gn * 0.9, max(lfm, 0.8 * stm));
+    c = mix(c, rd, fzDt(sq * 0.42, 0.02));
+    if (band) {
+      c = gn * 0.85;
+      c = mix(c, oc, max(fzDt(vec2(fract(u.x * 8.0) - 0.5, by * 8.0) / 8.0, 0.03), fzLn(abs(by) - 0.1, 0.006)));
+    } else if (inP) c = mix(mix(c, pl, 0.4), gn, fzLn(pd + 0.06, 0.007));
+    else if (pil) c = mix(c, gn, step(abs(ax - 0.93), 0.025));
+  } else {
+    // A damaged scheme: red panels, ochre ground, green bands.
+    c = oc * 0.85;
+    if (band) c = mix(gn * 0.8, pl, fzLn(abs(by) - 0.1, 0.008));
+    else if (inP) c = pd > -0.08 ? pl : rd * 0.85;
+    else if (pil) c = mix(c, pl, fzLn(ax - 0.93, 0.01));
+  }
+  return mix(c, pl * 0.95, FADE[uRot]);
+}
+
+void fresco(vec2 p) {
+  vec2 u = p / uPicR.z;
+  // Hand trowelling: broad, low swells in the plaster.
+  float trow = fbm(p * vec2(3.0, 1.6) + uSeed) - 0.5;
+  // Giornate: each day's plaster meets the next at a seam.
+  vec2 gq = vec2(p.x * 0.45, p.y * 1.1) + 0.22 * vec2(noise(p * 2.5 + uSeed), noise(p * 2.5 + 7.0));
+  vec3 gv = vor(gq + uSeed * 0.7);
+  float seam = 1.0 - smoothstep(0.0, 0.03, gv.y);
+  float dayT = 0.94 + 0.12 * gv.z;
+  // Paint soaks into the plaster: a mottle and a sand grain.
+  float grain = (0.93 + 0.14 * noise(p * 420.0)) * (0.9 + 0.2 * fbm(p * 5.0 + uSeed * 2.0)) * dayT;
+  vec3 c = fzPaint(u, p) * grain;
+  vec2 pu = picUv(p);
+  float pm = 0.0, ps = 0.0;
+  if (inPic(pu)) {
+    vec3 dat = picDat(pu);
+    pm = smoothstep(0.35, 0.65, dat.g);
+    c = mix(c, lin(picCol(pu)) * grain, pm);
+    ps = pm * dat.r;
+  }
+  // Craquelure: a fine net of hair cracks across the paint.
+  vec3 cv = vor(p * 30.0 + uSeed * 1.3 + 0.15 * vec2(noise(p * 9.0), noise(p * 9.0 + 3.0)));
+  float crk = (1.0 - smoothstep(0.0, 0.055, cv.y)) * smoothstep(0.38, 0.62, fbm(p * 1.8 + uSeed * 4.0));
+  c *= 1.0 - 0.28 * crk;
+  // Losses: plaster flaked off down to the arriccio, most near the foot.
+  float thr = (uRot == 9 ? 0.55 : 0.69) + 0.06 * pm;
+  float lf = fbm(p * 2.6 + uSeed * 2.0) + 0.12 * (noise(p * 38.0) - 0.5) + 0.07 * smoothstep(0.3, 1.2, -u.y);
+  float loss = smoothstep(thr, thr + 0.025, lf);
+  float lip = smoothstep(thr - 0.03, thr, lf) * (1.0 - loss);
+  // Small chips where single flakes came away.
+  vec3 fv = vor(p * 7.0 - uSeed * 1.7);
+  float cr2 = (0.1 + 0.16 * hash(vec2(fv.z * 17.0, 3.3))) * (0.7 + 0.6 * noise(p * 60.0 + fv.z * 20.0));
+  loss = max(loss, (1.0 - smoothstep(cr2 * 0.6, cr2, fv.x)) * step(uRot == 9 ? 0.78 : 0.95, fv.z));
+  // Old nail holes.
+  vec3 nv = vor(p * 1.7 + uSeed * 3.3);
+  float hole = (1.0 - smoothstep(0.016, 0.03, nv.x)) * step(0.88, nv.z);
+  // The arriccio is coarse, warm grey-brown sand and lime.
+  vec3 arr = uPal[5] * (0.75 + 0.5 * noise(p * 260.0)) * (0.8 + 0.4 * noise(p * 55.0 + 1.3)) * (0.85 + 0.3 * fbm(p * 4.0));
+  c *= 1.0 + 0.22 * lip;
+  c = mix(c, c * 0.78, seam);
+  c = mix(c, arr, loss);
+  c *= 1.0 - 0.9 * hole;
+  alb = c;
+  float hp = 0.62 + 0.05 * trow + 0.02 * (gv.z - 0.5) + 0.012 * (noise(p * 30.0) - 0.5);
+  float ha = 0.4 + 0.12 * noise(p * 120.0) + 0.08 * noise(p * 30.0);
+  hgt = mix(hp - 0.03 * seam - 0.015 * crk, ha, loss);
+  hgt = mix(hgt, 0.2, hole);
+  gloss = mix(0.06 + 0.04 * pm, 0.02, loss);
+  por = mix(0.85, 1.0, loss);
+  joint = clamp(max(max(0.4 * seam, 0.7 * crk), max(hole, max(0.6 * lip, 0.35 * loss + 0.5 * ps))), 0.0, 1.0);
+  metal = 0.0;
+}
+
 void main() {
   vec2 p = toW(vUv);
   fw = uPx * 0.75;
-  if (uKind == 9) glass(p);
+  if (uKind == 10) fresco(p);
+  else if (uKind == 9) glass(p);
   else if (uKind == 8) church(p);
   else if (uKind == 7) sidewalk(p);
   else if (uKind == 6) promenade(p);
@@ -1874,7 +2123,39 @@ vec4 grime(vec2 p, vec4 b1) {
   // A worn path: feet thin the grime along a winding band.
   float wx = p.x - 0.4 * sin(p.y * 1.1 + uSeed.x) - 0.15 * sin(p.y * 2.9 + uSeed.y);
   float path = exp(-wx * wx / 0.12);
-  if (uKind == 9) {
+  if (uKind == 10) {
+    // Fresco: soot, tide-marked stains, salt, damp and old whitewash.
+    // Crust kinds: 0.1 damp, 0.5 whitewash, 0.9 salt bloom.
+    // The value up is 0 at the foot of the view and 1 at the top.
+    float up = clamp((p.y - uWorld.y) / uWorld.w, 0.0, 1.0);
+    // Soot rises, so the film is thickest at the top.
+    float soot = smoothstep(0.1, 1.0, up) * (0.6 + 0.6 * big);
+    // Water runs down from the top in streaks; each ends in a dark tide line.
+    float dtop = uWorld.y + uWorld.w - p.y;
+    float scol = noise(vec2(p.x * 3.0 + uSeed.x * 3.0, 0.0)) * (0.8 + 0.4 * noise(p * vec2(40.0, 3.0)));
+    float slen = (0.25 + 0.9 * noise(vec2(p.x * 3.0 + uSeed.x * 2.0, 9.0))) * uWorld.w * 0.5 + 0.05 * (noise(vec2(p.x * 30.0, 4.0)) - 0.5);
+    float on = smoothstep(0.45, 0.65, scol);
+    float tq = (dtop - slen) / 0.03;
+    float srim = on * exp(-tq * tq);
+    float stain = on * (0.35 * (1.0 - smoothstep(slen - 0.05, slen, dtop)) + 0.9 * srim);
+    film = 0.8 + 0.4 * big + 0.25 * mid + 0.5 * jt + 0.45 * soot + 0.55 * stain;
+    tint = clamp(0.15 * tint + 0.9 * soot * (1.0 - 0.7 * stain) + 0.3 * jt, 0.0, 1.0);
+    // Green damp rises from the foot.
+    float dmp = 1.0 - smoothstep(0.0, 0.3, up + 0.15 * (fbm(p * 3.0 + uSeed * 2.0) - 0.5));
+    crust = dmp * (0.45 + 0.6 * lo + 0.4 * jt) * (0.75 + 0.4 * fine) * smoothstep(0.35, 0.6, fbm(p * 4.0 + uSeed * 2.0));
+    kind = 0.1;
+    // Old whitewash: ragged patches that flake at the edges.
+    float ww = smoothstep(0.6, 0.66, fbm(p * 1.7 + uSeed * 3.0 + 5.0)) * (0.55 + 0.6 * noise(p * 18.0));
+    if (ww > 0.2 && 0.95 * ww > crust) { crust = 0.95 * ww * (0.85 + 0.3 * fine); kind = 0.5; }
+    // Salt: low powder, round blooms and crust on tide lines.
+    vec3 bv = vor(p * 3.2 + uSeed * 1.1);
+    float bR = 0.13 + 0.17 * hash(vec2(bv.z * 19.0, 6.6));
+    float low = 1.0 - smoothstep(0.0, 0.6, up);
+    float bp = (1.0 - smoothstep(bR * 0.45, bR, bv.x)) * step(0.82, bv.z) * (0.4 + 0.8 * low) * (0.75 + 0.4 * fine);
+    float sb = smoothstep(0.5, 0.78, fbm(p * 5.0 - uSeed)) * (0.3 + 0.8 * low + 0.5 * jt) * (0.75 + 0.4 * fine);
+    float salt = max(max(sb, bp), 0.8 * srim);
+    if (salt > 0.3 && 0.9 * salt > crust) { crust = 0.9 * salt; kind = 0.9; }
+  } else if (uKind == 9) {
     // Stained glass: soot and traffic film, calcium streaks, droppings, algae and webs.
     // Crust kinds: 0.1 algae and lichen, 0.5 calcium streaks and webs, 0.9 droppings.
     // The film is darkest at the sill: 0 at the top of the view, 1 at the bottom.
@@ -2603,6 +2884,16 @@ const SURF = {
     crust: [[0.3, 0.07, 140], [0.84, 0.01, 95], [0.9, 0.015, 95]],
     mud: [0.36, 0.02, 80], kr: [1, 0.7, 1.8],
   },
+  fresco: {
+    kind: 10, seed: [2.9, 6.1],
+    // Floor: plaster white, ochre, Pompeian red, green earth, blue, arriccio brown.
+    floor: [[0.9, 0.025, 85], [0.72, 0.12, 78], [0.48, 0.15, 30], [0.5, 0.07, 140], [0.45, 0.1, 255], [0.5, 0.045, 65]],
+    // Film: brown dust and water stain, then candle soot.
+    film: [[0.45, 0.04, 70], [0.17, 0.008, 70]],
+    // Crust: damp, old whitewash, salt bloom. Whitewash holds a little; salt goes first.
+    crust: [[0.3, 0.06, 140], [0.9, 0.015, 90], [0.97, 0.004, 200]],
+    mud: [0.42, 0.03, 80], kr: [1, 0.9, 1.9],
+  },
 };
 // The variant moves the seed, so noise, layout offsets and grime differ.
 const seedOf = s => [s.seed[0] + rotOf() * 1.37, s.seed[1] + rotOf() * 0.91];
@@ -2636,6 +2927,10 @@ const INK = Object.fromEntries(Object.entries({
   gRuby: [0.42, 0.19, 25], gCobalt: [0.4, 0.17, 258], gEmerald: [0.5, 0.15, 155], gAmber: [0.74, 0.16, 75],
   gGold: [0.84, 0.17, 88], gOrange: [0.68, 0.18, 50], gClear: [0.78, 0.02, 105], gPurple: [0.36, 0.14, 320],
   gSea: [0.55, 0.11, 215], gSky: [0.62, 0.1, 235], gWhite: [0.92, 0.015, 95], gBrown: [0.4, 0.08, 55],
+  frPlaster: [0.88, 0.03, 85], frOchre: [0.74, 0.12, 78], frYellow: [0.84, 0.13, 92], frRed: [0.5, 0.15, 30],
+  frGreen: [0.5, 0.08, 140], frGreenD: [0.34, 0.06, 145], frGreenL: [0.68, 0.1, 130], frBlue: [0.5, 0.1, 250],
+  frSky: [0.8, 0.06, 230], frTeal: [0.5, 0.09, 200], frEarth: [0.3, 0.04, 60], frWhite: [0.95, 0.015, 90],
+  frTerra: [0.58, 0.11, 45], frMauve: [0.45, 0.09, 330], frSino: [0.5, 0.12, 35], frGold: [0.8, 0.13, 88],
 }).map(([k, v]) => [k, css(v)]));
 const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 
@@ -3338,6 +3633,215 @@ function glassMed(g, data, rot = 0) {
   g.restore();
 }
 
+// Fresco: a painted panel in soft strokes.
+// The variant picks one of three scenes: rot modulo 3.
+// Scenes: a peacock on a balustrade, a fruit bowl, a ship with dolphins.
+// The variant also sets the palette. Variant 6 is a sinopia.
+// A sinopia holds red-earth lines only. No figures.
+// Data: R the day seams, G the mask of panel and frame.
+// Palette order: sky, horizon, hills, dark leaf, light leaf, warm, cool, stone, frame.
+const FRESCO_PAL = [
+  ['frPlaster', 'frYellow', 'frGreen', 'frGreenD', 'frGreenL', 'frRed', 'frTeal', 'frWhite', 'frEarth'],
+  ['frBlue', 'frSky', 'frGreen', 'frGreenD', 'frGreenL', 'frGold', 'frWhite', 'frPlaster', 'frOchre'],
+  ['frSky', 'frPlaster', 'frGreenL', 'frGreen', 'frGreenL', 'frTerra', 'frBlue', 'frWhite', 'frRed'],
+  ['frPlaster', 'frWhite', 'frGreenL', 'frGreenD', 'frGreen', 'frRed', 'frBlue', 'frWhite', 'frGreen'],
+  ['frSky', 'frPlaster', 'frGreen', 'frGreenD', 'frGreenL', 'frOchre', 'frRed', 'frWhite', 'frBlue'],
+  ['frSky', 'frPlaster', 'frGreen', 'frGreenD', 'frGreenL', 'frRed', 'frYellow', 'frWhite', 'frGreenD'],
+  [],
+  ['frSky', 'frPlaster', 'frGreen', 'frGreenD', 'frGreenL', 'frRed', 'frBlue', 'frWhite', 'frGreen'],
+  ['frYellow', 'frPlaster', 'frGreen', 'frGreenD', 'frOchre', 'frTerra', 'frGreenL', 'frPlaster', 'frGreen'],
+  ['frPlaster', 'frOchre', 'frGreen', 'frGreenD', 'frOchre', 'frRed', 'frTeal', 'frWhite', 'frRed'],
+];
+function frescoPic(g, data, rot = 0) {
+  const scene = rot % 3, sino = rot === 6;
+  const [sky, hor, hill, deep, leaf, warm, cool, stone, frm] = sino ? Array(9).fill('frSino') : FRESCO_PAL[rot];
+  let seed = rot * 977 + 13;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.lineCap = g.lineJoin = 'round';
+  if (data) {
+    g.fillStyle = 'rgb(0,255,0)';
+    g.fillRect(50, 50, 900, 900);
+    // Day seams run across the picture, faint in the joint channel.
+    g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = 'rgba(255,0,0,0.3)';
+    g.lineWidth = 5;
+    for (let i = 0; i < 3; i++) {
+      const y = 230 + i * 250 + (rnd() - 0.5) * 80;
+      g.beginPath(); g.moveTo(50, y);
+      for (let x = 50; x <= 950; x += 60) g.lineTo(x, y + (rnd() - 0.5) * 36);
+      g.stroke();
+    }
+    return;
+  }
+  // A shape: a soft fill and a dark earth outline.
+  // A sinopia gets a thin wash and a red line.
+  const paint = (key, draw, line = true) => {
+    g.beginPath(); draw();
+    if (sino) { g.globalAlpha = 0.14; g.fillStyle = INK.frSino; g.fill(); g.globalAlpha = 1; }
+    else { g.shadowColor = INK[key]; g.shadowBlur = 7; g.fillStyle = INK[key]; g.fill(); g.shadowBlur = 0; }
+    if (!line) return;
+    g.strokeStyle = sino ? INK.frSino : INK.frEarth;
+    g.globalAlpha = sino ? 0.9 : 0.55;
+    g.lineWidth = sino ? 3.4 : 3;
+    g.stroke(); g.globalAlpha = 1;
+  };
+  // A brush stroke: a line of one width and colour.
+  const brush = (key, w, draw, a = 1) => {
+    g.beginPath(); draw();
+    g.strokeStyle = INK[key]; g.lineWidth = w; g.globalAlpha = a; g.stroke(); g.globalAlpha = 1;
+  };
+  // A band of blended colour; a sinopia stays plain.
+  const wash = (y0, y1, a, b) => {
+    const gr = g.createLinearGradient(0, y0, 0, y1);
+    gr.addColorStop(0, INK[sino ? 'frPlaster' : a]); gr.addColorStop(1, INK[sino ? 'frPlaster' : b]);
+    g.fillStyle = gr; g.fillRect(100, y0, 800, y1 - y0);
+  };
+  const circle = (x, y, r) => () => g.arc(x, y, r, 0, TAU);
+  const ellipse = (x, y, rx, ry, a = 0) => () => g.ellipse(x, y, rx, ry, a, 0, TAU);
+  const rectP = (x, y, w, h) => () => g.rect(x, y, w, h);
+  // A leaf: an almond blade from its stalk, at angle a, length s.
+  const blade = (x, y, a, s, key) => paint(key, () => {
+    const c = Math.cos(a), n = Math.sin(a);
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + (c * 0.5 - n * 0.4) * s, y + (n * 0.5 + c * 0.4) * s, x + c * s, y + n * s);
+    g.quadraticCurveTo(x + (c * 0.5 + n * 0.4) * s, y + (n * 0.5 - c * 0.4) * s, x, y);
+  });
+  const shade = (x, y, rx) => {
+    g.globalAlpha = 0.25; g.fillStyle = INK.frEarth;
+    g.beginPath(); g.ellipse(x, y, rx, 12, 0, 0, TAU); g.fill(); g.globalAlpha = 1;
+  };
+  g.save();
+  g.beginPath(); g.rect(100, 100, 800, 800); g.clip();
+  g.fillStyle = INK.frPlaster; g.fillRect(100, 100, 800, 800);
+  if (scene === 0) {
+    // A peacock on a balustrade, with a vine across the sky.
+    wash(100, 640, sky, hor);
+    paint(hill, () => { g.moveTo(100, 560); g.quadraticCurveTo(300, 470, 500, 540); g.quadraticCurveTo(700, 600, 900, 500); g.lineTo(900, 700); g.lineTo(100, 700); g.closePath(); }, false);
+    paint(deep, rectP(100, 640, 800, 200), false);
+    // The vine: a stem, leaves and two bunches of grapes.
+    const vx = t => 900 - 560 * t, vy = t => 190 + 70 * Math.sin(t * 7) + 90 * t;
+    brush(deep, 9, () => { g.moveTo(vx(0), vy(0)); for (let k = 1; k <= 24; k++) g.lineTo(vx(k / 24), vy(k / 24)); });
+    for (let k = 1; k < 12; k++) blade(vx(k / 12), vy(k / 12), (k % 2 ? 1 : -1) * (0.9 + rnd() * 0.5) + 0.3, 52 + rnd() * 24, k % 3 ? leaf : deep);
+    for (const t of [0.25, 0.62]) for (let i = 0; i < 9; i++) {
+      paint('frMauve', circle(vx(t) + (i % 3 - 1) * 15 + (Math.floor(i / 3) % 2) * 7, vy(t) + 24 + Math.floor(i / 3) * 16, 11), false);
+    }
+    // The balustrade: a rail, balusters and a plinth.
+    for (let i = 0; i < 9; i++) {
+      const x = 150 + i * 90;
+      paint(stone, () => {
+        g.moveTo(x - 14, 640); g.quadraticCurveTo(x - 30, 700, x - 12, 740); g.quadraticCurveTo(x - 26, 790, x - 20, 840);
+        g.lineTo(x + 20, 840); g.quadraticCurveTo(x + 26, 790, x + 12, 740); g.quadraticCurveTo(x + 30, 700, x + 14, 640); g.closePath();
+      });
+    }
+    paint(stone, rectP(100, 600, 800, 40));
+    paint(stone, rectP(100, 840, 800, 60));
+    // The tail: drooping feathers, each with a three-colour eye.
+    const root = [520, 570];
+    for (let i = 0; i < 9; i++) {
+      const ex = 470 + i * 48, ey = 790 + 30 * Math.sin(i * 1.7);
+      brush(i % 2 ? deep : leaf, 10, () => { g.moveTo(...root); g.quadraticCurveTo(root[0] + (ex - root[0]) * 0.2 + 70, root[1] + (ey - root[1]) * 0.6, ex, ey); });
+      paint(warm, ellipse(ex, ey, 22, 30), false);
+      paint(cool, ellipse(ex, ey, 14, 21), false);
+      paint(deep, ellipse(ex, ey + 2, 6, 10), false);
+    }
+    // The bird: body, wing, neck, head, crest and legs.
+    brush('frEarth', 6, () => { g.moveTo(420, 592); g.lineTo(416, 602); g.moveTo(462, 592); g.lineTo(466, 602); });
+    paint(cool, ellipse(430, 535, 115, 62, -0.15));
+    paint(deep, ellipse(470, 540, 80, 38, -0.1));
+    brush(cool, 34, () => { g.moveTo(350, 510); g.quadraticCurveTo(300, 470, 322, 405); });
+    paint(cool, ellipse(322, 395, 22, 17, -0.3));
+    paint('frEarth', () => poly(g, [[304, 390], [274, 402], [304, 405]]), false);
+    paint('frWhite', circle(326, 391, 5), false);
+    for (const k of [-1, 0, 1]) {
+      brush(deep, 3, () => { g.moveTo(322 + k * 3, 380); g.lineTo(322 + k * 14, 345); });
+      paint(cool, circle(322 + k * 14, 343, 5), false);
+    }
+  } else if (scene === 1) {
+    // A bowl of fruit on a table, with a festoon above.
+    wash(100, 640, sky, hor);
+    paint(warm, rectP(100, 640, 800, 260), false);
+    paint(stone, rectP(100, 640, 800, 22), false);
+    for (let s = 0; s < 3; s++) for (let k = 0; k <= 14; k++) {
+      const t = k / 14, x = 100 + s * 270 + 270 * t, y = 150 + 80 * Math.sin(PI * t);
+      blade(x, y, rnd() * TAU, 36, k % 2 ? leaf : deep);
+      if (k % 4 === 2) paint(warm, circle(x, y + 12, 11), false);
+    }
+    // The jug on the left.
+    shade(230, 650, 70);
+    paint(cool, () => { g.moveTo(200, 505); g.quadraticCurveTo(160, 580, 190, 640); g.lineTo(270, 640); g.quadraticCurveTo(300, 580, 262, 505); g.lineTo(250, 470); g.lineTo(212, 470); g.closePath(); });
+    brush('frEarth', 8, () => { g.moveTo(268, 520); g.quadraticCurveTo(320, 540, 276, 600); }, 0.7);
+    paint(stone, circle(215, 560, 12), false);
+    // The footed bowl, then the fruit heaped in it.
+    shade(500, 660, 120);
+    paint(stone, ellipse(500, 640, 62, 13));
+    paint(stone, rectP(486, 590, 28, 50));
+    const fruit = [[410, 490, 38, warm], [475, 465, 38, warm], [545, 478, 38, warm], [605, 497, 34, warm], [445, 425, 34, leaf], [520, 415, 34, leaf], [480, 360, 30, deep], [395, 440, 28, 'frYellow']];
+    for (const [x, y, r, key] of fruit) {
+      paint(key, circle(x, y, r));
+      paint('frWhite', circle(x - r * 0.35, y - r * 0.4, r * 0.18), false);
+    }
+    for (let i = 0; i < 12; i++) paint('frMauve', circle(585 + (i % 4) * 14 - Math.floor(i / 4) * 5, 430 + Math.floor(i / 4) * 17, 12));
+    blade(500, 345, -1.2, 46, leaf);
+    paint(stone, () => { g.moveTo(350, 500); g.quadraticCurveTo(360, 596, 500, 596); g.quadraticCurveTo(640, 596, 650, 500); g.closePath(); });
+    brush('frEarth', 4, () => { g.moveTo(352, 502); g.lineTo(648, 502); }, 0.7);
+  } else {
+    // A galley under sail, two dolphins and gulls.
+    wash(100, 520, sky, hor);
+    paint(warm, circle(730, 250, 52), false);
+    paint(hill, () => { g.moveTo(560, 520); g.quadraticCurveTo(700, 430, 900, 470); g.lineTo(900, 530); g.lineTo(560, 530); g.closePath(); }, false);
+    wash(520, 900, cool, deep);
+    for (let j = 0; j < 9; j++) {
+      const y = 545 + j * 38;
+      brush(stone, 5, () => { g.moveTo(100, y); for (let x = 100; x <= 900; x += 20) g.lineTo(x, y + 8 * Math.sin(x / 30 + j)); }, 0.5);
+    }
+    // The ship: hull, mast, a striped sail, oars and a pennant.
+    paint(warm, () => { g.moveTo(260, 580); g.quadraticCurveTo(300, 690, 520, 690); g.quadraticCurveTo(680, 690, 735, 540); g.quadraticCurveTo(700, 575, 660, 590); g.lineTo(300, 590); g.closePath(); });
+    paint(stone, rectP(300, 584, 360, 12), false);
+    brush('frEarth', 8, () => { g.moveTo(480, 590); g.lineTo(480, 330); });
+    brush('frEarth', 7, () => { g.moveTo(380, 350); g.lineTo(580, 350); });
+    paint(stone, () => poly(g, [[385, 355], [575, 355], [590, 520], [370, 520]]));
+    for (const x of [430, 480, 530]) brush(warm, 14, () => { g.moveTo(x, 362); g.lineTo(x, 514); }, 0.8);
+    for (let i = 0; i < 6; i++) brush('frEarth', 4, () => { g.moveTo(340 + i * 50, 612); g.lineTo(300 + i * 50, 700); });
+    paint(warm, () => poly(g, [[480, 330], [540, 316], [480, 302]]));
+    // The dolphins: a body, a fin and a pale belly.
+    const dolphin = (cx, cy, s, d) => {
+      const P = (x, y) => [cx + d * x * s, cy + y * s];
+      paint(sky, () => {
+        g.moveTo(...P(-70, -8)); g.quadraticCurveTo(...P(-55, -40), ...P(-5, -42)); g.quadraticCurveTo(...P(70, -42), ...P(105, 8));
+        g.lineTo(...P(130, -8)); g.lineTo(...P(124, 34)); g.lineTo(...P(100, 22)); g.quadraticCurveTo(...P(20, 36), ...P(-40, 12)); g.closePath();
+      });
+      paint(sky, () => { g.moveTo(...P(0, -42)); g.lineTo(...P(18, -70)); g.lineTo(...P(30, -40)); g.closePath(); });
+      paint(stone, ellipse(...P(-10, 8), 38 * s, 7 * s, d * 0.12), false);
+    };
+    dolphin(210, 790, 0.9, 1);
+    dolphin(700, 820, 0.75, -1);
+    for (const [x, y] of [[220, 220], [330, 280], [600, 170]]) {
+      brush(stone, 6, () => { g.moveTo(x - 24, y + 8); g.quadraticCurveTo(x - 10, y - 14, x, y); g.quadraticCurveTo(x + 10, y - 14, x + 24, y + 8); });
+    }
+  }
+  // Brush texture: faint pale and dark strokes slanting one way.
+  for (let i = 0; i < 1100; i++) {
+    const x = 100 + rnd() * 800, y = 100 + rnd() * 800, l = 14 + rnd() * 30, a = -0.6 + (rnd() - 0.5) * 0.5;
+    g.strokeStyle = rnd() < 0.5 ? 'rgba(255,248,230,0.07)' : 'rgba(40,25,10,0.06)';
+    g.lineWidth = 6 + rnd() * 8;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + l * Math.cos(a), y + l * Math.sin(a)); g.stroke();
+  }
+  g.restore();
+  // The painted frame: a band, a row of beads and two keylines.
+  if (!sino) {
+    g.fillStyle = INK[frm];
+    g.beginPath(); g.rect(50, 50, 900, 900); g.rect(100, 100, 800, 800); g.fill('evenodd');
+    for (let i = 0; i < 13; i++) {
+      const t = 110 + i * 63;
+      for (const [x, y] of [[t, 75], [t, 925], [75, t], [925, t]]) { g.fillStyle = INK[stone]; g.beginPath(); g.arc(x, y, 8, 0, TAU); g.fill(); }
+    }
+  }
+  g.strokeStyle = sino ? INK.frSino : INK.frEarth;
+  g.lineWidth = 5;
+  g.strokeRect(100, 100, 800, 800);
+  g.strokeRect(52, 52, 896, 896);
+}
+
 const PICS = {
   patio: { colour: (g, r) => compass(g, false, r), data: (g, r) => compass(g, true, r) },
   deck: { colour: () => {}, data: treasure },
@@ -3349,6 +3853,7 @@ const PICS = {
   sidewalk: { colour: (g, r) => medallion(g, false, r), data: (g, r) => medallion(g, true, r) },
   church: { colour: (g, r) => ledger(g, false, r), data: (g, r) => ledger(g, true, r) },
   glass: { colour: (g, r) => glassMed(g, false, r), data: (g, r) => glassMed(g, true, r) },
+  fresco: { colour: (g, r) => frescoPic(g, false, r), data: (g, r) => frescoPic(g, true, r) },
 };
 function drawPicture(k) {
   const cv = document.createElement('canvas');
