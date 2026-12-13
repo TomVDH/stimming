@@ -74,15 +74,23 @@ const FOIL_OPTS = [
   { value: 'rose', label: 'Rose', dot: 'linear-gradient(135deg, oklch(0.93 0.06 20), oklch(0.78 0.12 15) 55%, oklch(0.58 0.12 10))' },
   { value: 'holo', label: 'Holographic', dot: 'conic-gradient(from 40deg, oklch(0.82 0.15 350), oklch(0.88 0.14 90), oklch(0.86 0.14 165), oklch(0.8 0.13 240), oklch(0.8 0.15 300), oklch(0.82 0.15 350))' },
 ];
+// Each tray tile shows an O balloon in its material, drawn on first open.
+for (const o of FOIL_OPTS) {
+  o.preview = document.createElement('canvas');
+  o.preview.width = o.preview.height = 128;
+  o.preview.setAttribute('aria-hidden', 'true');
+  o.size = 0.7;
+}
 // The foil choice comes back on the next visit.
 const FOIL_KEY = 'stimming.balloons.foil';
 const savedFoil = (() => { try { return localStorage.getItem(FOIL_KEY); } catch (err) { return null; } })();
 const COARSE = matchMedia('(pointer: coarse)').matches;
 // The handlers bind once the stage exists.
-const act = { foil() {}, letGo() {}, type() {}, reset() {} };
+const act = { foil() {}, letGo() {}, type() {}, reset() {}, previews() {} };
 // Every printable key types, so the bar binds no shortcut keys.
 const ui = initPage({ id: 'balloons', bar: {
-  choice: { label: 'Foil', value: FOIL_OPTS.some(o => o.value === savedFoil) ? savedFoil : 'gold', options: FOIL_OPTS, onPick: v => act.foil(v) },
+  choice: { label: 'Balloon', value: FOIL_OPTS.some(o => o.value === savedFoil) ? savedFoil : 'gold', options: FOIL_OPTS, ribbon: true,
+    onPick: v => act.foil(v), onTrayOpen: on => { if (on) act.previews(); } },
   actions: [
     { verb: 'let go', label: 'Release', onPress: () => act.letGo() },
     // Touch screens get a visible way to the keyboard.
@@ -126,10 +134,14 @@ function linear(L, C, h) {
 // Party ribbons and confetti share one palette.
 const PARTY = [[0.7, 0.22, 352], [0.83, 0.14, 195], [0.9, 0.17, 102], [0.66, 0.2, 300], [0.78, 0.17, 52], [0.84, 0.18, 150]].map(c => linear(...c));
 const FOILS = {
-  gold: { col: [0.86, 0.135, 84], rough: 0.2, glow: [0.72, 0.16, 68], pitch: 1 },
-  silver: { col: [0.9, 0.014, 255], rough: 0.16, glow: [0.72, 0.06, 270], pitch: 1.12 },
-  rose: { col: [0.83, 0.1, 18], rough: 0.19, glow: [0.7, 0.16, 8], pitch: 0.94 },
-  holo: { col: [0.97, 0, 0], rough: 0.14, glow: [0.72, 0.15, 300], pitch: 1.2, holo: true },
+  gold: { col: [0.86, 0.135, 84], rough: 0.2, glow: [0.72, 0.16, 68], pitch: 1,
+    bg: [[0.2, 0.05, 292], [0.12, 0.035, 285], [0.3, 0.09, 320]] },
+  silver: { col: [0.9, 0.014, 255], rough: 0.16, glow: [0.72, 0.06, 270], pitch: 1.12,
+    bg: [[0.22, 0.05, 268], [0.12, 0.035, 272], [0.32, 0.07, 250]] },
+  rose: { col: [0.83, 0.1, 18], rough: 0.19, glow: [0.7, 0.16, 8], pitch: 0.94,
+    bg: [[0.21, 0.06, 345], [0.12, 0.04, 330], [0.32, 0.09, 12]] },
+  holo: { col: [0.97, 0, 0], rough: 0.14, glow: [0.72, 0.15, 300], pitch: 1.2, holo: true,
+    bg: [[0.19, 0.05, 205], [0.11, 0.04, 270], [0.3, 0.08, 300]] },
 };
 
 /* ---------- sound: synthesised, started by the first gesture ---------- */
@@ -1281,8 +1293,19 @@ function gust(k) {
   });
 }
 let kbdRub = 0;
+// The backdrop fades to the new material's room.
+const bgFade = { t: 1 };
+function bgStep(dt) {
+  if (bgFade.t >= 1) return;
+  bgFade.t = Math.min(1, bgFade.t + dt / (reduce ? 0.01 : 0.9));
+  tmpC ||= new THREE.Color();
+  const u = bgMat.uniforms, [top, low, haze] = FOILS[foil].bg, k = Math.min(1, dt * 5) + (bgFade.t >= 1 ? 1 : 0);
+  for (const [c, v] of [[u.uTop.value, top], [u.uLow.value, low], [u.uHaze.value, haze]]) c.lerp(tmpC.setRGB(...linear(...v)), Math.min(1, k));
+}
+let tmpC = null;
 function chooseFoil(kind) {
   foil = kind;
+  bgFade.t = 0;
   try { localStorage.setItem(FOIL_KEY, kind); } catch (err) { /* storage is optional */ }
   // The new foil sweeps across the word, letter by letter.
   const ls = word.filter(t => !t.space);
@@ -1833,6 +1856,7 @@ function frame(ms) {
   ptr.fx = ptr.x;
   ptr.fy = ptr.y;
   perFrame(dt);
+  bgStep(dt);
   draw();
   if (busy() && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
   else { squeakStop(); rest(); }
@@ -1881,6 +1905,7 @@ function perFrame(dt) {
   if (ptr.on && ptr.mode === 'touch' && ptr.L) pressTick(dt);
 }
 function busy() {
+  if (bgFade.t < 1) return true;
   if (ptr.on || conf.n || stars.items.length || puffs.items.length || flashes.some(f => f.t < 1) || kbdRub > 0.01) return true;
   if (letters.length && ambient > 0) return true;
   for (const L of letters) {
@@ -2078,7 +2103,53 @@ function resetAll() {
   letGo();
   resetT = setTimeout(() => { for (const ch of 'HI') typeChar(ch); }, reduce ? 150 : 650);
 }
+// Each tile renders an O balloon on its own backdrop.
+// The main canvas draws it, then the tile copies it.
+let previewsDone = false;
+function renderPreviews() {
+  if (previewsDone || !ready) return;
+  const g = glyph('O');
+  if (!g) return;
+  previewsDone = true;
+  const px = 128, ps = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 50);
+  cam.position.set(0, 0, CAMZ);
+  ps.environment = scene.environment;
+  const bm = bgMat.clone();
+  bm.uniforms.uN.value = 0;
+  bm.uniforms.uRes.value.set(px, px);
+  const bgMesh = new THREE.Mesh(scene.children.find(o => o.material === bgMat).geometry, bm);
+  bgMesh.frustumCulled = false;
+  bgMesh.renderOrder = -10;
+  ps.add(bgMesh);
+  const u = foilUniforms(), mesh = new THREE.Mesh(g.geo, foilMat('gold', u));
+  mesh.scale.setScalar(1.05);
+  mesh.position.set(0, -0.02, 0);
+  mesh.rotation.set(0.12, -0.3, 0.06);
+  ps.add(mesh);
+  const vp = renderer.getViewport(new THREE.Vector4()), dpr = renderer.getPixelRatio();
+  // The viewport counts CSS pixels; the tile needs device pixels.
+  renderer.setViewport(0, 0, px / dpr, px / dpr);
+  try {
+    for (const o of FOIL_OPTS) {
+      const f = FOILS[o.value];
+      mesh.material.dispose();
+      mesh.material = foilMat(o.value, u);
+      bm.uniforms.uTop.value.setRGB(...linear(...f.bg[0]));
+      bm.uniforms.uLow.value.setRGB(...linear(...f.bg[1]));
+      bm.uniforms.uHaze.value.setRGB(...linear(...f.bg[2]));
+      renderer.render(ps, cam);
+      const H = renderer.domElement.height;
+      o.preview.getContext('2d').drawImage(renderer.domElement, 0, H - px, px, px, 0, 0, px, px);
+    }
+  } finally {
+    mesh.material.dispose();
+    bm.dispose();
+    renderer.setViewport(vp);
+    draw();
+  }
+}
 Object.assign(act, {
+  previews: renderPreviews,
   foil: chooseFoil,
   letGo,
   // Focus inside the click puts up the touch keyboard.
@@ -2137,9 +2208,9 @@ async function start() {
     vertexShader: BG_VS, fragmentShader: BG_FS, depthTest: false, depthWrite: false,
     uniforms: {
       uRes: { value: new THREE.Vector2(1, 1) }, uN: { value: 0 },
-      uTop: { value: new THREE.Color().setRGB(...linear(0.2, 0.05, 292)) },
-      uLow: { value: new THREE.Color().setRGB(...linear(0.12, 0.035, 285)) },
-      uHaze: { value: new THREE.Color().setRGB(...linear(0.3, 0.09, 320)) },
+      uTop: { value: new THREE.Color().setRGB(...linear(...FOILS[foil].bg[0])) },
+      uLow: { value: new THREE.Color().setRGB(...linear(...FOILS[foil].bg[1])) },
+      uHaze: { value: new THREE.Color().setRGB(...linear(...FOILS[foil].bg[2])) },
       uGlow: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) },
       uGlowC: { value: Array.from({ length: 24 }, () => new THREE.Color()) },
       uBokeh: { value: BOKEH.map(b => new THREE.Vector4(b[0], b[1], b[2], b[3])) },
