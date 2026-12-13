@@ -79,6 +79,7 @@ const FOIL_OPTS = [
   { value: 'glitter', label: 'Glitter', dot: 'radial-gradient(circle at 20% 25%, oklch(0.95 0.05 350) 0 7%, transparent 9%), radial-gradient(circle at 70% 35%, oklch(0.95 0.05 350) 0 6%, transparent 8%), radial-gradient(circle at 45% 75%, oklch(0.9 0.08 340) 0 7%, transparent 9%), linear-gradient(135deg, oklch(0.8 0.2 350), oklch(0.62 0.24 345) 55%, oklch(0.45 0.18 340))' },
   { value: 'glow', label: 'Glow', dot: 'radial-gradient(circle at 50% 50%, oklch(0.97 0.1 160), oklch(0.85 0.2 160) 45%, oklch(0.5 0.14 160))' },
   { value: 'cloud', label: 'Cloud', dot: 'radial-gradient(circle at 40% 35%, oklch(0.99 0 0), oklch(0.9 0.01 240) 50%, oklch(0.62 0.05 245))' },
+  { value: 'water', label: 'Water', dot: 'radial-gradient(circle at 32% 28%, oklch(1 0 0) 0 8%, transparent 14%), radial-gradient(circle at 50% 55%, oklch(0.88 0.08 210), oklch(0.7 0.11 210) 60%, oklch(0.5 0.1 220))' },
 ];
 // Each tray tile shows an Ø balloon in its material, drawn on first open.
 for (const o of FOIL_OPTS) {
@@ -172,6 +173,10 @@ const FOILS = {
   cloud: { col: [0.97, 0, 0], rough: 0.6, metal: 0, pleat: 0, cloud: true, glowK: 0.4, glow: [0.95, 0.01, 240], pitch: 0.8,
     bg: [[0.6, 0.11, 248], [0.8, 0.06, 235], [0.12, 0.02, 85]],
     room: { sky: [[0.8, 0.08, 245], [0.75, 0.04, 240], [0.4, 0.03, 140]], strips: [[0.95, 0.02, 90], [0.9, 0.02, 240]], bulbC: 0.1 } },
+  // Water is a clear balloon of water that bends the room and ripples.
+  water: { col: [0.97, 0.02, 210], rough: 0.04, metal: 0, pleat: 0.1, water: true, glow: [0.8, 0.1, 210], glowK: 0.6, pitch: 0.85,
+    bg: [[0.55, 0.1, 215], [0.38, 0.09, 225], [0.2, 0.05, 190]],
+    room: { sky: [[0.85, 0.05, 220], [0.6, 0.06, 210], [0.3, 0.05, 220]], strips: [[0.97, 0.01, 90], [0.95, 0.02, 220]], bulbC: 0.2 } },
 };
 
 /* ---------- sound: synthesised, started by the first gesture ---------- */
@@ -986,6 +991,9 @@ float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 #endif
 #ifdef HOLO
 vec3 holoTint(float t) { return 0.5 + 0.5 * cos(6.2831853 * (t + vec3(0.0, 0.33, 0.67))); }
+#endif
+#ifdef WATER
+uniform float uTime;
 #endif`;
 const FOIL_FN = `
 {
@@ -1021,6 +1029,17 @@ const FOIL_FN = `
   normal = gn;
   diffuseColor.rgb *= 1.0 + (gHash(gc + 41.9) * 2.0 - 1.0) * 0.1 * gm;
 }
+#endif
+#ifdef WATER
+{
+  // Three slow waves cross the skin and tilt the normal.
+  vec2 wp = vObj.xy;
+  float w1 = cos((dot(wp, vec2(0.8, 0.6)) / 0.14 - uTime * 0.8) * 6.2831853);
+  float w2 = cos((dot(wp, vec2(-0.5, 0.87)) / 0.1 - uTime * 1.1) * 6.2831853);
+  float w3 = cos((dot(wp, vec2(0.2, -0.98)) / 0.19 - uTime * 0.6) * 6.2831853);
+  vec2 wt = vec2(0.8, 0.6) * w1 / 0.14 + vec2(-0.5, 0.87) * w2 / 0.1 + vec2(0.2, -0.98) * w3 / 0.19;
+  normal = normalize(normal + vec3(wt, 0.0) * 0.012);
+}
 #endif`;
 function foilCompile(shader) {
   Object.assign(shader.uniforms, this.userData.u);
@@ -1029,7 +1048,7 @@ function foilCompile(shader) {
     .replace('#include <common>', '#include <common>\n' + FOIL_VP)
     .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + FOIL_VN)
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + FOIL_VB);
-  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + (this.userData.glitter ? '#define GLITTER\n' : '') + (this.userData.lit ? '#define GLOW\n' : '') + (this.userData.cloud ? '#define CLOUD\n' + CLOUD_FP : '') + `#define PLEAT ${this.userData.pleat}\n` + shader.fragmentShader
+  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + (this.userData.glitter ? '#define GLITTER\n' : '') + (this.userData.lit ? '#define GLOW\n' : '') + (this.userData.water ? '#define WATER\n' : '') + (this.userData.cloud ? '#define CLOUD\n' + CLOUD_FP : '') + `#define PLEAT ${this.userData.pleat}\n` + shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + FOIL_FP)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FOIL_FN)
     .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + CLOUD_FN)
@@ -1093,11 +1112,21 @@ function foilMat(kind, u) {
   m.userData.glitter = !!f.glitter;
   m.userData.lit = !!f.lit;
   m.userData.cloud = !!f.cloud;
+  m.userData.water = !!f.water;
+  if (f.water) {
+    m.transmission = 1;
+    m.ior = 1.33;
+    m.thickness = 0.25;
+    m.attenuationColor.setRGB(...linear(0.75, 0.09, 200));
+    m.attenuationDistance = 0.5;
+    m.clearcoat = 1;
+    m.clearcoatRoughness = 0.05;
+  }
   // The smoke blends over the room behind it.
   if (f.cloud) m.transparent = true;
   m.userData.pleat = (f.pleat ?? 1).toFixed(3);
   m.onBeforeCompile = foilCompile;
-  m.customProgramCacheKey = () => `balloon-${f.holo ? 'holo' : f.glitter ? 'glitter' : f.lit ? 'glow' : f.cloud ? 'cloud' : 'foil'}-${m.userData.pleat}`;
+  m.customProgramCacheKey = () => `balloon-${f.holo ? 'holo' : f.glitter ? 'glitter' : f.lit ? 'glow' : f.cloud ? 'cloud' : f.water ? 'water' : 'foil'}-${m.userData.pleat}`;
   return m;
 }
 
