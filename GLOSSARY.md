@@ -142,6 +142,7 @@ The shared page frame every toy uses: `shared/stim.css` and `shared/stim.js`.
 
 **Shared module**:
 A JavaScript or TypeScript file in `shared/` that exports code. This names the packaging, not the code's role.
+_Avoid_: module (for an FX lab page; that is a card)
 
 **Shader**:
 GPU code that draws or computes something. It may be a reusable function, a full pass or a program with `main`.
@@ -150,13 +151,24 @@ GPU code that draws or computes something. It may be a reusable function, a full
 A reusable shader or helper that contributes to an effect, but is not usually the complete visual behavior.
 
 **Effect**:
-A reusable visual behavior. It may be one module or a composition of shader parts and helpers.
+A reusable visual behavior. It may be one module or a composition of shader parts and helpers. A shared effect is one that lives in `shared/`; it is the general word for any of them.
+
+**Pass**:
+One full-screen step of the frame: it reads one image and writes the next, such as `gradePass` or `flarePass`.
 
 **Bundle**:
-A shared API that groups parts designed to work together. Use a bundle when callers commonly need the complete behavior; keep useful parts independently usable.
+A shared API that groups parts designed to work together. Use a bundle when callers commonly need the complete behavior; keep useful parts independently usable. Only a composition is a bundle, such as `wetglass.js` or `seascape.ts`.
+_Avoid_: bundle (for any shared shader file; say shared effect)
+
+**Model**:
+One of two or more algorithms behind the same effect, picked by a row: Ocean's Foam model (Analytic or Simulated), Daytime's Sky (Scattering or Classic).
+
+**Layer**:
+An optional sub-effect that a bundle switches on, such as Spindrift or Rig legs in `seascape.ts`.
 
 **Driver**:
-CPU-side values or motion that coordinate one or more effects, such as `dayAt()` or `weather()`.
+CPU-side values or motion that coordinate one or more effects, such as `dayAt()`, `weather()` or `seaState()`.
+_Avoid_: recipe (for a driver)
 
 **System**:
 A deliberate combination of effects under a shared contract. Do not call every related file a system.
@@ -165,7 +177,12 @@ A deliberate combination of effects under a shared contract. Do not call every r
 Infrastructure that owns a frame and wires effects into it, such as `shared/environment.js`.
 
 **Kit**:
-Reusable infrastructure or helpers, not a visual behavior by itself, such as `shared/gl.js`.
+A set of reusable pieces that are not an effect: infrastructure (`shared/gl.js`), UI parts (the catalog kit) or model parts (Megacity's near kit).
+_Avoid_: kit (for an effect, such as Flare's lens call, or for the shared effects as a whole)
+
+**Copy**:
+A toy's own version of an effect that a shared module provides. FX lab's Copies tab lists them; `tools/stackaudit.mjs` names them `handRolled`.
+_Avoid_: hand-rolled, own copy (in prose)
 
 Rules and examples: `docs/standards/shared-fx.md`.
 
@@ -185,3 +202,23 @@ The site-wide graphics choice, High or Standard.
 
 **Detail**:
 Quality joined with the slow-frame watch: High, Standard or Low.
+
+## FX lab
+
+**Card**:
+One FX lab page for one effect or bundle, such as Ocean, Camera or Glow.
+_Avoid_: module (for a card)
+
+**Root**:
+A card knob that maps straight to a module value (`isRoot()` in `fxlab/cards.js`).
+_Avoid_: module root
+
+**Preset**:
+A named set of knob values. A toy preset is the set one toy passes, such as Train Ride's glass values.
+_Avoid_: call (for values), look, pick
+
+**Call**:
+An entry function of a module, such as `flFlare`, `flBuoy` or `flLens`.
+
+**Family**:
+A group of effects that do the same visual job, for the effect catalogue: Post, Atmosphere, Weather, Volume, Surface, Light, Simulation, Pattern or Camera.

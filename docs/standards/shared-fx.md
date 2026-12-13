@@ -9,16 +9,22 @@ This note names the kinds of things in `shared/`. It does not require one file p
 | Word | Meaning | Example |
 |---|---|---|
 | **Shader** | GPU code. It can be a reusable function, a full pass, or a program with `main`. | `WATER`, `GLASS_RAIN`, `wtWaves()` |
-| **Module** | A JavaScript or TypeScript file that exports code. This describes packaging, not purpose. | `shared/water.js` |
+| **Module** | A JavaScript or TypeScript file that exports code. This describes packaging, not purpose. Never an FX lab page: that is a card. | `shared/water.js` |
 | **Part** | A reusable shader or helper that contributes to an effect, but is not usually the whole player-facing look. | `glassrain.js` beads/runs; `bokeh.js` disc gather |
-| **Effect** | A visual behavior a toy or runner uses. It may be one module or a composition of parts. | Wet pane; water surface; smoke lighting |
-| **Bundle** | A shared API that groups parts designed to work together. Bundles are the preferred fast path when a caller wants the complete behavior. | `wetglass.js`: `GLASS_RAIN` + `BOKEH` + pane composition |
-| **Driver** | CPU-side values or motion that coordinate one or more effects. | `daytime.js`, `weather.js`, `wetGlassMotion()` |
+| **Effect** | A visual behavior a toy or runner uses. It may be one module or a composition of parts. "Shared effect" is the general word for any effect in `shared/`. | Wet pane; water surface; smoke lighting |
+| **Pass** | One full-screen step of the frame: it reads one image and writes the next. | `gradePass`, `flarePass` |
+| **Bundle** | A shared API that groups parts designed to work together. Bundles are the preferred fast path when a caller wants the complete behavior. Only a composition is a bundle; never call a single shader file one. | `wetglass.js`: `GLASS_RAIN` + `BOKEH` + pane composition; `seascape.ts` |
+| **Model** | One of two or more algorithms behind the same effect, picked by a row. | Foam model: Analytic or Simulated; Sky: Scattering or Classic |
+| **Layer** | An optional sub-effect that a bundle switches on. | Spindrift, Rig legs in `seascape.ts` |
+| **Driver** | CPU-side values or motion that coordinate one or more effects. A "recipe" is a driver. | `daytime.js`, `weather.js`, `wetGlassMotion()`, `seaState()` |
 | **System** | A deliberate combination of effects under one shared contract. Use this word for the whole coordinated behavior, not every related file. | Sky, sun, time and weather in an environment |
 | **Runner** | Infrastructure that owns the frame and wires effects into it. | `environment.js` |
-| **Kit** | Reusable infrastructure or helpers, not a visual behavior by itself. | `gl.js`, `detail.js` |
+| **Kit** | A set of reusable pieces that are not an effect: infrastructure, UI parts or model parts. Never an effect, and never the shared effects as a whole. | `gl.js`, `detail.js`, the catalog kit, the near kit |
+| **Copy** | A toy's own version of an effect that a shared module provides. | Caustic pool's Gerstner swell |
 
 A file is always a module. It may export a part, a driver, a bundle, or infrastructure. These labels describe roles; they are not mutually exclusive and do not dictate the file layout.
+
+FX lab has its own words, in `GLOSSARY.md` under FX lab: card (one page per effect or bundle), root, preset, call (an entry function only) and family. Code names keep their names: `isRoot()`, `DEV_WIRES` and `handRolled` do not change.
 
 ## Composition rule
 
