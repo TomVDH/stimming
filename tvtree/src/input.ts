@@ -12,7 +12,7 @@ import { changeChannel, powerSet } from './screens/channels.ts';
 import { startWatch } from './screens/watch.ts';
 import { passPicture } from './screens/pass.ts';
 import { lantern, toggleLantern } from './play/lantern.ts';
-import { baseCam, camera, hitV, inv, ndc, ndcOf, plane, ray, view, zoom, zoomTo } from './view/camera.ts';
+import { baseCam, camera, hitV, inv, ndc, ndcOf, plane, ray, view, zoom, zoomOnto, zoomTo } from './view/camera.ts';
 import { raf, wake } from './loop.ts';
 import { party } from './screens/party.ts';
 
@@ -281,8 +281,14 @@ panel.addEventListener('blur', () => { kbd = false; showRing(); wake(); });
 // At a zoom limit the wheel scrolls the page as usual.
 panel.addEventListener('wheel', e => {
   if (!state.ready) return;
+  const goal = zoom.goal * Math.exp(-e.deltaY * 0.0016), s = e.deltaY < 0 ? pick(e, null, NEAR) : null;
+  // A wheel in over a set leans onto that set.
+  if (s) {
+    if (zoomOnto(goal, s.c[0], s.c[1] - baseCam.cy)) e.preventDefault();
+    return;
+  }
   const p = planeHit(e, 0);
-  if (p && zoomTo(zoom.goal * Math.exp(-e.deltaY * 0.0016), p.x, p.y - baseCam.cy)) e.preventDefault();
+  if (p && zoomTo(goal, p.x, p.y - baseCam.cy)) e.preventDefault();
 }, { passive: false });
 const touches = new Map<number, [number, number]>();
 let pinch: { d: number; k: number } | null = null;

@@ -47,7 +47,8 @@ export function fit(w: number, h: number) {
   aimCamera();
 }
 // Zoom 1 shows the whole tree; the user can lean in to 1.9.
-const ZMAX = 1.9;
+// Over a set, the wheel leans in further, to 2.6.
+const ZMAX = 1.9, ZSET = 2.6;
 export const zoom = { k: 1, goal: 1, fx: 0, fy: 0, gx: 0, gy: 0 }, baseCam = { cy: 1.6, d: 10, hw: 3, hh: 2 };
 function aimCamera() {
   const k = zoom.k;
@@ -65,14 +66,23 @@ function aimCamera() {
 }
 // The point under the hand stays put while the zoom changes.
 // At zoom 1 the view is centred again.
-export function zoomTo(goal: number, px: number, py: number) {
-  const k0 = zoom.goal, k1 = clamp(goal, 1, ZMAX);
+export function zoomTo(goal: number, px: number, py: number, max = ZMAX) {
+  const k0 = zoom.goal, k1 = clamp(goal, 1, Math.max(max, Math.min(k0, ZSET)));
   if (k1 === k0) return false;
   const lim = (f: number) => (1 - 1 / k1) * f;
   zoom.gx = clamp(px + (zoom.gx - px) * (k0 / k1), -lim(baseCam.hw), lim(baseCam.hw));
   zoom.gy = clamp(py + (zoom.gy - py) * (k0 / k1), -lim(baseCam.hh), lim(baseCam.hh));
   zoom.goal = k1;
   wake();
+  return true;
+}
+// The wheel over a set leans in and slides the set toward the centre.
+export function zoomOnto(goal: number, x: number, y: number) {
+  const k0 = zoom.goal;
+  if (!zoomTo(goal, x, y, ZSET)) return false;
+  const k1 = zoom.goal, f = clamp((k1 - k0) / k0 * 1.6, 0, 0.5), lim = (v: number) => (1 - 1 / k1) * v;
+  zoom.gx = clamp(zoom.gx + (x - zoom.gx) * f, -lim(baseCam.hw), lim(baseCam.hw));
+  zoom.gy = clamp(zoom.gy + (y - zoom.gy) * f, -lim(baseCam.hh), lim(baseCam.hh));
   return true;
 }
 export function stepZoom(dt: number) {

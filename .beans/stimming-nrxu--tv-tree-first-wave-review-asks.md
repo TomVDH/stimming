@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:31Z
-updated_at: 2026-12-13T20:03:30Z
+updated_at: 2026-12-13T20:14:28Z
 parent: stimming-e74b
 ---
 
@@ -18,7 +18,7 @@ Exists today (checked in src/): hover brightens the screen (uBright + s.hov); wh
 Fixes
 - [x] Calmer drag: the tree sways slower and less, intentful (input.ts sway target, physics pull)
 - [x] Zoom: a faint rim light on the hovered set (extends the hover brighten)
-- [ ] Zoom: the wheel over a set leans in onto that set (extends zoomTo)
+- [x] Zoom: the wheel over a set leans in onto that set (extends zoomTo)
 - [ ] Controls: proposal for a diegetic remote vs a clean standard bar; Tom picks
 
 Fidelity and PBR
