@@ -181,7 +181,7 @@ const FOILS = {
     bg: [[0.78, 0.07, 210], [0.6, 0.08, 218], [0.16, 0.03, 90]],
     room: { sky: [[0.85, 0.05, 220], [0.6, 0.06, 210], [0.3, 0.05, 220]], strips: [[0.97, 0.01, 90], [0.95, 0.02, 220]], bulbC: 0.2 } },
   // Lava is dark cooled crust over slowly flowing molten cracks.
-  lava: { col: [0.3, 0.01, 40], rough: 0.85, metal: 0, pleat: 0.3, lava: true, glowK: 2.5, glow: [0.7, 0.19, 45], pitch: 0.75,
+  lava: { col: [0.3, 0.01, 40], rough: 0.85, metal: 0, envI: 0.35, pleat: 0.3, lava: true, glowK: 2.5, glow: [0.7, 0.19, 45], pitch: 0.75,
     bg: [[0.14, 0.03, 30], [0.07, 0.02, 20], [0.24, 0.08, 40]],
     room: { sky: [[0.25, 0.04, 40], [0.16, 0.03, 30], [0.08, 0.02, 20]], strips: [[0.7, 0.15, 50], [0.6, 0.12, 25]], bulbC: 0.3 } },
 };
@@ -1178,7 +1178,7 @@ function cloudAim(u, mesh, g, cam) {
 }
 function foilMat(kind, u) {
   const f = FOILS[kind];
-  const m = new THREE.MeshPhysicalMaterial({ metalness: f.metal ?? 1, roughness: f.rough, envMapIntensity: 1.25 });
+  const m = new THREE.MeshPhysicalMaterial({ metalness: f.metal ?? 1, roughness: f.rough, envMapIntensity: f.envI ?? 1.25 });
   m.color.setRGB(...linear(...f.col));
   if (f.coat) { m.clearcoat = f.coat; m.clearcoatRoughness = f.coatRough ?? 0.22; }
   if (f.holo) {
@@ -1193,8 +1193,6 @@ function foilMat(kind, u) {
   m.userData.cloud = !!f.cloud;
   m.userData.water = !!f.water;
   m.userData.lava = !!f.lava;
-  // Crust is matte rock and barely mirrors the room.
-  if (f.lava) m.envMapIntensity = 0.35;
   if (f.water) {
     m.transmission = 1;
     m.ior = 1.33;
@@ -2435,6 +2433,228 @@ function renderPreviews() {
     draw();
   }
 }
+/* ---------- material lab: balloons/?lab ---------- */
+const LAB = new URLSearchParams(location.search).has('lab');
+// One shared scene draws every lab tile.
+function tileKit() {
+  if (tileKit.k) return tileKit.k;
+  const g = glyph('Ø');
+  if (!g) return null;
+  const ps = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 50), u = foilUniforms();
+  cam.position.set(0, 0, CAMZ);
+  const bm = bgMat.clone();
+  bm.uniforms.uN.value = 0;
+  const bgMesh = new THREE.Mesh(scene.children.find(o => o.material === bgMat).geometry, bm);
+  bgMesh.frustumCulled = false;
+  bgMesh.renderOrder = -10;
+  ps.add(bgMesh);
+  const mesh = new THREE.Mesh(g.geo, foilMat('gold', u));
+  mesh.scale.setScalar(1.05);
+  mesh.position.set(0, -0.02, 0);
+  mesh.rotation.set(0.12, -0.3, 0.06);
+  ps.add(mesh);
+  return (tileKit.k = { ps, cam, bm, mesh, u, g });
+}
+// The main canvas draws the tile, then the tile canvas copies it.
+function renderTile(kind, px, cv) {
+  const k = tileKit();
+  if (!k) return;
+  const f = FOILS[kind], el = renderer.domElement, dpr = renderer.getPixelRatio();
+  px = Math.min(px, el.height, el.width);
+  const vp = renderer.getViewport(new THREE.Vector4());
+  k.ps.environment = envFor(kind);
+  k.mesh.material.dispose();
+  k.mesh.material = foilMat(kind, k.u);
+  if (f.cloud) cloudAim(k.u, k.mesh, k.g, k.cam);
+  const bu = k.bm.uniforms;
+  bu.uRes.value.set(px, px);
+  bu.uTop.value.setRGB(...linear(...f.bg[0]));
+  bu.uLow.value.setRGB(...linear(...f.bg[1]));
+  bu.uHaze.value.setRGB(...linear(...f.bg[2]));
+  renderer.setViewport(0, 0, px / dpr, px / dpr);
+  try {
+    renderer.render(k.ps, k.cam);
+    if (cv.width !== px || cv.height !== px) cv.width = cv.height = px;
+    cv.getContext('2d').drawImage(el, 0, el.height - px, px, px, 0, 0, px, px);
+  } finally {
+    renderer.setViewport(vp);
+  }
+}
+function initLab() {
+  const css = document.createElement('style');
+  css.textContent = `
+    .lab { position: fixed; top: 0; right: 0; bottom: 0; width: min(500px, 62vw); z-index: 9999; overflow-y: auto; box-sizing: border-box;
+      padding: 12px; background: oklch(0.16 0.012 275 / 0.96); color: oklch(0.86 0.02 275); font: 11px/1.4 ui-monospace, Consolas, monospace;
+      border-left: 1px solid oklch(0.3 0.02 275); }
+    .lab * { box-sizing: border-box; }
+    .lab h3 { margin: 14px 0 4px; font-size: 11px; font-weight: 600; color: oklch(0.72 0.1 85); text-transform: uppercase; letter-spacing: 0.08em; }
+    .lab-grid { display: grid; grid-template-columns: repeat(auto-fill, 150px); gap: 8px; }
+    .lab-tile { all: unset; cursor: pointer; display: block; width: 150px; border: 2px solid transparent; border-radius: 6px; text-align: center; }
+    .lab-tile canvas { display: block; width: 146px; height: 146px; border-radius: 4px; }
+    .lab-tile[aria-pressed="true"] { border-color: oklch(0.82 0.15 85); }
+    .lab-tile:focus-visible { outline: 2px solid oklch(0.8 0.1 250); }
+    .lab-row { display: grid; grid-template-columns: 70px 1fr 44px; gap: 6px; align-items: center; }
+    .lab-row input { width: 100%; margin: 0; }
+    .lab-row output { text-align: right; }
+    .lab-tri { display: flex; gap: 8px; margin: 4px 0 8px; }
+    .lab-sw { flex: none; width: 28px; border-radius: 4px; border: 1px solid oklch(0.4 0.02 275); }
+    .lab-tri > div:not(.lab-sw) { flex: 1; min-width: 0; }
+    .lab-name { color: oklch(0.7 0.02 275); }
+    .lab-bar { display: flex; gap: 6px; margin-top: 12px; position: sticky; bottom: -12px; padding: 8px 0; background: oklch(0.16 0.012 275); }
+    .lab-bar button { font: inherit; padding: 4px 10px; color: inherit; background: oklch(0.24 0.02 275); border: 1px solid oklch(0.4 0.02 275); border-radius: 4px; cursor: pointer; }
+  `;
+  document.head.append(css);
+  const root = document.createElement('div');
+  root.className = 'lab';
+  root.setAttribute('role', 'region');
+  root.setAttribute('aria-label', 'Material lab');
+  // Typing in the lab must not inflate letters.
+  for (const t of ['keydown', 'keyup', 'keypress']) root.addEventListener(t, e => e.stopPropagation());
+  const grid = document.createElement('div'), ctl = document.createElement('div'), bar = document.createElement('div');
+  grid.className = 'lab-grid';
+  bar.className = 'lab-bar';
+  root.append(grid, ctl, bar);
+  document.body.append(root);
+
+  const tiles = {};
+  for (const o of FOIL_OPTS) {
+    const b = document.createElement('button'), cv = document.createElement('canvas');
+    b.className = 'lab-tile';
+    b.type = 'button';
+    b.append(cv, o.label);
+    b.addEventListener('click', () => pick(o.value));
+    grid.append(b);
+    tiles[o.value] = { b, cv };
+  }
+
+  // Each field is a path into the FOILS entry.
+  const get = (f, path, def) => { let v = f; for (const k of path) v = v?.[k]; return v ?? def; };
+  const put = (f, path, val) => {
+    let o = f;
+    for (let i = 0; i < path.length - 1; i++) o = o[path[i]] ??= typeof path[i + 1] === 'number' ? [] : {};
+    o[path[path.length - 1]] = val;
+  };
+  const TRI = [['L', 0, 1, 0.01], ['C', 1, 0.3, 0.005], ['h', 2, 360, 1]];
+  const triple = (title, path) => ({ title, path, tri: true });
+  const num = (name, path, max, step, def) => ({ name, path, max, step, def });
+  const SECTIONS = [
+    ['Surface', [triple('col', ['col']), num('rough', ['rough'], 1, 0.01, 0.5), num('metal', ['metal'], 1, 0.01, 1), num('coat', ['coat'], 1, 0.01, 0),
+      num('coatRough', ['coatRough'], 1, 0.01, 0.22), num('envI', ['envI'], 3, 0.05, 1.25), num('pleat', ['pleat'], 1.5, 0.05, 1)]],
+    ['Glow', [num('glowK', ['glowK'], 4, 0.05, 1), triple('glow', ['glow'])]],
+    ['Backdrop', [triple('bg top', ['bg', 0]), triple('bg low', ['bg', 1]), triple('bg haze', ['bg', 2])]],
+    ['Room', [triple('sky top', ['room', 'sky', 0]), triple('sky mid', ['room', 'sky', 1]), triple('sky low', ['room', 'sky', 2]),
+      triple('strip 1', ['room', 'strips', 0]), triple('strip 2', ['room', 'strips', 1]), num('bulbC', ['room', 'bulbC'], 1, 0.05, 1)]],
+  ];
+
+  let sel = null;
+  const dirty = new Set();
+  let roomDirty = false, rafId = 0;
+  function flush() {
+    rafId = 0;
+    if (roomDirty && envs[sel]) { envs[sel].dispose(); delete envs[sel]; }
+    roomDirty = false;
+    for (const k of dirty) renderTile(k, 300, tiles[k].cv);
+    if (dirty.has(foil)) {
+      const kind = foil;
+      for (const L of letters) {
+        if (L.kind !== kind) continue;
+        const old = L.mesh.material;
+        L.mesh.material = foilMat(kind, L.u);
+        old.dispose();
+      }
+      scene.environment = envFor(kind);
+      const u = bgMat.uniforms, [top, low, haze] = FOILS[kind].bg;
+      u.uTop.value.setRGB(...linear(...top));
+      u.uLow.value.setRGB(...linear(...low));
+      u.uHaze.value.setRGB(...linear(...haze));
+    }
+    dirty.clear();
+    draw();
+    poke();
+  }
+  function change(path, val) {
+    put(FOILS[sel], path, val);
+    if (path[0] === 'room') roomDirty = true;
+    dirty.add(sel);
+    if (!rafId) rafId = requestAnimationFrame(flush);
+  }
+  const css3 = t => `oklch(${t[0]} ${t[1]} ${t[2]})`;
+  function range(label, min, max, step, val, onIn) {
+    const r = document.createElement('label'), i = document.createElement('input'), o = document.createElement('output');
+    r.className = 'lab-row';
+    i.type = 'range';
+    i.min = min; i.max = max; i.step = step; i.value = val;
+    o.textContent = val;
+    i.addEventListener('input', () => { o.textContent = i.value; onIn(+i.value); });
+    const n = document.createElement('span');
+    n.className = 'lab-name';
+    n.textContent = label;
+    r.append(n, i, o);
+    return r;
+  }
+  function build() {
+    ctl.replaceChildren();
+    const f = FOILS[sel];
+    for (const [name, items] of SECTIONS) {
+      const h = document.createElement('h3');
+      h.textContent = `${name}: ${sel}`;
+      ctl.append(h);
+      for (const it of items) {
+        if (!it.tri) {
+          ctl.append(range(it.name, 0, it.max, it.step, get(f, it.path, it.def), v => change(it.path, v)));
+          continue;
+        }
+        const wrap = document.createElement('div'), sw = document.createElement('div'), col = document.createElement('div');
+        wrap.className = 'lab-tri';
+        sw.className = 'lab-sw';
+        const cur = [0, 1, 2].map(k => get(f, [...it.path, k], 0));
+        sw.style.background = css3(cur);
+        const t = document.createElement('div');
+        t.className = 'lab-name';
+        t.textContent = it.title;
+        col.append(t);
+        for (const [ax, k, max, step] of TRI) {
+          col.append(range(ax, 0, max, step, cur[k], v => { cur[k] = v; sw.style.background = css3(cur); change([...it.path, k], v); }));
+        }
+        wrap.append(sw, col);
+        ctl.append(wrap);
+      }
+    }
+  }
+  function pick(kind) {
+    sel = kind;
+    for (const k in tiles) tiles[k].b.setAttribute('aria-pressed', String(k === kind));
+    chooseFoil(kind);
+    build();
+  }
+  function button(label, fn) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.addEventListener('click', () => fn(b));
+    bar.append(b);
+  }
+  async function copy(b, text) {
+    const was = b.textContent;
+    try { await navigator.clipboard.writeText(text); } catch (err) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.append(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    b.textContent = 'Copied';
+    setTimeout(() => { b.textContent = was; }, 1200);
+  }
+  button('Copy', b => copy(b, JSON.stringify(FOILS[sel])));
+  button('Copy all', b => copy(b, JSON.stringify(FOILS)));
+  button('Reset', () => location.reload());
+
+  for (const o of FOIL_OPTS) renderTile(o.value, 300, tiles[o.value].cv);
+  draw();
+  pick(foil);
+}
 Object.assign(act, {
   previews: renderPreviews,
   foil: chooseFoil,
@@ -2618,6 +2838,7 @@ async function start() {
   requestAnimationFrame(() => canvas.classList.add('on'));
   stage('first-frame');
   wake();
+  if (LAB) initLab();
   // The rest of the alphabet builds while nothing else is happening.
   for (const ch of 'AEOSTNRLDUCMPBGYKWFHVJXQZ0123456789!?') {
     await idle();
