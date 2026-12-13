@@ -736,6 +736,8 @@ Answers (Tom accepted Claude's picks, 2026-12-13):
 4. Shapes: sphere, cube, cylinder, plus the existing ring.
 5. Field lines stay.
 
+Bean: stimming-1xht. Done: all five; Finish in the bar, Shape and Size in Settings.
+
 ### Marbling (`marble`)
 
 Exists today: a photo mode.

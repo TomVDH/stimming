@@ -53,7 +53,7 @@
 
 <div class="wrap">
   <main>
-    <div class="stage stage--magnet table" id="table" tabindex="0" role="application" aria-keyshortcuts="F ArrowUp ArrowDown ArrowLeft ArrowRight" aria-label="Magnet balls on a table. The balls snap into chains. Drag a ball to move it. Release a ball in motion to throw it. Hold the bare table to raise a magnet. Drag the magnet to pull the balls. Double-click a ball to flip its poles. Double-click the bare table to blast the balls apart. Press F to show and hide the field lines. Press R to form a ring. Press H to form a hex sheet. Press S to shuffle the balls. Press the arrow keys to push the nearest cluster.">
+    <div class="stage stage--magnet table" id="table" tabindex="0" role="application" aria-keyshortcuts="F ArrowUp ArrowDown ArrowLeft ArrowRight" aria-label="Magnet balls on a table. The balls snap into chains. Drag a ball to move it. Release a ball in motion to throw it. Hold the bare table to raise a magnet. Drag the magnet to pull the balls. Double-click a ball to flip its poles. Double-click the bare table to blast the balls apart. Press F to show and hide the field lines. Press R to form a ring. Press H to form a hex sheet. Press S to shuffle the balls and change their colours. Press the arrow keys to push the nearest cluster.">
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
@@ -63,22 +63,61 @@
 <script type="module">
 import { initPage, sound, oklchLinear, onQuality, pixelRatio, stage, idle } from '../shared/stim.js';
 stage('libs');
+// Colour pairs: north then south, each as OKLCH [L, C, h].
+const PAIRS = [
+  [[0.86, 0.1, 55], [0.84, 0.09, 258]], [[0.82, 0.11, 25], [0.82, 0.09, 190]], [[0.88, 0.14, 125], [0.8, 0.1, 300]],
+  [[0.88, 0.12, 90], [0.74, 0.11, 275]], [[0.84, 0.11, 350], [0.84, 0.11, 150]], [[0.76, 0.15, 28], [0.86, 0.09, 205]],
+  [[0.82, 0.13, 60], [0.76, 0.11, 285]], [[0.9, 0.09, 165], [0.78, 0.14, 330]], [[0.94, 0.04, 85], [0.76, 0.04, 255]],
+  [[0.93, 0.13, 100], [0.74, 0.12, 310]],
+];
+// Metal is the linear base colour; tint is the share of the pole colour.
+const FINISHES = [
+  { value: 'anodised', label: 'Anodised', metal: [1, 1, 1], tint: 1, rough: 0.13, coat: 0.35 },
+  { value: 'nickel', label: 'Nickel', metal: [0.66, 0.64, 0.6], tint: 0.18, rough: 0.18, coat: 0.15 },
+  { value: 'gold', label: 'Gold', metal: [0.85, 0.6, 0.2], tint: 0.18, rough: 0.2, coat: 0.15 },
+  { value: 'black', label: 'Black chrome', metal: [0.035, 0.035, 0.035], tint: 0.18, rough: 0.08, coat: 1 },
+];
+const SHAPES = [{ value: 'sphere', label: 'Sphere' }, { value: 'cube', label: 'Cube' }, { value: 'cylinder', label: 'Cylinder' }];
+// Bigger balls are fewer, pull harder and sound lower.
+const SIZES = [
+  { value: 'small', label: 'Small', n: 48, pull: 1, pitch: 1 },
+  { value: 'medium', label: 'Medium', n: 32, pull: 1.35, pitch: 0.92 },
+  { value: 'large', label: 'Large', n: 20, pull: 1.7, pitch: 0.85 },
+];
+const FINISH_KEY = 'stimming.magnet.finish';
+const stored = () => { try { return localStorage.getItem(FINISH_KEY); } catch (err) { return null; } };
+const indexOf = (list, v) => Math.max(0, list.findIndex(o => o.value === v));
+let pairI = Math.floor(Math.random() * PAIRS.length), finishI = indexOf(FINISHES, stored()), shapeI = 0, sizeI = 0;
 // Ring, Hexagon and Shuffle are one-shot verbs; Field lines sits in Settings.
 const ui = initPage({ id: 'magnet', bar: {
+  choice: {
+    label: 'Finish', value: FINISHES[finishI].value, options: FINISHES.map(f => ({ value: f.value, label: f.label })),
+    onPick: v => {
+      finishI = indexOf(FINISHES, v);
+      try { localStorage.setItem(FINISH_KEY, v); } catch (err) { /* private mode */ }
+      applyLook();
+    },
+  },
   actions: [
     { verb: 'ring', label: 'Ring', key: 'R', onPress: () => makeRing() },
     { verb: 'hex', label: 'Hexagon', key: 'H', onPress: () => makeHex() },
-    { verb: 'shuffle', key: 'S', onPress: () => scatter() },
+    { verb: 'shuffle', key: 'S', onPress: () => { nextPair(); scatter(); } },
   ],
-  settings: [{ type: 'toggle', id: 'field', label: 'Field lines', value: true, persist: true, onToggle: v => setField(v) }],
+  settings: [
+    { type: 'toggle', id: 'field', label: 'Field lines', value: true, persist: true, onToggle: v => setField(v) },
+    { type: 'choice', id: 'shape', label: 'Shape', value: 'sphere', options: SHAPES, display: 'segments', persist: true, onPick: v => setShape(v) },
+    { type: 'choice', id: 'size', label: 'Size', value: 'small', options: SIZES.map(z => ({ value: z.value, label: z.label })), display: 'segments', persist: true, onPick: v => setSize(v) },
+  ],
   reset: () => restart(),
   quality: true,
   keys: [['drag', 'move a ball'], ['hold', 'raise a magnet'], ['double-click', 'flip a ball'], ['f', 'show and hide the field lines']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['drag', 'Move a ball'], ['release', 'Throw the ball'], ['hold', 'Raise a magnet'], ['hold + drag', 'Move the magnet'],
     ['double-click', 'Flip a ball'], ['double-click', 'Blast the balls apart'], ['F', 'Show and hide the field lines'],
-    ['R', 'Form a ring'], ['H', 'Form a hex sheet'], ['S', 'Shuffle the balls'], ['← → ↑ ↓', 'Push the nearest cluster']],
+    ['R', 'Form a ring'], ['H', 'Form a hex sheet'], ['S', 'Shuffle the balls and their colours'], ['← → ↑ ↓', 'Push the nearest cluster']],
 } });
+shapeI = indexOf(SHAPES, ui.setting('shape')?.value);
+sizeI = indexOf(SIZES, ui.setting('size')?.value);
 const panel = document.getElementById('table');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
@@ -183,7 +222,7 @@ function tick(amp, pitch, at = 0) {
     if (t - t0 > 0.06) return;
     tickNext = t + 0.012 + Math.random() * 0.012;
   }
-  const f = pitch * jit(0.08), g = level() * amp * jit(0.12);
+  const f = pitch * pitchK * jit(0.08), g = level() * amp * jit(0.12);
   const src = a.createBufferSource(), hp = a.createBiquadFilter(), ng = a.createGain();
   src.buffer = noise;
   hp.type = 'highpass';
@@ -267,42 +306,45 @@ function drone(s, n) {
   humAt = v;
   humN = n;
   hum.gain.setTargetAtTime(v * 0.07, ac.currentTime, 0.06);
-  const f = 55 * 2 ** (Math.min(n, 24) / 48);
+  const f = 55 * pitchK * 2 ** (Math.min(n, 24) / 48);
   humF[0].setTargetAtTime(f, ac.currentTime, 0.15);
   humF[1].setTargetAtTime(f * 2.011, ac.currentTime, 0.15);
 }
 
 /* ---------- physics: 2D on the table, in ball radii ---------- */
-const N = 48, H = 1 / 240, ITER = 3;
+// Arrays hold NMAX balls; N is the active count.
+const NMAX = 48, H = 1 / 240, ITER = 3;
+let N = NMAX;
 // Attraction falls off steeply and ends RANGE past contact.
-const RANGE = 2.2, G0 = 0.6, PULL = 850, TAIL = (1 + RANGE / G0) ** -4, REACH2 = (2 + RANGE) ** 2;
+const RANGE = 2.2, G0 = 0.6, PULL0 = 850, TAIL = (1 + RANGE / G0) ** -4, REACH2 = (2 + RANGE) ** 2;
 // Touching within SNAP forms a bond.
 const SNAP2 = 2.03 ** 2, SOFT = 0.02, COOL = 0.3;
 // Chain bonds are strongest; crowded bonds give way sooner.
 const STRONG = 4000;
 const VMAX = 70, BOUNCE = 0.35, DRIFT = 2.4, DRIFT_R2 = 100;
-const RING_R = 1 / Math.sin(Math.PI / N);
-const X = new Float64Array(N), Z = new Float64Array(N), PX = new Float64Array(N), PZ = new Float64Array(N);
-const VX = new Float64Array(N), VZ = new Float64Array(N), AX = new Float64Array(N), AZ = new Float64Array(N);
-const UX = new Float64Array(N), UZ = new Float64Array(N), W = new Float64Array(N).fill(1);
-const deg = new Int8Array(N), hitW = new Int8Array(N), label = new Int16Array(N), sizes = new Int16Array(N);
-const bonded = new Uint8Array(N * N), broke = new Float32Array(N * N).fill(-9);
-const pairs = new Int16Array(N * N);
+let PULL = PULL0, RING_R = 1 / Math.sin(Math.PI / N), pitchK = 1;
+const X = new Float64Array(NMAX), Z = new Float64Array(NMAX), PX = new Float64Array(NMAX), PZ = new Float64Array(NMAX);
+const VX = new Float64Array(NMAX), VZ = new Float64Array(NMAX), AX = new Float64Array(NMAX), AZ = new Float64Array(NMAX);
+const UX = new Float64Array(NMAX), UZ = new Float64Array(NMAX), W = new Float64Array(NMAX).fill(1);
+const deg = new Int8Array(NMAX), hitW = new Int8Array(NMAX), label = new Int16Array(NMAX), sizes = new Int16Array(NMAX);
+const bonded = new Uint8Array(NMAX * NMAX), broke = new Float32Array(NMAX * NMAX).fill(-9);
+const pairs = new Int16Array(NMAX * NMAX);
 const bonds = [], walls = [];
 let np = 0, simT = 0, loud = false, zLo = -10, zHi = 10;
 let held = -1, hx = 0, hz = 0, fromX = 0, fromZ = 0;
 let guide = null, flyUntil = 0, driftFrom = 0, driftUntil = 0;
 // Each ball is a dipole lying on the table, at angle TH.
-const TH = new Float64Array(N), MX = new Float64Array(N), MZ = new Float64Array(N);
-const BX = new Float64Array(N), BZ = new Float64Array(N);
+const TH = new Float64Array(NMAX), MX = new Float64Array(NMAX), MZ = new Float64Array(NMAX);
+const BX = new Float64Array(NMAX), BZ = new Float64Array(NMAX);
 // Dipoles carry spin, so they overshoot and wobble.
-const OM = new Float64Array(N);
+const OM = new Float64Array(NMAX);
 let lastMove = 0;
 // The magnet: a hex puck raised under a held pointer.
 // WR is its contact radius; it pulls out to WREACH.
-const WR = 2.5, WREACH = 17, WPULL = 520, WM = 4;
+const WR = 2.5, WREACH = 17, WPULL0 = 520, WM = 4;
+let WPULL = WPULL0;
 const wand = { on: false, x: 0, z: 0, fx: 0, fz: 0, tx: 0, tz: 0, a: -Math.PI / 2, ta: -Math.PI / 2, s: 0, n: 0 };
-const onWand = new Uint8Array(N);
+const onWand = new Uint8Array(NMAX);
 // A double tap on one ball flips it.
 let tapI = -1, tapT = -1e9, downT = 0;
 // A double click on the bare table blasts the balls outward.
@@ -310,10 +352,20 @@ let blankT = -1e9, blankX = 0, blankZ = 0;
 const BLAST_R = 11, SHOCK_T = 0.9;
 const shock = { x: 0, z: 0, t: -1 };
 // Each snap flashes the field round its balls.
-const P = new Float32Array(N);
+const P = new Float32Array(NMAX);
 // A hit faster than SMASH knocks the struck ball loose.
 // Magnetic pull alone closes at about 26, so only throws pass it.
 const SMASH = 32;
+// A size sets the ball count, the pull, the pitch and the ring.
+function sizeVars(i) {
+  const z = SIZES[i];
+  N = z.n;
+  PULL = PULL0 * z.pull;
+  WPULL = WPULL0 * z.pull;
+  pitchK = z.pitch;
+  RING_R = 1 / Math.sin(Math.PI / N);
+}
+sizeVars(sizeI);
 
 function addBond(i, j) {
   bonded[i * N + j] = bonded[j * N + i] = 1;
@@ -763,7 +815,7 @@ function seed() {
     ? [[0.3, -0.55, 17, 'tight'], [-0.45, 0.02, 14, 'loose'], [-0.15, 0.82, 17, 'chain']]
     : [[-0.5, 0.15, 18, 'tight'], [0.1, -0.58, 14, 'loose'], [0.3, 0.75, 16, 'chain']];
   let n = 0;
-  for (const [u, v, size, kind] of plan) n = grow(n, size, kind, flip, ...at(u * flip, v));
+  for (const [u, v, size, kind] of plan) n = grow(n, Math.round((size * N) / NMAX), kind, flip, ...at(u * flip, v));
   // Any ball that found no room lands somewhere free.
   for (let k = 0; n < N && k < 4000; k++) {
     const [x, z] = at(Math.random() * 2 - 1, Math.random() * 2 - 1);
@@ -958,15 +1010,18 @@ let lowDpr = false;
 // Lines are contours of the stream function of planar dipoles.
 // The ball shader calls it too, to mirror the table.
 const FIELD = /* glsl */ `
-uniform vec4 uB[${N}];
+uniform vec4 uB[${NMAX}];
+uniform int uN;
 uniform vec4 uWand, uShock;
-uniform vec4 uP[${N / 4}];
+uniform vec4 uP[${NMAX / 4}];
 uniform vec3 uInk, uWarm, uCool;
 uniform float uStep, uHalf, uField;
 vec3 tableShade(vec2 p) {
   float psi = 0.0, phi = 0.0, ao = 1.0, pk = 0.0;
   vec2 B = vec2(0.0);
-  for (int i = 0; i < ${N}; i++) {
+  for (int i = 0; i < ${NMAX}; i++) {
+    // Spare balls stay out of the sum.
+    if (i >= uN) break;
     vec4 b = uB[i];
     vec2 r = p - b.xy;
     float d2 = dot(r, r);
@@ -1079,6 +1134,75 @@ function fit(w, h) {
   edge(c[0], c[1], NEAR);
   zLo = c[2][1] + FAR;
   zHi = c[0][1] - NEAR;
+}
+// Colours come from the pair; the finish sets the ball metal.
+function applyLook() {
+  if (!F || !puck || !balls) return;
+  const [n, s] = PAIRS[pairI], f = FINISHES[finishI];
+  const c = (v, dl = 0, k = 1) => oklchLinear(v[0] + dl, v[1] * k, v[2]).map(x => clamp(x));
+  F.uNorth.value.set(...c(n));
+  F.uSouth.value.set(...c(s));
+  // The table field takes deeper, stronger pole colours.
+  F.uWarm.value.set(...c(n, -0.1, 1.6));
+  F.uCool.value.set(...c(s, -0.12, 1.65));
+  puck.material.uniforms.uNorth.value.set(...c(n, -0.2, 2));
+  puck.material.uniforms.uSouth.value.set(...c(s, -0.28, 2));
+  F.uMetal.value.set(...f.metal);
+  F.uTint.value = f.tint;
+  balls.material.roughness = f.rough;
+  balls.material.clearcoat = f.coat;
+  wake();
+}
+// Shuffle picks a different pair.
+function nextPair() {
+  pairI = (pairI + 1 + Math.floor(Math.random() * (PAIRS.length - 1))) % PAIRS.length;
+  applyLook();
+}
+// Local +x is the dipole axis, so every shape splits along it.
+function ballGeo() {
+  const small = Math.min(innerWidth, innerHeight) < 700;
+  const kind = SHAPES[shapeI].value;
+  // Each shape rests on the table, so its centre sits below ball height.
+  if (kind === 'cube') return new THREE.BoxGeometry(1.5, 1.5, 1.5).translate(0, -0.25, 0);
+  if (kind === 'cylinder') return new THREE.CylinderGeometry(0.9, 0.9, 2, small ? 32 : 48).rotateZ(Math.PI / 2).translate(0, -0.1, 0);
+  return new THREE.SphereGeometry(1, small ? 40 : 64, small ? 28 : 44);
+}
+function setShape(v) {
+  shapeI = indexOf(SHAPES, v);
+  if (!balls) return;
+  const old = balls.geometry;
+  balls.geometry = ballGeo();
+  old.dispose();
+  wake();
+}
+// A size change deals the balls again and keeps the colours.
+function setSize(v) {
+  sizeI = indexOf(SIZES, v);
+  sizeVars(sizeI);
+  if (!ready) return;
+  drop();
+  guide = null;
+  cutAll();
+  broke.fill(-9);
+  onWand.fill(0);
+  P.fill(0);
+  OM.fill(0);
+  VX.fill(0);
+  VZ.fill(0);
+  tapI = -1;
+  balls.count = N;
+  F.uN.value = N;
+  const w = panel.clientWidth, h = panel.clientHeight;
+  if (w && h) fit(w, h);
+  // Every ball gets a free spot on the new table before the shuffle.
+  let n = 0;
+  for (let k = 0; n < N && k < 4000; k++) {
+    const [x, z] = at(Math.random() * 2 - 1, Math.random() * 2 - 1);
+    if (free(x, z, n)) { X[n] = x; Z[n] = z; n++; }
+  }
+  for (; n < N; n++) [X[n], Z[n]] = at(Math.random() * 2 - 1, Math.random() * 2 - 1);
+  aim = pick(...at(0, 0), Infinity);
+  scatter();
 }
 function draw() {
   const B4 = F.uB.value;
@@ -1392,7 +1516,10 @@ async function start() {
   // Colours are OKLCH, passed to the shaders as linear sRGB.
   const lin = (L, C, h) => new THREE.Vector3(...oklchLinear(L, C, h).map(v => clamp(v)));
   F = {
-    uB: { value: Array.from({ length: N }, () => new THREE.Vector4()) },
+    uB: { value: Array.from({ length: NMAX }, () => new THREE.Vector4()) },
+    uN: { value: N },
+    uMetal: { value: new THREE.Vector3(1, 1, 1) },
+    uTint: { value: 1 },
     uInk: { value: lin(0.185, 0.014, 268) },
     uWarm: { value: lin(0.76, 0.16, 45) },
     uCool: { value: lin(0.72, 0.15, 262) },
@@ -1456,11 +1583,14 @@ vWPos = (modelMatrix * wPos).xyz;`);
       .replace('#include <common>', `#include <common>
 varying vec3 vLocal;
 varying vec3 vWPos;
-uniform vec3 uNorth, uSouth;
+uniform vec3 uNorth, uSouth, uMetal;
+uniform float uTint;
 ${FIELD}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-float poleSide = vLocal.x, poleW = fwidth(poleSide);
-diffuseColor.rgb = mix(uSouth, uNorth, smoothstep(-poleW, poleW, poleSide));
+// A face square to x has no gradient, so the width keeps a floor.
+float poleSide = vLocal.x, poleW = max(fwidth(poleSide), 1e-4);
+vec3 pole = mix(uSouth, uNorth, smoothstep(-poleW, poleW, poleSide));
+diffuseColor.rgb = mix(uMetal, pole, uTint);
 // A dark groove cuts the ball at its equator.
 float groove = 1.0 - smoothstep(0.045, 0.045 + 1.5 * poleW, abs(poleSide));
 diffuseColor.rgb *= 1.0 - 0.92 * groove;`)
@@ -1475,11 +1605,12 @@ diffuseColor.rgb *= 1.0 - 0.92 * groove;`)
 #include <opaque_fragment>`);
   };
   ballMat.customProgramCacheKey = () => 'magnet-ball';
-  balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, small ? 40 : 64, small ? 28 : 44), ballMat, N);
+  balls = new THREE.InstancedMesh(ballGeo(), ballMat, NMAX);
+  balls.count = N;
   balls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   balls.frustumCulled = false;
   M = balls.instanceMatrix.array;
-  for (let i = 0; i < N; i++) M.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1], i * 16);
+  for (let i = 0; i < NMAX; i++) M.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1], i * 16);
   scene.add(balls);
   // The magnet is a flat-shaded hex puck, split north and south.
   puck = new THREE.Mesh(
@@ -1515,6 +1646,7 @@ void main() {
   );
   puck.visible = false;
   scene.add(puck);
+  applyLook();
   // The keyboard aim ring keeps the dark-theme focus colour on the table.
   mark = new THREE.Mesh(new THREE.RingGeometry(1.36, 1.5, 48), new THREE.MeshBasicMaterial({ color: 0x40e2f3, toneMapped: false }));
   mark.rotation.x = -Math.PI / 2;
