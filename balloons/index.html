@@ -161,7 +161,8 @@ const FOILS = {
   // Chrome is a near-perfect mirror with smooth, shallow pleats.
   chrome: { col: [0.95, 0.005, 250], rough: 0.05, glow: [0.8, 0.02, 250], pitch: 1.08, pleat: 0.35,
     bg: [[0.22, 0.003, 260], [0.1, 0.002, 260], [0.36, 0.004, 260]],
-    room: { sky: [[0.55, 0.005, 260], [0.32, 0.004, 260], [0.14, 0.003, 260]], strips: [[0.9, 0.01, 250], [0.9, 0.01, 250]], bulbC: 0.15 } },
+    // Bright sky over a dark ground gives chrome its hard horizon.
+    room: { sky: [[0.8, 0.004, 250], [0.5, 0.003, 250], [0.06, 0.002, 260]], strips: [[0.99, 0.003, 250], [0.99, 0.003, 250]], bulbC: 0.0 } },
   // Glitter is hot pink foil packed with flakes that each tilt at random.
   glitter: { col: [0.72, 0.2, 350], rough: 0.18, glow: [0.7, 0.2, 350], pitch: 1.05, metal: 1, pleat: 0.6, glitter: true,
     bg: [[0.2, 0.06, 275], [0.11, 0.04, 270], [0.3, 0.08, 300]],
@@ -1999,7 +2000,8 @@ function partyRoom(kind) {
   box(14, 5, 2, 2.5, 12, C(0.95, 0.02, 80, 2.4));
   box(1.6, 12, -11, 0, 2, C(...rm.strips[0], 3.4));
   box(1.6, 12, 11, 1, -1, C(...rm.strips[1], 3.4));
-  box(14, 14, 0, -10, 2, C(0.42, 0.06, 30, 0.6));
+  // The floor takes the room's own low colour, so mirrors stay clean.
+  box(14, 14, 0, -10, 2, C(...rm.sky[2], 1.6));
   box(6, 2, 4, 7, -8, C(0.92, 0.06, 60, 2.2));
   // Little bulbs make little sparkles.
   const bulb = new THREE.SphereGeometry(0.28, 12, 8);
