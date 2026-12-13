@@ -262,7 +262,8 @@ const SWATCH = {
   },
 };
 // New surfaces stay behind ?dev until Tom signs each one off.
-const DEV = new URLSearchParams(location.search).has('dev');
+// A local dev server counts as dev too.
+const DEV = new URLSearchParams(location.search).has('dev') || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const SURF_OPTS = [
   { value: 'patio', label: 'Patio', key: '1', about: 'Clay pavers in herringbone, with a compass rose.', preview: SWATCH.patio() },
   { value: 'deck', label: 'Boat deck', key: '2', about: 'Teak planks and black caulk, with a burnt map.', preview: SWATCH.deck() },
@@ -3916,7 +3917,7 @@ let W = 1, H = 1, dpr = 1, S = 300, world = [0, 0, 1, 1], picR = [0, 0, 1];
 let sim = null, bake = null, dirt = null, water = null, mist = null, hdr = null;
 let eye = [0, -2, 1.75], sunDir = [0, 0.9, 0.44];
 // Tilt is from straight down; the eye stands CAM_DIST from the screen centre.
-const CAM_TILT = 48 * Math.PI / 180, CAM_DIST = 3.2;
+const CAM_TILT = 24 * Math.PI / 180, CAM_DIST = 4.5;
 const cam = { E: [0, 0, 1], R: [1, 0, 0], U: [0, 1, 0], F: [0, 0, -1], T: [1, 1] };
 const setCam = p => {
   for (const k of ['E', 'R', 'U', 'F']) gl.uniform3f(p.u('uCam' + k), ...cam[k]);
