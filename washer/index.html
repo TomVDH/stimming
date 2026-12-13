@@ -825,11 +825,26 @@ void main() {
   vec3 col = diff + spec + sky(R) * Fr * shine;
 
   // Muddy water clouds the floor; foam rides on top.
-  float mudA = clamp(w.g * 1.8, 0.0, 0.92) * smoothstep(0.0, 0.12, w.r);
-  vec3 mudLit = uMud * (uSun * 0.5 + uSky1 * 0.6) * (0.8 + 0.4 * noise(p * 30.0 + uTime * 0.3));
+  // Mud per unit of depth sets how murky the water is.
+  float conc = clamp(w.g / max(w.r, 0.03), 0.0, 1.5);
+  // Silt streaks stretch along the flow, across the depth slope.
+  vec2 fd = vec2(wx, wy);
+  float fl2 = dot(fd, fd);
+  vec2 ax = fl2 > 1e-8 ? fd * inversesqrt(fl2) : vec2(1.0, 0.0);
+  vec2 sq = vec2(dot(p, ax), dot(p, vec2(-ax.y, ax.x)));
+  float silt = noise(vec2(sq.x * 90.0, sq.y * 14.0) + uTime * vec2(0.0, 0.6));
+  float swirl = 0.75 + 0.5 * mix(noise(p * 30.0 + uTime * 0.3), silt, smoothstep(0.0, 0.002, sqrt(fl2)));
+  vec3 mudLit = uMud * (uSun * 0.5 + uSky1 * 0.6) * swirl;
+  // Thin muddy water tints the floor under it.
+  col *= mix(vec3(1.0), clamp(uMud * 2.4, 0.0, 1.0), clamp(conc * 0.7, 0.0, 0.8) * film);
+  // Thick mud hides the floor: light fades with the silt in the column.
+  float mudA = (1.0 - exp(-2.6 * w.g * swirl)) * 0.94 * smoothstep(0.0, 0.12, w.r);
   // Mud is murky: it keeps the glints.
   // It dulls the sky in the water.
   col = mix(col, mudLit + spec * 0.6 + sky(R) * Fr * 0.25, mudA);
+  // Silt settles where the water runs thin: a dark tide line.
+  float rim = smoothstep(0.01, 0.05, w.r) * (1.0 - smoothstep(0.05, 0.18, w.r));
+  col = mix(col, mudLit * 0.7, rim * clamp(conc, 0.0, 1.0) * 0.45);
   vec3 foamLit = vec3(1.0, 0.99, 0.97) * (uSun * 0.55 + uSky1 * 0.8);
   // Foam: soft clumps of bubbles that shrink as it thins.
   float fb = 0.6 * noise(p * 55.0 + vec2(uTime * 0.7, 0.0)) + 0.4 * noise(p * 130.0 - vec2(0.0, uTime * 0.9));

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:26Z
-updated_at: 2026-12-13T12:49:07Z
+updated_at: 2026-12-13T12:50:22Z
 parent: stimming-e74b
 ---
 
@@ -15,7 +15,7 @@ Tom's 2026-12-13 asks and answers for washer (stimming-e74b, Pressure washer sec
 
 Fixes
 - [x] Stateful loading: the intro names each build step
-- [ ] Small refinement of water and dirt mixing
+- [x] Small refinement of water and dirt mixing
 
 Fidelity and PBR
 - [ ] Small PBR and colour pass on the moss lines
