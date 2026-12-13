@@ -1073,7 +1073,7 @@ const FOIL_FN = `
   float plate = smoothstep(0.08, 0.4, le);
   normal = normalize(normal + vec3(lg, 0.0) * 0.28 * plate);
   float lk = fNoise(vObj.xy * 23.0) * 0.6 + fNoise(vObj.xy * 61.0) * 0.4;
-  diffuseColor.rgb *= vec3(0.16, 0.13, 0.12) * (0.5 + 1.1 * lk) * 0.8;
+  diffuseColor.rgb *= vec3(0.14, 0.13, 0.13) * (0.5 + 1.1 * lk) * 0.35;
   roughnessFactor = 0.85;
 }
 #endif`;
@@ -1093,13 +1093,20 @@ function foilCompile(shader) {
 {
   // Heat peaks at the crack core and fades into the crust.
   vec2 lc = lavaCell(vObj.xy * 4.6);
-  float heat = 1.0 - smoothstep(0.0, 0.22, lc.x);
+  float heat = 1.0 - smoothstep(0.0, 0.13, lc.x);
   float core = 1.0 - smoothstep(0.0, 0.08, lc.x);
   vec3 ramp = mix(vec3(0.6, 0.03, 0.0), vec3(1.0, 0.32, 0.03), smoothstep(0.0, 0.5, heat));
   ramp = mix(ramp, vec3(1.0, 0.85, 0.45), smoothstep(0.4, 1.0, core));
   float pulse = 0.85 + 0.15 * sin(uTime * 1.3 + lc.y * 6.2831853);
-  float ember = 0.12 * (0.5 + 0.5 * fNoise(vObj.xy * 17.0 + uTime * 0.1));
-  totalEmissiveRadiance += (ramp * (heat * heat * heat * 1.0 + core * 4.5) + vec3(1.0, 0.25, 0.03) * ember) * pulse;
+  float ember = 0.04 * (0.5 + 0.5 * fNoise(vObj.xy * 17.0 + uTime * 0.1));
+  // Hot rivers run through some cracks; the rest cool to dull red.
+  float river = smoothstep(0.35, 0.75, fNoise(vObj.xy * 1.6 + vec2(uTime * 0.03, 0.0)));
+  float hot = mix(0.18, 1.0, river);
+  ramp = mix(vec3(0.5, 0.02, 0.0), ramp, river);
+  totalEmissiveRadiance += (ramp * (heat * heat * heat * 1.0 + core * 4.5) * hot + vec3(1.0, 0.25, 0.03) * ember) * pulse;
+  // A faint hot rim keeps the letter's outline readable on the dark.
+  float rim = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  totalEmissiveRadiance += vec3(0.9, 0.18, 0.02) * pow(rim, 3.0) * 0.5;
 }
 #endif
 #ifdef GLOW
@@ -1163,6 +1170,8 @@ function foilMat(kind, u) {
   m.userData.cloud = !!f.cloud;
   m.userData.water = !!f.water;
   m.userData.lava = !!f.lava;
+  // Crust is matte rock and barely mirrors the room.
+  if (f.lava) m.envMapIntensity = 0.35;
   if (f.water) {
     m.transmission = 1;
     m.ior = 1.33;
