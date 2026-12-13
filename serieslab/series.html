@@ -44,6 +44,18 @@ main.sp { position: relative; z-index: 7; max-width: 1240px; margin: 0 auto; pad
 .sr-switch a:focus-visible::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 3px; background: var(--focus); }
 @media (hover: hover) and (pointer: fine) { .sr-switch a:hover::before { clip-path: inset(0 0); } }
 
+/* The body: the toys, and the TV beside them on a wide screen. */
+.sr-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 30vw, 400px); column-gap: clamp(24px, 4vw, 56px); align-items: start; }
+.sr-list { min-width: 0; }
+/* The TV: the dial's CRT (shared/menu/crt.js), with the toy's name and motto under it. */
+.sr-tv { position: sticky; top: clamp(16px, 6vh, 64px); margin-top: clamp(40px, 6vw, 72px); display: grid; justify-items: center; gap: 6px; text-align: center; }
+.sr-tv .tv { position: relative; width: 100%; aspect-ratio: 1; }
+.sr-crt { position: absolute; display: block; pointer-events: none; }
+.sr-tv .tv-name { margin: -8% 0 0; min-height: 1em; font: 800 clamp(18px, 1.8vw, 24px)/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg); text-shadow: var(--halo); }
+.sr-tv .tv-tag { margin: 0; min-height: 1.4em; max-width: 30ch; font: 400 13px/1.4 var(--sans); color: var(--muted); }
+/* A narrow screen has no TV: a tap opens the toy. */
+@media (max-width: 900px) { .sr-body { display: block; } .sr-tv { display: none; } }
+
 /* A group: one rubric, or the whole series when it has none. */
 .grp { margin-top: clamp(40px, 6vw, 72px); }
 .grp + .grp { margin-top: clamp(36px, 5vw, 60px); }
@@ -150,6 +162,10 @@ await import('../shared/pagechrome.js');
 const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text != null ? { textContent: text } : {});
 const hex = (k, c) => shotIcon(k, series[k].icon || SHOTS[k]?.[0]?.[0], { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c });
 const v = document.getElementById('v');
+const body = el('div', 'sr-body'), shelf = el('div', 'sr-list'), tvBox = el('aside', 'sr-tv');
+tvBox.setAttribute('aria-hidden', 'true');
+const tvHost = el('div', 'tv'), tvName = el('p', 'tv-name'), tvTag = el('p', 'tv-tag');
+tvBox.append(tvHost, tvName, tvTag);
 
 // The head.
 const hd = el('header', 'sr-hd');
@@ -204,8 +220,10 @@ for (const g of groups) {
   g.ids.forEach(id => row.append(tile(id)));
   sec.append(row);
   if (g.elsewhere) sec.append(el('p', 'elsewhere', g.elsewhere));
-  v.append(sec);
+  shelf.append(sec);
 }
+body.append(shelf, tvBox);
+v.append(body);
 
 // Every tile draws the menu's live icon through the shared mountIcon().
 // A toy with no icon module, or a failed icon, shows its menu still.
@@ -229,6 +247,46 @@ await Promise.all([...v.querySelectorAll('.row .toy')].map(async a => {
     svg.replaceWith(Object.assign(el('img', 'still'), { src: `../shared/stills/${id}.webp`, alt: '' }));
   }
 }));
+
+// The TV shows the toy under the pointer or the focus: its still, then its loop.
+// With no toy in hand it shows standby grain, then sleeps.
+const wide = matchMedia('(min-width: 901px)');
+const [{ makeCRT, frameClock }, loops] = await Promise.all([
+  import('../shared/menu/crt.js'),
+  fetch('../shared/loops/index.json').then(r => r.json()).then(a => new Set(a)).catch(() => new Set()),
+]);
+const crt = wide.matches ? await makeCRT(tvHost, frameClock(30), { className: 'sr-crt', notch: false }).catch(() => null) : null;
+if (crt) {
+  const fit = () => { const w = tvHost.clientWidth; crt.setSpot(w / 2, w / 2, w / 2.04); };
+  new ResizeObserver(fit).observe(tvHost);
+  fit();
+  crt.setStandby(true, true);
+  let held = '', leave = 0, nap = 0;
+  // The grain sleeps after 15 s with no toy in hand, as on the dial.
+  const rest = () => { clearTimeout(nap); nap = setTimeout(() => crt.setSleeping(true), 15000); };
+  const hold = id => {
+    clearTimeout(leave);
+    clearTimeout(nap);
+    crt.setSleeping(false);
+    if (id === held) return;
+    held = id;
+    crt.show(`../shared/stills/${id}.webp`, loops.has(id) ? `../shared/loops/${id}.mp4` : null);
+    tvName.textContent = toys[id].name;
+    tvTag.textContent = toys[id].tag || '';
+  };
+  const drop = () => {
+    clearTimeout(leave);
+    leave = setTimeout(() => { held = ''; crt.setStandby(true); tvName.textContent = tvTag.textContent = ''; rest(); }, 600);
+  };
+  shelf.querySelectorAll('.row li').forEach(li => {
+    const a = li.querySelector('.toy');
+    a.addEventListener('pointerenter', () => hold(li.dataset.id));
+    a.addEventListener('focusin', () => hold(li.dataset.id));
+    a.addEventListener('pointerleave', drop);
+    a.addEventListener('focusout', drop);
+  });
+  rest();
+}
 
 hidden?.();
 
