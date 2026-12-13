@@ -39,4 +39,5 @@ A toy has at most three icons:
 - Emblems: `icons/spike/emblems/<toy>-a.svg` and `<toy>-d.svg`. The gallery also carries each as a data URI.
 - Older galleries keep B, C and E cards for reference; the sheet hides them.
 - Cut directions go to `icons/archive/` (`cut.json`, `emblems/`). Leave that folder out of context unless Tom asks.
+- Unchosen icons of a picked toy go to `icons/archive/unchosen.json`, one flat list; each keeps its name (Tom, 2026-12-12). `icons/archive/index.html` shows them live; `?toy=<id>` keeps one toy. A toy with no pick keeps its rounds. Rebuild the list with `tools/iconarchive.mjs` after a pick or a new round.
 - `icons/index.html` is an unlinked page of old directions. The spheres are rejected.

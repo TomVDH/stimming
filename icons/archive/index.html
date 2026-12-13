@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Icon archive</title>
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../shared/fonts/fonts.css">
+<style>
+/* Icon archive: every unchosen icon of a picked toy, one flat list. */
+:root {
+  --bg: oklch(0.16 0.012 275);
+  --fg: oklch(0.95 0.008 275);
+  --muted: oklch(0.6 0.02 275);
+  --faint: oklch(0.42 0.02 275);
+  --line: oklch(0.24 0.014 275);
+  --panel: oklch(0.195 0.014 275);
+  --focus: oklch(0.84 0.13 205);
+  --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --slab: "Iosevka Term Slab", ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); }
+body { margin: 0; color: var(--fg); font: 500 14px/1.35 var(--sans); padding-inline: max(16px, env(safe-area-inset-left, 0px)); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1100px; margin: 0 auto; padding-block: 48px 96px; }
+h1 { margin: 0; font-size: 32px; font-weight: 750; letter-spacing: -0.03em; }
+.sum { margin: 6px 0 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.sum b { color: var(--fg); font-weight: 650; }
+/* The filter sticks, so it stays in reach on a long list. */
+.head { position: sticky; top: 0; z-index: 2; margin: 24px -16px 0; padding: 12px 16px; background: oklch(0.16 0.012 275 / 0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.head input { width: min(420px, 100%); height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--fg); font: 600 14px var(--sans); }
+.head input::placeholder { color: var(--faint); }
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 22px 14px; margin: 24px 0 0; padding: 0; list-style: none; }
+.list li { display: grid; gap: 8px; align-content: start; }
+.list li[hidden] { display: none; }
+.box { position: relative; width: 128px; height: 128px; border-radius: 14px; background: var(--panel); overflow: hidden; }
+/* The frame is a full page; it moves so the tile fills the box. */
+.box iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; background: transparent; opacity: 0; }
+.box iframe.on { opacity: 1; }
+.box img, .box > svg { width: 128px; height: 128px; display: block; object-fit: contain; }
+.name { margin: 0; font: 600 11px/1.35 var(--slab); letter-spacing: 0.02em; color: var(--muted); overflow-wrap: anywhere; }
+.name b { color: var(--fg); font-weight: 700; }
+.none { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Icon archive</h1>
+  <p class="sum" id="sum">Loading…</p>
+  <div class="head"><input id="q" type="search" placeholder="Filter by toy, round or letter" aria-label="Filter the archive"></div>
+  <ul class="list" id="list"></ul>
+  <p class="none" id="none" hidden>No icon matches.</p>
+</div>
+<svg id="defs" width="0" height="0" style="position: absolute" aria-hidden="true"></svg>
+<script type="module">
+const IC = new URL('../', location.href).href;
+const data = await fetch('unchosen.json', { cache: 'no-store' }).then(r => r.json());
+const list = document.getElementById('list');
+document.getElementById('sum').innerHTML = `<b>${data.icons.length}</b> unchosen icons of <b>${data.toys.length}</b> picked toys, one flat list · ${data.date}`;
+
+// The first lab directions are inline SVG on the icon lab page; its defs paint them.
+const labDoc = data.icons.some(e => e.kind === 'lab') ? new DOMParser().parseFromString(await fetch(IC + 'index.html').then(r => r.text()), 'text/html') : null;
+const labDefs = labDoc?.querySelector('body > .wrap > svg defs, body > svg defs');
+if (labDefs) document.getElementById('defs').innerHTML = labDefs.outerHTML;
+const labSvg = e => {
+  for (const sec of labDoc?.querySelectorAll('section') || []) {
+    if (sec.querySelector('h2')?.textContent?.trim() !== e.set) continue;
+    for (const fig of sec.querySelectorAll('figure')) {
+      const cap = fig.querySelector('figcaption')?.textContent?.trim() || '';
+      if (cap === e.cap) return fig.querySelector('svg')?.outerHTML || '';
+    }
+  }
+  return '';
+};
+
+// The name keeps its parts: toy first, in bold.
+const nameHTML = n => { const [toy, ...rest] = n.split(' · '); return `<b>${toy}</b>${rest.length ? ' · ' + rest.join(' · ') : ''}`; };
+for (const e of data.icons) {
+  const li = document.createElement('li');
+  li.dataset.q = e.name.toLowerCase() + ' ' + e.key;
+  li.dataset.toy = e.toy;
+  li.innerHTML = `<span class="box"></span><p class="name">${nameHTML(e.name)}</p>`;
+  const box = li.firstElementChild;
+  if (e.kind === 'menu') box.innerHTML = `<img src="${IC}${e.file}" alt="" loading="lazy">`;
+  if (e.kind === 'lab') box.innerHTML = labSvg(e);
+  if (e.kind === 'round') { box.dataset.toy = e.toy; box.dataset.round = e.round; box.dataset.label = e.label; }
+  list.append(li);
+}
+
+// The card finder of the desk's Icon tab, word for word: accesslab/panels/icons.js, cardsIn.
+const PICK = `<script>
+(() => {
+  const ALIAS = { vent: 'deepvent' };
+  const cardsIn = (doc, id, r) => {
+    const toyOf = sec => { const first = sec.querySelector('.dir'); const t = sec.id?.replace(/^row-/, '') || (first?.id || first?.dataset.key || '').split('-')[0]; return ALIAS[t] || t; };
+    const secs = [...doc.querySelectorAll('section')].filter(sec => sec.querySelector('.dir') && toyOf(sec) === id);
+    if (secs.length) return secs.flatMap(sec => [...sec.querySelectorAll('.dir')]);
+    if (String(r).replace(/-\\d+$/, '') !== id && ALIAS[String(r).replace(/-\\d+$/, '')] !== id) return [];
+    const dirs = [...doc.querySelectorAll('.dir')];
+    return dirs.length ? dirs : [...doc.querySelectorAll('#sheet .r')];
+  };
+  const [id, r, l] = (frameElement?.dataset.card || '').split('|');
+  const t0 = performance.now();
+  const poll = setInterval(() => {
+    if (!document.querySelector('.t128 svg, .s128 svg') && performance.now() - t0 < 8000) return;
+    clearInterval(poll);
+    const card = cardsIn(document, id, r).find(c => (c.querySelector('b')?.textContent || c.querySelector('.lab, i, span')?.textContent || '').trim().toLowerCase() === l);
+    const tile = card?.querySelector('.t128, .s128');
+    if (!tile) { parent.postMessage({ archiveMiss: frameElement.dataset.card }, '*'); return; }
+    // The tile stays in its card, so the card's styles still apply.
+    // Everything else hides; the frame crops to the tile.
+    const css = document.createElement('style');
+    css.textContent = 'html, body { background: transparent !important; } html { visibility: hidden; } .arch-tile { visibility: visible; }';
+    document.head.append(css);
+    tile.classList.add('arch-tile');
+    const at = tile.getBoundingClientRect();
+    scrollTo(scrollX + at.left - 20, scrollY + at.top - 20);
+    const r2 = tile.getBoundingClientRect();
+    parent.postMessage({ archiveReady: frameElement.dataset.card, x: r2.left, y: r2.top, w: r2.width }, '*');
+  }, 80);
+})();
+<\/script>`;
+
+// A round tile loads as it nears view, three galleries at a time.
+const src = {};
+const getSrc = r => (src[r] ||= fetch(`${IC}spike-${r}.html`).then(x => (x.ok ? x.text() : '')).catch(() => ''));
+const queue = [];
+let busy = 0;
+const pump = () => {
+  while (busy < 3 && queue.length) {
+    const box = queue.shift();
+    // A tile the filter hides waits until it shows again.
+    if (box.closest('li').hidden) { io.observe(box); continue; }
+    busy++;
+    getSrc(box.dataset.round).then(html => {
+      if (!html) { busy--; pump(); return; }
+      const f = document.createElement('iframe');
+      f.title = box.parentElement.querySelector('.name').textContent;
+      f.setAttribute('scrolling', 'no');
+      f.dataset.card = `${box.dataset.toy}|${box.dataset.round}|${box.dataset.label.toLowerCase()}`;
+      f.srcdoc = html.replace(/<head>/i, `<head><base href="${IC}">`).replace(/<\/body>/i, `${PICK}</body>`);
+      let done = false;
+      const free = () => { if (done) return; done = true; busy--; pump(); };
+      addEventListener('message', function on(e) {
+        if (e.source !== f.contentWindow) return;
+        removeEventListener('message', on);
+        // The frame moves so the tile sits in the box; a 64 px tile scales up.
+        if (e.data.archiveReady) { const k = 128 / (e.data.w || 128); f.style.transformOrigin = '0 0'; f.style.transform = `scale(${k}) translate(${-e.data.x}px, ${-e.data.y}px)`; f.classList.add('on'); }
+        free();
+      });
+      setTimeout(free, 9000);
+      box.append(f);
+    });
+  }
+};
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  io.unobserve(e.target);
+  queue.push(/** @type {HTMLElement} */ (e.target));
+  pump();
+}), { rootMargin: '400px 0px' });
+list.querySelectorAll('.box[data-round]').forEach(b => io.observe(b));
+
+// The filter matches every word; ?toy= keeps one toy only.
+const q = document.getElementById('q');
+const only = new URLSearchParams(location.search).get('toy');
+const run = () => {
+  const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  let n = 0;
+  for (const li of list.children) { const hit = (!only || li.dataset.toy === only) && words.every(w => li.dataset.q.includes(w)); li.hidden = !hit; n += hit; }
+  document.getElementById('none').hidden = n > 0;
+};
+q.addEventListener('input', run);
+if (only) { q.placeholder = `${data.icons.find(e => e.toy === only)?.name.split(' · ')[0] || only} only · filter by round or letter`; run(); }
+</script>
+</body>
+</html>

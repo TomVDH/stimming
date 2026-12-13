@@ -14,6 +14,7 @@ Five workbench pages, `noindex`. Plan: `docs/plans/access.md`. Bean: `stimming-9
 - `desk.config.js` is the only project file the core reads. A new panel is a new file in `panels/`.
 - Votes and drafts live in shared keys: the icon sheet's, and `stimming.inventory.<id>` from the retired inventorylab. Keep their formats.
 - Refresh the data with `node tools/hubdata.mjs` when a toy folder or a renderer changes.
+- The Icon tab shows a picked toy's Now and its pick only; its other icons sit in the icon archive (`icons/archive/`). A toy with no pick shows every round.
 - `share-card.js` draws a toy's 1200 x 630 share card; the Share tab and `docs/qa/share-cards/preview.html` use it.
 - Check in the in-app browser pane at <http://localhost:8000/accesslab/>.
 - `?` opens the desk's keys sheet; ←/→, `/` and Esc work on every lab.

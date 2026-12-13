@@ -87,7 +87,7 @@ body.showcut .pick2.cut { display: grid; opacity: 0.35; }
 `;
 
 // Data from the icon sheet's files, loaded once.
-const D = { gallery: /** @type {any} */ ({}), archive: /** @type {any} */ ({}), picks: /** @type {any} */ ({}), past: /** @type {any} */ ({}), early: /** @type {any} */ ({}) };
+const D = { gallery: /** @type {any} */ ({}), archive: /** @type {any} */ ({}), picks: /** @type {any} */ ({}), past: /** @type {any} */ ({}), early: /** @type {any} */ ({}), unchosen: /** @type {any[]} */ ([]) };
 const IC = new URL('../../icons/', import.meta.url).href;
 const ALIAS = /** @type {Record<string, string>} */ ({ vent: 'deepvent' });
 const roundsOf = (/** @type {string} */ id) => [...new Set([...(D.archive[id] || []), ...[D.gallery[id] ?? []].flat()].map(String))].reverse();
@@ -244,8 +244,8 @@ const cardsIn = (doc, id, r) => {
   const dirs = [...doc.querySelectorAll('.dir')];
   return dirs.length ? dirs : [...doc.querySelectorAll('#sheet .r')];
 };
-/** @param {HTMLElement} host @param {string} id @param {string} r @param {number} my @param {string} pick */
-async function mountRound(host, id, r, my, pick) {
+/** @param {HTMLElement} host @param {string} id @param {string} r @param {number} my @param {string} pick @param {string} [only] */
+async function mountRound(host, id, r, my, pick, only) {
   const src = await fetch(`${IC}spike-${r}.html`).then(x => (x.ok ? x.text() : '')).catch(() => '');
   if (my !== gen) return;
   if (!src) { host.innerHTML = '<p class="hd">Gallery missing</p>'; return; }
@@ -278,6 +278,7 @@ async function mountRound(host, id, r, my, pick) {
     const tile = card.querySelector('.t128, .s128');
     const l = (card.querySelector('b')?.textContent || card.querySelector('.lab, i, span')?.textContent || '').trim();
     if (!tile || !l || /^current$/i.test(l)) continue;
+    if (only && l.toLowerCase() !== only.toLowerCase()) continue;
     const name = [...card.querySelectorAll('header span, header i, .lab span')].map(n => n.textContent).join(' ').replace(/^[\s·]+/, '').trim();
     const cell = doc.createElement('div');
     cell.className = 'pick2';
@@ -379,6 +380,17 @@ function fill(host, it) {
   const newestPick = (pick.match(/^[A-Ea-e]/) || [''])[0];
   const now = /** @type {HTMLElement} */ (host.querySelector('.ic-now'));
   while (now.nextElementSibling) now.nextElementSibling.remove();
+  // A picked toy shows its pick only; its other icons live in the archive.
+  const gone = D.unchosen.filter((/** @type {any} */ e) => e.toy === id).length;
+  if (gone) {
+    // A pick with no spike sits in the newest round, as before.
+    const at = pick === 'Current' ? '' : String(D.picks[id]?.spike || rs[0] || '');
+    now.insertAdjacentHTML('afterend', (at ? `<div class="ic-row"><p class="hd">Pick · ${/^\d+$/.test(at) ? `spike ${at}` : at}</p><div data-round="${at}"></div></div>` : '')
+      + `<div class="ic-row"><p class="hd">Archive · ${gone} unchosen icon${gone > 1 ? 's' : ''}</p><a class="w" href="${IC}archive/?toy=${encodeURIComponent(id)}" target="_blank" rel="noopener">Open in the archive ↗</a></div>`);
+    host.querySelectorAll('[data-round]').forEach(h => mountRound(/** @type {HTMLElement} */ (h), id, at, my, pick, pick));
+    paint();
+    return;
+  }
   now.insertAdjacentHTML('afterend', rs.map((r, i) => `<div class="ic-row"><p class="hd">Round ${rs.length - i} of ${rs.length} · ${/^\d+$/.test(r) ? `spike ${r}` : r}${i === 0 ? ' · newest' : ''}</p><div data-round="${r}"></div></div>`).join('')
     + (past.length ? `<div class="ic-row"><p class="hd">Menu, earlier · ${past.length} tile${past.length > 1 ? 's' : ''}, newest first</p><div class="ic-cards">${past.map((/** @type {any} */ p, /** @type {number} */ i) => [p, i + 1]).reverse().map(([p, n]) => cell(`${id}-menu${n}@menu`, `<img src="${IC}${p.file}" alt="" loading="lazy">${p.page ? `<iframe class="ic-past" data-src="${IC}${p.page}?lab&tile=${encodeURIComponent(p.id || id)}" title="${it.name}, menu tile ${n}" tabindex="-1" scrolling="no"></iframe>` : ''}`, `<b>Menu ${n}</b> · ${day(p.from)}`)).join('')}</div></div>` : '')
     + (early.length ? `<div class="ic-row"><p class="hd">Icon lab · the first directions</p><div class="ic-cards">${early.map((/** @type {any} */ e) => cell(`${id}-${e.set.toLowerCase().replace(/\W+/g, '-')}@lab`, e.svg, `<b>${e.set}</b>`)).join('')}</div></div>` : '')
@@ -397,7 +409,8 @@ export default {
     st.textContent = STYLE;
     document.head.append(st);
     const get = (/** @type {string} */ u, /** @type {'json'|'text'} */ as) => fetch(IC + u).then(r => (r.ok ? r[as]() : null)).catch(() => null);
-    const [sheet, rounds, picks, menu, lab, cut] = await Promise.all([get('sheet.html', 'text'), get('rounds.json', 'json'), get('picks.json', 'json'), get('history/menu.json', 'json'), get('index.html', 'text'), get('archive/cut.json', 'json')]);
+    const [sheet, rounds, picks, menu, lab, cut, unchosen] = await Promise.all([get('sheet.html', 'text'), get('rounds.json', 'json'), get('picks.json', 'json'), get('history/menu.json', 'json'), get('index.html', 'text'), get('archive/cut.json', 'json'), get('archive/unchosen.json', 'json')]);
+    D.unchosen = unchosen?.icons || [];
     EMB_FIX = embFix(Object.entries(cut?.cut || {}).flatMap(([id, ls]) => /** @type {string[]} */ (ls).map(l => `${id}-${l.toLowerCase()}`)));
     // The sheet's GALLERY literal ends at the first "\n};".
     try { D.gallery = Function(`return ${String(sheet).match(/const GALLERY = (\{[\s\S]*?\n\});/)?.[1]}`)() || {}; } catch { D.gallery = {}; }
