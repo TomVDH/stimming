@@ -185,6 +185,101 @@ function shadeCanvas() {
   });
 }
 
+// Harbour canvases (stimming-nv68): each is seeded, tiles, and is built once.
+
+/** Water ripples: integer-period sines, so the tile wraps; crests run mostly east-west. */
+function ripples() {
+  return once('ripples', () => {
+    const N = 256, out = sheet(N), x = out.getContext('2d'), img = x.createImageData(N, N), rand = rng(71);
+    const waves = [];
+    for (let i = 0; i < 9; i++) waves.push([Math.round((rand() - 0.5) * 6), 3 + Math.round(rand() * 13), rand() * 6.283, 0.3 + rand() * 0.7]);
+    for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+      let h = 0;
+      for (const [fx, fy, ph, a] of waves) h += a * Math.sin(6.283 * (fx * px + fy * py) / N + ph);
+      const v = Math.round(128 + h * 22), i = (py * N + px) * 4;
+      img.data.set([v, v, v, 255], i);
+    }
+    x.putImageData(img, 0, 0);
+    return out;
+  });
+}
+
+/** Granite setts: 0.2 by 0.12 m stones in offset rows, a tone per stone, dark joints. 1.2 m a tile. */
+function settsCanvas() {
+  return once('setts', () => {
+    const N = 256, out = sheet(N), c = out.getContext('2d'), rand = rng(83), m = N / 1.2;
+    c.fillStyle = '#2c2a26'; c.fillRect(0, 0, N, N);
+    const sw = 0.2 * m, sh = 0.12 * m;
+    for (let r = 0; r * sh < N; r++) for (let k = -1; k * sw < N; k++) {
+      const x = k * sw + (r % 2 ? sw / 2 : 0), y = r * sh, v = 92 + Math.round(rand() * 40);
+      c.fillStyle = `rgb(${v},${v - 3},${v - 9})`;
+      c.beginPath(); c.roundRect(x + 2, y + 2, sw - 4, sh - 4, 3); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.07)'; c.fillRect(x + 4, y + 3, sw - 8, 2);
+    }
+    return out;
+  });
+}
+
+/** Quay wall ashlar: 0.48 m courses, 4.8 by 2.4 m a tile, wet and green below the tide line. */
+function ashlar() {
+  return once('ashlar', () => {
+    const W = 512, H = 256, out = sheet(W, H), c = out.getContext('2d'), rand = rng(89), m = H / 2.4;
+    c.fillStyle = '#26241f'; c.fillRect(0, 0, W, H);
+    const ch = 0.48 * m;
+    for (let r = 0; r < 5; r++) {
+      let x = -rand() * 40;
+      while (x < W) {
+        const bw = (0.7 + rand() * 0.6) * m, v = 78 + Math.round(rand() * 30);
+        c.fillStyle = `rgb(${v},${v - 2},${v - 8})`; c.fillRect(x + 2, r * ch + 2, bw - 4, ch - 4);
+        x += bw;
+      }
+    }
+    // The tide line: dark and green from 1 m above the water down.
+    const tide = H - 1.0 * m;
+    const g = c.createLinearGradient(0, tide - 12, 0, H);
+    g.addColorStop(0, 'rgba(10,16,10,0)'); g.addColorStop(0.15, 'rgba(14,26,16,0.7)'); g.addColorStop(1, 'rgba(8,14,10,0.85)');
+    c.fillStyle = g; c.fillRect(0, tide - 12, W, H - tide + 12);
+    for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(0,0,0,${0.1 + rand() * 0.2})`; c.fillRect(rand() * W, tide - 4, 2 + rand() * 4, 20 + rand() * 60); }
+    return out;
+  });
+}
+
+/** Timber boards along the canvas height, 0.2 m wide with gaps and grain. 1.6 m a tile. */
+function planks() {
+  return once('planks', () => {
+    const N = 256, out = sheet(N), c = out.getContext('2d'), rand = rng(97), bw = N / 8;
+    c.fillStyle = '#0c0a08'; c.fillRect(0, 0, N, N);
+    for (let k = 0; k < 8; k++) {
+      const v = 70 + Math.round(rand() * 34);
+      c.fillStyle = `rgb(${v + 14},${v},${v - 16})`; c.fillRect(k * bw + 1.5, 0, bw - 3, N);
+      for (let i = 0; i < 14; i++) { c.fillStyle = `rgba(0,0,0,${0.08 + rand() * 0.12})`; c.fillRect(k * bw + 2 + rand() * (bw - 5), 0, 1, N); }
+      const joint = rand() * N; c.fillStyle = '#0c0a08'; c.fillRect(k * bw, joint, bw, 2);
+    }
+    return out;
+  });
+}
+
+/** Corrugated sheet: vertical ribs, 0.8 m a tile, with rust streaks. */
+function corrugated() {
+  return once('corrugated', () => {
+    const N = 128, out = sheet(N), c = out.getContext('2d'), rand = rng(101);
+    for (let x = 0; x < N; x++) { const v = Math.round(110 + 40 * Math.sin((x / N) * 6.283 * 8)); c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(x, 0, 1, N); }
+    for (let i = 0; i < 6; i++) { c.fillStyle = `rgba(110,50,20,${0.08 + rand() * 0.12})`; c.fillRect(rand() * N, rand() * N * 0.3, 2 + rand() * 5, N); }
+    return out;
+  });
+}
+
+/** A hull's paint: dark antifouling to 0.55 m, a white boot line, plain above. v is metres. */
+function hullBands() {
+  return once('hull', () => {
+    const out = sheet(4, 128), c = out.getContext('2d');
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, 4, 128);
+    c.fillStyle = '#d8d8d8'; c.fillRect(0, 128 - 0.62 * 90, 4, 0.08 * 90);
+    c.fillStyle = '#2a2a2a'; c.fillRect(0, 128 - 0.55 * 90, 4, 0.55 * 90);
+    return out;
+  });
+}
+
 /**
  * A facade, drawn once onto two canvases: the wall colour, and only the lit windows for emissive.
  * Brick or plaster, a window grid with frames, some windows lit warm; a shopfront row on request.
@@ -545,20 +640,31 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   // The harbour (stimming-nv68): the quay apron, its wall, the water, a pier, boats,
   // a breakwater with a lighthouse, a warehouse and a crane. The water line is at y = -1.4.
   const WATER = -1.4;
-  const setts = std(0x6e6a60, 0.9);
-  const quayStone = std(0x5a5650, 0.92);
+  // A tiled map and its normal map, repeated rx by ry over one face.
+  const tiled = (canvas, rx, ry, extra = {}, relief = true) => {
+    const m = tex(canvas, true), n = relief ? tex(once(canvas, () => normalFrom(canvas, 3)), false) : null;
+    for (const t of [m, n]) if (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
+    return n ? { map: m, normalMap: n, ...extra } : { map: m, ...extra };
+  };
+  const plainStone = std(0x4a4740, 0.92);
+  const setts = std(0xffffff, 0.82, tiled(settsCanvas(), GROUND / 1.2, 7 / 1.2, { normalScale: new THREE.Vector2(0.8, 0.8) }));
+  const quayStone = std(0xffffff, 0.9, tiled(ashlar(), 200 / 4.8, 1, { normalScale: new THREE.Vector2(0.7, 0.7) }));
   const coping = std(0x9a9488, 0.85);
-  box(GROUND, 0.06, 7, setts, 0, 0, 9.5);
+  box(GROUND, 0.06, 7, [plainStone, plainStone, setts, plainStone, plainStone, plainStone], 0, 0, 9.5);
   box(GROUND, 0.12, 0.16, kerbStone, 0, 0.06, 6.08);
-  box(200, 2.4, 0.6, quayStone, 0, -1.17, 13.3);
+  box(200, 2.4, 0.6, [plainStone, plainStone, plainStone, plainStone, quayStone, plainStone], 0, -1.17, 13.3);
   box(200, 0.12, 0.7, coping, 0, 0.09, 13.25);
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), std(0x0b1a22, 0.08, { envMapIntensity: 1.5 }));
+  // Ripples tilt the reflections, so the lamps and the lighthouse streak.
+  const rip = tex(once('ripplesN', () => normalFrom(ripples(), 2)), false);
+  rip.wrapS = rip.wrapT = THREE.RepeatWrapping; rip.repeat.set(100, 100);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), std(0x0a171d, 0.06, { normalMap: rip, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 1.5 }));
   water.rotation.x = -Math.PI / 2; water.position.y = WATER;
   group.add(water);
 
   // The timber pier, on piles, out from the quay.
   const timber = std(0x5a4a3a, 0.85), pile = std(0x2e2620, 0.9);
-  box(4, 0.25, 22, timber, 10, -0.125, 24.6);
+  const deckBoards = std(0xffffff, 0.8, tiled(planks(), 4 / 1.6, 22 / 1.6, { normalScale: new THREE.Vector2(0.6, 0.6) }));
+  box(4, 0.25, 22, [timber, timber, deckBoards, timber, timber, timber], 10, -0.125, 24.6);
   for (let z = 14.5; z < 36; z += 3) for (const x of [8.2, 11.8]) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 3.4, 10), pile);
     m.position.set(x, -1.7, z); group.add(m);
@@ -577,8 +683,8 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   };
   const boat = (x, z, ry, L, B, colour, cabin) => {
     const g = new THREE.Group(); g.position.set(x, WATER - 0.5, z); g.rotation.y = ry; group.add(g);
-    const body = new THREE.Mesh(hull(L, B, 1.3), std(colour, 0.5)); g.add(body);
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(L * 0.8, 0.05, B * 0.8), timber);
+    const body = new THREE.Mesh(hull(L, B, 1.3), std(colour, 0.45, tiled(hullBands(), 1, 1 / 1.42, {}, false))); g.add(body);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(L * 0.8, 0.05, B * 0.8), std(0xffffff, 0.8, tiled(planks(), B * 0.5, L * 0.5)));
     deck.position.set(-L * 0.05, 1.32, 0); g.add(deck);
     if (cabin) {
       const cab = new THREE.Mesh(new THREE.BoxGeometry(cabin[0], cabin[1], B * 0.7), std(0xd8d4c8, 0.6));
@@ -597,7 +703,8 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   const funnelTop = new THREE.Vector3(14.4, WATER - 0.5 + 5.7, 23 - 2.6);
 
   // The breakwater and the lighthouse at its end: the water camera's flare source.
-  const rock = std(0x3a3a3e, 0.95);
+  const rockCanvas = once('rock', () => blotches(256, 12, 113));
+  const rock = std(0x4a4a50, 0.95, { map: tex(rockCanvas, true), normalMap: tex(once('rockN', () => normalFrom(rockCanvas, 6)), false) });
   box(36, 3.2, 4, rock, -12, -0.4, 52);
   const lx = 8, lz = 52;
   const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.5, 11, 24), std(0xe0dcd0, 0.7));
@@ -614,8 +721,10 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   box(4, 1.2, 4, rock, lx, 0.6, lz);
 
   // The warehouse at the road's east end, and the crane over the water.
-  const shed = std(0x3a4250, 0.7, { metalness: 0.3 });
-  box(10, 9, 20, shed, 24, 4.5, -4);
+  const sheet20 = std(0x5a6a7c, 0.6, { metalness: 0.35, ...tiled(corrugated(), 25, 9 / 0.8) });
+  const sheet10 = std(0x5a6a7c, 0.6, { metalness: 0.35, ...tiled(corrugated(), 12.5, 9 / 0.8) });
+  const shedTop = std(0x2a2e36, 0.6);
+  box(10, 9, 20, [sheet20, sheet20, shedTop, shedTop, sheet10, sheet10], 24, 4.5, -4);
   const gable = new THREE.Shape(); gable.moveTo(-5.4, 0); gable.lineTo(5.4, 0); gable.lineTo(0, 2.6); gable.lineTo(-5.4, 0);
   const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: 20.4, bevelEnabled: false }), std(0x2a2e36, 0.6, { metalness: 0.4 }));
   roof.position.set(24, 9, -14.2); group.add(roof);

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-13T10:56:39Z
-updated_at: 2026-12-13T12:08:17Z
+updated_at: 2026-12-13T12:17:37Z
 parent: stimming-cqs5
 ---
 
@@ -32,5 +32,5 @@ Proposed defaults, waiting for Tom's ok:
 - [x] Quay layout sketch (top view) for Tom (approved: "GO GO GO")
 - [x] Quay step 1: grey blockout (apron, wall, water, pier, boats, tug, breakwater, lighthouse, warehouse, crane, quay clutter)
 - [x] Quay step 2: lights and hours (lighthouse beacon, 3 quay lamps, crane warning lights; setHour drives them)
-- [ ] Quay step 3: materials
+- [x] Quay step 3: materials (rippled water, granite setts, ashlar quay wall with tide line, timber planks, hull antifouling, corrugated warehouse, breakwater rock)
 - [ ] Quay step 4: cameras A (street; + Three post), B (water; + Smoke), C (open sky)
