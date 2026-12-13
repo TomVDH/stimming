@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:26Z
-updated_at: 2026-12-13T12:50:22Z
+updated_at: 2026-12-13T19:55:58Z
 parent: stimming-e74b
 ---
 
@@ -18,7 +18,7 @@ Fixes
 - [x] Small refinement of water and dirt mixing
 
 Fidelity and PBR
-- [ ] Small PBR and colour pass on the moss lines
+- [x] Small PBR and colour pass on the moss lines
 
 New content
 - [ ] Boat deck: rework the existing Deck
