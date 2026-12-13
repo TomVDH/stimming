@@ -5,14 +5,14 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:49:35Z
-updated_at: 2026-12-13T20:52:27Z
+updated_at: 2026-12-13T20:55:56Z
 parent: stimming-e74b
 ---
 
 Tom's first-wave review asks for Prism (stimming-e74b, Prism section; Duplicates resolved sets the view modes). Plan: one visual change per commit, a screenshot to Tom after each.
 
 - [x] Wireframe to a View bar control (ribbon tray, key W, stored key kept)
-- [ ] Glass and light blending: linear composite, soft shoulder, glass body tint
+- [x] Glass and light blending: linear composite, soft shoulder, glass body tint
 - [ ] Edge lighting: Fresnel-weighted, tinted by the exit wavelength
 - [ ] Glass types: crown, flint, dense flint, water, diamond
 - [ ] Lamp: slit lamp on a lab bench, matte black, brass knob

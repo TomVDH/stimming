@@ -244,7 +244,7 @@ const NW = CA + CB / 0.55 ** 2;
 // The last entry is white.
 // LINC holds linear light per wavelength.
 // Each LINC channel sums to one.
-const COL: number[][] = [], CORE: number[][] = [], LINC: number[][] = [];
+const COL: number[][] = [], CORE: number[][] = [], LINC: number[][] = [], COLL: number[][] = [], CORL: number[][] = [];
 {
   const g = (x: number, m: number, s1: number, s2: number) => { const t = (x - m) / (x < m ? s1 : s2); return Math.exp(-0.5 * t * t); };
   const raw: number[][] = [], sum = [0, 0, 0];
@@ -285,6 +285,9 @@ const COL: number[][] = [], CORE: number[][] = [], LINC: number[][] = [];
   // Each element lamp has one beam colour, its flame colour.
   for (const e of SALTS) { e.ci = COL.length; COL.push(rgb(...e.col)); LINC.push(oklchRgb(...e.col).map(x => x ** 2.2)); }
   for (const c of COL) CORE.push(c.map(v => Math.round(lerp(v, 255, 0.4))));
+  // The GPU sums light in linear values and encodes once at the end.
+  for (const c of COL) COLL.push(c.map(v => (v / 255) ** 2.2));
+  for (const c of CORE) CORL.push(c.map(v => (v / 255) ** 2.2));
 }
 const WHITE = NK;
 // The lamp's unsplit beam: its colour, and the lines it splits into.
@@ -724,8 +727,7 @@ const SPR: (HTMLCanvasElement | ImageBitmap)[] = COL.map(c => {
 // Bitmaps stay on the GPU, so each sprite uploads once.
 SPR.forEach((s, i) => window.createImageBitmap?.(s).then(b => { SPR[i] = b; }, () => {}));
 // A sheet takes the mean colour of its two wavelengths.
-const SHC = Array.from({ length: NK - 1 }, (_, k) => COL[k].map((v, i) => (v + COL[k + 1][i]) / 510));
-const TINT = [css(0.66, 0.08, 212, 0.16), css(0.5, 0.07, 232, 0.09), css(0.4, 0.08, 262, 0.13)];
+const SHC = Array.from({ length: NK - 1 }, (_, k) => COLL[k].map((v, i) => (v + COLL[k + 1][i]) / 2));
 const RIMIN = css(0.72, 0.09, 215, 0.03);
 const FOC = (a: number) => `rgba(${rgb(0.84, 0.13, 205).join(',')},${a})`;
 const EDGE = rgb(0.95, 0.045, 205);
@@ -939,10 +941,10 @@ function pack() {
   for (let i = 0; i < nSeg; i++) {
     const o = i * SG, a = SEG[o + 5] ** 0.8;
     if (a < 0.04) continue;
-    const k = SEG[o + 4], ci = k < 0 ? WCI : k, col = COL[ci], core = CORE[ci], q = nInst++ * 12;
+    const k = SEG[o + 4], ci = k < 0 ? WCI : k, col = COLL[ci], core = CORL[ci], q = nInst++ * 12;
     INST[q] = SEG[o]; INST[q + 1] = SEG[o + 1]; INST[q + 2] = SEG[o + 2]; INST[q + 3] = SEG[o + 3];
-    INST[q + 4] = col[0] / 255; INST[q + 5] = col[1] / 255; INST[q + 6] = col[2] / 255; INST[q + 7] = a;
-    INST[q + 8] = core[0] / 255; INST[q + 9] = core[1] / 255; INST[q + 10] = core[2] / 255;
+    INST[q + 4] = col[0]; INST[q + 5] = col[1]; INST[q + 6] = col[2]; INST[q + 7] = a;
+    INST[q + 8] = core[0]; INST[q + 9] = core[1]; INST[q + 10] = core[2];
     INST[q + 11] = SEG[o + 6] + (k < 0 ? 2 : 0);
   }
   // Neighbouring wavelengths on the same path bound a sheet of colour.
@@ -1085,16 +1087,24 @@ void main() {
   s += 2.0 * (texture(uT, vUv + vec2(h.x, -h.y)).rgb + texture(uT, vUv + vec2(-h.x, h.y)).rgb);
   o = vec4(s / 12.0 * uK, 0.0);
 }`;
-// Lines, glow, bloom and dust-lit haze add up.
+// Lines, glow, bloom and dust-lit haze add up in linear light.
 // The page blend adds the light onto the table.
 const FS_COMP = `precision highp float;
 in vec2 vUv;
 uniform sampler2D uL, uG, uB, uD;
 out vec4 o;
+// A soft shoulder rolls bright light off above the knee.
+// Light past the shoulder spills toward white, not a clipped hue.
+vec3 shoulder(vec3 c) {
+  float m = max(c.r, max(c.g, c.b));
+  if (m <= 0.6) return c;
+  float s = 0.6 + 0.4 * (1.0 - exp((0.6 - m) / 0.4));
+  return mix(c * (s / m), vec3(s), clamp((m - s) * 0.8, 0.0, 1.0));
+}
 void main() {
   vec3 g = texture(uG, vUv).rgb;
-  vec3 c = texture(uL, vUv).rgb + g * 0.42 + texture(uB, vUv).rgb * 0.5 + g * texture(uD, vUv).rgb;
-  c = min(c, vec3(1.0));
+  vec3 c = texture(uL, vUv).rgb + g * 0.34 + texture(uB, vUv).rgb * 0.4 + g * texture(uD, vUv).rgb;
+  c = pow(shoulder(c), vec3(1.0 / 2.2));
   o = vec4(c, max(c.r, max(c.g, c.b)));
 }`;
 // Additive passes sum the light; the rest overwrite their target.
@@ -1244,12 +1254,29 @@ function local(p: Piece) {
   const co = Math.cos(p.rot), si = Math.sin(p.rot);
   ctx.setTransform(pr * co, pr * si, -pr * si, pr * co, pr * p.x, pr * p.y);
 }
+// The key light falls from the upper left of the table.
+const KEY = [-0.6, -0.8];
+const SHEEN: [number, string][] = [[0, css(0.97, 0.02, 220, 0.34)], [0.3, css(0.9, 0.03, 220, 0.05)], [0.6, css(0.8, 0.05, 230, 0)], [1, css(0.82, 0.06, 240, 0.12)]];
+// Thick glass holds more tint.
+const THIN = css(0.7, 0.06, 212, 0.09), MIDT = css(0.52, 0.07, 228, 0.14), DEEP = css(0.4, 0.085, 258, 0.22);
+function thickFill(c: CanvasRenderingContext2D, p: Piece) {
+  const g = p.g;
+  if (p.kind === 'prism') {
+    // Vertex 0 is the apex; the glass thickens toward the base.
+    const gr = c.createLinearGradient(g.v[0], g.v[1], (g.v[2] + g.v[4]) / 2, (g.v[3] + g.v[5]) / 2);
+    gr.addColorStop(0, THIN); gr.addColorStop(0.55, MIDT); gr.addColorStop(1, DEEP);
+    return gr;
+  }
+  // A convex lens is thick in the middle; a concave lens at the rim.
+  const gr = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+  const st = p.kind === 'lens' ? [DEEP, MIDT, THIN] : [THIN, MIDT, DEEP];
+  st.forEach((s, j) => gr.addColorStop(j / 2, s));
+  return gr;
+}
 function glassBody(p: Piece, i: number) {
   const c = ctx;
   glassPath(c, p);
-  const r = p.r, gr = c.createLinearGradient(p.x - r * 0.6, p.y - r * 0.8, p.x + r * 0.6, p.y + r * 0.8);
-  TINT.forEach((t, j) => gr.addColorStop(j / 2, t));
-  c.fillStyle = gr;
+  c.fillStyle = thickFill(c, p);
   c.fill();
   // An inner rim and the passing light brighten the glass.
   c.save();
@@ -1260,6 +1287,13 @@ function glassBody(p: Piece, i: number) {
     c.lineWidth = w * p.r * (p.kind === 'prism' ? 1 : 0.8);
     c.stroke();
   }
+  // The key light glints on the near faces.
+  // The far faces show its faint inner reflection.
+  const r = p.r, sh = c.createLinearGradient(p.x + KEY[0] * r, p.y + KEY[1] * r, p.x - KEY[0] * r, p.y - KEY[1] * r);
+  SHEEN.forEach(([t, s]) => sh.addColorStop(t, s));
+  c.strokeStyle = sh;
+  c.lineWidth = Math.max(1.5, 0.07 * r);
+  c.stroke();
   const big = 0.17 * S;
   for (let n = 0; n < nGl; n++) {
     const o = n * 5;
