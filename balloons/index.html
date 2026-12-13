@@ -76,6 +76,7 @@ const FOIL_OPTS = [
   { value: 'latex', label: 'Latex', dot: 'radial-gradient(circle at 35% 30%, oklch(0.8 0.12 25), oklch(0.58 0.2 25) 60%, oklch(0.42 0.16 25))' },
   { value: 'chrome', label: 'Chrome', dot: 'linear-gradient(135deg, oklch(0.99 0.003 250), oklch(0.78 0.006 250) 40%, oklch(0.3 0.005 250) 60%, oklch(0.82 0.006 250))' },
   { value: 'glitter', label: 'Glitter', dot: 'radial-gradient(circle at 20% 25%, oklch(0.95 0.05 350) 0 7%, transparent 9%), radial-gradient(circle at 70% 35%, oklch(0.95 0.05 350) 0 6%, transparent 8%), radial-gradient(circle at 45% 75%, oklch(0.9 0.08 340) 0 7%, transparent 9%), linear-gradient(135deg, oklch(0.8 0.2 350), oklch(0.62 0.24 345) 55%, oklch(0.45 0.18 340))' },
+  { value: 'glow', label: 'Glow', dot: 'radial-gradient(circle at 50% 50%, oklch(0.97 0.1 160), oklch(0.85 0.2 160) 45%, oklch(0.5 0.14 160))' },
 ];
 // Each tray tile shows an Ø balloon in its material, drawn on first open.
 for (const o of FOIL_OPTS) {
@@ -161,6 +162,10 @@ const FOILS = {
   glitter: { col: [0.72, 0.2, 350], rough: 0.18, glow: [0.7, 0.2, 350], pitch: 1.05, metal: 1, pleat: 0.6, glitter: true,
     bg: [[0.2, 0.06, 275], [0.11, 0.04, 270], [0.3, 0.08, 300]],
     room: { sky: [[0.5, 0.06, 290], [0.3, 0.05, 300], [0.14, 0.03, 280]], strips: [[0.85, 0.08, 330], [0.85, 0.06, 250]], bulbC: 0.7 } },
+  // Glow is a mint balloon lit from inside, like a glow stick in the dark.
+  glow: { col: [0.88, 0.17, 160], rough: 0.35, metal: 0, coat: 0.6, pleat: 0.2, lit: true, glowK: 3, glow: [0.85, 0.18, 160], pitch: 1.1,
+    bg: [[0.12, 0.02, 250], [0.06, 0.01, 250], [0.18, 0.03, 200]],
+    room: { sky: [[0.22, 0.02, 250], [0.14, 0.02, 250], [0.07, 0.01, 250]], strips: [[0.6, 0.05, 200], [0.6, 0.05, 280]], bulbC: 0.4 } },
 };
 
 /* ---------- sound: synthesised, started by the first gesture ---------- */
@@ -950,9 +955,16 @@ function foilCompile(shader) {
     .replace('#include <common>', '#include <common>\n' + FOIL_VP)
     .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + FOIL_VN)
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + FOIL_VB);
-  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + (this.userData.glitter ? '#define GLITTER\n' : '') + `#define PLEAT ${this.userData.pleat}\n` + shader.fragmentShader
+  shader.fragmentShader = (this.userData.holo ? '#define HOLO\n' : '') + (this.userData.glitter ? '#define GLITTER\n' : '') + (this.userData.lit ? '#define GLOW\n' : '') + `#define PLEAT ${this.userData.pleat}\n` + shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + FOIL_FP)
-    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FOIL_FN);
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FOIL_FN)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+#ifdef GLOW
+{
+  float face = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+  totalEmissiveRadiance += diffuseColor.rgb * (0.35 + 1.4 * pow(face, 1.6));
+}
+#endif`);
 }
 function foilUniforms() {
   return {
@@ -973,9 +985,10 @@ function foilMat(kind, u) {
   m.userData.u = u;
   m.userData.holo = !!f.holo;
   m.userData.glitter = !!f.glitter;
+  m.userData.lit = !!f.lit;
   m.userData.pleat = (f.pleat ?? 1).toFixed(3);
   m.onBeforeCompile = foilCompile;
-  m.customProgramCacheKey = () => `balloon-${f.holo ? 'holo' : f.glitter ? 'glitter' : 'foil'}-${m.userData.pleat}`;
+  m.customProgramCacheKey = () => `balloon-${f.holo ? 'holo' : f.glitter ? 'glitter' : f.lit ? 'glow' : 'foil'}-${m.userData.pleat}`;
   return m;
 }
 
@@ -1868,7 +1881,7 @@ function draw() {
       tmpV.x = 0.5 + L.x / SW;
       tmpV.y = 0.5 + L.y / 2;
       const gc = FOILS[L.kind].glow, hue = L.kind === 'holo' ? (simT * 40 + L.id * 70) % 360 : gc[2];
-      u.uGlow.value[ng].set(tmpV.x, tmpV.y - 0.04, 0.22 * L.size, (0.11 * k * (0.25 + 0.75 * L.infl)) / Math.max(L.size, 1e-3));
+      u.uGlow.value[ng].set(tmpV.x, tmpV.y - 0.04, 0.22 * L.size, (0.11 * k * (FOILS[L.kind].glowK ?? 1) * (0.25 + 0.75 * L.infl)) / Math.max(L.size, 1e-3));
       u.uGlowC.value[ng].setRGB(...linear(gc[0], gc[1], hue));
       ng++;
     }
