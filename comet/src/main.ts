@@ -32,6 +32,9 @@ let waitNew = 0;
 let gl: WebGL2RenderingContext | null = null, R: Awaited<ReturnType<typeof makeRenderer>> | null = null;
 let raf = 0, visible = true, started = false, last = 0, lastDraw = 0, lastInput = 0, frameNo = 0, calm = reduced();
 let cssW = 1, cssH = 1;
+// False until CLEAN_FRAMES frames draw with no lost context.
+let warm = false;
+const CLEAN_FRAMES = 90;
 
 function newComet(): Comet {
   // It comes in from the edge, on a random side, turning either way.
@@ -73,7 +76,8 @@ function resize(force = false) {
   if (!gl || !R) return;
   const r = stage.getBoundingClientRect();
   cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
-  const dpr = pixelRatio(cssW, cssH);
+  // GPU safety: start small; the full size comes after clean frames.
+  const dpr = warm ? pixelRatio(cssW, cssH) : pixelRatio(cssW, cssH, { maxDpr: 1, budget: 0.45e6 });
   const key = [cssW, cssH, dpr].map(v => Math.round(v * 100)).join();
   if (!force && key === sizeKey) return;
   sizeKey = key;
@@ -81,10 +85,11 @@ function resize(force = false) {
   draw();
 }
 
-function draw() {
+// dt: the seconds this frame moved the sky; 0 for a redraw.
+function draw(dt = 0) {
   if (!R) return;
   R.frame({
-    comets, pool: P, frameNo,
+    comets, pool: P, frameNo, dt, t: P.t, maxStreaks: warm ? Infinity : 6000,
     act: comets.map(c => activity(Math.hypot(c.x, c.y)) * c.scale),
     bloomLevels: quality() === 'high' ? 6 : 5,
   });
@@ -158,8 +163,9 @@ function frame(now: number) {
       snd.frame(activity(r) * k, Math.hypot(whole.vx, whole.vy), whole.x);
     } else snd.quiet();
   } finally {
-    draw();
+    draw(dt);
     frameNo++;
+    if (!warm && frameNo >= CLEAN_FRAMES && gl && !gl.isContextLost()) { warm = true; resize(true); }
   }
 }
 function poke() {
@@ -238,7 +244,7 @@ interface CometQA { readonly comets: Comet[]; readonly particles: number; readon
 declare global { var __comet: CometQA; }
 if (new URLSearchParams(location.search).has('qa')) globalThis.__comet = {
   get comets() { return comets; }, get particles() { return P.n; }, get busy() { return !!raf; },
-  run(sec) { for (let i = 0; i < sec * 60; i++) step(1 / 60); draw(); },
+  run(sec) { for (let i = 0; i < sec * 60; i++) step(1 / 60); for (let i = 0; i < 12; i++) draw(1 / 60); },
 };
 
 async function setup() {
@@ -249,7 +255,8 @@ async function setup() {
 }
 onContextLoss(canvas, {
   lost: () => { halt(); gl = null; R = null; },
-  restored: async () => { await setup(); resize(true); poke(); },
+  // GPU safety: no automatic retry; the fail line asks for a reload.
+  restored: () => { fail.textContent = 'Comet tail lost its WebGL context. Reload the page.'; fail.removeAttribute('hidden'); },
   failed: () => fail.removeAttribute('hidden'),
 });
 
@@ -261,6 +268,8 @@ try {
   comets = [whole];
   for (let i = 0; i < 180; i++) step(1 / 60);
   resize(true);
+  // A few warm frames fill the tail target.
+  for (let i = 0; i < 12; i++) { step(1 / 60); draw(1 / 60); }
   draw();
   gl!.finish();
   canvas.classList.add('on');

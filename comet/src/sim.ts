@@ -13,7 +13,7 @@ export const MAX_A = 1.1;
 // The integrator's step: small enough for a fast pass near the sun.
 const H = 1 / 240;
 // The most particles at once.
-export const CAP = 14000;
+export const CAP = 24000;
 
 export const DUST = 0, ION = 1, STREAM = 2;
 
@@ -29,13 +29,15 @@ export interface Comet {
 
 export interface Pool {
   n: number;
+  // The pool's own clock in seconds; gas phases come from it.
+  t: number;
   x: Float32Array; y: Float32Array; vx: Float32Array; vy: Float32Array;
   age: Float32Array; life: Float32Array; beta: Float32Array; lum: Float32Array;
   kind: Uint8Array;
 }
 
 export const pool = (cap = CAP): Pool => ({
-  n: 0,
+  n: 0, t: 0,
   x: new Float32Array(cap), y: new Float32Array(cap), vx: new Float32Array(cap), vy: new Float32Array(cap),
   age: new Float32Array(cap), life: new Float32Array(cap), beta: new Float32Array(cap), lum: new Float32Array(cap),
   kind: new Uint8Array(cap),
@@ -98,29 +100,35 @@ export function shed(c: Comet, p: Pool, dt: number, rnd = Math.random): void {
   const r = Math.hypot(c.x, c.y), act = activity(r) * c.scale;
   if (act <= 0) return;
   const ox = c.x / r, oy = c.y / r;
-  c.dustAcc += 1500 * act * dt;
-  c.ionAcc += 1400 * act * dt;
+  c.dustAcc += 2400 * act * dt;
+  c.ionAcc += 1800 * act * dt;
+  // Knots: the gas comes in pulses, so bright clumps run down the tail.
+  const knot = 0.6 + 1.8 * Math.max(0, Math.sin(p.t * 1.7 + 0.8 * Math.sin(p.t * 0.31))) ** 6;
   for (; c.dustAcc >= 1; c.dustAcc--) {
     const a = rnd() * Math.PI * 2, s = 0.02 * Math.sqrt(rnd());
     // Grains leave the sunward face first, then turn back.
     const sv = 0.018 * rnd();
     if (rnd() < 0.06) {
       // Big grains: they barely feel the light and hang on the orbit for a long time.
-      add(p, STREAM, c.x, c.y, c.vx + Math.cos(a) * s * 0.4, c.vy + Math.sin(a) * s * 0.4, 30 + 20 * rnd(), 0.01, 0.35);
+      add(p, STREAM, c.x, c.y, c.vx + Math.cos(a) * s * 0.4, c.vy + Math.sin(a) * s * 0.4, 30 + 20 * rnd(), 0.01, 0.7);
     } else {
       const u = rnd();
-      add(p, DUST, c.x, c.y, c.vx + Math.cos(a) * s - ox * sv, c.vy + Math.sin(a) * s - oy * sv, 3 + 4 * rnd(), 0.06 + 0.6 * u * u, 1);
+      add(p, DUST, c.x, c.y, c.vx + Math.cos(a) * s - ox * sv, c.vy + Math.sin(a) * s - oy * sv, 4 + 5 * rnd(), 0.04 + 0.5 * u * u, 1);
     }
   }
   for (; c.ionAcc >= 1; c.ionAcc--) {
-    const w = 1.1 + 0.8 * rnd(), side = (rnd() - 0.5) * 0.06;
-    const jx = (rnd() - 0.5) * 0.012, jy = (rnd() - 0.5) * 0.012;
-    add(p, ION, c.x + jx, c.y + jy, ox * w - oy * side + c.vx * 0.12, oy * w + ox * side + c.vy * 0.12, 0.45 + 0.4 * rnd(), 0, 1);
+    // The gas leaves in five rays that fan out a little.
+    const ray = Math.floor(rnd() * 5) - 2, side = ray * 0.011 + (rnd() - 0.5) * 0.004;
+    const w = 1.1 + 0.8 * rnd(), fan = side * 5;
+    const jx = (rnd() - 0.5) * 0.006, jy = (rnd() - 0.5) * 0.006;
+    // An ion keeps its birth time in beta: it sets the wave it rides.
+    add(p, ION, c.x + jx - oy * side * 0.4, c.y + jy + ox * side * 0.4, ox * w - oy * fan + c.vx * 0.12, oy * w + ox * fan + c.vy * 0.12, 0.45 + 0.4 * rnd(), p.t, knot);
   }
 }
 
 // Ages and moves every particle; the dead ones leave the pool.
 export function drift(p: Pool, dt: number): void {
+  p.t += dt;
   let i = 0;
   while (i < p.n) {
     p.age[i] += dt;
@@ -132,9 +140,14 @@ export function drift(p: Pool, dt: number): void {
       p.age[i] = p.age[j]; p.life[i] = p.life[j]; p.beta[i] = p.beta[j]; p.lum[i] = p.lum[j]; p.kind[i] = p.kind[j];
       continue;
     }
+    const r = Math.sqrt(r2);
     if (p.kind[i] !== ION) {
-      const r = Math.sqrt(r2), g = (1 - p.beta[i]) * GM / (r2 * r);
+      const g = (1 - p.beta[i]) * GM / (r2 * r);
       p.vx[i] -= g * x * dt; p.vy[i] -= g * y * dt;
+    } else {
+      // Gusts in the solar wind kink the gas tail; neighbours share a phase.
+      const ph = p.beta[i], k = 0.9 * Math.sin(ph * 2.1 + p.age[i] * 5) * (0.6 + 0.4 * Math.sin(ph * 0.43));
+      p.vx[i] -= (y / r) * k * dt; p.vy[i] += (x / r) * k * dt;
     }
     p.x[i] += p.vx[i] * dt; p.y[i] += p.vy[i] * dt;
     i++;

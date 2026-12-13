@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T10:24:06Z
-updated_at: 2026-12-13T11:52:10Z
+updated_at: 2026-12-13T12:17:04Z
 ---
 
 Idea 347, size S. Drag a comet round the sun; the tail always points away.
@@ -44,3 +44,10 @@ New toy: it starts in the Lab. Guide: docs/guides/new-toy.md.
 - [ ] Tom's first look
 - [ ] toys.json entry (shared file) and toy doc
 - [ ] Scaffold commit
+
+## Fidelity pass (Tom: all five, 2026-12-13)
+- [x] Smooth tails: streaks and a 0.07 s fade buffer
+- [x] Gas tail rays, waves, knots
+- [x] Coma jets, sharp nucleus
+- [x] Sun granules, spots, corona streamers
+- [x] Dust: denser, warmer, colour by grain size

@@ -93,10 +93,11 @@ None.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
-| Sky | HDR float | `SKY_FS` | Stars, the sun disc and corona, each coma |
-| Points | HDR float, additive | `PT_VS` / `PT_FS` | Dust, gas and stream particles as soft points |
-| Bloom | Half size chain | `bloomChain` | Glow from the sun and the comas |
-| Final | Screen | `FINAL_FS` | Tone curve, sRGB, dither |
+| Fade | Tail float (ping-pong) | `FADE_FS` | Last tail frame, faded over 0.07 s |
+| Streaks | Tail float, additive | `PT_VS` / `PT_FS` | One instanced quad per particle, along its motion |
+| Sky | HDR float | `SKY_FS` | Stars, the sun (granules, spots, corona streamers), each coma (hood, jets, nucleus) |
+| Bloom | Half size chain | `bloomChain` | Glow from the sky only; the streaks stay crisp |
+| Final | Screen | `FINAL_FS` | Sky, tail and bloom; tone curve, sRGB, dither |
 
 ### Uniforms
 
@@ -115,7 +116,7 @@ None tuned by hand yet.
 
 | | |
 |---|---|
-| Pixel ratio | `pixelRatio` |
+| Pixel ratio | `pixelRatio`; GPU safety: pixel ratio 1 and 0.45 MP, and at most 6000 streaks, until 90 clean frames |
 | Slow-frame step | None |
 | Idle | Drifts at 30 fps; asleep 60 s after the last input, eased over 2 s |
 | Reduced motion | The sky moves only for 3 s after input |
@@ -140,9 +141,9 @@ None yet. `?qa` exposes `__comet` (`comets`, `particles`, `busy`, `run(sec)`).
 
 ## Known issues
 
-- The tails show soft dots, not smooth streaks (`stimming-xs91`).
 - No favicon, icon or still yet: Tom runs those tools.
-- Not yet checked at 375 x 812 and 812 x 375, or in reduced motion.
+- Not yet checked at 812 x 375, or in reduced motion.
+- A lost context shows the fail line; the page does not retry by itself.
 
 ## Legacy build
 
