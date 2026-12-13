@@ -77,7 +77,7 @@ const FOIL_OPTS = [
   { value: 'chrome', label: 'Chrome', dot: 'linear-gradient(135deg, oklch(0.99 0.003 250), oklch(0.78 0.006 250) 40%, oklch(0.3 0.005 250) 60%, oklch(0.82 0.006 250))' },
   { value: 'glitter', label: 'Glitter', dot: 'radial-gradient(circle at 20% 25%, oklch(0.95 0.05 350) 0 7%, transparent 9%), radial-gradient(circle at 70% 35%, oklch(0.95 0.05 350) 0 6%, transparent 8%), radial-gradient(circle at 45% 75%, oklch(0.9 0.08 340) 0 7%, transparent 9%), linear-gradient(135deg, oklch(0.8 0.2 350), oklch(0.62 0.24 345) 55%, oklch(0.45 0.18 340))' },
 ];
-// Each tray tile shows an O balloon in its material, drawn on first open.
+// Each tray tile shows an Ø balloon in its material, drawn on first open.
 for (const o of FOIL_OPTS) {
   o.preview = document.createElement('canvas');
   o.preview.width = o.preview.height = 128;
@@ -2153,12 +2153,12 @@ function resetAll() {
   letGo();
   resetT = setTimeout(() => { for (const ch of 'HI') typeChar(ch); }, reduce ? 150 : 650);
 }
-// Each tile renders an O balloon on its own backdrop.
+// Each tile renders an Ø balloon on its own backdrop.
 // The main canvas draws it, then the tile copies it.
 let previewsDone = false;
 function renderPreviews() {
   if (previewsDone || !ready) return;
-  const g = glyph('O');
+  const g = glyph('Ø');
   if (!g) return;
   previewsDone = true;
   const px = 128, ps = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 50);
