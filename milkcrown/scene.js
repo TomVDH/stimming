@@ -5,6 +5,7 @@ import { TRI_VS, program, linked, target, free, bind, tri } from '../shared/gl.j
 import { bloomChain } from '../shared/glow.js';
 import { GRADE } from '../shared/grade.js';
 import { NMAX, G, GB } from './event.js';
+import { OUTPUT } from '../shared/output.js';
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -326,14 +327,14 @@ uniform vec2 uRes, uSrc;
 in vec2 vUv;
 out vec4 o;
 ${GRADE}
-vec3 film(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+${OUTPUT}
 void main() {
   // Four taps a quarter pixel out: a clean downsample of the larger frame.
   vec2 e = 0.25 / uRes;
   vec3 c = (texture(uHdr, vUv + vec2(-e.x, -e.y)).rgb + texture(uHdr, vUv + vec2(e.x, -e.y)).rgb
     + texture(uHdr, vUv + vec2(-e.x, e.y)).rgb + texture(uHdr, vUv + vec2(e.x, e.y)).rgb) * 0.25;
   c += texture(uBloom, vUv).rgb * uBloomK;
-  c = film(c * 0.95);
+  c = ouAces(c * 0.95);
   c *= gdVignette(vUv, uRes.x / uRes.y, 0.4, 0.4);
   c = pow(max(c, 0.0), vec3(1.0 / 2.2));
   c += (gdHash(gl_FragCoord.xy + vec2(uFrame * 37.0, uFrame * 91.0)) - 0.5) * 0.014;
