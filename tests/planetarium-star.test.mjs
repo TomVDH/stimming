@@ -1,12 +1,12 @@
 // Planetarium: a far world's star face: the Planck ramp, the rows and the rim.
-// Run: node --test tests/planetarium-star.test.mjs
+// Run: npm run build, then node --test tests/planetarium-star.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { balanced, hue, STARS } from '../planetarium/src/world/stars.ts';
-import { brightnessTemp, rampColour, rampData, H_MAX, N } from '../planetarium/src/world/star/planck.ts';
-import { toneY } from '../planetarium/src/world/star/tone.ts';
+import { brightnessTemp, rampColour, rampData, H_MAX, N } from '../shared/star/planck.js';
+import { toneY } from '../shared/star/tone.js';
 import { NR, ROWS, regionsOf } from '../planetarium/src/world/star/rows.ts';
-import { CAP, MM, REACH, chromoColour, heightMm, reachTan } from '../planetarium/src/world/star/rim.ts';
+import { CAP, MM, REACH, chromoColour, heightMm, reachTan } from '../shared/star/rim.js';
 import { starAngle } from '../planetarium/src/world/stars.ts';
 
 const near = (a, b, e) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);

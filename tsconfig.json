@@ -50,6 +50,7 @@
     "shared/film-tsl.js",
     "shared/jet.js",
     "shared/backend.js",
-    "shared/catalog/*.js"
+    "shared/catalog/*.js",
+    "shared/star/*.js"
   ]
 }

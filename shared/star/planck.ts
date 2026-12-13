@@ -1,8 +1,8 @@
 // The Planck ramp: a star's light picks its colour by brightness temperature.
 // A darker patch of the face is a cooler patch, so it is redder.
 // Light h is over the face's mean; h = 1 takes the star's own temperature.
-import { balanced } from '../stars.ts';
-import { toneY } from './tone.ts';
+import { balanced } from './light.js';
+import { toneY } from './tone.js';
 
 type RGB = [number, number, number];
 
