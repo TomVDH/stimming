@@ -749,6 +749,37 @@
     "tier": null,
     "sub": null
   },
+  "bubbleice": {
+    "name": "Bubble ice",
+    "nl": "Bellenijs",
+    "ipa": "ˈbɛlənˌɛis",
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": "concept",
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.86 0.06 215)",
+    "sound": true,
+    "access": {
+      "flash": "none",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true,
+      "checked": "2026-12-13 code"
+    },
+    "tech": {
+      "tier": "webgl2",
+      "webgpu": false
+    },
+    "tier": null,
+    "sub": "Stimmings Lab"
+  },
   "lava": {
     "name": "Lava lamp",
     "nl": "Lavalamp",
