@@ -5,6 +5,7 @@ import { caseMaterials, screenMaterial, setMaterials, type ScreenUniforms, type 
 import { ringGeometry } from '../models/tv/ring.ts';
 import { cordGeometry } from '../models/cord.ts';
 import { TC } from '../shaders/atlas.ts';
+import type { Rim } from '../shaders/grain.ts';
 import { atlasRT } from '../view/atlas.ts';
 import { scene } from '../view/render.ts';
 import { tq, tq2, tv3, eul, Y } from '../view/camera.ts';
@@ -55,6 +56,8 @@ export interface TvSet extends SetInfo {
   interf: number; stat: number; off: number; power: boolean; sync: number; syncOn: boolean; seed: number; tOff: number; drag: Vec3 | null; look: [number, number];
   // Rabbit ears, last velocity, hold squeeze and hover glow.
   earG: Group[]; ea: [number, number, number, number][]; pv: Vec3; pre: number; hov: number;
+  // The case rim light; the hover drives it.
+  rim: Rim['uRim'];
 }
 export const sets: TvSet[] = [];
 export let mats: SetMats;
@@ -67,7 +70,7 @@ export function makeSets() {
   // Each visit opens on a fresh deal of channels.
   const R = rng(20261102);
   deal(SETS).forEach((def, i) => {
-    const info = buildSet(def), { body, bezel } = caseMaterials(i);
+    const info = buildSet(def), { body, bezel, rim } = caseMaterials(i);
     const group = new Group();
     for (const k of Object.keys(info.geo) as (keyof SetInfo['geo'])[]) {
       const g = info.geo[k];
@@ -105,7 +108,7 @@ export function makeSets() {
       o: [0, 0, 0], ov: [0, 0, 0], tilt: [0, 0], tiltV: [0, 0], seatP: [0, 0, 0], seatV: [0, 0, 0], seatA: [0, 0, 0],
       ch: fresh(), next: -1, hand: false, burst: 0, burstLen: 0, roll: 0, rollV: 0, lost: 0, jolt: 0, flash: 0,
       interf: 0, stat: 0, off: 0, power: true, sync: 0, syncOn: false, seed: R(), tOff: R() * 60, drag: null, look: [0, 0],
-      earG, ea: earG.map((): [number, number, number, number] => [0, 0, 0, 0]), pv: [0, 0, 0], pre: 0, hov: 0,
+      earG, ea: earG.map((): [number, number, number, number] => [0, 0, 0, 0]), pv: [0, 0, 0], pre: 0, hov: 0, rim: rim.uRim,
     });
   });
 }

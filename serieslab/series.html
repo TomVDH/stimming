@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en" data-page="Series">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<title>Series · Stimmings</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../shared/stim.css">
+<!-- The page holds hidden from its first frame; the entrance shows it all at once. -->
+<!-- As on the menu: one gate for fonts, icons and the TV, 8 s at most; a quiet mark shows if the wait is long. -->
+<script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { const r = document.documentElement; r.classList.add('sp-hold'); setTimeout(() => r.classList.contains('sp-hold') && r.classList.add('sp-wait'), 300); setTimeout(() => r.classList.remove('sp-hold', 'sp-wait'), 8000); }</script>
+<!-- The data and code start loading with the page, so nothing waits in a chain. -->
+<link rel="preload" as="fetch" href="../toys.json" crossorigin>
+<link rel="preload" as="fetch" href="../series.json" crossorigin>
+<link rel="preload" as="fetch" href="../shared/menu/icons/static/index.json" crossorigin>
+<link rel="preload" as="fetch" href="../shared/stills/index.json" crossorigin>
+<link rel="modulepreload" href="../shared/series/shots.js">
+<link rel="modulepreload" href="../shared/pagechrome.js">
+<link rel="modulepreload" href="../shared/menu/icons/mount.js">
+<link rel="modulepreload" href="../shared/menu/crt.js">
+<!-- The menu's GSAP build; the live icons share it. -->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/MorphSVGPlugin.min.js"></script>
+<style>
+/* A series page: any series from series.json, by ?s=<key>. */
+/* --c is the series colour; series.html sets it from the data. */
+:root { --c: var(--fg); }
+body { overflow-x: clip; }
+/* A short series still fills the window: the foot stands at the bottom. */
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+body > main.sp { flex: 1 0 auto; }
+body > :is(.pc-head, .pc-foot) { width: 100%; align-self: stretch; }
+/* The page holds hidden until its entrance starts. */
+html.sp-hold body { visibility: hidden; }
+/* The wait mark: one soft spot that breathes in the middle of the window. */
+html.sp-hold body::after { content: ""; position: fixed; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--c, var(--fg)); visibility: visible; opacity: 0; transition: opacity 0.4s ease; }
+html.sp-wait body::after { opacity: 0.7; animation: sp-breathe 1.6s ease-in-out infinite; }
+@keyframes sp-breathe { 50% { transform: scale(1.8); opacity: 0.25; } }
+/* A wide screen is one window: the toys scroll in their column, the page does not. */
+@media (min-width: 901px) {
+  html, body { height: 100vh; height: 100svh; overflow: hidden; }
+  body > main.sp { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding-bottom: 0; }
+  .sr-body { flex: 1; min-height: 0; display: flex; }
+  .sr-list { display: flex; flex-direction: column; min-height: 0; padding-bottom: 0; }
+  .sr-scroll { flex: 1; min-height: 0; margin-right: -14px; padding: 0 14px 48px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: oklch(0.42 0.015 275) transparent;
+    -webkit-mask: linear-gradient(transparent, #000 28px, #000 calc(100% - 56px), transparent); mask: linear-gradient(transparent, #000 28px, #000 calc(100% - 56px), transparent); }
+  .sr-scroll > .grp:first-child { margin-top: clamp(28px, 3.4vw, 48px); }
+  body > .pc-foot { margin-top: 12px; }
+}
+.defs { position: absolute; width: 0; height: 0; }
+
+/* A low lamp in the series colour stands behind the head. */
+.lamp { position: absolute; inset: 0 0 auto; z-index: -1; height: min(70vh, 620px); pointer-events: none;
+  background: radial-gradient(60% 70% at 22% 0%, color-mix(in oklch, var(--c) 16%, transparent), transparent 70%); }
+
+/* The footer stands at z 6; the page sits over its cloud. */
+main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 5vw, 64px) 0; display: block; }
+
+/* The head: the annex title block, with the series shot in place of the emblem. */
+.sr-hd { --ib: clamp(84px, 11vw, 136px); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: clamp(14px, 2vw, 26px); }
+.sr-shot { width: var(--ib); aspect-ratio: 1; position: relative; }
+.sr-shot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sr-names { min-width: 0; }
+.sr-names h1 { margin: 0; width: fit-content; max-width: 100%; font: 800 calc(var(--ib) * 0.56)/0.86 var(--slab); letter-spacing: 0; text-transform: uppercase; color: var(--fg); overflow-wrap: anywhere; text-shadow: var(--halo); }
+.sr-nl { margin: calc(var(--ib) * 0.1) 0 0; width: fit-content; font: 700 calc(var(--ib) * 0.17)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; color: var(--c); }
+
+/* The series switch: every series as its hex chip; the held one wears the series colour. */
+/* It stands in the page head, left of the Series box. */
+.sr-switch { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0; margin: 0 0 0 auto; padding: 0; list-style: none; }
+.sr-switch a { position: relative; isolation: isolate; display: grid; place-items: center; width: 40px; height: 44px; color: var(--fg); }
+.sr-switch a svg { position: relative; z-index: 1; width: 26px; height: 26px; display: block; }
+/* The Signal hover: a white box opens from the centre in three frames. */
+.sr-switch a::before { content: ""; position: absolute; inset: 4px; z-index: 0; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
+.sr-switch a[aria-current="page"]::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 3px; background: var(--c); }
+.sr-switch a:focus-visible { outline: none; }
+.sr-switch a:focus-visible::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 3px; background: var(--focus); }
+@media (hover: hover) and (pointer: fine) { .sr-switch a:hover::before { clip-path: inset(0 0); } }
+
+/* The body: a list of the toys at the left, the TV filling the right. */
+:root { --list: clamp(400px, 42vw, 600px); }
+.sr-body { position: relative; }
+/* The list column holds the head, the switch and the toys; the page scrolls it. */
+.sr-list { width: var(--list); min-width: 0; padding-bottom: clamp(40px, 8vh, 96px); }
+.sr-list .sr-hd { --ib: clamp(64px, 6.4vw, 104px); }
+/* The TV: the dial's CRT (shared/menu/crt.js) with no round mask. */
+/* It lies behind the whole page as a soft blob toward the bottom right. */
+/* Two round lobes make the blob; it fades out before the list. */
+/* It sits under the page head (z 6) and the list (z 7). */
+.sr-tv { --fade: radial-gradient(46% 58% at 70% 62%, #000 30%, transparent 100%), radial-gradient(34% 40% at 84% 80%, #000 20%, transparent 100%);
+  position: fixed; inset: 0; z-index: 5; padding: 0 !important; overflow: hidden; pointer-events: none;
+  -webkit-mask: var(--fade); mask: var(--fade); }
+.sr-crt { position: absolute; display: block; pointer-events: none; }
+/* Without WebGL the TV shows the still alone, in the same blob. */
+.sr-tv .tv-still { position: absolute; left: 30%; top: 18%; width: 70%; height: 88%; object-fit: cover; opacity: 0; transition: opacity 0.4s ease; }
+.sr-tv .tv-still.on { opacity: 1; }
+/* The toy's name and motto stand at the bottom right, over the footer. */
+.sr-tv .tv-cap { position: absolute; right: var(--pg, 24px); bottom: clamp(110px, 16vh, 160px); z-index: 1; max-width: 34ch; text-align: right; }
+/* A soft dark pool keeps the words readable on a bright picture. */
+.sr-tv .tv-cap:not(:has(.tv-name:empty))::before { content: ""; position: absolute; inset: -40% -30% -50% -60%; z-index: -1; background: radial-gradient(closest-side, oklch(0.12 0.01 275 / 0.72), transparent); }
+.sr-tv .tv-name { margin: 0; font: 800 clamp(22px, 2.6vw, 38px)/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg); text-shadow: var(--halo); }
+.sr-tv .tv-tag { margin: 10px 0 0; font: 400 14px/1.4 var(--sans); color: oklch(0.86 0.01 275); text-shadow: var(--halo); }
+/* A narrow screen has no TV: a tap opens the toy. */
+@media (max-width: 900px) { .sr-list { width: auto; } .sr-tv { display: none; } }
+/* A phone keeps the switch under the head, where it has room. */
+@media (max-width: 640px) { .sr-switch { justify-content: flex-start; margin: 22px 0 0 -8px; } .row { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } }
+
+/* A group: one rubric, or the whole series when it has none. */
+.grp { margin-top: clamp(48px, 7vw, 96px); }
+.grp + .grp { margin-top: clamp(44px, 6vw, 80px); }
+
+/* A rubric: a ledger line, as in the annex credits. */
+/* The name and a dotted leader in the series colour; the note under them. No counters. */
+.rubric {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; margin: 0 0 clamp(18px, 2.4vw, 28px);
+  font: 800 clamp(17px, 2.4vw, 22px)/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg); white-space: nowrap;
+}
+.rubric .t { display: inline-block; }
+.rubric .lead { flex: 1; min-width: 24px; border-bottom: 2px dotted color-mix(in oklch, var(--c) 70%, transparent); translate: 0 -0.2em; }
+.rubric .note { flex-basis: 100%; white-space: normal; font: 400 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.elsewhere { margin: clamp(18px, 2.4vw, 26px) 0 0; font: 400 13px/1.4 var(--sans); color: var(--muted); }
+
+/* The tiles: the menu series sheet's cards (.sm-card), in a grid in the left column. */
+.row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: clamp(20px, 3vh, 34px) clamp(10px, 1.4vw, 20px); }
+.row > li { min-width: 0; position: relative; }
+.row .toy { display: grid; justify-items: center; gap: 8px; color: oklch(0.95 0.008 275 / 0.86); text-decoration: none; text-align: center; transition: transform 140ms var(--ease, ease); }
+.row .toy:active { transform: scale(0.96); }
+.row .toy:focus-visible { outline: none; }
+.row .toy:focus-visible .name { box-shadow: inset 0 -3px 0 var(--focus); }
+.obj { position: relative; width: 100%; aspect-ratio: 1; display: grid; place-items: center; }
+/* The icon grows on hover with the card's overshoot. */
+.obj .ic { width: 100%; height: 100%; display: grid; place-items: center; transition: scale 0.34s cubic-bezier(0.3, 1.5, 0.5, 1); }
+/* A fallback sits over the hidden svg and takes no room of its own. */
+.obj .ic { position: relative; }
+.obj .ic > :is(.still, .mono) { position: absolute; left: 15%; top: 15%; width: 70%; height: 70%; }
+.obj svg { width: 82%; height: 82%; overflow: visible; }
+.obj .still { width: 70%; height: 70%; object-fit: cover; border-radius: 14px; }
+/* The series data did not load: one quiet line. */
+.sr-fail { margin: 20vh auto; max-width: 40ch; text-align: center; font: 400 15px/1.5 var(--sans); color: var(--muted); }
+/* The last resort: no icon and no still. The toy's first letter on a quiet plate. */
+.obj .mono { width: 70%; height: 70%; display: grid; place-items: center; border-radius: 14px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.14); background: oklch(1 0 0 / 0.04); font: 800 clamp(28px, 3vw, 40px)/1 var(--slab); color: oklch(1 0 0 / 0.5); }
+/* A tile comes in out of grainy blur, as the annex's parts do (.ax-fade), at 30 fps. */
+/* The transitions sit on the entered state, so the hiding is instant. */
+.row li.fade.in { transition: opacity 0.5s steps(15, end), filter 0.6s steps(18, end); transition-delay: var(--d, 0s); }
+.row li.fade:not(.in) { opacity: 0; filter: blur(14px); }
+.row li.fade::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask: radial-gradient(closest-side, #000 35%, transparent); mask: radial-gradient(closest-side, #000 35%, transparent);
+  opacity: 0.55;
+}
+.row li.fade.in::after { opacity: 0; transition: opacity 0.8s steps(24, end); transition-delay: calc(var(--d, 0s) + 0.15s); }
+.name { position: relative; isolation: isolate; max-width: 100%; padding: 4px 8px; font: 700 clamp(11px, 0.9vw, 12px)/1.22 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; overflow-wrap: anywhere; }
+/* The name fills white in three frames, as a card name does. */
+.name::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
+@media (hover: hover) and (pointer: fine) {
+  .row .toy:hover .ic { scale: 1.1; }
+  .row .toy:hover .name { color: var(--bg); }
+  .row .toy:hover .name::before { clip-path: inset(0 0); }
+}
+/* Marks: a Lab toy, and a toy that waits for Tom's call. */
+.mark-t { position: absolute; top: 0; right: 0; height: 18px; display: inline-flex; align-items: center; padding: 0 5px; font: 800 9px/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); box-shadow: inset 0 0 0 1px currentColor; pointer-events: none; }
+.mark-t.call { color: var(--c); }
+
+
+@media (prefers-reduced-motion: reduce) { .obj .ic, .row .toy, .name::before, .sr-switch a::before { transition: none; } }
+</style>
+<body>
+<div class="lamp" aria-hidden="true"></div>
+<main class="sp" id="v"></main>
+<script type="module">
+import { SHOTS, shotIcon } from '../shared/series/shots.js';
+
+// The lists of static icons and stills: the page asks only for files that exist, so no request fails.
+// A missing list means no file of that kind is asked for. They load with the data.
+const list = u => fetch(u).then(r => r.json()).then(a => new Set(a)).catch(() => new Set());
+const lists = Promise.all([list('../shared/menu/icons/static/index.json'), list('../shared/stills/index.json')]);
+// The data fails as one quiet line, never a blank page.
+const [toys, series] = await Promise.all(['../toys.json', '../series.json'].map(u => fetch(u).then(r => r.json()))).catch(() => []);
+if (!toys || !series) {
+  document.getElementById('v').append(Object.assign(document.createElement('p'), { className: 'sr-fail', textContent: 'This series did not load. Reload to try again.' }));
+  document.documentElement.classList.remove('sp-hold', 'sp-wait');
+  // The module stops here, quietly: the line is the whole page.
+  await new Promise(() => {});
+}
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+// One film frame at 30 fps; every cue lands on a frame.
+const F = 1 / 30;
+
+// Science Fields: Tom's name for the science series, 2026-12-13.
+// The Dutch name, the rubrics and the members are drafts for Tom.
+// A toy listed here keeps its own series in toys.json until Tom moves it.
+const OVERRIDES = {
+  science: {
+    name: 'Science Fields', nl: 'Velden',
+    rubrics: [
+      { name: 'Light', note: 'Dispersion, interference, caustics', ids: ['prism', 'pool', 'doubleslit', 'dichroic', 'opal'] },
+      { name: 'Waves', note: 'Standing waves, signals, phase', ids: ['scope', 'chladni', 'pendulum'] },
+      { name: 'Worlds', note: 'Gravity, atmospheres, the turning sky', ids: ['galaxy', 'gasgiant', 'trails'], elsewhere: 'Star Chart, Planetarium and Deep Field stay in Out there.' },
+      { name: 'Matter', note: 'Radiation, hot air, tempered glass', ids: ['chamber', 'schlieren', 'rupert'] },
+      { name: 'Flow', note: 'Flow, drag, vortices, jams', ids: ['windtunnel', 'vortex', 'windmap', 'traffic'] },
+      { name: 'Pattern', note: 'Self-organising patterns and algorithms', ids: ['turing', 'sorting'] },
+    ],
+    // Tom has not ruled on these in the Slate list.
+    call: ['dichroic', 'opal', 'rupert', 'traffic'],
+  },
+};
+
+const keys = Object.keys(series);
+const key = keys.includes(new URLSearchParams(location.search).get('s')) ? new URLSearchParams(location.search).get('s') : 'science';
+const s = { ...series[key], ...OVERRIDES[key] };
+const call = new Set(s.call || []);
+// Slate toys sit in the Lab, so they show under Lab.
+const shown = id => toys[id] && !toys[id].archive;
+const onMain = id => !!toys[id]?.number && !toys[id].slate;
+const byShelf = ids => [...ids.filter(onMain).sort((a, b) => toys[a].number - toys[b].number),
+  ...ids.filter(id => !onMain(id)).sort((a, b) => toys[a].name.localeCompare(toys[b].name))];
+// A series with no rubrics is one group with no divider.
+const groups = (s.rubrics || [{ ids: Object.keys(toys).filter(id => toys[id].series === key) }])
+  .map(r => ({ ...r, ids: byShelf(r.ids.filter(id => toys[id] && (s.rubrics || shown(id)))) }));
+const members = groups.flatMap(g => g.ids);
+
+document.documentElement.style.setProperty('--c', s.color);
+document.title = `${s.name} · Stimmings`;
+// The shared chrome names the page from data-page: Series. It loads while the lists come in.
+const chrome = import('../shared/pagechrome.js');
+const STATIC = '../shared/menu/icons/static/';
+const soon = p => Promise.race([p, new Promise(r => setTimeout(r, 1200, undefined))]);
+// Slow lists count as empty for now: the tiles take their fallbacks and the page still shows.
+// When the lists come, they fill the sets and the late tiles move up the ladder.
+const hasStatic = new Set(), hasStill = new Set();
+const fill = got => { if (got) { got[0].forEach(id => hasStatic.add(id)); got[1].forEach(id => hasStill.add(id)); } return got; };
+const listsLate = !fill(await soon(lists));
+// Each member's static icon comes in with the chrome, so the first paint holds every tile.
+// A slow icon does not hold the page: after 1.2 s the tile paints its fallback and the icon follows.
+const statics = new Map(members.map(id => [id, hasStatic.has(id) ? fetch(`${STATIC}${id}.svg`).then(r => (r.ok ? r.text() : null)).catch(() => null) : Promise.resolve(null)]));
+const [, early] = await Promise.all([chrome, Promise.all(members.map(id => soon(statics.get(id))))]);
+const firstPaint = new Map(members.map((id, i) => [id, early[i]]));
+
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text != null ? { textContent: text } : {});
+const hex = (k, c) => shotIcon(k, series[k].icon || SHOTS[k]?.[0]?.[0], { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c });
+const v = document.getElementById('v');
+const body = el('div', 'sr-body'), shelf = el('div', 'sr-list'), tvBox = el('aside', 'sr-tv');
+tvBox.setAttribute('aria-hidden', 'true');
+const cap = el('div', 'tv-cap'), tvName = el('p', 'tv-name'), tvTag = el('p', 'tv-tag');
+cap.append(tvName, tvTag);
+tvBox.append(cap);
+
+// The head.
+const hd = el('header', 'sr-hd');
+const shot = el('div', 'sr-shot');
+shot.innerHTML = hex(key, s.color);
+const names = el('div', 'sr-names');
+names.append(el('h1', '', s.name), el('p', 'sr-nl', s.nl));
+hd.append(shot, names);
+
+// The switch.
+const sw = el('ul', 'sr-switch');
+sw.setAttribute('aria-label', 'Series');
+for (const k of keys) {
+  const li = el('li');
+  const a = el('a');
+  const o = { ...series[k], ...OVERRIDES[k] };
+  a.href = `?s=${k}`;
+  a.title = o.name;
+  a.setAttribute('aria-label', o.name);
+  if (k === key) a.setAttribute('aria-current', 'page');
+  a.innerHTML = hex(k, o.color);
+  li.append(a);
+  sw.append(li);
+}
+const scroller = el('div', 'sr-scroll');
+shelf.append(hd, scroller);
+// The switch stands in the page head, left of the Series box.
+const pcHead = document.querySelector('.pc-head');
+if (pcHead && !matchMedia('(max-width: 640px)').matches) pcHead.insertBefore(sw, pcHead.lastElementChild); else shelf.append(sw);
+
+// The tile ladder, best first: the live icon, the static icon, the menu still, the first letter.
+const parser = new DOMParser();
+// Paints a static icon file into a tile's svg. False when there is none.
+function paintStatic(svg, text) {
+  if (!text) return false;
+  const src = parser.parseFromString(text, 'image/svg+xml').documentElement;
+  if (src.nodeName !== 'svg') return false;
+  svg.setAttribute('viewBox', src.getAttribute('viewBox') || '0 0 128 128');
+  svg.replaceChildren(...[...src.childNodes].map(n => document.importNode(n, true)));
+  svg.style.visibility = '';
+  boxOf(svg).querySelector('.still, .mono')?.remove();
+  return true;
+}
+const boxOf = svg => svg.closest('.ic');
+// The still sits over the hidden svg; a missing still gives way to the first letter.
+function fallBack(box, id) {
+  if (box.querySelector('.still, .mono')) return;
+  box.querySelector('svg').style.visibility = 'hidden';
+  const mono = () => el('span', 'mono', toys[id].name.trim()[0] || '?');
+  if (!hasStill.has(id)) return box.append(mono());
+  const img = Object.assign(el('img', 'still'), { src: `../shared/stills/${id}.webp`, alt: '', decoding: 'async' });
+  img.onerror = () => img.replaceWith(mono());
+  box.append(img);
+}
+
+// The groups.
+const tile = id => {
+  const t = toys[id];
+  const li = el('li');
+  li.dataset.id = id;
+  const a = el('a', 'toy');
+  a.href = `../${id}/`;
+  const obj = el('span', 'obj');
+  const ic = el('span', 'ic');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  // The icon box holds its square even while the svg is empty.
+  svg.setAttribute('viewBox', '0 0 128 128');
+  ic.append(svg);
+  obj.append(ic);
+  // No tile paints blank: the static icon, or else the still, from the first frame.
+  if (!paintStatic(svg, firstPaint.get(id))) fallBack(ic, id);
+  a.append(obj, el('span', 'name', t.name));
+  li.append(a);
+  if (!onMain(id)) li.append(el('span', 'mark-t', 'Lab'));
+  else if (call.has(id)) li.append(el('span', 'mark-t call', 'Your call'));
+  return li;
+};
+for (const g of groups) {
+  const sec = el('section', 'grp');
+  if (g.name) {
+    const h = el('h2', 'rubric');
+    h.append(el('span', 't', g.name), el('span', 'lead'), el('span', 'note', g.note));
+    sec.append(h);
+  } else sec.setAttribute('aria-label', s.name);
+  const row = el('ul', 'row');
+  g.ids.forEach(id => row.append(tile(id)));
+  sec.append(row);
+  if (g.elsewhere) sec.append(el('p', 'elsewhere', g.elsewhere));
+  scroller.append(sec);
+}
+body.append(shelf);
+v.append(body);
+document.body.append(tvBox);
+
+// Late lists: each tile on its letter tries its static icon, then its still.
+if (listsLate) lists.then(fill).then(() => v.querySelectorAll('.row li').forEach(async li => {
+  const id = li.dataset.id, svg = li.querySelector('.obj svg');
+  if (!svg || live.has(id) || !li.querySelector('.mono')) return;
+  if (hasStatic.has(id) && paintStatic(svg, await fetch(`${STATIC}${id}.svg`).then(r => (r.ok ? r.text() : null)).catch(() => null))) return;
+  if (hasStill.has(id)) { li.querySelector('.mono').remove(); fallBack(boxOf(svg), id); }
+}));
+// A tile whose static icon came late paints it when it comes, or stays on its fallback.
+for (const id of members) if (!firstPaint.get(id)) statics.get(id).then(text => { const svg = v.querySelector(`li[data-id="${id}"] .obj svg`); if (svg && !live.has(id)) paintStatic(svg, text); });
+
+// The live icon replaces the static one through the shared mountIcon().
+// As on the menu, every icon draws before the page shows; the static icon is the fallback, not a first act.
+// A live icon that fails leaves the static icon, or the fallback, in place.
+const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 120));
+let kit = null;
+const kitReady = () => kit ??= Promise.all([import('../shared/menu/icons/mount.js'), fetch('../shared/menu/icons/all.js').then(r => r.text())])
+  .then(([{ mountIcon }, text]) => ({ mountIcon, has: new Set([...text.matchAll(/from '\.\/([\w-]+)\.js'/g)].map(m => m[1])) }));
+const live = new Map();
+const mountLive = id => {
+  if (!live.has(id)) live.set(id, (async () => {
+    const { mountIcon, has } = await kitReady();
+    if (!has.has(id)) return null;
+    const svg = v.querySelector(`li[data-id="${id}"] .obj svg`);
+    const box = boxOf(svg);
+    const before = [svg.getAttribute('viewBox'), [...svg.childNodes]];
+    // The svg must show while the icon fits itself to its box.
+    svg.style.visibility = '';
+    try {
+      const icon = await mountIcon(svg, id);
+      box.querySelector('.still, .mono')?.remove();
+      return icon;
+    } catch {
+      // The tile goes back to what it showed.
+      if (before[0]) svg.setAttribute('viewBox', before[0]);
+      svg.replaceChildren(...before[1]);
+      if (box.querySelector('.still, .mono')) svg.style.visibility = 'hidden';
+      return null;
+    }
+  })().catch(() => null));
+  return live.get(id);
+};
+if (!RM.matches) v.querySelectorAll('.row .toy').forEach(a => {
+  const id = a.closest('li').dataset.id;
+  let icon = null, inHand = false;
+  const take = p => { inHand = true; window.gsap?.ticker.wake(); mountLive(id).then(i => { icon = i; if (inHand) i?.enter(p); }); };
+  a.addEventListener('pointerenter', e => take(null));
+  a.addEventListener('pointermove', e => icon?.move(icon.local(e)));
+  a.addEventListener('pointerleave', () => { inHand = false; icon?.leave(); });
+  a.addEventListener('focusin', () => take(null));
+  a.addEventListener('focusout', () => { inHand = false; icon?.leave(); });
+});
+const iconsLive = Promise.allSettled(members.map(mountLive));
+// The words wait for their fonts, as on the menu.
+const fontsIn = document.fonts?.ready ?? Promise.resolve();
+
+// The TV shows the toy under the pointer or the focus: its still, then its loop.
+// With no toy in hand it shows standby grain, then sleeps.
+// The TV builds behind the gate with the icons, so it is warm when the page shows.
+const wide = matchMedia('(min-width: 901px)');
+const [{ makeCRT, frameClock }, loops] = await Promise.all([
+  import('../shared/menu/crt.js'),
+  fetch('../shared/loops/index.json').then(r => r.json()).then(a => new Set(a)).catch(() => new Set()),
+]).catch(() => [{}, new Set()]);
+const crt = wide.matches && makeCRT ? await makeCRT(tvBox, frameClock(30), { className: 'sr-crt', notch: false, shape: 'soft' }).catch(() => null) : null;
+// The stills of the first tiles load in idle time, so the first hover shows at once.
+if (crt) members.filter(id => hasStill.has(id)).slice(0, 12).forEach((id, i) => setTimeout(() => idle(() => crt.preloadStill(`../shared/stills/${id}.webp`)), i * 80));
+// Without WebGL the TV shows the still alone, with the same caption.
+const flat = !crt && wide.matches ? tvBox.appendChild(Object.assign(el('img', 'tv-still'), { alt: '', decoding: 'async' })) : null;
+if (flat) {
+  flat.onerror = () => flat.classList.remove('on');
+  flat.onload = () => flat.classList.add('on');
+  let leave = 0;
+  shelf.querySelectorAll('.row li').forEach(li => {
+    const a = li.querySelector('.toy'), id = li.dataset.id;
+    const hold = () => {
+      clearTimeout(leave);
+      const src = `../shared/stills/${id}.webp`;
+      if (!hasStill.has(id)) { flat.classList.remove('on'); flat.removeAttribute('src'); }
+      else if (flat.getAttribute('src') === src && flat.complete && flat.naturalWidth) flat.classList.add('on');
+      else flat.src = src;
+      tvName.textContent = toys[id].name;
+      tvTag.textContent = toys[id].tag || '';
+    };
+    const drop = () => { clearTimeout(leave); leave = setTimeout(() => { flat.classList.remove('on'); tvName.textContent = tvTag.textContent = ''; }, 600); };
+    a.addEventListener('pointerenter', hold);
+    a.addEventListener('focusin', hold);
+    a.addEventListener('pointerleave', drop);
+    a.addEventListener('focusout', drop);
+  });
+}
+if (crt) {
+  // The picture centres toward the bottom right and reaches its edges.
+  const fit = () => {
+    const w = tvBox.clientWidth, h = tvBox.clientHeight, cx = w * 0.7, cy = h * 0.62;
+    crt.setSpot(cx, cy, Math.max(w - cx, h - cy, 0.45 * Math.max(w, h)) / 0.86);
+  };
+  new ResizeObserver(fit).observe(tvBox);
+  fit();
+  crt.setStandby(true, true);
+  let held = '', leave = 0, nap = 0;
+  // The grain sleeps after 15 s with no toy in hand, as on the dial.
+  const rest = () => { clearTimeout(nap); nap = setTimeout(() => crt.setSleeping(true), 15000); };
+  const hold = id => {
+    clearTimeout(leave);
+    clearTimeout(nap);
+    crt.setSleeping(false);
+    if (id === held) return;
+    held = id;
+    // A toy with no still shows standby grain under its caption.
+    if (hasStill.has(id)) crt.show(`../shared/stills/${id}.webp`, loops.has(id) ? `../shared/loops/${id}.mp4` : null);
+    else crt.setStandby(true);
+    tvName.textContent = toys[id].name;
+    tvTag.textContent = toys[id].tag || '';
+    // The words rise softly out of blur, the name first.
+    if (window.gsap && !RM.matches) window.gsap.fromTo([tvName, tvTag], { opacity: 0, y: 14, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.6, ease: 'power3.out', stagger: 0.08, overwrite: true });
+  };
+  const drop = () => {
+    clearTimeout(leave);
+    leave = setTimeout(() => { held = ''; crt.setStandby(true); tvName.textContent = tvTag.textContent = ''; rest(); }, 600);
+  };
+  shelf.querySelectorAll('.row li').forEach(li => {
+    const a = li.querySelector('.toy');
+    a.addEventListener('pointerenter', () => hold(li.dataset.id));
+    a.addEventListener('focusin', () => hold(li.dataset.id));
+    a.addEventListener('pointerleave', drop);
+    a.addEventListener('focusout', drop);
+  });
+  rest();
+}
+
+
+// The gate: fonts, live icons and the TV are in, or 3 s pass; then the page enters once.
+// The entrance hides each part in the same task that shows the page, so nothing shows twice.
+await Promise.race([Promise.all([fontsIn, iconsLive]), new Promise(r => setTimeout(r, 3000))]);
+playIn();
+
+// The entrance: the annex landing for the head, its grainy blur for each group.
+// Without GSAP or with reduced motion, the page shows as built.
+function playIn() {
+  const gsap = window.gsap;
+  if (!gsap || RM.matches) { document.documentElement.classList.remove('sp-hold', 'sp-wait'); return null; }
+  // One beat, as the menu lands: the chrome, the head, the switch and the TV rise out of a soft blur together.
+  const parts = [...document.querySelectorAll('.pc-head, .pc-foot'), hd, tvBox];
+  gsap.fromTo(parts, { opacity: 0, filter: 'blur(10px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.7, ease: 'power2.out', clearProps: 'filter' });
+  // The groups in view come in on the same beat; a group below comes in when it scrolls into view.
+  const io = new IntersectionObserver(es => {
+    for (const e of es) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target);
+      groupIn(e.target);
+    }
+  }, { root: matchMedia('(min-width: 901px)').matches ? scroller : null, rootMargin: '0px 0px -10% 0px' });
+  const secs = [...v.querySelectorAll('.grp')];
+  secs.forEach(sec => {
+    gsap.set(sec.querySelectorAll('.rubric, .elsewhere'), { opacity: 0 });
+    sec.querySelectorAll('.row li').forEach(li => li.classList.add('fade'));
+    io.observe(sec);
+  });
+  // Every start state is set: the page may show now.
+  document.documentElement.classList.remove('sp-hold', 'sp-wait');
+}
+
+// A group: its rubric fades in, and its tiles come out of grainy blur one frame apart.
+// CSS delays stagger the tiles, so a busy GSAP ticker cannot hold them back.
+function groupIn(sec) {
+  window.gsap.ticker.wake();
+  window.gsap.to(sec.querySelectorAll('.rubric, .elsewhere'), { opacity: 1, duration: 0.7, ease: 'power2.out' });
+  sec.querySelectorAll('.row li').forEach((li, i) => { li.style.setProperty('--d', `${(Math.min(i, 8) * F).toFixed(3)}s`); li.classList.add('in'); });
+}
+</script>
+</body>
+</html>

@@ -15,6 +15,8 @@ const day = (/** @type {string} */ d) => new Date(`${d}T12:00:00`).toLocaleDateS
 
 const STYLE = `
 .ic-row { display: grid; gap: 12px; margin-bottom: 24px; }
+.ic-arch .w { display: inline-flex; align-items: center; height: var(--h-compact); padding: 0 11px; margin-right: -11px; font: 800 var(--fs-fact)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; color: var(--fg); text-decoration: none; }
+.ic-arch .w:hover { text-decoration: underline; text-underline-offset: 4px; }
 .ic-arch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
 .ic-older { border-top: 1px solid var(--line); }
 .ic-older > summary { padding: 16px 0; cursor: pointer; }
@@ -457,7 +459,7 @@ export default {
     item = it;
     const id = it.id, pick = D.picks[id]?.pick || '';
     host.classList.add('ic-host');
-    host.innerHTML = `<div class="bar" style="margin-bottom:14px"><button class="w" type="button" data-showcut aria-pressed="${showCut}">Show cut</button><span class="sl">/</span><a class="w" href="${IC}sheet.html" target="_blank" rel="noopener">Full sheet ↗</a></div>`
+    host.innerHTML = `<div class="bar" style="margin-bottom:14px"><button class="w" type="button" data-showcut aria-pressed="${showCut}">Show cut</button></div>`
       + `<div class="ic-row ic-now"><p class="hd">Now</p><div class="ic-cards">`
       + (it.group === 'unlisted' ? '' : `<div class="ic-cell" data-key="${id}-current"><span class="box" id="ic-cur"></span><span class="lab"><b>Current</b> · menu</span><div class="acts" data-key="${id}-current" data-name="Current"></div>${pick === 'Current' ? '<span class="pick">Pick</span>' : ''}</div>`)
       + logoHTML(it)

@@ -12,7 +12,7 @@
 // Playwright comes from the npx cache; package.json stays untouched.
 // The poke verbs and the page helpers live in tools/capture.mjs.
 // tools/stills.mjs shares them.
-// ffmpeg must be on PATH (brew install ffmpeg).
+// ffmpeg and ffprobe must be on PATH (brew install ffmpeg; winget install Gyan.FFmpeg).
 // The end of each clip cross-fades into its start, so the loop has no seam.
 // The framing of each toy is its SETUP entry in tools/capture.mjs.
 // Look at each new loop before a commit: LOOPS_STRIP=1 writes a frame strip.
@@ -32,7 +32,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { GPU, POKES, ROOT, SETTLE, SETUP, base, context as openContext, hideCss, open, playwright, poke, shelf, sleep, square } from './capture.mjs';
+import { LAUNCH, POKES, ROOT, SETTLE, SETUP, base, context as openContext, hideCss, open, playwright, poke, shelf, sleep, square } from './capture.mjs';
 
 const OUT = process.env.LOOPS_OUT || join(ROOT, 'shared', 'loops');
 const TMP = process.env.LOOPS_TMP || join(tmpdir(), 'stimming-loops');
@@ -210,7 +210,7 @@ async function record(browser, id) {
   const page = await context.newPage();
   const notes = [];
   page.on('pageerror', e => notes.push(`error: ${e.message.split('\n')[0]}`));
-  let start = 0, clip = null, failure = null, size = '';
+  let start = 0, from = 0, clip = null, failure = null, size = '';
   const pre = [...(SETUP[id]?.first ?? []), ...(recipe.pre ?? POKES[id] ?? [])];
   const len = recipe.len ?? LEN;
   try {
@@ -225,7 +225,8 @@ async function record(browser, id) {
     clip = square(await stage.boundingBox(), id);
     // The shell fades out before the clip starts.
     const lead = 400;
-    const from = Date.now() + lead, until = from + (len + FADE + MARGIN) * 1000;
+    from = Date.now() + lead;
+    const until = from + (len + FADE + MARGIN) * 1000;
     start = (from - began) / 1000;
     await sleep(lead);
     if (recipe.live) while (Date.now() < until) await poke(page, box, recipe.live, until);
@@ -234,11 +235,15 @@ async function record(browser, id) {
   } catch (e) {
     failure = String(e.message).split('\n')[0];
   }
+  const ended = Date.now();
   // The video file is complete only after the context closes.
   await context.close();
   try {
     if (failure) throw new Error(failure);
     const raw = join(dir, readdirSync(dir).find(f => f.endsWith('.webm')));
+    // A slow load makes the video lag the clock, so the clip counts back from the video's end.
+    const dur = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', raw], { encoding: 'utf8' }));
+    if (dur > 0) start = Math.max(0, Math.min(start, dur - (ended - from) / 1000));
     const mp4 = join(OUT, `${id}.mp4`);
     const { crf, fps } = encode(raw, mp4, start, clip, len);
     if (process.env.LOOPS_STRIP) strip(mp4, join(TMP, `${id}.png`), len);
@@ -267,7 +272,7 @@ const { chromium } = await playwright('loops.mjs');
 const queue = [...ids], failed = [];
 // Each worker owns a browser, so its page is always in front.
 await Promise.all(Array.from({ length: Math.min(JOBS, queue.length) }, async () => {
-  const browser = await chromium.launch({ headless: true, args: GPU });
+  const browser = await chromium.launch(LAUNCH);
   for (let id; (id = queue.shift());) if (!(await record(browser, id))) failed.push(id);
   await browser.close();
 }));

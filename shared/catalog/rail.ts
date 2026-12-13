@@ -22,6 +22,10 @@ export interface RailOptions {
   text: (z: number) => string;
   cover: () => { top: number; bottom: number };
   onPick: (z: number) => void;
+  // The far end of a deep stretch past max; none when unset.
+  deep?: number;
+  // Zooms to mark on the deep stretch.
+  ticks?: () => number[];
 }
 
 export function makeRail(o: RailOptions) {
@@ -31,8 +35,10 @@ export function makeRail(o: RailOptions) {
   document.head.append(link);
 
   // The pip sits at the middle: each half holds its own stretch of the zoom.
-  const at = (z: number) => z <= o.mid ? 0.5 * z / o.mid : 0.5 + 0.5 * (z - o.mid) / (o.max - o.mid);
-  const zAt = (p: number) => p <= 0.5 ? 2 * p * o.mid : o.mid + (2 * p - 1) * (o.max - o.mid);
+  // The deep stretch hangs past the right end, DEEP_W of the rail wide.
+  const DEEP_W = 0.45, deep = o.deep ?? o.max;
+  const at = (z: number) => z <= o.mid ? 0.5 * z / o.mid : z <= o.max ? 0.5 + 0.5 * (z - o.mid) / (o.max - o.mid) : 1 + DEEP_W * (z - o.max) / (deep - o.max);
+  const zAt = (p: number) => p <= 0.5 ? 2 * p * o.mid : p <= 1 ? o.mid + (2 * p - 1) * (o.max - o.mid) : o.max + (p - 1) / DEEP_W * (deep - o.max);
 
   const el = h('div', 'cat-rail');
   el.hidden = true;
@@ -47,10 +53,26 @@ export function makeRail(o: RailOptions) {
     n.style.left = `${at(z) * 100}%`;
     el.append(n);
   }
+  // The deep: a dotted stretch that shows only while the view is past max.
+  const deepEl = o.deep === undefined ? null : h('i', 'cat-rail-deep');
+  if (deepEl) { deepEl.style.width = `${DEEP_W * 100}%`; el.append(deepEl); }
+  let tickKey = '';
+  const ticks = () => {
+    if (!deepEl) return;
+    const zs = o.ticks?.() ?? [], key = zs.join();
+    if (key === tickKey) return;
+    tickKey = key;
+    deepEl.replaceChildren(...zs.map(z => {
+      const t = h('i', 'cat-rail-tick');
+      t.style.left = `${(at(z) - 1) / DEEP_W * 100}%`;
+      return t;
+    }));
+  };
   el.append(mark);
   el.addEventListener('click', e => {
     const r = el.getBoundingClientRect();
-    o.onPick(zAt(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))));
+    const top = el.classList.contains('is-deep') ? 1 + DEEP_W : 1;
+    o.onPick(zAt(Math.min(top, Math.max(0, (e.clientX - r.left) / r.width))));
   });
   o.frame.append(el);
 
@@ -72,6 +94,9 @@ export function makeRail(o: RailOptions) {
     // The mark stands at z; screen readers hear where the zoom is going.
     show(z: number, to: number) {
       el.style.setProperty('--foot', `${o.cover().bottom}px`);
+      // Past max, or headed there, the deep stretch shows.
+      if (deepEl) el.classList.toggle('is-deep', z > o.max + 1e-3 || to > o.max + 1e-3);
+      ticks();
       mark.style.left = `${at(z) * 100}%`;
       el.setAttribute('aria-valuenow', to.toFixed(2));
       el.setAttribute('aria-valuetext', o.text(to));

@@ -34,6 +34,8 @@ export function upload() {
     u.uJolt.value = s.jolt * 0.6;
     // A hovered set brightens a little.
     u.uBright.value = 1.9 + 0.3 * s.hov;
+    // A hovered case catches a very faint rim light.
+    s.rim.value = 0.35 * s.hov;
     // Scanlines stay about three device pixels apart.
     u.uLines.value = clamp((Math.abs(tl.y - bl.y) * 0.5 * dbH) / 3, 22, 90);
     // Each lit screen throws its channel's colour onto the wood.

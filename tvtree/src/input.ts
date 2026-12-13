@@ -12,7 +12,7 @@ import { changeChannel, powerSet } from './screens/channels.ts';
 import { startWatch } from './screens/watch.ts';
 import { passPicture } from './screens/pass.ts';
 import { lantern, toggleLantern } from './play/lantern.ts';
-import { baseCam, camera, hitV, inv, ndc, ndcOf, plane, ray, view, zoom, zoomTo } from './view/camera.ts';
+import { baseCam, camera, hitV, inv, ndc, ndcOf, plane, ray, view, zoom, zoomOnto, zoomTo } from './view/camera.ts';
 import { raf, wake } from './loop.ts';
 import { party } from './screens/party.ts';
 
@@ -33,6 +33,8 @@ let holdT = 0, shakeDir = 1;
 // A drag starts after 8 px.
 // A hold takes 450 ms, past the standard 260 ms (Tom, 2026-12-06).
 export const DRAG_PX = 8, HOLD_MS = 450;
+// A drag moves the tree less than the hand, so it feels heavy.
+const DRAG_GAIN = 0.55;
 export let pointerIn = false, pointerAt = -1e9, hover: TvSet | null = null;
 let taps: number[] = [];
 export const pointer = { x: 0, y: 0 };
@@ -159,7 +161,8 @@ panel.addEventListener('pointermove', e => {
     if (p) s.drag = [p.x + held.ox, p.y + held.oy, s.c[2]];
   } else {
     const p = planeHit(e, 0);
-    if (p) sway.tgt = [clamp(held.s0[0] + (p.x - held.gx) / held.gk, -0.42, 0.42), clamp(held.s0[1] - ((p.y - held.gy) * 0.6) / held.gk, -0.3, 0.3)];
+    // The tree follows at 55 percent of the hand, within a smaller range.
+    if (p) sway.tgt = [clamp(held.s0[0] + ((p.x - held.gx) * DRAG_GAIN) / held.gk, -0.3, 0.3), clamp(held.s0[1] - ((p.y - held.gy) * 0.6 * DRAG_GAIN) / held.gk, -0.22, 0.22)];
   }
   wake();
 });
@@ -278,8 +281,14 @@ panel.addEventListener('blur', () => { kbd = false; showRing(); wake(); });
 // At a zoom limit the wheel scrolls the page as usual.
 panel.addEventListener('wheel', e => {
   if (!state.ready) return;
+  const goal = zoom.goal * Math.exp(-e.deltaY * 0.0016), s = e.deltaY < 0 ? pick(e, null, NEAR) : null;
+  // A wheel in over a set leans onto that set.
+  if (s) {
+    if (zoomOnto(goal, s.c[0], s.c[1] - baseCam.cy)) e.preventDefault();
+    return;
+  }
   const p = planeHit(e, 0);
-  if (p && zoomTo(zoom.goal * Math.exp(-e.deltaY * 0.0016), p.x, p.y - baseCam.cy)) e.preventDefault();
+  if (p && zoomTo(goal, p.x, p.y - baseCam.cy)) e.preventDefault();
 }, { passive: false });
 const touches = new Map<number, [number, number]>();
 let pinch: { d: number; k: number } | null = null;

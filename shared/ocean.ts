@@ -182,7 +182,8 @@ void main() {
     J = (1.0 + uChopK * g.z) * (1.0 + uChopK * g.w);
   }
   float fresh = clamp((uFold - J) / uFoldW, 0.0, 1.0);
-  o = vec4(max(texture(uPrev, uv).r * uKeep, fresh), 0.0, 0.0, 1.0);
+  // R: the foam memory. G: this frame's new foam, where a crest breaks now.
+  o = vec4(max(texture(uPrev, uv).r * uKeep, fresh), fresh, 0.0, 1.0);
 }`;
 
 /** The running ocean: its cascade data, output textures and frame step. */
@@ -195,7 +196,7 @@ export interface Ocean {
   out(i: number): any;
   /** The slope map after run(); only with derivs. R, G slope; B, A stretch. */
   deriv(i: number): any;
-  /** The foam memory texture after run(). */
+  /** The foam memory texture after run(): R the memory, G this frame's new foam. */
   foam(): any;
   /** One frame: time in seconds, dt in seconds, chop the sideways shift gain. */
   run(time: number, dt: number, chop: number, life: number, fold?: number, width?: number): void;

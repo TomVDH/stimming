@@ -3,7 +3,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { delimiter, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -11,7 +11,13 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const VIEW = { width: 1100, height: 1100 };
 // The menu's round tube shows this share of the picture's width.
 export const CIRCLE = 0.8;
-export const GPU = ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal', '--enable-unsafe-webgpu'];
+// Each platform takes its own ANGLE backend: Metal on a Mac, Direct3D 11 on Windows.
+const ANGLE = process.platform === 'darwin' ? 'metal' : process.platform === 'win32' ? 'd3d11' : 'gl';
+export const GPU = ['--enable-gpu', '--ignore-gpu-blocklist', `--use-angle=${ANGLE}`, '--enable-unsafe-webgpu'];
+// CAPTURE_CHANNEL picks an installed browser, such as msedge.
+// On Windows, Playwright's Chromium lacks dxil.dll, so WebGPU fails; Edge has it.
+const CHANNEL = process.env.CAPTURE_CHANNEL ?? (process.platform === 'win32' ? 'msedge' : '');
+export const LAUNCH = { headless: true, args: GPU, ...(CHANNEL ? { channel: CHANNEL } : {}) };
 // The scene settles this long after the intro leaves.
 export const SETTLE = 3000;
 // A page gets this many loads before the capture counts as weak.
@@ -37,7 +43,7 @@ export function shelf() {
 export async function playwright(script) {
   try { return await import('playwright'); } catch { /* not installed here */ }
   const require = createRequire(import.meta.url);
-  for (const dir of (process.env.PATH || '').split(':')) {
+  for (const dir of (process.env.PATH || '').split(delimiter)) {
     if (!dir.endsWith(join('node_modules', '.bin'))) continue;
     try { return require(join(dir, '..', 'playwright')); } catch { /* next entry */ }
   }
@@ -166,8 +172,8 @@ export const SETUP = {
   // The opening glides in from far out for 6.5 s; the card, rail and clock stay off the still.
   // The ring road is the subject; the strip under it stays out of the circle.
   traffic: { crop: 0.62, at: [0.5, 0.29] },
-  starchart: { store: { 'stimming.starchart.star': 'sun' }, first: [['wait', 7000]], css: '.sl-card, .sl-rail, .sl-clock, .sg-emblem { display: none !important; }' },
-  planetarium: { first: [['wait', 7000]], css: '.cat-card, .cat-rail, .cat-clock, .sg-emblem { display: none !important; }' },
+  starchart: { store: { 'stimming.starchart.star': 'sun' }, first: [['wait', 7000]], css: '.sl-card, .sl-rail, .sl-clock, .cat-card, .cat-rail, .cat-clock, .sg-emblem { display: none !important; }' },
+  planetarium: { first: [['wait', 15000]], css: '.cat-card, .cat-rail, .cat-clock, .sg-emblem { display: none !important; }' },
   deepfield: { first: [['wait', 7000]], css: '.cat-card, .cat-rail, .cat-clock, .sg-emblem { display: none !important; }' },
 };
 

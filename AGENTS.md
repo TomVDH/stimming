@@ -52,7 +52,7 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | `shared/` | Shell (`stim.js`, `stim.css`), intro, WebGL2 kit, shared effects, menu code, fonts, stills, loops |
 | `shared/daytime.js` | Time of day: hour presets, sun and moon, key light, lamps, an eased clock. Plan: `docs/plans/daytime.md` |
 | `shared/catalog/` | The catalog kit for the space band: card, article, size and constellation charts, zoom rail, turn clock. Star Chart is the reference for the card and article; Planetarium for the rail and clock. |
-| `icons/` | Icon workbench and the icon sheet |
+| `icons/` | Icon rounds, picks and the icon archive; the sheet page is retired to the desk's Icon tab |
 | `fxlab/`, `glasslab/`, `serieslab/`, `citylab/` | Workbenches (`noindex`) |
 | `introlab/` | Retired (Tom, 2026-12-08); it redirects to the desk's Intro tab |
 | `menulab/` | Archived (Tom, 2026-12-08); it redirects to the desk |
@@ -74,6 +74,7 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 | Commit and push | `tools/commit.sh -m "<Area>: what (bean-id)" [--hunks <patch>] -- <paths>` |
 | Collate the toy inventory | `node tools/inventory.mjs` (writes `docs/inventory.json`) |
 | Share cards (og:image) | `npx -y -p playwright@1.63.0 node tools/sharecards.mjs [id ...]` with the dev server up (writes `shared/cards/<id>.jpg`). Tom runs it: agents never launch Playwright. |
+| Static menu icons | `npx -y -p playwright@1.63.0 node tools/iconstatic.mjs` with the dev server up (writes `shared/menu/icons/static/<id>.svg` and `index.json`). Run it again after an icon module changes. |
 | Share tags on toy pages | `node tools/ogtags.mjs [id ...]` after the cards (writes the og:* and twitter:card block after each toy's `<title>`) |
 | Work items | `beans prime` |
 | Delegate a plain task | `tools/delegate.sh <kimi\|gemini> <read\|write> <brief.md>` |

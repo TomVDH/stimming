@@ -192,7 +192,18 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 .inv #verdict button { height: 56px; padding: 0 22px; font-size: 15px; }
 .inv .tierGrp { display: flex; align-items: center; gap: 14px; }
 .inv .reviewFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; }
-.inv .reviewFoot .primary { height: 52px; padding: 0 26px; font-size: 15px; }
+/* The one main action: filled, like the held tab. */
+.inv .reviewFoot .clock { margin-left: auto; font: 700 var(--fs-fact)/1.3 var(--slab); letter-spacing: 0.04em; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Past the budget the clock turns warm; no sound, no pop-up. */
+.inv .reviewFoot .clock.over { color: var(--warn); }
+/* Past the budget the main button breathes, unless motion is reduced. */
+@keyframes fbUrge { 50% { box-shadow: 0 0 0 6px color-mix(in oklch, var(--warn) 45%, transparent); } }
+.inv .reviewFoot .primary.urge { animation: fbUrge 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .inv .reviewFoot .primary.urge { animation: none; outline: 2px solid var(--warn); outline-offset: 3px; } }
+.inv .reviewFoot .primary { height: 52px; padding: 0 26px; font-size: 15px; background: var(--fg); color: var(--bg); }
+.inv .reviewFoot .primary::before { display: none; }
+.inv .reviewFoot .primary:hover { background: color-mix(in oklch, var(--fg) 82%, var(--bg)); }
+.inv .reviewFoot .primary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .inv .moreChecks { border-top: 1px solid var(--line); }
 .inv .moreChecks > .triageBar { border-top: 0; padding: 4px 0 20px; }
 /* More views: a small menu in the header. */
@@ -201,7 +212,7 @@ html.inv-light .find { background: oklch(0.88 0.007 275); }
 /* The stage leaves room for the verdict on one screen. */
 .inv:not(.splitLayout) .reviewDock:not(.pinned) .stageWell[data-ratio="desktop"] { max-height: 52vh; width: min(100%, 52vh * 16 / 9); margin-inline: auto; }
 .inv .fbMenu > summary::-webkit-details-marker { display: none; }
-.inv .fbMenuBody { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; display: grid; gap: 2px; min-width: 190px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); box-shadow: 0 12px 32px oklch(0 0 0 / 0.4); }
+.inv .fbMenuBody { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; display: grid; gap: 2px; min-width: 190px; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-pop); background: var(--bg); box-shadow: 0 12px 32px oklch(0 0 0 / 0.4); }
 .inv .fbMenuBody .grp { display: flex; }
 .inv .seg { display: flex; flex-wrap: wrap; gap: 0; }
 .inv .secTools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
@@ -553,13 +564,14 @@ const MARKUP = `<div class="inv" id="inv">
       </label>
       <div class="reviewFoot">
         <span class="count" id="sitting"></span>
+        <span class="clock" id="clock" aria-live="off"></span>
         <button type="button" class="primary" id="saveNext">Save &amp; next toy →</button>
       </div>
     </section>
 
     <!-- The rest of the review folds away until it is needed. -->
     <details id="moreChecks" class="workspace moreChecks" data-key="more">
-      <summary><span class="label">More checks</span><span class="sum">triage · copy · bar · areas · access · annex · catalog · modules · stack</span></summary>
+      <summary><span class="label">More checks</span><span class="sum" id="moreSum"></span></summary>
       <div class="triageBar">
         <div class="grp"><span class="label">Priority</span><div class="seg" id="priority"></div></div>
         <div class="grp"><span class="label">Effort</span><div class="seg" id="effort"></div></div>
@@ -671,6 +683,52 @@ const load = (/** @type {string} */ url, /** @type {'json'|'text'} */ as) =>
   fetch(url, { cache: 'no-store' }).then(r => (r.ok ? r[as]() : null)).catch(() => null);
 
 let toys = /** @type {any} */ ({});
+// A time budget per toy: 3 minutes, more for big, 3D or early toys.
+const CLOCK = 'stimming.desk.clock';
+let clockTimer = 0;
+function budgetOf(/** @type {any} */ t) {
+  const why = [];
+  let m = 3;
+  if (t.tier === 'S') { m += 2; why.push('S tier'); }
+  if (t.tech?.tier === 'three') { m += 1; why.push('3D'); }
+  if ((t.number ?? 999) <= 30 || ['alpha', 'concept'].includes(t.stage)) { m += 2; why.push('early'); }
+  return { min: Math.min(7, m), why };
+}
+// Past the budget the page title says so, for a glance at the tab strip.
+const TITLE = document.title;
+const setTitle = (/** @type {boolean} */ over) => { document.title = over ? `⏰ Move on · ${TITLE}` : TITLE; };
+// The clock starts on a toy's first visit this sitting; tabs do not reset it.
+function startClock(/** @type {string} */ id) {
+  clearInterval(clockTimer);
+  let starts = {};
+  try { starts = JSON.parse(sessionStorage.getItem(CLOCK) || '{}'); } catch {}
+  starts[id] ??= Date.now();
+  try { sessionStorage.setItem(CLOCK, JSON.stringify(starts)); } catch {}
+  const { min, why } = budgetOf(toys[id] || {}), end = starts[id] + min * 60000;
+  const name = toys[id]?.name || id;
+  // Nudges: one minute left, time up, then every two minutes past.
+  let nudged = Date.now() > end - 60000 ? Math.floor((Date.now() - end) / 120000) + 1 : -1;
+  const tick = () => {
+    // It runs on every tab and stops when the desk moves to another toy.
+    if (desk?.item?.id !== id) { clearInterval(clockTimer); setTitle(false); return; }
+    const el = document.getElementById('clock');
+    const left = Math.round((end - Date.now()) / 1000);
+    const step = left > 60 ? -1 : left > 0 ? 0 : Math.floor(-left / 120) + 1;
+    if (step > nudged) {
+      nudged = step;
+      desk.toast(step === 0 ? `One minute left on ${name}` : `Time's up on ${name}: save and move on`);
+    }
+    setTitle(left <= 0);
+    $('saveNext')?.classList.toggle('urge', left <= 0);
+    if (!el) return;
+    el.classList.toggle('over', left <= 0);
+    el.textContent = left > 0
+      ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left of ${min} min${why.length ? ` · ${why.join(', ')}` : ''}`
+      : `Time to move on · ${min} min`;
+  };
+  tick();
+  clockTimer = setInterval(tick, 1000);
+}
 let series = /** @type {any} */ ({});
 let done = new Set();
 let ids = /** @type {string[]} */ ([]);
@@ -999,6 +1057,7 @@ function select(/** @type {string} */ id) {
   $('inv')?.classList.remove('ov');
   $('ovBtn')?.setAttribute('aria-pressed', 'false');
   current = id;
+  startClock(id);
   liveBarInspect = null;
   ctlExpanded.clear();
   rec = recordFor(id);
@@ -2457,6 +2516,22 @@ function wire() {
     paintSitting();
     /** @type {HTMLElement | null} */ (document.querySelector('[data-step="1"]'))?.click();
   };
+  // The closed fold names only the sections this toy has filled in.
+  // Accessibility and stack are read from the page, so they never count.
+  const EMPTY = /** @type {[string, string, RegExp][]} */ ([['copy', 'copy', /^matches toys\.json$/], ['barpreview', 'bar', /0 controls · 0 help rows/],
+    ['areas', 'areas', /^all ok$/], ['annex', 'annex', /^empty$/], ['meta', 'catalog', /^matches toys\.json$/], ['mod', 'modules', /^nothing$/]]);
+  const paintMore = () => {
+    const triage = [...$('moreChecks').querySelectorAll('.triageBar [aria-pressed="true"]')].filter(b => b.textContent !== 'None').length + ($('tags').value.trim() ? 1 : 0);
+    const got = [triage ? 'triage' : '', ...EMPTY.map(([k, word, none]) => {
+      const sum = $('moreChecks').querySelector(`details[data-key="${k}"] > summary .sum`)?.textContent?.trim() || '';
+      return sum && !none.test(sum) ? word : '';
+    })].filter(Boolean);
+    const line = got.length ? `filled: ${got.join(' · ')}` : 'nothing filled in';
+    if ($('moreSum').textContent !== line) $('moreSum').textContent = line;
+  };
+  new MutationObserver(paintMore).observe($('form'), { subtree: true, childList: true, characterData: true, attributeFilter: ['aria-pressed'] });
+  $('tags').addEventListener('input', paintMore);
+  paintMore();
   if ($('blogHere') && $('blog') && !$('blogHere').contains($('blog'))) $('blogHere').append($('blog'));
   $('blog').onclick = async () => {
     const r = await blogBundle(current);
