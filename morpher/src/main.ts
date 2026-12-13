@@ -10,7 +10,7 @@ type ThreeModule = typeof Three;
 interface Uniforms {
   [name: string]: { value: unknown };
   uRes: { value: Three.Vector2 }; uVel: { value: Three.Vector2 }; uSq: { value: Three.Vector2 };
-  uTime: { value: number }; uK: { value: number }; uTw: { value: number };
+  uTime: { value: number }; uK: { value: number }; uTw: { value: number }; uMetal: { value: number };
   uPip: { value: Three.Vector4 }; uPull: { value: Three.Vector4 }; uPC: { value: Three.Vector3 };
   uSA: { value: Three.Vector3 }; uSB: { value: Three.Vector3 };
   uW: { value: Three.Vector4[] }; uBl: { value: Three.Vector4[] }; uBc: { value: Three.Vector4[] };
@@ -106,11 +106,20 @@ const CANDY = ([[0.74, 0.19, 28], [0.82, 0.17, 62], [0.9, 0.17, 102], [0.84, 0.1
 /* ---------- the bar ---------- */
 // The Shape choice opens with Changing, then the twelve forms.
 const SHAPES = [{ value: 'auto', label: 'Changing' }, ...PICK.map(([label, svg], i) => ({ value: String(i), label, icon: `<svg viewBox="0 0 16 16">${svg}</svg>` }))];
+// Metal shades the field as liquid metal; Candy is the flat look.
+let metalOn = false;
+function setLook(v: string) {
+  metalOn = v === 'metal';
+  if (U) U.uMetal.value = metalOn ? 1 : 0;
+  wakeToy();
+}
 // Morpher is silent, so the shell hides the sound toggle.
 const ui = initPage({ id: 'morpher', silent: true, bar: {
   choice: { label: 'Shape', display: 'stepper', value: 'auto', options: SHAPES, onPick: choose },
   slider: { label: 'Blend', min: 0.02, max: 0.3, step: 0.01, value: 0.14, onInput: v => { if (U) U.uK.value = v; wakeToy(); } },
   actions: [{ verb: 'clear', key: 'C', onPress: clear }],
+  settings: [{ id: 'look', type: 'choice', label: 'Look', value: 'candy', display: 'segments',
+    options: [{ value: 'candy', label: 'Candy' }, { value: 'metal', label: 'Metal' }], onPick: setLook }],
   quality: true,
   keys: [['click', 'add a blob'], ['drag', 'throw a blob'], ['drag', 'stretch the shape'], ['arrows', 'move the aim']],
   // Bar v3 lists every input in How to play: one instruction per row.
@@ -123,7 +132,7 @@ ui.action('clear').disabled = true;
 const FRAG = /* glsl */ `
 precision highp float;
 uniform vec2 uRes, uVel, uSq;
-uniform float uTime, uK, uTw;
+uniform float uTime, uK, uTw, uMetal;
 uniform vec4 uPip, uPull;
 uniform vec3 uPC, uSA, uSB;
 uniform vec4 uW[5];
@@ -304,10 +313,8 @@ vec3 toLin(vec3 lab) {
   l = l * l * l;
   return mat3(4.0767416621, -1.2684380046, -0.0041960863, -3.3077115913, 2.6097574011, -0.7034186147, 0.2309699292, -0.3413193965, 1.7076147010) * l;
 }
-// Colours arrive in OKLab, converted once on the CPU.
-void main() {
-  float px = 1.0 / min(uRes.x, uRes.y);
-  vec2 p = (gl_FragCoord.xy - 0.5 * uRes) * px;
+// The whole panel's distance; cB is the blob colour, h the shape's share.
+float scene(vec2 p, out vec3 cB, out float h) {
   // A grab pulls a narrow band of the field toward the pointer.
   // The band lengthens with the pull, so the warp never folds.
   vec2 pw = p;
@@ -323,7 +330,7 @@ void main() {
   // The pip stretches toward its spring tail; blobs and trail fuse with it.
   float kb = uK * 0.7;
   float dB = mix(10.0, sdSeg(p, uPip.xy, uPip.xy - uVel) - uPip.z, uPip.w);
-  vec3 cB = uPC;
+  cB = uPC;
   for (int k = 0; k < 32; k++) {
     if (k >= uN) break;
     vec4 b = uBl[k], c = uBc[k];
@@ -334,8 +341,71 @@ void main() {
     cB = mix(cB, c.xyz, hb);
   }
   // h is the shape's share of each pixel; colour blends with the same weight.
-  float h = clamp(0.5 + 0.5 * (dB - dS) / uK, 0.0, 1.0);
-  float d = mix(dB, dS, h) - uK * h * (1.0 - h);
+  h = clamp(0.5 + 0.5 * (dB - dS) / uK, 0.0, 1.0);
+  return mix(dB, dS, h) - uK * h * (1.0 - h);
+}
+// A warm studio: dark floor, a soft key box, a cool fill and a rim.
+vec3 studio(vec3 r) {
+  vec3 c = mix(vec3(0.012, 0.011, 0.014), vec3(0.09, 0.08, 0.075), smoothstep(-0.4, 0.8, r.y));
+  vec2 kb = vec2(r.x + 0.45, r.y - 0.55);
+  c += vec3(1.6, 1.45, 1.25) * smoothstep(0.32, 0.18, max(abs(kb.x) * 0.8, abs(kb.y))) * step(0.0, r.z);
+  c += vec3(0.35, 0.45, 0.7) * pow(max(dot(r, normalize(vec3(0.9, 0.1, 0.4))), 0.0), 6.0);
+  c += vec3(0.9, 0.6, 0.35) * pow(max(dot(r, normalize(vec3(0.1, -0.6, 0.5))), 0.0), 10.0) * 0.5;
+  // A broad soft panel faces the shape, so flat tops stay lit.
+  vec2 fp = r.xy - vec2(-0.12, 0.3);
+  c += vec3(0.42, 0.37, 0.31) * exp(-dot(fp, fp) * 3.0) * step(0.0, r.z);
+  return c;
+}
+// Metal: the field becomes a puddle of liquid metal with domed edges.
+vec4 metal(vec2 p, float px, float d, vec3 lab) {
+  // Forward differences give a smooth gradient, not the 2x2 quad one.
+  vec3 c0;
+  float h0, e = 1.5 * px;
+  vec2 g = vec2(scene(p + vec2(e, 0.0), c0, h0) - d, scene(p + vec2(0.0, e), c0, h0) - d) / e;
+  // A dome of radius R: steep at the rim, flat on top.
+  const float R = 0.13;
+  float s = clamp(1.0 + d / R, 0.0, 0.999);
+  float slope = s / sqrt(1.0 - s * s);
+  // Slow ripples keep the surface liquid.
+  vec2 rip = 0.06 * vec2(sin(p.y * 23.0 + uTime * 1.3) + sin((p.x + p.y) * 17.0 - uTime), cos(p.x * 21.0 - uTime * 1.1) + sin((p.x - p.y) * 15.0 + uTime * 0.8));
+  vec3 n = normalize(vec3(slope * normalize(g + 1e-6) + rip, 1.0));
+  vec3 v = vec3(0.0, 0.0, 1.0);
+  vec3 r = reflect(-v, n);
+  float nv = max(n.z, 0.0);
+  // The tint keeps the shape's hue, at low chroma.
+  vec3 tint = toLin(vec3(0.82, lab.yz * 0.55));
+  vec3 f0 = mix(vec3(0.92, 0.8, 0.62), tint, 0.5);
+  vec3 F = f0 + (1.0 - f0) * pow(1.0 - nv, 5.0);
+  vec3 col = studio(r) * F;
+  // A tight sun glint rides the key light.
+  vec3 hk = normalize(normalize(vec3(-0.5, 0.6, 0.65)) + v);
+  col += vec3(1.0, 0.95, 0.85) * pow(max(dot(n, hk), 0.0), 220.0) * 1.6;
+  // The rim darkens slightly, so the dome reads as round.
+  col *= 0.7 + 0.3 * smoothstep(0.0, 0.6, nv);
+  // ACES filmic tone curve, then gamma.
+  col = col * (2.51 * col + 0.03) / (col * (2.43 * col + 0.59) + 0.14);
+  float fw = clamp(length(vec2(dFdx(d), dFdy(d))), 0.5 * px, 2.0 * px);
+  float a = clamp(0.5 - d / fw, 0.0, 1.0);
+  // A faint warm bounce sits on the panel round the metal.
+  float gw = exp(-max(d, 0.0) * 22.0) * 0.16 * (1.0 - a);
+  vec3 outc = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+  vec3 glc = pow(vec3(0.55, 0.38, 0.2), vec3(1.0 / 2.2));
+  return vec4(outc * a + glc * gw, a + gw);
+}
+// Colours arrive in OKLab, converted once on the CPU.
+void main() {
+  float px = 1.0 / min(uRes.x, uRes.y);
+  vec2 p = (gl_FragCoord.xy - 0.5 * uRes) * px;
+  vec3 cB;
+  float h;
+  float d = scene(p, cB, h);
+  if (uMetal > 0.5) {
+    if (d > 0.12) { gl_FragColor = vec4(0.0); return; }
+    vec2 dir = vec2(cos(uTime * 0.4), sin(uTime * 0.4));
+    float t = clamp(dot(p, dir) * 1.3 + 0.5, 0.0, 1.0);
+    gl_FragColor = metal(p, px, d, mix(cB, mix(uSA, uSB, t), h));
+    return;
+  }
   // The edge resolves within one device pixel.
   vec2 gd = vec2(dFdx(d), dFdy(d));
   float fw = clamp(length(gd), 0.5 * px, 2.0 * px);
@@ -851,7 +921,7 @@ async function start() {
   if (!ui.slider) throw new Error('Blend slider is not initialized');
   const uniforms: Uniforms = {
     uRes: { value: new three.Vector2(1, 1) }, uVel: { value: new three.Vector2() }, uSq: { value: new three.Vector2(1, 1) },
-    uTime: { value: 0 }, uK: { value: ui.slider.value }, uTw: { value: 0 },
+    uTime: { value: 0 }, uK: { value: ui.slider.value }, uTw: { value: 0 }, uMetal: { value: metalOn ? 1 : 0 },
     uPip: { value: new three.Vector4(0, 0, PIP, 0) }, uPull: { value: new three.Vector4() }, uPC: { value: new three.Vector3() },
     uSA: { value: new three.Vector3() }, uSB: { value: new three.Vector3() }, uW: { value: weights },
     uBl: { value: blobs }, uBc: { value: colours }, uN: { value: 0 },

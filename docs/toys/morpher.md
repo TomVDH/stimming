@@ -30,6 +30,7 @@ Changing roams eight hidden forms. Twelve named forms can also be picked directl
 
 One luminous field floats on a dark panel. OKLab colour, a soft rim and capsule trails make the shape and blobs feel elastic without a three-dimensional scene.
 A settled shape drifts through hue once a minute. Reduced motion holds its palette and stops roaming after one morph.
+The Metal look (Settings, Look) shades the same field as liquid metal: domed edges, slow ripples, a warm studio reflection. It is an option; Candy stays the default until Tom picks (`stimming-lsro`).
 
 ## Controls
 
@@ -43,7 +44,7 @@ Bar: v3 (`src/main.ts`).
 | Bottom right (slider) | `Blend`, 0.02 to 0.3, default 0.14 |
 | Key strip | click add a blob; drag throw a blob; drag stretch the shape; arrows move the aim |
 | How to play (`help`) | Move the aim; add or throw a blob; stretch the shape; arrows and Shift arrows move the aim; Space adds; C clears |
-| Settings | Shape, Blend and Quality; Clear is an action |
+| Settings | Shape, Blend, Look (Candy or Metal) and Quality; Clear is an action |
 | Dev (`?dev`) | None |
 <!-- /gen:bar -->
 
@@ -109,6 +110,7 @@ The existing renderer draws one full-screen `ShaderMaterial`; three.js supplies 
 | `uSA`, `uSB` | `vec3` | Light and deep shape colours | Weighted OKLab, with hue drift |
 | `uTw`, `uSq` | `float`, `vec2` | Mid-morph twist and jelly squash | Spring state |
 | `uTime` | `float` | Shape animation clock | Advances unless reduced |
+| `uMetal` | `float` | 1 shades the field as liquid metal | 0 (Candy) or 1 (Metal) |
 
 ## Sound
 
@@ -144,6 +146,7 @@ Shape and Blend are not persisted.
 |---|---|---|---|
 | three.js 0.170.0 | Renderer and uniforms | MIT | No |
 | culori 4.0.1 | Vignette colours through `shared/stim.js` | MIT | No |
+| Radiant's Metamorphosis by Paul Bakaus | Inspiration for the Metal look; our own code | MIT | Credits page |
 
 ## Tests and QA
 
