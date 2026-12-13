@@ -75,7 +75,8 @@ None.
 
 ## Quality and performance
 
-- `fitCanvas` with a 2.2 MP budget; `onQuality` resizes.
+- GPU safety (Tom, 2026-12-13): the first frames run at 0.45 MP and pixel ratio 1; after 2 s with no lost context, 1.4 MP. `onQuality` resizes.
+- A lost context stops the toy and shows the fail line. It never retries by itself.
 - Lively (touch, or under 7 s after it): full frame rate. Still water: a frame every 250 ms for the turning sky. Hidden: stops.
 - Reduced motion: the hour holds still, so still water does no frame work.
 

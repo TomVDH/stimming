@@ -344,9 +344,20 @@ function sleep() {
 }
 
 /* ---------- size ---------- */
+// The first frames run small; full size comes after a clean frame.
+let full = false;
 function resize() {
-  fitCanvas(canvas, { budget: 2.2e6 });
+  if (full) fitCanvas(canvas, { budget: 1.4e6 });
+  else fitCanvas(canvas, { budget: 0.45e6, maxDpr: 1 });
   if (ready) render();
+}
+// After 2 s without a lost context, the canvas grows to full size.
+function growWhenClean() {
+  setTimeout(() => {
+    if (!ready || G.isContextLost()) return;
+    full = true;
+    resize();
+  }, 2000);
 }
 
 /* ---------- start ---------- */
@@ -360,6 +371,7 @@ async function boot() {
   resize();
   markReady();
   wake();
+  growWhenClean();
   requestAnimationFrame(() => canvas.classList.add('on'));
   whenVisible(stage, v => {
     visible = v;
@@ -367,5 +379,6 @@ async function boot() {
     else sleep();
   });
 }
-onContextLoss(canvas, { lost: () => { ready = false; }, restored: () => { location.reload(); } });
+// A lost context stops the toy; it never retries by itself.
+onContextLoss(canvas, { lost: () => { ready = false; sleep(); (stage.querySelector('.fail') as HTMLElement).hidden = false; }, restored: () => {} });
 boot().catch(err => { console.error(err); fail(); });
