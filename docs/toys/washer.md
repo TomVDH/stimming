@@ -17,7 +17,7 @@
 ## Idea
 
 A filthy floor fills the stage, seen from above under a low evening sun. Hold and drag to spray: the fan jet cuts a crisp, clean stripe through years of grime, and the muddy water runs off down the floor.
-The clean stone shows wet and glossy, then dries back to its true colour. Each floor hides a picture under the dirt: a compass rose, a burnt treasure map, a tiled octopus, a Roman "beware of the dog" mosaic, a teapot on a round vinyl inlay in a 1950s kitchen, a sea turtle painted on a tropical boardwalk, a shuffleboard court painted on a 1950s seaside boardwalk (the scoring triangle with 10, 8, 7 and "10 OFF"), a bronze compass-star medallion ("CITY OF STIMMING" round the rim) set into modern city paving under black chewing gum, a carved ledger stone (a grave slab with a skull, hourglass, shield or ship, and Dutch carved text, sometimes with brass letters or a brass plate) in an old church floor of worn marble and limestone.
+The clean stone shows wet and glossy, then dries back to its true colour. Each floor hides a picture under the dirt: a compass rose, a burnt treasure map, a tiled octopus, a Roman "beware of the dog" mosaic, a teapot on a round vinyl inlay in a 1950s kitchen, a sea turtle painted on a tropical boardwalk, a shuffleboard court painted on a 1950s seaside boardwalk (the scoring triangle with 10, 8, 7 and "10 OFF"), a bronze compass-star medallion ("CITY OF STIMMING" round the rim) set into modern city paving under black chewing gum, a carved ledger stone (a grave slab with a skull, hourglass, shield or ship, and Dutch carved text, sometimes with brass letters or a brass plate) in an old church floor of worn marble and limestone, and a round medallion (a sun with a face, a ship on waves, or a pelican feeding her young) leaded into a stained-glass window lit from behind, where the colour glows only as the soot comes off.
 
 ## Controls
 
@@ -26,7 +26,7 @@ Bar: v2 (`washer/index.html:108`).
 
 | Slot | Holds |
 |---|---|
-| Top left (choice) | `Surface`, a ribbon tray of nine: Patio (1), Boat deck (2), Pool (3), Mosaic (4), Kitchen floor (5), Tropical boardwalk (6), 1950s boardwalk (7), Sidewalk (8), Church floor (9). Each has ten variants (`rot`, 0 to 9): picking the open surface again, or Reset, turns to the next one |
+| Top left (choice) | `Surface`, a ribbon tray of ten: Patio (1), Boat deck (2), Pool (3), Mosaic (4), Kitchen floor (5), Tropical boardwalk (6), 1950s boardwalk (7), Sidewalk (8), Church floor (9), Stained glass (no number key: keys 1 to 9 are taken). Each has ten variants (`rot`, 0 to 9): picking the open surface again, or Reset, turns to the next one |
 | Bottom left (actions) | `Head` (H): a ribbon tray of six spray heads, Fan (default), Oval, Chevron, Dot, Turbo, Surface cleaner; `Reset` (R): the next variant of the floor starts clean and the grime grows back in 2.4 s |
 | Bottom right (slider) | `Width`, 0 to 1, default 0.6: the size of every head, from a narrow jet to a wide one |
 | Key strip | hold + drag spray; h head; r reset; 1-9 surface |
@@ -99,6 +99,8 @@ The sidewalk (kind 7) works in a frame turned to its kerb (`SIDEWALK_LAY`, `tk()
 
 The church floor (kind 8) has ten variants: black and white marble checker, diagonal checker, limestone ashlar, bluestone with a limestone border, cabochon (octagons and small black squares), crypt (rough brick and stone), choir (encaustic tiles), an aisle of ledger stones, a labyrinth inlay round a small centre stone, and a mixed floor. `flagsOf` gives each pattern its edge distance, flag id, colour and stone type. The picture is a carved ledger stone at the centre: its border, emblem and text go in the R channel (grime packs in), and brass letters or a brass plate go in B on some variants. A worn hollow and polish run down the aisle (`pm`). Grime crust kinds: 0.1 damp and mould (drawn as moss), 0.5 candle wax (stubborn), 0.9 salt bloom.
 
+The stained glass window (kind 9) lies face-on and is lit from behind. It has ten variants: a rose-window segment, quarries with coloured roundels, a medallion window, a grisaille window (painted leaves), a Tiffany landscape, an Art Nouveau lily, dalle de verre (glass chunks in wide concrete joints), heraldic shields, a Jesse-style vine scroll, and a starry blue field. Each variant sets the lead distance, the piece id, the glass colour and the paint; lead came is 7 mm, and iron saddle bars cross every 30 to 40 cm (`barSp`, shared by the bake and the grime). The picture is a round medallion at the centre, drawn in glass pieces: its lead goes in the R channel, the mask in G and painted face and feather lines in B; the variant sets the scene (sun, ship or pelican) and the palette. The bake stores how much light a pixel passes in the metal slot (map 1, alpha): glass 1, lead, bars and paint 0. `SURF.glass.lit` sets `uBack`; the shade pass then reads that slot as transmission, not metal, and adds the glass colour times a warm back-light, scaled by how clean the pixel is. Front-lit diffuse drops by up to 70 percent on clean glass; dirt lights as on any floor. Grime crust kinds: 0.1 algae and lichen at the base, 0.5 calcium streaks from the bars and spider webs, 0.9 bird droppings. The film is darkest at the bottom and along the lead.
+
 ### Uniforms
 
 `SHADE_FS`, the ones a person tunes:
@@ -111,6 +113,7 @@ The church floor (kind 8) has ten variants: black and white marble checker, diag
 | `uFilm[2]`, `uCrust[3]`, `uMud` | vec3 | The grime palette of the surface | Per surface in `SURF` |
 | `uMistK` | float | Mist strength | Dev `Mist`, 1 |
 | `uMoss` | float | 1 shades crust kind 0.1 as moss; 0 keeps it a hard crust (`SURF.moss: false`, the 1950s boardwalk's and the sidewalk's gum) | Per surface, 1 |
+| `uBack` | float | 1 reads the metal slot as transmission and adds back-light through clean glass; 0 keeps metal (`SURF.glass.lit`, the stained glass only) | Per surface, 0 |
 
 `COMP_FS`: `uExpo` (Dev `Exposure`, 1), `uBloomK` (Dev `Bloom`, 0.5).
 

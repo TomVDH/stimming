@@ -111,7 +111,7 @@ mark('build');
 /* ---------- bar ---------- */
 let kind = 'patio', fan = 0.6;
 // Every surface has ten variants; each surface remembers its own.
-const SURF_IDS = ['patio', 'deck', 'pool', 'mosaic', 'kitchen', 'boardwalk', 'promenade', 'sidewalk', 'church'];
+const SURF_IDS = ['patio', 'deck', 'pool', 'mosaic', 'kitchen', 'boardwalk', 'promenade', 'sidewalk', 'church', 'glass'];
 const ROTS = 10;
 const rots = Object.fromEntries(SURF_IDS.map(k => [k, 0]));
 try {
@@ -236,6 +236,16 @@ const SWATCH = {
     s += rect(18.5, 36, 11, 4.5, 'oklch(0.72 0.12 85)');
     return swatch('church', s);
   },
+  glass() {
+    const tone = ['oklch(0.45 0.19 25)', 'oklch(0.42 0.17 258)', 'oklch(0.52 0.15 155)', 'oklch(0.76 0.16 75)', 'oklch(0.7 0.05 105)'];
+    let s = rect(0, 0, 48, 48, 'oklch(0.3 0.012 260)');
+    // A leaded grid of coloured panes, a round medallion and one saddle bar.
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) s += rect(3 + i * 10.5 + 0.9, 3 + j * 10.5 + 0.9, 8.7, 8.7, tone[(i * 3 + j * 5) % 5]);
+    s += '<circle cx="24" cy="24" r="9" fill="oklch(0.76 0.16 75)" stroke="oklch(0.3 0.012 260)" stroke-width="1.6"/>';
+    s += '<circle cx="24" cy="24" r="3.4" fill="oklch(0.45 0.19 25)"/>';
+    s += rect(3, 33.2, 42, 1.6, 'oklch(0.2 0.01 60)');
+    return swatch('glass', s);
+  },
 };
 // Builder tuning; the Dev sheet sets it with ?dev.
 const tune = { expo: 1, bloom: 0.5, mist: 1, power: 1, dry: 1 };
@@ -252,6 +262,8 @@ const ui = initPage({ id: 'washer', bar: {
     { value: 'promenade', label: '1950s boardwalk', key: '7', about: 'Narrow pine boards, worn grey paint, old gum, and a hidden shuffleboard court.', preview: SWATCH.promenade() },
     { value: 'sidewalk', label: 'Sidewalk', key: '8', about: 'Precast slabs, a tactile strip, a granite kerb, black gum, and a bronze city medallion.', preview: SWATCH.sidewalk() },
     { value: 'church', label: 'Church floor', key: '9', about: 'Worn marble and limestone flags, candle wax, damp and salt, and a hidden carved ledger stone.', preview: SWATCH.church() },
+    // Keys 1 to 9 are taken, so this surface has no key.
+    { value: 'glass', label: 'Stained glass', about: 'A cathedral window lit from behind: leaded coloured glass under soot, droppings and algae, and a hidden medallion.', preview: SWATCH.glass() },
   ],
   // Picking the surface again turns to its next variant.
   onPick: v => { if (v === kind) nextRot(); kind = v; act.pick(); } },
@@ -485,6 +497,13 @@ vec2 tk(vec2 p) {
 }
 `;
 
+// The glass window's saddle bars; the bake and the grime share them.
+// The bars run across the panel every 30 to 40 cm, by variant.
+const GLASS_LAY = `
+float barSp() { return 0.3 + 0.011 * float(uRot); }
+float barD(vec2 p) { float s = barSp(); return 0.5 * s - abs(mod(p.y + 0.5 * s, s) - 0.5 * s); }
+`;
+
 /* ---------- floor bake ---------- */
 // One bake per surface and size writes two maps.
 // Map 0: albedo (linear), gloss. Map 1: height, porosity, joint, metal.
@@ -502,6 +521,7 @@ ${WORLD}
 ${PIC}
 ${BOARD_LAY}
 ${SIDEWALK_LAY}
+${GLASS_LAY}
 vec3 alb;
 float gloss, hgt, por, joint, metal, fw;
 
@@ -1431,10 +1451,351 @@ void church(vec2 p) {
   }
 }
 
+// Stained glass, face-on: lead came, pieces of glass and iron saddle bars.
+// Each pattern sets the lead distance gE and the piece id gId.
+// It sets the glass colour gCi and the paint kind gPn.
+// It sets the position in the piece, gLc.
+float gE, gCi, gPn;
+vec2 gId, gLc;
+
+// Glass colours: 0 ruby, 1 cobalt, 2 emerald, 3 amber, 4 clear.
+// Colour 5 is purple; colour 6 is pale green.
+vec3 glassCol(int i) {
+  if (i == 0) return uPal[0];
+  if (i == 1) return uPal[1];
+  if (i == 2) return uPal[2];
+  if (i == 3) return uPal[3];
+  if (i == 5) return mix(uPal[0], uPal[1], 0.5) * 1.4;
+  if (i == 6) return mix(uPal[4], uPal[2], 0.3);
+  return uPal[4];
+}
+
+// Diamond lattice: lead on both diagonals, one pane per lozenge.
+// The pane is wh.x wide and wh.y tall, in metres.
+void quarry(vec2 p, vec2 wh) {
+  float a = p.x / wh.x + p.y / wh.y, b = p.x / wh.x - p.y / wh.y;
+  float k = length(1.0 / wh);
+  vec2 n = vec2(floor(a), floor(b));
+  gE = min(0.5 - abs(fract(a) - 0.5), 0.5 - abs(fract(b) - 0.5)) / k;
+  gId = n;
+  gLc = p - 0.5 * vec2(wh.x * (n.x + n.y + 1.0), wh.y * (n.x - n.y));
+}
+
+// Variant 0: a rose window, seen as a segment of radial tracery.
+void padRose(vec2 p) {
+  const float RW = 0.55, TA = 6.28318;
+  vec2 q = p - vec2(0.0, -1.75);
+  float r = max(length(q), 0.001), a = atan(q.y, q.x) + 3.14159;
+  float k = floor(r / RW);
+  float w = TA / (8.0 * exp2(floor(k * 0.5)));
+  float sec = floor(a / w);
+  float da = (fract(a / w) - 0.5) * w;
+  float rc = (k + 0.5) * RW, ac = (sec + 0.5) * w - 3.14159;
+  gLc = q - rc * vec2(cos(ac), sin(ac));
+  float cr = 0.6 * min(0.5 * RW, 0.5 * w * rc);
+  float d = length(gLc);
+  gE = min(min((0.5 * w - abs(da)) * r, min(r - k * RW, (k + 1.0) * RW - r)), abs(d - cr));
+  bool inn = d < cr;
+  gId = vec2(sec, k) + (inn ? vec2(0.31, 0.77) : vec2(0.0));
+  float h = hash(gId + 0.37), kk = mod(k, 3.0);
+  gCi = inn ? (kk < 0.5 ? 3.0 : (kk < 1.5 ? 2.0 : 4.0)) : (mod(sec + k, 2.0) < 0.5 ? 1.0 : 0.0);
+  if (!inn && h > 0.82) gCi = 5.0;
+  gPn = inn && h > 0.4 ? 0.5 : 0.0;
+}
+
+// Variant 1: quarries, with a few coloured roundels.
+void padQuarry(vec2 p) {
+  quarry(p, vec2(0.13, 0.22));
+  float h = hash(gId + 0.37);
+  gCi = h < 0.8 ? 4.0 : (h < 0.88 ? 6.0 : (h < 0.94 ? 3.0 : 1.0));
+  gPn = h > 0.45 && h < 0.5 ? 0.5 : 0.0;
+  vec2 cs = vec2(0.78, 0.9), cid = floor(p / cs);
+  vec2 q = p - (cid + 0.5) * cs;
+  float d = length(q), R = 0.2;
+  if (hash(cid + 5.5) > 0.55) {
+    if (d < R) {
+      float a8 = (atan(q.y, q.x) + 3.14159) / 0.785398;
+      float sp = d > 0.5 * R ? (0.5 - abs(fract(a8) - 0.5)) * 0.785398 * d : 1.0;
+      float bc = floor(hash(cid + 9.1) * 3.0);
+      gE = min(min(abs(d - R), abs(d - 0.5 * R)), sp);
+      gLc = q;
+      gId = cid + (d < 0.5 * R ? vec2(0.3, 0.9) : vec2(0.1 + 0.2 * floor(a8), 0.5));
+      gCi = d < 0.5 * R ? 3.0 : (mod(floor(a8), 2.0) < 0.5 ? bc : mod(bc + 1.0, 3.0));
+      gPn = d < 0.5 * R ? 0.5 : 0.0;
+    } else gE = min(gE, abs(d - R));
+  }
+}
+
+// Variant 2: a medallion window, a column of round scenes on a diamond ground.
+void padMedal(vec2 p) {
+  const float SP = 0.95, MR = 0.4;
+  float row = floor(p.y / SP + 0.5);
+  vec2 q = p - vec2(0.0, row * SP);
+  float d = length(q);
+  quarry(p, vec2(0.12, 0.12));
+  gCi = mod(gId.x + gId.y, 2.0) < 0.5 ? 1.0 : 0.0;
+  if (hash(gId + 0.37) > 0.93) gCi = 2.0;
+  gPn = 0.0;
+  gE = min(gE, abs(d - MR));
+  if (d < MR) {
+    float hr = hash(vec2(row, 4.4)), ca = hr * 1.5708;
+    vec2 qr = mat2(cos(ca), sin(ca), -sin(ca), cos(ca)) * q;
+    float a16 = (atan(q.y, q.x) + 3.14159) / 0.392699;
+    gLc = q;
+    if (d > 0.31) {
+      gE = min(min(abs(d - MR), abs(d - 0.31)), (0.5 - abs(fract(a16) - 0.5)) * 0.392699 * d);
+      gId = vec2(floor(a16), row + 0.5);
+      gCi = mod(floor(a16), 2.0) < 0.5 ? 3.0 : 4.0;
+    } else if (d > 0.15) {
+      gE = min(min(abs(d - 0.31), abs(d - 0.15)), min(abs(qr.x), abs(qr.y)));
+      gId = vec2(step(0.0, qr.x) + 2.0 * step(0.0, qr.y), row + 0.2);
+      gCi = mod(gId.x + floor(hr * 3.0), 3.0);
+    } else {
+      gE = min(abs(d - 0.15), abs(d - 0.07));
+      gId = vec2(5.0 + step(0.07, d), row + 0.6);
+      gCi = d < 0.07 ? 0.0 : 3.0;
+      gPn = 0.5;
+    }
+  }
+}
+
+// Variant 3: a grisaille window, pale quarries with a painted leaf and jewelled strips.
+void padGrisaille(vec2 p) {
+  quarry(p, vec2(0.16, 0.26));
+  gCi = hash(gId + 0.37) < 0.9 ? 6.0 : 4.0;
+  gPn = 1.0;
+  float sx = mod(p.x + 0.64, 1.28);
+  float es = min(min(sx, 1.28 - sx), abs(sx - 0.18));
+  if (sx < 0.18) {
+    float sy = mod(p.y, 0.18), jy = floor(p.y / 0.18);
+    gE = min(es, min(sy, 0.18 - sy));
+    gId = vec2(77.0 + floor((p.x + 0.64) / 1.28), jy);
+    gCi = mod(jy, 3.0) < 0.5 ? 0.0 : (mod(jy, 3.0) < 1.5 ? 1.0 : 3.0);
+    gPn = 0.0;
+  } else gE = min(gE, es);
+}
+
+// Variant 4: a Tiffany landscape, irregular pieces: sky, sun, hills, lake and flowers.
+void padTiffany(vec2 p) {
+  vec2 x = p / 0.19 + 0.17 * vec2(noise(p * 2.0), noise(p * 2.0 + 9.0));
+  vec3 v = vor(x);
+  gE = v.y * 0.095;
+  gId = vec2(v.z, v.z * 7.1);
+  gLc = p;
+  gPn = 0.0;
+  float hz = 0.9 * p.y + 0.18 * sin(1.7 * p.x + 0.6) + 0.1 * sin(4.1 * p.x) + 0.14 * (v.z - 0.5);
+  float ds = length(p - vec2(0.8, 0.95));
+  if (hz > 0.45) {
+    gCi = v.z > 0.8 ? 4.0 : 1.0;
+    if (ds < 0.3) gCi = v.z > 0.5 ? 3.0 : 0.0;
+  } else if (hz > 0.0) gCi = v.z > 0.85 ? 3.0 : 2.0;
+  else if (hz > -0.55) gCi = v.z > 0.5 ? 1.0 : 4.0;
+  else gCi = v.z > 0.82 ? 0.0 : (v.z > 0.6 ? 5.0 : 2.0);
+}
+
+// Variant 5: an Art Nouveau lily on a stem, over wavy lead.
+void padLily(vec2 p) {
+  vec2 w = p + vec2(0.1 * sin(p.y * 2.6), 0.07 * sin(p.x * 3.1 + 1.0));
+  float cx = w.x / 0.32, cc = floor(cx);
+  float yy = w.y / 0.5 + hash(vec2(cc, 3.3)), row = floor(yy);
+  gE = min((0.5 - abs(fract(cx) - 0.5)) * 0.32, (0.5 - abs(fract(yy) - 0.5)) * 0.5);
+  gId = vec2(cc, row);
+  float hb = hash(gId + 0.37);
+  gCi = hb < 0.4 ? 3.0 : (hb < 0.75 ? 4.0 : (hb < 0.92 ? 6.0 : 3.0));
+  gPn = hb > 0.8 ? 0.5 : 0.0;
+  gLc = p;
+  float sc = floor((p.x + 0.65) / 1.3), sx = p.x - sc * 1.3;
+  float dx = sx - 0.12 * sin(p.y * 2.0 + sc * 2.3);
+  float eStem = abs(abs(dx) - 0.03);
+  float fy = floor(p.y / 1.3 + 0.5) * 1.3 + 0.2 * sin(sc * 3.1);
+  vec2 fq = vec2(sx - 0.12 * sin(fy * 2.0 + sc * 2.3), p.y - fy);
+  float fr = length(fq), fa = atan(fq.y, fq.x);
+  float lobe = 0.38 * (0.45 + 0.55 * abs(cos(3.0 * fa)));
+  float pu = (fa + 0.5236) / 1.0472;
+  if (fr < lobe) {
+    gE = min(min(abs(fr - lobe), (0.5 - abs(fract(pu) - 0.5)) * 1.0472 * fr), abs(fr - 0.07));
+    gId = vec2(mod(floor(pu), 6.0), 31.0 + sc);
+    gCi = fr < 0.07 ? 3.0 : (mod(floor(pu), 2.0) < 0.5 ? 0.0 : 5.0);
+    gPn = fr < 0.07 ? 0.0 : 0.5;
+  } else if (abs(dx) < 0.03) {
+    gE = eStem;
+    gId = vec2(55.0 + sc, floor(p.y / 0.4));
+    gCi = 2.0;
+    gPn = 0.0;
+  } else gE = min(gE, min(eStem, abs(fr - lobe)));
+}
+
+// Variant 6: dalle de verre, thick glass chunks set in concrete.
+void padDalle(vec2 p) {
+  vec2 x = p / 0.27 + 0.25 * vec2(noise(p * 3.0), noise(p * 3.0 + 4.0));
+  vec3 v = vor(x);
+  gE = v.y * 0.135;
+  gId = vec2(v.z, v.z * 7.7);
+  gLc = p;
+  gPn = 0.0;
+  gCi = v.z < 0.28 ? 1.0 : (v.z < 0.5 ? 0.0 : (v.z < 0.68 ? 2.0 : (v.z < 0.84 ? 3.0 : 5.0)));
+}
+
+// Variant 7: heraldic shields in a grid, each cut by a division, on a clear ground.
+void padShield(vec2 p) {
+  vec2 cs = vec2(0.5, 0.64), cid = floor(p / cs);
+  vec2 q = p - (cid + 0.5) * cs;
+  float h = hash(cid + 2.2);
+  quarry(p, vec2(0.12, 0.16));
+  gCi = hash(gId + 0.37) < 0.85 ? 4.0 : 6.0;
+  gPn = 0.0;
+  float t = clamp((-0.04 - q.y) / 0.22, 0.0, 1.5);
+  float hw = q.y > -0.04 ? 0.19 : 0.19 * sqrt(max(1.0 - t * t, 0.0));
+  float sd = q.y < -0.26 ? q.y + 0.26 : min(hw - abs(q.x), 0.22 - q.y);
+  if (sd > 0.0) {
+    float yq = q.y - 0.05, dv = mod(floor(h * 8.0), 4.0), ed, idx;
+    if (dv < 0.5) { ed = min(abs(q.x), abs(yq)); idx = step(0.0, q.x) + 2.0 * step(0.0, yq); }
+    else if (dv < 1.5) { ed = abs(q.x); idx = step(0.0, q.x); }
+    else if (dv < 2.5) { ed = abs(yq); idx = step(0.0, yq); }
+    else { ed = 0.7071 * min(abs(yq + q.x), abs(yq - q.x)); idx = step(0.0, yq + q.x) + 2.0 * step(0.0, yq - q.x); }
+    float dc = length(vec2(q.x, yq)), c1 = mod(floor(h * 11.0), 3.0);
+    float c2 = c1 < 1.5 ? c1 + 1.0 : 3.0;
+    gE = min(sd, min(ed, abs(dc - 0.06)));
+    gId = cid * 3.0 + idx + (dc < 0.06 ? 7.0 : 0.0);
+    gCi = dc < 0.06 ? 3.0 : (mod(idx + floor(idx * 0.5), 2.0) < 0.5 ? c1 : c2);
+    gPn = dc > 0.06 && h > 0.7 ? 0.5 : 0.0;
+    gLc = q;
+  } else gE = min(gE, -sd);
+}
+
+// Variant 8: a Jesse-style vine, abstract: scrolls round a trunk, on a diamond ground.
+void padVine(vec2 p) {
+  const float VR = 0.33;
+  float xc = mod(p.x + 0.75, 1.5) - 0.75, xi = floor((p.x + 0.75) / 1.5);
+  vec2 pc = vec2(xc, p.y);
+  vec2 ql = pc - vec2(-0.36, floor(p.y / 0.9 + 0.5) * 0.9);
+  vec2 qr = pc - vec2(0.36, floor(p.y / 0.9) * 0.9 + 0.45);
+  vec2 q = length(ql) < length(qr) ? ql : qr;
+  float d = length(q), et = abs(abs(xc) - 0.035);
+  quarry(p, vec2(0.14, 0.2));
+  gCi = mod(gId.x + gId.y, 2.0) < 0.5 ? 1.0 : 0.0;
+  if (hash(gId + 0.37) > 0.9) gCi = 5.0;
+  gPn = 0.0;
+  gLc = q;
+  if (d < VR) {
+    float a6 = (atan(q.y, q.x) + 3.14159) / 1.0472;
+    float sp = d > 0.13 && d < 0.24 ? (0.5 - abs(fract(a6) - 0.5)) * 1.0472 * d : 1.0;
+    gE = min(min(abs(d - VR), abs(d - 0.24)), min(abs(d - 0.13), sp));
+    gId = vec2(floor(a6) + 10.0 * xi, d > 0.24 ? 1.0 : 2.0);
+    gCi = d > 0.24 ? 2.0 : (d > 0.13 ? (mod(floor(a6), 2.0) < 0.5 ? 3.0 : 0.0) : 4.0);
+    gPn = d > 0.24 ? 0.0 : 0.5;
+  } else if (abs(xc) < 0.035) {
+    gE = et;
+    gId = vec2(66.0 + xi, floor(p.y / 0.3));
+    gCi = 2.0;
+  } else gE = min(gE, min(et, abs(d - VR)));
+}
+
+// Variant 9: a starry blue field, a gold star in every square.
+void padStars(vec2 p) {
+  vec2 cs = vec2(0.46), cid = floor(p / cs);
+  vec2 q = p - (cid + 0.5) * cs;
+  float h = hash(cid + 6.6), ra = (h - 0.5) * 1.2;
+  vec2 qs = mat2(cos(ra), sin(ra), -sin(ra), cos(ra)) * q;
+  float r = length(q), ang = atan(qs.y, qs.x);
+  float rs = 0.05 + 0.085 * pow(abs(cos(2.5 * ang)), 1.2);
+  gE = min(0.5 * cs.x - abs(q.x), min(0.5 * cs.y - abs(q.y), abs(q.x - q.y) * 0.7071));
+  gId = cid + (q.x > q.y ? 0.3 : 0.7);
+  gCi = (q.x > q.y || h < 0.5) ? 1.0 : 5.0;
+  gPn = 0.0;
+  gLc = q;
+  if (r < rs) {
+    float a5 = ang / 1.256637;
+    gE = min(abs(r - rs) * 0.6, (0.5 - abs(fract(a5) - 0.5)) * 1.256637 * r);
+    gId = cid + vec2(0.1 + 0.15 * mod(floor(a5), 5.0), 0.9);
+    gCi = 3.0;
+  } else gE = min(gE, abs(r - rs) * 0.6);
+}
+
+void glassPane(vec2 p) {
+  if (uRot == 0) padRose(p);
+  else if (uRot == 1) padQuarry(p);
+  else if (uRot == 2) padMedal(p);
+  else if (uRot == 3) padGrisaille(p);
+  else if (uRot == 4) padTiffany(p);
+  else if (uRot == 5) padLily(p);
+  else if (uRot == 6) padDalle(p);
+  else if (uRot == 7) padShield(p);
+  else if (uRot == 8) padVine(p);
+  else padStars(p);
+}
+
+// Painted grisaille: a leaf, or hatching, fired into the glass.
+float paintOf(vec2 p) {
+  if (gPn < 0.25) return 0.0;
+  if (gPn > 0.75) {
+    float ra = (hash(gId + 8.8) - 0.5) * 0.9;
+    vec2 q = (mat2(cos(ra), sin(ra), -sin(ra), cos(ra)) * gLc) / vec2(0.07, 0.115);
+    float w = 0.55 * cos(clamp(q.y, -1.0, 1.0) * 1.5708);
+    float L = 1.0 - smoothstep(0.05, 0.11, abs(abs(q.x) - w));
+    L = max(L, 1.0 - smoothstep(0.04, 0.09, abs(q.x)));
+    L = max(L, 0.8 * (1.0 - smoothstep(0.06, 0.13, abs(fract((q.y - 1.5 * abs(q.x)) * 2.5) - 0.5))) * step(abs(q.x), w));
+    return L * step(abs(q.y), 1.0);
+  }
+  float f = fbm(p * 7.0 + gId * 4.0) * 7.0;
+  return 1.0 - smoothstep(0.04, 0.1, abs(fract(f) - 0.5));
+}
+
+void glass(vec2 p) {
+  glassPane(p);
+  float lw = uRot == 6 ? 0.022 : 0.0036;
+  float ld = 1.0 - smoothstep(lw - fw, lw + fw, gE);
+  float h1 = hash(gId + 0.37), h2 = hash(gId * 1.31 + 7.7);
+  // Each piece has its own tone and a slow mottle.
+  vec3 c = glassCol(int(gCi + 0.5));
+  c *= (0.78 + 0.44 * h1) * (0.8 + 0.4 * fbm(p * 7.0 + gId * 3.0));
+  // Streaks run one way in each piece.
+  vec2 sd = vec2(cos(h2 * 3.1416), sin(h2 * 3.1416));
+  c *= 0.85 + 0.3 * noise(vec2(dot(p, sd) * 5.0, dot(p, vec2(-sd.y, sd.x)) * 70.0));
+  // Clear glass is seedy: small bubbles catch the light.
+  vec3 bv = vor(p * 60.0 + gId * 7.0);
+  float bub = (1.0 - smoothstep(0.1, 0.16, bv.x)) * step(0.8, bv.z) * (abs(gCi - 4.0) < 0.5 ? 1.0 : 0.25);
+  c *= 1.0 + 0.9 * bub;
+  // Glass is thinner where it meets the lead.
+  c *= 0.82 + 0.18 * smoothstep(lw, lw + 0.014, gE);
+  float pl = paintOf(p);
+  // The hidden picture brings its own glass, lead and paint.
+  vec2 u = picUv(p);
+  if (inPic(u)) {
+    vec3 dat = picDat(u);
+    float m = smoothstep(0.35, 0.65, dat.g);
+    if (m > 0.0) {
+      vec3 gc = lin(picCol(u)) * (0.82 + 0.36 * fbm(p * 8.0 + 2.0)) * (0.9 + 0.2 * noise(p * 40.0));
+      c = mix(c, gc, m);
+      ld = mix(ld, smoothstep(0.3, 0.7, dat.r), m);
+      pl = mix(pl, smoothstep(0.3, 0.7, dat.b), m);
+    }
+  }
+  // Paint is dark brown and passes no light.
+  c = mix(c, vec3(0.012, 0.009, 0.006), 0.9 * pl);
+  float bar = 1.0 - smoothstep(0.0055 - fw, 0.0055 + fw, barD(p));
+  // Lead is matte dark grey; dalle joints are pale concrete.
+  vec3 leadC = (uRot == 6 ? vec3(0.3, 0.29, 0.27) : uPal[5]) * (0.75 + 0.5 * noise(p * 600.0));
+  vec3 barC = uPal[5] * vec3(0.8, 0.7, 0.62) * (0.7 + 0.6 * noise(p * 300.0 + 3.0));
+  alb = mix(mix(c, leadC, ld), barC, bar);
+  float cr = uRot == 6 ? 1.0 : 0.0;
+  float facet = cr * noise(p * 20.0 + gId * 5.0);
+  hgt = mix(0.5 + 0.06 * (h1 - 0.5) + 0.3 * facet, mix(0.95, 0.42, cr), ld);
+  hgt = mix(hgt, 1.0, bar);
+  gloss = mix(0.75, mix(0.1, 0.04, cr), ld);
+  gloss = mix(gloss, 0.3, bar);
+  por = mix(0.04, mix(0.5, 0.9, cr), ld);
+  por = mix(por, 0.2, bar);
+  joint = max(ld, 0.9 * bar);
+  // The metal slot holds how much light the glass passes; lead, bars and paint pass none.
+  metal = (1.0 - max(ld, bar)) * (1.0 - 0.9 * pl);
+}
+
 void main() {
   vec2 p = toW(vUv);
   fw = uPx * 0.75;
-  if (uKind == 8) church(p);
+  if (uKind == 9) glass(p);
+  else if (uKind == 8) church(p);
   else if (uKind == 7) sidewalk(p);
   else if (uKind == 6) promenade(p);
   else if (uKind == 5) boardwalk(p);
@@ -1465,6 +1826,7 @@ ${NOISE}
 ${WORLD}
 ${BOARD_LAY}
 ${SIDEWALK_LAY}
+${GLASS_LAY}
 // Some cells hold a leaf: an almond blade with a stalk.
 // Each leaf points a random way.
 float leaf(vec2 p, float cell, float chance, float sd) {
@@ -1512,7 +1874,40 @@ vec4 grime(vec2 p, vec4 b1) {
   // A worn path: feet thin the grime along a winding band.
   float wx = p.x - 0.4 * sin(p.y * 1.1 + uSeed.x) - 0.15 * sin(p.y * 2.9 + uSeed.y);
   float path = exp(-wx * wx / 0.12);
-  if (uKind == 8) {
+  if (uKind == 9) {
+    // Stained glass: soot and traffic film, calcium streaks, droppings, algae and webs.
+    // Crust kinds: 0.1 algae and lichen, 0.5 calcium streaks and webs, 0.9 droppings.
+    // The film is darkest at the sill: 0 at the top of the view, 1 at the bottom.
+    float bot = 1.0 - (p.y - uWorld.y) / uWorld.w;
+    // A blurred joint map tells how near the lead and the bars are.
+    float nl = textureLod(uB1, vUv, 3.5).b;
+    film = 0.85 + 0.3 * big + 0.2 * mid + 0.5 * jt + 0.9 * nl + bot * bot;
+    tint = clamp(0.15 * tint + 0.7 * bot + 0.5 * nl + 0.3 * jt, 0.0, 1.0);
+    // Algae and lichen grow at the base, thickest along the lead.
+    float alg = smoothstep(0.62, 0.9, bot + 0.3 * (fbm(p * 3.0 + uSeed * 2.0) - 0.5));
+    crust = alg * (0.45 + 0.7 * nl + 0.3 * jt) * (0.75 + 0.4 * fine);
+    kind = 0.1;
+    // Calcium runs down in white streaks from each saddle bar.
+    float bsp = barSp();
+    float bpos = p.y + 0.5 * bsp;
+    float dn = bsp - mod(bpos, bsp);
+    float bi = floor(bpos / bsp);
+    float sc = noise(vec2(p.x * 42.0 + uSeed.x * 9.0, bi * 5.3 + 1.7));
+    float slen = 0.06 + 0.2 * noise(vec2(p.x * 17.0 + 3.0, bi * 2.9));
+    float ca = smoothstep(0.5, 0.78, sc) * exp(-dn / slen) * (0.8 + 0.4 * fine);
+    if (ca > 0.25 && 0.95 * ca > crust) { crust = 0.95 * ca; kind = 0.5; }
+    // Bird droppings: pale splats, a few more near the top.
+    vec3 dv = vor(p * 6.0 + uSeed);
+    float dr = (0.17 + 0.15 * hash(vec2(dv.z * 23.0, 4.7))) * (0.8 + 0.4 * noise(p * 70.0 + dv.z * 20.0));
+    float dp = (1.0 - smoothstep(dr * 0.6, dr, dv.x)) * step(0.93 - 0.04 * (1.0 - bot), dv.z);
+    if (dp > 0.25) { crust = 1.1 * dp; kind = 0.9; }
+    // Spider webs: faint pale lines, rings and strands round a few anchors.
+    vec3 wv = vor(p * 1.7 - uSeed * 1.3);
+    float wring = 1.0 - smoothstep(0.0, 0.035, abs(fract(wv.x * 9.0) - 0.5));
+    float wstr = 1.0 - smoothstep(0.0, 0.05, abs(noise(p * 22.0 + wv.z * 40.0) - 0.5));
+    float web = max(wring * smoothstep(0.45, 0.65, noise(p * 35.0 + 3.0)), 0.9 * wstr) * step(0.8, wv.z) * (1.0 - smoothstep(0.35, 0.5, wv.x));
+    if (web > 0.15 && 0.34 * web > crust) { crust = 0.34 * web; kind = 0.5; }
+  } else if (uKind == 8) {
     // Church: dust and soot, candle wax, damp by one wall, salt blooms, polish down the aisle.
     // Crust kinds: 0.1 damp and mould, 0.5 candle wax, 0.9 salt bloom.
     // The damp wall turns from variant to variant.
@@ -1881,7 +2276,7 @@ uniform vec2 uRes, uTxS, uTxW;
 uniform vec3 uL, uEye, uSun, uSky0, uSky1;
 uniform vec3 uFilm[2], uCrust[3], uMud;
 uniform vec4 uJ;
-uniform float uJetOn, uTime, uMistK, uMoss;
+uniform float uJetOn, uTime, uMistK, uMoss, uBack;
 out vec4 o;
 ${NOISE}
 ${WORLD}
@@ -1931,7 +2326,10 @@ void main() {
   N = normalize(N + vec3(fz * 0.4 * c0, 0.0));
 
   vec3 alb = t0.rgb;
-  float gloss = t0.a, por = t1.g, metal = t1.a;
+  float gloss = t0.a, por = t1.g;
+  // A back-lit surface keeps its transmission in the metal slot; it has no metal.
+  float tr = uBack > 0.5 ? t1.a : 0.0;
+  float metal = uBack > 0.5 ? 0.0 : t1.a;
   // Grime: a dark film over the floor, darker where it is thick.
   // Crust sits on top of the film.
   vec3 fc = mix(uFilm[0], uFilm[1], dt.b) * (0.8 + 0.4 * noise(p * 120.0)) * (0.85 + 0.3 * noise(p * 21.0));
@@ -1951,6 +2349,8 @@ void main() {
   if (moss > 0.0) cc = mix(base, tips, tip);
   alb = mix(alb, cc, c0);
   float bare = (1.0 - af) * (1.0 - c0);
+  // Clean glass passes the back-light; grime blocks it.
+  float tb = tr * bare;
   gloss *= bare;
   metal *= bare;
   por = mix(0.6, por, bare);
@@ -1973,7 +2373,7 @@ void main() {
   ao *= 1.0 - moss * (0.35 * (1.0 - tip) + 0.3 * (1.0 - t1.r));
   // Light scatters through the fronds, so the lit side wraps round.
   float ndl = mix(max(dot(N, L), 0.0), clamp((dot(N, L) + 0.35) / 1.35, 0.0, 1.0), moss);
-  vec3 diff = alb * (uSun * ndl * (0.75 + 0.25 * ao) + uSky1 * 0.55 * ao * (0.5 + 0.5 * N.z)) * (1.0 - 0.85 * metal);
+  vec3 diff = alb * (uSun * ndl * (0.75 + 0.25 * ao) + uSky1 * 0.55 * ao * (0.5 + 0.5 * N.z)) * (1.0 - 0.85 * metal) * (1.0 - 0.7 * tb);
   // Fine hairs catch a soft sheen at a low view angle.
   diff += moss * tip * uSun * alb * 0.35 * pow(1.0 - max(dot(N, V), 0.0), 3.0) * max(dot(N, L), 0.0);
   float rough = mix(0.9, mix(0.8, 0.12, gloss), bare);
@@ -1987,6 +2387,8 @@ void main() {
   vec3 Fr = F0 + (1.0 - F0) * pow(1.0 - max(dot(Ns, V), 0.0), 5.0);
   float shine = max(film, wet * 0.55 * (1.0 - rough)) + metal * 0.6;
   vec3 col = diff + spec + sky(R) * Fr * shine;
+  // The low sun shines through clean glass: the glass colour times a strong warm light.
+  col += t0.rgb * tb * uSun * vec3(1.5, 1.4, 1.23);
 
   // Muddy water clouds the floor; foam rides on top.
   // Mud per unit of depth sets how murky the water is.
@@ -2190,6 +2592,17 @@ const SURF = {
     crust: [[0.27, 0.05, 140], [0.9, 0.04, 88], [0.93, 0.012, 95]],
     mud: [0.4, 0.03, 85], kr: [0.9, 0.3, 1.8],
   },
+  glass: {
+    // The window is lit from behind: the shade pass adds light through clean glass.
+    kind: 9, seed: [6.7, 3.9], lit: true,
+    // Floor: ruby, cobalt, emerald, amber, clear seedy glass, lead.
+    floor: [[0.42, 0.19, 25], [0.4, 0.17, 258], [0.5, 0.15, 155], [0.74, 0.16, 75], [0.78, 0.02, 105], [0.3, 0.012, 260]],
+    // Film: grey traffic dust, then black soot.
+    film: [[0.5, 0.008, 250], [0.17, 0.008, 70]],
+    // Crust: algae, calcium streaks, droppings. Calcium holds on; droppings break off.
+    crust: [[0.3, 0.07, 140], [0.84, 0.01, 95], [0.9, 0.015, 95]],
+    mud: [0.36, 0.02, 80], kr: [1, 0.7, 1.8],
+  },
 };
 // The variant moves the seed, so noise, layout offsets and grime differ.
 const seedOf = s => [s.seed[0] + rotOf() * 1.37, s.seed[1] + rotOf() * 0.91];
@@ -2220,6 +2633,9 @@ const INK = Object.fromEntries(Object.entries({
   bronzeL: [0.7, 0.1, 78], bronzeM: [0.58, 0.1, 68], bronzeD: [0.38, 0.07, 55],
   stoneB: [0.34, 0.015, 255], stoneW: [0.9, 0.01, 90], stoneL: [0.76, 0.04, 85],
   carveB: [0.2, 0.012, 255], carveW: [0.6, 0.015, 85], carveL: [0.5, 0.04, 78],
+  gRuby: [0.42, 0.19, 25], gCobalt: [0.4, 0.17, 258], gEmerald: [0.5, 0.15, 155], gAmber: [0.74, 0.16, 75],
+  gGold: [0.84, 0.17, 88], gOrange: [0.68, 0.18, 50], gClear: [0.78, 0.02, 105], gPurple: [0.36, 0.14, 320],
+  gSea: [0.55, 0.11, 215], gSky: [0.62, 0.1, 235], gWhite: [0.92, 0.015, 95], gBrown: [0.4, 0.08, 55],
 }).map(([k, v]) => [k, css(v)]));
 const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 
@@ -2811,6 +3227,117 @@ function ledger(g, data, rot = 0) {
   }
 }
 
+// Stained glass: a round medallion, one scene in pieces of glass held by lead.
+// The variant sets the scene (sun, ship or pelican) and the palette; no figures.
+// Data: R lead, G the mask, B painted lines.
+function glassMed(g, data, rot = 0) {
+  const C = 500, scene = rot % 3, alt = Math.floor(rot / 3) % 3;
+  const lead = 'rgb(255,0,0)', paint = 'rgb(0,0,255)';
+  g.lineCap = g.lineJoin = 'round';
+  // A piece is filled with glass on the left and outlined in lead on the right.
+  const part = (key, draw) => {
+    g.beginPath(); draw();
+    if (data) { g.strokeStyle = lead; g.lineWidth = 4.4; g.stroke(); } else { g.fillStyle = INK[key]; g.fill(); }
+  };
+  // Painted lines and dots go in the data half only.
+  const pen = (w, draw) => {
+    if (!data) return;
+    g.beginPath(); draw(); g.strokeStyle = paint; g.lineWidth = w; g.stroke();
+  };
+  const dot = (x, y, r) => {
+    if (!data) return;
+    g.fillStyle = paint; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  };
+  const disc = (x, y, r) => g.arc(x, y, r, 0, TAU);
+  if (data) {
+    g.globalCompositeOperation = 'lighter';
+    g.fillStyle = 'rgb(0,255,0)'; g.beginPath(); g.arc(C, C, 452, 0, TAU); g.fill();
+  }
+  // The rim: twenty pieces in two colours.
+  const rim = [['gRuby', 'gCobalt'], ['gCobalt', 'gEmerald'], ['gEmerald', 'gPurple']][alt];
+  for (let i = 0; i < 20; i++) {
+    const a0 = (i / 20) * TAU, a1 = ((i + 1) / 20) * TAU;
+    part(rim[i % 2], () => { g.arc(C, C, 440, a0, a1); g.arc(C, C, 372, a1, a0, true); g.closePath(); });
+  }
+  g.save();
+  g.beginPath(); g.arc(C, C, 372, 0, TAU); g.clip();
+  if (scene === 0) {
+    // A sun with a face, and rays long and short.
+    const rays = rot === 9 ? 12 : 16, turn = rot === 9 ? 0.26 : 0;
+    const at = (th, r) => [C + r * Math.sin(th), C - r * Math.cos(th)];
+    part(['gCobalt', 'gPurple', 'gSea'][alt], () => disc(C, C, 372));
+    for (let i = 0; i < rays; i++) {
+      const a = (i / rays) * TAU + turn, big = i % 2 === 0, b = (TAU / rays) * 0.42;
+      part(big ? 'gGold' : 'gOrange', () => poly(g, [at(a - b, 165), at(a, big ? 345 : 270), at(a + b, 165)]));
+    }
+    part('gAmber', () => disc(C, C, 150));
+    for (const sx of [-1, 1]) {
+      part('gOrange', () => disc(C + sx * 70, C + 34, 24));
+      part('gWhite', () => disc(C + sx * 48, C - 28, 20));
+      dot(C + sx * 48, C - 24, 9);
+      pen(7, () => { g.moveTo(C + sx * 78, C - 66); g.quadraticCurveTo(C + sx * 50, C - 84, C + sx * 24, C - 62); });
+    }
+    pen(6, () => { g.moveTo(C, C - 14); g.lineTo(C + 10, C + 22); g.lineTo(C - 4, C + 24); });
+    part('gRuby', () => { g.arc(C, C + 22, 56, 0.1 * PI, 0.9 * PI); g.closePath(); });
+    pen(5, () => g.arc(C, C + 22, 56, 0.1 * PI, 0.9 * PI));
+  } else if (scene === 1) {
+    // A three-master under sail, on waves, with gulls and a low sun.
+    const masts = [[C - 100, C - 120], [C, C - 230], [C + 100, C - 120]];
+    part(['gSky', 'gOrange', 'gPurple'][alt], () => disc(C, C, 372));
+    part('gGold', () => disc(C + 220, C - 190, 46));
+    for (const [mx, top] of masts) {
+      const bot = C + 40;
+      part('gWhite', () => { g.moveTo(mx - 64, top + 14); g.lineTo(mx + 64, top + 14); g.lineTo(mx + 72, bot); g.quadraticCurveTo(mx, bot + 28, mx - 72, bot); g.closePath(); });
+      pen(5, () => { g.moveTo(mx - 68, (top + bot) / 2 + 10); g.quadraticCurveTo(mx, (top + bot) / 2 + 30, mx + 70, (top + bot) / 2 + 10); });
+      part('gRuby', () => poly(g, [[mx, top - 40], [mx + 44, top - 24], [mx, top - 8]]));
+    }
+    part('gBrown', () => poly(g, [[C - 180, C + 70], [C + 180, C + 70], [C + 130, C + 150], [C - 130, C + 150]]));
+    part('gGold', () => poly(g, [[C - 176, C + 82], [C + 176, C + 82], [C + 168, C + 100], [C - 168, C + 100]]));
+    // The masts are bare lead lines.
+    if (data) {
+      g.strokeStyle = lead; g.lineWidth = 6;
+      for (const [mx, top] of masts) { g.beginPath(); g.moveTo(mx, top - 40); g.lineTo(mx, C + 70); g.stroke(); }
+    }
+    [[C + 120, 'gSea', 0], [C + 165, 'gCobalt', 1.6], [C + 215, 'gEmerald', 3.1]].forEach(([y, key, ph]) => {
+      part(key, () => {
+        g.moveTo(C - 400, y);
+        for (let x = -400; x <= 400; x += 20) g.lineTo(C + x, y + 16 * Math.sin(x / 38 + ph));
+        g.lineTo(C + 400, C + 400); g.lineTo(C - 400, C + 400); g.closePath();
+      });
+    });
+    for (const [x, y] of [[C - 220, C - 210], [C - 150, C - 270], [C + 130, C - 260]]) {
+      pen(6, () => { g.moveTo(x - 24, y + 8); g.quadraticCurveTo(x - 10, y - 14, x, y); g.quadraticCurveTo(x + 10, y - 14, x + 24, y + 8); });
+    }
+  } else {
+    // A pelican in her piety: she feeds three chicks in a nest from her breast.
+    const H = [C - 70, C - 235];
+    part(['gSky', 'gAmber', 'gSea'][alt], () => disc(C, C, 372));
+    for (const [x, y] of [[-250, -180], [260, -150], [-300, 20], [300, 40]]) {
+      part('gGold', () => poly(g, [[C + x, C + y - 26], [C + x + 11, C + y], [C + x, C + y + 26], [C + x - 11, C + y]]));
+    }
+    part('gEmerald', () => { g.moveTo(C - 400, C + 215); g.quadraticCurveTo(C, C + 150, C + 400, C + 215); g.lineTo(C + 400, C + 400); g.lineTo(C - 400, C + 400); g.closePath(); });
+    for (const x of [-115, 0, 115]) {
+      part('gWhite', () => disc(C + x, C + 95, 28));
+      part('gOrange', () => poly(g, [[C + x - 11, C + 72], [C + x + 11, C + 72], [C + x, C + 28]]));
+      dot(C + x + 10, C + 90, 5);
+    }
+    part('gBrown', () => g.ellipse(C, C + 150, 200, 52, 0, 0, TAU));
+    pen(5, () => { for (let i = -3; i <= 3; i++) { g.moveTo(C + i * 50 - 10, C + 118); g.lineTo(C + i * 50 + 18, C + 190); } });
+    part('gGold', () => disc(H[0], H[1], 56));
+    part('gWhite', () => g.ellipse(C + 10, C - 60, 125, 100, 0, 0, TAU));
+    part('gClear', () => g.ellipse(C - 5, C - 45, 78, 48, -0.35, 0, TAU));
+    pen(5, () => { for (let k = -2; k <= 2; k++) { g.moveTo(C - 30 + k * 26, C - 78); g.lineTo(C - 46 + k * 26, C - 14); } });
+    part('gWhite', () => poly(g, [[H[0] - 30, H[1] + 8], [H[0] + 24, H[1] + 22], [C + 20, C - 135], [C - 85, C - 125]]));
+    part('gWhite', () => disc(H[0], H[1], 36));
+    part('gAmber', () => disc(H[0] + 14, H[1] - 8, 11));
+    dot(H[0] + 16, H[1] - 8, 5);
+    part('gOrange', () => poly(g, [[H[0] + 22, H[1] - 16], [H[0] + 38, H[1] + 24], [C + 62, C - 108], [C + 50, C - 140]]));
+    part('gAmber', () => poly(g, [[H[0] + 38, H[1] + 24], [C + 62, C - 108], [C + 6, C - 150]]));
+    part('gRuby', () => disc(C + 60, C - 96, 20));
+  }
+  g.restore();
+}
+
 const PICS = {
   patio: { colour: (g, r) => compass(g, false, r), data: (g, r) => compass(g, true, r) },
   deck: { colour: () => {}, data: treasure },
@@ -2821,6 +3348,7 @@ const PICS = {
   promenade: { colour: (g, r) => shuffle(g, false, r), data: (g, r) => shuffle(g, true, r) },
   sidewalk: { colour: (g, r) => medallion(g, false, r), data: (g, r) => medallion(g, true, r) },
   church: { colour: (g, r) => ledger(g, false, r), data: (g, r) => ledger(g, true, r) },
+  glass: { colour: (g, r) => glassMed(g, false, r), data: (g, r) => glassMed(g, true, r) },
 };
 function drawPicture(k) {
   const cv = document.createElement('canvas');
@@ -3199,6 +3727,7 @@ function render() {
   gl.uniform3fv(shadeP.u('uCrust'), s.crustLin);
   gl.uniform3fv(shadeP.u('uMud'), s.mudLin);
   gl.uniform1f(shadeP.u('uMoss'), s.moss === false ? 0 : 1);
+  gl.uniform1f(shadeP.u('uBack'), s.lit ? 1 : 0);
   gl.uniform4f(shadeP.u('uJ'), ...(jet.J1 || NOJET));
   gl.uniform1f(shadeP.u('uJetOn'), jet.J1 ? jet.level : 0);
   gl.uniform4f(shadeP.u('uJP'), jet.sig, 1, 0, 1);
