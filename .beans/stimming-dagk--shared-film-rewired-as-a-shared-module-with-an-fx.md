@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-12-08T04:23:56Z
-updated_at: 2026-12-08T06:41:03Z
+updated_at: 2026-12-13T21:10:25Z
 ---
 
 Tom, 2026-12-07: 'the film mode will be rewired altogether and will be made into a shared card for the shader lab and we will later rewire it into the toys that already have it -- planetarium is the first with this new version'. Tom's request is the yes for the shared edit (rule 3).
@@ -22,8 +22,8 @@ Build:
 3 Planetarium adopts it: post.ts and loop.ts call shared/film; the Settings row becomes 'look' (Lively/Film), stored value migrated from stimming.planetarium.motion ('film' stays film, 'slow' and 'lively' become lively). Probe cameras still step Film aside.
 4 Later beans (create, do not build): Star Chart, Deep Field adopt shared/film.
 
-- [ ] Read AGENTS.md, docs/standards/code.md, docs/standards/typescript.md, fxlab/AGENTS.md, shared/AGENTS.md
-- [ ] shared/film.ts and tests
+- [x] Read AGENTS.md, docs/standards/code.md, docs/standards/typescript.md, fxlab/AGENTS.md, shared/AGENTS.md
+- [x] shared/film.ts and tests
 - [ ] FX lab Film card; Tom judges at http://localhost:8001/fxlab/?m=film
 - [ ] Planetarium on shared/film; Look row; migration; Tom judges live
 - [ ] Docs: docs/plans/shared-shaders.md, docs/toys/planetarium.md, fxlab/AGENTS.md
@@ -36,3 +36,7 @@ Rules: never start a server or Playwright (Tom's dev server: http://localhost:80
 ## 2026-12-07, team B
 
 shared/film.ts, film-tsl.ts, tests/film.test.mjs (13 pass) and the FX lab card were uncommitted since 21:31; team B's lead committed them as found (Tom: 'I want the film / probe fitlers ported into FX tonight'). The card is now Film shutter (Tom: 'we'll call this one film shutter'). Open: Tom's look, Planetarium onto shared/film, docs, follow-up beans. Next-week additions: stimming-h0i6.
+
+## 2026-12-13
+
+Tom: Planetarium stays as it is, with its own copy of the blend and the shutter. The same look on WebGL2 is shared/film-gl.ts, bean stimming-9ria. Open items here: Tom's look on the cards, follow-up beans.

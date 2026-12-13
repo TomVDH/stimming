@@ -199,6 +199,19 @@ export const BENCH = {
     ['car', 'Car', 0, 120, 1, 32],
     ['wheel', 'Wheel turns', 0, 12, 0.1, 2.9],
   ] },
+  // Film on raw WebGL2: fxlab/filmglbench.js draws it, not this bench.
+  // Compare leaves the frame clean left of the split.
+  filmgl: { name: 'Film WebGL', file: 'film-gl.js', own: true, film: true, compare: [['clean', 'No film', {}, 'Knobs']], knobs: [
+    ['fps', 'Frame rate', ...FILM_RANGE.fps, 1, FILM.fps],
+    ['shutter', 'Shutter', ...FILM_RANGE.shutter, 1 / 360, FILM.shutter],
+    ['blend', 'Frame blend', ...FILM_RANGE.blend, 0.01, FILM.blend],
+  ], units: { fps: [1, ' fps', 0], shutter: [360, '°', 0], blend: [100, '%', 0] },
+  tips: {
+    compare: 'The same frame with no Film, left of the split; drag the line.',
+    fps: 'Frames the card draws each second while Play runs.',
+    shutter: 'How long the shutter stays open in each frame, as an angle. Wider smears more.',
+    blend: 'How much of the last frame stays in the new one.',
+  } },
   // Probe cameras on a WebGPU canvas: fxlab/probebench.js draws them, not this bench.
   // Camera picks a look and loads its preset; Filter picks a band and loads its rows.
   // The rows are DEV_ROWS' probe groups; band rows are keyed band.<row>, apart from the camera's.

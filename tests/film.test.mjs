@@ -1,7 +1,7 @@
 // Tests for the maths in shared/film.ts. Run `npm run build` first: the test reads the built shared/film.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FINISH, FILM, FILM_GAP, FILM_RANGE, FILM_TAPS, filmLook, filmDue, filmStale, filmMove, filmTap, filmJitter, filmSmear, filmMix, filmTrail, filmSmearPx } from '../shared/film.js';
+import { FINISH, FILM, FILM_GAP, FILM_RANGE, FILM_TAPS, filmLook, filmDue, filmStale, filmMove, filmTap, filmJitter, filmSmear, filmMix, filmTrail, filmSmearPx, filmNdcZ } from '../shared/film.js';
 
 test('the default look is Star Chart Cinema', () => {
   assert.deepEqual({ ...FILM }, { fps: 30, blend: 0.15, shutter: 0.55 });
@@ -100,4 +100,19 @@ test('the finish holds Star Chart final-pass values, as Planetarium ports them',
   assert.equal(FINISH.dirt, 0.35 * 0.35);
   assert.equal(FINISH.dirtFall, 0.12);
   assert.equal(FINISH.roll, 0.35);
+});
+
+test('a view distance gives its NDC depth through a GL projection', () => {
+  // A column-major perspective projection with near 0.5 and far 100.
+  const n = 0.5, f = 100, proj = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -(f + n) / (f - n), -1, 0, 0, -2 * f * n / (f - n), 0];
+  assert.ok(Math.abs(filmNdcZ(proj, n) + 1) < 1e-9);
+  assert.ok(Math.abs(filmNdcZ(proj, f) - 1) < 1e-9);
+  const mid = filmNdcZ(proj, 5);
+  assert.ok(mid > -1 && mid < 1 && mid > filmNdcZ(proj, 2));
+});
+
+test('an ortho projection gives a depth that runs evenly with distance', () => {
+  const n = 1, f = 11, proj = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1];
+  assert.ok(Math.abs(filmNdcZ(proj, n) + 1) < 1e-9);
+  assert.ok(Math.abs(filmNdcZ(proj, 6)) < 1e-9);
 });

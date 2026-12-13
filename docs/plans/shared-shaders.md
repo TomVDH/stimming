@@ -244,6 +244,19 @@ Rules:
 - No toy moves onto a module here. This plan names the toys that can adopt it; each toy's own chat does the move.
 - A module must draw the same picture as the copy it replaces, before any toy adopts it.
 
+### Film: how a toy adopts it
+
+`shared/film.ts` holds the maths (frame cap, frame blend, shutter); two files draw it. Status, 2026-12-13: no toy loads either.
+
+| Host | Module | Call |
+|---|---|---|
+| Raw WebGL2 or three.js WebGL | `shared/film-gl.js` | `makeFilm(gl)`, then `render(now, motion)` after the toy's own draw |
+| three.js WebGPU | `shared/film-tsl.js` | `makeFilm(TSL, GPU, renderer, { camera, depth })`, the frame into `frame()`, then `render(now)` |
+
+- The toy holds the cap: while Film is on, it draws only when `filmDue(now, last, look.fps)`.
+- The finish (split, halation, dirt, roll-off, grain) is on WebGPU only.
+- Planetarium keeps its own copy. It stays as it is (Tom, 2026-12-13).
+
 ## Stock
 
 Counts come from a search of every toy page on 2026-11-09, not from a full read of each.

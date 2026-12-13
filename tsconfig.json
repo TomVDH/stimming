@@ -52,6 +52,7 @@
     "shared/probecam-tsl.js",
     "shared/film.js",
     "shared/film-tsl.js",
+    "shared/film-gl.js",
     "shared/jet.js",
     "shared/backend.js",
     "shared/figures.js",

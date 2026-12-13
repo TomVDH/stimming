@@ -1,7 +1,8 @@
 // Film: the frame cap, the frame blend and the shutter, as one look.
-// This file holds the maths and no renderer. film-tsl.ts draws it on WebGPURenderer.
+// This file holds the maths and no renderer.
+// film-tsl.ts draws it on WebGPURenderer. film-gl.ts draws it on raw WebGL2.
 // Star Chart's Cinema is the source: 30 fps, blend 0.15, shutter 0.55.
-// Planetarium is the first user. Plan: docs/plans/shared-shaders.md.
+// Planetarium still runs its own copy. Plan: docs/plans/shared-shaders.md.
 //
 // Use:
 //   const look = filmLook({ shutter: 0.4 });
@@ -38,6 +39,11 @@ export const FINISH = {
   /** Highlight roll-off toward a warm white. */
   roll: 0.35,
 } as const;
+
+/** NDC depth of a point dist along the view axis. proj is a column-major GL projection. */
+export function filmNdcZ(proj: ArrayLike<number>, dist: number): number {
+  return (proj[14] - proj[10] * dist) / (proj[15] - proj[11] * dist);
+}
 
 /** Blur taps along each pixel's move. */
 export const FILM_TAPS = 12;

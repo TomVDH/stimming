@@ -29,6 +29,7 @@
     "probecam-tsl.ts",
     "film.ts",
     "film-tsl.ts",
+    "film-gl.ts",
     "jet.ts",
     "backend.ts",
     "figures.ts",
