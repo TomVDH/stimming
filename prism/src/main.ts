@@ -93,17 +93,44 @@ const LIGHTS = [
   { value: '1', label: 'Violet laser', dot: 'oklch(0.58 0.24 300)' },
   ...SALTS.map(e => ({ value: e.id, label: `${e.label} lamp`, dot: okCss(e.col) })),
 ];
+// Each view shows the same table another way.
+const LOOKS = [
+  { value: 'lit', label: 'Lit', about: 'Glass and light as they look.',
+    preview: '<svg viewBox="0 0 16 16"><path d="M8 2.2l6.2 11H1.8z"/></svg>' },
+  { value: 'rays', label: 'Ray paths', about: 'Outlines and bare rays, the wireframe.',
+    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M8 2.2l6.2 11H1.8z"/><path d="M1 8h4.6l5 2.4M5.6 8l5 3.6"/></svg>' },
+];
+// The view keeps its own key; the old wire toggle seeds it once.
+const LOOK_KEY = 'stimming.prism.view';
+const readLook = () => {
+  try {
+    const v = localStorage.getItem(LOOK_KEY);
+    if (v && LOOKS.some(x => x.value === v)) return v;
+    return localStorage.getItem('stimming.prism.wire') === '1' ? 'rays' : 'lit';
+  } catch { return 'lit'; }
+};
+let look = readLook();
+const lookLabel = () => `View: ${LOOKS.find(v => v.value === look)!.label}`;
+interface LookTray { toggle(): void; sync(): void; }
+const lookTray = () => { try { return ui.action('view')?.tray as LookTray | null ?? null; } catch { return null; } };
+function setLook(v: string) {
+  look = v;
+  wire = v === 'rays';
+  try { localStorage.setItem(LOOK_KEY, v); } catch { /* storage is optional */ }
+  const act = ui.action('view');
+  if (act) act.label = lookLabel();
+  wake();
+}
 const ui = initPage({ id: 'prism', bar: {
   choice: { label: 'Light', display: 'stepper', value: '-1', options: LIGHTS, onPick: v => setLight(v) },
   actions: [
     // The bar's button opens the pieces in a tray; the A key opens the palette below.
     { verb: 'add', noun: 'Piece', key: 'A', onPress: () => palette.toggle(),
       tray: { title: 'Pieces', hint: 'Click or drag', touchHint: 'Tap or drag', options: KINDS, onPick: v => { addPiece(v as Kind); panel.focus({ preventScroll: true }); } } },
+    // The View tray picks how the table draws (Tom, 2026-12-13).
+    { verb: 'view', label: lookLabel(), key: 'W', onPress: () => lookTray()?.toggle(), tray: {
+      ribbon: true, title: 'View', options: LOOKS, closeKey: 'W', get: () => look, onPick: v => { setLook(v); panel.focus({ preventScroll: true }); } } },
     { verb: 'clear', key: 'C', onPress: () => clearAll() },
-  ],
-  settings: [
-    // The toggle keeps the old stored key, stimming.prism.wire.
-    { type: 'toggle', id: 'wire', label: 'Wireframe', value: false, persist: true, onToggle: on => { wire = on; wake(); } },
   ],
   reset: () => reset(),
   quality: true,
@@ -112,7 +139,7 @@ const ui = initPage({ id: 'prism', bar: {
   help: [['drag', 'Move a piece'], ['drag', 'Turn a piece by its ring'], ['drag', 'Move the view'], ['scroll', 'Change the size of a piece'], ['scroll', 'Zoom the view'],
     ['double-click', 'Reset the view'], ['tab', 'Select the next piece'], ['← → ↑ ↓', 'Move the piece'], ['Q E', 'Turn the piece'],
     ['+ -', 'Change the size of the piece'], ['delete', 'Remove the piece'], ['esc', 'Release the piece'], ['0', 'Reset the view'],
-    ['A', 'Add a piece'], ['C', 'Clear the table']],
+    ['A', 'Add a piece'], ['W', 'Change the view'], ['C', 'Clear the table']],
 } });
 const panel = document.getElementById('stage')!, canvas = panel.querySelector('canvas')!;
 /* ---------- the piece palette ---------- */
@@ -157,7 +184,7 @@ const palette = (() => {
   return { open, close, toggle: () => { const t = tray(); if (t) t.open(); else if (el.hidden) open(); else close(); }, get isOpen() { return tray()?.isOpen ?? !el.hidden; } };
 })();
 // A laser is one wavelength bin, so it never splits.
-let lightBin = -1, wire = ui.setting('wire').value;
+let lightBin = -1, wire = look === 'rays';
 const dropB = panel.querySelector<HTMLButtonElement>('.drop')!;
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
