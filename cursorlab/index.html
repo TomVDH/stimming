@@ -26,14 +26,16 @@ html.cl-on, html.cl-on * { cursor: none !important; }
 .grp { display: flex; flex-wrap: wrap; gap: 2px; }
 #short { display: grid; grid-template-columns: 1fr 1fr; }
 .w { appearance: none; position: relative; height: 32px; padding: 0 10px; border: 0; background: none; color: var(--muted); text-align: left; }
-.w b { color: oklch(0.45 0.02 275); margin-right: 8px; font-weight: 800; }
+.w b { display: inline-block; width: 46px; color: oklch(0.45 0.02 275); font-weight: 800; }
 .w:hover { background: #fff; color: var(--bg); }
 .w:hover b, .w[aria-pressed="true"] b { color: var(--bg); }
 .w[aria-pressed="true"] { color: var(--bg); background: oklch(0.84 0.17 340); }
-#fps .w, #gnd .w { flex: 1; text-align: center; padding: 0; }
-#gnd, #clk { display: grid; grid-template-columns: repeat(3, 1fr); }
-#clk .w { text-align: center; padding: 0; }
-.t { appearance: none; width: 50px; height: 50px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); background: var(--stage); }
+#fps .w { flex: 1; text-align: center; padding: 0; }
+#gnd, #clk { display: grid; grid-template-columns: 1fr 1fr; }
+#pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; padding: 8px 10px; background: var(--stage); color: oklch(0.84 0.17 340); font-size: 12px; }
+.t .no { font: 700 9px/1 var(--slab); letter-spacing: var(--track-label); color: var(--muted); }
+.t[aria-pressed="true"] .no { color: var(--fg); }
+.t { appearance: none; width: 50px; height: 62px; display: grid; grid-template-rows: 1fr auto; place-items: center; padding: 4px 0 5px; border: 1px solid var(--line); background: var(--stage); }
 .t:hover { border-color: #fff; }
 .t[aria-pressed="true"] { border-color: oklch(0.84 0.17 340); box-shadow: inset 0 0 0 2px oklch(0.84 0.17 340); }
 .t svg { overflow: visible; }
@@ -261,12 +263,13 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
 <body>
 <aside class="rail" aria-label="Cursor controls">
   <h1>Cursor lab</h1>
-  <section><span class="lbl">Style <b>1-9, arrows</b></span><div class="grp" id="short"></div></section>
-  <section><span class="lbl">Shape <b>C</b></span><div class="grp" id="tog"></div></section>
-  <section><span class="lbl">Loading <b>L</b></span><div class="grp" id="lod"></div></section>
-  <section><span class="lbl">Click <b>K</b></span><div class="grp slab" id="clk"></div></section>
-  <section><span class="lbl">Frames a second <b>F</b></span><div class="grp slab" id="fps"></div></section>
-  <section><span class="lbl">Ground <b>G</b></span><div class="grp slab" id="gnd"></div></section>
+  <output id="pick" class="slab" aria-live="polite"></output>
+  <section><span class="lbl">ST Style · keys 1-9, arrows</span><div class="grp" id="short"></div></section>
+  <section><span class="lbl">SH Shape · key C</span><div class="grp" id="tog"></div></section>
+  <section><span class="lbl">LD Loading · key L</span><div class="grp" id="lod"></div></section>
+  <section><span class="lbl">CL Click · key K</span><div class="grp slab" id="clk"></div></section>
+  <section><span class="lbl">FPS Frames a second · key F</span><div class="grp slab" id="fps"></div></section>
+  <section><span class="lbl">GR Ground · key G</span><div class="grp slab" id="gnd"></div></section>
   <p class="keys">Hold Shift with a key to step back. Press 0 for the normal system cursor.<br>Stop moving for 3 seconds and the cursor flashes out.</p>
 </aside>
 <main>

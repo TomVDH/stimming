@@ -498,20 +498,23 @@ let ground = localStorage.getItem('cursorlab.ground');
 if (!GROUNDS.some(g => g[1] === ground)) ground = 'g-dark';
 const short = document.getElementById('short');
 const tog = document.getElementById('tog');
-const word = (id, label, n = '') => `<button class="w slab" data-look="${id}">${n !== '' ? `<b>${n}</b>` : ''}${label}</button>`;
-short.innerHTML = SHORT.map((id, i) => word(id, LOOKS[id].name, i < 9 ? i + 1 : '')).join('') + word('system', 'System', 0);
+// Every option has a code: its layer, then its place, from 01.
+const code = (p, i) => `${p}-${String(i).padStart(2, '0')}`;
+const CODE = { look: 'ST', shape: 'SH', load: 'LD', click: 'CL', gnd: 'GR' };
+const word = (attr, k, i, label) => `<button class="w slab" data-${attr}="${k}"><b>${code(CODE[attr], i)}</b>${label}</button>`;
+short.innerHTML = SHORT.map((id, i) => word('look', id, i + 1, LOOKS[id].name)).join('') + word('look', 'system', 0, 'System');
 // A tile shows its glyph; the name is its label.
-const tile = (attr, k, name, body) => `<button class="t" data-${attr}="${k}" title="${name}" aria-label="${name}">${body}</button>`;
-tog.innerHTML = Object.entries(ROOTS).map(([k, r]) => tile('shape', k, r.name,
+const tile = (attr, k, i, name, body) => `<button class="t" data-${attr}="${k}" title="${code(CODE[attr], i)} ${name}" aria-label="${code(CODE[attr], i)} ${name}">${body}<span class="no">${code(CODE[attr], i)}</span></button>`;
+tog.innerHTML = Object.entries(ROOTS).map(([k, r], i) => tile('shape', k, i + 1, r.name,
   `<svg viewBox="0 0 24 24" width="36" height="36">${r.polys.map(p => poly(p, solid())).join('')}</svg>`)).join('');
 const lod = document.getElementById('lod');
-for (const k of Object.keys(LOADS)) {
+for (const [i, k] of Object.keys(LOADS).entries()) {
   const was = load;
   load = k;
-  lod.insertAdjacentHTML('beforeend', tile('load', k, LOADS[k], svg(loader(false))));
+  lod.insertAdjacentHTML('beforeend', tile('load', k, i + 1, LOADS[k], svg(loader(false))));
   load = was;
 }
-document.getElementById('gnd').innerHTML = GROUNDS.map(([n, g]) => `<button class="w slab" data-gnd="${g}">${n}</button>`).join('');
+document.getElementById('gnd').innerHTML = GROUNDS.map(([n, g], i) => word('gnd', g, i + 1, n)).join('');
 document.querySelector('.rail').addEventListener('click', e => {
   const b = e.target instanceof Element ? e.target.closest('button') : null;
   if (!b) return;
@@ -528,6 +531,16 @@ function marks() {
   for (const b of document.querySelectorAll('.rail [data-load]')) b.setAttribute('aria-pressed', String(b.dataset.load === load));
   for (const b of document.querySelectorAll('.rail [data-click]')) b.setAttribute('aria-pressed', String(b.dataset.click === click));
   for (const b of document.querySelectorAll('.rail [data-gnd]')) b.setAttribute('aria-pressed', String(b.dataset.gnd === ground));
+  // The pick reads as one line of codes, to quote back.
+  const at = (keys, k) => keys.indexOf(k) + 1;
+  document.getElementById('pick').innerHTML = [
+    LOOKS[look] ? code('ST', at(SHORT, look)) : 'ST-00',
+    code('SH', at(Object.keys(ROOTS), shape)),
+    code('LD', at(Object.keys(LOADS), load)),
+    code('CL', at(Object.keys(CLICKS), click)),
+    `${fps} FPS`,
+    code('GR', at(GROUNDS.map(g => g[1]), ground)),
+  ].map(c => `<span>${c}</span>`).join('');
   previews();
 }
 // The next key in a set; Shift steps back.
@@ -557,6 +570,7 @@ function setFps(f) {
     doc.style.setProperty(`--d${ms}`, `${(n / f).toFixed(4)}s`);
   }
   for (const b of document.querySelectorAll('.rail [data-fps]')) b.setAttribute('aria-pressed', String(+b.dataset.fps === fps));
+  if (typeof click === 'string') marks();
 }
 document.getElementById('fps').innerHTML = FPS.map(f => `<button class="w slab" data-fps="${f}">${f}</button>`).join('');
 function setShape(s) { shape = s; localStorage.setItem('cursorlab.shape', s); key = ''; marks(); paint(); }
@@ -659,7 +673,7 @@ function hold(e, el, move, done = () => {}) {
   el.addEventListener('pointerup', up);
 }
 
-document.getElementById('clk').innerHTML = Object.entries(CLICKS).map(([k, n]) => `<button class="w slab" data-click="${k}">${n}</button>`).join('');
+document.getElementById('clk').innerHTML = Object.entries(CLICKS).map(([k, n], i) => word('click', k, i + 1, n)).join('');
 setFps(fps);
 setGround(ground);
 const saved = localStorage.getItem('cursorlab.look');
