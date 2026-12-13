@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-13T10:56:39Z
-updated_at: 2026-12-13T11:43:10Z
+updated_at: 2026-12-13T12:02:34Z
 parent: stimming-cqs5
 ---
 
@@ -16,3 +16,21 @@ Tom's pick (2026-12-13): A, three.js inline. No asset files, no new library. Sco
 - [x] Check: spike 8/8 on all three paths; Own fxHash unchanged on 9 cards (Daytime times out headless)
 - [ ] Tom approves before main
 - [ ] Presets: hour, weather, camera
+
+## Redo: harbour quay (Tom, 2026-12-13)
+
+Tom: "can we significantly redo our default stage in the fx lab"; answer to keep-or-new-place: "harbour quay best". Build nothing until Tom says ok.
+
+Proposed defaults, waiting for Tom's ok:
+- Code only, three.js inline through buildStage(THREE, options). Blender later for one hero prop at most.
+- WebGPU 0.186.1 first, WebGL fallback; 0.170 keeps working.
+- One quay, a camera per card: water edge, street side, open sky.
+- Fresh layout; round 1's road and pavement materials return on the quay's street side.
+- Water, Ocean and Fog volume can join the stage.
+
+- [x] Tom approves or amends the defaults ("ok")
+- [x] Quay layout sketch (top view) for Tom (approved: "GO GO GO")
+- [x] Quay step 1: grey blockout (apron, wall, water, pier, boats, tug, breakwater, lighthouse, warehouse, crane, quay clutter)
+- [ ] Quay step 2: lights and hours
+- [ ] Quay step 3: materials
+- [ ] Quay step 4: cameras A (street; + Three post), B (water; + Smoke), C (open sky)

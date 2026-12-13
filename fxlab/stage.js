@@ -299,12 +299,16 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
     return cv;
   });
   const grainNormal = once('grainN', () => normalFrom(grain, 3));
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(GROUND, GROUND), std(0xffffff, 1, {
+  // The ground runs from z = -30 to the road's south edge; UVs stay world-mapped.
+  const groundGeo = new THREE.PlaneGeometry(GROUND, 36);
+  const gp = groundGeo.getAttribute('position'), guv = groundGeo.getAttribute('uv');
+  for (let i = 0; i < gp.count; i++) guv.setXY(i, (gp.getX(i) + GROUND / 2) / GROUND, (GROUND / 2 - (-12 - gp.getY(i))) / GROUND);
+  const ground = new THREE.Mesh(groundGeo, std(0xffffff, 1, {
     map: tex(roadAlbedo(2048), true), roughnessMap: tex(wet.coat, false),
     normalMap: tex(grainNormal, false, 48), normalScale: new THREE.Vector2(0.22, 0.22),
     envMapIntensity: 1.3,
   }));
-  ground.rotation.x = -Math.PI / 2;
+  ground.rotation.x = -Math.PI / 2; ground.position.z = -12;
   group.add(ground);
 
   // The street runs east-west (8 m wide); the pavement rises 0.14 m on the building side.
@@ -317,11 +321,9 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   };
   const kerbStone = std(0x9a9a92, 0.8);
   const slabSide = std(0x77776f, 0.9);
-  box(38, 0.14, 1.85, [slabSide, slabSide, paved(38, 1.85), slabSide, slabSide, slabSide], -1, 0.07, -3.075);
-  box(38, 0.16, 0.16, kerbStone, -1, 0.08, -2.07);
-  box(0.12, 0.16, 2, kerbStone, -20, 0.08, -3); // the kerb's end stone
-  box(1.85, 0.14, 16, [slabSide, slabSide, paved(1.85, 16), slabSide, slabSide, slabSide], 13.075, 0.07, 4);
-  box(0.16, 0.16, 14, kerbStone, 12.07, 0.08, 5);
+  box(46, 0.14, 1.85, [slabSide, slabSide, paved(46, 1.85), slabSide, slabSide, slabSide], -5, 0.07, -3.075);
+  box(46, 0.16, 0.16, kerbStone, -5, 0.08, -2.07);
+  box(0.12, 0.16, 2, kerbStone, -28, 0.08, -3); // the kerb's end stone
 
   // Contact shade: soft dark patches where things meet the ground.
   const shadeMap = tex(shadeCanvas(), false);
@@ -334,20 +336,20 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
     return m;
   };
   // The facades' foot on the pavement, and the gutter under the kerb.
-  shade(-1, -3.9, 38, 0.9, 0.55, 0.142);
-  shade(13.9, 4, 0.9, 18, 0.55, 0.142);
-  shade(-1, -1.92, 38, 0.36, 0.45);
-  shade(11.94, 5, 0.36, 14, 0.45);
+  shade(-5, -3.9, 46, 0.9, 0.55, 0.142);
+  shade(-4.5, -1.92, 47, 0.36, 0.45);
 
-  // Buildings: a back row and a side row round the corner. Each facade is one canvas texture;
+  // Buildings: one row facing the quay. Each facade is one canvas texture;
   // the side and back walls are plain, and a parapet caps the silhouette.
   const parapet = std(0x3a3a40, 0.85);
   const buildings = [
     // [x, width, height, brick?, base colour, shopfront?]
+    [-23.5, 7, 10, false, '#7d7a70', false],
     [-16, 7, 9, true, '#6e4a3a', false],
     [-8.5, 7, 12, false, '#a89a84', false],
     [-1, 7, 7.5, true, '#5c4038', false],
     [6.5, 7, 10, false, '#8f8578', true],
+    [14, 7, 8.5, true, '#66504a', false],
   ];
   buildings.forEach(([x, w, h, brick, base, shop], i) => {
     const tex = facade(THREE, { w, h, brick, base, seed: 100 + i * 17, shop });
@@ -358,18 +360,6 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
     box(w, h, 8, [side, side, parapet, side, front, side], x, h / 2, -8);
     box(w + 0.25, 0.3, 8.25, parapet, x, h + 0.15, -8);
   });
-  // The side street: two facades facing west, at x = 14.
-  const side1 = facade(THREE, { w: 9, h: 8, brick: true, base: '#66504a', seed: 201, shop: true });
-  const side1Mat = new THREE.MeshStandardMaterial({ ...side1, roughness: 0.85, normalScale: new THREE.Vector2(0.7, 0.7), emissive: new THREE.Color(0xffb36a), emissiveIntensity: winGlow });
-  winMats.push(side1Mat);
-  const sidePlain = std(0x4f3e3a, 0.9);
-  box(8, 8, 9, [sidePlain, side1Mat, parapet, sidePlain, sidePlain, sidePlain], 18, 4, -0.5);
-  box(8.25, 0.3, 9.25, parapet, 18, 8.15, -0.5);
-  const side2 = facade(THREE, { w: 7, h: 11, brick: false, base: '#7d7a70', seed: 233 });
-  const side2Mat = new THREE.MeshStandardMaterial({ ...side2, roughness: 0.85, normalScale: new THREE.Vector2(0.7, 0.7), emissive: new THREE.Color(0xffb36a), emissiveIntensity: winGlow });
-  winMats.push(side2Mat);
-  box(8, 11, 7, [sidePlain, side2Mat, parapet, sidePlain, sidePlain, sidePlain], 18, 5.5, 10.5);
-  box(8.25, 0.3, 7.25, parapet, 18, 11.15, 10.5);
 
   // The distance (stimming-w1xu): a sky dome, far ground, hills and a skyline, with haze from depth.
   // The dome is unlit and vertex-coloured: a gradient from dayAt()'s palette, warmer toward the sun's azimuth.
@@ -395,8 +385,8 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
     attr.needsUpdate = true;
   };
   // Far ground, out to the hills.
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: 0x1a2333 }));
-  far.rotation.x = -Math.PI / 2; far.position.y = -0.03;
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(400, 213), new THREE.MeshBasicMaterial({ color: 0x1a2333 }));
+  far.rotation.x = -Math.PI / 2; far.position.set(0, -0.03, -93.5);
   group.add(far);
   // Hills: low domes on the horizon, unlit silhouettes the haze sits on.
   const randH = rng(77);
@@ -420,7 +410,7 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   for (let i = 0; i < 5; i++) {
     const w = 6 + randS() * 5, ht = 9 + randS() * 10;
     const b = new THREE.Mesh(new THREE.BoxGeometry(8, ht, w), skyMat);
-    b.position.set(46 + randS() * 12, ht / 2, -30 + i * 9);
+    b.position.set(40 + randS() * 14, ht / 2, -60 + i * 9);
     group.add(b);
   }
 
@@ -472,12 +462,12 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   for (let i = 0; i < 6; i++) box(1.0, 0.02, 0.045, std(0x3a3a40, 0.5, { metalness: 0.7 }), 0, 0.06, 0.75 + i * 0.1);
   // The oil-drum fire on the side pavement: a drum, a flame shape, and its own warm light.
   const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.3, 0.95, 16, 1, true), std(0x2a2d33, 0.45, { metalness: 0.9, envMapIntensity: 1.1, side: THREE.DoubleSide }));
-  drum.position.set(12.6, 0.62, -2.6); group.add(drum);
-  shade(12.6, -2.6, 1.0, 1.0, 0.7, 0.143);
+  drum.position.set(5, 0.51, 9.5); group.add(drum);
+  shade(5, 9.5, 1.0, 1.0, 0.7, 0.032);
   const flame = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.6, 10), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xff8a3a, emissiveIntensity: 4, roughness: 1 }));
-  flame.position.set(12.6, 1.3, -2.6); group.add(flame);
+  flame.position.set(5, 1.19, 9.5); group.add(flame);
   const fire = new THREE.PointLight(0xff8a3a, 22, 0, 2);
-  fire.position.set(12.6, 1.5, -2.6); group.add(fire);
+  fire.position.set(5, 1.39, 9.5); group.add(fire);
   // The calibration board by the corner shop: checker, 18 % grey, and colour chips for the camera cards.
   const cal = document.createElement('canvas'); cal.width = 256; cal.height = 384;
   const cc = cal.getContext('2d');
@@ -510,7 +500,7 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
     leaves.setColorAt(i, tint.setHex(leafTones[Math.floor(randC() * leafTones.length)]));
   }
   group.add(leaves);
-  const spots = [[12.3, -1.0], [12.3, 0.4], [12.3, 1.8], [11.2, -2.35], [10.0, -2.35], [-3.4, -2.35], [-4.6, -2.35]];
+  const spots = [[11.2, -2.35], [10.0, -2.35], [-3.4, -2.35], [-4.6, -2.35]];
   const bollards = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.075, 0.085, 0.9, 14), std(0x1c1d20, 0.45, { metalness: 0.8, envMapIntensity: 1.1 }), spots.length);
   const bands = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.078, 0.078, 0.06, 14), std(0xd8d8d0, 0.35), spots.length);
   spots.forEach(([x, z], i) => {
@@ -551,6 +541,118 @@ export function buildStage(THREE, { hour = 18.2 } = {}) {
   sign.position.set(6.5, 4.3, -3.92); group.add(sign);
   const neon = new THREE.PointLight(0x46d8c8, 10 * D.lamps, 0, 2);
   neon.position.set(6.5, 4.2, -3.3); group.add(neon);
+
+  // The harbour (stimming-nv68): the quay apron, its wall, the water, a pier, boats,
+  // a breakwater with a lighthouse, a warehouse and a crane. The water line is at y = -1.4.
+  const WATER = -1.4;
+  const setts = std(0x6e6a60, 0.9);
+  const quayStone = std(0x5a5650, 0.92);
+  const coping = std(0x9a9488, 0.85);
+  box(GROUND, 0.06, 7, setts, 0, 0, 9.5);
+  box(GROUND, 0.12, 0.16, kerbStone, 0, 0.06, 6.08);
+  box(200, 2.4, 0.6, quayStone, 0, -1.17, 13.3);
+  box(200, 0.12, 0.7, coping, 0, 0.09, 13.25);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), std(0x0b1a22, 0.08, { envMapIntensity: 1.5 }));
+  water.rotation.x = -Math.PI / 2; water.position.y = WATER;
+  group.add(water);
+
+  // The timber pier, on piles, out from the quay.
+  const timber = std(0x5a4a3a, 0.85), pile = std(0x2e2620, 0.9);
+  box(4, 0.25, 22, timber, 10, -0.125, 24.6);
+  for (let z = 14.5; z < 36; z += 3) for (const x of [8.2, 11.8]) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 3.4, 10), pile);
+    m.position.set(x, -1.7, z); group.add(m);
+  }
+
+  // A hull: a plan shape with a pointed bow, extruded up from below the water line.
+  const hull = (L, B, H) => {
+    const s = new THREE.Shape();
+    s.moveTo(-L / 2, -B / 2); s.lineTo(L / 2 - B, -B / 2);
+    s.quadraticCurveTo(L / 2 - B * 0.2, -B / 2, L / 2, 0);
+    s.quadraticCurveTo(L / 2 - B * 0.2, B / 2, L / 2 - B, B / 2);
+    s.lineTo(-L / 2, B / 2); s.lineTo(-L / 2, -B / 2);
+    const g = new THREE.ExtrudeGeometry(s, { depth: H, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 2, curveSegments: 10 });
+    g.rotateX(-Math.PI / 2);
+    return g;
+  };
+  const boat = (x, z, ry, L, B, colour, cabin) => {
+    const g = new THREE.Group(); g.position.set(x, WATER - 0.5, z); g.rotation.y = ry; group.add(g);
+    const body = new THREE.Mesh(hull(L, B, 1.3), std(colour, 0.5)); g.add(body);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(L * 0.8, 0.05, B * 0.8), timber);
+    deck.position.set(-L * 0.05, 1.32, 0); g.add(deck);
+    if (cabin) {
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(cabin[0], cabin[1], B * 0.7), std(0xd8d4c8, 0.6));
+      cab.position.set(-L * 0.15, 1.3 + cabin[1] / 2, 0); g.add(cab);
+    }
+    return g;
+  };
+  boat(-14, 15.4, 0, 9, 2.8, 0x2f4a66, [3, 1.4]);
+  const sail = boat(0, 15.4, Math.PI, 7, 2.3, 0xd8d8d0, [2, 1]);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 8, 8), std(0xb0b0a8, 0.4, { metalness: 0.6 }));
+  mast.position.set(0.6, 5.3, 0); sail.add(mast);
+  // The tug, along the pier; its funnel is the Smoke card's source.
+  const tug = boat(14.4, 23, -Math.PI / 2, 12, 4, 0x7a2a22, [4, 2.2]);
+  const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 2.2, 16), std(0x16161a, 0.6));
+  funnel.position.set(-2.6, 4.6, 0); tug.add(funnel);
+  const funnelTop = new THREE.Vector3(14.4, WATER - 0.5 + 5.7, 23 - 2.6);
+
+  // The breakwater and the lighthouse at its end: the water camera's flare source.
+  const rock = std(0x3a3a3e, 0.95);
+  box(36, 3.2, 4, rock, -12, -0.4, 52);
+  const lx = 8, lz = 52;
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.5, 11, 24), std(0xe0dcd0, 0.7));
+  tower.position.set(lx, 1.2 + 5.5, lz); group.add(tower);
+  const gallery = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.2, 24), std(0x1a1a1c, 0.5, { metalness: 0.7 }));
+  gallery.position.set(lx, 12.3, lz); group.add(gallery);
+  const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.2, 16), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xfff0d0, emissiveIntensity: 8, roughness: 1 }));
+  lantern.position.set(lx, 13, lz); group.add(lantern);
+  const capCone = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.0, 16), std(0x7a1e1a, 0.6));
+  capCone.position.set(lx, 14.1, lz); group.add(capCone);
+  box(4, 1.2, 4, rock, lx, 0.6, lz);
+
+  // The warehouse at the road's east end, and the crane over the water.
+  const shed = std(0x3a4250, 0.7, { metalness: 0.3 });
+  box(10, 9, 20, shed, 24, 4.5, -4);
+  const gable = new THREE.Shape(); gable.moveTo(-5.4, 0); gable.lineTo(5.4, 0); gable.lineTo(0, 2.6); gable.lineTo(-5.4, 0);
+  const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: 20.4, bevelEnabled: false }), std(0x2a2e36, 0.6, { metalness: 0.4 }));
+  roof.position.set(24, 9, -14.2); group.add(roof);
+  const steel = std(0xc9a227, 0.55, { metalness: 0.5 });
+  for (const [dx, dz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) box(0.3, 3, 0.3, steel, 20 + dx, 1.5, 10 + dz);
+  box(1, 19, 1, steel, 20, 12.5, 10);
+  box(2.2, 2, 2.2, steel, 20, 23, 10);
+  box(0.8, 0.8, 24, steel, 20, 24.4, 19);
+  box(0.8, 0.8, 7, steel, 20, 24.4, 6.5);
+  box(2, 1.6, 1.6, std(0x3a3a3e, 0.8), 20, 23.6, 3.4);
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 16, 6), std(0x222224, 0.5, { metalness: 0.8 }));
+  cable.position.set(20, 16, 28); group.add(cable);
+  box(0.6, 0.5, 0.6, std(0x1c1c1e, 0.6, { metalness: 0.7 }), 20, 7.8, 28);
+
+  // Quay clutter: mooring bollards, quay lamps, crates and nets.
+  const moor = std(0x1a1a1c, 0.5, { metalness: 0.6 });
+  for (let x = -27; x <= 27; x += 6) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.5, 14), moor);
+    m.position.set(x, 0.28, 12.6); group.add(m);
+    shade(x, 12.6, 0.8, 0.8, 0.5, 0.032);
+  }
+  const quayHeads = [];
+  for (const x of [-12, 0, 12]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 4.2, 10), std(0x151517, 0.4, { metalness: 0.85 }));
+    pole.position.set(x, 2.13, 11.8); group.add(pole);
+    const qh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffc890, emissiveIntensity: 5, roughness: 1 }));
+    qh.position.set(x, 4.3, 11.8); group.add(qh); quayHeads.push(qh);
+    shade(x, 11.8, 0.5, 0.5, 0.6, 0.032);
+  }
+  const crate = std(0x6a5236, 0.85);
+  for (const [x, y, z, r] of [[15.5, 0.43, 8.4, 0.1], [16.5, 0.43, 8.5, -0.05], [16, 1.23, 8.45, 0.2], [17.6, 0.43, 9.6, 0.4], [-20, 0.43, 8.2, 0.15]]) {
+    box(0.8, 0.8, 0.8, crate, x, y, z, r);
+  }
+  shade(16.5, 8.8, 3.2, 2.4, 0.6, 0.032); shade(-20, 8.2, 1.4, 1.4, 0.6, 0.032);
+  const net = std(0x2a3a30, 0.95);
+  for (const [x, z, r] of [[-6, 10, 0.9], [-5.1, 10.4, 0.6]]) {
+    const n = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 10), net);
+    n.scale.y = 0.35; n.position.set(x, 0.03, z); group.add(n);
+  }
+  shade(-5.6, 10.2, 2.6, 1.8, 0.55, 0.032);
 
   // A lamp post and its head on the pavement; the bulb is the light's visible source.
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.6, 12), std(0x151517, 0.4, { metalness: 0.85 }));
