@@ -27,13 +27,13 @@ const ROOTS = {
   dart: { name: 'Dart', polys: ['2,2 20,9 11,11 9,20'], tip: [2, 2], at: [16, 16] },
   shard: { name: 'Shard', polys: ['2,2 21,15 15,21'], tip: [2, 2], at: [19, 19] },
   kite: { name: 'Kite', polys: ['2,2 15,6 19,19 6,15'], tip: [2, 2], at: [20, 20] },
-  corner: { name: 'Corner', polys: ['2,2 17,2 17,6.5 6.5,6.5 6.5,17 2,17'], tip: [2, 2], at: [10, 10] },
-  block: { name: 'Block', polys: ['2,2 17,2 17,10 10,17 2,17'], tip: [2, 2], at: [16, 16] },
   pip: { name: 'Pip', polys: ['2,2 11,2 11,11 2,11'], tip: [2, 2], at: [13, 13] },
-  fin: { name: 'Fin', polys: ['2,2 2,21 18,17 12,14 7,9'], tip: [2, 2], at: [16.5, 19] },
-  twin: { name: 'Twin', polys: ['2,2 14.3,5.2 11.1,8.3 6.6,6.6 8.3,11.1 5.2,14.3', '9,9 21.3,12.2 18.1,15.3 13.6,13.6 15.3,18.1 12.2,21.3'], tip: [2, 2], at: [19, 19] },
+  glitch: { name: 'Glitch', polys: ['3,2 7.7,7 3,7', '6,8 11.6,8 15.8,12.5 6,12.5', '1.5,13.5 12.2,13.5 15,16.5 1.5,16.5', '4.5,17.5 9,17.5 4.5,22'], tip: [3, 2], at: [17, 18] },
+  bolt: { name: 'Bolt', polys: ['2,2 13,6 10,8.5 18,12 14.5,14 22,22 8,13.5 11.5,12 4.5,8.5 7.5,7'], tip: [2, 2], at: [5, 17] },
+  comet: { name: 'Comet', polys: ['2,2 12,5.5 5.5,12', '9.2,10.6 10.6,9.2 22,20.6 20.6,22', '12.6,5.6 13.6,4.6 20.4,11.4 19.4,12.4', '5.6,12.6 4.6,13.6 11.4,20.4 12.4,19.4'], tip: [2, 2], at: [21, 6] },
+  claw: { name: 'Claw', polys: ['2,2 9,3 15,6.5 19,11.5 21,18 20.5,22 17,21 16.5,16 13.5,11.5 8.5,7.5'], tip: [2, 2], at: [6, 14] },
 };
-const LOADS = { blocks: 'Blocks', bar: 'Bar', tracer: 'Tracer', flip: 'Flip', pour: 'Pour' };
+const LOADS = { blocks: 'Blocks', ping: 'Ping', tracer: 'Tracer', flip: 'Flip', pour: 'Pour' };
 let shape = localStorage.getItem('cursorlab.shape');
 if (!(shape in ROOTS)) shape = 'wedge';
 let load = localStorage.getItem('cursorlab.load');
@@ -46,9 +46,11 @@ const track = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}
 function loader(small) {
   const [ax, ay] = ROOTS[shape].at;
   switch (load) {
-    case 'bar': {
-      const [x, y, w, h] = small ? [ax - 3, ay + 4, 16, 6] : [4, 13, 24, 7];
-      return track(x, y, w, h) + `<rect class="fx bar" x="${x + 1.5}" y="${y + 1.5}" width="${w - 3}" height="${h - 3}" fill="${W}"/>`;
+    case 'ping': {
+      // Two rings grow out of one point, half a beat apart.
+      const [x, y, sz] = small ? [ax, ay, 10] : [6, 6, 20];
+      const r = c => `<rect class="fx ping${c}" x="${x}" y="${y}" width="${sz}" height="${sz}" fill="none" stroke="${W}" stroke-width="2"/>`;
+      return box(x + sz / 2 - 2, y + sz / 2 - 2, 4) + r('') + r(' p2');
     }
     case 'tracer': {
       const [x, y, s] = small ? [ax, ay, 9] : [7, 7, 18];
@@ -60,9 +62,8 @@ function loader(small) {
     }
     case 'pour': {
       // The shape fills from the bottom in held steps.
-      const [body, top, h] = small ? [root, 2, 21] : [() => box(7, 7, 18), 7, 18];
-      const base = small ? root(MUTED) : box(7, 7, 18, MUTED);
-      return `${base}<clipPath id="cl-pour"><rect class="fx pour" x="0" y="${top}" width="32" height="32" style="--p:${h}px"/></clipPath><g clip-path="url(#cl-pour)">${body()}</g>`;
+      const body = small ? root() : box(7, 7, 18);
+      return (small ? root(MUTED) : box(7, 7, 18, MUTED)) + `<g class="fx pour">${body}</g>`;
     }
     default: return small
       ? [ax - 3.5, ax + 2.5, ax + 8.5].map((x, i) => box(x, ay + 5, 4.5, W, 'step' + STEP[i])).join('')
@@ -480,26 +481,41 @@ addEventListener('pointerup', () => {
 });
 
 // ---------- the picker ----------
+const GROUNDS = [['Dark', 'g-dark'], ['Ink', 'g-ink'], ['Bright', 'g-bright']];
+let ground = localStorage.getItem('cursorlab.ground');
+if (!GROUNDS.some(g => g[1] === ground)) ground = 'g-dark';
 const short = document.getElementById('short');
 const aside = document.getElementById('aside');
 const tog = document.getElementById('tog');
-const word = (id, label, n = '') => `<button class="w slab" data-look="${id}">${n ? `<b>${n}</b>` : ''}${label}</button>`;
-short.innerHTML = SHORT.map((id, i) => word(id, LOOKS[id].name, i + 1)).join('') + '<span class="sep">/</span>' + word('system', 'System', 0);
+const word = (id, label, n = '') => `<button class="w slab" data-look="${id}">${n !== '' ? `<b>${n}</b>` : ''}${label}</button>`;
+short.innerHTML = SHORT.map((id, i) => word(id, LOOKS[id].name, i + 1)).join('') + word('system', 'System', 0);
 aside.insertAdjacentHTML('beforeend', ASIDE.map(id => word(id, LOOKS[id].name)).join(''));
-tog.innerHTML = '<span class="lbl">Shape <b>C</b></span>' + Object.entries(ROOTS).map(([k, r]) => `<button class="w slab" data-shape="${k}">${r.name}</button>`).join('');
-document.getElementById('lod').innerHTML = '<span class="lbl">Loading <b>L</b></span>' + Object.entries(LOADS).map(([k, n]) => `<button class="w slab" data-load="${k}">${n}</button>`).join('');
-document.querySelector('nav').addEventListener('click', e => {
+// A tile shows its glyph; the name is its label.
+const tile = (attr, k, name, body) => `<button class="t" data-${attr}="${k}" title="${name}" aria-label="${name}">${body}</button>`;
+tog.innerHTML = Object.entries(ROOTS).map(([k, r]) => tile('shape', k, r.name,
+  `<svg viewBox="0 0 24 24" width="36" height="36">${r.polys.map(p => `<polygon points="${p}" ${solid()}/>`).join('')}</svg>`)).join('');
+const lod = document.getElementById('lod');
+for (const k of Object.keys(LOADS)) {
+  const was = load;
+  load = k;
+  lod.insertAdjacentHTML('beforeend', tile('load', k, LOADS[k], svg(loader(false))));
+  load = was;
+}
+document.getElementById('gnd').innerHTML = GROUNDS.map(([n, g]) => `<button class="w slab" data-gnd="${g}">${n}</button>`).join('');
+document.querySelector('.rail').addEventListener('click', e => {
   const b = e.target instanceof Element ? e.target.closest('button') : null;
   if (!b) return;
   if (b.dataset.look) setLook(b.dataset.look);
   if (b.dataset.shape) setShape(b.dataset.shape);
   if (b.dataset.load) setLoad(b.dataset.load);
   if (b.dataset.fps) setFps(+b.dataset.fps);
+  if (b.dataset.gnd) setGround(b.dataset.gnd);
 });
 function marks() {
-  for (const b of document.querySelectorAll('nav [data-look]')) b.setAttribute('aria-pressed', String(b.dataset.look === look));
-  for (const b of document.querySelectorAll('nav [data-shape]')) b.setAttribute('aria-pressed', String(b.dataset.shape === shape));
-  for (const b of document.querySelectorAll('nav [data-load]')) b.setAttribute('aria-pressed', String(b.dataset.load === load));
+  for (const b of document.querySelectorAll('.rail [data-look]')) b.setAttribute('aria-pressed', String(b.dataset.look === look));
+  for (const b of document.querySelectorAll('.rail [data-shape]')) b.setAttribute('aria-pressed', String(b.dataset.shape === shape));
+  for (const b of document.querySelectorAll('.rail [data-load]')) b.setAttribute('aria-pressed', String(b.dataset.load === load));
+  for (const b of document.querySelectorAll('.rail [data-gnd]')) b.setAttribute('aria-pressed', String(b.dataset.gnd === ground));
   previews();
 }
 // The next key in a set; Shift steps back.
@@ -516,9 +532,9 @@ function setFps(f) {
   fps = f;
   localStorage.setItem('cursorlab.fps', String(f));
   for (const ms of DURS) doc.style.setProperty(`--n${ms}`, String(Math.max(2, Math.round(ms / 1000 * f))));
-  for (const b of document.querySelectorAll('nav [data-fps]')) b.setAttribute('aria-pressed', String(+b.dataset.fps === fps));
+  for (const b of document.querySelectorAll('.rail [data-fps]')) b.setAttribute('aria-pressed', String(+b.dataset.fps === fps));
 }
-document.getElementById('fps').innerHTML = '<span class="lbl">Frames a second <b>F</b></span>' + FPS.map(f => `<button class="w slab" data-fps="${f}">${f}</button>`).join('');
+document.getElementById('fps').innerHTML = FPS.map(f => `<button class="w slab" data-fps="${f}">${f}</button>`).join('');
 function setShape(s) { shape = s; localStorage.setItem('cursorlab.shape', s); key = ''; marks(); paint(); }
 function setLoad(s) { load = s; localStorage.setItem('cursorlab.load', s); key = ''; marks(); paint(); }
 addEventListener('keydown', e => {
@@ -530,10 +546,11 @@ addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft') setLook(SHORT[(i + SHORT.length - 1) % SHORT.length]);
   else if (e.key === 'c' || e.key === 'C') setShape(next(ROOTS, shape, e.shiftKey));
   else if (e.key === 'l' || e.key === 'L') setLoad(next(LOADS, load, e.shiftKey));
+  else if (e.key === 'g' || e.key === 'G') setGround(GROUNDS[(GROUNDS.findIndex(g => g[1] === ground) + 1) % GROUNDS.length][1]);
   else if (e.key === 'f' || e.key === 'F') setFps(FPS[(FPS.indexOf(fps) + (e.shiftKey ? FPS.length - 1 : 1)) % FPS.length]);
 });
 
-// ---------- the field: one column per role, one row per ground ----------
+// ---------- the field: twelve roles on one ground ----------
 const ROLES = [
   ['Rest', 'default', ''],
   ['Hover', 'pointer', '<button class="btn slab" data-cur="pointer">Press</button>'],
@@ -549,11 +566,17 @@ const ROLES = [
   ['Move', 'move', '<div class="mv" data-cur="move"></div>'],
 ];
 const ZONE = new Set(['progress', 'wait', 'crosshair']);
-const GROUNDS = [['Dark', 'g-dark'], ['Ink', 'g-ink'], ['Bright', 'g-bright']];
-const field = document.querySelector('main');
-field.innerHTML = '<span class="hd"></span>' + ROLES.map(([n, r]) => `<span class="hd"><span class="lbl">${n}</span><span class="pv" data-role="${r}"></span></span>`).join('')
-  + GROUNDS.map(([n, g]) => `<span class="gd lbl">${n}</span>` + ROLES.map(([, r, inner]) =>
-    `<section class="z ${g}"${ZONE.has(r) ? ` data-cur="${r}"` : ''}>${inner}</section>`).join('')).join('');
+const field = document.getElementById('field');
+field.innerHTML = ROLES.map(([n, r, inner]) =>
+  `<section class="z"${ZONE.has(r) ? ` data-cur="${r}"` : ''}><span class="lbl">${n}</span>${inner}</section>`).join('');
+// The strip holds every role still, in the current style.
+document.getElementById('strip').innerHTML = ROLES.map(([n, r]) => `<span class="st"><span class="pv" data-role="${r}"></span><span class="lbl">${n}</span></span>`).join('');
+function setGround(g) {
+  ground = g;
+  localStorage.setItem('cursorlab.ground', g);
+  document.querySelector('main').className = g;
+  marks();
+}
 
 // Each column head shows its role's cursor, held still, in the current style.
 function previews() {
@@ -612,6 +635,7 @@ function hold(e, el, move, done = () => {}) {
 }
 
 setFps(fps);
+setGround(ground);
 const saved = localStorage.getItem('cursorlab.look');
 for (const pv of document.querySelectorAll('.pv')) pv.style.setProperty('--mk', MARK[0]);
 setLook(saved in LOOKS || saved === 'system' ? saved : 'flash');

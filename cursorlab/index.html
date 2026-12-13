@@ -10,40 +10,52 @@
 <style>
 /* Cursor lab: one cursor set; each style is a shader over it (stimming-garp). */
 html, body { height: 100%; }
-body { margin: 0; padding: 10px 12px; box-sizing: border-box; display: grid; grid-template-rows: auto 1fr auto auto; gap: 8px; }
+body { margin: 0; box-sizing: border-box; display: grid; grid-template-columns: 300px minmax(0, 1fr); }
 /* Stepped cursor motion reads --nMS, frames per duration, from the FPS control. */
 /* The page draws the cursor; the system one hides while a style is on. */
 html.cl-on, html.cl-on * { cursor: none !important; }
 .slab { font: 800 14px/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
 .lbl { font: 700 11px/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
 
-/* ---------- the picker: Signal Stim words, the flash box on hover ---------- */
-nav { display: grid; gap: 2px; justify-items: center; }
-nav .grp { display: flex; align-items: center; justify-content: center; gap: 2px; flex-wrap: wrap; }
-nav .sep { color: var(--line); padding: 0 6px; }
-nav .lbl { padding: 0 8px; }
-.w { appearance: none; position: relative; height: 44px; padding: 0 13px; border: 0; background: none; color: var(--muted); }
-.w b { color: oklch(0.45 0.02 275); margin-right: 6px; font-weight: 800; }
+/* ---------- the rail: every control on the left ---------- */
+.rail { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-right: 1px solid var(--line); overflow-y: auto; }
+.rail h1 { margin: 0; font: 800 20px/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
+.rail section { display: grid; gap: 6px; }
+.rail .lbl b { color: var(--fg); margin-left: 6px; }
+.grp { display: flex; flex-wrap: wrap; gap: 2px; }
+#short { display: grid; grid-template-columns: 1fr 1fr; }
+.w { appearance: none; position: relative; height: 36px; padding: 0 10px; border: 0; background: none; color: var(--muted); text-align: left; }
+.w b { color: oklch(0.45 0.02 275); margin-right: 8px; font-weight: 800; }
 .w:hover { background: #fff; color: var(--bg); }
-.w:hover b { color: var(--bg); }
+.w:hover b, .w[aria-pressed="true"] b { color: var(--bg); }
 .w[aria-pressed="true"] { color: var(--bg); background: oklch(0.84 0.17 340); }
-.w[aria-pressed="true"] b { color: var(--bg); }
-nav.aside .grp { opacity: 0.8; }
-.aside .w { height: 30px; padding: 0 9px; font-size: 11px; }
+#fps .w, #gnd .w { flex: 1; text-align: center; padding: 0; }
+.t { appearance: none; width: 50px; height: 50px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); background: var(--stage); }
+.t:hover { border-color: #fff; }
+.t[aria-pressed="true"] { border-color: oklch(0.84 0.17 340); box-shadow: inset 0 0 0 2px oklch(0.84 0.17 340); }
+.t svg { overflow: visible; }
+/* A loading tile runs only while it is picked or hovered. */
+.t .fx { animation-play-state: paused; }
+.t:hover .fx, .t[aria-pressed="true"] .fx { animation-play-state: running; }
+.rail .aside .w { height: 26px; padding: 0 7px; font-size: 11px; }
+.rail .aside { opacity: 0.75; }
+.keys { margin-top: auto; line-height: 1.7; }
 
-/* ---------- the field: one column per role, one row per ground ---------- */
-main { display: grid; grid-template-columns: 52px repeat(12, minmax(0, 1fr)); grid-template-rows: 74px repeat(3, minmax(0, 1fr)); min-height: 0; border-radius: 18px; overflow: hidden; background: var(--line); gap: 1px; }
-main > .hd { display: grid; grid-template-rows: auto 1fr; justify-items: center; padding-top: 8px; background: var(--bg); }
+/* ---------- the stage: the still strip, then the field ---------- */
+main { display: grid; align-content: center; justify-items: center; gap: 14px; padding: 20px; min-height: 0; }
+#strip { display: grid; grid-template-columns: repeat(12, 57px); gap: 2px; }
+.st { display: grid; justify-items: center; gap: 6px; padding: 8px 0; background: var(--stage); }
 .pv { position: relative; width: 40px; height: 40px; }
 .pv > div { position: absolute; left: 50%; top: 50%; }
 .pv .art { position: absolute; left: 0; top: 0; }
 .pv *, .pv *::before, .pv *::after { animation: none !important; transition: none !important; }
-nav .lbl b { color: var(--fg); margin-left: 4px; }
-main > .gd { display: grid; place-items: center; background: var(--bg); writing-mode: vertical-rl; rotate: 180deg; }
+.pv .fx.pour { clip-path: inset(50% 0 0 0); }
+#field { display: grid; grid-template-columns: repeat(4, 176px); grid-auto-rows: 118px; gap: 1px; background: var(--line); border-radius: 14px; overflow: hidden; }
 .z { position: relative; display: grid; place-items: center; min-width: 0; overflow: hidden; }
-.g-dark { background: var(--stage); color: var(--fg); }
-.g-ink { background: oklch(0.52 0.15 330); color: var(--fg); }
-.g-bright { background: linear-gradient(135deg, oklch(0.93 0.11 95), oklch(0.8 0.14 200)); color: oklch(0.2 0.02 275); }
+.z > .lbl { position: absolute; left: 10px; top: 9px; pointer-events: none; color: inherit; opacity: 0.55; }
+.g-dark .z { background: var(--stage); color: var(--fg); }
+.g-ink .z { background: oklch(0.52 0.15 330); color: var(--fg); }
+.g-bright .z { background: linear-gradient(135deg, oklch(0.93 0.11 95), oklch(0.8 0.14 200)); color: oklch(0.2 0.02 275); }
 .btn { appearance: none; height: 44px; padding: 0 10px; border: 0; background: none; color: inherit; }
 .btn:hover { background: #fff; color: var(--bg); }
 .btn[aria-disabled="true"] { opacity: 0.45; }
@@ -60,7 +72,6 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
 .rs .h { position: absolute; right: -11px; top: 0; bottom: 0; width: 22px; touch-action: none; }
 .rs .h::after { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: #fff; }
 .mv { width: 44px; height: 44px; border: 2px dashed currentColor; opacity: 0.6; }
-footer { text-align: center; }
 
 /* ---------- the drawn cursor ---------- */
 #layer { position: fixed; inset: 0; z-index: 98; pointer-events: none; overflow: hidden; transition: opacity 0.2s steps(var(--n200, 6), end); }
@@ -297,8 +308,9 @@ footer { text-align: center; }
 #cur.l-diamond .fb { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 
 /* Loading forms: each runs in held steps. */
-.fx.bar { transform-origin: left center; animation: cl-bar 1.4s steps(var(--n1400, 7), jump-none) infinite; }
-@keyframes cl-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.fx.ping { animation: cl-ping 0.8s steps(var(--n800, 8), end) infinite; }
+.fx.ping.p2 { animation-delay: -0.4s; }
+@keyframes cl-ping { from { transform: scale(0.2); opacity: 1; } to { transform: scale(1); opacity: 0; } }
 .fx.trace { animation: cl-trace 0.8s steps(var(--n800, 8), end) infinite; }
 @keyframes cl-trace { to { stroke-dashoffset: -32; } }
 .fx.flip { animation: cl-flip 1.2s infinite; animation-timing-function: steps(1, end); }
@@ -308,7 +320,7 @@ footer { text-align: center; }
 @keyframes cl-ffa { 0% { visibility: visible; } 25% { visibility: hidden; } 75% { visibility: visible; } }
 @keyframes cl-ffb { 0% { visibility: hidden; } 25% { visibility: visible; } 75% { visibility: hidden; } }
 .fx.pour { animation: cl-pour 1.4s steps(var(--n1400, 7), jump-none) infinite; }
-@keyframes cl-pour { from { transform: translateY(var(--p)); } to { transform: none; } }
+@keyframes cl-pour { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
 
 /* Pixel: the set drawn at a third of its size, then scaled up hard. */
 .pxl { position: absolute; left: 0; top: 0; max-width: none; width: 12px; height: 12px; transform: scale(3); transform-origin: 0 0; image-rendering: pixelated; }
@@ -316,15 +328,20 @@ footer { text-align: center; }
 </style>
 </head>
 <body>
-<nav aria-label="Cursor style">
-  <div class="grp" id="short"></div>
-  <div class="grp slab" id="tog"></div>
-  <div class="grp slab" id="lod"></div>
-  <div class="grp slab" id="fps"></div>
-</nav>
-<main></main>
-<nav class="aside" aria-label="Set aside"><div class="grp" id="aside"><span class="lbl">Set aside</span></div></nav>
-<footer class="lbl">1 to 8 and the arrow keys pick a style. C, L, F: next shape, loading, frame rate (Shift: back). 0: system cursors. Rest 3 s: the cursor leaves in a flash.</footer>
+<aside class="rail" aria-label="Cursor controls">
+  <h1>Cursor lab</h1>
+  <section><span class="lbl">Style <b>1-8</b></span><div class="grp" id="short"></div></section>
+  <section><span class="lbl">Shape <b>C</b></span><div class="grp" id="tog"></div></section>
+  <section><span class="lbl">Loading <b>L</b></span><div class="grp" id="lod"></div></section>
+  <section><span class="lbl">Frames a second <b>F</b></span><div class="grp slab" id="fps"></div></section>
+  <section><span class="lbl">Ground <b>G</b></span><div class="grp slab" id="gnd"></div></section>
+  <section class="aside"><span class="lbl">Set aside</span><div class="grp" id="aside"></div></section>
+  <p class="lbl keys">Shift steps back. 0: system cursors. Rest 3 s and the cursor leaves in a flash.</p>
+</aside>
+<main>
+  <div id="strip"></div>
+  <div id="field"></div>
+</main>
 <script type="module" src="./main.js"></script>
 </body>
 </html>
