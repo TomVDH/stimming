@@ -314,48 +314,71 @@ function popSound(x, k = 1) {
   }
   track(o, og, d);
 }
-// The zany option is a flapping raspberry that climbs as air leaks.
+// A released balloon squeals through its stretched neck.
+// The neck flips between registers and warbles as it flaps.
+// The last puffs drop to a low sputter.
 function raspberry(x, dur) {
   const a = live();
   if (!a) return;
-  const t = a.currentTime + LEAD, end = t + dur, g = level(), d = bus(a, x);
-  const o = osc(a, 'sawtooth', 92);
-  const f = o.frequency;
-  f.setValueAtTime(92, t);
-  for (let tt = t + 0.06; tt < end - 0.16; tt += rnd(0.04, 0.09)) {
+  const t = a.currentTime + LEAD, end = t + dur, tail = end - Math.min(0.3, dur * 0.2), g = level(), d = bus(a, x);
+  const base = rnd(420, 560);
+  const o = osc(a, 'sawtooth', base), o2 = osc(a, 'square', base * 2);
+  const f = o.frequency, f2 = o2.frequency;
+  f.setValueAtTime(base * 1.15, t);
+  f2.setValueAtTime(base * 2.3, t);
+  let reg = 1;
+  for (let tt = t + 0.04; tt < tail; tt += rnd(0.03, 0.08)) {
     const k = (tt - t) / dur;
-    f.linearRampToValueAtTime((90 + 210 * k * k + 40 * k) * jit(0.16), tt);
+    // Now and then the neck jumps up or down a register.
+    if (Math.random() < 0.12) reg = Math.random() < 0.5 ? 1 : rnd(1.3, 1.55);
+    const hz = base * reg * (1 - 0.3 * k) * jit(0.05);
+    f.linearRampToValueAtTime(hz, tt);
+    f2.linearRampToValueAtTime(hz * 2 * jit(0.01), tt);
   }
-  f.linearRampToValueAtTime(330, end - 0.1);
-  f.exponentialRampToValueAtTime(64, end);
-  // A square flutter chops the buzz like flapping rubber lips.
-  const flap = osc(a, 'square', 23), fg = gainOf(a, 0.42), am = gainOf(a, 0.58);
-  flap.frequency.setValueAtTime(23, t);
-  flap.frequency.linearRampToValueAtTime(41, end);
+  f.exponentialRampToValueAtTime(110, end);
+  f2.exponentialRampToValueAtTime(220, end);
+  // A fast vibrato is the neck wobbling in the jet.
+  const vib = osc(a, 'sine', rnd(9, 13)), vg = gainOf(a, base * 0.035);
+  vib.connect(vg);
+  vg.connect(f);
+  vg.connect(f2);
+  // The flap chops the tone lightly, then hard in the sputter.
+  const flap = osc(a, 'square', 38), fg = gainOf(a, 0.12), am = gainOf(a, 0.88);
+  flap.frequency.setValueAtTime(38, t);
+  flap.frequency.setValueAtTime(38, tail);
+  flap.frequency.linearRampToValueAtTime(17, end);
+  fg.gain.setValueAtTime(0.12, tail);
+  fg.gain.linearRampToValueAtTime(0.5, end);
+  am.gain.setValueAtTime(0.88, tail);
+  am.gain.linearRampToValueAtTime(0.5, end);
   flap.connect(fg).connect(am.gain);
-  const bp = filt(a, 'bandpass', 520, 1.3), lp = filt(a, 'lowpass', 2800, 0.6), env = gainOf(a, 0);
-  bp.frequency.setValueAtTime(480, t);
-  bp.frequency.linearRampToValueAtTime(1150, end);
+  // Two neck resonances shape the squeal.
+  const mix = gainOf(a, 0.35), b1 = filt(a, 'bandpass', 1250, 2.2), b2 = filt(a, 'bandpass', 2700, 3), lp = filt(a, 'lowpass', 5200, 0.5);
+  const o2g = gainOf(a, 0.35);
+  o.connect(mix);
+  o2.connect(o2g).connect(mix);
+  mix.connect(b1).connect(lp);
+  mix.connect(b2).connect(lp);
+  b1.frequency.setValueAtTime(1250, tail);
+  b1.frequency.linearRampToValueAtTime(520, end);
+  const env = gainOf(a, 0);
   env.gain.setValueAtTime(0, t);
-  env.gain.linearRampToValueAtTime(0.62 * g, t + 0.03);
-  env.gain.setValueAtTime(0.55 * g, end - 0.18);
-  env.gain.linearRampToValueAtTime(0.7 * g, end - 0.08);
+  env.gain.linearRampToValueAtTime(0.9 * g, t + 0.025);
+  env.gain.linearRampToValueAtTime(0.7 * g, tail);
+  env.gain.linearRampToValueAtTime(0.45 * g, end - 0.03);
   env.gain.linearRampToValueAtTime(0, end);
-  o.connect(bp).connect(lp).connect(am).connect(env).connect(d);
-  const src = a.createBufferSource(), nf = filt(a, 'bandpass', 1500, 0.8), ng = gainOf(a, 0);
+  lp.connect(am).connect(env).connect(d);
+  // Breath hisses past the neck under the tone.
+  const src = a.createBufferSource(), nf = filt(a, 'highpass', 2200, 0.7), ng = gainOf(a, 0);
   src.buffer = noise;
   src.loop = true;
   ng.gain.setValueAtTime(0, t);
-  ng.gain.linearRampToValueAtTime(0.07 * g, t + 0.05);
-  ng.gain.linearRampToValueAtTime(0, end);
+  ng.gain.linearRampToValueAtTime(0.09 * g, t + 0.03);
+  ng.gain.linearRampToValueAtTime(0.02 * g, end);
+  ng.gain.linearRampToValueAtTime(0, end + 0.01);
   src.connect(nf).connect(ng).connect(d);
-  o.start(t);
-  flap.start(t);
-  src.start(t);
-  o.stop(end + 0.02);
-  flap.stop(end + 0.02);
-  src.stop(end + 0.02);
-  track(o, bp, lp, am, fg, env, nf, ng, d);
+  for (const n of [o, o2, vib, flap, src]) { n.start(t); n.stop(end + 0.02); }
+  track(o, o2, vib, vg, flap, fg, am, mix, o2g, b1, b2, lp, env, nf, ng, src, d);
 }
 // Letting go plays a slide whistle up and away.
 function wheeSound() {
