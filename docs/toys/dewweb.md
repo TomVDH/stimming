@@ -72,7 +72,7 @@ The picture is a flat plane of silk and drops; raw WebGL2 draws it with no libra
 |---|---|
 | `shared/stim.js` | `initPage`, `pageReady`, `stage` |
 | `shared/intro.js` | `intro` |
-| `shared/gl.js` | `TRI_VS`, `program`, `linked`, `target`, `free`, `bind`, `tri`, `to`, `onContextLoss` |
+| `shared/gl.js` | `TRI_VS`, `program`, `linked`, `target`, `free`, `bind`, `tri`, `to` |
 | `shared/glow.js` | `bloomChain` |
 | `shared/detail.js` | `detail` |
 <!-- /gen:shared -->
@@ -128,7 +128,8 @@ None.
 
 | | |
 |---|---|
-| Pixel ratio | `detail()`; cap 2, budget 3.2 MP |
+| Pixel ratio | The first frame draws at 0.45 MP, ratio 1 at most; after one clean frame, `detail()` with cap 2, budget 3.2 MP |
+| Lost context | Stays lost: no restore, the fail line shows; a reload starts again |
 | Slow-frame step | `detail()` |
 | Idle | Full rate while silk moves; 30 fps for the dawn; asleep 60 s after input, eased over 2 s |
 | Reduced motion | The dawn holds at 0.3; plucks pull half as far; drops hold on harder |

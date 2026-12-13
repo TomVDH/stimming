@@ -3,7 +3,6 @@
 // The dawn runs while the toy is awake: dew grows, then the sun dries it.
 import { initPage, pageReady, whenVisible, reduced, onReducedChange, audioKit, sound, stage as mark } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
-import { onContextLoss } from '../../shared/gl.js';
 import { detail } from '../../shared/detail.js';
 import { makeRenderer, type FrameState } from './render.ts';
 import { makeWeb, ON, FALLING, type Web } from './web.ts';
@@ -84,9 +83,14 @@ function pack(): [number, number] {
   return [web.ne, n];
 }
 function draw() {
-  if (!R) return;
+  if (!R || !gl) return;
   const [nT, nD] = pack();
   R.frame(state(), threads, nT, drops, nD);
+  // The first clean frame lets the canvas grow to its full size.
+  if (!clean && !gl.isContextLost() && gl.getError() === gl.NO_ERROR) {
+    clean = true;
+    requestAnimationFrame(() => resize(true));
+  }
 }
 
 /* ---------- frame loop ---------- */
@@ -133,11 +137,15 @@ function listen() {
 function poke() { lastInput = performance.now(); wake(); }
 
 /* ---------- size ---------- */
+// The pixel count of the first frame.
+const START_PX = 0.45e6;
+let clean = false;
 function resize(force = false) {
   if (!gl || !R) return;
   const r = stage.getBoundingClientRect();
   cssW = Math.max(1, r.width); cssH = Math.max(1, r.height);
-  const dpr = D.dpr(cssW, cssH);
+  // The first frame draws small: a heavy start can lose the GPU.
+  const dpr = clean ? D.dpr(cssW, cssH) : Math.min(1, Math.sqrt(START_PX / (cssW * cssH)));
   const key = [cssW, cssH, dpr].map(v => Math.round(v * 100)).join();
   if (!force && key === sizeKey) return;
   sizeKey = key;
@@ -235,11 +243,9 @@ async function setup() {
   R = await makeRenderer(gl, web.ne, web.nd);
   sizeKey = '';
 }
-onContextLoss(canvas, {
-  lost: () => { halt(); gl = null; R = null; },
-  restored: async () => { await setup(); resize(true); },
-  failed: () => fail.removeAttribute('hidden'),
-});
+// A lost context stays lost: no preventDefault, so no restore.
+// A reload starts the toy again.
+canvas.addEventListener('webglcontextlost', () => { halt(); gl = null; R = null; fail.removeAttribute('hidden'); });
 
 // ?qa hands the web to a test script.
 interface DewQA { readonly web: Web; readonly busy: boolean; readonly changed: boolean; dawn: number; pluck(): void }
