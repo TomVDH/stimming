@@ -34,9 +34,10 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
 .sr-nl { margin: calc(var(--ib) * 0.1) 0 0; width: fit-content; font: 700 calc(var(--ib) * 0.17)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; color: var(--c); }
 
 /* The series switch: every series as its hex chip; the held one wears the series colour. */
-.sr-switch { display: flex; flex-wrap: wrap; gap: 2px; margin: clamp(22px, 3.4vw, 40px) 0 0 -8px; padding: 0; list-style: none; }
-.sr-switch a { position: relative; isolation: isolate; display: grid; place-items: center; width: 44px; height: 44px; color: var(--fg); }
-.sr-switch a svg { position: relative; z-index: 1; width: 30px; height: 30px; display: block; }
+/* It stands in the page head, left of the Series box. */
+.sr-switch { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0; margin: 0 0 0 auto; padding: 0; list-style: none; }
+.sr-switch a { position: relative; isolation: isolate; display: grid; place-items: center; width: 40px; height: 44px; color: var(--fg); }
+.sr-switch a svg { position: relative; z-index: 1; width: 26px; height: 26px; display: block; }
 /* The Signal hover: a white box opens from the centre in three frames. */
 .sr-switch a::before { content: ""; position: absolute; inset: 4px; z-index: 0; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
 .sr-switch a[aria-current="page"]::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 3px; background: var(--c); }
@@ -45,7 +46,7 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
 @media (hover: hover) and (pointer: fine) { .sr-switch a:hover::before { clip-path: inset(0 0); } }
 
 /* The body: a list of the toys at the left, the TV filling the right. */
-:root { --list: clamp(340px, 34vw, 480px); }
+:root { --list: clamp(400px, 42vw, 600px); }
 .sr-body { position: relative; }
 /* The list column holds the head, the switch and the toys; the page scrolls it. */
 .sr-list { width: var(--list); min-width: 0; padding-bottom: clamp(40px, 8vh, 96px); }
@@ -66,15 +67,17 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
 .sr-tv .tv-tag { margin: 10px 0 0; font: 400 14px/1.4 var(--sans); color: oklch(0.86 0.01 275); text-shadow: var(--halo); }
 /* A narrow screen has no TV: a tap opens the toy. */
 @media (max-width: 900px) { .sr-list { width: auto; } .sr-tv { display: none; } }
+/* A phone keeps the switch under the head, where it has room. */
+@media (max-width: 640px) { .sr-switch { justify-content: flex-start; margin: 22px 0 0 -8px; } .row { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } }
 
 /* A group: one rubric, or the whole series when it has none. */
-.grp { margin-top: clamp(40px, 6vw, 72px); }
-.grp + .grp { margin-top: clamp(36px, 5vw, 60px); }
+.grp { margin-top: clamp(48px, 7vw, 96px); }
+.grp + .grp { margin-top: clamp(44px, 6vw, 80px); }
 
 /* A rubric: a ledger line, as in the annex credits. */
 /* The name and a dotted leader in the series colour; the note under them. No counters. */
 .rubric {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0 0 clamp(12px, 1.8vw, 18px);
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; margin: 0 0 clamp(18px, 2.4vw, 28px);
   font: 800 clamp(17px, 2.4vw, 22px)/1 var(--slab); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg); white-space: nowrap;
 }
 .rubric .t { display: inline-block; }
@@ -84,7 +87,7 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
 .elsewhere { margin: clamp(18px, 2.4vw, 26px) 0 0; font: 400 13px/1.4 var(--sans); color: var(--muted); }
 
 /* The tiles: the menu series sheet's cards (.sm-card), in a grid in the left column. */
-.row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: clamp(14px, 2.4vh, 26px) clamp(8px, 1.2vw, 16px); }
+.row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: clamp(20px, 3vh, 34px) clamp(10px, 1.4vw, 20px); }
 .row > li { min-width: 0; position: relative; }
 .row .toy { display: grid; justify-items: center; gap: 8px; color: oklch(0.95 0.008 275 / 0.86); text-decoration: none; text-align: center; transition: transform 140ms var(--ease, ease); }
 .row .toy:active { transform: scale(0.96); }
@@ -95,8 +98,16 @@ main.sp { position: relative; z-index: 7; margin: 0; padding-block: clamp(28px, 
 .obj .ic { width: 100%; height: 100%; display: grid; place-items: center; transition: scale 0.34s cubic-bezier(0.3, 1.5, 0.5, 1); }
 .obj svg { width: 82%; height: 82%; overflow: visible; }
 .obj .still { width: 70%; height: 70%; object-fit: cover; border-radius: 14px; }
-/* The deal flash: a white box that lands before the icon. */
-.obj .flash { position: absolute; inset: 9%; z-index: 2; background: #fff; opacity: 0; pointer-events: none; }
+/* A tile comes in out of grainy blur, as the annex's parts do (.ax-fade), at 30 fps. */
+.row li.fade { transition: opacity 0.5s steps(15, end), filter 0.6s steps(18, end); transition-delay: var(--d, 0s); }
+.row li.fade:not(.in) { opacity: 0; filter: blur(14px); }
+.row li.fade::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask: radial-gradient(closest-side, #000 35%, transparent); mask: radial-gradient(closest-side, #000 35%, transparent);
+  opacity: 0.55; transition: opacity 0.8s steps(24, end); transition-delay: calc(var(--d, 0s) + 0.15s);
+}
+.row li.fade.in::after { opacity: 0; }
 .name { position: relative; isolation: isolate; max-width: 100%; padding: 4px 8px; font: 700 clamp(11px, 0.9vw, 12px)/1.22 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; overflow-wrap: anywhere; }
 /* The name fills white in three frames, as a card name does. */
 .name::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
@@ -196,7 +207,10 @@ for (const k of keys) {
   li.append(a);
   sw.append(li);
 }
-shelf.append(hd, sw);
+shelf.append(hd);
+// The switch stands in the page head, left of the Series box.
+const pcHead = document.querySelector('.pc-head');
+if (pcHead && !matchMedia('(max-width: 640px)').matches) pcHead.insertBefore(sw, pcHead.lastElementChild); else shelf.append(sw);
 
 // The groups.
 const tile = id => {
@@ -208,7 +222,7 @@ const tile = id => {
   const obj = el('span', 'obj');
   const ic = el('span', 'ic');
   ic.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
-  obj.append(ic, el('span', 'flash'));
+  obj.append(ic);
   a.append(obj, el('span', 'name', t.name));
   li.append(a);
   if (!onMain(id)) li.append(el('span', 'mark-t', 'Lab'));
@@ -284,6 +298,8 @@ if (crt) {
     crt.show(`../shared/stills/${id}.webp`, loops.has(id) ? `../shared/loops/${id}.mp4` : null);
     tvName.textContent = toys[id].name;
     tvTag.textContent = toys[id].tag || '';
+    // The words rise softly out of blur, the name first.
+    if (window.gsap && !RM.matches) window.gsap.fromTo([tvName, tvTag], { opacity: 0, y: 14, filter: 'blur(8px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.6, ease: 'power3.out', stagger: 0.08, overwrite: true });
   };
   const drop = () => {
     clearTimeout(leave);
@@ -301,7 +317,7 @@ if (crt) {
 
 hidden?.();
 
-// The entrance: the annex landing for the head, the dial deal for each group.
+// The entrance: the annex landing for the head, its grainy blur for each group.
 // Without GSAP or with reduced motion, the page shows as built.
 // Returns the start of the group watch, after the icons draw.
 function playIn() {
@@ -338,7 +354,7 @@ function playIn() {
       gsap.set(h.querySelector('.t'), { clipPath: 'inset(-0.15em 100% -0.15em 0%)' });
     }
     sec.querySelectorAll('.note, .elsewhere').forEach(p => p.classList.add('shut'));
-    sec.querySelectorAll('.row li').forEach(li => gsap.set(li.querySelectorAll('.ic, .name, .mark-t'), { opacity: 0 }));
+    sec.querySelectorAll('.row li').forEach(li => li.classList.add('fade'));
   });
   // The groups wait for the head to land.
   // The icons let the ticker sleep; a timer starts the watch.
@@ -365,18 +381,10 @@ function groupIn(sec) {
     wipeIn(tl, h.querySelector('.note'), 12 * F);
     at = 12;
   }
-  // The tiles deal in order, three frames apart, as the dial deals.
+  // The tiles come in out of grainy blur, two frames apart.
   const tiles = [...sec.querySelectorAll('.row li')];
-  tiles.forEach((li, i) => {
-    const t = (at + i * 3) * F;
-    const flash = li.querySelector('.flash');
-    tl.set(flash, { opacity: 1, scale: 1.42 }, t)
-      .set(flash, { scale: 1 }, t + 2 * F)
-      .set(li.querySelectorAll('.ic, .mark-t'), { opacity: 1 }, t + 5 * F)
-      .set(flash, { opacity: 0 }, t + 5 * F)
-      .set(li.querySelector('.name'), { opacity: 1 }, t + 6 * F);
-  });
-  wipeIn(tl, sec.querySelector('.elsewhere'), (at + 2 + tiles.length * 3) * F);
+  tl.call(() => tiles.forEach((li, i) => { li.style.setProperty('--d', `${((i * 2) * F).toFixed(3)}s`); li.classList.add('in'); }), null, at * F);
+  wipeIn(tl, sec.querySelector('.elsewhere'), (at + 12 + tiles.length * 2) * F);
 }
 </script>
 </body>

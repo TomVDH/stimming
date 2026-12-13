@@ -19,5 +19,6 @@ The menu, OPEN_SERIES and toys.json stay unchanged.
 - [x] Tom 2026-12-13: plain grid, renamed Science Fields; no counters anywhere; rubrics as ledger lines (name, dotted leader, note)
 - [x] Tom 2026-12-13: the TV (still, loop, standby grain) beside the grid; phones have none
 - [x] Tom 2026-12-13: a tile grid in the left column; the TV behind the page as a soft round blob toward the bottom right (no linear fade)
+- [x] Tom 2026-12-13: wider list, switch in the page head, annex feel (grainy blur entrance, soft caption rise, more air)
 - [ ] Tom judges the page
 - [ ] If kept: a menu bean for rubrics in a series tab, and series moves in toys.json
