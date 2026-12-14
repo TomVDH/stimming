@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T23:59:49Z
-updated_at: 2026-12-14T01:03:33Z
+updated_at: 2026-12-14T01:39:55Z
 parent: stimming-e74b
 blocking:
     - stimming-yvw0
@@ -17,10 +17,10 @@ Goal: more realistic branches and leaves, and leaf kinds: oak, maple, birch, pal
 Rule: the kind is opt-in; the default stays the current look, so fxlab/bench.js does not change.
 
 ## Checklist
-- [ ] Leaf shape per kind in the leaf pass (oak, maple, birch, palm frond, fern, blossom twig)
+- [x] Leaf shape per kind in the leaf pass (oak, maple, birch, palm frond, fern, blossom twig)
 - [x] Branch and twig growth per kind (angles, rosettes, compound fronds)
 - [ ] Leaf shadows picks a kind (one per load, ?kind=)
-- [ ] shared/AGENTS.md and docs/toys/leafshadows.md follow
+- [x] shared/AGENTS.md and docs/toys/leafshadows.md follow
 
 ## Progress
 - Oak, maple, birch shapes and LEAF_KINDS in shared/gobo.js; kinds 0 and 1 unchanged. Leaf shadows takes ?kind=.
