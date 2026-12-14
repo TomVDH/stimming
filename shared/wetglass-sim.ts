@@ -13,6 +13,7 @@
 //   pane.setPixelRatio(cw / cssW);    // then pane.alloc(cw, ch) for the targets
 //   pane.advance(dt, { rain, mist, wind, reduce });
 //   pane.render(sharpTex, softTex, dt);   // draws to the canvas
+//   pane.render(sharpTex, softTex, dt, { fb, w, h });   // draws to a target
 /*
  * The rainfall and the drop bitmap follow Radiant's Rain on Glass.
  * Source: https://github.com/pbakaus/radiant (static/rain-on-glass.html)
@@ -111,7 +112,7 @@ precision highp float;
 precision highp sampler2D;
 uniform sampler2D uSharp, uSoft, uWet, uMist, uFog;
 uniform vec2 uRes;
-uniform float uPull, uPr;
+uniform float uPull, uPr, uLin;
 uniform vec3 uHaze;
 out vec4 o;
 float hash(vec2 p) {
@@ -158,7 +159,7 @@ void main() {
   col = mix(col, lens, clamp(w.a * 4.0 - 1.0, 0.0, 1.0));
   vec2 v = uv - 0.5;
   col *= 1.0 - 0.35 * dot(v, v);
-  o = vec4(srgb(knee(col)) + (hash(fc + 7.0) - 0.5) / 255.0, 1.0);
+  o = uLin > 0.5 ? vec4(knee(col), 1.0) : vec4(srgb(knee(col)) + (hash(fc + 7.0) - 0.5) / 255.0, 1.0);
 }`;
 
 // The drop bitmap: offset in R and G, depth in B.
@@ -191,6 +192,9 @@ export interface WetProgram {
   u: Record<string, WebGLUniformLocation | null>;
 }
 // Per frame: drop and mist rates per second, the wind goal, reduced motion.
+// A target to draw into; w and h match the size given to alloc.
+// With linear set, the pane writes linear light, with no sRGB curve or dither.
+export interface WetOut { fb: WebGLFramebuffer | null; w: number; h: number; linear?: boolean }
 export interface WetDrive { rain: number; mist: number; wind: number; reduce: boolean }
 export interface WetOptions {
   // Linear sRGB haze colour that fog lifts the darks toward.
@@ -599,7 +603,7 @@ export function createWetGlassSim(opts: WetOptions) {
   // Sets uniforms, the drop bitmap, the vertex arrays and the fog texture.
   function finish() {
     uni(P.drop, ['uRes', 'uMode', 'uAmt', 'uDrop']);
-    uni(P.comp, ['uSharp', 'uSoft', 'uWet', 'uMist', 'uFog', 'uRes', 'uPull', 'uPr', 'uHaze']);
+    uni(P.comp, ['uSharp', 'uSoft', 'uWet', 'uMist', 'uFog', 'uRes', 'uPull', 'uPr', 'uHaze', 'uLin']);
     gl.useProgram(P.comp.p);
     ['uSharp', 'uSoft', 'uWet', 'uMist', 'uFog'].forEach((n, i) => gl.uniform1i(P.comp.u[n], i));
     gl.uniform3fv(P.comp.u.uHaze, opts.haze);
@@ -668,7 +672,7 @@ export function createWetGlassSim(opts: WetOptions) {
   let decayAcc = 0;
 
   // Draws drops, mist and fog over the host's two street views.
-  function render(sharpTex: WebGLTexture | null, softTex: WebGLTexture | null, dt = 0) {
+  function render(sharpTex: WebGLTexture | null, softTex: WebGLTexture | null, dt = 0, out?: WetOut) {
     // One buffer holds mist, erasers, the decay sheet and drops.
     const nm = mistQ.length / 6, ne = eraseQ.length / 6;
     const need = (nm + ne + drops.length + 1) * 6;
@@ -730,16 +734,19 @@ export function createWetGlassSim(opts: WetOptions) {
     if (fogDirty) {
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, FW, FH, gl.RED, gl.UNSIGNED_BYTE, fogBytes);
+      // The host's own uploads expect the default row alignment.
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
       fogDirty = false;
     }
     [sharpTex, softTex, wet.tex, mist.tex].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); });
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, cw, ch);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.fb : null);
+    gl.viewport(0, 0, out ? out.w : cw, out ? out.h : ch);
     gl.useProgram(P.comp.p);
     gl.uniform2f(P.comp.u.uRes, cw, ch);
     gl.uniform1f(P.comp.u.uPull, 0.2 * cw);
     gl.uniform1f(P.comp.u.uPr, pr);
+    gl.uniform1f(P.comp.u.uLin, out?.linear ? 1 : 0);
     gl.bindVertexArray(emptyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

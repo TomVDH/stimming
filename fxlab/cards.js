@@ -41,6 +41,13 @@ const withScene = (card, tip) => ({
   knobs: [['scene', 'Scene', 0, 1, 1, 0], ...card.knobs],
 });
 
+// The Glass rain card's roots hide with the Simulated pane; its three knobs hide with Analytic.
+const GLASS_ROOTS = new Set(DEV_ROWS.glass.rows.map(r => r[0]));
+const GLASS_ROOT_FIRST = DEV_ROWS.glass.rows[0][0];
+const GLASS_SIM = new Set(['simRain', 'simMist', 'simWind']);
+// Rain on glass's Rain weather: drops and spray per second at 1.
+export const GLASS_SIM_BASE = { rain: 30, mist: 260 };
+
 export const BENCH = {
   // Glow, grade and output share one test card and one post chain.
   // The post knobs are the toys' Dev rows: shared/devrows.js holds both.
@@ -316,10 +323,22 @@ export const BENCH = {
   ] },
   // Rain on a pane over the Daytime test scene; anim gives it the Play clock.
   // The knobs are the roots; a toy's call drives them through DEV_WIRES.
-  glass: withScene({ name: 'Glass rain', file: 'glassrain.js', anim: true, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']], knobs: [
-    ...bare('glass'),
-    ['hour', 'Hour', 0, 24, 0.05, 19.5],
-  ] }, 'Standard: the wet pane over the street, its hour driving the stage. Own: the first scene.'),
+  glass: withScene({ name: 'Glass rain', file: 'glassrain.js', anim: true, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']],
+    // Analytic is glassrain.js; Simulated is wetglass-sim.ts, from Rain on glass. Each model hides the other's rows.
+    names: { pmodel: ['Analytic', 'Simulated'] },
+    rehide: ['pmodel'],
+    hide: (k, v) => v.pmodel ? GLASS_ROOTS.has(k) : GLASS_SIM.has(k),
+    groups: [['Model', 'pmodel'], ['Pane', GLASS_ROOT_FIRST], ['Simulated pane', 'simRain']],
+    tips: {
+      pmodel: 'Analytic is the glassrain.js shader. Simulated is the drop model from Rain on glass: drops land, merge and run, and fog wipes clear. Drag the picture to wipe.',
+      simRain: 'How fast drops land. 1 is Rain on glass\'s Rain weather.', simMist: 'How much fine spray lands. 1 is Rain on glass\'s Rain weather.', simWind: 'Wind across the pane: 0 is still air, 1 is a side window at speed.',
+    },
+    knobs: [
+      ['pmodel', 'Pane model', 0, 1, 1, 0],
+      ...bare('glass'),
+      ['hour', 'Hour', 0, 24, 0.05, 19.5],
+      ['simRain', 'Rain', 0, 2, 0.01, 1], ['simMist', 'Mist', 0, 2, 0.01, 1], ['simWind', 'Wind', 0, 1, 0.01, 0],
+    ] }, 'Standard: the wet pane over the street, its hour driving the stage. Own: the first scene.'),
   // Leaf shadows' shadow; anim gives it the Play clock.
   // The call shows the shadow alone, or on a plaster wall.
   // groups put a heading over each run of knobs.

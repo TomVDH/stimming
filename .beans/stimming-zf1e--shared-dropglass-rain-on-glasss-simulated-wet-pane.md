@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T00:06:06Z
-updated_at: 2026-12-14T00:31:58Z
+updated_at: 2026-12-14T00:52:02Z
 parent: stimming-e74b
 ---
 
@@ -45,7 +45,7 @@ Naming note (docs/standards/shared-fx.md): the right ask is a second Model of th
 ## Checklist
 
 - [x] Extract Rain's pane into shared/wetglass-sim.ts; Rain imports it; no visible change
-- [ ] Glass rain card: Pane model row, Analytic or Simulated, over the standard stage
+- [x] Glass rain card: Pane model row, Analytic or Simulated, over the standard stage
 - [ ] Tweaks with Tom on the card
 - [x] shared/AGENTS.md row, shared-fx.md map, docs/toys/rain.md shared modules
 - [ ] Train Ride and Window seat adopt in their own chats, if Tom wants

@@ -24,7 +24,8 @@ import { weather } from '../shared/weather.js';
 import { FILM, FILM_RANGE } from '../shared/film.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
 
-import { BENCH, bare } from './cards.js';
+import { createWetGlassSim } from '../shared/wetglass-sim.js';
+import { BENCH, bare, GLASS_SIM_BASE } from './cards.js';
 export { BENCH, isRoot } from './cards.js';
 import * as THREE from 'three';
 import { buildStage } from './stage.js';
@@ -652,11 +653,60 @@ export async function bench(gl) {
   };
   /** @type {ReturnType<typeof target>[]} Train Ride's bokeh steps: a quarter, an eighth, a half. */
   let bkT = [];
+  // The Glass rain card's Simulated pane (shared/wetglass-sim.ts): 0 none, 1 linking, 2 ready.
+  let sim = null, simState = 0, simKey = '', simClock = 0, simOn = false, lastDraw = null, poking = false;
+  // Rain on glass's haze colour, linear sRGB.
+  const SIM_HAZE = [0.121, 0.1214, 0.161];
+  const simUp = () => {
+    sim = createWetGlassSim({ haze: SIM_HAZE });
+    simState = 1;
+    const set = sim.init(gl), par = gl.getExtension('KHR_parallel_shader_compile');
+    // Polling lets the driver link off the main thread.
+    const poll = () => {
+      if (gl.isContextLost()) return;
+      if (par && !set.every(q => gl.getProgramParameter(q.p, par.COMPLETION_STATUS_KHR))) { requestAnimationFrame(poll); return; }
+      for (const q of set) if (!gl.getProgramParameter(q.p, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(q.p) || 'wet pane link failed'); return; }
+      sim.finish();
+      simState = 2;
+      simKey = '';
+      poke();
+    };
+    requestAnimationFrame(poll);
+  };
+  // Redraws the last frame, so a wipe shows while the clock is paused.
+  const poke = () => {
+    if (poking) return;
+    poking = true;
+    requestAnimationFrame(() => { poking = false; if (lastDraw && simOn) api.draw(...lastDraw); });
+  };
+  // The wipe works only while the Glass rain card is open on Simulated.
+  const simLive = () => simOn && simState === 2 && !document.getElementById('benchGlass')?.hidden;
+  const strokes = new Map();
+  const local = e => { const r = gl.canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  gl.canvas.addEventListener('pointerdown', e => {
+    if (!simLive() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const [x, y] = local(e), R = sim.brush(e.pointerType);
+    try { gl.canvas.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
+    strokes.set(e.pointerId, { x, y, R });
+    sim.wipe(x, y, R);
+    poke();
+  });
+  gl.canvas.addEventListener('pointermove', e => {
+    const s = strokes.get(e.pointerId);
+    if (!s || !simLive()) return;
+    const [x, y] = local(e);
+    if (Math.hypot(x - s.x, y - s.y) < 0.5) return;
+    sim.stroke(s.x, s.y, x, y, s.R);
+    s.x = x;
+    s.y = y;
+    poke();
+  });
+  for (const n of ['pointerup', 'pointercancel']) gl.canvas.addEventListener(n, e => strokes.delete(e.pointerId));
   // Each call's wire memory: eased and integrated state, and the last clock.
   /** @type {Record<string, Record<string, number>>} */
   const mem = {};
   let wireT = 0;
-  return {
+  const api = {
     /** Sends a gust front in from the wall's left edge. */
     gust() { wind.gust(goboWall.x - 0.6, 1); },
     /**
@@ -669,6 +719,8 @@ export async function bench(gl) {
      */
     draw(id, v, W, H, t = 0, post = POST, torch = [0.82, 0.88], clip = 0) {
       // The cloud march runs at half size; the final pass scales it up.
+      lastDraw = [id, v, W, H, t, post, torch, clip];
+      simOn = id === 'glass' && v.pmodel === 1;
       const k = BENCH[id].half ? 0.5 : 1, sw = Math.max(1, Math.round(W * k)), sh = Math.max(1, Math.round(H * k));
       if (!sceneT || sceneT.w !== sw || sceneT.h !== sh) { if (sceneT) free(gl, sceneT); sceneT = target(gl, sw, sh); }
       gl.bindVertexArray(vao);
@@ -827,12 +879,12 @@ export async function bench(gl) {
       const glassSrc = srcT;
       if (id === 'glass') {
         if (!glassT || glassT.w !== sw || glassT.h !== sh) { if (glassT) free(gl, glassT); glassT = target(gl, sw, sh); }
-        const win = v.call === 'window';
+        const simulated = v.pmodel === 1, win = !simulated && v.call === 'window';
         // A toy's call drives the roots; the bench writes them back to v, so the knobs follow.
         const dt = Math.min(0.1, Math.max(0, t - wireT));
         wireT = t;
         const wc = DEV_WIRES.glass[v.call];
-        if (wc) Object.assign(v, wc.fixed, wc.drive(v.sem[v.call], dt, mem[v.call] ??= {}));
+        if (wc && !simulated) Object.assign(v, wc.fixed, wc.drive(v.sem[v.call], dt, mem[v.call] ??= {}));
         if (!win) {
           // Train Ride's bokeh at its own sizes.
           if (bkT[0]?.w !== Math.max(1, Math.round(sw / 4)) || bkT[2]?.w !== Math.max(1, Math.round(sw / 2))) {
@@ -851,6 +903,28 @@ export async function bench(gl) {
           gl.uniform2f(P.bk.u.uRad, 0.024 * sh / sw, 0.024);
           tri(gl, bkT[2], vao);
         }
+        if (simulated) {
+          if (!sim) simUp();
+          if (simState === 2) {
+            // Layout in CSS pixels, targets in device pixels.
+            const cssW = gl.canvas.clientWidth || sw, cssH = gl.canvas.clientHeight || sh, key = `${sw}x${sh}:${cssW}x${cssH}`;
+            if (key !== simKey) {
+              const first = !simKey;
+              simKey = key;
+              sim.layout(cssW, cssH);
+              sim.setPixelRatio(sw / cssW);
+              sim.alloc(sw, sh);
+              if (first) sim.seed({ rain: GLASS_SIM_BASE.rain * v.simRain, mist: GLASS_SIM_BASE.mist * v.simMist, wind: v.simWind, reduce: false });
+            }
+            const sdt = Math.min(0.1, Math.max(0, t - simClock));
+            simClock = t;
+            sim.advance(sdt, { rain: GLASS_SIM_BASE.rain * v.simRain, mist: GLASS_SIM_BASE.mist * v.simMist, wind: v.simWind, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches });
+            sim.render(glassSrc.tex, bkT[2].tex, sdt, { fb: glassT.fb, w: sw, h: sh, linear: true });
+            // The sim leaves its own program and vertex array bound.
+            gl.bindVertexArray(vao);
+            srcT = glassT;
+          } else simClock = t;
+        } else {
         const g = P.gr, w = g.u;
         gl.useProgram(g.p);
         bind(gl, g, 'uScene', 0, glassSrc);
@@ -865,6 +939,7 @@ export async function bench(gl) {
         gl.uniform1f(w.uDay, d.day);
         tri(gl, glassT, vao);
         srcT = glassT;
+        }
       }
       // The Flash guard card skips the shared chain: that chain is always guarded.
       const on = guard && v.call !== 'off', q = guard ? { ...post, glow: true, strength: v.strength } : post;
@@ -887,4 +962,5 @@ export async function bench(gl) {
       gl.disable(gl.SCISSOR_TEST);
     },
   };
+  return api;
 }
