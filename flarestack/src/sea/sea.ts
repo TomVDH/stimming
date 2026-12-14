@@ -12,11 +12,15 @@ import { DISP, SPILL, ringMesh, crestCap as capAt, rollerHeightAt } from '../../
 export { DISP, ringMesh, SPILL };
 
 // The bundle owns the FFT, the surface and the foam fluid; this file keeps the weather, the rogue and the legs.
-const bundle = createSeascape(gl, { sky: { uniforms: skyU, fn: SKYFN }, rogue: (x, z, sv) => rogueAt(x, z, sv), legs: { xz: [], r: 3.6 }, fine: true });
-bundle.layers({ fluid: true, legs: true });
+const bundle = createSeascape(gl, { sky: { uniforms: skyU, fn: SKYFN }, rogue: (x, z, sv) => rogueAt(x, z, sv), legs: { xz: [], r: 3.6 }, fine: true, tintSpray: false });
+// Foam model Fluid: the fluid round the rig, the foam field beyond it.
+// Spray: the crests and the gale throw it, and the legs take slams.
+bundle.layers({ fluid: true, legs: true, sim: true, spray: true });
 // The surface stays the same after this call, so the host may keep its uniforms.
 export const seaU = bundle.uniforms() as ReturnType<typeof bundle.uniforms> & Record<string, any>;
 export const sea = bundle.group;
+// The spray's key, sky and fog; world.ts sets them each frame.
+export const seaSprayU = bundle.sprayUniforms!;
 
 // The Weather slider's start: a fresh breeze.
 export const WEATHER0 = 0.35;

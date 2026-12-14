@@ -1,11 +1,11 @@
 ---
 # stimming-orvy
 title: 'Flare stack: move its sea onto shared/seascape.ts'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-10T00:13:49Z
-updated_at: 2026-12-14T00:55:15Z
+updated_at: 2026-12-14T01:04:11Z
 ---
 
 
@@ -16,7 +16,11 @@ Flare stack still wires the sea parts by hand (sea.ts, world.ts, loop.ts, crests
 ## 2026-12-13: the full new ocean (Tom: 'flare stack and albedo will receive the full new ocean now')
 
 - [x] Step 1: createSeascape with fine, fluid and legs; own FFT and fluid wiring removed (needs stimming-2p19)
-- [ ] Step 2: the foam field on (Foam model Fluid: fluid round the rig, field beyond)
-- [ ] Step 3: Spindrift and splash plumes on; crestspray.ts removed
-- [ ] Headless Edge screenshot after each step
-- [ ] docs/toys/flarestack.md updated
+- [x] Step 2: the foam field on (Foam model Fluid: fluid round the rig, field beyond)
+- [x] Step 3: Spindrift and splash plumes on; crestspray.ts removed
+- [x] Checked after each step (Browser pane; Tom revoked headless Edge mid-pass)
+- [x] docs/toys/flarestack.md updated
+
+## Summary of Changes
+
+Flare stack runs on createSeascape with fine shading, the foam fluid and legs, the foam field and the splash layer. Its own FFT wiring, fluid wiring, leg climb and crestspray.ts are gone. The host keeps the weather and fog mapping, the rogue wave, impact.ts and the spray tint (seascape option tintSpray false, sprayUniforms).

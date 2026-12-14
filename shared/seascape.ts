@@ -52,6 +52,8 @@ export interface SeascapeOptions {
   keyGain?: number;
   /** The distance, in metres, at which the spray fades into the fog. */
   fogL?: number;
+  /** False: the host tints the spray itself, through sprayUniforms. */
+  tintSpray?: boolean;
   /** The fine-detail shading (createSeaSurface option fine), and a storm that keeps more FFT chop. */
   fine?: boolean;
   /** A toy's own mirror, shore cut, fog and display output; the host sets group.position.y for the level. */
@@ -150,6 +152,7 @@ export function createSeascape(renderer: WebGLRenderer, opts: SeascapeOptions = 
   }
 
   function dyeSpray() {
+    if (opts.tintSpray === false) return;
     const U = spray!.U, v = u();
     U.uSun.value.copy(v.uKeyDir.value);
     U.uSunCol.value.setRGB(v.uKey.value.x, v.uKey.value.y, v.uKey.value.z).multiplyScalar(1 / (opts.keyGain ?? 4.5));
@@ -326,6 +329,8 @@ void main() {
     get state() { return cur; },
     get foamConfig(): Readonly<FoamConfig> { return cfg; },
     get simConfig(): Readonly<FoamFieldConfig> { return simCfg; },
+    /** The spray's uniforms, once the spray exists: key, sky, fog. */
+    get sprayUniforms() { return spray?.U ?? null; },
     get layersOn() { return { fluid: fluidOn, legs: legsOn, sim: simOn, spray: sprayOn }; },
 
     /** Weather (0 to 1), the foam gain, the waves' height and the chop as multiples of the weather's, how clear the sky is (0 to 1), and the host's calm, swell and chop ratios (1 is none). */
