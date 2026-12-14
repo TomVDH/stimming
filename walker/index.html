@@ -570,6 +570,8 @@ vec4 deck(vec3 d, float a, float r, float disc, vec3 sun, bool withSun) {
   under *= 1.0 - 0.6 * ringShade((P.x * 0.22 - P.y * 0.06) * 1.6 + 0.35);
   // Thin cloud lets the disc shine through.
   if (withSun) under += sun * disc * (1.0 - smoothstep(0.42, 0.75, n)) * 0.85 * (1.0 - uHole);
+  // By day, cloud near the sun rolls off before it clips.
+  under /= 1.0 + under * 1.2 * uRay * (1.0 - smoothstep(r, r * 2.5, a));
   return vec4(under, cl);
 }
 // Full sky: the base, the sun disc and a stratus deck lit from below.

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T07:05:17Z
-updated_at: 2026-12-14T07:11:17Z
+updated_at: 2026-12-14T07:23:05Z
 parent: stimming-e74b
 ---
 
@@ -16,7 +16,7 @@ r187 is separate (stimming-fnjj) and is not part of this pass.
 - [x] Baseline: frame median 36 ms, p95 67 ms at 993x752, pixel ratio 1, Browser pane (shared GPU); 1.17 MB transferred
 - [x] Runs longer: lulls no longer read as a stall; 10 minutes, then rest (shared/slowtv)
 - [x] Crank knock off, sand crunch kept; three-layer wind (Tom judges by ear)
-- [ ] Noon: sun and cloud colour crush
+- [x] Noon: cloud in front of the sun rolls off before it clips; sun unchanged (Tom)
 
 ## Fidelity
 - [ ] Ocean aliasing (Opus)
