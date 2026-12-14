@@ -9,6 +9,7 @@ import { bin } from './bin.ts';
 import { cloud } from './cloud.ts';
 import { pair } from './pair.ts';
 import { core } from './core.ts';
+import { discE } from './disce.ts';
 import { nebArc } from './nebarc.ts';
 import { ring } from './ring.ts';
 import { shell } from './shell.ts';
@@ -31,5 +32,6 @@ export const SKY_MAKERS: Record<string, SkyFeatureMaker> = {
   uRing: ring,
   uPair: pair,
   uBin: bin,
+  uDiscE: discE,
   uStarspot: starspot,
 };
