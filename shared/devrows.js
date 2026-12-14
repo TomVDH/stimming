@@ -42,6 +42,25 @@ export const DEV_ROWS = {
   output: { group: 'Output', rows: [
     ['exposure', 'Exposure', 0.2, 3, 0.01, 1, 'Scales the light before the tone curve.'],
   ] },
+  // opalLook(stone): the numbers of one stone. Defaults are black opal (OPAL_DEFAULT in opal.js).
+  opal: { group: 'Opal', rows: [
+    ['play', 'Play of colour', 0, 2.5, 0.01, 1, 'How bright the flashing domains are.'],
+    ['pin', 'Pinfire', 0, 2.5, 0.01, 1, 'The small bright points.'],
+    ['width', 'Flash width', 0.3, 2.5, 0.01, 1, 'How wide a flash is. Wide flashes show more of a domain at once.'],
+    ['cell', 'Cell size', 1, 3, 0.01, 1, 'The size of the domains. Large cells make a honeycomb.'],
+    ['warp', 'Warp', 0, 2, 0.01, 1, 'How far the domain borders wander.'],
+    ['edge', 'Border', 0.2, 3, 0.01, 1, 'How wide the dull border between domains is.'],
+    ['trans', 'Clarity', 0.3, 1, 0.01, 0.68, 'How much light passes each colour layer. Low hides the deep layers.'],
+    ['bodyR', 'Body R', 0, 1, 0.001, 0.011, 'The red of the stone\u2019s body.'],
+    ['bodyG', 'Body G', 0, 1, 0.001, 0.014, 'The green of the stone\u2019s body.'],
+    ['bodyB', 'Body B', 0, 1, 0.001, 0.024, 'The blue of the stone\u2019s body.'],
+    ['milk', 'Milk', 0, 3, 0.01, 1, 'The blue haze in the crown.'],
+    ['vein', 'Veins', 0, 1, 0.01, 0, 'Above 0 the opal shows only in veins; the rest is ironstone.'],
+    ['iron', 'Ironstone', 0, 3, 0.01, 1, 'How bright the ironstone between the veins is.'],
+    ['red', 'Red share', 0, 1, 0.01, 0.34, 'The share of domains that flash red. It builds the table again.'],
+    ['green', 'Green share', 0, 1, 0.01, 0.4, 'The share that flash green. Blue fills the rest. It builds the table again.'],
+    ['dead', 'Dead share', 0, 0.8, 0.01, 0.16, 'The share of domains with no order. It builds the table again.'],
+  ] },
   // flFlare(size, vec3(veil, streak, ghost)); flBuoy(size, vec3(orb, streak, ghost), vec4(thin, len, orbFall, spread), warmth).
   flare: { group: 'Flare', rows: [
     ['size', 'Size', 0.1, 3, 0.01, 1, 'flFlare: the whole flare. flBuoy: the orb only.'],

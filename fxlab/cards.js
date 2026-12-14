@@ -6,6 +6,7 @@ import { FOAM_SIZES, FOAM_CELLS } from '../shared/foamfluid.js';
 import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 import { FILM, FILM_RANGE } from '../shared/film.js';
+import { OPAL_STONES, OPAL_STONE_IDS, opalLook } from '../shared/opal.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
 
 // A module's Dev rows as bench knobs, with no notes.
@@ -457,6 +458,20 @@ export const BENCH = {
     height: 'The camera\'s height over the sea.',
     expo: 'Exposure into the ACES output curve. 1.1 matches Wind farm\'s sea shot.',
   } },
+  // Play of colour on a cabochon: shared/opal.js on its own WebGL2 canvas. A stone loads its numbers into the roots.
+  opal: { name: 'Opal', file: 'opal.js', own: true, names: { stone: OPAL_STONE_IDS.map(id => OPAL_STONES[id].label) },
+    loads: { stone: OPAL_STONE_IDS.map(id => opalLook(id)) },
+    groups: [['Stone', 'stone'], ['View', 'tiltX'], ['Opal', 'play']],
+    knobs: [
+      ['stone', 'Stone', 0, OPAL_STONE_IDS.length - 1, 1, 0],
+      ['tiltX', 'Tilt up', -0.45, 0.45, 0.01, 0.1], ['tiltY', 'Tilt side', -0.45, 0.45, 0.01, -0.15], ['lamp', 'Lamp', 0, 1, 0.01, 0.4],
+      ...bare('opal'),
+    ],
+    tips: {
+      stone: 'Five kinds of opal. Picking one loads its numbers into the rows below.',
+      tiltX: 'Tilts the stone toward or away from you. Dragging the picture tilts it too.', tiltY: 'Tilts the stone sideways.',
+      lamp: 'Moves the soft box from behind left to behind right.',
+    } },
   // Instanced drops cross one lamp's beam; the knobs are PfPreset's.
   // A kind loads its PF_KINDS preset; Drops and Light take its count and gain.
   precip: withScene({ name: 'Precip', file: 'precipfield.js', anim: true, callLabel: 'Kind',

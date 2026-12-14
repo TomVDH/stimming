@@ -5,7 +5,11 @@ import { intro as playIntro } from '../../shared/intro.js';
 import { onContextLoss } from '../../shared/gl.js';
 import { detail } from '../../shared/detail.js';
 import { makeRenderer, type FrameState } from './render.ts';
-import { makeDomains, flares, type Vec2, type Vec3 } from './domains.ts';
+import { flares, type Vec2, type Vec3 } from './domains.ts';
+import { CUTS, CUT_IDS, insideCut } from './cuts.ts';
+import { opalLook, opalDomains, OPAL_STONES, OPAL_STONE_IDS, OPAL_KEYS, type OpalDomains } from '../../shared/opal.js';
+import type { SettingRow } from '../../shared/stim.js';
+import { moduleRows } from '../../shared/devrows.js';
 import { makeSound } from './sound.ts';
 mark('libs');
 
@@ -33,7 +37,19 @@ let qaOver: Partial<FrameState> = {}, yaw = 0;
 const tilt = { x: 0.1, y: -0.15, vx: 0, vy: 0, tx: 0.1, ty: -0.15 };
 let turn: { t: number } | null = null, speed = 0, livelyAt = 0, hushed = true;
 
-const domains = makeDomains();
+// The stone and its cut. The look holds the stone's numbers; Dev rows change them live.
+let stone = 'black', cutId = 'cabochon';
+const look = opalLook(stone, ID);
+const buildDomains = (): OpalDomains => opalDomains(look, (x, y, z) => insideCut(CUTS[cutId], x, y, z));
+let domains = buildDomains();
+// A new stone or cut builds the table again, and the sound reads the new cells.
+function rebuild() {
+  domains = buildDomains();
+  R?.setDomains(domains);
+  poke();
+}
+// The mix rows change the table; every other row is a plain gain.
+const TABLE_ROWS = new Set(['red', 'green', 'dead']);
 
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, bar: {
@@ -41,6 +57,13 @@ const ui = initPage({ id: ID, bar: {
     { verb: 'turn', key: 'Space', onPress: () => startTurn() },
   ],
   slider: { label: 'Lamp', min: 0, max: 1, step: 0.01, value: lamp, onInput: v => { lamp = v; save('lamp', v); poke(); } },
+  settings: [
+    { type: 'choice', id: 'stone', label: 'Stone', value: stone, persist: true, display: 'stepper', hint: 'The kind of opal: its body, its colours and its cells.',
+      options: OPAL_STONE_IDS.map(id => ({ value: id, label: OPAL_STONES[id].label })), onPick: (v: string) => pickStone(v) },
+    { type: 'choice', id: 'cut', label: 'Cut', value: cutId, persist: true, hint: 'The stone\u2019s outline.',
+      options: CUT_IDS.map(id => ({ value: id, label: CUTS[id].label })), onPick: (v: string) => pickCut(v) },
+  ],
+  dev: moduleRows('opal', look, k => { if (TABLE_ROWS.has(k)) rebuild(); else poke(); }, { persist: false }) as SettingRow[],
   quality: true,
   keys: [['drag', 'tilt the stone'], ['arrows', 'tilt'], ['Space', 'turn']],
   help: [
@@ -50,6 +73,21 @@ const ui = initPage({ id: ID, bar: {
     ['Space', 'Press Space to turn it once, slowly'],
   ],
 } });
+// A stone loads its numbers into the Dev rows too, so they show what the stone uses.
+function pickStone(id: string, fire = true) {
+  stone = OPAL_STONES[id] ? id : 'black';
+  Object.assign(look, opalLook(stone, ID));
+  for (const k of OPAL_KEYS) (ui.setting(`opal.${k}`) as { set(v: number): void } | undefined)?.set(look[k]);
+  if (fire) rebuild();
+}
+function pickCut(id: string, fire = true) {
+  cutId = CUTS[id] ? id : 'cabochon';
+  if (fire) rebuild();
+}
+// A saved pick comes back before the first frame.
+pickStone(String(ui.setting('stone')?.value ?? stone), false);
+pickCut(String(ui.setting('cut')?.value ?? cutId), false);
+domains = buildDomains();
 const introDone = playIntro({ ready: pageReady() });
 const kit = audioKit({ keys: new Set([' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']), sleepMs: 2600 });
 const snd = makeSound(kit);
@@ -174,7 +212,7 @@ function state(): FrameState {
   M = mul(rotation(tilt.x + qx, tilt.y + qy), spin(yaw));
   L = lightDir();
   return {
-    R: M, cam, light: L, key: 3.2, frameNo,
+    R: M, cam, light: L, key: 3.2, frameNo, look, cut: CUTS[cutId],
     expo: 1.0, bloomK: 0.32, bloomLevels: D.rung >= 2 ? 3 : 5,
     ...qaOver,
   };
@@ -184,7 +222,7 @@ function draw() { if (R) R.frame(state()); }
 // Patches that flare ring a tone, placed by their x on the stone.
 function listen() {
   if (speed < 0.05 || !sound.on) return;
-  const hits = flares(domains.cells, toTray(M, cam.pos), toTray(M, L.d));
+  const hits = flares(domains.cells, toTray(M, cam.pos), toTray(M, L.d), CUTS[cutId], look.width);
   let top = null;
   for (const f of hits) if (!top || f.lobe * f.c.area > top.lobe * top.c.area) top = f;
   if (top) snd.chime({ lam: top.lam, level: Math.min(1, top.lobe * top.c.area / 0.03) * (0.5 + 0.5 * Math.min(1, speed / 0.6)), pan: top.c.x * 0.8 });
@@ -316,6 +354,8 @@ interface OpalQA {
   setLamp(v: number): void;
   turn(): void;
   over(o: Partial<FrameState>): void;
+  setStone(id: string): void;
+  setCut(id: string): void;
   freeze(on: boolean): void;
   readonly rung: number;
   readonly cells: number;
@@ -325,7 +365,8 @@ if (new URLSearchParams(location.search).has('qa')) globalThis.__opal = {
   get busy() { return !!(raf || timer); }, get tilt() { return { ...tilt }; }, get turning() { return !!turn; },
   setTilt(x, y) { aimTilt(x, y); tilt.x = tilt.tx; tilt.y = tilt.ty; tilt.vx = tilt.vy = 0; draw(); },
   setLamp(v) { lamp = lampNow = v; draw(); },
-  turn: () => startTurn(), over(o) { qaOver = o; draw(); }, freeze(on) { frozen = on; if (!on) poke(); },
+  turn: () => startTurn(), over(o) { qaOver = o; draw(); },
+  setStone(id) { pickStone(id); }, setCut(id) { pickCut(id); }, freeze(on) { frozen = on; if (!on) poke(); },
   get rung() { return D.rung; }, get cells() { return domains.cells.length; },
 };
 
