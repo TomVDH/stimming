@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-13T23:10:17Z
-updated_at: 2026-12-14T00:26:33Z
+updated_at: 2026-12-14T02:13:23Z
 parent: stimming-5q2k
 ---
 
@@ -22,3 +22,4 @@ shared/fluid2d.js is raw WebGL2; three.js is out of its scope. Plan: a second ca
 - [ ] Rebuild on shared/smoke2d (rule 1: no toy copy of a shared effect)
 - [x] Lower cost: 128-cell grid, 10 pressure sweeps, smoke canvas at most 384 px (Tom, 2026-12-13)
 - [ ] Later: the fluid look matches each material (Tom, 2026-12-13)
+- [x] One WebGL context: the fluid runs in the three.js context, no second canvas (Tom, 2026-12-13)

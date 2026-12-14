@@ -40,8 +40,6 @@
   opacity: 0; transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .stage canvas.on { opacity: 1; }
-/* The fluid overlay sits over the stage and never takes input. */
-.stage canvas.fx { opacity: 1; transition: none; pointer-events: none; }
 /* Touch typing goes through this field; nobody sees it. */
 .keys {
   position: absolute; left: 50%; top: 40%; width: 1px; height: 1px; margin: 0; padding: 0;
@@ -2241,7 +2239,7 @@ function substep(h, f) {
 }
 
 /* ---------- fluid overlay ---------- */
-// A second canvas runs the shared 2D fluid over the stage.
+// The shared 2D fluid runs in the three.js context, over the scene.
 // Dye channels: r is air, g is smoke, b is water.
 const FX_MAX = 16, FX_LIVE = 14000;
 const FX_SRC = /* glsl */`
@@ -2317,10 +2315,17 @@ void main() {
   vec4 o = water + (1.0 - water.a) * (smoke + (1.0 - smoke.a) * air);
   outC = o * uFade;
 }`;
+const FX_COPY = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outC;
+uniform sampler2D uTex;
+void main() { outC = texelFetch(uTex, ivec2(gl_FragCoord.xy), 0); }`;
 let sceneWas = true;
-let fx = null, fxGl = null, fxCv = null, fxOff = false, fxLive = 0, fxDirty = false, fxKey = '';
+let fx = null, fxOff = false, fxLive = 0, fxDirty = false, fxKey = '', fxStale = true, fxNoBlit = false, fxBlitSure = false;
 const fxQ = [], fxA = { s: new Float32Array(FX_MAX * 4), v: new Float32Array(FX_MAX * 4), d: new Float32Array(FX_MAX * 4) };
 const fxLiveNow = () => !!fx && performance.now() < fxLive;
+const fxOn = () => fxLiveNow() && !reduce;
 // World units to the fluid's grid: the domain is the camera's view at z = 0.
 function fxSplat(x, y, vx, vy, r, air, smoke, water) {
   if (reduce || fxOff || fxQ.length >= FX_MAX) return;
@@ -2342,17 +2347,9 @@ function fxBurst(L) {
 function fxMake() {
   if (fxOff) return false;
   try {
-    if (!fxCv) {
-      fxCv = document.createElement('canvas');
-      fxCv.className = 'fx';
-      fxCv.setAttribute('aria-hidden', 'true');
-      fxGl = fxCv.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false });
-      if (!fxGl) throw new Error('fluid overlay: no WebGL 2');
-      renderer.domElement.after(fxCv);
-      onContextLoss(fxCv, { lost: () => { fx = null; fxKey = ''; }, restored: () => {} });
-    }
-    if (fxGl.isContextLost()) return false;
-    const gl = fxGl, asp = SW / 2, long = 128;
+    const gl = renderer.getContext();
+    if (gl.isContextLost()) return false;
+    const asp = SW / 2, long = 128;
     const gw = asp >= 1 ? long : Math.max(24, Math.round(long * asp)), gh = asp >= 1 ? Math.max(24, Math.round(long / asp)) : long;
     const fl = createFluid2DGL(gl, { width: gw, height: gh, domain: [SW, 2], vorticity: 2, damping: 0.4, jacobi: 10 });
     const prog = fs => {
@@ -2360,9 +2357,10 @@ function fxMake() {
       if (!gl.getProgramParameter(p.p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(p.f) || gl.getProgramInfoLog(p.p) || 'link failed');
       return p;
     };
-    fx = { fl, gw, gh, dye: fl.pair(), force: prog(FX_FORCE), src: prog(FX_DYE), draw: prog(FX_DRAW) };
+    fx = { fl, gw, gh, dye: fl.pair(), force: prog(FX_FORCE), src: prog(FX_DYE), draw: prog(FX_DRAW), copy: prog(FX_COPY), cache: null };
     fxKey = SW.toFixed(3);
-    fxFit();
+    // The setup above changed GL state behind three's cache.
+    renderer.resetState();
     return true;
   } catch (err) {
     console.error(err);
@@ -2371,26 +2369,58 @@ function fxMake() {
     return false;
   }
 }
+function fxCacheFree() {
+  if (fx?.cache) free(renderer.getContext(), fx.cache);
+  if (fx) fx.cache = null;
+}
 function fxFree() {
   if (!fx) return;
-  free(fxGl, fx.dye);
+  const gl = renderer.getContext();
+  fxCacheFree();
+  free(gl, fx.dye);
   fx.fl.dispose();
-  for (const p of [fx.force, fx.src, fx.draw]) { fxGl.deleteProgram(p.p); fxGl.deleteShader(p.v); fxGl.deleteShader(p.f); }
+  for (const p of [fx.force, fx.src, fx.draw, fx.copy]) { gl.deleteProgram(p.p); gl.deleteShader(p.v); gl.deleteShader(p.f); }
   fx = null;
+  fxDirty = false;
   fxQ.length = 0;
 }
-// The overlay matches the stage; a new aspect builds a new grid.
+// A new aspect builds a new grid.
 function fxFit() {
-  if (!fxCv) return;
-  const w = panel.clientWidth, h = panel.clientHeight;
-  if (!w || !h) return;
-  // The smoke is soft, so a small canvas scaled up costs far less.
-  const sc = Math.min(1, 384 / Math.max(w, h)), cw = Math.round(w * sc), ch = Math.round(h * sc);
-  if (fxCv.width !== cw || fxCv.height !== ch) { fxCv.width = cw; fxCv.height = ch; fxDirty = false; }
   if (fx && fxKey !== SW.toFixed(3)) fxFree();
 }
+// The cache holds the last scene draw at drawing-buffer size.
+function fxCached() {
+  const gl = renderer.getContext(), c = fx?.cache;
+  return !fxNoBlit && !!c && c.w === gl.drawingBufferWidth && c.h === gl.drawingBufferHeight;
+}
+// Resolves the canvas, antialiasing included, into a plain texture.
+function fxCacheFill(gl) {
+  const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+  if (!fxCached()) {
+    fxCacheFree();
+    const tex = gl.createTexture(), fb = gl.createFramebuffer();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    fx.cache = { tex, fb, w, h };
+  }
+  gl.disable(gl.SCISSOR_TEST);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fx.cache.fb);
+  gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  // The first blit proves the setup works; a failure turns the cache off.
+  if (!fxBlitSure) {
+    fxBlitSure = true;
+    if (gl.getError() !== gl.NO_ERROR) { fxNoBlit = true; fxCacheFree(); }
+  }
+  fxStale = false;
+}
 function fxUpload(prog) {
-  const gl = fxGl, q = fxQ, n = Math.min(q.length, FX_MAX), { s, v, d } = fxA;
+  const gl = renderer.getContext(), q = fxQ, n = Math.min(q.length, FX_MAX), { s, v, d } = fxA;
   for (let i = 0; i < n; i++) {
     const o = q[i];
     s.set([o.x, o.y, o.r, 0], i * 4);
@@ -2402,21 +2432,23 @@ function fxUpload(prog) {
   gl.uniform4fv(prog.u.uV, v);
   gl.uniform4fv(prog.u.uD, d);
 }
-function fxFrame(dt) {
-  const gl = fxGl;
-  if (!fx || !gl || gl.isContextLost()) return;
-  if (reduce || performance.now() >= fxLive) {
-    // The dye has faded: clear the canvas once and stop drawing.
+// The smoke draws over the scene in the three.js context.
+// A frame that skipped draw() first copies the cached scene back.
+function fxFrame(dt, drew) {
+  const gl = renderer.getContext();
+  if (!fx || gl.isContextLost()) return;
+  if (!fxOn()) {
+    // The dye has faded: the scene draw wiped the smoke, so clear the grid once.
     if (fxDirty) {
       fx.fl.clear();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
+      fxCacheFree();
       fxDirty = false;
+      renderer.resetState();
     }
     fxQ.length = 0;
     return;
   }
+  if (drew && !fxNoBlit) fxCacheFill(gl);
   const { fl, dye } = fx;
   fl.step(dt, {
     onForce: (h, f) => {
@@ -2438,17 +2470,27 @@ function fxFrame(dt) {
   });
   fxQ.length = 0;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.viewport(0, 0, fxCv.width, fxCv.height);
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.disable(gl.BLEND);
+  gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+  gl.colorMask(true, true, true, true);
+  for (const cap of [gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST]) gl.disable(cap);
+  gl.bindVertexArray(null);
+  if (!drew && fx.cache) {
+    gl.disable(gl.BLEND);
+    gl.useProgram(fx.copy.p);
+    bind(gl, fx.copy, 'uTex', 0, fx.cache);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  gl.enable(gl.BLEND);
+  gl.blendEquation(gl.FUNC_ADD);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.useProgram(fx.draw.p);
   bind(gl, fx.draw, 'uDye', 0, dye.r);
   gl.uniform2f(fx.draw.u.uPx, 1 / fx.gw, 1 / fx.gh);
   gl.uniform1f(fx.draw.u.uFade, Math.min(1, (fxLive - performance.now()) / 1000));
-  to(gl, null);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   fxDirty = true;
+  // Three's state cache must match the GL state again.
+  renderer.resetState();
 }
 
 /* ---------- rendering ---------- */
@@ -2631,6 +2673,7 @@ function draw() {
   drawRopes();
   for (const f of flashes) if (f.t < 1) f.mesh.material.uniforms.uT.value = f.t;
   renderer.render(scene, camera);
+  fxStale = true;
 }
 
 /* ---------- one loop, only while something moves ---------- */
@@ -2662,10 +2705,12 @@ function frame(ms) {
   perFrame(dt);
   bgStep(dt);
   // A still scene is not drawn again while only the fluid moves.
-  const sb = sceneBusy();
-  if (sb || sceneWas) draw();
+  // The smoke needs a fresh scene copy when the cache is stale.
+  const sb = sceneBusy(), on = fxOn();
+  const drew = sb || sceneWas || (fxDirty && !on) || (on && (fxStale || !fxCached()));
+  if (drew) draw();
   sceneWas = sb;
-  fxFrame(dt);
+  fxFrame(dt, drew);
   if (busy() && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
   else { squeakStop(); rest(); }
 }
@@ -3247,6 +3292,11 @@ async function start() {
   renderer.setClearColor(CLEAR);
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true');
+  // A lost context drops the fluid; the next splat builds it again.
+  onContextLoss(canvas, {
+    lost: () => { fx = null; fxKey = ''; fxDirty = false; fxStale = true; fxQ.length = 0; },
+    restored: () => { if (ready) { draw(); wake(); } },
+  });
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.1, 50);
   camera.position.set(0, 0, CAMZ);
