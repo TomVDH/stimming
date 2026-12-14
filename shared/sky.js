@@ -7,6 +7,9 @@
 //   const s = skyAt(hour);                       // JS: zen, mid, band, anti, sun, stars, day, cloudLit, cloudShade
 //   vec3 c = skSky(dir, sun, zen, mid, band, anti, stars, time);
 //   float a = skHaze(cameraPosition, P, density, height);
+// Haze with a ground mist under it, so bases and shores fade before tops:
+//   float a = skHazeMist(cameraPosition, P, density, height, mist, mistHeight);
+// mist is per metre at sea level, like density; mistHeight is short, about 20 to 40 m.
 //   c = mix(c, skDusk(normalize(vec3(dir.x, 0.04, dir.z)), sun, zen, mid, band, anti) * 0.9, a);
 // The night, mixed in by dayAt()'s night (daytime.js):
 //   c = mix(c, skNight(dir, moon) + skStarField(dir, t) * stars * 0.12, night);
@@ -112,6 +115,18 @@ float skHaze(vec3 cam, vec3 P, float density, float height) {
   float h0 = max(cam.y, 0.0), h1 = max(P.y, 0.0), dh = h1 - h0;
   float avg = abs(dh) < 0.01 ? exp(-h0 * k) : (exp(-h0 * k) - exp(-h1 * k)) / (dh * k);
   return 1.0 - exp(-dist * density * max(avg, 0.0));
+}
+// The mean of exp(-y / height) along the ray from cam to P.
+float skHazeMean(vec3 cam, vec3 P, float height) {
+  float k = 1.0 / height;
+  float h0 = max(cam.y, 0.0), h1 = max(P.y, 0.0), dh = h1 - h0;
+  return max(abs(dh) < 0.01 ? exp(-h0 * k) : (exp(-h0 * k) - exp(-h1 * k)) / (dh * k), 0.0);
+}
+// Two layers on one ray: the haze, and a thin mist on the ground.
+// mist 0 gives skHaze exactly.
+float skHazeMist(vec3 cam, vec3 P, float density, float height, float mist, float mistHeight) {
+  float dist = length(P - cam);
+  return 1.0 - exp(-dist * (density * skHazeMean(cam, P, height) + mist * skHazeMean(cam, P, mistHeight)));
 }
 `;
 

@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createNoise2D } from 'simplex-noise';
 import { intro as playIntro } from '../../shared/intro.js';
 import { FLARE } from '../../shared/flare.js';
+import { SKY } from '../../shared/sky.js';
 
 type Triple = [number, number, number];
 type Vec = THREE.Vector3;
@@ -25,6 +26,7 @@ interface Uniforms {
   uCool: { value: THREE.Vector3 };
   uHaze: { value: number };
   uHazeH: { value: number };
+  uMist: { value: THREE.Vector2 };
   uTime: { value: number };
   uCloud: { value: THREE.Vector4 };
   uCloudO: { value: THREE.Vector2 };
@@ -145,6 +147,7 @@ const U = {
   uCool: { value: new THREE.Vector3(0.47, 0.6, 0.83) },
   uHaze: { value: 0.00045 },
   uHazeH: { value: 140 },
+  uMist: { value: new THREE.Vector2(0, 30) },
   uTime: { value: 0 },
   // Cloud deck: base, depth, cover, fade; the offset carries the wind.
   // The fade runs from 0 (no deck) to 1, so the deck eases in and out.
@@ -263,14 +266,11 @@ vec3 k2sky(vec3 dir) {
 const K2_HAZE = /* glsl */`
 uniform float uHaze;
 uniform float uHazeH;
+uniform vec2 uMist;
+${SKY}
+// The haze comes from shared/sky.js; the city adds a ground mist.
 float k2hazeAmount(vec3 P) {
-  vec3 v = P - cameraPosition;
-  float dist = length(v);
-  float k = 1.0 / uHazeH;
-  float h0 = max(cameraPosition.y, 0.0), h1 = max(P.y, 0.0), dh = h1 - h0;
-  // Exponential height fog integrated along the ray.
-  float avg = abs(dh) < 0.01 ? exp(-h0 * k) : (exp(-h0 * k) - exp(-h1 * k)) / (dh * k);
-  return 1.0 - exp(-dist * uHaze * max(avg, 0.0));
+  return skHazeMist(cameraPosition, P, uHaze, uHazeH, uMist.x, uMist.y);
 }
 vec3 k2hazeColor(vec3 dir) { return uCool * 0.01 + burstGlow(dir) * 0.8 + domeAt(vec3(dir.x, 0.0, dir.z)) * 0.8; }
 vec3 k2haze(vec3 c, vec3 P) {
@@ -1031,10 +1031,13 @@ function applyPlace(p: string) {
   fires.length = 0; fires.push(...d.fires);
   if (p === 'city') {
     U.uDome.value.set(0.12, 1.4, 0.011);
+    // A ground mist softens tower bases and the seawall.
+    U.uMist.value.set(0.0006, 28);
     // Over the city, its own light glows orange on the deck, from the bay to the range.
     CU.uWarm.value.set(1, 0.6, 0.38); CU.uBand.value.set(-8000, -4500, -1700, -700); CU.uBandK.value = 0.03;
   } else {
     U.uDome.value.set(0, 1, 0);
+    U.uMist.value.set(0, 30);
     CU.uWarm.value.set(...FIRE); CU.uBand.value.set(-3400, -1800, -1500, -400); CU.uBandK.value = 0.006;
   }
   // Empty slots sit far below the world, so they light nothing.
