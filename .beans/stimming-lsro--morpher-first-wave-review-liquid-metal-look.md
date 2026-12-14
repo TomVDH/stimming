@@ -1,11 +1,11 @@
 ---
 # stimming-lsro
 title: 'Morpher: first-wave review, liquid-metal look'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:51Z
-updated_at: 2026-12-13T12:50:58Z
+updated_at: 2026-12-14T01:35:10Z
 parent: stimming-e74b
 ---
 
@@ -20,3 +20,7 @@ Answers (2026-12-13): licence unclear, so write our own in the same spirit; cred
 - [x] Update docs/toys/morpher.md
 - [x] Tom picks: Liquid is the default (Tom: 'the 3d blobs is the upgrade we wanted')
 - [x] Tom: 'fix the stray smudges, flatten the look ever so slightly'; beads 18% lower, higher key light, panel shadow fades with distance
+
+## Summary of Changes
+
+Morpher's look is now Liquid by default: the shape field stands as glossy 3D beads with short soft shadows, light through thin rims and a wet reflection, after Radiant's Metamorphosis by Paul Bakaus (MIT, credited). Candy stays as the flat option. Tom set the toy to final slate on 2026-12-13: only controls, copy and annex work remain.
