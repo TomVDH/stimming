@@ -710,7 +710,8 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
      * soft: scales each layer's distance for the blur. depth: 0 to 1, the light a leaf stops.
      * filter: 'v1' (the default) or 'clean'.
      * only: one layer index, for a check.
-     * @param {{ br: Float32Array, pt: number, pf: number, taps?: number, sun?: ReturnType<typeof goboSun>, soft?: number, depth?: number, filter?: string, only?: number }} s
+     * lean: each layer moves by its distance times lean, as a swaying lamp moves it.
+     * @param {{ br: Float32Array, pt: number, pf: number, taps?: number, sun?: ReturnType<typeof goboSun>, soft?: number, depth?: number, filter?: string, only?: number, lean?: number[] }} s
      */
     render(s) {
       if (!pxM) return;
@@ -743,6 +744,8 @@ export async function goboRenderer(gl, { tree, layers = LEAF_LAYERS, sun = LEAF_
         gl.uniform1f(l.u.uPad, px * 1.5 + pen);
         if (s.only !== undefined && s.only !== i) return;
         if (!vaos[i]) return;
+        const ln = s.lean ?? [0, 0];
+        gl.uniform4f(l.u.uView, rect.x - ln[0] * L.d, rect.y - ln[1] * L.d, rect.w, rect.h);
         gl.bindVertexArray(vaos[i].vao);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, vaos[i].count);
       });

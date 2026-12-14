@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T23:59:49Z
-updated_at: 2026-12-14T01:39:55Z
+updated_at: 2026-12-14T02:09:57Z
 parent: stimming-e74b
 blocking:
     - stimming-yvw0
@@ -30,3 +30,5 @@ Rule: the kind is opt-in; the default stays the current look, so fxlab/bench.js 
 - Near sprig rebuilt as a real twig: curved, tapered, nodes with kinks, buds, stalked leaves, three side twigs. Flat-ended stick pieces (kind 1.2) stop dark beads at the joints.
 
 - Maple twig: opposite pairs, long visible stalks, stout twig, broad toothed lobes (Norway maple). LEAF_KINDS gains pair, stalk, node, thick.
+
+Sway (Tom, 2026-12-13: yes): render({ lean }) moves each layer by its distance times lean. Leaf shadows' night lamp uses it.
