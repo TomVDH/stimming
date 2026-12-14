@@ -637,6 +637,7 @@
     "emblem": "shared/emblems/rain.svg",
     "accent": "oklch(0.82 0.1 245)",
     "sound": false,
+    "slowtv": { "calmMs": 20000, "sleepMs": 600000, "notice": true },
     "access": {
       "flash": "none",
       "flashOn": "input",

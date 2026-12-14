@@ -33,21 +33,29 @@
 import { initPage, sound, onQuality, pixelRatio, stage, idle, oklchLinear, pageReady } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { createWetGlassSim } from '../../shared/wetglass-sim.js';
+import { slowTV } from '../../shared/slowtv.js';
 stage('libs');
-const SLOW_END = 10 * 60 * 1000, SLOW_SETTLE = 20000;
-let lastInput = performance.now(), asleep = false, fading = false;
+// Left alone, the rain stops and the drops run out.
+const tv = slowTV({
+  toy: 'rain',
+  // Sound fades over the run-out.
+  onSettle: () => { if (ac && amb) amb.gain.setTargetAtTime(0, ac.currentTime, 4); },
+  onSleep: () => sync(),
+  onWake: () => { sync(); rainLevel(true); },
+});
 // Space steps the weather; arrows wipe stripes. The page binds both below.
 const ui = initPage({ id: 'rain', bar: {
   choice: { label: 'Weather', value: 'rain',
     options: [{ value: 'drizzle', label: 'Drizzle' }, { value: 'rain', label: 'Rain' }, { value: 'storm', label: 'Storm' }],
-    onPick: v => { touch(); wx = WEATHER[v]; rainLevel(); } },
-  slider: { label: 'Wind', min: 0, max: 1, step: 0.01, value: 0, onInput: v => { touch(); windGoal = v; rainLevel(); } },
+    onPick: v => { tv.touch(); wx = WEATHER[v]; rainLevel(); } },
+  slider: { label: 'Wind', min: 0, max: 1, step: 0.01, value: 0, onInput: v => { tv.touch(); windGoal = v; rainLevel(); } },
   settings: [
     { id: 'view', label: 'View', type: 'choice', display: 'stepper', value: 'dusk', persist: true, hint: 'What lies behind the glass',
       options: [{ value: 'dusk', label: 'Street at dusk' }, { value: 'night', label: 'City at night' }, { value: 'forest', label: 'Forest' }],
-      onPick: (v: string) => { touch(); setView(v); } },
+      onPick: (v: string) => { tv.touch(); setView(v); } },
   ],
   quality: true,
+  dev: tv.devRows(),
   keys: [['click', 'wipe a spot'], ['drag', 'wipe the fog'], ['arrows', 'wipe a stripe'], ['space', 'select the next weather'], ['v', 'select the next view']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['click', 'Wipe a spot'], ['drag', 'Wipe the fog'], ['← → ↑ ↓', 'Wipe a stripe'], ['space', 'Select the next weather'], ['v', 'Select the next view']],
@@ -57,28 +65,6 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
 RM.addEventListener?.('change', e => { reduce = e.matches; rainLevel(); });
 
-/* ---------- slow TV ---------- */
-// Left alone, the rain stops falling 10 min after the last input.
-// The drops on the pane then run out for 20 s, and the loop stops.
-const calm = (now: number) => now - lastInput >= SLOW_END;
-// Any input wakes the page and restarts the loop and the sound.
-function touch() {
-  lastInput = performance.now();
-  if (!asleep && !fading) return;
-  asleep = false;
-  fading = false;
-  sync();
-  rainLevel(true);
-}
-// Sound fades over the settling time; the context suspends when the loop stops.
-function slowFade() {
-  if (fading || !ac || !amb) return;
-  fading = true;
-  amb.gain.setTargetAtTime(0, ac.currentTime, 4);
-}
-['pointerdown', 'keydown', 'wheel'].forEach(t => addEventListener(t, touch, { capture: true, passive: true }));
-addEventListener('pointermove', e => { if (e.buttons) touch(); }, { capture: true, passive: true });
-/* ---------- end slow TV ---------- */
 const TAU = Math.PI * 2;
 const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -498,9 +484,9 @@ const WEATHER: Record<string, Weather> = {
 let wx = WEATHER.rain, windGoal = 0;
 // Drips and squeaks come from the pane; the sound plays them.
 const glass = createWetGlassSim({ haze: HAZE, onDrip: drip, onWipe: squeak });
-// Rates stop when the page is calm and slow under reduced motion.
+// Rates stop in the run-out and slow under reduced motion.
 const drive = () => {
-  const k = calm(performance.now()) ? 0 : reduce ? 0.45 : 1;
+  const k = tv.state === 'settle' || tv.state === 'sleep' ? 0 : reduce ? 0.45 : 1;
   return { rain: wx.rain * k, mist: wx.mist * k, wind: windGoal, reduce };
 };
 
@@ -776,10 +762,7 @@ function frame(now: number) {
   if (!running || !ready) return;
   const raw = Math.max(0, (now - last) / 1000), dt = Math.min(raw, 1 / 20);
   last = now;
-  if (calm(now)) {
-    slowFade();
-    if (now - lastInput >= SLOW_END + SLOW_SETTLE) { asleep = true; sync(); return; }
-  }
+  if (!tv.running()) { sync(); return; }
   // Sustained slow frames step the pixel ratio down one level.
   if (!lowDpr && ++frames > 30) {
     slow = raw > 0.024 ? slow + 1 : Math.max(0, slow - 1);
@@ -792,7 +775,7 @@ function frame(now: number) {
 }
 // Off screen or hidden, the rain pauses and goes quiet.
 function sync() {
-  const run = ready && onScreen && !document.hidden && !asleep;
+  const run = ready && onScreen && !document.hidden && tv.running();
   if (run === running) return;
   running = run;
   if (run) {

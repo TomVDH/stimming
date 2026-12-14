@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T05:00:19Z
-updated_at: 2026-12-14T05:23:21Z
+updated_at: 2026-12-14T05:26:39Z
 ---
 
 
@@ -26,7 +26,7 @@ Tom, 2026-12-13: yes to one shared slow TV feature. Today four toys have their o
 - [x] Tom's yes on the spec (rule 3)
 - [x] Spec: shared/slowtv module: idle detection, calm phase hook, 10-minute timeout to sleep, sound taper, reduced-motion and hidden-tab rules
 - [x] Notice through the shared nudge (stimming-fbak) as a variant
-- [ ] Per-toy entry in toys.json (slowtv flag, calm delay)
+- [x] Per-toy entry in toys.json (slowtv flag, calm delay)
 - [x] Dev rows group via shared/devrows.js and presets
 - [x] FX lab or access lab card
 - [ ] Port Fireworks, Lava, Leaf shadows, Rain onto it, one commit each, same behaviour
@@ -106,3 +106,10 @@ Size: M for the module and card, S per port.
 3. Reduced motion: no calm phase and sleep at 25 s? Recommend yes (matches Lava today).
 4. Lab card in `accesslab/` rather than `fxlab/`? Recommend accesslab.
 5. Slow TV on the menu: a small mark on toys that have it? Recommend later, with its own bean.
+
+## Progress (2026-12-13)
+
+- Module, Dev group, lab card (`accesslab/slowtv.html`) and Rain on glass port are on main.
+- `onSettle` added beside onCalm/onSleep/onWake: the toy needs the start of the run-out.
+- Rain change from before: the 10-minute clock freezes off screen and in a hidden tab (spec); the notice shows at 20 s.
+- Waits for Tom's check. Leaf shadows, Fireworks and Lava lamp ports wait for Tom's go.
