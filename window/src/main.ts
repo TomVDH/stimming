@@ -363,7 +363,7 @@ function uploadSky() {
 // The cloud noise volume: 64 cubed, tiling, with mipmaps for far cloud.
 const NOISE_N = 64;
 // The intro's load line: the two bakes, the map, the shader compile, then the first frame.
-const built = buildSteps(VANC ? 5 : 4);
+const built = buildSteps(VANC ? 5 : 4, ['Baking the clouds', 'Baking the sky', ...(VANC ? ['Mapping the city below'] : []), 'Compiling the view', 'Drawing the first frame']);
 // Sky and noise bake side by side, before the bar exists.
 const [noiseVol, firstSky, vanMap] = (await Promise.all([offThread('../shared/cloudnoise.js', bakeNoise, [NOISE_N]).then(built), offThread('../shared/skybake.js', bake, skyArgs(HOURS[opts.hour] || HOURS.dusk)).then(built), VANC ? loadVan().then(built) : null])) as [Uint8Array<ArrayBuffer>, BakedSky, Awaited<ReturnType<typeof loadVan>> | null];
 const noiseTex = new THREE.Data3DTexture(noiseVol, NOISE_N, NOISE_N, NOISE_N);

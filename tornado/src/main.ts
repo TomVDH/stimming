@@ -1544,7 +1544,7 @@ const anyVeh = () => { for (let i = 0; i < traf.uB.length; i += 4) if (traf.uB[i
 // The funnel pass: its program, the noise volume, two targets for the history, and its state.
 const fun = { n: 0, prog: null, progs: {}, mode: 'tube', noise: null, A: null, B: null, w: 0, h: 0, on: false, loopT: 0, frame: 0, fresh: true, farT: 0, farDur: 0 } as FunState;
 // The load line: the scene link and the noise volume; the first frame ends it.
-const loadStep = buildSteps(2);
+const loadStep = buildSteps(2, ['Compiling the sky', 'Building the storm']);
 // The build waits twice; no frame draws until the whole module has run.
 let booted = false;
 let env: Env = null as unknown as Env;
