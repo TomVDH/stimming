@@ -1879,11 +1879,11 @@ function puffFrom(L) {
   const sp = Math.hypot(L.vx, L.vy) || 1;
   const cloud = FOILS[L.kind].cloud;
   // Each material breathes out its own stuff: smoke, water, green glow or air.
-  const merc = L.kind === 'chrome', wet = !!FOILS[L.kind].water || merc, hot = L.kind === 'lava', rub = L.kind === 'latex' || L.kind === 'leather', race = L.kind === 'carbon', fleck = L.kind === 'glitter', lit = L.kind === 'glow' || hot, air = !cloud && !wet && !lit && !rub && !race;
+  const merc = L.kind === 'chrome', wet = !!FOILS[L.kind].water || merc, hot = L.kind === 'lava', rub = L.kind === 'latex' || L.kind === 'leather', race = L.kind === 'carbon', gasp = L.kind === 'skin', fleck = L.kind === 'glitter', lit = L.kind === 'glow' || hot, air = !cloud && !wet && !lit && !rub && !race && !gasp;
   if (fleck) glitterJet(L, L.x + (hx * c - hy * s) * k, L.y + (hx * s + hy * c) * k, -L.vx / sp, -L.vy / sp);
   // Cigarette wisps leave slow and thin, so they rise and curl.
-  const jet = rub ? 0.4 : race ? 2.6 : 1.5;
-  fxSplat(L.x + (hx * c - hy * s) * k, L.y + (hx * s + hy * c) * k, (-L.vx / sp) * jet, (-L.vy / sp) * jet, rub ? 0.018 : 0.04, air ? 0.6 : fleck ? 0.15 : 0, cloud || hot ? 0.8 : race ? 0.6 : rub ? 0.3 : 0, wet ? 0.5 : 0, hot ? 0.35 : lit ? 0.7 : 0);
+  const jet = rub ? 0.4 : race ? 2.6 : gasp ? 0.9 : 1.5;
+  fxSplat(L.x + (hx * c - hy * s) * k, L.y + (hx * s + hy * c) * k, (-L.vx / sp) * jet, (-L.vy / sp) * jet, rub ? 0.018 : 0.04, air ? 0.6 : fleck ? 0.15 : 0, cloud || hot ? 0.8 : race ? 0.6 : gasp ? 0.4 : rub ? 0.3 : 0, wet ? 0.5 : 0, hot ? 0.35 : lit ? 0.7 : 0);
 }
 const SMX = 64;
 // Twinkles ride on the letter's front skin for a moment.
@@ -2273,6 +2273,8 @@ const FX_MAX = 16, FX_LIVE = 14000;
 // Per material: smoke shadow, smoke light, glow edge, glow core, wet body, wet rim.
 const FX_TINT = {
   base: [[0.46, 0.48, 0.58], [1, 0.98, 0.96], [0.2, 1, 0.35], [0.85, 1, 0.8], [0.5, 0.86, 1], [1, 1, 1]],
+  // Skin exhales warm, moist breath with a faint flesh tint.
+  skin: [[0.55, 0.36, 0.36], [1, 0.86, 0.82], [0.2, 1, 0.35], [0.85, 1, 0.8]],
   // Carbon blows hard grey exhaust, like a race car.
   carbon: [[0.08, 0.085, 0.1], [0.42, 0.44, 0.48], [0.2, 1, 0.35], [0.85, 1, 0.8]],
   // Chrome spits beads of liquid mercury: dark bodies, mirror rims.

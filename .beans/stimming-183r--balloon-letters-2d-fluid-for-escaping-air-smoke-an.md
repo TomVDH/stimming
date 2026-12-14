@@ -29,3 +29,4 @@ shared/fluid2d.js is raw WebGL2; three.js is out of its scope. Plan: a second ca
 - [x] Latex and Leather breathe thin blue-grey cigarette wisps (Tom, 2026-12-13)
 - [x] Chrome spits beads of liquid mercury (Tom, 2026-12-13)
 - [x] Carbon blows hard grey race-car exhaust (Tom, 2026-12-13)
+- [x] Skin exhales warm breath with a faint flesh tint (Tom, 2026-12-13)
