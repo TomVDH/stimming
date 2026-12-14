@@ -75,9 +75,11 @@ export function createSeaSplash(sea: SeaSplashSea, { detail = 1 } = {}) {
       const a = rnd() * TAU, r = 7 + rnd() * 107;
       const id = C.index(cx + Math.cos(a) * r, cz + Math.sin(a) * r);
       if (id < 0) continue;
-      const white = d[id + 3];
-      if (white < 0.35 || d[id] < 0.47) continue;
       C.centre(id, at);
+      // Our rollers break too; Storm Passage has none, so their crests join its test.
+      const roll = sea.cap(at.x, at.z, r);
+      const white = Math.max(d[id + 3], roll);
+      if (white < 0.35 || (d[id] < 0.47 && roll < 0.35)) continue;
       const x = at.x + d[id + 1] + (rnd() - 0.5) * C.step, z = at.z + d[id + 2] + (rnd() - 0.5) * C.step;
       const h = sea.height(x, z);
       // A peak stands above the water either side of it along the crest.

@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import type { Group, PerspectiveCamera, Vector4, WebGLRenderer } from 'three';
 import { createOcean } from './ocean.js';
-import { createSeaSurface, SPILL, legSway, crestCap, rollerHeightAt } from './ocean-surface.js';
+import { createSeaSurface, SPILL, legSway, crestCap } from './ocean-surface.js';
 import type { SeaHost } from './ocean-surface.js';
 import { createFoamFluid, FOAM_DEFAULTS } from './foamfluid.js';
 import type { FoamConfig } from './foamfluid.js';
@@ -52,6 +52,8 @@ export interface SeascapeOptions {
   keyGain?: number;
   /** The distance, in metres, at which the spray fades into the fog. */
   fogL?: number;
+  /** The spray's cover, as a gain: 3 by default for a lit sea; 1 is Storm Passage's own. */
+  sprayAlpha?: number;
   /** False: the host tints the spray itself, through sprayUniforms. */
   tintSpray?: boolean;
   /** The fine-detail shading (createSeaSurface option fine), and a storm that keeps more FFT chop. */
@@ -76,7 +78,6 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   const sky = opts.sky?.uniforms ?? makeSeaSkyUniforms();
   const skyFn = opts.sky?.fn ?? SKYFN;
   const rogue = opts.rogue;
-  const rogueTmp = new THREE.Vector4();
   const sizes: [number, number, number] = [SEA_CASCADES[0].size, SEA_CASCADES[1].size, SEA_CASCADES[2].size];
   const ocean = createOcean(THREE, renderer, { cascades: SEA_CASCADES });
   const group: Group = new THREE.Group();
@@ -159,6 +160,8 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
     U.uSky.value.setRGB(v.uFoamCol.value.x, v.uFoamCol.value.y, v.uFoamCol.value.z);
     U.uFog.value.setRGB(v.uBand.value.x, v.uBand.value.y, v.uBand.value.z);
     U.uFogL.value = opts.fogL ?? 9000;
+    // Storm Passage's spray reads on a night sea; on a lit sea it needs three times the cover.
+    U.uAlpha.value = opts.sprayAlpha ?? 3;
   }
   // The surface reads the field's textures and centres; the textures swap each step.
   function bindField() {
@@ -244,18 +247,35 @@ void main() {
         out.x = ox + (c % N + 0.5) * step;
         out.z = oz + (Math.floor(c / N) + 0.5) * step;
       },
-      /** The FFT height at a world point, bilinear; 0 outside the window. */
-      height(x: number, z: number) {
+      /** One FFT channel at a rest point, bilinear: 0 height, 1 and 2 the push in x and z. 0 outside the window. */
+      at(x: number, z: number, c: number) {
         if (!ready) return 0;
         const u = (x - ox) / step - 0.5, v = (z - oz) / step - 0.5;
         const ix = Math.floor(u), iz = Math.floor(v), fx = u - ix, fz = v - iz;
         if (ix < 0 || iz < 0 || ix >= N - 1 || iz >= N - 1) return 0;
-        return (px[cell(ix, iz)] * (1 - fx) + px[cell(ix + 1, iz)] * fx) * (1 - fz) + (px[cell(ix, iz + 1)] * (1 - fx) + px[cell(ix + 1, iz + 1)] * fx) * fz;
+        return (px[cell(ix, iz) + c] * (1 - fx) + px[cell(ix + 1, iz) + c] * fx) * (1 - fz) + (px[cell(ix, iz + 1) + c] * (1 - fx) + px[cell(ix + 1, iz + 1) + c] * fx) * fz;
       },
+      /** The FFT height at a rest point. */
+      height(x: number, z: number) { return this.at(x, z, 0); },
       data: px,
       dispose() { rt.dispose(); mat.dispose(); quad.geometry.dispose(); },
     };
   })();
+  // The water's height where it shows at a world point.
+  // The waves push the water sideways, so this finds the rest point that lands here.
+  const rest = { x: 0, y: 0, z: 0, w: 0, set(a: number, b: number, c: number, d: number) { this.x = a; this.y = b; this.z = c; this.w = d; return this; } };
+  function surfaceAt(x: number, z: number) {
+    const f = cur.fft;
+    let px = x, pz = z;
+    for (let i = 0; i < 4; i++) {
+      legSway(px, pz, t, cur.hero, cur.red, rest, rogue as never);
+      // legSway gives the rest point less the rollers' push.
+      const sx = px - rest.x + f * probe.at(px, pz, 1), sz = pz - rest.y + f * probe.at(px, pz, 2);
+      px = x - sx;
+      pz = z - sz;
+    }
+    return legSway(px, pz, t, cur.hero, cur.red, rest, rogue as never) + f * probe.at(px, pz, 0);
+  }
   function placeSplash() {
     const posts = fluidOn && legsOn;
     if (!spray && (sprayOn || posts)) {
@@ -264,8 +284,8 @@ void main() {
         wind: () => 4 + 16 * weather + 18 * cur.red,
         breaking: () => cur.break,
         cap: (x, z, r) => crestCap(x, z, r, field_()),
-        // The height is the rollers' and, round the eye, the FFT's.
-        height: (x, z) => rollerHeightAt(x, z, field_()) + probe.height(x, z) + (rogue ? rogue(x, z, rogueTmp) : 0),
+        // The height is the rollers' and, round the eye, the FFT's, where the water shows.
+        height: surfaceAt,
         cells: probe,
         hs: () => cur.hs,
         // The rollers carry the water to and fro; the surface drift adds to it.
