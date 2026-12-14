@@ -626,7 +626,7 @@ function ambience(ac: AudioContext, out: GainNode) {
   // Its 60 s loop has a crossfaded seam.
   fetch('sound/rain-bed.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => {
     if (!amb) return;
-    const rl = filter('lowpass', 9000, 0.5), recG = gain(0);
+    const rl = filter('lowpass', 2400, 0.5), recG = gain(0);
     recF = rl.frequency;
     const s = ac.createBufferSource();
     s.buffer = buf;
@@ -669,8 +669,8 @@ function rainLevel(fade = false) {
   patG.gain.setTargetAtTime(wx.pat, t, 0.5);
   windG.gain.setTargetAtTime(0.35 * windGoal ** 1.5, t, 0.4);
   windF.setTargetAtTime(200 + 260 * windGoal, t, 0.5);
-  // Lighter weather dulls the recording; a storm opens it up.
-  if (recF) recF.setTargetAtTime(wx.bed * 5, t, 0.5);
+  // The glass muffles the drops; a storm opens them a little.
+  if (recF) recF.setTargetAtTime(wx.bed * 1.6, t, 0.5);
 }
 // A sawtooth through a narrow band: the glass's squeak.
 function squeaker(ac: AudioContext, out: GainNode) {
