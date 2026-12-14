@@ -438,11 +438,13 @@ function cityH(x: number, b: number) {
   if (b < INLET[1]) return Math.min(pen * smooth(INLET[0] + 60, INLET[0], b), -6 + 8 * smooth(INLET[1] - 60, INLET[1], b));
   // The North Shore: a lit hillside, then the range.
   const u = b - INLET[1];
-  const r1 = 1 - Math.abs(noise(x * 0.00028, b * 0.0004 + 3.3));
-  const r2 = 1 - Math.abs(noise(x * 0.0011, b * 0.0015 + 7.1));
-  const r3 = 1 - Math.abs(noise(x * 0.004, b * 0.005 + 1.9));
+  // A soft absolute rounds each ridge line, so the range reads worn, not cragged.
+  const soft = (v: number) => 1 - Math.sqrt(v * v + 0.03);
+  const r1 = soft(noise(x * 0.00028, b * 0.0004 + 3.3));
+  const r2 = soft(noise(x * 0.0011, b * 0.0015 + 7.1));
+  const r3 = soft(noise(x * 0.004, b * 0.005 + 1.9));
   const hill = 2 + 430 * Math.pow(smooth(0, 1500, u), 1.1) + 6 * noise(x * 0.01, b * 0.01);
-  let m = (520 + 420 * r1 * r1 + 140 * r2 * r1 + 30 * r3 * r2) * smooth(1300, 4600, u);
+  let m = (560 + 420 * r1 * r1 + 90 * r2 * r1 + 10 * r3 * r2) * smooth(1300, 4600, u);
   // Named peaks: Cypress, the Lions' twin horns, Grouse and Seymour.
   m += peak(x, b, -4200, 6900, 1400, 420) + peak(x, b, 900, 6300, 1000, 470) + peak(x, b, 3600, 7100, 1300, 520);
   m += peak(x, b, -2780, 8400, 340, 430) + peak(x, b, -2380, 8350, 320, 470);

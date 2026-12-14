@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-14T00:22:48Z
+updated_at: 2026-12-14T00:30:21Z
 parent: stimming-e74b
 ---
 
@@ -40,3 +40,10 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 ## Debt under the shared-effects rule (2026-12-13)
 - Water sheen under bursts lives in the toy's own water copy; it moves with the water to the shared module.
 - City tower glass mirror and the dimming windows live in the toy's tower shader; propose them as shared effects if a second toy wants them.
+
+## City polish (Tom, 2026-12-13)
+- [x] Mountains: soft ridges, fewer fine crags
+- [ ] Building placement: more variety
+- [ ] Light response: organic and deterministic dimming
+- [ ] Quayside water flashes when a lot goes up
+- [ ] Cloud blend over the city (cloud work: shared-effects rule applies)
