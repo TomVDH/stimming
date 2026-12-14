@@ -20,9 +20,9 @@ const SEARCH = location.search;
  * @param {(r: { drawn: number }) => void} [onRead] Called twice a second while it plays.
  */
 export async function lightBench(after, onRead) {
-  const [THREE, TSL, { ssgi }, { ao }, { ssr }, { traa }, { denoise }] = await Promise.all([
+  const [THREE, TSL, { ssgi }, { ao }, { ssr }, { traa }, { denoise }, { temporalReproject }, { recurrentDenoise }] = await Promise.all([
     import(R + 'build/three.webgpu.min.js'), import(R + 'build/three.tsl.min.js'),
-    import(D + 'SSGINode.js'), import(D + 'GTAONode.js'), import(D + 'SSRNode.js'), import(D + 'TRAANode.js'), import(D + 'DenoiseNode.js'),
+    import(D + 'SSGINode.js'), import(D + 'GTAONode.js'), import(D + 'SSRNode.js'), import(D + 'TRAANode.js'), import(D + 'DenoiseNode.js'), import(D + 'TemporalReprojectNode.js'), import(D + 'RecurrentDenoiseNode.js'),
   ]);
   const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { antialias: false, search: SEARCH });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -47,7 +47,7 @@ export async function lightBench(after, onRead) {
     side.subVectors(v0.target, v0.eye).cross(camera.up).normalize();
   };
   aim('gi');
-  const sl = makeScreenLight(TSL, THREE, renderer, scene, camera, { ssgi, ao, ssr, traa, denoise });
+  const sl = makeScreenLight(TSL, THREE, renderer, scene, camera, { ssgi, ao, ssr, traa, denoise, temporalReproject, recurrentDenoise });
 
   let simT = 0, raf = 0, playing = false, shown = false, lastNow = 0, drawn = 0, since = 0;
   // Zoom scales the eye's distance from the target; the wheel sets it.
