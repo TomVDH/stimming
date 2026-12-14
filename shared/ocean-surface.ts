@@ -209,7 +209,7 @@ export function seaFragmentShader(skyFn: string, fluidL: number, field?: FoamFie
 precision highp float;
 uniform float uFocal, uHs, uFoam, uBreak, uFogFar;
 // Foam gains. Crest: roller caps, whitecaps, crest heads. Lull: trails, old foam, spume.
-uniform float uFoamCrest, uFoamLull;
+uniform float uFoamCrest, uFoamLull, uFoamLod;
 uniform sampler2D uFluid;
 ${fg.decl}
 uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
@@ -246,6 +246,9 @@ void main() {
   d /= dist;
   // Far detail fades out, so the far sea never shimmers.
   float far1 = smoothstep(3500.0, 1500.0, dist), far2 = smoothstep(900.0, 300.0, dist);
+  // Foam detail: every foam distance scales by uFoamLod; the waves keep theirs.
+  float fd = dist / uFoamLod;
+  float ffar1 = smoothstep(3500.0, 1500.0, fd), ffar2 = smoothstep(900.0, 300.0, fd);
   float e = 0.6 + dist * 0.0009;
   vec3 c = wave(vP, far1, far2, dist);
   vec3 px = vec3(e, 0.0, 0.0) + wave(vP + vec2(e, 0.0), far1, far2, dist) - c;
@@ -268,7 +271,7 @@ ${opts.fine
 
   /* ---- foam amount ---- */
   // Rollers: a soft cap on each breaking crest, and a long trail behind it.
-  vec2 sp = spillAll(vP, dist);
+  vec2 sp = spillAll(vP, fd);
   // Small whitecaps: where the FFT surface folds, and where it folded before.
   float J = (px.x / e) * (pz.z / e) - (px.z / e) * (pz.x / e);
   float hRel = c.y / max(uHs * 0.3, 0.1);
@@ -307,20 +310,20 @@ ${host?.shore ? '  amount *= shoreK(vP);\n' : ''}  vec2 wq = mat2(0.9394, -0.342
   float bub = fbm(vP * 0.8 + smear * 2.0 - uTime * 0.04);
   // Far off the smear keeps most of its range, and the ramp widens: foam never turns into a threshold.
   // The fine noise fades with distance, so it never shimmers; the long smear stays.
-  float pat = mix(0.5, mix(smear, bub, 0.45 * far2), 0.55 + 0.45 * far2);
+  float pat = mix(0.5, mix(smear, bub, 0.45 * ffar2), 0.55 + 0.45 * ffar2);
   // A wide ramp: foam thins out as a smear, never as a hard edge.
-  float rw = 0.3 * (1.0 - far2);
+  float rw = 0.3 * (1.0 - ffar2);
   float foam = smoothstep(1.3 - amount - rw, 1.9 - amount + rw, pat + 0.25);
 ${opts.fine
     // Lace near the eye: the foam breaks into a net with dark water in its holes, stretched down the wind.
     ? `  vec2 lq = wq * vec2(0.55, 1.1) + vec2(smear * 3.0, bub * 2.0);
   float net = max(lace(lq), 0.7 * lace(lq * 2.3 + 11.0));
-  float near = smoothstep(220.0, 25.0, dist);
+  float near = smoothstep(220.0, 25.0, fd);
   float netK = 0.28 + 0.72 * mix(net, 1.0, smoothstep(0.75, 1.05, amount));
   // Crest heads, as Storm Passage builds them: crowded water caps white, the tops froth, old foam drains into a net.
   // The net breaks up in patches, so it never reads as a grid.
   float laceV = mix(0.5, net * smoothstep(0.3, 0.7, fbm(wq * 0.05 + 5.0)), near);
-  float detail = mix(0.5, fbm(vP * 0.55 + vec2(uTime * 0.1, 0.0)), far2);
+  float detail = mix(0.5, fbm(vP * 0.55 + vec2(uTime * 0.1, 0.0)), ffar2);
   float spume = fbm(vec2(wq.y, wq.x) * 0.043 + 3.0);
   foam *= mix(1.0, netK, near);
   float network = clamp(laceV * 1.02 + detail * 0.28 + spume * 0.19, 0.0, 1.0);
@@ -331,7 +334,7 @@ ${opts.fine
   float froth = crestTop * smoothstep(0.05, 0.64, laceV + 0.22 * detail) * (0.35 + 0.65 * fres);
   float remnant = texture2D(uFoamMap, vP / uSizes.x).r * 0.5;
   float heads = clamp((remnant + cap * 0.43 - 0.068) * (0.021 + 1.47 * network) + cap * (0.36 + 0.42 * detail + 0.3 * spume) + 0.072 * clamp(spume * 2.0 - 0.35, 0.0, 1.0) * network + froth * 0.76, 0.0, 1.0);
-  foam = max(foam, heads * uFoam * far1 * uFoamCrest);`
+  foam = max(foam, heads * uFoam * ffar1 * uFoamCrest);`
     : ''}
   // Fluid foam, as in Salmon run: rafts where the flow gathers it, lace at the edges.
 ${opts.lace
@@ -431,7 +434,7 @@ export function makeSeaUniforms(skyU: Record<string, unknown>, sizes: [number, n
     uTime: { value: 0 }, uFocal: { value: 1000 }, uHero: { value: 0 }, uLean: { value: 0 }, uFft: { value: 1 }, uBreak: { value: 0 },
     uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(), uFluid: tex(),
     uSizes: { value: new Vector3(sizes[0], sizes[1], sizes[2]) },
-    uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 }, uFoamCrest: { value: 1 }, uFoamLull: { value: 1 },
+    uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 }, uFoamCrest: { value: 1 }, uFoamLull: { value: 1 }, uFoamLod: { value: 1 },
     uFogFar: { value: 15000 }, uRed: { value: 0 }, uRogue: { value: new Vector4() },
     ...skyU,
     uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),
