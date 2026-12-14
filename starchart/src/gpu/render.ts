@@ -14,6 +14,7 @@ import { makeToyFilm } from '../../../shared/film-tsl.js';
 import { makeBakes } from './bakes.ts';
 import { makeBodies } from './final/bodies.ts';
 import { makeEvents } from './final/events.ts';
+import { makeFar } from './final/far.ts';
 import { makeBloom } from './bloom.ts';
 import { makeStrands } from './strands.ts';
 import { makeVolume } from './volume.ts';
@@ -397,7 +398,10 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     p.addAssign(dot(p, p.yx.add(19.19)));
     return fract(p.x.add(p.y).mul(p.x));
   };
+  // The final pass's shimmer, warble, frame count and pixel ratio.
+  const uShim = uniform(0), uWarble = uniform(0), uFrame = uniform(0), uDpr = uniform(1);
   const events = makeEvents(THREE, TSL, { grade, hash, N });
+  const far = makeFar(THREE, TSL, { hash, N, uView, uTime, uDpr });
   // A sparse starfield in two layers on a magnitude curve; the sway slides it.
   const starfield = Fn(([fc]) => {
     const acc = vec3(0).toVar();
@@ -427,9 +431,8 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
 
   // The frame before shared Film's finish, at screen point u: K, ../render.ts FINAL.
   // Film adds the colour split, halation, dirt, roll-off and grain: K, shared/film-tsl.ts.
-  // The final pass's own uniforms: saturated cores, shimmer, warble, frame count.
+  // The saturated cores, for the kernel.
   const uSat = uniformArray(Array.from({ length: MAX_FLARES }, () => new THREE.Vector4()), 'vec4');
-  const uShim = uniform(0), uWarble = uniform(0), uFrame = uniform(0), uDpr = uniform(1);
   // The kernel's white core, added to the hot light before the grade.
   const kern = Fn(([fc]) => {
     const s = float(0).toVar();
@@ -511,8 +514,9 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     // They show clearly only at the deepest zoom (Tom, 2026-12-06).
     If(uHoleF.lessThan(0.5).and(uCam.w.greaterThan(0)), () => {
       const sk = uCam.w.mul(uCam.w).mul(uCam.w).mul(mix(0.3, 1, smoothstep(1, 0, uDeep)));
-      c.addAssign(starfield(fc).mul(0.8).mul(sk).mul(smoothstep(R, R * 1.04, r)));
+      c.addAssign(starfield(fc).mul(0.8).mul(sk).mul(smoothstep(R, R * 1.04, r)).mul(float(1).sub(far.hIn(B).mul(0.7))));
     });
+    c.assign(far.apply(c, P, r, B, uCam.w));
     c.assign(events.apply(c, P, r, B));
     // The disk's centre and radius on screen, in pixels.
     const src = uC.mul(screenSize);
@@ -553,7 +557,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const ldr = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false });
   // One frame shader per set of events the star can show, built when first shown.
   const pres = new Map();
-  const preQuad = (B) => { const k = events.keyOf(B); return pres.get(k) ?? pres.set(k, quadOf(Fn(() => pre(screenUV, B))())).get(k); };
+  const preQuad = (B) => { const k = events.keyOf(B) + far.keyOf(B); return pres.get(k) ?? pres.set(k, quadOf(Fn(() => pre(screenUV, B))())).get(k); };
   const tLdr = texture(ldr.texture);
   const final = Fn(() => {
     const bl = tBloom.sample(screenUV).rgb;
@@ -634,6 +638,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     uFarK.value = v.farK ?? 1;
     bodies.frame(v);
     events.frame(v);
+    far.frame(v);
     uSat.array.forEach((q, k) => q.fromArray(v.sat, k * 4));
     uShim.value = v.shimmer;
     uWarble.value = v.warble ?? 0;
