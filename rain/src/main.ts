@@ -44,7 +44,7 @@ const ui = initPage({ id: 'rain', bar: {
   slider: { label: 'Wind', min: 0, max: 1, step: 0.01, value: 0, onInput: v => { touch(); windGoal = v; rainLevel(); } },
   settings: [
     { id: 'view', label: 'View', type: 'choice', display: 'stepper', value: 'dusk', persist: true, hint: 'What lies behind the glass',
-      options: [{ value: 'dusk', label: 'Street at dusk' }, { value: 'night', label: 'City at night' }],
+      options: [{ value: 'dusk', label: 'Street at dusk' }, { value: 'night', label: 'City at night' }, { value: 'forest', label: 'Forest' }],
       onPick: (v: string) => { touch(); setView(v); } },
   ],
   quality: true,
@@ -119,7 +119,7 @@ type Put = (x: number, y: number, rad: number, col: number[], k: number, amp: nu
 type Mirror = (x: number, y: number, rad: number, col: number[], k: number, amp: number, v?: number) => void;
 // A builder fills the light list; the seeded random keeps each view stable.
 type Build = (A: number, R: () => number, put: Put, mirror: Mirror, nb: number) => void;
-interface View { label: string; sky: Record<string, number[]>; haze: number[]; build: Build }
+interface View { label: string; shape: number; sky: Record<string, number[]>; haze: number[]; build: Build }
 // One street, two hours: the builders share a shape and differ in numbers.
 function street(lit: Lit, n: { win: number; warm: number; far: number; neon: number; cars: number[] }, k: { lamp: number; neon: number }): Build {
   return (A, R, put, mirror, nb) => {
@@ -163,9 +163,29 @@ function street(lit: Lit, n: { win: number; warm: number; far: number; neon: num
     }
   };
 }
+// A few dim lights in a dark wood, with one slow car on the road.
+const forest: Build = (A, R, put, mirror) => {
+  // Cabin windows sit low between the trunks.
+  for (let n1 = 2 + (R() < 0.6 ? 1 : 0), i = 0; i < n1; i++) {
+    const x = A * (0.18 + 0.64 * R()), y = 0.46 + R() * 0.07, rad = 0.008 + R() * 0.004;
+    put(x, y, rad, LIT.warm, 0.9, 0.02);
+    mirror(x, y, rad, LIT.warm, 0.9, 0.02);
+  }
+  // Far house lights show cool and very dim.
+  for (let n1 = Math.round(2 + 2.5 * A), i = 0; i < n1; i++) {
+    put(A * (0.05 + 0.9 * R()), 0.42 + R() * 0.16, 0.006 + R() * 0.004, LIT.cool, 0.12 + 0.14 * R(), 0.06);
+  }
+  // One car drifts along the road; its glow lies weakly on the wet floor.
+  const rad = 0.034, gap = 2.3 * rad, y = 0.7, x = (A + 0.5) * R() - 0.25, v = -(0.016 + R() * 0.01);
+  for (const dx of [0, gap]) {
+    put(x + dx, y, rad, LIT.head, 0.8, 0.03, v);
+    put(x + dx, y + 0.07, rad * 0.85, LIT.head, 0.14, 0.06, v, 2.4);
+  }
+};
 const VIEWS: Record<string, View> = {
   dusk: {
     label: 'Street at dusk',
+    shape: 0,
     sky: {
       uSkyTop: linear(0.27, 0.06, 272),
       uSkyMid: linear(0.38, 0.075, 298),
@@ -179,6 +199,7 @@ const VIEWS: Record<string, View> = {
   },
   night: {
     label: 'City at night',
+    shape: 0,
     sky: {
       uSkyTop: linear(0.08, 0.025, 265),
       uSkyMid: linear(0.12, 0.035, 268),
@@ -190,6 +211,21 @@ const VIEWS: Record<string, View> = {
     // Fog at night scatters sodium light, not daylight.
     haze: linear(0.3, 0.03, 60),
     build: street(LIT_NIGHT, { win: 60, warm: 0.85, far: 16, neon: 2.6, cars: [0.6, 0.7] }, { lamp: 1.35, neon: 1.3 }),
+  },
+  forest: {
+    label: 'Forest',
+    shape: 1,
+    sky: {
+      uSkyTop: linear(0.3, 0.05, 252),
+      uSkyMid: linear(0.44, 0.05, 230),
+      uGlow: linear(0.52, 0.045, 212),
+      uBldg: linear(0.1, 0.018, 200),
+      uStreet: linear(0.06, 0.012, 205),
+      uSheen: linear(0.21, 0.03, 235),
+    },
+    // Mist in a wood is cool and green-blue.
+    haze: linear(0.42, 0.03, 205),
+    build: forest,
   },
 };
 let viewId = 'dusk';
@@ -219,6 +255,7 @@ function applyView() {
   gl.useProgram(P.bg.p);
   const sky = VIEWS[viewId].sky;
   for (const k in sky) gl.uniform3fv(P.bg.u[k], sky[k]);
+  gl.uniform1i(P.bg.u.uView, VIEWS[viewId].shape);
   glass.setHaze(VIEWS[viewId].haze);
 }
 // A new view rebuilds the lights and the palette, then redraws.
@@ -485,6 +522,7 @@ precision highp float;
 uniform vec2 uRes;
 uniform float uA, uBlur;
 uniform float uRoof[${NB}];
+uniform int uView;
 uniform vec3 uSkyTop, uSkyMid, uGlow, uBldg, uStreet, uSheen;
 out vec4 o;
 float roofAt(float i) { return uRoof[int(clamp(i, 0.0, ${NB - 1}.0))]; }
@@ -494,14 +532,35 @@ float roof(float x, float w) {
   if (t < 0.5) return mix(roofAt(i - 1.0), roofAt(i), smoothstep(-w, w, t));
   return mix(roofAt(i), roofAt(i + 1.0), smoothstep(-w, w, t - 1.0));
 }
+// One conifer layer: the top edge of the nearest crown at x.
+float pines(float x, float w, float hs, float seed) {
+  float r = 2.0, f = x / w, i = floor(f);
+  for (int k = -2; k <= 2; k++) {
+    float c = i + float(k), j = fract(sin((c + seed) * 12.9898) * 43758.5453);
+    float cx = (c + 0.2 + 0.6 * j) * w;
+    float top = roofAt(mod(c * 3.0 + seed, ${NB}.0)) * hs + 0.02;
+    r = min(r, top + abs(x - cx) * (2.4 + 1.2 * j));
+  }
+  return r;
+}
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   float x = uv.x * uA, y = 1.0 - uv.y, b = uBlur + 0.004;
   vec3 sky = mix(uSkyTop, uSkyMid, smoothstep(0.0, 0.4, y));
   sky = mix(sky, uGlow, smoothstep(0.16, 0.6, y));
-  float r = roof(x, min(b / ${BW}, 0.5));
-  vec3 col = mix(sky, uBldg * (0.85 + 0.6 * clamp(y - r, 0.0, 0.4)), smoothstep(r - b, r + b, y));
-  vec3 street = mix(uSheen, uStreet, smoothstep(${YS}, 0.95, y));
+  vec3 col, street = mix(uSheen, uStreet, smoothstep(${YS}, 0.95, y));
+  if (uView == 1) {
+    // A far, hazy tree line, then a near, darker one.
+    float rf = pines(x, 0.05, 0.85, 0.0), rn = pines(x, 0.09, 1.0, 7.0) + 0.05;
+    col = mix(sky, uBldg, 0.55);
+    col = mix(sky, col, smoothstep(rf - b, rf + b, y));
+    col = mix(col, uBldg * (0.85 + 0.6 * clamp(y - rn, 0.0, 0.4)), smoothstep(rn - b, rn + b, y));
+    // The road catches a faint sheen low across the floor.
+    street = mix(street, uSheen * 0.8, 0.45 * exp(-pow((y - 0.72) / 0.045, 2.0)));
+  } else {
+    float r = roof(x, min(b / ${BW}, 0.5));
+    col = mix(sky, uBldg * (0.85 + 0.6 * clamp(y - r, 0.0, 0.4)), smoothstep(r - b, r + b, y));
+  }
   col = mix(col, street, smoothstep(${YS} - b, ${YS} + b, y));
   o = vec4(col, 1.0);
 }`;
@@ -597,7 +656,7 @@ async function initGL() {
     if (!gl.getProgramParameter(q.p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(q.f) || gl.getShaderInfoLog(q.v) || gl.getProgramInfoLog(q.p) || 'link failed');
   }
   P = progs;
-  uni(P.bg, ['uRes', 'uA', 'uBlur', 'uRoof', ...Object.keys(VIEWS.dusk.sky)]);
+  uni(P.bg, ['uRes', 'uA', 'uBlur', 'uRoof', 'uView', ...Object.keys(VIEWS.dusk.sky)]);
   uni(P.bokeh, ['uA', 'uT', 'uBlur']);
   applyView();
 

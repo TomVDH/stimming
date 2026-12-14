@@ -33,7 +33,7 @@ Bar: v3, the Signal bar, over Bar v2 (`rain/src/main.ts:37`). Copy rewritten 202
 | Slider | `Wind`, 0 to 1, default 0 |
 | How to play (`help`) | click: Wipe a spot; drag: Wipe the fog; ← → ↑ ↓: Wipe a stripe; space: Select the next weather; v: Select the next view |
 | Key strip (Bar v2, `keys`) | click wipe a spot; drag wipe the fog; arrows wipe a stripe; space select the next weather; v select the next view |
-| Settings | `View` (stepper, persisted): Street at dusk (default), City at night. Hint: What lies behind the glass. Then Quality. No Reset |
+| Settings | `View` (stepper, persisted): Street at dusk (default), City at night, Forest. Hint: What lies behind the glass. Then Quality. No Reset |
 | Dev (`?dev`) | None |
 <!-- /gen:bar -->
 
@@ -108,7 +108,7 @@ Instance data: six floats per stamp (place, size, turn, height up and down), in 
 
 ### Uniforms
 
-Every colour is OKLCH, made linear by `linear()` (`oklchLinear` plus the gamut loop). The `BG_FS` colours come per view from the `VIEWS` table (`dusk`, `night`), each with its own lights builder; they are set after the link and again when the view changes. The values below are the dusk view.
+Every colour is OKLCH, made linear by `linear()` (`oklchLinear` plus the gamut loop). The `BG_FS` colours come per view from the `VIEWS` table (`dusk`, `night`, `forest`), each with its own lights builder; they are set after the link and again when the view changes. The values below are the dusk view.
 
 `BG_FS` (the street):
 
@@ -118,6 +118,7 @@ Every colour is OKLCH, made linear by `linear()` (`oklchLinear` plus the gamut l
 | `uGlow` | `vec3` | City glow on the horizon | `oklch(0.54 0.085 42)` |
 | `uBldg` | `vec3` | Buildings | `oklch(0.2 0.03 285)` |
 | `uStreet`, `uSheen` | `vec3` | Street near, wet sheen far | `oklch(0.15 0.02 280)`, `oklch(0.34 0.055 330)` |
+| `uView` | `int` | 0 draws buildings (dusk, night); 1 draws two conifer lines (forest) and a road sheen | 0 |
 | `uRoof[40]` | `float[]` | Roof heights, in panel heights, from a seeded random | 0.19 to 0.44 |
 | `uA` | `float` | Panel aspect | |
 | `uBlur` | `float` | Edge softness | 0.026 sharp, 0.09 soft |
