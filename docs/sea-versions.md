@@ -10,7 +10,8 @@ Rules:
 
 | Version | Commit | Change | Tom's verdict |
 |---|---|---|---|
-| v22 | (next commit) | Drawn foam off by default: roller caps, spume, lace holes; only foam from the simulated sea shows | "IF IT AINT A TEXTURE RESPONDING TO THE DYNAMICS OF THE OCEAN WE DONT WANT IT" |
+| v23 | (next commit) | Crest foam above 1 caps more crests white instead of brightening the faint foam round them; the far fold wash stops at 1 (no milk at max) | "crest foam seems to control two different textures ... the sea looks like milk" |
+| v22 | 5cd6e23e7 | Drawn foam off by default: roller caps, spume, lace holes; only foam from the simulated sea shows | "IF IT AINT A TEXTURE RESPONDING TO THE DYNAMICS OF THE OCEAN WE DONT WANT IT" |
 | v21 | 789290d3e | Foam parts: ten checkboxes on the card turn each foam source on or off | "GIVE ME CHECKBOXES SO I CAN DISABLE THEM MYSELF" |
 | v20 | b878aeb8a | Roller caps break only where the FFT sea's peaks ride the crest, so Foam draws no straight bars | "the FOAM slider is STILL THOSE STRAIGHT BARS" |
 | v19 | c34de5e38 | The rollers draw no trail at all; Field's laid foam shows only where the FFT sea has foam | "lull foam still does your straight line wave fronts" |

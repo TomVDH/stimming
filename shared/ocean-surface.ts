@@ -282,7 +282,7 @@ ${opts.fine
   float upper = smoothstep(0.0, 0.6, hRel);
   float fold = clamp((0.72 - J) * 2.0, 0.0, 1.0), memory = texture2D(uFoamMap, vP / uSizes.x).r;
   // With fine shading the crest heads draw the crisp crest foam; the fold's soft wash here is lull foam.
-  float caps = fold * mix(0.3, 1.0, upper) * ${opts.fine ? 'uFoamLull' : 'uFoamCrest'} * uFoamOnA.y + memory * 0.45 * uFoamLull * uFoamOnA.z;
+  float caps = fold * mix(0.3, 1.0, upper) * ${opts.fine ? 'uFoamLull' : 'min(uFoamCrest, 1.0)'} * uFoamOnA.y + memory * 0.45 * uFoamLull * uFoamOnA.z;
   // Lull foam shows only where the simulated sea has foam, so it follows its curves.
   float onSim = smoothstep(0.05, 0.45, memory + 0.6 * fold);
   // A roller's cap breaks only where the sea's own peaks ride its crest, never as a bar.
@@ -335,13 +335,14 @@ ${opts.fine
   foam *= mix(1.0, netK, near * uFoamOnC.x);
   float network = clamp(laceV * 1.02 + detail * 0.28 + spume * 0.19, 0.0, 1.0);
   float crowd = 1.0 - J + 0.1 * detail;
-  float cap = smoothstep(0.3, 0.62, crowd) * uFoamOnB.y;
-  float crestTop = smoothstep(0.2, 0.55, 1.0 - J) * smoothstep(0.1, 0.7, hRel);
+  // Crest foam moves the crowding test: more crests cap white, faint foam stays faint.
+  float cap = smoothstep(0.3, 0.62, crowd + 0.15 * (uFoamCrest - 1.0)) * uFoamOnB.y;
+  float crestTop = smoothstep(0.2, 0.55, 1.0 - J + 0.15 * (uFoamCrest - 1.0)) * smoothstep(0.1, 0.7, hRel);
   float fres = 0.023 + 0.92 * pow(1.0 - max(dot(-d, n), 0.0), 5.0);
   float froth = crestTop * smoothstep(0.05, 0.64, laceV + 0.22 * detail) * (0.35 + 0.65 * fres) * uFoamOnB.z;
   float remnant = texture2D(uFoamMap, vP / uSizes.x).r * 0.5 * uFoamOnB.w;
   float heads = clamp((remnant + cap * 0.43 - 0.068) * (0.021 + 1.47 * network) + cap * (0.36 + 0.42 * detail + 0.3 * spume) + 0.072 * clamp(spume * 2.0 - 0.35, 0.0, 1.0) * network * uFoamOnB.y + froth * 0.76, 0.0, 1.0);
-  foam = max(foam, heads * uFoam * ffar1 * uFoamCrest);`
+  foam = max(foam, heads * uFoam * ffar1 * min(uFoamCrest, 1.0));`
     : ''}
   // Fluid foam, as in Salmon run: rafts where the flow gathers it, lace at the edges.
 ${opts.lace
