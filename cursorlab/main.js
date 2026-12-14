@@ -416,10 +416,10 @@ function splitMove(dx, dy, t) {
   // The gap rises fast at low speed and stops at 10 px.
   const gap = Math.min(10, 5 * (d / dt) ** 0.7);
   // A moving gap takes no transition, so it does not lag.
-  art.classList.add('mv');
+  art.classList.add('drift');
   set(Math.round(dx / d * gap * 2) / 2, Math.round(dy / d * gap * 2) / 2);
   clearTimeout(splitClear);
-  splitClear = setTimeout(() => { art.classList.remove('mv'); set(0, 0); }, 2000 / fps);
+  splitClear = setTimeout(() => { art.classList.remove('drift'); set(0, 0); }, 2000 / fps);
 }
 function splitBurst() { if (role === 'pointer') replay(art, 'burst'); }
 
