@@ -138,6 +138,14 @@ export const DEV_ROWS = {
     ['grow', 'Fog patches', 0, 1, 0.01, 0, 'Mist patches creep in from the frame.'],
     ['scale', 'Drop scale', 0.1, 2, 0.001, 0.45, 'Lower makes bigger drops.'],
   ] },
+  // slowTV() in slowtv.ts. Copy FX writes these to FX_PRESETS.
+  slowtv: { group: 'Slow TV', rows: [
+    ['calm', 'Calm after (s)', 0, 120, 1, 20, 'Time without input before calm. 0 gives no calm phase.'],
+    ['sleep', 'Sleep after (min)', 0.5, 60, 0.5, 10, 'Time without input before the run-out.'],
+    ['settle', 'Run-out (s)', 0, 60, 1, 20, 'Time for the motion to end before sleep.'],
+    ['gain', 'Calm sound', 0, 1, 0.05, 0.2, 'The sound factor in calm.'],
+    ['notice', 'Notice', 0, 1, 1, 1, '1 shows the line at first calm.'],
+  ] },
   // CRT screen (crtscreen.ts): the tube face. Defaults are the Oscilloscope's.
   crt: { group: 'CRT', rows: [
     ['warp', 'Bulge', 0, 0.12, 0.001, CRT.warp, 'Barrel curve of the tube face.'],

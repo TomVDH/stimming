@@ -105,6 +105,8 @@ menuEntries.push('shared/star/light.ts', 'shared/star/noise.ts', 'shared/star/to
 menuEntries.push('shared/screenlight-tsl.ts');
 // CRT screen: a phosphor tube face for raw WebGL2.
 menuEntries.push('shared/crtscreen.ts');
+// Slow TV: a left-alone toy goes calm, then sleeps.
+menuEntries.push('shared/slowtv.ts');
 const builds = [
   { entryPoints: menuEntries.map(p => join(root, p)), outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,

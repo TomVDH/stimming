@@ -1,11 +1,13 @@
 ---
 # stimming-ry2h
 title: 'Shared slow TV: idle-to-calm mode, 10-minute timeout, notice'
-status: todo
+status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-14T05:00:19Z
-updated_at: 2026-12-14T05:00:19Z
+updated_at: 2026-12-14T05:23:21Z
 ---
+
 
 Tom, 2026-12-13: yes to one shared slow TV feature. Today four toys have their own copy (debt).
 
@@ -23,12 +25,12 @@ Tom, 2026-12-13: yes to one shared slow TV feature. Today four toys have their o
 ## Scope
 - [x] Tom's yes on the spec (rule 3)
 - [x] Spec: shared/slowtv module: idle detection, calm phase hook, 10-minute timeout to sleep, sound taper, reduced-motion and hidden-tab rules
-- [ ] Notice through the shared nudge (stimming-fbak) as a variant
+- [x] Notice through the shared nudge (stimming-fbak) as a variant
 - [ ] Per-toy entry in toys.json (slowtv flag, calm delay)
-- [ ] Dev rows group via shared/devrows.js and presets
-- [ ] FX lab or access lab card
+- [x] Dev rows group via shared/devrows.js and presets
+- [x] FX lab or access lab card
 - [ ] Port Fireworks, Lava, Leaf shadows, Rain onto it, one commit each, same behaviour
-- [ ] Docs: shared/AGENTS.md Files row, docs/standards line
+- [x] Docs: shared/AGENTS.md Files row, docs/standards line
 
 ## What the four copies do (read 2026-12-13)
 
