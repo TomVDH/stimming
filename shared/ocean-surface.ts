@@ -101,7 +101,10 @@ float rlNoise(vec2 p) {
 }
 // How tall a roller stands along its crest: noise, so lulls fall at no fixed spacing.
 // The lulls drift down the wind at the group speed; code red cuts them shorter.
+// 1 takes the lulls out: every roller stands full height along its crest.
+uniform float uNoLulls;
 float rollerAlong(vec2 p, vec4 w, float k, float om) {
+  if (uNoLulls > 0.5) return 1.0;
   float s = k * dot(vec2(-w.y, w.x), p) / 6.2832 * mix(0.33, 0.8, uRed);
   float q = (k * dot(w.xy, p) - om * 0.5 * uTime) / 6.2832 * 0.25;
   return mix(mix(0.12, 0.08, uRed), 1.0, smoothstep(0.25, 0.7, rlNoise(vec2(s, q) + w.z)));
