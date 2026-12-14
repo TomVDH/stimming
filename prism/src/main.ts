@@ -8,7 +8,7 @@ import '../../shared/flashguard-three.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { bloomPass, type Bloom } from '../../shared/three-post.js';
 
-type Kind = 'source' | 'prism' | 'lens' | 'dlens' | 'mirror' | 'convex' | 'concave' | 'sensor' | 'gram';
+type Kind = 'source' | 'prism' | 'lens' | 'dlens' | 'drop' | 'mirror' | 'convex' | 'concave' | 'sensor' | 'gram';
 type RGB = [number, number, number];
 type WeightedBin = [number, number];
 type Point = [number, number, number];
@@ -68,6 +68,7 @@ playIntro({ ready: pageReady() });
 const KINDS: { value: Exclude<Kind, 'source'>; label: string; icon: string }[] = [
   { value: 'prism', label: 'Prism', icon: '<svg viewBox="0 0 16 16"><path d="M8 2.2l6.2 11H1.8z"/></svg>' },
   { value: 'lens', label: 'Convex lens', icon: '<svg viewBox="0 0 16 16"><path d="M8 1.8c2.4 2.2 2.4 10.2 0 12.4c-2.4-2.2-2.4-10.2 0-12.4z"/></svg>' },
+  { value: 'drop', label: 'Water drop', icon: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/></svg>' },
   { value: 'dlens', label: 'Concave lens', icon: '<svg viewBox="0 0 16 16"><path d="M4.6 1.8h6.8c-2 2.6-2 9.8 0 12.4h-6.8c2-2.6 2-9.8 0-12.4z"/></svg>' },
   { value: 'mirror', label: 'Mirror', icon: '<svg viewBox="0 0 16 16"><rect class="solid" x="6.9" y="1.5" width="2.2" height="13" rx="0.5" transform="rotate(35 8 8)"/></svg>' },
   { value: 'convex', label: 'Convex mirror', icon: '<svg viewBox="0 0 16 16"><path d="M1.5 8h4.5"/><path d="M12 2a10 10 0 0 0 0 12"/><path class="solid" d="M13.6 2.6a10 10 0 0 0 0 10.8h1.4a10 10 0 0 1 0-10.8z"/></svg>' },
@@ -170,13 +171,15 @@ const EXPERIMENTS = [
     preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M4.5 3l3 5.5h-6zM11.5 13.5l-3-5.5h6z"/><path d="M1 7l2-.5M13 9.5l2.5-.5"/></svg>' },
   { value: 'tir', label: 'Reflect inside', about: 'The light meets the back of the prism too steeply to leave, so all of it reflects inside the glass.',
     preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M8 2.5l6 10.5H2z"/><path d="M1 6.5l6 2 2.5 4.5"/></svg>' },
+  { value: 'rainbow', label: 'Rainbow', about: 'Light enters a drop of water, reflects once off its back and leaves split into colours, as it does in a rainbow.',
+    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><circle cx="9" cy="8" r="5"/><path d="M1 4.5l7.5-.3 5 4.5-7.5 4"/></svg>' },
   { value: 'screen', label: 'Spectrum', about: 'A screen catches the band of colours and shows which colours the lamp gives off.',
     preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4l3 5.5H2z"/><path d="M7 7l6 2M7 7l6 4"/><path d="M14 6.5v6.5"/></svg>' },
 ];
 // A click already toggles a ribbon tray; only a key press should.
 let byKey = false;
 addEventListener('keydown', () => { byKey = true; setTimeout(() => { byKey = false; }); }, true);
-const isGlass = (p: Piece | undefined) => !!p && (p.kind === 'prism' || p.kind === 'lens' || p.kind === 'dlens');
+const isGlass = (p: Piece | undefined) => !!p && (p.kind === 'prism' || p.kind === 'lens' || p.kind === 'dlens' || p.kind === 'drop');
 // The picked glass piece shows its own glass; otherwise the last pick.
 const glassOf = () => (isGlass(pieces[sel]) ? pieces[sel].glass : glassPick);
 const glassLabel = () => `${FILTER}<span>${GLASSES[glassOf()].label}</span>`;
@@ -360,13 +363,14 @@ const SPEC = {
   prism: { side: 0.2 },
   lens: { a: 0.12, t: 0.08 },
   dlens: { a: 0.12, tc: 0.016, rl: 0.2 },
+  drop: { a: 0.11 },
   mirror: { len: 0.24, th: 0.02 },
   convex: { a: 0.12, rc: 0.34, th: 0.024 },
   concave: { a: 0.12, rc: 0.34, th: 0.024 },
   sensor: { len: 0.2, th: 0.028 },
   gram: { len: 0.24, th: 0.028 },
 };
-const NAMES: Record<string, string> = { prism: 'prism', lens: 'convex lens', dlens: 'concave lens', mirror: 'flat mirror', convex: 'convex mirror', concave: 'concave mirror', sensor: 'sensor pad', gram: 'spectrogram' };
+const NAMES: Record<string, string> = { prism: 'prism', lens: 'convex lens', dlens: 'concave lens', drop: 'water drop', mirror: 'flat mirror', convex: 'convex mirror', concave: 'concave mirror', sensor: 'sensor pad', gram: 'spectrogram' };
 // Pads catch light on their front face: the sensor pad and the spectrogram.
 const isPad = (p: Piece) => p.kind === 'sensor' || p.kind === 'gram';
 const BASE_SIDE = 0.3, MAXADD = 10, BEAM = 0.028;
@@ -440,6 +444,10 @@ function build(p: Piece) {
     g.bx = p.x - c * off;
     g.by = p.y - s * off;
     p.r = a;
+  } else if (p.kind === 'drop') {
+    // A drop is one disc of water.
+    g.R = p.a * Sz;
+    p.r = g.R;
   } else if (p.kind === 'dlens') {
     // The concave lens is a slab with a disc cut from each face.
     const a = p.a * Sz, R = p.rl * Sz, off = (p.tc * Sz) / 2 + R;
@@ -534,6 +542,17 @@ function circHit(cx: number, cy: number, R: number, qx: number, qy: number, i: n
   arcHit(-b - q, cx, cy, R, qx, qy, i, f, ox, oy, dx, dy);
   arcHit(-b + q, cx, cy, R, qx, qy, i, f, ox, oy, dx, dy);
 }
+// A full disc: the outward normal points away from the centre.
+function discHit(cx: number, cy: number, R: number, i: number, ox: number, oy: number, dx: number, dy: number) {
+  const fx = ox - cx, fy = oy - cy, b = fx * dx + fy * dy, disc = b * b - (fx * fx + fy * fy - R * R);
+  if (disc <= 0) return;
+  const q = Math.sqrt(disc);
+  for (const t of [-b - q, -b + q]) {
+    if (t <= EPS || t >= hT) continue;
+    hT = t; hNX = (ox + t * dx - cx) / R; hNY = (oy + t * dy - cy) / R; hI = i; hS = 0;
+    return;
+  }
+}
 // An arc hit counts only inside the arc's angular span.
 function spanHit(cx: number, cy: number, R: number, axx: number, axy: number, cosA: number, i: number, f: number, ox: number, oy: number, dx: number, dy: number) {
   const fx = ox - cx, fy = oy - cy, b = fx * dx + fy * dy, disc = b * b - (fx * fx + fy * fy - R * R);
@@ -582,6 +601,8 @@ function nearest(ox: number, oy: number, dx: number, dy: number) {
     if (p.kind === 'lens') {
       circHit(g.ax, g.ay, g.R, g.bx, g.by, i, 0, ox, oy, dx, dy);
       circHit(g.bx, g.by, g.R, g.ax, g.ay, i, 1, ox, oy, dx, dy);
+    } else if (p.kind === 'drop') {
+      discHit(p.x, p.y, g.R, i, ox, oy, dx, dy);
     } else if (p.kind === 'dlens') {
       cutHit(p, g.ax, g.ay, 1, i, 0, ox, oy, dx, dy);
       cutHit(p, g.bx, g.by, -1, i, 1, ox, oy, dx, dy);
@@ -1293,7 +1314,8 @@ glc.addEventListener('webglcontextrestored', () => {
 function glassPath(c: CanvasRenderingContext2D, p: Piece) {
   const g = p.g;
   c.beginPath();
-  if (p.kind === 'lens') {
+  if (p.kind === 'drop') c.arc(p.x, p.y, g.R, 0, TAU);
+  else if (p.kind === 'lens') {
     c.arc(g.ax, g.ay, g.R, p.rot + Math.PI - g.al, p.rot + Math.PI + g.al);
     c.arc(g.bx, g.by, g.R, p.rot - g.al, p.rot + g.al);
   } else if (p.kind === 'dlens') {
@@ -1327,7 +1349,7 @@ function thickFill(c: CanvasRenderingContext2D, p: Piece) {
   }
   // A convex lens is thick in the middle; a concave lens at the rim.
   const gr = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-  const st = p.kind === 'lens' ? [DEEP, MIDT, THIN] : [THIN, MIDT, DEEP];
+  const st = p.kind === 'lens' || p.kind === 'drop' ? [DEEP, MIDT, THIN] : [THIN, MIDT, DEEP];
   st.forEach((s, j) => gr.addColorStop(j / 2, s));
   return gr;
 }
@@ -1489,7 +1511,7 @@ function drawBody(p: Piece, i: number) {
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
   if (wire) return wireBody(p);
-  if (p.kind === 'prism' || p.kind === 'lens' || p.kind === 'dlens') glassBody(p, i);
+  if (isGlass(p)) glassBody(p, i);
   else if (p.kind === 'mirror') mirrorBody(p);
   else if (isPad(p)) padBody(p);
   else arcBody(p);
@@ -2204,7 +2226,7 @@ function aim(kind: Kind, th: number, x: number, y: number, cx: number, cy: numbe
   const tx = cx - x, ty = cy - y, toward = (a: number) => Math.cos(a) * tx + Math.sin(a) * ty;
   const pickA = (a: number, b: number, outA: number, outB: number) => (toward(outA) >= toward(outB) ? a : b);
   if (kind === 'sensor' || kind === 'gram') return th - Math.PI / 2;
-  if (kind === 'lens' || kind === 'dlens') return th;
+  if (kind === 'lens' || kind === 'dlens' || kind === 'drop') return th;
   if (kind === 'mirror') return pickA(th + Math.PI / 4, th - Math.PI / 4, th + Math.PI / 2, th - Math.PI / 2);
   if (kind === 'prism') return pickA(th + 0.4, th + Math.PI - 0.4, th + 0.8, th - 0.8);
   const tilt = 0.45;
@@ -2474,6 +2496,17 @@ function loadExperiment(v: string) {
   if (v === 'tir') {
     // The beam enters square to the face and meets the back face at 60 degrees.
     pz.rot = phi - inc;
+  } else if (v === 'rainbow') {
+    // The beam strikes the drop high, where the colours leave most strongly.
+    const th = a[2], sx = a[0] * W - cx, sy = a[1] * H - cy, ux = Math.cos(th), uy = Math.sin(th), L = -(sx * ux + sy * uy);
+    const q = make('drop', { glass: 0 }), rd = q.a * S0, b = 0.86 * rd;
+    q.u = (cx + sx + ux * L - uy * b) / W;
+    q.v = (cy + sy + uy * L + ux * b) / H;
+    q.rot = th;
+    q.z = reduce ? 1 : 0.02;
+    q.zp = reduce ? 1 : 0;
+    pieces.push(q);
+    kill(pz);
   } else if (v === 'screen') {
     // The screen stands square to the fan, well down the light.
     const ex = (R / 2) * Math.cos(-Math.PI / 6), ey = (R / 2) * Math.sin(-Math.PI / 6), ou = inc - Math.PI / 6, d = 0.3 * S0;
@@ -2563,6 +2596,7 @@ function at(e: MouseEvent) {
 }
 function inside(p: Piece, x: number, y: number, pad: number) {
   const g = p.g;
+  if (p.kind === 'drop') return Math.hypot(x - p.x, y - p.y) < g.R + pad;
   if (p.kind === 'lens') return Math.hypot(x - g.ax, y - g.ay) < g.R + pad && Math.hypot(x - g.bx, y - g.by) < g.R + pad;
   if (p.kind === 'dlens') {
     const rx = x - p.x, ry = y - p.y, co = Math.cos(p.rot), si = Math.sin(p.rot);
