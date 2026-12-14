@@ -18,7 +18,7 @@ export const FX_PRESETS = {
   // The five Film trials: Star Chart's values are the defaults.
   flarestack: { film: {} },
   tarpwrap: { film: {} },
-  whiteout: { film: {} },
+  whiteout: { film: { fps: 30, blend: 0.1, shutter: 0, grain: 0.81, split: 0.76, hal: 0.21, dirt: 4, roll: 2.59 } },
   // Tom, 2026-12-13.
   window: { film: { fps: 30, blend: 0.08, shutter: 0.16, grain: 0.47, split: 0.71, hal: 1.13, dirt: 0, roll: 0 } },
   railgun: { film: {} },

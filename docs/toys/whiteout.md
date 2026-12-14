@@ -58,6 +58,7 @@ A small orange hut stands on an ice field at night, in a blizzard. A mast with t
 - Asleep 60 s after the last input: the storm eases to a stop over 2 s; the loop stops.
 - Hidden tab: the loop and the storm clock stop at once.
 - Reduced motion: the storm stands still and no gust comes by itself. The lamp fades on and off with no flicker; Gust and a hold still swell the haze.
+- Look (Settings): Film is the default (Tom, 2026-12-14), from `shared/fx-presets.js`: 30 fps, a light frame blend, grain, dirt and a slow roll; no shutter blur, as the camera never moves. Lively runs at the display rate.
 - Slow frames step down up to three rungs (`shared/detail.js`): no supersampling and a lower pixel ratio, fewer bloom levels, fewer flakes.
 
 ## Sound

@@ -80,7 +80,8 @@ if (new URLSearchParams(location.search).has('qa')) globalThis.__whiteout = { st
 
 /* ---------- film-trial: Look setting, 30 fps cap, frame blend (a trial; delete this block and the lines marked film-trial) ---------- */
 // The camera never moves here: only the snow blurs, through its speed map.
-let film = null, filmOn = store.get('look') === 'film', tail = 0;
+// Film is the default look (Tom, 2026-12-14).
+let film = null, filmOn = store.get('look') !== 'lively', tail = 0;
 const filmTick = filmClock(30);
 function filmRow() {
   return { type: 'choice', id: 'look', label: 'Look', hint: 'Film: a light blend between frames and a touch of shutter blur.', value: filmOn ? 'film' : 'lively', persist: true,
