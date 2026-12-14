@@ -35,11 +35,13 @@ const ROOTS = {
   comet: { name: 'Comet', polys: ['2,2 12,5.5 5.5,12', '9.2,10.6 10.6,9.2 22,20.6 20.6,22', '12.6,5.6 13.6,4.6 20.4,11.4 19.4,12.4', '5.6,12.6 4.6,13.6 11.4,20.4 12.4,19.4'], tip: [2, 2], at: [21, 6] },
   spark: { name: 'Spark', polys: ['2,2 12,9.5 18,6 14.5,12 20,20 12,14.5 6,18 9.5,12'], tip: [2, 2], at: [17, 15] },
   gem: { name: 'Gem', polys: ['3,2.6 14.2,6 10.8,10.3', '15,6.8 18.4,18 11.6,11.1', '18,18.4 6.8,15 11.1,11.6', '6,14.2 2.6,3 10.3,10.8'], tip: [2, 2], at: [20, 20] },
-  swallow: { name: 'Swallow', polys: ['2,2 21,9 14,11 21,21 11,14 9,21'], tip: [2, 2], at: [3, 21] },
+  swallow: { name: 'Swallow', polys: ['2,2 21,9 14,11 21,21 11,14 9,21'], tip: [2, 2], at: [20, 20] },
   hollow: { name: 'Hollow', polys: ['M3 2 V22 L8.5 16.5 H16.5 Z M5.8 8.6 V15.4 L7.6 13.6 H11.3 Z'], tip: [3, 2], at: [17, 18] },
   darthollow: { name: 'Dart hollow', polys: ['M2 2 L20 9 L11 11 L9 20 Z M5.5 5.5 L13.1 8.5 L9.3 9.3 L8.5 13.1 Z'], tip: [2, 2], at: [16, 16] },
 };
-const LOADS = { blocks: 'Blocks', tracer: 'Tracer', flip: 'Flip', stack: 'Stack' };
+const LOADS = { blocks: 'Blocks', tracer: 'Tracer', flip: 'Flip', stack: 'Stack', quad: 'Quad', part: 'Part', turn: 'Turn', beat: 'Beat', levels: 'Levels' };
+// A shape that scales keeps its outline at full width.
+const firm = (x, y, w, h, c) => `<rect class="fx ${c}" x="${x}" y="${y}" width="${w}" height="${h}" ${solid()} vector-effect="non-scaling-stroke"/>`;
 let shape = localStorage.getItem('cursorlab.shape');
 if (!(shape in ROOTS)) shape = 'shard';
 let load = localStorage.getItem('cursorlab.load');
@@ -66,6 +68,32 @@ function loader(small) {
       // Three blocks build upward, then clear.
       const [x, y, s, g] = small ? [ax + 2, ay + 8, 4, 5.5] : [12.5, 22, 7, 8];
       return [0, 1, 2].map(i => box(x, y - i * g, s, W, `stk k${i}`)).join('');
+    }
+    case 'quad': {
+      // Four cells; the lit one steps round clockwise.
+      const [x, y, s, g] = small ? [ax + 2, ay + 2, 4, 5.5] : [7, 7, 7.5, 10.5];
+      return [[0, 0], [g, 0], [g, g], [0, g]].map(([dx, dy], i) => box(x + dx, y + dy, s, MUTED) + box(x + dx, y + dy, s, W, `qd q${i}`)).join('');
+    }
+    case 'part': {
+      // The box parts from the middle and closes, as the bar's flash does.
+      const [x, y, s] = small ? [ax + 2, ay + 2, 9] : [8, 8, 16];
+      const half = (hx, c) => `<rect class="fx ${c}" x="${hx}" y="${y}" width="${s / 2}" height="${s}" fill="${W}"/>`;
+      return `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${INK}" stroke="${INK}" stroke-width="2.5"/>` + half(x, 'pl') + half(x + s / 2, 'pr');
+    }
+    case 'turn': {
+      // One square turns in 45 degree steps.
+      const [x, y, s] = small ? [ax + 2.5, ay + 2.5, 8] : [9, 9, 14];
+      return box(x, y, s, W, 'spin');
+    }
+    case 'beat': {
+      // One square steps down in size and back.
+      const [x, y, s] = small ? [ax + 2, ay + 2, 9] : [8, 8, 16];
+      return firm(x, y, s, s, 'beat');
+    }
+    case 'levels': {
+      // Three bars rise and fall, one step apart.
+      const [x, y, w, h, g] = small ? [ax - 1, ay + 3, 3.5, 9, 5.5] : [5.5, 8, 5, 16, 8];
+      return [0, 1, 2].map(i => firm(x + i * g, y, w, h, `lv l${i}`)).join('');
     }
     default: return small
       ? [ax - 3.5, ax + 2.5, ax + 8.5].map((x, i) => box(x, ay + 5, 4.5, W, 'step' + STEP[i])).join('')
@@ -1176,6 +1204,20 @@ function setFps(f) {
   for (const b of document.querySelectorAll('.rail [data-fps]')) b.setAttribute('aria-pressed', String(+b.dataset.fps === fps));
   if (typeof click === 'string') marks();
 }
+// The cursor's size, in percent of the drawn size.
+let size = Math.max(100, Math.min(300, +localStorage.getItem('cursorlab.size') || 100));
+const sizer = document.getElementById('size');
+const showSize = () => {
+  document.getElementById('sizev').textContent = `${size}%`;
+  doc.style.setProperty('--cz', String(size / 100));
+};
+sizer.value = String(size);
+showSize();
+sizer.addEventListener('input', () => {
+  size = +sizer.value;
+  localStorage.setItem('cursorlab.size', sizer.value);
+  showSize();
+});
 const travel = document.getElementById('travel');
 const showTravel = () => { document.getElementById('travelv').textContent = `${splitAbove} px/s`; };
 travel.value = String(splitAbove);

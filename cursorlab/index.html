@@ -38,7 +38,7 @@ html.cl-on, html.cl-on * { cursor: none !important; }
 .w[aria-pressed="true"] { color: var(--bg); background: oklch(0.84 0.17 340); }
 #fps .w { flex: 1; text-align: center; padding: 0; }
 #gnd, #clk, .park-clk { display: grid; grid-template-columns: 1fr 1fr; }
-#travel { display: block; width: 100%; margin: 8px 0 0; accent-color: oklch(0.84 0.17 340); }
+.rail input[type="range"] { display: block; width: 100%; margin: 8px 0 0; accent-color: oklch(0.84 0.17 340); }
 .acc { display: flex; align-items: center; gap: 8px; }
 .acc i { width: 18px; height: 18px; flex: none; background: var(--acc, oklch(0.84 0.17 340)); box-shadow: 0 0 0 1px var(--line); }
 #toy { flex: 1; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 0; background: var(--stage); color: var(--fg); font: 400 13px/1 var(--sans); }
@@ -142,7 +142,8 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
 /* ---------- the Signal flash: arrive, leave, press, hover ---------- */
 /* As in the bar: a white box under difference blend inverts what it covers. */
 /* JS sets one entry a frame: a clip inset, and a split from the middle. */
-#cur .bd { position: absolute; left: 0; top: 0; transform-origin: var(--fbx) var(--fby); }
+/* The size scales from the hotspot, so the point stays put. */
+#cur .bd { position: absolute; left: 0; top: 0; transform-origin: var(--fbx) var(--fby); zoom: var(--cz, 1); }
 #cur .art { position: absolute; left: 0; top: 0; }
 #cur.boxed .art { filter: brightness(0) invert(1); }
 /* A click flash sits on the pointer, behind the drawing. */
@@ -402,6 +403,23 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
 .fx.ffb { animation: cl-ffb var(--d1200, 1.2s) steps(1, end) infinite; }
 @keyframes cl-ffa { 0% { visibility: visible; } 25% { visibility: hidden; } 75% { visibility: visible; } }
 @keyframes cl-ffb { 0% { visibility: hidden; } 25% { visibility: visible; } 75% { visibility: hidden; } }
+/* Quad: one cell of four is lit; the lit one steps round. */
+.fx.qd { animation: cl-qd var(--d800, 0.8s) steps(1, end) infinite; }
+.fx.qd.q1 { animation-delay: calc(var(--d800, 0.8s) * -0.75); } .fx.qd.q2 { animation-delay: calc(var(--d800, 0.8s) * -0.5); } .fx.qd.q3 { animation-delay: calc(var(--d800, 0.8s) * -0.25); }
+@keyframes cl-qd { 0% { visibility: visible; } 25%, 100% { visibility: hidden; } }
+/* Part: two halves draw back to the edges, then meet. */
+.fx.pl, .fx.pr { animation: cl-part var(--d1200, 1.2s) steps(1, end) infinite; }
+.fx.pl { transform-origin: left center; } .fx.pr { transform-origin: right center; }
+@keyframes cl-part { 0%, 75%, 100% { transform: scaleX(1); } 25%, 67% { transform: scaleX(0.72); } 33%, 58% { transform: scaleX(0.36); } 42% { transform: scaleX(0); } }
+/* Turn: a square in eight steps a turn. */
+.fx.spin { animation: cl-turn var(--d1200, 1.2s) steps(8, end) infinite; }
+/* Beat: full, mid, small, mid. */
+.fx.beat { animation: cl-beat var(--d800, 0.8s) steps(1, end) infinite; }
+@keyframes cl-beat { 0%, 100% { transform: scale(1); } 25%, 75% { transform: scale(0.7); } 50% { transform: scale(0.4); } }
+/* Levels: three bars, each one step behind the last. */
+.fx.lv { transform-origin: center bottom; animation: cl-lv var(--d800, 0.8s) steps(1, end) infinite; }
+.fx.lv.l1 { animation-delay: calc(var(--d800, 0.8s) * -0.75); } .fx.lv.l2 { animation-delay: calc(var(--d800, 0.8s) * -0.5); }
+@keyframes cl-lv { 0%, 100% { transform: scaleY(0.3); } 25%, 75% { transform: scaleY(0.65); } 50% { transform: scaleY(1); } }
 .fx.stk { animation: var(--d1200, 1.2s) steps(1, end) infinite; }
 .fx.stk.k0 { animation-name: cl-k0; } .fx.stk.k1 { animation-name: cl-k1; } .fx.stk.k2 { animation-name: cl-k2; }
 @keyframes cl-k0 { 0%, 100% { visibility: visible; } }
@@ -426,6 +444,7 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
   <section><span class="lbl">Loading <i>LD</i></span><div class="grp" id="lod"></div></section>
   <section><span class="lbl">Click <i>CL</i></span><div class="grp" id="clk"></div></section>
   <section class="set"><span class="lbl">Frames a second</span><div class="grp" id="fps"></div></section>
+  <section><label class="lbl" for="size">Size <i id="sizev"></i></label><input type="range" id="size" min="100" max="300" step="10"></section>
   <section><label class="lbl" for="travel" title="Split parts its colours only above this speed">Split above <i id="travelv"></i></label><input type="range" id="travel" min="0" max="2000" step="25"></section>
   <section><span class="lbl">Ground <i>GR</i></span><div class="grp" id="gnd"></div></section>
   <section><label class="lbl" for="toy">Accent, from a toy</label><div class="acc"><i></i><select id="toy"><option value="">Signal pink</option></select></div></section>
@@ -435,6 +454,7 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
   <div id="strip"></div>
   <div id="field" class="sg-ui"></div>
 </main>
+<script src="../shared/heavyscroll.js"></script>
 <script type="module" src="./main.js"></script>
 </body>
 </html>
