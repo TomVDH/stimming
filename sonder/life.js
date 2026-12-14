@@ -1,0 +1,213 @@
+// @ts-check
+// Sonder: the life in the windows.
+// Each window has a habit: its light, its cover, and when it goes to bed.
+// The loop turns lights on and off, a few at a time, and eases each change.
+// It writes the room book only for the windows that change.
+import { KIND } from '../shared/megacity/near/rooms.js';
+
+/** Seconds a lamp takes to come up or go down. */
+const LAMP_S = 0.6;
+/** Seconds a blind takes to run. */
+const BLIND_S = 1.2;
+/** Seconds between two windows of a wave. */
+const WAVE_S = 0.08;
+/** Seconds a tapped window keeps its state against the loop. */
+const HOLD_S = 90;
+/** Seconds the field takes to reach a new night's share. */
+const SETTLE_S = 20;
+
+// The lit share by night: dusk, 22:00, midnight, 3 a.m.
+const SHARE = [[0, 0.55], [0.35, 0.42], [0.6, 0.25], [1, 0.10]];
+/**
+ * The share of lit windows at a point in the night, 0 (dusk) to 1 (3 a.m.).
+ * @param {number} h
+ */
+export function shareAt(h) {
+  const x = Math.min(1, Math.max(0, h));
+  for (let i = 1; i < SHARE.length; i++) {
+    const [x1, y1] = SHARE[i], [x0, y0] = SHARE[i - 1];
+    if (x <= x1) { const t = (x - x0) / (x1 - x0), s = t * t * (3 - 2 * t); return y0 + (y1 - y0) * s; }
+  }
+  return SHARE[SHARE.length - 1][1];
+}
+
+/**
+ * @typedef {import('../shared/megacity/near/rooms.js').Slot} Slot
+ * @typedef {ReturnType<import('../shared/megacity/near/rooms.js').makeRoomBook>} Book
+ */
+
+/**
+ * The life of every window in the book.
+ * @param {Book} book
+ * @param {() => number} rng A seeded generator, 0 to 1.
+ * @param {{ reduced?: () => boolean }} [o] reduced: true lands every change at once.
+ */
+export function makeLife(book, rng, { reduced = () => false } = {}) {
+  let cap = 4096, n = 0;
+  // One entry a window, in typed arrays: the field holds 100,000 and more.
+  let at = new Uint32Array(cap), kind = new Uint8Array(cap), on = new Uint8Array(cap), rank = new Float32Array(cap);
+  let level = new Float32Array(cap), blind = new Float32Array(cap), blindT = new Float32Array(cap), rest = new Float32Array(cap);
+  let curtain = new Float32Array(cap), hold = new Float32Array(cap), down = new Uint8Array(cap);
+  const grow = () => {
+    cap *= 2;
+    const g = (A, a) => { const b = new A(cap); b.set(a); return b; };
+    at = g(Uint32Array, at); kind = g(Uint8Array, kind); on = g(Uint8Array, on); rank = g(Float32Array, rank);
+    level = g(Float32Array, level); blind = g(Float32Array, blind); blindT = g(Float32Array, blindT); rest = g(Float32Array, rest);
+    curtain = g(Float32Array, curtain); hold = g(Float32Array, hold); down = g(Uint8Array, down);
+  };
+  /** @type {Map<Slot, Int32Array>} */
+  const index = new Map();
+  /** Windows that ease now. */
+  const moving = new Set();
+  /** Timed flips from waves: [time, window]. */
+  let queue = [];
+  let clock = 0, target = shareAt(0), rate = 0.5, lit = 0, budget = 0;
+  const data = book.data;
+
+  const write = i => {
+    const p = at[i];
+    data[p] = on[i] || level[i] > 0 ? kind[i] * 64 : 0;
+    data[p + 1] = Math.round(blind[i] * 255);
+    data[p + 2] = Math.round(curtain[i] * 255);
+    data[p + 3] = Math.round(level[i] * 255);
+    book.dirty = true;
+  };
+  const pickKind = () => { const v = rng(); return v < 0.6 ? KIND.warm : v < 0.85 ? KIND.cool : KIND.tv; };
+  const setOn = (i, v) => {
+    if (on[i] === v) return;
+    on[i] = v;
+    lit += v ? 1 : -1;
+    // A light that comes on picks its kind for the evening.
+    if (v && rng() < 0.3) kind[i] = pickKind();
+    // The blind goes back to its habit when the light goes off.
+    if (!v) { down[i] = 0; blindT[i] = rest[i]; }
+    if (reduced()) { level[i] = v; blind[i] = blindT[i]; write(i); } else moving.add(i);
+  };
+  const flipOne = want => {
+    // A random window in the wanted state that no hand holds.
+    for (let k = 0; k < 64; k++) {
+      const i = Math.floor(rng() * n);
+      if (on[i] !== want && hold[i] <= clock) { setOn(i, want); return true; }
+    }
+    return false;
+  };
+
+  const life = {
+    /**
+     * Adds every window of a slot.
+     * @param {Slot} slot
+     * @param {(f: number, c: number) => boolean} [exists] False for a texel that is no window.
+     */
+    add(slot, exists = () => true) {
+      const map = new Int32Array(slot.cols * slot.floors).fill(-1);
+      for (let f = 0; f < slot.floors; f++) for (let c = 0; c < slot.cols; c++) {
+        if (!exists(f, c)) continue;
+        if (n === cap) grow();
+        const i = n++;
+        at[i] = ((slot.y0 + f) * book.size + slot.x0 + c) * 4;
+        kind[i] = pickKind();
+        rank[i] = rng();
+        // The cover: a blind, curtains, or bare glass.
+        const v = rng();
+        rest[i] = v < 0.5 ? 0.1 * rng() + (rng() < 0.3 ? 0.4 * rng() : 0) : 0;
+        curtain[i] = v >= 0.5 && v < 0.9 ? 0.1 + 0.28 * rng() : 0;
+        blind[i] = blindT[i] = rest[i];
+        on[i] = rank[i] < target ? 1 : 0;
+        lit += on[i];
+        level[i] = on[i];
+        map[f * slot.cols + c] = i;
+        write(i);
+      }
+      index.set(slot, map);
+    },
+    /** @param {number} h The night: 0 dusk, 1 at 3 a.m. */
+    night(h) { target = shareAt(h); },
+    /** @param {number} k How busy the field is, 0 to 1. */
+    busy(k) { rate = 0.5 + 4 * Math.min(1, Math.max(0, k)); },
+    get share() { return n ? lit / n : 0; },
+    get count() { return n; },
+    /** True when nothing eases and no wave is due. */
+    get still() { return moving.size === 0 && queue.length === 0; },
+    /** Seconds until the loop next changes a light on its own. */
+    get next() { return 1 / rate; },
+    /**
+     * Steps the life.
+     * @param {number} dt Seconds.
+     * @returns {boolean} True while anything eases.
+     */
+    tick(dt) {
+      clock += dt;
+      // Waves: the flips that are due.
+      if (queue.length) {
+        const due = queue.filter(([t]) => t <= clock);
+        queue = queue.filter(([t]) => t > clock);
+        for (const [, i] of due) setOn(i, on[i] ? 0 : 1);
+      }
+      if (n) {
+        // The field moves toward the night's share within SETTLE_S.
+        const off = target * n - lit;
+        const fix = Math.abs(off) > 0.5 ? Math.max(rate, Math.abs(off) / SETTLE_S) : 0;
+        budget += (fix + rate) * dt;
+        while (budget >= 1) {
+          budget -= 1;
+          const err = target * n - lit;
+          if (err > 0.5) flipOne(1);
+          else if (err < -0.5) flipOne(0);
+          // At the share, one light goes off and another comes on.
+          else if (flipOne(0)) flipOne(1);
+        }
+      }
+      // Each moving window eases toward its state.
+      const kL = dt / LAMP_S, kB = dt / BLIND_S;
+      for (const i of moving) {
+        level[i] += Math.max(-kL, Math.min(kL, on[i] - level[i]));
+        blind[i] += Math.max(-kB, Math.min(kB, blindT[i] - blind[i]));
+        if (level[i] === on[i] && blind[i] === blindT[i]) moving.delete(i);
+        write(i);
+      }
+      return !life.still;
+    },
+    /**
+     * The state of one window: 'dark', 'lit' or 'blind'; 'none' off the grid.
+     * @param {Slot} slot @param {number} f @param {number} c
+     */
+    state(slot, f, c) {
+      const i = index.get(slot)?.[f * slot.cols + c] ?? -1;
+      if (i < 0) return 'none';
+      return !on[i] ? 'dark' : down[i] ? 'blind' : 'lit';
+    },
+    /**
+     * A tap: dark, then lit, then the blind down, then dark.
+     * @param {Slot} slot @param {number} f @param {number} c
+     * @returns {string} The new state.
+     */
+    tap(slot, f, c) {
+      const i = index.get(slot)?.[f * slot.cols + c] ?? -1;
+      if (i < 0) return 'none';
+      hold[i] = clock + HOLD_S;
+      if (!on[i]) setOn(i, 1);
+      else if (!down[i]) {
+        down[i] = 1;
+        blindT[i] = 1;
+        if (reduced()) { blind[i] = 1; write(i); } else moving.add(i);
+      } else setOn(i, 0);
+      return life.state(slot, f, c);
+    },
+    /**
+     * A wave along a floor: each window from c0 to c1 flips in turn.
+     * @param {Slot} slot @param {number} f @param {number} c0 @param {number} c1
+     */
+    wave(slot, f, c0, c1) {
+      const map = index.get(slot);
+      if (!map || f < 0 || f >= slot.floors) return;
+      const step = c1 >= c0 ? 1 : -1;
+      for (let c = c0, k = 0; step > 0 ? c <= c1 : c >= c1; c += step, k++) {
+        const i = c >= 0 && c < slot.cols ? map[f * slot.cols + c] : -1;
+        if (i < 0) continue;
+        hold[i] = clock + HOLD_S;
+        queue.push([clock + (reduced() ? 0 : k * WAVE_S), i]);
+      }
+    },
+  };
+  return life;
+}
