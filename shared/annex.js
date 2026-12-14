@@ -126,6 +126,9 @@ export function mountAnnex(id, toy, home) {
   /** @type {Promise<import('./nudge.js').Nudge> | null} */
   let hint = null;
   let kept = 0;
+  // A visitor who already turns with Shift needs no hint.
+  let shifted = false;
+  addEventListener('wheel', e => { if (e.shiftKey) shifted = true; }, { passive: true, capture: true });
   addEventListener('wheel', e => {
     if (!e.isTrusted || !e.defaultPrevented || e.shiftKey || e.ctrlKey || e.metaKey || scrollY > 1) return;
     // Only a turn on the toy counts, not one on a sheet or strip.
@@ -134,7 +137,7 @@ export function mountAnnex(id, toy, home) {
     clearTimeout(kept);
     kept = window.setTimeout(async () => {
       // A page that moved took the turn itself.
-      if (scrollY > 1 || document.querySelector('.intro')) return;
+      if (shifted || scrollY > 1 || document.querySelector('.intro')) return;
       hint ??= import('./nudge.js').then(m => m.nudge('scroll-shift', 'for more', { glyph: 'shift + scroll', when: 'event', learnt: ['wheel'], learn: w => /** @type {WheelEvent} */ (w).shiftKey }));
       (await hint).show();
     }, 450);
