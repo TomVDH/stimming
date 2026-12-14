@@ -2,7 +2,7 @@
 // The height grid is sampled as a smooth B-spline surface.
 // Tints, hill shading, contour lines, water and labels' gaps follow in one pass.
 import { program, linked, TRI_VS } from '../shared/gl.js';
-import { N, CELL, STEP, INDEX, H_MIN, H_MAX, PATCH, EGG_LON0, EGG_LAT0, eggRelief } from './terrain.js?v=20261213b';
+import { N, CELL, STEP, INDEX, H_MIN, H_MAX, PATCH, EGG_LON0, EGG_LAT0, eggRelief } from './terrain.js?v=20261213c';
 
 export const MAX_LABELS = 40;
 
@@ -295,7 +295,7 @@ precision highp float;
 out vec4 o;
 uniform sampler2D uH, uLut, uMask;
 uniform vec2 uRes, uCen, uOff;
-uniform float uR, uA, uSea, uDpr, uEgg, uFrom;
+uniform float uR, uA, uSea, uDpr, uEgg, uFrom, uPatchA;
 uniform mat3 uRot, uWorld;
 const float NN = ${N}.0;
 const float HMIN = ${H_MIN}.0, HMAX = ${H_MAX}.0;
@@ -339,6 +339,8 @@ float heightAt(vec3 d) {
   else if (uFrom < 0.5) far = mix(min(far, -380.0 + 80.0 * fbm(W * 6.0)), far, smoothstep(1.15, 1.9, m));
   if (m > 1.05) return far;
   float hs = texture(uH, clamp(uv * 0.5 + 0.5, 0.0, 1.0)).r;
+  // A new sheet fades in over the planet's own height.
+  if (uEgg < 0.5) hs = mix(far, hs, uPatchA);
   // The sheet's edge melts into the sea along a ragged line.
   float edge = 0.86 + 0.12 * (vnoise3(d * 14.0) - 0.5);
   return mix(hs, (uEgg > 0.5 || uFrom > 0.5) ? far : min(far, -300.0), smoothstep(edge, 1.02, m));
@@ -487,7 +489,7 @@ export async function makeRenderer(gl) {
     },
     // org: the cell at the top-left pixel; px: cells per device pixel.
     // The globe over the sheet: cen and r in device pixels, a its cover.
-    drawGlobe({ cen, r, a, rot, sea = 0, dpr, egg = false, world = null, fromWorld = false }) {
+    drawGlobe({ cen, r, a, rot, sea = 0, dpr, egg = false, world = null, fromWorld = false, patchA = 1 }) {
       const p = P.globe;
       gl.useProgram(p.p);
       gl.enable(gl.BLEND);
@@ -507,6 +509,7 @@ export async function makeRenderer(gl) {
       gl.uniformMatrix3fv(p.u.uRot, false, rot);
       gl.uniformMatrix3fv(p.u.uWorld, false, world || IDENT3);
       gl.uniform1f(p.u.uFrom, fromWorld && !egg ? 1 : 0);
+      gl.uniform1f(p.u.uPatchA, egg ? 1 : patchA);
       gl.bindVertexArray(vao);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.disable(gl.BLEND);

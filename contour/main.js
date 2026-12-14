@@ -6,14 +6,14 @@ import { initPage, whenVisible, pageReady, stage as markStage, reduced, onReduce
 import { intro as playIntro } from '../shared/intro.js';
 import { onContextLoss } from '../shared/gl.js';
 import { detail } from '../shared/detail.js';
-import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX, KINDS, MASK_W, MASK_H, PATCH, turnMat, solveTurn, frontIn, cellOfDir, dirOfCell } from './terrain.js?v=20261213b';
-import { makeLabels, FONT_PX } from './labels.js?v=20261213b';
-import { makeRenderer, MAX_LABELS, SLOPE_COLS, GEO_COLS, bathyAt } from './render.js?v=20261213b';
-import { makeSound } from './sound.js?v=20261213b';
-import { fillLakes, STREAM } from './fill.js?v=20261213b';
-import { makeWater } from './water.js?v=20261213b';
-import { makeSummits } from './summits.js?v=20261213b';
-import { makeLava } from './lava.js?v=20261213b';
+import { makeTerrain, N, H_MIN, H_MAX, STEP, INDEX, KINDS, MASK_W, MASK_H, PATCH, turnMat, solveTurn, frontIn, cellOfDir, dirOfCell } from './terrain.js?v=20261213c';
+import { makeLabels, FONT_PX } from './labels.js?v=20261213c';
+import { makeRenderer, MAX_LABELS, SLOPE_COLS, GEO_COLS, bathyAt } from './render.js?v=20261213c';
+import { makeSound } from './sound.js?v=20261213c';
+import { fillLakes, STREAM } from './fill.js?v=20261213c';
+import { makeWater } from './water.js?v=20261213c';
+import { makeSummits } from './summits.js?v=20261213c';
+import { makeLava } from './lava.js?v=20261213c';
 markStage('libs');
 
 const ID = 'contour';
@@ -81,6 +81,9 @@ const globeOn = () => gA > 0.5;
 // The planet's frame: turns the sheet's frame into the planet's. Column-major 3x3.
 const IDENT3 = () => new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 let world = IDENT3(), fromWorld = false;
+// How far the new sheet shows on the globe, 0 to 1. It ramps up after a sheet lands.
+let patchA = 1;
+const PATCH_FADE = 0.35;
 // The wheel's anchor: a planet direction P that stays under the stage point (x, y).
 let anchor = null;
 // The worker that cuts the sheet for a new front: the request in flight, and a result to adopt.
@@ -202,7 +205,7 @@ const peaks = makeSummits(T, W);
 // The fill runs in a worker; the page fills by itself without one.
 let filler = null, fillSeq = 0, fillBusy = false, fillWant = false, fillAt = 0;
 try {
-  filler = new Worker(new URL('./fill.js?v=20261213b', import.meta.url), { type: 'module' });
+  filler = new Worker(new URL('./fill.js?v=20261213c', import.meta.url), { type: 'module' });
   filler.onmessage = e => { fillBusy = false; if (e.data.seq === fillSeq) { W.apply(e.data); poke(); } };
   filler.onerror = e => { e.preventDefault?.(); filler?.terminate(); filler = null; fillBusy = false; };
 } catch { filler = null; }
@@ -366,6 +369,8 @@ function stepView(dt) {
   let globeMoving = gaS !== gA;
   gA = gaS;
   ink.style.opacity = String(1 - gA);
+  // The new sheet's terrain fades in on the globe.
+  if (patchA < 1) { patchA = calm ? 1 : Math.min(1, patchA + dt / PATCH_FADE); globeMoving = true; }
   // A new sheet lands in one frame, while the globe covers the old one.
   if (wgReady) {
     if (wgReady.force || gA > 0.98) { adoptWorld(); globeMoving = true; }
@@ -468,7 +473,7 @@ function draw() {
     n++;
   }
   R.draw({ org: [org[0] + 0.5 / (s * dpr), org[1] + 0.5 / (s * dpr)], px: 1 / (s * dpr), dpr, frame: calm ? 0 : frameNo, relief: 5.5, labA, labB, labN: n, mode: MAPS.indexOf(mapMode), sea: T.sea });
-  if (gA > 0) R.drawGlobe({ cen: globeCen().map(v => v * dpr), r: globeR() * dpr, a: gA, rot: globeRot(), sea: T.sea, dpr, egg, world, fromWorld });
+  if (gA > 0) R.drawGlobe({ cen: globeCen().map(v => v * dpr), r: globeR() * dpr, a: gA, rot: globeRot(), sea: T.sea, dpr, egg, world, fromWorld, patchA });
 }
 // The globe sits mid-stage, clear of the bar.
 // The globe's sheet patch matches the flat sheet's size on screen.
@@ -809,7 +814,7 @@ function newLand(kind = landKind) {
   if (!R) return;
   // A new land starts at sea level zero, with no impact in flight.
   seaMove = null; drained = false; strikes = []; V.clear();
-  world = IDENT3(); fromWorld = false; anchor = null; wgDrop(); gRoll = rollB = 0;
+  world = IDENT3(); fromWorld = false; patchA = 1; anchor = null; wgDrop(); gRoll = rollB = 0;
   T.setSea(0, false);
   const from = T.h.slice();
   // Only the boot path and the qa hook make the egg; N never does.
@@ -827,7 +832,7 @@ function newLand(kind = landKind) {
 }
 // The sheet for a new front is cut in a worker. The page cuts it itself without one.
 try {
-  wgen = new Worker(new URL('./worldgen.js?v=20261213b', import.meta.url), { type: 'module' });
+  wgen = new Worker(new URL('./worldgen.js?v=20261213c', import.meta.url), { type: 'module' });
   wgen.onmessage = e => {
     if (!wgBusy || e.data.id !== wgBusy.id) return;
     wgReady = { ...e.data, turn: wgBusy.turn, force: wgBusy.force, done: wgBusy.done };
@@ -851,12 +856,11 @@ function askWorld(turn, force = false, done = null) {
   wgBusy = null;
   return true;
 }
-// Asks once the globe is off the sheet, while zooming in or after the turn stops for a moment.
+// Asks as soon as the front is more than 0.02 rad off the sheet, in a spin-down or a zoom.
+// One request flies at a time; the result lands while the globe covers the sheet.
 function maybeAsk() {
   if (egg || gA <= 0.5 || wgBusy || wgReady || gDrag || !sheetOff()) return;
-  const wait = 150 - (performance.now() - lastTurnAt);
-  if (tz > zoom * 1.0005 || wait <= 0) askWorld(frontTurn());
-  else if (!wgTimer) wgTimer = setTimeout(() => { wgTimer = 0; poke(); }, wait + 20);
+  askWorld(frontTurn());
 }
 // The new sheet takes the old one's place in one frame. The planet frame absorbs the turn,
 // so the globe's image stays the same. Lakes, labels and peaks follow in later frames.
@@ -865,7 +869,7 @@ function adoptWorld() {
   const t = frontIn(m.turn, [gYaw, gPitch, gRoll]);
   world = m.world;
   gYaw = t[0]; gPitch = t[1]; gRoll = rollB = t[2];
-  fromWorld = true;
+  fromWorld = true; patchA = calm ? 1 : 0;
   seaMove = null; drained = false; strikes = []; V.clear(); morph = null;
   T.adopt(m);
   labels.clear(); W.clear();
@@ -1179,7 +1183,7 @@ if (qa) globalThis.__ct = {
     layout(); peaks.update(0, labelView(), true, true, true); labels.clear(); labels.scan(labelView()); draw(); drawInk();
   },
   get busy() { return !!raf; }, get frame() { return frameNo; }, newLand, toCss, toCell,
-  seed: async (k, kind) => { if (kind === 'strangereal') { await loadMask(); R?.setMask(maskBytes, MASK_W, MASK_H); } egg = kind === 'strangereal'; world = IDENT3(); fromWorld = false; anchor = null; wgDrop(); gRoll = rollB = 0; T.generate(k, kind, maskBytes); labels.clear(); W.clear(); W.apply(fillLakes(T.h, N), true); R?.upHeights(T.h, T.takeDirtyH()); R?.upWet(T.wet, T.takeDirtyW()); R?.upLakes(W.lv, W.fm, W.take()); peaks.update(0, labelView(), true, true, true); labels.scan(labelView()); draw(); drawInk(); },
+  seed: async (k, kind) => { if (kind === 'strangereal') { await loadMask(); R?.setMask(maskBytes, MASK_W, MASK_H); } egg = kind === 'strangereal'; world = IDENT3(); fromWorld = false; patchA = 1; anchor = null; wgDrop(); gRoll = rollB = 0; T.generate(k, kind, maskBytes); labels.clear(); W.clear(); W.apply(fillLakes(T.h, N), true); R?.upHeights(T.h, T.takeDirtyH()); R?.upWet(T.wet, T.takeDirtyW()); R?.upLakes(W.lv, W.fm, W.take()); peaks.update(0, labelView(), true, true, true); labels.scan(labelView()); draw(); drawInk(); },
 };
 
 markStage('build');
