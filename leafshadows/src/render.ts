@@ -3,13 +3,14 @@
 // The wall pass lights the plaster through the masks and the caster.
 import { TRI_VS, program, linked, target, free, bind, tri } from '../../shared/gl.js';
 import { bloomChain } from '../../shared/glow.js';
-import { goboRenderer, LEAF_SUN } from '../../shared/gobo.js';
+import { goboRenderer, goboSun } from '../../shared/gobo.js';
 import { BAKE_FS, wallFS, FINAL_FS } from './shaders.ts';
 
 // caster: one entry of CASTERS.
 type View = { x: number; y: number; w: number; h: number };
 type FrameState = {
   br: Float32Array; pt: number; pf: number; frameNo: number; hand: number[]; splay: number;
+  sun: ReturnType<typeof goboSun>; lean: number[]; tint: number[]; pool: number[];
   sunC: number[]; skyC: number[]; bounce: number[]; bump: number; only?: number;
   expo: number; bloomK: number; bloomLevels: number; taps: number;
 };
@@ -59,7 +60,9 @@ export async function makeRenderer(gl: WebGL2RenderingContext, { tree, caster }:
     gl.uniform4f(w.u.uWall, view.x, view.y, view.w, view.h);
     const r = gobo.rect;
     gl.uniform4f(w.u.uMask, r.x, r.y, r.w, r.h);
-    gl.uniform3fv(w.u.uSun, LEAF_SUN.dir);
+    gl.uniform3fv(w.u.uSun, s.sun.dir);
+    gl.uniform3fv(w.u.uTint, s.tint);
+    gl.uniform4fv(w.u.uPool, s.pool);
     gl.uniform3fv(w.u.uSunC, s.sunC);
     gl.uniform3fv(w.u.uSkyC, s.skyC);
     gl.uniform3fv(w.u.uBounce, s.bounce);
@@ -68,7 +71,7 @@ export async function makeRenderer(gl: WebGL2RenderingContext, { tree, caster }:
     gl.uniform4fv(w.u.uHand, s.hand);
     gl.uniform1f(w.u.uSplay, s.splay);
     // The caster stands 0.6 m from the wall.
-    gl.uniform1f(w.u.uHandSoft, LEAF_SUN.discAt(0.6)[0] * 1.2 + pxM);
+    gl.uniform1f(w.u.uHandSoft, s.sun.discAt(0.6)[0] * 1.2 + pxM);
     tri(gl, hdr, empty);
 
     const bt = bloom.render(hdr.tex, W, H, { threshold: 1.6, cap: 20, levels: s.bloomLevels });

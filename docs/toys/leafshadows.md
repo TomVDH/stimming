@@ -25,7 +25,10 @@ Idea 76, group F: dappled light through leaves on a wall; a slider sets the bree
 ## Direction
 
 - Flat. A warm lime-plaster wall, seen square on: 1.5 m of wall tall on a wide stage, 1.25 m wide on a narrow one. A tall stage slides right, so the near sprig stays in the shot.
-- A late-afternoon sun from the upper left: 28 degrees up, 58 degrees off the wall's normal. Gold sun, a cool grey-blue sky fill in the shadows, a warm bounce from the ground below.
+- Scenes (`src/scenes.ts`, stored, `?scene=<id>`): Afternoon, Bedroom morning, Cafe noon, Studio dusk, Street lamp night. Each has a light angle, an hour on `shared/daytime.js` and a paint tint. A change eases over about a second.
+- The sun's colour and the sky fill scale from `dayAt(hour)` against the afternoon hour, so Afternoon keeps the toy's own colours.
+- Night: a sodium lamp, five times the sun's disc, lights a pool on the wall that falls off to dark. Its pole sways with the wind, and each layer shifts by its distance.
+- Afternoon, the default: a late sun from the upper left, 28 degrees up, 58 degrees off the wall's normal. Gold sun, a cool grey-blue sky fill in the shadows, a warm bounce from the ground below.
 - The crown shades the upper left; the sun falls open to the lower right. A mid branch reaches in low from the left; a near sprig hangs in from the upper right.
 
 ## Controls
@@ -34,6 +37,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 | Slot | Holds |
 |---|---|
+| Choice | Scene: a stepper over the five scenes (stored) |
 | Action | Gust (Space): one gust from the left edge |
 | Slider | Breeze: still to gusty (stored) |
 | Settings | Quality (shared) |

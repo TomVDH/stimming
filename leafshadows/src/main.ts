@@ -8,6 +8,7 @@ import { makeRenderer } from './render.ts';
 import { growLeaves, goboWind } from '../../shared/gobo.js';
 import { makeSound } from './sound.ts';
 import { CASTERS } from './casters.ts';
+import { SCENES, makeLight } from './scenes.ts';
 mark('libs');
 
 declare global {
@@ -35,6 +36,9 @@ let gl: WebGL2RenderingContext | null = null, R: Awaited<ReturnType<typeof makeR
 let cssW = 1, cssH = 1, dpr = 1, started = false, lastInput = 0, lastMove = 0, frozen = false;
 let view = { x: -1.2, y: -0.75, w: 2.4, h: 1.5 };
 let drifting = 1;
+// The scene: stored; ?scene=<id> picks one.
+const sceneArg = new URLSearchParams(location.search).get('scene') ?? saved('scene');
+const light = makeLight(SCENES.find(s => s.id === sceneArg) ?? SCENES[0]);
 
 // The caster: ?caster=<id>, else one at random, never the last one twice.
 const casterArg = new URLSearchParams(location.search).get('caster');
@@ -58,6 +62,11 @@ const hand = { x: 0.3, y: -0.2, tx: 0.3, ty: -0.2, vx: 0, vy: 0, a: 0, ta: 0, an
 
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, bar: {
+  choice: {
+    label: 'Scene', display: 'stepper', value: light.scene.id,
+    options: SCENES.map(s => ({ value: s.id, label: s.label })),
+    onPick: v => { const s = SCENES.find(x => x.id === v); if (s) { light.set(s); save('scene', s.id); poke(); } },
+  },
   actions: [
     { verb: 'gust', key: 'Space', onPress: () => gust() },
   ],
@@ -161,14 +170,15 @@ function stepHand(dt: number) {
 }
 
 /* ---------- frame state ---------- */
-// Late sun, warm; the sky fill is cool; the ground throws a warm bounce up.
-const SUN_C = [3.1, 1.86, 0.88], SKY_C = [0.15, 0.2, 0.33], BOUNCE = [0.085, 0.055, 0.03];
+// The light comes from the scene: src/scenes.ts.
 function state() {
+  const Lt = light.frame();
   return {
     br: wind.pack(), pt: wind.pt, pf: wind.pf, frameNo,
     hand: [hand.x, hand.y, hand.a, hand.ang], splay: hand.splay,
-    sunC: SUN_C, skyC: SKY_C, bounce: BOUNCE, bump: 4,
-    only: qaOnly, expo: 0.66, bloomK: 0.22, bloomLevels: D.rung >= 3 ? 3 : 5, taps: D.rung >= 2 ? 0.6 : 1,
+    sun: Lt.sun, lean: Lt.lean, tint: Lt.tint, pool: Lt.pool,
+    sunC: Lt.sunC, skyC: Lt.skyC, bounce: Lt.bounce, bump: 4,
+    only: qaOnly, expo: Lt.expo, bloomK: 0.22, bloomLevels: D.rung >= 3 ? 3 : 5, taps: D.rung >= 2 ? 0.6 : 1,
     ...qaOver,
   };
 }
@@ -196,11 +206,12 @@ function frame(now: number) {
     // Slow motion under reduced motion: the leaves sway, they do not shiver.
     const { mean, motion } = wind.advance(dt, { amb, settle: 1 - drifting, calm, pace: calm ? 0.45 : 1, right: view.x + view.w + 6 });
     const handMoving = stepHand(dt);
+    const lightMoving = light.step(dt, mean, calm);
     snd.frame({ breeze: amb, mean, fronts, view, g: wind.gph, level: near });
     draw();
     D.frame(dt);
     frameNo++;
-    lively = fronts.length > 0 || handMoving || t0 - lastMove < 400;
+    lively = fronts.length > 0 || handMoving || lightMoving || t0 - lastMove < 400;
     again = amb > 0 || lively || motion > 2e-4;
   } finally {
     // A thrown error still leaves the loop able to wake.

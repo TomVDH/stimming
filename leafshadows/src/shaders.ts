@@ -61,6 +61,10 @@ ${GOBO}
 // The view and the masks, each as lower-left corner and size in metres.
 uniform vec4 uWall, uMask;
 uniform vec3 uSun, uSunC, uSkyC, uBounce;
+// The scene's paint over the plaster.
+uniform vec3 uTint;
+// A lamp's pool: centre x, y and radius in metres, then its weight.
+uniform vec4 uPool;
 uniform float uPxM, uBump;
 // The caster: x, y, presence, angle; its splay and its edge width.
 uniform vec4 uHand;
@@ -90,8 +94,10 @@ void main() {
 
   float ndl = max(dot(n, uSun), 0.0) / uSun.z;
   float ao = clamp(0.85 + 0.5 * (hb.r - 0.35), 0.55, 1.1);
-  vec3 alb = vec3(0.72, 0.62, 0.49) * (0.88 + 0.24 * hb.g);
-  vec3 light = uSunC * T * ndl + (uSkyC * (0.6 + 0.4 * n.z) + uBounce * (1.0 - vUv.y)) * ao;
+  vec3 alb = vec3(0.72, 0.62, 0.49) * uTint * (0.88 + 0.24 * hb.g);
+  float pd = length(p - uPool.xy) / uPool.z;
+  float fall = mix(1.0, 1.6 / (1.0 + pd * pd * 1.8), uPool.w);
+  vec3 light = uSunC * fall * T * ndl + (uSkyC * (0.6 + 0.4 * n.z) + uBounce * (1.0 - vUv.y)) * ao;
   o = vec4(alb * light, 1.0);
 }`;
 

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T23:55:27Z
-updated_at: 2026-12-13T23:58:18Z
+updated_at: 2026-12-14T01:57:32Z
 parent: stimming-e74b
 ---
 
@@ -18,7 +18,7 @@ Tree, leaves and wind live in shared/gobo.js (also used by fxlab/bench.js): leaf
 - [x] Slow TV: 10-minute timeout instead of 60 s
 - [x] Sound tapers to a low volume unless the scene is touched
 - [x] Hold: the wind follows the cursor, most visible in the blurriest gobo layer
-- [ ] Shared time of day (shared/daytime.js) drives the sun
+- [x] Shared time of day (shared/daytime.js) drives the sun
 - [ ] Remodel branches and leaves; kinds oak, maple, birch, palm frond, fern, blossom twig (shared/gobo.js: own bean, ask Tom)
-- [ ] Scenes: bedroom wall morning, cafe table noon, studio dusk, street lamp at night (East Van pole, sways in wind)
+- [x] Scenes: bedroom wall morning, cafe table noon, studio dusk, street lamp at night (East Van pole, sways in wind)
 - [ ] Doc docs/toys/leafshadows.md follows each change
