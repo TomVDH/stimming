@@ -43,23 +43,13 @@
 .intro-gate-notes { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; }
 .intro-gate-note { display: inline-flex; align-items: center; gap: 8px; font: 800 11px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted, oklch(0.64 0.02 275)); }
 .intro-gate-note .g { width: 24px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.intro-gate-act { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-left: -13px; }
-.intro-gate-sl { color: var(--muted, oklch(0.64 0.02 275)); font: 500 14px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); }
-.intro-gate-btn {
-  appearance: none; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center;
-  height: 44px; padding: 0 13px; margin: 0; border: 0; background: none; cursor: pointer;
-  font: 800 14px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; color: var(--fg, #fff);
-}
-.intro-gate-btn::after {
-  content: ""; position: absolute; inset: 6px 2px; z-index: 1; pointer-events: none; mix-blend-mode: difference;
-  background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end);
-}
-@media (hover: hover) and (pointer: fine) {
-  .intro-gate-btn:hover::after { clip-path: inset(0 0); }
-}
-.intro-gate-btn:focus-visible { outline: none; box-shadow: inset 0 -4px 0 var(--focus, oklch(0.84 0.13 205)); }
+/* The buttons are the bar's own sg-btn from signal.css; this row only places them. */
+.intro-gate-act.sg-ui { position: static; inset: auto; z-index: auto; overflow: visible; border-radius: 0; pointer-events: auto;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-left: -13px;
+  --acc-img: linear-gradient(var(--acc-ink, #fff), var(--acc-ink, #fff)); }
+.intro-gate-act .sg-btn { padding: 0 13px; }
+.intro-gate-sl { color: var(--muted, oklch(0.64 0.02 275)); font-weight: 500; }
 .intro-gate-always { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; font: 800 11px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted, oklch(0.64 0.02 275)); cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { .intro-gate-btn::after { transition: none; } }
 
 /* ---------- The preloader ---------- */
 /* Before the script runs: a hairline waits where the foot of the flash box will be.
@@ -89,8 +79,12 @@
 .intro-loader > .intro-load { position: relative; inset: auto; display: block; width: 100%; }
 .intro-loader > .intro-note { order: -1; position: relative; inset: auto; font: 800 var(--loader-fs)/1.25 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-label, 0.14em); }
 /* The stage line: one word in slab caps, centred just over the loader (or over the foot when there is none). */
+/* No box: it lands on the bar's flash beat, as the sound line does. */
 .intro-stage { position: absolute; left: 50%; bottom: calc(var(--foot-y) + var(--rail-h) / 2 - var(--load-h) / 2 + var(--loader-h, 0px) + var(--loader-fs, 12px) * 0.9); translate: -50% 0; z-index: 3;
-  padding: 0.35em 0.9em; border: 1px solid oklch(0.95 0.008 275 / 0.5); border-radius: 3px; font: 800 calc(var(--loader-fs, 12px) * 1.1)/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; color: oklch(0.95 0.008 275); opacity: 0.78; pointer-events: none; }
+  font: 800 calc(var(--loader-fs, 12px) * 1.1)/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; color: oklch(0.95 0.008 275); opacity: 0.78; pointer-events: none; }
+.intro-stage.is-wait { opacity: 0; }
+.intro-stage.flashin { animation: stage-show 0.3s steps(1, end) both; }
+@keyframes stage-show { 0% { opacity: 0; } 11.1% { opacity: 1; } 100% { opacity: 0.78; } }
 /* Reduced motion's still line takes the same place, width and type. */
 .intro-loader > .intro-wait { position: relative; left: auto; bottom: auto; translate: none; width: 100%; padding-bottom: 0.9em; font: 800 var(--loader-fs)/1.25 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-label, 0.14em); }
 .intro-load {
@@ -118,7 +112,7 @@
 .intro-note {
   position: absolute; left: 0; right: 0; bottom: calc(var(--load-h) + 0.9em);
   display: flex; justify-content: space-between; align-items: flex-end; gap: 1.2em; pointer-events: none; text-align: left;
-  font-family: var(--intro-display, var(--sans, "B612", sans-serif)); font-size: clamp(10px, 1.3cqh, 12px); font-weight: 700; line-height: 1.3;
+  font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: clamp(10px, 1.3cqh, 12px); font-weight: 800; line-height: 1.3;
   letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; color: #fff;
   opacity: 0; transition: opacity 0.2s steps(6, end);
 }
@@ -138,7 +132,7 @@
 /* Reduced motion: a still line and one word at the foot of the screen. Nothing moves. */
 .intro-wait {
   position: absolute; left: 50%; bottom: max(24px, 6cqh); translate: -50% 0; width: var(--logo-box); padding-bottom: 0.9em; text-align: center;
-  font-family: var(--intro-display, var(--sans, "B612", sans-serif)); font-size: clamp(11px, 1.5cqh, 13px); font-weight: 700; letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; color: #fff;
+  font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: clamp(11px, 1.5cqh, 13px); font-weight: 800; letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; color: #fff;
   opacity: 0;
 }
 .intro[data-loading] .intro-wait { opacity: 0.7; }
@@ -270,17 +264,18 @@
 .intro .acc.snd-wait .acc-i.acc-snd { opacity: 0; }
 .intro .acc .acc-i.acc-snd.flashin { opacity: 0.62; animation: snd-show 0.3s steps(1, end) both; }
 /* Shadows draw the box's side margins: a shadow adds no scroll width, so the fit ignores it. */
-.intro .acc-i.acc-snd.flashin::before, .intro .acc-i.acc-snd.flashin::after { content: ""; position: absolute; inset: -0.25em 0; background: #fff; box-shadow: -0.35em 0 0 #fff, 0.35em 0 0 #fff; animation: 0.3s both; animation-timing-function: steps(1, end); }
-.intro .acc-i.acc-snd.flashin::before { animation-name: snd-left; }
-.intro .acc-i.acc-snd.flashin::after { animation-name: snd-right; }
+.intro :is(.acc-i.acc-snd, .intro-stage).flashin::before, .intro :is(.acc-i.acc-snd, .intro-stage).flashin::after { content: ""; position: absolute; inset: -0.25em 0; background: #fff; box-shadow: -0.35em 0 0 #fff, 0.35em 0 0 #fff; animation: 0.3s both; animation-timing-function: steps(1, end); }
+.intro :is(.acc-i.acc-snd, .intro-stage).flashin::before { animation-name: snd-left; }
+.intro :is(.acc-i.acc-snd, .intro-stage).flashin::after { animation-name: snd-right; }
 @keyframes snd-show { 0% { opacity: 0; } 11.1% { opacity: 1; } 100% { opacity: 0.62; } }
 @keyframes snd-left { 0% { box-shadow: -0.35em 0 0 #fff, -1.2em 0 0 0.45em #fff, 0 0 0 0.45em #fff; clip-path: inset(-1em calc(0.5 * (100% + 0.7em) - 0.35em) -1em -2em); } 11.1%, 55.5% { clip-path: inset(0 calc(0.5 * (100% + 0.7em) - 0.35em) 0 -0.35em); } 66.6% { clip-path: inset(0 calc(0.67 * (100% + 0.7em) - 0.35em) 0 -0.35em); } 77.7% { clip-path: inset(0 calc(0.84 * (100% + 0.7em) - 0.35em) 0 -0.35em); } 88.8%, 100% { clip-path: inset(0 calc(100% + 0.35em) 0 -0.35em); } }
 @keyframes snd-right { 0% { box-shadow: 0.35em 0 0 #fff, 1.2em 0 0 0.45em #fff, 0 0 0 0.45em #fff; clip-path: inset(-1em -2em -1em calc(0.5 * (100% + 0.7em) - 0.35em)); } 11.1%, 55.5% { clip-path: inset(0 -0.35em 0 calc(0.5 * (100% + 0.7em) - 0.35em)); } 66.6% { clip-path: inset(0 -0.35em 0 calc(0.67 * (100% + 0.7em) - 0.35em)); } 77.7% { clip-path: inset(0 -0.35em 0 calc(0.84 * (100% + 0.7em) - 0.35em)); } 88.8%, 100% { clip-path: inset(0 -0.35em 0 calc(100% + 0.35em)); } }
-@media (prefers-reduced-motion: reduce) { .acc .acc-i.acc-snd.flashin { animation: none; } .acc-i.acc-snd.flashin::before, .intro .acc-i.acc-snd.flashin::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { .intro :is(.acc-i.acc-snd, .intro-stage).flashin { animation: none; } .intro :is(.acc-i.acc-snd, .intro-stage).flashin::before, .intro :is(.acc-i.acc-snd, .intro-stage).flashin::after { display: none; } }
 /* Tech tags: the bottom-left corner, small and quietly faded like the Dial badges. */
+/* No box: the live tag sits in the flash box at rest; the others are bare words. */
 .intro-tech { position: absolute; left: clamp(14px, 2.4cqw, 28px); bottom: var(--foot-y); z-index: 3; font-size: clamp(9px, 1.1cqw, 11px); color: oklch(0.92 0.01 275); opacity: 0.44; }
 .intro-tech .tags { display: inline-flex; gap: 3px; }
-.intro-tech .tag { display: inline-flex; align-items: center; height: 1.65em; padding: 0 0.45em; border: 1px solid oklch(0.95 0.008 275 / 0.55); border-radius: 2.5px; font: 700 0.85em/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; }
+.intro-tech .tag { display: inline-flex; align-items: center; height: 1.65em; padding: 0 0.45em; font: 700 0.85em/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; }
 .intro-tech .tag.now { background: oklch(0.92 0.008 275 / 0.85); border-color: transparent; color: var(--intro-bg); }
 .intro-tech .tag.off { opacity: 0.55; text-decoration: line-through; }
 /* The flags in words for screen readers; the intro itself is hidden from them. */

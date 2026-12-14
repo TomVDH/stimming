@@ -47,11 +47,11 @@ typography:
     lineHeight: 0.9
     letterSpacing: "-0.04em"
   intro-name:
-    fontFamily: "B612, system-ui, sans-serif"
+    fontFamily: "Iosevka Term Slab, ui-monospace, monospace"
     fontSize: "clamp(30px, min(9cqw, 7.5cqh), 84px)"
     fontWeight: 800
     lineHeight: 1.12
-    letterSpacing: "-0.035em"
+    letterSpacing: "-0.02em"
   headline:
     fontFamily: "B612, Avenir Next, Segoe UI, system-ui, sans-serif"
     fontSize: "clamp(17px, 2.4vw, 22px)"
@@ -263,7 +263,7 @@ Stage text has one role set: Text roles, below. Other sizes are literals in thei
 
 - **Wordmark** (Iosevka Term Slab since 2026-11-25, mixed weights per letter, `clamp(48px, 9vw, 104px)`, line-height 1, -0.02em): the menu title (`index.html:44-50`, `:142`). In the Credits back link it is 22 px (`shared/stim.css:68`); in the way back's flash it follows `shared/signal.css`. Each letter rests white, tilted and lifted by its own amount.
 - **Display** (B612 700, `clamp(44px, 8vw, 96px)`, 0.9, -0.04em): the toy's name above the vignette (`shared/stim.css:115`). Hidden today with its section.
-- **Intro name** (Iosevka Term Slab 800, `clamp(30px, min(9cqw, 7.5cqh), 84px)`, 1.12, 0): the title in the Signal intro (`shared/intro.css:81-84`, `:178`). It scales with the shorter side of the screen.
+- **Intro name** (Iosevka Term Slab 800 caps, `clamp(30px, min(9cqw, 7.5cqh), 84px)`, 1.12, -0.02em, word spacing -0.22em): the title in the Signal intro (`shared/intro.css:81-84`, `:178`). It scales with the shorter side of the screen.
 - **Headline** (B612 800, `clamp(17px, 2.4vw, 22px)`, 1, -0.01em): the series name in a Wave divider (`index.html:190`), in the series colour.
 - **Title** (B612 600, `clamp(18px, 1.8vw, 22px)`, 1.2, -0.015em): the vignette heading (`shared/stim.css:137`).
 - **Body** (B612 500, 14 px, 1.35): the toy page default (`shared/stim.css:27`). The menu sets 16 px / 1.3 (`index.html:24`).
@@ -293,7 +293,7 @@ One set of type for stage text in every toy (Tom, 2026-12-06): `shared/type.css`
 
 ### Named Rules
 
-**The Two Voices Rule.** B612 is for names and writing. Iosevka Term Slab in caps is for labels and controls. Bar v2 moved every control to slab caps because round B612 pills were "off-brand" (`docs/plans/bar-v2.md`, Why 2). One exception: the intro title is Iosevka Term Slab in mixed case (Tom, 2026-11-24).
+**The Two Voices Rule.** B612 is for names and writing. Iosevka Term Slab in caps is for labels and controls. Bar v2 moved every control to slab caps because round B612 pills were "off-brand" (`docs/plans/bar-v2.md`, Why 2). One exception: the intro title is Iosevka Term Slab in caps, set tight (Tom, 2026-11-24 and 2026-11-25).
 
 **The Font Role Rule.** Font Forge (`accesslab/type.html`) tries candidates in two voices: Writing (`--sans`) and Machine (`--slab`). It offers curated pairs and ranks fonts by a measured match: x-height, then stroke darkness. Buttons take the title or label family, never the body family. Short machine labels use weight 700 or 800 and restrained tracking; variants come from size, weight and state rather than another font. Tray names follow the bar; tray titles and group names follow headings. Handel Gothic is limited to numerals and numeric punctuation, with Iosevka Term Slab for letters (Tom, 2026-12-01). Font Forge's independent Handel numbers mode can overlay those numerals on any trial pairing. A candidate reaches production only when Tom chooses it. Production self-hosts WOFF2 with only the weights in use, readable fallbacks and no runtime faux weight or width changes.
 
@@ -472,6 +472,10 @@ The shipped intro (`DEFAULT_VARIETY = 'signal'`, `shared/intro.js:110`; Tom, 202
 - **Fixed point:** the logo's centre is `--origin: 36cqh` at every stage and never moves (`shared/intro.css:23`). The copy hangs below it.
 - **Logo:** the toy's emblem as a one-colour luminance mask, `clamp(96px, min(30cqw, 19cqh), 168px)`, with padding of 16% (`shared/intro.css:17-19`, `:75-79`).
 - **Beats** (30 fps; `CLASSIC` in `shared/intro.js:112` over `TIMING` at `:66-101`): lead 4 frames, pop 9 frames at scale 3.4, flash 16 frames, 400 ms per line with 5 frames between lines, reading time 1000 ms plus 15 ms per motto character up to 2200 ms, wipe 400 ms, fade 600 ms.
+- **Access row:** the toy's flags in slab caps, then "Best with sound", which lands on the bar's flash beat.
+- **Foot:** the tech tags at the bottom left, bare slab caps; the live tag sits in the flash box at rest. The stage word (alpha, beta, concept) sits at the centre, with no box, and lands on the flash beat after the last line. The loader sits under it.
+- **Load notes:** a toy names its build steps with `buildSteps(n, notes)` in `shared/stim.ts`. The note shows above the load line in slab caps, only when the load runs past the titles. Every toy with a multi-step build names its steps (Tom, 2026-12-14).
+- **Gate:** the lean pre-play gate: the warnings are the title, the notes one slab line. Play calm and Play as made are the bar's own `sg-btn` from `shared/signal.css`; the intro loads the sheet before the gate shows. The desk's Intro tab previews the same gate.
 - **Failsafe:** the overlay clears itself after 10 s if the script never runs.
 - The bar waits for the intro, then lands on the intro's own beat (`docs/plans/bar-v3.md`, Beats).
 

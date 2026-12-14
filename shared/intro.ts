@@ -521,7 +521,19 @@ export function placeBlock(root: HTMLElement) {
 // gate(phase) is awaited as each phase shows, so the lab can pause there.
 
 // The pre-play gate holds before the intro plays and waits for Calm or Play.
-function askGate(root: HTMLElement, accessRecord: unknown, resolvedId: string) {
+// The gate's buttons are the bar's sg-btn, so the gate needs signal.css.
+// The sheet loads once; signal.ts adds its own link later.
+function signalSheet() {
+    if (document.querySelector('link[data-signal-css]'))
+        return Promise.resolve();
+    const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('signal.css', import.meta.url).href });
+    css.dataset.signalCss = '';
+    document.head.append(css);
+    // A slow sheet never holds the gate for more than 1 s.
+    return Promise.race([new Promise(r => { css.onload = css.onerror = r; }), new Promise(r => setTimeout(r, 1000))]);
+}
+async function askGate(root: HTMLElement, accessRecord: unknown, resolvedId: string) {
+    await signalSheet();
     return new Promise<void>(resolve => {
         const wasHidden = root.getAttribute('aria-hidden');
         // Reveal the gate dialog to assistive technology while it is active.
@@ -533,7 +545,7 @@ function askGate(root: HTMLElement, accessRecord: unknown, resolvedId: string) {
         gateEl.setAttribute('aria-modal', 'true');
         gateEl.setAttribute('aria-labelledby', 'intro-gate-title');
         gateEl.innerHTML = `<div class="intro-gate-body">${gateHTML(accessRecord)}</div>`
-            + `<div class="intro-gate-act"><button class="intro-gate-btn" type="button" data-go="calm">Play calm</button><span class="intro-gate-sl" aria-hidden="true">/</span><button class="intro-gate-btn" type="button" data-go="made">Play as made</button></div>`
+            + `<div class="intro-gate-act sg-ui"><button class="sg-btn" type="button" data-go="calm"><span>Play calm</span></button><span class="intro-gate-sl" aria-hidden="true">/</span><button class="sg-btn" type="button" data-go="made"><span>Play as made</span></button></div>`
             + `<label class="intro-gate-always"><input type="checkbox" data-always><span>Always calm</span></label>`;
         root.append(gateEl);
         const always = gateEl.querySelector<HTMLInputElement>('[data-always]');
@@ -658,8 +670,11 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
         root.append(loader);
     }
     // The stage line: alpha, beta or concept, over the loader at the foot's centre (Tom, 2026-11-30).
+    // It waits, then lands on the flash beat after the lines open.
+    let stageEl: HTMLElement | null = null;
     if (info?.stage) {
-        root.append(Object.assign(document.createElement('div'), { className: 'intro-stage', textContent: String(info.stage) }));
+        stageEl = Object.assign(document.createElement('div'), { className: 'intro-stage is-wait', textContent: String(info.stage) });
+        root.append(stageEl);
     }
     if (access && info) {
         // The intro is hidden from screen readers; the flags stay on the page for them.
@@ -685,6 +700,7 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
     }
     if (RM.matches || (access && calm())) {
         // Reduced motion: no flash, the name fades in and out.
+        stageEl?.classList.remove('is-wait');
         if (access)
             placeBlock(root);
         await play(text, p => ({ opacity: p }), 300);
@@ -871,6 +887,9 @@ export async function intro({ ready = Promise.resolve(), min, timing = {}, id, g
             Promise.resolve(last).then(() => wait(2)).then(() => { row?.classList.remove('snd-wait'); row?.querySelector<HTMLElement>('.acc-i.acc-snd')?.classList.add('flashin'); });
     }
     await last;
+    // The stage word flashes in two frames after the last line.
+    if (stageEl)
+        wait(2).then(() => { stageEl?.classList.remove('is-wait'); stageEl?.classList.add('flashin'); });
     await gate('lines');
     // Most varieties hold for reading time; a fixed-hold variety holds to T.hold.
     if (V.read) {

@@ -3,7 +3,9 @@
 // The gate, Calm, Hold, every variety, three access-row layouts, the old intro lab's knobs.
 // The judgement writes the inventory record's intro area, so Feedback shows it too.
 import { INVENTORY_SCHEMA } from '../control-schema.js';
-import { flagsHTML, gateHTML, glyph, inkOf, shouldGate, techHTML } from '../access-data.js';
+import { REC, flagsHTML, glyph, inkOf, shouldGate, techHTML } from '../access-data.js';
+// The preview shows the gate that ships, not a copy.
+import { gateHTML } from '../../shared/access.js';
 import { projectDraftToy } from '../inventory-model.js';
 import { patchIntroDOM } from '../feedback-preview.js';
 
@@ -471,7 +473,7 @@ function knobsHTML() {
 const ask = (/** @type {number} */ my, /** @type {string} */ id, /** @type {any} */ toy) => new Promise(res => {
   const g = $('.is-gate');
   const body = g.querySelector('.is-gate-body');
-  if (body) body.innerHTML = gateHTML(id, toy);
+  if (body) body.innerHTML = gateHTML(toy?.access || /** @type {any} */ (REC)[id] || {});
   g.classList.add('on');
   strip('gate');
   const on = (/** @type {Event} */ e) => {
@@ -965,8 +967,8 @@ export default {
       + '<div class="is-modes bar" role="group" aria-label="Intro mode"></div>'
       + '<div class="is-main">'
       + `<div class="is-stage"><img alt=""><div class="is-strip"></div><div class="is-load" aria-live="polite"></div><div class="is-og" hidden><iframe title="Menu tile" scrolling="no" data-src="${ROOT}index.html?raw"></iframe></div>`
-      + `<div class="is-gate"><div class="is-gate-body"></div><div class="bar"><button class="w" type="button" data-go="calm">Play calm</button><span class="sl">/</span><button class="w" type="button" data-go="made">Play as made</button></div>`
-      + `<label><input type="checkbox" data-always${S.always ? ' checked' : ''}> Always calm</label></div></div>`
+      + `<div class="is-gate"><div class="is-gate-body intro-gate-body"></div><div class="intro-gate-act sg-ui"><button class="sg-btn" type="button" data-go="calm"><span>Play calm</span></button><span class="intro-gate-sl" aria-hidden="true">/</span><button class="sg-btn" type="button" data-go="made"><span>Play as made</span></button></div>`
+      + `<label class="intro-gate-always"><input type="checkbox" data-always${S.always ? ' checked' : ''}><span>Always calm</span></label></div></div>`
       + '<aside class="is-side" aria-label="Design settings"></aside></div>'
       + '<div class="is-ctl"></div>'
       + `<div class="is-judge">${judgeHTML()}</div>`
