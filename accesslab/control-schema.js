@@ -16,7 +16,7 @@ export const NUDGE_MAX = 4;
 // The toys.json form of a nudge list: lines with text, trimmed, four at most.
 export function cleanNudge(list) {
     return (Array.isArray(list) ? list : [])
-        .map(x => ({ input: String(x?.input ?? '').trim(), text: String(x?.text ?? '').trim() }))
+        .map(x => ({ input: String(x?.input ?? '').trim(), text: String(x?.text ?? '').trim(), ...(x?.box === 'hold' ? { box: 'hold' } : {}) }))
         .filter(x => x.text)
         .slice(0, NUDGE_MAX);
 }

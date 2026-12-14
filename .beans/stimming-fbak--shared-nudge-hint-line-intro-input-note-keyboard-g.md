@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T21:45:57Z
-updated_at: 2026-12-14T04:42:36Z
+updated_at: 2026-12-14T04:59:37Z
 parent: stimming-e74b
 ---
 
@@ -68,3 +68,5 @@ First adopters: Balloons, Pin art, Star trails. Then one toy at a time: Top, Rai
 - [x] Hold glyph: Press to release, for now (Tom, 2026-12-13); touch glyphs redrawn on one ring, pinch on the diagonal
 
 - [x] Keycap family standardized in shared/keycaps.js and keycaps.css, documented in DESIGN.md (Keycaps); labels dead centre, symbols drawn; nudge caps are outlines with no fill (Tom, 2026-12-13)
+
+- [x] Nudge box hold option, icon nudges (info, sound, look, wait, settings, spark), long lines wrap; lab and desk support (Tom, 2026-12-13)

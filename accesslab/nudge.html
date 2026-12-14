@@ -36,7 +36,10 @@ h1 { margin: 0 0 16px; font: 800 14px/1 var(--slab, monospace); letter-spacing: 
 
 <div class="knobs sg-ui">
   <div class="knob"><b>Input</b><input type="text" id="input" value="azerty" aria-label="Input word"><span id="presets"></span></div>
+  <div class="knob"><b>Icons</b><span id="icons"></span></div>
   <div class="knob"><b>Line</b><input type="text" id="text" value="Type to spell" aria-label="Line"><button class="sg-btn" type="button" id="show"><span>Show</span></button></div>
+  <div class="knob"><b>Lines</b><span id="lines"></span></div>
+  <div class="knob"><b>Box</b><span class="sg-seg" role="group" id="box"></span></div>
   <div class="knob"><b>Hold</b><input type="range" id="hold" min="1500" max="9000" step="250" aria-label="Hold, ms"><output id="holdV"></output><span class="sg-seg" role="group" id="stay"></span></div>
   <div class="knob"><b>Font</b><span class="sg-seg" role="group" id="font"></span></div>
   <div class="knob"><b>Weight</b><span class="sg-seg" role="group" id="weight"></span></div>
@@ -54,7 +57,7 @@ h1 { margin: 0 0 16px; font: 800 14px/1 var(--slab, monospace); letter-spacing: 
 </div>
 
 <script type="module">
-import { nudgeShow, NUDGE } from '../shared/nudge.js';
+import { nudgeShow, NUDGE, NUDGE_ICONS } from '../shared/nudge.js';
 const $ = id => document.getElementById(id);
 const btn = (label, fn, pressed = null) => {
   const b = Object.assign(document.createElement('button'), { className: 'sg-btn', type: 'button' });
@@ -64,7 +67,8 @@ const btn = (label, fn, pressed = null) => {
   return b;
 };
 // One tap shows the line now; a later tap waits its turn.
-const show = (input, text) => nudgeShow({ input, text });
+let box = 'flash';
+const show = (input, text) => nudgeShow({ input, text, box });
 // The readout names the ink of each line as it lands.
 new MutationObserver(list => {
   for (const m of list) {
@@ -77,6 +81,24 @@ $('show').addEventListener('click', () => show($('input').value, $('text').value
 // The input words from How to play that a nudge can draw.
 for (const w of ['azerty', 'space', 'arrows', 'shift + drag', 'drag', 'click', 'hold', 'scroll', 'T'])
   $('presets').append(btn(w, () => { $('input').value = w; show(w, $('text').value); }));
+// Nudges that are not about a control: one icon each.
+for (const w of Object.keys(NUDGE_ICONS))
+  $('icons').append(btn(w, () => { $('input').value = w; show(w, $('text').value); }));
+// Lines of growing length, to trial the wrap.
+const LINES = [
+  'Type to spell',
+  'Hold Shift and drag to pull the thread',
+  'Sound is off by default. Turn it on in Settings to hear each pop',
+  'Each balloon remembers its letter. Pop them in order to spell a word, then press Space to start a new one',
+];
+for (const t of LINES)
+  $('lines').append(btn(`${t.split(' ').length} words`, () => { $('text').value = t; show($('input').value, t); }));
+// Box: the flash parts after landing, or stays shut behind the line.
+const boxes = [['flash', 'Flash'], ['hold', 'Hold']].map(([k, label]) => btn(label, () => {
+  box = k;
+  boxes.forEach(b => b.setAttribute('aria-pressed', String(b.textContent === label)));
+}, k === 'flash'));
+$('box').append(...boxes);
 // Hold sets the module default for this page only.
 $('hold').value = String(NUDGE.holdMs);
 const holdOut = () => { NUDGE.holdMs = Number($('hold').value); $('holdV').textContent = `${NUDGE.holdMs} ms`; };

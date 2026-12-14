@@ -2,7 +2,7 @@
 // Bar controls, settings and How to play editor inside the Feedback desk.
 import { CONTROL_KINDS, CONTROL_LOCATIONS, CONTROL_SOURCES, NUDGE_MAX, blankControls } from '../control-schema.js';
 import { createPreviewEye } from '../feedback-preview.js';
-import { keyboardSvg } from '../../shared/glyphs.js';
+import { keyboardSvg, NUDGE_ICONS, nudgeIconSvg } from '../../shared/glyphs.js';
 import { keycapHTML, keysHTML } from '../../shared/keycaps.js';
 
 const TABS = ['bar', 'settings', 'help', 'system'];
@@ -569,10 +569,12 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
         const rowEl = el('div', 'ctl-helpRow');
         const preview = el('span', 'ctl-kbdCell');
         const paint = (/** @type {string} */ val) => {
+          // An icon name draws its icon; any other word is an input.
+          if (Object.hasOwn(NUDGE_ICONS, val.trim().toLowerCase())) { preview.innerHTML = `<span class="sg-input">${nudgeIconSvg(val)}</span>`; return; }
           preview.replaceChildren(val.trim() ? inputPreview(val, helpDevice === 'mobile') : el('span', 'mono ctl-dim', '–'));
         };
         paint(x.input);
-        const inKey = textInput(x.input, 'Gesture or key', v => {
+        const inKey = textInput(x.input, `Gesture, key or icon (${Object.keys(NUDGE_ICONS).join(', ')})`, v => {
           ensureNudge()[i].input = v;
           paint(v);
           settleNudge();
@@ -591,7 +593,14 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
         });
         up.disabled = i === 0;
         up.setAttribute('aria-label', `Move nudge ${i + 1} up`);
-        acts.append(up, wordBtn('Remove', () => {
+        // Box: flash parts after the flash; hold keeps it behind the line.
+        const boxBtn = wordBtn(x.box === 'hold' ? 'Box: hold' : 'Box: flash', () => {
+          const n = ensureNudge()[i];
+          if (n.box === 'hold') delete n.box; else n.box = 'hold';
+          rerender('help', true);
+        });
+        boxBtn.setAttribute('aria-label', `Nudge ${i + 1} box`);
+        acts.append(up, boxBtn, wordBtn('Remove', () => {
           ensureNudge().splice(i, 1);
           rerender('help', true);
         }));

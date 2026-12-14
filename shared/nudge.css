@@ -5,17 +5,24 @@
   position: absolute; left: 50%; z-index: 3; translate: -50% 50%;
   bottom: max(calc(var(--pad, 12px) + var(--h, 44px) + 56px), 22%);
   display: flex; align-items: center; justify-content: center; gap: 10px;
-  max-width: calc(100% - 32px); height: var(--h, 44px); margin: 0; padding: 0 12px; white-space: nowrap;
+  max-width: min(calc(100% - 32px), 640px); min-height: var(--h, 44px); margin: 0; padding: 6px 12px; box-sizing: border-box;
   isolation: isolate; transform-origin: 50% 50%;
   pointer-events: none; user-select: none; visibility: hidden;
 }
 .sg-ui .stim-nudge.is-on { visibility: visible; }
 .sg-ui .stim-nudge > span { -webkit-text-stroke: var(--edge, 3.5px) var(--ink); paint-order: stroke fill; }
+/* A long line wraps to balanced lines; the flash box grows with it. */
+.sg-ui .stim-nudge > span { line-height: 1.3; text-align: left; text-wrap: balance; }
+.sg-ui .stim-nudge > :not(span, .sg-box) { flex: none; }
 .sg-ui .stim-nudge.is-boxed > span { -webkit-text-stroke: 0; }
 /* At rest the box has parted: its hairline ends must not show. */
 .sg-ui .stim-nudge:not(.is-boxed) > .sg-box { visibility: hidden; }
 /* The keyboard drawing and the How to play keycaps sit on the line's middle. */
 .sg-ui .stim-nudge > svg { flex: none; width: 40px; height: 24px; stroke-width: 1.4; }
+/* An icon line: one line drawing, the height of a keycap. */
+.sg-ui .stim-nudge > svg.nudge-icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1px var(--ink, #000)); }
+.sg-ui .stim-nudge > svg.nudge-icon .solid { fill: currentColor; stroke: none; }
+.sg-ui .stim-nudge.is-boxed > svg.nudge-icon { filter: none; }
 .sg-ui .stim-nudge { color: var(--fg, #fff); }
 .sg-ui .stim-nudge .sg-input, .sg-ui .stim-nudge kbd { color: inherit; }
 /* A light backdrop takes black ink with a white edge, never a colour negative. */

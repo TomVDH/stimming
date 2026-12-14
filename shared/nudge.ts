@@ -2,12 +2,14 @@
 // It waits for the intro, shows one line at a time, in the bar's flash beats.
 // It sets timers and listeners only: it does no per-frame work.
 // Rules: DESIGN.md, Nudge. Bean: stimming-fbak.
-import { keyboardSvg } from './glyphs.js';
+import { keyboardSvg, NUDGE_ICONS, nudgeIconSvg } from './glyphs.js';
+export { NUDGE_ICONS };
 import { inputHTML } from './signal.js';
 import { onTouch } from './stim.js';
 import { UI_STEP } from './ui-motion.js';
 
 export type NudgeWhen = 'start' | 'idle' | 'event';
+export type NudgeBox = 'flash' | 'hold';
 export interface NudgeOptions {
     /** A glyph name ('keys') or an SVG string; none shows text only. */
     glyph?: string | null;
@@ -23,6 +25,8 @@ export interface NudgeOptions {
     learnt?: string[];
     /** A learnt event counts only when this returns true. */
     learn?: (e: Event) => boolean;
+    /** flash: the box parts after the flash. hold: it stays behind the line. */
+    box?: NudgeBox;
 }
 export interface Nudge {
     /** Shows the line now, if it has not shown. */
@@ -34,12 +38,13 @@ export interface Nudge {
     /** Settles when the nudge has shown and gone, or never will show. */
     ended: Promise<void>;
 }
-/** One toys.json nudge: the input word and the line. */
+/** One toys.json nudge: the input word or an icon, and the line. */
 export interface NudgeSpec {
-    /** A How to play word, such as 'drag', 'space', 'shift + drag' or 'azerty'. */
+    /** A How to play word ('drag', 'shift + drag', 'azerty') or an icon name (NUDGE_ICONS). */
     input: string;
     text: string;
     when?: NudgeWhen;
+    box?: NudgeBox;
 }
 
 // The defaults, also the Dev rows' starting values.
@@ -49,6 +54,7 @@ export const NUDGE_MAX = 4;
 // These words draw the whole keyboard, as the desk does.
 const KEYBOARD = /^(keys|keyboard|azerty|type|a-z)$/i;
 const COARSE = matchMedia('(pointer: coarse)');
+const isIcon = (w: string) => Object.hasOwn(NUDGE_ICONS, w.trim().toLowerCase());
 /** The glyph for an input word: the keyboard, or How to play keycaps and drawings. */
 export function glyphHTML(input: string | null | undefined) {
     const w = (input || '').trim();
@@ -58,6 +64,8 @@ export function glyphHTML(input: string | null | undefined) {
         return w;
     if (KEYBOARD.test(w))
         return keyboardSvg('', 'nudge-g');
+    if (isIcon(w))
+        return nudgeIconSvg(w);
     return `<span class="sg-input" aria-hidden="true">${inputHTML(w, COARSE.matches)}</span>`;
 }
 // Input that resets the idle timer and clears a shown line.
@@ -68,6 +76,8 @@ interface Beat { split?: number; sx?: number; sy?: number; }
 // Arrival is the bar's first beat: the flash fills, snaps to size, holds, then parts.
 const ARRIVE: [Beat, number?][] = [[{ split: 0, sx: 1.3, sy: 1.3 }, 2], [{ split: 0, sx: 0.95, sy: 0.95 }], [{ split: 0, sx: 1.03, sy: 1.03 }], [{ split: 0 }, 3], [{ split: 14 }], [{ split: 32 }], [{}]];
 // The exit is the bar's wipe: the box drops to a line, then the line closes.
+// A held box flashes in the same way, then stays shut behind the words.
+const ARRIVE_HOLD: [Beat, number?][] = [[{ split: 0, sx: 1.3, sy: 1.3 }, 2], [{ split: 0, sx: 0.95, sy: 0.95 }], [{ split: 0, sx: 1.03, sy: 1.03 }], [{ split: 0 }]];
 const LEAVE: [Beat, number?][] = [[{ split: 0, sy: 0.3 }], [{ split: 0, sy: 0.08 }], [{ split: 0, sx: 0.4, sy: 0.08 }]];
 // Relative luminance of an sRGB colour, 0 to 255 per channel.
 const lum = (r: number, g: number, b: number) => {
@@ -211,7 +221,7 @@ function host() {
 
 /** Makes one nudge. It shows at most once. */
 export function nudge(id: string, text: string, opts: NudgeOptions = {}): Nudge {
-    const { glyph = null, when = 'start', once = true, learnt = [], learn = () => true } = opts;
+    const { glyph = null, when = 'start', once = true, learnt = [], learn = () => true, box = 'flash' } = opts;
     const idleMs = opts.idleMs ?? (when === 'start' ? NUDGE.startMs : NUDGE.idleMs);
     const holdMs = opts.holdMs ?? NUDGE.holdMs;
     let state: 'wait' | 'on' | 'gone' = seen(id) ? 'gone' : 'wait';
@@ -257,7 +267,12 @@ export function nudge(id: string, text: string, opts: NudgeOptions = {}): Nudge 
             inkFor(line).then(light => {
                 line.classList.toggle('is-light', light);
                 line.classList.add('is-on');
-                beats(line, ARRIVE);
+                // A held box is shut from the start: a still visitor gets it with no beats.
+                if (box === 'hold') {
+                    line.querySelector<HTMLElement>('.sg-box')?.style.setProperty('--sg-split', '0%');
+                    line.classList.add('is-boxed', 'is-held');
+                }
+                beats(line, box === 'hold' ? ARRIVE_HOLD : ARRIVE);
                 timer = window.setTimeout(hide, holdMs);
             });
             // The next nudge waits until this line has gone.
@@ -313,6 +328,9 @@ const HELD: Record<string, 'shiftKey' | 'ctrlKey' | 'altKey' | 'metaKey'> = { sh
 /** The events that show a visitor knows an input, and their test. */
 function learntBy(input: string): Pick<NudgeOptions, 'learnt' | 'learn'> {
     const w = input.toLowerCase().trim();
+    // An icon line is not about a control: only its hold or any input ends it.
+    if (!w || isIcon(w))
+        return {};
     const m = w.match(MOD)?.[1];
     const flag = m ? HELD[m] : null;
     const held = (e: Event) => !flag || (e as MouseEvent)[flag];
@@ -341,7 +359,7 @@ function learntBy(input: string): Pick<NudgeOptions, 'learnt' | 'learn'> {
     return key(k => keys.includes(k.toLowerCase()));
 }
 // A key nudge leaves on a touch screen: there is no keyboard to press.
-const fits = (input: string) => !COARSE.matches || onTouch(input.replace(MOD, ''));
+const fits = (input: string) => !COARSE.matches || !input.trim() || isIcon(input) || onTouch(input.replace(MOD, ''));
 
 /** Runs a toy's toys.json nudges in turn: the next arms when one has gone. */
 export async function nudgeToy(specs: NudgeSpec[] | null | undefined) {
@@ -349,11 +367,11 @@ export async function nudgeToy(specs: NudgeSpec[] | null | undefined) {
     for (const [i, s] of list.entries()) {
         if (!s?.text || !fits(s.input || ''))
             continue;
-        await nudge(`n${i + 1}`, s.text, { glyph: s.input, when: s.when ?? 'idle', ...learntBy(s.input || '') }).ended;
+        await nudge(`n${i + 1}`, s.text, { glyph: s.input, when: s.when ?? 'idle', box: s.box, ...learntBy(s.input || '') }).ended;
     }
 }
 
 /** Dev: shows one nudge now, past the stored mark and the wait. */
 export function nudgeShow(s: NudgeSpec) {
-    nudge(`dev-${Date.now()}`, s.text, { glyph: s.input, when: 'event', once: false }).show();
+    nudge(`dev-${Date.now()}`, s.text, { glyph: s.input, when: 'event', once: false, box: s.box }).show();
 }
