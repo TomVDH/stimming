@@ -484,7 +484,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             return api;
         };
         /* the bar's three groups: play, the main slider, the system */
-        const play = [];
+        const play: (HTMLElement | null)[] = [];
         if (options.length && spec.choice && ui.choice) {
             const choiceSpec = spec.choice;
             const choiceHandle = ui.choice;
@@ -519,7 +519,9 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             });
             play.push(seg, pick);
         }
-        play.push(...actionParts(sheetPart));
+        // An afterSlider action leaves the play group.
+        const tail: HTMLElement[] = [];
+        actionParts(sheetPart).forEach((b, i) => (spec.actions![i].afterSlider ? tail : play).push(b));
         const slider = spec.slider && ui.slider ? rangePart(spec.slider.label, spec.slider, ui.slider) : null;
         const sys = [];
         if (!ui.soundButton.hidden) {
@@ -791,7 +793,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         sys.sort((a, b) => RANK.indexOf(a.getAttribute('aria-label') ?? '') - RANK.indexOf(b.getAttribute('aria-label') ?? ''));
         const grp = (cls: string, kids: (HTMLElement | null)[]) => { const k = kids.filter(Boolean); return k.length ? box(`sg-grp ${cls}`.trim(), k) : null; };
         const flash = h('i', 'sg-box');
-        const bar = box('sg-bar', grp('', play), grp('sg-main', [slider]), grp('sg-sys', sys), grp('sg-read', [about]), flash);
+        const bar = box('sg-bar', grp('', play), grp('sg-main', [slider]), grp('', tail), grp('sg-sys', sys), grp('sg-read', [about]), flash);
         // Clone bar icon shapes into a dark casing layer matching bar text stroke.
         const caseBarIcons = (root: HTMLElement) => {
             root.querySelectorAll<SVGSVGElement>(':scope > .sg-grp:not(.sg-read) .sg-btn svg:not(.sg-art)').forEach(svg => {

@@ -43,6 +43,8 @@ noun?: string;
 label?: string;
 key?: string;
 hold?: boolean;
+// Places the action after the main slider.
+afterSlider?: boolean;
 tray?: {
     title?: string;
     hint?: string;

@@ -89,8 +89,8 @@ const ui = initPage({ id: 'sonar', bar: {
   choice: { label: 'Display', value: MODE0, options: [{ value: 'active', label: 'Active', key: '1' }, { value: 'sono', label: 'Listen', key: '2' }], onPick: v => on.mode(v) },
   slider: { label: 'Range', min: 0, max: 1, step: 0.01, value: 0.5, onInput: v => on.slider(v) },
   actions: [
-    { verb: 'ping', key: 'P', onPress: () => on.act() },
-    { verb: 'shuffle', key: 'S', onPress: () => on.shuffle() },
+    { verb: 'ping', key: 'P', afterSlider: true, onPress: () => on.act() },
+    { verb: 'shuffle', key: 'S', afterSlider: true, onPress: () => on.shuffle() },
   ],
   settings: [
     { type: 'choice', id: 'persist', label: 'Afterglow', value: 'long', persist: true, options: [{ value: 'short', label: 'Short' }, { value: 'long', label: 'Long' }], onPick: v => on.persist(v) },

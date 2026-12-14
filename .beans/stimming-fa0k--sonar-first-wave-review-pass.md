@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:24:01Z
-updated_at: 2026-12-14T09:20:09Z
+updated_at: 2026-12-14T09:51:04Z
 parent: stimming-e74b
 ---
 
@@ -67,7 +67,7 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - [x] Auntie without the jump scare: she stays a rare egg; no blink, no alarm beep, no raster glitch; slow, huge and wrong (Tom, 2026-12-13) | S | toy-only | yes
 - [ ] Bloom onto glow.js with its Dev rows; values in FX_PRESETS | M | shared use (no module change); after stimming-dagk's pattern | yes
 - [ ] Shared CRT tube: build one module with the Scope chat after the Sonar fixes, before the style work (Tom, 2026-12-13); Sonar calls it | L | shared (stimming-x4ee, Tom's yes) | yes
-- [ ] Bar order (Tom, 2026-12-14): Shuffle moves after the Range slider, just left of the //; Display stays far left | S | toy-only, Sonnet step | yes
+- [x] Bar order (Tom, 2026-12-14): Shuffle moves after the Range slider, just left of the //; Display stays far left | S | toy-only, Sonnet step | yes
 - [ ] Better sounds: a softer ping, real echo returns (bottom bounce, multipath, range delay), a quieter bed | M | toy-only | yes (listen)
 - [ ] Two panels on one page: circular sweep left, depth band right (unpark the Sounder), one layout for wide and narrow | L | toy-only | yes
 - [ ] Game: find the sunken wreck by ping and bearing; a find state, a depth-band profile of the wreck, a new wreck on Shuffle; an occasional creepy contact | M | toy-only | yes
@@ -89,3 +89,5 @@ None. Answered 2026-12-13: accent phosphor red; the Auntie stays without the sca
 - 2026-12-13: stock taken, plan written.
 - 2026-12-13: Tom answered the five questions; steampunk replaced by a retro LCD style.
 - 2026-12-13: fixes done: ping chain about 18 dB softer (Tom: "Soft enough"), red accent, larger text, the Auntie without the scare. The loud-noise warning waits on the Scope chat's shared one.
+
+- 2026-12-14: bar order done with the shared afterSlider flag (stimming-vz2h): Display, Range, Ping, Shuffle.
