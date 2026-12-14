@@ -10,7 +10,8 @@ Rules:
 
 | Version | Commit | Change | Tom's verdict |
 |---|---|---|---|
-| v21 | (next commit) | Foam parts: ten checkboxes on the card turn each foam source on or off | "GIVE ME CHECKBOXES SO I CAN DISABLE THEM MYSELF" |
+| v22 | (next commit) | Drawn foam off by default: roller caps, spume, lace holes; only foam from the simulated sea shows | "IF IT AINT A TEXTURE RESPONDING TO THE DYNAMICS OF THE OCEAN WE DONT WANT IT" |
+| v21 | 789290d3e | Foam parts: ten checkboxes on the card turn each foam source on or off | "GIVE ME CHECKBOXES SO I CAN DISABLE THEM MYSELF" |
 | v20 | b878aeb8a | Roller caps break only where the FFT sea's peaks ride the crest, so Foam draws no straight bars | "the FOAM slider is STILL THOSE STRAIGHT BARS" |
 | v19 | c34de5e38 | The rollers draw no trail at all; Field's laid foam shows only where the FFT sea has foam | "lull foam still does your straight line wave fronts" |
 | v18 | 19b62efd3 | Foam detail: one row scales every foam distance (lace, fine noise, crest heads, roller breaking range) | "lets get them behind an LOD slider" |
