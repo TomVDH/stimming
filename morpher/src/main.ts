@@ -10,7 +10,7 @@ type ThreeModule = typeof Three;
 interface Uniforms {
   [name: string]: { value: unknown };
   uRes: { value: Three.Vector2 }; uVel: { value: Three.Vector2 }; uSq: { value: Three.Vector2 };
-  uTime: { value: number }; uK: { value: number }; uTw: { value: number }; uLiquid: { value: number };
+  uTime: { value: number }; uK: { value: number }; uTw: { value: number }; uLiquid: { value: number }; uBr: { value: number };
   uPip: { value: Three.Vector4 }; uPull: { value: Three.Vector4 }; uPC: { value: Three.Vector3 };
   uSA: { value: Three.Vector3 }; uSB: { value: Three.Vector3 };
   uW: { value: Three.Vector4[] }; uBl: { value: Three.Vector4[] }; uBc: { value: Three.Vector4[] };
@@ -132,7 +132,7 @@ ui.action('clear').disabled = true;
 const FRAG = /* glsl */ `
 precision highp float;
 uniform vec2 uRes, uVel, uSq;
-uniform float uTime, uK, uTw, uLiquid;
+uniform float uTime, uK, uTw, uLiquid, uBr;
 uniform vec4 uPip, uPull;
 uniform vec3 uPC, uSA, uSB;
 uniform vec4 uW[5];
@@ -325,8 +325,11 @@ float scene(vec2 p, out vec3 cB, out float h) {
     pw -= uPull.xy * exp(-ra * ra - rp * rp);
   }
   // The shape twists mid-morph and squashes like jelly.
-  vec2 q = rot(uTw) * pw / uSq;
-  float dS = field(q) * min(uSq.x, uSq.y);
+  // Between morphs the form breathes and slowly writhes.
+  float br = 1.0 + uBr * (0.035 * sin(uTime * 0.9) + 0.015 * sin(uTime * 2.3 + 1.0));
+  vec2 q = rot(uTw + uBr * 0.07 * sin(uTime * 0.37)) * pw / (uSq * br);
+  q += uBr * 0.018 * vec2(sin(q.y * 7.0 + uTime * 0.8), sin(q.x * 6.0 - uTime * 0.7));
+  float dS = field(q) * min(uSq.x, uSq.y) * br;
   // The pip stretches toward its spring tail; blobs and trail fuse with it.
   float kb = uK * 0.7;
   float dB = mix(10.0, sdSeg(p, uPip.xy, uPip.xy - uVel) - uPip.z, uPip.w);
@@ -423,14 +426,14 @@ void main() {
 }`;
 
 /* ---------- state ---------- */
-const PIP = 0.065, TRAIL = 6, MAXN = 32, MAXB = 24, HOLD = 6.5;
+const PIP = 0.065, TRAIL = 6, MAXN = 32, MAXB = 24, HOLD = 15;
 // Morph weights ride a slightly bouncy spring: rate and damping ratio.
 // Changing morphs at the slower rate.
-const OM = 8, OM_AUTO = 3.4, ZETA = 0.62;
+const OM = 8, OM_AUTO = 1.8, ZETA = 0.62;
 let THREE: ThreeModule | null = null, renderer: Three.WebGLRenderer | null = null, scene: Three.Scene | null = null, cam: Three.OrthographicCamera | null = null;
 let U: Uniforms | null = null, bl: Three.Vector4[] | null = null, bc: Three.Vector4[] | null = null, uw: Three.Vector4[] | null = null;
 let ready = false, auto = true, down: { x: number; y: number; grab: boolean } | null = null, rect: DOMRect | null = null, kbd = false;
-let clock = 0, nextId = 1, lowDpr = false, slow = 0, nextC = 0;
+let breath = 0, clock = 0, nextId = 1, lowDpr = false, slow = 0, nextC = 0;
 // tgt: the form the weights seek.
 let tgt = 0, twSign = 1, autoT = 2.4, bag: number[] = [];
 const W = new Float64Array(NS), V = new Float64Array(NS);
@@ -714,6 +717,10 @@ function step(dt: number) {
 
   const cycling = auto && !reduce;
   if (cycling && (autoT -= dt) <= 0) { autoT = HOLD; setTarget(nextAuto()); }
+  // Changing breathes; the breath eases in and out.
+  breath += ((cycling ? 1 : 0) - breath) * (1 - Math.exp(-dt * 1.5));
+  if (breath < 1e-3 && !cycling) breath = 0;
+  U.uBr.value = breath;
   // The weights and their colours go to the shader.
   const A = [0, 0, 0], B = [0, 0, 0];
   for (let i = 0; i < NS; i++) {
@@ -737,7 +744,7 @@ function step(dt: number) {
 
   // Settled: no cycle, no blobs, form home, jelly still.
   // The pip also rests or is gone.
-  if (cycling || drops.length || morphing || jel.s || jel.v || ptr.w !== wT || (pulling && !reduce)) return true;
+  if (cycling || breath || drops.length || morphing || jel.s || jel.v || ptr.w !== wT || (pulling && !reduce)) return true;
   if (ptr.w === 0) return drift();
   const last = chain[TRAIL - 1];
   return Math.abs(ptr.x - tail.x) + Math.abs(ptr.y - tail.y) > 1e-4 || Math.abs(tail.vx) + Math.abs(tail.vy) > 1e-3 ||
@@ -918,7 +925,7 @@ async function start() {
   if (!ui.slider) throw new Error('Blend slider is not initialized');
   const uniforms: Uniforms = {
     uRes: { value: new three.Vector2(1, 1) }, uVel: { value: new three.Vector2() }, uSq: { value: new three.Vector2(1, 1) },
-    uTime: { value: 0 }, uK: { value: ui.slider.value }, uTw: { value: 0 }, uLiquid: { value: liquidOn ? 1 : 0 },
+    uTime: { value: 0 }, uK: { value: ui.slider.value }, uTw: { value: 0 }, uLiquid: { value: liquidOn ? 1 : 0 }, uBr: { value: 0 },
     uPip: { value: new three.Vector4(0, 0, PIP, 0) }, uPull: { value: new three.Vector4() }, uPC: { value: new three.Vector3() },
     uSA: { value: new three.Vector3() }, uSB: { value: new three.Vector3() }, uW: { value: weights },
     uBl: { value: blobs }, uBc: { value: colours }, uN: { value: 0 },

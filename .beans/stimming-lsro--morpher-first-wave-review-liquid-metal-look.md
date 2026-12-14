@@ -1,11 +1,11 @@
 ---
 # stimming-lsro
 title: 'Morpher: first-wave review, liquid-metal look'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:51Z
-updated_at: 2026-12-14T01:48:55Z
+updated_at: 2026-12-14T01:59:37Z
 parent: stimming-e74b
 ---
 
@@ -23,7 +23,9 @@ Answers (2026-12-13): licence unclear, so write our own in the same spirit; cred
 
 - [x] Tom: 'less latexy look -- more a glowing goo or mass'; inner glow by thickness, translucent rims, dim sheen, coloured halo, no cast shadow
 - [x] Tom: 'reduce the glow slightly, a bit higher quality', no specular glints; Changing 'way slower' (6.5 s hold, slower spring)
-- [ ] Tom: colour 'constantly oklch rotating through': confirm what changes (it already turns once a minute)
+- [x] Tom: 'the shapes change way too quickly'; Changing holds 15 s, morph spring slowed further
+- [x] Tom: shapes 'slowly convulse and breathe' through Changing, not fully static
+- Colour: no change; it already turns round OKLCH once a minute (closed by final slate)
 
 ## Summary of Changes
 
