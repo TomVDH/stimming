@@ -2,6 +2,7 @@
 // Bar controls, settings and How to play editor inside the Feedback desk.
 import { CONTROL_KINDS, CONTROL_LOCATIONS, CONTROL_SOURCES, blankControls } from '../control-schema.js';
 import { createPreviewEye } from '../feedback-preview.js';
+import { keyboardSvg } from '../../shared/glyphs.js';
 
 const TABS = ['bar', 'settings', 'help', 'system'];
 const SOURCE_NAMES = /** @type {Record<string, string>} */ ({
@@ -235,12 +236,7 @@ export function inputPreview(/** @type {string} */ input, /** @type {boolean} */
     return wrap;
   }
   if (word === 'azerty') {
-    const keyboard = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    keyboard.setAttribute('viewBox', '0 0 40 24');
-    keyboard.setAttribute('aria-label', 'AZERTY keyboard');
-    keyboard.setAttribute('role', 'img');
-    keyboard.innerHTML = '<rect x="1" y="2" width="38" height="20" rx="2.5"/><g class="keys"><path d="M4 5h3v3H4zM8 5h3v3H8zM12 5h3v3h-3zM16 5h3v3h-3zM20 5h3v3h-3zM24 5h3v3h-3zM28 5h3v3h-3zM32 5h3v3h-3zM5 10h3v3H5zM9 10h3v3H9zM13 10h3v3h-3zM17 10h3v3h-3zM21 10h3v3h-3zM25 10h3v3h-3zM29 10h3v3h-3zM7 15h3v3H7zM11 15h3v3h-3zM15 15h10v3H15zM26 15h3v3h-3zM30 15h3v3h-3z"/></g>';
-    wrap.append(keyboard);
+    wrap.insertAdjacentHTML('beforeend', keyboardSvg('AZERTY keyboard'));
     return wrap;
   }
   if (['bksp', 'backspace'].includes(word)) {

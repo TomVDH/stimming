@@ -134,6 +134,7 @@ Tom's rulings, 2026-12-06 (the controls audit, epic `stimming-a5rs`). Toys move 
 - One entry per toy, every field present, in this order: `name`, `nl`, `ipa`, `tag`, `tagNl`, `helpQuip`, `number`, `series`, `stage`, `version`, `emblem`, `accent`, `sound`, `access`, `tech`, `tier`, `sub`. Use null, not a missing key.
 - `tier` is Tom's tier: `"S"`, `"A"`, `"B"`, `"C"` or null (`docs/tiers.md`). Only Tom sets it. `tech.tier` is a different thing: the renderer.
 - `helpQuip` is the help's small intro quip: the `?` key shows it first, before the controls (Tom, 2026-11-30). It is not the motto. Null opens straight on the controls.
+- `inputNote` is optional, after `helpQuip`: the intro's input line for a toy with motor `keys`, two or three words (Balloons: "Type to spell"; Tom, 2026-12-13, bean `stimming-fbak`). Without it the line says "Play on the keyboard".
 - `stage` is `"concept"`, `"alpha"`, `"beta"` or null. In the Lab, it wins over the name tag's `.alpha` or `.beta` class.
 - `"archive": true` takes a toy off both shelves; it shows only in the Archive section of All Toys. Only Tom archives a toy.
 - `access` is the toy's access record (`docs/plans/access.md`, section 2); the intro shows its flags. `tech` comes from `node tools/techtags.mjs --write`; never edit it by hand.

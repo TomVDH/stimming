@@ -33,3 +33,15 @@ export const PICK = Math.floor(Math.random() * GLYPHS.length);
 /** One glyph as an SVG: a white line over a wider ink casing. */
 export const glyphSvg = (i = PICK) =>
   `<svg viewBox="0 0 16 16" aria-hidden="true"><path class="case" d="${GLYPHS[i]}"/><path d="${GLYPHS[i]}"/></svg>`;
+
+// The full keyboard: a case and three rows of keys in a 40 by 24 box.
+// The desk, the intro and the nudge show the same drawing.
+const KEYS = 'M4 5h3v3H4zM8 5h3v3H8zM12 5h3v3h-3zM16 5h3v3h-3zM20 5h3v3h-3zM24 5h3v3h-3zM28 5h3v3h-3zM32 5h3v3h-3zM5 10h3v3H5zM9 10h3v3H9zM13 10h3v3h-3zM17 10h3v3h-3zM21 10h3v3h-3zM25 10h3v3h-3zM29 10h3v3h-3zM7 15h3v3H7zM11 15h3v3h-3zM15 15h10v3H15zM26 15h3v3h-3zM30 15h3v3h-3z';
+/**
+ * The keyboard as an SVG string; its lines take currentColor.
+ * A label makes it an image; no label hides it from screen readers.
+ * @param {string} [label] @param {string} [cls]
+ */
+export const keyboardSvg = (label = '', cls = '') =>
+  `<svg viewBox="0 0 40 24"${cls ? ` class="${cls}"` : ''} fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>`
+  + `<rect x="1" y="2" width="38" height="20" rx="2.5"/><g class="keys"><path d="${KEYS}"/></g></svg>`;

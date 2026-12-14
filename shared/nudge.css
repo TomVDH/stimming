@@ -1,0 +1,20 @@
+/* Nudge: one quiet hint line above the bar (shared/nudge.ts).
+   The line takes the Hint role from type.css: B612 400 in the label ink, with the halo.
+   It never takes a click; the toy under it keeps every input. */
+.stim-nudge {
+  position: absolute; left: 50%; z-index: 3; translate: -50% 0;
+  bottom: calc(var(--pad, 16px) + var(--barh, var(--h, 36px)) + 22px);
+  max-width: calc(100% - 32px); margin: 0; gap: 0.7em;
+  font-size: calc(var(--tx-base) * 0.95); white-space: nowrap;
+  /* The bar's stage sets caps and tracking; the Hint role is mixed case. */
+  text-transform: none; letter-spacing: normal;
+  pointer-events: none; user-select: none;
+  opacity: 0; transition: opacity 0.45s ease;
+}
+.stim-nudge.is-on { opacity: 1; }
+/* Without the bar the line sits in the page's own foot. */
+body > .stim-nudge { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
+.stim-nudge svg { flex: none; width: 2em; height: 1.2em; stroke-width: 2; color: var(--fg, #fff); }
+/* Reduced motion: the line appears and leaves at once. */
+.stim-nudge.is-still { transition: none; }
+@media (prefers-reduced-motion: reduce) { .stim-nudge { transition: none; } }
