@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:24:11Z
-updated_at: 2026-12-14T03:27:44Z
+updated_at: 2026-12-14T03:59:27Z
 parent: stimming-e74b
 ---
 
@@ -56,7 +56,7 @@ parent: stimming-e74b
 ## Dev plan
 Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - [ ] Move to the Lab shelf (menu, toys.json) | S | shared: new menu bean, Tom's yes | yes
-- [ ] Generic public bill: one plain procedural note, no faces, no real currency look | M | toy-only | yes
+- [ ] Public copy: a second toy page on the same src, one plain procedural note, no faces, no real currency look; starts in the Lab (rule 6) | M | toy-only, plus the menu bean for its tile | yes
 - [ ] Adopt output.js ouAgx; remove the toy copy; Output Dev group via devrows and fx-presets | S | toy-only (stimming-agx1 adoption) | yes
 - [ ] Inspect blur and studio bokeh: keep or adopt bokeh.js | S | toy-only, or shared bean if bokeh.js falls short | yes
 - [ ] Diorama frame: tray of scenes, per-scene camera, props, input verb and sound hooks on the CashField | L | toy-only | yes
@@ -81,10 +81,12 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 
 ## Open questions for Tom
 1. Answered (Tom, 2026-12-13: "Keep them public"): the colleague bills stay in the repo and at /fakecash/.
-2. One page or two: does the generic bill replace the faces on this page, or does a public copy sit beside the internal one?
+2. Answered (Tom, 2026-12-13: "Separate public copy"): this page keeps the colleague bills and goes to the Lab; a second toy page carries the generic bill.
+5. The public copy: its id and name, and does it get the dioramas too, or only the rain and inspector?
 3. Pilot: mattress first?
 4. Burning: oilfire.ts on 0.170 now, or wait for the r187 move and fire.js?
 
 ## Log
 - 2026-12-13: stock taken, plan written.
 - 2026-12-13: Tom keeps the colleague bills public.
+- 2026-12-13: Tom picks a separate public copy with the generic bill.
