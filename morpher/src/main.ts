@@ -355,13 +355,13 @@ vec3 studio(vec3 r) {
 }
 // Liquid stands on the panel as a bead: a quarter circle of radius LR at the rim.
 const float LR = 0.22;
-float lh(float d) { float q = clamp(d, -LR, 0.0); return sqrt(max(-q * (2.0 * LR + q), 0.0)); }
+float lh(float d) { float q = clamp(d, -LR, 0.0); return 0.82 * sqrt(max(-q * (2.0 * LR + q), 0.0)); }
 // Liquid: the field becomes a 3D bead of glossy coloured liquid.
 vec4 liquid(vec2 p, float px, float d, vec3 lab) {
   vec3 c0;
   float h0;
   // The key light comes from the upper left, a little low, so beads cast shadows.
-  const vec3 L = vec3(-0.56, 0.62, 0.55);
+  const vec3 L = vec3(-0.5, 0.56, 0.8);
   float z = lh(d);
   // The bead casts a soft shadow on itself and on the panel.
   // Three samples walk toward the light and compare heights.
@@ -369,14 +369,14 @@ vec4 liquid(vec2 p, float px, float d, vec3 lab) {
   vec2 ld = normalize(L.xy);
   float rise = L.z / length(L.xy);
   for (int i = 1; i <= 3; i++) {
-    float s = 0.045 * float(i * i);
+    float s = 0.03 * float(i * i);
     float zq = lh(scene(p + ld * s, c0, h0));
     sh = min(sh, smoothstep(-0.03 * float(i), 0.015, z + rise * s - zq));
   }
   float fw = clamp(length(vec2(dFdx(d), dFdy(d))), 0.5 * px, 2.0 * px);
   float a = clamp(0.5 - d / fw, 0.0, 1.0);
   // The panel takes the cast shadow and a dark contact line.
-  float sa = (1.0 - a) * clamp(0.42 * (1.0 - sh) + 0.35 * exp(-max(d, 0.0) * 60.0), 0.0, 0.6);
+  float sa = (1.0 - a) * clamp(0.42 * (1.0 - sh) * exp(-max(d, 0.0) * 9.0) + 0.35 * exp(-max(d, 0.0) * 60.0), 0.0, 0.6);
   if (a <= 0.0) return vec4(0.0, 0.0, 0.0, sa);
   // Central differences of the height give the normal.
   // The stencil widens inside the bead, so medial ridges round off like surface tension.

@@ -19,3 +19,4 @@ Answers (2026-12-13): licence unclear, so write our own in the same spirit; cred
 - [x] Credit the inspiration in CREDITS.md
 - [x] Update docs/toys/morpher.md
 - [x] Tom picks: Liquid is the default (Tom: 'the 3d blobs is the upgrade we wanted')
+- [x] Tom: 'fix the stray smudges, flatten the look ever so slightly'; beads 18% lower, higher key light, panel shadow fades with distance
