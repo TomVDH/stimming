@@ -1876,7 +1876,9 @@ function puffFrom(L) {
   const [hx, hy] = L.hole, c = Math.cos(L.a), s = Math.sin(L.a), k = L.k;
   const sp = Math.hypot(L.vx, L.vy) || 1;
   const cloud = FOILS[L.kind].cloud;
-  fxSplat(L.x + (hx * c - hy * s) * k, L.y + (hx * s + hy * c) * k, (-L.vx / sp) * 1.5, (-L.vy / sp) * 1.5, 0.04, cloud ? 0 : 0.25, cloud ? 0.8 : 0, 0);
+  // Each material breathes out its own stuff: smoke, water, green glow or air.
+  const wet = !!FOILS[L.kind].water, lit = L.kind === 'glow', air = !cloud && !wet && !lit;
+  fxSplat(L.x + (hx * c - hy * s) * k, L.y + (hx * s + hy * c) * k, (-L.vx / sp) * 1.5, (-L.vy / sp) * 1.5, 0.04, air ? 0.6 : 0, cloud ? 0.8 : 0, wet ? 0.5 : 0, lit ? 0.7 : 0);
 }
 const SMX = 64;
 // Twinkles ride on the letter's front skin for a moment.
@@ -2274,17 +2276,17 @@ precision highp float;
 in vec2 vUv;
 out vec4 outC;
 uniform sampler2D uVel, uSrc;
-uniform vec3 uKeep;
+uniform vec4 uKeep;
 uniform vec2 uDomain;
 ${FX_SRC}
 void main() {
   vec2 p = vUv * uDomain;
-  vec3 d = texture(uSrc, vUv).rgb * uKeep;
+  vec4 d = texture(uSrc, vUv) * uKeep;
   for (int i = 0; i < 16; i++) {
     if (i >= uN) break;
-    d += uD[i].rgb * blob(i, p);
+    d += uD[i] * blob(i, p);
   }
-  outC = vec4(min(d, vec3(1.5)), 1.0);
+  outC = min(d, vec4(1.5));
 }`;
 const FX_DRAW = `#version 300 es
 precision highp float;
@@ -2296,15 +2298,17 @@ uniform float uFade;
 ${SMOKE}
 ${smConsts({ absorb: 1.4, ambient: 0.3, powder: 0.45, multi: 1.0, g: 0.4 })}
 void main() {
-  vec3 d = texture(uDye, vUv).rgb;
+  vec4 dd = texture(uDye, vUv);
+  vec3 d = dd.rgb;
   // Smoke lights from the upper left: the taps look toward the light.
   vec2 toL = normalize(vec2(-0.6, 0.8)) * uPx * 6.0;
   float tau = (texture(uDye, vUv + toL).g + texture(uDye, vUv + toL * 2.0).g) * 0.5 * smAbsorb;
   float lit = smLight(tau, smMulti, smPowder, smAmbient);
   float sa = 1.0 - exp(-d.g * 2.4);
   vec4 smoke = vec4(mix(vec3(0.46, 0.48, 0.58), vec3(1.0, 0.98, 0.96), lit) * sa, sa);
-  float aa = clamp(d.r, 0.0, 1.0) * 0.25;
-  vec4 air = vec4(vec3(0.92, 0.96, 1.0) * aa, aa);
+  // Plain air reads as bright cartoon puffs.
+  float aa = (1.0 - exp(-d.r * 3.0)) * 0.75;
+  vec4 air = vec4(vec3(1.0, 0.99, 0.97) * aa, aa);
   float wa = smoothstep(0.02, 0.45, d.b) * 0.6;
   vec2 gw = vec2(texture(uDye, vUv + vec2(uPx.x, 0.0)).b - texture(uDye, vUv - vec2(uPx.x, 0.0)).b,
                  texture(uDye, vUv + vec2(0.0, uPx.y)).b - texture(uDye, vUv - vec2(0.0, uPx.y)).b);
@@ -2313,6 +2317,10 @@ void main() {
   float wo = clamp(wa + rim * 0.5, 0.0, 1.0);
   vec4 water = vec4(wc * wo, wo);
   vec4 o = water + (1.0 - water.a) * (smoke + (1.0 - smoke.a) * air);
+  // Glow air adds light: a green haze with a hot core.
+  float ga = 1.0 - exp(-dd.a * 2.5);
+  o.rgb += mix(vec3(0.2, 1.0, 0.35), vec3(0.85, 1.0, 0.8), ga * ga) * ga * 1.3;
+  o.a = max(o.a, ga * 0.25);
   outC = o * uFade;
 }`;
 const FX_COPY = `#version 300 es
@@ -2327,9 +2335,9 @@ const fxQ = [], fxA = { s: new Float32Array(FX_MAX * 4), v: new Float32Array(FX_
 const fxLiveNow = () => !!fx && performance.now() < fxLive;
 const fxOn = () => fxLiveNow() && !reduce;
 // World units to the fluid's grid: the domain is the camera's view at z = 0.
-function fxSplat(x, y, vx, vy, r, air, smoke, water) {
+function fxSplat(x, y, vx, vy, r, air, smoke, water, glow = 0) {
   if (reduce || fxOff || fxQ.length >= FX_MAX) return;
-  fxQ.push({ x: x + SW / 2, y: y + 1, vx, vy, r, air, smoke, water });
+  fxQ.push({ x: x + SW / 2, y: y + 1, vx, vy, r, air, smoke, water, glow });
   fxLive = Math.max(fxLive, performance.now() + (smoke > 0.5 ? 1.5 * FX_LIVE : FX_LIVE));
   if (!fx && !fxMake()) { fxQ.length = 0; return; }
   wake();
@@ -2425,7 +2433,7 @@ function fxUpload(prog) {
     const o = q[i];
     s.set([o.x, o.y, o.r, 0], i * 4);
     v.set([o.vx, o.vy, 0, 0], i * 4);
-    d.set([o.air, o.smoke, o.water, 0], i * 4);
+    d.set([o.air, o.smoke, o.water, o.glow], i * 4);
   }
   gl.uniform1i(prog.u.uN, n);
   gl.uniform4fv(prog.u.uS, s);
@@ -2462,7 +2470,7 @@ function fxFrame(dt, drew) {
       f.advect(dye, h, 0);
       gl.useProgram(fx.src.p);
       bind(gl, fx.src, 'uSrc', 1, dye.r);
-      gl.uniform3f(fx.src.u.uKeep, Math.exp(-0.45 * h), Math.exp(-0.14 * h), Math.exp(-0.4 * h));
+      gl.uniform4f(fx.src.u.uKeep, Math.exp(-0.45 * h), Math.exp(-0.14 * h), Math.exp(-0.4 * h), Math.exp(-0.35 * h));
       fxUpload(fx.src);
       f.pass(fx.src, dye.w, h);
       const t = dye.r; dye.r = dye.w; dye.w = t;
