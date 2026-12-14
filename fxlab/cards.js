@@ -375,10 +375,13 @@ export const BENCH = {
     // The card draws the clean filter; Compare puts the toy's own on the left.
     compare: [['orig', 'Original filter', { filter: 'v1' }, 'Clean filter']], postK: { grain: 0.004 },
     groups: [['Shadow', 'cover'], ['Sun', 'az'], ['Wind', 'breeze'], ['View', 'span']], knobs: [
-      ['cover', 'Leaf cover', 0.3, 1.6, 0.01, 1], ['soft', 'Softness', 0.2, 3, 0.01, 1],
+      // Leaf kind: 0 default, 1 oak, 2 maple, 3 birch, 4 palm, 5 fern, 6 blossom.
+      ['cover', 'Leaf cover', 0.3, 1.6, 0.01, 1], ['kind', 'Leaf kind', 0, 6, 1, 0], ['soft', 'Softness', 0.2, 3, 0.01, 1],
       ['depth', 'Depth', 0, 1, 0.01, 1], ['size', 'Sun size', 0.25, 4, 0.01, 1],
       ['az', 'Sun around', 0, 80, 0.5, 58], ['el', 'Sun height', 5, 80, 0.5, 28],
       ['breeze', 'Breeze', 0, 1, 0.01, 0.35],
+      // Lamp sway: render({ lean }) swings the light, as a street lamp on a pole.
+      ['sway', 'Lamp sway', 0, 1, 0.01, 0],
       ['span', 'Wall width (m)', 0.6, 4.4, 0.05, 2.4], ['taps', 'Blur taps', 0.25, 1, 0.05, 1],
     ] },
   // A road to the hills: weather()'s haze, cloud and fog, by the hour.

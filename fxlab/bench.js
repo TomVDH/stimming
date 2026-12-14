@@ -17,6 +17,8 @@ import { GLASS_RAIN } from '../shared/glassrain.js';
 import { BOKEH } from '../shared/bokeh.js';
 import { VOL_NOISE } from '../shared/volnoise.js';
 import { GOBO, goboSun, growLeaves, goboWind, goboRenderer } from '../shared/gobo.js';
+// The Leaf kind knob's order.
+const GOBO_KINDS = ['default', 'oak', 'maple', 'birch', 'palm', 'fern', 'blossom'];
 import { SKY } from '../shared/sky.js';
 import { AIR } from '../shared/air.js';
 import { ATMOSPHERE, atmosphereFor } from '../shared/atmosphere.js';
@@ -578,6 +580,7 @@ export async function bench(gl) {
   let tree = growLeaves(7), wind = goboWind(tree), cover = 1;
   const gobo = await goboRenderer(gl, { tree });
   for (let i = 0; i < 90; i++) wind.springs(1 / 30, 0.35);
+  let goboKind = 0, goboSway = 0;
   let goboKey = '', goboClock = 0, goboWall = { x: -1.2, y: -0.75, w: 2.4, h: 1.5 };
   // Six levels: some toys run six.
   const bloom = bloomChain(gl, { max: 6 }), vao = gl.createVertexArray();
@@ -840,9 +843,9 @@ export async function bench(gl) {
         const key = `${sw}x${sh}:${span}`;
         if (key !== goboKey) { goboKey = key; gobo.resize(goboWall, span / sw); }
         // A new cover grows a new tree; its wind starts swaying, as the toy's does.
-        if (v.cover !== cover) {
-          cover = v.cover;
-          tree = growLeaves(7, { cover });
+        if (v.cover !== cover || v.kind !== goboKind) {
+          cover = v.cover; goboKind = v.kind;
+          tree = growLeaves(7, { cover, kind: GOBO_KINDS[v.kind] ?? 'default' });
           wind = goboWind(tree);
           for (let i = 0; i < 90; i++) wind.springs(1 / 30, v.breeze);
           gobo.setTree(tree);
@@ -850,7 +853,12 @@ export async function bench(gl) {
         const dt = Math.min(0.1, Math.max(0, t - goboClock));
         goboClock = t;
         wind.advance(dt, { amb: v.breeze, right: goboWall.x + goboWall.w + 6 });
-        gobo.render({ br: wind.pack(), pt: wind.pt, pf: wind.pf, taps: v.taps, sun: goboSun(v.az, v.el, v.size), soft: v.soft, depth: v.depth, filter: v.filter ?? 'clean' });
+        // The swing: about 1.5 degrees across at full sway, faster with the breeze.
+        goboSway += dt * (0.6 + 1.1 * v.breeze);
+        const sw1 = v.sway * (0.65 * Math.sin(goboSway) + 0.35 * Math.sin(goboSway * 2.3 + 1));
+        const sun = goboSun(v.az, v.el, v.size), sun2 = goboSun(v.az + 1.5 * sw1, v.el + 0.5 * sw1, v.size);
+        const lean = [0, 1].map(i => sun2.dir[i] / sun2.dir[2] - sun.dir[i] / sun.dir[2]);
+        gobo.render({ br: wind.pack(), pt: wind.pt, pf: wind.pf, taps: v.taps, sun: sun2, lean, soft: v.soft, depth: v.depth, filter: v.filter ?? 'clean' });
         const g = P.gobo, r = gobo.rect;
         gl.useProgram(g.p);
         bind(gl, g, 'uFar', 0, gobo.far);
