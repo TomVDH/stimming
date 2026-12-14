@@ -24,3 +24,4 @@ shared/fluid2d.js is raw WebGL2; three.js is out of its scope. Plan: a second ca
 - [ ] Later: the fluid look matches each material (Tom, 2026-12-13)
 - [x] One WebGL context: the fluid runs in the three.js context, no second canvas (Tom, 2026-12-13)
 - [x] Escaping air per material: bright cartoon air, green glow air for Glow, water for Water (Tom, 2026-12-13)
+- [x] Lava breathes sooty smoke and orange embers; plain air a little dimmer (Tom, 2026-12-13)
