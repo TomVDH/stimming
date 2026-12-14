@@ -38,12 +38,12 @@ type Fluid = ReturnType<typeof createFoamFluid>;
 type Field = ReturnType<typeof createFoamField>;
 type Spray = ReturnType<typeof createSeaSplash>;
 // The sea's internal version; the log is docs/sea-versions.md.
-export const SEA_VERSION = 23;
+export const SEA_VERSION = 24;
 /** The sea's foam parts, each on (1) or off (0), in the shader's order. */
 export const FOAM_PARTS = ['rollerCaps', 'foldWash', 'oldFoam', 'fieldFoam', 'spume', 'headCaps', 'headFroth', 'headOld', 'laceHoles', 'veil'] as const;
 export type FoamPart = typeof FOAM_PARTS[number];
-/** Drawn patterns, not the simulated sea: off unless a host turns them on. */
-export const FOAM_DRAWN: ReadonlySet<FoamPart> = new Set(['rollerCaps', 'spume', 'laceHoles']);
+/** Off unless a host turns them on: the drawn patterns, and head old foam (the milk). */
+export const FOAM_OFF: ReadonlySet<FoamPart> = new Set(['rollerCaps', 'spume', 'laceHoles', 'headOld']);
 export type SeaState = ReturnType<typeof seaState>;
 export type SeaUniforms = Surface['uniforms'];
 
@@ -92,7 +92,7 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   const empty = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat);
   empty.needsUpdate = true;
 
-  const foamOn: number[] = FOAM_PARTS.map(k => (FOAM_DRAWN.has(k) ? 0 : 1));
+  const foamOn: number[] = FOAM_PARTS.map(k => (FOAM_OFF.has(k) ? 0 : 1));
   let weather = 0.35, foam = 1, foamCrest = 1, foamLull = 1, foamLod = 1, waves = 1, chop = 1, clear = 0, calm = 1, swellRatio = 1, chopRatio = 1, t = 0;
   // The crest lean gain: 0 keeps the waves even, 1 is the sea state's own lean.
   let leanK = 0;

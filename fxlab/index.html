@@ -71,6 +71,11 @@ pre { white-space: pre-wrap; font: 500 11px/1.45 var(--slab); color: var(--muted
 .card .head { display: flex; align-items: center; gap: 10px; font: 700 15px/1.2 var(--sans); cursor: pointer; margin-bottom: 6px; }
 .card .head small { margin-left: auto; color: var(--muted); font: 500 11px/1 var(--slab); }
 .card.off .row { opacity: 0.35; }
+/* A check row: box, then name; two to a line. */
+.row.check { display: inline-grid; grid-template-columns: 15px 1fr; width: calc(50% - 4px); margin: 3px 0; }
+.row.check input { order: -1; }
+.row.check output { display: none; }
+.ver { margin-left: 10px; font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; margin: 0; }
 /* Each card's toys: who loads the module, what each passes, own copies. */
 .toys { margin: 8px 0 0; }
@@ -225,7 +230,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
       <div class="read" id="probeRead"></div>
       <p class="note" id="probeNote"></p>
     </div></div>
-    <div class="r pin" id="benchOcean" hidden><span class="lab" title="Play or pause the sea; it draws on change either way.">Run</span><div class="seg"><button id="oceanPlay" aria-pressed="false" title="Run the sea.">Play</button></div><span class="read" id="oceanVer" title="The sea's internal version: docs/sea-versions.md"></span></div>
+    <div class="r pin" id="benchOcean" hidden><span class="lab" title="Play or pause the sea; it draws on change either way.">Run</span><div class="seg"><button id="oceanPlay" aria-pressed="false" title="Run the sea.">Play</button></div><span class="ver" id="oceanVer" title="The sea's internal version: docs/sea-versions.md"></span></div>
     <div class="r pin" id="benchWater" hidden><span class="lab" title="Play or pause the water; it draws on change either way.">Run</span><div class="seg"><button id="waterPlay" aria-pressed="false" title="Run the water.">Play</button></div></div>
     <div class="r pin" id="benchFinish" hidden><span class="lab" title="Play or pause the grain; it draws on change either way.">Run</span><div>
       <div class="seg"><button id="finishPlay" aria-pressed="false" title="Run the grain.">Play</button></div>
@@ -1501,7 +1506,7 @@ function benchPanel() {
     Object.assign(inp, { type: 'range', min: lo, max: hi, step, value: bval[benchId][k] });
     // A card's checks show as a box: 1 is on, 0 is off.
     const isCheck = !!m.checks?.includes(k);
-    if (isCheck) { inp.type = 'checkbox'; inp.checked = !!bval[benchId][k]; }
+    if (isCheck) { inp.type = 'checkbox'; inp.checked = !!bval[benchId][k]; row.classList.add('check'); }
     inp.dataset.k = k;
     if (m.tips?.[k]) nm.title = inp.title = m.tips[k];
     // A value shows as many places as its step; a card's units show it in its own terms: [scale, suffix, places].
