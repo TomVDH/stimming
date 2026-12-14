@@ -9,6 +9,7 @@ import { MAX_STRANDS, NR, R, STRIDE } from '../sun.ts';
 import { startRenderer, type Backend } from '../../../shared/backend.js';
 import { cells, fbm, vn } from '../../../shared/star/noise.js';
 import { makeBloom } from './bloom.ts';
+import { makeStrands } from './strands.ts';
 
 // The bloom threshold rises with the knee: K, ../render.ts.
 const KNEE_LIFT = 0.12;
@@ -278,6 +279,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     7: [[0.25, 0.05, 0], [0.9, 0.45, 0.1], [1, 0.95, 0.8]],
   };
   let opt = 0;
+  const strands = makeStrands(THREE, TSL, data);
   function setOptic(n: number) {
     opt = n;
     const r = RAMPS[n];
@@ -320,6 +322,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     }
     renderer.setRenderTarget(hdr);
     skyQuad(opt).render(renderer);
+    strands.draw(renderer, v, W, H, opt);
     // The knee eases light into the glow; the threshold rises with it.
     const knee = v.bloomKnee ?? 0.5;
     if (opt === 0) tBloom.value = bloom.render(hdr.texture, W, H, { threshold: 0.9 * (1 + KNEE_LIFT * knee), cap: 6, levels: v.bloomLevels, falloff: v.bloomFall ?? 0.4, knee });

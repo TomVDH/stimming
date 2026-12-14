@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T11:30:03Z
-updated_at: 2026-12-14T06:18:19Z
+updated_at: 2026-12-14T06:33:48Z
 parent: stimming-f492
 blocking:
     - stimming-ob15
