@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T05:17:30Z
-updated_at: 2026-12-14T05:24:56Z
+updated_at: 2026-12-14T05:33:51Z
 parent: stimming-e74b
 ---
 
@@ -15,9 +15,9 @@ Exists today: Violet, Teal, Noir palettes; drag smear, click dent, hold handprin
 
 ## Checklist
 - [x] Fix: slab edges: clean bevel, no hard cut, rounded lip, contact shadow
-- [ ] Fidelity: hand model upgrade (anatomic outline, knuckle and palm relief)
+- [x] ~~Fidelity: hand model upgrade~~ (Tom kept the old hand, 2026-12-13)
 - [x] Fidelity: reshade the flat putty (subsurface, sheen, grain)
-- [ ] Content: 12 thermal colour pairs
+- [x] Content: 12 thermal colour pairs
 - [ ] Content: putty types: classic thermal, glitter, magnetic, glow, clear with flakes
 - [ ] Content: temperature: hairdryer and ice pack (tray is shared: own bean, Tom's yes)
 - [ ] Extras: stretch and snap, poke holes, fold over

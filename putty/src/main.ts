@@ -25,13 +25,23 @@ const PUTTY: { name: string; cold: Lch; hot: Lch; hue: number }[] = [
   { name: 'Violet', cold: [0.4, 0.19, 298], hot: [0.74, 0.19, 356], hue: 300 },
   { name: 'Teal', cold: [0.48, 0.1, 210], hot: [0.9, 0.19, 115], hue: 215 },
   { name: 'Noir', cold: [0.22, 0.012, 280], hot: [0.74, 0.17, 55], hue: 280 },
+  { name: 'Cobalt', cold: [0.42, 0.19, 262], hot: [0.88, 0.08, 230], hue: 262 },
+  { name: 'Crimson', cold: [0.42, 0.17, 18], hot: [0.85, 0.17, 88], hue: 18 },
+  { name: 'Forest', cold: [0.38, 0.1, 150], hot: [0.95, 0.16, 102], hue: 150 },
+  { name: 'Magenta', cold: [0.48, 0.23, 340], hot: [0.86, 0.1, 60], hue: 340 },
+  { name: 'Navy', cold: [0.28, 0.1, 268], hot: [0.89, 0.11, 165], hue: 268 },
+  { name: 'Plum', cold: [0.31, 0.11, 325], hot: [0.72, 0.18, 30], hue: 325 },
+  { name: 'Moss', cold: [0.44, 0.09, 120], hot: [0.85, 0.06, 80], hue: 120 },
+  { name: 'Ink', cold: [0.24, 0.07, 245], hot: [0.84, 0.14, 200], hue: 245 },
+  { name: 'Brick', cold: [0.45, 0.13, 35], hot: [0.95, 0.045, 92], hue: 35 },
 ];
 const PICK_KEY = 'stimming.putty.putty';
 const saved = (() => { try { return localStorage.getItem(PICK_KEY); } catch { return null; } })();
 const first = PUTTY[Number(saved)] ? String(Number(saved)) : '0';
 // Each dot shows the cold dye over the hot base, split on the diagonal.
 const lch = (c: Lch) => `oklch(${c[0]} ${c[1]} ${c[2]})`;
-const OPTS = PUTTY.map((P, i) => ({ value: String(i), label: P.name, key: String(i + 1),
+// Keys 1 to 9 and 0 pick the first ten.
+const OPTS = PUTTY.map((P, i) => ({ value: String(i), label: P.name, key: i < 10 ? String((i + 1) % 10) : undefined,
   dot: `linear-gradient(135deg, ${lch(P.cold)} 50%, ${lch(P.hot)} 50%)` }));
 // Handlers bind once the slab exists.
 const act: { pick: (v: string) => void; clear: () => void } = { pick() {}, clear() {} };
@@ -39,9 +49,9 @@ const ui = initPage({ id: 'putty', bar: {
   choice: { label: 'Putty', value: first, options: OPTS, onPick: v => act.pick(v) },
   actions: [{ verb: 'clear', key: 'C', onPress: () => act.clear() }],
   quality: true,
-  keys: [['drag', 'smear the putty'], ['hold', 'press a handprint'], ['1 2 3', 'change the putty'], ['c', 'clear the putty']],
+  keys: [['drag', 'smear the putty'], ['hold', 'press a handprint'], ['1-0', 'change the putty'], ['c', 'clear the putty']],
   // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['drag', 'Smear the putty'], ['click', 'Press a dent'], ['hold', 'Press a handprint'], ['1 2 3', 'Change the putty'], ['C', 'Clear the putty']],
+  help: [['drag', 'Smear the putty'], ['click', 'Press a dent'], ['hold', 'Press a handprint'], ['1-0', 'Change the putty'], ['C', 'Clear the putty']],
 } });
 
 mark('build');
