@@ -66,9 +66,12 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
     renderer.setAnimationLoop(on ? loop : null);
   };
 
+  let compiling = false;
   const view: View = {
     renderer, scene, camera, post, pxDeg: 30,
     resize() {
+      // A resize disposes the targets that the compile reads.
+      if (compiling) return;
       const r = canvas.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
       renderer.setPixelRatio(D.dpr(w, h));
       renderer.setSize(w, h, false);
@@ -84,7 +87,11 @@ export async function createView(canvas: HTMLCanvasElement): Promise<View> {
     // Shaders compile before the first frame; the loop runs only while the stage shows.
     async start() {
       view.resize();
+      compiling = true;
       await post.compile();
+      compiling = false;
+      // Apply a size change that the compile held back.
+      view.resize();
       whenVisible(canvas, (on: boolean) => {
         shown = on;
         if (on) idle = 0;

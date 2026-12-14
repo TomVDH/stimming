@@ -252,6 +252,8 @@ export function createDesk({ R, S, basis, noise }: Ctx): Threshold {
   drawPage(pageC, {});
   const copyC = document.createElement('canvas');
   copyC.width = CCW; copyC.height = CCH;
+  // WebGPU rejects an upload from a canvas with no context.
+  copyC.getContext('2d');
   const copyT = new CanvasTexture(copyC);
   copyT.colorSpace = SRGBColorSpace;
   let loaded = false;
