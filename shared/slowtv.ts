@@ -97,7 +97,7 @@ export function slowTV(o: SlowTVOptions): SlowTV {
         if (!cfg.notice)
             return;
         const text = `Left alone, this keeps playing for ${Math.round(cfg.sleep)} minutes.`;
-        nudge('slowtv', text, { glyph: 'wait', when: 'event', box: 'hold', once: o.once ?? true }).show();
+        nudge('slowtv', text, { glyph: 'slowtv', when: 'event', box: 'hold', once: o.once ?? true }).show();
     }
     // Sets the state from the clock, then fires each hook once.
     function step() {

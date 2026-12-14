@@ -40,7 +40,7 @@ function slowTV(o) {
     if (!cfg.notice)
       return;
     const text = `Left alone, this keeps playing for ${Math.round(cfg.sleep)} minutes.`;
-    nudge("slowtv", text, { glyph: "wait", when: "event", box: "hold", once: o.once ?? true }).show();
+    nudge("slowtv", text, { glyph: "slowtv", when: "event", box: "hold", once: o.once ?? true }).show();
   }
   function step() {
     const next = target(idle()), was = state;
