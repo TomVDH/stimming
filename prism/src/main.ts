@@ -90,12 +90,17 @@ const SALTS = [
   { id: 'ba', label: 'Barium', sym: 'Ba', col: [0.86, 0.13, 125],
     lines: [[553.5, 1], [455.4, 0.2], [493.4, 0.2], [487, 0.3, 5], [513, 0.5, 6], [524, 0.55, 6], [534, 0.45, 6]] },
 ] as Salt[];
+// Tray icons for the light: a beam, a laser line, or a flame symbol.
+const SV = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">';
+const beamIcon = (c: string) => `${SV}<rect x="1.5" y="6" width="4.5" height="4" rx="1"/><path d="M6 8h8.5" stroke="${c}" stroke-width="2"/></svg>`;
+const whiteIcon = `${SV}<path d="M1 8.5l5-1"/><path d="M8.5 3.5l3.5 7h-7z"/><path d="M10.5 8.5l4.5 1M10.5 8.8l4.5 2.4M10.5 9l4.5 3.6" stroke-width="0.9"/></svg>`;
+const flameIcon = (sym: string, c: string) => `${SV}<circle cx="8" cy="8" r="6.2" stroke="${c}"/><text x="8" y="10.6" text-anchor="middle" font-size="7" font-weight="700" fill="${c}" stroke="none">${sym}</text></svg>`;
 const LIGHTS = [
-  { value: '-1', label: 'White light', dot: 'oklch(0.97 0.01 90)' },
-  { value: '20', label: 'Red laser', dot: 'oklch(0.64 0.24 28)' },
-  { value: '10', label: 'Green laser', dot: 'oklch(0.82 0.24 142)' },
-  { value: '1', label: 'Violet laser', dot: 'oklch(0.58 0.24 300)' },
-  ...SALTS.map(e => ({ value: e.id, label: `${e.label} lamp`, dot: okCss(e.col) })),
+  { value: '-1', label: 'White light', dot: 'oklch(0.97 0.01 90)', group: 'White', preview: whiteIcon },
+  { value: '20', label: 'Red laser', dot: 'oklch(0.64 0.24 28)', group: 'Lasers', preview: beamIcon('oklch(0.64 0.24 28)') },
+  { value: '10', label: 'Green laser', dot: 'oklch(0.82 0.24 142)', group: 'Lasers', preview: beamIcon('oklch(0.82 0.24 142)') },
+  { value: '1', label: 'Violet laser', dot: 'oklch(0.58 0.24 300)', group: 'Lasers', preview: beamIcon('oklch(0.58 0.24 300)') },
+  ...SALTS.map(e => ({ value: e.id, label: `${e.label} lamp`, dot: okCss(e.col), group: 'Flame lamps', preview: flameIcon(e.sym, okCss(e.col)) })),
 ];
 // Each view shows the same table another way.
 const LOOKS = [
@@ -133,6 +138,16 @@ const GLASSES = [
   { value: 'water', label: 'Water', about: 'Water at 20 °C. n 1.33, Abbe 56: the rainbow.', t: [[0.5684027565, 0.005101829712], [0.1726177391, 0.01821153936], [0.02086189578, 0.02620722293], [0.1130748688, 10.69792721]] },
   { value: 'diamond', label: 'Diamond', about: 'n 2.42, Abbe 55: bends hard, fires bright.', t: [[0.3306, 0.030625], [4.3356, 0.011236]] },
 ];
+// A tray icon: the glass shape and a fan as wide as its dispersion.
+const fan = (x: number, y: number, w: number) => [-1, 0, 1].map(i => `<path d="M${x} ${y}l5.5 ${(i * w).toFixed(1)}"/>`).join('');
+const GLASS_ICON: Record<string, string> = {
+  crown: `<path d="M6 3l4.2 8.5H1.8z"/>${fan(9, 8.4, 0.8)}`,
+  flint: `<path d="M6 3l4.2 8.5H1.8z"/>${fan(9, 8.4, 1.6)}`,
+  dense: `<path d="M6 3l4.2 8.5H1.8z"/>${fan(9, 8.4, 2.6)}`,
+  water: `<path d="M6 2.5c2.6 3.4 3.6 5.2 3.6 6.8a3.6 3.6 0 0 1-7.2 0c0-1.6 1-3.4 3.6-6.8z"/>${fan(9.6, 9, 1)}`,
+  diamond: `<path d="M3 5.5l1.8-2.5h5.4L12 5.5 7.5 13z"/><path d="M3 5.5h9M5.6 5.5l1.9 7.5 1.9-7.5"/>`,
+};
+const glassIcon = (v: string) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round">${GLASS_ICON[v]}</svg>`;
 const sellmeier = (t: number[][], l: number) => Math.sqrt(1 + t.reduce((a, [B, C]) => a + (B * l * l) / (l * l - C), 0));
 // A click already toggles a ribbon tray; only a key press should.
 let byKey = false;
@@ -155,17 +170,19 @@ function syncGlass() {
   if (act) act.label = glassLabel();
 }
 const ui = initPage({ id: 'prism', bar: {
-  choice: { label: 'Light', display: 'stepper', value: '-1', options: LIGHTS, onPick: v => setLight(v) },
+  choice: { label: 'Light', display: 'stepper', ribbon: true, value: '-1', options: LIGHTS, onPick: v => setLight(v) },
   actions: [
-    // The bar's button opens the pieces in a tray; the A key opens the palette below.
-    { verb: 'add', noun: 'Piece', key: 'A', onPress: () => palette.toggle(),
-      tray: { title: 'Pieces', hint: 'Click or drag', touchHint: 'Tap or drag', options: KINDS, onPick: v => { addPiece(v as Kind); panel.focus({ preventScroll: true }); } } },
+    // A tile drops the piece into the light; a drag up places it.
+    { verb: 'add', noun: 'Piece', key: 'A', onPress: () => { if (byKey) palette.toggle(); }, tray: {
+      ribbon: true, title: 'Pieces', closeKey: 'A', get: () => '',
+      options: KINDS.map(k => ({ value: k.value, label: k.label, preview: SV + k.icon.slice(k.icon.indexOf('>') + 1).replace(/class="solid"/g, 'fill="currentColor" stroke="none"') })),
+      onPick: v => { addPiece(v as Kind); panel.focus({ preventScroll: true }); } } },
     // The View tray picks how the table draws (Tom, 2026-12-13).
     { verb: 'view', label: lookLabel(), key: 'W', onPress: () => { if (byKey) lookTray()?.toggle(); }, tray: {
       ribbon: true, title: 'View', options: LOOKS, closeKey: 'W', get: () => look, onPick: v => { setLook(v); panel.focus({ preventScroll: true }); } } },
     // The Glass tray sets the picked piece, or every glass piece.
     { verb: 'glass', label: `Glass: ${GLASSES[0].label}`, key: 'G', onPress: () => { if (byKey) glassTray()?.toggle(); }, tray: {
-      ribbon: true, title: 'Glass', options: GLASSES.map(({ value, label, about }) => ({ value, label, about })), closeKey: 'G',
+      ribbon: true, title: 'Glass', options: GLASSES.map(({ value, label, about }) => ({ value, label, about, preview: glassIcon(value) })), closeKey: 'G',
       get: () => GLASSES[glassOf()].value, onPick: v => { setGlass(v); panel.focus({ preventScroll: true }); } } },
     { verb: 'clear', key: 'C', onPress: () => clearAll() },
   ],
@@ -179,47 +196,11 @@ const ui = initPage({ id: 'prism', bar: {
     ['A', 'Add a piece'], ['G', 'Change the glass'], ['W', 'Change the view'], ['C', 'Clear the table']],
 } });
 const panel = document.getElementById('stage')!, canvas = panel.querySelector('canvas')!;
-/* ---------- the piece palette ---------- */
-// Tap a tile to drop the piece into the light; drag it to place it.
-const palette = (() => {
-  const el = document.createElement('div');
-  el.className = 'palette';
-  el.hidden = true;
-  el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', 'Pieces');
-  el.innerHTML = `<div class="palette-hd"><span>Pieces</span><em aria-hidden="true">${matchMedia('(pointer: coarse)').matches ? 'Tap or drag' : 'Click or drag'}</em></div><div class="grid"></div>`;
-  const grid = el.querySelector('.grid')!;
-  for (const k of KINDS) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'tile';
-    b.dataset.kind = k.value;
-    b.innerHTML = `${k.icon}<span>${k.label}</span>`;
-    b.addEventListener('click', () => { close(); addPiece(k.value); panel.focus({ preventScroll: true }); });
-    grid.append(b);
-  }
-  panel.parentElement!.append(el);
-  // The palette hangs off the bar's + Piece button.
-  const btn = () => [...document.querySelectorAll<HTMLElement>('.sg-bar .sg-act')].find(b => /\+\s*Piece/i.test(b.textContent) && b.getClientRects().length);
-  // The palette opens above its button and stays inside the stage.
-  function place() {
-    const b = btn(), fr = panel.parentElement!.getBoundingClientRect();
-    if (!b) return;
-    const r0 = b.getBoundingClientRect();
-    el.classList.toggle('wide', r0.top - fr.top < 330);
-    const r = r0, w = el.offsetWidth, h = el.offsetHeight;
-    const x = clamp(r.left - fr.left, 12, Math.max(12, fr.width - w - 12)), y = Math.max(12, r.top - fr.top - h - 8);
-    el.style.transform = `translate(${x}px, ${y}px)`;
-  }
-  function open() { el.hidden = false; place(); btn()?.setAttribute('aria-expanded', 'true'); el.querySelector<HTMLElement>('.tile')?.focus({ preventScroll: true }); }
-  // Bar v3's sheet, when Bar v3 draws the bar.
-  const tray = () => ui.action('add')?.tray;
-  function close() { tray()?.open(false); if (el.hidden) return; el.hidden = true; btn()?.setAttribute('aria-expanded', 'false'); }
-  document.addEventListener('pointerdown', e => { if (!el.hidden && !el.contains(e.target as Node | null) && !btn()?.contains(e.target as Node | null)) close(); }, true);
-  document.addEventListener('keydown', e => { if (!el.hidden && e.key === 'Escape') { e.preventDefault(); close(); panel.focus({ preventScroll: true }); } }, true);
-  addEventListener('resize', () => { if (!el.hidden) place(); });
-  return { open, close, toggle: () => { const t = tray(); if (t) t.open(); else if (el.hidden) open(); else close(); }, get isOpen() { return tray()?.isOpen ?? !el.hidden; } };
-})();
+// The Pieces tray is the bar's ribbon; the palette only reaches it.
+const palette = {
+  toggle: () => (ui.action('add')?.tray as LookTray | null | undefined)?.toggle(),
+  close: () => ui.action('add')?.tray?.open?.(false),
+};
 // A laser is one wavelength bin, so it never splits.
 let lightBin = -1, wire = look === 'rays';
 const dropB = panel.querySelector<HTMLButtonElement>('.drop')!;
@@ -1521,80 +1502,62 @@ function rrect(q: Path2D, x: number, y: number, w: number, h: number, [a, b, c, 
   q.closePath();
 }
 // The lamp is a shaded housing with fins and a bright bezel.
-// The lamp's parts in its own frame; the beam leaves at +hw.
-function lampParts(hw: number, hh: number) {
-  const body = new Path2D(), tube = new Path2D(), plate = new Path2D(), base = new Path2D(), knob = new Path2D(), vents = new Path2D(), cable = new Path2D();
-  rrect(base, -hw * 0.7, -hh * 1.12, hw * 1.4, hh * 2.24, [hh * 0.2, hh * 0.2, hh * 0.2, hh * 0.2]);
-  rrect(body, -hw, -hh * 0.92, hw * 1.42, hh * 1.84, [hh * 0.9, hh * 0.12, hh * 0.12, hh * 0.9]);
-  rrect(tube, hw * 0.42, -hh * 0.62, hw * 0.4, hh * 1.24, [hh * 0.08, 0, 0, hh * 0.08]);
-  rrect(plate, hw * 0.82, -hh, hw * 0.14, hh * 2, [hh * 0.06, hh * 0.06, hh * 0.06, hh * 0.06]);
-  for (let i = 0; i < 5; i++) rrect(vents, -hw * (0.72 - i * 0.2), -hh * 0.55, hw * 0.06, hh * 1.1, [hw * 0.03, hw * 0.03, hw * 0.03, hw * 0.03]);
-  knob.arc(-hw * 0.05, hh * 1.02, hh * 0.34, 0, TAU);
-  cable.moveTo(-hw * 0.98, 0);
-  cable.bezierCurveTo(-hw * 1.4, 0, -hw * 1.3, hh * 1.4, -hw * 1.9, hh * 1.5);
-  return { body, tube, plate, base, knob, vents, cable };
-}
 function drawSource(p: Piece) {
   const c = over, g = p.g, hw = g.hw, hh = g.hh, co = Math.cos(p.rot), si = Math.sin(p.rot);
   c.globalCompositeOperation = 'source-over';
   c.globalAlpha = 1;
   c.setTransform(pr * co, pr * si, -pr * si, pr * co, pr * p.x, pr * p.y);
-  // A slit lamp on a bench carrier, seen from above, beam along +x.
-  const L = lampParts(hw, hh);
+  const rr = hh * 0.42, path = new Path2D();
+  rrect(path, -hw, -hh, hw * 2, hh * 2, [rr, rr, rr, rr]);
   if (wire) {
+    // The wire lamp is its outline, fins, bezel and lens.
     c.lineWidth = 1.25 / pr;
     c.strokeStyle = WIRE;
-    for (const q of [L.cable, L.base, L.body, L.tube, L.plate, L.knob]) c.stroke(q);
-    c.stroke(L.vents);
-  } else {
-    // The cable trails out of the back, under the carrier.
-    c.lineWidth = hh * 0.22;
-    c.lineCap = 'round';
-    c.strokeStyle = css(0.17, 0.01, 260);
-    c.stroke(L.cable);
-    c.fillStyle = css(0.24, 0.012, 255);
-    c.fill(L.base);
-    // Matte black housing: a broad soft sheen, no hard highlight.
-    const hb = c.createLinearGradient(0, -hh, 0, hh);
-    hb.addColorStop(0, css(0.2, 0.008, 260));
-    hb.addColorStop(0.3, css(0.3, 0.01, 258));
-    hb.addColorStop(0.55, css(0.2, 0.008, 262));
-    hb.addColorStop(1, css(0.12, 0.006, 265));
-    c.fillStyle = hb;
-    c.fill(L.body);
-    c.fillStyle = css(0.07, 0.005, 265);
-    c.fill(L.vents);
-    const tb = c.createLinearGradient(0, -hh * 0.7, 0, hh * 0.7);
-    tb.addColorStop(0, css(0.34, 0.01, 255));
-    tb.addColorStop(0.4, css(0.24, 0.01, 258));
-    tb.addColorStop(1, css(0.13, 0.006, 265));
-    c.fillStyle = tb;
-    c.fill(L.tube);
-    c.fillStyle = css(0.3, 0.012, 250);
-    c.fill(L.plate);
-    // The slit is the one bright line on the lamp.
-    c.fillStyle = css(0.98, 0.02, 95);
-    c.fillRect(hw * 0.86, -hh * 0.09, hw * 0.05, hh * 0.18);
-    // A brass focus knob with a knurled rim.
-    const kr = hh * 0.34, kx = -hw * 0.05, ky = hh * 1.02;
-    const kb = c.createRadialGradient(kx - kr * 0.35, ky - kr * 0.35, kr * 0.1, kx, ky, kr);
-    kb.addColorStop(0, css(0.9, 0.1, 88));
-    kb.addColorStop(0.55, css(0.72, 0.12, 78));
-    kb.addColorStop(1, css(0.46, 0.09, 70));
-    c.fillStyle = kb;
-    c.fill(L.knob);
-    c.strokeStyle = css(0.38, 0.07, 70, 0.8);
-    c.lineWidth = Math.max(0.6, kr * 0.08);
+    c.stroke(path);
     c.beginPath();
-    for (let i = 0; i < 16; i++) {
-      const t = (i / 16) * TAU;
-      c.moveTo(kx + Math.cos(t) * kr * 0.82, ky + Math.sin(t) * kr * 0.82);
-      c.lineTo(kx + Math.cos(t) * kr, ky + Math.sin(t) * kr);
-    }
+    for (let i = 0; i < 4; i++) { const x = -hw * (0.78 - i * 0.14); c.moveTo(x, -hh * 0.62); c.lineTo(x, hh * 0.62); }
+    c.moveTo(hw * 0.5, -hh);
+    c.lineTo(hw * 0.5, hh);
     c.stroke();
-    c.strokeStyle = css(0.6, 0.015, 250, 0.22);
-    c.lineWidth = 1;
-    c.stroke(L.body);
+    c.beginPath();
+    c.ellipse(hw * 0.97, 0, hh * 0.16, hh * 0.5, 0, 0, TAU);
+    c.stroke();
+  } else {
+  const gr = c.createLinearGradient(0, -hh, 0, hh);
+  gr.addColorStop(0, css(0.4, 0.02, 255));
+  gr.addColorStop(0.18, css(0.29, 0.018, 260));
+  gr.addColorStop(0.7, css(0.19, 0.015, 264));
+  gr.addColorStop(1, css(0.13, 0.012, 266));
+  c.fillStyle = gr;
+  c.fill(path);
+  // Each fin is a dark groove with a lit edge.
+  c.lineWidth = 1;
+  c.strokeStyle = css(0.1, 0.012, 266, 0.9);
+  c.beginPath();
+  for (let i = 0; i < 4; i++) { const x = -hw * (0.78 - i * 0.14); c.moveTo(x, -hh * 0.62); c.lineTo(x, hh * 0.62); }
+  c.stroke();
+  c.strokeStyle = css(0.5, 0.02, 250, 0.35);
+  c.beginPath();
+  for (let i = 0; i < 4; i++) { const x = -hw * (0.78 - i * 0.14) + 1; c.moveTo(x, -hh * 0.62); c.lineTo(x, hh * 0.62); }
+  c.stroke();
+  const bz = c.createLinearGradient(0, -hh, 0, hh);
+  bz.addColorStop(0, css(0.62, 0.02, 245));
+  bz.addColorStop(0.5, css(0.36, 0.02, 255));
+  bz.addColorStop(1, css(0.22, 0.02, 262));
+  c.fillStyle = bz;
+  const bez = new Path2D();
+  rrect(bez, hw * 0.5, -hh, hw * 0.5, hh * 2, [0, rr, rr, 0]);
+  c.fill(bez);
+  c.strokeStyle = css(0.82, 0.03, 235, 0.3);
+  c.stroke(path);
+  c.fillStyle = css(0.12, 0.01, 265);
+  c.beginPath();
+  c.ellipse(hw * 0.97, 0, hh * 0.16, hh * 0.5, 0, 0, TAU);
+  c.fill();
+  c.fillStyle = css(0.98, 0.02, 95);
+  c.beginPath();
+  c.ellipse(hw * 0.98, 0, hh * 0.09, hh * 0.32, 0, 0, TAU);
+  c.fill();
   }
   // The aperture glows where the beam leaves.
   c.globalCompositeOperation = 'lighter';
@@ -2218,14 +2181,17 @@ function carryEndAt(e: PointerEvent, drop: boolean) {
   panel.focus({ preventScroll: true });
 }
 document.addEventListener('pointerdown', e => {
-  const b = (e.target as Element).closest?.('.palette [data-kind], .sg-tray [data-value]') as HTMLElement | null;
-  if (!b || (e.pointerType === 'mouse' && e.button !== 0)) return;
-  carry = { kind: (b.dataset.kind || b.dataset.value) as Kind, id: e.pointerId, x0: e.clientX, y0: e.clientY, p: null } as Carry;
+  const b = (e.target as Element).closest?.('.sgt-tile[data-value]') as HTMLElement | null;
+  // Only a piece tile carries; light, view and glass tiles do not.
+  if (!b || !KINDS.some(k => k.value === b.dataset.value) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  carry = { kind: b.dataset.value as Kind, id: e.pointerId, x0: e.clientX, y0: e.clientY, p: null } as Carry;
 });
 addEventListener('pointermove', e => {
   if (!carry || e.pointerId !== carry.id) return;
   if (!carry.p) {
     if (Math.hypot(e.clientX - carry.x0, e.clientY - carry.y0) < 10) return;
+    // A sideways drag scrolls the ribbon; it never carries.
+    if (Math.abs(e.clientX - carry.x0) > Math.abs(e.clientY - carry.y0)) { carry = null; return; }
     carryStart(e);
     if (!carry) return;
   }
@@ -2239,7 +2205,7 @@ addEventListener('pointerup', e => { if (carry && e.pointerId === carry.id) { if
 addEventListener('pointercancel', e => { if (carry && e.pointerId === carry.id) carryEndAt(e, false); });
 // The release after a carry is not a tap on the tray.
 document.addEventListener('click', e => {
-  if (performance.now() - carryEnd < 400 && (e.target as Element).closest?.('.palette, .sg-tray')) { e.stopPropagation(); e.preventDefault(); }
+  if (performance.now() - carryEnd < 400 && (e.target as Element).closest?.('.sgt-ribbon, .sg-tray')) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 function kill(p: Piece) {
   if (p.dying || p.kind === 'source') return;
