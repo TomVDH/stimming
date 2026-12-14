@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-14T01:39:54Z
+updated_at: 2026-12-14T10:03:41Z
 parent: stimming-e74b
 ---
 
@@ -32,7 +32,7 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 - [x] Your show (Tom, 2026-12-13): shift-click or long-press a tray shell to add it to a running order of up to 12; a strip above the bar shows it (click a shell to remove, × clears; saved); Showtime plays the order 1.2 s apart, then the gold crown; the strip hides during a show (checked in headless Edge)
 - [x] City firework: tower glass mirrors each burst as a soft coloured smear; offices go dark floor by floor and homes window by window as the show grows, and relight over about 10 s (checked in headless Edge). Shipped (Tom, 2026-12-13): a Place setting (The bay, The city), saved; a switch is live in the page: a 450 ms dip to black, the other place builds on its first visit and is kept, no reload (Tom: no page reload). The island stays behind ?scene=island.
 - [ ] Five environments: waterside city, mountain village, rolling hills, frozen lake at New Year, bay (spec first, own session)
-- [ ] Animated tray previews for all shells (needs shared tray support: own bean)
+- [ ] Animated tray previews for all shells: moved to stimming-dvoy (later, Tom 2026-12-14)
 
 ## Edu and easter eggs
 - [ ] Easter eggs (spec first)
