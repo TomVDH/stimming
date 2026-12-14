@@ -154,8 +154,11 @@ vec2 rogueSpill(vec2 p) {
   float trail = exp(min(xi, 0.0) / 200.0) * (1.0 - smoothstep(-60.0, 0.0, xi));
   return vec2(cap, trail * 0.8) * wide;
 }
+// Rollers join as a union, not a sum: four code-red trails summed flood the sea white.
 vec2 spillAll(vec2 p, float r) {
-  return ${ROLLERS.map(w => `spill(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r)`).join(' + ')};
+  vec2 clear = vec2(1.0);
+  ${ROLLERS.map(w => `clear *= 1.0 - min(spill(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r), 1.0);`).join('\n  ')}
+  return 1.0 - clear;
 }`;
 
 /** The foam field the surface reads, as the side of each nested square in metres, finest first. */
