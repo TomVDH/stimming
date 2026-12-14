@@ -208,13 +208,23 @@ vec3 encode(vec3 c) {
   c = clamp(c, 0.0, 1.0);
   return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
 }
+// The outline in CSS pixels: thick putty bulges out, pressed putty sinks in.
+// A slow wobble makes the outline hand-rolled, not machine-cut.
+float grow(vec2 px) {
+  vec2 uv = clamp((px - uSlab.xy) / (uSlab.zw - uSlab.xy), 0.0, 1.0);
+  vec2 q = px / uDpr;
+  float m = clamp(texture(uState, uv).g, 0.2, 2.6);
+  return (m - 1.0) * 5.0 + (vnoise(q * 0.045) - 0.5) * 2.2 + (vnoise(q * 0.13 + 7.0) - 0.5) * 0.8;
+}
 void main() {
   vec2 px = gl_FragCoord.xy;
   vec2 c = (uSlab.xy + uSlab.zw) * 0.5, h = (uSlab.zw - uSlab.xy) * 0.5;
-  float sd = rbox(px, c, h, uRad);
+  float sd = rbox(px, c, h, uRad) - grow(px) * uDpr;
   // The slab casts a hard offset block, not a soft shadow.
-  float sh = rbox(px - uShadow, c, h, uRad);
+  float sh = rbox(px - uShadow, c, h, uRad) - grow(px - uShadow) * uDpr;
   vec3 col = mix(uTable, uShade, clamp(0.5 - sh, 0.0, 1.0));
+  // A soft contact line grounds the slab on the table.
+  col *= 1.0 - 0.4 * exp(-max(sd, 0.0) / (4.0 * uDpr));
 
   if (sd < 1.0) {
     vec2 uv = clamp((px - uSlab.xy) / (uSlab.zw - uSlab.xy), 0.0, 1.0);
@@ -244,22 +254,32 @@ void main() {
     vec3 alb = uHot * pow(dye, vec3(1.0 - clear));
     // Only putty pressed near the table goes darker; ridges hold more pigment.
     alb = mix(alb * 0.78, alb, smoothstep(0.2, 0.55, m)) * (1.0 + 0.06 * clamp(m - 1.0, -0.5, 1.2));
+    // Hand-mixed pigment is faintly mottled, never one flat fill.
+    alb *= 1.0 + (vnoise(pc0 * 0.02) - 0.5) * 0.07 + (vnoise(pc0 * 0.08 + 3.0) - 0.5) * 0.035;
 
-    // The surface normal comes from the thickness slope.
-    vec3 n = normalize(vec3(-gm * uHeight / uTexCss, 1.0));
-    // Fine grain keeps the surface matte.
-    n.xy += (vec2(vnoise(px / uDpr * 0.9), vnoise(px / uDpr * 0.9 + 17.0)) - 0.5) * 0.05;
-    // A hard-cut bevel runs round the slab edge.
-    vec2 qd = px - c, qq = abs(qd) - (h - uRad);
-    vec2 outw = (qq.x > 0.0 && qq.y > 0.0) ? normalize(qq) * sign(qd) : (qq.x > qq.y ? vec2(sign(qd.x), 0.0) : vec2(0.0, sign(qd.y)));
-    float bev = clamp(sd + uBevel + 0.5, 0.0, 1.0);
-    n = normalize(mix(n, vec3(outw * 0.9, 1.0), bev));
+    // The surface slope comes from the thickness gradient.
+    vec2 slope = -gm * uHeight / uTexCss;
+    // Two octaves of fine grain keep the surface matte.
+    slope += (vec2(vnoise(pc0 * 0.9), vnoise(pc0 * 0.9 + 17.0)) - 0.5) * 0.05
+           + (vec2(vnoise(pc0 * 2.3 + 5.0), vnoise(pc0 * 2.3 + 41.0)) - 0.5) * 0.025;
+    // The edge rolls over in a quarter-round lip, lower where the putty is thin.
+    // The lip is never wider than the corner, so the corners have no seam.
+    vec2 ge = vec2(rbox(px + vec2(1.0, 0.0), c, h, uRad) - rbox(px - vec2(1.0, 0.0), c, h, uRad),
+                   rbox(px + vec2(0.0, 1.0), c, h, uRad) - rbox(px - vec2(0.0, 1.0), c, h, uRad));
+    vec2 outw = normalize(ge + 1e-6);
+    float lipW = uBevel * mix(0.5, 1.0, smoothstep(0.3, 1.2, m));
+    float lip = 1.0 - clamp(-sd / lipW, 0.0, 1.0);
+    float rise = sqrt(max(1.0 - lip * lip, 0.0));
+    slope += outw * min(lip / max(rise, 0.15), 6.0);
+    vec3 n = normalize(vec3(slope, 1.0));
 
     // Cavities darken and crests lift, from a wider ring of samples.
     float k = 3.0;
     float ring = (texture(uState, uv + vec2(tx.x * k, 0.0)).g + texture(uState, uv - vec2(tx.x * k, 0.0)).g
                 + texture(uState, uv + vec2(0.0, tx.y * k)).g + texture(uState, uv - vec2(0.0, tx.y * k)).g) * 0.25;
     float ao = clamp(1.0 - (ring - m) * 1.6, 0.62, 1.12);
+    // The foot of the lip sits in the table's shadow.
+    ao *= mix(0.66, 1.0, smoothstep(0.55, 1.0, rise));
 
     vec3 L = normalize(vec3(-0.45, 0.55, 0.72)), V = vec3(0.0, 0.0, 1.0), H = normalize(L + V);
     float ndl = dot(n, L);
@@ -267,10 +287,15 @@ void main() {
     // Light scatters inside the putty: shade turns deep and saturated, not grey.
     vec3 deep = alb * alb * 1.6;
     vec3 diff = alb * (0.22 + 0.86 * wrap) + deep * (1.0 - wrap) * 0.3;
+    // A weak cool fill from low right keeps the shadow side round.
+    diff += alb * max(dot(n, normalize(vec3(0.6, -0.45, 0.5))), 0.0) * 0.1;
+    // A broad key falls off across the slab, away from the light.
+    diff *= mix(0.93, 1.04, clamp(dot(uv - 0.5, vec2(-0.5, 0.5)) + 0.5, 0.0, 1.0));
     float nh = max(dot(n, H), 0.0);
-    float spec = pow(nh, 16.0) * 0.06 + pow(nh, 64.0) * 0.18;
-    float fres = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0) * 0.12;
-    vec3 pc = diff * ao + spec + fres * alb;
+    // Putty is satin: a soft broad sheen and a weak tight one.
+    float spec = pow(nh, 20.0) * 0.07 + pow(nh, 90.0) * 0.08;
+    float fres = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0) * 0.14;
+    vec3 pc = diff * ao + spec + fres * mix(alb, vec3(0.9), 0.3);
     pc += (hash(floor(px / uDpr)) - 0.5) * 0.012;
     col = mix(col, pc, clamp(0.5 - sd, 0.0, 1.0));
   }
@@ -438,8 +463,8 @@ function render() {
   const u = view.u, sx = dev.W / css.w, sy = dev.H / css.h;
   gl.uniform2f(u.uTexel, 1 / GW, 1 / GH);
   gl.uniform4f(u.uSlab, slab.x * sx, (css.h - slab.y - slab.h) * sy, (slab.x + slab.w) * sx, (css.h - slab.y) * sy);
-  gl.uniform1f(u.uRad, 16 * sx);
-  gl.uniform1f(u.uBevel, 6 * sx);
+  gl.uniform1f(u.uRad, 22 * sx);
+  gl.uniform1f(u.uBevel, 16 * sx);
   gl.uniform2f(u.uShadow, 7 * sx, -9 * sy);
   gl.uniform1f(u.uDpr, sx);
   gl.uniform1f(u.uT0, T0);

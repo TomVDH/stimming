@@ -27,7 +27,7 @@ A drag leaves a warm groove. Holding still presses a handprint; three palette ke
 
 ## Direction
 
-One matte slab sits on a dark table with a hard offset shadow. Cut bevels, fine grain, subsurface colour and thumb-sized dents sell the material without a scene or props.
+One matte slab sits on a dark table with a hard offset shadow. A rounded, hand-rolled lip, fine grain, a satin sheen, subsurface colour and thumb-sized dents sell the material without a scene or props.
 The warm trail leads the eye. Ambient motion stops once the slab is cold.
 
 ## Controls
@@ -97,7 +97,7 @@ The two state targets store heat in R, thickness in G and velocity in BA. One un
 | Fresh slab | One state target | `INIT` | Seeds cold, faintly uneven thickness |
 | Resize copy | The first new state target | `COPY` | Stretches the previous slab onto a new grid |
 | Simulation | Alternating state targets | `SIM` | Up to eight substeps advect, cool, slump, smear and press the slab |
-| View | Screen | `VIEW` | Shades the table, bevel, thermochromic pigment, grain, normal and shadow |
+| View | Screen | `VIEW` | Shades the table, contact and offset shadows, the hand-rolled outline, the quarter-round lip, mottled thermochromic pigment, grain and satin sheen |
 
 ### Uniforms
 
@@ -120,7 +120,7 @@ The two state targets store heat in R, thickness in G and velocity in BA. One un
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
 | `uState`, `uTexel` | `sampler2D`, `vec2` | Current simulation and its texel size | Current flip target |
-| `uSlab`, `uRad`, `uBevel` | `vec4`, `float`, `float` | Device-pixel slab bounds, corner and cut | From `fit()` |
+| `uSlab`, `uRad`, `uBevel` | `vec4`, `float`, `float` | Device-pixel slab bounds, corner radius and lip width | From `fit()`; 22 and 16 CSS px |
 | `uShadow` | `vec2` | Hard shadow offset | `(7, -9)` scaled by DPR |
 | `uT0` | `float` | Heat threshold | 0.45 |
 | `uTexCss`, `uHeight` | `float`, `float` | Texel size in CSS pixels and relief scale | Grid dependent; 22 |
