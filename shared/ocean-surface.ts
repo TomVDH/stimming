@@ -116,6 +116,7 @@ export function seaVertexShader(host?: SeaHost): string {
   return /* glsl */`
 varying vec3 vW;
 varying vec2 vP;
+varying float vLift;
 ${DISP}
 ${HERO}
 ${host?.shore ?? ''}
@@ -127,6 +128,7 @@ void main() {
   vP = w.xz;
   // The mesh height sets the water level.
   vW = vec3(w.x + s.x, w.y + s.y, w.z + s.z);
+  vLift = s.y;
   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
 }`;
 }
@@ -208,6 +210,9 @@ export function seaFragmentShader(skyFn: string, fluidL: number, field?: FoamFie
   return /* glsl */`
 precision highp float;
 uniform float uFocal, uHs, uFoam, uBreak, uFogFar;
+// Foam gains: on the crests, and in the lulls and troughs between them.
+uniform float uFoamCrest, uFoamLull;
+varying float vLift;
 uniform sampler2D uFluid;
 ${fg.decl}
 uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
@@ -272,14 +277,17 @@ ${opts.fine
   float hRel = c.y / max(uHs * 0.3, 0.1);
   float upper = smoothstep(0.0, 0.6, hRel);
   float caps = clamp((0.72 - J) * 2.0, 0.0, 1.0) * mix(0.3, 1.0, upper) + texture2D(uFoamMap, vP / uSizes.x).r * 0.45;
+  // Crest or lull: a breaking roller's cap, or the top of a tall roller.
+  float onCrest = clamp(max(smoothstep(0.3, 0.75, vLift / max(uHero, 0.5)), sp.x * 1.5), 0.0, 1.0);
+  float foamK = mix(uFoamLull, uFoamCrest, onCrest);
   // Near the rig the foam fluid carries the roller foam; far off a plain trail stands in.
   // fluidL <= 1 disables the fluid (FX lab): keep the procedural trail everywhere.
   vec2 fu = vP / ${Math.max(2, fluidL).toFixed(1)} + 0.5;
   float inFluid = ${fluidL > 1 ? `smoothstep(0.0, ${edge}, 0.5 - max(abs(fu.x - 0.5), abs(fu.y - 0.5)))` : "0.0"};
   vec2 dye = texture2D(uFluid, fu).rg * inFluid;
   // With a foam field the roller foam is the simulated dye where the field reaches, and the analytic trail beyond.
-${fg.read}  float rollers = mix(uBreak * (sp.x * 0.9 + sp.y * 0.75), fdye * 0.9, fcov) * (1.0 - inFluid);
-  float amount = clamp(rollers + caps * uFoam, 0.0, 1.05);
+${fg.read}  float rollers = mix(uBreak * (sp.x * 0.9 * uFoamCrest + sp.y * 0.75 * foamK), fdye * 0.9 * foamK, fcov) * (1.0 - inFluid);
+  float amount = clamp(rollers + caps * uFoam * foamK, 0.0, 1.05);
 ${host?.shore ? '  amount *= shoreK(vP);\n' : ''}  vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
   // Code red: the wind tears the foam into long spume streaks over the whole sea.
   if (uRed > 0.0) {
@@ -287,7 +295,7 @@ ${host?.shore ? '  amount *= shoreK(vP);\n' : ''}  vec2 wq = mat2(0.9394, -0.342
     vec2 sq = wq + vec2(0.0, 14.0 * (fbm(wq * 0.012) - 0.5));
     float spume = smoothstep(0.55, 0.85, fbm(sq * vec2(0.01, 0.09) + vec2(uTime * 0.02, 0.0)));
     spume *= smoothstep(0.35, 0.65, fbm(wq * vec2(0.004, 0.015) + 7.0));
-    amount = max(amount, uRed * spume * mix(0.9, 1.2, upper));
+    amount = max(amount, uRed * spume * mix(0.9, 1.2, upper) * foamK);
   }
 
   // The rogue wave breaks white; near the rig the foam fluid carries its trail.
@@ -324,7 +332,7 @@ ${opts.fine
   float froth = crestTop * smoothstep(0.05, 0.64, laceV + 0.22 * detail) * (0.35 + 0.65 * fres);
   float remnant = texture2D(uFoamMap, vP / uSizes.x).r * 0.5;
   float heads = clamp((remnant + cap * 0.43 - 0.068) * (0.021 + 1.47 * network) + cap * (0.36 + 0.42 * detail + 0.3 * spume) + 0.072 * clamp(spume * 2.0 - 0.35, 0.0, 1.0) * network + froth * 0.76, 0.0, 1.0);
-  foam = max(foam, heads * uFoam * far1);`
+  foam = max(foam, heads * uFoam * far1 * foamK);`
     : ''}
   // Fluid foam, as in Salmon run: rafts where the flow gathers it, lace at the edges.
 ${opts.lace
@@ -424,7 +432,7 @@ export function makeSeaUniforms(skyU: Record<string, unknown>, sizes: [number, n
     uTime: { value: 0 }, uFocal: { value: 1000 }, uHero: { value: 0 }, uLean: { value: 0 }, uFft: { value: 1 }, uBreak: { value: 0 },
     uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(), uFluid: tex(),
     uSizes: { value: new Vector3(sizes[0], sizes[1], sizes[2]) },
-    uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 },
+    uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 }, uFoamCrest: { value: 1 }, uFoamLull: { value: 1 },
     uFogFar: { value: 15000 }, uRed: { value: 0 }, uRogue: { value: new Vector4() },
     ...skyU,
     uZen: v3(), uMid: v3(), uBand: v3(), uDeep: v3(), uKey: v3(), uKeyDir: v3(), uFoamCol: v3(),

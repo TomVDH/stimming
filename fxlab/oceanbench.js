@@ -222,7 +222,7 @@ export function oceanBench(after, { onView } = {}) {
       if (v.fov != null && v.fov !== camera.fov) { camera.fov = v.fov; camera.updateProjectionMatrix(); }
       aim();
       sea.eye(camera.position.x, camera.position.z);
-      sea.set({ weather: v.weather, foam: v.foam, waves: v.waves, chop: v.chop, clear: v.clear, lean: v.lean });
+      sea.set({ weather: v.weather, foam: v.foam, foamCrest: v.foamCrest, foamLull: v.foamLull, waves: v.waves, chop: v.chop, clear: v.clear, lean: v.lean });
       sea.simSettings(simChanges(v));
       // Foam model: 0 Analytic, 1 Field, 2 Fluid. Fluid runs the field beyond its square; the legs stand in the fluid.
       const fluidOn = v.sim > 1.5, legsOn = fluidOn && v.legs > 0.5;
