@@ -266,8 +266,15 @@ const bgs = KEYS.map(k => btn(k, () => { bgKey = k; paint(); bgs.forEach((b, i) 
 $('bg').append(...bgs);
 // Every toy's own nudges, one Show each; the selector runs a toy in the stage.
 fetch('../toys.json', { cache: 'no-cache' }).then(r => r.json()).then(toys => {
-  const ids = Object.keys(toys).sort((a, b) => String(toys[a].name ?? a).localeCompare(String(toys[b].name ?? b)));
-  $('toy').append(...ids.map(id => new Option(`${toys[id].name ?? id}${toys[id].nudge ? ' · nudge' : ''}`, id)));
+  // Main shelf (a version, not archived) and Slate only (Tom, 2026-12-13).
+  const byName = (a, b) => String(toys[a].name ?? a).localeCompare(String(toys[b].name ?? b));
+  const live = Object.keys(toys).filter(id => !toys[id].archive);
+  const groups = [['Main', live.filter(id => toys[id].version != null)], ['Slate', live.filter(id => toys[id].version == null && toys[id].slate)]];
+  for (const [label, ids] of groups) {
+    const g = Object.assign(document.createElement('optgroup'), { label });
+    g.append(...ids.sort(byName).map(id => new Option(`${toys[id].name ?? id}${toys[id].nudge ? ' · nudge' : ''}`, id)));
+    $('toy').append(g);
+  }
   $('toy').addEventListener('change', () => pickToy($('toy').value, toys));
   const rows = Object.entries(toys).flatMap(([id, t]) => (t.nudge || []).map((n, i) => btn(`${id} ${i + 1}: ${n.text}`, () => {
     $('input').value = n.input; $('text').value = n.text; box = n.box ?? 'flash'; exportLine(); show(n.input, n.text);
