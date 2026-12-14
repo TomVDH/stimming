@@ -163,6 +163,16 @@ const glassIcon = (v: string) => `<svg viewBox="0 0 16 16" fill="none" stroke="c
 // Glasses run by refractive index; crown is the default.
 const CROWN = 1;
 const sellmeier = (t: number[][], l: number) => Math.sqrt(1 + t.reduce((a, [B, C]) => a + (B * l * l) / (l * l - C), 0));
+const EXPERIMENTS = [
+  { value: 'split', label: 'Split', about: 'One prism splits white light into a band of colours.',
+    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4l4 7H3z"/><path d="M1 9l4.5-1.5M8.5 8l6 2M8.5 8l6 4"/></svg>' },
+  { value: 'recombine', label: 'Recombine', about: 'A second prism, turned the other way, bends the colours back together into white light.',
+    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M4.5 3l3 5.5h-6zM11.5 13.5l-3-5.5h6z"/><path d="M1 7l2-.5M13 9.5l2.5-.5"/></svg>' },
+  { value: 'tir', label: 'Reflect inside', about: 'The light meets the back of the prism too steeply to leave, so all of it reflects inside the glass.',
+    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M8 2.5l6 10.5H2z"/><path d="M1 6.5l6 2 2.5 4.5"/></svg>' },
+  { value: 'screen', label: 'Spectrum', about: 'A screen catches the band of colours and shows which colours the lamp gives off.',
+    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4l3 5.5H2z"/><path d="M7 7l6 2M7 7l6 4"/><path d="M14 6.5v6.5"/></svg>' },
+];
 // A click already toggles a ribbon tray; only a key press should.
 let byKey = false;
 addEventListener('keydown', () => { byKey = true; setTimeout(() => { byKey = false; }); }, true);
@@ -198,6 +208,9 @@ const ui = initPage({ id: 'prism', bar: {
     // The View tray picks how the table draws (Tom, 2026-12-13).
     { verb: 'view', label: lookLabel(), key: 'W', onPress: () => { if (byKey) lookTray()?.toggle(); }, tray: {
       ribbon: true, title: 'View', options: LOOKS, closeKey: 'W', get: () => look, onPick: v => { setLook(v); panel.focus({ preventScroll: true }); } } },
+    // An experiment rebuilds the table from the opening layout.
+    { verb: 'experiment', noun: 'Experiment', key: 'X', onPress: () => { if (byKey) (ui.action('experiment')?.tray as LookTray | null)?.toggle(); }, tray: {
+      ribbon: true, title: 'Experiments', options: EXPERIMENTS, closeKey: 'X', get: () => '', onPick: v => { loadExperiment(v); panel.focus({ preventScroll: true }); } } },
     // Reset puts the table back as it opened (Tom, 2026-12-13).
     { verb: 'reset', key: 'R', onPress: () => reset() },
   ],
@@ -208,7 +221,7 @@ const ui = initPage({ id: 'prism', bar: {
   help: [['drag', 'Move a piece'], ['drag', 'Turn a piece by its ring'], ['drag', 'Move the view'], ['scroll', 'Change the size of a piece'], ['scroll', 'Zoom the view'],
     ['double-click', 'Reset the view'], ['tab', 'Select the next piece'], ['← → ↑ ↓', 'Move the piece'], ['Q E', 'Turn the piece'],
     ['+ -', 'Change the size of the piece'], ['delete', 'Remove the piece'], ['esc', 'Release the piece'], ['0', 'Reset the view'],
-    ['A', 'Add a piece'], ['G', 'Change the glass'], ['W', 'Change the view'], ['R', 'Reset the table']],
+    ['A', 'Add a piece'], ['G', 'Change the glass'], ['W', 'Change the view'], ['X', 'Load an experiment'], ['R', 'Reset the table']],
 } });
 const panel = document.getElementById('stage')!, canvas = panel.querySelector('canvas')!;
 // The Pieces tray is the bar's ribbon; the palette only reaches it.
@@ -2431,6 +2444,61 @@ function reset() {
   }
   const src = pieces[0];
   tween = { t: 0, dur: reduce ? 0.2 : 0.8, items: [[src, [src.u, src.v, src.rot], a], [pz, [pz.u, pz.v, pz.rot], b]] };
+  sync();
+  wake();
+}
+// Experiments start from the opening layout, laid out in the base prism's frame.
+// At minimum deviation light enters mid left face and leaves mid right face.
+function loadExperiment(v: string) {
+  if (!ready) return;
+  resetView();
+  select(-1);
+  tween = null;
+  drag = twist = null;
+  pieces.forEach(p => { if (!p.base) kill(p); });
+  let pz = basePrism();
+  if (!pz) {
+    pz = make('prism', { side: BASE_SIDE, base: true });
+    pz.z = reduce ? 1 : 0.02;
+    pz.zp = reduce ? 1 : 0;
+    pieces.splice(1, 0, pz);
+  }
+  const [a, b] = composition(), src = pieces[0];
+  [src.u, src.v, src.rot] = a;
+  [pz.u, pz.v, pz.rot] = b;
+  src.snap = pz.snap = null;
+  pz.k = 1;
+  const phi = b[2], cx = b[0] * W, cy = b[1] * H, R = (BASE_SIDE * S0) / Math.sqrt(3), cp = Math.cos(phi), sn = Math.sin(phi);
+  const inc = Math.asin(NWG[pz.glass] * 0.5);
+  const put = (p: Piece, x: number, y: number) => { p.u = (cx + x * cp - y * sn) / W; p.v = (cy + x * sn + y * cp) / H; };
+  if (v === 'tir') {
+    // The beam enters square to the face and meets the back face at 60 degrees.
+    pz.rot = phi - inc;
+  } else if (v === 'screen') {
+    // The screen stands square to the fan, well down the light.
+    const ex = (R / 2) * Math.cos(-Math.PI / 6), ey = (R / 2) * Math.sin(-Math.PI / 6), ou = inc - Math.PI / 6, d = 0.3 * S0;
+    const q = make('gram');
+    put(q, ex + d * Math.cos(ou), ey + d * Math.sin(ou));
+    q.rot = aim('gram', ou + phi, 0, 0, 0, 0);
+    q.z = reduce ? 1 : 0.02;
+    q.zp = reduce ? 1 : 0;
+    pieces.push(q);
+  } else if (v === 'recombine') {
+    // The second prism turns half a circle, so its faces mirror the first.
+    const ex = (R / 2) * Math.cos(-Math.PI / 6), ey = (R / 2) * Math.sin(-Math.PI / 6), ou = inc - Math.PI / 6, gap = 0.04 * S0;
+    const q = make('prism', { side: BASE_SIDE, glass: pz.glass });
+    put(q, ex + gap * Math.cos(ou) - (R / 2) * Math.cos((5 * Math.PI) / 6), ey + gap * Math.sin(ou) - (R / 2) * Math.sin((5 * Math.PI) / 6));
+    q.rot = phi + Math.PI;
+    q.z = reduce ? 1 : 0.02;
+    q.zp = reduce ? 1 : 0;
+    pieces.push(q);
+  }
+  baseMoved = v !== 'split';
+  pieces.forEach(build);
+  trace();
+  geomDirty = true;
+  select(-1);
+  tick(W / 2, 0.55);
   sync();
   wake();
 }
