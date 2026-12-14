@@ -26,3 +26,4 @@ shared/fluid2d.js is raw WebGL2; three.js is out of its scope. Plan: a second ca
 - [x] Escaping air per material: bright cartoon air, green glow air for Glow, water for Water (Tom, 2026-12-13)
 - [x] Lava breathes sooty smoke and orange embers; plain air a little dimmer (Tom, 2026-12-13)
 - [x] Glitter jets fine flakes on the toy's confetti pieces; the shader twinkle is gone (Tom, 2026-12-13)
+- [x] Latex and Leather breathe thin blue-grey cigarette wisps (Tom, 2026-12-13)

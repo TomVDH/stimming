@@ -1879,9 +1879,11 @@ function puffFrom(L) {
   const sp = Math.hypot(L.vx, L.vy) || 1;
   const cloud = FOILS[L.kind].cloud;
   // Each material breathes out its own stuff: smoke, water, green glow or air.
-  const wet = !!FOILS[L.kind].water, hot = L.kind === 'lava', fleck = L.kind === 'glitter', lit = L.kind === 'glow' || hot, air = !cloud && !wet && !lit;
+  const wet = !!FOILS[L.kind].water, hot = L.kind === 'lava', rub = L.kind === 'latex' || L.kind === 'leather', fleck = L.kind === 'glitter', lit = L.kind === 'glow' || hot, air = !cloud && !wet && !lit && !rub;
   if (fleck) glitterJet(L, L.x + (hx * c - hy * s) * k, L.y + (hx * s + hy * c) * k, -L.vx / sp, -L.vy / sp);
-  fxSplat(L.x + (hx * c - hy * s) * k, L.y + (hx * s + hy * c) * k, (-L.vx / sp) * 1.5, (-L.vy / sp) * 1.5, 0.04, air ? 0.6 : fleck ? 0.15 : 0, cloud || hot ? 0.8 : 0, wet ? 0.5 : 0, hot ? 0.35 : lit ? 0.7 : 0);
+  // Cigarette wisps leave slow and thin, so they rise and curl.
+  const jet = rub ? 0.4 : 1.5;
+  fxSplat(L.x + (hx * c - hy * s) * k, L.y + (hx * s + hy * c) * k, (-L.vx / sp) * jet, (-L.vy / sp) * jet, rub ? 0.018 : 0.04, air ? 0.6 : fleck ? 0.15 : 0, cloud || hot ? 0.8 : rub ? 0.3 : 0, wet ? 0.5 : 0, hot ? 0.35 : lit ? 0.7 : 0);
 }
 const SMX = 64;
 // Twinkles ride on the letter's front skin for a moment.
@@ -2272,6 +2274,9 @@ const FX_MAX = 16, FX_LIVE = 14000;
 const FX_TINT = {
   base: [[0.46, 0.48, 0.58], [1, 0.98, 0.96], [0.2, 1, 0.35], [0.85, 1, 0.8]],
   // Lava breathes sooty smoke and orange embers.
+  // Latex and leather breathe thin blue-grey cigarette smoke.
+  latex: [[0.3, 0.33, 0.4], [0.78, 0.8, 0.86], [0.2, 1, 0.35], [0.85, 1, 0.8]],
+  leather: [[0.3, 0.33, 0.4], [0.78, 0.8, 0.86], [0.2, 1, 0.35], [0.85, 1, 0.8]],
   lava: [[0.05, 0.035, 0.03], [0.32, 0.22, 0.18], [1, 0.28, 0.02], [1, 0.8, 0.35]],
 };
 const FX_SRC = /* glsl */`
@@ -3484,13 +3489,8 @@ start().catch(err => { console.error(err); failed(); });
 <script type="module">
 import { intro as playIntro } from '../shared/intro.js';
 import { pageReady } from '../shared/stim.js';
-import { nudge } from '../shared/nudge.js';
 // The intro holds until the page, its font and the first frame are in.
 playIntro({ ready: pageReady() });
-// A visitor who has not typed after a quiet spell learns they can.
-const typeHint = nudge('type', 'Type to spell', { glyph: 'keys', when: 'idle' });
-// A typed letter shows the visitor already knows.
-addEventListener('keydown', e => { if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) typeHint.done(); });
 </script>
 </body>
 </html>
