@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T21:45:57Z
-updated_at: 2026-12-14T03:59:42Z
+updated_at: 2026-12-14T04:09:59Z
 parent: stimming-e74b
 ---
 
@@ -58,3 +58,5 @@ First adopters: Balloons, Pin art, Star trails. Then one toy at a time: Top, Rai
 - [x] Bar v3 voice and flash beats, centred higher in the stage (Tom, 2026-12-13)
 
 - [x] Nudge lab: accesslab/nudge.html (Tom, 2026-12-13: a small lab; the bench gets a nudge view later)
+
+- [x] Smart ink: black or white from the light behind the line; the lab has canvas stages and an ink readout (Tom, 2026-12-13)

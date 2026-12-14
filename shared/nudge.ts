@@ -69,6 +69,72 @@ interface Beat { split?: number; sx?: number; sy?: number; }
 const ARRIVE: [Beat, number?][] = [[{ split: 0, sx: 1.3, sy: 1.3 }, 2], [{ split: 0, sx: 0.95, sy: 0.95 }], [{ split: 0, sx: 1.03, sy: 1.03 }], [{ split: 0 }, 3], [{ split: 14 }], [{ split: 32 }], [{}]];
 // The exit is the bar's wipe: the box drops to a line, then the line closes.
 const LEAVE: [Beat, number?][] = [[{ split: 0, sy: 0.3 }], [{ split: 0, sy: 0.08 }], [{ split: 0, sx: 0.4, sy: 0.08 }]];
+// Relative luminance of an sRGB colour, 0 to 255 per channel.
+const lum = (r: number, g: number, b: number) => {
+    const c = (v: number) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * c(r) + 0.7152 * c(g) + 0.0722 * c(b);
+};
+// Above this luminance black text has more contrast than white.
+export const NUDGE_LIGHT = 0.179;
+// The page colour at a point: the first element with a solid background.
+function pageLum(x: number, y: number) {
+    for (const el of document.elementsFromPoint(x, y)) {
+        const m = getComputedStyle(el).backgroundColor.match(/[\d.]+/g);
+        if (m && (m[3] === undefined || Number(m[3]) > 0.5))
+            return lum(+m[0], +m[1], +m[2]);
+    }
+    const m = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g);
+    return m && (m[3] === undefined || Number(m[3]) > 0) ? lum(+m[0], +m[1], +m[2]) : 0;
+}
+// The topmost visible canvas under a point, or null.
+function canvasAt(x: number, y: number) {
+    const all = [...document.querySelectorAll('canvas')].filter(c => {
+        const r = c.getBoundingClientRect();
+        return r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && getComputedStyle(c).visibility !== 'hidden';
+    });
+    return all.pop() || null;
+}
+// One canvas pixel as RGBA, or null when the canvas cannot be read.
+function pixel(c: HTMLCanvasElement, x: number, y: number): Uint8Array | Uint8ClampedArray | null {
+    const r = c.getBoundingClientRect();
+    const px = Math.floor((x - r.left) * c.width / r.width), py = Math.floor((y - r.top) * c.height / r.height);
+    try {
+        const ctx = c.getContext('2d');
+        if (ctx)
+            return ctx.getImageData(px, py, 1, 1).data;
+        const gl = (c.getContext('webgl2') || c.getContext('webgl')) as WebGLRenderingContext | null;
+        if (!gl)
+            return null;
+        // The read takes the screen buffer, then gives the toy its own back.
+        const was = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        const out = new Uint8Array(4);
+        gl.readPixels(px, c.height - 1 - py, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, out);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, was);
+        return out;
+    }
+    catch {
+        return null;
+    }
+}
+/** True when the light behind a line asks for black ink. */
+export async function inkFor(line: HTMLElement) {
+    // A WebGL buffer holds its frame only inside the frame that drew it.
+    await new Promise(r => requestAnimationFrame(r));
+    const box = line.getBoundingClientRect();
+    let sum = 0, n = 0;
+    for (let i = 0; i < 5; i++)
+        for (let j = 0; j < 3; j++) {
+            const x = box.left + box.width * (i + 0.5) / 5, y = box.top + box.height * (j + 0.5) / 3;
+            const c = canvasAt(x, y), p = c && pixel(c, x, y);
+            const behind = pageLum(x, y);
+            // A clear pixel shows the page behind the canvas.
+            const a = p ? p[3] / 255 : 0;
+            sum += p ? a * lum(p[0], p[1], p[2]) + (1 - a) * behind : behind;
+            n++;
+        }
+    return sum / n > NUDGE_LIGHT;
+}
 /** Plays beats on a line; a still visitor gets none. */
 async function beats(line: HTMLElement, list: [Beat, number?][]) {
     if (still())
@@ -187,9 +253,13 @@ export function nudge(id: string, text: string, opts: NudgeOptions = {}): Nudge 
             const line = el;
             line.innerHTML = glyphHTML(glyph);
             line.append(Object.assign(document.createElement('span'), { textContent: text }), Object.assign(document.createElement('i'), { className: 'sg-box' }));
-            line.classList.add('is-on');
-            beats(line, ARRIVE);
-            timer = window.setTimeout(hide, holdMs);
+            // The ink is black or white, from the light behind the line.
+            inkFor(line).then(light => {
+                line.classList.toggle('is-light', light);
+                line.classList.add('is-on');
+                beats(line, ARRIVE);
+                timer = window.setTimeout(hide, holdMs);
+            });
             // The next nudge waits until this line has gone.
             const gone = new MutationObserver(() => {
                 if (line.isConnected)
