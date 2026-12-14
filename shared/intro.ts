@@ -241,7 +241,8 @@ function pickVariety(tier: string | null | undefined) {
     const q = new URLSearchParams(location.search).get('intro');
     if (q && VARIETIES[q])
         return q;
-    return tier === 'S' ? S_TIER_VARIETY : DEFAULT_VARIETY;
+    // S tier plays Signal while the layout roll runs.
+    return tier === 'S' && Date.now() >= ROLL_UNTIL ? S_TIER_VARIETY : DEFAULT_VARIETY;
 }
 // Classic's beats; the restyle looks share this one table.
 const CLASSIC = { lead: 4, pop: 9, flash: 16, unfurl: 400, nlLag: 5, subLag: 5, tagLag: 5, tagNlLag: 5, sndLag: 5, readBase: 1000, readPer: 15, readCap: 2200, wipe: 400, fade: 600 };
