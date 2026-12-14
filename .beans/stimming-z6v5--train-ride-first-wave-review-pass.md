@@ -1,11 +1,11 @@
 ---
 # stimming-z6v5
-title: 'Train Ride: first-wave review pass'
+title: 'Train Ride and Border Run: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:31Z
-updated_at: 2026-12-14T02:54:16Z
+updated_at: 2026-12-14T03:01:38Z
 parent: stimming-e74b
 ---
 
@@ -36,9 +36,10 @@ New content
 - [x] Contact sheet of all recurring geometry: a model bench at ?sheet after City lab, 29 kinds (Fable-built; Tom, 2026-12-13: "Commit it")
 - [ ] Fidelity upgrades picked from the bench (Tom: trees, cars, ferry, train)
   - [x] Trees: lumpy crowns, cards all round, limbs, spruce needle tiers; leaf card streaks fixed (Tom, 2026-12-13: "Commit it")
-  - [ ] Cars
+  - [ ] Cars: through shared/cars.js, a cheap traffic version (stimming-issx). Paused 2026-12-13 at Tom's stop; no code yet. Next: Tom's go
   - [ ] Ferry
   - [ ] Passing train
+- [ ] Border Run shares the bundle: check its trees (done in Train Ride), then each later upgrade, in Border Run too
 
 Own bean, Tom's yes first
 - [ ] Star Chart filmic filters and tone mapping, shared with Border Run (shared/)
