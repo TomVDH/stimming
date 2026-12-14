@@ -1696,6 +1696,10 @@ function postShow() {
 /** @type {ReturnType<typeof oceanBench> | null} */
 let OB = null, oceanSize = '', oceanPlaying = false;
 $('oceanVer').textContent = `Sea v${SEA_VERSION}`;
+// Local only: old seas built by tools/seasnap.mjs, one link each.
+fetch('/_seas/index.json').then(r => r.ok ? r.json() : []).then(list => {
+  for (const n of list) $('oceanVer').insertAdjacentHTML('beforeend', ` <a href="/_seas/v${n}/fxlab/?m=ocean" title="Open the sea as it was at v${n}.">v${n}</a>`);
+}).catch(() => {});
 function oceanShow() {
   const on = mode === 'bench' && benchId === 'ocean';
   // The picture's own drag and wheel turn the view: the knobs follow.
