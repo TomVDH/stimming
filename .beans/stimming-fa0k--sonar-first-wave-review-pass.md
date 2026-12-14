@@ -87,3 +87,4 @@ None. Answered 2026-12-13: accent phosphor red; the Auntie stays without the sca
 ## Log
 - 2026-12-13: stock taken, plan written.
 - 2026-12-13: Tom answered the five questions; steampunk replaced by a retro LCD style.
+- 2026-12-13: fixes done: ping chain about 18 dB softer (Tom: "Soft enough"), red accent, larger text, the Auntie without the scare. The loud-noise warning waits on the Scope chat's shared one.
