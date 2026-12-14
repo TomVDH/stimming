@@ -61,31 +61,28 @@ parent: stimming-e74b
 Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - [ ] Loudness: lower the ping and echo gains, cap the stack, add a limiter on the toy's output; match the shelf's level | S | toy-only | yes (listen)
 - [ ] Loud-noise access warning: adopt the shared warning from the Scope pass | S | shared (Scope chat's bean, when it exists) | yes
-- [ ] Accent red: sonar's accent in toys.json to the phosphor red | S | toy-only (sonar's line in toys.json, by hunk) | yes
+- [ ] Accent red: sonar's accent in toys.json to oklch(0.66 0.24 27), the phosphor red (Tom, 2026-12-13) | S | toy-only (sonar's line in toys.json, by hunk) | yes
 - [ ] Bigger top-left text: readouts, keycaps and boot lines up one step, checked on narrow screens | S | toy-only | yes
-- [ ] Auntie without the jump scare: no blink, no alarm beep, no raster glitch; she stays slow and wrong | S | toy-only | yes
+- [ ] Auntie without the jump scare: she stays a rare egg; no blink, no alarm beep, no raster glitch; slow, huge and wrong (Tom, 2026-12-13) | S | toy-only | yes
 - [ ] Bloom onto glow.js with its Dev rows; values in FX_PRESETS | M | shared use (no module change); after stimming-dagk's pattern | yes
-- [ ] Shared CRT tube: propose one module with the Scope chat; Sonar calls it | L | shared (new bean, Tom's yes) | yes
+- [ ] Shared CRT tube: build one module with the Scope chat after the Sonar fixes, before the style work (Tom, 2026-12-13); Sonar calls it | L | shared (new bean, Tom's yes) | yes
 - [ ] Better sounds: a softer ping, real echo returns (bottom bounce, multipath, range delay), a quieter bed | M | toy-only | yes (listen)
 - [ ] Two panels on one page: circular sweep left, depth band right (unpark the Sounder), one layout for wide and narrow | L | toy-only | yes
 - [ ] Game: find the sunken wreck by ping and bearing; a find state, a depth-band profile of the wreck, a new wreck on Shuffle; an occasional creepy contact | M | toy-only | yes
 - [ ] Style 1, military: the current console, tidied as the reference style | S | toy-only | yes
-- [ ] Style 2, science sub: palette, labels, boot, sounds | M | toy-only | yes
-- [ ] Style 3, steampunk machine in an alternate universe: spike first, then build | L | toy-only | yes
+- [ ] Style 2, science sub: a cool cyan research display, English labels, calm tones, a clean boot (Tom, 2026-12-13) | M | toy-only | yes
+- [ ] Style 3, retro LCD: a 1980s segment LCD handheld fish finder, grey-green pixels and chunky digits. Steampunk is out (Tom, 2026-12-13: "we need a diff type of digital interface -- lets not do steampunk") | M | toy-only | yes
 - [ ] Idle: decide whether the console may stop drawing when nothing moves | S | toy-only | no
 - [ ] Toy doc docs/toys/sonar.md | S | toy-only | no
 
 ## Complexity
-- Overall: XL. The fixes are small, but two panels, the wreck game and three styles (one needs its own look) together make a large pass on a 2,074-line single file.
-- Risks: GPU cost of a second panel at 30 Hz on the red tube passes; shared changes (CRT tube, warning, glow) wait on other chats and Tom's yes; the steampunk look is unknown; one large index.html file makes the layout change risky.
-- Spike first? Yes, for steampunk: what is the machine (brass dial with an ink drum, or a valve console) and does it still use the CRT passes?
+- Overall: XL. The fixes are small, but two panels, the wreck game and three styles (the LCD has no CRT tube) together make a large pass on a 2,074-line single file.
+- Risks: GPU cost of a second panel at 30 Hz on the red tube passes; shared changes (CRT tube, warning, glow) wait on other chats and Tom's yes; the LCD style needs its own render path without the tube passes; one large index.html file makes the layout change risky.
+- Spike first? No. Steampunk is out; the retro LCD is a known look.
 
 ## Open questions for Tom
-1. Accent: set sonar's accent to the phosphor red, oklch(0.66 0.24 27)?
-2. The Auntie: keep her as a rare egg, but with no blink, beep or raster glitch?
-3. Science style: a cool cyan research display with English labels and calm tones?
-4. Steampunk: a short spike first (brass dial and paper chart drum, or a valve console)?
-5. Shared CRT tube: build it with the Scope chat before Sonar's style work, or after the Sonar fixes?
+None. Answered 2026-12-13: accent phosphor red; the Auntie stays without the scare; science is cyan research; style 3 is a retro LCD, not steampunk; the shared CRT module comes after the Sonar fixes.
 
 ## Log
 - 2026-12-13: stock taken, plan written.
+- 2026-12-13: Tom answered the five questions; steampunk replaced by a retro LCD style.
