@@ -11,6 +11,7 @@
     "signal.ts",
     "signal-tray.ts",
     "intro.ts",
+    "nudge.ts",
     "slowtv.ts",
     "volnoise.ts",
     "oilfire.ts",
