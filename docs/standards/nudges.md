@@ -38,7 +38,7 @@ One entry per line, at most four per toy:
 | Keys | `azerty` (the keyboard), `space`, `bksp`, `arrows`, `esc`, `enter`, `tab`, `shift`, `ctrl`, `alt`, `cmd`, `option`, a letter or digit, `A / D`, `1-0` |
 | Gestures | `click`, `double-click`, `right-click`, `drag`, `right-drag`, `hold`, `hold + drag`, `scroll`, `move`, `circle`, `release`, `two-finger tap`, `two-finger drag`, `three-finger drag`, `pinch out`, `pinch in` |
 | Modifier and gesture | `shift + drag`, `ctrl + click` and the like |
-| Icons | `info`, `sound`, `look`, `wait`, `settings`, `spark` |
+| Icons | `info`, `sound`, `look`, `wait`, `settings`, `slowtv`, `spark` |
 
 A key nudge does not show on a touch screen.
 A new icon goes into `NUDGE_ICONS`, with a bean and Tom's yes (shared change).
