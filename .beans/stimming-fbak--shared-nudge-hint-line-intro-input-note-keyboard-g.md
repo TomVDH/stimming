@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T21:45:57Z
-updated_at: 2026-12-14T03:23:32Z
+updated_at: 2026-12-14T03:50:21Z
 parent: stimming-e74b
 ---
 
@@ -54,3 +54,5 @@ First adopters: Balloons, Pin art, Star trails. Then one toy at a time: Top, Rai
 - [x] Dev sheet Nudge group: Show per line (?dev)
 - [x] Desk Help tab: Nudge editor; apply-inventory writes toys.json nudge
 - [ ] Tom checks the Dev Show row and the desk field
+
+- [x] Bar v3 voice and flash beats, centred higher in the stage (Tom, 2026-12-13)

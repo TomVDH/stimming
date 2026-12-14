@@ -1,22 +1,26 @@
-/* Nudge: one quiet hint line above the bar (shared/nudge.ts).
-   The line takes the Hint role from type.css: B612 400 in the label ink, with the halo.
-   It never takes a click; the toy under it keeps every input. */
-.stim-nudge {
-  position: absolute; left: 50%; z-index: 3; translate: -50% 0;
-  bottom: calc(var(--pad, 16px) + var(--barh, var(--h, 36px)) + 22px);
-  max-width: calc(100% - 32px); margin: 0; gap: 0.7em;
-  font-size: calc(var(--tx-base) * 0.95); white-space: nowrap;
-  /* The bar's stage sets caps and tracking; the Hint role is mixed case. */
-  text-transform: none; letter-spacing: normal;
-  pointer-events: none; user-select: none;
-  opacity: 0; transition: opacity 0.45s ease;
+/* Nudge: one hint line in the Bar v3 voice (shared/nudge.ts).
+   Slab 800 caps with the bar's dark edge, centred in the lower stage.
+   It lands and leaves in the bar's flash beats; it never takes a click. */
+.sg-ui .stim-nudge {
+  position: absolute; left: 50%; z-index: 3; translate: -50% 50%;
+  bottom: max(calc(var(--pad, 12px) + var(--h, 44px) + 56px), 22%);
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  max-width: calc(100% - 32px); height: var(--h, 44px); margin: 0; padding: 0 12px; white-space: nowrap;
+  isolation: isolate; transform-origin: 50% 50%;
+  pointer-events: none; user-select: none; visibility: hidden;
 }
-.stim-nudge.is-on { opacity: 1; }
+.sg-ui .stim-nudge.is-on { visibility: visible; }
+.sg-ui .stim-nudge > span { -webkit-text-stroke: var(--edge, 3.5px) var(--ink); paint-order: stroke fill; }
+.sg-ui .stim-nudge.is-boxed > span { -webkit-text-stroke: 0; }
+/* At rest the box has parted: its hairline ends must not show. */
+.sg-ui .stim-nudge:not(.is-boxed) > .sg-box { visibility: hidden; }
+/* The keyboard drawing and the How to play keycaps sit on the line's middle. */
+.sg-ui .stim-nudge > svg { flex: none; width: 40px; height: 24px; stroke-width: 1.4; color: var(--fg); }
+.sg-ui .stim-nudge .sg-input { color: var(--fg); }
 /* Without the bar the line sits in the page's own foot. */
-body > .stim-nudge { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
-.stim-nudge > svg { flex: none; width: 2em; height: 1.2em; stroke-width: 2; color: var(--fg, #fff); }
-/* Other inputs take the How to play keycaps and drawings from signal.css. */
-.stim-nudge .sg-input { color: var(--fg, #fff); }
-/* Reduced motion: the line appears and leaves at once. */
-.stim-nudge.is-still { transition: none; }
-@media (prefers-reduced-motion: reduce) { .stim-nudge { transition: none; } }
+body > .stim-nudge {
+  position: fixed; left: 50%; bottom: 22%; translate: -50% 50%; display: flex; align-items: center; gap: 10px; margin: 0;
+  font: 800 14px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.06em; text-transform: uppercase;
+  color: #fff; pointer-events: none; visibility: hidden;
+}
+body > .stim-nudge.is-on { visibility: visible; }

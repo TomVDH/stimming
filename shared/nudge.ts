@@ -1,10 +1,11 @@
 // Nudge: one quiet hint line that a toy shows once per visitor.
-// It waits for the intro, shows one line at a time, then fades.
+// It waits for the intro, shows one line at a time, in the bar's flash beats.
 // It sets timers and listeners only: it does no per-frame work.
 // Rules: DESIGN.md, Nudge. Bean: stimming-fbak.
 import { keyboardSvg } from './glyphs.js';
 import { inputHTML } from './signal.js';
 import { onTouch } from './stim.js';
+import { UI_STEP } from './ui-motion.js';
 
 export type NudgeWhen = 'start' | 'idle' | 'event';
 export interface NudgeOptions {
@@ -61,7 +62,26 @@ export function glyphHTML(input: string | null | undefined) {
 }
 // Input that resets the idle timer and clears a shown line.
 const INPUT = ['pointerdown', 'keydown', 'wheel'];
-const FADE = 450;
+// The line moves in the bar's film frames.
+const fr = (n = 1) => new Promise(r => setTimeout(r, n * UI_STEP));
+interface Beat { split?: number; sx?: number; sy?: number; }
+// Arrival is the bar's first beat: the flash fills, snaps to size, holds, then parts.
+const ARRIVE: [Beat, number?][] = [[{ split: 0, sx: 1.3, sy: 1.3 }, 2], [{ split: 0, sx: 0.95, sy: 0.95 }], [{ split: 0, sx: 1.03, sy: 1.03 }], [{ split: 0 }, 3], [{ split: 14 }], [{ split: 32 }], [{}]];
+// The exit is the bar's wipe: the box drops to a line, then the line closes.
+const LEAVE: [Beat, number?][] = [[{ split: 0, sy: 0.3 }], [{ split: 0, sy: 0.08 }], [{ split: 0, sx: 0.4, sy: 0.08 }]];
+/** Plays beats on a line; a still visitor gets none. */
+async function beats(line: HTMLElement, list: [Beat, number?][]) {
+    if (still())
+        return;
+    const box = line.querySelector<HTMLElement>('.sg-box');
+    for (const [{ split = 50, sx = 1, sy = 1 }, hold = 1] of list) {
+        box?.style.setProperty('--sg-split', `${split}%`);
+        // Under the white box the words turn white, so the blend gives clean dark.
+        line.classList.toggle('is-boxed', split < 50);
+        line.style.transform = sx === 1 && sy === 1 ? '' : `scale(${sx}, ${sy})`;
+        await fr(hold);
+    }
+}
 
 // The toy's folder name, read from the page address, as the intro does.
 function toyId() {
@@ -90,7 +110,7 @@ function style() {
     if (styled)
         return;
     styled = true;
-    for (const name of ['type.css', 'nudge.css']) {
+    for (const name of ['nudge.css']) {
         const href = new URL(name, import.meta.url).href;
         if ([...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].some(l => l.href === href))
             continue;
@@ -146,8 +166,7 @@ export function nudge(id: string, text: string, opts: NudgeOptions = {}): Nudge 
         state = 'gone';
         off();
         const line = el;
-        line.classList.remove('is-on');
-        setTimeout(() => { line.remove(); end(); }, still() ? 0 : FADE);
+        beats(line, LEAVE).then(() => { line.remove(); end(); });
     };
     const show = () => {
         if (state !== 'wait')
@@ -159,18 +178,17 @@ export function nudge(id: string, text: string, opts: NudgeOptions = {}): Nudge 
         busy = busy.then(() => new Promise<void>(free => {
             style();
             // The live region joins the page first, so readers announce the words.
-            el = Object.assign(document.createElement('p'), { className: 'stim-nudge tx tx-hint' });
+            el = Object.assign(document.createElement('p'), { className: 'stim-nudge' });
             el.setAttribute('role', 'status');
             el.setAttribute('aria-live', 'polite');
             if (still())
                 el.classList.add('is-still');
             host().append(el);
             const line = el;
-            requestAnimationFrame(() => {
-                line.innerHTML = glyphHTML(glyph);
-                line.append(Object.assign(document.createElement('span'), { textContent: text }));
-                line.classList.add('is-on');
-            });
+            line.innerHTML = glyphHTML(glyph);
+            line.append(Object.assign(document.createElement('span'), { textContent: text }), Object.assign(document.createElement('i'), { className: 'sg-box' }));
+            line.classList.add('is-on');
+            beats(line, ARRIVE);
             timer = window.setTimeout(hide, holdMs);
             // The next nudge waits until this line has gone.
             const gone = new MutationObserver(() => {
