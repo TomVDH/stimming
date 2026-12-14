@@ -10,6 +10,7 @@ import { SKY_FEATURES, starOn } from '../render.ts';
 import type { SkyCtx, SkyFeature } from './sky/feature.ts';
 import { SKY_MAKERS } from './sky/index.ts';
 import { startRenderer, type Backend } from '../../../shared/backend.js';
+import { makeToyFilm } from '../../../shared/film-tsl.js';
 import { makeBakes } from './bakes.ts';
 import { makeBloom } from './bloom.ts';
 import { makeStrands } from './strands.ts';
@@ -21,7 +22,7 @@ const KNEE_LIFT = 0.12;
 // The spots' three parts: the leader whole, the follower broken.
 const PART = [1, 0.7, 0.45], ALONG = [0.045, -0.05, -0.075], ACROSS = [0, 0, 0.018];
 
-export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer & { backend: Backend; canvas: HTMLCanvasElement; setOptic(n: number): void }> {
+export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer & { backend: Backend; canvas: HTMLCanvasElement; setOptic(n: number): void; film: ReturnType<typeof makeToyFilm> }> {
   const THREE = await import('three/webgpu');
   const TSL = await import('three/tsl');
   // The noise imports three/tsl: it loads only on this path.
@@ -40,12 +41,12 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
 
   const uView = uniform(new THREE.Vector4()), uToSun = uniform(new THREE.Matrix3()), uTime = uniform(0);
   const uDisk = uniform(new THREE.Vector4()), uDisk2 = uniform(new THREE.Vector4()), uTex = uniform(new THREE.Vector4());
-  const uFar = uniform(0), uFull = uniform(0), uLens = uniform(0), uExpo = uniform(1), uRow = uniform(0), uDpr = uniform(1), uDip = uniform(1);
+  const uFar = uniform(0), uFull = uniform(0), uLens = uniform(0), uExpo = uniform(1), uRow = uniform(0), uDip = uniform(1);
   // The volume: on this frame, and its pearl share.
   const uVolOn = uniform(0), uPearlF = uniform(0);
   // A black hole: its lensed stars come from the sky pass.
   const uHoleF = uniform(0);
-  const uHotW = uniform(1), uCoolW = uniform(1), uHal = uniform(new THREE.Vector3());
+  const uHotW = uniform(1), uCoolW = uniform(1);
   // The optic's ramp: three stops over black.
   const [uC1, uC2, uC3] = Array.from({ length: 3 }, () => uniform(new THREE.Vector3()));
   const [uFilm, uFx1, uFx2, uFx3, uFx4, uFx5] = Array.from({ length: 6 }, () => uniform(new THREE.Vector4()));
@@ -344,6 +345,9 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
 
   // The sky pass draws into a half-float target, as GL's HDR target.
   const hdr = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false });
+  // Shared Film: its finish runs inside the final pass, on in every look.
+  // Its shutter stays off: K, the frame blend and motion blur are Stage 4.
+  const film = makeToyFilm(TSL, THREE, renderer, { toy: 'starchart', camera: new THREE.OrthographicCamera(), dist: () => 1, look: null, finishIn: 'frame' });
   // Each optic's sky and final passes build the first time it shows.
   const quadOf = (node) => {
     // No blending keeps alpha: a hole's sky pass carries its stars' warmth there.
@@ -381,10 +385,10 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   // White light: the bare disk, graded with no glow.
   const finalWhite = Fn(() => vec4(grade(vec3(texture(hdr.texture, screenUV).rgb.xy, 0)).mul(uDip), 1));
   const finalOptic = (mode: number) => Fn(() => vec4(opticFor(mode)(texture(hdr.texture, screenUV).b).mul(uDip), 1));
-  const final = Fn(() => {
-    const uvs = screenUV;
+  // The frame before shared Film's finish, at screen point u: K, ../render.ts FINAL.
+  // Film adds the colour split, halation, dirt, roll-off and grain: K, shared/film-tsl.ts.
+  const pre = (uvs) => {
     const h4 = texture(hdr.texture, uvs).toVar();
-    const hs = h4.rgb;
     const bl = tBloom.sample(uvs).rgb.toVar();
     const vs = select(uVolOn.greaterThan(0), vol.tOut.sample(uvs), vec4(0, 0, 0, 1));
     const lb = vs.b.mul(float(1).sub(min(uPearlF, 1)));
@@ -393,27 +397,17 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     const off = smoothstep(R * 0.97, R * 1.03, length(P));
     const vv = mix(vec4(0, 0, 0, 1), vs, max(off, min(uFilm.w, 1)));
     // The volume dims what lies behind it and adds the light it scatters.
-    const h = hs.mul(vv.a).add(bl.mul(0.38).mul(uFx1.x));
+    const h = h4.rgb.mul(vv.a).add(bl.mul(0.38).mul(uFx1.x));
     const c = grade(vec3(h.r.mul(uHotW).add(vv.r).add(lb), h.g.mul(uCoolW).add(vv.r.mul(0.15)).add(vv.g), vv.b.mul(min(uPearlF, 1)))).toVar();
-    const bll = bl.r.mul(uHotW).add(bl.g.mul(uCoolW));
-    // Halation: the film's red glow round bright light.
-    c.addAssign(uHal.mul(float(1).sub(exp(bll.mul(-0.8)))).mul(0.45).mul(uFx1.w));
     // Round a black hole the stars come from the trace, bent by its pull.
     c.addAssign(mix(vec3(0.72, 0.84, 1), vec3(1, 0.8, 0.62), clamp(h4.a, 0, 1)).mul(h4.b).mul(uHoleF));
-    // Highlights roll off to white, as on film.
-    const lum = dot(c, vec3(0.3, 0.55, 0.15));
-    c.assign(mix(c, vec3(1, 0.98, 0.94), smoothstep(0.75, 1.02, lum).mul(0.35).mul(uFx2.z)));
     const v = uvs.sub(0.5);
     c.mulAssign(clamp(float(1).sub(uLens.mul(0.25).add(0.6).mul(uFx2.w).mul(pow(length(v.mul(vec2(1, 0.9))).mul(1.35), 2.2))), 0.15, 1));
-    c.assign(look(c));
-    // Film grain: gaussian, one CSS pixel per grain, 24 frames a second.
-    const gi = floor(screenCoordinate.xy.div(max(uDpr, 1)));
-    const fr = floor(uTime.mul(24));
-    const h1 = fract(sin(dot(vec3(gi, fr), vec3(12.9898, 78.233, 37.719))).mul(43758.5453));
-    const h2 = fract(sin(dot(vec3(gi, fr), vec3(39.3468, 11.135, 83.155))).mul(24634.6345));
-    const gr = clamp(sqrt(log(max(h1, 1e-7)).mul(-2)).mul(cos(h2.mul(6.2831853))), -4, 4);
-    c.addAssign(gr.mul(uFilm.x).mul(0.9).mul(uFx3.x));
-    return vec4(clamp(c, 0, 1).mul(uDip), 1);
+    return vec4(clamp(look(c), 0, 1).mul(uDip), 1);
+  };
+  const final = Fn(() => {
+    const bl = tBloom.sample(screenUV).rgb;
+    return film.finishNode(pre, bl.r.mul(uHotW).add(bl.g.mul(uCoolW)));
   });
   const finalQuad = (mode: number) => finals.get(mode) ?? finals.set(mode, quadOf(mode === 0 ? final() : mode === 1 ? finalWhite() : finalOptic(mode)())).get(mode);
   const data = new Float32Array(MAX_STRANDS * STRIDE);
@@ -462,8 +456,6 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     uRow.value = B.row;
     uHotW.value = B.hotW;
     uCoolW.value = B.coolW;
-    uHal.value.fromArray(B.hal);
-    uDpr.value = v.dpr;
     uDip.value = v.dip ?? 1;
     uFilm.value.fromArray(v.film);
     uFx1.value.fromArray(v.fx1);
@@ -500,9 +492,10 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     uVolOn.value = opt === 0 && vol.draw(v) ? 1 : 0;
     uPearlF.value = v.band.pearl ?? 0;
     renderer.setRenderTarget(null);
+    film.frame(performance.now());
     finalQuad(opt).render(renderer);
     return true;
   }
 
-  return { resize, frame, data, warm: () => Promise.resolve(), ready: () => true, backend, canvas: renderer.domElement, setOptic } as Renderer & { backend: Backend; canvas: HTMLCanvasElement; setOptic(n: number): void };
+  return { resize, frame, data, warm: () => Promise.resolve(), ready: () => true, backend, canvas: renderer.domElement, setOptic, film } as Renderer & { backend: Backend; canvas: HTMLCanvasElement; setOptic(n: number): void; film: ReturnType<typeof makeToyFilm> };
 }

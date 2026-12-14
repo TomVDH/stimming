@@ -1518,8 +1518,15 @@ const filmMotion = (): FilmMotion => ({
 });
 // The finish and the shutter for this frame. The finish shows in Lively too.
 function filmFrame() {
-  if (!film) return;
   const star = STARS[shown], dip = dipLight(), h = 2 * view.hh;
+  // The TSL path: shared Film's finish runs in its final pass.
+  const tf = gpuRen?.film;
+  if (tf) {
+    tf.setFinish({ grain: filmV('grain') * dip, split: filmV('split'), hal: filmV('hal'), dirt: filmV('dirt'), roll: filmV('roll') });
+    tf.setLight({ at: [0.5 - view.cx / view.hw * 0.5, 0.5 - view.cy / h], k: (star.hole ? 0.6 : 1) * dip, col: [(star.hal[0] + 1) / 2, (star.hal[1] + 1) / 2, (star.hal[2] + 1) / 2] });
+    return;
+  }
+  if (!film) return;
   // Dev frame blending and motion blur (Tom, 2026-11-24); both off by default in Lively.
   film.tune({ blend: Number(fv('frameBlend', 0)), shutter: Number(fv('motionBlur', 0)) });
   // The switch dip fades the grain and the dirt with the frame.
