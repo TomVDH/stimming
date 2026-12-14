@@ -83,10 +83,11 @@ Local copies of shared code (drift), from `docs/plans/modularize.md`:
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 78 | The page: markup, stage style, `<script type="module" src="./dist/main.js">` |
-| `src/main.ts` | 1973 | The toy's strict TypeScript module; `npm run check` type-checks it |
+| `src/main.ts` | 1974 | The toy's strict TypeScript module; `npm run check` type-checks it |
 | `tsconfig.json` | 12 | The toy's strict TypeScript project |
-| `maps/index.json`, `maps/<city>.json` | 179 grabs, 52 MB | OpenStreetMap squares: streets, buildings, water, green, rivers |
+| `maps/index.json`, `maps/<city>.bin` | 8 cities, 1.3 MB | Baked OpenStreetMap squares: streets, buildings, water, green, rivers. Varint binary, lossless |
 | `maps/fetch.py` | 306 | Fetches and packs the grabs. It names its sources |
+| `maps/bake.mjs`, `src/grabbin.ts` | 27, 52 | Bake grab JSON from fetch.py into `.bin`; the page decodes with the same module |
 <!-- /gen:files -->
 
 ## Render pipeline

@@ -6,6 +6,7 @@ import { intro as playIntro } from '../../shared/intro.js';
 import { TRI_VS, program, linked, target, free, bind, to, tri, onContextLoss } from '../../shared/gl.js';
 import type { Prog, Target as GLTarget } from '../../shared/gl.js';
 import { OUTPUT } from '../../shared/output.js';
+import { decodeGrab } from './grabbin.ts';
 
 const stage = document.getElementById('stage')!;
 const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -22,8 +23,8 @@ interface Actions {
   tree: (v: boolean) => void;
 }
 const act: Actions = { algo() {}, web() {}, shuffle() {}, remap() {}, clear() {}, reset() {}, still() {}, tree() {} };
-// The flood runs at one set pace, a little above the old slowest.
-const speedK = 0.45;
+// The flood runs slowly, so the eye can follow the search.
+const speedK = 0.11;
 let glow = 0.5, treeOn = true;
 const KINDS = ['cells', 'streets', 'circuit', 'roots'];
 // Seven searches; the top-left choice picks one and persists by hand.
@@ -1616,7 +1617,7 @@ function bloomPass() {
 }
 
 /* ---------- city grabs ---------- */
-// Grabs are OpenStreetMap squares, cached in maps/ by maps/fetch.py.
+// Grabs are OpenStreetMap squares: fetch.py grabs them, bake.mjs packs them.
 interface CityRow { id: string }
 let cityIndex: Promise<CityRow[]> | null = null, grab: CityGrab | null = null;
 const grabs = new Map<string, Promise<CityGrab>>();
@@ -1624,7 +1625,7 @@ const listGrabs = () => (cityIndex ||= fetch('maps/index.json').then(r => r.json
 function loadGrab(id: string): Promise<CityGrab> {
   let pending = grabs.get(id);
   if (!pending) {
-    pending = fetch(`maps/${id}.json`).then(r => (r.ok ? r.json() as Promise<CityGrab> : Promise.reject(new Error(String(r.status)))));
+    pending = fetch(`maps/${id}.bin`).then(r => (r.ok ? r.arrayBuffer().then(decodeGrab) : Promise.reject(new Error(String(r.status)))));
     grabs.set(id, pending);
   }
   return pending;
