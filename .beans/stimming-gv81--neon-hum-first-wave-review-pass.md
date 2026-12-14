@@ -27,8 +27,8 @@ parent: stimming-e74b
 - [x] Better wall light (tube direction from the halo slope, gloss highlight)
 - [x] 10 new walls: wet brick, wood panel, glass block, marble, plaster, poster wall, velvet, cinder block, pegboard, cork board
 - [x] Messages that write themselves on idle and reset: OPEN LATE, NO VACANCY, STIMMING, GOOD NIGHT, HELLO FROM KOMODO
-- [ ] Easter egg: a flickering letter to tap and fix
-- [ ] Easter egg: a moth circling the brightest tube
+- [x] Easter egg: a flickering letter to tap and fix
+- [x] Easter egg: a moth circling the brightest tube
 - [ ] Ask Tom: adopt shared/glow.js bloom in place of the toy's own copy (debt)
 
 Walls done: all ten.

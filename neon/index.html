@@ -47,6 +47,8 @@
 }
 .stage canvas.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .stage canvas { transition: none; } }
+/* The moth flies on its own layer over the wall. */
+.stage canvas.moth { opacity: 1; pointer-events: none; transition: none; }
 </style>
 </head>
 <body>
@@ -58,6 +60,7 @@
   <main>
     <div class="stage stage--neon" id="stage" tabindex="0" role="application" aria-label="A wall at night with a neon sign. Drag to draw a tube. Hold Shift and drag to draw a straight tube. Straight tubes in Settings makes every drag straight. Click a tube to switch it on and off. Double-click a tube to change its gas. Click the wall to knock on it. Hold the arrow keys to draw a tube. Hold Shift and the arrow keys to move the pen. Press Space to end the tube. Press Space to switch the nearest tube on and off. Press Backspace to remove the last tube. Press C to clear the wall.">
       <canvas aria-hidden="true"></canvas>
+      <canvas class="moth" aria-hidden="true"></canvas>
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
   </main>
@@ -71,7 +74,7 @@ stage('libs');
 const panel = document.getElementById('stage'), canvas = panel.querySelector('canvas');
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = RM.matches;
-RM.addEventListener?.('change', e => { reduce = e.matches; motionPref(); dipLater(); wake(); });
+RM.addEventListener?.('change', e => { reduce = e.matches; motionPref(); dipLater(); faultLater(); mothLater(); wake(); });
 const TAU = Math.PI * 2, D2R = Math.PI / 180;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -2275,6 +2278,7 @@ function update(now, dt) {
   if (Math.abs(pen.a - want) > 0.005) busy = true;
   else pen.a = want;
   if (pen.a > 0) busy = busy || want === 1;
+  if (mothStep(now, dt)) busy = true;
   return busy;
 }
 function frame(ms) {
@@ -2291,6 +2295,7 @@ function frame(ms) {
   if (staticDirty) rebuildStatic();
   if (draftDirty) rebuildDraft();
   render();
+  drawMoth();
   humSync();
   if (++drawn === 2) { canvas.classList.add('on'); stage('first-frame'); }
   // Input during the frame may have queued the next one already.
@@ -2320,12 +2325,182 @@ function dipLater() {
     dipLater();
   }, rand(3, 9) * 1000);
 }
+/* ---------- eggs: a failing tube and a moth ---------- */
+// Now and then one lit tube starts to fail; a tap fixes it.
+let bad = null, faultT = 0, burstT = 0;
+function faultNow() {
+  if (bad || chase || show || reduce) return;
+  const pool = tubes.filter(t => t.on && !t.seq && t.lvl === 1);
+  if (!pool.length) return;
+  bad = pool[(Math.random() * pool.length) | 0];
+  stutter();
+}
+function faultLater() {
+  clearTimeout(faultT);
+  if (!visible || reduce) return;
+  faultT = setTimeout(() => { faultNow(); faultLater(); }, rand(60, 150) * 1000);
+}
+// A failing tube stutters in bursts of one to three dips.
+// Dips stay a third of a second apart, under three a second.
+function stutter() {
+  clearTimeout(burstT);
+  if (!bad || !tubes.includes(bad) || !bad.on || reduce) { bad = null; return; }
+  if (visible && !bad.seq && !chase) {
+    const now = performance.now() / 1000, seq = [];
+    let at = now;
+    for (let k = 0, n = 1 + ((Math.random() * 3) | 0); k < n; k++) {
+      seq.push([at, rand(0.05, 0.4), k ? 0 : 1]);
+      at += rand(0.04, 0.1);
+      seq.push([at, rand(0.7, 1), 0]);
+      at += rand(0.34, 0.5);
+    }
+    // Some bursts drop out for a moment, then strike again.
+    if (Math.random() < 0.3) seq.push([at, 0, 0], [at + rand(0.4, 1.1), 1, 1]);
+    else seq.push([at, 1, 0]);
+    bad.seq = seq;
+    bad.si = 0;
+    wake();
+  }
+  burstT = setTimeout(stutter, rand(1.5, 4.5) * 1000);
+}
+// The fix is one clean strike.
+function fixTube(t) {
+  bad = null;
+  clearTimeout(burstT);
+  const now = performance.now() / 1000;
+  t.seq = [[now, 0, 0], [now + 0.12, 1, 2]];
+  t.si = 0;
+  wake();
+}
+
+// Now and then a moth finds the brightest tube and circles it.
+// It draws on a 2D layer, so it costs frames only while it flies.
+const mothCv = panel.querySelector('canvas.moth'), mctx = mothCv.getContext('2d');
+let moth = null, mothT = 0, mothDrawn = false;
+function mothLater() {
+  clearTimeout(mothT);
+  if (!visible || reduce) return;
+  mothT = setTimeout(() => { if (!moth) mothIn(); mothLater(); }, rand(90, 240) * 1000);
+}
+// Brightness is gas luminance, weighted by tube length.
+function brightest() {
+  let best = null, bv = 0;
+  for (const t of tubes) {
+    if (!t.on || t.lvl < 0.9 || !t.hit) continue;
+    const g = GAS[t.gas], v = (0.3 * g[0] + 0.55 * g[1] + 0.15 * g[2]) * Math.sqrt(t.hit.length);
+    if (v > bv) { bv = v; best = t; }
+  }
+  return best;
+}
+function mothIn() {
+  const t = brightest();
+  if (!t || chase || reduce) return;
+  const left = Math.random() < 0.5, now = performance.now() / 1000;
+  moth = {
+    t, fi: rand(0, t.hit.length / 2 - 1), x: left ? -24 : W + 24, y: rand(0.1, 0.5) * H, vx: 0, vy: 0, h: 0,
+    a: rand(0, TAU), born: now, life: rand(18, 30), leave: false, out: null, ph: rand(0, 100), tick: 0,
+  };
+  wake();
+}
+const hitAt = (t, f) => { const i = 2 * clamp(Math.round(f), 0, t.hit.length / 2 - 1); return [t.hit[i], t.hit[i + 1]]; };
+function mothStep(now, dt) {
+  const m = moth;
+  if (!m) return mothDrawn;
+  if (!tubes.includes(m.t) || !m.t.on || chase || now - m.born > m.life) m.leave = true;
+  let gx, gy;
+  if (m.leave) {
+    if (!m.out) { const a = rand(0, TAU); m.out = [W / 2 + Math.cos(a) * W, H / 2 + Math.sin(a) * H]; }
+    [gx, gy] = m.out;
+  } else {
+    // The orbit centre drifts slowly along the tube.
+    m.fi = clamp(m.fi + dt * 10 * shimmer(now * 0.2, m.ph), 0, m.t.hit.length / 2 - 1);
+    const [cx, cy] = hitAt(m.t, m.fi);
+    m.a += dt * (2.6 + 1.6 * shimmer(now * 0.7, m.ph + 3));
+    // The orbit tightens now and then, so the moth bumps the glass.
+    const r = S * (0.015 + 0.05 * Math.max(0, shimmer(now * 0.45, m.ph + 9) * 0.5 + 0.5));
+    gx = cx + Math.cos(m.a) * r;
+    gy = cy + Math.sin(m.a) * r * 0.75;
+    if (Math.hypot(m.x - cx, m.y - cy) < 2.4 * R && now > m.tick) { click(m.t.pan, 0.12); m.tick = now + 0.7; }
+  }
+  // Erratic flight: a spring toward the goal, plus noise.
+  const j = S * 1.6;
+  m.vx += ((gx - m.x) * 14 - m.vx * 5 + shimmer(now * 4, m.ph + 20) * j) * dt;
+  m.vy += ((gy - m.y) * 14 - m.vy * 5 + shimmer(now * 4, m.ph + 40) * j) * dt;
+  const sp = Math.hypot(m.vx, m.vy), top = S * 0.9;
+  if (sp > top) { m.vx *= top / sp; m.vy *= top / sp; }
+  m.x += m.vx * dt;
+  m.y += m.vy * dt;
+  // The head turns smoothly toward the flight.
+  if (sp > 4) {
+    let d = Math.atan2(m.vy, m.vx) + Math.PI / 2 - m.h;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    m.h += d * Math.min(1, dt * 9);
+  }
+  m.flap = Math.abs(Math.sin(now * TAU * 13 + m.ph));
+  if (m.leave && (m.x < -60 || m.x > W + 60 || m.y < -60 || m.y > H + 60)) moth = null;
+  return true;
+}
+function drawMoth() {
+  if (!moth && !mothDrawn) return;
+  if (mothCv.width !== canvas.width || mothCv.height !== canvas.height) {
+    mothCv.width = canvas.width;
+    mothCv.height = canvas.height;
+  }
+  mctx.setTransform(1, 0, 0, 1, 0, 0);
+  mctx.clearRect(0, 0, mothCv.width, mothCv.height);
+  mothDrawn = !!moth;
+  if (!moth) return;
+  const m = moth, k = canvas.width / W, s = Math.max(7, S * 0.019);
+  mctx.setTransform(k, 0, 0, k, 0, 0);
+  const [cx, cy] = hitAt(m.t, m.fi);
+  const lx = m.x - cx, ly = m.y - cy, ld = Math.hypot(lx, ly) || 1, ux = lx / ld, uy = ly / ld;
+  const g = GAS[m.t.gas], gm = Math.max(...g, 1e-3);
+  const rgb = g.map(v => Math.round(255 * Math.pow(Math.min(1, v / gm), 1 / 2.2))).join(',');
+  const near = clamp((S * 0.12) / ld, 0, 1);
+  // The shadow falls on the wall, away from the tube.
+  const sx = m.x + ux * ld * 0.3, sy = m.y + uy * ld * 0.3, sr = s * (2.2 + ld / (S * 0.05));
+  const sg = mctx.createRadialGradient(sx, sy, 0, sx, sy, sr);
+  sg.addColorStop(0, `rgba(0,0,0,${0.5 * near})`);
+  sg.addColorStop(1, 'rgba(0,0,0,0)');
+  mctx.fillStyle = sg;
+  mctx.fillRect(sx - sr, sy - sr, 2 * sr, 2 * sr);
+  // The side toward the tube takes its colour; the far side stays dark.
+  const lg = mctx.createLinearGradient(m.x - ux * s * 2, m.y - uy * s * 2, m.x + ux * s * 2, m.y + uy * s * 2);
+  lg.addColorStop(0, `rgba(${rgb},${0.35 + 0.5 * near})`);
+  lg.addColorStop(0.5, 'rgb(46,38,32)');
+  lg.addColorStop(1, 'rgb(14,11,10)');
+  mctx.fillStyle = lg;
+  const c = Math.cos(m.h), sn = Math.sin(m.h);
+  const at = (x, y) => [m.x + x * c - y * sn, m.y + x * sn + y * c];
+  const wing = (x, y, rx, ry, rot) => { const [px, py] = at(x, y); mctx.beginPath(); mctx.ellipse(px, py, Math.max(0.5, rx), ry, m.h + rot, 0, TAU); mctx.fill(); };
+  // Wings fold up as they beat, so their span shrinks.
+  const f = 0.3 + 0.7 * (m.flap ?? 1);
+  for (const sd of [-1, 1]) {
+    wing(sd * 0.95 * s * f, -0.1 * s, 1.0 * s * f, 0.5 * s, sd * -0.35);
+    wing(sd * 0.62 * s * f, 0.5 * s, 0.66 * s * f, 0.4 * s, sd * 0.4);
+  }
+  wing(0, 0, 0.22 * s, 0.95 * s, 0);
+  // Two feathered antennae.
+  mctx.strokeStyle = lg;
+  mctx.lineWidth = Math.max(0.6, s * 0.08);
+  for (const sd of [-1, 1]) {
+    const [ax, ay] = at(0, -0.85 * s), [bx, by] = at(sd * 0.55 * s, -1.6 * s);
+    mctx.beginPath();
+    mctx.moveTo(ax, ay);
+    mctx.lineTo(bx, by);
+    mctx.stroke();
+  }
+}
+// Dev mode can call either egg at once.
+if (new URLSearchParams(location.search).has('dev')) window.neonEggs = { fault: faultNow, moth: mothIn, where: () => moth && { x: moth.x | 0, y: moth.y | 0, leave: moth.leave }, bad: () => bad && bad.hit.slice(0, 2) };
 // Off screen or hidden, the wall pauses and goes quiet.
 function sync() {
   const v = ready && onScreen && !document.hidden;
   if (v === visible) return;
   visible = v;
   dipLater();
+  faultLater();
+  mothLater();
   if (v) {
     wake();
     if (sound.on && kit.ac && kit.ac.state !== 'running') kit.wake();
@@ -2549,8 +2724,12 @@ function lift(e) {
   press = null;
   if (e.type === 'pointercancel') { if (draft && draft.pid === p.id) cancelDraft(); return; }
   if (p.moved) { if (draft && draft.pid === p.id) endDraft(); return; }
+  // A tap on the moth sends it away.
+  if (moth && Math.hypot(p.x - moth.x, p.y - moth.y) < (p.touch ? 30 : 20)) { moth.leave = true; wake(); return; }
   const t = pick(p.x, p.y, R * 1.3 + (p.touch ? 12 : 5));
   if (!t) { knock(p.x, p.y); return; }
+  // A tap on the failing tube fixes it.
+  if (t === bad) { fixTube(t); return; }
   // A second tap on one tube fills it with the next gas.
   if (lastTap && lastTap.t === t && e.timeStamp - lastTap.at < 340) {
     lastTap = null;
