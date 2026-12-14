@@ -17,7 +17,7 @@ A small orange hut stands on an ice field at night, in a blizzard. A mast with t
 
 - The first frame: the storm between gusts, the hut clear, the window warm, the lamp off.
 - Gusts come by themselves every 6 to 21 s, more often in a strong wind. A slow breath moves under them.
-- After 60 s with no input the storm eases to a stop over 2 s and the loop sleeps. The snow stands still as a photograph.
+- Slow TV (`shared/slowtv.js`): left alone, the storm runs on. At 20 s it goes calm and the sound drops. At 10 min it eases to a stop over a 20 s run-out and the loop sleeps. The snow stands still as a photograph.
 
 ## The storm
 
@@ -56,7 +56,7 @@ A small orange hut stands on an ice field at night, in a blizzard. A mast with t
 
 - Drifting at 30 fps while the storm moves (a timer gates each frame).
 - Lively at the display rate while a switch is in flight, a hand-made gust rises or falls, or the pointer is down.
-- Asleep 60 s after the last input: the storm eases to a stop over 2 s; the loop stops.
+- Asleep after Slow TV's run-out, 10 min after the last input; the loop stops. Any input wakes it.
 - Hidden tab: the loop and the storm clock stop at once.
 - Reduced motion: the storm stands still and no gust comes by itself. The lamp fades on and off with no flicker; Gust and a hold still swell the haze.
 - Look (Settings): Film is the default (Tom, 2026-12-14), from `shared/fx-presets.js`: 30 fps, a light frame blend, grain, dirt and a slow roll; no shutter blur, as the camera never moves. Lively runs at the display rate.

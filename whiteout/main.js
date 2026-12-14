@@ -8,6 +8,7 @@ import { detail } from '../shared/detail.js';
 import { makeFilm } from '../shared/film-gl.js'; // film-trial
 import { filmClock } from '../shared/film.js'; // film-trial
 import { filmRows } from '../shared/film-dev.js'; // film-trial
+import { slowTV } from '../shared/slowtv.js';
 import { PF_SNOW } from '../shared/precipfield.js';
 import { makeScene, GUST_N } from './scene.js';
 import { makeSound } from './sound.js';
@@ -102,6 +103,9 @@ function filmPass(now) { if (film?.on) film.render(now, { speed: scene.speed });
 function filmTail(again) { if (!again && film?.on && tail > 0) { tail--; return true; } return again; }
 /* ---------- end film-trial ---------- */
 
+/* ---------- Slow TV: calm at 20 s, a 20 s run-out at 10 min, then sleep ---------- */
+const tv = slowTV({ toy: ID, el: stage, onCalm: () => poke(), onSettle: () => poke(), onSleep: () => poke(), onWake: () => { touch(); poke(); } });
+
 /* ---------- bar ---------- */
 const ui = initPage({ id: ID, bar: {
   actions: [
@@ -110,7 +114,7 @@ const ui = initPage({ id: ID, bar: {
   ],
   slider: { label: 'Wind', min: 0, max: 100, step: 1, value: st.wind, onInput: v => { st.wind = v; store.set('wind', v); touch(); } },
   performance: [filmRow()], // film-trial
-  dev: [...filmRows(() => film, ID)], // film-trial
+  dev: [...tv.devRows(), ...filmRows(() => film, ID)], // film-trial
   quality: true,
   keys: [['click', 'lamp'], ['hold', 'gust'], ['Space', 'lamp'], ['G', 'gust']],
   help: [
@@ -304,11 +308,12 @@ function draw() {
 }
 
 /* ---------- step ---------- */
-const SLEEP_MS = 60000;
 function step(dt, now) {
-  // After a minute with no input the storm eases to a stop over two seconds.
-  const awake = !calm && now - st.lastInput < SLEEP_MS;
+  // The storm runs until Slow TV's run-out.
+  const awake = !calm && (tv.state === 'active' || tv.state === 'calm');
   st.pace = awake ? Math.min(1, st.pace + dt / 0.6) : Math.max(0, st.pace - dt / 2);
+  // The run-out sets the pace by its own clock: 20 s from full to still.
+  if (tv.state === 'settle') st.pace = Math.min(st.pace, Math.max(0, 1 - tv.outMs / 20000));
   const sdt = dt * st.pace;
   const storm = st.pace > 0;
   // Reduced motion: the storm stands still; a called gust still swells.
@@ -321,7 +326,7 @@ function step(dt, now) {
   st.fallS += PF_SNOW.fall * sdt;
   stepLamp(dt, now);
   stepRoom(dt);
-  snd.update({ wind: strength(), gust: gh, pace: st.pace, panLamp: panOf(LAMP), panMast: panOf([MAST.x, MAST.guy, MAST.z]), dt });
+  snd.update({ wind: strength(), gust: gh, pace: st.pace * tv.level, panLamp: panOf(LAMP), panMast: panOf([MAST.x, MAST.guy, MAST.z]), dt });
 }
 // Lively: input, a switch in flight, a gust the hand made.
 function lively() {
@@ -365,7 +370,7 @@ function poke() {
   if (tmo && lively()) { clearTimeout(tmo); tmo = 0; }
   schedule();
 }
-function touch() { st.lastInput = performance.now(); }
+function touch() { st.lastInput = performance.now(); tv.touch(); }
 function halt() { cancelAnimationFrame(raf); raf = 0; clearTimeout(tmo); tmo = 0; }
 const panOf = p => { const s = cam.project(p); return s ? clamp((s[0] / cssW) * 2 - 1, -1, 1) : 0; };
 
