@@ -114,6 +114,8 @@ Answers (Tom, 2026-12-13):
 4. Flame colours: real chemistry, forbidden ingredients playful.
 5. Ingredient testing: a checklist run first, then Tom signs off.
 
+Soup cauldron: Bean: stimming-9i36. Stock taken and plan written (2026-12-13). Nothing built.
+
 ### Fire (`fire`)
 
 Asks: more than a tech demo; better scene or fire; things to burn; fire study in all its destructive glory; keep the salts; add petrol, water, steam, caesium and more pourables; camera further out; smoke collects on surfaces; different lighting.
