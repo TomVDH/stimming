@@ -274,7 +274,10 @@ ${opts.fine
   float hRel = c.y / max(uHs * 0.3, 0.1);
   float upper = smoothstep(0.0, 0.6, hRel);
   // Crest foam: the fold itself. Lull foam: the old foam it leaves behind.
-  float caps = clamp((0.72 - J) * 2.0, 0.0, 1.0) * mix(0.3, 1.0, upper) * uFoamCrest + texture2D(uFoamMap, vP / uSizes.x).r * 0.45 * uFoamLull;
+  float fold = clamp((0.72 - J) * 2.0, 0.0, 1.0), memory = texture2D(uFoamMap, vP / uSizes.x).r;
+  float caps = fold * mix(0.3, 1.0, upper) * uFoamCrest + memory * 0.45 * uFoamLull;
+  // Trails and spume show only where the simulated sea has foam, so they follow its curves.
+  float onSim = smoothstep(0.05, 0.45, memory + 0.6 * fold);
   // Near the rig the foam fluid carries the roller foam; far off a plain trail stands in.
   // fluidL <= 1 disables the fluid (FX lab): keep the procedural trail everywhere.
   vec2 fu = vP / ${Math.max(2, fluidL).toFixed(1)} + 0.5;
@@ -282,7 +285,7 @@ ${opts.fine
   vec2 dye = texture2D(uFluid, fu).rg * inFluid;
   // With a foam field the roller foam is the simulated dye where the field reaches, and the analytic trail beyond.
 ${fg.read}  // Roller caps are crest foam; their trails and the field's laid foam are lull foam.
-  float rollers = mix(uBreak * (sp.x * 0.9 * uFoamCrest + sp.y * 0.75 * uFoamLull), fdye * 0.9 * uFoamLull, fcov) * (1.0 - inFluid);
+  float rollers = mix(uBreak * (sp.x * 0.9 * uFoamCrest + sp.y * 0.75 * onSim * uFoamLull), fdye * 0.9 * uFoamLull, fcov) * (1.0 - inFluid);
   float amount = clamp(rollers + caps * uFoam, 0.0, 1.05);
 ${host?.shore ? '  amount *= shoreK(vP);\n' : ''}  vec2 wq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
   // Code red: the wind tears the foam into long spume streaks over the whole sea.
@@ -291,7 +294,7 @@ ${host?.shore ? '  amount *= shoreK(vP);\n' : ''}  vec2 wq = mat2(0.9394, -0.342
     vec2 sq = wq + vec2(0.0, 14.0 * (fbm(wq * 0.012) - 0.5));
     float spume = smoothstep(0.55, 0.85, fbm(sq * vec2(0.01, 0.09) + vec2(uTime * 0.02, 0.0)));
     spume *= smoothstep(0.35, 0.65, fbm(wq * vec2(0.004, 0.015) + 7.0));
-    amount = max(amount, uRed * spume * mix(0.9, 1.2, upper) * uFoamLull);
+    amount = max(amount, uRed * spume * onSim * mix(0.9, 1.2, upper) * uFoamLull);
   }
 
   // The rogue wave breaks white; near the rig the foam fluid carries its trail.
