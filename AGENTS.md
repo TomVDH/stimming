@@ -7,6 +7,14 @@ Read ADJUDANT.md first. It is generated; do not edit it.
 Small interactive desk toys for the office: one menu, and one self-contained page per toy on a shared shell.
 Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A TypeScript toy builds from `<id>/src/`; Railgun is the first. The core shell and live menu build from sibling `.ts` sources; edit those, not generated `.js`. Terms: `GLOSSARY.md`.
 
+## Direction: one shared effects system
+
+Effects move out of single toys into one shared system in `shared/`, each with an FX lab card (`fxlab/?m=<card>`) (Tom, 2026-12-13).
+- Before you build or change a shader, post pass, sky, water, weather, light, smoke, flare, grain or film look in a toy, read `docs/standards/shared-fx.md` and the Files table in `shared/AGENTS.md`, and open the matching FX lab card.
+- Use the shared effect when it exists. Extend it when it falls short, with its own bean and Tom's yes (rule 3).
+- A toy's own version of a shared effect is a copy: debt to remove, never a pattern to repeat. Never write a new copy.
+- A new effect that two toys could use is proposed as a shared effect, with a card, not built inside one toy.
+
 ## Hard rules
 
 1. Commit only through `tools/commit.sh`. Never `git add -A`, `git commit -a`, or a whole shared file such as `index.html`: pass your hunks.
@@ -21,12 +29,14 @@ Plain HTML and JS; toys move to TypeScript one at a time (Tom, 2026-11-16). A Ty
 10. Sound is muted by default (Star Chart plays by default: Tom, 2026-11-25). Idle pages do no per-frame work. Respect `prefers-reduced-motion`.
 11. Never use brand names for toys (exceptions: Domino Day, Strandbeest, and Zena for now).
 12. Toy size budget (Tom, 2026-11-27): stay under 2.5 MB recommended, 5 MB comfortable max, and up to 7.5 to 10 MB for S-tier or statement pieces.
+13. Trials of UI, controls, shared effects and settings go on main-shelf toys only (`version` set, not archived), S or A tier first (Tom, 2026-12-13). Never pick a Lab, concept or archived toy as the test toy unless Tom names it.
 
 ## Read before work
 
 | Work on | Read |
 |---|---|
 | Any code | `docs/standards/code.md` |
+| Any effect, shader or post pass | `docs/standards/shared-fx.md`, `shared/AGENTS.md` (Files) and its `fxlab/` card |
 | Make, change or port a toy, step by step | `docs/guides/` (draft) |
 | A TypeScript port or toy | `docs/standards/typescript.md` |
 | Beans, git, QA, sign-off | `docs/standards/process.md` |
