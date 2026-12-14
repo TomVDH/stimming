@@ -133,8 +133,8 @@ const WALLS = [
   { name: 'Marble', kind: 10, voice: 3, depth: 0.05, metal: 0, give: 0.6, sheen: 2.5, c: [linFit(0.72, 0.008, 80), linFit(0.62, 0.012, 70), linFit(0.46, 0.01, 250), linFit(0.3, 0.01, 250), linFit(0.5, 0.01, 75)] },
   { name: 'Plaster', kind: 11, voice: 2, depth: 0.12, metal: 0, give: 0.7, c: [linFit(0.7, 0.04, 85), linFit(0.62, 0.06, 75), linFit(0.55, 0.09, 70), linFit(0.4, 0.09, 35), linFit(0.3, 0.03, 60)] },
   { name: 'Poster wall', kind: 12, voice: 2, depth: 0.1, metal: 0, give: 0.8, c: [linFit(0.34, 0.03, 45), linFit(0.62, 0.07, 80), linFit(0.5, 0.07, 195), linFit(0.52, 0.08, 20), linFit(0.82, 0.02, 85)] },
-  { name: 'Velvet', kind: 13, voice: 2, depth: 0.04, metal: 0, give: 0.4, c: [linFit(0.24, 0.12, 12), linFit(0.42, 0.14, 15), linFit(0.46, 0.1, 20), linFit(0.1, 0.07, 10), [0, 0, 0]] },
-  { name: 'Pegboard', kind: 14, voice: 2, depth: 0.15, metal: 0, give: 0.7, c: [linFit(0.34, 0.06, 55), linFit(0.4, 0.07, 60), linFit(0.2, 0.05, 50), linFit(0.04, 0.01, 50), linFit(0.52, 0.06, 65)] },
+  { name: 'Velvet', kind: 13, voice: 2, depth: 0.12, metal: 0, give: 0.4, c: [linFit(0.36, 0.14, 12), linFit(0.52, 0.15, 15), linFit(0.58, 0.1, 20), linFit(0.12, 0.07, 10), [0, 0, 0]] },
+  { name: 'Pegboard', kind: 14, voice: 2, depth: 0.15, metal: 0, give: 0.7, c: [linFit(0.44, 0.09, 58), linFit(0.5, 0.1, 62), linFit(0.24, 0.06, 52), linFit(0.04, 0.01, 50), linFit(0.6, 0.08, 68)] },
   { name: 'Cork board', kind: 15, voice: 2, depth: 0.08, metal: 0, give: 0.5, c: [linFit(0.58, 0.07, 70), linFit(0.5, 0.08, 62), linFit(0.3, 0.06, 55), linFit(0.22, 0.05, 50), linFit(0.7, 0.06, 78)] },
 ];
 /* ---------- the bar: one spec for the shell ---------- */
@@ -1334,7 +1334,7 @@ float sheetAt(vec2 p, float seed, vec2 off, out vec2 id, out vec2 q) {
   q = (fract(g) - 0.5) * sz;
   vec2 r = hash22(id);
   vec2 hb = sz * (vec2(0.32, 0.33) + 0.14 * r);
-  float sd = sdBox(q, hb, 0.0) + (vnoise(p * 5.0 + seed * 9.0) - 0.5) * 0.22 + (vnoise(p * 17.0) - 0.5) * 0.05;
+  float sd = sdBox(q, hb, 0.0) + (vnoise(p * 3.0 + seed * 9.0) - 0.5) * 0.1 + (vnoise(p * 17.0) - 0.5) * 0.03;
   // Some cells hold no sheet.
   if (hash12(id + 4.0) > 0.85) sd += 2.0;
   return sd;
