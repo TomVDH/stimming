@@ -83,15 +83,21 @@ const spot = (dx, s0) => {
 const HOVERS = { split: 'Split tip', square: 'Square' };
 let hover = localStorage.getItem('cursorlab.hover');
 if (!(hover in HOVERS)) hover = 'split';
-// The cut sits where x + y is CUT; the gap is in units along x + y.
-const CUT = 11;
+// The cut is a chevron (Tom, 2026-12-14: "further down", "a chevron shaped split").
+// Its arms meet the edges where x + y is CUT (the Split at slider); its apex sits VEE nearer the point.
+// The gap is in units along x + y.
+let CUT = Math.max(12, Math.min(26, +localStorage.getItem('cursorlab.cut') || 19));
+const VEE = 5.5;
 const GAP = 2.4;
 // A point on the Shard's edges where x + y is c.
 const edge = c => { const t = (c - 4) / 32; return [[2 + 19 * t, 2 + 13 * t], [2 + 13 * t, 2 + 19 * t]].map(p => p.map(v => +v.toFixed(2)).join(',')); };
+// The chevron's apex on the axis, where x + y is c.
+const apex = c => `${c / 2},${c / 2}`;
 function splitTip(fill, down) {
+  const g = down ? 0.6 : GAP;
   const [a, b] = edge(CUT);
-  const [c, d] = edge(CUT + (down ? 0.6 : GAP));
-  return `<polygon class="fx ${down ? 'in' : 'pop'}" points="2,2 ${a} ${b}" ${solid(fill)}/><polygon class="fx" points="${c} 21,15 15,21 ${d}" ${solid(fill)}/>`;
+  const [c, d] = edge(CUT + g);
+  return `<polygon class="fx ${down ? 'in' : 'pop'}" points="2,2 ${a} ${apex(CUT - VEE)} ${b}" ${solid(fill)}/><polygon class="fx" points="${c} 21,15 15,21 ${d} ${apex(CUT - VEE + g)}" ${solid(fill)}/>`;
 }
 const STEP = ['', ' s2', ' s3'];
 // A dim track: dark inside, a muted edge.
@@ -1016,7 +1022,7 @@ function trace(f, flat) {
 // The current state's field; a state is measured once.
 function fieldNow() {
   const own = look === 'glyph';
-  const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}`;
+  const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}`;
   if (!fields.has(k)) {
     if (fields.size > 24) fields.clear();
     const [body, hot] = (own ? glyphLook : shapes)(role, down);
@@ -1085,7 +1091,7 @@ function paint() {
   cur.className = base + (cur.classList.contains('boxed') ? ' boxed' : '') + (cur.classList.contains('tip') ? ' tip' : '');
   for (const g of ghosts) g.className = `ghost l-${look}`;
   layer.className = base;
-  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}`;
+  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}|${nestFit}|${grey}|${nestSize}|${hover}|${CUT}`;
   if (k === key) return;
   key = k;
   const ghost = () => { for (const g of ghosts) g.innerHTML = L.trail ? art.innerHTML.replace(/class="fx [^"]*"/g, '') : ''; };
@@ -1361,7 +1367,7 @@ function marks() {
     code('SH', at(Object.keys(ROOTS), shape)),
     code('LD', at(Object.keys(LOADS), load)),
     code('FT', at(Object.keys(FITS), nestFit)) + (nestFit === 'nest' ? ` ${nestSize}` : ''),
-    code('HV', at(Object.keys(HOVERS), hover)),
+    code('HV', at(Object.keys(HOVERS), hover)) + (hover === 'split' ? ` ${CUT}` : ''),
     code('GY', at(Object.keys(GREYS), grey)),
     code('CL', at(Object.keys(CLICKS), click)),
     code('MO', at(Object.keys(MORPHS), morph)),
@@ -1427,6 +1433,18 @@ travel.addEventListener('input', () => {
 document.getElementById('fit').innerHTML = Object.entries(FITS).map(([k, n], i) => word('fit', k, i + 1, n, 'FT')).join('');
 document.getElementById('hover').innerHTML = Object.entries(HOVERS).map(([k, n], i) => word('hover', k, i + 1, n, 'HV')).join('');
 document.getElementById('grey').innerHTML = Object.entries(GREYS).map(([k, n], i) => word('grey', k, i + 1, n, 'GY')).join('');
+const cutter = document.getElementById('cut');
+const showCut = () => { document.getElementById('cutv').textContent = `${CUT}`; };
+cutter.value = String(CUT);
+showCut();
+cutter.addEventListener('input', () => {
+  CUT = +cutter.value;
+  localStorage.setItem('cursorlab.cut', cutter.value);
+  showCut();
+  key = '';
+  marks();
+  paint();
+});
 const nester = document.getElementById('nest');
 const showNest = () => { document.getElementById('nestv').textContent = `${nestSize}`; };
 nester.value = String(nestSize);
