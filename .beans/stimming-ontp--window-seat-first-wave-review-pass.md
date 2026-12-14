@@ -3,8 +3,9 @@
 title: 'Window seat: first-wave review pass'
 status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-14T03:21:29Z
-updated_at: 2026-12-14T03:21:29Z
+updated_at: 2026-12-14T09:15:02Z
 parent: stimming-e74b
 ---
 
@@ -92,7 +93,7 @@ Fixes
 - [ ] Wing light: find and remove the cursor follow; a fixed, realistic beam | S | toy-only | yes
 - [ ] Remove hold B to breathe: key, cue, help row, breath fog and fog drawing | S | toy-only | no
 UX
-- [ ] Bar audit against DESIGN.md: one proposal for the bar's slots (Time, Storm, actions), shown to Tom as a screenshot before the edit | S | toy-only | yes
+- [ ] Bar audit against DESIGN.md and the Order row in docs/plans/bar-v3.md (Tom, 2026-12-14: selectors and tray actions far left, Reset or Shuffle last before the //; the bar has no Reset today): one proposal for the bar's slots (Time, Storm, actions), shown to Tom as a screenshot before the edit | S | toy-only | yes
 - [ ] Actions renamed in plain words: Dim off the bar to the help card (key D stays); Beacon and Cozy get plain labels or go | S | toy-only | yes
 - [ ] Sights become real actions (a tray or bar actions), not empty Settings choices | M | toy-only (shared tray as is) | yes
 - [ ] Seat moves up where it can be found (bar choice or tray) | S | toy-only | yes
