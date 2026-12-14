@@ -44,7 +44,7 @@ const KEYS = 'M4 5h3v3H4zM8 5h3v3H8zM12 5h3v3h-3zM16 5h3v3h-3zM20 5h3v3h-3zM24 5
  */
 export const keyboardSvg = (label = '', cls = '') =>
   `<svg viewBox="0 0 40 24"${cls ? ` class="${cls}"` : ''} fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>`
-  + `<rect x="1" y="2" width="38" height="20" rx="2.5"/><g class="keys"><path d="${KEYS}"/></g></svg>`;
+  + `<rect x="1" y="2" width="38" height="20" rx="2.5"/><g class="kb-keys"><path d="${KEYS}"/></g></svg>`;
 
 // Icons for nudges that are not about a control, in a 16 box, centred on 8, 8.
 /** @type {Record<string, string>} */
