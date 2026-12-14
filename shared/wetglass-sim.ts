@@ -468,9 +468,10 @@ export function createWetGlassSim(opts: WetOptions) {
     rainAcc += rt.rain * area * (1 + reach) * dt;
     while (rainAcc >= 1) {
       rainAcc--;
-      // Fresh drops land splayed wide and already sliding a little.
+      // Fresh drops land a little splayed and already sliding.
+      // The impact spread lasts milliseconds, so a frame shows little of it.
       const r = R_MIN + (R_MAX - R_MIN) * Math.random() ** 3;
-      const d = makeDrop({ x: W * rand(-reach, 1), y: H * rand(-0.1, 0.95), r, m: S * (1 + (r / RK - 20) * 0.1 + rand(0, 2)), sx: 1.5, sy: 1.5 });
+      const d = makeDrop({ x: W * rand(-reach, 1), y: H * rand(-0.1, 0.95), r, m: S * (1 + (r / RK - 20) * 0.1 + rand(0, 2)), sx: 0.25, sy: 0.15 });
       if (d) born.push(d);
     }
     mistAcc += rt.mist * area * dt;
@@ -510,7 +511,7 @@ export function createWetGlassSim(opts: WetOptions) {
       if (d.m > 0 && d.last > d.next) {
         // A cusped drop sheds small pearls from its tail tip.
         const cusp = sstep(0.55, 1, Math.min(1, tailOf(d) * 0.9)), back = cusp * 0.83 * 0.78 * d.r * (1 + d.sy) * (1 + tailOf(d));
-        const t = makeDrop({ x: d.x + rand(-1, 1) * d.r * 0.1 + Math.sin(d.rot) * back, y: d.y - d.r * 0.01 - Math.cos(d.rot) * back, r: d.r * lerp(rand(0.18, 0.28), rand(0.12, 0.18), cusp), sy: (d.m / S) * 0.1, parent: d, rot: d.rot });
+        const t = makeDrop({ x: d.x + rand(-1, 1) * d.r * 0.1 + Math.sin(d.rot) * back, y: d.y - d.r * 0.01 - Math.cos(d.rot) * back, r: d.r * lerp(rand(0.18, 0.28), rand(0.12, 0.18), cusp), sy: Math.min(0.5, (d.m / S) * 0.1), parent: d, rot: d.rot });
         if (t) {
           born.push(t);
           d.r *= 0.97 ** ts;
