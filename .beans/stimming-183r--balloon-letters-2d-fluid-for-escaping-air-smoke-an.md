@@ -1,11 +1,11 @@
 ---
 # stimming-183r
 title: 'Balloon letters: 2D fluid for escaping air, smoke and water'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-13T23:10:17Z
-updated_at: 2026-12-14T02:13:23Z
+updated_at: 2026-12-14T05:16:17Z
 parent: stimming-5q2k
 ---
 
@@ -19,9 +19,9 @@ shared/fluid2d.js is raw WebGL2; three.js is out of its scope. Plan: a second ca
 - [x] Water letters splash when popped
 
 - [x] Old puff particles retired; deflate runs about 3.4 s; fluid lingers about 14 s (Tom, 2026-12-13)
-- [ ] Rebuild on shared/smoke2d (rule 1: no toy copy of a shared effect)
+- ~~Rebuild on shared/smoke2d~~: not built; the toy is at final slate (Tom, 2026-12-13). The toy fluid stays as known debt.
 - [x] Lower cost: 128-cell grid, 10 pressure sweeps, smoke canvas at most 384 px (Tom, 2026-12-13)
-- [ ] Later: the fluid look matches each material (Tom, 2026-12-13)
+- [x] The fluid look matches each material (Tom, 2026-12-13)
 - [x] One WebGL context: the fluid runs in the three.js context, no second canvas (Tom, 2026-12-13)
 - [x] Escaping air per material: bright cartoon air, green glow air for Glow, water for Water (Tom, 2026-12-13)
 - [x] Lava breathes sooty smoke and orange embers; plain air a little dimmer (Tom, 2026-12-13)
@@ -32,3 +32,7 @@ shared/fluid2d.js is raw WebGL2; three.js is out of its scope. Plan: a second ca
 - [x] ~~Skin bleeds dark red drops~~ (Skin removed, Tom, 2026-12-13)
 - [x] Eyeball sheds a stream of tumbling eyeballs, each with its own iris (Tom, 2026-12-13)
 - [x] Corduroy sheds curly strands of its yarn (Tom, 2026-12-13)
+
+## Summary of Changes
+
+Escaping air runs on a 2D fluid in the scene's own WebGL context. Each material has its own: plain air, green glow, water, cloud smoke, lava soot and embers, glitter flakes, latex and leather cigarette wisps, carbon exhaust, chrome mercury, eyeballs, corduroy yarn. Glitter, eyeballs and yarn are particles on one bit-store with the confetti. Final slate: Tom, 2026-12-13.

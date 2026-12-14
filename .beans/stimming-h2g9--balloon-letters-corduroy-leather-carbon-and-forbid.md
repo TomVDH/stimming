@@ -1,11 +1,11 @@
 ---
 # stimming-h2g9
 title: 'Balloon letters: corduroy, leather, carbon and forbidden creepy materials'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-13T23:10:16Z
-updated_at: 2026-12-13T23:38:21Z
+updated_at: 2026-12-14T05:16:18Z
 parent: stimming-5q2k
 ---
 
@@ -23,3 +23,7 @@ Tom (2026-12-13): we'd like corduroy as well as leather and carbon, and of cours
 - [x] Eyeball: each eye gets its own iris colour (Tom, 2026-12-13)
 - [x] Skin tweaks: pinker, fewer hairs (Tom, 2026-12-13)
 - [x] Skin removed: too disgusting (Tom, 2026-12-13)
+
+## Summary of Changes
+
+Corduroy, Leather and Carbon added. Slime, Scales, Bruise and Skin removed. Eyeball is the one creepy material left.
