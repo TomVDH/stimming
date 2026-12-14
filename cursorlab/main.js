@@ -11,9 +11,9 @@ import { GLYPHS, PICK } from '../shared/glyphs.js';
 
 // ---------- SVG parts, 32 px box ----------
 const solid = (fill = W) => `fill="${fill}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="miter" paint-order="stroke"`;
-const line = (d, c = '') => `<g class="fx ${c}"><path d="${d}" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="square"/><path d="${d}" fill="none" stroke="${W}" stroke-width="2" stroke-linecap="square"/></g>`;
+const line = (d, c = '', col = W) => `<g class="fx ${c}"><path d="${d}" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="square"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="square"/></g>`;
 const box = (x, y, s, fill = W, c = '') => `<rect class="fx ${c}" x="${x}" y="${y}" width="${s}" height="${s}" ${solid(fill)}/>`;
-const ring = (x, y, s, c = '') => `<g class="fx ${c}">${box(x, y, s)}<rect x="${x + 1.5}" y="${y + 1.5}" width="${s - 3}" height="${s - 3}" fill="${INK}"/></g>`;
+const ring = (x, y, s, c = '', fill = W) => `<g class="fx ${c}">${box(x, y, s, fill)}<rect x="${x + 1.5}" y="${y + 1.5}" width="${s - 3}" height="${s - 3}" fill="${INK}"/></g>`;
 const corners = (a, b) => `M${a} ${a + 4} V${a} H${a + 4} M${b - 4} ${a} H${b} V${a + 4} M${b} ${b - 4} V${b} H${b - 4} M${a + 4} ${b} H${a} V${b - 4}`;
 const tips = r => `<g transform="rotate(${r} 16 16)"><polygon points="3,16 9,10.5 9,21.5" ${solid()}/><polygon points="29,16 23,10.5 23,21.5" ${solid()}/></g>`;
 const svg = body => `<svg width="32" height="32" viewBox="0 0 32 32">${body}</svg>`;
@@ -48,6 +48,36 @@ let load = localStorage.getItem('cursorlab.load');
 if (!(load in LOADS)) load = 'flip';
 const poly = (p, extra) => p[0] === 'M' ? `<path d="${p}" fill-rule="evenodd" ${extra}/>` : `<polygon points="${p}" ${extra}/>`;
 const root = (fill = W, c = '') => ROOTS[shape].polys.map(p => poly(p, `class="fx ${c}" ${solid(fill)}`)).join('');
+// Fit (Tom, 2026-12-14): Beside hangs a role's square off the root's back.
+// Nest cuts a square crook into the Shard's back; the square sits in it.
+// Nest keeps the cursor as long as the bare root.
+const FITS = { beside: 'Beside', nest: 'Nest' };
+let nestFit = localStorage.getItem('cursorlab.fit');
+if (!(nestFit in FITS)) nestFit = 'beside';
+// Grey: Off is always grey; Soft also greys the root under pick and loading.
+const GREYS = { off: 'Off only', soft: 'Pick and loading' };
+let grey = localStorage.getItem('cursorlab.grey');
+if (!(grey in GREYS)) grey = 'off';
+const SOFT = 'rgb(196,193,208)';
+// The nested square's side; its far corner stays at the root's back (20.5).
+let nestSize = Math.max(5, Math.min(10, +localStorage.getItem('cursorlab.nest') || 8));
+const nested = () => nestFit === 'nest' && shape === 'shard';
+// The square's corner and side, and the crook's corner 1.5 units before it.
+const nest = () => { const x = 20.5 - nestSize; return { x, s: nestSize, q: x - 1.5 }; };
+// The Shard with a square crook cut into its back.
+function crook(fill = W, c = '') {
+  const { q } = nest();
+  const e = (2 + (q - 2) * 19 / 13).toFixed(2);
+  return `<polygon class="fx ${c}" points="2,2 ${e},${q} ${q},${q} ${q},${e}" ${solid(fill)}/>`;
+}
+// The root that carries a square: the crook when nested.
+const back = (fill = W, c = '') => (nested() ? crook(fill, c) : root(fill, c));
+// A role's square: nested, or beside the root at an offset.
+const spot = (dx, s0) => {
+  if (nested()) { const { x, s } = nest(); return [x, x, s]; }
+  const [ax, ay] = ROOTS[shape].at;
+  return [ax + dx, ay + dx, s0];
+};
 const STEP = ['', ' s2', ' s3'];
 // A dim track: dark inside, a muted edge.
 const track = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${INK}" stroke="${MUTED}" stroke-width="1.5"/>`;
@@ -56,12 +86,12 @@ function loader(small) {
   const [ax, ay] = ROOTS[shape].at;
   switch (load) {
     case 'tracer': {
-      const [x, y, s] = small ? [ax, ay, 9] : [7, 7, 18];
+      const [x, y, s] = small ? spot(0, 9) : [7, 7, 18];
       return track(x, y, s, s) + `<rect class="fx trace" x="${x}" y="${y}" width="${s}" height="${s}" fill="none" stroke="${W}" stroke-width="3" pathLength="32" stroke-dasharray="7 25"/>`;
     }
     case 'flip': {
       // The small square stands clear of the root.
-      const [x, y, s] = small ? [ax + 2, ay + 2, 9] : [8, 8, 16];
+      const [x, y, s] = small ? spot(2, 9) : [8, 8, 16];
       return `<g class="fx flip">${box(x, y, s, W, 'ffa')}${box(x, y, s, MUTED, 'ffb')}</g>`;
     }
     case 'stack': {
@@ -76,18 +106,18 @@ function loader(small) {
     }
     case 'part': {
       // The box parts from the middle and closes, as the bar's flash does.
-      const [x, y, s] = small ? [ax + 2, ay + 2, 9] : [8, 8, 16];
+      const [x, y, s] = small ? spot(2, 9) : [8, 8, 16];
       const half = (hx, c) => `<rect class="fx ${c}" x="${hx}" y="${y}" width="${s / 2}" height="${s}" fill="${W}"/>`;
       return `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${INK}" stroke="${INK}" stroke-width="2.5"/>` + half(x, 'pl') + half(x + s / 2, 'pr');
     }
     case 'turn': {
       // One square turns in 45 degree steps.
-      const [x, y, s] = small ? [ax + 2.5, ay + 2.5, 8] : [9, 9, 14];
+      const [x, y, s] = small ? (nested() ? spot(0, 0).map((v, i) => v + (i < 2 ? 0.5 : -1)) : spot(2.5, 8)) : [9, 9, 14];
       return box(x, y, s, W, 'spin');
     }
     case 'beat': {
       // One square steps down in size and back.
-      const [x, y, s] = small ? [ax + 2, ay + 2, 9] : [8, 8, 16];
+      const [x, y, s] = small ? spot(2, 9) : [8, 8, 16];
       return firm(x, y, s, s, 'beat');
     }
     case 'levels': {
@@ -106,12 +136,14 @@ function shapes(role, down) {
   const [ax, ay] = ROOTS[shape].at;
   const tip = ROOTS[shape].tip;
   switch (role) {
-    case 'pointer': return [root() + box(ax, ay, 8, W, down ? '' : 'pop'), tip];
+    case 'pointer': { const [x, y, s] = spot(0, 8); return [back(grey === 'soft' ? SOFT : W) + box(x, y, s, W, down ? '' : 'pop'), tip]; }
     case 'text': return [line('M11 6 H21 M16 6 V26 M11 26 H21', 'blink'), MID];
-    case 'disabled': return [`<g class="fx jolt">${root(MUTED)}${ring(ax, ay, 9)}${line(`M${ax + 2} ${ay + 7} L${ax + 7} ${ay + 2}`)}</g>`, tip];
-    case 'progress': return [root() + loader(true), tip];
+    // Off is grey whole: the root, the ring and the slash.
+    case 'disabled': { const [x, y, s] = spot(0, 9); return [`<g class="fx jolt">${back(MUTED)}${ring(x, y, s, '', MUTED)}${line(`M${x + 2} ${y + s - 2} L${x + s - 2} ${y + 2}`, '', SOFT)}</g>`, tip]; }
+    case 'progress': return [back(grey === 'soft' ? SOFT : W) + loader(true), tip];
     case 'wait': return [loader(false), MID];
-    case 'help': return [root() + `<g class="fx pop">${line(`M${ax + 1.5} ${ay} H${ax + 8.5} V${ay + 4.5} H${ax + 5} V${ay + 7}`)}${box(ax + 4, ay + 10, 2)}</g>`, tip];
+    // A press replays the mark: it lands in from large.
+    case 'help': return [root() + `<g class="fx ${down ? 'in' : 'pop'}">${line(`M${ax + 1.5} ${ay} H${ax + 8.5} V${ay + 4.5} H${ax + 5} V${ay + 7}`)}${box(ax + 4, ay + 10, 2)}</g>`, tip];
     case 'crosshair': return [line('M16 4 V11 M16 21 V28 M4 16 H11 M21 16 H28', down ? 'in' : '') + box(15, 15, 2), MID];
     case 'grab': return down
       ? [box(8, 8, 16, W, 'in') + `<rect x="13.5" y="13.5" width="5" height="5" fill="${INK}"/>`, MID]
@@ -968,7 +1000,7 @@ function trace(f, flat) {
 // The current state's field; a state is measured once.
 function fieldNow() {
   const own = look === 'glyph';
-  const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}`;
+  const k = `${own ? glyph : ''}|${role}|${down}|${shape}|${load}|${nestFit}|${grey}|${nestSize}`;
   if (!fields.has(k)) {
     if (fields.size > 24) fields.clear();
     const [body, hot] = (own ? glyphLook : shapes)(role, down);
@@ -1037,7 +1069,7 @@ function paint() {
   cur.className = base + (cur.classList.contains('boxed') ? ' boxed' : '') + (cur.classList.contains('tip') ? ' tip' : '');
   for (const g of ghosts) g.className = `ghost l-${look}`;
   layer.className = base;
-  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}`;
+  const k = L.html ? 'html' : `${role}|${down}|${glyph}|${shape}|${load}|${nestFit}|${grey}|${nestSize}`;
   if (k === key) return;
   key = k;
   const ghost = () => { for (const g of ghosts) g.innerHTML = L.trail ? art.innerHTML.replace(/class="fx [^"]*"/g, '') : ''; };
@@ -1235,6 +1267,8 @@ document.querySelector('.rail').addEventListener('click', e => {
   if (b.dataset.look) setLook(b.dataset.look === look && LEGACY.includes(look) ? lastStyle : b.dataset.look);
   if (b.dataset.shape) setShape(b.dataset.shape);
   if (b.dataset.load) setLoad(b.dataset.load);
+  if (b.dataset.fit) { nestFit = b.dataset.fit; localStorage.setItem('cursorlab.fit', nestFit); key = ''; marks(); paint(); }
+  if (b.dataset.grey) { grey = b.dataset.grey; localStorage.setItem('cursorlab.grey', grey); key = ''; marks(); paint(); }
   if (b.dataset.fps) setFps(+b.dataset.fps);
   if (b.dataset.gnd) setGround(b.dataset.gnd);
   if (b.dataset.click) setClick(b.dataset.click);
@@ -1298,6 +1332,8 @@ function marks() {
   for (const b of document.querySelectorAll('.rail [data-entry]')) b.setAttribute('aria-pressed', String(b.dataset.entry === entry));
   for (const b of document.querySelectorAll('.rail [data-exit]')) b.setAttribute('aria-pressed', String(b.dataset.exit === exit));
   for (const b of document.querySelectorAll('.rail [data-gnd]')) b.setAttribute('aria-pressed', String(b.dataset.gnd === ground));
+  for (const b of document.querySelectorAll('.rail [data-fit]')) b.setAttribute('aria-pressed', String(b.dataset.fit === nestFit));
+  for (const b of document.querySelectorAll('.rail [data-grey]')) b.setAttribute('aria-pressed', String(b.dataset.grey === grey));
   shortlist();
   document.getElementById('note').textContent = NOTE[look] ?? '';
   // The pick reads as one line of codes, to quote back.
@@ -1306,6 +1342,8 @@ function marks() {
     LEGACY.includes(look) ? code('LG', at(LEGACY, look)) : LOOKS[look] ? code('ST', at(SHORT, look)) : 'ST-00',
     code('SH', at(Object.keys(ROOTS), shape)),
     code('LD', at(Object.keys(LOADS), load)),
+    code('FT', at(Object.keys(FITS), nestFit)) + (nestFit === 'nest' ? ` ${nestSize}` : ''),
+    code('GY', at(Object.keys(GREYS), grey)),
     code('CL', at(Object.keys(CLICKS), click)),
     code('MO', at(Object.keys(MORPHS), morph)),
     code('EN', at(Object.keys(ENTRIES), entry)),
@@ -1366,6 +1404,20 @@ travel.addEventListener('input', () => {
   splitAbove = +travel.value;
   localStorage.setItem('cursorlab.splitAbove', travel.value);
   showTravel();
+});
+document.getElementById('fit').innerHTML = Object.entries(FITS).map(([k, n], i) => word('fit', k, i + 1, n, 'FT')).join('');
+document.getElementById('grey').innerHTML = Object.entries(GREYS).map(([k, n], i) => word('grey', k, i + 1, n, 'GY')).join('');
+const nester = document.getElementById('nest');
+const showNest = () => { document.getElementById('nestv').textContent = `${nestSize}`; };
+nester.value = String(nestSize);
+showNest();
+nester.addEventListener('input', () => {
+  nestSize = +nester.value;
+  localStorage.setItem('cursorlab.nest', nester.value);
+  showNest();
+  key = '';
+  marks();
+  paint();
 });
 document.getElementById('fps').innerHTML = FPS.map(f => `<button class="w" data-fps="${f}">${f}</button>`).join('');
 document.getElementById('entry').innerHTML = Object.entries(ENTRIES).map(([k, [n]], i) => word('entry', k, i + 1, n, 'EN')).join('');

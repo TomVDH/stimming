@@ -94,3 +94,12 @@ Tom's picks so far (2026-12-13): LD-04 Flip for loading. Shape is between SH-01 
 - [x] Morph is fixed at Blend in 5 frames; the picker and the Parts kind are removed (Tom, 2026-12-13: 'morph blend 5 is the goat -- no other options')
 - [ ] Tom judges the ten click effects and the Split touch-ups
 - [ ] Split and Offset are Tom's two favourite colourful styles; both on the style shortlist; touch-ups follow (Tom, 2026-12-13)
+
+## Fit and grey (Tom, 2026-12-14: "gray out the cursor slightly", "integrate the loading spinner", "a cutout in the bottom of the cursor to have the square fit")
+
+- [x] Fit (FT): Beside, or Nest: a square crook cut into the Shard's back, the role's square sits in it; the cursor stays as long as the bare root. Hover, pick, icon, off and the small loading forms (Flip, Part, Beat, Turn, Tracer) use it
+- [x] Nested square slider (5 to 10); the square's far corner stays at the root's back
+- [x] Grey (GY): Off only, or the pick and loading roots too; Off is grey whole (root, ring, slash)
+- [x] Help: a press replays the question mark (lands in from large)
+- [ ] Tom calibrates Fit, the square and Grey in the lab
+- [ ] shared/cursor.js takes the pick (bean stimming-auhu)
