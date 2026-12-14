@@ -32,7 +32,7 @@ export async function lightBench(after, onRead) {
   canvas.style.display = 'none';
   after.after(canvas);
 
-  // Any scene with group, background, views.gi, views.ssr and light() drops in here.
+  // Any scene with group, background, views, movables, bounds, light() and floorLook() drops in here.
   const scene = new THREE.Scene(), st = buildRoom(THREE);
   scene.add(st.group);
   scene.background = st.background;
@@ -50,10 +50,12 @@ export async function lightBench(after, onRead) {
   const sl = makeScreenLight(TSL, THREE, renderer, scene, camera, { ssgi, ao, ssr, traa });
 
   let simT = 0, raf = 0, playing = false, shown = false, lastNow = 0, drawn = 0, since = 0;
+  // Zoom scales the eye's distance from the target; the wheel sets it.
+  let zoom = 1;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const pose = () => {
     const s = reduced.matches ? 0 : Math.sin(simT * Math.PI * 2 / PERIOD) * SWAY;
-    camera.position.copy(v0.eye).addScaledVector(side, s);
+    camera.position.subVectors(v0.eye, v0.target).multiplyScalar(zoom).add(v0.target).addScaledVector(side, s);
     camera.lookAt(v0.target);
   };
   const draw = () => { pose(); sl.render(); drawn++; };
@@ -77,6 +79,49 @@ export async function lightBench(after, onRead) {
     const step = () => { if (!shown || playing || settle-- <= 0) return; draw(); requestAnimationFrame(step); };
     requestAnimationFrame(step);
   };
+  // Drag a ball or a box across the floor; the wheel zooms.
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
+  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), grab = new THREE.Vector3();
+  let held = null;
+  const aimRay = e => {
+    const b = canvas.getBoundingClientRect();
+    ndc.set((e.clientX - b.left) / b.width * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+  };
+  canvas.addEventListener('pointerdown', e => {
+    aimRay(e);
+    const o = ray.intersectObjects(st.movables, false)[0];
+    if (!o) return;
+    held = o.object;
+    // The drag plane runs level through the grab point.
+    ground.constant = -o.point.y;
+    grab.subVectors(held.position, o.point);
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = 'grabbing';
+    e.stopPropagation();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!held) {
+      aimRay(e);
+      canvas.style.cursor = ray.intersectObjects(st.movables, false).length ? 'grab' : '';
+      return;
+    }
+    aimRay(e);
+    if (!ray.ray.intersectPlane(ground, hit)) return;
+    const { x0, x1, z0, z1 } = st.bounds;
+    held.position.x = Math.min(x1, Math.max(x0, hit.x + grab.x));
+    held.position.z = Math.min(z1, Math.max(z0, hit.z + grab.z));
+    if (!playing) draw();
+    e.stopPropagation();
+  });
+  const drop = e => { if (!held) return; held = null; canvas.style.cursor = ''; canvas.releasePointerCapture?.(e.pointerId); still(); };
+  canvas.addEventListener('pointerup', drop);
+  canvas.addEventListener('pointercancel', drop);
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom = Math.min(1.5, Math.max(0.5, zoom * Math.exp(e.deltaY * 0.001)));
+    still();
+  }, { passive: false });
   return {
     canvas,
     /** 'webgpu' or 'webgl2'. */
