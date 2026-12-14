@@ -76,23 +76,25 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - [ ] Small PBR pass on the terrain | M | toy-only | yes
 - [ ] Small PBR pass on the gun | S | toy-only | yes
 - [ ] Redo the splinter shards | M | toy-only | yes
-- [ ] Distant volumetric clouds with light extinction, from `shared/clouddeck.ts`; Railgun's cells feed the deck | L | shared (stimming-tmuk; new bean for the Railgun host) | yes
+- [ ] Distant volumetric clouds with light extinction: Railgun hosts the early `shared/clouddeck.ts` as it is; extensions in the module | L | shared module used; extensions in their own bean (stimming-tmuk) | yes
 - [ ] Time of day moves to `shared/daytime.js` | L | shared (new bean, after stimming-uo2p) | yes
-- [ ] Enemy ship as its own mode: spec first, then build | L | toy-only | yes
+- [ ] Enemy ship: a random target; when it is the ship, it jumps in dramatically first. Spec first, then build | L | toy-only | yes
 - [ ] Shared module Dev rows | M | shared (stimming-qrvl, after the Film chat's API, stimming-dagk) | no
 - [ ] Copies to remove: K2 grade, K2 sky, volnoise, bloom chain (one bean each, after the first pass) | L | shared | yes
 - [ ] Edu and easter eggs | None asked | n/a | n/a
 
 ## Complexity
 - Overall: XL. A 15 k-line scene with many asks, two shared moves and a new mode. The first pass (salvo, bow shock, trail) is M.
-- Risks: GPU cost of a second cloud march next to the storm cells. Cloud changes need `clouds-check: PASS`, and that check runs on Playwright, which is revoked. Shared changes wait for other chats (cloud deck, daytime, Film). Uncommitted edits from the Film chat sit in the same files.
-- Spike first? Yes. Can the rewind lift the trail and rock cheaply, by replaying `ast.s` backwards? And how do clouds get checked now that Playwright is revoked?
+- Risks: GPU cost of a second cloud march next to the storm cells. Cloud changes need Tom's look in the pane (`look-approved:`). Shared changes wait for other chats (cloud deck, daytime, Film). Uncommitted edits from the Film chat sit in the same files.
+- Spike first? Yes. Can the rewind lift the trail and rock cheaply, by replaying `ast.s` backwards?
 
 ## Open questions for Tom
-1. Scrap draft bean stimming-e39e (Salvo and Siege fire modes) now that Salvo goes?
-2. Cloud changes need `clouds-check: PASS` from a Playwright script. Is your look in the Browser pane the gate now?
-3. Distant clouds: wait for the shared deck (stimming-tmuk), or let Railgun be its next host?
-4. Enemy ship mode: a bar choice (Rock, Ship), or the ship comes after a set number of kills?
+None. Answered 2026-12-13:
+1. Draft bean stimming-e39e (Salvo and Siege): scrapped.
+2. Cloud gate: Tom's look in the Browser pane at `?dev`. The commit carries `look-approved:` with his words.
+3. Distant clouds: "we should have a deck already -- albeit early". Railgun uses `shared/clouddeck.ts` as it is. An extension goes in the module, in its own bean.
+4. Enemy ship: "Its random -- when its the ship as target -- it dramatically jumps in first". The target is picked at random; a ship target makes a dramatic jump-in entrance first.
 
 ## Log
 - 2026-12-13: stock taken, plan written. Nothing built.
+- 2026-12-13: Tom answered the four questions. stimming-e39e scrapped.

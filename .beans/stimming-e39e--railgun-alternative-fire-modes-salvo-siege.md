@@ -1,12 +1,13 @@
 ---
 # stimming-e39e
 title: 'Railgun: alternative fire modes (Salvo, Siege)'
-status: draft
+status: scrapped
 type: task
 priority: normal
 created_at: 2026-11-12T08:57:54Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-14T04:01:43Z
 ---
+
 
 Alternative fire modes for Railgun. Brainstorm with Tom, 2026-11-12. Build nothing until Tom says so.
 
@@ -50,3 +51,7 @@ Salvo spec: `docs/plans/railgun-salvo.md` (Tom approved the sections, 2026-11-12
 - [x] Salvo: bank then ripple; five rounds at 0.35; 0.5 s gap; crater, break, hunt; rising recoil to the clearance point (spec).
 - [ ] Siege: is a 20 s lockout fun in a desk toy, or does the gun only look spent?
 - [x] Order: Salvo first (Tom, 2026-11-12). It builds the wound model the ship shares.
+
+## Reasons for Scrapping
+
+Tom, 2026-12-13: Salvo goes from Railgun (first-wave review, stimming-5djl). Scrap this draft.
