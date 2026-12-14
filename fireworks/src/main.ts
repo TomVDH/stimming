@@ -439,22 +439,14 @@ function cityH(x: number, b: number) {
   if (b < INLET[1]) return Math.min(pen * smooth(INLET[0] + 60, INLET[0], b), -6 + 8 * smooth(INLET[1] - 60, INLET[1], b));
   // The North Shore: a lit hillside, then the range.
   const u = b - INLET[1];
-  // The range after the North Shore: three ridge rows, darker in front, jagged and snowy behind.
-  // Valleys cut a row where a creek runs out: Capilano, Lynn and Seymour.
+  // The range takes the bay's three ridged octaves, scaled to its distance.
   const hill = 2 + 400 * Math.pow(smooth(0, 1600, u), 1.2) + 4 * noise(x * 0.01, b * 0.01);
-  const notch = 1 - 0.32 * Math.exp(-(((x + 1300) / 420) ** 2)) - 0.26 * Math.exp(-(((x - 2500) / 380) ** 2)) - 0.2 * Math.exp(-(((x - 4700) / 450) ** 2));
-  const jag = (s: number) => 1 - Math.abs(noise(x * s, 9.1 + s * 100));
-  // One row: a crest line along x, with straight steep flanks down from it.
-  const row = (uc: number, w: number, crest: number) => crest * Math.pow(Math.max(0, 1 - Math.abs(u - uc) / w), 1.4);
-  // Peaks every one to two kilometres along each crest.
-  const peaks = (f: number, k: number) => k * (jag(f) * jag(f * 2.1) - 0.3);
-  const front = row(2300, 1700, (720 + 140 * noise(x * 0.00035, 1.3) + peaks(0.0007, 160)) * notch);
-  const mid = row(4300, 1900, (1050 + 160 * noise(x * 0.0003, 4.6) + peaks(0.0006, 300)) * notch);
-  // The back row is the snowy one; the Lions stand on it as two sharp tops.
-  const lions = 300 * Math.exp(-Math.abs(x + 2780) / 160) + 340 * Math.exp(-Math.abs(x + 2400) / 150);
-  const back = row(6400, 2100, (1250 + 150 * noise(x * 0.00025, 7.2) + peaks(0.0005, 420) + lions) * (0.6 + 0.4 * notch));
-  // A smooth maximum joins the rows without a crease.
-  const m = 60 * Math.log(Math.exp(front / 60) + Math.exp(mid / 60) + Math.exp(back / 60)) * smooth(900, 2200, u);
+  const r1 = 1 - Math.abs(noise(x * 0.0001, u * 0.00017 + 3.3));
+  const r2 = 1 - Math.abs(noise(x * 0.00037, u * 0.00054 + 7.1));
+  const r3 = 1 - Math.abs(noise(x * 0.0012, u * 0.0015 + 1.9));
+  const crest = 260 + 700 * r1 * r1 * (0.6 + 0.4 * noise(x * 0.00003, 1.7)) + 250 * r2 * r2 * r1 + 75 * r3 * r2 + 20 * noise(x * 0.0035, b * 0.004);
+  // The ground falls again before the grid ends.
+  const m = Math.max(0, crest) * smooth(600, 3600, u) * (1 - 0.45 * smooth(5500, 6850, u));
   return hill + m;
 }
 // Land height for the current place; the island has its own path in sceneH.
@@ -616,9 +608,6 @@ const landMat = (mirror: boolean, sc: number) => new THREE.ShaderMaterial({
     vec3 alb = mix(vec3(0.045, 0.045, 0.047), vec3(0.15, 0.145, 0.14), quay);
     alb = mix(alb, vec3(0.03, 0.042, 0.034) * (0.6 + 0.8 * tex), forest);
     alb *= 1.0 - 0.45 * smoothstep(0.2, 0.6, 1.0 - N.y);
-    // Snow caps the range above about 1100 m; steep faces stay dark.
-    float snow = smoothstep(980.0, 1240.0, vP.y + 160.0 * k2noise(vP.xz * 0.002)) * smoothstep(0.45, 0.75, N.y);
-    alb = mix(alb, vec3(0.6, 0.64, 0.72), snow);
     // Streets and homes glow faintly between the lights.
     vec3 emit = vec3(1.0, 0.66, 0.4) * 0.0016 * (1.0 - forest) * step(60.0, vB) * step(vB, ${INLET[0]}.0)
       + vec3(1.0, 0.7, 0.45) * 0.0026 * north * (1.0 - smoothstep(260.0, 680.0, vP.y)) * (0.4 + tex);
@@ -652,9 +641,6 @@ const landMat = (mirror: boolean, sc: number) => new THREE.ShaderMaterial({
     vec3 amb = uCool * 0.006 * (0.3 + 0.7 * N.y);
     #if SCENE == 1
     amb *= 1.0 + 6.0 * snow;
-    #elif SCENE == 2
-    // The city's snow takes no moon: it glows less than the island's.
-    amb *= 1.0 + 3.0 * snow;
     #endif
     #if SCENE == 1
     // Moonlight from one side; bursts light the snow a little less than bare rock.
@@ -889,29 +875,80 @@ function buildPlace(p: string): PlaceData {
     }
     // The base is narrow and the tower flares out as it climbs.
     box(44, 150, 30, landAt(860, 240), 0, (x, t) => x * (0.32 + 0.68 * t) - (1 - t) * 12);
-    // The rest on a jittered grid; the West End is homes, the core mostly offices.
-    for (let gx = -680; gx < 1650; gx += 62) for (let gb = 90; gb < 1440; gb += 64) {
-      const x = gx + (rnd() - 0.5) * 22, bb = gb + (rnd() - 0.5) * 20;
-      if (SPECIAL.some(([sx, sb]) => Math.hypot(sx - x, sb - bb) < 70)) continue;
-      const west = smooth(-680, -520, x) * (1 - smooth(20, 160, x));
-      const core = smooth(260, 460, x) * (1 - smooth(1200, 1450, x)) * smooth(320, 650, bb);
-      const yale = smooth(760, 950, x) * (1 - smooth(1400, 1600, x)) * (1 - smooth(450, 650, bb));
-      const zone = Math.max(west, core, yale);
-      // The gap between the West End and the core keeps a few low blocks.
-      if (zone < 0.05) { if (rnd() < 0.25 && x > -600 && x < 1500) box(24 + rnd() * 16, 10 + rnd() * 14, 22 + rnd() * 12, landAt(x, bb), 0); continue; }
-      if (rnd() > zone * 0.4) continue;
-      const isCore = core >= west && core >= yale, office = isCore && rnd() < 0.6;
-      // Heights cluster: a slow swell over the ground, then a long tail of tall towers.
-      const swell = 0.75 + 0.5 * noise(x * 0.0016, bb * 0.0016 + 4.4);
-      let h;
-      if (isCore) h = (70 + 110 * Math.pow(rnd(), 1.6)) * swell + (rnd() < 0.12 ? 50 + rnd() * 40 : 0);
-      else if (yale > west) h = (45 + 95 * Math.pow(rnd(), 1.5)) * swell;
-      else h = (28 + 80 * Math.pow(rnd(), 1.7)) * swell + bb * 0.03;
-      // Close to the beach the towers step down; a few low blocks fill the gaps.
-      h *= 0.5 + 0.5 * smooth(60, 420, bb);
-      if (rnd() < 0.1) h = 12 + rnd() * 18;
-      const w = office ? 30 + rnd() * 14 : 21 + rnd() * 9, d = office ? 26 + rnd() * 12 : 20 + rnd() * 9;
-      box(w, h, d, landAt(x, bb), office ? 1 : 0);
+    // Uneven cuts split the ground into blocks, so no rows form.
+    const blocks: number[][] = [];
+    const split = (x0: number, x1: number, b0: number, b1: number) => {
+      const w = x1 - x0, d = b1 - b0;
+      if (Math.max(w, d) < 80 || (Math.max(w, d) < 118 && rnd() < 0.45)) { blocks.push([x0, x1, b0, b1]); return; }
+      const cut = 0.32 + rnd() * 0.36;
+      if (w > d) { const m = x0 + w * cut; split(x0, m, b0, b1); split(m, x1, b0, b1); }
+      else { const m = b0 + d * cut; split(x0, x1, b0, m); split(x0, x1, m, b1); }
+    };
+    split(-710, 1680, 70, 1460);
+    // Three open squares: x, depth, radius.
+    const PARKS = [[-260, 430, 70], [430, 760, 85], [1190, 600, 70]];
+    const open = (x: number, bb: number, list: number[][], r?: number) => list.some(([sx, sb, sr]) => Math.hypot(sx - x, sb - bb) < (r ?? sr));
+    // One building on a lot: a slab, a point tower or a plain block.
+    const raise = (x: number, bb: number, lotW: number, lotD: number, h: number, kind: number) => {
+      const fitW = lotW - 6, fitD = lotD - 6, form = rnd();
+      let w = kind ? 28 + rnd() * 16 : 20 + rnd() * 11, d = kind ? 24 + rnd() * 14 : 19 + rnd() * 11;
+      if (form < 0.13) {
+        const long = 46 + rnd() * 18, thin = 14 + rnd() * 4;
+        if (fitW > fitD) { w = long; d = thin; } else { w = thin; d = long; }
+        h *= 0.72;
+      } else if (form < 0.3) { w = d = 16 + rnd() * 5; h *= 1.1; }
+      w = Math.min(w, fitW); d = Math.min(d, fitD);
+      const at = landAt(x, bb);
+      const up = (bw: number, bh: number, bd: number, y: number, dx = 0, dz = 0) => box(bw, bh, bd, new THREE.Vector3(at.x + dx, at.y + y, at.z + dz), kind);
+      let y = 0;
+      // A wide low podium carries the tower, set to one side.
+      if (h > 45 && rnd() < 0.2) {
+        const pw = Math.min(w + 12 + rnd() * 16, fitW), pd = Math.min(d + 10 + rnd() * 14, fitD), ph = 9 + rnd() * 9;
+        const dx = (rnd() - 0.5) * (pw - w), dz = (rnd() - 0.5) * (pd - d);
+        up(pw, ph, pd, 0);
+        at.x += dx; at.z += dz; y = ph; h -= ph;
+      }
+      // Setbacks: each upper tier is narrower than the one below.
+      const tiers = h > 65 && rnd() < 0.24 ? (rnd() < 0.3 ? 3 : 2) : 1;
+      let dx = 0, dz = 0;
+      for (let t = 0; t < tiers; t++) {
+        const th = t === tiers - 1 ? h : h * (0.55 + rnd() * 0.2);
+        up(w, th, d, y, dx, dz);
+        y += th; h -= th;
+        const nw = w * (0.66 + rnd() * 0.18), nd = d * (0.66 + rnd() * 0.18);
+        dx += (rnd() - 0.5) * (w - nw); dz += (rnd() - 0.5) * (d - nd);
+        w = nw; d = nd;
+      }
+    };
+    // The West End is homes, the core mostly offices.
+    for (const [x0, x1, b0, b1] of blocks) {
+      const bw = x1 - x0, bd = b1 - b0;
+      // A wide or deep block sometimes holds two buildings.
+      const two = Math.max(bw, bd) > 74 && rnd() < 0.3, lots = two ? 2 : 1;
+      for (let n = 0; n < lots; n++) {
+        const lw = two && bw >= bd ? bw / 2 : bw, ld = two && bw < bd ? bd / 2 : bd;
+        const x = x0 + (two && bw >= bd ? n * lw : 0) + lw * (0.3 + rnd() * 0.4);
+        const bb = b0 + (two && bw < bd ? n * ld : 0) + ld * (0.3 + rnd() * 0.4);
+        if (open(x, bb, SPECIAL, 70) || open(x, bb, PARKS)) continue;
+        const west = smooth(-680, -520, x) * (1 - smooth(20, 160, x));
+        const core = smooth(260, 460, x) * (1 - smooth(1200, 1450, x)) * smooth(320, 650, bb);
+        const yale = smooth(760, 950, x) * (1 - smooth(1400, 1600, x)) * (1 - smooth(450, 650, bb));
+        const zone = Math.max(west, core, yale);
+        // The gap between the West End and the core keeps a few low blocks.
+        if (zone < 0.05) { if (rnd() < 0.18 && x > -600 && x < 1500) box(Math.min(24 + rnd() * 16, lw - 6), 10 + rnd() * 14, Math.min(22 + rnd() * 12, ld - 6), landAt(x, bb), 0); continue; }
+        if (rnd() > zone * (two ? 0.3 : 0.38)) continue;
+        const isCore = core >= west && core >= yale, office = isCore && rnd() < 0.6;
+        // Heights cluster: a slow swell over the ground, then a long tail of tall towers.
+        const swell = 0.75 + 0.5 * noise(x * 0.0016, bb * 0.0016 + 4.4);
+        let h;
+        if (isCore) h = (70 + 110 * Math.pow(rnd(), 1.6)) * swell + (rnd() < 0.12 ? 50 + rnd() * 40 : 0);
+        else if (yale > west) h = (45 + 95 * Math.pow(rnd(), 1.5)) * swell;
+        else h = (28 + 80 * Math.pow(rnd(), 1.7)) * swell + bb * 0.03;
+        // Close to the beach the towers step down; a few low blocks fill the gaps.
+        h *= 0.5 + 0.5 * smooth(60, 420, bb);
+        if (rnd() < 0.1) h = 12 + rnd() * 18;
+        raise(x, bb, lw, ld, h, office ? 1 : 0);
+      }
     }
     const towers = new THREE.Mesh(mergeGeometries(parts), new THREE.ShaderMaterial({
       uniforms: { ...U, uDim: cityDim },
