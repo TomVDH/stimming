@@ -106,16 +106,28 @@ export function vn2(x, y) {
 // One instance: three vec4s.
 // A: x, y, length, angle. B: twig pivot x, y, branch, seed. C: kind, width, bend, flutter.
 // Kind 0 is a leaf; kind 1 is a stick, its width the base half-thickness, its bend the tip's.
+// Kinds 2 to 7 are leaf shapes: oak, maple, birch, palm leaflet, fern pinnule, blossom.
+// Leaf kinds for growLeaves. code: the shader shape. size: leaf length scale.
+// gap: spacing scale along a shoot. wr: blade width over length, 0 keeps the default.
+/** @type {Record<string, { code: number, size: number, gap: number, wr: number }>} */
+export const LEAF_KINDS = {
+  default: { code: 0, size: 1, gap: 1, wr: 0 },
+  oak: { code: 2, size: 1.35, gap: 1.1, wr: 0.46 },
+  maple: { code: 3, size: 1.5, gap: 1.35, wr: 0.82 },
+  birch: { code: 4, size: 0.7, gap: 0.9, wr: 0.66 },
+};
 /**
  * Leaf shadows' tree: a crown in two layers, a mid branch, a near sprig.
  * The crown shades the upper left; the sun falls open to the lower right.
  * cover scales the crown's density: 1 is Leaf shadows' crown.
+ * kind picks a leaf from LEAF_KINDS; 'default' is Leaf shadows' own leaf.
  * @param {number} [seed]
- * @param {{ cover?: number }} [o]
+ * @param {{ cover?: number, kind?: string }} [o]
  * @returns {GoboTree}
  */
-export function growLeaves(seed = 7, { cover = 1 } = {}) {
+export function growLeaves(seed = 7, { cover = 1, kind = 'default' } = {}) {
   const rnd = rng(seed);
+  const K = LEAF_KINDS[kind] ?? LEAF_KINDS.default;
   /** @type {GoboBranch[]} */
   const branches = [];
   /** @type {number[][][]} */
@@ -126,10 +138,13 @@ export function growLeaves(seed = 7, { cover = 1 } = {}) {
     return branches.length - 1;
   };
   /** @param {number} L @param {number} x @param {number} y @param {number} len @param {number} ang @param {number} tx @param {number} ty @param {number} b @param {{ wr?: number, flutter?: number }} [o] */
-  const leaf = (L, x, y, len, ang, tx, ty, b, o = {}) => layers[L].push([
-    x, y, len, ang, tx, ty, b, rnd(),
-    0, o.wr ?? 0.5 + 0.12 * rnd(), (rnd() - 0.5) * 0.18, o.flutter ?? 1,
-  ]);
+  const leaf = (L, x, y, len, ang, tx, ty, b, o = {}) => {
+    const s = rnd(), wr = o.wr ?? 0.5 + 0.12 * rnd();
+    layers[L].push([
+      x, y, len * K.size, ang, tx, ty, b, s,
+      K.code, K.wr ? K.wr * wr / 0.56 : wr, (rnd() - 0.5) * 0.18, o.flutter ?? 1,
+    ]);
+  };
   // A stick with sway 0 is a main stem; a shoot's stem bobs with its leaves.
   /** @param {number} L @param {number} x @param {number} y @param {number} len @param {number} ang @param {number} tx @param {number} ty @param {number} b @param {number} t0 @param {number} t1 */
   const stick = (L, x, y, len, ang, tx, ty, b, t0, t1, sway = 0) => layers[L].push([
@@ -140,7 +155,7 @@ export function growLeaves(seed = 7, { cover = 1 } = {}) {
   function shoot(L, x, y, dir, len, b, { leafLen = 0.075, stem = 0.0015, gap = 0.05, wr } = {}) {
     if (stem > 0) stick(L, x, y, len, dir, x, y, b, stem, stem * 0.6, 1);
     let side = rnd() < 0.5 ? 1 : -1;
-    for (let s = len * (0.25 + 0.15 * rnd()); s < len; s += gap * (0.8 + 0.4 * rnd())) {
+    for (let s = len * (0.25 + 0.15 * rnd()); s < len; s += gap * K.size * K.gap * (0.8 + 0.4 * rnd())) {
       const k = s / len;
       const px = x + Math.cos(dir) * s, py = y + Math.sin(dir) * s;
       // Leaves grow larger toward the middle of the shoot.
@@ -368,11 +383,12 @@ void main() {
   float st = fract(sin(dot(aB.xy, vec2(127.1, 311.7))) * 43758.5453);
   float th = A * (0.09 * sin(uPt * (0.8 + 0.4 * st) + st * 31.0) + 0.035 * sin(uPt * 2.3 + st * 17.0));
   // A main stem is rigid: only its branch moves it.
-  if (aC.x > 0.5) th *= aC.w;
+  bool stick = abs(aC.x - 1.0) < 0.5;
+  if (stick) th *= aC.w;
   vec2 base = rot(aA.xy - aB.xy, th) + aB.xy;
   base = rot(base - br.xy, br.z) + br.xy;
   float ang = aA.w + th + br.z, len = aA.z, hw, bend;
-  if (aC.x < 0.5) {
+  if (!stick) {
     // Flutter: a leaf twists, and turns edge-on to let the sun through.
     // A cap keeps the crown's cover in a strong wind.
     float fl = aC.w * min(A, 1.1);
@@ -406,7 +422,8 @@ uniform float uStick;
 out vec4 o;
 void main() {
   float len = vS.x, hw = vS.y, u = vL.x, v = vL.y;
-  if (vS.z < 0.5) {
+  float k = vS.z;
+  if (k < 0.5) {
     // An ovate blade with a drawn-out tip, on a short stalk.
     float bt = (u / len - 0.18) / 0.82;
     float vb = v - vS.w * bt * bt;
@@ -416,6 +433,48 @@ void main() {
     float pet = (1.0 - smoothstep(-uAA, uAA, abs(v) - ps)) * min(1.0, 2.0 * ps / uAA) * step(0.0, u) * step(u, len * 0.2);
     float cov = max(blade, pet);
     o = vec4(mix(vec3(1.0), uTau, cov), 1.0);
+  } else if (k > 1.5) {
+    float blade, stalk;
+    if (k > 2.5 && k < 3.5 || k > 6.5) {
+      // Maple and blossom: five lobes round a centre.
+      bool maple = k < 3.5;
+      float c = maple ? 0.6 : 0.5, R = maple ? 0.4 : 0.5;
+      vec2 q = vec2((u - c * len) / (R * len), (v - vS.w * 0.5) / max(hw, 1e-5));
+      float th = atan(q.y, q.x), lobe = abs(cos(2.5 * th));
+      float r;
+      if (maple) {
+        // Pointed lobes, the two lowest smaller, a toothed edge.
+        r = (0.46 + 0.4 * pow(lobe, 1.4) + 0.14 * pow(lobe, 14.0)) * (1.0 - 0.3 * smoothstep(1.8, 2.7, abs(th)));
+        r *= 1.0 - 0.045 * abs(sin(th * 17.5));
+      } else {
+        // Round petals, each with a small notch at its tip.
+        r = (0.5 + 0.5 * pow(lobe, 0.45)) * (1.0 - 0.14 * pow(lobe, 40.0));
+      }
+      blade = 1.0 - smoothstep(-uAA, uAA, (length(q) - r) * min(R * len, hw));
+      stalk = maple ? (c - R * 0.36) : 0.0;
+    } else {
+      // Oak, birch, palm leaflet, fern pinnule: a blade by width along its length.
+      float t0 = k < 2.5 ? 0.1 : k < 4.5 ? 0.2 : k < 5.5 ? 0.02 : 0.0;
+      vec2 ab = k < 2.5 ? vec2(0.9, 0.55) : k < 4.5 ? vec2(0.4, 1.15) : k < 5.5 ? vec2(0.45, 0.9) : vec2(0.25, 0.35);
+      float m = pow(ab.x / (ab.x + ab.y), ab.x) * pow(ab.y / (ab.x + ab.y), ab.y);
+      float bt = (u / len - t0) / (1.0 - t0);
+      float vb = v - vS.w * bt * bt;
+      float w = 0.0;
+      if (bt > 0.0 && bt < 1.0) {
+        w = hw * pow(bt, ab.x) * pow(1.0 - bt, ab.y) / m;
+        // Oak: round lobes with deep notches.
+        if (k < 2.5) w *= 0.58 + 0.42 * pow(abs(sin(3.14159 * 4.5 * bt)), 0.6);
+        // Birch: a fine saw-tooth edge.
+        else if (k < 4.5) w *= 1.0 - 0.1 * pow(fract(bt * 15.0), 1.5);
+        // Fern: a gently scalloped edge.
+        else if (k > 5.5) w *= 0.86 + 0.14 * abs(sin(3.14159 * 3.0 * bt));
+      }
+      blade = 1.0 - smoothstep(-uAA, uAA, abs(vb) - w);
+      stalk = t0;
+    }
+    float ps = 0.0011;
+    float pet = (1.0 - smoothstep(-uAA, uAA, abs(v) - ps)) * min(1.0, 2.0 * ps / uAA) * step(0.0, u) * step(u, len * stalk);
+    o = vec4(mix(vec3(1.0), uTau, max(blade, pet)), 1.0);
   } else {
     // A stick tapers from base to tip and has round ends.
     float r = mix(hw, vS.w, clamp(u / len, 0.0, 1.0));

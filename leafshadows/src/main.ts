@@ -44,7 +44,8 @@ const caster = CASTERS.find(c => c.id === casterArg) ?? (() => {
 })();
 save('caster', caster.id);
 
-const tree = growLeaves(7);
+// ?kind= picks a leaf kind from LEAF_KINDS; the default is the toy's own leaf.
+const tree = growLeaves(7, { kind: new URLSearchParams(location.search).get('kind') ?? 'default' });
 // The wind holds the branch springs, the gust fronts and the phases.
 const wind = goboWind(tree);
 const fronts = wind.fronts;

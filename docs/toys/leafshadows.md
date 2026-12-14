@@ -51,6 +51,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 - Four layers by distance from the wall: the crown at 5.5 m and 3.6 m, in rosettes of leaves at the twig tips; a mid branch at 1.3 m; a near sprig at 0.55 m.
 - A layer at distance d blurs by the sun's disc from there: radius d times 0.00465 over the light's cosine on the wall, stretched along the slant. The blur kernel is an ellipse of 32 to 64 equal-area taps with limb darkening.
 - The far masks multiply in order (crown, crown, mid). The near sprig draws its own 6 mm penumbra.
+- Leaf kinds (stimming-t6a3, on trial): `?kind=oak`, `maple` or `birch` swaps the leaf shape and size from `LEAF_KINDS` in `shared/gobo.js`. Without it the leaf is the toy's own.
 - A leaf passes about a tenth of the sun, yellow-green. One leaf's shadow reads a little green; stacks read grey.
 - Each branch is a damped spring. The wind leans it and buffets it near its own frequency. Twigs bob about their base, faster; a shoot's stem and leaves move as one. Each leaf twists and turns edge-on, so the dapples blink.
 - Wind: the breeze times a gust field that runs left to right; a stronger breeze is also gustier. A gust from Gust or a tap is a front at 2.3 m/s with a sharp edge and a long tail.
