@@ -33,7 +33,7 @@ Bar: v3, the Signal bar, over Bar v2 (`rain/src/main.ts:37`). Copy rewritten 202
 | Slider | `Wind`, 0 to 1, default 0 |
 | How to play (`help`) | click: Wipe a spot; drag: Wipe the fog; ← → ↑ ↓: Wipe a stripe; space: Select the next weather; v: Select the next view |
 | Key strip (Bar v2, `keys`) | click wipe a spot; drag wipe the fog; arrows wipe a stripe; space select the next weather; v select the next view |
-| Settings | `View` (stepper, persisted): Street at dusk (default), City at night, Forest. Hint: What lies behind the glass. Then Quality. No Reset |
+| Settings | `View` (stepper, persisted): Street at dusk (default), City at night, Forest. Hint: What lies behind the glass. Then Quality. Performance (Film trial): Look (Lively, the default, or Film: 30 fps, a light frame blend and the finish from shared Film; stored; the drops blur through the glass's speed map; the view holds still). No Reset |
 | Dev (`?dev`) | Slow TV: calm, sleep, run-out, calm sound, notice, Jump to calm, Jump to sleep |
 <!-- /gen:bar -->
 
@@ -146,8 +146,8 @@ Every colour is OKLCH, made linear by `linear()` (`oklchLinear` plus the gamut l
 |---|---|
 | Graph | Own context (drift): `audio()`, `live()`, `unlock()` (`src/main.ts:171`). Compressor -12, 6, 4, 0.002, 0.12; output gain 0.55 |
 | Engine | Raw Web Audio |
-| Voices | Bed: 5.3 s of pink noise, low-passed, with a high hiss and an LFO on each. Patter: 7.1 s of tiny damped rings. Wind: slowed noise through a band that climbs with the slider. Squeak: a sawtooth through a narrow band, in short chirps while a wipe moves fast. Drip: a rising plink and a click when a big drop runs or merges, panned by place |
-| Limits | 12 drip voices; a drip waits 0.08 to 0.28 s after the last |
+| Voices | Bed: a 60 s recorded loop (`sound/rain-bed.mp3`, crossfaded seam, random start), low-passed by weather. Pink noise and a hiss stand in until it decodes. Wind: slowed noise through a band that climbs with the slider. Squeak: a sawtooth through a narrow band, in short chirps while a wipe moves fast. No synthetic drips or patter: the recording carries the drops |
+| Limits | 12 voices |
 | Sleep | The context suspends when the pane leaves the screen or the tab hides, and when sound goes off |
 
 Weather sets the bed level, the low-pass and the patter: Drizzle 0.4, Rain 0.62, Storm 1.
@@ -158,7 +158,7 @@ Weather sets the bed level, the low-pass and the patter: Drizzle 0.4, Rain 0.62,
 |---|---|
 | Pixel ratio | `pixelRatio(w, h, { maxDpr: 1.5, budget: 1.4e6, low })` (`src/main.ts:1068`) |
 | Slow-frame step | Own watch: after 30 frames, more than 40 net frames over 24 ms set `lowDpr`; a new quality choice clears it (`:1292`) |
-| Idle | Slow TV (`shared/slowtv.ts`, `toys.json` `slowtv`). Calm at 20 s: nothing changes but the one-time notice. At 10 min spawning stops, the sound fades, and the loop halts after 20 s. Any input wakes it. The loop stops, and the clock freezes, off screen or in a hidden tab |
+| Idle | Slow TV (`shared/slowtv.ts`, `toys.json` `slowtv`). Calm at 20 s: nothing changes but a soft "Slow TV on" line. The one-time notice comes at 10 s. At 10 min spawning stops, the sound fades, and the loop halts after 20 s. Any input wakes it. The loop stops, and the clock freezes, off screen or in a hidden tab |
 | Reduced motion | Rain and mist at 0.45 of the rate, drops slide at 0.55 of the speed, the street's lights flicker at half speed, the bed at 0.8 of its level |
 | Measured | `docs/plans/loading.md` (2026-11-09): 17 requests, 430 KB, stage shows at 0.5 / 0.7 s, intro lifts at 5.0 / 5.6 s, no long tasks |
 

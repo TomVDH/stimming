@@ -129,6 +129,13 @@ const WALLS = [
   { name: 'Wet brick', kind: 6, voice: 0, depth: 0.15, metal: 0, give: 1, c: [linFit(0.34, 0.12, 28), linFit(0.28, 0.09, 36), linFit(0.38, 0.12, 38), linFit(0.2, 0.03, 28), linFit(0.3, 0.02, 60)] },
   { name: 'Wood panel', kind: 7, voice: 2, depth: 0.2, metal: 0, give: 0.6, c: [linFit(0.5, 0.1, 60), linFit(0.42, 0.09, 52), linFit(0.28, 0.07, 48), linFit(0.2, 0.06, 45), linFit(0.62, 0.09, 75)] },
   { name: 'Cinder block', kind: 8, voice: 2, depth: 0.2, metal: 0, give: 0.5, c: [linFit(0.55, 0.012, 245), linFit(0.62, 0.01, 235), linFit(0.76, 0.01, 230), linFit(0.32, 0.01, 250), linFit(0.9, 0.005, 95)] },
+  { name: 'Glass block', kind: 9, voice: 3, depth: 0.2, metal: 0, give: 1.1, sheen: 3, c: [linFit(0.26, 0.05, 195), linFit(0.42, 0.07, 185), linFit(0.5, 0.008, 240), linFit(0.14, 0.04, 200), linFit(0.7, 0.03, 190)] },
+  { name: 'Marble', kind: 10, voice: 3, depth: 0.05, metal: 0, give: 0.6, sheen: 2.5, c: [linFit(0.72, 0.008, 80), linFit(0.62, 0.012, 70), linFit(0.46, 0.01, 250), linFit(0.3, 0.01, 250), linFit(0.5, 0.01, 75)] },
+  { name: 'Plaster', kind: 11, voice: 2, depth: 0.12, metal: 0, give: 0.7, c: [linFit(0.7, 0.04, 85), linFit(0.62, 0.06, 75), linFit(0.55, 0.09, 70), linFit(0.4, 0.09, 35), linFit(0.3, 0.03, 60)] },
+  { name: 'Poster wall', kind: 12, voice: 2, depth: 0.1, metal: 0, give: 0.8, c: [linFit(0.34, 0.03, 45), linFit(0.62, 0.07, 80), linFit(0.5, 0.07, 195), linFit(0.52, 0.08, 20), linFit(0.82, 0.02, 85)] },
+  { name: 'Velvet', kind: 13, voice: 2, depth: 0.12, metal: 0, give: 0.4, c: [linFit(0.36, 0.14, 12), linFit(0.52, 0.15, 15), linFit(0.58, 0.1, 20), linFit(0.12, 0.07, 10), [0, 0, 0]] },
+  { name: 'Pegboard', kind: 14, voice: 2, depth: 0.15, metal: 0, give: 0.7, c: [linFit(0.44, 0.09, 58), linFit(0.5, 0.1, 62), linFit(0.24, 0.06, 52), linFit(0.04, 0.01, 50), linFit(0.6, 0.08, 68)] },
+  { name: 'Cork board', kind: 15, voice: 2, depth: 0.08, metal: 0, give: 0.5, c: [linFit(0.58, 0.07, 70), linFit(0.5, 0.08, 62), linFit(0.3, 0.06, 55), linFit(0.22, 0.05, 50), linFit(0.7, 0.06, 78)] },
 ];
 /* ---------- the bar: one spec for the shell ---------- */
 // The Gas choice: one option per gas, then Mix.
@@ -591,31 +598,67 @@ function bent(pts, r, step = 0.005) {
   out.push(pts[pts.length - 1]);
   return out;
 }
-// The first view is a lit sign: OPEN, framed, one gas per letter.
+// Tube letters: a width, then strokes of points and a corner radius.
 // Letters are 0.16 units tall; y points down.
 // Each stroke is one tube; gaps leave room for the electrodes.
-function sign() {
-  const h = 0.08, gap = 0.042, parts = [];
-  let x = 0;
-  const letter = (w, gas, strokes) => {
-    for (const [pts, r] of strokes(w)) parts.push([pts.map(([px, py]) => [x + px, py]), r, gas]);
-    x += w + gap;
-  };
+const LH = 0.08;
+const GLYPHS = {
   // O: a round box whose two ends meet on its left side.
-  letter(0.112, 8, w => [[[[0, 0.004], [0, h], [w, h], [w, -h], [0, -h], [0, -0.004]], 0.04]]);
+  O: [0.112, w => [[[[0, 0.004], [0, LH], [w, LH], [w, -LH], [0, -LH], [0, -0.004]], 0.04]]],
   // P: the stem, then the bowl back toward it.
-  letter(0.086, 2, w => [[[[0, h], [0, -h], [w, -h], [w, 0.006], [0.03, 0.006]], 0.036]]);
+  P: [0.086, w => [[[[0, LH], [0, -LH], [w, -LH], [w, 0.006], [0.03, 0.006]], 0.036]]],
   // E: the top and middle bar in one stroke, the foot in another.
-  letter(0.084, 5, w => [[[[w, -h], [0, -h], [0, 0], [w * 0.88, 0]], 0.022], [[[0, 0.014], [0, h], [w, h]], 0.022]]);
+  E: [0.084, w => [[[[w, -LH], [0, -LH], [0, 0], [w * 0.88, 0]], 0.022], [[[0, 0.014], [0, LH], [w, LH]], 0.022]]],
   // N: up, across and up again.
-  letter(0.1, 0, w => [[[[0, h], [0, -h], [w, h], [w, -h]], 0.012]]);
-  const W = x - gap, pad = 0.058, L = -pad, T = -h - pad, Rt = W + pad, B = h + pad;
+  N: [0.1, w => [[[[0, LH], [0, -LH], [w, LH], [w, -LH]], 0.012]]],
+  L: [0.076, w => [[[[0, -LH], [0, LH], [w, LH]], 0.022]]],
+  A: [0.086, w => [[[[0, LH], [0, -LH], [w, -LH], [w, LH]], 0.03], [[[0.016, 0.004], [w - 0.016, 0.004]], 0]]],
+  T: [0.124, w => [[[[0, -LH], [w, -LH]], 0], [[[w / 2, -LH + 0.016], [w / 2, LH]], 0]]],
+  V: [0.09, w => [[[[0, -LH], [w / 2, LH], [w, -LH]], 0.008]]],
+  C: [0.084, w => [[[[w, -LH], [0, -LH], [0, LH], [w, LH]], 0.036]]],
+  Y: [0.09, w => [[[[0, -LH], [w / 2, 0], [w, -LH]], 0.008], [[[w / 2, 0.016], [w / 2, LH]], 0]]],
+  S: [0.084, w => [[[[w, -LH], [0, -LH], [0, 0], [w, 0], [w, LH], [0, LH]], 0.03]]],
+  I: [0, () => [[[[0, -LH], [0, LH]], 0]]],
+  M: [0.11, w => [[[[0, LH], [0, -LH], [w / 2, 0.01], [w, -LH], [w, LH]], 0.01]]],
+  G: [0.09, w => [[[[w, -LH], [0, -LH], [0, LH], [w, LH], [w, 0.006], [w * 0.5, 0.006]], 0.036]]],
+  D: [0.096, w => [[[[0, -LH], [0, LH]], 0], [[[0.016, -LH], [w, -LH], [w, LH], [0.016, LH]], 0.045]]],
+  H: [0.09, w => [[[[0, -LH], [0, LH]], 0], [[[w, -LH], [w, LH]], 0], [[[0.016, 0], [w - 0.016, 0]], 0]]],
+  F: [0.08, w => [[[[w, -LH], [0, -LH], [0, LH]], 0.022], [[[0.016, 0], [w * 0.82, 0]], 0]]],
+  R: [0.086, w => [[[[0, LH], [0, -LH], [w, -LH], [w, 0.006], [0.03, 0.006]], 0.036], [[[0.044, 0.024], [w, LH]], 0]]],
+  K: [0.084, w => [[[[0, -LH], [0, LH]], 0], [[[w, -LH], [0.018, 0], [w, LH]], 0.006]]],
+};
+// The signs Reset and a quiet wall write in turn; a bar breaks the line.
+const SIGNS = ['OPEN', 'OPEN|LATE', 'NO VACANCY', 'STIMMING', 'GOOD NIGHT', 'HELLO FROM|KOMODO'];
+// Letters take these gases in turn; the frame is Blue.
+const SIGN_GAS = [8, 2, 5, 0, 4, 7];
+let signAt = 0;
+// The sign: each line centred, all lines framed in one loop.
+function sign(text = SIGNS[signAt]) {
+  const h = LH, gap = 0.042, space = 0.05, lead = 2 * h + 0.07, parts = [];
+  const lines = text.split('|');
+  let k = 0, W = 0;
+  lines.forEach((line, row) => {
+    const y = (row - (lines.length - 1) / 2) * lead, own = [];
+    let x = 0;
+    for (const ch of line) {
+      if (ch === ' ') { x += space; continue; }
+      const [w, strokes] = GLYPHS[ch];
+      const gas = SIGN_GAS[k++ % SIGN_GAS.length];
+      for (const [pts, r] of strokes(w)) own.push([pts.map(([px, py]) => [x + px, py + y]), r, gas]);
+      x += w + gap;
+    }
+    const lw = x - gap;
+    W = Math.max(W, lw);
+    for (const [pts, r, gas] of own) parts.push([pts.map(([px, py]) => [px - lw / 2, py]), r, gas]);
+  });
+  const half = (lines.length - 1) * lead / 2 + h, pad = 0.058;
+  const L = -W / 2 - pad, T = -half - pad, Rt = W / 2 + pad, B = half + pad;
   // The frame is one loop with its ends at the foot.
-  parts.push([[[W / 2 - 0.03, B], [L, B], [L, T], [Rt, T], [Rt, B], [W / 2 + 0.03, B]], 0.05, 6]);
-  return { parts, w: Rt - L, h: B - T, cx: W / 2 };
+  parts.push([[[-0.03, B], [L, B], [L, T], [Rt, T], [Rt, B], [0.03, B]], 0.05, 6]);
+  return { parts, w: Rt - L, h: B - T, cx: 0 };
 }
 // The sign fits the stage and sits a touch above centre.
-function seedSign() {
+function seedSign(out = tubes) {
   const { parts, w, h, cx } = sign();
   // The sign stays two tube radii above the bar.
   const foot = ui.cover().bottom, room = Math.max(H - foot - 4 * R, 0.4 * H);
@@ -624,7 +667,7 @@ function seedSign() {
   for (const [pts, r, gas] of parts) {
     const t = makeTube(bent(pts, r).map(([x, y]) => [(x - cx) * k, y * k + dy]), gas, false);
     t.seed = true;
-    tubes.push(t);
+    out.push(t);
   }
 }
 
@@ -1199,10 +1242,265 @@ void cinderMat(vec2 p, out vec3 alb, out float gloss) {
   gloss = 0.03;
 }
 
+/* Glass block: square pillowed blocks in stack bond, moulded with ribs. */
+const float GBS = 1.6;
+void glassCell(vec2 p, out vec2 id, out vec2 q) {
+  id = floor(p / GBS);
+  q = (p / GBS - id - 0.5) * GBS;
+}
+// Each block carries vertical, horizontal or ring ribs.
+float glassRib(vec2 q, vec2 id) {
+  float v = hash12(id + 2.2);
+  float u = v < 0.4 ? q.x : v < 0.8 ? q.y : length(q);
+  return sin(u * 44.0 + 6.0 * v);
+}
+float glassH(vec2 p, out vec2 id, out float face) {
+  vec2 q;
+  glassCell(p, id, q);
+  float d = sdBox(q, vec2(GBS * 0.5 - 0.06), 0.08);
+  face = smoothstep(0.0, 0.05, -d);
+  // The face domes up from the joint.
+  float pil = 1.0 - clamp(dot(q, q) / 0.64, 0.0, 1.0);
+  float hb = 0.6 + 0.2 * pil * (2.0 - pil) + 0.03 * glassRib(q, id) * (0.4 + 0.6 * pil);
+  float hm = 0.2 + (vnoise(p * 30.0) - 0.5) * 0.04;
+  return mix(hm, hb, face);
+}
+void glassMat(vec2 p, out vec3 alb, out float gloss) {
+  vec2 id, q;
+  float face;
+  glassH(p, id, face);
+  glassCell(p, id, q);
+  float rib = glassRib(q, id);
+  float k = hash12(id + 6.1);
+  // Dark glass deepens in the centre and brightens at the rim.
+  float rim = smoothstep(0.2, 0.8, dot(q, q) / 0.64);
+  vec3 g = mix(uC3, uC0, 0.5 + 0.5 * k);
+  g = mix(g, uC1, rim * 0.6 + 0.12 * (0.5 + 0.5 * rib));
+  // Seed bubbles hang inside the glass.
+  vec2 bc = floor(p * 18.0);
+  float bub = step(0.985, hash12(bc)) * (1.0 - smoothstep(0.1, 0.35, length(fract(p * 18.0) - 0.5)));
+  g = mix(g, uC4, bub * 0.6);
+  vec3 mort = uC2 * (0.65 + 0.4 * vnoise(p * 22.0)) * mix(0.6, 1.0, fbm(p * 0.5 + 3.0));
+  alb = mix(mort, g, face);
+  gloss = face * 0.92 + 0.03;
+}
+
+/* Marble: large polished slabs, hairline seams, warped veins. */
+const vec2 MSZ = vec2(4.0, 3.0);
+void marbleCell(vec2 p, out vec2 id, out float sd) {
+  float row = floor(p.y / MSZ.y);
+  vec2 g = vec2(p.x + mod(row, 2.0) * 1.7, p.y) / MSZ;
+  id = floor(g);
+  vec2 f = g - id;
+  sd = min(min(f.x, 1.0 - f.x) * MSZ.x, min(f.y, 1.0 - f.y) * MSZ.y);
+}
+float marbleH(vec2 p) {
+  vec2 id;
+  float sd;
+  marbleCell(p, id, sd);
+  return 0.6 - 0.25 * (1.0 - smoothstep(0.0, 0.03, sd)) + (hash12(id) - 0.5) * 0.03;
+}
+void marbleMat(vec2 p, out vec3 alb, out float gloss) {
+  vec2 id;
+  float sd;
+  marbleCell(p, id, sd);
+  vec2 pp = TURN * (p + hash22(id) * 40.0) * 0.35;
+  // Domain warp bends every vein.
+  vec2 w = vec2(fbm(pp + 1.7), fbm(pp + 8.3)) - 0.5;
+  float thin = 1.0 - smoothstep(0.0, 0.03, abs(fbm(pp * 0.9 + 2.2 * w) - 0.5));
+  float bold = (1.0 - smoothstep(0.0, 0.045, abs(fbm(pp * 0.45 + 3.0 * w + 5.0) - 0.5))) * smoothstep(0.45, 0.7, fbm(pp * 0.3 + 9.0));
+  float soft = (1.0 - smoothstep(0.0, 0.12, abs(fbm(pp * 1.7 + 4.0 * w + 2.0) - 0.5))) * 0.35;
+  float cloud = smoothstep(0.35, 0.7, fbm(pp * 1.3 + 4.0 * w));
+  vec3 c = mix(uC0, uC1, cloud * 0.6);
+  c = mix(c, uC2, clamp(thin * 0.7 + soft * 0.5, 0.0, 1.0));
+  c = mix(c, uC3, bold * 0.85);
+  float seam = smoothstep(0.0, 0.03, sd);
+  alb = mix(uC4 * 0.8, c, seam);
+  gloss = mix(0.4, 0.86, seam) * (0.93 + 0.07 * vnoise(p * 4.0));
+}
+
+/* Plaster: troweled lime in shell strokes, hairline cracks, chipped patches. */
+const float TS = 1.3;
+// One layer of crescent strokes; each cell turns its own way.
+float trowel(vec2 p, float seed, out float tone) {
+  vec2 g = TURN * p / TS + seed;
+  vec2 id = floor(g), q = fract(g) - 0.5;
+  vec2 rn = hash22(id + seed * 3.1);
+  float a = rn.x * 6.2831853;
+  q += (rn.yx - 0.5) * 0.3;
+  tone = rn.y;
+  float s = length(q) - 0.42, t = length(q - vec2(cos(a), sin(a)) * 0.2) - 0.42;
+  return smoothstep(0.0, 0.06, -s) * smoothstep(0.0, 0.06, t);
+}
+// Chipped patches expose the base coat.
+float plasterChip(vec2 p) {
+  float n = vnoise(p * 0.9 + 3.0) + 0.5 * vnoise(p * 2.6 + 7.0);
+  return smoothstep(1.24, 1.27, n);
+}
+float plasterH(vec2 p) {
+  float t1, t2;
+  float c = max(trowel(p, 0.0, t1), trowel(p + vec2(0.55, 0.4), 5.0, t2));
+  float h = 0.6 + (vnoise(p * 0.5) - 0.5) * 0.12 + 0.07 * c;
+  return mix(h, 0.3 + (vnoise(p * 14.0) - 0.5) * 0.06, plasterChip(p));
+}
+void plasterMat(vec2 p, out vec3 alb, out float gloss) {
+  float t1, t2;
+  float c1 = trowel(p, 0.0, t1), c2 = trowel(p + vec2(0.55, 0.4), 5.0, t2);
+  float chip = plasterChip(p);
+  vec3 pl = mix(uC0, uC1, fbm(p * 0.35 + 2.0));
+  pl = mix(pl, uC2, 0.35 * fbm(p * 1.1 + 8.0));
+  // Each stroke leaves a slightly different tone.
+  pl *= 0.92 + 0.16 * (c1 * (t1 - 0.5) + c2 * (t2 - 0.5)) + 0.04;
+  // Hairline cracks follow contour lines of noise.
+  float cr = smoothstep(0.012, 0.0, abs(fbm(TURN * p * 0.8 + 11.0) - 0.5)) * smoothstep(0.55, 0.75, vnoise(p * 0.3 + 4.0));
+  pl = mix(pl, uC4, cr * 0.8);
+  vec3 base = uC3 * (0.7 + 0.6 * vnoise(p * 18.0));
+  alb = mix(pl, base, chip);
+  // Burnished strokes shine; chips stay dull.
+  float burn = max(c1 * t1, c2 * t2);
+  gloss = mix(0.1 + 0.2 * burn, 0.02, chip);
+}
+
+/* Poster: torn paper sheets in two layers over bare wall. */
+// Returns a signed distance to one torn sheet; negative is paper.
+float sheetAt(vec2 p, float seed, vec2 off, out vec2 id, out vec2 q) {
+  vec2 sz = vec2(2.4, 3.2);
+  vec2 g = (p + off) / sz;
+  id = floor(g) + seed * 17.0;
+  q = (fract(g) - 0.5) * sz;
+  vec2 r = hash22(id);
+  vec2 hb = sz * (vec2(0.32, 0.33) + 0.14 * r);
+  float sd = sdBox(q, hb, 0.0) + (vnoise(p * 3.0 + seed * 9.0) - 0.5) * 0.1 + (vnoise(p * 17.0) - 0.5) * 0.03;
+  // Some cells hold no sheet.
+  if (hash12(id + 4.0) > 0.85) sd += 2.0;
+  return sd;
+}
+float posterH(vec2 p) {
+  vec2 id, q;
+  float a = sheetAt(p, 0.0, vec2(0.0), id, q);
+  float b = sheetAt(p, 1.0, vec2(1.3, 1.7), id, q);
+  float ca = 1.0 - smoothstep(-0.02, 0.02, a);
+  float cb = 1.0 - smoothstep(-0.02, 0.02, b);
+  float h = 0.25 + (vnoise(p * 3.0) - 0.5) * 0.1;
+  // Sheet edges curl up a little.
+  h = mix(h, 0.45 + 0.04 * vnoise(p * 8.0) + 0.05 * (1.0 - smoothstep(0.0, 0.2, -a)), ca);
+  h = mix(h, 0.62 + 0.04 * vnoise(p * 8.0 + 5.0) + 0.05 * (1.0 - smoothstep(0.0, 0.2, -b)), cb);
+  return h;
+}
+// Paper colour with abstract blocks and bars of ink.
+vec3 posterPaper(vec2 id, vec2 q, vec2 p) {
+  float pick = hash12(id + 1.0);
+  vec3 base = pick < 0.33 ? uC1 : pick < 0.66 ? uC2 : uC3;
+  vec3 ink = pick < 0.33 ? uC3 : pick < 0.66 ? uC1 : uC2;
+  vec2 r = hash22(id + 7.0);
+  float blk = 1.0 - smoothstep(0.0, 0.03, sdBox(q - (r - 0.5) * 1.6, vec2(0.45 + 0.5 * r.x, 0.4 + 0.5 * r.y), 0.0));
+  float bar = 1.0 - smoothstep(0.0, 0.03, abs(q.y - (r.y - 0.5) * 2.6) - 0.08 - 0.1 * r.x);
+  vec3 c = mix(base, ink, blk);
+  c = mix(c, base * 0.45, bar * (1.0 - blk) * step(0.4, r.x));
+  // Sun fade and damp stains.
+  return c * (0.8 + 0.3 * fbm(p * 0.7 + 3.0));
+}
+void posterMat(vec2 p, out vec3 alb, out float gloss) {
+  vec2 ia, qa, ib, qb;
+  float a = sheetAt(p, 0.0, vec2(0.0), ia, qa);
+  float b = sheetAt(p, 1.0, vec2(1.3, 1.7), ib, qb);
+  float ca = 1.0 - smoothstep(-0.02, 0.02, a);
+  float cb = 1.0 - smoothstep(-0.02, 0.02, b);
+  vec3 wall = uC0 * (0.7 + 0.5 * fbm(p * 1.3)) * (0.9 + 0.2 * vnoise(p * 26.0));
+  vec3 pa = posterPaper(ia, qa, p);
+  vec3 pb = posterPaper(ib, qb, p);
+  // Torn edges show pale paper fibre and wet paste.
+  float ea = 1.0 - smoothstep(0.0, 0.06, -a);
+  float eb = 1.0 - smoothstep(0.0, 0.06, -b);
+  pa = mix(pa, uC4, ea * 0.7);
+  pb = mix(pb, uC4, eb * 0.7);
+  alb = mix(wall, pa, ca);
+  alb = mix(alb, pb, cb);
+  float g = mix(0.03, 0.1 + 0.25 * ea, ca);
+  gloss = mix(g, 0.1 + 0.25 * eb, cb);
+}
+
+/* Velvet: wine fabric in broad vertical folds. */
+float velvetFold(vec2 p) {
+  return sin(p.x * 2.8 + 0.9 * sin(p.y * 0.3 + p.x * 0.5));
+}
+float velvetH(vec2 p) {
+  return 0.5 + 0.22 * velvetFold(p) + 0.06 * sin(p.x * 6.5 + 2.0 * sin(p.y * 0.2));
+}
+void velvetMat(vec2 p, out vec3 alb, out float gloss) {
+  float f = velvetFold(p);
+  // Ridges catch light; valleys go deep.
+  vec3 c = mix(uC3, uC0, 0.5 + 0.5 * f);
+  c = mix(c, uC1, smoothstep(0.5, 1.0, f) * 0.5);
+  // Fine pile runs along the fold.
+  float pile = vnoise(vec2(p.x * 80.0, p.y * 6.0)) * 0.6 + vnoise(p * 45.0) * 0.4;
+  c *= 0.85 + 0.3 * pile;
+  // Pile sheen shows where the fold turns away.
+  float slope = abs(cos(p.x * 2.8 + 0.9 * sin(p.y * 0.3 + p.x * 0.5)));
+  c = mix(c, uC2, 0.18 * slope);
+  alb = c;
+  gloss = 0.08 + 0.17 * slope;
+}
+
+/* Pegboard: hardboard with a square grid of deep round holes. */
+const float PEG = 0.5;
+float pegHole(vec2 p) {
+  vec2 q = (fract(p / PEG) - 0.5) * PEG;
+  return length(q) - 0.09;
+}
+float pegboardH(vec2 p) {
+  float d = pegHole(p);
+  float h = 0.6 + (vnoise(p * 20.0) - 0.5) * 0.03;
+  return mix(0.12, h, smoothstep(-0.01, 0.01, d));
+}
+void pegboardMat(vec2 p, out vec3 alb, out float gloss) {
+  float d = pegHole(p);
+  // Colour drifts slowly across the board.
+  vec3 c = mix(uC0, uC1, fbm(p * 0.25 + 6.0));
+  // Faint fibre grain.
+  float fib = vnoise(vec2(p.x * 70.0, p.y * 55.0)) - 0.5;
+  c *= 0.93 + 0.14 * fib + 0.05 * vnoise(p * 9.0);
+  c = mix(c, uC4, 0.1 * smoothstep(0.55, 0.8, vnoise(p * 40.0)));
+  // Hole rims darken, then the hole goes black.
+  c = mix(c, uC2, 0.5 * (1.0 - smoothstep(0.0, 0.05, d)));
+  float hole = 1.0 - smoothstep(-0.01, 0.01, d);
+  alb = mix(c, uC3, hole);
+  gloss = mix(0.15, 0.02, hole);
+}
+
+/* Cork: tan granules with pits of several sizes. */
+float corkH(vec2 p) {
+  float pit = smoothstep(0.68, 0.82, vnoise(p * 30.0 + 3.0));
+  return 0.5 + (vnoise(p * 22.0) - 0.5) * 0.25 + (vnoise(p * 60.0) - 0.5) * 0.08 - 0.2 * pit;
+}
+void corkMat(vec2 p, out vec3 alb, out float gloss) {
+  float pit = smoothstep(0.68, 0.82, vnoise(p * 30.0 + 3.0));
+  float big = smoothstep(0.72, 0.9, vnoise(p * 9.0 + 11.0));
+  float grain = vnoise(p * 70.0);
+  vec3 c = mix(uC0, uC1, vnoise(p * 22.0));
+  c = mix(c, uC4, 0.35 * smoothstep(0.6, 0.85, grain));
+  c *= 0.9 + 0.2 * fbm(p * 1.5);
+  c = mix(c, uC2, pit * 0.7);
+  c = mix(c, uC3, big * 0.6);
+  // A few pin holes sit in a coarse grid.
+  vec2 cell = floor(p / 3.0);
+  vec2 pq = fract(p / 3.0) * 3.0 - 1.5 - (hash22(cell + 2.0) - 0.5) * 1.5;
+  float pin = step(0.7, hash12(cell)) * (1.0 - smoothstep(0.02, 0.04, length(pq)));
+  alb = mix(c, uC3 * 0.5, pin);
+  gloss = 0.05;
+}
+
 float height(vec2 p) {
   float hole, t, s;
   vec2 id;
   float face;
+  if (uKind == 12) return posterH(p);
+  if (uKind == 13) return velvetH(p);
+  if (uKind == 14) return pegboardH(p);
+  if (uKind == 15) return corkH(p);
+  if (uKind == 9) return glassH(p, id, face);
+  if (uKind == 10) return marbleH(p);
+  if (uKind == 11) return plasterH(p);
   if (uKind == 7) return woodH(p, t, s);
   if (uKind == 8) return cinderH(p, id, face);
   if (uKind == 1) return steelH(p);
@@ -1235,6 +1533,13 @@ void main() {
   else if (uKind == 6) wetMat(p, alb, gloss);
   else if (uKind == 7) woodMat(p, alb, gloss);
   else if (uKind == 8) cinderMat(p, alb, gloss);
+  else if (uKind == 9) glassMat(p, alb, gloss);
+  else if (uKind == 10) marbleMat(p, alb, gloss);
+  else if (uKind == 11) plasterMat(p, alb, gloss);
+  else if (uKind == 12) posterMat(p, alb, gloss);
+  else if (uKind == 13) velvetMat(p, alb, gloss);
+  else if (uKind == 14) pegboardMat(p, alb, gloss);
+  else if (uKind == 15) corkMat(p, alb, gloss);
   else brickMat(p, alb, gloss);
   float ao = mix(0.5, 1.0, smoothstep(0.05, 0.75, h));
   oA = vec4(alb, gloss);
@@ -1364,6 +1669,8 @@ out vec4 o;
 void main() {
   float s = vSA.x, a = vSA.y;
   float ck = clamp(vLen / (14.0 * uR), 0.45, 1.0);
+  // Very short bars keep shorter electrodes, so their gas still shows.
+  ck *= clamp(vLen / (9.0 * uR), 0.4, 1.0);
   float e0 = a / uR, e1 = (vLen - a) / uR, e = min(e0, e1);
   float outward = e0 < e1 ? -1.0 : 1.0;
   float cap0 = 0.35 * ck, cap1 = 2.7 * ck;
@@ -2275,6 +2582,7 @@ function undo() {
   wake();
 }
 function clearAll() {
+  clearTimeout(writeT);
   // Chase needs tubes; Rave and Storm play on.
   if (show === 1) setShow(0);
   if (draft) cancelDraft();
@@ -2286,21 +2594,50 @@ function clearAll() {
   humSync();
   wake();
 }
-// Reset brings the OPEN sign back and stops the show.
+// Reset stops the show and writes the next sign.
+// The sign writes itself one tube at a time, frame last.
+let writeT = 0;
 function resetSign() {
   if (!ready) return;
+  clearTimeout(writeT);
   setShow(0);
   if (draft) cancelDraft();
   if (tubes.some(t => t.lvl > 0)) click(0);
   tubes.length = 0;
-  seedSign();
-  reshape();
-  const now = performance.now() / 1000;
-  tubes.forEach((t, i) => strike(t, now + (reduce ? 0 : i * 0.22), reduce));
-  syncActs();
-  humSync();
-  wake();
+  signAt = (signAt + 1) % SIGNS.length;
+  const queue = [];
+  seedSign(queue);
+  const step = () => {
+    // A drawn tube or a cleared wall stops the writing.
+    if (tubes.some(t => !t.seed)) return;
+    const n = reduce ? queue.length : 1;
+    const now = performance.now() / 1000;
+    for (const t of queue.splice(0, n)) {
+      tubes.push(t);
+      strike(t, now, reduce);
+    }
+    reshape();
+    syncActs();
+    humSync();
+    wake();
+    if (queue.length) writeT = setTimeout(step, 220);
+  };
+  step();
 }
+// A quiet wall writes the next sign each minute.
+// Drawn tubes, a show or a hidden page hold it back.
+const QUIET = 60000;
+let quietT = 0;
+function quietArm() {
+  clearTimeout(quietT);
+  quietT = setTimeout(quietWrite, QUIET);
+}
+function quietWrite() {
+  if (ready && onScreen && !document.hidden && !draft && !show && tubes.every(t => t.seed)) resetSign();
+  quietArm();
+}
+addEventListener('pointerdown', quietArm, true);
+addEventListener('keydown', quietArm, true);
 // Undo and Clear rest while the wall is bare.
 function syncActs() {
   const bare = !tubes.length && !draft;
@@ -2439,6 +2776,7 @@ async function boot() {
   const now = performance.now() / 1000;
   tubes.filter(t => t.seed && !t.on).forEach((t, i) => strike(t, now + (reduce ? 0 : i * 0.22), reduce));
   wake();
+  quietArm();
 }
 if (document.readyState === 'complete') boot();
 else addEventListener('load', boot, { once: true });

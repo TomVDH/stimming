@@ -7,6 +7,8 @@ import { FOAMFIELD_SIZES, FOAMFIELD_CELLS } from '../shared/foamfield.js';
 import { DEV_ROWS, DEV_WIRES } from '../shared/devrows.js';
 import { FILM, FILM_RANGE } from '../shared/film.js';
 import { OPAL_STONES, OPAL_STONE_IDS, opalLook } from '../shared/opal.js';
+import { CRT } from '../shared/crtscreen.js';
+import { FX_PRESETS } from '../shared/fx-presets.js';
 import { PROBE_LOOKS, PROBE_BANDS, probeFlat, bandFlat } from '../shared/probecam.js';
 
 // A module's Dev rows as bench knobs, with no notes.
@@ -45,7 +47,7 @@ const withScene = (card, tip) => ({
 // The Glass rain card's roots hide with the Simulated pane; its three knobs hide with Analytic.
 const GLASS_ROOTS = new Set(DEV_ROWS.glass.rows.map(r => r[0]));
 const GLASS_ROOT_FIRST = DEV_ROWS.glass.rows[0][0];
-const GLASS_SIM = new Set(['simRain', 'simMist', 'simWind']);
+const GLASS_SIM = new Set(['simRain', 'simMist', 'simWind', 'simDir', 'simRes', 'simTrail', 'simFork']);
 // Rain on glass's Rain weather: drops and spray per second at 1.
 export const GLASS_SIM_BASE = { rain: 30, mist: 260 };
 
@@ -354,12 +356,17 @@ export const BENCH = {
     tips: {
       pmodel: 'Analytic is the glassrain.js shader. Simulated is the drop model from Rain on glass: drops land, merge and run, and fog wipes clear. Drag the picture to wipe.',
       simRain: 'How fast drops land. 1 is Rain on glass\'s Rain weather.', simMist: 'How much fine spray lands. 1 is Rain on glass\'s Rain weather.', simWind: 'Wind across the pane: 0 is still air, 1 is a side window at speed.',
+      simDir: 'Where the air blows, in degrees: 0 is toward the right, 90 is down, -90 is up.',
+      simRes: 'How much the glass grips: clean lanes, greasy smears and dirty specks.',
+      simTrail: 'How much a run lowers the grip, and how much later drops follow it.',
+      simFork: 'How often a drop splits on grippy glass. More wind, wider splits.',
     },
     knobs: [
       ['pmodel', 'Pane model', 0, 1, 1, 0],
       ...bare('glass'),
       ['hour', 'Hour', 0, 24, 0.05, 19.5],
       ['simRain', 'Rain', 0, 2, 0.01, 1], ['simMist', 'Mist', 0, 2, 0.01, 1], ['simWind', 'Wind', 0, 1, 0.01, 0],
+      ['simDir', 'Wind direction', -180, 180, 1, 0], ['simRes', 'Resistance', 0, 2, 0.01, 1], ['simTrail', 'Trails', 0, 2, 0.01, 1], ['simFork', 'Forks', 0, 2, 0.01, 1],
     ] }, 'Standard: the wet pane over the street, its hour driving the stage. Own: the first scene.'),
   // Leaf shadows' shadow; anim gives it the Play clock.
   // The call shows the shadow alone, or on a plaster wall.
@@ -387,6 +394,8 @@ export const BENCH = {
     ['waves', 'Wave height', 0.2, 2, 0.05, 1],
     ['chop', 'Chop', 0.2, 2, 0.05, 1],
     ['lean', 'Crest lean', 0, 1, 1, 0],
+    ['swell', 'Long waves', 0, 1, 1, 1],
+    ['lulls', 'Roller lulls', 0, 1, 1, 1],
     ['foam', 'Foam', 0, 2, 0.05, 0.8],
     ['foamCrest', 'Crest foam', 0, 2, 0.05, 1],
     ['foamLull', 'Lull foam', 0, 2, 0.05, 1],
@@ -401,6 +410,7 @@ export const BENCH = {
     ['dist', 'Distance', 30, 900, 5, 45],
     ['fov', 'Field of view', 20, 90, 1, 42],
     ['height', 'Look at height', -5, 60, 1, 8],
+    ['top', 'Top down', 0, 1, 1, 0],
     ['mesh', 'Sea mesh', 0, 1, 1, 0],
     ['curve', 'Horizon curve', 0, 1, 1, 0],
     ['sim', 'Foam model', 0, 2, 1, 0],
@@ -408,16 +418,16 @@ export const BENCH = {
     ['simCells', 'Sim detail', 0, 3, 1, 1],
     ['simLife', 'Sim life', 1, 20, 0.5, 4],
     ['spray', 'Spindrift', 0, 1, 1, 1],
-    ['fp_rollerCaps', 'Roller caps', 0, 1, 1, 0],
-    ['fp_foldWash', 'Fold wash', 0, 1, 1, 1],
-    ['fp_oldFoam', 'Old foam', 0, 1, 1, 1],
-    ['fp_fieldFoam', 'Field foam', 0, 1, 1, 1],
-    ['fp_spume', 'Spume', 0, 1, 1, 0],
-    ['fp_headCaps', 'Head caps', 0, 1, 1, 1],
-    ['fp_headFroth', 'Head froth', 0, 1, 1, 1],
-    ['fp_headOld', 'Head old foam', 0, 1, 1, 0],
-    ['fp_laceHoles', 'Lace holes', 0, 1, 1, 0],
-    ['fp_veil', 'Milky veil', 0, 1, 1, 1],
+    ['fp_rollerCaps', 'Roller caps', 0, 2, 0.05, 0],
+    ['fp_foldWash', 'Fold wash', 0, 2, 0.05, 1],
+    ['fp_oldFoam', 'Old foam', 0, 2, 0.05, 1],
+    ['fp_fieldFoam', 'Field foam', 0, 2, 0.05, 1],
+    ['fp_spume', 'Spume', 0, 2, 0.05, 0],
+    ['fp_headCaps', 'Head caps', 0, 2, 0.05, 1],
+    ['fp_headFroth', 'Head froth', 0, 2, 0.05, 1],
+    ['fp_headOld', 'Head old foam', 0, 2, 0.05, 0],
+    ['fp_laceHoles', 'Lace holes', 0, 1, 0.05, 0],
+    ['fp_veil', 'Milky veil', 0, 2, 0.05, 1],
     ['legs', 'Rig legs', 0, 1, 1, 0],
     ['domain', 'Domain', 0, 4, 1, 3],
     ['grid', 'Grid', 0, 4, 1, 3],
@@ -428,18 +438,21 @@ export const BENCH = {
     ['legR', 'Leg radius', 1, 8, 0.1, 3.6],
   ],
   // The sea is shared/waterscape.ts; its optional layers are Flare stack's own modules.
-  names: { mesh: ['Disc', 'Square'], lean: ['Off', 'On'], palette: ['Lab', 'Channel', 'North Sea', 'Atlantic', 'Mediterranean', 'Arctic', 'Tropical'], sim: ['Analytic', 'Field', 'Fluid'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), legs: ['Off', 'On'], spray: ['Off', 'On'], domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
+  names: { swell: ['Rollers', 'Spectrum'], mesh: ['Disc', 'Square'], lean: ['Off', 'On'], palette: ['Lab', 'Channel', 'North Sea', 'Atlantic', 'Mediterranean', 'Arctic', 'Tropical'], sim: ['Analytic', 'Field', 'Fluid'], simSize: FOAMFIELD_SIZES.map(m => `${m} m`), simCells: FOAMFIELD_CELLS.map(c => `${c} cells`), legs: ['Off', 'On'], spray: ['Off', 'On'], domain: FOAM_SIZES.map(m => `${m} m`), grid: FOAM_CELLS.map(c => `${c} cells`) },
   units: { hour: [1, ' h', 1] },
-  checks: ['lean', 'spray', 'legs', 'curve', 'fp_rollerCaps', 'fp_foldWash', 'fp_oldFoam', 'fp_fieldFoam', 'fp_spume', 'fp_headCaps', 'fp_headFroth', 'fp_headOld', 'fp_laceHoles', 'fp_veil'],
+  checks: ['lean', 'lulls', 'spray', 'legs', 'curve', 'top'],
   rehide: ['legs', 'sim'],
   hide: (k, v) => (FOAM_ROWS.has(k) && v.sim < 2) || (k === 'legR' && (v.sim < 2 || !v.legs)) || (SIM_ROWS.has(k) && !v.sim),
-  groups: [['Sea', 'weather'], ['Sky and light', 'hour'], ['View', 'yaw'], ['Foam model', 'sim'], ['Foam layers', 'spray'], ['Foam parts', 'fp_rollerCaps'], ['Foam fluid', 'legs']],
+  groups: [['Sea', 'weather'], ['Sky and light', 'hour'], ['View', 'yaw'], ['Foam model', 'sim'], ['Foam layers', 'spray'], ['Foam parts: brightness, 0 is off', 'fp_rollerCaps'], ['Foam fluid', 'legs']],
   tips: {
     weather: 'Dry to storm: it sets the wind, the swell, the breaking and the cloud. The top quarter turns the sea brutal.', waves: 'Scales the big rollers, as a multiple of the weather\'s own height.', chop: 'Scales the short, steep waves on top.', lean: 'Crests lean ahead by their height, more on a steep sea. After Buoy Business.', foam: 'How much white water the breaking and the folds lay.', speed: 'How fast sea time runs while Play runs.',
     hour: 'The hour: the sun\'s height and bearing, and the sky\'s colour. The water\'s light follows.', clear: 'Clears the cloud: 1 is a blue sky, 0 is the weather\'s own cover.', deep: 'How bright the water is under the surface: low is ink, high is a lagoon.',
     foamCrest: 'Foam where water breaks: the big rollers\' caps, the small whitecaps and the crest heads.',
     foamLull: 'Foam that stays behind: the rollers\' trails, the Field\'s laid foam, old whitecap foam and spume. 0 clears the water between the crests.',
     foamLod: 'How far the foam keeps its detail: lace, fine bubbles, crest heads and breaking rollers. 2 reaches twice as far; 0.5 half as far and cheaper.',
+    swell: 'Where the long waves come from. Spectrum: a long swell in the simulated sea, as Storm Passage builds its waves. Rollers: four drawn waves on top of it.',
+    lulls: 'The big rollers dip and rise along their crests. Off: every roller stands full height along its whole crest.',
+    top: 'Looks straight down, as a map; Distance sets the height. The foam and wave patterns show flat.',
     mesh: 'Disc: rings round the centre of the card. Square: nested squares that follow the eye, each twice as coarse.',
     curve: 'Drops the far water by the earth\'s curve, so the horizon sits below the eye.',
     fp_rollerCaps: 'The big rollers\' breaking caps, where the sea\'s own peaks ride their crests. Crest foam.',
@@ -506,6 +519,14 @@ export const BENCH = {
       nm: 'The one wavelength that runs.',
       ...Object.fromEntries(DEV_ROWS.photon2d.rows.map(r => [r[0], r[6]])),
     } },
+  // The CRT tube face on its own WebGL2 canvas. The call is the toy: its look and phosphor.
+  crt: { name: 'CRT screen', file: 'crtscreen.js', own: true,
+    calls: [['scope', 'Oscilloscope'], ['sonar', 'Sonar']],
+    presets: { scope: { ...CRT }, sonar: { ...CRT, ...FX_PRESETS.sonar.crt } },
+    checks: ['fill', 'mono'],
+    groups: [['Face', 'warp'], ['Raster', 'mask'], ['Light', 'hud'], ['Falloff', 'vig'], ['Glass', 'dust'], ['Trail', 'ghost']],
+    knobs: bare('crt'),
+    tips: Object.fromEntries(DEV_ROWS.crt.rows.map(r => [r[0], r[6]])) },
   // Play of colour on a cabochon: shared/opal.js on its own WebGL2 canvas. A stone loads its numbers into the roots.
   opal: { name: 'Opal', file: 'opal.js', own: true, names: { stone: OPAL_STONE_IDS.map(id => OPAL_STONES[id].label) },
     loads: { stone: OPAL_STONE_IDS.map(id => opalLook(id)) },

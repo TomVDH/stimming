@@ -151,14 +151,18 @@ export const DEV_ROWS = {
     ['dirt', 'Lens dirt', ...FINISH_RANGE, 0.01, 1, 'Smudges that catch the light. Needs a light from the toy.'],
     ['roll', 'Roll-off', ...FINISH_RANGE, 0.01, 1, 'Highlights fade to a warm white.'],
   ] },
-  // createPhoton2D() in photon2d.ts. Changes restart the build.
+  // createPhoton2D() in photon2d.ts. A change runs the solver again.
   photon2d: { group: 'Photon2D', rows: [
     ['cellsPerWave', 'Cells per wave', 4, 16, 0.5, 8, 'Grid cells per wavelength. More cells make longer waves.'],
-    ['average', 'Average steps', 40, 720, 20, 240, 'Steps that average the light, per wavelength.'],
+    ['average', 'Average steps', 20, 400, 5, 80, 'Steps in the running mean of the light. More is smoother and slower.'],
     ['warm', 'Warm-up', 0.5, 3, 0.05, 1.75, 'Time for the wave to cross the grid before the average.'],
     ['sponge', 'Edge sponge', 8, 96, 1, 48, 'Width of the soft edge that stops reflections, in cells.'],
     ['exposure', 'Exposure', 0.2, 6, 0.05, 1.6, 'Brightness of the colour image.'],
-    ['live', 'Live wave', 0, 1.5, 0.05, 0.6, 'Strength of the moving wave while it builds.'],
+    ['live', 'Live wave', 0, 1.5, 0.05, 0.3, 'Strength of the moving wave over the glow while it runs.'],
+    ['show', 'Show crests', 0, 1, 1, 0, '0 shows the glow. 1 shows the moving wave crests.'],
+    ['pulse', 'Pulses', 0, 1, 1, 0, '0 is a steady beam. 1 sends short pulses.'],
+    ['pulseLen', 'Pulse length', 1, 12, 0.5, 3, 'Length of a pulse in wave periods.'],
+    ['pol', 'Flat polarisation', 0, 1, 1, 0, '0 vibrates upright, out of the table. 1 vibrates flat, in the table.'],
   ] },
   // slowTV() in slowtv.ts. Copy FX writes these to FX_PRESETS.
   slowtv: { group: 'Slow TV', rows: [

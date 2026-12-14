@@ -54,6 +54,7 @@ export const NUDGE_ICONS = {
   look: '<path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle class="solid" cx="8" cy="8" r="2"/>',
   wait: '<path d="M4.5 1.5h7M4.5 14.5h7M5.5 1.5v2L8 8l-2.5 4.5v2M10.5 1.5v2L8 8l2.5 4.5v2"/>',
   settings: '<path d="M1.5 5h13M1.5 11h13"/><circle class="solid" cx="5" cy="5" r="2"/><circle class="solid" cx="11" cy="11" r="2"/>',
+  slowtv: '<path d="M5 1.5 8 4.5l3-3"/><rect x="1.5" y="4.5" width="13" height="10" rx="2.2"/><path d="M4.5 8.8q3.5 3.4 7 0"/>',
   spark: '<path class="solid" d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"/>',
 };
 /**

@@ -34,6 +34,10 @@ import { initPage, sound, onQuality, pixelRatio, stage, idle, oklchLinear, pageR
 import { intro as playIntro } from '../../shared/intro.js';
 import { createWetGlassSim } from '../../shared/wetglass-sim.js';
 import { slowTV } from '../../shared/slowtv.js';
+import { makeFilm, type FilmGl } from '../../shared/film-gl.js'; // film-trial
+import { filmClock } from '../../shared/film.js'; // film-trial
+import { filmRows } from '../../shared/film-dev.js'; // film-trial
+import type { SettingRow } from '../../shared/stim.js'; // film-trial
 stage('libs');
 // Left alone, the rain stops and the drops run out.
 const tv = slowTV({
@@ -43,6 +47,27 @@ const tv = slowTV({
   onSleep: () => sync(),
   onWake: () => { sync(); rainLevel(true); },
 });
+/* ---------- film-trial: Look setting, 30 fps cap, frame blend (a trial; delete this block and the lines marked film-trial) ---------- */
+// The view never moves: only the drops blur, through the glass's speed map.
+let film: FilmGl | null = null, filmOn = false;
+const filmTick = filmClock(30);
+try { filmOn = localStorage.getItem('stimming.rain.look') === 'film'; } catch { /* storage is off */ }
+const filmRow = () => ({ type: 'choice' as const, id: 'look', label: 'Look', hint: 'Film: a light blend between frames and film grain.', value: filmOn ? 'film' : 'lively', persist: true,
+  options: [{ value: 'lively', label: 'Lively' }, { value: 'film', label: 'Film' }], onPick: (v: string) => { filmOn = v === 'film'; film?.set(filmOn ? film.look : null); if (film) glass.trackSpeed(filmOn); filmTick.reset(); } });
+// A new context needs a new Film; a lost one is already dead.
+function filmMake() {
+  try { film?.dispose(); } catch { /* the context is gone */ }
+  film = makeFilm(gl, { look: null, toy: 'rain' });
+  film.set(filmOn ? film.look : null);
+  // The drops' speed map gives Film its object blur.
+  glass.trackSpeed(filmOn);
+}
+// Film draws only without reduced motion.
+const filmLive = () => !!film?.on && !reduce;
+// True when Film holds this tick back to its frame cap.
+const filmHold = (now: number) => filmLive() && (filmTick.fps = film!.look.fps, !filmTick.due(now));
+/* ---------- end film-trial ---------- */
+
 // Space steps the weather; arrows wipe stripes. The page binds both below.
 const ui = initPage({ id: 'rain', bar: {
   choice: { label: 'Weather', value: 'rain',
@@ -55,7 +80,8 @@ const ui = initPage({ id: 'rain', bar: {
       onPick: (v: string) => { tv.touch(); setView(v); } },
   ],
   quality: true,
-  dev: tv.devRows(),
+  performance: [filmRow()], // film-trial
+  dev: [...tv.devRows(), ...(filmRows(() => film, 'rain') as SettingRow[])], // film-trial
   keys: [['click', 'wipe a spot'], ['drag', 'wipe the fog'], ['arrows', 'wipe a stripe'], ['space', 'select the next weather'], ['v', 'select the next view']],
   // Bar v3 lists every input in How to play: one instruction per row.
   help: [['click', 'Wipe a spot'], ['drag', 'Wipe the fog'], ['← → ↑ ↓', 'Wipe a stripe'], ['space', 'Select the next weather'], ['v', 'Select the next view']],
@@ -259,9 +285,10 @@ function setView(id: string) {
 const MAXV = 12, LEAD = 0.004;
 interface Squeaker { o: OscillatorNode; bp: BiquadFilterNode; g: GainNode }
 let ac: AudioContext | null = null, out: GainNode | null = null, noise: AudioBuffer | null = null;
-let askedAt = -1e9, voices = 0, dripNext = 0;
+let askedAt = -1e9, voices = 0;
 let amb: GainNode | null = null, bedF: AudioParam | null = null, patG: GainNode | null = null;
 let windG: GainNode | null = null, windF: AudioParam | null = null, sq: Squeaker | null = null, sqNext = 0;
+let recF: AudioParam | null = null;
 const jit = (x: number) => 1 + (Math.random() * 2 - 1) * x;
 // Busy moments soften each voice; the compressor catches the rest.
 const level = () => 1 / (1 + 0.08 * voices);
@@ -315,7 +342,8 @@ function norm(d: Float32Array, rms: number) {
   const k = rms / Math.sqrt(s / d.length || 1);
   for (let i = 0; i < d.length; i++) d[i] *= k;
 }
-// The rain bed: pink noise, a high hiss and a sparse patter.
+// The rain bed: a recording, plus synthetic wind.
+// Pink noise and hiss stand in until the recording decodes.
 function ambience(ac: AudioContext, out: GainNode) {
   const sr = ac.sampleRate;
   const bed = ac.createBuffer(2, Math.round(sr * 5.3), sr);
@@ -330,18 +358,6 @@ function ambience(ac: AudioContext, out: GainNode) {
       d[i] = b0 + b1 + b2 + w * 0.1848;
     }
     norm(d, 0.25);
-  }
-  // Patter: drops striking the glass, each a tiny damped ring.
-  const pat = ac.createBuffer(2, Math.round(sr * 7.1), sr);
-  const PL = pat.getChannelData(0), PR = pat.getChannelData(1);
-  for (let n = Math.round(7.1 * 60), k = 0; k < n; k++) {
-    const len = Math.round(sr * rand(0.003, 0.011)), at = Math.floor(Math.random() * (PL.length - len));
-    const amp = 0.04 + 0.6 * Math.random() ** 3, pan = Math.random(), f = (TAU * rand(2000, 6500)) / sr, dec = 5 / len;
-    for (let i = 0; i < len; i++) {
-      const v = amp * Math.sin(f * i) * Math.exp(-i * dec) * (0.7 + 0.3 * (Math.random() * 2 - 1));
-      PL[at + i] += v * (1 - pan);
-      PR[at + i] += v * pan;
-    }
   }
   amb = ac.createGain();
   amb.gain.value = 0;
@@ -367,13 +383,30 @@ function ambience(ac: AudioContext, out: GainNode) {
   bedF = lp.frequency;
   loop(bed, 1, 0).connect(filter('highpass', 140, 0.5)).connect(lp).connect(bedG).connect(amb);
   loop(bed, 1.37, 2.1).connect(filter('bandpass', 5600, 0.55)).connect(hissG).connect(amb);
-  loop(pat, 1, 0).connect(filter('highpass', 1100, 0.5)).connect(patG).connect(amb);
+  // A recorded rain bed replaces the synthetic bed once it decodes.
+  // Its 60 s loop has a crossfaded seam.
+  fetch('sound/rain-bed.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => {
+    if (!amb) return;
+    const rl = filter('lowpass', 9000, 0.5), recG = gain(0);
+    recF = rl.frequency;
+    const s = ac.createBufferSource();
+    s.buffer = buf;
+    s.loop = true;
+    s.start(0, Math.random() * buf.duration);
+    s.connect(rl).connect(recG).connect(amb);
+    recG.gain.setTargetAtTime(0.9, ac.currentTime, 1.2);
+    bedG.gain.cancelScheduledValues(0);
+    bedG.disconnect();
+    hissG.disconnect();
+    rainLevel();
+  }).catch(() => {});
   // Wind: slowed noise through a band that climbs with the slider.
   // It skips the rain's level, so every weather hears the same wind.
   const wb = filter('bandpass', 280, 0.7);
   windG = gain(0);
   windF = wb.frequency;
-  loop(bed, 0.6, 1.3).connect(wb).connect(windG).connect(out);
+  // The wind is outside, so the glass muffles it.
+  loop(bed, 0.6, 1.3).connect(wb).connect(filter('lowpass', 420, 0.5)).connect(windG).connect(out);
   // Slow sine swells keep the rain from sounding like a loop.
   const lfo = (f: number, depth: number, param: AudioParam) => {
     const o = ac.createOscillator();
@@ -385,7 +418,7 @@ function ambience(ac: AudioContext, out: GainNode) {
   lfo(0.11, 320, lp.frequency);
   lfo(0.049, 0.14, patG.gain);
   lfo(0.083, 0.025, hissG.gain);
-  lfo(0.09, 90, windF);
+  lfo(0.09, 50, windF);
   rainLevel(true);
 }
 // Heavier rain is louder and brighter.
@@ -395,8 +428,10 @@ function rainLevel(fade = false) {
   amb.gain.setTargetAtTime(k, t, fade ? 0.9 : 0.4);
   bedF.setTargetAtTime(wx.bed, t, 0.5);
   patG.gain.setTargetAtTime(wx.pat, t, 0.5);
-  windG.gain.setTargetAtTime(0.9 * windGoal ** 1.5, t, 0.4);
-  windF.setTargetAtTime(280 + 620 * windGoal, t, 0.5);
+  windG.gain.setTargetAtTime(0.35 * windGoal ** 1.5, t, 0.4);
+  windF.setTargetAtTime(200 + 260 * windGoal, t, 0.5);
+  // Lighter weather dulls the recording; a storm opens it up.
+  if (recF) recF.setTargetAtTime(wx.bed * 5, t, 0.5);
 }
 // A sawtooth through a narrow band: the glass's squeak.
 function squeaker(ac: AudioContext, out: GainNode) {
@@ -437,42 +472,6 @@ function squeak(speed: number) {
   gg.linearRampToValueAtTime(0, t + dur + 0.04);
   sqNext = t + dur + rand(0.12, 0.55);
 }
-// A running drop ticks: a rising plink over a tiny click.
-function drip(x: number, size: number) {
-  const a = live();
-  if (!a || voices >= MAXV || !out) return;
-  const t = a.currentTime + LEAD;
-  if (t < dripNext) return;
-  dripNext = t + rand(0.08, 0.28);
-  const f = (1 - 0.35 * size) * jit(0.12), g = level() * (0.45 + 0.55 * size) * jit(0.15);
-  let end: AudioNode = out, pan: StereoPannerNode | null = null;
-  if (a.createStereoPanner) {
-    pan = a.createStereoPanner();
-    pan.pan.value = clamp(x * 1.6 - 0.8, -0.8, 0.8);
-    pan.connect(out);
-    end = pan;
-  }
-  const o = a.createOscillator(), og = a.createGain();
-  o.frequency.setValueAtTime(1100 * f, t);
-  o.frequency.exponentialRampToValueAtTime(2100 * f, t + 0.03);
-  og.gain.setValueAtTime(0, t);
-  og.gain.linearRampToValueAtTime(0.06 * g, t + 0.002);
-  og.gain.setTargetAtTime(0, t + 0.002, 0.016);
-  o.connect(og).connect(end);
-  o.start(t);
-  o.stop(t + 0.12);
-  const src = a.createBufferSource(), hp = a.createBiquadFilter(), ng = a.createGain();
-  src.buffer = noise;
-  hp.type = 'highpass';
-  hp.frequency.value = 2600;
-  ng.gain.setValueAtTime(0, t);
-  ng.gain.linearRampToValueAtTime(0.08 * g, t + 0.0005);
-  ng.gain.setTargetAtTime(0, t + 0.0005, 0.002);
-  src.connect(hp).connect(ng).connect(end);
-  src.start(t, Math.random() * 0.9, 0.02);
-  track(o, og, ng, ...(pan ? [pan] : []));
-}
-
 /* ---------- the glass: the shared Simulated wet pane ---------- */
 // Each weather sets drop and mist rates per second and the sound.
 interface Weather { rain: number; mist: number; gain: number; bed: number; pat: number }
@@ -483,7 +482,8 @@ const WEATHER: Record<string, Weather> = {
 };
 let wx = WEATHER.rain, windGoal = 0;
 // Drips and squeaks come from the pane; the sound plays them.
-const glass = createWetGlassSim({ haze: HAZE, onDrip: drip, onWipe: squeak });
+// The recording carries the drops; no synthetic drip plays.
+const glass = createWetGlassSim({ haze: HAZE, onWipe: squeak });
 // Rates stop in the run-out and slow under reduced motion.
 const drive = () => {
   const k = tv.state === 'settle' || tv.state === 'sleep' ? 0 : reduce ? 0.45 : 1;
@@ -753,6 +753,7 @@ function render(now: number, dt = 0) {
   gl.generateMipmap(gl.TEXTURE_2D);
   backdrop(soft, 1, time);
   glass.render(sharp.tex, soft.tex, dt);
+  if (filmLive()) film!.render(now, { speed: glass.speed }); // film-trial
 }
 
 /* ---------- one loop, running while the window is in view ---------- */
@@ -760,12 +761,16 @@ let raf = 0, last = 0, running = false, onScreen = false, lowDpr = false, slow =
 function frame(now: number) {
   raf = 0;
   if (!running || !ready) return;
+  // A held tick draws nothing; the next frame's dt covers it.
+  if (filmHold(now)) { raf = requestAnimationFrame(frame); return; } // film-trial
   const raw = Math.max(0, (now - last) / 1000), dt = Math.min(raw, 1 / 20);
   last = now;
   if (!tv.running()) { sync(); return; }
   // Sustained slow frames step the pixel ratio down one level.
   if (!lowDpr && ++frames > 30) {
-    slow = raw > 0.024 ? slow + 1 : Math.max(0, slow - 1);
+    // A frame Film holds back is not a slow frame.
+    const held = filmLive() ? 1 / film!.look.fps - 1 / 60 : 0; // film-trial
+    slow = raw - held > 0.024 ? slow + 1 : Math.max(0, slow - 1); // film-trial
     if (slow > 40) { lowDpr = true; fit(); }
   }
   glass.advance(dt, drive());
@@ -875,6 +880,7 @@ canvas.addEventListener('webglcontextrestored', async () => {
   try {
     await initGL();
     allocTargets();
+    filmMake(); // film-trial
     ready = true;
     sync();
   } catch (err) { console.error(err); failed(); }
@@ -895,6 +901,7 @@ async function boot() {
   try { await gate; } catch (err) { console.error(err); failed(); return; }
   ready = true;
   allocTargets();
+  filmMake(); // film-trial
   new ResizeObserver(fit).observe(panel);
   new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); }).observe(panel);
   document.addEventListener('visibilitychange', sync);

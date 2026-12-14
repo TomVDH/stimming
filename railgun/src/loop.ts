@@ -30,6 +30,7 @@ import { humStop } from './sound/hum.ts';
 import { surgeOverStop } from './sound/gameover.ts';
 import { hushRoars } from './sound/ship.ts';
 import { motorStop, motorUpdate } from './sound/motor.ts';
+import { filmOwes, filmWake, frameDue, frameMs } from './view/film-trial.ts'; // film-trial
 
 /* Frame loop: 30 fps, idle or not; it sleeps 60 s after the last input. */
 // A missing key gives null; + turns it to 0, so the default holds.
@@ -64,17 +65,17 @@ function tick(now: number) {
     stepStrike(sdt);
     stepCase(sdt);
     easeLook(dt);
-    if (now - lastDraw >= FRAME - 2) {
+    if (frameDue(now, lastDraw)) { // film-trial
       frame();
       draw();
       watch(now, lively);
-      lastDraw = now - lastDraw > FRAME * 3 ? now : lastDraw + FRAME;
+      lastDraw = now - lastDraw > frameMs() * 3 ? now : lastDraw + frameMs(); // film-trial
     }
   } finally {
     soundBed();
     if (state.visible && lively) raf = requestAnimationFrame(tick);
-    else if (state.visible && state.pace > 0) { raf = -1; nap = setTimeout(() => { nap = 0; raf = requestAnimationFrame(tick); }, Math.max(0, lastDraw + FRAME - 18 - performance.now())); }
-    else { lastT = 0; draw(); restSoon(); }
+    else if (state.visible && state.pace > 0) { raf = -1; nap = setTimeout(() => { nap = 0; raf = requestAnimationFrame(tick); }, Math.max(0, lastDraw + frameMs() - 18 - performance.now())); }
+    else { lastT = 0; draw(); restSoon(); if (filmOwes()) raf = requestAnimationFrame(tick); } // film-trial
   }
 }
 // The kit asks once.
@@ -87,6 +88,7 @@ function restSoon() {
 }
 export function wake() {
   lastInput = performance.now();
+  filmWake(); // film-trial
   if (nap) { clearTimeout(nap); nap = 0; raf = 0; }
   if (!raf && state.visible && !document.hidden) raf = requestAnimationFrame(tick);
 }

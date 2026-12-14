@@ -115,7 +115,16 @@ export function oceanBench(after, { onView } = {}) {
   // The view: yaw round the rig in degrees, pitch above the water, distance in metres.
   const view = { yaw: 0, pitch: 6, dist: 45 };
   const VIEW0 = { ...view };
+  // Top down: the eye hangs straight over the target, north up, as a map.
+  let top = false;
   function aim() {
+    if (top) {
+      camera.up.set(0, 0, -1);
+      camera.position.set(TARGET.x, Math.max(view.dist, 40), TARGET.z);
+      camera.lookAt(TARGET.x, 0, TARGET.z);
+      return;
+    }
+    camera.up.set(0, 1, 0);
     const yaw = view.yaw * Math.PI / 180, pitch = view.pitch * Math.PI / 180;
     camera.position.set(
       TARGET.x + view.dist * Math.cos(pitch) * Math.sin(yaw),
@@ -210,6 +219,7 @@ export function oceanBench(after, { onView } = {}) {
       if (v.speed != null) speed = v.speed;
       if (v.yaw != null) view.yaw = v.yaw;
       if (v.pitch != null) view.pitch = v.pitch;
+      if (v.top != null) top = !!v.top;
       if (v.dist != null) view.dist = v.dist;
       clampView();
       // The foam field follows the eye, so it needs to know where the eye stands.
@@ -222,7 +232,7 @@ export function oceanBench(after, { onView } = {}) {
       if (v.fov != null && v.fov !== camera.fov) { camera.fov = v.fov; camera.updateProjectionMatrix(); }
       aim();
       sea.eye(camera.position.x, camera.position.z);
-      sea.set({ weather: v.weather, foam: v.foam, foamCrest: v.foamCrest, foamLull: v.foamLull, foamLod: v.foamLod, foamOn: Object.fromEntries(FOAM_PARTS.map(k => [k, v['fp_' + k]])), square: v.mesh === 1, curve: !!v.curve, waves: v.waves, chop: v.chop, clear: v.clear, lean: v.lean });
+      sea.set({ weather: v.weather, foam: v.foam, foamCrest: v.foamCrest, foamLull: v.foamLull, foamLod: v.foamLod, foamOn: Object.fromEntries(FOAM_PARTS.map(k => [k, v['fp_' + k]])), square: v.mesh === 1, curve: !!v.curve, lulls: !!v.lulls, swell: v.swell == null ? undefined : v.swell > 0.5, waves: v.waves, chop: v.chop, clear: v.clear, lean: v.lean });
       sea.simSettings(simChanges(v));
       // Foam model: 0 Analytic, 1 Field, 2 Fluid. Fluid runs the field beyond its square; the legs stand in the fluid.
       const fluidOn = v.sim > 1.5, legsOn = fluidOn && v.legs > 0.5;

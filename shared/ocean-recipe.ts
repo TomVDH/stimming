@@ -82,6 +82,16 @@ export function applySeaPalette(u: { uDeep: { value: V3 }; uScatter: { value: V3
  */
 export const leanScale = (hs: number, tp: number) => (tp > 0 ? Math.min(1.6, Math.max(0.2, (2 * Math.PI * hs) / (9.81 * tp * tp) / 0.03)) : 0.2);
 
+// The long swell that stands in for the rollers: down the rollers' heading, long-crested.
+// Its peak is 12.9 s in a gale, as the 260 m roller; one system is kept per height and weather.
+let swellKey = '', swellSys: WaveSystem | null = null;
+function swellSystem(hs: number, weather: number): WaveSystem | null {
+  if (hs < 0.01) return null;
+  const key = `${hs.toFixed(3)}:${weather.toFixed(3)}`;
+  if (key !== swellKey) { swellKey = key; swellSys = oceanSystem(hs, mix(9.5, 12.9, weather), Math.atan2(0.343, 0.939), 6, 14); }
+  return swellSys;
+}
+
 export function codeRed(weather: number) {
   const k = Math.min(1, Math.max(0, (weather - 0.75) / 0.25));
   return k * k * (3 - 2 * k);
@@ -89,7 +99,7 @@ export function codeRed(weather: number) {
 
 // The Flare Stack weather mapping for the sea surface uniforms.
 // calm is wf.wind/w0.wind (1 with no fog). waves/foam/clear are TUNE gains (default 1/1/0).
-export function seaState(weather: number, opts: { calm?: number; waves?: number; foam?: number; clear?: number; swellRatio?: number; chopRatio?: number; stormFft?: number } = {}) {
+export function seaState(weather: number, opts: { calm?: number; waves?: number; foam?: number; clear?: number; swellRatio?: number; chopRatio?: number; stormFft?: number; swell?: boolean } = {}) {
   const calm = opts.calm ?? 1;
   const waves = opts.waves ?? 1;
   const foamGain = opts.foam ?? 1;
@@ -100,14 +110,19 @@ export function seaState(weather: number, opts: { calm?: number; waves?: number;
   const sm = Math.min(1, Math.max(0, (weather - 0.3) / 0.7));
   const ease = sm * sm * (3 - 2 * sm);
   const red = codeRed(weather);
-  const hero = 4.5 * weather ** 1.4 * waves * (1 + 0.4 * red) * swellRatio;
+  const roll = 4.5 * weather ** 1.4 * waves * (1 + 0.4 * red) * swellRatio;
+  // Swell: the spectrum carries the long waves, so no roller stands.
+  const hero = opts.swell ? 0 : roll;
   // In a storm the FFT chop gives way to the rollers by this share.
-  const fft = 1 - (opts.stormFft ?? 0.5) * ease;
-  const hs = s.hs * fft + hero * 1.2;
+  const fft = opts.swell ? 1 : 1 - (opts.stormFft ?? 0.5) * ease;
+  // The rollers' significant height is about 1.2 times their size.
+  const long = opts.swell ? swellSystem(roll * 1.2, weather) : null;
+  const systems = long ? [...s.systems, long] : s.systems;
+  const hs = long ? Math.hypot(s.hs, long.hs) : s.hs * fft + hero * 1.2;
   const br = Math.min(1, Math.max(0, (weather - 0.3) / 0.5));
   const cover = (0.55 + 0.45 * weather) * (1 - clear);
   return {
-    systems: s.systems,
+    systems,
     chopK: s.chop,
     hs,
     foamLife: s.foamLife,
