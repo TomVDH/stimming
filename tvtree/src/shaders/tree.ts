@@ -7,7 +7,8 @@ export const TREE_VS = `
 uniform vec2 uSway;
 uniform vec3 uWob[${8}];
 attribute vec4 aInfo;
-varying vec3 vW, vN;
+attribute vec3 aAxis;
+varying vec3 vW, vN, vP, vT, vO;
 varying vec4 vI;
 void main() {
   vec3 p = position;
@@ -16,6 +17,9 @@ void main() {
   p += uWob[int(aInfo.x + 0.5)] * aInfo.y * aInfo.y;
   vec4 w = modelMatrix * vec4(p, 1.0);
   vW = w.xyz;
+  vP = position;
+  vT = aAxis;
+  vO = normal;
   vN = normalize(mat3(modelMatrix) * normal);
   vI = aInfo;
   gl_Position = projectionMatrix * viewMatrix * w;

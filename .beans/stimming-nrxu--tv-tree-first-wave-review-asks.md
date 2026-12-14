@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:31Z
-updated_at: 2026-12-14T01:20:16Z
+updated_at: 2026-12-14T01:43:07Z
 parent: stimming-e74b
 ---
 
@@ -25,6 +25,7 @@ Fidelity and PBR
 - [ ] Fable pass on tree, shrubs (read as rocks today), lantern and sets: spec first, then one model at a time
   - [x] Lantern: a PBR storm lantern with a flame in a glass globe
   - [x] Shrubs: leafy bushes with leaf texture, hollows and light through the edges
+  - [x] Tree: subtle bark, long furrows along each branch's own axis
 
 New content
 - [x] Synced programmes light the background: extend the backdrop ghost into a real wash

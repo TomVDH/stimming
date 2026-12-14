@@ -4,7 +4,7 @@
 // One sample along a strand: position, radius and shading data.
 export interface Sample { x: number; y: number; z: number; r: number; along: number; mix: number; f: number }
 export interface Strand { slot: number; S: Sample[] }
-export interface MeshData { P: number[]; N: number[]; INFO: number[]; I: number[] }
+export interface MeshData { P: number[]; N: number[]; INFO: number[]; I: number[]; AX: number[] }
 
 // One smooth surface for the whole tree.
 // Each strand is a run of samples: position, radius and shading data.
@@ -18,6 +18,8 @@ export function treeSurface(strands: Strand[], h = 0.012, K = 0.1): MeshData {
   const AX = new Float64Array(n), AY = new Float64Array(n), AZ = new Float64Array(n);
   const DX = new Float64Array(n), DY = new Float64Array(n), DZ = new Float64Array(n), L2 = new Float64Array(n);
   const RA = new Float64Array(n), RD = new Float64Array(n), SI = new Int32Array(n);
+  // Unit direction of each segment: the branch axis for the bark.
+  const TX = new Float64Array(n), TY = new Float64Array(n), TZ = new Float64Array(n);
   const ALA = new Float64Array(n), ALD = new Float64Array(n), MXA = new Float64Array(n), MXD = new Float64Array(n), FA = new Float64Array(n), FD = new Float64Array(n);
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   let k = 0;
@@ -27,6 +29,8 @@ export function treeSurface(strands: Strand[], h = 0.012, K = 0.1): MeshData {
       AX[k] = a.x; AY[k] = a.y; AZ[k] = a.z;
       DX[k] = b.x - a.x; DY[k] = b.y - a.y; DZ[k] = b.z - a.z;
       L2[k] = Math.max(1e-12, DX[k] * DX[k] + DY[k] * DY[k] + DZ[k] * DZ[k]);
+      const tl = Math.sqrt(L2[k]);
+      TX[k] = DX[k] / tl; TY[k] = DY[k] / tl; TZ[k] = DZ[k] / tl;
       RA[k] = a.r; RD[k] = b.r - a.r; SI[k] = si;
       ALA[k] = a.along; ALD[k] = b.along - a.along;
       MXA[k] = a.mix; MXD[k] = b.mix - a.mix;
@@ -57,7 +61,7 @@ export function treeSurface(strands: Strand[], h = 0.012, K = 0.1): MeshData {
   // The field: each strand is a hard union, strands join with a smooth union.
   const best = new Float64Array(strands.length).fill(Infinity), bestK = new Int32Array(strands.length), bestT = new Float64Array(strands.length);
   const touched: number[] = [];
-  const attr = [0, 0, 0, 0];
+  const attr = [0, 0, 0, 0], axis = [0, 1, 0];
   function field(x: number, y: number, z: number, want?: boolean) {
     const bx = Math.floor((x - bo[0]) / B), by = Math.floor((y - bo[1]) / B), bz = Math.floor((z - bo[2]) / B);
     if (bx < 0 || by < 0 || bz < 0 || bx >= bn[0] || by >= bn[1] || bz >= bn[2]) return FAR;
@@ -89,6 +93,7 @@ export function treeSurface(strands: Strand[], h = 0.012, K = 0.1): MeshData {
       attr[0] = strands[own].slot;
       attr[1] = ALA[s] + ALD[s] * t;
       attr[3] = FA[s] + FD[s] * t;
+      axis[0] = TX[s]; axis[1] = TY[s]; axis[2] = TZ[s];
       let mw = 0, mv = 0;
       for (const o of touched) {
         const w = Math.exp(-(best[o] - dmin) / 0.03), q = bestK[o];
@@ -132,7 +137,7 @@ export function treeSurface(strands: Strand[], h = 0.012, K = 0.1): MeshData {
     blocks.set(key, b);
   }
   // One vertex per cell that the surface crosses.
-  const P: number[] = [], N: number[] = [], INFO: number[] = [], I: number[] = [], cells = new Map<number, number>();
+  const P: number[] = [], N: number[] = [], INFO: number[] = [], I: number[] = [], AXIS: number[] = [], cells = new Map<number, number>();
   const val = (x: number, y: number, z: number) => { const v = get(x, y, z); return v !== v ? band * 2 : Math.min(v, band * 2); };
   const C = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]];
   const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
@@ -158,6 +163,7 @@ export function treeSurface(strands: Strand[], h = 0.012, K = 0.1): MeshData {
     P.push(x, y, z);
     N.push(gx / gl, gy / gl, gz / gl);
     INFO.push(attr[0], attr[1], attr[2], attr[3]);
+    AXIS.push(axis[0], axis[1], axis[2]);
     cells.set(key, id);
     return id;
   }
@@ -180,5 +186,5 @@ export function treeSurface(strands: Strand[], h = 0.012, K = 0.1): MeshData {
       }
     }
   }
-  return { P, N, INFO, I };
+  return { P, N, INFO, I, AX: AXIS };
 }
