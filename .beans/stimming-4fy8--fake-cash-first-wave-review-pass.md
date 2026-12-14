@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:24:11Z
-updated_at: 2026-12-14T03:59:27Z
+updated_at: 2026-12-14T04:00:11Z
 parent: stimming-e74b
 ---
 
@@ -82,7 +82,7 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 ## Open questions for Tom
 1. Answered (Tom, 2026-12-13: "Keep them public"): the colleague bills stay in the repo and at /fakecash/.
 2. Answered (Tom, 2026-12-13: "Separate public copy"): this page keeps the colleague bills and goes to the Lab; a second toy page carries the generic bill.
-5. The public copy: its id and name, and does it get the dioramas too, or only the rain and inspector?
+5. Answered (Tom, 2026-12-13: "Dioramas too"): the public copy gets every diorama, with the generic bill. Its id and name are still open.
 3. Pilot: mattress first?
 4. Burning: oilfire.ts on 0.170 now, or wait for the r187 move and fire.js?
 
@@ -90,3 +90,4 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - 2026-12-13: stock taken, plan written.
 - 2026-12-13: Tom keeps the colleague bills public.
 - 2026-12-13: Tom picks a separate public copy with the generic bill.
+- 2026-12-13: the public copy gets the dioramas too; the dioramas take the bill set as an input.
