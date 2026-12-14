@@ -107,6 +107,8 @@ const LIGHTS = [
 const LOOKS = [
   { value: 'lit', label: 'Lit', about: 'Glass and light as they look.',
     preview: '<svg viewBox="0 0 16 16"><path d="M8 2.2l6.2 11H1.8z"/></svg>' },
+  { value: 'false', label: 'False colour', about: 'Wavelength on an even ramp, so each step reads alike.',
+    preview: `${SV}<path d="M2 12.5L8 3.5l6 9z"/>${['oklch(0.4 0.16 290)', 'oklch(0.58 0.14 230)', 'oklch(0.72 0.15 165)', 'oklch(0.85 0.16 110)', 'oklch(0.94 0.12 95)'].map((c, i) => `<path d="M${3 + i * 2.5} 14.5h2" stroke="${c}" stroke-width="2"/>`).join('')}</svg>` },
   { value: 'rays', label: 'Wireframe', about: 'Pieces as outlines on a dot grid.',
     preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M8 2.2l6.2 11H1.8z"/><path d="M1 8h4.6l5 2.4M5.6 8l5 3.6"/></svg>' },
 ];
@@ -126,6 +128,7 @@ const lookTray = () => { try { return ui.action('view')?.tray as LookTray | null
 function setLook(v: string) {
   look = v;
   wire = v === 'rays';
+  geomDirty = true;
   try { localStorage.setItem(LOOK_KEY, v); } catch { /* storage is optional */ }
   const act = ui.action('view');
   if (act) act.label = lookLabel();
@@ -759,6 +762,12 @@ const SPR: (HTMLCanvasElement | ImageBitmap)[] = COL.map(c => {
 SPR.forEach((s, i) => window.createImageBitmap?.(s).then(b => { SPR[i] = b; }, () => {}));
 // A sheet takes the mean colour of its two wavelengths.
 const SHC = Array.from({ length: NK - 1 }, (_, k) => COLL[k].map((v, i) => (v + COLL[k + 1][i]) / 2));
+// False colour: wavelength on an even ramp, dark violet to pale yellow.
+// Lightness climbs with wavelength, so order reads without hue.
+const FC = (t: number) => oklchRgb(0.36 + 0.58 * t, 0.15 - 0.03 * t, 295 - 200 * t).map(x => Math.max(0, x) ** 2.2);
+const FCL = COLL.map((c, i) => (i === WHITE || i >= NT ? c : FC(clamp((LAM[i] - L0) / (L1 - L0)))));
+const FCC = FCL.map(c => c.map(v => lerp(v, 1, 0.3)));
+const FSH = Array.from({ length: NK - 1 }, (_, k) => FCL[k].map((v, i) => (v + FCL[k + 1][i]) / 2));
 const RIMIN = css(0.72, 0.09, 215, 0.03);
 const FOC = (a: number) => `rgba(${rgb(0.84, 0.13, 205).join(',')},${a})`;
 const EDGE = rgb(0.95, 0.045, 205);
@@ -971,10 +980,11 @@ const INST = new Float32Array(MAXS * 12), SHV = new Float32Array(MAXS * 30), gro
 let nInst = 0, nShv = 0;
 function pack() {
   nInst = 0;
+  const fc = look === 'false';
   for (let i = 0; i < nSeg; i++) {
     const o = i * SG, a = SEG[o + 5] ** 0.8;
     if (a < 0.04) continue;
-    const k = SEG[o + 4], ci = k < 0 ? WCI : k, col = COLL[ci], core = CORL[ci], q = nInst++ * 12;
+    const k = SEG[o + 4], ci = k < 0 ? WCI : k, col = (fc ? FCL : COLL)[ci], core = (fc ? FCC : CORL)[ci], q = nInst++ * 12;
     INST[q] = SEG[o]; INST[q + 1] = SEG[o + 1]; INST[q + 2] = SEG[o + 2]; INST[q + 3] = SEG[o + 3];
     INST[q + 4] = col[0]; INST[q + 5] = col[1]; INST[q + 6] = col[2]; INST[q + 7] = a;
     INST[q + 8] = core[0]; INST[q + 9] = core[1]; INST[q + 10] = core[2];
@@ -999,7 +1009,7 @@ function pack() {
     const w = (Math.hypot(SEG[a] - SEG[b], SEG[a + 1] - SEG[b + 1]) + Math.hypot(SEG[a + 2] - SEG[b + 2], SEG[a + 3] - SEG[b + 3])) / 2;
     const I = (SEG[a + 5] + SEG[b + 5]) / 2, v = (1 - Math.exp((-6 * ws * I) / Math.max(1, w))) * Math.min(1, I / 0.3) ** 0.6;
     if (v < 0.04 || nShv >= MAXS * 6) continue;
-    const c = SHC[k];
+    const c = (fc ? FSH : SHC)[k];
     for (const j of [a, a + 2, b + 2, a, b + 2, b]) {
       const q = nShv++ * 5;
       SHV[q] = SEG[j]; SHV[q + 1] = SEG[j + 1];
