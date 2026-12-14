@@ -76,6 +76,12 @@ export function applySeaPalette(u: { uDeep: { value: V3 }; uScatter: { value: V3
 }
 
 // Code red, 0 to 1: the top quarter of the Weather slider turns the sea brutal (Flare Stack).
+/**
+ * How hard crests lean, from the wind sea's steepness 2 pi Hs / (g Tp^2); Buoy Business's law.
+ * A gentle swell stays near even; a steep young or storm sea leans fully.
+ */
+export const leanScale = (hs: number, tp: number) => (tp > 0 ? Math.min(1.6, Math.max(0.2, (2 * Math.PI * hs) / (9.81 * tp * tp) / 0.03)) : 0.2);
+
 export function codeRed(weather: number) {
   const k = Math.min(1, Math.max(0, (weather - 0.75) / 0.25));
   return k * k * (3 - 2 * k);
@@ -112,5 +118,7 @@ export function seaState(weather: number, opts: { calm?: number; waves?: number;
     foam: 0.8 * fft * foamGain,
     chop: (0.03 + 0.08 * weather + 0.06 * red) * chopRatio,
     cover,
+    // Buoy Business leans by half its scale, at most 1.2.
+    lean: Math.min(1.2, 0.5 * leanScale(s.systems[0].hs, s.systems[0].tp)),
   };
 }

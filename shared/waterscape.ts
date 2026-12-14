@@ -85,6 +85,9 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   empty.needsUpdate = true;
 
   let weather = 0.35, foam = 1, waves = 1, chop = 1, clear = 0, calm = 1, swellRatio = 1, chopRatio = 1, t = 0;
+  // The crest lean gain: 0 keeps the waves even, 1 is the sea state's own lean.
+  let leanK = 0;
+  const lean = () => cur.lean * leanK;
   const recipe = () => seaState(weather, { foam, waves, clear, calm, swellRatio, chopRatio, stormFft: opts.fine ? 0.1 : 0.5 });
   let cur: SeaState = recipe();
   let fluidOn = false, legsOn = false, simOn = false, sprayOn = false, driftK = 1;
@@ -134,6 +137,7 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
     v.uFoamMap.value = ocean.foam();
     v.uChopK.value = s.chopK * chop;
     v.uHero.value = s.hero;
+    v.uLean.value = lean();
     v.uFft.value = s.fft;
     v.uHs.value = s.hs;
     v.uBreak.value = s.break;
@@ -268,13 +272,14 @@ void main() {
     const f = cur.fft;
     let px = x, pz = z;
     for (let i = 0; i < 4; i++) {
-      legSway(px, pz, t, cur.hero, cur.red, rest, rogue as never);
+      legSway(px, pz, t, cur.hero, cur.red, rest, rogue as never, lean());
       // legSway gives the rest point less the rollers' push.
-      const sx = px - rest.x + f * probe.at(px, pz, 1), sz = pz - rest.y + f * probe.at(px, pz, 2);
+      const lh = lean() * f * probe.at(px, pz, 0);
+      const sx = px - rest.x + f * probe.at(px, pz, 1) + 0.939 * lh, sz = pz - rest.y + f * probe.at(px, pz, 2) + 0.343 * lh;
       px = x - sx;
       pz = z - sz;
     }
-    return legSway(px, pz, t, cur.hero, cur.red, rest, rogue as never) + f * probe.at(px, pz, 0);
+    return legSway(px, pz, t, cur.hero, cur.red, rest, rogue as never, lean()) + f * probe.at(px, pz, 0);
   }
   function placeSplash() {
     const posts = fluidOn && legsOn;
@@ -290,7 +295,7 @@ void main() {
         hs: () => cur.hs,
         // The rollers carry the water to and fro; the surface drift adds to it.
         flow: (x, z, out) => {
-          legSway(x, z, t, cur.hero, cur.red, sway, rogue as never);
+          legSway(x, z, t, cur.hero, cur.red, sway, rogue as never, lean());
           const d = (0.15 + 0.5 * weather + 0.8 * cur.red) * driftK;
           out.x = sway.vx + 0.939 * d;
           out.z = sway.vz + 0.343 * d;
@@ -318,7 +323,7 @@ void main() {
     const xz = legsOn ? legs.xz.slice(0, 4) : [];
     for (let i = 0; i < 4; i++) {
       if (i >= xz.length) { f.legs[i].set(PARK, PARK, 0, 0); f.climb.setComponent(i, 0); continue; }
-      const h = legSway(xz[i][0], xz[i][1], at, cur.hero, cur.red, f.legs[i], rogue as never) / Math.max(0.4, cur.hero);
+      const h = legSway(xz[i][0], xz[i][1], at, cur.hero, cur.red, f.legs[i], rogue as never, lean()) / Math.max(0.4, cur.hero);
       f.climb.setComponent(i, Math.min(1, Math.max(0, (h - 0.35) / 0.5)));
     }
     f.drift.set(0.939, 0.343).multiplyScalar((0.15 + 0.5 * weather + 0.8 * cur.red) * driftK);
@@ -365,9 +370,10 @@ void main() {
     get sprayUniforms() { return spray?.U ?? null; },
     get layersOn() { return { fluid: fluidOn, legs: legsOn, sim: simOn, spray: sprayOn }; },
 
-    /** Weather (0 to 1), the foam gain, the waves' height and the chop as multiples of the weather's, how clear the sky is (0 to 1), and the host's calm, swell and chop ratios (1 is none). */
-    set(v: { weather?: number; foam?: number; waves?: number; chop?: number; clear?: number; calm?: number; swellRatio?: number; chopRatio?: number }) {
+    /** Weather (0 to 1), the foam gain, the waves' height and the chop as multiples of the weather's, how clear the sky is (0 to 1), the host's calm, swell and chop ratios (1 is none), and the crest lean gain (0 is none). */
+    set(v: { weather?: number; foam?: number; waves?: number; chop?: number; clear?: number; calm?: number; swellRatio?: number; chopRatio?: number; lean?: number }) {
       if (v.weather !== undefined) weather = v.weather;
+      if (v.lean !== undefined) leanK = v.lean;
       if (v.foam !== undefined) foam = v.foam;
       if (v.waves !== undefined) waves = v.waves;
       if (v.chop !== undefined) chop = v.chop;

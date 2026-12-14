@@ -43,6 +43,8 @@ vec3 disp(vec2 p, float f1, float f2) {
 export const ROLLERS = [[0.939, 0.343, 260, 1], [0.892, 0.453, 190, 0.6], [0.982, 0.189, 140, 0.4], [0.825, 0.565, 95, 0.25]] as const;
 const HERO = /* glsl */`
 uniform float uTime, uHero, uFft;
+// Crest lean, after Buoy Business: a crest moves ahead by lean times its height.
+uniform float uLean;
 // Code red, 0 to 1: the top of the Weather slider.
 uniform float uRed;
 // One roller: xy is its direction, z its length, w its relative height.
@@ -56,8 +58,8 @@ vec3 roller(vec2 p, vec4 w, float r) {
   float along = mix(0.75, 0.55, uRed) + mix(0.25, 0.45, uRed) * sin(k * mix(0.21, 0.5, uRed) * dot(vec2(-w.y, w.x), p) + w.z * 1.7);
   // A roller fades out where the mesh is too coarse for it.
   float a = uHero * w.w * grp * along * smoothstep(14.0 * w.z, 7.0 * w.z, r);
-  float side = -1.6 * a * sin(ph);
-  return vec3(w.x * side, a * cos(ph), w.y * side);
+  float y = a * cos(ph), side = -1.6 * a * sin(ph) + uLean * y;
+  return vec3(w.x * side, y, w.y * side);
 }
 // The rogue wave: one focused crest that runs down the wind through the near rig.
 // x is its crest's distance past the rig, y its height, z its wavenumber, w how hard it breaks.
@@ -71,7 +73,10 @@ vec3 rogue(vec2 p) {
   return vec3(0.939 * side, a * cos(ph), 0.343 * side);
 }
 vec3 wave(vec2 p, float f1, float f2, float r) {
-  return disp(p, f1, f2) * uFft + rogue(p)
+  vec3 d = disp(p, f1, f2) * uFft;
+  // The wind sea leans the same way as the rollers.
+  d.xz += d.y * uLean * vec2(0.939, 0.343);
+  return d + rogue(p)
     + ${ROLLERS.map(w => `roller(p, vec4(${w.map(v => v.toFixed(3)).join(', ')}), r)`).join(' + ')};
 }`;
 /** Host hooks: GLSL a toy puts into the sea shader. Each hook is optional. */
@@ -394,7 +399,7 @@ const tex = () => ({ value: null as Texture | null });
 
 export function makeSeaUniforms(skyU: Record<string, unknown>, sizes: [number, number, number]) {
   return {
-    uTime: { value: 0 }, uFocal: { value: 1000 }, uHero: { value: 0 }, uFft: { value: 1 }, uBreak: { value: 0 },
+    uTime: { value: 0 }, uFocal: { value: 1000 }, uHero: { value: 0 }, uLean: { value: 0 }, uFft: { value: 1 }, uBreak: { value: 0 },
     uC0: tex(), uC1: tex(), uC2: tex(), uFoamMap: tex(), uFluid: tex(),
     uSizes: { value: new Vector3(sizes[0], sizes[1], sizes[2]) },
     uChopK: { value: 1 }, uChop: { value: 0 }, uHs: { value: 1 }, uFoam: { value: 1.3 },
@@ -431,18 +436,21 @@ const SWAY: Vec4Like = { x: 0, y: 0, z: 0, w: 0, set(x, y, z, w) { this.x = x; t
  * The foam lives where the water rests, so the leg sways in the foam's frame.
  * out takes x, z, and the speed in z, w. Returns the water's height at the leg.
  * rogue gives the rogue wave's height and fills its sideways shift and speed; the lab has none.
+ * lean is the crest lean, as uLean in the shader.
  */
 export function legSway(
   x: number, z: number, t: number, hero: number, red: number,
   out: { set(x: number, y: number, z: number, w: number): unknown },
   rogue?: (x: number, z: number, sv: Vec4Like) => number,
+  lean = 0,
 ): number {
   let sx = 0, sz = 0, vx = 0, vz = 0, h = 0;
   for (const [dx, dz, len, rel] of ROLLERS) {
     const k = 2 * Math.PI / len, om = Math.sqrt(9.81 * k), run = dx * x + dz * z, ph = k * run - om * t;
     const grp = 0.6 + 0.4 * Math.sin(k * 0.125 * run - om * 0.0625 * t + len);
     const along = rollerAlong(k, dx * z - dz * x, len, red);
-    const a = hero * rel * grp * along, side = -1.6 * a * Math.sin(ph), sv = 1.6 * a * om * Math.cos(ph);
+    const a = hero * rel * grp * along;
+    const side = -1.6 * a * Math.sin(ph) + lean * a * Math.cos(ph), sv = 1.6 * a * om * Math.cos(ph) + lean * a * om * Math.sin(ph);
     sx += dx * side; sz += dz * side; vx += dx * sv; vz += dz * sv; h += a * Math.cos(ph);
   }
   SWAY.set(0, 0, 0, 0);
