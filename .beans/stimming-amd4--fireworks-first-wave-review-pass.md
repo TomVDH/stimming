@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-14T01:05:26Z
+updated_at: 2026-12-14T01:18:53Z
 parent: stimming-e74b
 ---
 
@@ -45,7 +45,8 @@ Exists today (checked 2026-12-13): click or hold the sky to launch (hold to 2x c
 - [x] Mountains: soft ridges, fewer fine crags
 - [x] Mountains after the North Shore, from a reference photo (Queen Elizabeth Park view): three ridge rows with sharp crests and straight flanks, a jagged snowy back row with the Lions, valleys at Capilano, Lynn and Seymour (the dome try read comical: Tom)
 - [ ] Building placement: more variety
-- [ ] Dev mode in line with the other toys (Tom, 2026-12-13)
+- [x] Dev mode in line with the other toys (Tom, 2026-12-13): the old Look panel goes; the shell Dev sheet takes its rows; flare, glow, grade, clouds and sky use shared devrows
+- [ ] Missing module roots, each a shared bean if Tom wants them: flare fade times, glow radius and resolution, clouds cover and depth, grade lift, sky ambient
 - [ ] Light response: organic and deterministic dimming
 - [ ] Quayside water flashes when a lot goes up
 - [ ] Cloud blend over the city (cloud work: shared-effects rule applies)

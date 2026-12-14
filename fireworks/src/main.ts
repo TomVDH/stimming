@@ -12,6 +12,8 @@ import { createNoise2D } from 'simplex-noise';
 import { intro as playIntro } from '../../shared/intro.js';
 import { FLARE } from '../../shared/flare.js';
 import { SKY } from '../../shared/sky.js';
+import type { SettingRow } from '../../shared/stim.js';
+import { moduleRows, readRows } from '../../shared/devrows.js';
 
 type Triple = [number, number, number];
 type Vec = THREE.Vector3;
@@ -101,7 +103,7 @@ const GROW = [{ budget: 0.45e6, maxDpr: 1 }, { budget: 1.0e6, maxDpr: 1.25 }, { 
 let grow = 0;
 let lost = false;
 /* ---------- look knobs ---------- */
-// Every tunable look value; the dev panel (?dev) edits them live.
+// Every tunable look value; the Dev sheet (?dev) edits them live.
 // Each row: key, label, default, min, max, step.
 const FX_ROWS: [string, [string, string, number, number, number, number][]][] = [
   ['Bloom', [
@@ -132,9 +134,7 @@ const FX_ROWS: [string, [string, string, number, number, number, number][]][] = 
   ]],
 ];
 const FX_DEF: Record<string, number> = Object.fromEntries(FX_ROWS.flatMap(([, rows]) => rows.map(r => [r[0], r[2]])));
-const DEV = new URLSearchParams(location.search).has('dev');
-// Saved tweaks load only in dev mode, so the shipped look never drifts.
-const FX: Record<string, number> = { ...FX_DEF, ...(DEV ? (() => { try { return JSON.parse(localStorage.getItem('stimming.fireworks.fx') as string) as Record<string, number> || {}; } catch { return {}; } })() : {}) };
+const FX: Record<string, number> = { ...FX_DEF };
 /* ---------- end look knobs ---------- */
 
 /* ---------- burst lights ---------- */
@@ -3417,6 +3417,44 @@ const setView = (v: string) => {
 };
 const setBill = (v: string) => { save('bill', v); billEl.hidden = v !== 'on'; shown = spent; billEl.textContent = money(spent); };
 const setWater = (v: string) => { water.material.uniforms.uRipple.value = v === 'ripple' ? 2 : 1; draw(); };
+// Look keys a shared devrows module drives, by the module's root.
+// A scale converts the module's unit to the toy's.
+interface FxBase { mod: 'flare' | 'glow' | 'grade' | 'clouds' | 'sky'; map: Record<string, string>; range?: Record<string, [number, number, number]>; scale?: Record<string, number> }
+interface FxMod extends FxBase { vals: Record<string, number> }
+const FX_MODS: FxMod[] = ([
+  { mod: 'flare', map: { streak: 'flare', len: 'flareLength', thin: 'flareThin', warmth: 'flareWarmth', ghost: 'ghosts', spread: 'ghostSpread' },
+    range: { streak: [0, 3, 0.01], len: [0.02, 1.5, 0.01], thin: [20, 600, 1], ghost: [0, 3, 0.01] } },
+  { mod: 'glow', map: { threshold: 'bloomThreshold', strength: 'bloom' }, range: { threshold: [0, 4, 0.01], strength: [0, 3, 0.01] } },
+  { mod: 'grade', map: { vig: 'vignette', grain: 'grain' }, range: { grain: [0, 0.12, 0.001] } },
+  { mod: 'clouds', map: { base: 'cloudBase' }, range: { base: [120, 600, 5] } },
+  { mod: 'sky', map: { hazeD: 'haze' }, scale: { hazeD: 0.001 }, range: { hazeD: [0, 0.002, 0.00001] } },
+] as FxBase[]).map(m => ({ ...m, vals: {} }));
+const FX_MAPPED = new Set(FX_MODS.flatMap(m => Object.values(m.map)));
+const FX_GROUP: Record<string, string> = { 'Flare streak': 'Flare fade', 'Flare ghosts': 'Flare fade' };
+const fxTouch = (k: string) => { applyFX(); if (k === 'bloomScale') resize(); updateLights(); draw(); };
+const fxModRows = FX_MODS.flatMap(m => {
+  for (const [k, f] of Object.entries(m.map)) m.vals[k] = FX[f] * (m.scale?.[k] ?? 1);
+  return moduleRows(m.mod, m.vals, (k, v) => { FX[m.map[k]] = v / (m.scale?.[k] ?? 1); fxTouch(m.map[k]); }, { only: Object.keys(m.map), range: m.range });
+}) as SettingRow[];
+const fxToyRows: SettingRow[] = FX_ROWS.flatMap(([name, rows]) => rows.filter(r => !FX_MAPPED.has(r[0])).map(([k, label, def, min, max, step]): SettingRow => (
+  { type: 'slider', id: `fx.${k}`, group: FX_GROUP[name] ?? name, label, min, max, step, value: def, persist: true, onInput: v => { FX[k] = v; fxTouch(k); } })));
+const devTakes = Object.keys(SFX_GAIN).map((n): SettingRow => ({ type: 'button', id: `take.${n}`, group: 'Sounds', label: n, text: 'Play', onClick: () => {
+  // A take plays dry, straight to the output.
+  const ac = kit.wake();
+  if (ac && kit.out) { bus(ac); if (has(n)) smp(ac, n, ac.currentTime + 0.02, kit.out, 0.6); }
+} }));
+const fxChanged = () => Object.fromEntries(Object.entries(FX).filter(([k, v]) => v !== FX_DEF[k]));
+const devActs: SettingRow[] = [
+  { type: 'button', id: 'devFire', group: 'Actions', label: 'Shell', text: 'Fire', onClick: () => launch(new THREE.Vector2((rnd() - 0.5) * 1.2, horizonNdc + (0.3 + rnd() * 0.55) * (0.92 - horizonNdc)), 1 + rnd() * 0.6) },
+  { type: 'button', id: 'devTear', group: 'Actions', label: 'Meteors', text: 'Fire', onClick: () => { if (!shower) overcharge(new THREE.Vector2((rnd() - 0.5) * 0.6, horizonNdc + 0.6 * (0.92 - horizonNdc))); } },
+  { type: 'button', id: 'devBolt', group: 'Actions', label: 'Bolt', text: 'Strike', onClick: () => { strike(); wake(); } },
+  { type: 'button', id: 'devCopy', group: 'Actions', label: 'Values', text: 'Copy', onClick: () => navigator.clipboard?.writeText(JSON.stringify(fxChanged(), null, 2)) },
+  { type: 'button', id: 'devReset', group: 'Actions', label: 'Look', text: 'Reset', onClick: () => {
+    for (const [k] of Object.entries(FX_DEF)) ui.setting(`fx.${k}`)?.set(FX_DEF[k], true);
+    for (const m of FX_MODS) for (const [k, f] of Object.entries(m.map)) ui.setting(`${m.mod}.${k}`)?.set(FX_DEF[f] * (m.scale?.[k] ?? 1), true);
+    Object.assign(FX, FX_DEF); applyFX(); resize(); updateLights(); draw();
+  } },
+];
 const ui = initPage({ id: 'fireworks', bar: {
   choice: { label: 'Shell', display: 'tray', ribbon: true, value: opts.shell,
     options: SHELL_LIST.map(([value, label]) => ({ value, label, icon: shellIcon(value), preview: shellIcon(value), size: 0.68 })),
@@ -3432,6 +3470,7 @@ const ui = initPage({ id: 'fireworks', bar: {
     { type: 'choice', id: 'water', label: 'Water', value: 'calm', options: [{ value: 'calm', label: 'Calm' }, { value: 'ripple', label: 'Ripple' }], onPick: setWater },
     { type: 'choice', id: 'bill', label: 'Bill', value: saved('bill') === 'on' ? 'on' : 'off', options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }], onPick: setBill },
   ],
+  dev: [...devActs, ...fxToyRows, ...fxModRows, ...devTakes],
   quality: true,
   keys: [['click', 'launch a shell'], ['hold', 'launch a bigger shell'], ['space', 'launch a random shell'], ['← →', 'select the next shell'], ['v', 'change the view'], ['hold F', 'build a finale'], ['shift-click a shell', 'add it to your show']],
   // Bar v3 lists every input in How to play: one instruction per row.
@@ -3544,8 +3583,8 @@ renderer.compileAsync(scene, camera).then(() => {
   wake();
 }, () => { canvas.classList.add('on'); mark('first-frame'); });
 
-/* ---------- dev panel ---------- */
-// ?dev opens a panel of look knobs; the backquote key toggles it.
+/* ---------- dev look ---------- */
+// The Dev sheet (?dev) edits the look; saved rows load here.
 const COOL = U.uCool.value.clone();
 function applyFX() {
   bloomPass.strength = FX.bloom; bloomPass.radius = FX.bloomRadius; bloomPass.threshold = FX.bloomThreshold;
@@ -3561,88 +3600,8 @@ function applyFX() {
   grade.uniforms.uTint.value.set(...POST.tint.map(v => v * FX.lift));
 }
 applyFX();
-let devBox: HTMLElement | null = null, devFrames = 0;
-const devRender = composer.render.bind(composer);
-composer.render = (...a) => { devFrames++; devRender(...a); };
-function devPanel() {
-  const css = document.createElement('style');
-  css.textContent = `
-  .fxdev { position: fixed; top: 12px; right: 12px; z-index: 50; width: 300px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow: auto;
-    padding: 10px 12px 12px; border-radius: 10px; background: oklch(0.14 0.012 275 / 0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    color: oklch(0.92 0.01 275); font: 500 12px/1.3 B612, system-ui, sans-serif; box-shadow: 0 8px 30px oklch(0 0 0 / 0.5); }
-  .fxdev[hidden] { display: none; }
-  .fxdev header { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
-  .fxdev header b { flex: 1; font-size: 13px; letter-spacing: 0.04em; }
-  .fxdev header output { color: oklch(0.65 0.02 275); font-variant-numeric: tabular-nums; }
-  .fxdev button { font: inherit; color: inherit; background: oklch(0.24 0.015 275); border: 0; border-radius: 6px; padding: 4px 8px; cursor: pointer; }
-  .fxdev button:hover { background: oklch(0.3 0.02 275); }
-  .fxdev button[aria-pressed="true"] { background: oklch(0.82 0.13 80); color: oklch(0.16 0.012 275); }
-  .fxdev .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
-  .fxdev h3 { margin: 10px 0 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: oklch(0.65 0.02 275); }
-  .fxdev .snd { margin: 0 0 4px; color: oklch(0.65 0.02 275); }
-  .fxdev .takes button { padding: 3px 6px; font-size: 11px; }
-  .fxdev label { display: grid; grid-template-columns: 82px 1fr 46px; align-items: center; gap: 8px; padding: 1px 0; }
-  .fxdev label.mod span { color: oklch(0.84 0.13 80); }
-  .fxdev input[type=range] { width: 100%; accent-color: oklch(0.82 0.13 80); }
-  .fxdev input[type=number] { width: 46px; font: inherit; color: inherit; background: transparent; border: 0; text-align: right; font-variant-numeric: tabular-nums; }`;
-  document.head.append(css);
-  const box = document.createElement('aside');
-  box.className = 'fxdev';
-  box.setAttribute('aria-label', 'Look knobs');
-  box.innerHTML = `<header><b>Look</b><output></output><button data-a="close" aria-label="Close">×</button></header>
-    <div class="acts"><button data-q="standard">Standard</button><button data-q="high">High</button><button data-a="fire">Fire</button><button data-a="finale">Showtime</button><button data-a="tear">Meteors</button><button data-a="bolt">Bolt</button><button data-a="copy">Copy</button><button data-a="reset">Reset</button></div>
-    <h3>Sounds</h3><p class="snd"><output></output></p><div class="acts takes">${Object.keys(SFX_GAIN).map(n => `<button data-take="${n}">${n}</button>`).join('')}</div>
-    ${FX_ROWS.map(([name, rows]) => `<h3>${name}</h3>` + rows.map(([k, label, , min, max, step]) =>
-      `<label data-k="${k}"><span>${label}</span><input type="range" min="${min}" max="${max}" step="${step}"><input type="number" min="${min}" max="${max}" step="${step}"></label>`).join('')).join('')}`;
-  document.body.append(box);
-  const fps = box.querySelector('header output')!;
-  const show = () => {
-    box.querySelectorAll<HTMLLabelElement>('label[data-k]').forEach(l => {
-      const k = l.dataset.k!, [r, n] = l.querySelectorAll('input');
-      r.value = n.value = FX[k] as unknown as string;
-      l.classList.toggle('mod', FX[k] !== FX_DEF[k]);
-    });
-    box.querySelectorAll<HTMLElement>('[data-q]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === quality())));
-  };
-  const store = () => { try { localStorage.setItem('stimming.fireworks.fx', JSON.stringify(changed())); } catch { /* storage is optional */ } };
-  const changed = () => Object.fromEntries(Object.entries(FX).filter(([k, v]) => v !== FX_DEF[k]));
-  const set = (k: string, v: number) => {
-    FX[k] = v;
-    applyFX();
-    if (k === 'bloomScale') resize();
-    updateLights(); draw(); store(); show();
-  };
-  box.addEventListener('input', e => {
-    const l = (e.target as HTMLInputElement).closest<HTMLLabelElement>('label[data-k]');
-    if (l && (e.target as HTMLInputElement).value !== '') set(l.dataset.k!, +(e.target as HTMLInputElement).value);
-  });
-  box.addEventListener('click', e => {
-    const q = (e.target as HTMLElement).dataset.q, a = (e.target as HTMLElement).dataset.a, tk = (e.target as HTMLElement).dataset.take;
-    // A take button plays that recording dry, straight to the output.
-    if (tk) {
-      const ac = kit.wake();
-      if (ac && kit.out) { bus(ac); if (has(tk)) smp(ac, tk, ac.currentTime + 0.02, kit.out, 0.6); }
-    }
-    if (q) { setQuality(q); show(); }
-    if (a === 'close') box.hidden = true;
-    if (a === 'fire') launch(new THREE.Vector2((rnd() - 0.5) * 1.2, horizonNdc + (0.3 + rnd() * 0.55) * (0.92 - horizonNdc)), 1 + rnd() * 0.6);
-    if (a === 'finale') showtime();
-    if (a === 'bolt') { strike(); wake(); }
-    if (a === 'tear' && !shower) overcharge(new THREE.Vector2((rnd() - 0.5) * 0.6, horizonNdc + 0.6 * (0.92 - horizonNdc)));
-    if (a === 'copy') navigator.clipboard?.writeText(JSON.stringify(changed(), null, 2));
-    if (a === 'reset') { Object.assign(FX, FX_DEF); applyFX(); resize(); try { localStorage.removeItem('stimming.fireworks.fx'); } catch { /* storage is optional */ } show(); }
-  });
-  // Frames drawn per second; the loop sleeps when idle, so 0 is normal.
-  setInterval(() => { if (!box.hidden) {
-      fps.textContent = `${devFrames * 2} fps · r${rung} · sky ${wx.w.toFixed(2)}→${wx.to} · crowd ${crowd.E.toFixed(2)}`;
-      box.querySelector('.snd output')!.textContent = `${Object.keys(sfx || {}).length}/${Object.keys(SFX_GAIN).length} takes loaded · sound ${kit.ac?.state || 'off'} · last ${lastTake || 'none'}`;
-    } devFrames = 0; }, 500);
-  show();
-  return box;
-}
-if (DEV) devBox = devPanel();
-addEventListener('keydown', e => {
-  if (e.key !== '`' || (e.target as Partial<Element>).closest?.('input, textarea')) return;
-  if (!devBox) devBox = devPanel(); else devBox.hidden = !devBox.hidden;
-});
-/* ---------- end dev panel ---------- */
+// Saved rows restore into the look values.
+for (const [k] of Object.entries(FX_DEF)) { const h = ui.setting(`fx.${k}`); if (h) FX[k] = Number(h.value); }
+for (const m of FX_MODS) { readRows(ui, m.mod, m.vals); for (const [k, f] of Object.entries(m.map)) FX[f] = m.vals[k] / (m.scale?.[k] ?? 1); }
+applyFX();
+/* ---------- end dev look ---------- */
