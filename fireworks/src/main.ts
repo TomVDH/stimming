@@ -12,6 +12,7 @@ import { createNoise2D } from 'simplex-noise';
 import { intro as playIntro } from '../../shared/intro.js';
 import { FLARE } from '../../shared/flare.js';
 import { SKY } from '../../shared/sky.js';
+import { WATER } from '../../shared/water.js';
 
 type Triple = [number, number, number];
 type Vec = THREE.Vector3;
@@ -1970,35 +1971,29 @@ mirrorCam.layers.set(LIGHT);
 const mirrorRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
 const texM = new THREE.Matrix4();
 const water = new THREE.Mesh(new THREE.PlaneGeometry(20000, 12000).rotateX(-Math.PI / 2).translate(0, 0, -5990), new THREE.ShaderMaterial({
-  uniforms: { ...U, tMirror: { value: mirrorRT.texture }, uTexM: { value: texM }, uRipple: { value: 1 }, uGlit: { value: 1.3 } },
+  uniforms: { ...U, tMirror: { value: mirrorRT.texture }, uTexM: { value: texM }, uRipple: { value: 1 }, uGlit: { value: 1.3 }, uResY: { value: 1 } },
   vertexShader: /* glsl */`uniform mat4 uTexM; varying vec3 vP; varying vec4 vM;
   void main() { vP = (modelMatrix * vec4(position, 1.0)).xyz; vM = uTexM * vec4(vP, 1.0); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
-  fragmentShader: /* glsl */`uniform sampler2D tMirror; uniform float uRipple; uniform float uTime; uniform float uGlit; varying vec3 vP; varying vec4 vM; ${HEAD}
+  fragmentShader: /* glsl */`uniform sampler2D tMirror; uniform float uRipple; uniform float uTime; uniform float uGlit; uniform float uResY; varying vec3 vP; varying vec4 vM; ${HEAD}
+  ${WATER}
   void main() {
     vec3 v = normalize(vP - cameraPosition);
     float dist = length(vP.xz - cameraPosition.xz);
-    // A long swell, a chop and a fine ripple, stretched across the view.
     // The waves move only while the loop runs.
     float t = uTime * 0.6;
-    vec2 p = vP.xz;
-    float w1 = k2noise(p * vec2(0.02, 0.06) + vec2(t * 0.15, t * 0.4));
-    float w2 = k2noise(p * vec2(0.07, 0.2) + vec2(-t * 0.3, t * 0.9) + 5.0);
-    float w3 = k2noise(p * vec2(0.25, 0.6) + vec2(t * 0.8, -t * 1.3) + 11.0);
-    float n = (w1 - 0.5) + 0.5 * (w2 - 0.5) + 0.25 * (w3 - 0.5);
+    // A calm lake: ripple doubles both gains.
+    float foot = wtFoot(length(vP - cameraPosition), -v.y, uResY);
+    float sig2;
+    vec2 slope = wtWaves(vP.xz, t, foot, 0.012 * uRipple, 0.16 * uRipple, 0.4, sig2);
+    vec3 nrm = wtNormal(slope);
+    vec3 r = reflect(v, nrm);
+    r.y = abs(r.y);
+    float fres = wtFresnel(v, nrm);
     // Near water bends the mirror more on screen than far water.
     float near = 1.0 / (1.0 + dist / 300.0), far = smoothstep(120.0, 1400.0, dist);
-    vec3 nrm = normalize(vec3(n * 0.08 * uRipple, 1.0, n * 0.05 * uRipple));
-    vec3 r = reflect(v, nrm);
-    float fres = 0.02 + 0.98 * pow(1.0 - max(dot(-v, nrm), 0.0), 5.0);
-    // Wave rows: world waves up close; far off, rows a few pixels high, so they never alias.
-    float span = 6.0 + dist * 0.05;
-    float rA = k2noise(vec2(p.x / span + t * 0.1, gl_FragCoord.y * 0.32 + t * 1.6));
-    float rB = k2noise(vec2(p.x / (span * 0.4) - t * 0.2, gl_FragCoord.y * 0.85 - t * 2.4) + 9.0);
-    float slope = mix((w2 - 0.5) * 1.4 + (w3 - 0.5) * 0.9, (rA - 0.5) * 1.5 + (rB - 0.5) * 0.9, far);
-    float side = mix(w3 - 0.5, rB - 0.5, far);
     vec2 uv0 = vM.xy / vM.w;
     // The calm image: a small wobble, stretched where the view grazes.
-    vec2 uvC = uv0 + vec2(side * 0.008, slope * 0.016) * uRipple * (0.4 + near);
+    vec2 uvC = uv0 + vec2(slope.x * 0.03, slope.y * 0.06) * (0.4 + near);
     float len = (0.0015 + 0.005 * far) * uRipple;
     vec4 m = vec4(0.0);
     float ws = 0.0;
@@ -2008,28 +2003,21 @@ const water = new THREE.Mesh(new THREE.PlaneGeometry(20000, 12000).rotateX(-Math
       ws += w;
     }
     m /= ws;
-    // Glitter: for each burst, the wave tilt that bounces it into the eye,
-    // weighed by how likely that tilt is; this draws a column under every light.
-    // Slopes spread 0.06 across the view and 0.16 along it, so the columns run tall.
+    // Glitter: one lobe per burst; the wave facets break the column into dashes.
     vec3 glit = vec3(0.0), sheen = vec3(0.0), E = -v;
     for (int i = 0; i < ${LN}; i++) {
       if (i >= uLN) break;
-      vec3 H = normalize(normalize(uL[i].xyz - vP) + E);
+      vec3 l = normalize(uL[i].xyz - vP);
+      vec3 H = normalize(l + E);
       float tx = H.x / H.y, tz = H.z / H.y;
       // A soft power keeps the column while the stars burn, not just at the flash.
-      glit += uLC[i] * sqrt(uL[i].w) * exp(-(tx * tx / 0.0036 + tz * tz / 0.0256));
+      glit += uLC[i] * sqrt(uL[i].w) * wtGlint(r, l, sig2, 0.03);
       sheen += uLC[i] * sqrt(uL[i].w) * exp(-(tx * tx / 0.05 + tz * tz / 0.2));
     }
     // The moon lays a glade the same way: a long column of glints.
-    if (uMoon.w > 0.0) {
-      vec3 H = normalize(uMoon.xyz + E);
-      float tx = H.x / H.y, tz = H.z / H.y;
-      glit += vec3(0.62, 0.7, 0.9) * 0.35 * uMoon.w * exp(-(tx * tx / 0.0016 + tz * tz / 0.02));
-    }
-    // The wave rows switch each patch on and off, so the column breaks into dashes.
-    float sparkle = smoothstep(0.5, 0.8, mix(w3, rB, far)) * smoothstep(0.3, 0.6, mix(w2, rA, far));
+    if (uMoon.w > 0.0) glit += vec3(0.62, 0.7, 0.9) * 0.35 * uMoon.w * wtGlint(r, normalize(uMoon.xyz), sig2, 0.02);
     m.rgb = m.rgb * mix(0.9, 0.5, far);
-    m.rgb += glit * sparkle * uGlit * (0.4 + 1.6 * far);
+    m.rgb += glit * uGlit * 3.0;
     m.rgb += sheen * 0.06 * (0.5 + 0.5 * far);
     vec3 skyR = k2sky(r) * (1.0 - clamp(m.a, 0.0, 1.0));
     vec3 c = vec3(0.0004, 0.0006, 0.001) + (skyR + m.rgb * 1.4) * fres;
@@ -3054,6 +3042,8 @@ function resize() {
   mirrorRT.setSize(Math.max(1, Math.round(w * size.dpr * m)), Math.max(1, Math.round(h * size.dpr * m)));
   grade.uniforms.uRes.value.set(w * size.dpr, h * size.dpr);
   starMat.uniforms.uRes.value.set(w * size.dpr, h * size.dpr);
+  // uResY holds the focal length in pixels.
+  water.material.uniforms.uResY.value = 0.5 * h * size.dpr / Math.tan(THREE.MathUtils.degToRad(camera.fov) * 0.5);
   starMat.uniforms.uDpr.value = size.dpr;
   dotMat.uniforms.uDpr.value = size.dpr;
   frame();
