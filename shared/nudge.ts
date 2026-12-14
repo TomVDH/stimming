@@ -181,17 +181,20 @@ function mark(id: string) {
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // The sheets load once, the first time a toy asks for a nudge.
-let styled = false;
+// A line must wait for them: unstyled, its flash box fills the whole stage.
+let styled: Promise<void> | null = null;
 function style() {
-    if (styled)
-        return;
-    styled = true;
-    for (const name of ['keycaps.css', 'nudge.css']) {
+    return (styled ||= Promise.all(['keycaps.css', 'nudge.css'].map(name => {
         const href = new URL(name, import.meta.url).href;
-        if ([...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].some(l => l.href === href))
-            continue;
-        document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }));
-    }
+        let link = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].find(l => l.href === href);
+        if (link?.sheet)
+            return;
+        if (!link)
+            document.head.append(link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href }));
+        const tag = link;
+        // A failed sheet still settles, so the queue never stalls.
+        return new Promise<void>(done => { tag.addEventListener('load', () => done(), { once: true }); tag.addEventListener('error', () => done(), { once: true }); });
+    })).then(() => { }));
 }
 
 // The intro is clear when its root leaves the page.
@@ -251,8 +254,7 @@ export function nudge(id: string, text: string, opts: NudgeOptions = {}): Nudge 
         clearTimeout(timer);
         if (once)
             mark(id);
-        busy = busy.then(() => new Promise<void>(free => {
-            style();
+        busy = busy.then(style).then(() => new Promise<void>(free => {
             // The live region joins the page first, so readers announce the words.
             el = Object.assign(document.createElement('p'), { className: 'stim-nudge sg-key-outline' });
             el.setAttribute('role', 'status');
