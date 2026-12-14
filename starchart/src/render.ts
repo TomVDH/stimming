@@ -12,7 +12,7 @@ import { TDE_STRIDE, MAX_TDE } from './tde.ts';
 import { MAX_INFALL } from './infall.ts';
 import { VOL_NOISE } from '../../shared/volnoise.js';
 // Each simulated swirl particle draws as this many dots.
-const SWIRL_COPIES = 6;
+export const SWIRL_COPIES = 6;
 import { fluidPrograms, makeFluid } from './fluid.ts';
 import type { FluidPrograms, FluidStep, FluidView } from './fluid.ts';
 import { FLARE } from '../../shared/flare.js';
@@ -1634,7 +1634,7 @@ void main() {
 // Each entry: the uniform, its type, on in this frame's data, on for a star's data.
 // No flare: the hot spot's uniform when it is off.
 const HOT0 = new Float32Array(4);
-const SKY_FEATURES: [string, string, (v: RenderFrame) => boolean, (B: StarSpec) => boolean][] = [
+export const SKY_FEATURES: [string, string, (v: RenderFrame) => boolean, (B: StarSpec) => boolean][] = [
   ['uHole', 'vec4', v => v.hole[0] > 0, B => !!B.hole],
   ['uBeam', 'vec4', v => v.beam[3] > 0, B => B.beam > 0],
   ['uCloud', 'vec4', v => v.band.clouds[0] > 0, B => B.clouds?.[0] > 0],
@@ -1663,7 +1663,7 @@ function skySource(on: Set<string>) {
   return src;
 }
 // The features a star's data turns on.
-const starOn: (B: StarSpec) => Set<string> = B => new Set(SKY_FEATURES.filter(f => f[3](B)).map(f => f[0]));
+export const starOn: (B: StarSpec) => Set<string> = B => new Set(SKY_FEATURES.filter(f => f[3](B)).map(f => f[0]));
 const skyKey: (on: Set<string>) => string = on => SKY_FEATURES.filter(f => on.has(f[0])).map(f => f[0]).join(',');
 
 /* ---------- strands: one camera-facing ribbon per thread ---------- */
@@ -1938,7 +1938,7 @@ void main() {
 /* ---------- volume: raymarched dust and haze round the star ---------- */
 // Orthographic rays run toward the star from in front of it.
 // The march stops at the star's surface, or far behind it.
-const NOISE_N = 64;
+export const NOISE_N = 64;
 // The bake's grid: longitude, colatitude and radius in the star's frame.
 const BK_W = 384, BK_H = 192, BK_D = 96;
 // The haze and the corona in the star's frame, shared by the march and the bake.
@@ -2540,7 +2540,7 @@ void main() {
 }`;
 
 // A tiling value-noise volume, smoothed once so its cells do not show.
-function noiseVolume(n: number) {
+export function noiseVolume(n: number) {
   const raw = new Float32Array(n * n * n);
   let seed = 1234567;
   for (let i = 0; i < raw.length; i++) { seed = (seed * 1664525 + 1013904223) >>> 0; raw[i] = seed / 4294967296; }

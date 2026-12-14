@@ -918,8 +918,9 @@ function barTint() {
   // The first colour lands at once; later picks ease.
   requestAnimationFrame(() => el.classList.add('sc-ease'));
 }
-// ?tsl draws with WebGPURenderer and TSL: the port in progress.
-const TSL = new URLSearchParams(location.search).has('tsl');
+// WebGPURenderer and TSL draw by default (Tom, 2026-12-14: "tsl default").
+// ?legacy opens the old GL renderer; the fluid probe runs only there.
+const TSL = !new URLSearchParams(location.search).has('legacy') && !FLUID;
 // The picked optic; only the TSL path draws the filters. Not stored.
 // ?optic=<id> opens on a filter, for QA.
 let optic = opticOf(new URLSearchParams(location.search).get('optic') ?? 'off').id, gpuRen: Awaited<ReturnType<typeof makeGpuRender>> | null = null;
@@ -1518,8 +1519,21 @@ const filmMotion = (): FilmMotion => ({
 });
 // The finish and the shutter for this frame. The finish shows in Lively too.
 function filmFrame() {
-  if (!film) return;
   const star = STARS[shown], dip = dipLight(), h = 2 * view.hh;
+  // The TSL path: shared Film's finish runs in its final pass.
+  const tf = gpuRen?.film;
+  if (tf) {
+    tf.setFinish({ grain: filmV('grain') * dip, split: filmV('split'), hal: filmV('hal'), dirt: filmV('dirt'), roll: filmV('roll') });
+    // The star's own halation colour; the bloom gives the brightness.
+    tf.setHalation(star.hal);
+    tf.setLight({
+      at: [0.5 - view.cx / view.hw * 0.5, 0.5 - view.cy / h],
+      r: R / h, fall: (star.hole ? 3 * R : 240) / h, halOut: star.hole ? 1 : 0.1, k: (star.hole ? 0.6 : 1) * dip,
+      col: [(star.hal[0] + 1) / 2, (star.hal[1] + 1) / 2, (star.hal[2] + 1) / 2],
+    });
+    return;
+  }
+  if (!film) return;
   // Dev frame blending and motion blur (Tom, 2026-11-24); both off by default in Lively.
   film.tune({ blend: Number(fv('frameBlend', 0)), shutter: Number(fv('motionBlur', 0)) });
   // The switch dip fades the grain and the dirt with the frame.
