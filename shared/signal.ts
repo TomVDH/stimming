@@ -89,7 +89,7 @@ const OLD_WORDS: Record<string, string> = { arrows: '← → ↑ ↓', type: 'a-
  * @param {string} word The spec's word, such as 'drag', 'drag a thing' or 'T'.
  * @param {boolean} touch
  */
-function inputHTML(word: string, touch: boolean): string {
+export function inputHTML(word: string, touch: boolean): string {
     let w = word.toLowerCase().trim();
     // A modifier with a gesture: its keycap, then the drawing.
     const mod = w.match(/^(shift|ctrl|alt|cmd)\s*\+\s*(.+)$/);
@@ -559,7 +559,9 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         sys.push(settingsBtn);
         // Dev rows show only with ?dev.
         // Dev is a popover at one side of the stage (Tom, 2026-11-23: the full sheet hid the toy).
-        if (spec.dev?.length && new URLSearchParams(location.search).has('dev')) {
+        // A toy's toys.json nudges also open Dev, for the Show rows.
+        const nudges = Array.isArray(toy.nudge) ? toy.nudge as import('./nudge.js').NudgeSpec[] : [];
+        if ((spec.dev?.length || nudges.length) && new URLSearchParams(location.search).has('dev')) {
             const dev = btn('sg-ico', DEV_SVG, 'Dev');
             const sheet = sheetPart('sg-dev', 'Dev', dev, true);
             const el = sheet.el;
@@ -591,7 +593,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             // Rows group in order of their first row; rows with no group come first.
             /** @type {Map<string, HTMLElement[]>} */
             const groups: Map<string, HTMLElement[]> = new Map();
-            for (const row of spec.dev) {
+            for (const row of spec.dev ?? []) {
                 const r = devRowPart(row);
                 if (!r)
                     continue;
@@ -599,6 +601,16 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                 if (!groups.has(g))
                     groups.set(g, []);
                 groups.get(g)?.push(r);
+            }
+            // Nudge: one Show row per line; a tap shows it now.
+            if (nudges.length) {
+                groups.set('Nudge', nudges.slice(0, 4).map((n, i) => {
+                    const go = btn('sg-word', 'Show');
+                    go.addEventListener('click', () => import('./nudge.js').then(m => m.nudgeShow(n)));
+                    const r = box('sg-dev-row', text('span', 'sg-dev-lb', `${i + 1}. ${n.text}`), go);
+                    r.title = n.input;
+                    return r;
+                }));
             }
             const named = [...groups.keys()].filter(Boolean);
             body.append(...(groups.get('') || []));
@@ -620,6 +632,38 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                 });
                 const show = () => heads.forEach(([g, head, rows]) => { head.setAttribute('aria-expanded', String(g === at)); rows.hidden = g !== at; });
                 show();
+            }
+            // A row with id <module>.<key> belongs to a shared module. Its values make the toy's FX_PRESETS entry.
+            if (spec.dev?.some(r => r.id.includes('.'))) {
+                const fxText = async () => {
+                    const [{ fxJson }, { DEV_ROWS }] = await Promise.all([import('./fx-presets.js'), import('./devrows.js')]);
+                    const rows = spec.dev!.map(r => ({ id: r.id, value: ui.setting(r.id)?.value, step: (r as { step?: number }).step }));
+                    return fxJson(id, rows, Object.keys(DEV_ROWS));
+                };
+                const flash = (b: HTMLElement, word: string, was: string) => { b.textContent = word; setTimeout(() => { b.textContent = was; }, 1200); };
+                const copy = btn('sg-word', 'Copy FX');
+                copy.addEventListener('click', async () => {
+                    const t = await fxText();
+                    try { await navigator.clipboard.writeText(t); flash(copy, 'Copied', 'Copy FX'); }
+                    catch {
+                        // No clipboard permission: select a hidden field and copy it.
+                        const ta = Object.assign(h('textarea'), { value: t });
+                        document.body.append(ta);
+                        ta.select();
+                        flash(copy, document.execCommand('copy') ? 'Copied' : 'Failed', 'Copy FX');
+                        ta.remove();
+                    }
+                });
+                const save = btn('sg-word', 'Save');
+                save.addEventListener('click', async () => {
+                    const a = Object.assign(h('a'), { href: URL.createObjectURL(new Blob([await fxText()], { type: 'application/json' })), download: `${id}-fx.json` });
+                    a.click();
+                    URL.revokeObjectURL(a.href);
+                });
+                const pair = box('sg-dev-wide', copy, save);
+                pair.style.display = 'flex';
+                pair.style.gap = '6px';
+                body.append(box('sg-dev-row', text('span', 'sg-dev-lb', 'FX values'), pair));
             }
             const exitDev = btn('sg-word', 'Exit dev');
             exitDev.classList.add('sg-dev-wide');
@@ -992,6 +1036,9 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
     Promise.resolve(globalThis.__stimToys).catch(() => null).then(toys => {
         if (toys?.[id])
             toy = toys[id];
+        // The toy's nudges run once the bar knows them.
+        if (Array.isArray(toy.nudge) && toy.nudge.length)
+            import('./nudge.js').then(m => m.nudgeToy(toy.nudge as import('./nudge.js').NudgeSpec[])).catch(err => console.error(err));
         stop();
         draw();
     }).catch(err => console.error(err));

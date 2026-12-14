@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T21:45:57Z
-updated_at: 2026-12-14T02:12:32Z
+updated_at: 2026-12-14T03:23:32Z
 parent: stimming-e74b
 ---
 
@@ -48,3 +48,9 @@ First adopters: Balloons, Pin art, Star trails. Then one toy at a time: Top, Rai
 - [x] Follow-ups: stimming-mw5x (Pin art), stimming-u05l (Star trails)
 - [ ] Tom checks Balloons at http://localhost:8000/balloons/?dev
 - [ ] Nudge Dev rows (AGENTS.md: every shared module shows its parameters in Dev)
+
+- [x] toys.json `nudge`: up to four { input, text } lines; Signal runs them in turn (Tom, 2026-12-13)
+- [x] Keycaps: the input word draws How to play keycaps and gestures; azerty draws the keyboard
+- [x] Dev sheet Nudge group: Show per line (?dev)
+- [x] Desk Help tab: Nudge editor; apply-inventory writes toys.json nudge
+- [ ] Tom checks the Dev Show row and the desk field

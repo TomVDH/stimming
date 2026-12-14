@@ -995,7 +995,7 @@ function defaultAccess(/** @type {any} */ t) {
 function snapshot(/** @type {string} */ id) {
   const t = toys[id];
   return {
-    name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, helpQuip: t.helpQuip,
+    name: t.name, nl: t.nl, ipa: t.ipa, tag: t.tag, tagNl: t.tagNl, helpQuip: t.helpQuip, nudge: t.nudge ?? [],
     accent: t.accent, emblem: t.emblem, shelf: t.number == null ? 'lab' : 'main',
     number: t.number, series: t.series, tier: t.tier, stage: t.stage, version: t.version,
     sub: t.sub, sound: Boolean(t.sound), slate: Boolean(t.slate), archive: Boolean(t.archive),
@@ -2707,6 +2707,7 @@ export default {
     const panelEdits = {};
     if (r.controls.edits.panel.helpQuip !== null) panelEdits.helpQuip = r.controls.edits.panel.helpQuip;
     if (r.controls.edits.panel.entries !== null) panelEdits.entries = r.controls.edits.panel.entries;
+    if (r.controls.edits.panel.nudge != null) panelEdits.nudge = r.controls.edits.panel.nudge;
     if (Object.keys(panelEdits).length) ctlEdits.panel = panelEdits;
     const controls = { observed: r.controls.observed, edits: ctlEdits };
     const annex = r.annex

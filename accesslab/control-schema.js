@@ -8,8 +8,18 @@ export const CONTROL_LOCATIONS = ['bar', 'settings', 'canvas', 'system'];
 
 export const blankControls = () => ({
     observed: { source: 'none', captured: '', index: [], panel: { helpQuip: null, entries: [] } },
-    edits: { index: null, panel: { helpQuip: null, entries: null } },
+    edits: { index: null, panel: { helpQuip: null, entries: null, nudge: null } },
 });
+
+// A toy carries at most four nudges (shared/nudge.ts, NUDGE_MAX).
+export const NUDGE_MAX = 4;
+// The toys.json form of a nudge list: lines with text, trimmed, four at most.
+export function cleanNudge(list) {
+    return (Array.isArray(list) ? list : [])
+        .map(x => ({ input: String(x?.input ?? '').trim(), text: String(x?.text ?? '').trim() }))
+        .filter(x => x.text)
+        .slice(0, NUDGE_MAX);
+}
 
 export function upgradeControls(value) {
     const b = blankControls();
@@ -53,4 +63,10 @@ export function validateControls(id, controls, bad) {
     entries(o.panel.entries, 'controls.observed.panel.entries', true);
     if (e.index !== null) entries(e.index, 'controls.edits.index');
     if (e.panel.entries !== null) entries(e.panel.entries, 'controls.edits.panel.entries', true);
+    if (e.panel.nudge != null) {
+        if (!Array.isArray(e.panel.nudge)) bad(id, 'controls.edits.panel.nudge is not a list');
+        else if (e.panel.nudge.length > NUDGE_MAX) bad(id, `controls.edits.panel.nudge has more than ${NUDGE_MAX} lines`);
+        else for (const x of e.panel.nudge) if (typeof x?.input !== 'string' || typeof x?.text !== 'string')
+            bad(id, 'controls.edits.panel.nudge needs input and text strings');
+    }
 }

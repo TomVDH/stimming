@@ -1,6 +1,6 @@
 // @ts-check
 // Bar controls, settings and How to play editor inside the Feedback desk.
-import { CONTROL_KINDS, CONTROL_LOCATIONS, CONTROL_SOURCES, blankControls } from '../control-schema.js';
+import { CONTROL_KINDS, CONTROL_LOCATIONS, CONTROL_SOURCES, NUDGE_MAX, blankControls } from '../control-schema.js';
 import { createPreviewEye } from '../feedback-preview.js';
 import { keyboardSvg } from '../../shared/glyphs.js';
 
@@ -128,6 +128,7 @@ export function countControlEdits(rec) {
     });
   }
   if (e.panel.helpQuip !== null) n++;
+  if (e.panel.nudge != null) n++;
   if (e.panel.entries !== null) {
     e.panel.entries.forEach((/** @type {any} */ x, /** @type {number} */ i) => {
       if (helpRowState(o.panel.entries[i], x) !== 'unchanged') n++;
@@ -554,6 +555,73 @@ export function renderControlPanel(host, rec, touch, capture, opts = {}) {
           }, !!x.delete, 'ctl-del'));
         }
         rowEl.append(preview, inKey, inLab, acts);
+        panel.append(rowEl);
+      });
+    }
+
+    // ---- Nudge: up to four quiet lines the toy shows once (shared/nudge.ts) ----
+    const nudgeBase = /** @type {{ input: string, text: string }[]} */ (rec.snapshot?.nudge ?? []);
+    const nudgeCur = e.panel.nudge ?? nudgeBase;
+    const ensureNudge = () => (e.panel.nudge ??= structuredClone(nudgeBase));
+    // An edit that matches toys.json again is no edit.
+    const settleNudge = () => {
+      if (e.panel.nudge && JSON.stringify(e.panel.nudge) === JSON.stringify(nudgeBase)) e.panel.nudge = null;
+      nMark.hidden = e.panel.nudge == null;
+      resetNudge.disabled = e.panel.nudge == null;
+    };
+    const nHead = el('div', 'ctl-secHead ctl-p2');
+    const nTitle = el('span', 'hd');
+    const nMark = el('span', 'editMark', 'edited');
+    nTitle.append(`Nudge · ${NUDGE_MAX} at most `, nMark, createPreviewEye(Boolean(opts.previewed)));
+    const resetNudge = wordBtn('Reset nudge', () => {
+      e.panel.nudge = null;
+      rerender('help', true);
+    });
+    const addNudge = wordBtn('+ Nudge', () => {
+      ensureNudge().push({ input: '', text: '' });
+      rerender('help', true);
+    });
+    addNudge.disabled = nudgeCur.length >= NUDGE_MAX;
+    nHead.append(nTitle, resetNudge, addNudge);
+    panel.append(nHead);
+    settleNudge();
+    if (!nudgeCur.length) {
+      panel.append(el('p', 'ctl-empty', 'No nudge yet. The toy shows each line once, after a quiet spell, one at a time.'));
+    } else {
+      const nCols = el('div', 'ctl-helpRow ctl-helpCols');
+      nCols.append(el('span', 'hd', 'Keycap'), el('span', 'hd', 'Input / Key'), el('span', 'hd', 'Line'), el('span', 'hd', 'Order & action'));
+      panel.append(nCols);
+      nudgeCur.forEach((/** @type {any} */ x, /** @type {number} */ i) => {
+        const rowEl = el('div', 'ctl-helpRow');
+        const preview = el('span', 'ctl-kbdCell');
+        const paint = (/** @type {string} */ val) => {
+          preview.replaceChildren(val.trim() ? inputPreview(val, helpDevice === 'mobile') : el('span', 'mono ctl-dim', '–'));
+        };
+        paint(x.input);
+        const inKey = textInput(x.input, 'Gesture or key', v => {
+          ensureNudge()[i].input = v;
+          paint(v);
+          settleNudge();
+          commitInline();
+        }, `Nudge ${i + 1} input`, 'mono');
+        const inText = textInput(x.text, 'The line, such as Type to spell', v => {
+          ensureNudge()[i].text = v;
+          settleNudge();
+          commitInline();
+        }, `Nudge ${i + 1} line`);
+        const acts = el('div', 'ctl-rowActs');
+        const up = wordBtn('↑', () => {
+          const list = ensureNudge();
+          if (i) [list[i - 1], list[i]] = [list[i], list[i - 1]];
+          rerender('help', true);
+        });
+        up.disabled = i === 0;
+        up.setAttribute('aria-label', `Move nudge ${i + 1} up`);
+        acts.append(up, wordBtn('Remove', () => {
+          ensureNudge().splice(i, 1);
+          rerender('help', true);
+        }));
+        rowEl.append(preview, inKey, inText, acts);
         panel.append(rowEl);
       });
     }

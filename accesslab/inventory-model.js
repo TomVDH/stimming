@@ -1,5 +1,6 @@
 // @ts-check
 // Shared inventory metadata schema, normalization, diffing, and validation helpers.
+import { cleanNudge } from './control-schema.js';
 
 export const MOVES = ['none', 'to-main', 'to-lab', 'to-slate'];
 export const TIERS = ['S', 'A', 'B', 'C'];
@@ -404,6 +405,14 @@ export function projectDraftToy(toy, draft) {
     const nextQuip = String(quipEdit) === '' ? null : String(quipEdit);
     if (merged.helpQuip !== nextQuip) hasEdits = true;
     merged.helpQuip = nextQuip;
+  }
+
+  const nudgeEdit = draft.controls?.edits?.panel?.nudge;
+  if (Array.isArray(nudgeEdit)) {
+    const nextNudge = cleanNudge(nudgeEdit);
+    if (JSON.stringify(merged.nudge ?? []) !== JSON.stringify(nextNudge)) hasEdits = true;
+    if (nextNudge.length) merged.nudge = nextNudge;
+    else delete merged.nudge;
   }
 
   if (draft.access && typeof draft.access === 'object') {

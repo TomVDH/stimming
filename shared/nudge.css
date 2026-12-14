@@ -14,7 +14,9 @@
 .stim-nudge.is-on { opacity: 1; }
 /* Without the bar the line sits in the page's own foot. */
 body > .stim-nudge { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
-.stim-nudge svg { flex: none; width: 2em; height: 1.2em; stroke-width: 2; color: var(--fg, #fff); }
+.stim-nudge > svg { flex: none; width: 2em; height: 1.2em; stroke-width: 2; color: var(--fg, #fff); }
+/* Other inputs take the How to play keycaps and drawings from signal.css. */
+.stim-nudge .sg-input { color: var(--fg, #fff); }
 /* Reduced motion: the line appears and leaves at once. */
 .stim-nudge.is-still { transition: none; }
 @media (prefers-reduced-motion: reduce) { .stim-nudge { transition: none; } }
