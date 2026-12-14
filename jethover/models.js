@@ -84,10 +84,12 @@ function split(root, pick, nParts) {
 /* ---------- the Harrier ---------- */
 // Model frame: nose at +z, x to port, wheels on y = 0.
 // Its four nozzles point aft in the model; the hover turns them down.
-// Each nozzle: root on the turn axis, mouth radius, the pick box in |x|, y, z.
+// Each nozzle cowl turns about its own centre, on a lateral axis.
+// root: the cowl centre; d: centre to mouth; r: the glow radius.
+// box: the cowl's triangles, in |x|, y and z.
 const HAR_PARTS = [
-  { root: [0.8, 1.48, -0.36], d: 0.26, r: 0.24, box: [0.66, 1.1, 1.15, 1.85, -0.7, 0.1], hot: true },
-  { root: [1.0, 1.77, 1.2], d: 0.25, r: 0.2, box: [0.78, 1.3, 1.5, 2.1, 0.9, 2.3], hot: false },
+  { root: [0.82, 1.53, -0.51], d: 0.44, r: 0.2, box: [0.5, 1.15, 1.0, 1.95, -1.0, 0.1], hot: true },
+  { root: [1.02, 1.78, 1.31], d: 0.39, r: 0.16, box: [0.7, 1.35, 1.4, 2.1, 0.85, 1.7], hot: false },
 ];
 // Model to craft: a quarter turn, then the hot mouths on the old nozzle places.
 const HAR_AT = new THREE.Vector3(-2.89, -2.84, 0);
