@@ -126,7 +126,7 @@ const readLook = () => {
 let look = readLook();
 // The bar icon: Star Chart's filter in its mount.
 const FILTER = '<svg class="sl-turn" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M8.6 10.2a4 4 0 0 1 2.6-2.4"/></svg>';
-const lookLabel = () => `${FILTER}<span>${LOOKS.find(v => v.value === look)!.label}</span>`;
+const lookLabel = () => `View: ${LOOKS.find(v => v.value === look)!.label}`;
 interface LookTray { toggle(): void; sync(): void; }
 const lookTray = () => { try { return ui.action('view')?.tray as LookTray | null ?? null; } catch { return null; } };
 function setLook(v: string) {
@@ -165,7 +165,7 @@ addEventListener('keydown', () => { byKey = true; setTimeout(() => { byKey = fal
 const isGlass = (p: Piece | undefined) => !!p && (p.kind === 'prism' || p.kind === 'lens' || p.kind === 'dlens');
 // The picked glass piece shows its own glass; otherwise the last pick.
 const glassOf = () => (isGlass(pieces[sel]) ? pieces[sel].glass : glassPick);
-const glassLabel = () => `Glass: ${GLASSES[glassOf()].label}`;
+const glassLabel = () => `${FILTER}<span>${GLASSES[glassOf()].label}</span>`;
 const glassTray = () => { try { return ui.action('glass')?.tray as LookTray | null ?? null; } catch { return null; } };
 function setGlass(v: string) {
   const i = Math.max(0, GLASSES.findIndex(g => g.value === v));
@@ -188,7 +188,7 @@ const ui = initPage({ id: 'prism', bar: {
       options: KINDS.map(k => ({ value: k.value, label: k.label, preview: SV + k.icon.slice(k.icon.indexOf('>') + 1).replace(/class="solid"/g, 'fill="currentColor" stroke="none"') })),
       onPick: v => { addPiece(v as Kind); panel.focus({ preventScroll: true }); } } },
     // The Glass tray sets the picked piece, or every glass piece.
-    { verb: 'glass', label: `Glass: ${GLASSES[CROWN].label}`, key: 'G', onPress: () => { if (byKey) glassTray()?.toggle(); }, tray: {
+    { verb: 'glass', label: `${FILTER}<span>${GLASSES[CROWN].label}</span>`, key: 'G', onPress: () => { if (byKey) glassTray()?.toggle(); }, tray: {
       ribbon: true, title: 'Glass', options: GLASSES.map(({ value, label, about }) => ({ value, label, about, preview: glassIcon(value) })), closeKey: 'G',
       get: () => GLASSES[glassOf()].value, onPick: v => { setGlass(v); panel.focus({ preventScroll: true }); } } },
     // The View tray picks how the table draws (Tom, 2026-12-13).
