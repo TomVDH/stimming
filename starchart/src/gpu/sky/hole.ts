@@ -18,6 +18,8 @@ export const hole: SkyFeatureMaker = (THREE, TSL, N, X) => {
   // A screen pixel at the far plane, and the stars' gain.
   const uHoleSky = uniform(new THREE.Vector2());
   const uJet = uniform(0);
+  // The frame blend's step, 0 to 63; 0 holds the dither still.
+  const uHoleJ = uniform(0);
   // A tapped star's tear: point x and z, age, strength; and the core flash.
   const uHit = uniform(new THREE.Vector4(0, 0, 99, 0)), uHitCore = uniform(1);
   // The cloud layer: on, density, light, reach. The quasar: on, torus, clouds, winds.
@@ -316,9 +318,15 @@ export const hole: SkyFeatureMaker = (THREE, TSL, N, X) => {
 
   return {
     id: 'uHole',
+    /** A smaller sky pass: its pixels are wider, so the lensed stars keep their size. j: the blend's step. */
+    small(v, s: number, j: number) {
+      uHoleSky.value.set(v.holeSky[0] / s, v.holeSky[1]);
+      uHoleJ.value = j;
+    },
     frame(v) {
       uHole.value.fromArray(v.hole);
       uHoleSky.value.fromArray(v.holeSky);
+      uHoleJ.value = 0;
       uJet.value = v.jet;
       uHit.value.fromArray(v.hit);
       uHitCore.value = v.hitCore ?? 1;
@@ -347,7 +355,8 @@ export const hole: SkyFeatureMaker = (THREE, TSL, N, X) => {
       // The path from the plane in front of the exit sphere: the cloud samples' grid.
       const sPath = select(b.lessThan(REXIT), float(REXIT).sub(sqrt(max(float(REXIT * REXIT).sub(b.mul(b)), 0))), float(0)).toVar();
       // A still offset per pixel: the slices break into fine noise, not ladders.
-      sPath.addAssign(fract(h13(vec3(screenCoordinate.xy, 7))).mul(0.15));
+      // The frame blend steps the offset each frame, so the grain averages out.
+      sPath.addAssign(fract(h13(vec3(screenCoordinate.xy, 7)).add(uHoleJ.mul(0.618034))).mul(0.15));
       // Interleaved gradient noise: a still offset for the quasar's samples.
       const jq = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189)).toVar();
       If(b.lessThan(REXIT), () => {

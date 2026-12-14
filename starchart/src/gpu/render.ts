@@ -33,7 +33,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const TSL = await import('three/tsl');
   // The noise imports three/tsl: it loads only on this path.
   const { cells, fbm, h13, vn } = await import('../../../shared/star/noise.js');
-  const { Fn, If, Loop, screenSize, abs, clamp, cos, cross, dot, exp, float, floor, fract, inverseSqrt, length, log, log2, max, min, mix, normalize, pow, screenCoordinate, screenUV, select, sign, sin, smoothstep, sqrt, texture, transpose, uniform, uniformArray, vec2, vec3, vec4 } = TSL;
+  const { Fn, If, Loop, screenSize, abs, clamp, cos, cross, dot, exp, float, floor, fract, inverseSqrt, length, log, log2, max, min, mix, normalize, pow, screenCoordinate, screenUV, select, sign, sin, smoothstep, sqrt, texture, textureSize, transpose, uniform, uniformArray, vec2, vec3, vec4 } = TSL;
   const { renderer, backend } = await startRenderer(THREE.WebGPURenderer, { canvas, antialias: false, alpha: false });
   // The LUT bytes are display values: no conversion on the way out.
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -373,7 +373,29 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   // The holes' smaller sky pass, and the quad that brings it up to the frame.
   const holeT = new THREE.RenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false });
   let holeS = 0.6;
-  const upQuad = quadOf(texture(holeT.texture, screenUV));
+  // The hole's frame blend: two histories, swapped each frame.
+  const hRT = () => new THREE.RenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false });
+  let holeH = [hRT(), hRT()], holeOk = false;
+  const tHCur = texture(holeT.texture), tHHist = texture(holeH[0].texture), uHW = uniform(0);
+  const holeAcc = quadOf(Fn(() => mix(tHCur.sample(screenUV), tHHist.sample(screenUV), uHW))());
+  // Catmull-Rom in nine bilinear taps keeps the photon ring thin.
+  const tUp = texture(holeT.texture);
+  const upQuad = quadOf(Fn(() => {
+    const sz = vec2(textureSize(tUp, 0));
+    const p = screenUV.mul(sz).sub(0.5), f = fract(p).toVar(), t = floor(p).add(0.5).toVar();
+    const w0 = f.mul(f.mul(f.mul(-0.5).add(1)).sub(0.5));
+    const w1 = f.mul(f).mul(f.mul(1.5).sub(2.5)).add(1);
+    const w2 = f.mul(f.mul(f.mul(-1.5).add(2)).add(0.5));
+    const w3 = f.mul(f).mul(f.mul(0.5).sub(0.5));
+    const w12 = w1.add(w2).toVar();
+    const a = t.sub(1).div(sz).toVar(), b = t.add(w2.div(w12)).div(sz).toVar(), c = t.add(2).div(sz).toVar();
+    const tap = (x, y) => tUp.sample(vec2(x, y));
+    const s = tap(a.x, a.y).mul(w0.x.mul(w0.y)).add(tap(b.x, a.y).mul(w12.x.mul(w0.y))).add(tap(c.x, a.y).mul(w3.x.mul(w0.y)))
+      .add(tap(a.x, b.y).mul(w0.x.mul(w12.y))).add(tap(b.x, b.y).mul(w12.x.mul(w12.y))).add(tap(c.x, b.y).mul(w3.x.mul(w12.y)))
+      .add(tap(a.x, c.y).mul(w0.x.mul(w3.y))).add(tap(b.x, c.y).mul(w12.x.mul(w3.y))).add(tap(c.x, c.y).mul(w3.x.mul(w3.y)));
+    // Catmull-Rom can ring below zero at the shadow's edge.
+    return max(s, 0);
+  })());
   // One shader per optic and set of star features.
   const skyQuad = (mode: number, fs: SkyFeature[]) => {
     const key = mode + '|' + fs.map(f => f.id).join(',');
@@ -657,14 +679,31 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     const fs = featsFor(v);
     for (const f of fs) f.frame(v);
     uHoleF.value = v.hole[0] > 0 && opt === 0 ? 1 : 0;
-    if (v.hole[0] > 0 && holeS < 1) {
+    // The frame blend needs the hole in its own target too.
+    const blendH = v.hole[0] > 0 && (v.holeHold ?? 0) > 0;
+    if (v.hole[0] > 0 && (holeS < 1 || blendH)) {
       // The trace is heavy: it draws smaller, then comes back up.
-      holeT.setSize(Math.max(2, Math.round(W * holeS)), Math.max(2, Math.round(H * holeS)));
+      const hw = Math.max(2, Math.round(W * holeS)), hh = Math.max(2, Math.round(H * holeS));
+      holeT.setSize(hw, hh);
+      fs.find(f => f.small)?.small(v, holeS, blendH ? (v.frameNo ?? 0) % 64 : 0);
       renderer.setRenderTarget(holeT);
       skyQuad(opt, fs).render(renderer);
+      let src = holeT;
+      if (blendH) {
+        // This frame mixes with the last blend; the result is the next history.
+        for (const t of holeH) t.setSize(hw, hh);
+        tHHist.value = holeH[0].texture;
+        uHW.value = holeOk ? v.holeHold : 0;
+        renderer.setRenderTarget(holeH[1]);
+        holeAcc.render(renderer);
+        holeH.reverse();
+        holeOk = true;
+        src = holeH[0];
+      } else holeOk = false;
+      tUp.value = src.texture;
       renderer.setRenderTarget(hdr);
       upQuad.render(renderer);
-    } else skyQuad(opt, fs).render(renderer);
+    } else { holeOk = false; skyQuad(opt, fs).render(renderer); }
     // A hole's rays come from its disc and clouds, never from debris or sparks.
     if (opt === 0 && v.hole[0] > 0 && v.band.rays > 0) rays.hold(hdr);
     strands.draw(renderer, v, W, H, opt);
