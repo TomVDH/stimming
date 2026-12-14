@@ -554,11 +554,14 @@ function fit(body) {
 
 // ---------- morph ----------
 // Morph tweens the whole drawing between two states in held frames.
-// Each drawing becomes one distance field round the hotspot.
-// The two fields blend and trace into one in-between shape.
+// Each drawing splits into parts, each a distance field round the hotspot.
+// The parts' in-between fields, joined and traced, are one in-between shape.
 // shapes() hands that path to the style, so every style shades it.
-// The number of in-between frames.
-const TWEENS = 5;
+// MORPHS gives the number of in-between frames, and the kind.
+// Blend tweens the whole drawing as one soft shape.
+// Parts tweens each piece on its own, with hard corners.
+const MORPHS = { cut: ['Cut', 0], m3: ['Blend, 3', 3], m5: ['Blend, 5', 5], p3: ['Parts, 3', 3, 'parts'], p5: ['Parts, 5', 5, 'parts'] };
+let morph = MORPHS[localStorage.getItem('cursorlab.morph')] ? localStorage.getItem('cursorlab.morph') : 'm5';
 // The grid has MR cells a unit and reaches 32 units from the hotspot.
 const MR = 3;
 const MS = 64 * MR;
@@ -655,6 +658,7 @@ function edt(a) {
 // A part has a cell count, a centre and a distance field.
 // The field is a signed distance in units: negative is inside.
 const BIG = 1e12;
+const FAR = 64;
 const MAXP = 8;
 function sdfOf(label, id) {
   const n = MS * MS;
@@ -674,6 +678,16 @@ function sdfOf(label, id) {
     sdf[i] = (d > 0 ? d - 0.5 : d + 0.5) / MR;
   }
   return sdf;
+}
+// A solid part is thick enough to blend; line art is not.
+const SOLID = 2;
+function thick(p) {
+  if (p.deep === undefined) {
+    let low = 0;
+    for (const v of fieldFor(p)) if (v < low) low = v;
+    p.deep = -low;
+  }
+  return p.deep >= SOLID;
 }
 // A part's field is measured when a frame first needs it.
 const fieldFor = p => (p.sdf ??= sdfOf(p.label, p.id));
@@ -747,6 +761,39 @@ function blend(a, b, t) {
   return { sdf, hot: [a.hot[0] + (b.hot[0] - a.hot[0]) * t, a.hot[1] + (b.hot[1] - a.hot[1]) * t] };
 }
 
+// The plan pairs each old part with a new one.
+// Parts that overlap pair first; the rest pair by distance.
+// A pair that is one shape holds still; a part with no partner steps.
+// A solid pair blends; a pair with line art swaps.
+function plan(a, b) {
+  const nb = b.parts.length;
+  const ov = new Int32Array(a.parts.length * nb);
+  for (let i = 0; i < a.label.length; i += 1) {
+    const p = a.label[i];
+    const q = b.label[i];
+    if (p >= 0 && q >= 0) ov[p * nb + q] += 1;
+  }
+  const cand = [];
+  for (const pa of a.parts) {
+    for (const pb of b.parts) {
+      const far = Math.hypot(pb.cx - pa.cx, pb.cy - pa.cy);
+      const o = ov[pa.id * nb + pb.id];
+      if (o || far < 16 * MR) cand.push({ pa, pb, o, far });
+    }
+  }
+  cand.sort((u, v) => v.o - u.o || u.far - v.far);
+  const usedA = new Set();
+  const usedB = new Set();
+  const pairs = [];
+  for (const { pa, pb, o } of cand) {
+    if (usedA.has(pa) || usedB.has(pb)) continue;
+    usedA.add(pa);
+    usedB.add(pb);
+    pairs.push({ pa, pb, hold: pa.count + pb.count - 2 * o < 0.06 * Math.max(pa.count, pb.count) });
+  }
+  return { pairs, gone: a.parts.filter(p => !usedA.has(p)), come: b.parts.filter(p => !usedB.has(p)) };
+}
+
 // The level that keeps a given count of cells inside a field.
 // A plain blend of thin shapes would fade to nothing halfway.
 const HB = 64;
@@ -760,6 +807,67 @@ function levelOf(f, want) {
   while (bin < hist.length - 1 && acc + hist[bin] < want) { acc += hist[bin]; bin += 1; }
   return bin / HB - HR + (hist[bin] ? (want - acc) / hist[bin] / HB : 0);
 }
+// A part at scale s, drawn with its centre at cx, cy.
+function scaleInto(out, p, s, cx = p.cx, cy = p.cy) {
+  const d = fieldFor(p);
+  for (let y = 0; y < MS; y += 1) {
+    const ys = Math.round(p.cy + (y - cy) / s);
+    if (ys < 0 || ys >= MS) continue;
+    for (let x = 0; x < MS; x += 1) {
+      const xs = Math.round(p.cx + (x - cx) / s);
+      if (xs < 0 || xs >= MS) continue;
+      const v = d[ys * MS + xs] * s;
+      if (v < out[y * MS + x]) out[y * MS + x] = v;
+    }
+  }
+}
+// One in-between: every part's field, joined into one.
+const tmp = new Float32Array(MS * MS);
+function inbetween(a, b, pl, t) {
+  const n = MS * MS;
+  const out = new Float32Array(n).fill(FAR);
+  for (const { pa, pb, hold } of pl.pairs) {
+    if (hold) {
+      const d = fieldFor(pb);
+      for (let i = 0; i < n; i += 1) if (d[i] < out[i]) out[i] = d[i];
+      continue;
+    }
+    const mx = pb.cx - pa.cx;
+    const my = pb.cy - pa.cy;
+    // Line art blends to a blob, so it swaps: one shrinks, one grows.
+    if (!thick(pa) || !thick(pb)) {
+      scaleInto(out, pa, 1 - t, pa.cx + mx * t, pa.cy + my * t);
+      scaleInto(out, pb, t, pa.cx + mx * t, pa.cy + my * t);
+      continue;
+    }
+    const da = fieldFor(pa);
+    const db = fieldFor(pb);
+    // Both parts sit on one moving centre, so they blend in place.
+    const ax = Math.round(mx * t);
+    const ay = Math.round(my * t);
+    const bx = Math.round(mx * (1 - t));
+    const by = Math.round(my * (1 - t));
+    for (let y = 0; y < MS; y += 1) {
+      const ya = y - ay;
+      const yb = y + by;
+      for (let x = 0; x < MS; x += 1) {
+        const xa = x - ax;
+        const xb = x + bx;
+        const va = xa >= 0 && xa < MS && ya >= 0 && ya < MS ? da[ya * MS + xa] : FAR;
+        const vb = xb >= 0 && xb < MS && yb >= 0 && yb < MS ? db[yb * MS + xb] : FAR;
+        tmp[y * MS + x] = va + (vb - va) * t;
+      }
+    }
+    const level = Math.max(-2, Math.min(2, levelOf(tmp, pa.count + (pb.count - pa.count) * t)));
+    for (let i = 0; i < n; i += 1) if (tmp[i] - level < out[i]) out[i] = tmp[i] - level;
+  }
+  for (const p of pl.gone) scaleInto(out, p, 1 - t);
+  for (const p of pl.come) scaleInto(out, p, t);
+  return { sdf: out, hot: [a.hot[0] + (b.hot[0] - a.hot[0]) * t, a.hot[1] + (b.hot[1] - a.hot[1]) * t] };
+}
+
+// A wide limit turns a soft curve into flat facets with hard corners.
+const FLAT = 0.3;
 // Straight runs lose their middle points.
 function thin(pts, eps) {
   const keep = new Uint8Array(pts.length);
@@ -794,7 +902,7 @@ function thin(pts, eps) {
 // Sides: 0 top, 1 right, 2 bottom, 3 left.
 const CASES = [[], [[0, 3]], [[1, 0]], [[1, 3]], [[2, 1]], [[0, 3], [2, 1]], [[2, 0]], [[2, 3]],
   [[3, 2]], [[0, 2]], [[1, 0], [3, 2]], [[1, 2]], [[3, 1]], [[0, 1]], [[3, 0]], []];
-function trace(f) {
+function trace(f, flat) {
   const s = f.sdf;
   const next = new Map();
   const at = new Map();
@@ -831,7 +939,7 @@ function trace(f) {
     }
     // A loop that does not close is cut by the grid edge; it is dropped.
     if (id !== start || loop.length < 4) continue;
-    const pts = thin([...loop, loop[0]], 0.07).slice(0, -1);
+    const pts = thin([...loop, loop[0]], flat).slice(0, -1);
     if (pts.length < 3) continue;
     d += `M${pts.map(p => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join('L')}Z`;
   }
@@ -871,14 +979,17 @@ function same(a, b) {
 function morphTo(L, show, frame) {
   clearTimeout(mTimer);
   art.classList.remove('tw', 'mo');
-  if (reduced.matches) { shown = null; show(); return; }
+  const n = MORPHS[morph][1];
+  if (!n || reduced.matches) { shown = null; show(); return; }
   const to = fieldNow();
   const from = shown && !shown.parts ? whole(shown) : shown;
   if (!from || !to || from === to || same(from, to)) { shown = to; show(); return; }
+  const parts = MORPHS[morph][2] === 'parts';
+  const pl = parts ? plan(from, to) : null;
   let k = 1;
   art.classList.add('tw');
   const step = () => {
-    if (k > TWEENS) {
+    if (k > n) {
       shown = to;
       art.classList.replace('tw', 'mo');
       show();
@@ -886,11 +997,11 @@ function morphTo(L, show, frame) {
     }
     // The timer starts first, so the work does not stretch the frame.
     mTimer = setTimeout(step, 1000 / fps);
-    const f = blend(from, to, k / (TWEENS + 1));
-    const d = trace(f);
+    const f = parts ? inbetween(from, to, pl, k / (n + 1)) : blend(from, to, k / (n + 1));
+    const d = trace(f, parts ? FLAT : 0.07);
     if (d) {
       shown = f;
-      tween = [`<path d="${d}" fill-rule="evenodd" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"/>`, f.hot];
+      tween = [`<path d="${d}" fill-rule="evenodd" ${parts ? solid() : `fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" paint-order="stroke"`}/>`, f.hot];
       try { drawArt(L); } finally { tween = null; }
       frame();
     }
@@ -1070,7 +1181,7 @@ const short = document.getElementById('short');
 const tog = document.getElementById('tog');
 // Every option has a code: its layer, then its place, from 01.
 const code = (p, i) => `${p}-${String(i).padStart(2, '0')}`;
-const CODE = { look: 'ST', shape: 'SH', load: 'LD', click: 'CL', gnd: 'GR' };
+const CODE = { look: 'ST', shape: 'SH', load: 'LD', click: 'CL', gnd: 'GR', morph: 'MO' };
 // A row shows its number and its name; the full code is its title.
 const word = (attr, k, i, label, p = CODE[attr]) => `<button class="w" data-${attr}="${k}" title="${code(p, i)}"><b>${String(i).padStart(2, '0')}</b>${label}</button>`;
 document.getElementById('legacy').innerHTML = LEGACY.map((id, i) => word('look', id, i + 1, LOOKS[id].name, 'LG')).join('');
@@ -1108,6 +1219,7 @@ document.querySelector('.rail').addEventListener('click', e => {
   if (b.dataset.fps) setFps(+b.dataset.fps);
   if (b.dataset.gnd) setGround(b.dataset.gnd);
   if (b.dataset.click) setClick(b.dataset.click);
+  if (b.dataset.morph) setMorph(b.dataset.morph);
 });
 // Tom's shortlist; the other options park in an Expand dropdown.
 // Picks kept in the lab join the shortlist, per list.
@@ -1160,6 +1272,7 @@ function marks() {
   for (const b of document.querySelectorAll('.rail [data-shape]')) b.setAttribute('aria-pressed', String(b.dataset.shape === shape));
   for (const b of document.querySelectorAll('.rail [data-load]')) b.setAttribute('aria-pressed', String(b.dataset.load === load));
   for (const b of document.querySelectorAll('.rail [data-click]')) b.setAttribute('aria-pressed', String(b.dataset.click === click));
+  for (const b of document.querySelectorAll('.rail [data-morph]')) b.setAttribute('aria-pressed', String(b.dataset.morph === morph));
   for (const b of document.querySelectorAll('.rail [data-gnd]')) b.setAttribute('aria-pressed', String(b.dataset.gnd === ground));
   shortlist();
   document.getElementById('note').textContent = NOTE[look] ?? '';
@@ -1170,6 +1283,7 @@ function marks() {
     code('SH', at(Object.keys(ROOTS), shape)),
     code('LD', at(Object.keys(LOADS), load)),
     code('CL', at(Object.keys(CLICKS), click)),
+    code('MO', at(Object.keys(MORPHS), morph)),
     `${fps} FPS`,
     code('GR', at(GROUNDS.map(g => g[1]), ground)),
   ].map(c => `<span>${c}</span>`).join('');
@@ -1228,6 +1342,14 @@ travel.addEventListener('input', () => {
   showTravel();
 });
 document.getElementById('fps').innerHTML = FPS.map(f => `<button class="w" data-fps="${f}">${f}</button>`).join('');
+document.getElementById('morph').innerHTML = Object.entries(MORPHS).map(([k, [n]], i) => word('morph', k, i + 1, n)).join('');
+function setMorph(s) {
+  morph = s;
+  localStorage.setItem('cursorlab.morph', s);
+  // The first change after Cut needs a shape to start from.
+  if (MORPHS[s][1] && LOOKS[look]?.draw && !shown) shown = fieldNow();
+  marks();
+}
 function setShape(s) { shape = s; localStorage.setItem('cursorlab.shape', s); key = ''; marks(); paint(); }
 function setLoad(s) { load = s; localStorage.setItem('cursorlab.load', s); key = ''; marks(); paint(); }
 addEventListener('keydown', e => {
@@ -1242,6 +1364,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'k' || e.key === 'K') setClick(next(CLICKS, click, e.shiftKey));
   else if (e.key === 'g' || e.key === 'G') setGround(GROUNDS[(GROUNDS.findIndex(g => g[1] === ground) + 1) % GROUNDS.length][1]);
   else if (e.key === 'b' || e.key === 'B') barEntry();
+  else if (e.key === 'm' || e.key === 'M') setMorph(next(MORPHS, morph, e.shiftKey));
   else if (e.key === 'f' || e.key === 'F') setFps(FPS[(FPS.indexOf(fps) + (e.shiftKey ? FPS.length - 1 : 1)) % FPS.length]);
 });
 
