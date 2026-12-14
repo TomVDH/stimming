@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T20:49:35Z
-updated_at: 2026-12-14T01:45:21Z
+updated_at: 2026-12-14T02:01:15Z
 parent: stimming-e74b
 ---
 
@@ -15,7 +15,7 @@ Tom's first-wave review asks for Prism (stimming-e74b, Prism section; Duplicates
 - [x] Glass and light blending: linear composite, soft shoulder, glass body tint
 - [x] Edge lighting: Fresnel-weighted, tinted by the exit wavelength
 - [x] Glass types: crown, flint, dense flint, water, diamond
-- [ ] Lamp: slit lamp on a lab bench, matte black, brass knob
+- [x] Lamp: slit lamp on a lab bench, matte black, brass knob
 - [ ] View: wavelength false colour
 - [ ] View: refractive index
 - [ ] View: polarisation (s and p)

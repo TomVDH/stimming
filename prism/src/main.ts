@@ -1521,62 +1521,80 @@ function rrect(q: Path2D, x: number, y: number, w: number, h: number, [a, b, c, 
   q.closePath();
 }
 // The lamp is a shaded housing with fins and a bright bezel.
+// The lamp's parts in its own frame; the beam leaves at +hw.
+function lampParts(hw: number, hh: number) {
+  const body = new Path2D(), tube = new Path2D(), plate = new Path2D(), base = new Path2D(), knob = new Path2D(), vents = new Path2D(), cable = new Path2D();
+  rrect(base, -hw * 0.7, -hh * 1.12, hw * 1.4, hh * 2.24, [hh * 0.2, hh * 0.2, hh * 0.2, hh * 0.2]);
+  rrect(body, -hw, -hh * 0.92, hw * 1.42, hh * 1.84, [hh * 0.9, hh * 0.12, hh * 0.12, hh * 0.9]);
+  rrect(tube, hw * 0.42, -hh * 0.62, hw * 0.4, hh * 1.24, [hh * 0.08, 0, 0, hh * 0.08]);
+  rrect(plate, hw * 0.82, -hh, hw * 0.14, hh * 2, [hh * 0.06, hh * 0.06, hh * 0.06, hh * 0.06]);
+  for (let i = 0; i < 5; i++) rrect(vents, -hw * (0.72 - i * 0.2), -hh * 0.55, hw * 0.06, hh * 1.1, [hw * 0.03, hw * 0.03, hw * 0.03, hw * 0.03]);
+  knob.arc(-hw * 0.05, hh * 1.02, hh * 0.34, 0, TAU);
+  cable.moveTo(-hw * 0.98, 0);
+  cable.bezierCurveTo(-hw * 1.4, 0, -hw * 1.3, hh * 1.4, -hw * 1.9, hh * 1.5);
+  return { body, tube, plate, base, knob, vents, cable };
+}
 function drawSource(p: Piece) {
   const c = over, g = p.g, hw = g.hw, hh = g.hh, co = Math.cos(p.rot), si = Math.sin(p.rot);
   c.globalCompositeOperation = 'source-over';
   c.globalAlpha = 1;
   c.setTransform(pr * co, pr * si, -pr * si, pr * co, pr * p.x, pr * p.y);
-  const rr = hh * 0.42, path = new Path2D();
-  rrect(path, -hw, -hh, hw * 2, hh * 2, [rr, rr, rr, rr]);
+  // A slit lamp on a bench carrier, seen from above, beam along +x.
+  const L = lampParts(hw, hh);
   if (wire) {
-    // The wire lamp is its outline, fins, bezel and lens.
     c.lineWidth = 1.25 / pr;
     c.strokeStyle = WIRE;
-    c.stroke(path);
-    c.beginPath();
-    for (let i = 0; i < 4; i++) { const x = -hw * (0.78 - i * 0.14); c.moveTo(x, -hh * 0.62); c.lineTo(x, hh * 0.62); }
-    c.moveTo(hw * 0.5, -hh);
-    c.lineTo(hw * 0.5, hh);
-    c.stroke();
-    c.beginPath();
-    c.ellipse(hw * 0.97, 0, hh * 0.16, hh * 0.5, 0, 0, TAU);
-    c.stroke();
+    for (const q of [L.cable, L.base, L.body, L.tube, L.plate, L.knob]) c.stroke(q);
+    c.stroke(L.vents);
   } else {
-  const gr = c.createLinearGradient(0, -hh, 0, hh);
-  gr.addColorStop(0, css(0.4, 0.02, 255));
-  gr.addColorStop(0.18, css(0.29, 0.018, 260));
-  gr.addColorStop(0.7, css(0.19, 0.015, 264));
-  gr.addColorStop(1, css(0.13, 0.012, 266));
-  c.fillStyle = gr;
-  c.fill(path);
-  // Each fin is a dark groove with a lit edge.
-  c.lineWidth = 1;
-  c.strokeStyle = css(0.1, 0.012, 266, 0.9);
-  c.beginPath();
-  for (let i = 0; i < 4; i++) { const x = -hw * (0.78 - i * 0.14); c.moveTo(x, -hh * 0.62); c.lineTo(x, hh * 0.62); }
-  c.stroke();
-  c.strokeStyle = css(0.5, 0.02, 250, 0.35);
-  c.beginPath();
-  for (let i = 0; i < 4; i++) { const x = -hw * (0.78 - i * 0.14) + 1; c.moveTo(x, -hh * 0.62); c.lineTo(x, hh * 0.62); }
-  c.stroke();
-  const bz = c.createLinearGradient(0, -hh, 0, hh);
-  bz.addColorStop(0, css(0.62, 0.02, 245));
-  bz.addColorStop(0.5, css(0.36, 0.02, 255));
-  bz.addColorStop(1, css(0.22, 0.02, 262));
-  c.fillStyle = bz;
-  const bez = new Path2D();
-  rrect(bez, hw * 0.5, -hh, hw * 0.5, hh * 2, [0, rr, rr, 0]);
-  c.fill(bez);
-  c.strokeStyle = css(0.82, 0.03, 235, 0.3);
-  c.stroke(path);
-  c.fillStyle = css(0.12, 0.01, 265);
-  c.beginPath();
-  c.ellipse(hw * 0.97, 0, hh * 0.16, hh * 0.5, 0, 0, TAU);
-  c.fill();
-  c.fillStyle = css(0.98, 0.02, 95);
-  c.beginPath();
-  c.ellipse(hw * 0.98, 0, hh * 0.09, hh * 0.32, 0, 0, TAU);
-  c.fill();
+    // The cable trails out of the back, under the carrier.
+    c.lineWidth = hh * 0.22;
+    c.lineCap = 'round';
+    c.strokeStyle = css(0.17, 0.01, 260);
+    c.stroke(L.cable);
+    c.fillStyle = css(0.24, 0.012, 255);
+    c.fill(L.base);
+    // Matte black housing: a broad soft sheen, no hard highlight.
+    const hb = c.createLinearGradient(0, -hh, 0, hh);
+    hb.addColorStop(0, css(0.2, 0.008, 260));
+    hb.addColorStop(0.3, css(0.3, 0.01, 258));
+    hb.addColorStop(0.55, css(0.2, 0.008, 262));
+    hb.addColorStop(1, css(0.12, 0.006, 265));
+    c.fillStyle = hb;
+    c.fill(L.body);
+    c.fillStyle = css(0.07, 0.005, 265);
+    c.fill(L.vents);
+    const tb = c.createLinearGradient(0, -hh * 0.7, 0, hh * 0.7);
+    tb.addColorStop(0, css(0.34, 0.01, 255));
+    tb.addColorStop(0.4, css(0.24, 0.01, 258));
+    tb.addColorStop(1, css(0.13, 0.006, 265));
+    c.fillStyle = tb;
+    c.fill(L.tube);
+    c.fillStyle = css(0.3, 0.012, 250);
+    c.fill(L.plate);
+    // The slit is the one bright line on the lamp.
+    c.fillStyle = css(0.98, 0.02, 95);
+    c.fillRect(hw * 0.86, -hh * 0.09, hw * 0.05, hh * 0.18);
+    // A brass focus knob with a knurled rim.
+    const kr = hh * 0.34, kx = -hw * 0.05, ky = hh * 1.02;
+    const kb = c.createRadialGradient(kx - kr * 0.35, ky - kr * 0.35, kr * 0.1, kx, ky, kr);
+    kb.addColorStop(0, css(0.9, 0.1, 88));
+    kb.addColorStop(0.55, css(0.72, 0.12, 78));
+    kb.addColorStop(1, css(0.46, 0.09, 70));
+    c.fillStyle = kb;
+    c.fill(L.knob);
+    c.strokeStyle = css(0.38, 0.07, 70, 0.8);
+    c.lineWidth = Math.max(0.6, kr * 0.08);
+    c.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const t = (i / 16) * TAU;
+      c.moveTo(kx + Math.cos(t) * kr * 0.82, ky + Math.sin(t) * kr * 0.82);
+      c.lineTo(kx + Math.cos(t) * kr, ky + Math.sin(t) * kr);
+    }
+    c.stroke();
+    c.strokeStyle = css(0.6, 0.015, 250, 0.22);
+    c.lineWidth = 1;
+    c.stroke(L.body);
   }
   // The aperture glows where the beam leaves.
   c.globalCompositeOperation = 'lighter';
