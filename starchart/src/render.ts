@@ -1636,7 +1636,7 @@ void main() {
 // Each entry: the uniform, its type, on in this frame's data, on for a star's data.
 // No flare: the hot spot's uniform when it is off.
 const HOT0 = new Float32Array(4);
-const SKY_FEATURES: [string, string, (v: RenderFrame) => boolean, (B: StarSpec) => boolean][] = [
+export const SKY_FEATURES: [string, string, (v: RenderFrame) => boolean, (B: StarSpec) => boolean][] = [
   ['uHole', 'vec4', v => v.hole[0] > 0, B => !!B.hole],
   ['uBeam', 'vec4', v => v.beam[3] > 0, B => B.beam > 0],
   ['uCloud', 'vec4', v => v.band.clouds[0] > 0, B => B.clouds?.[0] > 0],
@@ -1665,7 +1665,7 @@ function skySource(on: Set<string>) {
   return src;
 }
 // The features a star's data turns on.
-const starOn: (B: StarSpec) => Set<string> = B => new Set(SKY_FEATURES.filter(f => f[3](B)).map(f => f[0]));
+export const starOn: (B: StarSpec) => Set<string> = B => new Set(SKY_FEATURES.filter(f => f[3](B)).map(f => f[0]));
 const skyKey: (on: Set<string>) => string = on => SKY_FEATURES.filter(f => on.has(f[0])).map(f => f[0]).join(',');
 
 /* ---------- strands: one camera-facing ribbon per thread ---------- */

@@ -1,0 +1,6 @@
+// @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.1.
+// The star features, by their SKY_FEATURES uniform: K, ../../render.ts.
+// A feature with no maker here is not ported yet: its star draws without it.
+import type { SkyFeatureMaker } from './feature.ts';
+
+export const SKY_MAKERS: Record<string, SkyFeatureMaker> = {};

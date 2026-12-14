@@ -5,9 +5,12 @@
 // Open it with ?tsl; ?gl or ?gpu picks the backend.
 import type { Renderer, RenderFrame } from '../render.ts';
 import { LUTS, LUT_W, lutPixels } from '../render.ts';
-import { MAX_STRANDS, NR, R, STRIDE } from '../sun.ts';
+import { MAX_FLARES, MAX_STRANDS, NR, R, STRIDE } from '../sun.ts';
+import { SKY_FEATURES, starOn } from '../render.ts';
+import type { SkyCtx, SkyFeature } from './sky/feature.ts';
+import { SKY_MAKERS } from './sky/index.ts';
 import { startRenderer, type Backend } from '../../../shared/backend.js';
-import { cells, fbm, vn } from '../../../shared/star/noise.js';
+import { cells, fbm, h13, vn } from '../../../shared/star/noise.js';
 import { makeBloom } from './bloom.ts';
 import { makeStrands } from './strands.ts';
 import { makeVolume } from './volume.ts';
@@ -46,22 +49,42 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const uNR = uniform(NR, 'int');
   const uReg = uniformArray(Array.from({ length: NR }, () => new THREE.Vector4()), 'vec4');
   const uSpot = uniformArray(Array.from({ length: NR }, () => new THREE.Vector4()), 'vec4');
+  // Base light every star has: off weight, dust, gravity darkening, eggs, the dimming, bubbles.
+  const uOff = uniform(1), uDust = uniform(0), uGrav = uniform(new THREE.Vector4());
+  const uEgg = uniformArray(Array.from({ length: 4 }, () => new THREE.Vector4()), 'vec4');
+  const uDim = uniformArray(Array.from({ length: 2 }, () => new THREE.Vector4()), 'vec4');
+  const uFl = uniformArray(Array.from({ length: MAX_FLARES }, () => new THREE.Vector4()), 'vec4');
+  const uFlB = uniformArray(Array.from({ length: MAX_FLARES }, () => new THREE.Vector4()), 'vec4');
+  const uNF = uniform(MAX_FLARES, 'int');
+  const N = { vn, fbm, cells, h13 };
+  const U = { uView, uToSun, uTime, uDisk, uDisk2, uTex, uFar, uFull, uLens, uReg, uSpot, uNR, uOff, uDust, uGrav };
+  // Each feature builds its uniforms once, on first use.
+  const feats = new Map<string, SkyFeature>();
+  const featOf = (id: string) => feats.get(id) ?? (SKY_MAKERS[id] ? feats.set(id, SKY_MAKERS[id](THREE, TSL, N)).get(id) : null);
+  // Hooks run in SKY_FEATURES order, as the GLSL does.
+  const hook = (fs: SkyFeature[], k: string, c: SkyCtx) => { for (const f of fs) f[k]?.(c); };
 
   // The disk pass: the Sun's hot light and its cool light; a filter's light in z.
   // Each optic builds its own shader: D3D chokes on one shader with every branch.
-  const skyFor = (mode: number) => Fn(() => {
+  const skyFor = (mode: number, fs: SkyFeature[]) => Fn(() => {
     const F = mode >= 2;
     // GL's quad UV starts at the bottom left.
     const P = uView.xy.add(vec2(screenUV.x, screenUV.y.oneMinus()).mul(2).sub(1).mul(uView.zw)).toVar();
-    const r = length(P).toVar();
     const hot = float(0).toVar(), cool = float(0).toVar(), shade = float(1).toVar();
     // The optic's light, where a filter is on.
     const opt = float(0).toVar();
     const tb = uTime.mul(0.02).toVar();
+    const c: SkyCtx = { THREE, TSL, U, N, R, mode, P, r: null, hot, cool, shade, opt, tb };
+    hook(fs, 'pre', c);
+    const r = length(P).toVar();
+    c.r = r;
     If(r.lessThan(R), () => {
       const mu = sqrt(max(float(1).sub(r.mul(r).div(R * R)), 0)).toVar();
       const n = vec3(P.div(R), mu).toVar();
+      Object.assign(c, { mu, n });
+      hook(fs, 'normal', c);
       const q = uToSun.mul(n).toVar();
+      c.q = q;
       // Granules boil: bright cells, dark lanes.
       const g0 = q.mul(uTex.x).add(vec3(0, 0, tb.mul(7.5))).toVar();
       const g7 = g0.mul(0.7);
@@ -87,11 +110,29 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       const pole = mode === 6 ? transpose(uToSun).mul(vec3(0, 1, 0)).toVar() : null;
       const tex = float(1).add(uDisk.y.mul(gran.sub(0.6).mul(0.35).add(turb.sub(0.5).mul(1.6)).add(mot.sub(0.5).mul(0.5)).add(net.mul(uTex.z))))
         .sub(fil.mul(0.55).mul(min(uDisk2.y, 1))).toVar();
+      c.tex = tex;
+      hook(fs, 'tex', c);
       // From far away the detail melts into one glow.
       tex.assign(mix(tex, 1, uFar.mul(0.85)));
       const dark = pow(max(mu, 0.02), uTex.w);
       const bright = float(1).add(inverseSqrt(max(mu, 0.04)).sub(1).mul(0.6));
       hot.assign(uDisk.x.mul(max(tex, 0.08)).mul(mix(dark, bright, uDisk.z)));
+      // An egg's sunspots: a dark umbra in a ragged penumbra.
+      for (let k = 0; k < 2; k++) {
+        const e = uEgg.element(k);
+        const a = TSL.acos(clamp(dot(n, e.xyz), -1, 1));
+        const sz = e.w.mul(0.6).add(0.4);
+        const rag = vn(n.sub(e.xyz).mul(900).add(4));
+        const pen = smoothstep(sz.mul(0.042).mul(rag.mul(0.4).add(0.8)), sz.mul(0.03), a);
+        const umb = smoothstep(sz.mul(0.019), sz.mul(0.013), a);
+        hot.mulAssign(select(e.w.greaterThan(0), float(1).sub(min(e.w, 1).mul(pen.mul(0.62).add(umb.mul(0.35)))), float(1)));
+      }
+      // An egg's white-light kernels: they burn through to white.
+      for (let k = 2; k < 4; k++) {
+        const e = uEgg.element(k);
+        const a = TSL.acos(clamp(dot(n, e.xyz), -1, 1));
+        hot.addAssign(max(e.w, 0).mul(uDisk.x).mul(exp(pow(a.div(0.0045), 2).negate()).mul(14).add(exp(a.div(-0.008)).mul(0.8))));
+      }
       // Moss: bright plage under each region.
       Loop({ start: 0, end: uNR, type: 'int', condition: '<' }, ({ i }) => {
         const rg = uReg.element(i);
@@ -120,8 +161,24 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
           }
         });
       });
+      hook(fs, 'disk', c);
+      // A fast spinner is hotter at its poles than at its equator.
+      const gc = dot(q, uGrav.xyz);
+      hot.mulAssign(mix(float(1).sub(uGrav.w), uGrav.w.mul(0.35).add(1), gc.mul(gc)));
       // The chromosphere glows red at the very edge.
       cool.addAssign(uDisk2.y.mul(0.5).mul(float(1).sub(smoothstep(0, 0.2, mu))));
+      // Dust in front of the disk dims it in slow patches.
+      hot.mulAssign(float(1).sub(uDust.mul(0.55).mul(smoothstep(0.4, 0.75, fbm(q.mul(4.2).add(vec3(5, 0, tb.mul(0.05))))))));
+      // The Great Dimming: a cool patch spreads over the south, then dust veils it.
+      If(uDim.element(0).w.add(uDim.element(1).x).greaterThan(0), () => {
+        const d0 = uDim.element(0), d1 = uDim.element(1);
+        const s = dot(n, d0.xyz);
+        const rag = fbm(q.mul(2.8).add(2)).sub(0.5);
+        hot.mulAssign(float(1).sub(d1.x.mul(0.4).mul(smoothstep(-0.1, 0.6, s.add(rag.mul(0.5))))));
+        const veil = smoothstep(-0.25, 0.45, s.add(rag.mul(0.7))).mul(fbm(q.mul(6.3).add(6)).mul(0.5).add(0.75));
+        hot.mulAssign(float(1).sub(d0.w.mul(0.85).mul(veil)).mul(float(1).sub(d0.w.mul(0.15))));
+        cool.addAssign(d0.w.mul(0.08).mul(veil).mul(uDisk2.y));
+      });
       // The filters' disks.
       if (mode === 2) {
         // H-alpha: the chromosphere; filaments dark, plage bright, little limb darkening.
@@ -144,6 +201,7 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       }
     }).Else(() => {
       const h = r.sub(R).toVar();
+      c.h = h;
       // The sky's direction in the star's frame: it turns with the star.
       const u = normalize(uToSun.mul(vec3(P, 0))).toVar();
       const st = fbm(u.mul(1.1).add(vec3(0, 0, h.mul(0.002).sub(tb.mul(0.1)).add(1.3))));
@@ -153,7 +211,18 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       const sh = float(3).add(pow(vn(u.mul(48).add(vec3(0, 0, uTime.mul(0.05).add(0.5)))), 2).mul(9));
       const fray = float(0.2).add(vn(u.mul(90).add(vec3(0, 5, uTime.mul(0.06)))).mul(1.2));
       const spic = vn(u.mul(143).add(vec3(0, 2, uTime.mul(0.08))));
+      Object.assign(c, { u, sp: uToSun.mul(vec3(P, 0)) });
+      hook(fs, 'limb', c);
       cool.addAssign(uDisk2.y.mul(exp(h.div(sh).negate()).mul(spic.mul(0.6).add(0.6)).add(exp(h.div(-4)).mul(0.3).mul(fray))));
+      If(uDust.greaterThan(0), () => {
+        // The envelope: arcs and knots of ejected dust, lit by the star.
+        const spv = uToSun.mul(vec3(P, 0));
+        const warp = fbm(spv.mul(0.006).add(vec3(0, 0, 1)));
+        const arcs = fbm(u.mul(0.8).add(vec3(0, 0, h.mul(0.006).add(7))).add(warp.mul(0.6)));
+        const knots = pow(fbm(spv.mul(0.012).add(vec3(0, 0, tb.mul(0.05).add(3)))), 3);
+        cool.addAssign(uDust.mul(exp(h.div(-260))).mul(smoothstep(0.45, 0.8, arcs).mul(0.15).add(knots.mul(0.3))));
+        hot.addAssign(uDust.mul(0.1).mul(exp(h.div(-500))).mul(warp.add(0.5)));
+      });
       // The filters past the limb.
       const rim = !F ? null : exp(h.div(sh).negate()).mul(spic.mul(0.6).add(0.6)).add(exp(h.div(-4)).mul(0.3).mul(fray));
       if (mode === 2) opt.assign(rim.mul(1.2));
@@ -170,7 +239,44 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
         opt.assign(k.mul(occ).add(limb));
       }
     });
-    return vec3(max(hot.mul(shade), 0), max(cool, 0), max(opt, 0));
+    // The dimming's dust cloud reaches past the southern limb.
+    If(uDim.element(0).w.greaterThan(0).and(r.greaterThanEqual(R)), () => {
+      const d0 = uDim.element(0);
+      const s = dot(P.div(r), normalize(d0.xy.add(1e-5)));
+      const cq = uToSun.mul(vec3(P.div(R), 0));
+      const cloud = smoothstep(0, 0.7, s.add(fbm(cq.mul(3.5).add(3)).sub(0.5).mul(0.6))).mul(exp(r.sub(R).div(-420)));
+      hot.mulAssign(float(1).sub(d0.w.mul(0.7).mul(cloud)));
+      cool.addAssign(d0.w.mul(0.18).mul(cloud).mul(fbm(cq.mul(8.4).add(8))));
+    });
+    // A haze over each region: unresolved loops.
+    Loop({ start: 0, end: uNR, type: 'int', condition: '<' }, ({ i }) => {
+      const rg = uReg.element(i);
+      const cc = rg.xyz.mul(R + 50);
+      const d = P.sub(cc.xy);
+      const vis = select(r.lessThan(R), smoothstep(-60, 60, cc.z), float(1));
+      hot.addAssign(uDisk2.w.mul(rg.w).mul(vis).mul(exp(dot(d, d).div(-2 * 70 * 70))));
+    });
+    hook(fs, 'post', c);
+    // The erupting bubble: a faint shell, dim inside.
+    Loop({ start: 0, end: uNF, type: 'int', condition: '<' }, ({ i }) => {
+      const fb = uFlB.element(i);
+      If(fb.z.greaterThan(0), () => {
+        const cc = uFl.element(i).xyz.mul(fb.x.add(R));
+        const d = length(P.sub(cc.xy)).div(fb.y);
+        const shell = exp(pow(d.sub(1).div(0.06), 2).negate()).mul(pow(fbm(vec3(P.mul(0.012), 1.7)), 2)).mul(2.4);
+        const vis = select(r.lessThan(R).and(cc.z.lessThan(0)), float(0), float(1));
+        // The cavity: plasma swept out behind the front.
+        hot.mulAssign(float(1).sub(min(fb.z, 1).mul(0.6).mul(vis).mul(smoothstep(1, 0.55, d))));
+        hot.addAssign(fb.z.mul(shell).mul(vis));
+      });
+    });
+    // Real light: the corona and everything round the disk lose weight to the disk.
+    If(r.greaterThanEqual(R), () => { hot.mulAssign(uOff); cool.mulAssign(uOff); });
+    hook(fs, 'late', c);
+    hot.mulAssign(shade);
+    hook(fs, 'front', c);
+    hook(fs, 'out', c);
+    return vec3(max(hot, 0), max(cool, 0), max(opt, 0));
   });
 
   // Tone curves on the scene light x; each returns a place on the ramp.
@@ -232,8 +338,20 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     m.colorNode = node;
     return new THREE.QuadMesh(m);
   };
-  const skies = new Map<number, unknown>(), finals = new Map<number, unknown>();
-  const skyQuad = (mode: number) => skies.get(mode) ?? skies.set(mode, quadOf(vec4(skyFor(mode)(), 1))).get(mode);
+  const skies = new Map<string, unknown>(), finals = new Map<number, unknown>();
+  // One shader per optic and set of star features.
+  const skyQuad = (mode: number, fs: SkyFeature[]) => {
+    const key = mode + '|' + fs.map(f => f.id).join(',');
+    return skies.get(key) ?? skies.set(key, quadOf(vec4(skyFor(mode, fs)(), 1))).get(key);
+  };
+  // The features this frame turns on, as the GL renderer picks them.
+  const bandOn = new Map<unknown, Set<string>>();
+  const featsFor = (v) => {
+    let on = bandOn.get(v.band);
+    if (!on) bandOn.set(v.band, (on = starOn(v.band)));
+    for (const f of SKY_FEATURES) if (!on.has(f[0]) && f[2](v)) on.add(f[0]);
+    return SKY_FEATURES.filter(f => on.has(f[0])).map(f => featOf(f[0])).filter(Boolean);
+  };
   const bloom = makeBloom(THREE, TSL, renderer, 5);
   const tBloom = texture(hdr.texture);
 
@@ -335,7 +453,15 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
       uSpot.array[k].fromArray(v.spots, k * 4);
     }
     renderer.setRenderTarget(hdr);
-    skyQuad(opt).render(renderer);
+    uOff.value = v.off;
+    uDust.value = B.dust;
+    uGrav.value.fromArray(B.grav);
+    for (let k = 0; k < 4; k++) uEgg.array[k].fromArray(v.egg, k * 4);
+    for (let k = 0; k < 2; k++) uDim.array[k].fromArray(v.dim, k * 4);
+    for (let k = 0; k < MAX_FLARES; k++) { uFl.array[k].fromArray(v.fl, k * 4); uFlB.array[k].fromArray(v.flB, k * 4); }
+    const fs = featsFor(v);
+    for (const f of fs) f.frame(v);
+    skyQuad(opt, fs).render(renderer);
     strands.draw(renderer, v, W, H, opt);
     // The knee eases light into the glow; the threshold rises with it.
     const knee = v.bloomKnee ?? 0.5;
