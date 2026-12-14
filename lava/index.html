@@ -448,7 +448,8 @@ function makeBlob(o) {
 }
 // A mound sits on the pool and rises along its normal as it grows.
 function placeMound(b, k) {
-  const o = -b.r * 0.55 + b.r * 0.8 * k;
+  // The stretched column lifts its centre, so its base stays on the pool.
+  const o = -b.r * 0.55 + b.r * 0.8 * k + (b.r * b.s - b.r) * 0.6;
   b.x = b.lat * pn[1] + pn[0] * o;
   b.y = poolY - b.lat * pn[0] + pn[1] * o;
 }
@@ -467,6 +468,8 @@ const squash = b => Math.max(0.55, b.s + b.j);
 const half = b => b.r * squash(b);
 const wide = b => b.r / Math.sqrt(squash(b));
 const size = b => (wide(b) + half(b)) / 2;
+// A pool-born blob stays tied to the pool over this gap.
+const pinchLen = b => 0.02 + 0.9 * b.r;
 function remove(b) {
   const i = blobs.indexOf(b);
   if (i >= 0) blobs.splice(i, 1);
@@ -634,7 +637,8 @@ function shedAll(h, facing) {
 }
 // Boblets ride the swirl, then the pool or a blob takes them back.
 function stepBoblets(h, burn) {
-  const kr = 1 - Math.exp(-h * 8);
+  // A heavy, slow response keeps droplets calm, not snowy.
+  const kr = 1 - Math.exp(-h * 3.5);
   let mv = 0;
   for (let i = nb - 1; i >= 0; i--) {
     const j = i * 3, r = BR[i];
@@ -651,8 +655,8 @@ function stepBoblets(h, burn) {
     // Long after the shake, boblets cool and sink home.
     if (BA[i] > 25 && LQ.E < 0.05) BT[i] = Math.min(BT[i], 0.25);
     const rho = Math.hypot(x, z), R = Math.max(inR(y), 0.02);
-    const rise = 0.028 * heat * (1 - 2 * (rho / R) ** 2) + 0.3 * (BT[i] - T0) * (r / 0.008);
-    swirl(x, y, z, 1);
+    const rise = 0.02 * heat * (1 - 2 * (rho / R) ** 2) + 0.2 * (BT[i] - T0) * Math.sqrt(r / 0.008);
+    swirl(x, y, z, 0.4);
     BV[j] += (UF[0] + LQ.S[0] + rise * up[0] + lamp.w * (y - PIV) * 0.35 - BV[j]) * kr;
     BV[j + 1] += (UF[1] + LQ.S[1] + rise * up[1] - lamp.w * x * 0.35 - BV[j + 1]) * kr;
     BV[j + 2] += (UF[2] - BV[j + 2]) * kr;
@@ -776,6 +780,8 @@ function step(h) {
       b.r = nr;
       const k = (b.r - 0.014) / (b.rt - 0.014);
       b.T = Math.min(1, b.T + h * 0.08 * Math.max(burn, 0.2) + h * fh * 0.5);
+      // A dome first, then a column that stretches up.
+      b.s += (0.7 + 0.85 * k * k - b.s) * (1 - Math.exp(-h * 2.5));
       placeMound(b, k);
       b.vx = b.vy = 0;
       if ((k >= 1 && b.T > 0.58) || b.grab || !facing) { b.state = 'free'; b.vx = pn[0] * 0.004; b.vy = pn[1] * 0.004; }
@@ -789,12 +795,12 @@ function step(h) {
         b.state = 'free';
         b.into = null;
       } else {
-        const nr = Math.max(0, b.r - h * 0.035), dm = b.r ** 3 - nr ** 3, k = dm / (A.r ** 3 + dm);
+        const nr = Math.max(0, b.r - h * 0.026), dm = b.r ** 3 - nr ** 3, k = dm / (A.r ** 3 + dm);
         // The receiver takes each share of mass, momentum and heat.
         for (const q of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'T']) A[q] = lerp(A[q], b[q], k);
         A.r = A.rt = Math.cbrt(A.r ** 3 + dm);
         b.r = nr;
-        const pull = 1 - Math.exp(-h * 2.6);
+        const pull = 1 - Math.exp(-h * 1.6);
         b.x += (A.x - b.x) * pull;
         b.y += (A.y - b.y) * pull;
         b.z += (A.z - b.z) * pull;
@@ -811,13 +817,13 @@ function step(h) {
     }
     if (b.state === 'sink') {
       // The pool swallows the blob slowly.
-      const nr = Math.max(0, b.r - h * 0.028);
+      const nr = Math.max(0, b.r - h * 0.02);
       poolV += b.r ** 3 - nr ** 3;
       b.r = nr;
       const go = (-b.r * 0.4 - poolDist(b.x, b.y)) * (1 - Math.exp(-h * 3));
       b.x += pn[0] * go;
       b.y += pn[1] * go;
-      b.s += (0.85 - b.s) * (1 - Math.exp(-h * 2));
+      b.s += (0.6 - b.s) * (1 - Math.exp(-h * 1.5));
       if (b.r < 0.008) { poolV += b.r ** 3; remove(b); }
       act += 0.01;
       continue;
@@ -834,7 +840,10 @@ function step(h) {
     const heatIn = burn * (0.38 * Math.exp(-Math.max(gap, 0) / 0.05) + 0.012) + 1.4 * fh;
     const cool = 0.034 + 0.6 * sstep(Y1 - 0.185, Y1 - 0.015, b.y + half(b) * 0.5);
     b.T = clamp(b.T + (heatIn * (1.1 - b.T) - cool * b.T) * Math.pow(0.04 / b.r, 0.7) * h);
-    const buoy = G * (b.T - T0);
+    // Warm wax surges and lags; cool wax sinks slower than warm wax rises.
+    const dT = b.T - T0, buoy = G * dT * (dT < 0 ? 0.7 : 1 + 0.12 * Math.sin(simT * 0.37 + b.id * 2.1));
+    // Under the cap a riser slows before it stops.
+    const nearTop = sstep(TOP - 0.1, TOP, b.y + half(b));
     // The liquid rises over the bulb and sinks by the glass.
     const plume = 0.028 * heat * (1 + warm) * (1 - 2 * (rho / R) ** 2), sw = 0.012 * heat;
     swirl(b.x, b.y, b.z, 0.6);
@@ -843,7 +852,7 @@ function step(h) {
     const uy = plume * up[1] - lamp.w * b.x * 0.35 + UF[1] + LQ.S[1];
     const uz = sw * Math.cos(simT * 0.17 + b.id * 2.3 + b.y * 7) + UF[2];
     const kd = DRAG * Math.pow(0.04 / b.r, 1.2);
-    let ax = (ux - b.vx) * kd + buoy * up[0] + fx, ay = (uy - b.vy) * kd + buoy * up[1] + fy, az = (uz - b.vz) * kd;
+    let ax = (ux - b.vx) * kd + buoy * up[0] + fx, ay = (uy - b.vy) * kd + buoy * up[1] + fy - Math.max(b.vy, 0) * 3 * nearTop, az = (uz - b.vz) * kd;
     if (b.grab) {
       // The finger pulls through syrup: a soft spring, heavy damping.
       // A lobe stays close to the finger, so a yank can tear it.
@@ -869,8 +878,10 @@ function step(h) {
     // Speed stretches a blob along its path.
     const sp = Math.hypot(b.vx, b.vy) + 1e-6, e = clamp(sp * 3.4 * Math.sqrt(b.r / 0.04), 0, 0.72);
     const c2 = (b.vy * b.vy - b.vx * b.vx) / (sp * sp);
-    let sT = 1 + e * (c2 > 0 ? c2 : 0.45 * c2) + (b.r > 0.056 && heat > 0.3 ? 0.35 : 0);
-    if (b.top) sT = 0.8;
+    // Warm wax stands tall; cool wax sags wide.
+    let sT = 1 + e * (c2 > 0 ? c2 : 0.45 * c2) + (b.r > 0.056 && heat > 0.3 ? 0.35 : 0) + 0.2 * clamp((b.T - T0) * 4, -1, 1);
+    sT = lerp(sT, 0.78, nearTop * 0.5);
+    if (b.top) sT = 0.6;
     b.s += (sT - b.s) * (1 - Math.exp(-h * 1.6));
     const leanT = clamp(((2 * b.vx * b.vy) / (sp * sp)) * e * 1.1, -0.6, 0.6);
     b.lean += (leanT - b.lean) * (1 - Math.exp(-h * 2));
@@ -906,8 +917,13 @@ function step(h) {
       }
       b.vy *= stick;
     }
+    // The pool holds a new blob back, so its neck thins for about two seconds.
+    if (b.fromPool && !b.grab && !b.tug && !b.body) {
+      const vn = b.vx * pn[0] + b.vy * pn[1], cap = lerp(0.008, 0.08, clamp((poolDist(b.x, b.y) - half(b)) / pinchLen(b)));
+      if (vn > cap) { b.vx -= (vn - cap) * pn[0]; b.vy -= (vn - cap) * pn[1]; }
+    }
     // A pool-born blob gloops as its neck pinches off.
-    if (b.fromPool && poolDist(b.x, b.y) - half(b) > KB * 0.6) {
+    if (b.fromPool && poolDist(b.x, b.y) - half(b) > pinchLen(b)) {
       b.fromPool = false;
       gloop(b.r, true);
     }
@@ -1412,7 +1428,8 @@ float sdEll(vec3 p, vec3 r) {
   return k0 * (k0 - 1.0) / k1;
 }
 float poolD(vec3 p) {
-  return dot(p.xy, uPool.xy) - uPool.z - 0.003 * uHeat * sin(p.x * 60.0 + uTime * 0.6) * sin(p.z * 55.0 - uTime * 0.45);
+  // A slow swell heaves under the fine ripple of the molten skin.
+  return dot(p.xy, uPool.xy) - uPool.z - uHeat * (0.003 * sin(p.x * 60.0 + uTime * 0.6) * sin(p.z * 55.0 - uTime * 0.45) + 0.0045 * sin(p.x * 11.0 + uTime * 0.33) * sin(p.z * 9.0 - uTime * 0.27));
 }
 // A neck pinches thinnest in its middle as it stretches.
 float neck(vec3 p, vec4 a, vec4 b) {
@@ -1772,11 +1789,16 @@ vec3 shadeMirror(vec3 p, vec3 rd, vec3 n) {
 vec3 shadeWax(vec3 p, vec3 rd, vec3 n) {
   if (uFill == 1 || uFill == 4) return shadeMirror(p, rd, n);
   vec2 m = waxMat(p);
+  // Warm wax shivers with a faint ripple in its skin.
+  n = normalize(n + (vec3(vnoise(p.xy * 38.0 + uTime * 0.2), vnoise(p.yz * 41.0 - uTime * 0.17), vnoise(p.zx * 36.0 + uTime * 0.15)) - 0.5) * 0.14 * m.x * uHeat);
+  float warmK = smoothstep(0.25, 0.65, m.x);
   // Veins of hot wax fold slowly through the cool.
   vec2 vq = p.xy * 21.0 + p.z * 12.0;
   float fold = vnoise(vq + uTime * 0.035);
   float vein = smoothstep(0.3, 0.75, vnoise(vq * 1.7 + 4.0 * fold - uTime * 0.03));
   vec3 alb = mix(uCool, uHot, clamp(m.x + 0.5 * (vein - 0.45), 0.0, 1.0));
+  // A slight cloud in the body; cool wax is duller.
+  alb *= (0.9 + 0.2 * fold) * (0.8 + 0.2 * warmK);
   vec3 L = vec3(0.0, 0.24, 0.0) - p;
   float dist = length(L);
   L /= dist;
@@ -1809,10 +1831,11 @@ vec3 shadeWax(vec3 p, vec3 rd, vec3 n) {
   // The core glows, the skin stays deep, the edge lets light out.
   vec3 col = alb * tint * I * 2.2 + uHot * tint * min(I * I, 1.0) * 0.5 * c;
   col *= 0.62 + 0.38 * c;
-  col += mix(uHot, vec3(1.0, 0.9, 0.7), 0.35) * tint * uLight * fall * (1.6 * thru * thru + 0.9 * rim * thin);
+  col += mix(uHot, vec3(1.0, 0.9, 0.7), 0.35) * tint * uLight * fall * (0.45 + 0.55 * warmK) * (2.1 * thru * thru + 1.2 * rim * thin);
   col += uCool * tint * uLight * 0.08 * thin;
   // A wet skin catches the key light.
-  col += vec3(1.0, 0.95, 0.9) * 0.22 * pow(clamp(dot(reflect(rd, n), uKey), 0.0, 1.0), 48.0);
+  float kr = clamp(dot(reflect(rd, n), uKey), 0.0, 1.0);
+  col += vec3(1.0, 0.95, 0.9) * (0.22 * pow(kr, 48.0) + 0.05 * pow(kr, 9.0));
   col += env(unturn(reflect(rd, n)), 0.3) * (0.01 + 0.1 * pow(1.0 - c, 4.0)) * tint;
   // Glow wax emits its own soft green, brighter when warm and at the edge.
   if (uFill == 2) col += uHot * tint * mix(0.5, 0.9, uHeat) * (0.55 + 0.3 * rim + 0.25 * thru) * (0.92 + 0.08 * sin(uTime * 0.7));
@@ -2048,7 +2071,10 @@ void main() {
   float l = length(n), a = clamp((1.0 - l) * vR + 0.5, 0.0, 1.0);
   if (a <= 0.0) discard;
   float nz = sqrt(max(1.0 - l * l, 0.0));
-  vec3 col = vCol * (0.45 + 0.45 * nz + 0.35 * dot(n, vL));
+  // Lit like wax: a soft bulb glow at the rim and a small highlight.
+  vec2 hd = n - vL * 0.4;
+  vec3 col = vCol * (0.45 + 0.45 * nz + 0.35 * dot(n, vL) + 0.6 * pow(1.0 - nz, 2.0) * (0.5 + 0.5 * dot(n, vL)));
+  col += vec3(1.0, 0.95, 0.9) * 0.12 * exp(-dot(hd, hd) * 14.0) * vA;
   o = vec4(srgb(ouAces(col * 1.05)), a * vA);
 }`;
 
@@ -2161,19 +2187,34 @@ function render() {
     const b = blobs[i], sw = 1 + 0.12 * b.hot;
     UB[i * 4] = b.x; UB[i * 4 + 1] = b.y; UB[i * 4 + 2] = b.z; UB[i * 4 + 3] = wide(b) * sw;
     UE[i * 4] = half(b) * sw; UE[i * 4 + 1] = b.lean; UE[i * 4 + 2] = b.T; UE[i * 4 + 3] = b.flash;
-    // A lobe hangs on its body, or on the pool, by a neck.
-    if (!b.body || nn >= MAXG) continue;
-    let ax, ay, az, d, ra;
+    if (nn >= MAXG) continue;
+    let ax, ay, az, d, ra, u = 0, bx = b.x, by = b.y, bz = b.z;
     if (b.body === POOL) {
+      // A lobe hangs on its body, or on the pool, by a neck.
       const pd = poolDist(b.x, b.y) + 0.012;
       ax = b.x - pn[0] * pd; ay = b.y - pn[1] * pd; az = b.z; d = pd; ra = b.r;
-    } else {
+      u = b.u = clamp(d / b.tearD);
+    } else if (b.body) {
       const B = b.body;
       ax = B.x; ay = B.y; az = B.z; d = Math.hypot(b.x - ax, b.y - ay, b.z - az); ra = Math.min(B.r, b.r);
-    }
-    b.u = clamp(d / b.tearD);
-    UNA[nn * 4] = ax; UNA[nn * 4 + 1] = ay; UNA[nn * 4 + 2] = az; UNA[nn * 4 + 3] = ra * 0.75 * (1 - b.u) ** 0.6 + 0.004;
-    UNB[nn * 4] = b.x; UNB[nn * 4 + 1] = b.y; UNB[nn * 4 + 2] = b.z; UNB[nn * 4 + 3] = b.u;
+      u = b.u = clamp(d / b.tearD);
+    } else if (b.fromPool && (b.state === 'grow' || b.state === 'free') && !b.grab) {
+      // A new blob stands on a column that thins as it lifts off.
+      const pd = poolDist(b.x, b.y);
+      ax = b.x - pn[0] * (pd + 0.012); ay = b.y - pn[1] * (pd + 0.012); az = b.z; ra = b.r;
+      u = clamp((pd - half(b)) / pinchLen(b));
+    } else if (b.state === 'flow' && b.into) {
+      // A merging blob drains through a neck that fattens first.
+      const A = b.into;
+      ax = A.x; ay = A.y; az = A.z; ra = b.r * 0.9; u = 0.35;
+    } else if (b.sib && b.id < b.sib.id && b.state === 'free' && b.sib.state === 'free') {
+      // A split holds a neck that pinches as the halves part.
+      const S = b.sib, sum = size(b) + size(S), dd = Math.hypot(S.x - b.x, S.y - b.y, S.z - b.z);
+      ax = S.x; ay = S.y; az = S.z; ra = Math.min(b.r, S.r) * 0.85;
+      u = clamp((dd - sum * 0.7) / (sum * 0.3 + KB * 0.5));
+    } else continue;
+    UNA[nn * 4] = ax; UNA[nn * 4 + 1] = ay; UNA[nn * 4 + 2] = az; UNA[nn * 4 + 3] = ra * 0.75 * (1 - u) ** 0.6 + 0.004;
+    UNB[nn * 4] = bx; UNB[nn * 4 + 1] = by; UNB[nn * 4 + 2] = bz; UNB[nn * 4 + 3] = u;
     nn++;
   }
   for (const g of grabs.values()) {
