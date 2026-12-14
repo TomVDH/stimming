@@ -851,9 +851,12 @@ function buildPlace(p: string): PlaceData {
     const SHIPS = [[-430, -1180, 0.15], [530, -1290, -0.1], [-760, -1430, 0.05]];
     for (const [x, z, a] of SHIPS) {
       const c = Math.cos(a), sn = Math.sin(a), at = (u: number, y: number, v = 0) => new THREE.Vector3(x + u * c - v * sn, y, z + u * sn + v * c);
-      for (let u = -80; u <= 64; u += 12) dot(at(u, 11.5), WARM, 0.5, 1.7, 0.02);
-      for (let k = 0; k < 9; k++) dot(at(66 + (k % 3) * 5, 15 + Math.floor(k / 3) * 3.4, 13.5), rnd() < 0.7 ? COOLW : WARM, 0.55, 1.6, 0.03);
-      dot(at(-78, 24), COOLW, 0.9, 2.2, 0.02); dot(at(70, 32), COOLW, 0.9, 2.2, 0.02);
+      // Deck lamps along the hatches, then lit cabins in rows down the house side.
+      for (let u = -74; u <= 44; u += 12) dot(at(u, 13.5, 8), WARM, 0.5, 1.7, 0.02);
+      for (let row = 0; row < 4; row++) for (let u = 51.5; u <= 64.5; u += 2.6) if (rnd() < 0.55) dot(at(u, 12.8 + row * 2.8, 12.3), rnd() < 0.7 ? COOLW : WARM, 0.45, 1.5, 0.03);
+      // The bridge glass faces the bow; the masthead lights sit fore and aft.
+      for (let v = -9; v <= 9; v += 2.25) dot(at(50.8, 25.6, v), COOLW, 0.35, 1.4, 0.03);
+      dot(at(-80, 23.2), COOLW, 0.9, 2.2, 0.02); dot(at(58, 34.6), COOLW, 0.9, 2.2, 0.02);
     }
   }
   if (p === 'city') {
@@ -995,36 +998,49 @@ function buildPlace(p: string): PlaceData {
     }
     for (let t = 0; t <= 1.0001; t += 0.02) { const p = bp(t); dot(new THREE.Vector3(p.x, deckY(t) + 6, p.z), AMBER, 0.5, 1.6, 0.02); }
 
-    /* The freighters: a raked bow, hatches and cranes, the house and funnel aft. */
+    /* The freighters, after a handymax bulk carrier: hatches and cranes forward, a tall house aft. */
     for (const [x, z, a] of [[-430, -1180, 0.15], [530, -1290, -0.1], [-760, -1430, 0.05]]) {
       const ship: THREE.BufferGeometry[] = [];
       const part = (w: number, h: number, d: number, u: number, y: number, v = 0) => ship.push(new THREE.BoxGeometry(w, h, d).translate(u, y, v));
-      // The hull narrows to a point at the bow, and the stem leans forward.
-      const hull = new THREE.BoxGeometry(170, 10, 26, 12, 1, 1);
+      // The hull runs from u -88 at the stem to u 72 at the stern.
+      const hull = new THREE.BoxGeometry(160, 10, 24, 32, 1, 2);
       const hp = hull.attributes.position;
       for (let i = 0; i < hp.count; i++) {
-        const u = hp.getX(i), f = Math.max(0, (-u - 45) / 40);
-        hp.setZ(i, hp.getZ(i) * (1 - 0.92 * f * f));
-        if (hp.getY(i) < 0) hp.setX(i, u + 14 * f);
-        // The stern is cut square, a little narrower at the waterline.
-        if (u > 80 && hp.getY(i) < 0) hp.setZ(i, hp.getZ(i) * 0.8);
+        const u = hp.getX(i) - 8, top = hp.getY(i) > 0;
+        // The bow narrows to a flared stem, and the deck sheers up toward it.
+        const f = Math.min(1, Math.max(0, (-50 - u) / 38));
+        hp.setZ(i, hp.getZ(i) * (1 - 0.94 * Math.pow(f, 1.6) * (top ? 0.92 : 1)));
+        if (top) hp.setY(i, hp.getY(i) + 2.5 * f * f); else hp.setX(i, hp.getX(i) + 12 * f * f);
+        // The stern rounds in plan, and its counter overhangs the waterline.
+        const g = Math.min(1, Math.max(0, (u - 52) / 20));
+        hp.setZ(i, hp.getZ(i) * (1 - (top ? 0.4 : 0.7) * g * g));
+        if (top) hp.setY(i, hp.getY(i) + 0.8 * g); else hp.setX(i, hp.getX(i) - 7 * g * g);
       }
       hull.computeVertexNormals();
       ship.push(hull.translate(-8, 5, 0));
-      // A raised forecastle, then hatch covers along the deck.
-      part(22, 3, 14, -82, 11.5);
-      for (const u of [-58, -34, -10, 14, 38]) part(17, 1.6, 18, u, 10.8);
-      // Deck cranes between the hatches: a post and a jib swung outboard.
-      for (const u of [-46, -22, 2, 26]) {
-        part(1.6, 14, 1.6, u, 17, 9);
-        ship.push(new THREE.BoxGeometry(18, 0.8, 0.8).rotateZ(0.5).translate(u + 7, 22, 9));
+      // A forecastle at the bow, with a foremast.
+      part(16, 2.4, 9, -79, 12.8);
+      part(0.5, 9, 0.5, -80, 18.5);
+      // Five raised hatch coamings, with a crane on the centre line between each pair.
+      for (const u of [-62, -38, -14, 10, 34]) part(15, 2.2, 16, u, 11.1);
+      for (const u of [-50, -26, -2, 22]) {
+        part(1.8, 12, 1.8, u, 16);
+        part(3, 2.2, 3, u, 22.6);
+        ship.push(new THREE.BoxGeometry(16, 0.7, 0.7).translate(8, 0, 0).rotateZ(0.42).translate(u, 22, 0));
       }
-      // The accommodation house steps in as it climbs, with the bridge wings on top.
-      part(18, 6, 24, 70, 13); part(16, 6, 22, 70, 19); part(14, 5, 20, 70, 24.5);
-      part(4, 1, 28, 64, 26.5);
-      // The funnel stands behind the house; a mast carries the aft light.
-      part(6, 9, 7, 79, 25.5);
-      part(0.6, 6, 0.6, 70, 30);
+      // The house: five decks, full beam, with a slight setback toward the top.
+      part(16, 8, 24, 58, 14);
+      part(15, 6, 23, 58.5, 21);
+      // The bridge: a deck with glass forward, and wings that reach past the hull side.
+      part(13, 3, 21, 57.5, 25.5);
+      part(3, 0.7, 30, 51.5, 26.6);
+      part(14, 0.6, 22, 57.5, 27.3);
+      // Lifeboats hang in davits on both sides of the house.
+      for (const v of [-13, 13]) part(7, 2, 2.4, 62, 17, v);
+      // The funnel stands aft of the bridge, with a dark cap; the mast sits on the bridge roof.
+      part(5, 8, 6, 68, 28);
+      part(5.6, 1, 6.6, 68, 32.5);
+      part(0.5, 7, 0.5, 58, 31);
       for (const g of ship) dark.push(g.rotateY(-a).translate(x, 0, z));
     }
   }
