@@ -4,7 +4,6 @@
 import type { Texture } from 'three';
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import { WATER } from './water.js';
-import { stormMaps } from './stormmaps.js';
 
 // Rings grow by GROW per step, so triangles stay about one size on screen.
 const RINGS = 460, SEGS = 512, R0 = 3, GROW = 1.02;
@@ -161,7 +160,6 @@ export function seaFragmentShader(skyFn: string, fluidL: number, field?: FoamFie
   return /* glsl */`
 precision highp float;
 uniform float uFocal, uHs, uFoam, uBreak, uFogFar;
-${opts.fine ? 'uniform sampler2D uFoamTex;\nuniform float uFoamTexOn;' : ''}
 uniform sampler2D uFluid;
 ${fg.decl}
 uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
@@ -267,15 +265,6 @@ ${opts.fine
   float laceV = mix(0.5, net * smoothstep(0.3, 0.7, fbm(wq * 0.05 + 5.0)), near);
   float detail = mix(0.5, fbm(vP * 0.55 + vec2(uTime * 0.1, 0.0)), far2);
   float spume = fbm(vec2(wq.y, wq.x) * 0.043 + 3.0);
-  // Storm Passage's foam mask, once it loads: the breakup moves with the chop and streaks down the wind.
-  if (uFoamTexOn > 0.5) {
-    vec2 foamUV = vP + nF.xz * 0.6 + nB.xz * 0.9 + vec2(0.34, -0.79) * uTime;
-    vec2 streak = vec2(0.87 * foamUV.x + 0.49 * foamUV.y, -0.49 * foamUV.x + 0.87 * foamUV.y);
-    laceV = texture2D(uFoamTex, streak * vec2(0.046, 0.082)).r;
-    detail = texture2D(uFoamTex, vP.yx * 0.182 + nF.xz * 0.2 + vec2(-0.2, 0.08) * uTime).r;
-    spume = texture2D(uFoamTex, foamUV.yx * 0.043 - nB.xz * 0.3).r;
-    netK = 0.25 + 0.75 * mix(smoothstep(0.15, 0.6, laceV + 0.3 * detail), 1.0, smoothstep(0.75, 1.05, amount));
-  }
   foam *= mix(1.0, netK, near);
   float network = clamp(laceV * 1.02 + detail * 0.28 + spume * 0.19, 0.0, 1.0);
   float crowd = 1.0 - J + 0.1 * detail;
@@ -397,7 +386,6 @@ export function makeSeaUniforms(skyU: Record<string, unknown>, sizes: [number, n
 export function createSeaSurface(skyU: Record<string, unknown>, skyFn: string, sizes: [number, number, number], fluidL: number, field?: FoamFieldSizes, opts: SeaSurfaceOptions = {}) {
   const uniforms: Record<string, any> = makeSeaUniforms(skyU, sizes);
   if (field) field.sizes.forEach((_, i) => { uniforms[`uFoamF${i}`] = tex(); uniforms[`uFoamC${i}`] = { value: new Vector2() }; });
-  if (opts.fine) { const m = stormMaps().foam; uniforms.uFoamTex = { value: m.tex }; uniforms.uFoamTexOn = m.on; }
   const mesh = new Mesh(ringMesh(), new ShaderMaterial({
     vertexShader: SEA_VS,
     fragmentShader: seaFragmentShader(skyFn, fluidL, field, opts),
