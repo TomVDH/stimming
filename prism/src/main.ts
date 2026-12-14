@@ -106,11 +106,11 @@ const LIGHTS = [
 // Each view shows the same table another way.
 const LOOKS = [
   { value: 'lit', label: 'Lit', about: 'Glass and light as they look.',
-    preview: '<svg viewBox="0 0 16 16"><path d="M8 2.2l6.2 11H1.8z"/></svg>' },
+    preview: `${SV}<path d="M0.8 9.2l5.4-1.4" stroke-width="1.6"/><path d="M7.6 3.2l3.8 7.6H3.8z" fill="currentColor" fill-opacity="0.2"/>${RAY.map((c, i) => `<path d="M9.6 7.4l5.6 ${(i * 1.2 - 0.6).toFixed(1)}" stroke="${c}" stroke-width="1.2"/>`).join('')}</svg>` },
   { value: 'false', label: 'False colour', about: 'Wavelength on an even ramp, so each step reads alike.',
     preview: `${SV}<path d="M2 12.5L8 3.5l6 9z"/>${['oklch(0.4 0.16 290)', 'oklch(0.58 0.14 230)', 'oklch(0.72 0.15 165)', 'oklch(0.85 0.16 110)', 'oklch(0.94 0.12 95)'].map((c, i) => `<path d="M${3 + i * 2.5} 14.5h2" stroke="${c}" stroke-width="2"/>`).join('')}</svg>` },
   { value: 'rays', label: 'Wireframe', about: 'Pieces as outlines on a dot grid.',
-    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M8 2.2l6.2 11H1.8z"/><path d="M1 8h4.6l5 2.4M5.6 8l5 3.6"/></svg>' },
+    preview: `${SV}<path d="M8 2.2l6.2 11H1.8z"/><path d="M1 8h4.6l5 2.4M5.6 8l5 3.6" stroke-width="0.8"/>${[3, 8, 13].map(x => `<circle cx="${x}" cy="15" r="0.5" fill="currentColor" stroke="none"/>`).join('')}</svg>` },
 ];
 // The view keeps its own key; the old wire toggle seeds it once.
 const LOOK_KEY = 'stimming.prism.view';
@@ -122,7 +122,9 @@ const readLook = () => {
   } catch { return 'lit'; }
 };
 let look = readLook();
-const lookLabel = () => `View: ${LOOKS.find(v => v.value === look)!.label}`;
+// The bar icon: Star Chart's filter in its mount.
+const FILTER = '<svg class="sl-turn" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M8.6 10.2a4 4 0 0 1 2.6-2.4"/></svg>';
+const lookLabel = () => `${FILTER}<span>${LOOKS.find(v => v.value === look)!.label}</span>`;
 interface LookTray { toggle(): void; sync(): void; }
 const lookTray = () => { try { return ui.action('view')?.tray as LookTray | null ?? null; } catch { return null; } };
 function setLook(v: string) {
