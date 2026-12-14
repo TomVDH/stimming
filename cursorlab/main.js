@@ -713,11 +713,12 @@ const tog = document.getElementById('tog');
 // Every option has a code: its layer, then its place, from 01.
 const code = (p, i) => `${p}-${String(i).padStart(2, '0')}`;
 const CODE = { look: 'ST', shape: 'SH', load: 'LD', click: 'CL', gnd: 'GR', morph: 'MO' };
-const word = (attr, k, i, label, p = CODE[attr]) => `<button class="w slab" data-${attr}="${k}"><b>${code(p, i)}</b>${label}</button>`;
+// A row shows its number and its name; the full code is its title.
+const word = (attr, k, i, label, p = CODE[attr]) => `<button class="w" data-${attr}="${k}" title="${code(p, i)}"><b>${String(i).padStart(2, '0')}</b>${label}</button>`;
 document.getElementById('legacy').innerHTML = LEGACY.map((id, i) => word('look', id, i + 1, LOOKS[id].name, 'LG')).join('');
 short.innerHTML = SHORT.map((id, i) => word('look', id, i + 1, LOOKS[id].name)).join('') + word('look', 'system', 0, 'System');
 // A tile shows its glyph; the name is its label.
-const tile = (attr, k, i, name, body) => `<button class="t" data-${attr}="${k}" title="${code(CODE[attr], i)} ${name}" aria-label="${code(CODE[attr], i)} ${name}">${body}<span class="no">${code(CODE[attr], i)}</span></button>`;
+const tile = (attr, k, i, name, body) => `<button class="t" data-${attr}="${k}" title="${code(CODE[attr], i)} ${name}" aria-label="${code(CODE[attr], i)} ${name}">${body}<span class="no">${String(i).padStart(2, '0')}</span></button>`;
 tog.innerHTML = Object.entries(ROOTS).map(([k, r], i) => tile('shape', k, i + 1, r.name,
   `<svg viewBox="0 0 24 24" width="36" height="36">${r.polys.map(p => poly(p, solid())).join('')}</svg>`)).join('');
 const lod = document.getElementById('lod');
@@ -761,9 +762,9 @@ const ITEMS = {};
 for (const id of Object.keys(LISTS)) {
   const grp = document.getElementById(id);
   // The keep button sits on the section's label line, at the right.
-  grp.closest('section').querySelector('.lbl').insertAdjacentHTML('afterend', `<div class="lst"><button class="more slab" data-keep="${id}"></button></div>`);
+  grp.closest('section').querySelector('.lbl').insertAdjacentHTML('afterend', `<div class="lst"><button class="more" data-keep="${id}"></button></div>`);
   // The dropdown takes the list's own layout.
-  grp.insertAdjacentHTML('afterend', `<details class="park" data-park="${id}"${open.has(id) ? ' open' : ''}><summary class="more slab">Expand</summary><div class="${grp.className} park-${id}"></div></details>`);
+  grp.insertAdjacentHTML('afterend', `<details class="park" data-park="${id}"${open.has(id) ? ' open' : ''}><summary class="more">Expand</summary><div class="${grp.className} park-${id}"></div></details>`);
   grp.nextElementSibling.addEventListener('toggle', e => {
     if (e.target.open) open.add(id); else open.delete(id);
     localStorage.setItem('cursorlab.open', JSON.stringify([...open]));
@@ -847,7 +848,7 @@ function setFps(f) {
   for (const b of document.querySelectorAll('.rail [data-fps]')) b.setAttribute('aria-pressed', String(+b.dataset.fps === fps));
   if (typeof click === 'string') marks();
 }
-document.getElementById('fps').innerHTML = FPS.map(f => `<button class="w slab" data-fps="${f}">${f}</button>`).join('');
+document.getElementById('fps').innerHTML = FPS.map(f => `<button class="w" data-fps="${f}">${f}</button>`).join('');
 document.getElementById('morph').innerHTML = Object.entries(MORPHS).map(([k, [n]], i) => word('morph', k, i + 1, n)).join('');
 function setMorph(s) { morph = s; localStorage.setItem('cursorlab.morph', s); marks(); }
 function setShape(s) { shape = s; localStorage.setItem('cursorlab.shape', s); key = ''; marks(); paint(); }

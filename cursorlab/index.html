@@ -26,22 +26,25 @@ html.cl-on, html.cl-on * { cursor: none !important; }
 .rail section > :not(.lbl, .lst) { grid-column: 1 / -1; }
 /* The test settings sit below a rule, apart from the candidates. */
 .rail .set { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
-.rail .lbl b { color: var(--fg); margin-left: 6px; }
+/* Rail text is plain sans; codes stay small and quiet. */
+.rail .lbl { font: 700 13px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
+.rail .lbl i { margin-left: 6px; font: 700 10px/1 var(--slab); font-style: normal; color: var(--muted); }
 .grp { display: flex; flex-wrap: wrap; gap: 2px; }
 #short, #legacy, .park-short, .park-legacy { display: grid; grid-template-columns: 1fr 1fr; }
-.w { appearance: none; position: relative; height: 32px; padding: 0 10px; border: 0; background: none; color: var(--muted); text-align: left; }
-.w b { display: inline-block; width: 46px; color: oklch(0.45 0.02 275); font-weight: 800; }
+.w { appearance: none; position: relative; height: 28px; padding: 0 8px; border: 0; background: none; color: var(--fg); font: 400 13px/1 var(--sans); text-align: left; white-space: nowrap; }
+.w b { display: inline-block; width: 24px; color: var(--muted); font: 700 10px/1 var(--slab); }
 .w:hover { background: #fff; color: var(--bg); }
 .w:hover b, .w[aria-pressed="true"] b { color: var(--bg); }
 .w[aria-pressed="true"] { color: var(--bg); background: oklch(0.84 0.17 340); }
 #fps .w { flex: 1; text-align: center; padding: 0; }
 #gnd, #clk, .park-clk { display: grid; grid-template-columns: 1fr 1fr; }
+#morph { display: grid; grid-template-columns: repeat(3, 1fr); }
 .acc { display: flex; align-items: center; gap: 8px; }
 .acc i { width: 18px; height: 18px; flex: none; background: var(--acc, oklch(0.84 0.17 340)); box-shadow: 0 0 0 1px var(--line); }
-#toy { flex: 1; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 0; background: var(--stage); color: var(--fg); font: 800 12px/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
+#toy { flex: 1; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 0; background: var(--stage); color: var(--fg); font: 400 13px/1 var(--sans); }
 #toy:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .rail [hidden] { display: none !important; }
-.more { appearance: none; margin: 0; padding: 0; border: 0; background: none; color: var(--muted, oklch(0.7 0.02 275)); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+.more { appearance: none; margin: 0; padding: 0; border: 0; background: none; color: var(--muted, oklch(0.7 0.02 275)); font: 400 12px/1.2 var(--sans); cursor: pointer; }
 .more:hover { color: var(--fg); }
 .lst { display: flex; gap: 14px; }
 /* Parked options wait in a dropdown under their list. */
@@ -53,7 +56,7 @@ html.cl-on, html.cl-on * { cursor: none !important; }
 /* A kept option carries a pink mark at its left edge. */
 .rail .kept { box-shadow: inset 3px 0 0 oklch(0.84 0.17 340); }
 #note { margin: 2px 0 0; font: 400 13px/1.4 var(--sans); color: var(--fg); }
-#pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; padding: 8px 10px; background: var(--stage); color: oklch(0.84 0.17 340); font-size: 12px; }
+#pick { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--muted); font: 700 10px/1.4 var(--slab); }
 .t .no { font: 700 9px/1 var(--slab); letter-spacing: var(--track-label); color: var(--muted); }
 .t[aria-pressed="true"] .no { color: var(--fg); }
 .t { appearance: none; width: 50px; height: 62px; display: grid; grid-template-rows: 1fr auto; place-items: center; padding: 4px 0 5px; border: 1px solid var(--line); background: var(--stage); }
@@ -63,7 +66,7 @@ html.cl-on, html.cl-on * { cursor: none !important; }
 /* A loading tile runs only while it is picked or hovered. */
 .t .fx { animation-play-state: paused; }
 .t:hover .fx, .t[aria-pressed="true"] .fx { animation-play-state: running; }
-.keys { margin: auto 0 0; font: 400 13px/1.5 var(--sans); color: var(--muted); }
+.keys { margin: auto 0 0; font: 400 12px/1.5 var(--sans); color: var(--muted); }
 
 /* ---------- the stage: the still strip, then the field ---------- */
 main { display: grid; align-content: start; justify-content: center; gap: 14px; padding: 24px 20px; min-height: 0; }
@@ -384,17 +387,17 @@ canvas.paint { position: absolute; inset: 0; width: 100%; height: 100%; touch-ac
 <body>
 <aside class="rail" aria-label="Cursor controls">
   <h1>Cursor lab</h1>
-  <output id="pick" class="slab" aria-live="polite"></output>
-  <section><span class="lbl">LG Legacy · click a pick again to leave it</span><div class="grp" id="legacy"></div></section>
-  <section><span class="lbl">ST Style · keys 1-9, arrows</span><div class="grp" id="short"></div><p id="note"></p></section>
-  <section><span class="lbl">SH Shape · key C</span><div class="grp" id="tog"></div></section>
-  <section><span class="lbl">LD Loading · key L</span><div class="grp" id="lod"></div></section>
-  <section><span class="lbl">CL Click · key K</span><div class="grp slab" id="clk"></div></section>
-  <section><span class="lbl">MO Morph · key M</span><div class="grp" id="morph"></div></section>
-  <section class="set"><span class="lbl">FPS Frames a second · key F</span><div class="grp slab" id="fps"></div></section>
-  <section><span class="lbl">GR Ground · key G</span><div class="grp slab" id="gnd"></div></section>
-  <section><label class="lbl" for="toy">Accent · from a toy (Offset)</label><div class="acc"><i></i><select id="toy"><option value="">Signal pink</option></select></div></section>
-  <p class="keys">Shift with a key steps back. 0 is the system cursor. B replays the bar entry. After 3 s at rest the cursor leaves.</p>
+  <output id="pick" aria-live="polite"></output>
+  <section><span class="lbl" title="Click a pick again to leave it">Legacy <i>LG</i></span><div class="grp" id="legacy"></div></section>
+  <section><span class="lbl">Style <i>ST</i></span><div class="grp" id="short"></div><p id="note"></p></section>
+  <section><span class="lbl">Shape <i>SH</i></span><div class="grp" id="tog"></div></section>
+  <section><span class="lbl">Loading <i>LD</i></span><div class="grp" id="lod"></div></section>
+  <section><span class="lbl">Click <i>CL</i></span><div class="grp" id="clk"></div></section>
+  <section><span class="lbl">Morph <i>MO</i></span><div class="grp" id="morph"></div></section>
+  <section class="set"><span class="lbl">Frames a second</span><div class="grp" id="fps"></div></section>
+  <section><span class="lbl">Ground <i>GR</i></span><div class="grp" id="gnd"></div></section>
+  <section><label class="lbl" for="toy">Accent, from a toy</label><div class="acc"><i></i><select id="toy"><option value="">Signal pink</option></select></div></section>
+  <p class="keys">Keys: 1 to 9 and arrows for style, C shape, L loading, K click, M morph, F frames, G ground, B bar entry, 0 system cursor. Shift steps back.</p>
 </aside>
 <main>
   <div id="strip"></div>
