@@ -101,6 +101,8 @@ menuEntries.push('shared/volnoise.ts', 'shared/oilfire.ts', 'shared/ocean.ts', '
 menuEntries.push('shared/catalog/format.ts', 'shared/catalog/marks.ts', 'shared/catalog/veil.ts', 'shared/catalog/card.ts', 'shared/catalog/article.ts', 'shared/catalog/rail.ts', 'shared/catalog/clock.ts');
 // The TSL star kit: light, noise, tone, ramp and rim.
 menuEntries.push('shared/star/light.ts', 'shared/star/noise.ts', 'shared/star/tone.ts', 'shared/star/planck.ts', 'shared/star/rim.ts');
+// Screen light: SSGI, GTAO and SSR on three 0.186.1 nodes.
+menuEntries.push('shared/screenlight-tsl.ts');
 const builds = [
   { entryPoints: menuEntries.map(p => join(root, p)), outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,

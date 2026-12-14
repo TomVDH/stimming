@@ -226,6 +226,38 @@ export const DEV_ROWS = {
     ['flat', 'Flat', 0, 1, 0.01, 0, 'Reads the colour, not the light: white cloud is bright.'],
     ['invert', 'Invert', 0, 1, 0.01, 0, 'Dark shows bright, as heat through thin cloud.'],
   ] },
+  // shared/screenlight-tsl.ts: the call is the GI model, SSGI or GTAO.
+  gi: { group: 'Screen GI', rows: [
+    ['slices', 'Slices', 1, 4, 1, 2, 'Directions each pixel searches. More is smoother and slower.', 'ssgi'],
+    ['steps', 'Steps', 1, 32, 1, 8, 'Samples along each direction.', 'ssgi'],
+    ['radius', 'Radius', 1, 25, 0.1, 12, 'How far bounce light and shade reach, in metres.', 'ssgi'],
+    ['spread', 'Spread', 1, 3, 0.01, 2, 'Keeps the samples near the pixel. Higher holds near detail.', 'ssgi'],
+    ['thick', 'Thickness', 0.01, 10, 0.01, 1, 'How deep a surface counts as solid, in metres.', 'ssgi'],
+    ['back', 'Back light', 0, 1, 0.01, 0, 'Light that the backs of surfaces give.', 'ssgi'],
+    ['aoAmt', 'Shade', 0, 4, 0.01, 1.5, 'The strength of the contact shade.', 'ssgi'],
+    ['giAmt', 'Bounce', 0, 100, 0.1, 10, 'The strength of the bounced light.', 'ssgi'],
+    ['gRadius', 'Radius', 0.05, 4, 0.01, 2, 'How far the shade reaches, in metres.', 'gtao'],
+    ['gThick', 'Thickness', 0.01, 8, 0.01, 4, 'How deep a surface counts as solid, in metres.', 'gtao'],
+    ['gScale', 'Strength', 0, 3, 0.01, 1.5, 'The strength of the shade.', 'gtao'],
+    ['gFalloff', 'Falloff', 0, 1, 0.01, 0.5, 'How fast the shade fades with distance.', 'gtao'],
+    ['gSamples', 'Samples', 4, 32, 1, 16, 'Samples for each pixel. More is smoother and slower.', 'gtao'],
+    ['gRes', 'Resolution', 0.25, 1, 0.05, 0.5, 'The shade buffer’s size, as a share of the frame.', 'gtao'],
+    ['taa', 'Smoothing', 0, 1, 1, 1, 'Blends frames to remove the noise. 0 shows the raw noise.'],
+  ] },
+  // shared/screenlight-tsl.ts: the call is the SSR model, Mirror or Stochastic.
+  ssr: { group: 'Screen reflections', rows: [
+    ['quality', 'Quality', 0, 1, 0.01, 0.5, 'Steps each ray takes. 1 is the most.'],
+    ['reach', 'Reach', 0, 200, 0.5, 60, 'How far a ray travels, in metres.'],
+    ['rThick', 'Thickness', 0, 2, 0.001, 0.5, 'How deep a surface counts as a hit, in metres.'],
+    ['amount', 'Strength', 0, 2, 0.01, 1, 'The strength of the reflection.'],
+    ['edge', 'Edge fade', 0, 0.5, 0.01, 0.2, 'Fades reflections near the frame edge, as a share of the frame.'],
+    ['clamp', 'Clamp', 1, 50, 0.1, 10, 'The brightest pixel a reflection can show.'],
+    ['res', 'Resolution', 0.25, 1, 0.05, 1, 'The reflection buffer’s size, as a share of the frame.'],
+    ['refine', 'Refine', 0, 1, 1, 0, 'A search that pins each hit. Sharper and slower.'],
+    ['blur', 'Blur', 1, 3, 1, 2, 'Blur quality for rough surfaces.', 'mirror'],
+    ['nonMetal', 'Non-metals', 0, 1, 1, 1, 'Stone, paint and wet road reflect too, not only metal.', 'mirror'],
+    ['bias', 'Mirror bias', 0, 1, 0.01, 0.5, 'Pulls rays toward the mirror direction. Less noise.', 'stochastic'],
+  ] },
 };
 
 /**

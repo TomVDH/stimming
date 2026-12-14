@@ -255,6 +255,22 @@ export const BENCH = {
     hide: (k, v) => (k.startsWith('band.') ? v.filter === 'off' : v.call === 'off'),
     groups: [['Camera', 'mix'], ['Tone', 'gamma'], ['Film and scan', 'grain'], ['Faults', 'lost'], ['Filter', 'band.rR']],
     knobs: [...['probe', 'probeTone', 'probeFilm', 'probeFaults'].flatMap(m => bare(m)), ...bare('probeBand').map(([k, ...r]) => ['band.' + k, ...r])] },
+  // Screen light on the quay stage, on three 0.186.1: fxlab/lightbench.js draws both cards.
+  // The call is the model; hour and show are the lab's scene knobs.
+  gi: { name: 'Screen GI', file: 'screenlight-tsl.js', gpu: true, film: true, callLabel: 'Model',
+    calls: [['ssgi', 'SSGI'], ['gtao', 'GTAO'], ['off', 'Off']],
+    callTips: { ssgi: 'Bounce light and contact shade from the frame, in one pass.', gtao: 'Contact shade only, on indirect light. Sun and lamps still reach.', off: 'The lit frame with no screen light.' },
+    compare: [['clean', 'Without', {}, 'Screen GI']],
+    groups: [['Scene', 'hour'], ['Module', 'slices'], ['Module', 'gRadius'], ['Smoothing', 'taa']],
+    knobs: [['hour', 'Hour', 0, 24, 0.05, 14.5], ['show', 'Show', 0, 2, 1, 0], ...bare('gi')],
+    tips: { hour: 'The stage’s time of day. Midday sun shows the bounce best.', show: '0 is the lit frame, 1 the shade alone, 2 the bounce alone.' } },
+  ssr: { name: 'Screen reflections', file: 'screenlight-tsl.js', gpu: true, film: true, callLabel: 'Model',
+    calls: [['mirror', 'Mirror'], ['stochastic', 'Stochastic'], ['off', 'Off']],
+    callTips: { mirror: 'One ray a pixel, blurred by roughness. Clean and fast.', stochastic: 'GGX rays that spread with roughness. Truer on glossy surfaces; smoothing removes the noise.', off: 'The lit frame with no screen reflections.' },
+    compare: [['clean', 'Without', {}, 'Screen reflections']],
+    groups: [['Scene', 'hour'], ['Module', 'quality']],
+    knobs: [['hour', 'Hour', 0, 24, 0.05, 19.5], ['show', 'Show', 0, 1, 1, 0], ...bare('ssr')],
+    tips: { hour: 'The stage’s time of day. After dusk the lamps light the wet road.', show: '0 is the lit frame, 1 the reflection alone.' } },
   // Fire's fluid on a WebGPU canvas: fxlab/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.
   fire: { name: 'Fire', file: 'fire.js', gpu: true, knobs: [
