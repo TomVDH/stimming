@@ -113,6 +113,8 @@ const LOOKS = [
     preview: `${SV}${[[1.5, 'oklch(0.45 0.1 250)'], [6, 'oklch(0.62 0.13 200)'], [10.5, 'oklch(0.8 0.15 140)']].map(([x, c], i) => `<path d="M${(x as number) + 2} ${4 + i}l2.2 ${10 - i}h-4.4z" fill="${c}" fill-opacity="0.6" stroke="${c}"/>`).join('')}</svg>` },
   { value: 'pol', label: 'Polarisation', about: 'Light that bounces off glass turns cyan, and light that passes through turns faintly pink. At one exact angle the bounced light is entirely cyan.',
     preview: `${SV}<path d="M1 4l6 4" stroke="white"/><path d="M7 8l8-5" stroke="oklch(0.82 0.14 200)" stroke-width="1.4"/><path d="M7 8l8 4" stroke="oklch(0.7 0.2 340)" stroke-width="1.4"/><path d="M1 12h14" stroke-width="0.8"/></svg>` },
+  { value: 'heat', label: 'Intensity', about: 'Each beam is coloured by how much light it carries, from dark red for faint beams to white for the brightest.',
+    preview: `${SV}${['oklch(0.3 0.12 20)', 'oklch(0.5 0.2 30)', 'oklch(0.72 0.18 55)', 'oklch(0.9 0.14 95)', 'oklch(0.98 0.03 100)'].map((c, i) => `<path d="M${1.5 + i * 2.8} ${13 - i * 2.2}v${1 + i * 2.2}" stroke="${c}" stroke-width="2.2"/>`).join('')}</svg>` },
   { value: 'rays', label: 'Wireframe', about: 'Every piece is drawn as a simple outline.',
     preview: `${SV}<path d="M8 2.2l6.2 11H1.8z"/><path d="M1 8h4.6l5 2.4M5.6 8l5 3.6" stroke-width="0.8"/>${[3, 8, 13].map(x => `<circle cx="${x}" cy="15" r="0.5" fill="currentColor" stroke="none"/>`).join('')}</svg>` },
 ];
@@ -1009,13 +1011,19 @@ let nInst = 0, nShv = 0;
 // Polarisation colour: cyan for s, magenta for p, white between.
 const POL_S = oklchRgb(0.82, 0.14, 200).map(x => Math.max(0, x) ** 2.2), POL_P = oklchRgb(0.7, 0.2, 340).map(x => Math.max(0, x) ** 2.2);
 const polCol = (q: number) => { const t = clamp(Math.abs(q - 0.5) * 2.4), e = q > 0.5 ? POL_S : POL_P; return e.map(v => lerp(0.9, v, t)); };
+// Intensity on a log scale: 1% of the lamp is dark red, the full lamp is white.
+const HEAT = [[0.22, 0.08, 15], [0.42, 0.18, 25], [0.6, 0.21, 40], [0.78, 0.17, 65], [0.92, 0.13, 95], [0.99, 0.02, 100]].map(([l, c, h]) => oklchRgb(l, c, h).map(x => Math.max(0, x) ** 2.2));
+const heatCol = (I: number) => {
+  const t = clamp(1 + Math.log10(Math.max(I, 1e-3)) / 2) * (HEAT.length - 1), i = Math.min(HEAT.length - 2, Math.floor(t)), f = t - i;
+  return HEAT[i].map((v, j) => lerp(v, HEAT[i + 1][j], f));
+};
 function pack() {
   nInst = 0;
-  const fc = look === 'false', pv = look === 'pol', dim = look === 'index' ? 0.35 : 1;
+  const fc = look === 'false', pv = look === 'pol', hv = look === 'heat', dim = look === 'index' ? 0.35 : 1;
   for (let i = 0; i < nSeg; i++) {
     const o = i * SG, a = SEG[o + 5] ** 0.8 * dim;
     if (a < 0.04 * dim) continue;
-    const k = SEG[o + 4], ci = k < 0 ? WCI : k, col = pv ? polCol(SEG[o + 10]) : (fc ? FCL : COLL)[ci], core = pv ? col.map(v => lerp(v, 1, 0.35)) : (fc ? FCC : CORL)[ci], q = nInst++ * 12;
+    const k = SEG[o + 4], ci = k < 0 ? WCI : k, col = hv ? heatCol(SEG[o + 5]) : pv ? polCol(SEG[o + 10]) : (fc ? FCL : COLL)[ci], core = pv || hv ? col.map(v => lerp(v, 1, 0.35)) : (fc ? FCC : CORL)[ci], q = nInst++ * 12;
     INST[q] = SEG[o]; INST[q + 1] = SEG[o + 1]; INST[q + 2] = SEG[o + 2]; INST[q + 3] = SEG[o + 3];
     INST[q + 4] = col[0]; INST[q + 5] = col[1]; INST[q + 6] = col[2]; INST[q + 7] = a;
     INST[q + 8] = core[0]; INST[q + 9] = core[1]; INST[q + 10] = core[2];
@@ -1040,7 +1048,7 @@ function pack() {
     const w = (Math.hypot(SEG[a] - SEG[b], SEG[a + 1] - SEG[b + 1]) + Math.hypot(SEG[a + 2] - SEG[b + 2], SEG[a + 3] - SEG[b + 3])) / 2;
     const I = (SEG[a + 5] + SEG[b + 5]) / 2, v = (1 - Math.exp((-6 * ws * I) / Math.max(1, w))) * Math.min(1, I / 0.3) ** 0.6;
     if (v < 0.04 || nShv >= MAXS * 6) continue;
-    const c = (pv ? polCol((SEG[a + 10] + SEG[b + 10]) / 2).map(x => x * 0.5) : (fc ? FSH : SHC)[k]).map(x => x * dim);
+    const c = (hv ? heatCol(I).map(x => x * 0.5) : pv ? polCol((SEG[a + 10] + SEG[b + 10]) / 2).map(x => x * 0.5) : (fc ? FSH : SHC)[k]).map(x => x * dim);
     for (const j of [a, a + 2, b + 2, a, b + 2, b]) {
       const q = nShv++ * 5;
       SHV[q] = SEG[j]; SHV[q + 1] = SEG[j + 1];
