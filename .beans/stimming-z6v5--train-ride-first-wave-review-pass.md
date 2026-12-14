@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:31Z
-updated_at: 2026-12-14T02:27:05Z
+updated_at: 2026-12-14T02:54:16Z
 parent: stimming-e74b
 ---
 
@@ -34,7 +34,11 @@ New content
 - [x] Frietkot silhouettes on open platforms: station/people.ts; a town busy, a village less, a halt least, fewer at night
 - [x] Express: rushes through all stations, keeps going; exists as Tom describes (ride.ts nextStop), shared with Border Run
 - [x] Contact sheet of all recurring geometry: a model bench at ?sheet after City lab, 29 kinds (Fable-built; Tom, 2026-12-13: "Commit it")
-- [ ] Fidelity upgrades picked from the bench
+- [ ] Fidelity upgrades picked from the bench (Tom: trees, cars, ferry, train)
+  - [x] Trees: lumpy crowns, cards all round, limbs, spruce needle tiers; leaf card streaks fixed (Tom, 2026-12-13: "Commit it")
+  - [ ] Cars
+  - [ ] Ferry
+  - [ ] Passing train
 
 Own bean, Tom's yes first
 - [ ] Star Chart filmic filters and tone mapping, shared with Border Run (shared/)

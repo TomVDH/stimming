@@ -40,7 +40,9 @@ import type { Part } from './kit.ts';
     if (h > 0.08 - town(xz) * 0.8) return vec4(0.0);
     return vec4(xz.x, land(xz), xz.y, 0.18 + 0.18 * hash1(vec2(a.z, wk.y + 9.0)));
   }`);
-  const crown = [[2.6, 0, 4.7, 0], [2.0, 1.3, 4.0, 0.6], [1.9, -1.1, 4.2, -0.7], [1.6, 0.2, 6.2, 0.2]];
+  // Seven blobs at mixed heights; the trunk shows below the lowest.
+  const crown = [[2.4, 0, 6.4, 0], [1.9, 1.5, 5.4, 0.6], [1.8, -1.4, 5.7, -0.7], [1.6, 0.3, 8.0, 0.3], [1.5, -0.6, 5.3, 1.5], [1.4, 1.3, 7.3, -1.0], [1.3, -1.2, 7.2, 1.1]];
+  const CC = [0, 6.4, 0];
   // Leaf cards: quads on the crown that turn to the eye and break its outline.
   // Each vertex keeps the card's centre; corner holds the offset and the half size.
   // A local seed keeps the shared rnd() sequence, so the houses do not change.
@@ -49,11 +51,12 @@ import type { Part } from './kit.ts';
     const r1 = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const n0 = g.attributes.position.count, P = [], N = [], T = [], C = [];
     for (const [r, x, y, z] of blobs) {
-      for (let k = 0; k < 16; k++) {
+      for (let k = 0; k < 20; k++) {
         const u = r1() * 2 - 1, a = r1() * 6.283, s = Math.sqrt(1 - u * u);
         const d = [s * Math.cos(a), u, s * Math.sin(a)];
-        if (d[1] < -0.6) continue;
-        const p = [x + d[0] * r * 0.8, y + d[1] * r * 0.8, z + d[2] * r * 0.8];
+        // Cards sit all round the blob, the shade side too.
+        if (d[1] < -0.75) continue;
+        const p = [x + d[0] * r * 0.92, y + d[1] * r * 0.92, z + d[2] * r * 0.92];
         // A card deep inside a neighbour blob never shows.
         if (blobs.some(b => b !== null && (b[1] !== x || b[2] !== y) && Math.hypot(p[0] - b[1], p[1] - b[2], p[2] - b[3]) < b[0] * 0.75)) continue;
         // The card's normal leans from its blob toward the crown's centre.
@@ -73,41 +76,71 @@ import type { Part } from './kit.ts';
     out.setAttribute('corner', new THREE.Float32BufferAttribute([...new Array(n0 * 3).fill(0), ...C], 3));
     return out;
   };
+  // A limb: a thin open cone from a to b.
+  const limb = (a: number[], b: number[], r0: number, r1: number) => {
+    const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = v.length();
+    const g = new THREE.CylinderGeometry(r1, r0, len, 5, 1, true);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()));
+    return g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+  };
   const leafy = withCards(joinParts([
-    [new THREE.CylinderGeometry(0.18, 0.28, 3.4, 6).translate(0, 1.5, 0), 0],
-    ...crown.map(([r, x, y, z]): Part => [new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), 1, [0, 4.8, 0]]),
-  ], 0.55), crown, [0, 4.8, 0]);
+    [new THREE.CylinderGeometry(0.14, 0.3, 5.0, 6).translate(0, 2.3, 0), 0],
+    [limb([0, 3.4, 0], [1.5, 5.4, 0.6], 0.13, 0.06), 0],
+    [limb([0, 3.9, 0], [-1.4, 5.7, -0.7], 0.12, 0.06), 0],
+    [limb([0, 3.6, 0], [-0.6, 5.3, 1.5], 0.11, 0.06), 0],
+    ...crown.map(([r, x, y, z]): Part => [new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), 1, CC]),
+  ], 0.85), crown, CC);
   // A spruce tier: a skirt of n branches from its apex, tips drooping, notches between.
-  // An inset fan closes it from below, so a tree on the slope above shows its underside.
-  const skirt = (r: number, h: number, yb: number, n: number, rot: number) => {
-    const P = [], ring = [];
-    for (let i = 0; i < 2 * n; i++) {
+  // Each branch arches out, then droops. An inset fan closes it from below.
+  // The sk attribute holds the radial fraction e, an unwrapped ring index and the tier.
+  const skirt = (r: number, h: number, yb: number, n: number, rot: number, tier: number) => {
+    const P: number[] = [], K: number[] = [], A: number[][] = [], B: number[][] = [], m = 2 * n;
+    for (let i = 0; i < m; i++) {
       const a = rot + i * Math.PI / n, tip = i % 2 === 0, rr = tip ? r : r * 0.55;
-      ring.push([Math.cos(a) * rr, tip ? yb - 0.1 * r : yb + 0.15 * h, Math.sin(a) * rr]);
+      const yE = tip ? yb - 0.18 * r : yb + 0.15 * h;
+      A.push([Math.cos(a) * rr * 0.5, yb + h + (yE - yb - h) * 0.38, Math.sin(a) * rr * 0.5]);
+      B.push([Math.cos(a) * rr, yE, Math.sin(a) * rr]);
     }
     const top = [0, yb + h, 0], under = [0, yb + 0.25 * h, 0];
-    for (let i = 0; i < ring.length; i++) {
-      const b = ring[i], c = ring[(i + 1) % ring.length];
-      P.push(...top, ...c, ...b, ...under, ...b, ...c);
+    const v = (p: number[], e: number, i: number) => { P.push(...p); K.push(e, i, tier); };
+    for (let i = 0; i < m; i++) {
+      const j = (i + 1) % m, w = i + 1;
+      v(top, 0, i); v(A[j], 0.5, w); v(A[i], 0.5, i);
+      v(A[i], 0.5, i); v(A[j], 0.5, w); v(B[j], 1, w);
+      v(A[i], 0.5, i); v(B[j], 1, w); v(B[i], 1, i);
+      v(under, 0.3, i); v(B[i], 1, i); v(B[j], 1, w);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('sk', new THREE.Float32BufferAttribute(K, 3));
     g.computeVertexNormals();
     return g;
   };
-  const spruce = joinParts([
+  const sprParts: Part[] = [
     [new THREE.CylinderGeometry(0.15, 0.25, 2.2, 6).translate(0, 1.0, 0), 0],
     // Seven tiers, each turned from the last, so the branches never line up.
-    ...Array.from({ length: 7 }, (_, k): Part => { const t = k / 6; return [skirt(2.4 - 1.85 * t, 2.6 - t, 1.3 + 7.0 * t, 7, k * 0.9), 1, [0, 5.5, 0]]; }),
+    ...Array.from({ length: 7 }, (_, k): Part => { const t = k / 6; return [skirt(2.4 - 1.85 * t, 2.6 - t, 1.3 + 7.0 * t, 8, k * 0.9, k + 1), 1, [0, 5.5, 0]]; }),
     [new THREE.ConeGeometry(0.3, 1.2, 6).translate(0, 10.0, 0), 1, [0, 5.5, 0]],
-  ], 0.35);
+  ];
+  const spruce = joinParts(sprParts, 0.35);
+  {
+    // Parts without sk get zeros, so they never take the rim cut.
+    const sk: number[] = [];
+    for (const [g] of sprParts) {
+      const c = (g.index ? g.toNonIndexed() : g).attributes.position.count, s = g.getAttribute('sk');
+      if (s) sk.push(...Array.from(s.array)); else for (let i = 0; i < c * 3; i++) sk.push(0);
+    }
+    spruce.setAttribute('sk', new THREE.Float32BufferAttribute(sk, 3));
+  }
   const treeVS = (kind: number, shrub: boolean) =>/* glsl */`
-  attribute vec3 corner;
+  attribute vec3 corner, sk;
   varying float vTint, vY;
   // A card's corner, and its seed; the seed is below zero off the cards.
   varying vec3 vCd;
   // The point in the crown's own space: 1 at its outer surface.
   varying vec3 vLc;
+  // Spruce tier data: radial fraction, ring index, tier.
+  varying vec3 vSk;
   // The broadleaf form: 0 common, 1 wide, 2 poplar, 3 birch.
   varying float vVar;
   void main() {
@@ -117,15 +150,23 @@ import type { Part } from './kit.ts';
     ${shrub ? '' : `if (kind != ${kind}.0) { ${HIDE} }`}
     float yaw = hash1(q.xz * 0.013) * 6.283, c = cos(yaw), s = sin(yaw);
     mat2 R = mat2(c, -s, s, c);
-    vec3 p = position * sc;
+    vec3 pos = position;
+    ${kind === 0 ? `
+    // Low-frequency lumps push the crown out and in along its soft normal.
+    if (part > 0.5) {
+      float ofs = hash1(q.xz * 0.027) * 30.0;
+      float lump = vnoise(pos.xz * 0.55 + pos.y * 0.8 + ofs) + 0.5 * vnoise(pos.xz * 1.3 - pos.y * 1.1 + ofs * 1.7);
+      pos += normalize(normal) * (lump - 0.75) * 1.1;
+    }` : ''}
+    vec3 p = pos * sc;
     vVar = 0.0;
     vec2 S = vec2(1.0);
     ${kind === 0 && !shrub ? `
-    // Four forms share one mesh: the crown stretches from its base, 3 m up.
+    // Four forms share one mesh: the crown stretches from its base, 4.2 m up.
     float fv = hash1(q.xz * 0.31 + 2.7);
     vVar = fv < 0.55 ? 0.0 : fv < 0.7 ? 1.0 : fv < 0.85 ? 2.0 : 3.0;
-    S = vVar == 1.0 ? vec2(1.3, 0.9) : vVar == 2.0 ? vec2(0.42, 1.65) : vVar == 3.0 ? vec2(0.72, 1.15) : vec2(1.0);
-    if (part > 0.5) { p.xz *= S.x; p.y = 3.0 * sc + (p.y - 3.0 * sc) * S.y; }` : ''}
+    S = vVar == 1.0 ? vec2(1.3, 0.9) : vVar == 2.0 ? vec2(0.42, 1.45) : vVar == 3.0 ? vec2(0.72, 1.15) : vec2(1.0);
+    if (part > 0.5) { p.xz *= S.x; p.y = 4.2 * sc + (p.y - 4.2 * sc) * S.y; }` : ''}
     // Shrubs grow wide and low.
     ${shrub ? 'p.xz *= 1.5;' : ''}
     p.xz = R * p.xz;
@@ -140,61 +181,92 @@ import type { Part } from './kit.ts';
       vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
       vP += (rt * corner.x + up * corner.y) * hs;
       vCd = vec3(corner.xy, fract(sin(dot(position, vec3(12.99, 78.23, 37.72)) + q.x * 0.37) * 43758.55));
+      // Each card sits at its own depth in front of the crown.
+      // Parallel cards at one depth would fight in stripes.
+      vP += normalize(cameraPosition - vP) * hs * (0.3 + 0.6 * vCd.z);
     }
-    vLc = (position - vec3(0.0, ${shrub ? '3.6' : '4.8'}, 0.0)) / 3.6;
+    vLc = (position - vec3(0.0, ${shrub ? '3.8' : '6.4'}, 0.0)) / 3.6;
     vLc.xz = R * vLc.xz;
     vN = n;
     vPart = part;
+    vSk = sk;
     vTint = hash1(q.xz * 0.071);
     vY = position.y / 10.0;
     gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0);
   }`;
   const treeFS = (kind: number) =>/* glsl */`
   varying float vTint, vY;
-  varying vec3 vCd, vLc;
+  varying vec3 vCd, vLc, vSk;
   varying float vVar;
   void main() {
-    if (vCd.z >= 0.0) {
+    bool card = vCd.z >= 0.0;
+    if (card) {
+      // The seed is equal at all corners, but interpolation adds tiny errors.
+      // Rounding keeps the hash steady across the card.
+      float sd = floor(vCd.z * 512.0 + 0.5) / 512.0;
       // A card shows a clump of leaves: five discs with a ragged rim.
       float m = -1.0;
       for (int i = 0; i < 5; i++) {
         float fi = float(i);
-        vec2 c = (vec2(hash1(vec2(vCd.z * 91.0 + fi, 3.1)), hash1(vec2(vCd.z * 37.0 + fi, 7.7))) - 0.5) * 0.9;
-        m = max(m, 1.0 - length(vCd.xy - c) / (0.35 + 0.2 * hash1(vec2(vCd.z * 13.0 + fi, 1.3))));
+        vec2 c = (vec2(hash1(vec2(sd * 91.0 + fi, 3.1)), hash1(vec2(sd * 37.0 + fi, 7.7))) - 0.5) * 0.9;
+        m = max(m, 1.0 - length(vCd.xy - c) / (0.35 + 0.2 * hash1(vec2(sd * 13.0 + fi, 1.3))));
       }
-      m += (vnoise(vCd.xy * 5.0 + vCd.z * 50.0) - 0.5) * 0.5 + (vnoise(vCd.xy * 13.0 + vCd.z * 20.0) - 0.5) * 0.3;
+      m += (vnoise(vCd.xy * 5.0 + sd * 50.0) - 0.5) * 0.5 + (vnoise(vCd.xy * 13.0 + sd * 20.0) - 0.5) * 0.3;
       if (m < 0.0) discard;
     }
+    ${kind === 1 ? `
+    // Spruce: the angle round the tier; the tufts and streaks fade with distance.
+    float ang = vSk.y * 0.3927;
+    float aw = 1.0 - smoothstep(0.25, 0.8, fwidth(ang) * 60.0);
+    float sw = 1.0 - smoothstep(0.25, 0.8, fwidth(ang) * 200.0);
+    if (vPart > 0.5 && vSk.x > 0.0) {
+      // Needle tufts cut the tier rim; far off the cut settles to its mean.
+      float tf = 0.5 + 0.3 * sin(ang * 41.0 + vSk.z * 1.7) + 0.2 * sin(ang * 97.0 + vSk.z * 4.1);
+      if (vSk.x > 1.0 - 0.34 * mix(0.5, tf, aw)) discard;
+    }` : ''}
     vec3 N = normalize(vN);
-    vec3 alb = vec3(0.12, 0.085, 0.055);
+    // Cards wrap the light, so the shade side stays green.
+    if (card) N = normalize(N + vec3(0.0, 0.6, 0.0));
+    // Bark: grey brown, with vertical streaks that fade with distance.
+    float bn = vnoise(vec2((vP.x + vP.z) * 7.0, vP.y * 0.6));
+    bn = mix(bn, 0.5, smoothstep(0.5, 1.2, length(fwidth(vP.xz * 7.0))));
+    vec3 alb = vec3(0.105, 0.09, 0.075) * (0.7 + 0.6 * bn);
     if (vPart > 0.5) {
       alb = ${kind === 1 ? 'mix(vec3(0.035, 0.07, 0.04), vec3(0.055, 0.095, 0.045), vTint)' : 'mix(vec3(0.07, 0.125, 0.04), vec3(0.12, 0.16, 0.05), vTint)'};
       // Clumps of leaves, faded before they can shimmer.
       float cl = vnoise(vP.xz * 1.3 + vP.y * 0.9);
       alb *= 0.9 + 0.2 * mix(cl, 0.5, smoothstep(0.3, 0.9, length(fwidth(vP.xz * 1.3))));
     }
-    ${kind === 1 ? '' : `
+    ${kind === 1 ? `
+    // Fine needle streaks run along each branch.
+    if (vPart > 0.5) alb *= 0.82 + 0.36 * mix(0.5, 0.5 + 0.3 * sin(ang * 131.0 + vSk.z * 2.3) + 0.2 * sin(ang * 211.0 + vSk.z), sw);` : `
     // Birch leaves are light and yellow; poplar leaves dark and a little blue.
     if (vVar > 2.5) alb = vPart > 0.5 ? alb * vec3(1.15, 1.12, 1.0) + vec3(0.02, 0.025, 0.0) : vec3(0.46, 0.45, 0.42) * (0.55 + 0.45 * step(0.3, vnoise(vec2(vP.y * 7.0, vP.x * 3.0 + vP.z * 3.0))));
     else if (vVar > 1.5 && vPart > 0.5) alb *= vec3(0.8, 0.9, 1.0);`}
     // The lower crown and the trunk see less sky.
     float ao = smoothstep(0.0, 0.8, vY);
-    ${kind === 1 ? '' : `
+    ${kind === 1 ? `
+    // Each tier's underside sees little sky.
+    if (vPart > 0.5) ao *= mix(0.5, 1.0, smoothstep(-0.4, 0.25, N.y));` : `
     // Leaves deep in the crown see little sky.
     float rr = length(vLc), cav = smoothstep(0.3, 0.95, rr) * step(0.5, vPart) + step(vPart, 0.5);
-    ao *= mix(0.4, 1.0, cav);`}
+    ao *= mix(card ? 0.65 : 0.4, 1.0, cav);`}
     vec3 c = propLit(vP, N, alb, ao, vPart * 0.6);
     ${kind === 1 ? '' : `
     // The crown shades its own far side; the sunward edge keeps full light.
     float sunSide = smoothstep(-0.5, 0.6, dot(vLc / max(rr, 1e-3), uSun));
-    c *= mix(1.0, mix(0.5, 1.0, sunSide) * mix(0.7, 1.0, cav), uDay * step(0.5, vPart));`}
+    c *= mix(1.0, mix(card ? 0.8 : 0.5, 1.0, sunSide) * mix(0.7, 1.0, cav), uDay * step(0.5, vPart));
+    // Thin leaves glow warm green when the sun stands behind the crown.
+    vec3 vd = normalize(vP - cameraPosition);
+    float bl = pow(max(dot(vd, uSun), 0.0), 3.0) * uDay * (1.0 - uRain) * step(0.5, vPart);
+    c += alb * sunC() * vec3(1.0, 1.4, 0.35) * bl * (card ? 0.6 : 0.3);`}
     gl_FragColor = vec4(mix(c, hazeCol(normalize(vP - cameraPosition), vP), hazeAmt(vP)), 1.0);
   }`;
   kind('tree:leafy');
   propMesh(leafy, trees, treeVS(0, false), treeFS(0), { keep: w => w < 10 });
   kind('tree:spruce');
   propMesh(spruce, trees, treeVS(1, false), treeFS(1), { keep: w => w >= 10 });
-  const bush = crown.map(([r, x, y, z]) => [r, x, y - 1.2, z]);
+  const bush = crown.map(([r, x, y, z]) => [r, x, y - 2.6, z]);
   kind('shrub');
-  propMesh(withCards(joinParts(bush.map(([r, x, y, z]) => [new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), 1, [0, 3.6, 0]]), 0.6), bush, [0, 3.6, 0]), shrubs, treeVS(0, true), treeFS(0));
+  propMesh(withCards(joinParts(bush.map(([r, x, y, z]) => [new THREE.IcosahedronGeometry(r, 1).translate(x, y, z), 1, [0, 3.8, 0]]), 0.6), bush, [0, 3.8, 0]), shrubs, treeVS(0, true), treeFS(0));
 }
