@@ -4202,11 +4202,10 @@ function makePic() {
 // Every map covers that box.
 let W = 1, H = 1, dpr = 1, S = 300, world = [0, 0, 1, 1], picR = [0, 0, 1];
 let sim = null, bake = null, dirt = null, water = null, mist = null, hdr = null;
-let eye = [0, -2, 1.75], sunDir = [0, 0.9, 0.44];
+let eye = [0, -2, 1.75], sunDir = [0, 0.9, 0.44], deckSun = sunDir;
 // The deck's boat: a gentle swell, a waist-high rail, three gulls.
 // Dev ?gull holds one gull in view.
-// The side rail runs along the screen's left edge.
-const boat = boatGobo({ roll: 3.5, pitch: 1.6, railH: 1.0, gap: 1.7, inset: -0.35, gulls: 3, test: DEV && new URLSearchParams(location.search).has('gull') });
+const boat = boatGobo({ roll: 3.5, pitch: 1.6, railH: 1.0, gap: 1.7, inset: 0.05, gulls: 3, test: DEV && new URLSearchParams(location.search).has('gull') });
 boat.load(gl);
 // Tilt is from straight down; yaw turns the view to the side.
 // A far eye with a narrow lens flattens the perspective.
@@ -4307,8 +4306,15 @@ function layout() {
   eye = cam.E;
   const d = [-hw + 0.56 * hw - eye[0], -hh + 1.72 * hh - eye[1], eye[2]], n = Math.hypot(...d);
   sunDir = d.map(v => v / n);
+  // On the deck the sun comes over the rail's side, so its shadow lands aboard.
+  // The rail's outward side: the x sign of the screen's left.
+  const rx = -cam.R[0] < 0 ? -1 : 1;
+  // It stands about 35 degrees up, mostly square to the rail.
+  const dl = Math.hypot(0.85, 0.5, 0.95);
+  deckSun = [rx * 0.85 / dl, 0.5 / dl, 0.95 / dl];
   // The rail runs up the screen's left edge.
-  boat.place(cs, sunDir, [hx, hy], [-cam.R[0], -cam.R[1]]);
+  // The side rail runs fore and aft with the planks, on the screen's left.
+  boat.place(cs, sunDir, [0, 1], [-cam.R[0], -cam.R[1]]);
   // Map size per level: High follows the screen.
   // Low drops to one texel per CSS pixel.
   const lv = D.level;
@@ -4386,7 +4392,7 @@ function gullDrops(dt) {
   // Dev ?gull drops every 3 seconds.
   nextDrop = boat.s.test ? 3 : 10 + Math.random() * 18;
   const inView = g => g.gx > world[0] && g.gx < world[0] + world[2] && g.gy > world[1] && g.gy < world[1] + world[3];
-  const g = boat.gullsAt(sunDir, time).find(inView);
+  const g = boat.gullsAt(deckSun, time).find(inView);
   if (g) dropSplat(g.gx, g.gy, 0.03 + Math.random() * 0.025, g.hd);
 }
 function dropSplat(x, y, r, hd) {
@@ -4616,7 +4622,7 @@ function render() {
   gl.uniform2f(shadeP.u('uRes'), hdr.w, hdr.h);
   gl.uniform2f(shadeP.u('uTxS'), 1 / sim.w, 1 / sim.h);
   gl.uniform2f(shadeP.u('uTxW'), 1 / water.w, 1 / water.h);
-  gl.uniform3f(shadeP.u('uL'), ...sunDir);
+  gl.uniform3f(shadeP.u('uL'), ...(s.boat ? deckSun : sunDir));
   gl.uniform3f(shadeP.u('uEye'), ...eye);
   const lt = lightOf(s);
   gl.uniform3f(shadeP.u('uSun'), ...lt.sun);
@@ -4627,7 +4633,7 @@ function render() {
   gl.uniform3fv(shadeP.u('uMud'), s.mudLin);
   gl.uniform1f(shadeP.u('uMoss'), s.moss === false ? 0 : 1);
   gl.uniform1f(shadeP.u('uPom'), s.pom || 0);
-  setBoat(gl, shadeP, s.boat ? boat : null, sunDir, reduced() ? 0 : time, 5);
+  setBoat(gl, shadeP, s.boat ? boat : null, deckSun, reduced() ? 0 : time, 5);
   gl.uniform1f(shadeP.u('uBack'), s.lit ? 1 : 0);
   gl.uniform4f(shadeP.u('uJ'), ...(jet.J1 || NOJET));
   gl.uniform1f(shadeP.u('uJetOn'), jet.J1 ? jet.level : 0);
