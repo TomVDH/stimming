@@ -1,6 +1,6 @@
 # Wave mode: light as waves, a shared 2D wave solver
 
-Status: planned, waits for Tom's yes on the shared module · Beans: `stimming-7nhw` (the spike, done), `stimming-mu4k` (Prism's pass)
+Status: planned, waits for Tom's yes on the shared module · Beans: `stimming-wl8s` (this plan, draft), `stimming-7nhw` (the spike, done), `stimming-mu4k` (Prism's pass)
 
 Tom, 2026-12-13: "lets do a mini spike first", then "Yes, plan it".
 The spike is `prism/wavespike.html`: a 2D FDTD of one prism in 9 wavelengths. It settles in 1.8 s at 640 x 400 cells.
