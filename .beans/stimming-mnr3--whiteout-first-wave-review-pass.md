@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T09:10:11Z
-updated_at: 2026-12-14T09:25:13Z
+updated_at: 2026-12-14T09:31:18Z
 parent: stimming-e74b
 ---
 
@@ -24,6 +24,6 @@ Fog answer: Whiteout's haze is its own march, lit by shared/smoke.js. Window sea
 - [ ] Easter egg: a fox crosses the ice now and then
 - [ ] Small sound pass: wind, creaks, a distant howl
 - [ ] Slow TV through shared/slowtv.ts
-- [ ] Fog: tell Tom the answer; ask about shared/fogvolume.js
+- [x] Fog: tell Tom the answer; ask about shared/fogvolume.js (Tom: yes, stimming-9n5m)
 - [ ] docs/toys/whiteout.md matches the build
 - [ ] Tom's look
