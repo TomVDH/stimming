@@ -1134,8 +1134,8 @@ const FOIL_FN = `
   vec3 gsum = vec3(0.0), gv = normalize(vViewPosition), gn0 = normal;
   float gw = 0.0, gtone = 0.0;
   for (int k = 0; k < 2; k++) {
-    // Real glitter is fine: flakes a few pixels wide.
-    float sc = k == 0 ? 110.0 : 167.0;
+    // Flakes sit between chunky and fine: clearly flakes, not grain.
+    float sc = k == 0 ? 52.0 : 79.0;
     float an = k == 0 ? 0.47 : -0.83;
     vec2 gp = mat2(cos(an), -sin(an), sin(an), cos(an)) * vObj.xy * sc + float(k) * 7.31;
     vec2 gc = floor(gp);
@@ -1158,7 +1158,7 @@ const FOIL_FN = `
   }
   normal = normalize(normal + gsum);
   // Flakes vary a little in tone; the gaps stay close to the flakes.
-  diffuseColor.rgb *= mix(0.75, 0.9 + 0.15 * gtone, gw);
+  diffuseColor.rgb *= mix(0.85, 0.94 + 0.06 * gtone, gw);
 }
 #endif
 #ifdef WATER
