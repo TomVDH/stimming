@@ -48,7 +48,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 ## The model
 
-- Four layers by distance from the wall: the crown at 5.5 m and 3.6 m, in rosettes of leaves at the twig tips; a mid branch at 1.3 m; a near sprig at 0.55 m.
+- Four layers by distance from the wall: the crown at 5.5 m and 3.6 m, in rosettes of leaves at the twig tips; a mid branch at 1.3 m; a near sprig at 0.55 m. The near sprig is one twig (stimming-t6a3): it droops in a smooth curve and tapers from 9 mm to 2 mm thick; each node has a kink, a bud and a leaf on a stalk; three side twigs hang from it.
 - A layer at distance d blurs by the sun's disc from there: radius d times 0.00465 over the light's cosine on the wall, stretched along the slant. The blur kernel is an ellipse of 32 to 64 equal-area taps with limb darkening.
 - The far masks multiply in order (crown, crown, mid). The near sprig draws its own 6 mm penumbra.
 - Leaf kinds (stimming-t6a3, on trial): `?kind=oak`, `maple` or `birch` swaps the leaf shape and size from `LEAF_KINDS` in `shared/gobo.js`. Without it the leaf is the toy's own.

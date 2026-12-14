@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T23:59:49Z
-updated_at: 2026-12-14T00:13:26Z
+updated_at: 2026-12-14T00:20:45Z
 parent: stimming-e74b
 blocking:
     - stimming-yvw0
@@ -26,3 +26,5 @@ Rule: the kind is opt-in; the default stays the current look, so fxlab/bench.js 
 - Oak, maple, birch shapes and LEAF_KINDS in shared/gobo.js; kinds 0 and 1 unchanged. Leaf shadows takes ?kind=.
 
 - Fix: outside the blade the edge strip drew a line past every leaf tip (old leaf too, so FX lab's gobo changes). Oak lobes alternate side to side.
+
+- Near sprig rebuilt as a real twig: curved, tapered, nodes with kinks, buds, stalked leaves, three side twigs. Flat-ended stick pieces (kind 1.2) stop dark beads at the joints.

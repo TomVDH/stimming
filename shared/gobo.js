@@ -147,8 +147,8 @@ export function growLeaves(seed = 7, { cover = 1, kind = 'default' } = {}) {
   };
   // A stick with sway 0 is a main stem; a shoot's stem bobs with its leaves.
   /** @param {number} L @param {number} x @param {number} y @param {number} len @param {number} ang @param {number} tx @param {number} ty @param {number} b @param {number} t0 @param {number} t1 */
-  const stick = (L, x, y, len, ang, tx, ty, b, t0, t1, sway = 0) => layers[L].push([
-    x, y, len, ang, tx, ty, b, rnd(), 1, t0, t1, sway,
+  const stick = (L, x, y, len, ang, tx, ty, b, t0, t1, sway = 0, flat = false) => layers[L].push([
+    x, y, len, ang, tx, ty, b, rnd(), flat ? 1.2 : 1, t0, t1, sway,
   ]);
   // A shoot: a stem with leaves on alternate sides, then one at the tip.
   /** @param {number} L @param {number} x @param {number} y @param {number} dir @param {number} len @param {number} b @param {{ leafLen?: number, stem?: number, gap?: number, wr?: number }} [o] */
@@ -222,19 +222,51 @@ export function growLeaves(seed = 7, { cover = 1, kind = 'default' } = {}) {
   }
 
   // The near sprig hangs in from the upper right, into the open sun.
+  // A real twig: it droops in a smooth curve and tapers along its length.
+  // Each node has a small kink, a bud, and a leaf on a stalk.
   {
     const b = branch(3, 1.6, 1.25, { w: 3.8, lean: 0.05, gain: 1.3 });
-    let x = 1.25, y = 0.95, a = -2.35, t = 0.0045;
-    for (let k = 0; k < 6; k++) {
-      const l = 0.17 + rnd() * 0.04;
-      stick(3, x, y, l, a, x, y, b, t, t * 0.87);
-      const side = k % 2 ? 1 : -1;
-      const s = l * 0.55, sx = x + Math.cos(a) * s, sy = y + Math.sin(a) * s;
-      leaf(3, sx, sy, 0.1 + 0.025 * rnd(), a + side * (0.75 + 0.3 * rnd()), sx, sy, b, { flutter: 0.8 });
-      if (k === 2 || k === 4) shoot(3, sx, sy, a - side * 0.85, 0.16, b, { leafLen: 0.1, stem: 0.0018, gap: 0.06 });
-      x += Math.cos(a) * l; y += Math.sin(a) * l; a -= 0.07 + (rnd() - 0.5) * 0.14; t *= 0.87;
-    }
-    leaf(3, x, y, 0.12, a, x, y, b, { flutter: 0.8 });
+    /** @param {number} a */
+    const toHang = a => { let d = -Math.PI / 2 - a; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; return d; };
+    // depth 0 is the main twig: rigid, only the branch moves it.
+    // depth 1 is a side twig: it bobs about its own base.
+    /** @param {number} x @param {number} y @param {number} a @param {number} len @param {number} t0 @param {number} t1 @param {number} depth */
+    const twig = (x, y, a, len, t0, t1, depth) => {
+      const px = x, py = y, sway = depth ? 1 : 0;
+      const droop = depth ? 0.7 : 0.12;
+      let s = 0, node = 0, side = rnd() < 0.5 ? 1 : -1;
+      for (;;) {
+        const L = Math.min(len - s, (depth ? 0.07 : 0.1) * (0.8 + 0.4 * rnd()));
+        // Three pieces per internode, so the twig bends smoothly.
+        for (let k = 0; k < 3; k++) {
+          const l = L / 3, r0 = t0 + (t1 - t0) * s / len, r1 = t0 + (t1 - t0) * (s + l) / len;
+          stick(3, x, y, l, a, depth ? px : x, depth ? py : y, b, r0, r1, sway, true);
+          x += Math.cos(a) * l; y += Math.sin(a) * l; s += l;
+          a += toHang(a) * droop * l + (rnd() - 0.5) * 0.04;
+        }
+        if (s >= len - 1e-4) break;
+        node++;
+        const r = t0 + (t1 - t0) * s / len;
+        // The twig turns a little away from each leaf.
+        a -= side * (0.07 + 0.06 * rnd());
+        // A bud in the leaf axil.
+        stick(3, x, y, r * 2.4, a + side * 0.55, depth ? px : x, depth ? py : y, b, r * 0.85, r * 0.45, sway);
+        // The leaf stalk, then the leaf, which bobs about the node.
+        const pa = a + side * (0.75 + 0.35 * rnd()), pl = 0.02 + 0.018 * rnd();
+        const qx = depth ? px : x, qy = depth ? py : y;
+        stick(3, x, y, pl, pa, qx, qy, b, 0.0017, 0.0012, 1);
+        leaf(3, x + Math.cos(pa) * pl, y + Math.sin(pa) * pl, (depth ? 0.08 : 0.1) + 0.025 * rnd(), pa + side * 0.2, qx, qy, b, { flutter: 0.8 });
+        // Side twigs from a few nodes, on the far side from the leaf.
+        if (!depth && (node === 2 || node === 4 || node === 6)) twig(x, y, a - side * (0.6 + 0.25 * rnd()), 0.2 + 0.14 * rnd(), r * 0.62, 0.0018, 1);
+        side = -side;
+      }
+      // The tip: a bud and two young leaves.
+      const qx = depth ? px : x, qy = depth ? py : y;
+      stick(3, x, y, 0.014, a, qx, qy, b, t1 * 1.25, t1 * 0.45, sway);
+      leaf(3, x, y, 0.06 + 0.015 * rnd(), a + 0.45, qx, qy, b, { flutter: 0.8 });
+      leaf(3, x, y, 0.05 + 0.015 * rnd(), a - 0.5, qx, qy, b, { flutter: 0.8 });
+    };
+    twig(1.3, 1.0, -2.62, 1.45, 0.009, 0.0022, 0);
   }
 
   return {
@@ -478,8 +510,9 @@ void main() {
     o = vec4(mix(vec3(1.0), uTau, max(blade, pet)), 1.0);
   } else {
     // A stick tapers from base to tip and has round ends.
+    // Kind 1.2 has flat ends, so the pieces of a curved twig butt without overlap.
     float r = mix(hw, vS.w, clamp(u / len, 0.0, 1.0));
-    float d = length(vec2(u - clamp(u, 0.0, len), v)) - r;
+    float d = vS.z > 1.1 ? (u >= 0.0 && u < len ? abs(v) - r : 1.0) : length(vec2(u - clamp(u, 0.0, len), v)) - r;
     float cov = (1.0 - smoothstep(-uAA, uAA, d)) * min(1.0, 2.0 * r / uAA);
     o = vec4(vec3(1.0 - cov * uStick), 1.0);
   }
