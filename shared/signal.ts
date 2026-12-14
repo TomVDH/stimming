@@ -154,8 +154,9 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
     css.rel = 'stylesheet';
     css.href = new URL('signal.css', import.meta.url).href;
     document.head.append(css);
-    // The keycap family has its own sheet, shared with the desk.
-    document.head.append(Object.assign(h('link'), { rel: 'stylesheet', href: new URL('keycaps.css', import.meta.url).href }));
+    // The keycap and nudge sheets load with the bar, before any nudge shows.
+    for (const name of ['keycaps.css', 'nudge.css'])
+        document.head.append(Object.assign(h('link'), { rel: 'stylesheet', href: new URL(name, import.meta.url).href }));
     document.documentElement.classList.add('stim-signal');
     const layer = h('div', 'sg-ui');
     const barParams = new URLSearchParams(location.search);
@@ -987,6 +988,10 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         };
         relayout();
         sync();
+        // Probe (stimming-bifv): ?row2 adds a row over the bar.
+        const row2Mode = barParams.get('row2');
+        if (row2Mode !== null)
+            import('./signal-row2.js').then(m => m.row2(layer, bar, spec, ui, row2Mode || 'mix'));
         // A new label after a pick can change the bar's width, so the bar measures itself again.
         barRO?.disconnect();
         barRO = new ResizeObserver(() => relayout());
