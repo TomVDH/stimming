@@ -51,5 +51,5 @@ Surfaces built, committed locally, not yet compiled or seen: Kitchen floor, Trop
 - [ ] Reference photos: teak yacht decks
 - [x] PBR pass: planks, caulking, kingplank
 - [ ] Hidden picture: ask Tom
-- [ ] Grime that fits a deck
+- [x] Grime that fits a deck
 - [ ] Tom signs off Boat deck
