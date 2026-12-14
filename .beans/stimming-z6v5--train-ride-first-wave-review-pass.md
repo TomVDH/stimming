@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T12:46:31Z
-updated_at: 2026-12-13T20:53:29Z
+updated_at: 2026-12-14T00:22:16Z
 parent: stimming-e74b
 ---
 
@@ -38,3 +38,5 @@ New content
 Own bean, Tom's yes first
 - [ ] Star Chart filmic filters and tone mapping, shared with Border Run (shared/)
 - [ ] Slow TV notice (form not decided)
+
+- [x] Passing-train night glow: mast lamps light the side from 4 m up, so the body stays dark; warm saloon, shaded seats, passengers. QA: ?still&oppat=-60 holds both trains (Tom, 2026-12-13: "Commit it")
