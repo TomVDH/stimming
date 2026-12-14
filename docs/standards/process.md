@@ -45,6 +45,10 @@ Toy chats share one checkout and one git index.
 - Tests: `npm test` runs `node --test tests/*.test.mjs`.
 - Pure logic gets a `.test.mjs`. Looks get Tom's eye.
 - Show Tom screenshots early. Show a page over `http://localhost:8000/`, never a file link.
+- Every visual handoff, without being asked (Tom, 2026-12-13: "every time i open the in app browser -- i need to start the server again and find the toy"):
+  1. Start the `stimming` server (`.claude/launch.json`) if port 8000 is down.
+  2. Open the toy itself in the browser pane: `preview_start` with `url: http://localhost:8000/<id>/?dev`, then show the pane. The launch config cannot open a path, so the server alone never lands on the toy.
+  3. Send each screenshot Tom must judge as a file (`SendUserFile`), the moment it exists.
 - Never leave timing holds or debug builds in a toy file. Restore only the `localStorage` keys a check changed.
 - Load times: `tools/loadtime.mjs`. Railgun clouds: `npx -y -p playwright@1.63.0 node tools/clouds-check.mjs`. Both launch a browser: run them only when Tom asks.
 
