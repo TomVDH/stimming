@@ -494,6 +494,20 @@ const BEATS = {
 // A newer beat on the same box stops the older one.
 // A click is the exit's shut alone: a bar, a line, a short line, off.
 BEATS.click = BEATS.leave;
+// The Signal Stim flash: oversize one frame, at size, then it parts.
+BEATS.flash = [B(0, 1.25, 1.25), B(0), B(17), B(33), B(50)];
+// The flash as an exit: the drawing goes when the box parts.
+BEATS.flashout = [B(0, 1.25, 1.25), B(0), { ...B(17), hide: true }, { ...B(33), hide: true }, { ...B(50), hide: true }];
+// A fade in held steps, with no box.
+BEATS.fadein = [{ ...B(50), o: 0.33 }, { ...B(50), o: 0.66 }, B(50)];
+BEATS.fadeout = [{ ...B(50), o: 0.66 }, { ...B(50), o: 0.33 }, { ...B(50), o: 0 }];
+// Entry and exit: a name and its beat; Cut has none.
+const ENTRIES = { flash: ['Flash', 'flash'], arrival: ['Arrival', 'arrive'], line: ['Line', 'hover'], fade: ['Fade', 'fadein'], cut: ['Cut', null] };
+const EXITS = { shut: ['Shut', 'leave'], flash: ['Flash', 'flashout'], fade: ['Fade', 'fadeout'], cut: ['Cut', null] };
+let entry = localStorage.getItem('cursorlab.entry');
+if (!(entry in ENTRIES)) entry = 'flash';
+let exit = localStorage.getItem('cursorlab.exit');
+if (!(exit in EXITS)) exit = 'shut';
 function beat(box, kind, body = null, flag = null, done = () => {}) {
   clearTimeout(box.t);
   const seq = BEATS[kind];
@@ -503,6 +517,8 @@ function beat(box, kind, body = null, flag = null, done = () => {}) {
     box.style.setProperty('--s', `${e.split}%`);
     box.style.clipPath = `inset(${e.clip})`;
     if (body) body.style.transform = e.sx === 1 && e.sy === 1 ? '' : `scale(${e.sx}, ${e.sy})`;
+    // Only a beat on the whole cursor fades or hides the drawing.
+    if (body === bd) { bd.style.opacity = e.o ?? ''; art.style.visibility = e.hide ? 'hidden' : ''; }
     // Under the box the art turns white, so the blend gives clean dark.
     flag?.classList.toggle('boxed', e.split < 50);
     f += 1;
@@ -528,14 +544,17 @@ function leave() {
   gone = true;
   cur.classList.remove('tip');
   fb.style.transform = '';
-  if (reduced.matches) { cur.hidden = true; doc.classList.add('cl-gone'); return; }
-  beat(fbox, 'leave', bd, cur, () => { cur.hidden = true; doc.classList.add('cl-gone'); });
+  const out = () => { cur.hidden = true; bd.style.opacity = ''; art.style.visibility = ''; doc.classList.add('cl-gone'); };
+  if (reduced.matches || !EXITS[exit][1]) { clearTimeout(fbox.t); out(); return; }
+  beat(fbox, EXITS[exit][1], bd, cur, out);
 }
 function arrive() {
   gone = false;
   cur.hidden = false;
   doc.classList.remove('cl-gone');
-  flashOn('arrive');
+  bd.style.opacity = '';
+  art.style.visibility = '';
+  if (ENTRIES[entry][1]) flashOn(ENTRIES[entry][1]);
 }
 
 // ---------- paint ----------
@@ -1218,6 +1237,9 @@ document.querySelector('.rail').addEventListener('click', e => {
   if (b.dataset.gnd) setGround(b.dataset.gnd);
   if (b.dataset.click) setClick(b.dataset.click);
   if (b.dataset.morph) setMorph(b.dataset.morph);
+  // A pick plays at once, so the rail is the test.
+  if (b.dataset.entry) { entry = b.dataset.entry; localStorage.setItem('cursorlab.entry', entry); marks(); arrive(); }
+  if (b.dataset.exit) { exit = b.dataset.exit; localStorage.setItem('cursorlab.exit', exit); marks(); gone = false; cur.hidden = false; leave(); }
 });
 // Tom's shortlist; the other options park in an Expand dropdown.
 // Picks kept in the lab join the shortlist, per list.
@@ -1271,6 +1293,8 @@ function marks() {
   for (const b of document.querySelectorAll('.rail [data-load]')) b.setAttribute('aria-pressed', String(b.dataset.load === load));
   for (const b of document.querySelectorAll('.rail [data-click]')) b.setAttribute('aria-pressed', String(b.dataset.click === click));
   for (const b of document.querySelectorAll('.rail [data-morph]')) b.setAttribute('aria-pressed', String(b.dataset.morph === morph));
+  for (const b of document.querySelectorAll('.rail [data-entry]')) b.setAttribute('aria-pressed', String(b.dataset.entry === entry));
+  for (const b of document.querySelectorAll('.rail [data-exit]')) b.setAttribute('aria-pressed', String(b.dataset.exit === exit));
   for (const b of document.querySelectorAll('.rail [data-gnd]')) b.setAttribute('aria-pressed', String(b.dataset.gnd === ground));
   shortlist();
   document.getElementById('note').textContent = NOTE[look] ?? '';
@@ -1282,6 +1306,8 @@ function marks() {
     code('LD', at(Object.keys(LOADS), load)),
     code('CL', at(Object.keys(CLICKS), click)),
     code('MO', at(Object.keys(MORPHS), morph)),
+    code('EN', at(Object.keys(ENTRIES), entry)),
+    code('EX', at(Object.keys(EXITS), exit)),
     `${fps} FPS`,
     code('GR', at(GROUNDS.map(g => g[1]), ground)),
   ].map(c => `<span>${c}</span>`).join('');
@@ -1340,6 +1366,8 @@ travel.addEventListener('input', () => {
   showTravel();
 });
 document.getElementById('fps').innerHTML = FPS.map(f => `<button class="w" data-fps="${f}">${f}</button>`).join('');
+document.getElementById('entry').innerHTML = Object.entries(ENTRIES).map(([k, [n]], i) => word('entry', k, i + 1, n, 'EN')).join('');
+document.getElementById('exit').innerHTML = Object.entries(EXITS).map(([k, [n]], i) => word('exit', k, i + 1, n, 'EX')).join('');
 document.getElementById('morph').innerHTML = Object.entries(MORPHS).map(([k, [n]], i) => word('morph', k, i + 1, n)).join('');
 function setMorph(s) {
   morph = s;
