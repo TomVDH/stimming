@@ -2556,13 +2556,33 @@ vec4 grime(vec2 p, vec4 b1) {
     salt = max(salt, ln * 0.45 * smoothstep(0.25, 0.75, noise(p * 70.0)));
     if (salt > crust) { crust = salt; kind = 0.5; }
   } else if (uKind == 2) {
-    // Green slime over the tiles; sludge banks up in drifts.
-    film = 1.0 + 0.45 * big + 0.3 * mid + 0.3 * jt;
-    float sl = smoothstep(0.42, 0.72, fbm(p * 1.7 + uSeed * 4.0));
-    crust = sl * (0.7 + 0.6 * mid);
+    // The pool drained toward its deep end, at low y.
+    // lv is the floor's level; the last water stood where it is low.
+    float lv = p.y + 0.9 * (fbm(p * 0.5 + uSeed) - 0.5) + 0.25 * (mid - 0.5);
+    float deep = 1.0 - smoothstep(-1.6, 0.8, lv);
+    // The shrinking puddle left tide lines along its contours.
+    float rf = fract(lv * 2.3 + 0.12 * noise(p * 5.0 + uSeed));
+    float ring = (1.0 - smoothstep(0.0, 0.07, abs(rf - 0.5))) * (0.45 + 0.55 * smoothstep(0.3, 0.7, noise(p * 40.0)));
+    ring *= 1.0 - 0.7 * deep;
+    // Algae film thickens toward the deep end and in the grout.
+    film = 0.5 + 0.3 * mid + 0.9 * deep + 0.5 * jt + 0.7 * ring;
+    // The shallow end dried first: chalky scale in patches.
+    tint = clamp((1.0 - deep) * (0.25 + 0.75 * smoothstep(0.35, 0.65, fbm(p * 1.4 + uSeed * 2.0))) - ring, 0.0, 1.0);
+    // Sludge settled in the deep end and dried into cracked plates.
+    float sl = (1.0 - smoothstep(-1.7, -0.7, lv + 0.5 * (fbm(p * 1.7 + uSeed * 4.0) - 0.5)));
+    vec3 cv = vor(p * 9.0 + uSeed);
+    float crack = 1.0 - smoothstep(0.02, 0.08, cv.y);
+    crust = sl * (0.7 + 0.5 * mid) * (1.0 - 0.8 * crack);
     kind = 0.9;
-    float lf = leaf(p, 0.32, 0.6, uSeed.x);
-    if (lf > 0.2) { crust = max(crust, lf); kind = 0.5; }
+    // Black algae roots in clusters, between the scale and the sludge.
+    vec3 bv = vor(p * 30.0 + uSeed * 3.0);
+    float br = 0.16 + 0.22 * hash(vec2(bv.z * 17.0, 4.1));
+    float zone = smoothstep(0.15, 0.5, deep) * (1.0 - sl);
+    float bs = (1.0 - smoothstep(br * 0.7, br, bv.x)) * step(0.45, bv.z) * zone * smoothstep(0.5, 0.7, fbm(p * 2.2 - uSeed * 2.0));
+    if (bs > crust) { crust = bs; kind = 0.1; }
+    // Leaves washed down with the water; few stay in the shallows.
+    float lf = leaf(p, 0.32, 0.08 + 0.6 * deep, uSeed.x);
+    if (lf > 0.2 && lf > crust) { crust = lf; kind = 0.5; }
   } else {
     // Dry earth: a thick crust, cracked into plates.
     film = 1.1 + 0.4 * big + 0.2 * mid;
@@ -3090,9 +3110,12 @@ const SURF = {
     // A drained pool at midday: a white sun and a blue sky.
     light: { sun: [0.99, 0.02, 85, 1.9], sky0: [0.8, 0.04, 225], sky1: [0.6, 0.1, 240] },
     floor: [[0.8, 0.1, 205], [0.7, 0.12, 222], [0.58, 0.13, 245], [0.28, 0.07, 265], [0.9, 0.012, 215], [0.5, 0.17, 28]],
-    film: [[0.5, 0.1, 135], [0.4, 0.07, 100]],
-    crust: [[0.38, 0.09, 125], [0.42, 0.07, 60], [0.3, 0.06, 105]],
-    mud: [0.45, 0.07, 120], kr: [1, 3, 1.1],
+    // Film: green algae, then chalky scale.
+    film: [[0.44, 0.095, 135], [0.8, 0.018, 100]],
+    // Crust: black algae, leaves, dried sludge.
+    crust: [[0.17, 0.025, 150], [0.42, 0.07, 60], [0.3, 0.055, 105]],
+    moss: false,
+    mud: [0.45, 0.07, 120], kr: [0.6, 3, 1.1],
   },
   mosaic: {
     kind: 3, seed: [2.2, 6.6],
